@@ -664,7 +664,6 @@
     
     
     
-    .mode-select { height: 24px; padding: 0 var(--space-1); font-size: var(--font-size-sm); max-width: 96px; }
     .search-box { display: inline-flex; align-items: center; gap: var(--space-0-5); flex: 0 1 auto; min-width: 160px; }
     .search-box input { width: 100%; height: 24px; padding: var(--space-0-5) var(--space-1); }
     
@@ -673,17 +672,13 @@
     .var-tree { display: flex; flex-direction: column; }
     
     
-     .vt-group .num { margin-left: auto; font-weight: var(--font-weight-medium); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
-    .vt-group .tw { width: 10px; color: var(--color-text-tertiary); }
-    .vt-group .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .vt-group .more-unused { flex: 0 0 auto; min-height: 24px; font-size: var(--font-size-sm); }
     /* ── 변수 목록 결정 B(§4.4): 머리줄 고정 · 사이드바(128px, 고정 + 따로 스크롤) · 오른쪽 목록 머리 고정 ── */
     #varList .list-head { position: sticky; top: var(--tabs-h, 44px); z-index: var(--z-sticky-top); background: var(--color-background-primary); padding: var(--space-0-5) 0 var(--space-1); margin: 0; }
     .vl-split { display: flex; align-items: flex-start; border-top: 1px solid var(--color-border-default);
-      /* 사이드바 아래까지 경계선(ia-v4 §4.6 B.41 VO-D2) — 사이드바 border-right와 같은 x 127px */
-      background: linear-gradient(to right, transparent 127px, var(--color-border-default) 127px 128px, transparent 128px) no-repeat; }
+      /* 사이드바 아래까지 경계선(ia-v4 §4.6 B.41 VO-D2) — 사이드바 border-right와 같은 x 143px(V-F1 사이드바 144) */
+      background: linear-gradient(to right, transparent 143px, var(--color-border-default) 143px 144px, transparent 144px) no-repeat; }
     .vl-side {
-      width: 128px; flex: 0 0 128px; position: sticky; top: var(--side-top, 78px); align-self: flex-start;
+      width: 144px; flex: 0 0 144px; position: sticky; top: var(--side-top, 78px); align-self: flex-start;
       max-height: calc(100vh - var(--side-top, 78px) - var(--toast-space-side, 0px)); overflow-y: auto; border-right: 1px solid var(--color-border-default);
       padding: var(--space-1) var(--space-1); background: var(--color-surface-primary);
     }
@@ -700,6 +695,14 @@
     
     .vs-badge { flex: 0 0 auto; } /* 모양은 ds-badge */
     .vs-item[aria-selected="true"] .vs-badge { background: var(--nav-selected-badge-bg); color: var(--color-text-inverse); }
+    /* 사이드바 트리(ia-v4 §4.6 V-F1 VF-D3): 컬렉션 줄 · "모든 변수" · 그룹 단 — 들여쓰기 단마다 14, 단 2 이하 왼쪽 1px 세로 선. */
+    .vs-item.vs-tree { position: relative; gap: 6px; padding-left: calc(var(--space-1) + var(--vs-indent, 0px)); }
+    .vs-chev { width: 12px; flex: 0 0 12px; text-align: center; font-size: 10px; color: var(--color-text-secondary); cursor: pointer; }
+    .vs-item.grp { color: var(--color-text-secondary); }
+    .vs-item.grp[aria-selected="true"] { color: var(--color-text-emphasis); }
+    .vs-item.grp::before { content: ""; position: absolute; left: calc(var(--space-1) + 5px); top: 0; bottom: 0; width: 1px; background: var(--color-border-default); }
+    .vs-item.cur { font-weight: var(--font-weight-semibold); }
+    .vs-item.cur .vs-badge { background: var(--nav-selected-badge-bg); color: var(--color-text-inverse); }
     .vs-sep { height: 1px; background: var(--color-border-default); margin: var(--space-1) var(--space-1); }
     .vl-main { flex: 1 1 auto; min-width: 0; }
     .vl-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-1) 0 var(--space-2); background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); }
@@ -710,45 +713,51 @@
     .list-head .search-box { flex: 1 1 auto; display: flex; align-items: center; gap: var(--space-0-5); min-width: 0; }
     .list-head .search-box input { flex: 1 1 auto; min-width: 0; height: var(--size-compact); }
     .vl-side.dim .vs-item[aria-selected="true"] { opacity: .5; }
-    /* 그룹(V-D5): 머리 32 · 위 1px 선(맨 위 머리는 없음) · 머리 아래 묶음 들여 씀 — 띠 · 카드가 아니다(§2.8). */
-    .vt-group { display: flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-2); border-top: 1px solid var(--color-border-default); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); cursor: default; white-space: nowrap; overflow: hidden; }
-    #varTree > .vt-group:first-child { border-top: 0; }
-    .vt-group .tw { width: 10px; flex: none; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
-    .vt-group .lb { overflow: hidden; text-overflow: ellipsis; }
-    .vt-group:hover, .vt-group:focus-visible { background: var(--color-interactive-hover); outline: none; }
-    .vt-group.inner { border-top: 0; padding: 0; }
-    /* 머리 아래 묶음(V-D5) · 단(V-D6 — §4.6 "그룹 — 경로 마디마다 머리"): 안쪽 단이 없는 단 1 그룹 · 검색 묶음은 막대 없이 x 16,
-       안쪽 단이 있는 나무만 단마다 1px 세로 선(막대 x 12 + 9(n − 1) · 내용 x 21 + 9(n − 1) · 선 → 다음 선 · 내용 8). 머리 없는 맨 위는 x 8. 카드 아님(§2.8). */
-    .vt-grp { position: relative; padding: var(--space-1) var(--space-2) var(--space-4) var(--space-4); }
-    .vt-grp.top { padding-left: var(--space-2); }
-    .vt-grp.has-bar { padding-left: var(--tree-content-x); }
-    .vt-grp.inner { padding: 0 0 0 var(--tree-indent); }
-    .vt-grp.has-bar::before, .vt-grp.inner::before { content: ""; position: absolute; width: 1px; background: var(--color-border-default); border: 0; border-radius: 0; left: var(--tree-line-x); top: 4px; bottom: 32px; pointer-events: none; }
-    .vt-grp.inner::before { left: 0; top: 0; bottom: 16px; }
-    .vt-grp > .vp-line + * { margin-top: var(--space-2); }
-    .vp-line { display: flex; flex-wrap: wrap; gap: var(--pill-gap); }
-    .vp-item { cursor: pointer; outline: none; }
-    .vp-pill .vp-item { height: var(--size-compact); padding: 0 var(--space-2); display: inline-flex; align-items: center; border: 1px solid var(--color-border-default); border-radius: var(--radius-full); font-family: var(--font-family-mono); font-size: var(--pill-font-size); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--color-surface-primary); }
-    .vp-dot.vp-dot { display: inline-block; }
-    .vp-line.vp-dot { gap: var(--space-2); }
-    .vp-line.vp-dot .vp-item { width: 24px; height: 24px; display: inline-flex; border-radius: var(--radius-full); }
-    .vp-line.vp-dot .vp-item .vp-dot { position: relative; overflow: hidden; width: 24px; height: 24px; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--swatch-outline); }
-    .vp-item:hover { background: var(--color-interactive-hover); }
-    .vp-item:focus-visible { box-shadow: 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
-    .vp-item.menu-open { box-shadow: 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
     /* 투명도(V-P1): 옅은 회색 바둑판(4px 칸) 위에 그 투명도로 — 칠은 안쪽 <i>. */
     .ck { background-color: var(--color-surface-primary); background-image: linear-gradient(45deg, var(--checker-color) 25%, transparent 25%, transparent 75%, var(--checker-color) 75%), linear-gradient(45deg, var(--checker-color) 25%, transparent 25%, transparent 75%, var(--checker-color) 75%); background-size: 8px 8px; background-position: 0 0, 4px 4px; }
     .ck > i { position: absolute; inset: 0; border-radius: inherit; }
-    /* 목록 줄(V-D5): row는 높이만, 안의 gridcell 하나가 포커스 · 배치 — 왼쪽 동그라미(종류 표시) · 이름, 오른쪽 끝 붙은 칩. 구분선 없음. */
-    .vt-r { height: 32px; }
-    .vt-row { display: flex; align-items: center; height: 32px; padding: var(--space-1) 0; cursor: pointer; outline: none; overflow: hidden; }
-    .vt-row:hover, .vt-row:focus-visible, .vt-row.menu-open { background: var(--color-interactive-hover); }
-    .vt-row:focus-visible { box-shadow: inset 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
-    .vt-row .vr-sw { position: relative; overflow: hidden; flex: none; width: 16px; height: 16px; border-radius: var(--radius-full); border: 1px solid var(--swatch-border); }
-    .vt-row .vr-mk { flex: none; width: 16px; text-align: center; font: var(--font-weight-semibold) var(--font-size-sm)/var(--line-height-md) var(--font-family-sans); color: var(--color-text-secondary); }
+    /* 트리 3화면이 쓰는 줄 앞 칸(TR-D3 — trLead)은 변수 탭 줄과 같은 모양이었다. */
+    .vr-sw { position: relative; overflow: hidden; flex: none; width: 16px; height: 16px; border-radius: var(--radius-full); border: 1px solid var(--swatch-border); }
+    .vr-mk { flex: none; width: 16px; text-align: center; font: var(--font-weight-semibold) var(--font-size-sm)/var(--line-height-md) var(--font-family-sans); color: var(--color-text-secondary); }
     .vr-mk > .ds-ic { display: block; margin: 0 auto; } /* 숫자 줄 hash 아이콘(DS-3a S3-D11) */
-    .vt-row .nm { flex: 1 1 auto; min-width: 0; display: flex; margin-left: var(--space-2); font-size: var(--font-size-md); font-weight: var(--font-weight-regular); color: var(--color-text-primary); line-height: var(--line-height-md); }
-    .vt-row .nm .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1" · VF-D2d — Figma 변수 표처럼): 열 머리 32(가로 스크롤 그릇 밖 · sticky) · 줄 40 · 열 선 · 줄 아래 선(VF-P4) · 그룹 머리 44. */
+    .vf-colhead { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+    .vf-tbl { --vf-name: 112px; --vf-val: 140px; font-size: var(--font-size-md); }
+    .vf-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; height: 32px; background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); overflow: hidden; color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+    .vf-c { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 var(--space-2); min-width: 0; overflow: hidden; white-space: nowrap; }
+    .vf-n { width: var(--vf-name); }
+    .vf-v { width: var(--vf-val); border-left: 1px solid var(--color-border-default); }
+    .vf-ms { display: flex; flex: none; }
+    .vf-head > .vf-n { position: relative; z-index: 1; background: var(--color-surface-primary); }
+    .vf-head .t { overflow: hidden; text-overflow: ellipsis; }
+    .vf-def { font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); font-size: var(--font-size-xs); }
+    .vf-body { overflow-x: hidden; }
+    .vf-tbl.scroll .vf-body { overflow-x: auto; }
+    .vf-gh, .vf-r { width: max-content; min-width: 100%; }
+    .vf-gh { box-sizing: border-box; height: 44px; display: flex; align-items: flex-end; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+    .vf-gh > div { position: sticky; left: 0; padding: 0 var(--space-2); white-space: nowrap; }
+    .vf-r { display: flex; height: 40px; border-bottom: 1px solid var(--color-border-default); }
+    .vf-r > .vf-n { position: sticky; left: 0; z-index: 1; background: var(--color-surface-primary); }
+    .vf-c[data-key] { cursor: pointer; outline: none; }
+    .vf-r:hover > .vf-c, .vf-r:hover > .vf-ms > .vf-c { background: var(--color-interactive-hover); }
+    .vf-c[data-key]:focus-visible, .vf-c.editing, .vf-c.menu-open { box-shadow: inset 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
+    .vf-n .t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: var(--space-1); }
+    .vf-lk { margin-left: auto; display: none; flex: none; color: var(--color-text-secondary); }
+    .vf-r:hover .vf-lk, .vf-n:focus-visible .vf-lk { display: inline-flex; }
+    .vf-tb { width: 14px; height: 14px; flex: 0 0 14px; box-sizing: border-box; border: 1px solid var(--color-text-secondary); border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
+    .vf-tb > .ds-ic { width: 9px; height: 9px; }
+    .vf-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 7px; box-sizing: border-box; min-width: 0; max-width: 100%; border: 1px solid var(--color-border-default); border-radius: var(--radius-small); color: var(--color-text-primary); }
+    .vf-pill .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; } /* 앞쪽 말줄임(끝 마디를 남김) */
+    .vf-sw { position: relative; overflow: hidden; width: 12px; height: 12px; flex: 0 0 12px; box-sizing: border-box; border-radius: var(--radius-full); border: 1px solid var(--swatch-border); }
+    .vf-pv { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-text-primary); }
+    .vf-c.saving > * { opacity: var(--opacity-disabled); }
+    .vf-r.hl-flash > .vf-n, .vf-r.hl-flash > .vf-ms > .vf-c { animation: hl-flash var(--motion-duration-highlight) ease-out; }
+    @media (prefers-reduced-motion: reduce) { .vf-r.hl-flash > .vf-n, .vf-r.hl-flash > .vf-ms > .vf-c { animation: none; } }
+    /* 칸 편집 창(VF-D4) — 떠 있는 층(§2.8 예외). 고르개는 덮지 않고 창 안 아래로. */
+    .vf-ced { position: fixed; z-index: var(--z-popover); width: 260px; box-sizing: border-box; padding: var(--space-2); background: var(--color-surface-primary); border-radius: var(--radius-medium); box-shadow: var(--elevation-2); font-size: var(--font-size-sm); }
+    .vf-ced-hd { margin-bottom: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vf-ced-hd b { color: var(--color-text-primary); }
+    .vf-ced .ed-picker.inline { position: static; margin-top: var(--space-1); }
     .vchip { flex: none; display: flex; margin-left: var(--space-1); height: 20px; border-radius: var(--radius-full); overflow: hidden; }
     .vchip .al, .vchip .vl { padding: var(--space-0-5) var(--space-2); font: var(--font-size-sm)/var(--line-height-md) var(--font-family-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .vchip .al { background: var(--color-surface-secondary); color: var(--chip-alias-text); max-width: 180px; }
@@ -832,16 +841,16 @@
     <div class="list-head" id="listHead">
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><i data-ds-icon="x"></i></button></span>
-      <select id="modeSelect" class="mode-select" data-i18n-title="list.modeTip" title="모드" hidden></select>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnAddVar" type="button" aria-haspopup="menu" data-i18n-title="list.addTip" title="추가" data-i18n-aria-label="list.addTip" aria-label="추가"><i data-ds-icon="plus"></i></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarMore" type="button" aria-haspopup="menu" data-i18n-title="list.moreTip" title="더 보기" data-i18n-aria-label="list.moreTip" aria-label="더 보기"><i data-ds-icon="ellipsis"></i></button>
      </div>
     </div>
     <!-- 사이드바(로컬 컬렉션 listbox) + 오른쪽 목록(grid) -->
     <div class="vl-split">
-      <div class="vl-side" id="varSide" role="listbox" data-i18n-aria-label="list.sideAria" aria-label="변수 컬렉션"></div>
+      <div class="vl-side" id="varSide" role="tree" data-i18n-aria-label="list.sideAria" aria-label="변수 컬렉션 · 그룹"></div>
       <div class="vl-main">
-        <div class="var-tree" id="varTree" role="treegrid" data-i18n-aria-label="list.gridAria" aria-label="변수 목록"></div>
+        <div class="var-tree" id="varTree"></div>
+        <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 값 고치기 · Enter 상세 · Space 연결</span>
       </div>
     </div>
    </div>
