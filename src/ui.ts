@@ -14,7 +14,7 @@ import { extractSignedToken, pickInstanceId, type VerifyResult } from './lib/lic
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
 import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
 import { exportHasTokens, exportStatusTail, cssVarName, type ExportFormat } from './lib/exporters';
-import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, resolveForMode, editToCell, tableValueText, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
+import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
 import { icon } from './ui/icons';
@@ -5749,7 +5749,12 @@ function typeBox(type: VarRow['type']): HTMLElement {
 }
 /** 칸 편집이 보낸 값(저장 중 — §4.6 V-F1 "저장 중 칸 모습"). 표가 다시 와도 그 칸은 이것으로 그린다. */
 function pendingCell(v: VarRow, modeId: string): VarCell | undefined {
+  if (cellQueue && cellQueue.id === v.id && cellQueue.modeId === modeId) return cellQueue.cell; // 기다리는 값이 보낸 값보다 앞(색 고르개 — §4.6 V-F1)
   return cellSave && cellSave.id === v.id && cellSave.modeId === modeId ? cellSave.cell : undefined;
+}
+/** 색 고르개가 열린 칸의 지금 값(끄는 동안 — 저장 중 모습 없이 바로 그 색). */
+function liveCell(v: VarRow, modeId: string): VarCell | undefined {
+  return cellEd?.cp && cellEd.v.id === v.id && cellEd.modeId === modeId ? cellEd.cp.live ?? undefined : undefined;
 }
 function renderVarList(): void {
   if (!vmOpen || varScreen() !== 'list') return;
@@ -5939,8 +5944,9 @@ function valueCellEl(v: VarRow, m: { modeId: string; name: string }): HTMLElemen
   c.dataset.key = `m:${m.modeId}|${v.id}`;
   c.dataset.id = v.id;
   c.dataset.mode = m.modeId;
-  const pend = pendingCell(v, m.modeId);
-  const cell = pend ?? v.values[m.modeId];
+  const live = liveCell(v, m.modeId);
+  const pend = live ? undefined : pendingCell(v, m.modeId);
+  const cell = live ?? pend ?? v.values[m.modeId];
   const r = cellResolved(v, m.modeId, cell);
   if (pend) { c.classList.add('saving'); c.setAttribute('aria-busy', 'true'); }
   if (cell?.kind === 'alias') {
@@ -6662,6 +6668,8 @@ interface PickerCtx {
   close: (focusDd: boolean) => void;
   /** 따라갈 값이 없는 참거짓의 "값으로 적기"를 true / false 두 줄로(칸 편집 창 — 스위치를 바꾸는 것이 곧 저장이라). */
   boolSplit?: boolean;
+  /** "값으로 적기" 줄을 두지 않음(색 고르개 [변수] 탭 — [사용자 지정] 탭이 그 일). */
+  noWriteValue?: boolean;
 }
 /** 상세 팝업의 고르개 맥락. */
 function edPickerCtx(f: EdField): PickerCtx {
@@ -6732,7 +6740,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     clearMount(notes);
     opts.length = 0;
     const q = pk.query;
-    if (curId) {
+    if (curId && !ctx.noWriteValue) {
       const r = ctx.resolveAlias(curId);
       if (ctx.boolSplit && ctx.v.type === 'BOOLEAN' && !r) {
         for (const b of [true, false]) lb.appendChild(option('ed-raw', `${escapeHtml(t('edit.writeValue'))} <span class="mono">${b}</span>`, '', () => ctx.writeValue(b)));
@@ -6849,6 +6857,8 @@ interface CellEd {
   f: EdField;
   pk: PickerState | null;
   err: string | null;
+  /** 색 고르개(COLOR 칸 — §4.6 V-F1 VF-D11). 없으면 숫자 · 글자 · 참거짓 칸 편집 창. */
+  cp?: ColorPick | null;
 }
 /** 열린 칸 편집 창 — 한 번에 하나. 보낸 저장은 따로(cellSave). */
 let cellEd: CellEd | null = null;
@@ -6859,7 +6869,7 @@ let cellRedrawPending = false;
 
 function openCellEd(v: VarRow, modeId: string, el: HTMLElement): void {
   if (cellEd?.cellEl === el) return;
-  if (cellEd) { if (!cellCommit('outside')) return; } // 다른 값 칸 — 앞 창을 저장 · 닫은 뒤(VF-P7)
+  if (cellEd) { if (cellEd.cp) closeCellEd(); else if (!cellCommit('outside')) return; } // 다른 값 칸 — 앞 창을 저장 · 닫은 뒤(VF-P7). 색 고르개는 이미 저장했으므로 닫기만
   if (modalEl) return; // 상세 · 다른 팝업(모달)이 열려 있으면 열지 않는다
   const lock = writeLockReason();
   if (lock) { notify(lock, 'warning'); return; }
@@ -6891,6 +6901,14 @@ function openCellEd(v: VarRow, modeId: string, el: HTMLElement): void {
     el.classList.add('editing');
     box.addEventListener('keydown', cellEdKey);
     $('overlayRoot').appendChild(box);
+    if (v.type === 'COLOR') {
+      // 색 고르개(VF-D11) — 별칭이면 [변수], 아니면 [사용자 지정]으로 연다.
+      openColorPick(v, m, el, f, box);
+      cpSetTab(cellEd.cp!.tab, false);
+      placeCellEd();
+      (cellEd.cp!.tab === 'custom' ? cellEd.cp!.hexIn : box.querySelector<HTMLElement>('.ed-psearch'))?.focus();
+      return;
+    }
     cellRenderField();
     placeCellEd();
     f.ctl?.focus();
@@ -6901,7 +6919,7 @@ function placeCellEd(): void {
   const c = cellEd;
   if (!c) return;
   const r = c.cellEl.getBoundingClientRect();
-  const W = 260;
+  const W = c.box.offsetWidth || 260;
   const h = c.box.offsetHeight;
   let top = r.bottom + 4;
   if (top + h > window.innerHeight - 8) top = r.top - 4 - h >= 8 ? r.top - 4 - h : Math.max(8, window.innerHeight - 8 - h);
@@ -6912,9 +6930,11 @@ function placeCellEd(): void {
 function closeCellEd(focusCell = false): void {
   const c = cellEd;
   if (!c) return;
+  if (c.cp) cpAcceptInputs(); // 적던 Hex · 투명도 글은 닫기 전에 blur와 같이(유효하면 저장 — VF-D12)
   cellEd = null;
   c.box.remove();
   c.cellEl.classList.remove('editing');
+  if (c.cp) repaintCell(c.v.id, c.modeId); // 닫힌 뒤 — 기다리는 값 · 보낸 값이면 저장 중 모습
   if (focusCell && c.cellEl.isConnected) { focusKey = c.cellEl.dataset.key ?? null; c.cellEl.focus({ preventScroll: true }); }
   if (cellRedrawPending) { cellRedrawPending = false; queueMicrotask(() => { if (!cellEd) renderVarList(); }); }
   queueMicrotask(releaseLibRedraw);
@@ -7078,6 +7098,7 @@ function cellEdKey(ev: KeyboardEvent): void {
   if (ev.key === 'Escape') {
     ev.preventDefault();
     ev.stopPropagation();
+    if (c.cp) { closeCellEd(true); return; } // 색 고르개 — 어느 탭이든 창을 닫음(VF-D12)
     if (c.pk) { c.pk = null; cellRenderField(); c.f.ddBtn?.focus(); return; }
     closeCellEd(true);
     return;
@@ -7098,6 +7119,7 @@ function cellEdKey(ev: KeyboardEvent): void {
 function cellCommit(why: 'enter' | 'switch' | 'pick' | 'outside'): boolean {
   const c = cellEd;
   if (!c) return true;
+  if (c.cp) { closeCellEd(true); return true; } // 색 고르개는 이미 저장했다 — 닫기만(VF-D12)
   const d = edDraft(c.f, c.v.type);
   if (!d.changed || !d.value) {
     if (d.err && why === 'enter') { c.err = d.err; cellErrLine(); return false; }
@@ -7127,6 +7149,327 @@ function cellCommit(why: 'enter' | 'switch' | 'pick' | 'outside'): boolean {
   repaintCell(id, modeId);
   return true;
 }
+/* ---------- 색 고르개 — 색 칸의 칸 편집 창(IA v4 §4.6 V-F1 VF-D11–VF-D13) ---------- */
+interface ColorPick {
+  tab: 'custom' | 'vars';
+  /** 받아들인 색(6자리) · HSV(소수) · 투명도(0–100 정수) — 투명도만 바꾸면 hex 그대로(§4.6 "창 상태"). */
+  hex: string;
+  h: number;
+  s: number;
+  v: number;
+  a: number;
+  /** 시작 투명도(0–1, 반올림 전) — 투명도를 건드리기 전에는 이 값을 그대로 보낸다(hex만 바꿔도 투명도가 조금 바뀌지 않게). */
+  a0: number;
+  aTouched: boolean;
+  /** 이 창이 마지막으로 보내거나 기다리게 둔 RGBA의 열쇠(처음 = 시작 값). */
+  last: string;
+  /** 표 칸에 바로 그릴 지금 값(끄는 동안). 아무것도 안 바꿨으면 null. */
+  live: VarCell | null;
+  body: HTMLElement;
+  sv?: HTMLElement;
+  hue?: HTMLElement;
+  al?: HTMLElement;
+  hexIn?: HTMLInputElement;
+  aIn?: HTMLInputElement;
+}
+/** 보낼 차례를 기다리는 값 하나(마지막 값만 — 창 밖에 둔다, 창이 닫혀도 이어 보냄). */
+let cellQueue: { id: string; modeId: string; modeName: string; name: string; value: EditValue; cell: VarCell } | null = null;
+const cpAlpha = (cp: Pick<ColorPick, 'a' | 'a0' | 'aTouched'>): number => (cp.aTouched ? cp.a / 100 : cp.a0);
+const cpKey = (hex: string, alpha: number): string => cellKey({ kind: 'color', hex, alpha });
+/** 칸 하나를 저장한다(이어 보내기 — 보낸 저장이 있으면 기다리는 값에 덮어 둠). base는 열린 창의 처음 값, 닫혔으면 받아 둔 표. */
+function sendCell(v: VarRow, modeId: string, modeName: string, value: EditValue): void {
+  const cell = editToCell(value, vmVars);
+  if (cellSave) { cellQueue = { id: v.id, modeId, modeName, name: v.name, value, cell }; return; }
+  const open = cellEd && cellEd.v.id === v.id && cellEd.modeId === modeId ? cellEd : null;
+  const base = open ? open.f.base : vmVars.find((x) => x.id === v.id)?.values[modeId];
+  const reqId = ++bindReqSeq;
+  cellSave = { reqId, id: v.id, modeId, modeName, name: v.name, cell, value, timer: setTimeout(() => cellMaybe(reqId), EDIT_TIMEOUT) };
+  setUpdSaving(reqId);
+  send({ type: 'UPDATE_VARIABLE', reqId, id: v.id, values: { [modeId]: value }, base: { name: v.name, values: { [modeId]: base ?? null } } });
+}
+function openColorPick(v: VarRow, m: { modeId: string; name: string }, el: HTMLElement, f: EdField, box: HTMLElement): void {
+  const cur = v.values[m.modeId];
+  const start = cur?.kind === 'alias' ? cellResolved(v, m.modeId, cur) : cur ?? null;
+  const hex = start?.kind === 'color' ? start.hex.toUpperCase() : '#000000';
+  const a0 = start?.kind === 'color' ? start.alpha ?? 1 : 1;
+  const a = alphaPct(a0);
+  const hsv = hexToHsv(hex);
+  box.classList.add('vf-cp');
+  const body = document.createElement('div');
+  const cp: ColorPick = { tab: cur?.kind === 'alias' ? 'vars' : 'custom', hex, h: hsv.h, s: hsv.s, v: hsv.v, a, a0, aTouched: false, last: cpKey(hex, a0), live: null, body };
+  // 시작 값이 따라갈 수 없는 별칭이면 같은 색을 다시 고를 수 없게 처음 열쇠는 그대로(값이 바뀔 때만 보냄).
+  if (cur?.kind === 'alias' && !start) cp.last = '';
+  cellEd!.cp = cp;
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'vf-cp-x icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm';
+  x.setAttribute('aria-label', t('common.close'));
+  x.title = t('common.close');
+  x.appendChild(icon('x', 'sm'));
+  x.addEventListener('click', () => closeCellEd(true));
+  box.querySelector('.vf-ced-hd')!.appendChild(x);
+  const tabs = document.createElement('div');
+  tabs.className = 'vf-cp-tabs';
+  tabs.setAttribute('role', 'tablist');
+  const mkTab = (id: 'custom' | 'vars', label: string): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.dataset.tab = id;
+    b.id = `vfCpTab-${id}`;
+    b.setAttribute('aria-controls', 'vfCpBody');
+    b.textContent = label;
+    b.addEventListener('click', () => cpSetTab(id, true));
+    b.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      cpSetTab(id === 'custom' ? 'vars' : 'custom', true);
+    });
+    return b;
+  };
+  tabs.append(mkTab('custom', t('list.cpCustom')), mkTab('vars', t('list.cpVars')));
+  body.id = 'vfCpBody';
+  body.setAttribute('role', 'tabpanel');
+  box.append(tabs, body);
+  f.dd.remove();
+  void el;
+}
+/** 탭 바꿈 — 저장하지 않음. 창 높이가 달라지면 칸 아래면 위 끝, 칸 위면 아래 끝을 지켜 다시 놓는다. */
+function cpSetTab(tab: 'custom' | 'vars', focus: boolean): void {
+  const c = cellEd;
+  const cp = c?.cp;
+  if (!c || !cp) return;
+  const r0 = c.box.getBoundingClientRect();
+  const cr = c.cellEl.getBoundingClientRect();
+  // 칸 위면 아래 끝, 칸 아래면 위 끝을 지킴. 위 · 아래 모두 모자라 칸을 덮은 자리(플러그인 창 아래 끝에 맞춤)면 아래 끝을 지킴.
+  const above = r0.bottom <= cr.top + 1 || (r0.top < cr.bottom - 1 && r0.bottom > cr.top + 1);
+  cp.tab = tab;
+  for (const b of Array.from(c.box.querySelectorAll<HTMLElement>('.vf-cp-tabs [role="tab"]'))) {
+    const on = b.dataset.tab === tab;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+    b.classList.toggle('on', on);
+  }
+  cp.body.setAttribute('aria-labelledby', `vfCpTab-${tab}`);
+  clearMount(cp.body);
+  if (tab === 'custom') cpRenderCustom();
+  else cpRenderVars();
+  if (r0.height) {
+    const h = c.box.offsetHeight;
+    let top = above ? r0.bottom - h : r0.top;
+    top = Math.max(8, Math.min(top, window.innerHeight - 8 - h));
+    c.box.style.top = `${top}px`;
+  }
+  if (focus) c.box.querySelector<HTMLElement>(`.vf-cp-tabs [data-tab="${tab}"]`)?.focus();
+}
+function cpRenderCustom(): void {
+  const c = cellEd!;
+  const cp = c.cp!;
+  const mkSlider = (cls: string, label: string, min: number, max: number): HTMLElement => {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.setAttribute('role', 'slider');
+    d.tabIndex = 0;
+    d.setAttribute('aria-label', label);
+    d.setAttribute('aria-valuemin', String(min));
+    d.setAttribute('aria-valuemax', String(max));
+    const k = document.createElement('i');
+    k.setAttribute('aria-hidden', 'true');
+    d.appendChild(k);
+    return d;
+  };
+  const sv = mkSlider('vf-cp-sv', t('list.cpSv'), 0, 100);
+  const hue = mkSlider('vf-cp-hue', t('list.cpHue'), 0, 360);
+  const al = mkSlider('vf-cp-al ck', t('list.cpAlpha'), 0, 100);
+  // 색 공간 그림 — 디자인 값이 아니라 계산한 색(채도 · 밝기 면은 흰 → 그 색상, 위 → 검정 / 색상 막대는 0°–360°).
+  const white = hsvToHex(0, 0, 100);
+  const black = hsvToHex(0, 0, 0);
+  sv.style.backgroundImage = `linear-gradient(to top, ${black}, transparent), linear-gradient(to right, ${white}, transparent)`;
+  hue.style.backgroundImage = `linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 360].map((h) => hsvToHex(h, 100, 100)).join(', ')})`;
+  const alFill = document.createElement('span');
+  alFill.className = 'fill';
+  al.prepend(alFill);
+  const bars = document.createElement('div');
+  bars.className = 'vf-cp-bars';
+  bars.append(hue, al);
+  const row = document.createElement('div');
+  row.className = 'vf-cp-in';
+  const lb = document.createElement('span');
+  lb.className = 'vf-cp-fmt';
+  lb.textContent = t('list.cpHex');
+  const hexIn = document.createElement('input');
+  hexIn.type = 'text';
+  hexIn.spellcheck = false;
+  hexIn.setAttribute('aria-label', t('list.cpHex'));
+  const aIn = document.createElement('input');
+  aIn.type = 'text';
+  aIn.className = 'pct';
+  aIn.setAttribute('aria-label', t('list.cpAlpha'));
+  const pc = document.createElement('span');
+  pc.className = 'vf-cp-pc';
+  pc.textContent = '%';
+  row.append(lb, hexIn, aIn, pc);
+  cp.body.append(sv, bars, row);
+  Object.assign(cp, { sv, hue, al, hexIn, aIn });
+  // 끌기 — 포인터 잡기(창 밖으로 끌어도 계속)
+  const drag = (el: HTMLElement, onAt: (fx: number, fy: number) => void): void => {
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      el.focus();
+      el.setPointerCapture(e.pointerId);
+      const at = (ev: PointerEvent): void => {
+        const r = el.getBoundingClientRect();
+        onAt(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)));
+      };
+      at(e);
+      const move = (ev: PointerEvent): void => at(ev);
+      const up = (): void => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  };
+  drag(sv, (fx, fy) => { cp.s = fx * 100; cp.v = (1 - fy) * 100; cpFromHsv(); });
+  drag(hue, (fx) => { cp.h = fx * 360; cpFromHsv(); });
+  drag(al, (fx) => { cp.a = Math.round(fx * 100); cp.aTouched = true; cpApply(); });
+  const keys = (el: HTMLElement, f: (k: string, step: number) => boolean): void => {
+    el.addEventListener('keydown', (ev) => {
+      const step = ev.shiftKey ? 10 : 1;
+      if (f(ev.key, step)) ev.preventDefault();
+    });
+  };
+  const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
+  keys(sv, (k, st) => {
+    if (k === 'ArrowLeft') cp.s = clamp(cp.s - st, 0, 100); else if (k === 'ArrowRight') cp.s = clamp(cp.s + st, 0, 100);
+    else if (k === 'ArrowUp') cp.v = clamp(cp.v + st, 0, 100); else if (k === 'ArrowDown') cp.v = clamp(cp.v - st, 0, 100);
+    else if (k === 'Home') cp.s = 0; else if (k === 'End') cp.s = 100;
+    else if (k === 'PageUp') cp.v = clamp(cp.v + 10, 0, 100); else if (k === 'PageDown') cp.v = clamp(cp.v - 10, 0, 100);
+    else return false;
+    cpFromHsv();
+    return true;
+  });
+  keys(hue, (k, st) => {
+    if (k === 'ArrowLeft' || k === 'ArrowDown') cp.h = clamp(cp.h - st, 0, 360); else if (k === 'ArrowRight' || k === 'ArrowUp') cp.h = clamp(cp.h + st, 0, 360);
+    else if (k === 'Home') cp.h = 0; else if (k === 'End') cp.h = 360;
+    else if (k === 'PageUp') cp.h = clamp(cp.h + 10, 0, 360); else if (k === 'PageDown') cp.h = clamp(cp.h - 10, 0, 360);
+    else return false;
+    cpFromHsv();
+    return true;
+  });
+  keys(al, (k, st) => {
+    if (k === 'ArrowLeft' || k === 'ArrowDown') cp.a = clamp(cp.a - st, 0, 100); else if (k === 'ArrowRight' || k === 'ArrowUp') cp.a = clamp(cp.a + st, 0, 100);
+    else if (k === 'Home') cp.a = 0; else if (k === 'End') cp.a = 100;
+    else if (k === 'PageUp') cp.a = clamp(cp.a + 10, 0, 100); else if (k === 'PageDown') cp.a = clamp(cp.a - 10, 0, 100);
+    else return false;
+    cp.aTouched = true;
+    cpApply();
+    return true;
+  });
+  hexIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cpAcceptInputs(); } });
+  aIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cpAcceptInputs(); } });
+  hexIn.addEventListener('blur', () => cpAcceptInputs());
+  aIn.addEventListener('blur', () => cpAcceptInputs());
+  cpPaint();
+}
+/** HSV를 움직였다 — hex = HSV에서 만든 값. */
+function cpFromHsv(): void {
+  const cp = cellEd?.cp;
+  if (!cp) return;
+  cp.hex = hsvToHex(cp.h, cp.s, cp.v);
+  cpApply();
+}
+/** Hex · 투명도 칸 받아들이기(Enter · blur · 닫기 전) — 틀리면 마지막 값으로 되돌림. */
+function cpAcceptInputs(): void {
+  const cp = cellEd?.cp;
+  if (!cp || !cp.hexIn || !cp.aIn) return;
+  const p = parseHexInput(cp.hexIn.value);
+  let changed = false;
+  if (p && p.hex !== cp.hex) {
+    cp.hex = p.hex;
+    const n = hexToHsv(p.hex);
+    if (n.v > 0) { if (n.s > 0) cp.h = n.h; cp.s = n.s; } // 채도 0 · 밝기 0이면 정해지지 않는 성분은 앞 값을 지킴(손잡이가 튀지 않게)
+    cp.v = n.v;
+    changed = true;
+  }
+  if (p?.alpha != null && p.alpha !== cp.a) { cp.a = p.alpha; cp.aTouched = true; changed = true; }
+  const av = cp.aIn.value.trim().replace(/%$/, '');
+  const an = av === '' ? NaN : Number(av);
+  if (p?.alpha == null && Number.isFinite(an)) { const r = Math.max(0, Math.min(100, Math.round(an))); if (r !== cp.a) { cp.a = r; cp.aTouched = true; changed = true; } }
+  if (changed) cpApply(); else cpPaint();
+  // 받아들인 뒤 두 칸은 늘 지금 값으로(틀린 글은 되돌림 — 포커스가 칸에 있어도)
+  cp.hexIn.value = cp.hex.slice(1);
+  cp.aIn.value = String(cp.a);
+}
+/** 창 그림(손잡이 · 바탕 · 칸 글 · aria). */
+function cpPaint(): void {
+  const cp = cellEd?.cp;
+  if (!cp || !cp.sv || !cp.hue || !cp.al || !cp.hexIn || !cp.aIn) return;
+  cp.sv.style.backgroundColor = hsvToHex(cp.h, 100, 100);
+  const svK = cp.sv.querySelector<HTMLElement>('i')!;
+  svK.style.left = `${cp.s}%`;
+  svK.style.top = `${100 - cp.v}%`;
+  cp.sv.setAttribute('aria-valuenow', String(Math.round(cp.s)));
+  cp.sv.setAttribute('aria-valuetext', t('list.cpSvText', { s: String(Math.round(cp.s)), v: String(Math.round(cp.v)) }));
+  cp.hue.querySelector<HTMLElement>('i')!.style.left = `${(cp.h / 360) * 100}%`;
+  cp.hue.setAttribute('aria-valuenow', String(Math.round(cp.h)));
+  cp.hue.setAttribute('aria-valuetext', `${Math.round(cp.h)}°`);
+  cp.al.querySelector<HTMLElement>('i')!.style.left = `${cp.a}%`;
+  cp.al.querySelector<HTMLElement>('.fill')!.style.background = `linear-gradient(to right, transparent, ${cp.hex})`;
+  cp.al.setAttribute('aria-valuenow', String(cp.a));
+  cp.al.setAttribute('aria-valuetext', `${cp.a}%`);
+  if (document.activeElement !== cp.hexIn) cp.hexIn.value = cp.hex.slice(1);
+  if (document.activeElement !== cp.aIn) cp.aIn.value = String(cp.a);
+}
+/** 값이 바뀜 — 표 칸을 바로 그리고(요소 그대로), 반올림한 RGBA가 마지막과 다르면 저장(바로 저장 — VF-D12). */
+function cpApply(): void {
+  const c = cellEd;
+  const cp = c?.cp;
+  if (!c || !cp) return;
+  cpPaint();
+  const alpha = cpAlpha(cp);
+  const key = cpKey(cp.hex, alpha);
+  if (key === cp.last) return;
+  cp.last = key;
+  const value: EditValue = { kind: 'color', hex: cp.hex, alpha };
+  cp.live = editToCell(value, vmVars);
+  repaintCell(c.v.id, c.modeId);
+  if (cellSave && cellSave.id !== c.v.id) return; // 다른 칸의 저장 중(열 때 잠금이라 일어나지 않음)
+  sendCell(c.v, c.modeId, c.modeName, value);
+}
+function cpRenderVars(): void {
+  const c = cellEd!;
+  const cp = c.cp!;
+  const f = c.f;
+  if (!c.pk) {
+    const cur = f.mode === 'alias' && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : undefined;
+    const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
+    c.pk = { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+  }
+  if (f.mode === 'alias' && f.aliasId && edTarget(f, f.aliasId).deleted) {
+    const w = document.createElement('div');
+    w.className = 'ed-fwarn';
+    w.textContent = t('edit.targetDeleted');
+    cp.body.appendChild(w);
+  }
+  const layer = edPicker(f, {
+    v: c.v,
+    pk: c.pk,
+    resolveAlias: (id) => cellResolved(c.v, c.modeId, { kind: 'alias', aliasId: id, aliasName: '' }),
+    pick: (id) => {
+      const value: EditValue = { kind: 'alias', targetId: id };
+      if (!(f.base?.kind === 'alias' && f.base.aliasId === id)) sendCell(c.v, c.modeId, c.modeName, value);
+      closeCellEd(true);
+    },
+    writeValue: () => {},
+    close: () => closeCellEd(true),
+    noWriteValue: true,
+  });
+  layer.classList.add('inline');
+  cp.body.appendChild(layer);
+  const room = window.innerHeight - 16 - (c.box.offsetHeight - layer.offsetHeight);
+  layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
+}
+
 /** 값 칸 하나만 다시 그린다(저장 중 · 결과). */
 function repaintCell(id: string, modeId: string): void {
   const key = `m:${modeId}|${id}`;
@@ -7134,11 +7477,13 @@ function repaintCell(id: string, modeId: string): void {
   const v = vmVars.find((x) => x.id === id);
   const m = vmCols.find((c) => c.id === v?.collectionId)?.modes.find((x) => x.modeId === modeId);
   if (!old || !v || !m) return;
+  // 요소는 그대로 두고 안 내용 · 속성만 바꾼다(색 고르개가 붙은 칸 — 놓는 자리 · 같은 칸 판정 · 포커스가 지켜지게, §4.6 V-F1).
   const el = valueCellEl(v, m);
-  el.tabIndex = old.tabIndex;
-  const had = document.activeElement === old;
-  old.replaceWith(el);
-  if (had) el.focus({ preventScroll: true });
+  old.replaceChildren(...Array.from(el.childNodes));
+  old.title = el.title;
+  old.setAttribute('aria-label', el.getAttribute('aria-label') ?? '');
+  old.classList.toggle('saving', el.classList.contains('saving'));
+  if (el.hasAttribute('aria-busy')) old.setAttribute('aria-busy', 'true'); else old.removeAttribute('aria-busy');
 }
 /** cellSave를 지우고 그 칸을 다시 그린다. */
 function endCellSave(): { id: string; modeId: string; modeName: string; name: string } | null {
@@ -7158,11 +7503,24 @@ function onCellUpdated(msg: Extract<CodeToUi, { type: 'VARIABLE_UPDATED' }>): vo
     const v = vmVars.find((x) => x.id === s.id);
     if (v) v.values = { ...v.values, [s.modeId]: s.cell };
     vmTableSig = '';
+    if (cellEd && cellEd.v.id === s.id && cellEd.modeId === s.modeId) cellEd.f.base = s.cell; // 색 고르개 base = 이 창의 마지막 성공(VF-D12)
+    const q = cellQueue;
     endCellSave();
+    if (q && v) {
+      // 이어 보내기 — 같은 순간 다음 저장(잠금 단추가 꺼졌다 켜져 보이지 않게). 표 다시 읽기는 끝난 뒤 한 번.
+      cellQueue = null;
+      sendCell(v, q.modeId, q.modeName, q.value);
+      repaintCell(q.id, q.modeId);
+      return;
+    }
     readScreen('work');
     return;
   }
+  const dropped = cellQueue;
+  cellQueue = null;
+  if (cellEd?.cp && cellEd.v.id === s.id && cellEd.modeId === s.modeId) closeCellEd(true); // 실패 — 창 값이 실제와 달라지므로 닫음
   endCellSave();
+  if (dropped) repaintCell(dropped.id, dropped.modeId);
   const err = msg.error;
   const who = { name: s.name, mode: s.modeName };
   if (err?.code === 'conflict') { notify(t('list.cellConflict', who), 'error'); readScreen('work'); }
@@ -7175,6 +7533,8 @@ function cellMaybe(reqId: number): void {
   if (!s || s.reqId !== reqId) return;
   clearUpdSaving(reqId);
   edDeadReqs.add(reqId);
+  cellQueue = null;
+  if (cellEd?.cp && cellEd.v.id === s.id && cellEd.modeId === s.modeId) closeCellEd(true);
   endCellSave();
   notify(t('list.cellMaybe', { name: s.name, mode: s.modeName }), 'warning');
   readScreen('work');

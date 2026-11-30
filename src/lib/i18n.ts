@@ -673,6 +673,13 @@ export const STRINGS: Record<string, string> = {
   'list.cellSaveFailedWhy': '{name} · {mode} 값을 저장하지 못했어요 — {reason}',
   'list.cellConflict': '{name} · {mode} — 다른 곳에서 바뀌어 저장하지 않았어요',
   'list.cellDeleted': '{name} — 변수가 지워져 저장하지 않았어요',
+  'list.cpCustom': '사용자 지정',
+  'list.cpVars': '변수',
+  'list.cpHex': 'Hex',
+  'list.cpSv': '채도 · 밝기',
+  'list.cpSvText': '채도 {s}% · 밝기 {v}%',
+  'list.cpHue': '색상',
+  'list.cpAlpha': '투명도',
   'list.cellMaybe': '{name} · {mode} — 저장됐는지 알 수 없어요 · 표를 확인해 주세요',
   'common.retry': '다시 시도',
   // 레이어 › 연결

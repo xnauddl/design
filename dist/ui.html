@@ -1376,7 +1376,31 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-ced { position: fixed; z-index: var(--z-popover); width: 260px; box-sizing: border-box; padding: var(--space-2); background: var(--color-surface-primary); border-radius: var(--radius-medium); box-shadow: var(--elevation-2); font-size: var(--font-size-sm); }
     .vf-ced-hd { margin-bottom: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .vf-ced-hd b { color: var(--color-text-primary); }
-    .vf-ced .ed-picker.inline { position: static; margin-top: var(--space-1); }
+    /* 창 안에 펼친 별칭 고르개 — 카드가 아니다(§2.8): 테두리 · 반경 · 그림자 · 바탕 없이 위 구분선만. */
+    .vf-ced .ed-picker.inline { position: static; margin-top: var(--space-1); border: 0; border-top: 1px solid var(--color-border-default); border-radius: 0; box-shadow: none; background: none; }
+    /* 색 고르개(ia-v4 §4.6 V-F1 VF-D11): 폭 240 · 작은 탭 고르개 · 색 면 150 · 색상 · 투명도 막대 10 · Hex + % 입력 줄. */
+    .vf-ced.vf-cp { width: 240px; }
+    .vf-cp .vf-ced-hd { display: flex; align-items: center; gap: var(--space-1); }
+    .vf-cp .vf-ced-hd > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vf-cp .vf-ced-hd > b { flex: none; }
+    .vf-cp-x { flex: none; margin-left: auto; width: 20px; height: 20px; min-height: 20px; padding: 0; }
+    .vf-cp-tabs { display: flex; gap: var(--space-0-5); padding: var(--space-0-5); margin-bottom: var(--space-2); background: var(--color-surface-secondary); border-radius: var(--radius-small); }
+    .vf-cp-tabs [role="tab"] { flex: 1; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+    .vf-cp-tabs [role="tab"].on { background: var(--color-surface-primary); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); box-shadow: var(--elevation-1); }
+    .vf-cp-sv { position: relative; height: 150px; margin-bottom: var(--space-3); border-radius: var(--radius-small); cursor: crosshair; touch-action: none; outline: none; }
+    .vf-cp-bars { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+    .vf-cp-hue, .vf-cp-al { position: relative; height: 10px; border-radius: var(--radius-full); cursor: pointer; touch-action: none; outline: none; }
+    .vf-cp-al > .fill { position: absolute; inset: 0; border-radius: inherit; }
+    .vf-cp-sv > i, .vf-cp-hue > i, .vf-cp-al > i { position: absolute; width: 12px; height: 12px; box-sizing: border-box; border-radius: var(--radius-full); border: 1px solid var(--color-surface-primary); box-shadow: 0 0 0 1px var(--color-border-strong); transform: translate(-50%, -50%); pointer-events: none; }
+    .vf-cp-hue > i, .vf-cp-al > i { top: 50%; }
+    .vf-cp-sv:focus-visible, .vf-cp-hue:focus-visible, .vf-cp-al:focus-visible { box-shadow: 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
+    .vf-cp-in { display: flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-1); border: 1px solid var(--color-border-strong); border-radius: var(--radius-small); }
+    .vf-cp-in:focus-within { border-color: var(--color-interactive-focus); }
+    .vf-cp-fmt { padding-right: var(--space-1); border-right: 1px solid var(--color-border-default); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+    .vf-cp-in input { flex: 1 1 auto; min-width: 0; height: 24px; border: 0; padding: 0; background: none; box-shadow: none; outline: none; font: var(--font-size-sm) var(--font-family-mono); }
+    .vf-cp-in input.pct { flex: 0 0 32px; text-align: right; border-left: 1px solid var(--color-border-default); }
+    .vf-cp-pc { color: var(--color-text-secondary); }
+    .vf-cp .ed-fwarn { margin-bottom: var(--space-1); }
     .vchip { flex: none; display: flex; margin-left: var(--space-1); height: 20px; border-radius: var(--radius-full); overflow: hidden; }
     .vchip .al, .vchip .vl { padding: var(--space-0-5) var(--space-2); font: var(--font-size-sm)/var(--line-height-md) var(--font-family-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .vchip .al { background: var(--color-surface-secondary); color: var(--chip-alias-text); max-width: 180px; }
@@ -2486,6 +2510,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.cellSaveFailedWhy": "{name} \xB7 {mode} \uAC12\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 {reason}",
     "list.cellConflict": "{name} \xB7 {mode} \u2014 \uB2E4\uB978 \uACF3\uC5D0\uC11C \uBC14\uB00C\uC5B4 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
     "list.cellDeleted": "{name} \u2014 \uBCC0\uC218\uAC00 \uC9C0\uC6CC\uC838 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "list.cpCustom": "\uC0AC\uC6A9\uC790 \uC9C0\uC815",
+    "list.cpVars": "\uBCC0\uC218",
+    "list.cpHex": "Hex",
+    "list.cpSv": "\uCC44\uB3C4 \xB7 \uBC1D\uAE30",
+    "list.cpSvText": "\uCC44\uB3C4 {s}% \xB7 \uBC1D\uAE30 {v}%",
+    "list.cpHue": "\uC0C9\uC0C1",
+    "list.cpAlpha": "\uD22C\uBA85\uB3C4",
     "list.cellMaybe": "{name} \xB7 {mode} \u2014 \uC800\uC7A5\uB410\uB294\uC9C0 \uC54C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uD45C\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
     "common.retry": "\uB2E4\uC2DC \uC2DC\uB3C4",
     // 레이어 › 연결
@@ -4826,6 +4857,32 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!c) return "\u2014";
     if (c.kind === "alias") return lastTwo(c.aliasName);
     return varValueText(c).replace(/^#/, "");
+  }
+  function hexToHsv(hex) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d) h = max === r ? (g - b) / d % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+    return { h, s: max ? d / max * 100 : 0, v: max * 100 };
+  }
+  function hsvToHex(h, s, v) {
+    const S = s / 100, V = v / 100;
+    const f = (k) => {
+      const x = (k + h / 60) % 6;
+      return V - V * S * Math.max(0, Math.min(x, 4 - x, 1));
+    };
+    const to = (x) => Math.round(x * 255).toString(16).padStart(2, "0");
+    return `#${to(f(5))}${to(f(3))}${to(f(1))}`.toUpperCase();
+  }
+  function parseHexInput(s) {
+    const t2 = s.trim().replace(/^#/, "");
+    if (/^[0-9a-f]{8}$/i.test(t2)) return { hex: `#${t2.slice(0, 6).toUpperCase()}`, alpha: Math.round(parseInt(t2.slice(6), 16) / 255 * 100) };
+    if (/^[0-9a-f]{6}$/i.test(t2)) return { hex: `#${t2.toUpperCase()}` };
+    if (/^[0-9a-f]{3}$/i.test(t2)) return { hex: `#${t2.split("").map((c) => c + c).join("").toUpperCase()}` };
+    return null;
   }
 
   // src/lib/reread.ts
@@ -10607,7 +10664,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     return b;
   }
   function pendingCell(v, modeId) {
+    if (cellQueue && cellQueue.id === v.id && cellQueue.modeId === modeId) return cellQueue.cell;
     return cellSave && cellSave.id === v.id && cellSave.modeId === modeId ? cellSave.cell : void 0;
+  }
+  function liveCell(v, modeId) {
+    var _a3;
+    return (cellEd == null ? void 0 : cellEd.cp) && cellEd.v.id === v.id && cellEd.modeId === modeId ? (_a3 = cellEd.cp.live) != null ? _a3 : void 0 : void 0;
   }
   function renderVarList() {
     var _a3;
@@ -10790,14 +10852,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     return row;
   }
   function valueCellEl(v, m) {
+    var _a3;
     const c = document.createElement("div");
     c.className = "vf-c vf-v";
     c.setAttribute("role", "gridcell");
     c.dataset.key = `m:${m.modeId}|${v.id}`;
     c.dataset.id = v.id;
     c.dataset.mode = m.modeId;
-    const pend = pendingCell(v, m.modeId);
-    const cell = pend != null ? pend : v.values[m.modeId];
+    const live = liveCell(v, m.modeId);
+    const pend = live ? void 0 : pendingCell(v, m.modeId);
+    const cell = (_a3 = live != null ? live : pend) != null ? _a3 : v.values[m.modeId];
     const r = cellResolved(v, m.modeId, cell);
     if (pend) {
       c.classList.add("saving");
@@ -11569,7 +11633,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       clearMount(notes);
       opts.length = 0;
       const q = pk.query;
-      if (curId) {
+      if (curId && !ctx.noWriteValue) {
         const r = ctx.resolveAlias(curId);
         if (ctx.boolSplit && ctx.v.type === "BOOLEAN" && !r) {
           for (const b of [true, false]) lb.appendChild(option("ed-raw", `${escapeHtml(t("edit.writeValue"))} <span class="mono">${b}</span>`, "", () => ctx.writeValue(b)));
@@ -11700,7 +11764,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   function openCellEd(v, modeId, el2) {
     if ((cellEd == null ? void 0 : cellEd.cellEl) === el2) return;
     if (cellEd) {
-      if (!cellCommit("outside")) return;
+      if (cellEd.cp) closeCellEd();
+      else if (!cellCommit("outside")) return;
     }
     if (modalEl) return;
     const lock = writeLockReason();
@@ -11713,7 +11778,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!m) return;
     el2.scrollIntoView({ block: "nearest", inline: "nearest" });
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      var _a3;
+      var _a3, _b;
       if (!el2.isConnected || cellEd || modalEl) return;
       const f = { modeId, modeName: m.name, base: void 0, mode: "value", text: "", bool: false, aliasId: null, touched: false, needValue: false, figmaErr: null, dd: document.createElement("div"), ctl: null, ddBtn: null };
       edResetField(f, v.values[modeId], v.type);
@@ -11736,16 +11801,23 @@ button.ds-tag { border: 0; cursor: pointer; }
       el2.classList.add("editing");
       box.addEventListener("keydown", cellEdKey);
       $("overlayRoot").appendChild(box);
+      if (v.type === "COLOR") {
+        openColorPick(v, m, el2, f, box);
+        cpSetTab(cellEd.cp.tab, false);
+        placeCellEd();
+        (_a3 = cellEd.cp.tab === "custom" ? cellEd.cp.hexIn : box.querySelector(".ed-psearch")) == null ? void 0 : _a3.focus();
+        return;
+      }
       cellRenderField();
       placeCellEd();
-      (_a3 = f.ctl) == null ? void 0 : _a3.focus();
+      (_b = f.ctl) == null ? void 0 : _b.focus();
     }));
   }
   function placeCellEd() {
     const c = cellEd;
     if (!c) return;
     const r = c.cellEl.getBoundingClientRect();
-    const W = 260;
+    const W = c.box.offsetWidth || 260;
     const h = c.box.offsetHeight;
     let top = r.bottom + 4;
     if (top + h > window.innerHeight - 8) top = r.top - 4 - h >= 8 ? r.top - 4 - h : Math.max(8, window.innerHeight - 8 - h);
@@ -11756,9 +11828,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     const c = cellEd;
     if (!c) return;
+    if (c.cp) cpAcceptInputs();
     cellEd = null;
     c.box.remove();
     c.cellEl.classList.remove("editing");
+    if (c.cp) repaintCell(c.v.id, c.modeId);
     if (focusCell && c.cellEl.isConnected) {
       focusKey = (_a3 = c.cellEl.dataset.key) != null ? _a3 : null;
       c.cellEl.focus({ preventScroll: true });
@@ -11965,6 +12039,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (ev.key === "Escape") {
       ev.preventDefault();
       ev.stopPropagation();
+      if (c.cp) {
+        closeCellEd(true);
+        return;
+      }
       if (c.pk) {
         c.pk = null;
         cellRenderField();
@@ -11987,6 +12065,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     const c = cellEd;
     if (!c) return true;
+    if (c.cp) {
+      closeCellEd(true);
+      return true;
+    }
     const d = edDraft(c.f, c.v.type);
     if (!d.changed || !d.value) {
       if (d.err && why === "enter") {
@@ -12028,18 +12110,362 @@ button.ds-tag { border: 0; cursor: pointer; }
     repaintCell(id, modeId);
     return true;
   }
-  function repaintCell(id, modeId) {
+  var cellQueue = null;
+  var cpAlpha = (cp) => cp.aTouched ? cp.a / 100 : cp.a0;
+  var cpKey = (hex, alpha) => cellKey({ kind: "color", hex, alpha });
+  function sendCell(v, modeId, modeName, value) {
     var _a3;
+    const cell = editToCell(value, vmVars);
+    if (cellSave) {
+      cellQueue = { id: v.id, modeId, modeName, name: v.name, value, cell };
+      return;
+    }
+    const open = cellEd && cellEd.v.id === v.id && cellEd.modeId === modeId ? cellEd : null;
+    const base = open ? open.f.base : (_a3 = vmVars.find((x) => x.id === v.id)) == null ? void 0 : _a3.values[modeId];
+    const reqId = ++bindReqSeq;
+    cellSave = { reqId, id: v.id, modeId, modeName, name: v.name, cell, value, timer: setTimeout(() => cellMaybe(reqId), EDIT_TIMEOUT) };
+    setUpdSaving(reqId);
+    send({ type: "UPDATE_VARIABLE", reqId, id: v.id, values: { [modeId]: value }, base: { name: v.name, values: { [modeId]: base != null ? base : null } } });
+  }
+  function openColorPick(v, m, el2, f, box) {
+    var _a3;
+    const cur = v.values[m.modeId];
+    const start = (cur == null ? void 0 : cur.kind) === "alias" ? cellResolved(v, m.modeId, cur) : cur != null ? cur : null;
+    const hex = (start == null ? void 0 : start.kind) === "color" ? start.hex.toUpperCase() : "#000000";
+    const a0 = (start == null ? void 0 : start.kind) === "color" ? (_a3 = start.alpha) != null ? _a3 : 1 : 1;
+    const a = alphaPct(a0);
+    const hsv = hexToHsv(hex);
+    box.classList.add("vf-cp");
+    const body = document.createElement("div");
+    const cp = { tab: (cur == null ? void 0 : cur.kind) === "alias" ? "vars" : "custom", hex, h: hsv.h, s: hsv.s, v: hsv.v, a, a0, aTouched: false, last: cpKey(hex, a0), live: null, body };
+    if ((cur == null ? void 0 : cur.kind) === "alias" && !start) cp.last = "";
+    cellEd.cp = cp;
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "vf-cp-x icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm";
+    x.setAttribute("aria-label", t("common.close"));
+    x.title = t("common.close");
+    x.appendChild(icon("x", "sm"));
+    x.addEventListener("click", () => closeCellEd(true));
+    box.querySelector(".vf-ced-hd").appendChild(x);
+    const tabs = document.createElement("div");
+    tabs.className = "vf-cp-tabs";
+    tabs.setAttribute("role", "tablist");
+    const mkTab2 = (id, label) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.dataset.tab = id;
+      b.id = `vfCpTab-${id}`;
+      b.setAttribute("aria-controls", "vfCpBody");
+      b.textContent = label;
+      b.addEventListener("click", () => cpSetTab(id, true));
+      b.addEventListener("keydown", (ev) => {
+        if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+        ev.preventDefault();
+        cpSetTab(id === "custom" ? "vars" : "custom", true);
+      });
+      return b;
+    };
+    tabs.append(mkTab2("custom", t("list.cpCustom")), mkTab2("vars", t("list.cpVars")));
+    body.id = "vfCpBody";
+    body.setAttribute("role", "tabpanel");
+    box.append(tabs, body);
+    f.dd.remove();
+  }
+  function cpSetTab(tab, focus) {
+    var _a3;
+    const c = cellEd;
+    const cp = c == null ? void 0 : c.cp;
+    if (!c || !cp) return;
+    const r0 = c.box.getBoundingClientRect();
+    const cr = c.cellEl.getBoundingClientRect();
+    const above = r0.bottom <= cr.top + 1 || r0.top < cr.bottom - 1 && r0.bottom > cr.top + 1;
+    cp.tab = tab;
+    for (const b of Array.from(c.box.querySelectorAll('.vf-cp-tabs [role="tab"]'))) {
+      const on = b.dataset.tab === tab;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      b.classList.toggle("on", on);
+    }
+    cp.body.setAttribute("aria-labelledby", `vfCpTab-${tab}`);
+    clearMount(cp.body);
+    if (tab === "custom") cpRenderCustom();
+    else cpRenderVars();
+    if (r0.height) {
+      const h = c.box.offsetHeight;
+      let top = above ? r0.bottom - h : r0.top;
+      top = Math.max(8, Math.min(top, window.innerHeight - 8 - h));
+      c.box.style.top = `${top}px`;
+    }
+    if (focus) (_a3 = c.box.querySelector(`.vf-cp-tabs [data-tab="${tab}"]`)) == null ? void 0 : _a3.focus();
+  }
+  function cpRenderCustom() {
+    const c = cellEd;
+    const cp = c.cp;
+    const mkSlider = (cls, label, min, max) => {
+      const d = document.createElement("div");
+      d.className = cls;
+      d.setAttribute("role", "slider");
+      d.tabIndex = 0;
+      d.setAttribute("aria-label", label);
+      d.setAttribute("aria-valuemin", String(min));
+      d.setAttribute("aria-valuemax", String(max));
+      const k = document.createElement("i");
+      k.setAttribute("aria-hidden", "true");
+      d.appendChild(k);
+      return d;
+    };
+    const sv = mkSlider("vf-cp-sv", t("list.cpSv"), 0, 100);
+    const hue = mkSlider("vf-cp-hue", t("list.cpHue"), 0, 360);
+    const al = mkSlider("vf-cp-al ck", t("list.cpAlpha"), 0, 100);
+    const white = hsvToHex(0, 0, 100);
+    const black = hsvToHex(0, 0, 0);
+    sv.style.backgroundImage = `linear-gradient(to top, ${black}, transparent), linear-gradient(to right, ${white}, transparent)`;
+    hue.style.backgroundImage = `linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 360].map((h) => hsvToHex(h, 100, 100)).join(", ")})`;
+    const alFill = document.createElement("span");
+    alFill.className = "fill";
+    al.prepend(alFill);
+    const bars = document.createElement("div");
+    bars.className = "vf-cp-bars";
+    bars.append(hue, al);
+    const row = document.createElement("div");
+    row.className = "vf-cp-in";
+    const lb = document.createElement("span");
+    lb.className = "vf-cp-fmt";
+    lb.textContent = t("list.cpHex");
+    const hexIn = document.createElement("input");
+    hexIn.type = "text";
+    hexIn.spellcheck = false;
+    hexIn.setAttribute("aria-label", t("list.cpHex"));
+    const aIn = document.createElement("input");
+    aIn.type = "text";
+    aIn.className = "pct";
+    aIn.setAttribute("aria-label", t("list.cpAlpha"));
+    const pc = document.createElement("span");
+    pc.className = "vf-cp-pc";
+    pc.textContent = "%";
+    row.append(lb, hexIn, aIn, pc);
+    cp.body.append(sv, bars, row);
+    Object.assign(cp, { sv, hue, al, hexIn, aIn });
+    const drag = (el2, onAt) => {
+      el2.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        el2.focus();
+        el2.setPointerCapture(e.pointerId);
+        const at = (ev) => {
+          const r = el2.getBoundingClientRect();
+          onAt(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)));
+        };
+        at(e);
+        const move = (ev) => at(ev);
+        const up = () => {
+          el2.removeEventListener("pointermove", move);
+          el2.removeEventListener("pointerup", up);
+          el2.removeEventListener("pointercancel", up);
+        };
+        el2.addEventListener("pointermove", move);
+        el2.addEventListener("pointerup", up);
+        el2.addEventListener("pointercancel", up);
+      });
+    };
+    drag(sv, (fx, fy) => {
+      cp.s = fx * 100;
+      cp.v = (1 - fy) * 100;
+      cpFromHsv();
+    });
+    drag(hue, (fx) => {
+      cp.h = fx * 360;
+      cpFromHsv();
+    });
+    drag(al, (fx) => {
+      cp.a = Math.round(fx * 100);
+      cp.aTouched = true;
+      cpApply();
+    });
+    const keys = (el2, f) => {
+      el2.addEventListener("keydown", (ev) => {
+        const step = ev.shiftKey ? 10 : 1;
+        if (f(ev.key, step)) ev.preventDefault();
+      });
+    };
+    const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+    keys(sv, (k, st) => {
+      if (k === "ArrowLeft") cp.s = clamp(cp.s - st, 0, 100);
+      else if (k === "ArrowRight") cp.s = clamp(cp.s + st, 0, 100);
+      else if (k === "ArrowUp") cp.v = clamp(cp.v + st, 0, 100);
+      else if (k === "ArrowDown") cp.v = clamp(cp.v - st, 0, 100);
+      else if (k === "Home") cp.s = 0;
+      else if (k === "End") cp.s = 100;
+      else if (k === "PageUp") cp.v = clamp(cp.v + 10, 0, 100);
+      else if (k === "PageDown") cp.v = clamp(cp.v - 10, 0, 100);
+      else return false;
+      cpFromHsv();
+      return true;
+    });
+    keys(hue, (k, st) => {
+      if (k === "ArrowLeft" || k === "ArrowDown") cp.h = clamp(cp.h - st, 0, 360);
+      else if (k === "ArrowRight" || k === "ArrowUp") cp.h = clamp(cp.h + st, 0, 360);
+      else if (k === "Home") cp.h = 0;
+      else if (k === "End") cp.h = 360;
+      else if (k === "PageUp") cp.h = clamp(cp.h + 10, 0, 360);
+      else if (k === "PageDown") cp.h = clamp(cp.h - 10, 0, 360);
+      else return false;
+      cpFromHsv();
+      return true;
+    });
+    keys(al, (k, st) => {
+      if (k === "ArrowLeft" || k === "ArrowDown") cp.a = clamp(cp.a - st, 0, 100);
+      else if (k === "ArrowRight" || k === "ArrowUp") cp.a = clamp(cp.a + st, 0, 100);
+      else if (k === "Home") cp.a = 0;
+      else if (k === "End") cp.a = 100;
+      else if (k === "PageUp") cp.a = clamp(cp.a + 10, 0, 100);
+      else if (k === "PageDown") cp.a = clamp(cp.a - 10, 0, 100);
+      else return false;
+      cp.aTouched = true;
+      cpApply();
+      return true;
+    });
+    hexIn.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        cpAcceptInputs();
+      }
+    });
+    aIn.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        cpAcceptInputs();
+      }
+    });
+    hexIn.addEventListener("blur", () => cpAcceptInputs());
+    aIn.addEventListener("blur", () => cpAcceptInputs());
+    cpPaint();
+  }
+  function cpFromHsv() {
+    const cp = cellEd == null ? void 0 : cellEd.cp;
+    if (!cp) return;
+    cp.hex = hsvToHex(cp.h, cp.s, cp.v);
+    cpApply();
+  }
+  function cpAcceptInputs() {
+    const cp = cellEd == null ? void 0 : cellEd.cp;
+    if (!cp || !cp.hexIn || !cp.aIn) return;
+    const p = parseHexInput(cp.hexIn.value);
+    let changed = false;
+    if (p && p.hex !== cp.hex) {
+      cp.hex = p.hex;
+      const n = hexToHsv(p.hex);
+      if (n.v > 0) {
+        if (n.s > 0) cp.h = n.h;
+        cp.s = n.s;
+      }
+      cp.v = n.v;
+      changed = true;
+    }
+    if ((p == null ? void 0 : p.alpha) != null && p.alpha !== cp.a) {
+      cp.a = p.alpha;
+      cp.aTouched = true;
+      changed = true;
+    }
+    const av = cp.aIn.value.trim().replace(/%$/, "");
+    const an = av === "" ? NaN : Number(av);
+    if ((p == null ? void 0 : p.alpha) == null && Number.isFinite(an)) {
+      const r = Math.max(0, Math.min(100, Math.round(an)));
+      if (r !== cp.a) {
+        cp.a = r;
+        cp.aTouched = true;
+        changed = true;
+      }
+    }
+    if (changed) cpApply();
+    else cpPaint();
+    cp.hexIn.value = cp.hex.slice(1);
+    cp.aIn.value = String(cp.a);
+  }
+  function cpPaint() {
+    const cp = cellEd == null ? void 0 : cellEd.cp;
+    if (!cp || !cp.sv || !cp.hue || !cp.al || !cp.hexIn || !cp.aIn) return;
+    cp.sv.style.backgroundColor = hsvToHex(cp.h, 100, 100);
+    const svK = cp.sv.querySelector("i");
+    svK.style.left = `${cp.s}%`;
+    svK.style.top = `${100 - cp.v}%`;
+    cp.sv.setAttribute("aria-valuenow", String(Math.round(cp.s)));
+    cp.sv.setAttribute("aria-valuetext", t("list.cpSvText", { s: String(Math.round(cp.s)), v: String(Math.round(cp.v)) }));
+    cp.hue.querySelector("i").style.left = `${cp.h / 360 * 100}%`;
+    cp.hue.setAttribute("aria-valuenow", String(Math.round(cp.h)));
+    cp.hue.setAttribute("aria-valuetext", `${Math.round(cp.h)}\xB0`);
+    cp.al.querySelector("i").style.left = `${cp.a}%`;
+    cp.al.querySelector(".fill").style.background = `linear-gradient(to right, transparent, ${cp.hex})`;
+    cp.al.setAttribute("aria-valuenow", String(cp.a));
+    cp.al.setAttribute("aria-valuetext", `${cp.a}%`);
+    if (document.activeElement !== cp.hexIn) cp.hexIn.value = cp.hex.slice(1);
+    if (document.activeElement !== cp.aIn) cp.aIn.value = String(cp.a);
+  }
+  function cpApply() {
+    const c = cellEd;
+    const cp = c == null ? void 0 : c.cp;
+    if (!c || !cp) return;
+    cpPaint();
+    const alpha = cpAlpha(cp);
+    const key = cpKey(cp.hex, alpha);
+    if (key === cp.last) return;
+    cp.last = key;
+    const value = { kind: "color", hex: cp.hex, alpha };
+    cp.live = editToCell(value, vmVars);
+    repaintCell(c.v.id, c.modeId);
+    if (cellSave && cellSave.id !== c.v.id) return;
+    sendCell(c.v, c.modeId, c.modeName, value);
+  }
+  function cpRenderVars() {
+    const c = cellEd;
+    const cp = c.cp;
+    const f = c.f;
+    if (!c.pk) {
+      const cur = f.mode === "alias" && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : void 0;
+      const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
+      c.pk = { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+    }
+    if (f.mode === "alias" && f.aliasId && edTarget(f, f.aliasId).deleted) {
+      const w = document.createElement("div");
+      w.className = "ed-fwarn";
+      w.textContent = t("edit.targetDeleted");
+      cp.body.appendChild(w);
+    }
+    const layer = edPicker(f, {
+      v: c.v,
+      pk: c.pk,
+      resolveAlias: (id) => cellResolved(c.v, c.modeId, { kind: "alias", aliasId: id, aliasName: "" }),
+      pick: (id) => {
+        var _a3;
+        const value = { kind: "alias", targetId: id };
+        if (!(((_a3 = f.base) == null ? void 0 : _a3.kind) === "alias" && f.base.aliasId === id)) sendCell(c.v, c.modeId, c.modeName, value);
+        closeCellEd(true);
+      },
+      writeValue: () => {
+      },
+      close: () => closeCellEd(true),
+      noWriteValue: true
+    });
+    layer.classList.add("inline");
+    cp.body.appendChild(layer);
+    const room = window.innerHeight - 16 - (c.box.offsetHeight - layer.offsetHeight);
+    layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
+  }
+  function repaintCell(id, modeId) {
+    var _a3, _b;
     const key = `m:${modeId}|${id}`;
     const old = gridItems().find((x) => x.dataset.key === key);
     const v = vmVars.find((x) => x.id === id);
     const m = (_a3 = vmCols.find((c) => c.id === (v == null ? void 0 : v.collectionId))) == null ? void 0 : _a3.modes.find((x) => x.modeId === modeId);
     if (!old || !v || !m) return;
     const el2 = valueCellEl(v, m);
-    el2.tabIndex = old.tabIndex;
-    const had = document.activeElement === old;
-    old.replaceWith(el2);
-    if (had) el2.focus({ preventScroll: true });
+    old.replaceChildren(...Array.from(el2.childNodes));
+    old.title = el2.title;
+    old.setAttribute("aria-label", (_b = el2.getAttribute("aria-label")) != null ? _b : "");
+    old.classList.toggle("saving", el2.classList.contains("saving"));
+    if (el2.hasAttribute("aria-busy")) old.setAttribute("aria-busy", "true");
+    else old.removeAttribute("aria-busy");
   }
   function endCellSave() {
     const s = cellSave;
@@ -12056,11 +12482,23 @@ button.ds-tag { border: 0; cursor: pointer; }
       const v = vmVars.find((x) => x.id === s.id);
       if (v) v.values = __spreadProps(__spreadValues({}, v.values), { [s.modeId]: s.cell });
       vmTableSig = "";
+      if (cellEd && cellEd.v.id === s.id && cellEd.modeId === s.modeId) cellEd.f.base = s.cell;
+      const q = cellQueue;
       endCellSave();
+      if (q && v) {
+        cellQueue = null;
+        sendCell(v, q.modeId, q.modeName, q.value);
+        repaintCell(q.id, q.modeId);
+        return;
+      }
       readScreen("work");
       return;
     }
+    const dropped = cellQueue;
+    cellQueue = null;
+    if ((cellEd == null ? void 0 : cellEd.cp) && cellEd.v.id === s.id && cellEd.modeId === s.modeId) closeCellEd(true);
     endCellSave();
+    if (dropped) repaintCell(dropped.id, dropped.modeId);
     const err = msg.error;
     const who = { name: s.name, mode: s.modeName };
     if ((err == null ? void 0 : err.code) === "conflict") {
@@ -12076,6 +12514,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!s || s.reqId !== reqId) return;
     clearUpdSaving(reqId);
     edDeadReqs.add(reqId);
+    cellQueue = null;
+    if ((cellEd == null ? void 0 : cellEd.cp) && cellEd.v.id === s.id && cellEd.modeId === s.modeId) closeCellEd(true);
     endCellSave();
     notify(t("list.cellMaybe", { name: s.name, mode: s.modeName }), "warning");
     readScreen("work");

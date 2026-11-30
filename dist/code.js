@@ -689,6 +689,13 @@
     "list.cellSaveFailedWhy": "{name} \xB7 {mode} \uAC12\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 {reason}",
     "list.cellConflict": "{name} \xB7 {mode} \u2014 \uB2E4\uB978 \uACF3\uC5D0\uC11C \uBC14\uB00C\uC5B4 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
     "list.cellDeleted": "{name} \u2014 \uBCC0\uC218\uAC00 \uC9C0\uC6CC\uC838 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "list.cpCustom": "\uC0AC\uC6A9\uC790 \uC9C0\uC815",
+    "list.cpVars": "\uBCC0\uC218",
+    "list.cpHex": "Hex",
+    "list.cpSv": "\uCC44\uB3C4 \xB7 \uBC1D\uAE30",
+    "list.cpSvText": "\uCC44\uB3C4 {s}% \xB7 \uBC1D\uAE30 {v}%",
+    "list.cpHue": "\uC0C9\uC0C1",
+    "list.cpAlpha": "\uD22C\uBA85\uB3C4",
     "list.cellMaybe": "{name} \xB7 {mode} \u2014 \uC800\uC7A5\uB410\uB294\uC9C0 \uC54C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uD45C\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
     "common.retry": "\uB2E4\uC2DC \uC2DC\uB3C4",
     // 레이어 › 연결

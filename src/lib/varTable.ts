@@ -708,7 +708,7 @@ export function tableValueText(c: VarCell | null | undefined): string {
   return varValueText(c).replace(/^#/, '');
 }
 
-/* ---------- 색 고르개(V-F1 VF-D12 — §4.6 "색 고르개") ---------- */
+/* ---------- 색 고르개(V-F1 VF-D11 — §4.6 "색 고르개") ---------- */
 /** "#RRGGBB" → HSV(h 0–360, s · v 0–100) — **소수 그대로**(반올림은 표시에만 — 왕복해도 RGB가 바뀌지 않게, §4.6 V-F1 "창 상태"). */
 export function hexToHsv(hex: string): { h: number; s: number; v: number } {
   const n = parseInt(hex.replace('#', ''), 16);

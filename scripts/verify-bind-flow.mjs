@@ -3354,6 +3354,7 @@ async function backHome30(p, libs) {
     { id: 'px', name: 'color/p', collectionId: 'p', type: 'COLOR', values: { pm: C('#2e90fa') }, scopes: [], description: '' },
     { id: 'n4', name: 'space/4', collectionId: 'p', type: 'FLOAT', values: { pm: { kind: 'number', text: '16' } }, scopes: ['GAP'], description: '' },
     { id: 'fl', name: 'flag/beta', collectionId: 'p', type: 'BOOLEAN', values: { pm: { kind: 'bool', text: 'true' } }, scopes: [], description: '' },
+    { id: 'nx', name: 'size/x', collectionId: 'p', type: 'FLOAT', values: { pm: { kind: 'number', text: '8' } }, scopes: [], description: '' },
     { id: 'sa', name: 'color/bg/a', collectionId: 's', type: 'COLOR', values: { sl: A('gx', 'color/x'), sd: A('gx', 'color/x'), sh: A('px', 'color/p') }, scopes: [], description: '' },
     { id: 'sb', name: 'color/bgx/b', collectionId: 's', type: 'COLOR', values: { sl: C('#aaaaaa'), sd: C('#bbbbbb'), sh: C('#cccccc') }, scopes: [], description: '' },
     { id: 'sc', name: 'color/bg/deep/c', collectionId: 's', type: 'COLOR', values: { sl: C('#010101'), sd: C('#020202'), sh: C('#030303') }, scopes: [], description: '' },
@@ -3406,28 +3407,28 @@ async function backHome30(p, libs) {
   await p.waitForTimeout(30);
   await recv(p, { ...sel(1, 0), scanned: 4, ids: ['n1'] });
   await p.waitForTimeout(450);
-  await p.click('[data-key="m:pm|px"]');
+  await p.click('[data-key="m:pm|nx"]');
   await p.waitForTimeout(80);
-  const ced = await p.evaluate(() => { const b = document.querySelector('.vf-ced'); return b && { role: b.getAttribute('role'), modal: b.getAttribute('aria-modal'), label: b.getAttribute('aria-label'), w: Math.round(b.getBoundingClientRect().width), focus: document.activeElement?.tagName, val: document.activeElement?.value, editing: document.querySelector('[data-key="m:pm|px"]').classList.contains('editing') }; });
-  check('V-F1 값 칸 클릭 → 칸 편집 창(dialog · aria-modal false · "{전체 이름} · {모드}" · 폭 260) · 처음 포커스 글 칸', ced?.role === 'dialog' && ced.modal === 'false' && ced.label === 'color/p · Mode 1' && ced.w === 260 && ced.focus === 'INPUT' && ced.val === '#2E90FA' && ced.editing, JSON.stringify(ced));
+  const ced = await p.evaluate(() => { const b = document.querySelector('.vf-ced'); return b && { role: b.getAttribute('role'), modal: b.getAttribute('aria-modal'), label: b.getAttribute('aria-label'), w: Math.round(b.getBoundingClientRect().width), focus: document.activeElement?.tagName, val: document.activeElement?.value, editing: document.querySelector('[data-key="m:pm|nx"]').classList.contains('editing') }; });
+  check('V-F1 값 칸 클릭 → 칸 편집 창(dialog · aria-modal false · "{전체 이름} · {모드}" · 폭 260) · 처음 포커스 글 칸', ced?.role === 'dialog' && ced.modal === 'false' && ced.label === 'size/x · Mode 1' && ced.w === 260 && ced.focus === 'INPUT' && ced.val === '8' && ced.editing, JSON.stringify(ced));
   await p.keyboard.press('Escape');
-  check('V-F1 Esc — 고치지 않고 닫음 · 포커스 그 값 칸 · 보낸 것 없음', (await p.$('.vf-ced')) === null && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:pm|px' && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
+  check('V-F1 Esc — 고치지 않고 닫음 · 포커스 그 값 칸 · 보낸 것 없음', (await p.$('.vf-ced')) === null && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:pm|nx' && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
   await p.keyboard.press('F2');
   await p.waitForTimeout(80);
   check('V-F1 F2 → 칸 편집 창', (await p.$('.vf-ced')) !== null);
   await p.fill('.vf-ced input', 'zz');
   await p.keyboard.press('Enter');
-  check('V-F1 입력 오류 + Enter → 창 지킴 · 알림 줄 "#RRGGBB 형식으로 적어 주세요"', (await p.$('.vf-ced')) !== null && (await p.textContent('.vf-ced .ed-ferr')) === '#RRGGBB 형식으로 적어 주세요' && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
+  check('V-F1 입력 오류 + Enter → 창 지킴 · 알림 줄 "숫자를 적어 주세요"', (await p.$('.vf-ced')) !== null && (await p.textContent('.vf-ced .ed-ferr')) === '숫자를 적어 주세요' && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
   await p.mouse.click(30, 480);
   check('V-F1 입력 오류 + 바깥 누름 → 버리고 닫음', (await p.$('.vf-ced')) === null && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
-  await p.click('[data-key="m:pm|px"]');
+  await p.click('[data-key="m:pm|nx"]');
   await p.waitForTimeout(80);
-  await p.fill('.vf-ced input', '#2E90FB');
+  await p.fill('.vf-ced input', '9');
   await p.keyboard.press('Enter');
   const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
-  check('V-F1 Enter 저장 → UPDATE_VARIABLE 한 모드 · base · 창 바로 닫힘', up?.id === 'px' && JSON.stringify(up.values) === JSON.stringify({ pm: { kind: 'color', hex: '#2E90FB', alpha: 1 } }) && JSON.stringify(up.base) === JSON.stringify({ name: 'color/p', values: { pm: { kind: 'color', hex: '#2e90fa' } } }) && !('name' in up) && (await p.$('.vf-ced')) === null, JSON.stringify(up));
-  const busy = await p.$eval('[data-key="m:pm|px"]', (e) => ({ busy: e.getAttribute('aria-busy'), cls: e.classList.contains('saving'), sw: getComputedStyle(e.querySelector('.vf-sw')).backgroundColor, tx: e.querySelector('.vf-pv').textContent }));
-  check('V-F1 저장 중 칸 — 보낸 값으로 그림 · aria-busy · saving', busy.busy === 'true' && busy.cls && busy.tx === '2E90FB' && busy.sw === 'rgb(46, 144, 251)', JSON.stringify(busy));
+  check('V-F1 Enter 저장 → UPDATE_VARIABLE 한 모드 · base · 창 바로 닫힘', up?.id === 'nx' && JSON.stringify(up.values) === JSON.stringify({ pm: { kind: 'number', value: 9 } }) && JSON.stringify(up.base) === JSON.stringify({ name: 'size/x', values: { pm: { kind: 'number', text: '8' } } }) && !('name' in up) && (await p.$('.vf-ced')) === null, JSON.stringify(up));
+  const busy = await p.$eval('[data-key="m:pm|nx"]', (e) => ({ busy: e.getAttribute('aria-busy'), cls: e.classList.contains('saving'), tx: e.querySelector('.vf-pv').textContent }));
+  check('V-F1 저장 중 칸 — 보낸 값으로 그림 · aria-busy · saving', busy.busy === 'true' && busy.cls && busy.tx === '9', JSON.stringify(busy));
   await p.click('.vf-n[data-id="n4"]');
   check('V-F1 저장 중 — 연결(이름 칸 클릭)은 쓰기 잠금(Toast · 요청 없음)', (await sent(p, 'APPLY_VARIABLE')).length === 0 && (await toastText(p)).includes('작업이 끝나면 다시 해 주세요'), await toastText(p));
   await p.click('[data-key="m:pm|n4"]');
@@ -3436,41 +3437,41 @@ async function backHome30(p, libs) {
   // 다른 이유로 온 표 — 그 칸은 보낸 값 그대로
   await recv(p, { type: 'VAR_TABLE', collections: FC, vars: FV.map((v) => (v.id === 'n4' ? { ...v, values: { pm: { kind: 'number', text: '17' } } } : v)) });
   await p.waitForTimeout(30);
-  check('V-F1 저장 중 다른 표가 와도 그 칸은 보낸 값', (await p.textContent('[data-key="m:pm|px"] .vf-pv')) === '2E90FB' && (await p.textContent('[data-key="m:pm|n4"] .vf-pv')) === '17');
+  check('V-F1 저장 중 다른 표가 와도 그 칸은 보낸 값', (await p.textContent('[data-key="m:pm|nx"] .vf-pv')) === '9' && (await p.textContent('[data-key="m:pm|n4"] .vf-pv')) === '17');
   const gvt0 = (await sent(p, 'GET_VAR_TABLE')).length;
   await recv(p, { type: 'VARIABLE_UPDATED', reqId: up.reqId, ok: true, applied: ['pm'] });
   await p.waitForTimeout(30);
-  const ok1 = await p.$eval('[data-key="m:pm|px"]', (e) => ({ busy: e.getAttribute('aria-busy'), tx: e.querySelector('.vf-pv').textContent }));
-  check('V-F1 성공 — 받아 둔 표를 고쳐 바로 끝(보통 모습 · 새 값) · 표 다시 읽음 · Toast 없음', ok1.busy === null && ok1.tx === '2E90FB' && (await sent(p, 'GET_VAR_TABLE')).length === gvt0 + 1, JSON.stringify(ok1));
+  const ok1 = await p.$eval('[data-key="m:pm|nx"]', (e) => ({ busy: e.getAttribute('aria-busy'), tx: e.querySelector('.vf-pv').textContent }));
+  check('V-F1 성공 — 받아 둔 표를 고쳐 바로 끝(보통 모습 · 새 값) · 표 다시 읽음 · Toast 없음', ok1.busy === null && ok1.tx === '9' && (await sent(p, 'GET_VAR_TABLE')).length === gvt0 + 1, JSON.stringify(ok1));
   // 바로 다시 열어 저장 — base는 고친 값(충돌 없음)
-  await p.click('[data-key="m:pm|px"]');
+  await p.click('[data-key="m:pm|nx"]');
   await p.waitForTimeout(80);
-  check('V-F1 성공 뒤 바로 다시 열면 처음 값 = 고친 값', (await p.inputValue('.vf-ced input')) === '#2E90FB');
-  await p.fill('.vf-ced input', '#000000');
+  check('V-F1 성공 뒤 바로 다시 열면 처음 값 = 고친 값', (await p.inputValue('.vf-ced input')) === '9');
+  await p.fill('.vf-ced input', '10');
   await p.keyboard.press('Enter');
   const up2 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
-  check('V-F1 다시 저장 base = 고친 값(tableCell 모양 — 소문자)', JSON.stringify(up2.base.values) === JSON.stringify({ pm: { kind: 'color', hex: '#2e90fb' } }), JSON.stringify(up2.base));
+  check('V-F1 다시 저장 base = 고친 값(tableCell 모양)', JSON.stringify(up2.base.values) === JSON.stringify({ pm: { kind: 'number', text: '9' } }), JSON.stringify(up2.base));
   // 충돌 → error Toast · 처음 값으로
   await recv(p, { type: 'VARIABLE_UPDATED', reqId: up2.reqId, ok: false, applied: [], error: { code: 'conflict' } });
   await p.waitForTimeout(30);
-  check('V-F1 충돌 → "color/p · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요" · 칸은 받아 둔 표 값', (await toastText(p)) === 'color/p · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요' && (await p.textContent('[data-key="m:pm|px"] .vf-pv')) === '2E90FB', await toastText(p));
+  check('V-F1 충돌 → "size/x · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요" · 칸은 받아 둔 표 값', (await toastText(p)) === 'size/x · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요' && (await p.textContent('[data-key="m:pm|nx"] .vf-pv')) === '9', await toastText(p));
   // 실패(사유) · ERROR · 시간 초과
-  await p.click('[data-key="m:pm|px"]');
+  await p.click('[data-key="m:pm|nx"]');
   await p.waitForTimeout(80);
-  await p.fill('.vf-ced input', '#000001');
+  await p.fill('.vf-ced input', '11');
   await p.keyboard.press('Enter');
   const up3 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
   await recv(p, { type: 'VARIABLE_UPDATED', reqId: up3.reqId, ok: false, applied: [], error: { code: 'value', modeId: 'pm', message: 'bad' } });
   await p.waitForTimeout(30);
-  check('V-F1 실패(사유) → "color/p · Mode 1 값을 저장하지 못했어요 — bad"', (await toastText(p)) === 'color/p · Mode 1 값을 저장하지 못했어요 — bad', await toastText(p));
-  await p.click('[data-key="m:pm|px"]');
+  check('V-F1 실패(사유) → "size/x · Mode 1 값을 저장하지 못했어요 — bad"', (await toastText(p)) === 'size/x · Mode 1 값을 저장하지 못했어요 — bad', await toastText(p));
+  await p.click('[data-key="m:pm|nx"]');
   await p.waitForTimeout(80);
-  await p.fill('.vf-ced input', '#000002');
+  await p.fill('.vf-ced input', '12');
   await p.keyboard.press('Enter');
   const up4 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
   await recv(p, { type: 'ERROR', op: 'UPDATE_VARIABLE', reqId: up4.reqId, message: 'x' });
   await p.waitForTimeout(30);
-  check('V-F1 ERROR → warning "… — 저장됐는지 알 수 없어요 · 표를 확인해 주세요" · 잠금 풀림', (await toastText(p)) === 'color/p · Mode 1 — 저장됐는지 알 수 없어요 · 표를 확인해 주세요' && (await p.$eval('[data-key="m:pm|px"]', (e) => e.getAttribute('aria-busy'))) === null, await toastText(p));
+  check('V-F1 ERROR → warning "… — 저장됐는지 알 수 없어요 · 표를 확인해 주세요" · 잠금 풀림', (await toastText(p)) === 'size/x · Mode 1 — 저장됐는지 알 수 없어요 · 표를 확인해 주세요' && (await p.$eval('[data-key="m:pm|nx"]', (e) => e.getAttribute('aria-busy'))) === null, await toastText(p));
   // 참거짓 — 스위치 바꿈 = 바로 저장
   await p.click('[data-key="m:pm|fl"]');
   await p.waitForTimeout(80);
@@ -3493,7 +3494,7 @@ async function backHome30(p, libs) {
   await recv(p, { type: 'VARIABLE_UPDATED', reqId: up6.reqId, ok: true, applied: ['pm'] });
   await p.waitForTimeout(30);
   // 고르개 — 창 안 아래로(덮지 않음) · Esc는 고르개 먼저
-  await p.click('[data-key="m:pm|px"]');
+  await p.click('[data-key="m:pm|nx"]');
   await p.waitForTimeout(80);
   await p.click('.vf-ced .ed-dd');
   await p.waitForTimeout(30);
@@ -3509,7 +3510,7 @@ async function backHome30(p, libs) {
   await p.waitForTimeout(30);
   check('V-F1 열린 동안 VAR_TABLE 미룸 · 닫힌 뒤 그림', held && (await p.textContent('[data-key="m:pm|n4"] .vf-pv')) === '21');
   // 탭 바꿈 · 최소화 — 고치지 않고 닫음
-  await p.click('[data-key="m:pm|px"]');
+  await p.click('[data-key="m:pm|nx"]');
   await p.waitForTimeout(80);
   await p.click('#tabbtn-select');
   await p.waitForTimeout(30);
@@ -3526,6 +3527,73 @@ async function backHome30(p, libs) {
   await p.waitForTimeout(40);
   check('V-F1 값 칸 Enter → 상세', (await p.$('.modal')) !== null);
   await p.keyboard.press('Escape');
+  // 색 고르개(VF-D11–VF-D13) — 사용자 지정 · 변수 탭 · 바로 저장 이어 보내기
+  const ups = async () => sent(p, 'UPDATE_VARIABLE');
+  const okUp = async (u) => { await recv(p, { type: 'VARIABLE_UPDATED', reqId: u.reqId, ok: true, applied: [Object.keys(u.values)[0]] }); await p.waitForTimeout(30); };
+  await p.click('[data-key="m:pm|px"]');
+  await p.waitForTimeout(80);
+  const cp0 = await p.evaluate(() => { const b = document.querySelector('.vf-ced.vf-cp'); return b && { w: Math.round(b.getBoundingClientRect().width), tab: b.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab, hex: b.querySelector('.vf-cp-in input').value, a: b.querySelector('.vf-cp-in input.pct').value, focus: document.activeElement === b.querySelector('.vf-cp-in input'), sv: b.querySelector('.vf-cp-sv').getAttribute('role'), svText: b.querySelector('.vf-cp-sv').getAttribute('aria-valuetext') }; });
+  check('V-F1 색 칸 → 색 고르개(폭 240 · [사용자 지정] · Hex "2E90FA" · 100% · 처음 포커스 Hex · 색 면 slider)', cp0?.w === 240 && cp0.tab === 'custom' && cp0.hex === '2E90FA' && cp0.a === '100' && cp0.focus && cp0.sv === 'slider' && /^채도 \d+% · 밝기 \d+%$/.test(cp0.svText), JSON.stringify(cp0));
+  const n0 = (await ups()).length;
+  await p.focus('.vf-cp-al');
+  await p.keyboard.press('ArrowLeft');
+  const u1 = (await ups()).at(-1);
+  check('V-F1 투명도 ← → 바로 저장(창 열린 채) · hex 그대로', (await ups()).length === n0 + 1 && u1.values.pm.hex === '#2E90FA' && u1.values.pm.alpha === 0.99 && (await p.$('.vf-cp')) !== null, JSON.stringify(u1));
+  const live1 = await p.$eval('[data-key="m:pm|px"]', (e) => ({ busy: e.getAttribute('aria-busy'), tx: e.querySelector('.vf-pv').textContent }));
+  check('V-F1 창이 열린 동안 표 칸은 바로 새 값(흐림 없음)', live1.busy === null && live1.tx === '2E90FA 99%', JSON.stringify(live1));
+  await p.keyboard.press('ArrowLeft');
+  await p.keyboard.press('ArrowLeft');
+  check('V-F1 저장 중 — 더 바꿔도 한 번에 하나(기다리는 값)', (await ups()).length === n0 + 1);
+  await okUp(u1);
+  const u2 = (await ups()).at(-1);
+  check('V-F1 성공 → 같은 순간 마지막 값만 이어 보냄 · base = 이 창의 마지막 성공(252/255)', (await ups()).length === n0 + 2 && u2.values.pm.alpha === 0.97 && u2.base.values.pm.alpha === 252 / 255, JSON.stringify(u2));
+  const gvtC = (await sent(p, 'GET_VAR_TABLE')).length;
+  await okUp(u2);
+  check('V-F1 이어 보내기가 끝나면 표 다시 읽기 한 번', (await sent(p, 'GET_VAR_TABLE')).length === gvtC + 1 && (await ups()).length === n0 + 2);
+  await p.fill('.vf-cp-in input:not(.pct)', '1111110D');
+  await p.keyboard.press('Enter');
+  const u3 = (await ups()).at(-1);
+  check('V-F1 Hex 8자리 → 색 + 투명도로 나눔(#111111 · 5%)', u3.values.pm.hex === '#111111' && u3.values.pm.alpha === 0.05 && (await p.inputValue('.vf-cp-in input.pct')) === '5', JSON.stringify(u3));
+  await okUp(u3);
+  await p.fill('.vf-cp-in input:not(.pct)', 'zz');
+  await p.keyboard.press('Enter');
+  check('V-F1 Hex 틀림 → 되돌림 · 저장 없음', (await p.inputValue('.vf-cp-in input:not(.pct)')) === '111111' && (await ups()).length === n0 + 3);
+  await p.click('.vf-cp [role="tab"][data-tab="vars"]');
+  await p.waitForTimeout(30);
+  check('V-F1 [변수] 탭 — 별칭 고르개(검색 칸) · "값으로 적기" 없음 · 몸통 고르개 테두리 · 그림자 없음', (await p.$('.vf-cp .ed-psearch')) !== null && (await p.$('.vf-cp .ed-raw')) === null && (await p.$eval('.vf-cp .ed-picker', (e) => getComputedStyle(e).boxShadow)) === 'none');
+  await p.keyboard.press('Escape');
+  check('V-F1 [변수] 탭 Esc → 창 닫힘 · 되돌리지 않음 · 포커스 값 칸', (await p.$('.vf-cp')) === null && (await ups()).length === n0 + 3 && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:pm|px');
+  // 닫혀도 기다리던 값은 감
+  await p.click('[data-key="m:pm|px"]');
+  await p.waitForTimeout(80);
+  await p.focus('.vf-cp-al');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('ArrowRight');
+  const u4 = (await ups()).at(-1);
+  await p.keyboard.press('Escape');
+  check('V-F1 닫은 뒤 그 칸은 저장 중 모습(기다리는 값)', (await p.$eval('[data-key="m:pm|px"]', (e) => [e.getAttribute('aria-busy'), e.querySelector('.vf-pv').textContent].join('|'))) === 'true|111111 7%');
+  await okUp(u4);
+  const u5 = (await ups()).at(-1);
+  check('V-F1 닫혀도 기다리던 마지막 값을 이어 보냄', u5 !== u4 && u5.reqId !== u4.reqId && u5.values.pm.alpha === 0.07, JSON.stringify(u5));
+  await okUp(u5);
+  // 실패 → 창 닫힘 · Toast
+  await p.click('[data-key="m:pm|px"]');
+  await p.waitForTimeout(80);
+  await p.focus('.vf-cp-sv');
+  await p.keyboard.press('End');
+  const u6 = (await ups()).at(-1);
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: u6.reqId, ok: false, applied: [], error: { code: 'conflict' } });
+  await p.waitForTimeout(30);
+  check('V-F1 색 고르개 저장 실패 → 창 닫힘 · 충돌 Toast', (await p.$('.vf-cp')) === null && (await toastText(p)) === 'color/p · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요', await toastText(p));
+  // Semantic 별칭 칸 → [변수] 탭으로 열림
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(30);
+  await p.click('[data-key="m:sl|sa"]');
+  await p.waitForTimeout(80);
+  check('V-F1 별칭 칸 → [변수] 탭으로 열림 · 검색 칸 포커스', (await p.$eval('.vf-cp [role="tab"][aria-selected="true"]', (e) => e.dataset.tab)) === 'vars' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))));
+  await p.keyboard.press('Escape');
+  await p.click('#varSide [data-key="side:col:p"]');
+  await p.waitForTimeout(30);
   check('V-F1 카드 안 카드 0(표 · 사이드바 트리)', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await p.close();
 }

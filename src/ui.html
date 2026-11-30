@@ -757,7 +757,31 @@
     .vf-ced { position: fixed; z-index: var(--z-popover); width: 260px; box-sizing: border-box; padding: var(--space-2); background: var(--color-surface-primary); border-radius: var(--radius-medium); box-shadow: var(--elevation-2); font-size: var(--font-size-sm); }
     .vf-ced-hd { margin-bottom: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .vf-ced-hd b { color: var(--color-text-primary); }
-    .vf-ced .ed-picker.inline { position: static; margin-top: var(--space-1); }
+    /* 창 안에 펼친 별칭 고르개 — 카드가 아니다(§2.8): 테두리 · 반경 · 그림자 · 바탕 없이 위 구분선만. */
+    .vf-ced .ed-picker.inline { position: static; margin-top: var(--space-1); border: 0; border-top: 1px solid var(--color-border-default); border-radius: 0; box-shadow: none; background: none; }
+    /* 색 고르개(ia-v4 §4.6 V-F1 VF-D11): 폭 240 · 작은 탭 고르개 · 색 면 150 · 색상 · 투명도 막대 10 · Hex + % 입력 줄. */
+    .vf-ced.vf-cp { width: 240px; }
+    .vf-cp .vf-ced-hd { display: flex; align-items: center; gap: var(--space-1); }
+    .vf-cp .vf-ced-hd > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vf-cp .vf-ced-hd > b { flex: none; }
+    .vf-cp-x { flex: none; margin-left: auto; width: 20px; height: 20px; min-height: 20px; padding: 0; }
+    .vf-cp-tabs { display: flex; gap: var(--space-0-5); padding: var(--space-0-5); margin-bottom: var(--space-2); background: var(--color-surface-secondary); border-radius: var(--radius-small); }
+    .vf-cp-tabs [role="tab"] { flex: 1; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+    .vf-cp-tabs [role="tab"].on { background: var(--color-surface-primary); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); box-shadow: var(--elevation-1); }
+    .vf-cp-sv { position: relative; height: 150px; margin-bottom: var(--space-3); border-radius: var(--radius-small); cursor: crosshair; touch-action: none; outline: none; }
+    .vf-cp-bars { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+    .vf-cp-hue, .vf-cp-al { position: relative; height: 10px; border-radius: var(--radius-full); cursor: pointer; touch-action: none; outline: none; }
+    .vf-cp-al > .fill { position: absolute; inset: 0; border-radius: inherit; }
+    .vf-cp-sv > i, .vf-cp-hue > i, .vf-cp-al > i { position: absolute; width: 12px; height: 12px; box-sizing: border-box; border-radius: var(--radius-full); border: 1px solid var(--color-surface-primary); box-shadow: 0 0 0 1px var(--color-border-strong); transform: translate(-50%, -50%); pointer-events: none; }
+    .vf-cp-hue > i, .vf-cp-al > i { top: 50%; }
+    .vf-cp-sv:focus-visible, .vf-cp-hue:focus-visible, .vf-cp-al:focus-visible { box-shadow: 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
+    .vf-cp-in { display: flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-1); border: 1px solid var(--color-border-strong); border-radius: var(--radius-small); }
+    .vf-cp-in:focus-within { border-color: var(--color-interactive-focus); }
+    .vf-cp-fmt { padding-right: var(--space-1); border-right: 1px solid var(--color-border-default); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+    .vf-cp-in input { flex: 1 1 auto; min-width: 0; height: 24px; border: 0; padding: 0; background: none; box-shadow: none; outline: none; font: var(--font-size-sm) var(--font-family-mono); }
+    .vf-cp-in input.pct { flex: 0 0 32px; text-align: right; border-left: 1px solid var(--color-border-default); }
+    .vf-cp-pc { color: var(--color-text-secondary); }
+    .vf-cp .ed-fwarn { margin-bottom: var(--space-1); }
     .vchip { flex: none; display: flex; margin-left: var(--space-1); height: 20px; border-radius: var(--radius-full); overflow: hidden; }
     .vchip .al, .vchip .vl { padding: var(--space-0-5) var(--space-2); font: var(--font-size-sm)/var(--line-height-md) var(--font-family-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .vchip .al { background: var(--color-surface-secondary); color: var(--chip-alias-text); max-width: 180px; }
