@@ -5908,7 +5908,7 @@ function varRowEl(v: VarRow, col: VarCollection): HTMLElement {
   const row = document.createElement('div');
   row.className = 'vf-r';
   row.setAttribute('role', 'row');
-  row.dataset.id = v.id;
+  row.dataset.row = v.id;
   const n = document.createElement('div');
   n.className = 'vf-c vf-n';
   n.setAttribute('role', 'rowheader');
@@ -7821,8 +7821,8 @@ function confirmDeleteVar(v: VarRow, el: HTMLElement): void {
   // 지운 뒤 포커스 — 같은 그룹의 다음 항목, 없으면 이전, 그것도 없으면 그룹 머리.
   const cut = v.name.lastIndexOf('/');
   const gKey = `${v.collectionId}|${cut < 0 ? '' : v.name.slice(0, cut)}`;
-  const items = gridItems();
-  const i = items.indexOf(el);
+  const items = gridItems().filter((x) => x.dataset.key?.startsWith('v:')); // 줄마다 이름 칸 하나(V-F1 표)
+  const i = items.findIndex((x) => x.dataset.id === v.id);
   const sameGroup = (x: HTMLElement | undefined): boolean => {
     const id = x?.dataset.id;
     const o = id ? vmVars.find((y) => y.id === id) : undefined;

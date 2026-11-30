@@ -24,7 +24,7 @@ for (const f of dsFiles.filter((f) => f.endsWith('.ts'))) ts[f] = read(f);
 const dsHtml = Object.fromEntries(dsFiles.filter((f) => f.endsWith('.html')).map((f) => [f, read(f)]));
 
 /** §2.3 런타임 변수 — 토큰이 아님. */
-const RUNTIME = new Set(['--tabs-h', '--head-top', '--toolbar-top', '--toolbar-h', '--side-top', '--prog', '--band-ic', '--tip-x', '--toast-bottom', '--toast-space-body', '--foot-h', '--toast-space-side']);
+const RUNTIME = new Set(['--tabs-h', '--head-top', '--toolbar-top', '--toolbar-h', '--side-top', '--prog', '--band-ic', '--tip-x', '--toast-bottom', '--toast-space-body', '--foot-h', '--toast-space-side', '--vs-indent', '--vf-name', '--vf-val']);
 
 /** CSS 선언 [{prop, value, where}] — :root 묶음(자리 표시 · color-scheme)은 뺀다. */
 function declsOf(text, where) {
@@ -198,7 +198,7 @@ test('§8-7 트리 숫자 — 토큰 · treeList.ts · CSS 세로 선이 같다'
   assert.equal(px('--tree-indent'), Number(m[2]));
   assert.equal(px('--tree-line-x'), Number(l[1]));
   assert.equal(px('--tree-indent'), Number(l[2]));
-  assert.match(css, /\.vt-grp\.has-bar::before[^{]*\{[^}]*left:\s*var\(--tree-line-x\)/);
+  // 변수 탭 목록의 세로 막대(.vt-grp.has-bar)는 V-F1(ia-v4 §4.6 "변수 탭 표")에서 없어졌다 — 트리 3화면(treeList.ts)만 이 숫자를 쓴다.
 });
 
 test('§8-8 컴포넌트 CSS의 아이콘 데이터 URI 색은 #FFFFFF뿐이고 color-text-on-primary와 같다', () => {

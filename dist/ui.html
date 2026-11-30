@@ -1315,8 +1315,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vs-badge { flex: 0 0 auto; } /* 모양은 ds-badge */
     .vs-item[aria-selected="true"] .vs-badge { background: var(--nav-selected-badge-bg); color: var(--color-text-inverse); }
     /* 사이드바 트리(ia-v4 §4.6 V-F1 VF-D3): 컬렉션 줄 · "모든 변수" · 그룹 단 — 들여쓰기 단마다 14, 단 2 이하 왼쪽 1px 세로 선. */
-    .vs-item.vs-tree { position: relative; gap: 6px; padding-left: calc(var(--space-1) + var(--vs-indent, 0px)); }
-    .vs-chev { width: 12px; flex: 0 0 12px; text-align: center; font-size: 10px; color: var(--color-text-secondary); cursor: pointer; }
+    .vs-item.vs-tree { position: relative; gap: calc(var(--space-1) + var(--space-0-5)); padding-left: calc(var(--space-1) + var(--vs-indent, 0px)); }
+    .vs-chev { width: 12px; flex: 0 0 12px; text-align: center; font-size: var(--font-size-xs); color: var(--color-text-secondary); cursor: pointer; }
     .vs-item.grp { color: var(--color-text-secondary); }
     .vs-item.grp[aria-selected="true"] { color: var(--color-text-emphasis); }
     .vs-item.grp::before { content: ""; position: absolute; left: calc(var(--space-1) + 5px); top: 0; bottom: 0; width: 1px; background: var(--color-border-default); }
@@ -1343,11 +1343,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-colhead { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
     .vf-tbl { --vf-name: 112px; --vf-val: 140px; font-size: var(--font-size-md); }
     .vf-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; height: 32px; background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); overflow: hidden; color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-    .vf-c { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 var(--space-2); min-width: 0; overflow: hidden; white-space: nowrap; }
+    .vf-c { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: calc(var(--space-1) + var(--space-0-5)); padding: 0 var(--space-2); min-width: 0; overflow: hidden; white-space: nowrap; }
     .vf-n { width: var(--vf-name); }
     .vf-v { width: var(--vf-val); border-left: 1px solid var(--color-border-default); }
     .vf-ms { display: flex; flex: none; }
-    .vf-head > .vf-n { position: relative; z-index: 1; background: var(--color-surface-primary); }
+    .vf-head > .vf-n { position: relative; z-index: var(--z-raised); background: var(--color-surface-primary); }
     .vf-head .t { overflow: hidden; text-overflow: ellipsis; }
     .vf-def { font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); font-size: var(--font-size-xs); }
     .vf-body { overflow-x: hidden; }
@@ -1356,16 +1356,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-gh { box-sizing: border-box; height: 44px; display: flex; align-items: flex-end; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     .vf-gh > div { position: sticky; left: 0; padding: 0 var(--space-2); white-space: nowrap; }
     .vf-r { display: flex; height: 40px; border-bottom: 1px solid var(--color-border-default); }
-    .vf-r > .vf-n { position: sticky; left: 0; z-index: 1; background: var(--color-surface-primary); }
+    .vf-r > .vf-n { position: sticky; left: 0; z-index: var(--z-raised); background: var(--color-surface-primary); }
     .vf-c[data-key] { cursor: pointer; outline: none; }
     .vf-r:hover > .vf-c, .vf-r:hover > .vf-ms > .vf-c { background: var(--color-interactive-hover); }
     .vf-c[data-key]:focus-visible, .vf-c.editing, .vf-c.menu-open { box-shadow: inset 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
     .vf-n .t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: var(--space-1); }
     .vf-lk { margin-left: auto; display: none; flex: none; color: var(--color-text-secondary); }
     .vf-r:hover .vf-lk, .vf-n:focus-visible .vf-lk { display: inline-flex; }
-    .vf-tb { width: 14px; height: 14px; flex: 0 0 14px; box-sizing: border-box; border: 1px solid var(--color-text-secondary); border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
+    .vf-tb { width: 14px; height: 14px; flex: 0 0 14px; box-sizing: border-box; border: 1px solid var(--color-text-secondary); border-radius: var(--radius-xs); display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
     .vf-tb > .ds-ic { width: 9px; height: 9px; }
-    .vf-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 7px; box-sizing: border-box; min-width: 0; max-width: 100%; border: 1px solid var(--color-border-default); border-radius: var(--radius-small); color: var(--color-text-primary); }
+    .vf-pill { display: inline-flex; align-items: center; gap: calc(var(--space-1) + var(--space-0-5)); height: 24px; padding: 0 calc(var(--space-1) + var(--space-0-5)); box-sizing: border-box; min-width: 0; max-width: 100%; border: 1px solid var(--color-border-default); border-radius: var(--radius-small); color: var(--color-text-primary); }
     .vf-pill .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; } /* 앞쪽 말줄임(끝 마디를 남김) */
     .vf-sw { position: relative; overflow: hidden; width: 12px; height: 12px; flex: 0 0 12px; box-sizing: border-box; border-radius: var(--radius-full); border: 1px solid var(--swatch-border); }
     .vf-pv { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-text-primary); }
@@ -10766,7 +10766,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const row = document.createElement("div");
     row.className = "vf-r";
     row.setAttribute("role", "row");
-    row.dataset.id = v.id;
+    row.dataset.row = v.id;
     const n = document.createElement("div");
     n.className = "vf-c vf-n";
     n.setAttribute("role", "rowheader");
@@ -12801,8 +12801,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     const m = vmVars.filter((x) => x.id !== v.id && Object.values(x.values).some((c) => (c == null ? void 0 : c.kind) === "alias" && c.aliasId === v.id)).length;
     const cut = v.name.lastIndexOf("/");
     const gKey = `${v.collectionId}|${cut < 0 ? "" : v.name.slice(0, cut)}`;
-    const items = gridItems();
-    const i = items.indexOf(el2);
+    const items = gridItems().filter((x) => {
+      var _a4;
+      return (_a4 = x.dataset.key) == null ? void 0 : _a4.startsWith("v:");
+    });
+    const i = items.findIndex((x) => x.dataset.id === v.id);
     const sameGroup = (x) => {
       const id = x == null ? void 0 : x.dataset.id;
       const o = id ? vmVars.find((y) => y.id === id) : void 0;
