@@ -5226,7 +5226,9 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('.ed-scopes input[data-scope="ALL_SCOPES"]');
   check('V-F4 모든 속성 켬 — 아래 모두 켜진 채 흐림(disabled) · 요약 "모든 속성"', (await states()) === 'ALL_SCOPES:1 ALL_FILLS:1d FRAME_FILL:1d SHAPE_FILL:1d TEXT_FILL:1d STROKE_COLOR:1d EFFECT_COLOR:1d' && (await p.textContent('.ed-scopebox')) === '모든 속성', await states());
   await p.click('.ed-scopes input[data-scope="ALL_SCOPES"]');
-  check('V-F4 모든 속성 끔 — 켜기 직전 상태(채움 · 선)로 돌아감', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:1 FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:1 STROKE_COLOR:1 EFFECT_COLOR:0' && (await p.textContent('.ed-scopebox')) === '채움 · 선', await states());
+  check('V-F4 모든 속성 끔 — 아래 상자도 모두 꺼짐(빈 용도) · 안내 줄 · 요약 "없음 — …"', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:0 FRAME_FILL:0 SHAPE_FILL:0 TEXT_FILL:0 STROKE_COLOR:0 EFFECT_COLOR:0' && (await p.textContent('.ed-scopebox')) === '없음 — 어떤 속성에도 안 보여요' && !(await p.$eval('.ed-snote', (e) => e.hidden)), await states());
+  await p.click('.ed-scopes input[data-scope="ALL_FILLS"]');
+  await p.click('.ed-scopes input[data-scope="STROKE_COLOR"]'); // 다음 검사를 위해 채움 · 선으로
   // Esc — 층만 닫고 포커스 용도 칸, 팝업 그대로
   await p.focus('.ed-scopes input[data-scope="GAP"], .ed-scopes input[data-scope="EFFECT_COLOR"]');
   await p.keyboard.press('Escape');

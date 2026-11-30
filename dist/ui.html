@@ -13319,7 +13319,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (e.scope) {
       if (!scopeRemains) e.scope.pick = normScopes(row.scopes, row.type);
       e.scope.err = scopeRemains && ((_b = res.error) == null ? void 0 : _b.code) === "scopes" ? (_c = res.error.message) != null ? _c : "" : null;
-      e.scope.mem = null;
     }
     e.nameFigmaErr = null;
     if (!nameRemains) {
@@ -13380,7 +13379,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         edCloseScopes("box");
       }
     });
-    return { pick: normScopes(v.scopes, v.type), mem: null, err: null, open: false, dd, box, label, warn, layer: null, offScroll: null };
+    return { pick: normScopes(v.scopes, v.type), err: null, open: false, dd, box, label, warn, layer: null, offScroll: null };
   }
   function scopeSummary(pick) {
     if (pick.includes("ALL_SCOPES")) return t("scope.ALL_SCOPES");
@@ -13427,17 +13426,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (note) note.hidden = !empty;
   }
   function edScopeToggle(k) {
-    var _a3;
     const e = ed;
     const sc = e == null ? void 0 : e.scope;
     if (!e || !sc || e.saving) return;
     const type = e.v.type;
     if (k === "ALL_SCOPES") {
-      if (sc.pick.includes("ALL_SCOPES")) sc.pick = (_a3 = sc.mem) != null ? _a3 : normScopes([...SCOPE_ORDER[type]], type);
-      else {
-        sc.mem = [...sc.pick];
-        sc.pick = ["ALL_SCOPES"];
-      }
+      sc.pick = sc.pick.includes("ALL_SCOPES") ? [] : ["ALL_SCOPES"];
     } else if (!sc.pick.includes("ALL_SCOPES")) {
       const ex = scopeExpand(sc.pick);
       if (k === "ALL_FILLS") {

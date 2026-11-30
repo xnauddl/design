@@ -6452,10 +6452,9 @@ interface Editor {
   /** 용도 고르기(§4.8 V-F4) — 참거짓 · 새 변수 팝업은 없음. */
   scope?: EdScope;
 }
-/** 상세 팝업 용도 칸 · 층(§4.8 "용도 고르기 — V-F4"). pick = 정리한 고른 것(normScopes) · mem = "모든 속성"을 켜기 직전의 고른 것. */
+/** 상세 팝업 용도 칸 · 층(§4.8 "용도 고르기 — V-F4"). pick = 정리한 고른 것(normScopes). */
 interface EdScope {
   pick: ScopeName[];
-  mem: ScopeName[] | null;
   err: string | null;
   open: boolean;
   dd: HTMLElement;
@@ -8160,10 +8159,9 @@ function edOnVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   const scopeRemains = !!e.scope && !applied.has('scopes') && edScopeChanged(e);
   e.v = row;
   if (e.scope) {
-    // 용도 — 실패해서 남은 경우만 고른 것 유지, 아니면 새 값으로. "모든 속성" 직전 상태 기억은 저장 응답 뒤 잊는다(§4.8 V-F4).
+    // 용도 — 실패해서 남은 경우만 고른 것 유지, 아니면 새 값으로.(§4.8 V-F4).
     if (!scopeRemains) e.scope.pick = normScopes(row.scopes, row.type as ResolvedType);
     e.scope.err = scopeRemains && res.error?.code === 'scopes' ? res.error.message ?? '' : null;
-    e.scope.mem = null;
   }
   e.nameFigmaErr = null;
   if (!nameRemains) { e.nameText = row.name; e.nameInput.value = row.name; }
@@ -8220,7 +8218,7 @@ function edScopeRow(dd: HTMLElement, v: VarRow): EdScope {
   dd.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && ed?.scope?.open) { ev.preventDefault(); ev.stopPropagation(); edCloseScopes('box'); }
   });
-  return { pick: normScopes(v.scopes, v.type as ResolvedType), mem: null, err: null, open: false, dd, box, label, warn, layer: null, offScroll: null };
+  return { pick: normScopes(v.scopes, v.type as ResolvedType), err: null, open: false, dd, box, label, warn, layer: null, offScroll: null };
 }
 /** 요약 글 — "모든 속성" 또는 한글 이름을 " · "로(채움 하위는 "프레임 채움" 등). */
 function scopeSummary(pick: readonly string[]): string {
@@ -8273,8 +8271,7 @@ function edScopeToggle(k: string): void {
   if (!e || !sc || e.saving) return;
   const type = e.v.type as ResolvedType;
   if (k === 'ALL_SCOPES') {
-    if (sc.pick.includes('ALL_SCOPES')) sc.pick = sc.mem ?? normScopes([...SCOPE_ORDER[type]], type); // 끄면 켜기 직전 상태(없으면 모두 켬)
-    else { sc.mem = [...sc.pick]; sc.pick = ['ALL_SCOPES']; }
+    sc.pick = sc.pick.includes('ALL_SCOPES') ? [] : ['ALL_SCOPES']; // 끄면 아래도 모두 꺼짐(빈 용도 — V-F4 실기 뒤)
   } else if (!sc.pick.includes('ALL_SCOPES')) {
     const ex = scopeExpand(sc.pick);
     if (k === 'ALL_FILLS') {
