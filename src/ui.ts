@@ -14,7 +14,7 @@ import { extractSignedToken, pickInstanceId, type VerifyResult } from './lib/lic
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
 import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
 import { exportHasTokens, exportStatusTail, cssVarName, type ExportFormat } from './lib/exporters';
-import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
+import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
 import { icon } from './ui/icons';
@@ -2240,8 +2240,9 @@ window.onmessage = (event: MessageEvent) => {
       break;
     }
     case 'UI_SIZE': {
-      // 최소화/펼치기 확인 — 화면은 setMini가 이미 바꿨다. 다른 값이면(드문 경합) code 쪽을 따른다.
+      // 최소화 · 펼치기 · 큰 창 확인 — 화면은 setMini · setLarge가 이미 바꿨다. 다른 값이면(드문 경합) code 쪽을 따른다.
       if ((msg.mode === 'mini') !== isMini) setMini(msg.mode === 'mini', false);
+      if (!isMini && (msg.mode === 'large') !== isLarge) setLarge(msg.mode === 'large', false);
       break;
     }
     case 'SETTINGS': {
@@ -4307,9 +4308,11 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
     onChange: () => judgeToastSpace(),
   });
 }
-/** 지금 화면의 보이는 아래 고정 줄(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`). */
+/** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot'];
+/** 지금 화면의 보이는 아래 고정 줄. */
 function visibleFoot(): HTMLElement | null {
-  for (const id of ['bindFoot', 'renameFoot', 'makeFoot']) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
+  for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
   return null;
 }
 const cssPx = (name: string): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -4467,6 +4470,8 @@ document.addEventListener('mousedown', onLockedActivate, true);
 
 /* ---------- 최소화(§4.9) — 140×104, 펼치기 버튼만. 기억하지 않는다. ---------- */
 let isMini = false;
+/** 큰 창(880 × 720 — V-F2 VF-D16). 기억하지 않고, 최소화하면 풀린다(VF-D19). */
+let isLarge = false;
 /** 최소화 중 실패한 작업 — 펼칠 때 "{작업} 실패 · [보기]". */
 let miniFailure: { label: string; go: () => void } | null = null;
 let miniOkTimer: ReturnType<typeof setTimeout> | null = null;
@@ -4475,6 +4480,7 @@ function setMini(on: boolean, tellCode = true): void {
   if (on === isMini) return;
   isMini = on;
   if (on) {
+    if (isLarge) applyLarge(false); // 최소화하면 큰 창이 풀린다 — 펼치면 늘 560(VF-D19)
     closeCellEd(); // 최소화 — 고치지 않고 닫음(§4.6 V-F1)
     closeMenu();
     closeModal();
@@ -4534,6 +4540,23 @@ function showMiniResult(ok: boolean, fail?: { label: string; go: () => void }): 
   }
   renderMiniMark();
 }
+/** 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2"). 화면 쪽만 바꾼다(body.is-large · 단추 이름 · 아이콘). */
+function applyLarge(on: boolean): void {
+  isLarge = on;
+  document.body.classList.toggle('is-large', on);
+  const btn = $('btnUiSize');
+  const label = t(on ? 'ui.shrink' : 'ui.enlarge');
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  btn.replaceChildren(icon(on ? 'minimize-2' : 'maximize-2'));
+}
+function setLarge(on: boolean, tellCode = true): void {
+  if (on === isLarge || isMini) return;
+  applyLarge(on);
+  if (tellCode) send({ type: 'SET_UI_SIZE', mode: on ? 'large' : 'default' });
+  syncStickyOffsets();
+}
+$('btnUiSize').addEventListener('click', () => setLarge(!isLarge));
 $('btnMinimize').addEventListener('click', () => setMini(true));
 $('btnExpand').addEventListener('click', () => setMini(false));
 
@@ -4939,10 +4962,12 @@ function syncFootShadow(): void {
   const doc = document.documentElement;
   // 창 바닥에 고정된 줄의 높이만큼 본문 아래 여백(--foot-h) — 마지막 줄이 줄 밑에 숨지 않게.
   const foot = visibleFoot();
-  const fh = `${foot ? Math.round(foot.getBoundingClientRect().height) : 0}px`;
+  // 변수 탭 하단 줄은 표 끝 아래 여백을 줄 높이 − 1로(본문 아래 여백 12 포함) — 마지막 표 줄 아래 선이 줄 위 선 자리에 와 두 겹이 되지 않게(V-F2).
+  const fhRaw = foot ? Math.round(foot.getBoundingClientRect().height) : 0;
+  const fh = `${foot?.id === 'varCreateFoot' ? Math.max(0, fhRaw - 1 - cssPx('--space-3')) : fhRaw}px`;
   if (doc.style.getPropertyValue('--foot-h') !== fh) doc.style.setProperty('--foot-h', fh);
   const over = window.scrollY + window.innerHeight < doc.scrollHeight - 1;
-  for (const id of ['bindFoot', 'renameFoot', 'makeFoot']) {
+  for (const id of FOOT_IDS) {
     const el = $(id);
     el.toggleAttribute('data-overlapped', over && el === foot);
   }
@@ -5196,7 +5221,7 @@ let modalEl: HTMLElement | null = null;
 let modalReturnFocus: HTMLElement | (() => HTMLElement | null | undefined) | null = null;
 let modalOnClose: (() => void) | null = null;
 /** 닫기 전 확인(§4.4 고치기) — Esc · 바깥 누름 · requestCloseModal을 가로챈다. false면 닫지 않는다. */
-let modalBeforeClose: ((how: 'esc' | 'backdrop' | 'button') => boolean) | null = null;
+let modalBeforeClose: ((how: CloseHow) => boolean) | null = null;
 function closeModal(): void {
   if (!modalEl) return;
   const cb = modalOnClose;
@@ -5212,15 +5237,17 @@ function closeModal(): void {
   queueMicrotask(releaseLibRedraw); // 포커스를 돌려준 뒤 — 미룬 라이브러리 값 다시 그리기
 }
 /** 닫기 요청 — 닫기 전 확인이 있으면 그것을 거친다(Esc · 바깥 누름 · [취소]는 모두 같다). */
-function requestCloseModal(how: 'esc' | 'backdrop' | 'button'): void {
+function requestCloseModal(how: CloseHow): void {
   if (modalBeforeClose && !modalBeforeClose(how)) return;
   closeModal();
 }
+/** 팝업 닫기 이유 — 'cancel' = 편집 팝업의 [취소] · [닫기] 단추(V-F2 VF-D24 — 묻지 않고 닫음), 'button' = 그 밖의 단추 길(상세 [→] 등). */
+type CloseHow = 'esc' | 'backdrop' | 'button' | 'cancel';
 interface ModalOpts {
   /** 처음 포커스(없으면 첫 입력 칸 → 주 버튼 → 첫 버튼). */
   focus?: HTMLElement;
   /** 닫기 전 확인 — false를 돌려주면 닫지 않는다. */
-  beforeClose?: (how: 'esc' | 'backdrop' | 'button') => boolean;
+  beforeClose?: (how: CloseHow) => boolean;
   /** 단추 줄 위(팝업 아래 고정)에 둘 줄들 — 오류 줄 · 확인 줄. */
   footTop?: HTMLElement[];
 }
@@ -5581,7 +5608,6 @@ function pickSide(colId: string, grp: string | null, focusKey_: string): void {
   if (query) clearSearch(false);
   const changed = !(sideSel?.kind === 'col' && sideSel.id === colId);
   sideSel = { kind: 'col', id: colId };
-  sideUserPick = colId; // 사용자가 직접 고름(§4.9 F9)
   if (changed) openOnlyCol(colId);
   grpFilter = grp;
   if (grp && vmVars.some((v) => v.collectionId === colId && groupPath(v.name).startsWith(grp + '/'))) sideOpen.add(`${colId}|${grp}`); // 안쪽 단이 있으면 함께 편다
@@ -5846,6 +5872,7 @@ function varTableEl(col: VarCollection, groups: { path: string; rows: VarRow[] }
   hn.className = 'vf-c vf-n';
   hn.setAttribute('role', 'columnheader');
   hn.textContent = t('list.colName');
+  hn.appendChild(colGripEl()); // 이름 열 폭 끌기(V-F2 VF-D21)
   const hm = document.createElement('div');
   hm.className = 'vf-ms';
   for (const m of modes) {
@@ -5891,12 +5918,49 @@ function varTableEl(col: VarCollection, groups: { path: string; rows: VarRow[] }
   return wrap;
 }
 /** 열 폭(VF-D2d · tableColWidths) — 목록 폭이 바뀔 때(창 크기 · 세로 스크롤 막대)도 다시. */
+/** 사용자가 끈 이름 열 폭(V-F2 VF-D21) — 목록의 모든 표에 같은 폭. 기억하지 않는다(플러그인을 다시 열면 기본). */
+let nameColW: number | null = null;
+/** 이름 머리 칸 안쪽 오른쪽 8의 끌기 손잡이 — 포인터 전용(키보드 조절 없음 · aria-hidden). 포인터를 붙잡아 창 밖에서도 받는다. */
+function colGripEl(): HTMLElement {
+  const g = document.createElement('div');
+  g.className = 'vf-grip';
+  g.setAttribute('aria-hidden', 'true');
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const head = g.parentElement as HTMLElement;
+    const x0 = e.clientX;
+    const w0 = head.getBoundingClientRect().width;
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('dragging');
+    document.body.classList.add('col-resizing');
+    const move = (ev: PointerEvent): void => {
+      nameColW = clampNameW(w0 + ev.clientX - x0, $('varTree').clientWidth);
+      sizeVarTables();
+    };
+    const end = (): void => {
+      g.classList.remove('dragging');
+      document.body.classList.remove('col-resizing');
+      g.removeEventListener('pointermove', move);
+      g.removeEventListener('pointerup', end);
+      g.removeEventListener('pointercancel', end);
+      g.removeEventListener('lostpointercapture', end);
+    };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end); // 붙잡기를 잃거나 취소되면 마지막 폭에서 끝(되돌리지 않음)
+    g.addEventListener('lostpointercapture', end);
+  });
+  g.addEventListener('click', (e) => e.stopPropagation()); // 끌기 뒤 클릭이 다른 동작으로 이어지지 않게
+  return g;
+}
 function sizeVarTables(): void {
   const tree = $('varTree');
   const w = tree.clientWidth;
   if (!w) return;
   for (const tb of Array.from(tree.querySelectorAll<HTMLElement>('.vf-tbl'))) {
-    const cw = tableColWidths(w, Number(tb.dataset.modes) || 1);
+    const cw = tableColWidths(w, Number(tb.dataset.modes) || 1, nameColW);
     tb.style.setProperty('--vf-name', `${cw.name}px`);
     tb.style.setProperty('--vf-val', `${cw.val}px`);
     tb.classList.toggle('scroll', cw.scroll);
@@ -7694,7 +7758,7 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
   const btnDiscard = modalButton(t('edit.discard'), () => closeModal());
   const btnKeep = modalButton(t('edit.keep'), () => edKeepEditing());
   confirmRow.append(cq, btnDiscard, btnKeep);
-  const btnClose = modalButton(create ? t('common.cancel') : t('common.close'), () => requestCloseModal('button'));
+  const btnClose = modalButton(create ? t('common.cancel') : t('common.close'), () => requestCloseModal('cancel')); // VF-D24 — 묻지 않고 닫음
   const btnSave = modalButton(create ? t('newVar.create') : t('edit.save'), () => edSave(), true);
   const e: Editor = {
     v, nameText: v.name, nameFigmaErr: null, fields, saving: null, timer: null, sticky: null, event: null, confirm: false, picker: null,
@@ -7731,13 +7795,20 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
   edChrome();
   uses.run();
 }
-/** 닫기 전 확인 — [취소] · Esc · 바깥 누름은 모두 같다. */
-function edBeforeClose(e: Editor, how: 'esc' | 'backdrop' | 'button'): boolean {
+/** 닫기 전 확인 — Esc · 바깥 누름 · [→]는 고친 것이 있으면 확인 줄. [취소] · [닫기](cancel)는 묻지 않고 닫는다(V-F2 VF-D24). */
+function edBeforeClose(e: Editor, how: CloseHow): boolean {
+  if (e.create?.reqId) {
+    // 만드는 중 — 응답 전에 닫으면 포커스 · Toast가 없어진다(VF-D24 새 규칙). 최소화는 이 길을 거치지 않는다(받아들임).
+    e.event = { text: t('newVar.busy'), err: false };
+    edChrome();
+    return false;
+  }
   if (e.saving) {
     e.event = { text: t('edit.saving'), err: false };
     edChrome();
     return false;
   }
+  if (how === 'cancel') return true; // [취소] · [닫기] — 고친 것은 버림(확인 줄이 떠 있어도 = [버리기])
   if (e.confirm) {
     if (how === 'esc') edKeepEditing(); // 확인 줄이 떠 있을 때 Esc = [계속 고치기]
     else e.btnKeep.focus();
@@ -7769,7 +7840,7 @@ function edCleanup(e: Editor): void {
 }
 /** 닫은 뒤 — 변수 id로 행을 다시 찾아 포커스, 바뀐 응답이 있었으면 상태 줄(§4.4 고치기 "닫을 때 상태 줄"). */
 function edAfterClose(e: Editor): HTMLElement {
-  if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $('btnAddVar');
+  if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $('btnCreateVar');
   const { el: target, present } = focusAfterDetail(e.v.id);
   if (e.appliedAny) {
     const name = vmVars.find((x) => x.id === e.v.id)?.name ?? e.v.name;
@@ -7954,12 +8025,11 @@ function varJump(id: string): void {
   const v = vmVars.find((x) => x.id === id);
   if (!v) { notify(t('list.libVar'), 'info'); return; }
   // 상세는 변수 탭에서만 열린다(§4.8).
-  const undo = { sel: sideSel, userPick: sideUserPick, grp: grpFilter, query, scroll: window.scrollY, focusKey };
+  const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
   showTab('variables');
   query = '';
   ($('varSearch') as HTMLInputElement).value = '';
   showVarCol(v);
-  sideUserPick = v.collectionId; // [→]도 직접 고름(§4.9 F9)
   focusKey = `v:${v.id}`;
   renderVarList();
   const item = gridItems().find((x) => x.dataset.key === focusKey);
@@ -7977,7 +8047,6 @@ function varJump(id: string): void {
         sideSel = undo.sel;
         if (undo.sel?.kind === 'col') openOnlyCol(undo.sel.id); // 컬렉션이 바뀌므로 VF-P1
         grpFilter = undo.grp;
-        sideUserPick = undo.userPick; // [← 되돌리기]는 직접 고름 기억도 되돌린다(§4.9 F9)
         query = undo.query;
         ($('varSearch') as HTMLInputElement).value = query;
         focusKey = undo.focusKey;
@@ -7990,9 +8059,6 @@ function varJump(id: string): void {
 }
 
 /* ---------- 무료와 Semantic 컬렉션(§4.9 · F2 · F9 · F10) ---------- */
-/** 사이드바에서 사용자가 직접 고른 컬렉션 id — `sideSel`과 따로 기억한다(F-D10). 처음 규칙(`currentSel`)으로
-    채운 것과 삭제 뒤 `revealVar`로 바뀐 것은 직접 고름이 아니다. */
-let sideUserPick: string | null = null;
 /** 플러그인 Semantic 컬렉션(F10 — `tier` 2 · `tierWhy.kind` 'owned'). 별칭 비율로 Semantic인 사용자 컬렉션은 아니다. */
 const isPluginSemantic = (c: VarCollection | undefined): boolean => !!c && c.tier === 2 && c.tierWhy?.kind === 'owned';
 /** 복제가 유료로 잠겼으면 그 사유 — 무료이고 원본이 플러그인 Semantic 컬렉션에 있을 때(F2). */
@@ -8003,17 +8069,14 @@ function dupPaidReason(v: VarRow): string | null {
  * 새 변수 팝업의 컬렉션(§4.9 "기본 컬렉션"). 유료는 지금 `currentSel`. 무료는 ① 사이드바에서 직접 고른 컬렉션(아직 있을 때 ·
  * 빈 상태 제외) ② 플러그인 Semantic 컬렉션이 아닌 첫 컬렉션(사이드바 순서) ③ 없으면 undefined(`Variables`를 새로 만듦).
  */
+/** 새 변수 컬렉션(V-F2 VF-D23) — 등급과 상관없이 지금 보고 있는(사이드바에서 고른) 컬렉션. 무료 플러그인 Semantic이면 팝업이 F2 잠금. */
 function newVarCollection(): VarCollection | undefined {
-  if (isPaid) {
-    const sel = currentSel();
-    return sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
-  }
-  const picked = localVarCount() > 0 && sideUserPick ? vmCols.find((c) => c.id === sideUserPick) : undefined;
-  return picked ?? orderCollections(vmCols).find((c) => !isPluginSemantic(c));
+  const sel = currentSel();
+  return sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
 }
 
 /** 표가 온 뒤 할 일(새 변수 · 복제 · 삭제 뒤) — 그 항목으로 포커스 · 상세 열기. pick = 그 컬렉션을 직접 고름으로(새 변수 · 복제 — §4.9 F9). */
-let afterTable: { focus?: string; openDetail?: string; pick?: boolean } | null = null;
+let afterTable: { focus?: string; openDetail?: string } | null = null;
 function runAfterTable(): void {
   if (viewVarsPending) { viewSelVars(); return; } // [변수 보기]를 누른 뒤 온 첫 표(§4.1b)
   const job = afterTable;
@@ -8023,7 +8086,6 @@ function runAfterTable(): void {
     if (!v) return; // 아직 이 표에 없음 — 다음 표를 기다린다
     afterTable = null;
     revealVar(v);
-    sideUserPick = v.collectionId;
     openEditor(v, true);
     return;
   }
@@ -8032,7 +8094,7 @@ function runAfterTable(): void {
     const v = id ? vmVars.find((x) => x.id === id) : undefined;
     if (id && !v) return;
     afterTable = null;
-    if (v) { revealVar(v); if (job.pick) sideUserPick = v.collectionId; }
+    if (v) revealVar(v);
     else { focusKey = job.focus; renderVarList(); }
     const item = gridItems().find((x) => x.dataset.key === job.focus) ?? gridItems()[0];
     if (item) {
@@ -8147,7 +8209,7 @@ function edCreate(e: Editor): void {
 function onVariableCreated(msg: Extract<CodeToUi, { type: 'VARIABLE_CREATED' }>): void {
   const e = ed;
   if (!e?.create || e.create.reqId !== msg.reqId) return;
-  afterTable = { focus: `v:${msg.id}`, pick: true };
+  afterTable = { focus: `v:${msg.id}` };
   e.create.opener = null;
   closeModal();
   notify(t('newVar.created'), 'success');
@@ -8284,20 +8346,9 @@ function openMoreMenu(): void {
     { label: t('unused.menu'), separatorBefore: true, disabled: !vmVars.length || !!writeLockReason(), note: !vmVars.length ? t('unused.noVars') : writeLockReason() ?? undefined, onSelect: () => openUnused(btn), focusElsewhere: true },
   ], btn);
 }
-/** [＋] 메뉴(§4.6 ⑥) — 새 변수 · (구분선) · 선택에서 변수 만들기… · 다크 모드 만들기… · 텍스트 스타일 만들기…. */
-function openAddMenu(): void {
-  const btn = $('btnAddVar');
-  const r = btn.getBoundingClientRect();
-  openMenu(r.left, r.bottom + 2, [
-    { label: t('list.addNew'), onSelect: () => openNewVar(btn), focusElsewhere: true }, // 메뉴 줄은 잠그지 않는다(§4.9 F2)
-    { label: t('list.addFromSel'), separatorBefore: true, disabled: !curSel.count, note: curSel.count ? undefined : t('status.noSelection'), onSelect: () => showMakeScreen(), focusElsewhere: true },
-    // 들어오면 포커스 [다크 만들기](ia-v4 §4.11 ② "포커스" — 시안 1).
-    { label: t('list.addDark'), onSelect: () => { showPick('theme', 'vars'); ($('btnGenDark') as HTMLButtonElement).focus(); }, focusElsewhere: true },
-    { label: t('list.addTextStyles'), onSelect: () => showPick('type', 'vars'), focusElsewhere: true },
-  ], btn);
-}
 /* ---------- 리스너 ---------- */
-$('btnAddVar').addEventListener('click', openAddMenu);
+// 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
+$('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
 $('btnVarMore').addEventListener('click', openMoreMenu);
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });
 $('varSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); clearSearch(); } });

@@ -2,6 +2,7 @@
    담는 곳 #toastHost는 늘 있고 창 아래 가운데에 고정 — 아래 띄움은 --toast-bottom(ui.ts가 아래 고정 줄을 보고 정함). */
 .ds-toast-host {
   position: fixed; left: var(--space-3); right: var(--space-3); bottom: var(--toast-bottom, var(--space-3)); z-index: var(--z-tooltip);
+  max-width: 536px; margin-inline: auto; /* V-F2 큰 창(880)에서도 560 창의 Toast 폭 536 그대로 · 가운데(ia-v4 §4.6 "변수 탭 — V-F2" VF-D20) */
   pointer-events: none;
 }
 .ds-toast {

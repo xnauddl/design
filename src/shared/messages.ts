@@ -240,7 +240,7 @@ export type UiToCode = (
   // applyTo: 바로 연결 — 그 루트 안에서 방금 등록 · 갱신한 스타일과 값이 같은 글자에 붙인다(IA v4 §4.3 "타이포 등록", 같은 ⌘Z).
   | { type: 'CREATE_TEXT_STYLES'; styles: TextStyleSpec[]; reqId?: number; applyTo?: string[] } // Phase C: 변수 보장+스타일 등록
   | { type: 'GET_COLLECTIONS' }
-  | { type: 'SET_UI_SIZE'; mode: 'default' | 'mini' } // IA v3: 최소화(140×104) / 펼치기(400×510), 저장 안 함
+  | { type: 'SET_UI_SIZE'; mode: 'default' | 'mini' | 'large' } // 최소화(140×104) / 기본(560×510) / 큰 창(880×720 — V-F2), 저장 안 함
   | { type: 'GET_PREREQ' } // #11: 단계 전제(변수 존재) 상태 요청
   | { type: 'GET_LICENSE' }
   | { type: 'SET_LICENSE'; tier: Tier } // M1: 개발용 강제 티어(검증 키 없을 때만 적용)
@@ -261,7 +261,7 @@ export type UiToCode = (
 /** code → UI 응답. */
 /** code → UI 응답. 요청에 답하는 메시지는 그 요청의 reqId를 돌려준다(ia-v4 §4.11a ①). */
 export type CodeToUi = (
-  | { type: 'UI_SIZE'; mode: 'default' | 'mini' } // 지금 창 크기(최소화 여부)
+  | { type: 'UI_SIZE'; mode: 'default' | 'mini' | 'large' } // 지금 창 크기
   | { type: 'EXTRACT_RESULT'; tokens: DraftToken[]; warnings: string[]; selection: number; reqId?: number }
   // UX5: 실시간 선택 동기화 — 선택 수·하위 요소 수·바인딩 후보 수(capped: 스캔 상한 도달).
   | { type: 'SELECTION_STATE'; count: number; scanned: number; bindable: number; capped: boolean; selfSelect?: boolean; firstName?: string; ids?: string[] } // selfSelect: 플러그인이 만든 선택 변경(미리보기 유지)

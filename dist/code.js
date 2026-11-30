@@ -171,10 +171,7 @@
     "vm.delete": "\uC0AD\uC81C",
     "vm.copiedShort": "\uBCF5\uC0AC\uB428",
     "vm.copyFailedShort": "\uBCF5\uC0AC \uBABB \uD568",
-    "list.addNew": "\uC0C8 \uBCC0\uC218",
-    "list.addFromSel": "\uC120\uD0DD\uC5D0\uC11C \uBCC0\uC218 \uB9CC\uB4E4\uAE30\u2026",
-    "list.addDark": "\uB2E4\uD06C \uBAA8\uB4DC \uB9CC\uB4E4\uAE30\u2026",
-    "list.addTextStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30\u2026",
+    "list.createVar": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "newVar.type": "\uD0C0\uC785",
     "newVar.tColor": "\uC0C9",
     "newVar.tNumber": "\uC22B\uC790",
@@ -182,6 +179,7 @@
     "newVar.tBool": "\uCC38\uAC70\uC9D3",
     "newVar.create": "\uB9CC\uB4E4\uAE30",
     "newVar.creating": "\uB9CC\uB4DC\uB294 \uC911\u2026",
+    "newVar.busy": "\uB9CC\uB4DC\uB294 \uC911\uC774\uC5D0\uC694",
     "newVar.created": "\uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \u2318Z\uB85C \uB418\uB3CC\uB9AC\uAE30",
     "newVar.failed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "newVar.dupFailed": "\uBCF5\uC81C\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
@@ -291,7 +289,6 @@
     // IA v3 변수 탭(§4.2~§4.4)
     "var.loading": "\uBCC0\uC218 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "wizard.toBind": "\uC5F0\uACB0\uD558\uAE30 \u2192",
-    "list.addTip": "\uCD94\uAC00",
     "list.moreTip": "\uB354 \uBCF4\uAE30",
     "list.big": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uC77D\uC9C0 \uC54A\uC544\uC694",
     "list.read": "\uC77D\uAE30",
@@ -387,6 +384,8 @@
     "tab.settings": "\uC124\uC815",
     // 최소화(IA v3 §4.9)
     "ui.minimize": "\uCD5C\uC18C\uD654",
+    "ui.enlarge": "\uCC3D \uD06C\uAC8C \uBCF4\uAE30",
+    "ui.shrink": "\uCC3D \uC791\uAC8C \uBCF4\uAE30",
     "ui.expand": "\uD3BC\uCE58\uAE30",
     "ui.expandBusy": "\uD3BC\uCE58\uAE30 \xB7 \uC791\uC5C5 \uC911",
     "ui.expandFail": "\uD3BC\uCE58\uAE30 \xB7 \uC2E4\uD328\uD55C \uC791\uC5C5 \uC788\uC74C",
@@ -2291,6 +2290,16 @@
     if (scopes.includes("ALL_SCOPES")) return true;
     const ex = expand(scopes);
     return TARGET_SCOPES[target].some((s) => ex.has(s));
+  }
+  function nameWord(last, words) {
+    let best = null;
+    for (const w of words) if ((last === w || last.startsWith(`${w}-`)) && (!best || w.length > best.length)) best = w;
+    return best;
+  }
+  var DIR_RE = /(?:^|-)(top|right|bottom|left)(?:-|$)/;
+  function strokeDirOf(last) {
+    const m = DIR_RE.exec(last);
+    return m ? m[1] : null;
   }
   var MANUAL_KEY = "dsl.manual";
   function duplicateName(name, taken) {
@@ -6947,7 +6956,6 @@
       }
     };
   }
-  var DIRS2 = ["top", "right", "bottom", "left"];
   var PADDING2 = {
     padding: ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"],
     "padding-x": ["paddingLeft", "paddingRight"],
@@ -6958,6 +6966,8 @@
     "padding-left": ["paddingLeft"]
   };
   var wraps = (node) => node.layoutWrap === "WRAP";
+  var GAP_WORDS = [...Object.keys(PADDING2), "gap", "row-gap", "column-gap"];
+  var RADIUS_WORDS = Object.keys(CORNER_FIELD).flatMap((c) => [c, `radius-${c}`]);
   function lastSeg(name) {
     var _a;
     const segs = name.split("/").map((s) => s.trim().toLowerCase());
@@ -6978,21 +6988,25 @@
       case "color":
         return [fillProp(node.type === "TEXT"), strokeColorProp, shadowProp];
       case "gap": {
-        if (PADDING2[last]) {
-          const f = PADDING2[last];
+        const w = nameWord(last, GAP_WORDS);
+        if (w && PADDING2[w]) {
+          const f = PADDING2[w];
           return [gapProp(() => f)];
         }
-        if (last === "row-gap") return [gapProp((n) => [wraps(n) ? "counterAxisSpacing" : "itemSpacing"])];
+        if (w === "row-gap") return [gapProp((n) => [wraps(n) ? "counterAxisSpacing" : "itemSpacing"])];
         return [gapProp(() => ["itemSpacing"])];
       }
       case "radius": {
-        const corner = Object.keys(CORNER_FIELD).find((c) => last === `radius-${c}`);
+        const w = nameWord(last, RADIUS_WORDS);
+        const corner = w ? w.replace(/^radius-/, "") : null;
         return [radiusProp(corner ? [CORNER_FIELD[corner]] : ALL_CORNERS)];
       }
-      case "size":
-        return [sizeProp(last === "width" ? ["width"] : last === "height" ? ["height"] : ["width", "height"])];
+      case "size": {
+        const w = nameWord(last, ["width", "height"]);
+        return [sizeProp(w === "width" ? ["width"] : w === "height" ? ["height"] : ["width", "height"])];
+      }
       case "stroke": {
-        const dir = DIRS2.find((d) => last.endsWith(`-${d}`));
+        const dir = strokeDirOf(last);
         return [strokeWeightProp(dir ? SIDE_WEIGHT[dir] : "strokeWeight")];
       }
       case "opacity":
@@ -8509,11 +8523,11 @@
 
   // src/lib/uiSize.ts
   var UI_WIDTH = 560;
-  var UI_WIDTHS = { default: UI_WIDTH, mini: 140 };
-  var UI_HEIGHT = { default: 510, mini: 104 };
+  var UI_WIDTHS = { default: UI_WIDTH, mini: 140, large: 880 };
+  var UI_HEIGHT = { default: 510, mini: 104, large: 720 };
   var UI_SIZE_KEY = "dsl.uiSize";
   function normalizeUiSize(v) {
-    return v === "mini" ? "mini" : "default";
+    return v === "mini" || v === "large" ? v : "default";
   }
   function uiWidth(mode) {
     return UI_WIDTHS[mode];

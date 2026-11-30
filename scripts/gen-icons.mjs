@@ -9,6 +9,8 @@ export const ICON_NAMES = [
   'lock', 'external-link', 'loader-circle', 'eye', 'eye-off',
   // V-F1(ia-v4 §4.6 "변수 탭 표" — B.49): 이름 칸 연결 아이콘 · 종류 상자 아이콘
   'link', 'contrast', 'type', 'toggle-right',
+  // V-F2(ia-v4 §4.6 "변수 탭 — V-F2" — B.50): 탭 줄 창 크게 / 작게
+  'maximize-2', 'minimize-2',
 ];
 
 // 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.

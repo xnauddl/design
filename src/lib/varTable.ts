@@ -649,14 +649,20 @@ export function inGroup(name: string, g: string | null): boolean {
   return p === g || p.startsWith(g + '/');
 }
 
-/** 표 열 폭(VF-D2d) — 모드 1개: 이름 W × 0.45 · 값 나머지. 2개 이상: 이름 112 · 값 (W − 112) ÷ n, 최소 88(넘치면 가로 스크롤). */
+/** 표 열 폭(VF-D2d) — 모드 1개: 이름 W × 0.45 · 값 나머지. 2개 이상: 이름 112 · 값 (W − 112) ÷ n, 최소 88(넘치면 가로 스크롤).
+ * nameW(V-F2 VF-D21 — 사용자가 끈 이름 열 폭)가 있으면 이름 = nameW를 [80, W − 88]로 당긴 값, 값 = 나머지 ÷ n(최소 88). */
 export const TABLE_NAME_W = 112;
 export const TABLE_VAL_MIN = 88;
-export function tableColWidths(w: number, modes: number): { name: number; val: number; scroll: boolean } {
+export const TABLE_NAME_MIN = 80;
+export function tableColWidths(w: number, modes: number, nameW?: number | null): { name: number; val: number; scroll: boolean } {
   const n = Math.max(1, modes);
-  if (n === 1) { const name = Math.round(w * 0.45); return { name, val: w - name, scroll: false }; }
-  const fit = (w - TABLE_NAME_W) / n;
-  return fit >= TABLE_VAL_MIN ? { name: TABLE_NAME_W, val: fit, scroll: false } : { name: TABLE_NAME_W, val: TABLE_VAL_MIN, scroll: true };
+  const name = nameW != null ? clampNameW(nameW, w) : n === 1 ? Math.round(w * 0.45) : TABLE_NAME_W;
+  const fit = (w - name) / n;
+  return fit >= TABLE_VAL_MIN ? { name, val: fit, scroll: false } : { name, val: TABLE_VAL_MIN, scroll: true };
+}
+/** 이름 열 끌기 범위(VF-D21) — 최소 80, 최대 목록 폭 − 88(값 열 하나는 보이게). */
+export function clampNameW(nameW: number, w: number): number {
+  return Math.round(Math.max(TABLE_NAME_MIN, Math.min(nameW, w - TABLE_VAL_MIN)));
 }
 
 /**
