@@ -5981,6 +5981,7 @@ function varRowEl(v: VarRow, col: VarCollection): HTMLElement {
   row.className = 'vf-r';
   row.setAttribute('role', 'row');
   row.dataset.row = v.id;
+  if (v.id === jumpedId) row.classList.add('jumped'); // [→]로 옮겨 간 줄(§4.8)
   const n = document.createElement('div');
   n.className = 'vf-c vf-n';
   n.setAttribute('role', 'rowheader');
@@ -8359,17 +8360,17 @@ function edGoTarget(targetId: string): void {
   requestCloseModal('button');
   // 바로 닫혔으면 edCleanup이 이동을 했다. 확인 줄이 떴으면 [버리기] 뒤 edCleanup이, [계속 고치기]면 취소.
 }
-/** 변수 탭의 그 변수로 이동 + 상태 줄 [← 되돌리기](§4.8). */
+/** 변수 탭의 그 변수로 이동 + 그 줄 검은 테두리(§4.8 — V-F4 실기 뒤 Toast · 되돌리기 없음). */
 function varJump(id: string): void {
   const v = vmVars.find((x) => x.id === id);
   if (!v) { notify(t('list.libVar'), 'info'); return; }
   // 상세는 변수 탭에서만 열린다(§4.8).
-  const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
   showTab('variables');
   query = '';
   ($('varSearch') as HTMLInputElement).value = '';
   showVarCol(v);
   focusKey = `v:${v.id}`;
+  jumpedId = v.id; // 줄 테두리(다시 그려도 남게 — varRowEl)
   renderVarList();
   const item = gridItems().find((x) => x.dataset.key === focusKey);
   if (item) {
@@ -8378,24 +8379,20 @@ function varJump(id: string): void {
     item.scrollIntoView({ block: 'center' });
     item.focus({ preventScroll: true });
   }
-  notify(t('list.jumped', { name: v.name }), 'info', {
-    action: {
-      label: t('list.undo'),
-      run: () => {
-        if (activeTab !== 'variables') showTab('variables');
-        sideSel = undo.sel;
-        if (undo.sel?.kind === 'col') openOnlyCol(undo.sel.id); // 컬렉션이 바뀌므로 VF-P1
-        grpFilter = undo.grp;
-        query = undo.query;
-        ($('varSearch') as HTMLInputElement).value = query;
-        focusKey = undo.focusKey;
-        renderVarScreen();
-        window.scrollTo(0, undo.scroll);
-        gridItems().find((x) => x.dataset.key === focusKey)?.focus({ preventScroll: true });
-      },
-    },
-  });
 }
+/** [→]로 옮겨 간 줄 — 줄 전체 검은 테두리(§4.8 — Toast · 되돌리기 대신). 누르거나 포커스가 그 줄 밖으로 가면 지운다. */
+let jumpedId: string | null = null;
+function clearJumped(): void {
+  if (!jumpedId) return;
+  jumpedId = null;
+  for (const r of Array.from(document.querySelectorAll('.vf-r.jumped'))) r.classList.toggle('jumped', false);
+}
+document.addEventListener('pointerdown', () => clearJumped(), true);
+document.addEventListener('focusin', (ev) => {
+  if (!jumpedId) return;
+  const row = (ev.target as HTMLElement | null)?.closest?.<HTMLElement>('.vf-r');
+  if (row?.dataset.row !== jumpedId) clearJumped();
+});
 
 /* ---------- 무료와 Semantic 컬렉션(§4.9 · F2 · F9 · F10) ---------- */
 /** 플러그인 Semantic 컬렉션(F10 — `tier` 2 · `tierWhy.kind` 'owned'). 별칭 비율로 Semantic인 사용자 컬렉션은 아니다. */

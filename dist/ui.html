@@ -1412,6 +1412,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-gh { box-sizing: border-box; height: 44px; display: flex; align-items: flex-end; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     .vf-gh > div { position: sticky; left: 0; padding: 0 var(--space-2); white-space: nowrap; }
     .vf-r { display: flex; height: 40px; border-bottom: 1px solid var(--color-border-default); }
+    .vf-r.jumped { position: relative; } /* [→]로 옮겨 간 줄(§4.8) — 고정 이름 칸(z-raised) 위에도 보이게 덧그림 */
+    .vf-r.jumped::after { content: ''; position: absolute; inset: 0; z-index: var(--z-sticky); border: var(--border-width-thick) solid var(--color-text-primary); pointer-events: none; }
     .vf-r > .vf-n { position: sticky; left: 0; z-index: var(--z-raised); background: var(--color-surface-primary); }
     .vf-c[data-key] { cursor: pointer; outline: none; }
     .vf-r:hover > .vf-c, .vf-r:hover > .vf-ms > .vf-c { background: var(--color-interactive-hover); }
@@ -2209,8 +2211,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.noMatch": "'{q}'\uC640 \uB9DE\uB294 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "list.searchClear": "\uAC80\uC0C9 \uC9C0\uC6B0\uAE30",
     "list.libVar": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uC608\uC694 \xB7 \uC6D0\uBCF8 \uD30C\uC77C\uC5D0\uC11C \uAD00\uB9AC\uD574\uC694",
-    "list.jumped": "{name}(\uC73C)\uB85C \uC62E\uACBC\uC5B4\uC694",
-    "list.undo": "\u2190 \uB418\uB3CC\uB9AC\uAE30",
     "select.capped": "\uB808\uC774\uC5B4 {found}\uAC1C\uB9CC \uC120\uD0DD\uD588\uC5B4\uC694(\uC804\uCCB4 {requested}\uAC1C)",
     "select.none": "\uC120\uD0DD\uD560 \uB808\uC774\uC5B4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
     "select.partial": "\uB808\uC774\uC5B4 {found}\uAC1C \uC120\uD0DD \u2014 {missing}\uAC1C\uB294 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
@@ -11030,6 +11030,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     row.className = "vf-r";
     row.setAttribute("role", "row");
     row.dataset.row = v.id;
+    if (v.id === jumpedId) row.classList.add("jumped");
     const n = document.createElement("div");
     n.className = "vf-c vf-n";
     n.setAttribute("role", "rowheader");
@@ -13541,12 +13542,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       notify(t("list.libVar"), "info");
       return;
     }
-    const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
     showTab("variables");
     query = "";
     $("varSearch").value = "";
     showVarCol(v);
     focusKey = `v:${v.id}`;
+    jumpedId = v.id;
     renderVarList();
     const item = gridItems().find((x) => x.dataset.key === focusKey);
     if (item) {
@@ -13555,25 +13556,20 @@ button.ds-tag { border: 0; cursor: pointer; }
       item.scrollIntoView({ block: "center" });
       item.focus({ preventScroll: true });
     }
-    notify(t("list.jumped", { name: v.name }), "info", {
-      action: {
-        label: t("list.undo"),
-        run: () => {
-          var _a3, _b;
-          if (activeTab !== "variables") showTab("variables");
-          sideSel = undo.sel;
-          if (((_a3 = undo.sel) == null ? void 0 : _a3.kind) === "col") openOnlyCol(undo.sel.id);
-          grpFilter = undo.grp;
-          query = undo.query;
-          $("varSearch").value = query;
-          focusKey = undo.focusKey;
-          renderVarScreen();
-          window.scrollTo(0, undo.scroll);
-          (_b = gridItems().find((x) => x.dataset.key === focusKey)) == null ? void 0 : _b.focus({ preventScroll: true });
-        }
-      }
-    });
   }
+  var jumpedId = null;
+  function clearJumped() {
+    if (!jumpedId) return;
+    jumpedId = null;
+    for (const r of Array.from(document.querySelectorAll(".vf-r.jumped"))) r.classList.toggle("jumped", false);
+  }
+  document.addEventListener("pointerdown", () => clearJumped(), true);
+  document.addEventListener("focusin", (ev) => {
+    var _a3, _b;
+    if (!jumpedId) return;
+    const row = (_b = (_a3 = ev.target) == null ? void 0 : _a3.closest) == null ? void 0 : _b.call(_a3, ".vf-r");
+    if ((row == null ? void 0 : row.dataset.row) !== jumpedId) clearJumped();
+  });
   var isPluginSemantic = (c) => {
     var _a3;
     return !!c && c.tier === 2 && ((_a3 = c.tierWhy) == null ? void 0 : _a3.kind) === "owned";

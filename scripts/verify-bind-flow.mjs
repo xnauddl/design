@@ -379,11 +379,26 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.click('.modal .uses-head button');
   check('9 [모두 선택] → SELECT_VAR_USERS(그 변수 · 기준)', JSON.stringify((await sent(p, 'SELECT_VAR_USERS')).at(-1)?.varIds) === '["tx"]');
   check('9 별칭 칸에 [→]', (await p.$$('.modal .ed-go')).length === 2);
+  const toast0 = await p.$$eval('.ds-toast', (e) => e.length);
   await p.click('.modal .ed-go >> nth=0');
   await p.waitForTimeout(50);
-  check('9 [→] → 팝업 닫고 Global의 color/gray/900로 · 상태 줄 [← 되돌리기]', (await p.$('.modal')) === null && (await sideSelected(p)) === 'side:col:g' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'g9' && (await toastText(p)) === 'color/gray/900(으)로 옮겼어요', JSON.stringify([!!(await p.$('.modal')), await sideSelected(p), await p.evaluate(() => document.activeElement?.dataset?.id ?? document.activeElement?.className), await toastText(p)]));
-  await p.click('#toastHost .ds-toast__action');
-  check('9 [← 되돌리기] → Semantic · 그 줄', (await sideSelected(p)) === 'side:col:s' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tx');
+  const jr =await p.evaluate(() => { const r = document.querySelector('.vf-r.jumped'); if (!r) return null; const s = getComputedStyle(r, '::after'); const n = r.querySelector('.vf-n').getBoundingClientRect(); const top = document.elementsFromPoint(n.left + 1, n.top + n.height / 2); return { id: r.dataset.row, n: document.querySelectorAll('.vf-r.jumped').length, ow: s.borderTopWidth, os: s.borderTopStyle, z: Number(s.zIndex) > Number(getComputedStyle(r.querySelector('.vf-n')).zIndex), toasts: document.querySelectorAll('.ds-toast').length }; });
+  check('9 [→] → 팝업 닫고 Global의 color/gray/900로 · 그 줄 전체 검은 테두리 2(고정 이름 칸 위) · Toast 없음(되돌리기 없음)', (await p.$('.modal')) === null && (await sideSelected(p)) === 'side:col:g' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'g9' && jr?.id === 'g9' && jr.n === 1 && jr.ow === '2px' && jr.os === 'solid' && jr.z && jr.toasts <= toast0 && !(await toastText(p)).includes('옮겼어요'), JSON.stringify([!!(await p.$('.modal')), await sideSelected(p), await p.evaluate(() => document.activeElement?.dataset?.id ?? document.activeElement?.className), jr]));
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: [...VARS] });
+  await p.waitForTimeout(40);
+  check('9 [→] 테두리 — 표를 다시 그려도 남음', (await p.$$eval('.vf-r.jumped', (e) => e.map((x) => x.dataset.row).join(','))) === 'g9');
+  await p.focus('.vf-n[data-id="g9"]');
+  check('9 [→] 테두리 — 그 줄에 포커스가 돌아와도 남음', (await p.$$('.vf-r.jumped')).length === 1);
+  await p.keyboard.press('ArrowUp'); // color/gray/0 줄로
+  check('9 [→] 테두리 — 키보드로 다른 줄로 가면 지움', (await p.$$('.vf-r.jumped')).length === 0);
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.focus('.vf-n[data-id="tx"]');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(40);
+  await p.click('.modal .ed-go >> nth=0');
+  await p.waitForTimeout(50);
+  await p.click('#varSide [data-key="side:col:s"]');
+  check('9 [→] 테두리 — 다른 곳(사이드바)을 누르면 지움 · 돌아가기는 사이드바로', (await p.$$('.vf-r.jumped')).length === 0 && (await sideSelected(p)) === 'side:col:s');
   // 키보드 — 사이드바(tree — VF-D3)
   await p.focus('#varSide [data-key="side:col:s"]');
   await p.keyboard.press('ArrowDown');

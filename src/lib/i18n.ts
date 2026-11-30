@@ -318,8 +318,6 @@ export const STRINGS: Record<string, string> = {
   'list.noMatch': "'{q}'와 맞는 변수가 없어요",
   'list.searchClear': '검색 지우기',
   'list.libVar': '라이브러리 변수예요 · 원본 파일에서 관리해요',
-  'list.jumped': '{name}(으)로 옮겼어요',
-  'list.undo': '← 되돌리기',
   'select.capped': '레이어 {found}개만 선택했어요(전체 {requested}개)',
   'select.none': '선택할 레이어를 찾지 못했어요 — 삭제됐거나 다른 페이지예요',
   'select.partial': '레이어 {found}개 선택 — {missing}개는 삭제됐거나 다른 페이지예요',
