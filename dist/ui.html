@@ -6499,10 +6499,21 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var bindVarPending = false;
   var bindFocusPending = false;
-  var bindFindFailed = false;
+  var findCancelledFor = null;
+  var findFailedFor = null;
+  function findCancelledHere() {
+    return !!baseline && findCancelledFor === baseline.ids.join(",");
+  }
+  function findFailedHere() {
+    return !!baseline && findFailedFor === baseline.ids.join(",");
+  }
+  function clearFindEnd() {
+    findCancelledFor = null;
+    findFailedFor = null;
+  }
+  var selFindDeferUserFor = null;
   var bindTsPending = false;
   function runBindPreview(silent = false) {
-    bindFindFailed = false;
     bindHereSel = false;
     bindLeftSince = false;
     const base = baseline != null ? baseline : curSel;
@@ -6989,13 +7000,16 @@ button.ds-tag { border: 0; cursor: pointer; }
         bindSkips = (_a3 = msg.skips) != null ? _a3 : [];
         bindSkipLayers = (_b = msg.skipLayers) != null ? _b : {};
         if (msg.cancelled) {
-          clearBindPreview();
-          bindVarPending = false;
-          bindTsPending = false;
+          const sentFor = bindPreviewSel ? bindPreviewSel.join(",") : null;
+          bindTsReq = 0;
           selFindInFlight = false;
           selFindUserBase = null;
-          setStatus("applyStatus", t("v4.readCancelled"), "warn");
-          notify(t("v4.readCancelled"), "warning", { action: { label: t("v4.reread"), run: () => readSelFind(true, true) } });
+          findCancelledFor = sentFor;
+          findFailedFor = null;
+          reentry.cancel();
+          clearBindPreview();
+          setStatus("applyStatus", "", "");
+          notify(t("v4.readCancelled"), "warning", { action: { label: t("v4.reread"), run: () => userFind() } });
         } else if (msg.preview) {
           const prev = bindCandidates;
           const prevChecked = new Set(bindChecked);
@@ -7023,7 +7037,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           rememberMainsBound((_j = msg.mainsBound) != null ? _j : []);
           clearBindPreview();
           setStatus("applyStatus", "", "");
-          if (activeTab === "select" && selSub === "bind") showSelSub("home");
+          if (selSub === "bind") showSelSub("home");
           notify(t("v4.linked", { n }) + (msg.swapped ? t("bind.swappedTail", { k: msg.swapped }) : "") + (m ? t("v4.linkedSkipped", { m }) : ""), "success");
           selFindFor = null;
         }
@@ -7261,11 +7275,16 @@ button.ds-tag { border: 0; cursor: pointer; }
           }
           break;
         }
+        if (msg.op === "APPLY" && wizardErrorMsg !== msg && !isCurrentBindReply(msg.reqId)) break;
         if (msg.op === "APPLY" && bindVarPending) {
-          bindVarPending = false;
-          bindFindFailed = true;
+          const sentFor = bindPreviewSel ? bindPreviewSel.join(",") : null;
+          bindTsReq = 0;
           selFindInFlight = false;
           selFindUserBase = null;
+          findFailedFor = sentFor;
+          findCancelledFor = null;
+          reentry.cancel();
+          clearBindPreview();
           renderSelHome();
         }
         const fromWizard = wizardErrorMsg === msg;
@@ -7395,11 +7414,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     el2.innerHTML = "";
     if (id === "licenseStatus") el2.removeAttribute("title");
     const linkRetry = op === "APPLY_SELECTED" ? lastLinkItems : null;
-    const retry = linkRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
-    const onRetry = f.retryable && (linkRetry || retry) ? () => {
+    const findRetry = op === "APPLY";
+    const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
+    const onRetry = f.retryable && (linkRetry || findRetry || retry) ? () => {
       var _a3;
       if (linkRetry) {
         startLink(linkRetry);
+        return;
+      }
+      if (findRetry) {
+        userFind();
         return;
       }
       if (!retry) return;
@@ -7545,7 +7569,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     const k = show ? renameOnCount() : 0;
     const btn = $("btnRename");
     btn.textContent = show && renameRows().length ? t("rename.applyN", { k }) : t("rename.applyBtn");
-    setLock(btn, !show ? "prereq" : !k ? "prereq" : null, !baseline ? t("status.noSelection") : !show ? t("rename.none") : t("rename.needOn"));
+    const rnBig = renameFor !== baseKey() && !renameReading && bigUnread();
+    const rnReading = renameReading && renameFor !== baseKey();
+    setLock(btn, !show ? "prereq" : !k ? "prereq" : null, !baseline ? t("status.noSelection") : !show ? rnBig ? t("list.big") : rnReading ? t("v4.reading") : t("rename.none") : t("rename.needOn"));
     if (activeTab === "select" && selSub === "rename") renderSubHead();
     if (renameFocusPending && show) {
       const row = $("renameTree").querySelector('[data-tkey][tabindex="0"]');
@@ -8379,7 +8405,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     else nothing = linkOn ? t("make.nothing") : t("make.needLink");
     run.textContent = label;
     const conflict = mkTsOnList().map(mkTsConflict).find(Boolean);
-    const reason = !baseline ? t("status.noSelection") : !mkReady() ? t("v4.reading") : !gOn && !tsOn ? t("make.needOn") : conflict === "dup" ? t("make.tsDup") : conflict === "exists" ? t("make.tsExists") : nothing;
+    const mkBig = !mkRunning && mkFor !== baseKey() && !mkReading && bigUnread();
+    const reason = !baseline ? t("status.noSelection") : !mkReady() ? mkBig ? t("list.big") : t("v4.reading") : !gOn && !tsOn ? t("make.needOn") : conflict === "dup" ? t("make.tsDup") : conflict === "exists" ? t("make.tsExists") : nothing;
     setLock(run, reason ? "prereq" : null, reason);
   }
   async function runMake() {
@@ -8821,8 +8848,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     const zero = bindZero();
     box.classList.toggle("done", zero);
     if (bindLinking) text = "";
-    else if (!bindPreviewed) text = bindFinding || bindFindFailed ? "" : t("v4.reading");
-    else if (zero) text = bindSkipMode() && bindCardCounts().s > 0 ? t("v4.allLinked") : t("v4.allBound");
+    else if (!bindPreviewed) {
+      const st = bindWaitState();
+      if (st === "failed" || bindFinding) text = "";
+      else if (st === "cancelled") {
+        text = t("v4.readCancelled");
+        action = [t("v4.reread"), () => userFind()];
+      } else if (st === "big") {
+        text = t("list.big");
+        action = [t("list.read"), () => userFind()];
+      } else text = t("v4.reading");
+    } else if (zero) text = bindSkipMode() && bindCardCounts().s > 0 ? t("v4.allLinked") : t("v4.allBound");
     else if (!hasBindPreview() || bindTsOnly() && !bindTsRows.length) {
       text = t("v4.nothingToLink");
       if (bindCardCounts().n > 0) action = [t("v4.makeArrow"), () => showMakeScreen()];
@@ -8841,6 +8877,17 @@ button.ds-tag { border: 0; cursor: pointer; }
       b.addEventListener("click", action[1]);
       box.appendChild(b);
     }
+  }
+  function bindWaitState() {
+    if (bindFinding || selFindInFlight || bindVarPending || !!baseline && selFindDeferUserFor === baseKey()) return "reading";
+    if (findFailedHere()) return "failed";
+    if (findCancelledHere()) return "cancelled";
+    if (bigUnread()) return "big";
+    return "reading";
+  }
+  function bindEmptyBtn() {
+    const box = $("bindEmpty");
+    return box.hidden ? null : box.querySelector("button");
   }
   function bindZero() {
     return bindPreviewed && !bindLinking && !bindTsOnly() && !hasBindPreview() && bindCardCounts().n === 0;
@@ -8990,7 +9037,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   });
   var goneEl = (el2) => !el2.isConnected || el2.closest("[hidden]") != null;
   function restoreBindFocus() {
-    var _a3, _b;
+    var _a3, _b, _c;
     const was = lastBindFocus;
     if (!was || activeTab !== "select" || selSub !== "bind") return;
     const active = document.activeElement;
@@ -9006,7 +9053,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     else if (bindSkipMode()) to = (_b = sels[0]) != null ? _b : null;
     else if (bindZero()) to = null;
     else if (reason != null) to = chipOn ? chip : null;
-    else to = $("bindTree").querySelector('[data-tkey][tabindex="0"]');
+    else to = (_c = $("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _c : bindEmptyBtn();
     (to != null ? to : $("btnSubBack")).focus({ preventScroll: true });
   }
   $("bindSkipToggle").addEventListener("click", () => {
@@ -9042,13 +9089,16 @@ button.ds-tag { border: 0; cursor: pointer; }
       else box.replaceChildren();
     }
     if (!curSel.count && !baseline) setLock(confirm, "prereq", t("status.noSelection"));
-    else if (!bindPreviewed) setLock(confirm, "prereq", t("v4.reading"));
-    else if (!hasBindPreview()) setLock(confirm, "prereq", t("bind.nothing"));
+    else if (!bindPreviewed) {
+      const st = bindWaitState();
+      setLock(confirm, "prereq", st === "big" ? t("list.big") : st === "cancelled" ? t("v4.readCancelled") : t("v4.reading"));
+    } else if (!hasBindPreview()) setLock(confirm, "prereq", t("bind.nothing"));
     else if (!n) setLock(confirm, "prereq", t("bind.needOn"));
     else setLock(confirm, null);
   }
   function clearBindPreview() {
     bindPreviewSel = null;
+    selFindFor = null;
     bindHereSel = false;
     bindPreviewed = false;
     bindCandidates = [];
@@ -9650,6 +9700,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       opProg = null;
       renderWaitLocks();
       opFinished(false, hit[1]);
+      setTimeout(flushDeferredUserRead, 0);
       return;
     }
     for (const [type, def] of opPending) {
@@ -9658,6 +9709,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       opPending.delete(type);
       opProg = null;
       if (def.write) renderWaitLocks();
+      setTimeout(flushDeferredUserRead, 0);
       let failed = false;
       let cancelled = false;
       if (m.type === "DARK_MODE_RESULT" && m.error) failed = true;
@@ -9707,6 +9759,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (why === "work" && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
     if (activeTab === "select") {
+      clearFindEnd();
       if (selSub === "rename" && (why !== "enter" || renameFor !== baseKey() && !renameReading)) readRename();
       if (selSub === "make" && !mkResults && (why === "work" || why === "reentry" || why === "enter" && mkFor !== baseKey() && !mkReading)) readMake();
       const bindReturn = why !== "work" && selSub === "bind";
@@ -9781,7 +9834,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     const changed = name !== activeTab;
     if (changed) screenScroll.set(screenKey(), window.scrollY);
-    if (changed && activeTab === "select" && selSub === "bind" && hasBindPreview()) bindLeftSince = true;
+    if (changed && activeTab === "select" && selSub === "bind" && bindPreviewed) bindLeftSince = true;
     if (name === "settings" && activeTab !== "settings") settingsReturn = activeTab;
     activeTab = name;
     for (const tb of TABS) {
@@ -9808,7 +9861,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (sub === "bind" && !((_a3 = baseline != null ? baseline : curSel) == null ? void 0 : _a3.count)) sub = "home";
     const changed = sub !== selSub;
     if (changed && activeTab === "select") screenScroll.set(screenKey(), window.scrollY);
-    if (changed && selSub === "bind" && hasBindPreview()) bindLeftSince = true;
+    if (changed && selSub === "bind" && bindPreviewed) bindLeftSince = true;
     if (sub !== "home" && opener !== void 0) subOpener = opener;
     selSub = sub;
     $("selHome").style.display = sub === "home" ? "" : "none";
@@ -9851,9 +9904,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     bindFocusFirst();
   }
   function bindFocusFirst() {
-    var _a3;
+    var _a3, _b;
     if (!bindFocusPending || activeTab !== "select" || selSub !== "bind") return;
-    const row = bindZero() ? (_a3 = $("bindSkips").querySelector(".skip-sel")) != null ? _a3 : $("btnSubBack") : $("bindTree").querySelector('[data-tkey][tabindex="0"]');
+    const row = bindZero() ? (_a3 = $("bindSkips").querySelector(".skip-sel")) != null ? _a3 : $("btnSubBack") : (_b = $("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _b : bindPreviewed ? null : bindEmptyBtn();
     if (!row) return;
     bindFocusPending = false;
     row.focus({ preventScroll: true });
@@ -10378,7 +10431,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     const prevKey = baseKey();
     baseline = b;
     const keyChanged = baseKey() !== prevKey;
-    if (keyChanged) readFullKey = null;
+    if (keyChanged) {
+      readFullKey = null;
+      clearFindEnd();
+    }
+    if (keyChanged && !bindLinking) {
+      nextBindReq();
+      hideApplyProgress();
+      clearBindPreview();
+    }
     updateEmptyLocks();
     renderMakeNoSel();
     if (mcFor !== baseKey()) mcInFlight = false;
@@ -13569,7 +13630,12 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function bindOnReturn() {
     if (bindLinking) return;
-    if (activeTab !== "select" || selSub !== "bind" || !hasBindPreview()) return;
+    if (activeTab !== "select" || selSub !== "bind") return;
+    if (!bindPreviewed || selFindFor !== baseKey()) {
+      if (bindFinding || selFindInFlight || bindVarPending) return;
+      readSelFind(true);
+      return;
+    }
     if (bindPreviewMini) {
       bindPreviewMini = false;
       return;
@@ -13584,10 +13650,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     runBindPreview(true);
   }
   document.documentElement.addEventListener("pointerleave", () => {
-    if (hasBindPreview()) bindLeftSince = true;
+    if (bindPreviewed) bindLeftSince = true;
   });
   window.addEventListener("blur", () => {
-    if (hasBindPreview()) bindLeftSince = true;
+    if (bindPreviewed) bindLeftSince = true;
   });
   var selFindFor = null;
   var selFindInFlight = false;
@@ -13613,21 +13679,40 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function readSelFind(force = true, user = false) {
     if (!baseline || isMini || activeTab !== "select") return;
-    if (!force && selFindFor === baseKey()) return;
+    if (selFindDeferUserFor === baseKey()) user = true;
+    if (!force && !user && selFindFor === baseKey()) return;
+    const redraw = () => {
+      if (selSub === "bind") renderBindChrome();
+      else renderSelHome();
+    };
     if (!user && bigUnread()) {
-      renderSelHome();
+      redraw();
       return;
     }
     if (bindLinking || opBusy() || wizardRunning) {
       selFindDeferred = true;
+      if (user) {
+        selFindDeferUserFor = baseKey();
+        redraw();
+      }
       return;
     }
     selFindDeferred = false;
+    selFindDeferUserFor = null;
     selFindInFlight = true;
     selFindUserBase = user ? baseKey() : null;
     if (user) runBindPreview();
     else runBindPreview(true);
     renderSelHome();
+  }
+  function userFind() {
+    clearFindEnd();
+    readSelFind(true, true);
+  }
+  function flushDeferredUserRead() {
+    if (!baseline || opBusy() || bindLinking || wizardRunning) return;
+    if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
+    if (mcDeferUserFor === baseKey()) mcRead(true);
   }
   function selCard(opts) {
     var _a3, _b;
@@ -13846,7 +13931,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const rd = selBtn(t("v4.reread"), () => {
         if (selFindFor !== base) {
           requestManagerUsage("user");
-          readSelFind(true, true);
+          userFind();
         }
         mcRead(true);
         renderSelHome();
@@ -14003,10 +14088,24 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     const findReady = selFindFor === baseKey() && !selFindInFlight;
     const usageReady = !!usageMap;
-    if (bigUnread() && !findReady && !usageReady && !selFindInFlight) {
+    const deferUser = selFindDeferUserFor === baseKey();
+    const failed = findFailedHere();
+    const cancelled = findCancelledHere();
+    if (!localZero && !selFindInFlight && !deferUser && (failed || cancelled)) {
+      const rd = selBtn(t("v4.reread"), () => {
+        requestManagerUsage("user");
+        userFind();
+        mcRead(true);
+      });
+      rd.dataset.k = "read";
+      put(selCard({ title: failed ? t("mkc.readFailed") : t("v4.readCancelled"), actions: [rd] }));
+      renderDeletedCard(put);
+      return done();
+    }
+    if (bigUnread() && !findReady && !selFindInFlight && !deferUser && !failed && !cancelled) {
       const rd = selBtn(t("list.read"), () => {
         requestManagerUsage("user");
-        readSelFind(true, true);
+        userFind();
         mcRead(true);
       });
       rd.dataset.k = "read";
@@ -14031,7 +14130,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (mcFailedFor === base && !mcInFlight) selTodo.mcDone = true;
         const subs = [];
         if (split && split.L > 0 && !mcExtracting()) subs.push(t("v4.libSame", { k: split.L }));
-        if (!bindFindFailed) tsOnlyExtra(subs);
+        if (!findFailedHere()) tsOnlyExtra(subs);
         put(selCard({ title: t("v4.libOnly"), subs }));
         if (makeShown) renderMakeCard(put, { n: split ? split.n : null });
       } else {
@@ -14050,7 +14149,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const make = $("btnGoMake");
     const rename = $("btnGoRename");
     (_a3 = SEL_TOOLS.querySelector('[data-k="todo-link"]')) == null ? void 0 : _a3.remove();
-    const findArrived = !selFindInFlight && (selFindFor === baseKey() || bindFindFailed);
+    const findArrived = !selFindInFlight && (selFindFor === baseKey() || findFailedHere());
     const settled = !selTodo.wait || findArrived && selTodo.mcDone;
     const linkN = settled ? selTodo.link : 0;
     const view = selTodo.view;

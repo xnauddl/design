@@ -1106,6 +1106,128 @@ const reenter = (p) => p.evaluate(() => {
   await p.close();
 }
 {
+  // B.16 연결 화면 묶음(R9-D1 남은 것 · 큰 선택 상태 · 돌아올 때) — 카드 1 4′ · 찾기 실패 · 미룬 사용자 읽기 · 연결 화면 큰 선택 · 취소 · [기준 바꾸기] · 잠금 사유
+  const p = await open(560, 'select');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 0), scanned: 400, ids: ['b1'] });
+  await p.waitForTimeout(450);
+  const card1 = () => p.evaluate(() => { const c = document.querySelector('#selCards .sel-card'); return { t: c?.querySelector('.t')?.textContent ?? '', b: c?.querySelector('[data-k="read"]')?.textContent ?? '' }; });
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const su = (await sent(p, 'SCAN_USAGE')).at(-1);
+  await recv(p, usageResult(su.reqId, {}, { deleted: { count: 4, nodeIds: ['x'] } }));
+  await recv(p, { type: 'APPLY_RESULT', preview: true, cancelled: true, bound: 0, skipped: 0, reasons: {}, reqId: await lastReq(p, 'APPLY') });
+  await p.waitForTimeout(30);
+  let c1 = await card1();
+  check('B.16 취소 → 카드 1 자리 "읽기를 취소했어요 · [다시 읽기]"(쓰는 변수 결과가 와도 "읽는 중"에 멈추지 않음) · 카드 3은 그대로', c1.t === '읽기를 취소했어요' && c1.b === '다시 읽기' && (await p.textContent('#selCards')).includes('삭제된 변수 4곳'), JSON.stringify(c1));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'b16-home-cancelled.png') });
+  check('B.16 취소 글은 #applyStatus에 띄우지 않음(알림만)', (await p.textContent('#applyStatus')).trim() === '' && (await toastText(p)) === '읽기를 취소했어요', await p.textContent('#applyStatus'));
+  // 미룬 사용자 읽기 — 다른 작업(연결 풀기) 중에 누른 [다시 읽기]는 그 작업이 끝난 뒤 사용자 찾기로
+  await p.click('[data-k="unbind"]');
+  const nAp = await count(p, 'APPLY');
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  c1 = await card1();
+  check('B.16 다른 작업 중 [다시 읽기] → 미룸(찾기 안 보냄) · 카드 1은 읽는 중 모습(4′ 아님)', (await count(p, 'APPLY')) === nAp && c1.t !== '읽기를 취소했어요' && !(await p.textContent('#selCards')).includes('선택이 커서'), JSON.stringify(c1));
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await recv(p, { type: 'DELETED_UNBOUND', reqId: ub.reqId, unbound: 4, failed: 0, failReasons: {} });
+  await p.waitForTimeout(40);
+  check('B.16 작업이 끝나면 미룬 [다시 읽기]를 사용자 찾기로 한 번 보냄(300개 규칙 없이)', (await count(p, 'APPLY')) === nAp + 1, `${await count(p, 'APPLY')} / ${nAp}`);
+  // 찾기 실패 → "선택을 읽지 못했어요 · [다시 읽기]" · 옛 찾기의 오류는 거름
+  const apF = await lastReq(p, 'APPLY');
+  await recv(p, { type: 'ERROR', op: 'APPLY', reqId: apF, message: 'boom' });
+  await p.waitForTimeout(30);
+  c1 = await card1();
+  check('B.16 찾기 실패 → 카드 1 자리 "선택을 읽지 못했어요 · [다시 읽기]"', c1.t === '선택을 읽지 못했어요' && c1.b === '다시 읽기', JSON.stringify(c1));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'b16-home-failed.png') });
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const apG = await lastReq(p, 'APPLY');
+  await recv(p, { type: 'ERROR', op: 'APPLY', reqId: apF, message: 'old' });
+  await p.waitForTimeout(30);
+  c1 = await card1();
+  check('B.16 [다시 읽기] → 새 찾기 · 늦게 온 옛 찾기 오류는 무시(실패 모습 아님)', apG !== apF && c1.t !== '선택을 읽지 못했어요', JSON.stringify(c1));
+  // 창에 다시 들어옴은 4′를 끝냄 → 끝까지 읽지 않은 큰 기준이면 상태 3
+  await recv(p, { type: 'APPLY_RESULT', preview: true, cancelled: true, bound: 0, skipped: 0, reasons: {}, reqId: apG });
+  await p.waitForTimeout(30);
+  check('B.16 다시 취소 → 4′', (await card1()).t === '읽기를 취소했어요');
+  await recv(p, PREREQ); // 작업 직후 보낸 준비 상태 응답 — 응답 전에는 창 다시 들어옴이 보류된다
+  await reenter(p);
+  await p.waitForTimeout(500);
+  c1 = await card1();
+  check('B.16 창에 다시 들어옴 → 4′ 끝 · 상태 3 "선택이 커서 자동으로 읽지 않아요 · [읽기]"(R11-D2)', c1.t === '선택이 커서 자동으로 읽지 않아요' && c1.b === '읽기', JSON.stringify(c1));
+  // 만들기 · 이름 정리 화면 잠금 사유 — 큰 선택
+  await goSub(p, 'make');
+  await p.waitForTimeout(40);
+  check('B.16 만들기 화면 [변수 만들기] 잠금 사유 = 큰 선택 글', (await lockMsg(p, '#btnMakeRun')) === '선택이 커서 자동으로 읽지 않아요', await toastText(p));
+  await p.keyboard.press('Escape');
+  await goSub(p, 'rename');
+  await p.waitForTimeout(40);
+  check('B.16 이름 정리 화면 [이름 바꾸기] 잠금 사유 = 큰 선택 글', (await lockMsg(p, '#btnRename')) === '선택이 커서 자동으로 읽지 않아요', await toastText(p));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(40);
+  // 끝까지 읽은 기준 → [기준 바꾸기]로 다른 큰 기준 → 연결 화면은 이전 목록 없이 "큰 선택"
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  await found(p);
+  await p.waitForTimeout(30);
+  check('B.16 [읽기] 끝 → 카드 1 숫자', (await card1()).t === '연결할 곳 2곳', JSON.stringify(await card1()));
+  await recv(p, { ...sel(1, 0), scanned: 500, ids: ['b2'], selfSelect: true });
+  await p.waitForTimeout(30);
+  await p.click('[data-k="rebase"]');
+  await p.waitForTimeout(450);
+  const nAp2 = await count(p, 'APPLY');
+  await goSub(p, 'bind');
+  await p.waitForTimeout(40);
+  check('B.16 [기준 바꾸기] 뒤 연결 화면 — 이전 기준의 줄 없음 · "선택이 커서 자동으로 읽지 않아요 · [읽기]" · 찾기 안 보냄', (await bindList(p)).length === 0 && (await emptyText(p)) === '선택이 커서 자동으로 읽지 않아요' && (await p.textContent('#bindEmpty button')) === '읽기' && (await count(p, 'APPLY')) === nAp2, `${JSON.stringify(await bindList(p))} / ${await emptyText(p)}`);
+  check('B.16 연결 화면 큰 선택 — 포커스 [읽기] · [연결] 잠금 사유 = 큰 선택 글', (await p.evaluate(() => document.activeElement?.closest('#bindEmpty') != null)) && (await locked(p, '#btnApplyConfirm')) && (await lockMsg(p, '#btnApplyConfirm')) === '선택이 커서 자동으로 읽지 않아요', await toastText(p));
+  // 연결 화면 [읽기] → [취소] → 목록 자리 "읽기를 취소했어요 · [다시 읽기]"
+  await p.click('#bindEmpty button');
+  await p.waitForTimeout(30);
+  check('B.16 연결 화면 [읽기] → 사용자 찾기', (await count(p, 'APPLY')) === nAp2 + 1);
+  await recv(p, { type: 'APPLY_RESULT', preview: true, cancelled: true, bound: 0, skipped: 0, reasons: {}, reqId: await lastReq(p, 'APPLY') });
+  await p.waitForTimeout(30);
+  check('B.16 연결 화면 취소 → 목록 자리 "읽기를 취소했어요 · [다시 읽기]" · #applyStatus 비움 · [연결] 잠금 사유 = 취소 글', (await emptyText(p)) === '읽기를 취소했어요' && (await p.textContent('#bindEmpty button')) === '다시 읽기' && (await p.textContent('#applyStatus')).trim() === '' && (await lockMsg(p, '#btnApplyConfirm')) === '읽기를 취소했어요', `${await emptyText(p)} / ${await p.textContent('#applyStatus')}`);
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'b16-bind-cancelled.png') });
+  // 창에 다시 들어옴 → 취소 끝 → 다시 "큰 선택"
+  await recv(p, PREREQ);
+  await reenter(p);
+  await p.waitForTimeout(2500); // 다시 읽기 사이 최소 간격 2초
+  check('B.16 연결 화면 창에 다시 들어옴 → 취소 모습 끝 · "큰 선택"', (await emptyText(p)) === '선택이 커서 자동으로 읽지 않아요', await emptyText(p));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'b16-bind-big.png') });
+  // [다시 읽기]로 끝까지 읽으면 목록 · ←로 나갔다 들어와도 결과 그대로
+  await p.click('#bindEmpty button');
+  await p.waitForTimeout(30);
+  await found(p);
+  await p.waitForTimeout(30);
+  check('B.16 연결 화면 [읽기] 끝 → 목록', (await bindList(p)).length > 0, JSON.stringify(await bindList(p)));
+  await p.close();
+}
+{
+  // B.16 — 작은 선택: 연결 화면에 결과 없이 들어오면 조용히 찾는다 · 연결이 끝났을 때 다른 탭이면 하위 화면은 첫 화면으로
+  const p = await open(560, 'select');
+  await openSel(p);
+  const nAp = await count(p, 'APPLY');
+  // 자동 찾기 응답 전에 선택이 바뀌어 결과가 없음 → 연결 화면에 들어오면 찾기
+  await recv(p, { ...sel(1, 0), ids: ['z9'] });
+  await goSub(p, 'bind');
+  await p.waitForTimeout(40);
+  check('B.16 결과 없이 연결 화면에 들어옴 → 조용히 찾기(진행 줄 없음)', (await count(p, 'APPLY')) === nAp + 1 && !(await visible(p, '#applyProgress')), `${await count(p, 'APPLY')} / ${nAp}`);
+  await found(p);
+  await p.waitForTimeout(30);
+  await p.click('#btnApplyConfirm');
+  await p.waitForTimeout(20);
+  const as = (await sent(p, 'APPLY_SELECTED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await recv(p, { type: 'APPLY_RESULT', bound: 2, skipped: 0, reasons: {}, reqId: as.reqId });
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 연결이 다른 탭에서 끝남 → 선택 탭에 돌아오면 첫 화면', (await visible(p, '#selHome')) && !(await visible(p, '#subHead')));
+  await p.close();
+}
+{
   // S2-P9 — "계층으로 쓸 컬렉션이 없어요"(noTier) 모습은 없다: 로컬 변수가 1개 이상이면(계층으로 판정되지 않는 컬렉션뿐이어도) 늘 찾기를 보내고 카드 1을 그린다
   const p = await open(560, 'select');
   await openSel(p, { ...PREREQ, tierVars: 0, otherVars: 3 });
