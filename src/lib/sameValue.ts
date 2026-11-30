@@ -4,7 +4,7 @@
    같은 판정을 다른 곳에 따로 적지 않는다(docs/invariants.md §2 · §3).
    ============================================================ */
 import { colorKey } from './tokens';
-import { byFamilyOrder, familyRe, isOldColorName, isOldLadderName, nameKindOf } from './usageRoles';
+import { byFamilyOrder, byLegacyOrder, familyRe, isOldColorName, isOldLadderName, legacyStatusGroup, nameKindOf, statusBaseUse } from './usageRoles';
 
 /** 숫자의 "같은 값" — 소수 둘째 자리까지 같으면 같다. 허용오차는 없다(S2-P2). */
 export const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -47,6 +47,8 @@ export interface VarInfo {
   manual: boolean;
   /** 거울 — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음. */
   mirror: boolean;
+  /** 옛 이름 후보가 될 수 있나(ia-v3 12.13) — 플러그인 표시(`dsl.autoRole`)가 있고 · 직접 만든 변수가 아니고 · 플러그인이 붙인 이름 그대로(`dsl.autoName`). */
+  legacyOk?: boolean;
   /** 플러그인 컬렉션(Global · Semantic)이 아닌 컬렉션의 변수인가(같은 이름이면 사용자 컬렉션 먼저). */
   user: boolean;
   /** 컬렉션 목록 순서. */
@@ -66,6 +68,8 @@ export interface PlaceInfo {
   usage?: string;
   /** 쓰임 이름 대신 쓰는 가족 판정(만들기의 재사용 — 토큰의 쓰임이 여럿일 때). */
   roleOk?: (name: string) => boolean;
+  /** 상태 기본 이름의 쓰임(ia-v3 12.13) — 상태 가족 역할이 없으면 이 쓰임의 옛 이름 꼴 역할을 본다. 없으면 `usage`에서 정한다. */
+  legacyUse?: string;
   /** 숫자 자리의 토큰 이름 `{그룹}/{값}` — 숫자 용도 예외는 이 이름과 같은 플러그인 Global만(SC-D34). */
   tokenName?: string;
   /** 글자 자리의 그룹 접두사(`font-size` …) — 별칭 후보는 `{그룹}/…` 이름만. */
@@ -133,6 +137,12 @@ export function pickCandidate(place: PlaceInfo, vars: readonly VarInfo[]): Candi
       const re = familyRe(place.usage, nameKindOf(place.usage, place.key));
       const ord = byFamilyOrder(place.usage);
       role = pool.roles.filter((v) => re.test(v.name)).sort((a, b) => ord(a.name, b.name) || cmpSameName(a, b))[0];
+    }
+    // 옮기는 동안의 옛 이름(ia-v3 12.13) — 상태 기본 이름 자리에 상태 가족 역할이 없으면 같은 쓰임의 옛 이름 꼴 역할(이름 그대로 · 직접 만든 변수 아님)을 옛 이름 순서로
+    const lu = place.legacyUse ?? (place.usage ? statusBaseUse(place.usage) : undefined);
+    if (!role && lu) {
+      const ord = byLegacyOrder(lu);
+      role = pool.roles.filter((v) => v.legacyOk && legacyStatusGroup(v.name, lu) >= 0).sort((a, b) => ord(a.name, b.name) || cmpSameName(a, b))[0];
     }
   }
   const all = [...pool.aliases, ...pool.raws, ...(role ? [role] : [])].sort(candidateOrder);

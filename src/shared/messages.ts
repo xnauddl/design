@@ -199,7 +199,7 @@ export interface VarUpdateError {
 /** UI → code 요청. 모든 요청은 reqId를 싣는다(ia-v4 §4.11a ① — UI `opSent`가 없으면 붙임). */
 export type UiToCode = (
   | { type: 'EXTRACT'; nodeIds?: string[]; reqId?: number } // reqId: 만들기 화면 요청 번호(결과에 그대로 돌려줌, IA v4 §4.3) · nodeIds: 목록 기준(IA v4 §2.5), 없으면 지금 선택
-  | { type: 'CREATE_TOKENS'; tokens: DraftToken[]; base: number; preview?: boolean; replacePalette?: boolean; reqId?: number; globalOnly?: boolean } // preview: UX1 미리보기(쓰기 없음) · replacePalette: 이전 팔레트 색 정리 · globalOnly: Global만(Semantic을 만들지 않음 — 무료도 됨, IA v4 §4.3 무료 규칙)
+  | { type: 'CREATE_TOKENS'; tokens: DraftToken[]; base: number; preview?: boolean; replacePalette?: boolean; reqId?: number; globalOnly?: boolean; boundUses?: Record<string, Record<string, number>>; brandPick?: string } // boundUses · brandPick: 상태 이름(ia-v3 12.13) — 붙은 자리(옮기기) · 브랜드 셈 hex, 같은 추출의 값 // preview: UX1 미리보기(쓰기 없음) · replacePalette: 이전 팔레트 색 정리 · globalOnly: Global만(Semantic을 만들지 않음 — 무료도 됨, IA v4 §4.3 무료 규칙)
   // reqId: 연결 카드 요청 번호 — 결과에 그대로 돌려줘 UI가 낡은 응답(선택이 바뀐 뒤 도착한 것)을 버린다.
   // 매칭은 언제나 "같은 값"(IA v3 §2.11 — 숫자 소수 2자리, 색 #RRGGBB + 양쪽 불투명). 허용오차는 없앴다.
   // skipTextStyleNodes: 로컬 텍스트 스타일 후보가 있는 글자의 글자 자리(fontSize · lineHeight · letterSpacing · fontFamily)는 붙이지 않는다(만들기 실행의 연결 — IA v4 §4.3).
@@ -262,7 +262,7 @@ export type UiToCode = (
 /** code → UI 응답. 요청에 답하는 메시지는 그 요청의 reqId를 돌려준다(ia-v4 §4.11a ①). */
 export type CodeToUi = (
   | { type: 'UI_SIZE'; mode: 'default' | 'mini' | 'large' } // 지금 창 크기
-  | { type: 'EXTRACT_RESULT'; tokens: DraftToken[]; warnings: string[]; selection: number; reqId?: number }
+  | { type: 'EXTRACT_RESULT'; tokens: DraftToken[]; warnings: string[]; selection: number; reqId?: number; boundUses?: Record<string, Record<string, number>>; brandPick?: string } // 상태 이름(ia-v3 12.13)
   // UX5: 실시간 선택 동기화 — 선택 수·하위 요소 수·바인딩 후보 수(capped: 스캔 상한 도달).
   | { type: 'SELECTION_STATE'; count: number; scanned: number; bindable: number; capped: boolean; selfSelect?: boolean; firstName?: string; ids?: string[] } // selfSelect: 플러그인이 만든 선택 변경(미리보기 유지)
   | { type: 'VAR_TABLE'; collections: VarCollection[]; vars: VarRow[] }

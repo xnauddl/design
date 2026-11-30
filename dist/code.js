@@ -1502,14 +1502,44 @@
     return bg ? `${k}|${bg}` : k;
   }
   var INVERSE_USES = /* @__PURE__ */ new Set(["text", "icon", "border"]);
+  var STATUS_WORDS = ["success", "warning", "danger", "info"];
+  var STATUS_OF_HUE = { red: "danger", orange: "warning", yellow: "warning", green: "success", teal: "success", blue: "info" };
+  var STATUS_MIN_C = 8e-3;
+  function statusOf(hex, brandHue) {
+    var _a;
+    const o = hexToOklch(hex.split("@")[0]);
+    if (o.c < STATUS_MIN_C) return null;
+    const h = hueName(o.h);
+    if (brandHue && h === brandHue) return null;
+    return (_a = STATUS_OF_HUE[h]) != null ? _a : null;
+  }
+  var statusUse = (use) => use !== "shadow";
+  function brandPickOf(counts) {
+    let best;
+    for (const [raw, count] of counts) {
+      const hex = raw.split("@")[0].toLowerCase();
+      if (!(count > 0) || hexToOklch(hex).c < LOW_CHROMA) continue;
+      if (!best || count > best.count || count === best.count && hex < best.hex) best = { hex, count };
+    }
+    return best == null ? void 0 : best.hex;
+  }
+  function brandHueOf(fileBrandHex, pickHex) {
+    for (const raw of [fileBrandHex, pickHex]) {
+      if (!raw) continue;
+      const o = hexToOklch(raw.split("@")[0]);
+      if (o.c >= LOW_CHROMA) return hueName(o.h);
+    }
+    return void 0;
+  }
   var byCountThenHex = (a, b) => b.count - a.count || (a.hex < b.hex ? -1 : a.hex > b.hex ? 1 : 0);
-  function colorRoleRef(colors, existingDefaultHex, use) {
+  function colorRoleRef(colors, existingDefaultHex, use, brandHue) {
     var _a, _b;
     if (existingDefaultHex) return existingDefaultHex.split("@")[0].toLowerCase();
     const totals = /* @__PURE__ */ new Map();
     const opaque = /* @__PURE__ */ new Set();
     for (const c of colors) {
       const hex = c.hex.toLowerCase();
+      if (statusUse(use) && statusOf(hex, brandHue)) continue;
       totals.set(hex, ((_a = totals.get(hex)) != null ? _a : 0) + c.count);
       if (c.alpha == null || c.alpha >= 1) opaque.add(hex);
     }
@@ -1523,14 +1553,13 @@
     }
     return (_b = all.sort(byCountThenHex)[0]) == null ? void 0 : _b.hex;
   }
-  function colorRoleBases(colors, existingDefaultHex, use) {
+  function colorRoleBases(colors, existingDefaultHex, use, brandHue) {
     const out = /* @__PURE__ */ new Map();
-    const refHex = colorRoleRef(colors, existingDefaultHex, use);
-    if (!refHex) return out;
-    const ref = hexToOklch(refHex);
-    const refDark = ref.l < 0.35;
-    const refExtreme = refDark || ref.l >= 0.85;
-    const sameSide = ref.l < 0.5 ? "dark" : "light";
+    const refHex = colorRoleRef(colors, existingDefaultHex, use, brandHue);
+    const ref = refHex ? hexToOklch(refHex) : void 0;
+    const refDark = !!ref && ref.l < 0.35;
+    const refExtreme = !!ref && (refDark || ref.l >= 0.85);
+    const sameSide = ref && ref.l < 0.5 ? "dark" : "light";
     const inverseUse = use == null || INVERSE_USES.has(use);
     for (const c of colors) {
       const hex = c.hex.toLowerCase();
@@ -1541,10 +1570,16 @@
       }
       const o = hexToOklch(hex);
       const opposite = refDark ? o.l >= 0.85 : o.l < 0.35;
-      if (inverseUse && refExtreme && opposite && c.bg && (c.bg === "chroma" || c.bg === sameSide)) {
+      if (ref && inverseUse && refExtreme && opposite && c.bg && (c.bg === "chroma" || c.bg === sameSide)) {
         out.set(key, "inverse");
         continue;
       }
+      const st = statusUse(use) ? statusOf(hex, brandHue) : null;
+      if (st) {
+        out.set(key, st);
+        continue;
+      }
+      if (!ref) continue;
       if (o.c >= LOW_CHROMA) {
         out.set(key, "brand");
         continue;
@@ -1559,6 +1594,7 @@
       if (last === "brand") return "chroma";
       if (last === "subtle" || last === "strong") return "ladder";
       if (last === "inverse") return "inverse";
+      if (STATUS_WORDS.includes(last)) return "status";
       return "default";
     }
     if (base === "radius/full") return "plain";
@@ -1591,6 +1627,7 @@
       case "default":
         return new RegExp(`^${esc(base)}${tail}`);
       case "inverse":
+      case "status":
         return new RegExp(`^${esc(base)}(?:-(?:${lad}))?${tail}`);
       case "chroma":
         return new RegExp(`^${esc(base)}(?:-(?:${FAMILIES.join("|")})(?:-(?:${lad}))?|-(?:${lad}))?${tail}`);
@@ -1600,6 +1637,29 @@
         return new RegExp(`^${esc(base.slice(0, i))}/(?:${words.join("|")})${tail}`);
       }
     }
+  }
+  function legacyStatusGroup(name, use) {
+    const p = `color/${use}`;
+    if (familyRe(`${p}/subtle`, "ladder").test(name)) return 0;
+    if (familyRe(`${p}/strong`, "ladder").test(name)) return 1;
+    if (familyRe(`${p}/brand`, "chroma").test(name)) return 2;
+    return -1;
+  }
+  function byLegacyOrder(use) {
+    const p = `color/${use}`;
+    const baseOf = (g) => g === 0 ? `${p}/subtle` : g === 1 ? `${p}/strong` : `${p}/brand`;
+    return (a, b) => {
+      const ga = legacyStatusGroup(a, use);
+      const gb = legacyStatusGroup(b, use);
+      const ka = ga < 0 ? 9 : ga;
+      const kb = gb < 0 ? 9 : gb;
+      if (ka !== kb) return ka - kb;
+      return ga < 0 ? cmpStr(a, b) : byFamilyOrder(baseOf(ga))(a, b);
+    };
+  }
+  function statusBaseUse(base) {
+    const m = /^color\/([^/]+)\/([^/]+)$/.exec(base);
+    return m && STATUS_WORDS.includes(m[2]) ? m[1] : void 0;
   }
   function familyRank(name, base) {
     if (name === base) return [0, 0, ""];
@@ -1745,7 +1805,7 @@
         rest = hexes.slice(1);
         pick(refH, [base]);
       }
-      if (kind === "inverse") ladderSide(rest.filter((h) => h !== refH), lOf(refH), base);
+      if (kind === "inverse" || kind === "status") ladderSide(rest.filter((h) => h !== refH), lOf(refH), base);
       else {
         const refFam = famOf(refH);
         ladderSide(rest.filter((h) => h !== refH && famOf(h) === refFam), lOf(refH), base);
@@ -1832,6 +1892,10 @@
     return typeof v === "number" ? String(Math.round(v * 100) / 100) : v.toLowerCase();
   }
   var AUTO_ROLE_KEY = "dsl.autoRole";
+  var AUTO_NAME_KEY = "dsl.autoName";
+  function autoNameKept(name, autoName) {
+    return !autoName || autoName === name;
+  }
   var TEXT_STEP_KEY = "dsl.textStep";
 
   // src/lib/tiers.ts
@@ -1968,6 +2032,7 @@
     return { aliases, raws, roles };
   }
   function pickCandidate(place, vars) {
+    var _a;
     const pool = candidatePool(place, vars);
     let role;
     if (pool.roles.length) {
@@ -1980,6 +2045,11 @@
         const re = familyRe(place.usage, nameKindOf(place.usage, place.key));
         const ord = byFamilyOrder(place.usage);
         role = pool.roles.filter((v) => re.test(v.name)).sort((a, b) => ord(a.name, b.name) || cmpSameName(a, b))[0];
+      }
+      const lu = (_a = place.legacyUse) != null ? _a : place.usage ? statusBaseUse(place.usage) : void 0;
+      if (!role && lu) {
+        const ord = byLegacyOrder(lu);
+        role = pool.roles.filter((v) => v.legacyOk && legacyStatusGroup(v.name, lu) >= 0).sort((a, b) => ord(a.name, b.name) || cmpSameName(a, b))[0];
       }
     }
     const all = [...pool.aliases, ...pool.raws, ...role ? [role] : []].sort(candidateOrder);
@@ -2465,8 +2535,8 @@
   function isAlias(x) {
     return !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
   }
-  function isLiveAlias(x) {
-    return isAlias(x) && liveVarIds.has(x.id);
+  function isLiveAlias(x, live = liveVarIds) {
+    return isAlias(x) && live.has(x.id);
   }
   async function collectLiveVarIds(selection2, local, deep = true) {
     var _a, _b, _c;
@@ -2498,10 +2568,10 @@
     }
     return live;
   }
-  function aliasesState(list) {
+  function aliasesState(list, live) {
     const aliases = list.filter(isAlias);
     if (!aliases.length) return "none";
-    return aliases.some((a) => !isLiveAlias(a)) ? "deleted" : "bound";
+    return aliases.some((a) => !isLiveAlias(a, live)) ? "deleted" : "bound";
   }
   function nodeFieldState(node, field) {
     const bv = node.boundVariables;
@@ -2516,12 +2586,12 @@
     return aliasesState(Array.isArray(entry) ? entry : [entry]);
   }
   var STROKE_SIDE_FIELDS = ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"];
-  function colorState(x, node, field, index) {
+  function colorState(x, node, field, index, live) {
     var _a;
     const own = (_a = x.boundVariables) == null ? void 0 : _a.color;
     const bv = node.boundVariables;
     const arr = bv == null ? void 0 : bv[field];
-    return aliasesState([own, Array.isArray(arr) ? arr[index] : void 0]);
+    return aliasesState([own, Array.isArray(arr) ? arr[index] : void 0], live);
   }
   function textFieldState(node, field) {
     const fromBv = nodeFieldState(node, field);
@@ -2551,9 +2621,9 @@
     if (isRGB(a) && isRGB(b)) return valueKeyOf("color", rgbToHex(a), roundAlpha((_a = a.a) != null ? _a : 1)) === valueKeyOf("color", rgbToHex(b), roundAlpha((_b = b.a) != null ? _b : 1));
     return false;
   }
-  function soleAliasId(list) {
+  function soleAliasId(list, live) {
     const aliases = list.filter(isAlias);
-    if (!aliases.length || aliases.some((a) => !isLiveAlias(a))) return void 0;
+    if (!aliases.length || aliases.some((a) => !isLiveAlias(a, live))) return void 0;
     const ids = new Set(aliases.map((a) => a.id));
     return ids.size === 1 ? [...ids][0] : void 0;
   }
@@ -2777,7 +2847,8 @@
       noNewRoles: !!opts.noNewRoles,
       mainOf: mains.mainOf,
       remote: mains.remote,
-      visited: /* @__PURE__ */ new Set()
+      visited: /* @__PURE__ */ new Set(),
+      brandCounts: /* @__PURE__ */ new Map()
     };
     for (const node of selection2) {
       if (!isEffectivelyVisible(node)) {
@@ -2894,6 +2965,7 @@
         manual: collection === "pluginGlobal" && readFlag(v, MANUAL_KEY),
         // 거울(12.7) — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음(ia-v4 §2.9 S2-P4 "뺀다")
         mirror: hops > 0 && collection !== "pluginGlobal" && globalNames.has(v.name),
+        legacyOk: readFlag(v, AUTO_ROLE_KEY) && !readFlag(v, MANUAL_KEY) && autoNameKept(v.name, readStr(v, AUTO_NAME_KEY)),
         user: collection === "user",
         colIdx: (_d = colIdx.get(v.variableCollectionId)) != null ? _d : 0
       }, key != null && rawId ? { rawId } : {}));
@@ -2931,6 +3003,14 @@
     const gcol = ownedCollection(read.cols, "global");
     const swapIds = new Set(gcol ? entries.filter((e) => e.variable.variableCollectionId === gcol.id).map((e) => e.variable.id) : []);
     return { entries, infos, semNames, byId: new Map(entries.map((e) => [e.variable.id, e])), radiusKeys: userRadiusKeys(infos), swapIds };
+  }
+  function readStr(v, key) {
+    const fn = v.getPluginData;
+    try {
+      return typeof fn === "function" ? fn.call(v, key) || "" : "";
+    } catch (e) {
+      return "";
+    }
   }
   function readFlag(v, key) {
     const fn = v.getPluginData;
@@ -3001,7 +3081,7 @@
     }, usage ? { usage } : {}), s.kind === "num" && group && typeof s.value === "number" ? { tokenName: numberTokenName(group, round2(s.value)) } : {}), s.kind === "text" ? { textGroup: s.usage.split("/")[0] } : {}), s.noMatchReason === "no-match" && s.kind !== "text" ? { make: __spreadValues({ kind, value: s.kind === "color" ? s.display : round2(s.value) }, s.alpha != null ? { alpha: s.alpha } : {}) } : {});
   }
   function resolveSlots(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const { res, preview } = ctx;
     const infos = ctx.index.infos;
     const emit = (s, e, scopeAdd) => {
@@ -3034,14 +3114,16 @@
       }
       return counts;
     };
+    const fileBrand = ctx.index.entries.filter((e) => e.tier === 2 && e.variable.name === "color/background/brand" && e.colorHex).sort(byName)[0];
+    const brandHue = brandHueOf(fileBrand == null ? void 0 : fileBrand.colorHex, brandPickOf((_a = ctx.brandCounts) != null ? _a : []));
     for (const use of /* @__PURE__ */ new Set([...byUse.keys(), ...swapByUse.keys()])) {
-      const list = (_a = byUse.get(use)) != null ? _a : [];
-      const swaps = (_b = swapByUse.get(use)) != null ? _b : [];
+      const list = (_b = byUse.get(use)) != null ? _b : [];
+      const swaps = (_c = swapByUse.get(use)) != null ? _c : [];
       const def = ctx.index.entries.filter((e) => e.tier === 2 && e.variable.name === `color/${use}/default` && e.colorHex).sort(byName)[0];
       const counts = countsOf(list);
-      const bases = colorRoleBases([...counts.values()], def == null ? void 0 : def.colorHex, use);
-      const refHex = colorRoleRef([...counts.values()], def == null ? void 0 : def.colorHex, use);
-      for (const sl of list) colorBase.set(sl, __spreadValues({ base: `color/${use}/${(_c = bases.get(colorSlotKey(sl.display, sl.bg, sl.alpha))) != null ? _c : "default"}` }, refHex ? { refHex } : {}));
+      const bases = colorRoleBases([...counts.values()], def == null ? void 0 : def.colorHex, use, brandHue);
+      const refHex = colorRoleRef([...counts.values()], def == null ? void 0 : def.colorHex, use, brandHue);
+      for (const sl of list) colorBase.set(sl, __spreadValues({ base: `color/${use}/${(_d = bases.get(colorSlotKey(sl.display, sl.bg, sl.alpha))) != null ? _d : "default"}` }, refHex ? { refHex } : {}));
       const rest = swaps.filter((sl) => !bases.has(colorSlotKey(sl.display, sl.bg, sl.alpha)));
       for (const sl of swaps) {
         const b = bases.get(colorSlotKey(sl.display, sl.bg, sl.alpha));
@@ -3049,9 +3131,9 @@
       }
       if (rest.length) {
         const all = [...countsOf([...list, ...swaps]).values()];
-        const bases2 = colorRoleBases(all, def == null ? void 0 : def.colorHex, use);
-        const ref2 = colorRoleRef(all, def == null ? void 0 : def.colorHex, use);
-        for (const sl of rest) colorBase.set(sl, __spreadValues({ base: `color/${use}/${(_d = bases2.get(colorSlotKey(sl.display, sl.bg, sl.alpha))) != null ? _d : "default"}` }, ref2 ? { refHex: ref2 } : {}));
+        const bases2 = colorRoleBases(all, def == null ? void 0 : def.colorHex, use, brandHue);
+        const ref2 = colorRoleRef(all, def == null ? void 0 : def.colorHex, use, brandHue);
+        for (const sl of rest) colorBase.set(sl, __spreadValues({ base: `color/${use}/${(_e = bases2.get(colorSlotKey(sl.display, sl.bg, sl.alpha))) != null ? _e : "default"}` }, ref2 ? { refHex: ref2 } : {}));
       }
     }
     const split = splitPlaces(ctx.slots.map((s) => {
@@ -3096,7 +3178,7 @@
     const swapRest = pending.filter((p) => p.slot.fromId && !names.has(keyOfP(p)));
     if (swapRest.length) {
       const taken = new Map([...ctx.index.semNames].map(([n, v]) => [n, v]));
-      for (const [k, n] of names) taken.set(n, [...(_e = taken.get(n)) != null ? _e : [], k.split("\0")[1]]);
+      for (const [k, n] of names) taken.set(n, [...(_f = taken.get(n)) != null ? _f : [], k.split("\0")[1]]);
       for (const [k, n] of assignNames(swapRest.map(reqOf), taken, { reuse: false })) names.set(k, n);
     }
     const nameOf = (p) => {
@@ -3126,11 +3208,11 @@
     }
     const scopesOfRole = /* @__PURE__ */ new Map();
     for (const p of pending) {
-      const name = (_f = fallbackName.get(p)) != null ? _f : nameOf(p);
+      const name = (_g = fallbackName.get(p)) != null ? _g : nameOf(p);
       const g = p.global;
       let scopes = scopesOfRole.get(name);
       if (!scopes) {
-        scopes = (_g = scopeForSemanticRole(name)) != null ? _g : g.scopes;
+        scopes = (_h = scopeForSemanticRole(name)) != null ? _h : g.scopes;
         scopesOfRole.set(name, scopes);
       }
       res.bound++;
@@ -3225,6 +3307,7 @@
       }
   }
   function bindPaints(node, ctx) {
+    var _a;
     const { res, preview } = ctx;
     for (const key of ["fills", "strokes"]) {
       if (!(key in node)) continue;
@@ -3245,9 +3328,15 @@
           bg = bgHex ? bgKindOf(bgHex) : void 0;
         }
       };
+      const main = node.type === "INSTANCE" ? (_a = ctx.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
       paints2.forEach((p, i) => {
+        var _a2;
         if (p.type !== "SOLID") return;
         if (p.visible === false) return;
+        if (ctx.brandCounts && itemAlpha(p) > 0 && colorState(p, node, key, i) !== "deleted" && !(main && sameAsMain(node, main, key, i))) {
+          const h = rgbToHex(p.color);
+          ctx.brandCounts.set(h, ((_a2 = ctx.brandCounts.get(h)) != null ? _a2 : 0) + 1);
+        }
         const from = swapSource(ctx, colorAliases(p, node, key, i));
         if (from) {
           if (itemAlpha(p) === 0) return;
@@ -3696,7 +3785,7 @@
     return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: created.size, swapped, createdIds, mainsBound: [...mainsBound] };
   }
   async function createRole(spec, global) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const read = await readVarInfos();
     const { cols, vars: all } = read;
     const tiers = collectionTiers(cols, all);
@@ -3728,6 +3817,7 @@
     if (scopes.length) v.scopes = scopes;
     try {
       (_c = v.setPluginData) == null ? void 0 : _c.call(v, AUTO_ROLE_KEY, "1");
+      (_d = v.setPluginData) == null ? void 0 : _d.call(v, AUTO_NAME_KEY, name);
     } catch (e) {
     }
     return v;
@@ -4021,6 +4111,7 @@
     return void 0;
   }
   function collectPaints(acc, node, paints2, source) {
+    var _a, _b, _c, _d, _e;
     const nodeId = node.id;
     if (paints2 === figma.mixed || !Array.isArray(paints2)) return;
     const key = scopeKey(source === "fill" ? fillScopesFor(node.type) : STROKE_SCOPES);
@@ -4038,7 +4129,17 @@
       const hex = rgbToHex(p.color);
       const cu = colorUse(node.type, source === "fill" ? "fills" : "strokes", isInsideIconFrame(node));
       const bgHex = cu === "text" || cu === "icon" || cu === "border" ? backgroundOf(node) : void 0;
-      const free = !styled && isFree(colorState(p, node, field, i)) && !followsMain(acc, node, field, i) ? 1 : 0;
+      const st = colorState(p, node, field, i, acc.live);
+      const fm = followsMain(acc, node, field, i);
+      const free = !styled && isFree(st) && !fm ? 1 : 0;
+      if (!styled && !fm && st !== "deleted") acc.brandCounts.set(hex, ((_a = acc.brandCounts.get(hex)) != null ? _a : 0) + 1);
+      if (!styled && !fm && st === "bound") {
+        const id = soleAliasId(colorAliases(p, node, field, i), acc.live);
+        if (id) {
+          const m = (_d = (_b = acc.boundUses)[_c = `color/${cu}`]) != null ? _d : _b[_c] = {};
+          m[id] = ((_e = m[id]) != null ? _e : 0) + 1;
+        }
+      }
       add(acc, colorToken("color", hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
     }
   }
@@ -4297,7 +4398,7 @@
     return true;
   }
   function extractFromSelection(selection2, coveredInstances, opts = {}) {
-    const acc = { map: /* @__PURE__ */ new Map(), warnings: /* @__PURE__ */ new Set(), lastNode: /* @__PURE__ */ new Map(), skipped: /* @__PURE__ */ new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode };
+    const acc = { map: /* @__PURE__ */ new Map(), warnings: /* @__PURE__ */ new Set(), lastNode: /* @__PURE__ */ new Map(), skipped: /* @__PURE__ */ new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode, live: opts.liveVarIds, brandCounts: /* @__PURE__ */ new Map(), boundUses: {} };
     for (const node of selection2) {
       if (!isEffectivelyVisible2(node)) {
         acc.skipped.add(SKIP_HIDDEN);
@@ -4307,7 +4408,8 @@
     }
     const tokens = [...acc.map.values()].sort((a, b) => a.name.localeCompare(b.name));
     const warnings = tokens.length ? [...acc.warnings] : [...acc.warnings, ...acc.skipped];
-    return { tokens, warnings };
+    const brandPick = brandPickOf(acc.brandCounts);
+    return __spreadValues({ tokens, warnings, boundUses: acc.boundUses }, brandPick ? { brandPick } : {});
   }
 
   // src/lib/errors.ts
@@ -5237,7 +5339,7 @@
     if (type === "STRING") return typeof raw === "string" && raw === lit;
     return typeof raw === "number" && Math.round(raw * 100) === Math.round(Number(lit) * 100);
   }
-  async function pickReusable(tokens, base) {
+  async function pickReusable(tokens, base, brandPick) {
     var _a, _b, _c, _d;
     const out = /* @__PURE__ */ new Map();
     const withUses = tokens.filter((t2) => {
@@ -5247,7 +5349,7 @@
     if (!withUses.length) return out;
     const read = await readVarInfos();
     const infos = read.infos.filter((i) => i.key != null);
-    const { bases } = colorBasesOf(withUses, semanticIndex(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()).existing);
+    const { bases } = colorBasesOf(withUses, semanticIndex(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()).existing, brandPick);
     const byName3 = /* @__PURE__ */ new Map();
     for (const t2 of withUses) byName3.set(t2.name, [...(_a = byName3.get(t2.name)) != null ? _a : [], t2]);
     for (const [name, list] of byName3) {
@@ -5270,13 +5372,15 @@
             for (const g of (_c = u.keys) != null ? _c : []) {
               if (seen.has(`${f}\0${g}`)) continue;
               seen.add(`${f}\0${g}`);
-              places.push(__spreadValues({ type, key, allowed: g.split("|"), roleOk: okFor(f) }, tokenName));
+              const lu = statusBaseUse(f);
+              places.push(__spreadValues(__spreadValues({ type, key, allowed: g.split("|"), roleOk: okFor(f) }, tokenName), lu ? { legacyUse: lu } : {}));
             }
           }
         } else {
           const fams = uses.map(family);
           const roleOk = (n) => fams.some((f) => okFor(f)(n));
-          for (const g of tokenGroups(t2)) places.push(__spreadValues({ type, key, allowed: g.split("|"), roleOk }, tokenName));
+          const lu = fams.map(statusBaseUse).find(Boolean);
+          for (const g of tokenGroups(t2)) places.push(__spreadValues(__spreadValues({ type, key, allowed: g.split("|"), roleOk }, tokenName), lu ? { legacyUse: lu } : {}));
         }
       }
       const picks = tokenReuse(places, infos);
@@ -5352,8 +5456,8 @@
     }
     return out;
   }
-  async function createTokens(tokens, base) {
-    const reuse = await pickReusable(tokens, base);
+  async function createTokens(tokens, base, brandPick) {
+    const reuse = await pickReusable(tokens, base, brandPick);
     const summary = { created: 0, updated: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: /* @__PURE__ */ new Map(), skippedManual: 0, skippedManualNames: /* @__PURE__ */ new Set(), finalName: /* @__PURE__ */ new Map() };
     const reuseMap = readReuseMap();
     const toCreate = tokens.filter((t2) => !reuse.has(t2.name));
@@ -5430,11 +5534,11 @@
     writeReuseMap(reuseMap);
     return summary;
   }
-  async function previewCreateTokens(tokens, base) {
+  async function previewCreateTokens(tokens, base, brandPick) {
     var _a, _b;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const gId = (_b = (_a = ownedCollection(cols, "global")) == null ? void 0 : _a.id) != null ? _b : "#G";
-    const reuse = await pickReusable(tokens, base);
+    const reuse = await pickReusable(tokens, base, brandPick);
     const existing = /* @__PURE__ */ new Set();
     for (const v of await figma.variables.getLocalVariablesAsync()) existing.add(vkey(v.variableCollectionId, v.name));
     const states = /* @__PURE__ */ new Map();
@@ -5541,7 +5645,17 @@
     return ((_a = t2.uses) != null ? _a : []).some((x) => x.free != null) ? (_b = u.free) != null ? _b : 0 : u.count;
   };
   var colorBaseKey = (use, hex, bg, alpha) => `${use}\0${colorSlotKey(String(hex).toLowerCase(), bg, alpha)}`;
-  function colorBasesOf(withUses, existing) {
+  function brandHueFor(withUses, existing, brandPick) {
+    var _a, _b, _c;
+    let pick = brandPick;
+    if (!pick) {
+      const counts = /* @__PURE__ */ new Map();
+      for (const t2 of withUses) for (const u of (_a = t2.uses) != null ? _a : []) if (u.name.startsWith("color/") && u.name !== "color/shadow") counts.set(String(t2.value).toLowerCase(), ((_b = counts.get(String(t2.value).toLowerCase())) != null ? _b : 0) + (usePlaces(t2, u) || 0));
+      pick = brandPickOf(counts);
+    }
+    return brandHueOf(((_c = existing.get("color/background/brand")) == null ? void 0 : _c[0]) || void 0, pick);
+  }
+  function colorBasesOf(withUses, existing, brandPick) {
     var _a, _b, _c, _d;
     const colorUses = /* @__PURE__ */ new Map();
     for (const t2 of withUses) {
@@ -5556,38 +5670,40 @@
     }
     const bases = /* @__PURE__ */ new Map();
     const refs = /* @__PURE__ */ new Map();
+    const brandHue = brandHueFor(withUses, existing, brandPick);
     for (const [use, list] of colorUses) {
       const defKey = (_c = existing.get(`${use}/default`)) == null ? void 0 : _c[0];
       const input = list.map((x) => ({ hex: String(x.token.value), count: x.count, bg: x.bg, alpha: x.token.alpha }));
-      const b = colorRoleBases(input, defKey || void 0, use.slice("color/".length));
-      refs.set(use, colorRoleRef(input, defKey || void 0, use.slice("color/".length)));
+      const b = colorRoleBases(input, defKey || void 0, use.slice("color/".length), brandHue);
+      refs.set(use, colorRoleRef(input, defKey || void 0, use.slice("color/".length), brandHue));
       for (const x of list) bases.set(colorBaseKey(use, String(x.token.value), x.bg, x.token.alpha), `${use}/${(_d = b.get(colorSlotKey(String(x.token.value).toLowerCase(), x.bg, x.token.alpha))) != null ? _d : "default"}`);
     }
-    return { bases, refs };
+    return __spreadValues({ bases, refs }, brandHue ? { brandHue } : {});
   }
-  async function createUsageRoles(tokens, preview = false, globalOf, rowsOut, finalName) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  async function createUsageRoles(tokens, preview = false, globalOf, rowsOut, finalName, extras = {}) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
     const withUses = tokens.filter((t2) => {
       var _a2;
       return (_a2 = t2.uses) == null ? void 0 : _a2.length;
     });
-    if (!withUses.length) return 0;
+    const boundUses = (_a = extras.boundUses) != null ? _a : {};
+    if (!withUses.length && !Object.keys(boundUses).length) return 0;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const vars = await figma.variables.getLocalVariablesAsync();
     const byId = new Map(vars.map((v) => [v.id, v]));
     const { existing, semByName } = semanticIndex(cols, vars);
     const globalNames = pluginGlobalNames(cols, vars);
+    const covers = (v, need) => {
+      var _a2;
+      if (!need) return true;
+      const sc = (_a2 = v.scopes) != null ? _a2 : [];
+      return sc.includes("ALL_SCOPES") || need.every((x) => sc.includes(x));
+    };
     const canReuse = (name, value, base) => {
       var _a2;
       if (globalNames.has(name)) return false;
       const need = scopeForSemanticRole(base);
-      return ((_a2 = semByName.get(name)) != null ? _a2 : []).some(({ key, v }) => {
-        var _a3;
-        if (key !== value) return false;
-        if (!need) return true;
-        const sc = (_a3 = v.scopes) != null ? _a3 : [];
-        return sc.includes("ALL_SCOPES") || need.every((x) => sc.includes(x));
-      });
+      return ((_a2 = semByName.get(name)) != null ? _a2 : []).some(({ key, v }) => key === value && covers(v, need));
     };
     const pluginGlobal = ownedCollection(cols, "global");
     const globalFor = (t2) => {
@@ -5598,14 +5714,14 @@
       return pluginGlobal ? vars.find((v) => v.variableCollectionId === pluginGlobal.id && v.name === nm) : void 0;
     };
     const reqs = [];
-    const { bases, refs } = colorBasesOf(withUses, existing);
+    const { bases, refs, brandHue } = colorBasesOf(withUses, existing, extras.brandPick);
     const colorUses = /* @__PURE__ */ new Map();
     for (const t2 of withUses) {
-      for (const u of (_a = t2.uses) != null ? _a : []) {
+      for (const u of (_b = t2.uses) != null ? _b : []) {
         const n = usePlaces(t2, u);
         if (!(n > 0)) continue;
         if (u.name.startsWith("color/")) {
-          const arr = (_b = colorUses.get(u.name)) != null ? _b : [];
+          const arr = (_c = colorUses.get(u.name)) != null ? _c : [];
           arr.push({ token: t2, count: n, bg: u.bg });
           colorUses.set(u.name, arr);
         } else reqs.push({ base: u.name, value: valueKey(t2.value), count: n, token: t2 });
@@ -5614,26 +5730,84 @@
     for (const [use, list] of colorUses) {
       const refHex = refs.get(use);
       for (const x of list) {
-        reqs.push(__spreadValues({ base: (_c = bases.get(colorBaseKey(use, String(x.token.value), x.bg, x.token.alpha))) != null ? _c : `${use}/default`, value: colorKey(String(x.token.value).toLowerCase(), x.token.alpha), count: x.count, token: x.token }, refHex ? { refHex } : {}));
+        reqs.push(__spreadValues({ base: (_d = bases.get(colorBaseKey(use, String(x.token.value), x.bg, x.token.alpha))) != null ? _d : `${use}/default`, value: colorKey(String(x.token.value).toLowerCase(), x.token.alpha), count: x.count, token: x.token }, refHex ? { refHex } : {}));
+      }
+    }
+    const semCol = ownedCollection(cols, "semantic");
+    const flag = (v, k) => {
+      try {
+        const fn = v.getPluginData;
+        return typeof fn === "function" ? fn.call(v, k) || "" : "";
+      } catch (e) {
+        return "";
+      }
+    };
+    const keyOfVar = (v) => {
+      var _a2, _b2, _c2;
+      return (_c2 = (_b2 = ((_a2 = semByName.get(v.name)) != null ? _a2 : []).find((x) => x.v.id === v.id)) == null ? void 0 : _b2.key) != null ? _c2 : "";
+    };
+    const movableOf = (v) => {
+      if (!v || !semCol || v.variableCollectionId !== semCol.id || v.resolvedType !== "COLOR") return void 0;
+      if (flag(v, AUTO_ROLE_KEY) !== "1" || flag(v, MANUAL_KEY) === "1" || !autoNameKept(v.name, flag(v, AUTO_NAME_KEY))) return void 0;
+      if (globalNames.has(v.name)) return void 0;
+      const use = v.name.split("/")[1];
+      if (!use || use === "shadow" || legacyStatusGroup(v.name, use) < 0) return void 0;
+      const key = keyOfVar(v);
+      if (!key) return void 0;
+      const st = statusOf(key, brandHue);
+      return st ? { v, use, key, base: `color/${use}/${st}` } : void 0;
+    };
+    const movables = semCol ? vars.map(movableOf).filter((m) => !!m) : [];
+    const boundMov = /* @__PURE__ */ new Set();
+    for (const [useName, ids] of Object.entries(boundUses)) {
+      const use = useName.startsWith("color/") ? useName.slice("color/".length) : "";
+      for (const [id, n] of Object.entries(ids)) {
+        const m = movables.find((x) => x.v.id === id);
+        if (!m || m.use !== use || !(n > 0)) continue;
+        boundMov.add(id);
+        const same = reqs.find((r) => r.base === m.base && r.value === m.key);
+        if (same) same.count += n;
+        else reqs.push({ base: m.base, value: m.key, count: n });
       }
     }
     const names = assignNames(reqs, existing, { canReuse });
     const infos = (await readVarInfos()).infos;
     const toMake = /* @__PURE__ */ new Map();
+    const toMove = /* @__PURE__ */ new Map();
+    const moved = /* @__PURE__ */ new Set();
     for (const r of reqs) {
-      const name = (_d = names.get(`${r.base}\0${r.value}`)) != null ? _d : r.base;
-      if (existing.has(name) || toMake.has(name)) continue;
-      const type = resolvedTypeForToken(r.token);
-      const need = (_g = (_f = scopeForSemanticRole(name)) != null ? _f : (_e = globalFor(r.token)) == null ? void 0 : _e.scopes) != null ? _g : scopesForType(scopesForSources(r.token.sources), type);
-      const key = type === "COLOR" ? colorKey(String(r.token.value), r.token.alpha) : type === "FLOAT" ? valueKeyOf("num", Number(r.token.value)) : String(r.token.value);
+      const name = (_e = names.get(`${r.base}\0${r.value}`)) != null ? _e : r.base;
+      if (existing.has(name) || toMake.has(name) || [...toMove.values()].includes(name)) continue;
+      const type = r.token ? resolvedTypeForToken(r.token) : "COLOR";
+      const need = (_h = scopeForSemanticRole(name)) != null ? _h : r.token ? (_g = (_f = globalFor(r.token)) == null ? void 0 : _f.scopes) != null ? _g : scopesForType(scopesForSources(r.token.sources), type) : [];
+      const key = r.token ? type === "COLOR" ? colorKey(String(r.token.value), r.token.alpha) : type === "FLOAT" ? valueKeyOf("num", Number(r.token.value)) : String(r.token.value) : r.value;
       if (aliasCovers(infos, { type, key, need, base: r.base })) continue;
-      toMake.set(name, r.token);
+      const lu = statusBaseUse(r.base);
+      if (lu) {
+        const need2 = scopeForSemanticRole(r.base);
+        const cand = movables.filter((m) => !moved.has(m.v.id) && m.base === r.base && m.key === r.value && (boundMov.has(m.v.id) || covers(m.v, need2))).sort((a, b) => byLegacyOrder(lu)(a.v.name, b.v.name))[0];
+        if (cand) {
+          moved.add(cand.v.id);
+          toMove.set(cand.v, name);
+          continue;
+        }
+      }
+      if (r.token) toMake.set(name, r.token);
+    }
+    if (!preview) {
+      for (const [v, name] of toMove) {
+        try {
+          v.name = name;
+          (_i = v.setPluginData) == null ? void 0 : _i.call(v, AUTO_NAME_KEY, name);
+        } catch (e) {
+        }
+      }
     }
     if (preview) {
       if (rowsOut) {
         for (const [name, t2] of toMake) {
           const id = globalOf == null ? void 0 : globalOf.get(t2.name);
-          rowsOut.push({ name, global: id && ((_h = byId.get(id)) == null ? void 0 : _h.name) || (finalName == null ? void 0 : finalName.get(t2.name)) || t2.name, token: t2.name });
+          rowsOut.push({ name, global: id && ((_j = byId.get(id)) == null ? void 0 : _j.name) || (finalName == null ? void 0 : finalName.get(t2.name)) || t2.name, token: t2.name });
         }
       }
       return toMake.size;
@@ -5646,9 +5820,10 @@
       if (!g) continue;
       const v = figma.variables.createVariable(name, col, g.resolvedType);
       for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
-      v.scopes = scopesForType((_i = scopeForSemanticRole(name)) != null ? _i : g.scopes, g.resolvedType);
+      v.scopes = scopesForType((_k = scopeForSemanticRole(name)) != null ? _k : g.scopes, g.resolvedType);
       try {
-        (_j = v.setPluginData) == null ? void 0 : _j.call(v, AUTO_ROLE_KEY, "1");
+        (_l = v.setPluginData) == null ? void 0 : _l.call(v, AUTO_ROLE_KEY, "1");
+        (_m = v.setPluginData) == null ? void 0 : _m.call(v, AUTO_NAME_KEY, name);
       } catch (e) {
       }
       made++;
@@ -9347,20 +9522,22 @@
         case "EXTRACT": {
           const sel = await resolveRoots(msg.nodeIds);
           const wm = await withLocalMains(sel);
-          const { tokens, warnings } = extractFromSelection(wm.roots, new Set(wm.mains.mainOf.keys()), {
+          const liveVarIds2 = await collectLiveVarIds(wm.roots, new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id)));
+          const { tokens, warnings, boundUses, brandPick } = extractFromSelection(wm.roots, new Set(wm.mains.mainOf.keys()), {
             userRadiusKeys: userRadiusKeys((await readVarInfos()).infos),
             mainOf: wm.mains.mainOf,
-            textStyleNode: await textStyleCandidateTest(wm.roots)
+            textStyleNode: await textStyleCandidateTest(wm.roots),
+            liveVarIds: liveVarIds2
           });
-          post(__spreadValues({ type: "EXTRACT_RESULT", tokens, warnings, selection: sel.length }, msg.reqId != null ? { reqId: msg.reqId } : {}));
+          post(__spreadValues(__spreadValues({ type: "EXTRACT_RESULT", tokens, warnings, selection: sel.length, boundUses }, brandPick ? { brandPick } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}));
           break;
         }
         case "CREATE_TOKENS": {
           if (!msg.preview && !msg.globalOnly && !requirePaid("tokens", msg.reqId)) break;
-          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base) : await createTokens(msg.tokens, msg.base);
+          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick) : await createTokens(msg.tokens, msg.base, msg.brandPick);
           const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
           const roleRows = [];
-          const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : void 0, s.finalName);
+          const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : void 0, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
           const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t2) => t2.name), { globalOnly: !isPaid() }) : 0;
           let summary = t("create.sumGlobals", { n: s.globals, c: s.created, u: s.updated });
           if (roles) summary += t("create.sumRoles", { n: roles });

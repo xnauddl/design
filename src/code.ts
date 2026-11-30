@@ -9,7 +9,7 @@ import { createTokens, previewCreateTokens, createUsageRoles, createSemanticAlia
 import { applyVariableToNodes } from './lib/applyVar';
 import { clusterTextStyles, nameTextStyles, nameTextStylesWithRowLabels, splitDecimalClusters, tsSig, anchorOfFor } from './lib/textStyles';
 import type { TextSample } from './lib/textStyles';
-import { bindSelection, bindSelectedItems, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, unbindDeleted, type LocalMains } from './lib/bind';
+import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, unbindDeleted, type LocalMains } from './lib/bind';
 import { userRadiusKeys } from './lib/sameValue';
 import { deleteUnusedVariables, scanUnusedVariables } from './lib/unusedVars'; // 안 쓰는 변수 찾기(docs/unused-vars.md)
 import { collectionTiers, collectionTierInfo, ownedCollection, ownedCollections, ownedIds } from './lib/collectionRoles';
@@ -544,12 +544,15 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         const wm = await withLocalMains(sel);
         // 연결 찾기와 같은 자리 판정(ia-v4 §2.9 S2-P2 · S2-P7): 알약 반경 판정 집합(찾기 색인과 같은 변수 읽기) · 메인을 따르는 인스턴스 루트 자리 ·
         // 텍스트 스타일 후보 글자. 값을 직접 고르기도 같은 처리라 함께 바뀐다.
-        const { tokens, warnings } = extractFromSelection(wm.roots, new Set(wm.mains.mainOf.keys()), {
+        // 살아 있는 변수 id(ia-v3 12.13) — 찾기와 같은 방법으로 이 추출만의 집합(bind.ts 전역은 찾기 전이면 비어 있고 겹치면 틀어진다)
+        const liveVarIds = await collectLiveVarIds(wm.roots, new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id)));
+        const { tokens, warnings, boundUses, brandPick } = extractFromSelection(wm.roots, new Set(wm.mains.mainOf.keys()), {
           userRadiusKeys: userRadiusKeys((await readVarInfos()).infos),
           mainOf: wm.mains.mainOf,
           textStyleNode: await textStyleCandidateTest(wm.roots),
+          liveVarIds,
         }); // 쓰임 이름은 주인을 쓰지 않는다(§2.12 12.12 N-D1)
-        post({ type: 'EXTRACT_RESULT', tokens, warnings, selection: sel.length, ...(msg.reqId != null ? { reqId: msg.reqId } : {}) });
+        post({ type: 'EXTRACT_RESULT', tokens, warnings, selection: sel.length, boundUses, ...(brandPick ? { brandPick } : {}), ...(msg.reqId != null ? { reqId: msg.reqId } : {}) });
         break;
       }
       case 'CREATE_TOKENS': {
@@ -557,12 +560,12 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // `createUsageRoles`를 돌리지 않음)는 무료도 통과한다(IA v4 §4.3 "무료 — 무료 규칙 PR 뒤" · F1 · F4 · F8).
         if (!msg.preview && !msg.globalOnly && !requirePaid('tokens', msg.reqId)) break;
         // UX1: preview면 변수를 만들지 않고 예정 수만 집계. base는 값 환산에 쓰이므로 양쪽 다 전달.
-        const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base) : await createTokens(msg.tokens, msg.base);
+        const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick) : await createTokens(msg.tokens, msg.base, msg.brandPick);
         // 쓰임 역할 — Global을 만든 직후 같은 처리 · 같은 ⌘Z 안에서(§2.12 12.10). 미리보기는 만들 수만 센다.
         // 같은 이름의 직접 만든 변수라 건너뛴 토큰은 그 토큰을 가리킬 역할도 만들지 않는다(§4.9).
         const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
         const roleRows: RoleRow[] = [];
-        const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : undefined, s.finalName);
+        const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : undefined, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
         // 팔레트 재적용(replacePalette): 이번 팔레트에 없는 이전 팔레트 색 변수 정리(사용자 변수 보존).
         // 무료는 Global 안에서만 지운다(Semantic을 건드리지 않음 — ia-v4 §4.3a "브랜드 팔레트 무료").
         const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t) => t.name), { globalOnly: !isPaid() }) : 0;
