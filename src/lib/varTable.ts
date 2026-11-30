@@ -707,3 +707,30 @@ export function tableValueText(c: VarCell | null | undefined): string {
   if (c.kind === 'alias') return lastTwo(c.aliasName);
   return varValueText(c).replace(/^#/, '');
 }
+
+/* ---------- 색 고르개(V-F1 VF-D12 — §4.6 "색 고르개") ---------- */
+/** "#RRGGBB" → HSV(h 0–360, s · v 0–100). */
+export function hexToHsv(hex: string): { h: number; s: number; v: number } {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = Math.round(h * 60);
+  if (h < 0) h += 360;
+  return { h, s: max ? Math.round((d / max) * 100) : 0, v: Math.round(max * 100) };
+}
+/** HSV(h 0–360, s · v 0–100) → "#RRGGBB"(대문자). */
+export function hsvToHex(h: number, s: number, v: number): string {
+  const S = s / 100, V = v / 100;
+  const f = (k: number): number => { const x = (k + h / 60) % 6; return V - V * S * Math.max(0, Math.min(x, 4 - x, 1)); };
+  const to = (x: number): string => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${to(f(5))}${to(f(3))}${to(f(1))}`.toUpperCase();
+}
+/** Hex 칸 입력 — 6자리 또는 3자리 단축("#" 없어도 됨) → "#RRGGBB", 아니면 null. */
+export function parseHexInput(s: string): string | null {
+  const t = s.trim().replace(/^#/, '');
+  if (/^[0-9a-f]{6}$/i.test(t)) return `#${t.toUpperCase()}`;
+  if (/^[0-9a-f]{3}$/i.test(t)) return `#${t.split('').map((c) => c + c).join('').toUpperCase()}`;
+  return null;
+}

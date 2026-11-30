@@ -2878,6 +2878,21 @@ test('V-F1 editToCell — tableCell과 같은 반올림(Math.fround · 소수 �
   assert.deepEqual(editToCell({ kind: 'alias', targetId: 'g1' }, [{ id: 'g1', name: 'color/gray/950' }]), { kind: 'alias', aliasId: 'g1', aliasName: 'color/gray/950' });
 });
 
+test('V-F1 색 고르개 — hexToHsv · hsvToHex 왕복 · parseHexInput(6 · 3자리 · # 선택)', async () => {
+  const { hexToHsv, hsvToHex, parseHexInput } = await import('../dist/pure.mjs');
+  assert.deepEqual(hexToHsv('#FF0000'), { h: 0, s: 100, v: 100 });
+  assert.deepEqual(hexToHsv('#111111'), { h: 0, s: 0, v: 7 });
+  assert.deepEqual(hexToHsv('#2E90FA'), { h: 211, s: 82, v: 98 });
+  assert.equal(hsvToHex(0, 100, 100), '#FF0000');
+  assert.equal(hsvToHex(120, 100, 50), '#008000');
+  assert.equal(hsvToHex(0, 0, 100), '#FFFFFF');
+  for (const h of ['#000000', '#FFFFFF', '#808080', '#FF8800']) { const v = hexToHsv(h); assert.equal(hsvToHex(v.h, v.s, v.v), h, h); }
+  assert.equal(parseHexInput('2e90fa'), '#2E90FA');
+  assert.equal(parseHexInput('#abc'), '#AABBCC');
+  assert.equal(parseHexInput('12345'), null);
+  assert.equal(parseHexInput('zzzzzz'), null);
+});
+
 test('V-F1 tableValueText — 색 "#" 없이 · 투명도 % · 숫자 둘째 자리 · 칸 없음 "—"', async () => {
   const { tableValueText } = await import('../dist/pure.mjs');
   assert.equal(tableValueText({ kind: 'color', hex: '#ffffff' }), 'FFFFFF');
