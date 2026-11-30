@@ -2535,7 +2535,19 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.focus('.vf-n[data-id="tx"]');
   await p.keyboard.press('Enter');
   const fq = (await sent(p, 'FIND_VAR_USERS')).at(-1);
-  await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }], totalLayers: 1, places: 1 });
+  await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }, { id: 'n2', name: 'B6-b · 하위 화면 — 아래 고정 줄 위 끝 + 12 · 스크롤될 때만 그림자 · 아주 긴 레이어 이름이 이어집니다' }], totalLayers: 2, places: 2 });
+  await p.waitForTimeout(30);
+  const lay = await p.evaluate(() => {
+    const sc = document.querySelector('.modal .m-scroll');
+    const go = document.querySelector('.modal .ed-go');
+    const gr = go?.getBoundingClientRect();
+    const range = document.createRange();
+    if (go?.firstChild) range.selectNodeContents(go);
+    const tr = go?.firstChild ? range.getBoundingClientRect() : null;
+    const long = [...document.querySelectorAll('.modal .var-use')].at(-1);
+    return { hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0) };
+  });
+  check('V-F3 상세 팝업 — 쓰인 곳 긴 이름 줄바꿈 · 본문 가로 스크롤 없음 · [→] 화살표 가로 가운데 · 단추 잘림 없음', lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true && lay.longH > lay.shortH + 8, JSON.stringify(lay));
   await p.click('.modal .var-use');
   const errs0 = pageErrors.length;
   await recv(p, { type: 'ERROR', message: '선택 실패', op: 'SELECT_NODES' });

@@ -385,9 +385,9 @@
 
     .bf-swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); border: 1px solid var(--color-border-default); vertical-align: -1px; margin-right: var(--space-1); }
     /* 변수별 보기 › 어디에? — 레이어 · 속성 목록(누르면 그 레이어 선택) */
-    .var-uses { display: flex; flex-direction: column; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
-    .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: auto;
-    }
+    .var-uses { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
+    .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto;
+    } /* 긴 레이어 이름은 줄바꿈 — 상세 팝업 본문에 가로 스크롤이 생기지 않게(V-F3 실기) */
     .var-use:hover { background: var(--color-interactive-hover); }
     .vu-layer { font-family: var(--font-family-mono); }
     
@@ -828,7 +828,7 @@
     .ed-copyname { margin-left: auto; font-weight: var(--font-weight-regular); }
     .ed-css { display: flex; align-items: center; gap: var(--space-1); }
     .ed-css code { font-family: var(--font-family-mono); font-size: var(--font-size-sm); }
-    .ed-go { width: 26px; height: var(--size-compact); flex: none; }
+    .ed-go { width: 26px; height: var(--size-compact); flex: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; } /* 화살표를 단추 가로 가운데(V-F3 실기) */
     .uses-head { margin-bottom: var(--space-1); }
     .ed-dl dd { position: relative; }
     .ed-picker { position: absolute; left: 0; right: 0; z-index: var(--z-fixed); display: flex; flex-direction: column; margin-top: 0; }
