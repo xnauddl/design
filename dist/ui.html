@@ -2064,7 +2064,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.pickAria": "{mode} \uBCC4\uCE6D \uACE0\uB974\uAE30",
     "edit.pickSearch": "\uBCC0\uC218 \uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
     "edit.writeValue": "\uAC12\uC73C\uB85C \uC801\uAE30",
-    "edit.pickGlobal": "Global\uC740 \uB2E4\uB978 \uBCC0\uC218\uB97C \uAC00\uB9AC\uD0A4\uC9C0 \uC54A\uC544\uC694",
+    "edit.pickGlobalAll": "Global\uC774\uB77C \uBAA8\uB4E0 \uCEEC\uB809\uC158\uC758 \uBCC0\uC218\uB97C \uBCF4\uC5EC\uC694",
     "edit.pickAllTiers": "\uACC4\uCE35\uC774 \uC5C6\uB294 \uCEEC\uB809\uC158\uC774\uB77C \uBAA8\uB4E0 \uBCC0\uC218\uB97C \uBCF4\uC5EC\uC694",
     "edit.pickNoLib": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uB294 \uB300\uC0C1\uC73C\uB85C \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694",
     "edit.pickOutOfRules": "\uC9C0\uAE08 \uB300\uC0C1\uC740 \uADDC\uCE59 \uBC16\uC774\uB77C \uB2E4\uC2DC \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uADF8\uB300\uB85C \uB450\uBA74 \uBC14\uB00C\uC9C0 \uC54A\uC544\uC694",
@@ -4707,8 +4707,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     const own = cols.find((c) => c.id === self.collectionId);
     const tier = (_a3 = own == null ? void 0 : own.tier) != null ? _a3 : 0;
-    if (tier === 1) return { global: true, allTiers: false, groups: [] };
-    const okCol = (c) => tier === 0 ? true : c.tier >= 1 && c.tier < tier;
+    const okCol = (c) => tier <= 1 ? true : c.tier >= 1 && c.tier < tier;
     const groups = [];
     for (const side of sidebarCollections(cols.filter(okCol), vars, null, /* @__PURE__ */ new Set())) {
       const badge = tierBadge(side.collection);
@@ -4717,7 +4716,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} \u203A ${g.label}`, rows });
       }
     }
-    return { global: false, allTiers: tier === 0, groups };
+    return { global: tier === 1, allTiers: tier === 0, groups };
   }
   function paletteGroups(cols, vars, colId, query2 = "") {
     const q = query2.trim();
@@ -11655,12 +11654,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         lb.appendChild(option("", `${escapeHtml(tg.name)}${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ""}<span class="ck">\u2713</span>`, tg.name, null, true));
       }
       let hidden = 0;
-      if (all.global) {
-        const d = document.createElement("div");
-        d.className = "ed-pnone";
-        d.textContent = t("edit.pickGlobal");
-        lb.appendChild(d);
-      } else {
+      {
         const cands = aliasCandidates(e.v, vmCols, vmVars, q);
         let shown = 0;
         for (const g of cands.groups) {
@@ -11690,7 +11684,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       if (curId && !inRules) note(t("edit.pickOutOfRules"));
       if (all.allTiers) note(t("edit.pickAllTiers"));
-      if (!all.global) note(t("edit.pickNoLib"));
+      if (all.global) note(t("edit.pickGlobalAll"));
+      note(t("edit.pickNoLib"));
       link.hidden = !pk.other && hidden === 0;
       link.textContent = pk.other ? t("edit.pickShowFit") : t("edit.pickShowOther", { n: hidden });
       opts.forEach((o, i) => o.tabIndex = i === 0 ? 0 : -1);

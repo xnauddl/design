@@ -484,7 +484,7 @@ export interface AliasCandidateGroup {
   rows: VarRow[];
 }
 export interface AliasCandidates {
-  /** Global(1) — 후보 없음. */
+  /** Global(1) — 모든 로컬 컬렉션에서(VF-D15 — 안내 줄 `edit.pickGlobalAll`). */
   global: boolean;
   /** 계층이 없는 컬렉션(0) — 모든 로컬 컬렉션에서. */
   allTiers: boolean;
@@ -492,14 +492,14 @@ export interface AliasCandidates {
 }
 /**
  * 별칭 후보(§4.4 고치기) — 같은 타입의 로컬 변수만, 자기 자신과 순환이 생기는 변수는 뺀다.
- * 계층 규칙: Semantic(2)·Component(3)은 계층이 자기보다 낮은(1 이상) 컬렉션, Global(1)은 없음, 계층 없음(0)은 모든 컬렉션.
+ * 계층 규칙: Semantic(2)·Component(3)은 계층이 자기보다 낮은(1 이상) 컬렉션, Global(1) · 계층 없음(0)은 모든 컬렉션
+ * (Global은 2026-11-30 VF-D15 — 고치기에서만. 연결 · 만들기는 Global에 별칭을 만들지 않는다).
  * 순서는 사이드바와 같다(계층 순서 → 그룹 첫 등장 → 피그마 순서). query는 전체 경로에 들어 있으면 맞음(대소문자 무시).
  */
 export function aliasCandidates(self: VarRow, cols: readonly VarCollection[], vars: readonly VarRow[], query = ''): AliasCandidates {
   const own = cols.find((c) => c.id === self.collectionId);
   const tier = own?.tier ?? 0;
-  if (tier === 1) return { global: true, allTiers: false, groups: [] };
-  const okCol = (c: VarCollection): boolean => (tier === 0 ? true : c.tier >= 1 && c.tier < tier);
+  const okCol = (c: VarCollection): boolean => (tier <= 1 ? true : c.tier >= 1 && c.tier < tier);
   const groups: AliasCandidateGroup[] = [];
   for (const side of sidebarCollections(cols.filter(okCol), vars, null, new Set())) {
     const badge = tierBadge(side.collection);
@@ -510,7 +510,7 @@ export function aliasCandidates(self: VarRow, cols: readonly VarCollection[], va
       if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} › ${g.label}`, rows });
     }
   }
-  return { global: false, allTiers: tier === 0, groups };
+  return { global: tier === 1, allTiers: tier === 0, groups };
 }
 
 /* ---------- 변수 탭 오른쪽 목록(IA v4 §4.6) ---------- */

@@ -2184,7 +2184,7 @@ test('resolveEditValue — 별칭은 대상 컬렉션 기본 모드, 로컬만 �
   assert.equal(resolveEditValue({ kind: 'alias', aliasId: 'k0' }, edCols, chain), null, '6단계는 따라가지 않는다');
 });
 
-test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외 · Global 없음 · 계층 없음은 전부 · 검색', async () => {
+test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외 · Global · 계층 없음은 전부 · 검색', async () => {
   const { aliasCandidates } = await import('../dist/pure.mjs');
   const ids = (r) => r.groups.flatMap((g) => g.rows.map((x) => x.id));
   const byId = (id) => edVars.find((v) => v.id === id);
@@ -2193,11 +2193,12 @@ test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외
   assert.deepEqual(s.groups.map((g) => g.label), ['G Global › gray']);
   assert.deepEqual(ids(aliasCandidates(byId('bt'), edCols, edVars)), ['tx', 'tm', 'g0', 'g9'], 'Component → Semantic · Global(사이드바 순서)');
   const g = aliasCandidates(byId('g0'), edCols, edVars);
-  assert.ok(g.global && !g.groups.length, 'Global은 후보 없음');
+  assert.ok(g.global && !g.allTiers, 'Global — 안내 줄 표시(VF-D15)');
+  assert.deepEqual(ids(g).sort(), ['g9', 'tm', 'xa', 'xb', 'xl'].sort(), 'Global → 모든 컬렉션(VF-D15), 자기(g0) · 순환(tx → g0 · bt → tx) · 다른 타입(sp) 제외');
   const x = aliasCandidates(byId('xb'), edCols, edVars);
   assert.ok(x.allTiers);
   assert.deepEqual(ids(x).sort(), ['bt', 'g0', 'g9', 'tm', 'tx', 'xl'].sort(), '계층 없음 → 모든 컬렉션, 자기(xb) · 순환(xa→xb) 제외');
-  assert.ok(!ids(aliasCandidates(byId('g9'), edCols, edVars)).length);
+  assert.deepEqual(ids(aliasCandidates(byId('g9'), edCols, edVars)).sort(), ['g0', 'xa', 'xb', 'xl'], 'g9 — tx · tm · bt는 g9에 닿아 순환');
   // tx를 고칠 때 bt(→tx)는 순환 — 계층 없는 컬렉션에서 확인
   const cyc = [...edVars, ev('xc', 'c', 'x', 'COLOR', { x1: { kind: 'alias', aliasId: 'bt' } })];
   assert.ok(ids(aliasCandidates(byId('xa'), edCols, cyc)).includes('xb') && ids(aliasCandidates(byId('xa'), edCols, cyc)).includes('xc'), '지금 대상(xb)을 다시 고르는 것은 순환이 아니다');

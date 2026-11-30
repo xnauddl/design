@@ -6757,12 +6757,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
       lb.appendChild(option('', `${escapeHtml(tg.name)}${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ''}<span class="ck">✓</span>`, tg.name, null, true));
     }
     let hidden = 0;
-    if (all.global) {
-      const d = document.createElement('div');
-      d.className = 'ed-pnone';
-      d.textContent = t('edit.pickGlobal');
-      lb.appendChild(d);
-    } else {
+    {
       const cands = aliasCandidates(e.v, vmCols, vmVars, q);
       let shown = 0;
       for (const g of cands.groups) {
@@ -6792,7 +6787,8 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     }
     if (curId && !inRules) note(t('edit.pickOutOfRules'));
     if (all.allTiers) note(t('edit.pickAllTiers'));
-    if (!all.global) note(t('edit.pickNoLib'));
+    if (all.global) note(t('edit.pickGlobalAll')); // VF-D15
+    note(t('edit.pickNoLib'));
     // 링크(§4.8) — 숨긴 후보가 있을 때만. 켠 상태면 "용도가 맞는 변수만 보기".
     link.hidden = !pk.other && hidden === 0;
     link.textContent = pk.other ? t('edit.pickShowFit') : t('edit.pickShowOther', { n: hidden });
