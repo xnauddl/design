@@ -217,6 +217,8 @@ export const STRINGS: Record<string, string> = {
   'edit.nameRejected': '피그마가 이 이름을 받지 않아요',
   'edit.valueRejected': '피그마가 이 값을 받지 않아요',
   'edit.scopeRejected': '피그마가 이 용도를 받지 않아요',
+  'edit.tabProps': '속성', // 상세 팝업 탭(§4.8 VF-D35)
+  'edit.tabsAria': '변수 정보',
   'edit.saveFailed': '저장하지 못했어요',
   'edit.errColor': '#RRGGBB 형식으로 적어 주세요',
   'edit.errNumber': '숫자를 적어 주세요',

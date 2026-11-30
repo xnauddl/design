@@ -3796,9 +3796,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.53 상세 팝업 탭 나누기 — 속성 · 쓰인 곳 (2026-11-30 사용자 결정 VF-D35 · §4.8 "탭 나누기")
 
-- [ ] `ui.ts` `openEditor` — 탭 줄(`tablist` · 고정 안 함 · `.mk-tabs` 모양) · [속성] 패널(정의 목록에서 쓰인 곳 줄 뺌 + `.ed-changes`) · [쓰인 곳] 패널(`usesBlock` 폭 전체) · 처음 [속성] · 탭 바꿈에 고르개 · 용도 층 닫음 · `scrollTop = 0` · 최소 높이(열 때 · min([속성], 보이는 높이 − 제목 · 탭 줄)) · 키보드(← → Home End, ↑↓ 안 받음)
-- [ ] `edFocusCtl` — `onVariableUpdated` · `edOnVarTable` · `edLockedSave` · `edKeepEditing`(대신 이름 칸 포함)
-- [ ] 탭 수(`detailUsesCount` 전역 · `edCleanup`에서 지움) — `onVarUsers`가 수, `usesBlock` `run` · `findUses`가 찾는 중 · 기준 없음 · 큰 선택(수 없음) · `run` 맨 앞 `detailReq = 0`(늦은 응답)
-- [ ] CSS(탭 줄 · 패널 · 패널 안 `.var-uses` 여백 · 선 0 · 글 11) · i18n `edit.tabProps` · `edit.tabsAria` · design-system(탭 줄 행 — `.mk-tabs` 재사용)
-- [ ] verify(탭 둘 · 처음 [속성] · 쓰인 곳 줄 없음 · 수 · 찾는 중 수 없음 · 바꿈 · 스크롤 맨 위 · 짧으면 높이 그대로 · 키보드 · 고친 것 남음 · 값 거절 · 이름 거절 · 입력 오류 저장 → [속성] · [계속 고치기] → [속성] · 새 변수 팝업 탭 없음 · 기준 없음으로 다시 연 팝업에 늦은 VAR_USERS 안 들어감) — 지금 쓰인 곳 검사는 [쓰인 곳] 탭을 연 뒤로: verify 2735–2745(`.ed-go`와 `.var-use`를 한 evaluate에서 잼 → 둘로), 378–385([모두 선택] 뒤 `.ed-go` → [속성]으로 돌아가는 단계)
+- [x] `ui.ts` `openEditor` — 탭 줄(`tablist` · 고정 안 함 · `.mk-tabs` 모양) · [속성] 패널(정의 목록에서 쓰인 곳 줄 뺌 + `.ed-changes`) · [쓰인 곳] 패널(`usesBlock` 폭 전체) · 처음 [속성] · 탭 바꿈에 고르개 · 용도 층 닫음 · `scrollTop = 0` · 최소 높이(열 때 · min([속성], 보이는 높이 − 제목 · 탭 줄)) · 키보드(← → Home End, ↑↓ 안 받음)
+- [x] `edFocusCtl` — `onVariableUpdated` · `edOnVarTable` · `edLockedSave` · `edKeepEditing`(대신 이름 칸 포함)
+- [x] 탭 수(`detailUsesCount` 전역 · `edCleanup`에서 지움) — `onVarUsers`가 수, `usesBlock` `run` · `findUses`가 찾는 중 · 기준 없음 · 큰 선택(수 없음) · `run` 맨 앞 `detailReq = 0`(늦은 응답)
+- [x] CSS(탭 줄 · 패널 · 패널 안 `.var-uses` 여백 · 선 0 · 글 11) · i18n `edit.tabProps` · `edit.tabsAria` · design-system(탭 줄 행 — `.mk-tabs` 재사용)
+- [x] verify(탭 둘 · 처음 [속성] · 쓰인 곳 줄 없음 · 수 · 찾는 중 수 없음 · 바꿈 · 스크롤 맨 위 · 짧으면 높이 그대로 · 키보드 · 고친 것 남음 · 값 거절 · 이름 거절 · 입력 오류 저장 → [속성] · [계속 고치기] → [속성] · 새 변수 팝업 탭 없음 · 기준 없음으로 다시 연 팝업에 늦은 VAR_USERS 안 들어감) — 지금 쓰인 곳 검사는 [쓰인 곳] 탭을 연 뒤로: verify 2735–2745(`.ed-go`와 `.var-use`를 한 evaluate에서 잼 → 둘로), 378–385([모두 선택] 뒤 `.ed-go` → [속성]으로 돌아가는 단계)
 - [ ] 4검사 · `dist/` · 스크린샷 대조 · 실기 확인(사용자)

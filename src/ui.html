@@ -387,6 +387,11 @@
     /* 변수별 보기 › 어디에? — 레이어 · 속성 목록(누르면 그 레이어 선택) */
     .var-uses { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
     .var-use.selected, .var-use.selected:hover:not(:disabled) { background: var(--color-surface-selected); } /* [모두 선택] · 줄 누름 뒤 선택 모양(§4.8) */
+    /* 상세 팝업 탭(§4.8 VF-D35) — .mk-tabs 모양 재사용 · 고정 안 함. [쓰인 곳] 패널은 폭 전체(왼쪽 선 · 여백 0) */
+    .mk-tabs.ed-tabs { margin: 0 0 var(--space-3); }
+    .ed-usespanel { font: var(--font-size-sm)/var(--line-height-normal) var(--font-family-sans); color: var(--color-text-secondary); }
+    .ed-usespanel > .var-uses { margin: 0; padding-left: 0; border-left: 0; }
+    .ed-usespanel .var-use { font-weight: var(--font-weight-regular); }
     .var-uses > div { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); } /* 레이어 단추는 안쪽 목록(detailUsesEl)에 붙는다 — 한 줄에 하나씩 */
     .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto;
     } /* 긴 레이어 이름은 줄바꿈 — 상세 팝업 본문에 가로 스크롤이 생기지 않게(V-F3 실기) */
