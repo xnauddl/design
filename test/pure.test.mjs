@@ -2288,7 +2288,7 @@ test('cardCounts — m · s · n · q: n · q는 make 목록에서만, 레이어
   assert.equal(c.m, 3);
   assert.equal(c.n, 2); // 값 단위 — 자리 3곳이 값 2개
   assert.equal(c.q, 3);
-  assert.equal(c.s, 1); // styled(스타일 사용 중)는 s에 넣지 않는다 — 칩으로만(§4.1 · §4.2 INFO_SKIP_REASONS)
+  assert.equal(c.s, 1); // styled(스타일 사용 중)는 s에 넣지 않는다 — 화면에도 보이지 않는다(§4.1 · §4.2 SK-D1)
   assert.deepEqual(c.byKind, [{ kind: 'gap', n: 1 }, { kind: 'color', n: 2 }]); // 연결할 곳만
   assert.deepEqual(cardCounts([], undefined), { m: 0, s: 0, n: 0, q: 0, byKind: [] });
   // make가 없으면 no-match 사유가 있어도 n = 0(후보 없는 글자 자리만 남은 선택 — SC-D32 ⑥)
@@ -2478,35 +2478,31 @@ test('exportColorHex — 변수 탭 colorText와 같은 기준(1/255), 소문자
   assert.equal(exportColorHex({ r: 0, g: 0, b: 0, a: 0.999 }), '#000000', '255로 반올림되면 꼬리 없음');
 });
 
-test('skipRowCounts — 줄 수 = 칩 수와 같은 셈: 스타일 후보 레이어의 글자 항목은 자리 단위 줄 · [선택 ›] 항목에서 뺀다 (ia-v4 §4.2)', async () => {
+test('skipRowCounts — 줄 수 = 칩 수와 같은 셈: 손볼 곳 줄만 · 스타일 후보 레이어의 글자 항목은 줄 · [선택 ›] 항목에서 뺀다 (ia-v4 §4.2 SK-1)', async () => {
   const { skipRowCounts } = await import('../dist/pure.mjs');
   const ts = new Set(['T1']);
   // 스타일 후보 레이어의 글자 fraction만 → 줄 없음(칩 숨김 · 건너뛴 곳 모습 아님)
   let r = skipRowCounts({ fraction: 1 }, [{ nodeId: 'T1', name: 'Title', reason: 'fraction', field: 'fontSize' }], ts);
-  assert.deepEqual(r, { fix: [], keep: [] });
-  // 다른 레이어의 fraction은 남고, 뺀 레이어는 항목에서도 빠진다
+  assert.deepEqual(r, { fix: [] });
+  // 다른 레이어의 fraction은 남고, 뺀 레이어는 항목에서도 빠진다. 그대로 둬도 되는 곳 사유(hidden · styled)는 줄이 없다(SK-D1)
   r = skipRowCounts(
-    { fraction: 3, hidden: 2, styled: 1 },
+    { fraction: 3, hidden: 2, styled: 1, 'deleted-var': 1 },
     [
       { nodeId: 'T1', name: 'Title', reason: 'fraction', field: 'fontSize' },
       { nodeId: 'F1', name: 'Box', reason: 'fraction', field: 'paddingLeft' },
       { nodeId: 'T1', name: 'Title', reason: 'hidden' },
       { nodeId: 'H2', name: 'Hid', reason: 'hidden' },
       { nodeId: 'T1', name: 'Title', reason: 'styled', field: 'fontSize' },
+      { nodeId: 'D1', name: 'Del', reason: 'deleted-var', field: 'fills' },
     ],
     ts,
   );
-  assert.deepEqual(r.fix.map((x) => [x.key, x.n, x.items.map((i) => i.nodeId)]), [['fraction', 2, ['F1']]]);
-  assert.deepEqual(r.keep.map((x) => [x.key, x.n, x.layer]), [['hidden', 2, true]], 'styled는 뺀 뒤 0이라 없음, 레이어 단위 줄은 빼지 않음');
-  assert.equal(r.keep[0].items.length, 2, '레이어 단위 줄의 항목은 그대로');
-  // 텍스트 스타일만 모습이면 변수 사유 줄 없음
-  assert.deepEqual(skipRowCounts({ fraction: 1 }, [], new Set(), true), { fix: [], keep: [] });
-  // 레이어 단위 줄의 수는 상한 전 레이어 수(skipLayers) — 목록이 200에서 잘려도 실제 수
-  const big = skipRowCounts({ hidden: 300 }, [{ nodeId: 'h1', name: 'H', reason: 'hidden' }], new Set(), false, { hidden: 300 });
-  assert.equal(big.keep[0].n, 300);
-  assert.equal(big.keep[0].items.length, 1, '레이어 단위 줄 항목은 실어 온 목록 그대로');
-  // 손볼 곳 잘림(A.18 — [선택 ›]은 손볼 곳 줄에만): 곳 수는 상한 전, 항목은 실어 온 목록 그대로(그래서 ui가 잘림 꼬리를 붙인다)
-  const fixBig = skipRowCounts({ fraction: 300 }, [{ nodeId: 'f1', name: 'F', reason: 'fraction', field: 'paddingLeft' }], new Set(), false, { fraction: 300 });
+  assert.deepEqual(r.fix.map((x) => [x.key, x.n, x.items.map((i) => i.nodeId)]), [['fraction', 2, ['F1']], ['deleted-var', 1, ['D1']]], 'FIX_SKIP_REASONS 순서 · 손볼 곳만');
+  assert.deepEqual(Object.keys(r), ['fix'], 'keep 묶음은 돌려주지 않는다');
+  // 텍스트 스타일만 모습이면 줄 없음
+  assert.deepEqual(skipRowCounts({ fraction: 1 }, [], new Set(), true), { fix: [] });
+  // 손볼 곳 잘림(A.18): 곳 수는 상한 전, 항목은 실어 온 목록 그대로(그래서 ui가 잘림 꼬리를 붙인다)
+  const fixBig = skipRowCounts({ fraction: 300 }, [{ nodeId: 'f1', name: 'F', reason: 'fraction', field: 'paddingLeft' }], new Set());
   assert.equal(fixBig.fix[0].n, 300);
   assert.equal(fixBig.fix[0].items.length, 1, '손볼 곳 [선택 ›] 항목은 실어 온 목록 그대로');
 });

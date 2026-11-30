@@ -29,7 +29,7 @@ import { suggestTokenRoles, mergeTokenRoles, semanticMapToText, textToSemanticMa
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
 import { planMake, makeDoneText, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
-import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, SEL_KINDS, FIX_SKIP_REASONS, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type SkipRow, type ReasonCounts, type SelKind } from './lib/selCards';
+import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, SEL_KINDS, FIX_SKIP_REASONS, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
 function send(msg: UiToCode): void {
@@ -2196,7 +2196,6 @@ window.onmessage = (event: MessageEvent) => {
       // 텍스트 스타일 미리보기(§4.2) — 같은 찾기 차례의 응답만.
       if (msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
       bindTsRows = msg.rows;
-      bindTsSkips = { ...msg.skipReasons };
       // 사라진 스타일 줄의 끔은 잊는다.
       const ids = new Set(bindTsRows.map((x) => x.styleId));
       for (const id of [...bindTsOff]) if (!ids.has(id)) bindTsOff.delete(id);
@@ -2336,7 +2335,7 @@ window.onmessage = (event: MessageEvent) => {
       if (onVarOpError(msg)) break;
       if (msg.op === 'PREVIEW_TEXT_STYLES' && wizardErrorMsg !== msg) {
         // 텍스트 스타일 미리보기 실패 — 변수 연결은 막지 않는다(스타일 줄 없이 그린다).
-        if (bindTsPending) { bindTsPending = false; bindTsRows = []; bindTsSkips = {}; bindFindSettle(); }
+        if (bindTsPending) { bindTsPending = false; bindTsRows = []; bindFindSettle(); }
         break;
       }
       // 기준이 바뀐 뒤 온 옛 찾기의 오류는 화면 처리 전체를 건너뛴다(작업 추적 opReceived는 위에서 이미 — B.16 3회차 중대 1).
@@ -3668,7 +3667,6 @@ function mainsLineEl(ids: readonly string[]): HTMLElement {
   return sp;
 }
 let bindTsRows: BindTsRow[] = [];
-let bindTsSkips: Record<string, number> = {};
 const bindTsOff = new Set<string>();
 let bindTsReq = 0;
 
@@ -3707,8 +3705,8 @@ function bindOnCount(): number {
   for (const r of bindTsRows) if (!bindTsOff.has(r.styleId)) n += r.nodeIds.length;
   return n;
 }
-/** 텍스트 스타일만 모습(§4.2 상태표 — 로컬 변수 0개일 때만, ia-v4 §2.9 S2-P9). */
-const bindTsOnly = (): boolean => prereqKnown && prereqLocalVars === 0;
+/** 텍스트 스타일만 모습(§4.2 상태표 — 로컬 변수 0개일 때만, ia-v4 §2.9 S2-P9). 첫 화면 상태 5 · 6(`renderSelHome`)과 같은 판정(B.54). */
+const bindTsOnly = (): boolean => localVarsZero();
 
 /** 숫자 기억 — 같은 찾기 결과(배열 · 객체는 바꿀 때마다 새로 넣는다)면 다시 세지 않는다(한 번 그릴 때 여러 번 부름). */
 /** 카드 1 · 연결 화면 숫자 — t = 텍스트 스타일 후보 레이어 수, p = 만들기를 실행하면 붙는 곳(§2.9 S2-P7). */
@@ -3873,7 +3871,7 @@ function renderBindEmpty(): void {
     else text = t('v4.reading');
   }
   // 건너뛴 곳 모습 · 모두 연결된 모습(§4.2) — 손볼 곳이 있으면 allLinked, 없으면 카드 1과 같은 allBound
-  else if (zero) text = bindSkipMode() && bindCardCounts().s > 0 ? t('v4.allLinked') : t('v4.allBound');
+  else if (zero) text = bindSkipMode() ? t('v4.allLinked') : t('v4.allBound');
   else if (!hasBindPreview() || (bindTsOnly() && !bindTsRows.length)) {
     text = t('v4.nothingToLink');
     if (bindCardCounts().n > 0) action = [t('v4.makeArrow'), () => showMakeScreen()]; // 새로 만들 값이 있음(§2.9)
@@ -3910,36 +3908,26 @@ function bindEmptyBtn(): HTMLElement | null {
 function bindZero(): boolean {
   return bindPreviewed && !bindLinking && !bindTsOnly() && !hasBindPreview() && bindCardCounts().n === 0;
 }
-/** 건너뛴 곳 목록의 줄(§4.2) — 변수 사유(스타일 후보 글자 자리를 뺀 셈, `skipRowCounts`) + 보이는 텍스트 스타일 사유. 칩 · 목록 · 모습이 함께 쓴다. */
-function skipListRows(): ReturnType<typeof skipRowCounts> & { ts: string[] } {
-  const r = skipRowCounts(bindSkipReasons, bindSkips, tsAllNodes(), bindTsOnly(), bindSkipLayers);
-  const ts = Object.keys(bindTsSkips).filter((k) => (bindTsSkips[k] ?? 0) > 0 && tsSkipVisible(k));
-  return { ...r, ts };
+/** 건너뛴 곳 목록의 줄(§4.2) — 손볼 곳 사유만(스타일 후보 글자 자리를 뺀 셈, `skipRowCounts` — SK-D1). 칩 · 목록 · 모습이 함께 쓴다. */
+function skipListRows(): ReturnType<typeof skipRowCounts> {
+  return skipRowCounts(bindSkipReasons, bindSkips, tsAllNodes(), bindTsOnly());
 }
 function skipListAny(): boolean {
-  const r = skipListRows();
-  return r.fix.length + r.keep.length + r.ts.length > 0;
+  return skipListRows().fix.length > 0;
 }
-/** 건너뛴 곳 모습(§4.2) — m = k = 0이고 목록에 줄이 있다. */
+/** 건너뛴 곳 모습(§4.2) — m = k = 0이고 손볼 곳 줄이 있다(s > 0). */
 function bindSkipMode(): boolean {
   return bindZero() && skipListAny();
 }
-/** 텍스트 스타일 사유 중 목록에 보일 것 — hasStyle은 styled와 같은 글자라 숨긴다(텍스트 스타일만 모습에서는 보인다). */
-function tsSkipVisible(key: string): boolean {
-  return key !== 'hasStyle' || bindTsOnly();
-}
-/** 건너뛴 곳 칩(§4.2) — s(손볼 곳)가 있으면 "[손볼 곳 {s}곳 ▸]", 그대로 둬도 되는 곳만 있으면 "[건너뛴 곳 ▸]". 건너뛴 곳 모습에서는 칩 없이 목록을 펼친 채. */
+/** 건너뛴 곳 칩(§4.2 SK-1) — 손볼 곳 줄이 있으면 "[손볼 곳 {s}곳 ▸]", 없으면 칩 없음. 건너뛴 곳 모습에서는 칩 없이 목록을 펼친 채. */
 function renderBindBadges(): void {
-  const c = bindCardCounts();
-  const s = bindTsOnly() ? 0 : c.s;
-  const rows = skipListRows();
-  const any = rows.fix.length + rows.keep.length + rows.ts.length > 0; // 칩 조건 = 목록에 줄이 있음(§4.2 "줄 수 = 칩 수와 같은 셈")
+  const any = skipListAny(); // 칩 조건 = 손볼 곳 줄이 있음(§4.2 "줄 수 = 칩 수와 같은 셈")
   const skipMode = bindZero() && any;
   const show = !bindLinking && bindPreviewed && any;
   $('bindBadges').hidden = !show;
   const skip = $('bindSkipToggle');
   skip.hidden = skipMode;
-  skip.textContent = `${s > 0 ? t('v4.fixPlacesChip', { s }) : t('bind.skippedPlacesChip')} ${bindSkipsOpen ? '▾' : '▸'}`;
+  skip.textContent = `${t('v4.fixPlacesChip', { s: bindCardCounts().s })} ${bindSkipsOpen ? '▾' : '▸'}`;
   skip.setAttribute('aria-expanded', String(show && bindSkipsOpen));
   $('bindSkips').hidden = !(show && (bindSkipsOpen || skipMode));
 }
@@ -4108,7 +4096,6 @@ function clearBindPreview(): void {
   bindSkipReasons = {};
   bindSkipsOpen = false;
   bindTsRows = [];
-  bindTsSkips = {};
   bindMains = [];
   bindVarPending = false;
   bindTsPending = false;
@@ -4123,18 +4110,17 @@ function clearBindPreview(): void {
  * 사유 칩을 눌러 캔버스에서 선택할 수 있게 보관한다.
  */
 let bindSkips: BindSkip[] = [];
-/** 사유별 건너뛴 레이어 수(상한 전) — 목록이 잘려도 "레이어 {n}개"가 실제 수(§4.2). */
+/** 사유별 건너뛴 레이어 수(상한 전) — 손볼 곳 [선택 ›]의 잘림 꼬리를 정한다(§4.2). */
 let bindSkipLayers: Record<string, number> = {};
 
-/** 건너뜀 사유 칩(§4.2) — [건너뜀 ▸]을 펼치면 보인다. 자리 단위 사유는 "{사유} {n}곳", 레이어 단위 · 텍스트 스타일 사유는 "{사유} 레이어 {n}개".
-    레이어 목록이 있는 사유만 버튼(누르면 캔버스 선택). 텍스트 스타일만 모습이면 텍스트 스타일 사유만. */
+/** 건너뛴 곳 목록(§4.2 SK-1) — 칩을 펼치거나 건너뛴 곳 모습이면 보인다. 묶음 하나 "손볼 수 있는 곳" · 줄 "{사유} {n}곳" + 설명.
+    레이어 목록이 있는 줄만 [선택 ›](누르면 캔버스 선택). 그대로 둬도 되는 곳 사유는 보이지 않는다(SK-D1). */
 function renderSkipReasons(reasons: Record<string, number>): void {
   bindSkipReasons = { ...reasons };
   const box = $('bindSkips');
   clearMount(box);
-  // 줄 하나 = 사유 하나(§4.2 건너뛴 곳 목록 "두 줄 · 설명만"): 첫 줄 = 이름 · 수 · (손볼 곳 줄이면) [선택 ›], 둘째 줄 = 설명.
-  // [선택 ›]은 손볼 곳(FIX_SKIP_REASONS) 줄에만 — 그대로 둬도 되는 곳 줄은 레이어 목록이 있어도 없다(결정 A 확장).
-  const row = (label: string, count: string, help: string, items: readonly SkipItem[], key?: string): HTMLElement => {
+  // 줄 하나 = 사유 하나(§4.2 건너뛴 곳 목록): 첫 줄 = 이름 · 수 · [선택 ›], 둘째 줄 = 설명.
+  const row = (label: string, count: string, help: string, items: readonly SkipItem[], key: string): HTMLElement => {
     const ids = [...new Set(items.map((x) => x.nodeId))];
     const r = document.createElement('div');
     r.className = 'skip-row';
@@ -4150,7 +4136,7 @@ function renderSkipReasons(reasons: Record<string, number>): void {
     grow.className = 'grow';
     line.append(nm, n, grow);
     r.appendChild(line);
-    if (ids.length && key && FIX_SKIP_REASONS.includes(key)) {
+    if (ids.length) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'link link-btn skip-sel ds-btn--link';
@@ -4176,31 +4162,15 @@ function renderSkipReasons(reasons: Record<string, number>): void {
     }
     return r;
   };
-  const varRow = (r: SkipRow): HTMLElement => {
-    const count = r.layer ? t('v4.layerCount', { n: r.n }) : t('bind.count', { k: r.n }); // 레이어 수는 상한 전(skipLayers)
-    return row(t('reason.' + r.key), count, t('reasonHelp.' + r.key), r.items, r.key);
-  };
-  const head = (text: string): void => {
-    const h = document.createElement('div');
-    h.className = 'skip-head';
-    h.textContent = text;
-    box.appendChild(h);
-  };
-  const { fix, keep, ts: tsKeys } = skipListRows(); // 칩 · 모습과 같은 셈(§4.2 "줄 수 = 칩 수와 같은 셈")
-  if (fix.length) {
-    head(t('v4.skipFixHead'));
-    for (const r of fix) box.appendChild(varRow(r));
-  }
-  if (keep.length || tsKeys.length) {
-    head(t('v4.skipKeepHead'));
-    for (const r of keep) box.appendChild(varRow(r));
-    for (const k of tsKeys) box.appendChild(row(t('tsSkip.' + k), t('v4.layerCount', { n: bindTsSkips[k] }), '', []));
-  }
-  // 묶음 머리 바로 앞 줄 · 목록 맨 끝 줄은 아래 구분선을 뺀다(다음 머리 위 선 · 카드 아래 선과 두 줄 — TR-P14 · TR-P23)
-  for (const r of Array.from(box.querySelectorAll<HTMLElement>(':scope > .skip-row'))) {
-    const nx = r.nextElementSibling;
-    if (!nx || nx.classList.contains('skip-head')) r.classList.add('skip-nb');
-  }
+  const { fix } = skipListRows(); // 칩 · 모습과 같은 셈(§4.2 "줄 수 = 칩 수와 같은 셈")
+  if (!fix.length) return;
+  const h = document.createElement('div');
+  h.className = 'skip-head';
+  h.textContent = t('v4.skipFixHead');
+  box.appendChild(h);
+  for (const r of fix) box.appendChild(row(t('reason.' + r.key), t('bind.count', { k: r.n }), t('reasonHelp.' + r.key), r.items, r.key));
+  // 목록 맨 끝 줄은 아래 구분선을 뺀다(카드 아래 선과 두 줄 — TR-P14 · TR-P23)
+  box.lastElementChild?.classList.add('skip-nb');
 }
 
 
@@ -5009,7 +4979,7 @@ function bindHeadTail(): string {
   if (!bindPreviewed) return '';
   const c = bindCardCounts();
   if (bindTsOnly()) return c.t ? t('v4.tsPlaces', { t: c.t }) : '';
-  if (bindSkipMode()) return c.s ? t('v4.fixPlaces', { s: c.s }) : ''; // 건너뛴 곳 모습 — 손볼 곳 수
+  if (bindSkipMode()) return t('v4.fixPlaces', { s: c.s }); // 건너뛴 곳 모습 — 손볼 곳 수(s > 0)
   return c.m ? t('v4.linkPlaces', { m: c.m }) : '';
 }
 /** 머리 오른쪽 = 이름(넘치면 이것만 줄임) + 꼬리(늘 보임, §4.2). */
@@ -5475,6 +5445,10 @@ let focusKey: string | null = null;
 
 const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 const localVarCount = (): number => vmVars.length;
+/** 로컬 변수 0개 — 변수 표가 왔으면 그 수, 아니면 준비 현황(첫 화면 상태 5 · 6 · 만들기 카드 · 연결 화면 텍스트 스타일만 모습이 같은 판정 — B.54). */
+function localVarsZero(): boolean {
+  return vmTableKnown ? localVarCount() === 0 : prereqKnown && prereqLocalVars === 0;
+}
 
 /* ---------- 화면 고르기(§4.2·§4.3) ---------- */
 type VarScreen = 'loading' | 'empty' | 'list';
@@ -8999,7 +8973,7 @@ const mcState = (name: string): TokenState['state'] | undefined => mcStates[name
 /** 카드 읽기가 필요한가 — 로컬 변수 0개(상태 5 · 6을 가리기 전). 만들기 카드는 미리보기만이라 남기지 않는다(DS-3a S3-D6). */
 function mcNeed(): boolean {
   if (!baseline) return false;
-  return vmTableKnown ? localVarCount() === 0 : prereqKnown && prereqLocalVars === 0;
+  return localVarsZero();
 }
 /** 카드 읽기 — 추출(+ 결과가 오면 미리보기). 카드 1 찾기와 같은 때 · 같은 규칙(조용한 읽기 · 300개 규칙 — §4.1 "읽기"). */
 function mcRead(user = false): void {
@@ -9250,7 +9224,7 @@ function renderSelHome(): void {
   }
   const put = (el: HTMLElement): void => { cards.appendChild(el); };
   const done = (): void => finishSelFocus(hadFocus, slot);
-  const localZero = vmTableKnown ? localVarCount() === 0 : prereqKnown && prereqLocalVars === 0;
+  const localZero = localVarsZero();
   // 1 첫 정보 전
   if (!vmTableKnown && !prereqKnown) { put(selCard({ title: t('v4.loading') })); return done(); }
   // 2 선택 없음 — 그 글을 제목으로 하는 카드 하나 + 할 일 줄(§4.1b)

@@ -33,10 +33,8 @@ export function fieldKind(field: string | undefined): SelKind {
 export const NO_VAR_REASONS: readonly string[] = ['no-match'];
 /** s = 손볼 곳(§4.1) — 디자인을 고치면 연결할 수 있게 되는 자리 단위 사유만. */
 export const FIX_SKIP_REASONS: readonly string[] = ['fraction', 'size-fraction', 'deleted-var'];
-/** 그대로 둬도 되는 자리 단위 사유(§4.2) — s에 넣지 않고 건너뛴 곳 목록에만. 이 순서가 목록 줄 순서. */
-export const INFO_SKIP_REASONS: readonly string[] = ['styled', 'space-between', 'hug-fill', 'empty-text'];
-/** 레이어 단위 건너뜀(§4.2 — 건너뜀 칩 안에만 사유로 보인다). */
-export const LAYER_SKIP_REASONS: readonly string[] = ['instance-children', 'hidden', 'no-autolayout', 'size-free-layout', 'font', 'library-main'];
+// 그 밖의 사유(그대로 둬도 되는 곳 — styled · space-between · hug-fill · empty-text, 레이어 단위 instance-children · hidden ·
+// no-autolayout · size-free-layout · font · library-main)는 플러그인이 보내지만 화면에 보이지 않는다(ia-v4 §4.2 SK-1 · SK-D1).
 
 /** 건너뜀 목록 항목(`BindSkip`의 필요한 부분). */
 export interface SkipItem {
@@ -45,37 +43,34 @@ export interface SkipItem {
   reason: string;
   field?: string;
 }
-/** 건너뛴 곳 목록의 줄 하나(변수 사유). */
+/** 건너뛴 곳 목록의 줄 하나(손볼 곳 사유). */
 export interface SkipRow {
   key: string;
-  /** 자리 단위는 곳 수, 레이어 단위는 레이어 수(상한 전 `skipLayers`, 없으면 사유 수). */
+  /** 곳 수(텍스트 스타일 후보 레이어의 글자 자리를 뺀 수). */
   n: number;
-  layer: boolean;
   /** [선택 ›] · 툴팁에 쓰는 항목 — 뺀 항목은 없다. */
   items: SkipItem[];
 }
 /**
- * 건너뛴 곳 목록의 변수 사유 줄(§4.2 "줄 수 = 칩 수와 같은 셈") — 칩 · 목록 · 건너뛴 곳 모습이 함께 쓴다.
- * 자리 단위 사유(FIX · INFO)는 텍스트 스타일 후보 레이어의 글자 종류 항목을 뺀다(카드 1의 `ds`와 같은 근사 — 건너뜀 목록 기준).
- * 레이어 단위 사유는 빼지 않는다. 0인 줄은 없다. 텍스트 스타일만 모습이면 변수 사유 줄은 없다.
+ * 건너뛴 곳 목록의 손볼 곳 줄(§4.2 "줄 수 = 칩 수와 같은 셈") — 칩 · 목록 · 건너뛴 곳 모습이 함께 쓴다.
+ * 줄의 수는 사유별 곳 수에서 텍스트 스타일 후보 레이어의 글자 종류 항목을 뺀 수(카드 1의 `ds`와 같은 근사 — 건너뜀 목록 기준).
+ * 0인 줄은 없다. 텍스트 스타일만 모습이면 줄이 없다. 그대로 둬도 되는 곳 사유는 보지 않는다(SK-D1).
  */
 export function skipRowCounts(
   reasons: Readonly<Record<string, number>>,
   skips: readonly SkipItem[],
   tsNodes: ReadonlySet<string>,
   tsOnly = false,
-  /** 사유별 레이어 수(상한 전 — `APPLY_RESULT.skipLayers`). 레이어 단위 줄의 수로 쓴다. */
-  layers?: Readonly<Record<string, number>>,
-): { fix: SkipRow[]; keep: SkipRow[] } {
-  if (tsOnly) return { fix: [], keep: [] };
-  const rowOf = (key: string, layer: boolean): SkipRow | null => {
+): { fix: SkipRow[] } {
+  if (tsOnly) return { fix: [] };
+  const fix: SkipRow[] = [];
+  for (const key of FIX_SKIP_REASONS) {
     const all = skips.filter((x) => x.reason === key);
-    const items = layer ? all : all.filter((x) => !(tsNodes.has(x.nodeId) && fieldKind(x.field) === 'text'));
-    const n = layer ? layers?.[key] ?? reasons[key] ?? 0 : Math.max(0, (reasons[key] ?? 0) - (all.length - items.length));
-    return n > 0 ? { key, n, layer, items } : null;
-  };
-  const pick = (keys: readonly string[], layer: boolean): SkipRow[] => keys.map((k) => rowOf(k, layer)).filter((r): r is SkipRow => r != null);
-  return { fix: pick(FIX_SKIP_REASONS, false), keep: [...pick(INFO_SKIP_REASONS, false), ...pick(LAYER_SKIP_REASONS, true)] };
+    const items = all.filter((x) => !(tsNodes.has(x.nodeId) && fieldKind(x.field) === 'text'));
+    const n = Math.max(0, (reasons[key] ?? 0) - (all.length - items.length));
+    if (n > 0) fix.push({ key, n, items });
+  }
+  return { fix };
 }
 
 /** 사유 × 종류별 자리 수(APPLY_RESULT.counts). */

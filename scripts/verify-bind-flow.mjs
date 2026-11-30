@@ -465,19 +465,20 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.click('[data-k="skips"]');
   await p.waitForTimeout(40);
   const heads9 = await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent));
-  check('9 건너뛴 곳 모습 — 제목 "건너뛴 곳" · "✓ 연결할 곳은 모두 연결됐어요" · 손볼 곳 / 그대로 둬도 되는 곳 · [연결] 없음', (await p.textContent('#subTitle')) === '건너뛴 곳' && (await p.textContent('#bindEmpty')).includes('✓ 연결할 곳은 모두 연결됐어요') && JSON.stringify(heads9) === JSON.stringify(['손볼 수 있는 곳', '그대로 둬도 되는 곳']) && !(await visible(p, '#bindFoot')) && !(await visible(p, '#bindSkipToggle')), JSON.stringify(heads9));
+  check('SK-1 9 건너뛴 곳 모습 — 제목 "건너뛴 곳" · "✓ 연결할 곳은 모두 연결됐어요" · 손볼 곳 묶음 하나(그대로 둬도 되는 곳 없음 — 스타일 사용 중 줄 없음) · [연결] 없음', (await p.textContent('#subTitle')) === '건너뛴 곳' && (await p.textContent('#bindEmpty')).includes('✓ 연결할 곳은 모두 연결됐어요') && JSON.stringify(heads9) === JSON.stringify(['손볼 수 있는 곳']) && JSON.stringify(await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent))) === JSON.stringify(['소수 값(정수만)']) && !(await visible(p, '#bindFoot')) && !(await visible(p, '#bindSkipToggle')), JSON.stringify(heads9));
+  check('SK-1 9 머리 오른쪽 "Card · 손볼 곳 2곳"', (await p.textContent('#subRight')).endsWith('손볼 곳 2곳'), await p.textContent('#subRight'));
   // 다시 그려도 포커스는 같은 사유의 [선택 ›](§4.2 "목록을 다시 그릴 때의 포커스")
   // [선택 ›]은 손볼 곳 줄에만(결정 A 확장) — 그래서 손볼 곳 사유(fraction)로 본다
   await p.focus('#bindSkips .skip-sel[data-reason="fraction"]');
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: { fraction: { gap: 2 }, styled: { color: 3 } }, reasons: { fraction: 2, styled: 3 }, skips: skips9 });
   await p.waitForTimeout(40);
   check('9 건너뛴 곳 모습 — 다시 읽어 목록을 다시 그려도 포커스는 같은 사유의 [선택 ›]', (await p.evaluate(() => document.activeElement?.dataset?.reason)) === 'fraction', await p.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80)));
-  // 손볼 곳 0(그대로 둬도 되는 곳만) → ✓ 줄은 카드 1과 같은 allBound
-  await recv(p, { ...preview(ap.reqId), candidates: [], counts: { styled: { color: 3 } }, reasons: { styled: 3 }, skips: [skips9[1]] });
+  // 손볼 곳 0(그대로 둬도 되는 곳 사유만) → 모두 연결된 모습(SK-D1 — 전에는 건너뛴 곳 모습에 그대로 둬도 되는 곳 줄)
+  await recv(p, { ...preview(ap.reqId), candidates: [], counts: { styled: { color: 3 }, 'instance-children': { other: 4 } }, reasons: { styled: 3, 'instance-children': 4 }, skips: [skips9[1]], skipLayers: { 'instance-children': 4 } });
   await p.waitForTimeout(40);
-  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b7-skip-s0.png` : '/dev/null' }).catch(() => {});
-  check('9 건너뛴 곳 모습 s = 0 — 제목 "건너뛴 곳" · ✓ "찾은 값은 모두 연결돼 있어요" · 그대로 둬도 되는 곳만', (await p.textContent('#subTitle')) === '건너뛴 곳' && (await emptyText(p)) === '✓ 찾은 값은 모두 연결돼 있어요' && JSON.stringify(await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent))) === JSON.stringify(['그대로 둬도 되는 곳']), await emptyText(p));
-  check('9 s = 0 — 그대로 둬도 되는 곳만이라 [선택 ›] 0개 · 포커스 ←(사라진 손볼 곳 [선택 ›] — 남은 [선택 ›]이 없음)', (await p.$$eval('#bindSkips .skip-sel', (e) => e.length)) === 0 && (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack', await p.evaluate(() => document.activeElement?.id));
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/sk1-keep-only.png` : '/dev/null' }).catch(() => {});
+  check('SK-1 9 그대로 둬도 되는 곳 사유만(s = 0) → 모두 연결된 모습 — 제목 "연결" · ✓ "찾은 값은 모두 연결돼 있어요" · 칩 · 목록 없음', (await p.textContent('#subTitle')) === '연결' && (await emptyText(p)) === '✓ 찾은 값은 모두 연결돼 있어요' && !(await visible(p, '#bindBadges')) && !(await visible(p, '#bindSkips')) && (await p.$$eval('#bindSkips .skip-row', (e) => e.length)) === 0, `${await p.textContent('#subTitle')} / ${await emptyText(p)}`);
+  check('SK-1 9 s = 0 — 사라진 손볼 곳 [선택 ›]의 포커스는 ←', (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack', await p.evaluate(() => document.activeElement?.id));
   // 목록까지 비면 모두 연결된 모습 — 제목 "연결" · allBound · 칩 · 목록 · 버튼 줄 없음, 지워진 [선택 ›]의 포커스는 ←
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: { fraction: { gap: 2 }, styled: { color: 3 } }, reasons: { fraction: 2, styled: 3 }, skips: skips9 });
   await p.waitForTimeout(40);
@@ -1059,11 +1060,8 @@ const reenter = (p) => p.evaluate(() => {
   await p.click('#bindTree [data-tkey="kind:gap"] .bv-switch');
   check('B2 머리 스위치 → 그 종류 줄 모두 끔', JSON.stringify((await bindList(p)).filter(Array.isArray).map((x) => x[2])) === JSON.stringify([false, true, true, true, true]) && (await p.getAttribute('#bindTree [data-tkey="kind:gap"] .bv-switch', 'aria-checked')) === 'false');
   await p.click('#bindTree [data-tkey="kind:gap"] .bv-switch');
-  // 건너뜀 칩 — s는 자리 단위(스타일 사용 중 1곳), 레이어 단위 · 텍스트 스타일 사유는 칩 안에만
-  check('B2 건너뜀 칩 — s = 0이고 스타일 사용 중이 있으면 "건너뛴 곳 ▸"(styled는 s에 안 더함)', (await p.textContent('#bindSkipToggle')) === '건너뛴 곳 ▸', await p.textContent('#bindSkipToggle'));
-  await p.click('#bindSkipToggle');
-  const chips = await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent));
-  check('B2 건너뛴 곳 목록 — 그대로 둬도 되는 곳 한 묶음 · 줄(스타일 사용 중 · 숨긴 레이어 · 같은 스타일 없음) · 그대로 둬도 되는 곳 줄에는 [선택 ›] 없음(결정 A 확장)', JSON.stringify(chips) === JSON.stringify(['스타일 사용 중', '숨긴 레이어', '같은 스타일 없음']) && JSON.stringify(await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent))) === JSON.stringify(['그대로 둬도 되는 곳']) && (await p.$$eval('#bindSkips .skip-sel', (e) => e.length)) === 0, JSON.stringify(chips));
+  // 건너뜀 칩(SK-1) — 손볼 곳이 없으면 칩이 없다: 스타일 사용 중 · 숨긴 레이어 · 같은 스타일 없음(그대로 둬도 되는 곳 사유)은 보이지 않는다
+  check('SK-1 B2 손볼 곳 0 · 그대로 둬도 되는 곳 사유만 → 칩 · 목록 없음(전의 "건너뛴 곳 ▸" 없음)', !(await visible(p, '#bindBadges')) && !(await visible(p, '#bindSkips')) && (await p.$$eval('#bindSkips .skip-row', (e) => e.length)) === 0, await p.textContent('#bindSkipToggle'));
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b2-bind.png` : '/dev/null' }).catch(() => {});
   // 연결 — 변수 자리 + 켠 스타일 줄을 한 번에
   await p.click('#btnApplyConfirm');
@@ -1323,7 +1321,7 @@ const reenter = (p) => p.evaluate(() => {
   check('B11 로컬 변수 0개 카드 — [변수 만들기 →] 없음 · [2곳 연결]은 주 버튼', (await p.$('#selCards [data-k="make"]')) === null && (await p.$eval('[data-k="todo-link"]', (b) => b.classList.contains('primary'))));
   await p.click('[data-k="todo-link"]');
   check('B2 텍스트 스타일만 — 머리 오른쪽 "Card · Text Style 2곳" · 줄은 스타일 줄만 · [2곳 연결]', (await p.textContent('#subRight')) === 'Card · Text Style 2곳' && JSON.stringify(await bindList(p)) === JSON.stringify(['Text Style 2곳', ['body/medium', '2곳', true]]) && (await named(p, '#btnApplyConfirm', '2곳 연결')), await p.textContent('#subRight'));
-  check('B2 텍스트 스타일만 — 칩 "건너뛴 곳 ▸" · 목록에 이미 스타일 있음(hasStyle 보임)', (await p.textContent('#bindSkipToggle')) === '건너뛴 곳 ▸' && (await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent))).includes('이미 스타일 있음'), await p.textContent('#bindSkipToggle'));
+  check('SK-1 B2 텍스트 스타일만 — 칩 · 목록 없음(텍스트 스타일 사유 "이미 스타일 있음"은 보이지 않는다)', !(await visible(p, '#bindBadges')) && !(await visible(p, '#bindSkips')) && (await p.$$eval('#bindSkips .skip-row', (e) => e.length)) === 0, await p.textContent('#bindSkips'));
   await p.click('#btnApplyConfirm');
   const req = (await sent(p, 'APPLY_SELECTED')).at(-1);
   check('B2 텍스트 스타일만 연결 — items 0 · textStyles 1줄', req?.items?.length === 0 && req.textStyles?.length === 1);
@@ -3181,7 +3179,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.close();
 }
 {
-  // 28d 건너뛴 곳(결정 A 확장 — 손볼 곳 예외): 두 줄 · 설명만 · [선택 ›]은 손볼 곳 줄만
+  // 28d 건너뛴 곳(SK-1): 손볼 곳 줄만 · 두 줄 · [선택 ›]
   const p = await open(560, 'select');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
   await openSel(p);
@@ -3189,8 +3187,9 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     { nodeId: 'f1', name: 'Box', type: 'FRAME', reason: 'fraction', field: 'paddingLeft' },
     { nodeId: 'h1', name: 'Hidden', type: 'FRAME', reason: 'hidden' },
     { nodeId: 'l1', name: 'Lib', type: 'INSTANCE', reason: 'library-main' },
+    { nodeId: 'd1', name: 'Del', type: 'FRAME', reason: 'deleted-var', field: 'fills' },
   ];
-  await found(p, { reasons: { fraction: 2, hidden: 1, 'library-main': 4 }, counts: { fraction: { gap: 2 } }, skips: sk, skipLayers: { hidden: 1, 'library-main': 4 } }, [], { noStyle: 1 });
+  await found(p, { reasons: { fraction: 2, hidden: 1, 'library-main': 4, 'deleted-var': 1 }, counts: { fraction: { gap: 2 }, 'deleted-var': { color: 1 } }, skips: sk, skipLayers: { hidden: 1, 'library-main': 4, 'deleted-var': 1 } }, [], { noStyle: 1 });
   await p.waitForTimeout(40);
   await p.click('[data-k="todo-link"]');
   await p.waitForTimeout(40);
@@ -3213,17 +3212,14 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
       card: cs.borderTopWidth !== '0px' || cs.borderTopLeftRadius !== '0px' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)',
     };
   }));
-  const fixR = rows.find((r) => r.name === '소수 값(정수만)');
-  const keepR = rows.filter((r) => r.name === '숨긴 레이어' || r.name === '라이브러리 컴포넌트');
-  const libR = rows.find((r) => r.name === '라이브러리 컴포넌트');
-  check('28d 설명이 있는 줄은 모두 두 줄(설명이 첫 줄 아래)', rows.filter((r) => r.help).every((r) => r.twoLine) && rows.filter((r) => r.help).length >= 3, JSON.stringify(rows));
-  check('28d 손볼 곳 줄(fraction)에 [선택 ›] 1개 — 첫 줄 오른쪽', fixR?.sel === 1 && fixR.selOk, JSON.stringify(fixR));
-  check('28d 그대로 둬도 되는 곳 줄(숨긴 레이어 · 라이브러리 컴포넌트)에는 [선택 ›] 0개(레이어 항목이 있어도)', keepR.length === 2 && keepR.every((r) => r.sel === 0), JSON.stringify(keepR));
-  check('28d "라이브러리 컴포넌트" 줄 설명', libR?.help === '라이브러리 컴포넌트라 이 파일에서 연결할 수 없어요', JSON.stringify(libR));
+  check('SK-1 28d 목록은 손볼 곳 줄만(소수 값 · 삭제된 변수) — 숨긴 레이어 · 라이브러리 컴포넌트 · 같은 스타일 없음 줄 없음 · 머리 하나', JSON.stringify(rows.map((r) => r.name)) === JSON.stringify(['소수 값(정수만)', '삭제된 변수에 연결됨']) && JSON.stringify(await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent))) === JSON.stringify(['손볼 수 있는 곳']), JSON.stringify(rows.map((r) => r.name)));
+  check('SK-1 28d 칩 "손볼 곳 3곳 ▾"', (await p.textContent('#bindSkipToggle')) === '손볼 곳 3곳 ▾', await p.textContent('#bindSkipToggle'));
+  check('28d 줄은 모두 두 줄(설명이 첫 줄 아래) · 설명 글', rows.every((r) => r.help && r.twoLine) && rows[0].help === '정수로 맞추면 다음에 연결돼요' && rows[1].help === '첫 화면 [연결 풀기]로 정리해요', JSON.stringify(rows));
+  check('28d 손볼 곳 줄마다 [선택 ›] 1개 — 첫 줄 오른쪽', rows.every((r) => r.sel === 1 && r.selOk), JSON.stringify(rows));
   check('28d 560px — 이름 줄바꿈 없음 · 설명 잘림 없음', rows.every((r) => r.nameOneLine && r.noClip), JSON.stringify(rows));
   check('28d 줄에 테두리 · 둥근 모서리 · 따로 바탕 없음(§2.8)', rows.every((r) => !r.card));
   const stops = await p.$$eval('#bindSkips button, #bindSkips [tabindex]:not([tabindex="-1"]), #bindSkips a, #bindSkips input', (e) => e.map((x) => x.className));
-  check('28d 목록 안 탭 정지점은 손볼 곳 줄의 [선택 ›]뿐', stops.length === 1 && stops[0].includes('skip-sel'), JSON.stringify(stops));
+  check('28d 목록 안 탭 정지점은 [선택 ›]뿐', stops.length === 2 && stops.every((c) => c.includes('skip-sel')), JSON.stringify(stops));
   const bad = await nestedCards(p);
   check('28d 카드 안 카드 0 — 건너뛴 곳 목록', bad.length === 0, bad.join(' · '));
   await p.close();
@@ -4167,9 +4163,9 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.click('#bindSkipToggle');
   const sk = await p.$$eval('#bindSkips > *', (e) => e.map((x) => { const cs = getComputedStyle(x); const t = x.classList.contains('skip-head') ? x : x.querySelector('.skip-name'); const rg = document.createRange(); rg.selectNodeContents(t); return { head: x.classList.contains('skip-head'), h: Math.round(x.getBoundingClientRect().height), bg: cs.backgroundColor, bt: cs.borderTopWidth, bb: cs.borderBottomWidth, fs: cs.fontSize, fw: cs.fontWeight, c: cs.color, tx: Math.round(rg.getBoundingClientRect().left) }; }));
   const sh = sk.filter((x) => x.head), sr = sk.filter((x) => !x.head);
-  check('32 건너뛴 곳 묶음 머리 — 32 · 배경 투명 · 위 1px 선(첫 묶음 머리 0) · 12px 600 --text-2', sh.length === 2 && sh.every((x, i) => x.h === 32 && x.bg === 'rgba(0, 0, 0, 0)' && x.bt === (i === 0 ? '0px' : '1px') && x.fs === '12px' && x.fw === '600' && x.c === g.text2), JSON.stringify(sh));
+  check('32 건너뛴 곳 묶음 머리 — 하나뿐(SK-1 — 손볼 곳) · 32 · 배경 투명 · 위 선 0(첫 묶음) · 12px 600 --text-2', sh.length === 1 && sr.length === 2 && sh.every((x, i) => x.h === 32 && x.bg === 'rgba(0, 0, 0, 0)' && x.bt === (i === 0 ? '0px' : '1px') && x.fs === '12px' && x.fw === '600' && x.c === g.text2), JSON.stringify(sh));
   check('32 묶음 머리 글 x = .skip-row 글 x(왼쪽 2)', new Set(sk.map((x) => x.tx)).size === 1, JSON.stringify(sk.map((x) => x.tx)));
-  check('32 머리 앞 .skip-row · 목록 맨 끝 줄 아래 구분선 0(TR-P14 · TR-P23) · 다른 줄은 1px', sk.every((x, i) => x.head || x.bb === ((!sk[i + 1] || sk[i + 1].head) ? '0px' : '1px')) && sr.some((x) => x.bb === '1px'), JSON.stringify(sk.map((x) => [x.head, x.bb])));
+  check('32 목록 맨 끝 줄 아래 구분선 0(TR-P23) · 다른 줄은 1px', sk.every((x, i) => x.head || x.bb === ((!sk[i + 1] || sk[i + 1].head) ? '0px' : '1px')) && sr.some((x) => x.bb === '1px'), JSON.stringify(sk.map((x) => [x.head, x.bb])));
   check('32 카드 안 카드 0 — 연결(줄 · 칩 · 배지는 카드 아님)', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await p.close();
 }
