@@ -4973,6 +4973,125 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('DS-3c 이름 정리 화면 카드 아님 — 테두리 0 · 안쪽 여백 0 · 왼쪽 12', JSON.stringify(r) === '[0,0,12]', JSON.stringify(r));
   await p.close();
 }
+{
+  // V-F4 상세 팝업 용도 고르기(ia-v4 §4.8 "용도 고르기 — V-F4" · B.52)
+  const V4 = [
+    ...VARS.filter((v) => v.id !== 'tx'),
+    { id: 'tx', name: 'color/text/default', collectionId: 's', type: 'COLOR', values: { l: { kind: 'alias', aliasId: 'g9', aliasName: 'color/gray/900' }, d: { kind: 'alias', aliasId: 'g0', aliasName: 'color/gray/0' } }, scopes: ['SHAPE_FILL', 'FRAME_FILL'], description: '' },
+    { id: 'ff', name: 'font/family', collectionId: 'g', type: 'STRING', values: { m: { kind: 'string', text: 'Pretendard' } }, scopes: [], description: '' },
+    { id: 'bl', name: 'flag/on', collectionId: 'g', type: 'BOOLEAN', values: { m: { kind: 'bool', text: 'true' } }, scopes: ['ALL_SCOPES'], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: V4 });
+  await recv(p, sel(1, 0));
+  await p.waitForTimeout(300);
+  const openDetail = async (col, id) => {
+    if (await p.$('.modal')) { await p.click('.modal .m-foot button:not(.primary)'); await p.waitForTimeout(30); }
+    await p.click(`#varSide [data-key="side:col:${col}"]`);
+    await p.focus(`.vf-n[data-id="${id}"]`);
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+  };
+  const states = () => p.$$eval('.ed-scopes input[data-scope]', (e) => e.map((x) => `${x.dataset.scope}:${x.checked ? 1 : 0}${x.indeterminate ? 'i' : ''}${x.disabled ? 'd' : ''}`).join(' '));
+  await openDetail('s', 'tx');
+  const dtTop = () => p.evaluate(() => Math.round([...document.querySelectorAll('.modal .ed-dl dt')].find((d) => d.textContent === '설명').getBoundingClientRect().top));
+  const t0 = await dtTop();
+  const closed = await p.$eval('.ed-scopebox', (e) => ({ text: e.textContent, h: Math.round(e.getBoundingClientRect().height), exp: e.getAttribute('aria-expanded'), ctl: e.getAttribute('aria-controls'), warn: getComputedStyle(e.querySelector('.ed-swarn')).display }));
+  check('V-F4 닫힌 용도 칸 — 요약 "프레임 채움 · 도형 채움"(피그마 순서와 상관없이 목록 순) · 높이 26 · aria-expanded false · aria-controls · ⚠ 숨김', closed.text === '프레임 채움 · 도형 채움' && closed.h === 26 && closed.exp === 'false' && closed.ctl === 'edScopeLayer' && closed.warn === 'none', JSON.stringify(closed));
+  await p.click('.ed-scopebox');
+  await p.waitForTimeout(30);
+  const geo = await p.evaluate(() => {
+    const L = document.querySelector('.ed-scopes'); const r = L.getBoundingClientRect(); const b = document.querySelector('.ed-scopebox').getBoundingClientRect(); const m = document.querySelector('.modal').getBoundingClientRect();
+    return { pos: getComputedStyle(L).position, inDd: L.parentElement === document.querySelector('.ed-scopebox').parentElement && L.previousElementSibling === document.querySelector('.ed-scopebox'), top: Math.round(r.top - b.bottom), left: Math.round(r.left - b.left), w: Math.round(r.width - b.width), bottom: Math.round(r.bottom), vh: innerHeight, pastModal: r.bottom > m.bottom, exp: document.querySelector('.ed-scopebox').getAttribute('aria-expanded') };
+  });
+  check('V-F4 용도 층 — dd 안 칸 바로 뒤 · position: fixed · 칸 아래 2 · 같은 왼쪽 · 같은 너비 · 창 안(여백 8) · 팝업 아래 끝을 넘어 뜸 · aria-expanded true', geo.pos === 'fixed' && geo.inDd && geo.top === 2 && geo.left === 0 && geo.w === 0 && geo.bottom <= geo.vh - 8 && geo.pastModal && geo.exp === 'true', JSON.stringify(geo));
+  check('V-F4 층이 아래 줄을 밀지 않음(설명 줄 자리 그대로)', (await dtTop()) === t0);
+  check('V-F4 색 층 — 모든 속성 · 채움(중간) · 프레임 · 도형 켬', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:0i FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:0 STROKE_COLOR:0 EFFECT_COLOR:0', await states());
+  const lay = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.ed-scopes .ed-srow')].map((x) => [x.textContent, Math.round(x.getBoundingClientRect().height), x.classList.contains('sub')]), sep: !!document.querySelector('.ed-scopes .ed-ssep'), note: document.querySelector('.ed-snote').hidden }));
+  check('V-F4 색 층 줄 — 한글 이름 · 줄 28 · 채움 하위 들여쓰기 · 구분선 · 안내 줄 숨김', JSON.stringify(lay.rows.map((r) => r[0])) === JSON.stringify(['모든 속성', '채움', '프레임', '도형', '글자', '선', '효과']) && lay.rows.every((r) => r[1] === 28) && JSON.stringify(lay.rows.map((r) => r[2])) === JSON.stringify([false, false, true, true, true, false, false]) && lay.sep && lay.note, JSON.stringify(lay));
+  await p.click('.ed-scopes input[data-scope="ALL_FILLS"]'); // 중간 상태 → 모두 켬
+  check('V-F4 채움 중간 상태를 누르면 셋 모두 켬 · 요약 "채움" · 바뀜 표시', (await states()).startsWith('ALL_SCOPES:0 ALL_FILLS:1 FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:1') && (await p.textContent('.ed-scopebox')) === '채움' && (await p.$eval('.ed-scopebox', (e) => e.classList.contains('changed'))));
+  await p.click('.ed-scopes input[data-scope="STROKE_COLOR"]');
+  await p.click('.ed-scopes input[data-scope="ALL_SCOPES"]');
+  check('V-F4 모든 속성 켬 — 아래 모두 켜진 채 흐림(disabled) · 요약 "모든 속성"', (await states()) === 'ALL_SCOPES:1 ALL_FILLS:1d FRAME_FILL:1d SHAPE_FILL:1d TEXT_FILL:1d STROKE_COLOR:1d EFFECT_COLOR:1d' && (await p.textContent('.ed-scopebox')) === '모든 속성', await states());
+  await p.click('.ed-scopes input[data-scope="ALL_SCOPES"]');
+  check('V-F4 모든 속성 끔 — 켜기 직전 상태(채움 · 선)로 돌아감', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:1 FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:1 STROKE_COLOR:1 EFFECT_COLOR:0' && (await p.textContent('.ed-scopebox')) === '채움 · 선', await states());
+  // Esc — 층만 닫고 포커스 용도 칸, 팝업 그대로
+  await p.focus('.ed-scopes input[data-scope="GAP"], .ed-scopes input[data-scope="EFFECT_COLOR"]');
+  await p.keyboard.press('Escape');
+  check('V-F4 Esc — 층만 닫음 · 팝업 그대로 · 포커스 용도 칸 · aria-expanded false', !(await p.$('.ed-scopes')) && !!(await p.$('.modal')) && (await p.evaluate(() => document.activeElement?.classList.contains('ed-scopebox'))) && (await p.getAttribute('.ed-scopebox', 'aria-expanded')) === 'false');
+  // 다시 열면 고친 것 그대로(층을 열 때 저장 값으로 다시 만들지 않음)
+  await p.click('.ed-scopebox');
+  check('V-F4 층을 닫았다 열어도 고친 것 그대로', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:1 FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:1 STROKE_COLOR:1 EFFECT_COLOR:0', await states());
+  // 별칭 고르개와 하나만
+  await p.click('.modal .ed-dd');
+  await p.waitForTimeout(30);
+  check('V-F4 [▾]를 누르면 용도 층 닫힘 · 별칭 고르개 열림(하나만)', !(await p.$('.ed-scopes')) && !!(await p.$('.modal .ed-picker:not(.ed-scopes)')));
+  await p.$eval('.ed-scopebox', (e) => e.click()); // 고르개 층이 칸을 덮으므로 칸을 바로 누름(키보드 Enter와 같은 길)
+  await p.waitForTimeout(30);
+  check('V-F4 용도 칸을 누르면 별칭 고르개 닫힘 · 용도 층 열림', !!(await p.$('.ed-scopes')) && !(await p.$('.modal .ed-picker:not(.ed-scopes)')));
+  // 바깥 누름(팝업 안 이름 칸) — 층만 닫음
+  await p.click('.modal .ed-dl input[type="text"]');
+  check('V-F4 바깥(이름 칸) 누름 — 층만 닫음 · 포커스는 누른 곳', !(await p.$('.ed-scopes')) && !!(await p.$('.modal')) && (await p.evaluate(() => document.activeElement?.matches('.modal .ed-dl input[type="text"]'))));
+  // 배경 누름 — 층만 닫고 팝업 그대로
+  await p.click('.ed-scopebox');
+  await p.mouse.click(5, 500);
+  await p.waitForTimeout(30);
+  check('V-F4 배경 누름 — 층만 닫고 팝업 그대로', !(await p.$('.ed-scopes')) && !!(await p.$('.modal')) && !(await p.$('.modal .ed-confirm:not([hidden])')));
+  // 본문 스크롤 — 층 닫음
+  await p.click('.ed-scopebox');
+  await p.evaluate(() => { const sc = document.querySelector('.modal .m-scroll'); sc.scrollTop = 0; sc.dispatchEvent(new Event('scroll')); });
+  await p.waitForTimeout(30);
+  check('V-F4 팝업 본문 스크롤 — 층 닫음(고른 것 그대로)', !(await p.$('.ed-scopes')) && (await p.textContent('.ed-scopebox')) === '채움 · 선');
+  // 저장 — 정리한 용도 + base.scopes
+  await p.click('.modal .m-foot button.primary');
+  const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F4 [저장] — scopes ["ALL_FILLS","STROKE_COLOR"](채움 셋 → ALL_FILLS) · base.scopes 피그마 값 그대로 · 이름 · 값 없음 · 저장 중 칸 잠김', JSON.stringify(up.scopes) === '["ALL_FILLS","STROKE_COLOR"]' && JSON.stringify(up.base.scopes) === '["SHAPE_FILL","FRAME_FILL"]' && up.name === undefined && up.values === undefined && (await p.$eval('.ed-scopebox', (e) => e.disabled)), JSON.stringify(up));
+  const usersBefore = (await sent(p, 'FIND_VAR_USERS')).length;
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up.reqId, ok: true, applied: ['scopes'] });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: V4.map((v) => (v.id === 'tx' ? { ...v, scopes: ['STROKE_COLOR', 'ALL_FILLS'] } : v)) });
+  await p.waitForTimeout(40);
+  check('V-F4 저장 응답 뒤 — 새 값으로 요약 "채움 · 선" · 바뀜 표시 없음 · [저장] 잠김 · 쓰인 곳 다시 찾지 않음(용도만)', (await p.textContent('.ed-scopebox')) === '채움 · 선' && !(await p.$eval('.ed-scopebox', (e) => e.classList.contains('changed') || e.disabled)) && (await p.$eval('.modal .m-foot button.primary', (e) => e.disabled || e.getAttribute('aria-disabled') === 'true')) && (await sent(p, 'FIND_VAR_USERS')).length === usersBefore);
+  // 거절
+  await p.click('.ed-scopebox');
+  await p.click('.ed-scopes input[data-scope="EFFECT_COLOR"]');
+  await p.keyboard.press('Escape');
+  await p.click('.modal .m-foot button.primary');
+  const up2 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up2.reqId, ok: false, applied: [], error: { code: 'scopes', message: 'invalid scope' } });
+  await p.waitForTimeout(30);
+  check('V-F4 피그마 거절 — 알림 줄 "피그마가 이 용도를 받지 않아요" · 용도 칸 오류 표시 · 포커스 용도 칸 · 고른 것 그대로', (await p.textContent('.modal .ed-alert')) === '피그마가 이 용도를 받지 않아요' && (await p.$eval('.ed-scopebox', (e) => e.classList.contains('err'))) && (await p.evaluate(() => document.activeElement?.classList.contains('ed-scopebox'))) && (await p.textContent('.ed-scopebox')) === '채움 · 선 · 효과');
+  await p.click('.ed-scopebox');
+  await p.click('.ed-scopes input[data-scope="EFFECT_COLOR"]');
+  check('V-F4 다시 고르면 오류 표시 지움', !(await p.$eval('.ed-scopebox', (e) => e.classList.contains('err'))));
+  await p.keyboard.press('Escape');
+  // 글자 — 빈 용도 · 짧은 목록은 아래로
+  await openDetail('g', 'ff');
+  const ec = await p.$eval('.ed-scopebox', (e) => ({ text: e.textContent, warn: getComputedStyle(e.querySelector('.ed-swarn')).display }));
+  check('V-F4 빈 용도 — 닫힌 칸 ⚠ + "없음 — 어떤 속성에도 안 보여요"', ec.text === '없음 — 어떤 속성에도 안 보여요' && ec.warn !== 'none', JSON.stringify(ec));
+  await p.click('.ed-scopebox');
+  await p.waitForTimeout(30);
+  const sg = await p.evaluate(() => { const L = document.querySelector('.ed-scopes'); const r = L.getBoundingClientRect(); const b = document.querySelector('.ed-scopebox').getBoundingClientRect(); return { down: r.top > b.bottom, up: L.classList.contains('up'), rows: [...L.querySelectorAll('.ed-srow')].map((x) => x.textContent), note: !L.querySelector('.ed-snote').hidden, noteText: L.querySelector('.ed-snote').textContent, h: Math.round(r.height) }; });
+  check('V-F4 글자 층 — 짧은 목록은 아래로(내용 높이 기준) · 모든 속성 · 글자 내용 · 글꼴 · 글꼴 스타일 · 빈 용도 안내 줄', sg.down && !sg.up && JSON.stringify(sg.rows) === JSON.stringify(['모든 속성', '글자 내용', '글꼴', '글꼴 스타일']) && sg.note && sg.noteText === '이 변수는 어떤 속성에도 보이지 않아요' && sg.h < 280, JSON.stringify(sg));
+  await p.click('.ed-scopes input[data-scope="FONT_FAMILY"]');
+  check('V-F4 하나 켜면 안내 줄 · ⚠ 사라짐 · 요약 "글꼴"', (await p.$eval('.ed-snote', (e) => e.hidden)) && (await p.textContent('.ed-scopebox')) === '글꼴');
+  await p.click('.ed-scopes input[data-scope="FONT_FAMILY"]');
+  check('V-F4 다시 모두 끄면 바뀜 아님(처음도 빈 용도) · 안내 줄 다시', !(await p.$eval('.ed-scopebox', (e) => e.classList.contains('changed'))) && !(await p.$eval('.ed-snote', (e) => e.hidden)));
+  await p.keyboard.press('Escape');
+  // 숫자 — 머리 글 "글자" · 15줄 · 층 안 스크롤
+  await openDetail('g', 'sp8');
+  await p.click('.ed-scopebox');
+  await p.waitForTimeout(30);
+  const nm = await p.evaluate(() => { const L = document.querySelector('.ed-scopes'); const b = L.querySelector('.ed-sbody'); return { n: L.querySelectorAll('input[data-scope]').length, head: L.querySelector('.ed-shead')?.textContent, subs: [...L.querySelectorAll('.ed-srow.sub')].map((x) => x.textContent), scroll: b.scrollHeight > b.clientHeight, h: Math.round(L.getBoundingClientRect().height) }; });
+  check('V-F4 숫자 층 — 상자 15 · 머리 글 "글자" 아래 7개 들여쓰기 · 280 이하로 층 안 스크롤', nm.n === 15 && nm.head === '글자' && nm.subs.length === 7 && nm.subs[0] === '글자 내용' && nm.scroll && nm.h <= 280, JSON.stringify(nm));
+  await p.keyboard.press('Escape');
+  // 참거짓 — 칸 없음
+  await openDetail('g', 'bl');
+  const bd = await p.evaluate(() => { const dt = [...document.querySelectorAll('.modal .ed-dl dt')].find((d) => d.textContent === '용도'); return { text: dt.nextElementSibling.textContent, box: !!document.querySelector('.modal .ed-scopebox') }; });
+  check('V-F4 참거짓 — 용도 칸 없이 "참거짓 변수는 용도를 정할 수 없어요"', bd.text === '참거짓 변수는 용도를 정할 수 없어요' && !bd.box, JSON.stringify(bd));
+  await p.close();
+}
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);
