@@ -156,6 +156,17 @@ const VARS = [
   { id: 'tx', name: 'color/text/default', collectionId: 's', type: 'COLOR', values: { l: { kind: 'alias', aliasId: 'g9', aliasName: 'color/gray/900' }, d: { kind: 'alias', aliasId: 'g0', aliasName: 'color/gray/0' } }, scopes: [], description: '' },
 ];
 const usageResult = (reqId, usage, extra = {}) => ({ type: 'USAGE_RESULT', reqId, usage, libraryVars: [], deleted: { count: 0, nodeIds: [] }, scanned: 40, ...extra });
+/** 알약 탭 모양(VF-D36) — 고른 탭 바탕 · 글이 color-primary · color-text-on-primary인지, 고르지 않은 탭 바탕 없음, 줄 아래 선 없음. */
+const pillLook = (p, bar) => p.evaluate((bar) => {
+  const tok = (v, prop) => { const d = document.createElement('div'); d.style[prop] = `var(${v})`; document.body.appendChild(d); const c = getComputedStyle(d)[prop]; d.remove(); return c; };
+  const el = document.querySelector(bar);
+  const tabs = [...el.querySelectorAll('[role="tab"]:not([hidden])')];
+  const sel = tabs.find((x) => x.getAttribute('aria-selected') === 'true');
+  const other = tabs.find((x) => x.getAttribute('aria-selected') !== 'true');
+  const cs = getComputedStyle(sel);
+  return { selBg: cs.backgroundColor === tok('--color-primary', 'backgroundColor'), selFg: cs.color === tok('--color-text-on-primary', 'color'), selN: sel.querySelector('.n') ? getComputedStyle(sel.querySelector('.n')).color === tok('--color-text-on-primary', 'color') : true, otherBg: other ? getComputedStyle(other).backgroundColor : null, round: parseFloat(cs.borderTopLeftRadius) >= 14, h: Math.round(sel.getBoundingClientRect().height), line: getComputedStyle(el).borderBottomWidth };
+}, bar);
+const pillOk = (l) => l.selBg && l.selFg && l.selN && (l.otherBg === null || l.otherBg === 'rgba(0, 0, 0, 0)') && l.round && l.h === 28 && l.line === '0px';
 /* 만들기 카드(IA v4 §4.1 상태 6 · B.18) — 카드가 보낸 추출 · 미리보기에 답한다. */
 const MC_TOKENS = [
   // freeBy = 그 값의 빈 자리 수(용도 묶음별 — 연결 찾기가 자리로 모으는 것과 같은 것). 값 줄의 "{n}곳"과 버튼의 p가 이 수다(ia-v4 §2.9 S2-P7)
@@ -1658,6 +1669,8 @@ async function saveAndGet(p) {
     { name: 'font-size/14', category: 'fontSize', value: 14, sources: ['fontSize'], count: 3 },
   ] });
   await p.waitForTimeout(50);
+  const mpl = await pillLook(p, '#makeTabs');
+  check('VF-D36 만들기 화면 탭 알약 — 고른 탭 검은 채움 · 흰 글 · 고르지 않은 탭 바탕 없음 · 높이 28 · 줄 아래 선 없음', pillOk(mpl), JSON.stringify(mpl));
   const pv = (await sent(p, 'CREATE_TOKENS')).at(-1);
   check('TR-D1 만들기 트리 머리 줄 — 띠 없음 · 위 선(첫 머리 0)', await p.$$eval('#makeTree .tr-head', (e) => e.length > 0 && e.every((h, i) => !h.classList.contains('tr-group') && getComputedStyle(h).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(h).borderTopWidth === (i === 0 ? '0px' : '1px'))));
   check('17 만들 수 미리보기 — preview · reqId · 켠 줄만(글자 종류는 기본 끔)', pv?.preview === true && typeof pv.reqId === 'number' && JSON.stringify(pv.tokens.map((x) => x.name)) === JSON.stringify(['spacing/16', 'spacing/8']), JSON.stringify(pv?.tokens?.map((x) => x.name)));
@@ -2740,6 +2753,12 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     return { label: tl?.getAttribute('aria-label'), tabs: tabs.map((x) => [x.textContent, x.getAttribute('aria-selected'), x.tabIndex]), propsHidden: document.querySelector('#edPanelProps')?.hidden, usesHidden: document.querySelector('#edPanelUses')?.hidden, usesRow: [...document.querySelectorAll('.modal .ed-dl dt')].some((d) => d.textContent === '쓰인 곳'), h: Math.round(document.querySelector('.modal').getBoundingClientRect().height), sticky: getComputedStyle(tl).position };
   });
   check('VF-D35 탭 둘 — [속성] · [쓰인 곳 2](수 = places) · 처음 [속성] · 정지점 하나 · 정의 목록에 쓰인 곳 줄 없음 · 탭 줄 고정 안 함 · aria-label "변수 정보"', JSON.stringify(t0.tabs) === JSON.stringify([['속성', 'true', 0], ['쓰인 곳2', 'false', -1]]) && t0.propsHidden === false && t0.usesHidden === true && !t0.usesRow && t0.sticky !== 'sticky' && t0.label === '변수 정보', JSON.stringify(t0));
+  const pl = await pillLook(p, '.modal .ed-tabs');
+  check('VF-D36 상세 팝업 탭 알약 — 고른 탭 검은 채움 · 흰 글 · 수 흰색 · 고르지 않은 탭 바탕 없음 · 높이 28 · 둥근 끝 · 줄 아래 선 없음', pillOk(pl), JSON.stringify(pl));
+  await p.hover('#edTabProps');
+  const ph = await pillLook(p, '.modal .ed-tabs');
+  check('VF-D36 고른 탭에 마우스를 올려도 검은 채움 · 흰 글 그대로', ph.selBg && ph.selFg, JSON.stringify(ph));
+  await p.mouse.move(0, 0);
   const lay = await p.evaluate(() => {
     const sc = document.querySelector('.modal .m-scroll');
     const go = document.querySelector('.modal .ed-go');
