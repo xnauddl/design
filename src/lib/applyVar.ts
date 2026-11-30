@@ -5,7 +5,7 @@
    target("다른 곳에 연결")이 있으면 그 속성만 — 없으면 건너뛴다(다른 속성으로 가지 않는다).
    applied · skipped = 레이어 수. 사유 코드는 SKIP_REASONS.
    ============================================================ */
-import { varKind, targetAllowed, type ApplyTarget, type VarKind, APPLY_TARGETS } from './varKind';
+import { varKind, targetAllowed, nameWord, strokeDirOf, type ApplyTarget, type VarKind, APPLY_TARGETS } from './varKind';
 import { fillScopesFor } from './scopes';
 
 /**
@@ -288,7 +288,6 @@ function textProp(field: string): Prop {
 }
 
 /* ---------- 속성 목록 ---------- */
-const DIRS = ['top', 'right', 'bottom', 'left'];
 const PADDING: Record<string, readonly string[]> = {
   padding: ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'],
   'padding-x': ['paddingLeft', 'paddingRight'],
@@ -299,6 +298,9 @@ const PADDING: Record<string, readonly string[]> = {
   'padding-left': ['paddingLeft'],
 };
 const wraps = (node: SceneNode): boolean => (node as AnyNode).layoutWrap === 'WRAP';
+/** 간격 · 반경 이름 말(VF-D22 — nameWord). */
+const GAP_WORDS = [...Object.keys(PADDING), 'gap', 'row-gap', 'column-gap'];
+const RADIUS_WORDS = Object.keys(CORNER_FIELD).flatMap((c) => [c, `radius-${c}`]);
 
 function lastSeg(name: string): string {
   const segs = name.split('/').map((s) => s.trim().toLowerCase());
@@ -322,21 +324,27 @@ function propsFor(kind: VarKind, v: Variable, node: SceneNode): Prop[] {
     case 'color':
       return [fillProp(node.type === 'TEXT'), strokeColorProp, shadowProp];
     case 'gap': {
-      if (PADDING[last]) {
-        const f = PADDING[last];
+      // 끝 마디가 말 그대로거나 말 + `-꼬리`(VF-D22 — `padding-bottom-xl` → 아래 여백, 가장 긴 말 먼저)
+      const w = nameWord(last, GAP_WORDS);
+      if (w && PADDING[w]) {
+        const f = PADDING[w];
         return [gapProp(() => f)];
       }
-      if (last === 'row-gap') return [gapProp((n) => [wraps(n) ? 'counterAxisSpacing' : 'itemSpacing'])];
+      if (w === 'row-gap') return [gapProp((n) => [wraps(n) ? 'counterAxisSpacing' : 'itemSpacing'])];
       return [gapProp(() => ['itemSpacing'])];
     }
     case 'radius': {
-      const corner = Object.keys(CORNER_FIELD).find((c) => last === `radius-${c}`);
+      // `{모서리}`(플러그인 이름 `radius/top-left`) 또는 `radius-{모서리}`, 꼬리 허용(VF-D22)
+      const w = nameWord(last, RADIUS_WORDS);
+      const corner = w ? w.replace(/^radius-/, '') : null;
       return [radiusProp(corner ? [CORNER_FIELD[corner]] : ALL_CORNERS)];
     }
-    case 'size':
-      return [sizeProp(last === 'width' ? ['width'] : last === 'height' ? ['height'] : ['width', 'height'])];
+    case 'size': {
+      const w = nameWord(last, ['width', 'height']);
+      return [sizeProp(w === 'width' ? ['width'] : w === 'height' ? ['height'] : ['width', 'height'])];
+    }
     case 'stroke': {
-      const dir = DIRS.find((d) => last.endsWith(`-${d}`));
+      const dir = strokeDirOf(last); // `{방향}` · `…-{방향}` + 꼬리(VF-D22)
       return [strokeWeightProp(dir ? SIDE_WEIGHT[dir] : 'strokeWeight')];
     }
     case 'opacity':

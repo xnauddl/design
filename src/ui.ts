@@ -14,7 +14,7 @@ import { extractSignedToken, pickInstanceId, type VerifyResult } from './lib/lic
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
 import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
 import { exportHasTokens, exportStatusTail, cssVarName, type ExportFormat } from './lib/exporters';
-import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
+import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
 import { icon } from './ui/icons';
@@ -5871,6 +5871,7 @@ function varTableEl(col: VarCollection, groups: { path: string; rows: VarRow[] }
   hn.className = 'vf-c vf-n';
   hn.setAttribute('role', 'columnheader');
   hn.textContent = t('list.colName');
+  hn.appendChild(colGripEl()); // 이름 열 폭 끌기(V-F2 VF-D21)
   const hm = document.createElement('div');
   hm.className = 'vf-ms';
   for (const m of modes) {
@@ -5916,12 +5917,49 @@ function varTableEl(col: VarCollection, groups: { path: string; rows: VarRow[] }
   return wrap;
 }
 /** 열 폭(VF-D2d · tableColWidths) — 목록 폭이 바뀔 때(창 크기 · 세로 스크롤 막대)도 다시. */
+/** 사용자가 끈 이름 열 폭(V-F2 VF-D21) — 목록의 모든 표에 같은 폭. 기억하지 않는다(플러그인을 다시 열면 기본). */
+let nameColW: number | null = null;
+/** 이름 머리 칸 안쪽 오른쪽 8의 끌기 손잡이 — 포인터 전용(키보드 조절 없음 · aria-hidden). 포인터를 붙잡아 창 밖에서도 받는다. */
+function colGripEl(): HTMLElement {
+  const g = document.createElement('div');
+  g.className = 'vf-grip';
+  g.setAttribute('aria-hidden', 'true');
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const head = g.parentElement as HTMLElement;
+    const x0 = e.clientX;
+    const w0 = head.getBoundingClientRect().width;
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('dragging');
+    document.body.classList.add('col-resizing');
+    const move = (ev: PointerEvent): void => {
+      nameColW = clampNameW(w0 + ev.clientX - x0, $('varTree').clientWidth);
+      sizeVarTables();
+    };
+    const end = (): void => {
+      g.classList.remove('dragging');
+      document.body.classList.remove('col-resizing');
+      g.removeEventListener('pointermove', move);
+      g.removeEventListener('pointerup', end);
+      g.removeEventListener('pointercancel', end);
+      g.removeEventListener('lostpointercapture', end);
+    };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end); // 붙잡기를 잃거나 취소되면 마지막 폭에서 끝(되돌리지 않음)
+    g.addEventListener('lostpointercapture', end);
+  });
+  g.addEventListener('click', (e) => e.stopPropagation()); // 끌기 뒤 클릭이 다른 동작으로 이어지지 않게
+  return g;
+}
 function sizeVarTables(): void {
   const tree = $('varTree');
   const w = tree.clientWidth;
   if (!w) return;
   for (const tb of Array.from(tree.querySelectorAll<HTMLElement>('.vf-tbl'))) {
-    const cw = tableColWidths(w, Number(tb.dataset.modes) || 1);
+    const cw = tableColWidths(w, Number(tb.dataset.modes) || 1, nameColW);
     tb.style.setProperty('--vf-name', `${cw.name}px`);
     tb.style.setProperty('--vf-val', `${cw.val}px`);
     tb.classList.toggle('scroll', cw.scroll);

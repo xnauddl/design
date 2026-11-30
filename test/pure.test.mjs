@@ -3219,3 +3219,25 @@ test('S-2 SC-D46 withoutLibGroups — 라이브러리 같은 값 묶음의 몫�
   const old = { name: 'color/blue/500', category: 'color', value: '#3B82F6', freeBy: { [F]: 10 }, uses: [{ name: 'color/background', count: 10 }] };
   assert.equal(withoutLibGroups([old], libs)[0], old);
 });
+
+/* ---------- V-F2 VF-D21 · VF-D22 ---------- */
+test('V-F2 tableColWidths(nameW) — 끈 폭 · 최소 80 · 최대 W − 88 · 값 최소 88', async () => {
+  const { tableColWidths, clampNameW } = await import('../dist/pure.mjs');
+  assert.deepEqual(tableColWidths(392, 2, 196), { name: 196, val: 98, scroll: false });
+  assert.deepEqual(tableColWidths(392, 1, 196), { name: 196, val: 196, scroll: false }, '1모드도 끈 폭');
+  assert.deepEqual(tableColWidths(392, 2, 20), { name: 80, val: 156, scroll: false }, '최소 80');
+  assert.deepEqual(tableColWidths(392, 2, 999), { name: 304, val: 88, scroll: true }, '최대 W − 88 — 값 열이 모자라면 가로 스크롤');
+  assert.deepEqual(tableColWidths(392, 2, null), tableColWidths(392, 2), '없으면 기본');
+  assert.equal(clampNameW(150.4, 392), 150);
+});
+test('V-F2 nameWord · strokeDirOf — 말 또는 말 + -꼬리 · 가장 긴 말 먼저(VF-D22)', async () => {
+  const { nameWord, strokeDirOf } = await import('../dist/pure.mjs');
+  const GAP = ['padding', 'padding-x', 'padding-y', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'gap', 'row-gap', 'column-gap'];
+  const cases = { 'padding-bottom-xl': 'padding-bottom', 'padding-bottom-2': 'padding-bottom', 'padding-bottom': 'padding-bottom', 'padding-x-lg': 'padding-x', 'padding-xl': 'padding', 'padding-xs': 'padding', 'padding-y': 'padding-y', 'gap-lg': 'gap', 'row-gap-sm': 'row-gap', '16': null, 'paddingx': null };
+  for (const [last, want] of Object.entries(cases)) assert.equal(nameWord(last, GAP), want, last);
+  const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+  const RAD = CORNERS.flatMap((c) => [c, `radius-${c}`]);
+  for (const [last, want] of Object.entries({ 'top-left': 'top-left', 'top-left-lg': 'top-left', 'radius-top-left-lg': 'radius-top-left', 'radius-top-left': 'radius-top-left', 'default': null, 'lg': null })) assert.equal(nameWord(last, RAD), want, last);
+  for (const [last, want] of Object.entries({ 'width-lg': 'width', width: 'width', height: 'height', 'icon-md': null })) assert.equal(nameWord(last, ['width', 'height']), want, last);
+  for (const [last, want] of Object.entries({ top: 'top', 'top-sm': 'top', 'stroke-width-top-sm': 'top', 'stroke-width-top': 'top', 'border-left': 'left', default: null, 'stroke-width': null, md: null })) assert.equal(strokeDirOf(last), want, last);
+});

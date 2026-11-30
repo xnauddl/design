@@ -783,6 +783,53 @@ const reenter = (p) => p.evaluate(() => {
   await p.close();
 }
 {
+  // V-F2 이름 열 끌기(VF-D21) — 포인터 전용 · 모든 표 같은 폭 · 80 ~ 목록 폭 − 88
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(60);
+  const nameW = () => p.$$eval('#varTree .vf-tbl', (ts) => ts.map((t) => Math.round(t.querySelector('.vf-head > .vf-n').getBoundingClientRect().width)));
+  const g0 = await p.$eval('#varTree .vf-grip', (e) => ({ hidden: e.getAttribute('aria-hidden'), tab: e.getAttribute('tabindex'), w: Math.round(e.getBoundingClientRect().width), cur: getComputedStyle(e).cursor }));
+  check('V-F2 손잡이 — 머리 이름 칸 안 폭 8 · col-resize · aria-hidden · Tab 정지점 아님', g0.hidden === 'true' && g0.tab === null && g0.w === 8 && g0.cur === 'col-resize', JSON.stringify(g0));
+  const [w0] = await nameW();
+  const drag = async (dx) => {
+    const r = await p.$eval('#varTree .vf-grip', (e) => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    await p.mouse.move(r.x, r.y);
+    await p.mouse.down();
+    await p.mouse.move(r.x + dx / 2, r.y, { steps: 3 });
+    await p.mouse.move(r.x + dx, r.y, { steps: 3 });
+    await p.mouse.up();
+    await p.waitForTimeout(40);
+  };
+  await drag(80);
+  const w1 = await nameW();
+  check('V-F2 끌면 이름 열 +80 · 값 열은 남는 폭', w1.every((w) => w === w0 + 80), JSON.stringify({ w0, w1 }));
+  const treeW = await p.$eval('#varTree', (e) => e.clientWidth);
+  await drag(2000);
+  check('V-F2 최대 = 목록 폭 − 88', (await nameW()).every((w) => w === treeW - 88), JSON.stringify(await nameW()));
+  await drag(-3000);
+  check('V-F2 최소 80', (await nameW()).every((w) => w === 80), JSON.stringify(await nameW()));
+  check('V-F2 끌기 뒤 칸 편집 창 · 연결 없음', (await p.$('.vf-ced')) === null && (await count(p, 'APPLY_VARIABLE')) === 0);
+  // 다른 컬렉션 · 검색 중 여러 표도 같은 폭
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(40);
+  check('V-F2 컬렉션을 바꿔도 같은 폭(세션 동안)', (await nameW()).every((w) => w === 80));
+  await p.fill('#varSearch', 'color');
+  await p.waitForTimeout(60);
+  const ws = await nameW();
+  check('V-F2 검색 중 여러 표 모두 같은 폭', ws.length > 1 && ws.every((w) => w === 80), JSON.stringify(ws));
+  await p.fill('#varSearch', '');
+  await p.waitForTimeout(40);
+  // 칸 편집 창이 열려 있으면 첫 누름은 바깥 누름
+  await p.click('#varTree .vf-v[data-key]');
+  await p.waitForTimeout(60);
+  const had = (await p.$('.vf-ced')) !== null;
+  await drag(60);
+  check('V-F2 칸 편집 창이 열린 채 손잡이 첫 누름 → 창만 닫힘 · 폭 그대로', had && (await p.$('.vf-ced')) === null && (await nameW()).every((w) => w === 80), JSON.stringify(await nameW()));
+  await p.close();
+}
+{
   // 510에서 아래 버튼 줄이 스크롤해도 보임(§2.5 · §4.2 아래 고정) + §8 목록 높이 실측
   const p = await open(560, 'select');
   await openSel(p);

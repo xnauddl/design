@@ -127,6 +127,22 @@ export function targetAllowed(scopes: readonly string[], target: ApplyTarget): b
   return TARGET_SCOPES[target].some((s) => ex.has(s));
 }
 
+/**
+ * 이름 끝 마디의 말(ia-v4 §4.6 "변수 탭 — V-F2" VF-D22) — 끝 마디가 그 말과 같거나 그 말 + `-` + 꼬리면 맞음.
+ * 여러 말이 맞으면 가장 긴 말(`padding-bottom-xl` → `padding-bottom`, `padding-xl` → `padding` — `padding-x`는 뒤가 `-`가 아니라 아님).
+ */
+export function nameWord(last: string, words: readonly string[]): string | null {
+  let best: string | null = null;
+  for (const w of words) if ((last === w || last.startsWith(`${w}-`)) && (!best || w.length > best.length)) best = w;
+  return best;
+}
+const DIR_RE = /(?:^|-)(top|right|bottom|left)(?:-|$)/;
+/** 선 두께 방향(VF-D22) — 끝 마디가 `{방향}`이거나 `…-{방향}`, 그 뒤에 `-꼬리`가 붙어도(`top` · `top-sm` · `stroke-width-top-sm`). */
+export function strokeDirOf(last: string): 'top' | 'right' | 'bottom' | 'left' | null {
+  const m = DIR_RE.exec(last);
+  return m ? (m[1] as 'top' | 'right' | 'bottom' | 'left') : null;
+}
+
 /** 직접 만든 변수 표시(§4.9). */
 export const MANUAL_KEY = 'dsl.manual';
 

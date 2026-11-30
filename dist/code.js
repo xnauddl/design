@@ -2290,6 +2290,16 @@
     const ex = expand(scopes);
     return TARGET_SCOPES[target].some((s) => ex.has(s));
   }
+  function nameWord(last, words) {
+    let best = null;
+    for (const w of words) if ((last === w || last.startsWith(`${w}-`)) && (!best || w.length > best.length)) best = w;
+    return best;
+  }
+  var DIR_RE = /(?:^|-)(top|right|bottom|left)(?:-|$)/;
+  function strokeDirOf(last) {
+    const m = DIR_RE.exec(last);
+    return m ? m[1] : null;
+  }
   var MANUAL_KEY = "dsl.manual";
   function duplicateName(name, taken) {
     const base = `${name}-copy`;
@@ -6945,7 +6955,6 @@
       }
     };
   }
-  var DIRS2 = ["top", "right", "bottom", "left"];
   var PADDING2 = {
     padding: ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"],
     "padding-x": ["paddingLeft", "paddingRight"],
@@ -6956,6 +6965,8 @@
     "padding-left": ["paddingLeft"]
   };
   var wraps = (node) => node.layoutWrap === "WRAP";
+  var GAP_WORDS = [...Object.keys(PADDING2), "gap", "row-gap", "column-gap"];
+  var RADIUS_WORDS = Object.keys(CORNER_FIELD).flatMap((c) => [c, `radius-${c}`]);
   function lastSeg(name) {
     var _a;
     const segs = name.split("/").map((s) => s.trim().toLowerCase());
@@ -6976,21 +6987,25 @@
       case "color":
         return [fillProp(node.type === "TEXT"), strokeColorProp, shadowProp];
       case "gap": {
-        if (PADDING2[last]) {
-          const f = PADDING2[last];
+        const w = nameWord(last, GAP_WORDS);
+        if (w && PADDING2[w]) {
+          const f = PADDING2[w];
           return [gapProp(() => f)];
         }
-        if (last === "row-gap") return [gapProp((n) => [wraps(n) ? "counterAxisSpacing" : "itemSpacing"])];
+        if (w === "row-gap") return [gapProp((n) => [wraps(n) ? "counterAxisSpacing" : "itemSpacing"])];
         return [gapProp(() => ["itemSpacing"])];
       }
       case "radius": {
-        const corner = Object.keys(CORNER_FIELD).find((c) => last === `radius-${c}`);
+        const w = nameWord(last, RADIUS_WORDS);
+        const corner = w ? w.replace(/^radius-/, "") : null;
         return [radiusProp(corner ? [CORNER_FIELD[corner]] : ALL_CORNERS)];
       }
-      case "size":
-        return [sizeProp(last === "width" ? ["width"] : last === "height" ? ["height"] : ["width", "height"])];
+      case "size": {
+        const w = nameWord(last, ["width", "height"]);
+        return [sizeProp(w === "width" ? ["width"] : w === "height" ? ["height"] : ["width", "height"])];
+      }
       case "stroke": {
-        const dir = DIRS2.find((d) => last.endsWith(`-${d}`));
+        const dir = strokeDirOf(last);
         return [strokeWeightProp(dir ? SIDE_WEIGHT[dir] : "strokeWeight")];
       }
       case "opacity":

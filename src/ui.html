@@ -742,6 +742,11 @@
     .vf-v { width: var(--vf-val); border-left: 1px solid var(--color-border-default); }
     .vf-ms { display: flex; flex: none; }
     .vf-head > .vf-n { position: relative; z-index: var(--z-raised); background: var(--color-surface-primary); }
+    /* 이름 열 폭 끌기(V-F2 VF-D21) — 머리 이름 칸 안쪽 오른쪽 8, 올리거나 끄는 동안 경계선 2px */
+    .vf-grip { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; touch-action: none; }
+    .vf-grip::after { content: ''; position: absolute; top: 0; right: 0; width: 2px; height: 100%; background: transparent; }
+    .vf-grip:hover::after, .vf-grip.dragging::after { background: var(--color-border-strong); }
+    body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
     .vf-head .t { overflow: hidden; text-overflow: ellipsis; }
     .vf-def { font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); font-size: var(--font-size-xs); }
     .vf-body { overflow-x: hidden; }

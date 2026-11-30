@@ -1362,6 +1362,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-v { width: var(--vf-val); border-left: 1px solid var(--color-border-default); }
     .vf-ms { display: flex; flex: none; }
     .vf-head > .vf-n { position: relative; z-index: var(--z-raised); background: var(--color-surface-primary); }
+    /* 이름 열 폭 끌기(V-F2 VF-D21) — 머리 이름 칸 안쪽 오른쪽 8, 올리거나 끄는 동안 경계선 2px */
+    .vf-grip { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; touch-action: none; }
+    .vf-grip::after { content: ''; position: absolute; top: 0; right: 0; width: 2px; height: 100%; background: transparent; }
+    .vf-grip:hover::after, .vf-grip.dragging::after { background: var(--color-border-strong); }
+    body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
     .vf-head .t { overflow: hidden; text-overflow: ellipsis; }
     .vf-def { font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); font-size: var(--font-size-xs); }
     .vf-body { overflow-x: hidden; }
@@ -4822,14 +4827,15 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var TABLE_NAME_W = 112;
   var TABLE_VAL_MIN = 88;
-  function tableColWidths(w, modes) {
+  var TABLE_NAME_MIN = 80;
+  function tableColWidths(w, modes, nameW) {
     const n = Math.max(1, modes);
-    if (n === 1) {
-      const name = Math.round(w * 0.45);
-      return { name, val: w - name, scroll: false };
-    }
-    const fit = (w - TABLE_NAME_W) / n;
-    return fit >= TABLE_VAL_MIN ? { name: TABLE_NAME_W, val: fit, scroll: false } : { name: TABLE_NAME_W, val: TABLE_VAL_MIN, scroll: true };
+    const name = nameW != null ? clampNameW(nameW, w) : n === 1 ? Math.round(w * 0.45) : TABLE_NAME_W;
+    const fit = (w - name) / n;
+    return fit >= TABLE_VAL_MIN ? { name, val: fit, scroll: false } : { name, val: TABLE_VAL_MIN, scroll: true };
+  }
+  function clampNameW(nameW, w) {
+    return Math.round(Math.max(TABLE_NAME_MIN, Math.min(nameW, w - TABLE_VAL_MIN)));
   }
   function resolveForMode(cell, startColId, modeId, cols, vars, libVars2, maxDepth = 8) {
     var _a3, _b, _c, _d, _e, _f, _g;
@@ -10803,6 +10809,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     hn.className = "vf-c vf-n";
     hn.setAttribute("role", "columnheader");
     hn.textContent = t("list.colName");
+    hn.appendChild(colGripEl());
     const hm = document.createElement("div");
     hm.className = "vf-ms";
     for (const m of modes) {
@@ -10847,12 +10854,47 @@ button.ds-tag { border: 0; cursor: pointer; }
     wrap.append(head, body);
     return wrap;
   }
+  var nameColW = null;
+  function colGripEl() {
+    const g = document.createElement("div");
+    g.className = "vf-grip";
+    g.setAttribute("aria-hidden", "true");
+    g.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const head = g.parentElement;
+      const x0 = e.clientX;
+      const w0 = head.getBoundingClientRect().width;
+      g.setPointerCapture(e.pointerId);
+      g.classList.add("dragging");
+      document.body.classList.add("col-resizing");
+      const move = (ev) => {
+        nameColW = clampNameW(w0 + ev.clientX - x0, $("varTree").clientWidth);
+        sizeVarTables();
+      };
+      const end = () => {
+        g.classList.remove("dragging");
+        document.body.classList.remove("col-resizing");
+        g.removeEventListener("pointermove", move);
+        g.removeEventListener("pointerup", end);
+        g.removeEventListener("pointercancel", end);
+        g.removeEventListener("lostpointercapture", end);
+      };
+      g.addEventListener("pointermove", move);
+      g.addEventListener("pointerup", end);
+      g.addEventListener("pointercancel", end);
+      g.addEventListener("lostpointercapture", end);
+    });
+    g.addEventListener("click", (e) => e.stopPropagation());
+    return g;
+  }
   function sizeVarTables() {
     const tree = $("varTree");
     const w = tree.clientWidth;
     if (!w) return;
     for (const tb of Array.from(tree.querySelectorAll(".vf-tbl"))) {
-      const cw = tableColWidths(w, Number(tb.dataset.modes) || 1);
+      const cw = tableColWidths(w, Number(tb.dataset.modes) || 1, nameColW);
       tb.style.setProperty("--vf-name", `${cw.name}px`);
       tb.style.setProperty("--vf-val", `${cw.val}px`);
       tb.classList.toggle("scroll", cw.scroll);
