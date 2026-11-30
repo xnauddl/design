@@ -10,7 +10,7 @@ import { hexToOklch } from './color';
 import { LOW_CHROMA } from './palette';
 import { VECTOR_TYPES } from './nodePaint';
 import { colorKey } from './tokens';
-import { classifyColor } from './colorName';
+import { classifyColor, hueName } from './colorName';
 
 /** 주인으로 쓰지 않는 구조 폴백 역할(12.3 ①). */
 const STRUCTURAL = new Set(['container', 'wrapper', 'stack-x', 'stack-y', 'shape', 'group', 'content', 'body', 'row', 'text-group', 'media']); // 세분화 1차 역할 · 오토레이아웃 묶음(12.12 N-D6)도 주인 아님(ia-v4 §4.4)
@@ -180,6 +180,49 @@ export function colorSlotKey(hex: string, bg?: BgKind, alpha?: number): string {
 /** inverse가 있는 쓰임(배경 위에 놓이는 색). */
 const INVERSE_USES = new Set(['text', 'icon', 'border']);
 
+/* ---------- 상태 이름 (12.13 SN-1) ---------- */
+
+/** 상태 이름 — 기본 이름 `color/{쓰임}/{상태}`. */
+export const STATUS_WORDS = ['success', 'warning', 'danger', 'info'] as const;
+export type StatusWord = (typeof STATUS_WORDS)[number];
+/** 색상 이름 → 상태(SN-D2). indigo · purple · pink는 상태가 아니다. */
+const STATUS_OF_HUE: Readonly<Record<string, StatusWord>> = { red: 'danger', orange: 'warning', yellow: 'warning', green: 'success', teal: 'success', blue: 'info' };
+/** 상태로 보는 가장 옅은 색기(DK-D21 회색 경계와 같음). */
+export const STATUS_MIN_C = 0.008;
+
+/** 색 하나의 상태(SN-D2 · SN-D3 · SN-D7) — 밝기와 상관없이 C ≥ 0.008이고 색상 이름이 표에 있고 브랜드 색상 이름과 다르면. 아니면 null. */
+export function statusOf(hex: string, brandHue?: string | null): StatusWord | null {
+  const o = hexToOklch(hex.split('@')[0]);
+  if (o.c < STATUS_MIN_C) return null;
+  const h = hueName(o.h);
+  if (brandHue && h === brandHue) return null;
+  return STATUS_OF_HUE[h] ?? null;
+}
+/** 상태를 보는 쓰임인가(SN-D1 — shadow 제외). 쓰임을 모르면 본다. */
+const statusUse = (use?: string): boolean => use !== 'shadow';
+
+/** 브랜드 셈(SN-D8) — hex별 곳 수에서 C ≥ `LOW_CHROMA`인 색 중 곳 수 첫 값(같으면 hex 순). 없으면 undefined. */
+export function brandPickOf(counts: Iterable<readonly [string, number]>): string | undefined {
+  let best: { hex: string; count: number } | undefined;
+  for (const [raw, count] of counts) {
+    const hex = raw.split('@')[0].toLowerCase();
+    if (!(count > 0) || hexToOklch(hex).c < LOW_CHROMA) continue;
+    if (!best || count > best.count || (count === best.count && hex < best.hex)) best = { hex, count };
+  }
+  return best?.hex;
+}
+/**
+ * 브랜드 색상 이름(SN-D4 · SN-D8) — 파일 `color/background/brand` 값이 읽히고 C ≥ `LOW_CHROMA`면 그 색, 아니면 브랜드 셈의 hex(`brandPickOf`), 없으면 undefined(브랜드 없음).
+ */
+export function brandHueOf(fileBrandHex: string | undefined, pickHex: string | undefined): string | undefined {
+  for (const raw of [fileBrandHex, pickHex]) {
+    if (!raw) continue;
+    const o = hexToOklch(raw.split('@')[0]);
+    if (o.c >= LOW_CHROMA) return hueName(o.h);
+  }
+  return undefined;
+}
+
 const byCountThenHex = (a: { hex: string; count: number }, b: { hex: string; count: number }): number =>
   b.count - a.count || (a.hex < b.hex ? -1 : a.hex > b.hex ? 1 : 0);
 
@@ -197,12 +240,13 @@ const byCountThenHex = (a: { hex: string; count: number }, b: { hex: string; cou
  * background = 불투명 무채색 중 가장 밝은 색(OKLCH L 최대), text · icon = 불투명 무채색 중 가장 진한 색(L 최소) — 같으면 곳 수 · hex 순.
  * 그 밖의 쓰임(border · shadow · 모름)이나 불투명 무채색이 없으면 hex별 곳 수 합이 가장 많은 색(같으면 hex 순). 12.5 사다리의 기준.
  */
-export function colorRoleRef(colors: readonly ColorCount[], existingDefaultHex?: string, use?: string): string | undefined {
+export function colorRoleRef(colors: readonly ColorCount[], existingDefaultHex?: string, use?: string, brandHue?: string | null): string | undefined {
   if (existingDefaultHex) return existingDefaultHex.split('@')[0].toLowerCase();
   const totals = new Map<string, number>();
   const opaque = new Set<string>(); // 불투명(투명도 1)으로 쓰인 hex
   for (const c of colors) {
     const hex = c.hex.toLowerCase();
+    if (statusUse(use) && statusOf(hex, brandHue)) continue; // 상태 색은 기준색 후보가 아니다(12.13) — 남는 색이 없으면 기준색 없음
     totals.set(hex, (totals.get(hex) ?? 0) + c.count);
     if (c.alpha == null || c.alpha >= 1) opaque.add(hex);
   }
@@ -217,14 +261,13 @@ export function colorRoleRef(colors: readonly ColorCount[], existingDefaultHex?:
   return all.sort(byCountThenHex)[0]?.hex;
 }
 
-export function colorRoleBases(colors: readonly ColorCount[], existingDefaultHex?: string, use?: string): Map<string, string> {
+export function colorRoleBases(colors: readonly ColorCount[], existingDefaultHex?: string, use?: string, brandHue?: string | null): Map<string, string> {
   const out = new Map<string, string>();
-  const refHex = colorRoleRef(colors, existingDefaultHex, use);
-  if (!refHex) return out;
-  const ref = hexToOklch(refHex);
-  const refDark = ref.l < 0.35;
-  const refExtreme = refDark || ref.l >= 0.85;
-  const sameSide: BgKind = ref.l < 0.5 ? 'dark' : 'light';
+  const refHex = colorRoleRef(colors, existingDefaultHex, use, brandHue);
+  const ref = refHex ? hexToOklch(refHex) : undefined;
+  const refDark = !!ref && ref.l < 0.35;
+  const refExtreme = !!ref && (refDark || ref.l >= 0.85);
+  const sameSide: BgKind = ref && ref.l < 0.5 ? 'dark' : 'light';
   const inverseUse = use == null || INVERSE_USES.has(use);
   for (const c of colors) {
     const hex = c.hex.toLowerCase();
@@ -235,10 +278,16 @@ export function colorRoleBases(colors: readonly ColorCount[], existingDefaultHex
     }
     const o = hexToOklch(hex);
     const opposite = refDark ? o.l >= 0.85 : o.l < 0.35;
-    if (inverseUse && refExtreme && opposite && c.bg && (c.bg === 'chroma' || c.bg === sameSide)) {
+    if (ref && inverseUse && refExtreme && opposite && c.bg && (c.bg === 'chroma' || c.bg === sameSide)) {
       out.set(key, 'inverse');
       continue;
     }
+    const st = statusUse(use) ? statusOf(hex, brandHue) : null; // 상태(12.13) — inverse 다음, brand 앞
+    if (st) {
+      out.set(key, st);
+      continue;
+    }
+    if (!ref) continue; // 기준색 없음(상태 색만 있는 쓰임) — 여기 오는 색은 없다
     if (o.c >= LOW_CHROMA) {
       out.set(key, 'brand');
       continue;
@@ -255,7 +304,7 @@ export function colorRoleBases(colors: readonly ColorCount[], existingDefaultHex
  * plain = 크기 없는 값(글꼴 · `radius/full` — 12.12 N-D5), chroma = `…/brand`,
  * ladder = `…/subtle` · `…/strong`, inverse = `…/inverse`, default = `…/default`.
  */
-export type NameKind = 'number' | 'leading' | 'plain' | 'chroma' | 'ladder' | 'inverse' | 'default';
+export type NameKind = 'number' | 'leading' | 'plain' | 'chroma' | 'ladder' | 'inverse' | 'status' | 'default';
 
 /** 기본 이름 · 값 모양으로 종류를 정한다. */
 export function nameKindOf(base: string, value: string): NameKind {
@@ -264,6 +313,7 @@ export function nameKindOf(base: string, value: string): NameKind {
     if (last === 'brand') return 'chroma';
     if (last === 'subtle' || last === 'strong') return 'ladder';
     if (last === 'inverse') return 'inverse';
+    if ((STATUS_WORDS as readonly string[]).includes(last)) return 'status'; // 12.13 — 꼬리는 inverse와 같은 규칙
     return 'default';
   }
   if (base === 'radius/full') return 'plain'; // 값이 언제나 9999 하나(12.12 N-D5)
@@ -308,6 +358,7 @@ export function familyRe(base: string, kind: NameKind): RegExp {
     case 'default':
       return new RegExp(`^${esc(base)}${tail}`);
     case 'inverse':
+    case 'status':
       return new RegExp(`^${esc(base)}(?:-(?:${lad}))?${tail}`);
     case 'chroma':
       return new RegExp(`^${esc(base)}(?:-(?:${FAMILIES.join('|')})(?:-(?:${lad}))?|-(?:${lad}))?${tail}`);
@@ -317,6 +368,36 @@ export function familyRe(base: string, kind: NameKind): RegExp {
       return new RegExp(`^${esc(base.slice(0, i))}/(?:${words.join('|')})${tail}`);
     }
   }
+}
+
+/**
+ * 옛 이름 꼴(12.13) — 같은 쓰임 `color/{쓰임}/`의 사다리 가족(`subtle` · `strong`) 또는 brand 가족. default · inverse 가족은 아니다.
+ * 옛 이름 순서의 묶음 번호(subtle 0 · strong 1 · brand 2), 아니면 -1.
+ */
+export function legacyStatusGroup(name: string, use: string): number {
+  const p = `color/${use}`;
+  if (familyRe(`${p}/subtle`, 'ladder').test(name)) return 0;
+  if (familyRe(`${p}/strong`, 'ladder').test(name)) return 1;
+  if (familyRe(`${p}/brand`, 'chroma').test(name)) return 2;
+  return -1;
+}
+/** 옛 이름 순서(12.13) — subtle 가족 → strong 가족 → brand 가족, 각 안은 12.5 가족 순서. 옛 이름 꼴이 아닌 이름은 맨 뒤. */
+export function byLegacyOrder(use: string): (a: string, b: string) => number {
+  const p = `color/${use}`;
+  const baseOf = (g: number): string => (g === 0 ? `${p}/subtle` : g === 1 ? `${p}/strong` : `${p}/brand`);
+  return (a, b) => {
+    const ga = legacyStatusGroup(a, use);
+    const gb = legacyStatusGroup(b, use);
+    const ka = ga < 0 ? 9 : ga;
+    const kb = gb < 0 ? 9 : gb;
+    if (ka !== kb) return ka - kb;
+    return ga < 0 ? cmpStr(a, b) : byFamilyOrder(baseOf(ga))(a, b);
+  };
+}
+/** 상태 기본 이름이면 그 쓰임(`color/{쓰임}/{상태}` → 쓰임), 아니면 undefined. */
+export function statusBaseUse(base: string): string | undefined {
+  const m = /^color\/([^/]+)\/([^/]+)$/.exec(base);
+  return m && (STATUS_WORDS as readonly string[]).includes(m[2]) ? m[1] : undefined;
 }
 
 /** 가족 순서(12.5) — 기본 이름 → 꼬리 이름(이름 순) → `-n` 이름(번호 작은 순). */
@@ -498,7 +579,7 @@ function assignColors(base: string, kind: NameKind, refHex: string | undefined, 
       rest = hexes.slice(1);
       pick(refH, [base]);
     }
-    if (kind === 'inverse') ladderSide(rest.filter((h) => h !== refH), lOf(refH), base);
+    if (kind === 'inverse' || kind === 'status') ladderSide(rest.filter((h) => h !== refH), lOf(refH), base);
     else {
       const refFam = famOf(refH);
       ladderSide(rest.filter((h) => h !== refH && famOf(h) === refFam), lOf(refH), base);
@@ -598,6 +679,12 @@ export function valueKey(v: number | string): string {
 
 /** 플러그인이 만든 역할에 남기는 변수 플러그인 데이터 키(12.6). */
 export const AUTO_ROLE_KEY = 'dsl.autoRole';
+/** 플러그인이 붙인 이름(12.13) — 만들 때 · 옮길 때 그 이름을 적는다. 지금 이름과 다르면 사용자가 고친 이름. */
+export const AUTO_NAME_KEY = 'dsl.autoName';
+/** 플러그인이 붙인 이름 그대로인가 — 표시가 없으면(이 표시 전에 만든 변수) 그대로로 본다. */
+export function autoNameKept(name: string, autoName: string | undefined | null): boolean {
+  return !autoName || autoName === name;
+}
 
 /**
  * 텍스트 스타일 등록이 크기 단계(`step`)로 지은 역할 변수의 표시(12.12 N-D2) — 값 = 그 크기 단계 이름(예 `body/large-18`).

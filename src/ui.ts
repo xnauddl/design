@@ -797,14 +797,14 @@ $('btnCreate').addEventListener('click', () => {
   renderTokens();
   const base = Number(($('base') as HTMLInputElement).value) || 16;
   createFrom = 'tokens';
-  send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base, preview: true, ...pickGlobalOnly() }); // UX1: 미리보기 먼저
+  send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base, preview: true, ...pickGlobalOnly(), ...pickBrandOpt() }); // UX1: 미리보기 먼저
 });
 
 $('btnCreateApply').addEventListener('click', () => {
   if (!tokens.length) return;
   const base = Number(($('base') as HTMLInputElement).value) || 16;
   createFrom = 'tokens';
-  send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base, ...pickGlobalOnly() }); // 확인 후 실제 적용
+  send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base, ...pickGlobalOnly(), ...pickBrandOpt() }); // 확인 후 실제 적용
 });
 
 // base는 비-px 값(rem·%·em)을 px로 환산하는 기준이라 미리보기 결과가 base에 따라 달라진다.
@@ -841,7 +841,7 @@ function saveSettings(): void {
   basePreviewTimer = window.setTimeout(() => {
     if (!tokens.length) return;
     createFrom = 'tokens';
-    send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base: Number(($('base') as HTMLInputElement).value) || 16, preview: true, ...pickGlobalOnly() });
+    send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base: Number(($('base') as HTMLInputElement).value) || 16, preview: true, ...pickGlobalOnly(), ...pickBrandOpt() });
   }, 350); // 타이핑 중 매 키마다 보내지 않도록
 });
 
@@ -862,6 +862,7 @@ $('btnColorVars').addEventListener('click', () => {
     base: Number(($('base') as HTMLInputElement).value) || 16,
     ...(colorsFromPalette ? { replacePalette: true } : {}),
     ...pickGlobalOnly(),
+    ...pickBrandOpt(),
   });
   setStatus('colorStatus', t('common.applyingVars'), '');
 });
@@ -1908,6 +1909,7 @@ window.onmessage = (event: MessageEvent) => {
   switch (msg.type) {
     case 'EXTRACT_RESULT': {
       tokens = msg.tokens;
+      pickBrandPick = msg.brandPick; // 상태 이름의 브랜드 셈(ia-v3 12.13) — 값을 직접 고르기는 이것만 싣는다(붙은 자리 옮기기 없음)
       colorsFromPalette = false; // 화면에서 뽑은 색 — 기존 팔레트를 지울 근거가 없다
       colorsCreated = false;
       resetTokenChecked(); // 새 추출 = 새 집합 → 전체 선택으로 시작
@@ -1936,7 +1938,7 @@ window.onmessage = (event: MessageEvent) => {
         renderTokens();
         const base = Number(($('base') as HTMLInputElement).value) || 16;
         createFrom = 'tokens';
-        send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base, preview: true, ...pickGlobalOnly() });
+        send({ type: 'CREATE_TOKENS', tokens: tokensToCreate(), base, preview: true, ...pickGlobalOnly(), ...pickBrandOpt() });
       }
       break;
     }
@@ -2757,6 +2759,15 @@ function mkRecalcOffByLib(): void {
 }
 const mkGlobalsOn = (): DraftToken[] => mkTokens.filter(mkIsOn);
 const mkSendTokens = (): DraftToken[] => mkTokens.filter((tk) => mkIsOn(tk) || mkLocked(tk));
+/** 상태 이름(ia-v3 12.13) — 만들기 화면 추출의 붙은 자리 · 브랜드 셈 hex(줄 켬과 무관하게 미리보기 · 실행이 함께 싣는다). 카드는 mc…, 값을 직접 고르기는 pick…(팔레트 입력 `brandHex`와 이름이 겹치지 않게). */
+let mkBoundUses: Record<string, Record<string, number>> = {};
+let mkBrandPick: string | undefined;
+let mcBoundUses: Record<string, Record<string, number>> = {};
+let mcBrandPick: string | undefined;
+let pickBrandPick: string | undefined;
+const mkStatusOpt = (): { brandPick?: string; boundUses: Record<string, Record<string, number>> } => ({ ...(mkBrandPick ? { brandPick: mkBrandPick } : {}), boundUses: mkBoundUses });
+/** 값을 직접 고르기 — 화면에서 뽑은 색이면 브랜드 셈만(팔레트에서 온 색이면 없음). */
+const pickBrandOpt = (): { brandPick?: string } => (!colorsFromPalette && pickBrandPick ? { brandPick: pickBrandPick } : {});
 const mkTsName = (s: TextStyleSpec): string => mkTsNames.get(tsSig(s)) ?? s.name;
 const mkTsOnList = (): TextStyleSpec[] => (isPaid ? mkTs.filter((s) => mkTsOn.has(tsSig(s))) : []);
 const mkReady = (): boolean => !!baseline && mkFor === baseKey() && !mkReading && (!isPaid || (mkTsFor === baseKey() && !mkTsReading));
@@ -2839,7 +2850,7 @@ function mkSendPreview(): void {
   const base = Number(($('base') as HTMLInputElement).value) || 16;
   opSilent = true;
   mkSentLibSig = mkLibSig(toks);
-  send({ type: 'CREATE_TOKENS', tokens: withoutLibGroups(toks, libDirectNow()), base, preview: true, reqId: mkPreviewReq }); // 라이브러리 같은 값 묶음은 쓰임에서 뺌(SC-D46)
+  send({ type: 'CREATE_TOKENS', tokens: withoutLibGroups(toks, libDirectNow()), base, preview: true, reqId: mkPreviewReq, ...mkStatusOpt() }); // 라이브러리 같은 값 묶음은 쓰임에서 뺌(SC-D46)
   opSilent = false;
   renderMakeScreen();
 }
@@ -2910,6 +2921,8 @@ function onMakeExtract(msg: Extract<CodeToUi, { type: 'EXTRACT_RESULT' }>): void
   // 새 줄 규칙의 "모두 꺼짐"은 기본 끔을 빼고 판정한다 — 기본 끔 때문에 새 줄이 mkOn에 끔으로 적혀 상태 6에서도 꺼진 채 남지 않게.
   for (const tk of mkTokens) { const k = mkKind(tk); if (k) prevByKind.set(k, [...(prevByKind.get(k) ?? []), mkOnNoLib(tk)]); }
   mkTokens = mergeSameNameTokens(raw).filter((tk) => mkKind(tk));
+  mkBoundUses = msg.boundUses ?? {}; // 상태 이름(ia-v3 12.13) — 같은 추출의 붙은 자리 · 브랜드 셈, 줄 켬과 무관
+  mkBrandPick = msg.brandPick;
   for (const tk of mkTokens) {
     if (mkOn.has(tk.name)) continue;
     const k = mkKind(tk)!;
@@ -3415,7 +3428,7 @@ async function runMake(): Promise<void> {
       if (id === 'create') {
         const rid = mkNextReq();
         // 무료는 Global만(`globalOnly` — Semantic을 만들지 않는다, F4).
-        const r = await wizardRequest({ type: 'CREATE_TOKENS', tokens: withoutLibGroups(toks, libs), base, reqId: rid, ...(isPaid ? {} : { globalOnly: true }) }, ['CREATE_RESULT'], rid);
+        const r = await wizardRequest({ type: 'CREATE_TOKENS', tokens: withoutLibGroups(toks, libs), base, reqId: rid, ...(isPaid ? {} : { globalOnly: true }), ...mkStatusOpt() }, ['CREATE_RESULT'], rid);
         totals.created = { g: r.created + r.updated, r: r.roles ?? 0, m: r.skippedManual ?? 0 };
         results.push({ id, mark: 'ok', text: t('wizard.seq.createDone', { created: r.created, updated: r.updated }) });
       } else if (id === 'dark') {
@@ -9014,6 +9027,8 @@ function onMcExtract(msg: Extract<CodeToUi, { type: 'EXTRACT_RESULT' }>): void {
   const raw = msg.tokens.map((x) => ({ ...x }));
   huefyTokenColors(raw); // 값 줄 이름 · 보내는 토큰은 만들기 화면과 같은 정리 뒤 토큰(§4.3 "추출 뒤 정리")
   mcTokens = mergeSameNameTokens(raw).filter((tk) => mkKind(tk));
+  mcBoundUses = msg.boundUses ?? {}; // 상태 이름(ia-v3 12.13) — 같은 추출의 붙은 자리 · 브랜드 셈
+  mcBrandPick = msg.brandPick;
   mcFor = mcSendBase;
   const shown = mcShown();
   if (!shown.length) { // 추출 0개 · 고른 토큰 0개 · (상태 5) 남은 값 0개 — 미리보기 없음
@@ -9035,7 +9050,7 @@ function mcSendPreview(toks: DraftToken[]): void {
   mcSendBase = baseKey();
   mcPreviewReq = mcNextReq();
   opSilent = true;
-  send({ type: 'CREATE_TOKENS', tokens: withoutLibGroups(toks, libDirectNow()), base: Number(($('base') as HTMLInputElement).value) || 16, preview: true, reqId: mcPreviewReq });
+  send({ type: 'CREATE_TOKENS', tokens: withoutLibGroups(toks, libDirectNow()), base: Number(($('base') as HTMLInputElement).value) || 16, preview: true, reqId: mcPreviewReq, ...(mcBrandPick ? { brandPick: mcBrandPick } : {}), boundUses: mcBoundUses });
   opSilent = false;
 }
 /**

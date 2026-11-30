@@ -14,7 +14,11 @@ import { ROLE_KEY, isKnownRole } from './naming';
 import { MANUAL_KEY } from './varKind'; // 직접 만든 변수 표시(§4.9) — variables.ts를 가져오면 순환 참조라 키를 직접 읽는다
 import { fieldKind, type ReasonCounts } from './selCards'; // 카드 숫자 — 속성 → 종류(IA v4 §4.1)
 import {
+  AUTO_NAME_KEY,
   AUTO_ROLE_KEY,
+  autoNameKept,
+  brandHueOf,
+  brandPickOf,
   assignNames,
   bgKindOf,
   colorRoleBases,
@@ -191,13 +195,13 @@ let liveVarIds: Set<string> = new Set();
 function isAlias(x: unknown): boolean {
   return !!x && typeof x === 'object' && (x as VariableAlias).type === 'VARIABLE_ALIAS';
 }
-/** 별칭이면서 그 변수가 아직 존재하는가(지워진 변수의 잔상은 '연결 안 됨'). */
-function isLiveAlias(x: unknown): boolean {
-  return isAlias(x) && liveVarIds.has((x as VariableAlias).id);
+/** 별칭이면서 그 변수가 아직 존재하는가(지워진 변수의 잔상은 '연결 안 됨'). `live`가 없으면 모듈 전역(찾기가 채움) — 추출은 자기 집합을 넘긴다(ia-v3 12.13). */
+function isLiveAlias(x: unknown, live: ReadonlySet<string> = liveVarIds): boolean {
+  return isAlias(x) && live.has((x as VariableAlias).id);
 }
 
 /** 선택 안의 모든 바인딩 id를 모아 살아 있는지 확인(로컬은 인덱스, 그 외는 라이브러리 조회). */
-async function collectLiveVarIds(selection: readonly SceneNode[], local: ReadonlySet<string>, deep = true): Promise<Set<string>> {
+export async function collectLiveVarIds(selection: readonly SceneNode[], local: ReadonlySet<string>, deep = true): Promise<Set<string>> {
   const seen = new Set<string>();
   const stack: SceneNode[] = selection.slice();
   const take = (raw: unknown): void => {
@@ -238,10 +242,10 @@ async function collectLiveVarIds(selection: readonly SceneNode[], local: Readonl
 export type SlotState = 'none' | 'bound' | 'deleted';
 
 /** 별칭 목록의 상태 — 하나라도 지워진 변수면 'deleted', 아니면 하나라도 있으면 'bound'. */
-function aliasesState(list: readonly unknown[]): SlotState {
+function aliasesState(list: readonly unknown[], live?: ReadonlySet<string>): SlotState {
   const aliases = list.filter(isAlias);
   if (!aliases.length) return 'none';
-  return aliases.some((a) => !isLiveAlias(a)) ? 'deleted' : 'bound';
+  return aliases.some((a) => !isLiveAlias(a, live)) ? 'deleted' : 'bound';
 }
 
 /** 한 값 속성 자리의 연결 상태 — 만들기 추출(`extract.ts` freeBy)도 같은 판정을 쓴다(IA v4 §4.1 "만들기 카드 — 상태 5"). */
@@ -272,11 +276,12 @@ export function colorState(
   node: SceneNode,
   field: 'fills' | 'strokes' | 'effects',
   index: number,
+  live?: ReadonlySet<string>,
 ): SlotState {
   const own = (x as { boundVariables?: { color?: unknown } }).boundVariables?.color;
   const bv = (node as unknown as { boundVariables?: Record<string, unknown> }).boundVariables;
   const arr = bv?.[field];
-  return aliasesState([own, Array.isArray(arr) ? arr[index] : undefined]);
+  return aliasesState([own, Array.isArray(arr) ? arr[index] : undefined], live);
 }
 
 /**
@@ -329,14 +334,14 @@ function sameVarValue(a: VariableValue | undefined, b: VariableValue | undefined
   return false;
 }
 /** 붙은 별칭이 하나 이상이고 모두 살아 있고 같은 변수면 그 id. */
-function soleAliasId(list: readonly unknown[]): string | undefined {
+export function soleAliasId(list: readonly unknown[], live?: ReadonlySet<string>): string | undefined {
   const aliases = list.filter(isAlias);
-  if (!aliases.length || aliases.some((a) => !isLiveAlias(a))) return undefined;
+  if (!aliases.length || aliases.some((a) => !isLiveAlias(a, live))) return undefined;
   const ids = new Set(aliases.map((a) => (a as VariableAlias).id));
   return ids.size === 1 ? [...ids][0] : undefined;
 }
 /** 칠하기 · 효과 색 자리의 별칭 — paint · effect 자신과 노드 배열 두 곳(`colorState`가 보는 곳). */
-function colorAliases(x: Paint | Effect, node: SceneNode, field: 'fills' | 'strokes' | 'effects', index: number): unknown[] {
+export function colorAliases(x: Paint | Effect, node: SceneNode, field: 'fills' | 'strokes' | 'effects', index: number): unknown[] {
   const own = (x as { boundVariables?: { color?: unknown } }).boundVariables?.color;
   const arr = (node as unknown as { boundVariables?: Record<string, unknown> }).boundVariables?.[field];
   return [own, Array.isArray(arr) ? arr[index] : undefined];
@@ -635,6 +640,7 @@ export async function bindSelection(
     mainOf: mains.mainOf,
     remote: mains.remote,
     visited: new Set(),
+    brandCounts: new Map(),
   };
   for (const node of selection) {
     // 선택 루트가 숨긴 그룹 안이면 walk의 자체 visible 검사로는 못 거른다(루트 자신은 보임).
@@ -776,6 +782,7 @@ export async function readVarInfos(): Promise<VarRead> {
       manual: collection === 'pluginGlobal' && readFlag(v, MANUAL_KEY),
       // 거울(12.7) — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음(ia-v4 §2.9 S2-P4 "뺀다")
       mirror: hops > 0 && collection !== 'pluginGlobal' && globalNames.has(v.name),
+      legacyOk: readFlag(v, AUTO_ROLE_KEY) && !readFlag(v, MANUAL_KEY) && autoNameKept(v.name, readStr(v, AUTO_NAME_KEY)),
       user: collection === 'user',
       colIdx: colIdx.get(v.variableCollectionId) ?? 0,
       ...(key != null && rawId ? { rawId } : {}),
@@ -834,6 +841,14 @@ async function buildIndex(): Promise<VarIndexAll> {
 }
 
 /** 변수의 플러그인 표시(값 '1')를 읽는다 — 목 변수는 API가 없을 수 있다. */
+function readStr(v: Variable, key: string): string {
+  const fn = (v as unknown as { getPluginData?: (k: string) => string }).getPluginData;
+  try {
+    return typeof fn === 'function' ? fn.call(v, key) || '' : '';
+  } catch {
+    return '';
+  }
+}
 function readFlag(v: Variable, key: string): boolean {
   const fn = (v as unknown as { getPluginData?: (k: string) => string }).getPluginData;
   try {
@@ -954,6 +969,8 @@ interface Ctx {
   remote?: ReadonlySet<string>;
   /** 목록 기준 · 메인 걷기 전체가 함께 쓰는 방문 집합. */
   visited?: Set<string>;
+  /** 브랜드 셈(ia-v3 12.13 SN-D8) — 칠 · 선 페인트 hex → 곳 수(빈 자리 + 붙은 자리, 스타일 · 투명도 0 · 삭제된 변수 · 메인을 따르는 자리 · 효과 제외). */
+  brandCounts?: Map<string, number>;
 }
 
 /** 이름 순 — 같은 이름이면 사용자 컬렉션 먼저, 그다음 컬렉션 목록 순(§2.13 13.5). */
@@ -1043,13 +1060,16 @@ function resolveSlots(ctx: Ctx): void {
     }
     return counts;
   };
+  // 브랜드 색상 이름(ia-v3 12.13 SN-D8) — 선택 전체로 하나: 파일 `color/background/brand`(유채색일 때) → 브랜드 셈의 곳 수 첫 유채색
+  const fileBrand = ctx.index.entries.filter((e) => e.tier === 2 && e.variable.name === 'color/background/brand' && e.colorHex).sort(byName)[0];
+  const brandHue = brandHueOf(fileBrand?.colorHex, brandPickOf(ctx.brandCounts ?? []));
   for (const use of new Set([...byUse.keys(), ...swapByUse.keys()])) {
     const list = byUse.get(use) ?? [];
     const swaps = swapByUse.get(use) ?? [];
     const def = ctx.index.entries.filter((e) => e.tier === 2 && e.variable.name === `color/${use}/default` && e.colorHex).sort(byName)[0];
     const counts = countsOf(list);
-    const bases = colorRoleBases([...counts.values()], def?.colorHex, use);
-    const refHex = colorRoleRef([...counts.values()], def?.colorHex, use);
+    const bases = colorRoleBases([...counts.values()], def?.colorHex, use, brandHue);
+    const refHex = colorRoleRef([...counts.values()], def?.colorHex, use, brandHue);
     for (const sl of list) colorBase.set(sl, { base: `color/${use}/${bases.get(colorSlotKey(sl.display, sl.bg, sl.alpha)) ?? 'default'}`, ...(refHex ? { refHex } : {}) });
     const rest = swaps.filter((sl) => !bases.has(colorSlotKey(sl.display, sl.bg, sl.alpha)));
     for (const sl of swaps) {
@@ -1058,8 +1078,8 @@ function resolveSlots(ctx: Ctx): void {
     }
     if (rest.length) {
       const all = [...countsOf([...list, ...swaps]).values()];
-      const bases2 = colorRoleBases(all, def?.colorHex, use);
-      const ref2 = colorRoleRef(all, def?.colorHex, use);
+      const bases2 = colorRoleBases(all, def?.colorHex, use, brandHue);
+      const ref2 = colorRoleRef(all, def?.colorHex, use, brandHue);
       for (const sl of rest) colorBase.set(sl, { base: `color/${use}/${bases2.get(colorSlotKey(sl.display, sl.bg, sl.alpha)) ?? 'default'}`, ...(ref2 ? { refHex: ref2 } : {}) });
     }
   }
@@ -1293,9 +1313,15 @@ function bindPaints(node: SceneNode, ctx: Ctx): void {
         bg = bgHex ? bgKindOf(bgHex) : undefined;
       }
     };
+    const main = node.type === 'INSTANCE' ? ctx.mainOf?.get(node.id) : undefined;
     paints.forEach((p, i) => {
       if (p.type !== 'SOLID') return;
       if (p.visible === false) return; // 숨긴 칠은 찾지 않는다(extract collectPaints와 같음, §4.1 k ③)
+      // 브랜드 셈(ia-v3 12.13) — 자리 · 사유 기록이 아니라 페인트마다 한 번(바꿀 자리도 페인트 hex). 추출 collectPaints와 같은 조건.
+      if (ctx.brandCounts && itemAlpha(p) > 0 && colorState(p, node, key, i) !== 'deleted' && !(main && sameAsMain(node, main, key, i))) {
+        const h = rgbToHex(p.color);
+        ctx.brandCounts.set(h, (ctx.brandCounts.get(h) ?? 0) + 1);
+      }
       // Global에서 바꾸기(§2.9a) — 플러그인 Global에만 붙은 자리(유료). 값은 그 Global의 기본 모드 값.
       const from = swapSource(ctx, colorAliases(p, node, key, i));
       if (from) {
@@ -1912,6 +1938,7 @@ export async function createRole(spec: NewRoleRef, global: Variable): Promise<Va
   if (scopes.length) v.scopes = scopes as VariableScope[];
   try {
     (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_ROLE_KEY, '1');
+    (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_NAME_KEY, name); // 플러그인이 붙인 이름(ia-v3 12.13)
   } catch {
     /* 표시를 못 남겨도 역할은 쓴다 */
   }

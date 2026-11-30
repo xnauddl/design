@@ -3288,6 +3288,150 @@ test('V-F2 nameWord · strokeDirOf — 말 또는 말 + -꼬리 · 가장 긴 �
   for (const [last, want] of Object.entries({ top: 'top', 'top-sm': 'top', 'stroke-width-top-sm': 'top', 'stroke-width-top': 'top', 'border-left': 'left', default: null, 'stroke-width': null, md: null })) assert.equal(strokeDirOf(last), want, last);
 });
 
+/* ---------- SN-1 상태 이름 자동(ia-v3 §2.12 12.13 · A.32) ---------- */
+test('SN-1 statusOf — 색상 이름 표(red danger · orange/yellow warning · green/teal success · blue info · indigo/purple/pink 없음) · C ≥ 0.008 · 브랜드 색상 이름 제외 · 짙은 색도', () => {
+  const { statusOf, STATUS_MIN_C, oklchToHex, hexToOklch } = sv;
+  // 이 파일(node 122-1991) 예 — 옅은 알림 배경 셋
+  assert.equal(statusOf('#eff8f3'), 'success');
+  assert.equal(statusOf('#f8f2e9'), 'warning');
+  assert.equal(statusOf('#fbecec'), 'danger');
+  assert.equal(statusOf('#f1f1f1'), null); // 회색 C 0
+  assert.equal(statusOf('#2e90fa'), 'info');
+  assert.equal(statusOf('#2e90fa', 'blue'), null, '브랜드 색상 이름(파랑)이면 상태 아님');
+  assert.equal(statusOf('#eff8f3', 'blue'), 'success');
+  // 짙은 색(SN-D3)
+  assert.equal(statusOf('#1a3d2d'), 'success');
+  assert.equal(statusOf('#16a34a'), 'success');
+  assert.equal(statusOf('#dc2626'), 'danger');
+  assert.equal(statusOf('#eab308'), 'warning'); // yellow
+  assert.equal(statusOf('#2edcf3'), 'success'); // teal
+  assert.equal(statusOf('#e68e6c'), 'danger'); // 12.5 예 — 주황빛이지만 red
+  // 상태 아닌 색상 이름
+  assert.equal(statusOf('#3d5fdb'), null); // indigo
+  assert.equal(statusOf(oklchToHex({ l: 0.6, c: 0.15, h: 320 })), null); // purple
+  assert.equal(statusOf(oklchToHex({ l: 0.6, c: 0.15, h: 355 })), null); // pink
+  // C 경계 0.008(SN-D7 — 푸른 · 따뜻한 회색도)
+  assert.equal(STATUS_MIN_C, 0.008);
+  const lo = oklchToHex({ l: 0.6, c: 0.004, h: 145 });
+  const hi = oklchToHex({ l: 0.6, c: 0.014, h: 145 });
+  assert.ok(hexToOklch(lo).c < 0.008 && hexToOklch(hi).c >= 0.008);
+  assert.equal(statusOf(lo), null);
+  assert.equal(statusOf(hi), 'success');
+  assert.equal(statusOf('#6b7280'), 'info', '푸른 회색(Tailwind gray-500)도 브랜드가 파랑이 아니면 info(SN-D7)');
+  assert.equal(statusOf('#6b7280', 'blue'), null);
+  assert.equal(statusOf('#eff8f3@0.5'), 'success', '색 값 키도 hex로 판정');
+});
+
+test('SN-1 brandPickOf · brandHueOf — 파일 brand(유채색일 때) → 브랜드 셈 곳 수 첫 유채색(C ≥ 0.03, 같으면 hex 순) → 없음', () => {
+  const { brandPickOf, brandHueOf } = sv;
+  assert.equal(brandPickOf([['#ffffff', 50], ['#eff8f3', 9], ['#2e90fa', 5], ['#101828', 3]]), '#2e90fa', '옅은 민트(C 0.012)는 브랜드 후보가 아님');
+  assert.equal(brandPickOf([['#dc2626', 4], ['#16a34a', 4]]), '#16a34a', '같은 곳 수면 hex 순');
+  assert.equal(brandPickOf([['#ffffff', 3], ['#eff8f3', 2]]), undefined);
+  assert.equal(brandPickOf(new Map([['#3d5fdb', 2]])), '#3d5fdb');
+  assert.equal(brandHueOf('#2e90fa', '#dc2626'), 'blue', '파일 color/background/brand가 먼저');
+  assert.equal(brandHueOf('#888888', '#dc2626'), 'red', '파일 brand가 무채색이면 브랜드 셈');
+  assert.equal(brandHueOf('#2e90fa@0.4', undefined), 'blue');
+  assert.equal(brandHueOf(undefined, undefined), undefined);
+  assert.equal(brandHueOf(undefined, '#eff8f3'), undefined, 'C < 0.03이면 브랜드 아님');
+});
+
+test('SN-1 colorRoleBases — 판정 순서 default → inverse → 상태 → brand → 사다리 · shadow 제외 · 기준색 후보에서 상태 색 뺌 · 상태 색만이면 기준색 없음', () => {
+  const { colorRoleBasesPure: bases, colorRoleRefPure: ref, colorSlotKey: k } = sv;
+  // 이 파일 배경(브랜드 파랑)
+  const b = bases([{ hex: '#ffffff', count: 10 }, { hex: '#f1f1f1', count: 3 }, { hex: '#eff8f3', count: 4 }, { hex: '#f8f2e9', count: 2 }, { hex: '#fbecec', count: 2 }, { hex: '#2e90fa', count: 5 }, { hex: '#101828', count: 1 }], undefined, 'background', 'blue');
+  assert.equal(b.get('#ffffff'), 'default');
+  assert.equal(b.get('#f1f1f1'), 'strong');
+  assert.equal(b.get('#eff8f3'), 'success');
+  assert.equal(b.get('#f8f2e9'), 'warning');
+  assert.equal(b.get('#fbecec'), 'danger');
+  assert.equal(b.get('#2e90fa'), 'brand');
+  assert.equal(b.get('#101828'), 'brand');
+  // shadow는 상태를 보지 않는다(SN-D1)
+  const sh = bases([{ hex: '#111111', count: 3 }, { hex: '#16a34a', count: 1 }], undefined, 'shadow');
+  assert.equal(sh.get('#16a34a'), 'brand');
+  // inverse가 상태보다 먼저 — 초록 버튼 위 흰 글자 · 짙은 초록 글자는 상태
+  const t = bases([{ hex: '#000000', count: 9 }, { hex: '#ffffff', count: 2, bg: 'chroma' }, { hex: '#1a3d2d', count: 1 }], undefined, 'text', 'blue');
+  assert.equal(t.get(k('#ffffff', 'chroma')), 'inverse');
+  assert.equal(t.get('#1a3d2d'), 'success');
+  // 기준색 후보에서 상태 색을 뺀다 — 흰색 없는 선택에서 옅은 민트가 default가 되지 않게(무채색 후보 · 곳 수 되돌림 · border 모두)
+  assert.equal(ref([{ hex: '#eff8f3', count: 9 }, { hex: '#f1f1f1', count: 1 }], undefined, 'background', 'blue'), '#f1f1f1');
+  assert.equal(ref([{ hex: '#dc2626', count: 9 }, { hex: '#d9d9d9', count: 1 }], undefined, 'border', 'blue'), '#d9d9d9', 'border 곳 수 1위에서도 빼고');
+  assert.equal(ref([{ hex: '#eff8f3', count: 4 }, { hex: '#16a34a', count: 10 }], undefined, 'background', 'blue'), undefined, '상태 색만 → 기준색 없음');
+  const only = bases([{ hex: '#eff8f3', count: 4 }, { hex: '#16a34a', count: 10 }], undefined, 'background', 'blue');
+  assert.equal(only.get('#eff8f3'), 'success');
+  assert.equal(only.get('#16a34a'), 'success');
+  // 파일에 default가 있으면 그 색이 기준(상태 색이어도)
+  assert.equal(bases([{ hex: '#eff8f3', count: 4 }], '#eff8f3', 'background', 'blue').get('#eff8f3'), 'default');
+  // 브랜드 없음 — 파랑도 info, 같은 색상 이름이 브랜드면 brand
+  assert.equal(bases([{ hex: '#ffffff', count: 3 }, { hex: '#2e90fa', count: 1 }], undefined, 'background').get('#2e90fa'), 'info');
+  assert.equal(bases([{ hex: '#ffffff', count: 3 }, { hex: '#16a34a', count: 1 }], undefined, 'background', 'green').get('#16a34a'), 'brand');
+  // 브랜드 색상 이름과 같은 옅은 색(C < 0.03)은 지금처럼 사다리
+  assert.equal(bases([{ hex: '#ffffff', count: 3 }, { hex: '#eff8f3', count: 1 }], undefined, 'background', 'green').get('#eff8f3'), 'strong');
+});
+
+test('SN-1 이름 — 종류 status · 꼬리는 inverse와 같은 규칙(곳 수 기준 · 밝으면 -subtle · 어두우면 -strong · 투명도 단계 · -n) · warning에 orange + yellow · 가족', () => {
+  const { assignNamesPure: assign, nameKindOfPure: kind, familyRePure: fam } = sv;
+  assert.equal(kind('color/background/success', '#16a34a'), 'status');
+  assert.equal(kind('color/text/danger', '#dc2626'), 'status');
+  assert.equal(kind('color/background/brand', '#2e90fa'), 'chroma');
+  const B = 'color/background/success';
+  const n = assign([{ base: B, value: '#16a34a', count: 10 }, { base: B, value: '#eff8f3', count: 4 }, { base: B, value: '#14532d', count: 1 }], new Map());
+  assert.equal(n.get(`${B}\u0000#16a34a`), B);
+  assert.equal(n.get(`${B}\u0000#eff8f3`), `${B}-subtle`);
+  assert.equal(n.get(`${B}\u0000#14532d`), `${B}-strong`);
+  // 이미 있는 success가 기준 — 새 값은 그 값과 견줌
+  const n2 = assign([{ base: B, value: '#eff8f3', count: 9 }], new Map([[B, ['#16a34a']]]));
+  assert.equal(n2.get(`${B}\u0000#eff8f3`), `${B}-subtle`);
+  // 같은 hex · 다른 투명도 → 투명도 단계, 다 차면 -n
+  const n3 = assign([{ base: B, value: '#16a34a', count: 3 }, { base: B, value: '#16a34a@0.2', count: 1 }], new Map());
+  assert.equal(n3.get(`${B}\u0000#16a34a@0.2`), `${B}-subtle`);
+  const W = 'color/background/warning';
+  const n4 = assign([{ base: W, value: '#f8f2e9', count: 3 }, { base: W, value: '#eab308', count: 1 }], new Map());
+  assert.equal(n4.get(`${W}\u0000#f8f2e9`), W);
+  assert.equal(n4.get(`${W}\u0000#eab308`), `${W}-strong`);
+  const re = fam(B, 'status');
+  assert.ok(re.test(B) && re.test(`${B}-subtle`) && re.test(`${B}-strong-2`) && re.test(`${B}-2`));
+  assert.ok(!re.test('color/background/strong') && !re.test(`${B}-green`));
+});
+
+test('SN-1 옛 이름 꼴 · 옛 이름 순서 — subtle 가족 → strong 가족 → brand 가족(default · inverse 아님) · 상태 기본 이름의 쓰임', () => {
+  const { legacyStatusGroup: g, byLegacyOrder, statusBaseUse, autoNameKept } = sv;
+  assert.equal(g('color/background/subtler', 'background'), 0);
+  assert.equal(g('color/background/strongest-3', 'background'), 1);
+  assert.equal(g('color/background/brand-red-subtle', 'background'), 2);
+  assert.equal(g('color/background/default', 'background'), -1);
+  assert.equal(g('color/background/inverse', 'background'), -1);
+  assert.equal(g('color/text/strong', 'background'), -1, '다른 쓰임');
+  const names = ['color/background/brand', 'color/background/strong-2', 'color/background/strong', 'color/background/subtle'];
+  assert.deepEqual(names.sort(byLegacyOrder('background')), ['color/background/subtle', 'color/background/strong', 'color/background/strong-2', 'color/background/brand']);
+  assert.equal(statusBaseUse('color/background/success'), 'background');
+  assert.equal(statusBaseUse('color/text/info'), 'text');
+  assert.equal(statusBaseUse('color/background/success-subtle'), undefined);
+  assert.equal(statusBaseUse('color/background/strong'), undefined);
+  assert.equal(autoNameKept('color/background/strong', ''), true, '표시 없음(옛 변수) → 그대로로 봄');
+  assert.equal(autoNameKept('color/background/strong', 'color/background/strong'), true);
+  assert.equal(autoNameKept('toast/bg', 'color/background/strong'), false, '사용자가 고친 이름');
+});
+
+test('SN-1 pickCandidate — 상태 기본 이름 자리: 상태 가족 먼저 → 없으면 옛 이름 꼴 역할(표시 · 이름 그대로 · manual 아님) 옛 이름 순서 · 표시 없는 옛 색 이름은 아님', () => {
+  const { pickCandidate } = sv;
+  const place = fillPlace('#eff8f3', { usage: 'color/background/success' });
+  const strong = role('color/background/strong', 'COLOR', '#eff8f3', { legacyOk: true });
+  const subtle = role('color/background/subtle', 'COLOR', '#eff8f3', { legacyOk: true });
+  assert.equal(pickCandidate(place, [strong]).variable, strong, '옛 이름 역할을 후보로(같은 값 변수가 둘 생기지 않게)');
+  assert.equal(pickCandidate(place, [strong, subtle]).variable, subtle, 'subtle 가족 → strong 가족');
+  const succ = role('color/background/success', 'COLOR', '#eff8f3', { legacyOk: true });
+  assert.equal(pickCandidate(place, [strong, succ]).variable, succ, '상태 가족 먼저');
+  const renamed = role('color/background/strong', 'COLOR', '#eff8f3', { legacyOk: false });
+  assert.equal(pickCandidate(place, [renamed]), null, '이름을 고쳤거나 직접 만든 변수는 옛 이름 후보 아님');
+  const oldColor = role('color/background/brand', 'COLOR', '#eff8f3', { autoRole: false });
+  assert.equal(pickCandidate(place, [oldColor]), null, '표시 없는 옛 색 이름은 옛 이름 후보 아님');
+  // 만들기 재사용(roleOk 경로)도 legacyUse로 같게
+  const rp = fillPlace('#eff8f3', { usage: undefined, roleOk: () => false, legacyUse: 'background' });
+  assert.equal(pickCandidate(rp, [strong]).variable, strong);
+  // 상태가 아닌 기본 이름 자리는 옛 이름을 보지 않는다
+  assert.equal(pickCandidate(fillPlace('#eff8f3', { usage: 'color/background/brand' }), [strong]), null);
+});
 /* ---------- V-F4 상세 팝업 용도 고르기(ia-v4 §4.8) ---------- */
 test('V-F4 scopesForType — 피그마 문서의 타입별 용도 전부(숫자 15 · 색 7 · 글자 4 · 참거짓 ALL_SCOPES)', () => {
   assert.deepEqual(scopesForType(['TEXT_CONTENT', 'FONT_FAMILY', 'FONT_STYLE'], 'STRING'), ['TEXT_CONTENT', 'FONT_FAMILY', 'FONT_STYLE']);

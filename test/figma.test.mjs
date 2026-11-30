@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { pickScope as pickScopePure, isKnownRole as isKnownRolePure } from '../dist/pure.mjs';
 import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t, darkTargetFor, hexToOklch, oklabDelta } from '../dist/pure.mjs';
 import {
+  collectLiveVarIds,
   extractFromSelection,
   isIconOrAvatar,
   createTokens,
@@ -5460,6 +5461,7 @@ test('colorRoleBases — default · subtle · strong · brand · inverse 합친 
     ],
     undefined,
     'border', // 곳 수 1위 기준을 보는 쓰임(12.12 N-D4 — text는 가장 진한 무채색 #000000이 기준이 된다)
+    'blue', // 브랜드 색상 이름(12.13 SN-D8 — 이 목록의 유채색 #0066ff가 브랜드) — 푸른 회색 #6b7280도 info가 아니다
   );
   assert.equal(b.get(k('#111111')), 'default');
   assert.equal(b.get(k('#6b7280')), 'subtle');
@@ -8086,7 +8088,8 @@ test('A.21 ⑥ 색 기준색 — 배경은 가장 밝은 불투명 무채색, �
   assert.equal(colorRoleRef([{ hex: '#a3a3a3', count: 10 }, { hex: '#ffffff', count: 2, alpha: 0.1 }], undefined, 'background'), '#a3a3a3', '유리 효과(#FFFFFF@10%)는 기준이 아님');
   assert.equal(colorRoleRef([{ hex: '#333333', count: 9 }, { hex: '#111111', count: 1 }], undefined, 'text'), '#111111');
   assert.equal(colorRoleRef([{ hex: '#000000', count: 5, alpha: 0.3 }, { hex: '#0066ff', count: 2 }], undefined, 'text'), '#000000', '불투명 무채색 없음 → 곳 수 1위');
-  assert.equal(colorRoleRef([{ hex: '#000000', count: 1, alpha: 0.3 }, { hex: '#0066ff', count: 2 }], undefined, 'text'), '#0066ff');
+  assert.equal(colorRoleRef([{ hex: '#000000', count: 1, alpha: 0.3 }, { hex: '#0066ff', count: 2 }], undefined, 'text', 'blue'), '#0066ff'); // 브랜드 파랑(12.13) — 상태 색이 아니라 기준 후보
+  assert.equal(colorRoleRef([{ hex: '#000000', count: 1, alpha: 0.3 }, { hex: '#0066ff', count: 2 }], undefined, 'text'), '#000000', '브랜드 없음 → 파랑은 info(상태 색)라 기준 후보가 아님(12.13)');
   assert.equal(colorRoleRef([{ hex: '#a3a3a3', count: 10 }, { hex: '#ffffff', count: 2 }], undefined, 'border'), '#a3a3a3', 'border는 곳 수 1위');
   assert.equal(colorRoleRef([{ hex: '#a3a3a3', count: 10 }], '#123456', 'background'), '#123456', '파일의 default가 먼저');
   // 만들기 경로
@@ -10118,4 +10121,138 @@ test('S-2b 빈 이름(기본명) + 구조 폴백 — 역할 기록 · 맥락 통
   assert.equal(after.has('w'), false, '폴백은 이름으로 쓰지 않는다');
   assert.equal(blank._pd.get('dsRole'), 'wrapper', '빈 이름 노드도 적용 때 역할 기록');
   assert.match(after.get('sq') ?? '', /^card-/, `맥락 통과 — ${after.get('sq')}`);
+});
+
+
+/* ---------- SN-1 상태 이름 자동(ia-v3 §2.12 12.13 · A.32) — 만들기 · 추출 · 연결 ---------- */
+/** 플러그인 Semantic 컬렉션에 옛 이름 역할 하나 — 플러그인 표시 · 그 Global을 가리킴. */
+function legacyRole(figma, name, global, over = {}) {
+  let col = figma._state.collections.find((c) => c.name === 'Semantic');
+  if (!col) { col = figma.variables.createVariableCollection('Semantic'); col.setPluginData('dsl.owned', 'semantic'); }
+  const v = figma.variables.createVariable(name, col, 'COLOR');
+  v.scopes = over.scopes ?? ['FRAME_FILL', 'SHAPE_FILL'];
+  v.setValueForMode(col.defaultModeId, { type: 'VARIABLE_ALIAS', id: global.id });
+  v.setPluginData('dsl.autoRole', '1');
+  if (over.autoName != null) v.setPluginData('dsl.autoName', over.autoName);
+  if (over.manual) v.setPluginData('dsl.manual', '1');
+  return v;
+}
+const SN_COLORS = [
+  { name: 'color/eff8f3', category: 'color', sources: ['fill'], value: '#eff8f3' },
+  { name: 'color/f8f2e9', category: 'color', sources: ['fill'], value: '#f8f2e9' },
+  { name: 'color/fbecec', category: 'color', sources: ['fill'], value: '#fbecec' },
+  { name: 'color/f1f1f1', category: 'color', sources: ['fill'], value: '#f1f1f1' },
+];
+
+test('SN-1 다음 [변수 만들기] — 붙은 자리(boundUses)로 옛 이름 변수(strong · stronger · strongest-3)를 success · warning · danger로 옮김 · 회색은 그대로 · 미리보기는 옮기지 않음 · 새 역할로 세지 않음', async () => {
+  const figma = installFigma();
+  const s = await createTokens(SN_COLORS, 16);
+  const G = (n) => findVar(figma, 'Global', n);
+  const strong = legacyRole(figma, 'color/background/strong', G('color/eff8f3'));
+  const stronger = legacyRole(figma, 'color/background/stronger', G('color/f8f2e9'));
+  const s3 = legacyRole(figma, 'color/background/strongest-3', G('color/fbecec'));
+  const gray = legacyRole(figma, 'color/background/strongest', G('color/f1f1f1'));
+  const extras = { brandPick: '#2e90fa', boundUses: { 'color/background': { [strong.id]: 2, [stronger.id]: 1, [s3.id]: 1, [gray.id]: 1 } } };
+  const n0 = await createUsageRoles([], true, s.globalOf, undefined, undefined, extras);
+  assert.equal(n0, 0, '옮기기는 새 역할 수 r에 세지 않는다');
+  assert.equal(strong.name, 'color/background/strong', '미리보기는 이름을 바꾸지 않는다');
+  const n = await createUsageRoles([], false, s.globalOf, undefined, undefined, extras);
+  assert.equal(n, 0);
+  assert.equal(strong.name, 'color/background/success');
+  assert.equal(stronger.name, 'color/background/warning');
+  assert.equal(s3.name, 'color/background/danger');
+  assert.equal(gray.name, 'color/background/strongest', '회색(C 0)은 그대로');
+  assert.equal(strong.getPluginData('dsl.autoName'), 'color/background/success');
+  assert.equal(Object.values(strong.valuesByMode)[0].id, G('color/eff8f3').id, '같은 변수 — 값(별칭) · 연결 그대로');
+  assert.equal(figma._state.variables.filter((v) => v.name.startsWith('color/background/success')).length, 1, '같은 값 변수가 둘 생기지 않음');
+});
+
+test('SN-1 옮길 대상 — 이름을 고친 변수 · 직접 만든 변수 · default · 다른 쓰임 · 브랜드 색상 · 선택에 자리 없음은 옮기지 않음', async () => {
+  const figma = installFigma();
+  const s = await createTokens([...SN_COLORS, { name: 'color/2e90fa', category: 'color', sources: ['fill'], value: '#2e90fa' }], 16);
+  const G = (n) => findVar(figma, 'Global', n);
+  const edited = legacyRole(figma, 'color/background/strong', G('color/eff8f3'), { autoName: 'color/background/subtle' }); // 사용자가 이름을 고침
+  const manual = legacyRole(figma, 'color/background/stronger', G('color/f8f2e9'), { manual: true });
+  const def = legacyRole(figma, 'color/background/default', G('color/fbecec'));
+  const brand = legacyRole(figma, 'color/background/brand-subtle', G('color/2e90fa'));
+  const textUse = legacyRole(figma, 'color/text/strong', G('color/eff8f3'), { scopes: ['TEXT_FILL'] });
+  const absent = legacyRole(figma, 'color/background/strongest', G('color/fbecec'));
+  const boundUses = { 'color/background': { [edited.id]: 1, [manual.id]: 1, [def.id]: 1, [brand.id]: 1, [textUse.id]: 1 } }; // textUse는 쓰임이 다름 · absent는 자리 없음
+  await createUsageRoles([], false, s.globalOf, undefined, undefined, { brandPick: '#2e90fa', boundUses });
+  assert.equal(edited.name, 'color/background/strong');
+  assert.equal(manual.name, 'color/background/stronger');
+  assert.equal(def.name, 'color/background/default');
+  assert.equal(brand.name, 'color/background/brand-subtle', '브랜드 파랑은 info가 아님');
+  assert.equal(textUse.name, 'color/text/strong');
+  assert.equal(absent.name, 'color/background/strongest');
+});
+
+test('SN-1 같은 값 빈 자리(b) — 새 상태 이름이면 같은 값 옛 이름 역할을 옮겨 쓰고 새로 만들지 않음 · 이미 상태 가족이 있으면 재사용(옮기지 않음)', async () => {
+  const figma = installFigma();
+  const tok = { name: 'color/eff8f3', category: 'color', sources: ['fill'], value: '#eff8f3', uses: [{ name: 'color/background', count: 2, free: 2 }] };
+  const s = await createTokens([tok], 16);
+  const g = findVar(figma, 'Global', 'color/eff8f3');
+  const old = legacyRole(figma, 'color/background/strong', g);
+  const r = await createUsageRoles([tok], false, s.globalOf, undefined, undefined, { brandPick: '#2e90fa' });
+  assert.equal(r, 0, '옮겼으니 새로 만들지 않음');
+  assert.equal(old.name, 'color/background/success');
+  // 상태 가족이 이미 있으면 그것을 재사용 — 다른 옛 이름 변수는 그대로
+  const old2 = legacyRole(figma, 'color/background/subtle', g);
+  await createUsageRoles([tok], false, s.globalOf, undefined, undefined, { brandPick: '#2e90fa' });
+  assert.equal(old2.name, 'color/background/subtle');
+});
+
+test('SN-1 새로 만들 때 — 옅은 민트 · 짙은 초록은 success 가족, 브랜드(파랑)는 brand, 만든 역할에 dsl.autoName', async () => {
+  const figma = installFigma();
+  const tk = (hex, n) => ({ name: `color/${hex.slice(1)}`, category: 'color', sources: ['fill'], value: hex, uses: [{ name: 'color/background', count: n, free: n }] });
+  const toks = [tk('#ffffff', 20), tk('#16a34a', 10), tk('#eff8f3', 4), tk('#2e90fa', 6), tk('#dc2626', 2)];
+  const s = await createTokens(toks, 16);
+  await createUsageRoles(toks, false, s.globalOf, undefined, undefined, { brandPick: '#2e90fa' });
+  const T = (n) => roleTarget(figma, findVar(figma, 'Semantic', n)?.id);
+  assert.equal(T('color/background/default'), s.globalOf.get('color/ffffff'));
+  assert.equal(T('color/background/success'), s.globalOf.get('color/16a34a'));
+  assert.equal(T('color/background/success-subtle'), s.globalOf.get('color/eff8f3'));
+  assert.equal(T('color/background/brand'), s.globalOf.get('color/2e90fa'));
+  assert.equal(T('color/background/danger'), s.globalOf.get('color/dc2626'));
+  assert.equal(findVar(figma, 'Semantic', 'color/background/success').getPluginData('dsl.autoName'), 'color/background/success');
+  // brandPick 없이(팔레트 색 등) — 토큰 빈 자리 곳 수로 브랜드: 초록 10곳 > 파랑 6곳 → 초록이 브랜드
+  const figma2 = installFigma();
+  const s2 = await createTokens(toks, 16);
+  await createUsageRoles(toks, false, s2.globalOf);
+  assert.ok(findVar(figma2, 'Semantic', 'color/background/brand'), '브랜드 셈 없이 곳 수 첫 유채색(초록)이 브랜드');
+  assert.ok(findVar(figma2, 'Semantic', 'color/background/info'), '그때 파랑은 info');
+});
+
+test('SN-1 추출 — boundUses(붙은 자리의 변수 id → 자리 수, 살아 있는 변수만 · 스타일 제외) · brandPick(빈 자리 + 붙은 자리, C ≥ 0.03 곳 수 첫 값)', async () => {
+  const figma = installFigma();
+  await createTokens([{ name: 'color/2e90fa', category: 'color', sources: ['fill'], value: '#2e90fa' }], 16);
+  const g = findVar(figma, 'Global', 'color/2e90fa');
+  const bound = (id) => ({ type: 'SOLID', color: { r: 0x2e / 255, g: 0x90 / 255, b: 0xfa / 255 }, boundVariables: { color: { type: 'VARIABLE_ALIAS', id } } });
+  const rect = (id, fills, extra = {}) => ({ type: 'RECTANGLE', id, name: id, width: 10, height: 10, fills, ...extra });
+  const frame = { type: 'FRAME', id: 'f', name: 'f', fills: [], children: [
+    rect('a', [bound(g.id)]), rect('b', [bound(g.id)]),
+    rect('c', [{ type: 'SOLID', color: { r: 0.86, g: 0.15, b: 0.15 } }]), // 빈 자리 빨강 1
+    rect('d', [bound('var:gone')]), // 삭제된 변수 — 셈에서 뺌
+    rect('e', [bound(g.id)], { fillStyleId: 'S:1' }), // 스타일 — 뺌
+  ] };
+  const live = await collectLiveVarIds([frame], new Set(figma._state.variables.map((v) => v.id)));
+  const r = extractFromSelection([frame], undefined, { liveVarIds: live });
+  assert.deepEqual(r.boundUses, { 'color/background': { [g.id]: 2 } });
+  assert.equal(r.brandPick, '#2e90fa', '붙은 자리 2 > 빈 빨강 1');
+});
+
+test('SN-1 연결 — 브랜드는 선택 전체로(이미 붙은 자리도 셈): 배경에 붙은 파랑이 브랜드면 테두리의 같은 파랑은 info가 아님', async () => {
+  const figma = installFigma();
+  await createTokens([{ name: 'color/2e90fa', category: 'color', sources: ['fill'], value: '#2e90fa' }], 16);
+  const g = findVar(figma, 'Global', 'color/2e90fa');
+  const sem = designerRole(figma, 'color/brand', g); // 배경은 이미 Semantic에 붙음
+  sem.scopes = ['FRAME_FILL']; // 테두리 자리 후보는 아님 — 테두리는 새 역할을 받는다
+  const blue = { r: 0x2e / 255, g: 0x90 / 255, b: 0xfa / 255 };
+  const btn = (id) => ({ type: 'FRAME', id, name: id, width: 40, height: 20, fills: [{ type: 'SOLID', color: blue, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: sem.id } } }], children: [] });
+  const box = { type: 'RECTANGLE', id: 'r', name: 'r', width: 10, height: 10, fills: [], strokes: [{ type: 'SOLID', color: blue }], strokeWeight: 0 };
+  const root = { type: 'FRAME', id: 'root', name: 'root', width: 200, height: 200, fills: [], children: [btn('b1'), btn('b2'), box] };
+  const dry = await bindSelection([root], false);
+  const c = dry.candidates.find((x) => x.nodeId === 'r' && x.field === 'strokes');
+  assert.ok(c, '테두리 자리 후보');
+  assert.equal(c.newRole?.name, 'color/border/default', '브랜드 파랑이라 info가 아니라 기준색(default)');
 });

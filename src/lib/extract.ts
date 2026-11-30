@@ -14,8 +14,8 @@ import {
   roundAlpha,
   alphaPct,
 } from './tokens';
-import { bgKindOf, colorUse, composeName, paddingProp, pillCorners, radiusName, simpleNumericName, strokeName, type BgKind, type Padding } from './usageRoles'; // 쓰임 이름(§2.12)
-import { aspectLocked, colorState, hasStyleId, lockedSizeState, nodeFieldState, numAllowed, sameAsMain, textFieldState, type SlotState } from './bind'; // 자리 연결 상태 — 연결 찾기와 같은 판정(IA v4 §4.1 "만들기 카드 — 상태 5" · §2.9 S2-P7)
+import { bgKindOf, brandPickOf, colorUse, composeName, paddingProp, pillCorners, radiusName, simpleNumericName, strokeName, type BgKind, type Padding } from './usageRoles'; // 쓰임 이름(§2.12)
+import { aspectLocked, colorAliases, colorState, hasStyleId, soleAliasId, lockedSizeState, nodeFieldState, numAllowed, sameAsMain, textFieldState, type SlotState } from './bind'; // 자리 연결 상태 — 연결 찾기와 같은 판정(IA v4 §4.1 "만들기 카드 — 상태 5" · §2.9 S2-P7)
 import { STROKE_SCOPES, EFFECT_SCOPES, FIELD_SCOPE, fillScopesFor } from './scopes';
 import { tokenable } from './sameValue'; // 추출이 그 자리에서 토큰을 내는가 — 카드의 p와 같은 술어(IA v4 §2.9 S2-P7)
 
@@ -38,6 +38,12 @@ interface Accumulator {
   textStyleNode?: (node: TextNode) => boolean;
   /** 지금 걷는 노드가 메인을 함께 걷는 인스턴스면 그 메인. */
   curMain?: SceneNode;
+  /** 살아 있는 변수 id(ia-v3 12.13) — 없으면 bind.ts 전역(찾기가 채움). */
+  live?: ReadonlySet<string>;
+  /** 브랜드 셈(12.13 SN-D8) — 칠 · 선 페인트 hex → 곳 수(빈 자리 + 붙은 자리, 스타일 · 투명도 0 · 삭제된 변수 · 메인을 따르는 자리 제외). */
+  brandCounts: Map<string, number>;
+  /** 붙은 자리(12.13 SN-D6 (a)) — 쓰임 이름 `color/{쓰임}` → 변수 id → 자리 수. */
+  boundUses: Record<string, Record<string, number>>;
   /**
    * 토큰 키 → 마지막으로 집계한 노드 id. walk가 한 노드를 끝까지 처리한 뒤 자식으로 내려가므로,
    * 같은 노드에서 온 연속 add는 이 비교로 걸러진다(padding 4방향이 count 4가 되지 않게).
@@ -193,7 +199,18 @@ function collectPaints(
     const cu = colorUse(node.type, source === 'fill' ? 'fills' : 'strokes', isInsideIconFrame(node));
     const bgHex = cu === 'text' || cu === 'icon' || cu === 'border' ? backgroundOf(node) : undefined;
     // 자리 = 페인트 하나(연결 찾기 bindPaints와 같은 단위) — 그 페인트 · 노드 배열 어느 쪽이든 변수가 붙었으면 붙은 자리.
-    const free = !styled && isFree(colorState(p, node, field, i)) && !followsMain(acc, node, field, i) ? 1 : 0;
+    const st = colorState(p, node, field, i, acc.live);
+    const fm = followsMain(acc, node, field, i);
+    const free = !styled && isFree(st) && !fm ? 1 : 0;
+    if (!styled && !fm && st !== 'deleted') acc.brandCounts.set(hex, (acc.brandCounts.get(hex) ?? 0) + 1); // 브랜드 셈(12.13 SN-D8)
+    if (!styled && !fm && st === 'bound') {
+      // 붙은 자리(12.13 SN-D6 (a)) — 별칭이 하나로 정해질 때만
+      const id = soleAliasId(colorAliases(p, node, field, i), acc.live);
+      if (id) {
+        const m = (acc.boundUses[`color/${cu}`] ??= {});
+        m[id] = (m[id] ?? 0) + 1;
+      }
+    }
     add(acc, colorToken('color', hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : undefined, { key, free });
     // 페인트 불투명도(p.opacity)는 따로 `opacity/…` 토큰으로 만들지 않는다 — OPACITY 스코프는 **레이어** 불투명도 전용.
     // 대신 색 토큰의 투명도(alpha)로 담는다: 색 변수를 붙이면 피그마가 칠 불투명도를 변수 alpha로 맞춘다(§2.11 "색").
@@ -544,6 +561,10 @@ function walk(acc: Accumulator, node: SceneNode): void {
 export interface ExtractResult {
   tokens: DraftToken[];
   warnings: string[];
+  /** 붙은 자리(ia-v3 12.13 SN-D6 (a)) — 쓰임 이름 → 변수 id → 자리 수. */
+  boundUses: Record<string, Record<string, number>>;
+  /** 브랜드 셈의 곳 수 첫 유채색 hex(12.13 SN-D8) — 없으면 undefined. */
+  brandPick?: string;
 }
 
 /**
@@ -566,6 +587,8 @@ export interface ExtractOptions {
   mainOf?: ReadonlyMap<string, SceneNode>;
   /** 텍스트 스타일 후보 글자 판정(`textStyleCandidateTest`). */
   textStyleNode?: (node: TextNode) => boolean;
+  /** 살아 있는 변수 id(`collectLiveVarIds` — ia-v3 12.13). 없으면 bind.ts 전역. */
+  liveVarIds?: ReadonlySet<string>;
 }
 
 /** 현재 선택(자식 포함)에서 토큰 후보를 추출. */
@@ -576,7 +599,7 @@ export function extractFromSelection(
   /** 연결 찾기와 같은 자리 판정에 쓰는 것(ia-v4 §2.9 S2-P2 · S2-P7) — 넘기지 않으면 알약 모양 모서리는 모두 알약이고 자리는 추출 혼자 센다. */
   opts: ExtractOptions = {},
 ): ExtractResult {
-  const acc: Accumulator = { map: new Map(), warnings: new Set(), lastNode: new Map(), skipped: new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode };
+  const acc: Accumulator = { map: new Map(), warnings: new Set(), lastNode: new Map(), skipped: new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode, live: opts.liveVarIds, brandCounts: new Map(), boundUses: {} };
   for (const node of selection) {
     if (!isEffectivelyVisible(node)) {
       acc.skipped.add(SKIP_HIDDEN); // 숨긴 그룹 안의 자식을 직접 고른 경우 — walk가 못 거른다
@@ -588,5 +611,6 @@ export function extractFromSelection(
   // 하나라도 뽑았으면 조용히 넘어간다. 빈손일 때만 지나친 이유를 올려, 사용자가
   // ‘버튼이 안 먹는다’가 아니라 ‘무엇을 바꿔야 하는지’를 보게 한다.
   const warnings = tokens.length ? [...acc.warnings] : [...acc.warnings, ...acc.skipped];
-  return { tokens, warnings };
+  const brandPick = brandPickOf(acc.brandCounts);
+  return { tokens, warnings, boundUses: acc.boundUses, ...(brandPick ? { brandPick } : {}) };
 }

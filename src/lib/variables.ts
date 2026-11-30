@@ -25,7 +25,7 @@ import {
 } from './tokens';
 import { paletteFamilyOf } from './palette';
 import { resolveGlobalNames, type FileGlobal, type GlobalNameReq, type GlobalNameResult } from './colorName'; // Global 이름 · 덮지 않음(§2.12 12.11)
-import { AUTO_ROLE_KEY, TEXT_STEP_KEY, assignNames, colorRoleBases, colorRoleRef, colorSlotKey, familyRe, nameKindOf, valueKey, type BgKind } from './usageRoles'; // 쓰임 역할(§2.12 12.10)
+import { AUTO_NAME_KEY, AUTO_ROLE_KEY, TEXT_STEP_KEY, assignNames, autoNameKept, brandHueOf, brandPickOf, byLegacyOrder, colorRoleBases, colorRoleRef, colorSlotKey, familyRe, legacyStatusGroup, nameKindOf, statusBaseUse, statusOf, valueKey, type BgKind } from './usageRoles'; // 쓰임 역할(§2.12 12.10)
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedIds, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13)
 import { TextSample, TextStyleSpec, ExistingTextStyle, isIntegerSize } from './textStyles';
 import { dsRoleOwner, mergeScopes, readVarInfos } from './bind'; // UI 역할 조상 탐색(docs/text-style-krds.md §3.2-1) · 변수 읽기(같은 값 판정의 입력)
@@ -122,14 +122,14 @@ interface ReusePick {
  * 이름이 바뀐 플러그인 Global도 값이 같으면 다시 쓴다). 빈 묶음이 0개인 토큰과 쓰임이 없는 토큰(글자 · 팔레트 · 텍스트 스타일)은 고르지 않는다.
  * 같은 이름의 토큰이 여럿이면(채움색 · 그림자색) 묶음을 모아 한 번 판정한다.
  */
-async function pickReusable(tokens: readonly DraftToken[], base: number): Promise<Map<string, ReusePick>> {
+async function pickReusable(tokens: readonly DraftToken[], base: number, brandPick?: string): Promise<Map<string, ReusePick>> {
   const out = new Map<string, ReusePick>();
   const withUses = tokens.filter((t) => t.uses?.length);
   if (!withUses.length) return out;
   const read = await readVarInfos();
   const infos = read.infos.filter((i) => i.key != null);
   // 색 밝기 이름 — 지을 역할 이름(`createUsageRoles`)과 같은 결과로 플러그인 역할의 가족을 본다(연결 찾기의 자리 쓰임 이름과 같다, SC-D41)
-  const { bases } = colorBasesOf(withUses, semanticIndex(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()).existing);
+  const { bases } = colorBasesOf(withUses, semanticIndex(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()).existing, brandPick);
   const byName = new Map<string, DraftToken[]>();
   for (const t of withUses) byName.set(t.name, [...(byName.get(t.name) ?? []), t]);
   for (const [name, list] of byName) {
@@ -151,14 +151,16 @@ async function pickReusable(tokens: readonly DraftToken[], base: number): Promis
           for (const g of u.keys ?? []) {
             if (seen.has(`${f}\u0000${g}`)) continue;
             seen.add(`${f}\u0000${g}`);
-            places.push({ type, key, allowed: g.split('|'), roleOk: okFor(f), ...tokenName });
+            const lu = statusBaseUse(f); // 상태 기본 이름이면 옛 이름 꼴 역할도(ia-v3 12.13)
+            places.push({ type, key, allowed: g.split('|'), roleOk: okFor(f), ...tokenName, ...(lu ? { legacyUse: lu } : {}) });
           }
         }
       } else {
         // 쓰임별 묶음을 모르는 옛 토큰 — 묶음마다 쓰임 가운데 하나라도 가족이면(`selCards.ts` tokenGroups — 연결 단계의 거름과 같은 키)
         const fams = uses.map(family);
         const roleOk = (n: string): boolean => fams.some((f) => okFor(f)(n));
-        for (const g of tokenGroups(t)) places.push({ type, key, allowed: g.split('|'), roleOk, ...tokenName });
+        const lu = fams.map(statusBaseUse).find(Boolean);
+        for (const g of tokenGroups(t)) places.push({ type, key, allowed: g.split('|'), roleOk, ...tokenName, ...(lu ? { legacyUse: lu } : {}) });
       }
     }
     const picks = tokenReuse(places, infos);
@@ -273,8 +275,8 @@ export function creationOrder(tokens: readonly DraftToken[], base: number): Draf
   return out;
 }
 
-export async function createTokens(tokens: DraftToken[], base: number): Promise<CreateSummary> {
-  const reuse = await pickReusable(tokens, base);
+export async function createTokens(tokens: DraftToken[], base: number, brandPick?: string): Promise<CreateSummary> {
+  const reuse = await pickReusable(tokens, base, brandPick);
   const summary: CreateSummary = { created: 0, updated: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: new Map(), skippedManual: 0, skippedManualNames: new Set(), finalName: new Map() };
   const reuseMap = readReuseMap();
   const toCreate = tokens.filter((t) => !reuse.has(t.name));
@@ -363,10 +365,10 @@ export async function createTokens(tokens: DraftToken[], base: number): Promise<
    createTokens 의 이름/부수 변수(px 스냅샷) 규칙을 그대로 모사한다.
    base는 값 환산(비-px → px)에만 쓰이므로 개수는 안 바뀌지만, 무엇이 얼마로 환산될지를
    conversions로 돌려줘 미리보기가 base 변경을 보여줄 수 있게 한다. */
-export async function previewCreateTokens(tokens: DraftToken[], base: number): Promise<CreateSummary> {
+export async function previewCreateTokens(tokens: DraftToken[], base: number, brandPick?: string): Promise<CreateSummary> {
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   const gId = ownedCollection(cols, 'global')?.id ?? '#G';
-  const reuse = await pickReusable(tokens, base);
+  const reuse = await pickReusable(tokens, base, brandPick);
   const existing = new Set<string>();
   for (const v of await figma.variables.getLocalVariablesAsync()) existing.add(vkey(v.variableCollectionId, v.name));
 
@@ -484,7 +486,18 @@ const colorBaseKey = (use: string, hex: string, bg: BgKind | undefined, alpha: n
  * 이미 있는 `{쓰임}/default`의 값. `createUsageRoles`(지을 이름)와 `pickReusable`(플러그인 역할의 가족 판정)이 같은 결과를 쓴다 —
  * 연결 찾기(`bind.ts` resolveSlots)도 그 쓰임의 연결 안 된 색 자리 전부로 같은 함수를 부른다(§2.9 SC-D40 · SC-D41).
  */
-function colorBasesOf(withUses: readonly DraftToken[], existing: ReadonlyMap<string, string[]>): { bases: Map<string, string>; refs: Map<string, string | undefined> } {
+/** 브랜드 색상 이름(ia-v3 12.13 SN-D8) — 파일 `color/background/brand` → 추출의 브랜드 셈(`brandPick`) → 없으면(팔레트 색 등) 토큰 `uses`의 빈 자리 곳 수. */
+function brandHueFor(withUses: readonly DraftToken[], existing: ReadonlyMap<string, string[]>, brandPick?: string): string | undefined {
+  let pick = brandPick;
+  if (!pick) {
+    const counts = new Map<string, number>();
+    for (const t of withUses) for (const u of t.uses ?? []) if (u.name.startsWith('color/') && u.name !== 'color/shadow') counts.set(String(t.value).toLowerCase(), (counts.get(String(t.value).toLowerCase()) ?? 0) + (usePlaces(t, u) || 0));
+    pick = brandPickOf(counts);
+  }
+  return brandHueOf(existing.get('color/background/brand')?.[0] || undefined, pick);
+}
+
+function colorBasesOf(withUses: readonly DraftToken[], existing: ReadonlyMap<string, string[]>, brandPick?: string): { bases: Map<string, string>; refs: Map<string, string | undefined>; brandHue?: string } {
   const colorUses = new Map<string, { token: DraftToken; count: number; bg?: BgKind }[]>();
   for (const t of withUses) {
     for (const u of t.uses ?? []) {
@@ -498,15 +511,16 @@ function colorBasesOf(withUses: readonly DraftToken[], existing: ReadonlyMap<str
   }
   const bases = new Map<string, string>();
   const refs = new Map<string, string | undefined>();
+  const brandHue = brandHueFor(withUses, existing, brandPick);
   for (const [use, list] of colorUses) {
     // 입력 = (hex · 배경 종류 · 곳 수) — inverse 여부는 함수 안에서 기준색을 정한 뒤 판정한다(12.4).
     const defKey = existing.get(`${use}/default`)?.[0];
     const input = list.map((x) => ({ hex: String(x.token.value), count: x.count, bg: x.bg, alpha: x.token.alpha }));
-    const b = colorRoleBases(input, defKey || undefined, use.slice('color/'.length)); // 색 값 키여도 colorRoleBases가 hex만 본다
-    refs.set(use, colorRoleRef(input, defKey || undefined, use.slice('color/'.length))); // 쓰임별 기준값(12.12 N-D4)
+    const b = colorRoleBases(input, defKey || undefined, use.slice('color/'.length), brandHue); // 색 값 키여도 colorRoleBases가 hex만 본다
+    refs.set(use, colorRoleRef(input, defKey || undefined, use.slice('color/'.length), brandHue)); // 쓰임별 기준값(12.12 N-D4)
     for (const x of list) bases.set(colorBaseKey(use, String(x.token.value), x.bg, x.token.alpha), `${use}/${b.get(colorSlotKey(String(x.token.value).toLowerCase(), x.bg, x.token.alpha)) ?? 'default'}`);
   }
-  return { bases, refs };
+  return { bases, refs, ...(brandHue ? { brandHue } : {}) };
 }
 
 /**
@@ -516,23 +530,30 @@ function colorBasesOf(withUses: readonly DraftToken[], existing: ReadonlyMap<str
  * preview면 만들지 않고 만들 수만 센다. 반환 = 새로 만든(만들) 역할 수.
  * rowsOut을 주면 preview일 때 셀 역할마다 {이름, 가리킬 Global 이름, 만든 토큰 이름}을 넣는다(IA v4 §4.3 `roleRows` — 길이 = 반환값).
  */
-export async function createUsageRoles(tokens: readonly DraftToken[], preview = false, globalOf?: ReadonlyMap<string, string>, rowsOut?: RoleRow[], finalName?: ReadonlyMap<string, string>): Promise<number> {
+/** 상태 이름 옮기기 입력(ia-v3 12.13 SN-D6 · SN-D8) — 같은 추출의 브랜드 셈 hex · 붙은 자리. */
+export interface UsageRoleExtras {
+  brandPick?: string;
+  boundUses?: Record<string, Record<string, number>>;
+}
+
+export async function createUsageRoles(tokens: readonly DraftToken[], preview = false, globalOf?: ReadonlyMap<string, string>, rowsOut?: RoleRow[], finalName?: ReadonlyMap<string, string>, extras: UsageRoleExtras = {}): Promise<number> {
   const withUses = tokens.filter((t) => t.uses?.length);
-  if (!withUses.length) return 0;
+  const boundUses = extras.boundUses ?? {};
+  if (!withUses.length && !Object.keys(boundUses).length) return 0;
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   const vars = await figma.variables.getLocalVariablesAsync();
   const byId = new Map(vars.map((v) => [v.id, v]));
   const { existing, semByName } = semanticIndex(cols, vars);
   const globalNames = pluginGlobalNames(cols, vars); // 거울(12.7 — 플러그인 Global 컬렉션의 이름과 같은 별칭, ia-v4 §2.9 S2-P4)
+  const covers = (v: Variable, need: readonly string[] | null | undefined): boolean => {
+    if (!need) return true;
+    const sc = (v.scopes ?? []) as string[];
+    return sc.includes('ALL_SCOPES') || need.every((x) => sc.includes(x));
+  };
   const canReuse = (name: string, value: string, base: string): boolean => {
     if (globalNames.has(name)) return false; // 거울(12.7)
     const need = scopeForSemanticRole(base);
-    return (semByName.get(name) ?? []).some(({ key, v }) => {
-      if (key !== value) return false;
-      if (!need) return true;
-      const sc = (v.scopes ?? []) as string[];
-      return sc.includes('ALL_SCOPES') || need.every((x) => sc.includes(x));
-    });
+    return (semByName.get(name) ?? []).some(({ key, v }) => key === value && covers(v, need));
   };
   // 별칭 대상 — createTokens가 고른 Global(사용자 것일 수 있다). 없으면 플러그인 Global에서 이름으로.
   const pluginGlobal = ownedCollection(cols, 'global');
@@ -544,8 +565,9 @@ export async function createUsageRoles(tokens: readonly DraftToken[], preview = 
   };
 
   // 요청 — 숫자는 쓰임 이름(토큰 순), 그다음 색은 쓰임별 밝기 이름(쓰임이 처음 나온 순 · 그 안은 토큰 순 — `colorBasesOf`, 만들기의 재사용과 같은 결과).
-  const reqs: { base: string; value: string; count: number; token: DraftToken; refHex?: string }[] = [];
-  const { bases, refs } = colorBasesOf(withUses, existing);
+  // token이 없는 요청은 붙은 자리(SN-D6 (a))에서만 온 것 — 이름 · 기준값만 정하고 새로 만들지 않는다(옮기기만).
+  const reqs: { base: string; value: string; count: number; token?: DraftToken; refHex?: string }[] = [];
+  const { bases, refs, brandHue } = colorBasesOf(withUses, existing, extras.brandPick);
   const colorUses = new Map<string, { token: DraftToken; count: number; bg?: BgKind }[]>();
   for (const t of withUses) {
     for (const u of t.uses ?? []) {
@@ -566,19 +588,83 @@ export async function createUsageRoles(tokens: readonly DraftToken[], preview = 
       reqs.push({ base: bases.get(colorBaseKey(use, String(x.token.value), x.bg, x.token.alpha)) ?? `${use}/default`, value: colorKey(String(x.token.value).toLowerCase(), x.token.alpha), count: x.count, token: x.token, ...(refHex ? { refHex } : {}) });
     }
   }
+
+  // 옮길 대상(ia-v3 12.13 SN-D5 · SN-D6) — 플러그인 Semantic 안 · 플러그인 표시 · 직접 만든 변수 아님 · 이름 그대로 · 옛 이름 꼴 · 거울 아님 · 값이 그 쓰임에서 상태.
+  const semCol = ownedCollection(cols, 'semantic');
+  const flag = (v: Variable, k: string): string => {
+    try {
+      const fn = (v as unknown as { getPluginData?: (key: string) => string }).getPluginData;
+      return typeof fn === 'function' ? fn.call(v, k) || '' : '';
+    } catch {
+      return '';
+    }
+  };
+  const keyOfVar = (v: Variable): string => (semByName.get(v.name) ?? []).find((x) => x.v.id === v.id)?.key ?? '';
+  type Movable = { v: Variable; use: string; key: string; base: string };
+  const movableOf = (v: Variable | undefined): Movable | undefined => {
+    if (!v || !semCol || v.variableCollectionId !== semCol.id || v.resolvedType !== 'COLOR') return undefined;
+    if (flag(v, AUTO_ROLE_KEY) !== '1' || flag(v, MANUAL_KEY) === '1' || !autoNameKept(v.name, flag(v, AUTO_NAME_KEY))) return undefined;
+    if (globalNames.has(v.name)) return undefined; // 거울
+    const use = v.name.split('/')[1];
+    if (!use || use === 'shadow' || legacyStatusGroup(v.name, use) < 0) return undefined;
+    const key = keyOfVar(v);
+    if (!key) return undefined;
+    const st = statusOf(key, brandHue);
+    return st ? { v, use, key, base: `color/${use}/${st}` } : undefined;
+  };
+  const movables = semCol ? vars.map(movableOf).filter((m): m is Movable => !!m) : [];
+  // (a) 붙은 자리 — 그 변수마다 요청 하나(곳 수 = 붙은 자리 수 · 같은 기본 이름 · 값이면 합침)
+  const boundMov = new Set<string>();
+  for (const [useName, ids] of Object.entries(boundUses)) {
+    const use = useName.startsWith('color/') ? useName.slice('color/'.length) : '';
+    for (const [id, n] of Object.entries(ids)) {
+      const m = movables.find((x) => x.v.id === id);
+      if (!m || m.use !== use || !(n > 0)) continue;
+      boundMov.add(id);
+      const same = reqs.find((r) => r.base === m.base && r.value === m.key);
+      if (same) same.count += n;
+      else reqs.push({ base: m.base, value: m.key, count: n });
+    }
+  }
+
   const names = assignNames(reqs, existing, { canReuse });
   // Semantic 수 r(ia-v4 §2.9 S2-P8) — 지은 역할 이름마다, 값 키가 같고 그 역할의 용도를 모두 덮는 별칭 후보가 이미 있으면
   // (사용자 별칭은 이름과 상관없이, 플러그인이 만든 역할은 가족일 때) 세지도 만들지도 않는다 — 안 쓰는 Semantic을 남기지 않는다.
   const infos = (await readVarInfos()).infos;
   const toMake = new Map<string, DraftToken>();
+  const toMove = new Map<Variable, string>(); // 옮길 변수 → 새 이름(12.13 SN-D5)
+  const moved = new Set<string>();
   for (const r of reqs) {
     const name = names.get(`${r.base}\u0000${r.value}`) ?? r.base;
-    if (existing.has(name) || toMake.has(name)) continue; // 재사용(같은 값 · 맞는 용도) — 차지된 이름은 assignNames가 피했다
-    const type = resolvedTypeForToken(r.token);
-    const need = (scopeForSemanticRole(name) ?? (globalFor(r.token)?.scopes as string[] | undefined) ?? scopesForType(scopesForSources(r.token.sources), type)) as string[];
-    const key = type === 'COLOR' ? colorKey(String(r.token.value), r.token.alpha) : type === 'FLOAT' ? valueKeyOf('num', Number(r.token.value)) : String(r.token.value);
+    if (existing.has(name) || toMake.has(name) || [...toMove.values()].includes(name)) continue; // 재사용(같은 값 · 맞는 용도) — 차지된 이름은 assignNames가 피했다
+    const type = r.token ? resolvedTypeForToken(r.token) : 'COLOR';
+    const need = (scopeForSemanticRole(name) ?? (r.token ? ((globalFor(r.token)?.scopes as string[] | undefined) ?? scopesForType(scopesForSources(r.token.sources), type)) : [])) as string[];
+    const key = r.token ? (type === 'COLOR' ? colorKey(String(r.token.value), r.token.alpha) : type === 'FLOAT' ? valueKeyOf('num', Number(r.token.value)) : String(r.token.value)) : r.value;
     if (aliasCovers(infos, { type, key, need, base: r.base })) continue;
-    toMake.set(name, r.token);
+    // 옮기기(12.13) — 상태 기본 이름의 새 이름이면 같은 값의 옮길 대상(붙은 자리 (a) 또는 용도를 덮는 같은 값 (b)) 하나의 이름을 바꾼다
+    const lu = statusBaseUse(r.base);
+    if (lu) {
+      const need2 = scopeForSemanticRole(r.base);
+      const cand = movables
+        .filter((m) => !moved.has(m.v.id) && m.base === r.base && m.key === r.value && (boundMov.has(m.v.id) || covers(m.v, need2)))
+        .sort((a, b) => byLegacyOrder(lu)(a.v.name, b.v.name))[0];
+      if (cand) {
+        moved.add(cand.v.id);
+        toMove.set(cand.v, name);
+        continue;
+      }
+    }
+    if (r.token) toMake.set(name, r.token); // 붙은 자리에서만 온 요청은 새로 만들지 않는다(SC-D45)
+  }
+  if (!preview) {
+    for (const [v, name] of toMove) {
+      try {
+        v.name = name;
+        (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_NAME_KEY, name);
+      } catch {
+        /* 이름을 못 바꾸면 옛 이름 그대로 둔다 */
+      }
+    }
   }
   if (preview) {
     if (rowsOut) {
@@ -600,6 +686,7 @@ export async function createUsageRoles(tokens: readonly DraftToken[], preview = 
     v.scopes = scopesForType(scopeForSemanticRole(name) ?? (g.scopes as ScopeName[]), g.resolvedType as ResolvedType) as VariableScope[];
     try {
       (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_ROLE_KEY, '1');
+      (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_NAME_KEY, name); // 플러그인이 붙인 이름(12.13)
     } catch {
       /* 표시를 못 남겨도 역할은 쓴다 */
     }

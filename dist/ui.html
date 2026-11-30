@@ -6052,13 +6052,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     renderTokens();
     const base = Number($("base").value) || 16;
     createFrom = "tokens";
-    send(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base, preview: true }, pickGlobalOnly()));
+    send(__spreadValues(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base, preview: true }, pickGlobalOnly()), pickBrandOpt()));
   });
   $("btnCreateApply").addEventListener("click", () => {
     if (!tokens.length) return;
     const base = Number($("base").value) || 16;
     createFrom = "tokens";
-    send(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base }, pickGlobalOnly()));
+    send(__spreadValues(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base }, pickGlobalOnly()), pickBrandOpt()));
   });
   var basePreviewTimer = 0;
   var settingsSaveTimer = 0;
@@ -6086,7 +6086,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     basePreviewTimer = window.setTimeout(() => {
       if (!tokens.length) return;
       createFrom = "tokens";
-      send(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base: Number($("base").value) || 16, preview: true }, pickGlobalOnly()));
+      send(__spreadValues(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base: Number($("base").value) || 16, preview: true }, pickGlobalOnly()), pickBrandOpt()));
     }, 350);
   });
   $("btnColorVars").addEventListener("click", () => {
@@ -6094,11 +6094,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!colors.length) return;
     setSemMapText(colorAuthoritativeRoles(Number($("base").value) || 16));
     createFrom = "colors";
-    send(__spreadValues(__spreadValues({
+    send(__spreadValues(__spreadValues(__spreadValues({
       type: "CREATE_TOKENS",
       tokens: colors,
       base: Number($("base").value) || 16
-    }, colorsFromPalette ? { replacePalette: true } : {}), pickGlobalOnly()));
+    }, colorsFromPalette ? { replacePalette: true } : {}), pickGlobalOnly()), pickBrandOpt()));
     setStatus("colorStatus", t("common.applyingVars"), "");
   });
   $("btnSemantics").addEventListener("click", () => {
@@ -7001,6 +7001,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     switch (msg.type) {
       case "EXTRACT_RESULT": {
         tokens = msg.tokens;
+        pickBrandPick = msg.brandPick;
         colorsFromPalette = false;
         colorsCreated = false;
         resetTokenChecked();
@@ -7020,7 +7021,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           renderTokens();
           const base = Number($("base").value) || 16;
           createFrom = "tokens";
-          send(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base, preview: true }, pickGlobalOnly()));
+          send(__spreadValues(__spreadValues({ type: "CREATE_TOKENS", tokens: tokensToCreate(), base, preview: true }, pickGlobalOnly()), pickBrandOpt()));
         }
         break;
       }
@@ -7817,6 +7818,13 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var mkGlobalsOn = () => mkTokens.filter(mkIsOn);
   var mkSendTokens = () => mkTokens.filter((tk) => mkIsOn(tk) || mkLocked(tk));
+  var mkBoundUses = {};
+  var mkBrandPick;
+  var mcBoundUses = {};
+  var mcBrandPick;
+  var pickBrandPick;
+  var mkStatusOpt = () => __spreadProps(__spreadValues({}, mkBrandPick ? { brandPick: mkBrandPick } : {}), { boundUses: mkBoundUses });
+  var pickBrandOpt = () => !colorsFromPalette && pickBrandPick ? { brandPick: pickBrandPick } : {};
   var mkTsName = (s) => {
     var _a3;
     return (_a3 = mkTsNames.get(tsSig(s))) != null ? _a3 : s.name;
@@ -7919,7 +7927,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const base = Number($("base").value) || 16;
     opSilent = true;
     mkSentLibSig = mkLibSig(toks);
-    send({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libDirectNow()), base, preview: true, reqId: mkPreviewReq });
+    send(__spreadValues({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libDirectNow()), base, preview: true, reqId: mkPreviewReq }, mkStatusOpt()));
     opSilent = false;
     renderMakeScreen();
   }
@@ -7987,7 +7995,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
   }
   function onMakeExtract(msg) {
-    var _a3;
+    var _a3, _b;
     mkReading = false;
     const sameBase = mkFor === baseKey();
     const raw = msg.tokens.map((x) => __spreadValues({}, x));
@@ -7998,6 +8006,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (k) prevByKind.set(k, [...(_a3 = prevByKind.get(k)) != null ? _a3 : [], mkOnNoLib(tk)]);
     }
     mkTokens = mergeSameNameTokens(raw).filter((tk) => mkKind(tk));
+    mkBoundUses = (_b = msg.boundUses) != null ? _b : {};
+    mkBrandPick = msg.brandPick;
     for (const tk of mkTokens) {
       if (mkOn.has(tk.name)) continue;
       const k = mkKind(tk);
@@ -8559,7 +8569,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       try {
         if (id === "create") {
           const rid = mkNextReq();
-          const r = await wizardRequest(__spreadValues({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libs), base, reqId: rid }, isPaid ? {} : { globalOnly: true }), ["CREATE_RESULT"], rid);
+          const r = await wizardRequest(__spreadValues(__spreadValues({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libs), base, reqId: rid }, isPaid ? {} : { globalOnly: true }), mkStatusOpt()), ["CREATE_RESULT"], rid);
           totals.created = { g: r.created + r.updated, r: (_a3 = r.roles) != null ? _a3 : 0, m: (_b = r.skippedManual) != null ? _b : 0 };
           results.push({ id, mark: "ok", text: t("wizard.seq.createDone", { created: r.created, updated: r.updated }) });
         } else if (id === "dark") {
@@ -14205,6 +14215,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return true;
   }
   function onMcExtract(msg) {
+    var _a3;
     if (mcSendBase !== baseKey()) {
       mcInFlight = false;
       return;
@@ -14212,6 +14223,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     const raw = msg.tokens.map((x) => __spreadValues({}, x));
     huefyTokenColors(raw);
     mcTokens = mergeSameNameTokens(raw).filter((tk) => mkKind(tk));
+    mcBoundUses = (_a3 = msg.boundUses) != null ? _a3 : {};
+    mcBrandPick = msg.brandPick;
     mcFor = mcSendBase;
     const shown = mcShown();
     if (!shown.length) {
@@ -14232,7 +14245,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     mcSendBase = baseKey();
     mcPreviewReq = mcNextReq();
     opSilent = true;
-    send({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libDirectNow()), base: Number($("base").value) || 16, preview: true, reqId: mcPreviewReq });
+    send(__spreadProps(__spreadValues({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libDirectNow()), base: Number($("base").value) || 16, preview: true, reqId: mcPreviewReq }, mcBrandPick ? { brandPick: mcBrandPick } : {}), { boundUses: mcBoundUses }));
     opSilent = false;
   }
   function mcResync() {
