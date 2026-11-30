@@ -227,6 +227,7 @@
     "edit.nameDup": "\uC774 \uCEEC\uB809\uC158\uC5D0 \uAC19\uC740 \uC774\uB984\uC774 \uC788\uC5B4\uC694",
     "edit.nameRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC774\uB984\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.valueRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uAC12\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
+    "edit.scopeRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC6A9\uB3C4\uB97C \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.saveFailed": "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "edit.errColor": "#RRGGBB \uD615\uC2DD\uC73C\uB85C \uC801\uC5B4 \uC8FC\uC138\uC694",
     "edit.errNumber": "\uC22B\uC790\uB97C \uC801\uC5B4 \uC8FC\uC138\uC694",
@@ -256,6 +257,37 @@
     "vm.tierWhyDirect": "\uC9C1\uC811 \uAC12 {d}/{n} \xB7 Global",
     "vm.dCollection": "\uCEEC\uB809\uC158",
     "vm.dScopes": "\uC6A9\uB3C4",
+    // 상세 팝업 용도 고르기(ia-v4 §4.8 V-F4) — 피그마 용도 23개의 한글 이름(층 목록). 채움 하위는 요약에서 scope.sum.*.
+    "scope.ALL_SCOPES": "\uBAA8\uB4E0 \uC18D\uC131",
+    "scope.ALL_FILLS": "\uCC44\uC6C0",
+    "scope.FRAME_FILL": "\uD504\uB808\uC784",
+    "scope.SHAPE_FILL": "\uB3C4\uD615",
+    "scope.TEXT_FILL": "\uAE00\uC790",
+    "scope.STROKE_COLOR": "\uC120",
+    "scope.EFFECT_COLOR": "\uD6A8\uACFC",
+    "scope.CORNER_RADIUS": "\uBAA8\uC11C\uB9AC \uBC18\uACBD",
+    "scope.WIDTH_HEIGHT": "\uB108\uBE44\uC640 \uB192\uC774",
+    "scope.GAP": "\uAC04\uACA9",
+    "scope.STROKE_FLOAT": "\uC120 \uB450\uAED8",
+    "scope.OPACITY": "\uB808\uC774\uC5B4 \uBD88\uD22C\uBA85\uB3C4",
+    "scope.COLOR_OPACITY": "\uC0C9 \uBD88\uD22C\uBA85\uB3C4",
+    "scope.EFFECT_FLOAT": "\uD6A8\uACFC",
+    "scope.TEXT_CONTENT": "\uAE00\uC790 \uB0B4\uC6A9",
+    "scope.FONT_WEIGHT": "\uAE00\uAF34 \uAD75\uAE30",
+    "scope.FONT_SIZE": "\uAE00\uC790 \uD06C\uAE30",
+    "scope.LINE_HEIGHT": "\uC904 \uB192\uC774",
+    "scope.LETTER_SPACING": "\uC790\uAC04",
+    "scope.PARAGRAPH_SPACING": "\uBB38\uB2E8 \uAC04\uACA9",
+    "scope.PARAGRAPH_INDENT": "\uBB38\uB2E8 \uB4E4\uC5EC\uC4F0\uAE30",
+    "scope.FONT_FAMILY": "\uAE00\uAF34",
+    "scope.FONT_STYLE": "\uAE00\uAF34 \uC2A4\uD0C0\uC77C",
+    "scope.sum.FRAME_FILL": "\uD504\uB808\uC784 \uCC44\uC6C0",
+    "scope.sum.SHAPE_FILL": "\uB3C4\uD615 \uCC44\uC6C0",
+    "scope.sum.TEXT_FILL": "\uAE00\uC790 \uCC44\uC6C0",
+    "scope.textHead": "\uAE00\uC790",
+    "scope.none": "\uC5C6\uC74C \u2014 \uC5B4\uB5A4 \uC18D\uC131\uC5D0\uB3C4 \uC548 \uBCF4\uC5EC\uC694",
+    "scope.boolNone": "\uCC38\uAC70\uC9D3 \uBCC0\uC218\uB294 \uC6A9\uB3C4\uB97C \uC815\uD560 \uC218 \uC5C6\uC5B4\uC694",
+    "scope.emptyNote": "\uC774 \uBCC0\uC218\uB294 \uC5B4\uB5A4 \uC18D\uC131\uC5D0\uB3C4 \uBCF4\uC774\uC9C0 \uC54A\uC544\uC694",
     "vm.dDesc": "\uC124\uBA85",
     "vm.dNoUses": "\uC120\uD0DD \uC548\uC5D0\uC11C\uB294 \uC4F0\uC774\uC9C0 \uC54A\uC544\uC694.",
     // 탭
@@ -298,8 +330,6 @@
     "list.noMatch": "'{q}'\uC640 \uB9DE\uB294 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "list.searchClear": "\uAC80\uC0C9 \uC9C0\uC6B0\uAE30",
     "list.libVar": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uC608\uC694 \xB7 \uC6D0\uBCF8 \uD30C\uC77C\uC5D0\uC11C \uAD00\uB9AC\uD574\uC694",
-    "list.jumped": "{name}(\uC73C)\uB85C \uC62E\uACBC\uC5B4\uC694",
-    "list.undo": "\u2190 \uB418\uB3CC\uB9AC\uAE30",
     "select.capped": "\uB808\uC774\uC5B4 {found}\uAC1C\uB9CC \uC120\uD0DD\uD588\uC5B4\uC694(\uC804\uCCB4 {requested}\uAC1C)",
     "select.none": "\uC120\uD0DD\uD560 \uB808\uC774\uC5B4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
     "select.partial": "\uB808\uC774\uC5B4 {found}\uAC1C \uC120\uD0DD \u2014 {missing}\uAC1C\uB294 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
@@ -1016,8 +1046,8 @@
   }
   var VALID_SCOPES = {
     COLOR: /* @__PURE__ */ new Set(["ALL_SCOPES", "ALL_FILLS", "FRAME_FILL", "SHAPE_FILL", "TEXT_FILL", "STROKE_COLOR", "EFFECT_COLOR"]),
-    FLOAT: /* @__PURE__ */ new Set(["ALL_SCOPES", "GAP", "WIDTH_HEIGHT", "CORNER_RADIUS", "STROKE_FLOAT", "FONT_SIZE", "LINE_HEIGHT", "LETTER_SPACING", "FONT_WEIGHT", "EFFECT_FLOAT", "OPACITY"]),
-    STRING: /* @__PURE__ */ new Set(["ALL_SCOPES", "FONT_FAMILY"]),
+    FLOAT: /* @__PURE__ */ new Set(["ALL_SCOPES", "TEXT_CONTENT", "GAP", "WIDTH_HEIGHT", "CORNER_RADIUS", "STROKE_FLOAT", "FONT_SIZE", "LINE_HEIGHT", "LETTER_SPACING", "FONT_WEIGHT", "EFFECT_FLOAT", "OPACITY", "COLOR_OPACITY", "PARAGRAPH_SPACING", "PARAGRAPH_INDENT"]),
+    STRING: /* @__PURE__ */ new Set(["ALL_SCOPES", "TEXT_CONTENT", "FONT_FAMILY", "FONT_STYLE"]),
     BOOLEAN: /* @__PURE__ */ new Set(["ALL_SCOPES"])
   };
   function scopesForType(scopes, type) {
@@ -2165,6 +2195,11 @@
     return SHAPE_FILLS;
   }
   var EFFECT_SCOPES = ["EFFECT_COLOR"];
+  function sameScopes(a, b) {
+    const sa = new Set(a);
+    const sb = new Set(b);
+    return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+  }
 
   // src/lib/naming.ts
   var EMITTED_ROLES = [
@@ -9325,7 +9360,7 @@
     return tableCell(raw, () => info);
   }
   async function updateVariable(msg) {
-    var _a;
+    var _a, _b, _c;
     const done = (applied2, error) => {
       if (applied2.length) commitUndo(figma);
       post({ type: "VARIABLE_UPDATED", reqId: msg.reqId, ok: !error, applied: applied2, error });
@@ -9333,6 +9368,7 @@
     const v = await figma.variables.getVariableByIdAsync(msg.id).catch(() => null);
     if (!v || v.remote) return done([], { code: "deleted" });
     if (v.name !== msg.base.name) return done([], { code: "conflict" });
+    if (msg.base.scopes && !sameScopes([...(_a = v.scopes) != null ? _a : []], msg.base.scopes)) return done([], { code: "conflict" });
     for (const [modeId, b] of Object.entries(msg.base.values)) {
       const now = await libCell(v.valuesByMode[modeId]);
       if (!sameCell(now, b)) return done([], { code: "conflict" });
@@ -9346,7 +9382,15 @@
         return done(applied, { code: "name", message: errText(e) });
       }
     }
-    for (const [modeId, ev] of Object.entries((_a = msg.values) != null ? _a : {})) {
+    if (msg.scopes && !sameScopes([...(_b = v.scopes) != null ? _b : []], msg.scopes)) {
+      try {
+        v.scopes = msg.scopes;
+        applied.push("scopes");
+      } catch (e) {
+        return done(applied, { code: "scopes", message: errText(e) });
+      }
+    }
+    for (const [modeId, ev] of Object.entries((_c = msg.values) != null ? _c : {})) {
       try {
         v.setValueForMode(modeId, await editValueToFigma(ev));
         applied.push(modeId);

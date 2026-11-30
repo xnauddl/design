@@ -26,6 +26,7 @@ import { commitUndo } from './lib/undo';
 import { UI_SIZE_KEY, UI_WIDTH, normalizeUiSize, uiHeight, uiWidth } from './lib/uiSize';
 import type { VarCell, VarCollection, VarRow, VarType, LibraryVar } from './lib/varTable';
 import { sameCell } from './lib/varTable';
+import { sameScopes } from './lib/scopes';
 
 /* IA v3: 창은 560 × 510 고정(2026-11-06 가로 400 → 480, 2026-11-12 V2 480 → 560), [—]로 최소화(140 × 104, 펼치기 버튼만). 높이 전환(660 ↔ 860)과 넓은 창(760)은 없앴다.
    최소화는 기억하지 않는다 — 다시 열면 늘 펼친 크기다. 긴 목록은 패널 body가 스크롤한다(#18). */
@@ -323,6 +324,8 @@ async function updateVariable(msg: Extract<UiToCode, { type: 'UPDATE_VARIABLE' }
   if (!v || v.remote) return done([], { code: 'deleted' });
   // 2 — 지금 이름과 고친 모드의 값이 base와 같아야 한다(팝업이 열린 동안 피그마에서 바뀐 것은 저장할 때 알린다).
   if (v.name !== msg.base.name) return done([], { code: 'conflict' });
+  // 용도도 base와 같아야 한다(V-F4 — 변수 표와 같은 `?? []` · 집합 비교).
+  if (msg.base.scopes && !sameScopes([...(v.scopes ?? [])], msg.base.scopes)) return done([], { code: 'conflict' });
   for (const [modeId, b] of Object.entries(msg.base.values)) {
     const now = await libCell(v.valuesByMode[modeId]);
     if (!sameCell(now, b)) return done([], { code: 'conflict' });
@@ -335,6 +338,15 @@ async function updateVariable(msg: Extract<UiToCode, { type: 'UPDATE_VARIABLE' }
       applied.push('name');
     } catch (e) {
       return done(applied, { code: 'name', message: errText(e) });
+    }
+  }
+  // 이름 → 용도 → 값(§4.8 V-F4).
+  if (msg.scopes && !sameScopes([...(v.scopes ?? [])], msg.scopes)) {
+    try {
+      v.scopes = msg.scopes as VariableScope[];
+      applied.push('scopes');
+    } catch (e) {
+      return done(applied, { code: 'scopes', message: errText(e) });
     }
   }
   for (const [modeId, ev] of Object.entries(msg.values ?? {})) {

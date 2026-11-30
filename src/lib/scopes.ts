@@ -4,6 +4,8 @@
    여백(GAP) 변수가 행간에, 채움 색이 선 색에 붙는 오매칭을 막는 기준이다.
    ============================================================ */
 
+import { scopesForType, type ScopeName, type ResolvedType } from './tokens';
+
 /**
  * 바인딩 대상 필드 → 요구 변수 스코프. 변수 `scopes`가 이 스코프(또는 `ALL_SCOPES`)를
  * 포함할 때만 매칭한다. 여백(GAP)이 line-height/letter-spacing(LINE_HEIGHT/LETTER_SPACING)
@@ -80,3 +82,37 @@ export function scopeFitsField(field: string, scopes: readonly VariableScope[]):
   return scopes.includes('ALL_SCOPES') || need.some((s) => scopes.includes(s));
 }
 
+
+/* ---------- 상세 팝업 용도 고르기(ia-v4 §4.8 "용도 고르기 — V-F4") ---------- */
+
+/** 용도 층의 줄 순서(타입별) — `ALL_SCOPES` 다음. 숫자의 글자 묶음은 `TEXT_CONTENT`부터(머리 글 "글자"). */
+export const SCOPE_ORDER: Record<ResolvedType, readonly ScopeName[]> = {
+  COLOR: ['ALL_FILLS', 'FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL', 'STROKE_COLOR', 'EFFECT_COLOR'],
+  FLOAT: ['CORNER_RADIUS', 'WIDTH_HEIGHT', 'GAP', 'STROKE_FLOAT', 'OPACITY', 'COLOR_OPACITY', 'EFFECT_FLOAT', 'TEXT_CONTENT', 'FONT_WEIGHT', 'FONT_SIZE', 'LINE_HEIGHT', 'LETTER_SPACING', 'PARAGRAPH_SPACING', 'PARAGRAPH_INDENT'],
+  STRING: ['TEXT_CONTENT', 'FONT_FAMILY', 'FONT_STYLE'],
+  BOOLEAN: [],
+};
+/** 숫자 용도 층에서 머리 글 "글자" 아래(들여쓰기)로 가는 용도. */
+export const SCOPE_TEXT_GROUP: ReadonlySet<string> = new Set(['TEXT_CONTENT', 'FONT_WEIGHT', 'FONT_SIZE', 'LINE_HEIGHT', 'LETTER_SPACING', 'PARAGRAPH_SPACING', 'PARAGRAPH_INDENT']);
+/** 채움 하위 셋(`ALL_FILLS` = 셋 모두). */
+export const FILL_PARTS: readonly ScopeName[] = ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL'];
+
+/**
+ * 고른 용도 정리 — ① `ALL_SCOPES`면 그 하나 ② 색: 채움 셋이 다 있거나 `ALL_FILLS`면 셋을 빼고 `ALL_FILLS`
+ * ③ 타입에 허용되지 않는 것은 뺌 ④ `SCOPE_ORDER` 순. 피그마 규칙("ALL_SCOPES · ALL_FILLS는 다른 것과 함께 못 씀")에 맞는 값.
+ */
+export function normScopes(picked: readonly string[], type: ResolvedType): ScopeName[] {
+  const set = new Set(scopesForType([...new Set(picked)] as ScopeName[], type));
+  if (set.has('ALL_SCOPES')) return ['ALL_SCOPES'];
+  if (type === 'COLOR' && (set.has('ALL_FILLS') || FILL_PARTS.every((s) => set.has(s)))) {
+    for (const s of FILL_PARTS) set.delete(s);
+    set.add('ALL_FILLS');
+  }
+  return SCOPE_ORDER[type].filter((s) => set.has(s));
+}
+/** 두 용도 목록이 같은 집합인가(순서 무시 — 바뀜 판정 · 저장 base 비교). */
+export function sameScopes(a: readonly string[], b: readonly string[]): boolean {
+  const sa = new Set(a);
+  const sb = new Set(b);
+  return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+}
