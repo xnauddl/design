@@ -783,6 +783,42 @@ const reenter = (p) => p.evaluate(() => {
   await p.close();
 }
 {
+  // V-F3 VF-D28 — 색 아닌 별칭 칸은 고르개를 펼친 채 열림 · 그 Esc는 창까지 닫음 · [▾]로 다시 연 것은 고르개만
+  const DC = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l', tierWhy: { kind: 'owned' } },
+  ];
+  const DV = [
+    { id: 'n4', name: 'spacing/4', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '4' } }, scopes: [], description: '' },
+    { id: 'n8', name: 'spacing/8', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '8' } }, scopes: [], description: '' },
+    { id: 'gp', name: 'spacing/gap', collectionId: 's', type: 'FLOAT', values: { l: { kind: 'alias', aliasId: 'n4', aliasName: 'spacing/4' } }, scopes: [], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(40);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  check('V-F3 별칭 칸 → 칸 편집 창이 고르개를 펼친 채 · 포커스 검색 칸 · 지금 대상 4 바탕', (await p.$('.vf-ced .ed-picker')) !== null && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await p.$eval('.vf-ced [role="option"][aria-selected="true"] .ed-onm', (e) => e.textContent)) === '4');
+  await p.keyboard.press('Escape');
+  check('V-F3 열 때 펼친 고르개 Esc → 창까지 닫힘 · 포커스 값 칸 · 저장 없음', (await p.$('.vf-ced')) === null && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:l|gp' && (await count(p, 'UPDATE_VARIABLE')) === 0);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  await p.click('.vf-ced button[aria-label$="별칭 고르기"]'); // [▾] — 접기
+  check('V-F3 [▾] → 고르개 접힘 · 창 그대로', (await p.$('.vf-ced .ed-picker')) === null && (await p.$('.vf-ced')) !== null);
+  await p.click('.vf-ced button[aria-label$="별칭 고르기"]'); // 다시 펼침
+  await p.keyboard.press('Escape');
+  check('V-F3 [▾]로 다시 연 고르개 Esc → 고르개만 닫힘', (await p.$('.vf-ced .ed-picker')) === null && (await p.$('.vf-ced')) !== null);
+  await p.keyboard.press('Escape');
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  await p.click('.vf-ced [role="option"]:has-text("8")');
+  const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F3 펼친 고르개에서 고르면 바로 저장(별칭 → spacing/8)', up?.values?.l?.kind === 'alias' && up.values.l.targetId === 'n8', JSON.stringify(up));
+  await p.close();
+}
+{
   // V-F2 이름 열 끌기(VF-D21) — 포인터 전용 · 모든 표 같은 폭 · 80 ~ 목록 폭 − 88
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
@@ -1138,10 +1174,18 @@ async function saveAndGet(p) {
   await p.click('.modal button[aria-label="Light 별칭 고르기"]');
   check('12 고르개 열면 검색 칸 포커스 · listbox', (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await p.$$('.ed-picker [role="listbox"]')).length === 1);
   const opts = await pickerOpts(p);
-  check('12 후보: 값으로 적기 + 같은 타입 · 낮은 계층(Global)만 · 지금 대상 ✓', JSON.stringify(opts.map((x) => x.replace(/\s+/g, ' ').trim())) === JSON.stringify(['값으로 적기 #111111', '0', '900✓']), JSON.stringify(opts));
-  check('12 경로 머리 "G Global › color/gray" · 안내 줄 라이브러리', (await p.textContent('.ed-picker .ed-phead')) === 'G Global › color/gray' && (await pickerNotes(p)).includes('라이브러리 변수는 대상으로 고를 수 없어요'));
+  const rowsV = await p.$$eval('.ed-picker [role="option"]:not(.ed-raw)', (e) => e.map((x) => ({ nm: x.querySelector('.ed-onm')?.textContent, val: x.querySelector('.ed-oval')?.textContent ?? '', sel: x.getAttribute('aria-selected') === 'true', sq: !!x.querySelector('.ed-osq'), h: Math.round(x.getBoundingClientRect().height) })));
+  check('12 후보: 값으로 적기 + 같은 타입 · VF-D29 계층 규칙 없음(낮은 계층 Global 먼저 → 자기 Semantic) · V-F3 이름 + 값(색 Hex) 오른쪽 · 지금 대상은 줄 바탕(✓ 없음) · 줄 32 · 색 네모', opts[0].replace(/\s+/g, ' ').trim() === '값으로 적기 #111111' && JSON.stringify(rowsV.slice(0, 2).map((r) => [r.nm, r.val, r.sel])) === JSON.stringify([['0', 'FFFFFF', false], ['900', '111111', true]]) && rowsV.some((r) => r.nm === 'muted') && rowsV.filter((r) => r.sel).length === 1 && rowsV.every((r) => r.sq && r.h === 32) && !opts.some((x) => x.includes('✓')), JSON.stringify({ opts, rowsV }));
+  const hd = await p.$eval('.ed-picker .ed-phead', (e) => ({ path: e.querySelector('.ed-phpath')?.textContent, badge: e.querySelector('.ed-phbadge')?.textContent, col: e.querySelector('.ed-phcol')?.textContent ?? null, title: e.title, h: Math.round(e.getBoundingClientRect().height) }));
+  check('12 V-F3 머리 — 경로 "color/gray" + 배지 G · 툴팁 "Global › color/gray" · 같은 머리 없으면 컬렉션 이름 없음 · 안내 줄 라이브러리', hd.path === 'color/gray' && hd.badge === 'G' && hd.col === null && hd.title === 'Global › color/gray' && hd.h === 32 && (await pickerNotes(p)).includes('라이브러리 변수는 대상으로 고를 수 없어요'), JSON.stringify(hd));
+  const sr = await p.$eval('.ed-picker .ed-psrow', (e) => ({ h: Math.round(e.getBoundingClientRect().height), ic: !!e.querySelector('svg'), clear: e.querySelector('.ed-pclear')?.hidden }));
+  check('12 V-F3 검색 줄 40 · 🔍 · 검색어 없으면 [✕] 숨김', sr.h === 40 && sr.ic && sr.clear === true, JSON.stringify(sr));
+  await p.fill('.ed-psearch', 'zz');
+  check('12 V-F3 검색어 → [✕] 보임', await p.$eval('.ed-pclear', (e) => !e.hidden));
+  await p.click('.ed-pclear');
+  check('12 V-F3 [✕] → 검색어 비움 · 검색 칸 포커스 · 후보 다시', (await p.inputValue('.ed-psearch')) === '' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await pickerOpts(p)).length === opts.length);
   const layer = await p.$eval('.ed-picker', (e) => ({ pos: getComputedStyle(e).position, max: parseInt(getComputedStyle(e).maxHeight, 10), inDd: e.parentElement?.closest('dd') !== null }));
-  check('12 고르개는 덮는 층(absolute · 최대 240px · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'absolute' && layer.max <= 240 && layer.max >= 124 && layer.inDd, JSON.stringify(layer));
+  check('12 고르개는 덮는 층(absolute · 최대 280px(V-F3) · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'absolute' && layer.max <= 280 && layer.max >= 160 && layer.inDd, JSON.stringify(layer));
   await p.focus('.modal button[aria-label="Dark 별칭 고르기"]');
   check('12 포커스가 층 밖으로 나가면 고르개 닫힘(focusout)', (await p.$$('.ed-picker')).length === 0);
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');
@@ -1191,15 +1235,15 @@ async function saveAndGet(p) {
   await p.click('.modal button[aria-label="Mode 1 별칭 고르기"]');
   const go = await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.title));
   const gn = await pickerNotes(p);
-  const gh = await p.$$eval('.ed-picker .ed-phead', (e) => e.map((x) => x.textContent));
-  check('12 Global → 모든 컬렉션(VF-D15) · Global 먼저 · 자기 · 순환(→ gray/900) 제외 · 안내 줄 없음', go[0] === 'color/gray/0' && gh[0].startsWith('G Global') && go.includes('misc/b') && !go.includes('color/gray/900') && !go.includes('color/text/muted') && gn.length === 0, JSON.stringify({ go, gh, gn }));
+  const gh = await p.$$eval('.ed-picker .ed-phead', (e) => e.map((x) => x.title)); // V-F3 — 머리 툴팁 "{컬렉션} › {경로}"
+  check('12 Global → 모든 컬렉션(VF-D15) · Global 먼저 · 자기 · 순환(→ gray/900) 제외 · 안내 줄 없음', go[0] === 'color/gray/0' && gh[0].startsWith('Global ›') && go.includes('misc/b') && !go.includes('color/gray/900') && !go.includes('color/text/muted') && gn.length === 0, JSON.stringify({ go, gh, gn }));
   await p.keyboard.press('Escape');
   await p.keyboard.press('Escape');
   await p.click('#varSide [data-key="side:col:x"]');
   await menuEdit(p, 'xb');
   await p.click('.modal button[aria-label="Mode 1 별칭 고르기"]');
   const xo = await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.title));
-  check('12 계층 없음 → 모든 컬렉션 · 자기 · 순환(misc/a → misc/b) 제외 · 안내 줄', !xo.includes('misc/a') && !xo.includes('misc/b') && xo.includes('color/gray/0') && xo.includes('color/fg/default') && (await pickerNotes(p)).includes('계층이 없는 컬렉션이라 모든 변수를 보여요'), JSON.stringify(xo));
+  check('12 계층 없음 → 모든 컬렉션 · 자기 · 순환(misc/a → misc/b) 제외 · VF-D29 "계층이 없는 컬렉션이라…" 안내 줄 없음', !xo.includes('misc/a') && !xo.includes('misc/b') && xo.includes('color/gray/0') && xo.includes('color/fg/default') && !(await pickerNotes(p)).some((x) => x.includes('계층이 없는')), JSON.stringify(xo));
   await p.fill('.ed-psearch', 'GRAY/9');
   check('12 고르개 검색(전체 경로 · 대소문자 무시)', JSON.stringify(await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.title))) === JSON.stringify(['color/gray/900']));
   await p.keyboard.press('ArrowDown');
@@ -1320,7 +1364,7 @@ async function saveAndGet(p) {
   await p.click('.modal button[aria-label="Light 별칭 고르기"]');
   const names = async () => p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   const o1 = await names();
-  check('12b 용도로 거르기 — 반경 · ALL_SCOPES만(글자 크기 · 빈 용도 숨김)', JSON.stringify(o1) === JSON.stringify(['값으로 적기 8', '44', '88✓', '2any']), JSON.stringify(o1));
+  check('12b 용도로 거르기 — 반경 · ALL_SCOPES만(글자 크기 · 빈 용도 숨김) · V-F3 이름 + 값', JSON.stringify(o1) === JSON.stringify(['값으로 적기 8', '44', '88', 'any2']) && (await p.$eval('.ed-picker [aria-selected="true"] .ed-onm', (e) => e.textContent)) === '8', JSON.stringify(o1));
   check('12b 링크 "용도가 다른 변수도 보기 (3개)"', (await p.textContent('.ed-plink')) === '용도가 다른 변수도 보기 (3개)');
   const before = await p.$eval('.modal dt:nth-of-type(4)', (e) => Math.round(e.getBoundingClientRect().top));
   check('12b 덮어 열기 — 아래 줄 자리 그대로', before > 0);
@@ -1335,7 +1379,7 @@ async function saveAndGet(p) {
   // 지금 대상이 용도 밖(Dark = font-size/14) → 토글 켠 채 열림 · 제자리 ✓
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');
   const o3 = await names();
-  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓ + "용도 다름"(맨 위 ✓ 줄 없음)', (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && o3.filter((x) => x.includes('✓')).length === 1 && o3.some((x) => x.includes('14') && x.includes('용도 다름') && x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
+  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓ + "용도 다름"(맨 위 ✓ 줄 없음)', (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && (await p.$$('.ed-picker [role="option"][aria-selected="true"]')).length === 1 && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('14') && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('용도 다름') && !o3.some((x) => x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
   const badPicker = await nestedCards(p);
   check('B.12 카드 안 카드 0 — 상세 팝업(별칭 고르개 펼침 · 고르개 층은 뺌)', badPicker.length === 0, badPicker.join(' · '));
   // 배경 누름 → 고르개만 닫고 팝업은 그대로
@@ -2491,7 +2535,19 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.focus('.vf-n[data-id="tx"]');
   await p.keyboard.press('Enter');
   const fq = (await sent(p, 'FIND_VAR_USERS')).at(-1);
-  await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }], totalLayers: 1, places: 1 });
+  await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }, { id: 'n2', name: 'B6-b · 하위 화면 — 아래 고정 줄 위 끝 + 12 · 스크롤될 때만 그림자 · 아주 긴 레이어 이름이 이어집니다' }], totalLayers: 2, places: 2 });
+  await p.waitForTimeout(30);
+  const lay = await p.evaluate(() => {
+    const sc = document.querySelector('.modal .m-scroll');
+    const go = document.querySelector('.modal .ed-go');
+    const gr = go?.getBoundingClientRect();
+    const range = document.createRange();
+    if (go?.firstChild) range.selectNodeContents(go);
+    const tr = go?.firstChild ? range.getBoundingClientRect() : null;
+    const long = [...document.querySelectorAll('.modal .var-use')].at(-1);
+    return { hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0) };
+  });
+  check('V-F3 상세 팝업 — 쓰인 곳 긴 이름 줄바꿈 · 본문 가로 스크롤 없음 · [→] 화살표 가로 가운데 · 단추 잘림 없음', lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true && lay.longH > lay.shortH + 8, JSON.stringify(lay));
   await p.click('.modal .var-use');
   const errs0 = pageErrors.length;
   await recv(p, { type: 'ERROR', message: '선택 실패', op: 'SELECT_NODES' });

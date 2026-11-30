@@ -1005,9 +1005,9 @@ button.ds-tag { border: 0; cursor: pointer; }
 
     .bf-swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); border: 1px solid var(--color-border-default); vertical-align: -1px; margin-right: var(--space-1); }
     /* 변수별 보기 › 어디에? — 레이어 · 속성 목록(누르면 그 레이어 선택) */
-    .var-uses { display: flex; flex-direction: column; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
-    .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: auto;
-    }
+    .var-uses { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
+    .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto;
+    } /* 긴 레이어 이름은 줄바꿈 — 상세 팝업 본문에 가로 스크롤이 생기지 않게(V-F3 실기) */
     .var-use:hover { background: var(--color-interactive-hover); }
     .vu-layer { font-family: var(--font-family-mono); }
     
@@ -1060,20 +1060,36 @@ button.ds-tag { border: 0; cursor: pointer; }
     .ed-changes .muted { color: var(--color-text-secondary); }
     .ed-changes .w { color: var(--color-state-warning); }
     .ed-picker { border: 1px solid var(--color-interactive-focus); border-radius: var(--radius-small); margin-top: var(--space-1); overflow: hidden; box-shadow: var(--elevation-2); font-family: var(--font-family-sans); background: var(--color-surface-primary); }
-    .ed-picker input.ed-psearch { width: 100%; height: 28px; border: 0; border-bottom: 1px solid var(--color-border-default); border-radius: 0; padding: 0 var(--space-2); font-size: var(--font-size-sm); box-shadow: none; }
-    .ed-picker input.ed-psearch:focus { box-shadow: inset 0 0 0 var(--border-width-medium) var(--color-interactive-focus); border-color: var(--color-border-default); }
+    /* 검색 줄(V-F3 VF-D27) — 40 · 앞 🔍 16 · 검색어가 있으면 [✕] */
+    .ed-psrow { flex: none; display: flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-1) 0 var(--space-3); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-secondary); }
+    .ed-psrow:focus-within { box-shadow: inset 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
+    .ed-psrow > .ds-ic { flex: none; }
+    .ed-picker input.ed-psearch { flex: 1; min-width: 0; height: 100%; border: 0; border-radius: 0; padding: 0; font-size: var(--font-size-md); background: transparent; box-shadow: none; }
+    .ed-picker input.ed-psearch:focus { box-shadow: none; outline: none; }
     .ed-pscroll { max-height: 200px; overflow-y: auto; }
-    .ed-phead { padding: var(--space-1) var(--space-2) var(--space-0-5); font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ed-opt { display: flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: var(--space-0-5) var(--space-2); font: var(--font-size-sm) var(--font-family-mono); cursor: pointer; outline: none; }
-    .ed-opt:hover, .ed-opt:focus { background: var(--color-primary-subtle); }
+    /* 그룹 머리(V-F3 VF-D25) — 경로만 + 계층 배지, 같은 머리가 둘 이상이면 " · 컬렉션" */
+    .ed-phead { display: flex; align-items: center; gap: calc(var(--space-1) + var(--space-0-5)); height: 32px; padding: 0 var(--space-3); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); white-space: nowrap; overflow: hidden; }
+    .ed-phpath { overflow: hidden; text-overflow: ellipsis; }
+    .ed-phbadge { flex: none; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); border: 1px solid var(--color-border-default); border-radius: var(--radius-xs); padding: 0 var(--space-1); }
+    .ed-phcol { flex: none; font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+    /* 후보 줄(V-F3) — 32 · [종류 상자 / 색 네모 16] + 이름 + 값(오른쪽, 최대 45%) */
+    .ed-opt { display: flex; align-items: center; gap: calc(var(--space-2) + var(--space-0-5)); height: 32px; padding: 0 var(--space-3) 0 var(--space-5); font: var(--font-size-md) var(--font-family-sans); cursor: pointer; outline: none; }
+    .ed-opt:hover { background: var(--color-surface-secondary); }
+    .ed-opt[aria-selected="true"] { background: var(--color-surface-selected); }
+    .ed-opt:focus-visible, .ed-opt:focus { box-shadow: inset 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
+    .ed-onm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ed-oval { flex: 0 1 auto; max-width: 45%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-secondary); }
+    .ed-osq { position: relative; flex: 0 0 16px; width: 16px; height: 16px; border-radius: var(--radius-xs); border: 1px solid var(--color-border-default); overflow: hidden; }
+    .ed-osq > i { position: absolute; top: 0; bottom: 0; }
+    .ed-osq > i.l { left: 0; width: 50%; }
+    .ed-osq > i.r { left: 50%; right: 0; }
     .ed-opt[aria-disabled="true"] { color: var(--color-text-tertiary); cursor: not-allowed; }
     .ed-opt .bf-swatch { margin: 0; }
     .ed-opt .ed-ov { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
-    .ed-opt .ck { margin-left: auto; color: var(--color-state-info); }
-    .ed-opt.ed-raw { font-family: var(--font-family-sans); color: var(--color-state-info); border-bottom: 1px solid var(--color-border-default); }
+    .ed-opt.ed-raw { font-family: var(--font-family-sans); color: var(--color-state-info); border-bottom: 1px solid var(--color-border-default); padding-left: var(--space-3); gap: var(--space-1); }
     .ed-opt.ed-raw .mono { font-family: var(--font-family-mono); color: var(--color-text-secondary); }
-    .ed-pnote { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--color-border-default); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
-    .ed-pnone { padding: var(--space-2); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+    .ed-pnote { padding: var(--space-1) var(--space-3); border-top: 1px solid var(--color-border-default); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+    .ed-pnone { padding: var(--space-2) var(--space-3); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
     .ed-alert { padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); font-size: var(--font-size-sm); background: var(--color-surface-secondary); color: var(--color-text-secondary); }
     .ed-alert.err { background: var(--color-state-error-subtle); color: var(--color-state-error); }
     .r-lkw { display: inline-flex; align-items: center; flex: 0 0 auto; }
@@ -1432,12 +1448,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     .ed-copyname { margin-left: auto; font-weight: var(--font-weight-regular); }
     .ed-css { display: flex; align-items: center; gap: var(--space-1); }
     .ed-css code { font-family: var(--font-family-mono); font-size: var(--font-size-sm); }
-    .ed-go { width: 26px; height: var(--size-compact); flex: none; }
+    .ed-go { width: 26px; height: var(--size-compact); flex: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; } /* 화살표를 단추 가로 가운데(V-F3 실기) */
     .uses-head { margin-bottom: var(--space-1); }
     .ed-dl dd { position: relative; }
     .ed-picker { position: absolute; left: 0; right: 0; z-index: var(--z-fixed); display: flex; flex-direction: column; margin-top: 0; }
     .ed-pbody { flex: 1 1 auto; min-height: 0; overflow: auto; }
-    .ed-plink { flex: none; height: 24px; border: 0; border-top: 1px solid var(--color-border-default); background: var(--color-surface-primary); color: var(--color-text-link); text-align: left; padding: 0 var(--space-2); font-size: var(--font-size-sm); cursor: pointer; }
+    .ed-plink { flex: none; height: 24px; border: 0; border-top: 1px solid var(--color-border-default); background: var(--color-surface-primary); color: var(--color-text-link); text-align: left; padding: 0 var(--space-3); font-size: var(--font-size-sm); cursor: pointer; }
     .ed-plink[hidden] { display: none; }
     .ed-ptag { font-size: var(--font-size-sm); color: var(--color-text-secondary); background: var(--color-surface-secondary); border-radius: var(--radius-xs); padding: 0 var(--space-1); margin-left: var(--space-1); }
     .ed-type { height: var(--size-compact); }
@@ -2084,7 +2100,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.pickAria": "{mode} \uBCC4\uCE6D \uACE0\uB974\uAE30",
     "edit.pickSearch": "\uBCC0\uC218 \uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
     "edit.writeValue": "\uAC12\uC73C\uB85C \uC801\uAE30",
-    "edit.pickAllTiers": "\uACC4\uCE35\uC774 \uC5C6\uB294 \uCEEC\uB809\uC158\uC774\uB77C \uBAA8\uB4E0 \uBCC0\uC218\uB97C \uBCF4\uC5EC\uC694",
     "edit.pickNoLib": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uB294 \uB300\uC0C1\uC73C\uB85C \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694",
     "edit.pickOutOfRules": "\uC9C0\uAE08 \uB300\uC0C1\uC740 \uADDC\uCE59 \uBC16\uC774\uB77C \uB2E4\uC2DC \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uADF8\uB300\uB85C \uB450\uBA74 \uBC14\uB00C\uC9C0 \uC54A\uC544\uC694",
     "edit.pickNoMatch": "\uB9DE\uB294 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
@@ -4727,20 +4742,23 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     const own = cols.find((c) => c.id === self.collectionId);
     const tier = (_a3 = own == null ? void 0 : own.tier) != null ? _a3 : 0;
-    const okCol = (c) => tier <= 1 ? true : c.tier >= 1 && c.tier < tier;
     const groups = [];
-    for (const side of sidebarCollections(cols.filter(okCol), vars, null, /* @__PURE__ */ new Set())) {
+    for (const side of sidebarCollections(cols, vars, null, /* @__PURE__ */ new Set())) {
       const badge = tierBadge(side.collection);
       for (const g of side.groups) {
         const rows = vars.filter((v) => v.collectionId === side.collection.id && groupKey(v.collectionId, v.name) === g.key && v.id !== self.id && v.type === self.type && matchesQuery(v.name, query2) && !reaches(v.id, self.id, vars));
-        if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} \u203A ${g.label}`, rows });
+        if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} \u203A ${g.label}`, path: g.path, rows });
       }
     }
-    if (tier === 1) {
-      const rank = (g) => g.collection.id === self.collectionId ? 0 : g.collection.tier === 1 ? 1 : 2;
-      groups.sort((a, b) => rank(a) - rank(b));
-    }
-    return { global: tier === 1, allTiers: tier === 0, groups };
+    const rank = (g) => {
+      const t2 = g.collection.tier;
+      if (tier > 0 && t2 >= 1 && t2 < tier) return 0;
+      if (g.collection.id === self.collectionId) return 1;
+      if (tier > 0 && t2 === tier) return 2;
+      return 3;
+    };
+    groups.sort((a, b) => rank(a) - rank(b));
+    return { global: tier === 1, groups };
   }
   function paletteGroups(cols, vars, colId, query2 = "") {
     const q = query2.trim();
@@ -11668,6 +11686,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     search.placeholder = t("edit.pickSearch");
     search.setAttribute("aria-label", t("edit.pickSearch"));
     search.value = pk.query;
+    const srow = document.createElement("div");
+    srow.className = "ed-psrow";
+    const sIc = icon("search", "md");
+    sIc.setAttribute("aria-hidden", "true");
+    const sClear = document.createElement("button");
+    sClear.type = "button";
+    sClear.className = "ds-btn ds-icbtn ds-btn--ghost ds-btn--sm ed-pclear";
+    sClear.setAttribute("aria-label", t("list.searchClear"));
+    sClear.title = t("list.searchClear");
+    sClear.appendChild(icon("x", "sm"));
+    sClear.hidden = !pk.query;
+    sClear.addEventListener("click", () => {
+      search.value = "";
+      pk.query = "";
+      sClear.hidden = true;
+      render();
+      search.focus();
+    });
+    srow.append(sIc, search, sClear);
     const body = document.createElement("div");
     body.className = "ed-pbody";
     const lb = document.createElement("div");
@@ -11704,13 +11741,19 @@ button.ds-tag { border: 0; cursor: pointer; }
       return o;
     };
     const curId = f.mode === "alias" ? f.aliasId : null;
-    const valHtml = (id) => {
+    const rowHtml = (id, name, tag = "") => {
       const r = ctx.resolveAlias(id);
-      if (!r) return "";
-      if (r.kind === "color") return swatchHtml(r.hex);
-      return `<span class="ed-ov">${escapeHtml(r.text)}</span>`;
+      let lead;
+      if (e.v.type === "COLOR") {
+        const c = r && r.kind === "color" ? r : null;
+        const pct = (c == null ? void 0 : c.alpha) != null ? alphaPct(c.alpha) : 100;
+        lead = !c ? '<span class="ed-osq"></span>' : pct < 100 ? `<span class="ed-osq ck"><i class="l" style="background:${escapeHtml(c.hex)}"></i><i class="r" style="background:${escapeHtml(c.hex)};opacity:${c.alpha}"></i></span>` : `<span class="ed-osq" style="background:${escapeHtml(c.hex)}"></span>`;
+      } else lead = typeBox(e.v.type).outerHTML;
+      const val = r ? tableValueText(r) : "";
+      return `${lead}<span class="ed-onm">${escapeHtml(name)}</span>${tag}${val ? `<span class="ed-oval">${escapeHtml(val)}</span>` : ""}`;
     };
     const render = () => {
+      var _a3, _b;
       clearMount(lb);
       clearMount(notes);
       opts.length = 0;
@@ -11734,27 +11777,49 @@ button.ds-tag { border: 0; cursor: pointer; }
       };
       if (curId && !inRules) {
         const tg = edTarget(f, curId);
-        lb.appendChild(option("", `${escapeHtml(tg.name)}${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ""}<span class="ck">\u2713</span>`, tg.name, null, true));
+        lb.appendChild(option("", `${e.v.type === "COLOR" ? '<span class="ed-osq"></span>' : typeBox(e.v.type).outerHTML}<span class="ed-onm">${escapeHtml(tg.name)}</span>${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ""}`, tg.name, null, true));
       }
       let hidden = 0;
       {
         const cands = aliasCandidates(e.v, vmCols, vmVars, q);
         let shown = 0;
-        for (const g of cands.groups) {
-          const rows = g.rows.filter((r) => {
-            const fit = scopeFits(pk.selfScopes, r.scopes);
-            if (!fit) hidden++;
-            return fit || pk.other;
-          });
-          if (!rows.length) continue;
+        const vis = cands.groups.map((g) => ({ g, rows: g.rows.filter((r) => {
+          const fit = scopeFits(pk.selfScopes, r.scopes);
+          if (!fit) hidden++;
+          return fit || pk.other;
+        }) })).filter((x) => x.rows.length);
+        const headKey = (g) => `${g.path || g.collection.name}|${tierBadge(g.collection)}`;
+        const headCount = /* @__PURE__ */ new Map();
+        for (const x of vis) headCount.set(headKey(x.g), ((_a3 = headCount.get(headKey(x.g))) != null ? _a3 : 0) + 1);
+        for (const { g, rows } of vis) {
           const h = document.createElement("div");
           h.className = "ed-phead";
           h.setAttribute("role", "presentation");
-          h.textContent = g.label;
+          const path = g.path || g.collection.name;
+          h.title = `${g.collection.name} \u203A ${path}`;
+          const pt = document.createElement("span");
+          pt.className = "ed-phpath";
+          pt.textContent = path;
+          h.appendChild(pt);
+          const badge = tierBadge(g.collection);
+          if (badge && g.collection.tier > 0) {
+            const b = document.createElement("span");
+            b.className = "ed-phbadge";
+            b.textContent = badge;
+            h.appendChild(b);
+          }
+          if (((_b = headCount.get(headKey(g))) != null ? _b : 0) > 1) {
+            const cn = document.createElement("span");
+            cn.className = "ed-phcol";
+            cn.textContent = ` \xB7 ${g.collection.name}`;
+            h.appendChild(cn);
+          }
           lb.appendChild(h);
           for (const r of rows) {
             const other = !scopeFits(pk.selfScopes, r.scopes);
-            lb.appendChild(option("", `${valHtml(r.id)}${escapeHtml(leafName(r.name))}${other ? ` <span class="ed-ptag">${escapeHtml(t("edit.pickOtherScope"))}</span>` : ""}${r.id === curId ? '<span class="ck">\u2713</span>' : ""}`, r.name, () => ctx.pick(r.id), r.id === curId));
+            const tag = other ? `<span class="ed-ptag">${escapeHtml(t("edit.pickOtherScope"))}</span>` : "";
+            const o = option("", rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
+            lb.appendChild(o);
             shown++;
           }
         }
@@ -11766,7 +11831,6 @@ button.ds-tag { border: 0; cursor: pointer; }
         }
       }
       if (curId && !inRules) note(t("edit.pickOutOfRules"));
-      if (all.allTiers) note(t("edit.pickAllTiers"));
       if (!all.global) note(t("edit.pickNoLib"));
       link.hidden = !pk.other && hidden === 0;
       link.textContent = pk.other ? t("edit.pickShowFit") : t("edit.pickShowOther", { n: hidden });
@@ -11786,7 +11850,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
     search.addEventListener("input", () => {
       pk.query = search.value;
+      sClear.hidden = !pk.query;
       render();
+      requestAnimationFrame(() => tipCutValues(lb));
     });
     search.addEventListener("keydown", (ev) => {
       var _a3;
@@ -11802,11 +11868,18 @@ button.ds-tag { border: 0; cursor: pointer; }
       ctx.close(true);
     });
     render();
-    el2.append(search, body, link);
+    el2.append(srow, body, link);
+    requestAnimationFrame(() => tipCutValues(lb));
     return el2;
   }
-  var PICKER_MAX = 240;
-  var PICKER_MIN = 124;
+  function tipCutValues(lb) {
+    for (const v of Array.from(lb.querySelectorAll(".ed-oval"))) {
+      const o = v.closest(".ed-opt");
+      if (o && v.scrollWidth > v.clientWidth + 1 && !o.title.endsWith(` \xB7 ${v.textContent}`)) o.title = `${o.title} \xB7 ${v.textContent}`;
+    }
+  }
+  var PICKER_MAX = 280;
+  var PICKER_MIN = 160;
   function edPlacePicker(f, el2) {
     const field = f.dd.querySelector(".ed-field");
     const scroller = f.dd.closest(".m-scroll");
@@ -11855,7 +11928,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!m) return;
     el2.scrollIntoView({ block: "nearest", inline: "nearest" });
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      var _a3, _b;
+      var _a3, _b, _c;
       if (!el2.isConnected || cellEd || modalEl) return;
       const f = { modeId, modeName: m.name, base: void 0, mode: "value", text: "", bool: false, aliasId: null, touched: false, needValue: false, figmaErr: null, dd: document.createElement("div"), ctl: null, ddBtn: null };
       edResetField(f, v.values[modeId], v.type);
@@ -11887,7 +11960,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       cellRenderField();
       placeCellEd();
-      (_b = f.ctl) == null ? void 0 : _b.focus();
+      if (f.mode === "alias") {
+        cellEd.pk = cellPickState(cellEd);
+        cellEd.pkAuto = true;
+        cellRenderField(true);
+        (_b = f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
+        return;
+      }
+      (_c = f.ctl) == null ? void 0 : _c.focus();
     }));
   }
   function placeCellEd() {
@@ -11923,9 +12003,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     queueMicrotask(releaseLibRedraw);
     reentry.release();
   }
-  function cellRenderField() {
+  function cellRenderField(keepEdge = false) {
     const c = cellEd;
     const { v, f } = c;
+    const r0 = keepEdge ? c.box.getBoundingClientRect() : null;
+    const cr = keepEdge ? c.cellEl.getBoundingClientRect() : null;
     clearMount(f.dd);
     const wrap = document.createElement("div");
     wrap.className = "ed-field";
@@ -12032,7 +12114,13 @@ button.ds-tag { border: 0; cursor: pointer; }
       layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
     }
     cellErrLine();
-    placeCellEd();
+    if (r0 && cr && r0.height) {
+      const above = r0.bottom <= cr.top + 1 || r0.top < cr.bottom - 1 && r0.bottom > cr.top + 1;
+      const h = c.box.offsetHeight;
+      let top = above ? r0.bottom - h : r0.top;
+      top = Math.max(8, Math.min(top, window.innerHeight - 8 - h));
+      c.box.style.top = `${top}px`;
+    } else placeCellEd();
   }
   function cellErrLine() {
     var _a3, _b;
@@ -12059,10 +12147,15 @@ button.ds-tag { border: 0; cursor: pointer; }
         cellCommit("pick");
       },
       writeValue: (b) => cellWriteValue(b),
+      // 열 때 펼친 고르개(VF-D28)면 Esc가 창까지 닫는다. [▾]로 다시 연 것은 고르개만.
       close: (focusDd) => {
         var _a3;
+        if (c.pkAuto) {
+          closeCellEd(true);
+          return;
+        }
         c.pk = null;
-        cellRenderField();
+        cellRenderField(true);
         if (focusDd) (_a3 = c.f.ddBtn) == null ? void 0 : _a3.focus();
       },
       boolSplit: true
@@ -12072,17 +12165,21 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3, _b;
     const c = cellEd;
     if (!c) return;
+    c.pkAuto = false;
     if (c.pk) {
       c.pk = null;
-      cellRenderField();
+      cellRenderField(true);
       (_a3 = c.f.ddBtn) == null ? void 0 : _a3.focus();
       return;
     }
+    c.pk = cellPickState(c);
+    cellRenderField(true);
+    (_b = c.f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
+  }
+  function cellPickState(c) {
     const cur = c.f.mode === "alias" && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : void 0;
     const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    c.pk = { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
-    cellRenderField();
-    (_b = c.f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
+    return { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
   }
   function cellWriteValue(b) {
     var _a3;
