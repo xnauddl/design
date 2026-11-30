@@ -5241,7 +5241,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
     return { pos: getComputedStyle(L).position, inDd: L.parentElement === document.querySelector('.ed-scopebox').parentElement && L.previousElementSibling === document.querySelector('.ed-scopebox'), top: Math.round(r.top - b.bottom), gapUp: Math.round(b.top - r.bottom), up: L.classList.contains('up'), rtop: Math.round(r.top), left: Math.round(r.left - b.left), w: Math.round(r.width - b.width), bottom: Math.round(r.bottom), vh: innerHeight, pastModal: r.bottom > m.bottom || r.top < m.top, exp: document.querySelector('.ed-scopebox').getAttribute('aria-expanded') };
   });
   // VF-D35 뒤 탭 줄만큼 칸이 내려가 510 창에서는 위로 열릴 수 있다(방향 규칙 — 아래 공간 < 내용 높이면 위)
-  check('V-F4 용도 층 — dd 안 칸 바로 뒤 · position: fixed · 칸 아래 2(또는 아래가 모자라면 칸 위 2) · 같은 왼쪽 · 같은 너비 · 창 안(여백 8) · 팝업 끝을 넘어 뜸 · aria-expanded true', geo.pos === 'fixed' && geo.inDd && (geo.up ? geo.gapUp === 2 && geo.rtop >= 8 : geo.top === 2 && geo.bottom <= geo.vh - 8) && geo.left === 0 && geo.w === 0 && geo.pastModal && geo.exp === 'true', JSON.stringify(geo));
+  check('V-F4 용도 층 — dd 안 칸 바로 뒤 · position: fixed · 칸 아래 2(또는 아래가 모자라면 칸 위 2) · 같은 왼쪽 · 같은 너비 · 창 안(여백 8) · 팝업 끝을 넘어 뜸 · aria-expanded true', geo.pos === 'fixed' && geo.inDd && (geo.up ? geo.gapUp === 2 && geo.rtop >= 8 : geo.top === 2 && geo.bottom <= geo.vh - 8) && geo.left === 0 && geo.w === 0 && (geo.up || geo.pastModal) && geo.exp === 'true', JSON.stringify(geo));
   check('V-F4 층이 아래 줄을 밀지 않음(설명 줄 자리 그대로)', (await dtTop()) === t0);
   check('V-F4 색 층 — 모든 속성 · 채움(중간) · 프레임 · 도형 켬', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:0i FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:0 STROKE_COLOR:0 EFFECT_COLOR:0', await states());
   const lay = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.ed-scopes .ed-srow')].map((x) => [x.textContent, Math.round(x.getBoundingClientRect().height), x.classList.contains('sub')]), sep: !!document.querySelector('.ed-scopes .ed-ssep'), note: document.querySelector('.ed-snote').hidden }));
@@ -5263,15 +5263,15 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('.ed-scopebox');
   check('V-F4 층을 닫았다 열어도 고친 것 그대로', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:1 FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:1 STROKE_COLOR:1 EFFECT_COLOR:0', await states());
   // 별칭 고르개와 하나만
-  await p.click('.modal .ed-dd');
+  await p.$eval('.modal .ed-dd', (e) => e.click()); // 위로 연 용도 층이 [▾]를 덮을 수 있어(VF-D35 뒤) 단추를 바로 누름
   await p.waitForTimeout(30);
   check('V-F4 [▾]를 누르면 용도 층 닫힘 · 별칭 고르개 열림(하나만)', !(await p.$('.ed-scopes')) && !!(await p.$('.modal .ed-picker:not(.ed-scopes)')));
   await p.$eval('.ed-scopebox', (e) => e.click()); // 고르개 층이 칸을 덮으므로 칸을 바로 누름(키보드 Enter와 같은 길)
   await p.waitForTimeout(30);
   check('V-F4 용도 칸을 누르면 별칭 고르개 닫힘 · 용도 층 열림', !!(await p.$('.ed-scopes')) && !(await p.$('.modal .ed-picker:not(.ed-scopes)')));
-  // 바깥 누름(팝업 안 이름 칸) — 층만 닫음
-  await p.click('.modal .ed-dl input[type="text"]');
-  check('V-F4 바깥(이름 칸) 누름 — 층만 닫음 · 포커스는 누른 곳', !(await p.$('.ed-scopes')) && !!(await p.$('.modal')) && (await p.evaluate(() => document.activeElement?.matches('.modal .ed-dl input[type="text"]'))));
+  // 바깥 누름(팝업 안 CSS 줄 [⧉] — 층이 위로 열려도 덮지 않는 칸 아래 자리) — 층만 닫음
+  await p.click('.modal .ed-copycss');
+  check('V-F4 바깥(팝업 안 다른 칸) 누름 — 층만 닫음 · 포커스는 누른 곳', !(await p.$('.ed-scopes')) && !!(await p.$('.modal')) && (await p.evaluate(() => document.activeElement?.classList.contains('ed-copycss'))));
   // 배경 누름 — 층만 닫고 팝업 그대로
   await p.click('.ed-scopebox');
   await p.mouse.click(5, 500);
