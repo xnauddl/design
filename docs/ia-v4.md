@@ -3686,5 +3686,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 높이 최대 280 · 최소 160(`PICKER_MAX` · `PICKER_MIN` — 상세 · 칸 편집 창 · 색 고르개 같이)
 - [x] verify(검색 칸 높이 · ✕ · 머리 글 · 같은 머리 컬렉션 이름 · 줄 높이 · 값 오른쪽 · 값 45% 말줄임 · 색 Hex · 지금 대상 바탕 · 포커스 테두리 · ✓ 없음 — 옛 검사 바꿈: 후보 줄 글 순서 값+이름 → 이름+값(verify 1141 · 1323 '88✓' · 1338) · 머리 글 "G Global › …"(1194)) · design-system(고르개 행) · 단위 검사(`aliasCandidates` 그룹 경로 — pure.test 2196 · 2200 · 2373의 `label`)
 - [x] 별칭 칸은 고르개 펼친 채 열림(VF-D28 — 포커스 검색 칸 · 그 고르개 Esc는 창 닫음 · [▾]로 다시 연 것은 고르개만) · verify
-- [ ] 고치기 고르개 계층 규칙 풂(VF-D29 — `aliasCandidates` 모든 컬렉션 · 순서 · `allTiers` 안내 · i18n `edit.pickAllTiers` 뺌) · 단위 검사(pure.test 2190–2206 — tx · bt 계층 규칙 · `x` `allTiers` 단언) · verify(1178 "낮은 계층(Global)만" · 1246 "계층 없음 → … 안내 줄")
-- [ ] 4검사 · `dist/` · 스크린샷 대조(tsc · test 731 · i18n · verify 844 통과 — 2026-11-30, VF-D28 포함) · 실기 확인(사용자)
+- [x] 고치기 고르개 계층 규칙 풂(VF-D29 — `aliasCandidates` 모든 컬렉션 · 순서 · `allTiers` 안내 · i18n `edit.pickAllTiers` 뺌) · 단위 검사(pure.test 2190–2206 — tx · bt 계층 규칙 · `x` `allTiers` 단언) · verify(1178 "낮은 계층(Global)만" · 1246 "계층 없음 → … 안내 줄")
+- [ ] 4검사 · `dist/` · 스크린샷 대조(tsc · test 731 · i18n · verify 844 통과 — 2026-11-30, VF-D28 · VF-D29 포함) · 실기 확인(사용자)
