@@ -8622,6 +8622,22 @@ test('다크 재정의 2 — 목표 맞추기: ΔE ≤ 0.02면 기존 스텝 · 
   void g0;
 });
 
+test('다크 재정의 2 — DK-D21 회색 목표는 회색 후보만: text #000 목표 #f5f5f5가 민트빛 #eff8f3(ΔE 0.0116)을 가리키지 않고 새 회색 스텝', async () => {
+  const f = darkFixture();
+  const g1000 = f.mkGlobal('color/gray/1000', '#000000');
+  const mint = f.mkGlobal('color/gray/50', '#eff8f3');
+  const tx = f.role('color/text/default', g1000);
+  f.role('color/background/strong', mint);
+  const r = await generateDarkMode();
+  assert.notEqual(tx.valuesByMode[f.sd()].id, mint.id, '민트빛 후보는 회색 목표가 고르지 않음');
+  assert.ok(hexToOklch(f.darkHex(tx)).c < 0.008, '회색 스텝');
+  assert.ok(f.near(tx, 'text', '#000000'));
+  // 색기 있는 목표는 후보를 가리지 않는다 — 성공 배경은 색기 있는 짙은 서피스
+  assert.equal(r.filled, 2);
+  const r2 = await generateDarkMode();
+  assert.equal(r2.filled, 0, '다시 누르면 그대로');
+});
+
 test('다크 재정의 2 — DK-D20 갱신: scale 표시는 값이 표시와 같을 때만 곡선 값으로 · 직접 고친 값 · target · 표시 없는 변수는 그대로', async () => {
   const f = darkFixture();
   const g9 = f.mkGlobal('color/gray/900', '#111111');

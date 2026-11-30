@@ -261,23 +261,28 @@ function scaleAnchors(fam: string, global: VariableCollection, vars: readonly Va
   return fromG(fam_);
 }
 
+/** 회색 경계(13.7 DK-D21 — 서피스 무채 기준과 같음). 이보다 C가 작은 목표는 같은 회색 후보만 쓴다. */
+const NEUTRAL_C = 0.008;
+
 /** ΔE 한도(13.7 "목표색 → Global" — DK-D17). */
 const MATCH_DE = 0.02;
 
 /**
  * 목표색 → Global(13.7 DK-D17 · DK-D12). 서로 다른 목표색은 서로 다른 변수 — 목표를 가까운 후보와의 ΔE 오름차순(같으면 hex)으로 차례로 정하고
- * 이미 가진 변수는 빼며, ΔE가 같은 후보는 이름 오름차순 첫째. ΔE > 0.02면 맞는 변수가 없다(지도에 없음 — 새로 만들 목표).
+ * 이미 가진 변수는 빼며, ΔE가 같은 후보는 이름 오름차순 첫째. 회색 목표(C < 0.008)는 회색 후보만(DK-D21). ΔE > 0.02면 맞는 변수가 없다(지도에 없음 — 새로 만들 목표).
  */
 function matchTargets(targetHexes: readonly string[], cands: readonly { v: Variable; hex: string }[]): Map<string, Variable> {
   const hexes = [...new Set(targetHexes)];
-  const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => Math.min(m, oklabDelta(h, c.hex)), Infinity)]));
+  /** 이 목표가 고를 수 있는 후보인가 — 회색 목표는 회색 후보만(DK-D21). */
+  const fits = (h: string, c: { hex: string }): boolean => hexToOklch(h).c >= NEUTRAL_C || hexToOklch(c.hex).c < NEUTRAL_C;
+  const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => (fits(h, c) ? Math.min(m, oklabDelta(h, c.hex)) : m), Infinity)]));
   hexes.sort((p, q) => nearest.get(p)! - nearest.get(q)! || cmpStr(p, q));
   const taken = new Set<string>();
   const out = new Map<string, Variable>();
   for (const h of hexes) {
     let best: { v: Variable; d: number } | null = null;
     for (const c of cands) {
-      if (taken.has(c.v.id)) continue;
+      if (taken.has(c.v.id) || !fits(h, c)) continue; // 회색 목표는 회색 후보만(DK-D21)
       const d = oklabDelta(h, c.hex);
       if (!best || d < best.d) best = { v: c.v, d }; // cands는 이름순 — 같은 ΔE면 앞의 것
     }

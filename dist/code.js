@@ -8484,17 +8484,19 @@
     if (plain.length || !forCreate) return plain;
     return fromG(fam_);
   }
+  var NEUTRAL_C = 8e-3;
   var MATCH_DE = 0.02;
   function matchTargets(targetHexes, cands) {
     const hexes = [...new Set(targetHexes)];
-    const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => Math.min(m, oklabDelta(h, c.hex)), Infinity)]));
+    const fits = (h, c) => hexToOklch(h).c >= NEUTRAL_C || hexToOklch(c.hex).c < NEUTRAL_C;
+    const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => fits(h, c) ? Math.min(m, oklabDelta(h, c.hex)) : m, Infinity)]));
     hexes.sort((p, q) => nearest.get(p) - nearest.get(q) || cmpStr3(p, q));
     const taken = /* @__PURE__ */ new Set();
     const out = /* @__PURE__ */ new Map();
     for (const h of hexes) {
       let best = null;
       for (const c of cands) {
-        if (taken.has(c.v.id)) continue;
+        if (taken.has(c.v.id) || !fits(h, c)) continue;
         const d = oklabDelta(h, c.hex);
         if (!best || d < best.d) best = { v: c.v, d };
       }
