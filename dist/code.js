@@ -179,6 +179,7 @@
     "newVar.tBool": "\uCC38\uAC70\uC9D3",
     "newVar.create": "\uB9CC\uB4E4\uAE30",
     "newVar.creating": "\uB9CC\uB4DC\uB294 \uC911\u2026",
+    "newVar.busy": "\uB9CC\uB4DC\uB294 \uC911\uC774\uC5D0\uC694",
     "newVar.created": "\uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \u2318Z\uB85C \uB418\uB3CC\uB9AC\uAE30",
     "newVar.failed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "newVar.dupFailed": "\uBCF5\uC81C\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",

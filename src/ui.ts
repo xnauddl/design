@@ -5221,7 +5221,7 @@ let modalEl: HTMLElement | null = null;
 let modalReturnFocus: HTMLElement | (() => HTMLElement | null | undefined) | null = null;
 let modalOnClose: (() => void) | null = null;
 /** 닫기 전 확인(§4.4 고치기) — Esc · 바깥 누름 · requestCloseModal을 가로챈다. false면 닫지 않는다. */
-let modalBeforeClose: ((how: 'esc' | 'backdrop' | 'button') => boolean) | null = null;
+let modalBeforeClose: ((how: CloseHow) => boolean) | null = null;
 function closeModal(): void {
   if (!modalEl) return;
   const cb = modalOnClose;
@@ -5237,15 +5237,17 @@ function closeModal(): void {
   queueMicrotask(releaseLibRedraw); // 포커스를 돌려준 뒤 — 미룬 라이브러리 값 다시 그리기
 }
 /** 닫기 요청 — 닫기 전 확인이 있으면 그것을 거친다(Esc · 바깥 누름 · [취소]는 모두 같다). */
-function requestCloseModal(how: 'esc' | 'backdrop' | 'button'): void {
+function requestCloseModal(how: CloseHow): void {
   if (modalBeforeClose && !modalBeforeClose(how)) return;
   closeModal();
 }
+/** 팝업 닫기 이유 — 'cancel' = 편집 팝업의 [취소] · [닫기] 단추(V-F2 VF-D24 — 묻지 않고 닫음), 'button' = 그 밖의 단추 길(상세 [→] 등). */
+type CloseHow = 'esc' | 'backdrop' | 'button' | 'cancel';
 interface ModalOpts {
   /** 처음 포커스(없으면 첫 입력 칸 → 주 버튼 → 첫 버튼). */
   focus?: HTMLElement;
   /** 닫기 전 확인 — false를 돌려주면 닫지 않는다. */
-  beforeClose?: (how: 'esc' | 'backdrop' | 'button') => boolean;
+  beforeClose?: (how: CloseHow) => boolean;
   /** 단추 줄 위(팝업 아래 고정)에 둘 줄들 — 오류 줄 · 확인 줄. */
   footTop?: HTMLElement[];
 }
@@ -5606,7 +5608,6 @@ function pickSide(colId: string, grp: string | null, focusKey_: string): void {
   if (query) clearSearch(false);
   const changed = !(sideSel?.kind === 'col' && sideSel.id === colId);
   sideSel = { kind: 'col', id: colId };
-  sideUserPick = colId; // 사용자가 직접 고름(§4.9 F9)
   if (changed) openOnlyCol(colId);
   grpFilter = grp;
   if (grp && vmVars.some((v) => v.collectionId === colId && groupPath(v.name).startsWith(grp + '/'))) sideOpen.add(`${colId}|${grp}`); // 안쪽 단이 있으면 함께 편다
@@ -7757,7 +7758,7 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
   const btnDiscard = modalButton(t('edit.discard'), () => closeModal());
   const btnKeep = modalButton(t('edit.keep'), () => edKeepEditing());
   confirmRow.append(cq, btnDiscard, btnKeep);
-  const btnClose = modalButton(create ? t('common.cancel') : t('common.close'), () => requestCloseModal('button'));
+  const btnClose = modalButton(create ? t('common.cancel') : t('common.close'), () => requestCloseModal('cancel')); // VF-D24 — 묻지 않고 닫음
   const btnSave = modalButton(create ? t('newVar.create') : t('edit.save'), () => edSave(), true);
   const e: Editor = {
     v, nameText: v.name, nameFigmaErr: null, fields, saving: null, timer: null, sticky: null, event: null, confirm: false, picker: null,
@@ -7794,13 +7795,20 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
   edChrome();
   uses.run();
 }
-/** 닫기 전 확인 — [취소] · Esc · 바깥 누름은 모두 같다. */
-function edBeforeClose(e: Editor, how: 'esc' | 'backdrop' | 'button'): boolean {
+/** 닫기 전 확인 — Esc · 바깥 누름 · [→]는 고친 것이 있으면 확인 줄. [취소] · [닫기](cancel)는 묻지 않고 닫는다(V-F2 VF-D24). */
+function edBeforeClose(e: Editor, how: CloseHow): boolean {
+  if (e.create?.reqId) {
+    // 만드는 중 — 응답 전에 닫으면 포커스 · Toast가 없어진다(VF-D24 새 규칙). 최소화는 이 길을 거치지 않는다(받아들임).
+    e.event = { text: t('newVar.busy'), err: false };
+    edChrome();
+    return false;
+  }
   if (e.saving) {
     e.event = { text: t('edit.saving'), err: false };
     edChrome();
     return false;
   }
+  if (how === 'cancel') return true; // [취소] · [닫기] — 고친 것은 버림(확인 줄이 떠 있어도 = [버리기])
   if (e.confirm) {
     if (how === 'esc') edKeepEditing(); // 확인 줄이 떠 있을 때 Esc = [계속 고치기]
     else e.btnKeep.focus();
@@ -8017,12 +8025,11 @@ function varJump(id: string): void {
   const v = vmVars.find((x) => x.id === id);
   if (!v) { notify(t('list.libVar'), 'info'); return; }
   // 상세는 변수 탭에서만 열린다(§4.8).
-  const undo = { sel: sideSel, userPick: sideUserPick, grp: grpFilter, query, scroll: window.scrollY, focusKey };
+  const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
   showTab('variables');
   query = '';
   ($('varSearch') as HTMLInputElement).value = '';
   showVarCol(v);
-  sideUserPick = v.collectionId; // [→]도 직접 고름(§4.9 F9)
   focusKey = `v:${v.id}`;
   renderVarList();
   const item = gridItems().find((x) => x.dataset.key === focusKey);
@@ -8040,7 +8047,6 @@ function varJump(id: string): void {
         sideSel = undo.sel;
         if (undo.sel?.kind === 'col') openOnlyCol(undo.sel.id); // 컬렉션이 바뀌므로 VF-P1
         grpFilter = undo.grp;
-        sideUserPick = undo.userPick; // [← 되돌리기]는 직접 고름 기억도 되돌린다(§4.9 F9)
         query = undo.query;
         ($('varSearch') as HTMLInputElement).value = query;
         focusKey = undo.focusKey;
@@ -8053,9 +8059,6 @@ function varJump(id: string): void {
 }
 
 /* ---------- 무료와 Semantic 컬렉션(§4.9 · F2 · F9 · F10) ---------- */
-/** 사이드바에서 사용자가 직접 고른 컬렉션 id — `sideSel`과 따로 기억한다(F-D10). 처음 규칙(`currentSel`)으로
-    채운 것과 삭제 뒤 `revealVar`로 바뀐 것은 직접 고름이 아니다. */
-let sideUserPick: string | null = null;
 /** 플러그인 Semantic 컬렉션(F10 — `tier` 2 · `tierWhy.kind` 'owned'). 별칭 비율로 Semantic인 사용자 컬렉션은 아니다. */
 const isPluginSemantic = (c: VarCollection | undefined): boolean => !!c && c.tier === 2 && c.tierWhy?.kind === 'owned';
 /** 복제가 유료로 잠겼으면 그 사유 — 무료이고 원본이 플러그인 Semantic 컬렉션에 있을 때(F2). */
@@ -8066,17 +8069,14 @@ function dupPaidReason(v: VarRow): string | null {
  * 새 변수 팝업의 컬렉션(§4.9 "기본 컬렉션"). 유료는 지금 `currentSel`. 무료는 ① 사이드바에서 직접 고른 컬렉션(아직 있을 때 ·
  * 빈 상태 제외) ② 플러그인 Semantic 컬렉션이 아닌 첫 컬렉션(사이드바 순서) ③ 없으면 undefined(`Variables`를 새로 만듦).
  */
+/** 새 변수 컬렉션(V-F2 VF-D23) — 등급과 상관없이 지금 보고 있는(사이드바에서 고른) 컬렉션. 무료 플러그인 Semantic이면 팝업이 F2 잠금. */
 function newVarCollection(): VarCollection | undefined {
-  if (isPaid) {
-    const sel = currentSel();
-    return sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
-  }
-  const picked = localVarCount() > 0 && sideUserPick ? vmCols.find((c) => c.id === sideUserPick) : undefined;
-  return picked ?? orderCollections(vmCols).find((c) => !isPluginSemantic(c));
+  const sel = currentSel();
+  return sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
 }
 
 /** 표가 온 뒤 할 일(새 변수 · 복제 · 삭제 뒤) — 그 항목으로 포커스 · 상세 열기. pick = 그 컬렉션을 직접 고름으로(새 변수 · 복제 — §4.9 F9). */
-let afterTable: { focus?: string; openDetail?: string; pick?: boolean } | null = null;
+let afterTable: { focus?: string; openDetail?: string } | null = null;
 function runAfterTable(): void {
   if (viewVarsPending) { viewSelVars(); return; } // [변수 보기]를 누른 뒤 온 첫 표(§4.1b)
   const job = afterTable;
@@ -8086,7 +8086,6 @@ function runAfterTable(): void {
     if (!v) return; // 아직 이 표에 없음 — 다음 표를 기다린다
     afterTable = null;
     revealVar(v);
-    sideUserPick = v.collectionId;
     openEditor(v, true);
     return;
   }
@@ -8095,7 +8094,7 @@ function runAfterTable(): void {
     const v = id ? vmVars.find((x) => x.id === id) : undefined;
     if (id && !v) return;
     afterTable = null;
-    if (v) { revealVar(v); if (job.pick) sideUserPick = v.collectionId; }
+    if (v) revealVar(v);
     else { focusKey = job.focus; renderVarList(); }
     const item = gridItems().find((x) => x.dataset.key === job.focus) ?? gridItems()[0];
     if (item) {
@@ -8210,7 +8209,7 @@ function edCreate(e: Editor): void {
 function onVariableCreated(msg: Extract<CodeToUi, { type: 'VARIABLE_CREATED' }>): void {
   const e = ed;
   if (!e?.create || e.create.reqId !== msg.reqId) return;
-  afterTable = { focus: `v:${msg.id}`, pick: true };
+  afterTable = { focus: `v:${msg.id}` };
   e.create.opener = null;
   closeModal();
   notify(t('newVar.created'), 'success');

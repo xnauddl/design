@@ -168,6 +168,7 @@ export const STRINGS: Record<string, string> = {
   'newVar.tBool': '참거짓',
   'newVar.create': '만들기',
   'newVar.creating': '만드는 중…',
+  'newVar.busy': '만드는 중이에요',
   'newVar.created': '변수를 만들었어요 · ⌘Z로 되돌리기',
   'newVar.failed': '만들지 못했어요',
   'newVar.dupFailed': '복제하지 못했어요',

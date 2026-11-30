@@ -2022,6 +2022,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "newVar.tBool": "\uCC38\uAC70\uC9D3",
     "newVar.create": "\uB9CC\uB4E4\uAE30",
     "newVar.creating": "\uB9CC\uB4DC\uB294 \uC911\u2026",
+    "newVar.busy": "\uB9CC\uB4DC\uB294 \uC911\uC774\uC5D0\uC694",
     "newVar.created": "\uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \u2318Z\uB85C \uB418\uB3CC\uB9AC\uAE30",
     "newVar.failed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "newVar.dupFailed": "\uBCF5\uC81C\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
@@ -10535,7 +10536,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (query) clearSearch(false);
     const changed = !((sideSel == null ? void 0 : sideSel.kind) === "col" && sideSel.id === colId);
     sideSel = { kind: "col", id: colId };
-    sideUserPick = colId;
     if (changed) openOnlyCol(colId);
     grpFilter = grp;
     if (grp && vmVars.some((v) => v.collectionId === colId && groupPath(v.name).startsWith(grp + "/"))) sideOpen.add(`${colId}|${grp}`);
@@ -12764,7 +12764,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const btnDiscard = modalButton(t("edit.discard"), () => closeModal());
     const btnKeep = modalButton(t("edit.keep"), () => edKeepEditing());
     confirmRow.append(cq, btnDiscard, btnKeep);
-    const btnClose = modalButton(create ? t("common.cancel") : t("common.close"), () => requestCloseModal("button"));
+    const btnClose = modalButton(create ? t("common.cancel") : t("common.close"), () => requestCloseModal("cancel"));
     const btnSave = modalButton(create ? t("newVar.create") : t("edit.save"), () => edSave(), true);
     const e = __spreadValues(__spreadValues({
       v,
@@ -12830,11 +12830,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     uses.run();
   }
   function edBeforeClose(e, how) {
+    var _a3;
+    if ((_a3 = e.create) == null ? void 0 : _a3.reqId) {
+      e.event = { text: t("newVar.busy"), err: false };
+      edChrome();
+      return false;
+    }
     if (e.saving) {
       e.event = { text: t("edit.saving"), err: false };
       edChrome();
       return false;
     }
+    if (how === "cancel") return true;
     if (e.confirm) {
       if (how === "esc") edKeepEditing();
       else e.btnKeep.focus();
@@ -13073,12 +13080,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       notify(t("list.libVar"), "info");
       return;
     }
-    const undo = { sel: sideSel, userPick: sideUserPick, grp: grpFilter, query, scroll: window.scrollY, focusKey };
+    const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
     showTab("variables");
     query = "";
     $("varSearch").value = "";
     showVarCol(v);
-    sideUserPick = v.collectionId;
     focusKey = `v:${v.id}`;
     renderVarList();
     const item = gridItems().find((x) => x.dataset.key === focusKey);
@@ -13097,7 +13103,6 @@ button.ds-tag { border: 0; cursor: pointer; }
           sideSel = undo.sel;
           if (((_a3 = undo.sel) == null ? void 0 : _a3.kind) === "col") openOnlyCol(undo.sel.id);
           grpFilter = undo.grp;
-          sideUserPick = undo.userPick;
           query = undo.query;
           $("varSearch").value = query;
           focusKey = undo.focusKey;
@@ -13108,7 +13113,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
     });
   }
-  var sideUserPick = null;
   var isPluginSemantic = (c) => {
     var _a3;
     return !!c && c.tier === 2 && ((_a3 = c.tierWhy) == null ? void 0 : _a3.kind) === "owned";
@@ -13117,12 +13121,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     return !isPaid && isPluginSemantic(vmCols.find((c) => c.id === v.collectionId)) ? t("paid.semantic") : null;
   }
   function newVarCollection() {
-    if (isPaid) {
-      const sel = currentSel();
-      return sel.kind === "col" ? vmCols.find((c) => c.id === sel.id) : void 0;
-    }
-    const picked = localVarCount() > 0 && sideUserPick ? vmCols.find((c) => c.id === sideUserPick) : void 0;
-    return picked != null ? picked : orderCollections(vmCols).find((c) => !isPluginSemantic(c));
+    const sel = currentSel();
+    return sel.kind === "col" ? vmCols.find((c) => c.id === sel.id) : void 0;
   }
   var afterTable = null;
   function runAfterTable() {
@@ -13138,7 +13138,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (!v) return;
       afterTable = null;
       revealVar(v);
-      sideUserPick = v.collectionId;
       openEditor(v, true);
       return;
     }
@@ -13147,10 +13146,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       const v = id ? vmVars.find((x) => x.id === id) : void 0;
       if (id && !v) return;
       afterTable = null;
-      if (v) {
-        revealVar(v);
-        if (job.pick) sideUserPick = v.collectionId;
-      } else {
+      if (v) revealVar(v);
+      else {
         focusKey = job.focus;
         renderVarList();
       }
@@ -13283,7 +13280,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function onVariableCreated(msg) {
     const e = ed;
     if (!(e == null ? void 0 : e.create) || e.create.reqId !== msg.reqId) return;
-    afterTable = { focus: `v:${msg.id}`, pick: true };
+    afterTable = { focus: `v:${msg.id}` };
     e.create.opener = null;
     closeModal();
     notify(t("newVar.created"), "success");

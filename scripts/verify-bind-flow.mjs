@@ -1230,9 +1230,9 @@ async function saveAndGet(p) {
   check('12 확인 줄이 떠도 알림 줄은 그대로', (await edAlert(p)) === '피그마가 이 값을 받지 않아요');
   await p.keyboard.press('Escape');
   check('12 확인 줄에서 Esc = [계속 고치기] → 확인 줄 닫고 직전 칸', (await p.$eval('.modal .ed-confirm', (e) => e.hidden)) && (await activeLabel(p)) === 'Dark 값');
-  await p.click('.modal .m-foot button:not(.primary)');
-  await p.click('.modal .ed-confirm button >> text=버리기');
-  check('12 [버리기] → 닫힘 · "일부만 저장됐어요"(행 있음) · 원래 행', (await p.$('.modal')) === null && (await toastText(p)) === '일부만 저장됐어요' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tm');
+  await p.keyboard.press('Escape'); // 확인 줄을 다시 띄운 뒤
+  await p.click('.modal .m-foot button:not(.primary)'); // [닫기] — V-F2 VF-D24: 확인 줄이 떠 있어도 묻지 않고 닫음(= [버리기])
+  check('12 V-F2 확인 줄이 떠 있을 때 [닫기] → 바로 닫힘 · "일부만 저장됐어요"(행 있음) · 원래 행', (await p.$('.modal')) === null && (await toastText(p)) === '일부만 저장됐어요' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tm');
   await p.close();
 }
 {
@@ -2256,7 +2256,17 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   const openNew = async (p) => { await p.click('#btnCreateVar'); await p.waitForTimeout(30); }; // V-F2 하단 [＋ 변수 만들기]
   const p = await varsPage(COLS, VARS);
   await openNew(p);
-  check('24 새 변수 — 사이드바에서 고른 적 없음 → 플러그인 Semantic이 아닌 첫 컬렉션(G Global) · 잠금 없음', (await p.textContent('.modal dd.ed-plain')) === 'G Global' && !(await locked(p, '.modal .m-foot button.primary, .modal button >> text=만들기')), await p.textContent('.modal dd.ed-plain'));
+  check('24 V-F2 새 변수 — 보고 있는 컬렉션(자동으로 고른 첫 컬렉션 S Semantic — VF-D23) · 무료 플러그인 Semantic이라 알림 줄', (await p.textContent('.modal dd.ed-plain')) === 'S Semantic' && (await visible(p, '.modal .ed-alert.paid')), await p.textContent('.modal dd.ed-plain'));
+  // VF-D24 — 고친 것이 있어도 [취소]는 묻지 않고 닫음, Esc는 확인 줄
+  await p.fill('.modal .ed-field input >> nth=0', 'color/y');
+  await p.keyboard.press('Escape');
+  check('24 V-F2 고친 것이 있으면 Esc → 확인 줄', await p.$eval('.modal .ed-confirm', (e) => !e.hidden));
+  await p.click('.modal .ed-confirm button >> text=계속 고치기');
+  await p.click('.modal button >> text=취소');
+  check('24 V-F2 고친 것이 있어도 [취소] → 바로 닫힘 · 포커스 하단 단추', (await p.$('.modal')) === null && (await p.evaluate(() => document.activeElement?.id)) === 'btnCreateVar');
+  await p.click('#varSide [data-key="side:col:g"]');
+  await openNew(p);
+  check('24 V-F2 Global을 보고 있으면 G Global · 잠금 없음', (await p.textContent('.modal dd.ed-plain')) === 'G Global' && !(await locked(p, '.modal .m-foot button.primary, .modal button >> text=만들기')));
   await p.keyboard.press('Escape');
   await p.click('#varSide [data-key="side:col:s"]');
   await openNew(p);
@@ -2291,13 +2301,22 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   // Semantic만 있는 파일 → 새 Variables
   const p2 = await varsPage([COLS[1]], VARS.filter((v) => v.collectionId === 's'));
   await openNew(p2);
-  check('24 Semantic만 있는 파일 → "Variables (새로 만듦)" · 잠금 없음 · 값 칸 "Mode 1"', (await p2.textContent('.modal dd.ed-plain')) === 'Variables (새로 만듦)' && !(await p2.$('.modal .ed-alert.paid:not([hidden])')) && (await p2.textContent('.modal')).includes('Mode 1'), await p2.textContent('.modal dd.ed-plain'));
-  await p2.fill('.modal .ed-field input >> nth=0', 'spacing/4');
-  await p2.fill('.modal .ed-field input >> nth=1', '4');
-  await p2.click(saveSel);
-  const cv2 = (await sent(p2, 'CREATE_VARIABLE')).at(-1);
-  check('24 새 Variables — collectionId 없이 · 기본 모드 값(*)', !!cv2 && cv2.collectionId === undefined && cv2.values['*']?.value === 4, JSON.stringify(cv2));
+  check('24 V-F2 Semantic만 있는 파일 → 보고 있는 S Semantic · 무료라 알림 줄(VF-D23 — 옛 F9 "새 Variables"는 없앰)', (await p2.textContent('.modal dd.ed-plain')) === 'S Semantic' && (await visible(p2, '.modal .ed-alert.paid')), await p2.textContent('.modal dd.ed-plain'));
   await p2.close();
+  // 만드는 중에는 [취소] · Esc로 닫지 않음(VF-D24 새 규칙)
+  const p3 = await varsPage(COLS, VARS);
+  await p3.click('#varSide [data-key="side:col:g"]');
+  await openNew(p3);
+  await p3.fill('.modal .ed-field input >> nth=0', 'spacing/4');
+  await p3.fill('.modal .ed-field input >> nth=1', '4');
+  await p3.click(saveSel);
+  const cv3 = (await sent(p3, 'CREATE_VARIABLE')).at(-1);
+  await p3.click('.modal button >> text=취소');
+  await p3.keyboard.press('Escape');
+  check('24 V-F2 만드는 중 [취소] · Esc → 닫지 않음 · "만드는 중이에요"', !!cv3 && (await p3.$('.modal')) !== null && (await p3.textContent('.modal')).includes('만드는 중이에요'));
+  await recv(p3, { type: 'VARIABLE_CREATED', reqId: cv3.reqId, id: 'sp4' });
+  check('24 V-F2 응답 뒤 닫힘', (await p3.$('.modal')) === null);
+  await p3.close();
   // 별칭 비율로 Semantic인 사용자 컬렉션 — 잠그지 않고 ②에서 건너뛰지 않는다(F10)
   const p3 = await varsPage([COLS[1], RATIO, COLS[0]], [...VARS, ...UVARS]);
   await openNew(p3);
