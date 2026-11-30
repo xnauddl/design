@@ -3734,4 +3734,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `messages.ts` `UPDATE_VARIABLE` `scopes?` · `base.scopes?` · `VarUpdateError.code` `'scopes'` — `code.ts` `updateVariable` base 비교(`?? []` · 집합) · 이름 → 용도 → 값 · `applied` `'scopes'`
 - [x] `ui.ts` 상세 팝업 용도 칸(요약 · 바뀜 · 오류 표시 · 빈 용도 아이콘 + 글 · 참거짓 글) · 용도 층(창 위에 뜸 `position: fixed` · 창 기준 방향 · 본문 스크롤 · resize에 닫힘 · 체크 목록 · 모든 속성 흐림 · 직전 상태 기억 · 채움 중간 상태 · 빈 용도 안내 줄 고정) · 닫기 · 포커스 · 별칭 고르개와 하나만 · `selfScopes` = 고른 용도 · `edSave` 층 닫음 · 저장 · `edReasonText` `'scopes'` · `edOnVarTable` 되돌림 · 쓰인 곳 다시 찾기 조건 · 바뀜 판정(`edState`)
 - [x] i18n(`scope.*` · `scope.sum.*` · `scope.textHead` · `scope.none` · `scope.boolNone` · `scope.emptyNote` · `edit.scopeRejected`) · design-system(용도 칸 · 용도 층 행) · verify(닫힌 요약 · 열기 · 아래 줄 안 밀림 · 짧은 목록 아래로 · 모든 속성 흐림 · 끄면 직전 상태 · 채움 중간 · 셋 → ALL_FILLS 저장 메시지 · 빈 용도 안내 · Esc 층만 · 별칭 고르개와 하나만 · 참거짓 · 저장 응답 뒤 표시 · 거절 오류 표시)
+- [x] 실기 다듬기(2026-11-30 — 사용자 첨부 화면: 쓰인 곳 레이어 이름 둘이 한 줄에 붙음): V-F3 줄바꿈 규칙이 바깥 `.var-uses`에만 걸려 안쪽 목록(`detailUsesEl`)의 단추가 한 줄에 이어짐 → `.var-uses > div` 세로 목록 · verify(한 줄에 하나씩). [모두 선택] 성공 알림은 넣지 않음(사용자 "추천 수정안 띄우지마" — 지금 동작 그대로)
 - [ ] 4검사 · `dist/` · 스크린샷 대조 · 실기 확인(사용자)

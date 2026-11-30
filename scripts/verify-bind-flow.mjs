@@ -2545,9 +2545,10 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     if (go?.firstChild) range.selectNodeContents(go);
     const tr = go?.firstChild ? range.getBoundingClientRect() : null;
     const long = [...document.querySelectorAll('.modal .var-use')].at(-1);
-    return { hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0) };
+    const uses = [...document.querySelectorAll('.modal .var-use')].map((x) => x.getBoundingClientRect());
+    return { oneEach: uses.length === 2 && uses[0].left === uses[1].left && uses[1].top >= uses[0].bottom, hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0) };
   });
-  check('V-F3 상세 팝업 — 쓰인 곳 긴 이름 줄바꿈 · 본문 가로 스크롤 없음 · [→] 화살표 가로 가운데 · 단추 잘림 없음', lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true && lay.longH > lay.shortH + 8, JSON.stringify(lay));
+  check('V-F3 상세 팝업 — 쓰인 곳 레이어는 한 줄에 하나씩 · 긴 이름 줄바꿈 · 본문 가로 스크롤 없음 · [→] 화살표 가로 가운데 · 단추 잘림 없음', lay.oneEach && lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true && lay.longH > lay.shortH + 8, JSON.stringify(lay));
   await p.click('.modal .var-use');
   const errs0 = pageErrors.length;
   await recv(p, { type: 'ERROR', message: '선택 실패', op: 'SELECT_NODES' });
