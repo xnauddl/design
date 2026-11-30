@@ -1006,6 +1006,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .bf-swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); border: 1px solid var(--color-border-default); vertical-align: -1px; margin-right: var(--space-1); }
     /* 변수별 보기 › 어디에? — 레이어 · 속성 목록(누르면 그 레이어 선택) */
     .var-uses { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
+    .var-use.selected, .var-use.selected:hover:not(:disabled) { background: var(--color-surface-selected); } /* [모두 선택] · 줄 누름 뒤 선택 모양(§4.8) */
     .var-uses > div { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); } /* 레이어 단추는 안쪽 목록(detailUsesEl)에 붙는다 — 한 줄에 하나씩 */
     .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto;
     } /* 긴 레이어 이름은 줄바꿈 — 상세 팝업 본문에 가로 스크롤이 생기지 않게(V-F3 실기) */
@@ -11361,8 +11362,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     all.textContent = t("detail.selectAll");
     const id = detailVarId;
     if (!msg.places || !id) setLock(all, "prereq", t("vm.dNoUses"));
+    const markUses = (only) => {
+      for (const x of Array.from(box.querySelectorAll(".var-use"))) {
+        const on = !only || x === only;
+        x.classList.toggle("selected", on);
+        x.setAttribute("aria-pressed", String(on));
+      }
+    };
     all.addEventListener("click", () => {
-      if (id && msg.places && !isLocked(all)) selectVarUsers([id]);
+      if (id && msg.places && !isLocked(all)) {
+        markUses();
+        selectVarUsers([id]);
+      }
     });
     head.append(cnt, " \xB7 ", all);
     box.appendChild(head);
@@ -11372,7 +11383,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       b.className = "var-use";
       b.title = t("bind.layerSelectTip");
       b.innerHTML = `<span class="vu-layer">${escapeHtml(l.name)}</span>`;
-      b.addEventListener("click", () => selectNodes([l.id], "list"));
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => {
+        markUses(b);
+        selectNodes([l.id], "list");
+      });
       box.appendChild(b);
     }
     if (msg.totalLayers > msg.layers.length) {

@@ -6275,7 +6275,15 @@ function onVarUsers(msg: Extract<CodeToUi, { type: 'VAR_USERS' }>): void {
   all.textContent = t('detail.selectAll');
   const id = detailVarId;
   if (!msg.places || !id) setLock(all, 'prereq', t('vm.dNoUses'));
-  all.addEventListener('click', () => { if (id && msg.places && !isLocked(all)) selectVarUsers([id]); });
+  // 누르면 보이는 레이어 줄 모두 선택 모양(§4.8 "선택 모양" — 이미 캔버스에서 선택돼 있어도 눌렀다는 것이 보이게). 성공 알림은 없다.
+  const markUses = (only?: HTMLElement): void => {
+    for (const x of Array.from(box.querySelectorAll<HTMLElement>('.var-use'))) {
+      const on = !only || x === only;
+      x.classList.toggle('selected', on);
+      x.setAttribute('aria-pressed', String(on));
+    }
+  };
+  all.addEventListener('click', () => { if (id && msg.places && !isLocked(all)) { markUses(); selectVarUsers([id]); } });
   head.append(cnt, ' · ', all);
   box.appendChild(head);
   for (const l of msg.layers) {
@@ -6284,7 +6292,8 @@ function onVarUsers(msg: Extract<CodeToUi, { type: 'VAR_USERS' }>): void {
     b.className = 'var-use';
     b.title = t('bind.layerSelectTip');
     b.innerHTML = `<span class="vu-layer">${escapeHtml(l.name)}</span>`;
-    b.addEventListener('click', () => selectNodes([l.id], 'list'));
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => { markUses(b); selectNodes([l.id], 'list'); }); // 그 줄만 선택 모양
     box.appendChild(b);
   }
   if (msg.totalLayers > msg.layers.length) {

@@ -2549,6 +2549,24 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     return { oneEach: uses.length === 2 && uses[0].left === uses[1].left && uses[1].top >= uses[0].bottom, hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0) };
   });
   check('V-F3 상세 팝업 — 쓰인 곳 레이어는 한 줄에 하나씩 · 긴 이름 줄바꿈 · 본문 가로 스크롤 없음 · [→] 화살표 가로 가운데 · 단추 잘림 없음', lay.oneEach && lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true && lay.longH > lay.shortH + 8, JSON.stringify(lay));
+  // 선택 모양(§4.8 — V-F4 실기): [모두 선택] → 보이는 줄 모두 · 줄 하나 → 그 줄만 · 성공 알림 없음
+  const marks = () => p.$$eval('.modal .var-use', (e) => e.map((x) => (x.classList.contains('selected') && x.getAttribute('aria-pressed') === 'true' ? 1 : 0) + (getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)' ? 'b' : '')).join(','));
+  check('쓰인 곳 처음 — 선택 모양 없음 · aria-pressed false', (await marks()) === '0,0' && (await p.$$eval('.modal .var-use', (e) => e.every((x) => x.getAttribute('aria-pressed') === 'false'))), await marks());
+  const toastsBefore = await p.$$eval('.ds-toast', (e) => e.length);
+  await p.click('.modal .uses-head button');
+  await p.mouse.move(0, 0);
+  const sv = (await sent(p, 'SELECT_VAR_USERS')).at(-1);
+  await recv(p, { type: 'SELECT_RESULT', found: 2, requested: 2, capped: false });
+  await p.waitForTimeout(40);
+  check('쓰인 곳 [모두 선택] — SELECT_VAR_USERS · 보이는 줄 모두 선택 모양(바탕 color-surface-selected) · 성공 알림 없음', JSON.stringify(sv?.varIds) === '["tx"]' && (await marks()) === '1b,1b' && (await p.$$eval('.ds-toast', (e) => e.length)) === toastsBefore, await marks());
+  await p.click('.modal .var-use >> nth=1');
+  await p.mouse.move(0, 0);
+  await recv(p, { type: 'SELECT_RESULT', found: 1, requested: 1, capped: false });
+  await p.waitForTimeout(300); // 단추 바탕 전환(motion-duration-fast)이 끝난 뒤
+  check('쓰인 곳 줄 하나 누름 — 그 줄만 선택 모양 · SELECT_NODES · 알림 없음', (await marks()) === '0,1b' && JSON.stringify((await sent(p, 'SELECT_NODES')).at(-1)?.ids) === '["n2"]' && (await p.$$eval('.ds-toast', (e) => e.length)) === toastsBefore, await marks());
+  await recv(p, { type: 'SELECT_RESULT', found: 0, requested: 1, capped: false });
+  await p.waitForTimeout(40);
+  check('쓰인 곳 — 못 찾음 경고는 그대로(select.none)', (await p.$$eval('.ds-toast', (e) => e.length)) > toastsBefore);
   await p.click('.modal .var-use');
   const errs0 = pageErrors.length;
   await recv(p, { type: 'ERROR', message: '선택 실패', op: 'SELECT_NODES' });
