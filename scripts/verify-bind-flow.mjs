@@ -510,6 +510,45 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   await p.close();
 }
 {
+  // 9b 큰 선택(300개 초과)을 [읽기]로 끝까지 읽은 기준 — 연결 풀기 뒤 카드 3이 바로 사라지고(결과로 고침) 작업 직후 다시 읽기는 300개 규칙 없이(R9-D1 · 2026-11-30 결정 A)
+  const p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 2), scanned: 505, ids: ['9:1'] });
+  await p.waitForTimeout(450);
+  check('9b 큰 선택 — 자동으로 읽지 않음 · [읽기]', (await p.textContent('#selCards')).includes('선택이 커서') && (await p.$('[data-k="read"]')) !== null);
+  const nScan = (await sent(p, 'SCAN_USAGE')).length;
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const su = (await sent(p, 'SCAN_USAGE')).at(-1);
+  const apb = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(apb.reqId), counts: { 'no-match': { color: 2 } } });
+  await recv(p, tsPrev(apb.reqId));
+  await recv(p, usageResult(su.reqId, { tx: { places: 2, layers: 1 } }, { deleted: { count: 840, nodeIds: ['x'] } }));
+  await p.waitForTimeout(30);
+  check('9b [읽기] 뒤 카드 3 "삭제된 변수 840곳"', (await p.textContent('#selCards')).includes('삭제된 변수 840곳'));
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await recv(p, { type: 'DELETED_UNBOUND', reqId: ub.reqId, unbound: 840, failed: 0, failReasons: {} });
+  await p.waitForTimeout(30);
+  check('9b 연결 풀기 결과 → 카드 3 바로 사라짐', !(await p.textContent('#selCards')).includes('삭제된 변수'), await p.textContent('#selCards'));
+  check('9b 끝까지 읽은 큰 기준 — 작업 직후 다시 읽기(쓰는 변수 · 찾기)를 300개 규칙 없이', (await sent(p, 'SCAN_USAGE')).length > nScan + 1 && (await sent(p, 'APPLY')).at(-1).reqId !== apb.reqId);
+  // 못 푼 자리가 남으면 카드 3은 그 수로
+  const su2 = (await sent(p, 'SCAN_USAGE')).at(-1);
+  await recv(p, usageResult(su2.reqId, { tx: { places: 2, layers: 1 } }, { deleted: { count: 5, nodeIds: ['x'] } }));
+  await p.waitForTimeout(30);
+  await p.click('[data-k="unbind"]');
+  const ub2 = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await recv(p, { type: 'DELETED_UNBOUND', reqId: ub2.reqId, unbound: 3, failed: 2, failReasons: { font: 2 } });
+  await p.waitForTimeout(30);
+  check('9b 못 푼 자리 2 → 카드 3 "삭제된 변수 2곳"', (await p.textContent('#selCards')).includes('삭제된 변수 2곳'), await p.textContent('#selCards'));
+  // 끝까지 읽지 않은 다른 큰 기준은 그대로 300개 규칙
+  await recv(p, { ...sel(1, 2), scanned: 600, ids: ['9:2'] });
+  await p.waitForTimeout(450);
+  check('9b 다른 큰 기준은 다시 300개 규칙 — [읽기]', (await p.$('[data-k="read"]')) !== null);
+  await p.close();
+}
+{
   // 상태 5 — 로컬 변수 0개 + 라이브러리만: 카드 2(라이브러리 1)에 버튼 없음 · 변수 탭은 빈 화면 · 사이드바 없음(B.15)
   const p = await open(560, 'select');
   await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
