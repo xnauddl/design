@@ -3,9 +3,17 @@
    ============================================================ */
 import { t } from './i18n';
 
-/** Figma VariableScope 문자열의 부분집합(정확히 동일 리터럴이라 VariableScope[]에 할당 가능). */
+/**
+ * Figma VariableScope 문자열(공식 문서 23개 — ia-v4 §4.8 V-F4). 설치된 plugin-typings(1.129.0)에는 `COLOR_OPACITY`가 없어
+ * VariableScope의 부분집합이 아니다 — `v.scopes`에 넣을 때 `as VariableScope[]`.
+ */
 export type ScopeName =
   | 'ALL_SCOPES'
+  | 'TEXT_CONTENT'
+  | 'COLOR_OPACITY'
+  | 'FONT_STYLE'
+  | 'PARAGRAPH_SPACING'
+  | 'PARAGRAPH_INDENT'
   | 'ALL_FILLS'
   | 'FRAME_FILL'
   | 'SHAPE_FILL'
@@ -269,11 +277,15 @@ export function scopesForSources(sources: SourceField[]): ScopeName[] {
   return [...set];
 }
 
-/** resolvedType별 Figma가 허용하는 스코프. 이외 스코프를 변수에 지정하면 런타임 거부됨. */
+/**
+ * resolvedType별 Figma가 허용하는 스코프(공식 문서 그대로 — ia-v4 §4.8 V-F4 VF-D31). 이외 스코프를 변수에 지정하면 런타임 거부됨.
+ * 표에 없는 용도는 scopesForType이 지우므로 표가 좁으면 용도 합치기가 피그마에서 켠 용도를 지운다 — 그래서 전체를 둔다.
+ * BOOLEAN은 정할 수 없지만 피그마가 `['ALL_SCOPES']`로 돌려주므로 그 하나만(빈 집합이면 참거짓 변수에 `[]`를 쓰게 됨).
+ */
 const VALID_SCOPES: Record<ResolvedType, ReadonlySet<ScopeName>> = {
   COLOR: new Set(['ALL_SCOPES', 'ALL_FILLS', 'FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL', 'STROKE_COLOR', 'EFFECT_COLOR']),
-  FLOAT: new Set(['ALL_SCOPES', 'GAP', 'WIDTH_HEIGHT', 'CORNER_RADIUS', 'STROKE_FLOAT', 'FONT_SIZE', 'LINE_HEIGHT', 'LETTER_SPACING', 'FONT_WEIGHT', 'EFFECT_FLOAT', 'OPACITY']),
-  STRING: new Set(['ALL_SCOPES', 'FONT_FAMILY']),
+  FLOAT: new Set(['ALL_SCOPES', 'TEXT_CONTENT', 'GAP', 'WIDTH_HEIGHT', 'CORNER_RADIUS', 'STROKE_FLOAT', 'FONT_SIZE', 'LINE_HEIGHT', 'LETTER_SPACING', 'FONT_WEIGHT', 'EFFECT_FLOAT', 'OPACITY', 'COLOR_OPACITY', 'PARAGRAPH_SPACING', 'PARAGRAPH_INDENT']),
+  STRING: new Set(['ALL_SCOPES', 'TEXT_CONTENT', 'FONT_FAMILY', 'FONT_STYLE']),
   BOOLEAN: new Set(['ALL_SCOPES']),
 };
 

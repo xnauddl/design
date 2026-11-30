@@ -1018,8 +1018,8 @@
   }
   var VALID_SCOPES = {
     COLOR: /* @__PURE__ */ new Set(["ALL_SCOPES", "ALL_FILLS", "FRAME_FILL", "SHAPE_FILL", "TEXT_FILL", "STROKE_COLOR", "EFFECT_COLOR"]),
-    FLOAT: /* @__PURE__ */ new Set(["ALL_SCOPES", "GAP", "WIDTH_HEIGHT", "CORNER_RADIUS", "STROKE_FLOAT", "FONT_SIZE", "LINE_HEIGHT", "LETTER_SPACING", "FONT_WEIGHT", "EFFECT_FLOAT", "OPACITY"]),
-    STRING: /* @__PURE__ */ new Set(["ALL_SCOPES", "FONT_FAMILY"]),
+    FLOAT: /* @__PURE__ */ new Set(["ALL_SCOPES", "TEXT_CONTENT", "GAP", "WIDTH_HEIGHT", "CORNER_RADIUS", "STROKE_FLOAT", "FONT_SIZE", "LINE_HEIGHT", "LETTER_SPACING", "FONT_WEIGHT", "EFFECT_FLOAT", "OPACITY", "COLOR_OPACITY", "PARAGRAPH_SPACING", "PARAGRAPH_INDENT"]),
+    STRING: /* @__PURE__ */ new Set(["ALL_SCOPES", "TEXT_CONTENT", "FONT_FAMILY", "FONT_STYLE"]),
     BOOLEAN: /* @__PURE__ */ new Set(["ALL_SCOPES"])
   };
   function scopesForType(scopes, type) {
@@ -2013,6 +2013,11 @@
     return SHAPE_FILLS;
   }
   var EFFECT_SCOPES = ["EFFECT_COLOR"];
+  function sameScopes(a, b) {
+    const sa = new Set(a);
+    const sb = new Set(b);
+    return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+  }
 
   // src/lib/naming.ts
   var EMITTED_ROLES = [
@@ -8776,7 +8781,7 @@
     return tableCell(raw, () => info);
   }
   async function updateVariable(msg) {
-    var _a;
+    var _a, _b, _c;
     const done = (applied2, error) => {
       if (applied2.length) commitUndo(figma);
       post({ type: "VARIABLE_UPDATED", reqId: msg.reqId, ok: !error, applied: applied2, error });
@@ -8784,6 +8789,7 @@
     const v = await figma.variables.getVariableByIdAsync(msg.id).catch(() => null);
     if (!v || v.remote) return done([], { code: "deleted" });
     if (v.name !== msg.base.name) return done([], { code: "conflict" });
+    if (msg.base.scopes && !sameScopes([...(_a = v.scopes) != null ? _a : []], msg.base.scopes)) return done([], { code: "conflict" });
     for (const [modeId, b] of Object.entries(msg.base.values)) {
       const now = await libCell(v.valuesByMode[modeId]);
       if (!sameCell(now, b)) return done([], { code: "conflict" });
@@ -8797,7 +8803,15 @@
         return done(applied, { code: "name", message: errText(e) });
       }
     }
-    for (const [modeId, ev] of Object.entries((_a = msg.values) != null ? _a : {})) {
+    if (msg.scopes && !sameScopes([...(_b = v.scopes) != null ? _b : []], msg.scopes)) {
+      try {
+        v.scopes = msg.scopes;
+        applied.push("scopes");
+      } catch (e) {
+        return done(applied, { code: "scopes", message: errText(e) });
+      }
+    }
+    for (const [modeId, ev] of Object.entries((_c = msg.values) != null ? _c : {})) {
       try {
         v.setValueForMode(modeId, await editValueToFigma(ev));
         applied.push(modeId);

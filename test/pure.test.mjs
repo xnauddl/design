@@ -12,6 +12,9 @@ import {
   scopesFor,
   scopesForSources,
   scopesForType,
+  normScopes,
+  sameScopes,
+  SCOPE_ORDER,
   resolvedTypeForToken,
   unitDescription,
   stringValueForUnit,
@@ -3240,4 +3243,33 @@ test('V-F2 nameWord · strokeDirOf — 말 또는 말 + -꼬리 · 가장 긴 �
   for (const [last, want] of Object.entries({ 'top-left': 'top-left', 'top-left-lg': 'top-left', 'radius-top-left-lg': 'radius-top-left', 'radius-top-left': 'radius-top-left', 'default': null, 'lg': null })) assert.equal(nameWord(last, RAD), want, last);
   for (const [last, want] of Object.entries({ 'width-lg': 'width', width: 'width', height: 'height', 'icon-md': null })) assert.equal(nameWord(last, ['width', 'height']), want, last);
   for (const [last, want] of Object.entries({ top: 'top', 'top-sm': 'top', 'stroke-width-top-sm': 'top', 'stroke-width-top': 'top', 'border-left': 'left', default: null, 'stroke-width': null, md: null })) assert.equal(strokeDirOf(last), want, last);
+});
+
+/* ---------- V-F4 상세 팝업 용도 고르기(ia-v4 §4.8) ---------- */
+test('V-F4 scopesForType — 피그마 문서의 타입별 용도 전부(숫자 15 · 색 7 · 글자 4 · 참거짓 ALL_SCOPES)', () => {
+  assert.deepEqual(scopesForType(['TEXT_CONTENT', 'FONT_FAMILY', 'FONT_STYLE'], 'STRING'), ['TEXT_CONTENT', 'FONT_FAMILY', 'FONT_STYLE']);
+  assert.deepEqual(scopesForType(['TEXT_CONTENT', 'COLOR_OPACITY', 'PARAGRAPH_SPACING', 'PARAGRAPH_INDENT'], 'FLOAT'), ['TEXT_CONTENT', 'COLOR_OPACITY', 'PARAGRAPH_SPACING', 'PARAGRAPH_INDENT']);
+  assert.deepEqual(scopesForType(['FONT_STYLE', 'COLOR_OPACITY'], 'COLOR'), []);
+  assert.deepEqual(scopesForType(['ALL_SCOPES'], 'BOOLEAN'), ['ALL_SCOPES']);
+  assert.deepEqual(scopesForType(['TEXT_CONTENT'], 'BOOLEAN'), []);
+  // Semantic이 Global 용도를 물려받을 때(variables.ts) TEXT_CONTENT만인 Global에서 []가 되지 않는다
+  assert.deepEqual(scopesForType(['TEXT_CONTENT'], 'STRING'), ['TEXT_CONTENT']);
+  assert.equal(SCOPE_ORDER.FLOAT.length + 1, 15);
+  assert.equal(SCOPE_ORDER.COLOR.length + 1, 7);
+  assert.equal(SCOPE_ORDER.STRING.length + 1, 4);
+});
+test('V-F4 normScopes — ALL_SCOPES 하나 · 채움 셋 → ALL_FILLS · 타입 밖 뺌 · 목록 순서', () => {
+  assert.deepEqual(normScopes(['GAP', 'ALL_SCOPES'], 'FLOAT'), ['ALL_SCOPES']);
+  assert.deepEqual(normScopes(['TEXT_FILL', 'FRAME_FILL', 'SHAPE_FILL', 'STROKE_COLOR'], 'COLOR'), ['ALL_FILLS', 'STROKE_COLOR']);
+  assert.deepEqual(normScopes(['ALL_FILLS', 'FRAME_FILL'], 'COLOR'), ['ALL_FILLS']);
+  assert.deepEqual(normScopes(['SHAPE_FILL', 'FRAME_FILL'], 'COLOR'), ['FRAME_FILL', 'SHAPE_FILL']);
+  assert.deepEqual(normScopes(['GAP', 'WIDTH_HEIGHT', 'FONT_FAMILY'], 'FLOAT'), ['WIDTH_HEIGHT', 'GAP']);
+  assert.deepEqual(normScopes([], 'STRING'), []);
+  assert.deepEqual(normScopes(['FONT_STYLE', 'TEXT_CONTENT'], 'STRING'), ['TEXT_CONTENT', 'FONT_STYLE']);
+});
+test('V-F4 sameScopes — 순서 무시 집합 비교', () => {
+  assert.equal(sameScopes(['GAP', 'WIDTH_HEIGHT'], ['WIDTH_HEIGHT', 'GAP']), true);
+  assert.equal(sameScopes([], []), true);
+  assert.equal(sameScopes(['GAP'], ['GAP', 'WIDTH_HEIGHT']), false);
+  assert.equal(sameScopes(['ALL_FILLS'], ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL']), false);
 });
