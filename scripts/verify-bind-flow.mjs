@@ -546,6 +546,24 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   await recv(p, { ...sel(1, 2), scanned: 600, ids: ['9:2'] });
   await p.waitForTimeout(450);
   check('9b 다른 큰 기준은 다시 300개 규칙 — [읽기]', (await p.$('[data-k="read"]')) !== null);
+  // 예전에 읽은 레이어로 돌아와도 다시 [읽기](기준이 바뀌면 읽은 기준을 지움)
+  await recv(p, { ...sel(1, 2), scanned: 505, ids: ['9:1'] });
+  await p.waitForTimeout(450);
+  check('9b 예전에 읽은 기준으로 돌아옴 → 다시 [읽기]', (await p.$('[data-k="read"]')) !== null);
+  // 취소한 [읽기]는 읽은 기준이 아니다(R11-D2) — 쓰는 변수 결과가 와도 찾기를 취소하면 작업 직후 다시 읽지 않음
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const su3 = (await sent(p, 'SCAN_USAGE')).at(-1);
+  const ap3 = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, usageResult(su3.reqId, { tx: { places: 2, layers: 1 } }, { deleted: { count: 4, nodeIds: ['x'] } }));
+  await recv(p, { ...preview(ap3.reqId), cancelled: true });
+  await p.waitForTimeout(30);
+  const nScan3 = (await sent(p, 'SCAN_USAGE')).length;
+  await p.click('[data-k="unbind"]');
+  const ub3 = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await recv(p, { type: 'DELETED_UNBOUND', reqId: ub3.reqId, unbound: 4, failed: 0, failReasons: {} });
+  await p.waitForTimeout(30);
+  check('9b 취소한 [읽기] 기준 — 카드 3은 결과로 사라지고 작업 직후 쓰는 변수는 다시 읽지 않음(300개 규칙)', !(await p.textContent('#selCards')).includes('삭제된 변수') && (await sent(p, 'SCAN_USAGE')).length === nScan3);
   await p.close();
 }
 {

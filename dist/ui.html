@@ -6373,6 +6373,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     bindPreviewed = true;
     selFindFor = bindPreviewSel ? bindPreviewSel.join(",") : null;
     selFindInFlight = false;
+    if (selFindUserBase && selFindFor === selFindUserBase) markReadFull(selFindUserBase);
+    selFindUserBase = null;
     renderBindTree();
     if (activeTab === "select" && selSub === "bind" && bindTsOnly() && !bindTsRows.length) showSelSub("home");
     renderSelHome();
@@ -6825,6 +6827,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           bindVarPending = false;
           bindTsPending = false;
           selFindInFlight = false;
+          selFindUserBase = null;
           setStatus("applyStatus", t("v4.readCancelled"), "warn");
           notify(t("v4.readCancelled"), "warning", { action: { label: t("v4.reread"), run: () => readSelFind(true, true) } });
         } else if (msg.preview) {
@@ -7294,7 +7297,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!baseline) {
       text = t("v4.noSel");
       action = [t("v4.backHome"), subBack];
-    } else if (renameFor !== baseKey() && !renameReading && baseline.scanned > BIG_SELECTION) {
+    } else if (renameFor !== baseKey() && !renameReading && bigUnread()) {
       text = t("list.big");
       action = [t("list.read"), () => readRename(true)];
     } else if (renameReading && renameFor !== baseKey()) text = t("v4.reading");
@@ -7392,7 +7395,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     if (msg.reqId == null || msg.reqId !== renameReq || msg.applied) return;
-    if (renameUserBase) readFullKeys.add(renameUserBase);
+    markReadFull(renameUserBase);
     renameUserBase = null;
     renameReading = false;
     const sameBase = renameFor === baseKey();
@@ -7617,7 +7620,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       return true;
     }
     if (msg.type === "EXTRACT_RESULT" && rid === mkExtractReq) {
-      if (mkUserBase) readFullKeys.add(mkUserBase);
+      markReadFull(mkUserBase);
       mkUserBase = null;
       onMakeExtract(msg);
     } else if (msg.type === "CREATE_RESULT" && rid === mkPreviewReq && msg.preview) onMakePreview(msg);
@@ -7964,7 +7967,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (!baseline && !mkRunning) {
         emptyText = t("v4.noSel");
         emptyAction = [t("v4.backHome"), subBack];
-      } else if (!mkRunning && mkFor !== baseKey() && !mkReading && baseline && baseline.scanned > BIG_SELECTION) {
+      } else if (!mkRunning && mkFor !== baseKey() && !mkReading && baseline && bigUnread()) {
         emptyText = t("list.big");
         emptyAction = [t("list.read"), () => readMake(true)];
       } else if (!mkRunning && (mkFor !== baseKey() || mkReading)) skeleton = true;
@@ -10067,9 +10070,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     return ok;
   }
   var BIG_SELECTION = 300;
-  var readFullKeys = /* @__PURE__ */ new Set();
+  var readFullKey = null;
   function bigUnread() {
-    return !!baseline && baseline.scanned > BIG_SELECTION && !readFullKeys.has(baseKey());
+    return !!baseline && baseline.scanned > BIG_SELECTION && readFullKey !== baseKey();
+  }
+  function markReadFull(sentFor) {
+    if (sentFor && sentFor === baseKey()) readFullKey = sentFor;
   }
   var DETAIL_LIMIT = 50;
   var vmOpen = false;
@@ -10150,6 +10156,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const prevKey = baseKey();
     baseline = b;
     const keyChanged = baseKey() !== prevKey;
+    if (keyChanged) readFullKey = null;
     updateEmptyLocks();
     renderMakeNoSel();
     if (mcFor !== baseKey()) mcInFlight = false;
@@ -10197,7 +10204,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     }, AUTO_SCAN_DELAY);
   }
   var vmUsageTimer = null;
-  var vmUsageUserBase = null;
   function requestManagerUsage(why = "quiet") {
     if (!baseline) {
       usageMap = null;
@@ -10209,12 +10215,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       renderSelHome();
       return;
     }
-    if (vmUsageInFlight && why !== "user") return;
+    if (vmUsageInFlight && why !== "user" && why !== "work") return;
     if ((why === "quiet" || why === "selection") && usageFailedFor === baseKey()) return;
     usageFailedFor = null;
     vmUsageReq = ++bindReqSeq;
     vmUsageInFlight = true;
-    vmUsageUserBase = why === "user" ? baseKey() : null;
     send({ type: "SCAN_USAGE", reqId: vmUsageReq, nodeIds: baseline.ids });
   }
   function onUsageResult(msg) {
@@ -10226,8 +10231,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (msg.reqId !== vmUsageReq) return;
     vmUsageInFlight = false;
-    if (vmUsageUserBase) readFullKeys.add(vmUsageUserBase);
-    vmUsageUserBase = null;
     const sig = JSON.stringify([msg.usage, msg.libraryVars.map((l) => {
       var _a3, _b;
       return [l.id, (_a3 = l.value) != null ? _a3 : null, (_b = l.scopes) != null ? _b : null];
@@ -12461,8 +12464,10 @@ button.ds-tag { border: 0; cursor: pointer; }
   });
   var selFindFor = null;
   var selFindInFlight = false;
+  var selFindUserBase = null;
   var selFindDeferred = false;
   var unbindReq = 0;
+  var unbindBase = null;
   var baseKey = () => baseline ? baseline.ids.join(",") : "";
   function baseLabel() {
     const b = baseline != null ? baseline : curSel;
@@ -12492,6 +12497,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     selFindDeferred = false;
     selFindInFlight = true;
+    selFindUserBase = user ? baseKey() : null;
     if (user) runBindPreview();
     else runBindPreview(true);
     renderSelHome();
@@ -12870,7 +12876,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     const findReady = selFindFor === baseKey() && !selFindInFlight;
     const usageReady = !!usageMap;
-    if (baseline.scanned > BIG_SELECTION && !findReady && !usageReady && !selFindInFlight) {
+    if (bigUnread() && !findReady && !usageReady && !selFindInFlight) {
       const rd = selBtn(t("list.read"), () => {
         requestManagerUsage("user");
         readSelFind(true, true);
@@ -13069,6 +13075,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function unbindDeleted() {
     if (!baseline) return;
     unbindReq = ++bindReqSeq;
+    unbindBase = baseKey();
     send({ type: "UNBIND_DELETED", reqId: unbindReq, nodeIds: baseline.ids });
   }
   function onDeletedUnbound(msg) {
@@ -13079,9 +13086,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (msg.failed) text += t("v4.unboundFailed", { m: msg.failed });
     const tip = Object.entries(msg.failReasons).map(([k, n]) => `${t("v4.unbindFail." + k)} ${n}`).join(" \xB7 ");
     notify(text, msg.failed ? msg.unbound ? "warning" : "error" : "success", tip ? { tip } : {});
-    deletedUse = msg.failed ? { count: msg.failed, nodeIds: deletedUse.nodeIds } : { count: 0, nodeIds: [] };
-    vmUsageSig = "";
-    renderSelHome();
+    if (unbindBase === baseKey()) {
+      deletedUse = msg.failed ? { count: msg.failed, nodeIds: deletedUse.nodeIds } : { count: 0, nodeIds: [] };
+      vmUsageSig = "";
+      renderSelHome();
+    }
+    unbindBase = null;
     if (document.activeElement === document.body || !((_a3 = document.activeElement) == null ? void 0 : _a3.isConnected)) selFallbackFocus(true).focus();
     queueMicrotask(() => {
       if (!$("selCards").contains(document.activeElement)) selFallbackFocus(true).focus();
