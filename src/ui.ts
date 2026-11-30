@@ -70,10 +70,9 @@ function requestPrereq(): void {
   // 응답이 끝내 안 오면(플러그인 쪽 오류) 다음 요청이 영영 막히지 않게 풀어 둔다.
   setTimeout(() => { prereqInFlight = false; }, 3000);
 }
-/** Dark 값이 없는 색 수 · 옛 구조(PREREQ_STATE — ia-v3 13.7 D-T1). 필드가 없으면 0 · 거짓. */
+/** Dark 연결이 없는 역할 수 · D-T1 구조(PREREQ_STATE — ia-v3 13.7 D-T2). 필드가 없으면 0 · 거짓. */
 let darkUnfilled = 0;
 let darkOld = false;
-let darkOldManual = false;
 let lastSelCount = 0; // UX5: 마지막으로 받은 선택 수(빈 상태 문구 분기에 사용)
 let createFrom: 'colors' | 'tokens' = 'tokens'; // 마지막 CREATE_TOKENS 호출 출처(결과 상태 라우팅)
 
@@ -1435,6 +1434,8 @@ function bindFindSettle(): void {
   bindPreviewed = true;
   selFindFor = bindPreviewSel ? bindPreviewSel.join(',') : null;
   selFindInFlight = false;
+  if (selFindFor === selFindUserBase) markReadFull(selFindUserBase); // 첫 화면 [읽기]의 찾기가 끝까지 끝남(F-D5 · R9-D1)
+  selFindUserBase = null;
   renderBindTree();
   // 텍스트 스타일만 모습에서 후보가 없으면 첫 화면으로(§4.2 상태표).
   if (activeTab === 'select' && selSub === 'bind' && bindTsOnly() && !bindTsRows.length) showSelSub('home');
@@ -1767,12 +1768,12 @@ let allVars: VarInfo[] = [];
 /** GET_VARIABLES 응답을 한 번이라도 받았는지 — 다크 카드가 ‘목록 미로드’와 ‘토큰 없음’을 구분한다. */
 let varsLoaded = false;
 
-// 대상 · 모드는 플러그인이 정한다(플러그인 Global, 기본 모드 → Dark — ia-v3 13.7 D-T1, 2026-11-20 "고르개 완전히 없앰").
-// 카드는 전제(목록을 받았나 · 플러그인 Global이 있나)만 보고, 알림 띠는 PREREQ_STATE의 수 · 옛 구조로 그린다.
-/** 전제 판정 — "읽는 중" · "플러그인 Global 없음" 두 갈래와 버튼 잠금(ia-v4 §4.11 ② 상태표). 그 밖이면 띠 숨김 · 잠금 없음. */
+// 대상 · 모드는 플러그인이 정한다(플러그인 Semantic, 기본 모드 → Dark — ia-v3 13.7 D-T2, 2026-11-20 "고르개 완전히 없앰").
+// 카드는 전제(목록을 받았나 · 플러그인 Semantic이 있나)만 보고, 알림 띠는 PREREQ_STATE의 수 · D-T1 구조로 그린다.
+/** 전제 판정 — "읽는 중" · "플러그인 Semantic 없음" 두 갈래와 버튼 잠금(ia-v4 §4.11 ② D-T2 블록). 그 밖이면 띠 숨김 · 잠금 없음. */
 function refreshDarkPrereq(): void {
-  const hasGlobalCol = allVars.some((v) => v.owned === 'global');
-  const ok = varsLoaded && hasGlobalCol;
+  const hasSemanticCol = allVars.some((v) => v.owned === 'semantic');
+  const ok = varsLoaded && hasSemanticCol;
   // 유료 잠금이 전제보다 먼저(§2.3). 전제 사유는 아래 안내 문구와 같다.
   const notice = $('darkPrereq');
   const gotoCreate = $('darkPrereqGotoCreate') as HTMLButtonElement;
@@ -1792,13 +1793,13 @@ function refreshDarkPrereq(): void {
   renderDarkNotice();
 }
 
-/** 알림 띠 `#darkNotice`(ia-v4 §4.11 ②) — 옛 구조(모드 셋 이상이면 PREREQ_STATE.darkOldManual) · Dark 값이 없는 색. 전제 안내 띠가 보이는 동안은 숨긴다. */
+/** 알림 띠 `#darkNotice`(ia-v4 §4.11 ② D-T2) — D-T1 구조(옮기기 전) · Dark 연결이 없는 역할. 전제 안내 띠가 보이는 동안은 숨긴다. */
 function renderDarkNotice(): void {
   const el = $('darkNotice');
   const prereqShown = $('darkPrereq').style.display !== 'none';
   let text = '';
   if (!prereqShown) {
-    if (darkOld) text = darkOldManual ? t('dark.needMigrateManual') : t('dark.needMigrate');
+    if (darkOld) text = t('dark.needMigrate');
     else if (darkUnfilled > 0) text = t('dark.unfilled', { n: darkUnfilled });
   }
   el.textContent = text;
@@ -1811,12 +1812,13 @@ $('btnGenDark').addEventListener('click', () => {
 });
 
 /** 작은 창에서 받은 옮기기 확인 — 펼칠 때 띄운다. */
-let darkMigrateLater: { removeDark: number; mode: string } | null = null;
+let darkMigrateLater: { lost: number } | null = null;
 /** 옛 구조 옮기기 확인 팝업(ia-v4 §4.11 ②) — 처음 포커스 [취소], Esc = 취소. */
-function openDarkMigrate(need: { removeDark: number; mode: string }): void {
+function openDarkMigrate(need: { lost: number }): void {
   const body = document.createElement('div');
   const para = document.createElement('p');
-  para.textContent = need.removeDark > 0 ? t('dark.migrateBody', { mode: need.mode, n: need.removeDark }) : t('dark.migrateBodyNoDel', { mode: need.mode });
+  // 본문 + 레이어 알림(늘) + 잃는 값(있을 때) + ⌘Z(맨 끝) — ia-v4 §4.11 ② D-T2 블록
+  para.textContent = t('dark.migrateBody') + t('dark.migrateLayers') + (need.lost > 0 ? t('dark.migrateLost', { x: need.lost }) : '') + t('dark.migrateUndo');
   body.appendChild(para);
   const btn = $('btnGenDark');
   let going = false;
@@ -2019,6 +2021,7 @@ window.onmessage = (event: MessageEvent) => {
         bindVarPending = false;
         bindTsPending = false;
         selFindInFlight = false;
+        selFindUserBase = null; // 취소한 읽기는 읽은 기준이 아니다(R11-D2)
         setStatus('applyStatus', t('v4.readCancelled'), 'warn');
         notify(t('v4.readCancelled'), 'warning', { action: { label: t('v4.reread'), run: () => readSelFind(true, true) } });
       } else if (msg.preview) {
@@ -2199,7 +2202,6 @@ window.onmessage = (event: MessageEvent) => {
       if (activeTab === 'select') queueMicrotask(readLayerLibUse); // 로컬 변수 0개가 확인되면 ② 판정용으로 읽는다
       darkUnfilled = msg.darkUnfilled ?? 0;
       darkOld = msg.darkOld ?? false;
-      darkOldManual = msg.darkOldManual ?? false;
       updateGates();
       break;
     case 'LICENSE_STATUS': {
@@ -2324,6 +2326,7 @@ window.onmessage = (event: MessageEvent) => {
         bindVarPending = false;
         bindFindFailed = true;
         selFindInFlight = false;
+        selFindUserBase = null; // 실패한 찾기는 읽은 기준이 아니다(R11-D2) — 텍스트 스타일 미리보기가 나중에 와도 표시하지 않게
         renderSelHome();
       }
       // 만들기 화면 실행(마법사)이 보낸 요청의 오류는 만들기 화면 결과에만 — 카드 상태 자리에는 띄우지 않는다(ia-v4 §2.8).
@@ -2499,6 +2502,8 @@ let renameApplyReq = 0;
 /** 미리보기를 만든 기준(baseKey) · 읽는 중 · 미리보기를 받았나. */
 let renameFor: string | null = null;
 let renameReading = false;
+/** 사용자 [읽기]로 보낸 이름 정리 미리보기의 기준(R9-D1). */
+let renameUserBase: string | null = null;
 let renameTimer: ReturnType<typeof setTimeout> | null = null;
 
 const renameRows = (): RenameNode[] => renameNodes.filter((n) => n.after !== undefined);
@@ -2508,9 +2513,10 @@ const renameOnCount = (): number => renameRows().filter((n) => !renameOff.has(n.
 function readRename(user = false): void {
   if (renameTimer) { clearTimeout(renameTimer); renameTimer = null; }
   if (!baseline || isMini || activeTab !== 'select' || selSub !== 'rename') { renderRenameScreen(); return; }
-  if (!user && baseline.scanned > BIG_SELECTION) { renameFor = null; renameNodes = []; renderRenameScreen(); return; }
+  if (!user && bigUnread()) { renameFor = null; renameNodes = []; renderRenameScreen(); return; }
   if (opBusy() || wizardRunning) return; // 쓰기 중 — 끝난 뒤 작업 직후 다시 읽기가 부른다
   renameReq = ++bindReqSeq;
+  renameUserBase = user ? baseKey() : null;
   renameReading = true;
   opSilent = !user;
   send({ type: 'RENAME', apply: false, maxDepth: readMaxDepth(), nodeIds: baseline.ids, reqId: renameReq });
@@ -2528,7 +2534,7 @@ function renderRenameScreen(): void {
   let text = '';
   let action: [string, () => void] | null = null;
   if (!baseline) { text = t('v4.noSel'); action = [t('v4.backHome'), subBack]; }
-  else if (renameFor !== baseKey() && !renameReading && baseline.scanned > BIG_SELECTION) { text = t('list.big'); action = [t('list.read'), () => readRename(true)]; }
+  else if (renameFor !== baseKey() && !renameReading && bigUnread()) { text = t('list.big'); action = [t('list.read'), () => readRename(true)]; }
   else if (renameReading && renameFor !== baseKey()) text = t('v4.reading');
   else if (!renameRows().length) text = t('rename.none');
   empty.hidden = !text;
@@ -2601,6 +2607,8 @@ function renderRenameResult(msg: Extract<CodeToUi, { type: 'RENAME_RESULT' }>): 
     return;
   }
   if (msg.reqId == null || msg.reqId !== renameReq || msg.applied) return;
+  markReadFull(renameUserBase);
+  renameUserBase = null;
   renameReading = false;
   const sameBase = renameFor === baseKey();
   renameNodes = msg.nodes;
@@ -2740,13 +2748,16 @@ function mkTsConflict(s: TextStyleSpec): 'dup' | 'exists' | null {
   return null;
 }
 
+/** 사용자 [읽기]로 보낸 만들기 추출의 기준(R9-D1). */
+let mkUserBase: string | null = null;
 /** 추출 · 후보 읽기(조용한 읽기 · 300개 규칙 — §2.6). user = [읽기]. */
 function readMake(user = false): void {
   if (mkReadTimer) { clearTimeout(mkReadTimer); mkReadTimer = null; }
   if (!baseline || isMini || activeTab !== 'select' || selSub !== 'make' || mkRunning) { renderMakeScreen(); return; }
-  if (!user && baseline.scanned > BIG_SELECTION) { renderMakeScreen(); return; }
+  if (!user && bigUnread()) { renderMakeScreen(); return; }
   if (opBusy() || wizardRunning) return;
   mkExtractReq = mkNextReq();
+  mkUserBase = user ? baseKey() : null;
   mkReqBase.set(mkExtractReq, baseKey());
   mkReading = true;
   opSilent = true;
@@ -2819,7 +2830,11 @@ function makeTakes(msg: CodeToUi): boolean {
   mkReqBase.delete(rid);
   if ((rid === mkExtractReq || rid === mkScanReq) && sentFor !== undefined && sentFor !== baseKey()) { onMakeReadStale(rid === mkScanReq); return true; }
   if (msg.type === 'PREMIUM_REQUIRED' || msg.type === 'ERROR') { onMakeReadFail(msg, rid); return true; }
-  if (msg.type === 'EXTRACT_RESULT' && rid === mkExtractReq) onMakeExtract(msg);
+  if (msg.type === 'EXTRACT_RESULT' && rid === mkExtractReq) {
+    markReadFull(mkUserBase); // [읽기]가 끝까지 읽음(R9-D1)
+    mkUserBase = null;
+    onMakeExtract(msg);
+  }
   else if (msg.type === 'CREATE_RESULT' && rid === mkPreviewReq && msg.preview) onMakePreview(msg);
   else if (msg.type === 'TEXT_STYLE_CANDIDATES' && rid === mkScanReq) onMakeScan(msg, sentFor);
   return true; // 실행 단계 응답은 wizardRequest가 받는다
@@ -3129,7 +3144,7 @@ function renderMakeScreen(): void {
   let skeleton = false;
   if (!showResults) {
     if (!baseline && !mkRunning) { emptyText = t('v4.noSel'); emptyAction = [t('v4.backHome'), subBack]; }
-    else if (!mkRunning && mkFor !== baseKey() && !mkReading && baseline && baseline.scanned > BIG_SELECTION) { emptyText = t('list.big'); emptyAction = [t('list.read'), () => readMake(true)]; }
+    else if (!mkRunning && mkFor !== baseKey() && !mkReading && baseline && bigUnread()) { emptyText = t('list.big'); emptyAction = [t('list.read'), () => readMake(true)]; }
     else if (!mkRunning && (mkFor !== baseKey() || mkReading)) skeleton = true;
     else if (!mkTokens.length && !mkTs.length && !(isPaid && mkTsDecimal.length)) emptyText = t('make.zero');
   }
@@ -3386,13 +3401,14 @@ async function runMake(): Promise<void> {
           // 대상 · 모드는 플러그인이 정한다(ia-v3 13.7). 옛 구조면 옮기지 않고 ⚠로 멈춘다(옮기기는 다크 화면에서만).
           const r = await wizardRequest({ type: 'GENERATE_DARK_MODE' }, ['DARK_MODE_RESULT']);
           const keptPart = r.kept ? t('wizard.seq.darkKept', { n: r.kept }) : '';
+          const scalePart = r.scaleAdded ? t('wizard.seq.darkScale', { g: r.scaleAdded }) : '';
           if (r.error) { results.push({ id, mark: 'warn', text: r.error }); stay = true; }
           else if (r.needMigrate) { results.push({ id, mark: 'warn', text: t('wizard.seq.darkMigrate') }); stay = true; }
           else if (!r.targets) { results.push({ id, mark: 'warn', text: t('wizard.seq.darkNothing') }); stay = true; }
-          else if (!r.filled) results.push({ id, mark: 'ok', text: t('wizard.seq.darkUpToDate') + keptPart }); // 다 됨 줄의 다크 부분은 뺀다
+          else if (!r.filled) results.push({ id, mark: 'ok', text: t('wizard.seq.darkUpToDate') + scalePart + keptPart }); // 다 됨 줄의 다크 부분은 뺀다
           else {
             totals.darkFilled = r.filled;
-            results.push({ id, mark: 'ok', text: t('wizard.seq.dark', { filled: r.filled }) + (r.modeCreated ? t('wizard.seq.darkModeCreated') : '') + keptPart });
+            results.push({ id, mark: 'ok', text: t('wizard.seq.dark', { filled: r.filled }) + scalePart + (r.modeCreated ? t('wizard.seq.darkModeCreated') : '') + keptPart });
           }
         }
       } else if (id === 'textStyles') {
@@ -5331,6 +5347,16 @@ async function copyText(text: string): Promise<boolean> {
    - 목록 기준(③): 플러그인이 만든 선택은 기준을 바꾸지 않는다. [기준 바꾸기]·캔버스 직접 선택으로만.
    ===================================================================== */
 const BIG_SELECTION = 300; // ⑤ 이보다 크면 자동으로 읽지 않는다(↻·[읽기]는 무시)
+/** 사용자 [읽기]로 끝까지 읽은 기준(baseKey) — 이 기준의 조용한 읽기는 300개 규칙을 건너뛴다(ia-v4 §2.6 R9-D1 · B.16). 기준이 바뀌면 지운다. */
+let readFullKey: string | null = null;
+/** 지금 기준이 큰 선택이고 아직 끝까지 읽은 적이 없는가(300개 규칙이 막는가). */
+function bigUnread(): boolean {
+  return !!baseline && baseline.scanned > BIG_SELECTION && readFullKey !== baseKey();
+}
+/** 사용자 [읽기]가 끝까지 읽었다 — 보낼 때의 기준이 지금 기준일 때만(늦게 온 옛 기준 응답은 세지 않음). */
+function markReadFull(sentFor: string | null): void {
+  if (sentFor && sentFor === baseKey()) readFullKey = sentFor;
+}
 const DETAIL_LIMIT = 50; // 상세 "쓰인 곳" 이름 최대 수
 
 let vmOpen = false; // 변수 탭 첫 화면(시작 화면·목록)이 보이는가
@@ -5422,6 +5448,7 @@ function setBaseline(b: SelInfo | null): void {
   const prevKey = baseKey();
   baseline = b;
   const keyChanged = baseKey() !== prevKey;
+  if (keyChanged) readFullKey = null; // 예전에 읽은 레이어로 돌아와도 다시 [읽기](R9-D1)
   updateEmptyLocks();
   renderMakeNoSel();
   if (mcFor !== baseKey()) mcInFlight = false; // 앞 기준의 카드 읽기는 버린다(응답은 기준으로 걸러진다)
@@ -5431,8 +5458,8 @@ function setBaseline(b: SelInfo | null): void {
   vmUsageReq = 0;
   vmUsageInFlight = false;
   if (!b && activeTab === 'select' && selSub === 'bind' && !bindLinking) showSelSub('home');
-  if (activeTab === 'select' && selSub === 'rename') { if (b && b.scanned <= BIG_SELECTION) scheduleRename(); else renderRenameScreen(); }
-  if (activeTab === 'select' && selSub === 'make' && !mkRunning) { if (b && b.scanned <= BIG_SELECTION) scheduleMake(); else renderMakeScreen(); }
+  if (activeTab === 'select' && selSub === 'rename') { if (b && !bigUnread()) scheduleRename(); else renderRenameScreen(); }
+  if (activeTab === 'select' && selSub === 'make' && !mkRunning) { if (b && !bigUnread()) scheduleMake(); else renderMakeScreen(); }
   if (!b) {
     usageMap = null;
     clearLibVars(); // ① 지난 기준의 라이브러리 값이 목록에 남지 않게(§4.6 "따라가기")
@@ -5442,7 +5469,7 @@ function setBaseline(b: SelInfo | null): void {
     return;
   }
   // 목록은 비우지 않는다 — 응답이 오면 한 번에 바꾼다. 큰 선택·마법사 중이면 자동으로 읽지 않는다.
-  if (b.scanned > BIG_SELECTION || wizardRunning) {
+  if (bigUnread() || wizardRunning) {
     usageMap = null;
     selFindFor = null;
     if (keyChanged) clearLibVars(); // ② 읽지 않는 새 기준
@@ -5465,11 +5492,11 @@ function requestManagerUsage(why: 'quiet' | 'work' | 'selection' | 'user' = 'qui
     return;
   }
   const auto = why !== 'user';
-  if (auto && (baseline.scanned > BIG_SELECTION || wizardRunning)) {
+  if (auto && (bigUnread() || wizardRunning)) {
     renderSelHome();
     return;
   }
-  if (vmUsageInFlight && why !== 'user') return; // 같은 종류의 직전 요청이 아직 끝나지 않았다(보류)
+  if (vmUsageInFlight && why !== 'user' && why !== 'work') return; // 같은 종류의 직전 요청이 아직 끝나지 않았다(보류) — 작업 직후는 새로 보내 앞 요청을 대신한다(옛 결과가 바로 고친 카드 3을 덮지 않게)
   if ((why === 'quiet' || why === 'selection') && usageFailedFor === baseKey()) return; // 이 기준에서 실패했다 — 저절로 되풀이하지 않는다(#158 검토)
   usageFailedFor = null;
   vmUsageReq = ++bindReqSeq;
@@ -8460,7 +8487,7 @@ function bindOnReturn(): void {
   if (bindHereSel) { bindHereSel = false; return; }
   if (!bindLeftSince) return;
   bindLeftSince = false;
-  if ((baseline ?? curSel).scanned > BIG_SELECTION) return; // 300개 규칙 — 자동으로 읽지 않는다
+  if (baseline ? bigUnread() : curSel.scanned > BIG_SELECTION) return; // 300개 규칙 — 자동으로 읽지 않는다(끝까지 읽은 기준은 건너뜀 R9-D1)
   runBindPreview(true);
 }
 document.documentElement.addEventListener('pointerleave', () => { if (hasBindPreview()) bindLeftSince = true; });
@@ -8475,10 +8502,14 @@ window.addEventListener('blur', () => { if (hasBindPreview()) bindLeftSince = tr
 let selFindFor: string | null = null;
 /** 자동 찾기를 보냈고 응답을 기다린다. */
 let selFindInFlight = false;
+/** 사용자 [읽기]로 보낸 첫 화면 찾기의 기준(R9-D1 — 끝까지 끝나면 읽은 기준). */
+let selFindUserBase: string | null = null;
 /** 쓰기 작업 중이라 미룬 자동 찾기(§7). */
 let selFindDeferred = false;
 /** 카드 2 펼침(세션 동안 기억). */
 let unbindReq = 0;
+/** 연결 풀기를 보낸 기준 — 결과로 바로 고치기는 같은 기준일 때만. */
+let unbindBase: string | null = null;
 
 const baseKey = (): string => (baseline ? baseline.ids.join(',') : '');
 /** 기준 이름 — "{첫 이름}" / "{첫 이름} 외 {k}개". */
@@ -8504,10 +8535,11 @@ function readSelData(why: ReadWhy, find = true): void {
 function readSelFind(force = true, user = false): void {
   if (!baseline || isMini || activeTab !== 'select') return;
   if (!force && selFindFor === baseKey()) return;
-  if (!user && baseline.scanned > BIG_SELECTION) { renderSelHome(); return; }
+  if (!user && bigUnread()) { renderSelHome(); return; }
   if (bindLinking || opBusy() || wizardRunning) { selFindDeferred = true; return; }
   selFindDeferred = false;
   selFindInFlight = true;
+  selFindUserBase = user ? baseKey() : null;
   if (user) runBindPreview(); else runBindPreview(true);
   renderSelHome();
 }
@@ -8608,7 +8640,7 @@ function mcNeed(): boolean {
 function mcRead(user = false): void {
   if (!baseline || isMini || activeTab !== 'select' || !mcNeed()) return;
   if (mcDeferUserFor === baseKey()) user = true;
-  if (!user && baseline.scanned > BIG_SELECTION) return;
+  if (!user && bigUnread()) return;
   if (bindLinking || opBusy() || wizardRunning) { mcDeferred = true; if (user) mcDeferUserFor = baseKey(); return; }
   mcDeferred = false;
   mcDeferUserFor = null;
@@ -8862,7 +8894,7 @@ function renderSelHome(): void {
   // 3 큰 선택, 아직 안 읽음
   const findReady = selFindFor === baseKey() && !selFindInFlight;
   const usageReady = !!usageMap;
-  if (baseline!.scanned > BIG_SELECTION && !findReady && !usageReady && !selFindInFlight) {
+  if (bigUnread() && !findReady && !usageReady && !selFindInFlight) {
     const rd = selBtn(t('list.read'), () => { requestManagerUsage('user'); readSelFind(true, true); mcRead(true); });
     rd.dataset.k = 'read';
     put(selCard({ title: t('list.big'), actions: [rd] }));
@@ -8961,7 +8993,7 @@ function finishSelFocus(key: string | null, slot = -1): void {
 }
 /** 로컬 변수 0개인데 이 기준의 카드 읽기가 없으면 시작한다(쓰는 변수 결과를 기다리지 않는다 — §4.1 "읽기"). */
 function mcKick(): void {
-  if (!baseline || mcInFlight || mcFor === baseKey() || mcFailedFor === baseKey() || (baseline.scanned > BIG_SELECTION && mcDeferUserFor !== baseKey())) return;
+  if (!baseline || mcInFlight || mcFor === baseKey() || mcFailedFor === baseKey() || (bigUnread() && mcDeferUserFor !== baseKey())) return;
   queueMicrotask(() => { if (!mcInFlight && mcFor !== baseKey()) { mcRead(); if (mcInFlight) renderSelHome(); } });
 }
 /** 텍스트 스타일만 연결하기(§4.1) — 상태 5 안내 카드 안에 "Text Style {t}곳", [{t}곳 연결]은 할 일 줄 첫 칸(§4.1b S3-D2). */
@@ -9053,6 +9085,7 @@ function renderDeletedCard(put: (el: HTMLElement) => void): void {
 function unbindDeleted(): void {
   if (!baseline) return;
   unbindReq = ++bindReqSeq;
+  unbindBase = baseKey();
   send({ type: 'UNBIND_DELETED', reqId: unbindReq, nodeIds: baseline.ids });
 }
 function onDeletedUnbound(msg: Extract<CodeToUi, { type: 'DELETED_UNBOUND' }>): void {
@@ -9063,6 +9096,13 @@ function onDeletedUnbound(msg: Extract<CodeToUi, { type: 'DELETED_UNBOUND' }>): 
   const tip = Object.entries(msg.failReasons).map(([k, n]) => `${t('v4.unbindFail.' + k)} ${n}`).join(' · ');
   // tone(§4.1b 표 37): 못 풂 0 success / 못 풂 > 0 — 푼 수 > 0 warning · 0 error.
   notify(text, msg.failed ? (msg.unbound ? 'warning' : 'error') : 'success', tip ? { tip } : {});
+  // 결과로 바로 고침(§4.1 카드 3 — 2026-11-30 결정 A): 남은 자리 = 못 푼 수. 다시 읽기 결과가 오면 그것이 이긴다.
+  if (unbindBase === baseKey()) {
+    deletedUse = msg.failed ? { count: msg.failed, nodeIds: deletedUse.nodeIds } : { count: 0, nodeIds: [] };
+    vmUsageSig = '';
+    renderSelHome();
+  }
+  unbindBase = null;
   // 카드가 사라지면 포커스는 할 일 줄 첫 칸(§4.1b "포커스").
   if (document.activeElement === document.body || !document.activeElement?.isConnected) selFallbackFocus(true).focus();
   queueMicrotask(() => { if (!$('selCards').contains(document.activeElement)) selFallbackFocus(true).focus(); });

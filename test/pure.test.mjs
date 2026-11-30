@@ -91,10 +91,18 @@ import {
   t,
   scopesForTypeList,
   hexToOklch,
-  darkValueForLight,
-  isDarkGlobalName,
-  DARK_L_MIN,
-  DARK_L_MAX,
+  darkRuleOf,
+  darkTargetFor,
+  isInverseRoleName,
+  isBrandRoleName,
+  oklabDelta,
+  DARK_SURFACES,
+  SCALE_L,
+  lightStepOf,
+  scaleStepColor,
+  stepRefL,
+  classifyColor,
+
   isIntegerSize,
   splitDecimalClusters,
 } from '../dist/pure.mjs';
@@ -1732,41 +1740,76 @@ test('scopesForTypeList — 타입별 유효 스코프 노출', () => {
   assert.ok(!float.includes('TEXT_FILL'));
 });
 
-test('darkValueForLight — OKLCH 명도 반전(밝음↔어두움)', () => {
-  // 흰색 → 어두운 색(L 낮아짐), 검정 → 밝은 색(L 높아짐)
-  const fromWhite = hexToOklch(darkValueForLight('#ffffff'));
-  const fromBlack = hexToOklch(darkValueForLight('#000000'));
-  assert.ok(fromWhite.l < 0.5, `흰색 반전 L=${fromWhite.l}`);
-  assert.ok(fromBlack.l > 0.5, `검정 반전 L=${fromBlack.l}`);
-  // 유효 hex 반환
-  assert.match(darkValueForLight('#2563eb'), /^#[0-9a-f]{6}$/);
-  // hue 보존(유채색) — 파랑 계열 유지
-  const lightH = hexToOklch('#2563eb').h;
-  const darkH = hexToOklch(darkValueForLight('#2563eb')).h;
-  assert.ok(Math.abs(lightH - darkH) < 15, `hue 보존 ${lightH}→${darkH}`);
+test('DK-2 재정의 2 darkTargetFor — 목표 규칙 1–8 · 이 파일 예 hex(ia-v3 13.7 "Dark 목표색")', () => {
+  const T = (use, hex, o = {}) => darkTargetFor({ use, inverse: false, brand: false, alpha: 1, hex, ...o }, o.k ?? 0);
+  const R = (use, hex, o = {}) => darkRuleOf({ use, inverse: false, brand: false, alpha: 1, hex, ...o });
+  // 1 그림자이거나 반투명 · 2 배경 아닌 inverse · 5 강조 배경 → Light와 같은 G(null)
+  assert.equal(T('shadow', '#000000'), null);
+  assert.equal(T('text', '#000000', { alpha: 0.08 }), null, '반투명 글자도 규칙 1');
+  assert.equal(T('text', '#ffffff', { inverse: true }), null);
+  assert.equal(R('background', '#000000', { inverse: true }), '4b', 'background/inverse는 배경 규칙');
+  assert.equal(T('background', '#2e90fa'), null, '강조 배경(brand-subtle) 그대로');
+  // 3 밝은 서피스(순번) — 무채 SURF[k] · 색기 있음 L(SURF)+0.06 · C 0.05
+  assert.equal(T('background', '#ffffff'), '#1a1a1a');
+  assert.equal(T('background', '#eff8f3', { k: 1 }), '#1a3d2d');
+  assert.equal(T('background', '#f8f2e9', { k: 2 }), '#4a381b');
+  assert.equal(T('background', '#f1f1f1', { k: 3 }), '#313131');
+  assert.equal(T('background', '#fbecec', { k: 4 }), '#5e3b3c');
+  assert.equal(T('background', '#ffffff', { k: 99 }), DARK_SURFACES[DARK_SURFACES.length - 1].toLowerCase(), '넘치면 마지막');
+  // 4a brand 이름만 선명하게 · 4b 짙은 · 중간 회색 배경
+  assert.equal(T('background', '#101828', { brand: true }), '#072a80');
+  assert.equal(T('background', '#101828'), '#465063', '이름에 brand가 없으면 4b');
+  assert.deepEqual(['#000000', '#111111', '#333333', '#555555', '#111827'].map((h) => T('background', h)), ['#3f3f3f', '#4d4d4d', '#595959', '#636363', '#475061']);
+  // 4b 경계 — L 0.6 · C 0.06
+  assert.equal(R('background', '#7a7a7a'), '4b', 'L 0.59 무채');
+  assert.equal(R('background', '#808080'), '4b', 'L 0.5999 무채');
+  assert.equal(R('background', '#868686'), '6', 'L 0.62 무채');
+  assert.equal(R('background', '#5a6e4f'), '4b', 'L 0.51 · C 0.053 — 4b');
+  assert.equal(R('background', '#3a7a3a'), '5', 'L 0.3–0.6 · C ≥ 0.06 유채');
+  // 6 무채 중간 배경 · 7 글자 · 테두리 · 8 강조 글자
+  assert.equal(R('background', '#bdbdbd'), '6');
+  assert.deepEqual(['#000000', '#111111', '#333333', '#555555', '#999999'].map((h) => T('text', h)), ['#f5f5f5', '#cacaca', '#a9a9a9', '#8d8d8d', '#5b5b5b']);
+  assert.deepEqual(['#d9d9d9', '#ececec'].map((h) => T('border', h)), ['#343434', '#292929']);
+  assert.equal(R('text', '#1570ef'), '8');
+  assert.ok(hexToOklch(T('text', '#1570ef')).l > hexToOklch('#1570ef').l, '강조 글자는 밝게');
+  assert.equal(R(undefined, '#000000'), '7', '모르는 쓰임은 그 밖 쓰임');
 });
 
-test('darkValueForLight — 밝은 표면 위계가 검정으로 붕괴하지 않는다', () => {
-  // 단순 1-L이면 L>0.94 구간이 sRGB에서 전부 #000000이 되어 surface/surface-2가 한 색이 된다.
-  // 대역 압축 후에는 회색 램프 전체가 서로 다른 색으로 남아야 한다.
-  const ramp = ['#ffffff', '#f8f9fa', '#e9ecef', '#dee2e6', '#ced4da', '#adb5bd', '#6c757d', '#495057', '#343a40', '#212529', '#000000'];
-  const darks = ramp.map(darkValueForLight);
-  assert.equal(new Set(darks).size, ramp.length, `붕괴: ${darks.join(' ')}`);
-  assert.ok(!darks.includes('#000000'), `순수 검정 표면 생성: ${darks.join(' ')}`);
-  // 라이트가 어두워질수록 다크는 밝아진다(반전) — 순서 뒤집힘 없이 단조.
-  const ls = darks.map((h) => hexToOklch(h).l);
-  for (let i = 1; i < ls.length; i++) {
-    assert.ok(ls[i] > ls[i - 1], `단조 위반 ${ramp[i - 1]}→${ramp[i]}: ${ls[i - 1]} → ${ls[i]}`);
-  }
-  // 결과 L은 다크 대역 안(게멋 클램프는 c만 줄이므로 L은 그대로).
-  // 여유 0.005는 hex 8비트 양자화 왕복 오차(예: L 0.97 → #f5f5f5 → 0.97015) 몫.
-  const eps = 0.005;
-  for (const l of ls) assert.ok(l >= DARK_L_MIN - eps && l <= DARK_L_MAX + eps, `대역 이탈 L=${l}`);
+test('DK-2 재정의 2 — inverse · brand 이름 · oklabDelta · SCALE_L', () => {
+  assert.ok(isInverseRoleName('color/text/inverse'));
+  assert.ok(isInverseRoleName('color/icon/inverse-subtle'));
+  assert.ok(!isInverseRoleName('color/text/inversed'));
+  assert.ok(isBrandRoleName('color/background/Brand-strong'));
+  assert.ok(isBrandRoleName('color/primary/default'));
+  assert.ok(!isBrandRoleName('color/background/default'));
+  assert.equal(oklabDelta('#123456', '#123456'), 0);
+  assert.ok(oklabDelta('#000000', '#ffffff') > 0.99);
+  assert.equal(SCALE_L.length, 11);
 });
 
-test('isDarkGlobalName — 옛 dark/ 복사본 이름(채우기 · 수에서 건너뜀 — ia-v3 13.7)', () => {
-  assert.equal(isDarkGlobalName('dark/color/blue/500'), true);
-  assert.equal(isDarkGlobalName('color/blue/500'), false);
+test('DK-2 lightStepOf — 세 마디 단계 이름 · 꼴만 맞는 이름(분류 단계) · 그 밖(분류 계열 · 단계) · 유채색은 값으로', () => {
+  assert.deepEqual(lightStepOf('color/gray/900', '#171717'), { family: 'gray', step: 900, achromatic: true });
+  assert.equal(lightStepOf('color/gray/900', '#101828').achromatic, false, '푸른 회색(C 0.034)은 값으로 유채색');
+  assert.deepEqual(lightStepOf('color/blue-2/500', '#3366ff'), { family: 'blue-2', step: 500, achromatic: false });
+  assert.equal(lightStepOf('color/gray/0', '#ffffff').step, 0);
+  const mid = lightStepOf('color/indigo/500-2', '#5576ee');
+  assert.equal(mid.family, 'indigo');
+  assert.equal(mid.step, classifyColor('#5576ee').step);
+  const flat = lightStepOf('color/0066ff', '#0066ff');
+  assert.equal(flat.family, classifyColor('#0066ff').family);
+  assert.equal(lightStepOf('color/neutral/500', '#737373').achromatic, true, '이름이 gray가 아니어도 값이 무채색이면 회색');
+});
+
+test('DK-2 scaleStepColor — L = 일반 팔레트 곡선 · 유채색은 기준 H 유지 · 회색은 채도 0.02 이하', () => {
+  const blue = scaleStepColor(100, [{ step: 600, hex: '#1570ef', name: 'color/blue/600' }]);
+  const o = hexToOklch(blue);
+  assert.ok(Math.abs(o.l - 0.97) < 0.01, `L ${o.l}`);
+  assert.ok(Math.abs(o.h - hexToOklch('#1570ef').h) < 8, `H ${o.h}`);
+  const gray = hexToOklch(scaleStepColor(500, [{ step: 900, hex: '#171717', name: 'g' }, { step: 600, hex: '#52525b', name: 'h' }]));
+  assert.ok(gray.c <= 0.0205, `C ${gray.c}`);
+  assert.ok(Math.abs(gray.l - 0.556) < 0.01);
+  assert.equal(scaleStepColor(50, []), '#fafafa', '기준이 없으면 무채색 — 50 ≈ #FAFAFA');
+  assert.equal(scaleStepColor(950, []), '#0a0a0a');
 });
 
 /* ---------- IA v3: 창 크기(400×510 고정 + 최소화 140×104) ---------- */
