@@ -2187,22 +2187,22 @@ test('resolveEditValue — 별칭은 대상 컬렉션 기본 모드, 로컬만 �
   assert.equal(resolveEditValue({ kind: 'alias', aliasId: 'k0' }, edCols, chain), null, '6단계는 따라가지 않는다');
 });
 
-test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외 · Global · 계층 없음은 전부 · 검색', async () => {
+test('aliasCandidates — 같은 타입 · 계층 규칙 없음(VF-D29) · 순서 낮은 계층 → 자기 → 같은 계층 → 나머지 · 자기/순환 제외 · 검색', async () => {
   const { aliasCandidates } = await import('../dist/pure.mjs');
   const ids = (r) => r.groups.flatMap((g) => g.rows.map((x) => x.id));
   const byId = (id) => edVars.find((v) => v.id === id);
   const s = aliasCandidates(byId('tx'), edCols, edVars);
-  assert.deepEqual(ids(s), ['g0', 'g9'], 'Semantic → Global 색만(숫자 · 같은 계층 · 계층 없음 제외)');
-  assert.deepEqual(s.groups.map((g) => g.label), ['G Global › gray']);
-  assert.deepEqual(ids(aliasCandidates(byId('bt'), edCols, edVars)), ['tx', 'tm', 'g0', 'g9'], 'Component → Semantic · Global(사이드바 순서)');
+  assert.deepEqual(ids(s), ['g0', 'g9', 'tm', 'xa', 'xb', 'xl'], 'Semantic → Global(낮은 계층) → 자기 Semantic → 나머지(계층 없음) · 숫자 · 순환(bt → tx) 제외(VF-D29)');
+  assert.deepEqual(s.groups.map((g) => g.path), ['gray', 'color/text', '']);
+  assert.deepEqual(ids(aliasCandidates(byId('bt'), edCols, edVars)), ['tx', 'tm', 'g0', 'g9', 'xa', 'xb', 'xl'], 'Component → 낮은 계층(사이드바 순서 Semantic · Global) → 나머지');
   const g = aliasCandidates(byId('g0'), edCols, edVars);
-  assert.ok(g.global && !g.allTiers, 'Global 표시(VF-D15)');
+  assert.ok(g.global, 'Global 표시(VF-D15)');
   assert.equal(g.groups[0].label, 'G Global › gray', 'Global 먼저(자기 컬렉션)');
   assert.ok(g.groups.slice(1).every((x) => x.collection.id !== 'g'), '자기 컬렉션 묶음은 맨 앞에만');
   assert.deepEqual(ids(g).sort(), ['g9', 'tm', 'xa', 'xb', 'xl'].sort(), 'Global → 모든 컬렉션(VF-D15), 자기(g0) · 순환(tx → g0 · bt → tx) · 다른 타입(sp) 제외');
   const x = aliasCandidates(byId('xb'), edCols, edVars);
-  assert.ok(x.allTiers);
-  assert.deepEqual(ids(x).sort(), ['bt', 'g0', 'g9', 'tm', 'tx', 'xl'].sort(), '계층 없음 → 모든 컬렉션, 자기(xb) · 순환(xa→xb) 제외');
+  assert.ok(!x.global);
+  assert.deepEqual(ids(x), ['xl', 'bt', 'tx', 'tm', 'g0', 'g9'], '계층 없음 → 자기 컬렉션 먼저 → 나머지 사이드바 순서, 자기(xb) · 순환(xa→xb) 제외');
   assert.deepEqual(ids(aliasCandidates(byId('g9'), edCols, edVars)).sort(), ['g0', 'xa', 'xb', 'xl'], 'g9 — tx · tm · bt는 g9에 닿아 순환');
   // tx를 고칠 때 bt(→tx)는 순환 — 계층 없는 컬렉션에서 확인
   const cyc = [...edVars, ev('xc', 'c', 'x', 'COLOR', { x1: { kind: 'alias', aliasId: 'bt' } })];

@@ -6896,7 +6896,6 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
       }
     }
     if (curId && !inRules) note(t('edit.pickOutOfRules'));
-    if (all.allTiers) note(t('edit.pickAllTiers'));
     if (!all.global) note(t('edit.pickNoLib')); // Global은 안내 줄 없음(VF-D15 — 규칙 밖 지금 대상 줄만)
     // 링크(§4.8) — 숨긴 후보가 있을 때만. 켠 상태면 "용도가 맞는 변수만 보기".
     link.hidden = !pk.other && hidden === 0;
