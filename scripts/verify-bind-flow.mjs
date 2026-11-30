@@ -45,6 +45,7 @@ const check = (name, cond, detail = '') => {
 const pageErrors = [];
 async function open(width = 560, tab = 'layer') {
   const p = await browser.newPage({ viewport: { width, height: 510 } });
+  p.setDefaultTimeout(8000); // 없는 고르개를 30초씩 기다리지 않게
   p.on("pageerror", (e) => { pageErrors.push(e.message); console.log("PAGEERROR", e.message, (e.stack||"").split("\n").slice(0,3).join(" | ")); });
   await p.addInitScript(() => {
     window.__sent = [];
@@ -202,29 +203,22 @@ const nestedCards = (p) => p.evaluate(() => {
   return bad;
 });
 const rowShape = (p, s) => p.$eval(s, (e) => { const c = getComputedStyle(e); return { top: c.borderTopWidth, bottom: c.borderBottomWidth, radius: c.borderTopLeftRadius, bg: c.backgroundColor, minH: c.minHeight, pl: c.paddingLeft }; });
-const rowIds = (p) => p.$$eval('#varTree .vt-row', (e) => e.map((x) => x.dataset.id));
-/** 변수 탭 목록 모양(V-D5 · V-D6) — 그룹 머리 "[마디]"(단 k면 앞에 ">"를 k − 1개 — aria-level), 겹친 단 묶음(role 없음 — V-P3)을 따라 들어가며 줄(role=row)마다:
- *  목록 줄은 "이름|옅은 칸|짙은 칸"(없는 칸은 빈 글자 — 짙은 칸이 숨으면 "-"), 알약 · 격자 묶음은 항목 글(동그라미는 "dot")을 ","로.
- *  묶음에 role이 있거나 모르는 것이면 "?{class}". */
+const rowIds = (p) => p.$$eval('#varTree .vf-n', (e) => e.map((x) => x.dataset.id));
+/** 변수 탭 표 모양(V-F1 — §4.6 "변수 탭 표"): 컬렉션 머리(검색) "{{이름}}", 경로 머리 "[경로]", 줄마다 "이름|칸1|칸2…" — 칸은 별칭 알약 글(끝 두 마디) 앞에 "@", 직접 값은 글 그대로. */
 const treeShape = (p) => p.$eval('#varTree', (root) => {
   const out = [];
-  const walk = (el) => {
-    for (const x of el.children) {
-      if (x.classList.contains('vt-group')) out.push(`${'>'.repeat(Number(x.getAttribute('aria-level') ?? 1) - 1)}[${x.querySelector('.lb').textContent}]`);
-      else if (x.classList.contains('vt-grp') && !x.hasAttribute('role')) walk(x);
-      else if (x.getAttribute('role') === 'row') {
-        const c = x.querySelector('.vt-row');
-        if (c) out.push([c.querySelector('.nm').textContent, c.querySelector('.vchip .al')?.textContent ?? '', c.querySelector('.vchip .vl')?.textContent ?? '-'].join('|'));
-        else out.push([...x.querySelectorAll('.vp-item')].map((i) => i.textContent || 'dot').join(','));
-      } else out.push(`?${x.className}`);
-    }
-  };
-  walk(root);
+  for (const el of root.querySelectorAll('.vf-colhead, .vf-gh, .vf-r')) {
+    if (el.classList.contains('vf-colhead')) out.push(`{${el.textContent.replace(/^[GSC–]/, '').trim()}}`);
+    else if (el.classList.contains('vf-gh')) out.push(`[${el.textContent}]`);
+    else out.push([el.querySelector('.vf-n .t').textContent, ...[...el.querySelectorAll('.vf-v')].map((c) => (c.querySelector('.vf-pill') ? `@${c.querySelector('.vf-pill .tx').textContent}` : c.querySelector('.vf-pv')?.textContent ?? ''))].join('|'));
+  }
   return out;
 });
 /** 사이드바 항목 [이름, 숫자] (결정 B). */
-const sideItems = (p) => p.$$eval('#varSide .vs-item', (e) => e.map((x) => [x.querySelector('.vs-name').textContent, x.querySelector('.vs-num').textContent]));
-const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.dataset.key).catch(() => null);
+const sideItems = (p) => p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => [x.querySelector('.vs-name').textContent, x.querySelector('.vs-num').textContent]));
+/** 고른 컬렉션 줄(굵게 — .cur)의 키. aria-selected는 그 컬렉션의 "모든 변수" · 그룹 줄에 있다(V-F1 VF-D3). */
+const sideSelected = (p) => p.$eval('#varSide .vs-item.cur', (e) => e.dataset.key).catch(() => null);
+const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.dataset.key).catch(() => null);
 {
   // B.3 변수 탭(IA v4 §4.6~§4.9) — 머리 줄 · 사이드바 · 팔레트 · 줄 · 클릭 연결 · 메뉴 · 상세 · 새 변수 · 복제 · 삭제
   const p = await open(560, 'variables');
@@ -242,60 +236,58 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   check('9 로컬 변수 있음 → 목록', await visible(p, '#varList'));
   check('9 머리 줄 — 검색 칸 · ＋ · ⋯ (검색 단추 · 목록 제목 없음)', (await visible(p, '#varSearch')) && (await p.$('#btnSearch')) === null && (await p.$('#varMainTitle')) === null);
   check('9 사이드바 = 컬렉션만 · 계층 순서 · 전체 수', JSON.stringify(await sideItems(p)) === JSON.stringify([['Semantic', '1'], ['Global', '4']]), JSON.stringify(await sideItems(p)));
-  check('9 사이드바 listbox · option', (await p.getAttribute('#varSide', 'role')) === 'listbox' && (await p.$$eval('#varSide .vs-item', (e) => e.every((x) => x.getAttribute('role') === 'option'))));
-  check('9 처음에는 첫 컬렉션', (await sideSelected(p)) === 'side:col:s');
-  check('9 모드 ▾(보이는 모드 2개 이상)', await visible(p, '#modeSelect'));
+  check('9 사이드바 tree · treeitem(V-F1 VF-D3)', (await p.getAttribute('#varSide', 'role')) === 'tree' && (await p.$$eval('#varSide .vs-item', (e) => e.every((x) => x.getAttribute('role') === 'treeitem'))));
+  check('9 처음에는 첫 컬렉션 · "모든 변수" 고름(aria-selected) · 그 컬렉션만 펼침(VF-P1)', (await sideSelected(p)) === 'side:col:s' && (await sideAria(p)) === 'side:all:s' && (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'true' && (await p.getAttribute('#varSide [data-key="side:col:g"]', 'aria-expanded')) === 'false');
+  check('9 모드 고르개 없음 — 모드는 표의 열(VF-D1) · 열 머리 "이름 · Light 기본 · Dark"', (await p.$('#modeSelect')) === null && JSON.stringify(await p.$$eval('#varTree .vf-head [role="columnheader"]', (e) => e.map((x) => x.textContent))) === JSON.stringify(['이름', 'Light기본', 'Dark']), JSON.stringify(await p.$$eval('#varTree .vf-head [role="columnheader"]', (e) => e.map((x) => x.textContent))));
   // Semantic = 줄(끝 이름 · 값 알약), 그룹 머리, 사용 칸 없음
-  check('9 Semantic 줄 — 경로 마디마다 머리(color › text — V-D6) + 끝 이름 · 칩 옅은 칸 "→ gray/900" → 짙은 칸 "#111111" · 사용 칸 없음(V-D5)', JSON.stringify(await treeShape(p)) === JSON.stringify(['[color]', '>[text]', 'default|→ gray/900|#111111']) && (await p.$('.vt-row .use')) === null, JSON.stringify(await treeShape(p)));
+  check('9 Semantic 표 — 경로 한 줄 머리(color/text — VF-D6) · 이름 칸 끝 이름 · 모드마다 별칭 알약(값 없음 — VF-D2d)', JSON.stringify(await treeShape(p)) === JSON.stringify(['[color/text]', 'default|@gray/900|@gray/0']), JSON.stringify(await treeShape(p)));
   // Global = 팔레트 — 종류 순서(간격 → 반경 → 색), 알약 · 동그라미
   await p.click('#varSide [data-key="side:col:g"]');
   const pal = await treeShape(p);
-  check('9 Global 팔레트 — 종류 순서 간격 → 반경 → 색(color › gray — V-D6) · 알약 값 · 색은 줄마다 하나(짙은 칸만 — V1 · V-D5)', JSON.stringify(pal) === JSON.stringify(['[spacing]', '8', '[radius]', '4', '[color]', '>[gray]', '0||#FFFFFF', '900||#111111']), JSON.stringify(pal));
-  check('9 알약 툴팁 · 접근성 이름 "{전체 이름}, {값}"', (await p.getAttribute('.vp-item[data-id="sp8"]', 'title')) === 'spacing/8 / 8' && (await p.getAttribute('.vp-item[data-id="sp8"]', 'aria-label')) === 'spacing/8, 8');
+  check('9 Global 표 — 모든 변수가 줄(알약 · 격자 없음 — VF-D5) · 종류 순서 간격 → 반경 → 색 · 직접 값 글자만(색은 "#" 없이)', JSON.stringify(pal) === JSON.stringify(['[spacing]', '8|8', '[radius]', '4|4', '[color/gray]', '0|FFFFFF', '900|111111']), JSON.stringify(pal));
+  check('9 이름 칸 툴팁 · 접근성 이름 "{전체 이름}" · 값 칸 툴팁 "{모드}: {값}" · 접근성 이름 "{끝 이름} · {모드}, {값}"', (await p.getAttribute('.vf-n[data-id="sp8"]', 'title')) === 'spacing/8' && (await p.getAttribute('.vf-n[data-id="sp8"]', 'aria-label')) === 'spacing/8' && (await p.getAttribute('[data-key="m:m|sp8"]', 'title')) === 'Mode 1: 8' && (await p.getAttribute('[data-key="m:m|sp8"]', 'aria-label')) === '8 · Mode 1, 8');
   const widths = await p.evaluate(() => {
     const w = (sel) => Math.round(document.querySelector(sel)?.getBoundingClientRect().width ?? -1);
     return { win: window.innerWidth, side: w('.vl-side'), hscroll: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
-  check('9 §8 폭 — 창 560 · 사이드바 128 · 가로 스크롤 0', JSON.stringify(widths) === JSON.stringify({ win: 560, side: 128, hscroll: 0 }), JSON.stringify(widths));
-  // 그룹 접기(기억)
-  await p.click('#varTree .vt-group >> nth=0');
-  check('9 그룹 머리 클릭 → 접힘(▸)', (await p.getAttribute('#varTree .vt-group >> nth=0', 'aria-expanded')) === 'false' && (await p.$('.vp-item[data-id="sp8"]')) === null);
-  await p.click('#varTree .vt-group >> nth=0');
+  check('9 §8 폭 — 창 560 · 사이드바 144(V-F1) · 가로 스크롤 0', JSON.stringify(widths) === JSON.stringify({ win: 560, side: 144, hscroll: 0 }), JSON.stringify(widths));
+  // 그룹 고름(VF-D3) — 사이드바 그룹 줄 → 표에 그 그룹만, 다시 "모든 변수"
+  await p.click('#varSide [data-key="side:grp:g|spacing"]');
+  check('9 사이드바 그룹 "spacing" 고름 → 표에 spacing만 · aria-selected 그 그룹 줄', JSON.stringify(await treeShape(p)) === JSON.stringify(['[spacing]', '8|8']) && (await sideAria(p)) === 'side:grp:g|spacing', JSON.stringify(await treeShape(p)));
+  await p.click('#varSide [data-key="side:all:g"]');
+  check('9 "모든 변수" → 다시 전체', (await treeShape(p)).length === 7);
   // 클릭 = 연결 — 선택 없음이면 보내지 않고 사유
-  await p.click('.vp-item[data-id="sp8"]');
+  await p.click('.vf-n[data-id="sp8"]');
   check('9 선택 없음에서 클릭 → 연결 안 함 · "선택이 없어요"', (await sent(p, 'APPLY_VARIABLE')).length === 0 && (await toastText(p)).includes('선택이 없어요'));
   await recv(p, { ...sel(1, 2), scanned: 40, firstName: 'Card', ids: ['1:2'] });
   await p.waitForTimeout(450);
-  await p.dblclick('.vp-item[data-id="sp8"]');
+  await p.dblclick('.vf-n[data-id="sp8"]');
   const av = await sent(p, 'APPLY_VARIABLE');
   check('9 더블클릭 → 연결 한 번(두 번째 click 버림) · target 없음', av.length === 1 && av[0].id === 'sp8' && !('target' in av[0]), JSON.stringify(av));
   await recv(p, { type: 'VARIABLE_APPLIED', reqId: av[0].reqId, applied: 3, skipped: 1, skipReasons: { 'not-autolayout': 1 }, name: 'spacing/8' });
   check('9 결과 "레이어 3개에 spacing/8 연결 · 1개는 맞지 않아 건너뜀 · ⌘Z로 되돌리기" + 사유 툴팁', (await toastText(p)) === '레이어 3개에 spacing/8 연결 · 1개는 맞지 않아 건너뜀 · ⌘Z로 되돌리기' && (await toastTip(p)).includes('오토 레이아웃 아님 1'), await toastText(p));
   // 연결 중에는 다른 클릭 연결 잠금
-  await p.focus('.vp-item[data-id="r4"]');
+  await p.focus('.vf-n[data-id="r4"]');
   await p.keyboard.press(' ');
   const av2 = (await sent(p, 'APPLY_VARIABLE')).at(-1);
   check('9 Space → 연결', av2.id === 'r4' && (await sent(p, 'APPLY_VARIABLE')).length === 2);
-  await p.click('.vp-item[data-id="sp8"]');
+  await p.click('.vf-n[data-id="sp8"]');
   check('9 클릭 연결 진행 중 → 쓰기 잠금 사유 · 요청 없음', (await sent(p, 'APPLY_VARIABLE')).length === 2 && (await toastText(p)).includes('작업이 끝나면 다시 해 주세요'), await toastText(p));
   await recv(p, { type: 'VARIABLE_APPLIED', reqId: av2.reqId, applied: 0, skipped: 2, skipReasons: { 'no-prop': 2 }, name: 'radius/4' });
   check('9 하나도 못 붙임 → "선택한 레이어에 radius/4을 붙일 곳이 없어요"', (await toastText(p)) === '선택한 레이어에 radius/4을 붙일 곳이 없어요');
-  // 키보드 — ↓ 다음 줄 · ←→ 줄 안
-  // 키보드(V1 뒤 — §4.6 "키보드"): 색 줄은 ↑ ↓ 줄 하나씩 · ← → 무시, 알약 묶음 안은 ← →
-  await p.focus('.vt-row[data-id="g0"]');
+  // 키보드(V-F1 — grid): ← → 같은 줄 옆 칸 · ↑ ↓ 같은 열 위 · 아래 줄(경로 머리 건너뜀)
+  await p.focus('.vf-n[data-id="g0"]');
   await p.keyboard.press('ArrowRight');
-  check('9 색 줄에서 → 무시(그 줄 그대로)', (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'g0');
-  await p.keyboard.press('ArrowLeft');
-  check('9 색 줄에서 ← = 담은 머리(gray — V-D6 V-P4)', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'g:g|color/gray', await p.evaluate(() => document.activeElement?.dataset?.key));
-  await p.keyboard.press('ArrowRight');
-  check('9 펴 있는 머리에서 → = 내용 첫 줄(V-P4)', (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'g0');
+  check('9 이름 칸 → = 같은 줄 값 칸', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:m|g0', await p.evaluate(() => document.activeElement?.dataset?.key));
   await p.keyboard.press('ArrowDown');
-  check('9 ↓ 다음 색 줄 하나', (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'g9');
+  check('9 값 칸 ↓ = 아래 줄 같은 열', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:m|g9');
+  await p.keyboard.press('ArrowLeft');
+  check('9 ← = 같은 줄 이름 칸', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'v:g9');
   await p.keyboard.press('ArrowUp');
   await p.keyboard.press('ArrowUp');
-  check('9 ↑ ↑ 위 색 줄 → 그룹 머리', (await p.evaluate(() => document.activeElement?.classList.contains('vt-group'))));
+  check('9 ↑ ↑ — 경로 머리를 건너뛰어 위 그룹 줄(radius/4)', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'v:r4', await p.evaluate(() => document.activeElement?.dataset?.key));
   // 우클릭 메뉴 — 다른 곳에 연결 ▸ · 상세… · 복제 · 삭제
-  await rightClick(p, '.vp-item[data-id="sp8"]');
+  await rightClick(p, '.vf-n[data-id="sp8"]');
   check('9 우클릭 메뉴 항목', JSON.stringify(await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.childNodes[0].textContent))) === JSON.stringify(['다른 곳에 연결 ▸', '상세', '복제', '삭제']), JSON.stringify(await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent))));
   await p.keyboard.press('ArrowRight');
   const subm = await p.$$eval('.ctx-menu >> nth=1 >> button', (e) => e.map((x) => [x.childNodes[0].textContent, x.getAttribute('aria-disabled')])).catch(async () => p.$$eval('.ctx-menu:last-child button', (e) => e.map((x) => [x.childNodes[0].textContent, x.getAttribute('aria-disabled')])));
@@ -308,30 +300,36 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   check('9 하위 메뉴 "안쪽 여백(4방향)" → target padding', (await sent(p, 'APPLY_VARIABLE')).at(-1).target === 'padding');
   await recv(p, { type: 'VARIABLE_APPLIED', reqId: (await sent(p, 'APPLY_VARIABLE')).at(-1).reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
   // 반경 변수(용도 []) — 하위 항목 전부 aria-disabled
-  await rightClick(p, '.vp-item[data-id="r4"]');
+  await rightClick(p, '.vf-n[data-id="r4"]');
   await p.keyboard.press('ArrowRight');
   check('9 용도 [] 변수 → 하위 항목 모두 aria-disabled', (await p.$$eval('.ctx-menu', (ms) => [...ms.at(-1).querySelectorAll('button')].every((b) => b.getAttribute('aria-disabled') === 'true'))));
   await p.keyboard.press('Escape');
   await p.keyboard.press('Escape');
   // 검색 — 모든 컬렉션 · 경로 머리 · 사이드바 흐림 · 결과 없음
   await p.fill('#varSearch', 'color');
-  check('9 검색 — 모든 컬렉션 경로 머리', JSON.stringify(await p.$$eval('#varTree .vt-group .lb', (e) => e.map((x) => x.textContent))) === JSON.stringify(['S Semantic › color/text', 'G Global › color/gray']) && (await p.$eval('#varSide', (e) => e.classList.contains('dim'))));
+  check('9 검색 — 컬렉션마다 표(VF-P6) · 경로 머리는 경로만 · 사이드바 흐림', JSON.stringify(await treeShape(p)) === JSON.stringify(['{Semantic}', '[color/text]', 'default|@gray/900|@gray/0', '{Global}', '[color/gray]', '0|FFFFFF', '900|111111']) && (await p.$eval('#varSide', (e) => e.classList.contains('dim'))) && (await p.$$('#varTree .vf-tbl[role="grid"]')).length === 2, JSON.stringify(await treeShape(p)));
   await p.fill('#varSearch', 'zzz');
   check('9 검색 결과 없음 문구', (await p.textContent('#varTree')).includes("'zzz'와 맞는 변수가 없어요"));
   await p.focus('#varSearch');
   await p.keyboard.press('Escape');
-  check('9 Esc로 검색 지움', (await p.inputValue('#varSearch')) === '' && (await p.$('.vp-item[data-id="sp8"]')) !== null);
-  // ⋯ — 내보내기 · 색 격자 · 펼치기 · 접기 · 안 쓰는 변수 찾기(S-1a — ia-v4 §4.6 "⋯ 메뉴 — S-1a 뒤" · B.37)
+  check('9 Esc로 검색 지움', (await p.inputValue('#varSearch')) === '' && (await p.$('.vf-n[data-id="sp8"]')) !== null);
+  // ⋯ — 내보내기 · 안 쓰는 변수 찾기(S-1a + V-F1 — 색 격자 · 모두 펼치기 / 접기 없음)
   await p.click('#btnVarMore');
   const more = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent));
-  check('9 ⋯ 메뉴 5개(코드로 내보내기… · 색 격자로 보기 · 펼치기 · 접기 · 안 쓰는 변수 찾기…) · 첫 항목 "코드로 내보내기…"', more.length === 5 && more[0] === '코드로 내보내기…' && more[1] === '색 격자로 보기' && more[2] === '사이드바 모두 펼치기' && more[3] === '사이드바 모두 접기' && more[4] === '안 쓰는 변수 찾기…', more.join('|'));
+  check('9 ⋯ 메뉴 2개(코드로 내보내기… · 안 쓰는 변수 찾기…) — 색 격자 · 모두 펼치기 · 모두 접기 없음(V-F1)', more.length === 2 && more[0] === '코드로 내보내기…' && more[1] === '안 쓰는 변수 찾기…', more.join('|'));
   check('9 ⋯ 메뉴 — "준비 현황"으로 시작하는 항목 · "이름 다시 짓기" 항목 없음 · #readinessPop · #btnTsRename 없음', more.every((m) => !m.startsWith('준비 현황') && !m.includes('이름 다시 짓기')) && (await p.$('#readinessPop')) === null && (await p.$('#btnTsRename')) === null, more.join('|'));
-  await p.click('.ctx-menu button >> text=색 격자로 보기');
-  check('9 색 격자 — 동그라미만(이름 없음)', (await p.$$('.vp-line.vp-dot .vp-item')).length === 2 && (await p.$('.vp-line.vp-dot .vp-name')) === null);
-  // ＋ 메뉴
-  await p.click('#btnAddVar');
-  check('9 ＋ 메뉴 — 새 변수 · 선택에서 · 다크 · 텍스트 스타일', JSON.stringify(await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.childNodes[0].textContent))) === JSON.stringify(['새 변수', '선택에서 변수 만들기…', '다크 모드 만들기…', '텍스트 스타일 만들기…']));
-  await p.click('.ctx-menu button >> text=새 변수');
+  await p.keyboard.press('Escape');
+  // V-F2 — 머리 줄 [＋] 없음(VF-D18) · 하단 [＋ 변수 만들기](VF-D9 · VF-D17)
+  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [⋯] 하나', (await p.$('#btnAddVar')) === null && (await p.$$('#listHead .lh-row > button')).length === 1);
+  const cf = await p.evaluate(() => {
+    const f = document.getElementById('varCreateFoot').getBoundingClientRect();
+    const side = document.getElementById('varSide').getBoundingClientRect();
+    const main = document.querySelector('.vl-main').getBoundingClientRect();
+    const b = document.getElementById('btnCreateVar');
+    return { h: Math.round(f.height), bottom: Math.round(f.bottom), win: innerHeight, left: Math.round(f.left), sideR: Math.round(side.right), mainR: Math.round(main.right), right: Math.round(f.right), text: b.textContent.trim(), icon: !!b.querySelector('svg'), line: getComputedStyle(document.getElementById('varCreateFoot')).borderTopWidth };
+  });
+  check('9 V-F2 하단 [＋ 변수 만들기] — 오른쪽 표 영역 아래(사이드바 오른쪽 ~ 표 오른쪽) · 창 바닥 · 높이 40 · 위 1px 선 · 아이콘 + "변수 만들기"', cf.h === 40 && cf.bottom === cf.win && cf.left === cf.sideR && cf.right === cf.mainR && cf.text === '변수 만들기' && cf.icon && cf.line === '1px', JSON.stringify(cf));
+  await p.click('#btnCreateVar');
   check('9 새 변수 팝업 — 컬렉션 · 이름 · 타입 기본(지금 보이는 첫 그룹 = 숫자) · [취소] [만들기]', (await p.textContent('.modal')).includes('G Global') && (await p.inputValue('.modal select.ed-type')) === 'FLOAT' && (await p.textContent('.modal')).includes('만들기'));
   await p.fill('.modal .ed-field input >> nth=0', 'spacing/12');
   await p.fill('.modal .ed-field input >> nth=1', '12');
@@ -343,7 +341,7 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: [...VARS, { id: 'sp12', name: 'spacing/12', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '12' } }, scopes: ['GAP'], description: '' }] });
   check('9 새 변수로 포커스', (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'sp12');
   // 복제 → 상세 열고 이름 칸
-  await rightClick(p, '.vp-item[data-id="sp8"]');
+  await rightClick(p, '.vf-n[data-id="sp8"]');
   await p.click('.ctx-menu button >> text=복제');
   const dv = (await sent(p, 'DUPLICATE_VARIABLE')).at(-1);
   check('9 복제 → DUPLICATE_VARIABLE', dv?.id === 'sp8');
@@ -358,7 +356,7 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   check('9 복제 상세를 닫으면 복사본 줄(늦은 표가 복사본을 빼도 첫 머리가 아님)', (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'sp8c', await p.evaluate(() => `${document.activeElement?.dataset?.key ?? ''} ${document.activeElement?.textContent ?? ''}`));
   // 삭제 — 확인 팝업(처음 포커스 [취소]) · m(가리키는 변수 수)
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await rightClick(p, '.vp-item[data-id="g9"]');
+  await rightClick(p, '.vf-n[data-id="g9"]');
   await p.click('.ctx-menu button >> text=삭제');
   const mt = await p.textContent('.modal');
   check('9 삭제 확인 — 제목 · 가리키는 변수 1개 · 레이어 안내 · 포커스 [취소]', mt.includes('color/gray/900 변수를 지울까요?') && mt.includes('가리키는 변수 1개') && mt.includes("'삭제된 변수'가 돼요") && (await p.evaluate(() => document.activeElement?.textContent)) === '취소', mt);
@@ -371,7 +369,7 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   // 상세 — Enter · 이름 복사 · CSS · 쓰인 곳 직접만 · [모두 선택] · [→]
   await p.click('#varSide [data-key="side:col:s"]');
-  await p.focus('.vt-row[data-id="tx"]');
+  await p.focus('.vf-n[data-id="tx"]');
   await p.keyboard.press('Enter');
   const fq = (await sent(p, 'FIND_VAR_USERS')).at(-1);
   check('9 Enter → 상세 · 쓰인 곳은 그 변수 하나만(직접만)', JSON.stringify(fq?.varIds) === '["tx"]' && fq.limit === 50);
@@ -386,19 +384,25 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   check('9 [→] → 팝업 닫고 Global의 color/gray/900로 · 상태 줄 [← 되돌리기]', (await p.$('.modal')) === null && (await sideSelected(p)) === 'side:col:g' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'g9' && (await toastText(p)) === 'color/gray/900(으)로 옮겼어요', JSON.stringify([!!(await p.$('.modal')), await sideSelected(p), await p.evaluate(() => document.activeElement?.dataset?.id ?? document.activeElement?.className), await toastText(p)]));
   await p.click('#toastHost .ds-toast__action');
   check('9 [← 되돌리기] → Semantic · 그 줄', (await sideSelected(p)) === 'side:col:s' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tx');
-  // 키보드 — 사이드바(listbox)
+  // 키보드 — 사이드바(tree — VF-D3)
   await p.focus('#varSide [data-key="side:col:s"]');
   await p.keyboard.press('ArrowDown');
-  check('9 사이드바 ↓ → 다음 항목(고르지 않음)', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'side:col:g' && (await sideSelected(p)) === 'side:col:s');
+  check('9 사이드바 ↓ → 다음 보이는 줄("모든 변수" — 고르지 않음)', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'side:all:s' && (await sideSelected(p)) === 'side:col:s');
+  await p.keyboard.press('ArrowUp');
+  await p.keyboard.press('ArrowLeft');
+  check('9 사이드바 ← 펴진 컬렉션 접기', (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'false');
+  await p.keyboard.press('ArrowRight');
+  check('9 사이드바 → 펴기', (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'true');
+  await p.keyboard.press('End');
   await p.keyboard.press('Enter');
-  check('9 사이드바 Enter → 고르기', (await sideSelected(p)) === 'side:col:g');
-  const tips = await p.$$eval('#varSide .vs-item', (e) => e.map((x) => [x.querySelector('.vs-badge')?.title, x.getAttribute('aria-label')]));
+  check('9 사이드바 End · Enter → 마지막 줄의 컬렉션(Global) 고르기 · Semantic 접힘(VF-P1)', (await sideSelected(p)) === 'side:col:g' && (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'false', `${await sideSelected(p)}`);
+  const tips = await p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => [x.querySelector('.vs-badge')?.title, x.getAttribute('aria-label')]));
   check('9 계층 배지 툴팁 · 접근성 이름', tips.length === 2 && tips[0][0] === '플러그인 컬렉션' && tips[0][1].endsWith(', 플러그인 컬렉션') && tips[1][0] === '직접 값 4/4 · Global', JSON.stringify(tips));
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b3-vars.png` : '/dev/null' }).catch(() => {});
   await p.close();
 }
 {
-  // B.41 — Global 알약 숫자 순(VO-D1) · 사이드바 아래까지 경계선(VO-D2)
+  // B.41 — 사이드바 아래까지 경계선(VO-D2 — V-F1 뒤 x 143px). VO-D1 알약 순서는 V-F1(VF-D5)로 없어짐.
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
   const many = [14, 2, 100, 4, 10].map((n) => ({ id: `s${n}`, name: `spacing/${n}`, collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: String(n) } }, scopes: ['GAP'], description: '' }));
@@ -406,13 +410,13 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: [...many, { id: 'sa', name: 'spacing/alias', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'alias', aliasId: 's2', aliasName: 'spacing/2' } }, scopes: [], description: '' }, ...colors, ...VARS.filter((v) => v.collectionId === 's')] });
   await p.click('#varSide [data-key="side:col:g"]');
   await p.waitForTimeout(30);
-  const ids = await p.$$eval('.vp-line.vp-pill .vp-item', (e) => e.map((x) => x.dataset.id));
-  check('B.41 Global 알약 — 숫자 작은 순 · 별칭 끝(피그마 순서 14 · 2 · 100 · 4 · 10 → 2 · 4 · 10 · 14 · 100)', JSON.stringify(ids) === JSON.stringify(['s2', 's4', 's10', 's14', 's100', 'sa']), JSON.stringify(ids));
+  const ids = await p.$$eval('#varTree .vf-n', (e) => e.map((x) => x.dataset.id).filter((x) => /^s\d/.test(x)));
+  check('V-F1 Global 숫자 줄 — 피그마 순서 그대로(VF-P3 — 알약 숫자 순 없음)', JSON.stringify(ids) === JSON.stringify(['s14', 's2', 's100', 's4', 's10']), JSON.stringify(ids));
   const line = await p.evaluate(() => {
     const split = document.querySelector('.vl-split'); const side = document.querySelector('.vl-side');
     return { bg: getComputedStyle(split).backgroundImage, sideBorder: getComputedStyle(side).borderRightWidth, splitH: Math.round(split.getBoundingClientRect().height), sideH: Math.round(side.getBoundingClientRect().height) };
   });
-  check('B.41 경계선 — 사이드바 border-right 그대로 · 감싼 칸이 같은 x(127px)에 선 · 목록이 사이드바보다 길다', line.bg.includes('linear-gradient') && line.bg.includes('127px') && line.sideBorder === '1px' && line.splitH > line.sideH, JSON.stringify(line));
+  check('B.41 경계선 — 사이드바 border-right 그대로 · 감싼 칸이 같은 x(143px — V-F1 사이드바 144)에 선 · 목록이 사이드바보다 길다', line.bg.includes('linear-gradient') && line.bg.includes('143px') && line.sideBorder === '1px' && line.splitH > line.sideH, JSON.stringify(line));
   await p.close();
 }
 {
@@ -484,7 +488,7 @@ const sideSelected = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.
   await p.click('#varSide [data-key="side:col:g"]');
   await p.waitForTimeout(30);
   await p.setViewportSize({ width: 560, height: 240 });
-  await p.focus('.vp-item[data-id="r4"]');
+  await p.focus('.vf-n[data-id="r4"]');
   await p.evaluate(() => window.scrollTo(0, 40));
   await p.waitForTimeout(30);
   const y9 = await p.evaluate(() => window.scrollY);
@@ -673,7 +677,7 @@ const reenter = (p) => p.evaluate(() => {
   check('10 창 안 이동은 0회', (await count(p, 'GET_VAR_TABLE')) === base + 2);
   // 메뉴 열림 중 보류 → 닫으면 1번
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await rightClick(p, '.vt-row[data-id="tx"]');
+  await rightClick(p, '.vf-n[data-id="tx"]');
   check('10 (메뉴 열림)', (await p.$('.ctx-menu')) !== null);
   await reenter(p);
   await p.waitForTimeout(500);
@@ -717,7 +721,7 @@ const reenter = (p) => p.evaluate(() => {
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   await p.waitForTimeout(450);
   await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { tx: { places: 1, layers: 1 } })); // 선택이 있으면 사용 수가 와야 목록이 나온다(§4.2)
-  await p.focus('.vt-row[data-id="tx"]');
+  await p.focus('.vf-n[data-id="tx"]');
   await p.keyboard.press('Enter'); // v4: 상세는 Enter(클릭은 연결)
   const hadModal = (await p.$('.modal')) !== null;
   await p.evaluate(() => document.getElementById('btnMinimize').click()); // 팝업 배경이 덮고 있어 직접 누른다
@@ -746,12 +750,176 @@ const reenter = (p) => p.evaluate(() => {
   // 24×24
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnAddVar', 'btnVarMore'].map((id) => {
+  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnUiSize', 'btnVarMore'].map((id) => {
     const el = document.getElementById(id);
     const r = el.getBoundingClientRect();
     return { id, w: Math.round(r.width), h: Math.round(r.height), shown: el.offsetParent !== null };
   }).filter((x) => x.shown && (x.w < 24 || x.h < 24)));
   check('10 새 컨트롤 24×24 이상', small.length === 0, JSON.stringify(small));
+  await p.close();
+}
+{
+  // V-F2 확대 / 축소(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D19 · VF-D20)
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(60);
+  const order = await p.$$eval('#tabBar > button', (e) => e.map((x) => x.id));
+  check('V-F2 탭 줄 차례 [확대] · [⚙] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기' && (await p.getAttribute('#btnUiSize', 'title')) === '창 크게 보기', JSON.stringify(order));
+  check('V-F2 작은 창 사이드바 144', (await p.$eval('#varSide', (e) => Math.round(e.getBoundingClientRect().width))) === 144);
+  await p.click('#btnUiSize');
+  await p.setViewportSize({ width: 880, height: 720 }); // 플러그인이 창을 키운 것처럼
+  await p.waitForTimeout(80);
+  check('V-F2 [확대] → SET_UI_SIZE large · body.is-large · 이름 "창 작게 보기" · 포커스 그대로', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'large' && (await p.evaluate(() => document.body.classList.contains('is-large'))) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 작게 보기' && (await p.evaluate(() => document.activeElement?.id)) === 'btnUiSize');
+  const big = await p.evaluate(() => {
+    const side = document.getElementById('varSide').getBoundingClientRect();
+    const main = document.querySelector('.vl-main').getBoundingClientRect();
+    const f = document.getElementById('varCreateFoot').getBoundingClientRect();
+    const bg = getComputedStyle(document.querySelector('.vl-split')).backgroundImage;
+    return { side: Math.round(side.width), mainR: Math.round(main.right), win: innerWidth, fl: Math.round(f.left), sideR: Math.round(side.right), fb: Math.round(f.bottom), wh: innerHeight, bg };
+  });
+  check('V-F2 큰 창 변수 탭 — 폭 전체(오른쪽 여백 12) · 사이드바 160 · 경계선 x 159 · 하단 줄 사이드바 오른쪽 · 창 바닥', big.side === 160 && big.mainR === big.win - 12 && big.fl === big.sideR && big.fb === big.wh && /159px/.test(big.bg) && /160px/.test(big.bg), JSON.stringify(big));
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const col = await p.$eval('#tab-select', (e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), l: Math.round(r.left), r: Math.round(innerWidth - r.right) }; });
+  check('V-F2 큰 창 선택 탭 — 내용 536 가운데(VF-D20)', col.w === 536 && Math.abs(col.l - col.r) <= 1, JSON.stringify(col));
+  check('V-F2 탭을 바꿔도 크기 요청 없음 · 큰 창 그대로', (await count(p, 'SET_UI_SIZE')) === 1 && (await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await recv(p, { type: 'ERROR', message: '테스트 알림' });
+  await p.waitForTimeout(40);
+  const tw = await p.evaluate(() => { const r = document.getElementById('toastHost').getBoundingClientRect(); return { w: Math.round(r.width), l: Math.round(r.left), r: Math.round(innerWidth - r.right) }; });
+  check('V-F2 큰 창 Toast 폭 536 가운데', tw.w === 536 && Math.abs(tw.l - tw.r) <= 1, JSON.stringify(tw));
+  // 최소화하면 풀림 → 펼치면 560(VF-D19)
+  await p.click('#btnMinimize');
+  check('V-F2 큰 창에서 최소화 → SET_UI_SIZE mini · is-large 풀림', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'mini' && !(await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await p.click('#btnExpand');
+  await p.setViewportSize({ width: 560, height: 510 });
+  check('V-F2 펼치면 560(default) · 이름 "창 크게 보기"', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default' && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기');
+  // 플러그인 쪽 크기와 다르면 따른다
+  await recv(p, { type: 'UI_SIZE', mode: 'large' });
+  check('V-F2 UI_SIZE large(경합) → 화면도 큰 창 · 다시 보내지 않음', (await p.evaluate(() => document.body.classList.contains('is-large'))) && (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default');
+  await recv(p, { type: 'UI_SIZE', mode: 'default' });
+  check('V-F2 UI_SIZE default → 작은 창', !(await p.evaluate(() => document.body.classList.contains('is-large'))));
+  // 칸 편집 창이 열려 있으면 첫 누름은 바깥 누름(먹음)
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(40);
+  await p.click('#varTree .vf-v[data-key]');
+  await p.waitForTimeout(60);
+  const n0 = await count(p, 'SET_UI_SIZE');
+  const hadEd = (await p.$('.vf-ced')) !== null;
+  await p.click('#btnUiSize');
+  await p.waitForTimeout(40);
+  check('V-F2 칸 편집 창이 열린 채 [확대] 첫 누름 → 창만 닫힘 · 크기 그대로', hadEd && (await p.$('.vf-ced')) === null && (await count(p, 'SET_UI_SIZE')) === n0 && !(await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await p.click('#btnUiSize');
+  check('V-F2 다음 누름 → 큰 창', (await count(p, 'SET_UI_SIZE')) === n0 + 1 && (await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await p.close();
+}
+{
+  // V-F2 하단 줄 — 표가 길면 깔릴 때만 그림자 · 끝까지 내리면 마지막 줄 아래 선이 줄 위 선 자리(두 겹 없음)
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  const many = Array.from({ length: 20 }, (_, i) => ({ id: 'm' + i, name: `space/${i}`, collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: String(i) } }, scopes: [], description: '' }));
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: [...VARS, ...many] });
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(80);
+  check('V-F2 표가 줄 밑에 깔리면 하단 줄 그림자', await p.$eval('#varCreateFoot', (e) => e.hasAttribute('data-overlapped')));
+  await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await p.waitForTimeout(80);
+  const end = await p.evaluate(() => {
+    const rows = [...document.querySelectorAll('#varTree .vf-r')];
+    const last = rows.at(-1).getBoundingClientRect();
+    const f = document.getElementById('varCreateFoot');
+    return { lastB: Math.round(last.bottom), footT: Math.round(f.getBoundingClientRect().top), shadow: f.hasAttribute('data-overlapped') };
+  });
+  check('V-F2 끝까지 내리면 그림자 없음 · 마지막 줄 다 보임 · 아래 선이 하단 줄 위 선과 겹침', !end.shadow && end.lastB === end.footT + 1, JSON.stringify(end));
+  await p.click('#btnCreateVar');
+  await p.waitForTimeout(40);
+  check('V-F2 하단 단추 → 새 변수 팝업', (await p.$('.modal')) !== null);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(40);
+  check('V-F2 팝업 닫으면 포커스 하단 단추', (await p.evaluate(() => document.activeElement?.id)) === 'btnCreateVar');
+  await p.close();
+}
+{
+  // V-F3 VF-D28 — 색 아닌 별칭 칸은 고르개를 펼친 채 열림 · 그 Esc는 창까지 닫음 · [▾]로 다시 연 것은 고르개만
+  const DC = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l', tierWhy: { kind: 'owned' } },
+  ];
+  const DV = [
+    { id: 'n4', name: 'spacing/4', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '4' } }, scopes: [], description: '' },
+    { id: 'n8', name: 'spacing/8', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '8' } }, scopes: [], description: '' },
+    { id: 'gp', name: 'spacing/gap', collectionId: 's', type: 'FLOAT', values: { l: { kind: 'alias', aliasId: 'n4', aliasName: 'spacing/4' } }, scopes: [], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(40);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  check('V-F3 별칭 칸 → 칸 편집 창이 고르개를 펼친 채 · 포커스 검색 칸 · 지금 대상 4 바탕', (await p.$('.vf-ced .ed-picker')) !== null && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await p.$eval('.vf-ced [role="option"][aria-selected="true"] .ed-onm', (e) => e.textContent)) === '4');
+  await p.keyboard.press('Escape');
+  check('V-F3 열 때 펼친 고르개 Esc → 창까지 닫힘 · 포커스 값 칸 · 저장 없음', (await p.$('.vf-ced')) === null && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:l|gp' && (await count(p, 'UPDATE_VARIABLE')) === 0);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  await p.click('.vf-ced button[aria-label$="별칭 고르기"]'); // [▾] — 접기
+  check('V-F3 [▾] → 고르개 접힘 · 창 그대로', (await p.$('.vf-ced .ed-picker')) === null && (await p.$('.vf-ced')) !== null);
+  await p.click('.vf-ced button[aria-label$="별칭 고르기"]'); // 다시 펼침
+  await p.keyboard.press('Escape');
+  check('V-F3 [▾]로 다시 연 고르개 Esc → 고르개만 닫힘', (await p.$('.vf-ced .ed-picker')) === null && (await p.$('.vf-ced')) !== null);
+  await p.keyboard.press('Escape');
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  await p.click('.vf-ced [role="option"]:has-text("8")');
+  const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F3 펼친 고르개에서 고르면 바로 저장(별칭 → spacing/8)', up?.values?.l?.kind === 'alias' && up.values.l.targetId === 'n8', JSON.stringify(up));
+  await p.close();
+}
+{
+  // V-F2 이름 열 끌기(VF-D21) — 포인터 전용 · 모든 표 같은 폭 · 80 ~ 목록 폭 − 88
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(60);
+  const nameW = () => p.$$eval('#varTree .vf-tbl', (ts) => ts.map((t) => Math.round(t.querySelector('.vf-head > .vf-n').getBoundingClientRect().width)));
+  const g0 = await p.$eval('#varTree .vf-grip', (e) => ({ hidden: e.getAttribute('aria-hidden'), tab: e.getAttribute('tabindex'), w: Math.round(e.getBoundingClientRect().width), cur: getComputedStyle(e).cursor }));
+  check('V-F2 손잡이 — 머리 이름 칸 안 폭 8 · col-resize · aria-hidden · Tab 정지점 아님', g0.hidden === 'true' && g0.tab === null && g0.w === 8 && g0.cur === 'col-resize', JSON.stringify(g0));
+  const [w0] = await nameW();
+  const drag = async (dx) => {
+    const r = await p.$eval('#varTree .vf-grip', (e) => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    await p.mouse.move(r.x, r.y);
+    await p.mouse.down();
+    await p.mouse.move(r.x + dx / 2, r.y, { steps: 3 });
+    await p.mouse.move(r.x + dx, r.y, { steps: 3 });
+    await p.mouse.up();
+    await p.waitForTimeout(40);
+  };
+  await drag(80);
+  const w1 = await nameW();
+  check('V-F2 끌면 이름 열 +80 · 값 열은 남는 폭', w1.every((w) => w === w0 + 80), JSON.stringify({ w0, w1 }));
+  const treeW = await p.$eval('#varTree', (e) => e.clientWidth);
+  await drag(2000);
+  check('V-F2 최대 = 목록 폭 − 88', (await nameW()).every((w) => w === treeW - 88), JSON.stringify(await nameW()));
+  await drag(-3000);
+  check('V-F2 최소 80', (await nameW()).every((w) => w === 80), JSON.stringify(await nameW()));
+  check('V-F2 끌기 뒤 칸 편집 창 · 연결 없음', (await p.$('.vf-ced')) === null && (await count(p, 'APPLY_VARIABLE')) === 0);
+  // 다른 컬렉션 · 검색 중 여러 표도 같은 폭
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(40);
+  check('V-F2 컬렉션을 바꿔도 같은 폭(세션 동안)', (await nameW()).every((w) => w === 80));
+  await p.fill('#varSearch', 'color');
+  await p.waitForTimeout(60);
+  const ws = await nameW();
+  check('V-F2 검색 중 여러 표 모두 같은 폭', ws.length > 1 && ws.every((w) => w === 80), JSON.stringify(ws));
+  await p.fill('#varSearch', '');
+  await p.waitForTimeout(40);
+  // 칸 편집 창이 열려 있으면 첫 누름은 바깥 누름
+  await p.click('#varTree .vf-v[data-key]');
+  await p.waitForTimeout(60);
+  const had = (await p.$('.vf-ced')) !== null;
+  await drag(60);
+  check('V-F2 칸 편집 창이 열린 채 손잡이 첫 누름 → 창만 닫힘 · 폭 그대로', had && (await p.$('.vf-ced')) === null && (await nameW()).every((w) => w === 80), JSON.stringify(await nameW()));
   await p.close();
 }
 {
@@ -1063,10 +1231,18 @@ async function saveAndGet(p) {
   await p.click('.modal button[aria-label="Light 별칭 고르기"]');
   check('12 고르개 열면 검색 칸 포커스 · listbox', (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await p.$$('.ed-picker [role="listbox"]')).length === 1);
   const opts = await pickerOpts(p);
-  check('12 후보: 값으로 적기 + 같은 타입 · 낮은 계층(Global)만 · 지금 대상 ✓', JSON.stringify(opts.map((x) => x.replace(/\s+/g, ' ').trim())) === JSON.stringify(['값으로 적기 #111111', '0', '900✓']), JSON.stringify(opts));
-  check('12 경로 머리 "G Global › color/gray" · 안내 줄 라이브러리', (await p.textContent('.ed-picker .ed-phead')) === 'G Global › color/gray' && (await pickerNotes(p)).includes('라이브러리 변수는 대상으로 고를 수 없어요'));
+  const rowsV = await p.$$eval('.ed-picker [role="option"]:not(.ed-raw)', (e) => e.map((x) => ({ nm: x.querySelector('.ed-onm')?.textContent, val: x.querySelector('.ed-oval')?.textContent ?? '', sel: x.getAttribute('aria-selected') === 'true', sq: !!x.querySelector('.ed-osq'), h: Math.round(x.getBoundingClientRect().height) })));
+  check('12 후보: 값으로 적기 + 같은 타입 · VF-D29 계층 규칙 없음(낮은 계층 Global 먼저 → 자기 Semantic) · V-F3 이름 + 값(색 Hex) 오른쪽 · 지금 대상은 줄 바탕(✓ 없음) · 줄 32 · 색 네모', opts[0].replace(/\s+/g, ' ').trim() === '값으로 적기 #111111' && JSON.stringify(rowsV.slice(0, 2).map((r) => [r.nm, r.val, r.sel])) === JSON.stringify([['0', 'FFFFFF', false], ['900', '111111', true]]) && rowsV.some((r) => r.nm === 'muted') && rowsV.filter((r) => r.sel).length === 1 && rowsV.every((r) => r.sq && r.h === 32) && !opts.some((x) => x.includes('✓')), JSON.stringify({ opts, rowsV }));
+  const hd = await p.$eval('.ed-picker .ed-phead', (e) => ({ path: e.querySelector('.ed-phpath')?.textContent, badge: e.querySelector('.ed-phbadge')?.textContent, col: e.querySelector('.ed-phcol')?.textContent ?? null, title: e.title, h: Math.round(e.getBoundingClientRect().height) }));
+  check('12 V-F3 머리 — 경로 "color/gray" + 배지 G · 툴팁 "Global › color/gray" · 같은 머리 없으면 컬렉션 이름 없음 · 안내 줄 라이브러리', hd.path === 'color/gray' && hd.badge === 'G' && hd.col === null && hd.title === 'Global › color/gray' && hd.h === 32 && (await pickerNotes(p)).includes('라이브러리 변수는 대상으로 고를 수 없어요'), JSON.stringify(hd));
+  const sr = await p.$eval('.ed-picker .ed-psrow', (e) => ({ h: Math.round(e.getBoundingClientRect().height), ic: !!e.querySelector('svg'), clear: e.querySelector('.ed-pclear')?.hidden }));
+  check('12 V-F3 검색 줄 40 · 🔍 · 검색어 없으면 [✕] 숨김', sr.h === 40 && sr.ic && sr.clear === true, JSON.stringify(sr));
+  await p.fill('.ed-psearch', 'zz');
+  check('12 V-F3 검색어 → [✕] 보임', await p.$eval('.ed-pclear', (e) => !e.hidden));
+  await p.click('.ed-pclear');
+  check('12 V-F3 [✕] → 검색어 비움 · 검색 칸 포커스 · 후보 다시', (await p.inputValue('.ed-psearch')) === '' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await pickerOpts(p)).length === opts.length);
   const layer = await p.$eval('.ed-picker', (e) => ({ pos: getComputedStyle(e).position, max: parseInt(getComputedStyle(e).maxHeight, 10), inDd: e.parentElement?.closest('dd') !== null }));
-  check('12 고르개는 덮는 층(absolute · 최대 240px · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'absolute' && layer.max <= 240 && layer.max >= 124 && layer.inDd, JSON.stringify(layer));
+  check('12 고르개는 덮는 층(absolute · 최대 280px(V-F3) · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'absolute' && layer.max <= 280 && layer.max >= 160 && layer.inDd, JSON.stringify(layer));
   await p.focus('.modal button[aria-label="Dark 별칭 고르기"]');
   check('12 포커스가 층 밖으로 나가면 고르개 닫힘(focusout)', (await p.$$('.ed-picker')).length === 0);
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');
@@ -1110,18 +1286,21 @@ async function saveAndGet(p) {
   await recv(p, { type: 'VAR_TABLE', collections: ECOLS, vars: EVARS.map((v) => (v.id === 'tx' ? { ...v, name: 'color/fg/default' } : v)) });
   await p.click('.modal .m-foot button:not(.primary)');
   check('12 항목이 목록에 없으면 첫 항목으로 · "{새 이름}은 지금 목록에 보이지 않아요"', (await p.evaluate(() => document.activeElement?.closest('#varTree, #listHead') !== null)) && (await toastText(p)) === 'color/fg/default은 지금 목록에 보이지 않아요', await toastText(p));
-  // 고르개 후보: Global은 없음 · 계층 없음은 모든 컬렉션(순환 제외)
+  // 고르개 후보: Global도 모든 컬렉션(VF-D15) · 계층 없음은 모든 컬렉션(순환 제외)
   await p.click('#varSide [data-key="side:col:g"]');
-  await menuEdit(p, 'g0');
+  await menuEdit(p, 'g9');
   await p.click('.modal button[aria-label="Mode 1 별칭 고르기"]');
-  check('12 Global → "Global은 다른 변수를 가리키지 않아요"', (await pickerNotes(p)).includes('Global은 다른 변수를 가리키지 않아요') && (await pickerOpts(p)).length === 0);
+  const go = await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.title));
+  const gn = await pickerNotes(p);
+  const gh = await p.$$eval('.ed-picker .ed-phead', (e) => e.map((x) => x.title)); // V-F3 — 머리 툴팁 "{컬렉션} › {경로}"
+  check('12 Global → 모든 컬렉션(VF-D15) · Global 먼저 · 자기 · 순환(→ gray/900) 제외 · 안내 줄 없음', go[0] === 'color/gray/0' && gh[0].startsWith('Global ›') && go.includes('misc/b') && !go.includes('color/gray/900') && !go.includes('color/text/muted') && gn.length === 0, JSON.stringify({ go, gh, gn }));
   await p.keyboard.press('Escape');
   await p.keyboard.press('Escape');
   await p.click('#varSide [data-key="side:col:x"]');
   await menuEdit(p, 'xb');
   await p.click('.modal button[aria-label="Mode 1 별칭 고르기"]');
   const xo = await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.title));
-  check('12 계층 없음 → 모든 컬렉션 · 자기 · 순환(misc/a → misc/b) 제외 · 안내 줄', !xo.includes('misc/a') && !xo.includes('misc/b') && xo.includes('color/gray/0') && xo.includes('color/fg/default') && (await pickerNotes(p)).includes('계층이 없는 컬렉션이라 모든 변수를 보여요'), JSON.stringify(xo));
+  check('12 계층 없음 → 모든 컬렉션 · 자기 · 순환(misc/a → misc/b) 제외 · VF-D29 "계층이 없는 컬렉션이라…" 안내 줄 없음', !xo.includes('misc/a') && !xo.includes('misc/b') && xo.includes('color/gray/0') && xo.includes('color/fg/default') && !(await pickerNotes(p)).some((x) => x.includes('계층이 없는')), JSON.stringify(xo));
   await p.fill('.ed-psearch', 'GRAY/9');
   check('12 고르개 검색(전체 경로 · 대소문자 무시)', JSON.stringify(await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.title))) === JSON.stringify(['color/gray/900']));
   await p.keyboard.press('ArrowDown');
@@ -1152,9 +1331,9 @@ async function saveAndGet(p) {
   check('12 확인 줄이 떠도 알림 줄은 그대로', (await edAlert(p)) === '피그마가 이 값을 받지 않아요');
   await p.keyboard.press('Escape');
   check('12 확인 줄에서 Esc = [계속 고치기] → 확인 줄 닫고 직전 칸', (await p.$eval('.modal .ed-confirm', (e) => e.hidden)) && (await activeLabel(p)) === 'Dark 값');
-  await p.click('.modal .m-foot button:not(.primary)');
-  await p.click('.modal .ed-confirm button >> text=버리기');
-  check('12 [버리기] → 닫힘 · "일부만 저장됐어요"(행 있음) · 원래 행', (await p.$('.modal')) === null && (await toastText(p)) === '일부만 저장됐어요' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tm');
+  await p.keyboard.press('Escape'); // 확인 줄을 다시 띄운 뒤
+  await p.click('.modal .m-foot button:not(.primary)'); // [닫기] — V-F2 VF-D24: 확인 줄이 떠 있어도 묻지 않고 닫음(= [버리기])
+  check('12 V-F2 확인 줄이 떠 있을 때 [닫기] → 바로 닫힘 · "일부만 저장됐어요"(행 있음) · 원래 행', (await p.$('.modal')) === null && (await toastText(p)) === '일부만 저장됐어요' && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tm');
   await p.close();
 }
 {
@@ -1242,7 +1421,7 @@ async function saveAndGet(p) {
   await p.click('.modal button[aria-label="Light 별칭 고르기"]');
   const names = async () => p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   const o1 = await names();
-  check('12b 용도로 거르기 — 반경 · ALL_SCOPES만(글자 크기 · 빈 용도 숨김)', JSON.stringify(o1) === JSON.stringify(['값으로 적기 8', '44', '88✓', '2any']), JSON.stringify(o1));
+  check('12b 용도로 거르기 — 반경 · ALL_SCOPES만(글자 크기 · 빈 용도 숨김) · V-F3 이름 + 값', JSON.stringify(o1) === JSON.stringify(['값으로 적기 8', '44', '88', 'any2']) && (await p.$eval('.ed-picker [aria-selected="true"] .ed-onm', (e) => e.textContent)) === '8', JSON.stringify(o1));
   check('12b 링크 "용도가 다른 변수도 보기 (3개)"', (await p.textContent('.ed-plink')) === '용도가 다른 변수도 보기 (3개)');
   const before = await p.$eval('.modal dt:nth-of-type(4)', (e) => Math.round(e.getBoundingClientRect().top));
   check('12b 덮어 열기 — 아래 줄 자리 그대로', before > 0);
@@ -1257,7 +1436,7 @@ async function saveAndGet(p) {
   // 지금 대상이 용도 밖(Dark = font-size/14) → 토글 켠 채 열림 · 제자리 ✓
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');
   const o3 = await names();
-  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓ + "용도 다름"(맨 위 ✓ 줄 없음)', (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && o3.filter((x) => x.includes('✓')).length === 1 && o3.some((x) => x.includes('14') && x.includes('용도 다름') && x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
+  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓ + "용도 다름"(맨 위 ✓ 줄 없음)', (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && (await p.$$('.ed-picker [role="option"][aria-selected="true"]')).length === 1 && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('14') && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('용도 다름') && !o3.some((x) => x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
   const badPicker = await nestedCards(p);
   check('B.12 카드 안 카드 0 — 상세 팝업(별칭 고르개 펼침 · 고르개 층은 뺌)', badPicker.length === 0, badPicker.join(' · '));
   // 배경 누름 → 고르개만 닫고 팝업은 그대로
@@ -1637,8 +1816,8 @@ async function saveAndGet(p) {
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await p.click('#btnAddVar');
-  await p.click('.ctx-menu button >> text=텍스트 스타일 만들기…');
+  await goSub(p, 'pick'); // V-F2 뒤 변수 탭 ＋ 입구 없음(VF-D18) — 값을 직접 고르기 › 타이포로
+  await p.click('#makeRail [data-make-step="type"]');
   await p.waitForTimeout(40);
   const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
   await recv(p, { type: 'TEXT_STYLE_CANDIDATES', ...(sc?.reqId != null ? { reqId: sc.reqId } : {}), warnings: [], existing: [], styles: [
@@ -2175,10 +2354,20 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
     await p.waitForTimeout(40);
     return p;
   };
-  const openNew = async (p) => { await p.click('#btnAddVar'); await p.click('.ctx-menu button >> text=새 변수'); await p.waitForTimeout(30); };
+  const openNew = async (p) => { await p.click('#btnCreateVar'); await p.waitForTimeout(30); }; // V-F2 하단 [＋ 변수 만들기]
   const p = await varsPage(COLS, VARS);
   await openNew(p);
-  check('24 새 변수 — 사이드바에서 고른 적 없음 → 플러그인 Semantic이 아닌 첫 컬렉션(G Global) · 잠금 없음', (await p.textContent('.modal dd.ed-plain')) === 'G Global' && !(await locked(p, '.modal .m-foot button.primary, .modal button >> text=만들기')), await p.textContent('.modal dd.ed-plain'));
+  check('24 V-F2 새 변수 — 보고 있는 컬렉션(자동으로 고른 첫 컬렉션 S Semantic — VF-D23) · 무료 플러그인 Semantic이라 알림 줄', (await p.textContent('.modal dd.ed-plain')) === 'S Semantic' && (await visible(p, '.modal .ed-alert.paid')), await p.textContent('.modal dd.ed-plain'));
+  // VF-D24 — 고친 것이 있어도 [취소]는 묻지 않고 닫음, Esc는 확인 줄
+  await p.fill('.modal .ed-field input >> nth=0', 'color/y');
+  await p.keyboard.press('Escape');
+  check('24 V-F2 고친 것이 있으면 Esc → 확인 줄', await p.$eval('.modal .ed-confirm', (e) => !e.hidden));
+  await p.click('.modal .ed-confirm button >> text=계속 고치기');
+  await p.click('.modal button >> text=취소');
+  check('24 V-F2 고친 것이 있어도 [취소] → 바로 닫힘 · 포커스 하단 단추', (await p.$('.modal')) === null && (await p.evaluate(() => document.activeElement?.id)) === 'btnCreateVar');
+  await p.click('#varSide [data-key="side:col:g"]');
+  await openNew(p);
+  check('24 V-F2 Global을 보고 있으면 G Global · 잠금 없음', (await p.textContent('.modal dd.ed-plain')) === 'G Global' && !(await locked(p, '.modal .m-foot button.primary, .modal button >> text=만들기')));
   await p.keyboard.press('Escape');
   await p.click('#varSide [data-key="side:col:s"]');
   await openNew(p);
@@ -2194,7 +2383,7 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   // 복제 — 원본이 플러그인 Semantic이면 늘 잠금
   await p.click('#tabbtn-variables');
   await p.waitForTimeout(30);
-  await rightClick(p, '.vt-row[data-id="tx"]');
+  await rightClick(p, '.vf-n[data-id="tx"]');
   const dupItem = await p.$eval('.ctx-menu', (m) => { const b = [...m.querySelectorAll('button')].find((x) => x.childNodes[0].textContent === '복제'); return { dis: b.getAttribute('aria-disabled') === 'true' || b.disabled, txt: b.textContent }; });
   check('24 우클릭 › 복제(플러그인 Semantic 변수) — 잠금 + 사유 "Semantic 변수는 유료예요"', dupItem.dis && dupItem.txt.includes('Semantic 변수는 유료예요'), JSON.stringify(dupItem));
   await p.keyboard.press('Escape');
@@ -2213,26 +2402,36 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   // Semantic만 있는 파일 → 새 Variables
   const p2 = await varsPage([COLS[1]], VARS.filter((v) => v.collectionId === 's'));
   await openNew(p2);
-  check('24 Semantic만 있는 파일 → "Variables (새로 만듦)" · 잠금 없음 · 값 칸 "Mode 1"', (await p2.textContent('.modal dd.ed-plain')) === 'Variables (새로 만듦)' && !(await p2.$('.modal .ed-alert.paid:not([hidden])')) && (await p2.textContent('.modal')).includes('Mode 1'), await p2.textContent('.modal dd.ed-plain'));
-  await p2.fill('.modal .ed-field input >> nth=0', 'spacing/4');
-  await p2.fill('.modal .ed-field input >> nth=1', '4');
-  await p2.click(saveSel);
-  const cv2 = (await sent(p2, 'CREATE_VARIABLE')).at(-1);
-  check('24 새 Variables — collectionId 없이 · 기본 모드 값(*)', !!cv2 && cv2.collectionId === undefined && cv2.values['*']?.value === 4, JSON.stringify(cv2));
+  check('24 V-F2 Semantic만 있는 파일 → 보고 있는 S Semantic · 무료라 알림 줄(VF-D23 — 옛 F9 "새 Variables"는 없앰)', (await p2.textContent('.modal dd.ed-plain')) === 'S Semantic' && (await visible(p2, '.modal .ed-alert.paid')), await p2.textContent('.modal dd.ed-plain'));
   await p2.close();
+  // 만드는 중에는 [취소] · Esc로 닫지 않음(VF-D24 새 규칙)
+  const pBusy = await varsPage(COLS, VARS);
+  await pBusy.click('#varSide [data-key="side:col:g"]');
+  await openNew(pBusy);
+  await pBusy.fill('.modal .ed-field input >> nth=0', 'spacing/4');
+  await pBusy.fill('.modal .ed-field input >> nth=1', '4');
+  await pBusy.click(saveSel);
+  const cvBusy = (await sent(pBusy, 'CREATE_VARIABLE')).at(-1);
+  await pBusy.click('.modal button >> text=취소');
+  await pBusy.keyboard.press('Escape');
+  check('24 V-F2 만드는 중 [취소] · Esc → 닫지 않음 · "만드는 중이에요"', !!cvBusy && (await pBusy.$('.modal')) !== null && (await pBusy.textContent('.modal')).includes('만드는 중이에요'));
+  await recv(pBusy, { type: 'VARIABLE_CREATED', reqId: cvBusy.reqId, id: 'sp4' });
+  check('24 V-F2 응답 뒤 닫힘', (await pBusy.$('.modal')) === null);
+  await pBusy.close();
   // 별칭 비율로 Semantic인 사용자 컬렉션 — 잠그지 않고 ②에서 건너뛰지 않는다(F10)
   const p3 = await varsPage([COLS[1], RATIO, COLS[0]], [...VARS, ...UVARS]);
+  await p3.click('#varSide [data-key="side:col:u"]'); // V-F2 VF-D23 — 보고 있는 컬렉션
   await openNew(p3);
-  check('24 별칭 비율 Semantic 사용자 컬렉션 — 기본 컬렉션 ②에서 건너뛰지 않음 · 잠금 없음', (await p3.textContent('.modal dd.ed-plain')).endsWith('Tokens') && !(await p3.$('.modal .ed-alert.paid:not([hidden])')), await p3.textContent('.modal dd.ed-plain'));
+  check('24 별칭 비율 Semantic 사용자 컬렉션(보고 있음) — 잠금 없음(F10)', (await p3.textContent('.modal dd.ed-plain')).endsWith('Tokens') && !(await p3.$('.modal .ed-alert.paid:not([hidden])')), await p3.textContent('.modal dd.ed-plain'));
   await p3.keyboard.press('Escape');
   await p3.click('#varSide [data-key="side:col:u"]');
-  await rightClick(p3, '.vt-row[data-id="u1"]');
+  await rightClick(p3, '.vf-n[data-id="u1"]');
   const dup3 = await p3.$eval('.ctx-menu', (m) => { const b = [...m.querySelectorAll('button')].find((x) => x.childNodes[0].textContent === '복제'); return b.getAttribute('aria-disabled') === 'true' || b.disabled; });
   check('24 별칭 비율 Semantic 사용자 컬렉션의 복제는 잠그지 않음', !dup3);
   await p3.keyboard.press('Escape');
   // F7 — 이미 있는 Semantic 변수 고치기 · 삭제는 무료
   await p3.click('#varSide [data-key="side:col:s"]');
-  await p3.focus('.vt-row[data-id="tx"]');
+  await p3.focus('.vf-n[data-id="tx"]');
   await p3.keyboard.press('Enter');
   await p3.fill('.modal .ed-field input >> nth=0', 'color/text/strong');
   await p3.click('.modal button:has-text("저장")');
@@ -2240,7 +2439,7 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   await p3.evaluate(() => document.querySelector('.modal-backdrop')?.remove());
   await p3.close();
   const p4 = await varsPage(COLS, VARS);
-  await rightClick(p4, '.vt-row[data-id="tx"]');
+  await rightClick(p4, '.vf-n[data-id="tx"]');
   await p4.click('.ctx-menu button >> text=삭제');
   await p4.click('.modal button.danger');
   check('24 무료 — 플러그인 Semantic 변수 삭제(DELETE_VARIABLE)는 된다(F7)', (await sent(p4, 'DELETE_VARIABLE')).at(-1)?.id === 'tx');
@@ -2390,10 +2589,22 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await recv(p, sel(1, 0));
   await p.waitForTimeout(300);
   await p.click('#varSide [data-key="side:col:s"]');
-  await p.focus('.vt-row[data-id="tx"]');
+  await p.focus('.vf-n[data-id="tx"]');
   await p.keyboard.press('Enter');
   const fq = (await sent(p, 'FIND_VAR_USERS')).at(-1);
-  await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }], totalLayers: 1, places: 1 });
+  await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }, { id: 'n2', name: 'B6-b · 하위 화면 — 아래 고정 줄 위 끝 + 12 · 스크롤될 때만 그림자 · 아주 긴 레이어 이름이 이어집니다' }], totalLayers: 2, places: 2 });
+  await p.waitForTimeout(30);
+  const lay = await p.evaluate(() => {
+    const sc = document.querySelector('.modal .m-scroll');
+    const go = document.querySelector('.modal .ed-go');
+    const gr = go?.getBoundingClientRect();
+    const range = document.createRange();
+    if (go?.firstChild) range.selectNodeContents(go);
+    const tr = go?.firstChild ? range.getBoundingClientRect() : null;
+    const long = [...document.querySelectorAll('.modal .var-use')].at(-1);
+    return { hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0) };
+  });
+  check('V-F3 상세 팝업 — 쓰인 곳 긴 이름 줄바꿈 · 본문 가로 스크롤 없음 · [→] 화살표 가로 가운데 · 단추 잘림 없음', lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true && lay.longH > lay.shortH + 8, JSON.stringify(lay));
   await p.click('.modal .var-use');
   const errs0 = pageErrors.length;
   await recv(p, { type: 'ERROR', message: '선택 실패', op: 'SELECT_NODES' });
@@ -2636,8 +2847,8 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
     await recv(p, PREREQ);
     await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-    await p.click('#btnAddVar');
-    await p.click('.ctx-menu button >> text=텍스트 스타일 만들기…');
+    await goSub(p, 'pick'); // V-F2 뒤 변수 탭 ＋ 입구 없음(VF-D18)
+    await p.click('#makeRail [data-make-step="type"]');
     await p.waitForTimeout(40);
     return p;
   };
@@ -3140,7 +3351,7 @@ async function backHome30(p, libs) {
 }
 
 {
-  // 9v V PR(ia-v4 §4.6 "목록 줄 — V1 뒤" · V-D5 · §4.1 머리 줄 U-b · §8 · B.17) — 줄 모양 · 붙은 칩 · 특수한 경우 · 라이브러리 값 다시 그리기(미루기 · 포커스) · 그룹 · 사이드바 · 글자 · 폭
+  // 9v V-F1(ia-v4 §4.6 "변수 탭 표 — V-F1" · VF-D2d) — 줄 · 칸 모양 · 별칭 알약 · 직접 값 글 · 특수한 경우 · 라이브러리 값 다시 그리기(미루기 · 포커스) · 사이드바 · 글자 · 폭
   const VC = [
     { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' },
     { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }, { modeId: 'd', name: 'Dark' }], defaultModeId: 'l' },
@@ -3173,91 +3384,66 @@ async function backHome30(p, libs) {
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: VC, vars: VV });
   await p.click('#varSide [data-key="side:col:s"]');
-  const rowOf = (id) => p.$eval(`.vt-row[data-id="${id}"]`, (c) => {
-    const r = c.parentElement; const cs = getComputedStyle(c); const rs = getComputedStyle(r);
-    const nm = c.querySelector('.nm'); const t = c.querySelector('.nm .t'); const chip = c.querySelector('.vchip');
-    const al = chip.querySelector('.al'); const vl = chip.querySelector('.vl'); const sw = c.querySelector('.vr-sw'); const mk = c.querySelector('.vr-mk');
-    const R = (e) => e.getBoundingClientRect();
-    return {
-      rowRole: r.getAttribute('role'), rowKey: r.dataset.key ?? null, cellRole: c.getAttribute('role'), cells: r.querySelectorAll('[role=gridcell]').length,
-      h: Math.round(R(r).height), cellH: Math.round(R(c).height), rowBorder: rs.borderBottomWidth, cellBorder: cs.borderBottomWidth, cursor: cs.cursor,
-      nameRight: Math.round(R(nm).right), chipLeft: Math.round(R(chip).left), chipRight: Math.round(R(chip).right), cellRight: Math.round(R(c).right), chipH: Math.round(R(chip).height),
-      nowrap: getComputedStyle(t).whiteSpace === 'nowrap', ellipsis: getComputedStyle(t).textOverflow === 'ellipsis', clipped: t.scrollWidth > t.clientWidth, nameH: Math.round(R(t).height),
-      al: al?.textContent ?? null, vl: vl?.textContent ?? null, vlClipped: vl ? vl.scrollWidth > vl.clientWidth : null,
-      sw: sw ? { bg: sw.style.background, ck: sw.classList.contains('ck'), border: getComputedStyle(sw).borderTopWidth + ' ' + getComputedStyle(sw).borderTopColor, w: Math.round(R(sw).width) } : null,
-      mk: mk ? (mk.dataset.mk === 'hash' && mk.querySelector('svg.ds-ic') ? '#svg' : mk.textContent) : null, aria: c.getAttribute('aria-label'), title: c.title, x: Math.round(R(c).left),
-    };
+  const cellOf = (key) => p.$eval(`[data-key="${key}"]`, (c) => {
+    const sw = c.querySelector('.vf-sw'); const cs = sw ? getComputedStyle(sw) : null;
+    return { pill: !!c.querySelector('.vf-pill'), tx: (c.querySelector('.vf-pill .tx') ?? c.querySelector('.vf-pv'))?.textContent ?? null,
+      sw: cs ? { bg: cs.backgroundColor, w: Math.round(sw.getBoundingClientRect().width), ck: sw.classList.contains('ck') } : null,
+      tb: !!c.querySelector('.vf-tb svg'), title: c.title, aria: c.getAttribute('aria-label'), h: Math.round(c.getBoundingClientRect().height) };
   });
-  const bg = await rowOf('vbg');
-  check('9v 줄 — row 안 gridcell 하나(포커스 · data-key는 gridcell) · 높이 32 · 구분선 없음 · cursor pointer', bg.rowRole === 'row' && bg.rowKey === null && bg.cellRole === 'gridcell' && bg.cells === 1 && bg.h === 32 && bg.cellH === 32 && bg.rowBorder === '0px' && bg.cellBorder === '0px' && bg.cursor === 'pointer', JSON.stringify(bg));
-  check('9v 별칭 줄 — 칩 옅은 칸 "→ gray/0" + 짙은 칸 "#FFFFFF" · 칩 높이 20 · 오른쪽 끝 · 이름 남는 폭(이름 끝 + 4 = 칩 시작)', bg.al === '→ gray/0' && bg.vl === '#FFFFFF' && bg.chipH === 20 && bg.chipRight === bg.cellRight && bg.nameRight + 4 === bg.chipLeft, JSON.stringify(bg));
-  check('9v 동그라미 16 · 테두리 1px #111111', bg.sw?.w === 16 && bg.sw.border === '1px rgb(17, 17, 17)', JSON.stringify(bg.sw));
-  check('9v 별칭 줄 접근성 이름 "{전체 이름}, {값 글}, → {대상 전체 이름}" · 툴팁 "{전체 이름} / → {대상}"', bg.aria === 'color/background/default, #FFFFFF, → color/gray/0' && bg.title === 'color/background/default / → color/gray/0', `${bg.aria} | ${bg.title}`);
-  const lg = await rowOf('vlong');
-  check('9v 긴 이름 — 한 줄(nowrap) · 말줄임 · 줄 높이 32 그대로 · 칩 오른쪽 끝', lg.nowrap && lg.ellipsis && lg.clipped && lg.nameH === 16 && lg.h === 32 && lg.chipRight === lg.cellRight && lg.nameRight + 4 === lg.chipLeft, JSON.stringify(lg));
-  const scr = await rowOf('vscr');
-  const hov = await rowOf('vhov');
-  check('9v 투명도 50% — 짙은 칸 "#101828 50%" 잘림 없음 · 동그라미 바둑판', scr.vl === '#101828 50%' && scr.vlClipped === false && scr.sw.ck, JSON.stringify(scr));
-  check('9v 직접 값 8% — 짙은 칸만 "#101828 8%" · 접근성 이름 값 글(V-P2)', hov.al === null && hov.vl === '#101828 8%' && hov.aria === 'color/background/hover, #101828 8%' && hov.title === 'color/background/hover / #101828 8%', JSON.stringify(hov));
-  const la = await rowOf('vla');
-  const dl = await rowOf('vdl');
-  check('9v libVars에 없는 라이브러리 대상 — 옅은 칸 "→ color/accent"만 · 빈 원 · 접근성 이름 값 없음', la.al === '→ color/accent' && la.vl === null && la.sw.bg === 'transparent' && !la.sw.ck && la.aria === 'color/background/accent, → Brand/color/accent', JSON.stringify(la));
-  check('9v 삭제된 대상 — 옅은 칸 "→ (삭제된 변수)"만 · 빈 원', dl.al === '→ (삭제된 변수)' && dl.vl === null && dl.sw.bg === 'transparent' && dl.aria === 'color/background/legacy, → (삭제된 변수)', JSON.stringify(dl));
-  const np = await rowOf('vnp');
-  check('9v 셀 없음 — 짙은 칸 "—" · 빈 원 · 접근성 이름 "—"', np.al === null && np.vl === '—' && np.sw.bg === 'transparent' && np.aria === 'color/background/pressed, —', JSON.stringify(np));
-  const cg = await rowOf('vcg');
-  const fb = await rowOf('vfb');
-  const dn = await rowOf('vdn');
-  check('9v 색 아닌 줄 — 종류 표시 hash 아이콘 · Aa · ✓ · 짙은 칸 값(별칭은 따라간 값)', cg.mk === '#svg' && cg.al === '→ spacing/16' && cg.vl === '16' && cg.sw === null && fb.mk === 'Aa' && fb.vl === 'Inter' && dn.mk === '✓' && dn.al === null && dn.vl === 'false', JSON.stringify([cg.mk, cg.al, cg.vl, fb.mk, fb.vl, dn.mk, dn.al, dn.vl]));
-  check('9v 색 아닌 별칭 줄 접근성 이름 "spacing/card/gap, 16, → spacing/16"', cg.aria === 'spacing/card/gap, 16, → spacing/16', cg.aria);
-  // 그룹 · 묶음
-  const grp = await p.evaluate(() => {
-    const heads = [...document.querySelectorAll('#varTree > .vt-group')];
+  const geo = await p.evaluate(() => {
     const R = (e) => e.getBoundingClientRect();
-    // 줄 x(머리 x 기준): 안쪽 단이 없는 단 1 그룹은 16, 막대 있는 나무는 21 + 9 × (줄 aria-level − 2)(V-D6 "가로 자리").
-    return heads.map((h, i) => { const cs = getComputedStyle(h); const g = h.nextElementSibling; const row = g?.querySelector('.vt-row'); const lvl = row ? Number(row.parentElement.getAttribute('aria-level')) : 0; const bar = g?.classList.contains('has-bar'); return { h: Math.round(R(h).height), top: cs.borderTopWidth, first: i === 0, pos: cs.position, fs: cs.fontSize, g: g?.getAttribute('role') ?? null, bar, lvl, dx: row ? Math.round(R(row).left - R(h).left) : null, want: bar ? 21 + 9 * (lvl - 2) : 16, pb: g ? getComputedStyle(g).paddingBottom : null }; });
+    const head = document.querySelector('#varTree .vf-head'); const row = document.querySelector('#varTree .vf-r'); const gh = document.querySelector('#varTree .vf-gh');
+    const n = row.querySelector('.vf-n'); const tb = n.querySelector('.vf-tb'); const lk = n.querySelector('.vf-lk');
+    return { head: Math.round(R(head).height), row: Math.round(R(row).height), rowLine: getComputedStyle(row).borderBottomWidth, gh: Math.round(R(gh).height), ghFw: getComputedStyle(gh).fontWeight,
+      tb: [Math.round(R(tb).width), getComputedStyle(tb).borderTopWidth, tb.getAttribute('aria-hidden')], lk: getComputedStyle(lk).display, vline: getComputedStyle(row.querySelector('.vf-v')).borderLeftWidth,
+      grid: document.querySelector('#varTree .vf-tbl').getAttribute('role'), rh: n.getAttribute('role'), ch: head.querySelector('.vf-n').getAttribute('role') };
   });
-  check('9v 그룹 머리 32 · 위 1px 선(맨 위는 없음) · 고정 아님 · 12px · 묶음 role 없음(V-P3) · 줄 x = 머리 x + 16(막대 있는 나무는 21 + 9(n − 1)) · 묶음 아래 16', grp.length >= 2 && grp.every((g) => g.h === 32 && g.top === (g.first ? '0px' : '1px') && g.pos !== 'sticky' && g.fs === '12px' && g.g === null && g.dx === g.want && g.pb === '16px'), JSON.stringify(grp));
-  // Component — 색 아닌 줄
+  check('9v 표 — 열 머리 32 · 줄 40 · 줄 아래 선 · 열 선 · 그룹 머리 44 굵게(VF-D2d) · grid · rowheader · columnheader', geo.head === 32 && geo.row === 40 && geo.rowLine === '1px' && geo.vline === '1px' && geo.gh === 44 && Number(geo.ghFw) >= 600 && geo.grid === 'grid' && geo.rh === 'rowheader' && geo.ch === 'columnheader', JSON.stringify(geo));
+  check('9v 이름 칸 종류 상자 14 · 1px · aria-hidden · 연결 아이콘은 hover 전 숨음', geo.tb[0] === 14 && geo.tb[1] === '1px' && geo.tb[2] === 'true' && geo.lk === 'none', JSON.stringify(geo));
+  await p.hover('.vf-n[data-id="vbg"]');
+  check('9v 이름 칸 hover — 연결 아이콘 보임', (await p.$eval('.vf-n[data-id="vbg"] .vf-lk', (e) => getComputedStyle(e).display)) !== 'none');
+  await p.mouse.move(2, 500);
+  const bg = await cellOf('m:l|vbg');
+  check('9v 별칭 칸 — 테두리 알약 "gray/0"(→ 없음 · 값 없음) · 색 점 12 #FFFFFF', bg.pill && bg.tx === 'gray/0' && bg.sw?.w === 12 && bg.sw.bg === 'rgb(255, 255, 255)', JSON.stringify(bg));
+  check('9v 별칭 칸 툴팁 "Light: → color/gray/0 / #FFFFFF" · 접근성 이름 "default · Light, #FFFFFF, → color/gray/0"', bg.title === 'Light: → color/gray/0 / #FFFFFF' && bg.aria === 'default · Light, #FFFFFF, → color/gray/0', JSON.stringify(bg));
+  const scr = await cellOf('m:l|vscr');
+  check('9v 투명도 50% 대상 — 색 점 바둑판 · 툴팁 "#101828 50%"', scr.sw?.ck && scr.title.endsWith('/ #101828 50%'), JSON.stringify(scr));
+  const hov = await cellOf('m:l|vhov');
+  check('9v 직접 값 8% — 글자만 "101828 8%"(# 없음) · 접근성 이름 "#101828 8%"(V-P2)', !hov.pill && hov.tx === '101828 8%' && hov.aria === 'hover · Light, #101828 8%', JSON.stringify(hov));
+  const la = await cellOf('m:l|vla');
+  check('9v libVars에 없는 라이브러리 대상 — 알약 "color/accent" · 빈 원 · 접근성 이름 값 없음', la.pill && la.tx === 'color/accent' && la.sw?.bg === 'rgba(0, 0, 0, 0)' && la.aria === 'accent · Light, → Brand/color/accent', JSON.stringify(la));
+  const dl = await cellOf('m:l|vdl');
+  check('9v 삭제된 대상 — 알약 "(삭제된 변수)" · 빈 원', dl.pill && dl.tx === '(삭제된 변수)' && dl.sw?.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(dl));
+  const np = await cellOf('m:l|vnp');
+  const npd = await cellOf('m:d|vnp');
+  check('9v 셀 없음 — 글자 "—"만(알약 · 색 점 없음) · 다른 모드 칸은 값', !np.pill && np.tx === '—' && np.sw === null && npd.tx === '53389E', JSON.stringify([np, npd]));
+  const cg = await cellOf('m:l|vcg');
+  check('9v 색 아닌 별칭 — 알약 안 종류 상자 · "spacing/16" · 접근성 이름 "gap · Light, 16, → spacing/16"', cg.pill && cg.tb && cg.tx === 'spacing/16' && cg.aria === 'gap · Light, 16, → spacing/16', JSON.stringify(cg));
+  const dn = await cellOf('m:l|vdn');
+  check('9v 참거짓 직접 값 — 글자 "false"', !dn.pill && dn.tx === 'false', JSON.stringify(dn));
+  const icons = await p.$$eval('#varTree .vf-n', (e) => Object.fromEntries(e.map((x) => [x.dataset.id, !!x.querySelector('.vf-tb svg')])));
+  check('9v 이름 칸마다 종류 상자(색 · 숫자 · 글자 · 참거짓)', ['vbg', 'vcg', 'vfb', 'vdn'].every((id) => icons[id]), JSON.stringify(icons));
+  const long = await p.$eval('.vf-n[data-id="vlong"]', (c) => { const t = c.querySelector('.t'); const s = getComputedStyle(t); return { nowrap: s.whiteSpace, ell: s.textOverflow, cut: t.scrollWidth > t.clientWidth, h: Math.round(c.parentElement.getBoundingClientRect().height) }; });
+  check('9v 긴 이름 — 한 줄 · 말줄임 · 줄 높이 40 그대로', long.nowrap === 'nowrap' && long.ell === 'ellipsis' && long.cut && long.h === 40, JSON.stringify(long));
+  const pillCut = await p.$eval('[data-key="m:l|vlp"] .vf-pill .tx', (e) => getComputedStyle(e).direction);
+  check('9v 알약 앞쪽 말줄임(direction rtl)', pillCut === 'rtl', pillCut);
+  // Component — 모드 1개: 이름 W × 0.45
   await p.click('#varSide [data-key="side:col:c"]');
-  const px = await rowOf('vpx');
-  check('9v Component button/padding-x — # · 짙은 칸 "12"만', px.mk === '#svg' && px.al === null && px.vl === '12', JSON.stringify(px));
-  // Global — 색은 줄마다 하나, 옅은 칸 없음(따라갈 수 없을 때만 — ⓐ)
+  const one = await p.evaluate(() => { const w = document.getElementById('varTree').clientWidth; const n = document.querySelector('#varTree .vf-r .vf-n').getBoundingClientRect().width; return [w, Math.round(n)]; });
+  const px = await cellOf('m:k|vpx');
+  check('9v 모드 1개 — 이름 칸 W × 0.45 · 직접 값 "12"', one[1] === Math.round(one[0] * 0.45) && px.tx === '12', JSON.stringify([one, px]));
+  // Global — 모든 변수가 줄(VF-D5), 별칭이면 컬렉션과 상관없이 알약
   await p.click('#varSide [data-key="side:col:g"]');
-  const gshape = await treeShape(p);
-  check('9v Global — 알약 묶음 → 색 줄마다 하나 · 옅은 칸 없음 · 따라갈 수 없는 별칭만 옅은 칸 + 짙은 칸 숨김(ⓐ)', JSON.stringify(gshape) === JSON.stringify(['[spacing]', '16,24', '[color]', '>[gray]', '0||#FFFFFF', '900||#101828', '900-a50||#101828 50%', 'almost||#101828', 'brand-accent|→ color/accent|-', 'gone|→ (삭제된 변수)|-', '[font-family]', 'Inter']), JSON.stringify(gshape));
-  const gl = await rowOf('vgl');
-  check('9v Global 따라갈 수 없는 별칭 — 빈 원', gl.sw.bg === 'transparent' && !gl.sw.ck, JSON.stringify(gl.sw));
-  const gx = await rowOf('vgx');
-  check('9v 반올림해 100%면 % 없음 · 바둑판 없음', gx.vl === '#101828' && !gx.sw.ck, JSON.stringify(gx));
-  const gap8 = await p.evaluate(() => { const l = document.querySelector('#varTree .vp-line.vp-pill'); const r = document.querySelector('#varTree .vt-group + .vt-grp .vp-line + .vt-r') ?? [...document.querySelectorAll('#varTree .vt-grp')].map((g) => g.querySelector(':scope > .vp-line + .vt-r')).find(Boolean); return { pillGap: getComputedStyle(l).columnGap, pillH: Math.round(l.querySelector('.vp-item').getBoundingClientRect().height), pillFs: getComputedStyle(l.querySelector('.vp-item')).fontSize, lineToRow: r ? Math.round(r.getBoundingClientRect().top - r.previousElementSibling.getBoundingClientRect().bottom) : null }; });
-  check('9v Global 알약 높이 26 · 11.5px · 사이 6', gap8.pillGap === '6px' && gap8.pillH === 26 && gap8.pillFs === '11.5px', JSON.stringify(gap8));
-  // 알약 묶음과 색 줄 사이 8 — 같은 그룹에 둘 다 있는 경우
-  await recv(p, { type: 'VAR_TABLE', collections: VC, vars: [...VV, gv('vgn', 'color/gray/weight', 'FLOAT', { kind: 'number', text: '2' })] });
-  const mix = await p.evaluate(() => { const r = [...document.querySelectorAll('#varTree .vt-grp > .vp-line + .vt-r')][0]; return r ? Math.round(r.getBoundingClientRect().top - r.previousElementSibling.getBoundingClientRect().bottom) : null; });
-  check('9v 같은 그룹 알약 묶음과 색 줄 사이 8', mix === 8, String(mix));
-  await recv(p, { type: 'VAR_TABLE', collections: VC, vars: VV });
-  // 키보드 — 알약 묶음 안은 ← →
-  await p.focus('.vp-item[data-id="vsp16"]');
-  await p.keyboard.press('ArrowRight');
-  const kr = await p.evaluate(() => document.activeElement?.dataset?.id);
-  await p.keyboard.press('ArrowDown');
-  const kd = await p.evaluate(() => document.activeElement?.className);
-  await p.keyboard.press('ArrowDown');
-  const kdi = await p.evaluate(() => document.activeElement?.dataset?.key);
-  await p.keyboard.press('ArrowDown');
-  const kd2 = await p.evaluate(() => document.activeElement?.dataset?.id);
-  check('9v 알약 묶음 안 → · ↓ 그룹 머리(color) · ↓ 안쪽 머리(gray — V-D6) · ↓ 첫 색 줄', kr === 'vsp24' && /vt-group/.test(kd) && kdi === 'g:g|color/gray' && kd2 === 'vg0', JSON.stringify([kr, kd, kdi, kd2]));
-  // 격자 간격 8 · 접근성 이름 V-D3
-  await p.click('#btnVarMore');
-  await p.click('.ctx-menu button >> text=색 격자로 보기');
-  const grid = await p.evaluate(() => { const l = document.querySelector('.vp-line.vp-dot'); return { gap: getComputedStyle(l).columnGap, aria: l.querySelector('[data-id="vga"]').getAttribute('aria-label'), ck: !!l.querySelector('[data-id="vga"] .vp-dot.ck') }; });
-  check('9v 격자 — 간격 8 · 50% 동그라미 바둑판 · 접근성 이름 값 글', grid.gap === '8px' && grid.ck && grid.aria === 'color/gray/900-a50, #101828 50%', JSON.stringify(grid));
-  await p.click('#btnVarMore');
-  await p.click('.ctx-menu button >> text=색 목록으로 보기').catch(() => {});
-  // 사이드바
-  const side = await p.$$eval('#varSide .vs-item', (e) => e.map((x) => { const s = getComputedStyle(x); const b = getComputedStyle(x.querySelector('.vs-badge')); return { sel: x.getAttribute('aria-selected') === 'true', h: Math.round(x.getBoundingClientRect().height), bg: s.backgroundColor, fs: s.fontSize, fw: s.fontWeight, badge: b.backgroundColor, badgeFs: b.fontSize, num: getComputedStyle(x.querySelector('.vs-num')).fontSize }; }));
-  check('9v 사이드바 — 항목 28 · 12px · 고른 항목 배경 #ECECEC · 굵게 · 배지 #111111(10px) · 수 11px', side.every((x) => x.h === 28 && x.fs === '12px' && x.badgeFs === '10px' && x.num === '11px') && side.filter((x) => x.sel).every((x) => x.bg === 'rgb(236, 236, 236)' && x.fw === '600' && x.badge === 'rgb(17, 17, 17)') && side.some((x) => x.sel) && side.filter((x) => !x.sel).every((x) => x.fw === '400'), JSON.stringify(side));
+  const gl = await cellOf('m:m|vgl');
+  check('9v Global 별칭 — 알약(따라갈 수 없음 → 빈 원)', gl.pill && gl.tx === 'color/accent' && gl.sw?.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(gl));
+  const gx = await cellOf('m:m|vgx');
+  check('9v 반올림해 100%면 % 없음 · 바둑판 없음', gx.tx === '101828' && !gx.sw.ck, JSON.stringify(gx));
+  check('9v 알약 · 격자 없음(VF-D5)', (await p.$('.vp-line')) === null && (await p.$('.vp-item')) === null);
+  // 사이드바(VF-D3)
+  const side = await p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => { const s = getComputedStyle(x); const b = getComputedStyle(x.querySelector('.vs-badge')); return { cur: x.classList.contains('cur'), h: Math.round(x.getBoundingClientRect().height), fs: s.fontSize, fw: s.fontWeight, badgeFs: b.fontSize, badgeBg: b.backgroundColor }; }));
+  check('9v 사이드바 컬렉션 줄 — 28 · 12px · 고른 컬렉션 굵게 · 배지 #111111(10px)', side.every((x) => x.h === 28 && x.fs === '12px' && x.badgeFs === '10px') && side.filter((x) => x.cur).every((x) => Number(x.fw) >= 600 && x.badgeBg === 'rgb(17, 17, 17)'), JSON.stringify(side));
+  const selRow = await p.$eval('#varSide [aria-selected="true"]', (x) => ({ bg: getComputedStyle(x).backgroundColor, key: x.dataset.key }));
+  check('9v 사이드바 고른 줄("모든 변수") 배경 #ECECEC', selRow.key === 'side:all:g' && selRow.bg === 'rgb(236, 236, 236)', JSON.stringify(selRow));
   // 11px 아래 글자 0(배지 10px만) · 560 가로 스크롤 0
   const small = await p.evaluate(() => {
     const bad = [];
@@ -3271,67 +3457,68 @@ async function backHome30(p, libs) {
     return { bad, base: getComputedStyle(document.body).fontSize, hs: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
   check('9v 기본 글자 12px · 11px 아래 글자 0(배지 10px만) · 560 가로 스크롤 0', small.base === '12px' && small.bad.length === 0 && small.hs === 0, JSON.stringify(small));
+
   // 라이브러리 값 다시 그리기 — USAGE_RESULT가 오면 새 libVars로(③), 기준이 없어지면(①) · 큰 선택 기준(②)이면 비움
   await p.click('#varSide [data-key="side:col:s"]');
-  const vlOf = (id) => p.$eval(`.vt-row[data-id="${id}"] .vchip`, (c) => [c.querySelector('.al')?.textContent ?? '', c.querySelector('.vl')?.textContent ?? '-'].join('|'));
+  const vlOf = (id) => p.$eval(`[data-key="m:l|${id}"]`, (c) => { const sw = c.querySelector('.vf-sw'); const bg = sw ? getComputedStyle(sw).backgroundColor : ''; const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(bg); return `${c.querySelector('.vf-pill .tx')?.textContent ?? ''}|${m ? '#' + m.slice(1).map((x) => Number(x).toString(16).padStart(2, '0')).join('').toUpperCase() : '-'}`; });
   const usage = async (libs = LIB1) => { const u = (await sent(p, 'SCAN_USAGE')).at(-1); await recv(p, usageResult(u.reqId, { vlp: { places: 1, layers: 1 } }, { libraryVars: libs })); await p.waitForTimeout(30); };
   await recv(p, { ...sel(1, 0), ids: ['v1'] });
   await p.waitForTimeout(450);
   await usage();
-  check('9v USAGE_RESULT 뒤 — libVars의 라이브러리 별칭 짙은 칸 "#7F56D9"(다시 그림)', (await vlOf('vlp')) === '→ color/primary|#7F56D9', await vlOf('vlp'));
+  check('9v USAGE_RESULT 뒤 — libVars의 라이브러리 별칭 색 점 "#7F56D9"(다시 그림)', (await vlOf('vlp')) === 'color/primary|#7F56D9', await vlOf('vlp'));
   await recv(p, { ...sel(1, 0), ids: ['v1'] });
   await p.waitForTimeout(450);
-  check('9v 같은 기준 키로 다시 고름 — 값 그대로', (await vlOf('vlp')) === '→ color/primary|#7F56D9', await vlOf('vlp'));
+  check('9v 같은 기준 키로 다시 고름 — 값 그대로', (await vlOf('vlp')) === 'color/primary|#7F56D9', await vlOf('vlp'));
   await recv(p, { ...sel(0, 0), ids: [] });
   await p.waitForTimeout(30);
-  check('9v 기준이 없어지면 — 라이브러리 별칭 짙은 칸 숨음(옅은 칸만)', (await vlOf('vlp')) === '→ color/primary|-', await vlOf('vlp'));
+  check('9v 기준이 없어지면 — 라이브러리 별칭 색 점 숨음(옅은 칸만)', (await vlOf('vlp')) === 'color/primary|-', await vlOf('vlp'));
   await recv(p, { ...sel(1, 0), ids: ['v2'] });
   await p.waitForTimeout(450);
   await usage();
   await recv(p, { ...sel(1, 0), scanned: 4000, ids: ['big'] });
   await p.waitForTimeout(30);
-  check('9v 큰 선택 기준 — 라이브러리 별칭 짙은 칸 숨음', (await vlOf('vlp')) === '→ color/primary|-', await vlOf('vlp'));
+  check('9v 큰 선택 기준 — 라이브러리 별칭 색 점 숨음', (await vlOf('vlp')) === 'color/primary|-', await vlOf('vlp'));
   // 읽는 새 기준(④)도 먼저 비움
   await recv(p, { ...sel(1, 0), ids: ['v3'] });
   await p.waitForTimeout(450);
   await usage();
   await recv(p, { ...sel(1, 0), ids: ['v4'] });
   await p.waitForTimeout(30);
-  check('9v 읽는 새 기준 — 응답 전 짙은 칸 숨음 · 응답 뒤 다시 보임', (await vlOf('vlp')) === '→ color/primary|-' && (await (async () => { await p.waitForTimeout(450); await usage(); return vlOf('vlp'); })()) === '→ color/primary|#7F56D9', await vlOf('vlp'));
+  check('9v 읽는 새 기준 — 응답 전 색 점 비움 · 응답 뒤 다시 보임', (await vlOf('vlp')) === 'color/primary|-' && (await (async () => { await p.waitForTimeout(450); await usage(); return vlOf('vlp'); })()) === 'color/primary|#7F56D9', await vlOf('vlp'));
   /** 새 기준(libVars 비움) → USAGE_RESULT를 받을 준비. */
   let baseN = 10;
   const freshBase = async () => { await recv(p, { ...sel(1, 0), ids: [`b${baseN++}`] }); await p.waitForTimeout(450); };
   const focusedId = () => p.evaluate(() => document.activeElement?.dataset?.id ?? document.activeElement?.className);
   // 메뉴가 열린 채 USAGE_RESULT → 미룸(그대로) → Esc 뒤 다시 그림 · 포커스 같은 줄
   await freshBase();
-  await rightClick(p, '.vt-row[data-id="vbg"]');
+  await rightClick(p, '.vf-n[data-id="vbg"]');
   await usage();
   const heldMenu = await vlOf('vlp');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(30);
-  check('9v 메뉴 열린 채 USAGE_RESULT — 미룸 · Esc 뒤 다시 그림 · 포커스 같은 줄', heldMenu === '→ color/primary|-' && (await vlOf('vlp')) === '→ color/primary|#7F56D9' && (await focusedId()) === 'vbg', JSON.stringify([heldMenu, await vlOf('vlp'), await focusedId()]));
+  check('9v 메뉴 열린 채 USAGE_RESULT — 미룸 · Esc 뒤 다시 그림 · 포커스 같은 줄', heldMenu === 'color/primary|-' && (await vlOf('vlp')) === 'color/primary|#7F56D9' && (await focusedId()) === 'vbg', JSON.stringify([heldMenu, await vlOf('vlp'), await focusedId()]));
   // 메뉴 → 상세 → 닫기
   await freshBase();
-  await rightClick(p, '.vt-row[data-id="vbg"]');
+  await rightClick(p, '.vf-n[data-id="vbg"]');
   await usage();
   await p.click('.ctx-menu button >> text=상세');
   await p.waitForTimeout(30);
   const heldModal = await vlOf('vlp');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(30);
-  check('9v 메뉴 열린 채 USAGE_RESULT → 상세 → 닫기 — 팝업 동안 미룸 · 닫은 뒤 다시 그림 · 포커스 같은 줄', heldModal === '→ color/primary|-' && (await p.$('.modal')) === null && (await vlOf('vlp')) === '→ color/primary|#7F56D9' && (await focusedId()) === 'vbg', JSON.stringify([heldModal, await vlOf('vlp'), await focusedId()]));
+  check('9v 메뉴 열린 채 USAGE_RESULT → 상세 → 닫기 — 팝업 동안 미룸 · 닫은 뒤 다시 그림 · 포커스 같은 줄', heldModal === 'color/primary|-' && (await p.$('.modal')) === null && (await vlOf('vlp')) === 'color/primary|#7F56D9' && (await focusedId()) === 'vbg', JSON.stringify([heldModal, await vlOf('vlp'), await focusedId()]));
   // 메뉴 → 삭제 → [취소]
   await freshBase();
-  await rightClick(p, '.vt-row[data-id="vbg"]');
+  await rightClick(p, '.vf-n[data-id="vbg"]');
   await usage();
   await p.click('.ctx-menu button >> text=삭제');
   await p.waitForTimeout(30);
   await p.click('.modal button >> text=취소');
   await p.waitForTimeout(30);
-  check('9v 메뉴 열린 채 USAGE_RESULT → 삭제 → [취소] — 다시 그림 · 포커스 같은 줄', (await vlOf('vlp')) === '→ color/primary|#7F56D9' && (await focusedId()) === 'vbg', JSON.stringify([await vlOf('vlp'), await focusedId()]));
+  check('9v 메뉴 열린 채 USAGE_RESULT → 삭제 → [취소] — 다시 그림 · 포커스 같은 줄', (await vlOf('vlp')) === 'color/primary|#7F56D9' && (await focusedId()) === 'vbg', JSON.stringify([await vlOf('vlp'), await focusedId()]));
   // 메뉴 → 삭제 → [삭제] → 다음 줄
   await freshBase();
-  await rightClick(p, '.vt-row[data-id="vbg"]');
+  await rightClick(p, '.vf-n[data-id="vbg"]');
   await usage();
   await p.click('.ctx-menu button >> text=삭제');
   await p.waitForTimeout(30);
@@ -3346,10 +3533,10 @@ async function backHome30(p, libs) {
   // USAGE_RESULT가 온 뒤 우클릭 → Esc · 복제 · 삭제 → [취소] 각각 포커스 같은 줄
   await freshBase();
   await usage();
-  await rightClick(p, '.vt-row[data-id="vscr"]');
+  await rightClick(p, '.vf-n[data-id="vscr"]');
   await p.keyboard.press('Escape');
   const f1 = await focusedId();
-  await rightClick(p, '.vt-row[data-id="vscr"]');
+  await rightClick(p, '.vf-n[data-id="vscr"]');
   await p.click('.ctx-menu button >> text=복제');
   await p.waitForTimeout(30);
   const f2 = await focusedId();
@@ -3357,7 +3544,7 @@ async function backHome30(p, libs) {
   await recv(p, { type: 'VARIABLE_DUPLICATED', reqId: dup.reqId, newId: 'vscr-copy-none' });
   await p.waitForTimeout(20);
   await p.keyboard.press('Escape').catch(() => {});
-  await rightClick(p, '.vt-row[data-id="vscr"]');
+  await rightClick(p, '.vf-n[data-id="vscr"]');
   await p.click('.ctx-menu button >> text=삭제');
   await p.click('.modal button >> text=취소');
   await p.waitForTimeout(30);
@@ -3370,20 +3557,20 @@ async function backHome30(p, libs) {
   for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowDown');
   const tabbed = await focusedId();
   await usage();
-  check('9v Tab · 화살표로 온 줄 포커스 — 다시 그린 뒤 같은 줄', !!tabbed && (await focusedId()) === tabbed && (await vlOf('vlp')) === '→ color/primary|#7F56D9', JSON.stringify([tabbed, await focusedId()]));
+  check('9v Tab · 화살표로 온 줄 포커스 — 다시 그린 뒤 같은 줄', !!tabbed && (await focusedId()) === tabbed && (await vlOf('vlp')) === 'color/primary|#7F56D9', JSON.stringify([tabbed, await focusedId()]));
   // 메뉴 열린 채 USAGE_RESULT → 다른 줄 클릭 → 그 변수로 APPLY_VARIABLE 한 번, 그 뒤 다시 그림
   await freshBase();
-  await rightClick(p, '.vt-row[data-id="vbg"]');
+  await rightClick(p, '.vf-n[data-id="vbg"]');
   await usage();
   const nApply = (await sent(p, 'APPLY_VARIABLE')).length;
-  await p.click('.vt-row[data-id="vhov"]');
+  await p.click('.vf-n[data-id="vhov"]');
   await p.waitForTimeout(40);
   const ap9 = await sent(p, 'APPLY_VARIABLE');
-  check('9v 메뉴 열린 채 USAGE_RESULT → 다른 줄 클릭 — APPLY_VARIABLE 한 번(그 변수) · 다시 그림', ap9.length === nApply + 1 && ap9.at(-1).id === 'vhov' && (await vlOf('vlp')) === '→ color/primary|#7F56D9', JSON.stringify([ap9.length - nApply, ap9.at(-1)?.id, await vlOf('vlp')]));
+  check('9v 메뉴 열린 채 USAGE_RESULT → 다른 줄 클릭 — APPLY_VARIABLE 한 번(그 변수) · 다시 그림', ap9.length === nApply + 1 && ap9.at(-1).id === 'vhov' && (await vlOf('vlp')) === 'color/primary|#7F56D9', JSON.stringify([ap9.length - nApply, ap9.at(-1)?.id, await vlOf('vlp')]));
   await recv(p, { type: 'VARIABLE_APPLIED', reqId: ap9.at(-1).reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'color/background/hover' });
   // 포인터 눌림 동안 미룸 — 끌어서 바깥에서 뗌 · 우클릭 뒤에도 다시 그림
   await freshBase();
-  const box = await p.$eval('.vt-row[data-id="vhov"]', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10 }; });
+  const box = await p.$eval('.vf-n[data-id="vhov"]', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10 }; });
   await p.mouse.move(box.x, box.y);
   await p.mouse.down();
   await usage();
@@ -3391,7 +3578,7 @@ async function backHome30(p, libs) {
   await p.mouse.move(box.x, 4, { steps: 3 });
   await p.mouse.up();
   await p.waitForTimeout(30);
-  check('9v 포인터 눌림 동안 미룸 · 끌어서 바깥에서 뗀 뒤 다시 그림', heldPtr === '→ color/primary|-' && (await vlOf('vlp')) === '→ color/primary|#7F56D9', JSON.stringify([heldPtr, await vlOf('vlp')]));
+  check('9v 포인터 눌림 동안 미룸 · 끌어서 바깥에서 뗀 뒤 다시 그림', heldPtr === 'color/primary|-' && (await vlOf('vlp')) === 'color/primary|#7F56D9', JSON.stringify([heldPtr, await vlOf('vlp')]));
   await freshBase();
   await p.mouse.move(box.x, box.y);
   await p.mouse.down({ button: 'right' });
@@ -3401,7 +3588,7 @@ async function backHome30(p, libs) {
   await p.waitForTimeout(30);
   await p.keyboard.press('Escape');
   await p.waitForTimeout(30);
-  check('9v 우클릭(누름 동안 미룸) 뒤 다시 그림', heldR === '→ color/primary|-' && (await vlOf('vlp')) === '→ color/primary|#7F56D9', JSON.stringify([heldR, await vlOf('vlp')]));
+  check('9v 우클릭(누름 동안 미룸) 뒤 다시 그림', heldR === 'color/primary|-' && (await vlOf('vlp')) === 'color/primary|#7F56D9', JSON.stringify([heldR, await vlOf('vlp')]));
   check('9v 카드 안 카드 0(변수 탭)', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await p.close();
 }
@@ -3424,225 +3611,263 @@ async function backHome30(p, libs) {
 }
 
 {
-  // 9d V-D6(ia-v4 §4.6 "그룹 — 경로 마디마다 머리(V-D6)" · V-P3–V-P9 · §4.8 · B.17 "V-D6 추가 구현") — 단 나누기 · 단마다 접기 · 세로 선 · 가로 자리 · 접근성 · 키보드 · 포커스 · 검색
-  const DC = [
-    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' },
-    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }, { modeId: 'd', name: 'Dark' }], defaultModeId: 'l' },
+  // V-F1(ia-v4 §4.6 "변수 탭 표 — V-F1" · B.49) — 모드 열 · 열 폭 · 가로 스크롤 · 따라가기 모드 · 그룹 거름 · 칸 편집 창(저장 · 잠금 · 결과 · 닫힘 · 미룸)
+  const FC = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'gl', name: 'Light' }, { modeId: 'gd', name: 'Dark' }], defaultModeId: 'gl' },
+    { id: 'p', name: 'Prim', tier: 1, modes: [{ modeId: 'pm', name: 'Mode 1' }], defaultModeId: 'pm' },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'sl', name: 'Light' }, { modeId: 'sd', name: 'Dark' }, { modeId: 'sh', name: 'HC' }], defaultModeId: 'sl' },
+    { id: 'b', name: 'Brand', tier: 3, modes: [{ modeId: 'b1', name: 'A' }, { modeId: 'b2', name: 'B' }, { modeId: 'b3', name: 'C' }, { modeId: 'b4', name: 'D' }], defaultModeId: 'b1' },
   ];
-  const Cc = (hex) => ({ kind: 'color', hex });
-  const Al = (aliasId, aliasName) => ({ kind: 'alias', aliasId, aliasName });
-  const gv = (id, name, type, cell, scopes = []) => ({ id, name, collectionId: 'g', type, values: { m: cell }, scopes, description: '' });
-  const sv = (id, name, type, cell, scopes = []) => ({ id, name, collectionId: 's', type, values: { l: cell, d: cell }, scopes, description: '' });
-  const DV = [
-    gv('dsp16', 'spacing/16', 'FLOAT', { kind: 'number', text: '16' }, ['GAP']), gv('dsp24', 'spacing/24', 'FLOAT', { kind: 'number', text: '24' }, ['GAP']),
-    gv('dg0', 'color/gray/0', 'COLOR', Cc('#FFFFFF')), gv('dg9', 'color/gray/900', 'COLOR', Cc('#101828')),
-    gv('db5', 'color/blue/500', 'COLOR', Cc('#2E90FA')), gv('db6', 'color/blue/600', 'COLOR', Cc('#1570EF')),
-    gv('dff', 'font-family/base', 'STRING', { kind: 'string', text: 'Inter' }, ['FONT_FAMILY']),
-    sv('dcv', 'canvas', 'COLOR', Al('dg0', 'color/gray/0')),
-    sv('dsu', 'color/surface', 'COLOR', Al('dg0', 'color/gray/0')),
-    sv('dbd', 'color/background/default', 'COLOR', Al('dg0', 'color/gray/0')), sv('dbs', 'color/background/subtle', 'COLOR', Al('dg9', 'color/gray/900')),
-    sv('dtd', 'color/text/default', 'COLOR', Al('dg9', 'color/gray/900')),
-    sv('dhd', 'color/brand/primary/hover/default', 'COLOR', Al('dg0', 'color/gray/0')),
-    sv('dhs', 'color/brand/primary/hover/strong-emphasis-on-inverse-dark-surface-pressed', 'COLOR', Al('db6', 'color/blue/600')),
-    sv('ddp', 'a/b/c/d/e/f/deep', 'COLOR', Al('db6', 'color/blue/600')),
-    sv('dcg', 'spacing/card/gap', 'FLOAT', Al('dsp16', 'spacing/16'), ['GAP']),
-    sv('drc', 'radius/card', 'FLOAT', { kind: 'number', text: '8' }, ['CORNER_RADIUS']),
+  const C = (hex) => ({ kind: 'color', hex });
+  const A = (id, name) => ({ kind: 'alias', aliasId: id, aliasName: name });
+  const FV = [
+    { id: 'gx', name: 'color/x', collectionId: 'g', type: 'COLOR', values: { gl: C('#ffffff'), gd: C('#111111') }, scopes: [], description: '' },
+    { id: 'px', name: 'color/p', collectionId: 'p', type: 'COLOR', values: { pm: C('#2e90fa') }, scopes: [], description: '' },
+    { id: 'n4', name: 'space/4', collectionId: 'p', type: 'FLOAT', values: { pm: { kind: 'number', text: '16' } }, scopes: ['GAP'], description: '' },
+    { id: 'fl', name: 'flag/beta', collectionId: 'p', type: 'BOOLEAN', values: { pm: { kind: 'bool', text: 'true' } }, scopes: [], description: '' },
+    { id: 'nx', name: 'size/x', collectionId: 'p', type: 'FLOAT', values: { pm: { kind: 'number', text: '8' } }, scopes: [], description: '' },
+    { id: 'sa', name: 'color/bg/a', collectionId: 's', type: 'COLOR', values: { sl: A('gx', 'color/x'), sd: A('gx', 'color/x'), sh: A('px', 'color/p') }, scopes: [], description: '' },
+    { id: 'sb', name: 'color/bgx/b', collectionId: 's', type: 'COLOR', values: { sl: C('#aaaaaa'), sd: C('#bbbbbb'), sh: C('#cccccc') }, scopes: [], description: '' },
+    { id: 'sc', name: 'color/bg/deep/c', collectionId: 's', type: 'COLOR', values: { sl: C('#010101'), sd: C('#020202'), sh: C('#030303') }, scopes: [], description: '' },
+    { id: 'ba', name: 'color/brand', collectionId: 'b', type: 'COLOR', values: { b1: A('gx', 'color/x'), b2: A('gx', 'color/x'), b3: A('gx', 'color/x'), b4: A('gx', 'color/x') }, scopes: [], description: '' },
   ];
   const p = await open(560, 'variables');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
   await recv(p, PREREQ);
-  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
+  await recv(p, { type: 'VAR_TABLE', collections: FC, vars: FV });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(30);
+  // 열 폭 — 3모드(W 392 → 이름 112 · 값 93.3, 스크롤 없음)
+  const w3 = await p.evaluate(() => { const r = document.querySelector('#varTree .vf-r'); const W = (e) => Math.round(e.getBoundingClientRect().width * 10) / 10; return { W: document.getElementById('varTree').clientWidth, n: W(r.querySelector('.vf-n')), v: W(r.querySelector('.vf-v')), scroll: document.querySelector('#varTree .vf-tbl').classList.contains('scroll') }; });
+  check('V-F1 3모드 — 이름 112 · 값 (W − 112) ÷ 3 · 가로 스크롤 없음', w3.n === 112 && Math.abs(w3.v - (w3.W - 112) / 3) < 0.6 && !w3.scroll, JSON.stringify(w3));
+  // 따라가기 모드 — Dark 열 → 대상의 Dark · 다른 컬렉션에 같은 이름 모드가 없으면 기본
+  const swOf = (key) => p.$eval(`[data-key="${key}"] .vf-sw`, (e) => getComputedStyle(e).backgroundColor);
+  check('V-F1 따라가기 모드 — Light 열 #ffffff · Dark 열 #111111 · HC 열(같은 이름 없음) Prim 기본 #2e90fa', (await swOf('m:sl|sa')) === 'rgb(255, 255, 255)' && (await swOf('m:sd|sa')) === 'rgb(17, 17, 17)' && (await swOf('m:sh|sa')) === 'rgb(46, 144, 250)', JSON.stringify([await swOf('m:sl|sa'), await swOf('m:sd|sa'), await swOf('m:sh|sa')]));
+  // 그룹 거름 — 마디 단위(color/bg는 color/bgx를 들이지 않음) · 안쪽 단 함께 펴짐 · 바로 든 변수 없는 중간 단은 머리 없음
+  await p.click('#varSide [data-key="side:grp:s|color"]');
+  await p.waitForTimeout(20);
+  check('V-F1 그룹 "color" 고름 — 펴짐(aria-expanded) · 중간 단 color는 표에 머리 없음', (await p.getAttribute('#varSide [data-key="side:grp:s|color"]', 'aria-expanded')) === 'true' && JSON.stringify(await treeShape(p)) === JSON.stringify(['[color/bg]', 'a|@color/x|@color/x|@color/p', '[color/bg/deep]', 'c|010101|020202|030303', '[color/bgx]', 'b|AAAAAA|BBBBBB|CCCCCC']), JSON.stringify(await treeShape(p)));
+  await p.click('#varSide [data-key="side:grp:s|color/bg"]');
+  await p.waitForTimeout(20);
+  check('V-F1 그룹 "color/bg" — 마디 단위(color/bgx 빠짐) · 아래 단(deep) 포함', JSON.stringify(await treeShape(p)) === JSON.stringify(['[color/bg]', 'a|@color/x|@color/x|@color/p', '[color/bg/deep]', 'c|010101|020202|030303']), JSON.stringify(await treeShape(p)));
+  // 컬렉션을 바꾸면 "모든 변수"(VF-P2) · VF-P1 · 다시 고르면 안쪽 펼침 되살아남
   await p.click('#varSide [data-key="side:col:g"]');
-  const heads = () => p.$$eval('#varTree .vt-group', (e) => e.map((h) => [h.dataset.key, h.getAttribute('aria-level'), h.getAttribute('aria-expanded'), h.title]));
-  const act = () => p.evaluate(() => document.activeElement?.dataset?.key ?? document.activeElement?.id ?? null);
-  const stop = () => p.evaluate(() => document.querySelector('#varTree [tabindex="0"]')?.dataset?.key ?? null);
-  const clickHead = (k) => p.click(`#varTree .vt-group[data-key="g:${k.includes('|') ? k : `g|${k}`}"]`);
-  const more = async (label) => { await p.click('#btnVarMore'); await p.click(`.ctx-menu button >> text=${label}`); };
-  /** 자리 재기 — 오른쪽 목록 왼쪽 끝 0 기준. 선(::before)이 있는 묶음 · 머리 · 줄 · 알약 묶음. */
-  const geo = () => p.evaluate(() => {
-    const T = document.getElementById('varTree').getBoundingClientRect();
-    const X = (v) => Math.round((v - T.left) * 10) / 10;
-    const border = getComputedStyle(document.documentElement).getPropertyValue('--color-border-default').trim();
-    const probe = document.createElement('i'); probe.style.background = border; document.body.appendChild(probe); const borderRgb = getComputedStyle(probe).backgroundColor; probe.remove();
-    const grps = [...document.querySelectorAll('#varTree .vt-grp')].map((g) => {
-      const s = getComputedStyle(g, '::before'); const r = g.getBoundingClientRect();
-      const kids = [...g.children]; const head = g.previousElementSibling;
-      const has = s.content !== 'none' && s.content !== 'normal';
-      const contentH = kids.length ? kids.at(-1).getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top : 0;
-      return { key: head?.classList.contains('vt-group') ? head.dataset.key : 'top', cls: g.className, role: g.getAttribute('role'), bar: has,
-        x: has ? X(r.left + parseFloat(s.left)) : null, w: has ? parseFloat(s.width) : null, h: has ? Math.round(r.height - parseFloat(s.top) - parseFloat(s.bottom)) : null,
-        contentH: Math.round(contentH), bg: has ? s.backgroundColor : null, bw: has ? s.borderTopWidth + ' ' + s.borderLeftWidth : null, radius: has ? s.borderTopLeftRadius : null, borderRgb };
-    });
-    const hs = [...document.querySelectorAll('#varTree .vt-group')].map((h) => { const cs = getComputedStyle(h); const r = h.getBoundingClientRect(); return { key: h.dataset.key, x: X(r.left), tw: X(h.querySelector('.tw').getBoundingClientRect().left), right: X(r.right), h: Math.round(r.height), bt: cs.borderTopWidth, pl: cs.paddingLeft }; });
-    const rows = Object.fromEntries([...document.querySelectorAll('#varTree .vt-row')].map((c) => { const r = c.getBoundingClientRect(); const t = c.querySelector('.nm .t'); return [c.dataset.id, { x: X(r.left), w: Math.round(r.width * 10) / 10, right: X(r.right), lvl: c.parentElement.getAttribute('aria-level'), name: Math.round(c.querySelector('.nm').getBoundingClientRect().width * 10) / 10, clipped: t.scrollWidth > t.clientWidth }]; }));
-    const lines = [...document.querySelectorAll('#varTree .vp-line')].map((l) => ({ first: l.querySelector('.vp-item')?.dataset.id, x: X(l.getBoundingClientRect().left), lvl: l.getAttribute('aria-level') }));
-    return { grps, hs, rows, lines, hscroll: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  await p.waitForTimeout(20);
+  check('V-F1 컬렉션 바꿈 → "모든 변수" · 앞 컬렉션 접힘(VF-P1)', (await sideAria(p)) === 'side:all:g' && (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'false');
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(20);
+  check('V-F1 다시 고름 → 그룹은 "모든 변수"(VF-P2) · 안쪽 펼침(color) 되살아남', (await sideAria(p)) === 'side:all:s' && (await p.getAttribute('#varSide [data-key="side:grp:s|color"]', 'aria-expanded')) === 'true');
+  // [▸] 누름 = 펴고 접기만(고르지 않음)
+  await p.click('#varSide [data-key="side:grp:s|color"] .vs-chev');
+  await p.waitForTimeout(20);
+  check('V-F1 [▸/▾] 누름 = 접기만 · 고른 줄 그대로', (await p.getAttribute('#varSide [data-key="side:grp:s|color"]', 'aria-expanded')) === 'false' && (await sideAria(p)) === 'side:all:s');
+  // 4모드 — 88씩 가로 스크롤 · 이름 칸 고정 · 열 머리가 따라감
+  await p.click('#varSide [data-key="side:col:b"]');
+  await p.waitForTimeout(30);
+  const sc = await p.evaluate(async () => {
+    const body = document.querySelector('#varTree .vf-body'); const ms = document.querySelector('#varTree .vf-head .vf-ms');
+    const v = document.querySelector('#varTree .vf-r .vf-v');
+    body.scrollLeft = 50; body.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => requestAnimationFrame(r));
+    const n = document.querySelector('#varTree .vf-r .vf-n');
+    return { scroll: document.querySelector('#varTree .vf-tbl').classList.contains('scroll'), v: Math.round(v.getBoundingClientRect().width), left: body.scrollLeft, tf: ms.style.transform, nPos: getComputedStyle(n).position, nX: Math.round(n.getBoundingClientRect().left - body.getBoundingClientRect().left), hs: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
-  const G = (g, key) => g.grps.find((x) => x.key === key);
-  const H = (g, key) => g.hs.find((x) => x.key === key);
-
-  // 단 나누기 · 순서 · 키 · 툴팁(V-P7 · V-P8)
-  const gs = await treeShape(p);
-  check('9d Global — 경로 마디마다 머리(color › gray · blue) · 단 안 바로 든 변수 → 아래 단 · 종류 순서', JSON.stringify(gs) === JSON.stringify(['[spacing]', '16,24', '[color]', '>[gray]', '0||#FFFFFF', '900||#101828', '>[blue]', '500||#2E90FA', '600||#1570EF', '[font-family]', 'Inter']), JSON.stringify(gs));
-  const gh = await heads();
-  check('9d 접기 키 `{컬렉션 id}|{그 단까지의 경로}` · aria-level 단 · 머리 툴팁 경로 전체(V-P8)', JSON.stringify(gh) === JSON.stringify([['g:g|spacing', '1', 'true', 'spacing'], ['g:g|color', '1', 'true', 'color'], ['g:g|color/gray', '2', 'true', 'color/gray'], ['g:g|color/blue', '2', 'true', 'color/blue'], ['g:g|font-family', '1', 'true', 'font-family']]), JSON.stringify(gh));
-  check('9d 머리 글은 마디 하나(V-P8)', JSON.stringify(await p.$$eval('#varTree .vt-group .lb', (e) => e.map((x) => x.textContent))) === JSON.stringify(['spacing', 'color', 'gray', 'blue', 'font-family']));
-  // 접근성(V-P3)
-  const aria = await p.evaluate(() => ({ role: document.getElementById('varTree').getAttribute('role'), grpRoles: [...document.querySelectorAll('#varTree .vt-grp')].map((g) => g.getAttribute('role')), row: document.querySelector('.vt-row[data-id="dg0"]').parentElement.getAttribute('aria-level'), pill: document.querySelector('.vp-item[data-id="dsp16"]').closest('.vp-line').getAttribute('aria-level'), ff: document.querySelector('.vp-item[data-id="dff"]').closest('.vp-line').getAttribute('aria-level') }));
-  check('9d #varTree treegrid · 단 묶음 role 없음 · aria-level 줄 = 단 + 1 · 알약 묶음 = 단 + 1', aria.role === 'treegrid' && aria.grpRoles.every((r) => r === null) && aria.row === '3' && aria.pill === '2' && aria.ff === '2', JSON.stringify(aria));
-  // 가로 자리 · 세로 선(Global)
-  let g = await geo();
-  const brd = g.grps[0].borderRgb;
-  const sp = G(g, 'g:g|spacing'); const co = G(g, 'g:g|color'); const gr = G(g, 'g:g|color/gray'); const bl = G(g, 'g:g|color/blue');
-  check('9d 안쪽 단 없는 단 1 그룹(spacing · font-family) — 선 0 · 알약 x 16', !sp.bar && !G(g, 'g:g|font-family').bar && g.lines.find((l) => l.first === 'dsp16').x === 16 && g.lines.find((l) => l.first === 'dff').x === 16, JSON.stringify([sp, g.lines]));
-  check('9d 안쪽 단 있는 나무 — 모든 단에 선(color · gray · blue)', co.bar && gr.bar && bl.bar, JSON.stringify([co, gr, bl]));
-  check('9d 선 — 폭 1 · 배경 --border · 테두리 0 · 반경 0', [co, gr, bl].every((x) => x.w === 1 && x.bg === brd && x.bw === '0px 0px' && x.radius === '0px'), JSON.stringify([co, gr, bl, brd]));
-  check('9d 선 x 12(단 1) · 21(단 2) · 선 → 다음 선 8 · 선 → 줄 8', co.x === 12 && gr.x === 21 && bl.x === 21 && gr.x - (co.x + 1) === 8 && g.rows.dg0.x - (gr.x + 1) === 8, JSON.stringify([co.x, gr.x, bl.x, g.rows.dg0.x]));
-  check('9d 선 길이 = 내용 높이 − 16', [co, gr, bl].every((x) => x.h === x.contentH - 16), JSON.stringify([co, gr, bl].map((x) => [x.key, x.h, x.contentH])));
-  check('9d 단 2 줄 x 30 · 오른쪽 끝 400 · 폭 370 · aria-level 3', g.rows.dg0.x === 30 && g.rows.dg0.right === 400 && g.rows.dg0.w === 370 && g.rows.db6.x === 30 && g.rows.dg0.lvl === '3', JSON.stringify(g.rows.dg0));
-  const ih = H(g, 'g:g|color/gray');
-  check('9d 안쪽 머리 32 · 위 선 0 · 왼쪽 여백 0 · x 21(▾ 칸 왼쪽 끝 = 단 2 선 x) · 오른쪽 끝 400', ih.h === 32 && ih.bt === '0px' && ih.pl === '0px' && ih.x === 21 && ih.tw === 21 && ih.right === 400, JSON.stringify(ih));
-  check('9d 단 1 머리 ▾ 칸 x 8 · 위 1px 선(맨 위 머리는 0)', H(g, 'g:g|color').tw === 8 && H(g, 'g:g|color').bt === '1px' && H(g, 'g:g|spacing').bt === '0px', JSON.stringify(g.hs));
-  // 단마다 따로 접기
-  await clickHead('color/gray');
-  let sh = await treeShape(p);
-  g = await geo();
-  check('9d gray 접음 → gray 아래만 숨음 · blue 그대로 · color 선 그대로', JSON.stringify(sh) === JSON.stringify(['[spacing]', '16,24', '[color]', '>[gray]', '>[blue]', '500||#2E90FA', '600||#1570EF', '[font-family]', 'Inter']) && G(g, 'g:g|color').bar, JSON.stringify(sh));
-  await clickHead('color/blue');
-  g = await geo();
-  check('9d gray · blue 모두 접어도 color 선 그대로(나무 모양으로 정함) · 길이 = 내용 높이 − 16', G(g, 'g:g|color').bar && G(g, 'g:g|color').h === G(g, 'g:g|color').contentH - 16, JSON.stringify(G(g, 'g:g|color')));
-  await clickHead('color/blue');
-  await clickHead('color');
-  sh = await treeShape(p);
-  check('9d color 접음 → gray · blue 머리와 줄 모두 숨음', JSON.stringify(sh) === JSON.stringify(['[spacing]', '16,24', '[color]', '[font-family]', 'Inter']), JSON.stringify(sh));
-  await clickHead('color');
-  check('9d color 폄 → gray는 접힌 채 · blue는 펴진 채', JSON.stringify((await heads()).map((h) => h[2])) === JSON.stringify(['true', 'true', 'false', 'true', 'true']), JSON.stringify(await heads()));
-  await clickHead('color/gray');
-  // ⋯ 모두 접기 → 단 1 머리만 · 하나 펴면 아래 단 접힌 채
-  await more('사이드바 모두 접기');
-  check('9d ⋯ 모두 접기 → 단 1 머리만', JSON.stringify(await heads()) === JSON.stringify([['g:g|spacing', '1', 'false', 'spacing'], ['g:g|color', '1', 'false', 'color'], ['g:g|font-family', '1', 'false', 'font-family']]), JSON.stringify(await heads()));
-  await clickHead('color');
-  check('9d 하나 펴면 아래 단은 접힌 채', JSON.stringify((await heads()).map((h) => [h[0], h[2]])) === JSON.stringify([['g:g|spacing', 'false'], ['g:g|color', 'true'], ['g:g|color/gray', 'false'], ['g:g|color/blue', 'false'], ['g:g|font-family', 'false']]), JSON.stringify(await heads()));
-  await more('사이드바 모두 펼치기');
-  // 키보드(V-P4)
-  await p.focus('#varTree .vt-group[data-key="g:g|color"]');
-  await p.keyboard.press('ArrowLeft');
-  const k1 = [await act(), (await heads())[1][2]];
-  await p.keyboard.press('ArrowRight');
-  const k2 = [await act(), (await heads())[1][2]];
-  await p.keyboard.press('ArrowRight');
-  const k3 = await act();
-  check('9d 머리 ← 접기 · → 펴기 · 펴 있으면 → 내용 첫 줄(안쪽 머리)', k1[0] === 'g:g|color' && k1[1] === 'false' && k2[0] === 'g:g|color' && k2[1] === 'true' && k3 === 'g:g|color/gray', JSON.stringify([k1, k2, k3]));
-  await p.keyboard.press('ArrowLeft');
-  const k4 = [await act(), (await heads())[2][2]];
-  await p.keyboard.press('ArrowLeft');
-  const k5 = await act();
-  check('9d 안쪽 머리 ← 접기 · 접혔으면 ← 윗단 머리', k4[0] === 'g:g|color/gray' && k4[1] === 'false' && k5 === 'g:g|color', JSON.stringify([k4, k5]));
-  await p.keyboard.press('ArrowLeft');
-  await p.keyboard.press('ArrowLeft');
-  check('9d 접힌 단 1 머리 ← 그대로', (await act()) === 'g:g|color');
-  await p.keyboard.press('ArrowRight');
-  await p.keyboard.press('ArrowDown');
-  await p.keyboard.press('ArrowRight');
-  await p.keyboard.press('ArrowRight');
-  const k6 = await act();
-  await p.keyboard.press('ArrowLeft');
-  const k7 = await act();
-  check('9d 줄 ← = 담은 머리(gray)', k6 === 'v:dg0' && k7 === 'g:g|color/gray', JSON.stringify([k6, k7]));
-  await p.keyboard.press('ArrowUp');
-  const u1 = await act();
-  const seq = [];
-  for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowDown'); seq.push(await act()); }
-  check('9d ↑ ↓ 모든 단 머리를 한 줄로(gray ↑ color · ↓ gray · 0 · 900 · blue)', u1 === 'g:g|color' && JSON.stringify(seq) === JSON.stringify(['g:g|color/gray', 'v:dg0', 'v:dg9', 'g:g|color/blue']), JSON.stringify([u1, seq]));
-  await p.focus('.vp-item[data-id="dsp24"]');
-  await p.keyboard.press('ArrowLeft');
-  const pk1 = await act();
-  await p.keyboard.press('ArrowLeft');
-  const pk2 = await act();
-  check('9d 알약 묶음 ← 앞 알약 · 첫 항목 ← 담은 머리', pk1 === 'v:dsp16' && pk2 === 'g:g|spacing', JSON.stringify([pk1, pk2]));
-  // 포커스(V-P5) — 이름이 바뀌어 접힌 단 아래로 감 → 보이는 가장 바깥의 접힌 윗단 머리
-  await clickHead('color/blue');
-  await p.focus('.vt-row[data-id="dg0"]');
-  await p.keyboard.press('ArrowDown');
-  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV.map((v) => (v.id === 'dg9' ? { ...v, name: 'color/blue/900' } : v)) });
-  check('9d VAR_TABLE로 접힌 단 아래로 감 → 포커스 · 정지점이 접힌 blue 머리', (await act()) === 'g:g|color/blue' && (await stop()) === 'g:g|color/blue', JSON.stringify([await act(), await stop()]));
-  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
-  await clickHead('color/blue');
-  // ⋯ 모두 접기에 포커스 줄이 숨음 → 정지점이 보이는 가장 바깥의 접힌 윗단 머리(color)
-  await p.focus('.vt-row[data-id="dg0"]');
-  await p.keyboard.press('ArrowDown');
-  await more('사이드바 모두 접기');
-  check('9d ⋯ 모두 접기로 포커스 줄이 숨음 → 정지점 = 보이는 가장 바깥의 접힌 윗단 머리(color)', (await stop()) === 'g:g|color', String(await stop()));
-  // 상세에서 접힌 단 아래로 이름 고침 → 닫기 → 포커스가 접힌 윗단 머리(§4.8)
-  await more('사이드바 모두 펼치기');
-  await clickHead('color/blue');
-  await p.focus('.vt-row[data-id="dg9"]');
-  await p.keyboard.press('Enter');
-  await p.fill('.modal input[aria-label="이름(전체 경로)"]', 'color/blue/900');
-  await p.click('.modal .m-foot button.primary');
-  const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
-  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up.reqId, ok: true, applied: ['name'] });
-  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV.map((v) => (v.id === 'dg9' ? { ...v, name: 'color/blue/900' } : v)) });
-  await p.click('.modal .m-foot button:not(.primary)');
-  check('9d 상세 — 접힌 단 아래로 이름 고침 → 닫기 → 포커스 접힌 blue 머리 · 상태 줄 "지금 목록에 보이지 않아요"', (await act()) === 'g:g|color/blue' && (await toastText(p)) === 'color/blue/900은 지금 목록에 보이지 않아요', JSON.stringify([await act(), await toastText(p)]));
-  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
-  // 새 변수 뒤 모든 윗단 펴짐
-  await more('사이드바 모두 접기');
-  await p.click('#btnAddVar');
-  await p.click('.ctx-menu button >> text=새 변수');
-  await p.fill('.modal .ed-field input >> nth=0', 'color/gray/weight');
-  await p.fill('.modal .ed-field input >> nth=1', '2');
-  await p.click('.modal button >> text=만들기');
-  const cv = (await sent(p, 'CREATE_VARIABLE')).at(-1);
-  await recv(p, { type: 'VARIABLE_CREATED', reqId: cv.reqId, id: 'dnew' });
-  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: [...DV, gv('dnew', 'color/gray/weight', 'FLOAT', { kind: 'number', text: '2' })] });
-  const nh = Object.fromEntries((await heads()).map((h) => [h[0], h[2]]));
-  check('9d 새 변수 뒤 그 변수로 포커스 · 모든 윗단(color · gray) 펴짐 · 다른 단은 접힌 채', (await act()) === 'v:dnew' && nh['g:g|color'] === 'true' && nh['g:g|color/gray'] === 'true' && nh['g:g|color/blue'] === 'false' && nh['g:g|spacing'] === 'false', JSON.stringify([await act(), nh]));
-  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
-  // [→](varJump) — 접힌 color › gray 아래 대상으로 가면 모든 윗단 펴짐
-  await clickHead('color/gray');
-  await clickHead('color');
-  await p.click('#varSide [data-key="side:col:s"]');
-  await p.focus('.vt-row[data-id="dbd"]');
-  await p.keyboard.press('Enter');
-  await p.click('.modal .ed-go >> nth=0');
-  await p.waitForTimeout(50);
-  const jh = Object.fromEntries((await heads()).map((h) => [h[0], h[2]]));
-  check('9d [→] → 대상 줄 포커스 · 모든 윗단(color · gray) 펴짐', (await act()) === 'v:dg0' && jh['g:g|color'] === 'true' && jh['g:g|color/gray'] === 'true', JSON.stringify([await act(), jh]));
-  await more('사이드바 모두 펼치기');
-  // Semantic — 머리 없는 맨 위 · 막대 없는 단 1 그룹 · 단 4 · 단 6
-  await p.click('#varSide [data-key="side:col:s"]');
-  const ss = await treeShape(p);
-  check('9d Semantic — 머리 없는 맨 위 → 단 1 · color 안 바로 든 surface → 아래 단 · 단 4 경로도 머리 4단(깊이 제한 없음)', ss[0] === 'canvas|→ gray/0|#FFFFFF' && ss.includes('[color]') && ss.indexOf('surface|→ gray/0|#FFFFFF') === ss.indexOf('[color]') + 1 && ss.includes('>[background]') && ss.includes('>[brand]') && ss.includes('>>[primary]') && ss.includes('>>>[hover]') && ss.includes('>>>>>[f]'), JSON.stringify(ss));
-  g = await geo();
-  const top = G(g, 'top');
-  check('9d 머리 없는 맨 위 — 줄 x 8 · 폭 392 · 선 없음 · aria-level 1', !top.bar && g.rows.dcv.x === 8 && g.rows.dcv.w === 392 && g.rows.dcv.lvl === '1', JSON.stringify([top, g.rows.dcv]));
-  check('9d 단 1 잎 그룹(radius — 안쪽 단 없음) — 선 0 · 줄 x 16 · 폭 384', !G(g, 'g:s|radius').bar && g.rows.drc.x === 16 && g.rows.drc.w === 384, JSON.stringify([G(g, 'g:s|radius'), g.rows.drc]));
-  check('9d 단 1 바로 든 줄(color/surface) x 21 · 폭 379', g.rows.dsu.x === 21 && g.rows.dsu.w === 379, JSON.stringify(g.rows.dsu));
-  const hv = G(g, 'g:s|color/brand/primary/hover');
-  check('9d 단 3 선 x 30 · 단 4 선 x 39 · 단 4 줄 x 48 · 폭 352 · 오른쪽 끝 400 · 선 길이 = 내용 높이 − 16', G(g, 'g:s|color/brand/primary').x === 30 && hv.x === 39 && g.rows.dhd.x === 48 && g.rows.dhd.w === 352 && g.rows.dhd.right === 400 && g.grps.filter((x) => x.bar).every((x) => x.h === x.contentH - 16), JSON.stringify([G(g, 'g:s|color/brand/primary'), hv, g.rows.dhd]));
-  check('9d 깊은 이름 말줄임 · 단 6 경로(x 66)에서도 가로 스크롤 0', g.rows.dhs.clipped && g.rows.ddp.x === 66 && g.hscroll === 0, JSON.stringify([g.rows.dhs, g.rows.ddp, g.hscroll]));
-  check('9d 깊은 머리 툴팁 경로 전체 · 글 마디 하나', (await p.getAttribute('#varTree .vt-group[data-key="g:s|color/brand/primary/hover"]', 'title')) === 'color/brand/primary/hover' && (await p.textContent('#varTree .vt-group[data-key="g:s|color/brand/primary/hover"] .lb')) === 'hover');
-  await p.focus('.vt-row[data-id="dcv"]');
-  await p.keyboard.press('ArrowLeft');
-  check('9d 머리 없는 맨 위 줄 ← 그대로', (await act()) === 'v:dcv');
-  await more('사이드바 모두 접기');
-  check('9d ⋯ 모두 접기 → 머리 없는 맨 위 줄은 그대로 보임 · 단 1 머리만', (await p.$('.vt-row[data-id="dcv"]')) !== null && (await heads()).every((h) => h[1] === '1' && h[2] === 'false'), JSON.stringify(await heads()));
-  await more('사이드바 모두 펼치기');
-  // 검색(V-P6) — 경로 한 줄 머리 · 선 없음 · 줄 x 16
-  await p.fill('#varSearch', 'default');
-  g = await geo();
-  const sl = await p.$$eval('#varTree .vt-group', (e) => e.map((h) => [h.querySelector('.lb').textContent, h.getAttribute('aria-level')]));
-  check('9d 검색 — 경로 한 줄 머리(aria-level 1) · 줄 aria-level 2', sl.some((x) => x[0] === 'S Semantic › color/brand/primary/hover') && sl.every((x) => x[1] === '1') && g.rows.dhd.lvl === '2', JSON.stringify(sl));
-  check('9d 검색 묶음 — 선 0 · 줄 x 16 · 폭 384', g.grps.every((x) => !x.bar) && Object.values(g.rows).every((r) => r.x === 16 && r.w === 384), JSON.stringify([g.grps.map((x) => x.cls), g.rows]));
-  // 검색 중 "/" 없는 검색 머리 접기 → 검색 지움 → 맨 위 줄 그대로 보임
-  await p.fill('#varSearch', 'canvas');
-  await clickHead('s|');
-  check('9d 검색 중 "/" 없는 검색 머리 접기 → 줄 숨음', (await p.$('.vt-row[data-id="dcv"]')) === null);
-  await p.focus('#varSearch');
+  check('V-F1 4모드 — 값 88 · 몸통만 가로 스크롤 · 열 머리 translateX 맞춤 · 이름 칸 sticky(왼쪽 붙음) · 페이지 가로 스크롤 0', sc.scroll && sc.v === 88 && sc.left === 50 && sc.tf === 'translateX(-50px)' && sc.nPos === 'sticky' && sc.nX === 0 && sc.hs === 0, JSON.stringify(sc));
+  // 칸 편집 창 — Prim(1모드)에서
+  await p.click('#varSide [data-key="side:col:p"]');
+  await p.waitForTimeout(30);
+  await recv(p, { ...sel(1, 0), scanned: 4, ids: ['n1'] });
+  await p.waitForTimeout(450);
+  await p.click('[data-key="m:pm|nx"]');
+  await p.waitForTimeout(80);
+  const ced = await p.evaluate(() => { const b = document.querySelector('.vf-ced'); return b && { role: b.getAttribute('role'), modal: b.getAttribute('aria-modal'), label: b.getAttribute('aria-label'), w: Math.round(b.getBoundingClientRect().width), focus: document.activeElement?.tagName, val: document.activeElement?.value, editing: document.querySelector('[data-key="m:pm|nx"]').classList.contains('editing') }; });
+  check('V-F1 값 칸 클릭 → 칸 편집 창(dialog · aria-modal false · "{전체 이름} · {모드}" · 폭 260) · 처음 포커스 글 칸', ced?.role === 'dialog' && ced.modal === 'false' && ced.label === 'size/x · Mode 1' && ced.w === 260 && ced.focus === 'INPUT' && ced.val === '8' && ced.editing, JSON.stringify(ced));
   await p.keyboard.press('Escape');
-  check('9d 검색 지우면 머리 없는 맨 위 줄 그대로 보임(`{컬렉션 id}|` 키 무시)', (await p.$('.vt-row[data-id="dcv"]')) !== null);
-  check('9d 카드 안 카드 0(선 · 안쪽 머리 · 묶음은 카드 아님 — §2.8)', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
+  check('V-F1 Esc — 고치지 않고 닫음 · 포커스 그 값 칸 · 보낸 것 없음', (await p.$('.vf-ced')) === null && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:pm|nx' && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
+  await p.keyboard.press('F2');
+  await p.waitForTimeout(80);
+  check('V-F1 F2 → 칸 편집 창', (await p.$('.vf-ced')) !== null);
+  await p.fill('.vf-ced input', 'zz');
+  await p.keyboard.press('Enter');
+  check('V-F1 입력 오류 + Enter → 창 지킴 · 알림 줄 "숫자를 적어 주세요"', (await p.$('.vf-ced')) !== null && (await p.textContent('.vf-ced .ed-ferr')) === '숫자를 적어 주세요' && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
+  await p.mouse.click(30, 480);
+  check('V-F1 입력 오류 + 바깥 누름 → 버리고 닫음', (await p.$('.vf-ced')) === null && (await sent(p, 'UPDATE_VARIABLE')).length === 0);
+  await p.click('[data-key="m:pm|nx"]');
+  await p.waitForTimeout(80);
+  await p.fill('.vf-ced input', '9');
+  await p.keyboard.press('Enter');
+  const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F1 Enter 저장 → UPDATE_VARIABLE 한 모드 · base · 창 바로 닫힘', up?.id === 'nx' && JSON.stringify(up.values) === JSON.stringify({ pm: { kind: 'number', value: 9 } }) && JSON.stringify(up.base) === JSON.stringify({ name: 'size/x', values: { pm: { kind: 'number', text: '8' } } }) && !('name' in up) && (await p.$('.vf-ced')) === null, JSON.stringify(up));
+  const busy = await p.$eval('[data-key="m:pm|nx"]', (e) => ({ busy: e.getAttribute('aria-busy'), cls: e.classList.contains('saving'), tx: e.querySelector('.vf-pv').textContent }));
+  check('V-F1 저장 중 칸 — 보낸 값으로 그림 · aria-busy · saving', busy.busy === 'true' && busy.cls && busy.tx === '9', JSON.stringify(busy));
+  await p.click('.vf-n[data-id="n4"]');
+  check('V-F1 저장 중 — 연결(이름 칸 클릭)은 쓰기 잠금(Toast · 요청 없음)', (await sent(p, 'APPLY_VARIABLE')).length === 0 && (await toastText(p)).includes('작업이 끝나면 다시 해 주세요'), await toastText(p));
+  await p.click('[data-key="m:pm|n4"]');
+  await p.waitForTimeout(80);
+  check('V-F1 저장 중 — 다른 칸 편집 열리지 않음(잠금)', (await p.$('.vf-ced')) === null);
+  // 다른 이유로 온 표 — 그 칸은 보낸 값 그대로
+  await recv(p, { type: 'VAR_TABLE', collections: FC, vars: FV.map((v) => (v.id === 'n4' ? { ...v, values: { pm: { kind: 'number', text: '17' } } } : v)) });
+  await p.waitForTimeout(30);
+  check('V-F1 저장 중 다른 표가 와도 그 칸은 보낸 값', (await p.textContent('[data-key="m:pm|nx"] .vf-pv')) === '9' && (await p.textContent('[data-key="m:pm|n4"] .vf-pv')) === '17');
+  const gvt0 = (await sent(p, 'GET_VAR_TABLE')).length;
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up.reqId, ok: true, applied: ['pm'] });
+  await p.waitForTimeout(30);
+  const ok1 = await p.$eval('[data-key="m:pm|nx"]', (e) => ({ busy: e.getAttribute('aria-busy'), tx: e.querySelector('.vf-pv').textContent }));
+  check('V-F1 성공 — 받아 둔 표를 고쳐 바로 끝(보통 모습 · 새 값) · 표 다시 읽음 · Toast 없음', ok1.busy === null && ok1.tx === '9' && (await sent(p, 'GET_VAR_TABLE')).length === gvt0 + 1, JSON.stringify(ok1));
+  // 바로 다시 열어 저장 — base는 고친 값(충돌 없음)
+  await p.click('[data-key="m:pm|nx"]');
+  await p.waitForTimeout(80);
+  check('V-F1 성공 뒤 바로 다시 열면 처음 값 = 고친 값', (await p.inputValue('.vf-ced input')) === '9');
+  await p.fill('.vf-ced input', '10');
+  await p.keyboard.press('Enter');
+  const up2 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F1 다시 저장 base = 고친 값(tableCell 모양)', JSON.stringify(up2.base.values) === JSON.stringify({ pm: { kind: 'number', text: '9' } }), JSON.stringify(up2.base));
+  // 충돌 → error Toast · 처음 값으로
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up2.reqId, ok: false, applied: [], error: { code: 'conflict' } });
+  await p.waitForTimeout(30);
+  check('V-F1 충돌 → "size/x · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요" · 칸은 받아 둔 표 값', (await toastText(p)) === 'size/x · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요' && (await p.textContent('[data-key="m:pm|nx"] .vf-pv')) === '9', await toastText(p));
+  // 실패(사유) · ERROR · 시간 초과
+  await p.click('[data-key="m:pm|nx"]');
+  await p.waitForTimeout(80);
+  await p.fill('.vf-ced input', '11');
+  await p.keyboard.press('Enter');
+  const up3 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up3.reqId, ok: false, applied: [], error: { code: 'value', modeId: 'pm', message: 'bad' } });
+  await p.waitForTimeout(30);
+  check('V-F1 실패(사유) → "size/x · Mode 1 값을 저장하지 못했어요 — bad"', (await toastText(p)) === 'size/x · Mode 1 값을 저장하지 못했어요 — bad', await toastText(p));
+  await p.click('[data-key="m:pm|nx"]');
+  await p.waitForTimeout(80);
+  await p.fill('.vf-ced input', '12');
+  await p.keyboard.press('Enter');
+  const up4 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  await recv(p, { type: 'ERROR', op: 'UPDATE_VARIABLE', reqId: up4.reqId, message: 'x' });
+  await p.waitForTimeout(30);
+  check('V-F1 ERROR → warning "… — 저장됐는지 알 수 없어요 · 표를 확인해 주세요" · 잠금 풀림', (await toastText(p)) === 'size/x · Mode 1 — 저장됐는지 알 수 없어요 · 표를 확인해 주세요' && (await p.$eval('[data-key="m:pm|nx"]', (e) => e.getAttribute('aria-busy'))) === null, await toastText(p));
+  // 참거짓 — 스위치 바꿈 = 바로 저장
+  await p.click('[data-key="m:pm|fl"]');
+  await p.waitForTimeout(80);
+  check('V-F1 참거짓 — 처음 포커스 스위치', (await p.evaluate(() => document.activeElement?.getAttribute('role'))) === 'switch');
+  await p.keyboard.press(' ');
+  const up5 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F1 참거짓 스위치 → 바로 저장 · 창 닫힘', up5.id === 'fl' && up5.values.pm?.value === false && (await p.$('.vf-ced')) === null, JSON.stringify(up5));
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up5.reqId, ok: true, applied: ['pm'] });
+  await p.waitForTimeout(30);
+  // 바깥 누름 — 저장 시도 뒤 닫고 그 누름은 먹음(이름 칸 연결 안 됨)
+  await p.click('[data-key="m:pm|n4"]');
+  await p.waitForTimeout(80);
+  check('V-F1 숫자 칸 편집 창 — 글 칸 "17"', (await p.inputValue('.vf-ced input')) === '17');
+  await p.fill('.vf-ced input', '20');
+  const nApply = (await sent(p, 'APPLY_VARIABLE')).length;
+  await p.click('.vf-n[data-id="px"]');
+  await p.waitForTimeout(40);
+  const up6 = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F1 바깥 누름 → 저장 · 그 누름은 먹음(연결 없음)', up6.id === 'n4' && up6.values.pm?.value === 20 && (await sent(p, 'APPLY_VARIABLE')).length === nApply && (await p.$('.vf-ced')) === null, JSON.stringify(up6));
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up6.reqId, ok: true, applied: ['pm'] });
+  await p.waitForTimeout(30);
+  // 고르개 — 창 안 아래로(덮지 않음) · Esc는 고르개 먼저
+  await p.click('[data-key="m:pm|nx"]');
+  await p.waitForTimeout(80);
+  await p.click('.vf-ced .ed-dd');
+  await p.waitForTimeout(30);
+  const pk = await p.evaluate(() => { const l = document.querySelector('.vf-ced .ed-picker'); return l && { pos: getComputedStyle(l).position, inBox: !!l.closest('.vf-ced'), focus: document.activeElement?.classList.contains('ed-psearch') }; });
+  check('V-F1 고르개 — 창 안 아래로(position static) · 검색 칸 포커스', pk?.pos === 'static' && pk.inBox && pk.focus, JSON.stringify(pk));
+  await p.keyboard.press('Escape');
+  check('V-F1 고르개 Esc → 고르개만 닫음 · 포커스 [▾]', (await p.$('.vf-ced')) !== null && (await p.$('.vf-ced .ed-picker')) === null && (await p.evaluate(() => document.activeElement?.classList.contains('ed-dd'))));
+  // 열린 동안 표 다시 그리기 미룸 → 닫힐 때 그림
+  await recv(p, { type: 'VAR_TABLE', collections: FC, vars: FV.map((v) => (v.id === 'n4' ? { ...v, values: { pm: { kind: 'number', text: '21' } } } : v)) });
+  await p.waitForTimeout(30);
+  const held = (await p.$('.vf-ced')) !== null && (await p.textContent('[data-key="m:pm|n4"] .vf-pv')) === '20';
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  check('V-F1 열린 동안 VAR_TABLE 미룸 · 닫힌 뒤 그림', held && (await p.textContent('[data-key="m:pm|n4"] .vf-pv')) === '21');
+  // 탭 바꿈 · 최소화 — 고치지 않고 닫음
+  await p.click('[data-key="m:pm|nx"]');
+  await p.waitForTimeout(80);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(30);
+  check('V-F1 탭 바꿈 → 칸 편집 창 닫힘(저장 없음)', (await p.$('.vf-ced')) === null);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  // Enter = 상세 · Space = 연결(값 칸에서도 지금 뜻)
+  await p.focus('[data-key="m:pm|n4"]');
+  await p.keyboard.press(' ');
+  check('V-F1 값 칸 Space → 연결', (await sent(p, 'APPLY_VARIABLE')).at(-1)?.id === 'n4');
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: (await sent(p, 'APPLY_VARIABLE')).at(-1).reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'space/4' });
+  await p.focus('[data-key="m:pm|n4"]');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(40);
+  check('V-F1 값 칸 Enter → 상세', (await p.$('.modal')) !== null);
+  await p.keyboard.press('Escape');
+  // 색 고르개(VF-D11–VF-D13) — 사용자 지정 · 변수 탭 · 바로 저장 이어 보내기
+  const ups = async () => sent(p, 'UPDATE_VARIABLE');
+  const okUp = async (u) => { await recv(p, { type: 'VARIABLE_UPDATED', reqId: u.reqId, ok: true, applied: [Object.keys(u.values)[0]] }); await p.waitForTimeout(30); };
+  await p.click('[data-key="m:pm|px"]');
+  await p.waitForTimeout(80);
+  const cp0 = await p.evaluate(() => { const b = document.querySelector('.vf-ced.vf-cp'); return b && { w: Math.round(b.getBoundingClientRect().width), tab: b.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab, hex: b.querySelector('.vf-cp-in input').value, a: b.querySelector('.vf-cp-in input.pct').value, focus: document.activeElement === b.querySelector('.vf-cp-in input'), sv: b.querySelector('.vf-cp-sv').getAttribute('role'), svText: b.querySelector('.vf-cp-sv').getAttribute('aria-valuetext') }; });
+  check('V-F1 색 칸 → 색 고르개(폭 240 · [사용자 지정] · Hex "2E90FA" · 100% · 처음 포커스 Hex · 색 면 slider)', cp0?.w === 240 && cp0.tab === 'custom' && cp0.hex === '2E90FA' && cp0.a === '100' && cp0.focus && cp0.sv === 'slider' && /^채도 \d+% · 밝기 \d+%$/.test(cp0.svText), JSON.stringify(cp0));
+  const n0 = (await ups()).length;
+  await p.focus('.vf-cp-al');
+  await p.keyboard.press('ArrowLeft');
+  const u1 = (await ups()).at(-1);
+  check('V-F1 투명도 ← → 바로 저장(창 열린 채) · hex 그대로', (await ups()).length === n0 + 1 && u1.values.pm.hex === '#2E90FA' && u1.values.pm.alpha === 0.99 && (await p.$('.vf-cp')) !== null, JSON.stringify(u1));
+  const live1 = await p.$eval('[data-key="m:pm|px"]', (e) => ({ busy: e.getAttribute('aria-busy'), tx: e.querySelector('.vf-pv').textContent }));
+  check('V-F1 창이 열린 동안 표 칸은 바로 새 값(흐림 없음)', live1.busy === null && live1.tx === '2E90FA 99%', JSON.stringify(live1));
+  await p.keyboard.press('ArrowLeft');
+  await p.keyboard.press('ArrowLeft');
+  check('V-F1 저장 중 — 더 바꿔도 한 번에 하나(기다리는 값)', (await ups()).length === n0 + 1);
+  await okUp(u1);
+  const u2 = (await ups()).at(-1);
+  check('V-F1 성공 → 같은 순간 마지막 값만 이어 보냄 · base = 이 창의 마지막 성공(252/255)', (await ups()).length === n0 + 2 && u2.values.pm.alpha === 0.97 && u2.base.values.pm.alpha === 252 / 255, JSON.stringify(u2));
+  const gvtC = (await sent(p, 'GET_VAR_TABLE')).length;
+  await okUp(u2);
+  check('V-F1 이어 보내기가 끝나면 표 다시 읽기 한 번', (await sent(p, 'GET_VAR_TABLE')).length === gvtC + 1 && (await ups()).length === n0 + 2);
+  await p.fill('.vf-cp-in input:not(.pct)', '1111110D');
+  await p.keyboard.press('Enter');
+  const u3 = (await ups()).at(-1);
+  check('V-F1 Hex 8자리 → 색 + 투명도로 나눔(#111111 · 5%)', u3.values.pm.hex === '#111111' && u3.values.pm.alpha === 0.05 && (await p.inputValue('.vf-cp-in input.pct')) === '5', JSON.stringify(u3));
+  await okUp(u3);
+  await p.fill('.vf-cp-in input:not(.pct)', 'zz');
+  await p.keyboard.press('Enter');
+  check('V-F1 Hex 틀림 → 되돌림 · 저장 없음', (await p.inputValue('.vf-cp-in input:not(.pct)')) === '111111' && (await ups()).length === n0 + 3);
+  await p.click('.vf-cp [role="tab"][data-tab="vars"]');
+  await p.waitForTimeout(30);
+  check('V-F1 [변수] 탭 — 별칭 고르개(검색 칸) · "값으로 적기" 없음 · 몸통 고르개 테두리 · 그림자 없음', (await p.$('.vf-cp .ed-psearch')) !== null && (await p.$('.vf-cp .ed-raw')) === null && (await p.$eval('.vf-cp .ed-picker', (e) => getComputedStyle(e).boxShadow)) === 'none');
+  const cpo = await p.$$eval('.vf-cp [role="option"]', (e) => e.map((x) => x.title));
+  check('V-F1 Global(Prim) 색 칸 [변수] 탭 — 모든 컬렉션 후보(VF-D15) · 다른 Global(color/x) 먼저 · 순환(color/bg/a → color/p) 제외 · 안내 줄 없음', cpo[0] === 'color/x' && ['color/bgx/b', 'color/bg/deep/c', 'color/brand'].every((n) => cpo.includes(n)) && !cpo.includes('color/bg/a') && !cpo.includes('color/p') && (await p.$$('.vf-cp .ed-pnote')).length === 0, JSON.stringify(cpo));
+  await p.keyboard.press('Escape');
+  check('V-F1 [변수] 탭 Esc → 창 닫힘 · 되돌리지 않음 · 포커스 값 칸', (await p.$('.vf-cp')) === null && (await ups()).length === n0 + 3 && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:pm|px');
+  // 닫혀도 기다리던 값은 감
+  await p.click('[data-key="m:pm|px"]');
+  await p.waitForTimeout(80);
+  await p.focus('.vf-cp-al');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('ArrowRight');
+  const u4 = (await ups()).at(-1);
+  await p.keyboard.press('Escape');
+  check('V-F1 닫은 뒤 그 칸은 저장 중 모습(기다리는 값)', (await p.$eval('[data-key="m:pm|px"]', (e) => [e.getAttribute('aria-busy'), e.querySelector('.vf-pv').textContent].join('|'))) === 'true|111111 7%');
+  await okUp(u4);
+  const u5 = (await ups()).at(-1);
+  check('V-F1 닫혀도 기다리던 마지막 값을 이어 보냄', u5 !== u4 && u5.reqId !== u4.reqId && u5.values.pm.alpha === 0.07, JSON.stringify(u5));
+  await okUp(u5);
+  // 실패 → 창 닫힘 · Toast
+  await p.click('[data-key="m:pm|px"]');
+  await p.waitForTimeout(80);
+  await p.focus('.vf-cp-sv');
+  await p.keyboard.press('End');
+  const u6 = (await ups()).at(-1);
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: u6.reqId, ok: false, applied: [], error: { code: 'conflict' } });
+  await p.waitForTimeout(30);
+  check('V-F1 색 고르개 저장 실패 → 창 닫힘 · 충돌 Toast', (await p.$('.vf-cp')) === null && (await toastText(p)) === 'color/p · Mode 1 — 다른 곳에서 바뀌어 저장하지 않았어요', await toastText(p));
+  // Semantic 별칭 칸 → [변수] 탭으로 열림
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(30);
+  await p.click('[data-key="m:sl|sa"]');
+  await p.waitForTimeout(80);
+  check('V-F1 별칭 칸 → [변수] 탭으로 열림 · 검색 칸 포커스', (await p.$eval('.vf-cp [role="tab"][aria-selected="true"]', (e) => e.dataset.tab)) === 'vars' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))));
+  await p.keyboard.press('Escape');
+  await p.click('#varSide [data-key="side:col:p"]');
+  await p.waitForTimeout(30);
+  check('V-F1 카드 안 카드 0(표 · 사이드바 트리)', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await p.close();
 }
 
@@ -3958,13 +4183,10 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 0, targets: 0, error: 'Semantic에 모드가 3개 이상이라 옮기지 못했어요 — 피그마에서 모드를 2개로 줄인 뒤 다시 눌러 주세요' });
   s0 = await st();
   check('40 결과 — 거절은 warn 그대로(팝업 없음)', s0.text.startsWith('Semantic에 모드가 3개 이상이라') && s0.cls === 'status warn' && (await p.$('.modal')) === null);
-  // 변수 탭 ＋ 메뉴 → 다크 카드
+  // 변수 탭 ＋ 메뉴 → 다크 카드 — V-F2에서 ＋째 없앰(VF-D18 — 도구 탭 S-6b에서 다시 입구)
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await p.click('#btnAddVar');
-  await p.click('.ctx-menu button >> text=다크 모드 만들기…');
-  await p.waitForTimeout(50);
-  check('40 변수 탭 ＋ "다크 모드 만들기…" → 다크 카드 · 포커스 [다크 만들기]', (await visible(p, '#darkCard')) && (await p.evaluate(() => document.activeElement?.id)) === 'btnGenDark', await p.evaluate(() => document.activeElement?.id));
+  check('40 V-F2 변수 탭 ＋ 없음 — ⋯에도 다크 · 텍스트 스타일 없음', (await p.$('#btnAddVar')) === null && await (async () => { await p.click('#btnVarMore'); const m = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent)); await p.keyboard.press('Escape'); return !m.some((x) => x.includes('다크') || x.includes('텍스트 스타일')); })());
   await p.close();
 }
 
@@ -4459,7 +4681,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('33 ✓ 모습 — 할 일 줄 첫 칸 [변수 보기] 주 · 카드 바탕은 보통 카드', (await p.textContent('#selTools button')) === '변수 보기' && (await p.$eval('#selTools button', (b) => b.classList.contains('primary'))) && (await p.$eval('#selCards .sel-card', (c) => getComputedStyle(c).backgroundColor === getComputedStyle(document.querySelector('.sel-card') ?? c).backgroundColor && !c.style.background)));
   await p.click('#btnGoMake');
   await p.waitForTimeout(60);
-  const vv = await p.evaluate(() => ({ tab: document.querySelector('#tabbtn-variables')?.getAttribute('aria-selected'), focus: document.activeElement?.dataset?.key ?? null, firstDom: [...document.querySelectorAll('#varTree [data-key^="v:"]')].map((e) => e.dataset.key).find((k) => ['v:g0', 'v:g9', 'v:sp8'].includes(k)), hl: [...document.querySelectorAll('#varTree .hl-flash')].map((e) => e.dataset.key).sort(), anim: getComputedStyle(document.querySelector('#varTree .hl-flash') ?? document.body).animationName }));
+  const vv = await p.evaluate(() => ({ tab: document.querySelector('#tabbtn-variables')?.getAttribute('aria-selected'), focus: document.activeElement?.dataset?.key ?? null, firstDom: [...document.querySelectorAll('#varTree [data-key^="v:"]')].map((e) => e.dataset.key).find((k) => ['v:g0', 'v:g9', 'v:sp8'].includes(k)), hl: [...document.querySelectorAll('#varTree .hl-flash')].map((e) => `v:${e.dataset.row}`).sort(), anim: getComputedStyle(document.querySelector('#varTree .hl-flash') ?? document.body).animationName }));
   check('33 [변수 보기] → 변수 탭 · 목록 순서로 첫 연결 변수에 포커스 · 연결된 보이는 줄(g0 · g9 · sp8)만 강조(hl-flash) · r4 없음', vv.tab === 'true' && vv.focus === vv.firstDom && JSON.stringify(vv.hl) === JSON.stringify(['v:g0', 'v:g9', 'v:sp8']) && vv.anim === 'hl-flash', JSON.stringify(vv));
   await p.waitForTimeout(1700);
   check('33 강조는 motion-duration-highlight(1500ms) 뒤 사라짐 · 배지 없음', (await p.$$('#varTree .hl-flash')).length === 0 && (await p.$$('#varTree .bv-new')).length === 0);

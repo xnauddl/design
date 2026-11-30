@@ -172,12 +172,7 @@
     "vm.delete": "\uC0AD\uC81C",
     "vm.copiedShort": "\uBCF5\uC0AC\uB428",
     "vm.copyFailedShort": "\uBCF5\uC0AC \uBABB \uD568",
-    "list.colorGrid": "\uC0C9 \uACA9\uC790\uB85C \uBCF4\uAE30",
-    "list.colorList": "\uC0C9 \uBAA9\uB85D\uC73C\uB85C \uBCF4\uAE30",
-    "list.addNew": "\uC0C8 \uBCC0\uC218",
-    "list.addFromSel": "\uC120\uD0DD\uC5D0\uC11C \uBCC0\uC218 \uB9CC\uB4E4\uAE30\u2026",
-    "list.addDark": "\uB2E4\uD06C \uBAA8\uB4DC \uB9CC\uB4E4\uAE30\u2026",
-    "list.addTextStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30\u2026",
+    "list.createVar": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "newVar.type": "\uD0C0\uC785",
     "newVar.tColor": "\uC0C9",
     "newVar.tNumber": "\uC22B\uC790",
@@ -185,6 +180,7 @@
     "newVar.tBool": "\uCC38\uAC70\uC9D3",
     "newVar.create": "\uB9CC\uB4E4\uAE30",
     "newVar.creating": "\uB9CC\uB4DC\uB294 \uC911\u2026",
+    "newVar.busy": "\uB9CC\uB4DC\uB294 \uC911\uC774\uC5D0\uC694",
     "newVar.created": "\uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \u2318Z\uB85C \uB418\uB3CC\uB9AC\uAE30",
     "newVar.failed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "newVar.dupFailed": "\uBCF5\uC81C\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
@@ -246,8 +242,6 @@
     "edit.pickAria": "{mode} \uBCC4\uCE6D \uACE0\uB974\uAE30",
     "edit.pickSearch": "\uBCC0\uC218 \uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
     "edit.writeValue": "\uAC12\uC73C\uB85C \uC801\uAE30",
-    "edit.pickGlobal": "Global\uC740 \uB2E4\uB978 \uBCC0\uC218\uB97C \uAC00\uB9AC\uD0A4\uC9C0 \uC54A\uC544\uC694",
-    "edit.pickAllTiers": "\uACC4\uCE35\uC774 \uC5C6\uB294 \uCEEC\uB809\uC158\uC774\uB77C \uBAA8\uB4E0 \uBCC0\uC218\uB97C \uBCF4\uC5EC\uC694",
     "edit.pickNoLib": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uB294 \uB300\uC0C1\uC73C\uB85C \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694",
     "edit.pickOutOfRules": "\uC9C0\uAE08 \uB300\uC0C1\uC740 \uADDC\uCE59 \uBC16\uC774\uB77C \uB2E4\uC2DC \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uADF8\uB300\uB85C \uB450\uBA74 \uBC14\uB00C\uC9C0 \uC54A\uC544\uC694",
     "edit.pickNoMatch": "\uB9DE\uB294 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
@@ -295,10 +289,7 @@
     // IA v3 변수 탭(§4.2~§4.4)
     "var.loading": "\uBCC0\uC218 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "wizard.toBind": "\uC5F0\uACB0\uD558\uAE30 \u2192",
-    "list.addTip": "\uCD94\uAC00",
     "list.moreTip": "\uB354 \uBCF4\uAE30",
-    "list.modeTip": "\uBAA8\uB4DC",
-    "list.modeDefault": "\uAE30\uBCF8 \uBAA8\uB4DC",
     "list.big": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uC77D\uC9C0 \uC54A\uC544\uC694",
     "list.read": "\uC77D\uAE30",
     "list.sideColAria": "{name}, \uACC4\uCE35 {badge}, {num}",
@@ -317,8 +308,6 @@
     "list.find": "\uCC3E\uAE30",
     "list.usesMore": "\uC678 {n}\uAC1C",
     "list.menuExport": "\uCF54\uB4DC\uB85C \uB0B4\uBCF4\uB0B4\uAE30\u2026",
-    "list.menuExpandAll": "\uC0AC\uC774\uB4DC\uBC14 \uBAA8\uB450 \uD3BC\uCE58\uAE30",
-    "list.menuCollapseAll": "\uC0AC\uC774\uB4DC\uBC14 \uBAA8\uB450 \uC811\uAE30",
     "tab.variables": "\uBCC0\uC218",
     "tab.select": "\uC120\uD0DD",
     // IA v4 선택 탭(§4.1)
@@ -395,6 +384,8 @@
     "tab.settings": "\uC124\uC815",
     // 최소화(IA v3 §4.9)
     "ui.minimize": "\uCD5C\uC18C\uD654",
+    "ui.enlarge": "\uCC3D \uD06C\uAC8C \uBCF4\uAE30",
+    "ui.shrink": "\uCC3D \uC791\uAC8C \uBCF4\uAE30",
     "ui.expand": "\uD3BC\uCE58\uAE30",
     "ui.expandBusy": "\uD3BC\uCE58\uAE30 \xB7 \uC791\uC5C5 \uC911",
     "ui.expandFail": "\uD3BC\uCE58\uAE30 \xB7 \uC2E4\uD328\uD55C \uC791\uC5C5 \uC788\uC74C",
@@ -683,8 +674,27 @@
     // 공통 · 접근성 이름
     "tab.listAria": "\uC791\uC5C5 \uD0ED",
     "rail.makeAria": "\uB9CC\uB4E4\uAE30 \uB2E8\uACC4",
-    "list.sideAria": "\uBCC0\uC218 \uCEEC\uB809\uC158",
+    "list.sideAria": "\uBCC0\uC218 \uCEEC\uB809\uC158 \xB7 \uADF8\uB8F9",
     "list.gridAria": "\uBCC0\uC218 \uBAA9\uB85D",
+    // 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1")
+    "list.allVars": "\uBAA8\uB4E0 \uBCC0\uC218",
+    "list.colName": "\uC774\uB984",
+    "list.modeDefaultTag": "\uAE30\uBCF8",
+    "list.cellTip": "{mode}: {value}",
+    "list.cellHint": "F2 \uAC12 \uACE0\uCE58\uAE30 \xB7 Enter \uC0C1\uC138 \xB7 Space \uC5F0\uACB0",
+    "list.cellEdAria": "{name} \xB7 {mode}",
+    "list.cellSaveFailed": "{name} \xB7 {mode} \uAC12\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "list.cellSaveFailedWhy": "{name} \xB7 {mode} \uAC12\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 {reason}",
+    "list.cellConflict": "{name} \xB7 {mode} \u2014 \uB2E4\uB978 \uACF3\uC5D0\uC11C \uBC14\uB00C\uC5B4 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "list.cellDeleted": "{name} \u2014 \uBCC0\uC218\uAC00 \uC9C0\uC6CC\uC838 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "list.cpCustom": "\uC0AC\uC6A9\uC790 \uC9C0\uC815",
+    "list.cpVars": "\uBCC0\uC218",
+    "list.cpHex": "Hex",
+    "list.cpSv": "\uCC44\uB3C4 \xB7 \uBC1D\uAE30",
+    "list.cpSvText": "\uCC44\uB3C4 {s}% \xB7 \uBC1D\uAE30 {v}%",
+    "list.cpHue": "\uC0C9\uC0C1",
+    "list.cpAlpha": "\uD22C\uBA85\uB3C4",
+    "list.cellMaybe": "{name} \xB7 {mode} \u2014 \uC800\uC7A5\uB410\uB294\uC9C0 \uC54C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uD45C\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
     "common.retry": "\uB2E4\uC2DC \uC2DC\uB3C4",
     // 레이어 › 연결
     "bind.linking": "\uC5F0\uACB0 \uC911\u2026",
@@ -2361,6 +2371,16 @@
     if (scopes.includes("ALL_SCOPES")) return true;
     const ex = expand(scopes);
     return TARGET_SCOPES[target].some((s) => ex.has(s));
+  }
+  function nameWord(last, words) {
+    let best = null;
+    for (const w of words) if ((last === w || last.startsWith(`${w}-`)) && (!best || w.length > best.length)) best = w;
+    return best;
+  }
+  var DIR_RE = /(?:^|-)(top|right|bottom|left)(?:-|$)/;
+  function strokeDirOf(last) {
+    const m = DIR_RE.exec(last);
+    return m ? m[1] : null;
   }
   var MANUAL_KEY = "dsl.manual";
   function duplicateName(name, taken) {
@@ -7017,7 +7037,6 @@
       }
     };
   }
-  var DIRS2 = ["top", "right", "bottom", "left"];
   var PADDING2 = {
     padding: ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"],
     "padding-x": ["paddingLeft", "paddingRight"],
@@ -7028,6 +7047,8 @@
     "padding-left": ["paddingLeft"]
   };
   var wraps = (node) => node.layoutWrap === "WRAP";
+  var GAP_WORDS = [...Object.keys(PADDING2), "gap", "row-gap", "column-gap"];
+  var RADIUS_WORDS = Object.keys(CORNER_FIELD).flatMap((c) => [c, `radius-${c}`]);
   function lastSeg(name) {
     var _a;
     const segs = name.split("/").map((s) => s.trim().toLowerCase());
@@ -7048,21 +7069,25 @@
       case "color":
         return [fillProp(node.type === "TEXT"), strokeColorProp, shadowProp];
       case "gap": {
-        if (PADDING2[last]) {
-          const f = PADDING2[last];
+        const w = nameWord(last, GAP_WORDS);
+        if (w && PADDING2[w]) {
+          const f = PADDING2[w];
           return [gapProp(() => f)];
         }
-        if (last === "row-gap") return [gapProp((n) => [wraps(n) ? "counterAxisSpacing" : "itemSpacing"])];
+        if (w === "row-gap") return [gapProp((n) => [wraps(n) ? "counterAxisSpacing" : "itemSpacing"])];
         return [gapProp(() => ["itemSpacing"])];
       }
       case "radius": {
-        const corner = Object.keys(CORNER_FIELD).find((c) => last === `radius-${c}`);
+        const w = nameWord(last, RADIUS_WORDS);
+        const corner = w ? w.replace(/^radius-/, "") : null;
         return [radiusProp(corner ? [CORNER_FIELD[corner]] : ALL_CORNERS)];
       }
-      case "size":
-        return [sizeProp(last === "width" ? ["width"] : last === "height" ? ["height"] : ["width", "height"])];
+      case "size": {
+        const w = nameWord(last, ["width", "height"]);
+        return [sizeProp(w === "width" ? ["width"] : w === "height" ? ["height"] : ["width", "height"])];
+      }
       case "stroke": {
-        const dir = DIRS2.find((d) => last.endsWith(`-${d}`));
+        const dir = strokeDirOf(last);
         return [strokeWeightProp(dir ? SIDE_WEIGHT[dir] : "strokeWeight")];
       }
       case "opacity":
@@ -8871,11 +8896,11 @@
 
   // src/lib/uiSize.ts
   var UI_WIDTH = 560;
-  var UI_WIDTHS = { default: UI_WIDTH, mini: 140 };
-  var UI_HEIGHT = { default: 510, mini: 104 };
+  var UI_WIDTHS = { default: UI_WIDTH, mini: 140, large: 880 };
+  var UI_HEIGHT = { default: 510, mini: 104, large: 720 };
   var UI_SIZE_KEY = "dsl.uiSize";
   function normalizeUiSize(v) {
-    return v === "mini" ? "mini" : "default";
+    return v === "mini" || v === "large" ? v : "default";
   }
   function uiWidth(mode) {
     return UI_WIDTHS[mode];

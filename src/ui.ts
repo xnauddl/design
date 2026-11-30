@@ -14,7 +14,7 @@ import { extractSignedToken, pickInstanceId, type VerifyResult } from './lib/lic
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
 import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
 import { exportHasTokens, exportStatusTail, cssVarName, type ExportFormat } from './lib/exporters';
-import { pillOrder, leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, varAncestorKeys, sideSelKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
+import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
 import { icon } from './ui/icons';
@@ -2242,8 +2242,9 @@ window.onmessage = (event: MessageEvent) => {
       break;
     }
     case 'UI_SIZE': {
-      // 최소화/펼치기 확인 — 화면은 setMini가 이미 바꿨다. 다른 값이면(드문 경합) code 쪽을 따른다.
+      // 최소화 · 펼치기 · 큰 창 확인 — 화면은 setMini · setLarge가 이미 바꿨다. 다른 값이면(드문 경합) code 쪽을 따른다.
       if ((msg.mode === 'mini') !== isMini) setMini(msg.mode === 'mini', false);
+      if (!isMini && (msg.mode === 'large') !== isLarge) setLarge(msg.mode === 'large', false);
       break;
     }
     case 'SETTINGS': {
@@ -2304,7 +2305,8 @@ window.onmessage = (event: MessageEvent) => {
     case 'ERROR': {
       // 고치기 저장 중 응답·표가 오지 않음(§4.4 고치기) — "저장됐을 수 있어요". 고치기 오류는 팝업 안에서만 알린다.
       if (msg.op === 'UPDATE_VARIABLE' && msg.reqId != null) clearUpdSaving(msg.reqId); // 저장 중 쓰기 잠금 풂(§4.11a ⑤)
-      if (msg.op === 'UPDATE_VARIABLE' || msg.op === 'GET_VAR_TABLE') edMaybeSaved();
+      if (msg.op === 'UPDATE_VARIABLE' && msg.reqId != null && cellSave?.reqId === msg.reqId) cellMaybe(msg.reqId); // 칸 편집 창(§4.6 V-F1)
+      else if (msg.op === 'UPDATE_VARIABLE' || msg.op === 'GET_VAR_TABLE') edMaybeSaved();
       if (msg.op === 'UPDATE_VARIABLE') break;
       // 사용 수 읽기 실패 — 진행 중 표시를 풀어 다음 읽기 · 창 다시 들어옴 다시 읽기가 막히지 않게(#110 검토 ②). 알림은 아래 Toast 그대로.
       if (msg.op === 'SCAN_USAGE' && msg.reqId != null) {
@@ -4322,9 +4324,11 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
     onChange: () => judgeToastSpace(),
   });
 }
-/** 지금 화면의 보이는 아래 고정 줄(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`). */
+/** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot'];
+/** 지금 화면의 보이는 아래 고정 줄. */
 function visibleFoot(): HTMLElement | null {
-  for (const id of ['bindFoot', 'renameFoot', 'makeFoot']) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
+  for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
   return null;
 }
 const cssPx = (name: string): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -4482,6 +4486,8 @@ document.addEventListener('mousedown', onLockedActivate, true);
 
 /* ---------- 최소화(§4.9) — 140×104, 펼치기 버튼만. 기억하지 않는다. ---------- */
 let isMini = false;
+/** 큰 창(880 × 720 — V-F2 VF-D16). 기억하지 않고, 최소화하면 풀린다(VF-D19). */
+let isLarge = false;
 /** 최소화 중 실패한 작업 — 펼칠 때 "{작업} 실패 · [보기]". */
 let miniFailure: { label: string; go: () => void } | null = null;
 let miniOkTimer: ReturnType<typeof setTimeout> | null = null;
@@ -4490,6 +4496,8 @@ function setMini(on: boolean, tellCode = true): void {
   if (on === isMini) return;
   isMini = on;
   if (on) {
+    if (isLarge) applyLarge(false); // 최소화하면 큰 창이 풀린다 — 펼치면 늘 560(VF-D19)
+    closeCellEd(); // 최소화 — 고치지 않고 닫음(§4.6 V-F1)
     closeMenu();
     closeModal();
     hideUiTip();
@@ -4548,6 +4556,23 @@ function showMiniResult(ok: boolean, fail?: { label: string; go: () => void }): 
   }
   renderMiniMark();
 }
+/** 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2"). 화면 쪽만 바꾼다(body.is-large · 단추 이름 · 아이콘). */
+function applyLarge(on: boolean): void {
+  isLarge = on;
+  document.body.classList.toggle('is-large', on);
+  const btn = $('btnUiSize');
+  const label = t(on ? 'ui.shrink' : 'ui.enlarge');
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  btn.replaceChildren(icon(on ? 'minimize-2' : 'maximize-2'));
+}
+function setLarge(on: boolean, tellCode = true): void {
+  if (on === isLarge || isMini) return;
+  applyLarge(on);
+  if (tellCode) send({ type: 'SET_UI_SIZE', mode: on ? 'large' : 'default' });
+  syncStickyOffsets();
+}
+$('btnUiSize').addEventListener('click', () => setLarge(!isLarge));
 $('btnMinimize').addEventListener('click', () => setMini(true));
 $('btnExpand').addEventListener('click', () => setMini(false));
 
@@ -4756,7 +4781,7 @@ function readScreen(why: ReadWhy): void {
 // 보류(④): 메뉴·팝업 열림, 포인터 눌림, 진행 테두리 대상 작업 실행 중, 같은 종류 직전 요청 미완료.
 let pointerDown = false;
 // 같은 종류의 직전 요청 — 변수 목록의 사용 수는 변수 탭에 있을 때만 이 화면의 요청이다(응답이 오면 풀린다).
-const reentryHeld = (): boolean => !!menuEl || !!modalEl || pointerDown || opBusy() || prereqInFlight || (activeTab === 'variables' && vmUsageInFlight);
+const reentryHeld = (): boolean => !!menuEl || !!modalEl || !!cellEd || pointerDown || opBusy() || prereqInFlight || (activeTab === 'variables' && vmUsageInFlight);
 const reentry = createReentryScheduler(() => readScreen('reentry'), reentryHeld, {
   now: () => Date.now(),
   set: (fn, ms) => setTimeout(fn, ms),
@@ -4953,10 +4978,12 @@ function syncFootShadow(): void {
   const doc = document.documentElement;
   // 창 바닥에 고정된 줄의 높이만큼 본문 아래 여백(--foot-h) — 마지막 줄이 줄 밑에 숨지 않게.
   const foot = visibleFoot();
-  const fh = `${foot ? Math.round(foot.getBoundingClientRect().height) : 0}px`;
+  // 변수 탭 하단 줄은 표 끝 아래 여백을 줄 높이 − 1로(본문 아래 여백 12 포함) — 마지막 표 줄 아래 선이 줄 위 선 자리에 와 두 겹이 되지 않게(V-F2).
+  const fhRaw = foot ? Math.round(foot.getBoundingClientRect().height) : 0;
+  const fh = `${foot?.id === 'varCreateFoot' ? Math.max(0, fhRaw - 1 - cssPx('--space-3')) : fhRaw}px`;
   if (doc.style.getPropertyValue('--foot-h') !== fh) doc.style.setProperty('--foot-h', fh);
   const over = window.scrollY + window.innerHeight < doc.scrollHeight - 1;
-  for (const id of ['bindFoot', 'renameFoot', 'makeFoot']) {
+  for (const id of FOOT_IDS) {
     const el = $(id);
     el.toggleAttribute('data-overlapped', over && el === foot);
   }
@@ -5210,7 +5237,7 @@ let modalEl: HTMLElement | null = null;
 let modalReturnFocus: HTMLElement | (() => HTMLElement | null | undefined) | null = null;
 let modalOnClose: (() => void) | null = null;
 /** 닫기 전 확인(§4.4 고치기) — Esc · 바깥 누름 · requestCloseModal을 가로챈다. false면 닫지 않는다. */
-let modalBeforeClose: ((how: 'esc' | 'backdrop' | 'button') => boolean) | null = null;
+let modalBeforeClose: ((how: CloseHow) => boolean) | null = null;
 function closeModal(): void {
   if (!modalEl) return;
   const cb = modalOnClose;
@@ -5226,15 +5253,17 @@ function closeModal(): void {
   queueMicrotask(releaseLibRedraw); // 포커스를 돌려준 뒤 — 미룬 라이브러리 값 다시 그리기
 }
 /** 닫기 요청 — 닫기 전 확인이 있으면 그것을 거친다(Esc · 바깥 누름 · [취소]는 모두 같다). */
-function requestCloseModal(how: 'esc' | 'backdrop' | 'button'): void {
+function requestCloseModal(how: CloseHow): void {
   if (modalBeforeClose && !modalBeforeClose(how)) return;
   closeModal();
 }
+/** 팝업 닫기 이유 — 'cancel' = 편집 팝업의 [취소] · [닫기] 단추(V-F2 VF-D24 — 묻지 않고 닫음), 'button' = 그 밖의 단추 길(상세 [→] 등). */
+type CloseHow = 'esc' | 'backdrop' | 'button' | 'cancel';
 interface ModalOpts {
   /** 처음 포커스(없으면 첫 입력 칸 → 주 버튼 → 첫 버튼). */
   focus?: HTMLElement;
   /** 닫기 전 확인 — false를 돌려주면 닫지 않는다. */
-  beforeClose?: (how: 'esc' | 'backdrop' | 'button') => boolean;
+  beforeClose?: (how: CloseHow) => boolean;
   /** 단추 줄 위(팝업 아래 고정)에 둘 줄들 — 오류 줄 · 확인 줄. */
   footTop?: HTMLElement[];
 }
@@ -5358,7 +5387,6 @@ let baseline: SelInfo | null = null;
 /** 사이드바에서 고른 항목(결정 B). null = 아직 안 정함(처음 규칙). */
 let sideSel: SideSel | null = null;
 let query = '';
-let modeName: string | null = null; // 고른 모드 이름(없으면 각 컬렉션 기본 모드)
 /** 키보드 포커스 줄 — 다시 그려도 지킨다. */
 let focusKey: string | null = null;
 
@@ -5398,6 +5426,7 @@ function syncManagerVisibility(read: boolean): void {
   }
 }
 function leaveManagerUi(): void {
+  closeCellEd(); // 탭 바꿈 — 고치지 않고 닫음(§4.6 V-F1)
   vmOpen = false;
   if (vmUsageTimer) { clearTimeout(vmUsageTimer); vmUsageTimer = null; }
   closeMenu();
@@ -5511,7 +5540,7 @@ function clearLibVars(): void {
   libRedraw();
 }
 /** 미루는 보류 — 메뉴 · 어느 팝업이든 · 포인터 눌림(`reentryHeld`와 같은 것 가운데). */
-const libRedrawHeld = (): boolean => !!menuEl || !!modalEl || pointerDown;
+const libRedrawHeld = (): boolean => !!menuEl || !!modalEl || pointerDown || !!cellEd; // 칸 편집 창이 열린 동안도(§4.6 V-F1)
 /** 변수 탭이 열려 있으면 다시 그린다. 보류 중이면 표시만 하고 풀릴 때 한 번(releaseLibRedraw). */
 function libRedraw(): void {
   if (!vmOpen || varScreen() !== 'list') return;
@@ -5551,7 +5580,8 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   vmTableSig = sig;
   vmCols = msg.collections;
   vmVars = msg.vars;
-  if (vmOpen || first) renderVarScreen();
+  if (cellEd && !first) cellRedrawPending = true; // 칸 편집 창이 열린 동안은 미루고 닫힐 때 그린다(§4.6 V-F1)
+  else if (vmOpen || first) renderVarScreen();
   if (unusedState === 'result') unusedRender(); // 안 쓰는 변수 팝업 — 새 표로 다시(낡은 줄 빼기, docs/unused-vars.md §3)
   if (edRebase) edOnVarTable(msg); // 목록을 새 표로 그린 뒤(이름 검사 · 후보도 새 표로)
   runAfterTable(); // 새 변수 · 복제 · 삭제 뒤 포커스 · 상세(§4.9)
@@ -5573,49 +5603,86 @@ function doRebase(): void {
   selFallbackFocus().focus();
 }
 
-/* ---------- 칩 줄 ---------- */
-/* ---------- 사이드바(결정 B, §4.4) ---------- */
-/** 지금 고른 컬렉션(IA v4 §4.6) — 처음에는 첫 컬렉션, 사라지면 첫 컬렉션. */
+/* ---------- 사이드바 — 컬렉션 + 그룹 트리(IA v4 §4.6 "변수 탭 표 — V-F1" VF-D3) ---------- */
+/** 지금 고른 컬렉션(IA v4 §4.6) — 처음에는 첫 컬렉션, 사라지면 첫 컬렉션. 고른 그룹은 따로(grpFilter). */
 function currentSel(): SideSel {
   const sides = sidebarCollections(vmCols, vmVars, null, new Set());
   const cur = sideSel;
   if (!cur || cur.kind !== 'col' || !sides.some((x) => x.collection.id === cur.id)) {
     const first = sides[0];
-    if (cur && document.activeElement?.closest('#varSide') && first) focusSideKey = `side:col:${first.collection.id}`;
+    if (cur && document.activeElement?.closest('#varSide') && first) focusSideKey = `side:all:${first.collection.id}`;
     sideSel = first ? { kind: 'col', id: first.collection.id } : { kind: 'inspect' };
+    grpFilter = null;
+    if (first) openOnlyCol(first.collection.id);
   }
-  return sideSel!;
+  // 고른 그룹이 사라지면(그 경로와 마디 단위로 맞는 변수 0개) "모든 변수"(VF-D3).
+  const sel = sideSel!;
+  if (grpFilter && (sel.kind !== 'col' || !vmVars.some((v) => v.collectionId === sel.id && inGroup(v.name, grpFilter)))) grpFilter = null;
+  return sel;
 }
 let focusSideKey: string | null = null;
-
-function pickSide(sel: SideSel, focus = true): void {
-  if (query) clearSearch(false); // 검색 중에 사이드바를 누르면 검색을 지우고 그 항목(§4.4)
-  sideSel = sel;
-  sideUserPick = sel.kind === 'col' ? sel.id : null; // 사용자가 직접 고름(§4.9 F9)
-  focusSideKey = focus ? `side:${sideSelKey(sel)}` : null;
+/** 고른 그룹(VF-D3) — 경로, null = "모든 변수". 컬렉션마다 기억하지 않는다(컬렉션을 바꾸면 null — VF-P2). */
+let grpFilter: string | null = null;
+/** 사이드바 펼친 키(VF-D3) — 컬렉션 줄은 `{컬렉션 id}`, 그룹 줄은 `{컬렉션 id}|{경로}`. 세션 동안 기억. */
+const sideOpen = new Set<string>();
+/** 컬렉션 하나만 펼침(VF-P1) — 고른 컬렉션이 바뀌는 모든 때. 그룹 단 키는 지우지 않는다(다시 고르면 안쪽 펼침이 되살아남). */
+function openOnlyCol(colId: string): void {
+  for (const k of [...sideOpen]) if (!k.includes('|')) sideOpen.delete(k);
+  sideOpen.add(colId);
+}
+/** 컬렉션 · 그룹 고름. 검색 중이면 검색을 지우고 그 항목(§4.4). */
+function pickSide(colId: string, grp: string | null, focusKey_: string): void {
+  if (query) clearSearch(false);
+  const changed = !(sideSel?.kind === 'col' && sideSel.id === colId);
+  sideSel = { kind: 'col', id: colId };
+  if (changed) openOnlyCol(colId);
+  grpFilter = grp;
+  if (grp && vmVars.some((v) => v.collectionId === colId && groupPath(v.name).startsWith(grp + '/'))) sideOpen.add(`${colId}|${grp}`); // 안쪽 단이 있으면 함께 편다
+  focusSideKey = focusKey_;
   focusKey = null;
   renderVarList();
 }
+function toggleSideOpen(key: string, focusKey_: string): void {
+  if (sideOpen.has(key)) sideOpen.delete(key); else sideOpen.add(key);
+  focusSideKey = focusKey_;
+  renderSidebar(currentSel());
+}
+const CHEV_OPEN = '▾';
+const CHEV_SHUT = '▸';
 function renderSidebar(sel: SideSel): void {
-  // IA v4 §4.6 — 로컬 컬렉션만(listbox, 정지점 1개). 그룹 · ★ Inspect · LIB · 삭제된 변수 항목은 없다.
+  // VF-D3 — 단 1 컬렉션 줄 · 단 2 "모든 변수" + 그룹 단(tree, 정지점 1개).
   const nav = $('varSide');
-  nav.setAttribute('role', 'listbox');
+  nav.setAttribute('role', 'tree');
   const hadFocus = nav.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key ?? null : null;
   clearMount(nav);
   const sides = sidebarCollections(vmCols, vmVars, null, new Set());
-  const selKey = query.trim() ? '' : sideSelKey(sel);
+  const selCol = sel.kind === 'col' ? sel.id : null;
+  const mkRow = (key: string, level: number, label: string, opts: { expanded?: boolean; selected?: boolean; cur?: boolean; grp?: boolean }): HTMLElement => {
+    const d = document.createElement('div');
+    d.className = `vs-item vs-tree lv${Math.min(level, 6)}${opts.grp ? ' grp' : ''}${opts.cur ? ' cur' : ''}`;
+    d.dataset.key = key;
+    d.dataset.level = String(level);
+    d.setAttribute('role', 'treeitem');
+    d.setAttribute('aria-level', String(level));
+    d.setAttribute('aria-selected', String(!!opts.selected));
+    if (opts.expanded !== undefined) d.setAttribute('aria-expanded', String(opts.expanded));
+    d.style.setProperty('--vs-indent', `${(level - 1) * 14}px`);
+    d.tabIndex = -1;
+    const ch = document.createElement('span');
+    ch.className = 'vs-chev';
+    ch.setAttribute('aria-hidden', 'true');
+    ch.textContent = opts.expanded === undefined ? '' : opts.expanded ? CHEV_OPEN : CHEV_SHUT;
+    d.appendChild(ch);
+    d.title = label;
+    return d;
+  };
   for (const side of sides) {
     const c = side.collection;
-    const key = `col:${c.id}`;
-    const d = document.createElement('div');
-    d.className = 'vs-item lv1';
-    d.dataset.key = `side:${key}`;
-    d.setAttribute('role', 'option');
-    d.setAttribute('aria-selected', String(selKey === key));
+    const open = sideOpen.has(c.id);
+    const d = mkRow(`side:col:${c.id}`, 1, c.name, { expanded: open, cur: c.id === selCol });
     const badge = tierBadge(c);
     const why = tierWhyText(c);
     d.setAttribute('aria-label', t('list.sideColAria', { name: c.name, badge, num: String(side.total) }) + (why ? `, ${why}` : ''));
-    d.tabIndex = -1;
     const b = document.createElement('span');
     b.className = 'vs-badge ds-badge';
     b.setAttribute('aria-hidden', 'true');
@@ -5624,15 +5691,35 @@ function renderSidebar(sel: SideSel): void {
     const nm = document.createElement('span');
     nm.className = 'vs-name';
     nm.textContent = c.name;
-    d.title = c.name;
     const n = document.createElement('span');
     n.className = 'vs-num';
     n.textContent = String(side.total);
     d.append(b, nm, n);
-    const pick = (): void => pickSide({ kind: 'col', id: c.id });
-    d.addEventListener('click', pick);
-    d.addEventListener('keydown', (ev) => sideKey(ev, d, pick));
+    wireSideRow(d, () => pickSide(c.id, null, `side:col:${c.id}`), c.id);
     nav.appendChild(d);
+    if (!open) continue;
+    // 단 2 — "모든 변수" + 그룹 단(V-D6 단 나누기 · 종류 순서 그대로 — paletteTree).
+    const all = mkRow(`side:all:${c.id}`, 2, t('list.allVars'), { selected: c.id === selCol && !grpFilter, grp: true });
+    const an = document.createElement('span');
+    an.className = 'vs-name';
+    an.textContent = t('list.allVars');
+    all.appendChild(an);
+    wireSideRow(all, () => pickSide(c.id, null, `side:all:${c.id}`));
+    nav.appendChild(all);
+    const walk = (node: PaletteNode): void => {
+      const key = `${c.id}|${node.path}`;
+      const hasKids = node.children.length > 0;
+      const nOpen = hasKids && sideOpen.has(key);
+      const g = mkRow(`side:grp:${key}`, node.depth + 1, node.path, { expanded: hasKids ? nOpen : undefined, selected: c.id === selCol && grpFilter === node.path, grp: true });
+      const gn = document.createElement('span');
+      gn.className = 'vs-name';
+      gn.textContent = node.label;
+      g.appendChild(gn);
+      wireSideRow(g, () => pickSide(c.id, node.path, `side:grp:${key}`), hasKids ? key : undefined);
+      nav.appendChild(g);
+      if (nOpen) node.children.forEach(walk);
+    };
+    for (const node of paletteTree(vmCols, vmVars, c.id)) if (node.depth > 0) walk(node);
   }
   const items = Array.from(nav.querySelectorAll<HTMLElement>('.vs-item'));
   const want = focusSideKey ?? hadFocus;
@@ -5641,79 +5728,45 @@ function renderSidebar(sel: SideSel): void {
   if (want && target && (focusSideKey || hadFocus)) target.focus({ preventScroll: true });
   focusSideKey = null;
 }
-/** 사이드바 키(listbox — ↑↓ · Home/End · Enter/Space). */
-function sideKey(ev: KeyboardEvent, el: HTMLElement, pick: () => void): void {
+/** 사이드바 줄 — 이름 누름 = 고르기, [▸/▾] 누름 = 펴고 접기만(openKey가 있을 때). */
+function wireSideRow(d: HTMLElement, pick: () => void, openKey?: string): void {
+  d.addEventListener('click', (e) => {
+    if (openKey && (e.target as HTMLElement).closest('.vs-chev')) { toggleSideOpen(openKey, d.dataset.key ?? ''); return; }
+    pick();
+  });
+  d.addEventListener('keydown', (ev) => sideKey(ev, d, pick, openKey));
+}
+/** 사이드바 키(tree — §2.7과 같음): ↑↓ 보이는 줄 · → 펴기(펴 있으면 첫 아이) · ← 접기(접혔으면 부모) · Home/End · Enter/Space 고르기. */
+function sideKey(ev: KeyboardEvent, el: HTMLElement, pick: () => void, openKey?: string): void {
   const items = Array.from($('varSide').querySelectorAll<HTMLElement>('.vs-item'));
   const i = items.indexOf(el);
-  const go = (j: number): void => {
-    const target = items[Math.max(0, Math.min(items.length - 1, j))];
+  const lv = Number(el.dataset.level);
+  const go = (target: HTMLElement | undefined): void => {
     if (!target) return;
     items.forEach((x) => (x.tabIndex = -1));
     target.tabIndex = 0;
     target.focus();
   };
   const k = ev.key;
-  if (k === 'ArrowDown') go(i + 1);
-  else if (k === 'ArrowUp') go(i - 1);
-  else if (k === 'Home') go(0);
-  else if (k === 'End') go(items.length - 1);
-  else if (k === 'Enter' || k === ' ') pick();
+  const expanded = el.getAttribute('aria-expanded');
+  if (k === 'ArrowDown') go(items[i + 1]);
+  else if (k === 'ArrowUp') go(items[i - 1]);
+  else if (k === 'Home') go(items[0]);
+  else if (k === 'End') go(items[items.length - 1]);
+  else if (k === 'ArrowRight') {
+    if (expanded === 'false' && openKey) toggleSideOpen(openKey, el.dataset.key ?? '');
+    else if (expanded === 'true') go(items[i + 1]);
+  } else if (k === 'ArrowLeft') {
+    if (expanded === 'true' && openKey) toggleSideOpen(openKey, el.dataset.key ?? '');
+    else { for (let j = i - 1; j >= 0; j--) if (Number(items[j].dataset.level) < lv) { go(items[j]); break; } }
+  } else if (k === 'Enter' || k === ' ') pick();
   else return;
   ev.preventDefault();
 }
 
-function renderModeSelect(): void {
-  const sel = $('modeSelect') as HTMLSelectElement;
-  // 오른쪽에 행이 보이는 컬렉션만(★·검색: 행이 있는 컬렉션, LIB·삭제된 변수: 없음 → 숨김).
-  const shownCols = new Set(lastRightCols);
-  const visible = vmCols.filter((c) => shownCols.has(c.id));
-  const names = [...new Set(visible.flatMap((c) => c.modes.map((m) => m.name)))];
-  // 보이는 모드가 1개면 숨긴다. 검색 중에도 숨겨 칩 줄 자리를 남긴다.
-  if (names.length <= 1) { sel.hidden = true; return; }
-  sel.hidden = false;
-  clearMount(sel);
-  const def = document.createElement('option');
-  def.value = '';
-  def.textContent = t('list.modeDefault');
-  sel.appendChild(def);
-  for (const n of names) {
-    const o = document.createElement('option');
-    o.value = n;
-    o.textContent = n;
-    sel.appendChild(o);
-  }
-  sel.value = modeName && names.includes(modeName) ? modeName : '';
-}
-/** 행에 보일 모드 — 고른 모드 이름이 그 컬렉션에 있으면 그것, 없으면 기본 모드(defaultModeId). */
-function modeIdFor(col: VarCollection | undefined): string | undefined {
-  if (!col) return undefined;
-  if (modeName) {
-    const m = col.modes.find((x) => x.name === modeName);
-    if (m) return m.modeId;
-  }
-  return col.defaultModeId ?? col.modes[0]?.modeId;
-}
-function currentModeCell(v: VarRow): VarCell | undefined {
-  return v.values[modeIdFor(vmCols.find((c) => c.id === v.collectionId)) ?? ''];
-}
-
-/* ---------- 목록(IA v4 §4.6) — Global 팔레트(알약 · 동그라미) · 그 밖은 줄 ---------- */
-/** 따라간 셀(§4.6 "따라가기") — 별칭을 최대 8단계 따라간 값 셀. 로컬은 고른 모드(없으면 기본), 라이브러리는 `libVars`에 있을 때만 기본 모드.
- *  따라갈 수 없으면(삭제된 대상 · `libVars`에 없는 라이브러리 변수 · 8단계 넘음) null. */
-function resolveCell(cell: VarCell | undefined): VarCell | null {
-  let c = cell;
-  for (let i = 0; i < 8 && c; i++) {
-    if (c.kind !== 'alias') return c;
-    const id = c.aliasId;
-    const local = vmVars.find((v) => v.id === id);
-    if (local) { c = currentModeCell(local); continue; }
-    const lib = libVars.find((l) => l.id === id);
-    c = lib?.value;
-  }
-  return null;
-}
+/* ---------- 값 글 · 견본 ---------- */
 const swatchHtml = (hex: string | null): string => (hex ? `<span class="bf-swatch" style="background:${escapeHtml(hex)}"></span>` : '');
-/** 알약 · 줄의 값 글(§4.6) — 숫자 소수 둘째 자리, 참거짓 true/false, 별칭은 "→ {대상 끝 이름}". */
+/** 별칭 대상 이름의 글(V-D5) — 다른 곳(연결 트리 등)에서도 쓴다. */
 function cellText(cell: VarCell | undefined): string {
   if (!cell) return '—';
   if (cell.kind === 'alias') return `→ ${leafName(cell.aliasName)}`;
@@ -5721,23 +5774,9 @@ function cellText(cell: VarCell | undefined): string {
   if (cell.kind === 'number') { const n = Number(cell.text); return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : cell.text; }
   return cell.text;
 }
-/** 툴팁 · 접근성 이름의 값 — 별칭은 "→ {전체 이름}", 직접 값은 값 글(V-P2 — 색은 "#RRGGBB {p}%"). */
-function cellTipText(cell: VarCell | undefined): string {
-  if (!cell) return '—';
-  if (cell.kind === 'alias') return `→ ${cell.aliasName}`;
-  return varValueText(cell);
-}
-/** 줄 · 격자 동그라미의 접근성 이름(V-D3) — 별칭은 "{전체 이름}, {값 글}, → {대상 전체 이름}"(따라갈 수 없으면 값 글 뺌), 직접 값은 "{전체 이름}, {값 글}". */
-function itemAria(v: VarRow, cell: VarCell | undefined): string {
-  if (cell?.kind === 'alias') {
-    const r = resolveCell(cell);
-    return r ? `${v.name}, ${varValueText(r)}, → ${cell.aliasName}` : `${v.name}, → ${cell.aliasName}`;
-  }
-  return `${v.name}, ${varValueText(cell)}`;
-}
-/** 동그라미 칠(V-P1) — 따라간 색, 투명도가 100% 아니면 바둑판 위에(안쪽 <i>), 따라갈 수 없거나 셀 없음이면 빈 원. */
-function paintSwatch(el: HTMLElement, cell: VarCell | undefined): void {
-  const r = cell ? resolveCell(cell) : null;
+/** 동그라미 칠(V-P1) — 색 칸(이미 따라간 값), 투명도가 100% 아니면 바둑판 위에(안쪽 <i>), 색이 아니거나 없으면 빈 원. */
+function paintSwatch(el: HTMLElement, cell: VarCell | null | undefined): void {
+  const r = cell && cell.kind !== 'alias' ? cell : null;
   if (!r || r.kind !== 'color') { el.style.background = 'transparent'; return; }
   const pct = r.alpha != null ? alphaPct(r.alpha) : 100;
   if (pct >= 100) { el.style.background = r.hex; return; }
@@ -5747,21 +5786,32 @@ function paintSwatch(el: HTMLElement, cell: VarCell | undefined): void {
   i.style.opacity = String(r.alpha);
   el.appendChild(i);
 }
+/** 칸의 따라간 값(§4.6 V-F1 "따라가기 모드"). */
+const cellResolved = (v: VarRow, modeId: string, cell?: VarCell): Exclude<VarCell, { kind: 'alias' }> | null =>
+  resolveForMode(cell ?? v.values[modeId], v.collectionId, modeId, vmCols, vmVars, libVars);
 
-/** 오른쪽에 지금 보이는 컬렉션(모드 메뉴 범위). */
-let lastRightCols: string[] = [];
-/** 접은 그룹(`{collectionId}|{경로}`) — 세션 동안 기억. */
-const grpCollapsed = new Set<string>();
-/** 색 보기 — 목록(기본) · 격자. 기억(이 창의 저장소, 실패하면 메모리만). */
-let colorView: 'list' | 'grid' = (() => { try { return localStorage.getItem('dsl.colorView') === 'grid' ? 'grid' : 'list'; } catch { return 'list'; } })();
-function setColorView(v: 'list' | 'grid'): void {
-  colorView = v;
-  try { localStorage.setItem('dsl.colorView', v); } catch { /* 저장 못 하면 이번 창만 */ }
-  renderVarList();
+/* ---------- 오른쪽 표(VF-D1 · VF-D2d · VF-D5 · VF-D6) ---------- */
+const TYPE_ICON: Record<VarRow['type'], Parameters<typeof icon>[0]> = { FLOAT: 'hash-plain', COLOR: 'contrast', STRING: 'type', BOOLEAN: 'toggle-right' };
+/** 이름 칸 · 알약의 종류 상자(VF-D2d) — 14 상자 + 아이콘 9, aria-hidden. */
+function typeBox(type: VarRow['type']): HTMLElement {
+  const b = document.createElement('span');
+  b.className = 'vf-tb';
+  b.setAttribute('aria-hidden', 'true');
+  b.appendChild(icon(TYPE_ICON[type], 'sm'));
+  return b;
 }
-
+/** 칸 편집이 보낸 값(저장 중 — §4.6 V-F1 "저장 중 칸 모습"). 표가 다시 와도 그 칸은 이것으로 그린다. */
+function pendingCell(v: VarRow, modeId: string): VarCell | undefined {
+  if (cellQueue && cellQueue.id === v.id && cellQueue.modeId === modeId) return cellQueue.cell; // 기다리는 값이 보낸 값보다 앞(색 고르개 — §4.6 V-F1)
+  return cellSave && cellSave.id === v.id && cellSave.modeId === modeId ? cellSave.cell : undefined;
+}
+/** 색 고르개가 열린 칸의 지금 값(끄는 동안 — 저장 중 모습 없이 바로 그 색). */
+function liveCell(v: VarRow, modeId: string): VarCell | undefined {
+  return cellEd?.cp && cellEd.v.id === v.id && cellEd.modeId === modeId ? cellEd.cp.live ?? undefined : undefined;
+}
 function renderVarList(): void {
   if (!vmOpen || varScreen() !== 'list') return;
+  closeCellEd(); // 다시 그리면 칸이 바뀐다 — 열린 칸 편집 창은 고치지 않고 닫는다(열린 동안은 미뤄 여기 오지 않음)
   const sel = currentSel();
   renderSidebar(sel);
   const tree = $('varTree');
@@ -5772,61 +5822,41 @@ function renderVarList(): void {
   $('varSide').classList.toggle('dim', searching);
   ($('btnSearchClear') as HTMLElement).hidden = !query;
   const colId = sel.kind === 'col' ? sel.id : null;
-  const lines: HTMLElement[] = [];
-  /** 단 내용 — 바로 든 변수(Global은 알약 묶음 → 색 줄, 그 밖은 피그마 순서), aria-level = level. */
-  const fillRows = (grp: HTMLElement, rows: VarRow[], collectionId: string, level: number): void => {
-    const global = vmCols.find((c) => c.id === collectionId)?.tier === 1;
-    if (global) {
-      const colors = rows.filter((v) => v.type === 'COLOR');
-      const others = rows.filter((v) => v.type !== 'COLOR');
-      // 숫자 값 작은 순 → 숫자 아님 → 별칭(IA v4 §4.6 B.41 VO-D1 — 화면 순서만)
-      if (others.length) grp.appendChild(paletteLineEl(pillOrder(others, currentModeCell), 'pill', level));
-      if (colors.length) {
-        if (colorView === 'grid') grp.appendChild(paletteLineEl(colors, 'dot', level));
-        else for (const v of colors) grp.appendChild(varRowEl(v, true, level));
-      }
-    } else for (const v of rows) grp.appendChild(varRowEl(v, false, level));
-  };
+  const blocks: HTMLElement[] = [];
   if (searching) {
-    // 검색(V-P6) — 지금처럼 경로 한 줄 머리 · 평평한 묶음(막대 없음 · x 16).
+    // 검색 중(VF-P6) — 컬렉션마다 표 하나(사이드바 순서), 경로 머리는 경로만.
     const groups = paletteGroups(vmCols, vmVars, colId, query);
-    lastRightCols = [...new Set(groups.map((g) => g.collectionId))];
+    const byCol = new Map<string, { path: string; rows: VarRow[] }[]>();
     for (const g of groups) {
-      const open = !grpCollapsed.has(g.key);
-      lines.push(groupHeadEl(g.key, g.label, g.label, 1, open, false));
-      if (!open) continue;
-      // 머리 아래 묶음(V-D5) — 들여 씀, 카드 아님(§2.8). V-D6 뒤 role 없음(treegrid 안 일반 요소).
-      const grp = document.createElement('div');
-      grp.className = 'vt-grp';
-      fillRows(grp, g.rows, g.collectionId, 2);
-      lines.push(grp);
+      const path = g.key.slice(g.collectionId.length + 1);
+      const arr = byCol.get(g.collectionId) ?? [];
+      arr.push({ path, rows: g.rows });
+      byCol.set(g.collectionId, arr);
     }
-  } else {
-    // 경로 마디마다 머리(V-D6 — §4.6) — 단마다 따로 접기, 안쪽 단이 있는 나무만 세로 막대.
-    lastRightCols = colId ? [colId] : [];
-    const build = (n: PaletteNode, into: HTMLElement[]): void => {
-      if (n.depth === 0) {
-        // 머리 없는 맨 위(V-P9) — 늘 그림(접기 키와 상관없음) · 막대 없음 · 왼쪽 8.
-        const grp = document.createElement('div');
-        grp.className = 'vt-grp top';
-        fillRows(grp, n.rows, n.collectionId, 1);
-        into.push(grp);
-        return;
-      }
-      const open = !grpCollapsed.has(n.key);
-      into.push(groupHeadEl(n.key, n.label, n.path, n.depth, open, n.depth > 1));
-      if (!open) return;
-      const grp = document.createElement('div');
-      grp.className = n.depth > 1 ? 'vt-grp inner' : n.bar ? 'vt-grp has-bar' : 'vt-grp';
-      fillRows(grp, n.rows, n.collectionId, n.depth + 1);
-      const sub: HTMLElement[] = [];
-      for (const c of n.children) build(c, sub);
-      grp.append(...sub);
-      into.push(grp);
-    };
-    for (const n of paletteTree(vmCols, vmVars, colId)) build(n, lines);
+    for (const [cid, gs] of byCol) {
+      const col = vmCols.find((c) => c.id === cid);
+      if (!col) continue;
+      const head = document.createElement('div');
+      head.className = 'vf-colhead';
+      const bd = document.createElement('span');
+      bd.className = 'ds-badge vs-badge';
+      bd.setAttribute('aria-hidden', 'true');
+      bd.textContent = tierBadge(col);
+      head.append(bd, col.name);
+      blocks.push(head);
+      blocks.push(varTableEl(col, gs, col.name));
+    }
+  } else if (colId) {
+    const col = vmCols.find((c) => c.id === colId);
+    const gs: { path: string; rows: VarRow[] }[] = [];
+    for (const n of flattenPaletteTree(paletteTree(vmCols, vmVars, colId))) {
+      if (!n.rows.length) continue; // 바로 든 변수가 없는 중간 단은 머리가 없다(VF-D6)
+      if (grpFilter && !(n.path === grpFilter || n.path.startsWith(grpFilter + '/'))) continue;
+      gs.push({ path: n.path, rows: n.rows });
+    }
+    if (col && gs.length) blocks.push(varTableEl(col, gs, t('list.gridAria')));
   }
-  if (!lines.length) {
+  if (!blocks.length) {
     const d = document.createElement('div');
     d.className = 'vt-empty';
     if (searching) {
@@ -5838,187 +5868,234 @@ function renderVarList(): void {
       b.addEventListener('click', () => clearSearch(true));
       d.appendChild(b);
     } else d.textContent = t('v4.colEmpty');
-    lines.push(d);
+    blocks.push(d);
   }
-  renderModeSelect();
-  tree.append(...lines);
+  tree.append(...blocks);
+  sizeVarTables();
   varListGen++;
-  // 키보드: 정지점 1개(roving tabindex). 포커스 항목이 빠지면 첫 항목으로.
+  // 키보드: 정지점 1개(roving tabindex — 모든 표 통틀어). 그 열이 없어지면 이름 칸, 그 줄이 없으면 첫 칸.
   const focusables = gridItems();
   let target = focusKey ? focusables.find((x) => x.dataset.key === focusKey) : undefined;
+  if (!target && focusKey?.startsWith('m:')) { const id = focusKey.slice(focusKey.indexOf('|') + 1); target = focusables.find((x) => x.dataset.key === `v:${id}`); }
   for (const f of focusables) f.tabIndex = -1;
-  if (!target && focusKey) {
-    // 윗단이 접혀 그려지지 않았으면 보이는 가장 바깥의 접힌 윗단 머리로(V-P5).
-    const anchor = foldAnchor(focusKey, focusables);
-    if (anchor) { target = anchor; focusKey = anchor.dataset.key ?? null; }
-  }
   target = target ?? focusables[0];
   target?.setAttribute('tabindex', '0');
   if (target && hadFocus) target.focus({ preventScroll: true });
   if (Math.abs(window.scrollY - prevScroll) > 1) window.scrollTo(0, prevScroll);
 }
-/** 오른쪽 목록의 포커스 가능한 것(그룹 머리 · 줄 · 알약 · 동그라미), 화면 순서. */
-function gridItems(): HTMLElement[] {
-  return Array.from($('varTree').querySelectorAll<HTMLElement>('[data-key]'));
-}
-/** 접혀 숨은 항목(focusKey — `v:{id}` · `g:{키}`)을 숨긴 보이는 가장 바깥의 접힌 윗단 머리(V-P5). 검색 중이면 그 검색 머리. 없으면 undefined. */
-function foldAnchor(fk: string, items: HTMLElement[]): HTMLElement | undefined {
-  let keys: string[];
-  if (fk.startsWith('v:')) {
-    const v = vmVars.find((x) => x.id === fk.slice(2));
-    if (!v) return undefined;
-    const anc = varAncestorKeys(v);
-    // 검색은 단이 없다 — 그 변수의 검색 머리(경로 한 줄 키, "/" 없으면 `{컬렉션 id}|`)만.
-    keys = query.trim() ? [anc[anc.length - 1] ?? `${v.collectionId}|`] : anc;
-  } else if (fk.startsWith('g:') && !query.trim()) {
-    const k = fk.slice(2);
-    const bar = k.indexOf('|');
-    const segs = k.slice(bar + 1).split('/');
-    keys = segs.slice(0, -1).map((_, i) => `${k.slice(0, bar)}|${segs.slice(0, i + 1).join('/')}`);
-  } else return undefined;
-  for (const k of keys) {
-    if (!grpCollapsed.has(k)) continue;
-    const h = items.find((x) => x.dataset.key === `g:${k}`);
-    if (h) return h;
+/** 표 하나(grid) — 열 머리(가로 스크롤 그릇 밖 · sticky) + 몸통(경로 머리 · 줄, 넘치면 가로 스크롤). */
+function varTableEl(col: VarCollection, groups: { path: string; rows: VarRow[] }[], label: string): HTMLElement {
+  const modes = col.modes;
+  const wrap = document.createElement('div');
+  wrap.className = 'vf-tbl';
+  wrap.setAttribute('role', 'grid');
+  wrap.setAttribute('aria-label', label);
+  wrap.setAttribute('aria-colcount', String(modes.length + 1));
+  wrap.dataset.modes = String(modes.length);
+  const head = document.createElement('div');
+  head.className = 'vf-head';
+  head.setAttribute('role', 'row');
+  const hn = document.createElement('div');
+  hn.className = 'vf-c vf-n';
+  hn.setAttribute('role', 'columnheader');
+  hn.textContent = t('list.colName');
+  hn.appendChild(colGripEl()); // 이름 열 폭 끌기(V-F2 VF-D21)
+  const hm = document.createElement('div');
+  hm.className = 'vf-ms';
+  for (const m of modes) {
+    const c = document.createElement('div');
+    c.className = 'vf-c vf-v';
+    c.setAttribute('role', 'columnheader');
+    const nm = document.createElement('span');
+    nm.className = 't';
+    nm.textContent = m.name;
+    c.appendChild(nm);
+    if (modes.length > 1 && m.modeId === (col.defaultModeId ?? modes[0]?.modeId)) {
+      const tag = document.createElement('span');
+      tag.className = 'vf-def';
+      tag.textContent = t('list.modeDefaultTag');
+      c.appendChild(tag);
+    }
+    c.title = m.name;
+    hm.appendChild(c);
   }
-  return undefined;
-}
-/** 항목을 담은 머리(V-P4) — 묶음 바로 앞 형제. 머리 없는 맨 위 · 단 1 머리는 없음. */
-function headOf(el: HTMLElement): HTMLElement | undefined {
-  const grp = el.classList.contains('vt-group') ? el.parentElement : el.closest('.vt-grp');
-  if (!grp || !grp.classList.contains('vt-grp') || grp.classList.contains('top')) return undefined;
-  const h = grp.previousElementSibling as HTMLElement | null;
-  return h?.classList.contains('vt-group') ? h : undefined;
-}
-/** 그룹 머리 — [▾/▸] + 마디 하나(검색이면 경로 한 줄). Enter · Space · 클릭 = 접기 · 펼치기, → ← = 펴기 · 접기 · 내용 · 윗단(V-P4). */
-function groupHeadEl(key: string, label: string, tip: string, level: number, open: boolean, inner: boolean): HTMLElement {
-  const d = document.createElement('div');
-  d.className = inner ? 'vt-group inner' : 'vt-group';
-  d.dataset.key = `g:${key}`;
-  d.setAttribute('role', 'row');
-  d.setAttribute('aria-level', String(level));
-  d.setAttribute('aria-expanded', String(open));
-  const tw = document.createElement('span');
-  tw.className = 'tw';
-  tw.setAttribute('aria-hidden', 'true');
-  tw.textContent = open ? '▾' : '▸';
-  const lb = document.createElement('span');
-  lb.className = 'lb';
-  lb.textContent = label;
-  d.title = tip;
-  d.append(tw, lb);
-  const focusSelf = (): void => { gridItems().find((x) => x.dataset.key === focusKey)?.focus(); };
-  const toggle = (): void => {
-    // 단마다 따로 — 자기 키만 넣고 뺀다(윗단 · 아래 단 키는 그대로).
-    if (open) grpCollapsed.add(key); else grpCollapsed.delete(key);
-    focusKey = d.dataset.key ?? null;
-    renderVarList();
-    focusSelf();
-  };
-  const go = (target: HTMLElement | null | undefined): void => {
-    if (!target) return;
-    gridItems().forEach((x) => (x.tabIndex = -1));
-    target.tabIndex = 0;
-    focusKey = target.dataset.key ?? null;
-    target.focus();
-  };
-  d.addEventListener('click', toggle);
-  d.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); return; }
-    if (ev.key === 'ArrowRight') {
-      ev.preventDefault();
-      if (!open) toggle();
-      else go((d.nextElementSibling as HTMLElement | null)?.querySelector<HTMLElement>('[data-key]'));
-      return;
+  head.append(hn, hm);
+  const body = document.createElement('div');
+  body.className = 'vf-body';
+  body.addEventListener('scroll', () => {
+    hm.style.transform = `translateX(${-body.scrollLeft}px)`;
+    if (cellEd && body.contains(cellEd.cellEl)) closeCellEd(); // 표 몸통 가로 스크롤 — 고치지 않고 닫음(§4.6 V-F1)
+  }, { passive: true });
+  for (const g of groups) {
+    if (g.path) {
+      const gh = document.createElement('div');
+      gh.className = 'vf-gh';
+      gh.setAttribute('role', 'row');
+      const gc = document.createElement('div');
+      gc.setAttribute('role', 'gridcell');
+      gc.setAttribute('aria-colspan', String(modes.length + 1));
+      gc.textContent = g.path;
+      gc.title = g.path;
+      gh.appendChild(gc);
+      body.appendChild(gh);
     }
-    if (ev.key === 'ArrowLeft') {
-      ev.preventDefault();
-      if (open) toggle();
-      else go(headOf(d));
-      return;
-    }
-    gridKey(ev, d);
+    for (const v of g.rows) body.appendChild(varRowEl(v, col));
+  }
+  wrap.append(head, body);
+  return wrap;
+}
+/** 열 폭(VF-D2d · tableColWidths) — 목록 폭이 바뀔 때(창 크기 · 세로 스크롤 막대)도 다시. */
+/** 사용자가 끈 이름 열 폭(V-F2 VF-D21) — 목록의 모든 표에 같은 폭. 기억하지 않는다(플러그인을 다시 열면 기본). */
+let nameColW: number | null = null;
+/** 이름 머리 칸 안쪽 오른쪽 8의 끌기 손잡이 — 포인터 전용(키보드 조절 없음 · aria-hidden). 포인터를 붙잡아 창 밖에서도 받는다. */
+function colGripEl(): HTMLElement {
+  const g = document.createElement('div');
+  g.className = 'vf-grip';
+  g.setAttribute('aria-hidden', 'true');
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const head = g.parentElement as HTMLElement;
+    const x0 = e.clientX;
+    const w0 = head.getBoundingClientRect().width;
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('dragging');
+    document.body.classList.add('col-resizing');
+    const move = (ev: PointerEvent): void => {
+      nameColW = clampNameW(w0 + ev.clientX - x0, $('varTree').clientWidth);
+      sizeVarTables();
+    };
+    const end = (): void => {
+      g.classList.remove('dragging');
+      document.body.classList.remove('col-resizing');
+      g.removeEventListener('pointermove', move);
+      g.removeEventListener('pointerup', end);
+      g.removeEventListener('pointercancel', end);
+      g.removeEventListener('lostpointercapture', end);
+    };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end); // 붙잡기를 잃거나 취소되면 마지막 폭에서 끝(되돌리지 않음)
+    g.addEventListener('lostpointercapture', end);
   });
-  return d;
+  g.addEventListener('click', (e) => e.stopPropagation()); // 끌기 뒤 클릭이 다른 동작으로 이어지지 않게
+  return g;
 }
-/** Global 팔레트 묶음 — 알약(숫자 · 글자 · 참거짓) · 격자 보기 동그라미(24px, 동그라미만). 색 목록 보기는 줄(varRowEl). */
-function paletteLineEl(rows: VarRow[], mode: 'pill' | 'dot', level: number): HTMLElement {
-  const line = document.createElement('div');
-  line.className = `vp-line vp-${mode}`;
-  line.setAttribute('role', 'row');
-  line.setAttribute('aria-level', String(level));
-  for (const v of rows) {
-    const cell = currentModeCell(v);
-    const b = document.createElement('div');
-    b.className = 'vp-item';
-    b.dataset.key = `v:${v.id}`;
-    b.dataset.id = v.id;
-    b.setAttribute('role', 'gridcell');
-    b.title = `${v.name} / ${cellTipText(cell)}`;
-    if (mode === 'pill') {
-      b.setAttribute('aria-label', `${v.name}, ${cellTipText(cell)}`); // 알약은 그대로(§4.6 V-D3)
-      b.textContent = cellText(cell);
-    } else {
-      b.setAttribute('aria-label', itemAria(v, cell)); // 격자 동그라미는 줄과 같다(V-P2 · V-D3)
-      const dot = document.createElement('span');
-      dot.className = 'vp-dot';
-      paintSwatch(dot, cell);
-      b.appendChild(dot);
-    }
-    wireItem(b, v);
-    line.appendChild(b);
+function sizeVarTables(): void {
+  const tree = $('varTree');
+  const w = tree.clientWidth;
+  if (!w) return;
+  for (const tb of Array.from(tree.querySelectorAll<HTMLElement>('.vf-tbl'))) {
+    const cw = tableColWidths(w, Number(tb.dataset.modes) || 1, nameColW);
+    tb.style.setProperty('--vf-name', `${cw.name}px`);
+    tb.style.setProperty('--vf-val', `${cw.val}px`);
+    tb.classList.toggle('scroll', cw.scroll);
   }
-  return line;
 }
-/** 목록 줄(§4.6 "목록 줄 — V1 뒤" · V-D5) — row(높이만) 안의 gridcell 하나: 왼쪽 동그라미(색) · 종류 표시(색 아님) 16 → 이름(남는 폭 · 말줄임),
- *  오른쪽 끝 붙은 칩 = 옅은 칸(별칭 "→ {끝 두 마디}" — Global은 따라갈 수 없을 때만, ⓐ) + 짙은 칸(값 글 — 따라갈 수 없으면 숨김). */
-function varRowEl(v: VarRow, global: boolean, level: number): HTMLElement {
+let varTreeRO: ResizeObserver | null = null;
+function watchVarTreeSize(): void {
+  if (varTreeRO || typeof ResizeObserver === 'undefined') return;
+  varTreeRO = new ResizeObserver(() => sizeVarTables());
+  varTreeRO.observe($('varTree'));
+}
+/** 줄 하나(row) — 이름 칸(rowheader, data-key `v:{id}`) + 모드마다 값 칸(gridcell, data-key `m:{modeId}|{id}`). */
+function varRowEl(v: VarRow, col: VarCollection): HTMLElement {
   const row = document.createElement('div');
-  row.className = 'vt-r';
+  row.className = 'vf-r';
   row.setAttribute('role', 'row');
-  row.setAttribute('aria-level', String(level));
-  const d = document.createElement('div');
-  d.className = 'vt-row';
-  d.dataset.key = `v:${v.id}`;
-  d.dataset.id = v.id;
-  d.setAttribute('role', 'gridcell');
-  const cell = currentModeCell(v);
-  const alias = cell?.kind === 'alias' ? cell : null;
-  const r = alias ? resolveCell(alias) : null;
-  const lead = document.createElement('span');
-  lead.setAttribute('aria-hidden', 'true');
-  if (v.type === 'COLOR') { lead.className = 'vr-sw'; paintSwatch(lead, cell); }
-  else { lead.className = 'vr-mk'; putTypeMark(lead, v.type); }
-  const nm = document.createElement('span');
-  nm.className = 'nm';
+  row.dataset.row = v.id;
+  const n = document.createElement('div');
+  n.className = 'vf-c vf-n';
+  n.setAttribute('role', 'rowheader');
+  n.dataset.key = `v:${v.id}`;
+  n.dataset.id = v.id;
   const tx = document.createElement('span');
   tx.className = 't';
   tx.textContent = leafName(v.name);
-  nm.appendChild(tx);
-  const chip = document.createElement('span');
-  chip.className = 'vchip';
-  if (alias && (!global || !r)) {
-    const al = document.createElement('span');
-    al.className = 'al';
-    al.textContent = `→ ${lastTwo(alias.aliasName)}`;
-    chip.appendChild(al);
-  }
-  if (!alias || r) {
-    const vl = document.createElement('span');
-    vl.className = 'vl';
-    vl.textContent = varValueText(alias ? r : cell);
-    chip.appendChild(vl);
-  }
-  d.title = `${v.name} / ${cellTipText(cell)}`;
-  d.setAttribute('aria-label', itemAria(v, cell));
-  d.append(lead, nm, chip);
-  wireItem(d, v);
-  row.appendChild(d);
+  const lk = document.createElement('span');
+  lk.className = 'vf-lk';
+  lk.setAttribute('aria-hidden', 'true');
+  lk.appendChild(icon('link', 'sm'));
+  n.append(typeBox(v.type), tx, lk);
+  n.title = v.name;
+  n.setAttribute('aria-label', v.name);
+  wireNameCell(n, v);
+  const ms = document.createElement('div');
+  ms.className = 'vf-ms';
+  for (const m of col.modes) ms.appendChild(valueCellEl(v, m));
+  row.append(n, ms);
   return row;
 }
-/* ---------- 조작(§4.6 조작 표) ---------- */
-function wireItem(el: HTMLElement, v: VarRow): void {
-  // 더블클릭 = 클릭과 같고 연결은 한 번 — 두 번째 click(detail > 1)은 버린다.
+/** 값 칸(VF-D2d) — 별칭 = 테두리 알약(색 점 또는 종류 상자 + 끝 두 마디, 값 없음), 직접 값 = 글자만(색은 점 + "FFFFFF"). */
+function valueCellEl(v: VarRow, m: { modeId: string; name: string }): HTMLElement {
+  const c = document.createElement('div');
+  c.className = 'vf-c vf-v';
+  c.setAttribute('role', 'gridcell');
+  c.dataset.key = `m:${m.modeId}|${v.id}`;
+  c.dataset.id = v.id;
+  c.dataset.mode = m.modeId;
+  const live = liveCell(v, m.modeId);
+  const pend = live ? undefined : pendingCell(v, m.modeId);
+  const cell = live ?? pend ?? v.values[m.modeId];
+  const r = cellResolved(v, m.modeId, cell);
+  if (pend) { c.classList.add('saving'); c.setAttribute('aria-busy', 'true'); }
+  if (cell?.kind === 'alias') {
+    const pill = document.createElement('span');
+    pill.className = 'vf-pill';
+    if (v.type === 'COLOR') { const sw = document.createElement('span'); sw.className = 'vf-sw'; sw.setAttribute('aria-hidden', 'true'); paintSwatch(sw, r); pill.appendChild(sw); }
+    else pill.appendChild(typeBox(v.type));
+    const tx = document.createElement('span');
+    tx.className = 'tx';
+    const bdi = document.createElement('bdi');
+    bdi.textContent = lastTwo(cell.aliasName);
+    tx.appendChild(bdi);
+    pill.appendChild(tx);
+    c.appendChild(pill);
+  } else {
+    if (v.type === 'COLOR' && cell) { const sw = document.createElement('span'); sw.className = 'vf-sw'; sw.setAttribute('aria-hidden', 'true'); paintSwatch(sw, cell); c.appendChild(sw); }
+    const pv = document.createElement('span');
+    pv.className = 'vf-pv';
+    pv.textContent = tableValueText(cell);
+    c.appendChild(pv);
+  }
+  // 툴팁 · 접근성 이름(VF-P9) — 값은 "#FFFFFF 50%"처럼 varValueText, 별칭은 "→ {대상 전체 이름}[ / {따라간 값}]".
+  const val = cell?.kind === 'alias' ? (r ? `→ ${cell.aliasName} / ${varValueText(r)}` : `→ ${cell.aliasName}`) : cellTipText(cell);
+  c.title = t('list.cellTip', { mode: m.name, value: val });
+  const aria = cell?.kind === 'alias' ? (r ? `${varValueText(r)}, → ${cell.aliasName}` : `→ ${cell.aliasName}`) : varValueText(cell);
+  c.setAttribute('aria-label', `${leafName(v.name)} · ${m.name}, ${aria}`);
+  c.setAttribute('aria-describedby', 'vfCellHint');
+  wireValueCell(c, v, m.modeId);
+  return c;
+}
+/** 툴팁 · 접근성 이름의 값 — 별칭은 "→ {전체 이름}", 직접 값은 값 글(V-P2 — 색은 "#RRGGBB {p}%"). */
+function cellTipText(cell: VarCell | undefined): string {
+  if (!cell) return '—';
+  if (cell.kind === 'alias') return `→ ${cell.aliasName}`;
+  return varValueText(cell);
+}
+/** 오른쪽 표의 포커스 가능한 칸(이름 칸 · 값 칸), 화면 순서. */
+function gridItems(): HTMLElement[] {
+  return Array.from($('varTree').querySelectorAll<HTMLElement>('[data-key]'));
+}
+function focusGridItem(target: HTMLElement | undefined): void {
+  if (!target) return;
+  gridItems().forEach((x) => (x.tabIndex = -1));
+  target.tabIndex = 0;
+  focusKey = target.dataset.key ?? null;
+  target.focus();
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/* ---------- 조작(§4.6 V-F1 조작 표) ---------- */
+function wireCommon(el: HTMLElement, v: VarRow): void {
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); openVarMenuFor(v, el, e.clientX, e.clientY); });
+  // 키보드 포커스에도 툴팁 내용을 띄운다(§4.6).
+  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) showItemTip(el); });
+  el.addEventListener('blur', hideItemTip);
+}
+/** 이름 칸 — 클릭 = 연결(더블클릭도 한 번), Enter = 상세, Space = 연결. */
+function wireNameCell(el: HTMLElement, v: VarRow): void {
   el.addEventListener('click', (e) => {
     focusKey = el.dataset.key ?? null;
     gridItems().forEach((x) => (x.tabIndex = -1));
@@ -6026,16 +6103,31 @@ function wireItem(el: HTMLElement, v: VarRow): void {
     if (e.detail > 1) return;
     applyVar(v);
   });
-  el.addEventListener('contextmenu', (e) => { e.preventDefault(); openVarMenuFor(v, el, e.clientX, e.clientY); });
   el.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') { ev.preventDefault(); openDetail({ local: v }, el); return; }
     if (ev.key === ' ') { ev.preventDefault(); applyVar(v); return; }
     if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) { ev.preventDefault(); openVarMenuFor(v, el); return; }
     gridKey(ev, el);
   });
-  // 키보드 포커스에도 툴팁 내용을 띄운다(§4.6).
-  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) showItemTip(el); });
-  el.addEventListener('blur', hideItemTip);
+  wireCommon(el, v);
+}
+/** 값 칸 — 클릭 · F2 = 그 모드 값 고치기(칸 편집 창), Enter = 상세, Space = 연결. */
+function wireValueCell(el: HTMLElement, v: VarRow, modeId: string): void {
+  el.addEventListener('click', (e) => {
+    focusKey = el.dataset.key ?? null;
+    gridItems().forEach((x) => (x.tabIndex = -1));
+    el.tabIndex = 0;
+    if (e.detail > 1) return;
+    openCellEd(v, modeId, el);
+  });
+  el.addEventListener('keydown', (ev) => {
+    if (ev.key === 'F2') { ev.preventDefault(); openCellEd(v, modeId, el); return; }
+    if (ev.key === 'Enter') { ev.preventDefault(); openDetail({ local: v }, el); return; }
+    if (ev.key === ' ') { ev.preventDefault(); applyVar(v); return; }
+    if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) { ev.preventDefault(); openVarMenuFor(v, el); return; }
+    gridKey(ev, el);
+  });
+  wireCommon(el, v);
 }
 let itemTip: HTMLElement | null = null;
 function showItemTip(el: HTMLElement): void {
@@ -6056,44 +6148,31 @@ function hideItemTip(): void {
   itemTip = null;
 }
 
-/** 오른쪽 목록 키(§4.6 키보드) — ↑↓ 줄 사이(알약 · 동그라미 줄은 같은 열에 가까운 것), ←→ 줄 안, Home/End, PageUp/Down, Esc. */
+/** 표 키(§4.6 V-F1 키보드 — grid) — ↑↓ 같은 열의 위 · 아래 줄(경로 머리 건너뜀 · 표 넘어 — 그 열이 없으면 마지막 열),
+ *  ←→ 같은 줄의 옆 칸, Home/End 줄의 처음 · 끝 칸, PageUp/Down 10줄, Esc 검색 지우기. */
 function gridKey(ev: KeyboardEvent, el: HTMLElement): void {
-  const all = gridItems();
-  const lineOf = (x: HTMLElement): HTMLElement => (x.closest('.vp-line') as HTMLElement | null) ?? x;
-  const lines: HTMLElement[] = [];
-  for (const x of all) { const l = lineOf(x); if (!lines.includes(l)) lines.push(l); }
-  const itemsIn = (l: HTMLElement): HTMLElement[] => (l.matches('[data-key]') ? [l] : Array.from(l.querySelectorAll<HTMLElement>('[data-key]')));
-  const go = (target: HTMLElement | undefined): void => {
-    if (!target) return;
-    all.forEach((x) => (x.tabIndex = -1));
-    target.tabIndex = 0;
-    focusKey = target.dataset.key ?? null;
-    target.focus();
+  const rows = Array.from($('varTree').querySelectorAll<HTMLElement>('.vf-r'));
+  const cellsOf = (r: HTMLElement): HTMLElement[] => Array.from(r.querySelectorAll<HTMLElement>('[data-key]'));
+  const row = el.closest<HTMLElement>('.vf-r');
+  if (!row) return;
+  const ri = rows.indexOf(row);
+  const cells = cellsOf(row);
+  const ci = cells.indexOf(el);
+  const toRow = (j: number): void => {
+    const r = rows[Math.max(0, Math.min(rows.length - 1, j))];
+    if (!r) return;
+    const cs = cellsOf(r);
+    focusGridItem(cs[Math.min(ci, cs.length - 1)]);
   };
-  const toLine = (j: number): void => {
-    const l = lines[Math.max(0, Math.min(lines.length - 1, j))];
-    if (!l) return;
-    const cx = el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2;
-    const items = itemsIn(l);
-    let best = items[0];
-    let bd = Infinity;
-    for (const it of items) { const r = it.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = it; } }
-    go(best);
-  };
-  const li = lines.indexOf(lineOf(el));
-  const inLine = itemsIn(lineOf(el));
-  const ii = inLine.indexOf(el);
   const k = ev.key;
-  if (k === 'ArrowDown') toLine(li + 1);
-  else if (k === 'ArrowUp') toLine(li - 1);
-  else if (k === 'ArrowRight' && ii >= 0 && inLine.length > 1) go(inLine[Math.min(inLine.length - 1, ii + 1)]);
-  else if (k === 'ArrowLeft' && ii > 0) go(inLine[ii - 1]);
-  else if (k === 'ArrowLeft' && ii === 0 && !el.classList.contains('vt-group') && headOf(el)) go(headOf(el)); // 줄 · 묶음 첫 항목 ← = 담은 머리(V-P4)
-  else if (k === 'ArrowLeft' && ii === 0 && inLine.length > 1) go(el);
-  else if (k === 'Home') go(all[0]);
-  else if (k === 'End') go(all[all.length - 1]);
-  else if (k === 'PageDown') toLine(li + 10);
-  else if (k === 'PageUp') toLine(li - 10);
+  if (k === 'ArrowDown') toRow(ri + 1);
+  else if (k === 'ArrowUp') toRow(ri - 1);
+  else if (k === 'ArrowRight') focusGridItem(cells[Math.min(cells.length - 1, ci + 1)]);
+  else if (k === 'ArrowLeft') focusGridItem(cells[Math.max(0, ci - 1)]);
+  else if (k === 'Home') focusGridItem(cells[0]);
+  else if (k === 'End') focusGridItem(cells[cells.length - 1]);
+  else if (k === 'PageDown') toRow(ri + 10);
+  else if (k === 'PageUp') toRow(ri - 10);
   else if (k === 'Escape' && query) clearSearch(true);
   else return;
   ev.preventDefault();
@@ -6160,8 +6239,8 @@ let detailUsesEl: HTMLElement | null = null;
 function focusAfterDetail(id: string): { el: HTMLElement; present: boolean } {
   const items = gridItems();
   const hit = items.find((x) => x.dataset.key === `v:${id}`);
-  // 접힘으로 숨었으면 보이는 가장 바깥의 접힌 윗단 머리, 검색으로 숨었으면 첫 항목(§4.8 · V-P5).
-  const el = hit ?? foldAnchor(`v:${id}`, items) ?? items[0] ?? $('varSearch');
+  // 검색 · 그룹 거름으로 숨었으면 첫 항목(§4.8).
+  const el = hit ?? items[0] ?? $('varSearch');
   items.forEach((x) => (x.tabIndex = -1));
   el.tabIndex = 0;
   focusKey = el.dataset.key ?? null;
@@ -6605,7 +6684,7 @@ function edRenderField(f: EdField): void {
   }
   if (open) {
     // 층은 [▾] 바로 뒤(DOM 순서) — 층 안 순서: [▾] → 검색 → 목록 → 링크 → [→].
-    const layer = edPicker(f);
+    const layer = edPicker(f, edPickerCtx(f));
     const goBtn = wrap.querySelector('.ed-go');
     if (goBtn) wrap.insertBefore(layer, goBtn); else wrap.appendChild(layer);
     edPlacePicker(f, layer);
@@ -6667,10 +6746,38 @@ function edWriteValue(f: EdField): void {
   edClosePicker(false);
   f.ctl?.focus();
 }
-/** 별칭 고르개(listbox) — 검색 칸 → (값으로 적기) → (규칙 밖 지금 대상) → 후보(경로 머리) → 안내 줄. */
-function edPicker(f: EdField): HTMLElement {
+/** 별칭 고르개 상태(§4.8) — selfScopes: 용도 거르기의 자기 용도, other: "용도가 다른 변수도 보기" 켬. */
+interface PickerState { query: string; selfScopes: string[]; other: boolean }
+/** 고르개를 쓰는 곳(상세 · 칸 편집 창 — §4.6 V-F1)이 넘기는 것. resolveAlias = 대상 id의 따라간 값(상세는 기본 모드, 칸 편집은 그 열의 모드). */
+interface PickerCtx {
+  v: VarRow;
+  pk: PickerState;
+  resolveAlias: (id: string) => Exclude<VarCell, { kind: 'alias' }> | null;
+  pick: (id: string) => void;
+  /** "값으로 적기" — b는 참거짓 두 줄(boolSplit)에서 고른 값. */
+  writeValue: (b?: boolean) => void;
+  close: (focusDd: boolean) => void;
+  /** 따라갈 값이 없는 참거짓의 "값으로 적기"를 true / false 두 줄로(칸 편집 창 — 스위치를 바꾸는 것이 곧 저장이라). */
+  boolSplit?: boolean;
+  /** "값으로 적기" 줄을 두지 않음(색 고르개 [변수] 탭 — [사용자 지정] 탭이 그 일). */
+  noWriteValue?: boolean;
+}
+/** 상세 팝업의 고르개 맥락. */
+function edPickerCtx(f: EdField): PickerCtx {
   const e = ed!;
-  const pk = e.picker!;
+  return {
+    v: e.v,
+    pk: e.picker!,
+    resolveAlias: (id) => resolveEditValue({ kind: 'alias', aliasId: id, aliasName: '' }, vmCols, vmVars),
+    pick: (id) => edPick(f, id),
+    writeValue: () => edWriteValue(f),
+    close: (focusDd) => edClosePicker(focusDd),
+  };
+}
+/** 별칭 고르개(listbox) — 검색 칸 → (값으로 적기) → (규칙 밖 지금 대상) → 후보(경로 머리) → 안내 줄. */
+function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
+  const e = { v: ctx.v };
+  const pk = ctx.pk;
   // 덮는 층(§4.8) — 값 칸 dd(position: relative) 안 absolute. 고정은 검색 칸 · 링크뿐, 그 사이가 스크롤 영역.
   const el = document.createElement('div');
   el.className = 'ed-picker';
@@ -6680,6 +6787,20 @@ function edPicker(f: EdField): HTMLElement {
   search.placeholder = t('edit.pickSearch');
   search.setAttribute('aria-label', t('edit.pickSearch'));
   search.value = pk.query;
+  // 검색 줄(V-F3 VF-D27) — 40 · 앞 🔍 · 검색어가 있으면 [✕](비우고 검색 칸에 포커스)
+  const srow = document.createElement('div');
+  srow.className = 'ed-psrow';
+  const sIc = icon('search', 'md');
+  sIc.setAttribute('aria-hidden', 'true');
+  const sClear = document.createElement('button');
+  sClear.type = 'button';
+  sClear.className = 'ds-btn ds-icbtn ds-btn--ghost ds-btn--sm ed-pclear';
+  sClear.setAttribute('aria-label', t('list.searchClear'));
+  sClear.title = t('list.searchClear');
+  sClear.appendChild(icon('x', 'sm'));
+  sClear.hidden = !pk.query;
+  sClear.addEventListener('click', () => { search.value = ''; pk.query = ''; sClear.hidden = true; render(); search.focus(); });
+  srow.append(sIc, search, sClear);
   const body = document.createElement('div');
   body.className = 'ed-pbody';
   const lb = document.createElement('div');
@@ -6713,55 +6834,84 @@ function edPicker(f: EdField): HTMLElement {
     return o;
   };
   const curId = f.mode === 'alias' ? f.aliasId : null;
-  const valHtml = (cell: VarCell | undefined): string => {
-    const r = resolveEditValue(cell, vmCols, vmVars);
-    if (!r) return '';
-    if (r.kind === 'color') return swatchHtml(r.hex);
-    return `<span class="ed-ov">${escapeHtml(r.text)}</span>`;
+  /** 후보 줄 안쪽(V-F3 VF-D25 · VF-D26) — [종류 상자 / 색 둥근 네모] + 이름 + (태그) + 값(오른쪽, 색은 Hex). */
+  const rowHtml = (id: string, name: string, tag = ''): string => {
+    const r = ctx.resolveAlias(id);
+    let lead: string;
+    if (e.v.type === 'COLOR') {
+      const c = r && r.kind === 'color' ? r : null;
+      const pct = c?.alpha != null ? alphaPct(c.alpha) : 100;
+      // 투명하면 왼쪽 반은 불투명 · 오른쪽 반은 바둑판 위 그 색(Figma처럼)
+      lead = !c ? '<span class="ed-osq"></span>'
+        : pct < 100 ? `<span class="ed-osq ck"><i class="l" style="background:${escapeHtml(c.hex)}"></i><i class="r" style="background:${escapeHtml(c.hex)};opacity:${c.alpha}"></i></span>`
+        : `<span class="ed-osq" style="background:${escapeHtml(c.hex)}"></span>`;
+    } else lead = typeBox(e.v.type).outerHTML;
+    const val = r ? tableValueText(r) : '';
+    return `${lead}<span class="ed-onm">${escapeHtml(name)}</span>${tag}${val ? `<span class="ed-oval">${escapeHtml(val)}</span>` : ''}`;
   };
   const render = (): void => {
     clearMount(lb);
     clearMount(notes);
     opts.length = 0;
     const q = pk.query;
-    if (curId) {
-      const r = resolveEditValue({ kind: 'alias', aliasId: curId, aliasName: '' }, vmCols, vmVars);
-      const preview = r ? (r.kind === 'color' ? colorText(r.hex, r.alpha) : r.text) : '—';
-      lb.appendChild(option('ed-raw', `${escapeHtml(t('edit.writeValue'))} <span class="mono">${escapeHtml(preview)}</span>`, '', () => edWriteValue(f)));
+    if (curId && !ctx.noWriteValue) {
+      const r = ctx.resolveAlias(curId);
+      if (ctx.boolSplit && ctx.v.type === 'BOOLEAN' && !r) {
+        for (const b of [true, false]) lb.appendChild(option('ed-raw', `${escapeHtml(t('edit.writeValue'))} <span class="mono">${b}</span>`, '', () => ctx.writeValue(b)));
+      } else {
+        const preview = r ? (r.kind === 'color' ? colorText(r.hex, r.alpha) : r.text) : '—';
+        lb.appendChild(option('ed-raw', `${escapeHtml(t('edit.writeValue'))} <span class="mono">${escapeHtml(preview)}</span>`, '', () => ctx.writeValue()));
+      }
     }
     const all = aliasCandidates(e.v, vmCols, vmVars);
     const inRules = !!curId && all.groups.some((g) => g.rows.some((r) => r.id === curId));
     const note = (text: string): void => { const d = document.createElement('div'); d.className = 'ed-pnote'; d.textContent = text; notes.appendChild(d); };
     if (curId && !inRules) {
       const tg = edTarget(f, curId);
-      lb.appendChild(option('', `${escapeHtml(tg.name)}${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ''}<span class="ck">✓</span>`, tg.name, null, true));
+      lb.appendChild(option('', `${e.v.type === 'COLOR' ? '<span class="ed-osq"></span>' : typeBox(e.v.type).outerHTML}<span class="ed-onm">${escapeHtml(tg.name)}</span>${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ''}`, tg.name, null, true));
     }
     let hidden = 0;
-    if (all.global) {
-      const d = document.createElement('div');
-      d.className = 'ed-pnone';
-      d.textContent = t('edit.pickGlobal');
-      lb.appendChild(d);
-    } else {
+    {
       const cands = aliasCandidates(e.v, vmCols, vmVars, q);
       let shown = 0;
-      for (const g of cands.groups) {
-        const rows = g.rows.filter((r) => {
-          const fit = scopeFits(pk.selfScopes, r.scopes);
-          if (!fit) hidden++;
-          return fit || pk.other;
-        });
-        if (!rows.length) continue;
+      // 보이는 묶음(용도 거르기 뒤) — 같은 머리(경로 + 배지)가 둘 이상이면 그 머리에만 " · {컬렉션}"(V-F3 VF-D25)
+      const vis = cands.groups.map((g) => ({ g, rows: g.rows.filter((r) => {
+        const fit = scopeFits(pk.selfScopes, r.scopes);
+        if (!fit) hidden++;
+        return fit || pk.other;
+      }) })).filter((x) => x.rows.length);
+      const headKey = (g: (typeof cands.groups)[number]): string => `${g.path || g.collection.name}|${tierBadge(g.collection)}`;
+      const headCount = new Map<string, number>();
+      for (const x of vis) headCount.set(headKey(x.g), (headCount.get(headKey(x.g)) ?? 0) + 1);
+      for (const { g, rows } of vis) {
         const h = document.createElement('div');
         h.className = 'ed-phead';
         h.setAttribute('role', 'presentation');
-        h.textContent = g.label;
+        const path = g.path || g.collection.name;
+        h.title = `${g.collection.name} › ${path}`;
+        const pt = document.createElement('span');
+        pt.className = 'ed-phpath';
+        pt.textContent = path;
+        h.appendChild(pt);
+        const badge = tierBadge(g.collection);
+        if (badge && g.collection.tier > 0) {
+          const b = document.createElement('span');
+          b.className = 'ed-phbadge';
+          b.textContent = badge;
+          h.appendChild(b);
+        }
+        if ((headCount.get(headKey(g)) ?? 0) > 1) {
+          const cn = document.createElement('span');
+          cn.className = 'ed-phcol';
+          cn.textContent = ` · ${g.collection.name}`;
+          h.appendChild(cn);
+        }
         lb.appendChild(h);
         for (const r of rows) {
-          const col = vmCols.find((c) => c.id === r.collectionId);
-          const cell = r.values[col?.defaultModeId ?? col?.modes[0]?.modeId ?? ''];
           const other = !scopeFits(pk.selfScopes, r.scopes);
-          lb.appendChild(option('', `${valHtml(cell)}${escapeHtml(leafName(r.name))}${other ? ` <span class="ed-ptag">${escapeHtml(t('edit.pickOtherScope'))}</span>` : ''}${r.id === curId ? '<span class="ck">✓</span>' : ''}`, r.name, () => edPick(f, r.id), r.id === curId));
+          const tag = other ? `<span class="ed-ptag">${escapeHtml(t('edit.pickOtherScope'))}</span>` : '';
+          const o = option('', rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
+          lb.appendChild(o);
           shown++;
         }
       }
@@ -6773,8 +6923,7 @@ function edPicker(f: EdField): HTMLElement {
       }
     }
     if (curId && !inRules) note(t('edit.pickOutOfRules'));
-    if (all.allTiers) note(t('edit.pickAllTiers'));
-    if (!all.global) note(t('edit.pickNoLib'));
+    if (!all.global) note(t('edit.pickNoLib')); // Global은 안내 줄 없음(VF-D15 — 규칙 밖 지금 대상 줄만)
     // 링크(§4.8) — 숨긴 후보가 있을 때만. 켠 상태면 "용도가 맞는 변수만 보기".
     link.hidden = !pk.other && hidden === 0;
     link.textContent = pk.other ? t('edit.pickShowFit') : t('edit.pickShowOther', { n: hidden });
@@ -6788,7 +6937,9 @@ function edPicker(f: EdField): HTMLElement {
   link.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowUp') { ev.preventDefault(); opts[opts.length - 1]?.focus(); } });
   search.addEventListener('input', () => {
     pk.query = search.value;
+    sClear.hidden = !pk.query;
     render();
+    requestAnimationFrame(() => tipCutValues(lb));
   });
   search.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowDown') { ev.preventDefault(); opts[0]?.focus(); }
@@ -6798,15 +6949,24 @@ function edPicker(f: EdField): HTMLElement {
     if (ev.key !== 'Escape') return;
     ev.preventDefault();
     ev.stopPropagation();
-    edClosePicker(true);
+    ctx.close(true);
   });
   render();
-  el.append(search, body, link);
+  el.append(srow, body, link);
+  // 값이 잘린 줄은 툴팁에 값을 덧붙인다(V-F3 — 값 최대 45%). 그린 뒤 한 번 잰다.
+  requestAnimationFrame(() => tipCutValues(lb));
   return el;
 }
+/** 값이 말줄임된 후보 줄 — 툴팁 "{경로} · {값}". */
+function tipCutValues(lb: HTMLElement): void {
+  for (const v of Array.from(lb.querySelectorAll<HTMLElement>('.ed-oval'))) {
+    const o = v.closest<HTMLElement>('.ed-opt');
+    if (o && v.scrollWidth > v.clientWidth + 1 && !o.title.endsWith(` · ${v.textContent}`)) o.title = `${o.title} · ${v.textContent}`;
+  }
+}
 /** 층 높이 · 방향(§4.8) — 팝업 본문(.m-scroll)의 보이는 영역 기준. 열 때 한 번. */
-const PICKER_MAX = 240;
-const PICKER_MIN = 124;
+const PICKER_MAX = 280; // V-F3 — 줄 32(지금 대상 바탕 · 값 오른쪽)라 240이면 약 6줄
+const PICKER_MIN = 160; // 검색 40 + 링크 24 + 줄 3개 96
 function edPlacePicker(f: EdField, el: HTMLElement): void {
   const field = f.dd.querySelector<HTMLElement>('.ed-field');
   const scroller = f.dd.closest<HTMLElement>('.m-scroll');
@@ -6828,6 +6988,743 @@ function edPlacePicker(f: EdField, el: HTMLElement): void {
   const er = el.getBoundingClientRect();
   if (er.top < sr.top || er.bottom > sr.bottom) el.scrollIntoView({ block: 'nearest' });
 }
+
+/* ---------- 칸 편집 창(IA v4 §4.6 "변수 탭 표 — V-F1" VF-D4) ---------- */
+interface CellEd {
+  v: VarRow;
+  modeId: string;
+  modeName: string;
+  cellEl: HTMLElement;
+  box: HTMLElement;
+  f: EdField;
+  pk: PickerState | null;
+  err: string | null;
+  /** 색 고르개(COLOR 칸 — §4.6 V-F1 VF-D11). 없으면 숫자 · 글자 · 참거짓 칸 편집 창. */
+  cp?: ColorPick | null;
+  /** 창을 열 때 펼친 별칭 고르개(V-F3 VF-D28) — 그 고르개의 Esc는 창까지 닫는다. [▾]로 접거나 다시 열면 지운다. */
+  pkAuto?: boolean;
+}
+/** 열린 칸 편집 창 — 한 번에 하나. 보낸 저장은 따로(cellSave). */
+let cellEd: CellEd | null = null;
+/** 보낸 칸 저장(§4.6 V-F1 "저장") — 창이 닫혀도 남고, 쓰기 잠금이라 한 번에 하나. 지우는 때 = 잠금이 풀리는 때. */
+let cellSave: { reqId: number; id: string; modeId: string; modeName: string; name: string; cell: VarCell; value: EditValue; timer: ReturnType<typeof setTimeout> } | null = null;
+/** 칸 편집 창이 열린 동안 미룬 표 다시 그리기. */
+let cellRedrawPending = false;
+
+function openCellEd(v: VarRow, modeId: string, el: HTMLElement): void {
+  if (cellEd?.cellEl === el) return;
+  if (cellEd) { if (cellEd.cp) closeCellEd(); else if (!cellCommit('outside')) return; } // 다른 값 칸 — 앞 창을 저장 · 닫은 뒤(VF-P7). 색 고르개는 이미 저장했으므로 닫기만
+  if (modalEl) return; // 상세 · 다른 팝업(모달)이 열려 있으면 열지 않는다
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  const col = vmCols.find((c) => c.id === v.collectionId);
+  const m = col?.modes.find((x) => x.modeId === modeId);
+  if (!m) return;
+  // 칸을 보이게 하는 스크롤은 창을 열기 전에(여는 스크롤이 창을 닫지 않게) — 스크롤이 끝난 다음 프레임에 놓는다.
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!el.isConnected || cellEd || modalEl) return;
+    const f: EdField = { modeId, modeName: m.name, base: undefined, mode: 'value', text: '', bool: false, aliasId: null, touched: false, needValue: false, figmaErr: null, dd: document.createElement('div'), ctl: null, ddBtn: null };
+    edResetField(f, v.values[modeId], v.type);
+    const box = document.createElement('div');
+    box.className = 'vf-ced';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'false');
+    box.setAttribute('aria-label', t('list.cellEdAria', { name: v.name, mode: m.name }));
+    const hd = document.createElement('div');
+    hd.className = 'vf-ced-hd';
+    const nm = document.createElement('span');
+    nm.textContent = `${v.name} · `;
+    const mb = document.createElement('b');
+    mb.textContent = m.name;
+    hd.append(nm, mb);
+    hd.title = `${v.name} · ${m.name}`;
+    f.dd.className = 'vf-ced-body';
+    box.append(hd, f.dd);
+    cellEd = { v, modeId, modeName: m.name, cellEl: el, box, f, pk: null, err: null };
+    el.classList.add('editing');
+    box.addEventListener('keydown', cellEdKey);
+    $('overlayRoot').appendChild(box);
+    if (v.type === 'COLOR') {
+      // 색 고르개(VF-D11) — 별칭이면 [변수], 아니면 [사용자 지정]으로 연다.
+      openColorPick(v, m, el, f, box);
+      cpSetTab(cellEd.cp!.tab, false);
+      placeCellEd();
+      (cellEd.cp!.tab === 'custom' ? cellEd.cp!.hexIn : box.querySelector<HTMLElement>('.ed-psearch'))?.focus();
+      return;
+    }
+    cellRenderField();
+    placeCellEd();
+    if (f.mode === 'alias') {
+      // 별칭 칸 — 고르개를 펼친 채 연다(VF-D28 — Figma처럼). 포커스 검색 칸.
+      cellEd.pk = cellPickState(cellEd);
+      cellEd.pkAuto = true;
+      cellRenderField(true);
+      f.dd.querySelector<HTMLInputElement>('.ed-psearch')?.focus();
+      return;
+    }
+    f.ctl?.focus();
+  }));
+}
+/** 놓는 자리(§4.6 V-F1 "모양") — 칸 왼쪽 끝 · 칸 아래(모자라면 위, 그래도 모자라면 플러그인 창 아래 끝 − 8), 가로는 창 안쪽 8 안. */
+function placeCellEd(): void {
+  const c = cellEd;
+  if (!c) return;
+  const r = c.cellEl.getBoundingClientRect();
+  const W = c.box.offsetWidth || 260;
+  const h = c.box.offsetHeight;
+  let top = r.bottom + 4;
+  if (top + h > window.innerHeight - 8) top = r.top - 4 - h >= 8 ? r.top - 4 - h : Math.max(8, window.innerHeight - 8 - h);
+  c.box.style.top = `${top}px`;
+  c.box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 8 - W))}px`;
+}
+/** 고치지 않고 닫는다(Esc와 같음). focusCell이면 포커스를 그 값 칸으로. */
+function closeCellEd(focusCell = false): void {
+  const c = cellEd;
+  if (!c) return;
+  if (c.cp) cpAcceptInputs(); // 적던 Hex · 투명도 글은 닫기 전에 blur와 같이(유효하면 저장 — VF-D12)
+  cellEd = null;
+  c.box.remove();
+  c.cellEl.classList.remove('editing');
+  if (c.cp) repaintCell(c.v.id, c.modeId); // 닫힌 뒤 — 기다리는 값 · 보낸 값이면 저장 중 모습
+  if (focusCell && c.cellEl.isConnected) { focusKey = c.cellEl.dataset.key ?? null; c.cellEl.focus({ preventScroll: true }); }
+  if (cellRedrawPending) { cellRedrawPending = false; queueMicrotask(() => { if (!cellEd) renderVarList(); }); }
+  queueMicrotask(releaseLibRedraw);
+  reentry.release();
+}
+/** 컨트롤 한 줄 — 상세 값 칸(§4.8)과 같은 모양. 고르개는 덮지 않고 창 안 아래로. */
+/** keepEdge — 고르개를 펴고 접을 때(VF-D28) 창이 칸 위 · 아래로 튀지 않게, 칸 위면 아래 끝 · 칸 아래면 위 끝을 지킨다(색 고르개 탭 바꿈과 같은 규칙). */
+function cellRenderField(keepEdge = false): void {
+  const c = cellEd!;
+  const { v, f } = c;
+  const r0 = keepEdge ? c.box.getBoundingClientRect() : null;
+  const cr = keepEdge ? c.cellEl.getBoundingClientRect() : null;
+  clearMount(f.dd);
+  const wrap = document.createElement('div');
+  wrap.className = 'ed-field';
+  f.ctl = null;
+  if (f.mode === 'alias' && f.aliasId) {
+    const tg = edTarget(f, f.aliasId);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ed-pillbtn';
+    b.setAttribute('aria-label', t('edit.valueAria', { mode: f.modeName }));
+    const pill = document.createElement('span');
+    pill.className = `ed-pill${tg.deleted ? ' warn' : ''}`;
+    const r = v.type === 'COLOR' && !tg.deleted ? cellResolved(v, c.modeId, { kind: 'alias', aliasId: f.aliasId, aliasName: tg.name }) : null;
+    pill.innerHTML = `${swatchHtml(r && r.kind === 'color' ? r.hex : null)}→ ${escapeHtml(tg.name)}${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ''}`;
+    pill.title = tg.name;
+    b.appendChild(pill);
+    b.addEventListener('click', () => cellTogglePicker());
+    wrap.appendChild(b);
+    f.ctl = b;
+  } else if (v.type === 'BOOLEAN') {
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'bv-switch';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', String(f.bool));
+    sw.setAttribute('aria-label', t('edit.valueAria', { mode: f.modeName }));
+    const track = document.createElement('span');
+    track.className = 'bv-track';
+    track.setAttribute('aria-hidden', 'true');
+    sw.appendChild(track);
+    // 참거짓은 바꾸는 것이 곧 저장(누름 · Space · Enter 모두 — 버튼이라 Enter · Space가 click).
+    sw.addEventListener('click', () => { f.bool = !f.bool; f.touched = true; f.needValue = false; cellCommit('switch'); });
+    const grow = document.createElement('span');
+    grow.className = 'ed-grow';
+    wrap.append(sw, grow);
+    f.ctl = sw;
+  } else {
+    if (v.type === 'COLOR') {
+      const sw = document.createElement('span');
+      sw.className = 'bf-swatch';
+      const p = parseColorInput(f.text);
+      sw.style.background = p ? p.hex : 'transparent';
+      wrap.appendChild(sw);
+    }
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = f.text;
+    inp.placeholder = '—';
+    inp.spellcheck = false;
+    inp.setAttribute('aria-label', t('edit.valueAria', { mode: f.modeName }));
+    inp.addEventListener('input', () => {
+      f.text = inp.value;
+      f.touched = true;
+      f.needValue = false;
+      c.err = null;
+      const sw = wrap.querySelector<HTMLElement>('.bf-swatch');
+      if (sw) { const p = parseColorInput(f.text); sw.style.background = p ? p.hex : 'transparent'; }
+      cellErrLine();
+    });
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cellCommit('enter'); } });
+    wrap.appendChild(inp);
+    f.ctl = inp;
+  }
+  const dd = document.createElement('button');
+  dd.type = 'button';
+  dd.className = 'ed-dd';
+  const open = !!c.pk;
+  dd.textContent = open ? '▴' : '▾';
+  dd.setAttribute('aria-label', t('edit.pickAria', { mode: f.modeName }));
+  dd.setAttribute('aria-haspopup', 'listbox');
+  dd.setAttribute('aria-expanded', String(open));
+  dd.addEventListener('click', () => cellTogglePicker());
+  wrap.appendChild(dd);
+  f.ddBtn = dd;
+  f.dd.appendChild(wrap);
+  const err = document.createElement('div');
+  err.className = 'ed-ferr';
+  err.setAttribute('role', 'alert');
+  err.hidden = true;
+  f.dd.appendChild(err);
+  if (f.mode === 'alias' && f.aliasId && edTarget(f, f.aliasId).deleted) {
+    const w = document.createElement('div');
+    w.className = 'ed-fwarn';
+    w.textContent = t('edit.targetDeleted');
+    f.dd.appendChild(w);
+  }
+  if (open) {
+    const layer = edPicker(f, cellPickerCtx());
+    layer.classList.add('inline');
+    f.dd.appendChild(layer);
+    // 고르개 목록 최대 PICKER_MAX(280)는 플러그인 창 안에 남는 높이에 맞춰 줄어든다(최소 PICKER_MIN).
+    const room = window.innerHeight - 16 - (c.box.offsetHeight - layer.offsetHeight);
+    layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
+  }
+  cellErrLine();
+  if (r0 && cr && r0.height) {
+    const above = r0.bottom <= cr.top + 1 || (r0.top < cr.bottom - 1 && r0.bottom > cr.top + 1);
+    const h = c.box.offsetHeight;
+    let top = above ? r0.bottom - h : r0.top;
+    top = Math.max(8, Math.min(top, window.innerHeight - 8 - h));
+    c.box.style.top = `${top}px`;
+  } else placeCellEd();
+}
+function cellErrLine(): void {
+  const c = cellEd;
+  const el = c?.f.dd.querySelector<HTMLElement>('.ed-ferr');
+  if (!c || !el) return;
+  el.textContent = c.err ?? (c.f.needValue ? t('edit.errNeedValue') : '');
+  el.hidden = !el.textContent;
+  c.f.dd.querySelector('.ed-field')?.classList.toggle('err', !!el.textContent);
+}
+function cellPickerCtx(): PickerCtx {
+  const c = cellEd!;
+  return {
+    v: c.v,
+    pk: c.pk!,
+    // 고르개의 값 미리보기 · "값으로 적기"도 그 열의 모드(§4.6 V-F1 "따라가기 모드").
+    resolveAlias: (id) => cellResolved(c.v, c.modeId, { kind: 'alias', aliasId: id, aliasName: '' }),
+    pick: (id) => { c.f.mode = 'alias'; c.f.aliasId = id; c.f.touched = true; c.f.needValue = false; c.pk = null; cellCommit('pick'); },
+    writeValue: (b) => cellWriteValue(b),
+    // 열 때 펼친 고르개(VF-D28)면 Esc가 창까지 닫는다. [▾]로 다시 연 것은 고르개만.
+    close: (focusDd) => { if (c.pkAuto) { closeCellEd(true); return; } c.pk = null; cellRenderField(true); if (focusDd) c.f.ddBtn?.focus(); },
+    boolSplit: true,
+  };
+}
+function cellTogglePicker(): void {
+  const c = cellEd;
+  if (!c) return;
+  c.pkAuto = false; // [▾]로 접거나 연 고르개는 Esc가 고르개만(VF-D28)
+  if (c.pk) { c.pk = null; cellRenderField(true); c.f.ddBtn?.focus(); return; }
+  c.pk = cellPickState(c);
+  cellRenderField(true);
+  c.f.dd.querySelector<HTMLInputElement>('.ed-psearch')?.focus();
+}
+/** 고르개 처음 상태 — 지금 대상이 규칙 안이고 용도 밖이면 "용도가 다른 변수도" 켠 채. */
+function cellPickState(c: CellEd): PickerState {
+  const cur = c.f.mode === 'alias' && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : undefined;
+  const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
+  return { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+}
+/** "값으로 적기"(§4.6 V-F1) — 색 · 숫자 · 글자는 글 칸에 옮기기만(저장 없음), 참거짓은 바로 저장. 따라갈 수 없으면 값 모드 + needValue(참거짓은 두 줄로 b가 옴). */
+function cellWriteValue(b?: boolean): void {
+  const c = cellEd;
+  if (!c) return;
+  const f = c.f;
+  const r = f.aliasId ? cellResolved(c.v, c.modeId, { kind: 'alias', aliasId: f.aliasId, aliasName: '' }) : null;
+  f.mode = 'value';
+  f.touched = true;
+  c.pk = null;
+  if (c.v.type === 'BOOLEAN') {
+    f.bool = b ?? (r?.kind === 'bool' && r.text === 'true');
+    f.needValue = false;
+    cellCommit('switch');
+    return;
+  }
+  if (r) { f.text = cellInputText(r); f.needValue = false; } else { f.text = ''; f.needValue = true; }
+  cellRenderField();
+  f.ctl?.focus();
+}
+/** 창 안 키 — Esc(고르개가 열려 있으면 고르개만), Tab은 창 안에서만 돈다. */
+function cellEdKey(ev: KeyboardEvent): void {
+  const c = cellEd;
+  if (!c) return;
+  if (ev.key === 'Escape') {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (c.cp) { closeCellEd(true); return; } // 색 고르개 — 어느 탭이든 창을 닫음(VF-D12)
+    if (c.pk) { c.pk = null; cellRenderField(); c.f.ddBtn?.focus(); return; }
+    closeCellEd(true);
+    return;
+  }
+  if (ev.key === 'Tab') {
+    const fs = Array.from(c.box.querySelectorAll<HTMLElement>('input, button, [tabindex="0"]')).filter((x) => !x.hidden && !(x as HTMLButtonElement).disabled);
+    if (!fs.length) return;
+    const i = fs.indexOf(document.activeElement as HTMLElement);
+    const next = ev.shiftKey ? (i <= 0 ? fs.length - 1 : i - 1) : (i >= fs.length - 1 ? 0 : i + 1);
+    ev.preventDefault();
+    fs[next].focus();
+  }
+}
+/**
+ * 저장 시도(§4.6 V-F1 "저장") — 바뀐 것이 없으면 닫기. 입력 오류면 Enter는 창을 지키고(알림 줄), 바깥 누름은 버리고 닫음.
+ * 그 밖이면 UPDATE_VARIABLE(한 모드)을 보내고 창을 바로 닫는다. 창이 닫혔으면(저장했든 버렸든) true.
+ */
+function cellCommit(why: 'enter' | 'switch' | 'pick' | 'outside'): boolean {
+  const c = cellEd;
+  if (!c) return true;
+  if (c.cp) { closeCellEd(true); return true; } // 색 고르개는 이미 저장했다 — 닫기만(VF-D12)
+  const d = edDraft(c.f, c.v.type);
+  if (!d.changed || !d.value) {
+    if (d.err && why === 'enter') { c.err = d.err; cellErrLine(); return false; }
+    closeCellEd(true);
+    return true;
+  }
+  if (d.err) {
+    if (why === 'enter') { c.err = d.err; cellErrLine(); return false; }
+    closeCellEd(true);
+    return true;
+  }
+  const lock = writeLockReason();
+  if (lock) {
+    if (why === 'enter') { c.err = lock; cellErrLine(); return false; }
+    notify(lock, 'warning');
+    closeCellEd(true);
+    return true;
+  }
+  const reqId = ++bindReqSeq;
+  const value = d.value;
+  cellSave = { reqId, id: c.v.id, modeId: c.modeId, modeName: c.modeName, name: c.v.name, cell: editToCell(value, vmVars), value, timer: setTimeout(() => cellMaybe(reqId), EDIT_TIMEOUT) };
+  setUpdSaving(reqId); // 쓰기 작업(§4.11a ⑤) — 잠금이 풀리는 때도 상세와 같다(응답 · 시간 초과)
+  send({ type: 'UPDATE_VARIABLE', reqId, id: c.v.id, values: { [c.modeId]: value }, base: { name: c.v.name, values: { [c.modeId]: c.f.base ?? null } } });
+  const id = c.v.id;
+  const modeId = c.modeId;
+  closeCellEd(true);
+  repaintCell(id, modeId);
+  return true;
+}
+/* ---------- 색 고르개 — 색 칸의 칸 편집 창(IA v4 §4.6 V-F1 VF-D11–VF-D13) ---------- */
+interface ColorPick {
+  tab: 'custom' | 'vars';
+  /** 받아들인 색(6자리) · HSV(소수) · 투명도(0–100 정수) — 투명도만 바꾸면 hex 그대로(§4.6 "창 상태"). */
+  hex: string;
+  h: number;
+  s: number;
+  v: number;
+  a: number;
+  /** 시작 투명도(0–1, 반올림 전) — 투명도를 건드리기 전에는 이 값을 그대로 보낸다(hex만 바꿔도 투명도가 조금 바뀌지 않게). */
+  a0: number;
+  aTouched: boolean;
+  /** 이 창이 마지막으로 보내거나 기다리게 둔 RGBA의 열쇠(처음 = 시작 값). */
+  last: string;
+  /** 표 칸에 바로 그릴 지금 값(끄는 동안). 아무것도 안 바꿨으면 null. */
+  live: VarCell | null;
+  body: HTMLElement;
+  sv?: HTMLElement;
+  hue?: HTMLElement;
+  al?: HTMLElement;
+  hexIn?: HTMLInputElement;
+  aIn?: HTMLInputElement;
+}
+/** 보낼 차례를 기다리는 값 하나(마지막 값만 — 창 밖에 둔다, 창이 닫혀도 이어 보냄). */
+let cellQueue: { id: string; modeId: string; modeName: string; name: string; value: EditValue; cell: VarCell } | null = null;
+const cpAlpha = (cp: Pick<ColorPick, 'a' | 'a0' | 'aTouched'>): number => (cp.aTouched ? cp.a / 100 : cp.a0);
+const cpKey = (hex: string, alpha: number): string => cellKey({ kind: 'color', hex, alpha });
+/** 칸 하나를 저장한다(이어 보내기 — 보낸 저장이 있으면 기다리는 값에 덮어 둠). base는 열린 창의 처음 값, 닫혔으면 받아 둔 표. */
+function sendCell(v: VarRow, modeId: string, modeName: string, value: EditValue): void {
+  const cell = editToCell(value, vmVars);
+  if (cellSave) { cellQueue = { id: v.id, modeId, modeName, name: v.name, value, cell }; return; }
+  const open = cellEd && cellEd.v.id === v.id && cellEd.modeId === modeId ? cellEd : null;
+  const base = open ? open.f.base : vmVars.find((x) => x.id === v.id)?.values[modeId];
+  const reqId = ++bindReqSeq;
+  cellSave = { reqId, id: v.id, modeId, modeName, name: v.name, cell, value, timer: setTimeout(() => cellMaybe(reqId), EDIT_TIMEOUT) };
+  setUpdSaving(reqId);
+  send({ type: 'UPDATE_VARIABLE', reqId, id: v.id, values: { [modeId]: value }, base: { name: v.name, values: { [modeId]: base ?? null } } });
+}
+function openColorPick(v: VarRow, m: { modeId: string; name: string }, el: HTMLElement, f: EdField, box: HTMLElement): void {
+  const cur = v.values[m.modeId];
+  const start = cur?.kind === 'alias' ? cellResolved(v, m.modeId, cur) : cur ?? null;
+  const hex = start?.kind === 'color' ? start.hex.toUpperCase() : '#000000';
+  const a0 = start?.kind === 'color' ? start.alpha ?? 1 : 1;
+  const a = alphaPct(a0);
+  const hsv = hexToHsv(hex);
+  box.classList.add('vf-cp');
+  const body = document.createElement('div');
+  const cp: ColorPick = { tab: cur?.kind === 'alias' ? 'vars' : 'custom', hex, h: hsv.h, s: hsv.s, v: hsv.v, a, a0, aTouched: false, last: cpKey(hex, a0), live: null, body };
+  // 시작 값이 따라갈 수 없는 별칭이면 같은 색을 다시 고를 수 없게 처음 열쇠는 그대로(값이 바뀔 때만 보냄).
+  if (cur?.kind === 'alias' && !start) cp.last = '';
+  cellEd!.cp = cp;
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'vf-cp-x icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm';
+  x.setAttribute('aria-label', t('common.close'));
+  x.title = t('common.close');
+  x.appendChild(icon('x', 'sm'));
+  x.addEventListener('click', () => closeCellEd(true));
+  box.querySelector('.vf-ced-hd')!.appendChild(x);
+  const tabs = document.createElement('div');
+  tabs.className = 'vf-cp-tabs';
+  tabs.setAttribute('role', 'tablist');
+  const mkTab = (id: 'custom' | 'vars', label: string): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.dataset.tab = id;
+    b.id = `vfCpTab-${id}`;
+    b.setAttribute('aria-controls', 'vfCpBody');
+    b.textContent = label;
+    b.addEventListener('click', () => cpSetTab(id, true));
+    b.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      cpSetTab(id === 'custom' ? 'vars' : 'custom', true);
+    });
+    return b;
+  };
+  tabs.append(mkTab('custom', t('list.cpCustom')), mkTab('vars', t('list.cpVars')));
+  body.id = 'vfCpBody';
+  body.setAttribute('role', 'tabpanel');
+  box.append(tabs, body);
+  f.dd.remove();
+  void el;
+}
+/** 탭 바꿈 — 저장하지 않음. 창 높이가 달라지면 칸 아래면 위 끝, 칸 위면 아래 끝을 지켜 다시 놓는다. */
+function cpSetTab(tab: 'custom' | 'vars', focus: boolean): void {
+  const c = cellEd;
+  const cp = c?.cp;
+  if (!c || !cp) return;
+  const r0 = c.box.getBoundingClientRect();
+  const cr = c.cellEl.getBoundingClientRect();
+  // 칸 위면 아래 끝, 칸 아래면 위 끝을 지킴. 위 · 아래 모두 모자라 칸을 덮은 자리(플러그인 창 아래 끝에 맞춤)면 아래 끝을 지킴.
+  const above = r0.bottom <= cr.top + 1 || (r0.top < cr.bottom - 1 && r0.bottom > cr.top + 1);
+  cp.tab = tab;
+  for (const b of Array.from(c.box.querySelectorAll<HTMLElement>('.vf-cp-tabs [role="tab"]'))) {
+    const on = b.dataset.tab === tab;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+    b.classList.toggle('on', on);
+  }
+  cp.body.setAttribute('aria-labelledby', `vfCpTab-${tab}`);
+  clearMount(cp.body);
+  if (tab === 'custom') cpRenderCustom();
+  else cpRenderVars();
+  if (r0.height) {
+    const h = c.box.offsetHeight;
+    let top = above ? r0.bottom - h : r0.top;
+    top = Math.max(8, Math.min(top, window.innerHeight - 8 - h));
+    c.box.style.top = `${top}px`;
+  }
+  if (focus) c.box.querySelector<HTMLElement>(`.vf-cp-tabs [data-tab="${tab}"]`)?.focus();
+}
+function cpRenderCustom(): void {
+  const c = cellEd!;
+  const cp = c.cp!;
+  const mkSlider = (cls: string, label: string, min: number, max: number): HTMLElement => {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.setAttribute('role', 'slider');
+    d.tabIndex = 0;
+    d.setAttribute('aria-label', label);
+    d.setAttribute('aria-valuemin', String(min));
+    d.setAttribute('aria-valuemax', String(max));
+    const k = document.createElement('i');
+    k.setAttribute('aria-hidden', 'true');
+    d.appendChild(k);
+    return d;
+  };
+  const sv = mkSlider('vf-cp-sv', t('list.cpSv'), 0, 100);
+  const hue = mkSlider('vf-cp-hue', t('list.cpHue'), 0, 360);
+  const al = mkSlider('vf-cp-al ck', t('list.cpAlpha'), 0, 100);
+  // 색 공간 그림 — 디자인 값이 아니라 계산한 색(채도 · 밝기 면은 흰 → 그 색상, 위 → 검정 / 색상 막대는 0°–360°).
+  const white = hsvToHex(0, 0, 100);
+  const black = hsvToHex(0, 0, 0);
+  sv.style.backgroundImage = `linear-gradient(to top, ${black}, transparent), linear-gradient(to right, ${white}, transparent)`;
+  hue.style.backgroundImage = `linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 360].map((h) => hsvToHex(h, 100, 100)).join(', ')})`;
+  const alFill = document.createElement('span');
+  alFill.className = 'fill';
+  al.prepend(alFill);
+  const bars = document.createElement('div');
+  bars.className = 'vf-cp-bars';
+  bars.append(hue, al);
+  const row = document.createElement('div');
+  row.className = 'vf-cp-in';
+  const lb = document.createElement('span');
+  lb.className = 'vf-cp-fmt';
+  lb.textContent = t('list.cpHex');
+  const hexIn = document.createElement('input');
+  hexIn.type = 'text';
+  hexIn.spellcheck = false;
+  hexIn.setAttribute('aria-label', t('list.cpHex'));
+  const aIn = document.createElement('input');
+  aIn.type = 'text';
+  aIn.className = 'pct';
+  aIn.setAttribute('aria-label', t('list.cpAlpha'));
+  const pc = document.createElement('span');
+  pc.className = 'vf-cp-pc';
+  pc.textContent = '%';
+  row.append(lb, hexIn, aIn, pc);
+  cp.body.append(sv, bars, row);
+  Object.assign(cp, { sv, hue, al, hexIn, aIn });
+  // 끌기 — 포인터 잡기(창 밖으로 끌어도 계속)
+  const drag = (el: HTMLElement, onAt: (fx: number, fy: number) => void): void => {
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      el.focus();
+      el.setPointerCapture(e.pointerId);
+      const at = (ev: PointerEvent): void => {
+        const r = el.getBoundingClientRect();
+        onAt(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)));
+      };
+      at(e);
+      const move = (ev: PointerEvent): void => at(ev);
+      const up = (): void => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  };
+  drag(sv, (fx, fy) => { cp.s = fx * 100; cp.v = (1 - fy) * 100; cpFromHsv(); });
+  drag(hue, (fx) => { cp.h = fx * 360; cpFromHsv(); });
+  drag(al, (fx) => { cp.a = Math.round(fx * 100); cp.aTouched = true; cpApply(); });
+  const keys = (el: HTMLElement, f: (k: string, step: number) => boolean): void => {
+    el.addEventListener('keydown', (ev) => {
+      const step = ev.shiftKey ? 10 : 1;
+      if (f(ev.key, step)) ev.preventDefault();
+    });
+  };
+  const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
+  keys(sv, (k, st) => {
+    if (k === 'ArrowLeft') cp.s = clamp(cp.s - st, 0, 100); else if (k === 'ArrowRight') cp.s = clamp(cp.s + st, 0, 100);
+    else if (k === 'ArrowUp') cp.v = clamp(cp.v + st, 0, 100); else if (k === 'ArrowDown') cp.v = clamp(cp.v - st, 0, 100);
+    else if (k === 'Home') cp.s = 0; else if (k === 'End') cp.s = 100;
+    else if (k === 'PageUp') cp.v = clamp(cp.v + 10, 0, 100); else if (k === 'PageDown') cp.v = clamp(cp.v - 10, 0, 100);
+    else return false;
+    cpFromHsv();
+    return true;
+  });
+  keys(hue, (k, st) => {
+    if (k === 'ArrowLeft' || k === 'ArrowDown') cp.h = clamp(cp.h - st, 0, 360); else if (k === 'ArrowRight' || k === 'ArrowUp') cp.h = clamp(cp.h + st, 0, 360);
+    else if (k === 'Home') cp.h = 0; else if (k === 'End') cp.h = 360;
+    else if (k === 'PageUp') cp.h = clamp(cp.h + 10, 0, 360); else if (k === 'PageDown') cp.h = clamp(cp.h - 10, 0, 360);
+    else return false;
+    cpFromHsv();
+    return true;
+  });
+  keys(al, (k, st) => {
+    if (k === 'ArrowLeft' || k === 'ArrowDown') cp.a = clamp(cp.a - st, 0, 100); else if (k === 'ArrowRight' || k === 'ArrowUp') cp.a = clamp(cp.a + st, 0, 100);
+    else if (k === 'Home') cp.a = 0; else if (k === 'End') cp.a = 100;
+    else if (k === 'PageUp') cp.a = clamp(cp.a + 10, 0, 100); else if (k === 'PageDown') cp.a = clamp(cp.a - 10, 0, 100);
+    else return false;
+    cp.aTouched = true;
+    cpApply();
+    return true;
+  });
+  hexIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cpAcceptInputs(); } });
+  aIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cpAcceptInputs(); } });
+  hexIn.addEventListener('blur', () => cpAcceptInputs());
+  aIn.addEventListener('blur', () => cpAcceptInputs());
+  cpPaint();
+}
+/** HSV를 움직였다 — hex = HSV에서 만든 값. */
+function cpFromHsv(): void {
+  const cp = cellEd?.cp;
+  if (!cp) return;
+  cp.hex = hsvToHex(cp.h, cp.s, cp.v);
+  cpApply();
+}
+/** Hex · 투명도 칸 받아들이기(Enter · blur · 닫기 전) — 틀리면 마지막 값으로 되돌림. */
+function cpAcceptInputs(): void {
+  const cp = cellEd?.cp;
+  if (!cp || !cp.hexIn || !cp.aIn) return;
+  const p = parseHexInput(cp.hexIn.value);
+  let changed = false;
+  if (p && p.hex !== cp.hex) {
+    cp.hex = p.hex;
+    const n = hexToHsv(p.hex);
+    if (n.v > 0) { if (n.s > 0) cp.h = n.h; cp.s = n.s; } // 채도 0 · 밝기 0이면 정해지지 않는 성분은 앞 값을 지킴(손잡이가 튀지 않게)
+    cp.v = n.v;
+    changed = true;
+  }
+  if (p?.alpha != null && p.alpha !== cp.a) { cp.a = p.alpha; cp.aTouched = true; changed = true; }
+  const av = cp.aIn.value.trim().replace(/%$/, '');
+  const an = av === '' ? NaN : Number(av);
+  if (p?.alpha == null && Number.isFinite(an)) { const r = Math.max(0, Math.min(100, Math.round(an))); if (r !== cp.a) { cp.a = r; cp.aTouched = true; changed = true; } }
+  if (changed) cpApply(); else cpPaint();
+  // 받아들인 뒤 두 칸은 늘 지금 값으로(틀린 글은 되돌림 — 포커스가 칸에 있어도)
+  cp.hexIn.value = cp.hex.slice(1);
+  cp.aIn.value = String(cp.a);
+}
+/** 창 그림(손잡이 · 바탕 · 칸 글 · aria). */
+function cpPaint(): void {
+  const cp = cellEd?.cp;
+  if (!cp || !cp.sv || !cp.hue || !cp.al || !cp.hexIn || !cp.aIn) return;
+  cp.sv.style.backgroundColor = hsvToHex(cp.h, 100, 100);
+  const svK = cp.sv.querySelector<HTMLElement>('i')!;
+  svK.style.left = `${cp.s}%`;
+  svK.style.top = `${100 - cp.v}%`;
+  cp.sv.setAttribute('aria-valuenow', String(Math.round(cp.s)));
+  cp.sv.setAttribute('aria-valuetext', t('list.cpSvText', { s: String(Math.round(cp.s)), v: String(Math.round(cp.v)) }));
+  cp.hue.querySelector<HTMLElement>('i')!.style.left = `${(cp.h / 360) * 100}%`;
+  cp.hue.setAttribute('aria-valuenow', String(Math.round(cp.h)));
+  cp.hue.setAttribute('aria-valuetext', `${Math.round(cp.h)}°`);
+  cp.al.querySelector<HTMLElement>('i')!.style.left = `${cp.a}%`;
+  cp.al.querySelector<HTMLElement>('.fill')!.style.background = `linear-gradient(to right, transparent, ${cp.hex})`;
+  cp.al.setAttribute('aria-valuenow', String(cp.a));
+  cp.al.setAttribute('aria-valuetext', `${cp.a}%`);
+  if (document.activeElement !== cp.hexIn) cp.hexIn.value = cp.hex.slice(1);
+  if (document.activeElement !== cp.aIn) cp.aIn.value = String(cp.a);
+}
+/** 값이 바뀜 — 표 칸을 바로 그리고(요소 그대로), 반올림한 RGBA가 마지막과 다르면 저장(바로 저장 — VF-D12). */
+function cpApply(): void {
+  const c = cellEd;
+  const cp = c?.cp;
+  if (!c || !cp) return;
+  cpPaint();
+  const alpha = cpAlpha(cp);
+  const key = cpKey(cp.hex, alpha);
+  if (key === cp.last) return;
+  cp.last = key;
+  const value: EditValue = { kind: 'color', hex: cp.hex, alpha };
+  cp.live = editToCell(value, vmVars);
+  repaintCell(c.v.id, c.modeId);
+  if (cellSave && cellSave.id !== c.v.id) return; // 다른 칸의 저장 중(열 때 잠금이라 일어나지 않음)
+  sendCell(c.v, c.modeId, c.modeName, value);
+}
+function cpRenderVars(): void {
+  const c = cellEd!;
+  const cp = c.cp!;
+  const f = c.f;
+  if (!c.pk) {
+    const cur = f.mode === 'alias' && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : undefined;
+    const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
+    c.pk = { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+  }
+  if (f.mode === 'alias' && f.aliasId && edTarget(f, f.aliasId).deleted) {
+    const w = document.createElement('div');
+    w.className = 'ed-fwarn';
+    w.textContent = t('edit.targetDeleted');
+    cp.body.appendChild(w);
+  }
+  const layer = edPicker(f, {
+    v: c.v,
+    pk: c.pk,
+    resolveAlias: (id) => cellResolved(c.v, c.modeId, { kind: 'alias', aliasId: id, aliasName: '' }),
+    pick: (id) => {
+      const value: EditValue = { kind: 'alias', targetId: id };
+      if (!(f.base?.kind === 'alias' && f.base.aliasId === id)) sendCell(c.v, c.modeId, c.modeName, value);
+      closeCellEd(true);
+    },
+    writeValue: () => {},
+    close: () => closeCellEd(true),
+    noWriteValue: true,
+  });
+  layer.classList.add('inline');
+  cp.body.appendChild(layer);
+  const room = window.innerHeight - 16 - (c.box.offsetHeight - layer.offsetHeight);
+  layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
+}
+
+/** 값 칸 하나만 다시 그린다(저장 중 · 결과). */
+function repaintCell(id: string, modeId: string): void {
+  const key = `m:${modeId}|${id}`;
+  const old = gridItems().find((x) => x.dataset.key === key);
+  const v = vmVars.find((x) => x.id === id);
+  const m = vmCols.find((c) => c.id === v?.collectionId)?.modes.find((x) => x.modeId === modeId);
+  if (!old || !v || !m) return;
+  // 요소는 그대로 두고 안 내용 · 속성만 바꾼다(색 고르개가 붙은 칸 — 놓는 자리 · 같은 칸 판정 · 포커스가 지켜지게, §4.6 V-F1).
+  const el = valueCellEl(v, m);
+  old.replaceChildren(...Array.from(el.childNodes));
+  old.title = el.title;
+  old.setAttribute('aria-label', el.getAttribute('aria-label') ?? '');
+  old.classList.toggle('saving', el.classList.contains('saving'));
+  if (el.hasAttribute('aria-busy')) old.setAttribute('aria-busy', 'true'); else old.removeAttribute('aria-busy');
+}
+/** cellSave를 지우고 그 칸을 다시 그린다. */
+function endCellSave(): { id: string; modeId: string; modeName: string; name: string } | null {
+  const s = cellSave;
+  if (!s) return null;
+  clearTimeout(s.timer);
+  cellSave = null;
+  repaintCell(s.id, s.modeId);
+  return s;
+}
+/** 저장 응답(VARIABLE_UPDATED — cellSave.reqId). */
+function onCellUpdated(msg: Extract<CodeToUi, { type: 'VARIABLE_UPDATED' }>): void {
+  const s = cellSave;
+  if (!s) return;
+  if (msg.applied.length) {
+    // 성공 — 받아 둔 표의 그 칸을 보낸 값으로 고치고(tableCell과 같은 반올림), 서명을 비워 다음 표는 늘 그린다(§4.6 V-F1).
+    const v = vmVars.find((x) => x.id === s.id);
+    if (v) v.values = { ...v.values, [s.modeId]: s.cell };
+    vmTableSig = '';
+    if (cellEd && cellEd.v.id === s.id && cellEd.modeId === s.modeId) cellEd.f.base = s.cell; // 색 고르개 base = 이 창의 마지막 성공(VF-D12)
+    const q = cellQueue;
+    endCellSave();
+    if (q && v) {
+      // 이어 보내기 — 같은 순간 다음 저장(잠금 단추가 꺼졌다 켜져 보이지 않게). 표 다시 읽기는 끝난 뒤 한 번.
+      cellQueue = null;
+      sendCell(v, q.modeId, q.modeName, q.value);
+      repaintCell(q.id, q.modeId);
+      return;
+    }
+    readScreen('work');
+    return;
+  }
+  const dropped = cellQueue;
+  cellQueue = null;
+  if (cellEd?.cp && cellEd.v.id === s.id && cellEd.modeId === s.modeId) closeCellEd(true); // 실패 — 창 값이 실제와 달라지므로 닫음
+  endCellSave();
+  if (dropped) repaintCell(dropped.id, dropped.modeId);
+  const err = msg.error;
+  const who = { name: s.name, mode: s.modeName };
+  if (err?.code === 'conflict') { notify(t('list.cellConflict', who), 'error'); readScreen('work'); }
+  else if (err?.code === 'deleted') { notify(t('list.cellDeleted', { name: s.name }), 'error'); readScreen('work'); }
+  else notify(err?.message ? t('list.cellSaveFailedWhy', { ...who, reason: err.message }) : t('list.cellSaveFailed', who), 'error');
+}
+/** ERROR{op:'UPDATE_VARIABLE'} · 시간 초과 — 결과를 알 수 없다(상세의 edMaybeSaved와 같음). 늦은 응답은 edDeadReqs가 받는다. */
+function cellMaybe(reqId: number): void {
+  const s = cellSave;
+  if (!s || s.reqId !== reqId) return;
+  clearUpdSaving(reqId);
+  edDeadReqs.add(reqId);
+  cellQueue = null;
+  if (cellEd?.cp && cellEd.v.id === s.id && cellEd.modeId === s.modeId) closeCellEd(true);
+  endCellSave();
+  notify(t('list.cellMaybe', { name: s.name, mode: s.modeName }), 'warning');
+  readScreen('work');
+}
+/** 바깥 누름 — 저장 시도 뒤 닫고 그 누름은 먹는다(첫 누름은 창만 닫음). 다른 값 칸이면 그 칸의 편집을 연다(click이 openCellEd로). */
+document.addEventListener('pointerdown', (e) => {
+  const c = cellEd;
+  if (!c) return;
+  const tg = e.target as HTMLElement | null;
+  if (tg && c.box.contains(tg)) return;
+  const other = tg?.closest<HTMLElement>('#varTree .vf-v[data-key]');
+  if (other && other !== c.cellEl) return; // 다른 값 칸 — click → openCellEd가 앞 창을 저장 · 닫고 연다
+  if (other === c.cellEl) { e.preventDefault(); return; } // 같은 칸 — 그대로
+  e.preventDefault();
+  e.stopPropagation();
+  cellCommit('outside');
+  const eat = (ev: Event): void => { ev.preventDefault(); ev.stopPropagation(); };
+  document.addEventListener('click', eat, { capture: true, once: true });
+  setTimeout(() => document.removeEventListener('click', eat, { capture: true }), 400);
+}, true);
+/** 페이지(문서) 세로 스크롤 · 창 크기 바뀜 — 고치지 않고 닫음. 편집 창 안(고르개 목록 등)의 스크롤은 닫지 않는다. 표 몸통 가로 스크롤은 varTableEl에서. */
+window.addEventListener('scroll', (e) => { if (cellEd && (e.target === document || e.target === document.documentElement)) closeCellEd(); }, true);
+window.addEventListener('resize', () => closeCellEd());
 
 /** 열 때 · 저장 응답 뒤 칸 하나를 표 칸으로 되돌린다. */
 function edResetField(f: EdField, base: VarCell | undefined, type: VarRow['type']): void {
@@ -6969,7 +7866,7 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
   const btnDiscard = modalButton(t('edit.discard'), () => closeModal());
   const btnKeep = modalButton(t('edit.keep'), () => edKeepEditing());
   confirmRow.append(cq, btnDiscard, btnKeep);
-  const btnClose = modalButton(create ? t('common.cancel') : t('common.close'), () => requestCloseModal('button'));
+  const btnClose = modalButton(create ? t('common.cancel') : t('common.close'), () => requestCloseModal('cancel')); // VF-D24 — 묻지 않고 닫음
   const btnSave = modalButton(create ? t('newVar.create') : t('edit.save'), () => edSave(), true);
   const e: Editor = {
     v, nameText: v.name, nameFigmaErr: null, fields, saving: null, timer: null, sticky: null, event: null, confirm: false, picker: null,
@@ -7006,13 +7903,20 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
   edChrome();
   uses.run();
 }
-/** 닫기 전 확인 — [취소] · Esc · 바깥 누름은 모두 같다. */
-function edBeforeClose(e: Editor, how: 'esc' | 'backdrop' | 'button'): boolean {
+/** 닫기 전 확인 — Esc · 바깥 누름 · [→]는 고친 것이 있으면 확인 줄. [취소] · [닫기](cancel)는 묻지 않고 닫는다(V-F2 VF-D24). */
+function edBeforeClose(e: Editor, how: CloseHow): boolean {
+  if (e.create?.reqId) {
+    // 만드는 중 — 응답 전에 닫으면 포커스 · Toast가 없어진다(VF-D24 새 규칙). 최소화는 이 길을 거치지 않는다(받아들임).
+    e.event = { text: t('newVar.busy'), err: false };
+    edChrome();
+    return false;
+  }
   if (e.saving) {
     e.event = { text: t('edit.saving'), err: false };
     edChrome();
     return false;
   }
+  if (how === 'cancel') return true; // [취소] · [닫기] — 고친 것은 버림(확인 줄이 떠 있어도 = [버리기])
   if (e.confirm) {
     if (how === 'esc') edKeepEditing(); // 확인 줄이 떠 있을 때 Esc = [계속 고치기]
     else e.btnKeep.focus();
@@ -7044,7 +7948,7 @@ function edCleanup(e: Editor): void {
 }
 /** 닫은 뒤 — 변수 id로 행을 다시 찾아 포커스, 바뀐 응답이 있었으면 상태 줄(§4.4 고치기 "닫을 때 상태 줄"). */
 function edAfterClose(e: Editor): HTMLElement {
-  if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $('btnAddVar');
+  if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $('btnCreateVar');
   const { el: target, present } = focusAfterDetail(e.v.id);
   if (e.appliedAny) {
     const name = vmVars.find((x) => x.id === e.v.id)?.name ?? e.v.name;
@@ -7124,6 +8028,7 @@ function onVariableUpdated(msg: Extract<CodeToUi, { type: 'VARIABLE_UPDATED' }>)
     }
     return;
   }
+  if (cellSave && cellSave.reqId === msg.reqId) { onCellUpdated(msg); return; } // 칸 편집 창의 저장(§4.6 V-F1)
   if (!e?.saving || e.saving.reqId !== msg.reqId) return;
   if (!msg.applied.length) {
     // 1·2·3단계에서 아무것도 안 바뀜 — 응답을 받을 때 바로 '저장 중' 끝.
@@ -7228,13 +8133,11 @@ function varJump(id: string): void {
   const v = vmVars.find((x) => x.id === id);
   if (!v) { notify(t('list.libVar'), 'info'); return; }
   // 상세는 변수 탭에서만 열린다(§4.8).
-  const undo = { sel: sideSel, userPick: sideUserPick, collapsed: new Set(grpCollapsed), query, scroll: window.scrollY, focusKey };
+  const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
   showTab('variables');
   query = '';
   ($('varSearch') as HTMLInputElement).value = '';
-  sideSel = { kind: 'col', id: v.collectionId };
-  sideUserPick = v.collectionId; // [→]도 직접 고름(§4.9 F9)
-  for (const k of [`${v.collectionId}|`, ...varAncestorKeys(v)]) grpCollapsed.delete(k); // 모든 윗단 키(V-D6)
+  showVarCol(v);
   focusKey = `v:${v.id}`;
   renderVarList();
   const item = gridItems().find((x) => x.dataset.key === focusKey);
@@ -7250,8 +8153,8 @@ function varJump(id: string): void {
       run: () => {
         if (activeTab !== 'variables') showTab('variables');
         sideSel = undo.sel;
-        sideUserPick = undo.userPick; // [← 되돌리기]는 직접 고름 기억도 되돌린다(§4.9 F9)
-        grpCollapsed.clear(); undo.collapsed.forEach((k) => grpCollapsed.add(k));
+        if (undo.sel?.kind === 'col') openOnlyCol(undo.sel.id); // 컬렉션이 바뀌므로 VF-P1
+        grpFilter = undo.grp;
         query = undo.query;
         ($('varSearch') as HTMLInputElement).value = query;
         focusKey = undo.focusKey;
@@ -7264,9 +8167,6 @@ function varJump(id: string): void {
 }
 
 /* ---------- 무료와 Semantic 컬렉션(§4.9 · F2 · F9 · F10) ---------- */
-/** 사이드바에서 사용자가 직접 고른 컬렉션 id — `sideSel`과 따로 기억한다(F-D10). 처음 규칙(`currentSel`)으로
-    채운 것과 삭제 뒤 `revealVar`로 바뀐 것은 직접 고름이 아니다. */
-let sideUserPick: string | null = null;
 /** 플러그인 Semantic 컬렉션(F10 — `tier` 2 · `tierWhy.kind` 'owned'). 별칭 비율로 Semantic인 사용자 컬렉션은 아니다. */
 const isPluginSemantic = (c: VarCollection | undefined): boolean => !!c && c.tier === 2 && c.tierWhy?.kind === 'owned';
 /** 복제가 유료로 잠겼으면 그 사유 — 무료이고 원본이 플러그인 Semantic 컬렉션에 있을 때(F2). */
@@ -7277,17 +8177,14 @@ function dupPaidReason(v: VarRow): string | null {
  * 새 변수 팝업의 컬렉션(§4.9 "기본 컬렉션"). 유료는 지금 `currentSel`. 무료는 ① 사이드바에서 직접 고른 컬렉션(아직 있을 때 ·
  * 빈 상태 제외) ② 플러그인 Semantic 컬렉션이 아닌 첫 컬렉션(사이드바 순서) ③ 없으면 undefined(`Variables`를 새로 만듦).
  */
+/** 새 변수 컬렉션(V-F2 VF-D23) — 등급과 상관없이 지금 보고 있는(사이드바에서 고른) 컬렉션. 무료 플러그인 Semantic이면 팝업이 F2 잠금. */
 function newVarCollection(): VarCollection | undefined {
-  if (isPaid) {
-    const sel = currentSel();
-    return sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
-  }
-  const picked = localVarCount() > 0 && sideUserPick ? vmCols.find((c) => c.id === sideUserPick) : undefined;
-  return picked ?? orderCollections(vmCols).find((c) => !isPluginSemantic(c));
+  const sel = currentSel();
+  return sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
 }
 
 /** 표가 온 뒤 할 일(새 변수 · 복제 · 삭제 뒤) — 그 항목으로 포커스 · 상세 열기. pick = 그 컬렉션을 직접 고름으로(새 변수 · 복제 — §4.9 F9). */
-let afterTable: { focus?: string; openDetail?: string; pick?: boolean } | null = null;
+let afterTable: { focus?: string; openDetail?: string } | null = null;
 function runAfterTable(): void {
   if (viewVarsPending) { viewSelVars(); return; } // [변수 보기]를 누른 뒤 온 첫 표(§4.1b)
   const job = afterTable;
@@ -7297,7 +8194,6 @@ function runAfterTable(): void {
     if (!v) return; // 아직 이 표에 없음 — 다음 표를 기다린다
     afterTable = null;
     revealVar(v);
-    sideUserPick = v.collectionId;
     openEditor(v, true);
     return;
   }
@@ -7306,7 +8202,7 @@ function runAfterTable(): void {
     const v = id ? vmVars.find((x) => x.id === id) : undefined;
     if (id && !v) return;
     afterTable = null;
-    if (v) { revealVar(v); if (job.pick) sideUserPick = v.collectionId; }
+    if (v) revealVar(v);
     else { focusKey = job.focus; renderVarList(); }
     const item = gridItems().find((x) => x.dataset.key === job.focus) ?? gridItems()[0];
     if (item) {
@@ -7319,13 +8215,12 @@ function runAfterTable(): void {
 }
 /** [변수 보기](§4.1b S3-D9) — 표가 아직 없으면 표가 온 뒤 같은 일을 한다. */
 let viewVarsPending = false;
-/** 변수 탭 목록 순서로 ids 가운데 첫 변수 — 컬렉션 순서(orderCollections) · 경로 마디 순서 · Global은 숫자 알약 다음 색 줄(renderVarList와 같음). */
+/** 변수 탭 표 순서로 ids 가운데 첫 변수 — 컬렉션 순서(orderCollections) · 경로 머리 순서 → 그룹 안 피그마 순서(renderVarList와 같음). */
 function firstVarInListOrder(ids: ReadonlySet<string>): VarRow | undefined {
   for (const c of orderCollections(vmCols)) {
     if (!vmVars.some((v) => v.collectionId === c.id && ids.has(v.id))) continue;
     for (const n of flattenPaletteTree(paletteTree(vmCols, vmVars, c.id))) {
-      const rows = c.tier === 1 ? [...pillOrder(n.rows.filter((v) => v.type !== 'COLOR'), currentModeCell), ...n.rows.filter((v) => v.type === 'COLOR')] : n.rows;
-      const hit = rows.find((v) => ids.has(v.id));
+      const hit = n.rows.find((v) => ids.has(v.id));
       if (hit) return hit;
     }
   }
@@ -7340,6 +8235,7 @@ function viewSelVars(): void {
   const ids = new Set(usageMap ? vmVars.filter((v) => (usageMap!.get(v.id)?.places ?? 0) > 0).map((v) => v.id) : []);
   const first = firstVarInListOrder(ids);
   if (!first) { showTab('variables'); return; }
+  grpFilter = null; // [변수 보기]는 늘 "모든 변수"(§4.6 V-F1) — 그 컬렉션의 연결된 줄이 모두 보이고 강조된다
   revealVar(first);
   const items = gridItems();
   const item = items.find((x) => x.dataset.key === `v:${first.id}`);
@@ -7354,19 +8250,26 @@ function viewSelVars(): void {
     const k = el.dataset.key;
     if (!k?.startsWith('v:') || !ids.has(k.slice(2))) continue;
     if (vmVars.find((x) => x.id === k.slice(2))?.collectionId !== first.collectionId) continue;
-    el.classList.remove('hl-flash');
-    void el.offsetWidth; // 다시 누르면 처음부터
-    el.classList.add('hl-flash');
-    el.addEventListener('animationend', () => el.classList.remove('hl-flash'), { once: true });
+    const row = el.closest<HTMLElement>('.vf-r') ?? el; // 줄 전체(이름 칸 + 값 칸)
+    row.classList.remove('hl-flash');
+    void row.offsetWidth; // 다시 누르면 처음부터
+    row.classList.add('hl-flash');
+    row.addEventListener('animationend', () => row.classList.remove('hl-flash'), { once: true });
   }
 }
-/** 그 변수의 컬렉션 · 그룹을 보이게(검색은 지움). */
+/** 그 변수의 컬렉션을 고른다(§4.6 V-F1 "그 변수를 보이게") — 고른 그룹은 그 변수가 거름 안이면 그대로, 밖이면 "모든 변수". 컬렉션이 바뀌면 VF-P1. */
+function showVarCol(v: VarRow, keepGroup = true): void {
+  const changed = !(sideSel?.kind === 'col' && sideSel.id === v.collectionId);
+  sideSel = { kind: 'col', id: v.collectionId };
+  if (changed) { openOnlyCol(v.collectionId); grpFilter = null; }
+  if (!keepGroup || !inGroup(v.name, grpFilter)) grpFilter = null;
+}
+/** 그 변수의 컬렉션 · 그룹을 보이게(검색은 지움). 포커스는 그 줄의 이름 칸. */
 function revealVar(v: VarRow): void {
   if (activeTab !== 'variables') showTab('variables');
   query = '';
   ($('varSearch') as HTMLInputElement).value = '';
-  sideSel = { kind: 'col', id: v.collectionId };
-  for (const k of [`${v.collectionId}|`, ...varAncestorKeys(v)]) grpCollapsed.delete(k); // 모든 윗단 키(V-D6)
+  showVarCol(v);
   focusKey = `v:${v.id}`;
   renderVarList();
 }
@@ -7414,7 +8317,7 @@ function edCreate(e: Editor): void {
 function onVariableCreated(msg: Extract<CodeToUi, { type: 'VARIABLE_CREATED' }>): void {
   const e = ed;
   if (!e?.create || e.create.reqId !== msg.reqId) return;
-  afterTable = { focus: `v:${msg.id}`, pick: true };
+  afterTable = { focus: `v:${msg.id}` };
   e.create.opener = null;
   closeModal();
   notify(t('newVar.created'), 'success');
@@ -7443,8 +8346,8 @@ function confirmDeleteVar(v: VarRow, el: HTMLElement): void {
   // 지운 뒤 포커스 — 같은 그룹의 다음 항목, 없으면 이전, 그것도 없으면 그룹 머리.
   const cut = v.name.lastIndexOf('/');
   const gKey = `${v.collectionId}|${cut < 0 ? '' : v.name.slice(0, cut)}`;
-  const items = gridItems();
-  const i = items.indexOf(el);
+  const items = gridItems().filter((x) => x.dataset.key?.startsWith('v:')); // 줄마다 이름 칸 하나(V-F1 표)
+  const i = items.findIndex((x) => x.dataset.id === v.id);
   const sameGroup = (x: HTMLElement | undefined): boolean => {
     const id = x?.dataset.id;
     const o = id ? vmVars.find((y) => y.id === id) : undefined;
@@ -7547,46 +8450,18 @@ function openMoreMenu(): void {
   const r = btn.getBoundingClientRect();
   openMenu(r.left, r.bottom + 2, [
     { label: t('list.menuExport'), onSelect: () => openExportPopup(btn), focusElsewhere: true },
-    { label: colorView === 'grid' ? t('list.colorList') : t('list.colorGrid'), separatorBefore: true, onSelect: () => setColorView(colorView === 'grid' ? 'list' : 'grid') },
-    { label: t('list.menuExpandAll'), onSelect: () => setAllGroups(true) },
-    { label: t('list.menuCollapseAll'), onSelect: () => setAllGroups(false) },
     // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료 · 로컬 0개 · 쓰기 잠금
     { label: t('unused.menu'), separatorBefore: true, disabled: !vmVars.length || !!writeLockReason(), note: !vmVars.length ? t('unused.noVars') : writeLockReason() ?? undefined, onSelect: () => openUnused(btn), focusElsewhere: true },
   ], btn);
 }
-/** [＋] 메뉴(§4.6 ⑥) — 새 변수 · (구분선) · 선택에서 변수 만들기… · 다크 모드 만들기… · 텍스트 스타일 만들기…. */
-function openAddMenu(): void {
-  const btn = $('btnAddVar');
-  const r = btn.getBoundingClientRect();
-  openMenu(r.left, r.bottom + 2, [
-    { label: t('list.addNew'), onSelect: () => openNewVar(btn), focusElsewhere: true }, // 메뉴 줄은 잠그지 않는다(§4.9 F2)
-    { label: t('list.addFromSel'), separatorBefore: true, disabled: !curSel.count, note: curSel.count ? undefined : t('status.noSelection'), onSelect: () => showMakeScreen(), focusElsewhere: true },
-    // 들어오면 포커스 [다크 만들기](ia-v4 §4.11 ② "포커스" — 시안 1).
-    { label: t('list.addDark'), onSelect: () => { showPick('theme', 'vars'); ($('btnGenDark') as HTMLButtonElement).focus(); }, focusElsewhere: true },
-    { label: t('list.addTextStyles'), onSelect: () => showPick('type', 'vars'), focusElsewhere: true },
-  ], btn);
-}
-/** ⋯ "그룹 모두 펼치기 / 접기" — 지금 컬렉션(검색 중이면 보이는 것)의 그룹. */
-function setAllGroups(open: boolean): void {
-  const sel = currentSel();
-  const colId = sel.kind === 'col' ? sel.id : null;
-  // 검색이 아니면 모든 단 키(머리 없는 맨 위 `{컬렉션 id}|`는 넣지 않음 — V-D6), 검색 중이면 보이는 검색 머리 키.
-  const keys = query.trim()
-    ? paletteGroups(vmCols, vmVars, colId, query).map((g) => g.key)
-    : flattenPaletteTree(paletteTree(vmCols, vmVars, colId)).filter((n) => n.depth > 0).map((n) => n.key);
-  for (const k of keys) {
-    if (open) grpCollapsed.delete(k); else grpCollapsed.add(k);
-  }
-  renderVarList();
-}
-
 /* ---------- 리스너 ---------- */
-$('btnAddVar').addEventListener('click', openAddMenu);
+// 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
+$('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
 $('btnVarMore').addEventListener('click', openMoreMenu);
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });
 $('varSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); clearSearch(); } });
 $('btnSearchClear').addEventListener('click', () => clearSearch(true));
-$('modeSelect').addEventListener('change', () => { modeName = ($('modeSelect') as HTMLSelectElement).value || null; renderVarList(); });
+watchVarTreeSize(); // 열 폭 — 목록 폭이 바뀌면(창 크기 · 세로 스크롤 막대) 다시(§4.6 V-F1)
 /* =====================================================================
    레이어 › 연결(IA v3 §4.6)
    ===================================================================== */
