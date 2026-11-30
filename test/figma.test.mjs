@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickScope as pickScopePure, isKnownRole as isKnownRolePure } from '../dist/pure.mjs';
-import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t } from '../dist/pure.mjs';
+import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t, darkTargetFor, hexToOklch, oklabDelta } from '../dist/pure.mjs';
 import {
   extractFromSelection,
   isIconOrAvatar,
@@ -8531,45 +8531,114 @@ function darkFixture() {
   const darkName = (r) => byId(r.valuesByMode[sd()]?.id)?.name;
   const unfilled = async () => countDarkUnfilled(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync());
   const gvar = (name) => figma._state.variables.find((v) => v.variableCollectionId === global.id && v.name === name);
-  return { figma, global, semantic, L, SL, mkGlobal, al, role, sd, byId, darkName, unfilled, gvar };
+  /** 역할의 Dark가 가리키는 변수의 값(#rrggbb). */
+  const darkHex = (r) => rgbToHex(byId(r.valuesByMode[sd()].id).valuesByMode[L]);
+  /** 목표색에 맞춰졌는가(ΔE ≤ 0.02 — 13.7 "목표색 → Global"). */
+  const near = (r, use, hex, o = {}) => oklabDelta(darkHex(r), darkTargetFor({ use, inverse: false, brand: false, alpha: 1, hex, ...o }, o.k ?? 0)) <= 0.02;
+  return { figma, global, semantic, L, SL, mkGlobal, al, role, sd, byId, darkName, unfilled, gvar, darkHex, near };
 }
 
-test('다크 D-T2 — 처음 누름: Semantic에 Dark · Global 모드 하나 그대로 · 역할별 규칙(배경 · 글자 · 강조 · 연한 강조 · inverse · 그림자) · 전체 스케일 · 기록 · 다시 누르면 그대로 (ia-v3 13.7 D-T2)', async () => {
+test('다크 D-T2 재정의 2 — 처음 누름: Semantic에 Dark · Global 모드 하나 그대로 · 값으로 목표(서피스 · 짙은 배경 · brand · 글자 · 강조 배경 · inverse · 그림자) · 전체 스케일(일반 곡선 · 표시) · 기록 · 다시 누르면 그대로 (ia-v3 13.7)', async () => {
   const f = darkFixture();
   const g0 = f.mkGlobal('color/gray/0', '#ffffff');
+  const g50 = f.mkGlobal('color/gray/50-2', '#f1f1f1');
   const g900 = f.mkGlobal('color/gray/900', '#101828');
-  f.mkGlobal('color/gray/600', '#475467');
-  const b600 = f.mkGlobal('color/blue/600', '#1570ef');
-  const b50 = f.mkGlobal('color/blue/50', '#eff8ff');
+  const g6 = f.mkGlobal('color/gray/600', '#555555');
+  const b600 = f.mkGlobal('color/blue/600', '#2e90fa');
   const veil = f.mkGlobal('color/gray/1000-a8', '#000000', 0.08);
   const bg = f.role('color/background/default', g0);
+  const bg2 = f.role('color/background/subtle', g50);
+  const brand = f.role('color/background/brand', g900);
+  const strong = f.role('color/background/strongest', g900);
   const tx = f.role('color/text/default', g900);
-  const sub = f.role('color/text/subtle', f.gvar('color/gray/600'));
-  const brand = f.role('color/background/brand', b600);
-  const info = f.role('color/background/info', b50);
+  const sub = f.role('color/text/subtle', g6);
+  const accent = f.role('color/background/brand-subtle', b600);
   const inv = f.role('color/text/inverse', g0);
   const sh = f.role('color/shadow/default', veil);
   const before900 = rgbToHex(g900.valuesByMode[f.L]);
   const r = await generateDarkMode();
-  assert.deepEqual(r, { filled: 7, kept: 0, targets: 7, changed: true, modeCreated: true, scaleAdded: 18 });
+  assert.equal(r.filled, 9);
+  assert.equal(r.targets, 9);
+  assert.equal(r.modeCreated, true);
   assert.equal(f.global.modes.length, 1, 'Global은 모드 없음');
   assert.equal(f.semantic.modes.length, 2);
-  assert.equal(f.darkName(bg), 'color/gray/950');
-  assert.equal(f.darkName(tx), 'color/gray/100');
-  assert.equal(f.darkName(sub), 'color/gray/400');
-  assert.equal(f.darkName(brand), 'color/blue/400');
-  assert.equal(f.darkName(info), 'color/blue/900');
-  assert.equal(f.darkName(inv), 'color/gray/950', 'inverse도 같은 쓰임 규칙(DK-D10)');
-  assert.equal(f.darkName(sh), 'color/gray/1000-a8', '그림자 · 반투명은 그대로');
-  for (const s of [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]) {
-    assert.ok(f.gvar(`color/gray/${s}`), `gray/${s}`);
-    assert.ok(f.gvar(`color/blue/${s}`), `blue/${s}`);
-  }
+  const darkHex = f.darkHex;
+  // 서피스 순번: #ffffff(0) → #1a1a1a · #f1f1f1(1) → #262626
+  assert.ok(f.near(bg, 'background', '#ffffff'));
+  assert.ok(f.near(bg2, 'background', '#f1f1f1', { k: 1 }));
+  assert.notEqual(bg.valuesByMode[f.sd()].id, bg2.valuesByMode[f.sd()].id);
+  // brand 이름(4a)과 그 밖 짙은 배경(4b)은 같은 G라도 다른 목표 · 다른 변수
+  assert.ok(f.near(brand, 'background', '#101828', { brand: true }));
+  assert.ok(f.near(strong, 'background', '#101828'), '#465063 근처');
+  assert.notEqual(brand.valuesByMode[f.sd()].id, strong.valuesByMode[f.sd()].id);
+  // 글자 — 밝기 뒤집기(규칙 7)
+  assert.ok(f.near(sub, 'text', '#555555'));
+  assert.ok(f.near(tx, 'text', '#101828'), '짙은 글자 → 밝기 뒤집은 글자');
+  assert.ok(hexToOklch(darkHex(tx)).l > 0.8);
+  // 강조 배경 · inverse 글자 · 그림자는 Light와 같은 G
+  assert.equal(f.darkName(accent), 'color/blue/600');
+  assert.equal(f.darkName(inv), 'color/gray/0', 'inverse 글자는 그대로(DK-D16)');
+  assert.equal(f.darkName(sh), 'color/gray/1000-a8');
+  // 전체 스케일 — 쓸 역할의 계열(gray)만 · 일반 곡선 · scale 표시. 강조 배경(규칙 5)의 blue는 만들지 않음
+  for (const s of [50, 100, 200, 300, 400, 500, 700, 800, 950]) assert.ok(f.gvar(`color/gray/${s}`), `gray/${s}`);
+  assert.equal(f.gvar('color/blue/50'), undefined, '규칙 5 계열은 스케일 없음');
+  const g100 = f.gvar('color/gray/100');
+  assert.ok(Math.abs(hexToOklch(rgbToHex(g100.valuesByMode[f.L])).l - 0.97) < 0.01, '일반 곡선 L');
+  assert.equal(g100.getPluginData('dsl.darkScale'), `scale:${rgbToHex(g100.valuesByMode[f.L])}`);
+  assert.equal(g900.getPluginData('dsl.darkScale'), '', '이미 있던 변수는 표시 없음');
   assert.equal(rgbToHex(g900.valuesByMode[f.L]), before900, '이미 있는 단계 값은 그대로');
-  assert.deepEqual(readDarkPick(bg)[f.sd()], { l: `alias:${g0.id}`, d: `alias:${f.gvar('color/gray/950').id}`, by: 'calc' });
+  assert.equal(f.byId(strong.valuesByMode[f.sd()].id).getPluginData('dsl.darkScale'), 'target', '목표용으로 만든 스텝은 target 표시');
+  assert.equal(r.scaleAdded, f.figma._state.variables.filter((v) => v.variableCollectionId === f.global.id && v.getPluginData('dsl.darkScale')).length);
+  assert.deepEqual(readDarkPick(bg)[f.sd()], { l: `alias:${g0.id}`, d: bg.valuesByMode[f.sd()].id ? `alias:${bg.valuesByMode[f.sd()].id}` : '', by: 'calc' });
   assert.equal(await f.unfilled(), 0);
   const r2 = await generateDarkMode();
-  assert.deepEqual(r2, { filled: 0, kept: 0, targets: 7, changed: false });
+  assert.deepEqual(r2, { filled: 0, kept: 0, targets: 9, changed: false }, '다시 누르면 Global · Dark 그대로');
+});
+
+test('다크 재정의 2 — 목표 맞추기: ΔE ≤ 0.02면 기존 스텝 · 서로 다른 목표는 서로 다른 변수 · 후보에서 isManual · dark/ 빼기 · 쓰지 않는 역할의 변수는 쓸 역할이 가져가지 않음', async () => {
+  const f = darkFixture();
+  const g0 = f.mkGlobal('color/gray/0', '#ffffff');
+  const g9 = f.mkGlobal('color/gray/900', '#111111');
+  // #111111 글자의 목표 #cacaca에 가까운 기존 스텝(ΔE 작음) · dark/ 이름 · 직접 만든 변수는 후보 아님
+  const near = f.mkGlobal('color/gray/250', '#cbcbcb');
+  const dk = f.mkGlobal('dark/text', '#cacaca');
+  const tx = f.role('color/text/default', g9);
+  const r = await generateDarkMode();
+  assert.equal(r.filled, 1);
+  assert.equal(tx.valuesByMode[f.sd()].id, near.id, 'ΔE ≤ 0.02면 그 스텝(dark/ 이름은 후보 아님)');
+  assert.notEqual(tx.valuesByMode[f.sd()].id, dk.id);
+  // 같은 G를 가리키는 다른 쓰임(목표가 같으면 같은 변수)
+  const ic = f.role('color/icon/default', g9, { mode: f.sd(), value: f.al(g9) });
+  await generateDarkMode();
+  assert.equal(ic.valuesByMode[f.sd()].id, near.id, '같은 목표 hex는 같은 변수');
+  // 쓰지 않는 역할(tx · ic — calc 그대로)이 가진 변수를 다른 목표(#111827 글자 → 비슷한 회색)가 가져가지 않는다
+  const g9b = f.mkGlobal('color/slate/900', '#141414');
+  const tx2 = f.role('color/text/strong', g9b, { mode: f.sd(), value: f.al(g9b) });
+  await generateDarkMode();
+  assert.notEqual(tx2.valuesByMode[f.sd()].id, near.id, '서로 다른 목표는 서로 다른 변수');
+  assert.equal(tx.valuesByMode[f.sd()].id, near.id);
+  const r3 = await generateDarkMode();
+  assert.equal(r3.filled, 0, '다시 누르면 그대로');
+  void g0;
+});
+
+test('다크 재정의 2 — DK-D20 갱신: scale 표시는 값이 표시와 같을 때만 곡선 값으로 · 직접 고친 값 · target · 표시 없는 변수는 그대로', async () => {
+  const f = darkFixture();
+  const g9 = f.mkGlobal('color/gray/900', '#111111');
+  f.role('color/text/default', g9);
+  await generateDarkMode();
+  const s100 = f.gvar('color/gray/100');
+  const s200 = f.gvar('color/gray/200');
+  const v100 = rgbToHex(s100.valuesByMode[f.L]);
+  // 옛 곡선으로 만든 것처럼 — 값과 표시를 함께 바꿈(갱신 대상) · s200은 사용자가 직접 고침(표시와 다름)
+  s100.setValueForMode(f.L, hexToRgb('#d9d9d9'));
+  s100.setPluginData('dsl.darkScale', 'scale:#d9d9d9');
+  s200.setValueForMode(f.L, hexToRgb('#abcdef'));
+  const r = await generateDarkMode();
+  assert.equal(rgbToHex(s100.valuesByMode[f.L]), v100, '표시 있는 스케일은 곡선 값으로 갱신');
+  assert.equal(s100.getPluginData('dsl.darkScale'), `scale:${v100}`);
+  assert.equal(rgbToHex(s200.valuesByMode[f.L]), '#abcdef', '직접 고친 값은 그대로');
+  assert.equal(r.changed, true);
 });
 
 test('다크 D-T2 — 다시 누름 표: Dark 직접 바꿈(k · user) · Light 바뀜(n) · 나중에 만든 역할(Dark = Light → n) · 기록 없이 Dark ≠ Light(k) · 사용자 Global을 가리키는 역할은 대상 아님', async () => {
@@ -8595,13 +8664,13 @@ test('다크 D-T2 — 다시 누름 표: Dark 직접 바꿈(k · user) · Light 
   assert.equal(await f.unfilled(), 1, 'calc인데 Light가 바뀌면 연결이 없는 역할');
   r = await generateDarkMode();
   assert.equal(r.filled, 1);
-  assert.equal(f.darkName(b), 'color/gray/400');
+  assert.ok(f.near(b, 'text', '#555555') || f.near(b, 'text', rgbToHex(f.gvar('color/gray/600').valuesByMode[f.L])), 'Light가 바뀐 G로 다시 계산');
   // 나중에 만든 역할 — 모든 모드에 같은 별칭
   const c = f.role('color/border/default', f.gvar('color/gray/200'), { mode: d, value: f.al(f.gvar('color/gray/200')) });
   assert.equal(await f.unfilled(), 1);
   r = await generateDarkMode();
   assert.equal(r.filled, 1);
-  assert.equal(f.darkName(c), 'color/gray/800');
+  assert.ok(f.near(c, 'border', rgbToHex(f.gvar('color/gray/200').valuesByMode[f.L])));
   // 기록 없이 Dark ≠ Light → user
   const e = f.role('color/icon/default', g900, { mode: d, value: f.al(g0) });
   assert.equal(await f.unfilled(), 0, '기록 없이 Dark ≠ Light는 연결된 역할');
@@ -8677,7 +8746,7 @@ test('다크 D-T2 D-T1 옮기기 — needMigrate.lost(쓰기 없음) · 승인 �
   assert.equal(rgbToHex(f.byId(brand.valuesByMode[f.sd()].id).valuesByMode[f.L]), '#aabbcc', '새 스텝 값');
   assert.equal(f.darkName(danger), 'color/gray/0', '같은 값 스텝');
   assert.equal(f.darkName(teal), 'color/gray/0', '별칭 칸 대상 그대로');
-  assert.equal(f.darkName(bg), 'color/gray/950', 'calc 칸은 규칙 스텝');
+  assert.ok(f.near(bg, 'background', '#ffffff'), 'calc 칸은 규칙 값(서피스)');
   assert.equal(readDarkPick(brand)[f.sd()].by, 'user');
   assert.equal(readDarkPick(bg)[f.sd()].by, 'calc');
   assert.equal(r.filled, 1);

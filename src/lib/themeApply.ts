@@ -3,15 +3,17 @@
    규칙 자체는 순수 darkRules.ts가 맡고, 여기서는 변수 그래프를 읽고 쓴다.
 
    결정 D-T2(ia-v3 13.7 "다크 — D-T2" · A.30 — DK-D5–DK-D11): 플러그인 Global은 모드 없는 팔레트 하나,
-   플러그인 Semantic에 Dark 모드를 더하고 역할마다 Dark가 다른 Global 스텝을 별칭으로 가리킨다(역할별 규칙).
-   쓸 역할의 계열은 50–950 전체 스케일을 채운다. 칸마다 기록(`dsl.darkPick`)을 남겨 직접 고친 Dark 연결은 지킨다.
+   플러그인 Semantic에 Dark 모드를 더하고 역할마다 Dark가 다른 Global 스텝을 별칭으로 가리킨다.
+   재정의 2(A.31 — DK-D12–DK-D20): Dark 목표색은 G의 값으로 계산하고, ΔE ≤ 0.02인 Global이 있으면 그것, 없으면 만든다.
+   쓸 역할의 계열은 50–950 전체 스케일(일반 곡선)을 채우고, 만든 스텝에 표시를 달아 다시 누를 때 갱신한다. 칸마다 기록(`dsl.darkPick`)을 남겨 직접 고친 Dark 연결은 지킨다.
    D-T1 파일(플러그인 Global에 Dark 모드)은 확인을 받은 뒤 옮긴다(1–5).
    ============================================================ */
 import { t } from './i18n';
 import { rgbToHex, hexToRgb } from './tokens';
 import { ensureOwnedCollection, ownedCollection } from './collectionRoles';
 import { isManualVar as isManual } from './variables'; // 직접 만든 변수(IA v4 §4.9)
-import { lightStepOf, darkStepFor, useOfRoleName, scaleStepColor, DARK_STEPS, type LightStep, type ScaleAnchor } from './darkRules';
+import { lightStepOf, darkRuleOf, darkTargetFor, isInverseRoleName, isBrandRoleName, oklabDelta, useOfRoleName, scaleStepColor, DARK_STEPS, type DarkRule, type LightStep, type ScaleAnchor } from './darkRules';
+import { hexToOklch } from './color';
 import { nameColorsByHue } from './colorName';
 
 /** 플러그인 Semantic에 만들/재사용할 다크 모드 표시 이름. */
@@ -20,6 +22,8 @@ export const DARK_MODE_NAME = 'Dark';
 export const DARK_PICK_KEY = 'dsl.darkPick';
 /** D-T1 기록(플러그인 Global 변수) — 옮기기 1에서만 읽고 4에서 지운다. */
 export const DARK_FILL_KEY = 'dsl.darkFill';
+/** 다크가 만든 Global 스텝 표시(13.7 DK-D20) — 값 "1". 표시 있는 스케일 단계는 다시 누를 때 곡선 값으로 갱신. */
+export const DARK_SCALE_KEY = 'dsl.darkScale';
 /** 별칭 따라가기 한도(변수 탭 따라가기와 같음). */
 const MAX_ALIAS_HOPS = 8;
 
@@ -162,25 +166,29 @@ function resolveColor(raw: unknown, byId: Map<string, Variable>, defOf: Map<stri
   return null;
 }
 
-/** 대상 역할 하나(13.7 D-T2 "대상 역할" · "Light 스텝 읽기" · 역할별 규칙). */
+/** 대상 역할 하나(13.7 D-T2 "대상 역할" · 재정의 2 "Dark 목표색"). */
 interface Target {
   r: Variable;
   g: Variable;
+  /** G의 계열 · 단계(전체 스케일의 계열). */
   ls: LightStep;
-  /** 규칙 1(그림자 · 반투명)이면 null — Light와 같은 G. */
-  step: number | null;
-  /** 규칙 스텝 이름(`color/{계열}/{s′}`). step이 null이면 없음. */
-  ruleName?: string;
+  rule: DarkRule;
+  /** Dark 목표색(`#rrggbb`). 규칙 1 · 2 · 5면 null — Light와 같은 G. */
+  target: string | null;
 }
 
 const cmpStr = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** 대상 역할 — R 이름 오름차순. 규칙 스텝 이름의 변수가 색 변수가 아니면 뺀다. */
+/** 직접 값 · 불투명 색인가. */
+function opaqueColor(raw: unknown): raw is RGB | RGBA {
+  return isColor(raw) && (typeof (raw as RGBA).a !== 'number' || (raw as RGBA).a >= 1);
+}
+
+/** 대상 역할 — R 이름 오름차순. 서피스 순번(규칙 3)은 대상 역할 전체의 서로 다른 G 값을 L 내림차순(같으면 hex 오름차순)으로. */
 function collectTargets(semantic: VariableCollection, global: VariableCollection | undefined, vars: readonly Variable[]): Target[] {
   if (!global) return [];
   const byId = new Map(vars.map((v) => [v.id, v]));
-  const gByName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
-  const out: Target[] = [];
+  const pre: { r: Variable; g: Variable; ls: LightStep; rule: DarkRule; hex: string; alpha: number }[] = [];
   for (const r of vars) {
     if (r.variableCollectionId !== semantic.id || r.resolvedType !== 'COLOR' || isManual(r)) continue;
     const L = r.valuesByMode[semantic.defaultModeId];
@@ -190,18 +198,95 @@ function collectTargets(semantic: VariableCollection, global: VariableCollection
     const gv = g.valuesByMode[global.defaultModeId];
     if (!isColor(gv)) continue;
     const alpha = typeof (gv as RGBA).a === 'number' ? (gv as RGBA).a : 1;
-    const ls = lightStepOf(g.name, rgbToHex(gv));
-    const step = darkStepFor({ use: useOfRoleName(r.name), alpha, achromatic: ls.achromatic, step: ls.step });
-    if (step === null) {
-      out.push({ r, g, ls, step: null });
-      continue;
-    }
-    const ruleName = `color/${ls.family}/${step}`;
-    const existing = gByName.get(ruleName);
-    if (existing && existing.resolvedType !== 'COLOR') continue; // 색 변수가 아닌 이름 — 대상에서 뺀다(받아들임)
-    out.push({ r, g, ls, step, ruleName });
+    const hex = rgbToHex(gv);
+    const rule = darkRuleOf({ use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex });
+    pre.push({ r, g, ls: lightStepOf(g.name, hex), rule, hex, alpha });
   }
-  return out.sort((a, b) => cmpStr(a.r.name, b.r.name));
+  const surf = [...new Set(pre.filter((x) => x.rule === '3').map((x) => x.hex))].sort(
+    (p, q) => hexToOklch(q).l - hexToOklch(p).l || cmpStr(p, q),
+  );
+  return pre
+    .map((x) => ({
+      r: x.r,
+      g: x.g,
+      ls: x.ls,
+      rule: x.rule,
+      target: darkTargetFor(
+        { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex },
+        x.rule === '3' ? surf.indexOf(x.hex) : 0,
+      ),
+    }))
+    .sort((a, b) => cmpStr(a.r.name, b.r.name));
+}
+
+/** 목표 맞추기 후보 — 플러그인 Global의 직접 값 · 불투명 색 변수(`isManual` · `dark/` 이름 제외). */
+function matchCandidates(global: VariableCollection, vars: readonly Variable[]): { v: Variable; hex: string }[] {
+  const out: { v: Variable; hex: string }[] = [];
+  for (const v of vars) {
+    if (v.variableCollectionId !== global.id || v.resolvedType !== 'COLOR' || isManual(v) || v.name.startsWith('dark/')) continue;
+    const val = v.valuesByMode[global.defaultModeId];
+    if (opaqueColor(val)) out.push({ v, hex: rgbToHex(val) });
+  }
+  return out.sort((a, b) => cmpStr(a.v.name, b.v.name));
+}
+
+/** 다크가 만든 Global 표시(DK-D20) — `scale:#rrggbb` · `target` · 없으면 ''. */
+function darkMark(v: Variable): string {
+  try {
+    return v.getPluginData(DARK_SCALE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 전체 스케일 기준(13.7 DK-D7 · DK-D20) — 그 계열 정수 단계 변수 중 직접 값 · 불투명 · 표시 없는 것.
+ * 없으면 그 계열 대상 역할의 G 중 표시 없는 것. 만들 때(`forCreate`)는 그것도 없으면 G 전부(갱신 때는 빈 목록 — 갱신하지 않음).
+ */
+function scaleAnchors(fam: string, global: VariableCollection, vars: readonly Variable[], targets: readonly Target[], forCreate: boolean): ScaleAnchor[] {
+  const out: ScaleAnchor[] = [];
+  const byName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
+  for (const s of DARK_STEPS) {
+    const v = byName.get(`color/${fam}/${s}`);
+    if (!v || v.resolvedType !== 'COLOR' || darkMark(v)) continue;
+    const val = v.valuesByMode[global.defaultModeId];
+    if (opaqueColor(val)) out.push({ step: s, hex: rgbToHex(val), name: v.name });
+  }
+  if (out.length) return out;
+  const fromG = (tgs: readonly Target[]) =>
+    tgs.map((tg) => ({ step: tg.ls.step, hex: rgbToHex(tg.g.valuesByMode[global.defaultModeId] as RGBA), name: tg.g.name }));
+  const fam_ = targets.filter((tg) => tg.ls.family === fam);
+  const plain = fromG(fam_.filter((tg) => !darkMark(tg.g)));
+  if (plain.length || !forCreate) return plain;
+  return fromG(fam_);
+}
+
+/** ΔE 한도(13.7 "목표색 → Global" — DK-D17). */
+const MATCH_DE = 0.02;
+
+/**
+ * 목표색 → Global(13.7 DK-D17 · DK-D12). 서로 다른 목표색은 서로 다른 변수 — 목표를 가까운 후보와의 ΔE 오름차순(같으면 hex)으로 차례로 정하고
+ * 이미 가진 변수는 빼며, ΔE가 같은 후보는 이름 오름차순 첫째. ΔE > 0.02면 맞는 변수가 없다(지도에 없음 — 새로 만들 목표).
+ */
+function matchTargets(targetHexes: readonly string[], cands: readonly { v: Variable; hex: string }[]): Map<string, Variable> {
+  const hexes = [...new Set(targetHexes)];
+  const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => Math.min(m, oklabDelta(h, c.hex)), Infinity)]));
+  hexes.sort((p, q) => nearest.get(p)! - nearest.get(q)! || cmpStr(p, q));
+  const taken = new Set<string>();
+  const out = new Map<string, Variable>();
+  for (const h of hexes) {
+    let best: { v: Variable; d: number } | null = null;
+    for (const c of cands) {
+      if (taken.has(c.v.id)) continue;
+      const d = oklabDelta(h, c.hex);
+      if (!best || d < best.d) best = { v: c.v, d }; // cands는 이름순 — 같은 ΔE면 앞의 것
+    }
+    if (best && best.d <= MATCH_DE) {
+      out.set(h, best.v);
+      taken.add(best.v.id);
+    }
+  }
+  return out;
 }
 
 /**
@@ -409,12 +494,46 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
       vars = await figma.variables.getLocalVariablesAsync();
     }
 
-    // 실행 순서 ① 판정(쓰지 않음)
+    // (먼저) DK-D20 — 표시 있는 스케일 단계를 곡선 값으로 갱신(값이 표시와 같을 때만), 그다음 다시 읽는다.
+    if (global) {
+      const pre = collectTargets(semantic, global, vars);
+      const byFam = new Map<string, { v: Variable; step: number; stored: string }[]>();
+      for (const v of vars) {
+        if (v.variableCollectionId !== global.id || v.resolvedType !== 'COLOR' || isManual(v)) continue;
+        const m = darkMark(v);
+        if (!m.startsWith('scale:')) continue;
+        const parts = v.name.split('/');
+        const step = Number(parts[2]);
+        if (parts.length !== 3 || parts[0] !== 'color' || !(DARK_STEPS as readonly number[]).includes(step)) continue;
+        const list = byFam.get(parts[1]) ?? [];
+        list.push({ v, step, stored: m.slice(6) });
+        byFam.set(parts[1], list);
+      }
+      for (const fam of [...byFam.keys()].sort(cmpStr)) {
+        const anchors = scaleAnchors(fam, global, vars, pre, false);
+        if (!anchors.length) continue;
+        for (const { v, step, stored } of byFam.get(fam)!) {
+          const cur = v.valuesByMode[global.defaultModeId];
+          if (!opaqueColor(cur) || rgbToHex(cur) !== stored) continue; // 직접 고친 값 — 그대로
+          const hex = scaleStepColor(step, anchors);
+          if (hex === stored) continue;
+          markGlobal();
+          v.setValueForMode(global.defaultModeId, { ...hexToRgb(hex), a: 1 });
+          setData(v, DARK_SCALE_KEY, `scale:${hex}`);
+          changed = true;
+        }
+      }
+      vars = await figma.variables.getLocalVariablesAsync();
+    }
+
+    // 실행 순서 ① 판정(쓰지 않음) — 규칙 값은 이미 있는 변수로만 맞춘다.
     const targets = collectTargets(semantic, global, vars);
     const gByName = new Map(global ? vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]) : []);
+    const goalHexes = targets.filter((tg) => tg.target !== null).map((tg) => tg.target!);
+    const before = global ? matchTargets(goalHexes, matchCandidates(global, vars)) : new Map<string, Variable>();
     const ruleValue = (tg: Target): string | null => {
-      if (tg.step === null) return `alias:${tg.g.id}`;
-      const v = gByName.get(tg.ruleName!);
+      if (tg.target === null) return `alias:${tg.g.id}`;
+      const v = before.get(tg.target);
       return v ? `alias:${v.id}` : null;
     };
     const writes: Target[] = [];
@@ -436,29 +555,21 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
       else toUser.push(tg);
     }
 
-    // ② 쓸 역할(규칙 1 제외)의 계열마다 전체 스케일
+    // ② 쓸 역할(규칙 1 · 2 · 5 제외)의 계열마다 전체 스케일 — 없는 단계만 만들고 `scale:#hex` 표시(DK-D20).
     let scaleAdded = 0;
     if (global) {
       const famFirst = new Map<string, Target>(); // 계열 → R 이름 오름차순 첫째(writes는 이미 이름순)
-      for (const tg of writes) if (tg.step !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
+      for (const tg of writes) if (tg.target !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
       for (const fam of [...famFirst.keys()].sort(cmpStr)) {
         const first = famFirst.get(fam)!;
-        let anchors: ScaleAnchor[] = [];
-        for (const s of DARK_STEPS) {
-          const v = gByName.get(`color/${fam}/${s}`);
-          const val = v && v.resolvedType === 'COLOR' ? v.valuesByMode[global.defaultModeId] : undefined;
-          if (isColor(val) && (typeof (val as RGBA).a !== 'number' || (val as RGBA).a >= 1)) anchors.push({ step: s, hex: rgbToHex(val), name: v!.name });
-        }
-        if (!anchors.length) {
-          anchors = targets
-            .filter((tg) => tg.ls.family === fam)
-            .map((tg) => ({ step: tg.ls.step, hex: rgbToHex(tg.g.valuesByMode[global.defaultModeId] as RGBA), name: tg.g.name }));
-        }
+        const anchors = scaleAnchors(fam, global, vars, targets, true);
         for (const s of DARK_STEPS) {
           const name = `color/${fam}/${s}`;
-          if (gByName.has(name)) continue;
+          const hex = scaleStepColor(s, anchors);
+          if (gByName.has(name)) continue; // 이미 있는 이름은 그대로(표시 있는 단계의 갱신은 ① 앞에서 했다)
           markGlobal();
-          const nv = createGlobalColor(global, name, { ...hexToRgb(scaleStepColor(s, anchors)), a: 1 }, first.g.scopes);
+          const nv = createGlobalColor(global, name, { ...hexToRgb(hex), a: 1 }, first.g.scopes);
+          setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
           gByName.set(name, nv);
           scaleAdded++;
           changed = true;
@@ -466,18 +577,45 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
       }
     }
 
-    // ③ 쓸 역할에 규칙 스텝 별칭 · 기록
+    // ③ 목표색 → Global(②로 생긴 변수까지 다시 맞추고, 없으면 만든다) → 쓸 역할에 별칭 · 기록
     let filled = 0;
-    for (const tg of writes) {
-      const r = tg.r;
-      const target = tg.step === null ? tg.g : gByName.get(tg.ruleName!);
-      if (!target) continue;
-      r.setValueForMode(to, alias(target));
-      const rec = pruneRecord(readDarkPick(r), modeIds);
-      rec[to] = { l: cellKey(r.valuesByMode[from]) ?? '', d: `alias:${target.id}`, by: 'calc' };
-      writeDarkPick(r, rec);
-      filled++;
-      changed = true;
+    if (writes.length && global) {
+      // 쓰지 않는 역할의 목표가 ①에서 받은 변수는 잡아 두고, 쓸 역할의 목표만 남은 후보로 다시 맞춘다.
+      const writing = new Set(writes.map((tg) => tg.r.id));
+      const after = new Map<string, Variable>();
+      for (const tg of targets) {
+        if (writing.has(tg.r.id) || tg.target === null) continue;
+        const v = before.get(tg.target);
+        if (v) after.set(tg.target, v);
+      }
+      const reserved = new Set([...after.values()].map((v) => v.id));
+      const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target!);
+      const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
+      for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
+      const taken = new Set(gByName.keys());
+      for (const tg of writes) {
+        if (tg.target === null || after.has(tg.target)) continue;
+        markGlobal();
+        const name = nameColorsByHue([tg.target], 1, taken)[0];
+        taken.add(name);
+        const nv = createGlobalColor(global, name, { ...hexToRgb(tg.target), a: 1 }, tg.g.scopes);
+        setData(nv, DARK_SCALE_KEY, 'target');
+        gByName.set(name, nv);
+        after.set(tg.target, nv);
+        scaleAdded++;
+        changed = true;
+      }
+      for (const tg of writes) {
+        const r = tg.r;
+        const target = tg.target === null ? tg.g : after.get(tg.target);
+        if (!target) continue;
+        r.setValueForMode(to, alias(target));
+        const rec = pruneRecord(readDarkPick(r), modeIds);
+        rec[to] = { l: cellKey(r.valuesByMode[from]) ?? '', d: `alias:${target.id}`, by: 'calc' };
+        writeDarkPick(r, rec);
+        filled++;
+        changed = true;
+      }
     }
     // ④ 그대로 둘 역할 중 기록을 user로
     for (const tg of toUser) {

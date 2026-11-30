@@ -3833,7 +3833,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await goSub(p, 'pick');
   await p.click('#makeRail [data-make-step="theme"]');
   check('40 다크 카드 — 고르개 없음(#darkCollection · #darkFromMode · #darkToMode 0개)', (await p.$$('#darkCollection, #darkFromMode, #darkToMode')).length === 0 && (await visible(p, '#darkCard')));
-  check('40 안내 글 · 툴팁(dark.hint · dark.hintTip)', (await p.textContent('#darkCard .hint')) === 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요' && (await p.getAttribute('#darkCard .hint', 'title')) === 'Global은 모드 없는 팔레트 하나예요. 배경은 어두운 스텝, 글자는 밝은 스텝, 강조색은 한두 스텝 밝은 스텝을 가리키고, 필요한 계열은 50–950 스텝을 채워요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.');
+  check('40 안내 글 · 툴팁(dark.hint · dark.hintTip)', (await p.textContent('#darkCard .hint')) === 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요' && (await p.getAttribute('#darkCard .hint', 'title')) === 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.');
   const vi = (id, colId, col, owned, tier, modes) => ({ id, name: `color/${id}`, collectionId: colId, collection: col, tier, owned, modes });
   const SEMV = vi('s1', 's', 'Semantic', 'semantic', 2, [{ modeId: 'l', name: 'Light' }]);
   const GLOBV = vi('g1', 'g', 'Global', 'global', 1, [{ modeId: 'm', name: 'Mode 1' }]);

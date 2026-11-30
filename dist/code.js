@@ -72,7 +72,7 @@
     // 다크 테마 생성
     "dark.title": "\uB2E4\uD06C \uBAA8\uB4DC",
     "dark.hint": "Semantic\uB9C8\uB2E4 Dark\uC5D0\uC11C \uC4F8 Global \uC2A4\uD15D\uC744 \uC5F0\uACB0\uD574\uC694",
-    "dark.hintTip": "Global\uC740 \uBAA8\uB4DC \uC5C6\uB294 \uD314\uB808\uD2B8 \uD558\uB098\uC608\uC694. \uBC30\uACBD\uC740 \uC5B4\uB450\uC6B4 \uC2A4\uD15D, \uAE00\uC790\uB294 \uBC1D\uC740 \uC2A4\uD15D, \uAC15\uC870\uC0C9\uC740 \uD55C\uB450 \uC2A4\uD15D \uBC1D\uC740 \uC2A4\uD15D\uC744 \uAC00\uB9AC\uD0A4\uACE0, \uD544\uC694\uD55C \uACC4\uC5F4\uC740 50\u2013950 \uC2A4\uD15D\uC744 \uCC44\uC6CC\uC694. \uD50C\uB7EC\uADF8\uC778 Semantic\uB9CC \uC5F0\uACB0\uD558\uACE0, \uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218 \xB7 \uC9C1\uC811 \uACE0\uCE5C Dark \uC5F0\uACB0\uC740 \uADF8\uB300\uB85C \uB46C\uC694.",
+    "dark.hintTip": "Global\uC740 \uBAA8\uB4DC \uC5C6\uB294 \uD314\uB808\uD2B8 \uD558\uB098\uC608\uC694. Dark\uC5D0\uC11C \uBC1D\uC740 \uBC30\uACBD\uC740 \uC5B4\uB450\uC6B4 \uC11C\uD53C\uC2A4, \uC9D9\uC740 \uBC30\uACBD\uC740 \uBE44\uC2B7\uD55C \uBC1D\uAE30\uC758 \uC9D9\uC740 \uC0C9, \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uBC1D\uAE30\uB97C \uB4A4\uC9D1\uC740 \uC0C9(\uAC15\uC870\uC0C9\uC740 \uC870\uAE08 \uBC1D\uAC8C)\uC744 \uAC00\uB9AC\uD0A4\uACE0(\uAC15\uC870 \uBC30\uACBD \xB7 inverse \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uADF8\uB300\uB85C), \uD544\uC694\uD55C \uACC4\uC5F4\uC740 50\u2013950 \uC2A4\uD15D\uC744 \uCC44\uC6CC\uC694. \uD50C\uB7EC\uADF8\uC778 Semantic\uB9CC \uC5F0\uACB0\uD558\uACE0, \uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218 \xB7 \uC9C1\uC811 \uACE0\uCE5C Dark \uC5F0\uACB0\uC740 \uADF8\uB300\uB85C \uB46C\uC694.",
     "dark.genBtn": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
     // 내보내기
     "export.saved": "{format} \u2014 {file}\uB85C \uC800\uC7A5\uD588\uC5B4\uC694.",
@@ -4682,8 +4682,8 @@
       if (s.collection !== "Semantic") continue;
       const g = globalOf.get(s.name);
       if (!g) continue;
-      const mirror2 = s.aliasOf === s.name || (s.aliasOf !== void 0 && g.aliasOf !== void 0 ? s.aliasOf === g.aliasOf : s.aliasOf === void 0 && g.aliasOf === void 0 && s.value === g.value && s.description === g.description && s.kind === g.kind);
-      if (!mirror2) out.add(s.name);
+      const mirror = s.aliasOf === s.name || (s.aliasOf !== void 0 && g.aliasOf !== void 0 ? s.aliasOf === g.aliasOf : s.aliasOf === void 0 && g.aliasOf === void 0 && s.value === g.value && s.description === g.description && s.kind === g.kind);
+      if (!mirror) out.add(s.name);
     }
     return [...out].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   }
@@ -8242,22 +8242,66 @@
     }
     return { family: cls.family, step: cls.step, achromatic: cls.achromatic };
   }
-  var clampIdx = (j) => Math.max(0, Math.min(10, j));
-  var mirrorToward = (i) => {
-    const j = 10 - i;
-    return clampIdx(j < 5 ? j + 1 : j > 5 ? j - 1 : j);
-  };
-  var mirror = (i) => clampIdx(10 - i);
-  function darkStepFor(x) {
-    if (x.use === "shadow" || x.alpha < 1) return null;
-    const i = stepIndex(x.step);
-    if (i === null) return null;
-    let j;
-    if (x.achromatic) j = x.use === "background" ? mirrorToward(i) : mirror(i);
-    else if (x.step <= 200) j = mirrorToward(i);
-    else if (x.step >= 800) j = mirror(i);
-    else j = Math.max(3, i >= 6 ? i - 2 : i - 1);
-    return DARK_STEPS[j];
+  var ACHRO = 0.03;
+  var SURF_NEUTRAL_C = 8e-3;
+  function darkRuleOf(x) {
+    if (x.use === "shadow" || x.alpha < 1) return "1";
+    const bg = x.use === "background";
+    if (!bg && x.inverse) return "2";
+    const { l, c } = hexToOklch(x.hex);
+    const achro = c < ACHRO;
+    if (bg) {
+      if (l >= 0.85) return "3";
+      if (x.brand && !achro && l <= 0.3) return "4a";
+      if (l <= 0.3 || l < 0.6 && c < 0.06) return "4b";
+      if (!achro) return "5";
+      return "6";
+    }
+    if (achro || l <= 0.3 || l >= 0.85) return "7";
+    return "8";
+  }
+  var DARK_SURFACES = ["#1A1A1A", "#262626", "#2C2C2C", "#313131", "#363636", "#3A3A3A", "#3E3E3E", "#424242", "#464646", "#4A4A4A"];
+  var band = (l) => 0.24 + (1 - l) * 0.73;
+  var toHex = (l, c, h) => oklchToHex(clampToGamut({ l: Math.min(0.985, Math.max(0, l)), c: Math.max(0, c), h }));
+  function darkTargetFor(x, surfaceRank = 0) {
+    const rule = darkRuleOf(x);
+    if (rule === "1" || rule === "2" || rule === "5") return null;
+    const { l, c, h } = hexToOklch(x.hex);
+    const achro = c < ACHRO;
+    switch (rule) {
+      case "3": {
+        const surf = DARK_SURFACES[Math.max(0, Math.min(DARK_SURFACES.length - 1, surfaceRank))];
+        if (c < SURF_NEUTRAL_C) return surf.toLowerCase();
+        return toHex(hexToOklch(surf).l + 0.06, 0.05, h);
+      }
+      case "4a":
+        return toHex(l + 0.12, Math.max(c, 0.15), h);
+      case "4b":
+        return toHex(0.42 + (l - 0.18) * 0.3, c, h);
+      case "6":
+        return toHex(band(l), c * 0.6, h);
+      case "7":
+        return toHex(band(l), achro ? c * 0.6 : c, h);
+      default:
+        return toHex(l < 0.55 ? l + 0.16 : l + 0.08, c, h);
+    }
+  }
+  function isInverseRoleName(name) {
+    var _a;
+    const last = (_a = name.split("/").pop()) != null ? _a : "";
+    return last === "inverse" || last.startsWith("inverse-");
+  }
+  function isBrandRoleName(name) {
+    return name.split("/").some((seg) => /brand|primary/i.test(seg));
+  }
+  function oklabDelta(hexA, hexB) {
+    const p = hexToOklch(hexA);
+    const q = hexToOklch(hexB);
+    const ar = p.h * Math.PI / 180;
+    const br = q.h * Math.PI / 180;
+    const da = p.c * Math.cos(ar) - q.c * Math.cos(br);
+    const db = p.c * Math.sin(ar) - q.c * Math.sin(br);
+    return Math.sqrt((p.l - q.l) ** 2 + da * da + db * db);
   }
   function useOfRoleName(name) {
     const parts = name.split("/");
@@ -8273,10 +8317,11 @@
     const d = Math.atan2(y, x) * 180 / Math.PI;
     return d < 0 ? d + 360 : d;
   }
+  var SCALE_L = [0.985, 0.97, 0.922, 0.87, 0.708, 0.556, 0.439, 0.371, 0.269, 0.205, 0.145];
   function scaleStepColor(step, anchors) {
     var _a, _b;
-    const l = stepRefL(step);
     const i = (_a = stepIndex(step)) != null ? _a : 5;
+    const l = SCALE_L[Math.max(0, Math.min(10, i))];
     const os = anchors.map((a) => ({ a, o: hexToOklch(a.hex), cls: classifyColor(a.hex) }));
     const gray = os.length === 0 || os.every((x) => x.cls.achromatic);
     if (gray) {
@@ -8298,6 +8343,7 @@
   var DARK_MODE_NAME = "Dark";
   var DARK_PICK_KEY = "dsl.darkPick";
   var DARK_FILL_KEY = "dsl.darkFill";
+  var DARK_SCALE_KEY = "dsl.darkScale";
   var MAX_ALIAS_HOPS = 8;
   function isVariableAlias(raw) {
     return !!raw && typeof raw === "object" && "type" in raw && raw.type === "VARIABLE_ALIAS";
@@ -8372,11 +8418,13 @@
     return null;
   }
   var cmpStr3 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  function opaqueColor(raw) {
+    return isColor(raw) && (typeof raw.a !== "number" || raw.a >= 1);
+  }
   function collectTargets(semantic, global, vars) {
     if (!global) return [];
     const byId = new Map(vars.map((v) => [v.id, v]));
-    const gByName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
-    const out = [];
+    const pre = [];
     for (const r of vars) {
       if (r.variableCollectionId !== semantic.id || r.resolvedType !== "COLOR" || isManualVar(r)) continue;
       const L = r.valuesByMode[semantic.defaultModeId];
@@ -8386,18 +8434,76 @@
       const gv = g.valuesByMode[global.defaultModeId];
       if (!isColor(gv)) continue;
       const alpha = typeof gv.a === "number" ? gv.a : 1;
-      const ls = lightStepOf(g.name, rgbToHex(gv));
-      const step = darkStepFor({ use: useOfRoleName(r.name), alpha, achromatic: ls.achromatic, step: ls.step });
-      if (step === null) {
-        out.push({ r, g, ls, step: null });
-        continue;
-      }
-      const ruleName = `color/${ls.family}/${step}`;
-      const existing = gByName.get(ruleName);
-      if (existing && existing.resolvedType !== "COLOR") continue;
-      out.push({ r, g, ls, step, ruleName });
+      const hex = rgbToHex(gv);
+      const rule = darkRuleOf({ use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex });
+      pre.push({ r, g, ls: lightStepOf(g.name, hex), rule, hex, alpha });
     }
-    return out.sort((a, b) => cmpStr3(a.r.name, b.r.name));
+    const surf = [...new Set(pre.filter((x) => x.rule === "3").map((x) => x.hex))].sort(
+      (p, q) => hexToOklch(q).l - hexToOklch(p).l || cmpStr3(p, q)
+    );
+    return pre.map((x) => ({
+      r: x.r,
+      g: x.g,
+      ls: x.ls,
+      rule: x.rule,
+      target: darkTargetFor(
+        { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex },
+        x.rule === "3" ? surf.indexOf(x.hex) : 0
+      )
+    })).sort((a, b) => cmpStr3(a.r.name, b.r.name));
+  }
+  function matchCandidates(global, vars) {
+    const out = [];
+    for (const v of vars) {
+      if (v.variableCollectionId !== global.id || v.resolvedType !== "COLOR" || isManualVar(v) || v.name.startsWith("dark/")) continue;
+      const val = v.valuesByMode[global.defaultModeId];
+      if (opaqueColor(val)) out.push({ v, hex: rgbToHex(val) });
+    }
+    return out.sort((a, b) => cmpStr3(a.v.name, b.v.name));
+  }
+  function darkMark(v) {
+    try {
+      return v.getPluginData(DARK_SCALE_KEY) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function scaleAnchors(fam, global, vars, targets, forCreate) {
+    const out = [];
+    const byName3 = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
+    for (const s of DARK_STEPS) {
+      const v = byName3.get(`color/${fam}/${s}`);
+      if (!v || v.resolvedType !== "COLOR" || darkMark(v)) continue;
+      const val = v.valuesByMode[global.defaultModeId];
+      if (opaqueColor(val)) out.push({ step: s, hex: rgbToHex(val), name: v.name });
+    }
+    if (out.length) return out;
+    const fromG = (tgs) => tgs.map((tg) => ({ step: tg.ls.step, hex: rgbToHex(tg.g.valuesByMode[global.defaultModeId]), name: tg.g.name }));
+    const fam_ = targets.filter((tg) => tg.ls.family === fam);
+    const plain = fromG(fam_.filter((tg) => !darkMark(tg.g)));
+    if (plain.length || !forCreate) return plain;
+    return fromG(fam_);
+  }
+  var MATCH_DE = 0.02;
+  function matchTargets(targetHexes, cands) {
+    const hexes = [...new Set(targetHexes)];
+    const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => Math.min(m, oklabDelta(h, c.hex)), Infinity)]));
+    hexes.sort((p, q) => nearest.get(p) - nearest.get(q) || cmpStr3(p, q));
+    const taken = /* @__PURE__ */ new Set();
+    const out = /* @__PURE__ */ new Map();
+    for (const h of hexes) {
+      let best = null;
+      for (const c of cands) {
+        if (taken.has(c.v.id)) continue;
+        const d = oklabDelta(h, c.hex);
+        if (!best || d < best.d) best = { v: c.v, d };
+      }
+      if (best && best.d <= MATCH_DE) {
+        out.set(h, best.v);
+        taken.add(best.v.id);
+      }
+    }
+    return out;
   }
   function countDarkUnfilled(cols, vars) {
     const semantic = ownedCollection(cols, "semantic");
@@ -8469,7 +8575,7 @@
     return v;
   }
   async function generateDarkMode(migrate) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const semantic = ownedCollection(cols, "semantic");
     if (!semantic) return { filled: 0, kept: 0, targets: 0, error: t("dark.errNoCol") };
@@ -8571,11 +8677,43 @@
         migrated = { moved, added };
         vars = await figma.variables.getLocalVariablesAsync();
       }
+      if (global) {
+        const pre = collectTargets(semantic, global, vars);
+        const byFam = /* @__PURE__ */ new Map();
+        for (const v of vars) {
+          if (v.variableCollectionId !== global.id || v.resolvedType !== "COLOR" || isManualVar(v)) continue;
+          const m = darkMark(v);
+          if (!m.startsWith("scale:")) continue;
+          const parts = v.name.split("/");
+          const step = Number(parts[2]);
+          if (parts.length !== 3 || parts[0] !== "color" || !DARK_STEPS.includes(step)) continue;
+          const list = (_c = byFam.get(parts[1])) != null ? _c : [];
+          list.push({ v, step, stored: m.slice(6) });
+          byFam.set(parts[1], list);
+        }
+        for (const fam of [...byFam.keys()].sort(cmpStr3)) {
+          const anchors = scaleAnchors(fam, global, vars, pre, false);
+          if (!anchors.length) continue;
+          for (const { v, step, stored } of byFam.get(fam)) {
+            const cur = v.valuesByMode[global.defaultModeId];
+            if (!opaqueColor(cur) || rgbToHex(cur) !== stored) continue;
+            const hex = scaleStepColor(step, anchors);
+            if (hex === stored) continue;
+            markGlobal();
+            v.setValueForMode(global.defaultModeId, __spreadProps(__spreadValues({}, hexToRgb(hex)), { a: 1 }));
+            setData(v, DARK_SCALE_KEY, `scale:${hex}`);
+            changed = true;
+          }
+        }
+        vars = await figma.variables.getLocalVariablesAsync();
+      }
       const targets = collectTargets(semantic, global, vars);
       const gByName = new Map(global ? vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]) : []);
+      const goalHexes = targets.filter((tg) => tg.target !== null).map((tg) => tg.target);
+      const before = global ? matchTargets(goalHexes, matchCandidates(global, vars)) : /* @__PURE__ */ new Map();
       const ruleValue = (tg) => {
-        if (tg.step === null) return `alias:${tg.g.id}`;
-        const v = gByName.get(tg.ruleName);
+        if (tg.target === null) return `alias:${tg.g.id}`;
+        const v = before.get(tg.target);
         return v ? `alias:${v.id}` : null;
       };
       const writes = [];
@@ -8599,23 +8737,17 @@
       let scaleAdded = 0;
       if (global) {
         const famFirst = /* @__PURE__ */ new Map();
-        for (const tg of writes) if (tg.step !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
+        for (const tg of writes) if (tg.target !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
         for (const fam of [...famFirst.keys()].sort(cmpStr3)) {
           const first = famFirst.get(fam);
-          let anchors = [];
-          for (const s of DARK_STEPS) {
-            const v = gByName.get(`color/${fam}/${s}`);
-            const val = v && v.resolvedType === "COLOR" ? v.valuesByMode[global.defaultModeId] : void 0;
-            if (isColor(val) && (typeof val.a !== "number" || val.a >= 1)) anchors.push({ step: s, hex: rgbToHex(val), name: v.name });
-          }
-          if (!anchors.length) {
-            anchors = targets.filter((tg) => tg.ls.family === fam).map((tg) => ({ step: tg.ls.step, hex: rgbToHex(tg.g.valuesByMode[global.defaultModeId]), name: tg.g.name }));
-          }
+          const anchors = scaleAnchors(fam, global, vars, targets, true);
           for (const s of DARK_STEPS) {
             const name = `color/${fam}/${s}`;
+            const hex = scaleStepColor(s, anchors);
             if (gByName.has(name)) continue;
             markGlobal();
-            const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(scaleStepColor(s, anchors))), { a: 1 }), first.g.scopes);
+            const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(hex)), { a: 1 }), first.g.scopes);
+            setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
             gByName.set(name, nv);
             scaleAdded++;
             changed = true;
@@ -8623,27 +8755,53 @@
         }
       }
       let filled = 0;
-      for (const tg of writes) {
-        const r = tg.r;
-        const target = tg.step === null ? tg.g : gByName.get(tg.ruleName);
-        if (!target) continue;
-        r.setValueForMode(to, alias(target));
-        const rec = pruneRecord(readDarkPick(r), modeIds);
-        rec[to] = { l: (_c = cellKey(r.valuesByMode[from])) != null ? _c : "", d: `alias:${target.id}`, by: "calc" };
-        writeDarkPick(r, rec);
-        filled++;
-        changed = true;
+      if (writes.length && global) {
+        const writing = new Set(writes.map((tg) => tg.r.id));
+        const after = /* @__PURE__ */ new Map();
+        for (const tg of targets) {
+          if (writing.has(tg.r.id) || tg.target === null) continue;
+          const v = before.get(tg.target);
+          if (v) after.set(tg.target, v);
+        }
+        const reserved = new Set([...after.values()].map((v) => v.id));
+        const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target);
+        const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
+        for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
+        const taken = new Set(gByName.keys());
+        for (const tg of writes) {
+          if (tg.target === null || after.has(tg.target)) continue;
+          markGlobal();
+          const name = nameColorsByHue([tg.target], 1, taken)[0];
+          taken.add(name);
+          const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(tg.target)), { a: 1 }), tg.g.scopes);
+          setData(nv, DARK_SCALE_KEY, "target");
+          gByName.set(name, nv);
+          after.set(tg.target, nv);
+          scaleAdded++;
+          changed = true;
+        }
+        for (const tg of writes) {
+          const r = tg.r;
+          const target = tg.target === null ? tg.g : after.get(tg.target);
+          if (!target) continue;
+          r.setValueForMode(to, alias(target));
+          const rec = pruneRecord(readDarkPick(r), modeIds);
+          rec[to] = { l: (_d = cellKey(r.valuesByMode[from])) != null ? _d : "", d: `alias:${target.id}`, by: "calc" };
+          writeDarkPick(r, rec);
+          filled++;
+          changed = true;
+        }
       }
       for (const tg of toUser) {
         const r = tg.r;
         const rec = pruneRecord(readDarkPick(r), modeIds);
-        rec[to] = { l: (_d = cellKey(r.valuesByMode[from])) != null ? _d : "", d: (_e = cellKey(r.valuesByMode[to])) != null ? _e : "", by: "user" };
+        rec[to] = { l: (_e = cellKey(r.valuesByMode[from])) != null ? _e : "", d: (_f = cellKey(r.valuesByMode[to])) != null ? _f : "", by: "user" };
         writeDarkPick(r, rec);
         kept++;
         changed = true;
       }
-      kept += [...done].length - ((_f = migrated == null ? void 0 : migrated.moved) != null ? _f : 0);
-      if (modeCreated && filled === 0 && ((_g = migrated == null ? void 0 : migrated.moved) != null ? _g : 0) === 0) {
+      kept += [...done].length - ((_g = migrated == null ? void 0 : migrated.moved) != null ? _g : 0);
+      if (modeCreated && filled === 0 && ((_h = migrated == null ? void 0 : migrated.moved) != null ? _h : 0) === 0) {
         try {
           semantic.removeMode(to);
           modeCreated = false;
