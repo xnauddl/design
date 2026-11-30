@@ -22,7 +22,7 @@ export const DARK_MODE_NAME = 'Dark';
 export const DARK_PICK_KEY = 'dsl.darkPick';
 /** D-T1 기록(플러그인 Global 변수) — 옮기기 1에서만 읽고 4에서 지운다. */
 export const DARK_FILL_KEY = 'dsl.darkFill';
-/** 다크가 만든 Global 스텝 표시(13.7 DK-D20) — 값 "1". 표시 있는 스케일 단계는 다시 누를 때 곡선 값으로 갱신. */
+/** 다크가 만든 Global 스텝 표시(13.7 DK-D20) — 스케일 `scale:#rrggbb`(쓴 값) · 목표 맞추기 `target`. 값이 표시와 같은 스케일 단계만 다시 누를 때 곡선 값으로 갱신. */
 export const DARK_SCALE_KEY = 'dsl.darkScale';
 /** 별칭 따라가기 한도(변수 탭 따라가기와 같음). */
 const MAX_ALIAS_HOPS = 8;
@@ -381,7 +381,7 @@ function createGlobalColor(global: VariableCollection, name: string, rgba: RGBA,
 /**
  * 다크 만들기(13.7 "다크 — D-T2"). 대상은 늘 플러그인 Semantic(인자로 받지 않음).
  * 판정 순서: 플러그인 Semantic 없음 → Semantic 기본 모드 이름이 Dark뿐 → D-T1 구조이고 `migrate`가 없으면 `needMigrate`(쓰기 없음)
- * → (쓰기) 모드 ensure → 옮기기 3–4(승인 때) → 실행 순서 ①–④.
+ * → (쓰기) 모드 ensure → 옮기기 3–4(승인 때) → DK-D20 스케일 갱신 → 실행 순서 ①–④.
  */
 export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResult> {
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
