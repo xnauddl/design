@@ -1392,6 +1392,8 @@ function isCurrentBindReply(reqId: number | undefined): boolean {
 let bindVarPending = false;
 /** 연결 화면에 들어왔고 첫 스위치 포커스를 기다린다(§4.2). */
 let bindFocusPending = false;
+/** 연결 화면에 들어올 때 포커스가 있던 요소 — 그 뒤 사용자가 다른 곳으로 옮겼는지 가린다(§4.2 "포커스"). */
+let bindFocusFrom: Element | null = null;
 /** 찾기를 취소한 기준 · 실패한 기준(§2.6 · §4.1 4′ · §4.2 — 보낼 때의 기준 키). 끝나는 때(사용자 찾기 · 기준이 바뀜 · 선택 탭 다시 읽기)에 지운다.
  *  둘 중 나중에 생긴 쪽 하나만 남는다. 실패면 연결 화면 빈 상태 글을 띄우지 않는다(오류 줄이 말한다). */
 let findCancelledFor: string | null = null;
@@ -2317,6 +2319,8 @@ window.onmessage = (event: MessageEvent) => {
       void deactivateInstance(msg.key, msg.instanceId);
       break;
     case 'ERROR': {
+      /** 찾기 실패 때 연결 화면에서 포커스가 있던 요소(undefined = 찾기 실패 아님) — showError 뒤 [다시 시도]로 옮길지 가린다. */
+      let failFocusWas: Element | null | undefined;
       // 고치기 저장 중 응답·표가 오지 않음(§4.4 고치기) — "저장됐을 수 있어요". 고치기 오류는 팝업 안에서만 알린다.
       if (msg.op === 'UPDATE_VARIABLE' && msg.reqId != null) clearUpdSaving(msg.reqId); // 저장 중 쓰기 잠금 풂(§4.11a ⑤)
       if (msg.op === 'UPDATE_VARIABLE' && msg.reqId != null && cellSave?.reqId === msg.reqId) cellMaybe(msg.reqId); // 칸 편집 창(§4.6 V-F1)
@@ -2340,6 +2344,7 @@ window.onmessage = (event: MessageEvent) => {
       if (msg.op === 'APPLY' && bindVarPending) {
         // 찾기 실패 — "읽는 중"에 멈추지 않게. 연결 화면은 지난 목록을 비우고 오류 줄 + [다시 시도], 카드 1 자리는 "선택을 읽지 못했어요 · [다시 읽기]".
         const sentFor = bindPreviewSel ? bindPreviewSel.join(',') : null;
+        failFocusWas = activeTab === 'select' && selSub === 'bind' ? document.activeElement : null;
         bindTsReq = 0;
         selFindInFlight = false;
         selFindUserBase = null; // 실패한 찾기는 읽은 기준이 아니다(R11-D2) — 텍스트 스타일 미리보기가 나중에 와도 표시하지 않게
@@ -2368,6 +2373,13 @@ window.onmessage = (event: MessageEvent) => {
       if (fromWizard) break;
       if (statusId === STATUS_LINE) { notify(explainError(msg.message).message, 'error', { tip: msg.message }); break; }
       showError(statusId, explainError(msg.message), msg.op);
+      // 찾기 실패 — 지워진 요소(트리 줄 · 칩 · [선택 ›] · 진행 띠 [취소] 등)에 있던 포커스, 들어와 기다리던 첫 포커스는 [다시 시도]로(§4.2 "찾기 실패")
+      if (msg.op === 'APPLY' && failFocusWas !== undefined) {
+        const was = failFocusWas;
+        failFocusWas = undefined;
+        const btn = bindRetryBtn();
+        if (btn && (bindFocusPending || document.activeElement === document.body || (was instanceof HTMLElement && was !== document.body && goneEl(was)))) { bindFocusPending = false; btn.focus({ preventScroll: true }); }
+      }
       break;
     }
   }
@@ -4041,7 +4053,7 @@ function restoreBindFocus(): void {
   if (reason != null && sels.length) to = sels.find((b) => b.dataset.reason === reason) ?? sels[0];
   else if (bindSkipMode()) to = sels[0] ?? null;
   else if (bindZero()) to = null;
-  else if (reason != null) to = chipOn ? chip : null;
+  else if (reason != null) to = chipOn ? chip : bindEmptyBtn(); // 칩이 없으면 후보 0의 [변수 만들기 →](보통 모습은 ←)
   else to = $('bindTree').querySelector<HTMLElement>('[data-tkey][tabindex="0"]') ?? bindEmptyBtn();
   (to ?? $('btnSubBack')).focus({ preventScroll: true });
 }
@@ -4961,7 +4973,7 @@ function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
   }
   renderSelHome();
   // 연결 화면에 들어오면 첫 스위치에 포커스(§4.2) — 목록이 아직 없으면 결과가 그려질 때.
-  if (changed && sub === 'bind') { bindFocusPending = true; bindTreeFresh = true; $('bindTree').dataset.focusKey = ''; if (bindPreviewed) renderBindTree(); }
+  if (changed && sub === 'bind') { bindFocusPending = true; bindFocusFrom = document.activeElement; bindTreeFresh = true; $('bindTree').dataset.focusKey = ''; if (bindPreviewed) renderBindTree(); }
   if (changed && sub === 'make') {
     mkFocusPending = true; mkTreeFresh = true; mkTab = null; mkCancelNote = '';
     mkRecalcOffByLib(); // 들어갈 때마다 그때 첫 화면 상태로 기본 끔을 다시 정한다(입구 셋 모두 — §4.1 상태 5 "만들기 화면")
@@ -4973,14 +4985,24 @@ function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
 /** 연결 화면에 들어온 뒤 첫 스위치에 포커스를 한 번 준다. */
 function bindFocusFirst(): void {
   if (!bindFocusPending || activeTab !== 'select' || selSub !== 'bind') return;
+  // 들어온 뒤 사용자가 포커스를 옮겼으면(보이는 다른 요소) 그대로 둔다 — §4.2 "포커스"
+  const a = document.activeElement;
+  if (a instanceof HTMLElement && a !== document.body && a !== bindFocusFrom && !goneEl(a)) { bindFocusPending = false; return; }
   // 건너뛴 곳 모습은 첫 손볼 곳 [선택 ›](없으면 ←), 모두 연결된 모습은 ← — §4.2
-  // 트리 줄이 없으면 목록 자리의 [읽기] · [다시 읽기](큰 선택 · 취소 — B.16)
+  // 트리 줄이 없으면 목록 자리의 버튼 — 후보 0 [변수 만들기 →] · 큰 선택 [읽기] · 취소 [다시 읽기](B.16), 찾기 실패는 [다시 시도]
   const row = bindZero()
     ? $('bindSkips').querySelector<HTMLElement>('.skip-sel') ?? $('btnSubBack')
-    : $('bindTree').querySelector<HTMLElement>('[data-tkey][tabindex="0"]') ?? (bindPreviewed ? null : bindEmptyBtn());
+    : $('bindTree').querySelector<HTMLElement>('[data-tkey][tabindex="0"]') ?? bindEmptyBtn() ?? bindRetryBtn();
   if (!row) return;
   bindFocusPending = false;
   row.focus({ preventScroll: true });
+}
+/** 찾기 실패의 [다시 시도](연결 화면 오류 줄 — 결과가 없고 이 기준의 찾기가 실패했을 때만, §4.2 상태표 "찾기 실패"). */
+function bindRetryBtn(): HTMLElement | null {
+  if (bindPreviewed || bindWaitState() !== 'failed') return null;
+  const st = $('applyStatus');
+  const b = st.querySelector<HTMLElement>(`.${RETRY_CLS}`);
+  return b && !goneEl(b) ? b : null;
 }
 /** 연결 화면 머리 오른쪽 꼬리(§4.2 · §2.9) — "연결할 곳 {m}곳"(m = 0이면 이름만), 텍스트 스타일만 모습이면 "Text Style {t}곳". 없으면 ''. */
 function bindHeadTail(): string {
