@@ -1434,7 +1434,7 @@ function bindFindSettle(): void {
   bindPreviewed = true;
   selFindFor = bindPreviewSel ? bindPreviewSel.join(',') : null;
   selFindInFlight = false;
-  if (selFindUserBase && selFindFor === selFindUserBase) markReadFull(selFindUserBase); // 첫 화면 [읽기]의 찾기가 끝까지 끝남(F-D5 · R9-D1)
+  if (selFindFor === selFindUserBase) markReadFull(selFindUserBase); // 첫 화면 [읽기]의 찾기가 끝까지 끝남(F-D5 · R9-D1)
   selFindUserBase = null;
   renderBindTree();
   // 텍스트 스타일만 모습에서 후보가 없으면 첫 화면으로(§4.2 상태표).
@@ -2322,6 +2322,7 @@ window.onmessage = (event: MessageEvent) => {
         bindVarPending = false;
         bindFindFailed = true;
         selFindInFlight = false;
+        selFindUserBase = null; // 실패한 찾기는 읽은 기준이 아니다(R11-D2) — 텍스트 스타일 미리보기가 나중에 와도 표시하지 않게
         renderSelHome();
       }
       // 만들기 화면 실행(마법사)이 보낸 요청의 오류는 만들기 화면 결과에만 — 카드 상태 자리에는 띄우지 않는다(ia-v4 §2.8).
@@ -5405,8 +5406,8 @@ function setBaseline(b: SelInfo | null): void {
   vmUsageReq = 0;
   vmUsageInFlight = false;
   if (!b && activeTab === 'select' && selSub === 'bind' && !bindLinking) showSelSub('home');
-  if (activeTab === 'select' && selSub === 'rename') { if (b && b.scanned <= BIG_SELECTION) scheduleRename(); else renderRenameScreen(); }
-  if (activeTab === 'select' && selSub === 'make' && !mkRunning) { if (b && b.scanned <= BIG_SELECTION) scheduleMake(); else renderMakeScreen(); }
+  if (activeTab === 'select' && selSub === 'rename') { if (b && !bigUnread()) scheduleRename(); else renderRenameScreen(); }
+  if (activeTab === 'select' && selSub === 'make' && !mkRunning) { if (b && !bigUnread()) scheduleMake(); else renderMakeScreen(); }
   if (!b) {
     usageMap = null;
     clearLibVars(); // ① 지난 기준의 라이브러리 값이 목록에 남지 않게(§4.6 "따라가기")
@@ -5416,7 +5417,7 @@ function setBaseline(b: SelInfo | null): void {
     return;
   }
   // 목록은 비우지 않는다 — 응답이 오면 한 번에 바꾼다. 큰 선택·마법사 중이면 자동으로 읽지 않는다.
-  if (b.scanned > BIG_SELECTION || wizardRunning) {
+  if (bigUnread() || wizardRunning) {
     usageMap = null;
     selFindFor = null;
     if (keyChanged) clearLibVars(); // ② 읽지 않는 새 기준

@@ -6373,7 +6373,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     bindPreviewed = true;
     selFindFor = bindPreviewSel ? bindPreviewSel.join(",") : null;
     selFindInFlight = false;
-    if (selFindUserBase && selFindFor === selFindUserBase) markReadFull(selFindUserBase);
+    if (selFindFor === selFindUserBase) markReadFull(selFindUserBase);
     selFindUserBase = null;
     renderBindTree();
     if (activeTab === "select" && selSub === "bind" && bindTsOnly() && !bindTsRows.length) showSelSub("home");
@@ -7095,6 +7095,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           bindVarPending = false;
           bindFindFailed = true;
           selFindInFlight = false;
+          selFindUserBase = null;
           renderSelHome();
         }
         const fromWizard = wizardErrorMsg === msg;
@@ -10170,11 +10171,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     vmUsageInFlight = false;
     if (!b && activeTab === "select" && selSub === "bind" && !bindLinking) showSelSub("home");
     if (activeTab === "select" && selSub === "rename") {
-      if (b && b.scanned <= BIG_SELECTION) scheduleRename();
+      if (b && !bigUnread()) scheduleRename();
       else renderRenameScreen();
     }
     if (activeTab === "select" && selSub === "make" && !mkRunning) {
-      if (b && b.scanned <= BIG_SELECTION) scheduleMake();
+      if (b && !bigUnread()) scheduleMake();
       else renderMakeScreen();
     }
     if (!b) {
@@ -10185,7 +10186,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       renderSelHome();
       return;
     }
-    if (b.scanned > BIG_SELECTION || wizardRunning) {
+    if (bigUnread() || wizardRunning) {
       usageMap = null;
       selFindFor = null;
       if (keyChanged) clearLibVars();
