@@ -309,7 +309,7 @@ export async function createTokens(tokens: DraftToken[], base: number): Promise<
         delete reuseMap[t.name];
         if (nm.reuse) {
           // 값은 바꾸지 않고 용도는 합친다(12.11)
-          g.variable.scopes = mergeScopes(g.variable.scopes as string[], scopes, type);
+          g.variable.scopes = mergeScopes(g.variable.scopes as string[], scopes, type) as VariableScope[];
           touched.add(key);
           continue;
         }
@@ -321,7 +321,7 @@ export async function createTokens(tokens: DraftToken[], base: number): Promise<
           const desc = unitDescription(t);
           if (desc) g.variable.description = desc;
         }
-        g.variable.scopes = touched.has(key) ? scopesForType([...new Set([...(g.variable.scopes as ScopeName[]), ...scopes])], type) : scopes;
+        g.variable.scopes = (touched.has(key) ? scopesForType([...new Set([...(g.variable.scopes as ScopeName[]), ...scopes])], type) : scopes) as VariableScope[];
         touched.add(key);
         continue;
       }
@@ -349,7 +349,7 @@ export async function createTokens(tokens: DraftToken[], base: number): Promise<
       const key = vkey(globalCol.id, t.name);
       const merged = touched.has(key) ? scopesForType([...new Set([...(g.variable.scopes as ScopeName[]), ...scopes])], type) : scopes;
       touched.add(key);
-      g.variable.scopes = merged;
+      g.variable.scopes = merged as VariableScope[];
       g.variable.hiddenFromPublishing = true; // 직접 사용 방지(3계층 규칙 보강)
       const desc = unitDescription(t);
       if (desc) g.variable.description = desc; // 예: "160%" — 내보내기·Figma 패널 표시
@@ -597,7 +597,7 @@ export async function createUsageRoles(tokens: readonly DraftToken[], preview = 
     if (!g) continue;
     const v = figma.variables.createVariable(name, col, g.resolvedType);
     for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
-    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (g.scopes as ScopeName[]), g.resolvedType as ResolvedType);
+    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (g.scopes as ScopeName[]), g.resolvedType as ResolvedType) as VariableScope[];
     try {
       (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_ROLE_KEY, '1');
     } catch {
@@ -717,7 +717,7 @@ export async function createSemanticAliases(map: Record<string, string>): Promis
     // "나중에 만든 역할"), 이미 있는 변수의 값을 바꿀 때는 기본 모드만.
     for (const m of u.created ? semanticCol.modes.map((x) => x.modeId) : [sMode]) u.variable.setValueForMode(m, figma.variables.createVariableAlias(g));
     // 역할 기반, 없으면 원시 상속 — 단 변수 타입에 유효한 스코프만(STRING에 LINE_HEIGHT 등 금지)
-    u.variable.scopes = scopesForType(scopeForSemanticRole(semName) ?? (g.scopes as ScopeName[]), g.resolvedType);
+    u.variable.scopes = scopesForType(scopeForSemanticRole(semName) ?? (g.scopes as ScopeName[]), g.resolvedType) as VariableScope[];
     summary[u.created ? 'created' : 'updated']++;
     summary.aliased++;
   }
@@ -1167,7 +1167,7 @@ async function placeTextRoleVars(reqs: readonly TextRoleReq[], globalOf: (token:
     col ??= ensureOwnedCollection(idx.cols, 'semantic'); // 역할은 플러그인 Semantic에만
     const v = figma.variables.createVariable(name, col, g.resolvedType);
     for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
-    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (g.scopes as ScopeName[]), g.resolvedType as ResolvedType);
+    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (g.scopes as ScopeName[]), g.resolvedType as ResolvedType) as VariableScope[];
     if (r.step) {
       try {
         (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(TEXT_STEP_KEY, r.step);

@@ -1006,6 +1006,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     .bf-swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); border: 1px solid var(--color-border-default); vertical-align: -1px; margin-right: var(--space-1); }
     /* 변수별 보기 › 어디에? — 레이어 · 속성 목록(누르면 그 레이어 선택) */
     .var-uses { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
+    .var-use.selected, .var-use.selected:hover:not(:disabled) { background: var(--color-surface-selected); } /* [모두 선택] · 줄 누름 뒤 선택 모양(§4.8) */
+    .var-uses > div { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); } /* 레이어 단추는 안쪽 목록(detailUsesEl)에 붙는다 — 한 줄에 하나씩 */
     .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto;
     } /* 긴 레이어 이름은 줄바꿈 — 상세 팝업 본문에 가로 스크롤이 생기지 않게(V-F3 실기) */
     .var-use:hover { background: var(--color-interactive-hover); }
@@ -1046,6 +1048,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     .ed-field input[type="text"]:focus { box-shadow: none; border: 0; }
     .ed-field .bf-swatch { margin: 0; flex: 0 0 auto; }
     .ed-field .ed-grow { flex: 1 1 auto; min-width: 0; }
+    /* 용도 칸 · 용도 층(ia-v4 §4.8 "용도 고르기 — V-F4") — 칸은 .ed-field 모양(글만 일반 글꼴), 층은 dd 안 position: fixed(창 위에 뜸) */
+    button.ed-scopebox { width: 100%; height: var(--size-compact); min-height: var(--size-compact); padding: 0 var(--space-2) 0 var(--space-1); justify-content: flex-start; gap: var(--space-1); font: var(--font-size-sm) var(--font-family-sans); font-weight: var(--font-weight-regular); color: var(--color-text-primary); text-align: left; cursor: pointer; }
+    button.ed-scopebox:hover:not(:disabled) { background: var(--color-surface-primary); }
+    button.ed-scopebox.changed, button.ed-scopebox.changed:hover:not(:disabled) { background: var(--color-state-warning-subtle); }
+    button.ed-scopebox[aria-expanded="true"] { border-color: var(--color-interactive-focus); box-shadow: var(--focus-ring-field); }
+    .ed-scopebox .ed-slabel { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ed-scopebox > .ds-ic { flex: none; color: var(--color-text-secondary); }
+    .ed-scopebox > .ed-swarn, .ed-snote > .ds-ic { color: var(--color-state-warning); }
+    .ed-picker.ed-scopes { position: fixed; z-index: var(--z-popover); display: flex; flex-direction: column; margin-top: 0; }
+    .ed-sbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--space-1) 0; }
+    .ed-scopes .ed-srow { display: flex; align-items: center; gap: var(--space-2); height: 28px; margin: 0; padding: 0 calc(var(--space-2) + var(--space-0-5)); font-size: var(--font-size-md); color: var(--color-text-primary); cursor: pointer; }
+    .ed-scopes .ed-srow.sub { padding-left: calc(var(--space-5) + var(--space-0-5)); }
+    .ed-scopes .ed-srow:hover { background: var(--color-surface-secondary); }
+    .ed-scopes .ed-srow:has(input:disabled) { color: var(--color-text-secondary); cursor: default; }
+    .ed-scopes .ed-srow:has(input:disabled):hover { background: none; }
+    .ed-ssep { border-top: 1px solid var(--color-border-default); margin: var(--space-1) 0; }
+    .ed-shead { display: flex; align-items: center; height: 24px; margin-top: var(--space-1); padding: 0 calc(var(--space-2) + var(--space-0-5)); border-top: 1px solid var(--color-border-default); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    .ed-snote { flex: none; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) calc(var(--space-2) + var(--space-0-5)); border-top: 1px solid var(--color-border-default); font-size: var(--font-size-sm); color: var(--color-text-primary); }
+    .ed-snote[hidden] { display: none; }
     button.ed-dd { flex: 0 0 auto; width: 24px; height: var(--size-control-sm); min-height: var(--size-control-sm); padding: 0; border: 0; border-left: 1px solid var(--color-border-default); border-radius: 0 var(--radius-small) var(--radius-small) 0; background: none; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
     button.ed-pillbtn { flex: 1 1 auto; min-width: 0; height: var(--size-control-sm); min-height: var(--size-control-sm); padding: 0; border: 0; background: none; text-align: left; display: flex; align-items: center; }
     button.ed-pillbtn:hover:not(:disabled) { background: none; }
@@ -1391,6 +1412,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-gh { box-sizing: border-box; height: 44px; display: flex; align-items: flex-end; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     .vf-gh > div { position: sticky; left: 0; padding: 0 var(--space-2); white-space: nowrap; }
     .vf-r { display: flex; height: 40px; border-bottom: 1px solid var(--color-border-default); }
+    .vf-r.jumped { position: relative; } /* [→]로 옮겨 간 줄(§4.8) — 고정 이름 칸(z-raised) 위에도 보이게 덧그림 */
+    .vf-r.jumped::after { content: ''; position: absolute; inset: 0; z-index: var(--z-sticky); border: var(--border-width-thick) solid var(--color-text-primary); pointer-events: none; }
     .vf-r > .vf-n { position: sticky; left: 0; z-index: var(--z-raised); background: var(--color-surface-primary); }
     .vf-c[data-key] { cursor: pointer; outline: none; }
     .vf-r:hover > .vf-c, .vf-r:hover > .vf-ms > .vf-c { background: var(--color-interactive-hover); }
@@ -2086,6 +2109,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.nameDup": "\uC774 \uCEEC\uB809\uC158\uC5D0 \uAC19\uC740 \uC774\uB984\uC774 \uC788\uC5B4\uC694",
     "edit.nameRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC774\uB984\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.valueRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uAC12\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
+    "edit.scopeRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC6A9\uB3C4\uB97C \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.saveFailed": "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "edit.errColor": "#RRGGBB \uD615\uC2DD\uC73C\uB85C \uC801\uC5B4 \uC8FC\uC138\uC694",
     "edit.errNumber": "\uC22B\uC790\uB97C \uC801\uC5B4 \uC8FC\uC138\uC694",
@@ -2115,6 +2139,37 @@ button.ds-tag { border: 0; cursor: pointer; }
     "vm.tierWhyDirect": "\uC9C1\uC811 \uAC12 {d}/{n} \xB7 Global",
     "vm.dCollection": "\uCEEC\uB809\uC158",
     "vm.dScopes": "\uC6A9\uB3C4",
+    // 상세 팝업 용도 고르기(ia-v4 §4.8 V-F4) — 피그마 용도 23개의 한글 이름(층 목록). 채움 하위는 요약에서 scope.sum.*.
+    "scope.ALL_SCOPES": "\uBAA8\uB4E0 \uC18D\uC131",
+    "scope.ALL_FILLS": "\uCC44\uC6C0",
+    "scope.FRAME_FILL": "\uD504\uB808\uC784",
+    "scope.SHAPE_FILL": "\uB3C4\uD615",
+    "scope.TEXT_FILL": "\uAE00\uC790",
+    "scope.STROKE_COLOR": "\uC120",
+    "scope.EFFECT_COLOR": "\uD6A8\uACFC",
+    "scope.CORNER_RADIUS": "\uBAA8\uC11C\uB9AC \uBC18\uACBD",
+    "scope.WIDTH_HEIGHT": "\uB108\uBE44\uC640 \uB192\uC774",
+    "scope.GAP": "\uAC04\uACA9",
+    "scope.STROKE_FLOAT": "\uC120 \uB450\uAED8",
+    "scope.OPACITY": "\uB808\uC774\uC5B4 \uBD88\uD22C\uBA85\uB3C4",
+    "scope.COLOR_OPACITY": "\uC0C9 \uBD88\uD22C\uBA85\uB3C4",
+    "scope.EFFECT_FLOAT": "\uD6A8\uACFC",
+    "scope.TEXT_CONTENT": "\uAE00\uC790 \uB0B4\uC6A9",
+    "scope.FONT_WEIGHT": "\uAE00\uAF34 \uAD75\uAE30",
+    "scope.FONT_SIZE": "\uAE00\uC790 \uD06C\uAE30",
+    "scope.LINE_HEIGHT": "\uC904 \uB192\uC774",
+    "scope.LETTER_SPACING": "\uC790\uAC04",
+    "scope.PARAGRAPH_SPACING": "\uBB38\uB2E8 \uAC04\uACA9",
+    "scope.PARAGRAPH_INDENT": "\uBB38\uB2E8 \uB4E4\uC5EC\uC4F0\uAE30",
+    "scope.FONT_FAMILY": "\uAE00\uAF34",
+    "scope.FONT_STYLE": "\uAE00\uAF34 \uC2A4\uD0C0\uC77C",
+    "scope.sum.FRAME_FILL": "\uD504\uB808\uC784 \uCC44\uC6C0",
+    "scope.sum.SHAPE_FILL": "\uB3C4\uD615 \uCC44\uC6C0",
+    "scope.sum.TEXT_FILL": "\uAE00\uC790 \uCC44\uC6C0",
+    "scope.textHead": "\uAE00\uC790",
+    "scope.none": "\uC5C6\uC74C \u2014 \uC5B4\uB5A4 \uC18D\uC131\uC5D0\uB3C4 \uC548 \uBCF4\uC5EC\uC694",
+    "scope.boolNone": "\uCC38\uAC70\uC9D3 \uBCC0\uC218\uB294 \uC6A9\uB3C4\uB97C \uC815\uD560 \uC218 \uC5C6\uC5B4\uC694",
+    "scope.emptyNote": "\uC774 \uBCC0\uC218\uB294 \uC5B4\uB5A4 \uC18D\uC131\uC5D0\uB3C4 \uBCF4\uC774\uC9C0 \uC54A\uC544\uC694",
     "vm.dDesc": "\uC124\uBA85",
     "vm.dNoUses": "\uC120\uD0DD \uC548\uC5D0\uC11C\uB294 \uC4F0\uC774\uC9C0 \uC54A\uC544\uC694.",
     // 탭
@@ -2157,8 +2212,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.noMatch": "'{q}'\uC640 \uB9DE\uB294 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "list.searchClear": "\uAC80\uC0C9 \uC9C0\uC6B0\uAE30",
     "list.libVar": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uC608\uC694 \xB7 \uC6D0\uBCF8 \uD30C\uC77C\uC5D0\uC11C \uAD00\uB9AC\uD574\uC694",
-    "list.jumped": "{name}(\uC73C)\uB85C \uC62E\uACBC\uC5B4\uC694",
-    "list.undo": "\u2190 \uB418\uB3CC\uB9AC\uAE30",
     "select.capped": "\uB808\uC774\uC5B4 {found}\uAC1C\uB9CC \uC120\uD0DD\uD588\uC5B4\uC694(\uC804\uCCB4 {requested}\uAC1C)",
     "select.none": "\uC120\uD0DD\uD560 \uB808\uC774\uC5B4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
     "select.partial": "\uB808\uC774\uC5B4 {found}\uAC1C \uC120\uD0DD \u2014 {missing}\uAC1C\uB294 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
@@ -2762,6 +2815,16 @@ button.ds-tag { border: 0; cursor: pointer; }
   function alphaPct(alpha) {
     return Math.round(alpha * 100);
   }
+  var VALID_SCOPES = {
+    COLOR: /* @__PURE__ */ new Set(["ALL_SCOPES", "ALL_FILLS", "FRAME_FILL", "SHAPE_FILL", "TEXT_FILL", "STROKE_COLOR", "EFFECT_COLOR"]),
+    FLOAT: /* @__PURE__ */ new Set(["ALL_SCOPES", "TEXT_CONTENT", "GAP", "WIDTH_HEIGHT", "CORNER_RADIUS", "STROKE_FLOAT", "FONT_SIZE", "LINE_HEIGHT", "LETTER_SPACING", "FONT_WEIGHT", "EFFECT_FLOAT", "OPACITY", "COLOR_OPACITY", "PARAGRAPH_SPACING", "PARAGRAPH_INDENT"]),
+    STRING: /* @__PURE__ */ new Set(["ALL_SCOPES", "TEXT_CONTENT", "FONT_FAMILY", "FONT_STYLE"]),
+    BOOLEAN: /* @__PURE__ */ new Set(["ALL_SCOPES"])
+  };
+  function scopesForType(scopes, type) {
+    const ok = VALID_SCOPES[type];
+    return scopes.filter((s) => ok.has(s));
+  }
   var SNAP_CATEGORIES = /* @__PURE__ */ new Set(["gap"]);
   var TOKEN_GROUP = { gap: "spacing" };
   var cloneToken = (t2) => __spreadValues(__spreadProps(__spreadValues({}, t2), { sources: [...t2.sources] }), t2.uses ? { uses: t2.uses.map((u) => __spreadValues({}, u)) } : {});
@@ -3309,6 +3372,28 @@ button.ds-tag { border: 0; cursor: pointer; }
     return SHAPE_FILLS;
   }
   var EFFECT_SCOPES = ["EFFECT_COLOR"];
+  var SCOPE_ORDER = {
+    COLOR: ["ALL_FILLS", "FRAME_FILL", "SHAPE_FILL", "TEXT_FILL", "STROKE_COLOR", "EFFECT_COLOR"],
+    FLOAT: ["CORNER_RADIUS", "WIDTH_HEIGHT", "GAP", "STROKE_FLOAT", "OPACITY", "COLOR_OPACITY", "EFFECT_FLOAT", "TEXT_CONTENT", "FONT_WEIGHT", "FONT_SIZE", "LINE_HEIGHT", "LETTER_SPACING", "PARAGRAPH_SPACING", "PARAGRAPH_INDENT"],
+    STRING: ["TEXT_CONTENT", "FONT_FAMILY", "FONT_STYLE"],
+    BOOLEAN: []
+  };
+  var SCOPE_TEXT_GROUP = /* @__PURE__ */ new Set(["TEXT_CONTENT", "FONT_WEIGHT", "FONT_SIZE", "LINE_HEIGHT", "LETTER_SPACING", "PARAGRAPH_SPACING", "PARAGRAPH_INDENT"]);
+  var FILL_PARTS = ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
+  function normScopes(picked, type) {
+    const set = new Set(scopesForType([...new Set(picked)], type));
+    if (set.has("ALL_SCOPES")) return ["ALL_SCOPES"];
+    if (type === "COLOR" && (set.has("ALL_FILLS") || FILL_PARTS.every((s) => set.has(s)))) {
+      for (const s of FILL_PARTS) set.delete(s);
+      set.add("ALL_FILLS");
+    }
+    return SCOPE_ORDER[type].filter((s) => set.has(s));
+  }
+  function sameScopes(a, b) {
+    const sa = new Set(a);
+    const sb = new Set(b);
+    return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+  }
 
   // src/lib/selCards.ts
   var SEL_KINDS = ["gap", "radius", "size", "stroke", "opacity", "color", "text"];
@@ -5044,6 +5129,22 @@ button.ds-tag { border: 0; cursor: pointer; }
     return e;
   }
   var sizeCls = (base, size) => size && size !== "md" ? ` ${base}--${size}` : "";
+
+  // src/ui/components/checkbox.ts
+  function checkbox(o) {
+    const l = el("label", "ds-checkline");
+    const c = el("input", "ds-check");
+    c.type = "checkbox";
+    c.checked = !!o.checked;
+    c.indeterminate = !!o.indeterminate;
+    if (o.locked) {
+      c.setAttribute("aria-disabled", "true");
+      c.title = o.locked;
+      c.addEventListener("click", (e) => e.preventDefault());
+    }
+    l.append(c, el("span", "", o.label));
+    return l;
+  }
 
   // src/ui/components/button.ts
   var variantCls = (v) => v && v !== "secondary" ? ` ds-btn--${v}` : "";
@@ -11000,6 +11101,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     row.className = "vf-r";
     row.setAttribute("role", "row");
     row.dataset.row = v.id;
+    if (v.id === jumpedId) row.classList.add("jumped");
     const n = document.createElement("div");
     n.className = "vf-c vf-n";
     n.setAttribute("role", "rowheader");
@@ -11332,8 +11434,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     all.textContent = t("detail.selectAll");
     const id = detailVarId;
     if (!msg.places || !id) setLock(all, "prereq", t("vm.dNoUses"));
+    const markUses = (only) => {
+      for (const x of Array.from(box.querySelectorAll(".var-use"))) {
+        const on = !only || x === only;
+        x.classList.toggle("selected", on);
+        x.setAttribute("aria-pressed", String(on));
+      }
+    };
     all.addEventListener("click", () => {
-      if (id && msg.places && !isLocked(all)) selectVarUsers([id]);
+      if (id && msg.places && !isLocked(all)) {
+        markUses();
+        selectVarUsers([id]);
+      }
     });
     head.append(cnt, " \xB7 ", all);
     box.appendChild(head);
@@ -11343,7 +11455,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       b.className = "var-use";
       b.title = t("bind.layerSelectTip");
       b.innerHTML = `<span class="vu-layer">${escapeHtml(l.name)}</span>`;
-      b.addEventListener("click", () => selectNodes([l.id], "list"));
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => {
+        markUses(b);
+        selectNodes([l.id], "list");
+      });
       box.appendChild(b);
     }
     if (msg.totalLayers > msg.layers.length) {
@@ -11410,6 +11526,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const n = edNameState(e);
     let changed = n.changed;
     let firstErr = n.err ? e.nameInput : null;
+    if (edScopeChanged(e)) changed = true;
     for (const f of e.fields) {
       const d = edDraft(f, e.v.type);
       if (d.changed) changed = true;
@@ -11419,6 +11536,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function edFirstErrorCtl(e) {
     if (edNameState(e).err || e.nameFigmaErr !== null) return e.nameInput;
+    if (e.scope && e.scope.err !== null) return e.scope.box;
     for (const f of e.fields) if (edDraft(f, e.v.type).err || f.figmaErr !== null) return f.ctl;
     return null;
   }
@@ -11455,6 +11573,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (sw) sw.style.background = p ? p.hex : "transparent";
       }
     }
+    edScopeSync(e);
     clearMount(e.changes);
     const showCh = !e.create && n.changed && n.err !== t("edit.nameEmptySeg");
     const gm = showCh ? groupMove(e.v.name, n.name, e.v, vmVars) : null;
@@ -11687,7 +11806,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       edClosePicker(true);
       return;
     }
-    const selfScopes = e.newScopes ? e.newScopes() : e.v.scopes;
+    edCloseScopes("none");
+    const selfScopes = e.newScopes ? e.newScopes() : e.scope ? e.scope.pick : e.v.scopes;
     const cur = f.mode === "alias" && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : void 0;
     const inRules = !!cur && aliasCandidates(e.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
     e.picker = { modeId: f.modeId, query: "", selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, cur.scopes) };
@@ -12874,15 +12994,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     const uses = create ? { box: document.createElement("div"), list: document.createElement("div"), run: () => {
     } } : usesBlock(v.id);
+    let scope;
     if (!create) {
-      const scopes = document.createElement("span");
-      for (const sc of v.scopes) {
-        const c = document.createElement("span");
-        c.className = "chip ds-tag";
-        c.textContent = sc;
-        scopes.appendChild(c);
-      }
-      row(t("vm.dScopes"), v.scopes.length ? scopes : "\u2014", "ed-text");
+      if (v.type === "BOOLEAN") row(t("vm.dScopes"), t("scope.boolNone"), "ed-text");
+      else scope = edScopeRow(row(t("vm.dScopes"), ""), v);
       row(t("vm.dDesc"), v.description || "\u2014", "ed-text");
       const css = document.createElement("span");
       css.className = "ed-css";
@@ -12934,7 +13049,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     confirmRow.append(cq, btnDiscard, btnKeep);
     const btnClose = modalButton(create ? t("common.cancel") : t("common.close"), () => requestCloseModal("cancel"));
     const btnSave = modalButton(create ? t("newVar.create") : t("edit.save"), () => edSave(), true);
-    const e = __spreadValues(__spreadValues({
+    const e = __spreadValues(__spreadValues(__spreadValues({
       v,
       nameText: v.name,
       nameFigmaErr: null,
@@ -12963,7 +13078,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }, paidAlert ? { paidAlert } : {}), create ? { create: __spreadProps(__spreadValues({}, create), { reqId: null }), newScopes: () => {
       var _a4;
       return (_a4 = scopesForNew(normalizeVarName(e.nameText), e.v.type)) != null ? _a4 : ["ALL_SCOPES"];
-    } } : {});
+    } } : {}), scope ? { scope } : {});
     if (typeSel) {
       const ts = typeSel;
       ts.addEventListener("change", () => {
@@ -13031,6 +13146,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     back.focus();
   }
   function edCleanup(e) {
+    var _a3, _b;
+    (_b = (_a3 = e.scope) == null ? void 0 : _a3.offScroll) == null ? void 0 : _b.call(_a3);
     if (e.pendingJump) {
       const id = e.pendingJump;
       setTimeout(() => varJump(id), 0);
@@ -13087,10 +13204,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     e.event = null;
     e.confirm = false;
     if (e.picker) edClosePicker(false);
+    edCloseScopes("none");
     e.timer = setTimeout(() => edMaybeSaved(reqId), EDIT_TIMEOUT);
     setUpdSaving(reqId);
     const msg = { type: "UPDATE_VARIABLE", reqId, id: e.v.id, base: { name: e.v.name, values: baseValues } };
     if (n.changed) msg.name = n.name;
+    if (e.scope && edScopeChanged(e)) {
+      msg.scopes = [...e.scope.pick];
+      msg.base.scopes = [...e.v.scopes];
+    }
     if (Object.keys(values).length) msg.values = values;
     send(msg);
     edChrome();
@@ -13118,10 +13240,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!err) return { text: "" };
     if (err.code === "name") return { text: t("edit.nameRejected"), tip: err.message };
     if (err.code === "value") return { text: t("edit.valueRejected"), tip: err.message };
+    if (err.code === "scopes") return { text: t("edit.scopeRejected"), tip: err.message };
     return { text: t("edit.saveFailed"), tip: err.message };
   }
   function onVariableUpdated(msg) {
-    var _a3, _b;
+    var _a3, _b, _c;
     clearUpdSaving(msg.reqId);
     const e = ed;
     if (edDeadReqs.has(msg.reqId)) {
@@ -13150,10 +13273,13 @@ button.ds-tag { border: 0; cursor: pointer; }
         if ((err == null ? void 0 : err.code) === "name") {
           e.nameFigmaErr = (_a3 = err.message) != null ? _a3 : "";
           focus = e.nameInput;
+        } else if ((err == null ? void 0 : err.code) === "scopes" && e.scope) {
+          e.scope.err = (_b = err.message) != null ? _b : "";
+          focus = e.scope.box;
         } else if ((err == null ? void 0 : err.code) === "value") {
           const f = e.fields.find((x) => x.modeId === err.modeId);
           if (f) {
-            f.figmaErr = (_b = err.message) != null ? _b : "";
+            f.figmaErr = (_c = err.message) != null ? _c : "";
             focus = f.ctl;
           }
         }
@@ -13172,7 +13298,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     readScreen("work");
   }
   function edOnVarTable(msg) {
-    var _a3, _b, _c, _d;
+    var _a3, _b, _c, _d, _e, _f;
     const e = ed;
     if (!((_a3 = e == null ? void 0 : e.saving) == null ? void 0 : _a3.awaitingTable) || !e.saving.res) return;
     const res = e.saving.res;
@@ -13188,7 +13314,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     const remaining = /* @__PURE__ */ new Map();
     for (const f of e.fields) remaining.set(f.modeId, !applied.has(f.modeId) && edDraft(f, prev.type).changed);
     const nameRemains = !applied.has("name") && normalizeVarName(e.nameText) !== normalizeVarName(prev.name);
+    const scopeRemains = !!e.scope && !applied.has("scopes") && edScopeChanged(e);
     e.v = row;
+    if (e.scope) {
+      if (!scopeRemains) e.scope.pick = normScopes(row.scopes, row.type);
+      e.scope.err = scopeRemains && ((_b = res.error) == null ? void 0 : _b.code) === "scopes" ? (_c = res.error.message) != null ? _c : "" : null;
+      e.scope.mem = null;
+    }
     e.nameFigmaErr = null;
     if (!nameRemains) {
       e.nameText = row.name;
@@ -13198,7 +13330,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const base = row.values[f.modeId];
       if (remaining.get(f.modeId)) {
         f.base = base;
-        if (((_b = res.error) == null ? void 0 : _b.code) === "value" && res.error.modeId === f.modeId) f.figmaErr = (_c = res.error.message) != null ? _c : "";
+        if (((_d = res.error) == null ? void 0 : _d.code) === "value" && res.error.modeId === f.modeId) f.figmaErr = (_e = res.error.message) != null ? _e : "";
       } else edResetField(f, base, row.type);
       edRenderField(f);
     }
@@ -13207,15 +13339,248 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (res.error) {
       const r = edReasonText(res.error);
       e.event = { text: `${r.text} \xB7 ${t("edit.partial")}`, err: true, tip: r.tip };
-      focus = (_d = edFirstErrorCtl(e)) != null ? _d : e.btnSave;
+      focus = (_f = edFirstErrorCtl(e)) != null ? _f : e.btnSave;
     } else {
       e.event = null;
       focus = e.btnClose;
     }
     edChrome();
     focus.focus();
-    if (res.applied.some((k) => k !== "name")) e.usesRun();
+    if (res.applied.some((k) => k !== "name" && k !== "scopes")) e.usesRun();
   }
+  var SCOPE_MAX = 280;
+  var SCOPE_MIN = 160;
+  function edScopeRow(dd, v) {
+    const box = document.createElement("button");
+    box.type = "button";
+    box.className = "ed-field ed-scopebox";
+    box.setAttribute("aria-label", t("vm.dScopes"));
+    box.setAttribute("aria-expanded", "false");
+    box.setAttribute("aria-controls", "edScopeLayer");
+    const warn = icon("triangle-alert", "sm");
+    warn.classList.add("ed-swarn");
+    warn.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.className = "ed-slabel";
+    const chev = icon("chevron-down", "sm");
+    chev.setAttribute("aria-hidden", "true");
+    box.append(warn, label, chev);
+    dd.appendChild(box);
+    box.addEventListener("click", () => {
+      const sc = ed == null ? void 0 : ed.scope;
+      if (!sc) return;
+      if (sc.open) edCloseScopes("box");
+      else edOpenScopes();
+    });
+    dd.addEventListener("keydown", (ev) => {
+      var _a3;
+      if (ev.key === "Escape" && ((_a3 = ed == null ? void 0 : ed.scope) == null ? void 0 : _a3.open)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        edCloseScopes("box");
+      }
+    });
+    return { pick: normScopes(v.scopes, v.type), mem: null, err: null, open: false, dd, box, label, warn, layer: null, offScroll: null };
+  }
+  function scopeSummary(pick) {
+    if (pick.includes("ALL_SCOPES")) return t("scope.ALL_SCOPES");
+    return pick.map((k) => FILL_PARTS.includes(k) ? t(`scope.sum.${k}`) : t(`scope.${k}`)).join(" \xB7 ");
+  }
+  function scopeExpand(pick) {
+    const set = new Set(pick);
+    if (set.delete("ALL_FILLS")) for (const f of FILL_PARTS) set.add(f);
+    return set;
+  }
+  function edScopeChanged(e) {
+    return !!e.scope && !sameScopes(e.scope.pick, normScopes(e.v.scopes, e.v.type));
+  }
+  function edScopeSync(e) {
+    const sc = e.scope;
+    if (!sc) return;
+    const empty = !sc.pick.length;
+    sc.label.textContent = empty ? t("scope.none") : scopeSummary(sc.pick);
+    sc.box.title = sc.label.textContent;
+    sc.warn.style.display = empty ? "" : "none";
+    sc.box.classList.toggle("changed", edScopeChanged(e));
+    sc.box.classList.toggle("err", sc.err !== null);
+    sc.box.disabled = !!e.saving;
+    sc.box.setAttribute("aria-expanded", String(sc.open));
+    if (!sc.layer) return;
+    const all = sc.pick.includes("ALL_SCOPES");
+    const ex = scopeExpand(sc.pick);
+    for (const c of Array.from(sc.layer.querySelectorAll("input[data-scope]"))) {
+      const k = c.dataset.scope;
+      c.indeterminate = false;
+      if (k === "ALL_SCOPES") {
+        c.checked = all;
+        c.disabled = false;
+        continue;
+      }
+      c.disabled = all;
+      if (k === "ALL_FILLS") {
+        const n = FILL_PARTS.filter((f) => ex.has(f)).length;
+        c.checked = all || n === FILL_PARTS.length;
+        c.indeterminate = !all && n > 0 && n < FILL_PARTS.length;
+      } else c.checked = all || ex.has(k);
+    }
+    const note = sc.layer.querySelector(".ed-snote");
+    if (note) note.hidden = !empty;
+  }
+  function edScopeToggle(k) {
+    var _a3;
+    const e = ed;
+    const sc = e == null ? void 0 : e.scope;
+    if (!e || !sc || e.saving) return;
+    const type = e.v.type;
+    if (k === "ALL_SCOPES") {
+      if (sc.pick.includes("ALL_SCOPES")) sc.pick = (_a3 = sc.mem) != null ? _a3 : normScopes([...SCOPE_ORDER[type]], type);
+      else {
+        sc.mem = [...sc.pick];
+        sc.pick = ["ALL_SCOPES"];
+      }
+    } else if (!sc.pick.includes("ALL_SCOPES")) {
+      const ex = scopeExpand(sc.pick);
+      if (k === "ALL_FILLS") {
+        const allOn = FILL_PARTS.every((f) => ex.has(f));
+        for (const f of FILL_PARTS) {
+          if (allOn) ex.delete(f);
+          else ex.add(f);
+        }
+      } else if (ex.has(k)) ex.delete(k);
+      else ex.add(k);
+      sc.pick = normScopes([...ex], type);
+    }
+    sc.err = null;
+    e.event = null;
+    edChrome();
+  }
+  function edOpenScopes() {
+    const e = ed;
+    const sc = e == null ? void 0 : e.scope;
+    if (!e || !sc || e.saving || sc.open) return;
+    if (e.picker) edClosePicker(false);
+    const type = e.v.type;
+    const L = document.createElement("div");
+    L.className = "ed-picker ed-scopes";
+    L.id = "edScopeLayer";
+    L.setAttribute("role", "group");
+    L.setAttribute("aria-label", t("vm.dScopes"));
+    const body = document.createElement("div");
+    body.className = "ed-sbody";
+    const addRow = (k, sub) => {
+      const l = checkbox({ label: t(`scope.${k}`) });
+      l.classList.add("ed-srow");
+      if (sub) l.classList.add("sub");
+      const c = l.querySelector("input");
+      c.dataset.scope = k;
+      c.addEventListener("change", () => edScopeToggle(k));
+      body.appendChild(l);
+    };
+    addRow("ALL_SCOPES", false);
+    const sep = document.createElement("div");
+    sep.className = "ed-ssep";
+    body.appendChild(sep);
+    for (const k of SCOPE_ORDER[type]) {
+      if (type === "FLOAT" && k === "TEXT_CONTENT") {
+        const h = document.createElement("div");
+        h.className = "ed-shead";
+        h.textContent = t("scope.textHead");
+        body.appendChild(h);
+      }
+      addRow(k, type === "COLOR" && FILL_PARTS.includes(k) || type === "FLOAT" && SCOPE_TEXT_GROUP.has(k));
+    }
+    const note = document.createElement("div");
+    note.className = "ed-snote";
+    const ni = icon("triangle-alert", "sm");
+    ni.setAttribute("aria-hidden", "true");
+    const nt = document.createElement("span");
+    nt.textContent = t("scope.emptyNote");
+    note.append(ni, nt);
+    note.hidden = true;
+    L.append(body, note);
+    sc.box.after(L);
+    sc.layer = L;
+    sc.open = true;
+    edScopeSync(e);
+    edPlaceScopes(sc);
+    const scroller = sc.dd.closest(".m-scroll");
+    if (scroller) {
+      const h = () => edCloseScopes("auto");
+      scroller.addEventListener("scroll", h);
+      sc.offScroll = () => scroller.removeEventListener("scroll", h);
+    }
+  }
+  function edPlaceScopes(sc) {
+    var _a3;
+    const L = sc.layer;
+    if (!L) return;
+    const note = L.querySelector(".ed-snote");
+    const wasHidden = (_a3 = note == null ? void 0 : note.hidden) != null ? _a3 : true;
+    if (note) note.hidden = false;
+    L.style.maxHeight = "none";
+    L.style.top = "0px";
+    L.style.bottom = "auto";
+    const H = L.offsetHeight;
+    if (note) note.hidden = wasHidden;
+    const r = sc.box.getBoundingClientRect();
+    const max = Math.min(H, SCOPE_MAX);
+    const min = Math.min(H, SCOPE_MIN);
+    const below = window.innerHeight - 8 - (r.bottom + 2);
+    const above = r.top - 2 - 8;
+    let up = false;
+    let h = max;
+    if (below >= max) up = false;
+    else if (above >= max) up = true;
+    else {
+      up = above > below;
+      h = Math.max(min, Math.min(max, up ? above : below));
+    }
+    L.style.left = `${r.left}px`;
+    L.style.width = `${r.width}px`;
+    L.style.maxHeight = `${h}px`;
+    if (up) {
+      L.style.top = "auto";
+      L.style.bottom = `${window.innerHeight - r.top + 2}px`;
+    } else {
+      L.style.top = `${r.bottom + 2}px`;
+      L.style.bottom = "auto";
+    }
+    L.classList.toggle("up", up);
+  }
+  function edCloseScopes(focus) {
+    var _a3, _b;
+    const e = ed;
+    const sc = e == null ? void 0 : e.scope;
+    if (!e || !(sc == null ? void 0 : sc.open)) return;
+    const inLayer = !!sc.layer && sc.layer.contains(document.activeElement);
+    (_a3 = sc.offScroll) == null ? void 0 : _a3.call(sc);
+    sc.offScroll = null;
+    (_b = sc.layer) == null ? void 0 : _b.remove();
+    sc.layer = null;
+    sc.open = false;
+    edScopeSync(e);
+    if (focus === "box" || focus === "auto" && inLayer) sc.box.focus();
+  }
+  document.addEventListener("pointerdown", (ev) => {
+    var _a3;
+    const sc = ed == null ? void 0 : ed.scope;
+    if (!(sc == null ? void 0 : sc.open)) return;
+    const tg = ev.target;
+    if (sc.dd.contains(tg)) return;
+    if ((_a3 = tg.classList) == null ? void 0 : _a3.contains("modal-backdrop")) {
+      ev.stopPropagation();
+      ev.preventDefault();
+    }
+    edCloseScopes("none");
+  }, true);
+  document.addEventListener("focusout", (ev) => {
+    const sc = ed == null ? void 0 : ed.scope;
+    if (!(sc == null ? void 0 : sc.open)) return;
+    const to = ev.relatedTarget;
+    if (!to || !sc.dd.contains(ev.target)) return;
+    if (!sc.dd.contains(to)) edCloseScopes("none");
+  });
+  window.addEventListener("resize", () => edCloseScopes("auto"));
   function copyBtn(label, text, cls, face) {
     const b = document.createElement("button");
     b.type = "button";
@@ -13248,12 +13613,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       notify(t("list.libVar"), "info");
       return;
     }
-    const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
     showTab("variables");
     query = "";
     $("varSearch").value = "";
     showVarCol(v);
     focusKey = `v:${v.id}`;
+    jumpedId = v.id;
     renderVarList();
     const item = gridItems().find((x) => x.dataset.key === focusKey);
     if (item) {
@@ -13262,25 +13627,20 @@ button.ds-tag { border: 0; cursor: pointer; }
       item.scrollIntoView({ block: "center" });
       item.focus({ preventScroll: true });
     }
-    notify(t("list.jumped", { name: v.name }), "info", {
-      action: {
-        label: t("list.undo"),
-        run: () => {
-          var _a3, _b;
-          if (activeTab !== "variables") showTab("variables");
-          sideSel = undo.sel;
-          if (((_a3 = undo.sel) == null ? void 0 : _a3.kind) === "col") openOnlyCol(undo.sel.id);
-          grpFilter = undo.grp;
-          query = undo.query;
-          $("varSearch").value = query;
-          focusKey = undo.focusKey;
-          renderVarScreen();
-          window.scrollTo(0, undo.scroll);
-          (_b = gridItems().find((x) => x.dataset.key === focusKey)) == null ? void 0 : _b.focus({ preventScroll: true });
-        }
-      }
-    });
   }
+  var jumpedId = null;
+  function clearJumped() {
+    if (!jumpedId) return;
+    jumpedId = null;
+    for (const r of Array.from(document.querySelectorAll(".vf-r.jumped"))) r.classList.toggle("jumped", false);
+  }
+  document.addEventListener("pointerdown", () => clearJumped(), true);
+  document.addEventListener("focusin", (ev) => {
+    var _a3, _b;
+    if (!jumpedId) return;
+    const row = (_b = (_a3 = ev.target) == null ? void 0 : _a3.closest) == null ? void 0 : _b.call(_a3, ".vf-r");
+    if ((row == null ? void 0 : row.dataset.row) !== jumpedId) clearJumped();
+  });
   var isPluginSemantic = (c) => {
     var _a3;
     return !!c && c.tier === 2 && ((_a3 = c.tierWhy) == null ? void 0 : _a3.kind) === "owned";

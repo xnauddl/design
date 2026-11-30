@@ -8950,6 +8950,13 @@ test('B.33 ④ 유료 — 후보는 새 Semantic(color/background/default) + sco
   assert.deepEqual([...g.scopes].sort(), ['ALL_FILLS', 'STROKE_COLOR']);
 });
 
+test('V-F4 mergeScopes — 피그마에서 켠 TEXT_CONTENT · FONT_STYLE · 문단 · 색 불투명도 용도를 지우지 않는다(용도표 23개)', async () => {
+  const { mergeScopes } = await import('../dist/figma-lib.mjs');
+  assert.deepEqual(mergeScopes(['TEXT_CONTENT'], ['FONT_FAMILY'], 'STRING').sort(), ['FONT_FAMILY', 'TEXT_CONTENT']);
+  assert.deepEqual(mergeScopes(['FONT_STYLE'], ['FONT_FAMILY'], 'STRING').sort(), ['FONT_FAMILY', 'FONT_STYLE']);
+  assert.deepEqual(mergeScopes(['PARAGRAPH_SPACING', 'COLOR_OPACITY'], ['GAP'], 'FLOAT').sort(), ['COLOR_OPACITY', 'GAP', 'PARAGRAPH_SPACING']);
+});
+
 test('B.33 mergeScopes — ALL_FILLS가 들어가면 개별 칠 용도를 빼고, ALL_SCOPES면 그대로', async () => {
   const { mergeScopes } = await import('../dist/figma-lib.mjs');
   assert.deepEqual(mergeScopes(['FRAME_FILL', 'STROKE_COLOR'], ['ALL_FILLS'], 'COLOR').sort(), ['ALL_FILLS', 'STROKE_COLOR']);

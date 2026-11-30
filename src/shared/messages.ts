@@ -190,7 +190,7 @@ export interface ExistingStyleSig {
  * name / value: 피그마가 이름·값을 받지 않음(3단계, modeId는 값일 때) · other: 그 밖. message는 피그마가 준 원문.
  */
 export interface VarUpdateError {
-  code: 'deleted' | 'conflict' | 'name' | 'value' | 'other';
+  code: 'deleted' | 'conflict' | 'name' | 'scopes' | 'value' | 'other';
   modeId?: string;
   message?: string;
 }
@@ -215,7 +215,8 @@ export type UiToCode = (
   | { type: 'CREATE_VARIABLE'; reqId: number; collectionId?: string; name: string; varType: 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN'; values: Record<string, EditValue>; scopes?: string[] }
   | { type: 'DUPLICATE_VARIABLE'; reqId: number; id: string }
   | { type: 'DELETE_VARIABLE'; reqId: number; id: string }
-  | { type: 'UPDATE_VARIABLE'; reqId: number; id: string; name?: string; values?: Record<string, EditValue>; base: { name: string; values: Record<string, VarCell | null> } }
+  // scopes · base.scopes: 상세 팝업 용도 고르기(ia-v4 §4.8 V-F4) — 바뀌었을 때만. base.scopes는 팝업이 가진 그 변수의 VarRow.scopes.
+  | { type: 'UPDATE_VARIABLE'; reqId: number; id: string; name?: string; values?: Record<string, EditValue>; scopes?: string[]; base: { name: string; values: Record<string, VarCell | null>; scopes?: string[] } }
   // IA v3 변수 목록(§4.4) — 보기 전용 사용 수. nodeIds = 목록 기준(없으면 지금 선택). 인스턴스 안쪽 포함, 상한 없음.
   | { type: 'SCAN_USAGE'; reqId: number; nodeIds?: string[] }
   // 상세 "쓰인 곳" — 변수들(간접이면 그 변수를 가리키는 별칭들까지) 중 하나라도 쓰는 레이어, 이름은 최대 limit개.

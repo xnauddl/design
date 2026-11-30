@@ -18,6 +18,9 @@ import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBad
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
 import { icon } from './ui/icons';
+import { checkbox } from './ui/components/checkbox';
+import { normScopes, sameScopes, SCOPE_ORDER, SCOPE_TEXT_GROUP, FILL_PARTS } from './lib/scopes';
+import type { ResolvedType, ScopeName } from './lib/tokens';
 import { toast, currentToast } from './ui/components/toast';
 import type { VarInfo } from './shared/messages';
 import { generatePalette, paletteToDraftTokens, paletteSemanticMap, type Harmony } from './lib/palette';
@@ -6056,6 +6059,7 @@ function varRowEl(v: VarRow, col: VarCollection): HTMLElement {
   row.className = 'vf-r';
   row.setAttribute('role', 'row');
   row.dataset.row = v.id;
+  if (v.id === jumpedId) row.classList.add('jumped'); // [→]로 옮겨 간 줄(§4.8)
   const n = document.createElement('div');
   n.className = 'vf-c vf-n';
   n.setAttribute('role', 'rowheader');
@@ -6350,7 +6354,15 @@ function onVarUsers(msg: Extract<CodeToUi, { type: 'VAR_USERS' }>): void {
   all.textContent = t('detail.selectAll');
   const id = detailVarId;
   if (!msg.places || !id) setLock(all, 'prereq', t('vm.dNoUses'));
-  all.addEventListener('click', () => { if (id && msg.places && !isLocked(all)) selectVarUsers([id]); });
+  // 누르면 보이는 레이어 줄 모두 선택 모양(§4.8 "선택 모양" — 이미 캔버스에서 선택돼 있어도 눌렀다는 것이 보이게). 성공 알림은 없다.
+  const markUses = (only?: HTMLElement): void => {
+    for (const x of Array.from(box.querySelectorAll<HTMLElement>('.var-use'))) {
+      const on = !only || x === only;
+      x.classList.toggle('selected', on);
+      x.setAttribute('aria-pressed', String(on));
+    }
+  };
+  all.addEventListener('click', () => { if (id && msg.places && !isLocked(all)) { markUses(); selectVarUsers([id]); } });
   head.append(cnt, ' · ', all);
   box.appendChild(head);
   for (const l of msg.layers) {
@@ -6359,7 +6371,8 @@ function onVarUsers(msg: Extract<CodeToUi, { type: 'VAR_USERS' }>): void {
     b.className = 'var-use';
     b.title = t('bind.layerSelectTip');
     b.innerHTML = `<span class="vu-layer">${escapeHtml(l.name)}</span>`;
-    b.addEventListener('click', () => selectNodes([l.id], 'list'));
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => { markUses(b); selectNodes([l.id], 'list'); }); // 그 줄만 선택 모양
     box.appendChild(b);
   }
   if (msg.totalLayers > msg.layers.length) {
@@ -6436,6 +6449,21 @@ interface Editor {
   newScopes?: () => string[];
   /** [→] 이동을 닫기 전 확인 뒤에 한다(§4.8). */
   pendingJump?: string | null;
+  /** 용도 고르기(§4.8 V-F4) — 참거짓 · 새 변수 팝업은 없음. */
+  scope?: EdScope;
+}
+/** 상세 팝업 용도 칸 · 층(§4.8 "용도 고르기 — V-F4"). pick = 정리한 고른 것(normScopes) · mem = "모든 속성"을 켜기 직전의 고른 것. */
+interface EdScope {
+  pick: ScopeName[];
+  mem: ScopeName[] | null;
+  err: string | null;
+  open: boolean;
+  dd: HTMLElement;
+  box: HTMLButtonElement;
+  label: HTMLElement;
+  warn: SVGSVGElement;
+  layer: HTMLElement | null;
+  offScroll: (() => void) | null;
 }
 let ed: Editor | null = null;
 /** 닫은 뒤에도 늦게 올 수 있는 시간 초과 요청 — 바뀐 응답이면 목록만 다시 읽는다. */
@@ -6493,6 +6521,7 @@ function edState(e: Editor): { changed: boolean; hasErr: boolean; firstErr: HTML
   const n = edNameState(e);
   let changed = n.changed;
   let firstErr: HTMLElement | null = n.err ? e.nameInput : null;
+  if (edScopeChanged(e)) changed = true; // 용도(§4.8 V-F4)
   for (const f of e.fields) {
     const d = edDraft(f, e.v.type);
     if (d.changed) changed = true;
@@ -6503,6 +6532,7 @@ function edState(e: Editor): { changed: boolean; hasErr: boolean; firstErr: HTML
 /** 첫 오류 칸(입력 오류 + 피그마 거절). */
 function edFirstErrorCtl(e: Editor): HTMLElement | null {
   if (edNameState(e).err || e.nameFigmaErr !== null) return e.nameInput;
+  if (e.scope && e.scope.err !== null) return e.scope.box; // 이름 → 용도 → 값(§4.8 V-F4)
   for (const f of e.fields) if (edDraft(f, e.v.type).err || f.figmaErr !== null) return f.ctl;
   return null;
 }
@@ -6540,6 +6570,7 @@ function edChrome(): void {
       if (sw) sw.style.background = p ? p.hex : 'transparent';
     }
   }
+  edScopeSync(e); // 용도 칸(§4.8 V-F4)
   // 바뀌는 것 줄 — 이름이 바뀔 때만(그룹 이동 · CSS 이름)
   clearMount(e.changes);
   // 빈 토막이면 경로가 성립하지 않아 보이지 않는다. 같은 이름 오류는 그대로 보인다(시안 ④).
@@ -6748,8 +6779,10 @@ function edTogglePicker(f: EdField): void {
   if (!e || e.saving) return;
   const prev = e.picker ? e.fields.find((x) => x.modeId === e.picker!.modeId) : undefined;
   if (prev === f) { edClosePicker(true); return; }
+  edCloseScopes('none'); // 용도 층과 한 번에 하나만(§4.8 V-F4)
   // 지금 대상이 용도만 다르면(규칙 안) 처음부터 "용도가 다른 변수도 보기"를 켠 채 연다(§4.8).
-  const selfScopes = e.newScopes ? e.newScopes() : e.v.scopes;
+  // 자기 용도 — 상세는 팝업의 지금 고른 용도(저장 전이어도 — V-F4), 참거짓은 e.v.scopes, 새 변수는 이름으로.
+  const selfScopes = e.newScopes ? e.newScopes() : e.scope ? e.scope.pick : e.v.scopes;
   const cur = f.mode === 'alias' && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : undefined;
   const inRules = !!cur && aliasCandidates(e.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
   e.picker = { modeId: f.modeId, query: '', selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, cur.scopes) };
@@ -7862,15 +7895,11 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
     fields.push(f);
   }
   const uses = create ? { box: document.createElement('div'), list: document.createElement('div'), run: () => {} } : usesBlock(v.id);
+  let scope: EdScope | undefined;
   if (!create) {
-    const scopes = document.createElement('span');
-    for (const sc of v.scopes) {
-      const c = document.createElement('span');
-      c.className = 'chip ds-tag';
-      c.textContent = sc;
-      scopes.appendChild(c);
-    }
-    row(t('vm.dScopes'), v.scopes.length ? scopes : '—', 'ed-text');
+    // 용도 칸(§4.8 V-F4) — 누르면 창 위에 뜨는 용도 층. 참거짓은 글만.
+    if (v.type === 'BOOLEAN') row(t('vm.dScopes'), t('scope.boolNone'), 'ed-text');
+    else scope = edScopeRow(row(t('vm.dScopes'), ''), v);
     row(t('vm.dDesc'), v.description || '—', 'ed-text');
     // CSS 줄 `--{css 이름}` + [⧉](§4.8)
     const css = document.createElement('span');
@@ -7924,6 +7953,7 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
     lastField: null, dead: new Set(), appliedAny: false, lastPartial: false,
     title, nameInput, nameField, nameErr, changes, alert, confirmRow, btnKeep, btnClose, btnSave, usesRun: uses.run, ...(paidAlert ? { paidAlert } : {}),
     ...(create ? { create: { ...create, reqId: null }, newScopes: () => scopesForNew(normalizeVarName(e.nameText), e.v.type) ?? ['ALL_SCOPES'] } : {}),
+    ...(scope ? { scope } : {}),
   };
   if (typeSel) {
     const ts = typeSel;
@@ -7989,6 +8019,7 @@ function edKeepEditing(): void {
   back.focus();
 }
 function edCleanup(e: Editor): void {
+  e.scope?.offScroll?.(); // 용도 층 본문 scroll 처리기(§4.8 V-F4)
   if (e.pendingJump) { const id = e.pendingJump; setTimeout(() => varJump(id), 0); }
   if (e.timer) clearTimeout(e.timer);
   e.timer = null;
@@ -8031,10 +8062,12 @@ function edSave(): void {
   e.event = null;
   e.confirm = false;
   if (e.picker) edClosePicker(false);
+  edCloseScopes('none');
   e.timer = setTimeout(() => edMaybeSaved(reqId), EDIT_TIMEOUT);
   setUpdSaving(reqId); // 저장 중은 쓰기 작업 — 팝업이 닫혀도 응답 · 시간 초과까지 남는다(§4.11a ⑤)
   const msg: UiToCode = { type: 'UPDATE_VARIABLE', reqId, id: e.v.id, base: { name: e.v.name, values: baseValues } };
   if (n.changed) msg.name = n.name;
+  if (e.scope && edScopeChanged(e)) { msg.scopes = [...e.scope.pick]; msg.base.scopes = [...e.v.scopes]; } // §4.8 V-F4
   if (Object.keys(values).length) msg.values = values;
   send(msg);
   edChrome();
@@ -8064,6 +8097,7 @@ function edReasonText(err: VarUpdateError | undefined): { text: string; tip?: st
   if (!err) return { text: '' };
   if (err.code === 'name') return { text: t('edit.nameRejected'), tip: err.message };
   if (err.code === 'value') return { text: t('edit.valueRejected'), tip: err.message };
+  if (err.code === 'scopes') return { text: t('edit.scopeRejected'), tip: err.message };
   return { text: t('edit.saveFailed'), tip: err.message };
 }
 /** 저장 응답(VARIABLE_UPDATED). */
@@ -8090,6 +8124,7 @@ function onVariableUpdated(msg: Extract<CodeToUi, { type: 'VARIABLE_UPDATED' }>)
     else if (err?.code === 'conflict') edSetSticky(e, 'conflict');
     else {
       if (err?.code === 'name') { e.nameFigmaErr = err.message ?? ''; focus = e.nameInput; }
+      else if (err?.code === 'scopes' && e.scope) { e.scope.err = err.message ?? ''; focus = e.scope.box; }
       else if (err?.code === 'value') {
         const f = e.fields.find((x) => x.modeId === err.modeId);
         if (f) { f.figmaErr = err.message ?? ''; focus = f.ctl; }
@@ -8122,7 +8157,14 @@ function edOnVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   const remaining = new Map<string, boolean>();
   for (const f of e.fields) remaining.set(f.modeId, !applied.has(f.modeId) && edDraft(f, prev.type).changed);
   const nameRemains = !applied.has('name') && normalizeVarName(e.nameText) !== normalizeVarName(prev.name);
+  const scopeRemains = !!e.scope && !applied.has('scopes') && edScopeChanged(e);
   e.v = row;
+  if (e.scope) {
+    // 용도 — 실패해서 남은 경우만 고른 것 유지, 아니면 새 값으로. "모든 속성" 직전 상태 기억은 저장 응답 뒤 잊는다(§4.8 V-F4).
+    if (!scopeRemains) e.scope.pick = normScopes(row.scopes, row.type as ResolvedType);
+    e.scope.err = scopeRemains && res.error?.code === 'scopes' ? res.error.message ?? '' : null;
+    e.scope.mem = null;
+  }
   e.nameFigmaErr = null;
   if (!nameRemains) { e.nameText = row.name; e.nameInput.value = row.name; }
   for (const f of e.fields) {
@@ -8145,8 +8187,225 @@ function edOnVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   }
   edChrome();
   focus.focus();
-  if (res.applied.some((k) => k !== 'name')) e.usesRun(); // 값·별칭이 바뀌면 쓰인 곳을 다시 찾는다
+  if (res.applied.some((k) => k !== 'name' && k !== 'scopes')) e.usesRun(); // 값·별칭이 바뀌면 쓰인 곳을 다시 찾는다(용도만이면 아님 — V-F4)
 }
+
+/* ---------- 상세 팝업 용도 고르기(IA v4 §4.8 "용도 고르기 — V-F4") ---------- */
+const SCOPE_MAX = 280;
+const SCOPE_MIN = 160;
+/** 용도 칸 — `.ed-field` 모양 button(요약 · 빈 용도 ⚠ · chevron). 누르면 창 위에 뜨는 용도 층. */
+function edScopeRow(dd: HTMLElement, v: VarRow): EdScope {
+  const box = document.createElement('button');
+  box.type = 'button';
+  box.className = 'ed-field ed-scopebox';
+  box.setAttribute('aria-label', t('vm.dScopes'));
+  box.setAttribute('aria-expanded', 'false');
+  box.setAttribute('aria-controls', 'edScopeLayer');
+  const warn = icon('triangle-alert', 'sm');
+  warn.classList.add('ed-swarn');
+  warn.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  label.className = 'ed-slabel';
+  const chev = icon('chevron-down', 'sm');
+  chev.setAttribute('aria-hidden', 'true');
+  box.append(warn, label, chev);
+  dd.appendChild(box);
+  box.addEventListener('click', () => {
+    const sc = ed?.scope;
+    if (!sc) return;
+    if (sc.open) edCloseScopes('box');
+    else edOpenScopes();
+  });
+  // 층 안 · 칸에서 누른 Esc는 층만 닫는다(팝업까지 닫지 않음 — 별칭 고르개와 같음).
+  dd.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && ed?.scope?.open) { ev.preventDefault(); ev.stopPropagation(); edCloseScopes('box'); }
+  });
+  return { pick: normScopes(v.scopes, v.type as ResolvedType), mem: null, err: null, open: false, dd, box, label, warn, layer: null, offScroll: null };
+}
+/** 요약 글 — "모든 속성" 또는 한글 이름을 " · "로(채움 하위는 "프레임 채움" 등). */
+function scopeSummary(pick: readonly string[]): string {
+  if (pick.includes('ALL_SCOPES')) return t('scope.ALL_SCOPES');
+  return pick.map((k) => (FILL_PARTS.includes(k as ScopeName) ? t(`scope.sum.${k}`) : t(`scope.${k}`))).join(' · ');
+}
+/** 고른 것을 상자 단위로 펼침(`ALL_FILLS` → 채움 하위 셋). */
+function scopeExpand(pick: readonly string[]): Set<string> {
+  const set = new Set(pick);
+  if (set.delete('ALL_FILLS')) for (const f of FILL_PARTS) set.add(f);
+  return set;
+}
+/** 용도가 바뀌었나 — 정리한 지금 값과 집합 비교(순서 무시). */
+function edScopeChanged(e: Editor): boolean {
+  return !!e.scope && !sameScopes(e.scope.pick, normScopes(e.v.scopes, e.v.type as ResolvedType));
+}
+/** 용도 칸 글 · 표시와 (열렸으면) 층 상자 상태를 지금 고른 것으로. */
+function edScopeSync(e: Editor): void {
+  const sc = e.scope;
+  if (!sc) return;
+  const empty = !sc.pick.length;
+  sc.label.textContent = empty ? t('scope.none') : scopeSummary(sc.pick);
+  sc.box.title = sc.label.textContent;
+  sc.warn.style.display = empty ? '' : 'none';
+  sc.box.classList.toggle('changed', edScopeChanged(e));
+  sc.box.classList.toggle('err', sc.err !== null);
+  sc.box.disabled = !!e.saving;
+  sc.box.setAttribute('aria-expanded', String(sc.open));
+  if (!sc.layer) return;
+  const all = sc.pick.includes('ALL_SCOPES');
+  const ex = scopeExpand(sc.pick);
+  for (const c of Array.from(sc.layer.querySelectorAll<HTMLInputElement>('input[data-scope]'))) {
+    const k = c.dataset.scope!;
+    c.indeterminate = false;
+    if (k === 'ALL_SCOPES') { c.checked = all; c.disabled = false; continue; }
+    c.disabled = all; // "모든 속성"이면 아래는 켜진 채 흐림(VF-D32)
+    if (k === 'ALL_FILLS') {
+      const n = FILL_PARTS.filter((f) => ex.has(f)).length;
+      c.checked = all || n === FILL_PARTS.length;
+      c.indeterminate = !all && n > 0 && n < FILL_PARTS.length;
+    } else c.checked = all || ex.has(k);
+  }
+  const note = sc.layer.querySelector<HTMLElement>('.ed-snote');
+  if (note) note.hidden = !empty;
+}
+/** 상자 하나를 누름 — 바로 반영(VF-D34). 피그마 쓰기는 팝업 [저장]. */
+function edScopeToggle(k: string): void {
+  const e = ed;
+  const sc = e?.scope;
+  if (!e || !sc || e.saving) return;
+  const type = e.v.type as ResolvedType;
+  if (k === 'ALL_SCOPES') {
+    if (sc.pick.includes('ALL_SCOPES')) sc.pick = sc.mem ?? normScopes([...SCOPE_ORDER[type]], type); // 끄면 켜기 직전 상태(없으면 모두 켬)
+    else { sc.mem = [...sc.pick]; sc.pick = ['ALL_SCOPES']; }
+  } else if (!sc.pick.includes('ALL_SCOPES')) {
+    const ex = scopeExpand(sc.pick);
+    if (k === 'ALL_FILLS') {
+      const allOn = FILL_PARTS.every((f) => ex.has(f)); // 중간 상태면 모두 켬
+      for (const f of FILL_PARTS) { if (allOn) ex.delete(f); else ex.add(f); }
+    } else if (ex.has(k)) ex.delete(k);
+    else ex.add(k);
+    sc.pick = normScopes([...ex], type);
+  }
+  sc.err = null;
+  e.event = null;
+  edChrome();
+}
+/** 용도 층 열기 — 용도 칸 dd 안 position: fixed(창 위에 뜸 — 팝업 본문에 잘리지 않음). */
+function edOpenScopes(): void {
+  const e = ed;
+  const sc = e?.scope;
+  if (!e || !sc || e.saving || sc.open) return;
+  if (e.picker) edClosePicker(false); // 한 번에 하나만
+  const type = e.v.type as ResolvedType;
+  const L = document.createElement('div');
+  L.className = 'ed-picker ed-scopes';
+  L.id = 'edScopeLayer';
+  L.setAttribute('role', 'group');
+  L.setAttribute('aria-label', t('vm.dScopes'));
+  const body = document.createElement('div');
+  body.className = 'ed-sbody';
+  const addRow = (k: string, sub: boolean): void => {
+    const l = checkbox({ label: t(`scope.${k}`) });
+    l.classList.add('ed-srow');
+    if (sub) l.classList.add('sub');
+    const c = l.querySelector('input')!;
+    c.dataset.scope = k;
+    c.addEventListener('change', () => edScopeToggle(k));
+    body.appendChild(l);
+  };
+  addRow('ALL_SCOPES', false);
+  const sep = document.createElement('div');
+  sep.className = 'ed-ssep';
+  body.appendChild(sep);
+  for (const k of SCOPE_ORDER[type]) {
+    if (type === 'FLOAT' && k === 'TEXT_CONTENT') {
+      const h = document.createElement('div');
+      h.className = 'ed-shead';
+      h.textContent = t('scope.textHead');
+      body.appendChild(h);
+    }
+    addRow(k, (type === 'COLOR' && FILL_PARTS.includes(k)) || (type === 'FLOAT' && SCOPE_TEXT_GROUP.has(k)));
+  }
+  const note = document.createElement('div');
+  note.className = 'ed-snote';
+  const ni = icon('triangle-alert', 'sm');
+  ni.setAttribute('aria-hidden', 'true');
+  const nt = document.createElement('span');
+  nt.textContent = t('scope.emptyNote');
+  note.append(ni, nt);
+  note.hidden = true;
+  L.append(body, note);
+  sc.box.after(L); // DOM 순서 = 용도 칸 바로 뒤(Tab · 포커스 가둠 · Esc가 .modal 안 그대로)
+  sc.layer = L;
+  sc.open = true;
+  edScopeSync(e);
+  edPlaceScopes(sc);
+  // 칸이 움직이면 닫는다 — 본문 scroll(capture 없음: 층 목록 자체의 스크롤에는 안 닫힘)
+  const scroller = sc.dd.closest<HTMLElement>('.m-scroll');
+  if (scroller) {
+    const h = (): void => edCloseScopes('auto');
+    scroller.addEventListener('scroll', h);
+    sc.offScroll = () => scroller.removeEventListener('scroll', h);
+  }
+}
+/** 높이 · 방향 — 내용 높이 H(안내 줄 늘 포함) 기준 최대 min(H,280) · 최소 min(H,160), 창(뷰포트) 기준 여백 8. 열 때 한 번. */
+function edPlaceScopes(sc: EdScope): void {
+  const L = sc.layer;
+  if (!L) return;
+  const note = L.querySelector<HTMLElement>('.ed-snote');
+  const wasHidden = note?.hidden ?? true;
+  if (note) note.hidden = false;
+  L.style.maxHeight = 'none';
+  L.style.top = '0px';
+  L.style.bottom = 'auto';
+  const H = L.offsetHeight;
+  if (note) note.hidden = wasHidden;
+  const r = sc.box.getBoundingClientRect();
+  const max = Math.min(H, SCOPE_MAX);
+  const min = Math.min(H, SCOPE_MIN);
+  const below = window.innerHeight - 8 - (r.bottom + 2);
+  const above = r.top - 2 - 8;
+  let up = false;
+  let h = max;
+  if (below >= max) up = false;
+  else if (above >= max) up = true;
+  else { up = above > below; h = Math.max(min, Math.min(max, up ? above : below)); }
+  L.style.left = `${r.left}px`;
+  L.style.width = `${r.width}px`;
+  L.style.maxHeight = `${h}px`;
+  if (up) { L.style.top = 'auto'; L.style.bottom = `${window.innerHeight - r.top + 2}px`; }
+  else { L.style.top = `${r.bottom + 2}px`; L.style.bottom = 'auto'; }
+  L.classList.toggle('up', up);
+}
+/** 용도 층 닫기 — 'box' 포커스 용도 칸 · 'none' 그대로(바깥 누름 · focusout) · 'auto' 포커스가 층 안이었으면 칸으로(스크롤 · resize). */
+function edCloseScopes(focus: 'box' | 'none' | 'auto'): void {
+  const e = ed;
+  const sc = e?.scope;
+  if (!e || !sc?.open) return;
+  const inLayer = !!sc.layer && sc.layer.contains(document.activeElement);
+  sc.offScroll?.();
+  sc.offScroll = null;
+  sc.layer?.remove();
+  sc.layer = null;
+  sc.open = false;
+  edScopeSync(e);
+  if (focus === 'box' || (focus === 'auto' && inLayer)) sc.box.focus();
+}
+document.addEventListener('pointerdown', (ev) => {
+  const sc = ed?.scope;
+  if (!sc?.open) return;
+  const tg = ev.target as Node;
+  if (sc.dd.contains(tg)) return;
+  // 배경을 누르면 층만 닫고 팝업은 그대로(별칭 고르개와 같음).
+  if ((tg as HTMLElement).classList?.contains('modal-backdrop')) { ev.stopPropagation(); ev.preventDefault(); }
+  edCloseScopes('none');
+}, true);
+document.addEventListener('focusout', (ev) => {
+  const sc = ed?.scope;
+  if (!sc?.open) return;
+  const to = (ev as FocusEvent).relatedTarget as Node | null;
+  if (!to || !sc.dd.contains(ev.target as Node)) return;
+  if (!sc.dd.contains(to)) edCloseScopes('none');
+});
+window.addEventListener('resize', () => edCloseScopes('auto'));
 
 /* ---------- 상세에서 쓰는 작은 것들 · 이동 · 새 변수 · 복제 · 삭제(IA v4 §4.8 · §4.9) ---------- */
 type RowRef = { local: VarRow };
@@ -8179,17 +8438,17 @@ function edGoTarget(targetId: string): void {
   requestCloseModal('button');
   // 바로 닫혔으면 edCleanup이 이동을 했다. 확인 줄이 떴으면 [버리기] 뒤 edCleanup이, [계속 고치기]면 취소.
 }
-/** 변수 탭의 그 변수로 이동 + 상태 줄 [← 되돌리기](§4.8). */
+/** 변수 탭의 그 변수로 이동 + 그 줄 검은 테두리(§4.8 — V-F4 실기 뒤 Toast · 되돌리기 없음). */
 function varJump(id: string): void {
   const v = vmVars.find((x) => x.id === id);
   if (!v) { notify(t('list.libVar'), 'info'); return; }
   // 상세는 변수 탭에서만 열린다(§4.8).
-  const undo = { sel: sideSel, grp: grpFilter, query, scroll: window.scrollY, focusKey };
   showTab('variables');
   query = '';
   ($('varSearch') as HTMLInputElement).value = '';
   showVarCol(v);
   focusKey = `v:${v.id}`;
+  jumpedId = v.id; // 줄 테두리(다시 그려도 남게 — varRowEl)
   renderVarList();
   const item = gridItems().find((x) => x.dataset.key === focusKey);
   if (item) {
@@ -8198,24 +8457,20 @@ function varJump(id: string): void {
     item.scrollIntoView({ block: 'center' });
     item.focus({ preventScroll: true });
   }
-  notify(t('list.jumped', { name: v.name }), 'info', {
-    action: {
-      label: t('list.undo'),
-      run: () => {
-        if (activeTab !== 'variables') showTab('variables');
-        sideSel = undo.sel;
-        if (undo.sel?.kind === 'col') openOnlyCol(undo.sel.id); // 컬렉션이 바뀌므로 VF-P1
-        grpFilter = undo.grp;
-        query = undo.query;
-        ($('varSearch') as HTMLInputElement).value = query;
-        focusKey = undo.focusKey;
-        renderVarScreen();
-        window.scrollTo(0, undo.scroll);
-        gridItems().find((x) => x.dataset.key === focusKey)?.focus({ preventScroll: true });
-      },
-    },
-  });
 }
+/** [→]로 옮겨 간 줄 — 줄 전체 검은 테두리(§4.8 — Toast · 되돌리기 대신). 누르거나 포커스가 그 줄 밖으로 가면 지운다. */
+let jumpedId: string | null = null;
+function clearJumped(): void {
+  if (!jumpedId) return;
+  jumpedId = null;
+  for (const r of Array.from(document.querySelectorAll('.vf-r.jumped'))) r.classList.toggle('jumped', false);
+}
+document.addEventListener('pointerdown', () => clearJumped(), true);
+document.addEventListener('focusin', (ev) => {
+  if (!jumpedId) return;
+  const row = (ev.target as HTMLElement | null)?.closest?.<HTMLElement>('.vf-r');
+  if (row?.dataset.row !== jumpedId) clearJumped();
+});
 
 /* ---------- 무료와 Semantic 컬렉션(§4.9 · F2 · F9 · F10) ---------- */
 /** 플러그인 Semantic 컬렉션(F10 — `tier` 2 · `tierWhy.kind` 'owned'). 별칭 비율로 Semantic인 사용자 컬렉션은 아니다. */
