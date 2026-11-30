@@ -2878,17 +2878,21 @@ test('V-F1 editToCell — tableCell과 같은 반올림(Math.fround · 소수 �
   assert.deepEqual(editToCell({ kind: 'alias', targetId: 'g1' }, [{ id: 'g1', name: 'color/gray/950' }]), { kind: 'alias', aliasId: 'g1', aliasName: 'color/gray/950' });
 });
 
-test('V-F1 색 고르개 — hexToHsv · hsvToHex 왕복 · parseHexInput(6 · 3자리 · # 선택)', async () => {
+test('V-F1 색 고르개 — hexToHsv(소수) · hsvToHex 왕복이 RGB를 지킴 · parseHexInput(6 · 3 · 8자리 · # 선택)', async () => {
   const { hexToHsv, hsvToHex, parseHexInput } = await import('../dist/pure.mjs');
-  assert.deepEqual(hexToHsv('#FF0000'), { h: 0, s: 100, v: 100 });
-  assert.deepEqual(hexToHsv('#111111'), { h: 0, s: 0, v: 7 });
-  assert.deepEqual(hexToHsv('#2E90FA'), { h: 211, s: 82, v: 98 });
+  const r = (o) => ({ h: Math.round(o.h), s: Math.round(o.s), v: Math.round(o.v) });
+  assert.deepEqual(r(hexToHsv('#FF0000')), { h: 0, s: 100, v: 100 });
+  assert.deepEqual(r(hexToHsv('#2E90FA')), { h: 211, s: 82, v: 98 });
   assert.equal(hsvToHex(0, 100, 100), '#FF0000');
   assert.equal(hsvToHex(120, 100, 50), '#008000');
-  assert.equal(hsvToHex(0, 0, 100), '#FFFFFF');
-  for (const h of ['#000000', '#FFFFFF', '#808080', '#FF8800']) { const v = hexToHsv(h); assert.equal(hsvToHex(v.h, v.s, v.v), h, h); }
-  assert.equal(parseHexInput('2e90fa'), '#2E90FA');
-  assert.equal(parseHexInput('#abc'), '#AABBCC');
+  // 왕복(소수) — 반올림으로 RGB가 바뀌지 않는다(정수 반올림이면 #1A2B3C → #1A2C3D)
+  for (const h of ['#1A2B3C', '#000000', '#FFFFFF', '#808080', '#FF8800', '#111111', '#2E90FB', '#0E2F73']) { const v = hexToHsv(h); assert.equal(hsvToHex(v.h, v.s, v.v), h, h); }
+  let bad = 0;
+  for (let i = 0; i < 2000; i++) { const h = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0').toUpperCase(); const v = hexToHsv(h); if (hsvToHex(v.h, v.s, v.v) !== h) bad++; }
+  assert.equal(bad, 0, '무작위 2000개 왕복');
+  assert.deepEqual(parseHexInput('2e90fa'), { hex: '#2E90FA' });
+  assert.deepEqual(parseHexInput('#abc'), { hex: '#AABBCC' });
+  assert.deepEqual(parseHexInput('1111110D'), { hex: '#111111', alpha: 5 });
   assert.equal(parseHexInput('12345'), null);
   assert.equal(parseHexInput('zzzzzz'), null);
 });

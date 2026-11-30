@@ -709,16 +709,16 @@ export function tableValueText(c: VarCell | null | undefined): string {
 }
 
 /* ---------- 색 고르개(V-F1 VF-D12 — §4.6 "색 고르개") ---------- */
-/** "#RRGGBB" → HSV(h 0–360, s · v 0–100). */
+/** "#RRGGBB" → HSV(h 0–360, s · v 0–100) — **소수 그대로**(반올림은 표시에만 — 왕복해도 RGB가 바뀌지 않게, §4.6 V-F1 "창 상태"). */
 export function hexToHsv(hex: string): { h: number; s: number; v: number } {
   const n = parseInt(hex.replace('#', ''), 16);
   const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
   let h = 0;
   if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h = Math.round(h * 60);
+  h *= 60;
   if (h < 0) h += 360;
-  return { h, s: max ? Math.round((d / max) * 100) : 0, v: Math.round(max * 100) };
+  return { h, s: max ? (d / max) * 100 : 0, v: max * 100 };
 }
 /** HSV(h 0–360, s · v 0–100) → "#RRGGBB"(대문자). */
 export function hsvToHex(h: number, s: number, v: number): string {
@@ -727,10 +727,11 @@ export function hsvToHex(h: number, s: number, v: number): string {
   const to = (x: number): string => Math.round(x * 255).toString(16).padStart(2, '0');
   return `#${to(f(5))}${to(f(3))}${to(f(1))}`.toUpperCase();
 }
-/** Hex 칸 입력 — 6자리 또는 3자리 단축("#" 없어도 됨) → "#RRGGBB", 아니면 null. */
-export function parseHexInput(s: string): string | null {
+/** Hex 칸 입력 — "#" 선택, 6자리 · 3자리 단축 → { hex }, 8자리 → { hex: 앞 6자리, alpha: 뒤 2자리를 반올림한 % }. 아니면 null. */
+export function parseHexInput(s: string): { hex: string; alpha?: number } | null {
   const t = s.trim().replace(/^#/, '');
-  if (/^[0-9a-f]{6}$/i.test(t)) return `#${t.toUpperCase()}`;
-  if (/^[0-9a-f]{3}$/i.test(t)) return `#${t.split('').map((c) => c + c).join('').toUpperCase()}`;
+  if (/^[0-9a-f]{8}$/i.test(t)) return { hex: `#${t.slice(0, 6).toUpperCase()}`, alpha: Math.round((parseInt(t.slice(6), 16) / 255) * 100) };
+  if (/^[0-9a-f]{6}$/i.test(t)) return { hex: `#${t.toUpperCase()}` };
+  if (/^[0-9a-f]{3}$/i.test(t)) return { hex: `#${t.split('').map((c) => c + c).join('').toUpperCase()}` };
   return null;
 }
