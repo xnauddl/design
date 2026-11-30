@@ -355,11 +355,11 @@
             2. 그 색이 반대쪽 극단 — 기준이 어두우면 L ≥ 0.85, 밝으면 L < 0.35.
             3. 배경 종류가 있고, `chroma`이거나 기준색과 같은 쪽(기준 L < 0.5면 `dark`, 아니면 `light`).
             - 실기 파일(연결 전 원본 `163:1523` 기준 — 이미 붙은 결과 파일 `190:615`에서는 그대로 남는다, 12.8): 흰 글자 6개(배경 #3D5FDB · #5576EE · #E68E6C · #2EDCF3 — 모두 버튼 프레임 자신의 채움, 기준 글자색 #000) → 셋 다 맞아 `color/text/inverse`. 연회색 #F3F3F3 바 위 검정 선 아이콘(기준 아이콘색 #7A7A7A, L 0.58) → 1이 아니라 inverse 아님 → `color/icon/strong`. 밝은 회색 카드 위 흰 글자(기준 #000) → 3이 아니라 `subtle`.
-            - 판정 순서: default(기준색 자신) → inverse → brand(유채) → subtle · strong.
+            - 판정 순서: default(기준색 자신) → inverse → 상태(success · warning · danger · info — 12.13, SN-1부터) → brand(유채) → subtle · strong.
           - 같은 색이 어떤 자리에서는 inverse, 다른 자리에서는 아닐 수 있다(흰 글자: 어두운 버튼 위 → `inverse`, 밝은 카드 위 → `subtle`). 이름은 자리마다 정한다 — 밝기 함수의 입력은 (hex · 배경 종류 · 곳 수), 출력 키는 (hex, inverse 여부)이고 inverse 여부는 함수 안에서 정해진다. 기준색(default)은 지금처럼 쓰임 안 전체 곳 수(배경 종류와 무관하게 hex별 합)로 정한다.
           - 만들기도 같다 — 추출이 색 쓰임마다 배경 종류를 함께 모은다(`uses` 항목 `{ name, count, bg? }`, 같은 쓰임이라도 배경 종류가 다르면 따로 센다).
           - inverse가 아닌 무채색은 기준색보다 L이 크면 `subtle`, 작으면 `strong`. 같은 이름 후보가 여럿이면 12.5의 꼬리(`subtle` · `subtler` · `subtlest`, `strong` · `stronger` · `strongest`)로 나눈다.
-        - 유채색은 뜻(오류 · 성공)을 모르므로 모두 `brand` 계열이다(빨간 오류 글자도 `color/text/brand-red`가 될 수 있다 — 디자이너가 이름을 고치면 다음부터 순서 3으로 그 변수를 쓴다).
+        - 유채색은 뜻(오류 · 성공)을 모르므로 모두 `brand` 계열이다(빨간 오류 글자도 `color/text/brand-red`가 될 수 있다 — 디자이너가 이름을 고치면 다음부터 순서 3으로 그 변수를 쓴다). → **SN-1(2026-11-30)부터 색상 이름으로 상태를 짐작한다** — 12.13.
         - "역할이 있다"는 `color/{쓰임}/default` 변수가 있다는 뜻이다. 디자이너가 만든 `color/text/primary`만 있으면 기준색은 목록에서 정한다(그 변수는 같은 값이면 순서 3으로 붙는다).
       - **처리 순서(연결 · 자리 순서와 무관):** ① 순서 1(Component) · 순서 3(디자이너 변수)에 붙는 색 자리를 먼저 정한다. ② 남은 색 자리를 쓰임별로 모아(hex · 배경 종류 · 곳 수) 이 함수를 한 번 불러 이름을 정한다. ③ 그 이름의 가족(12.5)에 같은 값 · 맞는 용도의 Semantic이 있으면 그것을 쓴다(순서 2). ④ 나머지는 순서 4로 그 이름의 새 역할. 만들기는 ①이 없고(레이어에 붙이지 않음) 선택의 색 쓰임 전체로 ②~④를 한다.
     - **12.5 이름 꼬리 · 이미 있는 이름 (2026-11-11 사용자 결정 — QA #4 관찰 "`brand-2 · -3 · -4`는 뜻을 못 읽는다").** 12.3 · 12.4가 정한 번호 없는 이름을 **기본 이름**이라 한다. 기본 이름 하나에 값이 둘 이상이면 전에는 `-2` · `-3`을 붙였다. 이제 **뜻이 읽히는 꼬리**를 먼저 쓰고, 꼬리가 모자랄 때만 `-n`을 쓴다. 사용자 결정: 색은 "색 이름 + 단계 말", 숫자는 "크기 말".
@@ -373,6 +373,7 @@
         | 유채색 `chroma` | `color/{쓰임}/brand` | `-{계열}`(red · orange · yellow · green · teal · blue · indigo · purple · pink — `colorName.ts` `classifyColor`의 `family`), 밝기 꼬리 `-subtle` · `-subtler` · `-subtlest` · `-strong` · `-stronger` · `-strongest`, 둘을 이은 `-{계열}-{밝기}` | hex. 기준 = 기본 이름 값, 계열마다 계열 기준(아래) |
         | 사다리 `ladder` | `color/{쓰임}/subtle` · `color/{쓰임}/strong` | 마지막 마디 `subtle` · `subtler` · `subtlest`(또는 `strong` · `stronger` · `strongest`) | hex. 기준 = 12.4 기준색(default) |
         | 반대 `inverse` | `color/{쓰임}/inverse` | 밝기 꼬리(유채색과 같은 6개) | hex. 기준 = 기본 이름 값 |
+        | 상태 `status` | `color/{쓰임}/success` · `warning` · `danger` · `info`(12.13) | 밝기 꼬리(유채색과 같은 6개) — inverse와 같은 규칙 | hex. 기준 = 기본 이름 값 |
         | 기본 `default` | `color/{쓰임}/default` | 없음(12.4가 기준색 하나만 default로 정한다) | — |
 
         - 모든 색 종류에 투명도 단계 꼬리(`-subtle` · `-subtler` · `-subtlest` · `-strong` · `-stronger` · `-strongest`, 아래)가 붙을 수 있다 — 같은 색의 투명도만 다른 값을 가른다. Semantic 이름에는 `-a{%}`를 쓰지 않는다(Global은 `-a{%}` 그대로 — 12.11).
@@ -525,6 +526,29 @@
         - 다시 실행: 전에 `container`로 지은 오토레이아웃 노드는 이름 정리를 다시 하면 `stack-x` · `stack-y`로 바뀌는 줄로 미리보기에 나온다(구조 폴백 이름은 다시 지을 수 있는 이름 — `rename.ts` `STRUCT_FALLBACK_NAMES`).
       - **N-D7 다른 것은 그대로:** 이미 있는 변수 · 스타일 이름은 옮기지 않는다. Global 이름(12.11) · 색 꼬리(12.5 유채색 · 사다리 · 투명도 단계) · 붙이는 순서(12.2 — 알약 값만 N-D5)는 그대로다. 화면은 바뀌지 않는다 — 만들기 · 연결 결과의 이름과 개수만 달라진다. 예외: 텍스트 스타일 이름 다시 짓기 결과 문구 조각 하나(N-D2a "옮기지 못했어요"). (→ 2026-11-24 SC-D15로 없앰 — 그 문구는 기능과 함께 지움)
       - **기대 효과(추정 — 구현 때 QA 5 입력으로 다시 셈, 부록 A.21):** 간격 역할 44 → 10~15, 글자 크기 역할 27 → 8~10, `container` 51 → 오토레이아웃 아닌 묶음만.
+    - **12.13 상태 이름 자동 (SN-1 — 2026-11-30 사용자 결정 SN-D1–SN-D5).** 계기: 실기 파일(node 122-1991 알림 Toast)의 성공 · 경고 · 오류 배경이 `color/background/strong` · `stronger` · `strongest-3`처럼 밝기 순서 이름이 됐다. 셋 다 색기가 옅어(OKLCH C 0.012–0.016 < `LOW_CHROMA` 0.03) 무채색 사다리로 판정됐기 때문이다. 이제 색상 이름으로 상태를 짐작해 `success` · `warning` · `danger` · `info`를 붙인다. 12.4 · 12.5 중 이 절과 다른 것은 이 절을 따른다.
+      - **SN-D1 쓰임:** `background` · `text` · `icon` · `border`. `shadow`는 상태를 붙이지 않는다(지금 그대로).
+      - **SN-D2 · SN-D3 상태 판정(`statusOf(hex, brandHue)`):** 밝기와 상관없이 OKLCH C ≥ **0.008**(DK-D21의 회색 경계와 같음)이고 색상 이름(`colorName.ts` `hueName(h)`)이
+        | 색상 이름 | 상태 |
+        |---|---|
+        | red | `danger` |
+        | orange · yellow | `warning` |
+        | green · teal | `success` |
+        | blue | `info` |
+        | indigo · purple · pink | 없음(지금처럼 brand · 사다리) |
+        - 옅은 배경만이 아니라 짙은 색(버튼 배경 · 글자 · 아이콘)도 같은 판정이다 — 예: 짙은 초록 글자 #1A3D2D → `color/text/success`.
+      - **SN-D4 브랜드 계열은 상태가 아니다:** 쓰임마다 **브랜드 색상 이름**(`brandHue`)을 정한다 — 파일에 `color/{쓰임}/brand`가 있으면 그 값(여럿이면 13.5 순서 첫 값)의 색상 이름, 없으면 그 쓰임의 색 목록에서 C ≥ `LOW_CHROMA`(0.03)인 색 중 곳 수(hex별 합)가 가장 많은 색(같으면 hex 순)의 색상 이름, 그런 색이 없으면 브랜드 없음. 색상 이름이 `brandHue`와 같은 색은 상태가 아니다 — C ≥ 0.03이면 지금처럼 brand 계열, 그보다 옅으면 지금처럼 사다리(subtle · strong). 예: 이 파일 배경은 #2E90FA(blue, C 0.18)가 브랜드라 파랑은 `info`가 아니다.
+        - 한계(받아들임): 브랜드는 그 쓰임 안에서만 본다 — 선택에 빨간 오류 버튼(C ≥ 0.03)만 있고 다른 유채색이 없으면 그 빨강이 브랜드가 되어 `brand`다(디자이너가 이름을 고치면 다음부터 순서 3으로 그 변수를 쓴다 — 12.4).
+      - **판정 자리(`colorRoleBases`):** 판정 순서 default → inverse → **상태** → brand → subtle · strong(12.4). 기준색(default) · inverse 판정은 그대로다 — 흰 글자가 초록 버튼 위면 지금처럼 `inverse`. 기준색 고르기(`colorRoleRef` — 12.12 N-D4 "불투명 무채색 중 가장 밝은 · 진한 색")의 무채색 후보에서 **상태 색을 뺀다**(옅은 민트가 흰색 없는 선택에서 `background/default`가 되지 않게). 파일에 `color/{쓰임}/default`가 있으면 지금처럼 그 색이 기준이다(상태 색이어도).
+      - **이름(12.5 종류 `status`):** 기본 이름 `color/{쓰임}/{상태}`. 꼬리는 inverse와 같은 규칙 — 기준 = 이미 있는 그 이름 변수의 값, 없으면 그 상태 새 값 중 곳 수 첫 값(같으면 hex 순). 나머지는 기준과 L을 견주어 밝으면 `-subtle` · `-subtler` · `-subtlest`, 어두우면(L이 같아도) `-strong` · `-stronger` · `-strongest`(가까운 순), 같은 hex · 다른 투명도는 투명도 단계 꼬리, 모자라면 마지막 후보 + `-n`. orange · yellow처럼 두 색상 이름이 한 상태(`warning`)로 모이면 한 기본 이름 안에서 밝기 꼬리로 나뉜다. 가족(`familyRe` — 재사용 · 차지 판정)도 inverse와 같은 모양이다. 예: 짙은 초록 버튼 #16A34A(10곳) · 옅은 민트 #EFF8F3(4곳) → `color/background/success`(#16A34A) · `success-subtle`(#EFF8F3).
+      - **연결(찾기)도 같다:** 연결의 새 역할 이름도 같은 `colorRoleBases`라 상태 이름을 받는다. **옮기는 동안의 옛 이름:** 연결 순서 2(12.2)는 상태 기본 이름의 가족 밖이라도, 같은 쓰임의 옛 플러그인 이름(사다리 `subtle` · `strong` 가족 · `brand` 가족 — 아래 "옮길 대상")이고 같은 값 · 맞는 용도인 플러그인 역할을 후보로 받는다(이름은 바꾸지 않는다 — 연결은 이름을 바꾸지 않음, 아래 SN-D5). 같은 값 변수가 둘 생기지 않게. 만들기 화면 Semantic 수 r(`aliasCovers`)도 이 옛 이름 역할은 "옮길 대상"으로 셀 때만 본다(아래).
+      - **SN-D5 이미 있는 변수 — 다음 [변수 만들기] 때 새 이름으로 옮김:** 만들기(`createUsageRoles`)에서 상태 요청 하나의 최종 이름(`assignNames`)이 **새 이름**일 때, 아래 "옮길 대상"이 있으면 새 변수를 만들지 않고 그 변수의 이름을 최종 이름으로 바꾼다(변수 id가 그대로라 레이어 연결 · Dark 값 · 별칭이 그대로다, 같은 ⌘Z 묶음). 최종 이름이 재사용(같은 값 · 맞는 용도의 상태 가족 변수가 이미 있음)이면 옮기지 않는다(옛 이름 변수는 그대로 남는다).
+        - **옮길 대상:** 플러그인 Semantic 컬렉션(13.2)의 변수 중 ① 플러그인이 만든 역할(`dsl.autoRole` = 1) ② 직접 만든 변수가 아님(`dsl.manual` 없음 — §4.9) ③ **플러그인이 붙인 이름 그대로** — 새 표시 `dsl.autoName`(플러그인이 이름을 지을 때 · 옮길 때 그 이름을 적는다 — 만들기 · 연결의 새 역할 모두)이 있으면 지금 이름과 같아야 하고, 없으면(이 PR 전에 만든 변수) 이름이 ④의 옛 이름 꼴이면 그대로로 본다 ④ 이름이 같은 쓰임의 옛 이름 꼴 — `color/{쓰임}/`의 사다리 가족(`subtle` · `subtler` · `subtlest` · `strong` · `stronger` · `strongest` + 투명도 단계 · `-n`) 또는 brand 가족(`brand` · `brand-{계열}` · 밝기 꼬리 · 투명도 단계 · `-n`). `default` · `inverse` 가족은 옮기지 않는다 ⑤ 같은 값(색 값 키 — 투명도 포함) ⑥ 용도가 그 상태 기본 이름의 용도(`scopeForSemanticRole`)를 모두 덮거나 `ALL_SCOPES` ⑦ 거울(12.7)이 아님. 여럿이면 가족 순서(12.5 — 사다리 → brand, 그 안은 기본 → 꼬리 이름 순 → `-n` 작은 순) 첫 번째. 한 변수는 한 번만 옮긴다.
+        - 이름은 옮기기 전 파일 이름으로 정한다 — 같은 실행에서 옛 이름이 비어도 다른 요청의 이름을 다시 짓지 않는다(다음 실행부터 반영).
+        - 이 실행의 선택에 그 색이 없으면 옮기지 않는다(그 색을 쓰는 선택으로 [변수 만들기]를 할 때 옮김). 연결 · 다크 · 역할 매핑은 옮기지 않는다.
+        - 만들기 화면 수: 옮긴 역할은 새로 만든 역할 수 r · 결과 "역할 {n}개"에 세지 않는다. Semantic 탭 줄(`rowsOut`)에도 넣지 않는다. 화면 문구 · 모습은 바뀌지 않는다.
+      - **이 파일의 기대(2026-11-30 node 122-1991 값으로 셈 — 실기에서 확인):** 배경 브랜드 = blue(#2E90FA). #EFF8F3(green, C 0.0116) → `color/background/success`, #F8F2E9(orange, C 0.0136) → `warning`, #FBECEC(red, C 0.0163) → `danger`. #F1F1F1 · #ECECEC 등 회색(C 0)은 지금처럼 사다리. 다음 [변수 만들기]에서 지금의 `color/background/strong` · `stronger` · `strongest-3`이 각각 `success` · `warning` · `danger`로 이름이 바뀐다(연결은 그대로).
+      - **다른 것은 그대로:** Dark 목표(13.7)는 값으로 정하므로 이름이 바뀌어도 같다(`isBrandRoleName`은 brand · primary만 보므로 상태 이름은 brand가 아님 — 지금과 같음). Global 이름(12.11) · 숫자 이름 · 텍스트 스타일 · 무료 규칙(무료는 Semantic을 만들지 않음)은 그대로다.
 13. **플러그인 컬렉션과 사용자 컬렉션 (2026-11-06 사용자 결정, #124 다음 PR).** 플러그인이 자동으로 만드는 변수는 플러그인 컬렉션에만 넣고, 사용자 컬렉션의 변수는 고치지 않되 찾아 쓴다.
     - **13.1 두 종류.**
       - **플러그인 컬렉션:** 플러그인이 변수를 만들고 · 값을 바꾸고 · 지우고 · 모드를 더하는 곳. Global 역할 하나, Semantic 역할 하나. Component 역할의 플러그인 컬렉션은 없다.
@@ -2908,3 +2932,12 @@
 - [x] 실기 2회차(2026-11-30): text/default → 회색 `gray/50-2` #F1F1F1 · 나머지 그대로 · 다시 누르면 "모두 되어 있어요" — 병합.
 - [x] 실기 확인(사용자, 피그마): 이 파일(DSL 변수 목록)에서 Semantic Dark 모드와 D-T2 구현이 만든 스텝(2026-11-30 파일에서 읽음 — Semantic Light가 가리키지 않는 Global 14개: `color/blue/50 · 100 · 200 · 300 · 500 · 600 · 700 · 800 · 950` · `color/gray/200 · 300 · 500 · 700 · 900`)을 지우고 [다크 만들기] → 알림 배경 셋(성공 · 오류 · 경고)은 색기 있는 서로 다른 짙은 색 · 정보는 회색 · 본문/보조 글자 · 테두리가 구분됨 · brand ≈ #002B80 · brand-subtle 그대로 · Global 회색 스텝이 일반 곡선(50 ≈ #FAFAFA … 950 ≈ #0A0A0A — 이미 있는 스텝은 그대로) · 다시 누르면 "모두 되어 있어요"(Global · Dark가 바뀌지 않음).
 
+## A.32 상태 이름 자동 SN-1 (2026-11-30 사용자 결정 SN-D1–SN-D5 — §2.12 12.13 · 12.4 판정 순서 · 12.5 종류 `status`)
+
+- [ ] `usageRoles.ts`: `statusOf(hex, brandHue)` · `brandHueOf(colors, existingBrandHex)` · `colorRoleBases` 판정 순서에 상태(shadow 제외) · `colorRoleRef` 무채색 후보에서 상태 색 뺌 · `nameKindOf` 종류 `status` · `familyRe` · `assignNames`(inverse와 같은 꼬리) · 옛 이름 꼴 판정 `legacyStatusRe(use)`
+- [ ] `variables.ts` `colorBasesOf` · `bind.ts`: 파일의 `color/{쓰임}/brand` 값을 `colorRoleBases` · `colorRoleRef`에 넘김
+- [ ] `variables.ts` `createUsageRoles`: 옮길 대상 찾기 → 새 이름이면 이름 바꾸기(만들지 않음 · r · `rowsOut`에 안 셈) · 새 역할 · 옮긴 역할에 `dsl.autoName`
+- [ ] `bind.ts`: 새 역할에 `dsl.autoName` · `sameValue.ts` `pickCandidate` 순서 2 — 상태 기본 이름이면 옛 이름 꼴 플러그인 역할도 후보
+- [ ] 단위 테스트: 표의 색상 이름별 상태 · C 0.008 경계 · 브랜드 색상 이름 제외(파일 brand 값 · 곳 수 첫 유채색 · 없음) · shadow 제외 · 짙은 색 · inverse 먼저 · 기준색 후보에서 상태 색 뺌 · 꼬리(`success-subtle` · 투명도 · `-n`) · warning에 orange + yellow · 옮길 대상 ①–⑦(autoName 다름 · manual · default · 다른 쓰임 · 다른 값 · 용도 · 여럿) · 이 파일 예 세 값
+- [ ] 검사 4개
+- [ ] 실기(사용자, 피그마): node 122-1991 선택으로 [변수 만들기] → `background/strong` · `stronger` · `strongest-3`이 `success` · `warning` · `danger`로 바뀌고 레이어 연결 · Dark 값 그대로
