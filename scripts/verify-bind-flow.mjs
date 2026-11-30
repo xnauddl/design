@@ -2319,8 +2319,9 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   await pBusy.close();
   // 별칭 비율로 Semantic인 사용자 컬렉션 — 잠그지 않고 ②에서 건너뛰지 않는다(F10)
   const p3 = await varsPage([COLS[1], RATIO, COLS[0]], [...VARS, ...UVARS]);
+  await p3.click('#varSide [data-key="side:col:u"]'); // V-F2 VF-D23 — 보고 있는 컬렉션
   await openNew(p3);
-  check('24 별칭 비율 Semantic 사용자 컬렉션 — 기본 컬렉션 ②에서 건너뛰지 않음 · 잠금 없음', (await p3.textContent('.modal dd.ed-plain')).endsWith('Tokens') && !(await p3.$('.modal .ed-alert.paid:not([hidden])')), await p3.textContent('.modal dd.ed-plain'));
+  check('24 별칭 비율 Semantic 사용자 컬렉션(보고 있음) — 잠금 없음(F10)', (await p3.textContent('.modal dd.ed-plain')).endsWith('Tokens') && !(await p3.$('.modal .ed-alert.paid:not([hidden])')), await p3.textContent('.modal dd.ed-plain'));
   await p3.keyboard.press('Escape');
   await p3.click('#varSide [data-key="side:col:u"]');
   await rightClick(p3, '.vf-n[data-id="u1"]');
