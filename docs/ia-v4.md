@@ -3654,12 +3654,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.50 변수 탭 Figma화 V-F2 — 확대 / 축소 · 하단 [＋ 변수 만들기] · [＋] 메뉴 없앰 (2026-11-30 사용자 결정 VF-D16–VF-D20 · §4.6 "변수 탭 — V-F2")
 
-- [ ] 크기: `uiSize.ts` `large` 880 × 720(머리 주석 · `normalizeUiSize` 설명의 "예전 'large' → 기본" 고침) · `messages.ts` `SET_UI_SIZE` · `UI_SIZE` 타입에 'large' · 단위 검사(크기 · 정규화 — 지금 없음, 새로)
-- [ ] 탭 줄 [확대] `#btnUiSize`([⚙] 앞) · 아이콘 `maximize-2` · `minimize-2`(gen-icons — design-system §6.6 아이콘 수 · 출처 목록) · i18n `ui.enlarge` · `ui.shrink` · 최소화하면 풀림 · `UI_SIZE` 경합은 플러그인 따름
-- [ ] 큰 창: 변수 탭 목록만 폭 전체 · 사이드바 160 · 경계선 x 159(`--vs-w` — `RUNTIME` · design-system §2.3) · 다른 탭 · 화면 최대 560 가운데(`margin-inline: auto`) · Toast 최대 536 가운데
-- [ ] 하단 [＋ 변수 만들기] `#btnCreateVar`(오른쪽 표 영역 창 바닥까지 채움 · 맨 아래 고정 · 40 · 위 1px 선 · 깔릴 때만 그림자 · 마지막 줄 안 가림 · 카드 아님) · i18n `list.createVar` · `openNewVar` · 팝업 닫힘 포커스 · Toast 위(`visibleFoot`)
-- [ ] [＋] 메뉴 없앰: `#btnAddVar` · `openAddMenu` · i18n `list.addTip` · `list.addNew` · `list.addFromSel` · `list.addDark` · `list.addTextStyles` 뺌
-- [ ] verify(확대 ↔ 축소 메시지 · 최소화 뒤 560 · 큰 창 선택 탭 560 가운데 · 변수 탭 폭 전체 · 하단 단추 자리 · 새 변수 팝업 · 포커스 · [＋] 없음 — 옛 `#btnAddVar` 검사 바꿈: 새 변수 열기(323 · 1583 · 2121 · 2582 · 3924 근처)는 하단 단추로, 다크 · 텍스트 스타일 입구 검사는 선택을 둔 만들기 화면 › 값을 직접 고르기로 · 24×24 아이콘 단추 목록의 `btnAddVar` → `btnUiSize` · 칸 편집 창이 열렸을 때 [확대] 첫 누름은 먹음) · design-system(런타임 변수 · 아래 고정 줄) · ROADMAP
-- [ ] 이름 열 끌기(VF-D21): `.vf-grip`(머리 이름 칸 안쪽 오른쪽 8 · 포인터 전용 · `aria-hidden` · 키보드 조절 없음) · `tableColWidths(w, modes, nameW?)`(최소 80 · 최대 목록 폭 − 88) · 모든 표 같은 폭 · 기억 안 함 · 포인터 붙잡기 · 잃으면 마지막 폭 · 단위 검사 · verify(끌기 · 범위 · 칸 편집 창 열림 때 첫 누름 · 끌기 뒤 클릭 없음 · Tab 정지점 아님)
-- [ ] 꼬리 이름 연결(VF-D22): `applyVar.ts` `propsFor`(간격 · 반경 · 크기 · 선 두께 — 말 또는 말 + `-꼬리`, 가장 긴 말 먼저) · 단위 검사(`padding-bottom-xl` · `padding-bottom-2` · `padding-x-lg` · `padding-xl` · `padding-xs` · `radius/top-left` · `radius/top-left-lg` · `radius-top-left-lg` · `width-lg` · `stroke-width/top` · `stroke-width/top-sm` · `stroke-width-top-sm`)
-- [ ] 4검사 · `dist/` · 스크린샷 대조 · 실기 확인(사용자 — 창 720 높이가 작은 화면에서 잘리는지 포함)
+- [x] 크기: `uiSize.ts` `large` 880 × 720(머리 주석 · `normalizeUiSize` 설명의 "예전 'large' → 기본" 고침) · `messages.ts` `SET_UI_SIZE` · `UI_SIZE` 타입에 'large' · 단위 검사(크기 · 정규화 — 지금 없음, 새로)
+- [x] 탭 줄 [확대] `#btnUiSize`([⚙] 앞) · 아이콘 `maximize-2` · `minimize-2`(gen-icons — design-system §6.6 아이콘 수 · 출처 목록) · i18n `ui.enlarge` · `ui.shrink` · 최소화하면 풀림 · `UI_SIZE` 경합은 플러그인 따름
+- [x] 큰 창: 변수 탭 목록만 폭 전체 · 사이드바 160 · 경계선 x 159(`--vs-w` — `RUNTIME` · design-system §2.3) · 다른 탭 · 화면 최대 560 가운데(`margin-inline: auto`) · Toast 최대 536 가운데
+- [x] 하단 [＋ 변수 만들기] `#btnCreateVar`(오른쪽 표 영역 창 바닥까지 채움 · 맨 아래 고정 · 40 · 위 1px 선 · 깔릴 때만 그림자 · 마지막 줄 안 가림 · 카드 아님) · i18n `list.createVar` · `openNewVar` · 팝업 닫힘 포커스 · Toast 위(`visibleFoot`)
+- [x] [＋] 메뉴 없앰: `#btnAddVar` · `openAddMenu` · i18n `list.addTip` · `list.addNew` · `list.addFromSel` · `list.addDark` · `list.addTextStyles` 뺌
+- [x] verify(확대 ↔ 축소 메시지 · 최소화 뒤 560 · 큰 창 선택 탭 560 가운데 · 변수 탭 폭 전체 · 하단 단추 자리 · 새 변수 팝업 · 포커스 · [＋] 없음 — 옛 `#btnAddVar` 검사 바꿈: 새 변수 열기(323 · 1583 · 2121 · 2582 · 3924 근처)는 하단 단추로, 다크 · 텍스트 스타일 입구 검사는 선택을 둔 만들기 화면 › 값을 직접 고르기로 · 24×24 아이콘 단추 목록의 `btnAddVar` → `btnUiSize` · 칸 편집 창이 열렸을 때 [확대] 첫 누름은 먹음) · design-system(런타임 변수 · 아래 고정 줄) · ROADMAP
+- [x] 이름 열 끌기(VF-D21): `.vf-grip`(머리 이름 칸 안쪽 오른쪽 8 · 포인터 전용 · `aria-hidden` · 키보드 조절 없음) · `tableColWidths(w, modes, nameW?)`(최소 80 · 최대 목록 폭 − 88) · 모든 표 같은 폭 · 기억 안 함 · 포인터 붙잡기 · 잃으면 마지막 폭 · 단위 검사 · verify(끌기 · 범위 · 칸 편집 창 열림 때 첫 누름 · 끌기 뒤 클릭 없음 · Tab 정지점 아님)
+- [x] 꼬리 이름 연결(VF-D22): `applyVar.ts` `propsFor`(간격 · 반경 · 크기 · 선 두께 — 말 또는 말 + `-꼬리`, 가장 긴 말 먼저) · 단위 검사(`padding-bottom-xl` · `padding-bottom-2` · `padding-x-lg` · `padding-xl` · `padding-xs` · `radius/top-left` · `radius/top-left-lg` · `radius-top-left-lg` · `width-lg` · `stroke-width/top` · `stroke-width/top-sm` · `stroke-width-top-sm`)
+- [ ] 4검사 · `dist/` · 스크린샷 대조(tsc · test 731 · i18n · verify 832 통과 — 2026-11-30) · 실기 확인(사용자 — 창 720 높이가 작은 화면에서 잘리는지 포함)
