@@ -481,6 +481,8 @@ export interface AliasCandidateGroup {
   collection: VarCollection;
   /** 경로 머리("G Global › gray"). */
   label: string;
+  /** 경로만(V-F3 VF-D25 — 고르개 머리 글). 이름에 "/"가 없는 묶음은 빈 글(머리는 컬렉션 이름). */
+  path: string;
   rows: VarRow[];
 }
 export interface AliasCandidates {
@@ -507,7 +509,7 @@ export function aliasCandidates(self: VarRow, cols: readonly VarCollection[], va
       const rows = vars.filter((v) =>
         v.collectionId === side.collection.id && groupKey(v.collectionId, v.name) === g.key &&
         v.id !== self.id && v.type === self.type && matchesQuery(v.name, query) && !reaches(v.id, self.id, vars));
-      if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} › ${g.label}`, rows });
+      if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} › ${g.label}`, path: g.path, rows });
     }
   }
   if (tier === 1) {

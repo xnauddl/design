@@ -6760,6 +6760,20 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
   search.placeholder = t('edit.pickSearch');
   search.setAttribute('aria-label', t('edit.pickSearch'));
   search.value = pk.query;
+  // 검색 줄(V-F3 VF-D27) — 40 · 앞 🔍 · 검색어가 있으면 [✕](비우고 검색 칸에 포커스)
+  const srow = document.createElement('div');
+  srow.className = 'ed-psrow';
+  const sIc = icon('search', 'md');
+  sIc.setAttribute('aria-hidden', 'true');
+  const sClear = document.createElement('button');
+  sClear.type = 'button';
+  sClear.className = 'ds-btn ds-icbtn ds-btn--ghost ds-btn--sm ed-pclear';
+  sClear.setAttribute('aria-label', t('list.searchClear'));
+  sClear.title = t('list.searchClear');
+  sClear.appendChild(icon('x', 'sm'));
+  sClear.hidden = !pk.query;
+  sClear.addEventListener('click', () => { search.value = ''; pk.query = ''; sClear.hidden = true; render(); search.focus(); });
+  srow.append(sIc, search, sClear);
   const body = document.createElement('div');
   body.className = 'ed-pbody';
   const lb = document.createElement('div');
@@ -6793,11 +6807,20 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     return o;
   };
   const curId = f.mode === 'alias' ? f.aliasId : null;
-  const valHtml = (id: string): string => {
+  /** 후보 줄 안쪽(V-F3 VF-D25 · VF-D26) — [종류 상자 / 색 둥근 네모] + 이름 + (태그) + 값(오른쪽, 색은 Hex). */
+  const rowHtml = (id: string, name: string, tag = ''): string => {
     const r = ctx.resolveAlias(id);
-    if (!r) return '';
-    if (r.kind === 'color') return swatchHtml(r.hex);
-    return `<span class="ed-ov">${escapeHtml(r.text)}</span>`;
+    let lead: string;
+    if (e.v.type === 'COLOR') {
+      const c = r && r.kind === 'color' ? r : null;
+      const pct = c?.alpha != null ? alphaPct(c.alpha) : 100;
+      // 투명하면 왼쪽 반은 불투명 · 오른쪽 반은 바둑판 위 그 색(Figma처럼)
+      lead = !c ? '<span class="ed-osq"></span>'
+        : pct < 100 ? `<span class="ed-osq ck"><i class="l" style="background:${escapeHtml(c.hex)}"></i><i class="r" style="background:${escapeHtml(c.hex)};opacity:${c.alpha}"></i></span>`
+        : `<span class="ed-osq" style="background:${escapeHtml(c.hex)}"></span>`;
+    } else lead = typeBox(e.v.type).outerHTML;
+    const val = r ? tableValueText(r) : '';
+    return `${lead}<span class="ed-onm">${escapeHtml(name)}</span>${tag}${val ? `<span class="ed-oval">${escapeHtml(val)}</span>` : ''}`;
   };
   const render = (): void => {
     clearMount(lb);
@@ -6818,27 +6841,50 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     const note = (text: string): void => { const d = document.createElement('div'); d.className = 'ed-pnote'; d.textContent = text; notes.appendChild(d); };
     if (curId && !inRules) {
       const tg = edTarget(f, curId);
-      lb.appendChild(option('', `${escapeHtml(tg.name)}${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ''}<span class="ck">✓</span>`, tg.name, null, true));
+      lb.appendChild(option('', `${e.v.type === 'COLOR' ? '<span class="ed-osq"></span>' : typeBox(e.v.type).outerHTML}<span class="ed-onm">${escapeHtml(tg.name)}</span>${tg.remote ? ' <span class="lib-tag ds-badge ds-badge--outline">LIB</span>' : ''}`, tg.name, null, true));
     }
     let hidden = 0;
     {
       const cands = aliasCandidates(e.v, vmCols, vmVars, q);
       let shown = 0;
-      for (const g of cands.groups) {
-        const rows = g.rows.filter((r) => {
-          const fit = scopeFits(pk.selfScopes, r.scopes);
-          if (!fit) hidden++;
-          return fit || pk.other;
-        });
-        if (!rows.length) continue;
+      // 보이는 묶음(용도 거르기 뒤) — 같은 머리(경로 + 배지)가 둘 이상이면 그 머리에만 " · {컬렉션}"(V-F3 VF-D25)
+      const vis = cands.groups.map((g) => ({ g, rows: g.rows.filter((r) => {
+        const fit = scopeFits(pk.selfScopes, r.scopes);
+        if (!fit) hidden++;
+        return fit || pk.other;
+      }) })).filter((x) => x.rows.length);
+      const headKey = (g: (typeof cands.groups)[number]): string => `${g.path || g.collection.name}|${tierBadge(g.collection)}`;
+      const headCount = new Map<string, number>();
+      for (const x of vis) headCount.set(headKey(x.g), (headCount.get(headKey(x.g)) ?? 0) + 1);
+      for (const { g, rows } of vis) {
         const h = document.createElement('div');
         h.className = 'ed-phead';
         h.setAttribute('role', 'presentation');
-        h.textContent = g.label;
+        const path = g.path || g.collection.name;
+        h.title = `${g.collection.name} › ${path}`;
+        const pt = document.createElement('span');
+        pt.className = 'ed-phpath';
+        pt.textContent = path;
+        h.appendChild(pt);
+        const badge = tierBadge(g.collection);
+        if (badge && g.collection.tier > 0) {
+          const b = document.createElement('span');
+          b.className = 'ed-phbadge';
+          b.textContent = badge;
+          h.appendChild(b);
+        }
+        if ((headCount.get(headKey(g)) ?? 0) > 1) {
+          const cn = document.createElement('span');
+          cn.className = 'ed-phcol';
+          cn.textContent = ` · ${g.collection.name}`;
+          h.appendChild(cn);
+        }
         lb.appendChild(h);
         for (const r of rows) {
           const other = !scopeFits(pk.selfScopes, r.scopes);
-          lb.appendChild(option('', `${valHtml(r.id)}${escapeHtml(leafName(r.name))}${other ? ` <span class="ed-ptag">${escapeHtml(t('edit.pickOtherScope'))}</span>` : ''}${r.id === curId ? '<span class="ck">✓</span>' : ''}`, r.name, () => ctx.pick(r.id), r.id === curId));
+          const tag = other ? `<span class="ed-ptag">${escapeHtml(t('edit.pickOtherScope'))}</span>` : '';
+          const o = option('', rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
+          lb.appendChild(o);
           shown++;
         }
       }
@@ -6865,7 +6911,9 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
   link.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowUp') { ev.preventDefault(); opts[opts.length - 1]?.focus(); } });
   search.addEventListener('input', () => {
     pk.query = search.value;
+    sClear.hidden = !pk.query;
     render();
+    requestAnimationFrame(() => tipCutValues(lb));
   });
   search.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowDown') { ev.preventDefault(); opts[0]?.focus(); }
@@ -6878,12 +6926,21 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     ctx.close(true);
   });
   render();
-  el.append(search, body, link);
+  el.append(srow, body, link);
+  // 값이 잘린 줄은 툴팁에 값을 덧붙인다(V-F3 — 값 최대 45%). 그린 뒤 한 번 잰다.
+  requestAnimationFrame(() => tipCutValues(lb));
   return el;
 }
+/** 값이 말줄임된 후보 줄 — 툴팁 "{경로} · {값}". */
+function tipCutValues(lb: HTMLElement): void {
+  for (const v of Array.from(lb.querySelectorAll<HTMLElement>('.ed-oval'))) {
+    const o = v.closest<HTMLElement>('.ed-opt');
+    if (o && v.scrollWidth > v.clientWidth + 1 && !o.title.endsWith(` · ${v.textContent}`)) o.title = `${o.title} · ${v.textContent}`;
+  }
+}
 /** 층 높이 · 방향(§4.8) — 팝업 본문(.m-scroll)의 보이는 영역 기준. 열 때 한 번. */
-const PICKER_MAX = 240;
-const PICKER_MIN = 124;
+const PICKER_MAX = 280; // V-F3 — 줄 32(지금 대상 바탕 · 값 오른쪽)라 240이면 약 6줄
+const PICKER_MIN = 160; // 검색 40 + 링크 24 + 줄 3개 96
 function edPlacePicker(f: EdField, el: HTMLElement): void {
   const field = f.dd.querySelector<HTMLElement>('.ed-field');
   const scroller = f.dd.closest<HTMLElement>('.m-scroll');
@@ -7093,7 +7150,7 @@ function cellRenderField(): void {
     const layer = edPicker(f, cellPickerCtx());
     layer.classList.add('inline');
     f.dd.appendChild(layer);
-    // 고르개 목록 최대 240은 플러그인 창 안에 남는 높이에 맞춰 줄어든다(최소 PICKER_MIN).
+    // 고르개 목록 최대 PICKER_MAX(280)는 플러그인 창 안에 남는 높이에 맞춰 줄어든다(최소 PICKER_MIN).
     const room = window.innerHeight - 16 - (c.box.offsetHeight - layer.offsetHeight);
     layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
   }
