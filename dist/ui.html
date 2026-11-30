@@ -2064,7 +2064,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.pickAria": "{mode} \uBCC4\uCE6D \uACE0\uB974\uAE30",
     "edit.pickSearch": "\uBCC0\uC218 \uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
     "edit.writeValue": "\uAC12\uC73C\uB85C \uC801\uAE30",
-    "edit.pickGlobalAll": "Global\uC774\uB77C \uBAA8\uB4E0 \uCEEC\uB809\uC158\uC758 \uBCC0\uC218\uB97C \uBCF4\uC5EC\uC694",
     "edit.pickAllTiers": "\uACC4\uCE35\uC774 \uC5C6\uB294 \uCEEC\uB809\uC158\uC774\uB77C \uBAA8\uB4E0 \uBCC0\uC218\uB97C \uBCF4\uC5EC\uC694",
     "edit.pickNoLib": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uB294 \uB300\uC0C1\uC73C\uB85C \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694",
     "edit.pickOutOfRules": "\uC9C0\uAE08 \uB300\uC0C1\uC740 \uADDC\uCE59 \uBC16\uC774\uB77C \uB2E4\uC2DC \uACE0\uB97C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uADF8\uB300\uB85C \uB450\uBA74 \uBC14\uB00C\uC9C0 \uC54A\uC544\uC694",
@@ -4715,6 +4714,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         const rows = vars.filter((v) => v.collectionId === side.collection.id && groupKey(v.collectionId, v.name) === g.key && v.id !== self.id && v.type === self.type && matchesQuery(v.name, query2) && !reaches(v.id, self.id, vars));
         if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} \u203A ${g.label}`, rows });
       }
+    }
+    if (tier === 1) {
+      const rank = (g) => g.collection.id === self.collectionId ? 0 : g.collection.tier === 1 ? 1 : 2;
+      groups.sort((a, b) => rank(a) - rank(b));
     }
     return { global: tier === 1, allTiers: tier === 0, groups };
   }
@@ -11684,8 +11687,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       if (curId && !inRules) note(t("edit.pickOutOfRules"));
       if (all.allTiers) note(t("edit.pickAllTiers"));
-      if (all.global) note(t("edit.pickGlobalAll"));
-      note(t("edit.pickNoLib"));
+      if (!all.global) note(t("edit.pickNoLib"));
       link.hidden = !pk.other && hidden === 0;
       link.textContent = pk.other ? t("edit.pickShowFit") : t("edit.pickShowOther", { n: hidden });
       opts.forEach((o, i) => o.tabIndex = i === 0 ? 0 : -1);

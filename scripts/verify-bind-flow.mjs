@@ -1056,7 +1056,8 @@ async function saveAndGet(p) {
   await p.click('.modal button[aria-label="Mode 1 별칭 고르기"]');
   const go = await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.title));
   const gn = await pickerNotes(p);
-  check('12 Global → 모든 컬렉션(VF-D15) · 자기 · 순환(→ gray/900) 제외 · 안내 줄 "Global이라 모든 컬렉션의 변수를 보여요" · 라이브러리 줄', go.includes('color/gray/0') && go.includes('misc/b') && !go.includes('color/gray/900') && !go.includes('color/text/muted') && gn.includes('Global이라 모든 컬렉션의 변수를 보여요') && gn.includes('라이브러리 변수는 대상으로 고를 수 없어요') && !gn.some((x) => x.includes('가리키지 않아요')), JSON.stringify({ go, gn }));
+  const gh = await p.$$eval('.ed-picker .ed-phead', (e) => e.map((x) => x.textContent));
+  check('12 Global → 모든 컬렉션(VF-D15) · Global 먼저 · 자기 · 순환(→ gray/900) 제외 · 안내 줄 없음', go[0] === 'color/gray/0' && gh[0].startsWith('G Global') && go.includes('misc/b') && !go.includes('color/gray/900') && !go.includes('color/text/muted') && gn.length === 0, JSON.stringify({ go, gh, gn }));
   await p.keyboard.press('Escape');
   await p.keyboard.press('Escape');
   await p.click('#varSide [data-key="side:col:x"]');
@@ -3564,7 +3565,7 @@ async function backHome30(p, libs) {
   await p.waitForTimeout(30);
   check('V-F1 [변수] 탭 — 별칭 고르개(검색 칸) · "값으로 적기" 없음 · 몸통 고르개 테두리 · 그림자 없음', (await p.$('.vf-cp .ed-psearch')) !== null && (await p.$('.vf-cp .ed-raw')) === null && (await p.$eval('.vf-cp .ed-picker', (e) => getComputedStyle(e).boxShadow)) === 'none');
   const cpo = await p.$$eval('.vf-cp [role="option"]', (e) => e.map((x) => x.title));
-  check('V-F1 Global(Prim) 색 칸 [변수] 탭 — 모든 컬렉션 후보(VF-D15) · 순환(color/bg/a → color/p) 제외 · 안내 줄', ['color/x', 'color/bgx/b', 'color/bg/deep/c', 'color/brand'].every((n) => cpo.includes(n)) && !cpo.includes('color/bg/a') && !cpo.includes('color/p') && (await p.$$eval('.vf-cp .ed-pnote', (e) => e.map((x) => x.textContent))).includes('Global이라 모든 컬렉션의 변수를 보여요'), JSON.stringify(cpo));
+  check('V-F1 Global(Prim) 색 칸 [변수] 탭 — 모든 컬렉션 후보(VF-D15) · 다른 Global(color/x) 먼저 · 순환(color/bg/a → color/p) 제외 · 안내 줄 없음', cpo[0] === 'color/x' && ['color/bgx/b', 'color/bg/deep/c', 'color/brand'].every((n) => cpo.includes(n)) && !cpo.includes('color/bg/a') && !cpo.includes('color/p') && (await p.$$('.vf-cp .ed-pnote')).length === 0, JSON.stringify(cpo));
   await p.keyboard.press('Escape');
   check('V-F1 [변수] 탭 Esc → 창 닫힘 · 되돌리지 않음 · 포커스 값 칸', (await p.$('.vf-cp')) === null && (await ups()).length === n0 + 3 && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:pm|px');
   // 닫혀도 기다리던 값은 감

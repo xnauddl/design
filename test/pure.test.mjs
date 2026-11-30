@@ -2193,7 +2193,9 @@ test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외
   assert.deepEqual(s.groups.map((g) => g.label), ['G Global › gray']);
   assert.deepEqual(ids(aliasCandidates(byId('bt'), edCols, edVars)), ['tx', 'tm', 'g0', 'g9'], 'Component → Semantic · Global(사이드바 순서)');
   const g = aliasCandidates(byId('g0'), edCols, edVars);
-  assert.ok(g.global && !g.allTiers, 'Global — 안내 줄 표시(VF-D15)');
+  assert.ok(g.global && !g.allTiers, 'Global 표시(VF-D15)');
+  assert.equal(g.groups[0].label, 'G Global › gray', 'Global 먼저(자기 컬렉션)');
+  assert.ok(g.groups.slice(1).every((x) => x.collection.id !== 'g'), '자기 컬렉션 묶음은 맨 앞에만');
   assert.deepEqual(ids(g).sort(), ['g9', 'tm', 'xa', 'xb', 'xl'].sort(), 'Global → 모든 컬렉션(VF-D15), 자기(g0) · 순환(tx → g0 · bt → tx) · 다른 타입(sp) 제외');
   const x = aliasCandidates(byId('xb'), edCols, edVars);
   assert.ok(x.allTiers);

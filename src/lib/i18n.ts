@@ -232,7 +232,6 @@ export const STRINGS: Record<string, string> = {
   'edit.pickAria': '{mode} 별칭 고르기',
   'edit.pickSearch': '변수 이름으로 찾기',
   'edit.writeValue': '값으로 적기',
-  'edit.pickGlobalAll': 'Global이라 모든 컬렉션의 변수를 보여요',
   'edit.pickAllTiers': '계층이 없는 컬렉션이라 모든 변수를 보여요',
   'edit.pickNoLib': '라이브러리 변수는 대상으로 고를 수 없어요',
   'edit.pickOutOfRules': '지금 대상은 규칙 밖이라 다시 고를 수 없어요 · 그대로 두면 바뀌지 않아요',

@@ -484,7 +484,7 @@ export interface AliasCandidateGroup {
   rows: VarRow[];
 }
 export interface AliasCandidates {
-  /** Global(1) — 모든 로컬 컬렉션에서(VF-D15 — 안내 줄 `edit.pickGlobalAll`). */
+  /** Global(1) — 모든 로컬 컬렉션에서, Global 먼저(VF-D15 — 안내 줄 없음). */
   global: boolean;
   /** 계층이 없는 컬렉션(0) — 모든 로컬 컬렉션에서. */
   allTiers: boolean;
@@ -494,7 +494,7 @@ export interface AliasCandidates {
  * 별칭 후보(§4.4 고치기) — 같은 타입의 로컬 변수만, 자기 자신과 순환이 생기는 변수는 뺀다.
  * 계층 규칙: Semantic(2)·Component(3)은 계층이 자기보다 낮은(1 이상) 컬렉션, Global(1) · 계층 없음(0)은 모든 컬렉션
  * (Global은 2026-11-30 VF-D15 — 고치기에서만. 연결 · 만들기는 Global에 별칭을 만들지 않는다).
- * 순서는 사이드바와 같다(계층 순서 → 그룹 첫 등장 → 피그마 순서). query는 전체 경로에 들어 있으면 맞음(대소문자 무시).
+ * 순서는 사이드바와 같다(계층 순서 → 그룹 첫 등장 → 피그마 순서). Global이면 자기 컬렉션 → 다른 Global → 나머지(각 묶음 안은 사이드바 순서). query는 전체 경로에 들어 있으면 맞음(대소문자 무시).
  */
 export function aliasCandidates(self: VarRow, cols: readonly VarCollection[], vars: readonly VarRow[], query = ''): AliasCandidates {
   const own = cols.find((c) => c.id === self.collectionId);
@@ -509,6 +509,10 @@ export function aliasCandidates(self: VarRow, cols: readonly VarCollection[], va
         v.id !== self.id && v.type === self.type && matchesQuery(v.name, query) && !reaches(v.id, self.id, vars));
       if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} › ${g.label}`, rows });
     }
+  }
+  if (tier === 1) {
+    const rank = (g: AliasCandidateGroup): number => (g.collection.id === self.collectionId ? 0 : g.collection.tier === 1 ? 1 : 2);
+    groups.sort((a, b) => rank(a) - rank(b)); // 안정 정렬 — 묶음 안은 사이드바 순서 그대로
   }
   return { global: tier === 1, allTiers: tier === 0, groups };
 }
