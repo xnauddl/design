@@ -387,6 +387,11 @@
     /* 변수별 보기 › 어디에? — 레이어 · 속성 목록(누르면 그 레이어 선택) */
     .var-uses { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
     .var-use.selected, .var-use.selected:hover:not(:disabled) { background: var(--color-surface-selected); } /* [모두 선택] · 줄 누름 뒤 선택 모양(§4.8) */
+    /* 상세 팝업 탭(§4.8 VF-D35) — .mk-tabs 모양 재사용 · 고정 안 함. [쓰인 곳] 패널은 폭 전체(왼쪽 선 · 여백 0) */
+    .mk-tabs.ed-tabs { margin: 0 0 var(--space-3); }
+    .ed-usespanel { font: var(--font-size-sm)/var(--line-height-normal) var(--font-family-sans); color: var(--color-text-secondary); }
+    .ed-usespanel > .var-uses { margin: 0; padding-left: 0; border-left: 0; }
+    .ed-usespanel .var-use { font-weight: var(--font-weight-regular); }
     .var-uses > div { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); } /* 레이어 단추는 안쪽 목록(detailUsesEl)에 붙는다 — 한 줄에 하나씩 */
     .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto;
     } /* 긴 레이어 이름은 줄바꿈 — 상세 팝업 본문에 가로 스크롤이 생기지 않게(V-F3 실기) */
@@ -658,12 +663,13 @@
     .make-free .mfb2 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-1); }
     .make-free .mfb2 button.link-btn, .mk-bar #makeSemLic { min-height: 18px; font-size: var(--font-size-sm); }
     .make-more { padding: var(--space-2) var(--space-0-5) var(--space-0-5); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-    .mk-tabs { display: flex; gap: var(--space-4); border-bottom: 1px solid var(--color-border-default); padding: 0 var(--space-0-5); margin: 0 0 var(--space-0-5); }
-    .mk-tabs button { height: 36px; min-height: 36px; padding: 0; border: none; border-radius: 0; background: none; font-size: var(--font-size-md); color: var(--color-text-secondary); border-bottom: var(--border-width-thick) solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: var(--space-1); }
-    .mk-tabs button:hover:not(:disabled):not([aria-disabled="true"]) { background: none; color: var(--color-text-primary); border-color: transparent; }
-    .mk-tabs button[aria-selected="true"]:hover:not(:disabled):not([aria-disabled="true"]) { border-bottom-color: var(--color-primary); }
-    .mk-tabs button[aria-selected="true"] { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); border-bottom-color: var(--color-primary); }
+    /* 탭 — 알약(VF-D36 · §4.3 "탭 줄") · 만들기 화면 · 상세 팝업 함께. 고른 탭은 검은 채움 + 흰 글, 마우스 올림 · 누름에도 그대로 */
+    .mk-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: 0; margin: 0 0 var(--space-0-5); }
+    .mk-tabs button { height: var(--size-control-md); min-height: var(--size-control-md); padding: 0 var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: none; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin: 0; display: inline-flex; align-items: center; gap: var(--space-1); }
+    .mk-tabs button:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-secondary); color: var(--color-text-primary); border-color: var(--color-border-default); }
+    .mk-tabs button[aria-selected="true"], .mk-tabs button[aria-selected="true"]:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button[aria-selected="true"]:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-text-on-primary); }
     .mk-tabs .n { font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+    .mk-tabs button[aria-selected="true"] .n { color: var(--color-text-on-primary); }
     .mk-tabs .mk-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-state-warning); }
     .mk-bar { min-height: 32px; padding: 0 var(--space-0-5); }
     .mk-info { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; min-height: 14px; padding: 0; border-radius: var(--radius-full); border: 1px solid var(--color-border-strong); background: none; font: var(--font-weight-semibold) var(--font-size-xs)/var(--line-height-xs) var(--font-family-sans); color: var(--color-text-secondary); cursor: help; flex: 0 0 auto; }

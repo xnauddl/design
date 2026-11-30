@@ -228,6 +228,9 @@
     "edit.nameRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC774\uB984\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.valueRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uAC12\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.scopeRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC6A9\uB3C4\uB97C \uBC1B\uC9C0 \uC54A\uC544\uC694",
+    "edit.tabProps": "\uC18D\uC131",
+    // 상세 팝업 탭(§4.8 VF-D35)
+    "edit.tabsAria": "\uBCC0\uC218 \uC815\uBCF4",
     "edit.saveFailed": "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "edit.errColor": "#RRGGBB \uD615\uC2DD\uC73C\uB85C \uC801\uC5B4 \uC8FC\uC138\uC694",
     "edit.errNumber": "\uC22B\uC790\uB97C \uC801\uC5B4 \uC8FC\uC138\uC694",

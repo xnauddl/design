@@ -6302,6 +6302,8 @@ function clearSearch(render = true): void {
 let detailReq = 0;
 let detailBox: HTMLElement | null = null;
 let detailUsesEl: HTMLElement | null = null;
+/** 상세 [쓰인 곳 {n}] 탭 글의 수 칸(§4.8 VF-D35) — 찾는 중 · 기준 없음 · 큰 선택이면 비움. */
+let detailUsesCount: HTMLElement | null = null;
 
 /** 닫은 뒤 포커스(§4.8) — 변수 탭의 그 변수(새 자리). 보이지 않으면 첫 항목 + present=false. */
 function focusAfterDetail(id: string): { el: HTMLElement; present: boolean } {
@@ -6330,6 +6332,8 @@ function usesBlock(id: string): { box: HTMLElement; list: HTMLElement; run: () =
     send({ type: 'FIND_VAR_USERS', reqId: detailReq, varIds: [id], nodeIds: baseline.ids, limit: DETAIL_LIMIT });
   };
   const run = (): void => {
+    detailReq = 0; // 앞 팝업의 늦은 VAR_USERS가 들어오지 않게(§4.8 VF-D35)
+    if (detailUsesCount) detailUsesCount.textContent = '';
     clearMount(usesList);
     if (!baseline) usesList.textContent = t('detail.usesNoSel');
     else if (baseline.scanned > BIG_SELECTION) {
@@ -6355,6 +6359,7 @@ function onVarUsers(msg: Extract<CodeToUi, { type: 'VAR_USERS' }>): void {
   if (msg.reqId !== detailReq || !detailUsesEl || !detailBox || !modalEl) return;
   const box = detailUsesEl;
   clearMount(box);
+  if (detailUsesCount) detailUsesCount.textContent = String(msg.places); // [쓰인 곳 {n}] 탭(VF-D35)
   // 머리 "{n}곳 · [모두 선택]"(§4.8) — n = 0이면 [모두 선택]은 aria-disabled.
   const head = document.createElement('div');
   head.className = 'uses-head';
@@ -6464,6 +6469,16 @@ interface Editor {
   pendingJump?: string | null;
   /** 용도 고르기(§4.8 V-F4) — 참거짓 · 새 변수 팝업은 없음. */
   scope?: EdScope;
+  /** 탭 [속성] · [쓰인 곳](§4.8 "탭 나누기" VF-D35) — 새 변수 팝업은 없음. */
+  tabs?: EdTabs;
+}
+interface EdTabs {
+  cur: 'props' | 'uses';
+  props: HTMLElement;
+  uses: HTMLElement;
+  btnProps: HTMLButtonElement;
+  btnUses: HTMLButtonElement;
+  wrap: HTMLElement;
 }
 /** 상세 팝업 용도 칸 · 층(§4.8 "용도 고르기 — V-F4"). pick = 정리한 고른 것(normScopes). */
 interface EdScope {
@@ -6667,7 +6682,7 @@ function edLockedSave(): void {
   const wl = writeLockReason();
   if (wl) e.event = { text: wl, err: false }; // 연결 중 · 다른 쓰기 중(§4.6 · §4.11a ⑤)
   else if (!st.changed) e.event = { text: t('edit.noChange'), err: false };
-  else if (st.hasErr) { e.event = { text: t('edit.checkInput'), err: true }; st.firstErr?.focus(); }
+  else if (st.hasErr) { e.event = { text: t('edit.checkInput'), err: true }; edFocusCtl(st.firstErr); }
   edChrome();
 }
 
@@ -7920,13 +7935,14 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
     code.textContent = cssVarName(v.name);
     css.append(code, copyBtn(t('vm.copyCss'), () => cssVarName(vmVars.find((x) => x.id === v.id)?.name ?? v.name), 'ed-copycss', '⧉'));
     row('CSS', css, 'ed-text');
-    row(t('list.dUses'), uses.box, 'ed-text');
   }
-  body.appendChild(dl);
   const changes = document.createElement('div');
   changes.className = 'ed-changes';
   changes.hidden = true;
-  body.appendChild(changes);
+  // 탭 [속성] · [쓰인 곳 {n}](§4.8 "탭 나누기" VF-D35) — 새 변수 팝업은 탭 없이 지금 그대로.
+  let tabs: EdTabs | undefined;
+  if (create) body.append(dl, changes);
+  else tabs = edTabsBuild(body, dl, changes, uses.box);
   // 단추 줄 — 알림 줄 · 확인 줄 · [닫기]/[취소] · [저장]
   const alert = document.createElement('div');
   alert.className = 'ed-alert';
@@ -7966,6 +7982,7 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
     title, nameInput, nameField, nameErr, changes, alert, confirmRow, btnKeep, btnClose, btnSave, usesRun: uses.run, ...(paidAlert ? { paidAlert } : {}),
     ...(create ? { create: { ...create, reqId: null }, newScopes: () => scopesForNew(normalizeVarName(e.nameText), e.v.type) ?? ['ALL_SCOPES'] } : {}),
     ...(scope ? { scope } : {}),
+    ...(tabs ? { tabs } : {}),
   };
   if (typeSel) {
     const ts = typeSel;
@@ -7993,8 +8010,101 @@ function openEditor(v: VarRow, focusName: boolean, create?: { collectionId?: str
   });
   detailBox = box;
   detailUsesEl = uses.list;
+  if (tabs) edTabsMinHeight(box, tabs); // 열 때 [속성] 높이로 최소 높이 — uses.run() 전
   edChrome();
   uses.run();
+}
+/** 탭 줄 + 두 패널(§4.8 VF-D35). 탭 줄은 고정하지 않는다(제목과 함께 스크롤). */
+function edTabsBuild(body: HTMLElement, dl: HTMLElement, changes: HTMLElement, usesBox: HTMLElement): EdTabs {
+  const bar = document.createElement('div');
+  bar.className = 'mk-tabs ed-tabs';
+  bar.setAttribute('role', 'tablist');
+  bar.setAttribute('aria-label', t('edit.tabsAria'));
+  const mkTab = (id: string, panelId: string, label: string): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = id;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', panelId);
+    b.append(label);
+    return b;
+  };
+  const btnProps = mkTab('edTabProps', 'edPanelProps', t('edit.tabProps'));
+  const btnUses = mkTab('edTabUses', 'edPanelUses', t('list.dUses'));
+  const cnt = document.createElement('span');
+  cnt.className = 'n';
+  btnUses.appendChild(cnt);
+  detailUsesCount = cnt;
+  bar.append(btnProps, btnUses);
+  const mkPanel = (id: string, tabId: string): HTMLElement => {
+    const p = document.createElement('div');
+    p.id = id;
+    p.setAttribute('role', 'tabpanel');
+    p.setAttribute('aria-labelledby', tabId);
+    return p;
+  };
+  const props = mkPanel('edPanelProps', 'edTabProps');
+  props.append(dl, changes);
+  const uses = mkPanel('edPanelUses', 'edTabUses');
+  uses.className = 'ed-usespanel';
+  uses.appendChild(usesBox);
+  const wrap = document.createElement('div');
+  wrap.className = 'ed-tabpanels';
+  wrap.append(props, uses);
+  body.append(bar, wrap);
+  const tabs: EdTabs = { cur: 'props', props, uses, btnProps, btnUses, wrap };
+  edTabsSync(tabs);
+  btnProps.addEventListener('click', () => edShowTab('props', true));
+  btnUses.addEventListener('click', () => edShowTab('uses', true));
+  // ← → Home End(끝에서 돈다) — ↑↓는 본문 스크롤이라 받지 않는다(만들기 화면 탭과 같음). Esc는 팝업 규칙 그대로.
+  bar.addEventListener('keydown', (ev) => {
+    const order: Array<'props' | 'uses'> = ['props', 'uses'];
+    const ni = nextTabIndex(ev.key, order.indexOf(tabs.cur), order.length);
+    if (ni < 0 || ev.key === 'ArrowUp' || ev.key === 'ArrowDown') return;
+    ev.preventDefault();
+    edShowTab(order[ni], true);
+  });
+  return tabs;
+}
+function edTabsSync(tb: EdTabs): void {
+  const on = (b: HTMLButtonElement, sel: boolean): void => {
+    b.setAttribute('aria-selected', String(sel));
+    b.tabIndex = sel ? 0 : -1;
+  };
+  on(tb.btnProps, tb.cur === 'props');
+  on(tb.btnUses, tb.cur === 'uses');
+  tb.props.hidden = tb.cur !== 'props';
+  tb.uses.hidden = tb.cur !== 'uses';
+}
+/** 탭 바꾸기 — 고르개 · 용도 층 닫음 · 본문 맨 위로 · (누른 것이면) 포커스 고른 탭. 고친 내용 · 단추 줄은 그대로. */
+function edShowTab(which: 'props' | 'uses', focusTab: boolean): void {
+  const e = ed;
+  const tb = e?.tabs;
+  if (!e || !tb) return;
+  if (tb.cur !== which) {
+    if (e.picker) edClosePicker(false);
+    edCloseScopes('none');
+    tb.cur = which;
+    edTabsSync(tb);
+    const sc = tb.wrap.closest<HTMLElement>('.m-scroll');
+    if (sc) sc.scrollTop = 0;
+  }
+  if (focusTab) (which === 'props' ? tb.btnProps : tb.btnUses).focus();
+}
+/** 최소 높이 = min(열 때 [속성] 패널 높이, 패널 위 끝부터 본문 보이는 아래 끝(안쪽 여백 안)까지). 다시 재지 않는다. */
+function edTabsMinHeight(box: HTMLElement, tb: EdTabs): void {
+  const sc = box.querySelector<HTMLElement>('.m-scroll');
+  if (!sc) return;
+  const avail = sc.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(sc).paddingBottom) || 0) - tb.wrap.getBoundingClientRect().top;
+  const h = Math.max(0, Math.min(tb.props.offsetHeight, avail));
+  tb.wrap.style.minHeight = `${Math.round(h)}px`;
+}
+/** [속성] 칸으로 포커스 — 지금 탭이 [쓰인 곳]이면 먼저 [속성]으로(숨긴 패널 안 focus()는 조용히 실패 — §4.8 VF-D35). */
+function edFocusCtl(el: HTMLElement | null | undefined): void {
+  if (!el) return;
+  const tb = ed?.tabs;
+  if (tb && tb.cur === 'uses' && tb.props.contains(el)) edShowTab('props', false);
+  el.focus();
 }
 /** 닫기 전 확인 — Esc · 바깥 누름 · [→]는 고친 것이 있으면 확인 줄. [취소] · [닫기](cancel)는 묻지 않고 닫는다(V-F2 VF-D24). */
 function edBeforeClose(e: Editor, how: CloseHow): boolean {
@@ -8027,8 +8137,11 @@ function edKeepEditing(): void {
   e.pendingJump = null; // [계속 고치기] — 이동하지 않는다
   e.confirm = false;
   edChrome();
-  const back = e.lastField && e.lastField.isConnected && !e.lastField.closest('[hidden]') ? e.lastField : e.nameInput;
-  back.focus();
+  // 먼저 [속성]으로 바꾼 뒤 [hidden] 검사 — 숨긴 탭 패널 때문에 직전 칸을 버리지 않게(§4.8 VF-D35).
+  const last = e.lastField && e.lastField.isConnected ? e.lastField : null;
+  if (last && e.tabs?.cur === 'uses' && e.tabs.props.contains(last)) edShowTab('props', false);
+  const back = last && !last.closest('[hidden]') ? last : e.nameInput;
+  edFocusCtl(back);
 }
 function edCleanup(e: Editor): void {
   e.scope?.offScroll?.(); // 용도 층 본문 scroll 처리기(§4.8 V-F4)
@@ -8038,6 +8151,7 @@ function edCleanup(e: Editor): void {
   if (ed === e) ed = null;
   if (varTableDropped) { varTableDropped = false; send({ type: 'GET_VAR_TABLE' }); }
   detailUsesEl = null;
+  detailUsesCount = null;
   detailBox = null;
 }
 /** 닫은 뒤 — 변수 id로 행을 다시 찾아 포커스, 바뀐 응답이 있었으면 상태 줄(§4.4 고치기 "닫을 때 상태 줄"). */
@@ -8146,7 +8260,7 @@ function onVariableUpdated(msg: Extract<CodeToUi, { type: 'VARIABLE_UPDATED' }>)
       if (!focus) focus = e.btnSave;
     }
     edChrome();
-    focus?.focus();
+    edFocusCtl(focus); // [쓰인 곳]에서 저장했으면 [속성]으로(VF-D35)
     return;
   }
   // 하나라도 바뀜 — 응답 뒤 첫 변수 표를 받아 다시 그릴 때까지 '저장 중' 유지.
@@ -8197,7 +8311,7 @@ function edOnVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
     focus = e.btnClose;
   }
   edChrome();
-  focus.focus();
+  edFocusCtl(focus);
   if (res.applied.some((k) => k !== 'name' && k !== 'scopes')) e.usesRun(); // 값·별칭이 바뀌면 쓰인 곳을 다시 찾는다(용도만이면 아님 — V-F4)
 }
 

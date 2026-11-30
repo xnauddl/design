@@ -1007,6 +1007,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* 변수별 보기 › 어디에? — 레이어 · 속성 목록(누르면 그 레이어 선택) */
     .var-uses { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); margin: calc(-1 * var(--space-0-5)) 0 var(--space-2) var(--space-2); padding-left: var(--space-2); border-left: var(--border-width-thick) solid var(--color-border-default); }
     .var-use.selected, .var-use.selected:hover:not(:disabled) { background: var(--color-surface-selected); } /* [모두 선택] · 줄 누름 뒤 선택 모양(§4.8) */
+    /* 상세 팝업 탭(§4.8 VF-D35) — .mk-tabs 모양 재사용 · 고정 안 함. [쓰인 곳] 패널은 폭 전체(왼쪽 선 · 여백 0) */
+    .mk-tabs.ed-tabs { margin: 0 0 var(--space-3); }
+    .ed-usespanel { font: var(--font-size-sm)/var(--line-height-normal) var(--font-family-sans); color: var(--color-text-secondary); }
+    .ed-usespanel > .var-uses { margin: 0; padding-left: 0; border-left: 0; }
+    .ed-usespanel .var-use { font-weight: var(--font-weight-regular); }
     .var-uses > div { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); } /* 레이어 단추는 안쪽 목록(detailUsesEl)에 붙는다 — 한 줄에 하나씩 */
     .var-use { text-align: left; border: none; background: transparent; padding: var(--space-1) var(--space-1); border-radius: var(--radius-small); font-size: var(--font-size-sm); color: var(--color-text-primary); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto;
     } /* 긴 레이어 이름은 줄바꿈 — 상세 팝업 본문에 가로 스크롤이 생기지 않게(V-F3 실기) */
@@ -1278,12 +1283,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     .make-free .mfb2 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-1); }
     .make-free .mfb2 button.link-btn, .mk-bar #makeSemLic { min-height: 18px; font-size: var(--font-size-sm); }
     .make-more { padding: var(--space-2) var(--space-0-5) var(--space-0-5); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-    .mk-tabs { display: flex; gap: var(--space-4); border-bottom: 1px solid var(--color-border-default); padding: 0 var(--space-0-5); margin: 0 0 var(--space-0-5); }
-    .mk-tabs button { height: 36px; min-height: 36px; padding: 0; border: none; border-radius: 0; background: none; font-size: var(--font-size-md); color: var(--color-text-secondary); border-bottom: var(--border-width-thick) solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: var(--space-1); }
-    .mk-tabs button:hover:not(:disabled):not([aria-disabled="true"]) { background: none; color: var(--color-text-primary); border-color: transparent; }
-    .mk-tabs button[aria-selected="true"]:hover:not(:disabled):not([aria-disabled="true"]) { border-bottom-color: var(--color-primary); }
-    .mk-tabs button[aria-selected="true"] { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); border-bottom-color: var(--color-primary); }
+    /* 탭 — 알약(VF-D36 · §4.3 "탭 줄") · 만들기 화면 · 상세 팝업 함께. 고른 탭은 검은 채움 + 흰 글, 마우스 올림 · 누름에도 그대로 */
+    .mk-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: 0; margin: 0 0 var(--space-0-5); }
+    .mk-tabs button { height: var(--size-control-md); min-height: var(--size-control-md); padding: 0 var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: none; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin: 0; display: inline-flex; align-items: center; gap: var(--space-1); }
+    .mk-tabs button:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-secondary); color: var(--color-text-primary); border-color: var(--color-border-default); }
+    .mk-tabs button[aria-selected="true"], .mk-tabs button[aria-selected="true"]:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button[aria-selected="true"]:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-text-on-primary); }
     .mk-tabs .n { font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+    .mk-tabs button[aria-selected="true"] .n { color: var(--color-text-on-primary); }
     .mk-tabs .mk-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-state-warning); }
     .mk-bar { min-height: 32px; padding: 0 var(--space-0-5); }
     .mk-info { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; min-height: 14px; padding: 0; border-radius: var(--radius-full); border: 1px solid var(--color-border-strong); background: none; font: var(--font-weight-semibold) var(--font-size-xs)/var(--line-height-xs) var(--font-family-sans); color: var(--color-text-secondary); cursor: help; flex: 0 0 auto; }
@@ -2110,6 +2116,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.nameRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC774\uB984\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.valueRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uAC12\uC744 \uBC1B\uC9C0 \uC54A\uC544\uC694",
     "edit.scopeRejected": "\uD53C\uADF8\uB9C8\uAC00 \uC774 \uC6A9\uB3C4\uB97C \uBC1B\uC9C0 \uC54A\uC544\uC694",
+    "edit.tabProps": "\uC18D\uC131",
+    // 상세 팝업 탭(§4.8 VF-D35)
+    "edit.tabsAria": "\uBCC0\uC218 \uC815\uBCF4",
     "edit.saveFailed": "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "edit.errColor": "#RRGGBB \uD615\uC2DD\uC73C\uB85C \uC801\uC5B4 \uC8FC\uC138\uC694",
     "edit.errNumber": "\uC22B\uC790\uB97C \uC801\uC5B4 \uC8FC\uC138\uC694",
@@ -11388,6 +11397,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var detailReq = 0;
   var detailBox = null;
   var detailUsesEl = null;
+  var detailUsesCount = null;
   function focusAfterDetail(id) {
     var _a3, _b;
     const items = gridItems();
@@ -11412,6 +11422,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       send({ type: "FIND_VAR_USERS", reqId: detailReq, varIds: [id], nodeIds: baseline.ids, limit: DETAIL_LIMIT });
     };
     const run = () => {
+      detailReq = 0;
+      if (detailUsesCount) detailUsesCount.textContent = "";
       clearMount(usesList);
       if (!baseline) usesList.textContent = t("detail.usesNoSel");
       else if (baseline.scanned > BIG_SELECTION) {
@@ -11433,6 +11445,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (msg.reqId !== detailReq || !detailUsesEl || !detailBox || !modalEl) return;
     const box = detailUsesEl;
     clearMount(box);
+    if (detailUsesCount) detailUsesCount.textContent = String(msg.places);
     const head = document.createElement("div");
     head.className = "uses-head";
     const cnt = document.createElement("span");
@@ -11672,7 +11685,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     edChrome();
   }
   function edLockedSave() {
-    var _a3, _b;
+    var _a3;
     const e = ed;
     if ((_a3 = e == null ? void 0 : e.create) == null ? void 0 : _a3.paidLocked) {
       edPaidPing(e);
@@ -11685,7 +11698,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     else if (!st.changed) e.event = { text: t("edit.noChange"), err: false };
     else if (st.hasErr) {
       e.event = { text: t("edit.checkInput"), err: true };
-      (_b = st.firstErr) == null ? void 0 : _b.focus();
+      edFocusCtl(st.firstErr);
     }
     edChrome();
   }
@@ -13018,13 +13031,13 @@ button.ds-tag { border: 0; cursor: pointer; }
         return cssVarName((_b = (_a4 = vmVars.find((x) => x.id === v.id)) == null ? void 0 : _a4.name) != null ? _b : v.name);
       }, "ed-copycss", "\u29C9"));
       row("CSS", css, "ed-text");
-      row(t("list.dUses"), uses.box, "ed-text");
     }
-    body.appendChild(dl);
     const changes = document.createElement("div");
     changes.className = "ed-changes";
     changes.hidden = true;
-    body.appendChild(changes);
+    let tabs;
+    if (create) body.append(dl, changes);
+    else tabs = edTabsBuild(body, dl, changes, uses.box);
     const alert = document.createElement("div");
     alert.className = "ed-alert";
     alert.setAttribute("role", "status");
@@ -13059,7 +13072,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     confirmRow.append(cq, btnDiscard, btnKeep);
     const btnClose = modalButton(create ? t("common.cancel") : t("common.close"), () => requestCloseModal("cancel"));
     const btnSave = modalButton(create ? t("newVar.create") : t("edit.save"), () => edSave(), true);
-    const e = __spreadValues(__spreadValues(__spreadValues({
+    const e = __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       v,
       nameText: v.name,
       nameFigmaErr: null,
@@ -13088,7 +13101,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }, paidAlert ? { paidAlert } : {}), create ? { create: __spreadProps(__spreadValues({}, create), { reqId: null }), newScopes: () => {
       var _a4;
       return (_a4 = scopesForNew(normalizeVarName(e.nameText), e.v.type)) != null ? _a4 : ["ALL_SCOPES"];
-    } } : {}), scope ? { scope } : {});
+    } } : {}), scope ? { scope } : {}), tabs ? { tabs } : {});
     if (typeSel) {
       const ts = typeSel;
       ts.addEventListener("change", () => {
@@ -13119,8 +13132,96 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
     detailBox = box;
     detailUsesEl = uses.list;
+    if (tabs) edTabsMinHeight(box, tabs);
     edChrome();
     uses.run();
+  }
+  function edTabsBuild(body, dl, changes, usesBox) {
+    const bar = document.createElement("div");
+    bar.className = "mk-tabs ed-tabs";
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", t("edit.tabsAria"));
+    const mkTab2 = (id, panelId, label) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.id = id;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-controls", panelId);
+      b.append(label);
+      return b;
+    };
+    const btnProps = mkTab2("edTabProps", "edPanelProps", t("edit.tabProps"));
+    const btnUses = mkTab2("edTabUses", "edPanelUses", t("list.dUses"));
+    const cnt = document.createElement("span");
+    cnt.className = "n";
+    btnUses.appendChild(cnt);
+    detailUsesCount = cnt;
+    bar.append(btnProps, btnUses);
+    const mkPanel = (id, tabId) => {
+      const p = document.createElement("div");
+      p.id = id;
+      p.setAttribute("role", "tabpanel");
+      p.setAttribute("aria-labelledby", tabId);
+      return p;
+    };
+    const props = mkPanel("edPanelProps", "edTabProps");
+    props.append(dl, changes);
+    const uses = mkPanel("edPanelUses", "edTabUses");
+    uses.className = "ed-usespanel";
+    uses.appendChild(usesBox);
+    const wrap = document.createElement("div");
+    wrap.className = "ed-tabpanels";
+    wrap.append(props, uses);
+    body.append(bar, wrap);
+    const tabs = { cur: "props", props, uses, btnProps, btnUses, wrap };
+    edTabsSync(tabs);
+    btnProps.addEventListener("click", () => edShowTab("props", true));
+    btnUses.addEventListener("click", () => edShowTab("uses", true));
+    bar.addEventListener("keydown", (ev) => {
+      const order = ["props", "uses"];
+      const ni = nextTabIndex(ev.key, order.indexOf(tabs.cur), order.length);
+      if (ni < 0 || ev.key === "ArrowUp" || ev.key === "ArrowDown") return;
+      ev.preventDefault();
+      edShowTab(order[ni], true);
+    });
+    return tabs;
+  }
+  function edTabsSync(tb) {
+    const on = (b, sel) => {
+      b.setAttribute("aria-selected", String(sel));
+      b.tabIndex = sel ? 0 : -1;
+    };
+    on(tb.btnProps, tb.cur === "props");
+    on(tb.btnUses, tb.cur === "uses");
+    tb.props.hidden = tb.cur !== "props";
+    tb.uses.hidden = tb.cur !== "uses";
+  }
+  function edShowTab(which, focusTab) {
+    const e = ed;
+    const tb = e == null ? void 0 : e.tabs;
+    if (!e || !tb) return;
+    if (tb.cur !== which) {
+      if (e.picker) edClosePicker(false);
+      edCloseScopes("none");
+      tb.cur = which;
+      edTabsSync(tb);
+      const sc = tb.wrap.closest(".m-scroll");
+      if (sc) sc.scrollTop = 0;
+    }
+    if (focusTab) (which === "props" ? tb.btnProps : tb.btnUses).focus();
+  }
+  function edTabsMinHeight(box, tb) {
+    const sc = box.querySelector(".m-scroll");
+    if (!sc) return;
+    const avail = sc.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(sc).paddingBottom) || 0) - tb.wrap.getBoundingClientRect().top;
+    const h = Math.max(0, Math.min(tb.props.offsetHeight, avail));
+    tb.wrap.style.minHeight = `${Math.round(h)}px`;
+  }
+  function edFocusCtl(el2) {
+    if (!el2) return;
+    const tb = ed == null ? void 0 : ed.tabs;
+    if (tb && tb.cur === "uses" && tb.props.contains(el2)) edShowTab("props", false);
+    el2.focus();
   }
   function edBeforeClose(e, how) {
     var _a3;
@@ -13147,13 +13248,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     return false;
   }
   function edKeepEditing() {
+    var _a3;
     const e = ed;
     if (!e) return;
     e.pendingJump = null;
     e.confirm = false;
     edChrome();
-    const back = e.lastField && e.lastField.isConnected && !e.lastField.closest("[hidden]") ? e.lastField : e.nameInput;
-    back.focus();
+    const last = e.lastField && e.lastField.isConnected ? e.lastField : null;
+    if (last && ((_a3 = e.tabs) == null ? void 0 : _a3.cur) === "uses" && e.tabs.props.contains(last)) edShowTab("props", false);
+    const back = last && !last.closest("[hidden]") ? last : e.nameInput;
+    edFocusCtl(back);
   }
   function edCleanup(e) {
     var _a3, _b;
@@ -13170,6 +13274,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       send({ type: "GET_VAR_TABLE" });
     }
     detailUsesEl = null;
+    detailUsesCount = null;
     detailBox = null;
   }
   function edAfterClose(e) {
@@ -13298,7 +13403,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (!focus) focus = e.btnSave;
       }
       edChrome();
-      focus == null ? void 0 : focus.focus();
+      edFocusCtl(focus);
       return;
     }
     e.appliedAny = true;
@@ -13354,7 +13459,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       focus = e.btnClose;
     }
     edChrome();
-    focus.focus();
+    edFocusCtl(focus);
     if (res.applied.some((k) => k !== "name" && k !== "scopes")) e.usesRun();
   }
   var SCOPE_MAX = 280;
