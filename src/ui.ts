@@ -6975,6 +6975,8 @@ interface CellEd {
   err: string | null;
   /** 색 고르개(COLOR 칸 — §4.6 V-F1 VF-D11). 없으면 숫자 · 글자 · 참거짓 칸 편집 창. */
   cp?: ColorPick | null;
+  /** 창을 열 때 펼친 별칭 고르개(V-F3 VF-D28) — 그 고르개의 Esc는 창까지 닫는다. [▾]로 접거나 다시 열면 지운다. */
+  pkAuto?: boolean;
 }
 /** 열린 칸 편집 창 — 한 번에 하나. 보낸 저장은 따로(cellSave). */
 let cellEd: CellEd | null = null;
@@ -7027,6 +7029,14 @@ function openCellEd(v: VarRow, modeId: string, el: HTMLElement): void {
     }
     cellRenderField();
     placeCellEd();
+    if (f.mode === 'alias') {
+      // 별칭 칸 — 고르개를 펼친 채 연다(VF-D28 — Figma처럼). 포커스 검색 칸.
+      cellEd.pk = cellPickState(cellEd);
+      cellEd.pkAuto = true;
+      cellRenderField(true);
+      f.dd.querySelector<HTMLInputElement>('.ed-psearch')?.focus();
+      return;
+    }
     f.ctl?.focus();
   }));
 }
@@ -7057,9 +7067,12 @@ function closeCellEd(focusCell = false): void {
   reentry.release();
 }
 /** 컨트롤 한 줄 — 상세 값 칸(§4.8)과 같은 모양. 고르개는 덮지 않고 창 안 아래로. */
-function cellRenderField(): void {
+/** keepEdge — 고르개를 펴고 접을 때(VF-D28) 창이 칸 위 · 아래로 튀지 않게, 칸 위면 아래 끝 · 칸 아래면 위 끝을 지킨다(색 고르개 탭 바꿈과 같은 규칙). */
+function cellRenderField(keepEdge = false): void {
   const c = cellEd!;
   const { v, f } = c;
+  const r0 = keepEdge ? c.box.getBoundingClientRect() : null;
+  const cr = keepEdge ? c.cellEl.getBoundingClientRect() : null;
   clearMount(f.dd);
   const wrap = document.createElement('div');
   wrap.className = 'ed-field';
@@ -7155,7 +7168,13 @@ function cellRenderField(): void {
     layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
   }
   cellErrLine();
-  placeCellEd();
+  if (r0 && cr && r0.height) {
+    const above = r0.bottom <= cr.top + 1 || (r0.top < cr.bottom - 1 && r0.bottom > cr.top + 1);
+    const h = c.box.offsetHeight;
+    let top = above ? r0.bottom - h : r0.top;
+    top = Math.max(8, Math.min(top, window.innerHeight - 8 - h));
+    c.box.style.top = `${top}px`;
+  } else placeCellEd();
 }
 function cellErrLine(): void {
   const c = cellEd;
@@ -7174,19 +7193,25 @@ function cellPickerCtx(): PickerCtx {
     resolveAlias: (id) => cellResolved(c.v, c.modeId, { kind: 'alias', aliasId: id, aliasName: '' }),
     pick: (id) => { c.f.mode = 'alias'; c.f.aliasId = id; c.f.touched = true; c.f.needValue = false; c.pk = null; cellCommit('pick'); },
     writeValue: (b) => cellWriteValue(b),
-    close: (focusDd) => { c.pk = null; cellRenderField(); if (focusDd) c.f.ddBtn?.focus(); },
+    // 열 때 펼친 고르개(VF-D28)면 Esc가 창까지 닫는다. [▾]로 다시 연 것은 고르개만.
+    close: (focusDd) => { if (c.pkAuto) { closeCellEd(true); return; } c.pk = null; cellRenderField(true); if (focusDd) c.f.ddBtn?.focus(); },
     boolSplit: true,
   };
 }
 function cellTogglePicker(): void {
   const c = cellEd;
   if (!c) return;
-  if (c.pk) { c.pk = null; cellRenderField(); c.f.ddBtn?.focus(); return; }
+  c.pkAuto = false; // [▾]로 접거나 연 고르개는 Esc가 고르개만(VF-D28)
+  if (c.pk) { c.pk = null; cellRenderField(true); c.f.ddBtn?.focus(); return; }
+  c.pk = cellPickState(c);
+  cellRenderField(true);
+  c.f.dd.querySelector<HTMLInputElement>('.ed-psearch')?.focus();
+}
+/** 고르개 처음 상태 — 지금 대상이 규칙 안이고 용도 밖이면 "용도가 다른 변수도" 켠 채. */
+function cellPickState(c: CellEd): PickerState {
   const cur = c.f.mode === 'alias' && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : undefined;
   const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-  c.pk = { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
-  cellRenderField();
-  c.f.dd.querySelector<HTMLInputElement>('.ed-psearch')?.focus();
+  return { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
 }
 /** "값으로 적기"(§4.6 V-F1) — 색 · 숫자 · 글자는 글 칸에 옮기기만(저장 없음), 참거짓은 바로 저장. 따라갈 수 없으면 값 모드 + needValue(참거짓은 두 줄로 b가 옴). */
 function cellWriteValue(b?: boolean): void {

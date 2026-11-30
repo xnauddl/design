@@ -783,6 +783,42 @@ const reenter = (p) => p.evaluate(() => {
   await p.close();
 }
 {
+  // V-F3 VF-D28 — 색 아닌 별칭 칸은 고르개를 펼친 채 열림 · 그 Esc는 창까지 닫음 · [▾]로 다시 연 것은 고르개만
+  const DC = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l', tierWhy: { kind: 'owned' } },
+  ];
+  const DV = [
+    { id: 'n4', name: 'spacing/4', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '4' } }, scopes: [], description: '' },
+    { id: 'n8', name: 'spacing/8', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '8' } }, scopes: [], description: '' },
+    { id: 'gp', name: 'spacing/gap', collectionId: 's', type: 'FLOAT', values: { l: { kind: 'alias', aliasId: 'n4', aliasName: 'spacing/4' } }, scopes: [], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(40);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  check('V-F3 별칭 칸 → 칸 편집 창이 고르개를 펼친 채 · 포커스 검색 칸 · 지금 대상 4 바탕', (await p.$('.vf-ced .ed-picker')) !== null && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await p.$eval('.vf-ced [role="option"][aria-selected="true"] .ed-onm', (e) => e.textContent)) === '4');
+  await p.keyboard.press('Escape');
+  check('V-F3 열 때 펼친 고르개 Esc → 창까지 닫힘 · 포커스 값 칸 · 저장 없음', (await p.$('.vf-ced')) === null && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:l|gp' && (await count(p, 'UPDATE_VARIABLE')) === 0);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  await p.click('.vf-ced button[aria-label$="별칭 고르기"]'); // [▾] — 접기
+  check('V-F3 [▾] → 고르개 접힘 · 창 그대로', (await p.$('.vf-ced .ed-picker')) === null && (await p.$('.vf-ced')) !== null);
+  await p.click('.vf-ced button[aria-label$="별칭 고르기"]'); // 다시 펼침
+  await p.keyboard.press('Escape');
+  check('V-F3 [▾]로 다시 연 고르개 Esc → 고르개만 닫힘', (await p.$('.vf-ced .ed-picker')) === null && (await p.$('.vf-ced')) !== null);
+  await p.keyboard.press('Escape');
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  await p.click('.vf-ced [role="option"]:has-text("8")');
+  const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  check('V-F3 펼친 고르개에서 고르면 바로 저장(별칭 → spacing/8)', up?.values?.l?.kind === 'alias' && up.values.l.targetId === 'n8', JSON.stringify(up));
+  await p.close();
+}
+{
   // V-F2 이름 열 끌기(VF-D21) — 포인터 전용 · 모든 표 같은 폭 · 80 ~ 목록 폭 − 88
   const p = await open(560, 'variables');
   await recv(p, PREREQ);

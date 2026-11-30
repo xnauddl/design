@@ -11927,7 +11927,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!m) return;
     el2.scrollIntoView({ block: "nearest", inline: "nearest" });
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      var _a3, _b;
+      var _a3, _b, _c;
       if (!el2.isConnected || cellEd || modalEl) return;
       const f = { modeId, modeName: m.name, base: void 0, mode: "value", text: "", bool: false, aliasId: null, touched: false, needValue: false, figmaErr: null, dd: document.createElement("div"), ctl: null, ddBtn: null };
       edResetField(f, v.values[modeId], v.type);
@@ -11959,7 +11959,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       cellRenderField();
       placeCellEd();
-      (_b = f.ctl) == null ? void 0 : _b.focus();
+      if (f.mode === "alias") {
+        cellEd.pk = cellPickState(cellEd);
+        cellEd.pkAuto = true;
+        cellRenderField(true);
+        (_b = f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
+        return;
+      }
+      (_c = f.ctl) == null ? void 0 : _c.focus();
     }));
   }
   function placeCellEd() {
@@ -11995,9 +12002,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     queueMicrotask(releaseLibRedraw);
     reentry.release();
   }
-  function cellRenderField() {
+  function cellRenderField(keepEdge = false) {
     const c = cellEd;
     const { v, f } = c;
+    const r0 = keepEdge ? c.box.getBoundingClientRect() : null;
+    const cr = keepEdge ? c.cellEl.getBoundingClientRect() : null;
     clearMount(f.dd);
     const wrap = document.createElement("div");
     wrap.className = "ed-field";
@@ -12104,7 +12113,13 @@ button.ds-tag { border: 0; cursor: pointer; }
       layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
     }
     cellErrLine();
-    placeCellEd();
+    if (r0 && cr && r0.height) {
+      const above = r0.bottom <= cr.top + 1 || r0.top < cr.bottom - 1 && r0.bottom > cr.top + 1;
+      const h = c.box.offsetHeight;
+      let top = above ? r0.bottom - h : r0.top;
+      top = Math.max(8, Math.min(top, window.innerHeight - 8 - h));
+      c.box.style.top = `${top}px`;
+    } else placeCellEd();
   }
   function cellErrLine() {
     var _a3, _b;
@@ -12131,10 +12146,15 @@ button.ds-tag { border: 0; cursor: pointer; }
         cellCommit("pick");
       },
       writeValue: (b) => cellWriteValue(b),
+      // 열 때 펼친 고르개(VF-D28)면 Esc가 창까지 닫는다. [▾]로 다시 연 것은 고르개만.
       close: (focusDd) => {
         var _a3;
+        if (c.pkAuto) {
+          closeCellEd(true);
+          return;
+        }
         c.pk = null;
-        cellRenderField();
+        cellRenderField(true);
         if (focusDd) (_a3 = c.f.ddBtn) == null ? void 0 : _a3.focus();
       },
       boolSplit: true
@@ -12144,17 +12164,21 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3, _b;
     const c = cellEd;
     if (!c) return;
+    c.pkAuto = false;
     if (c.pk) {
       c.pk = null;
-      cellRenderField();
+      cellRenderField(true);
       (_a3 = c.f.ddBtn) == null ? void 0 : _a3.focus();
       return;
     }
+    c.pk = cellPickState(c);
+    cellRenderField(true);
+    (_b = c.f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
+  }
+  function cellPickState(c) {
     const cur = c.f.mode === "alias" && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : void 0;
     const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    c.pk = { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
-    cellRenderField();
-    (_b = c.f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
+    return { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
   }
   function cellWriteValue(b) {
     var _a3;
