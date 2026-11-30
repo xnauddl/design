@@ -2184,7 +2184,7 @@ test('resolveEditValue — 별칭은 대상 컬렉션 기본 모드, 로컬만 �
   assert.equal(resolveEditValue({ kind: 'alias', aliasId: 'k0' }, edCols, chain), null, '6단계는 따라가지 않는다');
 });
 
-test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외 · Global 없음 · 계층 없음은 전부 · 검색', async () => {
+test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외 · Global · 계층 없음은 전부 · 검색', async () => {
   const { aliasCandidates } = await import('../dist/pure.mjs');
   const ids = (r) => r.groups.flatMap((g) => g.rows.map((x) => x.id));
   const byId = (id) => edVars.find((v) => v.id === id);
@@ -2193,11 +2193,14 @@ test('aliasCandidates — 같은 타입 · 계층 규칙 · 자기/순환 제외
   assert.deepEqual(s.groups.map((g) => g.label), ['G Global › gray']);
   assert.deepEqual(ids(aliasCandidates(byId('bt'), edCols, edVars)), ['tx', 'tm', 'g0', 'g9'], 'Component → Semantic · Global(사이드바 순서)');
   const g = aliasCandidates(byId('g0'), edCols, edVars);
-  assert.ok(g.global && !g.groups.length, 'Global은 후보 없음');
+  assert.ok(g.global && !g.allTiers, 'Global 표시(VF-D15)');
+  assert.equal(g.groups[0].label, 'G Global › gray', 'Global 먼저(자기 컬렉션)');
+  assert.ok(g.groups.slice(1).every((x) => x.collection.id !== 'g'), '자기 컬렉션 묶음은 맨 앞에만');
+  assert.deepEqual(ids(g).sort(), ['g9', 'tm', 'xa', 'xb', 'xl'].sort(), 'Global → 모든 컬렉션(VF-D15), 자기(g0) · 순환(tx → g0 · bt → tx) · 다른 타입(sp) 제외');
   const x = aliasCandidates(byId('xb'), edCols, edVars);
   assert.ok(x.allTiers);
   assert.deepEqual(ids(x).sort(), ['bt', 'g0', 'g9', 'tm', 'tx', 'xl'].sort(), '계층 없음 → 모든 컬렉션, 자기(xb) · 순환(xa→xb) 제외');
-  assert.ok(!ids(aliasCandidates(byId('g9'), edCols, edVars)).length);
+  assert.deepEqual(ids(aliasCandidates(byId('g9'), edCols, edVars)).sort(), ['g0', 'xa', 'xb', 'xl'], 'g9 — tx · tm · bt는 g9에 닿아 순환');
   // tx를 고칠 때 bt(→tx)는 순환 — 계층 없는 컬렉션에서 확인
   const cyc = [...edVars, ev('xc', 'c', 'x', 'COLOR', { x1: { kind: 'alias', aliasId: 'bt' } })];
   assert.ok(ids(aliasCandidates(byId('xa'), edCols, cyc)).includes('xb') && ids(aliasCandidates(byId('xa'), edCols, cyc)).includes('xc'), '지금 대상(xb)을 다시 고르는 것은 순환이 아니다');
@@ -2821,19 +2824,89 @@ test('B.35 tokenGroups · libSameGroups · onlyItems — 묶음 · 라이브러�
   assert.deepEqual(onlyItems([{ name: 'x', category: 'color', value: '#000000', alpha: 0.1, freeBy: { EFFECT_COLOR: 1 } }], []), [{ value: '#000000', alpha: 0.1, groups: ['EFFECT_COLOR'] }]);
 });
 
-test('B.41 pillOrder — 숫자 작은 순 → 숫자 아님(글자 · 값 없음) → 별칭, 같은 값은 들어온 순서', async () => {
-  const { pillOrder } = await import('../dist/pure.mjs');
-  const rows = [
-    { id: 'a', c: { kind: 'number', text: '14' } },
-    { id: 'b', c: { kind: 'number', text: '2' } },
-    { id: 'al', c: { kind: 'alias', aliasId: 'x', name: 'x' } },
-    { id: 's', c: { kind: 'string', text: '16px' } },
-    { id: 'c', c: { kind: 'number', text: '4' } },
-    { id: 'none', c: undefined },
-    { id: 'd', c: { kind: 'number', text: '4' } },
-    { id: 'e', c: { kind: 'number', text: '1.5' } },
+test('V-F1 inGroup — 마디 단위 거름(color/bg는 color/bgx를 들이지 않음)', async () => {
+  const { inGroup } = await import('../dist/pure.mjs');
+  assert.equal(inGroup('color/bg/surface', null), true, '거름 없음 = 모든 변수');
+  assert.equal(inGroup('color/bg/surface', 'color'), true);
+  assert.equal(inGroup('color/bg/surface', 'color/bg'), true);
+  assert.equal(inGroup('color/bgx/a', 'color/bg'), false);
+  assert.equal(inGroup('color', 'color'), false, '"/" 없는 변수는 그룹 밖');
+  assert.equal(inGroup('space/4', 'color'), false);
+});
+
+test('V-F1 tableColWidths — 1모드 45% · 2모드 이상 이름 112 · 값 최소 88 · 가로 스크롤', async () => {
+  const { tableColWidths } = await import('../dist/pure.mjs');
+  assert.deepEqual(tableColWidths(392, 1), { name: 176, val: 216, scroll: false });
+  assert.deepEqual(tableColWidths(392, 2), { name: 112, val: 140, scroll: false });
+  const t3 = tableColWidths(392, 3); assert.equal(t3.scroll, false); assert.ok(Math.abs(t3.val - 93.33) < 0.01);
+  assert.equal(tableColWidths(377, 3).scroll, false, 'W 377(Windows 스크롤 막대) — 3모드 88.3');
+  assert.deepEqual(tableColWidths(392, 4), { name: 112, val: 88, scroll: true });
+});
+
+test('V-F1 resolveForMode — 같은 컬렉션은 그 열 · 다른 컬렉션은 같은 이름 모드 → 기본 · 라이브러리 · 8단계', async () => {
+  const { resolveForMode } = await import('../dist/pure.mjs');
+  const cols = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'gl', name: 'Light' }, { modeId: 'gd', name: 'Dark' }], defaultModeId: 'gl' },
+    { id: 'p', name: 'Prim', tier: 1, modes: [{ modeId: 'pm', name: 'Mode 1' }], defaultModeId: 'pm' },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'sl', name: 'Light' }, { modeId: 'sd', name: 'Dark' }], defaultModeId: 'sl' },
   ];
-  assert.deepEqual(pillOrder(rows, (r) => r.c).map((r) => r.id), ['e', 'b', 'c', 'd', 'a', 's', 'none', 'al']);
+  const vars = [
+    { id: 'gx', name: 'color/x', collectionId: 'g', type: 'COLOR', values: { gl: { kind: 'color', hex: '#ffffff' }, gd: { kind: 'color', hex: '#111111' } } },
+    { id: 'px', name: 'color/p', collectionId: 'p', type: 'COLOR', values: { pm: { kind: 'color', hex: '#2e90fa' } } },
+    { id: 'sa', name: 'bg/a', collectionId: 's', type: 'COLOR', values: { sl: { kind: 'color', hex: '#aaaaaa' }, sd: { kind: 'color', hex: '#bbbbbb' } } },
+  ];
+  const al = (id) => ({ kind: 'alias', aliasId: id, aliasName: id });
+  assert.equal(resolveForMode(al('gx'), 's', 'sd', cols, vars, []).hex, '#111111', 'Dark 열 → 대상 컬렉션의 Dark');
+  assert.equal(resolveForMode(al('gx'), 's', 'sl', cols, vars, []).hex, '#ffffff');
+  assert.equal(resolveForMode(al('px'), 's', 'sd', cols, vars, []).hex, '#2e90fa', '같은 이름 모드가 없으면 기본 모드');
+  assert.equal(resolveForMode(al('sa'), 's', 'sd', cols, vars, []).hex, '#bbbbbb', '같은 컬렉션 → 그 열의 모드');
+  assert.equal(resolveForMode(al('lib1'), 's', 'sd', cols, vars, [{ id: 'lib1', value: { kind: 'number', text: '4' } }]).text, '4', '라이브러리 기본 값');
+  assert.equal(resolveForMode(al('gone'), 's', 'sd', cols, vars, []), null, '삭제된 대상');
+  const loop = [{ id: 'l1', name: 'l1', collectionId: 's', type: 'COLOR', values: { sl: al('l1'), sd: al('l1') } }];
+  assert.equal(resolveForMode(al('l1'), 's', 'sl', cols, loop, []), null, '8단계 넘음');
+  assert.equal(resolveForMode({ kind: 'number', text: '2' }, 's', 'sl', cols, vars, []).text, '2', '직접 값은 그대로');
+});
+
+test('V-F1 editToCell — tableCell과 같은 반올림(Math.fround · 소수 셋째 · 투명도 1/255 · hex 소문자)', async () => {
+  const { editToCell, cellKey } = await import('../dist/pure.mjs');
+  assert.equal(editToCell({ kind: 'number', value: 1.2345 }, []).text, '1.235', '32비트 1.23450005 → 1.235');
+  assert.equal(editToCell({ kind: 'number', value: 16777217 }, []).text, '16777216');
+  assert.equal(editToCell({ kind: 'number', value: 0.1 }, []).text, '0.1');
+  assert.deepEqual(editToCell({ kind: 'color', hex: '#2E90FA', alpha: 1 }, []), { kind: 'color', hex: '#2e90fa' }, '불투명이면 alpha 뺌');
+  const c = editToCell({ kind: 'color', hex: '#2E90FA', alpha: 0.5 }, []);
+  assert.equal(c.alpha, Math.round(0.5 * 255) / 255);
+  assert.equal(cellKey(c), cellKey({ kind: 'color', hex: '#2E90FA', alpha: 128 / 255 }));
+  assert.deepEqual(editToCell({ kind: 'bool', value: false }, []), { kind: 'bool', text: 'false' });
+  assert.deepEqual(editToCell({ kind: 'string', text: 'Pretendard' }, []), { kind: 'string', text: 'Pretendard' });
+  assert.deepEqual(editToCell({ kind: 'alias', targetId: 'g1' }, [{ id: 'g1', name: 'color/gray/950' }]), { kind: 'alias', aliasId: 'g1', aliasName: 'color/gray/950' });
+});
+
+test('V-F1 색 고르개 — hexToHsv(소수) · hsvToHex 왕복이 RGB를 지킴 · parseHexInput(6 · 3 · 8자리 · # 선택)', async () => {
+  const { hexToHsv, hsvToHex, parseHexInput } = await import('../dist/pure.mjs');
+  const r = (o) => ({ h: Math.round(o.h), s: Math.round(o.s), v: Math.round(o.v) });
+  assert.deepEqual(r(hexToHsv('#FF0000')), { h: 0, s: 100, v: 100 });
+  assert.deepEqual(r(hexToHsv('#2E90FA')), { h: 211, s: 82, v: 98 });
+  assert.equal(hsvToHex(0, 100, 100), '#FF0000');
+  assert.equal(hsvToHex(120, 100, 50), '#008000');
+  // 왕복(소수) — 반올림으로 RGB가 바뀌지 않는다(정수 반올림이면 #1A2B3C → #1A2C3D)
+  for (const h of ['#1A2B3C', '#000000', '#FFFFFF', '#808080', '#FF8800', '#111111', '#2E90FB', '#0E2F73']) { const v = hexToHsv(h); assert.equal(hsvToHex(v.h, v.s, v.v), h, h); }
+  let bad = 0;
+  for (let i = 0; i < 2000; i++) { const h = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0').toUpperCase(); const v = hexToHsv(h); if (hsvToHex(v.h, v.s, v.v) !== h) bad++; }
+  assert.equal(bad, 0, '무작위 2000개 왕복');
+  assert.deepEqual(parseHexInput('2e90fa'), { hex: '#2E90FA' });
+  assert.deepEqual(parseHexInput('#abc'), { hex: '#AABBCC' });
+  assert.deepEqual(parseHexInput('1111110D'), { hex: '#111111', alpha: 5 });
+  assert.equal(parseHexInput('12345'), null);
+  assert.equal(parseHexInput('zzzzzz'), null);
+});
+
+test('V-F1 tableValueText — 색 "#" 없이 · 투명도 % · 숫자 둘째 자리 · 칸 없음 "—"', async () => {
+  const { tableValueText } = await import('../dist/pure.mjs');
+  assert.equal(tableValueText({ kind: 'color', hex: '#ffffff' }), 'FFFFFF');
+  assert.equal(tableValueText({ kind: 'color', hex: '#ffffff', alpha: 0.5 }), 'FFFFFF 50%');
+  assert.equal(tableValueText({ kind: 'number', text: '1.235' }), '1.24');
+  assert.equal(tableValueText(undefined), '—');
+  assert.equal(tableValueText({ kind: 'alias', aliasId: 'x', aliasName: 'color/gray/950' }), 'gray/950');
 });
 
 /* ============================================================

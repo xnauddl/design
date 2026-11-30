@@ -484,7 +484,7 @@ export interface AliasCandidateGroup {
   rows: VarRow[];
 }
 export interface AliasCandidates {
-  /** Global(1) — 후보 없음. */
+  /** Global(1) — 모든 로컬 컬렉션에서, Global 먼저(VF-D15 — 안내 줄 없음). */
   global: boolean;
   /** 계층이 없는 컬렉션(0) — 모든 로컬 컬렉션에서. */
   allTiers: boolean;
@@ -492,14 +492,14 @@ export interface AliasCandidates {
 }
 /**
  * 별칭 후보(§4.4 고치기) — 같은 타입의 로컬 변수만, 자기 자신과 순환이 생기는 변수는 뺀다.
- * 계층 규칙: Semantic(2)·Component(3)은 계층이 자기보다 낮은(1 이상) 컬렉션, Global(1)은 없음, 계층 없음(0)은 모든 컬렉션.
- * 순서는 사이드바와 같다(계층 순서 → 그룹 첫 등장 → 피그마 순서). query는 전체 경로에 들어 있으면 맞음(대소문자 무시).
+ * 계층 규칙: Semantic(2)·Component(3)은 계층이 자기보다 낮은(1 이상) 컬렉션, Global(1) · 계층 없음(0)은 모든 컬렉션
+ * (Global은 2026-11-30 VF-D15 — 고치기에서만. 연결 · 만들기는 Global에 별칭을 만들지 않는다).
+ * 순서는 사이드바와 같다(계층 순서 → 그룹 첫 등장 → 피그마 순서). Global이면 자기 컬렉션 → 다른 Global → 나머지(각 묶음 안은 사이드바 순서). query는 전체 경로에 들어 있으면 맞음(대소문자 무시).
  */
 export function aliasCandidates(self: VarRow, cols: readonly VarCollection[], vars: readonly VarRow[], query = ''): AliasCandidates {
   const own = cols.find((c) => c.id === self.collectionId);
   const tier = own?.tier ?? 0;
-  if (tier === 1) return { global: true, allTiers: false, groups: [] };
-  const okCol = (c: VarCollection): boolean => (tier === 0 ? true : c.tier >= 1 && c.tier < tier);
+  const okCol = (c: VarCollection): boolean => (tier <= 1 ? true : c.tier >= 1 && c.tier < tier);
   const groups: AliasCandidateGroup[] = [];
   for (const side of sidebarCollections(cols.filter(okCol), vars, null, new Set())) {
     const badge = tierBadge(side.collection);
@@ -510,7 +510,11 @@ export function aliasCandidates(self: VarRow, cols: readonly VarCollection[], va
       if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} › ${g.label}`, rows });
     }
   }
-  return { global: false, allTiers: tier === 0, groups };
+  if (tier === 1) {
+    const rank = (g: AliasCandidateGroup): number => (g.collection.id === self.collectionId ? 0 : g.collection.tier === 1 ? 1 : 2);
+    groups.sort((a, b) => rank(a) - rank(b)); // 안정 정렬 — 묶음 안은 사이드바 순서 그대로
+  }
+  return { global: tier === 1, allTiers: tier === 0, groups };
 }
 
 /* ---------- 변수 탭 오른쪽 목록(IA v4 §4.6) ---------- */
@@ -636,20 +640,102 @@ export function varAncestorKeys(v: Pick<VarRow, 'collectionId' | 'name'>): strin
   return segs.map((_, i) => `${v.collectionId}|${segs.slice(0, i + 1).join('/')}`);
 }
 
+/* ---------- 변수 탭 표(V-F1 — IA v4 §4.6 "변수 탭 표 — V-F1") ---------- */
+
+/** 그룹 거름(VF-D3) — 이름의 그룹 경로가 g와 같거나 마디 단위로 g 아래인가(`color/bg`는 `color/bgx`를 들이지 않음). g 없음 = 모든 변수. */
+export function inGroup(name: string, g: string | null): boolean {
+  if (!g) return true;
+  const p = groupPath(name);
+  return p === g || p.startsWith(g + '/');
+}
+
+/** 표 열 폭(VF-D2d) — 모드 1개: 이름 W × 0.45 · 값 나머지. 2개 이상: 이름 112 · 값 (W − 112) ÷ n, 최소 88(넘치면 가로 스크롤). */
+export const TABLE_NAME_W = 112;
+export const TABLE_VAL_MIN = 88;
+export function tableColWidths(w: number, modes: number): { name: number; val: number; scroll: boolean } {
+  const n = Math.max(1, modes);
+  if (n === 1) { const name = Math.round(w * 0.45); return { name, val: w - name, scroll: false }; }
+  const fit = (w - TABLE_NAME_W) / n;
+  return fit >= TABLE_VAL_MIN ? { name: TABLE_NAME_W, val: fit, scroll: false } : { name: TABLE_NAME_W, val: TABLE_VAL_MIN, scroll: true };
+}
+
 /**
- * 변수 탭 Global 알약 순서(IA v4 §4.6 B.41 VO-D1) — 고른 모드의 숫자 값 작은 순 → 숫자 아님(글자 · 참거짓 · 값 없음) → 별칭.
- * 각 묶음 안은 들어온(피그마) 순서 — 안정 정렬.
+ * 따라가기 모드(§4.6 V-F1 "값 칸 — 따라가기 모드") — 컬렉션 startColId · 모드 modeId 칸의 별칭을 최대 8단계 따라간 값.
+ * 대상이 같은 컬렉션이면 modeId, 다른 로컬 컬렉션이면 이름이 같은 모드 → 없으면 기본 모드. 라이브러리 대상은 그 기본 값(libVars).
+ * 따라갈 수 없으면(삭제된 대상 · 없는 라이브러리 변수 · 8단계 넘음) null.
  */
-export function pillOrder<T>(rows: readonly T[], cellOf: (r: T) => VarCell | undefined): T[] {
-  const num: { r: T; v: number; i: number }[] = [];
-  const other: T[] = [];
-  const alias: T[] = [];
-  rows.forEach((r, i) => {
-    const c = cellOf(r);
-    if (c?.kind === 'alias') alias.push(r);
-    else if (c?.kind === 'number' && Number.isFinite(Number(c.text))) num.push({ r, v: Number(c.text), i });
-    else other.push(r);
-  });
-  num.sort((a, b) => a.v - b.v || a.i - b.i);
-  return [...num.map((x) => x.r), ...other, ...alias];
+export function resolveForMode(cell: VarCell | undefined, startColId: string, modeId: string, cols: readonly VarCollection[], vars: readonly VarRow[], libVars: readonly Pick<LibraryVar, 'id' | 'value'>[], maxDepth = 8): Exclude<VarCell, { kind: 'alias' }> | null {
+  const modeName = cols.find((c) => c.id === startColId)?.modes.find((m) => m.modeId === modeId)?.name;
+  let c = cell;
+  for (let i = 0; i < maxDepth && c; i++) {
+    if (c.kind !== 'alias') return c;
+    const id = c.aliasId;
+    const local = vars.find((v) => v.id === id);
+    if (local) {
+      const col = cols.find((x) => x.id === local.collectionId);
+      let m: string | undefined;
+      if (local.collectionId === startColId) m = modeId;
+      else m = (modeName != null ? col?.modes.find((x) => x.name === modeName)?.modeId : undefined) ?? col?.defaultModeId ?? col?.modes[0]?.modeId;
+      c = local.values[m ?? ''];
+      continue;
+    }
+    c = libVars.find((l) => l.id === id)?.value;
+  }
+  return c && c.kind !== 'alias' ? c : null;
+}
+
+/**
+ * 보낸 값 → 표 칸(§4.6 V-F1 "성공 = 받아 둔 표를 고쳐 바로 끝냄") — code.ts tableCell과 같은 반올림이라 Figma가 다시 읽은 칸과 cellKey가 같다.
+ * 숫자는 Math.fround(Figma FLOAT는 32비트) 뒤 소수 셋째 자리, 색 hex 소문자 · 투명도 1/255(1이면 뺌), 별칭 이름은 로컬 vars에서.
+ */
+export function editToCell(ev: EditValue, vars: readonly Pick<VarRow, 'id' | 'name'>[]): VarCell {
+  switch (ev.kind) {
+    case 'color': {
+      const a = Math.round(ev.alpha * 255) / 255;
+      const hex = ev.hex.toLowerCase();
+      return a < 1 ? { kind: 'color', hex, alpha: a } : { kind: 'color', hex };
+    }
+    case 'number': return { kind: 'number', text: String(Math.round(Math.fround(ev.value) * 1000) / 1000) };
+    case 'string': return { kind: 'string', text: ev.text };
+    case 'bool': return { kind: 'bool', text: ev.value ? 'true' : 'false' };
+    case 'alias': {
+      const t = vars.find((v) => v.id === ev.targetId);
+      return { kind: 'alias', aliasId: ev.targetId, aliasName: t ? t.name : ev.targetId };
+    }
+  }
+}
+
+/** 표 칸의 직접 값 글(VF-D2d) — 색은 "#" 없이 대문자(+ " {p}%"), 숫자 소수 둘째 자리, 그 밖은 글 그대로. 칸 없음 "—". */
+export function tableValueText(c: VarCell | null | undefined): string {
+  if (!c) return '—';
+  if (c.kind === 'alias') return lastTwo(c.aliasName);
+  return varValueText(c).replace(/^#/, '');
+}
+
+/* ---------- 색 고르개(V-F1 VF-D11 — §4.6 "색 고르개") ---------- */
+/** "#RRGGBB" → HSV(h 0–360, s · v 0–100) — **소수 그대로**(반올림은 표시에만 — 왕복해도 RGB가 바뀌지 않게, §4.6 V-F1 "창 상태"). */
+export function hexToHsv(hex: string): { h: number; s: number; v: number } {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  if (h < 0) h += 360;
+  return { h, s: max ? (d / max) * 100 : 0, v: max * 100 };
+}
+/** HSV(h 0–360, s · v 0–100) → "#RRGGBB"(대문자). */
+export function hsvToHex(h: number, s: number, v: number): string {
+  const S = s / 100, V = v / 100;
+  const f = (k: number): number => { const x = (k + h / 60) % 6; return V - V * S * Math.max(0, Math.min(x, 4 - x, 1)); };
+  const to = (x: number): string => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${to(f(5))}${to(f(3))}${to(f(1))}`.toUpperCase();
+}
+/** Hex 칸 입력 — "#" 선택, 6자리 · 3자리 단축 → { hex }, 8자리 → { hex: 앞 6자리, alpha: 뒤 2자리를 반올림한 % }. 아니면 null. */
+export function parseHexInput(s: string): { hex: string; alpha?: number } | null {
+  const t = s.trim().replace(/^#/, '');
+  if (/^[0-9a-f]{8}$/i.test(t)) return { hex: `#${t.slice(0, 6).toUpperCase()}`, alpha: Math.round((parseInt(t.slice(6), 16) / 255) * 100) };
+  if (/^[0-9a-f]{6}$/i.test(t)) return { hex: `#${t.toUpperCase()}` };
+  if (/^[0-9a-f]{3}$/i.test(t)) return { hex: `#${t.split('').map((c) => c + c).join('').toUpperCase()}` };
+  return null;
 }
