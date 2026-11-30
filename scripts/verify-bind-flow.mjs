@@ -2304,19 +2304,19 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   check('24 V-F2 Semantic만 있는 파일 → 보고 있는 S Semantic · 무료라 알림 줄(VF-D23 — 옛 F9 "새 Variables"는 없앰)', (await p2.textContent('.modal dd.ed-plain')) === 'S Semantic' && (await visible(p2, '.modal .ed-alert.paid')), await p2.textContent('.modal dd.ed-plain'));
   await p2.close();
   // 만드는 중에는 [취소] · Esc로 닫지 않음(VF-D24 새 규칙)
-  const p3 = await varsPage(COLS, VARS);
-  await p3.click('#varSide [data-key="side:col:g"]');
-  await openNew(p3);
-  await p3.fill('.modal .ed-field input >> nth=0', 'spacing/4');
-  await p3.fill('.modal .ed-field input >> nth=1', '4');
-  await p3.click(saveSel);
-  const cv3 = (await sent(p3, 'CREATE_VARIABLE')).at(-1);
-  await p3.click('.modal button >> text=취소');
-  await p3.keyboard.press('Escape');
-  check('24 V-F2 만드는 중 [취소] · Esc → 닫지 않음 · "만드는 중이에요"', !!cv3 && (await p3.$('.modal')) !== null && (await p3.textContent('.modal')).includes('만드는 중이에요'));
-  await recv(p3, { type: 'VARIABLE_CREATED', reqId: cv3.reqId, id: 'sp4' });
-  check('24 V-F2 응답 뒤 닫힘', (await p3.$('.modal')) === null);
-  await p3.close();
+  const pBusy = await varsPage(COLS, VARS);
+  await pBusy.click('#varSide [data-key="side:col:g"]');
+  await openNew(pBusy);
+  await pBusy.fill('.modal .ed-field input >> nth=0', 'spacing/4');
+  await pBusy.fill('.modal .ed-field input >> nth=1', '4');
+  await pBusy.click(saveSel);
+  const cvBusy = (await sent(pBusy, 'CREATE_VARIABLE')).at(-1);
+  await pBusy.click('.modal button >> text=취소');
+  await pBusy.keyboard.press('Escape');
+  check('24 V-F2 만드는 중 [취소] · Esc → 닫지 않음 · "만드는 중이에요"', !!cvBusy && (await pBusy.$('.modal')) !== null && (await pBusy.textContent('.modal')).includes('만드는 중이에요'));
+  await recv(pBusy, { type: 'VARIABLE_CREATED', reqId: cvBusy.reqId, id: 'sp4' });
+  check('24 V-F2 응답 뒤 닫힘', (await pBusy.$('.modal')) === null);
+  await pBusy.close();
   // 별칭 비율로 Semantic인 사용자 컬렉션 — 잠그지 않고 ②에서 건너뛰지 않는다(F10)
   const p3 = await varsPage([COLS[1], RATIO, COLS[0]], [...VARS, ...UVARS]);
   await openNew(p3);
