@@ -636,6 +636,77 @@ export function varAncestorKeys(v: Pick<VarRow, 'collectionId' | 'name'>): strin
   return segs.map((_, i) => `${v.collectionId}|${segs.slice(0, i + 1).join('/')}`);
 }
 
+/* ---------- 변수 탭 표(V-F1 — IA v4 §4.6 "변수 탭 표 — V-F1") ---------- */
+
+/** 그룹 거름(VF-D3) — 이름의 그룹 경로가 g와 같거나 마디 단위로 g 아래인가(`color/bg`는 `color/bgx`를 들이지 않음). g 없음 = 모든 변수. */
+export function inGroup(name: string, g: string | null): boolean {
+  if (!g) return true;
+  const p = groupPath(name);
+  return p === g || p.startsWith(g + '/');
+}
+
+/** 표 열 폭(VF-D2d) — 모드 1개: 이름 W × 0.45 · 값 나머지. 2개 이상: 이름 112 · 값 (W − 112) ÷ n, 최소 88(넘치면 가로 스크롤). */
+export const TABLE_NAME_W = 112;
+export const TABLE_VAL_MIN = 88;
+export function tableColWidths(w: number, modes: number): { name: number; val: number; scroll: boolean } {
+  const n = Math.max(1, modes);
+  if (n === 1) { const name = Math.round(w * 0.45); return { name, val: w - name, scroll: false }; }
+  const fit = (w - TABLE_NAME_W) / n;
+  return fit >= TABLE_VAL_MIN ? { name: TABLE_NAME_W, val: fit, scroll: false } : { name: TABLE_NAME_W, val: TABLE_VAL_MIN, scroll: true };
+}
+
+/**
+ * 따라가기 모드(§4.6 V-F1 "값 칸 — 따라가기 모드") — 컬렉션 startColId · 모드 modeId 칸의 별칭을 최대 8단계 따라간 값.
+ * 대상이 같은 컬렉션이면 modeId, 다른 로컬 컬렉션이면 이름이 같은 모드 → 없으면 기본 모드. 라이브러리 대상은 그 기본 값(libVars).
+ * 따라갈 수 없으면(삭제된 대상 · 없는 라이브러리 변수 · 8단계 넘음) null.
+ */
+export function resolveForMode(cell: VarCell | undefined, startColId: string, modeId: string, cols: readonly VarCollection[], vars: readonly VarRow[], libVars: readonly Pick<LibraryVar, 'id' | 'value'>[], maxDepth = 8): Exclude<VarCell, { kind: 'alias' }> | null {
+  const modeName = cols.find((c) => c.id === startColId)?.modes.find((m) => m.modeId === modeId)?.name;
+  let c = cell;
+  for (let i = 0; i < maxDepth && c; i++) {
+    if (c.kind !== 'alias') return c;
+    const id = c.aliasId;
+    const local = vars.find((v) => v.id === id);
+    if (local) {
+      const col = cols.find((x) => x.id === local.collectionId);
+      let m: string | undefined;
+      if (local.collectionId === startColId) m = modeId;
+      else m = (modeName != null ? col?.modes.find((x) => x.name === modeName)?.modeId : undefined) ?? col?.defaultModeId ?? col?.modes[0]?.modeId;
+      c = local.values[m ?? ''];
+      continue;
+    }
+    c = libVars.find((l) => l.id === id)?.value;
+  }
+  return c && c.kind !== 'alias' ? c : null;
+}
+
+/**
+ * 보낸 값 → 표 칸(§4.6 V-F1 "성공 = 받아 둔 표를 고쳐 바로 끝냄") — code.ts tableCell과 같은 반올림이라 Figma가 다시 읽은 칸과 cellKey가 같다.
+ * 숫자는 Math.fround(Figma FLOAT는 32비트) 뒤 소수 셋째 자리, 색 hex 소문자 · 투명도 1/255(1이면 뺌), 별칭 이름은 로컬 vars에서.
+ */
+export function editToCell(ev: EditValue, vars: readonly Pick<VarRow, 'id' | 'name'>[]): VarCell {
+  switch (ev.kind) {
+    case 'color': {
+      const a = Math.round(ev.alpha * 255) / 255;
+      const hex = ev.hex.toLowerCase();
+      return a < 1 ? { kind: 'color', hex, alpha: a } : { kind: 'color', hex };
+    }
+    case 'number': return { kind: 'number', text: String(Math.round(Math.fround(ev.value) * 1000) / 1000) };
+    case 'string': return { kind: 'string', text: ev.text };
+    case 'bool': return { kind: 'bool', text: ev.value ? 'true' : 'false' };
+    case 'alias': {
+      const t = vars.find((v) => v.id === ev.targetId);
+      return { kind: 'alias', aliasId: ev.targetId, aliasName: t ? t.name : ev.targetId };
+    }
+  }
+}
+
+/** 표 칸의 직접 값 글(VF-D2d) — 색은 "#" 없이 대문자(+ " {p}%"), 숫자 소수 둘째 자리, 그 밖은 글 그대로. 칸 없음 "—". */
+export function tableValueText(c: VarCell | null | undefined): string {
+  if (!c) return '—';
+  if (c.kind === 'alias') return lastTwo(c.aliasName);
+  return varValueText(c).replace(/^#/, '');
+}
 /**
  * 변수 탭 Global 알약 순서(IA v4 §4.6 B.41 VO-D1) — 고른 모드의 숫자 값 작은 순 → 숫자 아님(글자 · 참거짓 · 값 없음) → 별칭.
  * 각 묶음 안은 들어온(피그마) 순서 — 안정 정렬.

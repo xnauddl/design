@@ -7,7 +7,13 @@ export const ICON_NAMES = [
   'chevron-down', 'chevron-right', 'arrow-left', 'arrow-right', 'x', 'check', 'plus', 'minus', 'settings', 'ellipsis',
   'search', 'info', 'circle-alert', 'triangle-alert', 'circle-check', 'circle-help', 'copy', 'trash-2', 'refresh-cw',
   'lock', 'external-link', 'loader-circle', 'eye', 'eye-off',
+  // V-F1(ia-v4 §4.6 "변수 탭 표" — B.49): 이름 칸 연결 아이콘 · 종류 상자 아이콘
+  'link', 'contrast', 'type', 'toggle-right',
 ];
+
+// 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.
+// hash-plain — 표 이름 칸 종류 상자 안 #(상자 테두리는 CSS — 직접 그린 hash는 둥근 네모가 들어 있어 두 겹이 됨).
+export const RENAMED = { 'hash-plain': 'hash' };
 
 // 직접 그린 아이콘 — Figma 정밀 시안 파일의 컴포넌트를 그대로 옮긴다(Lucide 아님 — 고지 대상 아님).
 // 좌표는 Figma 16 틀 × 1.5 = 24 틀(iconSvg의 viewBox). 선 굵기는 디자인 값 그대로라 style로 둔다(.ds-ic *의 1.5px보다 앞섬).
@@ -21,12 +27,12 @@ const pkg = 'node_modules/lucide-static';
 const version = JSON.parse(readFileSync(`${pkg}/package.json`, 'utf8')).version;
 const license = readFileSync(`${pkg}/LICENSE`, 'utf8').trim();
 const icons = {};
-for (const name of ICON_NAMES) {
-  const svg = readFileSync(`${pkg}/icons/${name}.svg`, 'utf8');
+for (const name of [...ICON_NAMES, ...Object.keys(RENAMED)]) {
+  const svg = readFileSync(`${pkg}/icons/${RENAMED[name] ?? name}.svg`, 'utf8');
   const inner = svg.replace(/<!--[\s\S]*?-->/g, '').match(/<svg[^>]*>([\s\S]*?)<\/svg>/)[1];
   icons[name] = inner.replace(/\s*\n\s*/g, '').replace(/\s*\/>/g, '/>').trim();
 }
 Object.assign(icons, CUSTOM_ICONS);
 const out = { $source: `lucide-static@${version}`, $custom: Object.keys(CUSTOM_ICONS), $license: license, icons };
 writeFileSync('src/ui/icons.json', JSON.stringify(out, null, 2) + '\n');
-console.log(`icons.json — ${Object.keys(icons).length}개 (lucide-static@${version} ${ICON_NAMES.length} + 직접 그림 ${Object.keys(CUSTOM_ICONS).length})`);
+console.log(`icons.json — ${Object.keys(icons).length}개 (lucide-static@${version} ${ICON_NAMES.length + Object.keys(RENAMED).length} + 직접 그림 ${Object.keys(CUSTOM_ICONS).length})`);
