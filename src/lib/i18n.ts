@@ -160,10 +160,7 @@ export const STRINGS: Record<string, string> = {
   'vm.delete': '삭제',
   'vm.copiedShort': '복사됨',
   'vm.copyFailedShort': '복사 못 함',
-  'list.addNew': '새 변수',
-  'list.addFromSel': '선택에서 변수 만들기…',
-  'list.addDark': '다크 모드 만들기…',
-  'list.addTextStyles': '텍스트 스타일 만들기…',
+  'list.createVar': '변수 만들기',
   'newVar.type': '타입',
   'newVar.tColor': '색',
   'newVar.tNumber': '숫자',
@@ -280,7 +277,6 @@ export const STRINGS: Record<string, string> = {
   // IA v3 변수 탭(§4.2~§4.4)
   'var.loading': '변수 정보를 불러오는 중…',
   'wizard.toBind': '연결하기 →',
-  'list.addTip': '추가',
   'list.moreTip': '더 보기',
   'list.big': '선택이 커서 자동으로 읽지 않아요',
   'list.read': '읽기',
@@ -374,6 +370,8 @@ export const STRINGS: Record<string, string> = {
   'tab.settings': '설정',
   // 최소화(IA v3 §4.9)
   'ui.minimize': '최소화',
+  'ui.enlarge': '창 크게 보기',
+  'ui.shrink': '창 작게 보기',
   'ui.expand': '펼치기',
   'ui.expandBusy': '펼치기 · 작업 중',
   'ui.expandFail': '펼치기 · 실패한 작업 있음',

@@ -2240,8 +2240,9 @@ window.onmessage = (event: MessageEvent) => {
       break;
     }
     case 'UI_SIZE': {
-      // 최소화/펼치기 확인 — 화면은 setMini가 이미 바꿨다. 다른 값이면(드문 경합) code 쪽을 따른다.
+      // 최소화 · 펼치기 · 큰 창 확인 — 화면은 setMini · setLarge가 이미 바꿨다. 다른 값이면(드문 경합) code 쪽을 따른다.
       if ((msg.mode === 'mini') !== isMini) setMini(msg.mode === 'mini', false);
+      if (!isMini && (msg.mode === 'large') !== isLarge) setLarge(msg.mode === 'large', false);
       break;
     }
     case 'SETTINGS': {
@@ -4307,9 +4308,11 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
     onChange: () => judgeToastSpace(),
   });
 }
-/** 지금 화면의 보이는 아래 고정 줄(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`). */
+/** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot'];
+/** 지금 화면의 보이는 아래 고정 줄. */
 function visibleFoot(): HTMLElement | null {
-  for (const id of ['bindFoot', 'renameFoot', 'makeFoot']) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
+  for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
   return null;
 }
 const cssPx = (name: string): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -4467,6 +4470,8 @@ document.addEventListener('mousedown', onLockedActivate, true);
 
 /* ---------- 최소화(§4.9) — 140×104, 펼치기 버튼만. 기억하지 않는다. ---------- */
 let isMini = false;
+/** 큰 창(880 × 720 — V-F2 VF-D16). 기억하지 않고, 최소화하면 풀린다(VF-D19). */
+let isLarge = false;
 /** 최소화 중 실패한 작업 — 펼칠 때 "{작업} 실패 · [보기]". */
 let miniFailure: { label: string; go: () => void } | null = null;
 let miniOkTimer: ReturnType<typeof setTimeout> | null = null;
@@ -4475,6 +4480,7 @@ function setMini(on: boolean, tellCode = true): void {
   if (on === isMini) return;
   isMini = on;
   if (on) {
+    if (isLarge) applyLarge(false); // 최소화하면 큰 창이 풀린다 — 펼치면 늘 560(VF-D19)
     closeCellEd(); // 최소화 — 고치지 않고 닫음(§4.6 V-F1)
     closeMenu();
     closeModal();
@@ -4534,6 +4540,23 @@ function showMiniResult(ok: boolean, fail?: { label: string; go: () => void }): 
   }
   renderMiniMark();
 }
+/** 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2"). 화면 쪽만 바꾼다(body.is-large · 단추 이름 · 아이콘). */
+function applyLarge(on: boolean): void {
+  isLarge = on;
+  document.body.classList.toggle('is-large', on);
+  const btn = $('btnUiSize');
+  const label = t(on ? 'ui.shrink' : 'ui.enlarge');
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  btn.replaceChildren(icon(on ? 'minimize-2' : 'maximize-2'));
+}
+function setLarge(on: boolean, tellCode = true): void {
+  if (on === isLarge || isMini) return;
+  applyLarge(on);
+  if (tellCode) send({ type: 'SET_UI_SIZE', mode: on ? 'large' : 'default' });
+  syncStickyOffsets();
+}
+$('btnUiSize').addEventListener('click', () => setLarge(!isLarge));
 $('btnMinimize').addEventListener('click', () => setMini(true));
 $('btnExpand').addEventListener('click', () => setMini(false));
 
@@ -4939,10 +4962,12 @@ function syncFootShadow(): void {
   const doc = document.documentElement;
   // 창 바닥에 고정된 줄의 높이만큼 본문 아래 여백(--foot-h) — 마지막 줄이 줄 밑에 숨지 않게.
   const foot = visibleFoot();
-  const fh = `${foot ? Math.round(foot.getBoundingClientRect().height) : 0}px`;
+  // 변수 탭 하단 줄은 표 끝 아래 여백을 줄 높이 − 1로(본문 아래 여백 12 포함) — 마지막 표 줄 아래 선이 줄 위 선 자리에 와 두 겹이 되지 않게(V-F2).
+  const fhRaw = foot ? Math.round(foot.getBoundingClientRect().height) : 0;
+  const fh = `${foot?.id === 'varCreateFoot' ? Math.max(0, fhRaw - 1 - cssPx('--space-3')) : fhRaw}px`;
   if (doc.style.getPropertyValue('--foot-h') !== fh) doc.style.setProperty('--foot-h', fh);
   const over = window.scrollY + window.innerHeight < doc.scrollHeight - 1;
-  for (const id of ['bindFoot', 'renameFoot', 'makeFoot']) {
+  for (const id of FOOT_IDS) {
     const el = $(id);
     el.toggleAttribute('data-overlapped', over && el === foot);
   }
@@ -7769,7 +7794,7 @@ function edCleanup(e: Editor): void {
 }
 /** 닫은 뒤 — 변수 id로 행을 다시 찾아 포커스, 바뀐 응답이 있었으면 상태 줄(§4.4 고치기 "닫을 때 상태 줄"). */
 function edAfterClose(e: Editor): HTMLElement {
-  if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $('btnAddVar');
+  if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $('btnCreateVar');
   const { el: target, present } = focusAfterDetail(e.v.id);
   if (e.appliedAny) {
     const name = vmVars.find((x) => x.id === e.v.id)?.name ?? e.v.name;
@@ -8284,20 +8309,9 @@ function openMoreMenu(): void {
     { label: t('unused.menu'), separatorBefore: true, disabled: !vmVars.length || !!writeLockReason(), note: !vmVars.length ? t('unused.noVars') : writeLockReason() ?? undefined, onSelect: () => openUnused(btn), focusElsewhere: true },
   ], btn);
 }
-/** [＋] 메뉴(§4.6 ⑥) — 새 변수 · (구분선) · 선택에서 변수 만들기… · 다크 모드 만들기… · 텍스트 스타일 만들기…. */
-function openAddMenu(): void {
-  const btn = $('btnAddVar');
-  const r = btn.getBoundingClientRect();
-  openMenu(r.left, r.bottom + 2, [
-    { label: t('list.addNew'), onSelect: () => openNewVar(btn), focusElsewhere: true }, // 메뉴 줄은 잠그지 않는다(§4.9 F2)
-    { label: t('list.addFromSel'), separatorBefore: true, disabled: !curSel.count, note: curSel.count ? undefined : t('status.noSelection'), onSelect: () => showMakeScreen(), focusElsewhere: true },
-    // 들어오면 포커스 [다크 만들기](ia-v4 §4.11 ② "포커스" — 시안 1).
-    { label: t('list.addDark'), onSelect: () => { showPick('theme', 'vars'); ($('btnGenDark') as HTMLButtonElement).focus(); }, focusElsewhere: true },
-    { label: t('list.addTextStyles'), onSelect: () => showPick('type', 'vars'), focusElsewhere: true },
-  ], btn);
-}
 /* ---------- 리스너 ---------- */
-$('btnAddVar').addEventListener('click', openAddMenu);
+// 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
+$('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
 $('btnVarMore').addEventListener('click', openMoreMenu);
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });
 $('varSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); clearSearch(); } });

@@ -319,10 +319,17 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   check('9 ⋯ 메뉴 2개(코드로 내보내기… · 안 쓰는 변수 찾기…) — 색 격자 · 모두 펼치기 · 모두 접기 없음(V-F1)', more.length === 2 && more[0] === '코드로 내보내기…' && more[1] === '안 쓰는 변수 찾기…', more.join('|'));
   check('9 ⋯ 메뉴 — "준비 현황"으로 시작하는 항목 · "이름 다시 짓기" 항목 없음 · #readinessPop · #btnTsRename 없음', more.every((m) => !m.startsWith('준비 현황') && !m.includes('이름 다시 짓기')) && (await p.$('#readinessPop')) === null && (await p.$('#btnTsRename')) === null, more.join('|'));
   await p.keyboard.press('Escape');
-  // ＋ 메뉴
-  await p.click('#btnAddVar');
-  check('9 ＋ 메뉴 — 새 변수 · 선택에서 · 다크 · 텍스트 스타일', JSON.stringify(await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.childNodes[0].textContent))) === JSON.stringify(['새 변수', '선택에서 변수 만들기…', '다크 모드 만들기…', '텍스트 스타일 만들기…']));
-  await p.click('.ctx-menu button >> text=새 변수');
+  // V-F2 — 머리 줄 [＋] 없음(VF-D18) · 하단 [＋ 변수 만들기](VF-D9 · VF-D17)
+  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [⋯] 하나', (await p.$('#btnAddVar')) === null && (await p.$$('#listHead .lh-row > button')).length === 1);
+  const cf = await p.evaluate(() => {
+    const f = document.getElementById('varCreateFoot').getBoundingClientRect();
+    const side = document.getElementById('varSide').getBoundingClientRect();
+    const main = document.querySelector('.vl-main').getBoundingClientRect();
+    const b = document.getElementById('btnCreateVar');
+    return { h: Math.round(f.height), bottom: Math.round(f.bottom), win: innerHeight, left: Math.round(f.left), sideR: Math.round(side.right), mainR: Math.round(main.right), right: Math.round(f.right), text: b.textContent.trim(), icon: !!b.querySelector('svg'), line: getComputedStyle(document.getElementById('varCreateFoot')).borderTopWidth };
+  });
+  check('9 V-F2 하단 [＋ 변수 만들기] — 오른쪽 표 영역 아래(사이드바 오른쪽 ~ 표 오른쪽) · 창 바닥 · 높이 40 · 위 1px 선 · 아이콘 + "변수 만들기"', cf.h === 40 && cf.bottom === cf.win && cf.left === cf.sideR && cf.right === cf.mainR && cf.text === '변수 만들기' && cf.icon && cf.line === '1px', JSON.stringify(cf));
+  await p.click('#btnCreateVar');
   check('9 새 변수 팝업 — 컬렉션 · 이름 · 타입 기본(지금 보이는 첫 그룹 = 숫자) · [취소] [만들기]', (await p.textContent('.modal')).includes('G Global') && (await p.inputValue('.modal select.ed-type')) === 'FLOAT' && (await p.textContent('.modal')).includes('만들기'));
   await p.fill('.modal .ed-field input >> nth=0', 'spacing/12');
   await p.fill('.modal .ed-field input >> nth=1', '12');
@@ -686,12 +693,93 @@ const reenter = (p) => p.evaluate(() => {
   // 24×24
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnAddVar', 'btnVarMore'].map((id) => {
+  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnUiSize', 'btnVarMore'].map((id) => {
     const el = document.getElementById(id);
     const r = el.getBoundingClientRect();
     return { id, w: Math.round(r.width), h: Math.round(r.height), shown: el.offsetParent !== null };
   }).filter((x) => x.shown && (x.w < 24 || x.h < 24)));
   check('10 새 컨트롤 24×24 이상', small.length === 0, JSON.stringify(small));
+  await p.close();
+}
+{
+  // V-F2 확대 / 축소(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D19 · VF-D20)
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(60);
+  const order = await p.$$eval('#tabBar > button', (e) => e.map((x) => x.id));
+  check('V-F2 탭 줄 차례 [확대] · [⚙] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기' && (await p.getAttribute('#btnUiSize', 'title')) === '창 크게 보기', JSON.stringify(order));
+  check('V-F2 작은 창 사이드바 144', (await p.$eval('#varSide', (e) => Math.round(e.getBoundingClientRect().width))) === 144);
+  await p.click('#btnUiSize');
+  await p.setViewportSize({ width: 880, height: 720 }); // 플러그인이 창을 키운 것처럼
+  await p.waitForTimeout(80);
+  check('V-F2 [확대] → SET_UI_SIZE large · body.is-large · 이름 "창 작게 보기" · 포커스 그대로', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'large' && (await p.evaluate(() => document.body.classList.contains('is-large'))) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 작게 보기' && (await p.evaluate(() => document.activeElement?.id)) === 'btnUiSize');
+  const big = await p.evaluate(() => {
+    const side = document.getElementById('varSide').getBoundingClientRect();
+    const main = document.querySelector('.vl-main').getBoundingClientRect();
+    const f = document.getElementById('varCreateFoot').getBoundingClientRect();
+    const bg = getComputedStyle(document.querySelector('.vl-split')).backgroundImage;
+    return { side: Math.round(side.width), mainR: Math.round(main.right), win: innerWidth, fl: Math.round(f.left), sideR: Math.round(side.right), fb: Math.round(f.bottom), wh: innerHeight, bg };
+  });
+  check('V-F2 큰 창 변수 탭 — 폭 전체(오른쪽 여백 12) · 사이드바 160 · 경계선 x 159 · 하단 줄 사이드바 오른쪽 · 창 바닥', big.side === 160 && big.mainR === big.win - 12 && big.fl === big.sideR && big.fb === big.wh && /159px/.test(big.bg) && /160px/.test(big.bg), JSON.stringify(big));
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const col = await p.$eval('#tab-select', (e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), l: Math.round(r.left), r: Math.round(innerWidth - r.right) }; });
+  check('V-F2 큰 창 선택 탭 — 내용 536 가운데(VF-D20)', col.w === 536 && Math.abs(col.l - col.r) <= 1, JSON.stringify(col));
+  check('V-F2 탭을 바꿔도 크기 요청 없음 · 큰 창 그대로', (await count(p, 'SET_UI_SIZE')) === 1 && (await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await recv(p, { type: 'ERROR', message: '테스트 알림' });
+  await p.waitForTimeout(40);
+  const tw = await p.evaluate(() => { const r = document.getElementById('toastHost').getBoundingClientRect(); return { w: Math.round(r.width), l: Math.round(r.left), r: Math.round(innerWidth - r.right) }; });
+  check('V-F2 큰 창 Toast 폭 536 가운데', tw.w === 536 && Math.abs(tw.l - tw.r) <= 1, JSON.stringify(tw));
+  // 최소화하면 풀림 → 펼치면 560(VF-D19)
+  await p.click('#btnMinimize');
+  check('V-F2 큰 창에서 최소화 → SET_UI_SIZE mini · is-large 풀림', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'mini' && !(await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await p.click('#btnExpand');
+  await p.setViewportSize({ width: 560, height: 510 });
+  check('V-F2 펼치면 560(default) · 이름 "창 크게 보기"', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default' && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기');
+  // 플러그인 쪽 크기와 다르면 따른다
+  await recv(p, { type: 'UI_SIZE', mode: 'large' });
+  check('V-F2 UI_SIZE large(경합) → 화면도 큰 창 · 다시 보내지 않음', (await p.evaluate(() => document.body.classList.contains('is-large'))) && (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default');
+  await recv(p, { type: 'UI_SIZE', mode: 'default' });
+  check('V-F2 UI_SIZE default → 작은 창', !(await p.evaluate(() => document.body.classList.contains('is-large'))));
+  // 칸 편집 창이 열려 있으면 첫 누름은 바깥 누름(먹음)
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(40);
+  await p.click('#varTree .vf-v[data-key]');
+  await p.waitForTimeout(60);
+  const n0 = await count(p, 'SET_UI_SIZE');
+  const hadEd = (await p.$('.vf-ced')) !== null;
+  await p.click('#btnUiSize');
+  await p.waitForTimeout(40);
+  check('V-F2 칸 편집 창이 열린 채 [확대] 첫 누름 → 창만 닫힘 · 크기 그대로', hadEd && (await p.$('.vf-ced')) === null && (await count(p, 'SET_UI_SIZE')) === n0 && !(await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await p.click('#btnUiSize');
+  check('V-F2 다음 누름 → 큰 창', (await count(p, 'SET_UI_SIZE')) === n0 + 1 && (await p.evaluate(() => document.body.classList.contains('is-large'))));
+  await p.close();
+}
+{
+  // V-F2 하단 줄 — 표가 길면 깔릴 때만 그림자 · 끝까지 내리면 마지막 줄 아래 선이 줄 위 선 자리(두 겹 없음)
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  const many = Array.from({ length: 20 }, (_, i) => ({ id: 'm' + i, name: `space/${i}`, collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: String(i) } }, scopes: [], description: '' }));
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: [...VARS, ...many] });
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(80);
+  check('V-F2 표가 줄 밑에 깔리면 하단 줄 그림자', await p.$eval('#varCreateFoot', (e) => e.hasAttribute('data-overlapped')));
+  await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await p.waitForTimeout(80);
+  const end = await p.evaluate(() => {
+    const rows = [...document.querySelectorAll('#varTree .vf-r')];
+    const last = rows.at(-1).getBoundingClientRect();
+    const f = document.getElementById('varCreateFoot');
+    return { lastB: Math.round(last.bottom), footT: Math.round(f.getBoundingClientRect().top), shadow: f.hasAttribute('data-overlapped') };
+  });
+  check('V-F2 끝까지 내리면 그림자 없음 · 마지막 줄 다 보임 · 아래 선이 하단 줄 위 선과 겹침', !end.shadow && end.lastB === end.footT + 1, JSON.stringify(end));
+  await p.click('#btnCreateVar');
+  await p.waitForTimeout(40);
+  check('V-F2 하단 단추 → 새 변수 팝업', (await p.$('.modal')) !== null);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(40);
+  check('V-F2 팝업 닫으면 포커스 하단 단추', (await p.evaluate(() => document.activeElement?.id)) === 'btnCreateVar');
   await p.close();
 }
 {
@@ -1580,8 +1668,8 @@ async function saveAndGet(p) {
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await p.click('#btnAddVar');
-  await p.click('.ctx-menu button >> text=텍스트 스타일 만들기…');
+  await goSub(p, 'pick'); // V-F2 뒤 변수 탭 ＋ 입구 없음(VF-D18) — 값을 직접 고르기 › 타이포로
+  await p.click('#makeRail [data-make-step="type"]');
   await p.waitForTimeout(40);
   const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
   await recv(p, { type: 'TEXT_STYLE_CANDIDATES', ...(sc?.reqId != null ? { reqId: sc.reqId } : {}), warnings: [], existing: [], styles: [
@@ -2118,7 +2206,7 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
     await p.waitForTimeout(40);
     return p;
   };
-  const openNew = async (p) => { await p.click('#btnAddVar'); await p.click('.ctx-menu button >> text=새 변수'); await p.waitForTimeout(30); };
+  const openNew = async (p) => { await p.click('#btnCreateVar'); await p.waitForTimeout(30); }; // V-F2 하단 [＋ 변수 만들기]
   const p = await varsPage(COLS, VARS);
   await openNew(p);
   check('24 새 변수 — 사이드바에서 고른 적 없음 → 플러그인 Semantic이 아닌 첫 컬렉션(G Global) · 잠금 없음', (await p.textContent('.modal dd.ed-plain')) === 'G Global' && !(await locked(p, '.modal .m-foot button.primary, .modal button >> text=만들기')), await p.textContent('.modal dd.ed-plain'));
@@ -2579,8 +2667,8 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
     await recv(p, PREREQ);
     await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-    await p.click('#btnAddVar');
-    await p.click('.ctx-menu button >> text=텍스트 스타일 만들기…');
+    await goSub(p, 'pick'); // V-F2 뒤 변수 탭 ＋ 입구 없음(VF-D18)
+    await p.click('#makeRail [data-make-step="type"]');
     await p.waitForTimeout(40);
     return p;
   };
@@ -3918,13 +4006,10 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 0, targets: 0, error: 'Semantic에 모드가 3개 이상이라 옮기지 못했어요 — 피그마에서 모드를 2개로 줄인 뒤 다시 눌러 주세요' });
   s0 = await st();
   check('40 결과 — 거절은 warn 그대로(팝업 없음)', s0.text.startsWith('Semantic에 모드가 3개 이상이라') && s0.cls === 'status warn' && (await p.$('.modal')) === null);
-  // 변수 탭 ＋ 메뉴 → 다크 카드
+  // 변수 탭 ＋ 메뉴 → 다크 카드 — V-F2에서 ＋째 없앰(VF-D18 — 도구 탭 S-6b에서 다시 입구)
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await p.click('#btnAddVar');
-  await p.click('.ctx-menu button >> text=다크 모드 만들기…');
-  await p.waitForTimeout(50);
-  check('40 변수 탭 ＋ "다크 모드 만들기…" → 다크 카드 · 포커스 [다크 만들기]', (await visible(p, '#darkCard')) && (await p.evaluate(() => document.activeElement?.id)) === 'btnGenDark', await p.evaluate(() => document.activeElement?.id));
+  check('40 V-F2 변수 탭 ＋ 없음 — ⋯에도 다크 · 텍스트 스타일 없음', (await p.$('#btnAddVar')) === null && await (async () => { await p.click('#btnVarMore'); const m = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent)); await p.keyboard.press('Escape'); return !m.some((x) => x.includes('다크') || x.includes('텍스트 스타일')); })());
   await p.close();
 }
 

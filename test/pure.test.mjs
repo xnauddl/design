@@ -1770,12 +1770,13 @@ test('isDarkGlobalName — 옛 dark/ 복사본 이름(채우기 · 수에서 건
 });
 
 /* ---------- IA v3: 창 크기(400×510 고정 + 최소화 140×104) ---------- */
-test('normalizeUiSize — mini만 최소화, 예전 large·{h}·깨진 값은 전부 기본', async () => {
+test('normalizeUiSize — mini · large만 그대로, 예전 {h}·깨진 값은 전부 기본(V-F2)', async () => {
   const { normalizeUiSize, uiHeight, uiWidth, UI_WIDTH, UI_HEIGHT } = await import('../dist/pure.mjs');
   assert.equal(normalizeUiSize('mini'), 'mini');
   assert.equal(normalizeUiSize('default'), 'default');
   // 예전 높이 전환이 저장한 값은 v3에서 기본으로 돌아간다.
-  for (const v of ['large', { h: 1200 }, { h: 760 }, undefined, null, '', 'huge', 42, NaN, {}]) {
+  assert.equal(normalizeUiSize('large'), 'large'); // V-F2 큰 창
+  for (const v of [{ h: 1200 }, { h: 760 }, undefined, null, '', 'huge', 'LARGE', 42, NaN, {}]) {
     assert.equal(normalizeUiSize(v), 'default', String(v));
   }
   assert.equal(uiHeight('default'), 510);
@@ -1784,7 +1785,9 @@ test('normalizeUiSize — mini만 최소화, 예전 large·{h}·깨진 값은 �
   assert.equal(uiWidth('mini'), 140); // 최소화는 폭도 줄인다(Tokens Studio처럼 작은 사각형)
   assert.ok(uiWidth('mini') >= 70); // 피그마 창 최소 폭
   assert.equal(UI_WIDTH, 560); // #17: 가로 고정
-  assert.deepEqual(Object.keys(UI_HEIGHT).sort(), ['default', 'mini']); // 크게(860)는 없다
+  assert.deepEqual(Object.keys(UI_HEIGHT).sort(), ['default', 'large', 'mini']);
+  assert.equal(uiWidth('large'), 880); // V-F2 큰 창(VF-D8)
+  assert.equal(uiHeight('large'), 720);
 });
 
 /* ---------- IA v3 §4.1: 창 다시 들어옴 반영(reread.ts) ---------- */

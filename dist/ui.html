@@ -553,6 +553,7 @@ button.ds-tag { border: 0; cursor: pointer; }
    담는 곳 #toastHost는 늘 있고 창 아래 가운데에 고정 — 아래 띄움은 --toast-bottom(ui.ts가 아래 고정 줄을 보고 정함). */
 .ds-toast-host {
   position: fixed; left: var(--space-3); right: var(--space-3); bottom: var(--toast-bottom, var(--space-3)); z-index: var(--z-tooltip);
+  max-width: 536px; margin-inline: auto; /* V-F2 큰 창(880)에서도 560 창의 Toast 폭 536 그대로 · 가운데(ia-v4 §4.6 "변수 탭 — V-F2" VF-D20) */
   pointer-events: none;
 }
 .ds-toast {
@@ -716,6 +717,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tab-list { display: flex; gap: var(--space-1); flex: 1 1 auto; min-width: 0; }
     /* [—] 최소화 — 24×24 이상(§2.10). */
     .tab-min { flex: 0 0 auto; } /* 모양은 ds-btn ds-icbtn ds-btn--ghost(28) */
+    /* ── V-F2 큰 창(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D20) — 변수 탭 목록만 폭 전체, 그 밖의 탭 내용 · 아래 고정 줄은 가운데 560 칸.
+       --vs-w = 변수 탭 사이드바 폭(작은 창 144 · 큰 창 160 — VF-D8). 본문 좌우 여백 12 안이라 내용 상자는 536. */
+    :root { --vs-w: 144px; }
+    body.is-large { --vs-w: 160px; }
+    body.is-large .tab-section:not(#tab-variables), body.is-large #tab-variables > :not(#varList) { max-width: 536px; margin-inline: auto; }
+    body.is-large .sub-foot, body.is-large .make-foot { max-width: 560px; margin-inline: auto; }
+    /* 하단 [＋ 변수 만들기](VF-D9 · VF-D17) — 오른쪽 표 영역 아래, 창 바닥에 고정(S3-D10 아래 고정 줄과 같은 그림자 규칙 · 카드 아님 §2.8).
+       왼쪽 끝 = 본문 여백 + 사이드바 폭. 표가 짧아도 창 바닥, 본문 아래 여백(--foot-h)은 ui.ts syncFootShadow가 줄 높이 − 1 − 12로(두 겹 선 없음). */
+    .vf-create { position: fixed; bottom: 0; left: calc(var(--space-3) + var(--vs-w)); right: var(--space-3); height: 40px; display: flex; align-items: center;
+      padding: 0 var(--space-1); background: var(--color-surface-primary); border-top: 1px solid var(--color-border-default); z-index: var(--z-sticky); }
+    .vf-create[data-overlapped] { box-shadow: var(--elevation-sticky); }
+    .vf-create .ds-btn { gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--font-weight-regular); }
     .tab-btn {
       flex: 1; padding: 0 var(--space-1); height: var(--size-control-sm); border: none; background: transparent;
       color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); border-radius: var(--radius-small);
@@ -1294,10 +1307,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* ── 변수 목록 결정 B(§4.4): 머리줄 고정 · 사이드바(128px, 고정 + 따로 스크롤) · 오른쪽 목록 머리 고정 ── */
     #varList .list-head { position: sticky; top: var(--tabs-h, 44px); z-index: var(--z-sticky-top); background: var(--color-background-primary); padding: var(--space-0-5) 0 var(--space-1); margin: 0; }
     .vl-split { display: flex; align-items: flex-start; border-top: 1px solid var(--color-border-default);
-      /* 사이드바 아래까지 경계선(ia-v4 §4.6 B.41 VO-D2) — 사이드바 border-right와 같은 x 143px(V-F1 사이드바 144) */
-      background: linear-gradient(to right, transparent 143px, var(--color-border-default) 143px 144px, transparent 144px) no-repeat; }
+      /* 사이드바 아래까지 경계선(ia-v4 §4.6 B.41 VO-D2) — 사이드바 border-right와 같은 x(사이드바 폭 − 1 — V-F1 144 → x 143, V-F2 큰 창 160 → x 159) */
+      background: linear-gradient(to right, transparent calc(var(--vs-w) - 1px), var(--color-border-default) calc(var(--vs-w) - 1px) var(--vs-w), transparent var(--vs-w)) no-repeat; }
     .vl-side {
-      width: 144px; flex: 0 0 144px; position: sticky; top: var(--side-top, 78px); align-self: flex-start;
+      width: var(--vs-w); flex: 0 0 var(--vs-w); position: sticky; top: var(--side-top, 78px); align-self: flex-start;
       max-height: calc(100vh - var(--side-top, 78px) - var(--toast-space-side, 0px)); overflow-y: auto; border-right: 1px solid var(--color-border-default);
       padding: var(--space-1) var(--space-1); background: var(--color-surface-primary);
     }
@@ -1465,6 +1478,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       <button class="tab-btn" id="tabbtn-select" role="tab" aria-controls="tab-select" data-i18n="tab.select">선택</button>
       <button class="tab-btn" id="tabbtn-variables" role="tab" aria-controls="tab-variables" data-i18n="tab.variables">변수</button>
     </div>
+    <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
+    <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
     <!-- ⚙ 설정 — 탭 밖 화면(IA v4 §2.1). -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -1480,11 +1495,10 @@ button.ds-tag { border: 0; cursor: pointer; }
    <div class="vt-empty var-empty" id="varEmpty" style="display:none"><span data-i18n="v4.varEmpty">아직 변수가 없어요</span> · <button class="link link-btn ds-btn--link" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button></div>
 
    <div id="varList" style="display:none">
-    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [모드 ▾] · [＋] · [⋯] -->
+    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰) -->
     <div class="list-head" id="listHead">
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
-      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnAddVar" type="button" aria-haspopup="menu" data-i18n-title="list.addTip" title="추가" data-i18n-aria-label="list.addTip" aria-label="추가"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarMore" type="button" aria-haspopup="menu" data-i18n-title="list.moreTip" title="더 보기" data-i18n-aria-label="list.moreTip" aria-label="더 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
      </div>
     </div>
@@ -1494,6 +1508,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="vl-main">
         <div class="var-tree" id="varTree"></div>
         <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 값 고치기 · Enter 상세 · Space 연결</span>
+        <!-- 하단 [＋ 변수 만들기](V-F2 VF-D9 · VF-D17) — 창 바닥 고정, 표 다음 Tab 차례 -->
+        <div class="vf-create" id="varCreateFoot"><button class="ds-btn ds-btn--ghost" id="btnCreateVar" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">변수 만들기</span></button></div>
       </div>
     </div>
    </div>
@@ -1992,10 +2008,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "vm.delete": "\uC0AD\uC81C",
     "vm.copiedShort": "\uBCF5\uC0AC\uB428",
     "vm.copyFailedShort": "\uBCF5\uC0AC \uBABB \uD568",
-    "list.addNew": "\uC0C8 \uBCC0\uC218",
-    "list.addFromSel": "\uC120\uD0DD\uC5D0\uC11C \uBCC0\uC218 \uB9CC\uB4E4\uAE30\u2026",
-    "list.addDark": "\uB2E4\uD06C \uBAA8\uB4DC \uB9CC\uB4E4\uAE30\u2026",
-    "list.addTextStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30\u2026",
+    "list.createVar": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "newVar.type": "\uD0C0\uC785",
     "newVar.tColor": "\uC0C9",
     "newVar.tNumber": "\uC22B\uC790",
@@ -2112,7 +2125,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // IA v3 변수 탭(§4.2~§4.4)
     "var.loading": "\uBCC0\uC218 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "wizard.toBind": "\uC5F0\uACB0\uD558\uAE30 \u2192",
-    "list.addTip": "\uCD94\uAC00",
     "list.moreTip": "\uB354 \uBCF4\uAE30",
     "list.big": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uC77D\uC9C0 \uC54A\uC544\uC694",
     "list.read": "\uC77D\uAE30",
@@ -2208,6 +2220,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tab.settings": "\uC124\uC815",
     // 최소화(IA v3 §4.9)
     "ui.minimize": "\uCD5C\uC18C\uD654",
+    "ui.enlarge": "\uCC3D \uD06C\uAC8C \uBCF4\uAE30",
+    "ui.shrink": "\uCC3D \uC791\uAC8C \uBCF4\uAE30",
     "ui.expand": "\uD3BC\uCE58\uAE30",
     "ui.expandBusy": "\uD3BC\uCE58\uAE30 \xB7 \uC791\uC5C5 \uC911",
     "ui.expandFail": "\uD3BC\uCE58\uAE30 \xB7 \uC2E4\uD328\uD55C \uC791\uC5C5 \uC788\uC74C",
@@ -4976,6 +4990,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       contrast: '<circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/>',
       type: '<path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/>',
       "toggle-right": '<circle cx="15" cy="12" r="3"/><rect width="20" height="14" x="2" y="5" rx="7"/>',
+      "maximize-2": '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
+      "minimize-2": '<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>',
       "hash-plain": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
       hash: '<rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.36" style="stroke-width:1.2px"/><path d="M8.25 10.75H15.75M8.25 13.25H15.75M11.06 8.25L10.13 15.75M13.88 8.25L12.94 15.75" style="stroke-width:1px"/>'
     }
@@ -7150,6 +7166,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       case "UI_SIZE": {
         if (msg.mode === "mini" !== isMini) setMini(msg.mode === "mini", false);
+        if (!isMini && msg.mode === "large" !== isLarge) setLarge(msg.mode === "large", false);
         break;
       }
       case "SETTINGS": {
@@ -9241,8 +9258,9 @@ button.ds-tag { border: 0; cursor: pointer; }
       onChange: () => judgeToastSpace()
     }));
   }
+  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot"];
   function visibleFoot() {
-    for (const id of ["bindFoot", "renameFoot", "makeFoot"]) {
+    for (const id of FOOT_IDS) {
       const f = $(id);
       if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f;
     }
@@ -9385,12 +9403,14 @@ button.ds-tag { border: 0; cursor: pointer; }
   document.addEventListener("keydown", onLockedActivate, true);
   document.addEventListener("mousedown", onLockedActivate, true);
   var isMini = false;
+  var isLarge = false;
   var miniFailure = null;
   var miniOkTimer = null;
   function setMini(on, tellCode = true) {
     if (on === isMini) return;
     isMini = on;
     if (on) {
+      if (isLarge) applyLarge(false);
       closeCellEd();
       closeMenu();
       closeModal();
@@ -9457,6 +9477,22 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     renderMiniMark();
   }
+  function applyLarge(on) {
+    isLarge = on;
+    document.body.classList.toggle("is-large", on);
+    const btn = $("btnUiSize");
+    const label = t(on ? "ui.shrink" : "ui.enlarge");
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    btn.replaceChildren(icon(on ? "minimize-2" : "maximize-2"));
+  }
+  function setLarge(on, tellCode = true) {
+    if (on === isLarge || isMini) return;
+    applyLarge(on);
+    if (tellCode) send({ type: "SET_UI_SIZE", mode: on ? "large" : "default" });
+    syncStickyOffsets();
+  }
+  $("btnUiSize").addEventListener("click", () => setLarge(!isLarge));
   $("btnMinimize").addEventListener("click", () => setMini(true));
   $("btnExpand").addEventListener("click", () => setMini(false));
   var goLayer = (step) => () => {
@@ -9854,10 +9890,11 @@ button.ds-tag { border: 0; cursor: pointer; }
   function syncFootShadow() {
     const doc = document.documentElement;
     const foot = visibleFoot();
-    const fh = `${foot ? Math.round(foot.getBoundingClientRect().height) : 0}px`;
+    const fhRaw = foot ? Math.round(foot.getBoundingClientRect().height) : 0;
+    const fh = `${(foot == null ? void 0 : foot.id) === "varCreateFoot" ? Math.max(0, fhRaw - 1 - cssPx("--space-3")) : fhRaw}px`;
     if (doc.style.getPropertyValue("--foot-h") !== fh) doc.style.setProperty("--foot-h", fh);
     const over = window.scrollY + window.innerHeight < doc.scrollHeight - 1;
-    for (const id of ["bindFoot", "renameFoot", "makeFoot"]) {
+    for (const id of FOOT_IDS) {
       const el2 = $(id);
       el2.toggleAttribute("data-overlapped", over && el2 === foot);
     }
@@ -12792,7 +12829,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function edAfterClose(e) {
     var _a3, _b;
-    if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $("btnAddVar");
+    if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $("btnCreateVar");
     const { el: target, present } = focusAfterDetail(e.v.id);
     if (e.appliedAny) {
       const name = (_b = (_a3 = vmVars.find((x) => x.id === e.v.id)) == null ? void 0 : _a3.name) != null ? _b : e.v.name;
@@ -13360,22 +13397,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       { label: t("unused.menu"), separatorBefore: true, disabled: !vmVars.length || !!writeLockReason(), note: !vmVars.length ? t("unused.noVars") : (_a3 = writeLockReason()) != null ? _a3 : void 0, onSelect: () => openUnused(btn), focusElsewhere: true }
     ], btn);
   }
-  function openAddMenu() {
-    const btn = $("btnAddVar");
-    const r = btn.getBoundingClientRect();
-    openMenu(r.left, r.bottom + 2, [
-      { label: t("list.addNew"), onSelect: () => openNewVar(btn), focusElsewhere: true },
-      // 메뉴 줄은 잠그지 않는다(§4.9 F2)
-      { label: t("list.addFromSel"), separatorBefore: true, disabled: !curSel.count, note: curSel.count ? void 0 : t("status.noSelection"), onSelect: () => showMakeScreen(), focusElsewhere: true },
-      // 들어오면 포커스 [다크 만들기](ia-v4 §4.11 ② "포커스" — 시안 1).
-      { label: t("list.addDark"), onSelect: () => {
-        showPick("theme", "vars");
-        $("btnGenDark").focus();
-      }, focusElsewhere: true },
-      { label: t("list.addTextStyles"), onSelect: () => showPick("type", "vars"), focusElsewhere: true }
-    ], btn);
-  }
-  $("btnAddVar").addEventListener("click", openAddMenu);
+  $("btnCreateVar").addEventListener("click", () => openNewVar($("btnCreateVar")));
   $("btnVarMore").addEventListener("click", openMoreMenu);
   $("varSearch").addEventListener("input", () => {
     query = $("varSearch").value;

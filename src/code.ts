@@ -1088,7 +1088,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         break;
       }
       case 'SET_UI_SIZE': {
-        // 최소화/펼치기만 — 저장하지 않는다.
+        // 최소화 · 기본 · 큰 창(V-F2) — 저장하지 않는다.
         const mode = normalizeUiSize(msg.mode);
         figma.ui.resize(uiWidth(mode), uiHeight(mode));
         post({ type: 'UI_SIZE', ...rid(msg), mode });
