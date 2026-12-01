@@ -2045,7 +2045,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 #### 변수 탭 머리 줄 — S-4 (2026-12-01 사용자 결정 SC-D59 · SC-D60 — B.57. V-F2의 머리 줄 글 가운데 이 블록과 다른 것은 S-4 전까지의 지금 코드)
 
 - **머리 줄(S-4 뒤):** [🔍 변수 검색](남는 폭) · [✕] · **[안 쓰는 변수 찾기](`#btnVarUnused`)** · [⋯]. 새 단추는 [⋯] 바로 앞이다.
-- **새 단추 모양:** [⋯](`#btnVarMore`)와 같은 아이콘 단추(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 글자 라벨은 없다. 툴팁 · 접근성 이름은 "안 쓰는 변수 찾기"(이미 있는 키 `unused.title`을 쓴다 — 새 키 없음). 아이콘은 정밀 시안에서 고른다(후보: Lucide `list-x` · `search-x` · `eraser` — `scripts/gen-icons.mjs`로 하나만 더한다).
+- **새 단추 모양:** [⋯](`#btnVarMore`)와 같은 아이콘 단추(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 글자 라벨은 없다. 툴팁 · 접근성 이름은 "안 쓰는 변수 찾기"(이미 있는 키 `unused.title`을 쓴다 — 새 키 없음). 아이콘은 Lucide `brush-cleaning`(빗자루 — SC-D63, `scripts/gen-icons.mjs`에 더한다).
 - **누르면:** 지금 메뉴 항목과 같다 — `openUnused(단추)`로 "안 쓰는 변수 찾기" 팝업을 연다(팝업 · 읽기 · 지우기는 `docs/unused-vars.md` 그대로, 닫히면 포커스는 이 단추로). 처음 스위치가 모두 꺼져 있는 것도 그대로다(2026-12-01 사용자 확인 — "모두 켜기" 뒤 [선택한 {k}개 지우기]).
 - **잠금:** 쓰기 잠금(`writeLockReason()`)일 때만 잠근다 — 다른 쓰기 단추와 같은 길로, `WAIT_LINK_IDS`에 `btnVarUnused`를 더해 `setWait`로 건다. 잠긴 동안 `aria-disabled="true"`(포커스는 받는다), 툴팁은 "안 쓰는 변수 찾기 · {이유}"(이름 뒤에 이유를 붙임 — `setWait` 그대로), 접근성 이름은 그대로. 잠긴 단추를 누르면 그 이유를 warning Toast로 알린다(`onLockedActivate`). 다시 판정은 `renderWaitLocks`가 한다(따로 만들지 않는다). **로컬 변수 0개 잠금은 두지 않는다** — 0개면 변수 탭이 빈 상태라 머리 줄(`#listHead`)이 보이지 않는다(§4.6 빈 상태). 지금 메뉴 항목의 `unused.noVars` 갈래는 볼 수 없는 가지였으므로 키와 함께 지운다.
 - **[⋯] 메뉴:** 항목은 "코드로 내보내기…" 하나다(SC-D60 — 7-4의 "내보내기 아이콘을 머리 줄에"를 뒤집음). "안 쓰는 변수 찾기…" 항목과 그 위 구분선을 뺀다. 메뉴 글 키 `unused.menu`도 지운다(쓰는 곳이 그 항목뿐).
@@ -2121,6 +2121,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
   - 색 변수(`varKind` = 색): 새 키 `apply.changedColor` " · 색이 바뀌었어요"
   - 그 밖: 새 키 `apply.changedValue` " · 값이 바뀌었어요"
   - 예: "레이어 3개에 surface/strong 연결 · 색이 바뀌었어요 · ⌘Z로 되돌리기" / "레이어 2개에 radius/md 연결 · 값이 바뀌었어요 · 1개는 맞지 않아 건너뜀 · ⌘Z로 되돌리기".
+  - 가장 긴 조합(바뀜 + 건너뜀 + 되돌리기)은 560 폭에서 두 줄이 된다 — 그대로 둔다(SC-D63).
   - changed = 0이면 지금 문장 그대로다. 몇 개가 바뀌었는지는 문장에 쓰지 않는다(일부만 바뀌어도 같은 글).
   - 등급 · 시간 · 툴팁은 지금 그대로(건너뜀 > 0이면 warning, 아니면 success — 값이 바뀐 것만으로 warning이 되지 않는다).
 - "다른 곳에 연결"(우클릭 — `target`이 있는 길)도 같은 판정 · 같은 문장이다.
@@ -3989,7 +3990,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.57 S-4 변수 탭 머리 줄 아이콘 · 지정 결과 문장 (2026-12-01 사용자 결정 SC-D59–SC-D62 · §4.6 "변수 탭 머리 줄 — S-4" · §4.7 "지정 결과 문장 — S-4")
 
 - [x] 명세 코드 대조 검토 — 중대 0(1회차 중대 4 · 사소 9 · 정할 것 1 → 고침 · 2회차 중대 0 · 사소 2 → 반영. 정할 것 "값은 같고 동작만 바뀜"은 말하지 않음으로 Claude가 정함)
-- [ ] 정밀 시안 확인(머리 줄 — 아이콘 후보 · 잠긴 모습 · [⋯] 메뉴 한 줄, Toast 두 문장)
+- [x] 정밀 시안 확인(2026-12-01 SC-D63 — 아이콘 빗자루 · 긴 문장 두 줄 그대로. `docs/qa/s4-mock/s4-mock.png` — 머리 줄 — 아이콘 후보 · 잠긴 모습 · [⋯] 메뉴 한 줄, Toast 두 문장)
 - [ ] `ui.html` `#btnVarUnused`(아이콘 단추 · 툴팁 `unused.title`) · `gen-icons.mjs`에 아이콘 하나(후보가 `lucide-static`에 있는지 확인) · design-system §6.6 아이콘 수(지금 글 24는 낡음 — 실제 34 → 35)
 - [ ] `ui.ts` — 단추 누름 `openUnused` · 쓰기 잠금(`WAIT_LINK_IDS` · `setWait` — 툴팁 "이름 · 이유") · `openMoreMenu` 항목 하나 · `unused.menu` · `unused.noVars` 키 지움
 - [ ] `applyVar.ts` — 자리마다 전 값 · 뒤 값 견줌 → `ApplyVarResult.changed` · `messages.ts` `VARIABLE_APPLIED.changed` · `code.ts` 전달
