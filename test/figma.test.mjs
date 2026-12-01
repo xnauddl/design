@@ -6868,7 +6868,7 @@ test('code.ts — CREATE_TOKENS 미리보기: 쓰임 있는 토큰은 값 다른
   assert.equal(cr.roleRows.find((r) => r.token === 'color/00ff00').global, 'color/00ff00-2');
 });
 
-test('code.ts — SCAN_TEXT_STYLES: make 스캔(만들기 화면)은 기준 nodeIds를 읽고 lastTextSamples를 덮어쓰지 않는다 · existing은 두 스캔 모두 (B.46)', async () => {
+test('code.ts — SCAN_TEXT_STYLES: make 스캔(만들기 화면)은 기준 nodeIds를 읽음 · existing은 두 스캔 모두 (B.46 — S-6c1에서 「왼쪽 글자로 이름 채우기」 없앰)', async () => {
   const figma = installFigma();
   const p = await loadPlugin(figma);
   await createSemanticTextStyles([TITLE]);
@@ -6880,30 +6880,34 @@ test('code.ts — SCAN_TEXT_STYLES: make 스캔(만들기 화면)은 기준 node
   let c = ofType(out, 'TEXT_STYLE_CANDIDATES')[0];
   assert.deepEqual(c.styles.map((s) => s.fontSize), [16]);
   assert.equal(c.reqId, undefined);
-  assert.deepEqual(c.existing, [{ name: 'title', sig: '24|36|0|Inter|Regular' }], 'reqId 없는 스캔도 existing을 싣는다(기본 램프 예약 — docs/text-style-krds.md §6)');
+  assert.deepEqual(c.existing, [{ name: 'title', sig: '24|36|0|Inter|Regular' }]);
   out = await p.send({ type: 'SCAN_TEXT_STYLES', nodeIds: ['big'], reqId: 3, make: true });
   c = ofType(out, 'TEXT_STYLE_CANDIDATES')[0];
   assert.equal(c.reqId, 3);
   assert.deepEqual(c.styles.map((s) => s.fontSize), [40]);
   assert.deepEqual(c.existing, [{ name: 'title', sig: '24|36|0|Inter|Regular' }]);
-  // 「왼쪽 글자로 이름 채우기」는 make가 아닌 마지막 스캔(16px)을 쓴다
-  out = await p.send({ type: 'NAME_TEXT_STYLES_BY_ROW' });
-  c = ofType(out, 'TEXT_STYLE_CANDIDATES')[0];
-  assert.deepEqual(c.styles.map((s) => s.fontSize), [16]);
 });
 
-test('code.ts — SCAN_TEXT_STYLES: S-6a 뒤 reqId만 실린 타이포 [스캔]도 표본을 덮는다(make 없음 — 「왼쪽 글자로 이름 채우기」가 그 표본을 씀, B.46)', async () => {
+test('code.ts — S-6c1 READ_TEXT_STYLES: 로컬 스타일 이름 · sig · 단위(선택은 읽지 않음)', async () => {
   const figma = installFigma();
   const p = await loadPlugin(figma);
-  const small = tsText('small', 16);
-  const big = tsText('big', 40, { parent: { type: 'PAGE' } });
-  figma.currentPage.selection = [small];
-  registerNodes(figma, [small, big]);
-  await p.send({ type: 'SCAN_TEXT_STYLES', reqId: 7 }); // 타이포 화면 [스캔] — opSent가 reqId를 붙인다
-  await p.send({ type: 'SCAN_TEXT_STYLES', nodeIds: ['big'], reqId: 8, make: true }); // 만들기 화면 후보 읽기
-  const out = await p.send({ type: 'NAME_TEXT_STYLES_BY_ROW', reqId: 9 });
-  assert.deepEqual(ofType(out, 'ERROR'), [], 'reqId 스캔 뒤에도 표본이 있다(needScan 오류 없음)');
-  assert.deepEqual(ofType(out, 'TEXT_STYLE_CANDIDATES')[0].styles.map((s) => s.fontSize), [16]);
+  await createSemanticTextStyles([TITLE, { name: 'pct', family: 'Inter', style: 'Regular', fontSize: 20, lineHeight: 30, lineHeightPercent: 150, letterSpacing: 0 }]);
+  figma.currentPage.selection = [tsText('small', 16)];
+  const out = await p.send({ type: 'READ_TEXT_STYLES', reqId: 4 });
+  const r = ofType(out, 'TEXT_STYLES_EXISTING')[0];
+  assert.equal(r.reqId, 4);
+  assert.deepEqual(r.existing.find((e) => e.name === 'title'), { name: 'title', sig: '24|36|0|Inter|Regular' });
+  assert.equal(r.existing.find((e) => e.name === 'pct').lineHeightPercent, 150);
+});
+
+test('code.ts — S-6c1 READ_DARK_LIST: DARK_LIST{reqId, hasSemantic, hasDarkMode, old, rows}', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  const out = await p.send({ type: 'READ_DARK_LIST', reqId: 6 });
+  const r = ofType(out, 'DARK_LIST')[0];
+  assert.equal(r.reqId, 6);
+  assert.equal(r.hasSemantic, false);
+  assert.deepEqual(r.rows, []);
 });
 
 test('code.ts — CREATE_TEXT_STYLES applyTo: 등록 + 방금 스타일만 붙임 · applied/applySkipped/applyReasons · reqId · ⌘Z 한 번', async () => {
@@ -10620,4 +10624,68 @@ test('S-6b T-D6 — 팔레트 이름: 미리보기 valueDiffers는 값이 바뀌
   assert.deepEqual({ created: run.created, updated: run.updated, changedCount: run.changedCount }, { created: 0, updated: 2, changedCount: 1 });
   const again = await createTokens(pal('#3366ff', '#1144cc'), 16);
   assert.equal(again.changedCount, 0);
+});
+
+/* ================= S-6c1 — 다크 비교 목록 · 텍스트 스타일 noVars (ia-v4 §4.11a S-6c1) ================= */
+test('S-6c1 T-D19 darkList — Dark 모드 없음 · calc · user · none · stale · 기록 없이 Dark ≠ Light', async () => {
+  const { darkList } = await import('../dist/figma-lib.mjs');
+  const f = darkFixture();
+  const list = async () => darkList(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync());
+  // 플러그인 Semantic이 비어 있음 → hasSemantic 거짓
+  let r = await list();
+  assert.equal(r.hasSemantic, false);
+  const g0 = f.mkGlobal('color/gray/0', '#ffffff');
+  const g900 = f.mkGlobal('color/gray/900', '#101828');
+  const bg = f.role('color/background/default', g0);
+  const tx = f.role('color/text/default', g900);
+  r = await list();
+  assert.equal(r.hasSemantic, true);
+  assert.equal(r.hasDarkMode, false);
+  assert.equal(r.old, false);
+  assert.deepEqual(r.rows.map((x) => [x.name, x.state, x.dark]), [['color/background/default', 'none', null], ['color/text/default', 'none', null]]);
+  assert.deepEqual(r.rows[0].light, { name: 'gray/0', hex: '#ffffff' });
+  // 다크를 만들면 모두 calc · Dark 칸이 채워짐
+  await generateDarkMode();
+  r = await list();
+  assert.equal(r.hasDarkMode, true);
+  assert.ok(r.rows.every((x) => x.state === 'calc' && x.dark && x.dark.hex));
+  // Light가 바뀜 → stale(none)
+  const g50 = f.mkGlobal('color/gray/50', '#f5f5f5');
+  bg.setValueForMode(f.SL, f.al(g50));
+  r = await list();
+  const rbg = r.rows.find((x) => x.name === 'color/background/default');
+  assert.equal(rbg.state, 'none');
+  assert.equal(rbg.stale, true);
+  // 기록 없는 역할의 Dark ≠ Light → user, Dark = Light → none(dark null)
+  const ln = f.role('color/text/link', g900, { mode: f.sd(), value: f.al(g0) });
+  const same = f.role('color/text/same', g900, { mode: f.sd(), value: f.al(g900) });
+  r = await list();
+  assert.equal(r.rows.find((x) => x.name === ln.name).state, 'user');
+  assert.equal(r.rows.find((x) => x.name === ln.name).dark.name, 'gray/0');
+  const rs = r.rows.find((x) => x.name === same.name);
+  assert.equal(rs.state, 'none');
+  assert.equal(rs.dark, null);
+  assert.ok(tx);
+});
+
+test('S-6c1 T-D17 createSemanticTextStyles noVars — 변수를 만들지도 · 붙이지도 않음 · 있는 스타일의 붙은 칸은 그대로', async () => {
+  const figma = installFigma();
+  withRoot(figma);
+  const spec = { name: 'heading/large', family: 'Inter', style: 'Bold', fontSize: 32, lineHeight: 48, lineHeightPercent: 150, letterSpacing: 0, step: 'large' };
+  const before = figma._state.variables.length;
+  const r = await createSemanticTextStyles([spec], { noVars: true });
+  assert.equal(r.created, 1);
+  assert.equal(r.bound, 0);
+  assert.equal(figma._state.variables.length, before, '변수 없음');
+  assert.ok(!r.missing.some((m) => /변수|var/i.test(m) && !/글꼴/.test(m)), '변수 없음 알림 없음');
+  // 변수를 켜고 만든 뒤 noVars로 다시 — 붙은 글자 크기 연결이 남는다
+  const figma2 = installFigma();
+  withRoot(figma2);
+  await createSemanticTextStyles([spec]);
+  const st = (await figma2.getLocalTextStylesAsync()).find((s) => s.name === 'heading/large');
+  const fsVarId = st.boundVariables?.fontSize?.id;
+  assert.ok(fsVarId, '변수 켬 — 글자 크기 연결');
+  const r2 = await createSemanticTextStyles([spec], { noVars: true });
+  assert.equal(r2.updated, 1);
+  assert.equal(st.boundVariables?.fontSize?.id, fsVarId, '떼지 않음');
 });
