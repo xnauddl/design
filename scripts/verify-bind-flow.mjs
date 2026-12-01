@@ -27,7 +27,9 @@
    S-2 "같은 값" 함수 통합(IA v4 §2.9 · B.39): 카드 1 제목 세 모습("연결할 곳 {m}곳 · 새로 만들 값 {n}개") · 버튼 하나([{n}개 만들고 {p}곳 연결 →] ·
        [{m}곳 연결]) · 연결 화면 머리 · 만들기 화면 줄 "{n}곳" · 버튼 표 2 · 5–10 · 결과 문장(g = 0) · noTier 없음(S2-P9).
        SHOT_DIR을 주면 정밀 시안과 대조할 화면을 찍는다(s2-A1 · A2 · A3 · B1–B4 · C · E1).
- S-6c1 도구 탭 다크 · 텍스트 스타일 화면(ia-v4 §4.11a S-6c1): READ_DARK_LIST · DARK_LIST 전제 · 알림 띠 · 비교 목록 · GENERATE_DARK_MODE{reqId} ·
+   S-4 변수 탭 머리 줄 아이콘 · 지정 결과 문장(IA v4 §4.6 · §4.7 "S-4" · B.58): [안 쓰는 변수 찾기] 단추(누름 → 팝업 · 쓰기 잠금 툴팁 · 잠긴 누름 Toast) ·
+       [⋯] 메뉴 1개 · Toast 두 문장. SHOT_DIR을 주면 s4-head · s4-menu · s4-toast-color · s4-toast-value를 찍는다.
+   S-6c1 도구 탭 다크 · 텍스트 스타일 화면(ia-v4 §4.11a S-6c1): READ_DARK_LIST · DARK_LIST 전제 · 알림 띠 · 비교 목록 · GENERATE_DARK_MODE{reqId} ·
        READ_TEXT_STYLES · 6줄 · "있음" · noVars · 무료 잠금 안내 · 유료 ↔ 무료 · 값을 직접 고르기 단계 줄 · 토큰 · 다크 · 타이포 카드 없음
    사용: npm run verify:bind  (Chromium 경로가 다르면 CHROMIUM_PATH로 지정)
    ============================================================ */
@@ -326,14 +328,14 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.focus('#varSearch');
   await p.keyboard.press('Escape');
   check('9 Esc로 검색 지움', (await p.inputValue('#varSearch')) === '' && (await p.$('.vf-n[data-id="sp8"]')) !== null);
-  // ⋯ — 내보내기 · 안 쓰는 변수 찾기(S-1a + V-F1 — 색 격자 · 모두 펼치기 / 접기 없음)
+  // ⋯ — 내보내기 하나(S-4 SC-D60 — 안 쓰는 변수 찾기는 머리 줄 단추로. S-1a + V-F1 — 색 격자 · 모두 펼치기 / 접기 없음)
   await p.click('#btnVarMore');
   const more = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent));
-  check('9 ⋯ 메뉴 2개(코드로 내보내기… · 안 쓰는 변수 찾기…) — 색 격자 · 모두 펼치기 · 모두 접기 없음(V-F1)', more.length === 2 && more[0] === '코드로 내보내기…' && more[1] === '안 쓰는 변수 찾기…', more.join('|'));
+  check('9 ⋯ 메뉴 1개(코드로 내보내기…) — 안 쓰는 변수 찾기… 없음(S-4) · 색 격자 · 모두 펼치기 · 모두 접기 없음(V-F1)', more.length === 1 && more[0] === '코드로 내보내기…', more.join('|'));
   check('9 ⋯ 메뉴 — "준비 현황"으로 시작하는 항목 · "이름 다시 짓기" 항목 없음 · #readinessPop · #btnTsRename 없음', more.every((m) => !m.startsWith('준비 현황') && !m.includes('이름 다시 짓기')) && (await p.$('#readinessPop')) === null && (await p.$('#btnTsRename')) === null, more.join('|'));
   await p.keyboard.press('Escape');
   // V-F2 — 머리 줄 [＋] 없음(VF-D18) · 하단 [＋ 변수 만들기](VF-D9 · VF-D17)
-  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [⋯] 하나', (await p.$('#btnAddVar')) === null && (await p.$$('#listHead .lh-row > button')).length === 1);
+  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [안 쓰는 변수 찾기] · [⋯] 둘(S-4)', (await p.$('#btnAddVar')) === null && JSON.stringify(await p.$$eval('#listHead .lh-row > button', (e) => e.map((x) => x.id))) === JSON.stringify(['btnVarUnused', 'btnVarMore']));
   const cf = await p.evaluate(() => {
     const f = document.getElementById('varCreateFoot').getBoundingClientRect();
     const side = document.getElementById('varSide').getBoundingClientRect();
@@ -775,7 +777,7 @@ const reenter = (p) => p.evaluate(() => {
   // 24×24
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnUiSize', 'btnVarMore'].map((id) => {
+  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnUiSize', 'btnVarUnused', 'btnVarMore'].map((id) => {
     const el = document.getElementById(id);
     const r = el.getBoundingClientRect();
     return { id, w: Math.round(r.width), h: Math.round(r.height), shown: el.offsetParent !== null };
@@ -1590,6 +1592,40 @@ async function saveAndGet(p) {
   await recv(p, { type: 'VARIABLE_UPDATED', reqId: u.reqId, ok: true, applied: ['d'] });
   await recv(p, { type: 'ERROR', message: 'table', op: 'GET_VAR_TABLE' });
   check('12 바뀐 응답 뒤 표 ERROR → "저장됐을 수 있어요"', (await edAlert(p)) === '저장됐을 수 있어요 · 닫고 다시 열어 주세요' && (await edSaveText(p)) === '저장');
+  await p.close();
+}
+
+/* ---------- S-3b 숨긴 Global(ia-v4 §2.9b) — 상세 용도 칸은 실제 빈 용도 · 별칭 고르개 판단은 원래 용도(origScopes) ---------- */
+{
+  const PCOLS = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l' },
+  ];
+  const num = (id, name, n, scopes, extra = {}) => ({ id, name, collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: String(n) } }, scopes, description: '', ...extra });
+  const PVARS = [
+    num('r4', 'radius/4', 4, ['CORNER_RADIUS']),
+    num('hr', 'misc/hr', 12, [], { origScopes: ['CORNER_RADIUS'] }), // 플러그인이 숨김(원래 반경)
+    num('f12', 'font-size/12', 12, ['FONT_SIZE']),
+    { id: 'rc', name: 'radius/card', collectionId: 's', type: 'FLOAT', values: { l: { kind: 'alias', aliasId: 'r4', aliasName: 'radius/4' } }, scopes: ['CORNER_RADIUS'], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: PCOLS, vars: PVARS });
+  await p.focus('#varTree [data-id="rc"]');
+  await p.keyboard.press('Enter');
+  await p.click('.modal button[aria-label="Light 별칭 고르기"]');
+  const o = await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  check('S-3b 별칭 고르개 — 숨긴 Global(원래 반경)은 용도가 맞는 후보(용도 다름 아님) · 글자 크기는 숨김', o.some((x) => x.startsWith('hr') && !x.includes('용도 다름')) && !o.some((x) => x.includes('12') && !x.startsWith('hr')), JSON.stringify(o));
+  await p.close();
+}
+{
+  const PCOLS = [{ id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' }];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: PCOLS, vars: [{ id: 'hr', name: 'misc/hr', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '12' } }, scopes: [], origScopes: ['CORNER_RADIUS'], description: '' }] });
+  await openDetailOf(p, 'hr');
+  await p.waitForTimeout(30);
+  check('S-3b 숨긴 Global 상세 — 용도 칸은 실제 빈 용도 "없음 — 어떤 속성에도 안 보여요"(표시 따로 없음)', (await p.textContent('.modal')).includes('없음 — 어떤 속성에도 안 보여요'), await p.textContent('.modal'));
   await p.close();
 }
 
@@ -2883,14 +2919,101 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.close();
 }
 
+/* ---------- S-4 변수 탭 머리 줄 아이콘 · 지정 결과 문장(IA v4 §4.6 "변수 탭 머리 줄 — S-4" · §4.7 "지정 결과 문장 — S-4" · B.58) ---------- */
+{
+  const p = await open(560, 'variables');
+  const shot = async (name) => { if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, name) }); };
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  const head = await p.evaluate(() => {
+    const u = document.getElementById('btnVarUnused');
+    const m = document.getElementById('btnVarMore');
+    const r = u.getBoundingClientRect();
+    const cls = (e) => [...e.classList].sort().join(' ');
+    return {
+      order: [...document.querySelectorAll('#listHead .lh-row > *')].map((e) => e.id),
+      sameClass: cls(u) === cls(m), title: u.title, label: u.getAttribute('aria-label'), text: u.textContent.trim(),
+      svg: u.querySelectorAll('svg').length, w: Math.round(r.width), h: Math.round(r.height), next: u.nextElementSibling?.id,
+    };
+  });
+  check('S-4 머리 줄 — 검색 · [안 쓰는 변수 찾기] · [⋯] 순서 · 새 단추는 [⋯] 바로 앞', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnVarUnused', 'btnVarMore']) && head.next === 'btnVarMore', JSON.stringify(head));
+  check('S-4 새 단추 — [⋯]와 같은 아이콘 단추 클래스 · 글자 없음 · 아이콘 하나 · 24×24 이상 · 툴팁 · 접근성 이름 "안 쓰는 변수 찾기"', head.sameClass && head.text === '' && head.svg === 1 && head.w >= 24 && head.h >= 24 && head.title === '안 쓰는 변수 찾기' && head.label === '안 쓰는 변수 찾기', JSON.stringify(head));
+  await shot('s4-head.png');
+  // 포커스 순서 — 검색 → [안 쓰는 변수 찾기] → [⋯](검색어가 없어 [✕]는 숨음)
+  await p.focus('#varSearch');
+  await p.keyboard.press('Tab');
+  const f1 = await p.evaluate(() => document.activeElement?.id);
+  await p.keyboard.press('Tab');
+  const f2 = await p.evaluate(() => document.activeElement?.id);
+  check('S-4 포커스 순서 — 검색 → [안 쓰는 변수 찾기] → [⋯]', f1 === 'btnVarUnused' && f2 === 'btnVarMore', `${f1} ${f2}`);
+  // [⋯] 메뉴 — 항목 하나
+  await p.click('#btnVarMore');
+  const items = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent));
+  check('S-4 [⋯] 메뉴 — "코드로 내보내기…" 하나', JSON.stringify(items) === JSON.stringify(['코드로 내보내기…']), items.join('|'));
+  await shot('s4-menu.png');
+  await p.keyboard.press('Escape');
+  // 누름 → 팝업 · 닫으면 포커스는 그 단추로
+  await p.click('#btnVarUnused');
+  await p.waitForTimeout(40);
+  const scan = (await sent(p, 'SCAN_UNUSED_VARS')).at(-1);
+  check('S-4 단추 누름 → SCAN_UNUSED_VARS · "안 쓰는 변수 찾기" 팝업', typeof scan?.reqId === 'number' && (await p.$$('.modal')).length === 1 && (await p.textContent('.modal h3')) === '안 쓰는 변수 찾기');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(60);
+  check('S-4 팝업 닫힘 → 포커스는 [안 쓰는 변수 찾기] 단추', (await p.$$('.modal')).length === 0 && (await p.evaluate(() => document.activeElement?.id)) === 'btnVarUnused', await p.evaluate(() => document.activeElement?.id));
+  // 쓰기 잠금 — 클릭 연결이 응답을 기다리는 동안(처음 고른 컬렉션은 Semantic — Global로 옮겨 색 · 숫자 줄을 보인다)
+  await p.click('#varSide [data-key="side:col:g"]');
+  await recv(p, { ...sel(1, 2), scanned: 40, firstName: 'Card', ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  await p.click('.vf-n[data-id="g0"]');
+  const a1 = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+  const why = '클릭 연결 작업이 끝나면 다시 해 주세요';
+  const lk = await p.$eval('#btnVarUnused', (e) => ({ dis: e.getAttribute('aria-disabled'), title: e.title, label: e.getAttribute('aria-label'), tab: e.tabIndex, disabled: e.disabled }));
+  check('S-4 쓰기 잠금 — aria-disabled · 툴팁 "안 쓰는 변수 찾기 · {이유}" · 접근성 이름 그대로 · 포커스는 받음', a1?.id === 'g0' && lk.dis === 'true' && lk.title === `안 쓰는 변수 찾기 · ${why}` && lk.label === '안 쓰는 변수 찾기' && lk.tab === 0 && !lk.disabled, JSON.stringify(lk));
+  const scans = (await sent(p, 'SCAN_UNUSED_VARS')).length;
+  check('S-4 잠긴 단추 누름 → 이유 Toast(warning) · 팝업 · 요청 없음', (await lockMsg(p, '#btnVarUnused')) === why && (await toastTone(p)) === 'warning' && (await p.$$('.modal')).length === 0 && (await sent(p, 'SCAN_UNUSED_VARS')).length === scans, await toastText(p));
+  await p.focus('#btnVarUnused');
+  await p.keyboard.press('Enter');
+  check('S-4 잠긴 단추 Enter → 팝업 · 요청 없음', (await p.$$('.modal')).length === 0 && (await sent(p, 'SCAN_UNUSED_VARS')).length === scans);
+  // 지정 결과 문장 — 색 변수 · 값이 바뀜
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: a1.reqId, applied: 3, skipped: 0, skipReasons: {}, name: 'color/gray/0', changed: 2 });
+  check('S-4 Toast — 색 변수 · changed > 0 → "… 연결 · 색이 바뀌었어요 · ⌘Z로 되돌리기"(success — 바뀐 것만으로 warning 아님)', (await toastText(p)) === '레이어 3개에 color/gray/0 연결 · 색이 바뀌었어요 · ⌘Z로 되돌리기' && (await toastTone(p)) === 'success', `${await toastText(p)} / ${await toastTone(p)}`);
+  await shot('s4-toast-color.png');
+  const ul = await p.$eval('#btnVarUnused', (e) => ({ dis: e.getAttribute('aria-disabled'), title: e.title }));
+  check('S-4 응답 뒤 잠금 풀림 — 툴팁 "안 쓰는 변수 찾기"', ul.dis !== 'true' && ul.title === '안 쓰는 변수 찾기', JSON.stringify(ul));
+  // 숫자 변수 · 값이 바뀜 + 건너뜀(가장 긴 문장 — 560 폭에서 두 줄 그대로, SC-D63)
+  await p.click('.vf-n[data-id="sp8"]');
+  const a2 = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: a2.reqId, applied: 2, skipped: 1, skipReasons: { 'not-autolayout': 1 }, name: 'spacing/8', changed: 1 });
+  check('S-4 Toast — 숫자 변수 · 바뀜 + 건너뜀 → "… 연결 · 값이 바뀌었어요 · 1개는 맞지 않아 건너뜀 · ⌘Z로 되돌리기"(warning · 사유 툴팁)', a2?.id === 'sp8' && (await toastText(p)) === '레이어 2개에 spacing/8 연결 · 값이 바뀌었어요 · 1개는 맞지 않아 건너뜀 · ⌘Z로 되돌리기' && (await toastTone(p)) === 'warning' && (await toastTip(p)).includes('오토 레이아웃 아님 1'), `${await toastText(p)} / ${await toastTone(p)}`);
+  await shot('s4-toast-value.png');
+  // changed 0 · changed 없음 → 지금 문장 그대로
+  await p.click('.vf-n[data-id="g0"]');
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: (await sent(p, 'APPLY_VARIABLE')).at(-1).reqId, applied: 3, skipped: 0, skipReasons: {}, name: 'color/gray/0', changed: 0 });
+  const t0 = await toastText(p);
+  await p.click('.vf-n[data-id="g0"]');
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: (await sent(p, 'APPLY_VARIABLE')).at(-1).reqId, applied: 3, skipped: 0, skipReasons: {}, name: 'color/gray/0' });
+  check('S-4 Toast — changed 0 · changed 없음 → 지금 문장 그대로', t0 === '레이어 3개에 color/gray/0 연결 · ⌘Z로 되돌리기' && (await toastText(p)) === t0 && (await toastTone(p)) === 'success', `${t0} / ${await toastText(p)}`);
+  // 0개 연결 문장은 바뀌지 않음
+  await p.click('.vf-n[data-id="g0"]');
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: (await sent(p, 'APPLY_VARIABLE')).at(-1).reqId, applied: 0, skipped: 1, skipReasons: { 'no-prop': 1 }, name: 'color/gray/0', changed: 0 });
+  check('S-4 0개 연결 문장 그대로', (await toastText(p)) === '선택한 레이어에 color/gray/0을 붙일 곳이 없어요', await toastText(p));
+  // "다른 곳에 연결"(target) 길도 같은 문장
+  await rightClick(p, '.vf-n[data-id="sp8"]');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter');
+  const a3 = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: a3.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8', changed: 1 });
+  check('S-4 "다른 곳에 연결"(target) 길도 같은 문장', a3?.target === 'padding' && (await toastText(p)) === '레이어 1개에 spacing/8 연결 · 값이 바뀌었어요 · ⌘Z로 되돌리기', `${JSON.stringify(a3)} ${await toastText(p)}`);
+  await p.close();
+}
 /* ---------- 27 안 쓰는 변수 찾기(docs/unused-vars.md) ---------- */
 {
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await p.click('#btnVarMore');
-  const item = await p.$('.ctx-menu button:has-text("안 쓰는 변수 찾기")');
-  check('27 ⋯ 메뉴에 "안 쓰는 변수 찾기…"', !!item);
+  const item = await p.$('#btnVarUnused');
+  check('27 머리 줄에 [안 쓰는 변수 찾기] 단추(S-4 — ⋯ 메뉴 항목 아님)', !!item && (await visible(p, '#btnVarUnused')));
   await item.click();
   await p.waitForTimeout(40);
   const scan = (await sent(p, 'SCAN_UNUSED_VARS')).at(-1);
@@ -2903,8 +3026,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.waitForTimeout(30);
   const cx = (await sent(p, 'CANCEL')).at(-1);
   check('27 읽는 중 Esc → CANCEL{op:"unused"} · 팝업 닫힘', cx?.op === 'unused' && (await p.$$('.modal')).length === 0);
-  await p.click('#btnVarMore');
-  await p.click('.ctx-menu button:has-text("안 쓰는 변수 찾기")');
+  await p.click('#btnVarUnused');
   await p.waitForTimeout(40);
   const scan2 = (await sent(p, 'SCAN_UNUSED_VARS')).at(-1);
   await recv(p, { type: 'UNUSED_VARS', reqId: scan.reqId, items: [{ id: 'g0', kind: 'none' }], pages: 1, layers: 1 });

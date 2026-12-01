@@ -5962,11 +5962,25 @@ test('planExistingTextStyles · applyTextStyleRows — 스타일 줄 미리보�
 const solid = (hex, extra = {}) => ({ type: 'SOLID', color: hexToRgb(hex), ...extra });
 const GRAD = { type: 'GRADIENT_LINEAR', gradientStops: [], gradientTransform: [[1, 0, 0], [0, 1, 0]] };
 const SHADOW = { type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.25 }, offset: { x: 0, y: 2 }, radius: 4, visible: true, blendMode: 'NORMAL' };
-/** 연결을 기록하는 노드 목. setBoundVariable(field, v) → boundVariables[field] = alias. */
+/** 변수의 기본 모드 값(별칭은 따라간다) — 노드 목이 붙인 필드에 써 넣을 값. */
+function varValueOf(v) {
+  let cur = v;
+  for (let i = 0; i < 12 && cur; i++) {
+    const raw = Object.values(cur.valuesByMode ?? {})[0];
+    if (raw && typeof raw === 'object' && raw.type === 'VARIABLE_ALIAS') cur = globalThis.figma._state.variables.find((x) => x.id === raw.id);
+    else return raw;
+  }
+  return undefined;
+}
+/** 연결을 기록하는 노드 목. setBoundVariable(field, v) → boundVariables[field] = alias + 실제 피그마처럼 그 필드에 변수 값(숫자)을 써 넣는다. */
 function node(type, extra = {}) {
   const n = {
     type, id: `${type}:${Math.random().toString(36).slice(2, 7)}`, name: type, boundVariables: {},
-    setBoundVariable(field, v) { this.boundVariables[field] = { type: 'VARIABLE_ALIAS', id: v.id }; },
+    setBoundVariable(field, v) {
+      this.boundVariables[field] = { type: 'VARIABLE_ALIAS', id: v.id };
+      const val = varValueOf(v);
+      if (typeof val === 'number') this[field] = val;
+    },
     ...extra,
   };
   return n;
@@ -6002,7 +6016,7 @@ test('클릭 연결 색 — 맨 위 보이는 단색에, 숨긴 단색은 건너
   const c = frame({ fills: [GRAD] });
   const d = frame({ fills: [] });
   const r = await applyVariableToNodes([a, b, c, d], v);
-  assert.deepEqual(r, { applied: 4, skipped: 0, skipReasons: {} });
+  assert.deepEqual(r, { applied: 4, skipped: 0, skipReasons: {}, changed: 4 }); // #222222 · #111111 → #3366ff 둘 + 새로 만든 단색 둘(늘 바뀜)
   assert.equal(bound(a.fills[1]), v.id);
   assert.equal(bound(a.fills[0]), undefined);
   assert.equal(bound(b.fills[0]), v.id, '숨긴 단색 아래의 보이는 단색');
@@ -6054,12 +6068,12 @@ test('클릭 연결 — 빈 용도([])는 모든 레이어 no-scope, 그림자�
   const figma = installFigma();
   const none = mkVar(figma, 'color/none', 'COLOR', [], hexToRgb('#ff0000'));
   const r = await applyVariableToNodes([frame({ fills: [solid('#ffffff')] }), text()], none);
-  assert.deepEqual(r, { applied: 0, skipped: 2, skipReasons: { 'no-scope': 2 } });
+  assert.deepEqual(r, { applied: 0, skipped: 2, skipReasons: { 'no-scope': 2 }, changed: 0 });
   const sh = mkVar(figma, 'color/shadow', 'COLOR', ['EFFECT_COLOR'], { r: 0, g: 0, b: 0, a: 0.3 });
   const withShadow = frame({ effects: [SHADOW] });
   const without = frame();
   const r2 = await applyVariableToNodes([withShadow, without], sh);
-  assert.deepEqual(r2, { applied: 1, skipped: 1, skipReasons: { 'no-shadow': 1 } });
+  assert.deepEqual(r2, { applied: 1, skipped: 1, skipReasons: { 'no-shadow': 1 }, changed: 1 }); // 그림자 투명도 0.25 → 0.3
   assert.equal(withShadow.effects[0].boundVariables.color.id, sh.id);
   // target도 용도 확인(no-scope)
   const r3 = await applyVariableToNodes([frame()], none, 'stroke');
@@ -6089,11 +6103,11 @@ test('클릭 연결 target — 그 속성만: 선은 1px 안쪽 단색을 만들
   assert.equal(bound(f.fills[0]), undefined, '채움은 그대로');
   const g = frame({ fills: [solid('#ffffff')] });
   const r2 = await applyVariableToNodes([g], v, 'shadow');
-  assert.deepEqual(r2, { applied: 0, skipped: 1, skipReasons: { 'no-shadow': 1 } });
+  assert.deepEqual(r2, { applied: 0, skipped: 1, skipReasons: { 'no-shadow': 1 }, changed: 0 });
   assert.equal(bound(g.fills[0]), undefined);
   // 글자 색 target은 글자 레이어만
   const r3 = await applyVariableToNodes([frame({ fills: [solid('#ffffff')] }), text()], v, 'text');
-  assert.deepEqual(r3, { applied: 1, skipped: 1, skipReasons: { 'no-prop': 1 } });
+  assert.deepEqual(r3, { applied: 1, skipped: 1, skipReasons: { 'no-prop': 1 }, changed: 1 }); // 글자 색 #000000 → #cccccc
 });
 
 test('클릭 연결 간격 — 이름 끝 마디로 속성, 오토 레이아웃만 · 사용자 Component 이름(button/padding-x) · 용도로 판정(4)', async () => {
@@ -6104,7 +6118,7 @@ test('클릭 연결 간격 — 이름 끝 마디로 속성, 오토 레이아웃�
   const none = frame();
   const grid = frame({ layoutMode: 'GRID' });
   const r = await applyVariableToNodes([a, none, grid], sp);
-  assert.deepEqual(r, { applied: 1, skipped: 2, skipReasons: { 'not-autolayout': 2 } });
+  assert.deepEqual(r, { applied: 1, skipped: 2, skipReasons: { 'not-autolayout': 2 }, changed: 1 }); // 간격 0 → 16
   assert.deepEqual(Object.keys(a.boundVariables), ['itemSpacing']);
 
   const px = mkVar(figma, 'button/padding-x', 'FLOAT', ['GAP'], 12, 'Component');
@@ -6146,7 +6160,7 @@ test('클릭 연결 반경 · 크기 · 선 두께 · 투명도', async () => {
   const f = frame();
   const el = ellipse();
   const r = await applyVariableToNodes([f, el, text()], rad);
-  assert.deepEqual(r, { applied: 1, skipped: 2, skipReasons: { 'no-prop': 2 } });
+  assert.deepEqual(r, { applied: 1, skipped: 2, skipReasons: { 'no-prop': 2 }, changed: 1 }); // 반경 0 → 8
   assert.deepEqual(Object.keys(f.boundVariables).sort(), ['bottomLeftRadius', 'bottomRightRadius', 'topLeftRadius', 'topRightRadius']);
   const tl = mkVar(figma, 'card/radius-top-left', 'FLOAT', ['CORNER_RADIUS'], 8);
   const f2 = frame();
@@ -6160,7 +6174,7 @@ test('클릭 연결 반경 · 크기 · 선 두께 · 투명도', async () => {
   const hug = frame({ layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'FILL' });
   const g = node('GROUP', { width: 10, height: 10 });
   const r2 = await applyVariableToNodes([hug, g, text()], size);
-  assert.deepEqual(r2, { applied: 1, skipped: 2, skipReasons: { 'no-prop': 2 } });
+  assert.deepEqual(r2, { applied: 1, skipped: 2, skipReasons: { 'no-prop': 2 }, changed: 1 }); // 크기 10 → 24
   assert.equal(hug.layoutSizingHorizontal, 'FIXED');
   assert.equal(hug.layoutSizingVertical, 'FIXED');
   assert.deepEqual(Object.keys(hug.boundVariables).sort(), ['height', 'width']);
@@ -6174,7 +6188,7 @@ test('클릭 연결 반경 · 크기 · 선 두께 · 투명도', async () => {
   const stroked = frame({ strokes: [solid('#000000')], strokeWeight: 1 });
   const bare = frame();
   const r3 = await applyVariableToNodes([stroked, bare], sw);
-  assert.deepEqual(r3, { applied: 1, skipped: 1, skipReasons: { 'no-stroke': 1 } });
+  assert.deepEqual(r3, { applied: 1, skipped: 1, skipReasons: { 'no-stroke': 1 }, changed: 0 }); // 선 두께 1 → 1(같은 값)
   assert.deepEqual(Object.keys(stroked.boundVariables), ['strokeWeight']);
   const top = mkVar(figma, 'divider/stroke-width-top', 'FLOAT', ['STROKE_FLOAT'], 1);
   const s2 = frame({ strokes: [solid('#000000')], strokeWeight: 1 });
@@ -6197,7 +6211,7 @@ test('클릭 연결 글자 — 그 글자 속성, 모든 구간 글꼴을 먼저
   const fs = mkVar(figma, 'font-size/14', 'FLOAT', ['FONT_SIZE'], 14);
   const t = text();
   const r = await applyVariableToNodes([t, text(''), frame()], fs);
-  assert.deepEqual(r, { applied: 1, skipped: 2, skipReasons: { 'empty-text': 1, 'no-prop': 1 } });
+  assert.deepEqual(r, { applied: 1, skipped: 2, skipReasons: { 'empty-text': 1, 'no-prop': 1 }, changed: 1 }); // 글자 크기 13 → 14
   assert.deepEqual(t.ranges, [{ start: 0, end: 2, field: 'fontSize', id: fs.id }]);
   assert.deepEqual(loaded, ['Inter/Bold', 'Inter/Regular']);
 
@@ -6214,7 +6228,7 @@ test('클릭 연결 글자 — 그 글자 속성, 모든 구간 글꼴을 먼저
   const r4 = await applyVariableToNodes([t4], famBad);
   assert.equal(r3.applied, 1);
   assert.ok(loaded.includes('Pretendard/Bold') && loaded.includes('Pretendard/Regular'));
-  assert.deepEqual(r4, { applied: 0, skipped: 1, skipReasons: { font: 1 } });
+  assert.deepEqual(r4, { applied: 0, skipped: 1, skipReasons: { font: 1 }, changed: 0 });
   assert.deepEqual(t4.ranges, []);
 });
 
@@ -6223,14 +6237,196 @@ test('클릭 연결 — 종류를 못 정한 변수(참거짓 · 이름 · 용�
   const b = mkVar(figma, 'flag/on', 'BOOLEAN', ['ALL_SCOPES'], true);
   const n = mkVar(figma, 'misc/value', 'FLOAT', ['ALL_SCOPES'], 3);
   const f = frame({ layoutMode: 'HORIZONTAL' });
-  assert.deepEqual(await applyVariableToNodes([f, rect()], b), { applied: 0, skipped: 2, skipReasons: { 'other-kind': 2 } });
-  assert.deepEqual(await applyVariableToNodes([f], n), { applied: 0, skipped: 1, skipReasons: { 'other-kind': 1 } });
+  assert.deepEqual(await applyVariableToNodes([f, rect()], b), { applied: 0, skipped: 2, skipReasons: { 'other-kind': 2 }, changed: 0 });
+  assert.deepEqual(await applyVariableToNodes([f], n), { applied: 0, skipped: 1, skipReasons: { 'other-kind': 1 }, changed: 0 });
   assert.deepEqual(f.boundVariables, {});
   // 판정 3: 끝 마디로 — 사용자 Component 이름 `button/radius`
   const cr = mkVar(figma, 'button/radius', 'FLOAT', ['ALL_SCOPES'], 6, 'Component');
   const g = frame();
   assert.equal((await applyVariableToNodes([g], cr)).applied, 1);
   assert.ok(g.boundVariables.topLeftRadius);
+});
+
+/* ---------- 지정 결과 문장 — changed(IA v4 §4.7 "지정 결과 문장 — S-4" · B.58) ---------- */
+test('S-4 changed — 같은 값 변수는 0(색 · 숫자 · 별칭 · 같은 값의 다른 변수로 바꿈 · 투명도까지 같음)', async () => {
+  const figma = installFigma();
+  const white = mkVar(figma, 'color/gray/0', 'COLOR', null, hexToRgb('#ffffff'), 'Global');
+  const a = frame({ fills: [solid('#ffffff')] });
+  const b = frame({ fills: [solid('#FFFFFF', { opacity: 1 })] });
+  assert.deepEqual(await applyVariableToNodes([a, b], white), { applied: 2, skipped: 0, skipReasons: {}, changed: 0 });
+  assert.equal(bound(a.fills[0]), white.id, '같은 값이어도 붙인다(지정)');
+  // 별칭 변수 — 풀린 값으로 견준다
+  const role = mkVar(figma, 'color/background/default', 'COLOR', null, { type: 'VARIABLE_ALIAS', id: white.id }, 'Semantic');
+  assert.equal((await applyVariableToNodes([frame({ fills: [solid('#ffffff')] })], role)).changed, 0);
+  // 이미 다른 변수가 붙어 있었어도 값만 본다 — 같은 값의 다른 변수로 바꾼 것은 바뀜이 아니다
+  const white2 = mkVar(figma, 'color/white', 'COLOR', null, hexToRgb('#ffffff'));
+  const c = frame({ fills: [figma.variables.setBoundVariableForPaint(solid('#ffffff'), 'color', white)] });
+  const rc = await applyVariableToNodes([c], white2);
+  assert.equal(bound(c.fills[0]), white2.id);
+  assert.equal(rc.changed, 0);
+  // 투명도(소수 둘째 자리)까지 같아야 같은 값
+  const dim = mkVar(figma, 'color/dim', 'COLOR', null, { r: 0, g: 0, b: 0, a: 0.5 });
+  assert.equal((await applyVariableToNodes([frame({ fills: [solid('#000000', { opacity: 0.5 })] })], dim)).changed, 0);
+  assert.equal((await applyVariableToNodes([frame({ fills: [solid('#000000', { opacity: 0.504 })] })], dim)).changed, 0, '소수 둘째 자리로 반올림');
+  assert.equal((await applyVariableToNodes([frame({ fills: [solid('#000000')] })], dim)).changed, 1, '색은 같고 투명도만 다름');
+  // 숫자 — 소수 둘째 자리로 반올림해 같으면 같은 값
+  const sp = mkVar(figma, 'spacing/8', 'FLOAT', ['GAP'], 8);
+  assert.equal((await applyVariableToNodes([frame({ layoutMode: 'HORIZONTAL', itemSpacing: 8 }), frame({ layoutMode: 'VERTICAL', itemSpacing: 8.004 })], sp)).changed, 0);
+  // 그림자 색(a 포함)
+  const sh = mkVar(figma, 'color/shadow', 'COLOR', ['EFFECT_COLOR'], { r: 0, g: 0, b: 0, a: 0.25 });
+  assert.equal((await applyVariableToNodes([frame({ effects: [SHADOW] })], sh)).changed, 0);
+});
+
+test('S-4 changed — 다른 색은 바뀐 레이어 수(applied 가운데) · 건너뜀과 함께 · 자리가 아닌 레이어로 센다', async () => {
+  const figma = installFigma();
+  const v = mkVar(figma, 'surface/strong', 'COLOR', null, hexToRgb('#111111'));
+  const same = frame({ fills: [solid('#111111')] });
+  const diff1 = frame({ fills: [solid('#ffffff')] });
+  const diff2 = text('Hi', { fills: [solid('#222222')] });
+  const g = node('GROUP', {});
+  const r = await applyVariableToNodes([same, diff1, diff2, g], v);
+  assert.deepEqual(r, { applied: 3, skipped: 1, skipReasons: { 'no-prop': 1 }, changed: 2 });
+  // 숨긴 단색은 붙일 자리가 아니다 — 그 아래 보이는 단색의 값과 견준다
+  const hid = frame({ fills: [solid('#111111'), solid('#ff0000', { visible: false })] });
+  assert.equal((await applyVariableToNodes([hid], v)).changed, 0);
+  // 넘어간 선 색(채움 용도가 막힘) — 선의 전 값과 견준다
+  const st = mkVar(figma, 'border/default', 'COLOR', ['STROKE_COLOR'], hexToRgb('#cccccc'));
+  const s1 = rect({ fills: [solid('#ffffff')], strokes: [solid('#cccccc')] });
+  const s2 = rect({ fills: [solid('#cccccc')], strokes: [solid('#000000')] });
+  assert.deepEqual(await applyVariableToNodes([s1, s2], st), { applied: 2, skipped: 0, skipReasons: {}, changed: 1 });
+});
+
+test('S-4 changed — 여러 필드를 붙이는 속성은 하나라도 다르면 바뀜(여백 4방향 · 모서리 4곳 · 가로 세로) · 레이어 하나로 센다', async () => {
+  const figma = installFigma();
+  const pad = mkVar(figma, 'card/padding', 'FLOAT', ['GAP'], 8);
+  const all8 = frame({ layoutMode: 'HORIZONTAL', paddingTop: 8, paddingRight: 8, paddingBottom: 8, paddingLeft: 8 });
+  const one = frame({ layoutMode: 'HORIZONTAL', paddingTop: 8, paddingRight: 8, paddingBottom: 12, paddingLeft: 8 });
+  const four = frame({ layoutMode: 'VERTICAL', paddingTop: 1, paddingRight: 2, paddingBottom: 3, paddingLeft: 4 });
+  assert.deepEqual(await applyVariableToNodes([all8, one, four], pad), { applied: 3, skipped: 0, skipReasons: {}, changed: 2 });
+  assert.equal(one.paddingBottom, 8, '목이 붙인 필드에 변수 값을 써 넣는다');
+  const rad = mkVar(figma, 'radius/md', 'FLOAT', ['CORNER_RADIUS'], 8);
+  const r8 = frame({ topLeftRadius: 8, topRightRadius: 8, bottomLeftRadius: 8, bottomRightRadius: 8 });
+  const rMix = frame({ topLeftRadius: 8, topRightRadius: 8, bottomLeftRadius: 8, bottomRightRadius: 0 });
+  assert.equal((await applyVariableToNodes([r8, rMix], rad)).changed, 1);
+  const size = mkVar(figma, 'size/24', 'FLOAT', ['WIDTH_HEIGHT'], 24);
+  assert.equal((await applyVariableToNodes([frame({ width: 24, height: 24 }), frame({ width: 24, height: 20 })], size)).changed, 1);
+  // 값은 같고 동작만 바뀌는 경우는 말하지 않는다 — HUG / FILL → FIXED
+  const hug = frame({ width: 24, height: 24, layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'FILL' });
+  const rh = await applyVariableToNodes([hug], size);
+  assert.equal(hug.layoutSizingHorizontal, 'FIXED');
+  assert.equal(rh.changed, 0);
+});
+
+test('S-4 changed — 늘 바뀜: 단색이 없어 새로 만든 채움 · 선 색(값이 새 단색과 같아도) · 글자 구간마다 다른 채움', async () => {
+  const figma = installFigma();
+  const black = mkVar(figma, 'color/black', 'COLOR', null, hexToRgb('#000000'));
+  const empty = frame({ fills: [] });
+  const grad = frame({ fills: [GRAD] });
+  const hiddenOnly = frame({ fills: [solid('#000000', { visible: false })] });
+  const mixed = text('Mixed', { fills: figma.mixed });
+  assert.deepEqual(await applyVariableToNodes([empty, grad, hiddenOnly, mixed], black), { applied: 4, skipped: 0, skipReasons: {}, changed: 4 });
+  // "다른 곳에 연결"의 선 색 — 보이는 단색 선이 없으면 새로 만든다(늘 바뀜), 있으면 값으로
+  const noStroke = frame({ fills: [solid('#ffffff')] });
+  const gradStroke = frame({ strokes: [GRAD], strokeWeight: 2 });
+  const sameStroke = frame({ strokes: [solid('#000000')], strokeWeight: 1 });
+  assert.deepEqual(await applyVariableToNodes([noStroke, gradStroke, sameStroke], black, 'stroke'), { applied: 3, skipped: 0, skipReasons: {}, changed: 2 });
+});
+
+test('S-4 changed — 값을 못 푼 변수는 0(모르면 말하지 않는다 — 새로 만든 단색도) · 전 값을 못 읽은 자리도 0', async () => {
+  const figma = installFigma();
+  const noValue = mkVar(figma, 'color/empty', 'COLOR', null, undefined);
+  const r = await applyVariableToNodes([frame({ fills: [solid('#ffffff')] }), frame({ fills: [] })], noValue);
+  assert.deepEqual(r, { applied: 2, skipped: 0, skipReasons: {}, changed: 0 });
+  // 사라진 변수를 가리키는 별칭
+  const dangling = mkVar(figma, 'color/dangling', 'COLOR', null, { type: 'VARIABLE_ALIAS', id: 'var:gone' });
+  assert.equal((await applyVariableToNodes([frame({ fills: [solid('#ffffff')] })], dangling)).changed, 0);
+  // 글자 숫자 속성 — 값을 못 푼 변수
+  const fsNone = mkVar(figma, 'font-size/none', 'FLOAT', ['FONT_SIZE'], undefined);
+  assert.deepEqual(await applyVariableToNodes([text()], fsNone), { applied: 1, skipped: 0, skipReasons: {}, changed: 0 });
+  // 전 값을 읽지 못한 자리 — 줄 높이 필드가 없는 목
+  const lh = mkVar(figma, 'body/line-height', 'FLOAT', ['LINE_HEIGHT'], 20, 'Component');
+  assert.equal((await applyVariableToNodes([text()], lh)).changed, 0);
+  // 숫자 필드 — 붙인 뒤 다시 읽지 못하면 변수 값으로 견주고, 그것도 없으면 세지 않는다
+  const keep = { setBoundVariable(field, v) { this.boundVariables[field] = { type: 'VARIABLE_ALIAS', id: v.id }; delete this[field]; } };
+  const op = mkVar(figma, 'opacity/50', 'FLOAT', ['OPACITY'], 0.5);
+  assert.equal((await applyVariableToNodes([rect({ opacity: 1, ...keep })], op)).changed, 1, '다시 읽지 못함 → 변수 값 0.5와 견줌');
+  assert.equal((await applyVariableToNodes([rect({ opacity: 0.5, ...keep })], op)).changed, 0);
+  const opNone = mkVar(figma, 'opacity/none', 'FLOAT', ['OPACITY'], undefined);
+  assert.equal((await applyVariableToNodes([rect({ opacity: 1, ...keep })], opNone)).changed, 0);
+});
+
+test('S-4 changed — target("다른 곳에 연결") 길도 같은 판정', async () => {
+  const figma = installFigma();
+  const sp = mkVar(figma, 'spacing/8', 'FLOAT', ['GAP'], 8);
+  const al = (extra) => frame({ layoutMode: 'HORIZONTAL', ...extra });
+  assert.deepEqual(await applyVariableToNodes([al({ paddingTop: 8 }), al({ paddingTop: 4 }), frame()], sp, 'padding-top'), { applied: 2, skipped: 1, skipReasons: { 'not-autolayout': 1 }, changed: 1 });
+  assert.equal((await applyVariableToNodes([al({ paddingTop: 8, paddingRight: 8, paddingBottom: 8, paddingLeft: 9 })], sp, 'padding')).changed, 1);
+  assert.equal((await applyVariableToNodes([al({ itemSpacing: 8 })], sp, 'gap')).changed, 0);
+  const rad = mkVar(figma, 'radius/md', 'FLOAT', ['CORNER_RADIUS'], 8);
+  assert.equal((await applyVariableToNodes([frame({ bottomRightRadius: 8 }), frame({ bottomRightRadius: 2 })], rad, 'radius-br')).changed, 1);
+  const c = mkVar(figma, 'color/x', 'COLOR', null, { r: 0, g: 0, b: 0, a: 0.25 });
+  assert.equal((await applyVariableToNodes([frame({ effects: [SHADOW] })], c, 'shadow')).changed, 0);
+  assert.equal((await applyVariableToNodes([frame({ effects: [{ ...SHADOW, color: { r: 1, g: 0, b: 0, a: 0.25 } }] })], c, 'shadow')).changed, 1);
+  assert.equal((await applyVariableToNodes([frame({ fills: [solid('#000000', { opacity: 0.25 })] })], c, 'fill')).changed, 0);
+  assert.equal((await applyVariableToNodes([text('Hi', { fills: [solid('#000000')] })], c, 'text')).changed, 1);
+});
+
+test('S-4 changed — 선 두께 mixed는 늘 바뀜 · 투명도는 붙인 뒤 다시 읽은 값으로 견준다(단위 해석은 Figma)', async () => {
+  const figma = installFigma();
+  const sw = mkVar(figma, 'stroke-width/1', 'FLOAT', ['STROKE_FLOAT'], 1);
+  const mixedW = frame({ strokes: [solid('#000000')], strokeWeight: figma.mixed });
+  const same = frame({ strokes: [solid('#000000')], strokeWeight: 1 });
+  const diff = frame({ strokes: [solid('#000000')], strokeWeight: 2 });
+  assert.deepEqual(await applyVariableToNodes([mixedW, same, diff], sw), { applied: 3, skipped: 0, skipReasons: {}, changed: 2 });
+  // 변 하나 — 그 변의 값으로
+  const top = mkVar(figma, 'divider/stroke-width-top', 'FLOAT', ['STROKE_FLOAT'], 1);
+  assert.equal((await applyVariableToNodes([frame({ strokes: [solid('#000000')], strokeWeight: figma.mixed, strokeTopWeight: 1 })], top)).changed, 0);
+  assert.equal((await applyVariableToNodes([frame({ strokes: [solid('#000000')], strokeWeight: figma.mixed, strokeTopWeight: 3 })], top)).changed, 1);
+  // 투명도 — 변수 값 50을 피그마가 0.5로 풀어 쓴다고 본 목: 변수 값(50)이 아니라 다시 읽은 필드 값(0.5)과 견준다
+  const pct = { setBoundVariable(field, v) { this.boundVariables[field] = { type: 'VARIABLE_ALIAS', id: v.id }; this[field] = varValueOf(v) / 100; } };
+  const op = mkVar(figma, 'opacity/50', 'FLOAT', ['OPACITY'], 50);
+  const half = rect({ opacity: 0.5, ...pct });
+  const full = rect({ opacity: 1, ...pct });
+  assert.deepEqual(await applyVariableToNodes([half, full], op), { applied: 2, skipped: 0, skipReasons: {}, changed: 1 });
+  assert.equal(full.opacity, 0.5);
+});
+
+test('S-4 changed — 글자: 줄 높이 · 자간은 px일 때만 값으로(AUTO · %는 늘 바뀜) · 구간마다 다르면 늘 바뀜 · 글꼴 이름은 글자 그대로', async () => {
+  const figma = installFigma();
+  figma.loadFontAsync = async () => {};
+  const lh = mkVar(figma, 'body/line-height', 'FLOAT', ['LINE_HEIGHT'], 20, 'Component');
+  const px20 = text('Hi', { lineHeight: { unit: 'PIXELS', value: 20 } });
+  const px24 = text('Hi', { lineHeight: { unit: 'PIXELS', value: 24 } });
+  const auto = text('Hi', { lineHeight: { unit: 'AUTO' } });
+  const pct = text('Hi', { lineHeight: { unit: 'PERCENT', value: 20 } });
+  const mixedLh = text('Hi', { lineHeight: figma.mixed });
+  assert.deepEqual(await applyVariableToNodes([px20, px24, auto, pct, mixedLh], lh), { applied: 5, skipped: 0, skipReasons: {}, changed: 4 });
+  const ls = mkVar(figma, 'body/letter-spacing', 'FLOAT', ['LETTER_SPACING'], 0, 'Component');
+  const ls0 = text('Hi', { letterSpacing: { unit: 'PIXELS', value: 0 } });
+  const lsPct = text('Hi', { letterSpacing: { unit: 'PERCENT', value: 0 } });
+  assert.deepEqual(await applyVariableToNodes([ls0, lsPct], ls), { applied: 2, skipped: 0, skipReasons: {}, changed: 1 });
+  const fs = mkVar(figma, 'font-size/13', 'FLOAT', ['FONT_SIZE'], 13);
+  assert.equal((await applyVariableToNodes([text(), text('Hi', { fontSize: 16 }), text('Hi', { fontSize: figma.mixed })], fs)).changed, 2);
+  const fam = mkVar(figma, 'font-family/body', 'STRING', ['FONT_FAMILY'], 'Inter');
+  const other = text('Hi', { fontName: { family: 'Pretendard', style: 'Bold' } });
+  const mixedFont = text('Hi', { fontName: figma.mixed });
+  assert.deepEqual(await applyVariableToNodes([text(), other, mixedFont], fam), { applied: 3, skipped: 0, skipReasons: {}, changed: 2 });
+});
+
+test('S-4 changed — 값은 같고 동작만 바뀌는 간격(공간 분배)은 말하지 않는다 · 전 값을 읽다 실패해도 붙인 것은 그대로', async () => {
+  const figma = installFigma();
+  const sp = mkVar(figma, 'spacing/8', 'FLOAT', ['GAP'], 8);
+  const between = frame({ layoutMode: 'HORIZONTAL', primaryAxisAlignItems: 'SPACE_BETWEEN', itemSpacing: 8 });
+  assert.equal((await applyVariableToNodes([between], sp)).changed, 0);
+  // 전 값을 읽을 때(첫 읽기) 던지는 레이어 — 전 값은 모름(세지 않음), 연결은 된다
+  const v = mkVar(figma, 'color/brand', 'COLOR', null, hexToRgb('#3366ff'));
+  let reads = 0;
+  let store = [solid('#ffffff')];
+  const flaky = frame();
+  Object.defineProperty(flaky, 'fills', { get() { if (reads++ === 0) throw new Error('read'); return store; }, set(x) { store = x; }, enumerable: true });
+  const r = await applyVariableToNodes([flaky], v);
+  assert.deepEqual(r, { applied: 1, skipped: 0, skipReasons: {}, changed: 0 });
+  assert.equal(bound(store[0]), v.id);
 });
 
 test('새 변수 — 로컬 컬렉션 없으면 사용자 컬렉션 Variables(플러그인 표시 없음) · 값은 기본 모드 · 용도 · dsl.manual', async () => {
@@ -10260,6 +10456,149 @@ test('SN-1 연결 — 브랜드는 선택 전체로(이미 붙은 자리도 셈)
   const c = dry.candidates.find((x) => x.nodeId === 'r' && x.field === 'strokes');
   assert.ok(c, '테두리 자리 후보');
   assert.equal(c.newRole?.name, 'color/border/default', '브랜드 파랑이라 info가 아니라 기준색(default)');
+});
+
+/* ---------- S-3b Global 패널 숨김(ia-v4 §2.9b · SB-D1–SB-D6) ---------- */
+function hideFixture() {
+  const f = darkFixture();
+  f.global.setPluginData('dsl.owned', 'global');
+  f.semantic.setPluginData('dsl.owned', 'semantic');
+  return f;
+}
+const origOf = (v) => (v._pd['dsl.origScopes'] ? JSON.parse(v._pd['dsl.origScopes']) : undefined);
+
+test('S-3b syncGlobalHiding — 유료만 숨김 · 가리키는 플러그인 Global만(Dark 모드 별칭 포함) · 사용자 컬렉션 · 가리킴 없음 · scopeKept · BOOLEAN · 사람이 비운 것은 그대로', async () => {
+  const { syncGlobalHiding, scopesOf, isAutoHidden } = await import('../dist/figma-lib.mjs');
+  const f = hideFixture();
+  const a = f.mkGlobal('color/gray/0', '#ffffff');
+  const loose = f.mkGlobal('color/gray/50', '#fafafa'); // 가리키는 Semantic 없음
+  const kept = f.mkGlobal('color/gray/100', '#f5f5f5');
+  kept.setPluginData('dsl.scopeKept', '1');
+  const empty = f.mkGlobal('color/gray/200', '#eeeeee');
+  empty.scopes = []; // 사람이 비움
+  const darkOnly = f.mkGlobal('color/gray/900', '#111111');
+  const user = f.figma.variables.createVariable('brand', f.figma.variables.createVariableCollection('Tokens'), 'COLOR');
+  user.scopes = ['FRAME_FILL'];
+  const gb = f.figma.variables.createVariable('flag/on', f.global, 'BOOLEAN');
+  gb.scopes = ['ALL_SCOPES'];
+  f.role('color/background/default', a);
+  f.role('color/background/kept', kept);
+  f.role('color/background/empty', empty);
+  f.role('color/background/user', user);
+  const sb = f.figma.variables.createVariable('flag/sem', f.semantic, 'BOOLEAN');
+  sb.setValueForMode(f.SL, f.al(gb));
+  const SD = f.semantic.addMode('Dark');
+  f.role('color/text/default', f.mkGlobal('color/gray/800', '#222222'), { mode: SD, value: f.al(darkOnly) });
+
+  assert.equal(await syncGlobalHiding(false), 0, '무료는 숨기지 않는다');
+  assert.deepEqual(a.scopes, ['FRAME_FILL']);
+  const n = await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, [], '가리키는 플러그인 Global은 빈 용도');
+  assert.deepEqual(origOf(a), ['FRAME_FILL'], '원래 용도는 dsl.origScopes');
+  assert.deepEqual(darkOnly.scopes, [], 'Dark 모드에서만 가리켜도 숨김');
+  assert.ok(isAutoHidden(a) && isAutoHidden(darkOnly));
+  assert.deepEqual(scopesOf(a), ['FRAME_FILL'], '판단은 원래 용도');
+  assert.deepEqual(loose.scopes, ['FRAME_FILL'], '가리키는 Semantic이 없으면 그대로');
+  assert.deepEqual(kept.scopes, ['FRAME_FILL'], 'scopeKept는 그대로');
+  assert.deepEqual(empty.scopes, [], '사람이 비운 것은 그대로');
+  assert.equal(origOf(empty), undefined, '사람이 비운 것에 표시를 달지 않는다');
+  assert.deepEqual(user.scopes, ['FRAME_FILL'], '사용자 컬렉션은 건드리지 않는다');
+  assert.deepEqual(gb.scopes, ['ALL_SCOPES'], 'BOOLEAN은 숨기지 않는다');
+  assert.equal(n, 3, 'a · Light 쪽 gray/800 · darkOnly');
+  assert.equal(await syncGlobalHiding(true), 0, '다시 맞춰도 바뀌는 것 없음');
+});
+
+test('S-3b syncGlobalHiding — 가리키는 Semantic을 지우면 되돌림(무료에서도) · 다른 Global로 바꾸면 되돌림 · 플러그인 밖에서 용도를 켜면 scopeKept · 못 읽는 원래 용도는 ALL_SCOPES', async () => {
+  const { syncGlobalHiding, isAutoHidden } = await import('../dist/figma-lib.mjs');
+  const f = hideFixture();
+  const a = f.mkGlobal('color/gray/0', '#ffffff');
+  const b = f.mkGlobal('color/gray/50', '#fafafa');
+  const r = f.role('color/background/default', a);
+  await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, []);
+  r.setValueForMode(f.SL, f.al(b)); // 다른 Global로 바꿈
+  await syncGlobalHiding(false);
+  assert.deepEqual(a.scopes, ['FRAME_FILL'], '무료에서도 되돌림');
+  assert.equal(origOf(a), undefined);
+  assert.deepEqual(b.scopes, ['FRAME_FILL'], '무료는 새로 숨기지 않는다');
+  await syncGlobalHiding(true);
+  assert.deepEqual(b.scopes, []);
+  r.remove(); // 가리키던 Semantic을 지움
+  await syncGlobalHiding(true);
+  assert.deepEqual(b.scopes, ['FRAME_FILL'], '가리키는 것이 없으면 되돌림');
+  // 플러그인 밖(Figma 패널)에서 숨긴 변수의 용도를 켬 → 표시 정리 · 다시 숨기지 않음
+  const r2 = f.role('color/background/subtle', a);
+  await syncGlobalHiding(true);
+  assert.ok(isAutoHidden(a));
+  a.scopes = ['TEXT_FILL'];
+  await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, ['TEXT_FILL']);
+  assert.equal(origOf(a), undefined);
+  assert.equal(a._pd['dsl.scopeKept'], '1');
+  await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, ['TEXT_FILL'], '사람이 켠 용도는 다시 숨기지 않는다');
+  // 못 읽는 원래 용도 — 빈 용도면 ALL_SCOPES로
+  const c = f.mkGlobal('color/gray/900', '#111111');
+  c.scopes = [];
+  c.setPluginData('dsl.origScopes', '{oops');
+  assert.equal(isAutoHidden(c), false);
+  await syncGlobalHiding(false);
+  assert.deepEqual(c.scopes, ['ALL_SCOPES']);
+  assert.equal(origOf(c), undefined);
+  assert.ok(r2);
+});
+
+test('S-3b 판단 · 합치기는 원래 용도 — readVarInfos 후보 용도 · setScopes는 숨긴 Global의 원래 용도에만 · 복제본은 원래 용도', async () => {
+  const { syncGlobalHiding, setScopes, scopesOf } = await import('../dist/figma-lib.mjs');
+  const f = hideFixture();
+  const a = f.mkGlobal('color/gray/0', '#ffffff');
+  f.role('color/background/default', a);
+  await syncGlobalHiding(true);
+  const read = await readVarInfos();
+  assert.deepEqual(read.infos.find((x) => x.id === a.id).scopes, ['FRAME_FILL'], '찾기 · 연결 후보는 원래 용도로 본다');
+  setScopes(a, ['FRAME_FILL', 'STROKE_COLOR']);
+  assert.deepEqual(a.scopes, [], '숨긴 채');
+  assert.deepEqual(origOf(a), ['FRAME_FILL', 'STROKE_COLOR'], '원래 용도에 합침');
+  const dup = await duplicateVariable(a.id);
+  assert.deepEqual(dup.scopes, ['FRAME_FILL', 'STROKE_COLOR'], '복제본은 표시 없이 원래 용도');
+  assert.equal(origOf(dup), undefined);
+  const loose = f.mkGlobal('color/gray/50', '#fafafa');
+  setScopes(loose, ['TEXT_FILL']);
+  assert.deepEqual(loose.scopes, ['TEXT_FILL'], '숨기지 않은 변수는 그대로 씀');
+  assert.deepEqual(scopesOf(loose), ['TEXT_FILL']);
+});
+
+test('S-3b code.ts — 유료 CREATE_SEMANTICS 끝에 숨김(⌘Z 한 번) · VAR_TABLE origScopes · 상세 용도 저장은 scopeKept · 무료 쓰기는 되돌림만', async () => {
+  const f = hideFixture();
+  const a = f.mkGlobal('color/neutral/50', '#fafafa');
+  const p = await loadPlugin(f.figma);
+  f.figma._undo = 0;
+  await p.send({ type: 'CREATE_SEMANTICS', reqId: 1, map: { 'color/background/default': 'color/neutral/50' } });
+  assert.equal(f.figma._undo, 1, '만들기 + 숨김이 ⌘Z 한 번');
+  assert.deepEqual(a.scopes, []);
+  let out = await p.send({ type: 'GET_VAR_TABLE', reqId: 2 });
+  const row = ofType(out, 'VAR_TABLE')[0].vars.find((v) => v.id === a.id);
+  assert.deepEqual(row.scopes, [], '실제 용도(상세 팝업이 보임)');
+  assert.deepEqual(row.origScopes, ['FRAME_FILL'], '판단용 원래 용도');
+  // 상세 팝업에서 용도를 체크해 저장 → scopeKept · 다시 숨기지 않음
+  out = await p.send({ type: 'UPDATE_VARIABLE', reqId: 3, id: a.id, scopes: ['FRAME_FILL', 'SHAPE_FILL'], base: { name: a.name, values: {}, scopes: [] } });
+  assert.equal(ofType(out, 'VARIABLE_UPDATED')[0].ok, true);
+  assert.deepEqual(a.scopes, ['FRAME_FILL', 'SHAPE_FILL']);
+  assert.equal(a._pd['dsl.scopeKept'], '1');
+  assert.equal(origOf(a), undefined);
+  await p.send({ type: 'CREATE_SEMANTICS', reqId: 4, map: { 'color/background/default': 'color/neutral/50' } });
+  assert.deepEqual(a.scopes, ['FRAME_FILL', 'SHAPE_FILL'], '사람이 고른 용도는 다시 숨기지 않는다');
+  // 무료: 가리키는 Semantic을 지우면 되돌림
+  const b = f.mkGlobal('color/neutral/900', '#171717');
+  const rb = f.role('color/text/default', b);
+  await p.send({ type: 'CREATE_SEMANTICS', reqId: 5, map: { 'color/background/default': 'color/neutral/50' } });
+  assert.deepEqual(b.scopes, []);
+  await p.send({ type: 'SET_LICENSE', tier: 'free' });
+  const u = f.figma._undo;
+  out = await p.send({ type: 'DELETE_VARIABLE', reqId: 6, id: rb.id });
+  assert.equal(ofType(out, 'VARIABLE_DELETED').length, 1);
+  assert.deepEqual(b.scopes, ['FRAME_FILL'], '무료 쓰기에서도 되돌림');
+  assert.equal(f.figma._undo, u + 1, '지우기 + 되돌림이 ⌘Z 한 번');
 });
 
 test('S-6b T-D6 — 팔레트 이름: 미리보기 valueDiffers는 값이 바뀌는 update만 · 실행 changedCount는 실제로 바뀐 수', async () => {

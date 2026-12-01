@@ -4109,6 +4109,7 @@ const WAIT_LINK_IDS = [
   'btnRename', // RENAME_APPLY
   'btnMakeRun', // 만들기 화면 실행(§4.3)
   'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
+  'btnVarUnused', // 변수 탭 머리 줄 [안 쓰는 변수 찾기](ia-v4 §4.6 "변수 탭 머리 줄 — S-4")
 ];
 /** 연결 화면의 [n곳 연결] — 사유는 화면 상태 줄(#applyStatus). */
 const WAIT_CARD_IDS = ['btnApplyConfirm'];
@@ -6169,6 +6170,8 @@ function gridKey(ev: KeyboardEvent, el: HTMLElement): void {
 
 /* ---------- 클릭 연결(§4.7) ---------- */
 let applyVarReq = 0;
+/** 보낸 변수가 색인가 — 결과 문장의 "색이 / 값이 바뀌었어요"를 가른다(이름으로 다시 찾지 않는다 — §4.7 S-4). */
+let applyVarKind: ReturnType<typeof varKind> = 'other';
 /** 쓰기 작업 잠금 사유(§4.6 쓰기 잠금) — 없으면 null. */
 function writeLockReason(skipReq?: number): string | null {
   if (bindLinking) return t('bind.waitLink');
@@ -6181,13 +6184,16 @@ function applyVar(v: VarRow, target?: ApplyTarget): void {
   if (!curSel.count) { notify(t('status.noSelection'), 'warning'); return; }
   if (!target && varKind(v) === 'other') { notify(t('apply.otherKind'), 'warning'); return; }
   applyVarReq = ++bindReqSeq;
+  applyVarKind = varKind(v);
   send({ type: 'APPLY_VARIABLE', reqId: applyVarReq, id: v.id, ...(target ? { target } : {}) });
 }
 function onVariableApplied(msg: Extract<CodeToUi, { type: 'VARIABLE_APPLIED' }>): void {
   if (msg.reqId !== applyVarReq) return;
   const tip = Object.entries(msg.skipReasons).filter(([, n]) => n > 0).map(([k, n]) => `${t('apply.reason.' + k)} ${n}`).join(' · ');
   if (!msg.applied) { notify(t('apply.none', { name: msg.name }), 'warning', { tip }); return; }
-  notify(t('apply.done', { n: msg.applied, name: msg.name }) + (msg.skipped ? t('apply.skipped', { m: msg.skipped }) : '') + t('apply.undo'), msg.skipped ? 'warning' : 'success', { tip });
+  // 값이 바뀐 레이어가 있을 때만 덧붙인다(§4.7 "지정 결과 문장 — S-4") — 등급은 건너뜀만 본다.
+  const changed = (msg.changed ?? 0) > 0 ? t(applyVarKind === 'color' ? 'apply.changedColor' : 'apply.changedValue') : '';
+  notify(t('apply.done', { n: msg.applied, name: msg.name }) + changed + (msg.skipped ? t('apply.skipped', { m: msg.skipped }) : '') + t('apply.undo'), msg.skipped ? 'warning' : 'success', { tip });
 }
 
 /* ---------- 행 메뉴(§4.6 우클릭) ---------- */
@@ -6200,7 +6206,7 @@ function openVarMenuFor(v: VarRow, el: HTMLElement, x?: number, y?: number): voi
   const items: MenuItem[] = [];
   if (targets.length) {
     const sub: MenuItem[] = targets.map((tg) => {
-      const ok = targetAllowed(v.scopes, tg);
+      const ok = targetAllowed(judgeScopes(v), tg);
       return { label: t('apply.t.' + tg), disabled: !ok, note: ok ? undefined : t('apply.notInScope'), onSelect: () => applyVar(v, tg) };
     });
     items.push({ label: t('apply.elsewhere'), submenu: sub, disabled: !curSel.count, note: curSel.count ? undefined : t('status.noSelection'), onSelect: () => {} });
@@ -6722,6 +6728,10 @@ function edRenderField(f: EdField): void {
 }
 
 /** 고르개 열기 · 닫기 — 한 번에 하나만. */
+/** S-3b(ia-v4 §2.9b) — UI가 용도로 판단할 때 쓰는 용도: 플러그인이 숨긴 Global은 원래 용도. 표시는 실제 `scopes`. */
+function judgeScopes(v: { scopes: string[]; origScopes?: string[] }): string[] {
+  return v.origScopes ?? v.scopes;
+}
 function edTogglePicker(f: EdField): void {
   const e = ed;
   if (!e || e.saving) return;
@@ -6730,10 +6740,11 @@ function edTogglePicker(f: EdField): void {
   edCloseScopes('none'); // 용도 층과 한 번에 하나만(§4.8 V-F4)
   // 지금 대상이 용도만 다르면(규칙 안) 처음부터 "용도가 다른 변수도 보기"를 켠 채 연다(§4.8).
   // 자기 용도 — 상세는 팝업의 지금 고른 용도(저장 전이어도 — V-F4), 참거짓은 e.v.scopes, 새 변수는 이름으로.
-  const selfScopes = e.newScopes ? e.newScopes() : e.scope ? e.scope.pick : e.v.scopes;
+  // S-3b — 플러그인이 숨긴 Global은 용도 층에서 바꾸지 않았으면 원래 용도로(ia-v4 §2.9b "UI 판단")
+  const selfScopes = e.newScopes ? e.newScopes() : e.scope ? (edScopeChanged(e) ? e.scope.pick : (e.v.origScopes ?? e.scope.pick)) : judgeScopes(e.v);
   const cur = f.mode === 'alias' && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : undefined;
   const inRules = !!cur && aliasCandidates(e.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-  e.picker = { modeId: f.modeId, query: '', selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, cur.scopes) };
+  e.picker = { modeId: f.modeId, query: '', selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, judgeScopes(cur)) };
   if (prev) edRenderField(prev);
   edRenderField(f);
   edChrome();
@@ -6908,7 +6919,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
       let shown = 0;
       // 보이는 묶음(용도 거르기 뒤) — 같은 머리(경로 + 배지)가 둘 이상이면 그 머리에만 " · {컬렉션}"(V-F3 VF-D25)
       const vis = cands.groups.map((g) => ({ g, rows: g.rows.filter((r) => {
-        const fit = scopeFits(pk.selfScopes, r.scopes);
+        const fit = scopeFits(pk.selfScopes, judgeScopes(r));
         if (!fit) hidden++;
         return fit || pk.other;
       }) })).filter((x) => x.rows.length);
@@ -6940,7 +6951,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
         }
         lb.appendChild(h);
         for (const r of rows) {
-          const other = !scopeFits(pk.selfScopes, r.scopes);
+          const other = !scopeFits(pk.selfScopes, judgeScopes(r));
           const tag = other ? `<span class="ed-ptag">${escapeHtml(t('edit.pickOtherScope'))}</span>` : '';
           const o = option('', rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
           lb.appendChild(o);
@@ -7269,7 +7280,7 @@ function cellTogglePicker(): void {
 function cellPickState(c: CellEd): PickerState {
   const cur = c.f.mode === 'alias' && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : undefined;
   const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-  return { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+  return { query: '', selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
 }
 /** "값으로 적기"(§4.6 V-F1) — 색 · 숫자 · 글자는 글 칸에 옮기기만(저장 없음), 참거짓은 바로 저장. 따라갈 수 없으면 값 모드 + needValue(참거짓은 두 줄로 b가 옴). */
 function cellWriteValue(b?: boolean): void {
@@ -7642,7 +7653,7 @@ function cpRenderVars(): void {
   if (!c.pk) {
     const cur = f.mode === 'alias' && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : undefined;
     const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    c.pk = { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+    c.pk = { query: '', selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
   }
   if (f.mode === 'alias' && f.aliasId && edTarget(f, f.aliasId).deleted) {
     const w = document.createElement('div');
@@ -8800,15 +8811,16 @@ function openMoreMenu(): void {
   const btn = $('btnVarMore');
   const r = btn.getBoundingClientRect();
   openMenu(r.left, r.bottom + 2, [
+    // 항목은 하나다(S-4 SC-D60) — "안 쓰는 변수 찾기"는 머리 줄 단추(#btnVarUnused)로 나갔다.
     { label: t('list.menuExport'), onSelect: () => openExportPopup(btn), focusElsewhere: true },
-    // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료 · 로컬 0개 · 쓰기 잠금
-    { label: t('unused.menu'), separatorBefore: true, disabled: !vmVars.length || !!writeLockReason(), note: !vmVars.length ? t('unused.noVars') : writeLockReason() ?? undefined, onSelect: () => openUnused(btn), focusElsewhere: true },
   ], btn);
 }
 /* ---------- 리스너 ---------- */
 // 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
 $('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
 $('btnVarMore').addEventListener('click', openMoreMenu);
+// 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료. 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
+$('btnVarUnused').addEventListener('click', () => openUnused($('btnVarUnused')));
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });
 $('varSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); clearSearch(); } });
 $('btnSearchClear').addEventListener('click', () => clearSearch(true));

@@ -110,6 +110,8 @@ export const STRINGS: Record<string, string> = {
   'common.cancel': '취소',
   'v4.colEmpty': '이 컬렉션엔 변수가 없어요',
   'apply.done': '레이어 {n}개에 {name} 연결',
+  'apply.changedColor': ' · 색이 바뀌었어요',
+  'apply.changedValue': ' · 값이 바뀌었어요',
   'apply.skipped': ' · {m}개는 맞지 않아 건너뜀',
   'apply.undo': ' · ⌘Z로 되돌리기',
   'apply.none': '선택한 레이어에 {name}을 붙일 곳이 없어요',
@@ -749,8 +751,6 @@ export const STRINGS: Record<string, string> = {
   'dark.errSameMode': 'Semantic 기본 모드 이름이 Dark예요 — 피그마에서 기본 모드 이름을 Light 등으로 바꿔 주세요',
   // 만들기 › 타이포(텍스트 스타일)
   // 안 쓰는 변수 찾기(docs/unused-vars.md)
-  'unused.menu': '안 쓰는 변수 찾기…',
-  'unused.noVars': '로컬 변수가 없어요',
   'unused.title': '안 쓰는 변수 찾기',
   'unused.titleN': '안 쓰는 변수 {n}개',
   'unused.loading': '페이지를 불러오는 중…',

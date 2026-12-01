@@ -11,6 +11,7 @@ import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor } from './scop
 import type { BindCandidate, BindNode, BindSkip, MainUnitInfo, NewRoleRef } from '../shared/messages';
 import { backgroundOf, gapSkip, isIconOrAvatar, inAutoLayoutFlow, iconOrAvatarKind, isInsideIconFrame } from './extract'; // 쓰지 않는 간격 판정(사이 간격 자동 · 줄바꿈 아님) · 크기 대상 판정(아이콘 · 아바타 · 오토레이아웃 흐름) — 만들기와 같은 기준
 import { ROLE_KEY, isKnownRole } from './naming';
+import { scopesOf as hiddenScopesOf, setScopes } from './hiddenScopes'; // S-3b — 숨긴 Global은 원래 용도로 판단 · 합치기(ia-v4 §2.9b)
 import { MANUAL_KEY } from './varKind'; // 직접 만든 변수 표시(§4.9) — variables.ts를 가져오면 순환 참조라 키를 직접 읽는다
 import { fieldKind, type ReasonCounts } from './selCards'; // 카드 숫자 — 속성 → 종류(IA v4 §4.1)
 import {
@@ -775,7 +776,7 @@ export async function readVarInfos(): Promise<VarRead> {
       name: v.name,
       type: v.resolvedType,
       key,
-      scopes: (v.scopes ?? ['ALL_SCOPES']) as string[],
+      scopes: (hiddenScopesOf(v) ?? ['ALL_SCOPES']) as string[],
       hops,
       collection,
       autoRole: readFlag(v, AUTO_ROLE_KEY),
@@ -823,7 +824,7 @@ async function buildIndex(): Promise<VarIndexAll> {
     if (tier === 2) addSem(v.name, '');
     const val = read.valueOf.get(v.id);
     if (info.key == null || val == null) continue;
-    const e: VarEntry = { variable: v, info, tier, type: v.resolvedType, scopes: v.scopes ?? ['ALL_SCOPES'] };
+    const e: VarEntry = { variable: v, info, tier, type: v.resolvedType, scopes: hiddenScopesOf(v) ?? ['ALL_SCOPES'] };
     // 색 변수는 투명도도 함께 색인한다(§2.11 "색") — 투명도까지 같은 칠하기 · 그림자에만 붙인다.
     if (v.resolvedType === 'COLOR' && isRGB(val)) {
       e.colorHex = rgbToHex(val);
@@ -912,9 +913,9 @@ export function mergeScopes(current: readonly string[], add: readonly string[], 
 
 /** 변수에 용도 하나를 더한다(바뀔 때만 쓴다). */
 function addVariableScope(v: Variable, scope: VariableScope): void {
-  const cur = (v.scopes ?? ['ALL_SCOPES']) as string[];
+  const cur = (hiddenScopesOf(v) ?? ['ALL_SCOPES']) as string[];
   if (cur.includes('ALL_SCOPES') || cur.includes(scope)) return;
-  v.scopes = mergeScopes(cur, [scope], v.resolvedType as ResolvedType) as VariableScope[];
+  setScopes(v, mergeScopes(cur, [scope], v.resolvedType as ResolvedType) as VariableScope[]); // 숨긴 Global이면 원래 용도에(S-3b)
 }
 
 /* ---------- 찾기: 자리 모으기 → 역할 고르기 (§2.12) ---------- */
@@ -1165,7 +1166,7 @@ function resolveSlots(ctx: Ctx): void {
     const g = p.global;
     let scopes = scopesOfRole.get(name);
     if (!scopes) {
-      scopes = (scopeForSemanticRole(name) ?? (g.scopes as string[])) as string[];
+      scopes = (scopeForSemanticRole(name) ?? (g.scopes as string[])) as string[]; // 색인 용도 — 숨긴 Global은 이미 원래 용도(S-3b)
       scopesOfRole.set(name, scopes);
     }
     res.bound++;
@@ -1737,7 +1738,7 @@ export async function bindSelectedItems(
       // Global에서 바꾸기(§2.9a) — 붙어 있던 Global의 기본 모드 값(다크로 둔 레이어도 그 값으로 견준다).
       const fromV = it.fromId ? await variableOf(it.fromId) : null;
       const sameAsFrom = (): boolean => !!fromV && sameVarValue(fromV.value, value);
-      const scopesOf = (): readonly VariableScope[] => (it.newRole ? (it.newRole.scopes as VariableScope[]) : vv.variable.scopes ?? ['ALL_SCOPES']);
+      const scopesOf = (): readonly VariableScope[] => (it.newRole ? (it.newRole.scopes as VariableScope[]) : hiddenScopesOf(vv.variable) ?? ['ALL_SCOPES']);
       const target = async (): Promise<Variable> => (it.newRole ? ensureRole(it.newRole, vv.variable) : vv.variable);
       try {
         if (it.field === 'fills' || it.field === 'strokes' || it.field === 'effects') {

@@ -14,6 +14,7 @@ import { ensureOwnedCollection, ownedCollection } from './collectionRoles';
 import { isManualVar as isManual } from './variables'; // 직접 만든 변수(IA v4 §4.9)
 import { lightStepOf, darkRuleOf, darkTargetFor, isInverseRoleName, isBrandRoleName, oklabDelta, useOfRoleName, scaleStepColor, DARK_STEPS, type DarkRule, type LightStep, type ScaleAnchor } from './darkRules';
 import { hexToOklch } from './color';
+import { scopesOf } from './hiddenScopes'; // 숨긴 Global은 원래 용도(S-3b)
 import { nameColorsByHue } from './colorName';
 
 /** 플러그인 Semantic에 만들/재사용할 다크 모드 표시 이름. */
@@ -532,7 +533,7 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
           else {
             const name = nameColorsByHue([rgbToHex(m.make)], 1, taken)[0];
             taken.add(name);
-            const nv = createGlobalColor(global, name, m.make, x.scopes);
+            const nv = createGlobalColor(global, name, m.make, scopesOf(x));
             added++;
             chosen.set(x.id, nv);
           }
@@ -629,7 +630,7 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
           const hex = scaleStepColor(s, anchors);
           if (gByName.has(name)) continue; // 이미 있는 이름은 그대로(표시 있는 단계의 갱신은 ① 앞에서 했다)
           markGlobal();
-          const nv = createGlobalColor(global, name, { ...hexToRgb(hex), a: 1 }, first.g.scopes);
+          const nv = createGlobalColor(global, name, { ...hexToRgb(hex), a: 1 }, scopesOf(first.g));
           setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
           gByName.set(name, nv);
           scaleAdded++;
@@ -659,7 +660,7 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
         markGlobal();
         const name = nameColorsByHue([tg.target], 1, taken)[0];
         taken.add(name);
-        const nv = createGlobalColor(global, name, { ...hexToRgb(tg.target), a: 1 }, tg.g.scopes);
+        const nv = createGlobalColor(global, name, { ...hexToRgb(tg.target), a: 1 }, scopesOf(tg.g));
         setData(nv, DARK_SCALE_KEY, 'target');
         gByName.set(name, nv);
         after.set(tg.target, nv);

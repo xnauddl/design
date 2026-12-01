@@ -121,6 +121,8 @@
     "common.cancel": "\uCDE8\uC18C",
     "v4.colEmpty": "\uC774 \uCEEC\uB809\uC158\uC5D4 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "apply.done": "\uB808\uC774\uC5B4 {n}\uAC1C\uC5D0 {name} \uC5F0\uACB0",
+    "apply.changedColor": " \xB7 \uC0C9\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
+    "apply.changedValue": " \xB7 \uAC12\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
     "apply.skipped": " \xB7 {m}\uAC1C\uB294 \uB9DE\uC9C0 \uC54A\uC544 \uAC74\uB108\uB700",
     "apply.undo": " \xB7 \u2318Z\uB85C \uB418\uB3CC\uB9AC\uAE30",
     "apply.none": "\uC120\uD0DD\uD55C \uB808\uC774\uC5B4\uC5D0 {name}\uC744 \uBD99\uC77C \uACF3\uC774 \uC5C6\uC5B4\uC694",
@@ -766,8 +768,6 @@
     "dark.errSameMode": "Semantic \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC774 Dark\uC608\uC694 \u2014 \uD53C\uADF8\uB9C8\uC5D0\uC11C \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC744 Light \uB4F1\uC73C\uB85C \uBC14\uAFD4 \uC8FC\uC138\uC694",
     // 만들기 › 타이포(텍스트 스타일)
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
-    "unused.menu": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30\u2026",
-    "unused.noVars": "\uB85C\uCEEC \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "unused.title": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30",
     "unused.titleN": "\uC548 \uC4F0\uB294 \uBCC0\uC218 {n}\uAC1C",
     "unused.loading": "\uD398\uC774\uC9C0\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
@@ -1955,8 +1955,8 @@
     const out = /* @__PURE__ */ new Map();
     for (const v of vars) {
       const raw = (_b = v.valuesByMode) == null ? void 0 : _b[(_a = modeOf.get(v.variableCollectionId)) != null ? _a : ""];
-      const isAlias2 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
-      const s = isAlias2 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
+      const isAlias3 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
+      const s = isAlias3 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
       const arr = out.get(v.variableCollectionId);
       if (arr) arr.push(s);
       else out.set(v.variableCollectionId, [s]);
@@ -2351,6 +2351,95 @@
     return known.length ? known[known.length - 1] : segs[segs.length - 1];
   }
 
+  // src/lib/hiddenScopes.ts
+  var ORIG_SCOPES_KEY = "dsl.origScopes";
+  var SCOPE_KEPT_KEY = "dsl.scopeKept";
+  var HIDE_TYPES = /* @__PURE__ */ new Set(["COLOR", "FLOAT", "STRING"]);
+  function pd(v, k) {
+    try {
+      return typeof v.getPluginData === "function" ? v.getPluginData(k) || "" : "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function setPd(v, k, val) {
+    if (typeof v.setPluginData === "function") v.setPluginData(k, val);
+  }
+  function readOrig(v) {
+    const raw = pd(v, ORIG_SCOPES_KEY);
+    if (!raw) return void 0;
+    try {
+      const a = JSON.parse(raw);
+      return Array.isArray(a) && a.every((x) => typeof x === "string") ? a : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  var emptyScopes = (v) => {
+    var _a;
+    return ((_a = v.scopes) != null ? _a : []).length === 0;
+  };
+  function isAutoHidden(v) {
+    return emptyScopes(v) && !!readOrig(v);
+  }
+  function scopesOf(v) {
+    if (emptyScopes(v)) {
+      const o = readOrig(v);
+      if (o) return o;
+    }
+    return v.scopes;
+  }
+  function setScopes(v, s) {
+    if (isAutoHidden(v)) setPd(v, ORIG_SCOPES_KEY, JSON.stringify([...s]));
+    else v.scopes = [...s];
+  }
+  function keepScopes(v) {
+    setPd(v, ORIG_SCOPES_KEY, "");
+    setPd(v, SCOPE_KEPT_KEY, "1");
+  }
+  var isAlias = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS" && typeof x.id === "string";
+  async function syncGlobalHiding(paid) {
+    var _a, _b;
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const vars = await figma.variables.getLocalVariablesAsync();
+    const glob = ownedCollection(cols, "global");
+    const sem = ownedCollection(cols, "semantic");
+    const pointed = /* @__PURE__ */ new Set();
+    if (glob && sem) {
+      for (const v of vars) {
+        if (v.variableCollectionId !== sem.id) continue;
+        for (const val of Object.values((_a = v.valuesByMode) != null ? _a : {})) if (isAlias(val)) pointed.add(val.id);
+      }
+    }
+    const meets = (v) => !!glob && v.variableCollectionId === glob.id && HIDE_TYPES.has(v.resolvedType) && pointed.has(v.id) && !pd(v, SCOPE_KEPT_KEY);
+    let n = 0;
+    for (const v of vars) {
+      const orig = readOrig(v);
+      if (orig !== void 0) {
+        const empty = emptyScopes(v);
+        if (orig === null || !empty) {
+          if (!empty) setPd(v, SCOPE_KEPT_KEY, "1");
+          else v.scopes = ["ALL_SCOPES"];
+          setPd(v, ORIG_SCOPES_KEY, "");
+          n++;
+          continue;
+        }
+        if (!meets(v)) {
+          v.scopes = [...orig];
+          setPd(v, ORIG_SCOPES_KEY, "");
+          n++;
+        }
+        continue;
+      }
+      if (paid && meets(v) && !emptyScopes(v)) {
+        setPd(v, ORIG_SCOPES_KEY, JSON.stringify([...(_b = v.scopes) != null ? _b : []]));
+        v.scopes = [];
+        n++;
+      }
+    }
+    return n;
+  }
+
   // src/lib/varKind.ts
   var FIRST_FLOAT = {
     spacing: "gap",
@@ -2386,7 +2475,7 @@
     FONT_FAMILY: "text"
   };
   function varKind(v) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     if (v.type === "COLOR") return "color";
     if (v.type === "BOOLEAN") return "other";
     const segs = v.name.split("/").map((s) => s.trim().toLowerCase());
@@ -2400,7 +2489,7 @@
     }
     if (v.type === "STRING" && last === "font-family") return "text";
     if (v.type === "FLOAT" || v.type === "STRING") {
-      const kinds = new Set(((_c = v.scopes) != null ? _c : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
+      const kinds = new Set(((_d = (_c = v.origScopes) != null ? _c : v.scopes) != null ? _d : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
       if (kinds.size === 1) return [...kinds][0];
     }
     return "other";
@@ -2531,11 +2620,11 @@
     return nodeIndex.filter((n) => keep.has(n.id));
   }
   var liveVarIds = /* @__PURE__ */ new Set();
-  function isAlias(x) {
+  function isAlias2(x) {
     return !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
   }
   function isLiveAlias(x, live = liveVarIds) {
-    return isAlias(x) && live.has(x.id);
+    return isAlias2(x) && live.has(x.id);
   }
   async function collectLiveVarIds(selection2, local, deep = true) {
     var _a, _b, _c;
@@ -2543,7 +2632,7 @@
     const stack = selection2.slice();
     const take = (raw) => {
       if (!raw) return;
-      for (const a of Array.isArray(raw) ? raw : [raw]) if (isAlias(a)) seen.add(a.id);
+      for (const a of Array.isArray(raw) ? raw : [raw]) if (isAlias2(a)) seen.add(a.id);
     };
     while (stack.length) {
       const n = stack.pop();
@@ -2568,7 +2657,7 @@
     return live;
   }
   function aliasesState(list, live) {
-    const aliases = list.filter(isAlias);
+    const aliases = list.filter(isAlias2);
     if (!aliases.length) return "none";
     return aliases.some((a) => !isLiveAlias(a, live)) ? "deleted" : "bound";
   }
@@ -2621,7 +2710,7 @@
     return false;
   }
   function soleAliasId(list, live) {
-    const aliases = list.filter(isAlias);
+    const aliases = list.filter(isAlias2);
     if (!aliases.length || aliases.some((a) => !isLiveAlias(a, live))) return void 0;
     const ids = new Set(aliases.map((a) => a.id));
     return ids.size === 1 ? [...ids][0] : void 0;
@@ -2940,7 +3029,7 @@
       for (let i = 0; i < 12 && cur; i++) {
         const mode = modeOf.get(cur.variableCollectionId);
         const x = mode ? cur.valuesByMode[mode] : void 0;
-        if (isAlias(x)) {
+        if (isAlias2(x)) {
           cur = byId.get(x.id);
           hops++;
         } else {
@@ -2957,7 +3046,7 @@
         name: v.name,
         type: v.resolvedType,
         key,
-        scopes: (_c = v.scopes) != null ? _c : ["ALL_SCOPES"],
+        scopes: (_c = scopesOf(v)) != null ? _c : ["ALL_SCOPES"],
         hops,
         collection,
         autoRole: readFlag(v, AUTO_ROLE_KEY),
@@ -2988,7 +3077,7 @@
       if (tier === 2) addSem(v.name, "");
       const val = read.valueOf.get(v.id);
       if (info.key == null || val == null) continue;
-      const e = { variable: v, info, tier, type: v.resolvedType, scopes: (_b = v.scopes) != null ? _b : ["ALL_SCOPES"] };
+      const e = { variable: v, info, tier, type: v.resolvedType, scopes: (_b = scopesOf(v)) != null ? _b : ["ALL_SCOPES"] };
       if (v.resolvedType === "COLOR" && isRGB(val)) {
         e.colorHex = rgbToHex(val);
         e.colorAlpha = roundAlpha(val.a);
@@ -3057,9 +3146,9 @@
   }
   function addVariableScope(v, scope) {
     var _a;
-    const cur = (_a = v.scopes) != null ? _a : ["ALL_SCOPES"];
+    const cur = (_a = scopesOf(v)) != null ? _a : ["ALL_SCOPES"];
     if (cur.includes("ALL_SCOPES") || cur.includes(scope)) return;
-    v.scopes = mergeScopes(cur, [scope], v.resolvedType);
+    setScopes(v, mergeScopes(cur, [scope], v.resolvedType));
   }
   var DROP = "drop";
   var isFrac = (v) => Math.abs(v - Math.round(v)) >= 5e-3;
@@ -3635,9 +3724,9 @@
         const { value } = vv;
         const fromV = it.fromId ? await variableOf(it.fromId) : null;
         const sameAsFrom = () => !!fromV && sameVarValue(fromV.value, value);
-        const scopesOf = () => {
+        const scopesOf2 = () => {
           var _a2;
-          return it.newRole ? it.newRole.scopes : (_a2 = vv.variable.scopes) != null ? _a2 : ["ALL_SCOPES"];
+          return it.newRole ? it.newRole.scopes : (_a2 = scopesOf(vv.variable)) != null ? _a2 : ["ALL_SCOPES"];
         };
         const target = async () => it.newRole ? ensureRole(it.newRole, vv.variable) : vv.variable;
         try {
@@ -3667,7 +3756,7 @@
             const allowed = key === "fills" ? fillScopesFor(node.type) : key === "strokes" ? STROKE_SCOPES : EFFECT_SCOPES;
             const scopeAdd = it.scopeAdd ? it.scopeAdd : void 0;
             const valueOk = swap2 ? sameAsFrom() : !!value && isRGB(value) && valueKeyOf("color", rgbToHex(value), roundAlpha(value.a)) === valueKeyOf("color", hex, alpha);
-            if (alpha === 0 || vv.variable.resolvedType !== "COLOR" || !value || !isRGB(value) || !valueOk || !(scopeAdd && !it.newRole) && !scopeOk(scopesOf(), allowed)) {
+            if (alpha === 0 || vv.variable.resolvedType !== "COLOR" || !value || !isRGB(value) || !valueOk || !(scopeAdd && !it.newRole) && !scopeOk(scopesOf2(), allowed)) {
               fail("changed", node, key);
               continue;
             }
@@ -5356,7 +5445,7 @@
       for (const v of r.adds) {
         const type = v.resolvedType;
         const scopes = scopesForType(scopesForSources(tokens.filter((t2) => t2.name === name).flatMap((t2) => t2.sources)), type);
-        v.scopes = mergeScopes(v.scopes, scopes, type);
+        setScopes(v, mergeScopes(scopesOf(v), scopes, type));
       }
     }
     if (toCreate.length) {
@@ -5376,7 +5465,7 @@
           summary.globalOf.set(t2.name, g2.variable.id);
           delete reuseMap[t2.name];
           if (nm.reuse) {
-            g2.variable.scopes = mergeScopes(g2.variable.scopes, scopes2, type);
+            setScopes(g2.variable, mergeScopes(scopesOf(g2.variable), scopes2, type));
             touched.add(key2);
             continue;
           }
@@ -5388,7 +5477,7 @@
             const desc2 = unitDescription(t2);
             if (desc2) g2.variable.description = desc2;
           }
-          g2.variable.scopes = touched.has(key2) ? scopesForType([.../* @__PURE__ */ new Set([...g2.variable.scopes, ...scopes2])], type) : scopes2;
+          setScopes(g2.variable, touched.has(key2) ? scopesForType([.../* @__PURE__ */ new Set([...scopesOf(g2.variable), ...scopes2])], type) : scopes2);
           touched.add(key2);
           continue;
         }
@@ -5413,9 +5502,9 @@
         setGlobalLiteral(g.variable, globalCol, g.created, t2, type, base);
         const scopes = scopesForType(scopesForSources(t2.sources), type);
         const key = vkey(globalCol.id, t2.name);
-        const merged = touched.has(key) ? scopesForType([.../* @__PURE__ */ new Set([...g.variable.scopes, ...scopes])], type) : scopes;
+        const merged = touched.has(key) ? scopesForType([.../* @__PURE__ */ new Set([...scopesOf(g.variable), ...scopes])], type) : scopes;
         touched.add(key);
-        g.variable.scopes = merged;
+        setScopes(g.variable, merged);
         g.variable.hiddenFromPublishing = true;
         const desc = unitDescription(t2);
         if (desc) g.variable.description = desc;
@@ -5581,7 +5670,7 @@
     return __spreadValues({ bases, refs }, brandHue ? { brandHue } : {});
   }
   async function createUsageRoles(tokens, preview = false, globalOf, rowsOut, finalName, extras = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     const withUses = tokens.filter((t2) => {
       var _a2;
       return (_a2 = t2.uses) == null ? void 0 : _a2.length;
@@ -5679,7 +5768,8 @@
       const name = (_e = names.get(`${r.base}\0${r.value}`)) != null ? _e : r.base;
       if (existing.has(name) || toMake.has(name) || [...toMove.values()].includes(name)) continue;
       const type = r.token ? resolvedTypeForToken(r.token) : "COLOR";
-      const need = (_h = scopeForSemanticRole(name)) != null ? _h : r.token ? (_g = (_f = globalFor(r.token)) == null ? void 0 : _f.scopes) != null ? _g : scopesForType(scopesForSources(r.token.sources), type) : [];
+      const gScopes = (gv) => gv ? scopesOf(gv) : void 0;
+      const need = (_g = scopeForSemanticRole(name)) != null ? _g : r.token ? (_f = gScopes(globalFor(r.token))) != null ? _f : scopesForType(scopesForSources(r.token.sources), type) : [];
       const key = r.token ? type === "COLOR" ? colorKey(String(r.token.value), r.token.alpha) : type === "FLOAT" ? valueKeyOf("num", Number(r.token.value)) : String(r.token.value) : r.value;
       if (aliasCovers(infos, { type, key, need, base: r.base })) continue;
       const lu = statusBaseUse(r.base);
@@ -5698,7 +5788,7 @@
       for (const [v, name] of toMove) {
         try {
           v.name = name;
-          (_i = v.setPluginData) == null ? void 0 : _i.call(v, AUTO_NAME_KEY, name);
+          (_h = v.setPluginData) == null ? void 0 : _h.call(v, AUTO_NAME_KEY, name);
         } catch (e) {
         }
       }
@@ -5707,7 +5797,7 @@
       if (rowsOut) {
         for (const [name, t2] of toMake) {
           const id = globalOf == null ? void 0 : globalOf.get(t2.name);
-          rowsOut.push({ name, global: id && ((_j = byId.get(id)) == null ? void 0 : _j.name) || (finalName == null ? void 0 : finalName.get(t2.name)) || t2.name, token: t2.name });
+          rowsOut.push({ name, global: id && ((_i = byId.get(id)) == null ? void 0 : _i.name) || (finalName == null ? void 0 : finalName.get(t2.name)) || t2.name, token: t2.name });
         }
       }
       return toMake.size;
@@ -5720,10 +5810,10 @@
       if (!g) continue;
       const v = figma.variables.createVariable(name, col, g.resolvedType);
       for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
-      v.scopes = scopesForType((_k = scopeForSemanticRole(name)) != null ? _k : g.scopes, g.resolvedType);
+      v.scopes = scopesForType((_j = scopeForSemanticRole(name)) != null ? _j : scopesOf(g), g.resolvedType);
       try {
-        (_l = v.setPluginData) == null ? void 0 : _l.call(v, AUTO_ROLE_KEY, "1");
-        (_m = v.setPluginData) == null ? void 0 : _m.call(v, AUTO_NAME_KEY, name);
+        (_k = v.setPluginData) == null ? void 0 : _k.call(v, AUTO_ROLE_KEY, "1");
+        (_l = v.setPluginData) == null ? void 0 : _l.call(v, AUTO_NAME_KEY, name);
       } catch (e) {
       }
       made++;
@@ -5801,7 +5891,7 @@
       }
       const u = upsertVariable(semName, semanticCol, g.resolvedType, idx);
       for (const m of u.created ? semanticCol.modes.map((x) => x.modeId) : [sMode]) u.variable.setValueForMode(m, figma.variables.createVariableAlias(g));
-      u.variable.scopes = scopesForType((_d = scopeForSemanticRole(semName)) != null ? _d : g.scopes, g.resolvedType);
+      u.variable.scopes = scopesForType((_d = scopeForSemanticRole(semName)) != null ? _d : scopesOf(g), g.resolvedType);
       summary[u.created ? "created" : "updated"]++;
       summary.aliased++;
     }
@@ -6138,7 +6228,7 @@
       col != null ? col : col = ensureOwnedCollection(idx.cols, "semantic");
       const v = figma.variables.createVariable(name, col, g.resolvedType);
       for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
-      v.scopes = scopesForType((_e = scopeForSemanticRole(name)) != null ? _e : g.scopes, g.resolvedType);
+      v.scopes = scopesForType((_e = scopeForSemanticRole(name)) != null ? _e : scopesOf(g), g.resolvedType);
       if (r.step) {
         try {
           (_f = v.setPluginData) == null ? void 0 : _f.call(v, TEXT_STEP_KEY, r.step);
@@ -6877,7 +6967,7 @@
         const val = typeof raw === "object" && raw.type === "VARIABLE_ALIAS" ? { type: "VARIABLE_ALIAS", id: raw.id } : raw;
         nv.setValueForMode(modeId, val);
       }
-      nv.scopes = [...(_a = src.scopes) != null ? _a : []];
+      nv.scopes = [...(_a = scopesOf(src)) != null ? _a : []];
       nv.description = (_b = src.description) != null ? _b : "";
       nv.hiddenFromPublishing = !!src.hiddenFromPublishing;
       const cs = (_c = src.codeSyntax) != null ? _c : {};
@@ -6900,6 +6990,43 @@
   }
 
   // src/lib/applyVar.ts
+  var ALWAYS = "always";
+  function colorKeyOf(c, alpha) {
+    const o = c;
+    if (!o || typeof o !== "object" || typeof o.r !== "number" || typeof o.g !== "number" || typeof o.b !== "number") return null;
+    const a = typeof alpha === "number" ? alpha : typeof o.a === "number" ? o.a : 1;
+    return valueKeyOf("color", rgbToHex({ r: o.r, g: o.g, b: o.b }), a);
+  }
+  var numKeyOf = (x) => typeof x === "number" && Number.isFinite(x) ? valueKeyOf("num", x) : null;
+  var isMixed = (x) => typeof figma !== "undefined" && x === figma.mixed;
+  async function colorAfter(node, v) {
+    return [colorKeyOf(await valueFor(v, node))];
+  }
+  function paintBefore(list) {
+    if (!Array.isArray(list)) return [ALWAYS];
+    const i = visibleSolidIdx(list);
+    if (i < 0) return [ALWAYS];
+    const p = list[i];
+    return [colorKeyOf(p.color, typeof p.opacity === "number" ? p.opacity : 1)];
+  }
+  function fieldsBefore(node, fields) {
+    const n = node;
+    return fields.map((f) => isMixed(n[f]) ? ALWAYS : numKeyOf(n[f]));
+  }
+  async function fieldsAfter(node, fields, v) {
+    const n = node;
+    let fallback;
+    const out = [];
+    for (const f of fields) {
+      const k = numKeyOf(n[f]);
+      if (k != null) out.push(k);
+      else {
+        if (fallback === void 0) fallback = numKeyOf(await valueFor(v, node));
+        out.push(fallback);
+      }
+    }
+    return out;
+  }
   var allows = (scopes, need) => scopes.includes("ALL_SCOPES") || need.some((s) => scopes.includes(s));
   var visibleSolidIdx = (list) => {
     if (!Array.isArray(list)) return -1;
@@ -6946,7 +7073,9 @@
         else arr.push(figma.variables.setBoundVariableForPaint(newSolid(), "color", v));
         n.fills = arr;
         return null;
-      }
+      },
+      before: (node) => paintBefore(node.fills),
+      after: colorAfter
     };
   }
   var strokeColorProp = {
@@ -6973,7 +7102,9 @@
         }
       }
       return null;
-    }
+    },
+    before: (node) => paintBefore(node.strokes),
+    after: colorAfter
   };
   var shadowProp = {
     scopeOk: (scopes) => allows(scopes, ["EFFECT_COLOR"]),
@@ -6989,7 +7120,13 @@
       effs[i] = figma.variables.setBoundVariableForEffect(effs[i], "color", v);
       n.effects = effs;
       return null;
-    }
+    },
+    before(node) {
+      const effs = node.effects;
+      const i = shadowIdx(effs);
+      return [i >= 0 ? colorKeyOf(effs[i].color) : null];
+    },
+    after: colorAfter
   };
   function shadowIdx(list) {
     if (!Array.isArray(list)) return -1;
@@ -7014,7 +7151,9 @@
       async run(node, v) {
         bindFields(node, fields(node), v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, fields(node)),
+      after: (node, v) => fieldsAfter(node, fields(node), v)
     };
   }
   var CORNER_FIELD = { "top-left": "topLeftRadius", "top-right": "topRightRadius", "bottom-left": "bottomLeftRadius", "bottom-right": "bottomRightRadius" };
@@ -7026,7 +7165,9 @@
       async run(node, v) {
         bindFields(node, fields, v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, fields),
+      after: (node, v) => fieldsAfter(node, fields, v)
     };
   }
   function sizeProp(fields) {
@@ -7046,7 +7187,9 @@
         }
         bindFields(node, fields, v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, fields),
+      after: (node, v) => fieldsAfter(node, fields, v)
     };
   }
   var SIDE_WEIGHT = { top: "strokeTopWeight", right: "strokeRightWeight", bottom: "strokeBottomWeight", left: "strokeLeftWeight" };
@@ -7060,7 +7203,9 @@
       async run(node, v) {
         bindFields(node, [field], v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, [field]),
+      after: (node, v) => fieldsAfter(node, [field], v)
     };
   }
   var opacityProp = {
@@ -7069,7 +7214,9 @@
     async run(node, v) {
       bindFields(node, ["opacity"], v);
       return null;
-    }
+    },
+    before: (node) => fieldsBefore(node, ["opacity"]),
+    after: (node, v) => fieldsAfter(node, ["opacity"], v)
   };
   var TEXT_FIELD_SCOPE = { fontSize: "FONT_SIZE", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING", fontFamily: "FONT_FAMILY" };
   async function valueFor(v, node) {
@@ -7116,6 +7263,25 @@
         }
         tn.setRangeBoundVariable(0, len, field, v);
         return null;
+      },
+      before(node) {
+        const n = node;
+        if (field === "fontFamily") {
+          const fn = n.fontName;
+          if (isMixed(fn)) return [ALWAYS];
+          return [fn && typeof fn.family === "string" ? valueKeyOf("text", fn.family) : null];
+        }
+        const raw = n[field];
+        if (isMixed(raw)) return [ALWAYS];
+        if (field === "fontSize") return [numKeyOf(raw)];
+        const u = raw;
+        if (!u || typeof u !== "object" || typeof u.unit !== "string") return [null];
+        return [u.unit === "PIXELS" ? numKeyOf(u.value) : ALWAYS];
+      },
+      // 글꼴 이름 · 글자 숫자 속성(setRangeBoundVariable)의 뒤 값은 그 레이어에서 변수가 풀리는 값이다.
+      async after(node, v) {
+        const val = await valueFor(v, node);
+        return [field === "fontFamily" ? typeof val === "string" ? valueKeyOf("text", val) : null : numKeyOf(val)];
       }
     };
   }
@@ -7175,7 +7341,7 @@
       case "opacity":
         return [opacityProp];
       case "text": {
-        const f = textFieldOf(v.name, (_a = v.scopes) != null ? _a : []);
+        const f = textFieldOf(v.name, (_a = scopesOf(v)) != null ? _a : []);
         return f ? [textProp(f)] : [];
       }
       default:
@@ -7212,13 +7378,32 @@
   }
   async function applyVariableToNodes(nodes, variable, target) {
     var _a;
-    const res = { applied: 0, skipped: 0, skipReasons: {} };
+    const res = { applied: 0, skipped: 0, skipReasons: {}, changed: 0 };
+    const runProp = async (p, node, create) => {
+      let prev = [];
+      try {
+        prev = p.before(node);
+      } catch (e) {
+        prev = [];
+      }
+      const r = await p.run(node, variable, create);
+      if (r) {
+        skip2(r);
+        return;
+      }
+      res.applied++;
+      try {
+        const next = await p.after(node, variable);
+        if (prev.some((b, i) => b != null && next[i] != null && (b === ALWAYS || b !== next[i]))) res.changed++;
+      } catch (e) {
+      }
+    };
     const skip2 = (r) => {
       var _a2;
       res.skipped++;
       res.skipReasons[r] = ((_a2 = res.skipReasons[r]) != null ? _a2 : 0) + 1;
     };
-    const scopes = (_a = variable.scopes) != null ? _a : [];
+    const scopes = (_a = scopesOf(variable)) != null ? _a : [];
     const kind = varKind({ name: variable.name, type: variable.resolvedType, scopes });
     for (const node of nodes) {
       try {
@@ -7245,9 +7430,7 @@
             skip2("no-scope");
             continue;
           }
-          const r2 = await p.run(node, variable, true);
-          if (r2) skip2(r2);
-          else res.applied++;
+          await runProp(p, node, true);
           continue;
         }
         const list = propsFor(kind, variable, node);
@@ -7268,9 +7451,7 @@
           skip2(firstWhy != null ? firstWhy : "no-scope");
           continue;
         }
-        const r = await chosen.p.run(node, variable, chosen.create);
-        if (r) skip2(r);
-        else res.applied++;
+        await runProp(chosen.p, node, chosen.create);
       } catch (e) {
         skip2("error");
       }
@@ -8806,7 +8987,7 @@
             else {
               const name = nameColorsByHue([rgbToHex(m.make)], 1, taken)[0];
               taken.add(name);
-              const nv = createGlobalColor(global, name, m.make, x.scopes);
+              const nv = createGlobalColor(global, name, m.make, scopesOf(x));
               added++;
               chosen.set(x.id, nv);
             }
@@ -8896,7 +9077,7 @@
             const hex = scaleStepColor(s, anchors);
             if (gByName.has(name)) continue;
             markGlobal();
-            const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(hex)), { a: 1 }), first.g.scopes);
+            const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(hex)), { a: 1 }), scopesOf(first.g));
             setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
             gByName.set(name, nv);
             scaleAdded++;
@@ -8923,7 +9104,7 @@
           markGlobal();
           const name = nameColorsByHue([tg.target], 1, taken)[0];
           taken.add(name);
-          const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(tg.target)), { a: 1 }), tg.g.scopes);
+          const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(tg.target)), { a: 1 }), scopesOf(tg.g));
           setData(nv, DARK_SCALE_KEY, "target");
           gByName.set(name, nv);
           after.set(tg.target, nv);
@@ -9114,6 +9295,14 @@
     return out;
   };
   var isPaid = () => currentTier() === "paid";
+  async function syncHiding() {
+    try {
+      return await syncGlobalHiding(isPaid());
+    } catch (e) {
+      console.warn("[S-3b] syncGlobalHiding", e);
+      return 0;
+    }
+  }
   async function paidSemanticTarget(collectionId) {
     var _a;
     if (isPaid() || !collectionId) return false;
@@ -9207,7 +9396,7 @@
     return { kind: "string", text: String(raw) };
   }
   async function collectVarTable() {
-    var _a, _b;
+    var _a, _b, _c;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const all = await figma.variables.getLocalVariablesAsync();
     const tierInfo = collectionTierInfo(cols, all);
@@ -9239,17 +9428,17 @@
         const c = cell(v.valuesByMode[m.modeId]);
         if (c) values[m.modeId] = c;
       }
-      vars.push({ id: v.id, name: v.name, collectionId: col.id, type: v.resolvedType, values, scopes: [...(_a = v.scopes) != null ? _a : []], description: (_b = v.description) != null ? _b : "" });
+      vars.push(__spreadProps(__spreadValues({ id: v.id, name: v.name, collectionId: col.id, type: v.resolvedType, values, scopes: [...(_a = v.scopes) != null ? _a : []] }, isAutoHidden(v) ? { origScopes: [...(_b = scopesOf(v)) != null ? _b : []] } : {}), { description: (_c = v.description) != null ? _c : "" }));
     }
     const collections = cols.map((c) => {
-      var _a2, _b2, _c;
+      var _a2, _b2, _c2;
       return {
         id: c.id,
         name: c.name,
         tier: (_b2 = (_a2 = tierInfo.get(c.id)) == null ? void 0 : _a2.tier) != null ? _b2 : 0,
         modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })),
         defaultModeId: c.defaultModeId,
-        tierWhy: (_c = tierInfo.get(c.id)) == null ? void 0 : _c.why
+        tierWhy: (_c2 = tierInfo.get(c.id)) == null ? void 0 : _c2.why
       };
     });
     return { collections, vars };
@@ -9272,9 +9461,17 @@
     return tableCell(raw, () => info);
   }
   async function updateVariable(msg) {
-    var _a, _b, _c;
-    const done = (applied2, error) => {
-      if (applied2.length) commitUndo(figma);
+    var _a, _b, _c, _d;
+    const done = async (applied2, error) => {
+      if (applied2.length) {
+        const isAlias3 = (c) => (c == null ? void 0 : c.kind) === "alias";
+        const aliasTouched = applied2.some((m) => {
+          var _a2;
+          return isAlias3((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias3(msg.base.values[m]);
+        });
+        if (applied2.includes("scopes") || aliasTouched) await syncHiding();
+        commitUndo(figma);
+      }
       post({ type: "VARIABLE_UPDATED", reqId: msg.reqId, ok: !error, applied: applied2, error });
     };
     const v = await figma.variables.getVariableByIdAsync(msg.id).catch(() => null);
@@ -9298,11 +9495,12 @@
       try {
         v.scopes = msg.scopes;
         applied.push("scopes");
+        if (((_c = ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), "global")) == null ? void 0 : _c.id) === v.variableCollectionId) keepScopes(v);
       } catch (e) {
         return done(applied, { code: "scopes", message: errText(e) });
       }
     }
-    for (const [modeId, ev] of Object.entries((_c = msg.values) != null ? _c : {})) {
+    for (const [modeId, ev] of Object.entries((_d = msg.values) != null ? _d : {})) {
       try {
         v.setValueForMode(modeId, await editValueToFigma(ev));
         applied.push(modeId);
@@ -9310,25 +9508,28 @@
         return done(applied, { code: "value", modeId, message: errText(e) });
       }
     }
-    done(applied);
+    await done(applied);
   }
   async function manualVariableOp(msg) {
     const fail = (message, code) => post(__spreadValues({ type: "ERROR", message, op: msg.type, reqId: msg.reqId }, code ? { code } : {}));
     try {
       if (msg.type === "DELETE_VARIABLE") {
         await deleteVariable(msg.id);
+        await syncHiding();
         commitUndo(figma);
         post({ type: "VARIABLE_DELETED", reqId: msg.reqId, id: msg.id });
       } else {
         if (msg.type === "CREATE_VARIABLE") {
           if (await paidSemanticTarget(msg.collectionId)) return fail("semantic collection is paid", "paid");
           const { variable } = await createManualVariable({ collectionId: msg.collectionId, name: msg.name, varType: msg.varType, values: msg.values, scopes: msg.scopes });
+          await syncHiding();
           commitUndo(figma);
           post({ type: "VARIABLE_CREATED", reqId: msg.reqId, id: variable.id });
         } else {
           const src = await figma.variables.getVariableByIdAsync(msg.id);
           if (src && await paidSemanticTarget(src.variableCollectionId)) return fail("semantic collection is paid", "paid");
           const nv = await duplicateVariable(msg.id);
+          await syncHiding();
           commitUndo(figma);
           post({ type: "VARIABLE_DUPLICATED", reqId: msg.reqId, newId: nv.id });
         }
@@ -9397,8 +9598,9 @@
     return requirePaid("textStyles", reqId);
   }
   function kindOf(v) {
+    var _a;
     if (v.resolvedType === "COLOR") return "color";
-    const sc = v.scopes;
+    const sc = (_a = scopesOf(v)) != null ? _a : [];
     if (sc.includes("FONT_SIZE")) return "fontSize";
     if (sc.includes("GAP")) return "spacing";
     if (sc.includes("CORNER_RADIUS")) return "radius";
@@ -9516,6 +9718,7 @@
             roles
           }), s.skippedManual ? { skippedManual: s.skippedManual } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}), msg.preview ? { tokenStates: tokenStates != null ? tokenStates : {}, roleRows } : {}));
           if (!msg.preview) {
+            await syncHiding();
             commitUndo(figma);
             await postPrereq();
           }
@@ -9567,6 +9770,7 @@
               counts: r.counts
             }), r.mains ? { mains: r.mains } : {}), r.mainsBound ? { mainsBound: r.mainsBound } : {}), r.make ? { make: r.make } : {}));
             if (!msg.preview) {
+              await syncHiding();
               commitUndo(figma);
               selfSelect = true;
               postSelection();
@@ -9672,7 +9876,8 @@
               }
             }
             post(__spreadValues(__spreadValues(__spreadValues({ type: "APPLY_RESULT", bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles }, r.swapped ? { swapped: r.swapped } : {}), ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), mainsBound.length ? { mainsBound } : {}));
-            if (r.bound || r.newRoles || (ts == null ? void 0 : ts.applied)) {
+            const hid = await syncHiding();
+            if (r.bound || r.newRoles || (ts == null ? void 0 : ts.applied) || hid) {
               commitUndo(figma);
               committed = true;
               selfSelect = true;
@@ -9726,6 +9931,7 @@
           if (!requirePaid("semantics", msg.reqId)) break;
           const s = await createSemanticAliases(msg.map);
           post(__spreadValues(__spreadProps(__spreadValues({ type: "SEMANTICS_RESULT" }, rid(msg)), { created: s.created, updated: s.updated, aliased: s.aliased, missing: s.missing }), s.skippedManual ? { skippedManual: s.skippedManual } : {}));
+          await syncHiding();
           commitUndo(figma);
           await postPrereq();
           break;
@@ -9775,6 +9981,7 @@
             missing: r.missing,
             notes: r.notes
           }, msg.reqId != null ? { reqId: msg.reqId } : {}), ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}), mainsApplied.length ? { mainsApplied } : {}));
+          await syncHiding();
           commitUndo(figma);
           await postPrereq();
           break;
@@ -9924,7 +10131,7 @@
           }
           const r = await applyVariableToNodes(selection().slice(), v, msg.target);
           if (r.applied) commitUndo(figma);
-          post({ type: "VARIABLE_APPLIED", reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name });
+          post({ type: "VARIABLE_APPLIED", reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name, changed: r.changed });
           break;
         }
         case "CREATE_VARIABLE":
@@ -9942,7 +10149,8 @@
         case "DELETE_VARIABLES": {
           unusedCancel = false;
           const r = await deleteUnusedVariables(msg.ids, { onProgress: (done, total) => post({ type: "PROGRESS", op: "unused-delete", done, total }), cancelled: () => unusedCancel });
-          if (r.deleted > 0) commitUndo(figma);
+          const hidU = r.deleted > 0 ? await syncHiding() : 0;
+          if (r.deleted > 0 || hidU) commitUndo(figma);
           post(__spreadValues({ type: "VARIABLES_DELETED", reqId: msg.reqId, deleted: r.deleted, skipped: r.skipped, failed: r.failed }, r.cancelled ? { cancelled: true } : {}));
           if (r.deleted > 0) await postPrereq();
           break;
@@ -9995,7 +10203,8 @@
           }
           const _e = res, { changed } = _e, r = __objRest(_e, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "DARK_MODE_RESULT" }, rid(msg)), r));
-          if (changed) {
+          const hidD = r.needMigrate ? 0 : await syncHiding();
+          if (changed || hidD) {
             commitUndo(figma);
             await postPrereq();
           }

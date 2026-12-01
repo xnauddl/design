@@ -4,6 +4,7 @@
    성능: 로컬 변수를 1회만 페치해 인덱스(Map)로 O(1) upsert.
    ============================================================ */
 import { t } from './i18n';
+import { scopesOf, setScopes } from './hiddenScopes'; // S-3b Global 패널 숨김(ia-v4 §2.9b)
 import { explainError } from './errors';
 import {
   DraftToken,
@@ -289,7 +290,7 @@ export async function createTokens(tokens: DraftToken[], base: number, brandPick
     for (const v of r.adds) {
       const type = v.resolvedType as ResolvedType;
       const scopes = scopesForType(scopesForSources(tokens.filter((t) => t.name === name).flatMap((t) => t.sources)), type);
-      v.scopes = mergeScopes(v.scopes as string[], scopes, type) as VariableScope[];
+      setScopes(v, mergeScopes(scopesOf(v) as string[], scopes, type) as VariableScope[]); // 숨긴 Global이면 원래 용도에(S-3b)
     }
   }
   if (toCreate.length) {
@@ -313,7 +314,7 @@ export async function createTokens(tokens: DraftToken[], base: number, brandPick
         delete reuseMap[t.name];
         if (nm.reuse) {
           // 값은 바꾸지 않고 용도는 합친다(12.11)
-          g.variable.scopes = mergeScopes(g.variable.scopes as string[], scopes, type) as VariableScope[];
+          setScopes(g.variable, mergeScopes(scopesOf(g.variable) as string[], scopes, type) as VariableScope[]);
           touched.add(key);
           continue;
         }
@@ -325,7 +326,7 @@ export async function createTokens(tokens: DraftToken[], base: number, brandPick
           const desc = unitDescription(t);
           if (desc) g.variable.description = desc;
         }
-        g.variable.scopes = (touched.has(key) ? scopesForType([...new Set([...(g.variable.scopes as ScopeName[]), ...scopes])], type) : scopes) as VariableScope[];
+        setScopes(g.variable, (touched.has(key) ? scopesForType([...new Set([...(scopesOf(g.variable) as ScopeName[]), ...scopes])], type) : scopes) as VariableScope[]);
         touched.add(key);
         continue;
       }
@@ -352,9 +353,9 @@ export async function createTokens(tokens: DraftToken[], base: number, brandPick
       setGlobalLiteral(g.variable, globalCol, g.created, t, type, base);
       const scopes = scopesForType(scopesForSources(t.sources), type);
       const key = vkey(globalCol.id, t.name);
-      const merged = touched.has(key) ? scopesForType([...new Set([...(g.variable.scopes as ScopeName[]), ...scopes])], type) : scopes;
+      const merged = touched.has(key) ? scopesForType([...new Set([...(scopesOf(g.variable) as ScopeName[]), ...scopes])], type) : scopes;
       touched.add(key);
-      g.variable.scopes = merged as VariableScope[];
+      setScopes(g.variable, merged as VariableScope[]);
       g.variable.hiddenFromPublishing = true; // 직접 사용 방지(3계층 규칙 보강)
       const desc = unitDescription(t);
       if (desc) g.variable.description = desc; // 예: "160%" — 내보내기·Figma 패널 표시
@@ -652,7 +653,8 @@ export async function createUsageRoles(tokens: readonly DraftToken[], preview = 
     const name = names.get(`${r.base}\u0000${r.value}`) ?? r.base;
     if (existing.has(name) || toMake.has(name) || [...toMove.values()].includes(name)) continue; // 재사용(같은 값 · 맞는 용도) — 차지된 이름은 assignNames가 피했다
     const type = r.token ? resolvedTypeForToken(r.token) : 'COLOR';
-    const need = (scopeForSemanticRole(name) ?? (r.token ? ((globalFor(r.token)?.scopes as string[] | undefined) ?? scopesForType(scopesForSources(r.token.sources), type)) : [])) as string[];
+    const gScopes = (gv: Variable | undefined): string[] | undefined => (gv ? (scopesOf(gv) as string[] | undefined) : undefined); // 숨긴 Global은 원래 용도(S-3b)
+    const need = (scopeForSemanticRole(name) ?? (r.token ? (gScopes(globalFor(r.token)) ?? scopesForType(scopesForSources(r.token.sources), type)) : [])) as string[];
     const key = r.token ? (type === 'COLOR' ? colorKey(String(r.token.value), r.token.alpha) : type === 'FLOAT' ? valueKeyOf('num', Number(r.token.value)) : String(r.token.value)) : r.value;
     if (aliasCovers(infos, { type, key, need, base: r.base })) continue;
     // 옮기기(12.13) — 상태 기본 이름의 새 이름이면 같은 값의 옮길 대상(붙은 자리 (a) 또는 용도를 덮는 같은 값 (b)) 하나의 이름을 바꾼다
@@ -697,7 +699,7 @@ export async function createUsageRoles(tokens: readonly DraftToken[], preview = 
     if (!g) continue;
     const v = figma.variables.createVariable(name, col, g.resolvedType);
     for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
-    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (g.scopes as ScopeName[]), g.resolvedType as ResolvedType) as VariableScope[];
+    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (scopesOf(g) as ScopeName[]), g.resolvedType as ResolvedType) as VariableScope[];
     try {
       (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_ROLE_KEY, '1');
       (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(AUTO_NAME_KEY, name); // 플러그인이 붙인 이름(12.13)
@@ -818,7 +820,7 @@ export async function createSemanticAliases(map: Record<string, string>): Promis
     // "나중에 만든 역할"), 이미 있는 변수의 값을 바꿀 때는 기본 모드만.
     for (const m of u.created ? semanticCol.modes.map((x) => x.modeId) : [sMode]) u.variable.setValueForMode(m, figma.variables.createVariableAlias(g));
     // 역할 기반, 없으면 원시 상속 — 단 변수 타입에 유효한 스코프만(STRING에 LINE_HEIGHT 등 금지)
-    u.variable.scopes = scopesForType(scopeForSemanticRole(semName) ?? (g.scopes as ScopeName[]), g.resolvedType) as VariableScope[];
+    u.variable.scopes = scopesForType(scopeForSemanticRole(semName) ?? (scopesOf(g) as ScopeName[]), g.resolvedType) as VariableScope[];
     summary[u.created ? 'created' : 'updated']++;
     summary.aliased++;
   }
@@ -1268,7 +1270,7 @@ async function placeTextRoleVars(reqs: readonly TextRoleReq[], globalOf: (token:
     col ??= ensureOwnedCollection(idx.cols, 'semantic'); // 역할은 플러그인 Semantic에만
     const v = figma.variables.createVariable(name, col, g.resolvedType);
     for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
-    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (g.scopes as ScopeName[]), g.resolvedType as ResolvedType) as VariableScope[];
+    v.scopes = scopesForType(scopeForSemanticRole(name) ?? (scopesOf(g) as ScopeName[]), g.resolvedType as ResolvedType) as VariableScope[];
     if (r.step) {
       try {
         (v as unknown as { setPluginData?: (k: string, val: string) => void }).setPluginData?.(TEXT_STEP_KEY, r.step);
@@ -2341,7 +2343,7 @@ export async function duplicateVariable(id: string): Promise<Variable> {
       const val = typeof raw === 'object' && (raw as VariableAlias).type === 'VARIABLE_ALIAS' ? { type: 'VARIABLE_ALIAS' as const, id: (raw as VariableAlias).id } : raw;
       nv.setValueForMode(modeId, val as VariableValue);
     }
-    nv.scopes = [...(src.scopes ?? [])];
+    nv.scopes = [...(scopesOf(src) ?? [])]; // 숨긴 Global의 복제본은 표시 없이 원래 용도로(S-3b)
     nv.description = src.description ?? '';
     nv.hiddenFromPublishing = !!src.hiddenFromPublishing;
     const cs = (src as unknown as { codeSyntax?: Record<string, string> }).codeSyntax ?? {};

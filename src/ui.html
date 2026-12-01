@@ -413,6 +413,7 @@
     .tl-reading[hidden], .tl-fail[hidden] { display: none; }
     .tl-fail { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); color: var(--color-state-error); background: var(--color-state-error-subtle); }
     .ts-vars-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    #tsTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
     #tsFamily { width: 180px; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
@@ -977,10 +978,11 @@
    <div class="vt-empty var-empty" id="varEmpty" style="display:none"><span data-i18n="v4.varEmpty">아직 변수가 없어요</span> · <button class="link link-btn ds-btn--link" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button></div>
 
    <div id="varList" style="display:none">
-    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰) -->
+    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [안 쓰는 변수 찾기] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰 · S-4 안 쓰는 변수 찾기 단추) -->
     <div class="list-head" id="listHead">
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><i data-ds-icon="x"></i></button></span>
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="안 쓰는 변수 찾기" data-i18n-aria-label="unused.title" aria-label="안 쓰는 변수 찾기"><i data-ds-icon="brush-cleaning"></i></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarMore" type="button" aria-haspopup="menu" data-i18n-title="list.moreTip" title="더 보기" data-i18n-aria-label="list.moreTip" aria-label="더 보기"><i data-ds-icon="ellipsis"></i></button>
      </div>
     </div>

@@ -1033,6 +1033,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tl-reading[hidden], .tl-fail[hidden] { display: none; }
     .tl-fail { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); color: var(--color-state-error); background: var(--color-state-error-subtle); }
     .ts-vars-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    #tsTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
     #tsFamily { width: 180px; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
@@ -1597,10 +1598,11 @@ button.ds-tag { border: 0; cursor: pointer; }
    <div class="vt-empty var-empty" id="varEmpty" style="display:none"><span data-i18n="v4.varEmpty">아직 변수가 없어요</span> · <button class="link link-btn ds-btn--link" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button></div>
 
    <div id="varList" style="display:none">
-    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰) -->
+    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [안 쓰는 변수 찾기] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰 · S-4 안 쓰는 변수 찾기 단추) -->
     <div class="list-head" id="listHead">
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="안 쓰는 변수 찾기" data-i18n-aria-label="unused.title" aria-label="안 쓰는 변수 찾기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/></svg></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarMore" type="button" aria-haspopup="menu" data-i18n-title="list.moreTip" title="더 보기" data-i18n-aria-label="list.moreTip" aria-label="더 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
      </div>
     </div>
@@ -2046,6 +2048,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "common.cancel": "\uCDE8\uC18C",
     "v4.colEmpty": "\uC774 \uCEEC\uB809\uC158\uC5D4 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "apply.done": "\uB808\uC774\uC5B4 {n}\uAC1C\uC5D0 {name} \uC5F0\uACB0",
+    "apply.changedColor": " \xB7 \uC0C9\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
+    "apply.changedValue": " \xB7 \uAC12\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
     "apply.skipped": " \xB7 {m}\uAC1C\uB294 \uB9DE\uC9C0 \uC54A\uC544 \uAC74\uB108\uB700",
     "apply.undo": " \xB7 \u2318Z\uB85C \uB418\uB3CC\uB9AC\uAE30",
     "apply.none": "\uC120\uD0DD\uD55C \uB808\uC774\uC5B4\uC5D0 {name}\uC744 \uBD99\uC77C \uACF3\uC774 \uC5C6\uC5B4\uC694",
@@ -2691,8 +2695,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "dark.errSameMode": "Semantic \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC774 Dark\uC608\uC694 \u2014 \uD53C\uADF8\uB9C8\uC5D0\uC11C \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC744 Light \uB4F1\uC73C\uB85C \uBC14\uAFD4 \uC8FC\uC138\uC694",
     // 만들기 › 타이포(텍스트 스타일)
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
-    "unused.menu": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30\u2026",
-    "unused.noVars": "\uB85C\uCEEC \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "unused.title": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30",
     "unused.titleN": "\uC548 \uC4F0\uB294 \uBCC0\uC218 {n}\uAC1C",
     "unused.loading": "\uD398\uC774\uC9C0\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
@@ -4449,7 +4451,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     FONT_FAMILY: "text"
   };
   function varKind(v) {
-    var _a3, _b, _c;
+    var _a3, _b, _c, _d;
     if (v.type === "COLOR") return "color";
     if (v.type === "BOOLEAN") return "other";
     const segs = v.name.split("/").map((s) => s.trim().toLowerCase());
@@ -4463,7 +4465,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (v.type === "STRING" && last === "font-family") return "text";
     if (v.type === "FLOAT" || v.type === "STRING") {
-      const kinds = new Set(((_c = v.scopes) != null ? _c : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
+      const kinds = new Set(((_d = (_c = v.origScopes) != null ? _c : v.scopes) != null ? _d : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
       if (kinds.size === 1) return [...kinds][0];
     }
     return "other";
@@ -5007,6 +5009,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       "minimize-2": '<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>',
       palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
       moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+      "brush-cleaning": '<path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/>',
       "hash-plain": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
       hash: '<rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.36" style="stroke-width:1.2px"/><path d="M8.25 10.75H15.75M8.25 13.25H15.75M11.06 8.25L10.13 15.75M13.88 8.25L12.94 15.75" style="stroke-width:1px"/>'
     }
@@ -9209,8 +9212,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     // RENAME_APPLY
     "btnMakeRun",
     // 만들기 화면 실행(§4.3)
-    "btnPaletteMake"
+    "btnPaletteMake",
     // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
+    "btnVarUnused"
+    // 변수 탭 머리 줄 [안 쓰는 변수 찾기](ia-v4 §4.6 "변수 탭 머리 줄 — S-4")
   ];
   var WAIT_CARD_IDS = ["btnApplyConfirm"];
   function otherWriteOp(skipReq) {
@@ -11348,6 +11353,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     ev.preventDefault();
   }
   var applyVarReq = 0;
+  var applyVarKind = "other";
   function writeLockReason(skipReq) {
     if (bindLinking) return t("bind.waitLink");
     const other = otherWriteOp(skipReq);
@@ -11368,16 +11374,19 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     applyVarReq = ++bindReqSeq;
+    applyVarKind = varKind(v);
     send(__spreadValues({ type: "APPLY_VARIABLE", reqId: applyVarReq, id: v.id }, target ? { target } : {}));
   }
   function onVariableApplied(msg) {
+    var _a3;
     if (msg.reqId !== applyVarReq) return;
     const tip = Object.entries(msg.skipReasons).filter(([, n]) => n > 0).map(([k, n]) => `${t("apply.reason." + k)} ${n}`).join(" \xB7 ");
     if (!msg.applied) {
       notify(t("apply.none", { name: msg.name }), "warning", { tip });
       return;
     }
-    notify(t("apply.done", { n: msg.applied, name: msg.name }) + (msg.skipped ? t("apply.skipped", { m: msg.skipped }) : "") + t("apply.undo"), msg.skipped ? "warning" : "success", { tip });
+    const changed = ((_a3 = msg.changed) != null ? _a3 : 0) > 0 ? t(applyVarKind === "color" ? "apply.changedColor" : "apply.changedValue") : "";
+    notify(t("apply.done", { n: msg.applied, name: msg.name }) + changed + (msg.skipped ? t("apply.skipped", { m: msg.skipped }) : "") + t("apply.undo"), msg.skipped ? "warning" : "success", { tip });
   }
   function openVarMenuFor(v, el2, x, y) {
     var _a3, _b;
@@ -11389,7 +11398,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const items = [];
     if (targets.length) {
       const sub = targets.map((tg) => {
-        const ok = targetAllowed(v.scopes, tg);
+        const ok = targetAllowed(judgeScopes(v), tg);
         return { label: t("apply.t." + tg), disabled: !ok, note: ok ? void 0 : t("apply.notInScope"), onSelect: () => applyVar(v, tg) };
       });
       items.push({ label: t("apply.elsewhere"), submenu: sub, disabled: !curSel.count, note: curSel.count ? void 0 : t("status.noSelection"), onSelect: () => {
@@ -11835,8 +11844,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       edPlacePicker(f, layer);
     }
   }
-  function edTogglePicker(f) {
+  function judgeScopes(v) {
     var _a3;
+    return (_a3 = v.origScopes) != null ? _a3 : v.scopes;
+  }
+  function edTogglePicker(f) {
+    var _a3, _b;
     const e = ed;
     if (!e || e.saving) return;
     const prev = e.picker ? e.fields.find((x) => x.modeId === e.picker.modeId) : void 0;
@@ -11845,14 +11858,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     edCloseScopes("none");
-    const selfScopes = e.newScopes ? e.newScopes() : e.scope ? e.scope.pick : e.v.scopes;
+    const selfScopes = e.newScopes ? e.newScopes() : e.scope ? edScopeChanged(e) ? e.scope.pick : (_a3 = e.v.origScopes) != null ? _a3 : e.scope.pick : judgeScopes(e.v);
     const cur = f.mode === "alias" && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : void 0;
     const inRules = !!cur && aliasCandidates(e.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    e.picker = { modeId: f.modeId, query: "", selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, cur.scopes) };
+    e.picker = { modeId: f.modeId, query: "", selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, judgeScopes(cur)) };
     if (prev) edRenderField(prev);
     edRenderField(f);
     edChrome();
-    (_a3 = f.dd.querySelector(".ed-psearch")) == null ? void 0 : _a3.focus();
+    (_b = f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
   }
   function edClosePicker(focusDd) {
     var _a3;
@@ -12013,7 +12026,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         const cands = aliasCandidates(e.v, vmCols, vmVars, q);
         let shown = 0;
         const vis = cands.groups.map((g) => ({ g, rows: g.rows.filter((r) => {
-          const fit = scopeFits(pk.selfScopes, r.scopes);
+          const fit = scopeFits(pk.selfScopes, judgeScopes(r));
           if (!fit) hidden++;
           return fit || pk.other;
         }) })).filter((x) => x.rows.length);
@@ -12045,7 +12058,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           }
           lb.appendChild(h);
           for (const r of rows) {
-            const other = !scopeFits(pk.selfScopes, r.scopes);
+            const other = !scopeFits(pk.selfScopes, judgeScopes(r));
             const tag = other ? `<span class="ed-ptag">${escapeHtml(t("edit.pickOtherScope"))}</span>` : "";
             const o = option("", rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
             lb.appendChild(o);
@@ -12408,7 +12421,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function cellPickState(c) {
     const cur = c.f.mode === "alias" && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : void 0;
     const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    return { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+    return { query: "", selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
   }
   function cellWriteValue(b) {
     var _a3;
@@ -12827,7 +12840,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!c.pk) {
       const cur = f.mode === "alias" && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : void 0;
       const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-      c.pk = { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+      c.pk = { query: "", selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
     }
     if (f.mode === "alias" && f.aliasId && edTarget(f, f.aliasId).deleted) {
       const w = document.createElement("div");
@@ -14080,17 +14093,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     openPopupFrom("exportPopBody", t("export.title"), returnFocus);
   }
   function openMoreMenu() {
-    var _a3;
     const btn = $("btnVarMore");
     const r = btn.getBoundingClientRect();
     openMenu(r.left, r.bottom + 2, [
-      { label: t("list.menuExport"), onSelect: () => openExportPopup(btn), focusElsewhere: true },
-      // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료 · 로컬 0개 · 쓰기 잠금
-      { label: t("unused.menu"), separatorBefore: true, disabled: !vmVars.length || !!writeLockReason(), note: !vmVars.length ? t("unused.noVars") : (_a3 = writeLockReason()) != null ? _a3 : void 0, onSelect: () => openUnused(btn), focusElsewhere: true }
+      // 항목은 하나다(S-4 SC-D60) — "안 쓰는 변수 찾기"는 머리 줄 단추(#btnVarUnused)로 나갔다.
+      { label: t("list.menuExport"), onSelect: () => openExportPopup(btn), focusElsewhere: true }
     ], btn);
   }
   $("btnCreateVar").addEventListener("click", () => openNewVar($("btnCreateVar")));
   $("btnVarMore").addEventListener("click", openMoreMenu);
+  $("btnVarUnused").addEventListener("click", () => openUnused($("btnVarUnused")));
   $("varSearch").addEventListener("input", () => {
     query = $("varSearch").value;
     renderVarList();
