@@ -28,7 +28,7 @@ export const STRINGS: Record<string, string> = {
   'create.preview': '미리보기 — {summary} · ‘적용’으로 반영',
   'create.colorsDone': '색 변수 {count}개 이미 생성됨 · 여기선 색 외만',
   'color.summary': '색 {count}개 · Semantic 지정 {roles} · 변수화 대기',
-  'color.needColors': '먼저 ‘선택에서 추출’이나 ‘팔레트 생성’으로 색을 모아 주세요',
+  'color.needColors': '먼저 ‘선택에서 추출’로 색을 모아 주세요',
   'color.fileVars': '파일에 색 변수 {n}개 · Semantic {roles}개 — ‘선택에서 추출’을 누르면 현재 화면의 색을 읽어요',
   'create.fileVars': '파일에 간격·크기·폰트 변수 {n}개 — ‘미리보기’를 누르면 현재 화면의 값을 읽어요',
   // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.

@@ -287,7 +287,7 @@ function creatableTokens(): DraftToken[] {
   return tokens.filter((t) => t.category !== 'color');
 }
 
-/** 토큰 집합이 바뀌면 전체 선택으로 초기화(새 추출·팔레트 생성). */
+/** 토큰 집합이 바뀌면 전체 선택으로 초기화(새 추출). */
 function resetTokenChecked(): void {
   tokenChecked.clear();
   for (const t of creatableTokens()) tokenChecked.add(tokenKey(t));
@@ -1625,10 +1625,10 @@ async function deactivateInstance(key: string, instanceId: string): Promise<void
 const PAID_LOCK = '🔒'; // 와이어의 잠금 배지는 자물쇠 하나 — 사유는 버튼·배지 툴팁(setLockTitle)
 // 사전 잠금 대상 유료 버튼 전체(시맨틱은 전제 가드와 결합돼 아래에서 별도 처리).
 // 미리보기도 함께 잠근다: '적용'이 Paid인 카드에서 미리보기만 열어두면, 눌러도 적용이 회색이라
-// 이유를 알 수 없는 막다른 길이 된다. 브랜드 팔레트([팔레트 생성] · [팔레트 만들기])는 무료다
+// 이유를 알 수 없는 막다른 길이 된다. 브랜드 팔레트(도구 탭 — ia-v4 §4.11a "S-6b")는 무료다
 // (2026-11-18 — ia-v4 §4.3a "브랜드 팔레트 무료": 무료의 [색 변수 만들기]가 Global 색만 만든다).
 const PAID_FIELDS = [
-  // [팔레트 생성] · [팔레트 만들기] · [색 변수 만들기] · 토큰 [미리보기] · [적용]은 무료(Global만 — F8)
+  // [색 변수 만들기] · 토큰 [미리보기] · [적용]은 무료(Global만 — F8)
   'btnScanText', 'btnTextStyles', // 스캔(미리보기)도 잠금 — 등록이 Paid라 스캔만 열면 막다른 길
   'btnGenDark', // 다크 Global을 새로 만드니 토큰 생성과 같은 등급
 ];
