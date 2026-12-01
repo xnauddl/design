@@ -156,6 +156,17 @@ const VARS = [
   { id: 'tx', name: 'color/text/default', collectionId: 's', type: 'COLOR', values: { l: { kind: 'alias', aliasId: 'g9', aliasName: 'color/gray/900' }, d: { kind: 'alias', aliasId: 'g0', aliasName: 'color/gray/0' } }, scopes: [], description: '' },
 ];
 const usageResult = (reqId, usage, extra = {}) => ({ type: 'USAGE_RESULT', reqId, usage, libraryVars: [], deleted: { count: 0, nodeIds: [] }, scanned: 40, ...extra });
+/** 알약 탭 모양(VF-D36) — 고른 탭 바탕 · 글이 color-primary · color-text-on-primary인지, 고르지 않은 탭 바탕 없음, 줄 아래 선 없음. */
+const pillLook = (p, bar) => p.evaluate((bar) => {
+  const tok = (v, prop) => { const d = document.createElement('div'); d.style[prop] = `var(${v})`; document.body.appendChild(d); const c = getComputedStyle(d)[prop]; d.remove(); return c; };
+  const el = document.querySelector(bar);
+  const tabs = [...el.querySelectorAll('[role="tab"]:not([hidden])')];
+  const sel = tabs.find((x) => x.getAttribute('aria-selected') === 'true');
+  const other = tabs.find((x) => x.getAttribute('aria-selected') !== 'true');
+  const cs = getComputedStyle(sel);
+  return { selBg: cs.backgroundColor === tok('--color-primary', 'backgroundColor'), selFg: cs.color === tok('--color-text-on-primary', 'color'), selN: sel.querySelector('.n') ? getComputedStyle(sel.querySelector('.n')).color === tok('--color-text-on-primary', 'color') : true, otherBg: other ? getComputedStyle(other).backgroundColor : null, round: parseFloat(cs.borderTopLeftRadius) >= 14, h: Math.round(sel.getBoundingClientRect().height), line: getComputedStyle(el).borderBottomWidth };
+}, bar);
+const pillOk = (l) => l.selBg && l.selFg && l.selN && (l.otherBg === null || l.otherBg === 'rgba(0, 0, 0, 0)') && l.round && l.h === 28 && l.line === '0px';
 /* 만들기 카드(IA v4 §4.1 상태 6 · B.18) — 카드가 보낸 추출 · 미리보기에 답한다. */
 const MC_TOKENS = [
   // freeBy = 그 값의 빈 자리 수(용도 묶음별 — 연결 찾기가 자리로 모으는 것과 같은 것). 값 줄의 "{n}곳"과 버튼의 p가 이 수다(ia-v4 §2.9 S2-P7)
@@ -376,8 +387,10 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   check('9 상세 — [⧉ 이름 복사] · CSS 줄 --color-text-default', (await p.$('.modal .ed-copyname')) !== null && (await p.textContent('.modal .ed-css code')) === '--color-text-default');
   await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }], totalLayers: 60, places: 80 });
   check('9 쓰인 곳 머리 "80곳 · 모두 선택" · 툴팁', (await p.textContent('.modal .uses-head')) === '80곳 · 모두 선택' && (await p.getAttribute('.modal .uses-head span', 'title')) === '인스턴스 안쪽 포함');
+  await p.click('#edTabUses'); // VF-D35 — 쓰인 곳은 [쓰인 곳] 탭
   await p.click('.modal .uses-head button');
   check('9 [모두 선택] → SELECT_VAR_USERS(그 변수 · 기준)', JSON.stringify((await sent(p, 'SELECT_VAR_USERS')).at(-1)?.varIds) === '["tx"]');
+  await p.click('#edTabProps');
   check('9 별칭 칸에 [→]', (await p.$$('.modal .ed-go')).length === 2);
   const toast0 = await p.$$eval('.ds-toast', (e) => e.length);
   await p.click('.modal .ed-go >> nth=0');
@@ -1706,6 +1719,8 @@ async function saveAndGet(p) {
     { name: 'font-size/14', category: 'fontSize', value: 14, sources: ['fontSize'], count: 3 },
   ] });
   await p.waitForTimeout(50);
+  const mpl = await pillLook(p, '#makeTabs');
+  check('VF-D36 만들기 화면 탭 알약 — 고른 탭 검은 채움 · 흰 글 · 고르지 않은 탭 바탕 없음 · 높이 28 · 줄 아래 선 없음', pillOk(mpl), JSON.stringify(mpl));
   const pv = (await sent(p, 'CREATE_TOKENS')).at(-1);
   check('TR-D1 만들기 트리 머리 줄 — 띠 없음 · 위 선(첫 머리 0)', await p.$$eval('#makeTree .tr-head', (e) => e.length > 0 && e.every((h, i) => !h.classList.contains('tr-group') && getComputedStyle(h).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(h).borderTopWidth === (i === 0 ? '0px' : '1px'))));
   check('17 만들 수 미리보기 — preview · reqId · 켠 줄만(글자 종류는 기본 끔)', pv?.preview === true && typeof pv.reqId === 'number' && JSON.stringify(pv.tokens.map((x) => x.name)) === JSON.stringify(['spacing/16', 'spacing/8']), JSON.stringify(pv?.tokens?.map((x) => x.name)));
@@ -2781,6 +2796,19 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const fq = (await sent(p, 'FIND_VAR_USERS')).at(-1);
   await recv(p, { type: 'VAR_USERS', reqId: fq.reqId, layers: [{ id: 'n1', name: 'Title' }, { id: 'n2', name: 'B6-b · 하위 화면 — 아래 고정 줄 위 끝 + 12 · 스크롤될 때만 그림자 · 아주 긴 레이어 이름이 이어집니다' }], totalLayers: 2, places: 2 });
   await p.waitForTimeout(30);
+  // 탭 나누기(§4.8 VF-D35) — 처음 [속성] · 쓰인 곳 줄 없음 · 탭 수
+  const t0 = await p.evaluate(() => {
+    const tl = document.querySelector('.modal [role="tablist"]');
+    const tabs = [...document.querySelectorAll('.modal [role="tab"]')];
+    return { label: tl?.getAttribute('aria-label'), tabs: tabs.map((x) => [x.textContent, x.getAttribute('aria-selected'), x.tabIndex]), propsHidden: document.querySelector('#edPanelProps')?.hidden, usesHidden: document.querySelector('#edPanelUses')?.hidden, usesRow: [...document.querySelectorAll('.modal .ed-dl dt')].some((d) => d.textContent === '쓰인 곳'), h: Math.round(document.querySelector('.modal').getBoundingClientRect().height), sticky: getComputedStyle(tl).position };
+  });
+  check('VF-D35 탭 둘 — [속성] · [쓰인 곳 2](수 = places) · 처음 [속성] · 정지점 하나 · 정의 목록에 쓰인 곳 줄 없음 · 탭 줄 고정 안 함 · aria-label "변수 정보"', JSON.stringify(t0.tabs) === JSON.stringify([['속성', 'true', 0], ['쓰인 곳2', 'false', -1]]) && t0.propsHidden === false && t0.usesHidden === true && !t0.usesRow && t0.sticky !== 'sticky' && t0.label === '변수 정보', JSON.stringify(t0));
+  const pl = await pillLook(p, '.modal .ed-tabs');
+  check('VF-D36 상세 팝업 탭 알약 — 고른 탭 검은 채움 · 흰 글 · 수 흰색 · 고르지 않은 탭 바탕 없음 · 높이 28 · 둥근 끝 · 줄 아래 선 없음', pillOk(pl), JSON.stringify(pl));
+  await p.hover('#edTabProps');
+  const ph = await pillLook(p, '.modal .ed-tabs');
+  check('VF-D36 고른 탭에 마우스를 올려도 검은 채움 · 흰 글 그대로', ph.selBg && ph.selFg, JSON.stringify(ph));
+  await p.mouse.move(0, 0);
   const lay = await p.evaluate(() => {
     const sc = document.querySelector('.modal .m-scroll');
     const go = document.querySelector('.modal .ed-go');
@@ -2788,11 +2816,27 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     const range = document.createRange();
     if (go?.firstChild) range.selectNodeContents(go);
     const tr = go?.firstChild ? range.getBoundingClientRect() : null;
+    return { hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null };
+  });
+  await p.click('#edTabUses');
+  const lay2 = await p.evaluate(() => {
+    const sc = document.querySelector('.modal .m-scroll');
     const long = [...document.querySelectorAll('.modal .var-use')].at(-1);
     const uses = [...document.querySelectorAll('.modal .var-use')].map((x) => x.getBoundingClientRect());
-    return { oneEach: uses.length === 2 && uses[0].left === uses[1].left && uses[1].top >= uses[0].bottom, hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, goOff: gr && tr ? Math.abs((gr.left + gr.right) / 2 - (tr.left + tr.right) / 2) : null, goInside: gr && sc ? gr.right <= sc.getBoundingClientRect().right : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0) };
+    const vu = document.querySelector('.ed-usespanel > .var-uses');
+    const cs = getComputedStyle(vu);
+    const panel = document.querySelector('#edPanelUses').getBoundingClientRect();
+    return { oneEach: uses.length === 2 && uses[0].left === uses[1].left && uses[1].top >= uses[0].bottom, hScroll: sc ? sc.scrollWidth > sc.clientWidth + 1 : null, longH: long ? Math.round(long.getBoundingClientRect().height) : 0, shortH: Math.round(document.querySelector('.modal .var-use')?.getBoundingClientRect().height ?? 0), border: cs.borderLeftWidth, ml: cs.marginLeft, full: Math.round(vu.getBoundingClientRect().left) === Math.round(panel.left), fw: getComputedStyle(document.querySelector('.modal .var-use')).fontWeight, h: Math.round(document.querySelector('.modal').getBoundingClientRect().height), focus: document.activeElement?.id };
   });
-  check('V-F3 상세 팝업 — 쓰인 곳 레이어는 한 줄에 하나씩 · 긴 이름 줄바꿈 · 본문 가로 스크롤 없음 · [→] 화살표 가로 가운데 · 단추 잘림 없음', lay.oneEach && lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true && lay.longH > lay.shortH + 8, JSON.stringify(lay));
+  check('V-F3 상세 팝업 — [→] 화살표 가로 가운데 · 단추 잘림 없음 · 본문 가로 스크롤 없음', lay.hScroll === false && lay.goOff !== null && lay.goOff <= 1 && lay.goInside === true, JSON.stringify(lay));
+  check('V-F3 · VF-D35 [쓰인 곳] 탭 — 레이어 한 줄에 하나씩 · 긴 이름 줄바꿈 · 가로 스크롤 없음 · 폭 전체(왼쪽 선 · 여백 0) · 보통 굵기 · 포커스 고른 탭', lay2.oneEach && lay2.hScroll === false && lay2.longH > lay2.shortH + 8 && lay2.border === '0px' && lay2.ml === '0px' && lay2.full && lay2.fw === '400' && lay2.focus === 'edTabUses', JSON.stringify(lay2));
+  check('VF-D35 탭을 바꿔도 팝업 높이 그대로(쓰인 곳이 짧을 때 — 최소 높이 = 열 때 [속성])', lay2.h === t0.h, `${t0.h} → ${lay2.h}`);
+  await p.keyboard.press('ArrowLeft');
+  check('VF-D35 키보드 ← — [속성]으로 · 포커스 · 패널 바뀜', (await p.evaluate(() => document.activeElement?.id)) === 'edTabProps' && (await p.$eval('#edPanelProps', (e) => !e.hidden)));
+  await p.keyboard.press('End');
+  check('VF-D35 키보드 End — [쓰인 곳]', (await p.evaluate(() => document.activeElement?.id)) === 'edTabUses' && (await p.$eval('#edPanelUses', (e) => !e.hidden)));
+  await p.keyboard.press('ArrowDown');
+  check('VF-D35 키보드 ↓ — 탭을 바꾸지 않음(본문 스크롤)', (await p.evaluate(() => document.activeElement?.id)) === 'edTabUses');
   // 선택 모양(§4.8 — V-F4 실기): [모두 선택] → 보이는 줄 모두 · 줄 하나 → 그 줄만 · 성공 알림 없음
   const marks = () => p.$$eval('.modal .var-use', (e) => e.map((x) => (x.classList.contains('selected') && x.getAttribute('aria-pressed') === 'true' ? 1 : 0) + (getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)' ? 'b' : '')).join(','));
   check('쓰인 곳 처음 — 선택 모양 없음 · aria-pressed false', (await marks()) === '0,0' && (await p.$$eval('.modal .var-use', (e) => e.every((x) => x.getAttribute('aria-pressed') === 'false'))), await marks());
@@ -5261,9 +5305,10 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.waitForTimeout(30);
   const geo = await p.evaluate(() => {
     const L = document.querySelector('.ed-scopes'); const r = L.getBoundingClientRect(); const b = document.querySelector('.ed-scopebox').getBoundingClientRect(); const m = document.querySelector('.modal').getBoundingClientRect();
-    return { pos: getComputedStyle(L).position, inDd: L.parentElement === document.querySelector('.ed-scopebox').parentElement && L.previousElementSibling === document.querySelector('.ed-scopebox'), top: Math.round(r.top - b.bottom), left: Math.round(r.left - b.left), w: Math.round(r.width - b.width), bottom: Math.round(r.bottom), vh: innerHeight, pastModal: r.bottom > m.bottom, exp: document.querySelector('.ed-scopebox').getAttribute('aria-expanded') };
+    return { pos: getComputedStyle(L).position, inDd: L.parentElement === document.querySelector('.ed-scopebox').parentElement && L.previousElementSibling === document.querySelector('.ed-scopebox'), top: Math.round(r.top - b.bottom), gapUp: Math.round(b.top - r.bottom), up: L.classList.contains('up'), rtop: Math.round(r.top), left: Math.round(r.left - b.left), w: Math.round(r.width - b.width), bottom: Math.round(r.bottom), vh: innerHeight, pastModal: r.bottom > m.bottom || r.top < m.top, exp: document.querySelector('.ed-scopebox').getAttribute('aria-expanded') };
   });
-  check('V-F4 용도 층 — dd 안 칸 바로 뒤 · position: fixed · 칸 아래 2 · 같은 왼쪽 · 같은 너비 · 창 안(여백 8) · 팝업 아래 끝을 넘어 뜸 · aria-expanded true', geo.pos === 'fixed' && geo.inDd && geo.top === 2 && geo.left === 0 && geo.w === 0 && geo.bottom <= geo.vh - 8 && geo.pastModal && geo.exp === 'true', JSON.stringify(geo));
+  // VF-D35 뒤 탭 줄만큼 칸이 내려가 510 창에서는 위로 열릴 수 있다(방향 규칙 — 아래 공간 < 내용 높이면 위)
+  check('V-F4 용도 층 — dd 안 칸 바로 뒤 · position: fixed · 칸 아래 2(또는 아래가 모자라면 칸 위 2) · 같은 왼쪽 · 같은 너비 · 창 안(여백 8) · 팝업 끝을 넘어 뜸 · aria-expanded true', geo.pos === 'fixed' && geo.inDd && (geo.up ? geo.gapUp === 2 && geo.rtop >= 8 : geo.top === 2 && geo.bottom <= geo.vh - 8) && geo.left === 0 && geo.w === 0 && (geo.up || geo.pastModal) && geo.exp === 'true', JSON.stringify(geo));
   check('V-F4 층이 아래 줄을 밀지 않음(설명 줄 자리 그대로)', (await dtTop()) === t0);
   check('V-F4 색 층 — 모든 속성 · 채움(중간) · 프레임 · 도형 켬', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:0i FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:0 STROKE_COLOR:0 EFFECT_COLOR:0', await states());
   const lay = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.ed-scopes .ed-srow')].map((x) => [x.textContent, Math.round(x.getBoundingClientRect().height), x.classList.contains('sub')]), sep: !!document.querySelector('.ed-scopes .ed-ssep'), note: document.querySelector('.ed-snote').hidden }));
@@ -5285,15 +5330,15 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('.ed-scopebox');
   check('V-F4 층을 닫았다 열어도 고친 것 그대로', (await states()) === 'ALL_SCOPES:0 ALL_FILLS:1 FRAME_FILL:1 SHAPE_FILL:1 TEXT_FILL:1 STROKE_COLOR:1 EFFECT_COLOR:0', await states());
   // 별칭 고르개와 하나만
-  await p.click('.modal .ed-dd');
+  await p.$eval('.modal .ed-dd', (e) => e.click()); // 위로 연 용도 층이 [▾]를 덮을 수 있어(VF-D35 뒤) 단추를 바로 누름
   await p.waitForTimeout(30);
   check('V-F4 [▾]를 누르면 용도 층 닫힘 · 별칭 고르개 열림(하나만)', !(await p.$('.ed-scopes')) && !!(await p.$('.modal .ed-picker:not(.ed-scopes)')));
   await p.$eval('.ed-scopebox', (e) => e.click()); // 고르개 층이 칸을 덮으므로 칸을 바로 누름(키보드 Enter와 같은 길)
   await p.waitForTimeout(30);
   check('V-F4 용도 칸을 누르면 별칭 고르개 닫힘 · 용도 층 열림', !!(await p.$('.ed-scopes')) && !(await p.$('.modal .ed-picker:not(.ed-scopes)')));
-  // 바깥 누름(팝업 안 이름 칸) — 층만 닫음
-  await p.click('.modal .ed-dl input[type="text"]');
-  check('V-F4 바깥(이름 칸) 누름 — 층만 닫음 · 포커스는 누른 곳', !(await p.$('.ed-scopes')) && !!(await p.$('.modal')) && (await p.evaluate(() => document.activeElement?.matches('.modal .ed-dl input[type="text"]'))));
+  // 바깥 누름(팝업 안 CSS 줄 [⧉] — 층이 위로 열려도 덮지 않는 칸 아래 자리) — 층만 닫음
+  await p.click('.modal .ed-copycss');
+  check('V-F4 바깥(팝업 안 다른 칸) 누름 — 층만 닫음 · 포커스는 누른 곳', !(await p.$('.ed-scopes')) && !!(await p.$('.modal')) && (await p.evaluate(() => document.activeElement?.classList.contains('ed-copycss'))));
   // 배경 누름 — 층만 닫고 팝업 그대로
   await p.click('.ed-scopebox');
   await p.mouse.click(5, 500);
@@ -5350,6 +5395,71 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await openDetail('g', 'bl');
   const bd = await p.evaluate(() => { const dt = [...document.querySelectorAll('.modal .ed-dl dt')].find((d) => d.textContent === '용도'); return { text: dt.nextElementSibling.textContent, box: !!document.querySelector('.modal .ed-scopebox') }; });
   check('V-F4 참거짓 — 용도 칸 없이 "참거짓 변수는 용도를 정할 수 없어요"', bd.text === '참거짓 변수는 용도를 정할 수 없어요' && !bd.box, JSON.stringify(bd));
+  await p.close();
+}
+{
+  // VF-D35 상세 팝업 탭 — 오류 포커스는 [속성]으로 · [계속 고치기] · 스크롤 맨 위 · 새 변수 팝업 탭 없음 · 큰 선택 늦은 응답(§4.8 "탭 나누기" · B.53)
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, sel(1, 0));
+  await p.waitForTimeout(300);
+  const openTx = async () => {
+    await p.click('#varSide [data-key="side:col:s"]');
+    await p.focus('.vf-n[data-id="tx"]');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+  };
+  await openTx();
+  const r1 = (await sent(p, 'FIND_VAR_USERS')).at(-1);
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, name: `Layer ${i}` }));
+  await recv(p, { type: 'VAR_USERS', reqId: r1.reqId, layers: many, totalLayers: 30, places: 30 });
+  await p.waitForTimeout(30);
+  // 고친 이름 → [쓰인 곳]에서 [저장] → 이름 거절 → [속성]으로 · 이름 칸 포커스
+  await p.fill('.modal .ed-dl input[type="text"]', 'color/text/x');
+  await p.click('#edTabUses');
+  await p.evaluate(() => { const sc = document.querySelector('.modal .m-scroll'); sc.scrollTop = sc.scrollHeight; });
+  await p.click('#edTabProps');
+  check('VF-D35 탭 바꿈 — 본문 스크롤 맨 위(scrollTop 0)', (await p.$eval('.modal .m-scroll', (e) => e.scrollTop)) === 0);
+  await p.click('#edTabUses');
+  await p.click('.modal .m-foot button.primary');
+  const up = (await sent(p, 'UPDATE_VARIABLE')).at(-1);
+  await recv(p, { type: 'VARIABLE_UPDATED', reqId: up.reqId, ok: false, applied: [], error: { code: 'name', message: 'bad' } });
+  await p.waitForTimeout(30);
+  check('VF-D35 [쓰인 곳]에서 저장 → 이름 거절 — [속성]으로 바꾸고 이름 칸 포커스', (await p.$eval('#edPanelProps', (e) => !e.hidden)) && (await p.evaluate(() => document.activeElement?.matches('.modal .ed-dl input[type="text"]'))));
+  // 입력 오류(빈 토막) → [쓰인 곳]에서 [저장] → [속성] · 이름 칸
+  await p.fill('.modal .ed-dl input[type="text"]', 'color//x');
+  await p.click('#edTabUses');
+  await p.click('.modal .m-foot button.primary', { force: true }); // 잠긴 [저장]도 눌러 사유를 본다(aria-disabled)
+  await p.waitForTimeout(30);
+  check('VF-D35 [쓰인 곳]에서 입력 오류 저장 — [속성]으로 · 이름 칸 포커스', (await p.$eval('#edPanelProps', (e) => !e.hidden)) && (await p.evaluate(() => document.activeElement?.matches('.modal .ed-dl input[type="text"]'))));
+  // [계속 고치기] — 직전 칸이 [속성]이면 [속성]으로
+  await p.click('#edTabUses');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  const keep = await p.$('.modal .ed-confirm:not([hidden]) button:nth-of-type(2)');
+  if (keep) await keep.click();
+  await p.waitForTimeout(30);
+  check('VF-D35 Esc 확인 줄 → [계속 고치기] — 직전 칸(고른 [쓰인 곳] 탭)으로 · 고친 이름 그대로', !!keep && (await p.evaluate(() => document.activeElement?.id)) === 'edTabUses' && (await p.inputValue('.modal .ed-dl input[type="text"]')) === 'color//x');
+  await p.click('.modal .m-foot button:not(.primary)');
+  await p.waitForTimeout(30);
+  // 큰 선택으로 다시 열면 앞 팝업의 늦은 VAR_USERS가 들어가지 않음
+  await openTx();
+  const r2 = (await sent(p, 'FIND_VAR_USERS')).at(-1);
+  await p.click('.modal .m-foot button:not(.primary)');
+  await recv(p, { ...sel(1, 0), scanned: 400 });
+  await p.waitForTimeout(40);
+  await openTx();
+  await recv(p, { type: 'VAR_USERS', reqId: r2.reqId, layers: [{ id: 'z', name: 'Late' }], totalLayers: 1, places: 1 });
+  await p.waitForTimeout(30);
+  const late = await p.evaluate(() => ({ cnt: document.querySelector('#edTabUses .n')?.textContent, late: [...document.querySelectorAll('.modal .var-use')].length, txt: document.querySelector('#edPanelUses')?.textContent ?? '' }));
+  check('VF-D35 큰 선택으로 다시 연 팝업 — 늦은 VAR_USERS 안 들어감 · 탭 수 없음 · "선택이 커서 자동으로 찾지 않아요"', late.cnt === '' && late.late === 0 && late.txt.includes('선택이 커서'), JSON.stringify(late));
+  await p.click('.modal .m-foot button:not(.primary)');
+  await p.waitForTimeout(30);
+  // 새 변수 팝업 — 탭 없음
+  await p.click('#btnCreateVar');
+  await p.waitForTimeout(40);
+  check('VF-D35 새 변수 팝업 — 탭 줄 없음', !!(await p.$('.modal')) && !(await p.$('.modal [role="tablist"]')));
   await p.close();
 }
 await browser.close();
