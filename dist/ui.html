@@ -4566,7 +4566,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     FONT_FAMILY: "text"
   };
   function varKind(v) {
-    var _a3, _b, _c;
+    var _a3, _b, _c, _d;
     if (v.type === "COLOR") return "color";
     if (v.type === "BOOLEAN") return "other";
     const segs = v.name.split("/").map((s) => s.trim().toLowerCase());
@@ -4580,7 +4580,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (v.type === "STRING" && last === "font-family") return "text";
     if (v.type === "FLOAT" || v.type === "STRING") {
-      const kinds = new Set(((_c = v.scopes) != null ? _c : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
+      const kinds = new Set(((_d = (_c = v.origScopes) != null ? _c : v.scopes) != null ? _d : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
       if (kinds.size === 1) return [...kinds][0];
     }
     return "other";
@@ -11582,7 +11582,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const items = [];
     if (targets.length) {
       const sub = targets.map((tg) => {
-        const ok = targetAllowed(v.scopes, tg);
+        const ok = targetAllowed(judgeScopes(v), tg);
         return { label: t("apply.t." + tg), disabled: !ok, note: ok ? void 0 : t("apply.notInScope"), onSelect: () => applyVar(v, tg) };
       });
       items.push({ label: t("apply.elsewhere"), submenu: sub, disabled: !curSel.count, note: curSel.count ? void 0 : t("status.noSelection"), onSelect: () => {
@@ -12028,8 +12028,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       edPlacePicker(f, layer);
     }
   }
-  function edTogglePicker(f) {
+  function judgeScopes(v) {
     var _a3;
+    return (_a3 = v.origScopes) != null ? _a3 : v.scopes;
+  }
+  function edTogglePicker(f) {
+    var _a3, _b;
     const e = ed;
     if (!e || e.saving) return;
     const prev = e.picker ? e.fields.find((x) => x.modeId === e.picker.modeId) : void 0;
@@ -12038,14 +12042,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     edCloseScopes("none");
-    const selfScopes = e.newScopes ? e.newScopes() : e.scope ? e.scope.pick : e.v.scopes;
+    const selfScopes = e.newScopes ? e.newScopes() : e.scope ? edScopeChanged(e) ? e.scope.pick : (_a3 = e.v.origScopes) != null ? _a3 : e.scope.pick : judgeScopes(e.v);
     const cur = f.mode === "alias" && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : void 0;
     const inRules = !!cur && aliasCandidates(e.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    e.picker = { modeId: f.modeId, query: "", selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, cur.scopes) };
+    e.picker = { modeId: f.modeId, query: "", selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, judgeScopes(cur)) };
     if (prev) edRenderField(prev);
     edRenderField(f);
     edChrome();
-    (_a3 = f.dd.querySelector(".ed-psearch")) == null ? void 0 : _a3.focus();
+    (_b = f.dd.querySelector(".ed-psearch")) == null ? void 0 : _b.focus();
   }
   function edClosePicker(focusDd) {
     var _a3;
@@ -12206,7 +12210,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         const cands = aliasCandidates(e.v, vmCols, vmVars, q);
         let shown = 0;
         const vis = cands.groups.map((g) => ({ g, rows: g.rows.filter((r) => {
-          const fit = scopeFits(pk.selfScopes, r.scopes);
+          const fit = scopeFits(pk.selfScopes, judgeScopes(r));
           if (!fit) hidden++;
           return fit || pk.other;
         }) })).filter((x) => x.rows.length);
@@ -12238,7 +12242,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           }
           lb.appendChild(h);
           for (const r of rows) {
-            const other = !scopeFits(pk.selfScopes, r.scopes);
+            const other = !scopeFits(pk.selfScopes, judgeScopes(r));
             const tag = other ? `<span class="ed-ptag">${escapeHtml(t("edit.pickOtherScope"))}</span>` : "";
             const o = option("", rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
             lb.appendChild(o);
@@ -12601,7 +12605,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function cellPickState(c) {
     const cur = c.f.mode === "alias" && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : void 0;
     const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    return { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+    return { query: "", selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
   }
   function cellWriteValue(b) {
     var _a3;
@@ -13020,7 +13024,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!c.pk) {
       const cur = f.mode === "alias" && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : void 0;
       const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-      c.pk = { query: "", selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+      c.pk = { query: "", selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
     }
     if (f.mode === "alias" && f.aliasId && edTarget(f, f.aliasId).deleted) {
       const w = document.createElement("div");

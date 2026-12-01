@@ -1597,6 +1597,40 @@ async function saveAndGet(p) {
   await p.close();
 }
 
+/* ---------- S-3b 숨긴 Global(ia-v4 §2.9b) — 상세 용도 칸은 실제 빈 용도 · 별칭 고르개 판단은 원래 용도(origScopes) ---------- */
+{
+  const PCOLS = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l' },
+  ];
+  const num = (id, name, n, scopes, extra = {}) => ({ id, name, collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: String(n) } }, scopes, description: '', ...extra });
+  const PVARS = [
+    num('r4', 'radius/4', 4, ['CORNER_RADIUS']),
+    num('hr', 'misc/hr', 12, [], { origScopes: ['CORNER_RADIUS'] }), // 플러그인이 숨김(원래 반경)
+    num('f12', 'font-size/12', 12, ['FONT_SIZE']),
+    { id: 'rc', name: 'radius/card', collectionId: 's', type: 'FLOAT', values: { l: { kind: 'alias', aliasId: 'r4', aliasName: 'radius/4' } }, scopes: ['CORNER_RADIUS'], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: PCOLS, vars: PVARS });
+  await p.focus('#varTree [data-id="rc"]');
+  await p.keyboard.press('Enter');
+  await p.click('.modal button[aria-label="Light 별칭 고르기"]');
+  const o = await p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  check('S-3b 별칭 고르개 — 숨긴 Global(원래 반경)은 용도가 맞는 후보(용도 다름 아님) · 글자 크기는 숨김', o.some((x) => x.startsWith('hr') && !x.includes('용도 다름')) && !o.some((x) => x.includes('12') && !x.startsWith('hr')), JSON.stringify(o));
+  await p.close();
+}
+{
+  const PCOLS = [{ id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' }];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: PCOLS, vars: [{ id: 'hr', name: 'misc/hr', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '12' } }, scopes: [], origScopes: ['CORNER_RADIUS'], description: '' }] });
+  await openDetailOf(p, 'hr');
+  await p.waitForTimeout(30);
+  check('S-3b 숨긴 Global 상세 — 용도 칸은 실제 빈 용도 "없음 — 어떤 속성에도 안 보여요"(표시 따로 없음)', (await p.textContent('.modal')).includes('없음 — 어떤 속성에도 안 보여요'), await p.textContent('.modal'));
+  await p.close();
+}
+
 /* ---------- 12b 별칭 고르개(IA v4 §4.8 B.3) — 덮는 층 · 용도 거르기 · "용도가 다른 변수도 보기" · [▾]의 Esc · 배경 누름 ---------- */
 {
   const PCOLS = [

@@ -23,6 +23,7 @@ import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
+import { syncGlobalHiding, scopesOf, isAutoHidden, keepScopes } from './lib/hiddenScopes'; // S-3b Global 패널 숨김(ia-v4 §2.9b)
 import { UI_SIZE_KEY, UI_WIDTH, normalizeUiSize, uiHeight, uiWidth } from './lib/uiSize';
 import type { VarCell, VarCollection, VarRow, VarType, LibraryVar } from './lib/varTable';
 import { sameCell } from './lib/varTable';
@@ -120,6 +121,15 @@ const unitsOfIds = (ids: readonly string[] | undefined, unitOf: ReadonlyMap<stri
 };
 
 const isPaid = (): boolean => currentTier() === 'paid';
+/** S-3b(ia-v4 §2.9b) — 변수 쓰기 작업이 성공해 끝날 때 commitUndo 직전에 맞춘다. 바꾼 수(실패하면 0 — 작업 결과는 그대로). */
+async function syncHiding(): Promise<number> {
+  try {
+    return await syncGlobalHiding(isPaid());
+  } catch (e) {
+    console.warn('[S-3b] syncGlobalHiding', e);
+    return 0;
+  }
+}
 
 /** 무료와 Semantic 컬렉션(IA v4 §4.9 · F2 · F10) — 무료면 플러그인 Semantic 컬렉션(`ownedCollection(…, 'semantic')`)에
     새 변수를 만들거나 그 안의 변수를 복제하지 못한다. 별칭 비율로 Semantic 계층인 사용자 컬렉션은 막지 않는다. */
@@ -277,7 +287,7 @@ async function collectVarTable(): Promise<{ collections: VarCollection[]; vars: 
       const c = cell(v.valuesByMode[m.modeId]);
       if (c) values[m.modeId] = c;
     }
-    vars.push({ id: v.id, name: v.name, collectionId: col.id, type: v.resolvedType as VarType, values, scopes: [...(v.scopes ?? [])], description: v.description ?? '' });
+    vars.push({ id: v.id, name: v.name, collectionId: col.id, type: v.resolvedType as VarType, values, scopes: [...(v.scopes ?? [])], ...(isAutoHidden(v) ? { origScopes: [...(scopesOf(v) ?? [])] } : {}), description: v.description ?? '' });
   }
   const collections: VarCollection[] = cols.map((c) => ({
     id: c.id,
@@ -316,8 +326,14 @@ async function libCell(raw: VariableValue | undefined): Promise<VarCell | undefi
  * → 4 하나라도 바꿨으면 commitUndo → 5 VARIABLE_UPDATED. 변수 표는 보내지 않는다(UI가 다시 읽는다).
  */
 async function updateVariable(msg: Extract<UiToCode, { type: 'UPDATE_VARIABLE' }>): Promise<void> {
-  const done = (applied: string[], error?: VarUpdateError): void => {
-    if (applied.length) commitUndo(figma);
+  const done = async (applied: string[], error?: VarUpdateError): Promise<void> => {
+    if (applied.length) {
+      // S-3b(ia-v4 §2.9b) — 용도를 썼거나 고친 모드의 새 값 · 고치기 전 값이 별칭이면 맞춘다(바로 저장마다 훑지 않게).
+      const isAlias = (c: { kind?: string } | null | undefined): boolean => c?.kind === 'alias';
+      const aliasTouched = applied.some((m) => isAlias(msg.values?.[m] as { kind?: string } | undefined) || isAlias(msg.base.values[m]));
+      if (applied.includes('scopes') || aliasTouched) await syncHiding();
+      commitUndo(figma);
+    }
     post({ type: 'VARIABLE_UPDATED', reqId: msg.reqId, ok: !error, applied, error });
   };
   const v = await figma.variables.getVariableByIdAsync(msg.id).catch(() => null);
@@ -345,6 +361,8 @@ async function updateVariable(msg: Extract<UiToCode, { type: 'UPDATE_VARIABLE' }
     try {
       v.scopes = msg.scopes as VariableScope[];
       applied.push('scopes');
+      // 사람이 고른 용도(SB-D3) — 플러그인 Global이면 숨김 표시를 지우고 다시 숨기지 않게
+      if (ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), 'global')?.id === v.variableCollectionId) keepScopes(v);
     } catch (e) {
       return done(applied, { code: 'scopes', message: errText(e) });
     }
@@ -357,7 +375,7 @@ async function updateVariable(msg: Extract<UiToCode, { type: 'UPDATE_VARIABLE' }
       return done(applied, { code: 'value', modeId, message: errText(e) });
     }
   }
-  done(applied);
+  await done(applied);
 }
 
 /**
@@ -370,18 +388,21 @@ async function manualVariableOp(msg: Extract<UiToCode, { type: 'CREATE_VARIABLE'
   try {
     if (msg.type === 'DELETE_VARIABLE') {
       await deleteVariable(msg.id);
+      await syncHiding();
       commitUndo(figma);
       post({ type: 'VARIABLE_DELETED', reqId: msg.reqId, id: msg.id });
     } else {
       if (msg.type === 'CREATE_VARIABLE') {
         if (await paidSemanticTarget(msg.collectionId)) return fail('semantic collection is paid', 'paid');
         const { variable } = await createManualVariable({ collectionId: msg.collectionId, name: msg.name, varType: msg.varType, values: msg.values, scopes: msg.scopes });
+        await syncHiding();
         commitUndo(figma);
         post({ type: 'VARIABLE_CREATED', reqId: msg.reqId, id: variable.id });
       } else {
         const src = await figma.variables.getVariableByIdAsync(msg.id);
         if (src && (await paidSemanticTarget(src.variableCollectionId))) return fail('semantic collection is paid', 'paid');
         const nv = await duplicateVariable(msg.id);
+        await syncHiding();
         commitUndo(figma);
         post({ type: 'VARIABLE_DUPLICATED', reqId: msg.reqId, newId: nv.id });
       }
@@ -456,7 +477,7 @@ function requireTextStyles(reqId?: number): boolean {
 /** 변수 → 내보내기 kind 분류(scope 우선, 이름 폴백 — STRING line-height 등 scope 비어있음 대비). */
 function kindOf(v: Variable): TokenKind {
   if (v.resolvedType === 'COLOR') return 'color';
-  const sc = v.scopes;
+  const sc = scopesOf(v) ?? []; // 숨긴 Global은 원래 용도로 — CSS 묶음이 바뀌지 않게(S-3b)
   if (sc.includes('FONT_SIZE')) return 'fontSize';
   if (sc.includes('GAP')) return 'spacing';
   if (sc.includes('CORNER_RADIUS')) return 'radius';
@@ -607,6 +628,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           ...(msg.preview ? { tokenStates: tokenStates ?? {}, roleRows } : {}),
         });
         if (!msg.preview) {
+          await syncHiding(); // S-3b
           commitUndo(figma); // UX2: 토큰 생성 전체를 단일 Undo로
           await postPrereq(); // #11: 토큰 생성 → 시맨틱/바인딩 전제 충족 갱신
         }
@@ -671,6 +693,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           ...(r.make ? { make: r.make } : {}), // 새로 만들 값(ia-v4 §2.9 S2-P7 — 카드의 n · q)
         });
         if (!msg.preview) {
+          await syncHiding(); // S-3b — 잠금 안(release 전)
           commitUndo(figma); // UX2: 바인딩(취소 시 부분 포함)을 단일 Undo로
           selfSelect = true; // 선택이 바뀐 게 아니다 — UI가 방금 그린 결과 트리를 지우지 않게
           postSelection(); // 선택 상태 갱신(선택은 그대로라 selectionchange가 안 온다)
@@ -781,7 +804,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           }
           post({ type: 'APPLY_RESULT', bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles, ...(r.swapped ? { swapped: r.swapped } : {}), ...(ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), ...(mainsBound.length ? { mainsBound } : {}) });
           // 역할을 하나라도 만들었으면 아무것도 붙이지 못했어도 묶음을 닫는다 — 연결 한 번 = ⌘Z 한 번(§2.12 12.9).
-          if (r.bound || r.newRoles || ts?.applied) {
+          const hid = await syncHiding(); // S-3b — 잠금 안 · 쓴 것이 없어도 바꿨으면 커밋
+          if (r.bound || r.newRoles || ts?.applied || hid) {
             commitUndo(figma); // UX2: 선택 바인딩 전체(마지막 묶음 뒤 한 번)를 단일 Undo로
             committed = true;
             selfSelect = true;
@@ -852,6 +876,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         if (!requirePaid('semantics', msg.reqId)) break;
         const s = await createSemanticAliases(msg.map);
         post({ type: 'SEMANTICS_RESULT', ...rid(msg), created: s.created, updated: s.updated, aliased: s.aliased, missing: s.missing, ...(s.skippedManual ? { skippedManual: s.skippedManual } : {}) });
+        await syncHiding(); // S-3b
         commitUndo(figma); // UX2: 시맨틱 별칭 생성을 단일 Undo로
         await postPrereq(); // #11: 시맨틱 별칭(바인딩 가능 변수) 생성 → 전제 갱신
         break;
@@ -914,6 +939,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           ...(ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}),
           ...(mainsApplied.length ? { mainsApplied } : {}),
         });
+        await syncHiding(); // S-3b
         commitUndo(figma); // UX2: 변수+스타일 생성(+ 바로 연결)을 단일 Undo로
         await postPrereq(); // 스타일·시맨틱 변수 생성 반영 → 「기존만 연결」 등 전제 게이트 갱신
         break;
@@ -1098,7 +1124,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       case 'DELETE_VARIABLES': {
         unusedCancel = false;
         const r = await deleteUnusedVariables(msg.ids, { onProgress: (done, total) => post({ type: 'PROGRESS', op: 'unused-delete', done, total }), cancelled: () => unusedCancel });
-        if (r.deleted > 0) commitUndo(figma); // 지운 것이 있을 때만 ⌘Z 한 번
+        const hidU = r.deleted > 0 ? await syncHiding() : 0; // S-3b — 가리키던 Semantic을 지웠으면 되돌림
+        if (r.deleted > 0 || hidU) commitUndo(figma); // 지운 것이 있을 때만 ⌘Z 한 번
         post({ type: 'VARIABLES_DELETED', reqId: msg.reqId, deleted: r.deleted, skipped: r.skipped, failed: r.failed, ...(r.cancelled ? { cancelled: true as const } : {}) });
         if (r.deleted > 0) await postPrereq();
         break;
@@ -1158,7 +1185,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         }
         const { changed, ...r } = res;
         post({ type: 'DARK_MODE_RESULT', ...rid(msg), ...r });
-        if (changed) {
+        const hidD = r.needMigrate ? 0 : await syncHiding(); // S-3b — Dark 모드 별칭이 가리키는 Global도 · 옮길지 묻는 응답(쓰기 없음)은 맞추지 않음
+        if (changed || hidD) {
           commitUndo(figma); // UX2: 옮기기 + 모드 추가 + 채움 전체를 단일 Undo로
           await postPrereq();
         }

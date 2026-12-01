@@ -10258,6 +10258,149 @@ test('SN-1 연결 — 브랜드는 선택 전체로(이미 붙은 자리도 셈)
   assert.equal(c.newRole?.name, 'color/border/default', '브랜드 파랑이라 info가 아니라 기준색(default)');
 });
 
+/* ---------- S-3b Global 패널 숨김(ia-v4 §2.9b · SB-D1–SB-D6) ---------- */
+function hideFixture() {
+  const f = darkFixture();
+  f.global.setPluginData('dsl.owned', 'global');
+  f.semantic.setPluginData('dsl.owned', 'semantic');
+  return f;
+}
+const origOf = (v) => (v._pd['dsl.origScopes'] ? JSON.parse(v._pd['dsl.origScopes']) : undefined);
+
+test('S-3b syncGlobalHiding — 유료만 숨김 · 가리키는 플러그인 Global만(Dark 모드 별칭 포함) · 사용자 컬렉션 · 가리킴 없음 · scopeKept · BOOLEAN · 사람이 비운 것은 그대로', async () => {
+  const { syncGlobalHiding, scopesOf, isAutoHidden } = await import('../dist/figma-lib.mjs');
+  const f = hideFixture();
+  const a = f.mkGlobal('color/gray/0', '#ffffff');
+  const loose = f.mkGlobal('color/gray/50', '#fafafa'); // 가리키는 Semantic 없음
+  const kept = f.mkGlobal('color/gray/100', '#f5f5f5');
+  kept.setPluginData('dsl.scopeKept', '1');
+  const empty = f.mkGlobal('color/gray/200', '#eeeeee');
+  empty.scopes = []; // 사람이 비움
+  const darkOnly = f.mkGlobal('color/gray/900', '#111111');
+  const user = f.figma.variables.createVariable('brand', f.figma.variables.createVariableCollection('Tokens'), 'COLOR');
+  user.scopes = ['FRAME_FILL'];
+  const gb = f.figma.variables.createVariable('flag/on', f.global, 'BOOLEAN');
+  gb.scopes = ['ALL_SCOPES'];
+  f.role('color/background/default', a);
+  f.role('color/background/kept', kept);
+  f.role('color/background/empty', empty);
+  f.role('color/background/user', user);
+  const sb = f.figma.variables.createVariable('flag/sem', f.semantic, 'BOOLEAN');
+  sb.setValueForMode(f.SL, f.al(gb));
+  const SD = f.semantic.addMode('Dark');
+  f.role('color/text/default', f.mkGlobal('color/gray/800', '#222222'), { mode: SD, value: f.al(darkOnly) });
+
+  assert.equal(await syncGlobalHiding(false), 0, '무료는 숨기지 않는다');
+  assert.deepEqual(a.scopes, ['FRAME_FILL']);
+  const n = await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, [], '가리키는 플러그인 Global은 빈 용도');
+  assert.deepEqual(origOf(a), ['FRAME_FILL'], '원래 용도는 dsl.origScopes');
+  assert.deepEqual(darkOnly.scopes, [], 'Dark 모드에서만 가리켜도 숨김');
+  assert.ok(isAutoHidden(a) && isAutoHidden(darkOnly));
+  assert.deepEqual(scopesOf(a), ['FRAME_FILL'], '판단은 원래 용도');
+  assert.deepEqual(loose.scopes, ['FRAME_FILL'], '가리키는 Semantic이 없으면 그대로');
+  assert.deepEqual(kept.scopes, ['FRAME_FILL'], 'scopeKept는 그대로');
+  assert.deepEqual(empty.scopes, [], '사람이 비운 것은 그대로');
+  assert.equal(origOf(empty), undefined, '사람이 비운 것에 표시를 달지 않는다');
+  assert.deepEqual(user.scopes, ['FRAME_FILL'], '사용자 컬렉션은 건드리지 않는다');
+  assert.deepEqual(gb.scopes, ['ALL_SCOPES'], 'BOOLEAN은 숨기지 않는다');
+  assert.equal(n, 3, 'a · Light 쪽 gray/800 · darkOnly');
+  assert.equal(await syncGlobalHiding(true), 0, '다시 맞춰도 바뀌는 것 없음');
+});
+
+test('S-3b syncGlobalHiding — 가리키는 Semantic을 지우면 되돌림(무료에서도) · 다른 Global로 바꾸면 되돌림 · 플러그인 밖에서 용도를 켜면 scopeKept · 못 읽는 원래 용도는 ALL_SCOPES', async () => {
+  const { syncGlobalHiding, isAutoHidden } = await import('../dist/figma-lib.mjs');
+  const f = hideFixture();
+  const a = f.mkGlobal('color/gray/0', '#ffffff');
+  const b = f.mkGlobal('color/gray/50', '#fafafa');
+  const r = f.role('color/background/default', a);
+  await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, []);
+  r.setValueForMode(f.SL, f.al(b)); // 다른 Global로 바꿈
+  await syncGlobalHiding(false);
+  assert.deepEqual(a.scopes, ['FRAME_FILL'], '무료에서도 되돌림');
+  assert.equal(origOf(a), undefined);
+  assert.deepEqual(b.scopes, ['FRAME_FILL'], '무료는 새로 숨기지 않는다');
+  await syncGlobalHiding(true);
+  assert.deepEqual(b.scopes, []);
+  r.remove(); // 가리키던 Semantic을 지움
+  await syncGlobalHiding(true);
+  assert.deepEqual(b.scopes, ['FRAME_FILL'], '가리키는 것이 없으면 되돌림');
+  // 플러그인 밖(Figma 패널)에서 숨긴 변수의 용도를 켬 → 표시 정리 · 다시 숨기지 않음
+  const r2 = f.role('color/background/subtle', a);
+  await syncGlobalHiding(true);
+  assert.ok(isAutoHidden(a));
+  a.scopes = ['TEXT_FILL'];
+  await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, ['TEXT_FILL']);
+  assert.equal(origOf(a), undefined);
+  assert.equal(a._pd['dsl.scopeKept'], '1');
+  await syncGlobalHiding(true);
+  assert.deepEqual(a.scopes, ['TEXT_FILL'], '사람이 켠 용도는 다시 숨기지 않는다');
+  // 못 읽는 원래 용도 — 빈 용도면 ALL_SCOPES로
+  const c = f.mkGlobal('color/gray/900', '#111111');
+  c.scopes = [];
+  c.setPluginData('dsl.origScopes', '{oops');
+  assert.equal(isAutoHidden(c), false);
+  await syncGlobalHiding(false);
+  assert.deepEqual(c.scopes, ['ALL_SCOPES']);
+  assert.equal(origOf(c), undefined);
+  assert.ok(r2);
+});
+
+test('S-3b 판단 · 합치기는 원래 용도 — readVarInfos 후보 용도 · setScopes는 숨긴 Global의 원래 용도에만 · 복제본은 원래 용도', async () => {
+  const { syncGlobalHiding, setScopes, scopesOf } = await import('../dist/figma-lib.mjs');
+  const f = hideFixture();
+  const a = f.mkGlobal('color/gray/0', '#ffffff');
+  f.role('color/background/default', a);
+  await syncGlobalHiding(true);
+  const read = await readVarInfos();
+  assert.deepEqual(read.infos.find((x) => x.id === a.id).scopes, ['FRAME_FILL'], '찾기 · 연결 후보는 원래 용도로 본다');
+  setScopes(a, ['FRAME_FILL', 'STROKE_COLOR']);
+  assert.deepEqual(a.scopes, [], '숨긴 채');
+  assert.deepEqual(origOf(a), ['FRAME_FILL', 'STROKE_COLOR'], '원래 용도에 합침');
+  const dup = await duplicateVariable(a.id);
+  assert.deepEqual(dup.scopes, ['FRAME_FILL', 'STROKE_COLOR'], '복제본은 표시 없이 원래 용도');
+  assert.equal(origOf(dup), undefined);
+  const loose = f.mkGlobal('color/gray/50', '#fafafa');
+  setScopes(loose, ['TEXT_FILL']);
+  assert.deepEqual(loose.scopes, ['TEXT_FILL'], '숨기지 않은 변수는 그대로 씀');
+  assert.deepEqual(scopesOf(loose), ['TEXT_FILL']);
+});
+
+test('S-3b code.ts — 유료 CREATE_SEMANTICS 끝에 숨김(⌘Z 한 번) · VAR_TABLE origScopes · 상세 용도 저장은 scopeKept · 무료 쓰기는 되돌림만', async () => {
+  const f = hideFixture();
+  const a = f.mkGlobal('color/neutral/50', '#fafafa');
+  const p = await loadPlugin(f.figma);
+  f.figma._undo = 0;
+  await p.send({ type: 'CREATE_SEMANTICS', reqId: 1, map: { 'color/background/default': 'color/neutral/50' } });
+  assert.equal(f.figma._undo, 1, '만들기 + 숨김이 ⌘Z 한 번');
+  assert.deepEqual(a.scopes, []);
+  let out = await p.send({ type: 'GET_VAR_TABLE', reqId: 2 });
+  const row = ofType(out, 'VAR_TABLE')[0].vars.find((v) => v.id === a.id);
+  assert.deepEqual(row.scopes, [], '실제 용도(상세 팝업이 보임)');
+  assert.deepEqual(row.origScopes, ['FRAME_FILL'], '판단용 원래 용도');
+  // 상세 팝업에서 용도를 체크해 저장 → scopeKept · 다시 숨기지 않음
+  out = await p.send({ type: 'UPDATE_VARIABLE', reqId: 3, id: a.id, scopes: ['FRAME_FILL', 'SHAPE_FILL'], base: { name: a.name, values: {}, scopes: [] } });
+  assert.equal(ofType(out, 'VARIABLE_UPDATED')[0].ok, true);
+  assert.deepEqual(a.scopes, ['FRAME_FILL', 'SHAPE_FILL']);
+  assert.equal(a._pd['dsl.scopeKept'], '1');
+  assert.equal(origOf(a), undefined);
+  await p.send({ type: 'CREATE_SEMANTICS', reqId: 4, map: { 'color/background/default': 'color/neutral/50' } });
+  assert.deepEqual(a.scopes, ['FRAME_FILL', 'SHAPE_FILL'], '사람이 고른 용도는 다시 숨기지 않는다');
+  // 무료: 가리키는 Semantic을 지우면 되돌림
+  const b = f.mkGlobal('color/neutral/900', '#171717');
+  const rb = f.role('color/text/default', b);
+  await p.send({ type: 'CREATE_SEMANTICS', reqId: 5, map: { 'color/background/default': 'color/neutral/50' } });
+  assert.deepEqual(b.scopes, []);
+  await p.send({ type: 'SET_LICENSE', tier: 'free' });
+  const u = f.figma._undo;
+  out = await p.send({ type: 'DELETE_VARIABLE', reqId: 6, id: rb.id });
+  assert.equal(ofType(out, 'VARIABLE_DELETED').length, 1);
+  assert.deepEqual(b.scopes, ['FRAME_FILL'], '무료 쓰기에서도 되돌림');
+  assert.equal(f.figma._undo, u + 1, '지우기 + 되돌림이 ⌘Z 한 번');
+});
+
 test('S-6b T-D6 — 팔레트 이름: 미리보기 valueDiffers는 값이 바뀌는 update만 · 실행 changedCount는 실제로 바뀐 수', async () => {
   installFigma();
   const pal = (h500, h600) => [

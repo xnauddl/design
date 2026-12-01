@@ -11,6 +11,8 @@ export interface KindInput {
   name: string;
   type: string; // COLOR · FLOAT · STRING · BOOLEAN
   scopes?: readonly string[];
+  /** S-3b — 플러그인이 숨긴 Global의 원래 용도(있으면 이것으로 판정 — ia-v4 §2.9b). */
+  origScopes?: readonly string[];
 }
 
 const FIRST_FLOAT: Record<string, VarKind> = {
@@ -46,7 +48,7 @@ export function varKind(v: KindInput): VarKind {
   if (v.type === 'FLOAT') { const k = lastFloatKind(last); if (k) return k; }
   if (v.type === 'STRING' && last === 'font-family') return 'text';
   if (v.type === 'FLOAT' || v.type === 'STRING') {
-    const kinds = new Set((v.scopes ?? []).map((s) => SCOPE_KIND[s]).filter(Boolean));
+    const kinds = new Set((v.origScopes ?? v.scopes ?? []).map((s) => SCOPE_KIND[s]).filter(Boolean));
     if (kinds.size === 1) return [...kinds][0] as VarKind;
   }
   return 'other';

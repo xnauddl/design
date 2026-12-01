@@ -25,7 +25,10 @@ export interface VarRow {
   type: VarType;
   /** modeId → 값 */
   values: Record<string, VarCell>;
+  /** 실제 용도 — 상세 팝업 용도 칸 · 층이 보인다. */
   scopes: string[];
+  /** S-3b(ia-v4 §2.9b) — 플러그인이 숨긴 Global의 원래 용도(숨김일 때만). UI 판단(종류 · 클릭 연결 · 별칭 고르개)은 `origScopes ?? scopes`. */
+  origScopes?: string[];
   description: string;
 }
 
