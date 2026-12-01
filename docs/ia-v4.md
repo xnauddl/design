@@ -2509,7 +2509,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 │ └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘ │
 ```
 
-- 잠금 안내는 **UI가 무료로 알 때(`isPaid` 거짓)만** 보인다. UI는 유료인데 플러그인이 무료로 보아 거절(`PREMIUM_REQUIRED{reqId}`)하면 화면은 바꾸지 않고 `showPaidReason()` Toast만 띄운다(곧 오는 `LICENSE_STATUS`가 둘을 맞추면 그때 `updateGates`가 잠금 안내로 바꾼다 — 따로 세우고 내릴 표시가 없게).
+- 잠금 안내는 **UI가 무료로 알 때(`isPaid` 거짓)만** 보인다. UI는 유료인데 플러그인이 무료로 보아 거절(`PREMIUM_REQUIRED{reqId}`)하면 화면은 바꾸지 않고 `showPaidReason()` Toast만 띄운다(다음에 오는 `LICENSE_STATUS`(창 다시 열기 · 재검증 · 라이선스 바꿈 — 플러그인은 거절 뒤에 따로 보내지 않는다)가 둘을 맞추면 그때 `updateGates`가 잠금 안내로 바꾼다 — 따로 세우고 내릴 표시가 없게).
 - 요소 하나 `#toolLock`(`.bind-empty` 모양 — 만들기 화면 빈 자리와 같은 점선, §2.8)를 두 화면이 함께 쓴다: 설명(`tools.darkSub` · `tools.textStylesSub`) · 잠금 글(🔒 + `status.paid` — 새 키 없음) · [라이선스 →](`status.paidAction` · `goToLicense`). 보이는 동안 그 화면의 몸통(안내 · 입력 · 띠 · 목록 · 아래 고정 줄)은 숨긴다.
 - **그 화면의 읽기를 보내지 않는다**(컬렉션 읽기 · 기존 스타일 읽기 없음). 준비 상태(`GET_PREREQ`)는 다른 화면처럼 `readScreen`이 보낸다.
 - 포커스: 들어오면 [라이선스 →].
@@ -2540,7 +2540,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
   - `DARK_MODE_RESULT{error}` → warning Toast(그 글).
   - 결과 → Toast — 글 · tone · 툴팁 = `darkResultText` 그대로(ok → success, warn → warning).
   - `ERROR{reqId}` → error Toast(`explainError` 글 · 툴팁 원문) + `retryable`이면 [다시 시도](보낸 메시지 사본을 새 `reqId`로 — 쓰기 잠금이면 보내지 않고 사유 Toast, S-6b와 같음).
-  - `PREMIUM_REQUIRED{reqId}`(UI는 유료, 플러그인은 무료로 봄) → `showPaidReason()`만(화면은 그대로 — ②). 읽기 거절이면 첫 읽기 실패와 같은 띠([다시 시도])로 "읽는 중"을 끝낸다.
+  - `PREMIUM_REQUIRED{reqId}`(UI는 유료, 플러그인은 무료로 봄) → `showPaidReason()`만(화면은 그대로 — ②). (컬렉션 읽기 `GET_VARIABLES`는 플러그인이 유료를 보지 않아 거절이 없다.)
   - 메인 처리기의 `DARK_MODE_RESULT` 갈래(`setStatus('darkStatus', …)` · 옮기기 팝업)는 없앤다 — 남는 `DARK_MODE_RESULT`는 만들기 화면 실행의 다크 단계(마법사 — 자기 리스너가 받음)뿐이다. `OP_STATUS.GENERATE_DARK_MODE`도 지운다.
 - **포커스 · Tab:** 들어오면 [다크 만들기](전제 잠금이어도 `aria-disabled`라 받음), 전제 띠에 [선택 탭으로 →]가 보이면 그 링크, 첫 읽기 실패면 [다시 시도], 무료면 [라이선스 →]. Tab: ← → (띠의 링크 · [다시 시도]) → [다크 만들기]. 알림 띠에는 멈추지 않는다.
 - 상태 기억: 고를 것이 없어 기억할 입력이 없다. 다시 들어오면 컬렉션을 다시 읽는다.
@@ -2594,9 +2594,10 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - 임시 연결: 목록 아래 `tools.tempNote`(요소 · 키) · `pickFrom`의 `'tools'` · `pickTool` · `subBack`의 도구 갈래. 목록의 다크 · 텍스트 스타일 줄은 그 도구 화면으로 간다(새로 들어옴).
 - 값을 직접 고르기에서 **토큰 · 테마 · 타이포 세 단계**(테마 · 타이포는 기능이 도구로 옮겨 감, 토큰은 T-D18 — 남는 색 단계는 S-6c2):
   - 단계 레일 `#makeRail` 통째(칩 넷 · `rail.*` 키 · `steps-4`) — 남는 단계가 색 하나라 레일이 뜻이 없다. `MAKE_STEPS` = `['color']`(또는 단계 개념을 걷어 `showPick`이 늘 색 카드), 색 카드 [다음 →](`data-next-make="token"`)와 `[data-next-make]` 리스너도 없앤다.
-  - **토큰 카드 `#createCard` 통째**: [미리보기](`btnCreate`) · [적용](`btnCreateApply`) · `#tokenColorNote` · `#tokenCtrls`(전체 · `btnTokenDropOnce`) · `#tokenList` · 격자 정리 요약(`#numTidySummary` · `btnNumTidyUndo`) · `#createStatus` · `createLock` · `createCount`와 그 코드(`tidyNumbers` · `tidyGrid` · `clearNumTidy` · 토큰 표 그리기 · 메인 `CREATE_RESULT`의 토큰 카드 미리보기 · 적용 갈래(`createStatus`로 쓰는 곳) · `OP_STATUS.CREATE_TOKENS` · 메인 `VARIABLES`의 `create.fileVars` 줄). `PAID_FIELDS` 밖이지만 무료 잠금 루프(`btnCreate` · `btnCreateApply` — `ui.ts` "for (const id of ['btnCreate', 'btnCreateApply'])")와 `WAIT_LINK_IDS`의 둘도 뺀다.
+  - **토큰 카드 `#createCard` 통째**: [미리보기](`btnCreate`) · [적용](`btnCreateApply`) · `#tokenColorNote` · `#tokenCtrls`(전체 · `btnTokenDropOnce`) · `#tokenList` · 격자 정리 요약(`#numTidySummary` · `btnNumTidyUndo`) · `#createStatus` · `createLock` · `createCount`와 그 코드 — 목록은 B.19 "지우는 것"의 토큰 단계 줄(Q3-1)과 같다(토큰 목록 상태 · `renderTokens` · `updateTokenCreate` · `tidyNumbers` · `tidyGrid` · `clearNumTidy` · `EXTRACT_RESULT` · `SELECTION_STATE`의 토큰 갈래 · `base` 입력의 토큰 미리보기 · `pendingCreatePreview` · 메인 `CREATE_RESULT`의 토큰 카드 미리보기 · 적용 갈래 · 메인 `VARIABLES`의 `create.fileVars` 줄 · `lib/tokens.ts` `tidyNumberTokens`와 그 검사 · `create.*` 키). 예외로 **남기는 것**: 색 카드가 쓰는 `createFrom` 등 색 갈래 공용 상태(구현 때 grep으로 가림). `updateGates`의 `createLock` · `WAIT_LINK_IDS`의 `btnCreate` · `btnCreateApply`도 뺀다. `OP_STATUS.CREATE_TOKENS`는 `'colorStatus'`로 바꾼다 — 남는 OPS 발신처가 색 카드 [색 변수 만들기]뿐이라 그 오류가 색 카드 상태 줄에 나오게(지금은 숨은 `#createStatus`로 가 보이지 않는다).
   - **숨긴 Semantic 매핑 카드(`data-always-hidden` — `#semMap` · `btnSemantics` · `#semStatus`)는 남긴다** — 색 카드 [색 변수 만들기](`btnColorVars`)가 유료일 때 이 글 상자로 `CREATE_SEMANTICS`를 이어 보낸다(S-6c2에서 색 카드와 함께 없앰). `data-make-step`만 `color`로 옮기고(어차피 늘 숨김), 그 안의 [토큰 만들기로 →] 링크(`data-goto="create"`)는 없앤다.
-  - **⚙ 격자 기본값 칸**(`#grid` · `settings.grid` · 툴팁 `settings.gridTip`)을 없앤다 — 격자를 쓰는 곳이 토큰 카드뿐이다. 플러그인 저장값(`SETTINGS.grid`)은 그대로 두고, UI는 `SET_SETTINGS`에 마지막으로 받은 `grid`를 그대로 실어 보낸다(저장값을 지우지 않게).
+  - **⚙ 격자 기본값 칸**(`#grid` · `settings.grid` · 툴팁 `settings.gridTip`)과 격자 설정 통째를 없앤다(B.19 Q3-1 그대로 — 격자를 쓰는 곳이 토큰 카드뿐): `messages.ts` `SET_SETTINGS` · `SETTINGS`의 `grid`, `code.ts` `SETTINGS_DEFAULT.grid` · 읽기 · 저장. 이미 저장된 옛 `grid` 값은 읽을 때 무시한다(지우지 않아도 쓰는 곳이 없다).
+  - 만들기 화면 맨 아래 줄 `make.more` "격자 정리 · 테마 · 타이포까지 고르려면 [값을 직접 고르기 →]"의 글을 **"색을 하나씩 골라 만들려면"**으로 바꾼다(남는 것이 색 카드뿐 — 줄 · `btnMakePick`은 S-6c2에서 없앰). 작업 이름 `op.create` "토큰 만들기"는 **"색 변수 만들기"**로(남는 OPS `CREATE_TOKENS`는 색 카드뿐 — 팔레트는 `op.palette`), `err.scopeAction`의 "‘토큰 만들기’"는 **"‘변수 만들기’"**로.
   - `goToCreate` · `[data-goto="create"]` 리스너 · `prereq.gotoCreate` 키를 없앤다(남는 사용처가 없다 — 다크 전제 링크는 ③-a에서 바뀜).
   - 테마 카드 `#darkCard` 껍데기(제목 · `darkLock` · [다음 →] · `#darkStatus` — 안의 요소는 ③-a로 옮김).
   - 타이포 카드 통째: [스캔](`btnScanText`) · [등록](`btnTextStyles`) · "레이어에 바로 연결"(`tsLinkNow`) · [왼쪽 글자로 이름 채우기](`btnTsRowLabels`) · `#tsList` · `#tsStatus` · `tsLock`과 그 코드(`textStyleEditRow` · `readTextStyleRows` · `renderTextStyles` · `setTsStatus` · `tsSpecs` 등 타이포 카드 상태(만들기 화면 · 도구가 함께 쓰는 `tsSummary` · `DEFAULT_TS_FAMILY`는 남김) · 메인 `TEXT_STYLE_CANDIDATES`의 타이포 카드 갈래 — 만들기 화면 `makeTakes` 갈래는 그대로). `PAID_FIELDS`에서 `btnScanText` · `btnTextStyles`, `updateGates`의 `darkLock` · `tsLock`.
@@ -4091,6 +4092,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 다크 화면 — 요소 옮김 · `dark.prereqNoVars` 새 글 · `dark.gotoSelect` → 선택 탭 · 조용한 `GET_VARIABLES{reqId}` · 첫 읽기 실패 띠 [다시 시도] · 다시 읽기 실패 Toast · 결과 · 거절 · 오류 Toast · 옮기기 팝업 · OPS 도착 `goDark`
 - [ ] 텍스트 스타일 화면 — `READ_TEXT_STYLES` · `TEXT_STYLES_EXISTING` · 줄 짓기(T-P20 "있음" 끔) · 다시 짓는 때(T-P11) · 글꼴 · 체크(기본 끔) 기억 · 트리 줄 · 이름 고치기 · 잠금 순서 · 만드는 중 잠금 · 결과 Toast(`tools.tsDone`) · OPS 이름 "텍스트 스타일 만들기" · 도착 `goTs`
 - [ ] 플러그인 `createSemanticTextStyles(specs, {noVars})` — 변수 만들지 · 붙이지 · 떼지 않음 · `CREATE_TEXT_STYLES{noVars}` · 메시지 타입 · 단위 검사
-- [ ] 토큰 단계 삭제(T-D18) — 레일 · `#createCard` · 격자 정리 코드 · ⚙ 격자 칸(저장값은 유지) · `goToCreate` · `CREATE_TOKENS` · `CREATE_SEMANTICS` 도착 → 색 · 숨긴 Semantic 카드는 남김
+- [ ] 토큰 단계 삭제(T-D18) — 레일 · `#createCard` · 격자 정리 코드 · ⚙ 격자 칸 · `SET_SETTINGS` · `SETTINGS`의 `grid` · `make.more` · `op.create` · `err.scopeAction` 글 · `OP_STATUS.CREATE_TOKENS` → `colorStatus` · `goToCreate` · `CREATE_TOKENS` · `CREATE_SEMANTICS` 도착 → 색 · 숨긴 Semantic 카드는 남김
 - [ ] 걷어냄 — `tools.tempNote` · `pickFrom 'tools'` · `pickTool` · 테마 · 타이포 단계(칩 · 카드 · `MAKE_STEPS` · 토큰 [다음 →]) · 타이포 카드 코드 · `NAME_TEXT_STYLES_BY_ROW` · `lastTextSamples` · 메인 `DARK_MODE_RESULT` · `TEXT_STYLES_RESULT` 갈래 · `OP_STATUS` 넷 · OPS `SCAN_TEXT_STYLES` 항목 지움 · 안 쓰는 i18n 키
 - [ ] 깨지는 verify 고침 · 새 verify(두 화면 · 잠금 안내 · Toast · 미룸 · 다시 짓기) · design-system 행 · 4검사 · `dist/` · 실기 확인
