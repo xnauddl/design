@@ -4624,6 +4624,7 @@ const WAIT_LINK_IDS = [
   'btnRename', // RENAME_APPLY
   'btnMakeRun', // 만들기 화면 실행(§4.3)
   'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
+  'btnVarUnused', // 변수 탭 머리 줄 [안 쓰는 변수 찾기](ia-v4 §4.6 "변수 탭 머리 줄 — S-4")
 ];
 /** 연결 화면의 [n곳 연결] — 사유는 화면 상태 줄(#applyStatus). */
 const WAIT_CARD_IDS = ['btnApplyConfirm'];
@@ -6410,6 +6411,8 @@ function gridKey(ev: KeyboardEvent, el: HTMLElement): void {
 
 /* ---------- 클릭 연결(§4.7) ---------- */
 let applyVarReq = 0;
+/** 보낸 변수가 색인가 — 결과 문장의 "색이 / 값이 바뀌었어요"를 가른다(이름으로 다시 찾지 않는다 — §4.7 S-4). */
+let applyVarKind: ReturnType<typeof varKind> = 'other';
 /** 쓰기 작업 잠금 사유(§4.6 쓰기 잠금) — 없으면 null. */
 function writeLockReason(skipReq?: number): string | null {
   if (bindLinking) return t('bind.waitLink');
@@ -6422,13 +6425,16 @@ function applyVar(v: VarRow, target?: ApplyTarget): void {
   if (!curSel.count) { notify(t('status.noSelection'), 'warning'); return; }
   if (!target && varKind(v) === 'other') { notify(t('apply.otherKind'), 'warning'); return; }
   applyVarReq = ++bindReqSeq;
+  applyVarKind = varKind(v);
   send({ type: 'APPLY_VARIABLE', reqId: applyVarReq, id: v.id, ...(target ? { target } : {}) });
 }
 function onVariableApplied(msg: Extract<CodeToUi, { type: 'VARIABLE_APPLIED' }>): void {
   if (msg.reqId !== applyVarReq) return;
   const tip = Object.entries(msg.skipReasons).filter(([, n]) => n > 0).map(([k, n]) => `${t('apply.reason.' + k)} ${n}`).join(' · ');
   if (!msg.applied) { notify(t('apply.none', { name: msg.name }), 'warning', { tip }); return; }
-  notify(t('apply.done', { n: msg.applied, name: msg.name }) + (msg.skipped ? t('apply.skipped', { m: msg.skipped }) : '') + t('apply.undo'), msg.skipped ? 'warning' : 'success', { tip });
+  // 값이 바뀐 레이어가 있을 때만 덧붙인다(§4.7 "지정 결과 문장 — S-4") — 등급은 건너뜀만 본다.
+  const changed = (msg.changed ?? 0) > 0 ? t(applyVarKind === 'color' ? 'apply.changedColor' : 'apply.changedValue') : '';
+  notify(t('apply.done', { n: msg.applied, name: msg.name }) + changed + (msg.skipped ? t('apply.skipped', { m: msg.skipped }) : '') + t('apply.undo'), msg.skipped ? 'warning' : 'success', { tip });
 }
 
 /* ---------- 행 메뉴(§4.6 우클릭) ---------- */
@@ -9041,15 +9047,16 @@ function openMoreMenu(): void {
   const btn = $('btnVarMore');
   const r = btn.getBoundingClientRect();
   openMenu(r.left, r.bottom + 2, [
+    // 항목은 하나다(S-4 SC-D60) — "안 쓰는 변수 찾기"는 머리 줄 단추(#btnVarUnused)로 나갔다.
     { label: t('list.menuExport'), onSelect: () => openExportPopup(btn), focusElsewhere: true },
-    // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료 · 로컬 0개 · 쓰기 잠금
-    { label: t('unused.menu'), separatorBefore: true, disabled: !vmVars.length || !!writeLockReason(), note: !vmVars.length ? t('unused.noVars') : writeLockReason() ?? undefined, onSelect: () => openUnused(btn), focusElsewhere: true },
   ], btn);
 }
 /* ---------- 리스너 ---------- */
 // 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
 $('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
 $('btnVarMore').addEventListener('click', openMoreMenu);
+// 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료. 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
+$('btnVarUnused').addEventListener('click', () => openUnused($('btnVarUnused')));
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });
 $('varSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); clearSearch(); } });
 $('btnSearchClear').addEventListener('click', () => clearSearch(true));

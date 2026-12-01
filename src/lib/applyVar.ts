@@ -4,9 +4,12 @@
    "있다" — 기본 속성은 필드가 있으면(없는 단색 채움 · 선은 만든다), 다음 속성은 보이는 것이 이미 있을 때만.
    target("다른 곳에 연결")이 있으면 그 속성만 — 없으면 건너뛴다(다른 속성으로 가지 않는다).
    applied · skipped = 레이어 수. 사유 코드는 SKIP_REASONS.
+   changed = 값이 바뀐 레이어 수(§4.7 "지정 결과 문장 — S-4") — 자리마다 전 값(before) · 뒤 값(after)을 값 키로 견준다.
    ============================================================ */
 import { varKind, targetAllowed, nameWord, strokeDirOf, type ApplyTarget, type VarKind, APPLY_TARGETS } from './varKind';
 import { fillScopesFor } from './scopes';
+import { valueKeyOf } from './sameValue';
+import { rgbToHex } from './tokens';
 
 /**
  * 건너뜀 사유 코드.
@@ -27,6 +30,8 @@ export interface ApplyVarResult {
   applied: number;
   skipped: number;
   skipReasons: Record<string, number>;
+  /** 값이 바뀐 레이어 수(applied 가운데 — §4.7 "지정 결과 문장 — S-4"). */
+  changed: number;
 }
 
 type AnyNode = SceneNode & Record<string, unknown>;
@@ -36,6 +41,60 @@ interface Prop {
   scopeOk(scopes: readonly string[], node: SceneNode): boolean;
   check(node: SceneNode, create: boolean): SkipReason | null;
   run(node: SceneNode, v: Variable, create: boolean): Promise<SkipReason | null>;
+  /** 전 값 — run 전에 읽는다. 붙일 자리(필드)마다 하나. */
+  before(node: SceneNode): Prev[];
+  /** 뒤 값 — run 뒤에 읽는다. before와 같은 순서의 값 키(모르면 null). */
+  after(node: SceneNode, v: Variable): Promise<(string | null)[]>;
+}
+
+/**
+ * 한 자리의 전 값(§4.7 "지정 결과 문장 — S-4" 판정).
+ * 값 키(문자열) = 견줄 값, 'always' = 늘 바뀜(새로 만든 단색 · figma.mixed · px가 아닌 줄 높이 · 자간), null = 읽지 못함(세지 않는다).
+ */
+type Prev = string | 'always' | null;
+const ALWAYS = 'always' as const;
+
+/** 색 값 키 — hex + 투명도(소수 둘째 자리). 색이 아니면 null. */
+function colorKeyOf(c: unknown, alpha?: unknown): string | null {
+  const o = c as { r?: unknown; g?: unknown; b?: unknown; a?: unknown } | null;
+  if (!o || typeof o !== 'object' || typeof o.r !== 'number' || typeof o.g !== 'number' || typeof o.b !== 'number') return null;
+  const a = typeof alpha === 'number' ? alpha : typeof o.a === 'number' ? o.a : 1;
+  return valueKeyOf('color', rgbToHex({ r: o.r, g: o.g, b: o.b }), a);
+}
+const numKeyOf = (x: unknown): string | null => (typeof x === 'number' && Number.isFinite(x) ? valueKeyOf('num', x) : null);
+const isMixed = (x: unknown): boolean => typeof figma !== 'undefined' && x === figma.mixed;
+
+/** 색 속성의 뒤 값 — 그 레이어에서 변수가 풀리는 색(자리 하나). */
+async function colorAfter(node: SceneNode, v: Variable): Promise<(string | null)[]> {
+  return [colorKeyOf(await valueFor(v, node))];
+}
+/** 붙일 단색 페인트의 전 값 — 보이는 단색이 없으면(새로 만든다) 늘 바뀜. */
+function paintBefore(list: unknown): Prev[] {
+  if (!Array.isArray(list)) return [ALWAYS]; // figma.mixed(글자 구간마다 다른 채움) · 선 없음
+  const i = visibleSolidIdx(list);
+  if (i < 0) return [ALWAYS];
+  const p = list[i] as { color?: unknown; opacity?: unknown };
+  return [colorKeyOf(p.color, typeof p.opacity === 'number' ? p.opacity : 1)];
+}
+/** 숫자 필드의 전 값. */
+function fieldsBefore(node: SceneNode, fields: readonly string[]): Prev[] {
+  const n = node as AnyNode;
+  return fields.map((f) => (isMixed(n[f]) ? ALWAYS : numKeyOf(n[f])));
+}
+/** 숫자 필드의 뒤 값 — 붙인 직후 그 필드를 다시 읽은 값(단위 해석은 Figma). 다시 읽지 못할 때만 변수 값. */
+async function fieldsAfter(node: SceneNode, fields: readonly string[], v: Variable): Promise<(string | null)[]> {
+  const n = node as AnyNode;
+  let fallback: string | null | undefined;
+  const out: (string | null)[] = [];
+  for (const f of fields) {
+    const k = numKeyOf(n[f]);
+    if (k != null) out.push(k);
+    else {
+      if (fallback === undefined) fallback = numKeyOf(await valueFor(v, node));
+      out.push(fallback);
+    }
+  }
+  return out;
 }
 
 const allows = (scopes: readonly string[], need: readonly string[]): boolean => scopes.includes('ALL_SCOPES') || need.some((s) => scopes.includes(s));
@@ -93,6 +152,8 @@ function fillProp(textOnly: boolean): Prop {
       n.fills = arr;
       return null;
     },
+    before: (node) => paintBefore((node as AnyNode).fills),
+    after: colorAfter,
   };
 }
 
@@ -123,6 +184,8 @@ const strokeColorProp: Prop = {
     }
     return null;
   },
+  before: (node) => paintBefore((node as AnyNode).strokes),
+  after: colorAfter,
 };
 
 /** 그림자 색 — 보이는 그림자(맨 위)에만. 만들지 않는다. */
@@ -141,6 +204,12 @@ const shadowProp: Prop = {
     n.effects = effs;
     return null;
   },
+  before(node) {
+    const effs = (node as AnyNode).effects;
+    const i = shadowIdx(effs);
+    return [i >= 0 ? colorKeyOf(((effs as unknown[])[i] as { color?: unknown }).color) : null];
+  },
+  after: colorAfter,
 };
 function shadowIdx(list: unknown): number {
   if (!Array.isArray(list)) return -1;
@@ -171,6 +240,8 @@ function gapProp(fields: (node: SceneNode) => readonly string[]): Prop {
       bindFields(node, fields(node), v);
       return null;
     },
+    before: (node) => fieldsBefore(node, fields(node)),
+    after: (node, v) => fieldsAfter(node, fields(node), v),
   };
 }
 
@@ -184,6 +255,8 @@ function radiusProp(fields: readonly string[]): Prop {
       bindFields(node, fields, v);
       return null;
     },
+    before: (node) => fieldsBefore(node, fields),
+    after: (node, v) => fieldsAfter(node, fields, v),
   };
 }
 
@@ -207,6 +280,8 @@ function sizeProp(fields: readonly ('width' | 'height')[]): Prop {
       bindFields(node, fields, v);
       return null;
     },
+    before: (node) => fieldsBefore(node, fields),
+    after: (node, v) => fieldsAfter(node, fields, v),
   };
 }
 
@@ -222,6 +297,8 @@ function strokeWeightProp(field: string): Prop {
       bindFields(node, [field], v);
       return null;
     },
+    before: (node) => fieldsBefore(node, [field]),
+    after: (node, v) => fieldsAfter(node, [field], v),
   };
 }
 
@@ -232,6 +309,8 @@ const opacityProp: Prop = {
     bindFields(node, ['opacity'], v);
     return null;
   },
+  before: (node) => fieldsBefore(node, ['opacity']),
+  after: (node, v) => fieldsAfter(node, ['opacity'], v),
 };
 
 /* ---------- 글자 ---------- */
@@ -283,6 +362,26 @@ function textProp(field: string): Prop {
       }
       tn.setRangeBoundVariable(0, len, field as VariableBindableTextField, v);
       return null;
+    },
+    before(node) {
+      const n = node as AnyNode;
+      if (field === 'fontFamily') {
+        const fn = n.fontName as { family?: unknown } | undefined;
+        if (isMixed(fn)) return [ALWAYS];
+        return [fn && typeof fn.family === 'string' ? valueKeyOf('text', fn.family) : null];
+      }
+      const raw = n[field];
+      if (isMixed(raw)) return [ALWAYS];
+      if (field === 'fontSize') return [numKeyOf(raw)];
+      // 줄 높이 · 자간 — 단위가 px일 때만 값으로 견준다(bind.ts textValueEqual과 같은 기준). AUTO · %는 붙이면 px가 된다.
+      const u = raw as { unit?: unknown; value?: unknown } | undefined;
+      if (!u || typeof u !== 'object' || typeof u.unit !== 'string') return [null];
+      return [u.unit === 'PIXELS' ? numKeyOf(u.value) : ALWAYS];
+    },
+    // 글꼴 이름 · 글자 숫자 속성(setRangeBoundVariable)의 뒤 값은 그 레이어에서 변수가 풀리는 값이다.
+    async after(node, v) {
+      const val = await valueFor(v, node);
+      return [field === 'fontFamily' ? (typeof val === 'string' ? valueKeyOf('text', val) : null) : numKeyOf(val)];
     },
   };
 }
@@ -381,7 +480,29 @@ function propForTarget(kind: VarKind, target: ApplyTarget): Prop | null {
  * 부르는 쪽이 성공이면 commitUndo를 한 번 부른다.
  */
 export async function applyVariableToNodes(nodes: readonly SceneNode[], variable: Variable, target?: ApplyTarget): Promise<ApplyVarResult> {
-  const res: ApplyVarResult = { applied: 0, skipped: 0, skipReasons: {} };
+  const res: ApplyVarResult = { applied: 0, skipped: 0, skipReasons: {}, changed: 0 };
+  /** 속성 하나를 붙이고, 붙었으면 전 값 · 뒤 값을 견줘 바뀐 레이어를 센다(읽다 실패하면 세지 않는다 — 붙인 것은 그대로). */
+  const runProp = async (p: Prop, node: SceneNode, create: boolean): Promise<void> => {
+    let prev: Prev[] = [];
+    try {
+      prev = p.before(node);
+    } catch {
+      prev = [];
+    }
+    const r = await p.run(node, variable, create);
+    if (r) {
+      skip(r);
+      return;
+    }
+    res.applied++;
+    try {
+      const next = await p.after(node, variable);
+      // 필드 하나라도 다르면 바뀜. 전 값 · 뒤 값 가운데 하나라도 모르는 자리는 세지 않는다.
+      if (prev.some((b, i) => b != null && next[i] != null && (b === ALWAYS || b !== next[i]))) res.changed++;
+    } catch {
+      /* 모르면 말하지 않는다 */
+    }
+  };
   const skip = (r: SkipReason): void => {
     res.skipped++;
     res.skipReasons[r] = (res.skipReasons[r] ?? 0) + 1;
@@ -414,9 +535,7 @@ export async function applyVariableToNodes(nodes: readonly SceneNode[], variable
           skip('no-scope');
           continue;
         }
-        const r = await p.run(node, variable, true);
-        if (r) skip(r);
-        else res.applied++;
+        await runProp(p, node, true);
         continue;
       }
       const list = propsFor(kind, variable, node);
@@ -437,9 +556,7 @@ export async function applyVariableToNodes(nodes: readonly SceneNode[], variable
         skip(firstWhy ?? 'no-scope');
         continue;
       }
-      const r = await chosen.p.run(node, variable, chosen.create);
-      if (r) skip(r);
-      else res.applied++;
+      await runProp(chosen.p, node, chosen.create);
     } catch {
       skip('error');
     }

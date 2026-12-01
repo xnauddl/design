@@ -115,6 +115,8 @@ export const STRINGS: Record<string, string> = {
   'common.cancel': '취소',
   'v4.colEmpty': '이 컬렉션엔 변수가 없어요',
   'apply.done': '레이어 {n}개에 {name} 연결',
+  'apply.changedColor': ' · 색이 바뀌었어요',
+  'apply.changedValue': ' · 값이 바뀌었어요',
   'apply.skipped': ' · {m}개는 맞지 않아 건너뜀',
   'apply.undo': ' · ⌘Z로 되돌리기',
   'apply.none': '선택한 레이어에 {name}을 붙일 곳이 없어요',
@@ -793,8 +795,6 @@ export const STRINGS: Record<string, string> = {
   'textStyle.needSpecs': '먼저 ‘스캔’으로 스타일을 읽어 주세요',
   'textStyle.nameSplit': ' · 왼쪽 글자 {a} · KRDS 이름 {b}',
   // 안 쓰는 변수 찾기(docs/unused-vars.md)
-  'unused.menu': '안 쓰는 변수 찾기…',
-  'unused.noVars': '로컬 변수가 없어요',
   'unused.title': '안 쓰는 변수 찾기',
   'unused.titleN': '안 쓰는 변수 {n}개',
   'unused.loading': '페이지를 불러오는 중…',

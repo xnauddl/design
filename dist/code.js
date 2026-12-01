@@ -126,6 +126,8 @@
     "common.cancel": "\uCDE8\uC18C",
     "v4.colEmpty": "\uC774 \uCEEC\uB809\uC158\uC5D4 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "apply.done": "\uB808\uC774\uC5B4 {n}\uAC1C\uC5D0 {name} \uC5F0\uACB0",
+    "apply.changedColor": " \xB7 \uC0C9\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
+    "apply.changedValue": " \xB7 \uAC12\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
     "apply.skipped": " \xB7 {m}\uAC1C\uB294 \uB9DE\uC9C0 \uC54A\uC544 \uAC74\uB108\uB700",
     "apply.undo": " \xB7 \u2318Z\uB85C \uB418\uB3CC\uB9AC\uAE30",
     "apply.none": "\uC120\uD0DD\uD55C \uB808\uC774\uC5B4\uC5D0 {name}\uC744 \uBD99\uC77C \uACF3\uC774 \uC5C6\uC5B4\uC694",
@@ -810,8 +812,6 @@
     "textStyle.needSpecs": "\uBA3C\uC800 \u2018\uC2A4\uCE94\u2019\uC73C\uB85C \uC2A4\uD0C0\uC77C\uC744 \uC77D\uC5B4 \uC8FC\uC138\uC694",
     "textStyle.nameSplit": " \xB7 \uC67C\uCABD \uAE00\uC790 {a} \xB7 KRDS \uC774\uB984 {b}",
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
-    "unused.menu": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30\u2026",
-    "unused.noVars": "\uB85C\uCEEC \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "unused.title": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30",
     "unused.titleN": "\uC548 \uC4F0\uB294 \uBCC0\uC218 {n}\uAC1C",
     "unused.loading": "\uD398\uC774\uC9C0\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
@@ -7051,6 +7051,43 @@
   }
 
   // src/lib/applyVar.ts
+  var ALWAYS = "always";
+  function colorKeyOf(c, alpha) {
+    const o = c;
+    if (!o || typeof o !== "object" || typeof o.r !== "number" || typeof o.g !== "number" || typeof o.b !== "number") return null;
+    const a = typeof alpha === "number" ? alpha : typeof o.a === "number" ? o.a : 1;
+    return valueKeyOf("color", rgbToHex({ r: o.r, g: o.g, b: o.b }), a);
+  }
+  var numKeyOf = (x) => typeof x === "number" && Number.isFinite(x) ? valueKeyOf("num", x) : null;
+  var isMixed = (x) => typeof figma !== "undefined" && x === figma.mixed;
+  async function colorAfter(node, v) {
+    return [colorKeyOf(await valueFor(v, node))];
+  }
+  function paintBefore(list) {
+    if (!Array.isArray(list)) return [ALWAYS];
+    const i = visibleSolidIdx(list);
+    if (i < 0) return [ALWAYS];
+    const p = list[i];
+    return [colorKeyOf(p.color, typeof p.opacity === "number" ? p.opacity : 1)];
+  }
+  function fieldsBefore(node, fields) {
+    const n = node;
+    return fields.map((f) => isMixed(n[f]) ? ALWAYS : numKeyOf(n[f]));
+  }
+  async function fieldsAfter(node, fields, v) {
+    const n = node;
+    let fallback;
+    const out = [];
+    for (const f of fields) {
+      const k = numKeyOf(n[f]);
+      if (k != null) out.push(k);
+      else {
+        if (fallback === void 0) fallback = numKeyOf(await valueFor(v, node));
+        out.push(fallback);
+      }
+    }
+    return out;
+  }
   var allows = (scopes, need) => scopes.includes("ALL_SCOPES") || need.some((s) => scopes.includes(s));
   var visibleSolidIdx = (list) => {
     if (!Array.isArray(list)) return -1;
@@ -7097,7 +7134,9 @@
         else arr.push(figma.variables.setBoundVariableForPaint(newSolid(), "color", v));
         n.fills = arr;
         return null;
-      }
+      },
+      before: (node) => paintBefore(node.fills),
+      after: colorAfter
     };
   }
   var strokeColorProp = {
@@ -7124,7 +7163,9 @@
         }
       }
       return null;
-    }
+    },
+    before: (node) => paintBefore(node.strokes),
+    after: colorAfter
   };
   var shadowProp = {
     scopeOk: (scopes) => allows(scopes, ["EFFECT_COLOR"]),
@@ -7140,7 +7181,13 @@
       effs[i] = figma.variables.setBoundVariableForEffect(effs[i], "color", v);
       n.effects = effs;
       return null;
-    }
+    },
+    before(node) {
+      const effs = node.effects;
+      const i = shadowIdx(effs);
+      return [i >= 0 ? colorKeyOf(effs[i].color) : null];
+    },
+    after: colorAfter
   };
   function shadowIdx(list) {
     if (!Array.isArray(list)) return -1;
@@ -7165,7 +7212,9 @@
       async run(node, v) {
         bindFields(node, fields(node), v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, fields(node)),
+      after: (node, v) => fieldsAfter(node, fields(node), v)
     };
   }
   var CORNER_FIELD = { "top-left": "topLeftRadius", "top-right": "topRightRadius", "bottom-left": "bottomLeftRadius", "bottom-right": "bottomRightRadius" };
@@ -7177,7 +7226,9 @@
       async run(node, v) {
         bindFields(node, fields, v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, fields),
+      after: (node, v) => fieldsAfter(node, fields, v)
     };
   }
   function sizeProp(fields) {
@@ -7197,7 +7248,9 @@
         }
         bindFields(node, fields, v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, fields),
+      after: (node, v) => fieldsAfter(node, fields, v)
     };
   }
   var SIDE_WEIGHT = { top: "strokeTopWeight", right: "strokeRightWeight", bottom: "strokeBottomWeight", left: "strokeLeftWeight" };
@@ -7211,7 +7264,9 @@
       async run(node, v) {
         bindFields(node, [field], v);
         return null;
-      }
+      },
+      before: (node) => fieldsBefore(node, [field]),
+      after: (node, v) => fieldsAfter(node, [field], v)
     };
   }
   var opacityProp = {
@@ -7220,7 +7275,9 @@
     async run(node, v) {
       bindFields(node, ["opacity"], v);
       return null;
-    }
+    },
+    before: (node) => fieldsBefore(node, ["opacity"]),
+    after: (node, v) => fieldsAfter(node, ["opacity"], v)
   };
   var TEXT_FIELD_SCOPE = { fontSize: "FONT_SIZE", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING", fontFamily: "FONT_FAMILY" };
   async function valueFor(v, node) {
@@ -7267,6 +7324,25 @@
         }
         tn.setRangeBoundVariable(0, len, field, v);
         return null;
+      },
+      before(node) {
+        const n = node;
+        if (field === "fontFamily") {
+          const fn = n.fontName;
+          if (isMixed(fn)) return [ALWAYS];
+          return [fn && typeof fn.family === "string" ? valueKeyOf("text", fn.family) : null];
+        }
+        const raw = n[field];
+        if (isMixed(raw)) return [ALWAYS];
+        if (field === "fontSize") return [numKeyOf(raw)];
+        const u = raw;
+        if (!u || typeof u !== "object" || typeof u.unit !== "string") return [null];
+        return [u.unit === "PIXELS" ? numKeyOf(u.value) : ALWAYS];
+      },
+      // 글꼴 이름 · 글자 숫자 속성(setRangeBoundVariable)의 뒤 값은 그 레이어에서 변수가 풀리는 값이다.
+      async after(node, v) {
+        const val = await valueFor(v, node);
+        return [field === "fontFamily" ? typeof val === "string" ? valueKeyOf("text", val) : null : numKeyOf(val)];
       }
     };
   }
@@ -7363,7 +7439,26 @@
   }
   async function applyVariableToNodes(nodes, variable, target) {
     var _a;
-    const res = { applied: 0, skipped: 0, skipReasons: {} };
+    const res = { applied: 0, skipped: 0, skipReasons: {}, changed: 0 };
+    const runProp = async (p, node, create) => {
+      let prev = [];
+      try {
+        prev = p.before(node);
+      } catch (e) {
+        prev = [];
+      }
+      const r = await p.run(node, variable, create);
+      if (r) {
+        skip2(r);
+        return;
+      }
+      res.applied++;
+      try {
+        const next = await p.after(node, variable);
+        if (prev.some((b, i) => b != null && next[i] != null && (b === ALWAYS || b !== next[i]))) res.changed++;
+      } catch (e) {
+      }
+    };
     const skip2 = (r) => {
       var _a2;
       res.skipped++;
@@ -7396,9 +7491,7 @@
             skip2("no-scope");
             continue;
           }
-          const r2 = await p.run(node, variable, true);
-          if (r2) skip2(r2);
-          else res.applied++;
+          await runProp(p, node, true);
           continue;
         }
         const list = propsFor(kind, variable, node);
@@ -7419,9 +7512,7 @@
           skip2(firstWhy != null ? firstWhy : "no-scope");
           continue;
         }
-        const r = await chosen.p.run(node, variable, chosen.create);
-        if (r) skip2(r);
-        else res.applied++;
+        await runProp(chosen.p, node, chosen.create);
       } catch (e) {
         skip2("error");
       }
@@ -10031,7 +10122,7 @@
           }
           const r = await applyVariableToNodes(selection().slice(), v, msg.target);
           if (r.applied) commitUndo(figma);
-          post({ type: "VARIABLE_APPLIED", reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name });
+          post({ type: "VARIABLE_APPLIED", reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name, changed: r.changed });
           break;
         }
         case "CREATE_VARIABLE":

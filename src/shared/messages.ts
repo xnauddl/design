@@ -270,7 +270,7 @@ export type CodeToUi = (
   | { type: 'SELECTION_STATE'; count: number; scanned: number; bindable: number; capped: boolean; selfSelect?: boolean; firstName?: string; ids?: string[] } // selfSelect: 플러그인이 만든 선택 변경(미리보기 유지)
   | { type: 'VAR_TABLE'; collections: VarCollection[]; vars: VarRow[] }
   // 변수 고치기 응답 — applied: 바꾼 것('name' 또는 modeId), 순서대로. 변수 표는 따로 보내지 않는다(UI가 다시 읽는다).
-  | { type: 'VARIABLE_APPLIED'; reqId: number; applied: number; skipped: number; skipReasons: Record<string, number>; name: string } // applied · skipped = 레이어 수
+  | { type: 'VARIABLE_APPLIED'; reqId: number; applied: number; skipped: number; skipReasons: Record<string, number>; name: string; changed?: number } // applied · skipped = 레이어 수 · changed = 값이 바뀐 레이어 수(없으면 0 — ia-v4 §4.7 S-4)
   | { type: 'VARIABLE_CREATED'; reqId: number; id: string }
   | { type: 'VARIABLE_DUPLICATED'; reqId: number; newId: string }
   | { type: 'VARIABLE_DELETED'; reqId: number; id: string }
