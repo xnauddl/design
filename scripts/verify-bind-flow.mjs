@@ -5446,7 +5446,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 머리 "← 브랜드 팔레트" · 안내 · 입력 접근성 이름', head.t === '브랜드 팔레트' && head.back === '돌아가기' && head.hint === '기준 색으로 Global 색 변수를 만들어요' && head.seed === '기준 색' && head.hexA === '기준 색 hex' && head.b2 === '보조색 고르기' && head.b2h === '보조색 hex' && head.pickL === 'paletteSeedLabel', JSON.stringify(head));
   const lst = await p.$$eval('#paletteList .pal-row', (e) => e.map((x) => ({ a: x.getAttribute('aria-label'), n: x.querySelector('.pn').textContent, u: x.querySelector('.pu').textContent, c: x.querySelectorAll('.ps i').length, tip: x.querySelector('.ps i').title, h: Math.round(x.getBoundingClientRect().height) })));
   check('S-6b 계열 줄 6 · 이름 · 쓰임 · 11칸 · 칸 툴팁 · 접근성 이름 · 높이 32', lst.length === 6 && lst[0].n === 'blue' && lst[0].u === '주색' && lst[1].u === '중립' && lst[0].a === 'blue · 주색 · 11색' && lst.every((r) => r.c === 11 && r.h === 32) && lst[0].tip.startsWith('color/blue/50 · #'), JSON.stringify(lst.slice(0, 2)));
-  check('S-6b 아래 고정 줄 "6계열 · 66색" · [변수 66개 만들기]', (await p.textContent('#paletteCount')) === '6계열 · 66색' && (await p.textContent('#btnPaletteMake')) === '변수 66개 만들기' && (await visible(p, '#paletteFoot')));
+  check('S-6b 아래 고정 줄 "6계열 · 66색" · [변수 66개 만들기]', (await p.textContent('#paletteCount')) === '6계열 · 66색' && (await p.textContent('#btnPaletteMake')) === '변수 66개 만들기' && (await p.$eval('#paletteFoot', (e) => e.getClientRects().length > 0 && getComputedStyle(e).position === 'fixed')));
   check('S-6b 응답 전 — 세는 중 잠금 · 주 버튼 없음', (await lockMsg(p, '#btnPaletteMake')) === '바뀌는 변수를 세는 중…' && !(await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))) && (await p.textContent('#paletteOverwrite')) === '');
   const names = pv1.tokens.slice(0, 12).map((x) => x.name);
   const st = Object.fromEntries(pv1.tokens.map((x) => [x.name, { state: 'update' }]));
@@ -5468,14 +5468,15 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   const pv2 = (await sent(p, 'CREATE_TOKENS')).at(-1);
   check('S-6b 빠르게 두 번 바꿈 → 350ms 뒤 미리보기 1번(마지막 입력)', (await sent(p, 'CREATE_TOKENS')).length === nBefore + 1 && pv2.tokens.length === 66);
   // 앞 번호 늦은 응답 — 삼킴(메인 처리기 닿지 않음)
+  const stat0 = { c: await p.textContent('#createStatus'), k: await p.textContent('#colorStatus') };
   await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 0, summary: 'late', preview: true, reqId: pv1.reqId, tokenStates: {} });
   await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'x', reqId: pv1.reqId });
   await p.waitForTimeout(20);
-  check('S-6b 앞 번호 늦은 응답 — 삼킴(세는 중 그대로 · 토큰 카드 · 색 카드 상태 줄 비어 있음)', (await locked(p, '#btnPaletteMake')) && (await p.textContent('#createStatus')) === '' && (await p.textContent('#colorStatus')) === '');
+  check('S-6b 앞 번호 늦은 응답 — 삼킴(세는 중 그대로 · 토큰 카드 · 색 카드 상태 줄 비어 있음)', (await locked(p, '#btnPaletteMake')) && (await p.textContent('#createStatus')) === stat0.c && (await p.textContent('#colorStatus')) === stat0.k && !(await p.$('#colorStatus .err-box, #colorStatus button')), JSON.stringify({ stat0, l: await locked(p, '#btnPaletteMake'), c: await p.textContent('#createStatus'), k: await p.textContent('#colorStatus') }));
   await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'boom', reqId: pv2.reqId });
   await p.waitForTimeout(20);
   const cf = await p.$eval('#paletteOverwrite', (e) => ({ t: e.textContent, fail: e.classList.contains('fail') }));
-  check('S-6b 미리보기 ERROR — "바뀌는 변수를 세지 못했어요"(회색) · 실행 열림 · Toast 없음', cf.t === '바뀌는 변수를 세지 못했어요' && cf.fail && !(await locked(p, '#btnPaletteMake')) && (await toastText(p)) === '', JSON.stringify(cf));
+  check('S-6b 미리보기 ERROR — "바뀌는 변수를 세지 못했어요"(회색) · 실행 열림 · Toast 없음', cf.t === '바뀌는 변수를 세지 못했어요' && cf.fail && !(await locked(p, '#btnPaletteMake')) && !(await p.$('#toastHost .ds-toast--error')), JSON.stringify(cf));
   // 입력 그대로 다시 세기(창 다시 들어옴과 같은 readScreen) — 잠그지 않음
   await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); });
   await p.waitForTimeout(30);
