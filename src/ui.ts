@@ -2171,8 +2171,11 @@ let mkTsExisting: ExistingStyleSig[] = [];
 let mkTsFor: string | null = null;
 let mkScanReq = 0;
 let mkTsReading = false;
-/** 켠 텍스트 스타일 줄(sig — 포함 모음). 처음 보는 후보는 끔(ia-v4 §4.3 텍스트 스타일 탭 "기본 끔" · B.32). */
-const mkTsOn = new Set<string>(); // sig
+/**
+ * 텍스트 스타일 줄 켬의 ② 개별 사용자 선택(sig → 켬) — Text Style 탭의 줄 스위치 · "모두 켜기/끄기"만 쓴다.
+ * Global 탭 조작은 이 맵을 읽지도 쓰지도 않는다. 맵에 없는 줄은 ① Global 동기화(`mkTypoOn`)를 따른다(ia-v4 §4.3 B.61).
+ */
+const mkTsUser = new Map<string, boolean>();
 const mkTsNames = new Map<string, string>(); // sig → 고친 이름
 let mkEditSig: string | null = null;
 /** 이름을 고치는 동안 미룬 후보 응답 — 보낸 때의 기준 · reqId와 함께(풀 때 다시 대조 — ia-v4 §4.11a ② · B.46). */
@@ -2232,12 +2235,16 @@ const mkStatusOpt = (): { brandPick?: string; boundUses: Record<string, Record<s
 /** 값을 직접 고르기 — 화면에서 뽑은 색이면 브랜드 셈만(팔레트에서 온 색이면 없음). */
 const pickBrandOpt = (): { brandPick?: string } => (pickBrandPick ? { brandPick: pickBrandPick } : {});
 const mkTsName = (s: TextStyleSpec): string => mkTsNames.get(tsSig(s)) ?? s.name;
-const mkTsOnList = (): TextStyleSpec[] => (isPaid ? mkTs.filter((s) => mkTsOn.has(tsSig(s))) : []);
+/** ① Global 동기화 — 켠 Global 글자(Typography) 줄이 하나라도 있나. 저장하지 않고 늘 지금 Global 탭 상태로 계산한다. */
+const mkTypoOn = (): boolean => mkGlobalsOn().some((tk) => mkKind(tk) === 'text');
+/** 텍스트 스타일 줄이 켜졌나 — ② 개별 선택이 있으면 그 값, 없으면 ①. ③ 무료 제한은 `mkTsOnList` · 줄 그리기가 지킨다. */
+const mkTsIsOn = (sig: string): boolean => mkTsUser.get(sig) ?? mkTypoOn();
+const mkTsOnList = (): TextStyleSpec[] => (isPaid ? mkTs.filter((s) => mkTsIsOn(tsSig(s))) : []);
 const mkReady = (): boolean => !!baseline && mkFor === baseKey() && !mkReading && (!isPaid || (mkTsFor === baseKey() && !mkTsReading));
 
 /** 이름 겹침(§4.3 텍스트 스타일 묶음) — 'dup' 켠 줄끼리 · 'exists' 값이 다른 기존 스타일 이름. */
 function mkTsConflict(s: TextStyleSpec): 'dup' | 'exists' | null {
-  if (!mkTsOn.has(tsSig(s))) return null;
+  if (!mkTsIsOn(tsSig(s))) return null;
   const name = mkTsName(s);
   const sig = tsSig(s);
   if (mkTsOnList().some((o) => o !== s && mkTsName(o) === name)) return 'dup';
@@ -2416,8 +2423,8 @@ function onMakeScan(msg: Extract<CodeToUi, { type: 'TEXT_STYLE_CANDIDATES' }>, s
   mkTsDecimal = msg.decimalRows ?? [];
   mkTsExisting = msg.existing ?? [];
   const sigs = new Set(mkTs.map(tsSig));
-  // 지금 후보에 없는 sig만 지운다 — 남은 sig는 켠 채 이어받고 새 sig는 끔(B.32).
-  for (const k of Array.from(mkTsOn)) if (!sigs.has(k)) mkTsOn.delete(k);
+  // 지금 후보에 없는 sig의 개별 선택만 지운다 — 남은 sig는 선택을 이어받고, 새 sig · 다시 나타난 sig는 Global 동기화를 따른다(B.61).
+  for (const k of Array.from(mkTsUser.keys())) if (!sigs.has(k)) mkTsUser.delete(k);
   mkTsFor = baseKey();
   renderMakeScreen();
 }
@@ -2538,7 +2545,7 @@ function makeTreeItems(tab: MkTab): TreeItem[] {
       }
       const s = x;
       const sig = tsSig(s);
-      const on = mkTsOn.has(sig);
+      const on = mkTsIsOn(sig);
       // [Aa] "{n}곳" … [→ 스타일 이름 | 값 요약] ["있음"] … 스위치(TR-D14) — 이름 고치기 칸은 옅은 칸 자리
       const cells: HTMLElement[] = [trLeadAa(), mkTsPlaces(s.count)];
       if (mkEditSig === sig) cells.push(mkEditInput(s));
@@ -2552,7 +2559,7 @@ function makeTreeItems(tab: MkTab): TreeItem[] {
       if (s.boundStyleId) cells.push(mkTag(t('make.tagHas'), t('make.tsHasTip')));
       items.push({
         key: `t:${sig}`, indent: 8, off: !on, cells, onEdit: () => mkStartEdit(sig),
-        sw: { state: on, label: t('make.rowAria', { name: mkTsName(s) }), onToggle: () => { on ? mkTsOn.delete(sig) : mkTsOn.add(sig); renderMakeScreen(); } },
+        sw: { state: on, label: t('make.rowAria', { name: mkTsName(s) }), onToggle: () => { mkTsUser.set(sig, !on); renderMakeScreen(); } }, // 직접 바꾼 줄 = 개별 선택(Global 동기화가 덮지 않음)
       });
     }
   }
@@ -2913,7 +2920,8 @@ async function runMake(): Promise<void> {
         }
       } else if (id === 'textStyles') {
         const rid = mkNextReq();
-        const r = await wizardRequest({ type: 'CREATE_TEXT_STYLES', styles, reqId: rid, ...(link ? { applyTo: ids } : {}) }, ['TEXT_STYLES_RESULT'], rid);
+        // 결정 B(ia-v4 §4.3 B.61): 켠 Global 글자 줄이 없으면(Text Style만 직접 켬) 스타일은 값만 — 글자 변수를 만들지도 · 붙이지도 않는다.
+        const r = await wizardRequest({ type: 'CREATE_TEXT_STYLES', styles, reqId: rid, ...(link ? { applyTo: ids } : {}), ...(mkTypoOn() ? {} : { noVars: true }) }, ['TEXT_STYLES_RESULT'], rid);
         totals.styles = { s: r.created + r.updated, a: r.applied ?? 0, ...(r.missing.length ? { missing: r.missing } : {}) };
         mkMainsDone.push(...(r.mainsApplied ?? []));
         results.push({ id, mark: 'ok', text: t('wizard.seq.textStyles', { created: r.created, updated: r.updated }) + (r.applied ? t('wizard.seq.textStylesLinked', { a: r.applied }) : '') + (r.missing.length ? t('wizard.seq.textStylesMissing', { k: r.missing.length }) : ''), ...(r.missing.length ? { tip: r.missing.join('\n') } : {}) });
@@ -3032,7 +3040,7 @@ $('makeLicense').addEventListener('click', () => goToLicense());
 $('makeSemLic').addEventListener('click', () => goToLicense());
 /** 모두 켜기 · 끄기 — 고른 탭의 줄만(잠긴 줄은 그대로, §4.3 도구 줄). */
 function mkSetAll(on: boolean): void {
-  if (mkTab === 'ts') { if (on) for (const s of mkTs) mkTsOn.add(tsSig(s)); else mkTsOn.clear(); }
+  if (mkTab === 'ts') { for (const s of mkTs) mkTsUser.set(tsSig(s), on); } // Text Style 탭 모두 켜기/끄기 = 모든 줄을 개별 선택으로
   else { for (const tk of mkTokens) if (!mkLocked(tk)) mkSetOn(tk.name, on); mkPreviewSoon(); }
   renderMakeScreen();
 }

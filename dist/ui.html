@@ -7284,7 +7284,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mkTsFor = null;
   var mkScanReq = 0;
   var mkTsReading = false;
-  var mkTsOn = /* @__PURE__ */ new Set();
+  var mkTsUser = /* @__PURE__ */ new Map();
   var mkTsNames = /* @__PURE__ */ new Map();
   var mkEditSig = null;
   var mkTsPending = null;
@@ -7343,10 +7343,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     return (_a3 = mkTsNames.get(tsSig(s))) != null ? _a3 : s.name;
   };
-  var mkTsOnList = () => isPaid ? mkTs.filter((s) => mkTsOn.has(tsSig(s))) : [];
+  var mkTypoOn = () => mkGlobalsOn().some((tk) => mkKind(tk) === "text");
+  var mkTsIsOn = (sig) => {
+    var _a3;
+    return (_a3 = mkTsUser.get(sig)) != null ? _a3 : mkTypoOn();
+  };
+  var mkTsOnList = () => isPaid ? mkTs.filter((s) => mkTsIsOn(tsSig(s))) : [];
   var mkReady = () => !!baseline && mkFor === baseKey() && !mkReading && (!isPaid || mkTsFor === baseKey() && !mkTsReading);
   function mkTsConflict(s) {
-    if (!mkTsOn.has(tsSig(s))) return null;
+    if (!mkTsIsOn(tsSig(s))) return null;
     const name = mkTsName(s);
     const sig = tsSig(s);
     if (mkTsOnList().some((o) => o !== s && mkTsName(o) === name)) return "dup";
@@ -7557,7 +7562,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     mkTsDecimal = (_a3 = msg.decimalRows) != null ? _a3 : [];
     mkTsExisting = (_b = msg.existing) != null ? _b : [];
     const sigs = new Set(mkTs.map(tsSig));
-    for (const k of Array.from(mkTsOn)) if (!sigs.has(k)) mkTsOn.delete(k);
+    for (const k of Array.from(mkTsUser.keys())) if (!sigs.has(k)) mkTsUser.delete(k);
     mkTsFor = baseKey();
     renderMakeScreen();
   }
@@ -7686,7 +7691,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         }
         const s = x;
         const sig = tsSig(s);
-        const on = mkTsOn.has(sig);
+        const on = mkTsIsOn(sig);
         const cells = [trLeadAa(), mkTsPlaces(s.count)];
         if (mkEditSig === sig) cells.push(mkEditInput(s));
         else {
@@ -7709,9 +7714,10 @@ button.ds-tag { border: 0; cursor: pointer; }
           cells,
           onEdit: () => mkStartEdit(sig),
           sw: { state: on, label: t("make.rowAria", { name: mkTsName(s) }), onToggle: () => {
-            on ? mkTsOn.delete(sig) : mkTsOn.add(sig);
+            mkTsUser.set(sig, !on);
             renderMakeScreen();
           } }
+          // 직접 바꾼 줄 = 개별 선택(Global 동기화가 덮지 않음)
         });
       }
     }
@@ -8110,7 +8116,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           }
         } else if (id === "textStyles") {
           const rid = mkNextReq();
-          const r = await wizardRequest(__spreadValues({ type: "CREATE_TEXT_STYLES", styles, reqId: rid }, link ? { applyTo: ids } : {}), ["TEXT_STYLES_RESULT"], rid);
+          const r = await wizardRequest(__spreadValues(__spreadValues({ type: "CREATE_TEXT_STYLES", styles, reqId: rid }, link ? { applyTo: ids } : {}), mkTypoOn() ? {} : { noVars: true }), ["TEXT_STYLES_RESULT"], rid);
           totals.styles = __spreadValues({ s: r.created + r.updated, a: (_c = r.applied) != null ? _c : 0 }, r.missing.length ? { missing: r.missing } : {});
           mkMainsDone.push(...(_d = r.mainsApplied) != null ? _d : []);
           results.push(__spreadValues({ id, mark: "ok", text: t("wizard.seq.textStyles", { created: r.created, updated: r.updated }) + (r.applied ? t("wizard.seq.textStylesLinked", { a: r.applied }) : "") + (r.missing.length ? t("wizard.seq.textStylesMissing", { k: r.missing.length }) : "") }, r.missing.length ? { tip: r.missing.join("\n") } : {}));
@@ -8232,8 +8238,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   $("makeSemLic").addEventListener("click", () => goToLicense());
   function mkSetAll(on) {
     if (mkTab === "ts") {
-      if (on) for (const s of mkTs) mkTsOn.add(tsSig(s));
-      else mkTsOn.clear();
+      for (const s of mkTs) mkTsUser.set(tsSig(s), on);
     } else {
       for (const tk of mkTokens) if (!mkLocked(tk)) mkSetOn(tk.name, on);
       mkPreviewSoon();
