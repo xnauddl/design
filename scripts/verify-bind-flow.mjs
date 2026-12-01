@@ -652,7 +652,7 @@ const reenter = (p) => p.evaluate(() => {
 {
   const p = await open(560, null);
   check('10 처음 열면 선택 탭(v4 §2.1)', (await p.$eval('.tab-btn.active', (e) => e.id)) === 'tabbtn-select');
-  check('10 머리 = [선택 | 변수] + ⚙ + —', JSON.stringify(await p.$$eval('#tabBar .tab-btn', (e) => e.map((x) => x.textContent))) === JSON.stringify(['선택', '변수']) && (await visible(p, '#btnSettings')) && (await visible(p, '#btnMinimize')));
+  check('10 머리 = [선택 | 변수 | 도구] + ⚙ + —', JSON.stringify(await p.$$eval('#tabBar .tab-btn', (e) => e.map((x) => x.textContent))) === JSON.stringify(['선택', '변수', '도구']) && (await visible(p, '#btnSettings')) && (await visible(p, '#btnMinimize')));
   check('10 선택 표시줄 없음(탭 바 바로 아래가 탭 내용)', (await p.$('#selBarWrap')) === null);
   await recv(p, PREREQ);
   await recv(p, sel(0, 0));
@@ -2370,9 +2370,9 @@ const cardPrimaries = (p, card) => p.$$eval(`${card} button.primary`, (e) => e.f
   check('23 색 빈 상태 — [색 변수 만들기] 잠김 · #btnExtract.primary · 주 버튼 하나',
     (await locked(p, '#btnColorVars')) && JSON.stringify(await cardPrimaries(p, '#colorCard')) === JSON.stringify(['btnExtract']), JSON.stringify(await cardPrimaries(p, '#colorCard')));
   const ct0 = (await sent(p, 'CREATE_TOKENS')).length;
-  check('23 색 빈 상태 — 누르면 공통 상태 줄 사유 · CREATE_TOKENS 0', (await lockMsg(p, '#btnColorVars')) === '먼저 ‘선택에서 추출’이나 ‘팔레트 생성’으로 색을 모아 주세요' && (await sent(p, 'CREATE_TOKENS')).length === ct0);
+  check('23 색 빈 상태 — 누르면 공통 상태 줄 사유 · CREATE_TOKENS 0', (await lockMsg(p, '#btnColorVars')) === '먼저 ‘선택에서 추출’로 색을 모아 주세요' && (await sent(p, 'CREATE_TOKENS')).length === ct0);
   const hint = await p.$eval('#colorCard .hint[data-i18n="colorTidy.hint"]', (e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.5, text: e.textContent }));
-  check('23 안내 한 줄(높이 ≤ 한 줄)', hint.text === '색을 뽑거나 팔레트를 만든 뒤 Semantic을 정하고 변수로 만들어요' && hint.h <= hint.lh + 1, JSON.stringify(hint));
+  check('23 안내 한 줄(높이 ≤ 한 줄)', hint.text === '색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요' && hint.h <= hint.lh + 1, JSON.stringify(hint));
   // 토큰 단계 [미리보기]로만 추출 — 색 목록이 숨어 있으니 색 단계 [색 변수 만들기]는 여전히 잠김
   await p.click('[data-make-step="token"].step-chip');
   await p.waitForTimeout(40);
@@ -2398,19 +2398,10 @@ const cardPrimaries = (p, card) => p.$$eval(`${card} button.primary`, (e) => e.f
     !(await locked(p, '#btnColorVars')) && JSON.stringify(await cardPrimaries(p, '#colorCard')) === JSON.stringify(['btnColorVars']), JSON.stringify(await cardPrimaries(p, '#colorCard')));
   const sums = await p.$$eval('#colorTable .r-sum', (e) => e.map((x) => x.textContent));
   check('23 색 목록 요약 "Layer 6" · "×" 없음', sums[0] === '#2563EB · Layer 6' && sums.every((x) => !x.includes('×')), JSON.stringify(sums));
-  // 팔레트 띠
-  check('23 팔레트 띠 처음 숨김 · aria-expanded="false" · aria-controls', !(await visible(p, '#paletteBand')) && (await p.getAttribute('#btnPalette', 'aria-expanded')) === 'false' && (await p.getAttribute('#btnPalette', 'aria-controls')) === 'paletteBand');
-  await p.click('#btnPalette');
-  check('23 [팔레트 생성] 누르면 aria-expanded="true" · 띠 보임 · 포커스 단추 그대로', (await p.getAttribute('#btnPalette', 'aria-expanded')) === 'true' && (await visible(p, '#paletteBand')) && (await p.evaluate(() => document.activeElement?.id)) === 'btnPalette');
-  const band = await p.$eval('#paletteBand', (e) => { const s = getComputedStyle(e); return { bg: s.backgroundColor, bw: s.borderTopWidth, hex: getComputedStyle(document.getElementById('brandHex')).backgroundColor, tip: document.getElementById('harmonyLabel').title }; });
-  check('23 띠 = 옅은 배경(--surface-2) · 테두리 0 · 입력 칸은 흰 바탕 · 하모니 label 툴팁', band.bg === 'rgb(245, 245, 245)' && band.bw === '0px' && band.hex === 'rgb(255, 255, 255)' && band.tip === '보조색을 켜면 고를 수 있어요', JSON.stringify(band));
-  const badBand = await nestedCards(p);
-  check('23 카드 안 카드 0 — 팔레트 띠를 연 색 단계', badBand.length === 0, badBand.join(' · '));
-  await p.click('#btnPaletteRun');
-  await p.waitForTimeout(80);
-  check('23 [팔레트 만들기] → 색 목록 · 띠는 열린 채 · [팔레트 만들기]는 보조', (await p.$$eval('#colorTable .r-card', (e) => e.length)) > 10 && (await visible(p, '#paletteBand')) && !(await p.$eval('#btnPaletteRun', (e) => e.classList.contains('primary'))));
-  await p.click('#btnPalette');
-  check('23 띠를 접어도 #selInfo가 보임("선택 1개 · 색 2 · 그 외 2")', !(await visible(p, '#paletteBand')) && (await visible(p, '#selInfo')) && (await p.textContent('#selInfo')) === '선택 1개 · 색 2 · 그 외 2', await p.textContent('#selInfo'));
+  // 팔레트 띠는 도구 탭으로 옮겼다(ia-v4 §4.11a "S-6b" ④)
+  check('23 색 카드에 [팔레트 생성] · 팔레트 띠 없음(S-6b)', !(await p.$('#btnPalette')) && !(await p.$('#paletteBand')) && !(await p.$('#btnPaletteRun')));
+  const badColor = await nestedCards(p);
+  check('23 카드 안 카드 0 — 색 단계', badColor.length === 0, badColor.join(' · '));
   await p.close();
 }
 {
@@ -2661,7 +2652,7 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   const ex = (await sent(p, 'EXTRACT')).at(-1);
   await recv(p, { type: 'EXTRACT_RESULT', warnings: [], selection: 1, tokens: [{ name: 'color/101828', category: 'color', value: '#101828', sources: ['fills'], count: 3 }, { name: 'spacing/8', category: 'gap', value: 8, sources: ['itemSpacing'], count: 2 }], ...(ex?.reqId ? { reqId: ex.reqId } : {}) });
   await p.waitForTimeout(60);
-  check('24 무료 색 — [색 변수 만들기] 열림 · 주 버튼 · 🔒 없음 · [팔레트 생성] 잠금 없음(브랜드 팔레트 무료)', !(await locked(p, '#btnColorVars')) && (await p.$eval('#btnColorVars', (b) => b.classList.contains('primary'))) && (await p.textContent('#paletteBtnLock')) === '' && !(await locked(p, '#btnPalette')));
+  check('24 무료 색 — [색 변수 만들기] 열림 · 주 버튼 · 🔒 없음', !(await locked(p, '#btnColorVars')) && (await p.$eval('#btnColorVars', (b) => b.classList.contains('primary'))));
   const rl = await p.$eval('#colorTable select.r-role', (s) => ({ dis: s.getAttribute('aria-disabled'), tip: s.title, lk: s.previousElementSibling?.textContent }));
   check('24 무료 색 — 줄의 Semantic 고르개 유료 잠금(왼쪽 🔒 · 사유 "Semantic 변수는 유료예요")', rl.dis === 'true' && rl.tip === 'Semantic 변수는 유료예요' && rl.lk === '🔒', JSON.stringify(rl));
   await p.click('#colorTable select.r-role', { force: true });
@@ -3007,25 +2998,20 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
 }
 
 {
-  // 28e 브랜드 팔레트 무료(ia-v4 §4.3a · A.18 4) — 무료에서 [팔레트 생성] · [팔레트 만들기] 열림, [색 변수 만들기]는 Global만
-  const p = await open(560, 'select');
+  // 28e 브랜드 팔레트 무료(ia-v4 §4.3a · A.18 4 → S-6b 도구 탭) — 무료에서 열림 · Global만(globalOnly · replacePalette) · CREATE_SEMANTICS 없음
+  const p = await open(560, 'tools');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
   await recv(p, PREREQ);
-  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['k1'] });
-  await goSub(p, 'pick');
+  await p.click('#toolList [data-tool="palette"]');
   await p.waitForTimeout(40);
-  check('28e 무료 — [팔레트 생성] · [팔레트 만들기] aria-disabled 없음 · 🔒 빈 글',
-    (await p.getAttribute('#btnPalette', 'aria-disabled')) !== 'true' && (await p.getAttribute('#btnPaletteRun', 'aria-disabled')) !== 'true' && (await p.textContent('#paletteBtnLock')) === '');
-  await p.click('#btnPalette');
-  check('28e [팔레트 생성] → 띠 열림', await visible(p, '#paletteBand'));
-  await p.click('#btnPaletteRun');
-  await p.waitForTimeout(80);
-  check('28e [팔레트 만들기] → 색 목록', (await p.$$eval('#colorTable .r-card', (e) => e.length)) > 10);
-  await p.click('#btnColorVars');
+  const pv = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  await recv(p, { type: 'CREATE_RESULT', created: 66, updated: 0, summary: '', preview: true, reqId: pv.reqId, tokenStates: {} });
+  await p.waitForTimeout(30);
+  check('28e 무료 — [변수 66개 만들기] 유료 잠금 없음 · 주 버튼', (await p.getAttribute('#btnPaletteMake', 'data-lock')) === null && (await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))));
+  await p.click('#btnPaletteMake');
   const cr = (await sent(p, 'CREATE_TOKENS')).at(-1);
-  check('28e [색 변수 만들기] → CREATE_TOKENS{globalOnly · replacePalette}', cr?.globalOnly === true && cr.replacePalette === true && !cr.preview, JSON.stringify(cr && { g: cr.globalOnly, r: cr.replacePalette }));
-  await recv(p, { type: 'CREATE_RESULT', created: 10, updated: 0, summary: 'Global 10개', roles: 0 });
+  check('28e 만들기 → CREATE_TOKENS{globalOnly · replacePalette}', cr?.globalOnly === true && cr.replacePalette === true && !cr.preview, JSON.stringify(cr && { g: cr.globalOnly, r: cr.replacePalette }));
+  await recv(p, { type: 'CREATE_RESULT', created: 66, updated: 0, changedCount: 0, summary: 'Global 66개', roles: 0, reqId: cr.reqId });
   await p.waitForTimeout(40);
   check('28e 그 뒤 CREATE_SEMANTICS 없음', (await sent(p, 'CREATE_SEMANTICS')).length === 0);
   await p.close();
@@ -5460,6 +5446,172 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('#btnCreateVar');
   await p.waitForTimeout(40);
   check('VF-D35 새 변수 팝업 — 탭 줄 없음', !!(await p.$('.modal')) && !(await p.$('.modal [role="tablist"]')));
+  await p.close();
+}
+{
+  // S-6b 도구 탭 · 도구 목록 · 브랜드 팔레트(ia-v4 §4.11a "S-6b" · B.56)
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.waitForTimeout(40);
+  const tabs = await p.$$eval('.tab-list [role="tab"]', (e) => e.map((x) => x.textContent));
+  check('S-6b 탭 줄 [선택 | 변수 | 도구]', JSON.stringify(tabs) === JSON.stringify(['선택', '변수', '도구']), JSON.stringify(tabs));
+  await p.focus('#tabbtn-variables');
+  await p.keyboard.press('ArrowRight');
+  check('S-6b → 키로 도구 탭 · 고름 · 포커스', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await p.evaluate(() => document.activeElement?.id)) === 'tabbtn-tools' && (await visible(p, '#tab-tools')));
+  await p.keyboard.press('ArrowRight');
+  check('S-6b 끝에서 → 처음(선택)으로 돈다', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true');
+  await p.click('#tabbtn-tools');
+  const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
+  check('S-6b 목록 세 줄 · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
+    rows.length === 3 && rows[0].a === '브랜드 팔레트 · 기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요' && rows[1].a === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요 · 유료' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
+  check('S-6b 안내 · 임시 알림 글', (await p.textContent('#toolList .tools-intro')) === '레이어를 선택하지 않아도 파일에 바로 만들어요' && (await p.textContent('#toolList .tools-temp')) === "다크 모드 · 텍스트 스타일은 지금 '값을 직접 고르기'에서 만들어요");
+  const badList = await nestedCards(p);
+  check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(20);
+  check('S-6b 유료가 되면 🔒 지움 · 접근성 이름에서 " · 유료" 빠짐', (await p.$$eval('#toolList .tool-lock', (e) => e.every((x) => x.textContent === ''))) && (await p.getAttribute('#toolList [data-tool="dark"]', 'aria-label')) === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요');
+  // 다크 줄 → 값을 직접 고르기 테마 단계 · ←는 도구 목록 그 줄
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(40);
+  check('S-6b 다크 줄 → 선택 탭 값을 직접 고르기 테마 단계(임시)', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true' && (await visible(p, '#varMake')) && (await visible(p, '#darkCard')));
+  await p.click('#btnSubBack');
+  await p.waitForTimeout(40);
+  check('S-6b ← → 도구 목록 · 포커스 다크 줄', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'dark' && (await visible(p, '#toolList')));
+  await p.click('#toolList [data-tool="ts"]');
+  await p.waitForTimeout(40);
+  await p.focus('#tsLinkNow');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(40);
+  check('S-6b 텍스트 스타일 줄 → 타이포 단계 · Esc → 도구 목록 · 포커스 텍스트 스타일 줄', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'ts');
+  // 팔레트 화면
+  const n0 = (await sent(p, 'CREATE_TOKENS')).length;
+  await p.click('#toolList [data-tool="palette"]');
+  await p.waitForTimeout(40);
+  const pv1 = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  check('S-6b 팔레트 들어가면 조용한 미리보기 1번(globalOnly · preview · 66토큰) · 포커스 기준 색 피커', (await sent(p, 'CREATE_TOKENS')).length === n0 + 1 && pv1.preview === true && pv1.globalOnly === true && !pv1.replacePalette && pv1.tokens.length === 66 && (await p.evaluate(() => document.activeElement?.id)) === 'brand', JSON.stringify({ n: pv1?.tokens?.length }));
+  const head = await p.evaluate(() => ({ t: document.querySelector('#toolHead .sub-title')?.textContent, back: document.getElementById('btnToolBack')?.getAttribute('aria-label'), hint: document.querySelector('#toolPalette .pal-hint')?.textContent, seed: document.getElementById('paletteSeedLabel')?.textContent, hexA: document.getElementById('brandHex').getAttribute('aria-label'), b2: document.getElementById('brand2').getAttribute('aria-label'), b2h: document.getElementById('brand2Hex').getAttribute('aria-label'), pickL: document.getElementById('brand').getAttribute('aria-labelledby') }));
+  check('S-6b 머리 "← 브랜드 팔레트" · 안내 · 입력 접근성 이름', head.t === '브랜드 팔레트' && head.back === '돌아가기' && head.hint === '기준 색으로 Global 색 변수를 만들어요' && head.seed === '기준 색' && head.hexA === '기준 색 hex' && head.b2 === '보조색 고르기' && head.b2h === '보조색 hex' && head.pickL === 'paletteSeedLabel', JSON.stringify(head));
+  const lst = await p.$$eval('#paletteList .pal-row', (e) => e.map((x) => ({ a: x.getAttribute('aria-label'), n: x.querySelector('.pn').textContent, u: x.querySelector('.pu').textContent, c: x.querySelectorAll('.ps i').length, tip: x.querySelector('.ps i').title, h: Math.round(x.getBoundingClientRect().height) })));
+  check('S-6b 계열 줄 6 · 이름 · 쓰임 · 11칸 · 칸 툴팁 · 접근성 이름 · 높이 32', lst.length === 6 && lst[0].n === 'blue' && lst[0].u === '주색' && lst[1].u === '중립' && lst[0].a === 'blue · 주색 · 11색' && lst.every((r) => r.c === 11 && r.h === 32) && lst[0].tip.startsWith('color/blue/50 · #'), JSON.stringify(lst.slice(0, 2)));
+  check('S-6b 아래 고정 줄 "6계열 · 66색" · [변수 66개 만들기]', (await p.textContent('#paletteCount')) === '6계열 · 66색' && (await p.textContent('#btnPaletteMake')) === '변수 66개 만들기' && (await p.$eval('#paletteFoot', (e) => e.getClientRects().length > 0 && getComputedStyle(e).position === 'fixed')));
+  check('S-6b 응답 전 — 세는 중 잠금 · 주 버튼 없음', (await lockMsg(p, '#btnPaletteMake')) === '바뀌는 변수를 세는 중…' && !(await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))) && (await p.textContent('#paletteOverwrite')) === '');
+  const names = pv1.tokens.slice(0, 12).map((x) => x.name);
+  const st = Object.fromEntries(pv1.tokens.map((x) => [x.name, { state: 'update' }]));
+  for (const nm of names) st[nm] = { state: 'update', valueDiffers: true };
+  await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pv1.reqId, tokenStates: st });
+  await p.waitForTimeout(30);
+  const ov = await p.$eval('#paletteOverwrite', (e) => ({ t: e.textContent, tip: e.title, c: getComputedStyle(e).color }));
+  check('S-6b 바뀌는 값 12개 — "기존 변수 12개의 값이 바뀌어요" · 툴팁 앞 10개 + " 외 2개" · 실행 열림 · 주 버튼 · aria-describedby',
+    ov.t === '기존 변수 12개의 값이 바뀌어요' && ov.tip.split('\n').length === 10 && ov.tip.endsWith(' 외 2개') && !(await locked(p, '#btnPaletteMake')) && (await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))) && (await p.getAttribute('#btnPaletteMake', 'aria-describedby')) === 'paletteOverwrite', JSON.stringify(ov));
+  check('S-6b 팔레트 미리보기는 값을 직접 고르기 토큰 카드에 닿지 않음', (await p.textContent('#createStatus')) === '' && !(await visible(p, '#btnCreateApply')));
+  // 입력 바꿈 → 350ms 뒤 한 번 · 그 사이 세는 중 잠금
+  await p.check('#incStatus').catch(() => {});
+  await p.click('#incStatus');
+  await p.waitForTimeout(20);
+  check('S-6b 입력 바꿈 — 바로 다시 그림(4계열) · 세는 중 잠금 · 알림 비움', (await p.$$eval('#paletteList .pal-row', (e) => e.length)) === 2 && (await locked(p, '#btnPaletteMake')) && (await p.textContent('#paletteOverwrite')) === '');
+  const nBefore = (await sent(p, 'CREATE_TOKENS')).length;
+  await p.click('#incStatus');
+  await p.waitForTimeout(450);
+  const pv2 = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  check('S-6b 빠르게 두 번 바꿈 → 350ms 뒤 미리보기 1번(마지막 입력)', (await sent(p, 'CREATE_TOKENS')).length === nBefore + 1 && pv2.tokens.length === 66);
+  // 두 번 바꿔 처음 입력으로 돌아옴 — 입력 키가 센 키와 같아 잠그지 않음 · 앞 알림 그대로
+  check('S-6b 처음 입력으로 돌아옴 — 잠그지 않음 · 앞 알림(12개) 그대로', !(await locked(p, '#btnPaletteMake')) && (await p.textContent('#paletteOverwrite')) === '기존 변수 12개의 값이 바뀌어요');
+  // 앞 번호 늦은 응답 — 삼킴(메인 처리기 닿지 않음): pv2에 답하기 전에 다시 세기(pv2b)를 보낸 뒤 pv2가 늦게 옴
+  await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); });
+  await p.waitForTimeout(30);
+  const pv2b = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); });
+  await p.waitForTimeout(30);
+  const pv2c = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  const stat0 = { c: await p.textContent('#createStatus'), k: await p.textContent('#colorStatus') };
+  await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 0, summary: 'late', preview: true, reqId: pv2.reqId, tokenStates: {} });
+  await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'x', reqId: pv2b.reqId });
+  await p.waitForTimeout(20);
+  check('S-6b 앞 번호 늦은 응답(결과 · ERROR) — 삼킴(알림 그대로 · 토큰 카드 · 색 카드 상태 줄 그대로)', pv2c.reqId !== pv2b.reqId && (await p.textContent('#paletteOverwrite')) === '기존 변수 12개의 값이 바뀌어요' && (await p.textContent('#createStatus')) === stat0.c && (await p.textContent('#colorStatus')) === stat0.k, JSON.stringify({ stat0, c: await p.textContent('#createStatus'), o: await p.textContent('#paletteOverwrite') }));
+  await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'boom', reqId: pv2c.reqId });
+  await p.waitForTimeout(20);
+  const cf = await p.$eval('#paletteOverwrite', (e) => ({ t: e.textContent, fail: e.classList.contains('fail') }));
+  check('S-6b 미리보기 ERROR — "바뀌는 변수를 세지 못했어요"(회색) · 실행 열림 · Toast 없음', cf.t === '바뀌는 변수를 세지 못했어요' && cf.fail && !(await locked(p, '#btnPaletteMake')) && !(await p.$('#toastHost .ds-toast--error')), JSON.stringify(cf));
+  // 입력 그대로 다시 세기(창 다시 들어옴과 같은 readScreen) — 잠그지 않음
+  await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); });
+  await p.waitForTimeout(30);
+  const pv3 = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  check('S-6b 탭을 오갔다 들어옴 — 다시 세기는 보내지만 잠그지 않음 · 앞 알림 그대로 · 팔레트 화면 그대로', pv3.reqId !== pv2c.reqId && !(await locked(p, '#btnPaletteMake')) && (await p.textContent('#paletteOverwrite')) === '바뀌는 변수를 세지 못했어요' && (await visible(p, '#toolPalette')));
+  await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pv3.reqId, tokenStates: {} });
+  await p.waitForTimeout(20);
+  check('S-6b 바뀌는 값 0 — 알림 없음', (await p.textContent('#paletteOverwrite')) === '');
+  // hex 틀림 — 목록 그대로 · 경고 줄 · 전제 잠금 · 다른 입력 바꿔도 다시 그리지 않음 · 미리보기 없음
+  const nHex = (await sent(p, 'CREATE_TOKENS')).length;
+  await p.fill('#brandHex', '#3366f');
+  await p.waitForTimeout(20);
+  await p.click('#incNeutral');
+  await p.waitForTimeout(400);
+  const note = await p.$eval('#paletteNote', (e) => ({ h: e.hidden, t: e.textContent, c: getComputedStyle(e).color }));
+  check('S-6b hex 틀림 — 경고 줄 · 목록 6줄 그대로(중립을 꺼도) · 잠금 사유 = 경고 글 · 주 버튼 없음 · 미리보기 안 보냄',
+    !note.h && note.t === '브랜드색을 #RRGGBB 형식으로 입력하세요.' && (await p.$$eval('#paletteList .pal-row', (e) => e.length)) === 6 && (await lockMsg(p, '#btnPaletteMake')) === '브랜드색을 #RRGGBB 형식으로 입력하세요.' && !(await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))) && (await sent(p, 'CREATE_TOKENS')).length === nHex, JSON.stringify(note));
+  await p.click('#incNeutral');
+  await p.fill('#brandHex', '#3366ff');
+  await p.waitForTimeout(400);
+  check('S-6b hex를 처음 값으로 고침 — 같은 입력 키라 잠그지 않음 · 경고 줄 숨김', !(await locked(p, '#btnPaletteMake')) && (await p.$eval('#paletteNote', (e) => e.hidden)));
+  // 만들기 · 쓰기 중 미룸 · 결과 Toast
+  await p.click('#btnPaletteMake');
+  const mk = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  check('S-6b 만들기 → CREATE_TOKENS{replacePalette · globalOnly}(미리보기 아님)', mk.replacePalette === true && mk.globalOnly === true && !mk.preview && mk.tokens.length === 66);
+  check('S-6b 만드는 중 — 실행 버튼 쓰기 잠금 "브랜드 팔레트 작업이 끝나면 다시 해 주세요" · 주 버튼 그대로', (await lockMsg(p, '#btnPaletteMake')) === '브랜드 팔레트 작업이 끝나면 다시 해 주세요' && (await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))));
+  const nMid = (await sent(p, 'CREATE_TOKENS')).length;
+  await p.click('#incStatus');
+  await p.waitForTimeout(450);
+  check('S-6b 만드는 중 입력 바꿈 — 다시 그림 · 미리보기 미룸(안 보냄)', (await p.$$eval('#paletteList .pal-row', (e) => e.length)) === 2 && (await sent(p, 'CREATE_TOKENS')).length === nMid);
+  await recv(p, { type: 'CREATE_RESULT', created: 62, updated: 4, changedCount: 4, summary: 'Global 66개 (생성 62 / 갱신 4)', roles: 0, reqId: mk.reqId });
+  await p.waitForTimeout(40);
+  const after = (await sent(p, 'CREATE_TOKENS')).slice(nMid);
+  check('S-6b 다 됨 — success Toast "브랜드 팔레트를 만들었어요 · 새로 62개 · 값 바뀜 4개" · CREATE_SEMANTICS 없음 · 미룬 미리보기 보냄(지금 입력)',
+    (await toastText(p)) === '브랜드 팔레트를 만들었어요 · 새로 62개 · 값 바뀜 4개' && (await p.$eval('#toastHost .ds-toast', (e) => e.classList.contains('ds-toast--success'))) && (await sent(p, 'CREATE_SEMANTICS')).length === 0 && after.length >= 1 && after.every((m) => m.preview) && after.at(-1).tokens.length === 22, `${await toastText(p)} · ${after.length}`);
+  check('S-6b 다 됨 — 화면 그대로(입력 값 유지 — T-D11)', (await visible(p, '#toolPalette')) && !(await p.$eval('#incStatus', (e) => e.checked)));
+  const pvA = after.at(-1);
+  await recv(p, { type: 'CREATE_RESULT', created: 22, updated: 0, summary: '', preview: true, reqId: pvA.reqId, tokenStates: {} });
+  await p.waitForTimeout(20);
+  await p.click('#btnPaletteMake');
+  const mk2 = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  await recv(p, { type: 'CREATE_RESULT', created: 20, updated: 2, changedCount: 0, skippedManual: 2, summary: '', roles: 0, reqId: mk2.reqId });
+  await p.waitForTimeout(30);
+  check('S-6b 직접 만든 변수 건너뜀 — warning Toast · " · 직접 만든 변수라 건너뜀 2"', (await toastText(p)) === '브랜드 팔레트를 만들었어요 · 새로 20개 · 값 바뀜 0개 · 직접 만든 변수라 건너뜀 2' && (await p.$eval('#toastHost .ds-toast', (e) => e.classList.contains('ds-toast--warning'))), await toastText(p));
+  await p.waitForTimeout(20);
+  const pvB = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 22, summary: '', preview: true, reqId: pvB.reqId, tokenStates: {} });
+  await p.waitForTimeout(20);
+  await p.click('#btnPaletteMake');
+  const mk3 = (await sent(p, 'CREATE_TOKENS')).at(-1);
+  await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'network timeout', reqId: mk3.reqId });
+  await p.waitForTimeout(30);
+  check('S-6b 만들기 실패 — error Toast · 색 카드 상태 줄에 오류 상자 없음', (await p.$eval('#toastHost .ds-toast', (e) => e.classList.contains('ds-toast--error'))) && (await p.textContent('#colorStatus')) === '');
+  if (await toastActShown(p)) {
+    const nR = (await sent(p, 'CREATE_TOKENS')).length;
+    await p.click('#toastHost .ds-toast__action');
+    const rr = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    check('S-6b [다시 시도] → 같은 만들기를 새 reqId로', (await sent(p, 'CREATE_TOKENS')).length === nR + 1 && rr.replacePalette === true && !rr.preview && rr.reqId !== mk3.reqId);
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 22, changedCount: 0, summary: '', roles: 0, reqId: rr.reqId });
+    await p.waitForTimeout(30);
+  }
+  // ← · Esc
+  await p.focus('#brandHex');
+  await p.keyboard.press('Escape');
+  check('S-6b hex 칸 Esc — 그대로(글자 칸)', await visible(p, '#toolPalette'));
+  await p.focus('#incNeutral');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(20);
+  check('S-6b 체크박스 Esc → 도구 목록 · 포커스 브랜드 팔레트 줄', (await visible(p, '#toolList')) && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'palette');
+  await p.click('#toolList [data-tool="palette"]');
+  await p.waitForTimeout(20);
+  check('S-6b 다시 들어오면 입력 값 그대로(T-P6)', !(await p.$eval('#incStatus', (e) => e.checked)) && (await p.$$eval('#paletteList .pal-row', (e) => e.length)) === 2);
+  // ⚙ 설정 → ← 도구 탭 팔레트
+  await p.click('#btnSettings');
+  await p.click('#btnSettingsBack');
+  await p.waitForTimeout(20);
+  check('S-6b ⚙ → ← 도구 탭 팔레트 화면으로', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await visible(p, '#toolPalette')));
+  const badPal = await nestedCards(p);
+  check('S-6b 카드 안 카드 0 — 팔레트 화면', badPal.length === 0, badPal.join(' · '));
   await p.close();
 }
 await browser.close();

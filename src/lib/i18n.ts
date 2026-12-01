@@ -23,13 +23,12 @@ export const STRINGS: Record<string, string> = {
   // 팔레트
   'palette.invalidHex': '브랜드색을 #RRGGBB 형식으로 입력하세요.',
   'palette.invalidHex2': '보조색을 #RRGGBB 형식으로 입력하세요.',
-  'palette.summary': '{count}계열 · {tokens}색 생성',
 
   // 추출 / 토큰 생성
   'create.preview': '미리보기 — {summary} · ‘적용’으로 반영',
   'create.colorsDone': '색 변수 {count}개 이미 생성됨 · 여기선 색 외만',
   'color.summary': '색 {count}개 · Semantic 지정 {roles} · 변수화 대기',
-  'color.needColors': '먼저 ‘선택에서 추출’이나 ‘팔레트 생성’으로 색을 모아 주세요',
+  'color.needColors': '먼저 ‘선택에서 추출’로 색을 모아 주세요',
   'color.fileVars': '파일에 색 변수 {n}개 · Semantic {roles}개 — ‘선택에서 추출’을 누르면 현재 화면의 색을 읽어요',
   'create.fileVars': '파일에 간격·크기·폰트 변수 {n}개 — ‘미리보기’를 누르면 현재 화면의 값을 읽어요',
   // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.
@@ -321,6 +320,40 @@ export const STRINGS: Record<string, string> = {
   'list.menuExport': '코드로 내보내기…',
   'tab.variables': '변수',
   'tab.select': '선택',
+  'tab.tools': '도구',
+  // 도구 탭(ia-v4 §4.11a "S-6b" — B.56)
+  'tools.intro': '레이어를 선택하지 않아도 파일에 바로 만들어요',
+  'tools.palette': '브랜드 팔레트',
+  'tools.paletteSub': '기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요',
+  'tools.dark': '다크 모드',
+  'tools.darkSub': '라이트 색을 뒤집어 다크 모드 값을 채워요',
+  'tools.textStyles': '텍스트 스타일',
+  'tools.textStylesSub': '기본 글자 단계를 텍스트 스타일로 만들어요',
+  'tools.tempNote': "다크 모드 · 텍스트 스타일은 지금 '값을 직접 고르기'에서 만들어요",
+  'tools.paletteHint': '기준 색으로 Global 색 변수를 만들어요',
+  'palette.seedLabel': '기준 색',
+  'palette.seedHex': '기준 색 hex',
+  'palette.brand2Pick': '보조색 고르기',
+  'palette.brand2Hex': '보조색 hex',
+  'palette.use.primary': '주색',
+  'palette.use.secondary': '보조색',
+  'palette.use.accent-1': '하모니 1',
+  'palette.use.accent-2': '하모니 2',
+  'palette.use.accent-3': '하모니 3',
+  'palette.use.neutral': '중립',
+  'palette.use.success': '성공',
+  'palette.use.warning': '경고',
+  'palette.use.error': '오류',
+  'palette.use.info': '정보',
+  'palette.rowAria': '{family} · {use} · 11색',
+  'palette.count': '{f}계열 · {k}색',
+  'palette.make': '변수 {k}개 만들기',
+  'palette.counting': '바뀌는 변수를 세는 중…',
+  'palette.overwriteN': '기존 변수 {n}개의 값이 바뀌어요',
+  'palette.overwriteMore': ' 외 {m}개',
+  'palette.countFail': '바뀌는 변수를 세지 못했어요',
+  'palette.done': '브랜드 팔레트를 만들었어요 · 새로 {c}개 · 값 바뀜 {u}개',
+  'op.palette': '브랜드 팔레트',
   // IA v4 선택 탭(§4.1)
   'v4.selMany': '{name} 외 {k}개',
   'v4.loading': '불러오는 중…',
@@ -549,8 +582,6 @@ export const STRINGS: Record<string, string> = {
   'palette.harmony': '하모니',
   'palette.neutral': '중립',
   'palette.status': '상태',
-  'palette.gen': '팔레트 생성',
-  'palette.run': '팔레트 만들기',
   'palette.harmonyTip': '보조색을 켜면 고를 수 있어요',
   // 하모니 선택지 — 보조색을 브랜드색에서 몇 도 돌려 뽑을지.
   'harmony.complementary': '보색',
@@ -561,7 +592,7 @@ export const STRINGS: Record<string, string> = {
   // 추출
   'extract.scanBtn': '선택에서 추출',
   // 색 정리(추출 카드에 흡수)
-  'colorTidy.hint': '색을 뽑거나 팔레트를 만든 뒤 Semantic을 정하고 변수로 만들어요',
+  'colorTidy.hint': '색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요',
   'colorTidy.hintTip': '추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.',
   // 토큰 생성
   'create.title': '간격·크기 토큰',
