@@ -47,12 +47,11 @@
     // 팔레트
     "palette.invalidHex": "\uBE0C\uB79C\uB4DC\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     "palette.invalidHex2": "\uBCF4\uC870\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
-    "palette.summary": "{count}\uACC4\uC5F4 \xB7 {tokens}\uC0C9 \uC0DD\uC131",
     // 추출 / 토큰 생성
     "create.preview": "\uBBF8\uB9AC\uBCF4\uAE30 \u2014 {summary} \xB7 \u2018\uC801\uC6A9\u2019\uC73C\uB85C \uBC18\uC601",
     "create.colorsDone": "\uC0C9 \uBCC0\uC218 {count}\uAC1C \uC774\uBBF8 \uC0DD\uC131\uB428 \xB7 \uC5EC\uAE30\uC120 \uC0C9 \uC678\uB9CC",
     "color.summary": "\uC0C9 {count}\uAC1C \xB7 Semantic \uC9C0\uC815 {roles} \xB7 \uBCC0\uC218\uD654 \uB300\uAE30",
-    "color.needColors": "\uBA3C\uC800 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uC774\uB098 \u2018\uD314\uB808\uD2B8 \uC0DD\uC131\u2019\uC73C\uB85C \uC0C9\uC744 \uBAA8\uC544 \uC8FC\uC138\uC694",
+    "color.needColors": "\uBA3C\uC800 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uB85C \uC0C9\uC744 \uBAA8\uC544 \uC8FC\uC138\uC694",
     "color.fileVars": "\uD30C\uC77C\uC5D0 \uC0C9 \uBCC0\uC218 {n}\uAC1C \xB7 Semantic {roles}\uAC1C \u2014 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uC744 \uB204\uB974\uBA74 \uD604\uC7AC \uD654\uBA74\uC758 \uC0C9\uC744 \uC77D\uC5B4\uC694",
     "create.fileVars": "\uD30C\uC77C\uC5D0 \uAC04\uACA9\xB7\uD06C\uAE30\xB7\uD3F0\uD2B8 \uBCC0\uC218 {n}\uAC1C \u2014 \u2018\uBBF8\uB9AC\uBCF4\uAE30\u2019\uB97C \uB204\uB974\uBA74 \uD604\uC7AC \uD654\uBA74\uC758 \uAC12\uC744 \uC77D\uC5B4\uC694",
     // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.
@@ -333,6 +332,40 @@
     "list.menuExport": "\uCF54\uB4DC\uB85C \uB0B4\uBCF4\uB0B4\uAE30\u2026",
     "tab.variables": "\uBCC0\uC218",
     "tab.select": "\uC120\uD0DD",
+    "tab.tools": "\uB3C4\uAD6C",
+    // 도구 탭(ia-v4 §4.11a "S-6b" — B.56)
+    "tools.intro": "\uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC9C0 \uC54A\uC544\uB3C4 \uD30C\uC77C\uC5D0 \uBC14\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.palette": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8",
+    "tools.paletteSub": "\uAE30\uC900 \uC0C9\uC73C\uB85C \uD1A4 \uB2E8\uACC4 \xB7 \uC5B4\uC6B8\uB9AC\uB294 \uC0C9 \xB7 \uC911\uB9BD\uC0C9\uC744 \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.dark": "\uB2E4\uD06C \uBAA8\uB4DC",
+    "tools.darkSub": "\uB77C\uC774\uD2B8 \uC0C9\uC744 \uB4A4\uC9D1\uC5B4 \uB2E4\uD06C \uBAA8\uB4DC \uAC12\uC744 \uCC44\uC6CC\uC694",
+    "tools.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
+    "tools.textStylesSub": "\uAE30\uBCF8 \uAE00\uC790 \uB2E8\uACC4\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.tempNote": "\uB2E4\uD06C \uBAA8\uB4DC \xB7 \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uC740 \uC9C0\uAE08 '\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30'\uC5D0\uC11C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
+    "palette.seedLabel": "\uAE30\uC900 \uC0C9",
+    "palette.seedHex": "\uAE30\uC900 \uC0C9 hex",
+    "palette.brand2Pick": "\uBCF4\uC870\uC0C9 \uACE0\uB974\uAE30",
+    "palette.brand2Hex": "\uBCF4\uC870\uC0C9 hex",
+    "palette.use.primary": "\uC8FC\uC0C9",
+    "palette.use.secondary": "\uBCF4\uC870\uC0C9",
+    "palette.use.accent-1": "\uD558\uBAA8\uB2C8 1",
+    "palette.use.accent-2": "\uD558\uBAA8\uB2C8 2",
+    "palette.use.accent-3": "\uD558\uBAA8\uB2C8 3",
+    "palette.use.neutral": "\uC911\uB9BD",
+    "palette.use.success": "\uC131\uACF5",
+    "palette.use.warning": "\uACBD\uACE0",
+    "palette.use.error": "\uC624\uB958",
+    "palette.use.info": "\uC815\uBCF4",
+    "palette.rowAria": "{family} \xB7 {use} \xB7 11\uC0C9",
+    "palette.count": "{f}\uACC4\uC5F4 \xB7 {k}\uC0C9",
+    "palette.make": "\uBCC0\uC218 {k}\uAC1C \uB9CC\uB4E4\uAE30",
+    "palette.counting": "\uBC14\uB00C\uB294 \uBCC0\uC218\uB97C \uC138\uB294 \uC911\u2026",
+    "palette.overwriteN": "\uAE30\uC874 \uBCC0\uC218 {n}\uAC1C\uC758 \uAC12\uC774 \uBC14\uB00C\uC5B4\uC694",
+    "palette.overwriteMore": " \uC678 {m}\uAC1C",
+    "palette.countFail": "\uBC14\uB00C\uB294 \uBCC0\uC218\uB97C \uC138\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "palette.done": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC0C8\uB85C {c}\uAC1C \xB7 \uAC12 \uBC14\uB01C {u}\uAC1C",
+    "op.palette": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8",
     // IA v4 선택 탭(§4.1)
     "v4.selMany": "{name} \uC678 {k}\uAC1C",
     "v4.loading": "\uBD88\uB7EC\uC624\uB294 \uC911\u2026",
@@ -566,8 +599,6 @@
     "palette.harmony": "\uD558\uBAA8\uB2C8",
     "palette.neutral": "\uC911\uB9BD",
     "palette.status": "\uC0C1\uD0DC",
-    "palette.gen": "\uD314\uB808\uD2B8 \uC0DD\uC131",
-    "palette.run": "\uD314\uB808\uD2B8 \uB9CC\uB4E4\uAE30",
     "palette.harmonyTip": "\uBCF4\uC870\uC0C9\uC744 \uCF1C\uBA74 \uACE0\uB97C \uC218 \uC788\uC5B4\uC694",
     // 하모니 선택지 — 보조색을 브랜드색에서 몇 도 돌려 뽑을지.
     "harmony.complementary": "\uBCF4\uC0C9",
@@ -578,7 +609,7 @@
     // 추출
     "extract.scanBtn": "\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C",
     // 색 정리(추출 카드에 흡수)
-    "colorTidy.hint": "\uC0C9\uC744 \uBF51\uAC70\uB098 \uD314\uB808\uD2B8\uB97C \uB9CC\uB4E0 \uB4A4 Semantic\uC744 \uC815\uD558\uACE0 \uBCC0\uC218\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    "colorTidy.hint": "\uC0C9\uC744 \uBF51\uC740 \uB4A4 Semantic\uC744 \uC815\uD558\uACE0 \uBCC0\uC218\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     "colorTidy.hintTip": "\uCD94\uCD9C\uD55C \uC0C9\uC740 \uC804\uBD80 \uBCC0\uC218\uAC00 \uB3FC\uC694. Global \uC774\uB984\uC740 hue \uD328\uBC00\uB9AC(color/blue/500 \xB7 \uAC19\uC740 \uB2E8\uACC4\uBA74 -2, -3), \uC4F0\uC784 \uC774\uB984\uC740 Semantic\uC73C\uB85C \uBD99\uC5B4\uC694.",
     // 토큰 생성
     "create.title": "\uAC04\uACA9\xB7\uD06C\uAE30 \uD1A0\uD070",
@@ -5563,7 +5594,7 @@
   }
   async function createTokens(tokens, base, brandPick) {
     const reuse = await pickReusable(tokens, base, brandPick);
-    const summary = { created: 0, updated: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: /* @__PURE__ */ new Map(), skippedManual: 0, skippedManualNames: /* @__PURE__ */ new Set(), finalName: /* @__PURE__ */ new Map() };
+    const summary = { created: 0, updated: 0, changedCount: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: /* @__PURE__ */ new Map(), skippedManual: 0, skippedManualNames: /* @__PURE__ */ new Set(), finalName: /* @__PURE__ */ new Map() };
     const reuseMap = readReuseMap();
     const toCreate = tokens.filter((t2) => !reuse.has(t2.name));
     for (const [name, r] of reuse) {
@@ -5622,6 +5653,7 @@
         }
         const g = upsertVariable(t2.name, globalCol, type, idx);
         summary[g.created ? "created" : "updated"]++;
+        if (!g.created && !sameLiteral(g.variable.valuesByMode[gMode], literalOf(t2, type, base), type)) summary.changedCount++;
         summary.globals++;
         summary.globalOf.set(t2.name, g.variable.id);
         delete reuseMap[t2.name];
@@ -5645,9 +5677,14 @@
     const gId = (_b = (_a = ownedCollection(cols, "global")) == null ? void 0 : _a.id) != null ? _b : "#G";
     const reuse = await pickReusable(tokens, base, brandPick);
     const existing = /* @__PURE__ */ new Set();
-    for (const v of await figma.variables.getLocalVariablesAsync()) existing.add(vkey(v.variableCollectionId, v.name));
+    const byKey = /* @__PURE__ */ new Map();
+    for (const v of await figma.variables.getLocalVariablesAsync()) {
+      const k = vkey(v.variableCollectionId, v.name);
+      existing.add(k);
+      if (!byKey.has(k)) byKey.set(k, v);
+    }
     const states = /* @__PURE__ */ new Map();
-    const summary = { created: 0, updated: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: /* @__PURE__ */ new Map(), skippedManual: 0, skippedManualNames: /* @__PURE__ */ new Set(), tokenStates: states, finalName: /* @__PURE__ */ new Map() };
+    const summary = { created: 0, updated: 0, changedCount: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: /* @__PURE__ */ new Map(), skippedManual: 0, skippedManualNames: /* @__PURE__ */ new Set(), tokenStates: states, finalName: /* @__PURE__ */ new Map() };
     const setState = (name, st) => {
       if (!states.has(name)) states.set(name, st);
     };
@@ -5703,7 +5740,12 @@
         }
         continue;
       }
-      setState(t2.name, { state: existing.has(vkey(gId, t2.name)) ? "update" : "new" });
+      const cur = byKey.get(vkey(gId, t2.name));
+      if (cur && gCol) {
+        const type = resolvedTypeForToken(t2);
+        const differs = cur.resolvedType !== type || !sameLiteral(cur.valuesByMode[gCol.defaultModeId], literalOf(t2, type, base), type);
+        setState(t2.name, differs ? { state: "update", valueDiffers: true } : { state: "update" });
+      } else setState(t2.name, { state: existing.has(vkey(gId, t2.name)) ? "update" : "new" });
       tally(gId, t2.name, "globals");
     }
     return summary;
@@ -9178,7 +9220,7 @@
   // src/lib/uiSize.ts
   var UI_WIDTH = 560;
   var UI_WIDTHS = { default: UI_WIDTH, mini: 140, large: 880 };
-  var UI_HEIGHT = { default: 510, mini: 104, large: 720 };
+  var UI_HEIGHT = { default: 570, mini: 104, large: 720 };
   var UI_SIZE_KEY = "dsl.uiSize";
   function normalizeUiSize(v) {
     return v === "mini" || v === "large" ? v : "default";
@@ -9686,14 +9728,15 @@
           }
           if (s.skippedManual) summary += t("create.sumManual", { n: s.skippedManual });
           const tokenStates = msg.preview && s.tokenStates ? Object.fromEntries(s.tokenStates) : void 0;
-          post(__spreadValues(__spreadValues(__spreadValues({
+          post(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
             type: "CREATE_RESULT",
             created: s.created,
-            updated: s.updated,
+            updated: s.updated
+          }, msg.preview ? {} : { changedCount: s.changedCount }), {
             summary,
             preview: msg.preview,
             roles
-          }, s.skippedManual ? { skippedManual: s.skippedManual } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}), msg.preview ? { tokenStates: tokenStates != null ? tokenStates : {}, roleRows } : {}));
+          }), s.skippedManual ? { skippedManual: s.skippedManual } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}), msg.preview ? { tokenStates: tokenStates != null ? tokenStates : {}, roleRows } : {}));
           if (!msg.preview) {
             await syncHiding();
             commitUndo(figma);

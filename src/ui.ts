@@ -23,7 +23,7 @@ import { normScopes, sameScopes, SCOPE_ORDER, SCOPE_TEXT_GROUP, FILL_PARTS } fro
 import type { ResolvedType, ScopeName } from './lib/tokens';
 import { toast, currentToast } from './ui/components/toast';
 import type { VarInfo } from './shared/messages';
-import { generatePalette, paletteToDraftTokens, paletteSemanticMap, type Harmony } from './lib/palette';
+import { generatePalette, paletteToDraftTokens, type Harmony, type PaletteResult } from './lib/palette';
 import { nameColorsByHue } from './lib/colorName';
 import { suggestTokenRoles, mergeTokenRoles, semanticMapToText, textToSemanticMap } from './lib/roles';
 import { explainError, type FriendlyError } from './lib/errors';
@@ -56,7 +56,6 @@ let tokens: DraftToken[] = [];
 let isPaid = false; // Free/Paid 2티어 — 유료면 모든 유료 기능 해금
 /** 값을 직접 고르기의 `CREATE_TOKENS` — 무료면 Global만(미리보기 포함 — IA v4 §4.3a "무료 — 무료 규칙 PR 뒤", F8). */
 const pickGlobalOnly = (): { globalOnly?: true } => (isPaid ? {} : { globalOnly: true });
-let colorsFromPalette = false; // 지금 목록의 색이 팔레트 생성으로 온 것인가(변수 생성 시 이전 팔레트 정리)
 let colorsCreated = false; // 이 세션에서 색 변수를 만들었는가(토큰 단계 안내용)
 // #11: 단계 전제 — Global 변수 존재(역할 매핑) · 연결 가능 변수 존재(변수 연결).
 let hasGlobal = false;
@@ -77,6 +76,25 @@ function requestPrereq(): void {
 let darkUnfilled = 0;
 let darkOld = false;
 let lastSelCount = 0; // UX5: 마지막으로 받은 선택 수(빈 상태 문구 분기에 사용)
+/* 도구 탭 상태(ia-v4 §4.11a "S-6b") — 시작 때 부르는 updateGates · renderWaitLocks · readScreen이 읽으므로 맨 위에 둔다. */
+type ToolId = 'palette' | 'dark' | 'ts';
+type ToolScreen = 'list' | 'palette';
+let toolScreen: ToolScreen = 'list';
+function toolRow(id: ToolId): HTMLElement { return $('toolList').querySelector<HTMLElement>(`[data-tool="${id}"]`)!; }
+let palP: PaletteResult | null = null;
+/** 지금 목록을 그린 입력의 키 · 마지막으로 지금 번호 응답을 받은 입력의 키 — 다르면 "세는 중" 잠금. */
+let palKey = '';
+let palCountedKey: string | null = null;
+/** hex가 틀렸을 때의 경고 글(목록은 마지막으로 맞던 값). */
+let palInvalid: string | null = null;
+let palPreviewReq = 0;
+const palOwned = new Set<number>();
+const palReqKey = new Map<number, string>();
+let palCount: { n: number; names: string[] } | 'fail' | null = null;
+let palDeferred = false;
+let palTimer = 0;
+let palMakeReq = 0;
+let palMakeMsg: Extract<UiToCode, { type: 'CREATE_TOKENS' }> | null = null;
 let createFrom: 'colors' | 'tokens' = 'tokens'; // 마지막 CREATE_TOKENS 호출 출처(결과 상태 라우팅)
 
 /**
@@ -269,7 +287,7 @@ function creatableTokens(): DraftToken[] {
   return tokens.filter((t) => t.category !== 'color');
 }
 
-/** 토큰 집합이 바뀌면 전체 선택으로 초기화(새 추출·팔레트 생성). */
+/** 토큰 집합이 바뀌면 전체 선택으로 초기화(새 추출). */
 function resetTokenChecked(): void {
   tokenChecked.clear();
   for (const t of creatableTokens()) tokenChecked.add(tokenKey(t));
@@ -431,57 +449,6 @@ brand2Hex.addEventListener('input', () => {
   if (HEX6.test(brand2Hex.value)) brand2Color.value = brand2Hex.value.toLowerCase();
 });
 
-/* [팔레트 생성] = 팔레트 띠를 여는 단추(ia-v4 §4.3a-4). 유료 잠금이면 공통 잠금이 클릭을 가로채 띠를 열지 않는다.
-   열고 닫아도 포커스는 단추에 남는다. 연 상태는 DOM에 남아 하위 화면을 나갔다 와도 그대로다(§2.1). */
-function setPaletteBand(open: boolean): void {
-  $('paletteBand').hidden = !open;
-  $('btnPalette').setAttribute('aria-expanded', String(open));
-  $('paletteCaret').textContent = open ? '▾' : '▸';
-}
-$('btnPalette').addEventListener('click', () => {
-  setPaletteBand($('paletteBand').hidden);
-});
-
-// [팔레트 만들기] — 띠 안의 생성 동작(보조 버튼). 만든 뒤에도 띠는 열린 채다(값을 고쳐 다시 만들 수 있게).
-$('btnPaletteRun').addEventListener('click', () => {
-  const primary = brandHex.value.trim();
-  if (!HEX6.test(primary)) {
-    setStatus('colorStatus', t('palette.invalidHex'), 'warn');
-    return;
-  }
-  // 보조색 체크박스가 보조색 + 하모니 사용 여부를 함께 결정(미체크 시 둘 다 미적용).
-  const useSecondary = ($('useBrand2') as HTMLInputElement).checked;
-  const secondary = brand2Hex.value.trim();
-  // 텍스트로 받는 값이니 주색과 같은 검사를 거친다(피커만 있을 땐 늘 유효했다).
-  if (useSecondary && !HEX6.test(secondary)) {
-    setStatus('colorStatus', t('palette.invalidHex2'), 'warn');
-    return;
-  }
-  const harmonyVal = ($('harmony') as HTMLSelectElement).value as Harmony;
-  const p = generatePalette({
-    brand: { primary, secondary: useSecondary ? secondary : undefined },
-    harmony: useSecondary ? harmonyVal : undefined,
-    includeNeutral: ($('incNeutral') as HTMLInputElement).checked,
-    includeStatus: ($('incStatus') as HTMLInputElement).checked,
-  });
-  tokens = paletteToDraftTokens(p);
-  colorsFromPalette = true; // 이 색들은 시드에서 나왔다 → 변수 생성 시 이전 팔레트 색 정리
-  colorsCreated = false;
-  resetTokenChecked();
-  clearNumTidy();
-  colorRevealed = true; // 팔레트 생성 = 색 노출
-  previewRevealed = false; // 색 외 토큰 목록은 ‘미리보기’ 클릭 시
-  renderTokens();
-  // 시맨틱 매핑 textarea를 추천값으로 채움(편집 가능). #3: 역할 → hue Global(정확).
-  setSemMapText(paletteSemanticMap(p));
-  renderColorTable(); // #3: 색 편집표(hue·역할) 표시
-  $('paletteInfo').textContent = t('palette.summary', { count: p.scales.length, tokens: tokens.length });
-  // 경고가 있을 때만 상태 줄을 쓴다 — 없으면 바로 위 renderColorTable이 채운 요약
-  // (`색 N개 · 역할 지정 M · 변수화 대기`)이 서 있어야 한다. 색 카드의 상태 줄은 하나다.
-  // 이 줄은 없어진 `paletteStatus`를 가리켜 팔레트를 만들 때마다 예외를 던졌고, 그래서
-  // '브랜드색 채도가 낮다' 같은 경고가 한 번도 화면에 닿지 못했다.
-  if (p.warnings.length) setStatus('colorStatus', p.warnings.join(' '), 'warn');
-});
 
 /** 시맨틱 매핑 textarea를 `역할 = 변수명` 줄로 채움(textToSemanticMap의 역방향). */
 function setSemMapText(map: Record<string, string>): void {
@@ -860,7 +827,6 @@ $('btnColorVars').addEventListener('click', () => {
     type: 'CREATE_TOKENS',
     tokens: colors,
     base: Number(($('base') as HTMLInputElement).value) || 16,
-    ...(colorsFromPalette ? { replacePalette: true } : {}),
     ...pickGlobalOnly(),
     ...pickBrandOpt(),
   });
@@ -1661,10 +1627,10 @@ async function deactivateInstance(key: string, instanceId: string): Promise<void
 const PAID_LOCK = '🔒'; // 와이어의 잠금 배지는 자물쇠 하나 — 사유는 버튼·배지 툴팁(setLockTitle)
 // 사전 잠금 대상 유료 버튼 전체(시맨틱은 전제 가드와 결합돼 아래에서 별도 처리).
 // 미리보기도 함께 잠근다: '적용'이 Paid인 카드에서 미리보기만 열어두면, 눌러도 적용이 회색이라
-// 이유를 알 수 없는 막다른 길이 된다. 브랜드 팔레트([팔레트 생성] · [팔레트 만들기])는 무료다
+// 이유를 알 수 없는 막다른 길이 된다. 브랜드 팔레트(도구 탭 — ia-v4 §4.11a "S-6b")는 무료다
 // (2026-11-18 — ia-v4 §4.3a "브랜드 팔레트 무료": 무료의 [색 변수 만들기]가 Global 색만 만든다).
 const PAID_FIELDS = [
-  // [팔레트 생성] · [팔레트 만들기] · [색 변수 만들기] · 토큰 [미리보기] · [적용]은 무료(Global만 — F8)
+  // [색 변수 만들기] · 토큰 [미리보기] · [적용]은 무료(Global만 — F8)
   'btnScanText', 'btnTextStyles', // 스캔(미리보기)도 잠금 — 등록이 Paid라 스캔만 열면 막다른 길
   'btnGenDark', // 다크 Global을 새로 만드니 토큰 생성과 같은 등급
 ];
@@ -1687,7 +1653,8 @@ function updateGates(): void {
     $(id).textContent = isPaid ? '' : PAID_LOCK;
   }
   // 색 변수화 · 토큰 만들기 · 브랜드 팔레트는 무료(F8 · ia-v4 §4.3a) — 🔒 없음(색 카드 제목의 🔒도 — F-D9).
-  for (const id of ['paletteLock', 'colorVarsLock', 'createLock', 'paletteBtnLock']) $(id).textContent = '';
+  for (const id of ['paletteLock', 'colorVarsLock', 'createLock']) $(id).textContent = '';
+  renderToolRows(); // 도구 목록 🔒(ia-v4 §4.11a "S-6b" — 다크 · 텍스트 스타일, 무료만)
   // 다크 채우기는 Paid에 더해 플러그인 Global이 있어야 한다. PAID_FIELDS 루프가
   // 방금 disabled를 티어만 보고 덮었으니, 전제를 여기서 다시 적용해야 한다(순서 의존).
   refreshDarkPrereq();
@@ -1906,13 +1873,13 @@ window.onmessage = (event: MessageEvent) => {
   // 조용한 reqId의 응답은 작업 추적(opReceived)을 건너뛰고 먼저 화면이 받는다(ia-v4 §4.11a ④) — 받지 않으면 아래로 진행.
   const silent = msg.reqId != null && silentReqs.delete(msg.reqId);
   if (!silent) opReceived(msg); // 진행 테두리·✓/⚠·작업 직후 다시 읽기
+  if (toolTakes(msg)) return; // 도구 탭 팔레트의 reqId 응답(ia-v4 §4.11a "S-6b") — 메인 CREATE_RESULT · ERROR에 닿지 않게
   if (makeTakes(msg)) return; // 만들기 화면의 reqId 응답(§4.3) — 값을 직접 고르기 처리기를 건드리지 않는다
   if (mcTakes(msg)) return; // 선택 탭 만들기 카드의 reqId 응답(§4.1) — 메인 처리기를 타지 않는다
   switch (msg.type) {
     case 'EXTRACT_RESULT': {
       tokens = msg.tokens;
       pickBrandPick = msg.brandPick; // 상태 이름의 브랜드 셈(ia-v3 12.13) — 값을 직접 고르기는 이것만 싣는다(붙은 자리 옮기기 없음)
-      colorsFromPalette = false; // 화면에서 뽑은 색 — 기존 팔레트를 지울 근거가 없다
       colorsCreated = false;
       resetTokenChecked(); // 새 추출 = 새 집합 → 전체 선택으로 시작
       clearNumTidy(); // 이전 추출의 정리 스냅샷으로 되돌아가지 않게
@@ -2778,7 +2745,7 @@ let mcBrandPick: string | undefined;
 let pickBrandPick: string | undefined;
 const mkStatusOpt = (): { brandPick?: string; boundUses: Record<string, Record<string, number>> } => ({ ...(mkBrandPick ? { brandPick: mkBrandPick } : {}), boundUses: mkBoundUses });
 /** 값을 직접 고르기 — 화면에서 뽑은 색이면 브랜드 셈만(팔레트에서 온 색이면 없음). */
-const pickBrandOpt = (): { brandPick?: string } => (!colorsFromPalette && pickBrandPick ? { brandPick: pickBrandPick } : {});
+const pickBrandOpt = (): { brandPick?: string } => (pickBrandPick ? { brandPick: pickBrandPick } : {});
 const mkTsName = (s: TextStyleSpec): string => mkTsNames.get(tsSig(s)) ?? s.name;
 const mkTsOnList = (): TextStyleSpec[] => (isPaid ? mkTs.filter((s) => mkTsOn.has(tsSig(s))) : []);
 const mkReady = (): boolean => !!baseline && mkFor === baseKey() && !mkReading && (!isPaid || (mkTsFor === baseKey() && !mkTsReading));
@@ -4364,7 +4331,7 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
   });
 }
 /** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
-const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot'];
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'paletteFoot'];
 /** 지금 화면의 보이는 아래 고정 줄. */
 function visibleFoot(): HTMLElement | null {
   for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
@@ -4656,6 +4623,7 @@ const WAIT_LINK_IDS = [
   'btnTextStyles', // CREATE_TEXT_STYLES
   'btnRename', // RENAME_APPLY
   'btnMakeRun', // 만들기 화면 실행(§4.3)
+  'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
 ];
 /** 연결 화면의 [n곳 연결] — 사유는 화면 상태 줄(#applyStatus). */
 const WAIT_CARD_IDS = ['btnApplyConfirm'];
@@ -4696,6 +4664,8 @@ function renderWaitLocks(): void {
     const msg = link ?? (id === 'btnApplyConfirm' && other ? t('bind.waitOp', { op: other }) : wiz);
     setWait($(id), msg, 'applyStatus');
   }
+  // 쓰기 중에 미룬 팔레트 미리보기 — 잠금이 풀렸고 그 화면이 보일 때만 1번(ia-v4 §4.11a "S-6b" T-P24 ①)
+  if (palDeferred && !writeLockReason() && activeTab === 'tools' && toolScreen === 'palette' && !isMini) palRequestCount();
 }
 /** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다. */
 function onBindLinkingChanged(): void {
@@ -4709,6 +4679,8 @@ const opProgress = (): number | null => opProg;
 
 /** 조용한 다시 계산(복귀 때 미리보기) — 진행 테두리 대상이 아니다(§4.9). */
 let opSilent = false;
+/** 다음 OPS 요청 하나의 이름 · 도착 덮어쓰기(같은 요청 종류를 다른 화면이 보낼 때). */
+let opDefNext: Pick<OpDef, 'label' | 'go'> | null = null;
 /** 조용한 reqId(ia-v4 §4.11a ④) — opSilent로 보낸 요청 · 마법사 단계 요청. 응답은 opReceived보다 먼저 받는다. */
 const silentReqs = new Set<number>();
 function opSent(msg: UiToCode): void {
@@ -4722,6 +4694,8 @@ function opSent(msg: UiToCode): void {
     if (opPending.get('CREATE_TOKENS')?.write) return;
     def = { ...def, write: false };
   }
+  // 같은 열쇠를 다른 화면이 보낼 때 이름 · 도착을 바꾼다(브랜드 팔레트 — ia-v4 §4.11a "S-6b")
+  if (opDefNext) { def = { ...def, ...opDefNext }; opDefNext = null; }
   opPending.set(msg.type, { ...def, reqId: msg.reqId });
   if (msg.type === 'APPLY_SELECTED' || msg.type === 'APPLY') opProg = null;
   if (isMini) renderMiniMark();
@@ -4807,6 +4781,7 @@ function readScreen(why: ReadWhy): void {
     requestManagerUsage(why === 'work' ? 'work' : 'quiet');
   }
   if (why === 'work' && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
+  if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
     if (selSub === 'rename' && (why !== 'enter' || (renameFor !== baseKey() && !renameReading))) readRename();
@@ -4875,7 +4850,7 @@ refreshDarkPrereq(); // 응답 전 ‘불러오는 중…’ 안내(오안내 �
 document.querySelectorAll<HTMLButtonElement>('[data-goto="create"]').forEach((b) => b.addEventListener('click', goToCreate));
 
 /* ---------- 탭 내비게이션 (IA v4 §2.1: [선택 | 변수] + ⚙) ---------- */
-const TABS = ['select', 'variables'] as const;
+const TABS = ['select', 'variables', 'tools'] as const;
 type SegTab = (typeof TABS)[number];
 /** settings = ⚙ 설정 화면(탭 밖). */
 type TabName = SegTab | 'settings';
@@ -4889,7 +4864,7 @@ let settingsReturn: SegTab = 'select';
 let subOpener: HTMLElement | null = null;
 /** 플러그인이 열려 있는 동안 기억(§2.6) — 탭·하위 화면별 스크롤. 다시 열면 처음 상태. */
 const screenScroll = new Map<string, number>();
-const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab);
+const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab === 'tools' ? `tools:${toolScreen}` : activeTab);
 
 function showTab(name: TabName): void {
   const changed = name !== activeTab;
@@ -5016,6 +4991,8 @@ function subBack(): void {
     if (pickFrom === 'make' && (baseline ?? curSel)?.count) { showSelSub('make'); $('btnMakePick').focus(); return; }
     showSelSub('home');
     if (pickFrom === 'vars') { showTab('variables'); return; }
+    // 도구 목록 줄에서 왔으면 도구 목록 그 줄로(ia-v4 §4.11a "S-6b" — S-6c까지의 임시 연결)
+    if (pickFrom === 'tools') { showTab('tools'); showToolScreen('list'); toolRow(pickTool).focus(); return; }
   }
   showSelSub('home');
   // 연 버튼(할 일 줄은 다시 그려져도 같은 동작 키 — 연결 todo-link · 만들기 todo-make · 이름 정리 todo-rename), 없으면 할 일 줄 첫 칸(§4.1b).
@@ -5061,6 +5038,7 @@ document.addEventListener('keydown', (e) => {
   if (isTextEntry(e.target as HTMLElement)) return;
   if (activeTab === 'settings') { e.preventDefault(); showTab(settingsReturn); $('btnSettings').focus(); }
   else if (activeTab === 'select' && selSub !== 'home') { e.preventDefault(); subBack(); }
+  else if (activeTab === 'tools' && toolScreen !== 'list') { e.preventDefault(); toolBack(); }
 });
 
 /** 글자를 넣는 칸인가 — input(type 없음 · text · number · search · email · url · password · tel) · textarea · contenteditable. */
@@ -5072,8 +5050,10 @@ function isTextEntry(el: HTMLElement | null): boolean {
 }
 
 /** 값을 직접 고르기(v3 만들기 4단계)로 — from: 돌아갈 곳(만들기 화면 · 변수 탭). */
-let pickFrom: 'make' | 'vars' = 'make';
-function showPick(step?: MakeStep, from: 'make' | 'vars' = 'vars'): void {
+let pickFrom: 'make' | 'vars' | 'tools' = 'make';
+/** 도구 목록에서 값을 직접 고르기로 간 줄(←로 돌아올 포커스). */
+let pickTool: ToolId = 'dark';
+function showPick(step?: MakeStep, from: 'make' | 'vars' | 'tools' = 'vars'): void {
   const opener = document.activeElement as HTMLElement | null;
   pickFrom = from;
   showTab('select');
@@ -5107,6 +5087,192 @@ $('btnGoMake').addEventListener('click', (e) => {
 });
 $('btnGoRename').addEventListener('click', (e) => { if (!(baseline ?? curSel).count) return; showSelSub('rename', e.currentTarget as HTMLElement); });
 $('btnVarEmptyMake').addEventListener('click', (e) => { if (!curSel.count) return; showMakeScreen(e.currentTarget as HTMLElement); });
+
+/* ---------- 도구 탭(ia-v4 §4.11a "S-6b" — B.56) — 도구 목록 · 브랜드 팔레트 ---------- */
+/** 도구 목록 줄 — 🔒(무료 · 다크 · 텍스트 스타일만, T-D2) · 접근성 이름 "{이름} · {설명}"(+ " · 유료"). */
+function renderToolRows(): void {
+  const rows: [ToolId, string, string, boolean][] = [['palette', 'tools.palette', 'tools.paletteSub', false], ['dark', 'tools.dark', 'tools.darkSub', true], ['ts', 'tools.textStyles', 'tools.textStylesSub', true]];
+  for (const [id, nm, sub, paid] of rows) {
+    const row = toolRow(id);
+    const locked = paid && !isPaid;
+    const lock = row.querySelector('.tool-lock');
+    if (lock) lock.textContent = locked ? PAID_LOCK : '';
+    row.setAttribute('aria-label', `${t(nm)} · ${t(sub)}${locked ? ` · ${t('common.paidTag')}` : ''}`);
+  }
+}
+/** 도구 탭 안 화면 바꾸기 — 목록 ↔ 팔레트. 스크롤은 화면 열쇠 `tools:*`로 기억(T-P3). */
+function showToolScreen(sc: ToolScreen): void {
+  const changed = sc !== toolScreen;
+  if (changed && activeTab === 'tools') screenScroll.set(screenKey(), window.scrollY);
+  if (changed && toolScreen === 'palette') palDeferred = false; // 화면을 떠나면 미룸을 내린다(들어올 때 다시 보냄)
+  toolScreen = sc;
+  $('toolList').hidden = sc !== 'list';
+  $('toolPalette').hidden = sc !== 'palette';
+  syncFootShadow();
+  if (!changed || activeTab !== 'tools') return;
+  const y = screenScroll.get(screenKey()) ?? 0;
+  requestAnimationFrame(() => window.scrollTo(0, y));
+  if (currentToast()) judgeToastSpace();
+  if (sc === 'palette') { palRedraw(); palRequestCount(); }
+}
+function toolBack(): void {
+  const from = toolScreen === 'palette' ? 'palette' : null;
+  showToolScreen('list');
+  if (from) toolRow(from).focus();
+}
+$('btnToolBack').addEventListener('click', toolBack);
+$('toolList').addEventListener('click', (e) => {
+  const row = (e.target as HTMLElement).closest<HTMLElement>('[data-tool]');
+  if (!row) return;
+  const id = row.dataset.tool as ToolId;
+  if (id === 'palette') { showToolScreen('palette'); brandColor.focus(); return; }
+  // S-6c까지 임시 — 값을 직접 고르기의 그 단계로(T-D13). ←는 도구 목록 그 줄로.
+  pickTool = id;
+  showPick(id === 'dark' ? 'theme' : 'type', 'tools');
+});
+const goPalette = (): void => { showTab('tools'); showToolScreen('palette'); };
+
+/* 브랜드 팔레트 — 바꾸면 바로 다시 그림(T-P8) · 바뀌는 값 세기(T-D6) · [변수 {k}개 만들기](Global만 — E1). */
+const palBase = (): number => Number(($('base') as HTMLInputElement).value) || 16;
+/** 입력을 읽어 다시 그린다 — hex가 틀리면 목록 · 키 · 수 그대로(틀린 동안 다른 입력이 바뀌어도). */
+function palRedraw(): void {
+  const primary = brandHex.value.trim();
+  const use2 = ($('useBrand2') as HTMLInputElement).checked;
+  const secondary = brand2Hex.value.trim();
+  palInvalid = !HEX6.test(primary) ? t('palette.invalidHex') : use2 && !HEX6.test(secondary) ? t('palette.invalidHex2') : null;
+  if (!palInvalid) {
+    const harmony = ($('harmony') as HTMLSelectElement).value as Harmony;
+    const neutral = ($('incNeutral') as HTMLInputElement).checked;
+    const status = ($('incStatus') as HTMLInputElement).checked;
+    palP = generatePalette({ brand: { primary, secondary: use2 ? secondary : undefined }, harmony: use2 ? harmony : undefined, includeNeutral: neutral, includeStatus: status });
+    const key = [primary.toLowerCase(), neutral, status, use2 ? `${secondary.toLowerCase()}|${harmony}` : '-'].join('|');
+    if (key !== palKey) {
+      palKey = key;
+      clearTimeout(palTimer);
+      if (palCountedKey !== null || palPreviewReq) palTimer = window.setTimeout(() => palRequestCount(), 350); // 타이핑 중 매번 보내지 않게
+    }
+  }
+  palRender();
+}
+/** 바뀌는 값 세기 — 조용한 미리보기(OPS 밖). 쓰기 중이면 미뤘다가 잠금이 풀릴 때 1번(renderWaitLocks). */
+function palRequestCount(): void {
+  clearTimeout(palTimer);
+  if (!palP || palInvalid || isMini) return;
+  if (writeLockReason()) { palDeferred = true; palRender(); return; }
+  palDeferred = false;
+  const reqId = ++bindReqSeq;
+  palPreviewReq = reqId;
+  palOwned.add(reqId);
+  palReqKey.set(reqId, palKey);
+  opSilent = true;
+  send({ type: 'CREATE_TOKENS', tokens: paletteToDraftTokens(palP), base: palBase(), globalOnly: true, preview: true, reqId });
+  opSilent = false;
+  palRender();
+}
+function palRender(): void {
+  const p = palP;
+  const list = $('paletteList');
+  list.replaceChildren();
+  if (p) {
+    const roleOf = new Map(p.roles.map((r) => [r.family, r.role]));
+    for (const sc of p.scales) {
+      const use = roleOf.get(sc.family);
+      const useTxt = use ? t(`palette.use.${use}`) : '';
+      const row = document.createElement('div');
+      row.className = 'pal-row';
+      row.setAttribute('role', 'img');
+      row.setAttribute('aria-label', t('palette.rowAria', { family: sc.family, use: useTxt }));
+      const nm = document.createElement('span'); nm.className = 'pn'; nm.textContent = sc.family; nm.title = sc.family;
+      const us = document.createElement('span'); us.className = 'pu'; us.textContent = useTxt;
+      const strip = document.createElement('span'); strip.className = 'ps';
+      for (const sw of sc.swatches) {
+        const cell = document.createElement('i');
+        cell.style.background = sw.hex;
+        cell.title = `color/${sc.family}/${sw.step} · ${sw.hex}`;
+        strip.appendChild(cell);
+      }
+      row.append(nm, us, strip);
+      list.appendChild(row);
+    }
+  }
+  const note = palInvalid ?? (p?.warnings.join(' ') || '');
+  $('paletteNote').textContent = note;
+  $('paletteNote').hidden = !note;
+  const f = p?.scales.length ?? 0;
+  const k = f * 11;
+  $('paletteCount').textContent = t('palette.count', { f, k });
+  const btn = $('btnPaletteMake');
+  btn.textContent = t('palette.make', { k });
+  const counting = palKey !== palCountedKey;
+  const over = $('paletteOverwrite');
+  over.classList.remove('fail');
+  over.removeAttribute('title');
+  over.textContent = '';
+  if (!counting && palCount === 'fail') { over.textContent = t('palette.countFail'); over.classList.add('fail'); }
+  else if (!counting && typeof palCount === 'object' && palCount && palCount.n > 0) {
+    const pc = palCount;
+    over.textContent = t('palette.overwriteN', { n: pc.n });
+    over.title = pc.names.slice(0, 10).join('\n') + (pc.names.length > 10 ? t('palette.overwriteMore', { m: pc.names.length - 10 }) : '');
+  }
+  // 전제 사유 하나 — hex 틀림이 세는 중보다 앞. 대기(쓰기 잠금)는 applyLock이 먼저 보인다.
+  setLock(btn, palInvalid || counting ? 'prereq' : null, palInvalid ?? t('palette.counting'));
+  const primary = !baseLocked(btn);
+  btn.classList.toggle('primary', primary);
+  btn.classList.toggle('ds-btn--primary', primary);
+}
+for (const id of ['brand', 'brandHex', 'brand2', 'brand2Hex']) $(id).addEventListener('input', palRedraw);
+for (const id of ['incNeutral', 'incStatus', 'useBrand2', 'harmony']) $(id).addEventListener('change', palRedraw);
+function palSendMake(m: Extract<UiToCode, { type: 'CREATE_TOKENS' }>): void {
+  const reqId = ++bindReqSeq;
+  palMakeReq = reqId;
+  palMakeMsg = m;
+  opDefNext = { label: 'op.palette', go: goPalette };
+  send({ ...m, reqId });
+}
+$('btnPaletteMake').addEventListener('click', (e) => {
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !palP) return; // 사유는 잠금 처리기가(§2.3)
+  palSendMake({ type: 'CREATE_TOKENS', tokens: paletteToDraftTokens(palP), base: palBase(), replacePalette: true, globalOnly: true });
+});
+function palRetry(): void {
+  if (!palMakeMsg) return;
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  palSendMake(palMakeMsg);
+}
+/** 이 화면의 응답이면 받고 true — 조용한 미리보기(지금 번호는 쓰고 앞 번호는 삼킴) · 만들기. */
+function toolTakes(msg: CodeToUi): boolean {
+  const rid = (msg as { reqId?: number }).reqId;
+  if (rid == null) return false;
+  if (palOwned.has(rid)) {
+    palOwned.delete(rid);
+    const key = palReqKey.get(rid);
+    palReqKey.delete(rid);
+    if (rid !== palPreviewReq) return true; // 앞 번호의 늦은 응답 — 처리 없이 삼킨다
+    if (msg.type === 'CREATE_RESULT') {
+      const names = Object.entries(msg.tokenStates ?? {}).filter(([, st]) => st.state === 'update' && st.valueDiffers).map(([nm]) => nm);
+      palCount = { n: names.length, names };
+    } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') palCount = 'fail';
+    else return true;
+    palCountedKey = key ?? null;
+    palRender();
+    return true;
+  }
+  if (palMakeReq && rid === palMakeReq) {
+    if (msg.type === 'CREATE_RESULT' && !msg.preview) {
+      palMakeReq = 0;
+      const manual = msg.skippedManual ?? 0;
+      notify(t('palette.done', { c: msg.created, u: msg.changedCount ?? 0 }) + (manual ? t('create.sumManual', { n: manual }) : ''), manual ? 'warning' : 'success');
+    } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') {
+      palMakeReq = 0;
+      const raw = msg.type === 'ERROR' ? msg.message : t('status.paid');
+      const fe = explainError(raw);
+      notify(fe.message, 'error', { tip: raw, ...(fe.retryable ? { action: { label: t('common.retry'), run: palRetry } } : {}) });
+    } else return true;
+    palRender();
+    return true;
+  }
+  return false;
+}
 
 /* ---------- #5: 단계 레일 — 한 화면에 한 단계 ---------- */
 // 만들기 4단계·적용 3단계. 카드는 마크업의 data-make-step / data-apply-step으로 묶여 있고,

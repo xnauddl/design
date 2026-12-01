@@ -1825,7 +1825,7 @@ test('normalizeUiSize — mini · large만 그대로, 예전 {h}·깨진 값은 
   for (const v of [{ h: 1200 }, { h: 760 }, undefined, null, '', 'huge', 'LARGE', 42, NaN, {}]) {
     assert.equal(normalizeUiSize(v), 'default', String(v));
   }
-  assert.equal(uiHeight('default'), 510);
+  assert.equal(uiHeight('default'), 570); // 2026-12-01 W-D1
   assert.equal(uiHeight('mini'), 104);
   assert.equal(uiWidth('default'), 560);
   assert.equal(uiWidth('mini'), 140); // 최소화는 폭도 줄인다(Tokens Studio처럼 작은 사각형)
