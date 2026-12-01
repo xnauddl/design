@@ -43,3 +43,4 @@ export type { DarkMigrated, DarkFillEntry, DarkFillRecord, DarkPickEntry, DarkPi
 export type { DarkModeResult } from './themeApply';
 export { applyVariableToNodes, SKIP_REASONS } from './applyVar';
 export type { ApplyVarResult, SkipReason } from './applyVar';
+export { syncGlobalHiding, scopesOf, setScopes, isAutoHidden, keepScopes, ORIG_SCOPES_KEY, SCOPE_KEPT_KEY } from './hiddenScopes';

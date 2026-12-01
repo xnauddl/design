@@ -6275,7 +6275,7 @@ function openVarMenuFor(v: VarRow, el: HTMLElement, x?: number, y?: number): voi
   const items: MenuItem[] = [];
   if (targets.length) {
     const sub: MenuItem[] = targets.map((tg) => {
-      const ok = targetAllowed(v.scopes, tg);
+      const ok = targetAllowed(judgeScopes(v), tg);
       return { label: t('apply.t.' + tg), disabled: !ok, note: ok ? undefined : t('apply.notInScope'), onSelect: () => applyVar(v, tg) };
     });
     items.push({ label: t('apply.elsewhere'), submenu: sub, disabled: !curSel.count, note: curSel.count ? undefined : t('status.noSelection'), onSelect: () => {} });
@@ -6797,6 +6797,10 @@ function edRenderField(f: EdField): void {
 }
 
 /** 고르개 열기 · 닫기 — 한 번에 하나만. */
+/** S-3b(ia-v4 §2.9b) — UI가 용도로 판단할 때 쓰는 용도: 플러그인이 숨긴 Global은 원래 용도. 표시는 실제 `scopes`. */
+function judgeScopes(v: { scopes: string[]; origScopes?: string[] }): string[] {
+  return v.origScopes ?? v.scopes;
+}
 function edTogglePicker(f: EdField): void {
   const e = ed;
   if (!e || e.saving) return;
@@ -6805,10 +6809,11 @@ function edTogglePicker(f: EdField): void {
   edCloseScopes('none'); // 용도 층과 한 번에 하나만(§4.8 V-F4)
   // 지금 대상이 용도만 다르면(규칙 안) 처음부터 "용도가 다른 변수도 보기"를 켠 채 연다(§4.8).
   // 자기 용도 — 상세는 팝업의 지금 고른 용도(저장 전이어도 — V-F4), 참거짓은 e.v.scopes, 새 변수는 이름으로.
-  const selfScopes = e.newScopes ? e.newScopes() : e.scope ? e.scope.pick : e.v.scopes;
+  // S-3b — 플러그인이 숨긴 Global은 용도 층에서 바꾸지 않았으면 원래 용도로(ia-v4 §2.9b "UI 판단")
+  const selfScopes = e.newScopes ? e.newScopes() : e.scope ? (edScopeChanged(e) ? e.scope.pick : (e.v.origScopes ?? e.scope.pick)) : judgeScopes(e.v);
   const cur = f.mode === 'alias' && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : undefined;
   const inRules = !!cur && aliasCandidates(e.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-  e.picker = { modeId: f.modeId, query: '', selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, cur.scopes) };
+  e.picker = { modeId: f.modeId, query: '', selfScopes, other: !!cur && inRules && !scopeFits(selfScopes, judgeScopes(cur)) };
   if (prev) edRenderField(prev);
   edRenderField(f);
   edChrome();
@@ -6983,7 +6988,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
       let shown = 0;
       // 보이는 묶음(용도 거르기 뒤) — 같은 머리(경로 + 배지)가 둘 이상이면 그 머리에만 " · {컬렉션}"(V-F3 VF-D25)
       const vis = cands.groups.map((g) => ({ g, rows: g.rows.filter((r) => {
-        const fit = scopeFits(pk.selfScopes, r.scopes);
+        const fit = scopeFits(pk.selfScopes, judgeScopes(r));
         if (!fit) hidden++;
         return fit || pk.other;
       }) })).filter((x) => x.rows.length);
@@ -7015,7 +7020,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
         }
         lb.appendChild(h);
         for (const r of rows) {
-          const other = !scopeFits(pk.selfScopes, r.scopes);
+          const other = !scopeFits(pk.selfScopes, judgeScopes(r));
           const tag = other ? `<span class="ed-ptag">${escapeHtml(t('edit.pickOtherScope'))}</span>` : '';
           const o = option('', rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
           lb.appendChild(o);
@@ -7344,7 +7349,7 @@ function cellTogglePicker(): void {
 function cellPickState(c: CellEd): PickerState {
   const cur = c.f.mode === 'alias' && c.f.aliasId ? vmVars.find((x) => x.id === c.f.aliasId) : undefined;
   const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-  return { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+  return { query: '', selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
 }
 /** "값으로 적기"(§4.6 V-F1) — 색 · 숫자 · 글자는 글 칸에 옮기기만(저장 없음), 참거짓은 바로 저장. 따라갈 수 없으면 값 모드 + needValue(참거짓은 두 줄로 b가 옴). */
 function cellWriteValue(b?: boolean): void {
@@ -7717,7 +7722,7 @@ function cpRenderVars(): void {
   if (!c.pk) {
     const cur = f.mode === 'alias' && f.aliasId ? vmVars.find((x) => x.id === f.aliasId) : undefined;
     const inRules = !!cur && aliasCandidates(c.v, vmCols, vmVars).groups.some((g) => g.rows.some((r) => r.id === cur.id));
-    c.pk = { query: '', selfScopes: c.v.scopes, other: !!cur && inRules && !scopeFits(c.v.scopes, cur.scopes) };
+    c.pk = { query: '', selfScopes: judgeScopes(c.v), other: !!cur && inRules && !scopeFits(judgeScopes(c.v), judgeScopes(cur)) };
   }
   if (f.mode === 'alias' && f.aliasId && edTarget(f, f.aliasId).deleted) {
     const w = document.createElement('div');
