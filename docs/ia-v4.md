@@ -512,6 +512,23 @@
 - **메시지:** `BindCandidate.fromId?: string`(바꿀 자리 — 붙어 있던 Global id) · `SelectedBindItem.fromId?: string`(다시 확인용 — `APPLY_SELECTED` 항목을 만드는 UI · 적용 모드 `bindSelection` 모두 넘긴다) · `APPLY_RESULT.swapped?: number`(바꾼 자리 수, 실제 연결만). 찾기(미리보기)는 바꾸지 않는다.
 - **이번에 하지 않음:** Global 패널 숨김(SC-D4 — S-3b, SC-D56) · 변수 탭 클릭 연결(지정 — §4.7, invariants §5) · 선택 탭 카드의 "Global 직접 연결 수"(SC-D11 — 리디자인 세션).
 
+#### 2.9b Global 패널 숨김 (S-3b — 2026-11-24 SC-D4 · 2026-12-01 사용자 결정 SB-D1–SB-D6)
+
+계기: 유료 파일에서 Global은 Semantic이 가리키는 원재료라 레이어에 직접 붙이지 않는데, Figma의 변수 고르는 창(칠 · 간격 등 속성 옆 변수 목록)에서는 Global이 Semantic과 함께 보여 디자이너가 Global을 직접 고를 수 있었다(SC-D4 · 범위 점검 G). Figma는 **용도(scopes)가 비어 있는 변수를 고르는 창에서 보이지 않게** 한다(Plugin API `variable.scopes = []` — 같은 파일 안에서 변수를 숨기는 다른 방법은 없다. `hiddenFromPublishing`은 라이브러리 공개에서만 숨긴다). 그래서 이 절의 "숨김"은 **용도를 비우는 것**이고, 숨긴 상태를 화면에 따로 표시하지 않는다 — 상세 팝업 용도 칸은 실제 용도(빈 용도)를 지금 모양 그대로 보인다(SB-D2 — 사용자 "Semantic을 가리키기 때문에 숨기는 것이 아니라 상세의 용도에 체크가 없을 때만 패널에서 숨기는 것").
+
+- **대상(SB-D1 · SB-D5):** **플러그인 Global 컬렉션**(`ownedCollection(cols, 'global')`)의 변수 가운데 **플러그인 Semantic 컬렉션**(`ownedCollection(cols, 'semantic')`)의 변수 하나 이상이 어느 모드에서든(Light · Dark — D-T2의 Dark 모드 별칭 포함) **직접 별칭으로 가리키는** 것. 단 아래 "사람이 고른 용도" 표시(`dsl.scopeKept`)가 있는 변수는 빼고, 지금 용도가 이미 빈 변수(사람이 비웠거나 이미 숨김)는 그대로 둔다. 사용자 컬렉션 변수는 Semantic이 가리켜도 건드리지 않는다(invariants §2 — 사용자 변수 용도는 바꾸지 않는다). 직접 만든 변수(`dsl.manual`)도 플러그인 Global 컬렉션에 있으면 대상이다(invariants §3과 같다).
+- **언제(SB-D1):** 유료(`isPaid()`)일 때 아래 쓰기 작업이 **성공해 끝날 때** 한 번 맞춘다(`syncGlobalHiding` — 새 함수, `code.ts`): 만들기 실행(`CREATE_TOKENS` — 미리보기 아님), 연결(`APPLY_SELECTED`), 다크 모드 만들기(`GENERATE_DARK_MODE`). 미리보기 · 찾기 · 읽기는 숨기지 않는다(파일을 바꾸지 않는다). 무료는 숨기지도 되돌리지도 않는다(무료는 Semantic을 만들지 않고, 숨긴 상태는 유료가 끝난 뒤에도 그대로 남는다). 같은 작업의 ⌘Z 한 번에 숨김도 함께 되돌아간다(같은 쓰기 묶음).
+- **숨기는 법:** 그 변수의 지금 용도를 pluginData `dsl.origScopes`(JSON 배열)에 적고 `variable.scopes = []`. 숨긴 표시 = `dsl.origScopes`가 있음.
+- **되돌리기(SB-D4):** 같은 맞추기에서, 숨긴 변수(`dsl.origScopes` 있음) 가운데 **더 이상 플러그인 Semantic이 가리키지 않는** 것은 `scopes = dsl.origScopes`로 되돌리고 표시를 지운다(가리키던 Semantic을 지웠거나 다른 Global로 바꿨을 때 — 다음 유료 실행에서). 지금 용도가 빈 용도가 아니면(그 사이 사람이 바꿈 — 아래) 되돌리지 않고 표시만 지운다.
+- **사람이 고른 용도(SB-D3 — 사용자 "다시 숨기지 않음"):** 상세 팝업 용도 층(§4.8 V-F4)에서 숨긴 변수에 용도를 체크해 [저장]하면(`UPDATE_VARIABLE{scopes}`가 빈 용도가 아님) 그 용도를 그대로 쓰고 `dsl.origScopes`를 지우며 **`dsl.scopeKept` = `1`**을 적는다 — 그 변수는 그 뒤 자동 숨김 대상이 아니다(다시 모두 끄면 빈 용도 그대로 — 사람이 고른 것). 숨기지 않은 변수의 용도를 고치는 것은 지금 그대로(표시 없음).
+- **플러그인 판단은 원래 용도로(SB-D6 — 화면 · 결과가 숨김 때문에 바뀌지 않게):** 플러그인이 변수 용도로 **판단**하는 곳은 숨긴 변수의 `dsl.origScopes`를 용도로 읽는다(새 함수 `scopesOf(v)` — 숨김이면 원래 용도, 아니면 `v.scopes`). 숨긴 변수의 용도를 **더하거나 합치는** 쓰기는 `dsl.origScopes`에 한다(새 함수 `setScopes(v, s)` — 숨김이면 원래 용도만 바꾸고 `scopes`는 빈 채, 아니면 `v.scopes = s`). 대상(지금 코드 — 구현 때 빠짐없이):
+  - 판단: 찾기 · 연결 후보 색인(`bind.ts` `readVarInfos` 778 · `buildIndex` 826 · `scopeOk` · 글꼴 판단 1518 · 1541 · 연결 직전 다시 확인 1740), 같은 값 고르기(`sameValue.ts` — `VarInfo.scopes`를 위 색인이 채움), Semantic을 만들 때 Global 용도를 물려받기(`bind.ts` 1168 · `variables.ts` 641 · 686 · 807 · 1257 · `themeApply.ts` 479 · 576 · 606의 Global 용도), 만들기 재사용 판단(`variables.ts` 550 · 1235), 클릭 연결(지정 — `applyVar.ts` 353 · 389), 내보내기 종류(`code.ts` `kindOf` 457 — CSS 묶음이 바뀌지 않게), 변수 표 종류(아래 "변수 표").
+  - 쓰기: 연결 때 Global에 용도 더하기(`bind.ts` 917 `mergeScopes`), 만들기의 Global 재사용 · 용도 합치기(`variables.ts` 290 · 314 · 326 · 354), 다크의 Global 용도(`themeApply.ts` 378).
+  - 그대로(실제 `v.scopes`): 상세 팝업 용도 층의 표시 · 저장(`code.ts` 328 · 344 — 위 "사람이 고른 용도"만 더함), 직접 만들기(`createManualVariable`), 변수 복제(`variables.ts` 2321 — 복제본은 숨김 표시 없이 원래 용도로: `scopesOf(src)`).
+- **변수 표(`VAR_TABLE`):** 변수마다 `scopes`(실제 — 상세 팝업 용도 칸 · 층이 보임)와 새 필드 `origScopes?: string[]`(숨김일 때만)를 싣는다. UI가 용도로 **판단**하는 곳(종류 상자 `varKind` · 클릭 연결 `targetAllowed` · 카드 숫자 `selCards.ts` 231)은 `origScopes ?? scopes`를 쓴다 — 숨겨도 표의 종류 상자 · 숫자가 바뀌지 않는다. 표에 숨김 표시는 없다(SB-D2).
+- **결과 알림:** 숨김 · 되돌림 수를 따로 말하지 않는다(Toast 글 그대로).
+- **이번에 하지 않음:** 사용자 컬렉션 변수 숨기기 · 숨김을 끄는 설정 · 숨긴 변수 표시.
+
 ## 3. 구조
 
 ```
@@ -3820,3 +3837,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] (2회차 사소 — 구현 때, 그대로 둠) 이미 읽는 곳이 없는 `reason.no-match` · `reason.already-bound` · `reason.changed` · `reason.error`는 SK-D1 범위 밖 — 지우지 않고 그대로 둔다(동적 키, 다른 PR에서 정리)
 - [x] 4검사(tsc · npm test 741 · i18n · verify-bind-flow 908) · `dist/` · 스크린샷 대조(건너뛴 곳 모습 · 그대로 둬도 되는 곳만 → 모두 연결된 모습)
 - [x] 실기 확인(사용자 2026-12-01 "병합해")
+
+### B.56 S-3b Global 패널 숨김 (2026-11-24 SC-D4 · 2026-12-01 사용자 결정 SB-D1–SB-D6 · §2.9b)
+
+- [ ] `scopesOf(v)` · `setScopes(v, s)`(새 — `dsl.origScopes` 읽기 · 쓰기) · `syncGlobalHiding()`(새 — 대상 숨김 · 되돌림)
+- [ ] `code.ts`: 유료 `CREATE_TOKENS`(미리보기 아님) · `APPLY_SELECTED` · `GENERATE_DARK_MODE` 성공 끝에 `syncGlobalHiding`, `UPDATE_VARIABLE{scopes}` — 숨긴 변수에 빈 용도가 아닌 용도면 `dsl.origScopes` 지우고 `dsl.scopeKept` = 1, `kindOf` · `VAR_TABLE` `origScopes`
+- [ ] 판단 · 쓰기 자리를 `scopesOf` · `setScopes`로(§2.9b 목록) · UI 판단 자리 `origScopes ?? scopes`
+- [ ] 테스트(figma): 유료 실행 뒤 Semantic이 가리키는 플러그인 Global만 빈 용도 + `dsl.origScopes` · 사용자 컬렉션 · 가리키는 것 없는 Global · `scopeKept`는 그대로 · 무료는 숨기지 않음 · 가리키는 Semantic을 지우면 다음 유료 실행에서 되돌림 · 숨긴 Global도 찾기 · 연결 후보 · Semantic 용도 물려받기 · 내보내기 종류가 숨기기 전과 같음 · 숨긴 Global에 연결 때 용도 더하기는 원래 용도에 · 사람이 용도 체크 → `scopeKept` · 다음 실행에서 다시 숨기지 않음
+- [ ] 4검사 · `dist/` · 실기 확인(사용자 — Figma 변수 고르는 창에 Semantic만, 상세 팝업 용도 칸 "없음")
