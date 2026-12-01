@@ -3937,5 +3937,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `CREATE_RESULT.changedCount`(`createTokens` 값 견줌) · `palette.done` Toast · tone(manual이면 warning) · 입력 접근성 이름 · `palOwned`
 - [x] 깨지는 verify 고침: 23 팔레트 띠 블록(`btnPaletteRun` · `nestedCards`) · `#paletteBtnLock` · `#btnPalette` 기대 · 28e(팔레트 → [색 변수 만들기] `replacePalette`) — 지우거나 도구 탭 기준으로 옮김(`#paletteLock`은 남음)
 - [x] 단위 검사(`valueDiffers` · `changedCount` 판정) · verify(탭 셋 · 목록 · 임시 연결 ← · 팔레트 다시 그림 · 세기 · 알림 · 만들기 Toast · 쓰기 중 미룸 · 색 카드 띠 없음) · design-system(Tool Row · Palette Row 행 · §6.6 아이콘 수 · MIT 목록 `moon`) · 스크린샷
-- [ ] 4검사 · `dist/` · 실기 확인(사용자)
+- [x] 4검사 · `dist/`(verify 950 · npm test 742 — 2026-12-01) · 실기 확인(사용자 2026-12-01 "병합해줘")
 
