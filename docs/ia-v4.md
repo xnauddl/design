@@ -2042,6 +2042,16 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - 알약 · 동그라미 · 줄에 포커스가 오면 툴팁 내용을 띄운다. 접근성 이름 "{전체 이름}, {값}"(V1 뒤 별칭 줄은 V-D3).
 - 포커스 순서: 탭 → ⚙ → — → 탭 패널(`tabpanel` 자체 — `tabindex="0"`, `ui.html` 975, 선택 탭과 같음) → 머리 줄(검색 · 검색 지우기 ✕(검색어가 있을 때) · 모드 · ＋ · ⋯) → 사이드바 → 오른쪽 → 공통 상태 줄 버튼(있을 때).
 
+#### 변수 탭 머리 줄 — S-4 (2026-12-01 사용자 결정 SC-D59 · SC-D60 — B.57. V-F2의 머리 줄 글 가운데 이 블록과 다른 것은 S-4 전까지의 지금 코드)
+
+- **머리 줄(S-4 뒤):** [🔍 변수 검색](남는 폭) · [✕] · **[안 쓰는 변수 찾기](`#btnVarUnused`)** · [⋯]. 새 단추는 [⋯] 바로 앞이다.
+- **새 단추 모양:** [⋯](`#btnVarMore`)와 같은 아이콘 단추(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 글자 라벨은 없다. 툴팁 · 접근성 이름은 "안 쓰는 변수 찾기"(새 키 `unused.iconTip` — 메뉴 글 `unused.menu`의 "…"를 뺀 것). 아이콘은 정밀 시안에서 고른다(후보: Lucide `list-x` · `search-x` · `eraser` — `scripts/gen-icons.mjs`로 하나만 더한다).
+- **누르면:** 지금 메뉴 항목과 같다 — `openUnused(단추)`로 "안 쓰는 변수 찾기" 팝업을 연다(팝업 · 읽기 · 지우기는 `docs/unused-vars.md` 그대로, 닫히면 포커스는 이 단추로). 처음 스위치가 모두 꺼져 있는 것도 그대로다(2026-12-01 사용자 확인 — "모두 켜기" 뒤 [선택한 {k}개 지우기]).
+- **잠금:** 지금 메뉴 항목의 조건 그대로 — 로컬 변수 0개(`!vmVars.length`)이거나 쓰기 잠금(`writeLockReason()`)이면 `aria-disabled="true"`(포커스는 받는다). 잠긴 동안 툴팁은 이름 대신 이유다: 변수 0개면 `unused.noVars` "로컬 변수가 없어요", 쓰기 잠금이면 `writeLockReason()`의 글. 잠긴 단추를 누르면 그 이유를 warning Toast로 알린다(다른 잠긴 단추와 같은 길 — `setLock` · `onLockedActivate`). 잠금은 변수 목록을 다시 그릴 때와 쓰기 잠금이 바뀔 때 다시 판정한다.
+- **[⋯] 메뉴:** 항목은 "코드로 내보내기…" 하나다(SC-D60 — 7-4의 "내보내기 아이콘을 머리 줄에"를 뒤집음). "안 쓰는 변수 찾기…" 항목과 그 위 구분선을 뺀다. 메뉴 글 키 `unused.menu`는 쓰는 곳이 없어지면 지운다.
+- 검색 칸은 단추 하나(폭 24 + 사이 간격)만큼 좁아진다. 주의 띠 글 "다른 파일에서 쓰는 변수는 확인하지 못해요"는 그대로 둔다(2026-12-01 사용자 결정).
+- **하지 않는 것(SC-D61):** 선택 탭에서 쓰는 변수를 눌러 변수 탭 그 줄로 가는 길 · "선택에 쓰인 것만" 토글은 만들지 않는다.
+
 ### 4.7 클릭 연결 규칙
 
 - **대상:** 지금 캔버스 선택의 레이어 각각(선택한 레이어만, 자식은 아님). 숨긴 · 잠긴 레이어도 선택돼 있으면 한다.
@@ -2091,6 +2101,27 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - 연결 뒤 다시 읽는다(§7).
 - **다른 곳에 연결 ▸**(하위 메뉴, `aria-haspopup`, → 로 열고 ← · Esc로 닫고 포커스는 그 항목으로): 색 — 채움 · 선 색 · 글자 색 · 그림자 색 / 간격 — 간격 · 안쪽 여백(4방향) · 위 · 아래 · 왼쪽 · 오른쪽 / 반경 — 모서리 4곳 · 왼쪽 위 · 오른쪽 위 · 왼쪽 아래 · 오른쪽 아래. 그 밖의 종류는 "다른 곳에 연결" 줄을 두지 않는다. 변수 용도가 막은 항목은 `aria-disabled`(사유 "이 변수의 용도에 없어요"). 선택이 없으면 "다른 곳에 연결" 자체가 `aria-disabled`. 고른 속성을 그 레이어에 붙일 수 없으면 그 레이어는 건너뜀(다른 속성으로 가지 않는다 — 사유는 위 건너뜀 사유 표대로: 필드가 없으면 `no-prop`(그림자 색은 효과 필드가 없어도 `no-shadow`), 그림자가 없으면 `no-shadow`, 오토 레이아웃이 아니면 `not-autolayout`). "채움"은 글자가 아닌 레이어에만, "글자 색"은 글자 레이어에만 붙는다 — 맞지 않는 레이어는 `no-prop`(글자에 "채움"을 골라도 글자 색으로 바꾸지 않는다, `applyVar.ts fillProp`).
 - 메시지: `APPLY_VARIABLE{reqId, id, target?}` → `VARIABLE_APPLIED{reqId, applied, skipped, skipReasons, name}` / `ERROR{op:'APPLY_VARIABLE', reqId, code?}`(상태 줄 — `'deleted'`면 `edit.deleted`, 그 밖 `apply.failed` "연결하지 못했어요"). target 값: `fill · stroke · text · shadow · gap · padding · padding-top · padding-right · padding-bottom · padding-left · radius · radius-tl · radius-tr · radius-bl · radius-br`(없으면 위 속성 고르기).
+
+#### 지정 결과 문장 — S-4 (2026-12-01 사용자 결정 SC-D62 — B.57. `docs/invariants.md` §5)
+
+클릭 연결은 **지정**이다 — 같은 값인지 보지 않고 붙이므로 화면의 색 · 숫자가 바뀔 수 있다. 바뀌었을 때만 결과 문장에 그 사실을 덧붙인다.
+
+- **판정(레이어 · 속성마다):** 붙이기 직전 그 자리의 값과, 붙인 뒤 그 자리의 값(그 레이어에서 그 변수가 풀리는 값 — `applyVar.ts` `valueFor`)을 "같은 값" 규칙(§2.9 S2-P2 — `sameValue.ts` `valueKeyOf`: 색은 hex + 투명도 소수 둘째 자리, 숫자는 소수 둘째 자리 반올림, 글꼴은 글자 그대로)으로 견준다. 다르면 그 자리는 "바뀜"이다.
+  - 한 번에 여러 필드를 붙이는 속성(안쪽 여백 4방향 · 모서리 4곳 · 가로 세로)은 필드 하나라도 다르면 바뀜.
+  - 붙일 단색이 없어 새로 만든 채움 · 선 색(§4.7 "색 세부" — 보이는 페인트가 없던 자리), 글자 구간마다 달랐던 값(`figma.mixed`)을 하나로 맞춘 자리는 **늘 바뀜**이다.
+  - 전 값을 읽지 못했거나 변수 값을 풀지 못한 자리(`valueFor`가 `undefined`)는 바뀜으로 세지 않는다(모르면 말하지 않는다).
+  - 그 자리에 이미 다른 변수가 붙어 있었는지는 보지 않는다 — 값만 본다. 같은 값의 다른 변수로 바꾼 것은 바뀜이 아니다.
+  - Global을 직접 붙였는지도 보지 않는다(SC-D62 — 무료는 늘 Global이라 매번 뜨게 됨).
+- **메시지:** `VARIABLE_APPLIED`에 `changed: number`(값이 바뀐 **레이어** 수 — `applied` 가운데)를 더한다. `ApplyVarResult`에도 같은 필드.
+- **문장(Toast — §4.1b "결과 알림" 표 23번):** `apply.done` + (changed > 0이면 새 키) + `apply.skipped`(있으면) + `apply.undo`.
+  - 색 변수(`varKind` = 색): 새 키 `apply.changedColor` " · 색이 바뀌었어요"
+  - 그 밖: 새 키 `apply.changedValue` " · 값이 바뀌었어요"
+  - 예: "레이어 3개에 surface/strong 연결 · 색이 바뀌었어요 · ⌘Z로 되돌리기" / "레이어 2개에 radius/md 연결 · 값이 바뀌었어요 · 1개는 맞지 않아 건너뜀 · ⌘Z로 되돌리기".
+  - changed = 0이면 지금 문장 그대로다. 몇 개가 바뀌었는지는 문장에 쓰지 않는다(일부만 바뀌어도 같은 글).
+  - 등급 · 시간 · 툴팁은 지금 그대로(건너뜀 > 0이면 warning, 아니면 success — 값이 바뀐 것만으로 warning이 되지 않는다).
+- "다른 곳에 연결"(우클릭 — `target`이 있는 길)도 같은 판정 · 같은 문장이다.
+- 0개 연결(`apply.none`) · 실패 문장은 바뀌지 않는다.
+- **텍스트 스타일:** 변수 탭에는 텍스트 스타일을 눌러 붙이는 길이 없다 — invariants §5의 "변수 연결을 스타일로 바꿨어요"는 이 PR의 범위가 아니다(연결 화면의 텍스트 스타일 줄은 §4.2 그대로).
 
 ### 4.8 상세 팝업 (합침)
 
@@ -3950,3 +3981,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 깨지는 verify 고침: 23 팔레트 띠 블록(`btnPaletteRun` · `nestedCards`) · `#paletteBtnLock` · `#btnPalette` 기대 · 28e(팔레트 → [색 변수 만들기] `replacePalette`) — 지우거나 도구 탭 기준으로 옮김(`#paletteLock`은 남음)
 - [x] 단위 검사(`valueDiffers` · `changedCount` 판정) · verify(탭 셋 · 목록 · 임시 연결 ← · 팔레트 다시 그림 · 세기 · 알림 · 만들기 Toast · 쓰기 중 미룸 · 색 카드 띠 없음) · design-system(Tool Row · Palette Row 행 · §6.6 아이콘 수 · MIT 목록 `moon`) · 스크린샷
 - [x] 4검사 · `dist/`(verify 950 · npm test 742 — 2026-12-01) · 실기 확인(사용자 2026-12-01 "병합해줘")
+
+### B.57 S-4 변수 탭 머리 줄 아이콘 · 지정 결과 문장 (2026-12-01 사용자 결정 SC-D59–SC-D62 · §4.6 "변수 탭 머리 줄 — S-4" · §4.7 "지정 결과 문장 — S-4")
+
+- [ ] 명세 코드 대조 검토 — 중대 0
+- [ ] 정밀 시안 확인(머리 줄 — 아이콘 후보 · 잠긴 모습 · [⋯] 메뉴 한 줄, Toast 두 문장)
+- [ ] `ui.html` `#btnVarUnused`(아이콘 단추 · 툴팁 `unused.iconTip`) · `gen-icons.mjs`에 아이콘 하나 · design-system §6.6 아이콘 수
+- [ ] `ui.ts` — 단추 누름 `openUnused` · 잠금(변수 0개 · 쓰기 잠금, 툴팁 = 이유) · `openMoreMenu` 항목 하나 · `unused.menu` 정리
+- [ ] `applyVar.ts` — 자리마다 전 값 · 뒤 값 견줌 → `ApplyVarResult.changed` · `messages.ts` `VARIABLE_APPLIED.changed` · `code.ts` 전달
+- [ ] `ui.ts` `onVariableApplied` — `apply.changedColor` · `apply.changedValue` · `i18n.ts` 새 키 셋(한 · 영)
+- [ ] 테스트: 같은 값 변수 → changed 0 · 다른 색 → changed n · 여백 4방향 가운데 하나만 다름 → 바뀜 · 단색이 없어 새로 만든 채움 → 바뀜 · 값을 못 푼 변수 → 0 · `target` 길 · 문장 조합(바뀜 + 건너뜀)
+- [ ] verify: 머리 줄 단추(누름 → 팝업 · 잠금 툴팁 · 잠긴 누름 Toast) · [⋯] 메뉴 항목 1개 · Toast 두 문장
+- [ ] 문서: `docs/unused-vars.md` §0 · §1 "들어가는 곳"을 머리 줄 단추로 · `docs/invariants.md` §5 "Global이거나"를 SC-D62대로 · README 변수 탭 · §4.1b 표 23번 · ROADMAP
+- [ ] 4검사 · `dist/` · 스크린샷 시안 대조 · 실기 확인(사용자)
