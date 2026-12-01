@@ -48,15 +48,11 @@
     "palette.invalidHex": "\uBE0C\uB79C\uB4DC\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     "palette.invalidHex2": "\uBCF4\uC870\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     // 추출 / 토큰 생성
-    "create.preview": "\uBBF8\uB9AC\uBCF4\uAE30 \u2014 {summary} \xB7 \u2018\uC801\uC6A9\u2019\uC73C\uB85C \uBC18\uC601",
-    "create.colorsDone": "\uC0C9 \uBCC0\uC218 {count}\uAC1C \uC774\uBBF8 \uC0DD\uC131\uB428 \xB7 \uC5EC\uAE30\uC120 \uC0C9 \uC678\uB9CC",
     "color.summary": "\uC0C9 {count}\uAC1C \xB7 Semantic \uC9C0\uC815 {roles} \xB7 \uBCC0\uC218\uD654 \uB300\uAE30",
     "color.needColors": "\uBA3C\uC800 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uB85C \uC0C9\uC744 \uBAA8\uC544 \uC8FC\uC138\uC694",
     "color.fileVars": "\uD30C\uC77C\uC5D0 \uC0C9 \uBCC0\uC218 {n}\uAC1C \xB7 Semantic {roles}\uAC1C \u2014 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uC744 \uB204\uB974\uBA74 \uD604\uC7AC \uD654\uBA74\uC758 \uC0C9\uC744 \uC77D\uC5B4\uC694",
-    "create.fileVars": "\uD30C\uC77C\uC5D0 \uAC04\uACA9\xB7\uD06C\uAE30\xB7\uD3F0\uD2B8 \uBCC0\uC218 {n}\uAC1C \u2014 \u2018\uBBF8\uB9AC\uBCF4\uAE30\u2019\uB97C \uB204\uB974\uBA74 \uD604\uC7AC \uD654\uBA74\uC758 \uAC12\uC744 \uC77D\uC5B4\uC694",
     // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.
     "color.extractEmpty": "\uACE0\uB97C \uAC12\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uC0C9\xB7\uC5EC\uBC31\xB7\uD06C\uAE30\uAC00 \uC788\uB294 \uD504\uB808\uC784\uC774\uB098 \uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC138\uC694.",
-    "create.baseChanged": "base {base}px\uB85C \uB2E4\uC2DC \uACC4\uC0B0 \uC911\u2026",
     // 시맨틱 매핑
     "semantic.formatHint": "\uB9E4\uD551\uC744 \uD55C \uC904\uC5D0 \u201CSemantic = Global\uBCC0\uC218\uC774\uB984\u201D \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     "semantic.result": "\uC2DC\uB9E8\uD2F1 {aliased}\uAC1C \uBCC4\uCE6D (\uC0DD\uC131 {created} / \uAC31\uC2E0 {updated})",
@@ -69,7 +65,6 @@
     "rename.none": "\uBC14\uAFC0 \uC774\uB984\uC774 \uC5C6\uC5B4\uC694",
     // 마법사
     // 다크 테마 생성
-    "dark.title": "\uB2E4\uD06C \uBAA8\uB4DC",
     "dark.hint": "Semantic\uB9C8\uB2E4 Dark\uC5D0\uC11C \uC4F8 Global \uC2A4\uD15D\uC744 \uC5F0\uACB0\uD574\uC694",
     "dark.hintTip": "Global\uC740 \uBAA8\uB4DC \uC5C6\uB294 \uD314\uB808\uD2B8 \uD558\uB098\uC608\uC694. Dark\uC5D0\uC11C \uBC1D\uC740 \uBC30\uACBD\uC740 \uC5B4\uB450\uC6B4 \uC11C\uD53C\uC2A4, \uC9D9\uC740 \uBC30\uACBD\uC740 \uBE44\uC2B7\uD55C \uBC1D\uAE30\uC758 \uC9D9\uC740 \uC0C9, \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uBC1D\uAE30\uB97C \uB4A4\uC9D1\uC740 \uC0C9(\uAC15\uC870\uC0C9\uC740 \uC870\uAE08 \uBC1D\uAC8C)\uC744 \uAC00\uB9AC\uD0A4\uACE0(\uAC15\uC870 \uBC30\uACBD \xB7 inverse \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uADF8\uB300\uB85C), \uD544\uC694\uD55C \uACC4\uC5F4\uC740 50\u2013950 \uC2A4\uD15D\uC744 \uCC44\uC6CC\uC694. \uD50C\uB7EC\uADF8\uC778 Semantic\uB9CC \uC5F0\uACB0\uD558\uACE0, \uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218 \xB7 \uC9C1\uC811 \uACE0\uCE5C Dark \uC5F0\uACB0\uC740 \uADF8\uB300\uB85C \uB46C\uC694.",
     "dark.genBtn": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
@@ -305,11 +300,6 @@
     "bind.switchAria": "{name} \uC5F0\uACB0",
     // 연결 후 결과 카드
     "bind.candChanged": "\uD6C4\uBCF4\uAC00 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 {a}\uACF3 \uCD94\uAC00 \xB7 {b}\uACF3 \uC81C\uC678",
-    "tsSkip.hasStyle": "\uC774\uBBF8 \uC2A4\uD0C0\uC77C \uC788\uC74C",
-    "tsSkip.noStyle": "\uAC19\uC740 \uC2A4\uD0C0\uC77C \uC5C6\uC74C",
-    "tsSkip.ambiguous": "\uAC19\uC740 \uBAA8\uC591 \uC2A4\uD0C0\uC77C\uC774 \uB458 \uC774\uC0C1",
-    "tsSkip.mixed": "\uC11C\uC2DD\uC774 \uC11E\uC784",
-    "tsSkip.instance": "\uC778\uC2A4\uD134\uC2A4 \uC548\uCABD",
     // IA v3 변수 탭(§4.2~§4.4)
     "var.loading": "\uBCC0\uC218 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "wizard.toBind": "\uC5F0\uACB0\uD558\uAE30 \u2192",
@@ -341,8 +331,35 @@
     "tools.darkSub": "\uB77C\uC774\uD2B8 \uC0C9\uC744 \uB4A4\uC9D1\uC5B4 \uB2E4\uD06C \uBAA8\uB4DC \uAC12\uC744 \uCC44\uC6CC\uC694",
     "tools.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
     "tools.textStylesSub": "\uAE30\uBCF8 \uAE00\uC790 \uB2E8\uACC4\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
-    "tools.tempNote": "\uB2E4\uD06C \uBAA8\uB4DC \xB7 \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uC740 \uC9C0\uAE08 '\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30'\uC5D0\uC11C \uB9CC\uB4E4\uC5B4\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
+    // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
+    "tools.darkListHead": "Semantic {n}\uAC1C",
+    "tools.darkColLight": "Light",
+    "tools.darkColDark": "Dark",
+    "tools.darkCalc": "\uC5F0\uACB0\uB428",
+    "tools.darkUser": "\uC9C1\uC811",
+    "tools.darkUserTip": "\uC9C1\uC811 \uACE0\uCE5C Dark \uC5F0\uACB0\uC774\uB77C [\uB2E4\uD06C \uB9CC\uB4E4\uAE30]\uAC00 \uADF8\uB300\uB85C \uB46C\uC694",
+    "tools.darkNone": "\uC5C6\uC74C",
+    "tools.darkNoneTip": "[\uB2E4\uD06C \uB9CC\uB4E4\uAE30]\uB85C \uC5F0\uACB0\uD574\uC694",
+    "tools.darkStaleTip": "Light\uAC00 \uBC14\uB00C\uC5B4 \uB2E4\uC2DC \uC5F0\uACB0\uD574\uC694",
+    "tools.darkNoLink": "Dark \uC5F0\uACB0 \uC5C6\uC74C",
+    "tools.darkRowAria": "{name} \xB7 Light {light} \xB7 Dark {dark} \xB7 {state}",
+    "tools.darkReadFail": "Dark \uC5F0\uACB0 \uBAA9\uB85D\uC744 \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "tools.darkRefreshFail": "Dark \uC5F0\uACB0 \uBAA9\uB85D\uC744 \uB2E4\uC2DC \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    // 텍스트 스타일 도구(§4.11a S-6c1 ③-b)
+    "tools.tsHint": "\uAE30\uBCF8 \uAE00\uC790 \uB2E8\uACC4\uB97C \uB9CC\uB4E4\uC5B4\uC694 \xB7 \uC774\uB984\uC744 \uB354\uBE14\uD074\uB9AD\uD558\uBA74 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694",
+    "tools.tsFamily": "\uAE00\uAF34",
+    "tools.tsVars": "\uAE00\uC790 \uBCC0\uC218\uB3C4 \uB9CC\uB4E4\uC5B4 \uBD99\uC774\uAE30",
+    "tools.tsVarsHint": "\uB044\uBA74 \uC2A4\uD0C0\uC77C\uC5D0 \uAC12\uB9CC \uB123\uC5B4\uC694",
+    "tools.tsVarsTip": "\uCF1C\uBA74 \uAE00\uC790 \uD06C\uAE30 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4 \uC2A4\uD0C0\uC77C\uC5D0 \uBD99\uC5EC\uC694. \uAE30\uBCF8 \uB2E8\uACC4\uB294 \uC904 \uB192\uC774\uAC00 % \xB7 \uC790\uAC04\uC774 0\uC774\uB77C \uADF8 \uBCC0\uC218\uB294 \uB9CC\uB4E4\uC9C0 \uC54A\uACE0, \uAE00\uAF34 \uBCC0\uC218\uB294 \uAC12\uC774 \uAC19\uC740 \uAC83\uC774 \uC788\uC744 \uB54C\uB9CC \uBD99\uC5EC\uC694",
+    "tools.tsHasTip": "\uAC19\uC740 \uC774\uB984 \xB7 \uAC19\uC740 \uAC12\uC758 \uC2A4\uD0C0\uC77C\uC774 \uC774\uBBF8 \uC788\uC5B4\uC694 \u2014 \uCF1C\uACE0 \uB9CC\uB4E4\uBA74 \uADF8 \uC2A4\uD0C0\uC77C\uC744 \uAC31\uC2E0\uD574\uC694",
+    "tools.tsMake": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C {k}\uAC1C \uB9CC\uB4E4\uAE30",
+    "tools.tsNeedOn": "\uB9CC\uB4E4 \uC2A4\uD0C0\uC77C\uC744 \uCF1C \uC8FC\uC138\uC694",
+    "tools.tsReading": "\uC2A4\uD0C0\uC77C\uC744 \uC77D\uB294 \uC911\u2026",
+    "tools.tsReadFail": "\uAE30\uC874 \uC2A4\uD0C0\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "tools.tsRefreshFail": "\uAE30\uC874 \uC2A4\uD0C0\uC77C\uC744 \uB2E4\uC2DC \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694 \xB7 \uC774\uB984 \uACB9\uCE68\uC740 \uC608\uC804 \uBAA9\uB85D\uC73C\uB85C \uBD10\uC694",
+    "tools.tsDone": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uC744 \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC0C8\uB85C {c}\uAC1C \xB7 \uAC31\uC2E0 {u}\uAC1C",
+    "tools.tsDoneBound": " \xB7 \uBCC0\uC218 \uC5F0\uACB0 {b}\uAC1C",
     "palette.seedLabel": "\uAE30\uC900 \uC0C9",
     "palette.seedHex": "\uAE30\uC900 \uC0C9 hex",
     "palette.brand2Pick": "\uBCF4\uC870\uC0C9 \uACE0\uB974\uAE30",
@@ -394,7 +411,6 @@
     "v4.fixPlacesChip": "\uC190\uBCFC \uACF3 {s}\uACF3",
     "v4.skipFixHead": "\uC190\uBCFC \uC218 \uC788\uB294 \uACF3",
     "v4.skippedTitle": "\uAC74\uB108\uB6F4 \uACF3",
-    "v4.layerCount": "\uB808\uC774\uC5B4 {n}\uAC1C",
     "reasonHelp.fraction": "\uC815\uC218\uB85C \uB9DE\uCD94\uBA74 \uB2E4\uC74C\uC5D0 \uC5F0\uACB0\uB3FC\uC694",
     "reasonHelp.size-fraction": "\uD06C\uAE30\uB97C \uC815\uC218\uB85C \uB9DE\uCD94\uBA74 \uC5F0\uACB0\uB3FC\uC694",
     "reasonHelp.deleted-var": "\uCCAB \uD654\uBA74 [\uC5F0\uACB0 \uD480\uAE30]\uB85C \uC815\uB9AC\uD574\uC694",
@@ -461,7 +477,7 @@
     "make.tsTop": "\uCF20 \uC2A4\uD0C0\uC77C\uB9CC \uB4F1\uB85D\uD574\uC694",
     "make.semNone": "\uCF20 Global\uC774 \uC5C6\uC5B4 \uB9CC\uB4E4 Semantic\uC774 \uC5C6\uC5B4\uC694",
     "make.semZero": "\uB9CC\uB4E4 Semantic\uC774 \uC5C6\uC5B4\uC694",
-    "make.more": "\uACA9\uC790 \uC815\uB9AC \xB7 \uD14C\uB9C8 \xB7 \uD0C0\uC774\uD3EC\uAE4C\uC9C0 \uACE0\uB974\uB824\uBA74",
+    "make.more": "\uC0C9\uC744 \uD558\uB098\uC529 \uACE8\uB77C \uB9CC\uB4E4\uB824\uBA74",
     "make.pick": "\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30 \u2192",
     "make.after": "\uB9CC\uB4E0 \uB4A4",
     "make.optLink": "\uBC14\uB85C \uC5F0\uACB0",
@@ -529,10 +545,6 @@
     "make.done.sentCreate": "{c}\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
     "make.done.sentBind": "{b}\uC5D0 \uC5F0\uACB0\uD588\uC5B4\uC694",
     "common.view": "\uBCF4\uAE30",
-    "textStyle.linkNow": "\uB808\uC774\uC5B4\uC5D0 \uBC14\uB85C \uC5F0\uACB0",
-    "textStyle.linkNeedScan": "\uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uACE0 \uC2A4\uCE94\uD558\uBA74 \uBC14\uB85C \uBD99\uC77C \uC218 \uC788\uC5B4\uC694",
-    "textStyle.linkedN": " \xB7 \uAE00\uC790 {a}\uAC1C\uC5D0 \uBD99\uC784",
-    "textStyle.linkSkipped": " \xB7 \uBABB \uBD99\uC778 \uAE00\uC790 {k}\uAC1C",
     "make.noSel": "\uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uBA74 \uADF8 \uC548\uC758 \uAC12\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     // 공통 상태 줄(§4.1·§2.3)
     "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694 \xB7 \uC124\uC815 \u203A \uB77C\uC774\uC120\uC2A4\uC5D0\uC11C \uD480 \uC218 \uC788\uC5B4\uC694",
@@ -543,11 +555,10 @@
     "status.view": "\uBCF4\uAE30",
     // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
     "op.extract": "\uCD94\uCD9C",
-    "op.create": "\uD1A0\uD070 \uB9CC\uB4E4\uAE30",
+    "op.create": "\uC0C9 \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "op.semantics": "Semantic \uB9E4\uD551",
     "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
-    "op.textScan": "\uD14D\uC2A4\uD2B8 \uC2A4\uCE94",
-    "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB4F1\uB85D",
+    "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
     "op.rename": "\uC774\uB984 \uC815\uB9AC",
     "op.export": "\uB0B4\uBCF4\uB0B4\uAE30",
@@ -556,37 +567,18 @@
     "op.wizard": "\uD55C \uBC88\uC5D0 \uC815\uB9AC",
     // 변수 탭 하위 화면(PR 1 중간 상태)
     // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
-    "rail.color": "\uC0C9",
-    "rail.colorSub": "\uCD94\uCD9C\xB7\uBCC0\uC218",
-    "rail.token": "\uD1A0\uD070",
-    "rail.tokenSub": "\uAC04\uACA9\xB7\uD06C\uAE30",
-    "rail.theme": "\uD14C\uB9C8",
-    "rail.themeSub": "\uB2E4\uD06C \uBAA8\uB4DC",
-    "rail.type": "\uD0C0\uC774\uD3EC",
-    "rail.typeSub": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
-    "rail.next": "\uB2E4\uC74C \u2192",
     // 플러그인 설정(#19) — 설정 탭에만
     "settings.title": "\uAE30\uBCF8\uAC12",
     "settings.hint": "\uB9CC\uB4E4\uAE30 \xB7 \uC5F0\uACB0 \xB7 \uC774\uB984 \uC815\uB9AC\uC5D0 \uC4F0\uB294 \uAC12\uC774\uC5D0\uC694",
     "settings.base": "\uAE30\uC900 \uD06C\uAE30",
     "settings.depth": "\uC774\uB984 \uC815\uB9AC \uAE4A\uC774",
     // 수동·폴백 행의 값 입력 칸 툴팁(칸이 좁아 라벨 대신 툴팁으로 설명한다).
-    "ts.family": "\uD3F0\uD2B8 \uC774\uB984 \u2014 \uC774 \uC774\uB984 \uADF8\uB300\uB85C \uC2A4\uD0C0\uC77C\uC5D0 \uC368\uC694",
-    "ts.size": "\uAE00\uC790 \uD06C\uAE30(px)",
-    "ts.lineHeight": "\uD589\uAC04(px) \xB7 0\uC774\uBA74 AUTO",
-    "ts.letterSpacing": "\uC790\uAC04(px) \xB7 \uC74C\uC218\uB3C4 \uB3FC\uC694",
-    "ts.weight": "\uAD75\uAE30 \u2014 Regular \xB7 Medium \xB7 SemiBold \xB7 Bold \uCC98\uB7FC Figma\uAC00 \uC4F0\uB294 \uC774\uB984",
-    "settings.grid": "\uC5EC\uBC31 \uACA9\uC790",
-    "settings.gridTip": "\uC5EC\uBC31 \uD1A0\uD070\uC744 \uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30 \u203A \uD1A0\uD070\uC5D0\uC11C \uC774 \uACA9\uC790\uB85C \uBAA8\uC544\uC694. \uC608: 8\uC774\uBA74 13\xB715\uAC00 16\uC73C\uB85C. \uC62E\uAE34 \uAC12\uC758 \uBCC0\uC218\uB294 \uC6D0\uB798 \uB808\uC774\uC5B4\uC5D0 \uC5F0\uACB0\uB418\uC9C0 \uC54A\uC544\uC694.",
     // 격자로 옮긴 값이 허용오차 밖이면 스냅은 되고 연결만 실패한다 — 실제로 옮겼을 때만 붙이는 꼬리.
-    "create.snapNoBind": " \xB7 \uACA9\uC790\uB85C \uC62E\uAE34 {k}\uAC1C \uAC12\uC740 \uC6D0\uB798 \uB808\uC774\uC5B4\uC640 \uB2EC\uB77C \uC5F0\uACB0\uB418\uC9C0 \uC54A\uC544\uC694",
     // 격자는 설정에서 고르는 값이라 스냅은 정책이 아니라 선택이다 — 색 정리와 같은 되돌리기.
-    "create.tidyUndo": "\uB418\uB3CC\uB9AC\uAE30",
     // 마법사 카드
     // 칩의 「변수연결」과 체크박스의 「역할 매핑」을 가르는 범례 — 붙여 쓴 「변수연결」은
     // 파이프 칩(wizard.step.bind) 표기 그대로다(적용 탭 카드 제목은 띄어 쓴 「변수 연결」).
     // 공통(정적 라벨)
-    "prereq.gotoCreate": "\uD1A0\uD070 \uB9CC\uB4E4\uAE30\uB85C \u2192",
     // 온보딩 / 가이드
     // 첫 실행 배너(온보딩 흡수)
     // 진행(파이프라인 카드)
@@ -612,33 +604,15 @@
     "colorTidy.hint": "\uC0C9\uC744 \uBF51\uC740 \uB4A4 Semantic\uC744 \uC815\uD558\uACE0 \uBCC0\uC218\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     "colorTidy.hintTip": "\uCD94\uCD9C\uD55C \uC0C9\uC740 \uC804\uBD80 \uBCC0\uC218\uAC00 \uB3FC\uC694. Global \uC774\uB984\uC740 hue \uD328\uBC00\uB9AC(color/blue/500 \xB7 \uAC19\uC740 \uB2E8\uACC4\uBA74 -2, -3), \uC4F0\uC784 \uC774\uB984\uC740 Semantic\uC73C\uB85C \uBD99\uC5B4\uC694.",
     // 토큰 생성
-    "create.title": "\uAC04\uACA9\xB7\uD06C\uAE30 \uD1A0\uD070",
-    "create.scopeHint": "\uC5EC\uBC31\xB7\uD06C\uAE30\xB7\uD3F0\uD2B8\xB7\uD6A8\uACFC\uB9CC \uB2E4\uB904\uC694. \uC0C9\uC740 \uC774\uC804 \uB2E8\uACC4\uC5D0\uC11C \uC774\uBBF8 \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
-    "create.selectAll": "\uC804\uCCB4",
-    "create.dropOnce": "1\xD7 \uD574\uC81C",
-    "create.dropOnceTip": "\uD55C \uB808\uC774\uC5B4\uC5D0\uC11C\uB9CC \uC4F0\uC778 \uAC12(1\xD7)\uC758 \uCCB4\uD06C\uB97C \uD480\uC5B4\uC694 \u2014 \uB300\uAC1C \uC77C\uD68C\uC131\uC774\uB77C \uD1A0\uD070\uC73C\uB85C \uB0A8\uAE38 \uD544\uC694\uAC00 \uC801\uC5B4\uC694",
-    "create.previewBtn": "\uBBF8\uB9AC\uBCF4\uAE30",
-    "create.apply": "\uC801\uC6A9",
     // 토큰 행 — 체크박스·등장 횟수(N×)는 라벨을 놓을 자리가 없어 툴팁으로만 뜻을 밝힌다.
-    "create.rowCheckTip": "\uC0DD\uC131 \uB300\uC0C1",
-    "create.rowCountTip": "\uC774 \uAC12\uC744 \uC4F0\uB294 \uB808\uC774\uC5B4 {count}\uAC1C",
     // 시맨틱 매핑 카드
     "semantic.title": "Semantic \uB9E4\uD551 (\uC4F0\uC784 \uC774\uB984 \u2192 Global)",
     "semantic.formatLabel": "\uD615\uC2DD: <code>Semantic = Global\uBCC0\uC218\uC774\uB984</code>",
     "semantic.aliasBtn": "\uC2DC\uB9E8\uD2F1 \uBCC4\uCE6D \uC0DD\uC131",
     // 텍스트 스타일
-    "textStyle.title": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
-    "textStyle.hint": "\uC2A4\uCE94 \uD6C4 \uC774\uB984\uC744 \uB2E4\uB4EC\uACE0 \uB4F1\uB85D\uD558\uC138\uC694. \uCF1C \uB450\uBA74 \uB4F1\uB85D\uD558\uBA74\uC11C \uC120\uD0DD\uD55C \uAE00\uC790\uC5D0 \uBC14\uB85C \uBD99\uC5EC\uC694",
-    "textStyle.scanBtn": "\uC2A4\uCE94",
     // 스캔의 옵션이 아니라 스캔 뒤에 누르는 동작(결정 2026-08-06) — 라벨도 「~으로」가 아니라 「~ 채우기」로,
     // 지금 무슨 일이 일어나는지를 적는다.
-    "textStyle.rowLabelBtn": "\uC67C\uCABD \uAE00\uC790\uB85C \uC774\uB984 \uCC44\uC6B0\uAE30",
-    "textStyle.rowLabelTip": "\uAC19\uC740 \uAC00\uB85C \uC904\uC758 \uC67C\uCABD \uD14D\uC2A4\uD2B8\uB97C \uB77C\uBCA8(\uC774\uB984)\uC73C\uB85C, \uD070 \uD14D\uC2A4\uD2B8\uB97C \uD45C\uBCF8\uC73C\uB85C \uBD10\uC694. \uC9DD\uC744 \uBABB \uCC3E\uC740 \uD589\uC740 KRDS \uC774\uB984(heading/large\u2026) \uADF8\uB300\uB85C \uB46C\uC694.",
-    "textStyle.registerBtn": "\uB4F1\uB85D",
     // 스타일 행의 이름 칸 — 파랑(등록됨) / 앰버(신규)로 갈리는 뜻을 툴팁이 말한다.
-    "textStyle.namePlaceholder": "\uC2A4\uD0C0\uC77C \uC774\uB984",
-    "textStyle.nameBoundTip": "\uC774\uBBF8 \uB4F1\uB85D\uB41C \uC2A4\uD0C0\uC77C\uC774\uC5D0\uC694. \uC774\uB984\uC744 \uBC14\uAFB8\uBA74 \uC774 \uC2A4\uD0C0\uC77C\uC758 \uC774\uB984\uB9CC \uBC14\uB00C\uC5B4\uC694(\uC0C8\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uC74C).",
-    "textStyle.nameNewTip": "\uC0C8 \uC2A4\uD0C0\uC77C\uB85C \uB4F1\uB85D\uB3FC\uC694(\uC544\uC9C1 \uB4F1\uB85D \uC548 \uB41C \uAE00\uC790).",
     // ×N 배지 — 1개면 그 글자로 이동, 여럿이면 전부 선택.
     // 적용(바인딩)
     "bind.nothing": "\uC5F0\uACB0\uD560 \uACF3\uC774 \uC5C6\uC5B4\uC694",
@@ -715,7 +689,6 @@
     // PR 4 — 코드에 직접 쓰던 문구를 옮김(docs/pr4-copy-table.md). 조각을 받는 자리는 {…Part}
     // 공통 · 접근성 이름
     "tab.listAria": "\uC791\uC5C5 \uD0ED",
-    "rail.makeAria": "\uB9CC\uB4E4\uAE30 \uB2E8\uACC4",
     "list.sideAria": "\uBCC0\uC218 \uCEEC\uB809\uC158 \xB7 \uADF8\uB8F9",
     "list.gridAria": "\uBCC0\uC218 \uBAA9\uB85D",
     // 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1")
@@ -753,18 +726,8 @@
     "bind.skipSelected": "{reason} \uB808\uC774\uC5B4 {n}\uAC1C \uC120\uD0DD",
     // 레이어 › 이름
     // 만들기 › 색 · 토큰
-    "create.hintPreview": "\u2018\uBBF8\uB9AC\uBCF4\uAE30\u2019\uB97C \uB204\uB974\uC138\uC694.",
-    "create.hintNoSel": "\uB808\uC774\uC5B4\uB97C \uBA3C\uC800 \uC120\uD0DD\uD558\uC138\uC694.",
-    "create.hintReveal": "\u2018\uBBF8\uB9AC\uBCF4\uAE30\u2019\uB97C \uB204\uB974\uBA74 \uB9CC\uB4E4 \uD1A0\uD070\uC774 \uBCF4\uC5EC\uC694",
-    "create.onlyColors": "\uC0C9 \uC678 \uD1A0\uD070\uC774 \uC5C6\uC5B4\uC694(\uC0C9\uB9CC \uBF51\uC558\uC5B4\uC694)",
-    "create.count": "\uD6C4\uBCF4 {sel}/{total}",
-    "create.tidyMerged": " \xB7 \uAC19\uC740 \uCE78 {n}\uAC1C \uBCD1\uD569",
     // 만들기 결과 · 미리보기 꼬리 — 새로 만든(만들) 쓰임 역할 수(§2.12 12.10).
     "create.sumRoles": " \xB7 Semantic {n}\uAC1C",
-    "create.tidySummary": "\uC5EC\uBC31 {before} \u2192 {after}\uAC1C ({grid}px \uACA9\uC790\uB85C {n}\uAC1C \uC774\uB3D9{mergedPart}){gapPart}",
-    "create.tidyUndone": "\uACA9\uC790 \uC815\uB9AC\uB97C \uB418\uB3CC\uB838\uC5B4\uC694 \u2014 \u2018\uBBF8\uB9AC\uBCF4\uAE30\u2019\uB97C \uB2E4\uC2DC \uB204\uB974\uBA74 \uB610 \uC815\uB9AC\uD574\uC694",
-    "create.onceOff": "1\xD7 \uD1A0\uD070 {n}\uAC1C \uD574\uC81C",
-    "create.onceNone": "1\xD7 \uD1A0\uD070\uC774 \uC5C6\uC5B4\uC694",
     "color.selInfo": "\uC120\uD0DD {n}\uAC1C \xB7 \uC0C9 {c} \xB7 \uADF8 \uC678 {o}",
     "palette.lowChroma": "\uBE0C\uB79C\uB4DC\uC0C9\uC758 \uCC44\uB3C4\uAC00 \uB108\uBB34 \uB0AE\uC544 hue\uAC00 \uD754\uB4E4\uB824\uC694 \u2014 \uC911\uB9BD(neutral) \uC2A4\uCF00\uC77C\uC744 \uAD8C\uD574\uC694",
     "create.sumGlobals": "Global {n}\uAC1C (\uC0DD\uC131 {c} / \uAC31\uC2E0 {u})",
@@ -778,8 +741,8 @@
     // 만들기 › 테마(역할 매핑 · 다크)
     "semantic.needGlobal": "\uBA3C\uC800 \uD1A0\uD070 \uB9CC\uB4E4\uAE30\uC5D0\uC11C Global \uBCC0\uC218\uB97C \uB9CC\uB4DC\uC138\uC694.",
     "dark.prereqLoading": "\uBCC0\uC218 \uBAA9\uB85D\uC744 \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
-    "dark.prereqNoVars": "\uBA3C\uC800 \uD1A0\uD070 \uB9CC\uB4E4\uAE30\uC5D0\uC11C \uBCC0\uC218\uB97C \uB9CC\uB4DC\uC138\uC694.",
-    "dark.running": "\uB2E4\uD06C \uBAA8\uB4DC\uB97C \uB9CC\uB4E4\uACE0 \uC5F0\uACB0\uD558\uB294 \uC911\u2026",
+    "dark.prereqNoVars": "\uD50C\uB7EC\uADF8\uC778 Semantic\uC774 \uC5C6\uC5B4\uC694 \u2014 \uC120\uD0DD \uD0ED\uC5D0\uC11C \uB808\uC774\uC5B4\uB97C \uACE8\uB77C \uBCC0\uC218\uB97C \uBA3C\uC800 \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694",
+    "dark.gotoSelect": "\uC120\uD0DD \uD0ED\uC73C\uB85C \u2192",
     "dark.modeAddedShort": "\uB2E4\uD06C \uBAA8\uB4DC \uCD94\uAC00 \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
     "dark.doneFill": "{modePart}Semantic {n}\uAC1C\uC758 Dark\uB97C \uC5F0\uACB0\uD588\uC5B4\uC694{scalePart}{keptPart}",
@@ -802,13 +765,6 @@
     "dark.errAddModePlan": "\uD50C\uB79C\uC5D0\uC11C \uBAA8\uB4DC\uB97C \uB354 \uB9CC\uB4E4 \uC218 \uC5C6\uC744 \uC218 \uC788\uC5B4\uC694.",
     "dark.errSameMode": "Semantic \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC774 Dark\uC608\uC694 \u2014 \uD53C\uADF8\uB9C8\uC5D0\uC11C \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC744 Light \uB4F1\uC73C\uB85C \uBC14\uAFD4 \uC8FC\uC138\uC694",
     // 만들기 › 타이포(텍스트 스타일)
-    "textStyle.rowDelete": "\uC0AD\uC81C",
-    "textStyle.scanSummary": "\uC2E0\uADDC {a} \xB7 \uB4F1\uB85D\uB428 {b}",
-    "textStyle.scanLhPct": " \xB7 \uD589\uAC04% {n}",
-    "textStyle.scanLsPct": " \xB7 \uC790\uAC04% {n}",
-    "textStyle.renaming": "\uC67C\uCABD \uAE00\uC790\uB85C \uC774\uB984\uC744 \uB2E4\uC2DC \uB9E4\uAE30\uB294 \uC911\u2026",
-    "textStyle.needSpecs": "\uBA3C\uC800 \u2018\uC2A4\uCE94\u2019\uC73C\uB85C \uC2A4\uD0C0\uC77C\uC744 \uC77D\uC5B4 \uC8FC\uC138\uC694",
-    "textStyle.nameSplit": " \xB7 \uC67C\uCABD \uAE00\uC790 {a} \xB7 KRDS \uC774\uB984 {b}",
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
     "unused.menu": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30\u2026",
     "unused.noVars": "\uB85C\uCEEC \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
@@ -835,10 +791,7 @@
     "unused.deleteFail": "\uC548 \uC4F0\uB294 \uBCC0\uC218\uB97C \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "op.deleteUnused": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uC9C0\uC6B0\uAE30",
     "textStyle.missRoleStuck": "{name}: Semantic \uBCC0\uC218 \uC774\uB984\uC744 \uB418\uB3CC\uB9AC\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 {vars}",
-    "textStyle.fallbackRamp": "\uC120\uD0DD\uC5D0\uC11C \uD14D\uC2A4\uD2B8\uB97C \uBABB \uCC3E\uC544 \uAE30\uBCF8 \uB7A8\uD504\uB85C \uCC44\uC6E0\uC5B4\uC694. \uD3F0\uD2B8\xB7\uAC12\uC744 \uC870\uC815\uD558\uC138\uC694",
-    "textStyle.registered": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C {n}\uAC1C (\uC0DD\uC131 {c} / \uAC31\uC2E0 {u}) \xB7 \uC5F0\uACB0 {b}",
     "textStyle.missingN": " \xB7 \uC54C\uB9BC {k}\uAC1C",
-    "textStyle.needScan": "\uBA3C\uC800 \uC2A4\uCE94\uD558\uC138\uC694 \u2014 \uC774\uB984\uC744 \uB2E4\uC2DC \uB9E4\uAE38 \uD45C\uBCF8\uC774 \uC5C6\uC5B4\uC694.",
     "textStyle.warnMixed": "\uBD80\uBD84 \uC11C\uC2DD(\uD63C\uD569) \uD14D\uC2A4\uD2B8\uB294 \uAC74\uB108\uB6F0\uC5C8\uC5B4\uC694.",
     "textStyle.missRename": "\uC774\uB984 \uCDA9\uB3CC '{from}'\u2192'{to}' \u2014 \uAC19\uC740 \uC774\uB984 \uC2A4\uD0C0\uC77C\uC774 \uC788\uC5B4 \uC774\uB984\uC744 \uBC14\uAFB8\uC9C0 \uC54A\uC558\uC5B4\uC694",
     "textStyle.noteLhPx": "{name}: \uC5ED\uD560\uB9C8\uB2E4 \uD589\uAC04 \uC6D0\uBCF8\uC774 \uB2EC\uB77C px\uB85C \uAE30\uB85D(\uC6D0\uBCF8 \uD45C\uAE30 \uC0DD\uB7B5)",
@@ -850,7 +803,6 @@
     "textStyle.missVar": "{name}: \uBCC0\uC218 '{var}'\uC774 \uC5C6\uC5B4 \uC5F0\uACB0\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
     "textStyle.missDecimal": "{name}: \uAE00\uC790 \uD06C\uAE30\uAC00 \uC18C\uC218\uB77C \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC5B4\uC694({size}px)",
     "textStyle.decimalRow": "\uAE00\uC790 \uD06C\uAE30\uAC00 \uC18C\uC218\uB77C \uB9CC\uB4E4\uC9C0 \uC54A\uC544\uC694",
-    "textStyle.noRegistrable": "\uB9CC\uB4E4 \uC218 \uC788\uB294 \uC2A4\uD0C0\uC77C\uC774 \uC5C6\uC5B4\uC694 \u2014 \uAE00\uC790 \uD06C\uAE30\uAC00 \uBAA8\uB450 \uC18C\uC218\uC608\uC694",
     "textStyle.noteKeepLh": "{name}: \uD589\uAC04 \uBCC0\uC218 \uC5F0\uACB0\uC744 \uC9C0\uCF30\uC5B4\uC694 \u2014 {n}% \uAD50\uC815 \uBCF4\uB958",
     "textStyle.noteKeepLs": "{name}: \uC790\uAC04 \uBCC0\uC218 \uC5F0\uACB0\uC744 \uC9C0\uCF30\uC5B4\uC694 \u2014 {n}% \uAD50\uC815 \uBCF4\uB958",
     "textStyle.noteLhPct": "{role}: \uD589\uAC04 {n}% \uC720\uC9C0 \u2014 \uBCC0\uC218 \uC5F0\uACB0 \uC548 \uD568",
@@ -898,7 +850,7 @@
     "err.font": "\uAE00\uAF34\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694.",
     "err.fontAction": "\uADF8 \uD3F0\uD2B8\uB97C \uC124\uCE58\xB7\uD65C\uC131\uD654\uD55C \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694.",
     "err.scope": "\uBCC0\uC218 \uC2A4\uCF54\uD504\uAC00 \uB9DE\uC9C0 \uC54A\uC544\uC694.",
-    "err.scopeAction": "\u2018\uD1A0\uD070 \uB9CC\uB4E4\uAE30\u2019\uB97C \uB2E4\uC2DC \uC2E4\uD589\uD574 \uC2A4\uCF54\uD504\uB97C \uAC31\uC2E0\uD558\uC138\uC694.",
+    "err.scopeAction": "\u2018\uBCC0\uC218 \uB9CC\uB4E4\uAE30\u2019\uB97C \uB2E4\uC2DC \uC2E4\uD589\uD574 \uC6A9\uB3C4\uB97C \uACE0\uCCD0 \uC8FC\uC138\uC694",
     "err.prop": "\uC18D\uC131 \uAC12\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694(\uC608: \uBC1C\uD589 \uC548 \uD55C \uCEF4\uD3EC\uB10C\uD2B8).",
     "err.propAction": "\uCEF4\uD3EC\uB10C\uD2B8\uB97C \uBC1C\uD589\uD558\uAC70\uB098 \uB300\uC0C1 \uB808\uC774\uC5B4\uB97C \uD655\uC778\uD558\uC138\uC694.",
     "err.readonly": "\uD3B8\uC9D1 \uAD8C\uD55C\uC774 \uC5C6\uAC70\uB098 \uC77D\uAE30 \uC804\uC6A9 \uD30C\uC77C\uC774\uC5D0\uC694.",
@@ -5228,116 +5180,6 @@
       }), ((_c = c.nodeIds) == null ? void 0 : _c.length) ? { nodeIds: c.nodeIds } : {});
     });
   }
-  var LABEL_RAMP_RE = /^(display|heading|body|label|h[1-6]|title|caption|overline)(\/\S+)?$/i;
-  function isRowLabelNameLike(characters) {
-    const t2 = characters.trim();
-    if (!t2 || t2.includes("\n")) return false;
-    if (t2.length <= 24) return true;
-    return LABEL_RAMP_RE.test(t2);
-  }
-  function pairHorizontalRowLabel(row) {
-    var _a, _b, _c, _d, _e, _f, _g;
-    if (row.length < 2) return null;
-    const byIndex = [...row].sort((a, b) => {
-      var _a2, _b2;
-      return ((_a2 = a.indexInParent) != null ? _a2 : 0) - ((_b2 = b.indexInParent) != null ? _b2 : 0);
-    });
-    const pool = isRowLabelNameLike((_a = byIndex[0].characters) != null ? _a : "") ? byIndex.slice(1) : byIndex;
-    let specimen = pool[0];
-    for (let i = 1; i < pool.length; i++) {
-      const s = pool[i];
-      const si = (_b = s.indexInParent) != null ? _b : 0;
-      const pi = (_c = specimen.indexInParent) != null ? _c : 0;
-      if (s.fontSize > specimen.fontSize || s.fontSize === specimen.fontSize && si > pi) {
-        specimen = s;
-      }
-    }
-    const specIdx = (_d = specimen.indexInParent) != null ? _d : 0;
-    const left = row.filter((s) => {
-      var _a2;
-      return ((_a2 = s.indexInParent) != null ? _a2 : 0) < specIdx;
-    });
-    if (!left.length) return null;
-    const cands = [];
-    for (const s of left) {
-      const nameLike = isRowLabelNameLike((_e = s.characters) != null ? _e : "");
-      const smaller = s.fontSize < specimen.fontSize;
-      if (!nameLike && !smaller) continue;
-      const idx = (_f = s.indexInParent) != null ? _f : 0;
-      let score = 1e3 - idx;
-      if (nameLike) score += 100;
-      if (smaller) score += 50;
-      cands.push({ s, score });
-    }
-    if (!cands.length) return null;
-    cands.sort((a, b) => b.score - a.score);
-    if (cands.length > 1 && cands[0].score === cands[1].score) return null;
-    const label = cands[0].s;
-    const labelName = ((_g = label.characters) != null ? _g : "").trim();
-    if (!labelName) return null;
-    return { label, specimen, labelName };
-  }
-  function nameTextStylesWithRowLabels(samples, existing) {
-    var _a;
-    const excludeIds = /* @__PURE__ */ new Set();
-    const labelBySig = /* @__PURE__ */ new Map();
-    const byRow = /* @__PURE__ */ new Map();
-    for (const s of samples) {
-      if (!s.rowId || s.id == null || s.indexInParent == null) continue;
-      const list = (_a = byRow.get(s.rowId)) != null ? _a : [];
-      list.push(s);
-      byRow.set(s.rowId, list);
-    }
-    for (const row of byRow.values()) {
-      if (row.length < 2) continue;
-      const pair = pairHorizontalRowLabel(row);
-      if (!pair || !pair.specimen.id) continue;
-      const k = sigKey(pair.specimen);
-      if (!labelBySig.has(k)) labelBySig.set(k, pair.labelName);
-      for (const s of row) {
-        if (!s.id || s.id === pair.specimen.id) continue;
-        excludeIds.add(s.id);
-      }
-    }
-    const forCluster = samples.filter((s) => !s.id || !excludeIds.has(s.id));
-    const { rest, decimalRows } = splitDecimalClusters(clusterTextStyles(forCluster), existing);
-    const styles = nameTextStyles(rest, existing);
-    const used = /* @__PURE__ */ new Set();
-    const unique = (n) => {
-      const base = n || "text";
-      if (!used.has(base)) {
-        used.add(base);
-        return base;
-      }
-      let i = 2;
-      while (used.has(`${base}-${i}`)) i++;
-      const u = `${base}-${i}`;
-      used.add(u);
-      return u;
-    };
-    for (const e of existing != null ? existing : []) used.add(e.name);
-    for (const s of styles) {
-      if (s.boundStyleId) used.add(s.name);
-    }
-    let labeled = 0;
-    let fallback = 0;
-    for (const style of styles) {
-      if (style.boundStyleId) continue;
-      const label = labelBySig.get(sigKey(style));
-      if (label) {
-        style.name = unique(label);
-        delete style.step;
-        labeled++;
-      }
-    }
-    for (const style of styles) {
-      if (style.boundStyleId) continue;
-      if (labelBySig.has(sigKey(style))) continue;
-      style.name = unique(style.name);
-      fallback++;
-    }
-    return { styles, decimalRows, labeled, fallback };
-  }
 
   // src/lib/variables.ts
   function isManualVar(v) {
@@ -6307,8 +6149,9 @@
       return { name, v };
     });
   }
-  async function createSemanticTextStyles(allSpecs) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
+  async function createSemanticTextStyles(allSpecs, opts = {}) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
+    const noVars = opts.noVars === true;
     const res = { created: 0, updated: 0, bound: 0, applied: 0, missing: [], notes: [], styleIds: [] };
     if (!allSpecs.length) return res;
     const existing = await figma.getLocalTextStylesAsync();
@@ -6336,6 +6179,7 @@
         res.missing.push(t("textStyle.missRename", { from: st.name, to: spec.name }));
         continue;
       }
+      if (noVars) continue;
       const fsBound = await styleBoundVar(st, "fontSize");
       if (!fsBound || textStepOf(fsBound) || fsBound.name !== `font-size/${st.name}`) continue;
       roleRenames.push({ from: st.name, to: spec.name });
@@ -6399,7 +6243,7 @@
       }
     };
     const finalOf = /* @__PURE__ */ new Map();
-    for (const s of specs) {
+    for (const s of noVars ? [] : specs) {
       if (anchoredStyle(s)) continue;
       pushAlias(s, (_a = s.step) != null ? _a : s.name, s.step, s.fontSize, s.lineHeight, s.letterSpacing, (_b = s.lineHeightPercent) != null ? _b : 0, (_c = s.letterSpacingPercent) != null ? _c : 0);
     }
@@ -6411,7 +6255,7 @@
         for (const v of await figma.variables.getLocalVariablesAsync())
           if (v.variableCollectionId === semId0) semNames.add(v.name);
       }
-      for (const s of specs) {
+      for (const s of noVars ? [] : specs) {
         const st = anchoredStyle(s);
         if (!st) continue;
         const fsBound = await styleBoundVar(st, "fontSize");
@@ -6504,60 +6348,65 @@
         const lhPct = (_f = spec.lineHeightPercent) != null ? _f : 0;
         const lsPct = (_g = spec.letterSpacingPercent) != null ? _g : 0;
         if (!isRename && loaded) {
-          style.fontName = loaded;
-          style.fontSize = spec.fontSize;
-          style.lineHeight = spec.lineHeight > 0 ? lhPct > 0 ? { value: lhPct, unit: "PERCENT" } : { value: spec.lineHeight, unit: "PIXELS" } : { unit: "AUTO" };
-          style.letterSpacing = lsPct !== 0 ? { value: lsPct, unit: "PERCENT" } : { value: spec.letterSpacing, unit: "PIXELS" };
+          const bv = noVars && !created ? (_h = style.boundVariables) != null ? _h : {} : {};
+          if (!bv.fontFamily && !bv.fontStyle && !bv.fontWeight) style.fontName = loaded;
+          if (!bv.fontSize) style.fontSize = spec.fontSize;
+          if (!bv.lineHeight)
+            style.lineHeight = spec.lineHeight > 0 ? lhPct > 0 ? { value: lhPct, unit: "PERCENT" } : { value: spec.lineHeight, unit: "PIXELS" } : { unit: "AUTO" };
+          if (!bv.letterSpacing)
+            style.letterSpacing = lsPct !== 0 ? { value: lsPct, unit: "PERCENT" } : { value: spec.letterSpacing, unit: "PIXELS" };
         } else if (lhPct > 0 || lsPct !== 0) {
           if (lhPct > 0) {
-            if ((_h = style.boundVariables) == null ? void 0 : _h.lineHeight) res.notes.push(t("textStyle.noteKeepLh", { name: spec.name, n: lhPct }));
+            if ((_i = style.boundVariables) == null ? void 0 : _i.lineHeight) res.notes.push(t("textStyle.noteKeepLh", { name: spec.name, n: lhPct }));
             else style.lineHeight = { value: lhPct, unit: "PERCENT" };
           }
           if (lsPct !== 0) {
-            if ((_i = style.boundVariables) == null ? void 0 : _i.letterSpacing) res.notes.push(t("textStyle.noteKeepLs", { name: spec.name, n: lsPct }));
+            if ((_j = style.boundVariables) == null ? void 0 : _j.letterSpacing) res.notes.push(t("textStyle.noteKeepLs", { name: spec.name, n: lsPct }));
             else style.letterSpacing = { value: lsPct, unit: "PERCENT" };
           }
         }
-        const bindRole = style.name;
-        const fin = (_j = finalOf.get(spec)) != null ? _j : {};
-        const fsName = (_k = fin["font-size"]) != null ? _k : `font-size/${bindRole}`;
-        const fsVar = roleVar(fsName);
-        if (fsVar) {
-          style.setBoundVariable("fontSize", fsVar);
-          res.bound++;
-        } else if (!(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: fsName }));
-        if (spec.lineHeight > 0 || isRename) {
-          const pctNow = lhPctOf(style.lineHeight);
-          if (pctNow > 0) {
-            if ((_l = style.boundVariables) == null ? void 0 : _l.lineHeight) style.setBoundVariable("lineHeight", null);
-            res.notes.push(t("textStyle.noteLhPct", { role: bindRole, n: pctNow }));
-          } else {
-            const lhName = (_m = fin["line-height"]) != null ? _m : `line-height/${bindRole}`;
-            const lhVar = roleVar(lhName);
-            if (lhVar) {
-              style.setBoundVariable("lineHeight", lhVar);
-              res.bound++;
-            } else if (spec.lineHeight > 0 && Number.isInteger(spec.lineHeight) && !(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: lhName }));
+        if (!noVars) {
+          const bindRole = style.name;
+          const fin = (_k = finalOf.get(spec)) != null ? _k : {};
+          const fsName = (_l = fin["font-size"]) != null ? _l : `font-size/${bindRole}`;
+          const fsVar = roleVar(fsName);
+          if (fsVar) {
+            style.setBoundVariable("fontSize", fsVar);
+            res.bound++;
+          } else if (!(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: fsName }));
+          if (spec.lineHeight > 0 || isRename) {
+            const pctNow = lhPctOf(style.lineHeight);
+            if (pctNow > 0) {
+              if ((_m = style.boundVariables) == null ? void 0 : _m.lineHeight) style.setBoundVariable("lineHeight", null);
+              res.notes.push(t("textStyle.noteLhPct", { role: bindRole, n: pctNow }));
+            } else {
+              const lhName = (_n = fin["line-height"]) != null ? _n : `line-height/${bindRole}`;
+              const lhVar = roleVar(lhName);
+              if (lhVar) {
+                style.setBoundVariable("lineHeight", lhVar);
+                res.bound++;
+              } else if (spec.lineHeight > 0 && Number.isInteger(spec.lineHeight) && !(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: lhName }));
+            }
           }
-        }
-        if (spec.letterSpacing !== 0 || isRename) {
-          const lsPctNow = lsPctOf(style.letterSpacing);
-          if (lsPctNow !== 0) {
-            if ((_n = style.boundVariables) == null ? void 0 : _n.letterSpacing) style.setBoundVariable("letterSpacing", null);
-            res.notes.push(t("textStyle.noteLsPct", { role: bindRole, n: lsPctNow }));
-          } else {
-            const lsName = (_o = fin["letter-spacing"]) != null ? _o : `letter-spacing/${bindRole}`;
-            const lsVar = roleVar(lsName);
-            if (lsVar) {
-              style.setBoundVariable("letterSpacing", lsVar);
-              res.bound++;
-            } else if (spec.letterSpacing !== 0 && Number.isInteger(spec.letterSpacing) && !(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: lsName }));
+          if (spec.letterSpacing !== 0 || isRename) {
+            const lsPctNow = lsPctOf(style.letterSpacing);
+            if (lsPctNow !== 0) {
+              if ((_o = style.boundVariables) == null ? void 0 : _o.letterSpacing) style.setBoundVariable("letterSpacing", null);
+              res.notes.push(t("textStyle.noteLsPct", { role: bindRole, n: lsPctNow }));
+            } else {
+              const lsName = (_p = fin["letter-spacing"]) != null ? _p : `letter-spacing/${bindRole}`;
+              const lsVar = roleVar(lsName);
+              if (lsVar) {
+                style.setBoundVariable("letterSpacing", lsVar);
+                res.bound++;
+              } else if (spec.letterSpacing !== 0 && Number.isInteger(spec.letterSpacing) && !(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: lsName }));
+            }
           }
-        }
-        const famVar = familyVarFor(style.fontName.family);
-        if (famVar) {
-          style.setBoundVariable("fontFamily", famVar);
-          res.bound++;
+          const famVar = familyVarFor(style.fontName.family);
+          if (famVar) {
+            style.setBoundVariable("fontFamily", famVar);
+            res.bound++;
+          }
         }
         res[created ? "created" : "updated"]++;
         if (!res.styleIds.includes(style.id)) res.styleIds.push(style.id);
@@ -8794,6 +8643,47 @@
       darkOldManual: false
     };
   }
+  function darkList(cols, vars) {
+    const semantic = ownedCollection(cols, "semantic");
+    const global = ownedCollection(cols, "global");
+    const old = !!globalDarkMode(global);
+    const hasSemantic = !!semantic && vars.some((v) => v.variableCollectionId === semantic.id);
+    if (!semantic) return { hasSemantic, hasDarkMode: false, old, rows: [] };
+    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    const byId = new Map(vars.map((v) => [v.id, v]));
+    const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+    const short = (n) => n.startsWith("color/") ? n.slice(6) : n;
+    const hexOf = (raw) => {
+      const c = resolveColor(raw, byId, defOf);
+      return c ? rgbToHex(c) : "";
+    };
+    const rows = [];
+    for (const tg of collectTargets(semantic, global, vars)) {
+      const Lraw = tg.r.valuesByMode[semantic.defaultModeId];
+      const L = cellKey(Lraw);
+      const light = { name: short(tg.g.name), hex: hexOf(Lraw) };
+      let dark = null;
+      let state = "none";
+      let stale = false;
+      if (dm) {
+        const Draw = tg.r.valuesByMode[dm.modeId];
+        const D = Draw == null ? null : cellKey(Draw);
+        const rec = readDarkPick(tg.r)[dm.modeId];
+        if (rec && rec.by === "user") state = "user";
+        else if (rec && rec.by === "calc") {
+          if (rec.l === L) state = "calc";
+          else stale = true;
+        } else if (D != null && D !== L) state = "user";
+        if (Draw != null && (D !== L || state !== "none" || stale)) {
+          const dv = isVariableAlias(Draw) ? byId.get(Draw.id) : void 0;
+          dark = { name: dv ? short(dv.name) : "", hex: hexOf(Draw) };
+        }
+      }
+      rows.push(__spreadValues({ name: tg.r.name, light, dark, state }, stale ? { stale: true } : {}));
+    }
+    rows.sort((a, b) => cmpStr3(a.name, b.name));
+    return { hasSemantic, hasDarkMode: !!dm, old, rows };
+  }
   var CHANGED_FLAG = "__darkChanged";
   function darkChangedBeforeError(e) {
     return !!e && typeof e === "object" && e[CHANGED_FLAG] === true;
@@ -9170,7 +9060,7 @@
   var DEV_TIER_KEY = "dsl.devTier";
   var CACHE_KEY = "dsl.licenseCache";
   var SETTINGS_KEY = "dsl.settings";
-  var SETTINGS_DEFAULT = { base: 16, maxDepth: 8, grid: 8 };
+  var SETTINGS_DEFAULT = { base: 16, maxDepth: 8 };
   var devTier = "free";
   var cache = null;
   var bindCancel = false;
@@ -9185,7 +9075,6 @@
     return prev.then(() => release);
   }
   var bindLinkRunning = false;
-  var lastTextSamples = [];
   function effective() {
     if (cache) {
       const ev = evaluateLicense(cache, Date.now());
@@ -9845,7 +9734,6 @@
           if (!requirePaid("textStyles", msg.reqId)) break;
           const scanRoots = (await withLocalMains(await resolveRoots(msg.nodeIds))).roots;
           const { samples, warnings, nodeById } = await scanTextStyles(scanRoots);
-          if (!msg.make) lastTextSamples = samples;
           const existing = await scanExistingTextStyles();
           const { rest, decimalRows } = splitDecimalClusters(clusterTextStyles(samples), existing);
           const anchorOf = anchorOfFor(existing);
@@ -9857,20 +9745,25 @@
           } else post(__spreadProps(__spreadValues({ type: "TEXT_STYLE_CANDIDATES" }, rid(msg)), { styles, decimalRows, warnings, existing: existingSigs }));
           break;
         }
-        case "NAME_TEXT_STYLES_BY_ROW": {
+        case "READ_TEXT_STYLES": {
           if (!requirePaid("textStyles", msg.reqId)) break;
-          if (!lastTextSamples.length) {
-            post(__spreadProps(__spreadValues({ type: "ERROR" }, rid(msg)), { message: t("textStyle.needScan"), op: "NAME_TEXT_STYLES_BY_ROW" }));
-            break;
-          }
           const existing = await scanExistingTextStyles();
-          const r = nameTextStylesWithRowLabels(lastTextSamples, existing);
-          post(__spreadProps(__spreadValues({ type: "TEXT_STYLE_CANDIDATES" }, rid(msg)), { styles: r.styles, decimalRows: r.decimalRows, warnings: [], labeled: r.labeled, fallback: r.fallback }));
+          post(__spreadProps(__spreadValues({
+            type: "TEXT_STYLES_EXISTING"
+          }, rid(msg)), {
+            existing: existing.map((e) => __spreadValues(__spreadValues({ name: e.name, sig: tsSig(e) }, e.lineHeightPercent ? { lineHeightPercent: e.lineHeightPercent } : {}), e.letterSpacingPercent ? { letterSpacingPercent: e.letterSpacingPercent } : {}))
+          }));
+          break;
+        }
+        case "READ_DARK_LIST": {
+          const cols = await figma.variables.getLocalVariableCollectionsAsync();
+          const vars = await figma.variables.getLocalVariablesAsync();
+          post(__spreadValues(__spreadValues({ type: "DARK_LIST" }, rid(msg)), darkList(cols, vars)));
           break;
         }
         case "CREATE_TEXT_STYLES": {
           if (!requireTextStyles(msg.reqId)) break;
-          const r = await createSemanticTextStyles(msg.styles);
+          const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true });
           const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
           const ap = wm ? await applyRegisteredTextStyles(wm.roots, r.styleIds) : null;
           const mainsApplied = wm && ap ? unitsOfIds(ap.appliedIds, wm.unitOf) : [];
@@ -10068,18 +9961,17 @@
               const o = raw;
               s = {
                 base: typeof o.base === "number" && isFinite(o.base) && o.base > 0 ? o.base : SETTINGS_DEFAULT.base,
-                maxDepth: typeof o.maxDepth === "number" && isFinite(o.maxDepth) && o.maxDepth >= 1 ? Math.round(o.maxDepth) : SETTINGS_DEFAULT.maxDepth,
-                grid: typeof o.grid === "number" && isFinite(o.grid) && o.grid >= 1 ? Math.round(o.grid) : SETTINGS_DEFAULT.grid
+                maxDepth: typeof o.maxDepth === "number" && isFinite(o.maxDepth) && o.maxDepth >= 1 ? Math.round(o.maxDepth) : SETTINGS_DEFAULT.maxDepth
               };
             }
           } catch (e) {
           }
-          post(__spreadProps(__spreadValues({ type: "SETTINGS" }, rid(msg)), { base: s.base, maxDepth: s.maxDepth, grid: s.grid }));
+          post(__spreadProps(__spreadValues({ type: "SETTINGS" }, rid(msg)), { base: s.base, maxDepth: s.maxDepth }));
           break;
         }
         case "SET_SETTINGS": {
           try {
-            await figma.clientStorage.setAsync(SETTINGS_KEY, { base: msg.base, maxDepth: msg.maxDepth, grid: msg.grid });
+            await figma.clientStorage.setAsync(SETTINGS_KEY, { base: msg.base, maxDepth: msg.maxDepth });
           } catch (e) {
           }
           break;
