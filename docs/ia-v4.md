@@ -4266,13 +4266,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.62 S-6c2 값을 직접 고르기 삭제 · 입구 정리 (2026-12-01 사용자 결정 T-D20–T-D23 · §4.11a "S-6c2". 번호는 #213 S-5a의 B.60 · B.61 다음)
 
-- [ ] 화면: `#makeMore` · `btnMakePick` · `#varMake`(색 카드 · 숨긴 Semantic 카드) 없앰 — `.make-more` CSS는 남김(결과 화면)
-- [ ] UI 코드: 하위 화면 `pick` · `showPick` · `MAKE_STEPS` · 색 카드 상태 · 함수 · 잠금 · 메인 처리기 갈래(`EXTRACT_RESULT` · `CREATE_RESULT` colors · `SEMANTICS_RESULT` · `VARIABLES` 갈래 통째 · `allVars` · 시작 때 `GET_VARIABLES` — T-P33) · `OP_STATUS` · `WAIT_LINK_IDS` 항목
-- [ ] OPS: `EXTRACT` 도착 = 만들기 화면 · `CREATE_TOKENS` 기본 = `label: 'op.palette'` · `go: () => goPalette()`(T-D23) · `opDefNext` 선언 · `opSent` 합치는 갈래까지 통째로 지움 · `CREATE_SEMANTICS` 지움
-- [ ] 만들기 화면 [읽기] 조용한 읽기 그대로(T-D21)
-- [ ] 플러그인: `CREATE_SEMANTICS` 처리기 · 메시지 · `SEMANTICS_RESULT` · 권한 `'semantics'` 지움(T-D22 — 라이브러리 함수 · 단위 검사는 남김)
-- [ ] `CREATE_SEMANTICS`를 쓰던 플러그인 단위 검사 두 건(S-6a 무료 거절 reqId · S-3b 숨김)은 지우지 않고 유료 `CREATE_TOKENS`로 옮김(확인 항목 그대로)
-- [ ] CSS · i18n 정리(`verify:i18n` 미참조 0)
-- [ ] 브랜드 팔레트 · 만들기 화면 · 카드 · 다크 · 텍스트 스타일 동작 그대로(기존 verify 통과로 확인)
-- [ ] verify(지움 · 다시 씀 · 더함 — §4.11a "S-6c2" 검사) · 4검사 · `dist/`
+- [x] 화면: `#makeMore` · `btnMakePick` · `#varMake`(색 카드 · 숨긴 Semantic 카드) 없앰 — `.make-more` CSS는 남김(결과 화면)
+- [x] UI 코드: 하위 화면 `pick` · `showPick` · `MAKE_STEPS` · 색 카드 상태 · 함수 · 잠금 · 메인 처리기 갈래(`EXTRACT_RESULT` · `CREATE_RESULT` colors · `SEMANTICS_RESULT` · `VARIABLES` 갈래 통째 · `allVars` · 시작 때 `GET_VARIABLES` — T-P33) · `OP_STATUS` · `WAIT_LINK_IDS` 항목
+- [x] OPS: `EXTRACT` 도착 = 만들기 화면 · `CREATE_TOKENS` 기본 = `label: 'op.palette'` · `go: () => goPalette()`(T-D23) · `opDefNext` 선언 · `opSent` 합치는 갈래까지 통째로 지움 · `CREATE_SEMANTICS` 지움
+- [x] 만들기 화면 [읽기] 조용한 읽기 그대로(T-D21)
+- [x] 플러그인: `CREATE_SEMANTICS` 처리기 · 메시지 · `SEMANTICS_RESULT` · 권한 `'semantics'` 지움(T-D22 — 라이브러리 함수 · 단위 검사는 남김)
+- [x] `CREATE_SEMANTICS`를 쓰던 플러그인 단위 검사 두 건(S-6a 무료 거절 reqId · S-3b 숨김)은 지우지 않고 유료 `CREATE_TOKENS`로 옮김(확인 항목 그대로)
+- [x] CSS · i18n 정리(`verify:i18n` 미참조 0)
+- [x] 브랜드 팔레트 · 만들기 화면 · 카드 · 다크 · 텍스트 스타일 동작 그대로(기존 verify 통과로 확인)
+- [x] verify(지움 · 다시 씀 · 더함 — §4.11a "S-6c2" 검사) · 4검사 · `dist/`
 - [ ] 실기 확인(만들기 화면 맨 아래 줄 없음 · 브랜드 팔레트 만들기 · 만들기 화면 실행 그대로)

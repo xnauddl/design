@@ -15,7 +15,6 @@ export type StringVars = Record<string, string | number>;
 /** 런타임 UI 문자열(ko). 키는 영역.용도 점 표기. `{var}`는 보간 자리표시자. */
 export const STRINGS: Record<string, string> = {
   // 공통 진행/상태
-  'common.applyingVars': '변수에 적용 중…',
   'common.exporting': '내보내는 중…',
   'common.verifying': '검증 중…',
   'common.running': '실행 중…',
@@ -25,16 +24,6 @@ export const STRINGS: Record<string, string> = {
   'palette.invalidHex2': '보조색을 #RRGGBB 형식으로 입력하세요.',
 
   // 추출 / 토큰 생성
-  'color.summary': '색 {count}개 · Semantic 지정 {roles} · 변수화 대기',
-  'color.needColors': '먼저 ‘선택에서 추출’로 색을 모아 주세요',
-  'color.fileVars': '파일에 색 변수 {n}개 · Semantic {roles}개 — ‘선택에서 추출’을 누르면 현재 화면의 색을 읽어요',
-  // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.
-  'color.extractEmpty': '고를 값을 찾지 못했어요 — 색·여백·크기가 있는 프레임이나 레이어를 선택하세요.',
-
-  // 시맨틱 매핑
-  'semantic.formatHint': '매핑을 한 줄에 “Semantic = Global변수이름” 형식으로 입력하세요.',
-  'semantic.result': '시맨틱 {aliased}개 별칭 (생성 {created} / 갱신 {updated})',
-  'semantic.missing': ' · 누락: {names}',
 
   // 바인딩(적용)
   'apply.cancelRequested': '취소하는 중…',
@@ -426,7 +415,6 @@ export const STRINGS: Record<string, string> = {
   'v4.back': '돌아가기',
   'v4.backHome': '← 돌아가기',
   'v4.subBind': '연결',
-  'v4.subMake': '값을 직접 고르기',
   'v4.varEmpty': '아직 변수가 없어요',
   'v4.makeFromSel': '선택에서 변수 만들기',
   'tab.settings': '설정',
@@ -464,8 +452,6 @@ export const STRINGS: Record<string, string> = {
   'make.tsTop': '켠 스타일만 등록해요',
   'make.semNone': '켠 Global이 없어 만들 Semantic이 없어요',
   'make.semZero': '만들 Semantic이 없어요',
-  'make.more': '색을 하나씩 골라 만들려면',
-  'make.pick': '값을 직접 고르기 →',
   'make.after': '만든 뒤',
   'make.optLink': '바로 연결',
   'make.optRename': '이름 정리',
@@ -482,7 +468,6 @@ export const STRINGS: Record<string, string> = {
   'make.countFail': '세지 못했어요', // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
   'make.countGR': 'Global {g}개 · Semantic {r}개',
   'make.countStyles': ' · 스타일 {t}개',
-  'make.layers': 'Layer {n}',
   'make.tagHas': '있음',
   'make.tagHasTip': '같은 이름 변수가 있어 값만 맞춰요',
   'make.tagReuse': '있는 변수',
@@ -530,7 +515,6 @@ export const STRINGS: Record<string, string> = {
   'make.done.sentCreate': '{c}를 만들었어요',
   'make.done.sentBind': '{b}에 연결했어요',
   'common.view': '보기',
-  'make.noSel': '레이어를 선택하면 그 안의 값으로 만들어요',
   // 공통 상태 줄(§4.1·§2.3)
   'status.paid': '유료 기능이에요 · 설정 › 라이선스에서 풀 수 있어요',
   'status.paidAction': '라이선스 →',
@@ -540,8 +524,6 @@ export const STRINGS: Record<string, string> = {
   'status.view': '보기',
   // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
   'op.extract': '추출',
-  'op.create': '색 변수 만들기',
-  'op.semantics': 'Semantic 매핑',
   'op.dark': '다크 만들기',
   'op.textStyles': '텍스트 스타일 만들기',
   'op.bind': '연결',
@@ -568,10 +550,6 @@ export const STRINGS: Record<string, string> = {
   // 첫 실행 배너(온보딩 흡수)
   // 진행(파이프라인 카드)
   // 브랜드 팔레트
-  'color.title': '색',
-  'color.scope': '변수화',
-  'color.listHint': '추출·정리된 색 · Global = hue 이름 · Semantic = 쓰임 이름',
-  'color.makeVars': '색 변수 만들기',
   'palette.brand2': '보조색',
   'palette.harmony': '하모니',
   'palette.neutral': '중립',
@@ -583,17 +561,8 @@ export const STRINGS: Record<string, string> = {
   'harmony.triadic': '삼각',
   'harmony.split': '분할보색',
   'harmony.tetradic': '사각',
-  // 추출
-  'extract.scanBtn': '선택에서 추출',
-  // 색 정리(추출 카드에 흡수)
-  'colorTidy.hint': '색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요',
-  'colorTidy.hintTip': '추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.',
   // 토큰 생성
   // 토큰 행 — 체크박스·등장 횟수(N×)는 라벨을 놓을 자리가 없어 툴팁으로만 뜻을 밝힌다.
-  // 시맨틱 매핑 카드
-  'semantic.title': 'Semantic 매핑 (쓰임 이름 → Global)',
-  'semantic.formatLabel': '형식: <code>Semantic = Global변수이름</code>',
-  'semantic.aliasBtn': '시맨틱 별칭 생성',
   // 텍스트 스타일
   // 스캔의 옵션이 아니라 스캔 뒤에 누르는 동작(결정 2026-08-06) — 라벨도 「~으로」가 아니라 「~ 채우기」로,
   // 지금 무슨 일이 일어나는지를 적는다.
@@ -605,36 +574,6 @@ export const STRINGS: Record<string, string> = {
   // 스킵 칩 툴팁 — 사유 건수(속성 단위)와 레이어 수가 다를 수 있어 레이어 쪽을 따로 밝힌다.
   'bind.skipChipTip': '레이어 {count}개 선택 — {names}',
   'bind.skipChipTipMore': '레이어 {count}개 선택 — {names} 외',
-  // 색 역할(Semantic) 어휘 — 드롭다운은 `한글 · role`로 병기한다(와이어).
-  // 키의 `-`는 역할 이름의 `/`(surface/muted)를 대신한다 — 점 표기 키와 섞이지 않게.
-  // 키 = `color/` 접두사를 뗀 역할 경로의 `/`→`-` (color/background/brand-bold → background-brand-bold).
-  'role.none': 'Semantic 없음',
-  'role.background-default': '면',
-  'role.background-subtle': '옅은 면',
-  'role.background-inverse': '반전 면',
-  'role.background-brand': '주색 면',
-  'role.background-brand-bold': '진한 주색 면',
-  'role.background-brand-subtle': '옅은 주색 면',
-  'role.background-accent': '강조 면',
-  'role.background-success': '성공 면',
-  'role.background-warning': '주의 면',
-  'role.background-danger': '오류 면',
-  'role.background-info': '안내 면',
-  'role.text-default': '글자',
-  'role.text-subtle': '옅은 글자',
-  'role.text-inverse': '반전 글자',
-  'role.text-brand': '주색 글자',
-  'role.text-success': '성공 글자',
-  'role.text-warning': '주의 글자',
-  'role.text-danger': '오류 글자',
-  'role.text-info': '안내 글자',
-  'role.border-default': '테두리',
-  'role.border-bold': '진한 테두리',
-  'role.border-brand': '주색 테두리',
-  'role.border-danger': '오류 테두리',
-  'role.icon-default': '아이콘',
-  'role.icon-subtle': '옅은 아이콘',
-  'role.icon-brand': '주색 아이콘',
   // 리네임
   // 이름 정리 화면(IA v4 §4.4)
   'rename.top': '켠 이름만 바꿔요',
@@ -713,7 +652,6 @@ export const STRINGS: Record<string, string> = {
   // 만들기 › 색 · 토큰
   // 만들기 결과 · 미리보기 꼬리 — 새로 만든(만들) 쓰임 역할 수(§2.12 12.10).
   'create.sumRoles': ' · Semantic {n}개',
-  'color.selInfo': '선택 {n}개 · 색 {c} · 그 외 {o}',
   'palette.lowChroma': '브랜드색의 채도가 너무 낮아 hue가 흔들려요 — 중립(neutral) 스케일을 권해요',
   'create.sumGlobals': 'Global {n}개 (생성 {c} / 갱신 {u})',
   'create.sumPruned': ' · 이전 색 {n}개 정리',
@@ -724,7 +662,6 @@ export const STRINGS: Record<string, string> = {
   'extract.skipGradient': '그라디언트·이미지 채움은 변수로 묶을 수 없어 건너뛰었어요.',
   'extract.skipFraction': '소수 값(26.67px 등)은 척도가 아니라 스케일 잔값이라 토큰에서 뺐어요.',
   // 만들기 › 테마(역할 매핑 · 다크)
-  'semantic.needGlobal': '먼저 토큰 만들기에서 Global 변수를 만드세요.',
   'dark.prereqLoading': '변수 목록을 불러오는 중…',
   'dark.prereqNoVars': '플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요',
   'dark.gotoSelect': '선택 탭으로 →',

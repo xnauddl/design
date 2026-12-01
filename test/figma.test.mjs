@@ -6818,7 +6818,7 @@ test('S-6a code.ts — 요청에 답하는 메시지 · 유료 거절에 그 req
   assert.equal(ofType(out, 'COLLECTIONS')[0].reqId, 16);
   // 무료 — 유료 거절에도 reqId
   await p.send({ type: 'SET_LICENSE', tier: 'free' });
-  out = await p.send({ type: 'CREATE_SEMANTICS', map: {}, reqId: 21 });
+  out = await p.send({ type: 'CREATE_TOKENS', tokens: [], base: 16, reqId: 21 }); // 실제 만들기(미리보기 · globalOnly 아님)는 유료 — S-6c2에서 CREATE_SEMANTICS 대신
   assert.equal(ofType(out, 'PREMIUM_REQUIRED')[0].reqId, 21);
   out = await p.send({ type: 'GENERATE_DARK_MODE', reqId: 22 });
   assert.equal(ofType(out, 'PREMIUM_REQUIRED')[0].reqId, 22);
@@ -10568,12 +10568,14 @@ test('S-3b 판단 · 합치기는 원래 용도 — readVarInfos 후보 용도 �
   assert.deepEqual(scopesOf(loose), ['TEXT_FILL']);
 });
 
-test('S-3b code.ts — 유료 CREATE_SEMANTICS 끝에 숨김(⌘Z 한 번) · VAR_TABLE origScopes · 상세 용도 저장은 scopeKept · 무료 쓰기는 되돌림만', async () => {
+test('S-3b code.ts — 유료 쓰기(CREATE_TOKENS) 끝에 숨김(⌘Z 한 번) · VAR_TABLE origScopes · 상세 용도 저장은 scopeKept · 무료 쓰기는 되돌림만', async () => {
+  // S-6c2(T-D22)에서 CREATE_SEMANTICS가 없어져 같은 syncHiding을 부르는 유료 CREATE_TOKENS로 옮겼다 — 가리키는 Semantic은 미리 둔다.
   const f = hideFixture();
   const a = f.mkGlobal('color/neutral/50', '#fafafa');
+  f.role('color/background/default', a);
   const p = await loadPlugin(f.figma);
   f.figma._undo = 0;
-  await p.send({ type: 'CREATE_SEMANTICS', reqId: 1, map: { 'color/background/default': 'color/neutral/50' } });
+  await p.send({ type: 'CREATE_TOKENS', reqId: 1, tokens: [], base: 16 });
   assert.equal(f.figma._undo, 1, '만들기 + 숨김이 ⌘Z 한 번');
   assert.deepEqual(a.scopes, []);
   let out = await p.send({ type: 'GET_VAR_TABLE', reqId: 2 });
@@ -10586,12 +10588,12 @@ test('S-3b code.ts — 유료 CREATE_SEMANTICS 끝에 숨김(⌘Z 한 번) · VA
   assert.deepEqual(a.scopes, ['FRAME_FILL', 'SHAPE_FILL']);
   assert.equal(a._pd['dsl.scopeKept'], '1');
   assert.equal(origOf(a), undefined);
-  await p.send({ type: 'CREATE_SEMANTICS', reqId: 4, map: { 'color/background/default': 'color/neutral/50' } });
+  await p.send({ type: 'CREATE_TOKENS', reqId: 4, tokens: [], base: 16 });
   assert.deepEqual(a.scopes, ['FRAME_FILL', 'SHAPE_FILL'], '사람이 고른 용도는 다시 숨기지 않는다');
   // 무료: 가리키는 Semantic을 지우면 되돌림
   const b = f.mkGlobal('color/neutral/900', '#171717');
   const rb = f.role('color/text/default', b);
-  await p.send({ type: 'CREATE_SEMANTICS', reqId: 5, map: { 'color/background/default': 'color/neutral/50' } });
+  await p.send({ type: 'CREATE_TOKENS', reqId: 5, tokens: [], base: 16 });
   assert.deepEqual(b.scopes, []);
   await p.send({ type: 'SET_LICENSE', tier: 'free' });
   const u = f.figma._undo;
@@ -10688,4 +10690,42 @@ test('S-6c1 T-D17 createSemanticTextStyles noVars — 변수를 만들지도 · 
   const r2 = await createSemanticTextStyles([spec], { noVars: true });
   assert.equal(r2.updated, 1);
   assert.equal(st.boundVariables?.fontSize?.id, fsVarId, '떼지 않음');
+});
+
+/* ================= S-6c2 — 브랜드 팔레트 무영향(ia-v4 §4.11a "S-6c2" · B.62) — Figma API는 목(installFigma) ================= */
+test('S-6c2 팔레트 — 플러그인 CREATE_TOKENS{globalOnly · replacePalette}: 무료로 Global 색만 · Semantic 0 · 같은 값 다시는 바뀜 0 · 응답 reqId', async () => {
+  const { generatePalette, paletteToDraftTokens } = await import('../dist/pure.mjs');
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  await p.send({ type: 'SET_LICENSE', tier: 'free' });
+  // UI 브랜드 팔레트 화면의 기본 입력(기준 색 #3366ff · 중립 · 상태 켬 · 보조색 끔)과 같은 토큰
+  const tokens = paletteToDraftTokens(generatePalette({ brand: { primary: '#3366ff' }, includeNeutral: true, includeStatus: true }));
+  assert.equal(tokens.length, 66, '6계열 · 66색');
+  // 미리보기(조용한 세기) — 변수를 만들지 않는다
+  let out = await p.send({ type: 'CREATE_TOKENS', tokens, base: 16, globalOnly: true, preview: true, reqId: 31 });
+  let res = ofType(out, 'CREATE_RESULT')[0];
+  assert.equal(res.reqId, 31);
+  assert.equal(res.preview, true);
+  assert.equal(ofType(out, 'PREMIUM_REQUIRED').length, 0, '무료도 미리보기');
+  assert.equal((await figma.variables.getLocalVariablesAsync()).length, 0, '미리보기는 만들지 않음');
+  // 만들기 — 무료 통과(globalOnly) · Global 색 66개 · Semantic 없음
+  out = await p.send({ type: 'CREATE_TOKENS', tokens, base: 16, globalOnly: true, replacePalette: true, reqId: 32 });
+  res = ofType(out, 'CREATE_RESULT')[0];
+  assert.equal(ofType(out, 'PREMIUM_REQUIRED').length, 0, '무료도 만들기(globalOnly)');
+  assert.equal(res.reqId, 32);
+  assert.equal(res.created, 66);
+  assert.equal(res.roles, 0, 'Semantic(쓰임 역할) 0');
+  const vars = await figma.variables.getLocalVariablesAsync();
+  assert.equal(vars.length, 66);
+  assert.ok(vars.every((v) => v.name.startsWith('color/') && v.resolvedType === 'COLOR'), 'Global 색만');
+  assert.equal(new Set(vars.map((v) => v.variableCollectionId)).size, 1, '컬렉션 하나(Global)');
+  // 같은 입력으로 다시 — 바뀜 0 · 개수 그대로(replacePalette가 지우지 않음)
+  out = await p.send({ type: 'CREATE_TOKENS', tokens, base: 16, globalOnly: true, replacePalette: true, reqId: 33 });
+  res = ofType(out, 'CREATE_RESULT')[0];
+  assert.deepEqual({ created: res.created, changedCount: res.changedCount }, { created: 0, changedCount: 0 });
+  assert.equal((await figma.variables.getLocalVariablesAsync()).length, 66);
+  // 삭제된 경로가 없다 — CREATE_SEMANTICS를 보내면 처리하지 않는다(응답 없음)
+  out = await p.send({ type: 'CREATE_SEMANTICS', map: { 'color/background/default': 'color/blue/500' }, reqId: 34 });
+  assert.equal(ofType(out, 'SEMANTICS_RESULT').length, 0, 'CREATE_SEMANTICS 처리기 없음');
+  assert.equal((await figma.variables.getLocalVariablesAsync()).length, 66, '별칭을 만들지 않음');
 });

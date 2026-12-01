@@ -338,7 +338,6 @@ test('hasEntitlement — Paid에서만 유료 기능 해금', () => {
   assert.equal(hasEntitlement('free', 'tokens'), false);
   assert.equal(hasEntitlement('free', 'textStyles'), false);
   assert.equal(hasEntitlement('paid', 'tokens'), true);
-  assert.equal(hasEntitlement('paid', 'semantics'), true);
   assert.equal(hasEntitlement('paid', 'textStyles'), true);
 });
 

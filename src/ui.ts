@@ -22,10 +22,8 @@ import { checkbox } from './ui/components/checkbox';
 import { normScopes, sameScopes, SCOPE_ORDER, SCOPE_TEXT_GROUP, FILL_PARTS } from './lib/scopes';
 import type { ResolvedType, ScopeName } from './lib/tokens';
 import { toast, currentToast } from './ui/components/toast';
-import type { VarInfo } from './shared/messages';
 import { generatePalette, paletteToDraftTokens, type Harmony, type PaletteResult } from './lib/palette';
 import { nameColorsByHue } from './lib/colorName';
-import { suggestTokenRoles, mergeTokenRoles, semanticMapToText, textToSemanticMap } from './lib/roles';
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
 import { planMake, makeDoneText, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
@@ -52,12 +50,7 @@ function readMaxDepth(): number {
   return raw && Number.isFinite(value) ? Math.max(1, Math.round(value)) : 8;
 }
 
-let tokens: DraftToken[] = [];
 let isPaid = false; // Free/Paid 2티어 — 유료면 모든 유료 기능 해금
-/** 값을 직접 고르기의 `CREATE_TOKENS` — 무료면 Global만(미리보기 포함 — IA v4 §4.3a "무료 — 무료 규칙 PR 뒤", F8). */
-const pickGlobalOnly = (): { globalOnly?: true } => (isPaid ? {} : { globalOnly: true });
-// #11: 단계 전제 — Global 변수 존재(역할 매핑) · 연결 가능 변수 존재(변수 연결).
-let hasGlobal = false;
 /** 로컬 변수 수(계층 있음 + 없음) — 연결할 변수가 없을 때 안내 4행(§4.6)을 가른다. */
 let prereqLocalVars = 0;
 /** 첫 PREREQ_STATE를 받았는가 — 받기 전엔 전제를 '모름'으로 보고 경고를 띄우지 않는다. */
@@ -71,7 +64,6 @@ function requestPrereq(): void {
   // 응답이 끝내 안 오면(플러그인 쪽 오류) 다음 요청이 영영 막히지 않게 풀어 둔다.
   setTimeout(() => { prereqInFlight = false; }, 3000);
 }
-let lastSelCount = 0; // UX5: 마지막으로 받은 선택 수(빈 상태 문구 분기에 사용)
 /* 도구 탭 상태(ia-v4 §4.11a "S-6b") — 시작 때 부르는 updateGates · renderWaitLocks · readScreen이 읽으므로 맨 위에 둔다. */
 type ToolId = 'palette' | 'dark' | 'ts';
 type ToolScreen = 'list' | 'palette' | 'dark' | 'ts';
@@ -123,16 +115,7 @@ let palDeferred = false;
 let palTimer = 0;
 let palMakeReq = 0;
 let palMakeMsg: Extract<UiToCode, { type: 'CREATE_TOKENS' }> | null = null;
-let createFrom: 'colors' | 'tokens' = 'tokens'; // 마지막 CREATE_TOKENS 호출 출처(결과 상태 라우팅)
 
-/**
- * 2.5 시맨틱 카드는 자동 흡수라 늘 숨김(data-always-hidden) — 그 안의 #semStatus에 쓴 글은
- * 화면에 뜨지 않는다. 시맨틱은 색·토큰 카드가 자동으로 부르므로, 결과·오류·유료 안내는
- * 그 실행을 부른 카드의 상태 줄로 돌린다.
- */
-let semStatusTarget = 'colorStatus';
-/** 그 카드가 이미 띄운 요약 — 시맨틱 결과가 덮어쓰지 않고 뒤에 이어 붙게 한다. */
-let semStatusPrefix = '';
 /**
  * 연결 중(§4.6 "찾기 · 연결의 수") — 그 연결(APPLY_SELECTED)의 reqId, 아니면 0.
  * 보낼 때 세우고, 그 reqId의 APPLY_RESULT나 op: 'APPLY_SELECTED'인 ERROR에서 내린다.
@@ -157,133 +140,12 @@ function selectNodes(ids: string[], statusId: string): void {
   if (statusId === 'applyStatus' && activeTab === 'select') bindLayerSelectPending = true; // 사유 칩·레이어 머리
   send({ type: 'SELECT_NODES', ids });
 }
-/** #semStatus로 향하는 상태 쓰기를 화면에 있는 카드로 옮긴다(그 외 id는 그대로). */
-function resolveStatusId(id: string): string {
-  return id === 'semStatus' ? semStatusTarget : id;
-}
-
-/* ---------- 토큰 목록 렌더 ---------- */
-/* ---------- 점진(청크) 렌더 — 대량 목록을 프레임 단위로 나눠 비차단 렌더(§4) ----------
-   소량(≤CHUNK)은 즉시 동기 렌더(기존 동작), 대량은 requestAnimationFrame으로 청크 추가.
-   같은 mount를 다시 렌더하면 진행 중 청크를 취소(선택 변경·토글 시 잔상 방지). */
-const CHUNK = 150;
-const chunkPending = new WeakMap<HTMLElement, number>();
-function renderChunked<T>(
-  mount: HTMLElement,
-  items: T[],
-  makeRow: (item: T, i: number) => Node,
-  onDone?: () => void, // 전체 행이 붙은 뒤 실행(높이 측정처럼 렌더 완료가 전제인 후처리)
-): void {
-  const prev = chunkPending.get(mount);
-  if (prev !== undefined) {
-    cancelAnimationFrame(prev);
-    chunkPending.delete(mount);
-  }
-  mount.innerHTML = '';
-  if (items.length <= CHUNK) {
-    const frag = document.createDocumentFragment();
-    items.forEach((it, i) => frag.appendChild(makeRow(it, i)));
-    mount.appendChild(frag);
-    onDone?.();
-    return;
-  }
-  let i = 0;
-  const step = (): void => {
-    const frag = document.createDocumentFragment();
-    const end = Math.min(i + CHUNK, items.length);
-    for (; i < end; i++) frag.appendChild(makeRow(items[i], i));
-    mount.appendChild(frag);
-    if (i < items.length) chunkPending.set(mount, requestAnimationFrame(step));
-    else {
-      chunkPending.delete(mount);
-      onDone?.();
-    }
-  };
-  chunkPending.set(mount, requestAnimationFrame(step));
-}
 
 /**
- * 목록 마운트를 비운다 — **진행 중인 청크를 먼저 취소**한다.
- *
- * `innerHTML = ''`만 하면 rAF에 예약된 다음 청크가 그대로 살아나 이미 무효가 된 행을 계속
- * 붙인다(2000노드 미리보기 중 선택을 바꾸면 안내 문구 아래로 수천 행이 다시 쌓였다).
+ * 목록 마운트를 비운다(점진 렌더는 값을 직접 고르기 색 표뿐이라 S-6c2에서 함께 없앰).
  */
 function clearMount(mount: HTMLElement): void {
-  const prev = chunkPending.get(mount);
-  if (prev !== undefined) {
-    cancelAnimationFrame(prev);
-    chunkPending.delete(mount);
-  }
   mount.innerHTML = '';
-}
-
-/* ---------- #18: 결과 행 — 카드 안에서는 아래 구분선 한 줄(ia-v4 §2.8) ----------
-   목록마다 제각각이던 행 문법을 하나로 모은다. 열은 [체크 | 본문(제목·요약) | 메타] 셋뿐이고,
-   제목·메타는 문자열 대신 요소를 넘길 수 있다(이름 입력칸·역할 입력칸처럼 편집이 필요한 자리). */
-interface ResultCardSpec {
-  /** 왼쪽 체크박스/라디오. 없으면 체크 열을 접는다. */
-  check?: HTMLElement;
-  title: string | HTMLElement;
-  titleMono?: boolean;
-  summary?: string;
-  summaryMono?: boolean;
-  /** 오른쪽 끝 메타(개수·상태). 요소가 필요하면 metaEl. */
-  meta?: string;
-  metaTitle?: string;
-  metaEl?: HTMLElement;
-  /** 흐리게 — 대상이 아니거나(스킵·잠금) 근거가 약한 행(1×). */
-  dim?: boolean;
-}
-
-function resultCard(spec: ResultCardSpec): HTMLElement {
-  const card = document.createElement('div');
-  card.className = spec.dim ? 'r-card dim' : 'r-card';
-
-  const top = document.createElement('div');
-  top.className = spec.check ? 'r-top' : 'r-top no-check';
-  if (spec.check) top.appendChild(spec.check);
-
-  const main = document.createElement('div');
-  main.className = 'r-main';
-  const title = document.createElement('div');
-  title.className = spec.titleMono ? 'r-title mono' : 'r-title';
-  if (typeof spec.title === 'string') {
-    title.textContent = spec.title;
-    title.title = spec.title; // 한 줄 말줄임 — 잘린 부분은 툴팁으로 읽는다
-  } else {
-    title.appendChild(spec.title);
-  }
-  main.appendChild(title);
-  if (spec.summary) {
-    const sum = document.createElement('div');
-    sum.className = spec.summaryMono ? 'r-sum mono' : 'r-sum';
-    sum.textContent = spec.summary;
-    sum.title = spec.summary;
-    main.appendChild(sum);
-  }
-  top.appendChild(main);
-
-  if (spec.metaEl) top.appendChild(spec.metaEl);
-  else if (spec.meta) {
-    const meta = document.createElement('span');
-    meta.className = 'r-meta';
-    meta.textContent = spec.meta;
-    if (spec.metaTitle) meta.title = spec.metaTitle;
-    top.appendChild(meta);
-  }
-
-  card.appendChild(top);
-  return card;
-}
-
-/** 색 스와치를 제목 앞에 끼운다 — 목록에서 무슨 색인지 눈으로 먼저 찾는다. */
-function addSwatch(card: HTMLElement, hex: string): void {
-  const title = card.querySelector('.r-title') as HTMLElement;
-  const sw = document.createElement('span');
-  sw.className = 'r-swatch';
-  sw.style.background = hex;
-  title.prepend(sw);
-  title.classList.add('has-swatch');
 }
 
 /** 투명도 꼬리(" 8%") — 반올림해 100%면 빈 글(ia-v4 §4.6 값 글 · V-D2). */
@@ -294,7 +156,6 @@ const MAKE_COL = 96;
 const RENAME_COL = 150;
 
 
-let colorRevealed = false;
 /* ---------- 0 · 브랜드 팔레트 ---------- */
 const brandColor = $('brand') as HTMLInputElement;
 const brandHex = $('brandHex') as HTMLInputElement;
@@ -316,19 +177,6 @@ brand2Hex.addEventListener('input', () => {
   if (HEX6.test(brand2Hex.value)) brand2Color.value = brand2Hex.value.toLowerCase();
 });
 
-
-/** 시맨틱 매핑 textarea를 `역할 = 변수명` 줄로 채움(textToSemanticMap의 역방향). */
-function setSemMapText(map: Record<string, string>): void {
-  ($('semMap') as HTMLTextAreaElement).value = semanticMapToText(map);
-}
-
-/** #10·역할 어휘: 전 토큰에서 시맨틱 역할을 추천(매핑이 비어 있을 때만 — 사용자 편집 보존). */
-function suggestSemMapFrom(toks: DraftToken[]): void {
-  if (($('semMap') as HTMLTextAreaElement).value.trim()) return;
-  const base = Number(($('base') as HTMLInputElement).value) || 16;
-  const map = suggestTokenRoles(toks, base);
-  if (Object.keys(map).length) setSemMapText(map);
-}
 
 /** #3: 색 토큰 이름을 hue-Global(`color/blue/500`, 겹치면 반 단계 `450` · `550` — §2.12 12.11)로 변환 — 추출 hex명 정규화. */
 function huefyTokenColors(toks: DraftToken[]): void {
@@ -357,170 +205,6 @@ function huefyTokenColors(toks: DraftToken[]): void {
   });
 }
 
-/* ---------- #3 색 편집표 (hue → 역할) ---------- */
-/** 색에 붙일 수 있는 Semantic 역할 — 순서는 화면 표시 순서 그대로. */
-// property-first 어휘(Atlassian `color.background.brand` · Lightning `$color-text-default`).
-// property(background/text/border/icon)가 곧 Figma 스코프라 역할을 고르면 스코프가 따라온다.
-const COLOR_ROLES = [
-  'color/background/default', 'color/background/subtle', 'color/background/inverse',
-  'color/background/brand', 'color/background/brand-bold', 'color/background/brand-subtle', 'color/background/accent',
-  'color/background/success', 'color/background/warning', 'color/background/danger', 'color/background/info',
-  'color/text/default', 'color/text/subtle', 'color/text/inverse', 'color/text/brand',
-  'color/text/success', 'color/text/warning', 'color/text/danger', 'color/text/info',
-  'color/border/default', 'color/border/bold', 'color/border/brand', 'color/border/danger',
-  'color/icon/default', 'color/icon/subtle', 'color/icon/brand',
-] as const;
-
-/**
- * 역할 드롭다운(와이어: `주색 · primary ▾`). 자유 입력이던 것을 목록으로 바꾼 이유는
- * 오타 하나가 그대로 Semantic 변수 이름이 되기 때문 — 어휘는 여기서 닫는다.
- */
-function roleSelect(value: string): HTMLElement {
-  const sel = roleSelectEl(value);
-  if (isPaid) return sel;
-  // 무료 — 유료 잠금(왼쪽 🔒 · 흐리게 · 사유 "Semantic 변수는 유료예요" — §4.3a F-D15 · F2 키). 고른 값은 쓰이지 않는다.
-  const w = document.createElement('span');
-  w.className = 'r-lkw';
-  const l = document.createElement('span');
-  l.className = 'r-lk';
-  l.textContent = PAID_LOCK;
-  l.setAttribute('aria-hidden', 'true');
-  setLock(sel, 'paid');
-  sel.dataset.paidMsg = t('paid.semantic');
-  sel.title = t('paid.semantic');
-  sel.classList.add('lk');
-  w.append(l, sel);
-  return w;
-}
-function roleSelectEl(value: string): HTMLSelectElement {
-  const sel = document.createElement('select');
-  sel.className = 'r-role';
-  const none = document.createElement('option');
-  none.value = '';
-  none.textContent = t('role.none');
-  sel.appendChild(none);
-  for (const r of COLOR_ROLES) {
-    const o = document.createElement('option');
-    o.value = r;
-    o.textContent = `${t(`role.${r.replace(/^color\//, '').replace(/\//g, '-')}`)} · ${r}`;
-    sel.appendChild(o);
-  }
-  // 추천이 어휘 밖 역할을 주면(옛 매핑 등) 그 값도 고를 수 있게 남긴다 — 조용히 지우지 않는다.
-  if (value && !COLOR_ROLES.includes(value as (typeof COLOR_ROLES)[number])) {
-    const o = document.createElement('option');
-    o.value = value;
-    o.textContent = value;
-    sel.appendChild(o);
-  }
-  sel.value = value;
-  return sel;
-}
-
-/** 색 토큰을 표로: 스와치 · hue 이름 · 역할 입력(현 semMap에서 prefill). */
-function renderColorTable(): void {
-  const card = $('colorSection');
-  const colors = tokens.filter((t) => t.category === 'color' && typeof t.value === 'string');
-  if (!colorRevealed || !colors.length) {
-    card.style.display = 'none'; // 색은 ‘선택에서 토큰 추출’(colorRevealed) 후에만 노출
-    // 옛 행을 남겨 두면 다음 추출이 색 0개일 때 테두리·‘총 n개’ 줄이 실제와 어긋난 채 되살아난다.
-    $('colorTable').innerHTML = '';
-    $('paletteRow').innerHTML = '';
-    updateEmptyLocks();
-    return;
-  }
-  card.style.display = '';
-  // 개수는 상태줄(color.summary)만 말한다 — 제목 배지는 걷었다(ui.html 주석 참고).
-  // 표를 자르던 상한도 이제 없어서, 제목이 '보이는 것보다 많다'를 알릴 이유 자체가 사라졌다.
-  // 화면에 떠 있는 역할 지정을 먼저 거둔다. 이 드롭다운은 #semMap에 되쓰이지 않고
-  // (semMap은 「색 변수 만들기」 때 colorAuthoritativeRoles가 한 번 쓴다) 이 함수가
-  // 표를 통째로 다시 그리므로, 여기서 읽어 두지 않으면 되돌리기·재추출 한 번에
-  // 사용자가 정한 역할이 전부 ‘없음’으로 조용히 돌아간다.
-  const roleByName = new Map<string, string>();
-  $('colorTable').querySelectorAll<HTMLSelectElement>('select[data-name]').forEach((sel) => {
-    const role = sel.value.trim();
-    if (role) roleByName.set(sel.dataset.name as string, role);
-  });
-  // 화면에 없던 이름은 semMap에서 채운다 — 역할→이름을 이름→역할로 뒤집어 prefill.
-  for (const [role, name] of Object.entries(textToSemanticMap(($('semMap') as HTMLTextAreaElement).value))) {
-    if (!roleByName.has(name)) roleByName.set(name, role);
-  }
-  renderPaletteRow(colors);
-  renderChunked($('colorTable'), colors, (tok) => {
-    const role = roleSelect(roleByName.get(tok.name) ?? '');
-    const roleSel = role instanceof HTMLSelectElement ? role : role.querySelector('select')!;
-    roleSel.dataset.name = tok.name;
-    // 값과 쓰임새 — 스와치는 색만 보여 주고 hue 이름은 계열만 말한다. 정확한 hex와
-    // 그 값을 쓰는 레이어 수가 어느 색에 역할을 줄지 고르는 근거다(만들기 화면과 같은 "Layer {n}" — ia-v4 §4.3a-1).
-    const used = tok.count ? ' · ' + t('make.layers', { n: tok.count }) : '';
-    const card = resultCard({
-      title: tok.name,
-      titleMono: true,
-      summary: `${tok.value}${alphaTail(tok.alpha)}${used}`,
-      summaryMono: true,
-      metaEl: role,
-    });
-    roleSel.addEventListener('change', updateColorSummary);
-    addSwatch(card, tok.value as string);
-    return card;
-  });
-  updateColorSummary();
-  updateEmptyLocks();
-}
-
-/** 모아 놓은 색을 한 줄 스와치로 — 팔레트 한 벌이면 목록이 60행을 넘어 램프가 안 보인다. */
-function renderPaletteRow(colors: DraftToken[]): void {
-  const row = $('paletteRow');
-  row.innerHTML = '';
-  for (const c of colors) {
-    const i = document.createElement('i');
-    i.style.background = c.value as string;
-    if (c.alpha != null) i.style.opacity = String(c.alpha);
-    i.title = `${c.name} · ${c.value}${alphaTail(c.alpha)}`;
-    row.appendChild(i);
-  }
-}
-
-/** 색 카드 상태 줄 — 몇 개를 모았고 역할을 몇 개 정했는지, 아직 변수로 만들기 전인지(와이어). */
-function updateColorSummary(): void {
-  const colors = tokens.filter((t) => t.category === 'color');
-  if (!colorRevealed || !colors.length) return;
-  setStatus('colorStatus', t('color.summary', { count: colors.length, roles: Object.keys(colorRoleMap()).length }), '');
-}
-
-/** 색 편집표의 역할 입력 → 시맨틱 매핑 textarea로 반영(역할=이름). */
-/** 색 목록의 역할 입력 → `역할 = Global변수이름` 맵. 같은 역할이 겹치면 뒤가 이긴다. */
-function colorRoleMap(): Record<string, string> {
-  const map: Record<string, string> = {};
-  $('colorTable').querySelectorAll<HTMLSelectElement>('select[data-name]').forEach((sel) => {
-    const role = sel.value.trim();
-    if (role) map[role] = sel.dataset.name as string;
-  });
-  return map;
-}
-
-/**
- * 시맨틱 매핑 = 자동 추천(수치·타이포) + **색 목록이 정한 색 역할**.
- *
- * `{...auto, ...picks}`만 하면 사용자가 지운 역할을 지울 방법이 없다 — 「없음」은 키가 빠지는
- * 것이라 자동 추천값이 그대로 살아남아, 지운 역할의 Semantic 별칭이 만들어지고 표를 다시
- * 그리면 그 역할이 드롭다운에 되살아난다. 색 역할만큼은 표가 유일한 출처다.
- * (수치·크기·타이포 역할은 색 목록이 모르므로 자동 추천을 그대로 둔다.)
- */
-function colorAuthoritativeRoles(base: number): Record<string, string> {
-  const auto = mergeTokenRoles(tokens, base);
-  const picks = colorRoleMap();
-  // 표가 아직 안 그려졌으면(색 카드 미노출) 지운 것과 구분할 수 없다 — 예전대로 추천을 남긴다.
-  if (!$('colorTable').querySelector('select[data-name]')) return { ...auto, ...picks };
-  const colorTokenNames = new Set(tokens.filter((t) => t.category === 'color').map((t) => t.name));
-  const nonColor: Record<string, string> = {};
-  for (const [role, name] of Object.entries(auto)) if (!colorTokenNames.has(name)) nonColor[role] = name;
-  return { ...nonColor, ...picks };
-}
-
-/* 색 N:1 자동 병합(tidyColors)은 걷었다 — 합쳐진 색의 hex가 사라져 바인딩이 그 레이어를
-   `매칭 없음`으로 남겼다. 이제 이름만 정리하고(huefyTokenColors) 색은 전부 변수가 된다. */
-
-
 // 보조색 사용 토글 → 보조색·하모니 입력 활성/비활성 동기화.
 function syncSecondaryControls(): void {
   const on = ($('useBrand2') as HTMLInputElement).checked;
@@ -534,11 +218,6 @@ syncSecondaryControls();
 // 팔레트 ‘적용’ — 생성된 팔레트를 변수에 직접 커밋(생성=미리보기 / 적용=커밋).
 
 /* ---------- 버튼 ---------- */
-$('btnExtract').addEventListener('click', () => {
-  colorRevealed = true; // 추출 버튼 역할: 색 노출
-  send({ type: 'EXTRACT' });
-});
-
 /* #19: 설정은 설정 탭에만 있고, 바뀌면 곧바로 파일에 기억한다(저장 버튼 없음).
    타이핑 중 매 키마다 보내지 않도록 한 박자 늦춘다. */
 let settingsSaveTimer = 0;
@@ -556,39 +235,6 @@ function saveSettings(): void {
 ($('base') as HTMLInputElement).addEventListener('input', saveSettings);
 ($('depth') as HTMLInputElement).addEventListener('input', saveSettings);
 
-
-/* 「색 변수 만들기」 — 이 단계의 결론. 역할 입력을 시맨틱 매핑에 반영하고, 색 토큰만
-   Global(hue)로 만든 뒤 결과가 오면 역할 별칭(Semantic)까지 이어서 만든다(#3·#10).
-   팔레트로 만든 색이면 이전 팔레트 색을 함께 정리한다(replacePalette). */
-$('btnColorVars').addEventListener('click', () => {
-  const colors = tokens.filter((t) => t.category === 'color');
-  if (!colors.length) return; // 빈 상태는 잠금(updateEmptyLocks)이 사유를 띄운다 — 여기 오지 않는다
-  // 색 목록이 정한 역할을 매핑에 싣는다(2.5 카드는 숨김이라 이 textarea가 단일 출처).
-  // 통째로 갈아끼우면 추출 때 채워 둔 간격·크기·타이포 역할이 같이 날아간다 — 색만 덮어쓴다.
-  setSemMapText(colorAuthoritativeRoles(Number(($('base') as HTMLInputElement).value) || 16));
-  createFrom = 'colors';
-  send({
-    type: 'CREATE_TOKENS',
-    tokens: colors,
-    base: Number(($('base') as HTMLInputElement).value) || 16,
-    ...pickGlobalOnly(),
-    ...pickBrandOpt(),
-  });
-  setStatus('colorStatus', t('common.applyingVars'), '');
-});
-
-$('btnSemantics').addEventListener('click', () => {
-  const map: Record<string, string> = {};
-  for (const line of ($('semMap') as HTMLTextAreaElement).value.split('\n')) {
-    const m = /^\s*([^=]+?)\s*=\s*(.+?)\s*$/.exec(line);
-    if (m) map[m[1]] = m[2];
-  }
-  if (!Object.keys(map).length) {
-    setStatus(semStatusTarget, t('semantic.formatHint'), 'warn');
-    return;
-  }
-  send({ type: 'CREATE_SEMANTICS', map });
-});
 
 /* ---------- 2.6 · 텍스트 스타일 (Phase C) ---------- */
 /** 폰트는 행별 폰트 셀로 보존(스캔 행 읽기 전용). 수동 행/폴백의 기본 패밀리만 상수로 둔다. */
@@ -1193,63 +839,18 @@ function updateGates(): void {
     setLock(el, isPaid ? null : 'paid'); // aria-disabled — 포커스는 받고, 누르면 Toast에 사유(§2.3)
     setLockTitle(el, !isPaid); // 카드 배지를 못 본 채 회색 버튼만 보는 경우 대비
   }
-  // 색 카드는 Free('선택에서 추출')와 Paid('팔레트 생성'·'색 변수 만들기')가 한 툴바에 섞여
-  // 있어 카드 배지만으로는 어느 쪽이 잠긴 건지 알 수 없다 → 두 버튼 모두에 자물쇠를 붙인다
-  // (와이어 rev k). 400px에서 툴바가 두 줄이 되는 건 감수 — 결론 버튼의 잠금이 먼저다.
-  $('semLock').textContent = isPaid ? '' : PAID_LOCK;
-  // 색 변수화 · 토큰 만들기 · 브랜드 팔레트는 무료(F8 · ia-v4 §4.3a) — 🔒 없음(색 카드 제목의 🔒도 — F-D9).
-  for (const id of ['paletteLock', 'colorVarsLock']) $(id).textContent = '';
   renderToolRows(); // 도구 목록 🔒(ia-v4 §4.11a "S-6b" — 다크 · 텍스트 스타일, 무료만)
   renderToolLock(); // 다크 · 텍스트 스타일 화면의 잠금 안내(§4.11a S-6c1 ②)
   // 다크 채우기는 Paid에 더해 플러그인 Global이 있어야 한다. PAID_FIELDS 루프가
   // 방금 disabled를 티어만 보고 덮었으니, 전제를 여기서 다시 적용해야 한다(순서 의존).
   refreshDarkPrereq();
 
-  // 전제 미충족 가드(#11) — Global 없으면 시맨틱 매핑, 바인딩 변수 없으면 바인딩을 잠근다.
-  setPrereq('btnSemantics', 'semPrereq', hasGlobal, t('semantic.needGlobal'));
-  if (!isPaid) setLock($('btnSemantics'), 'paid'); // 유료 잠금이 전제보다 우선(§2.3)
+  // 전제 미충족 가드(#11) — 바인딩 변수 없으면 바인딩을 잠근다.
   renderBindPrereq();
-  updateEmptyLocks(); // 빈 상태 잠금 · 주 버튼 — 유료 잠금 뒤에(유료가 먼저, ia-v4 §4.3a-2)
 }
 
-/* ---------- 빈 상태 잠금 · 주 버튼(ia-v4 §4.3a-2 — 색 카드만) ----------
-   할 것이 없을 때 누르면 아무 일도 없던 실행 버튼을 전제 잠금으로 두고, 그때는 찾기 · 추출 버튼을 주 버튼으로.
-   유료 잠금이 먼저다(무료는 PAID_FIELDS 루프의 'paid' 그대로). 잠긴 버튼에는 primary를 두지 않는다 —
-   판정은 dataset.baseLock(유료 · 전제)만 본다. 대기 잠금(setWait)은 잠깐이라 주 버튼을 옮기지 않는다. */
+/** 유료 · 전제 잠금이 걸린 버튼인가(대기 잠금 setWait은 보지 않는다) — ⚙ 설정 카드 주 버튼 · 브랜드 팔레트가 쓴다. */
 const baseLocked = (el: HTMLElement): boolean => !!el.dataset.baseLock;
-/** 유료 잠금이 아니면 전제 잠금을 걸거나 푼다. */
-function setEmptyLock(el: HTMLElement, msg: string | null): void {
-  if (el.dataset.baseLock === 'paid') return; // 유료 잠금이 이미 걸려 있다(updateGates) — 그 버튼만 건너뛴다(F8)
-  setLock(el, msg ? 'prereq' : null, msg ?? '');
-}
-/** 후보 가운데 처음으로 잠기지 않은 버튼 하나에 primary — 나머지는 끈다. */
-function setCardPrimary(all: HTMLElement[], order: HTMLElement[]): void {
-  const pick = order.find((el) => !baseLocked(el)) ?? null;
-  // 그 카드에 [다시 시도]가 있는 오류 상자가 떠 있으면 primary를 달지 않고 판정만 기억한다(C-D14 — 상자가 사라질 때 되돌림).
-  const card = all[0] ? cardOf(all[0]) : null;
-  const held = !!retryIn(card);
-  for (const el of all) {
-    if (held) {
-      el.classList.remove('primary', 'ds-btn--primary');
-      if (el === pick) el.dataset.primaryHeld = '1';
-      else delete el.dataset.primaryHeld;
-    } else {
-      el.classList.toggle('primary', el === pick);
-      el.classList.toggle('ds-btn--primary', el === pick);
-      delete el.dataset.primaryHeld;
-    }
-  }
-}
-/** 색 단계의 보이는 색이 있는지 — 색 목록이 숨어 있으면(토큰 단계 [미리보기]만으로 추출) 보지 못한 색이다. */
-const colorsVisible = (): boolean => colorRevealed && tokens.some((tk) => tk.category === 'color' && typeof tk.value === 'string');
-function updateEmptyLocks(): void {
-  // 색
-  const extract = $('btnExtract');
-  const colorVars = $('btnColorVars');
-  setEmptyLock(colorVars, colorsVisible() ? null : t('color.needColors'));
-  setCardPrimary([extract, colorVars], baseLocked(colorVars) ? [extract] : [colorVars, extract]);
-}
-
 /** 유료 잠금 사유를 툴팁으로. 원래 문구(기능 설명)는 dataset에 1회 백업해 보존·복원한다. */
 function setLockTitle(el: HTMLElement, locked: boolean): void {
   if (el.dataset.baseTip === undefined) el.dataset.baseTip = el.getAttribute('title') ?? '';
@@ -1266,21 +867,7 @@ function reapplyWaitTip(el: HTMLElement): void {
   setWait(el, el.dataset.wait, el.dataset.waitTarget ?? '');
 }
 
-/** 전제 충족 여부로 버튼 활성/안내(+바로가기) 토글. */
-function setPrereq(btnId: string, noticeId: string, okRaw: boolean, msg: string): void {
-  // 첫 PREREQ_STATE 전에는 '모름' — 변수가 있는 파일에서도 '먼저 토큰을 생성…' 경고가 번쩍이고
-  // 카드 높이가 출렁이지 않게, 모를 때는 경고를 띄우지 않고 버튼도 막지 않는다.
-  const ok = okRaw || !prereqKnown;
-  setLock($(btnId), ok ? null : 'prereq', msg);
-  const notice = $(noticeId);
-  notice.style.display = ok ? 'none' : '';
-  const text = notice.querySelector('.prereq-text');
-  if (text) text.textContent = ok ? '' : msg;
-}
-
 /* ---------- 다크 테마 생성 ---------- */
-// 문서의 3계층 변수 목록 — 다크 카드가 컬렉션·모드 선택지를 여기서 읽는다(값 편집은 Figma Variables 몫).
-let allVars: VarInfo[] = [];
 
 // 대상 · 모드는 플러그인이 정한다(플러그인 Semantic, 기본 모드 → Dark — ia-v3 13.7 D-T2).
 // 전제 · 알림 띠 · 비교 목록은 모두 DARK_LIST(ia-v4 §4.11a S-6c1 ③-a · T-D19)로 그린다.
@@ -1472,31 +1059,10 @@ window.onmessage = (event: MessageEvent) => {
   const silent = msg.reqId != null && silentReqs.delete(msg.reqId);
   if (!silent) opReceived(msg); // 진행 테두리·✓/⚠·작업 직후 다시 읽기
   if (toolTakes(msg)) return; // 도구 탭 팔레트의 reqId 응답(ia-v4 §4.11a "S-6b") — 메인 CREATE_RESULT · ERROR에 닿지 않게
-  if (makeTakes(msg)) return; // 만들기 화면의 reqId 응답(§4.3) — 값을 직접 고르기 처리기를 건드리지 않는다
+  if (makeTakes(msg)) return; // 만들기 화면의 reqId 응답(§4.3) — 메인 처리기를 타지 않는다
   if (mcTakes(msg)) return; // 선택 탭 만들기 카드의 reqId 응답(§4.1) — 메인 처리기를 타지 않는다
   switch (msg.type) {
-    case 'EXTRACT_RESULT': {
-      tokens = msg.tokens;
-      pickBrandPick = msg.brandPick; // 상태 이름의 브랜드 셈(ia-v3 12.13) — 값을 직접 고르기는 이것만 싣는다(붙은 자리 옮기기 없음)
-      // #3: 추출 색을 hue-Global 이름으로 정규화. **이름만** 정리하고 색은 합치지 않는다 —
-      // 같은 hue·단계에 떨어진 색은 `color/gray/100`, `color/gray/100-2`로 각자 변수가 된다.
-      // (예전 N:1 병합은 합쳐진 색의 hex를 버려, 바인딩이 그 레이어를 `매칭 없음`으로 남겼다.
-      //  "변수가 몇 개 더 생긴다"보다 "내 색이 연결 안 됐다/바뀌었다"가 훨씬 큰 불만이다.)
-      huefyTokenColors(tokens);
-      // #10: 추출 색에서도 시맨틱 매핑 추천(비어 있을 때만 — 사용자 편집 보존).
-      suggestSemMapFrom(tokens);
-      renderColorTable(); // colorRevealed면 색 표(추출 버튼이 켬)
-      const colorN = tokens.filter((tk) => tk.category === 'color').length;
-      $('selInfo').textContent = t('color.selInfo', { n: msg.selection, c: colorN, o: tokens.length - colorN });
-      // 경고가 있으면 그걸, 없는데 빈손이면 최소한 빈손이라는 말을. 둘 다 아니면
-      // renderColorTable이 쓴 요약 줄을 그대로 남긴다.
-      // (#colorStatus는 #colorSection 밖이라 색이 0개여도 보인다.)
-      if (msg.warnings.length) setStatus('colorStatus', msg.warnings.join(' '), 'warn');
-      else if (!tokens.length) setStatus('colorStatus', t('color.extractEmpty'), 'warn');
-      break;
-    }
     case 'SELECTION_STATE': {
-      lastSelCount = msg.count;
       onSelectionForList(msg); // 변수 목록 기준(③) — 플러그인이 만든 선택은 기준을 바꾸지 않는다
       // 연결 현황 자동 읽기 — 선택이 작고(≤ AUTO_SCAN_MAX) 바인딩이 있을 때만(Tokens Studio처럼 선택 기준 표시).
       // 큰 선택은 버튼으로(Design Lint 방식) — 선택만 바꿔도 플러그인이 버벅이면 안 된다.
@@ -1518,22 +1084,6 @@ window.onmessage = (event: MessageEvent) => {
       // v4 §2.5: 플러그인이 만든 선택은 기준을 바꾸지 않는다 — 기준으로 센 찾기 결과는 그대로 유효하다.
       bindLayerSelectPending = false;
       renderBindPrereq();
-      renderMakeNoSel(); // 선택 변화에 맞춰 만들기 화면의 선택 없음 안내 갱신
-      break;
-    }
-    case 'CREATE_RESULT': {
-      // 남는 발신처는 값을 직접 고르기 › 색 카드 [색 변수 만들기]뿐(토큰 단계는 S-6c1에서 없앰 — T-D18). 팔레트 · 만들기 화면 · 만들기 카드 · 마법사는 각자 받는다.
-      if (!msg.preview && createFrom === 'colors') {
-        // 「색 변수 만들기」 결과 — Global(hue)까지 끝났으니 역할 별칭(Semantic)을 이어서.
-        createFrom = 'tokens';
-        const semMap = textToSemanticMap(($('semMap') as HTMLTextAreaElement).value);
-        semStatusTarget = 'colorStatus'; // 이어지는 시맨틱 결과는 방금 누른 색 카드에 뜬다
-        if (!wizardRunning && isPaid && Object.keys(semMap).length) { // 무료는 Global만 — Semantic 매핑을 보내지 않는다(F8)
-          semStatusPrefix = msg.summary;
-          send({ type: 'CREATE_SEMANTICS', map: semMap });
-        }
-        setStatus('colorStatus', msg.summary, 'ok');
-      }
       break;
     }
     case 'PROGRESS':
@@ -1663,18 +1213,6 @@ window.onmessage = (event: MessageEvent) => {
     case 'RENAME_RESULT':
       renderRenameResult(msg);
       break;
-    case 'SEMANTICS_RESULT':
-      // 마법사가 돌려도 만들기 탭의 역할 카드에 결과를 남긴다 — 탭을 열었을 때 "무슨 일이 있었나"가 보여야 한다.
-      setStatus(
-        semStatusTarget,
-        (semStatusPrefix ? `${semStatusPrefix} · ` : '') +
-          t('semantic.result', { aliased: msg.aliased, created: msg.created, updated: msg.updated }) +
-          (msg.missing.length ? t('semantic.missing', { names: msg.missing.join(', ') }) : '') +
-          (msg.skippedManual ? t('create.sumManual', { n: msg.skippedManual }) : ''),
-        msg.missing.length ? 'warn' : 'ok',
-      );
-      semStatusPrefix = '';
-      break;
     case 'TEXT_STYLES_PREVIEW': {
       // 텍스트 스타일 미리보기(§4.2) — 같은 찾기 차례의 응답만.
       if (msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
@@ -1695,7 +1233,6 @@ window.onmessage = (event: MessageEvent) => {
       prereqKnown = true;
       prereqInFlight = false;
       reentry.release();
-      hasGlobal = msg.hasGlobal;
       prereqLocalVars = (msg.tierVars ?? 0) + (msg.otherVars ?? 0);
       if (activeTab === 'select') queueMicrotask(readLayerLibUse); // 로컬 변수 0개가 확인되면 ② 판정용으로 읽는다
       updateGates();
@@ -1746,17 +1283,6 @@ window.onmessage = (event: MessageEvent) => {
     case 'SETTINGS': {
       ($('base') as HTMLInputElement).value = String(msg.base);
       ($('depth') as HTMLInputElement).value = String(msg.maxDepth);
-      break;
-    }
-    case 'VARIABLES': {
-      allVars = msg.vars; // 다크 화면 전제는 DARK_LIST로 본다(ia-v4 §4.11a S-6c1 T-D19)
-      // 만들기 탭이 비어 보이지 않게 — 파일에 이미 있는 변수 수를 카드 상태 줄에(목록은 다음 버전).
-      if (!tokens.length) {
-        const globals = allVars.filter((v) => v.tier === 1);
-        const colors = globals.filter((v) => v.name.startsWith('color/')).length;
-        const roles = allVars.filter((v) => v.tier === 2).length;
-        if (globals.length) setStatus('colorStatus', t('color.fileVars', { n: colors, roles }), '');
-      }
       break;
     }
     case 'PREMIUM_REQUIRED': {
@@ -1816,7 +1342,7 @@ window.onmessage = (event: MessageEvent) => {
       // 레이어 선택은 부른 자리가 여럿이라 표를 못 쓴다 — 마지막으로 부른 쪽을 따른다.
       // 상태 자리가 없는 작업(삭제된 변수 연결 풀기 · 변수 탭 레이어 선택 · 그 밖의 읽기)은 Toast(ia-v4 §2.8).
       const mapped = msg.op === 'SELECT_NODES' ? selectStatusTarget : msg.op ? OP_STATUS[msg.op] : undefined;
-      const statusId = mapped && mapped !== STATUS_LINE ? resolveStatusId(mapped) : STATUS_LINE;
+      const statusId = mapped && mapped !== STATUS_LINE ? mapped : STATUS_LINE;
       if (msg.op === 'APPLY') hideApplyProgress();
       if (msg.op === 'APPLY_SELECTED' && bindLinking) {
         // 연결 실패 — 진행 줄을 닫고 잠금을 푼다(ERROR에는 reqId가 없지만 연결은 한 번에 하나뿐).
@@ -1845,14 +1371,10 @@ window.onmessage = (event: MessageEvent) => {
 const STATUS_LINE = 'list';
 /** 그 작업을 시작한 화면의 상태 자리(ia-v4 §2.8 "오류 상자가 뜨는 곳"). 없는 작업은 Toast. */
 const OP_STATUS: Record<string, string> = {
-  EXTRACT: 'colorStatus',
-  CREATE_TOKENS: 'colorStatus', // 남는 OPS 발신처는 색 카드 [색 변수 만들기]뿐(S-6c1 — 토큰 단계 없앰). S-6c2에서 지운다.
-  CREATE_SEMANTICS: 'semStatus',
   PREVIEW_TEXT_STYLES: 'applyStatus',
   APPLY: 'applyStatus',
   APPLY_SELECTED: 'applyStatus', // 연결 오류도 연결 카드에(§4.6 "연결 중의 다른 일")
-  // 실제 자리는 부른 쪽이 정한다(selectStatusTarget) — 여기 값은 resolveStatusId가 못 받는
-  // 경로를 위한 폴백일 뿐이다.
+  // 실제 자리는 부른 쪽이 정한다(selectStatusTarget) — 여기 값은 부른 쪽이 없을 때의 폴백일 뿐이다.
   SELECT_NODES: 'applyStatus',
   RENAME: 'renameStatus',
   EXPORT: 'exportStatus',
@@ -1904,8 +1426,8 @@ function focusAfterRetryGone(card: HTMLElement | null): void {
   next?.focus({ preventScroll: true });
 }
 /**
- * 상태 자리의 오류 상자를 걷는다(글을 바꾸기 전에 부른다). [다시 시도]가 있었으면 그 카드의 `primary`를 되돌리고
- * 다시 판정한다(`updateEmptyLocks`). 포커스가 [다시 시도]에 있었으면 판정 주 버튼으로.
+ * 상태 자리의 오류 상자를 걷는다(글을 바꾸기 전에 부른다). [다시 시도]가 있었으면 그 카드의 `primary`를 되돌린다
+ * (`releasePrimaries`). 포커스가 [다시 시도]에 있었으면 되돌린 주 버튼으로.
  */
 function dropErrorBox(el: HTMLElement): void {
   if (!el.querySelector('.ux.danger')) return;
@@ -1914,7 +1436,6 @@ function dropErrorBox(el: HTMLElement): void {
   el.replaceChildren();
   const card = cardOf(el);
   if (card && !retryIn(card)) releasePrimaries(card);
-  updateEmptyLocks();
   if (hadFocus) focusAfterRetryGone(card);
 }
 /** 빨강 띠 오류 상자 — 제목 · 할 일 · (있으면) [다시 시도]. */
@@ -2136,7 +1657,7 @@ const MAKE_KIND_OF: Partial<Record<DraftToken['category'], MakeKind>> = {
   color: 'color', effectColor: 'color', gap: 'gap', radius: 'radius', size: 'size', strokeWidth: 'stroke', opacity: 'opacity',
   fontSize: 'text', lineHeight: 'text', letterSpacing: 'text', fontFamily: 'text',
 };
-/** 추출 결과(색 이름 정리 · 같은 이름 합치기 뒤, 이 화면 종류만). 값을 직접 고르기의 `tokens`와 따로. */
+/** 추출 결과(색 이름 정리 · 같은 이름 합치기 뒤, 이 화면 종류만). */
 let mkTokens: DraftToken[] = [];
 let mkFor: string | null = null;
 let mkExtractReq = 0;
@@ -2225,15 +1746,12 @@ function mkRecalcOffByLib(): void {
 }
 const mkGlobalsOn = (): DraftToken[] => mkTokens.filter(mkIsOn);
 const mkSendTokens = (): DraftToken[] => mkTokens.filter((tk) => mkIsOn(tk) || mkLocked(tk));
-/** 상태 이름(ia-v3 12.13) — 만들기 화면 추출의 붙은 자리 · 브랜드 셈 hex(줄 켬과 무관하게 미리보기 · 실행이 함께 싣는다). 카드는 mc…, 값을 직접 고르기는 pick…(팔레트 입력 `brandHex`와 이름이 겹치지 않게). */
+/** 상태 이름(ia-v3 12.13) — 만들기 화면 추출의 붙은 자리 · 브랜드 셈 hex(줄 켬과 무관하게 미리보기 · 실행이 함께 싣는다). 카드는 mc…(팔레트 입력 `brandHex`와 이름이 겹치지 않게). */
 let mkBoundUses: Record<string, Record<string, number>> = {};
 let mkBrandPick: string | undefined;
 let mcBoundUses: Record<string, Record<string, number>> = {};
 let mcBrandPick: string | undefined;
-let pickBrandPick: string | undefined;
 const mkStatusOpt = (): { brandPick?: string; boundUses: Record<string, Record<string, number>> } => ({ ...(mkBrandPick ? { brandPick: mkBrandPick } : {}), boundUses: mkBoundUses });
-/** 값을 직접 고르기 — 화면에서 뽑은 색이면 브랜드 셈만(팔레트에서 온 색이면 없음). */
-const pickBrandOpt = (): { brandPick?: string } => (pickBrandPick ? { brandPick: pickBrandPick } : {});
 const mkTsName = (s: TextStyleSpec): string => mkTsNames.get(tsSig(s)) ?? s.name;
 /** ① Global 동기화 — 켠 Global 글자(Typography) 줄이 하나라도 있나. 저장하지 않고 늘 지금 Global 탭 상태로 계산한다. */
 const mkTypoOn = (): boolean => mkGlobalsOn().some((tk) => mkKind(tk) === 'text');
@@ -2756,8 +2274,6 @@ function renderMakeScreen(): void {
   } else tree.replaceChildren();
   if (tabMoved) $(`makeTab-${tab}`).focus();
   if (showResults) renderMakeResults();
-  $('makeMore').hidden = showResults || !!(emptyText && emptyText !== t('make.zero')) || skeleton;
-  setLock($('btnMakePick'), mkRunning ? 'prereq' : null, t('make.runLocked'));
   renderMakeFoot(showResults);
   if (activeTab === 'select' && selSub === 'make') renderSubHead();
   if (mkFocusPending && activeTab === 'select' && selSub === 'make') {
@@ -3035,7 +2551,6 @@ async function runMake(): Promise<void> {
 }
 $('btnMakeRun').addEventListener('click', () => void runMake());
 $('btnMakeCancel').addEventListener('click', () => { mkCancelReq = true; send({ type: 'CANCEL' }); });
-$('btnMakePick').addEventListener('click', (e) => { if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true') return; showPick(undefined, 'make'); });
 $('makeLicense').addEventListener('click', () => goToLicense());
 $('makeSemLic').addEventListener('click', () => goToLicense());
 /** 모두 켜기 · 끄기 — 고른 탭의 줄만(잠긴 줄은 그대로, §4.3 도구 줄). */
@@ -3690,18 +3205,9 @@ function syncStickyOffsets(): void {
   const headTop = tabsH;
   root.style.setProperty('--tabs-h', `${tabsH}px`);
   root.style.setProperty('--head-top', `${headTop}px`);
-  // 버튼 줄은 카드 머리 바로 아래에 고정(§2.5). 카드 머리 높이는 카드마다 같다(제목 한 줄 + 아래 8px).
-  // 제목이 없는 카드(레이어 › 연결, §4.6 그림 개편)는 버튼 줄이 탭 바 바로 아래에 붙는다.
-  const shownCard = Array.from(document.querySelectorAll<HTMLElement>('.tab-section.active .step:not(.collapsed)')).find((c) => c.offsetParent);
-  const head = document.querySelector<HTMLElement>('.tab-section.active .step:not(.collapsed) .step-head');
-  const headH = shownCard && !shownCard.querySelector('.step-head') ? 0 : head && head.offsetParent ? Math.round(head.getBoundingClientRect().height) : 26;
-  root.style.setProperty('--toolbar-top', `${headTop + headH}px`);
   // 변수 목록(결정 B): 사이드바·오른쪽 목록 머리는 머리줄 바로 아래에 고정(§4.4).
   const lh = document.getElementById('listHead');
   if (lh && lh.offsetParent) root.style.setProperty('--side-top', `${headTop + Math.round(lh.getBoundingClientRect().height)}px`);
-  // 목록 머리(레이어 › 연결)는 버튼 줄 바로 아래에 고정 — 버튼 줄 높이를 잰다(두 겹, §2.5).
-  const bar2 = document.querySelector<HTMLElement>('.tab-section.active .step:not(.collapsed) .toolbar');
-  if (bar2 && bar2.offsetParent) root.style.setProperty('--toolbar-h', `${Math.round(bar2.getBoundingClientRect().height)}px`);
 }
 
 /** 모든 .step 카드를 접이식으로 + 주 버튼을 타이틀 줄로. 노드 이동이라 id/리스너 보존, 멱등. */
@@ -4081,9 +3587,11 @@ type OpGo = () => void;
 interface OpDef { results: CodeToUi['type'][]; label: string; go: OpGo; write: boolean; /** 보낸 요청의 reqId — 응답을 이것으로 맞춘다(ia-v4 §4.11a ③) */ reqId?: number }
 const goLayer = (step: ApplyStep): OpGo => () => { showTab('select'); showApplyStep(step); };
 const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
-  EXTRACT: { results: ['EXTRACT_RESULT'], label: 'op.extract', go: () => showPick('color'), write: false },
-  CREATE_TOKENS: { results: ['CREATE_RESULT'], label: 'op.create', go: () => showPick('color'), write: true },
-  CREATE_SEMANTICS: { results: ['SEMANTICS_RESULT'], label: 'op.semantics', go: () => showPick('color'), write: true },
+  // 추출 — 보내는 곳(만들기 화면 · 선택 탭 카드)이 모두 조용한 읽기라 실제로 뜨지 않는다. 도착은 만들기 화면(ia-v4 §4.11a "S-6c2" T-D21).
+  EXTRACT: { results: ['EXTRACT_RESULT'], label: 'op.extract', go: () => showMakeScreen(), write: false },
+  // 남는 OPS CREATE_TOKENS는 도구 탭 브랜드 팔레트 [만들기]뿐(미리보기 · 만들기 실행은 조용함 — S-6c2 T-D23).
+  // goPalette는 아래에서 만드는 const라 화살표로 감싼다(그대로 쓰면 이 표를 만들 때 아직 없다).
+  CREATE_TOKENS: { results: ['CREATE_RESULT'], label: 'op.palette', go: () => goPalette(), write: true },
   // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
   GENERATE_DARK_MODE: { results: ['DARK_MODE_RESULT'], label: 'op.dark', go: () => goTool('dark'), write: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
@@ -4110,8 +3618,6 @@ let opWizard = false;
    반대로 다른 쓰기 작업 중에는 [🔗 연결]을 bind.waitOp로 잠근다. 읽기 요청(write: false)은 막지 않는다. */
 /** OPS write: true 요청의 버튼 + 마법사 [전체 실행] — 사유는 Toast. */
 const WAIT_LINK_IDS = [
-  'btnColorVars', // CREATE_TOKENS
-  'btnSemantics', // CREATE_SEMANTICS
   'btnGenDark', // GENERATE_DARK_MODE — 도구 탭 다크
   'btnTsMake', // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
   'btnRename', // RENAME_APPLY
@@ -4175,8 +3681,6 @@ const opProgress = (): number | null => opProg;
 
 /** 조용한 다시 계산(복귀 때 미리보기) — 진행 테두리 대상이 아니다(§4.9). */
 let opSilent = false;
-/** 다음 OPS 요청 하나의 이름 · 도착 덮어쓰기(같은 요청 종류를 다른 화면이 보낼 때). */
-let opDefNext: Pick<OpDef, 'label' | 'go'> | null = null;
 /** 조용한 reqId(ia-v4 §4.11a ④) — opSilent로 보낸 요청 · 마법사 단계 요청. 응답은 opReceived보다 먼저 받는다. */
 const silentReqs = new Set<number>();
 function opSent(msg: UiToCode): void {
@@ -4190,8 +3694,6 @@ function opSent(msg: UiToCode): void {
     if (opPending.get('CREATE_TOKENS')?.write) return;
     def = { ...def, write: false };
   }
-  // 같은 열쇠를 다른 화면이 보낼 때 이름 · 도착을 바꾼다(브랜드 팔레트 — ia-v4 §4.11a "S-6b")
-  if (opDefNext) { def = { ...def, ...opDefNext }; opDefNext = null; }
   opPending.set(msg.type, { ...def, reqId: msg.reqId });
   if (msg.type === 'APPLY_SELECTED' || msg.type === 'APPLY') opProg = null;
   if (isMini) renderMiniMark();
@@ -4333,11 +3835,9 @@ window.addEventListener('resize', syncStickyOffsets);
 // 목록마다 리스너를 달면 드래그 중 리사이즈 1회에 목록 수만큼 레이아웃이 돌아 끊긴다 →
 // 하나로 모아 디바운스한다(드래그가 멎은 뒤 한 번만 재계산해도 결과는 같다).
 updateGates();
-renderMakeNoSel(); // 시작 시 만들기 화면의 선택 없음 안내
 send({ type: 'GET_COLLECTIONS' });
 requestPrereq(); // #11: 단계 전제 상태
 send({ type: 'GET_LICENSE' });
-send({ type: 'GET_VARIABLES' }); // 다크 카드의 컬렉션·모드 선택지
 send({ type: 'GET_SETTINGS' }); // #19: 기준 크기·맥락 깊이는 파일에 기억된 값으로 시작
 refreshDarkPrereq(); // 응답 전 ‘불러오는 중…’ 안내(오안내 ‘토큰 생성으로’ 방지)
 
@@ -4349,7 +3849,7 @@ type SegTab = (typeof TABS)[number];
 /** settings = ⚙ 설정 화면(탭 밖). */
 type TabName = SegTab | 'settings';
 /** 선택 탭의 하위 화면(§2.1). */
-type SelSub = 'home' | 'bind' | 'rename' | 'make' | 'pick';
+type SelSub = 'home' | 'bind' | 'rename' | 'make';
 let activeTab: TabName = 'select';
 let selSub: SelSub = 'home';
 /** ⚙ 설정을 연 탭 — ←로 돌아간다. */
@@ -4398,11 +3898,9 @@ function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
   selSub = sub;
   $('selHome').style.display = sub === 'home' ? '' : 'none';
   $('subHead').hidden = sub === 'home';
-  $('varMake').style.display = sub === 'pick' ? '' : 'none';
   $('makeScreen').style.display = sub === 'make' ? '' : 'none';
-  if (sub === 'bind' || sub === 'rename') showStep('apply', sub);
+  if (sub === 'bind' || sub === 'rename') showStep(sub);
   else for (const el of Array.from(document.querySelectorAll<HTMLElement>('.step[data-apply-step]'))) el.style.display = 'none';
-  if (sub === 'pick') showMakeStep(curMakeStep);
   renderSubHead();
   syncStickyOffsets();
   if (changed && activeTab === 'select') {
@@ -4470,7 +3968,7 @@ function setSubRight(name: string, tail: string, sep: string): void {
 }
 /** 하위 화면 머리 — 제목 · 오른쪽 보조 글(§4.2~§4.5). */
 function renderSubHead(): void {
-  const titles: Record<Exclude<SelSub, 'home'>, string> = { bind: 'v4.subBind', rename: 'v4.rename', make: 'make.title', pick: 'v4.subMake' };
+  const titles: Record<Exclude<SelSub, 'home'>, string> = { bind: 'v4.subBind', rename: 'v4.rename', make: 'make.title' };
   if (selSub === 'home') return;
   $('subTitle').textContent = selSub === 'bind' && bindSkipMode() ? t('v4.skippedTitle') : t(titles[selSub]);
   const name = baseline ? baseLabel() : '';
@@ -4481,11 +3979,6 @@ function renderSubHead(): void {
 }
 /** ← · Esc — 첫 화면으로, 포커스는 연 버튼(없으면 첫 카드 버튼, §2.1). */
 function subBack(): void {
-  if (selSub === 'pick') {
-    if (pickFrom === 'make' && (baseline ?? curSel)?.count) { showSelSub('make'); $('btnMakePick').focus(); return; }
-    showSelSub('home');
-    if (pickFrom === 'vars') { showTab('variables'); return; }
-  }
   showSelSub('home');
   // 연 버튼(할 일 줄은 다시 그려져도 같은 동작 키 — 연결 todo-link · 만들기 todo-make · 이름 정리 todo-rename), 없으면 할 일 줄 첫 칸(§4.1b).
   if (currentToast()) judgeToastSpace(); // 하위 화면이 바뀌면 비우는 자리를 다시 판정(§4.1b "자리")
@@ -4518,7 +4011,7 @@ document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-go-sub]');
   if (!el) return;
   const sub = el.dataset.goSub as SelSub;
-  if (!['home', 'bind', 'rename', 'make', 'pick'].includes(sub)) return;
+  if (!['home', 'bind', 'rename', 'make'].includes(sub)) return;
   showTab('select');
   showSelSub(sub, el);
 });
@@ -4541,15 +4034,6 @@ function isTextEntry(el: HTMLElement | null): boolean {
   return false;
 }
 
-/** 값을 직접 고르기(v3 만들기 4단계)로 — from: 돌아갈 곳(만들기 화면 · 변수 탭). */
-let pickFrom: 'make' | 'vars' = 'make';
-function showPick(step?: MakeStep, from: 'make' | 'vars' = 'vars'): void {
-  const opener = document.activeElement as HTMLElement | null;
-  pickFrom = from;
-  showTab('select');
-  showSelSub('pick', opener);
-  if (step) showMakeStep(step);
-}
 /** 변수 만들기 화면으로(§4.3) — 선택이 없으면 들어갈 수 없다. */
 function showMakeScreen(opener?: HTMLElement | null): void {
   if (!(baseline ?? curSel)?.count) { notify(t('status.noSelection'), 'warning'); return; }
@@ -5000,7 +4484,6 @@ function palSendMake(m: Extract<UiToCode, { type: 'CREATE_TOKENS' }>): void {
   const reqId = ++bindReqSeq;
   palMakeReq = reqId;
   palMakeMsg = m;
-  opDefNext = { label: 'op.palette', go: goPalette };
   send({ ...m, reqId });
 }
 $('btnPaletteMake').addEventListener('click', (e) => {
@@ -5049,63 +4532,23 @@ function toolTakes(msg: CodeToUi): boolean {
   return false;
 }
 
-/* ---------- #5: 단계 레일 — 한 화면에 한 단계 ---------- */
-// 만들기 4단계·적용 3단계. 카드는 마크업의 data-make-step / data-apply-step으로 묶여 있고,
-// 레일은 그중 한 묶음만 보여준다.
-const MAKE_STEPS = ['color'] as const; // 토큰 · 테마 · 타이포는 S-6c1에서 없앰(T-D18 · 도구 탭) — 남는 색은 S-6c2
+/* ---------- #5: 적용 단계 — 한 화면에 한 단계 ---------- */
+// 카드는 마크업의 data-apply-step으로 묶여 있다(만들기 단계 · 값을 직접 고르기는 S-6c2에서 없앰 — ia-v4 §4.11a).
 const APPLY_STEPS = ['bind', 'rename'] as const;
-type MakeStep = (typeof MAKE_STEPS)[number];
 type ApplyStep = (typeof APPLY_STEPS)[number];
-
-function showStep(attr: 'make' | 'apply', step: string): void {
-  const key = attr === 'make' ? 'data-make-step' : 'data-apply-step';
-  const rail = null as HTMLElement | null; // 만들기 단계 레일은 S-6c1에서 없앰
-  for (const el of Array.from(document.querySelectorAll<HTMLElement>(`.step[${key}]`))) {
-    // 시맨틱 매핑처럼 원래부터 숨은 카드(자동 흡수)는 단계가 맞아도 계속 숨긴다.
-    if (el.dataset.alwaysHidden !== undefined) continue;
-    el.style.display = el.getAttribute(key) === step ? '' : 'none';
-  }
-  for (const b of Array.from(rail?.querySelectorAll<HTMLElement>('.step-chip') ?? [])) {
-    const on = b.getAttribute(key) === step;
-    if (b.classList.contains('subtab')) {
-      // 레이어 하위 탭: tablist, 정지점 1개(§4.1)
-      b.setAttribute('aria-selected', String(on));
-      b.tabIndex = on ? 0 : -1;
-    } else if (on) b.setAttribute('aria-current', 'step');
-    else b.removeAttribute('aria-current');
-  }
-  if (attr === 'apply') {
-    const changed = currentApplyStep !== step;
-    currentApplyStep = step as ApplyStep;
-    if (changed) syncStickyOffsets();
-  }
-}
 let currentApplyStep: ApplyStep = 'bind';
 
-let curMakeStep: MakeStep = 'color';
-const showMakeStep = (s: MakeStep): void => {
-  curMakeStep = s;
-  showStep('make', s);
-  renderMakeNoSel();
-};
-/** 만들기 — 선택이 없으면 지금 단계 카드의 버튼 줄 아래에 안내(§4.1, 선택 표시줄이 없으므로). */
-function renderMakeNoSel(): void {
-  let hint = document.getElementById('makeNoSel');
-  if (!hint) {
-    hint = document.createElement('div');
-    hint.id = 'makeNoSel';
-    hint.className = 'hint';
-    hint.textContent = t('make.noSel');
+function showStep(step: ApplyStep): void {
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>('.step[data-apply-step]'))) {
+    el.style.display = el.getAttribute('data-apply-step') === step ? '' : 'none';
   }
-  const card = document.querySelector<HTMLElement>(`#varMake .step[data-make-step="${curMakeStep}"]:not([data-always-hidden])`);
-  const bar = card?.querySelector<HTMLElement>('.toolbar');
-  if (bar && hint.previousElementSibling !== bar) bar.after(hint);
-  hint.hidden = lastSelCount > 0;
+  const changed = currentApplyStep !== step;
+  currentApplyStep = step;
+  if (changed) syncStickyOffsets();
 }
 const showApplyStep = (s: ApplyStep): void => showSelSub(s);
 
-showMakeStep('color');
-showStep('apply', 'bind');
+showStep('bind');
 // 첫 화면에서는 하위 화면 카드를 숨긴다(§2.1) — 들어갈 때 showSelSub가 보인다.
 for (const el of Array.from(document.querySelectorAll<HTMLElement>('.step[data-apply-step]'))) el.style.display = 'none';
 
@@ -5446,8 +4889,6 @@ function setBaseline(b: SelInfo | null): void {
     hideApplyProgress();
     clearBindPreview();
   }
-  updateEmptyLocks();
-  renderMakeNoSel();
   if (mcFor !== baseKey()) mcInFlight = false; // 앞 기준의 카드 읽기는 버린다(응답은 기준으로 걸러진다)
   selFindInFlight = false; // 앞 기준의 찾기는 버린다(응답은 reqId로 걸러진다)
   renderSelBase();
@@ -9050,7 +8491,7 @@ function mcRead(user = false): void {
   send({ type: 'EXTRACT', nodeIds: baseline.ids, reqId: mcExtractReq });
   opSilent = false;
 }
-/** 카드의 reqId 응답이면 받고 true — 메인 처리기(값을 직접 고르기의 tokens · #createStatus · #semMap)를 타지 않는다. */
+/** 카드의 reqId 응답이면 받고 true — 메인 처리기를 타지 않는다. */
 function mcTakes(msg: CodeToUi): boolean {
   const rid = (msg as { reqId?: number }).reqId;
   if (rid == null || !mcOwned.has(rid)) return false;

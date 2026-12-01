@@ -40,7 +40,6 @@
   // src/lib/i18n.ts
   var STRINGS = {
     // 공통 진행/상태
-    "common.applyingVars": "\uBCC0\uC218\uC5D0 \uC801\uC6A9 \uC911\u2026",
     "common.exporting": "\uB0B4\uBCF4\uB0B4\uB294 \uC911\u2026",
     "common.verifying": "\uAC80\uC99D \uC911\u2026",
     "common.running": "\uC2E4\uD589 \uC911\u2026",
@@ -48,15 +47,6 @@
     "palette.invalidHex": "\uBE0C\uB79C\uB4DC\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     "palette.invalidHex2": "\uBCF4\uC870\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     // 추출 / 토큰 생성
-    "color.summary": "\uC0C9 {count}\uAC1C \xB7 Semantic \uC9C0\uC815 {roles} \xB7 \uBCC0\uC218\uD654 \uB300\uAE30",
-    "color.needColors": "\uBA3C\uC800 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uB85C \uC0C9\uC744 \uBAA8\uC544 \uC8FC\uC138\uC694",
-    "color.fileVars": "\uD30C\uC77C\uC5D0 \uC0C9 \uBCC0\uC218 {n}\uAC1C \xB7 Semantic {roles}\uAC1C \u2014 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uC744 \uB204\uB974\uBA74 \uD604\uC7AC \uD654\uBA74\uC758 \uC0C9\uC744 \uC77D\uC5B4\uC694",
-    // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.
-    "color.extractEmpty": "\uACE0\uB97C \uAC12\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uC0C9\xB7\uC5EC\uBC31\xB7\uD06C\uAE30\uAC00 \uC788\uB294 \uD504\uB808\uC784\uC774\uB098 \uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC138\uC694.",
-    // 시맨틱 매핑
-    "semantic.formatHint": "\uB9E4\uD551\uC744 \uD55C \uC904\uC5D0 \u201CSemantic = Global\uBCC0\uC218\uC774\uB984\u201D \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
-    "semantic.result": "\uC2DC\uB9E8\uD2F1 {aliased}\uAC1C \uBCC4\uCE6D (\uC0DD\uC131 {created} / \uAC31\uC2E0 {updated})",
-    "semantic.missing": " \xB7 \uB204\uB77D: {names}",
     // 바인딩(적용)
     "apply.cancelRequested": "\uCDE8\uC18C\uD558\uB294 \uC911\u2026",
     // 연결 목록의 속성 이름 — API 필드명 대신 디자인 말(원래 이름은 툴팁으로).
@@ -440,7 +430,6 @@
     "v4.back": "\uB3CC\uC544\uAC00\uAE30",
     "v4.backHome": "\u2190 \uB3CC\uC544\uAC00\uAE30",
     "v4.subBind": "\uC5F0\uACB0",
-    "v4.subMake": "\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30",
     "v4.varEmpty": "\uC544\uC9C1 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "v4.makeFromSel": "\uC120\uD0DD\uC5D0\uC11C \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "tab.settings": "\uC124\uC815",
@@ -479,8 +468,6 @@
     "make.tsTop": "\uCF20 \uC2A4\uD0C0\uC77C\uB9CC \uB4F1\uB85D\uD574\uC694",
     "make.semNone": "\uCF20 Global\uC774 \uC5C6\uC5B4 \uB9CC\uB4E4 Semantic\uC774 \uC5C6\uC5B4\uC694",
     "make.semZero": "\uB9CC\uB4E4 Semantic\uC774 \uC5C6\uC5B4\uC694",
-    "make.more": "\uC0C9\uC744 \uD558\uB098\uC529 \uACE8\uB77C \uB9CC\uB4E4\uB824\uBA74",
-    "make.pick": "\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30 \u2192",
     "make.after": "\uB9CC\uB4E0 \uB4A4",
     "make.optLink": "\uBC14\uB85C \uC5F0\uACB0",
     "make.optRename": "\uC774\uB984 \uC815\uB9AC",
@@ -498,7 +485,6 @@
     // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
     "make.countGR": "Global {g}\uAC1C \xB7 Semantic {r}\uAC1C",
     "make.countStyles": " \xB7 \uC2A4\uD0C0\uC77C {t}\uAC1C",
-    "make.layers": "Layer {n}",
     "make.tagHas": "\uC788\uC74C",
     "make.tagHasTip": "\uAC19\uC740 \uC774\uB984 \uBCC0\uC218\uAC00 \uC788\uC5B4 \uAC12\uB9CC \uB9DE\uCDB0\uC694",
     "make.tagReuse": "\uC788\uB294 \uBCC0\uC218",
@@ -547,7 +533,6 @@
     "make.done.sentCreate": "{c}\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
     "make.done.sentBind": "{b}\uC5D0 \uC5F0\uACB0\uD588\uC5B4\uC694",
     "common.view": "\uBCF4\uAE30",
-    "make.noSel": "\uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uBA74 \uADF8 \uC548\uC758 \uAC12\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     // 공통 상태 줄(§4.1·§2.3)
     "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694 \xB7 \uC124\uC815 \u203A \uB77C\uC774\uC120\uC2A4\uC5D0\uC11C \uD480 \uC218 \uC788\uC5B4\uC694",
     "status.paidAction": "\uB77C\uC774\uC120\uC2A4 \u2192",
@@ -557,8 +542,6 @@
     "status.view": "\uBCF4\uAE30",
     // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
     "op.extract": "\uCD94\uCD9C",
-    "op.create": "\uC0C9 \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
-    "op.semantics": "Semantic \uB9E4\uD551",
     "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
@@ -585,10 +568,6 @@
     // 첫 실행 배너(온보딩 흡수)
     // 진행(파이프라인 카드)
     // 브랜드 팔레트
-    "color.title": "\uC0C9",
-    "color.scope": "\uBCC0\uC218\uD654",
-    "color.listHint": "\uCD94\uCD9C\xB7\uC815\uB9AC\uB41C \uC0C9 \xB7 Global = hue \uC774\uB984 \xB7 Semantic = \uC4F0\uC784 \uC774\uB984",
-    "color.makeVars": "\uC0C9 \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "palette.brand2": "\uBCF4\uC870\uC0C9",
     "palette.harmony": "\uD558\uBAA8\uB2C8",
     "palette.neutral": "\uC911\uB9BD",
@@ -600,17 +579,8 @@
     "harmony.triadic": "\uC0BC\uAC01",
     "harmony.split": "\uBD84\uD560\uBCF4\uC0C9",
     "harmony.tetradic": "\uC0AC\uAC01",
-    // 추출
-    "extract.scanBtn": "\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C",
-    // 색 정리(추출 카드에 흡수)
-    "colorTidy.hint": "\uC0C9\uC744 \uBF51\uC740 \uB4A4 Semantic\uC744 \uC815\uD558\uACE0 \uBCC0\uC218\uB85C \uB9CC\uB4E4\uC5B4\uC694",
-    "colorTidy.hintTip": "\uCD94\uCD9C\uD55C \uC0C9\uC740 \uC804\uBD80 \uBCC0\uC218\uAC00 \uB3FC\uC694. Global \uC774\uB984\uC740 hue \uD328\uBC00\uB9AC(color/blue/500 \xB7 \uAC19\uC740 \uB2E8\uACC4\uBA74 -2, -3), \uC4F0\uC784 \uC774\uB984\uC740 Semantic\uC73C\uB85C \uBD99\uC5B4\uC694.",
     // 토큰 생성
     // 토큰 행 — 체크박스·등장 횟수(N×)는 라벨을 놓을 자리가 없어 툴팁으로만 뜻을 밝힌다.
-    // 시맨틱 매핑 카드
-    "semantic.title": "Semantic \uB9E4\uD551 (\uC4F0\uC784 \uC774\uB984 \u2192 Global)",
-    "semantic.formatLabel": "\uD615\uC2DD: <code>Semantic = Global\uBCC0\uC218\uC774\uB984</code>",
-    "semantic.aliasBtn": "\uC2DC\uB9E8\uD2F1 \uBCC4\uCE6D \uC0DD\uC131",
     // 텍스트 스타일
     // 스캔의 옵션이 아니라 스캔 뒤에 누르는 동작(결정 2026-08-06) — 라벨도 「~으로」가 아니라 「~ 채우기」로,
     // 지금 무슨 일이 일어나는지를 적는다.
@@ -622,36 +592,6 @@
     // 스킵 칩 툴팁 — 사유 건수(속성 단위)와 레이어 수가 다를 수 있어 레이어 쪽을 따로 밝힌다.
     "bind.skipChipTip": "\uB808\uC774\uC5B4 {count}\uAC1C \uC120\uD0DD \u2014 {names}",
     "bind.skipChipTipMore": "\uB808\uC774\uC5B4 {count}\uAC1C \uC120\uD0DD \u2014 {names} \uC678",
-    // 색 역할(Semantic) 어휘 — 드롭다운은 `한글 · role`로 병기한다(와이어).
-    // 키의 `-`는 역할 이름의 `/`(surface/muted)를 대신한다 — 점 표기 키와 섞이지 않게.
-    // 키 = `color/` 접두사를 뗀 역할 경로의 `/`→`-` (color/background/brand-bold → background-brand-bold).
-    "role.none": "Semantic \uC5C6\uC74C",
-    "role.background-default": "\uBA74",
-    "role.background-subtle": "\uC605\uC740 \uBA74",
-    "role.background-inverse": "\uBC18\uC804 \uBA74",
-    "role.background-brand": "\uC8FC\uC0C9 \uBA74",
-    "role.background-brand-bold": "\uC9C4\uD55C \uC8FC\uC0C9 \uBA74",
-    "role.background-brand-subtle": "\uC605\uC740 \uC8FC\uC0C9 \uBA74",
-    "role.background-accent": "\uAC15\uC870 \uBA74",
-    "role.background-success": "\uC131\uACF5 \uBA74",
-    "role.background-warning": "\uC8FC\uC758 \uBA74",
-    "role.background-danger": "\uC624\uB958 \uBA74",
-    "role.background-info": "\uC548\uB0B4 \uBA74",
-    "role.text-default": "\uAE00\uC790",
-    "role.text-subtle": "\uC605\uC740 \uAE00\uC790",
-    "role.text-inverse": "\uBC18\uC804 \uAE00\uC790",
-    "role.text-brand": "\uC8FC\uC0C9 \uAE00\uC790",
-    "role.text-success": "\uC131\uACF5 \uAE00\uC790",
-    "role.text-warning": "\uC8FC\uC758 \uAE00\uC790",
-    "role.text-danger": "\uC624\uB958 \uAE00\uC790",
-    "role.text-info": "\uC548\uB0B4 \uAE00\uC790",
-    "role.border-default": "\uD14C\uB450\uB9AC",
-    "role.border-bold": "\uC9C4\uD55C \uD14C\uB450\uB9AC",
-    "role.border-brand": "\uC8FC\uC0C9 \uD14C\uB450\uB9AC",
-    "role.border-danger": "\uC624\uB958 \uD14C\uB450\uB9AC",
-    "role.icon-default": "\uC544\uC774\uCF58",
-    "role.icon-subtle": "\uC605\uC740 \uC544\uC774\uCF58",
-    "role.icon-brand": "\uC8FC\uC0C9 \uC544\uC774\uCF58",
     // 리네임
     // 이름 정리 화면(IA v4 §4.4)
     "rename.top": "\uCF20 \uC774\uB984\uB9CC \uBC14\uAFD4\uC694",
@@ -730,7 +670,6 @@
     // 만들기 › 색 · 토큰
     // 만들기 결과 · 미리보기 꼬리 — 새로 만든(만들) 쓰임 역할 수(§2.12 12.10).
     "create.sumRoles": " \xB7 Semantic {n}\uAC1C",
-    "color.selInfo": "\uC120\uD0DD {n}\uAC1C \xB7 \uC0C9 {c} \xB7 \uADF8 \uC678 {o}",
     "palette.lowChroma": "\uBE0C\uB79C\uB4DC\uC0C9\uC758 \uCC44\uB3C4\uAC00 \uB108\uBB34 \uB0AE\uC544 hue\uAC00 \uD754\uB4E4\uB824\uC694 \u2014 \uC911\uB9BD(neutral) \uC2A4\uCF00\uC77C\uC744 \uAD8C\uD574\uC694",
     "create.sumGlobals": "Global {n}\uAC1C (\uC0DD\uC131 {c} / \uAC31\uC2E0 {u})",
     "create.sumPruned": " \xB7 \uC774\uC804 \uC0C9 {n}\uAC1C \uC815\uB9AC",
@@ -741,7 +680,6 @@
     "extract.skipGradient": "\uADF8\uB77C\uB514\uC5B8\uD2B8\xB7\uC774\uBBF8\uC9C0 \uCC44\uC6C0\uC740 \uBCC0\uC218\uB85C \uBB36\uC744 \uC218 \uC5C6\uC5B4 \uAC74\uB108\uB6F0\uC5C8\uC5B4\uC694.",
     "extract.skipFraction": "\uC18C\uC218 \uAC12(26.67px \uB4F1)\uC740 \uCC99\uB3C4\uAC00 \uC544\uB2C8\uB77C \uC2A4\uCF00\uC77C \uC794\uAC12\uC774\uB77C \uD1A0\uD070\uC5D0\uC11C \uBE90\uC5B4\uC694.",
     // 만들기 › 테마(역할 매핑 · 다크)
-    "semantic.needGlobal": "\uBA3C\uC800 \uD1A0\uD070 \uB9CC\uB4E4\uAE30\uC5D0\uC11C Global \uBCC0\uC218\uB97C \uB9CC\uB4DC\uC138\uC694.",
     "dark.prereqLoading": "\uBCC0\uC218 \uBAA9\uB85D\uC744 \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "dark.prereqNoVars": "\uD50C\uB7EC\uADF8\uC778 Semantic\uC774 \uC5C6\uC5B4\uC694 \u2014 \uC120\uD0DD \uD0ED\uC5D0\uC11C \uB808\uC774\uC5B4\uB97C \uACE8\uB77C \uBCC0\uC218\uB97C \uBA3C\uC800 \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694",
     "dark.gotoSelect": "\uC120\uD0DD \uD0ED\uC73C\uB85C \u2192",
@@ -5854,49 +5792,6 @@
     }
     return removed;
   }
-  async function createSemanticAliases(map) {
-    var _a, _b, _c, _d;
-    const summary = { created: 0, updated: 0, aliased: 0, missing: [], skippedManual: 0 };
-    const cols = await figma.variables.getLocalVariableCollectionsAsync();
-    const vars = await figma.variables.getLocalVariablesAsync();
-    const tiers = collectionTiers(cols, vars);
-    const modeOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
-    const pluginGlobalId = (_a = ownedCollection(cols, "global")) == null ? void 0 : _a.id;
-    const colIdx = new Map(cols.map((c, i) => [c.id, i]));
-    const globals = vars.filter((v) => tiers.get(v.variableCollectionId) === 1 && directValue(v, modeOf) !== void 0).sort((a, b) => {
-      var _a2, _b2;
-      return Number(b.variableCollectionId === pluginGlobalId) - Number(a.variableCollectionId === pluginGlobalId) || ((_a2 = colIdx.get(a.variableCollectionId)) != null ? _a2 : 0) - ((_b2 = colIdx.get(b.variableCollectionId)) != null ? _b2 : 0);
-    });
-    const byName3 = /* @__PURE__ */ new Map();
-    for (const v of globals) if (!byName3.has(v.name)) byName3.set(v.name, v);
-    const okIds = new Map(globals.map((v) => [v.id, v]));
-    const reuseMap = readReuseMap();
-    let semanticCol;
-    let idx;
-    for (const [semName, globalName] of Object.entries(map)) {
-      const g = (_c = byName3.get(globalName)) != null ? _c : okIds.get((_b = reuseMap[globalName]) != null ? _b : "");
-      if (!g) {
-        summary.missing.push(globalName);
-        continue;
-      }
-      if (!semanticCol || !idx) {
-        semanticCol = ensureOwnedCollection(cols, "semantic");
-        idx = await buildVarIndex();
-      }
-      const sMode = semanticCol.defaultModeId;
-      const mine = idx.get(vkey(semanticCol.id, semName));
-      if (mine && isManualVar(mine)) {
-        summary.skippedManual++;
-        continue;
-      }
-      const u = upsertVariable(semName, semanticCol, g.resolvedType, idx);
-      for (const m of u.created ? semanticCol.modes.map((x) => x.modeId) : [sMode]) u.variable.setValueForMode(m, figma.variables.createVariableAlias(g));
-      u.variable.scopes = scopesForType((_d = scopeForSemanticRole(semName)) != null ? _d : scopesOf(g), g.resolvedType);
-      summary[u.created ? "created" : "updated"]++;
-      summary.aliased++;
-    }
-    return summary;
-  }
   var roundN = (n, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
   function walkText(node, out, instanceOut) {
     if (node.visible === false) return;
@@ -9925,15 +9820,6 @@
           if (changes.length || roleWrites) {
             commitUndo(figma);
           }
-          break;
-        }
-        case "CREATE_SEMANTICS": {
-          if (!requirePaid("semantics", msg.reqId)) break;
-          const s = await createSemanticAliases(msg.map);
-          post(__spreadValues(__spreadProps(__spreadValues({ type: "SEMANTICS_RESULT" }, rid(msg)), { created: s.created, updated: s.updated, aliased: s.aliased, missing: s.missing }), s.skippedManual ? { skippedManual: s.skippedManual } : {}));
-          await syncHiding();
-          commitUndo(figma);
-          await postPrereq();
           break;
         }
         case "SCAN_TEXT_STYLES": {
