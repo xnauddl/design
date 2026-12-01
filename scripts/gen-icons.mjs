@@ -13,6 +13,8 @@ export const ICON_NAMES = [
   'maximize-2', 'minimize-2',
   // S-6b(ia-v4 §4.11a "S-6b" — B.56): 도구 목록 줄 아이콘(텍스트 스타일 줄은 위 type)
   'palette', 'moon',
+  // S-4(ia-v4 §4.6 "변수 탭 머리 줄 — S-4" — B.58): 머리 줄 [안 쓰는 변수 찾기]
+  'brush-cleaning',
 ];
 
 // 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.

@@ -1106,7 +1106,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         }
         const r = await applyVariableToNodes(selection().slice(), v, msg.target);
         if (r.applied) commitUndo(figma);
-        post({ type: 'VARIABLE_APPLIED', reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name });
+        post({ type: 'VARIABLE_APPLIED', reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name, changed: r.changed });
         break;
       }
       case 'CREATE_VARIABLE':
