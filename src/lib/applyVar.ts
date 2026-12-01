@@ -10,6 +10,7 @@ import { varKind, targetAllowed, nameWord, strokeDirOf, type ApplyTarget, type V
 import { fillScopesFor } from './scopes';
 import { valueKeyOf } from './sameValue';
 import { rgbToHex } from './tokens';
+import { scopesOf } from './hiddenScopes';
 
 /**
  * 건너뜀 사유 코드.
@@ -449,7 +450,7 @@ function propsFor(kind: VarKind, v: Variable, node: SceneNode): Prop[] {
     case 'opacity':
       return [opacityProp];
     case 'text': {
-      const f = textFieldOf(v.name, v.scopes ?? []);
+      const f = textFieldOf(v.name, scopesOf(v) ?? []);
       return f ? [textProp(f)] : [];
     }
     default:
@@ -507,7 +508,7 @@ export async function applyVariableToNodes(nodes: readonly SceneNode[], variable
     res.skipped++;
     res.skipReasons[r] = (res.skipReasons[r] ?? 0) + 1;
   };
-  const scopes = (variable.scopes ?? []) as readonly string[];
+  const scopes = (scopesOf(variable) ?? []) as readonly string[]; // 숨긴 Global은 원래 용도(S-3b)
   const kind = varKind({ name: variable.name, type: variable.resolvedType, scopes });
   for (const node of nodes) {
     try {
