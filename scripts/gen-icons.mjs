@@ -11,7 +11,7 @@ export const ICON_NAMES = [
   'link', 'contrast', 'type', 'toggle-right',
   // V-F2(ia-v4 §4.6 "변수 탭 — V-F2" — B.50): 탭 줄 창 크게 / 작게
   'maximize-2', 'minimize-2',
-  // S-6b(ia-v4 §4.11a "S-6b" — B.55): 도구 목록 줄 아이콘(텍스트 스타일 줄은 위 type)
+  // S-6b(ia-v4 §4.11a "S-6b" — B.56): 도구 목록 줄 아이콘(텍스트 스타일 줄은 위 type)
   'palette', 'moon',
 ];
 
