@@ -5467,13 +5467,18 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.waitForTimeout(450);
   const pv2 = (await sent(p, 'CREATE_TOKENS')).at(-1);
   check('S-6b 빠르게 두 번 바꿈 → 350ms 뒤 미리보기 1번(마지막 입력)', (await sent(p, 'CREATE_TOKENS')).length === nBefore + 1 && pv2.tokens.length === 66);
-  // 앞 번호 늦은 응답 — 삼킴(메인 처리기 닿지 않음)
+  // 두 번 바꿔 처음 입력으로 돌아옴 — 입력 키가 센 키와 같아 잠그지 않음 · 앞 알림 그대로
+  check('S-6b 처음 입력으로 돌아옴 — 잠그지 않음 · 앞 알림(12개) 그대로', !(await locked(p, '#btnPaletteMake')) && (await p.textContent('#paletteOverwrite')) === '기존 변수 12개의 값이 바뀌어요');
+  // 앞 번호 늦은 응답 — 삼킴(메인 처리기 닿지 않음): pv2에 답하기 전에 다시 세기(pv2b)를 보낸 뒤 pv2가 늦게 옴
+  await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); });
+  await p.waitForTimeout(30);
+  const pv2b = (await sent(p, 'CREATE_TOKENS')).at(-1);
   const stat0 = { c: await p.textContent('#createStatus'), k: await p.textContent('#colorStatus') };
-  await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 0, summary: 'late', preview: true, reqId: pv1.reqId, tokenStates: {} });
-  await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'x', reqId: pv1.reqId });
+  await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 0, summary: 'late', preview: true, reqId: pv2.reqId, tokenStates: {} });
+  await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'x', reqId: pv2.reqId });
   await p.waitForTimeout(20);
-  check('S-6b 앞 번호 늦은 응답 — 삼킴(세는 중 그대로 · 토큰 카드 · 색 카드 상태 줄 비어 있음)', (await locked(p, '#btnPaletteMake')) && (await p.textContent('#createStatus')) === stat0.c && (await p.textContent('#colorStatus')) === stat0.k && !(await p.$('#colorStatus .err-box, #colorStatus button')), JSON.stringify({ stat0, l: await locked(p, '#btnPaletteMake'), c: await p.textContent('#createStatus'), k: await p.textContent('#colorStatus') }));
-  await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'boom', reqId: pv2.reqId });
+  check('S-6b 앞 번호 늦은 응답(결과 · ERROR) — 삼킴(알림 그대로 · 토큰 카드 · 색 카드 상태 줄 그대로)', pv2b.reqId !== pv2.reqId && (await p.textContent('#paletteOverwrite')) === '기존 변수 12개의 값이 바뀌어요' && (await p.textContent('#createStatus')) === stat0.c && (await p.textContent('#colorStatus')) === stat0.k, JSON.stringify({ stat0, c: await p.textContent('#createStatus'), o: await p.textContent('#paletteOverwrite') }));
+  await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'boom', reqId: pv2b.reqId });
   await p.waitForTimeout(20);
   const cf = await p.$eval('#paletteOverwrite', (e) => ({ t: e.textContent, fail: e.classList.contains('fail') }));
   check('S-6b 미리보기 ERROR — "바뀌는 변수를 세지 못했어요"(회색) · 실행 열림 · Toast 없음', cf.t === '바뀌는 변수를 세지 못했어요' && cf.fail && !(await locked(p, '#btnPaletteMake')) && !(await p.$('#toastHost .ds-toast--error')), JSON.stringify(cf));
@@ -5481,7 +5486,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); });
   await p.waitForTimeout(30);
   const pv3 = (await sent(p, 'CREATE_TOKENS')).at(-1);
-  check('S-6b 탭을 오갔다 들어옴 — 다시 세기는 보내지만 잠그지 않음 · 앞 알림 그대로 · 팔레트 화면 그대로', pv3.reqId !== pv2.reqId && !(await locked(p, '#btnPaletteMake')) && (await p.textContent('#paletteOverwrite')) === '바뀌는 변수를 세지 못했어요' && (await visible(p, '#toolPalette')));
+  check('S-6b 탭을 오갔다 들어옴 — 다시 세기는 보내지만 잠그지 않음 · 앞 알림 그대로 · 팔레트 화면 그대로', pv3.reqId !== pv2b.reqId && !(await locked(p, '#btnPaletteMake')) && (await p.textContent('#paletteOverwrite')) === '바뀌는 변수를 세지 못했어요' && (await visible(p, '#toolPalette')));
   await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pv3.reqId, tokenStates: {} });
   await p.waitForTimeout(20);
   check('S-6b 바뀌는 값 0 — 알림 없음', (await p.textContent('#paletteOverwrite')) === '');
