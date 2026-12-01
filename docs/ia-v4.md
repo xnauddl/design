@@ -2525,7 +2525,8 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 │ ← 다크 모드                                              │
 │ Semantic마다 Dark에서 쓸 Global 스텝을 연결해요 ⓘ        │ 안내(dark.hint · 툴팁 dark.hintTip)
 │ ░ Dark 연결이 없는 Semantic 3개 — [다크 만들기]로 연결해요 ░│ 알림 띠 #darkNotice(있을 때만)
-│ ░ {전제 글} [선택 탭으로 →] ░                             │ 전제 띠 #darkPrereq(있을 때만 — 목록 숨김)
+│ ░ {전제 글}                                    ░          │ 전제 띠 #darkPrereq(있을 때만 — 목록 숨김)
+│ ░ [선택 탭으로 →]                              ░          │ 링크는 글 아래 줄
 │ Semantic 24개 · Light → Dark                             │ 목록 머리(회색 11px)
 │ ■■ bg/default          gray/50 → gray/950                │ 비교 줄 32(구분선) — 정지점 아님
 │ ■■ bg/primary          blue/500 → blue/400               │
@@ -2537,7 +2538,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 ```
 
 - **옮기는 것:** 지금 값을 직접 고르기 › 테마 카드(`#darkCard`)의 안내 · `#darkNotice` · `#darkPrereq` · `btnGenDark`를 이 화면으로 옮긴다. 카드 · 제목 · `darkLock` · [다음 →] · `#darkStatus`는 없앤다. `openDarkMigrate`는 그대로 쓴다.
-- **전제 띠 글 · 링크 바꿈:** `dark.prereqNoVars` "먼저 토큰 만들기에서 변수를 만드세요." → **"플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요"**. 링크(`darkPrereqGotoCreate` — `data-goto="create"`를 지운다, 남기면 그 리스너가 `goToCreate`도 부른다)는 `prereq.gotoCreate` · `goToCreate`(값을 직접 고르기 › 토큰으로 감 — 이 PR에서 없어짐) 대신 새 키 `dark.gotoSelect` **"선택 탭으로 →"** → 선택 탭 첫 화면(`showTab('select')` · 하위 화면이 열려 있으면 첫 화면으로), 포커스는 [변수 만들기](`btnGoMake`)가 보이면 그것, 아니면 탭 단추 [선택]. (만들기 화면은 선택이 있어야 들어간다 — `showMakeScreen`.) `dark.prereqLoading`은 그대로.
+- **전제 띠 글 · 링크 바꿈:** `dark.prereqNoVars` "먼저 토큰 만들기에서 변수를 만드세요." → **"플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요"**. 링크(`darkPrereqGotoCreate` — `data-goto="create"`를 지운다, 남기면 그 리스너가 `goToCreate`도 부른다)는 `prereq.gotoCreate` · `goToCreate`(값을 직접 고르기 › 토큰으로 감 — 이 PR에서 없어짐) 대신 새 키 `dark.gotoSelect` **"선택 탭으로 →"** → 선택 탭 첫 화면(`showTab('select')` · 하위 화면이 열려 있으면 첫 화면으로), 포커스는 [변수 만들기](`btnGoMake`)가 보이면 그것, 아니면 탭 단추 [선택]. (만들기 화면은 선택이 있어야 들어간다 — `showMakeScreen`.) `dark.prereqLoading`은 그대로. **링크는 글 아래 줄**(2026-12-01 사용자 지시 "선택 탭으로 버튼 문구 아래로" — 글이 길어 한 줄에 두면 끝 글자만 다음 줄로 밀린다): 띠 안을 세로로 — 글 줄 다음 줄에 [선택 탭으로 →](왼쪽 맞춤, 사이 4). 다크 화면의 `#darkPrereq`에만(다른 `.prereq` 띠는 그대로).
 - **T-D19 라이트 · 다크 비교 목록(옛 S-6d — 2026-11-20 결정 B를 D-T2 기준으로, §4.11 ② D-T2 블록 "S-6d" 줄):**
   - **읽기(새 메시지):** `READ_DARK_LIST{reqId}` → `DARK_LIST{reqId, hasSemantic, hasDarkMode, old, rows}`(조용히 · OPS 밖 · 플러그인은 유료를 보지 않는다 — 읽기만). 플러그인은 새 함수 `darkList(cols, vars)`(`themeApply.ts` — `collectTargets` · `cellKey` · `readDarkPick` · `countDarkUnfilled`와 같은 판정)로 만든다:
     - `hasSemantic` = 플러그인 Semantic 컬렉션에 변수가 1개 이상(지금 `allVars.some(owned === 'semantic')`와 같은 판정 — 빈 컬렉션이면 거짓이라 전제 띠) · `old` = D-T1 구조(`darkPrereq().darkOld`).
