@@ -6609,6 +6609,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var bindVarPending = false;
   var bindFocusPending = false;
+  var bindFocusFrom = null;
   var findCancelledFor = null;
   var findFailedFor = null;
   function findCancelledHere() {
@@ -7360,6 +7361,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         void deactivateInstance(msg.key, msg.instanceId);
         break;
       case "ERROR": {
+        let failFocusWas;
         if (msg.op === "UPDATE_VARIABLE" && msg.reqId != null) clearUpdSaving(msg.reqId);
         if (msg.op === "UPDATE_VARIABLE" && msg.reqId != null && (cellSave == null ? void 0 : cellSave.reqId) === msg.reqId) cellMaybe(msg.reqId);
         else if (msg.op === "UPDATE_VARIABLE" || msg.op === "GET_VAR_TABLE") edMaybeSaved();
@@ -7389,6 +7391,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (msg.op === "APPLY" && wizardErrorMsg !== msg && !isCurrentBindReply(msg.reqId)) break;
         if (msg.op === "APPLY" && bindVarPending) {
           const sentFor = bindPreviewSel ? bindPreviewSel.join(",") : null;
+          failFocusWas = activeTab === "select" && selSub === "bind" ? document.activeElement : null;
           bindTsReq = 0;
           selFindInFlight = false;
           selFindUserBase = null;
@@ -7415,6 +7418,15 @@ button.ds-tag { border: 0; cursor: pointer; }
           break;
         }
         showError(statusId, explainError(msg.message), msg.op);
+        if (msg.op === "APPLY" && failFocusWas !== void 0) {
+          const was = failFocusWas;
+          failFocusWas = void 0;
+          const btn = bindRetryBtn();
+          if (btn && (bindFocusPending || document.activeElement === document.body || was instanceof HTMLElement && was !== document.body && goneEl(was))) {
+            bindFocusPending = false;
+            btn.focus({ preventScroll: true });
+          }
+        }
         break;
       }
     }
@@ -9172,7 +9184,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (reason != null && sels.length) to = (_a3 = sels.find((b) => b.dataset.reason === reason)) != null ? _a3 : sels[0];
     else if (bindSkipMode()) to = (_b = sels[0]) != null ? _b : null;
     else if (bindZero()) to = null;
-    else if (reason != null) to = chipOn ? chip : null;
+    else if (reason != null) to = chipOn ? chip : bindEmptyBtn();
     else to = (_c = $("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _c : bindEmptyBtn();
     (to != null ? to : $("btnSubBack")).focus({ preventScroll: true });
   }
@@ -10001,6 +10013,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     renderSelHome();
     if (changed && sub === "bind") {
       bindFocusPending = true;
+      bindFocusFrom = document.activeElement;
       bindTreeFresh = true;
       $("bindTree").dataset.focusKey = "";
       if (bindPreviewed) renderBindTree();
@@ -10024,12 +10037,23 @@ button.ds-tag { border: 0; cursor: pointer; }
     bindFocusFirst();
   }
   function bindFocusFirst() {
-    var _a3, _b;
+    var _a3, _b, _c;
     if (!bindFocusPending || activeTab !== "select" || selSub !== "bind") return;
-    const row = bindZero() ? (_a3 = $("bindSkips").querySelector(".skip-sel")) != null ? _a3 : $("btnSubBack") : (_b = $("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _b : bindPreviewed ? null : bindEmptyBtn();
+    const a = document.activeElement;
+    if (a instanceof HTMLElement && a !== document.body && a !== bindFocusFrom && !goneEl(a)) {
+      bindFocusPending = false;
+      return;
+    }
+    const row = bindZero() ? (_a3 = $("bindSkips").querySelector(".skip-sel")) != null ? _a3 : $("btnSubBack") : (_c = (_b = $("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _b : bindEmptyBtn()) != null ? _c : bindRetryBtn();
     if (!row) return;
     bindFocusPending = false;
     row.focus({ preventScroll: true });
+  }
+  function bindRetryBtn() {
+    if (bindPreviewed || bindWaitState() !== "failed") return null;
+    const st = $("applyStatus");
+    const b = st.querySelector(`.${RETRY_CLS}`);
+    return b && !goneEl(b) ? b : null;
   }
   function bindHeadTail() {
     if (!bindPreviewed) return "";

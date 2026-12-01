@@ -1256,6 +1256,58 @@ const reenter = (p) => p.evaluate(() => {
   await p.close();
 }
 {
+  // B.16 연결 화면 포커스(§4.2 "포커스") — 찾는 중에 들어오면 결과가 그려질 때 그 모습의 첫 컨트롤 · 그 사이 옮긴 포커스는 그대로 · 후보 0 [변수 만들기 →] · 찾기 실패 [다시 시도]
+  const act = (p) => p.evaluate(() => { const a = document.activeElement; return a ? (a.id || a.closest('[data-tkey]')?.dataset.tkey || a.className || a.tagName) + '|' + (a.textContent ?? '').trim().slice(0, 20) : ''; });
+  const enter = async () => { const p = await open(560, 'select'); await openSel(p); await goSub(p, 'bind'); await p.waitForTimeout(30); return p; };
+  {
+    const p = await enter();
+    await found(p);
+    await p.waitForTimeout(30);
+    check('B.16 포커스 — 찾는 중에 들어옴 → 결과가 그려지면 트리 첫 줄', await p.evaluate(() => document.activeElement === document.querySelector('#bindTree [data-tkey]')), await act(p));
+    await p.close();
+  }
+  {
+    const p = await enter();
+    await p.focus('#btnSubBack');
+    await found(p);
+    await p.waitForTimeout(30);
+    check('B.16 포커스 — 찾는 동안 사용자가 ←로 옮김 → 결과가 와도 ← 그대로', (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack', await act(p));
+    await p.close();
+  }
+  {
+    const p = await enter();
+    await found(p, { candidates: [], counts: { 'no-match': { color: 2 } }, make: [mkv('color', '#111111', { [FILL_G]: 2 })] });
+    await p.waitForTimeout(30);
+    check('B.16 포커스 — 찾는 중에 들어옴 → 후보 0이면 [변수 만들기 →]', await p.evaluate(() => { const a = document.activeElement; return !!a && a.closest('#bindEmpty') != null && a.tagName === 'BUTTON'; }), await act(p));
+    await p.close();
+  }
+  {
+    const p = await enter();
+    await recv(p, { type: 'ERROR', op: 'APPLY', reqId: await lastReq(p, 'APPLY'), message: 'boom' });
+    await p.waitForTimeout(30);
+    check('B.16 포커스 — 찾는 중에 들어옴 → 찾기 실패면 [다시 시도]', await p.evaluate(() => { const a = document.activeElement; return !!a && a.classList.contains('retry-btn') && a.closest('#applyStatus') != null; }), await act(p));
+    await p.close();
+  }
+  {
+    // 결과가 있는 채 트리 줄에 포커스 → 같은 기준을 다시 읽다 실패(목록을 지움) → [다시 시도]. 남은 요소(←)에 있었으면 그대로.
+    const p = await enter();
+    await found(p);
+    await p.waitForTimeout(30);
+    const ap1 = await lastReq(p, 'APPLY');
+    await p.focus('#bindTree [data-tkey]');
+    await recv(p, PREREQ);
+    await reenter(p);
+    await p.waitForTimeout(2500); // 다시 읽기 사이 최소 간격 2초
+    const ap2 = await lastReq(p, 'APPLY');
+    check('B.16 포커스 — (준비) 창에 다시 들어옴 → 같은 기준 조용한 다시 읽기', ap2 !== ap1, `${ap1} / ${ap2}`);
+    await p.focus('#bindTree [data-tkey]');
+    await recv(p, { type: 'ERROR', op: 'APPLY', reqId: ap2, message: 'boom' });
+    await p.waitForTimeout(30);
+    check('B.16 포커스 — 트리 줄에 있다가 다시 읽기 실패로 목록이 지워짐 → [다시 시도]', await p.evaluate(() => document.activeElement?.classList.contains('retry-btn') === true), await act(p));
+    await p.close();
+  }
+}
+{
   // S2-P9 — "계층으로 쓸 컬렉션이 없어요"(noTier) 모습은 없다: 로컬 변수가 1개 이상이면(계층으로 판정되지 않는 컬렉션뿐이어도) 늘 찾기를 보내고 카드 1을 그린다
   const p = await open(560, 'select');
   await openSel(p, { ...PREREQ, tierVars: 0, otherVars: 3 });
