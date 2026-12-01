@@ -27,6 +27,8 @@
    S-2 "같은 값" 함수 통합(IA v4 §2.9 · B.39): 카드 1 제목 세 모습("연결할 곳 {m}곳 · 새로 만들 값 {n}개") · 버튼 하나([{n}개 만들고 {p}곳 연결 →] ·
        [{m}곳 연결]) · 연결 화면 머리 · 만들기 화면 줄 "{n}곳" · 버튼 표 2 · 5–10 · 결과 문장(g = 0) · noTier 없음(S2-P9).
        SHOT_DIR을 주면 정밀 시안과 대조할 화면을 찍는다(s2-A1 · A2 · A3 · B1–B4 · C · E1).
+ S-6c1 도구 탭 다크 · 텍스트 스타일 화면(ia-v4 §4.11a S-6c1): READ_DARK_LIST · DARK_LIST 전제 · 알림 띠 · 비교 목록 · GENERATE_DARK_MODE{reqId} ·
+       READ_TEXT_STYLES · 6줄 · "있음" · noVars · 무료 잠금 안내 · 유료 ↔ 무료 · 값을 직접 고르기 단계 줄 · 토큰 · 다크 · 타이포 카드 없음
    사용: npm run verify:bind  (Chromium 경로가 다르면 CHROMIUM_PATH로 지정)
    ============================================================ */
 import { chromium } from 'playwright';
@@ -767,7 +769,7 @@ const reenter = (p) => p.evaluate(() => {
   check('10 포커스 이동은 상태 줄 메시지를 지우지 않음', await toastActShown(p));
   await p.click('#toastHost .ds-toast__action');
   check('10 [라이선스 →] → 설정 › 키 입력칸 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
-  await p.keyboard.press('Escape');
+  await p.click('#btnSettingsBack'); // 키 칸(글자 칸)에서는 Esc가 그 칸 몫
   await p.click('#btnToolLicense');
   check('10 잠금 안내 [라이선스 →] → 설정 › 키 입력칸 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
   // 24×24
@@ -2290,22 +2292,6 @@ const primaries = (p) => p.evaluate(() => document.querySelectorAll('#selCards b
   check('22 색 목록 행 = 아래 구분선 · 모서리 0 · 배경 투명', cr.top === '0px' && cr.bottom === '1px' && cr.radius === '0px' && cr.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(cr));
   const badColor = await nestedCards(p);
   check('22 카드 안 카드 0 — 값을 직접 고르기 › 색', badColor.length === 0, badColor.join(' · '));
-  await p.click('[data-make-step="token"].step-chip');
-  await p.waitForTimeout(60);
-  await p.click('#btnCreate');
-  await p.waitForTimeout(80);
-  // 색 안내 띠는 "색을 먼저 만든" 상태에서만 뜬다 — 표시만 켜서 모양을 본다
-  await p.evaluate(() => { const n = document.getElementById('tokenColorNote'); n.style.display = ''; n.textContent = '색 2개는 색 단계에서 만들었어요'; });
-  check('22 토큰 목록(실제 흐름) — 행 ≥1 · 격자 정리 띠가 보임', (await p.$$eval('#tokenList .r-card', (e) => e.length)) >= 1 && (await visible(p, '#numTidySummary')));
-  const tr = await rowShape(p, '#tokenList .r-card');
-  check('22 토큰 목록 행 = 아래 구분선 · 모서리 0 · 배경 투명 · 높이 30', tr.top === '0px' && tr.bottom === '1px' && tr.radius === '0px' && tr.bg === 'rgba(0, 0, 0, 0)' && tr.minH === '30px', JSON.stringify(tr));
-  for (const s2 of ['#tokenColorNote', '#numTidySummary']) {
-    const b = await p.$eval(s2, (e) => { const c = getComputedStyle(e); const bf = getComputedStyle(e, '::before'); return { bw: c.borderTopWidth, ic: bf.content, w: bf.width, shown: e.getClientRects().length > 0 }; });
-    check(`22 ${s2} 띠(보이는 화면) — 테두리 0 · 14px 아이콘`, b.shown && b.bw === '0px' && !['none', 'normal'].includes(b.ic) && b.w === '14px', JSON.stringify(b));
-  }
-  const badToken = await nestedCards(p);
-  check('22 카드 안 카드 0 — 값을 직접 고르기 › 토큰', badToken.length === 0, badToken.join(' · '));
-  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b12-token.png` : '/dev/null', fullPage: true }).catch(() => {});
   // 설정 › 라이선스 오류
   await recv(p, { type: 'ERROR', message: '키를 확인하지 못했어요', op: 'SET_LICENSE' });
   await p.click('#btnSettings');
@@ -2350,23 +2336,13 @@ const cardPrimaries = (p, card) => p.$$eval(`${card} button.primary`, (e) => e.f
   check('23 색 빈 상태 — 누르면 공통 상태 줄 사유 · CREATE_TOKENS 0', (await lockMsg(p, '#btnColorVars')) === '먼저 ‘선택에서 추출’로 색을 모아 주세요' && (await sent(p, 'CREATE_TOKENS')).length === ct0);
   const hint = await p.$eval('#colorCard .hint[data-i18n="colorTidy.hint"]', (e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.5, text: e.textContent }));
   check('23 안내 한 줄(높이 ≤ 한 줄)', hint.text === '색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요' && hint.h <= hint.lh + 1, JSON.stringify(hint));
-  // 토큰 단계 [미리보기]로만 추출 — 색 목록이 숨어 있으니 색 단계 [색 변수 만들기]는 여전히 잠김
-  await p.click('[data-make-step="token"].step-chip');
-  await p.waitForTimeout(40);
-  await p.click('#btnCreate');
-  const ex0 = (await sent(p, 'EXTRACT')).at(-1);
+  // (토큰 단계 [미리보기]로만 추출하던 검사는 S-6c1에서 토큰 단계를 걷어내 뺐다)
   const COLORS = [
     { name: 'color/blue-500', category: 'color', value: '#2563EB', sources: ['fill'], count: 6 },
     { name: 'color/gray-900', category: 'color', value: '#111827', sources: ['fill'], count: 4 },
     { name: 'spacing/16', category: 'gap', value: 16, sources: ['itemSpacing'], count: 4 },
     { name: 'spacing/8', category: 'gap', value: 8, sources: ['itemSpacing'], count: 2 },
   ];
-  await recv(p, { type: 'EXTRACT_RESULT', ...(ex0?.reqId ? { reqId: ex0.reqId } : {}), warnings: [], selection: 1, tokens: COLORS });
-  await p.waitForTimeout(60);
-  await p.click('[data-make-step="color"].step-chip');
-  await p.waitForTimeout(40);
-  check('23 토큰 단계 미리보기로만 추출(색 목록 숨음) → 색 단계 [색 변수 만들기] 여전히 잠김',
-    !(await visible(p, '#colorSection')) && (await locked(p, '#btnColorVars')) && JSON.stringify(await cardPrimaries(p, '#colorCard')) === JSON.stringify(['btnExtract']));
   await p.click('#btnExtract');
   const ex1 = (await sent(p, 'EXTRACT')).at(-1);
   await recv(p, { type: 'EXTRACT_RESULT', ...(ex1?.reqId ? { reqId: ex1.reqId } : {}), warnings: [], selection: 1, tokens: COLORS });
@@ -2640,12 +2616,8 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   await recv(p, { type: 'CREATE_RESULT', created: 1, updated: 0, summary: 'Global 1개', roles: 0 });
   await p.waitForTimeout(40);
   check('24 무료 — 만든 뒤 CREATE_SEMANTICS를 보내지 않음', (await sent(p, 'CREATE_SEMANTICS')).length === 0);
-  await p.evaluate(() => document.querySelectorAll('.steps > *')[1]?.click());
-  await p.waitForTimeout(30);
-  check('24 무료 토큰 — [미리보기] 열림 · 🔒 없음', !(await locked(p, '#btnCreate')) && !(await p.$eval('#btnCreate', (b) => b.disabled)) && (await p.textContent('#createLock')) === '');
-  await p.click('#btnCreate');
-  const tp = (await sent(p, 'CREATE_TOKENS')).at(-1);
-  check('24 무료 토큰 [미리보기] → CREATE_TOKENS{preview · globalOnly}', tp?.preview === true && tp.globalOnly === true, JSON.stringify(tp));
+  // 토큰 단계 [미리보기]는 S-6c1에서 걷어냄
+  check('24 값을 직접 고르기 — 토큰 카드 없음(S-6c1)', (await p.$('#createCard')) === null && (await p.$('#btnCreate')) === null);
   await p.close();
 }
 
@@ -2844,14 +2816,14 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.waitForTimeout(30);
   await recv(p, { type: 'CREATE_RESULT', reqId: (await sent(p, 'CREATE_TOKENS')).at(-1).reqId, preview: true, created: 1, updated: 0, summary: '', roles: 0, skippedManual: 0, tokenStates: { 'spacing/16': { state: 'new' } }, roleRows: [] });
   await p.waitForTimeout(30);
-  const before = await p.evaluate(() => Array.from(document.querySelectorAll('#colorCard button.primary, #createCard button.primary')).map((b) => b.id).join(','));
+  const before = await p.evaluate(() => Array.from(document.querySelectorAll('#colorCard button.primary')).map((b) => b.id).join(','));
   await p.click('#btnMakeRun');
   await p.waitForTimeout(30);
   const cr = (await sent(p, 'CREATE_TOKENS')).filter((m) => !m.preview).at(-1);
   await recv(p, { type: 'ERROR', message: '만들기 실패', op: 'CREATE_TOKENS', reqId: cr.reqId });
   await p.waitForTimeout(80);
   const res = await p.$$eval('#makeResults .tr-head', (e) => e.map((x) => x.textContent));
-  const after = await p.evaluate(() => Array.from(document.querySelectorAll('#colorCard button.primary, #createCard button.primary')).map((b) => b.id).join(','));
+  const after = await p.evaluate(() => Array.from(document.querySelectorAll('#colorCard button.primary')).map((b) => b.id).join(','));
   check('25 마법사 단계 오류 → 만들기 화면 결과에 실패 · 카드 상태 자리에 오류 상자 없음 · 카드 primary 그대로', (await visible(p, '#makeResults')) && res.length > 0 && (await p.$$('.status .ux.danger')).length === 0 && before === after, JSON.stringify({ res, before, after }));
   await p.close();
   {
@@ -3052,60 +3024,6 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     await p.close();
   }
 }
-{
-  // 28f · 28g 값을 직접 고르기 › 타이포 #tsList 흐린 카드 · [등록] 0개 잠금
-  const D2667 = { fontSize: 26.67, lineHeight: 36, lineHeightPercent: 0, letterSpacing: 0, letterSpacingPercent: 0, family: 'Inter', style: 'SemiBold', count: 4, uiCount: 0, sample: 'Title', styleIds: [], nodeIds: ['t2'] };
-  const openTs = async () => {
-    const p = await open(560, 'variables');
-    await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
-    await recv(p, PREREQ);
-    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-    await goSub(p, 'pick'); // V-F2 뒤 변수 탭 ＋ 입구 없음(VF-D18)
-    await p.click('#makeRail [data-make-step="type"]');
-    await p.waitForTimeout(40);
-    return p;
-  };
-  {
-    const p = await openTs();
-    const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
-    await recv(p, { type: 'TEXT_STYLE_CANDIDATES', ...(sc?.reqId != null ? { reqId: sc.reqId } : {}), warnings: [], existing: [], decimalRows: [D2667], styles: [
-      { name: 'heading/large', fontSize: 32, lineHeight: 40, letterSpacing: 0, family: 'Inter', style: 'Bold', count: 3, nodeIds: ['t1'] },
-      { name: 'body/medium', fontSize: 16, lineHeight: 24, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 12, nodeIds: ['t3'] },
-    ] });
-    await p.waitForTimeout(60);
-    const cards = await p.$$eval('#tsList .r-card', (e) => e.map((c) => ({ dec: c.classList.contains('ts-decimal'), inputs: c.querySelectorAll('input').length, del: c.querySelectorAll('.link').length, title: c.querySelector('.r-title')?.textContent, col: getComputedStyle(c.querySelector('.r-title')).color })));
-    check('28f #tsList — 흐린 카드가 크기 순서 제자리(가운데) · 이름 입력 · [삭제] 없음 · 회색 사유',
-      cards.length === 3 && cards[1].dec && cards[1].inputs === 0 && cards[1].del === 0 && cards[1].title === '글자 크기가 소수라 만들지 않아요' && cards[1].col === 'rgb(153, 153, 153)' && !cards[0].dec && !cards[2].dec, JSON.stringify(cards));
-    check('28f #tsStatus 수 — 신규 2(흐린 줄은 세지 않음)', (await p.textContent('#tsStatus')).startsWith('신규 2'), await p.textContent('#tsStatus'));
-    check('28f [등록] 잠금 없음(만들 스타일 있음)', (await p.getAttribute('#btnTextStyles', 'aria-disabled')) !== 'true');
-    // [왼쪽 글자로 이름 채우기] 뒤 — 응답의 decimalRows대로 다시 그림(빠진 줄은 없어짐)
-    await p.click('#btnTsRowLabels');
-    await recv(p, { type: 'TEXT_STYLE_CANDIDATES', warnings: [], labeled: 1, fallback: 1, decimalRows: [], styles: [
-      { name: 'H1', fontSize: 32, lineHeight: 40, letterSpacing: 0, family: 'Inter', style: 'Bold', count: 3, nodeIds: ['t1'] },
-      { name: 'body/medium', fontSize: 16, lineHeight: 24, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 12, nodeIds: ['t3'] },
-    ] });
-    await p.waitForTimeout(60);
-    check('28f 이름 채우기 뒤 — 응답에 없는 흐린 줄은 없어짐', (await p.$$eval('#tsList .r-card.ts-decimal', (e) => e.length)) === 0 && (await p.$$eval('#tsList .r-card', (e) => e.length)) === 2);
-    await p.close();
-  }
-  {
-    const p = await openTs();
-    // 읽기 전에 누르면 지금처럼 needSpecs
-    await p.click('#btnTextStyles', { force: true });
-    await p.waitForTimeout(20);
-    check('28g 읽기 전 [등록] — 잠금 없음 · needSpecs', (await p.getAttribute('#btnTextStyles', 'aria-disabled')) !== 'true' && (await p.textContent('#tsStatus')) === '먼저 ‘스캔’으로 스타일을 읽어 주세요', await p.textContent('#tsStatus'));
-    const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
-    await recv(p, { type: 'TEXT_STYLE_CANDIDATES', ...(sc?.reqId != null ? { reqId: sc.reqId } : {}), warnings: [], existing: [], styles: [], decimalRows: [D2667] });
-    await p.waitForTimeout(60);
-    check('28g 소수 크기만 — 램프로 가지 않음 · fallbackRamp 없음 · 흐린 카드 하나', (await p.$$eval('#tsList .r-card', (e) => e.length)) === 1 && (await p.$$eval('#tsList .r-card.ts-decimal', (e) => e.length)) === 1 && !(await p.textContent('#tsStatus')).includes('기본 램프'));
-    check('28g [등록] aria-disabled', (await p.getAttribute('#btnTextStyles', 'aria-disabled')) === 'true');
-    await p.click('#btnTextStyles', { force: true });
-    await p.waitForTimeout(20);
-    check('28g 누르면 상태 줄 "만들 수 있는 스타일이 없어요 — 글자 크기가 모두 소수예요" · CREATE_TEXT_STYLES 0', (await toastText(p)) === '만들 수 있는 스타일이 없어요 — 글자 크기가 모두 소수예요' && (await count(p, 'CREATE_TEXT_STYLES')) === 0, await toastText(p));
-    await p.close();
-  }
-}
-
 {
   // 28a · 28b · 28c 인스턴스의 메인 컴포넌트(ia-v4 §4.1 · §4.2 · ia-v3 §2.11 11번 · A.18 1)
   const cm = (field, v, name, mainId, nodeId = 'n1') => ({ nodeId, field, currentValue: '8', variableId: v, variableName: name, tier: 2, ...(mainId ? { mainId } : {}) });
@@ -4318,82 +4236,113 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
 }
 
 
-/* ---------- 40 다크 구조 D-T2(ia-v3 13.7 "다크 — D-T2" · A.30 · ia-v4 §4.11 ② D-T2 블록) — 고르개 없음 · 알림 띠 · 옮기기 팝업 · 결과 글 ---------- */
+/* ---------- 40 다크 구조 D-T2(ia-v3 13.7 "다크 — D-T2" · A.30 · ia-v4 §4.11 ② D-T2 블록 · §4.11a S-6c1 ③-a) — 도구 탭 다크 화면 · 알림 띠(DARK_LIST) · 옮기기 팝업 · 결과 Toast ---------- */
 {
   const p = await open(560, null);
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
   await recv(p, PREREQ);
-  await goSub(p, 'pick');
-  await p.click('#makeRail [data-make-step="theme"]');
-  check('40 다크 카드 — 고르개 없음(#darkCollection · #darkFromMode · #darkToMode 0개)', (await p.$$('#darkCollection, #darkFromMode, #darkToMode')).length === 0 && (await visible(p, '#darkCard')));
-  check('40 안내 글 · 툴팁(dark.hint · dark.hintTip)', (await p.textContent('#darkCard .hint')) === 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요' && (await p.getAttribute('#darkCard .hint', 'title')) === 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.');
-  const vi = (id, colId, col, owned, tier, modes) => ({ id, name: `color/${id}`, collectionId: colId, collection: col, tier, owned, modes });
-  const SEMV = vi('s1', 's', 'Semantic', 'semantic', 2, [{ modeId: 'l', name: 'Light' }]);
-  const GLOBV = vi('g1', 'g', 'Global', 'global', 1, [{ modeId: 'm', name: 'Mode 1' }]);
+  await p.click('#tabbtn-tools');
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  check('40 다크 화면 — 고르개 없음(#darkCollection · #darkFromMode · #darkToMode 0개)', (await p.$$('#darkCollection, #darkFromMode, #darkToMode')).length === 0 && (await visible(p, '#toolDark')));
+  check('40 안내 글 · 툴팁(dark.hint · dark.hintTip)', (await p.textContent('#toolDark .pal-hint')) === 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요' && (await p.getAttribute('#toolDark .pal-hint', 'title')) === 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.');
+  /** 마지막 READ_DARK_LIST에 답한다. */
+  const darkReply = async (extra) => {
+    const rq = (await sent(p, 'READ_DARK_LIST')).at(-1);
+    await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: false, rows: [], ...extra });
+    await p.waitForTimeout(30);
+  };
+  /** 다시 읽기 — 탭을 오갔다 들어오면 readScreen이 목록을 다시 읽는다. */
+  const reread = async () => { await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); }); await p.waitForTimeout(30); };
+  const L = (name, hex) => ({ name, hex });
+  const NONE3 = ['bg', 'text', 'border'].map((k) => ({ name: `color/${k}/default`, light: L('color/gray/0', '#FFFFFF'), dark: null, state: 'none' }));
   // 플러그인 Semantic 없음 → 전제 띠 · 잠금 · 알림 띠 숨김
-  await recv(p, { ...PREREQ, darkUnfilled: 3 });
-  await recv(p, { type: 'VARIABLES', vars: [GLOBV] });
-  check('40 플러그인 Semantic 없음 → 띠 dark.prereqNoVars · [다크 만들기] 잠금 · 알림 띠 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === '먼저 토큰 만들기에서 변수를 만드세요.' && (await locked(p, '#btnGenDark')) && (await p.$eval('#darkNotice', (e) => e.hidden)));
-  await recv(p, { type: 'VARIABLES', vars: [GLOBV, SEMV] });
-  check('40 PREREQ_STATE{darkUnfilled: 3} → #darkNotice dark.unfilled · 잠금 없음 · 전제 띠 숨김', (await p.textContent('#darkNotice')) === 'Dark 연결이 없는 Semantic 3개 — [다크 만들기]로 연결해요' && (await visible(p, '#darkNotice')) && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereq')));
-  const look = await p.$eval('#darkNotice', (e) => { const c = getComputedStyle(e); const q = getComputedStyle(document.querySelector('.prereq')); return { color: c.color, pc: q.color, bg: c.backgroundColor, border: c.borderTopWidth, radius: c.borderTopLeftRadius, m: c.margin, pm: q.margin, pad: c.padding, ppad: q.padding }; });
-  check('40 알림 띠 모양 — .prereq와 같은 주황 글 · 여백 · 옅은 주황 배경 · 테두리 · 둥근 모서리 없음', look.color === look.pc && look.m === look.pm && look.pad === look.ppad && look.bg === 'rgb(248, 242, 233)' && look.border === '0px' && look.radius === '0px', JSON.stringify(look));
+  await darkReply({ hasSemantic: false, rows: NONE3 });
+  check('40 DARK_LIST{hasSemantic: false} → 띠 dark.prereqNoVars · [다크 만들기] 잠금 · 알림 띠 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === '플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요' && (await locked(p, '#btnGenDark')) && (await p.$eval('#darkNotice', (e) => e.hidden)), await p.textContent('#darkPrereq .prereq-text'));
+  await reread();
+  await darkReply({ rows: NONE3 });
+  check('40 DARK_LIST{none 3개 · hasDarkMode} → #darkNotice dark.unfilled · 잠금 없음 · 전제 띠 숨김', (await p.textContent('#darkNotice')) === 'Dark 연결이 없는 Semantic 3개 — [다크 만들기]로 연결해요' && (await visible(p, '#darkNotice')) && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereq')));
+  const look = await p.$eval('#darkNotice', (e) => { const c = getComputedStyle(e); const q = getComputedStyle(document.querySelector('.prereq')); return { color: c.color, pc: q.color, bg: c.backgroundColor, border: c.borderTopWidth, radius: c.borderTopLeftRadius }; });
+  check('40 알림 띠 모양 — .prereq와 같은 주황 글 · 옅은 주황 배경 · 테두리 · 둥근 모서리 없음', look.color === look.pc && look.bg === 'rgb(248, 242, 233)' && look.border === '0px' && look.radius === '0px', JSON.stringify(look));
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dk2-notice.png` : '/dev/null' }).catch(() => {});
-  check('40 카드 안 카드 0 — 다크 카드', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
-  await recv(p, { ...PREREQ, darkOld: true });
-  check('40 darkOld(D-T1 구조) → dark.needMigrate', (await p.textContent('#darkNotice')) === 'Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요');
-  await recv(p, { ...PREREQ, darkOld: true, darkOldManual: true });
-  check('40 darkOldManual이 와도 같은 띠(D-T2 — 늘 거짓, 필드만 남음) · 잠금 없음', (await p.textContent('#darkNotice')) === 'Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요' && !(await locked(p, '#btnGenDark')));
-  await recv(p, PREREQ);
-  check('40 필드 없음 → 띠 없음', await p.$eval('#darkNotice', (e) => e.hidden));
-  await recv(p, { ...PREREQ, darkUnfilled: 0, darkOld: false });
-  check('40 0 · 거짓 → 띠 없음', await p.$eval('#darkNotice', (e) => e.hidden));
-  // [다크 만들기] → GENERATE_DARK_MODE{}(id 없음)
+  check('40 카드 안 카드 0 — 다크 화면', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
+  await reread();
+  await darkReply({ old: true, rows: NONE3 });
+  check('40 DARK_LIST{old}(D-T1 구조) → dark.needMigrate · 잠금 없음 · 비교 목록 숨김', (await p.textContent('#darkNotice')) === 'Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요' && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkList')));
+  await reread();
+  await darkReply({ rows: NONE3.map((r) => ({ ...r, state: 'calc', dark: L('color/gray/950', '#0A0A0A') })) });
+  check('40 모두 연결됨 → 띠 없음', await p.$eval('#darkNotice', (e) => e.hidden));
+  // [다크 만들기] → GENERATE_DARK_MODE{reqId}(id 없음)
+  const pre0 = await count(p, 'GET_PREREQ');
+  const rd0 = await count(p, 'READ_DARK_LIST');
   await p.click('#btnGenDark');
   const g1 = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
-  check('40 [다크 만들기] → GENERATE_DARK_MODE{}(컬렉션 · 모드 id · migrate 없음) · "만드는 중"', !!g1 && !('collectionId' in g1) && !('fromModeId' in g1) && !('toModeId' in g1) && !('migrate' in g1) && (await p.textContent('#darkStatus')) === '다크 모드를 만들고 연결하는 중…', JSON.stringify(g1));
-  const pre0 = await count(p, 'GET_PREREQ');
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 0, targets: 0, needMigrate: { lost: 0 } });
+  check('40 [다크 만들기] → GENERATE_DARK_MODE{reqId}(컬렉션 · 모드 id · migrate 없음)', !!g1 && typeof g1.reqId === 'number' && !('collectionId' in g1) && !('fromModeId' in g1) && !('toModeId' in g1) && !('migrate' in g1), JSON.stringify(g1));
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: g1.reqId, filled: 0, kept: 0, targets: 0, needMigrate: { lost: 0 } });
+  await p.waitForTimeout(30);
   const modalBtns = await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent));
   const MB = 'Global은 모드 없는 팔레트로 두고, Dark는 Semantic 모드에서 Global 스텝을 가리키게 옮겨요. 직접 고친 Dark 색은 같은 값의 스텝을 가리키고(없으면 스텝을 만들어요), Global의 Dark 모드는 지워요. Global에 바로 연결된 레이어는 Dark에서 바뀌지 않게 돼요(유료 [연결]로 Semantic으로 바꿀 수 있어요).';
   check('40 needMigrate → 팝업 제목 · 본문(lost 0 → 레이어 알림 · ⌘Z만) · [취소] [옮기고 다크 만들기] · 처음 포커스 [취소]', (await p.textContent('.modal h3')) === '다크 구조를 옮길까요?' && (await p.textContent('.modal .m-scroll p')) === MB + ' ⌘Z 한 번으로 되돌릴 수 있어요.' && JSON.stringify(modalBtns) === JSON.stringify(['취소', '옮기고 다크 만들기']) && (await activeText(p)) === '취소', JSON.stringify(modalBtns));
-  check('40 needMigrate는 결과로 치지 않음 — 다시 읽기 없음', (await count(p, 'GET_PREREQ')) === pre0);
+  check('40 needMigrate는 결과로 치지 않음 — 다시 읽기 없음(GET_PREREQ · READ_DARK_LIST 그대로)', (await count(p, 'GET_PREREQ')) === pre0 && (await count(p, 'READ_DARK_LIST')) === rd0);
   await p.keyboard.press('Escape');
-  check('40 Esc = 취소 → 팝업 닫힘 · [다크 만들기] 포커스 · 상태 줄 비움', (await p.$('.modal')) === null && (await p.evaluate(() => document.activeElement?.id)) === 'btnGenDark' && (await p.textContent('#darkStatus')) === '');
+  check('40 Esc = 취소 → 팝업 닫힘 · [다크 만들기] 포커스 · 다크 화면 그대로', (await p.$('.modal')) === null && (await p.evaluate(() => document.activeElement?.id)) === 'btnGenDark' && (await visible(p, '#toolDark')));
   // 작은 창 — needMigrate에 ✓ · ⚠ 없음
   await p.click('#btnGenDark');
+  const g1b = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
   await p.click('#btnMinimize');
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 0, targets: 0, needMigrate: { lost: 4 } });
-  check('40 작은 창 — needMigrate에 ✓ · ⚠ 없음 · 진행 테두리 끝', !(await visible(p, '#miniBadge')) && !(await p.$eval('#btnExpand', (e) => e.classList.contains('busy'))));
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: g1b.reqId, filled: 0, kept: 0, targets: 0, needMigrate: { lost: 4 } });
+  check('40 작은 창 — needMigrate에 ✓ · ⚠ 없음 · 진행 테두리 끝', g1b.reqId !== g1.reqId && !(await visible(p, '#miniBadge')) && !(await p.$eval('#btnExpand', (e) => e.classList.contains('busy'))));
   check('40 작은 창 — 팝업은 펼칠 때까지 띄우지 않음', (await p.$('.modal')) === null);
   await p.click('#btnExpand');
+  await p.waitForTimeout(30);
   check('40 펼치면 팝업 · 처음 포커스 [취소]', (await p.$('.modal')) !== null && (await activeText(p)) === '취소');
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dk2-popup.png` : '/dev/null' }).catch(() => {});
   check('40 본문 — 잃는 값 수(lost > 0) · ⌘Z는 맨 끝', (await p.textContent('.modal .m-scroll p')) === MB + ' 옮길 Semantic이 없는 Global의 직접 고친 Dark 값 4개는 지워져요. ⌘Z 한 번으로 되돌릴 수 있어요.');
   await p.click('.modal button.primary');
   const g2 = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
-  check('40 [옮기고 다크 만들기] → GENERATE_DARK_MODE{migrate: true} · 팝업 닫힘 · "만드는 중"', g2?.migrate === true && (await p.$('.modal')) === null && (await p.textContent('#darkStatus')) === '다크 모드를 만들고 연결하는 중…', JSON.stringify(g2));
-  // 결과 글
-  const st = () => p.$eval('#darkStatus', (e) => ({ text: e.textContent, cls: e.className, title: e.getAttribute('title') }));
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 32, kept: 3, targets: 40, scaleAdded: 18 });
-  let s0 = await st();
+  check('40 [옮기고 다크 만들기] → GENERATE_DARK_MODE{migrate: true · 새 reqId} · 팝업 닫힘', g2?.migrate === true && typeof g2.reqId === 'number' && g2.reqId !== g1b.reqId && (await p.$('.modal')) === null, JSON.stringify(g2));
+  // 결과 Toast — 실행마다 새 reqId · 응답은 그 번호로
+  const errs0 = pageErrors.length;
+  await recv(p, { type: 'VARIABLES', reqId: g2.reqId, vars: [] }); // 실행 뒤 따라오는 목록 — 다크 화면은 삼킨다
+  check('40 실행 번호의 VARIABLES — 오류 없음 · 다크 화면 그대로', pageErrors.length === errs0 && (await visible(p, '#toolDark')));
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: g2.reqId, filled: 32, kept: 3, targets: 40, scaleAdded: 18 });
+  await p.waitForTimeout(30);
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dk2-result.png` : '/dev/null' }).catch(() => {});
-  check('40 결과 — 연결 + 스텝 + 그대로 둠(ok)', s0.text === 'Semantic 32개의 Dark를 연결했어요 · Global 스텝 18개를 만들었어요 · 직접 고친 Semantic 3개는 그대로 뒀어요' && s0.cls === 'status ok' && s0.title === null, JSON.stringify(s0));
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 14, kept: 0, targets: 32, modeCreated: true, migrated: { moved: 18, added: 2 } });
-  s0 = await st();
-  check('40 결과 — 옮기기 줄(옮긴 Semantic · 만든 스텝) · ok · 툴팁 없음', s0.text === '다크 구조를 옮겼어요(옮긴 Semantic 18개 · 만든 스텝 2개) · 다크 모드 추가 · Semantic 14개의 Dark를 연결했어요' && s0.cls === 'status ok' && s0.title === null, JSON.stringify(s0));
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 0, targets: 4, migrated: { moved: 4, added: 0 } });
-  s0 = await st();
-  check('40 결과 — 만든 스텝 0 생략 · upToDate', s0.text === '다크 구조를 옮겼어요(옮긴 Semantic 4개) · Dark 연결이 모두 되어 있어요' && s0.cls === 'status ok' && s0.title === null, JSON.stringify(s0));
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 1, targets: 4 });
-  s0 = await st();
-  check('40 결과 — upToDate + 그대로 둠', s0.text === 'Dark 연결이 모두 되어 있어요 · 직접 고친 Semantic 1개는 그대로 뒀어요' && s0.cls === 'status ok', JSON.stringify(s0));
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 0, targets: 0 });
-  s0 = await st();
-  check('40 결과 — nothing(warn)', s0.text === '연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요' && s0.cls === 'status warn', JSON.stringify(s0));
-  await recv(p, { type: 'DARK_MODE_RESULT', filled: 0, kept: 0, targets: 0, error: 'Semantic에 모드가 3개 이상이라 옮기지 못했어요 — 피그마에서 모드를 2개로 줄인 뒤 다시 눌러 주세요' });
-  s0 = await st();
-  check('40 결과 — 거절은 warn 그대로(팝업 없음)', s0.text.startsWith('Semantic에 모드가 3개 이상이라') && s0.cls === 'status warn' && (await p.$('.modal')) === null);
+  check('40 결과 — 연결 + 스텝 + 그대로 둠(성공 Toast)', (await toastText(p)) === 'Semantic 32개의 Dark를 연결했어요 · Global 스텝 18개를 만들었어요 · 직접 고친 Semantic 3개는 그대로 뒀어요' && (await toastTone(p)) === 'success', `${await toastText(p)} / ${await toastTone(p)}`);
+  check('40 결과 뒤 — Dark 연결 목록 다시 읽기(READ_DARK_LIST)', (await count(p, 'READ_DARK_LIST')) > rd0);
+  /** [다크 만들기] → 그 reqId로 결과. */
+  const runDark = async (res) => {
+    await p.click('#btnGenDark');
+    const g = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+    await recv(p, { type: 'DARK_MODE_RESULT', reqId: g.reqId, ...res });
+    await p.waitForTimeout(30);
+    return { text: await toastText(p), tone: await toastTone(p), g };
+  };
+  let s0 = await runDark({ filled: 14, kept: 0, targets: 32, modeCreated: true, migrated: { moved: 18, added: 2 } });
+  check('40 결과 — 옮기기 줄(옮긴 Semantic · 만든 스텝) · 성공', s0.text === '다크 구조를 옮겼어요(옮긴 Semantic 18개 · 만든 스텝 2개) · 다크 모드 추가 · Semantic 14개의 Dark를 연결했어요' && s0.tone === 'success', JSON.stringify(s0));
+  s0 = await runDark({ filled: 0, kept: 0, targets: 4, migrated: { moved: 4, added: 0 } });
+  check('40 결과 — 만든 스텝 0 생략 · upToDate', s0.text === '다크 구조를 옮겼어요(옮긴 Semantic 4개) · Dark 연결이 모두 되어 있어요' && s0.tone === 'success', JSON.stringify(s0));
+  s0 = await runDark({ filled: 0, kept: 1, targets: 4 });
+  check('40 결과 — upToDate + 그대로 둠', s0.text === 'Dark 연결이 모두 되어 있어요 · 직접 고친 Semantic 1개는 그대로 뒀어요' && s0.tone === 'success', JSON.stringify(s0));
+  s0 = await runDark({ filled: 0, kept: 0, targets: 0 });
+  check('40 결과 — nothing(경고 Toast)', s0.text === '연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요' && s0.tone === 'warning', JSON.stringify(s0));
+  s0 = await runDark({ filled: 0, kept: 0, targets: 0, error: 'Semantic에 모드가 3개 이상이라 옮기지 못했어요 — 피그마에서 모드를 2개로 줄인 뒤 다시 눌러 주세요' });
+  check('40 결과 — 거절은 경고 Toast(팝업 없음)', s0.text.startsWith('Semantic에 모드가 3개 이상이라') && s0.tone === 'warning' && (await p.$('.modal')) === null, JSON.stringify(s0));
+  // 다른 번호의 결과 — 다크 화면이 받지 않음(Toast 그대로)
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: 99999, filled: 7, kept: 0, targets: 7 });
+  await p.waitForTimeout(30);
+  check('40 다른 reqId의 DARK_MODE_RESULT — 받지 않음(Toast 그대로)', (await toastText(p)).startsWith('Semantic에 모드가 3개 이상이라'), await toastText(p));
+  // ERROR — 오류 Toast + [다시 시도] · 목록 다시 읽기
+  await p.click('#btnGenDark');
+  const ge = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+  const rd1 = await count(p, 'READ_DARK_LIST');
+  await recv(p, { type: 'ERROR', op: 'GENERATE_DARK_MODE', message: 'network timeout', reqId: ge.reqId });
+  await p.waitForTimeout(30);
+  check('40 실행 ERROR → 오류 Toast · [다시 시도] · 목록 다시 읽기', (await toastTone(p)) === 'error' && (await toastAct(p)) === '다시 시도' && (await count(p, 'READ_DARK_LIST')) === rd1 + 1, `${await toastTone(p)} / ${await toastAct(p)}`);
+  await p.click('#toastHost .ds-toast__action');
+  const gr = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+  check('40 [다시 시도] → 같은 실행을 새 reqId로', gr.reqId !== ge.reqId && !('migrate' in gr));
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: gr.reqId, filled: 2, kept: 0, targets: 2 });
   // 변수 탭 ＋ 메뉴 → 다크 카드 — V-F2에서 ＋째 없앰(VF-D18 — 도구 탭 S-6b에서 다시 입구)
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
@@ -5442,25 +5391,25 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
   check('S-6b 목록 세 줄 · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
     rows.length === 3 && rows[0].a === '브랜드 팔레트 · 기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요' && rows[1].a === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요 · 유료' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
-  check('S-6b 안내 · 임시 알림 글', (await p.textContent('#toolList .tools-intro')) === '레이어를 선택하지 않아도 파일에 바로 만들어요' && (await p.textContent('#toolList .tools-temp')) === "다크 모드 · 텍스트 스타일은 지금 '값을 직접 고르기'에서 만들어요");
+  check('S-6b 안내 글 · 임시 알림 없음(S-6c1)', (await p.textContent('#toolList .tools-intro')) === '레이어를 선택하지 않아도 파일에 바로 만들어요' && (await p.$('#toolList .tools-temp')) === null);
   const badList = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
   await p.waitForTimeout(20);
   check('S-6b 유료가 되면 🔒 지움 · 접근성 이름에서 " · 유료" 빠짐', (await p.$$eval('#toolList .tool-lock', (e) => e.every((x) => x.textContent === ''))) && (await p.getAttribute('#toolList [data-tool="dark"]', 'aria-label')) === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요');
-  // 다크 줄 → 값을 직접 고르기 테마 단계 · ←는 도구 목록 그 줄
+  // 다크 줄 → 도구 탭 다크 화면(S-6c1) · ←는 도구 목록 그 줄
   await p.click('#toolList [data-tool="dark"]');
   await p.waitForTimeout(40);
-  check('S-6b 다크 줄 → 선택 탭 값을 직접 고르기 테마 단계(임시)', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true' && (await visible(p, '#varMake')) && (await visible(p, '#darkCard')));
-  await p.click('#btnSubBack');
+  check('S-6b 다크 줄 → 도구 탭 다크 화면(S-6c1) · 머리 "다크 모드" · 탭 그대로', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await visible(p, '#toolDark')) && (await p.textContent('#toolTitle')) === '다크 모드' && !(await visible(p, '#toolList')));
+  await p.click('#btnToolBack');
   await p.waitForTimeout(40);
   check('S-6b ← → 도구 목록 · 포커스 다크 줄', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'dark' && (await visible(p, '#toolList')));
   await p.click('#toolList [data-tool="ts"]');
   await p.waitForTimeout(40);
-  await p.focus('#tsLinkNow');
+  await p.focus('#tsMakeVars');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(40);
-  check('S-6b 텍스트 스타일 줄 → 타이포 단계 · Esc → 도구 목록 · 포커스 텍스트 스타일 줄', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'ts');
+  check('S-6b 텍스트 스타일 줄 → 텍스트 스타일 화면 · Esc → 도구 목록 · 포커스 텍스트 스타일 줄', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'ts');
   // 팔레트 화면
   const n0 = (await sent(p, 'CREATE_TOKENS')).length;
   await p.click('#toolList [data-tool="palette"]');
@@ -5481,7 +5430,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   const ov = await p.$eval('#paletteOverwrite', (e) => ({ t: e.textContent, tip: e.title, c: getComputedStyle(e).color }));
   check('S-6b 바뀌는 값 12개 — "기존 변수 12개의 값이 바뀌어요" · 툴팁 앞 10개 + " 외 2개" · 실행 열림 · 주 버튼 · aria-describedby',
     ov.t === '기존 변수 12개의 값이 바뀌어요' && ov.tip.split('\n').length === 10 && ov.tip.endsWith(' 외 2개') && !(await locked(p, '#btnPaletteMake')) && (await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))) && (await p.getAttribute('#btnPaletteMake', 'aria-describedby')) === 'paletteOverwrite', JSON.stringify(ov));
-  check('S-6b 팔레트 미리보기는 값을 직접 고르기 토큰 카드에 닿지 않음', (await p.textContent('#createStatus')) === '' && !(await visible(p, '#btnCreateApply')));
+  check('S-6b 팔레트 미리보기는 값을 직접 고르기 색 카드에 닿지 않음', (await p.textContent('#colorStatus')) === '');
   // 입력 바꿈 → 350ms 뒤 한 번 · 그 사이 세는 중 잠금
   await p.check('#incStatus').catch(() => {});
   await p.click('#incStatus');
@@ -5501,11 +5450,11 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); });
   await p.waitForTimeout(30);
   const pv2c = (await sent(p, 'CREATE_TOKENS')).at(-1);
-  const stat0 = { c: await p.textContent('#createStatus'), k: await p.textContent('#colorStatus') };
+  const stat0 = { k: await p.textContent('#colorStatus') };
   await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 0, summary: 'late', preview: true, reqId: pv2.reqId, tokenStates: {} });
   await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'x', reqId: pv2b.reqId });
   await p.waitForTimeout(20);
-  check('S-6b 앞 번호 늦은 응답(결과 · ERROR) — 삼킴(알림 그대로 · 토큰 카드 · 색 카드 상태 줄 그대로)', pv2c.reqId !== pv2b.reqId && (await p.textContent('#paletteOverwrite')) === '기존 변수 12개의 값이 바뀌어요' && (await p.textContent('#createStatus')) === stat0.c && (await p.textContent('#colorStatus')) === stat0.k, JSON.stringify({ stat0, c: await p.textContent('#createStatus'), o: await p.textContent('#paletteOverwrite') }));
+  check('S-6b 앞 번호 늦은 응답(결과 · ERROR) — 삼킴(알림 그대로 · 색 카드 상태 줄 그대로)', pv2c.reqId !== pv2b.reqId && (await p.textContent('#paletteOverwrite')) === '기존 변수 12개의 값이 바뀌어요' && (await p.textContent('#colorStatus')) === stat0.k, JSON.stringify({ stat0, o: await p.textContent('#paletteOverwrite') }));
   await recv(p, { type: 'ERROR', op: 'CREATE_TOKENS', message: 'boom', reqId: pv2c.reqId });
   await p.waitForTimeout(20);
   const cf = await p.$eval('#paletteOverwrite', (e) => ({ t: e.textContent, fail: e.classList.contains('fail') }));
@@ -5589,6 +5538,191 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b ⚙ → ← 도구 탭 팔레트 화면으로', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await visible(p, '#toolPalette')));
   const badPal = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 팔레트 화면', badPal.length === 0, badPal.join(' · '));
+  await p.close();
+}
+{
+  // S-6c1 도구 탭 다크 모드 화면(ia-v4 §4.11a S-6c1 ①③-a · T-D19 비교 목록) — DARK_LIST · 전제 띠 · 알림 띠 · 실행 · ← / Esc
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(20);
+  check('S-6c1 도구 목록 — 임시 알림(.tools-temp) 없음 · 머리 숨김', (await p.$('#toolList .tools-temp')) === null && (await p.$eval('#toolHead', (e) => e.hidden)));
+  const opsBefore = await p.evaluate(() => document.querySelectorAll('#toastHost .ds-toast').length);
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  const rd = await sent(p, 'READ_DARK_LIST');
+  check('S-6c1 다크 줄(유료) → #toolDark · 머리 "← 다크 모드" · READ_DARK_LIST{reqId} 1번 · 조용히(Toast · 진행 없음)', (await visible(p, '#toolDark')) && (await visible(p, '#toolHead')) && (await p.textContent('#toolTitle')) === '다크 모드' && rd.length === 1 && typeof rd[0].reqId === 'number' && (await p.evaluate(() => document.querySelectorAll('#toastHost .ds-toast').length)) === opsBefore && !(await p.$eval('#btnExpand', (e) => e.classList.contains('busy'))));
+  check('S-6c1 응답 전 — 전제 띠 "변수 목록을 불러오는 중…" · [다크 만들기] 잠금 · 링크 · 목록 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === '변수 목록을 불러오는 중…' && (await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereqGotoCreate')) && !(await visible(p, '#darkList')));
+  // 첫 읽기 실패 → 빨강 띠 + [다시 시도]
+  await recv(p, { type: 'ERROR', op: 'READ_DARK_LIST', message: 'boom', reqId: rd[0].reqId });
+  await p.waitForTimeout(30);
+  const fail = await p.evaluate(() => { const e = document.getElementById('darkPrereq'); const tok = (v) => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }; return { t: e.querySelector('.prereq-text').textContent, cls: e.classList.contains('dk-fail'), red: getComputedStyle(e).color === tok('--color-state-error'), c: getComputedStyle(e).color }; });
+  check('S-6c1 첫 읽기 ERROR → 띠 "Dark 연결 목록을 읽지 못했어요" · [다시 시도] · 잠금', fail.t === 'Dark 연결 목록을 읽지 못했어요' && fail.cls && (await visible(p, '#btnDarkRetry')) && (await locked(p, '#btnGenDark')), JSON.stringify(fail));
+  check('S-6c1 첫 읽기 실패 띠는 빨강(--color-state-error — ia-v4 §4.11a ③-a)', fail.red, JSON.stringify(fail));
+  await p.click('#btnDarkRetry');
+  await p.waitForTimeout(20);
+  const rd2 = (await sent(p, 'READ_DARK_LIST')).at(-1);
+  check('S-6c1 [다시 시도] → READ_DARK_LIST 새 reqId · 띠 "불러오는 중…"', rd2.reqId !== rd[0].reqId && (await p.textContent('#darkPrereq .prereq-text')) === '변수 목록을 불러오는 중…' && !(await visible(p, '#btnDarkRetry')));
+  // 플러그인 Semantic 없음 → 전제 글 + 링크(글 아래 줄)
+  await recv(p, { type: 'DARK_LIST', reqId: rd2.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
+  await p.waitForTimeout(30);
+  const pos = await p.evaluate(() => ({ t: document.querySelector('#darkPrereq .prereq-text').getBoundingClientRect().bottom, l: document.getElementById('darkPrereqGotoCreate').getBoundingClientRect().top }));
+  check('S-6c1 DARK_LIST{hasSemantic: false} → dark.prereqNoVars · [선택 탭으로 →] 글 아래 줄 · 목록 숨김 · 잠금', (await p.textContent('#darkPrereq .prereq-text')) === '플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요' && (await visible(p, '#darkPrereqGotoCreate')) && (await p.textContent('#darkPrereqGotoCreate')) === '선택 탭으로 →' && pos.l >= pos.t && !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await locked(p, '#btnGenDark')), JSON.stringify(pos));
+  await p.click('#darkPrereqGotoCreate');
+  await p.waitForTimeout(30);
+  check('S-6c1 [선택 탭으로 →] → 선택 탭', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true' && (await visible(p, '#tab-select')));
+  // 도구 탭으로 돌아옴 — 다크 화면 그대로 · 다시 읽기
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(30);
+  const rd3 = (await sent(p, 'READ_DARK_LIST')).at(-1);
+  check('S-6c1 도구 탭으로 돌아옴 — 다크 화면 그대로 · 다시 읽기', (await visible(p, '#toolDark')) && rd3.reqId !== rd2.reqId);
+  const L = (name, hex) => ({ name, hex });
+  const DROWS = [
+    { name: 'color/bg/default', light: L('color/gray/0', '#FFFFFF'), dark: L('color/gray/950', '#0A0A0A'), state: 'calc' },
+    { name: 'color/text/default', light: L('color/gray/900', '#111111'), dark: L('color/gray/100', '#F5F5F5'), state: 'user' },
+    { name: 'color/border/default', light: L('color/gray/200', '#E5E5E5'), dark: null, state: 'none' },
+    { name: 'color/text/muted', light: L('color/gray/500', '#737373'), dark: L('color/gray/400', '#A3A3A3'), state: 'none', stale: true },
+  ];
+  await recv(p, { type: 'DARK_LIST', reqId: rd3.reqId, hasSemantic: true, hasDarkMode: true, old: false, rows: DROWS });
+  await p.waitForTimeout(30);
+  const dk = await p.evaluate(() => {
+    const rows = [...document.querySelectorAll('#darkList .dk-row')];
+    const l = rows[0].querySelector('.dk-l');
+    const d = rows[0].querySelector('.dk-d');
+    return { n: rows.length, head: document.getElementById('darkListHead').textContent, lbg: getComputedStyle(l).backgroundColor, dbg: getComputedStyle(d).backgroundColor, tags: rows.map((r) => r.querySelector('.dk-tag')?.textContent ?? ''), stale: rows[3].querySelector('.tr-tag')?.title ?? '', none: rows[2].querySelector('.dk-d')?.textContent ?? '', aria: rows[1].getAttribute('aria-label') };
+  });
+  check('S-6c1 DARK_LIST{rows} → 열 머리 · 줄 4 · 머리 "Semantic 4개" · 전제 띠 숨김 · 잠금 없음', (await visible(p, '#darkCols')) && dk.n === 4 && dk.head === 'Semantic 4개' && !(await visible(p, '#darkPrereq')) && !(await locked(p, '#btnGenDark')), JSON.stringify(dk));
+  check('S-6c1 Dark 열 칸은 짙은 띠(.dk-d 배경 ≠ .dk-l 배경)', dk.dbg !== dk.lbg && dk.dbg !== 'rgba(0, 0, 0, 0)', JSON.stringify({ l: dk.lbg, d: dk.dbg }));
+  check('S-6c1 상태 꼬리 — 연결됨은 꼬리 없음 · "직접" · "없음" · 바뀐 Light는 툴팁 "다시 연결" · 연결 없는 칸 "없음"', JSON.stringify(dk.tags) === JSON.stringify(['', '직접', '없음', '없음']) && dk.stale === 'Light가 바뀌어 다시 연결해요' && dk.none === '없음' && dk.aria === 'color/text/default · Light color/gray/900 · Dark color/gray/100 · 직접', JSON.stringify(dk));
+  check('S-6c1 알림 띠 "Dark 연결이 없는 Semantic 2개 — [다크 만들기]로 연결해요"', (await visible(p, '#darkNotice')) && (await p.textContent('#darkNotice')) === 'Dark 연결이 없는 Semantic 2개 — [다크 만들기]로 연결해요', await p.textContent('#darkNotice'));
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/s6c1-dark.png` : '/dev/null', fullPage: true }).catch(() => {});
+  const reread = async () => { await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); }); await p.waitForTimeout(30); return (await sent(p, 'READ_DARK_LIST')).at(-1); };
+  let rq = await reread();
+  await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: false, old: false, rows: DROWS.map((r) => ({ ...r, state: 'none', dark: null })) });
+  await p.waitForTimeout(30);
+  check('S-6c1 hasDarkMode: false → 없음 줄이 있어도 알림 띠 숨김 · 목록은 보임', (await p.$eval('#darkNotice', (e) => e.hidden)) && (await visible(p, '#darkList')));
+  rq = await reread();
+  await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: true, rows: DROWS });
+  await p.waitForTimeout(30);
+  check('S-6c1 old: true → 비교 목록 숨김 · 알림 띠 dark.needMigrate', !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await p.textContent('#darkNotice')) === 'Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요');
+  // 앞 번호의 늦은 DARK_LIST — 삼킴
+  const rqOld = await reread();
+  rq = await reread();
+  await recv(p, { type: 'DARK_LIST', reqId: rqOld.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
+  await p.waitForTimeout(30);
+  check('S-6c1 앞 번호의 늦은 DARK_LIST — 삼킴(화면 그대로)', !(await visible(p, '#darkPrereq')) && (await p.textContent('#darkNotice')) === 'Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요');
+  await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: false, rows: DROWS });
+  await p.waitForTimeout(30);
+  // [다크 만들기] → GENERATE_DARK_MODE{reqId} → 그 번호의 결과 → 성공 Toast
+  await p.click('#btnGenDark');
+  const g = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+  check('S-6c1 [다크 만들기] → GENERATE_DARK_MODE{reqId}', !!g && typeof g.reqId === 'number' && !('migrate' in g), JSON.stringify(g));
+  const errs0 = pageErrors.length;
+  await recv(p, { type: 'VARIABLES', reqId: g.reqId, vars: [] });
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: g.reqId, filled: 2, kept: 1, targets: 4 });
+  await p.waitForTimeout(40);
+  check('S-6c1 그 번호의 DARK_MODE_RESULT → 성공 Toast(darkResultText) · VARIABLES{reqId} 오류 없음', (await toastText(p)) === 'Semantic 2개의 Dark를 연결했어요 · 직접 고친 Semantic 1개는 그대로 뒀어요' && (await toastTone(p)) === 'success' && pageErrors.length === errs0, `${await toastText(p)} / ${await toastTone(p)}`);
+  // Esc · ← → 도구 목록 · 다크 줄 포커스
+  await p.focus('#btnGenDark');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(20);
+  check('S-6c1 Esc → 도구 목록 · 포커스 다크 줄 · 머리 숨김', (await visible(p, '#toolList')) && !(await visible(p, '#toolDark')) && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'dark' && (await p.$eval('#toolHead', (e) => e.hidden)));
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(20);
+  await p.click('#btnToolBack');
+  await p.waitForTimeout(20);
+  check('S-6c1 ← → 도구 목록 · 포커스 다크 줄', (await visible(p, '#toolList')) && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'dark');
+  const badT = await nestedCards(p);
+  check('S-6c1 카드 안 카드 0 — 도구 탭', badT.length === 0, badT.join(' · '));
+
+  // 텍스트 스타일 화면(③-b)
+  const nTs0 = (await sent(p, 'READ_TEXT_STYLES')).length;
+  await p.click('#toolList [data-tool="ts"]');
+  await p.waitForTimeout(30);
+  const rt = (await sent(p, 'READ_TEXT_STYLES')).at(-1);
+  check('S-6c1 텍스트 스타일 줄 → #toolTs · 머리 "텍스트 스타일" · READ_TEXT_STYLES{reqId} · 글자 변수 체크 기본 끔', (await visible(p, '#toolTs')) && (await p.textContent('#toolTitle')) === '텍스트 스타일' && (await sent(p, 'READ_TEXT_STYLES')).length === nTs0 + 1 && typeof rt.reqId === 'number' && !(await p.$eval('#tsMakeVars', (e) => e.checked)));
+  check('S-6c1 체크 글 "글자 변수도 만들어 연결하기"', (await p.$eval('#tsMakeVars', (e) => e.parentElement.textContent.trim())) === '글자 변수도 만들어 연결하기', await p.$eval('#tsMakeVars', (e) => e.parentElement.textContent.trim()));
+  check('S-6c1 응답 전 — "스타일을 읽는 중…" · 트리 숨김 · 버튼 잠금', (await visible(p, '#tsReading')) && (await p.textContent('#tsReading')) === '스타일을 읽는 중…' && !(await visible(p, '#tsTree')) && (await locked(p, '#btnTsMake')));
+  await recv(p, { type: 'TEXT_STYLES_EXISTING', reqId: rt.reqId, existing: [{ name: 'heading/large', sig: '32|48|0|Inter|Bold', lineHeightPercent: 150 }] });
+  await p.waitForTimeout(40);
+  const tsRows = () => p.$$eval('#tsTree .tr-row', (e) => e.map((r) => ({ k: r.dataset.tkey, name: r.querySelector('.vchip .al')?.textContent.replace(/^→ /, '') ?? '', has: r.querySelector('.tr-tag')?.textContent ?? '', on: r.querySelector('.bv-switch')?.getAttribute('aria-checked') === 'true', off: r.classList.contains('off') })));
+  let tr = await tsRows();
+  check('S-6c1 TEXT_STYLES_EXISTING → 줄 6 · 읽는 중 숨김', tr.length === 6 && !(await visible(p, '#tsReading')) && (await visible(p, '#tsTree')), JSON.stringify(tr));
+  check('S-6c1 같은 이름 · 값 · 단위(%) → 줄 2 "있음" · 꺼짐 · [텍스트 스타일 5개 만들기]', tr[1]?.name === 'heading/large' && tr[1].has === '있음' && !tr[1].on && tr[1].off && tr.filter((r) => r.on).length === 5 && (await p.textContent('#btnTsMake')) === '텍스트 스타일 5개 만들기' && !(await locked(p, '#btnTsMake')), JSON.stringify(tr[1]));
+  // 체크 끔(기본) → noVars: true
+  await p.click('#btnTsMake');
+  const cm = (await sent(p, 'CREATE_TEXT_STYLES')).at(-1);
+  check('S-6c1 [만들기](글자 변수 끔) → CREATE_TEXT_STYLES{styles 5 · reqId · noVars: true}', cm?.noVars === true && cm.styles.length === 5 && typeof cm.reqId === 'number' && !cm.styles.some((s) => s.name === 'heading/large'), JSON.stringify({ noVars: cm?.noVars, n: cm?.styles?.length }));
+  await recv(p, { type: 'TEXT_STYLES_RESULT', reqId: cm.reqId, created: 5, updated: 0, bound: 0, missing: [], notes: [] });
+  await p.waitForTimeout(40);
+  check('S-6c1 TEXT_STYLES_RESULT → Toast "텍스트 스타일을 만들었어요 · 새로 5개 · 갱신 0개"', (await toastText(p)) === '텍스트 스타일을 만들었어요 · 새로 5개 · 갱신 0개' && (await toastTone(p)) === 'success', await toastText(p));
+  // 체크 켬 → noVars 없음
+  await p.check('#tsMakeVars');
+  await p.click('#btnTsMake');
+  const cm2 = (await sent(p, 'CREATE_TEXT_STYLES')).at(-1);
+  check('S-6c1 [만들기](글자 변수 켬) → noVars 없음 · 새 reqId', cm2.reqId !== cm.reqId && !('noVars' in cm2), JSON.stringify({ noVars: cm2?.noVars }));
+  await recv(p, { type: 'TEXT_STYLES_RESULT', reqId: cm2.reqId, created: 0, updated: 5, bound: 5, missing: [], notes: [] });
+  await p.waitForTimeout(40);
+  // 모두 끔 → 잠금 · 사유
+  for (let i = 0; i < 6; i++) {
+    const on = await p.$eval(`#tsTree .tr-row[data-tkey="ts:${i}"] .bv-switch`, (e) => e.getAttribute('aria-checked') === 'true');
+    if (on) await p.click(`#tsTree .tr-row[data-tkey="ts:${i}"] .bv-switch`);
+  }
+  await p.waitForTimeout(20);
+  check('S-6c1 모든 줄 끔 → [텍스트 스타일 0개 만들기] 잠금(aria-disabled) · 사유 "만들 스타일을 켜 주세요"', (await p.getAttribute('#btnTsMake', 'aria-disabled')) === 'true' && (await p.textContent('#btnTsMake')) === '텍스트 스타일 0개 만들기' && (await lockMsg(p, '#btnTsMake')) === '만들 스타일을 켜 주세요');
+  // 다시 들어옴 — 같은 이름 · 같은 값인데 단위가 px(lineHeightPercent 없음) → 꼬리 이름 · 켜짐
+  await p.click('#btnToolBack');
+  await p.click('#toolList [data-tool="ts"]');
+  await p.waitForTimeout(30);
+  const rt2 = (await sent(p, 'READ_TEXT_STYLES')).at(-1);
+  await recv(p, { type: 'TEXT_STYLES_EXISTING', reqId: rt2.reqId, existing: [{ name: 'heading/large', sig: '32|48|0|Inter|Bold' }] });
+  await p.waitForTimeout(40);
+  tr = await tsRows();
+  check('S-6c1 같은 값 · 단위 px → "있음" 아님 · 꼬리 이름(heading/large 아님) · 켜짐 · 6개', tr.length === 6 && tr[1].name !== 'heading/large' && tr[1].name.startsWith('heading/large') && tr[1].has === '' && tr[1].on && (await p.textContent('#btnTsMake')) === '텍스트 스타일 6개 만들기', JSON.stringify(tr[1]));
+  await p.close();
+}
+{
+  // S-6c1 무료 잠금 안내(②) · 유료 ↔ 무료 · ⚙ #grid 없음 · 값을 직접 고르기 단계 줄 · 토큰 · 다크 카드 없음
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  check('S-6c1 무료 다크 → #toolLock(설명 tools.darkSub · 🔒 글 · [라이선스 →]) · #toolDark 숨김 · READ_DARK_LIST 0 · 포커스 [라이선스 →]', (await visible(p, '#toolLock')) && !(await visible(p, '#toolDark')) && (await p.textContent('#toolLockDesc')) === '라이트 색을 뒤집어 다크 모드 값을 채워요' && (await p.textContent('#btnToolLicense')) === '라이선스 →' && (await sent(p, 'READ_DARK_LIST')).length === 0 && (await p.evaluate(() => document.activeElement?.id)) === 'btnToolLicense');
+  await p.click('#btnToolBack');
+  await p.click('#toolList [data-tool="ts"]');
+  await p.waitForTimeout(30);
+  check('S-6c1 무료 텍스트 스타일 → #toolLock(설명 tools.textStylesSub) · #toolTs 숨김 · READ_TEXT_STYLES 0', (await visible(p, '#toolLock')) && !(await visible(p, '#toolTs')) && (await p.textContent('#toolLockDesc')) === '기본 글자 단계를 텍스트 스타일로 만들어요' && (await sent(p, 'READ_TEXT_STYLES')).length === 0);
+  await p.click('#btnToolLicense');
+  await p.waitForTimeout(20);
+  check('S-6c1 [라이선스 →] → ⚙ 설정 · #licenseKey 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
+  check('S-6c1 ⚙ 설정에 격자 입력(#grid) 없음', (await p.$('#grid')) === null);
+  await p.click('#btnSettingsBack');
+  await p.waitForTimeout(20);
+  check('S-6c1 ⚙ ← → 도구 탭 텍스트 스타일 잠금 안내', (await visible(p, '#toolLock')) && (await p.textContent('#toolTitle')) === '텍스트 스타일');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(30);
+  check('S-6c1 화면에 있는 채 유료가 됨 → 잠금 안내 숨김 · #toolTs 보임 · READ_TEXT_STYLES 1번', !(await visible(p, '#toolLock')) && (await visible(p, '#toolTs')) && (await sent(p, 'READ_TEXT_STYLES')).length === 1);
+  await p.click('#btnToolBack');
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  const nD = (await sent(p, 'READ_DARK_LIST')).length;
+  check('S-6c1 유료 다크 → 몸통 보임 · READ_DARK_LIST 보냄', (await visible(p, '#toolDark')) && !(await visible(p, '#toolLock')) && nD === 1);
+  await p.focus('#btnGenDark');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await p.waitForTimeout(30);
+  check('S-6c1 화면에 있는 채 무료가 됨 → 잠금 안내 · 몸통 숨김 · 포커스 [라이선스 →]', (await visible(p, '#toolLock')) && !(await visible(p, '#toolDark')) && (await p.evaluate(() => document.activeElement?.id)) === 'btnToolLicense');
+  await p.focus('#btnToolLicense');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(30);
+  check('S-6c1 다시 유료 → 잠금 안내 숨김 · READ_DARK_LIST 다시 보냄', !(await visible(p, '#toolLock')) && (await visible(p, '#toolDark')) && (await sent(p, 'READ_DARK_LIST')).length === nD + 1);
+  // 값을 직접 고르기 — 색 카드만
+  await p.click('#tabbtn-select');
+  await goSub(p, 'pick');
+  await p.waitForTimeout(30);
+  check('S-6c1 값을 직접 고르기 — 단계 줄(#makeRail) · 토큰 카드(#createCard) · 다크 카드(#darkCard) · 타이포 카드 없음 · 색 카드만', (await p.$('#makeRail')) === null && (await p.$('#createCard')) === null && (await p.$('#darkCard')) === null && (await p.$('#tsList')) === null && (await p.$('.step-chip')) === null && (await visible(p, '#colorCard')));
   await p.close();
 }
 await browser.close();
