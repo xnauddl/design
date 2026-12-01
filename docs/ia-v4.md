@@ -3928,14 +3928,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.55 S-6b 도구 탭 · 도구 목록 · 브랜드 팔레트 (2026-11-30 사용자 결정 T-D13 · T-D14 · T-D6 · §4.11a "S-6b")
 
-- [ ] 탭 줄 [도구](`tabbtn-tools` · `tab-tools` · `tab.tools`) · `TABS` 셋 · 키보드 · `settingsReturn` · 화면 열쇠 `tools:*` · 큰 창 560 가운데
-- [ ] 도구 목록 세 줄(`.tool-row` · 아이콘 `palette` · `moon` 추가 · 🔒 무료만 · 접근성 이름) · 임시 알림 `tools.tempNote` · 다크 · 텍스트 스타일 → `showPick(step, 'tools')` · ←는 도구 목록 그 줄
-- [ ] 팔레트 화면(`#toolHead` · 입력 옮김 · `palette.seedLabel` · 경고 줄 `#paletteNote` · 계열 줄 `palette.use.*` · 11칸 띠 툴팁 · `#paletteFoot` `FOOT_IDS` · 포커스 · Esc)
-- [ ] T-D6 — `TokenState.valueDiffers` · `previewCreateTokens` 값 견줌 · 조용한 미리보기 350ms · 쓰기 중 미룸 · `palette.counting` · `palette.overwriteN` · 툴팁 앞 10개 · `palette.countFail`
-- [ ] 만들기 — `CREATE_TOKENS{replacePalette, globalOnly}` · OPS 이름 `op.palette` · 도착 팔레트 화면 · `toolTakes`(메인 `CREATE_RESULT` · `ERROR`에 닿지 않음) · success · error Toast + [다시 시도] · 잠금 순서 · 주 버튼
-- [ ] 색 카드에서 팔레트 띠 · 단추 · `colorsFromPalette` 없앰 · `colorTidy.hint` 글 · i18n `palette.gen` · `palette.run` · `palette.summary` 지움
-- [ ] `CREATE_RESULT.changedCount`(`createTokens` 값 견줌) · `palette.done` Toast · tone(manual이면 warning) · 입력 접근성 이름 · `palOwned`
-- [ ] 깨지는 verify 고침: 23 팔레트 띠 블록(`btnPaletteRun` · `nestedCards`) · `#paletteBtnLock` · `#btnPalette` 기대 · 28e(팔레트 → [색 변수 만들기] `replacePalette`) — 지우거나 도구 탭 기준으로 옮김(`#paletteLock`은 남음)
-- [ ] 단위 검사(`valueDiffers` · `changedCount` 판정) · verify(탭 셋 · 목록 · 임시 연결 ← · 팔레트 다시 그림 · 세기 · 알림 · 만들기 Toast · 쓰기 중 미룸 · 색 카드 띠 없음) · design-system(Tool Row · Palette Row 행 · §6.6 아이콘 수 · MIT 목록 `moon`) · 스크린샷
+- [x] 탭 줄 [도구](`tabbtn-tools` · `tab-tools` · `tab.tools`) · `TABS` 셋 · 키보드 · `settingsReturn` · 화면 열쇠 `tools:*` · 큰 창 560 가운데
+- [x] 도구 목록 세 줄(`.tool-row` · 아이콘 `palette` · `moon` 추가 · 🔒 무료만 · 접근성 이름) · 임시 알림 `tools.tempNote` · 다크 · 텍스트 스타일 → `showPick(step, 'tools')` · ←는 도구 목록 그 줄
+- [x] 팔레트 화면(`#toolHead` · 입력 옮김 · `palette.seedLabel` · 경고 줄 `#paletteNote` · 계열 줄 `palette.use.*` · 11칸 띠 툴팁 · `#paletteFoot` `FOOT_IDS` · 포커스 · Esc)
+- [x] T-D6 — `TokenState.valueDiffers` · `previewCreateTokens` 값 견줌 · 조용한 미리보기 350ms · 쓰기 중 미룸 · `palette.counting` · `palette.overwriteN` · 툴팁 앞 10개 · `palette.countFail`
+- [x] 만들기 — `CREATE_TOKENS{replacePalette, globalOnly}` · OPS 이름 `op.palette` · 도착 팔레트 화면 · `toolTakes`(메인 `CREATE_RESULT` · `ERROR`에 닿지 않음) · success · error Toast + [다시 시도] · 잠금 순서 · 주 버튼
+- [x] 색 카드에서 팔레트 띠 · 단추 · `colorsFromPalette` 없앰 · `colorTidy.hint` 글 · i18n `palette.gen` · `palette.run` · `palette.summary` 지움
+- [x] `CREATE_RESULT.changedCount`(`createTokens` 값 견줌) · `palette.done` Toast · tone(manual이면 warning) · 입력 접근성 이름 · `palOwned`
+- [x] 깨지는 verify 고침: 23 팔레트 띠 블록(`btnPaletteRun` · `nestedCards`) · `#paletteBtnLock` · `#btnPalette` 기대 · 28e(팔레트 → [색 변수 만들기] `replacePalette`) — 지우거나 도구 탭 기준으로 옮김(`#paletteLock`은 남음)
+- [x] 단위 검사(`valueDiffers` · `changedCount` 판정) · verify(탭 셋 · 목록 · 임시 연결 ← · 팔레트 다시 그림 · 세기 · 알림 · 만들기 Toast · 쓰기 중 미룸 · 색 카드 띠 없음) · design-system(Tool Row · Palette Row 행 · §6.6 아이콘 수 · MIT 목록 `moon`) · 스크린샷
 - [ ] 4검사 · `dist/` · 실기 확인(사용자)
 
