@@ -4647,6 +4647,113 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
     check('B.32 ⑤ n = 0 · 스타일만 → 처음 잠금 "만들 값을 켜 주세요"([변수 만들기]) → 켜면 [스타일 1개 만들기] 풀림', lk && !(await locked(q, '#btnMakeRun')) && (await q.textContent('#btnMakeRun')) === '스타일 1개 만들기' && (await q.textContent('#makeCount')) === '스타일 1개', `${lk} ${JSON.stringify(tabs)} ${await q.textContent('#btnMakeRun')} ${await q.textContent('#makeCount')}`);
     await q.close();
   }
+  // B.61 — Text Style 줄: ① Global Typography 동기화 · ② 개별 선택 · 결정 B(noVars) · ③ 무료(ia-v4 §4.3 "Global 동기화 · 개별 선택")
+  {
+    const tsOnOf = (q) => q.$$eval('#makeTree [data-tkey^="t:"] > .bv-switch', (e) => e.map((x) => x.getAttribute('aria-checked') === 'true'));
+    const toTab = async (q, t) => { await q.click(`#makeTab-${t}`); await q.waitForTimeout(30); };
+    const typoHead = async (q) => { await toTab(q, 'global'); await q.click('#makeTree [data-tkey="gk:text"] > .bv-switch'); await q.waitForTimeout(40); await answerPv32(q); };
+    const headOn = async (q) => { await toTab(q, 'global'); return (await head(q, 'gk:text')).on === 'true'; };
+    const scanAnswer = async (q, styles) => { await recv(q, { type: 'TEXT_STYLE_CANDIDATES', reqId: (await sent(q, 'SCAN_TEXT_STYLES')).at(-1).reqId, warnings: [], existing: [], styles }); await q.waitForTimeout(40); };
+    const FS = T32.slice(12, 14); // 글자 종류(font-size) 2줄
+    {
+      // ① 후보가 늦게 옴 — Typography를 먼저 켜고 후보가 뒤에 와도 켬
+      const q = await enter32(FS, 'paid');
+      await typoHead(q);
+      const on1 = await headOn(q);
+      await scanAnswer(q, [S1, S2]);
+      await toTab(q, 'ts');
+      check('B.61 ① 늦게 온 후보 — Global Typography 켬을 따라 Text Style 줄 모두 켬 · 만들 수 " · 스타일 2개"', on1 && JSON.stringify(await tsOnOf(q)) === '[true,true]' && (await q.textContent('#makeCount')).endsWith(' · 스타일 2개'), `${on1} ${JSON.stringify(await tsOnOf(q))} ${await q.textContent('#makeCount')}`);
+      // ① 머리 스위치 켬 → 끔 → 켬
+      await typoHead(q);
+      const offHead = !(await headOn(q));
+      await toTab(q, 'ts');
+      const off = JSON.stringify(await tsOnOf(q));
+      await typoHead(q);
+      await toTab(q, 'ts');
+      check('B.61 ① 머리 스위치 끔 → Text Style 모두 끔 · 다시 켬 → 모두 켬', offHead && off === '[false,false]' && JSON.stringify(await tsOnOf(q)) === '[true,true]', `${offHead} ${off} ${JSON.stringify(await tsOnOf(q))}`);
+      // ② 개별 선택 — 첫 줄을 직접 끔 → Global을 껐다 켜도 그 줄만 끔 유지
+      await q.click('#makeTree [data-tkey^="t:"] > .bv-switch');
+      await q.waitForTimeout(30);
+      const u1 = JSON.stringify(await tsOnOf(q));
+      await typoHead(q);
+      await toTab(q, 'ts');
+      const u2 = JSON.stringify(await tsOnOf(q));
+      await typoHead(q);
+      await toTab(q, 'ts');
+      check('B.61 ② 직접 끈 줄은 Global 끔 → 켬에도 끔 유지(건드리지 않은 줄만 따라감)', u1 === '[false,true]' && u2 === '[false,false]' && JSON.stringify(await tsOnOf(q)) === '[false,true]', `${u1} ${u2} ${JSON.stringify(await tsOnOf(q))}`);
+      // ② Text Style 탭 모두 끄기 = 모든 줄 개별 선택 → Global 켬이어도 끔
+      await q.click('#makeAllOff');
+      await q.waitForTimeout(30);
+      await typoHead(q);
+      await typoHead(q);
+      await toTab(q, 'ts');
+      check('B.61 ② Text Style 탭 "모두 끄기" 뒤에는 Global을 껐다 켜도 모두 끔', (await headOn(q)) && (await toTab(q, 'ts'), JSON.stringify(await tsOnOf(q))) === '[false,false]', JSON.stringify(await tsOnOf(q)));
+      // ② 사라졌다 다시 온 후보 — 개별 선택을 잃고 ①을 따름(Global 켬 → 켬)
+      await scanAnswer(q, [S1]);
+      await scanAnswer(q, [S1, S2]);
+      await toTab(q, 'ts');
+      check('B.61 ② 사라졌다 다시 온 후보(heading/small)는 Global 동기화(켬)를 따르고, 남은 후보는 개별 선택(끔) 유지', JSON.stringify(await tsOnOf(q)) === '[false,true]', JSON.stringify(await tsOnOf(q)));
+      await q.close();
+    }
+    {
+      // ① 재진입 — 나갔다 들어와도 그 순간의 Global Typography 상태로 계산
+      const q = await enter32(FS, 'paid', { styles: [S1, S2] });
+      await typoHead(q);
+      await q.click('#btnSubBack');
+      await q.waitForTimeout(40);
+      await q.click('#btnGoMake');
+      await q.waitForTimeout(40);
+      const ex = (await sent(q, 'EXTRACT')).at(-1);
+      await recv(q, { type: 'EXTRACT_RESULT', reqId: ex.reqId, warnings: [], selection: 1, tokens: FS });
+      await q.waitForTimeout(40);
+      await answerPv32(q);
+      await scanAnswer(q, [S1, S2]);
+      const h = await headOn(q);
+      await toTab(q, 'ts');
+      const rows = await tsOnOf(q);
+      check('B.61 ① 재진입 — Text Style 줄 켬 = 그 순간 Global Typography 머리 상태', rows.length === 2 && rows.every((x) => x === h), `${h} ${JSON.stringify(rows)}`);
+      await q.close();
+    }
+    {
+      // 결정 B — 글자 줄 없음 · Text Style만 직접 켬 → CREATE_TEXT_STYLES{noVars: true}
+      const q = await enter32([], 'paid', { styles: [S1] });
+      await toTab(q, 'ts');
+      await q.click('#makeTree [data-tkey^="t:"] > .bv-switch');
+      await q.waitForTimeout(30);
+      await q.click('#btnMakeRun');
+      await q.waitForTimeout(60);
+      const m = (await sent(q, 'CREATE_TEXT_STYLES')).at(-1);
+      check('B.61 결정 B — Global 글자 줄 없이 Text Style만 직접 켬 → 실행이 noVars: true로 보냄(스타일만)', !!m && m.noVars === true && m.styles.length === 1, JSON.stringify(m ?? null));
+      await q.close();
+    }
+    {
+      // 결정 B 반대 — Global Typography 켬(동기화로 Text Style 켬) → noVars 없음(변수 만들고 연결)
+      const q = await enter32(FS, 'paid', { styles: [S1] });
+      await typoHead(q);
+      await q.click('#btnMakeRun');
+      await q.waitForTimeout(60);
+      const ct = (await sent(q, 'CREATE_TOKENS')).filter((x) => !x.preview).at(-1);
+      if (ct) await recv(q, { type: 'CREATE_RESULT', reqId: ct.reqId, preview: false, created: FS.length, updated: 0, summary: '', roles: 0, skippedManual: 0 });
+      await q.waitForTimeout(80);
+      const m = (await sent(q, 'CREATE_TEXT_STYLES')).at(-1);
+      check('B.61 Global Typography 켬 → 실행에 텍스트 스타일 단계가 생기고 noVars 없음(글자 변수 연결)', !!ct && !!m && m.noVars === undefined && m.styles.length === 1, JSON.stringify({ ct: !!ct, m: m ?? null }));
+      await q.close();
+    }
+    {
+      // ③ 무료 — Global Typography를 켜도 Text Style 줄 · 스캔 · 스타일 만들기 없음(글자 변수는 그대로)
+      const q = await enter32(FS, 'free');
+      await typoHead(q);
+      const h = await headOn(q);
+      const rows = await q.$$eval('#makeTree [data-tkey^="t:"]', (e) => e.length);
+      await q.click('#btnMakeRun');
+      await q.waitForTimeout(60);
+      const ct = (await sent(q, 'CREATE_TOKENS')).filter((x) => !x.preview).at(-1);
+      if (ct) await recv(q, { type: 'CREATE_RESULT', reqId: ct.reqId, preview: false, created: FS.length, updated: 0, summary: '', roles: 0, skippedManual: 0 });
+      await q.waitForTimeout(80);
+      check('B.61 ③ 무료 — Typography 켬이어도 Text Style 줄 0 · SCAN_TEXT_STYLES 0 · CREATE_TEXT_STYLES 0 · 글자 변수 만들기(CREATE_TOKENS globalOnly)는 감', h && rows === 0 && (await sent(q, 'SCAN_TEXT_STYLES')).length === 0 && (await sent(q, 'CREATE_TEXT_STYLES')).length === 0 && !!ct && ct.globalOnly === true, JSON.stringify({ h, rows, scan: (await sent(q, 'SCAN_TEXT_STYLES')).length, cts: (await sent(q, 'CREATE_TEXT_STYLES')).length, g: ct?.globalOnly }));
+      await q.close();
+    }
+  }
 }
 
 // A.26 — 내보내기 상태 줄: 같은 이름 Global끼리 알림(ia-v3 §4.4 "같은 이름 Global끼리")
