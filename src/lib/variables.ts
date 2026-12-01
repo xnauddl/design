@@ -194,6 +194,8 @@ function writeReuseMap(map: Record<string, string>): void {
 export interface CreateSummary {
   created: number;
   updated: number;
+  /** 이미 있던 변수 가운데 값이 실제로 바뀐 수(실행만 — ia-v4 §4.11a "S-6b" 팔레트 결과 Toast). updated는 값이 같아도 센다. */
+  changedCount: number;
   globals: number;
   semantics: number;
   /** base(px)로 px 환산되는 토큰들 — 미리보기가 base 반영 결과를 보여주는 데 쓴다. */
@@ -277,7 +279,7 @@ export function creationOrder(tokens: readonly DraftToken[], base: number): Draf
 
 export async function createTokens(tokens: DraftToken[], base: number, brandPick?: string): Promise<CreateSummary> {
   const reuse = await pickReusable(tokens, base, brandPick);
-  const summary: CreateSummary = { created: 0, updated: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: new Map(), skippedManual: 0, skippedManualNames: new Set(), finalName: new Map() };
+  const summary: CreateSummary = { created: 0, updated: 0, changedCount: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: new Map(), skippedManual: 0, skippedManualNames: new Set(), finalName: new Map() };
   const reuseMap = readReuseMap();
   const toCreate = tokens.filter((t) => !reuse.has(t.name));
   for (const [name, r] of reuse) {
@@ -342,6 +344,7 @@ export async function createTokens(tokens: DraftToken[], base: number, brandPick
       }
       const g = upsertVariable(t.name, globalCol, type, idx);
       summary[g.created ? 'created' : 'updated']++;
+      if (!g.created && !sameLiteral(g.variable.valuesByMode[gMode], literalOf(t, type, base), type)) summary.changedCount++;
       summary.globals++;
       summary.globalOf.set(t.name, g.variable.id);
       delete reuseMap[t.name];
@@ -370,10 +373,15 @@ export async function previewCreateTokens(tokens: DraftToken[], base: number, br
   const gId = ownedCollection(cols, 'global')?.id ?? '#G';
   const reuse = await pickReusable(tokens, base, brandPick);
   const existing = new Set<string>();
-  for (const v of await figma.variables.getLocalVariablesAsync()) existing.add(vkey(v.variableCollectionId, v.name));
+  const byKey = new Map<string, Variable>();
+  for (const v of await figma.variables.getLocalVariablesAsync()) {
+    const k = vkey(v.variableCollectionId, v.name);
+    existing.add(k);
+    if (!byKey.has(k)) byKey.set(k, v);
+  }
 
   const states = new Map<string, TokenState>();
-  const summary: CreateSummary = { created: 0, updated: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: new Map(), skippedManual: 0, skippedManualNames: new Set(), tokenStates: states, finalName: new Map() };
+  const summary: CreateSummary = { created: 0, updated: 0, changedCount: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: new Map(), skippedManual: 0, skippedManualNames: new Set(), tokenStates: states, finalName: new Map() };
   // 같은 이름이 두 번 오면 첫 판정을 그대로 둔다(태그는 이름당 하나).
   const setState = (name: string, st: TokenState): void => {
     if (!states.has(name)) states.set(name, st);
@@ -432,7 +440,13 @@ export async function previewCreateTokens(tokens: DraftToken[], base: number, br
       }
       continue;
     }
-    setState(t.name, { state: existing.has(vkey(gId, t.name)) ? 'update' : 'new' });
+    const cur = byKey.get(vkey(gId, t.name));
+    if (cur && gCol) {
+      // 값이 실제로 바뀌는지(ia-v4 §4.11a "S-6b" T-D6 — 팔레트 "기존 변수 {n}개의 값이 바뀌어요")
+      const type = resolvedTypeForToken(t);
+      const differs = cur.resolvedType !== type || !sameLiteral(cur.valuesByMode[gCol.defaultModeId], literalOf(t, type, base), type);
+      setState(t.name, differs ? { state: 'update', valueDiffers: true } : { state: 'update' });
+    } else setState(t.name, { state: existing.has(vkey(gId, t.name)) ? 'update' : 'new' });
     tally(gId, t.name, 'globals');
   }
   return summary;

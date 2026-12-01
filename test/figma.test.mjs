@@ -734,6 +734,7 @@ test('createTokens — Global 리터럴 + scopes/hidden + px 환산 (Semantic �
   assert.equal(finalName.size, 0, '쓰임 없는 토큰은 최종 이름을 정하지 않는다(12.11)');
   assert.deepEqual(counts, {
     created: 3,
+    changedCount: 0,
     updated: 0,
     globals: 3,
     semantics: 0,
@@ -10255,4 +10256,29 @@ test('SN-1 연결 — 브랜드는 선택 전체로(이미 붙은 자리도 셈)
   const c = dry.candidates.find((x) => x.nodeId === 'r' && x.field === 'strokes');
   assert.ok(c, '테두리 자리 후보');
   assert.equal(c.newRole?.name, 'color/border/default', '브랜드 파랑이라 info가 아니라 기준색(default)');
+});
+
+test('S-6b T-D6 — 팔레트 이름: 미리보기 valueDiffers는 값이 바뀌는 update만 · 실행 changedCount는 실제로 바뀐 수', async () => {
+  installFigma();
+  const pal = (h500, h600) => [
+    { name: 'color/blue/500', category: 'color', sources: ['fill'], value: h500 },
+    { name: 'color/blue/600', category: 'color', sources: ['fill'], value: h600 },
+  ];
+  const first = await createTokens(pal('#3366ff', '#204bd8'), 16);
+  assert.equal(first.created, 2);
+  assert.equal(first.changedCount, 0);
+  // 같은 값 다시 — update지만 값은 그대로
+  const same = await previewCreateTokens(pal('#3366ff', '#204bd8'), 16);
+  const s1 = Object.fromEntries(same.tokenStates);
+  assert.equal(s1['color/blue/500'].state, 'update');
+  assert.equal(s1['color/blue/500'].valueDiffers, undefined);
+  // 하나만 바뀜
+  const diff = await previewCreateTokens(pal('#3366ff', '#1144cc'), 16);
+  const s2 = Object.fromEntries(diff.tokenStates);
+  assert.equal(s2['color/blue/500'].valueDiffers, undefined);
+  assert.equal(s2['color/blue/600'].valueDiffers, true);
+  const run = await createTokens(pal('#3366ff', '#1144cc'), 16);
+  assert.deepEqual({ created: run.created, updated: run.updated, changedCount: run.changedCount }, { created: 0, updated: 2, changedCount: 1 });
+  const again = await createTokens(pal('#3366ff', '#1144cc'), 16);
+  assert.equal(again.changedCount, 0);
 });

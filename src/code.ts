@@ -598,6 +598,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           type: 'CREATE_RESULT',
           created: s.created,
           updated: s.updated,
+          ...(msg.preview ? {} : { changedCount: s.changedCount }),
           summary,
           preview: msg.preview,
           roles,
