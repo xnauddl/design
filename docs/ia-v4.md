@@ -2479,24 +2479,24 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 
 #### S-6c1 — 다크 모드 · 텍스트 스타일 도구 화면 · 무료 잠금 안내 (2026-12-01 사용자 결정 T-D15–T-D18 — B.57)
 
-이 블록이 S-6c1의 기준이다. §4.11 본문(2026-11-16) ② · ③ · "도구 화면 공통" · "무료 잠금 안내"와 다른 곳은 이 블록을 따른다 — 특히 결과는 상태 줄이 아니라 Toast(T-D10)이고, 다크 화면의 글 · 조건은 §4.11 ② D-T2 블록 그대로다.
+이 블록이 S-6c1의 기준이다. §4.11 본문(2026-11-16) ② · ③ · "도구 화면 공통" · "무료 잠금 안내"와 다른 곳은 이 블록을 따른다 — 특히 결과는 상태 줄이 아니라 Toast(T-D10)이고, 다크 화면의 글 · 조건은 §4.11 ② D-T2 블록 그대로다(전제 띠 글 · 링크만 ③-a에서 바꾼다).
 
 **결정**
 
 - **T-D15 S-6c를 둘로 나눈다** — **S-6c1**(이 블록): ② 다크 모드 · ③ 텍스트 스타일 도구 화면 · 도구 화면 공통 틀 · 무료 잠금 안내 · 임시 연결 걷기(`tools.tempNote` · `pickFrom 'tools'`). **S-6c2**: 값을 직접 고르기 통째 삭제(남은 색 단계 — 토큰 단계는 T-D18로 이 PR) · [보기] 도착 · 입구 정리(OPS `EXTRACT` · `CREATE_TOKENS` · `CREATE_SEMANTICS` 도착 · 만들기 화면 큰 선택 [읽기]의 OPS 작업 — §4.11a T-D9 S-6c 줄의 나머지).
-- **T-D16 도구 목록 다크 줄에 "Dark 없음 {n}" 배지를 붙이지 않는다** — §4.11a 원칙 T-P30을 없앤다. Dark 연결이 없는 Semantic 수는 다크 화면의 알림 띠(`#darkNotice` — `dark.unfilled`)에서만 보인다.
+- **T-D16 도구 목록 다크 줄에 "Dark 없는 색 {n}" 배지를 붙이지 않는다** — §4.11a 원칙 T-P30을 없앤다. Dark 연결이 없는 Semantic 수는 다크 화면의 알림 띠(`#darkNotice` — `dark.unfilled`)에서만 보인다.
 - **T-D17 텍스트 스타일 도구의 "글자 변수도 만들어 붙이기" 체크(T-D12 — 기본 끔)는 이 PR에서 한다**(S-6e가 아니라). 끄면 플러그인은 스타일에 값만 넣고 변수를 만들지도 붙이지도 않는다 — 새 선택 필드 `CREATE_TEXT_STYLES{noVars: true}`(아래 ③ "플러그인"). S-6e(만들기 화면 · 도구의 "고른 것만" · 굵기 변수)는 그대로 남는다.
 - **T-D18 값을 직접 고르기의 토큰 단계도 이 PR에서 지운다**(2026-12-01 사용자 지시 "토큰 탭 삭제하자"). 이미 정한 Q3-1(토큰 단계 · 격자 정리 · ⚙ 격자 기본값 · fontWeight / effectFloat 만들기를 없앰)을 S-6c2에서 앞당긴 것이다 — 간격 · 크기 · 글자 숫자 변수는 만들기 화면 Global 탭이 만든다. 그래서 값을 직접 고르기에는 색 단계 하나만 남는다(S-6c2에서 통째 삭제).
 
 **① 도구 화면 공통 틀**
 
 - 도구 탭 화면 = `list` · `palette` · `dark` · `ts`(`ToolScreen`에 둘을 더함). 화면 열쇠 `tools:{화면}`(스크롤 기억 — 지금 그대로).
-- 머리 `#toolHead`를 팔레트 화면 밖, 도구 탭 맨 위 하나로 옮긴다(목록에서는 숨김). 제목 `#toolTitle` = 그 도구 이름(`tools.palette` · `tools.dark` · `tools.textStyles`). ← `#btnToolBack` · Esc(T-D7 — 글자 칸 · 메뉴 · 팝업 · 열린 이름 칸이 아닐 때)는 도구 목록으로 돌아가고 포커스는 그 도구 줄(T-D5 — 어디서 왔든 같다).
+- 머리 `#toolHead`를 팔레트 화면 밖, 도구 탭 맨 위 하나로 옮긴다(목록에서는 숨김). 제목 `#toolTitle`(지금 `<b class="sub-title" data-i18n="tools.palette">`에 id를 달고 `data-i18n`은 뺌 — 글은 화면을 바꿀 때 넣는다) = 그 도구 이름(`tools.palette` · `tools.dark` · `tools.textStyles`). ← `#btnToolBack` · Esc(T-D7 — 글자 칸 · 메뉴 · 팝업 · 열린 이름 칸이 아닐 때)는 도구 목록으로 돌아가고 포커스는 그 도구 줄(T-D5 — 어디서 왔든 같다).
 - 화면 몸통(§2.8 — 카드 없음): 안내 한 줄 → 입력 줄 → 띠 · 목록 → 아래 고정 줄(`.sub-foot` 52 — `FOOT_IDS`에 `darkFoot` · `tsFoot`을 더함). 상태 줄은 없다(T-D10).
 - 결과 · 실패 · 잠금 사유는 Toast(§4.1b "결과 알림"). 실행 결과 Toast는 어느 화면에 있든 같다(Toast는 전역). 실행 뒤 그 화면에 남는다(T-D11).
 - 실행 버튼은 아래 고정 줄의 주 버튼 하나. 잠금 = 유료(무료면 화면이 잠금 안내라 보이지 않음) · 쓰기 대기(`WAIT_LINK_IDS`에 `btnGenDark` · `btnTsMake` — 지금 `btnGenDark` · `btnTextStyles`가 있는 자리) · 전제(화면마다 아래). 잠기면 주 버튼 모양을 두지 않는다(`baseLocked` — S-6b 팔레트와 같다).
-- **조용한 읽기는 쓰기 중에 미룬다**(T-P24 ① — S-6b 팔레트 세기와 같은 규칙): 다크 화면의 컬렉션 읽기와 텍스트 스타일 화면의 기존 스타일 읽기는 `writeLockReason()`이 있으면 보내지 않고 미뤘다가(`toolDeferred`), `renderWaitLocks`가 잠금이 풀린 것을 볼 때 그 화면에 있고 작은 창이 아니면 1번 보낸다. 화면을 떠나면 미룸을 내린다(들어올 때 다시 보냄).
-- **응답은 `toolTakes`가 받는다**(S-6b 그대로 — 메인 처리기 `opReceived` 다음 · `makeTakes` 앞): 도구가 보낸 `reqId`(다크 읽기 · 다크 실행 · 스타일 읽기 · 스타일 만들기)의 결과 · `ERROR` · `PREMIUM_REQUIRED`를 받아 메인 처리기 아래에 닿지 않게 한다. 같은 종류의 옛 `reqId`는 버린다. 쓰기(다크 · 스타일 만들기)는 OPS 작업이라 `opReceived`가 먼저 작업을 끝낸다(진행 테두리 · ✓ / ⚠ · 쓰기 잠금 풀림 · 작업 직후 다시 읽기).
+- **조용한 읽기는 쓰기 중에 미룬다**(T-P24 ① — S-6b 팔레트 세기와 같은 규칙): 다크 화면의 컬렉션 읽기와 텍스트 스타일 화면의 기존 스타일 읽기는 `writeLockReason()`이 있으면 보내지 않고 미뤘다가(`toolDeferred`), `renderWaitLocks`가 잠금이 풀린 것을 볼 때 그 화면에 있고 · 작은 창이 아니고 · 잠금 안내 모습이 아니면(유료) 1번 보낸다. 화면을 떠나면 미룸을 내린다(들어올 때 다시 보냄).
+- **응답은 `toolTakes`가 받는다**(S-6b 그대로 — 메인 처리기 `opReceived` 다음 · `makeTakes` 앞): 도구가 보낸 `reqId`(다크 읽기 · 다크 실행 · 스타일 읽기 · 스타일 만들기)의 결과 · `ERROR` · `PREMIUM_REQUIRED`를 받아 메인 처리기 아래에 닿지 않게 한다. 같은 종류의 옛 `reqId`는 버린다. **다크 실행 뒤 플러그인이 따라 보내는 `VARIABLES`**(`code.ts` `GENERATE_DARK_MODE` 갈래 — 실행 `reqId`를 실어 보냄, 일부를 바꾼 뒤 난 오류면 `ERROR`보다 먼저 옴)도 받아 지금 메인 `VARIABLES` 처리처럼 `allVars` · `varsLoaded`를 적고 `refreshDarkPrereq()`를 부른다(실패면 작업 직후 다시 읽기가 돌지 않으므로 이것이 전제 띠를 맞춘다). 쓰기(다크 · 스타일 만들기)는 OPS 작업이라 `opReceived`가 먼저 작업을 끝낸다(진행 테두리 · ✓ / ⚠ · 쓰기 잠금 풀림 · 작업 직후 다시 읽기).
 
 **② 무료 잠금 안내**(T-D2 — 다크 · 텍스트 스타일, 무료일 때)
 
@@ -2509,6 +2509,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 │ └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘ │
 ```
 
+- 잠금 안내는 **UI가 무료로 알 때(`isPaid` 거짓)만** 보인다. UI는 유료인데 플러그인이 무료로 보아 거절(`PREMIUM_REQUIRED{reqId}`)하면 화면은 바꾸지 않고 `showPaidReason()` Toast만 띄운다(곧 오는 `LICENSE_STATUS`가 둘을 맞추면 그때 `updateGates`가 잠금 안내로 바꾼다 — 따로 세우고 내릴 표시가 없게).
 - 요소 하나 `#toolLock`(`.bind-empty` 모양 — 만들기 화면 빈 자리와 같은 점선, §2.8)를 두 화면이 함께 쓴다: 설명(`tools.darkSub` · `tools.textStylesSub`) · 잠금 글(🔒 + `status.paid` — 새 키 없음) · [라이선스 →](`status.paidAction` · `goToLicense`). 보이는 동안 그 화면의 몸통(안내 · 입력 · 띠 · 목록 · 아래 고정 줄)은 숨긴다.
 - **그 화면의 읽기를 보내지 않는다**(컬렉션 읽기 · 기존 스타일 읽기 없음). 준비 상태(`GET_PREREQ`)는 다른 화면처럼 `readScreen`이 보낸다.
 - 포커스: 들어오면 [라이선스 →].
@@ -2530,7 +2531,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 ```
 
 - **옮기는 것:** 지금 값을 직접 고르기 › 테마 카드(`#darkCard`)의 안내 · `#darkNotice` · `#darkPrereq` · `btnGenDark`를 이 화면으로 옮긴다. 카드 · 제목 · `darkLock` · [다음 →] · `#darkStatus`는 없앤다. `refreshDarkPrereq` · `renderDarkNotice` · `openDarkMigrate`는 그대로 쓴다.
-- **전제 띠 글 · 링크 바꿈:** `dark.prereqNoVars` "먼저 토큰 만들기에서 변수를 만드세요." → **"플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요"**. 링크(`darkPrereqGotoCreate`)는 `prereq.gotoCreate` · `goToCreate`(값을 직접 고르기 › 토큰으로 감 — S-6c2에서 없어짐) 대신 새 키 `dark.gotoSelect` **"선택 탭으로 →"** → 선택 탭 첫 화면(`showTab('select')` · 하위 화면이 열려 있으면 첫 화면으로), 포커스는 [변수 만들기](`btnGoMake`)가 보이면 그것, 아니면 탭 단추 [선택]. (만들기 화면은 선택이 있어야 들어간다 — `showMakeScreen`.) `dark.prereqLoading`은 그대로.
+- **전제 띠 글 · 링크 바꿈:** `dark.prereqNoVars` "먼저 토큰 만들기에서 변수를 만드세요." → **"플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요"**. 링크(`darkPrereqGotoCreate` — `data-goto="create"`를 지운다, 남기면 그 리스너가 `goToCreate`도 부른다)는 `prereq.gotoCreate` · `goToCreate`(값을 직접 고르기 › 토큰으로 감 — S-6c2에서 없어짐) 대신 새 키 `dark.gotoSelect` **"선택 탭으로 →"** → 선택 탭 첫 화면(`showTab('select')` · 하위 화면이 열려 있으면 첫 화면으로), 포커스는 [변수 만들기](`btnGoMake`)가 보이면 그것, 아니면 탭 단추 [선택]. (만들기 화면은 선택이 있어야 들어간다 — `showMakeScreen`.) `dark.prereqLoading`은 그대로.
 - **컬렉션 읽기**(T-P10 — 조용한 `GET_VARIABLES{reqId: darkReadReq}`, OPS 밖): 이 화면에 들어올 때 · 이 화면에 있는 채 `readScreen`(창에 다시 들어옴 · 작업 직후 · 펼칠 때) 보낸다(쓰기 중이면 미룸 — ①). 응답 `VARIABLES{reqId}`는 `toolTakes`가 받아 지금 메인 `VARIABLES` 처리와 같이 `allVars` · `varsLoaded`를 적고 `refreshDarkPrereq()`. 시작할 때의 `GET_VARIABLES`(`ui.ts` "다크 카드의 컬렉션·모드 선택지")는 그대로 둔다(값을 직접 고르기 색 카드도 읽음 — S-6c2에서 본다).
   - 첫 읽기 실패(`varsLoaded`가 거짓인데 `ERROR{reqId: darkReadReq}`): 전제 띠 자리에 빨강 띠 새 키 `tools.darkReadFail` "컬렉션 목록을 읽지 못했어요" + [다시 시도](`common.retry` — 같은 읽기를 새 `reqId`로, 보내는 동안 띠는 `dark.prereqLoading`). [다크 만들기]는 전제 잠금(사유 = 그 글). 포커스: 들어올 때 이 모습이면 [다시 시도], 화면에 있는 채 이 모습이 되면 그대로.
   - 다시 읽기 실패(`varsLoaded`가 참): 띠 · 판정은 예전 목록 그대로, warning Toast 새 키 `tools.darkRefreshFail` "컬렉션 목록을 다시 읽지 못했어요"(툴팁 원문). 다음 다시 읽기 때 다시 보낸다.
@@ -2539,7 +2540,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
   - `DARK_MODE_RESULT{error}` → warning Toast(그 글).
   - 결과 → Toast — 글 · tone · 툴팁 = `darkResultText` 그대로(ok → success, warn → warning).
   - `ERROR{reqId}` → error Toast(`explainError` 글 · 툴팁 원문) + `retryable`이면 [다시 시도](보낸 메시지 사본을 새 `reqId`로 — 쓰기 잠금이면 보내지 않고 사유 Toast, S-6b와 같음).
-  - `PREMIUM_REQUIRED{reqId}`(UI는 유료, 플러그인은 무료로 봄) → 잠금 안내로(T-P23 포커스 규칙) + `showPaidReason()`.
+  - `PREMIUM_REQUIRED{reqId}`(UI는 유료, 플러그인은 무료로 봄) → `showPaidReason()`만(화면은 그대로 — ②). 읽기 거절이면 첫 읽기 실패와 같은 띠([다시 시도])로 "읽는 중"을 끝낸다.
   - 메인 처리기의 `DARK_MODE_RESULT` 갈래(`setStatus('darkStatus', …)` · 옮기기 팝업)는 없앤다 — 남는 `DARK_MODE_RESULT`는 만들기 화면 실행의 다크 단계(마법사 — 자기 리스너가 받음)뿐이다. `OP_STATUS.GENERATE_DARK_MODE`도 지운다.
 - **포커스 · Tab:** 들어오면 [다크 만들기](전제 잠금이어도 `aria-disabled`라 받음), 전제 띠에 [선택 탭으로 →]가 보이면 그 링크, 첫 읽기 실패면 [다시 시도], 무료면 [라이선스 →]. Tab: ← → (띠의 링크 · [다시 시도]) → [다크 만들기]. 알림 띠에는 멈추지 않는다.
 - 상태 기억: 고를 것이 없어 기억할 입력이 없다. 다시 들어오면 컬렉션을 다시 읽는다.
@@ -2549,7 +2550,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 ```
 ┌──────────────────────────────────────────────────────────┐
 │ ← 텍스트 스타일                                          │
-│ 기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요 │ 안내 tools.tsHint
+│ 기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요 │ 안내(새 키 tools.tsHint — 이 글)
 │ 글꼴 [Inter            ]                                 │ 입력 줄
 │ ☐ 글자 변수도 만들어 붙이기  끄면 스타일에 값만 넣어요    │ 체크(T-D12 · T-D17 — 기본 끔)
 │ Aa  display/large             Inter · 60 / 150% / 0 · Bold (●)│ 트리 — 구분선 없는 줄(§2.8 TR)
@@ -2563,20 +2564,20 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **기존 스타일 읽기(새 메시지):** `READ_TEXT_STYLES{reqId}` → `TEXT_STYLES_EXISTING{reqId, existing: {name, sig}[]}`(조용히 · OPS 밖). 플러그인은 `requirePaid('textStyles', reqId)` 뒤 `scanExistingTextStyles()`를 `{name, sig: tsSig(e)}`로 돌려준다(지금 `TEXT_STYLE_CANDIDATES.existing`과 같은 모양). 선택을 읽지 않는다 — 그래서 `SCAN_TEXT_STYLES`를 쓰지 않는다.
-- **줄 짓기(T-P20 · T-P25):** 기본 단계 6개(`DEFAULT_TYPE_RAMP`)를 `rampToSpecs(글꼴, 예약 이름)`으로 짓는다. 예약 이름 = 기존 이름 가운데 **꼬리 없는 기본 단계 줄과 이름 · `tsSig`(글꼴 칸의 글꼴로)가 모두 같은 것을 뺀** 나머지. 그런 줄은 원래 이름 그대로 두고 회색 태그 "있음"(`make.tagHas` · 툴팁 새 키 `tools.tsHasTip` "같은 이름 · 같은 값의 스타일이 이미 있어요 — 켜고 만들면 그 스타일을 갱신해요")을 달고 처음에는 끈다. 나머지 줄은 처음 켠다. 이름이 같고 값이 다른 기존 스타일은 꼬리로 피한다(`rampToSpecs` 그대로).
+- **기존 스타일 읽기(새 메시지):** `READ_TEXT_STYLES{reqId}` → `TEXT_STYLES_EXISTING{reqId, existing: {name, sig, lineHeightPercent?, letterSpacingPercent?}[]}`(조용히 · OPS 밖). 플러그인은 `requirePaid('textStyles', reqId)` 뒤 `scanExistingTextStyles()`를 `{name, sig: tsSig(e), lineHeightPercent, letterSpacingPercent}`로 돌려준다(`TEXT_STYLE_CANDIDATES.existing`에 단위 둘을 더한 모양 — `tsSig`는 줄 높이를 px로 환산해 재므로 32/48px 스타일과 32/150% 줄이 같은 값으로 나온다). 선택을 읽지 않는다 — 그래서 `SCAN_TEXT_STYLES`를 쓰지 않는다.
+- **줄 짓기(T-P20 · T-P25):** 기본 단계 6개(`DEFAULT_TYPE_RAMP`)를 `rampToSpecs(글꼴, 예약 이름)`으로 짓는다. 예약 이름 = 기존 이름 가운데 **꼬리 없는 기본 단계 줄과 "같은 스타일"인 것을 뺀** 나머지. **같은 스타일** = 이름 · `tsSig`(글꼴 칸의 글꼴로)가 같고 **단위도 같음**(기존 `lineHeightPercent`가 줄의 150과 같고 · `letterSpacingPercent`가 줄과 같음 — 없으면 0). 줄 높이를 px로 둔 같은 이름 스타일은 같은 스타일이 아니다(꼬리로 피함 — 만들어도 그 스타일의 단위를 바꾸지 않게). 그런 줄은 원래 이름 그대로 두고 회색 태그 "있음"(`make.tagHas` · 툴팁 새 키 `tools.tsHasTip` "같은 이름 · 같은 값의 스타일이 이미 있어요 — 켜고 만들면 그 스타일을 갱신해요")을 달고 처음에는 끈다. 나머지 줄은 처음 켠다. 이름이 같고 값이 다른 기존 스타일은 꼬리로 피한다(`rampToSpecs` 그대로).
   - 줄의 스위치 · 고친 이름은 **기본 단계 줄 열쇠**(순번)로 든다 — 글꼴이 바뀌어 `tsSig`가 바뀌어도 풀리지 않는다.
   - 글꼴 칸을 바꾸면 값 요약 · "있음" 태그 · 겹침 판정만 다시 한다. 이름은 다시 짓지 않고 스위치도 건드리지 않는다.
-- **다시 짓는 때(T-P11):** 도구 목록에서 줄을 눌러 들어옴(=새로 들어옴)일 때만 줄을 새로 짓는다(글꼴 · 체크는 그대로). 탭 · 설정을 오갔다 돌아옴 · 창에 다시 들어옴 · 작업 직후 · 펼칠 때 · 유료가 됨(줄이 이미 있을 때)은 **목록만** 다시 받는다(줄 · 고친 이름 · 스위치 그대로, "있음" · 겹침 판정만 다시). [보기]로 왔는데 이미 이 화면을 기억하고 있으면 새로 들어온 것이 아니다.
-- **입력:** 글꼴 칸 `#tsFamily`(새 키 `tools.tsFamily` "글꼴" 라벨 · 처음 `Inter`(`DEFAULT_TS_FAMILY`) · 비우면 Inter로 본다) — 줄 크기 · 줄 높이 · 자간 · 글꼴 스타일은 고치지 않는다(T-D4). 체크 `#tsMakeVars`(새 키 `tools.tsVars` "글자 변수도 만들어 붙이기" · 옆 회색 새 키 `tools.tsVarsHint` "끄면 스타일에 값만 넣어요" · 라벨 툴팁 새 키 `tools.tsVarsTip` "켜면 글자 크기 · 줄 높이 · 자간 변수를 만들어 스타일에 붙여요. 글꼴 변수는 값이 같은 것이 있을 때만 붙여요") — 기본 끔. 둘 다 플러그인이 열려 있는 동안 기억한다.
+- **다시 짓는 때(T-P11):** "새로 들어옴" = 도구 탭이 기억한 화면이 텍스트 스타일이 **아닌** 채 이 화면으로 옴(도구 목록에서 줄을 누름 · 다른 화면을 기억한 채 [보기]로 옴). 새로 들어옴이거나 **줄이 아직 없으면**(첫 읽기 실패 · 잠금 안내로만 들어왔던 화면) 응답이 올 때 줄을 짓는다(글꼴 · 체크는 그대로). 그 밖(이미 이 화면을 기억한 채 탭 · 설정 · [보기]로 돌아옴 · 창에 다시 들어옴 · 작업 직후 · 펼칠 때 · 유료가 됨)은 **목록만** 다시 받는다(줄 · 고친 이름 · 스위치 그대로, "있음" · 겹침 판정만 다시).
+- **입력:** 글꼴 칸 `#tsFamily`(새 키 `tools.tsFamily` "글꼴" 라벨 · 처음 `Inter`(`DEFAULT_TS_FAMILY`) · 비우면 Inter로 본다) — 줄 크기 · 줄 높이 · 자간 · 글꼴 스타일은 고치지 않는다(T-D4). 체크 `#tsMakeVars`(새 키 `tools.tsVars` "글자 변수도 만들어 붙이기" · 옆 회색 새 키 `tools.tsVarsHint` "끄면 스타일에 값만 넣어요" · 라벨 툴팁 새 키 `tools.tsVarsTip` "켜면 글자 크기 변수를 만들어 스타일에 붙여요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 붙여요" — `pushAlias`는 % 줄 높이 · 자간 0에 변수를 만들지 않는다) — 기본 끔. 둘 다 플러그인이 열려 있는 동안 기억한다.
 - **줄 모양:** 만들기 화면 Text Style 탭 줄과 같다(같은 트리 그리기 `TreeItem` — 머리 없이 줄만, `treegrid` · 정지점 1개 · §2.7 키보드): "Aa" · 이름 칩(값 요약 `tsSummary`) · "있음" 태그 · 스위치. "{n}곳"(`mkTsPlaces`)은 없다(선택이 없어서).
-- **이름 고치기(D1):** 만들기 화면과 같다 — 더블클릭 · Enter · F2 → 그 자리 글자 칸, Enter · 칸 밖 = 저장, Esc = 칸만 닫음, 앞뒤 공백 지움, 빈 이름은 되돌림. 켠 줄끼리 이름이 같으면 `make.tsDup`, 켠 줄의 이름이 값이 다른 기존 스타일 이름과 같으면 `make.tsExists` — 그 줄 칩에 `.dup`(주황) · 툴팁, 실행 버튼 전제 잠금. 끈 줄은 판정하지 않는다.
-- **아래 고정 줄:** [텍스트 스타일 {k}개 만들기](`btnTsMake` · 새 키 `tools.tsMake`, k = 켠 줄 수). 전제 잠금 사유 순서: 읽는 중(새 키 `tools.tsReading` "스타일을 읽는 중…") → 첫 읽기 실패(`tools.tsReadFail`) → 켠 줄 0(새 키 `tools.tsNeedOn` "만들 스타일을 켜 주세요") → `make.tsDup` → `make.tsExists`. 쓰기 대기 잠금이 먼저 보인다(`applyLock`).
+- **이름 고치기(D1):** 만들기 화면과 같다 — 더블클릭 · Enter · F2 → 그 자리 글자 칸, Enter · 칸 밖 = 저장, Esc = 칸만 닫음, 앞뒤 공백 지움, 빈 이름은 되돌림. 켠 줄끼리 이름이 같으면 `make.tsDup`, 켠 줄의 이름이 "같은 스타일"이 아닌 기존 스타일 이름과 같으면 `make.tsExists` — 그 줄 칩에 `.dup`(주황) · 툴팁, 실행 버튼 전제 잠금. 끈 줄은 판정하지 않는다.
+- **아래 고정 줄:** (`btnTsMake`는 `PAID_FIELDS`에 넣지 않는다 — 무료면 화면이 잠금 안내라 보이지 않는다. `btnGenDark`는 지금처럼 `refreshDarkPrereq`가 유료 · 전제를 건다.) [텍스트 스타일 {k}개 만들기](`btnTsMake` · 새 키 `tools.tsMake`, k = 켠 줄 수). 전제 잠금 사유 순서: 읽는 중(새 키 `tools.tsReading` "스타일을 읽는 중…") → 첫 읽기 실패(새 키 `tools.tsReadFail`) → 켠 줄 0(새 키 `tools.tsNeedOn` "만들 스타일을 켜 주세요") → `make.tsDup` → `make.tsExists`. 쓰기 대기 잠금이 먼저 보인다(`applyLock`).
 - **만들기:** 누를 때 이름 칸이 열려 있으면 먼저 저장하고 잠금을 다시 본다. `CREATE_TEXT_STYLES{styles: 켠 줄, noVars?: true}`(체크를 껐으면 `noVars: true`, `applyTo` 없음) — OPS 이름 `op.textStyles`를 "텍스트 스타일 만들기"로 바꾸고(지금 "텍스트 스타일 등록"), **도착을 이 화면으로**(`goTs`). 만드는 동안 스위치 · 이름 고치기 잠금(`aria-disabled`), 글꼴 칸 `readOnly`, 체크 `disabled` — 끝나면(결과 · 오류 · 거절) 푼다.
 - **응답(`toolTakes`):**
-  - `TEXT_STYLES_EXISTING{reqId}`: 새로 들어옴이면 줄을 짓고, 아니면 판정만 다시. 다 그리면 포커스(아래).
-  - `ERROR{reqId: 읽기}`: 첫 읽기(줄이 없음)면 트리 자리에 빨강 띠 `tools.tsReadFail` "기존 스타일을 읽지 못했어요" + [다시 시도](같은 읽기 · 보내는 동안 "읽는 중"). 다시 받기면 줄 · 판정은 예전 목록 그대로, warning Toast `tools.tsRefreshFail` "기존 스타일을 다시 읽지 못했어요 · 이름 겹침은 예전 목록으로 봐요"(툴팁 원문) — 실행은 잠그지 않는다.
-  - `PREMIUM_REQUIRED{reqId}`(읽기 · 만들기): 잠금 안내로(T-P23 포커스 규칙). 만들기 거절이면 + `showPaidReason()`. 읽기 거절은 Toast 없이 화면만.
+  - `TEXT_STYLES_EXISTING{reqId}`: 새로 들어옴이거나 줄이 없으면 줄을 짓고, 아니면 판정만 다시. 다 그리면 포커스(아래).
+  - `ERROR{reqId: 읽기}`: 첫 읽기(줄이 없음)면 트리 자리에 빨강 띠(새 키) `tools.tsReadFail` "기존 스타일을 읽지 못했어요" + [다시 시도](같은 읽기 · 보내는 동안 "읽는 중"). 다시 받기면 줄 · 판정은 예전 목록 그대로, warning Toast 새 키 `tools.tsRefreshFail` "기존 스타일을 다시 읽지 못했어요 · 이름 겹침은 예전 목록으로 봐요"(툴팁 원문) — 실행은 잠그지 않는다.
+  - `PREMIUM_REQUIRED{reqId}`(읽기 · 만들기): `showPaidReason()`만(화면은 그대로 — ②). 만들기 거절이면 "만드는 중" 잠금을 푼다. 읽기 거절이면 "읽는 중"을 끝내고, 줄이 없으면 첫 읽기 실패 띠([다시 시도]), 줄이 있으면 예전 목록 그대로.
   - `TEXT_STYLES_RESULT{reqId}`: Toast 새 키 `tools.tsDone` "텍스트 스타일을 만들었어요 · 새로 {c}개 · 갱신 {u}개"(+ `bound > 0`이면 새 키 `tools.tsDoneBound` " · 변수 연결 {b}개") + `missing`이 있으면 `textStyle.missingN` " · 알림 {k}개"이고 warning, 아니면 success. 툴팁 = `missing`(한 줄에 하나) → 빈 줄 → `notes`(있는 묶음만). 줄은 그대로(T-D11) — 작업 직후 다시 읽기로 목록만 받아 "있음" 판정이 바뀐다.
   - `ERROR{reqId: 만들기}`: error Toast + `retryable`이면 [다시 시도](보낸 메시지 사본 · 새 `reqId` · 쓰기 잠금이면 사유 Toast).
   - 메인 처리기의 `TEXT_STYLES_RESULT` 갈래(`setTsStatus`)는 없앤다 — 남는 것은 만들기 화면 실행의 텍스트 스타일 단계(마법사 리스너)뿐. `OP_STATUS`의 `SCAN_TEXT_STYLES` · `NAME_TEXT_STYLES_BY_ROW` · `CREATE_TEXT_STYLES`(→ `tsStatus`)도 지운다.
@@ -2584,7 +2585,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - **플러그인 — `noVars`(T-D17):** `createSemanticTextStyles(specs, opts?: { noVars?: boolean })`. `noVars`면:
   - 변수를 만들지 않는다 — 역할 변수 이름 바꾸기(0단계 `renameTextRoleVars`) · 토큰 요청(`pushAlias`) · 앵커 별칭 만들기 · `createTokens` · `placeTextRoleVars`를 모두 건너뛴다.
   - 변수를 붙이지 않는다 — 글자 크기 · 줄 높이 · 자간 · 글꼴 변수 연결과 그 알림(`missVar` · `noteLhPct` · `noteLsPct`)이 없다. `bound`는 0.
-  - 변수를 떼지 않는다 — 이름이 같은 기존 스타일을 갱신할 때 **변수가 붙은 칸에는 값을 쓰지 않는다**(값을 쓰면 연결이 풀린다 — 지금 함수 주석 "나중에 대입하면 바인딩이 풀린다"). 글꼴 변수가 붙어 있으면 `fontName`도 쓰지 않는다. 도구에서 이 길로 오는 줄은 "있음"(이름 · 값이 같음)뿐이라 바뀌는 값이 없다.
+  - 변수를 떼지 않는다 — 이름이 같은 기존 스타일을 갱신할 때 **변수가 붙은 칸에는 값을 쓰지 않는다**(값을 쓰면 연결이 풀린다 — 지금 함수 주석 "나중에 대입하면 바인딩이 풀린다"). 글꼴 쪽 변수(`fontFamily` · `fontStyle` · `fontWeight`) 가운데 하나라도 붙어 있으면 `fontName`도 쓰지 않는다. 도구에서 이 길로 오는 줄은 "있음"(이름 · 값이 같음)뿐이라 바뀌는 값이 없다.
   - 스타일 만들기 · 이름 · 값 쓰기 · 글꼴 불러오기 · 소수 크기 건너뜀 · 오류 한 줄 건너뜀은 그대로.
   - `code.ts` `CREATE_TEXT_STYLES`는 `msg.noVars`를 넘긴다. 만들기 화면 실행은 보내지 않아 지금 동작 그대로다. `src/shared/messages.ts`: `CREATE_TEXT_STYLES`에 `noVars?: boolean`, 새 `READ_TEXT_STYLES{reqId?}` · `TEXT_STYLES_EXISTING{reqId?, existing}`.
 
@@ -2598,15 +2599,15 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
   - **⚙ 격자 기본값 칸**(`#grid` · `settings.grid` · 툴팁 `settings.gridTip`)을 없앤다 — 격자를 쓰는 곳이 토큰 카드뿐이다. 플러그인 저장값(`SETTINGS.grid`)은 그대로 두고, UI는 `SET_SETTINGS`에 마지막으로 받은 `grid`를 그대로 실어 보낸다(저장값을 지우지 않게).
   - `goToCreate` · `[data-goto="create"]` 리스너 · `prereq.gotoCreate` 키를 없앤다(남는 사용처가 없다 — 다크 전제 링크는 ③-a에서 바뀜).
   - 테마 카드 `#darkCard` 껍데기(제목 · `darkLock` · [다음 →] · `#darkStatus` — 안의 요소는 ③-a로 옮김).
-  - 타이포 카드 통째: [스캔](`btnScanText`) · [등록](`btnTextStyles`) · "레이어에 바로 연결"(`tsLinkNow`) · [왼쪽 글자로 이름 채우기](`btnTsRowLabels`) · `#tsList` · `#tsStatus` · `tsLock`과 그 코드(`textStyleEditRow` · `readTextStyleRows` · `renderTextStyles` · `setTsStatus` · `tsSpecs` 등 타이포 카드 상태 · 메인 `TEXT_STYLE_CANDIDATES`의 타이포 카드 갈래 — 만들기 화면 `makeTakes` 갈래는 그대로). `PAID_FIELDS`에서 `btnScanText` · `btnTextStyles`, `updateGates`의 `darkLock` · `tsLock`.
+  - 타이포 카드 통째: [스캔](`btnScanText`) · [등록](`btnTextStyles`) · "레이어에 바로 연결"(`tsLinkNow`) · [왼쪽 글자로 이름 채우기](`btnTsRowLabels`) · `#tsList` · `#tsStatus` · `tsLock`과 그 코드(`textStyleEditRow` · `readTextStyleRows` · `renderTextStyles` · `setTsStatus` · `tsSpecs` 등 타이포 카드 상태(만들기 화면 · 도구가 함께 쓰는 `tsSummary` · `DEFAULT_TS_FAMILY`는 남김) · 메인 `TEXT_STYLE_CANDIDATES`의 타이포 카드 갈래 — 만들기 화면 `makeTakes` 갈래는 그대로). `PAID_FIELDS`에서 `btnScanText` · `btnTextStyles`, `updateGates`의 `darkLock` · `tsLock`.
   - 플러그인 `NAME_TEXT_STYLES_BY_ROW`(보내는 곳이 없어짐) · `lastTextSamples`(그것만 씀). `SCAN_TEXT_STYLES`는 이제 만들기 화면만 보내지만 `make` 필드는 그대로 둔다(S-6c2에서 본다).
-- OPS 도착: `GENERATE_DARK_MODE` → `goDark`, `CREATE_TEXT_STYLES` → `goTs`, `SCAN_TEXT_STYLES`(만들기 화면 큰 선택 [읽기]) → 만들기 화면(`showMakeScreen` — 선택이 없으면 그 함수의 안내 그대로)으로 바꾼다(타이포 단계가 없어지므로 이 PR에서). `CREATE_TOKENS` · `CREATE_SEMANTICS`의 도착은 `showPick('token')` → `showPick('color')`(값을 직접 고르기 첫 카드 — 보내는 곳이 색 카드 · 만들기 카드라 S-6c2에서 다시 정함). `EXTRACT`는 S-6c2.
+- OPS 도착: `GENERATE_DARK_MODE` → `goDark`, `CREATE_TEXT_STYLES` → `goTs`, OPS `SCAN_TEXT_STYLES` 항목은 지운다(OPS로 보내던 곳이 타이포 [스캔]뿐 — 만들기 화면 `readMake`는 늘 조용히 보낸다. [읽기]를 OPS 작업으로 만드는 일은 S-6c2이고, 그때 항목 · 이름을 다시 정한다. 키 `op.textScan`은 쓰는 곳이 없어지므로 지운다 — `verify:i18n`이 미참조 키를 막음). `CREATE_TOKENS` · `CREATE_SEMANTICS`의 도착은 `showPick('token')` → `showPick('color')`(값을 직접 고르기 첫 카드 — 보내는 곳이 색 카드 · 만들기 카드라 S-6c2에서 다시 정함). `EXTRACT`는 S-6c2.
 - i18n: 화면에서 쓰지 않게 된 키는 지운다(`tools.tempNote` · 타이포 카드 전용 `textStyle.*` · `dark.title` 등 — 구현 때 `verify:i18n`으로 확인). `textStyle.missingN` · `make.ts*`는 남는다.
 
 **받아들인 것**
 
 - 다크 화면은 상태 줄이 없어, 만든 결과는 Toast가 사라지면 다시 볼 수 없다(T-D10 — 알림 띠 수는 작업 직후 준비 상태로 바뀐다).
-- 텍스트 스타일 도구는 줄마다 값을 고치지 못한다(T-D4). 체크를 켜면 지금 만들기 화면처럼 변수를 모두 만든다 — 줄 높이 150%는 %라 변수를 만들지 않는다(지금 규칙, `notes`는 툴팁으로).
+- 텍스트 스타일 도구는 줄마다 값을 고치지 못한다(T-D4). 체크를 켜도 기본 단계에는 글자 크기 변수만 생긴다 — 줄 높이 150%는 %라, 자간은 0이라 변수를 만들지 않는다(지금 규칙, 줄 높이 % 알림 `notes`는 툴팁으로).
 - 값을 직접 고르기는 S-6c2까지 색 카드 하나만 남는다(레일 없음). 선택에서 간격 · 크기 숫자 변수를 미리 보고 고르는 일은 만들기 화면 Global 탭으로만 한다 — 격자 스냅(13 → 12 등)은 없어진다(Q3-1).
 
 ### 4.11 도구 탭 (2026-11-11 · 12 · 16 사용자 결정 D · Q2-1 · Q3-1 · Q4 · E1 · D1 · T-D1–T-D8)
@@ -4091,5 +4092,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 텍스트 스타일 화면 — `READ_TEXT_STYLES` · `TEXT_STYLES_EXISTING` · 줄 짓기(T-P20 "있음" 끔) · 다시 짓는 때(T-P11) · 글꼴 · 체크(기본 끔) 기억 · 트리 줄 · 이름 고치기 · 잠금 순서 · 만드는 중 잠금 · 결과 Toast(`tools.tsDone`) · OPS 이름 "텍스트 스타일 만들기" · 도착 `goTs`
 - [ ] 플러그인 `createSemanticTextStyles(specs, {noVars})` — 변수 만들지 · 붙이지 · 떼지 않음 · `CREATE_TEXT_STYLES{noVars}` · 메시지 타입 · 단위 검사
 - [ ] 토큰 단계 삭제(T-D18) — 레일 · `#createCard` · 격자 정리 코드 · ⚙ 격자 칸(저장값은 유지) · `goToCreate` · `CREATE_TOKENS` · `CREATE_SEMANTICS` 도착 → 색 · 숨긴 Semantic 카드는 남김
-- [ ] 걷어냄 — `tools.tempNote` · `pickFrom 'tools'` · `pickTool` · 테마 · 타이포 단계(칩 · 카드 · `MAKE_STEPS` · 토큰 [다음 →]) · 타이포 카드 코드 · `NAME_TEXT_STYLES_BY_ROW` · `lastTextSamples` · 메인 `DARK_MODE_RESULT` · `TEXT_STYLES_RESULT` 갈래 · `OP_STATUS` 셋 · OPS `SCAN_TEXT_STYLES` 도착 → 만들기 화면 · 안 쓰는 i18n 키
+- [ ] 걷어냄 — `tools.tempNote` · `pickFrom 'tools'` · `pickTool` · 테마 · 타이포 단계(칩 · 카드 · `MAKE_STEPS` · 토큰 [다음 →]) · 타이포 카드 코드 · `NAME_TEXT_STYLES_BY_ROW` · `lastTextSamples` · 메인 `DARK_MODE_RESULT` · `TEXT_STYLES_RESULT` 갈래 · `OP_STATUS` 넷 · OPS `SCAN_TEXT_STYLES` 항목 지움 · 안 쓰는 i18n 키
 - [ ] 깨지는 verify 고침 · 새 verify(두 화면 · 잠금 안내 · Toast · 미룸 · 다시 짓기) · design-system 행 · 4검사 · `dist/` · 실기 확인
