@@ -2045,10 +2045,11 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 #### 변수 탭 머리 줄 — S-4 (2026-12-01 사용자 결정 SC-D59 · SC-D60 — B.57. V-F2의 머리 줄 글 가운데 이 블록과 다른 것은 S-4 전까지의 지금 코드)
 
 - **머리 줄(S-4 뒤):** [🔍 변수 검색](남는 폭) · [✕] · **[안 쓰는 변수 찾기](`#btnVarUnused`)** · [⋯]. 새 단추는 [⋯] 바로 앞이다.
-- **새 단추 모양:** [⋯](`#btnVarMore`)와 같은 아이콘 단추(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 글자 라벨은 없다. 툴팁 · 접근성 이름은 "안 쓰는 변수 찾기"(새 키 `unused.iconTip` — 메뉴 글 `unused.menu`의 "…"를 뺀 것). 아이콘은 정밀 시안에서 고른다(후보: Lucide `list-x` · `search-x` · `eraser` — `scripts/gen-icons.mjs`로 하나만 더한다).
+- **새 단추 모양:** [⋯](`#btnVarMore`)와 같은 아이콘 단추(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 글자 라벨은 없다. 툴팁 · 접근성 이름은 "안 쓰는 변수 찾기"(이미 있는 키 `unused.title`을 쓴다 — 새 키 없음). 아이콘은 정밀 시안에서 고른다(후보: Lucide `list-x` · `search-x` · `eraser` — `scripts/gen-icons.mjs`로 하나만 더한다).
 - **누르면:** 지금 메뉴 항목과 같다 — `openUnused(단추)`로 "안 쓰는 변수 찾기" 팝업을 연다(팝업 · 읽기 · 지우기는 `docs/unused-vars.md` 그대로, 닫히면 포커스는 이 단추로). 처음 스위치가 모두 꺼져 있는 것도 그대로다(2026-12-01 사용자 확인 — "모두 켜기" 뒤 [선택한 {k}개 지우기]).
-- **잠금:** 지금 메뉴 항목의 조건 그대로 — 로컬 변수 0개(`!vmVars.length`)이거나 쓰기 잠금(`writeLockReason()`)이면 `aria-disabled="true"`(포커스는 받는다). 잠긴 동안 툴팁은 이름 대신 이유다: 변수 0개면 `unused.noVars` "로컬 변수가 없어요", 쓰기 잠금이면 `writeLockReason()`의 글. 잠긴 단추를 누르면 그 이유를 warning Toast로 알린다(다른 잠긴 단추와 같은 길 — `setLock` · `onLockedActivate`). 잠금은 변수 목록을 다시 그릴 때와 쓰기 잠금이 바뀔 때 다시 판정한다.
-- **[⋯] 메뉴:** 항목은 "코드로 내보내기…" 하나다(SC-D60 — 7-4의 "내보내기 아이콘을 머리 줄에"를 뒤집음). "안 쓰는 변수 찾기…" 항목과 그 위 구분선을 뺀다. 메뉴 글 키 `unused.menu`는 쓰는 곳이 없어지면 지운다.
+- **잠금:** 쓰기 잠금(`writeLockReason()`)일 때만 잠근다 — 다른 쓰기 단추와 같은 길로, `WAIT_LINK_IDS`에 `btnVarUnused`를 더해 `setWait`로 건다. 잠긴 동안 `aria-disabled="true"`(포커스는 받는다), 툴팁은 "안 쓰는 변수 찾기 · {이유}"(이름 뒤에 이유를 붙임 — `setWait` 그대로), 접근성 이름은 그대로. 잠긴 단추를 누르면 그 이유를 warning Toast로 알린다(`onLockedActivate`). 다시 판정은 `renderWaitLocks`가 한다(따로 만들지 않는다). **로컬 변수 0개 잠금은 두지 않는다** — 0개면 변수 탭이 빈 상태라 머리 줄(`#listHead`)이 보이지 않는다(§4.6 빈 상태). 지금 메뉴 항목의 `unused.noVars` 갈래는 볼 수 없는 가지였으므로 키와 함께 지운다.
+- **[⋯] 메뉴:** 항목은 "코드로 내보내기…" 하나다(SC-D60 — 7-4의 "내보내기 아이콘을 머리 줄에"를 뒤집음). "안 쓰는 변수 찾기…" 항목과 그 위 구분선을 뺀다. 메뉴 글 키 `unused.menu`도 지운다(쓰는 곳이 그 항목뿐).
+- **포커스 순서:** 머리 줄은 검색 · [✕](보일 때) · [안 쓰는 변수 찾기] · [⋯].
 - 검색 칸은 단추 하나(폭 24 + 사이 간격)만큼 좁아진다. 주의 띠 글 "다른 파일에서 쓰는 변수는 확인하지 못해요"는 그대로 둔다(2026-12-01 사용자 결정).
 - **하지 않는 것(SC-D61):** 선택 탭에서 쓰는 변수를 눌러 변수 탭 그 줄로 가는 길 · "선택에 쓰인 것만" 토글은 만들지 않는다.
 
@@ -2106,13 +2107,16 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 
 클릭 연결은 **지정**이다 — 같은 값인지 보지 않고 붙이므로 화면의 색 · 숫자가 바뀔 수 있다. 바뀌었을 때만 결과 문장에 그 사실을 덧붙인다.
 
-- **판정(레이어 · 속성마다):** 붙이기 직전 그 자리의 값과, 붙인 뒤 그 자리의 값(그 레이어에서 그 변수가 풀리는 값 — `applyVar.ts` `valueFor`)을 "같은 값" 규칙(§2.9 S2-P2 — `sameValue.ts` `valueKeyOf`: 색은 hex + 투명도 소수 둘째 자리, 숫자는 소수 둘째 자리 반올림, 글꼴은 글자 그대로)으로 견준다. 다르면 그 자리는 "바뀜"이다.
+- **판정(레이어 · 속성마다):** 붙이기 직전 그 자리의 값(전 값)과 붙인 뒤 그 자리의 값(뒤 값)을 "같은 값" 규칙(§2.9 S2-P2 — `sameValue.ts` `valueKeyOf`: 색은 hex + 투명도 소수 둘째 자리, 숫자는 소수 둘째 자리 반올림, 글꼴은 글자 그대로)으로 견준다. 다르면 그 자리는 "바뀜"이다.
+  - **전 값**은 `run` 전에 읽는다(`Prop`에 읽기 함수를 더한다). 색: 칠하기 · 선은 붙일 단색 페인트의 `color` + `paint.opacity`, 그림자는 `effect.color`(a 포함). 스타일이 붙어 있던 자리도 떼기 전 `fills` · `strokes` · `effects`에서 읽는다.
+  - **뒤 값:** 색 · 글꼴 이름은 그 레이어에서 그 변수가 풀리는 값(`applyVar.ts` `valueFor` — 레이어의 모드로 풀므로 부르는 시점은 상관없다). **숫자 필드는 붙인 직후 그 필드를 다시 읽은 값**이다(변수 값이 아니라 — 투명도의 0–1 / % 같은 단위 해석을 Figma에 맡긴다). 다시 읽지 못할 때만 `valueFor`.
   - 한 번에 여러 필드를 붙이는 속성(안쪽 여백 4방향 · 모서리 4곳 · 가로 세로)은 필드 하나라도 다르면 바뀜.
-  - 붙일 단색이 없어 새로 만든 채움 · 선 색(§4.7 "색 세부" — 보이는 페인트가 없던 자리), 글자 구간마다 달랐던 값(`figma.mixed`)을 하나로 맞춘 자리는 **늘 바뀜**이다.
-  - 전 값을 읽지 못했거나 변수 값을 풀지 못한 자리(`valueFor`가 `undefined`)는 바뀜으로 세지 않는다(모르면 말하지 않는다).
+  - **늘 바뀜:** 붙일 단색이 없어 새로 만든 채움 · 선 색(§4.7 "색 세부" — 보이는 **단색**이 없던 자리. 그라디언트 · 이미지만 있던 자리 포함) · 전 값이 `figma.mixed`인 자리(글자 구간마다 다른 값 · 변마다 다른 선 두께) · 줄 높이 · 자간의 전 값 단위가 px가 아닌 자리(AUTO · % — 붙이면 px 값이 된다. `bind.ts` `textValueEqual`과 같은 기준: 단위가 px일 때만 값으로 견준다).
+  - 전 값을 읽지 못했거나 변수 값을 풀지 못한 자리(`valueFor`가 `undefined`)는 바뀜으로 세지 않는다(모르면 말하지 않는다 — `figma.mixed`는 위 줄).
   - 그 자리에 이미 다른 변수가 붙어 있었는지는 보지 않는다 — 값만 본다. 같은 값의 다른 변수로 바꾼 것은 바뀜이 아니다.
   - Global을 직접 붙였는지도 보지 않는다(SC-D62 — 무료는 늘 Global이라 매번 뜨게 됨).
-- **메시지:** `VARIABLE_APPLIED`에 `changed: number`(값이 바뀐 **레이어** 수 — `applied` 가운데)를 더한다. `ApplyVarResult`에도 같은 필드.
+  - **값은 같고 동작만 바뀌는 경우는 말하지 않는다(받아들임):** 공간 분배(Space between) 레이어에 간격 변수를 붙여 정렬이 바뀌는 것 · 크기의 HUG / FILL이 FIXED가 되는 것(§4.7 숫자 세부).
+- **메시지:** `VARIABLE_APPLIED`에 `changed?: number`(값이 바뀐 **레이어** 수 — `applied` 가운데. 없으면 0으로 읽는다)를 더한다. `ApplyVarResult`에는 `changed: number`. 색 / 그 밖은 UI가 가른다 — 보낼 때 `applyVarReq`와 함께 그 변수의 `varKind`를 기억해 둔다(이름으로 다시 찾지 않는다 — 컬렉션 사이 같은 이름).
 - **문장(Toast — §4.1b "결과 알림" 표 23번):** `apply.done` + (changed > 0이면 새 키) + `apply.skipped`(있으면) + `apply.undo`.
   - 색 변수(`varKind` = 색): 새 키 `apply.changedColor` " · 색이 바뀌었어요"
   - 그 밖: 새 키 `apply.changedValue` " · 값이 바뀌었어요"
@@ -3984,13 +3988,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.57 S-4 변수 탭 머리 줄 아이콘 · 지정 결과 문장 (2026-12-01 사용자 결정 SC-D59–SC-D62 · §4.6 "변수 탭 머리 줄 — S-4" · §4.7 "지정 결과 문장 — S-4")
 
-- [ ] 명세 코드 대조 검토 — 중대 0
+- [ ] 명세 코드 대조 검토 — 중대 0(1회차 중대 4 · 사소 9 · 정할 것 1 → 고침. 정할 것 "값은 같고 동작만 바뀜"은 말하지 않음으로 Claude가 정함)
 - [ ] 정밀 시안 확인(머리 줄 — 아이콘 후보 · 잠긴 모습 · [⋯] 메뉴 한 줄, Toast 두 문장)
-- [ ] `ui.html` `#btnVarUnused`(아이콘 단추 · 툴팁 `unused.iconTip`) · `gen-icons.mjs`에 아이콘 하나 · design-system §6.6 아이콘 수
-- [ ] `ui.ts` — 단추 누름 `openUnused` · 잠금(변수 0개 · 쓰기 잠금, 툴팁 = 이유) · `openMoreMenu` 항목 하나 · `unused.menu` 정리
+- [ ] `ui.html` `#btnVarUnused`(아이콘 단추 · 툴팁 `unused.title`) · `gen-icons.mjs`에 아이콘 하나(후보가 `lucide-static`에 있는지 확인) · design-system §6.6 아이콘 수(지금 글 24는 낡음 — 실제 34 → 35)
+- [ ] `ui.ts` — 단추 누름 `openUnused` · 쓰기 잠금(`WAIT_LINK_IDS` · `setWait` — 툴팁 "이름 · 이유") · `openMoreMenu` 항목 하나 · `unused.menu` · `unused.noVars` 키 지움
 - [ ] `applyVar.ts` — 자리마다 전 값 · 뒤 값 견줌 → `ApplyVarResult.changed` · `messages.ts` `VARIABLE_APPLIED.changed` · `code.ts` 전달
-- [ ] `ui.ts` `onVariableApplied` — `apply.changedColor` · `apply.changedValue` · `i18n.ts` 새 키 셋(한 · 영)
+- [ ] `ui.ts` `onVariableApplied` — `apply.changedColor` · `apply.changedValue`(새 키 둘) · 보낼 때 `varKind` 기억
 - [ ] 테스트: 같은 값 변수 → changed 0 · 다른 색 → changed n · 여백 4방향 가운데 하나만 다름 → 바뀜 · 단색이 없어 새로 만든 채움 → 바뀜 · 값을 못 푼 변수 → 0 · `target` 길 · 문장 조합(바뀜 + 건너뜀)
-- [ ] verify: 머리 줄 단추(누름 → 팝업 · 잠금 툴팁 · 잠긴 누름 Toast) · [⋯] 메뉴 항목 1개 · Toast 두 문장
-- [ ] 문서: `docs/unused-vars.md` §0 · §1 "들어가는 곳"을 머리 줄 단추로 · `docs/invariants.md` §5 "Global이거나"를 SC-D62대로 · README 변수 탭 · §4.1b 표 23번 · ROADMAP
-- [ ] 4검사 · `dist/` · 스크린샷 시안 대조 · 실기 확인(사용자)
+- [ ] 테스트 고침: `test/figma.test.mjs`의 `deepEqual(r, { applied, skipped, skipReasons })` 13곳에 `changed` · 선 두께 `mixed` → 바뀜 · 줄 높이 AUTO / % → 바뀜 · 투명도는 다시 읽은 값으로
+- [ ] verify: 머리 줄 단추(누름 → 팝업 · 쓰기 잠금 툴팁 · 잠긴 누름 Toast) · [⋯] 메뉴 항목 1개(328–330 "⋯ 메뉴 2개" 고침) · 블록 27의 들어가는 길을 `#btnVarUnused`로 · 작은 아이콘 단추 목록(782)에 더함 · Toast 두 문장
+- [ ] 문서: `docs/unused-vars.md` §0 · §1 "들어가는 곳"을 머리 줄 단추로(0개 잠금 문장 뺌) · `docs/invariants.md` §5 "Global이거나"를 SC-D62대로 · 예 글 "바뀌었어요"로 · README 변수 탭 · §4.1b 표 23번 · ia-v4의 낡는 글(§4.6 포커스 순서 · "머리 줄 아이콘 단추는 [⋯] 하나" · §6 표 · §4.9 "⋯ › 안 쓰는 변수 찾기" · V-F1 [⋯] 메뉴 글) · ROADMAP
+- [ ] 4검사 · `dist/` · 스크린샷 시안 대조 · 실기 확인(사용자 — 투명도 변수를 한 번 붙여 문장이 맞는지 포함)
