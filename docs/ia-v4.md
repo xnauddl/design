@@ -3819,4 +3819,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] (2회차 사소 — 구현 때) `bindTsOnly`(3711 — prereq만)를 `localZero`(9253 — `vmTableKnown ? vmVars.length === 0 : prereq`)와 같은 공용 판정으로 맞춘다(두 응답 도착 순서에 따른 일시적 엇갈림 — 카드 1 [보기] → 텍스트 스타일만 모습 연결 화면 — 을 없앰)
 - [x] (2회차 사소 — 구현 때, 그대로 둠) 이미 읽는 곳이 없는 `reason.no-match` · `reason.already-bound` · `reason.changed` · `reason.error`는 SK-D1 범위 밖 — 지우지 않고 그대로 둔다(동적 키, 다른 PR에서 정리)
 - [x] 4검사(tsc · npm test 741 · i18n · verify-bind-flow 908) · `dist/` · 스크린샷 대조(건너뛴 곳 모습 · 그대로 둬도 되는 곳만 → 모두 연결된 모습)
-- [ ] 실기 확인(사용자)
+- [x] 실기 확인(사용자 2026-12-01 "병합해")
