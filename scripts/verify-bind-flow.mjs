@@ -617,19 +617,13 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.close();
 }
 
-/* 7 — '다음 →'은 툴바 오른쪽 끝(만들기 › 색) */
+/* 7 — 값을 직접 고르기 › 색 카드에 '다음 →' 없음(S-6c1 — 단계 줄 걷어냄) · 가로 스크롤 없음 */
 {
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
   await goSub(p, 'pick');
-  const r = await p.evaluate(() => {
-    const card = document.getElementById('colorCard');
-    const bar = card.querySelector('.toolbar').getBoundingClientRect();
-    const next = card.querySelector('.btn-next').getBoundingClientRect();
-    return { gap: Math.round(bar.right - next.right) };
-  });
-  check('7 ‘다음 →’ 오른쪽 끝(만들기 › 색)', r.gap <= 2, `오른쪽 여백 ${r.gap}px`);
+  check('7 색 카드에 ‘다음 →’(.btn-next) 없음(S-6c1)', (await visible(p, '#colorCard')) && (await p.$$('#colorCard .btn-next')).length === 0);
   check('7 가로 스크롤 없음', !(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
   await p.close();
 }
@@ -668,10 +662,9 @@ const reenter = (p) => p.evaluate(() => {
   check('10 탭 전환 시 크기 요청 0회', (await count(p, 'SET_UI_SIZE')) === 0);
   // 하위 화면·단계 기억(§2.6)
   await goSub(p, 'pick');
-  await p.click('#makeRail [data-make-step="theme"]');
   await p.click('#tabbtn-variables');
   await p.click('#tabbtn-select');
-  check('10 하위 화면 기억(선택 탭 › 값을 직접 고르기 › 테마)', (await visible(p, '#varMake')) && (await visible(p, '#darkCard')));
+  check('10 하위 화면 기억(선택 탭 › 값을 직접 고르기)', (await visible(p, '#varMake')) && (await visible(p, '#colorCard')));
   await p.click('#btnSubBack');
   check('10 값을 직접 고르기 ← → 변수 만들기 화면', (await visible(p, '#makeScreen')) && !(await visible(p, '#varMake')));
   await p.click('#btnSubBack');
@@ -758,24 +751,25 @@ const reenter = (p) => p.evaluate(() => {
   await p.close();
 }
 {
-  // 잠금(§2.3): 포커스 가능, 누르면 공통 상태 줄에 사유 + [라이선스 →]
+  // 잠금(§2.3): 무료면 도구 탭 다크 화면 몸통 대신 잠금 안내(S-6c1 ②) · 유료 거절 Toast에 사유 + [라이선스 →]
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
-  await goSub(p, 'pick');
-  // 무료 규칙 PR 뒤 [색 변수 만들기] · 브랜드 팔레트는 무료(F8 · ia-v4 §4.3a) — 유료 잠금의 예는 타이포 [스캔]
-  await p.click('#makeRail [data-make-step="type"]');
+  // 무료 규칙 PR 뒤 [색 변수 만들기] · 브랜드 팔레트는 무료(F8 · ia-v4 §4.3a) — 유료 잠금의 예는 도구 탭 다크 모드(S-6c1)
+  await p.click('#tabbtn-tools');
+  await p.click('#toolList [data-tool="dark"]');
   await p.waitForTimeout(30);
-  await p.focus('#btnScanText');
-  check('10 잠긴 버튼은 포커스 가능', (await p.evaluate(() => document.activeElement?.id)) === 'btnScanText');
-  check('10 잠긴 버튼은 aria-disabled', (await p.getAttribute('#btnScanText', 'aria-disabled')) === 'true');
-  await p.click('#btnScanText', { force: true });
-  check('10 누르면 공통 상태 줄에 유료 사유', (await toastText(p)).includes('유료 기능이에요') && (await toastAct(p)) === '라이선스 →');
-  check('10 잠긴 버튼은 동작하지 않음', (await count(p, 'SCAN_TEXT_STYLES')) === 0);
+  check('10 무료 다크 화면 — 잠금 안내 #toolLock · 몸통 숨김 · 읽기 안 보냄', (await visible(p, '#toolLock')) && !(await visible(p, '#toolDark')) && (await count(p, 'READ_DARK_LIST')) === 0);
+  check('10 잠금 안내의 [라이선스 →]에 포커스', (await p.evaluate(() => document.activeElement?.id)) === 'btnToolLicense');
+  await recv(p, { type: 'PREMIUM_REQUIRED' }); // 유료 거절(번호 없음) — 공통 Toast
+  check('10 유료 거절 → Toast에 유료 사유 + [라이선스 →]', (await toastText(p)).includes('유료 기능이에요') && (await toastAct(p)) === '라이선스 →');
   await p.keyboard.press('Tab'); // 포커스 이동은 메시지를 지우지 않는다
   check('10 포커스 이동은 상태 줄 메시지를 지우지 않음', await toastActShown(p));
   await p.click('#toastHost .ds-toast__action');
   check('10 [라이선스 →] → 설정 › 키 입력칸 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
+  await p.keyboard.press('Escape');
+  await p.click('#btnToolLicense');
+  check('10 잠금 안내 [라이선스 →] → 설정 › 키 입력칸 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
   // 24×24
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
@@ -2018,22 +2012,16 @@ async function saveAndGet(p) {
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await goSub(p, 'pick'); // V-F2 뒤 변수 탭 ＋ 입구 없음(VF-D18) — 값을 직접 고르기 › 타이포로
-  await p.click('#makeRail [data-make-step="type"]');
+  // S-6c1 뒤 타이포 단계는 걷어냄 — 도구 탭 › 텍스트 스타일 트리에서 본다
+  await p.click('#tabbtn-tools');
+  await p.click('#toolList [data-tool="ts"]');
   await p.waitForTimeout(40);
-  const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
-  await recv(p, { type: 'TEXT_STYLE_CANDIDATES', ...(sc?.reqId != null ? { reqId: sc.reqId } : {}), warnings: [], existing: [], styles: [
-    { name: 'heading/large', fontSize: 28, lineHeight: 36, letterSpacing: 0, family: 'Inter', style: 'Bold', count: 2, nodeIds: ['t1'] },
-    { name: 'body/medium-14', fontSize: 14, lineHeight: 20, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 3, nodeIds: ['t2'] },
-    { name: 'body/small-13_5', fontSize: 13.5, lineHeight: 20, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 0 },
-  ] });
+  const rd = (await sent(p, 'READ_TEXT_STYLES')).at(-1);
+  await recv(p, { type: 'TEXT_STYLES_EXISTING', reqId: rd?.reqId, existing: [] });
   await p.waitForTimeout(60);
-  const cards = await p.$$eval('#tsList .r-card', (e) => e.map((c) => { const cs = getComputedStyle(c); return { r: cs.borderTopLeftRadius, bt: cs.borderTopWidth, bb: cs.borderBottomWidth }; }));
-  check('19 타이포 목록 — 카드 안 카드 아님(둥근 모서리 0 · 위 테두리 0 · 아래 구분선)', cards.length === 3 && cards.every((c) => c.r === '0px' && c.bt === '0px' && c.bb !== '0px'), JSON.stringify(cards));
-  check('19 KRDS 크기 표시 없음 — #tsList .ts-off 0개 · .r-top.has-off 0개 · ×n 배지 없음', (await p.$$eval('#tsList .ts-off', (e) => e.length)) === 0 && (await p.$$eval('#tsList .r-top.has-off', (e) => e.length)) === 0 && (await p.$$eval('#tsList .r-badge', (e) => e.length)) === 0);
-  check('19 13.5 줄에도 [삭제]가 같은 줄 — 크기 칸 뒤 정렬 그대로', await p.$eval('#tsList .r-card:nth-child(3)', (c) => { const sz = c.querySelector('.ts-edit input[type="number"]')?.getBoundingClientRect(); const d = c.querySelector('.r-top .link')?.getBoundingClientRect(); const t = c.querySelector('.r-top .r-title')?.getBoundingClientRect(); return !!d && !!t && !!sz && Math.abs(t.top + t.height / 2 - (d.top + d.height / 2)) < 4 && d.left > sz.right; }));
-  check('19 상태 줄에 " · KRDS 밖" 꼬리 없음', !(await p.textContent('#tsStatus')).includes(' · KRDS 밖'), await p.textContent('#tsStatus'));
-  check('19 타이포 버튼 줄 — [이름 다시 짓기] 없음(S-1a · ia-v4 B.37) · [왼쪽 글자로 이름 채우기]는 그대로', (await p.$('#btnTsRename')) === null && (await visible(p, '#btnTsRowLabels')));
+  const tsTxt = await p.textContent('#tsTree');
+  check('19 텍스트 스타일 트리 — 줄 6개 · KRDS 크기 꼬리 없음(" · KRDS 밖" · .ts-off · ×n 배지 0)', (await p.$$eval('#tsTree .tr:not(.tr-head)', (e) => e.length)) === 6 && !tsTxt.includes('KRDS') && (await p.$$eval('#tsTree .ts-off, #tsTree .r-badge', (e) => e.length)) === 0, tsTxt);
+  check('19 [이름 다시 짓기] 없음(S-1a · ia-v4 B.37)', (await p.$('#btnTsRename')) === null);
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/krds-after.png` : '/dev/null' }).catch(() => {});
   await p.close();
 }
@@ -2215,16 +2203,7 @@ const primaries = (p) => p.evaluate(() => document.querySelectorAll('#selCards b
   await p.hover('#colorTable .r-card >> nth=0');
   check('22 목록 행 마우스 올림 띠 --surface-hover(색 목록)', (await p.$eval('#colorTable .r-card', (e) => getComputedStyle(e).backgroundColor)) === 'rgb(245, 245, 245)');
   await p.mouse.move(0, 0);
-  await p.click('[data-make-step="token"].step-chip');
-  await p.waitForTimeout(60);
-  await p.click('#btnCreate');
-  await p.waitForTimeout(80);
-  check('22 토큰 목록 — 행 ≥1', (await p.$$eval('#tokenList .r-card', (e) => e.length)) >= 1);
-  const trow = await rowShape(p, '#tokenList .r-card');
-  check('22 토큰 목록 행 = 아래 구분선 1px · 모서리 0 · 배경 투명 · 높이 30 · 안쪽 여백 2', trow.top === '0px' && trow.bottom === '1px' && trow.radius === '0px' && trow.bg === 'rgba(0, 0, 0, 0)' && trow.minH === '30px' && trow.pl === '2px', JSON.stringify(trow));
-  await p.hover('#tokenList .r-card >> nth=0');
-  check('22 목록 행 마우스 올림 띠 --surface-hover(토큰 목록)', (await p.$eval('#tokenList .r-card', (e) => getComputedStyle(e).backgroundColor)) === 'rgb(245, 245, 245)');
-  await p.mouse.move(0, 0);
+  // 토큰 단계 목록은 S-6c1에서 걷어냄 — 색 목록만 본다
   await p.close();
   // 오류 상자(실제 ERROR 흐름 — 이름 정리 [이름 바꾸기]) — 빨강 띠 · 테두리 0 · ⚠ 아이콘
   const q = await open(560, 'select');
@@ -2244,22 +2223,20 @@ const primaries = (p) => p.evaluate(() => document.querySelectorAll('#selCards b
   await q.waitForTimeout(40);
   const err = await q.$eval('#renameStatus .ux.danger', (e) => { const s = getComputedStyle(e); const b = getComputedStyle(e.querySelector('.ux-h'), '::before'); return { bw: s.borderTopWidth, ic: b.content, w: b.width, shown: e.getClientRects().length > 0 }; });
   check('22 오류 상자 = 빨강 띠(테두리 0) · 앞에 14px 아이콘(이름 정리 화면)', err.shown && err.bw === '0px' && !['none', 'normal'].includes(err.ic) && err.w === '14px', JSON.stringify(err));
-  // 안내 · 진행 띠, 색 · 토큰 목록 — 실제 클래스로 DOM을 채워 모양을 본다(데이터 흐름은 앞 검사들이 지킨다)
+  // 진행 띠, 색 목록 — 실제 클래스로 DOM을 채워 모양을 본다(데이터 흐름은 앞 검사들이 지킨다 · 토큰 목록 · 격자 띠는 S-6c1에서 걷어냄)
   await q.evaluate(() => {
     const row = (t) => `<div class="r-card"><div class="r-top no-check"><div class="r-main"><div class="r-title">${t}</div></div></div></div>`;
-    for (const id of ['colorTable', 'tokenList']) document.getElementById(id).innerHTML = row('a') + row('b');
+    for (const id of ['colorTable']) document.getElementById(id).innerHTML = row('a') + row('b');
     document.getElementById('applyProgress').style.display = '';
-    for (const id of ['tokenColorNote', 'numTidySummary']) document.getElementById(id).style.display = '';
   });
-  for (const id of ['colorTable', 'tokenList']) {
+  for (const id of ['colorTable']) {
     const r = await rowShape(q, `#${id} .r-card`);
     check(`22 #${id} 행 = 아래 구분선 · 모서리 0 · 배경 투명`, r.top === '0px' && r.bottom === '1px' && r.radius === '0px' && r.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(r));
   }
-  for (const s of ['#tokenColorNote', '#numTidySummary', '#applyProgress']) {
+  for (const s of ['#applyProgress']) {
     const b = await q.$eval(s, (e) => { const c = getComputedStyle(e); const target = e.id === 'applyProgress' ? e.querySelector('.row') : e; const bf = getComputedStyle(target, '::before'); return { bw: c.borderTopWidth, ic: bf.content, w: bf.width, anim: bf.animationName }; });
     check(`22 ${s} 띠 — 테두리 0 · 14px 아이콘${s === '#applyProgress' ? ' · 도는 고리' : ''}`, b.bw === '0px' && !['none', 'normal'].includes(b.ic) && b.w === '14px' && (s !== '#applyProgress' || b.anim !== 'none'), JSON.stringify(b));
   }
-  check('22 #tsList는 #139 행 크기 그대로(안쪽 여백 8px)', await q.evaluate(() => { const l = document.getElementById('tsList'); l.innerHTML = '<div class="r-card"><div class="r-top no-check"><div class="r-main"><div class="r-title">x</div></div></div></div>'; const s = getComputedStyle(l.firstElementChild); return s.paddingLeft === '8px' && s.minHeight !== '30px'; }));
   const bad = await nestedCards(q);
   check('22 카드 안 카드 0 — 이름 정리 화면(오류 상자)', bad.length === 0, bad.join(' · '));
   await q.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/s1b-rename-error.png` : '/dev/null', fullPage: true }).catch(() => {});
