@@ -1012,20 +1012,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     .dk-prereq { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
     .dk-cols { display: flex; align-items: flex-end; height: 28px; margin-top: var(--space-3); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
     .dk-cols[hidden], .dk-list[hidden], .dk-empty[hidden] { display: none; }
-    .dk-cols .c0 { flex: 1; min-width: 0; padding-left: 2px; }
+    .dk-cols .c0 { flex: 1; min-width: 0; padding-left: var(--space-0-5); }
     .dk-cols .cl, .dk-cols .cd { width: 128px; height: 28px; display: flex; align-items: center; padding: 0 var(--space-2); box-sizing: border-box; }
     .dk-cols .cd { background: var(--color-surface-inverse); color: var(--color-text-inverse); border-radius: var(--radius-small) var(--radius-small) 0 0; }
     .dk-cols .ct { width: 44px; }
     .dk-list { border-top: 1px solid var(--color-border-default); }
     .dk-row { display: flex; align-items: stretch; height: 32px; border-bottom: 1px solid var(--color-border-default); }
-    .dk-row .dk-nm { flex: 1; min-width: 0; display: flex; align-items: center; padding-left: 2px; font-size: var(--font-size-md); white-space: nowrap; overflow: hidden; }
+    .dk-row .dk-nm { flex: 1; min-width: 0; display: flex; align-items: center; padding-left: var(--space-0-5); font-size: var(--font-size-md); white-space: nowrap; overflow: hidden; }
     .dk-row .dk-nm > span { overflow: hidden; text-overflow: ellipsis; }
-    .dk-row .dk-l, .dk-row .dk-d { width: 128px; display: flex; align-items: center; gap: 6px; padding: 0 var(--space-2); box-sizing: border-box; font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; }
+    .dk-row .dk-l, .dk-row .dk-d { width: 128px; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); box-sizing: border-box; font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; }
     .dk-row .dk-d { background: var(--color-surface-inverse); color: var(--color-text-inverse); }
     .dk-row .dk-l > span, .dk-row .dk-d > span { overflow: hidden; text-overflow: ellipsis; }
-    .dk-row .dk-sw { flex: none; width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
-    .dk-row .dk-d .dk-sw { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
-    .dk-row .dk-d .dk-sw.none { background: none; box-shadow: none; border: 1px dashed currentColor; opacity: 0.6; box-sizing: border-box; }
+    .dk-row .dk-sw { flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: var(--radius-xs); border: 1px solid var(--swatch-outline); }
+    .dk-row .dk-d .dk-sw { border-color: var(--color-border-strong); }
+    .dk-row .dk-d .dk-sw.none { background: none; border: 1px dashed currentColor; opacity: 0.6; }
     .dk-row .dk-d .dk-muted { opacity: 0.6; }
     .dk-row .dk-tag { width: 44px; display: flex; align-items: center; justify-content: flex-end; }
     .dk-empty, .tl-reading { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-3) 0; }
@@ -1825,7 +1825,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         <input id="tsFamily" type="text" value="Inter" spellcheck="false" />
       </div>
       <div class="pal-in">
-        <label class="inline" data-i18n-title="tools.tsVarsTip" title="켜면 글자 크기 변수를 만들어 스타일에 붙여요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 붙여요"><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">글자 변수도 만들어 붙이기</span></label>
+        <label class="inline" data-i18n-title="tools.tsVarsTip" title="켜면 글자 크기 변수를 만들어 스타일에 연결해요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 연결해요"><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">글자 변수도 만들어 연결하기</span></label>
         <small class="ts-vars-hint" data-i18n="tools.tsVarsHint">끄면 스타일에 값만 넣어요</small>
       </div>
       <div class="tl-reading" id="tsReading" hidden data-i18n="tools.tsReading">스타일을 읽는 중…</div>
@@ -2273,9 +2273,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 텍스트 스타일 도구(§4.11a S-6c1 ③-b)
     "tools.tsHint": "\uAE30\uBCF8 \uAE00\uC790 \uB2E8\uACC4\uB97C \uB9CC\uB4E4\uC5B4\uC694 \xB7 \uC774\uB984\uC744 \uB354\uBE14\uD074\uB9AD\uD558\uBA74 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694",
     "tools.tsFamily": "\uAE00\uAF34",
-    "tools.tsVars": "\uAE00\uC790 \uBCC0\uC218\uB3C4 \uB9CC\uB4E4\uC5B4 \uBD99\uC774\uAE30",
+    "tools.tsVars": "\uAE00\uC790 \uBCC0\uC218\uB3C4 \uB9CC\uB4E4\uC5B4 \uC5F0\uACB0\uD558\uAE30",
     "tools.tsVarsHint": "\uB044\uBA74 \uC2A4\uD0C0\uC77C\uC5D0 \uAC12\uB9CC \uB123\uC5B4\uC694",
-    "tools.tsVarsTip": "\uCF1C\uBA74 \uAE00\uC790 \uD06C\uAE30 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4 \uC2A4\uD0C0\uC77C\uC5D0 \uBD99\uC5EC\uC694. \uAE30\uBCF8 \uB2E8\uACC4\uB294 \uC904 \uB192\uC774\uAC00 % \xB7 \uC790\uAC04\uC774 0\uC774\uB77C \uADF8 \uBCC0\uC218\uB294 \uB9CC\uB4E4\uC9C0 \uC54A\uACE0, \uAE00\uAF34 \uBCC0\uC218\uB294 \uAC12\uC774 \uAC19\uC740 \uAC83\uC774 \uC788\uC744 \uB54C\uB9CC \uBD99\uC5EC\uC694",
+    "tools.tsVarsTip": "\uCF1C\uBA74 \uAE00\uC790 \uD06C\uAE30 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4 \uC2A4\uD0C0\uC77C\uC5D0 \uC5F0\uACB0\uD574\uC694. \uAE30\uBCF8 \uB2E8\uACC4\uB294 \uC904 \uB192\uC774\uAC00 % \xB7 \uC790\uAC04\uC774 0\uC774\uB77C \uADF8 \uBCC0\uC218\uB294 \uB9CC\uB4E4\uC9C0 \uC54A\uACE0, \uAE00\uAF34 \uBCC0\uC218\uB294 \uAC12\uC774 \uAC19\uC740 \uAC83\uC774 \uC788\uC744 \uB54C\uB9CC \uC5F0\uACB0\uD574\uC694",
     "tools.tsHasTip": "\uAC19\uC740 \uC774\uB984 \xB7 \uAC19\uC740 \uAC12\uC758 \uC2A4\uD0C0\uC77C\uC774 \uC774\uBBF8 \uC788\uC5B4\uC694 \u2014 \uCF1C\uACE0 \uB9CC\uB4E4\uBA74 \uADF8 \uC2A4\uD0C0\uC77C\uC744 \uAC31\uC2E0\uD574\uC694",
     "tools.tsMake": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C {k}\uAC1C \uB9CC\uB4E4\uAE30",
     "tools.tsNeedOn": "\uB9CC\uB4E4 \uC2A4\uD0C0\uC77C\uC744 \uCF1C \uC8FC\uC138\uC694",

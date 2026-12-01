@@ -337,9 +337,9 @@ export const STRINGS: Record<string, string> = {
   // 텍스트 스타일 도구(§4.11a S-6c1 ③-b)
   'tools.tsHint': '기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요',
   'tools.tsFamily': '글꼴',
-  'tools.tsVars': '글자 변수도 만들어 붙이기',
+  'tools.tsVars': '글자 변수도 만들어 연결하기',
   'tools.tsVarsHint': '끄면 스타일에 값만 넣어요',
-  'tools.tsVarsTip': '켜면 글자 크기 변수를 만들어 스타일에 붙여요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 붙여요',
+  'tools.tsVarsTip': '켜면 글자 크기 변수를 만들어 스타일에 연결해요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 연결해요',
   'tools.tsHasTip': '같은 이름 · 같은 값의 스타일이 이미 있어요 — 켜고 만들면 그 스타일을 갱신해요',
   'tools.tsMake': '텍스트 스타일 {k}개 만들기',
   'tools.tsNeedOn': '만들 스타일을 켜 주세요',
