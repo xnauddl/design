@@ -9130,7 +9130,7 @@
   // src/lib/uiSize.ts
   var UI_WIDTH = 560;
   var UI_WIDTHS = { default: UI_WIDTH, mini: 140, large: 880 };
-  var UI_HEIGHT = { default: 510, mini: 104, large: 720 };
+  var UI_HEIGHT = { default: 570, mini: 104, large: 720 };
   var UI_SIZE_KEY = "dsl.uiSize";
   function normalizeUiSize(v) {
     return v === "mini" || v === "large" ? v : "default";
