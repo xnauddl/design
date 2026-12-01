@@ -373,12 +373,33 @@
     /* 색 단계 위쪽(ia-v4 §4.3a-4) — "그 외" 줄 · 팔레트 띠(테두리 없는 옅은 배경 띠 — 카드가 아니다, §2.8) */
     #selInfo { display: block; font-size: var(--font-size-sm); }
     #selInfo:empty { display: none; }
-    .palette-band { background: var(--color-surface-secondary); border-radius: var(--radius-small); padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
-    .palette-band[hidden] { display: none; }
-    /* 띠 위의 입력 칸은 흰 바탕(--surface) — 띠와 같은 회색이면 칸이 보이지 않는다 */
-    .palette-band input[type="text"], .palette-band input[type="color"], .palette-band select { background: var(--color-surface-primary); }
-    .palette-run { justify-content: flex-end; }
-    .pb-caret { display: inline-block; margin-left: var(--space-0-5); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    /* ── 도구 탭(ia-v4 §4.11a "S-6b") — 목록 줄 · 팔레트 화면. 카드 없음(§2.8): 줄은 아래 구분선만. ── */
+    .tools-intro { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    button.tool-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 52px; min-height: 52px; margin: 0; padding: var(--space-2) var(--space-0-5); border: 0; border-bottom: 1px solid var(--color-border-default); border-radius: 0; background: none; text-align: left; font-weight: var(--font-weight-regular); color: var(--color-text-primary); }
+    button.tool-row:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-interactive-hover); }
+    .tool-ic { flex: 0 0 24px; display: flex; justify-content: center; }
+    .tool-ic .ds-ic { width: 16px; height: 16px; }
+    .tool-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-0-5); }
+    .tool-tx b { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+    .tool-tx small { font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tool-end { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-secondary); }
+    .tool-lock:empty { display: none; }
+    .tools-temp { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-2); }
+    .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
+    .pal-in input[type="text"] { width: 90px; }
+    .pal-note { font-size: var(--font-size-sm); color: var(--color-state-warning); margin: 0 0 var(--space-2); }
+    .pal-note[hidden] { display: none; }
+    .pal-list { border-top: 1px solid var(--color-border-default); }
+    .pal-row { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-bottom: 1px solid var(--color-border-default); }
+    .pal-row .pn { flex: 0 0 96px; font-size: var(--font-size-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pal-row .pu { flex: 0 0 56px; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    .pal-row .ps { flex: 1 1 auto; display: flex; height: 16px; border-radius: var(--radius-xs); overflow: hidden; }
+    .pal-row .ps i { flex: 1 1 0; }
+    .pal-count { flex: 0 0 auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
+    .pal-over { flex: 1 1 auto; min-width: 0; text-align: right; font-size: var(--font-size-sm); color: var(--color-state-warning); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pal-over.fail { color: var(--color-text-secondary); }
+    #btnPaletteMake { flex: 0 0 auto; }
     #colorSection > * + * { margin-top: var(--space-2); }
     .tidy { background: var(--color-state-info-subtle); border-radius: var(--radius-small); padding: var(--space-2); margin: var(--space-2) 0; }
     .tidy-note { display: flex; align-items: center; gap: var(--space-2); }
@@ -908,6 +929,7 @@
     <div class="tab-list" role="tablist" data-i18n-aria-label="tab.listAria" aria-label="작업 탭">
       <button class="tab-btn" id="tabbtn-select" role="tab" aria-controls="tab-select" data-i18n="tab.select">선택</button>
       <button class="tab-btn" id="tabbtn-variables" role="tab" aria-controls="tab-variables" data-i18n="tab.variables">변수</button>
+      <button class="tab-btn" id="tabbtn-tools" role="tab" aria-controls="tab-tools" data-i18n="tab.tools">도구</button>
     </div>
     <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><i data-ds-icon="maximize-2"></i></button>
@@ -1053,42 +1075,15 @@
            이미 말한다. 게다가 잠금 배지와 범위 라벨 사이에 끼어 「🔒 색 12개 변수화」로 읽혔다.
            와이어에서 개수를 다는 건 미리보기로 후보를 뽑는 카드(토큰·연결·이름)뿐이다. -->
       <h2><span data-i18n="color.title">색</span> <span class="muted lock" id="paletteLock"></span> <span class="muted" data-i18n="color.scope">변수화</span></h2>
-      <div class="hint" data-i18n="colorTidy.hint" data-i18n-title="colorTidy.hintTip" title="추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.">색을 뽑거나 팔레트를 만든 뒤 Semantic을 정하고 변수로 만들어요</div>
+      <div class="hint" data-i18n="colorTidy.hint" data-i18n-title="colorTidy.hintTip" title="추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.">색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요</div>
       <div class="toolbar">
         <button id="btnExtract" data-i18n="extract.scanBtn">선택에서 추출</button>
-        <!-- [팔레트 생성] = 아래 팔레트 띠를 여는 단추(ia-v4 §4.3a-4) — 글 → 🔒 → ▸/▾ -->
-        <button id="btnPalette" aria-expanded="false" aria-controls="paletteBand"><span data-i18n="palette.gen">팔레트 생성</span> <span class="muted" id="paletteBtnLock"></span><span class="pb-caret" id="paletteCaret" aria-hidden="true">▸</span></button>
         <span class="grow"></span>
         <button id="btnColorVars" class="primary ds-btn--primary"><span data-i18n="color.makeVars">색 변수 만들기</span> <span class="muted" id="colorVarsLock"></span></button>
         <button class="btn-next ds-btn--ghost" data-next-make="token" data-i18n="rail.next">다음 →</button>
       </div>
       <!-- "그 외" 줄 — 띠 밖(버튼 줄 아래 · 띠 위), 글이 없으면 숨김(§4.3a-4). -->
       <span class="muted" id="selInfo"></span>
-      <!-- 팔레트 띠 — 테두리 없는 옅은 배경 띠(카드가 아니다, ia-v4 §2.8). 시드 = 브랜드색 + 무엇을 함께 만들지. -->
-      <div class="palette-band" id="paletteBand" hidden>
-        <div class="row">
-          <input id="brand" type="color" value="#3366ff" />
-          <input id="brandHex" type="text" value="#3366ff" spellcheck="false" style="width:90px;" />
-          <label class="inline"><input id="incNeutral" type="checkbox" checked /> <span data-i18n="palette.neutral">중립</span></label>
-          <label class="inline"><input id="incStatus" type="checkbox" checked /> <span data-i18n="palette.status">상태</span></label>
-          <span class="muted" id="paletteInfo"></span>
-        </div>
-        <div class="row">
-          <label class="inline"><input id="useBrand2" type="checkbox" /> <span data-i18n="palette.brand2">보조색</span></label>
-          <input id="brand2" type="color" value="#ff5722" disabled />
-          <input id="brand2Hex" type="text" value="#ff5722" spellcheck="false" style="width:90px;" disabled />
-          <label class="inline" id="harmonyLabel" data-i18n-title="palette.harmonyTip" title="보조색을 켜면 고를 수 있어요"><span data-i18n="palette.harmony">하모니</span>
-            <select id="harmony" disabled>
-              <option value="complementary" data-i18n="harmony.complementary">보색</option>
-              <option value="analogous" data-i18n="harmony.analogous">유사</option>
-              <option value="triadic" data-i18n="harmony.triadic">삼각</option>
-              <option value="split" data-i18n="harmony.split">분할보색</option>
-              <option value="tetradic" data-i18n="harmony.tetradic">사각</option>
-            </select>
-          </label>
-        </div>
-        <div class="row palette-run"><span class="grow"></span><button id="btnPaletteRun" data-i18n="palette.run">팔레트 만들기</button></div>
-      </div>
       <!-- 추출·정리된 색 — 역할(Semantic)을 정하는 자리. Global 이름은 hue. -->
       <div id="colorSection" style="display:none">
         <div class="hint" data-i18n="color.listHint">추출·정리된 색 · Global = hue 이름 · Semantic = 쓰임 이름</div>
@@ -1176,6 +1171,52 @@
       <div class="status" id="tsStatus"></div>
     </div>
    </div>
+  </section>
+
+  <!-- 도구 탭(ia-v4 §4.11a "S-6b" — B.55): 도구 목록 · 브랜드 팔레트 화면. 카드 없음(§2.8) — 탭 패널 위에 바로 구분선 줄. -->
+  <section class="tab-section" id="tab-tools" role="tabpanel" aria-labelledby="tabbtn-tools" tabindex="0">
+    <div id="toolList">
+      <div class="tools-intro" data-i18n="tools.intro">레이어를 선택하지 않아도 파일에 바로 만들어요</div>
+      <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="palette"></i></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 글자 단계를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <div class="tools-temp" data-i18n="tools.tempNote">다크 모드 · 텍스트 스타일은 지금 '값을 직접 고르기'에서 만들어요</div>
+    </div>
+    <div id="toolPalette" hidden>
+      <div class="sub-head" id="toolHead">
+        <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnToolBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="arrow-left"></i></button>
+        <b class="sub-title" data-i18n="tools.palette">브랜드 팔레트</b>
+      </div>
+      <div class="pal-hint" data-i18n="tools.paletteHint">기준 색으로 Global 색 변수를 만들어요</div>
+      <div class="pal-in">
+        <span id="paletteSeedLabel" data-i18n="palette.seedLabel">기준 색</span>
+        <input id="brand" type="color" value="#3366ff" aria-labelledby="paletteSeedLabel" />
+        <input id="brandHex" type="text" value="#3366ff" spellcheck="false" data-i18n-aria-label="palette.seedHex" aria-label="기준 색 hex" />
+        <label class="inline"><input id="incNeutral" type="checkbox" checked /> <span data-i18n="palette.neutral">중립</span></label>
+        <label class="inline"><input id="incStatus" type="checkbox" checked /> <span data-i18n="palette.status">상태</span></label>
+      </div>
+      <div class="pal-in">
+        <label class="inline"><input id="useBrand2" type="checkbox" /> <span data-i18n="palette.brand2">보조색</span></label>
+        <input id="brand2" type="color" value="#ff5722" disabled data-i18n-aria-label="palette.brand2Pick" aria-label="보조색 고르기" />
+        <input id="brand2Hex" type="text" value="#ff5722" spellcheck="false" disabled data-i18n-aria-label="palette.brand2Hex" aria-label="보조색 hex" />
+        <label class="inline" id="harmonyLabel" data-i18n-title="palette.harmonyTip" title="보조색을 켜면 고를 수 있어요"><span data-i18n="palette.harmony">하모니</span>
+          <select id="harmony" disabled>
+            <option value="complementary" data-i18n="harmony.complementary">보색</option>
+            <option value="analogous" data-i18n="harmony.analogous">유사</option>
+            <option value="triadic" data-i18n="harmony.triadic">삼각</option>
+            <option value="split" data-i18n="harmony.split">분할보색</option>
+            <option value="tetradic" data-i18n="harmony.tetradic">사각</option>
+          </select>
+        </label>
+      </div>
+      <div class="pal-note" id="paletteNote" hidden></div>
+      <div class="pal-list" id="paletteList"></div>
+      <div class="sub-foot" id="paletteFoot">
+        <span class="pal-count" id="paletteCount"></span>
+        <span class="pal-over" id="paletteOverwrite"></span>
+        <button id="btnPaletteMake" class="primary ds-btn--primary" type="button" aria-describedby="paletteOverwrite"></button>
+      </div>
+    </div>
   </section>
 
   <section class="tab-section" id="tab-settings" role="region" data-i18n-aria-label="tab.settings" aria-label="설정" tabindex="-1">

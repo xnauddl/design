@@ -993,12 +993,33 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* 색 단계 위쪽(ia-v4 §4.3a-4) — "그 외" 줄 · 팔레트 띠(테두리 없는 옅은 배경 띠 — 카드가 아니다, §2.8) */
     #selInfo { display: block; font-size: var(--font-size-sm); }
     #selInfo:empty { display: none; }
-    .palette-band { background: var(--color-surface-secondary); border-radius: var(--radius-small); padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
-    .palette-band[hidden] { display: none; }
-    /* 띠 위의 입력 칸은 흰 바탕(--surface) — 띠와 같은 회색이면 칸이 보이지 않는다 */
-    .palette-band input[type="text"], .palette-band input[type="color"], .palette-band select { background: var(--color-surface-primary); }
-    .palette-run { justify-content: flex-end; }
-    .pb-caret { display: inline-block; margin-left: var(--space-0-5); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    /* ── 도구 탭(ia-v4 §4.11a "S-6b") — 목록 줄 · 팔레트 화면. 카드 없음(§2.8): 줄은 아래 구분선만. ── */
+    .tools-intro { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    button.tool-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 52px; min-height: 52px; margin: 0; padding: var(--space-2) var(--space-0-5); border: 0; border-bottom: 1px solid var(--color-border-default); border-radius: 0; background: none; text-align: left; font-weight: var(--font-weight-regular); color: var(--color-text-primary); }
+    button.tool-row:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-interactive-hover); }
+    .tool-ic { flex: 0 0 24px; display: flex; justify-content: center; }
+    .tool-ic .ds-ic { width: 16px; height: 16px; }
+    .tool-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-0-5); }
+    .tool-tx b { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+    .tool-tx small { font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tool-end { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-secondary); }
+    .tool-lock:empty { display: none; }
+    .tools-temp { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-2); }
+    .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
+    .pal-in input[type="text"] { width: 90px; }
+    .pal-note { font-size: var(--font-size-sm); color: var(--color-state-warning); margin: 0 0 var(--space-2); }
+    .pal-note[hidden] { display: none; }
+    .pal-list { border-top: 1px solid var(--color-border-default); }
+    .pal-row { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-bottom: 1px solid var(--color-border-default); }
+    .pal-row .pn { flex: 0 0 96px; font-size: var(--font-size-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pal-row .pu { flex: 0 0 56px; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    .pal-row .ps { flex: 1 1 auto; display: flex; height: 16px; border-radius: var(--radius-xs); overflow: hidden; }
+    .pal-row .ps i { flex: 1 1 0; }
+    .pal-count { flex: 0 0 auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
+    .pal-over { flex: 1 1 auto; min-width: 0; text-align: right; font-size: var(--font-size-sm); color: var(--color-state-warning); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pal-over.fail { color: var(--color-text-secondary); }
+    #btnPaletteMake { flex: 0 0 auto; }
     #colorSection > * + * { margin-top: var(--space-2); }
     .tidy { background: var(--color-state-info-subtle); border-radius: var(--radius-small); padding: var(--space-2); margin: var(--space-2) 0; }
     .tidy-note { display: flex; align-items: center; gap: var(--space-2); }
@@ -1528,6 +1549,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="tab-list" role="tablist" data-i18n-aria-label="tab.listAria" aria-label="작업 탭">
       <button class="tab-btn" id="tabbtn-select" role="tab" aria-controls="tab-select" data-i18n="tab.select">선택</button>
       <button class="tab-btn" id="tabbtn-variables" role="tab" aria-controls="tab-variables" data-i18n="tab.variables">변수</button>
+      <button class="tab-btn" id="tabbtn-tools" role="tab" aria-controls="tab-tools" data-i18n="tab.tools">도구</button>
     </div>
     <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
@@ -1673,42 +1695,15 @@ button.ds-tag { border: 0; cursor: pointer; }
            이미 말한다. 게다가 잠금 배지와 범위 라벨 사이에 끼어 「🔒 색 12개 변수화」로 읽혔다.
            와이어에서 개수를 다는 건 미리보기로 후보를 뽑는 카드(토큰·연결·이름)뿐이다. -->
       <h2><span data-i18n="color.title">색</span> <span class="muted lock" id="paletteLock"></span> <span class="muted" data-i18n="color.scope">변수화</span></h2>
-      <div class="hint" data-i18n="colorTidy.hint" data-i18n-title="colorTidy.hintTip" title="추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.">색을 뽑거나 팔레트를 만든 뒤 Semantic을 정하고 변수로 만들어요</div>
+      <div class="hint" data-i18n="colorTidy.hint" data-i18n-title="colorTidy.hintTip" title="추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.">색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요</div>
       <div class="toolbar">
         <button id="btnExtract" data-i18n="extract.scanBtn">선택에서 추출</button>
-        <!-- [팔레트 생성] = 아래 팔레트 띠를 여는 단추(ia-v4 §4.3a-4) — 글 → 🔒 → ▸/▾ -->
-        <button id="btnPalette" aria-expanded="false" aria-controls="paletteBand"><span data-i18n="palette.gen">팔레트 생성</span> <span class="muted" id="paletteBtnLock"></span><span class="pb-caret" id="paletteCaret" aria-hidden="true">▸</span></button>
         <span class="grow"></span>
         <button id="btnColorVars" class="primary ds-btn--primary"><span data-i18n="color.makeVars">색 변수 만들기</span> <span class="muted" id="colorVarsLock"></span></button>
         <button class="btn-next ds-btn--ghost" data-next-make="token" data-i18n="rail.next">다음 →</button>
       </div>
       <!-- "그 외" 줄 — 띠 밖(버튼 줄 아래 · 띠 위), 글이 없으면 숨김(§4.3a-4). -->
       <span class="muted" id="selInfo"></span>
-      <!-- 팔레트 띠 — 테두리 없는 옅은 배경 띠(카드가 아니다, ia-v4 §2.8). 시드 = 브랜드색 + 무엇을 함께 만들지. -->
-      <div class="palette-band" id="paletteBand" hidden>
-        <div class="row">
-          <input id="brand" type="color" value="#3366ff" />
-          <input id="brandHex" type="text" value="#3366ff" spellcheck="false" style="width:90px;" />
-          <label class="inline"><input id="incNeutral" type="checkbox" checked /> <span data-i18n="palette.neutral">중립</span></label>
-          <label class="inline"><input id="incStatus" type="checkbox" checked /> <span data-i18n="palette.status">상태</span></label>
-          <span class="muted" id="paletteInfo"></span>
-        </div>
-        <div class="row">
-          <label class="inline"><input id="useBrand2" type="checkbox" /> <span data-i18n="palette.brand2">보조색</span></label>
-          <input id="brand2" type="color" value="#ff5722" disabled />
-          <input id="brand2Hex" type="text" value="#ff5722" spellcheck="false" style="width:90px;" disabled />
-          <label class="inline" id="harmonyLabel" data-i18n-title="palette.harmonyTip" title="보조색을 켜면 고를 수 있어요"><span data-i18n="palette.harmony">하모니</span>
-            <select id="harmony" disabled>
-              <option value="complementary" data-i18n="harmony.complementary">보색</option>
-              <option value="analogous" data-i18n="harmony.analogous">유사</option>
-              <option value="triadic" data-i18n="harmony.triadic">삼각</option>
-              <option value="split" data-i18n="harmony.split">분할보색</option>
-              <option value="tetradic" data-i18n="harmony.tetradic">사각</option>
-            </select>
-          </label>
-        </div>
-        <div class="row palette-run"><span class="grow"></span><button id="btnPaletteRun" data-i18n="palette.run">팔레트 만들기</button></div>
-      </div>
       <!-- 추출·정리된 색 — 역할(Semantic)을 정하는 자리. Global 이름은 hue. -->
       <div id="colorSection" style="display:none">
         <div class="hint" data-i18n="color.listHint">추출·정리된 색 · Global = hue 이름 · Semantic = 쓰임 이름</div>
@@ -1796,6 +1791,52 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="status" id="tsStatus"></div>
     </div>
    </div>
+  </section>
+
+  <!-- 도구 탭(ia-v4 §4.11a "S-6b" — B.55): 도구 목록 · 브랜드 팔레트 화면. 카드 없음(§2.8) — 탭 패널 위에 바로 구분선 줄. -->
+  <section class="tab-section" id="tab-tools" role="tabpanel" aria-labelledby="tabbtn-tools" tabindex="0">
+    <div id="toolList">
+      <div class="tools-intro" data-i18n="tools.intro">레이어를 선택하지 않아도 파일에 바로 만들어요</div>
+      <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 글자 단계를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <div class="tools-temp" data-i18n="tools.tempNote">다크 모드 · 텍스트 스타일은 지금 '값을 직접 고르기'에서 만들어요</div>
+    </div>
+    <div id="toolPalette" hidden>
+      <div class="sub-head" id="toolHead">
+        <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnToolBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <b class="sub-title" data-i18n="tools.palette">브랜드 팔레트</b>
+      </div>
+      <div class="pal-hint" data-i18n="tools.paletteHint">기준 색으로 Global 색 변수를 만들어요</div>
+      <div class="pal-in">
+        <span id="paletteSeedLabel" data-i18n="palette.seedLabel">기준 색</span>
+        <input id="brand" type="color" value="#3366ff" aria-labelledby="paletteSeedLabel" />
+        <input id="brandHex" type="text" value="#3366ff" spellcheck="false" data-i18n-aria-label="palette.seedHex" aria-label="기준 색 hex" />
+        <label class="inline"><input id="incNeutral" type="checkbox" checked /> <span data-i18n="palette.neutral">중립</span></label>
+        <label class="inline"><input id="incStatus" type="checkbox" checked /> <span data-i18n="palette.status">상태</span></label>
+      </div>
+      <div class="pal-in">
+        <label class="inline"><input id="useBrand2" type="checkbox" /> <span data-i18n="palette.brand2">보조색</span></label>
+        <input id="brand2" type="color" value="#ff5722" disabled data-i18n-aria-label="palette.brand2Pick" aria-label="보조색 고르기" />
+        <input id="brand2Hex" type="text" value="#ff5722" spellcheck="false" disabled data-i18n-aria-label="palette.brand2Hex" aria-label="보조색 hex" />
+        <label class="inline" id="harmonyLabel" data-i18n-title="palette.harmonyTip" title="보조색을 켜면 고를 수 있어요"><span data-i18n="palette.harmony">하모니</span>
+          <select id="harmony" disabled>
+            <option value="complementary" data-i18n="harmony.complementary">보색</option>
+            <option value="analogous" data-i18n="harmony.analogous">유사</option>
+            <option value="triadic" data-i18n="harmony.triadic">삼각</option>
+            <option value="split" data-i18n="harmony.split">분할보색</option>
+            <option value="tetradic" data-i18n="harmony.tetradic">사각</option>
+          </select>
+        </label>
+      </div>
+      <div class="pal-note" id="paletteNote" hidden></div>
+      <div class="pal-list" id="paletteList"></div>
+      <div class="sub-foot" id="paletteFoot">
+        <span class="pal-count" id="paletteCount"></span>
+        <span class="pal-over" id="paletteOverwrite"></span>
+        <button id="btnPaletteMake" class="primary ds-btn--primary" type="button" aria-describedby="paletteOverwrite"></button>
+      </div>
+    </div>
   </section>
 
   <section class="tab-section" id="tab-settings" role="region" data-i18n-aria-label="tab.settings" aria-label="설정" tabindex="-1">
@@ -1935,7 +1976,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 팔레트
     "palette.invalidHex": "\uBE0C\uB79C\uB4DC\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     "palette.invalidHex2": "\uBCF4\uC870\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
-    "palette.summary": "{count}\uACC4\uC5F4 \xB7 {tokens}\uC0C9 \uC0DD\uC131",
     // 추출 / 토큰 생성
     "create.preview": "\uBBF8\uB9AC\uBCF4\uAE30 \u2014 {summary} \xB7 \u2018\uC801\uC6A9\u2019\uC73C\uB85C \uBC18\uC601",
     "create.colorsDone": "\uC0C9 \uBCC0\uC218 {count}\uAC1C \uC774\uBBF8 \uC0DD\uC131\uB428 \xB7 \uC5EC\uAE30\uC120 \uC0C9 \uC678\uB9CC",
@@ -2231,6 +2271,40 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.menuExport": "\uCF54\uB4DC\uB85C \uB0B4\uBCF4\uB0B4\uAE30\u2026",
     "tab.variables": "\uBCC0\uC218",
     "tab.select": "\uC120\uD0DD",
+    "tab.tools": "\uB3C4\uAD6C",
+    // 도구 탭(ia-v4 §4.11a "S-6b" — B.55)
+    "tools.intro": "\uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC9C0 \uC54A\uC544\uB3C4 \uD30C\uC77C\uC5D0 \uBC14\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.palette": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8",
+    "tools.paletteSub": "\uAE30\uC900 \uC0C9\uC73C\uB85C \uD1A4 \uB2E8\uACC4 \xB7 \uC5B4\uC6B8\uB9AC\uB294 \uC0C9 \xB7 \uC911\uB9BD\uC0C9\uC744 \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.dark": "\uB2E4\uD06C \uBAA8\uB4DC",
+    "tools.darkSub": "\uB77C\uC774\uD2B8 \uC0C9\uC744 \uB4A4\uC9D1\uC5B4 \uB2E4\uD06C \uBAA8\uB4DC \uAC12\uC744 \uCC44\uC6CC\uC694",
+    "tools.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
+    "tools.textStylesSub": "\uAE30\uBCF8 \uAE00\uC790 \uB2E8\uACC4\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.tempNote": "\uB2E4\uD06C \uBAA8\uB4DC \xB7 \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uC740 \uC9C0\uAE08 '\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30'\uC5D0\uC11C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
+    "palette.seedLabel": "\uAE30\uC900 \uC0C9",
+    "palette.seedHex": "\uAE30\uC900 \uC0C9 hex",
+    "palette.brand2Pick": "\uBCF4\uC870\uC0C9 \uACE0\uB974\uAE30",
+    "palette.brand2Hex": "\uBCF4\uC870\uC0C9 hex",
+    "palette.use.primary": "\uC8FC\uC0C9",
+    "palette.use.secondary": "\uBCF4\uC870\uC0C9",
+    "palette.use.accent-1": "\uD558\uBAA8\uB2C8 1",
+    "palette.use.accent-2": "\uD558\uBAA8\uB2C8 2",
+    "palette.use.accent-3": "\uD558\uBAA8\uB2C8 3",
+    "palette.use.neutral": "\uC911\uB9BD",
+    "palette.use.success": "\uC131\uACF5",
+    "palette.use.warning": "\uACBD\uACE0",
+    "palette.use.error": "\uC624\uB958",
+    "palette.use.info": "\uC815\uBCF4",
+    "palette.rowAria": "{family} \xB7 {use} \xB7 11\uC0C9",
+    "palette.count": "{f}\uACC4\uC5F4 \xB7 {k}\uC0C9",
+    "palette.make": "\uBCC0\uC218 {k}\uAC1C \uB9CC\uB4E4\uAE30",
+    "palette.counting": "\uBC14\uB00C\uB294 \uBCC0\uC218\uB97C \uC138\uB294 \uC911\u2026",
+    "palette.overwriteN": "\uAE30\uC874 \uBCC0\uC218 {n}\uAC1C\uC758 \uAC12\uC774 \uBC14\uB00C\uC5B4\uC694",
+    "palette.overwriteMore": " \uC678 {m}\uAC1C",
+    "palette.countFail": "\uBC14\uB00C\uB294 \uBCC0\uC218\uB97C \uC138\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "palette.done": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC0C8\uB85C {c}\uAC1C \xB7 \uAC12 \uBC14\uB01C {u}\uAC1C",
+    "op.palette": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8",
     // IA v4 선택 탭(§4.1)
     "v4.selMany": "{name} \uC678 {k}\uAC1C",
     "v4.loading": "\uBD88\uB7EC\uC624\uB294 \uC911\u2026",
@@ -2476,8 +2550,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "palette.harmony": "\uD558\uBAA8\uB2C8",
     "palette.neutral": "\uC911\uB9BD",
     "palette.status": "\uC0C1\uD0DC",
-    "palette.gen": "\uD314\uB808\uD2B8 \uC0DD\uC131",
-    "palette.run": "\uD314\uB808\uD2B8 \uB9CC\uB4E4\uAE30",
     "palette.harmonyTip": "\uBCF4\uC870\uC0C9\uC744 \uCF1C\uBA74 \uACE0\uB97C \uC218 \uC788\uC5B4\uC694",
     // 하모니 선택지 — 보조색을 브랜드색에서 몇 도 돌려 뽑을지.
     "harmony.complementary": "\uBCF4\uC0C9",
@@ -2488,7 +2560,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 추출
     "extract.scanBtn": "\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C",
     // 색 정리(추출 카드에 흡수)
-    "colorTidy.hint": "\uC0C9\uC744 \uBF51\uAC70\uB098 \uD314\uB808\uD2B8\uB97C \uB9CC\uB4E0 \uB4A4 Semantic\uC744 \uC815\uD558\uACE0 \uBCC0\uC218\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    "colorTidy.hint": "\uC0C9\uC744 \uBF51\uC740 \uB4A4 Semantic\uC744 \uC815\uD558\uACE0 \uBCC0\uC218\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     "colorTidy.hintTip": "\uCD94\uCD9C\uD55C \uC0C9\uC740 \uC804\uBD80 \uBCC0\uC218\uAC00 \uB3FC\uC694. Global \uC774\uB984\uC740 hue \uD328\uBC00\uB9AC(color/blue/500 \xB7 \uAC19\uC740 \uB2E8\uACC4\uBA74 -2, -3), \uC4F0\uC784 \uC774\uB984\uC740 Semantic\uC73C\uB85C \uBD99\uC5B4\uC694.",
     // 토큰 생성
     "create.title": "\uAC04\uACA9\xB7\uD06C\uAE30 \uD1A0\uD070",
@@ -3271,42 +3343,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function roleForStatusHue(scale) {
     return scale.family;
-  }
-  function paletteSemanticMap(p) {
-    const byRole = new Map(p.roles.map((r) => [r.role, r.family]));
-    const map = {};
-    const primary = byRole.get("primary");
-    if (primary) {
-      map["color/background/brand"] = `color/${primary}/500`;
-      map["color/background/brand-bold"] = `color/${primary}/700`;
-      map["color/background/brand-subtle"] = `color/${primary}/100`;
-      map["color/text/brand"] = `color/${primary}/600`;
-      map["color/border/brand"] = `color/${primary}/500`;
-    }
-    const secondary = byRole.get("secondary");
-    if (secondary) map["color/background/accent"] = `color/${secondary}/500`;
-    for (const r of p.roles) if (r.role.startsWith("accent-")) map[`color/background/${r.role}`] = `color/${r.family}/500`;
-    const neutral = byRole.get("neutral");
-    if (neutral) {
-      map["color/background/default"] = `color/${neutral}/50`;
-      map["color/background/subtle"] = `color/${neutral}/100`;
-      map["color/background/inverse"] = `color/${neutral}/900`;
-      map["color/text/default"] = `color/${neutral}/900`;
-      map["color/text/subtle"] = `color/${neutral}/600`;
-      map["color/text/inverse"] = `color/${neutral}/50`;
-      map["color/border/default"] = `color/${neutral}/200`;
-      map["color/border/bold"] = `color/${neutral}/400`;
-      map["color/icon/default"] = `color/${neutral}/700`;
-    }
-    for (const role of ["success", "warning", "error", "info"]) {
-      const f = byRole.get(role);
-      const name = role === "error" ? "danger" : role;
-      if (f) {
-        map[`color/background/${name}`] = `color/${f}/500`;
-        map[`color/text/${name}`] = `color/${f}/700`;
-      }
-    }
-    return map;
   }
   function paletteToDraftTokens(p) {
     const tokens2 = [];
@@ -5110,6 +5146,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       "toggle-right": '<circle cx="15" cy="12" r="3"/><rect width="20" height="14" x="2" y="5" rx="7"/>',
       "maximize-2": '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
       "minimize-2": '<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>',
+      palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
+      moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
       "hash-plain": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
       hash: '<rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.36" style="stroke-width:1.2px"/><path d="M8.25 10.75H15.75M8.25 13.25H15.75M11.06 8.25L10.13 15.75M13.88 8.25L12.94 15.75" style="stroke-width:1px"/>'
     }
@@ -5529,7 +5567,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   var tokens = [];
   var isPaid = false;
   var pickGlobalOnly = () => isPaid ? {} : { globalOnly: true };
-  var colorsFromPalette = false;
   var colorsCreated = false;
   var hasGlobal = false;
   var prereqLocalVars = 0;
@@ -5546,6 +5583,22 @@ button.ds-tag { border: 0; cursor: pointer; }
   var darkUnfilled = 0;
   var darkOld = false;
   var lastSelCount = 0;
+  var toolScreen = "list";
+  function toolRow(id) {
+    return $("toolList").querySelector(`[data-tool="${id}"]`);
+  }
+  var palP = null;
+  var palKey = "";
+  var palCountedKey = null;
+  var palInvalid = null;
+  var palPreviewReq = 0;
+  var palOwned = /* @__PURE__ */ new Set();
+  var palReqKey = /* @__PURE__ */ new Map();
+  var palCount = null;
+  var palDeferred = false;
+  var palTimer = 0;
+  var palMakeReq = 0;
+  var palMakeMsg = null;
   var createFrom = "tokens";
   var semStatusTarget = "colorStatus";
   var semStatusPrefix = "";
@@ -5770,46 +5823,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   });
   brand2Hex.addEventListener("input", () => {
     if (HEX6.test(brand2Hex.value)) brand2Color.value = brand2Hex.value.toLowerCase();
-  });
-  function setPaletteBand(open) {
-    $("paletteBand").hidden = !open;
-    $("btnPalette").setAttribute("aria-expanded", String(open));
-    $("paletteCaret").textContent = open ? "\u25BE" : "\u25B8";
-  }
-  $("btnPalette").addEventListener("click", () => {
-    setPaletteBand($("paletteBand").hidden);
-  });
-  $("btnPaletteRun").addEventListener("click", () => {
-    const primary = brandHex.value.trim();
-    if (!HEX6.test(primary)) {
-      setStatus("colorStatus", t("palette.invalidHex"), "warn");
-      return;
-    }
-    const useSecondary = $("useBrand2").checked;
-    const secondary = brand2Hex.value.trim();
-    if (useSecondary && !HEX6.test(secondary)) {
-      setStatus("colorStatus", t("palette.invalidHex2"), "warn");
-      return;
-    }
-    const harmonyVal = $("harmony").value;
-    const p = generatePalette({
-      brand: { primary, secondary: useSecondary ? secondary : void 0 },
-      harmony: useSecondary ? harmonyVal : void 0,
-      includeNeutral: $("incNeutral").checked,
-      includeStatus: $("incStatus").checked
-    });
-    tokens = paletteToDraftTokens(p);
-    colorsFromPalette = true;
-    colorsCreated = false;
-    resetTokenChecked();
-    clearNumTidy();
-    colorRevealed = true;
-    previewRevealed = false;
-    renderTokens();
-    setSemMapText(paletteSemanticMap(p));
-    renderColorTable();
-    $("paletteInfo").textContent = t("palette.summary", { count: p.scales.length, tokens: tokens.length });
-    if (p.warnings.length) setStatus("colorStatus", p.warnings.join(" "), "warn");
   });
   function setSemMapText(map) {
     $("semMap").value = semanticMapToText(map);
@@ -6103,11 +6116,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!colors.length) return;
     setSemMapText(colorAuthoritativeRoles(Number($("base").value) || 16));
     createFrom = "colors";
-    send(__spreadValues(__spreadValues(__spreadValues({
+    send(__spreadValues(__spreadValues({
       type: "CREATE_TOKENS",
       tokens: colors,
       base: Number($("base").value) || 16
-    }, colorsFromPalette ? { replacePalette: true } : {}), pickGlobalOnly()), pickBrandOpt()));
+    }, pickGlobalOnly()), pickBrandOpt()));
     setStatus("colorStatus", t("common.applyingVars"), "");
   });
   $("btnSemantics").addEventListener("click", () => {
@@ -6839,7 +6852,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     for (const id of ["darkLock", "semLock", "tsLock"]) {
       $(id).textContent = isPaid ? "" : PAID_LOCK;
     }
-    for (const id of ["paletteLock", "colorVarsLock", "createLock", "paletteBtnLock"]) $(id).textContent = "";
+    for (const id of ["paletteLock", "colorVarsLock", "createLock"]) $(id).textContent = "";
+    renderToolRows();
     refreshDarkPrereq();
     setPrereq("btnSemantics", "semPrereq", hasGlobal, t("semantic.needGlobal"));
     if (!isPaid) setLock($("btnSemantics"), "paid");
@@ -7005,13 +7019,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!msg) return;
     const silent = msg.reqId != null && silentReqs.delete(msg.reqId);
     if (!silent) opReceived(msg);
+    if (toolTakes(msg)) return;
     if (makeTakes(msg)) return;
     if (mcTakes(msg)) return;
     switch (msg.type) {
       case "EXTRACT_RESULT": {
         tokens = msg.tokens;
         pickBrandPick = msg.brandPick;
-        colorsFromPalette = false;
         colorsCreated = false;
         resetTokenChecked();
         clearNumTidy();
@@ -7833,7 +7847,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mcBrandPick;
   var pickBrandPick;
   var mkStatusOpt = () => __spreadProps(__spreadValues({}, mkBrandPick ? { brandPick: mkBrandPick } : {}), { boundUses: mkBoundUses });
-  var pickBrandOpt = () => !colorsFromPalette && pickBrandPick ? { brandPick: pickBrandPick } : {};
+  var pickBrandOpt = () => pickBrandPick ? { brandPick: pickBrandPick } : {};
   var mkTsName = (s) => {
     var _a3;
     return (_a3 = mkTsNames.get(tsSig(s))) != null ? _a3 : s.name;
@@ -9456,7 +9470,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       onChange: () => judgeToastSpace()
     }));
   }
-  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot"];
+  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "paletteFoot"];
   function visibleFoot() {
     for (const id of FOOT_IDS) {
       const f = $(id);
@@ -9736,8 +9750,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     // CREATE_TEXT_STYLES
     "btnRename",
     // RENAME_APPLY
-    "btnMakeRun"
+    "btnMakeRun",
     // 만들기 화면 실행(§4.3)
+    "btnPaletteMake"
+    // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
   ];
   var WAIT_CARD_IDS = ["btnApplyConfirm"];
   function otherWriteOp(skipReq) {
@@ -9771,6 +9787,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const msg = link != null ? link : id === "btnApplyConfirm" && other ? t("bind.waitOp", { op: other }) : wiz;
       setWait($(id), msg, "applyStatus");
     }
+    if (palDeferred && !writeLockReason() && activeTab === "tools" && toolScreen === "palette" && !isMini) palRequestCount();
   }
   function onBindLinkingChanged() {
     renderWaitLocks();
@@ -9781,6 +9798,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var opBusy = () => opWizard || opPending.size > 0;
   var opProgress = () => opProg;
   var opSilent = false;
+  var opDefNext = null;
   var silentReqs = /* @__PURE__ */ new Set();
   function opSent(msg) {
     var _a3;
@@ -9794,6 +9812,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (msg.type === "CREATE_TOKENS" && msg.preview) {
       if ((_a3 = opPending.get("CREATE_TOKENS")) == null ? void 0 : _a3.write) return;
       def = __spreadProps(__spreadValues({}, def), { write: false });
+    }
+    if (opDefNext) {
+      def = __spreadValues(__spreadValues({}, def), opDefNext);
+      opDefNext = null;
     }
     opPending.set(msg.type, __spreadProps(__spreadValues({}, def), { reqId: msg.reqId }));
     if (msg.type === "APPLY_SELECTED" || msg.type === "APPLY") opProg = null;
@@ -9878,6 +9900,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       requestManagerUsage(why === "work" ? "work" : "quiet");
     }
     if (why === "work" && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
+    if (activeTab === "tools" && toolScreen === "palette") palRequestCount();
     if (activeTab === "select") {
       clearFindEnd();
       if (selSub === "rename" && (why !== "enter" || renameFor !== baseKey() && !renameReading)) readRename();
@@ -9943,13 +9966,13 @@ button.ds-tag { border: 0; cursor: pointer; }
   send({ type: "GET_SETTINGS" });
   refreshDarkPrereq();
   document.querySelectorAll('[data-goto="create"]').forEach((b) => b.addEventListener("click", goToCreate));
-  var TABS = ["select", "variables"];
+  var TABS = ["select", "variables", "tools"];
   var activeTab = "select";
   var selSub = "home";
   var settingsReturn = "select";
   var subOpener = null;
   var screenScroll = /* @__PURE__ */ new Map();
-  var screenKey = () => activeTab === "select" ? `select:${selSub}` : activeTab;
+  var screenKey = () => activeTab === "select" ? `select:${selSub}` : activeTab === "tools" ? `tools:${toolScreen}` : activeTab;
   function showTab(name) {
     var _a3;
     const changed = name !== activeTab;
@@ -10079,6 +10102,12 @@ button.ds-tag { border: 0; cursor: pointer; }
         showTab("variables");
         return;
       }
+      if (pickFrom === "tools") {
+        showTab("tools");
+        showToolScreen("list");
+        toolRow(pickTool).focus();
+        return;
+      }
     }
     showSelSub("home");
     if (currentToast()) judgeToastSpace();
@@ -10130,6 +10159,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     } else if (activeTab === "select" && selSub !== "home") {
       e.preventDefault();
       subBack();
+    } else if (activeTab === "tools" && toolScreen !== "list") {
+      e.preventDefault();
+      toolBack();
     }
   });
   function isTextEntry(el2) {
@@ -10139,6 +10171,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return false;
   }
   var pickFrom = "make";
+  var pickTool = "dark";
   function showPick(step, from = "vars") {
     const opener = document.activeElement;
     pickFrom = from;
@@ -10183,6 +10216,209 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!curSel.count) return;
     showMakeScreen(e.currentTarget);
   });
+  function renderToolRows() {
+    const rows = [["palette", "tools.palette", "tools.paletteSub", false], ["dark", "tools.dark", "tools.darkSub", true], ["ts", "tools.textStyles", "tools.textStylesSub", true]];
+    for (const [id, nm, sub, paid] of rows) {
+      const row = toolRow(id);
+      const locked = paid && !isPaid;
+      const lock = row.querySelector(".tool-lock");
+      if (lock) lock.textContent = locked ? PAID_LOCK : "";
+      row.setAttribute("aria-label", `${t(nm)} \xB7 ${t(sub)}${locked ? ` \xB7 ${t("common.paidTag")}` : ""}`);
+    }
+  }
+  function showToolScreen(sc) {
+    var _a3;
+    const changed = sc !== toolScreen;
+    if (changed && activeTab === "tools") screenScroll.set(screenKey(), window.scrollY);
+    if (changed && toolScreen === "palette") palDeferred = false;
+    toolScreen = sc;
+    $("toolList").hidden = sc !== "list";
+    $("toolPalette").hidden = sc !== "palette";
+    syncFootShadow();
+    if (!changed || activeTab !== "tools") return;
+    const y = (_a3 = screenScroll.get(screenKey())) != null ? _a3 : 0;
+    requestAnimationFrame(() => window.scrollTo(0, y));
+    if (currentToast()) judgeToastSpace();
+    if (sc === "palette") {
+      palRedraw();
+      palRequestCount();
+    }
+  }
+  function toolBack() {
+    const from = toolScreen === "palette" ? "palette" : null;
+    showToolScreen("list");
+    if (from) toolRow(from).focus();
+  }
+  $("btnToolBack").addEventListener("click", toolBack);
+  $("toolList").addEventListener("click", (e) => {
+    const row = e.target.closest("[data-tool]");
+    if (!row) return;
+    const id = row.dataset.tool;
+    if (id === "palette") {
+      showToolScreen("palette");
+      brandColor.focus();
+      return;
+    }
+    pickTool = id;
+    showPick(id === "dark" ? "theme" : "type", "tools");
+  });
+  var goPalette = () => {
+    showTab("tools");
+    showToolScreen("palette");
+  };
+  var palBase = () => Number($("base").value) || 16;
+  function palRedraw() {
+    const primary = brandHex.value.trim();
+    const use2 = $("useBrand2").checked;
+    const secondary = brand2Hex.value.trim();
+    palInvalid = !HEX6.test(primary) ? t("palette.invalidHex") : use2 && !HEX6.test(secondary) ? t("palette.invalidHex2") : null;
+    if (!palInvalid) {
+      const harmony = $("harmony").value;
+      const neutral = $("incNeutral").checked;
+      const status = $("incStatus").checked;
+      palP = generatePalette({ brand: { primary, secondary: use2 ? secondary : void 0 }, harmony: use2 ? harmony : void 0, includeNeutral: neutral, includeStatus: status });
+      const key = [primary.toLowerCase(), neutral, status, use2 ? `${secondary.toLowerCase()}|${harmony}` : "-"].join("|");
+      if (key !== palKey) {
+        palKey = key;
+        clearTimeout(palTimer);
+        if (palCountedKey !== null || palPreviewReq) palTimer = window.setTimeout(() => palRequestCount(), 350);
+      }
+    }
+    palRender();
+  }
+  function palRequestCount() {
+    clearTimeout(palTimer);
+    if (!palP || palInvalid || isMini) return;
+    if (writeLockReason()) {
+      palDeferred = true;
+      palRender();
+      return;
+    }
+    palDeferred = false;
+    const reqId = ++bindReqSeq;
+    palPreviewReq = reqId;
+    palOwned.add(reqId);
+    palReqKey.set(reqId, palKey);
+    opSilent = true;
+    send({ type: "CREATE_TOKENS", tokens: paletteToDraftTokens(palP), base: palBase(), globalOnly: true, preview: true, reqId });
+    opSilent = false;
+    palRender();
+  }
+  function palRender() {
+    var _a3;
+    const p = palP;
+    const list = $("paletteList");
+    list.replaceChildren();
+    if (p) {
+      const roleOf = new Map(p.roles.map((r) => [r.family, r.role]));
+      for (const sc of p.scales) {
+        const use = roleOf.get(sc.family);
+        const useTxt = use ? t(`palette.use.${use}`) : "";
+        const row = document.createElement("div");
+        row.className = "pal-row";
+        row.setAttribute("role", "img");
+        row.setAttribute("aria-label", t("palette.rowAria", { family: sc.family, use: useTxt }));
+        const nm = document.createElement("span");
+        nm.className = "pn";
+        nm.textContent = sc.family;
+        nm.title = sc.family;
+        const us = document.createElement("span");
+        us.className = "pu";
+        us.textContent = useTxt;
+        const strip = document.createElement("span");
+        strip.className = "ps";
+        for (const sw of sc.swatches) {
+          const cell = document.createElement("i");
+          cell.style.background = sw.hex;
+          cell.title = `color/${sc.family}/${sw.step} \xB7 ${sw.hex}`;
+          strip.appendChild(cell);
+        }
+        row.append(nm, us, strip);
+        list.appendChild(row);
+      }
+    }
+    const note = palInvalid != null ? palInvalid : (p == null ? void 0 : p.warnings.join(" ")) || "";
+    $("paletteNote").textContent = note;
+    $("paletteNote").hidden = !note;
+    const f = (_a3 = p == null ? void 0 : p.scales.length) != null ? _a3 : 0;
+    const k = f * 11;
+    $("paletteCount").textContent = t("palette.count", { f, k });
+    const btn = $("btnPaletteMake");
+    btn.textContent = t("palette.make", { k });
+    const counting = palKey !== palCountedKey;
+    const over = $("paletteOverwrite");
+    over.classList.remove("fail");
+    over.removeAttribute("title");
+    over.textContent = "";
+    if (!counting && palCount === "fail") {
+      over.textContent = t("palette.countFail");
+      over.classList.add("fail");
+    } else if (!counting && typeof palCount === "object" && palCount && palCount.n > 0) {
+      const pc = palCount;
+      over.textContent = t("palette.overwriteN", { n: pc.n });
+      over.title = pc.names.slice(0, 10).join("\n") + (pc.names.length > 10 ? t("palette.overwriteMore", { m: pc.names.length - 10 }) : "");
+    }
+    setLock(btn, palInvalid || counting ? "prereq" : null, palInvalid != null ? palInvalid : t("palette.counting"));
+    const primary = !baseLocked(btn);
+    btn.classList.toggle("primary", primary);
+    btn.classList.toggle("ds-btn--primary", primary);
+  }
+  for (const id of ["brand", "brandHex", "brand2", "brand2Hex"]) $(id).addEventListener("input", palRedraw);
+  for (const id of ["incNeutral", "incStatus", "useBrand2", "harmony"]) $(id).addEventListener("change", palRedraw);
+  function palSendMake(m) {
+    const reqId = ++bindReqSeq;
+    palMakeReq = reqId;
+    palMakeMsg = m;
+    opDefNext = { label: "op.palette", go: goPalette };
+    send(__spreadProps(__spreadValues({}, m), { reqId }));
+  }
+  $("btnPaletteMake").addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || !palP) return;
+    palSendMake({ type: "CREATE_TOKENS", tokens: paletteToDraftTokens(palP), base: palBase(), replacePalette: true, globalOnly: true });
+  });
+  function palRetry() {
+    if (!palMakeMsg) return;
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    palSendMake(palMakeMsg);
+  }
+  function toolTakes(msg) {
+    var _a3, _b, _c;
+    const rid = msg.reqId;
+    if (rid == null) return false;
+    if (palOwned.has(rid)) {
+      palOwned.delete(rid);
+      const key = palReqKey.get(rid);
+      palReqKey.delete(rid);
+      if (rid !== palPreviewReq) return true;
+      if (msg.type === "CREATE_RESULT") {
+        const names = Object.entries((_a3 = msg.tokenStates) != null ? _a3 : {}).filter(([, st]) => st.state === "update" && st.valueDiffers).map(([nm]) => nm);
+        palCount = { n: names.length, names };
+      } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") palCount = "fail";
+      else return true;
+      palCountedKey = key != null ? key : null;
+      palRender();
+      return true;
+    }
+    if (palMakeReq && rid === palMakeReq) {
+      if (msg.type === "CREATE_RESULT" && !msg.preview) {
+        palMakeReq = 0;
+        const manual = (_b = msg.skippedManual) != null ? _b : 0;
+        notify(t("palette.done", { c: msg.created, u: (_c = msg.changedCount) != null ? _c : 0 }) + (manual ? t("create.sumManual", { n: manual }) : ""), manual ? "warning" : "success");
+      } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
+        palMakeReq = 0;
+        const raw = msg.type === "ERROR" ? msg.message : t("status.paid");
+        const fe = explainError(raw);
+        notify(fe.message, "error", __spreadValues({ tip: raw }, fe.retryable ? { action: { label: t("common.retry"), run: palRetry } } : {}));
+      } else return true;
+      palRender();
+      return true;
+    }
+    return false;
+  }
   function showStep(attr, step) {
     var _a3;
     const key = attr === "make" ? "data-make-step" : "data-apply-step";
