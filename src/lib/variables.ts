@@ -1287,7 +1287,9 @@ async function placeTextRoleVars(reqs: readonly TextRoleReq[], globalOf: (token:
  * 화면에 붙이는 일은 「기존만 연결」(`applyExistingTextStyles`)이 맡는다. 한 버튼이 둘 다 하면
  * 되돌릴 때 무엇까지 되돌려야 하는지가 흐려진다.
  */
-export async function createSemanticTextStyles(allSpecs: TextStyleSpec[]): Promise<TextStyleResult> {
+export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: { noVars?: boolean } = {}): Promise<TextStyleResult> {
+  // noVars(도구 탭 "글자 변수도 만들어 붙이기" 끔 — ia-v4 §4.11a S-6c1 T-D17): 변수를 만들지도 · 붙이지도 · 떼지도 않는다.
+  const noVars = opts.noVars === true;
   const res: TextStyleResult = { created: 0, updated: 0, bound: 0, applied: 0, missing: [], notes: [], styleIds: [] };
   if (!allSpecs.length) return res;
 
@@ -1326,6 +1328,7 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[]): Promi
       res.missing.push(t('textStyle.missRename', { from: st.name, to: spec.name }));
       continue;
     }
+    if (noVars) continue; // 변수 이름은 건드리지 않는다
     // 역할 변수 이름을 함께 바꾸는 것은 옛 규칙 변수(표시 없음 · 이름 = `font-size/{지금 이름}`)에 연결된 스타일만(12.12 N-D2).
     // 새 규칙 변수(표시 있음)는 여러 스타일이 쓰므로 이름을 바꾸지 않고, 연결도 그대로 둔다(새 단계 변수로 옮겨 연결하지 않는다).
     const fsBound = await styleBoundVar(st, 'fontSize');
@@ -1422,7 +1425,7 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[]): Promi
   };
   /** 스타일 → 최종 역할 변수 이름(3단계 연결이 이 표로 찾는다 — 12.12 N-D2). 없으면 `{종류}/{스타일 이름}`. */
   const finalOf = new Map<TextStyleSpec, Partial<Record<(typeof ROLE_VAR_CATS)[number], string>>>();
-  for (const s of specs) {
+  for (const s of noVars ? [] : specs) {
     if (anchoredStyle(s)) continue; // rename: 스캔 값으로 시맨틱 upsert 금지
     pushAlias(s, s.step ?? s.name, s.step, s.fontSize, s.lineHeight, s.letterSpacing, s.lineHeightPercent ?? 0, s.letterSpacingPercent ?? 0);
   }
@@ -1434,7 +1437,7 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[]): Promi
     if (semId0)
       for (const v of await figma.variables.getLocalVariablesAsync())
         if (v.variableCollectionId === semId0) semNames.add(v.name);
-    for (const s of specs) {
+    for (const s of noVars ? [] : specs) {
       const st = anchoredStyle(s);
       if (!st) continue;
       // 새 규칙 변수(표시 있음)에 연결된 앵커는 그 연결을 그대로 둔다(12.12 N-D2 — 여러 스타일이 한 변수를 씀).
@@ -1536,20 +1539,24 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[]): Promi
     const lhPct = spec.lineHeightPercent ?? 0;
     const lsPct = spec.letterSpacingPercent ?? 0;
     if (!isRename && loaded) {
-      style.fontName = loaded;
-      style.fontSize = spec.fontSize;
+      // noVars로 이미 있는 스타일을 갱신할 때는 변수가 붙은 칸에 값을 쓰지 않는다 — 쓰면 연결이 풀린다(떼지 않는다, T-D17).
+      const bv: Record<string, unknown> = noVars && !created ? ((style.boundVariables ?? {}) as Record<string, unknown>) : {};
+      if (!bv.fontFamily && !bv.fontStyle && !bv.fontWeight) style.fontName = loaded;
+      if (!bv.fontSize) style.fontSize = spec.fontSize;
       // 순서 주의: 값을 먼저 쓰고 바인딩은 나중 — 나중에 대입하면 바인딩이 풀린다.
-      style.lineHeight =
-        spec.lineHeight > 0
-          ? lhPct > 0
-            ? { value: lhPct, unit: 'PERCENT' }
-            : { value: spec.lineHeight, unit: 'PIXELS' }
-          : { unit: 'AUTO' };
+      if (!bv.lineHeight)
+        style.lineHeight =
+          spec.lineHeight > 0
+            ? lhPct > 0
+              ? { value: lhPct, unit: 'PERCENT' }
+              : { value: spec.lineHeight, unit: 'PIXELS' }
+            : { unit: 'AUTO' };
       // 원본이 %면 %로 등록(음수 가능). 0도 기록해 잔여 자간을 클리어한다.
-      style.letterSpacing =
-        lsPct !== 0
-          ? { value: lsPct, unit: 'PERCENT' }
-          : { value: spec.letterSpacing, unit: 'PIXELS' };
+      if (!bv.letterSpacing)
+        style.letterSpacing =
+          lsPct !== 0
+            ? { value: lsPct, unit: 'PERCENT' }
+            : { value: spec.letterSpacing, unit: 'PIXELS' };
     } else if (lhPct > 0 || lsPct !== 0) {
       // rename인데 스캔 %가 있으면 단위만 교정(폰트·크기는 기존 유지).
       //
@@ -1567,54 +1574,56 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[]): Promi
       }
     }
 
-    const bindRole = style.name; // rename 후 실제 이름(충돌 스킵은 위에서 continue)
-    const fin = finalOf.get(spec) ?? {};
-    const fsName = fin['font-size'] ?? `font-size/${bindRole}`;
-    const fsVar = roleVar(fsName);
-    if (fsVar) {
-      style.setBoundVariable('fontSize', fsVar);
-      res.bound++;
-    } else if (!(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: fsName }));
-    if (spec.lineHeight > 0 || isRename) {
-      // 지금 스타일에 들어 있는 단위가 기준 — 신규는 방금 쓴 값, rename은 교정 후 값.
-      // Figma는 행간에 변수를 바인딩하면 단위를 PIXELS로 강제한다(실측). %를 지키려면 바인딩을 포기해야 하고,
-      // 반대로 여기서 바인딩하면 사용자가 %로 만들어 둔 기존 스타일이 px로 뭉개진다.
-      const pctNow = lhPctOf(style.lineHeight);
-      if (pctNow > 0) {
-        // 예전에 묶여 있던 px 변수가 남아 있으면 다시 풀린다(rename 교정 경로와 동일).
-        if (style.boundVariables?.lineHeight) style.setBoundVariable('lineHeight', null);
-        res.notes.push(t('textStyle.noteLhPct', { role: bindRole, n: pctNow }));
-      } else {
-        // rename은 스펙 lineHeight가 스캔값일 수 있어, 스타일에 바인딩할 시맨틱은 역할명 기준.
-        // lineHeight>0인 신규만 필수; rename은 역할에 lh 별칭이 있으면 연결.
-        const lhName = fin['line-height'] ?? `line-height/${bindRole}`;
-        const lhVar = roleVar(lhName);
-        if (lhVar) {
-          style.setBoundVariable('lineHeight', lhVar);
-          res.bound++;
-        } else if (spec.lineHeight > 0 && Number.isInteger(spec.lineHeight) && !(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: lhName })); // 소수 px는 변수를 안 만드는 게 규칙이라 누락이 아니다
+    if (!noVars) {
+      const bindRole = style.name; // rename 후 실제 이름(충돌 스킵은 위에서 continue)
+      const fin = finalOf.get(spec) ?? {};
+      const fsName = fin['font-size'] ?? `font-size/${bindRole}`;
+      const fsVar = roleVar(fsName);
+      if (fsVar) {
+        style.setBoundVariable('fontSize', fsVar);
+        res.bound++;
+      } else if (!(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: fsName }));
+      if (spec.lineHeight > 0 || isRename) {
+        // 지금 스타일에 들어 있는 단위가 기준 — 신규는 방금 쓴 값, rename은 교정 후 값.
+        // Figma는 행간에 변수를 바인딩하면 단위를 PIXELS로 강제한다(실측). %를 지키려면 바인딩을 포기해야 하고,
+        // 반대로 여기서 바인딩하면 사용자가 %로 만들어 둔 기존 스타일이 px로 뭉개진다.
+        const pctNow = lhPctOf(style.lineHeight);
+        if (pctNow > 0) {
+          // 예전에 묶여 있던 px 변수가 남아 있으면 다시 풀린다(rename 교정 경로와 동일).
+          if (style.boundVariables?.lineHeight) style.setBoundVariable('lineHeight', null);
+          res.notes.push(t('textStyle.noteLhPct', { role: bindRole, n: pctNow }));
+        } else {
+          // rename은 스펙 lineHeight가 스캔값일 수 있어, 스타일에 바인딩할 시맨틱은 역할명 기준.
+          // lineHeight>0인 신규만 필수; rename은 역할에 lh 별칭이 있으면 연결.
+          const lhName = fin['line-height'] ?? `line-height/${bindRole}`;
+          const lhVar = roleVar(lhName);
+          if (lhVar) {
+            style.setBoundVariable('lineHeight', lhVar);
+            res.bound++;
+          } else if (spec.lineHeight > 0 && Number.isInteger(spec.lineHeight) && !(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: lhName })); // 소수 px는 변수를 안 만드는 게 규칙이라 누락이 아니다
+        }
       }
-    }
-    if (spec.letterSpacing !== 0 || isRename) {
-      // Figma는 자간 변수 바인딩도 PIXELS로 강제한다(행간과 동일). %를 지키려면 바인딩 생략.
-      const lsPctNow = lsPctOf(style.letterSpacing);
-      if (lsPctNow !== 0) {
-        if (style.boundVariables?.letterSpacing) style.setBoundVariable('letterSpacing', null);
-        res.notes.push(t('textStyle.noteLsPct', { role: bindRole, n: lsPctNow }));
-      } else {
-        const lsName = fin['letter-spacing'] ?? `letter-spacing/${bindRole}`;
-        const lsVar = roleVar(lsName);
-        if (lsVar) {
-          style.setBoundVariable('letterSpacing', lsVar);
-          res.bound++;
-        } else if (spec.letterSpacing !== 0 && Number.isInteger(spec.letterSpacing) && !(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: lsName }));
+      if (spec.letterSpacing !== 0 || isRename) {
+        // Figma는 자간 변수 바인딩도 PIXELS로 강제한다(행간과 동일). %를 지키려면 바인딩 생략.
+        const lsPctNow = lsPctOf(style.letterSpacing);
+        if (lsPctNow !== 0) {
+          if (style.boundVariables?.letterSpacing) style.setBoundVariable('letterSpacing', null);
+          res.notes.push(t('textStyle.noteLsPct', { role: bindRole, n: lsPctNow }));
+        } else {
+          const lsName = fin['letter-spacing'] ?? `letter-spacing/${bindRole}`;
+          const lsVar = roleVar(lsName);
+          if (lsVar) {
+            style.setBoundVariable('letterSpacing', lsVar);
+            res.bound++;
+          } else if (spec.letterSpacing !== 0 && Number.isInteger(spec.letterSpacing) && !(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: lsName }));
+        }
       }
-    }
-    // 글꼴 — 값이 같은 Global STRING 변수가 있으면 붙인다(IA v4 §4.3 "스타일의 글꼴 변수"). 없으면 만들지 않는다.
-    const famVar = familyVarFor(style.fontName.family);
-    if (famVar) {
-      style.setBoundVariable('fontFamily', famVar);
-      res.bound++;
+      // 글꼴 — 값이 같은 Global STRING 변수가 있으면 붙인다(IA v4 §4.3 "스타일의 글꼴 변수"). 없으면 만들지 않는다.
+      const famVar = familyVarFor(style.fontName.family);
+      if (famVar) {
+        style.setBoundVariable('fontFamily', famVar);
+        res.bound++;
+      }
     }
     res[created ? 'created' : 'updated']++;
     if (!res.styleIds.includes(style.id)) res.styleIds.push(style.id);

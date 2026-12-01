@@ -185,6 +185,17 @@ export interface RoleRow {
 export interface ExistingStyleSig {
   name: string;
   sig: string;
+  /** 줄 높이 · 자간 단위(%면 그 값) — `tsSig`는 줄 높이를 px로 환산하므로 단위를 따로 싣는다(도구 텍스트 스타일 "같은 스타일" 판정). */
+  lineHeightPercent?: number;
+  letterSpacingPercent?: number;
+}
+/** 다크 비교 목록 한 줄(ia-v4 §4.11a S-6c1 T-D19). name = Global 이름에서 `color/`를 뗀 것(직접 색이면 ''). */
+export interface DarkListRow {
+  name: string;
+  light: { name: string; hex: string };
+  dark: { name: string; hex: string } | null;
+  state: 'calc' | 'user' | 'none';
+  stale?: boolean;
 }
 
 /**
@@ -237,11 +248,13 @@ export type UiToCode = (
   // nodeIds: 목록 기준(없으면 지금 선택). reqId가 있으면 만들기 화면의 조용한 후보 읽기 — 응답에 existing을 싣고 lastTextSamples를 덮어쓰지 않는다(IA v4 §4.3).
   // make: 만들기 화면의 후보 읽기(S-6a 뒤 모든 요청이 reqId를 실어 따로 표시 — ia-v4 §4.11a ① · B.46). lastTextSamples를 덮지 않고 원격 같은 묶음을 뺀다.
   | { type: 'SCAN_TEXT_STYLES'; nodeIds?: string[]; reqId?: number; make?: boolean } // Phase C: 선택 텍스트 후보 — 이름은 KRDS 규칙(heading/large…, docs/text-style-krds.md)
-  // 스캔 결과에 가로 행 라벨 이름을 덧입힌다. 스캔의 옵션이 아니라 뒤따르는 별도 동작이다
-  // (결정 2026-08-06) — 켜고 스캔하는 대신, 결과를 보고 마음에 안 들면 눌러 이름만 다시 매긴다.
-  | { type: 'NAME_TEXT_STYLES_BY_ROW' }
   // applyTo: 바로 연결 — 그 루트 안에서 방금 등록 · 갱신한 스타일과 값이 같은 글자에 붙인다(IA v4 §4.3 "타이포 등록", 같은 ⌘Z).
-  | { type: 'CREATE_TEXT_STYLES'; styles: TextStyleSpec[]; reqId?: number; applyTo?: string[] } // Phase C: 변수 보장+스타일 등록
+  // noVars: 도구 탭 텍스트 스타일의 "글자 변수도 만들어 붙이기"를 껐을 때 — 변수를 만들지도 · 붙이지도 · 떼지도 않는다(ia-v4 §4.11a S-6c1 T-D17).
+  | { type: 'CREATE_TEXT_STYLES'; styles: TextStyleSpec[]; reqId?: number; applyTo?: string[]; noVars?: boolean } // Phase C: 변수 보장+스타일 등록
+  // 도구 탭 텍스트 스타일 — 파일의 로컬 스타일(이름 · 값 · 단위)만 읽는다. 선택은 읽지 않는다(ia-v4 §4.11a S-6c1 ③-b).
+  | { type: 'READ_TEXT_STYLES'; reqId?: number }
+  // 도구 탭 다크 — Semantic 역할의 Light / Dark 비교 목록(ia-v4 §4.11a S-6c1 ③-a T-D19).
+  | { type: 'READ_DARK_LIST'; reqId?: number }
   | { type: 'GET_COLLECTIONS' }
   | { type: 'SET_UI_SIZE'; mode: 'default' | 'mini' | 'large' } // 최소화(140×104) / 기본(560×510) / 큰 창(880×720 — V-F2), 저장 안 함
   | { type: 'GET_PREREQ' } // #11: 단계 전제(변수 존재) 상태 요청
@@ -254,7 +267,7 @@ export type UiToCode = (
   | { type: 'OPEN_LICENSE_LINK'; target: 'purchase' | 'portal' }
   | { type: 'EXPORT'; format: ExportFormat; fontSizeUnit: 'px' | 'rem'; base: number } // 토큰 코드 내보내기
   | { type: 'GET_SETTINGS' } // #19: 설정 탭 설정(기준 크기·리네임 맥락 깊이) 불러오기
-  | { type: 'SET_SETTINGS'; base: number; maxDepth: number; grid: number } // 바뀔 때마다 clientStorage에 보관
+  | { type: 'SET_SETTINGS'; base: number; maxDepth: number } // 바뀔 때마다 clientStorage에 보관(격자는 S-6c1에서 없앰 — Q3-1)
   | { type: 'GET_VARIABLES' } // 3계층 변수 목록(다크 테마 생성의 컬렉션·모드 선택용)
   // 모드 id는 선택 — 생략하면 themeApply가 Light를 고르고 Dark가 없으면 addMode('Dark')로 만든다.
   // 다크 만들기 — 대상 · 모드는 플러그인이 정한다(플러그인 Global, 기본 모드 → Dark — ia-v3 13.7). migrate: 옛 구조 옮기기 확인을 받았을 때만 참.
@@ -292,6 +305,8 @@ export type CodeToUi = (
   // decimalRows: 앵커 없는 소수 크기 군집 — 만들지 않는 흐린 줄(§2.11 11번 · ia-v4 §4.3 "소수 크기 줄").
   | { type: 'TEXT_STYLE_CANDIDATES'; styles: TextStyleSpec[]; decimalRows?: StyleCluster[]; warnings: string[]; labeled?: number; fallback?: number; reqId?: number; existing?: ExistingStyleSig[] }
   // applied · applySkipped · applyReasons: applyTo가 있을 때만(붙인 글자 수 · 못 붙인 글자 수 · 사유별, IA v4 §4.3 "타이포 등록").
+  | { type: 'TEXT_STYLES_EXISTING'; reqId?: number; existing: ExistingStyleSig[] }
+  | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[] } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number> }
   | { type: 'COLLECTIONS'; collections: CollectionInfo[] }
@@ -332,7 +347,7 @@ export type CodeToUi = (
   | { type: 'REQUEST_VERIFY'; key: string; instanceId?: string } // M2.2: code → UI에 (재)검증 요청(WebCrypto는 UI에서). instanceId: 같은 기기로 validate
   | { type: 'REQUEST_DEACTIVATE'; key: string; instanceId: string } // 해제 시 code → UI: 이 기기의 LS 활성화 슬롯 반납(best-effort)
   | { type: 'EXPORT_RESULT'; format: ExportFormat; content: string; clashes: string[]; globalDupes: string[]; globalDupesFrom?: string } // 토큰 코드 내보내기 결과 · clashes = Global과 같은 이름의 거울 아닌 Semantic · globalDupes = 같은 이름 Global끼리(앞의 것만 냄) · globalDupesFrom = 남은 쪽 컬렉션 이름이 하나일 때(ia-v3 §4.4)
-  | { type: 'SETTINGS'; base: number; maxDepth: number; grid: number } // #19: 보관된 설정(없으면 기본값). grid=만들기가 값을 맞추는 간격
+  | { type: 'SETTINGS'; base: number; maxDepth: number } // #19: 보관된 설정(없으면 기본값)
   | { type: 'VARIABLES'; vars: VarInfo[] } // 3계층 변수 목록(다크 카드의 컬렉션·모드 선택지)
   // modeCreated: Dark 모드를 이번에 만들었는가(안내 문구가 달라진다). error: 채우기 전 단계 실패.
   | {
