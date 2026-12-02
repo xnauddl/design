@@ -330,6 +330,62 @@ export function darkPrereq(cols: readonly VariableCollection[], vars: readonly V
   };
 }
 
+/** 다크 비교 목록 한 줄(ia-v4 §4.11a S-6c1 T-D19) — `messages.ts` `DarkListRow`와 같은 모양. */
+export interface DarkListRowOut {
+  name: string;
+  light: { name: string; hex: string };
+  dark: { name: string; hex: string } | null;
+  state: 'calc' | 'user' | 'none';
+  stale?: boolean;
+}
+
+/**
+ * 다크 화면 비교 목록(ia-v4 §4.11a S-6c1 T-D19). 대상 = `collectTargets`(플러그인 Global을 가리키는 직접 만들지 않은 Semantic 색).
+ * Dark 모드 = 이름이 `Dark`인 기본이 아닌 모드(실행 `generateDarkMode`와 같은 판정). 상태는 그 모드 열쇠의 기록 하나만 본다:
+ * calc(기록 calc · l = 지금 Light) · user(기록 user, 또는 기록 없이 Dark ≠ Light) · none(그 밖 — 모드 없음 · Dark = Light · calc인데 Light가 바뀜 = stale).
+ */
+export function darkList(cols: readonly VariableCollection[], vars: readonly Variable[]): { hasSemantic: boolean; hasDarkMode: boolean; old: boolean; rows: DarkListRowOut[] } {
+  const semantic = ownedCollection(cols, 'semantic');
+  const global = ownedCollection(cols, 'global');
+  const old = !!globalDarkMode(global);
+  const hasSemantic = !!semantic && vars.some((v) => v.variableCollectionId === semantic.id);
+  if (!semantic) return { hasSemantic, hasDarkMode: false, old, rows: [] };
+  const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+  const byId = new Map(vars.map((v) => [v.id, v]));
+  const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+  const short = (n: string): string => (n.startsWith('color/') ? n.slice(6) : n);
+  const hexOf = (raw: unknown): string => {
+    const c = resolveColor(raw, byId, defOf);
+    return c ? rgbToHex(c) : '';
+  };
+  const rows: DarkListRowOut[] = [];
+  for (const tg of collectTargets(semantic, global, vars)) {
+    const Lraw = tg.r.valuesByMode[semantic.defaultModeId];
+    const L = cellKey(Lraw);
+    const light = { name: short(tg.g.name), hex: hexOf(Lraw) };
+    let dark: DarkListRowOut['dark'] = null;
+    let state: DarkListRowOut['state'] = 'none';
+    let stale = false;
+    if (dm) {
+      const Draw = tg.r.valuesByMode[dm.modeId];
+      const D = Draw == null ? null : cellKey(Draw);
+      const rec = readDarkPick(tg.r)[dm.modeId];
+      if (rec && rec.by === 'user') state = 'user';
+      else if (rec && rec.by === 'calc') {
+        if (rec.l === L) state = 'calc';
+        else stale = true;
+      } else if (D != null && D !== L) state = 'user';
+      if (Draw != null && (D !== L || state !== 'none' || stale)) {
+        const dv = isVariableAlias(Draw) ? byId.get(Draw.id) : undefined;
+        dark = { name: dv ? short(dv.name) : '', hex: hexOf(Draw) };
+      }
+    }
+    rows.push({ name: tg.r.name, light, dark, state, ...(stale ? { stale: true } : {}) });
+  }
+  rows.sort((a, b) => cmpStr(a.name, b.name));
+  return { hasSemantic, hasDarkMode: !!dm, old, rows };
+}
+
 /** 표식 — 쓰기 중에 예외가 나면 그때까지 바꾼 것이 있는지(code.ts가 commitUndo로 묶는다). */
 const CHANGED_FLAG = '__darkChanged';
 export function darkChangedBeforeError(e: unknown): boolean {

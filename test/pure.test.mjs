@@ -338,7 +338,6 @@ test('hasEntitlement — Paid에서만 유료 기능 해금', () => {
   assert.equal(hasEntitlement('free', 'tokens'), false);
   assert.equal(hasEntitlement('free', 'textStyles'), false);
   assert.equal(hasEntitlement('paid', 'tokens'), true);
-  assert.equal(hasEntitlement('paid', 'semantics'), true);
   assert.equal(hasEntitlement('paid', 'textStyles'), true);
 });
 
@@ -1071,6 +1070,18 @@ test('explainError — 패턴별 친절 메시지 + 재시도 가능 여부', ()
   const unknown = explainError('totally weird boom');
   assert.match(unknown.message, /totally weird boom/);
   assert.equal(unknown.retryable, true);
+});
+test('B.63 explainError — 원문에 fontSize · fontName 글자가 들어 있을 뿐인 오류는 "글꼴"로 바꾸지 않는다(원문 보존)', () => {
+  const raw = 'in getStyledTextSegments: Property "getStyledTextSegments" failed validation: Invalid option: expected one of "fontSize"|"fontName"|"fontWeight" at index 0';
+  const e = explainError(raw);
+  assert.notEqual(e.message, t('err.font'));
+  assert.equal(e.message, raw);
+  // 글꼴 오류로 보는 문장은 그대로 "글꼴" — 아래 예문은 실기로 확인한 원문이 아니다(첫 문장만 Figma에서 널리 알려진 형태 · 나머지 둘은 패턴 확인용 추정 예문)
+  for (const m of ['in set_characters: Cannot write to node with unloaded font "Inter Regular". Please call figma.loadFontAsync({ family: "Inter", style: "Regular" }) and await the returned promise first.', 'in loadFontAsync: font has not been loaded', 'The font "Foo Bold" could not be loaded']) {
+    assert.equal(explainError(m).message, t('err.font'), m);
+  }
+  // font가 없는 "could not be loaded"(그림 · 라이브러리 등 — 추정 예문)는 글꼴로 바꾸지 않는다
+  assert.equal(explainError('Image could not be loaded').message, 'Image could not be loaded');
 });
 
 /* ================= a11y.ts (UX8) ================= */

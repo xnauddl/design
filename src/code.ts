@@ -5,10 +5,9 @@ import type { UiToCode, CodeToUi, RenameChange, VarInfo, VarMode, VarUpdateError
 import { post } from './shared/messages';
 import { t } from './lib/i18n'; // 화면에 보이는 문구는 i18n 한 곳에서(PR 4) — 플러그인 쪽도 같은 표를 쓴다
 import { extractFromSelection } from './lib/extract';
-import { createTokens, previewCreateTokens, createUsageRoles, createSemanticAliases, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
+import { createTokens, previewCreateTokens, createUsageRoles, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
 import { applyVariableToNodes } from './lib/applyVar';
-import { clusterTextStyles, nameTextStyles, nameTextStylesWithRowLabels, splitDecimalClusters, tsSig, anchorOfFor } from './lib/textStyles';
-import type { TextSample } from './lib/textStyles';
+import { clusterTextStyles, nameTextStyles, splitDecimalClusters, tsSig, anchorOfFor } from './lib/textStyles';
 import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, unbindDeleted, type LocalMains } from './lib/bind';
 import { userRadiusKeys } from './lib/sameValue';
 import { deleteUnusedVariables, scanUnusedVariables } from './lib/unusedVars'; // 안 쓰는 변수 찾기(docs/unused-vars.md)
@@ -18,7 +17,7 @@ import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept 
 // 건드리지 않았으므로 import만 이쪽(삭제본)을 따른다.
 import { rgbToHex, exportColorHex } from './lib/tokens';
 import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TokenKind, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens } from './lib/exporters';
-import { generateDarkMode, darkPrereq, darkChangedBeforeError } from './lib/themeApply';
+import { generateDarkMode, darkPrereq, darkChangedBeforeError, darkList } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
@@ -45,9 +44,9 @@ const DEV_TIER_KEY = 'dsl.devTier';
 const CACHE_KEY = 'dsl.licenseCache';
 // #19: 기준 크기·리네임 맥락 깊이는 설정 탭에서만 바꾸고 이 파일에 기억한다(입력을 단계에 두지 않으므로).
 const SETTINGS_KEY = 'dsl.settings';
-// grid=만들기가 값을 맞추는 간격. 허용오차는 없앴다(IA v3 §4.8, 2026-11-03) — 연결은 언제나
-// "같은 값"만 찾는다. 예전 버전이 저장한 `tolerance` 필드는 읽지도 쓰지도 않는다.
-const SETTINGS_DEFAULT = { base: 16, maxDepth: 8, grid: 8 };
+// 허용오차는 없앴다(IA v3 §4.8, 2026-11-03) — 연결은 언제나 "같은 값"만 찾는다. 예전 버전이 저장한
+// `tolerance` · `grid`(격자 — S-6c1에서 토큰 단계와 함께 없앰, Q3-1) 필드는 읽지도 쓰지도 않는다.
+const SETTINGS_DEFAULT = { base: 16, maxDepth: 8 };
 
 let devTier: Tier = 'free'; // 개발용 강제 티어(검증 키가 없을 때만 적용)
 let cache: LicenseCache | null = null; // 검증된 라이선스 캐시(우선)
@@ -64,9 +63,6 @@ function acquireBind(): Promise<() => void> {
 }
 /** 실제 연결(APPLY preview 아님 · APPLY_SELECTED)이 도는 중 — 찾기가 이것을 취소하지 않는다. */
 let bindLinkRunning = false;
-// 마지막 스캔의 원본 표본 — 「왼쪽 글자로 이름 채우기」가 다시 훑지 않고 이름만 다시 매기게 한다.
-// 다시 훑으면 그 사이 선택이 바뀐 경우 표에 보이는 것과 다른 결과가 조용히 나온다.
-let lastTextSamples: TextSample[] = [];
 
 function effective(): {
   tier: Tier;
@@ -576,7 +572,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // 인스턴스의 메인 컴포넌트 안 값도 뽑는다(ia-v3 §2.11 11번) — 메인을 더한 인스턴스는 "인스턴스 안쪽" 건너뜀을 남기지 않는다.
         const wm = await withLocalMains(sel);
         // 연결 찾기와 같은 자리 판정(ia-v4 §2.9 S2-P2 · S2-P7): 알약 반경 판정 집합(찾기 색인과 같은 변수 읽기) · 메인을 따르는 인스턴스 루트 자리 ·
-        // 텍스트 스타일 후보 글자. 값을 직접 고르기도 같은 처리라 함께 바뀐다.
+        // 텍스트 스타일 후보 글자.
         // 살아 있는 변수 id(ia-v3 12.13) — 찾기와 같은 방법으로 이 추출만의 집합(bind.ts 전역은 찾기 전이면 비어 있고 겹치면 틀어진다)
         const liveVarIds = await collectLiveVarIds(wm.roots, new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id)));
         const { tokens, warnings, boundUses, brandPick } = extractFromSelection(wm.roots, new Set(wm.mains.mainOf.keys()), {
@@ -872,26 +868,16 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         }
         break;
       }
-      case 'CREATE_SEMANTICS': {
-        if (!requirePaid('semantics', msg.reqId)) break;
-        const s = await createSemanticAliases(msg.map);
-        post({ type: 'SEMANTICS_RESULT', ...rid(msg), created: s.created, updated: s.updated, aliased: s.aliased, missing: s.missing, ...(s.skippedManual ? { skippedManual: s.skippedManual } : {}) });
-        await syncHiding(); // S-3b
-        commitUndo(figma); // UX2: 시맨틱 별칭 생성을 단일 Undo로
-        await postPrereq(); // #11: 시맨틱 별칭(바인딩 가능 변수) 생성 → 전제 갱신
-        break;
-      }
       case 'SCAN_TEXT_STYLES': {
         // 스캔(미리보기)도 Paid — 등록이 Paid라 스캔만 열어두면 막다른 길(ROADMAP §5).
         // 마법사의 텍스트 스타일 단계도 Paid 전용이라 Free 마법사는 여기 오지 않는다.
         if (!requirePaid('textStyles', msg.reqId)) break;
-        // 이름은 언제나 KRDS 규칙(heading/large… — docs/text-style-krds.md) — 행 라벨은 아래 NAME_TEXT_STYLES_BY_ROW가 덧입힌다.
+        // 이름은 언제나 KRDS 규칙(heading/large… — docs/text-style-krds.md).
         // nodeIds: 목록 기준(없으면 지금 선택). make 스캔은 만들기 화면의 조용한 후보 읽기 — 「왼쪽 글자로 이름 채우기」가
         // 쓸 표본(lastTextSamples)을 덮어쓰지 않는다(IA v4 §4.3 — S-6a 뒤 reqId는 모든 요청에 실려 make로 가린다, §4.11a ① · B.46).
         // ① 후보 읽기 — 인스턴스의 메인 컴포넌트 안 글자도 표본으로(ia-v3 §2.11 11번)
         const scanRoots = (await withLocalMains(await resolveRoots(msg.nodeIds))).roots;
         const { samples, warnings, nodeById } = await scanTextStyles(scanRoots);
-        if (!msg.make) lastTextSamples = samples;
         const existing = await scanExistingTextStyles();
         // 앵커 없는 소수 크기 군집은 이름 짓기에서 빼 흐린 줄로(§2.11 11번 "글자 크기도 정수만")
         const { rest, decimalRows } = splitDecimalClusters(clusterTextStyles(samples), existing);
@@ -906,23 +892,27 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         } else post({ type: 'TEXT_STYLE_CANDIDATES', ...rid(msg), styles, decimalRows, warnings, existing: existingSigs });
         break;
       }
-      case 'NAME_TEXT_STYLES_BY_ROW': {
-        if (!requirePaid('textStyles', msg.reqId)) break; // 스캔 후속 — 스캔과 같은 등급
-        // 방금 스캔한 표본을 그대로 다시 이름 짓는다(캔버스 재탐색 없음) — 사용자가 보고 있는 표와
-        // 같은 입력이어야 결과가 예측 가능하다. 등록된 스타일은 그 사이 바뀔 수 있어 새로 읽는다.
-        // 빈 후보를 돌려보내면 UI가 '텍스트를 못 찾음'으로 읽고 기본 램프로 표를 덮는다 — 오류로 알린다.
-        if (!lastTextSamples.length) {
-          post({ type: 'ERROR', ...rid(msg), message: t('textStyle.needScan'), op: 'NAME_TEXT_STYLES_BY_ROW' });
-          break;
-        }
+      case 'READ_TEXT_STYLES': {
+        // 도구 탭 텍스트 스타일 — 로컬 스타일 이름 · 값 · 단위만(선택은 읽지 않는다, ia-v4 §4.11a S-6c1 ③-b).
+        if (!requirePaid('textStyles', msg.reqId)) break;
         const existing = await scanExistingTextStyles();
-        const r = nameTextStylesWithRowLabels(lastTextSamples, existing);
-        post({ type: 'TEXT_STYLE_CANDIDATES', ...rid(msg), styles: r.styles, decimalRows: r.decimalRows, warnings: [], labeled: r.labeled, fallback: r.fallback });
+        post({
+          type: 'TEXT_STYLES_EXISTING',
+          ...rid(msg),
+          existing: existing.map((e) => ({ name: e.name, sig: tsSig(e), ...(e.lineHeightPercent ? { lineHeightPercent: e.lineHeightPercent } : {}), ...(e.letterSpacingPercent ? { letterSpacingPercent: e.letterSpacingPercent } : {}) })),
+        });
+        break;
+      }
+      case 'READ_DARK_LIST': {
+        // 도구 탭 다크 — Semantic 역할의 Light / Dark 비교 목록(읽기만 — 유료를 보지 않는다, ia-v4 §4.11a S-6c1 T-D19).
+        const cols = await figma.variables.getLocalVariableCollectionsAsync();
+        const vars = await figma.variables.getLocalVariablesAsync();
+        post({ type: 'DARK_LIST', ...rid(msg), ...darkList(cols, vars) });
         break;
       }
       case 'CREATE_TEXT_STYLES': {
         if (!requireTextStyles(msg.reqId)) break;
-        const r = await createSemanticTextStyles(msg.styles);
+        const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true });
         // 바로 연결(IA v4 §4.3 "타이포 등록") — 방금 등록 · 갱신한 스타일만 그 루트들의 글자에 붙인다. 같은 메시지라 ⌘Z 한 번.
         // ② 바로 연결 — 메인 안 글자에도 붙이고, 붙인 글자의 메인 단위를 mainsApplied로(ia-v3 §2.11 11번)
         const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
@@ -1106,7 +1096,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         }
         const r = await applyVariableToNodes(selection().slice(), v, msg.target);
         if (r.applied) commitUndo(figma);
-        post({ type: 'VARIABLE_APPLIED', reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name });
+        post({ type: 'VARIABLE_APPLIED', reqId: msg.reqId, applied: r.applied, skipped: r.skipped, skipReasons: r.skipReasons, name: v.name, changed: r.changed });
         break;
       }
       case 'CREATE_VARIABLE':
@@ -1146,18 +1136,17 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             s = {
               base: typeof o.base === 'number' && isFinite(o.base) && o.base > 0 ? o.base : SETTINGS_DEFAULT.base,
               maxDepth: typeof o.maxDepth === 'number' && isFinite(o.maxDepth) && o.maxDepth >= 1 ? Math.round(o.maxDepth) : SETTINGS_DEFAULT.maxDepth,
-              grid: typeof o.grid === 'number' && isFinite(o.grid) && o.grid >= 1 ? Math.round(o.grid) : SETTINGS_DEFAULT.grid,
             };
           }
         } catch {
           /* 저장소 접근 실패 → 기본값 */
         }
-        post({ type: 'SETTINGS', ...rid(msg), base: s.base, maxDepth: s.maxDepth, grid: s.grid });
+        post({ type: 'SETTINGS', ...rid(msg), base: s.base, maxDepth: s.maxDepth });
         break;
       }
       case 'SET_SETTINGS': {
         try {
-          await figma.clientStorage.setAsync(SETTINGS_KEY, { base: msg.base, maxDepth: msg.maxDepth, grid: msg.grid });
+          await figma.clientStorage.setAsync(SETTINGS_KEY, { base: msg.base, maxDepth: msg.maxDepth });
         } catch {
           /* 보관 실패해도 이번 세션 동작에는 영향 없음 */
         }

@@ -15,7 +15,6 @@ export type StringVars = Record<string, string | number>;
 /** 런타임 UI 문자열(ko). 키는 영역.용도 점 표기. `{var}`는 보간 자리표시자. */
 export const STRINGS: Record<string, string> = {
   // 공통 진행/상태
-  'common.applyingVars': '변수에 적용 중…',
   'common.exporting': '내보내는 중…',
   'common.verifying': '검증 중…',
   'common.running': '실행 중…',
@@ -25,20 +24,6 @@ export const STRINGS: Record<string, string> = {
   'palette.invalidHex2': '보조색을 #RRGGBB 형식으로 입력하세요.',
 
   // 추출 / 토큰 생성
-  'create.preview': '미리보기 — {summary} · ‘적용’으로 반영',
-  'create.colorsDone': '색 변수 {count}개 이미 생성됨 · 여기선 색 외만',
-  'color.summary': '색 {count}개 · Semantic 지정 {roles} · 변수화 대기',
-  'color.needColors': '먼저 ‘선택에서 추출’로 색을 모아 주세요',
-  'color.fileVars': '파일에 색 변수 {n}개 · Semantic {roles}개 — ‘선택에서 추출’을 누르면 현재 화면의 색을 읽어요',
-  'create.fileVars': '파일에 간격·크기·폰트 변수 {n}개 — ‘미리보기’를 누르면 현재 화면의 값을 읽어요',
-  // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.
-  'color.extractEmpty': '고를 값을 찾지 못했어요 — 색·여백·크기가 있는 프레임이나 레이어를 선택하세요.',
-  'create.baseChanged': 'base {base}px로 다시 계산 중…',
-
-  // 시맨틱 매핑
-  'semantic.formatHint': '매핑을 한 줄에 “Semantic = Global변수이름” 형식으로 입력하세요.',
-  'semantic.result': '시맨틱 {aliased}개 별칭 (생성 {created} / 갱신 {updated})',
-  'semantic.missing': ' · 누락: {names}',
 
   // 바인딩(적용)
   'apply.cancelRequested': '취소하는 중…',
@@ -51,7 +36,6 @@ export const STRINGS: Record<string, string> = {
   // 마법사
 
   // 다크 테마 생성
-  'dark.title': '다크 모드',
   'dark.hint': 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요',
   'dark.hintTip': 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.',
   'dark.genBtn': '다크 만들기',
@@ -115,6 +99,8 @@ export const STRINGS: Record<string, string> = {
   'common.cancel': '취소',
   'v4.colEmpty': '이 컬렉션엔 변수가 없어요',
   'apply.done': '레이어 {n}개에 {name} 연결',
+  'apply.changedColor': ' · 색이 바뀌었어요',
+  'apply.changedValue': ' · 값이 바뀌었어요',
   'apply.skipped': ' · {m}개는 맞지 않아 건너뜀',
   'apply.undo': ' · ⌘Z로 되돌리기',
   'apply.none': '선택한 레이어에 {name}을 붙일 곳이 없어요',
@@ -293,11 +279,6 @@ export const STRINGS: Record<string, string> = {
   'bind.switchAria': '{name} 연결',
   // 연결 후 결과 카드
   'bind.candChanged': '후보가 바뀌었어요 · {a}곳 추가 · {b}곳 제외',
-  'tsSkip.hasStyle': '이미 스타일 있음',
-  'tsSkip.noStyle': '같은 스타일 없음',
-  'tsSkip.ambiguous': '같은 모양 스타일이 둘 이상',
-  'tsSkip.mixed': '서식이 섞임',
-  'tsSkip.instance': '인스턴스 안쪽',
   // IA v3 변수 탭(§4.2~§4.4)
   'var.loading': '변수 정보를 불러오는 중…',
   'wizard.toBind': '연결하기 →',
@@ -329,8 +310,35 @@ export const STRINGS: Record<string, string> = {
   'tools.darkSub': '라이트 색을 뒤집어 다크 모드 값을 채워요',
   'tools.textStyles': '텍스트 스타일',
   'tools.textStylesSub': '기본 글자 단계를 텍스트 스타일로 만들어요',
-  'tools.tempNote': "다크 모드 · 텍스트 스타일은 지금 '값을 직접 고르기'에서 만들어요",
   'tools.paletteHint': '기준 색으로 Global 색 변수를 만들어요',
+  // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
+  'tools.darkListHead': 'Semantic {n}개',
+  'tools.darkColLight': 'Light',
+  'tools.darkColDark': 'Dark',
+  'tools.darkCalc': '연결됨',
+  'tools.darkUser': '직접',
+  'tools.darkUserTip': '직접 고친 Dark 연결이라 [다크 만들기]가 그대로 둬요',
+  'tools.darkNone': '없음',
+  'tools.darkNoneTip': '[다크 만들기]로 연결해요',
+  'tools.darkStaleTip': 'Light가 바뀌어 다시 연결해요',
+  'tools.darkNoLink': 'Dark 연결 없음',
+  'tools.darkRowAria': '{name} · Light {light} · Dark {dark} · {state}',
+  'tools.darkReadFail': 'Dark 연결 목록을 읽지 못했어요',
+  'tools.darkRefreshFail': 'Dark 연결 목록을 다시 읽지 못했어요',
+  // 텍스트 스타일 도구(§4.11a S-6c1 ③-b)
+  'tools.tsHint': '기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요',
+  'tools.tsFamily': '글꼴',
+  'tools.tsVars': '글자 변수도 만들어 연결하기',
+  'tools.tsVarsHint': '끄면 스타일에 값만 넣어요',
+  'tools.tsVarsTip': '켜면 글자 크기 변수를 만들어 스타일에 연결해요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 연결해요',
+  'tools.tsHasTip': '같은 이름 · 같은 값의 스타일이 이미 있어요 — 켜고 만들면 그 스타일을 갱신해요',
+  'tools.tsMake': '텍스트 스타일 {k}개 만들기',
+  'tools.tsNeedOn': '만들 스타일을 켜 주세요',
+  'tools.tsReading': '스타일을 읽는 중…',
+  'tools.tsReadFail': '기존 스타일을 읽지 못했어요',
+  'tools.tsRefreshFail': '기존 스타일을 다시 읽지 못했어요 · 이름 겹침은 예전 목록으로 봐요',
+  'tools.tsDone': '텍스트 스타일을 만들었어요 · 새로 {c}개 · 갱신 {u}개',
+  'tools.tsDoneBound': ' · 변수 연결 {b}개',
   'palette.seedLabel': '기준 색',
   'palette.seedHex': '기준 색 hex',
   'palette.brand2Pick': '보조색 고르기',
@@ -381,7 +389,6 @@ export const STRINGS: Record<string, string> = {
   'v4.fixPlacesChip': '손볼 곳 {s}곳',
   'v4.skipFixHead': '손볼 수 있는 곳',
   'v4.skippedTitle': '건너뛴 곳',
-  'v4.layerCount': '레이어 {n}개',
   'reasonHelp.fraction': '정수로 맞추면 다음에 연결돼요',
   'reasonHelp.size-fraction': '크기를 정수로 맞추면 연결돼요',
   'reasonHelp.deleted-var': '첫 화면 [연결 풀기]로 정리해요',
@@ -408,7 +415,6 @@ export const STRINGS: Record<string, string> = {
   'v4.back': '돌아가기',
   'v4.backHome': '← 돌아가기',
   'v4.subBind': '연결',
-  'v4.subMake': '값을 직접 고르기',
   'v4.varEmpty': '아직 변수가 없어요',
   'v4.makeFromSel': '선택에서 변수 만들기',
   'tab.settings': '설정',
@@ -446,8 +452,6 @@ export const STRINGS: Record<string, string> = {
   'make.tsTop': '켠 스타일만 등록해요',
   'make.semNone': '켠 Global이 없어 만들 Semantic이 없어요',
   'make.semZero': '만들 Semantic이 없어요',
-  'make.more': '격자 정리 · 테마 · 타이포까지 고르려면',
-  'make.pick': '값을 직접 고르기 →',
   'make.after': '만든 뒤',
   'make.optLink': '바로 연결',
   'make.optRename': '이름 정리',
@@ -464,7 +468,6 @@ export const STRINGS: Record<string, string> = {
   'make.countFail': '세지 못했어요', // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
   'make.countGR': 'Global {g}개 · Semantic {r}개',
   'make.countStyles': ' · 스타일 {t}개',
-  'make.layers': 'Layer {n}',
   'make.tagHas': '있음',
   'make.tagHasTip': '같은 이름 변수가 있어 값만 맞춰요',
   'make.tagReuse': '있는 변수',
@@ -512,11 +515,6 @@ export const STRINGS: Record<string, string> = {
   'make.done.sentCreate': '{c}를 만들었어요',
   'make.done.sentBind': '{b}에 연결했어요',
   'common.view': '보기',
-  'textStyle.linkNow': '레이어에 바로 연결',
-  'textStyle.linkNeedScan': '레이어를 선택하고 스캔하면 바로 붙일 수 있어요',
-  'textStyle.linkedN': ' · 글자 {a}개에 붙임',
-  'textStyle.linkSkipped': ' · 못 붙인 글자 {k}개',
-  'make.noSel': '레이어를 선택하면 그 안의 값으로 만들어요',
   // 공통 상태 줄(§4.1·§2.3)
   'status.paid': '유료 기능이에요 · 설정 › 라이선스에서 풀 수 있어요',
   'status.paidAction': '라이선스 →',
@@ -526,11 +524,8 @@ export const STRINGS: Record<string, string> = {
   'status.view': '보기',
   // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
   'op.extract': '추출',
-  'op.create': '토큰 만들기',
-  'op.semantics': 'Semantic 매핑',
   'op.dark': '다크 만들기',
-  'op.textScan': '텍스트 스캔',
-  'op.textStyles': '텍스트 스타일 등록',
+  'op.textStyles': '텍스트 스타일 만들기',
   'op.bind': '연결',
   'op.rename': '이름 정리',
   'op.export': '내보내기',
@@ -539,45 +534,22 @@ export const STRINGS: Record<string, string> = {
   'op.wizard': '한 번에 정리',
   // 변수 탭 하위 화면(PR 1 중간 상태)
   // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
-  'rail.color': '색',
-  'rail.colorSub': '추출·변수',
-  'rail.token': '토큰',
-  'rail.tokenSub': '간격·크기',
-  'rail.theme': '테마',
-  'rail.themeSub': '다크 모드',
-  'rail.type': '타이포',
-  'rail.typeSub': '텍스트 스타일',
-  'rail.next': '다음 →',
   // 플러그인 설정(#19) — 설정 탭에만
   'settings.title': '기본값',
   'settings.hint': '만들기 · 연결 · 이름 정리에 쓰는 값이에요',
   'settings.base': '기준 크기',
   'settings.depth': '이름 정리 깊이',
   // 수동·폴백 행의 값 입력 칸 툴팁(칸이 좁아 라벨 대신 툴팁으로 설명한다).
-  'ts.family': '폰트 이름 — 이 이름 그대로 스타일에 써요',
-  'ts.size': '글자 크기(px)',
-  'ts.lineHeight': '행간(px) · 0이면 AUTO',
-  'ts.letterSpacing': '자간(px) · 음수도 돼요',
-  'ts.weight': '굵기 — Regular · Medium · SemiBold · Bold 처럼 Figma가 쓰는 이름',
-  'settings.grid': '여백 격자',
-  'settings.gridTip': '여백 토큰을 값을 직접 고르기 › 토큰에서 이 격자로 모아요. 예: 8이면 13·15가 16으로. 옮긴 값의 변수는 원래 레이어에 연결되지 않아요.',
   // 격자로 옮긴 값이 허용오차 밖이면 스냅은 되고 연결만 실패한다 — 실제로 옮겼을 때만 붙이는 꼬리.
-  'create.snapNoBind': ' · 격자로 옮긴 {k}개 값은 원래 레이어와 달라 연결되지 않아요',
   // 격자는 설정에서 고르는 값이라 스냅은 정책이 아니라 선택이다 — 색 정리와 같은 되돌리기.
-  'create.tidyUndo': '되돌리기',
   // 마법사 카드
   // 칩의 「변수연결」과 체크박스의 「역할 매핑」을 가르는 범례 — 붙여 쓴 「변수연결」은
   // 파이프 칩(wizard.step.bind) 표기 그대로다(적용 탭 카드 제목은 띄어 쓴 「변수 연결」).
   // 공통(정적 라벨)
-  'prereq.gotoCreate': '토큰 만들기로 →',
   // 온보딩 / 가이드
   // 첫 실행 배너(온보딩 흡수)
   // 진행(파이프라인 카드)
   // 브랜드 팔레트
-  'color.title': '색',
-  'color.scope': '변수화',
-  'color.listHint': '추출·정리된 색 · Global = hue 이름 · Semantic = 쓰임 이름',
-  'color.makeVars': '색 변수 만들기',
   'palette.brand2': '보조색',
   'palette.harmony': '하모니',
   'palette.neutral': '중립',
@@ -589,39 +561,12 @@ export const STRINGS: Record<string, string> = {
   'harmony.triadic': '삼각',
   'harmony.split': '분할보색',
   'harmony.tetradic': '사각',
-  // 추출
-  'extract.scanBtn': '선택에서 추출',
-  // 색 정리(추출 카드에 흡수)
-  'colorTidy.hint': '색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요',
-  'colorTidy.hintTip': '추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.',
   // 토큰 생성
-  'create.title': '간격·크기 토큰',
-  'create.scopeHint': '여백·크기·폰트·효과만 다뤄요. 색은 이전 단계에서 이미 만들었어요',
-  'create.selectAll': '전체',
-  'create.dropOnce': '1× 해제',
-  'create.dropOnceTip': '한 레이어에서만 쓰인 값(1×)의 체크를 풀어요 — 대개 일회성이라 토큰으로 남길 필요가 적어요',
-  'create.previewBtn': '미리보기',
-  'create.apply': '적용',
   // 토큰 행 — 체크박스·등장 횟수(N×)는 라벨을 놓을 자리가 없어 툴팁으로만 뜻을 밝힌다.
-  'create.rowCheckTip': '생성 대상',
-  'create.rowCountTip': '이 값을 쓰는 레이어 {count}개',
-  // 시맨틱 매핑 카드
-  'semantic.title': 'Semantic 매핑 (쓰임 이름 → Global)',
-  'semantic.formatLabel': '형식: <code>Semantic = Global변수이름</code>',
-  'semantic.aliasBtn': '시맨틱 별칭 생성',
   // 텍스트 스타일
-  'textStyle.title': '텍스트 스타일',
-  'textStyle.hint': '스캔 후 이름을 다듬고 등록하세요. 켜 두면 등록하면서 선택한 글자에 바로 붙여요',
-  'textStyle.scanBtn': '스캔',
   // 스캔의 옵션이 아니라 스캔 뒤에 누르는 동작(결정 2026-08-06) — 라벨도 「~으로」가 아니라 「~ 채우기」로,
   // 지금 무슨 일이 일어나는지를 적는다.
-  'textStyle.rowLabelBtn': '왼쪽 글자로 이름 채우기',
-  'textStyle.rowLabelTip': '같은 가로 줄의 왼쪽 텍스트를 라벨(이름)으로, 큰 텍스트를 표본으로 봐요. 짝을 못 찾은 행은 KRDS 이름(heading/large…) 그대로 둬요.',
-  'textStyle.registerBtn': '등록',
   // 스타일 행의 이름 칸 — 파랑(등록됨) / 앰버(신규)로 갈리는 뜻을 툴팁이 말한다.
-  'textStyle.namePlaceholder': '스타일 이름',
-  'textStyle.nameBoundTip': '이미 등록된 스타일이에요. 이름을 바꾸면 이 스타일의 이름만 바뀌어요(새로 만들지 않음).',
-  'textStyle.nameNewTip': '새 스타일로 등록돼요(아직 등록 안 된 글자).',
   // ×N 배지 — 1개면 그 글자로 이동, 여럿이면 전부 선택.
   // 적용(바인딩)
   'bind.nothing': '연결할 곳이 없어요',
@@ -629,36 +574,6 @@ export const STRINGS: Record<string, string> = {
   // 스킵 칩 툴팁 — 사유 건수(속성 단위)와 레이어 수가 다를 수 있어 레이어 쪽을 따로 밝힌다.
   'bind.skipChipTip': '레이어 {count}개 선택 — {names}',
   'bind.skipChipTipMore': '레이어 {count}개 선택 — {names} 외',
-  // 색 역할(Semantic) 어휘 — 드롭다운은 `한글 · role`로 병기한다(와이어).
-  // 키의 `-`는 역할 이름의 `/`(surface/muted)를 대신한다 — 점 표기 키와 섞이지 않게.
-  // 키 = `color/` 접두사를 뗀 역할 경로의 `/`→`-` (color/background/brand-bold → background-brand-bold).
-  'role.none': 'Semantic 없음',
-  'role.background-default': '면',
-  'role.background-subtle': '옅은 면',
-  'role.background-inverse': '반전 면',
-  'role.background-brand': '주색 면',
-  'role.background-brand-bold': '진한 주색 면',
-  'role.background-brand-subtle': '옅은 주색 면',
-  'role.background-accent': '강조 면',
-  'role.background-success': '성공 면',
-  'role.background-warning': '주의 면',
-  'role.background-danger': '오류 면',
-  'role.background-info': '안내 면',
-  'role.text-default': '글자',
-  'role.text-subtle': '옅은 글자',
-  'role.text-inverse': '반전 글자',
-  'role.text-brand': '주색 글자',
-  'role.text-success': '성공 글자',
-  'role.text-warning': '주의 글자',
-  'role.text-danger': '오류 글자',
-  'role.text-info': '안내 글자',
-  'role.border-default': '테두리',
-  'role.border-bold': '진한 테두리',
-  'role.border-brand': '주색 테두리',
-  'role.border-danger': '오류 테두리',
-  'role.icon-default': '아이콘',
-  'role.icon-subtle': '옅은 아이콘',
-  'role.icon-brand': '주색 아이콘',
   // 리네임
   // 이름 정리 화면(IA v4 §4.4)
   'rename.top': '켠 이름만 바꿔요',
@@ -698,7 +613,6 @@ export const STRINGS: Record<string, string> = {
   // PR 4 — 코드에 직접 쓰던 문구를 옮김(docs/pr4-copy-table.md). 조각을 받는 자리는 {…Part}
   // 공통 · 접근성 이름
   'tab.listAria': '작업 탭',
-  'rail.makeAria': '만들기 단계',
   'list.sideAria': '변수 컬렉션 · 그룹',
   'list.gridAria': '변수 목록',
   // 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1")
@@ -736,19 +650,8 @@ export const STRINGS: Record<string, string> = {
   'bind.skipSelected': '{reason} 레이어 {n}개 선택',
   // 레이어 › 이름
   // 만들기 › 색 · 토큰
-  'create.hintPreview': '‘미리보기’를 누르세요.',
-  'create.hintNoSel': '레이어를 먼저 선택하세요.',
-  'create.hintReveal': '‘미리보기’를 누르면 만들 토큰이 보여요',
-  'create.onlyColors': '색 외 토큰이 없어요(색만 뽑았어요)',
-  'create.count': '후보 {sel}/{total}',
-  'create.tidyMerged': ' · 같은 칸 {n}개 병합',
   // 만들기 결과 · 미리보기 꼬리 — 새로 만든(만들) 쓰임 역할 수(§2.12 12.10).
   'create.sumRoles': ' · Semantic {n}개',
-  'create.tidySummary': '여백 {before} → {after}개 ({grid}px 격자로 {n}개 이동{mergedPart}){gapPart}',
-  'create.tidyUndone': '격자 정리를 되돌렸어요 — ‘미리보기’를 다시 누르면 또 정리해요',
-  'create.onceOff': '1× 토큰 {n}개 해제',
-  'create.onceNone': '1× 토큰이 없어요',
-  'color.selInfo': '선택 {n}개 · 색 {c} · 그 외 {o}',
   'palette.lowChroma': '브랜드색의 채도가 너무 낮아 hue가 흔들려요 — 중립(neutral) 스케일을 권해요',
   'create.sumGlobals': 'Global {n}개 (생성 {c} / 갱신 {u})',
   'create.sumPruned': ' · 이전 색 {n}개 정리',
@@ -759,10 +662,9 @@ export const STRINGS: Record<string, string> = {
   'extract.skipGradient': '그라디언트·이미지 채움은 변수로 묶을 수 없어 건너뛰었어요.',
   'extract.skipFraction': '소수 값(26.67px 등)은 척도가 아니라 스케일 잔값이라 토큰에서 뺐어요.',
   // 만들기 › 테마(역할 매핑 · 다크)
-  'semantic.needGlobal': '먼저 토큰 만들기에서 Global 변수를 만드세요.',
   'dark.prereqLoading': '변수 목록을 불러오는 중…',
-  'dark.prereqNoVars': '먼저 토큰 만들기에서 변수를 만드세요.',
-  'dark.running': '다크 모드를 만들고 연결하는 중…',
+  'dark.prereqNoVars': '플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요',
+  'dark.gotoSelect': '선택 탭으로 →',
   'dark.modeAddedShort': '다크 모드 추가 · ',
   // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
   'dark.doneFill': '{modePart}Semantic {n}개의 Dark를 연결했어요{scalePart}{keptPart}',
@@ -785,16 +687,7 @@ export const STRINGS: Record<string, string> = {
   'dark.errAddModePlan': '플랜에서 모드를 더 만들 수 없을 수 있어요.',
   'dark.errSameMode': 'Semantic 기본 모드 이름이 Dark예요 — 피그마에서 기본 모드 이름을 Light 등으로 바꿔 주세요',
   // 만들기 › 타이포(텍스트 스타일)
-  'textStyle.rowDelete': '삭제',
-  'textStyle.scanSummary': '신규 {a} · 등록됨 {b}',
-  'textStyle.scanLhPct': ' · 행간% {n}',
-  'textStyle.scanLsPct': ' · 자간% {n}',
-  'textStyle.renaming': '왼쪽 글자로 이름을 다시 매기는 중…',
-  'textStyle.needSpecs': '먼저 ‘스캔’으로 스타일을 읽어 주세요',
-  'textStyle.nameSplit': ' · 왼쪽 글자 {a} · KRDS 이름 {b}',
   // 안 쓰는 변수 찾기(docs/unused-vars.md)
-  'unused.menu': '안 쓰는 변수 찾기…',
-  'unused.noVars': '로컬 변수가 없어요',
   'unused.title': '안 쓰는 변수 찾기',
   'unused.titleN': '안 쓰는 변수 {n}개',
   'unused.loading': '페이지를 불러오는 중…',
@@ -818,10 +711,7 @@ export const STRINGS: Record<string, string> = {
   'unused.deleteFail': '안 쓰는 변수를 지우지 못했어요',
   'op.deleteUnused': '안 쓰는 변수 지우기',
   'textStyle.missRoleStuck': '{name}: Semantic 변수 이름을 되돌리지 못했어요 — {vars}',
-  'textStyle.fallbackRamp': '선택에서 텍스트를 못 찾아 기본 램프로 채웠어요. 폰트·값을 조정하세요',
-  'textStyle.registered': '텍스트 스타일 {n}개 (생성 {c} / 갱신 {u}) · 연결 {b}',
   'textStyle.missingN': ' · 알림 {k}개',
-  'textStyle.needScan': '먼저 스캔하세요 — 이름을 다시 매길 표본이 없어요.',
   'textStyle.warnMixed': '부분 서식(혼합) 텍스트는 건너뛰었어요.',
   'textStyle.missRename': '이름 충돌 \'{from}\'→\'{to}\' — 같은 이름 스타일이 있어 이름을 바꾸지 않았어요',
   'textStyle.noteLhPx': '{name}: 역할마다 행간 원본이 달라 px로 기록(원본 표기 생략)',
@@ -833,7 +723,6 @@ export const STRINGS: Record<string, string> = {
   'textStyle.missVar': '{name}: 변수 \'{var}\'이 없어 연결하지 않았어요',
   'textStyle.missDecimal': '{name}: 글자 크기가 소수라 만들지 않았어요({size}px)',
   'textStyle.decimalRow': '글자 크기가 소수라 만들지 않아요',
-  'textStyle.noRegistrable': '만들 수 있는 스타일이 없어요 — 글자 크기가 모두 소수예요',
   'textStyle.noteKeepLh': '{name}: 행간 변수 연결을 지켰어요 — {n}% 교정 보류',
   'textStyle.noteKeepLs': '{name}: 자간 변수 연결을 지켰어요 — {n}% 교정 보류',
   'textStyle.noteLhPct': '{role}: 행간 {n}% 유지 — 변수 연결 안 함',
@@ -881,7 +770,7 @@ export const STRINGS: Record<string, string> = {
   'err.font': '글꼴을 불러오지 못했어요.',
   'err.fontAction': '그 폰트를 설치·활성화한 뒤 다시 시도하세요.',
   'err.scope': '변수 스코프가 맞지 않아요.',
-  'err.scopeAction': '‘토큰 만들기’를 다시 실행해 스코프를 갱신하세요.',
+  'err.scopeAction': '‘변수 만들기’를 다시 실행해 용도를 고쳐 주세요',
   'err.prop': '속성 값이 맞지 않아요(예: 발행 안 한 컴포넌트).',
   'err.propAction': '컴포넌트를 발행하거나 대상 레이어를 확인하세요.',
   'err.readonly': '편집 권한이 없거나 읽기 전용 파일이에요.',
