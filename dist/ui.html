@@ -48,11 +48,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-    /* ── 디자인 시스템 v2 (라이트 고정) ───────────────────────────────
+    /* ── 디자인 시스템 v2 (다크 고정 — Figma 「색 시스템 · 편집 프레임」 톤) ───────────────────────────────
        색·간격·반경·타이포를 토큰화. 좁은 패널(560px — ia-v4 §8 V2)에 맞춘 12px 베이스(V3 — 11px 아래는 배지 10px만).
        JS가 참조하는 id/클래스명은 그대로 두고 스타일만 재설계. */
     :root {
-      color-scheme: light;
+      color-scheme: dark;
       --global-primary: #111111;
       --global-neutral-800: #333333;
       --global-neutral-700: #555555;
@@ -74,49 +74,78 @@ SOFTWARE.
       --global-black-a15: rgba(0,0,0,.15);
       --global-black-a30: rgba(0,0,0,.3);
       --global-white-a25: rgba(255,255,255,.25);
-      --color-primary: var(--global-primary);
-      --color-primary-hover: var(--global-neutral-800);
-      --color-primary-subtle: var(--global-neutral-100);
+      --global-dark-bg: #2C2C2C;
+      --global-dark-raised: #383838;
+      --global-dark-selected: #404040;
+      --global-dark-inverse: #1E1E1E;
+      --global-dark-border: #444444;
+      --global-dark-border-strong: #555555;
+      --global-dark-text: #FFFFFF;
+      --global-dark-text-2: #B3B3B3;
+      --global-dark-text-3: #898989;
+      --global-dark-blue: #0C8CE9;
+      --global-dark-blue-hover: #0A7AD0;
+      --global-dark-blue-text: #5CB2F2;
+      --global-dark-blue-50: #1E3447;
+      --global-dark-blue-300: #2C5578;
+      --global-dark-chip: #394360;
+      --global-dark-success: #4CC38A;
+      --global-dark-success-50: #1F3A2E;
+      --global-dark-success-300: #2F5A46;
+      --global-dark-warning: #E5A73B;
+      --global-dark-warning-50: #3D3220;
+      --global-dark-warning-300: #5C4A2A;
+      --global-dark-error: #F0706A;
+      --global-dark-error-hover: #C13E3E;
+      --global-dark-error-btn: #D64545;
+      --global-dark-error-50: #45282A;
+      --global-dark-error-300: #6B3A3C;
+      --global-dark-checker: #555555;
+      --global-white-a15: rgba(255,255,255,.15);
+      --global-black-a50: rgba(0,0,0,.5);
+      --color-primary: var(--global-dark-blue);
+      --color-primary-hover: var(--global-dark-blue-hover);
+      --color-primary-subtle: var(--global-dark-blue-50);
       --color-text-on-primary: var(--global-white);
-      --color-secondary-bg: var(--global-white);
-      --color-secondary-border: var(--global-neutral-300);
-      --color-background-primary: var(--global-white);
-      --color-surface-primary: var(--global-white);
-      --color-surface-secondary: var(--global-neutral-100);
-      --color-surface-selected: var(--global-neutral-200);
-      --color-surface-inverse: var(--global-primary);
-      --color-border-default: var(--global-neutral-200);
-      --color-border-strong: var(--global-neutral-300);
+      --color-secondary-bg: var(--global-dark-bg);
+      --color-secondary-border: var(--global-dark-border);
+      --color-background-primary: var(--global-dark-bg);
+      --color-surface-primary: var(--global-dark-bg);
+      --color-surface-secondary: var(--global-dark-raised);
+      --color-surface-selected: var(--global-dark-selected);
+      --color-surface-inverse: var(--global-dark-inverse);
+      --color-border-default: var(--global-dark-border);
+      --color-border-strong: var(--global-dark-border-strong);
       --color-border-on-primary: var(--global-white-a25);
-      --color-text-primary: var(--global-neutral-800);
-      --color-text-emphasis: var(--global-primary);
-      --color-text-secondary: var(--global-neutral-700);
-      --color-text-tertiary: var(--global-neutral-500);
-      --color-text-link: var(--global-primary);
+      --color-text-primary: var(--global-dark-text);
+      --color-text-emphasis: var(--global-dark-text);
+      --color-text-secondary: var(--global-dark-text-2);
+      --color-text-tertiary: var(--global-dark-text-3);
+      --color-text-link: var(--global-dark-blue-text);
       --color-text-inverse: var(--global-white);
-      --color-state-success: var(--global-success);
-      --color-state-success-subtle: var(--global-success-50);
-      --color-state-warning: var(--global-warning);
-      --color-state-warning-subtle: var(--global-warning-50);
-      --color-state-error: var(--global-error);
-      --color-state-error-hover: var(--global-error-hover);
-      --color-state-error-subtle: var(--global-error-50);
-      --color-state-error-border: var(--global-error-300);
-      --color-state-info: var(--global-primary);
-      --color-state-info-subtle: var(--global-neutral-100);
-      --color-state-info-border: var(--global-neutral-300);
-      --color-interactive-hover: var(--global-neutral-100);
-      --color-interactive-focus: var(--global-primary);
-      --color-interactive-focus-hover: var(--global-neutral-800);
-      --color-interactive-focus-subtle: var(--global-neutral-200);
-      --color-overlay: var(--global-black-a30);
-      --chip-value-bg: var(--global-neutral-800);
-      --chip-value-text: var(--global-neutral-300);
-      --chip-alias-text: var(--global-primary);
-      --swatch-border: var(--global-primary);
-      --swatch-outline: var(--global-black-a15);
-      --checker-color: var(--global-neutral-300);
-      --nav-selected-badge-bg: var(--global-primary);
+      --color-state-success: var(--global-dark-success);
+      --color-state-success-subtle: var(--global-dark-success-50);
+      --color-state-warning: var(--global-dark-warning);
+      --color-state-warning-subtle: var(--global-dark-warning-50);
+      --color-state-error: var(--global-dark-error);
+      --color-state-error-hover: var(--global-dark-error-hover);
+      --color-state-error-subtle: var(--global-dark-error-50);
+      --color-state-error-border: var(--global-dark-error-300);
+      --color-state-info: var(--global-dark-blue-text);
+      --color-state-info-subtle: var(--global-dark-blue-50);
+      --color-state-info-border: var(--global-dark-blue-300);
+      --color-interactive-hover: var(--global-dark-raised);
+      --color-interactive-focus: var(--global-dark-blue);
+      --color-interactive-focus-hover: var(--global-dark-blue-text);
+      --color-interactive-focus-subtle: var(--global-dark-blue-50);
+      --color-overlay: var(--global-black-a50);
+      --chip-value-bg: var(--global-dark-chip);
+      --chip-value-text: var(--global-dark-text-2);
+      --chip-alias-text: var(--global-dark-blue-text);
+      --swatch-border: var(--global-dark-text);
+      --swatch-outline: var(--global-white-a15);
+      --checker-color: var(--global-dark-checker);
+      --nav-selected-badge-bg: var(--global-dark-blue);
       --nav-item-gap: 3px;
       --font-family-sans: "Inter", -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
       --font-family-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -167,10 +196,10 @@ SOFTWARE.
       --focus-ring-default: 0 0 0 2px var(--color-background-primary), 0 0 0 4px var(--color-interactive-focus);
       --focus-ring-field: 0 0 0 3px var(--color-interactive-focus-subtle);
       --elevation-0: none;
-      --elevation-1: 0 1px 1.5px rgba(17,17,17,.05);
-      --elevation-2: 0 1px 2px rgba(17,17,17,.06), 0 2px 6px rgba(17,17,17,.05);
-      --elevation-3: 0 8px 24px rgba(17,17,17,.16);
-      --elevation-sticky: 0 -2px 8px rgba(17,17,17,.08);
+      --elevation-1: 0 1px 1.5px rgba(0,0,0,.3);
+      --elevation-2: 0 1px 2px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.3);
+      --elevation-3: 0 8px 24px rgba(0,0,0,.5);
+      --elevation-sticky: 0 -2px 8px rgba(0,0,0,.35);
       --toggle-knob-shadow: 0 1px 1px rgba(0,0,0,.2);
       --size-control-sm: 24px;
       --size-control-md: 28px;
@@ -710,11 +739,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
       display: flex; gap: var(--space-1); align-items: center; position: sticky; top: 0; z-index: var(--z-sticky-top);
-      background: var(--color-surface-secondary); border: 0; border-bottom: 1px solid var(--color-border-default);
+      background: var(--color-background-primary); border: 0; border-bottom: 1px solid var(--color-border-default);
       padding: 0 var(--space-3); min-height: var(--size-tabs-bar); border-radius: 0;
       margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-3);
     }
-    .tab-list { display: flex; gap: var(--space-1); flex: 1 1 auto; min-width: 0; }
+    .tab-list { display: flex; gap: var(--space-6); flex: 1 1 auto; min-width: 0; }
     /* [—] 최소화 — 24×24 이상(§2.10). */
     .tab-min { flex: 0 0 auto; } /* 모양은 ds-btn ds-icbtn ds-btn--ghost(28) */
     /* ── V-F2 큰 창(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D20) — 변수 탭 목록만 폭 전체, 그 밖의 탭 내용 · 아래 고정 줄은 가운데 560 칸.
@@ -730,12 +759,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-create[data-overlapped] { box-shadow: var(--elevation-sticky); }
     #tab-variables > #varList { margin-bottom: 0; } /* 표 끝 아래 여백은 --foot-h가 정한다(.tab-section > * 아래 12 빼기) */
     .vf-create .ds-btn { gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--font-weight-regular); }
+    /* 탭 = 글자만(Figma Plugin/Tabs): 고른 탭은 흰 굵은 글자, 나머지는 흐린 글자 · 바탕 · 그림자 없음 */
     .tab-btn {
-      flex: 1; padding: 0 var(--space-1); height: var(--size-control-sm); border: none; background: transparent;
-      color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); border-radius: var(--radius-small);
+      flex: 0 0 auto; padding: 0 var(--space-1); height: var(--size-control-sm); border: none; background: transparent;
+      color: var(--color-text-tertiary); font-weight: var(--font-weight-semibold); border-radius: var(--radius-small);
     }
-    .tab-btn:hover:not(.active) { background: var(--color-interactive-hover); color: var(--color-text-primary); }
-    .tab-btn.active { background: var(--color-surface-primary); color: var(--color-text-primary); box-shadow: var(--elevation-1); }
+    .tab-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; color: var(--color-text-secondary); } /* 공통 button:hover 바탕을 덮는다 */
+    .tab-btn.active:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--color-text-primary); }
+    .tab-btn.active { background: transparent; color: var(--color-text-primary); box-shadow: none; }
     .tab-section { display: none; }
     .tab-section.active { display: block; }
     .tab-section > * { margin-bottom: var(--space-3); }

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <style>
-    /* ── 디자인 시스템 v2 (라이트 고정) ───────────────────────────────
+    /* ── 디자인 시스템 v2 (다크 고정 — Figma 「색 시스템 · 편집 프레임」 톤) ───────────────────────────────
        색·간격·반경·타이포를 토큰화. 좁은 패널(560px — ia-v4 §8 V2)에 맞춘 12px 베이스(V3 — 11px 아래는 배지 10px만).
        JS가 참조하는 id/클래스명은 그대로 두고 스타일만 재설계. */
     :root {
-      color-scheme: light;
+      color-scheme: dark;
       /* @design-tokens */
     }
     /* @ds-components */
@@ -90,11 +90,11 @@
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
       display: flex; gap: var(--space-1); align-items: center; position: sticky; top: 0; z-index: var(--z-sticky-top);
-      background: var(--color-surface-secondary); border: 0; border-bottom: 1px solid var(--color-border-default);
+      background: var(--color-background-primary); border: 0; border-bottom: 1px solid var(--color-border-default);
       padding: 0 var(--space-3); min-height: var(--size-tabs-bar); border-radius: 0;
       margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-3);
     }
-    .tab-list { display: flex; gap: var(--space-1); flex: 1 1 auto; min-width: 0; }
+    .tab-list { display: flex; gap: var(--space-6); flex: 1 1 auto; min-width: 0; }
     /* [—] 최소화 — 24×24 이상(§2.10). */
     .tab-min { flex: 0 0 auto; } /* 모양은 ds-btn ds-icbtn ds-btn--ghost(28) */
     /* ── V-F2 큰 창(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D20) — 변수 탭 목록만 폭 전체, 그 밖의 탭 내용 · 아래 고정 줄은 가운데 560 칸.
@@ -110,12 +110,14 @@
     .vf-create[data-overlapped] { box-shadow: var(--elevation-sticky); }
     #tab-variables > #varList { margin-bottom: 0; } /* 표 끝 아래 여백은 --foot-h가 정한다(.tab-section > * 아래 12 빼기) */
     .vf-create .ds-btn { gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--font-weight-regular); }
+    /* 탭 = 글자만(Figma Plugin/Tabs): 고른 탭은 흰 굵은 글자, 나머지는 흐린 글자 · 바탕 · 그림자 없음 */
     .tab-btn {
-      flex: 1; padding: 0 var(--space-1); height: var(--size-control-sm); border: none; background: transparent;
-      color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); border-radius: var(--radius-small);
+      flex: 0 0 auto; padding: 0 var(--space-1); height: var(--size-control-sm); border: none; background: transparent;
+      color: var(--color-text-tertiary); font-weight: var(--font-weight-semibold); border-radius: var(--radius-small);
     }
-    .tab-btn:hover:not(.active) { background: var(--color-interactive-hover); color: var(--color-text-primary); }
-    .tab-btn.active { background: var(--color-surface-primary); color: var(--color-text-primary); box-shadow: var(--elevation-1); }
+    .tab-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; color: var(--color-text-secondary); } /* 공통 button:hover 바탕을 덮는다 */
+    .tab-btn.active:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--color-text-primary); }
+    .tab-btn.active { background: transparent; color: var(--color-text-primary); box-shadow: none; }
     .tab-section { display: none; }
     .tab-section.active { display: block; }
     .tab-section > * { margin-bottom: var(--space-3); }
