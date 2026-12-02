@@ -4368,12 +4368,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] `src/ui.html`: `color-scheme: dark` · 탭 줄(DK-D5) — 커밋 1af8eff
 - [x] `test/design-tokens.test.mjs`: 예외 DS-O6(`text-on-primary|primary`) — 커밋 54d98b7
-- [ ] `design-tokens/tokens.json`: `dark-error-hover` 값 #A83636 · `dark-error-btn` · `dark-checker` 지움 · `checker-color` → `dark-border-strong` · 새 Global `dark-success-solid` · 새 Semantic `color-state-error-solid` · `color-state-success-solid` · `color-disabled-bg` · 새 Component `toggle-knob` · `picker-handle` · `mk-mark-bg` · `dk-light-bg` · `dk-light-text` · `dk-dark-bg` · `dk-dark-text` · `font-family-sans` · `font-weight-medium` 400 · `-semibold` 700
-- [ ] `src/ui.html`: `/* @font-face */` 자리 · DK-S1–DK-S7 · `.dk-cols` · `.dk-row` 두 기둥(DK-D10) · 색 고르개 손잡이 `picker-handle` · `.bv-switch` 손잡이 `toggle-knob`
+- [ ] `design-tokens/tokens.json`: `dark-error-hover` 값 #A83636 · `dark-error-btn` · `dark-checker` 지움 · `checker-color` → `dark-border-strong` · 새 Global `dark-success-solid` · 새 Semantic `color-state-error-solid` · `color-state-success-solid` · `color-disabled-bg` · 새 Component `toggle-knob` · `picker-handle` · `mk-mark-bg` · `dk-light-bg` · `dk-light-text` · `dk-light-outline` · `dk-dark-bg` · `dk-dark-text` · `font-family-sans` · `font-weight-medium` 400 · `-semibold` 700
+- [ ] `src/ui.html`: `/* @font-face */` 자리 · DK-S1–DK-S7 · `.dk-cols` · `.dk-row` 두 기둥 · Light 칸 견본 테두리 `dk-light-outline`(DK-D10) · 색 고르개 손잡이 `picker-handle` · `.bv-switch` 손잡이 `toggle-knob`
 - [ ] `src/ui/components/button.css`: 꺼진 · 잠긴 Primary · Destructive 바탕 · 테두리 `color-disabled-bg` + 글자 tertiary(DK-D6) · Destructive 바탕 `color-state-error-solid`(DK-D7)
 - [ ] `toggle.css` 손잡이 `toggle-knob`(DK-D8) · `badge.css` `--solid` · `--dot` = `color-primary` · 상태 숫자 원 `-solid`(DK-D10 · DK-D11)
 - [ ] `build.mjs`: Pretendard 400 · 700 base64 `@font-face`(없으면 건너뛰는 자리 — design-system §4.2) · `src/ui/fonts/` + `OFL.txt`
-- [ ] `test/design-tokens.test.mjs`: 대비 짝 `text-inverse` ↔ `state-error-solid` · `state-error-hover` · `state-success-solid`(옛 `state-error` · `state-error-hover` 짝 대신) · 예외 `color-text-inverse|color-state-error` 지움
+- [ ] `test/design-tokens.test.mjs`: 대비 짝 `text-inverse` ↔ `state-error-solid` · `state-error-hover` · `state-success-solid`(옛 `state-error` 짝 대신 — hover 짝은 이미 있음) · 예외 `color-text-inverse|color-state-error` 지움
 - [ ] `scripts/verify-bind-flow.mjs` — 계산된 색 · 굵기를 읽는 검사를 새 값으로(2026-12-02 로컬 실행 12건 실패):
   - 머리 이름 굵기 `'600'` → `'700'`: 1345 · 2323 · 4459 · 4493 근처(1345 · 2323은 글자색 `rgb(85, 85, 85)` → `rgb(179, 179, 179)`도)
   - 줄 hover `rgb(245, 245, 245)` → `rgb(56, 56, 56)`: 1350 근처
