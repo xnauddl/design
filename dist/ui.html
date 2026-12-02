@@ -409,7 +409,7 @@ input::placeholder, textarea::placeholder, .ds-input::placeholder { color: var(-
 input:disabled, select:disabled, textarea:disabled, .ds-input:disabled { color: var(--color-text-tertiary); cursor: default; }
 input:disabled:hover, select:disabled:hover, textarea:disabled:hover, .ds-input:disabled:hover { border-color: var(--color-border-default); }
 
-/* Textarea — 기본 요소는 mono(지금 #semMap) */
+/* Textarea — 기본 요소는 mono */
 textarea, .ds-textarea { height: auto; min-height: var(--space-6); padding: var(--space-1) var(--space-2); resize: vertical; }
 .ds-textarea { min-height: calc(var(--space-8) + var(--space-8)); }
 textarea, .ds-textarea--mono { font: var(--text-mono); }
@@ -695,9 +695,6 @@ button.ds-tag { border: 0; cursor: pointer; }
 
     /* ── 입력 / 셀렉트 / 텍스트영역 / 체크박스 ── 모양 · 상태는 src/ui/components/input.css · checkbox.css(§6.2 · §6.9). 여기는 자리만. */
     input[type="number"] { width: 56px; }
-    /* 텍스트 스타일 카드의 이름 칸 — 파랑=이미 등록된 스타일(이름만 rename), 앰버=새로 만들 스타일. */
-    .r-title input.ts-bound { color: var(--color-state-info); }
-    .r-title input.ts-new { color: var(--color-state-warning); }
     input[type="color"] {
       width: 30px; height: var(--size-compact); padding: 0; border: 1px solid var(--color-border-strong);
       border-radius: var(--radius-small); background: var(--color-surface-primary); cursor: pointer;
@@ -798,15 +795,7 @@ button.ds-tag { border: 0; cursor: pointer; }
 
     /* ── 단계 레일 — 만들기 4단계 · 적용 3단계. 한 화면에 한 단계만 보인다. ── */
     .steps { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); }
-    .steps-4 { grid-template-columns: repeat(4, 1fr); }
     .steps-3 { grid-template-columns: repeat(3, 1fr); }
-    .step-chip {
-      display: block; padding: var(--space-1) var(--space-0-5); border: 1px solid var(--color-border-default); background: var(--color-surface-primary);
-      border-radius: var(--radius-small); color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-tight); text-align: center; height: auto;
-    }
-    .step-chip:hover:not([aria-current="step"]) { background: var(--color-interactive-hover); color: var(--color-text-primary); }
-    .step-chip[aria-current="step"] { border-color: var(--color-state-info-border); background: var(--color-primary-subtle); color: var(--color-state-info); font-weight: var(--font-weight-semibold); }
-    .step-chip .n { display: block; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
     .ctx-menu .menu-note { display: block; font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-regular); }
     .ctx-menu button[aria-disabled="true"] { color: var(--color-text-tertiary); }
@@ -880,74 +869,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     
     
 
-    /* ── 카드 툴바(CTA 상단) ──
-       미리보기·적용·다음은 제목 바로 아래 한 줄에 둔다. 결과 목록 위에 있어야 "무엇을 누르면
-       뭐가 나오는지"가 읽히고, 하단 sticky footer나 예약 영역이 필요 없어진다. */
-    /* 버튼 줄은 카드 머리 아래에 고정(IA v3 §2.5) — 긴 목록을 내려도 주 버튼이 보인다.
-       --toolbar-top = 탭 바 + 선택 표시줄 + 카드 머리 높이(ui.ts syncStickyOffsets가 잰다). */
-    .toolbar {
-      display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center;
-      padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-default);
-      position: sticky; top: var(--toolbar-top, 70px); z-index: var(--z-raised); background: var(--color-surface-primary);
-    }
-    .toolbar .grow { flex: 1 1 auto; } /* 주 버튼을 오른쪽 끝으로 미는 공백 */
-    /* 아래에 목록이 없는 카드(내보내기)는 구분선을 긋지 않는다 — 가를 것이 없다. */
-    .toolbar.flush { padding-bottom: 0; border-bottom: 0; }
-    .toolbar .muted { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* 다음 단계로 — 레일과 같은 이동을 카드 안에서. 보조 버튼이라 테두리 없이. */
-    /* 툴바가 좁아 줄이 넘어가도 ‘다음 →’은 오른쪽 끝에 — 혼자 왼쪽에 떨어지면 다른 버튼처럼 보인다. */
-    .btn-next { margin-left: auto; } /* 모양은 ds-btn--ghost */
 
-    /* ── 결과 목록(#18) ── */
-    /* 목록마다 자기 스크롤 박스를 두지 않는다. 상한을 걸면 마지막 행이 반쯤 잘리고, 그걸
-       막으려고 행 높이 정수배로 스냅하고 '총 n개 중 m개 표시 · 모두 펼치기'를 달았는데,
-       결국 한 화면에 스크롤 영역이 여러 개 생겨 어디를 굴려야 하는지가 매번 문제였다.
-       흐름 레이아웃으로 두고 패널 body가 스크롤한다 — 잘릴 상한이 없으니 스냅도 필요 없다. */
-    .results { margin-top: var(--space-2); display: grid; gap: var(--space-1); }
-
-    /* 결과 행(#18) — 목록마다 달랐던 행 문법(.tk · .crow · .tree-row · .simrow · .vr-row)을
-       하나로 모은다. 열은 [체크 | 본문 | 메타] 셋뿐이고, 본문은 제목 한 줄 + 요약 한 줄이다.
-       카드 안에서는 카드 모양을 쓰지 않는다 — 아래 구분선 한 줄(ia-v4 §2.8, 아래 .results 규칙). */
-    .r-card {
-      border: 1px solid var(--color-border-default); border-radius: var(--radius-small); background: var(--color-surface-primary);
-      padding: var(--space-1) var(--space-2); display: grid; gap: var(--space-1);
-    }
-    .r-card.dim { opacity: .55; }
-    /* 카드 안 목록 행 = 아래 구분선 한 줄(ia-v4 §2.8). #tsList는 #139 덮어쓰기 그대로라 뺀다. */
-    .results:not(#tsList) { gap: 0; }
-    .results:not(#tsList) .r-card {
-      border: 0; border-bottom: 1px solid var(--color-border-default); border-radius: 0; background: transparent;
-      padding: var(--list-row-pad-y) var(--list-row-pad-x); min-height: 30px; align-content: center;
-    }
-    .results:not(#tsList) .r-card:hover { background: var(--color-interactive-hover); }
-    /* 연결 현황 대기 — 선택이 멎을 때까지 이전 목록을 흐리게 둔다(비웠다 채우는 깜빡임 대신). 누를 수 없음. */
-    .results.stale { opacity: .45; pointer-events: none; transition: opacity var(--motion-duration-fast); }
-    /* 컬렉션 계층 — 한 줄: 이름(변수 수) · 추천 · 선택 */
-    
-    
-    
-    
-    
-    .r-top { display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-2); align-items: center; }
-    .r-top.no-check { grid-template-columns: 1fr auto; }
-    .r-main { min-width: 0; } /* 그리드 자식은 기본 min-width:auto라 이게 없으면 말줄임이 안 걸린다 */
-    .r-title { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); line-height: var(--line-height-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .r-title.mono, .r-sum.mono { font-family: var(--font-family-mono); }
-    .r-title input { font: inherit; border: 0; background: transparent; padding: 0; width: 100%; color: inherit; }
-    .r-title input:focus { outline: none; box-shadow: var(--focus-ring-field); border-radius: var(--radius-xs); }
-    .r-sum { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-snug); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .r-meta { font-size: var(--font-size-sm); font-family: var(--font-family-mono); color: var(--color-text-secondary); white-space: nowrap; }
-    .r-title.has-swatch { display: flex; align-items: center; gap: var(--space-1); }
-    .r-swatch { width: 13px; height: 13px; border-radius: var(--radius-xs); border: 1px solid var(--swatch-outline); flex: 0 0 auto; }
-    /* 역할 입력처럼 메타 자리에 오는 편집 요소 — 행 폭을 밀지 않게 고정 폭. */
-    /* 역할 드롭다운 — `한글 · role` 병기라 자유 입력칸보다 넓어야 잘리지 않는다. */
-    .r-role { width: 126px; font-size: var(--font-size-sm); padding: var(--space-1) var(--space-1); height: auto;
-    }
-    /* 모아 놓은 색 한 줄 — 목록은 팔레트 한 벌이면 60행이 넘는다. 램프가 고른지, 빠진
-       계열이 없는지는 스크롤 전에 여기서 본다(와이어 `palette-row`). */
-    .palette-row { display: flex; gap: var(--space-1); flex-wrap: wrap; }
-    .palette-row i { width: 16px; height: 16px; border-radius: var(--radius-xs); border: 1px solid var(--swatch-outline); display: block; }
-    .r-card input[type="checkbox"] { margin: 0; }
     /* 값 입력 줄 — 스캔 행에는 없다. 캔버스에서 읽은 값은 사실이라 손대지 않고, 손으로 추가한
        행과 기본 램프 폴백만 고칠 수 있다(둘 다 근거로 삼을 글자가 없다). 칸 순서는 스캔 행의
        요약(`폰트 · 크기 / 행간 / 자간 · 굵기`)과 같게 둔다 — 같은 목록에서 눈이 옮겨 다닌다. */
@@ -976,11 +898,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     .skip-row .skip-help { color: var(--color-text-secondary); font-size: var(--font-size-sm); white-space: normal; }
     .skip-row .grow { flex: 1 1 auto; }
     .skip-row .skip-sel { flex: 0 0 auto; font-size: var(--font-size-sm); }
-    /* 타이포 목록 — 구분선 줄(카드 안 카드 금지, CLAUDE.md · docs/text-style-krds.md §6) */
-    #tsList { gap: 0; }
-    #tsList .r-card { border: none; border-bottom: 1px solid var(--color-border-default); border-radius: 0; background: none; box-shadow: none; margin: 0; }
-    /* 소수 크기 흐린 줄(ia-v4 §4.3 "소수 크기 줄") — 글 · Aa 모두 --muted, 바탕 · 테두리 더하지 않음 */
-    #tsList .r-card.ts-decimal .r-title, #tsList .r-card.ts-decimal .r-sum { color: var(--color-text-tertiary); }
     .tr.ts-decimal .ts-aa, .tr.ts-decimal .tr-sub { color: var(--color-text-tertiary); }
     .tr.ts-decimal .ts-why { flex: 0 0 auto; white-space: nowrap; }
     .bv-alpha { color: var(--color-text-secondary); font-weight: var(--font-weight-regular); margin-left: var(--space-0-5); }
@@ -988,11 +905,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* 텍스트 스타일 표는 헤더 고정·스냅 보정을 상한 있는 스크롤 박스 전제로 달고 있었다.
        상한이 사라져 함께 걷는다(표 자체는 #17에서 리스트로 대체). */
 
-    /* ── 색 정리(ΔE 군집) 요약 ── */
-    #colorSection { border-top: 1px solid var(--color-border-default); padding-top: var(--space-2); }
-    /* 색 단계 위쪽(ia-v4 §4.3a-4) — "그 외" 줄 · 팔레트 띠(테두리 없는 옅은 배경 띠 — 카드가 아니다, §2.8) */
-    #selInfo { display: block; font-size: var(--font-size-sm); }
-    #selInfo:empty { display: none; }
     /* ── 도구 탭(ia-v4 §4.11a "S-6b") — 목록 줄 · 팔레트 화면. 카드 없음(§2.8): 줄은 아래 구분선만. ── */
     .tools-intro { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
     button.tool-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 52px; min-height: 52px; margin: 0; padding: var(--space-2) var(--space-0-5); border: 0; border-bottom: 1px solid var(--color-border-default); border-radius: 0; background: none; text-align: left; font-weight: var(--font-weight-regular); color: var(--color-text-primary); }
@@ -1050,7 +962,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     .pal-over { flex: 1 1 auto; min-width: 0; text-align: right; font-size: var(--font-size-sm); color: var(--color-state-warning); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pal-over.fail { color: var(--color-text-secondary); }
     #btnPaletteMake { flex: 0 0 auto; }
-    #colorSection > * + * { margin-top: var(--space-2); }
     .tidy { background: var(--color-state-info-subtle); border-radius: var(--radius-small); padding: var(--space-2); margin: var(--space-2) 0; }
     .tidy-note { display: flex; align-items: center; gap: var(--space-2); }
 
@@ -1169,9 +1080,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     .ed-pnone { padding: var(--space-2) var(--space-3); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
     .ed-alert { padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); font-size: var(--font-size-sm); background: var(--color-surface-secondary); color: var(--color-text-secondary); }
     .ed-alert.err { background: var(--color-state-error-subtle); color: var(--color-state-error); }
-    .r-lkw { display: inline-flex; align-items: center; flex: 0 0 auto; }
-    .r-lk { font-size: var(--font-size-sm); margin-right: var(--space-1); flex: 0 0 auto; }
-    .r-role.lk { color: var(--color-text-tertiary); opacity: .7; }
     .ed-alert.paid { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-1); }
     .ed-alert.paid button.link-btn { min-height: 18px; font-size: var(--font-size-sm); }
     .ed-confirm { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; font-size: var(--font-size-sm); }
@@ -1692,7 +1600,6 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div id="makeTree" class="tree" role="treegrid" aria-label="Global"></div>
       </div>
       <div class="tree" id="makeResults" hidden></div>
-      <div class="make-more" id="makeMore" hidden><span data-i18n="make.more">색을 하나씩 골라 만들려면</span> <button class="link link-btn ds-btn--link" id="btnMakePick" type="button" data-i18n="make.pick">값을 직접 고르기 →</button></div>
       <div class="make-foot" id="makeFoot">
         <div class="make-opts" id="makeOpts">
           <span class="lab" data-i18n="make.after">만든 뒤</span>
@@ -1708,51 +1615,6 @@ button.ds-tag { border: 0; cursor: pointer; }
           <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">변수 만들기</button>
         </div>
       </div>
-   </div>
-   <!-- 값을 직접 고르기(IA v4 §4.3 [값을 직접 고르기 →]) — v3 만들기 4단계(색 · 토큰 · 테마 · 타이포). -->
-   <div id="varMake" class="sub-screen" style="display:none">
-
-    <!-- 색 — 추출/시드로 색을 모으고, 역할을 정한 뒤 여기서 변수로 만든다(#3·#10).
-         이후 '토큰' 단계는 색 외(간격·크기·폰트·효과)만 다룬다. -->
-    <div class="step" id="colorCard" data-make-step="color">
-      <!-- 제목에 개수를 달지 않는다 — 상태줄이 「색 N개 · 역할 지정 M · 변수화 대기」로 같은 수를
-           이미 말한다. 게다가 잠금 배지와 범위 라벨 사이에 끼어 「🔒 색 12개 변수화」로 읽혔다.
-           와이어에서 개수를 다는 건 미리보기로 후보를 뽑는 카드(토큰·연결·이름)뿐이다. -->
-      <h2><span data-i18n="color.title">색</span> <span class="muted lock" id="paletteLock"></span> <span class="muted" data-i18n="color.scope">변수화</span></h2>
-      <div class="hint" data-i18n="colorTidy.hint" data-i18n-title="colorTidy.hintTip" title="추출한 색은 전부 변수가 돼요. Global 이름은 hue 패밀리(color/blue/500 · 같은 단계면 -2, -3), 쓰임 이름은 Semantic으로 붙어요.">색을 뽑은 뒤 Semantic을 정하고 변수로 만들어요</div>
-      <div class="toolbar">
-        <button id="btnExtract" data-i18n="extract.scanBtn">선택에서 추출</button>
-        <span class="grow"></span>
-        <button id="btnColorVars" class="primary ds-btn--primary"><span data-i18n="color.makeVars">색 변수 만들기</span> <span class="muted" id="colorVarsLock"></span></button>
-      </div>
-      <!-- "그 외" 줄 — 띠 밖(버튼 줄 아래 · 띠 위), 글이 없으면 숨김(§4.3a-4). -->
-      <span class="muted" id="selInfo"></span>
-      <!-- 추출·정리된 색 — 역할(Semantic)을 정하는 자리. Global 이름은 hue. -->
-      <div id="colorSection" style="display:none">
-        <div class="hint" data-i18n="color.listHint">추출·정리된 색 · Global = hue 이름 · Semantic = 쓰임 이름</div>
-        <!-- 색 N:1 자동 병합 요약/되돌리기 줄은 걷었다(ui.ts 참고) — 이제 색은 이름만 정리하고 전부 변수가 된다. -->
-        <!-- 모아 놓은 색 미리보기 한 줄(ui.ts가 채운다). -->
-        <div id="paletteRow" class="palette-row"></div>
-        <div id="colorTable" class="results"></div>
-      </div>
-      <div class="status" id="colorStatus"></div>
-    </div>
-
-    <!-- 2.5 시맨틱 매핑: 카드 숨김(자동 흡수) — 토큰 생성 적용 시 역할 별칭 자동 생성.
-         DOM은 유지 — 카드가 숨김이라 이 textarea가 역할 맵의 단일 출처다
-         (팔레트·색 편집표가 채우고, 자동 추천이 비었을 때만 채우고, 마법사가 읽는다). -->
-    <div class="step" data-make-step="color" data-always-hidden style="display:none">
-      <h2><span data-i18n="semantic.title">Semantic 매핑 (쓰임 이름 → Global)</span> <span class="muted lock" id="semLock"></span></h2>
-      <div class="hint" data-i18n-html="semantic.formatLabel">형식: <code>Semantic = Global변수이름</code></div>
-      <div class="prereq" id="semPrereq" style="display:none"><span class="prereq-text"></span></div>
-      <textarea id="semMap" spellcheck="false" rows="6" style="width:100%;"></textarea>
-      <div class="row">
-        <button id="btnSemantics" data-i18n="semantic.aliasBtn">시맨틱 별칭 생성</button>
-      </div>
-      <div class="status" id="semStatus"></div>
-    </div>
-
-
    </div>
   </section>
 
@@ -1967,7 +1829,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/i18n.ts
   var STRINGS = {
     // 공통 진행/상태
-    "common.applyingVars": "\uBCC0\uC218\uC5D0 \uC801\uC6A9 \uC911\u2026",
     "common.exporting": "\uB0B4\uBCF4\uB0B4\uB294 \uC911\u2026",
     "common.verifying": "\uAC80\uC99D \uC911\u2026",
     "common.running": "\uC2E4\uD589 \uC911\u2026",
@@ -1975,15 +1836,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "palette.invalidHex": "\uBE0C\uB79C\uB4DC\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     "palette.invalidHex2": "\uBCF4\uC870\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
     // 추출 / 토큰 생성
-    "color.summary": "\uC0C9 {count}\uAC1C \xB7 Semantic \uC9C0\uC815 {roles} \xB7 \uBCC0\uC218\uD654 \uB300\uAE30",
-    "color.needColors": "\uBA3C\uC800 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uB85C \uC0C9\uC744 \uBAA8\uC544 \uC8FC\uC138\uC694",
-    "color.fileVars": "\uD30C\uC77C\uC5D0 \uC0C9 \uBCC0\uC218 {n}\uAC1C \xB7 Semantic {roles}\uAC1C \u2014 \u2018\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C\u2019\uC744 \uB204\uB974\uBA74 \uD604\uC7AC \uD654\uBA74\uC758 \uC0C9\uC744 \uC77D\uC5B4\uC694",
-    // 지나친 이유조차 없는 빈손 — 버튼이 고장 난 것처럼 보이지 않게 최소한의 말은 한다.
-    "color.extractEmpty": "\uACE0\uB97C \uAC12\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uC0C9\xB7\uC5EC\uBC31\xB7\uD06C\uAE30\uAC00 \uC788\uB294 \uD504\uB808\uC784\uC774\uB098 \uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC138\uC694.",
-    // 시맨틱 매핑
-    "semantic.formatHint": "\uB9E4\uD551\uC744 \uD55C \uC904\uC5D0 \u201CSemantic = Global\uBCC0\uC218\uC774\uB984\u201D \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD558\uC138\uC694.",
-    "semantic.result": "\uC2DC\uB9E8\uD2F1 {aliased}\uAC1C \uBCC4\uCE6D (\uC0DD\uC131 {created} / \uAC31\uC2E0 {updated})",
-    "semantic.missing": " \xB7 \uB204\uB77D: {names}",
     // 바인딩(적용)
     "apply.cancelRequested": "\uCDE8\uC18C\uD558\uB294 \uC911\u2026",
     // 연결 목록의 속성 이름 — API 필드명 대신 디자인 말(원래 이름은 툴팁으로).
@@ -2367,7 +2219,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.back": "\uB3CC\uC544\uAC00\uAE30",
     "v4.backHome": "\u2190 \uB3CC\uC544\uAC00\uAE30",
     "v4.subBind": "\uC5F0\uACB0",
-    "v4.subMake": "\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30",
     "v4.varEmpty": "\uC544\uC9C1 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "v4.makeFromSel": "\uC120\uD0DD\uC5D0\uC11C \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "tab.settings": "\uC124\uC815",
@@ -2406,8 +2257,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.tsTop": "\uCF20 \uC2A4\uD0C0\uC77C\uB9CC \uB4F1\uB85D\uD574\uC694",
     "make.semNone": "\uCF20 Global\uC774 \uC5C6\uC5B4 \uB9CC\uB4E4 Semantic\uC774 \uC5C6\uC5B4\uC694",
     "make.semZero": "\uB9CC\uB4E4 Semantic\uC774 \uC5C6\uC5B4\uC694",
-    "make.more": "\uC0C9\uC744 \uD558\uB098\uC529 \uACE8\uB77C \uB9CC\uB4E4\uB824\uBA74",
-    "make.pick": "\uAC12\uC744 \uC9C1\uC811 \uACE0\uB974\uAE30 \u2192",
     "make.after": "\uB9CC\uB4E0 \uB4A4",
     "make.optLink": "\uBC14\uB85C \uC5F0\uACB0",
     "make.optRename": "\uC774\uB984 \uC815\uB9AC",
@@ -2425,7 +2274,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
     "make.countGR": "Global {g}\uAC1C \xB7 Semantic {r}\uAC1C",
     "make.countStyles": " \xB7 \uC2A4\uD0C0\uC77C {t}\uAC1C",
-    "make.layers": "Layer {n}",
     "make.tagHas": "\uC788\uC74C",
     "make.tagHasTip": "\uAC19\uC740 \uC774\uB984 \uBCC0\uC218\uAC00 \uC788\uC5B4 \uAC12\uB9CC \uB9DE\uCDB0\uC694",
     "make.tagReuse": "\uC788\uB294 \uBCC0\uC218",
@@ -2474,7 +2322,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.done.sentCreate": "{c}\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
     "make.done.sentBind": "{b}\uC5D0 \uC5F0\uACB0\uD588\uC5B4\uC694",
     "common.view": "\uBCF4\uAE30",
-    "make.noSel": "\uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uBA74 \uADF8 \uC548\uC758 \uAC12\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     // 공통 상태 줄(§4.1·§2.3)
     "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694 \xB7 \uC124\uC815 \u203A \uB77C\uC774\uC120\uC2A4\uC5D0\uC11C \uD480 \uC218 \uC788\uC5B4\uC694",
     "status.paidAction": "\uB77C\uC774\uC120\uC2A4 \u2192",
@@ -2484,8 +2331,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "status.view": "\uBCF4\uAE30",
     // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
     "op.extract": "\uCD94\uCD9C",
-    "op.create": "\uC0C9 \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
-    "op.semantics": "Semantic \uB9E4\uD551",
     "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
@@ -2512,10 +2357,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 첫 실행 배너(온보딩 흡수)
     // 진행(파이프라인 카드)
     // 브랜드 팔레트
-    "color.title": "\uC0C9",
-    "color.scope": "\uBCC0\uC218\uD654",
-    "color.listHint": "\uCD94\uCD9C\xB7\uC815\uB9AC\uB41C \uC0C9 \xB7 Global = hue \uC774\uB984 \xB7 Semantic = \uC4F0\uC784 \uC774\uB984",
-    "color.makeVars": "\uC0C9 \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "palette.brand2": "\uBCF4\uC870\uC0C9",
     "palette.harmony": "\uD558\uBAA8\uB2C8",
     "palette.neutral": "\uC911\uB9BD",
@@ -2527,17 +2368,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "harmony.triadic": "\uC0BC\uAC01",
     "harmony.split": "\uBD84\uD560\uBCF4\uC0C9",
     "harmony.tetradic": "\uC0AC\uAC01",
-    // 추출
-    "extract.scanBtn": "\uC120\uD0DD\uC5D0\uC11C \uCD94\uCD9C",
-    // 색 정리(추출 카드에 흡수)
-    "colorTidy.hint": "\uC0C9\uC744 \uBF51\uC740 \uB4A4 Semantic\uC744 \uC815\uD558\uACE0 \uBCC0\uC218\uB85C \uB9CC\uB4E4\uC5B4\uC694",
-    "colorTidy.hintTip": "\uCD94\uCD9C\uD55C \uC0C9\uC740 \uC804\uBD80 \uBCC0\uC218\uAC00 \uB3FC\uC694. Global \uC774\uB984\uC740 hue \uD328\uBC00\uB9AC(color/blue/500 \xB7 \uAC19\uC740 \uB2E8\uACC4\uBA74 -2, -3), \uC4F0\uC784 \uC774\uB984\uC740 Semantic\uC73C\uB85C \uBD99\uC5B4\uC694.",
     // 토큰 생성
     // 토큰 행 — 체크박스·등장 횟수(N×)는 라벨을 놓을 자리가 없어 툴팁으로만 뜻을 밝힌다.
-    // 시맨틱 매핑 카드
-    "semantic.title": "Semantic \uB9E4\uD551 (\uC4F0\uC784 \uC774\uB984 \u2192 Global)",
-    "semantic.formatLabel": "\uD615\uC2DD: <code>Semantic = Global\uBCC0\uC218\uC774\uB984</code>",
-    "semantic.aliasBtn": "\uC2DC\uB9E8\uD2F1 \uBCC4\uCE6D \uC0DD\uC131",
     // 텍스트 스타일
     // 스캔의 옵션이 아니라 스캔 뒤에 누르는 동작(결정 2026-08-06) — 라벨도 「~으로」가 아니라 「~ 채우기」로,
     // 지금 무슨 일이 일어나는지를 적는다.
@@ -2549,36 +2381,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 스킵 칩 툴팁 — 사유 건수(속성 단위)와 레이어 수가 다를 수 있어 레이어 쪽을 따로 밝힌다.
     "bind.skipChipTip": "\uB808\uC774\uC5B4 {count}\uAC1C \uC120\uD0DD \u2014 {names}",
     "bind.skipChipTipMore": "\uB808\uC774\uC5B4 {count}\uAC1C \uC120\uD0DD \u2014 {names} \uC678",
-    // 색 역할(Semantic) 어휘 — 드롭다운은 `한글 · role`로 병기한다(와이어).
-    // 키의 `-`는 역할 이름의 `/`(surface/muted)를 대신한다 — 점 표기 키와 섞이지 않게.
-    // 키 = `color/` 접두사를 뗀 역할 경로의 `/`→`-` (color/background/brand-bold → background-brand-bold).
-    "role.none": "Semantic \uC5C6\uC74C",
-    "role.background-default": "\uBA74",
-    "role.background-subtle": "\uC605\uC740 \uBA74",
-    "role.background-inverse": "\uBC18\uC804 \uBA74",
-    "role.background-brand": "\uC8FC\uC0C9 \uBA74",
-    "role.background-brand-bold": "\uC9C4\uD55C \uC8FC\uC0C9 \uBA74",
-    "role.background-brand-subtle": "\uC605\uC740 \uC8FC\uC0C9 \uBA74",
-    "role.background-accent": "\uAC15\uC870 \uBA74",
-    "role.background-success": "\uC131\uACF5 \uBA74",
-    "role.background-warning": "\uC8FC\uC758 \uBA74",
-    "role.background-danger": "\uC624\uB958 \uBA74",
-    "role.background-info": "\uC548\uB0B4 \uBA74",
-    "role.text-default": "\uAE00\uC790",
-    "role.text-subtle": "\uC605\uC740 \uAE00\uC790",
-    "role.text-inverse": "\uBC18\uC804 \uAE00\uC790",
-    "role.text-brand": "\uC8FC\uC0C9 \uAE00\uC790",
-    "role.text-success": "\uC131\uACF5 \uAE00\uC790",
-    "role.text-warning": "\uC8FC\uC758 \uAE00\uC790",
-    "role.text-danger": "\uC624\uB958 \uAE00\uC790",
-    "role.text-info": "\uC548\uB0B4 \uAE00\uC790",
-    "role.border-default": "\uD14C\uB450\uB9AC",
-    "role.border-bold": "\uC9C4\uD55C \uD14C\uB450\uB9AC",
-    "role.border-brand": "\uC8FC\uC0C9 \uD14C\uB450\uB9AC",
-    "role.border-danger": "\uC624\uB958 \uD14C\uB450\uB9AC",
-    "role.icon-default": "\uC544\uC774\uCF58",
-    "role.icon-subtle": "\uC605\uC740 \uC544\uC774\uCF58",
-    "role.icon-brand": "\uC8FC\uC0C9 \uC544\uC774\uCF58",
     // 리네임
     // 이름 정리 화면(IA v4 §4.4)
     "rename.top": "\uCF20 \uC774\uB984\uB9CC \uBC14\uAFD4\uC694",
@@ -2657,7 +2459,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 만들기 › 색 · 토큰
     // 만들기 결과 · 미리보기 꼬리 — 새로 만든(만들) 쓰임 역할 수(§2.12 12.10).
     "create.sumRoles": " \xB7 Semantic {n}\uAC1C",
-    "color.selInfo": "\uC120\uD0DD {n}\uAC1C \xB7 \uC0C9 {c} \xB7 \uADF8 \uC678 {o}",
     "palette.lowChroma": "\uBE0C\uB79C\uB4DC\uC0C9\uC758 \uCC44\uB3C4\uAC00 \uB108\uBB34 \uB0AE\uC544 hue\uAC00 \uD754\uB4E4\uB824\uC694 \u2014 \uC911\uB9BD(neutral) \uC2A4\uCF00\uC77C\uC744 \uAD8C\uD574\uC694",
     "create.sumGlobals": "Global {n}\uAC1C (\uC0DD\uC131 {c} / \uAC31\uC2E0 {u})",
     "create.sumPruned": " \xB7 \uC774\uC804 \uC0C9 {n}\uAC1C \uC815\uB9AC",
@@ -2668,7 +2469,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "extract.skipGradient": "\uADF8\uB77C\uB514\uC5B8\uD2B8\xB7\uC774\uBBF8\uC9C0 \uCC44\uC6C0\uC740 \uBCC0\uC218\uB85C \uBB36\uC744 \uC218 \uC5C6\uC5B4 \uAC74\uB108\uB6F0\uC5C8\uC5B4\uC694.",
     "extract.skipFraction": "\uC18C\uC218 \uAC12(26.67px \uB4F1)\uC740 \uCC99\uB3C4\uAC00 \uC544\uB2C8\uB77C \uC2A4\uCF00\uC77C \uC794\uAC12\uC774\uB77C \uD1A0\uD070\uC5D0\uC11C \uBE90\uC5B4\uC694.",
     // 만들기 › 테마(역할 매핑 · 다크)
-    "semantic.needGlobal": "\uBA3C\uC800 \uD1A0\uD070 \uB9CC\uB4E4\uAE30\uC5D0\uC11C Global \uBCC0\uC218\uB97C \uB9CC\uB4DC\uC138\uC694.",
     "dark.prereqLoading": "\uBCC0\uC218 \uBAA9\uB85D\uC744 \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "dark.prereqNoVars": "\uD50C\uB7EC\uADF8\uC778 Semantic\uC774 \uC5C6\uC5B4\uC694 \u2014 \uC120\uD0DD \uD0ED\uC5D0\uC11C \uB808\uC774\uC5B4\uB97C \uACE8\uB77C \uBCC0\uC218\uB97C \uBA3C\uC800 \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694",
     "dark.gotoSelect": "\uC120\uD0DD \uD0ED\uC73C\uB85C \u2192",
@@ -3208,10 +3008,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     return scale.family;
   }
   function paletteToDraftTokens(p) {
-    const tokens2 = [];
+    const tokens = [];
     for (const scale of p.scales) {
       for (const sw of scale.swatches) {
-        tokens2.push({
+        tokens.push({
           name: `color/${scale.family}/${sw.step}`,
           category: "color",
           value: sw.hex,
@@ -3219,7 +3019,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         });
       }
     }
-    return tokens2;
+    return tokens;
   }
 
   // src/lib/usageRoles.ts
@@ -3433,9 +3233,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   function libSameGroups(tk, libs) {
     return tokenGroups(tk).filter((key) => libs.some((v) => libValueSame(tk, v) && libScopeOk(v, key)));
   }
-  function withoutLibGroups(tokens2, libs) {
-    if (!libs.length) return [...tokens2];
-    return tokens2.map((tk) => {
+  function withoutLibGroups(tokens, libs) {
+    if (!libs.length) return [...tokens];
+    return tokens.map((tk) => {
       var _a3;
       const lib = libSameGroups(tk, libs);
       if (!lib.length || !((_a3 = tk.uses) == null ? void 0 : _a3.some((u) => u.by))) return tk;
@@ -3451,9 +3251,9 @@ button.ds-tag { border: 0; cursor: pointer; }
       return __spreadProps(__spreadValues({}, tk), { uses });
     });
   }
-  function onlyItems(tokens2, libs) {
+  function onlyItems(tokens, libs) {
     const out = [];
-    for (const tk of tokens2) {
+    for (const tk of tokens) {
       const lib = new Set(libSameGroups(tk, libs));
       const groups = tokenGroups(tk).filter((k) => !lib.has(k));
       if (!groups.length) continue;
@@ -3461,13 +3261,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     return out;
   }
-  function libSameSplit(tokens2, libs) {
+  function libSameSplit(tokens, libs) {
     var _a3, _b;
     const left = [];
     const leftPlaces = {};
     let n = 0;
     let L = 0;
-    for (const tk of tokens2) {
+    for (const tk of tokens) {
       const groups = (_b = tk.freeBy) != null ? _b : { "": (_a3 = tk.count) != null ? _a3 : 0 };
       let rest = 0;
       for (const [key, places] of Object.entries(groups)) {
@@ -3762,8 +3562,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       const ui = (_a3 = input.uiCount) != null ? _a3 : 0;
       if (ui > 0 && ui * 2 >= ((_b = input.count) != null ? _b : 0)) return "label";
     } else {
-      const tokens2 = String((_c = input.name) != null ? _c : "").split(/[/\-_\s]+/).map((t2) => t2.toLowerCase());
-      if (tokens2.some((t2) => LABEL_TOKENS.has(t2))) return "label";
+      const tokens = String((_c = input.name) != null ? _c : "").split(/[/\-_\s]+/).map((t2) => t2.toLowerCase());
+      if (tokens.some((t2) => LABEL_TOKENS.has(t2))) return "label";
     }
     const { weight } = weightOf(input.style);
     const size = round1(input.fontSize);
@@ -3973,11 +3773,11 @@ button.ds-tag { border: 0; cursor: pointer; }
   function headToggleTarget(state2) {
     return state2 === false;
   }
-  function mergeSameNameTokens(tokens2) {
+  function mergeSameNameTokens(tokens) {
     var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const out = [];
     const byName = /* @__PURE__ */ new Map();
-    for (const t2 of tokens2) {
+    for (const t2 of tokens) {
       const prev = byName.get(t2.name);
       if (!prev) {
         const copy = __spreadValues(__spreadValues(__spreadProps(__spreadValues({}, t2), { sources: [...t2.sources] }), t2.uses ? { uses: t2.uses.map((u) => __spreadValues(__spreadValues(__spreadValues({}, u), u.keys ? { keys: [...u.keys] } : {}), u.by ? { by: __spreadValues({}, u.by) } : {})) } : {}), t2.freeBy ? { freeBy: __spreadValues({}, t2.freeBy) } : {});
@@ -5222,98 +5022,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     return api;
   }
 
-  // src/lib/roles.ts
-  var TSHIRT = ["3xs", "2xs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"];
-  var TSHIRT_MID = TSHIRT.indexOf("md");
-  var FS_UP = ["title", "h3", "h2", "h1", "display"];
-  var FS_DOWN = ["caption", "overline"];
-  function fontSizeRoles(values, base = 16) {
-    const n = values.length;
-    if (!n) return [];
-    let bodyI = 0;
-    let bd = Infinity;
-    values.forEach((v, i) => {
-      const d = Math.abs(v - base);
-      if (d < bd) {
-        bd = d;
-        bodyI = i;
-      }
-    });
-    return values.map((_, i) => {
-      var _a3, _b;
-      if (i === bodyI) return "body";
-      if (i > bodyI) return (_a3 = FS_UP[i - bodyI - 1]) != null ? _a3 : `display-${i - bodyI - FS_UP.length + 1}`;
-      return (_b = FS_DOWN[bodyI - i - 1]) != null ? _b : `overline-${bodyI - i - FS_DOWN.length + 1}`;
-    });
-  }
-  var WEIGHTS = [
-    { v: 100, role: "thin" },
-    { v: 200, role: "extralight" },
-    { v: 300, role: "light" },
-    { v: 400, role: "regular" },
-    { v: 500, role: "medium" },
-    { v: 600, role: "semibold" },
-    { v: 700, role: "bold" },
-    { v: 800, role: "extrabold" },
-    { v: 900, role: "black" }
-  ];
-  function weightRole(value) {
-    let best = WEIGHTS[0];
-    let bd = Infinity;
-    for (const w of WEIGHTS) {
-      const d = Math.abs(w.v - value);
-      if (d < bd) {
-        bd = d;
-        best = w;
-      }
-    }
-    return best.role;
-  }
-  function familyRole(name, index) {
-    const lower = name.toLowerCase();
-    if (/\bmono|mononoki|consol|courier|menlo|code\b/.test(lower)) return "mono";
-    if (/serif/.test(lower) && !/sans/.test(lower)) return "serif";
-    if (/sans|inter|roboto|helvetica|arial|pretendard/.test(lower)) return "sans";
-    return index === 0 ? "body" : "heading";
-  }
-  function numericEntries(tokens2, category) {
-    const byVal = /* @__PURE__ */ new Map();
-    for (const t2 of tokens2) {
-      if (t2.category === category && typeof t2.value === "number" && !byVal.has(t2.value)) byVal.set(t2.value, t2.name);
-    }
-    return [...byVal.keys()].sort((a, b) => a - b).map((value) => ({ value, name: byVal.get(value) }));
-  }
-  function suggestTokenRoles(tokens2, base = 16) {
-    const map = {};
-    const fs = numericEntries(tokens2, "fontSize");
-    const fsRoles = fontSizeRoles(fs.map((e) => e.value), base);
-    fs.forEach((e, i) => {
-      if (fsRoles[i]) map[`font-size/${fsRoles[i]}`] = e.name;
-    });
-    for (const e of numericEntries(tokens2, "fontWeight")) map[`font-weight/${weightRole(e.value)}`] = e.name;
-    const families = tokens2.filter((t2) => t2.category === "fontFamily" && typeof t2.value === "string");
-    families.forEach((t2, i) => {
-      map[`font-family/${familyRole(String(t2.value), i)}`] = t2.name;
-    });
-    return map;
-  }
-  function mergeTokenRoles(tokens2, base = 16, overrides) {
-    const auto = suggestTokenRoles(tokens2, base);
-    if (!overrides || !Object.keys(overrides).length) return auto;
-    return __spreadValues(__spreadValues({}, auto), overrides);
-  }
-  function semanticMapToText(map) {
-    return Object.entries(map).map(([role, global]) => `${role} = ${global}`).join("\n");
-  }
-  function textToSemanticMap(text) {
-    const map = {};
-    for (const line of text.split("\n")) {
-      const m = /^\s*([^=]+?)\s*=\s*(.+?)\s*$/.exec(line);
-      if (m) map[m[1]] = m[2];
-    }
-    return map;
-  }
-
   // src/lib/errors.ts
   function explainError(raw) {
     const s = (raw || "").toLowerCase();
@@ -5426,10 +5134,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const value = Number(raw);
     return raw && Number.isFinite(value) ? Math.max(1, Math.round(value)) : 8;
   }
-  var tokens = [];
   var isPaid = false;
-  var pickGlobalOnly = () => isPaid ? {} : { globalOnly: true };
-  var hasGlobal = false;
   var prereqLocalVars = 0;
   var prereqKnown = false;
   var prereqInFlight = false;
@@ -5441,7 +5146,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       prereqInFlight = false;
     }, 3e3);
   }
-  var lastSelCount = 0;
   var toolScreen = "list";
   var toolDeferred = false;
   var toolLockShown = false;
@@ -5483,9 +5187,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   var palTimer = 0;
   var palMakeReq = 0;
   var palMakeMsg = null;
-  var createFrom = "tokens";
-  var semStatusTarget = "colorStatus";
-  var semStatusPrefix = "";
   var bindLinking = 0;
   var bindSelChangedDuringLink = false;
   var lastLinkItems = null;
@@ -5495,96 +5196,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (statusId === "applyStatus" && activeTab === "select") bindLayerSelectPending = true;
     send({ type: "SELECT_NODES", ids });
   }
-  function resolveStatusId(id) {
-    return id === "semStatus" ? semStatusTarget : id;
-  }
-  var CHUNK = 150;
-  var chunkPending = /* @__PURE__ */ new WeakMap();
-  function renderChunked(mount, items, makeRow, onDone) {
-    const prev = chunkPending.get(mount);
-    if (prev !== void 0) {
-      cancelAnimationFrame(prev);
-      chunkPending.delete(mount);
-    }
-    mount.innerHTML = "";
-    if (items.length <= CHUNK) {
-      const frag = document.createDocumentFragment();
-      items.forEach((it, i2) => frag.appendChild(makeRow(it, i2)));
-      mount.appendChild(frag);
-      onDone == null ? void 0 : onDone();
-      return;
-    }
-    let i = 0;
-    const step = () => {
-      const frag = document.createDocumentFragment();
-      const end = Math.min(i + CHUNK, items.length);
-      for (; i < end; i++) frag.appendChild(makeRow(items[i], i));
-      mount.appendChild(frag);
-      if (i < items.length) chunkPending.set(mount, requestAnimationFrame(step));
-      else {
-        chunkPending.delete(mount);
-        onDone == null ? void 0 : onDone();
-      }
-    };
-    chunkPending.set(mount, requestAnimationFrame(step));
-  }
   function clearMount(mount) {
-    const prev = chunkPending.get(mount);
-    if (prev !== void 0) {
-      cancelAnimationFrame(prev);
-      chunkPending.delete(mount);
-    }
     mount.innerHTML = "";
-  }
-  function resultCard(spec) {
-    const card = document.createElement("div");
-    card.className = spec.dim ? "r-card dim" : "r-card";
-    const top = document.createElement("div");
-    top.className = spec.check ? "r-top" : "r-top no-check";
-    if (spec.check) top.appendChild(spec.check);
-    const main = document.createElement("div");
-    main.className = "r-main";
-    const title = document.createElement("div");
-    title.className = spec.titleMono ? "r-title mono" : "r-title";
-    if (typeof spec.title === "string") {
-      title.textContent = spec.title;
-      title.title = spec.title;
-    } else {
-      title.appendChild(spec.title);
-    }
-    main.appendChild(title);
-    if (spec.summary) {
-      const sum = document.createElement("div");
-      sum.className = spec.summaryMono ? "r-sum mono" : "r-sum";
-      sum.textContent = spec.summary;
-      sum.title = spec.summary;
-      main.appendChild(sum);
-    }
-    top.appendChild(main);
-    if (spec.metaEl) top.appendChild(spec.metaEl);
-    else if (spec.meta) {
-      const meta = document.createElement("span");
-      meta.className = "r-meta";
-      meta.textContent = spec.meta;
-      if (spec.metaTitle) meta.title = spec.metaTitle;
-      top.appendChild(meta);
-    }
-    card.appendChild(top);
-    return card;
-  }
-  function addSwatch(card, hex) {
-    const title = card.querySelector(".r-title");
-    const sw = document.createElement("span");
-    sw.className = "r-swatch";
-    sw.style.background = hex;
-    title.prepend(sw);
-    title.classList.add("has-swatch");
   }
   var alphaTail = (alpha) => alpha != null && alpha < 1 && alphaPct(alpha) < 100 ? ` ${alphaPct(alpha)}%` : "";
   var BIND_COL = 88;
   var MAKE_COL = 96;
   var RENAME_COL = 150;
-  var colorRevealed = false;
   var brandColor = $("brand");
   var brandHex = $("brandHex");
   brandColor.addEventListener("input", () => {
@@ -5601,15 +5219,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   brand2Hex.addEventListener("input", () => {
     if (HEX6.test(brand2Hex.value)) brand2Color.value = brand2Hex.value.toLowerCase();
   });
-  function setSemMapText(map) {
-    $("semMap").value = semanticMapToText(map);
-  }
-  function suggestSemMapFrom(toks) {
-    if ($("semMap").value.trim()) return;
-    const base = Number($("base").value) || 16;
-    const map = suggestTokenRoles(toks, base);
-    if (Object.keys(map).length) setSemMapText(map);
-  }
   function huefyTokenColors(toks) {
     const idx = [];
     const hexes = [];
@@ -5631,145 +5240,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (base) toks[ti].name = a != null && a < 1 ? `${base}-a${alphaPct(a)}` : base;
     });
   }
-  var COLOR_ROLES = [
-    "color/background/default",
-    "color/background/subtle",
-    "color/background/inverse",
-    "color/background/brand",
-    "color/background/brand-bold",
-    "color/background/brand-subtle",
-    "color/background/accent",
-    "color/background/success",
-    "color/background/warning",
-    "color/background/danger",
-    "color/background/info",
-    "color/text/default",
-    "color/text/subtle",
-    "color/text/inverse",
-    "color/text/brand",
-    "color/text/success",
-    "color/text/warning",
-    "color/text/danger",
-    "color/text/info",
-    "color/border/default",
-    "color/border/bold",
-    "color/border/brand",
-    "color/border/danger",
-    "color/icon/default",
-    "color/icon/subtle",
-    "color/icon/brand"
-  ];
-  function roleSelect(value) {
-    const sel = roleSelectEl(value);
-    if (isPaid) return sel;
-    const w = document.createElement("span");
-    w.className = "r-lkw";
-    const l = document.createElement("span");
-    l.className = "r-lk";
-    l.textContent = PAID_LOCK;
-    l.setAttribute("aria-hidden", "true");
-    setLock(sel, "paid");
-    sel.dataset.paidMsg = t("paid.semantic");
-    sel.title = t("paid.semantic");
-    sel.classList.add("lk");
-    w.append(l, sel);
-    return w;
-  }
-  function roleSelectEl(value) {
-    const sel = document.createElement("select");
-    sel.className = "r-role";
-    const none = document.createElement("option");
-    none.value = "";
-    none.textContent = t("role.none");
-    sel.appendChild(none);
-    for (const r of COLOR_ROLES) {
-      const o = document.createElement("option");
-      o.value = r;
-      o.textContent = `${t(`role.${r.replace(/^color\//, "").replace(/\//g, "-")}`)} \xB7 ${r}`;
-      sel.appendChild(o);
-    }
-    if (value && !COLOR_ROLES.includes(value)) {
-      const o = document.createElement("option");
-      o.value = value;
-      o.textContent = value;
-      sel.appendChild(o);
-    }
-    sel.value = value;
-    return sel;
-  }
-  function renderColorTable() {
-    const card = $("colorSection");
-    const colors = tokens.filter((t2) => t2.category === "color" && typeof t2.value === "string");
-    if (!colorRevealed || !colors.length) {
-      card.style.display = "none";
-      $("colorTable").innerHTML = "";
-      $("paletteRow").innerHTML = "";
-      updateEmptyLocks();
-      return;
-    }
-    card.style.display = "";
-    const roleByName = /* @__PURE__ */ new Map();
-    $("colorTable").querySelectorAll("select[data-name]").forEach((sel) => {
-      const role = sel.value.trim();
-      if (role) roleByName.set(sel.dataset.name, role);
-    });
-    for (const [role, name] of Object.entries(textToSemanticMap($("semMap").value))) {
-      if (!roleByName.has(name)) roleByName.set(name, role);
-    }
-    renderPaletteRow(colors);
-    renderChunked($("colorTable"), colors, (tok) => {
-      var _a3;
-      const role = roleSelect((_a3 = roleByName.get(tok.name)) != null ? _a3 : "");
-      const roleSel = role instanceof HTMLSelectElement ? role : role.querySelector("select");
-      roleSel.dataset.name = tok.name;
-      const used = tok.count ? " \xB7 " + t("make.layers", { n: tok.count }) : "";
-      const card2 = resultCard({
-        title: tok.name,
-        titleMono: true,
-        summary: `${tok.value}${alphaTail(tok.alpha)}${used}`,
-        summaryMono: true,
-        metaEl: role
-      });
-      roleSel.addEventListener("change", updateColorSummary);
-      addSwatch(card2, tok.value);
-      return card2;
-    });
-    updateColorSummary();
-    updateEmptyLocks();
-  }
-  function renderPaletteRow(colors) {
-    const row = $("paletteRow");
-    row.innerHTML = "";
-    for (const c of colors) {
-      const i = document.createElement("i");
-      i.style.background = c.value;
-      if (c.alpha != null) i.style.opacity = String(c.alpha);
-      i.title = `${c.name} \xB7 ${c.value}${alphaTail(c.alpha)}`;
-      row.appendChild(i);
-    }
-  }
-  function updateColorSummary() {
-    const colors = tokens.filter((t2) => t2.category === "color");
-    if (!colorRevealed || !colors.length) return;
-    setStatus("colorStatus", t("color.summary", { count: colors.length, roles: Object.keys(colorRoleMap()).length }), "");
-  }
-  function colorRoleMap() {
-    const map = {};
-    $("colorTable").querySelectorAll("select[data-name]").forEach((sel) => {
-      const role = sel.value.trim();
-      if (role) map[role] = sel.dataset.name;
-    });
-    return map;
-  }
-  function colorAuthoritativeRoles(base) {
-    const auto = mergeTokenRoles(tokens, base);
-    const picks = colorRoleMap();
-    if (!$("colorTable").querySelector("select[data-name]")) return __spreadValues(__spreadValues({}, auto), picks);
-    const colorTokenNames = new Set(tokens.filter((t2) => t2.category === "color").map((t2) => t2.name));
-    const nonColor = {};
-    for (const [role, name] of Object.entries(auto)) if (!colorTokenNames.has(name)) nonColor[role] = name;
-    return __spreadValues(__spreadValues({}, nonColor), picks);
-  }
   function syncSecondaryControls() {
     const on = $("useBrand2").checked;
     brand2Color.disabled = !on;
@@ -5778,10 +5248,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   $("useBrand2").addEventListener("change", syncSecondaryControls);
   syncSecondaryControls();
-  $("btnExtract").addEventListener("click", () => {
-    colorRevealed = true;
-    send({ type: "EXTRACT" });
-  });
   var settingsSaveTimer = 0;
   function saveSettings() {
     clearTimeout(settingsSaveTimer);
@@ -5795,30 +5261,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   $("base").addEventListener("input", saveSettings);
   $("depth").addEventListener("input", saveSettings);
-  $("btnColorVars").addEventListener("click", () => {
-    const colors = tokens.filter((t2) => t2.category === "color");
-    if (!colors.length) return;
-    setSemMapText(colorAuthoritativeRoles(Number($("base").value) || 16));
-    createFrom = "colors";
-    send(__spreadValues(__spreadValues({
-      type: "CREATE_TOKENS",
-      tokens: colors,
-      base: Number($("base").value) || 16
-    }, pickGlobalOnly()), pickBrandOpt()));
-    setStatus("colorStatus", t("common.applyingVars"), "");
-  });
-  $("btnSemantics").addEventListener("click", () => {
-    const map = {};
-    for (const line of $("semMap").value.split("\n")) {
-      const m = /^\s*([^=]+?)\s*=\s*(.+?)\s*$/.exec(line);
-      if (m) map[m[1]] = m[2];
-    }
-    if (!Object.keys(map).length) {
-      setStatus(semStatusTarget, t("semantic.formatHint"), "warn");
-      return;
-    }
-    send({ type: "CREATE_SEMANTICS", map });
-  });
   var DEFAULT_TS_FAMILY = "Inter";
   function withDecimals(rows, dec) {
     const out = [];
@@ -6380,45 +5822,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       setLock(el2, isPaid ? null : "paid");
       setLockTitle(el2, !isPaid);
     }
-    $("semLock").textContent = isPaid ? "" : PAID_LOCK;
-    for (const id of ["paletteLock", "colorVarsLock"]) $(id).textContent = "";
     renderToolRows();
     renderToolLock();
     refreshDarkPrereq();
-    setPrereq("btnSemantics", "semPrereq", hasGlobal, t("semantic.needGlobal"));
-    if (!isPaid) setLock($("btnSemantics"), "paid");
     renderBindPrereq();
-    updateEmptyLocks();
   }
   var baseLocked = (el2) => !!el2.dataset.baseLock;
-  function setEmptyLock(el2, msg) {
-    if (el2.dataset.baseLock === "paid") return;
-    setLock(el2, msg ? "prereq" : null, msg != null ? msg : "");
-  }
-  function setCardPrimary(all, order) {
-    var _a3;
-    const pick = (_a3 = order.find((el2) => !baseLocked(el2))) != null ? _a3 : null;
-    const card = all[0] ? cardOf(all[0]) : null;
-    const held = !!retryIn(card);
-    for (const el2 of all) {
-      if (held) {
-        el2.classList.remove("primary", "ds-btn--primary");
-        if (el2 === pick) el2.dataset.primaryHeld = "1";
-        else delete el2.dataset.primaryHeld;
-      } else {
-        el2.classList.toggle("primary", el2 === pick);
-        el2.classList.toggle("ds-btn--primary", el2 === pick);
-        delete el2.dataset.primaryHeld;
-      }
-    }
-  }
-  var colorsVisible = () => colorRevealed && tokens.some((tk) => tk.category === "color" && typeof tk.value === "string");
-  function updateEmptyLocks() {
-    const extract = $("btnExtract");
-    const colorVars = $("btnColorVars");
-    setEmptyLock(colorVars, colorsVisible() ? null : t("color.needColors"));
-    setCardPrimary([extract, colorVars], baseLocked(colorVars) ? [extract] : [colorVars, extract]);
-  }
   function setLockTitle(el2, locked) {
     var _a3;
     if (el2.dataset.baseTip === void 0) el2.dataset.baseTip = (_a3 = el2.getAttribute("title")) != null ? _a3 : "";
@@ -6433,15 +5842,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     delete el2.dataset.waitTail;
     setWait(el2, el2.dataset.wait, (_a3 = el2.dataset.waitTarget) != null ? _a3 : "");
   }
-  function setPrereq(btnId, noticeId, okRaw, msg) {
-    const ok = okRaw || !prereqKnown;
-    setLock($(btnId), ok ? null : "prereq", msg);
-    const notice = $(noticeId);
-    notice.style.display = ok ? "none" : "";
-    const text = notice.querySelector(".prereq-text");
-    if (text) text.textContent = ok ? "" : msg;
-  }
-  var allVars = [];
   function refreshDarkPrereq() {
     const ok = darkListLoaded && darkHasSemantic;
     const failed = !darkListLoaded && darkReadFailed;
@@ -6602,20 +6002,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (makeTakes(msg)) return;
     if (mcTakes(msg)) return;
     switch (msg.type) {
-      case "EXTRACT_RESULT": {
-        tokens = msg.tokens;
-        pickBrandPick = msg.brandPick;
-        huefyTokenColors(tokens);
-        suggestSemMapFrom(tokens);
-        renderColorTable();
-        const colorN = tokens.filter((tk) => tk.category === "color").length;
-        $("selInfo").textContent = t("color.selInfo", { n: msg.selection, c: colorN, o: tokens.length - colorN });
-        if (msg.warnings.length) setStatus("colorStatus", msg.warnings.join(" "), "warn");
-        else if (!tokens.length) setStatus("colorStatus", t("color.extractEmpty"), "warn");
-        break;
-      }
       case "SELECTION_STATE": {
-        lastSelCount = msg.count;
         onSelectionForList(msg);
         if (!msg.selfSelect) {
           if (!bindLinking) {
@@ -6630,20 +6017,6 @@ button.ds-tag { border: 0; cursor: pointer; }
         }
         bindLayerSelectPending = false;
         renderBindPrereq();
-        renderMakeNoSel();
-        break;
-      }
-      case "CREATE_RESULT": {
-        if (!msg.preview && createFrom === "colors") {
-          createFrom = "tokens";
-          const semMap = textToSemanticMap($("semMap").value);
-          semStatusTarget = "colorStatus";
-          if (!wizardRunning && isPaid && Object.keys(semMap).length) {
-            semStatusPrefix = msg.summary;
-            send({ type: "CREATE_SEMANTICS", map: semMap });
-          }
-          setStatus("colorStatus", msg.summary, "ok");
-        }
         break;
       }
       case "PROGRESS":
@@ -6770,14 +6143,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       case "RENAME_RESULT":
         renderRenameResult(msg);
         break;
-      case "SEMANTICS_RESULT":
-        setStatus(
-          semStatusTarget,
-          (semStatusPrefix ? `${semStatusPrefix} \xB7 ` : "") + t("semantic.result", { aliased: msg.aliased, created: msg.created, updated: msg.updated }) + (msg.missing.length ? t("semantic.missing", { names: msg.missing.join(", ") }) : "") + (msg.skippedManual ? t("create.sumManual", { n: msg.skippedManual }) : ""),
-          msg.missing.length ? "warn" : "ok"
-        );
-        semStatusPrefix = "";
-        break;
       case "TEXT_STYLES_PREVIEW": {
         if (msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
         bindTsRows = msg.rows;
@@ -6794,7 +6159,6 @@ button.ds-tag { border: 0; cursor: pointer; }
         prereqKnown = true;
         prereqInFlight = false;
         reentry.release();
-        hasGlobal = msg.hasGlobal;
         prereqLocalVars = ((_k = msg.tierVars) != null ? _k : 0) + ((_l = msg.otherVars) != null ? _l : 0);
         if (activeTab === "select") queueMicrotask(readLayerLibUse);
         updateGates();
@@ -6836,16 +6200,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       case "SETTINGS": {
         $("base").value = String(msg.base);
         $("depth").value = String(msg.maxDepth);
-        break;
-      }
-      case "VARIABLES": {
-        allVars = msg.vars;
-        if (!tokens.length) {
-          const globals = allVars.filter((v) => v.tier === 1);
-          const colors = globals.filter((v) => v.name.startsWith("color/")).length;
-          const roles = allVars.filter((v) => v.tier === 2).length;
-          if (globals.length) setStatus("colorStatus", t("color.fileVars", { n: colors, roles }), "");
-        }
         break;
       }
       case "PREMIUM_REQUIRED": {
@@ -6901,7 +6255,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         const fromWizard = wizardErrorMsg === msg;
         if (fromWizard) wizardErrorMsg = null;
         const mapped = msg.op === "SELECT_NODES" ? selectStatusTarget : msg.op ? OP_STATUS[msg.op] : void 0;
-        const statusId = mapped && mapped !== STATUS_LINE ? resolveStatusId(mapped) : STATUS_LINE;
+        const statusId = mapped && mapped !== STATUS_LINE ? mapped : STATUS_LINE;
         if (msg.op === "APPLY") hideApplyProgress();
         if (msg.op === "APPLY_SELECTED" && bindLinking) {
           bindLinking = 0;
@@ -6930,16 +6284,11 @@ button.ds-tag { border: 0; cursor: pointer; }
   };
   var STATUS_LINE = "list";
   var OP_STATUS = {
-    EXTRACT: "colorStatus",
-    CREATE_TOKENS: "colorStatus",
-    // 남는 OPS 발신처는 색 카드 [색 변수 만들기]뿐(S-6c1 — 토큰 단계 없앰). S-6c2에서 지운다.
-    CREATE_SEMANTICS: "semStatus",
     PREVIEW_TEXT_STYLES: "applyStatus",
     APPLY: "applyStatus",
     APPLY_SELECTED: "applyStatus",
     // 연결 오류도 연결 카드에(§4.6 "연결 중의 다른 일")
-    // 실제 자리는 부른 쪽이 정한다(selectStatusTarget) — 여기 값은 resolveStatusId가 못 받는
-    // 경로를 위한 폴백일 뿐이다.
+    // 실제 자리는 부른 쪽이 정한다(selectStatusTarget) — 여기 값은 부른 쪽이 없을 때의 폴백일 뿐이다.
     SELECT_NODES: "applyStatus",
     RENAME: "renameStatus",
     EXPORT: "exportStatus",
@@ -6994,7 +6343,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     el2.replaceChildren();
     const card = cardOf(el2);
     if (card && !retryIn(card)) releasePrimaries(card);
-    updateEmptyLocks();
     if (hadFocus) focusAfterRetryGone(card);
   }
   function errorBox(f, onRetry) {
@@ -7336,9 +6684,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mkBrandPick;
   var mcBoundUses = {};
   var mcBrandPick;
-  var pickBrandPick;
   var mkStatusOpt = () => __spreadProps(__spreadValues({}, mkBrandPick ? { brandPick: mkBrandPick } : {}), { boundUses: mkBoundUses });
-  var pickBrandOpt = () => pickBrandPick ? { brandPick: pickBrandPick } : {};
   var mkTsName = (s) => {
     var _a3;
     return (_a3 = mkTsNames.get(tsSig(s))) != null ? _a3 : s.name;
@@ -7941,8 +7287,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     } else tree.replaceChildren();
     if (tabMoved) $(`makeTab-${tab}`).focus();
     if (showResults) renderMakeResults();
-    $("makeMore").hidden = showResults || !!(emptyText && emptyText !== t("make.zero")) || skeleton;
-    setLock($("btnMakePick"), mkRunning ? "prereq" : null, t("make.runLocked"));
     renderMakeFoot(showResults);
     if (activeTab === "select" && selSub === "make") renderSubHead();
     if (mkFocusPending && activeTab === "select" && selSub === "make") {
@@ -8229,10 +7573,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   $("btnMakeCancel").addEventListener("click", () => {
     mkCancelReq = true;
     send({ type: "CANCEL" });
-  });
-  $("btnMakePick").addEventListener("click", (e) => {
-    if (e.currentTarget.getAttribute("aria-disabled") === "true") return;
-    showPick(void 0, "make");
   });
   $("makeLicense").addEventListener("click", () => goToLicense());
   $("makeSemLic").addEventListener("click", () => goToLicense());
@@ -8832,14 +8172,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     const headTop = tabsH;
     root.style.setProperty("--tabs-h", `${tabsH}px`);
     root.style.setProperty("--head-top", `${headTop}px`);
-    const shownCard = Array.from(document.querySelectorAll(".tab-section.active .step:not(.collapsed)")).find((c) => c.offsetParent);
-    const head = document.querySelector(".tab-section.active .step:not(.collapsed) .step-head");
-    const headH = shownCard && !shownCard.querySelector(".step-head") ? 0 : head && head.offsetParent ? Math.round(head.getBoundingClientRect().height) : 26;
-    root.style.setProperty("--toolbar-top", `${headTop + headH}px`);
     const lh = document.getElementById("listHead");
     if (lh && lh.offsetParent) root.style.setProperty("--side-top", `${headTop + Math.round(lh.getBoundingClientRect().height)}px`);
-    const bar2 = document.querySelector(".tab-section.active .step:not(.collapsed) .toolbar");
-    if (bar2 && bar2.offsetParent) root.style.setProperty("--toolbar-h", `${Math.round(bar2.getBoundingClientRect().height)}px`);
   }
   function applyCardChrome() {
     document.querySelectorAll(".step").forEach((card) => {
@@ -9179,9 +8513,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     showApplyStep(step);
   };
   var OPS = {
-    EXTRACT: { results: ["EXTRACT_RESULT"], label: "op.extract", go: () => showPick("color"), write: false },
-    CREATE_TOKENS: { results: ["CREATE_RESULT"], label: "op.create", go: () => showPick("color"), write: true },
-    CREATE_SEMANTICS: { results: ["SEMANTICS_RESULT"], label: "op.semantics", go: () => showPick("color"), write: true },
+    // 추출 — 보내는 곳(만들기 화면 · 선택 탭 카드)이 모두 조용한 읽기라 실제로 뜨지 않는다. 도착은 만들기 화면(ia-v4 §4.11a "S-6c2" T-D21).
+    EXTRACT: { results: ["EXTRACT_RESULT"], label: "op.extract", go: () => showMakeScreen(), write: false },
+    // 남는 OPS CREATE_TOKENS는 도구 탭 브랜드 팔레트 [만들기]뿐(미리보기 · 만들기 실행은 조용함 — S-6c2 T-D23).
+    // goPalette는 아래에서 만드는 const라 화살표로 감싼다(그대로 쓰면 이 표를 만들 때 아직 없다).
+    CREATE_TOKENS: { results: ["CREATE_RESULT"], label: "op.palette", go: () => goPalette(), write: true },
     // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
     GENERATE_DARK_MODE: { results: ["DARK_MODE_RESULT"], label: "op.dark", go: () => goTool("dark"), write: true },
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
@@ -9205,10 +8541,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   var opPending = /* @__PURE__ */ new Map();
   var opWizard = false;
   var WAIT_LINK_IDS = [
-    "btnColorVars",
-    // CREATE_TOKENS
-    "btnSemantics",
-    // CREATE_SEMANTICS
     "btnGenDark",
     // GENERATE_DARK_MODE — 도구 탭 다크
     "btnTsMake",
@@ -9266,7 +8598,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   var opBusy = () => opWizard || opPending.size > 0;
   var opProgress = () => opProg;
   var opSilent = false;
-  var opDefNext = null;
   var silentReqs = /* @__PURE__ */ new Set();
   function opSent(msg) {
     var _a3;
@@ -9280,10 +8611,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (msg.type === "CREATE_TOKENS" && msg.preview) {
       if ((_a3 = opPending.get("CREATE_TOKENS")) == null ? void 0 : _a3.write) return;
       def = __spreadProps(__spreadValues({}, def), { write: false });
-    }
-    if (opDefNext) {
-      def = __spreadValues(__spreadValues({}, def), opDefNext);
-      opDefNext = null;
     }
     opPending.set(msg.type, __spreadProps(__spreadValues({}, def), { reqId: msg.reqId }));
     if (msg.type === "APPLY_SELECTED" || msg.type === "APPLY") opProg = null;
@@ -9425,11 +8752,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   window.addEventListener("resize", syncStickyOffsets);
   updateGates();
-  renderMakeNoSel();
   send({ type: "GET_COLLECTIONS" });
   requestPrereq();
   send({ type: "GET_LICENSE" });
-  send({ type: "GET_VARIABLES" });
   send({ type: "GET_SETTINGS" });
   refreshDarkPrereq();
   var TABS = ["select", "variables", "tools"];
@@ -9475,11 +8800,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     selSub = sub;
     $("selHome").style.display = sub === "home" ? "" : "none";
     $("subHead").hidden = sub === "home";
-    $("varMake").style.display = sub === "pick" ? "" : "none";
     $("makeScreen").style.display = sub === "make" ? "" : "none";
-    if (sub === "bind" || sub === "rename") showStep("apply", sub);
+    if (sub === "bind" || sub === "rename") showStep(sub);
     else for (const el2 of Array.from(document.querySelectorAll(".step[data-apply-step]"))) el2.style.display = "none";
-    if (sub === "pick") showMakeStep(curMakeStep);
     renderSubHead();
     syncStickyOffsets();
     if (changed && activeTab === "select") {
@@ -9558,7 +8881,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
   }
   function renderSubHead() {
-    const titles = { bind: "v4.subBind", rename: "v4.rename", make: "make.title", pick: "v4.subMake" };
+    const titles = { bind: "v4.subBind", rename: "v4.rename", make: "make.title" };
     if (selSub === "home") return;
     $("subTitle").textContent = selSub === "bind" && bindSkipMode() ? t("v4.skippedTitle") : t(titles[selSub]);
     const name = baseline ? baseLabel() : "";
@@ -9568,19 +8891,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     else setSubRight("", "", "");
   }
   function subBack() {
-    var _a3;
-    if (selSub === "pick") {
-      if (pickFrom === "make" && ((_a3 = baseline != null ? baseline : curSel) == null ? void 0 : _a3.count)) {
-        showSelSub("make");
-        $("btnMakePick").focus();
-        return;
-      }
-      showSelSub("home");
-      if (pickFrom === "vars") {
-        showTab("variables");
-        return;
-      }
-    }
     showSelSub("home");
     if (currentToast()) judgeToastSpace();
     const key = subOpener == null ? void 0 : subOpener.dataset.k;
@@ -9609,7 +8919,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const el2 = (_a3 = e.target) == null ? void 0 : _a3.closest("[data-go-sub]");
     if (!el2) return;
     const sub = el2.dataset.goSub;
-    if (!["home", "bind", "rename", "make", "pick"].includes(sub)) return;
+    if (!["home", "bind", "rename", "make"].includes(sub)) return;
     showTab("select");
     showSelSub(sub, el2);
   });
@@ -9641,14 +8951,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (el2.closest('textarea, [contenteditable=""], [contenteditable="true"]')) return true;
     if (el2 instanceof HTMLInputElement) return ["text", "number", "search", "email", "url", "password", "tel"].includes(el2.type);
     return false;
-  }
-  var pickFrom = "make";
-  function showPick(step, from = "vars") {
-    const opener = document.activeElement;
-    pickFrom = from;
-    showTab("select");
-    showSelSub("pick", opener);
-    if (step) showMakeStep(step);
   }
   function showMakeScreen(opener) {
     var _a3;
@@ -10160,7 +9462,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     const reqId = ++bindReqSeq;
     palMakeReq = reqId;
     palMakeMsg = m;
-    opDefNext = { label: "op.palette", go: goPalette };
     send(__spreadProps(__spreadValues({}, m), { reqId }));
   }
   $("btnPaletteMake").addEventListener("click", (e) => {
@@ -10211,51 +9512,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     return false;
   }
-  function showStep(attr, step) {
-    var _a3;
-    const key = attr === "make" ? "data-make-step" : "data-apply-step";
-    const rail = null;
-    for (const el2 of Array.from(document.querySelectorAll(`.step[${key}]`))) {
-      if (el2.dataset.alwaysHidden !== void 0) continue;
-      el2.style.display = el2.getAttribute(key) === step ? "" : "none";
-    }
-    for (const b of Array.from((_a3 = rail == null ? void 0 : rail.querySelectorAll(".step-chip")) != null ? _a3 : [])) {
-      const on = b.getAttribute(key) === step;
-      if (b.classList.contains("subtab")) {
-        b.setAttribute("aria-selected", String(on));
-        b.tabIndex = on ? 0 : -1;
-      } else if (on) b.setAttribute("aria-current", "step");
-      else b.removeAttribute("aria-current");
-    }
-    if (attr === "apply") {
-      const changed = currentApplyStep !== step;
-      currentApplyStep = step;
-      if (changed) syncStickyOffsets();
-    }
-  }
   var currentApplyStep = "bind";
-  var curMakeStep = "color";
-  var showMakeStep = (s) => {
-    curMakeStep = s;
-    showStep("make", s);
-    renderMakeNoSel();
-  };
-  function renderMakeNoSel() {
-    let hint = document.getElementById("makeNoSel");
-    if (!hint) {
-      hint = document.createElement("div");
-      hint.id = "makeNoSel";
-      hint.className = "hint";
-      hint.textContent = t("make.noSel");
+  function showStep(step) {
+    for (const el2 of Array.from(document.querySelectorAll(".step[data-apply-step]"))) {
+      el2.style.display = el2.getAttribute("data-apply-step") === step ? "" : "none";
     }
-    const card = document.querySelector(`#varMake .step[data-make-step="${curMakeStep}"]:not([data-always-hidden])`);
-    const bar = card == null ? void 0 : card.querySelector(".toolbar");
-    if (bar && hint.previousElementSibling !== bar) bar.after(hint);
-    hint.hidden = lastSelCount > 0;
+    const changed = currentApplyStep !== step;
+    currentApplyStep = step;
+    if (changed) syncStickyOffsets();
   }
   var showApplyStep = (s) => showSelSub(s);
-  showMakeStep("color");
-  showStep("apply", "bind");
+  showStep("bind");
   for (const el2 of Array.from(document.querySelectorAll(".step[data-apply-step]"))) el2.style.display = "none";
   var menuOnClose = null;
   var menuEl = null;
@@ -10585,8 +9852,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       hideApplyProgress();
       clearBindPreview();
     }
-    updateEmptyLocks();
-    renderMakeNoSel();
     if (mcFor !== baseKey()) mcInFlight = false;
     selFindInFlight = false;
     renderSelBase();

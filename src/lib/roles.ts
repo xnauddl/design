@@ -126,7 +126,7 @@ function numericEntries(tokens: DraftToken[], category: TokenCategory): Array<{ 
  * 글자 역할 추천 — `역할이름 → Global변수이름` 맵(글자 크기 · 굵기 · 글꼴만).
  * 색 · 간격 · 반경 · 선 두께는 더 이상 값 순위로 짓지 않는다 — 토큰을 적용할 때 코드가 쓰임 이름으로
  * 만든다(§2.12 12.10 `createUsageRoles`). 여기서 고정 칸 이름(`spacing/md`)과 색 4개를 채우면
- * `CREATE_SEMANTICS`가 옛 이름을 계속 만든다.
+ * 옛 이름이 다시 생긴다(이 맵을 별칭으로 만들던 화면 경로는 S-6c2에서 없앰 — 함수는 단위 검사로 남김).
  */
 export function suggestTokenRoles(tokens: DraftToken[], base = 16): Record<string, string> {
   const map: Record<string, string> = {};

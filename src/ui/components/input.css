@@ -18,7 +18,7 @@ input::placeholder, textarea::placeholder, .ds-input::placeholder { color: var(-
 input:disabled, select:disabled, textarea:disabled, .ds-input:disabled { color: var(--color-text-tertiary); cursor: default; }
 input:disabled:hover, select:disabled:hover, textarea:disabled:hover, .ds-input:disabled:hover { border-color: var(--color-border-default); }
 
-/* Textarea — 기본 요소는 mono(지금 #semMap) */
+/* Textarea — 기본 요소는 mono */
 textarea, .ds-textarea { height: auto; min-height: var(--space-6); padding: var(--space-1) var(--space-2); resize: vertical; }
 .ds-textarea { min-height: calc(var(--space-8) + var(--space-8)); }
 textarea, .ds-textarea--mono { font: var(--text-mono); }

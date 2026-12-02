@@ -5,7 +5,7 @@ import type { UiToCode, CodeToUi, RenameChange, VarInfo, VarMode, VarUpdateError
 import { post } from './shared/messages';
 import { t } from './lib/i18n'; // 화면에 보이는 문구는 i18n 한 곳에서(PR 4) — 플러그인 쪽도 같은 표를 쓴다
 import { extractFromSelection } from './lib/extract';
-import { createTokens, previewCreateTokens, createUsageRoles, createSemanticAliases, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
+import { createTokens, previewCreateTokens, createUsageRoles, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
 import { applyVariableToNodes } from './lib/applyVar';
 import { clusterTextStyles, nameTextStyles, splitDecimalClusters, tsSig, anchorOfFor } from './lib/textStyles';
 import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, unbindDeleted, type LocalMains } from './lib/bind';
@@ -572,7 +572,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // 인스턴스의 메인 컴포넌트 안 값도 뽑는다(ia-v3 §2.11 11번) — 메인을 더한 인스턴스는 "인스턴스 안쪽" 건너뜀을 남기지 않는다.
         const wm = await withLocalMains(sel);
         // 연결 찾기와 같은 자리 판정(ia-v4 §2.9 S2-P2 · S2-P7): 알약 반경 판정 집합(찾기 색인과 같은 변수 읽기) · 메인을 따르는 인스턴스 루트 자리 ·
-        // 텍스트 스타일 후보 글자. 값을 직접 고르기도 같은 처리라 함께 바뀐다.
+        // 텍스트 스타일 후보 글자.
         // 살아 있는 변수 id(ia-v3 12.13) — 찾기와 같은 방법으로 이 추출만의 집합(bind.ts 전역은 찾기 전이면 비어 있고 겹치면 틀어진다)
         const liveVarIds = await collectLiveVarIds(wm.roots, new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id)));
         const { tokens, warnings, boundUses, brandPick } = extractFromSelection(wm.roots, new Set(wm.mains.mainOf.keys()), {
@@ -866,15 +866,6 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         if (changes.length || roleWrites) {
           commitUndo(figma); // UX2: 선택 리네임 전체를 단일 Undo로
         }
-        break;
-      }
-      case 'CREATE_SEMANTICS': {
-        if (!requirePaid('semantics', msg.reqId)) break;
-        const s = await createSemanticAliases(msg.map);
-        post({ type: 'SEMANTICS_RESULT', ...rid(msg), created: s.created, updated: s.updated, aliased: s.aliased, missing: s.missing, ...(s.skippedManual ? { skippedManual: s.skippedManual } : {}) });
-        await syncHiding(); // S-3b
-        commitUndo(figma); // UX2: 시맨틱 별칭 생성을 단일 Undo로
-        await postPrereq(); // #11: 시맨틱 별칭(바인딩 가능 변수) 생성 → 전제 갱신
         break;
       }
       case 'SCAN_TEXT_STYLES': {
