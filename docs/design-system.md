@@ -246,7 +246,7 @@
 | `size-modal-sm` · `-md` | 320 · 400px | Modal 너비(창이 좁으면 `100% - 2 × space-4`까지) |
 | `size-header` | 40px | Plugin Header · Page Header |
 | `size-nav` | 36px | 밑줄형 Tab(`.ds-tab`) · Navigation(`.ds-navbar`) |
-| `size-tabs-bar` | 44px | 맨 위 탭 줄 띠(`.tabs` — Figma Tabs bar, ia-v4 §4.1b S3-D20 · §8) |
+| `size-tabs-bar` | 47px | 맨 위 탭 줄 띠(`.tabs` — Figma Plugin/Tabs 179:1087, DK-D12 · ia-v4 §4.1b S3-D20 · §8) |
 | `size-action-bar` | 52px | Bottom Action Bar |
 | `size-compact` | 26px | 촘촘한 칸 높이 — 알약 · 편집 팝업 칸 · 목록 머리 검색(ia-v4 §8 "검색 26") · 색 입력 (표 아래) |
 | `size-hit-min` | 24px | 누르는 곳 최소(ia-v3 §2.10) |
@@ -254,7 +254,7 @@
 - 버튼 · 입력의 높이는 **`height`로** 정한다(`height: var(--size-control-md)`, 좌우 `padding`만, 위아래 0). 지금처럼 위아래 padding + 줄 높이로 높이를 만들지 않는다.
   - 높이는 **기본 `button` 규칙과 한 줄 입력(`input[type=text]` · `input[type=number]` · `select`)에만** 준다. `textarea`는 높이를 주지 않는다.
   - 아래 버튼은 글자 안에 놓이거나 자기 모양이 있어 `height: auto`로 지금 높이를 지킨다: `button.link` · `button.link-btn`(`.sel-diff` 안 포함 — 24 이하) · `.step-chip` · `.ctx-menu button` · `.var-use` · `.ed-copy`. 작은 한 줄 입력 `.ts-edit input`(텍스트 스타일 편집 줄, 지금 약 21) · `select.r-role`(색 목록 역할 고르개, 지금 약 24)도 `height: auto`로 둔다(위아래 padding 3 → 4는 A.3대로 받아들여 약 2px 커짐). 자기 `height`를 이미 정한 버튼 · 칸(`.bv-switch` · `.mk-row button` · `.tr-edit` 22 · `.subtab` 32 등)은 맞는 크기 토큰이 있으면 토큰으로, 없으면 그 값 그대로(너비 · 높이는 검사 밖 — §3.6 마지막 줄).
-  - 탭: `.tabs`는 창 위 · 좌우에 붙은 띠 — `min-height: var(--size-tabs-bar)`(44) · 안쪽 좌우 `space-3` · 아래 1px 선(DS-3c S3-D20 — 전에는 `size-nav` 36 둥근 상자 · 안쪽 `space-0-5`), `.tab-btn`은 `height: var(--size-control-sm)`(24 — 지금과 같음), `.tab-min` 28은 `size-control-md`.
+  - 탭: `.tabs`는 창 위 · 좌우에 붙은 띠 — `min-height: var(--size-tabs-bar)`(47 — DK-D12) · 안쪽 왼쪽 `space-2` · 오른쪽 10(DK-D12 — 전에는 44 · 좌우 `space-3`) · 아래 1px 선(DS-3c S3-D20 — 전에는 `size-nav` 36 둥근 상자 · 안쪽 `space-0-5`), `.tab-btn`은 `height: var(--size-control-sm)`(24 — 지금과 같음), `.tab-min` 28은 `size-control-md`.
 - **26px 칸**은 모두 `size-compact`로 한다(28로 올리지 않음 — 옆 줄과 맞춘 값이라): `.vp-pill .vp-item` · `.make-opts` · `.ed-field`(min-height) · `.ed-go` · `.ed-type` · `.list-head .search-box input` · `input[type="color"]`, 그리고 그 칸과 줄을 맞춘 `line-height: 26px`(`.ed-dl dt` · `dd.ed-plain`).
 - 너비 · 높이의 다른 px(열 폭 88 · 견본 14 등)는 검사하지 않는다 — DS-2에서 컴포넌트로 옮길 때 정한다.
 
@@ -306,7 +306,7 @@
 | DK-D3 | **주 버튼 = Figma 파랑 #0C8CE9 + 흰 글자**(대비 3.53:1 — 열린 결함 DS-O6, 대비 검사 예외). 같은 파랑이 켠 스위치 · 체크 · 포커스 · 고른 탭 표시 · 진행 막대다. |
 | DK-D4 | **글꼴 Pretendard, 굵기 둘(400 · 700)을 `ui.html`에 넣는다**(네트워크 없음 — `manifest.json` `networkAccess: none`). `font-weight-medium`(500)은 400, `font-weight-semibold`(600)은 700으로 값을 바꾼다 — **토큰 이름은 그대로**(쓰는 곳 — 화면 코드 38곳 · 토큰 안 참조 5곳 — 을 고치지 않게. 이름과 값이 어긋나는 것은 알고 둔다). 글자 크기 · 줄 높이 · 고정폭 글꼴(`font-family-mono`)은 그대로. |
 | DK-D5 | **탭 줄 = Figma `Plugin/Tabs`(179:1087) 그대로**(2026-12-02 사용자 요청 "header 부분을 Figma와 동일하게" — DK-D12에 치수). 탭 줄 바탕 = 창 바탕(`color-background-primary`), 아래 1px `color-border-default`. 탭 단추는 바탕 · 그림자 · 둥근 칸 없이 글자만 — 고른 탭 `color-text-primary` 굵게(700), 나머지 `color-text-secondary`(#B3B3B3 — Figma `color/gray/150`) 보통(400), hover는 `color-text-primary`(바탕 없음). |
-| DK-D12 | **탭 줄 치수 · 오른쪽 아이콘**(Figma 179:1087): 높이 47 · 안쪽 왼쪽 `space-2`(8) · 오른쪽 10(`space-2` + `space-0-5`). 탭 단추 높이 30 · 안쪽 왼쪽 `space-2`(8) · 오른쪽 `space-8`(32) · 글자 `font-size-lg`(13) / 줄 높이 18 · 단추 사이 `space-0-5`(2). 오른쪽 아이콘 넷(왼쪽부터): **[창 크게 · 작게]**(`maximize-2` · `minimize-2` — 지금 기능) · **[설정]**(아이콘 `settings` 톱니 → `sliders-horizontal` — Figma `Icon/sliders`) · **[내보내기]**(새 자리 — 아이콘 `external-link`(Figma `Icon/external`), 누르면 지금 변수 탭 ⋯ 메뉴의 "코드로 내보내기…"와 같은 팝업(`openExportPopup`), 이름 · 툴팁 "코드로 내보내기") · **[최소화]**(`minus` — Figma 시안은 Figma 창 제목 줄에 그렸지만 플러그인은 그 줄을 그릴 수 없어 탭 줄 맨 끝에 둔다, 2026-12-02 사용자 결정). 아이콘은 16 · `color-text-primary`, 누르는 곳은 24×24(`size-control-sm` — §2.10 24 규칙) · 단추 사이 0이라 아이콘 사이가 Figma와 같은 8로 보인다. hover 바탕 `color-interactive-hover`. 변수 탭 ⋯ 메뉴의 "코드로 내보내기…"는 그대로 둔다. |
+| DK-D12 | **탭 줄 치수 · 오른쪽 아이콘**(Figma 179:1087): 높이 47 · 안쪽 왼쪽 `space-2`(8) · 오른쪽 10(`space-2` + `space-0-5`). 탭 단추 높이 30 · 안쪽 왼쪽 `space-2`(8) · 오른쪽 `space-8`(32) · 글자 `font-size-lg`(13) / 줄 높이 `line-height-snug`(≈18) · 단추 사이 `space-0-5`(2). 오른쪽 아이콘 넷(왼쪽부터): **[창 크게 · 작게]**(`maximize-2` · `minimize-2` — 지금 기능) · **[설정]**(아이콘 `settings` 톱니 → `sliders-horizontal` — Figma `Icon/sliders`) · **[내보내기]**(새 자리 — 아이콘 `external-link`(Figma `Icon/external`), 누르면 지금 변수 탭 ⋯ 메뉴의 "코드로 내보내기…"와 같은 팝업(`openExportPopup`), 이름 · 툴팁 "코드로 내보내기") · **[최소화]**(`minus` — Figma 시안은 Figma 창 제목 줄에 그렸지만 플러그인은 그 줄을 그릴 수 없어 탭 줄 맨 끝에 둔다, 2026-12-02 사용자 결정). 아이콘은 16 · `color-text-primary`, 누르는 곳은 24×24(`size-control-sm` — ia-v3 §2 10번 접근성 24 규칙) · 단추 사이 0이라 아이콘 사이가 Figma와 같은 8로 보인다. hover 바탕 `color-interactive-hover`. 변수 탭 ⋯ 메뉴의 "코드로 내보내기…"는 그대로 둔다. |
 | DK-D6 | **꺼진 · 잠긴 주 버튼 · 삭제 버튼**(바탕은 Figma `style=Disabled`): 바탕 · 테두리 `color-disabled-bg`(남색 #394360), 글자 `color-text-tertiary`(#898989 — 남색 위 2.8:1. 2026-12-02 사용자 결정: Figma의 밝은 회색 글자 대신 흐린 글자로 "잠김이 흐려 보인다"(ia-v3 §2.3 · B.23)를 지킨다). 보조 · 고스트 버튼의 꺼짐은 지금 그대로(글자 tertiary). |
 | DK-D7 | **삭제 버튼 바탕 = 새 토큰 `color-state-error-solid`**(#C13E3E — 흰 글자 5.22:1) · hover는 있던 `color-state-error-hover`(값 #A83636 — 흰 글자 6.47:1). 오류 **글자**(`color-state-error` #F0706A)와 나눈다 — 밝은 오류 글자색에 흰 글자를 얹으면 읽기 어렵다. |
 | DK-D8 | **손잡이는 흰색 — 새 Component 토큰 `toggle-knob`(스위치 `.ds-toggle` · `.bv-switch` 손잡이) · `picker-handle`(변수 탭 색 고르개 `.vf-cp-sv > i` · `.vf-cp-hue > i` · `.vf-cp-al > i`의 테두리 고리)**. 지금은 `color-surface-primary`라 다크에서 #2C2C2C가 되어 트랙 · 어두운 색 면에서 사라진다. 꺼진 트랙은 `color-border-strong`(#555555) 그대로. |
@@ -587,7 +587,7 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 
 | 번호 | 결함 | 언제 |
 |---|---|---|
-| DS-O1 | `color-text-tertiary` 대비 미달 — 라이트 #999999 흰 바탕 2.85:1, **다크 #898989 #2C2C2C 바탕 3.99:1 · 입력 칸 바탕 #383838 위 3.35:1 · 잠긴 주 버튼 남색 위 2.8:1(DK-D6)**(DK-UI). 자리 표시 글 · 비활성 · 장식 · 고르지 않은 탭 글자(DK-D5)에만 쓴다(보조 글자는 `-secondary` — 다크 #B3B3B3 6.66:1). 대비 검사 예외 | 쓰임 제한으로 유지 |
+| DS-O1 | `color-text-tertiary` 대비 미달 — 라이트 #999999 흰 바탕 2.85:1, **다크 #898989 #2C2C2C 바탕 3.99:1 · 입력 칸 바탕 #383838 위 3.35:1 · 잠긴 주 버튼 남색 위 2.8:1(DK-D6)**(DK-UI). 자리 표시 글 · 비활성 · 장식에만 쓴다(보조 글자는 `-secondary` — 다크 #B3B3B3 6.66:1). 대비 검사 예외 | 쓰임 제한으로 유지 |
 | DS-O2 | (라이트 값 — DK-UI 뒤 다크 상태색은 모두 4.5:1 이상이라 지금은 해당 없음. 예외 목록은 라이트 모드를 위해 남긴다) 상태 글자 대비(DS-D7 — 지정 값 그대로): Warning #B7791F 흰 바탕 3.6:1 · 옅은 바탕 3.3:1, Error #D64545 흰 바탕 4.4:1 · 옅은 바탕 3.8:1 · 흰 글자를 얹은 삭제 버튼 4.4:1, Success #16845B 옅은 바탕 4.1:1. 대비 검사 예외 | 사용자 결정으로 유지 |
 | DS-O3 | 포커스 모양이 두 가지(`focus-ring-default` · `focus-ring-field`)이고, 스위치 · 일부 줄은 `outline`으로 따로 그린다 | DS-2에서 입력류는 `focus-ring-field` 하나로(§6.9). 누르는 것 · 입력 두 가지는 규칙으로 남김(§6.0). 스위치의 `outline` · 줄(`.tr` · `.vs-item` · `.vt-row`)의 안쪽 그림자 포커스는 DS-3 |
 | DS-O4 | 잠긴 버튼(`aria-disabled`)과 꺼진 버튼(`:disabled`)의 모양이 다르다(글자 흐림 · 투명도) | DS-2에서 같은 모양으로(§6.0 상태 표) |
