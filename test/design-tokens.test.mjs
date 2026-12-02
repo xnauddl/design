@@ -164,7 +164,7 @@ const ratio = (a, b) => {
 const CONTRAST_EXCEPTIONS = new Set([
   'color-text-tertiary|color-background-primary',
   'color-state-warning|color-background-primary', 'color-state-warning|color-state-warning-subtle',
-  'color-state-error|color-background-primary', 'color-state-error|color-state-error-subtle', 'color-text-inverse|color-state-error',
+  'color-state-error|color-background-primary', 'color-state-error|color-state-error-subtle',
   'color-state-success|color-state-success-subtle',
   'color-text-on-primary|color-primary',
 ]);
@@ -176,8 +176,9 @@ test('§8-6 대비 4.5:1 — 예외는 §9 목록의 짝만', () => {
     ...['success', 'warning', 'error', 'info'].map((s) => [C(`state-${s}`), C(`state-${s}-subtle`)]),
     [C('text-on-primary'), C('primary')],
     [C('text-inverse'), C('surface-inverse')],
-    [C('text-inverse'), C('state-error')],
+    [C('text-inverse'), C('state-error-solid')],
     [C('text-inverse'), C('state-error-hover')],
+    [C('text-inverse'), C('state-success-solid')],
     ['--chip-value-text', '--chip-value-bg'],
   ];
   const bad = [];

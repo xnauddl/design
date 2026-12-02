@@ -2669,6 +2669,7 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   check('24 카드 안 카드 없음 — 값 줄은 아래 구분선만(테두리 · 둥근 모서리 · 행 배경 0)', rowStyle.b === '0px0px0px' && rowStyle.r === '0px' && (rowStyle.bg === 'rgba(0, 0, 0, 0)' || rowStyle.bg === 'transparent') && rowStyle.bb === '1px', JSON.stringify(rowStyle));
   const bad = await nestedCards(p);
   check('24 카드 안 카드 0 — 만들기 카드', bad.length === 0, bad.join(' · '));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'dk-select-home.png') }); // DK-UI 시안 대조(Figma 174:8452)
   check('24 숫자 줄 종류 표시 — hash 아이콘 12(S3-D11)', await p.$eval('.mk-row .sw.n', (e) => e.dataset.mk === 'hash' && Math.round(e.querySelector('svg.ds-ic').getBoundingClientRect().width) === 12));
   // 입구는 할 일 [변수 만들기] 하나 — 만들기 화면으로 이동만(만들지 않음)
   await p.click('#btnGoMake');
@@ -6104,6 +6105,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   });
   check('S-6c1 DARK_LIST{rows} → 열 머리 · 줄 4 · 머리 "Semantic 4개" · 전제 띠 숨김 · 잠금 없음', (await visible(p, '#darkCols')) && dk.n === 4 && dk.head === 'Semantic 4개' && !(await visible(p, '#darkPrereq')) && !(await locked(p, '#btnGenDark')), JSON.stringify(dk));
   check('S-6c1 Dark 열 칸은 짙은 띠(.dk-d 배경 ≠ .dk-l 배경)', dk.dbg !== dk.lbg && dk.dbg !== 'rgba(0, 0, 0, 0)', JSON.stringify({ l: dk.lbg, d: dk.dbg }));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'dk-dark-compare.png') }); // DK-UI DK-D10
   check('S-6c1 상태 꼬리 — 연결됨은 꼬리 없음 · "직접" · "없음" · 바뀐 Light는 툴팁 "다시 연결" · 연결 없는 칸 "없음"', JSON.stringify(dk.tags) === JSON.stringify(['', '직접', '없음', '없음']) && dk.stale === 'Light가 바뀌어 다시 연결해요' && dk.none === '없음' && dk.aria === 'color/text/default · Light color/gray/900 · Dark color/gray/100 · 직접', JSON.stringify(dk));
   check('S-6c1 알림 띠 "Dark 연결이 없는 Semantic 2개 — [다크 만들기]로 연결해요"', (await visible(p, '#darkNotice')) && (await p.textContent('#darkNotice')) === 'Dark 연결이 없는 Semantic 2개 — [다크 만들기]로 연결해요', await p.textContent('#darkNotice'));
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/s6c1-dark.png` : '/dev/null', fullPage: true }).catch(() => {});

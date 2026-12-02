@@ -8,7 +8,7 @@
 .ds-toggle__track::after {
   content: ''; position: absolute; top: var(--space-0-5); left: var(--space-0-5);
   width: var(--space-3); height: var(--space-3); border-radius: var(--radius-full);
-  background: var(--color-surface-primary); box-shadow: var(--toggle-knob-shadow); transition: left var(--motion-duration-fast) ease;
+  background: var(--toggle-knob); box-shadow: var(--toggle-knob-shadow); transition: left var(--motion-duration-fast) ease;
 }
 .ds-toggle[aria-checked="true"] .ds-toggle__track, .ds-toggle[aria-checked="mixed"] .ds-toggle__track { background: var(--color-primary); }
 .ds-toggle[aria-checked="true"] .ds-toggle__track::after { left: calc(var(--space-3) + var(--space-0-5)); }
