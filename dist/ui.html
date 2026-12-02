@@ -8688,6 +8688,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     reentry.release();
   }
   function readScreen(why) {
+    if (why === "work") selFindStale = true;
     if (isMini) return;
     if (activeTab !== "settings" || why === "work") requestPrereq();
     if (activeTab === "variables") {
@@ -13425,6 +13426,12 @@ button.ds-tag { border: 0; cursor: pointer; }
   var selFindInFlight = false;
   var selFindUserBase = null;
   var selFindDeferred = false;
+  var selFindStale = false;
+  var findPending = () => selFindInFlight || selFindStale && selFindDeferred;
+  function selRedraw() {
+    if (selSub === "bind") renderBindChrome();
+    else renderSelHome();
+  }
   var unbindReq = 0;
   var unbindBase = null;
   var baseKey = () => baseline ? baseline.ids.join(",") : "";
@@ -13440,30 +13447,27 @@ button.ds-tag { border: 0; cursor: pointer; }
   function readSelData(why, find = true) {
     if (!baseline) return;
     requestManagerUsage(why === "work" ? "work" : "quiet");
-    if (find) readSelFind(why === "work" || why === "reentry" || selFindDeferred || selFindFor !== baseKey());
+    if (find) readSelFind(why === "work" || why === "reentry" || selFindDeferred || selFindStale || selFindFor !== baseKey());
     if (why === "work" || why === "reentry" || why === "expand" || mcDeferred || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
   }
   function readSelFind(force = true, user = false) {
     if (!baseline || isMini || activeTab !== "select") return;
     if (selFindDeferUserFor === baseKey()) user = true;
     if (!force && !user && selFindFor === baseKey()) return;
-    const redraw = () => {
-      if (selSub === "bind") renderBindChrome();
-      else renderSelHome();
-    };
     if (!user && bigUnread()) {
-      redraw();
+      selRedraw();
       return;
     }
     if (bindLinking || opBusy() || wizardRunning) {
       selFindDeferred = true;
       if (user) {
         selFindDeferUserFor = baseKey();
-        redraw();
-      }
+        selRedraw();
+      } else if (selFindStale) selRedraw();
       return;
     }
     selFindDeferred = false;
+    selFindStale = false;
     selFindDeferUserFor = null;
     selFindInFlight = true;
     selFindUserBase = user ? baseKey() : null;
@@ -13479,6 +13483,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!baseline || opBusy() || bindLinking || wizardRunning) return;
     if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
     if (mcDeferUserFor === baseKey()) mcRead(true);
+    if (selFindStale && selFindDeferred && !isMini && activeTab === "select") {
+      if (!findCancelledHere() && !findFailedHere()) readSelFind(true);
+      else {
+        selFindDeferred = false;
+        selRedraw();
+      }
+    }
   }
   function selCard(opts) {
     var _a3, _b;
@@ -13685,7 +13696,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     const base = baseKey();
     const title = lib ? lib.n != null ? t("mkc.titleLib", { n: lib.n }) : t("v4.reading") : t("v4.noVarsFile");
-    const findHere = selFindFor === base && !selFindInFlight;
+    const findHere = selFindFor === base && !findPending();
     const tsText = (into) => {
       const n = bindPreviewed && findHere && !lib ? tsAllNodes().size : 0;
       if (!n) return;
@@ -13855,7 +13866,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       put(selCard({ title: t("v4.noSel"), subs: localZero ? [t("v4.noVarsFile")] : [] }));
       return done();
     }
-    const findReady = selFindFor === baseKey() && !selFindInFlight;
+    const findReady = selFindFor === baseKey() && !findPending();
     const usageReady = !!usageMap;
     const deferUser = selFindDeferUserFor === baseKey();
     const failed = findFailedHere();
@@ -13918,7 +13929,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const make = $("btnGoMake");
     const rename = $("btnGoRename");
     (_a3 = SEL_TOOLS.querySelector('[data-k="todo-link"]')) == null ? void 0 : _a3.remove();
-    const findArrived = !selFindInFlight && (selFindFor === baseKey() || findFailedHere());
+    const findArrived = !findPending() && (selFindFor === baseKey() || findFailedHere());
     const settled = !selTodo.wait || findArrived && selTodo.mcDone;
     const linkN = settled ? selTodo.link : 0;
     const view = selTodo.view;

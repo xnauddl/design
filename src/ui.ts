@@ -3772,6 +3772,9 @@ function opWizardEnd(result: 'ok' | 'fail' | 'cancel'): void {
    변수 › 만들기 = 준비 상태 + 다크 카드용 컬렉션, 레이어 = 준비 상태, 설정 = 없음(계층은 팝업을 열 때 읽는다). */
 type ReadWhy = 'enter' | 'work' | 'reentry' | 'expand';
 function readScreen(why: ReadWhy): void {
+  // 작업 직후 — 카드 1 찾기 결과가 작업 전 것이라고 기억(ia-v4 §4.1 B.64 · R2-2). 실제로 찾기를 보낼 때 지운다.
+  // 최소화 중 · 다른 탭 · 다른 작업 때문에 미뤄도 같은 규칙 — 다음 선택 탭 읽기가 기억대로 다시 찾는다.
+  if (why === 'work') selFindStale = true;
   if (isMini) return; // 최소화 상태에서는 다시 읽지 않는다
   if (activeTab !== 'settings' || why === 'work') requestPrereq();
   if (activeTab === 'variables') {
@@ -8325,6 +8328,17 @@ let selFindInFlight = false;
 let selFindUserBase: string | null = null;
 /** 쓰기 작업 중이라 미룬 자동 찾기(§7). */
 let selFindDeferred = false;
+/** 작업 직후 다시 읽기 뒤 카드 1 찾기를 아직 보내지 못함(ia-v4 §4.1 B.64) — 찾기를 실제로 보낼 때 지운다.
+ *  연결 화면에서 결과가 있을 때의 복귀 찾기(`bindOnReturn` → `runBindPreview(true)`)는 지우지 않는다(R1-2). */
+let selFindStale = false;
+/** 카드 1 "찾는 중"(ia-v4 §4.1 B.64 · R1-1 · R2-3) — 찾기가 나가 있음, 또는 기억이 있는 찾기가 다른 작업 때문에 미뤄짐.
+ *  첫 화면이 카드 1 찾기 결과를 쓸지 보는 곳(`findReady` · `findHere` · `findArrived`)이 이것을 쓴다. */
+const findPending = (): boolean => selFindInFlight || (selFindStale && selFindDeferred);
+/** 선택 탭 첫 화면 · 연결 화면 다시 그리기(`readSelFind`의 미룸 갈래와 같은 갈래). */
+function selRedraw(): void {
+  if (selSub === 'bind') renderBindChrome();
+  else renderSelHome();
+}
 /** 카드 2 펼침(세션 동안 기억). */
 let unbindReq = 0;
 /** 연결 풀기를 보낸 기준 — 결과로 바로 고치기는 같은 기준일 때만. */
@@ -8346,7 +8360,7 @@ function usageVisible(): boolean {
 function readSelData(why: ReadWhy, find = true): void {
   if (!baseline) return;
   requestManagerUsage(why === 'work' ? 'work' : 'quiet');
-  if (find) readSelFind(why === 'work' || why === 'reentry' || selFindDeferred || selFindFor !== baseKey());
+  if (find) readSelFind(why === 'work' || why === 'reentry' || selFindDeferred || selFindStale || selFindFor !== baseKey());
   // 만들기 카드(§4.1 "읽기") — 카드 1 찾기와 같은 때. 추출 · 미리보기가 실패한 카드 자리면 들어올 때마다 다시(F-D4).
   if (why === 'work' || why === 'reentry' || why === 'expand' || mcDeferred || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
 }
@@ -8355,14 +8369,15 @@ function readSelFind(force = true, user = false): void {
   if (!baseline || isMini || activeTab !== 'select') return;
   if (selFindDeferUserFor === baseKey()) user = true; // 미룬 사용자 읽기 — 300개 규칙 없이(끝나면 읽은 기준)
   if (!force && !user && selFindFor === baseKey()) return;
-  const redraw = (): void => { if (selSub === 'bind') renderBindChrome(); else renderSelHome(); };
-  if (!user && bigUnread()) { redraw(); return; } // 연결 화면이면 "큰 선택" 모습으로
+  if (!user && bigUnread()) { selRedraw(); return; } // 연결 화면이면 "큰 선택" 모습으로
   if (bindLinking || opBusy() || wizardRunning) {
     selFindDeferred = true;
-    if (user) { selFindDeferUserFor = baseKey(); redraw(); } // 미룬 동안은 읽는 중 모습
+    if (user) { selFindDeferUserFor = baseKey(); selRedraw(); } // 미룬 동안은 읽는 중 모습
+    else if (selFindStale) selRedraw(); // 기억이 있는 미룸도 읽는 중(B.64 R5-3 — 펼칠 때 최소화 전 화면이 남지 않게)
     return;
   }
   selFindDeferred = false;
+  selFindStale = false;
   selFindDeferUserFor = null;
   selFindInFlight = true;
   selFindUserBase = user ? baseKey() : null;
@@ -8381,6 +8396,13 @@ function flushDeferredUserRead(): void {
   if (!baseline || opBusy() || bindLinking || wizardRunning) return;
   if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
   if (mcDeferUserFor === baseKey()) mcRead(true);
+  // 기억이 있는 미룸만 작업 끝에 푼다(ia-v4 §4.1 B.64). 기억이 없는 미룸 · 만들기 카드 미룸은 그대로(B.16).
+  // 4′ · 찾기 실패면 보내지 않고 미룸만 지운다 — 뒤에 누른 [취소] · 난 실패가 이긴다(R11-D2). 기억은 남겨 다음 끝나는 때 다시 찾는다.
+  // readScreen이 아니므로 취소 · 실패 기준(clearFindEnd)은 지우지 않는다.
+  if (selFindStale && selFindDeferred && !isMini && activeTab === 'select') {
+    if (!findCancelledHere() && !findFailedHere()) readSelFind(true);
+    else { selFindDeferred = false; selRedraw(); }
+  }
 }
 
 /** 카드 한 장. */
@@ -8586,7 +8608,7 @@ function mcRows(): DraftToken[] {
 function renderMakeCard(put: (el: HTMLElement) => void, lib?: { n: number | null }): void {
   const base = baseKey();
   const title = lib ? (lib.n != null ? t('mkc.titleLib', { n: lib.n }) : t('v4.reading')) : t('v4.noVarsFile');
-  const findHere = selFindFor === base && !selFindInFlight;
+  const findHere = selFindFor === base && !findPending();
   // 텍스트 스타일만 연결하기(§4.1) — 상태 6은 카드 본문에 "Text Style {t}곳", [{t}곳 연결]은 할 일 줄 첫 칸(S3-D2). 상태 5는 안내 카드에.
   const tsText = (into: (content: (string | Node)[]) => void): void => {
     const n = bindPreviewed && findHere && !lib ? tsAllNodes().size : 0;
@@ -8732,7 +8754,7 @@ function renderSelHome(): void {
     put(selCard({ title: t('v4.noSel'), subs: localZero ? [t('v4.noVarsFile')] : [] }));
     return done();
   }
-  const findReady = selFindFor === baseKey() && !selFindInFlight;
+  const findReady = selFindFor === baseKey() && !findPending();
   const usageReady = !!usageMap;
   const deferUser = selFindDeferUserFor === baseKey();
   const failed = findFailedHere();
@@ -8793,7 +8815,7 @@ function buildSelTop(): void {
   const rename = $('btnGoRename') as HTMLButtonElement;
   SEL_TOOLS.querySelector('[data-k="todo-link"]')?.remove();
   // 상태 5 · 6은 찾기와 만들기 카드의 추출 · 미리보기가 모두 온 뒤 정한다 — 실패도 온 것(§4.1b).
-  const findArrived = !selFindInFlight && (selFindFor === baseKey() || findFailedHere());
+  const findArrived = !findPending() && (selFindFor === baseKey() || findFailedHere());
   const settled = !selTodo.wait || (findArrived && selTodo.mcDone);
   const linkN = settled ? selTodo.link : 0;
   const view = selTodo.view;

@@ -603,6 +603,187 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   check('9b 취소한 [읽기] 기준 — 카드 3은 결과로 사라지고 작업 직후 쓰는 변수는 다시 읽지 않음(300개 규칙)', !(await p.textContent('#selCards')).includes('삭제된 변수') && (await sent(p, 'SCAN_USAGE')).length === nScan3);
   await p.close();
 }
+/* ---------- B.64 — 선택 탭 밖 · 최소화 중 · 미룬 동안 끝난 쓰기 작업 뒤 카드 1 다시 찾기(ia-v4 §4.1 카드 1 "카드 1 · 카드 3이 다른 시점의 결과를 섞지 않게") ---------- */
+/** 선택 탭 · 작은 선택 · 카드 1 찾기 결과 · 카드 3 "삭제된 변수 3곳"까지. fail이면 첫 찾기를 실패로 끝낸다(카드 1 찾기 실패 + [다시 읽기]). */
+async function b64Setup(p, { fail = false } = {}) {
+  await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  if (fail) await recv(p, { type: 'ERROR', op: 'APPLY', reqId: ap.reqId, message: 'boom' });
+  else { await recv(p, { ...preview(ap.reqId), counts: { 'deleted-var': { color: 3 } } }); await recv(p, tsPrev(ap.reqId)); }
+  await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { tx: { places: 2, layers: 1 } }, { deleted: { count: 3, nodeIds: ['x'] } }));
+  await p.waitForTimeout(40);
+  return ap.reqId;
+}
+const card1 = (p) => p.$eval('#selCards .sel-card', (e) => e.textContent);
+const unbound = (reqId, failed = 0) => ({ type: 'DELETED_UNBOUND', reqId, unbound: 3 - failed, failed, failReasons: failed ? { font: failed } : {} });
+{
+  // ⓐ 다른 탭에서 결과 → 돌아오면 다시 찾기 · 그동안 읽는 중 · ⓓ 작업 없이 오가면 다시 찾지 않음
+  const p = await open(560, 'select');
+  const ap0 = await b64Setup(p);
+  check('B.64 준비 — 카드 1 숫자 · 카드 3 "삭제된 변수 3곳"', !(await card1(p)).includes('선택을 읽는 중') && (await p.textContent('#selCards')).includes('삭제된 변수 3곳'), await p.textContent('#selCards'));
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(40);
+  check('B.64 ⓐ 변수 탭에서 결과 — 찾기를 보내지 않음', (await sent(p, 'APPLY')).length === nAp);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const ap1 = (await sent(p, 'APPLY')).at(-1);
+  const c1 = await card1(p);
+  const all1 = await p.textContent('#selCards');
+  check('B.64 ⓐ 돌아옴 → 새 찾기 1개 · 카드 1 "선택을 읽는 중…" · 카드 3 없음(2곳과 0이 함께 보이지 않음)', (await sent(p, 'APPLY')).length === nAp + 1 && ap1.reqId !== ap0 && ap1.preview === true && c1.includes('선택을 읽는 중') && !all1.includes('삭제된 변수'), `${c1} / ${all1}`);
+  await recv(p, { ...preview(ap1.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap1.reqId));
+  await p.waitForTimeout(40);
+  check('B.64 ⓐ 찾기 응답 → 카드 1 새 결과(읽는 중 아님)', !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.64 ⓓ 다시 찾은 뒤 작업 없이 탭을 오가면 찾기를 보내지 않음(기억이 지워짐)', (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ⓑ 최소화 중 결과 → 펼칠 때 다시 찾기 · 읽는 중
+  const p = await open(560, 'select');
+  const ap0 = await b64Setup(p);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(40);
+  check('B.64 ⓑ 최소화 중 결과 — 찾기를 보내지 않음', (await sent(p, 'APPLY')).length === nAp);
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  const ap1 = (await sent(p, 'APPLY')).at(-1);
+  check('B.64 ⓑ 펼침 → 새 찾기 · 카드 1 "선택을 읽는 중…" · 카드 3 없음', (await sent(p, 'APPLY')).length === nAp + 1 && ap1.reqId !== ap0 && (await card1(p)).includes('선택을 읽는 중') && !(await p.textContent('#selCards')).includes('삭제된 변수'), await p.textContent('#selCards'));
+  await p.close();
+}
+{
+  // ⓒ′ 선택 탭 안: 사용자 찾기(쓰기 아닌 작업) 진행 중 [연결 풀기] 결과 → 기억 + 미룸 → 읽는 중 → 찾기가 끝나면 자동 찾기 1개
+  const p = await open(560, 'select');
+  await b64Setup(p, { fail: true });
+  check('B.64 준비 — 카드 1 찾기 실패 · [다시 읽기] · 카드 3', (await card1(p)).includes('선택을 읽지 못했어요') && (await p.$('[data-k="read"]')) !== null && (await p.textContent('#selCards')).includes('삭제된 변수 3곳'), await p.textContent('#selCards'));
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const u1 = (await sent(p, 'APPLY')).at(-1);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(40);
+  check('B.64 ⓒ′ 사용자 찾기 중 결과 — 자동 찾기는 미룸(보내지 않음) · 카드 1 읽는 중 · 카드 3 없음', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('선택을 읽는 중') && !(await p.textContent('#selCards')).includes('삭제된 변수'), await p.textContent('#selCards'));
+  await recv(p, { ...preview(u1.reqId), counts: { 'deleted-var': { color: 3 } } });
+  await recv(p, tsPrev(u1.reqId));
+  await p.waitForTimeout(40);
+  const ap2 = (await sent(p, 'APPLY')).at(-1);
+  check('B.64 ⓒ′ 미루게 한 찾기가 끝남 → 자동 찾기 1개(작업 전 결과를 그리지 않고 읽는 중)', (await sent(p, 'APPLY')).length === nAp + 1 && ap2.reqId !== u1.reqId && ap2.preview === true && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await recv(p, { ...preview(ap2.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap2.reqId));
+  await p.waitForTimeout(40);
+  check('B.64 ⓒ′ 응답 → 새 결과 · 더 보내지 않음', !(await card1(p)).includes('선택을 읽는 중') && (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ⓒ 다른 탭에서 결과 → 돌아왔을 때 사용자 찾기가 아직 진행 중(미룸) → 끝나면 자동 찾기 1개
+  const p = await open(560, 'select');
+  await b64Setup(p, { fail: true });
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const u1 = (await sent(p, 'APPLY')).at(-1);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.64 ⓒ 돌아왔을 때 다른 작업 진행 중 → 미룸(보내지 않음) · 카드 1 읽는 중', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await recv(p, { ...preview(u1.reqId), counts: { 'deleted-var': { color: 3 } } });
+  await recv(p, tsPrev(u1.reqId));
+  await p.waitForTimeout(40);
+  check('B.64 ⓒ 그 작업이 끝남 → 자동 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1 && (await sent(p, 'APPLY')).at(-1).reqId !== u1.reqId);
+  await p.close();
+}
+{
+  // ⓒ″ 기억이 있는 미룸이어도 뒤에 누른 [취소] · 난 실패가 이긴다 — 자동 찾기 없음 · 4′ · 찾기 실패 그대로
+  for (const how of ['cancel', 'error']) {
+    const p = await open(560, 'select');
+    await b64Setup(p, { fail: true });
+    await p.click('[data-k="read"]');
+    await p.waitForTimeout(30);
+    const u1 = (await sent(p, 'APPLY')).at(-1);
+    await p.click('[data-k="unbind"]');
+    const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+    await recv(p, unbound(ub.reqId));
+    await p.waitForTimeout(40);
+    const nAp = (await sent(p, 'APPLY')).length;
+    if (how === 'cancel') await recv(p, { ...preview(u1.reqId), cancelled: true });
+    else await recv(p, { type: 'ERROR', op: 'APPLY', reqId: u1.reqId, message: 'boom' });
+    await p.waitForTimeout(60);
+    const want = how === 'cancel' ? '읽기를 취소했어요' : '선택을 읽지 못했어요';
+    check(`B.64 ⓒ″ 기억 + 미룸에서 ${how === 'cancel' ? '[취소]' : '찾기 실패'} → 자동 찾기 없음 · "${want}" 그대로`, (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes(want), await card1(p));
+    // 남은 기억은 다음 끝나는 때(선택 탭에 돌아옴)에 다시 찾는다
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(30);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(40);
+    check(`B.64 ⓒ″ (${how}) 다음 끝나는 때(돌아옴) → 다시 찾기`, (await sent(p, 'APPLY')).length === nAp + 1 && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+    await p.close();
+  }
+}
+{
+  // ⓒ″ 기억이 없는 미룸은 B.64가 건드리지 않음 — [다시 읽기] 중 탭을 오간 뒤 [취소] → 자동 찾기 없음 · 4′
+  const p = await open(560, 'select');
+  await b64Setup(p, { fail: true });
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const u1 = (await sent(p, 'APPLY')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, { ...preview(u1.reqId), cancelled: true });
+  await p.waitForTimeout(60);
+  check('B.64 ⓒ″ 기억 없는 미룸 → [취소] 뒤 자동 찾기 없음 · 4′ 그대로', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('읽기를 취소했어요'), await card1(p));
+  await p.close();
+}
+{
+  // ⓖ 연결 화면(결과 있음) → 변수 탭 클릭 연결 → 연결 화면으로 돌아옴(복귀 찾기) → 응답 전 ← → 새 찾기 · 카드 1 읽는 중
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await goSub(p, 'bind');
+  await p.waitForTimeout(60);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(40);
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(30);
+  await p.click('.vf-n[data-id="sp8"]');
+  const av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+  await p.waitForTimeout(40);
+  const n0 = (await sent(p, 'APPLY')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const back = (await sent(p, 'APPLY')).at(-1);
+  check('B.64 ⓖ 연결 화면으로 돌아옴 → 복귀 찾기 1개(조용히)', (await visible(p, '#subHead')) && (await sent(p, 'APPLY')).length === n0 + 1 && back.preview === true);
+  await p.click('#btnSubBack');
+  await p.waitForTimeout(40);
+  const home = (await sent(p, 'APPLY')).at(-1);
+  check('B.64 ⓖ 응답 전 ← → 첫 화면에서 새 찾기(복귀 찾기는 기억을 지우지 않음) · 카드 1 읽는 중', (await sent(p, 'APPLY')).length === n0 + 2 && home.reqId !== back.reqId && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.close();
+}
 {
   // 상태 5 — 로컬 변수 0개 + 라이브러리만: 카드 2(라이브러리 1)에 버튼 없음 · 변수 탭은 빈 화면 · 사이드바 없음(B.15)
   const p = await open(560, 'select');
