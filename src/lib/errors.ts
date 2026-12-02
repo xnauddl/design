@@ -16,7 +16,8 @@ export interface FriendlyError {
 export function explainError(raw: string): FriendlyError {
   const s = (raw || '').toLowerCase();
 
-  if (/font|loadfontasync|has not been loaded/.test(s))
+  // 실제 글꼴 불러오기 오류만 — 'font' 한 글자로 가르면 fontSize · fontName이 든 다른 오류(검증 오류 등)까지 글꼴로 안내한다(B.63).
+  if (/loadfontasync|unloaded font|has not been loaded|font[^.]*could not be loaded|failed to load font/.test(s))
     return { message: t('err.font'), action: t('err.fontAction'), retryable: true };
 
   if (/invalid scope|scope/.test(s))

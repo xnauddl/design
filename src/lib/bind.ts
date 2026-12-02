@@ -2100,7 +2100,9 @@ export function deletedBindings(node: SceneNode, deletedIds: ReadonlySet<string>
     if (Array.isArray(raw)) {
       if (!raw.some((a) => { const id = aliasOf(a); return !!id && deletedIds.has(id); })) continue;
       if (node.type === 'TEXT' && RANGE_FIELDS.has(field)) {
-        const segs = (node as TextNode).getStyledTextSegments([field as 'fontSize', 'boundVariables']);
+        // 구간은 연결(boundVariables)로만 나눈다 — 연결 이름(fontFamily)과 구간 속성 이름(fontName)이 달라
+        // 연결 이름을 그대로 넘기면 Figma가 검증 오류로 조회 전체를 멈춘다(B.63).
+        const segs = (node as TextNode).getStyledTextSegments(['boundVariables']);
         for (const seg of segs) {
           const id = aliasOf((seg.boundVariables as Record<string, unknown> | undefined)?.[field]);
           if (id && deletedIds.has(id)) out.push({ kind: 'range', field, start: seg.start, end: seg.end });

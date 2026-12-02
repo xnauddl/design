@@ -5025,7 +5025,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/errors.ts
   function explainError(raw) {
     const s = (raw || "").toLowerCase();
-    if (/font|loadfontasync|has not been loaded/.test(s))
+    if (/loadfontasync|unloaded font|has not been loaded|font[^.]*could not be loaded|failed to load font/.test(s))
       return { message: t("err.font"), action: t("err.fontAction"), retryable: true };
     if (/invalid scope|scope/.test(s))
       return { message: t("err.scope"), action: t("err.scopeAction"), retryable: true };

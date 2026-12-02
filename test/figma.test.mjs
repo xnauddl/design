@@ -4349,6 +4349,17 @@ test('boundVariableIds — 글자 구간 배열은 모든 원소를 읽는다(IA
   const t = { type: 'TEXT', id: 't', name: 't', visible: true, fills: [], boundVariables: { fontSize: [{ type: 'VARIABLE_ALIAS', id: 'vA' }, { type: 'VARIABLE_ALIAS', id: 'vDel' }] } };
   assert.deepEqual(boundVariableIds(t).sort(), ['vA', 'vDel']);
 });
+/**
+ * 실제 Figma처럼 getStyledTextSegments의 속성 이름을 검증하는 모의 — 허용 목록은 Figma가 돌려준 검증 오류 원문 그대로(B.63, 2026-12-02 실기).
+ * 연결 이름(fontFamily)은 이 목록에 없다 — 넘기면 실제 Figma처럼 던진다.
+ */
+const SEGMENT_FIELDS = ['fontSize', 'fontName', 'fontWeight', 'fontStyle', 'textDecoration', 'textDecorationStyle', 'textDecorationSkipInk', 'textDecorationOffset', 'textDecorationThickness', 'textDecorationColor', 'textCase', 'lineHeight', 'letterSpacing', 'fills', 'textStyleId', 'fillStyleId', 'listOptions', 'indentation', 'hyperlink', 'openTypeFeatures', 'boundVariables', 'textStyleOverrides', 'paragraphSpacing', 'listSpacing', 'paragraphIndent', 'textWrapStyle'];
+const strictSegments = (segs) => (fields) => {
+  fields.forEach((f, i) => {
+    if (!SEGMENT_FIELDS.includes(f)) throw new Error(`in getStyledTextSegments: Property "getStyledTextSegments" failed validation: Invalid option: expected one of ${SEGMENT_FIELDS.map((x) => `"${x}"`).join('|')} at index ${i}`);
+  });
+  return segs;
+};
 test('deletedBindings · countDeleted · unbindDeleted — 삭제된 자리만, 살아 있는 연결은 그대로', async () => {
   installFigma();
   const alias = (id) => ({ type: 'VARIABLE_ALIAS', id });
@@ -4366,7 +4377,7 @@ test('deletedBindings · countDeleted · unbindDeleted — 삭제된 자리만, 
     type: 'TEXT', id: 't1', name: 't1', visible: true, characters: 'abcd', fontName: { family: 'Inter', style: 'Regular' },
     fills: [], boundVariables: { fontSize: [alias('vLive'), alias('vDel')], textRangeFills: [alias('vDel')] },
     getRangeAllFontNames: () => [{ family: 'Inter', style: 'Regular' }],
-    getStyledTextSegments: () => [{ start: 0, end: 2, boundVariables: { fontSize: alias('vLive') } }, { start: 2, end: 4, boundVariables: { fontSize: alias('vDel') } }],
+    getStyledTextSegments: strictSegments([{ start: 0, end: 2, boundVariables: { fontSize: alias('vLive') } }, { start: 2, end: 4, boundVariables: { fontSize: alias('vDel') } }]),
     setRangeBoundVariable(s, e, f, v) { ranges.push([s, e, f, v]); },
     setBoundVariable() { throw new Error('구간 속성에 레이어 전체를 부르면 안 됨'); },
   };
@@ -4385,6 +4396,33 @@ test('deletedBindings · countDeleted · unbindDeleted — 삭제된 자리만, 
   assert.deepEqual(unboundFields, ['width']);
   assert.equal(rect.boundVariables.height.id, 'vLive');
   assert.deepEqual(ranges, [[2, 4, 'fontSize', null]]);
+});
+test('B.63 deletedBindings — 글꼴 종류(fontFamily)에 삭제된 변수가 붙은 글자도 조회가 멈추지 않고 구간으로 센다 · 연결 풀기', async () => {
+  installFigma();
+  const alias = (id) => ({ type: 'VARIABLE_ALIAS', id });
+  const ranges = [];
+  const text = {
+    type: 'TEXT', id: 'tf', name: 'tf', visible: true, characters: 'abcdef', fontName: { family: 'Inter', style: 'Regular' },
+    fills: [], boundVariables: { fontFamily: [alias('vDel'), alias('vLive')], fontWeight: [alias('vDel')] },
+    getRangeAllFontNames: () => [{ family: 'Inter', style: 'Regular' }],
+    getStyledTextSegments: strictSegments([
+      { start: 0, end: 3, boundVariables: { fontFamily: alias('vDel'), fontWeight: alias('vDel') } },
+      { start: 3, end: 6, boundVariables: { fontFamily: alias('vLive') } },
+    ]),
+    setRangeBoundVariable(s, e, f, v) { ranges.push([s, e, f, v]); },
+    setBoundVariable() { throw new Error('구간 속성에 레이어 전체를 부르면 안 됨'); },
+  };
+  const root = { type: 'FRAME', id: 'root', name: 'root', visible: true, fills: [], boundVariables: {}, children: [text], parent: null };
+  const del = new Set(['vDel']);
+  // 고치기 전에는 fontFamily를 구간 속성 이름으로 넘겨 여기서 검증 오류가 났다(SCAN_USAGE 전체 실패 → 카드 3 없음 · "글꼴" Toast)
+  assert.deepEqual(deletedBindings(text, del), [
+    { kind: 'range', field: 'fontFamily', start: 0, end: 3 },
+    { kind: 'range', field: 'fontWeight', start: 0, end: 3 },
+  ]);
+  assert.deepEqual(countDeleted([root], del), { count: 2, nodeIds: ['tf'] });
+  const r = await unbindDeleted([root], del);
+  assert.deepEqual(r, { unbound: 2, failed: 0, failReasons: {} });
+  assert.deepEqual(ranges, [[0, 3, 'fontFamily', null], [0, 3, 'fontWeight', null]]); // 살아 있는 3–6 fontFamily는 그대로
 });
 
 /* ================= IA v3 §2.11 — 레이어에 하는 일 ================= */
