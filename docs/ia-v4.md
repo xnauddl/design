@@ -4284,4 +4284,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 플러그인: 구간을 `getStyledTextSegments(['boundVariables'])`로만 나누고 각 구간의 `boundVariables[연결 이름]`을 읽는다(연결 풀기 `unbindDeleted`도 같은 함수라 함께 고쳐짐)
 - [x] 문구 판정: `explainError`의 글꼴 판정을 실제 글꼴 불러오기 오류(`loadFontAsync` · `unloaded font` · `has not been loaded` · `font … could not be loaded` · `failed to load font` — "could not be loaded"는 font와 같은 문장일 때만)로 좁힘 — 그 밖의 오류는 원문 그대로(`errors.ts` 맨 끝 갈래 — §4.1b 결과 알림 표 10번 `explainError(…).message` · 툴팁 원문). 패턴의 영어 문장은 실기로 확인한 것이 아니다(`unloaded font … loadFontAsync`만 널리 알려진 형태 — 추정)
 - [x] 검사: 모의 Figma `getStyledTextSegments`가 실제처럼 속성 이름을 검증(허용 목록 = 실기 오류 원문) · fontFamily · fontWeight 구간 삭제 연결의 조회 · 세기 · 연결 풀기 · 검증 오류 원문은 "글꼴"로 바꾸지 않음 · 4검사 · `dist/`
-- [ ] 실기 확인(같은 파일 · 같은 선택에서 "글꼴" Toast 없음 · 카드 3 "삭제된 변수 n곳" · [연결 풀기] 뒤 연결 풀림)
+- [x] 실기 확인(같은 파일 · 같은 선택에서 "글꼴" Toast 없음 · 카드 3 "삭제된 변수 n곳" · [연결 풀기] 뒤 연결 풀림 — 2026-12-02 사용자 실기 정상)
