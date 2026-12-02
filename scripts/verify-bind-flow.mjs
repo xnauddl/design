@@ -927,6 +927,143 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
   check('B.64 ⓖ′ 응답 뒤 할 일 줄 [2곳 연결] · Text Style 줄 다시', (await todoLink(p)) && (await tsLine(p)), await p.textContent('#selCards'));
   await p.close();
 }
+/* ---------- B.16 ① — 작업 끝 미룸 풀기 규칙(ia-v4 §4.1 B.64 "미룸" · B.16 ①) ---------- */
+/** 변수 탭에서 내보내기를 시작하고(쓰기가 아닌 작업 — opBusy) 선택 탭으로 돌아온다. */
+async function b16StartExport(p) {
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(60);
+  await p.evaluate(() => document.getElementById('btnVarMore').click());
+  await p.click('.ctx-menu button >> text=코드로 내보내기…');
+  await p.waitForTimeout(40);
+  await p.click('#btnExport');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+}
+const b16EndExport = async (p) => { await recv(p, { type: 'EXPORT_RESULT', format: 'css', content: ':root{}', clashes: [], globalDupes: [] }); await p.waitForTimeout(60); };
+{
+  // ① 기준이 바뀐 뒤 미룬 찾기 — 쓰기가 아닌 작업(내보내기) 끝에 나감(읽는 중에 머물지 않음)
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  check('B.16 ① 내보내기 중 기준 바뀜 → 찾기 미룸 · 카드 1 읽는 중', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await b16EndExport(p);
+  check('B.16 ① 내보내기 끝 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap.reqId));
+  await p.waitForTimeout(40);
+  check('B.16 ① 응답 → 카드 1 새 결과(읽는 중 아님)', !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.close();
+}
+{
+  // ① 작업 중 선택 A → B → A(250ms 넘게 기다림) — 선택 변경이 찾기 결과를 지우므로 작업 끝에 찾기 1개
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  check('B.16 ① 내보내기 중 A → B → A → 카드 1 읽는 중 · 찾기 미룸', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await b16EndExport(p);
+  check('B.16 ① A → B → A 뒤 내보내기 끝 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ① 최소화 중 끝난 작업은 풀지 않음 → 펼칠 때 나감
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await b16EndExport(p);
+  check('B.16 ① 최소화 중 내보내기 끝 → 찾기 없음', (await sent(p, 'APPLY')).length === nAp);
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  check('B.16 ① 펼침 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ① R3-1 — 300개 이하 기준의 찾기 실패에서 [다시 읽기] → 응답 전 탭 오감(기억 없는 미룸) → 성공 → 자동 찾기 없음 · 다음 들어옴에도 없음
+  const p = await open(560, 'select');
+  await b64Setup(p, { fail: true });
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const u1 = (await sent(p, 'APPLY')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, { ...preview(u1.reqId), counts: { 'deleted-var': { color: 3 } } });
+  await recv(p, tsPrev(u1.reqId));
+  await p.waitForTimeout(60);
+  check('B.16 ① [다시 읽기] 중 탭 오감 → 성공 → 자동 찾기 없음 · 새 결과', (await sent(p, 'APPLY')).length === nAp && !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ① 그 뒤 탭을 오가도 찾기 없음 · 읽는 중 안 됨(미룸이 지워짐 — R3-1)', (await sent(p, 'APPLY')).length === nAp && !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.close();
+}
+{
+  // ② 만들기 카드 — 기준이 바뀐 뒤 미룬 추출이 작업 끝에 EXTRACT 1개
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  await b16StartExport(p);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  check('B.16 ① 만들기 카드 — 내보내기 중 기준 바뀜 → 추출 미룸', (await sent(p, 'EXTRACT')).length === nEx);
+  await b16EndExport(p);
+  check('B.16 ① 만들기 카드 — 내보내기 끝 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+{
+  // ② 만들기 카드 — 추출 실패 모습의 미룬 재시도(F-D4)가 작업 끝에 EXTRACT 1개
+  const p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  const ex0 = (await sent(p, 'EXTRACT')).at(-1);
+  await recv(p, { type: 'ERROR', message: 'boom', op: 'EXTRACT', reqId: ex0.reqId });
+  await p.waitForTimeout(40);
+  await b16StartExport(p);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  check('B.16 ① 만들기 카드 — 추출 실패 기준에 내보내기 중 들어옴 → 재시도 미룸', nEx === (await sent(p, 'EXTRACT')).filter((m) => m.reqId <= ex0.reqId).length);
+  await b16EndExport(p);
+  check('B.16 ① 만들기 카드 — 내보내기 끝 → 실패 재시도 EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+{
+  // ② 만들기 카드 — 같은 기준 미룸(내보내기 중 펼침)은 작업 끝에 EXTRACT 없음 → 다음 들어옴에 1개(미룸이 버려지지 않음)
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  await b16StartExport(p);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await b16EndExport(p);
+  check('B.16 ① 만들기 카드 — 같은 기준 미룸 → 내보내기 끝에 EXTRACT 없음', (await sent(p, 'EXTRACT')).length === nEx);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ① 만들기 카드 — 다음 들어옴 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
 {
   // 상태 5 — 로컬 변수 0개 + 라이브러리만: 카드 2(라이브러리 1)에 버튼 없음 · 변수 탭은 빈 화면 · 사이드바 없음(B.15)
   const p = await open(560, 'select');

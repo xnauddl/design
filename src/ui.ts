@@ -8396,13 +8396,20 @@ function flushDeferredUserRead(): void {
   if (!baseline || opBusy() || bindLinking || wizardRunning) return;
   if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
   if (mcDeferUserFor === baseKey()) mcRead(true);
-  // 기억이 있는 미룸만 작업 끝에 푼다(ia-v4 §4.1 B.64). 기억이 없는 미룸 · 만들기 카드 미룸은 그대로(B.16).
-  // 4′ · 찾기 실패면 보내지 않고 미룸만 지운다 — 뒤에 누른 [취소] · 난 실패가 이긴다(R11-D2). 기억은 남겨 다음 끝나는 때 다시 찾는다.
+  // 작업 끝 미룸 풀기 규칙(ia-v4 §4.1 B.64 "미룸" — B.16 ①). 선택 탭 · 최소화 아님일 때만, 미룸을 조건 없이 내보내지 않는다(R11-D2).
+  if (isMini || activeTab !== 'select') return;
+  // 카드 1: (기억 또는 기준 바뀜) + 취소 · 실패 아님 → 보냄. 취소 · 실패 → 미룸만 지움(기억은 남김 — 뒤에 누른 [취소] · 난 실패가 이긴다).
+  // 기준 바뀜 = 찾기 결과도, 나가 있는 찾기도 지금 기준이 아님. 그 밖(결과 또는 나가 있는 찾기가 지금 기준 · 기억 없음)은
+  // 보내지 않고 미룸을 지운다 — 그 결과가 곧 오거나 이미 왔다(쓰기였다면 기억이 서서 위에서 보냄 — R3-1).
   // readScreen이 아니므로 취소 · 실패 기준(clearFindEnd)은 지우지 않는다.
-  if (selFindStale && selFindDeferred && !isMini && activeTab === 'select') {
-    if (!findCancelledHere() && !findFailedHere()) readSelFind(true);
-    else { selFindDeferred = false; selRedraw(); }
+  if (selFindDeferred) {
+    const outHere = (bindVarPending || bindTsPending) && !!bindPreviewSel && bindPreviewSel.join(',') === baseKey();
+    if (findCancelledHere() || findFailedHere()) { selFindDeferred = false; selRedraw(); }
+    else if (selFindStale || (selFindFor !== baseKey() && !outHere)) readSelFind(true);
+    else selFindDeferred = false;
   }
+  // 만들기 카드: 기준 바뀜 또는 추출 · 미리보기 실패(F-D4 재시도) → 보냄. 그 밖에는 미룸을 지우지 않는다(작업 뒤 재추출은 B.16 ②).
+  if (mcDeferred && (mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
 }
 
 /** 카드 한 장. */
