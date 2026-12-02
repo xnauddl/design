@@ -2187,6 +2187,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.linkN": "{n}\uACF3 \uC5F0\uACB0",
     "v4.allBound": "\u2713 \uCC3E\uC740 \uAC12\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB3FC \uC788\uC5B4\uC694",
     "v4.allLinked": "\u2713 \uC5F0\uACB0\uD560 \uACF3\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB410\uC5B4\uC694",
+    // 삭제된 연결이 있을 때(카드 3의 값 — ia-v4 §4.1 B.65): m = n = 0이어도 ✓ 대신. ✓ 없음.
+    "v4.noNewLinks": "\uC0C8\uB85C \uC5F0\uACB0\uD560 \uACF3\uC740 \uC5C6\uC5B4\uC694",
     "v4.viewVars": "\uBCC0\uC218 \uBCF4\uAE30",
     "v4.nothingToLink": "\uC5F0\uACB0\uD560 \uC218 \uC788\uB294 \uAC12\uC774 \uC5C6\uC5B4\uC694",
     "v4.fixPlacesChip": "\uC190\uBCFC \uACF3 {s}\uACF3",
@@ -14028,10 +14030,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       for (const e of els) e.dataset.mains = "1";
       return els;
     };
+    const doneTitle = (key) => usageMap && deletedUse.count > 0 ? t("v4.noNewLinks") : t(key);
     if (m === 0 && n === 0 && s === 0) {
       selTodo.view = true;
       const mb = markMains(boundMains());
-      put(mainsSub(selCard({ title: t("v4.allBound"), cls: "done", subs: mb })));
+      put(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: mb })));
       return;
     }
     if (m === 0 && n === 0) {
@@ -14046,7 +14049,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       fix.className = "fix-line";
       fix.append(`${t("v4.fixPlaces", { s })} \xB7 `, v);
       const mb = markMains(boundMains());
-      put(mainsSub(selCard({ title: t("v4.allLinked"), cls: "done", subs: [...mb, fix] })));
+      put(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, fix] })));
       return;
     }
     lastMainsBound = null;
