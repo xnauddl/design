@@ -398,6 +398,8 @@
     "v4.linkN": "{n}\uACF3 \uC5F0\uACB0",
     "v4.allBound": "\u2713 \uCC3E\uC740 \uAC12\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB3FC \uC788\uC5B4\uC694",
     "v4.allLinked": "\u2713 \uC5F0\uACB0\uD560 \uACF3\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB410\uC5B4\uC694",
+    // 삭제된 연결이 있을 때(카드 3의 값 — ia-v4 §4.1 B.65): m = n = 0이어도 ✓ 대신. ✓ 없음.
+    "v4.noNewLinks": "\uC0C8\uB85C \uC5F0\uACB0\uD560 \uACF3\uC740 \uC5C6\uC5B4\uC694",
     "v4.viewVars": "\uBCC0\uC218 \uBCF4\uAE30",
     "v4.nothingToLink": "\uC5F0\uACB0\uD560 \uC218 \uC788\uB294 \uAC12\uC774 \uC5C6\uC5B4\uC694",
     "v4.fixPlacesChip": "\uC190\uBCFC \uACF3 {s}\uACF3",

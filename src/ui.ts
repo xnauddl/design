@@ -8903,11 +8903,14 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     return card;
   };
   const markMains = (els: HTMLElement[]): HTMLElement[] => { for (const e of els) e.dataset.mains = '1'; return els; };
+  // 삭제된 연결이 있으면 ✓ 대신 "새로 연결할 곳은 없어요"(ia-v4 §4.1 B.65) — 카드 3이 그려지는 값과 같은 값(renderDeletedCard).
+  // 찾기의 deleted-var는 보지 않는다(고른 프레임 안만 — 사용자 결정 ① A안). 제목만 바꾸고 둘째 줄 · 메인 줄 · 할 일 줄은 ✓ 모습 그대로.
+  const doneTitle = (key: 'v4.allBound' | 'v4.allLinked'): string => (usageMap && deletedUse.count > 0 ? t('v4.noNewLinks') : t(key));
   // m = n = 0 — 후보 없는 글자 자리만 남아도 이 모습이다(SC-D32 ⑥). 할 일 첫 칸 [변수 보기](주 — S3-D9). 카드 바탕은 보통 카드.
   if (m === 0 && n === 0 && s === 0) {
     selTodo.view = true;
     const mb = markMains(boundMains());
-    put(mainsSub(selCard({ title: t('v4.allBound'), cls: 'done', subs: mb })));
+    put(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: mb })));
     return;
   }
   if (m === 0 && n === 0) {
@@ -8919,7 +8922,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     fix.className = 'fix-line';
     fix.append(`${t('v4.fixPlaces', { s })} · `, v);
     const mb = markMains(boundMains());
-    put(mainsSub(selCard({ title: t('v4.allLinked'), cls: 'done', subs: [...mb, fix] })));
+    put(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, fix] })));
     return;
   }
   lastMainsBound = null; // ✓가 아님 — 기억을 지운다(한 번 지우면 그 뒤 ✓가 돼도 보이지 않는다)
