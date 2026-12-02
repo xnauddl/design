@@ -18,7 +18,7 @@
 | 상태색 대비 (DS-D7) | Success `#16845B` · Warning `#B7791F` · Error `#D64545`는 **지정 값 그대로** 글자에도 쓴다. 4.5:1 미달은 열린 결함(§9)으로 적고 대비 검사의 예외 목록에 둔다. |
 | Information (DS-D8) | **모노크롬** — `#111111` 글자 + ⓘ 아이콘 + Neutral 100 바탕. |
 | 둥글기 (DS-D9) | xs 4(16px 이하 작은 요소) · small 6 · medium 8 · large 10 · full. |
-| 테마 | 밝은 테마만. 이름이 역할 기준이라 나중에 다크 테마를 더할 수 있다(범위 밖). |
+| 테마 (DK-UI) | **다크 고정**(2026-12-02 — Figma 「색 시스템 · 편집 프레임」 178:1169 톤). Semantic이 가리키는 Global만 바꿨다 — 주 버튼 #0C8CE9 · 창 #2C2C2C · 선 #444444 · 글꼴 Pretendard 400 · 700. 결정 DK-D1–DK-D9는 §4. 라이트 전환 UI는 범위 밖. 아래 DS-D5 · DS-D8의 Primary #111111 · 모노크롬 Information은 라이트 값(지금 안 씀). |
 | 기술 | 프레임워크 없이 지금 구조(순수 TS + 한 장의 HTML). 지금 id · 클래스 이름은 바꾸지 않는다. `scripts/verify-bind-flow.mjs`는 id · 클래스와 함께 **CSS 변수 이름 · 계산된 색 · 일부 px 값**도 읽는다 — DS-1이 그 검사를 새 이름 · 새 값에 맞춘다(부록 B.8). |
 
 ## 1. 원칙
@@ -53,7 +53,7 @@
 - **그룹 안 키**는 하이픈으로 이은 한 단어다(`color.text-secondary`). 토큰이 그룹을 겸하지 않는다(DTCG 규칙) — 그래서 `focus-ring.default` · `focus-ring.field`처럼 둘 다 키로 둔다.
 - **CSS 이름:** `--{그룹}-{키}`. 예: `global.neutral-800` → `--global-neutral-800`, `color.text-secondary` → `--color-text-secondary`, `focus-ring.default` → `--focus-ring-default`.
 - **참조:** `$value` 안에 `{그룹.키}`(예: `{global.neutral-800}` · `{color.background-primary}`). 빌드가 `var(--그룹-키)`로 바꾼다(값을 복사하지 않음 — 개발자 도구에서 사슬이 보인다).
-- **빌드:** `build.mjs`가 원본을 읽어 `:root { … }` CSS를 만들고 `src/ui.html` `<style>` 안의 자리 표시 `/* @design-tokens */`에 넣어 `dist/ui.html`을 만든다. `:root`의 `color-scheme: light`는 `ui.html`에 그대로 남긴다. watch 모드는 `tokens.json`이 바뀌어도 다시 빌드한다.
+- **빌드:** `build.mjs`가 원본을 읽어 `:root { … }` CSS를 만들고 `src/ui.html` `<style>` 안의 자리 표시 `/* @design-tokens */`에 넣어 `dist/ui.html`을 만든다. `:root`의 `color-scheme: dark`(DK-D1)는 `ui.html`에 그대로 남긴다. watch 모드는 `tokens.json`이 바뀌어도 다시 빌드한다.
 - Figma 변수 이름(`/` 나눔)은 DS-D4 때 정한다.
 - **Figma 변수 컬렉션 이름에 접두사를 붙이지 않는다**(사용자 결정 — `DS · ` 삭제): Global 층은 `Global`, Semantic 층은 `Semantic`. 플러그인이 만드는 컬렉션 이름(`src/lib/tiers.ts` `CANONICAL_NAME`)과 같다. 정밀 시안 파일의 `DS · Global` · `DS · Semantic`은 2026-11-26에 `Global` · `Semantic`으로 바꿨다.
 
@@ -77,7 +77,7 @@
 
 ### 3.1 Color
 
-#### Global — Foundation (DS-D5)
+#### Global — Foundation (DS-D5 · 라이트 — DK-UI 뒤 Semantic이 가리키지 않음, 다크 Global은 §4.1)
 
 | 토큰 | 값 | | 토큰 | 값 |
 |---|---|---|---|---|
@@ -94,56 +94,59 @@
 
 - 사용자가 준 Foundation 8색 + 상태색 3색이 기본이다. `-50` · `-300`은 상태색을 흰색에 10% · 30% 섞은 옅은 짝(알림 바탕 · 테두리용 — 지정 값이 없어 이 문서가 정함). `black-a*`는 견본 테두리 · 모달 막.
 
-#### Semantic (34)
+#### Semantic (37 — 다크 값. ← Global 열은 §4.1 다크 Global)
 
 | 묶음 | 토큰 | ← Global | 쓰임 |
 |---|---|---|---|
-| Primary | `color-primary` | primary | 주 실행 버튼 바탕 · 켠 스위치 · 진행 막대 · 고른 탭 표시 |
-| | `color-primary-hover` | neutral-800 | 주 실행 버튼 hover · 누름 바탕 |
-| | `color-primary-subtle` | neutral-100 | 고른 항목 · 강조 영역의 옅은 바탕 |
+| Primary | `color-primary` | dark-blue | 주 실행 버튼 바탕 · 켠 스위치 · 진행 막대 · 고른 탭 표시 |
+| | `color-primary-hover` | dark-blue-hover | 주 실행 버튼 hover · 누름 바탕 |
+| | `color-primary-subtle` | dark-blue-50 | 고른 항목 · 강조 영역의 옅은 바탕 |
 | | `color-text-on-primary` | white | 주 실행 버튼 위 글자 · 아이콘 |
-| Secondary | `color-secondary-bg` | white | 보조 버튼 바탕 |
-| | `color-secondary-border` | neutral-300 | 보조 버튼 테두리 |
-| Background | `color-background-primary` | white | 플러그인 창 전체 바탕 |
-| Surface | `color-surface-primary` | white | 카드 · 모달 · 메뉴처럼 바탕 위에 놓인 면 |
-| | `color-surface-secondary` | neutral-100 | 입력 칸 바탕 · 옅은 채움 · 트랙 · 보조 영역 |
-| | `color-surface-selected` | neutral-200 | 목록에서 고른 줄의 바탕 |
-| | `color-surface-inverse` | primary | 툴팁 · 짙은 배지처럼 어두운 면 |
-| Border | `color-border-default` | neutral-200 | 구분선 · 카드 · 입력 칸 기본 테두리 |
-| | `color-border-strong` | neutral-300 | hover한 입력 칸 · 체크박스 테두리 · 강조 구분선 |
-| Text | `color-text-primary` | neutral-800 | 본문 · 제목 · 버튼 글자 |
-| | `color-text-emphasis` | primary | 가장 중요한 글자 · 핵심 아이콘 · 고른 탭 · 고른 내비 글자 |
-| | `color-text-secondary` | neutral-700 | 보조 설명 · 목록 둘째 줄 · 라벨 |
-| | `color-text-tertiary` | neutral-500 | 자리 표시 글 · 비활성 · 장식 아이콘 **만** (⚠ DS-O1). 잠긴 체크박스의 체크 바탕 · 테두리에도 쓴다(흰 ✓가 보이는 같은 회색 — §6.2) |
-| | `color-text-link` | primary | 글자 링크 · 링크 버튼(밑줄로 구분) |
+| Secondary | `color-secondary-bg` | dark-bg | 보조 버튼 바탕 |
+| | `color-secondary-border` | dark-border | 보조 버튼 테두리 |
+| Background | `color-background-primary` | dark-bg | 플러그인 창 전체 바탕 |
+| Surface | `color-surface-primary` | dark-bg | 카드 · 모달 · 메뉴처럼 바탕 위에 놓인 면 |
+| | `color-surface-secondary` | dark-raised | 입력 칸 바탕 · 옅은 채움 · 트랙 · 보조 영역 |
+| | `color-surface-selected` | dark-selected | 목록에서 고른 줄의 바탕 |
+| | `color-surface-inverse` | dark-inverse | 툴팁 · 짙은 배지처럼 어두운 면 |
+| Border | `color-border-default` | dark-border | 구분선 · 카드 · 입력 칸 기본 테두리 |
+| | `color-border-strong` | dark-border-strong | hover한 입력 칸 · 체크박스 테두리 · 강조 구분선 |
+| Text | `color-text-primary` | dark-text | 본문 · 제목 · 버튼 글자 |
+| | `color-text-emphasis` | dark-text | 가장 중요한 글자 · 핵심 아이콘 · 고른 탭 · 고른 내비 글자 |
+| | `color-text-secondary` | dark-text-2 | 보조 설명 · 목록 둘째 줄 · 라벨 |
+| | `color-text-tertiary` | dark-text-3 | 자리 표시 글 · 비활성 · 장식 아이콘 **만** (⚠ DS-O1). 잠긴 체크박스의 체크 바탕 · 테두리에도 쓴다(흰 ✓가 보이는 같은 회색 — §6.2) |
+| | `color-text-link` | dark-blue-text | 글자 링크 · 링크 버튼(밑줄로 구분) |
 | | `color-text-inverse` | white | 어두운 면 · 오류 버튼 위 글자 |
-| Success | `color-state-success` | success | 완료 · 성공 글자와 아이콘 |
-| | `color-state-success-subtle` | success-50 | 성공 알림 바탕 |
-| Warning | `color-state-warning` | warning | 주의 글자와 아이콘 |
-| | `color-state-warning-subtle` | warning-50 | 주의 알림 바탕 |
-| Error | `color-state-error` | error | 오류 글자 · 삭제 버튼 바탕 |
-| | `color-state-error-subtle` | error-50 | 오류 알림 바탕 |
-| | `color-state-error-border` | error-300 | 오류 알림 상자 테두리(오류 입력 칸 테두리는 `color-state-error` — §6.2) |
-| Information | `color-state-info` | primary | 안내 글자와 아이콘(ⓘ 필수 — DS-D8) |
-| | `color-state-info-subtle` | neutral-100 | 안내 알림 바탕 |
-| | `color-state-info-border` | neutral-300 | 안내 알림 테두리 |
-| Interactive | `color-interactive-hover` | neutral-100 | 누를 수 있는 것을 hover할 때 바탕 |
-| | `color-interactive-focus` | primary | 키보드 포커스 링 · 체크된 체크박스 · 고르개 테두리 |
-| | `color-interactive-focus-hover` | neutral-800 | 포커스 색 위 hover · 링크 hover |
-| | `color-interactive-focus-subtle` | neutral-200 | 입력 칸 포커스의 옅은 띠 |
-| Overlay | `color-overlay` | black-a30 | 모달 뒤를 가리는 막 |
+| Success | `color-state-success` | dark-success | 완료 · 성공 글자와 아이콘 |
+| | `color-state-success-subtle` | dark-success-50 | 성공 알림 바탕 |
+| Warning | `color-state-warning` | dark-warning | 주의 글자와 아이콘 |
+| | `color-state-warning-subtle` | dark-warning-50 | 주의 알림 바탕 |
+| Error | `color-state-error` | dark-error | 오류 글자 · 오류 입력 칸 테두리 · 오류 진행 막대(삭제 버튼 바탕은 `-solid` — DK-D7) |
+| | `color-state-error-subtle` | dark-error-50 | 오류 알림 바탕 |
+| | `color-state-error-solid` | dark-error-solid | 삭제 버튼 바탕(흰 글자 — DK-D7) |
+| | `color-state-error-border` | dark-error-300 | 오류 알림 상자 테두리(오류 입력 칸 테두리는 `color-state-error` — §6.2) |
+| Information | `color-state-info` | dark-blue-text | 안내 글자와 아이콘(ⓘ 필수 — DS-D8) |
+| | `color-state-info-subtle` | dark-blue-50 | 안내 알림 바탕 |
+| | `color-state-info-border` | dark-blue-300 | 안내 알림 테두리 |
+| Interactive | `color-interactive-hover` | dark-raised | 누를 수 있는 것을 hover할 때 바탕 |
+| | `color-interactive-focus` | dark-blue | 키보드 포커스 링 · 체크된 체크박스 · 고르개 테두리 |
+| | `color-interactive-focus-hover` | dark-blue-text | 포커스 색 위 hover · 링크 hover |
+| | `color-interactive-focus-subtle` | dark-blue-50 | 입력 칸 포커스의 옅은 띠 |
+| Disabled | `color-disabled-bg` | dark-chip | 꺼진 · 잠긴 주 버튼 · 삭제 버튼 바탕 · 테두리(DK-D6) |
+| Overlay | `color-overlay` | black-a50 | 모달 뒤를 가리는 막 |
 
-#### Component 색 (7)
+#### Component 색 (8)
 
 | 토큰 | ← Global | 쓰임 |
 |---|---|---|
-| `chip-value-bg` | neutral-800 | 변수 칩 값 칸 바탕(짙음) |
-| `chip-value-text` | neutral-300 | 변수 칩 값 칸 글자 |
-| `chip-alias-text` | primary | 변수 칩 별칭 칸 글자 |
-| `swatch-border` | primary | 목록 줄 색 동그라미 테두리(V-D5) |
-| `swatch-outline` | black-a15 | 사용자 색 견본의 옅은 테두리 |
-| `checker-color` | neutral-300 | 투명 무늬(체커) 칸 |
-| `nav-selected-badge-bg` | primary | 고른 사이드 항목의 개수 배지 바탕(V-D5) |
+| `chip-value-bg` | dark-chip | 변수 칩 값 칸 바탕(짙음) |
+| `chip-value-text` | dark-text-2 | 변수 칩 값 칸 글자 |
+| `chip-alias-text` | dark-blue-text | 변수 칩 별칭 칸 글자 |
+| `swatch-border` | dark-text | 목록 줄 색 동그라미 테두리(V-D5) |
+| `swatch-outline` | white-a15 | 사용자 색 견본의 옅은 테두리 |
+| `checker-color` | dark-border-strong | 투명 무늬(체커) 칸 |
+| `nav-selected-badge-bg` | dark-blue | 고른 사이드 항목의 개수 배지 바탕(V-D5) |
+| `toggle-knob` | white | 스위치 손잡이(DK-D8) |
 
 - 쓰는 곳이 없어진 `--beta` · `--beta-subtle`(S-1b에서 지움)은 토큰으로 만들지 않는다.
 - 사용자 데이터 색(변수 값 · 견본 · 팔레트)은 토큰이 아니다(§8-2 예외).
@@ -152,10 +155,10 @@
 
 | 토큰 | 값 |
 |---|---|
-| `font-family-sans` | "Inter", -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif |
+| `font-family-sans` | "Pretendard", "Inter", -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif (DK-D4 — Pretendard 400 · 700 내장) |
 | `font-family-mono` | ui-monospace, "SF Mono", Menlo, monospace |
 | `font-size-xs` · `-sm` · `-md` · `-lg` · `-xl` | 10 · 11 · 12 · 13 · 16px |
-| `font-weight-regular` · `-medium` · `-semibold` · `-bold` | 400 · 500 · 600 · 700 |
+| `font-weight-regular` · `-medium` · `-semibold` · `-bold` | 400 · **400** · **700** · 700 (DK-D4 — 넣은 굵기가 둘이라 500 → 400, 600 → 700. 이름은 그대로) |
 | `line-height-none` · `-tight` · `-snug` · `-normal` | 1 · 1.25 · 1.4 · 1.5 (배수 — 자식이 배수로 물려받음) |
 | `line-height-xs` · `-sm` · `-md` | 12px · 14px · 16px (작은 글자를 줄 높이에 딱 맞출 때) |
 | `letter-spacing-tight` · `-normal` | -0.1px · 0 |
@@ -164,13 +167,13 @@
 
 | 계층 | 토큰 | 굵기 / 크기 / 줄 높이 | 쓰임 |
 |---|---|---|---|
-| Display | `text-display` | 600 / 16 / 1.5 | 빈 화면 · 완료 화면 큰 제목 · 선택 탭 첫 화면 맨 위 카드 제목(DS-3a)(창에 하나) |
-| Heading | `text-heading` | 600 / 13 / 1.5 | 하위 화면 제목 · 모달 제목 |
-| | `text-heading-sm` | 600 / 12 / 1.4 | 카드 제목 · 묶음 머리 |
+| Display | `text-display` | 700 / 16 / 1.5 (DK-D4) | 빈 화면 · 완료 화면 큰 제목(창에 하나). 선택 탭 첫 화면 맨 위 카드 제목은 DK-UI 뒤 `text-heading`(ia-v4 §2.10 DK-S2) |
+| Heading | `text-heading` | 700 / 13 / 1.5 | 하위 화면 제목 · 모달 제목 |
+| | `text-heading-sm` | 700 / 12 / 1.4 | 카드 제목 · 묶음 머리 |
 | Body | `text-body` | 400 / 12 / 1.5 | 본문 문장(기본 — `body`) |
 | | `text-body-sm` | 400 / 11 / 1.4 | 보조 설명 · 목록 둘째 줄 · 툴팁 |
-| Label | `text-label` | 600 / 12 / 1 | 버튼 · 탭 · 입력 라벨 |
-| | `text-label-sm` | 600 / 11 / 1 | 작은 버튼 · 표 머리 |
+| Label | `text-label` | 700 / 12 / 1 | 버튼 · 탭 · 입력 라벨 |
+| | `text-label-sm` | 700 / 11 / 1 | 작은 버튼 · 표 머리 |
 | Caption | `text-caption` | 700 / 10 / 14px | 배지 · 개수 |
 | (코드) | `text-mono` | 400 / 11 / 1.4 mono | 값 · 이름 · 코드 |
 
@@ -216,10 +219,10 @@
 | `focus-ring-default` | `0 0 0 2px {color.background-primary}, 0 0 0 4px {color.interactive-focus}` | 버튼 · 탭 · 체크 등 누르는 것의 `:focus-visible` |
 | `focus-ring-field` | `0 0 0 3px {color.interactive-focus-subtle}` | 입력 칸 포커스 띠(테두리 색 `color-interactive-focus`는 각 규칙에서 따로 바꿈) |
 | `elevation-0` | none | 바탕에 붙은 것 |
-| `elevation-1` | `0 1px 1.5px rgba(17,17,17,.05)` | 주 버튼 · 고른 세그먼트 탭 |
-| `elevation-2` | `0 1px 2px rgba(17,17,17,.06), 0 2px 6px rgba(17,17,17,.05)` | 메뉴 · 툴팁 · 고르개 · Toast |
-| `elevation-3` | `0 8px 24px rgba(17,17,17,.16)` | Modal · Confirm Dialog |
-| `elevation-sticky` | `0 -2px 8px rgba(17,17,17,.08)` | 하위 화면 아래 고정 줄(Bottom Action Bar) — **그 아래로 내용이 깔릴 때만**(DS-3a — ia-v4 §4.1b S3-D10). 위 1px 선은 늘 |
+| `elevation-1` | `0 1px 1.5px rgba(0,0,0,.3)` | 주 버튼 · 고른 세그먼트 탭 |
+| `elevation-2` | `0 1px 2px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.3)` | 메뉴 · 툴팁 · 고르개 · Toast |
+| `elevation-3` | `0 8px 24px rgba(0,0,0,.5)` | Modal · Confirm Dialog |
+| `elevation-sticky` | `0 -2px 8px rgba(0,0,0,.35)` | 하위 화면 아래 고정 줄(Bottom Action Bar) — **그 아래로 내용이 깔릴 때만**(DS-3a — ia-v4 §4.1b S3-D10). 위 1px 선은 늘 |
 | `toggle-knob-shadow` | `0 1px 1px rgba(0,0,0,.2)` | Toggle 손잡이(Component) |
 
 - 테두리 굵기(`border*`의 굵기)는 `0` · `1px` · 토큰만. 1px는 머리카락 선이라 직접 쓴다.
@@ -287,9 +290,60 @@
 - V-D5 "목록 줄 위아래 6"(`.vt-row` padding)은 줄 높이 32가 고정이라 화면 차이가 없다 — A.3 규칙대로 옮겨도 된다(이 표에 넣지 않음).
 - ia-v4 §8의 V-D4("11px 이상 이미 정한 크기는 그대로")는 V PR 범위의 결정이었다. DS-1의 글자 크기 맞추기(A.3-4)는 이 문서의 결정(DS-D5 "위계는 크기 · 굵기로, 단계 통일")을 따르고, 사용자가 숫자로 정한 알약 11.5만 §3.8로 지킨다.
 
-## 4. 테마 (예약)
+## 4. 테마 — 다크 고정 (DK-UI · 2026-12-02 사용자 결정)
 
-다크 테마 · 고대비는 범위 밖. 더할 때는 Semantic 색마다 테마별 Global을 가리키게 하고(`$extensions`), 화면 코드는 바꾸지 않는다.
+> 기준: Figma 파일 「색 시스템 · 편집 프레임」(node 178:1169)의 플러그인 화면 · 라이브러리(`Plugin/Button` · `Plugin/Switch` · `Plugin/Checkbox` · `Plugin/Tabs`). 그 프레임이 쓰는 플러그인 색은 6가지다(아래 "확인값"). 프레임에 없는 상태(hover · 고른 줄 · 상태색 등)는 이 문서가 정한 **추정값**이다 — 실기에서 어색하면 값만 바꾼다.
+
+| 번호 | 결정 |
+|---|---|
+| DK-D1 | **다크 고정.** 라이트 전환 UI는 없다(범위 밖). `src/ui.html` `:root`의 `color-scheme`은 `dark`. 라이트 Foundation Global(§3.1 위 표)은 원본에 남기되 Semantic이 가리키지 않는다(나중 라이트 모드용). |
+| DK-D2 | **화면 코드는 바꾸지 않고 Semantic이 가리키는 Global만 바꾼다**(§2.1 · 원칙 1–4). 화면마다 색을 새로 쓰지 않는다. 새 역할이 필요하면 Semantic · Component 토큰을 더한다(DK-D6 · DK-D7). |
+| DK-D3 | **주 버튼 = Figma 파랑 #0C8CE9 + 흰 글자**(대비 3.53:1 — 열린 결함 DS-O6, 대비 검사 예외). 같은 파랑이 켠 스위치 · 체크 · 포커스 · 고른 탭 표시 · 진행 막대다. |
+| DK-D4 | **글꼴 Pretendard, 굵기 둘(400 · 700)을 `ui.html`에 넣는다**(네트워크 없음 — `manifest.json` `networkAccess: none`). `font-weight-medium`(500)은 400, `font-weight-semibold`(600)은 700으로 값을 바꾼다 — **토큰 이름은 그대로**(쓰는 곳 58곳을 고치지 않게. 이름과 값이 어긋나는 것은 알고 둔다). 글자 크기 · 줄 높이 · 고정폭 글꼴(`font-family-mono`)은 그대로. |
+| DK-D5 | **탭 = 글자만**(Figma `Plugin/Tabs`): 탭 줄 바탕 = 창 바탕(`color-background-primary`), 아래 1px `color-border-default`. 탭 단추는 바탕 · 그림자 · 둥근 칸 없이 글자만 — 고른 탭 `color-text-primary` 700, 나머지 `color-text-tertiary`, hover는 `color-text-secondary`(바탕 없음). 탭 사이 `space-6`, 폭은 글자만큼(왼쪽 정렬 — 지금 `flex: 1` 같은 폭을 없앰). |
+| DK-D6 | **꺼진 · 잠긴 주 버튼 · 삭제 버튼**(Figma `style=Disabled`): 바탕 · 테두리 `color-disabled-bg`(남색 #394360), 글자 `color-text-secondary`. 보조 · 고스트 버튼의 꺼짐은 지금 그대로(글자 tertiary). |
+| DK-D7 | **삭제 버튼 바탕 = 새 토큰 `color-state-error-solid`**(#C13E3E — 흰 글자 5.22:1) · hover는 있던 `color-state-error-hover`(값 #A83636 — 흰 글자 6.4:1). 오류 **글자**(`color-state-error` #F0706A)와 나눈다 — 밝은 오류 글자색에 흰 글자를 얹으면 읽기 어렵다. |
+| DK-D8 | **스위치 손잡이 = 새 토큰 `toggle-knob`(흰색)**. 지금은 `color-surface-primary`라 다크에서 트랙과 같은 색이 된다. 꺼진 트랙은 `color-border-strong`(#555555) 그대로. |
+| DK-D9 | **그림자는 검정 기준으로 진하게**(§3.5 값): 어두운 바탕에서 옅은 그림자가 보이지 않아서. |
+
+### 4.1 다크 Global (확인값 · 추정값)
+
+| 토큰 | 값 | 출처 | 쓰는 Semantic · Component |
+|---|---|---|---|
+| `dark-bg` | #2C2C2C | 확인(`color/gray/1000`) | background-primary · surface-primary · secondary-bg |
+| `dark-border` | #444444 | 확인(`color/gray/800`) | border-default · secondary-border |
+| `dark-text` | #FFFFFF | 확인(`color/gray/0`) | text-primary · text-emphasis · swatch-border |
+| `dark-text-2` | #B3B3B3 | 확인(`color/gray/150`) | text-secondary · chip-value-text |
+| `dark-text-3` | #898989 | 확인(`color/gray/400`) | text-tertiary |
+| `dark-blue` | #0C8CE9 | 확인(`color/Blue/500`) | primary · interactive-focus · nav-selected-badge-bg |
+| `dark-chip` | #394360 | 확인(`color/Blue/1000`) | chip-value-bg · disabled-bg |
+| `dark-raised` | #383838 | 추정 | surface-secondary · interactive-hover |
+| `dark-selected` | #404040 | 추정 | surface-selected |
+| `dark-inverse` | #1E1E1E | 추정 | surface-inverse(툴팁 · 진한 배지 — 글자는 흰색 그대로) |
+| `dark-border-strong` | #555555 | 추정 | border-strong · checker-color |
+| `dark-blue-hover` | #0A7AD0 | 추정 | primary-hover |
+| `dark-blue-text` | #5CB2F2 | 추정(바탕 대비 6.1:1) | text-link · state-info · interactive-focus-hover · chip-alias-text |
+| `dark-blue-50` · `dark-blue-300` | #1E3447 · #2C5578 | 추정 | primary-subtle · state-info-subtle · interactive-focus-subtle / state-info-border |
+| `dark-success` · `-50` · `-300` | #4CC38A · #1F3A2E · #2F5A46 | 추정(6.3:1) | state-success · -subtle / (테두리 예약) |
+| `dark-warning` · `-50` · `-300` | #E5A73B · #3D3220 · #5C4A2A | 추정(6.6:1) | state-warning · -subtle |
+| `dark-error` · `-50` · `-300` | #F0706A · #45282A · #6B3A3C | 추정(4.8:1) | state-error · -subtle · -border |
+| `dark-error-solid` · `dark-error-hover` | #C13E3E · #A83636 | 추정(흰 글자 5.22:1 · 6.4:1) | state-error-solid · state-error-hover (DK-D7) |
+| `white-a15` | rgba(255,255,255,.15) | 추정 | swatch-outline(사용자 색 견본 테두리) |
+| `black-a50` | rgba(0,0,0,.5) | 추정 | overlay |
+
+- `text-on-primary` · `text-inverse` · `toggle-knob`은 `white`(#FFFFFF).
+- 사용자 데이터 색(견본 · 팔레트 · 변수 값)은 토큰이 아니라 그대로다(§3.1).
+
+### 4.2 글꼴 넣기 (DK-D4)
+
+- 파일: `pretendard` npm 꾸러미 1.3.9(OFL-1.1)의 `dist/web/static/woff2-subset/Pretendard-Regular.subset.woff2`(267,096바이트) · `Pretendard-Bold.subset.woff2`(270,784바이트)를 `src/ui/fonts/`에 두고 라이선스 원문 `OFL.txt`를 함께 둔다(KS X 1001 한글 2,350자 + 라틴 — 그 밖의 글자는 다음 글꼴로).
+- `build.mjs`가 두 파일을 base64 `data:font/woff2` URI로 바꿔 `@font-face`(family `Pretendard`, weight 400 · 700, `font-display: block`) 두 개를 `src/ui.html` `<style>` 맨 앞의 새 자리 표시 `/* @font-face */`에 넣는다(`:root` 밖 — `/* @design-tokens */`는 `:root` 안이라 쓸 수 없다). `ui.html` 크기 약 0.74MB → 약 1.46MB(추정).
+- `font-family-sans` = `"Pretendard", "Inter", -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif`.
+- 검사(§8-1)의 "직접 값 금지"는 `@font-face` 블록(빌드가 넣음 · 원본 `ui.html`에 없음)에 해당하지 않는다.
+
+### 4.3 화면 맞춤 — 토큰으로 안 맞는 곳만
+
+화면별 모양 차이는 ia-v4 §2.10(다크 화면 맞춤)에 적는다. 이 문서의 공통 부품 변경은 DK-D5 탭 · DK-D6 꺼진 버튼 · DK-D7 삭제 버튼 · DK-D8 스위치 손잡이다.
 
 ## 5. 공통 Layout System (DS-2)
 
@@ -327,10 +381,10 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 | 상태 | 모양 | 비고 |
 |---|---|---|
 | Default | 각 컴포넌트 표 | |
-| Hover | 바탕 `color-interactive-hover`. Primary는 `color-primary-hover`, Destructive는 `color-state-error-hover` | 누를 수 있는 것만 |
+| Hover | 바탕 `color-interactive-hover`. Primary는 `color-primary-hover`, Destructive는 `color-state-error-hover`(바탕은 `color-state-error-solid` — DK-D7) | 누를 수 있는 것만 |
 | Active(누름) | Hover와 같다(토큰 하나 — DS-2 대략 시안 확인) | |
 | Focus | 누르는 것: `focus-ring-default`(`:focus-visible`만 — 마우스 클릭엔 안 보임). 입력류: 테두리 `color-interactive-focus` + `focus-ring-field` + 바탕 `color-surface-primary` | |
-| Disabled · 잠김 | **같은 모양**(DS-O4 해결) — ia-v3 §2.3(2026-11-18 사용자 결정)을 따른다: 글자 · 아이콘 `color-text-tertiary`, **hover 없음**, 투명도 쓰지 않음. 바탕: Primary · Destructive는 `color-surface-secondary`(테두리 `color-border-default`) — 색이 빠짐. Secondary는 바탕 그대로 · 테두리 `color-border-default`. Ghost · Link · Icon Button은 바탕 · 테두리 없음 그대로(회색 상자가 생기지 않게). 차이는 동작 · 커서: `aria-disabled="true"`(잠김)는 포커스를 받고 누르면 사유를 보이며 커서 `not-allowed`(ia-v3 §2.3), `:disabled`는 포커스 · 클릭 없음 · 커서 `default` | `opacity-disabled` 토큰은 Toggle · Checkbox · Radio의 꺼짐에만 남긴다. 잠긴 단추가 포커스를 받으면 `focus-ring-default`가 보여 구분된다 |
+| Disabled · 잠김 | **같은 모양**(DS-O4 해결) — ia-v3 §2.3(2026-11-18 사용자 결정)을 따른다: 글자 · 아이콘 `color-text-tertiary`, **hover 없음**, 투명도 쓰지 않음. 바탕: Primary · Destructive는 `color-disabled-bg`(남색 — 테두리도 같은 색, 글자 `color-text-secondary` — DK-D6, Figma `style=Disabled`). Secondary는 바탕 그대로 · 테두리 `color-border-default`. Ghost · Link · Icon Button은 바탕 · 테두리 없음 그대로(회색 상자가 생기지 않게). 차이는 동작 · 커서: `aria-disabled="true"`(잠김)는 포커스를 받고 누르면 사유를 보이며 커서 `not-allowed`(ia-v3 §2.3), `:disabled`는 포커스 · 클릭 없음 · 커서 `default` | `opacity-disabled` 토큰은 Toggle · Checkbox · Radio의 꺼짐에만 남긴다. 잠긴 단추가 포커스를 받으면 `focus-ring-default`가 보여 구분된다 |
 | Loading | `aria-busy="true"`: 글자 · 아이콘을 투명하게 해 너비를 지키고, 가운데 돌기(12px, `border-width-thick`, `motion-duration-spin`) — 돌기 색은 그 변형의 글자색. 마우스는 `pointer-events: none`으로, 키보드(Enter · Space)는 함수 `setLoading(true)`가 클릭 처리기를 막아서 누르기를 막는다 | Button · Icon Button · Split Button만 |
 
 **공통**
@@ -357,7 +411,7 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 | **Select** | `.ds-select` 그릇 + 안의 `<select class="ds-input">` + 오른쪽 `chevron-down` 아이콘(`size-icon-sm`, `color-text-secondary`, 오른쪽 `space-2`). 그릇 안에서만 브라우저 화살표를 숨기고(`.ds-select > select { appearance: none }`) 오른쪽 안쪽 `calc(var(--space-2) + var(--space-2) + var(--size-icon-sm))` | `select({ options, value, size? })` | 기본 `<select>` 그대로(키보드 · 화면 읽기) | 기본 `select` 요소 규칙만 Input 모양으로(브라우저 화살표 그대로 — 그릇 · 아이콘은 DS-3, §6.9) |
 | **Checkbox** | `.ds-check` — **기본 `<input type="checkbox">`를 그대로 두고 모양만 그림**(`appearance: none`, 의사 요소 없이 입력 자체의 바탕으로 — Firefox에서도 그려짐): 14×14(`size-checkbox`) · `radius-xs` · 테두리 `color-border-strong` · 바탕 `color-surface-primary`. 체크(`:checked`): 바탕 · 테두리 `color-interactive-focus` + 가운데 ✓ 그림(`background-image`의 SVG data URI, 10px — CSS의 `vector-effect`가 닿지 않으므로 SVG 안 도형에 `vector-effect="non-scaling-stroke" stroke-width="1.5"`를 직접 쓴다). 일부(`:indeterminate`): ✓ 대신 가로 막대 그림. data URI 안 선 색은 #FFFFFF로 쓴다 — `color-text-on-primary`와 같은 값이어야 하고(§8-8 검사), 토큰 값이 바뀌면 함께 바꾼다. 꺼짐(`:disabled`): `opacity-disabled`. 잠김(`aria-disabled` — `makeOptLink` · `makeOptRename` · `makeOptDark` · `tsLinkNow`): **투명도 없이**(ia-v3 §2.3) — 안 체크 테두리 `color-border-default` · 바탕 `color-surface-secondary`, 체크 바탕 · 테두리 `color-text-tertiary` + 흰 ✓, 라벨 `color-text-tertiary`(지금 `label.inline:has(input[aria-disabled])` 규칙 그대로), 커서 `not-allowed`. 포커스 `focus-ring-default`. 라벨과 사이 `space-1`(지금 `label.inline`과 같음), 라벨까지 누르는 곳 | `checkbox({ label, checked, indeterminate? })` | 기본 체크박스라 키보드 · 화면 읽기 그대로 | **바꿈**(§6.9) |
 | **Radio** | `.ds-radio` — Checkbox와 같은 방식 · `radius-full` · 고름: 테두리 굵기 `calc(var(--border-width-thick) + var(--border-width-thick))` `color-interactive-focus`(가운데 흰 점처럼) | `radioGroup({ name, options, value })` | `<fieldset>` + `<legend>` 또는 `role="radiogroup"` | 새로(모음 화면만) |
-| **Toggle** | `.ds-toggle` — 트랙 `size-toggle-w` × `size-toggle-h` · `radius-full`, 끔 `color-border-strong` · 켬 `color-primary`. 손잡이 12 · `color-surface-primary` · `toggle-knob-shadow` · 이동 `motion-duration-fast`. 일부(mixed): 트랙 `color-primary` + 손잡이 대신 가운데 가로 막대 12×4(지금 `.bv-switch` mixed와 같음) | `toggle({ checked, mixed?, label })` | `<button role="switch" aria-checked>` | 클래스만(지금 `.bv-switch`는 DS-3) |
+| **Toggle** | `.ds-toggle` — 트랙 `size-toggle-w` × `size-toggle-h` · `radius-full`, 끔 `color-border-strong` · 켬 `color-primary`. 손잡이 12 · `toggle-knob`(흰색 — DK-D8, `.bv-switch` 손잡이도) · `toggle-knob-shadow` · 이동 `motion-duration-fast`. 일부(mixed): 트랙 `color-primary` + 손잡이 대신 가운데 가로 막대 12×4(지금 `.bv-switch` mixed와 같음) | `toggle({ checked, mixed?, label })` | `<button role="switch" aria-checked>` | 클래스만(지금 `.bv-switch`는 DS-3) |
 | **Search Field** | `.ds-search` — Input + 왼쪽 돋보기(`size-icon-md`, `color-text-tertiary`, 왼쪽 안쪽 `calc(var(--space-2) + var(--space-2) + var(--size-icon-md))`) + 값이 있으면 오른쪽 지우기 Icon Button(sm, `x`). 높이는 Input을 따르고, 목록 머리 검색은 `size-compact`(26 — ia-v4 §8 "검색 26") | `searchField({ placeholder, onInput, onClear })` | `type="search"`, 지우기 단추 `aria-label` | 클래스만(DS-3) — DS-2에서는 지우기 단추 글자 ✕만 `x` 아이콘으로(Icon Button, §6.9) |
 
 ### 6.3 Navigation
@@ -376,7 +430,7 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 | **Badge** | `.ds-badge` — 높이 16 · 좌우 `space-1` · `text-caption` · `radius-xs`. 아이콘은 `size-icon-sm`. 기본(숫자) 바탕 `color-surface-secondary` · 글자 `color-text-secondary`. `--success` · `--warning` · `--error` · `--info`: 바탕 상태 `-subtle` + 글자 상태색 + 아이콘 필수. `--solid`: 바탕 `color-surface-inverse` · 글자 `color-text-inverse`. `--dot`(겹쳐 붙는 숫자 원, 14 · `radius-full` — 지금 `.mini-badge`): 색조를 **채움**으로 — 기본 `color-surface-inverse`, `--dot.ds-badge--success` · `--dot.ds-badge--error`는 바탕 상태색 + 글자 `color-text-inverse`. 안의 ✓ · ! 글자는 표시 기호라 아이콘 필수 규칙의 예외. `--outline`(바탕 없음 · 테두리 1px `color-border-strong` · 글자 `color-text-secondary` — 지금 `.lib-tag`) | `badge({ text, tone?, icon?, outline? })` · 아이콘 `size-icon-sm` | 숫자만이면 뜻을 `aria-label`로(예: "변수 24개") | **바꿈**(§6.9) |
 | **Tag** | `.ds-tag` — 높이 20 · 좌우 `space-2` · `radius-full` · `text-body-sm` · 바탕 `color-surface-secondary` · 글자 `color-text-secondary`, `--warn`(주의 — 바탕 `color-state-warning-subtle` · 글자 `color-state-warning`), `--outline`(바탕 없음 · 테두리 `color-border-strong`). **변수 칩** `.ds-chip` — 옅은 칸 `.ds-chip__alias`(`chip-alias-text`) + 짙은 칸 `.ds-chip__value`(`chip-value-bg` · `chip-value-text`), mono 11 · 높이 20 · `radius-full` · 테두리 `color-border-default` | `tag({ text, tone? })` · `chip({ alias?, value? })` | 장식이면 그대로, 누를 수 있으면 `<button>` | **바꿈**(§6.9 — `.chip`만. 트리 태그 `.tr-tag` · 변수 칩 `.vchip`은 TR-D3 · TR-D9 모양이라 DS-3) |
 | **Tooltip** | `.ds-tip` — 바탕 `color-surface-inverse` · 글자 `color-text-inverse` · `text-body-sm` · 안쪽 `space-1` `space-2` · `radius-small` · `elevation-2` · 최대 너비 240 · 꼬리 8 | `tooltip(el, text)` — 나중에 붙인 요소에도 걸리게(위임), `title`과 겹치지 않게 `title`을 옮겨 담고, 위아래 뒤집기 · 창 안 클램프에 맞춰 꼬리 위치를 계산, 모달 위에도 보이게 `z-tooltip` | 툴팁은 보조 — 뜻은 `aria-label`에 | 클래스 · 함수만. 지금 `#uiTip`(z 30 · 시작 때만 연결 · `title` 겹침)을 이것으로 옮기는 일은 DS-3 |
-| **Card** | `.ds-card` — 테두리 `color-border-default` · `radius-medium` · 바탕 `color-surface-primary` · 안쪽 `space-3` · 그림자 없음. 머리 `.ds-card__title`(`text-heading-sm`) + `.ds-card__desc`. **안에 Card 금지**(§1-7). **lg 크기**(DS-3a — 선택 탭 첫 화면 카드만, ia-v4 §4.1b): 안쪽 · 묶음(머리 · 본문 · 할 일 줄) 사이 `space-4`, 제목–둘째 줄 `space-2`, 맨 위 카드의 제목만 `text-display`(창에 하나), 그 밖의 카드(카드 3 · 상태 5 만들기 카드) 제목은 `text-heading`(13 — 지금 `.sel-card .t`와 같음) | `card({ title, desc?, body })` | | 클래스만(지금 `.step` · `.sel-card`는 DS-3. DS-3c 뒤 `.step` 카드는 값을 직접 고르기 · 설정 카드뿐 — 하위 화면 셋 `.step.bind-v4`는 카드가 아님) |
+| **Card** | `.ds-card` — 테두리 `color-border-default` · `radius-medium` · 바탕 `color-surface-primary` · 안쪽 `space-3` · 그림자 없음. 머리 `.ds-card__title`(`text-heading-sm`) + `.ds-card__desc`. **안에 Card 금지**(§1-7). **lg 크기**(DS-3a — 선택 탭 첫 화면 카드만, ia-v4 §4.1b): 안쪽 · 묶음(머리 · 본문 · 할 일 줄) 사이 `space-4`, 제목–둘째 줄 `space-2`, 카드 제목은 모두 `text-heading`(13 — DK-UI 뒤 맨 위 카드도. ia-v4 §2.10 DK-S2) | `card({ title, desc?, body })` | | 클래스만(지금 `.step` · `.sel-card`는 DS-3. DS-3c 뒤 `.step` 카드는 값을 직접 고르기 · 설정 카드뿐 — 하위 화면 셋 `.step.bind-v4`는 카드가 아님) |
 | **List Item** | `.ds-li` — 최소 높이 32 · 위아래 `space-1` · 좌우 `list-row-pad-x` · 사이 `space-2`, 줄 사이 구분선 `color-border-default`(`--plain`이면 없음 — TR 트리 모양), hover `color-interactive-hover`, 고름 `color-surface-selected`. 두 줄 `.ds-li__sub`(`text-body-sm` `color-text-secondary`) | `listItem({ lead?, title, sub?, trail? })` | 고를 수 있는 목록이면 `role="option"` | 클래스만(DS-3) |
 | **Table** | `.ds-table` — 머리 줄 28(`text-label-sm` `color-text-secondary` · 아래 1px `color-border-strong`) · 줄 32(아래 1px `color-border-default`) · 좌우 `space-2` · 숫자 칸 `--num`(mono · 오른쪽 맞춤) · 고른 줄 `color-surface-selected` · `radius-none` | `table({ columns, rows })` | `<table>` + `<th scope>` | 새로(모음 화면만) |
 | **Table — 변수 탭 표**(V-F1) | `.vf-tbl` — 열 머리 32(`font-size-sm` 굵게 `color-text-secondary` · 가로 스크롤 그릇 밖 sticky) · 줄 40 · 줄 아래 · 열 사이 1px `color-border-default`(§2.8 "줄 구분선 없음"의 예외 — ia-v4 §4.6 VF-P4) · 그룹 머리 44(경로 한 줄 · 굵게 `color-text-primary`) · 이름 칸 종류 상자 14 · 별칭 테두리 알약(높이 24 · `radius-small`) · 직접 값 본문 글 · 모드 2개 이상이면 이름 112 · 값 최소 88(넘치면 몸통만 가로 스크롤, 이름 칸 sticky) | `varTableEl` · `varRowEl` · `valueCellEl`(`ui.ts`) | `role="grid"` · `rowheader` · `columnheader` · `gridcell`(정지점 1개) | V-F1(ia-v4 §4.6 "변수 탭 표 — V-F1") |
@@ -440,7 +494,7 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 | 토큰 | 값 | 쓰임 |
 |---|---|---|
 | `global.error-hover` | #C13E3E (`error`에 검정 10%) | Destructive hover |
-| `color-state-error-hover` | → `global.error-hover` | Destructive 버튼 hover · 누름 바탕 |
+| `color-state-error-hover` | → `global.error-hover`(DK-UI 뒤 → `global.dark-error-hover` #A83636) | Destructive 버튼 hover · 누름 바탕 |
 | `global.white-a25` | rgba(255,255,255,.25) | 주 버튼 위 나눔 선 |
 | `color-border-on-primary` | → `global.white-a25` | Split Button(Primary) 나눔 선 |
 | `icon-stroke` | 1.5px (`$type: dimension`, 그룹 `icon` — §2.2) | 아이콘 선 굵기(`vector-effect: non-scaling-stroke`와 함께 — 모든 크기에서 1.5px) |
@@ -514,7 +568,7 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 3. **이름 확인:** 쓰인 `var(--x)`는 모두 원본 토큰이거나 런타임 변수(§2.3). Semantic · Component 토큰 중 쓰는 곳 0은 경고 — DS-2용으로 미리 둔 토큰은 원본의 `$extensions.reserved: true`로 표시해 예외.
 4. **층 규칙:** 화면 코드에 `var(--global-*)`가 있으면 실패. 원본의 Semantic · Component 색은 Global 색 하나를 가리켜야 하고, 참조가 끊기거나 돌면 실패.
 5. **원본 형식:** Global 밖 모든 토큰에 `$value` · `$type` · `$description`.
-6. **대비(4.5:1):** `color-text-primary` · `-secondary` · `-emphasis` · `-link` · 상태 글자 ↔ `color-background-primary`, 상태 글자 ↔ 그 `-subtle`, `color-text-on-primary` ↔ `color-primary`, `color-text-inverse` ↔ `color-surface-inverse` · `color-state-error`, `chip-value-text` ↔ `chip-value-bg`. 예외는 §9 목록에 적힌 짝만(목록에 없는 미달은 실패).
+6. **대비(4.5:1):** `color-text-primary` · `-secondary` · `-emphasis` · `-link` · 상태 글자 ↔ `color-background-primary`, 상태 글자 ↔ 그 `-subtle`, `color-text-on-primary` ↔ `color-primary`, `color-text-inverse` ↔ `color-surface-inverse` · `color-state-error-solid` · `color-state-error-hover`(DK-D7 — 옛 `color-state-error` 짝 대신), `chip-value-text` ↔ `chip-value-bg`. 예외는 §9 목록에 적힌 짝만(목록에 없는 미달은 실패).
 7. **같은 숫자:** `tree-content-x` · `tree-indent` · `tree-line-x`가 `src/treeList.ts`의 `21` · `9` · `12`와 같은지, CSS 세로 선 `left`가 `var(--tree-line-x)`인지.
 8. (DS-2) **아이콘 데이터 URI 색:** 컴포넌트 CSS의 `url("data:image/svg+xml,…")` 안 색은 #FFFFFF만 허용하고 `color-text-on-primary`의 값과 같아야 한다(Checkbox ✓ · 막대).
 
@@ -522,11 +576,12 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 
 | 번호 | 결함 | 언제 |
 |---|---|---|
-| DS-O1 | `color-text-tertiary`(#999999) 흰 바탕 2.85:1 — 글자 기준 미달. 자리 표시 글 · 비활성 · 장식에만 쓴다(보조 글자는 `-secondary` #555555 7.5:1). 대비 검사 예외 | 쓰임 제한으로 유지 |
-| DS-O2 | 상태 글자 대비(DS-D7 — 지정 값 그대로): Warning #B7791F 흰 바탕 3.6:1 · 옅은 바탕 3.3:1, Error #D64545 흰 바탕 4.4:1 · 옅은 바탕 3.8:1 · 흰 글자를 얹은 삭제 버튼 4.4:1, Success #16845B 옅은 바탕 4.1:1. 대비 검사 예외 | 사용자 결정으로 유지 |
+| DS-O1 | `color-text-tertiary` 대비 미달 — 라이트 #999999 흰 바탕 2.85:1, **다크 #898989 #2C2C2C 바탕 3.99:1**(DK-UI). 자리 표시 글 · 비활성 · 장식 · 고르지 않은 탭 글자(DK-D5)에만 쓴다(보조 글자는 `-secondary` — 다크 #B3B3B3 6.66:1). 대비 검사 예외 | 쓰임 제한으로 유지 |
+| DS-O2 | (라이트 값 — DK-UI 뒤 다크 상태색은 모두 4.5:1 이상이라 지금은 해당 없음. 예외 목록은 라이트 모드를 위해 남긴다) 상태 글자 대비(DS-D7 — 지정 값 그대로): Warning #B7791F 흰 바탕 3.6:1 · 옅은 바탕 3.3:1, Error #D64545 흰 바탕 4.4:1 · 옅은 바탕 3.8:1 · 흰 글자를 얹은 삭제 버튼 4.4:1, Success #16845B 옅은 바탕 4.1:1. 대비 검사 예외 | 사용자 결정으로 유지 |
 | DS-O3 | 포커스 모양이 두 가지(`focus-ring-default` · `focus-ring-field`)이고, 스위치 · 일부 줄은 `outline`으로 따로 그린다 | DS-2에서 입력류는 `focus-ring-field` 하나로(§6.9). 누르는 것 · 입력 두 가지는 규칙으로 남김(§6.0). 스위치의 `outline` · 줄(`.tr` · `.vs-item` · `.vt-row`)의 안쪽 그림자 포커스는 DS-3 |
 | DS-O4 | 잠긴 버튼(`aria-disabled`)과 꺼진 버튼(`:disabled`)의 모양이 다르다(글자 흐림 · 투명도) | DS-2에서 같은 모양으로(§6.0 상태 표) |
 | DS-O5 | `.ed-copy` · `.ed-plink`가 포커스 색(`--accent` 2.9:1)을 글자에 썼다 — ① 단계에서 `color-text-link`로 옮김(옛 부록 A.1). ② 뒤 #111111로 해결 | 닫힘(DS-1) |
+| DS-O6 | 주 버튼 흰 글자 `color-text-on-primary` ↔ `color-primary`(#0C8CE9) **3.53:1** — 4.5:1 미달. Figma 자체 UI와 같은 파랑을 쓰기로 함(DK-D3). 같은 짝을 쓰는 곳: 주 버튼 · 고른 사이드 개수 배지 · 켠 체크박스의 ✓. 대비 검사 예외 | 2026-12-02 사용자 결정으로 유지 |
 
 ---
 

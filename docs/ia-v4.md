@@ -529,6 +529,30 @@
 - **결과 알림:** 숨김 · 되돌림 수를 따로 말하지 않는다(Toast 글 그대로).
 - **이번에 하지 않음:** 사용자 컬렉션 변수 숨기기 · 숨김을 끄는 설정 · 숨긴 변수 표시.
 
+### 2.10 다크 화면 맞춤 (DK-UI — 2026-12-02 사용자 결정)
+
+플러그인 화면은 **다크 고정**이다. 색 · 글꼴 · 공통 부품(탭 · 버튼 · 스위치)은 `docs/design-system.md` §4(DK-D1–DK-D9)가 토큰으로 바꾼다 — 화면 코드에 색을 새로 쓰지 않는다. 이 절은 토큰만으로는 Figma 기준(「색 시스템 · 편집 프레임」 178:1169 · "선택 탭 첫 화면 — 만들기 카드 그대로" 174:8452)과 모양이 맞지 않는 곳만 적는다.
+
+**선택 탭 맨 위 카드**(만들기 카드 · 안내 카드 · 상태 카드 공통 — `.sel-card.top`)
+
+| # | 바꾸는 것 | 지금 | 바꾼 뒤 |
+|---|---|---|---|
+| DK-S1 | 카드 첫 줄 선택 이름(`.sel-card-head b`) | `text-heading`(13 · 굵게) · `color-text-primary` | `font-size-sm`(11) · `font-weight-regular` · `color-text-secondary`. [기준 바꾸기] 단추는 그대로 |
+| DK-S2 | 카드 제목(`.sel-card.top > .sel-body .t`) | `text-display`(16) | `text-heading`(13 · 굵게 — DK-D4로 700). design-system §3.2 `text-display` 쓰임에서 "선택 탭 첫 화면 맨 위 카드 제목"을 뺀다 |
+
+**만들기 카드 값 줄**(`.sel-card.mk` — §4.1 "만들기 카드")
+
+| # | 바꾸는 것 | 지금 | 바꾼 뒤 |
+|---|---|---|---|
+| DK-S3 | "{이름}에서 많이 쓴 값" 라벨(`.mk-lab`) 위 | 선 없음 | 위 1px `color-border-default` 구분선 + 위 안쪽 여백 `space-2`(카드 안 줄 나눔 — §2.8, 카드 아님) |
+| DK-S4 | 값 줄 사이(`.mk-row`) | 아래 1px 구분선 · 최소 높이 30 | **구분선 없음**(여백으로 나눔 — §2.8 "여백") · 최소 높이 28 · 위아래 안쪽 `space-1` 그대로 |
+| DK-S5 | 값 글자(`.mk-row .v`) | 고정폭 글꼴 11 · 폭 64 고정 | `font-family-sans` · `font-size-md`(12) · `color-text-primary` · **폭은 글자만큼**(`width: auto`) — 이름이 값 바로 뒤 `space-2`에 온다(Figma 줄: 점 · 값 · 이름 · 빈칸 · 숫자) |
+| DK-S6 | 이름(`.mk-row .nm`) · 숫자(`.mk-row .c`) | `font-size-sm`(11) | `font-size-md`(12) · 색 그대로(`color-text-secondary`) |
+| DK-S7 | 숫자 줄 앞 표시(`.mk-row .sw.n`) | 아이콘 `hash` 12 · 바탕 없음 | **남색 칩** 16×16 · `radius-xs` · 바탕 `chip-value-bg` · 안에 아이콘 `hash` 12 · `color-text-primary`(Figma 174:8476 "mark"). Figma 칩 안 글자는 "8"이지만 값이 칩 밖에 바로 이어 나오므로 종류 표시(§2.7 TR-D3)인 `hash`를 둔다. 연결 · 만들기 트리 · 변수 탭 줄의 숫자 표시는 바꾸지 않는다(이 카드만 — TR-D3의 "같은 기준"은 모양이 아니라 종류 판정이 같다는 뜻으로 읽는다) |
+
+- 색 줄 점(`.mk-row .sw` 14 · 원)은 그대로. 다크 바탕에서 짙은 색 점이 묻히지 않게 테두리 `swatch-outline`(흰 15% — design-system §4.1)이 그대로 둘러진다.
+- 이 표 밖의 화면(연결 · 만들기 · 이름 정리 · 변수 탭 · 도구 · 설정 · 팝업)은 **토큰만** 바뀐다. Figma 프레임과 배치가 다른 곳(브랜드 팔레트 견본 칸 모양 · 만들기 화면 Global/Semantic 탭 크기 · 줄 칩 모양)은 이번 범위 밖 — 다음 PR 후보로 ROADMAP에 적는다.
+
 ## 3. 구조
 
 ```
@@ -4338,3 +4362,15 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   - ⓗ 선택 탭 안에서 끝난 작업의 기존 검사(블록 9 · 9b)는 그대로 통과 · 4검사 · `dist/`
 - [x] 화면 시안(정밀 — 2026-12-02 사용자 확인: A–C 시점표대로, D · 텍스트 스타일 줄은 명세를 고친 뒤): 새 모양은 없다. 상태 6 만들기 카드의 텍스트 스타일 줄("Text Style {t}곳" · 할 일 줄 [{t}곳 연결])은 지금 코드도 찾기가 나가 있는 동안 빠지는데(`renderMakeCard` `findHere`), B.64 뒤에는 빠지는 때가 기억이 있는 미룸 동안 · 다른 탭 · 설정에서 돌아와 다시 찾는 동안으로 늘어난다(응답 뒤 다시 나옴 — R5-2 · 7회차 R7-3, 2026-12-02 사용자 결정 B). 그 밖도 같은 화면이 보이는 때만 바뀌므로 시점표(작업 → 탭 이동 → 결과 → 돌아옴 → (미룸) → 읽는 중 → 새 결과, 선택 탭 안 미룸 · 4′ 지킴 포함) 한 장
 - [x] 실기 확인(선택 탭에서 [연결 풀기] 직후 변수 탭으로 → 돌아오면 카드 1 "선택을 읽는 중…" 뒤 새 숫자, 카드 1에 `deleted-var` 몫이 남지 않음 — 2026-12-02 사용자 실기: 삭제된 변수 몫이 남지 않음 · 카드 1이 연결 풀기 뒤 결과 [n개 만들고 nn곳 연결 →]로 바뀜(풀린 자리가 새로 만들 값 후보가 됨 — §4.1 카드 3 그대로). 읽는 중은 짧아 실기로는 따로 보지 않았고 검사 ⓐ가 확인)
+
+### B.66 다크 고정 · Figma 색 시스템 톤 (2026-12-02 사용자 결정 · §2.10 · design-system §4 DK-D1–DK-D9. 번호는 다른 세션의 B.65 다음 — 병합 순서가 바뀌면 맞춘다)
+
+- [ ] `design-tokens/tokens.json`: 다크 Global(design-system §4.1) · Semantic · Component 다시 가리킴 · 새 토큰 `color-state-error-solid` · `color-disabled-bg` · `toggle-knob` · 그림자 값 · `font-family-sans` · `font-weight-medium` 400 · `-semibold` 700
+- [ ] `src/ui.html`: `color-scheme: dark` · 탭 줄(DK-D5) · `/* @font-face */` 자리 · DK-S1–DK-S7
+- [ ] `src/ui/components/button.css`: 꺼진 · 잠긴 Primary · Destructive 바탕 `color-disabled-bg` + 글자 secondary(DK-D6) · Destructive 바탕 `color-state-error-solid`(DK-D7)
+- [ ] `toggle.css` · `.bv-switch` 손잡이 `toggle-knob`(DK-D8)
+- [ ] `build.mjs`: Pretendard 400 · 700 base64 `@font-face`(design-system §4.2) · `src/ui/fonts/` + `OFL.txt`
+- [ ] `test/design-tokens.test.mjs`: 대비 짝 `text-inverse` ↔ `state-error-solid` · `state-error-hover`, 예외 DS-O6(`text-on-primary|primary`)
+- [ ] `scripts/verify-bind-flow.mjs`: 계산된 색 · 굵기를 읽는 검사를 새 값으로(예: 블록 16 "N" 배지 `rgb(17, 17, 17)` → `rgb(30, 30, 30)` · 600 → 700, 블록 24 값 줄 아래 선 1px → 0)
+- [ ] 스크린샷: 선택 탭 첫 화면(Figma 174:8452와 나란히) · 만들기 화면 · 도구 › 브랜드 팔레트 · 변수 탭
+- [ ] 실기: Figma 다크 · 라이트 UI 테마 둘 다에서 플러그인이 다크로 보임 · 한글 글꼴 Pretendard · 주 버튼 파랑
