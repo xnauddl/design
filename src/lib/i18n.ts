@@ -420,6 +420,7 @@ export const STRINGS: Record<string, string> = {
   'tab.settings': '설정',
   // 최소화(IA v3 §4.9)
   'ui.minimize': '최소화',
+  'ui.export': '코드로 내보내기',
   'ui.enlarge': '창 크게 보기',
   'ui.shrink': '창 작게 보기',
   'ui.expand': '펼치기',

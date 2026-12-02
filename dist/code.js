@@ -435,6 +435,7 @@
     "tab.settings": "\uC124\uC815",
     // 최소화(IA v3 §4.9)
     "ui.minimize": "\uCD5C\uC18C\uD654",
+    "ui.export": "\uCF54\uB4DC\uB85C \uB0B4\uBCF4\uB0B4\uAE30",
     "ui.enlarge": "\uCC3D \uD06C\uAC8C \uBCF4\uAE30",
     "ui.shrink": "\uCC3D \uC791\uAC8C \uBCF4\uAE30",
     "ui.expand": "\uD3BC\uCE58\uAE30",

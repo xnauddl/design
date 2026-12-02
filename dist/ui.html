@@ -223,7 +223,7 @@ SOFTWARE.
       --size-modal-md: 400px;
       --size-header: 40px;
       --size-nav: 36px;
-      --size-tabs-bar: 44px;
+      --size-tabs-bar: 47px;
       --size-action-bar: 52px;
       --size-compact: 26px;
       --size-hit-min: 24px;
@@ -749,14 +749,14 @@ button.ds-tag { border: 0; cursor: pointer; }
 
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
-      display: flex; gap: var(--space-1); align-items: center; position: sticky; top: 0; z-index: var(--z-sticky-top);
+      display: flex; gap: 0; align-items: center; position: sticky; top: 0; z-index: var(--z-sticky-top);
       background: var(--color-background-primary); border: 0; border-bottom: 1px solid var(--color-border-default);
-      padding: 0 var(--space-3); min-height: var(--size-tabs-bar); border-radius: 0;
+      padding: 0 calc(var(--space-2) + var(--space-0-5)) 0 var(--space-2); min-height: var(--size-tabs-bar); border-radius: 0; /* DK-D12 — Figma Plugin/Tabs */
       margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-3);
     }
-    .tab-list { display: flex; gap: var(--space-6); flex: 1 1 auto; min-width: 0; }
+    .tab-list { display: flex; gap: var(--space-0-5); flex: 1 1 auto; min-width: 0; }
     /* [—] 최소화 — 24×24 이상(§2.10). */
-    .tab-min { flex: 0 0 auto; } /* 모양은 ds-btn ds-icbtn ds-btn--ghost(28) */
+    .tab-min { flex: 0 0 auto; color: var(--color-text-primary); } /* 모양은 ds-btn ds-icbtn ds-btn--sm ds-btn--ghost(24 · 아이콘 16 · 사이 0 — DK-D12) */
     /* ── V-F2 큰 창(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D20) — 변수 탭 목록만 폭 전체, 그 밖의 탭 내용 · 아래 고정 줄은 가운데 560 칸.
        --vs-w = 변수 탭 사이드바 폭(작은 창 144 · 큰 창 160 — VF-D8). 본문 좌우 여백 12 안이라 내용 상자는 536. */
     :root { --vs-w: 144px; }
@@ -772,12 +772,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-create .ds-btn { gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--font-weight-regular); }
     /* 탭 = 글자만(Figma Plugin/Tabs): 고른 탭은 흰 굵은 글자, 나머지는 흐린 글자 · 바탕 · 그림자 없음 */
     .tab-btn {
-      flex: 0 0 auto; padding: 0 var(--space-1); height: var(--size-control-sm); border: none; background: transparent;
-      color: var(--color-text-tertiary); font-weight: var(--font-weight-semibold); border-radius: var(--radius-small);
+      flex: 0 0 auto; padding: 0 var(--space-8) 0 var(--space-2); height: 30px; border: none; background: transparent; text-align: left;
+      font-size: var(--font-size-lg); line-height: var(--line-height-snug); color: var(--color-text-secondary); font-weight: var(--font-weight-regular); border-radius: var(--radius-small);
     }
-    .tab-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; color: var(--color-text-secondary); } /* 공통 button:hover 바탕을 덮는다 */
-    .tab-btn.active:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--color-text-primary); }
-    .tab-btn.active { background: transparent; color: var(--color-text-primary); box-shadow: none; }
+    .tab-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; color: var(--color-text-primary); } /* 공통 button:hover 바탕을 덮는다 */
+    .tab-btn.active { background: transparent; color: var(--color-text-primary); font-weight: var(--font-weight-bold); box-shadow: none; }
     .tab-section { display: none; }
     .tab-section.active { display: block; }
     .tab-section > * { margin-bottom: var(--space-3); }
@@ -1537,10 +1536,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       <button class="tab-btn" id="tabbtn-tools" role="tab" aria-controls="tab-tools" data-i18n="tab.tools">도구</button>
     </div>
     <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
     <!-- ⚙ 설정 — 탭 밖 화면(IA v4 §2.1). -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></button>
+    <!-- 코드로 내보내기(DK-D12 — Figma Icon/external) — 변수 탭 ⋯ 메뉴와 같은 팝업. -->
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="코드로 내보내기" data-i18n-aria-label="ui.export" aria-label="코드로 내보내기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   </div>
 
 
@@ -2271,6 +2272,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tab.settings": "\uC124\uC815",
     // 최소화(IA v3 §4.9)
     "ui.minimize": "\uCD5C\uC18C\uD654",
+    "ui.export": "\uCF54\uB4DC\uB85C \uB0B4\uBCF4\uB0B4\uAE30",
     "ui.enlarge": "\uCC3D \uD06C\uAC8C \uBCF4\uAE30",
     "ui.shrink": "\uCC3D \uC791\uAC8C \uBCF4\uAE30",
     "ui.expand": "\uD3BC\uCE58\uAE30",
@@ -4857,6 +4859,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
       moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
       "brush-cleaning": '<path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/>',
+      "sliders-horizontal": '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
       "hash-plain": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
       hash: '<rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.36" style="stroke-width:1.2px"/><path d="M8.25 10.75H15.75M8.25 13.25H15.75M11.06 8.25L10.13 15.75M13.88 8.25L12.94 15.75" style="stroke-width:1px"/>'
     }
@@ -13420,6 +13423,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   $("btnCreateVar").addEventListener("click", () => openNewVar($("btnCreateVar")));
   $("btnVarMore").addEventListener("click", openMoreMenu);
+  $("btnHeadExport").addEventListener("click", () => openExportPopup($("btnHeadExport")));
   $("btnVarUnused").addEventListener("click", () => openUnused($("btnVarUnused")));
   $("varSearch").addEventListener("input", () => {
     query = $("varSearch").value;
