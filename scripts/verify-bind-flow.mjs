@@ -743,21 +743,25 @@ const unbound = (reqId, failed = 0) => ({ type: 'DELETED_UNBOUND', reqId, unboun
   }
 }
 {
-  // ⓒ″ 기억이 없는 미룸은 B.64가 건드리지 않음 — [다시 읽기] 중 탭을 오간 뒤 [취소] → 자동 찾기 없음 · 4′
-  const p = await open(560, 'select');
-  await b64Setup(p, { fail: true });
-  await p.click('[data-k="read"]');
-  await p.waitForTimeout(30);
-  const u1 = (await sent(p, 'APPLY')).at(-1);
-  await p.click('#tabbtn-variables');
-  await p.waitForTimeout(30);
-  await p.click('#tabbtn-select');
-  await p.waitForTimeout(40);
-  const nAp = (await sent(p, 'APPLY')).length;
-  await recv(p, { ...preview(u1.reqId), cancelled: true });
-  await p.waitForTimeout(60);
-  check('B.64 ⓒ″ 기억 없는 미룸 → [취소] 뒤 자동 찾기 없음 · 4′ 그대로', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('읽기를 취소했어요'), await card1(p));
-  await p.close();
+  // ⓒ″ 기억 없는 미룸도 취소 · 실패면 보내지 않음(B.16 ① 작업 끝 미룸 풀기 규칙) — [다시 읽기] 중 탭을 오간 뒤 [취소] · ERROR → 자동 찾기 없음
+  for (const how of ['cancel', 'error']) {
+    const p = await open(560, 'select');
+    await b64Setup(p, { fail: true });
+    await p.click('[data-k="read"]');
+    await p.waitForTimeout(30);
+    const u1 = (await sent(p, 'APPLY')).at(-1);
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(30);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(40);
+    const nAp = (await sent(p, 'APPLY')).length;
+    if (how === 'cancel') await recv(p, { ...preview(u1.reqId), cancelled: true });
+    else await recv(p, { type: 'ERROR', op: 'APPLY', reqId: u1.reqId, message: 'boom' });
+    await p.waitForTimeout(60);
+    const want = how === 'cancel' ? '읽기를 취소했어요' : '선택을 읽지 못했어요';
+    check(`B.64 ⓒ″ 기억 없는 미룸 → ${how === 'cancel' ? '[취소]' : '찾기 실패'} 뒤 자동 찾기 없음 · "${want}" 그대로`, (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes(want), await card1(p));
+    await p.close();
+  }
 }
 {
   // ⓖ 연결 화면(결과 있음) → 변수 탭 클릭 연결 → 연결 화면으로 돌아옴(복귀 찾기) → 응답 전 ← → 새 찾기 · 카드 1 읽는 중
@@ -990,6 +994,23 @@ const b16EndExport = async (p) => { await recv(p, { type: 'EXPORT_RESULT', forma
   await p.click('#btnExpand');
   await p.waitForTimeout(40);
   check('B.16 ① 펼침 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ① 선택 탭 밖에서 끝난 작업은 풀지 않음 → 선택 탭에 들어올 때 나감
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await b16EndExport(p);
+  check('B.16 ① 변수 탭에서 내보내기 끝 → 찾기 없음', (await sent(p, 'APPLY')).length === nAp);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ① 선택 탭에 들어옴 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
   await p.close();
 }
 {
