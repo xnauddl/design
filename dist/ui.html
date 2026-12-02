@@ -1559,7 +1559,6 @@ button.ds-tag { border: 0; cursor: pointer; }
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="안 쓰는 변수 찾기" data-i18n-aria-label="unused.title" aria-label="안 쓰는 변수 찾기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/></svg></button>
-      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarMore" type="button" aria-haspopup="menu" data-i18n-title="list.moreTip" title="더 보기" data-i18n-aria-label="list.moreTip" aria-label="더 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
      </div>
     </div>
     <!-- 사이드바(로컬 컬렉션 listbox) + 오른쪽 목록(grid) -->
@@ -2132,7 +2131,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // IA v3 변수 탭(§4.2~§4.4)
     "var.loading": "\uBCC0\uC218 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "wizard.toBind": "\uC5F0\uACB0\uD558\uAE30 \u2192",
-    "list.moreTip": "\uB354 \uBCF4\uAE30",
     "list.big": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uC77D\uC9C0 \uC54A\uC544\uC694",
     "list.read": "\uC77D\uAE30",
     "list.sideColAria": "{name}, \uACC4\uCE35 {badge}, {num}",
@@ -2148,7 +2146,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.detailBig": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uCC3E\uC9C0 \uC54A\uC544\uC694",
     "list.find": "\uCC3E\uAE30",
     "list.usesMore": "\uC678 {n}\uAC1C",
-    "list.menuExport": "\uCF54\uB4DC\uB85C \uB0B4\uBCF4\uB0B4\uAE30\u2026",
     "tab.variables": "\uBCC0\uC218",
     "tab.select": "\uC120\uD0DD",
     "tab.tools": "\uB3C4\uAD6C",
@@ -13413,16 +13410,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function openExportPopup(returnFocus) {
     openPopupFrom("exportPopBody", t("export.title"), returnFocus);
   }
-  function openMoreMenu() {
-    const btn = $("btnVarMore");
-    const r = btn.getBoundingClientRect();
-    openMenu(r.left, r.bottom + 2, [
-      // 항목은 하나다(S-4 SC-D60) — "안 쓰는 변수 찾기"는 머리 줄 단추(#btnVarUnused)로 나갔다.
-      { label: t("list.menuExport"), onSelect: () => openExportPopup(btn), focusElsewhere: true }
-    ], btn);
-  }
   $("btnCreateVar").addEventListener("click", () => openNewVar($("btnCreateVar")));
-  $("btnVarMore").addEventListener("click", openMoreMenu);
   $("btnHeadExport").addEventListener("click", () => openExportPopup($("btnHeadExport")));
   $("btnVarUnused").addEventListener("click", () => openUnused($("btnVarUnused")));
   $("varSearch").addEventListener("input", () => {

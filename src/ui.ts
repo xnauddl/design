@@ -8259,19 +8259,10 @@ function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement)
 function openExportPopup(returnFocus: HTMLElement): void {
   openPopupFrom('exportPopBody', t('export.title'), returnFocus);
 }
-function openMoreMenu(): void {
-  const btn = $('btnVarMore');
-  const r = btn.getBoundingClientRect();
-  openMenu(r.left, r.bottom + 2, [
-    // 항목은 하나다(S-4 SC-D60) — "안 쓰는 변수 찾기"는 머리 줄 단추(#btnVarUnused)로 나갔다.
-    { label: t('list.menuExport'), onSelect: () => openExportPopup(btn), focusElsewhere: true },
-  ], btn);
-}
 /* ---------- 리스너 ---------- */
 // 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
 $('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
-$('btnVarMore').addEventListener('click', openMoreMenu);
-// 탭 줄 [내보내기](DK-D12) — ⋯ 메뉴의 "코드로 내보내기…"와 같은 팝업.
+// 탭 줄 [내보내기](DK-D12) — 변수 탭 머리 줄 [⋯](항목이 내보내기 하나뿐이던 메뉴)를 대신한다.
 $('btnHeadExport').addEventListener('click', () => openExportPopup($('btnHeadExport')));
 // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료. 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
 $('btnVarUnused').addEventListener('click', () => openUnused($('btnVarUnused')));
