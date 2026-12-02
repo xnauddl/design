@@ -3972,7 +3972,7 @@
           return !!id2 && deletedIds.has(id2);
         })) continue;
         if (node.type === "TEXT" && RANGE_FIELDS.has(field)) {
-          const segs = node.getStyledTextSegments([field, "boundVariables"]);
+          const segs = node.getStyledTextSegments(["boundVariables"]);
           for (const seg of segs) {
             const id2 = aliasOf((_b = seg.boundVariables) == null ? void 0 : _b[field]);
             if (id2 && deletedIds.has(id2)) out.push({ kind: "range", field, start: seg.start, end: seg.end });
@@ -4441,7 +4441,7 @@
   // src/lib/errors.ts
   function explainError(raw) {
     const s = (raw || "").toLowerCase();
-    if (/font|loadfontasync|has not been loaded/.test(s))
+    if (/loadfontasync|unloaded font|has not been loaded|font[^.]*could not be loaded|failed to load font/.test(s))
       return { message: t("err.font"), action: t("err.fontAction"), retryable: true };
     if (/invalid scope|scope/.test(s))
       return { message: t("err.scope"), action: t("err.scopeAction"), retryable: true };

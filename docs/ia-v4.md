@@ -793,7 +793,7 @@
   |---|---|
   | 칠 · 선의 색(`fills` · `strokes`의 단색 페인트) | `setBoundVariableForPaint(paint, 'color', null)`이 돌려준 복사본으로 배열을 새로 만들어 다시 넣는다 |
   | 그림자 색(`effects`) | `setBoundVariableForEffect(effect, 'color', null)` 복사본으로 배열을 새로 넣는다 |
-  | 글자 구간 속성(fontSize · lineHeight · letterSpacing · fontFamily · fontWeight 등 — 값이 구간 배열) | 글꼴을 모두 불러온 뒤 `getStyledTextSegments([field, 'boundVariables'])`로 구간을 읽고, **삭제된 변수가 붙은 구간에만** `setRangeBoundVariable(start, end, field, null)` |
+  | 글자 구간 속성(fontSize · lineHeight · letterSpacing · fontFamily · fontWeight 등 — 값이 구간 배열) | `getStyledTextSegments(['boundVariables'])`로 연결이 바뀌는 곳마다 구간을 나눠 각 구간의 `boundVariables[field]`를 읽고(속성 이름을 넘기지 않는다 — 연결 이름 `fontFamily`는 구간 속성 이름 목록에 없어 Figma가 검증 오류를 낸다, B.63), 그 레이어의 글꼴을 모두 불러온 뒤 **삭제된 변수가 붙은 구간에만** `setRangeBoundVariable(start, end, field, null)` |
   | 글자 내용(`characters`) | 글꼴을 불러온 뒤 `setBoundVariable('characters', null)` |
   | 그 밖의 한 값 속성(간격 · 여백 · 반경 · 크기 · 선 두께 · 투명도 · `visible` 등) | `setBoundVariable(field, null)` |
 
@@ -4276,3 +4276,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 브랜드 팔레트 · 만들기 화면 · 카드 · 다크 · 텍스트 스타일 동작 그대로(기존 verify 통과로 확인)
 - [x] verify(지움 · 다시 씀 · 더함 — §4.11a "S-6c2" 검사) · 4검사 · `dist/`
 - [x] 실기 확인(만들기 화면 맨 아래 줄 없음 · 브랜드 팔레트 만들기 · 만들기 화면 실행 그대로 — 2026-12-02 사용자 실기 정상)
+
+### B.63 삭제된 변수 조회 — 글꼴 종류(fontFamily) 연결에서 멈춤 · "글꼴" 오안내 (2026-12-02 실기에서 발견 · 버그 수정, 화면 동작 · 문구는 명세 그대로)
+
+- 증상(실기): 글꼴 종류에 삭제된 변수가 붙은 글자 레이어가 기준 안에 있으면 쓰는 변수 조회(`SCAN_USAGE`)가 통째로 실패 — 선택 탭 카드 3(삭제된 변수 · [연결 풀기])이 그려지지 않고, error Toast "글꼴을 불러오지 못했어요."가 뜬다(원문: `getStyledTextSegments` 속성 검증 오류 · index 0). 같은 결과(`USAGE_RESULT`)를 쓰는 곳도 함께 빠진다(코드상) — [변수 보기]의 연결 변수 강조(탭만 바뀜) · 만들기 화면의 라이브러리 값 거르기 · 로컬 변수 0개 파일의 첫 화면("읽는 중"에 머묾) · 레이어 › 연결의 라이브러리 사용 여부 판정(로컬 변수 0개일 때 따로 보내는 조회) 실패 — 실패하면 라이브러리를 쓰지 않는 것으로 판정되고, 오류 Toast가 한 번 더 뜰 수 있다
+- 원인: `deletedBindings`(`src/lib/bind.ts`)가 연결 이름 `fontFamily`(`VariableBindableTextField`)를 `getStyledTextSegments`의 구간 속성 이름으로 넘김 — 구간 속성 쪽 이름은 `fontName`이라 `fontFamily`는 허용 목록에 없다. 오류 원문의 `fontSize` · `fontName` 글자 때문에 `explainError`의 `font` 판정이 글꼴 오류로 안내
+- [x] 플러그인: 구간을 `getStyledTextSegments(['boundVariables'])`로만 나누고 각 구간의 `boundVariables[연결 이름]`을 읽는다(연결 풀기 `unbindDeleted`도 같은 함수라 함께 고쳐짐)
+- [x] 문구 판정: `explainError`의 글꼴 판정을 실제 글꼴 불러오기 오류(`loadFontAsync` · `unloaded font` · `has not been loaded` · `font … could not be loaded` · `failed to load font` — "could not be loaded"는 font와 같은 문장일 때만)로 좁힘 — 그 밖의 오류는 원문 그대로(`errors.ts` 맨 끝 갈래 — §4.1b 결과 알림 표 10번 `explainError(…).message` · 툴팁 원문). 패턴의 영어 문장은 실기로 확인한 것이 아니다(`unloaded font … loadFontAsync`만 널리 알려진 형태 — 추정)
+- [x] 검사: 모의 Figma `getStyledTextSegments`가 실제처럼 속성 이름을 검증(허용 목록 = 실기 오류 원문) · fontFamily · fontWeight 구간 삭제 연결의 조회 · 세기 · 연결 풀기 · 검증 오류 원문은 "글꼴"로 바꾸지 않음 · 4검사 · `dist/`
+- [x] 실기 확인(같은 파일 · 같은 선택에서 "글꼴" Toast 없음 · 카드 3 "삭제된 변수 n곳" · [연결 풀기] 뒤 연결 풀림 — 2026-12-02 사용자 실기 정상)
