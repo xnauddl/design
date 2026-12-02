@@ -784,6 +784,149 @@ const unbound = (reqId, failed = 0) => ({ type: 'DELETED_UNBOUND', reqId, unboun
   check('B.64 ⓖ 응답 전 ← → 첫 화면에서 새 찾기(복귀 찾기는 기억을 지우지 않음) · 카드 1 읽는 중', (await sent(p, 'APPLY')).length === n0 + 2 && home.reqId !== back.reqId && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
   await p.close();
 }
+/** 상태 6(로컬 변수 0개) — 만들기 카드 · Text Style 2곳 · 카드 3 "삭제된 변수 3곳"까지. */
+async function b64Setup6(p, tokens = MC_TOKENS) {
+  await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, {}, { deleted: { count: 3, nodeIds: ['x'] } }));
+  await p.waitForTimeout(40);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap.reqId), candidates: [], bound: 0, counts: { 'no-match': { gap: 2 } } });
+  await recv(p, tsPrev((await sent(p, 'PREVIEW_TEXT_STYLES')).at(-1).reqId, B2_TS, { hasStyle: 1 }));
+  await cardAnswer(p, tokens);
+  await p.waitForTimeout(40);
+}
+const tsLine = async (p) => (await p.textContent('#selCards')).includes('Text Style 2곳');
+const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
+{
+  // ⓔ 만들기 카드는 B.64 밖 — 다른 탭에서 작업 뒤 돌아옴: EXTRACT 다시 없음 · Text Style 줄은 다시 찾는 동안 빠졌다 다시 나옴
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  check('B.64 ⓔ 준비 — 상태 6 만들기 카드 · Text Style 2곳 · 카드 3', (await p.textContent('#selCards')).includes('이 파일엔 아직 변수가 없어요') && (await tsLine(p)) && (await p.textContent('#selCards')).includes('삭제된 변수 3곳'), await p.textContent('#selCards'));
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(30);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  const nAp = (await sent(p, 'APPLY')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.64 ⓔ 돌아옴(enter) — 카드 1 찾기는 다시(APPLY 1) · 만들기 카드 EXTRACT는 다시 없음(지금 코드와 같음)', (await sent(p, 'APPLY')).length === nAp + 1 && (await sent(p, 'EXTRACT')).length === nEx);
+  check('B.64 ⓔ 다시 찾는 동안 상태 6 Text Style 줄 빠짐(R5-2)', !(await tsLine(p)), await p.textContent('#selCards'));
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap.reqId), candidates: [], bound: 0, counts: { 'no-match': { gap: 2 } } });
+  await recv(p, tsPrev((await sent(p, 'PREVIEW_TEXT_STYLES')).at(-1).reqId, B2_TS, { hasStyle: 1 }));
+  await p.waitForTimeout(40);
+  check('B.64 ⓔ 응답 뒤 Text Style 줄 다시 나옴', await tsLine(p), await p.textContent('#selCards'));
+  await p.close();
+}
+{
+  // ⓔ 최소화 중 작업 뒤 펼칠 때(다른 작업 없음) — 만들기 카드 EXTRACT 1개(지금 코드와 같음)
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(30);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  check('B.64 ⓔ 펼칠 때 — 만들기 카드 EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+{
+  // ⓕ 끝까지 읽지 않은 큰 기준 — 돌아와도 보내지 않고 상태 3(읽는 중으로 굳지 않음)
+  const p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 2), scanned: 505, ids: ['9:1'] });
+  await p.waitForTimeout(450);
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const su = (await sent(p, 'SCAN_USAGE')).at(-1);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, usageResult(su.reqId, { tx: { places: 2, layers: 1 } }, { deleted: { count: 4, nodeIds: ['x'] } }));
+  await recv(p, { ...preview(ap.reqId), cancelled: true });
+  await p.waitForTimeout(40);
+  check('B.64 ⓕ 준비 — 읽지 않은 큰 기준 · 4′ · 카드 3', (await card1(p)).includes('읽기를 취소했어요') && (await p.textContent('#selCards')).includes('삭제된 변수 4곳'), await p.textContent('#selCards'));
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await recv(p, { type: 'DELETED_UNBOUND', reqId: ub.reqId, unbound: 4, failed: 0, failReasons: {} });
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.64 ⓕ 읽지 않은 큰 기준 — 돌아와도 찾기 없음 · 상태 3 "선택이 커서" · 읽는 중 아님', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('선택이 커서') && !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.close();
+}
+{
+  // ⓕ 끝까지 읽은 큰 기준 — 돌아오면 300개 규칙 없이 다시 찾음
+  const p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 2), scanned: 505, ids: ['9:1'] });
+  await p.waitForTimeout(450);
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const su = (await sent(p, 'SCAN_USAGE')).at(-1);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap.reqId), counts: { 'deleted-var': { color: 3 } } });
+  await recv(p, tsPrev(ap.reqId));
+  await recv(p, usageResult(su.reqId, { tx: { places: 2, layers: 1 } }, { deleted: { count: 3, nodeIds: ['x'] } }));
+  await p.waitForTimeout(40);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.64 ⓕ 끝까지 읽은 큰 기준 — 돌아오면 규칙 없이 새 찾기 · 카드 1 읽는 중', (await sent(p, 'APPLY')).length === nAp + 1 && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.close();
+}
+{
+  // ⓖ′ 상태 6에서 기억 + 미룸(다른 작업 = 내보내기) 동안 할 일 줄 첫 칸 [{t}곳 연결]을 정하지 않음 → 응답 뒤 정함
+  // (고른 토큰 0개 — 할 일 줄 첫 칸이 [{t}곳 연결]인 모습, 20 (c)와 같은 준비)
+  const p = await open(560, 'select');
+  await b64Setup6(p, [{ name: 'font-size/16', category: 'fontSize', value: 16, sources: ['fontSize'], count: 2 }]);
+  check('B.64 ⓖ′ 준비 — 할 일 줄 [2곳 연결]', await todoLink(p), await p.textContent('#selCards'));
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(60);
+  await p.evaluate(() => document.getElementById('btnVarMore').click());
+  await p.click('.ctx-menu button >> text=코드로 내보내기…');
+  await p.waitForTimeout(40);
+  await p.click('#btnExport');
+  const nExp = (await sent(p, 'EXPORT')).length;
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.64 ⓖ′ 내보내기 진행 중 돌아옴 — 찾기 미룸 · 할 일 줄 [2곳 연결] 정하지 않음 · Text Style 줄 빠짐', nExp >= 1 && (await sent(p, 'APPLY')).length === nAp && !(await todoLink(p)) && !(await tsLine(p)), await p.textContent('#selCards'));
+  await recv(p, { type: 'EXPORT_RESULT', format: 'css', content: ':root{}', clashes: [], globalDupes: [] });
+  await p.waitForTimeout(40);
+  check('B.64 ⓖ′ 내보내기 끝 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap.reqId), candidates: [], bound: 0, counts: { 'no-match': { gap: 2 } } });
+  await recv(p, tsPrev((await sent(p, 'PREVIEW_TEXT_STYLES')).at(-1).reqId, B2_TS, { hasStyle: 1 }));
+  await p.waitForTimeout(40);
+  check('B.64 ⓖ′ 응답 뒤 할 일 줄 [2곳 연결] · Text Style 줄 다시', (await todoLink(p)) && (await tsLine(p)), await p.textContent('#selCards'));
+  await p.close();
+}
 {
   // 상태 5 — 로컬 변수 0개 + 라이브러리만: 카드 2(라이브러리 1)에 버튼 없음 · 변수 탭은 빈 화면 · 사이드바 없음(B.15)
   const p = await open(560, 'select');
