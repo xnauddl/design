@@ -328,14 +328,10 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.focus('#varSearch');
   await p.keyboard.press('Escape');
   check('9 Esc로 검색 지움', (await p.inputValue('#varSearch')) === '' && (await p.$('.vf-n[data-id="sp8"]')) !== null);
-  // ⋯ — 내보내기 하나(S-4 SC-D60 — 안 쓰는 변수 찾기는 머리 줄 단추로. S-1a + V-F1 — 색 격자 · 모두 펼치기 / 접기 없음)
-  await p.click('#btnVarMore');
-  const more = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent));
-  check('9 ⋯ 메뉴 1개(코드로 내보내기…) — 안 쓰는 변수 찾기… 없음(S-4) · 색 격자 · 모두 펼치기 · 모두 접기 없음(V-F1)', more.length === 1 && more[0] === '코드로 내보내기…', more.join('|'));
-  check('9 ⋯ 메뉴 — "준비 현황"으로 시작하는 항목 · "이름 다시 짓기" 항목 없음 · #readinessPop · #btnTsRename 없음', more.every((m) => !m.startsWith('준비 현황') && !m.includes('이름 다시 짓기')) && (await p.$('#readinessPop')) === null && (await p.$('#btnTsRename')) === null, more.join('|'));
-  await p.keyboard.press('Escape');
+  // DK-D12 — 변수 탭 [⋯] 없음(항목이 내보내기 하나였음 — 탭 줄 [내보내기]가 맡음) · 옛 준비 현황 · 이름 다시 짓기 없음
+  check('9 DK-D12 변수 탭 [⋯](#btnVarMore) 없음 · #readinessPop · #btnTsRename 없음', (await p.$('#btnVarMore')) === null && (await p.$('#readinessPop')) === null && (await p.$('#btnTsRename')) === null);
   // V-F2 — 머리 줄 [＋] 없음(VF-D18) · 하단 [＋ 변수 만들기](VF-D9 · VF-D17)
-  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [안 쓰는 변수 찾기] · [⋯] 둘(S-4)', (await p.$('#btnAddVar')) === null && JSON.stringify(await p.$$eval('#listHead .lh-row > button', (e) => e.map((x) => x.id))) === JSON.stringify(['btnVarUnused', 'btnVarMore']));
+  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [안 쓰는 변수 찾기] 하나(S-4 · DK-D12 [⋯] 없앰)', (await p.$('#btnAddVar')) === null && JSON.stringify(await p.$$eval('#listHead .lh-row > button', (e) => e.map((x) => x.id))) === JSON.stringify(['btnVarUnused']));
   const cf = await p.evaluate(() => {
     const f = document.getElementById('varCreateFoot').getBoundingClientRect();
     const side = document.getElementById('varSide').getBoundingClientRect();
@@ -904,8 +900,7 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
   const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
   await p.click('#tabbtn-variables');
   await p.waitForTimeout(60);
-  await p.evaluate(() => document.getElementById('btnVarMore').click());
-  await p.click('.ctx-menu button >> text=코드로 내보내기…');
+  await p.click('#btnHeadExport'); // DK-D12 — 탭 줄 [내보내기]
   await p.waitForTimeout(40);
   await p.click('#btnExport');
   const nExp = (await sent(p, 'EXPORT')).length;
@@ -962,7 +957,7 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
 for (const w of [560]) {
   const p = await open(w);
   const r = await p.evaluate(() => ({ h: Math.round(document.querySelector('.tabs').getBoundingClientRect().height), hs: document.documentElement.scrollWidth > document.documentElement.clientWidth }));
-  check(`9 ${w}px 탭 바 한 줄(띠 44 — S3-D20)·가로 스크롤 없음`, r.h <= 44 && !r.hs, `높이 ${r.h}px`);
+  check(`9 ${w}px 탭 바 한 줄(띠 47 — DK-D12)·가로 스크롤 없음`, r.h <= 47 && !r.hs, `높이 ${r.h}px`);
   await p.close();
 }
 
@@ -1102,7 +1097,7 @@ const reenter = (p) => p.evaluate(() => {
   // 24×24
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnUiSize', 'btnVarUnused', 'btnVarMore'].map((id) => {
+  const small = await p.evaluate(() => ['btnMinimize', 'btnSettings', 'btnUiSize', 'btnVarUnused', 'btnHeadExport'].map((id) => {
     const el = document.getElementById(id);
     const r = el.getBoundingClientRect();
     return { id, w: Math.round(r.width), h: Math.round(r.height), shown: el.offsetParent !== null };
@@ -1117,7 +1112,7 @@ const reenter = (p) => p.evaluate(() => {
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   await p.waitForTimeout(60);
   const order = await p.$$eval('#tabBar > button', (e) => e.map((x) => x.id));
-  check('V-F2 탭 줄 차례 [확대] · [⚙] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기' && (await p.getAttribute('#btnUiSize', 'title')) === '창 크게 보기', JSON.stringify(order));
+  check('V-F2 · DK-D12 탭 줄 차례 [확대] · [설정] · [내보내기] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnHeadExport', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기' && (await p.getAttribute('#btnUiSize', 'title')) === '창 크게 보기', JSON.stringify(order));
   check('V-F2 작은 창 사이드바 144', (await p.$eval('#varSide', (e) => Math.round(e.getBoundingClientRect().width))) === 144);
   await p.click('#btnUiSize');
   await p.setViewportSize({ width: 880, height: 720 }); // 플러그인이 창을 키운 것처럼
@@ -1342,12 +1337,12 @@ const reenter = (p) => p.evaluate(() => {
   check('B2 줄 옅은 칸 — 종류 표시(● · #) 없음(종류는 왼쪽 동그라미 · 표시 — TR-D3)', (await p.$$eval('#bindTree .tr-row .vchip .bv-mark', (e) => e.length)) === 0 && (await p.$$eval('#bindTree .tr-row .vchip .al', (e) => e.length > 0 && e.every((a) => !/[●#T] /.test(a.textContent.replace(/^→ /, ''))))));
   check('B2 목록 treegrid · 접근성 이름 · 머리 줄 = 이름 · 개수 · 스위치만(미리보기 없음)', (await p.getAttribute('#bindTree', 'role')) === 'treegrid' && (await p.getAttribute('#bindTree', 'aria-label')) === '연결할 변수' && (await p.$$eval('#bindTree .tr-head', (e) => e.every((h) => !h.querySelector('.bv-chip, .vchip') && !!h.querySelector('.bv-switch')))));
   // 스위치 — 줄 단위
-  check('TR-D1 트리 머리 줄 — 띠 없음(배경 투명 · .tr-group 없음) · 위 1px 선(첫 머리 0) · 이름 12px 600 --text-2', (await p.$$eval('#bindTree .tr-head', (e) => e.length > 1 && e.every((h, i) => { const cs = getComputedStyle(h); const n = getComputedStyle(h.querySelector('.tr-name')); return !h.classList.contains('tr-group') && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.borderTopWidth === (i === 0 ? '0px' : '1px') && n.fontSize === '12px' && n.fontWeight === '600' && n.color === 'rgb(85, 85, 85)'; }))));
+  check('TR-D1 트리 머리 줄 — 띠 없음(배경 투명 · .tr-group 없음) · 위 1px 선(첫 머리 0) · 이름 12px 700(DK-D4) --text-2', (await p.$$eval('#bindTree .tr-head', (e) => e.length > 1 && e.every((h, i) => { const cs = getComputedStyle(h); const n = getComputedStyle(h.querySelector('.tr-name')); return !h.classList.contains('tr-group') && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.borderTopWidth === (i === 0 ? '0px' : '1px') && n.fontSize === '12px' && n.fontWeight === '700' && n.color === 'rgb(179, 179, 179)'; }))));
   await p.hover('#bindTree .tr-row >> nth=0');
   const trHover = await p.$eval('#bindTree .tr-row', (e) => getComputedStyle(e).backgroundColor);
   await p.hover('#bindTree .tr-head >> nth=0');
   const headHover = await p.$eval('#bindTree .tr-head', (e) => getComputedStyle(e).backgroundColor);
-  check('B.12 마우스 올림 띠 — 트리 줄은 --surface-hover · 머리 줄은 그대로(투명 — TR-D1)', trHover === 'rgb(245, 245, 245)' && headHover === 'rgba(0, 0, 0, 0)', `${trHover} / ${headHover}`);
+  check('B.12 마우스 올림 띠 — 트리 줄은 --surface-hover · 머리 줄은 그대로(투명 — TR-D1)', trHover === 'rgb(56, 56, 56)' && headHover === 'rgba(0, 0, 0, 0)', `${trHover} / ${headHover}`);
   await p.mouse.move(0, 0);
   await p.click('#bindTree .tr-row >> nth=1 >> .bv-switch'); // 반경 줄
   check('B2 반경 줄만 끔 → 간격 줄은 켠 채 · [6곳 연결]', JSON.stringify((await bindList(p)).filter(Array.isArray).map((x) => x[2])) === JSON.stringify([true, false, true, true, true]) && (await named(p, '#btnApplyConfirm', '6곳 연결')));
@@ -2022,7 +2017,7 @@ async function saveAndGet(p) {
   check('16 N 배지 툴팁 "color/gray/0을 가리켜요"(TR-P12 — 칩에는 없음) · 배지는 칩 바로 뒤(TR-D9)', inv?.tip === 'color/gray/0을 가리켜요' && inv.chipTip === null && inv.after, JSON.stringify(inv));
   check('16 이미 있는 역할 줄은 "N" 없음', chips.find((x) => x.name === 'spacing/8')?.badge === undefined);
   const badgeStyle = await p.$eval('#bindTree .bv-new', (e) => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.color, cs.borderTopWidth, cs.fontWeight]; });
-  check('16 "N" 배지 — 채운 바탕(#111111) · 흰 글자 · 테두리 없음 · 700(DS-2 Badge text-caption)', JSON.stringify(badgeStyle) === JSON.stringify(['rgb(17, 17, 17)', 'rgb(255, 255, 255)', '0px', '700']), JSON.stringify(badgeStyle));
+  check('16 "N" 배지 — 채운 바탕 color-primary(#0C8CE9 — DK-D10) · 흰 글자 · 테두리 없음 · 700(DS-2 Badge text-caption)', JSON.stringify(badgeStyle) === JSON.stringify(['rgb(12, 140, 233)', 'rgb(255, 255, 255)', '0px', '700']), JSON.stringify(badgeStyle));
   await p.click('#btnApplyConfirm');
   const items = (await sent(p, 'APPLY_SELECTED')).at(-1).items;
   check('16 연결 요청 — 새 역할 정보만(바꾸기 · 풀기 없음)', items.some((i) => i.newRole?.name === 'color/text/inverse') && items.every((i) => !('fromVariableId' in i) && !('unbind' in i)), JSON.stringify(items));
@@ -2320,7 +2315,7 @@ async function saveAndGet(p) {
   ] });
   await p.waitForTimeout(30);
   const rows = await p.$$eval('#renameTree .tr', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-  check('TR-D1 이름 정리 트리 머리 줄 — 띠 없음 · 이름 12px 600 --text-2(맥락 머리 따로 회색 없음 — .muted 없음)', await p.$$eval('#renameTree .tr-head', (e) => e.length > 0 && e.every((h) => !h.classList.contains('tr-group') && getComputedStyle(h).backgroundColor === 'rgba(0, 0, 0, 0)' && !h.querySelector('.tr-name.muted') && getComputedStyle(h.querySelector('.tr-name')).fontWeight === '600' && getComputedStyle(h.querySelector('.tr-name')).color === 'rgb(85, 85, 85)')));
+  check('TR-D1 이름 정리 트리 머리 줄 — 띠 없음 · 이름 12px 700(DK-D4) --text-2(맥락 머리 따로 회색 없음 — .muted 없음)', await p.$$eval('#renameTree .tr-head', (e) => e.length > 0 && e.every((h) => !h.classList.contains('tr-group') && getComputedStyle(h).backgroundColor === 'rgba(0, 0, 0, 0)' && !h.querySelector('.tr-name.muted') && getComputedStyle(h.querySelector('.tr-name')).fontWeight === '700' && getComputedStyle(h.querySelector('.tr-name')).color === 'rgb(179, 179, 179)')));
   check('18 소속 트리 — 그대로 조상 머리 "Product card 2개" · 바꿀 줄 · 보존 줄 숨김', rows.length === 3 && rows[0].includes('Product card') && rows[0].includes('2개') && rows[1].includes('Frame 12') && rows[1].includes('card-header') && !rows.some((x) => x.includes('Title')), JSON.stringify(rows));
   check('18 머리 오른쪽 "Product card · 바꿀 이름 2개" · [2개 이름 바꾸기]', (await p.textContent('#subRight')) === 'Product card · 바꿀 이름 2개' && (await p.textContent('#btnRename')) === '2개 이름 바꾸기');
   await p.click('#renameTree [data-tkey="a1"] .bv-switch');
@@ -2618,8 +2613,7 @@ const primaries = (p) => p.evaluate(() => document.querySelectorAll('#selCards b
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await p.click('#btnVarMore');
-  await p.click('.ctx-menu button:has-text("코드로 내보내기")');
+  await p.click('#btnHeadExport'); // DK-D12
   await p.waitForTimeout(60);
   await recv(p, { type: 'ERROR', message: '내보내지 못했어요', op: 'EXPORT' });
   await p.waitForTimeout(40);
@@ -2666,7 +2660,7 @@ const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector('
   check('24 미리보기 카드 — "외 1개 — 만들기 화면에서 모두 보고 골라요" · 카드 본문 버튼 0 · [모두 만들기] · [외 보기] · 🔒 줄 없음', (await p.textContent('.mk-more')) === '외 1개 — 만들기 화면에서 모두 보고 골라요' && (await p.$$('#selCards .sel-card.mk .sel-body button')).length === 0 && (await p.$('[data-k="mkAll"]')) === null && (await p.$('[data-k="mkMore"]')) === null && (await p.$('.mk-lock')) === null);
   check('24 할 일 [변수 만들기]가 주(보여 줄 토큰 ≥ 1 — §4.1b 표) · 할 일 줄은 만들기 카드(맨 위 카드) 안', (await p.$eval('#btnGoMake', (b) => b.classList.contains('primary'))) && (await p.$eval('#selTools', (e) => !!e.closest('.sel-card.mk.top'))));
   const rowStyle = await p.$eval('.mk-row', (e) => { const s = getComputedStyle(e); return { b: s.borderTopWidth + s.borderLeftWidth + s.borderRightWidth, r: s.borderTopLeftRadius, bg: s.backgroundColor, bb: s.borderBottomWidth }; });
-  check('24 카드 안 카드 없음 — 값 줄은 아래 구분선만(테두리 · 둥근 모서리 · 행 배경 0)', rowStyle.b === '0px0px0px' && rowStyle.r === '0px' && (rowStyle.bg === 'rgba(0, 0, 0, 0)' || rowStyle.bg === 'transparent') && rowStyle.bb === '1px', JSON.stringify(rowStyle));
+  check('24 카드 안 카드 없음 — 값 줄은 구분선도 없음(DK-S4)(테두리 · 둥근 모서리 · 행 배경 0)', rowStyle.b === '0px0px0px' && rowStyle.r === '0px' && (rowStyle.bg === 'rgba(0, 0, 0, 0)' || rowStyle.bg === 'transparent') && rowStyle.bb === '0px', JSON.stringify(rowStyle));
   const bad = await nestedCards(p);
   check('24 카드 안 카드 0 — 만들기 카드', bad.length === 0, bad.join(' · '));
   if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'dk-select-home.png') }); // DK-UI 시안 대조(Figma 174:8452)
@@ -2903,8 +2897,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.click('#btnSettings');
   await p.click('#tabbtn-variables');
   await p.waitForTimeout(200);
-  await p.click('#btnVarMore');
-  await p.click('.ctx-menu button >> text=코드로 내보내기…');
+  await p.click('#btnHeadExport'); // DK-D12
   await p.waitForTimeout(40);
   check('25 내보내기 팝업 — 주 버튼은 [내보내기] 하나([닫기]는 보조)', JSON.stringify(await shownPrimaries(p, '.modal')) === '["btnExport"]', JSON.stringify(await shownPrimaries(p, '.modal')));
   await p.click('#btnExport');
@@ -2913,8 +2906,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   check('25 내보내기 오류 → 팝업의 주 버튼은 [다시 시도] 하나', JSON.stringify(await shownPrimaries(p, '.modal')) === '["retry"]', JSON.stringify(await shownPrimaries(p, '.modal')));
   await p.click('.modal .m-foot button');
   await p.waitForTimeout(30);
-  await p.click('#btnVarMore');
-  await p.click('.ctx-menu button >> text=코드로 내보내기…');
+  await p.click('#btnHeadExport'); // DK-D12
   await p.waitForTimeout(40);
   check('25 닫았다 다시 열면 상자 없음 · [내보내기] 주 버튼', (await p.$$('.modal .ux.danger')).length === 0 && JSON.stringify(await shownPrimaries(p, '.modal')) === '["btnExport"]', JSON.stringify(await shownPrimaries(p, '.modal')));
   await p.close();
@@ -3080,7 +3072,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const lk = () => p.evaluate(() => { const b = document.getElementById('btnLicenseLink'); const r = b.getBoundingClientRect(); return { text: b.textContent, title: b.title, dis: b.getAttribute('aria-disabled'), shown: r.width > 0 && r.height > 0 && getComputedStyle(document.getElementById('licenseLinkRow')).display !== 'none' }; });
   const f = await lk();
   const col = await p.evaluate(() => { const cs = getComputedStyle(document.getElementById('btnLicenseLink')); return { c: cs.color, b: cs.backgroundColor }; });
-  check('26 잠긴 주 버튼 모양(B.23) — 글자 --muted · 바탕 --surface-2', col.c === 'rgb(153, 153, 153)' && col.b === 'rgb(245, 245, 245)', JSON.stringify(col));
+  check('26 잠긴 주 버튼 모양(B.23) — 글자 --muted · 바탕 color-disabled-bg(DK-D6)', col.c === 'rgb(137, 137, 137)' && col.b === 'rgb(57, 67, 96)', JSON.stringify(col));
   check('26 무료 · 자리표시자 → [유료 구매하기 ↗] 보임 · 잠김 · 툴팁 꼬리', f.shown && f.text === '유료 구매하기 ↗' && f.dis === 'true' && f.title === '결제 페이지를 열어요 — 구독 관리 페이지는 아직 준비 중이에요', JSON.stringify(f));
   await p.evaluate(() => { window.__sent.length = 0; });
   await p.click('#btnLicenseLink', { force: true });
@@ -3104,31 +3096,23 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   const head = await p.evaluate(() => {
     const u = document.getElementById('btnVarUnused');
-    const m = document.getElementById('btnVarMore');
+    const m = document.getElementById('btnHeadExport'); // 같은 모양 비교 대상 — DK-D12 뒤 [⋯] 대신 탭 줄 아이콘 단추(크기만 다름은 아래에서 보지 않음)
     const r = u.getBoundingClientRect();
     const cls = (e) => [...e.classList].sort().join(' ');
     return {
       order: [...document.querySelectorAll('#listHead .lh-row > *')].map((e) => e.id),
-      sameClass: cls(u) === cls(m), title: u.title, label: u.getAttribute('aria-label'), text: u.textContent.trim(),
+      sameClass: ['ds-btn', 'ds-icbtn', 'ds-btn--ghost', 'ds-btn--sm'].every((c) => u.classList.contains(c) && m.classList.contains(c)), title: u.title, label: u.getAttribute('aria-label'), text: u.textContent.trim(),
       svg: u.querySelectorAll('svg').length, w: Math.round(r.width), h: Math.round(r.height), next: u.nextElementSibling?.id,
     };
   });
-  check('S-4 머리 줄 — 검색 · [안 쓰는 변수 찾기] · [⋯] 순서 · 새 단추는 [⋯] 바로 앞', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnVarUnused', 'btnVarMore']) && head.next === 'btnVarMore', JSON.stringify(head));
-  check('S-4 새 단추 — [⋯]와 같은 아이콘 단추 클래스 · 글자 없음 · 아이콘 하나 · 24×24 이상 · 툴팁 · 접근성 이름 "안 쓰는 변수 찾기"', head.sameClass && head.text === '' && head.svg === 1 && head.w >= 24 && head.h >= 24 && head.title === '안 쓰는 변수 찾기' && head.label === '안 쓰는 변수 찾기', JSON.stringify(head));
+  check('S-4 머리 줄 — 검색 · [안 쓰는 변수 찾기] 순서 · 그 뒤 없음(DK-D12 [⋯] 없앰)', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnVarUnused']) && head.next === undefined, JSON.stringify(head));
+  check('S-4 새 단추 — 아이콘 단추 클래스(ds-btn ds-icbtn ghost sm) · 글자 없음 · 아이콘 하나 · 24×24 이상 · 툴팁 · 접근성 이름 "안 쓰는 변수 찾기"', head.sameClass && head.text === '' && head.svg === 1 && head.w >= 24 && head.h >= 24 && head.title === '안 쓰는 변수 찾기' && head.label === '안 쓰는 변수 찾기', JSON.stringify(head));
   await shot('s4-head.png');
-  // 포커스 순서 — 검색 → [안 쓰는 변수 찾기] → [⋯](검색어가 없어 [✕]는 숨음)
+  // 포커스 순서 — 검색 → [안 쓰는 변수 찾기](검색어가 없어 [✕]는 숨음 · DK-D12 뒤 [⋯] 없음)
   await p.focus('#varSearch');
   await p.keyboard.press('Tab');
   const f1 = await p.evaluate(() => document.activeElement?.id);
-  await p.keyboard.press('Tab');
-  const f2 = await p.evaluate(() => document.activeElement?.id);
-  check('S-4 포커스 순서 — 검색 → [안 쓰는 변수 찾기] → [⋯]', f1 === 'btnVarUnused' && f2 === 'btnVarMore', `${f1} ${f2}`);
-  // [⋯] 메뉴 — 항목 하나
-  await p.click('#btnVarMore');
-  const items = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent));
-  check('S-4 [⋯] 메뉴 — "코드로 내보내기…" 하나', JSON.stringify(items) === JSON.stringify(['코드로 내보내기…']), items.join('|'));
-  await shot('s4-menu.png');
-  await p.keyboard.press('Escape');
+  check('S-4 포커스 순서 — 검색 → [안 쓰는 변수 찾기]', f1 === 'btnVarUnused', f1);
   // 누름 → 팝업 · 닫으면 포커스는 그 단추로
   await p.click('#btnVarUnused');
   await p.waitForTimeout(40);
@@ -3212,7 +3196,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.waitForTimeout(40);
   check('27 결과 — 제목은 그린 줄 수(표에 없는 id 뺌) · 요약 · 주의 띠(주황)', (await p.textContent('.modal h3')) === '안 쓰는 변수 2개' && (await p.textContent('.modal .unused-sum')).includes('8,240') && (await p.textContent('.modal .banner.caution')) === '다른 파일에서 쓰는 변수는 확인하지 못해요', await p.textContent('.modal h3'));
   check('27 트리 — 머리 띠 · 처음 모두 끔', (await p.$$eval('.modal .unused-tree .tr-head', (e) => e.length)) === 1 && (await p.$$eval('.modal .unused-tree .tr-row .bv-switch', (e) => e.every((x) => x.getAttribute('aria-checked') === 'false'))));
-  check('27 안 쓰는 변수 트리는 지금 모양 그대로(TR-D12) — .vlike 없음 · 머리 띠(.tr-group · --surface-2) · ▼/▶', await p.$$eval('.modal .unused-tree', (e) => e.length === 1 && !e[0].classList.contains('vlike') && [...e[0].querySelectorAll('.tr-head')].every((h) => h.classList.contains('tr-group') && getComputedStyle(h).backgroundColor === 'rgb(245, 245, 245)' && /[▼▶]/.test(h.querySelector('.tr-car').textContent))));
+  check('27 안 쓰는 변수 트리는 지금 모양 그대로(TR-D12) — .vlike 없음 · 머리 띠(.tr-group · --surface-2) · ▼/▶', await p.$$eval('.modal .unused-tree', (e) => e.length === 1 && !e[0].classList.contains('vlike') && [...e[0].querySelectorAll('.tr-head')].every((h) => h.classList.contains('tr-group') && getComputedStyle(h).backgroundColor === 'rgb(56, 56, 56)' && /[▼▶]/.test(h.querySelector('.tr-car').textContent))));
   check('27 chain 태그', (await p.$$eval('.modal .unused-tree .tr-tag', (e) => e.map((x) => x.textContent))).includes('안 쓰는 변수만 가리킴'));
   check('27 k = 0 → [선택한 0개 지우기] aria-disabled', (await p.getAttribute('.modal [data-unused="delete"]', 'aria-disabled')) === 'true');
   await p.click('.modal .unused-tree .tr-row .bv-switch');
@@ -3399,7 +3383,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     const rows = await p.$$eval('#makeTree .tr-row', (e) => e.map((r) => ({ k: r.dataset.tkey, dec: r.classList.contains('ts-decimal'), sw: !!r.querySelector('.bv-switch'), txt: r.textContent, aria: r.getAttribute('aria-label'), col: getComputedStyle(r.querySelector('.ts-aa')).color })));
     check('28f Text Style 탭 줄 2개 — 26.67 흐린 줄이 크기 순서 제자리(먼저) · 스위치 없음 · 오른쪽 글',
       rows.length === 2 && rows[0].dec && !rows[0].sw && rows[0].txt.includes('글자 크기가 소수라 만들지 않아요') && rows[0].txt.includes('26.67') && rows[0].txt.includes('4곳') && !rows[0].txt.includes('Layer') && !rows[1].dec && rows[1].sw, JSON.stringify(rows));
-    check('28f 흐린 줄 — Aa · 글 --muted · 접근성 이름 = 값 요약 + 사유', rows[0].col === 'rgb(153, 153, 153)' && rows[0].aria === 'Inter · 26.67 / 36px / 0 · SemiBold · 글자 크기가 소수라 만들지 않아요', JSON.stringify(rows[0]));
+    check('28f 흐린 줄 — Aa · 글 --muted · 접근성 이름 = 값 요약 + 사유', rows[0].col === 'rgb(137, 137, 137)' && rows[0].aria === 'Inter · 26.67 / 36px / 0 · SemiBold · 글자 크기가 소수라 만들지 않아요', JSON.stringify(rows[0]));
     check('28f 처음엔 스타일 꺼짐 — 만들 수에 스타일 없음(B.32)', !(await p.textContent('#makeCount')).includes('스타일'), await p.textContent('#makeCount'));
     await p.click('#makeAllOn');
     await p.waitForTimeout(20);
@@ -3973,9 +3957,9 @@ async function backHome30(p, libs) {
   check('9v 알약 · 격자 없음(VF-D5)', (await p.$('.vp-line')) === null && (await p.$('.vp-item')) === null);
   // 사이드바(VF-D3)
   const side = await p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => { const s = getComputedStyle(x); const b = getComputedStyle(x.querySelector('.vs-badge')); return { cur: x.classList.contains('cur'), h: Math.round(x.getBoundingClientRect().height), fs: s.fontSize, fw: s.fontWeight, badgeFs: b.fontSize, badgeBg: b.backgroundColor }; }));
-  check('9v 사이드바 컬렉션 줄 — 28 · 12px · 고른 컬렉션 굵게 · 배지 #111111(10px)', side.every((x) => x.h === 28 && x.fs === '12px' && x.badgeFs === '10px') && side.filter((x) => x.cur).every((x) => Number(x.fw) >= 600 && x.badgeBg === 'rgb(17, 17, 17)'), JSON.stringify(side));
+  check('9v 사이드바 컬렉션 줄 — 28 · 12px · 고른 컬렉션 굵게 · 배지 nav-selected-badge-bg #0C8CE9(10px)', side.every((x) => x.h === 28 && x.fs === '12px' && x.badgeFs === '10px') && side.filter((x) => x.cur).every((x) => Number(x.fw) >= 600 && x.badgeBg === 'rgb(12, 140, 233)'), JSON.stringify(side));
   const selRow = await p.$eval('#varSide [aria-selected="true"]', (x) => ({ bg: getComputedStyle(x).backgroundColor, key: x.dataset.key }));
-  check('9v 사이드바 고른 줄("모든 변수") 배경 #ECECEC', selRow.key === 'side:all:g' && selRow.bg === 'rgb(236, 236, 236)', JSON.stringify(selRow));
+  check('9v 사이드바 고른 줄("모든 변수") 배경 surface-selected #404040', selRow.key === 'side:all:g' && selRow.bg === 'rgb(64, 64, 64)', JSON.stringify(selRow));
   // 11px 아래 글자 0(배지 10px만) · 560 가로 스크롤 0
   const small = await p.evaluate(() => {
     const bad = [];
@@ -4129,7 +4113,7 @@ async function backHome30(p, libs) {
   const p = await open(560, 'select');
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await recv(p, { ...sel(1, 0), ids: ['h1'], firstName: 'Flightin website — 홈 화면 · 로그인 상태 · 결제 단계 3 / 모바일 시안 / 아주 긴 이름' });
+  await recv(p, { ...sel(1, 0), ids: ['h1'], firstName: 'Flightin website — 홈 화면 · 로그인 상태 · 결제 단계 3 / 모바일 시안 / 아주 긴 이름 — 두 번째 줄로 넘칠 만큼 더 긴 레이어 이름' });
   await p.waitForTimeout(450);
   await recv(p, { ...sel(1, 0), ids: ['h2'], firstName: 'Footer', selfSelect: true });
   await p.waitForTimeout(60);
@@ -4457,7 +4441,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   const R = Object.fromEntries(g.rows.map((x) => [x.k, x]));
   const rows = g.rows.filter((x) => !x.head); const heads = g.rows.filter((x) => x.head);
   check('32 연결 트리 .vlike · 줄 · 머리 높이 32 · 아래 테두리 0 · 배경 투명(마우스 올림 아님)', g.vlike && g.rows.every((x) => x.h === 32 && x.bb === '0px' && x.bg === 'rgba(0, 0, 0, 0)'), JSON.stringify(g.rows.map((x) => [x.k, x.h, x.bb, x.bg])));
-  check('32 머리 — 위 1px 선(첫 머리 0) · 이름 12px 600 --text-2 · ▾/▸ · 이름 x 22(▾ 칸 8)', heads.every((x, i) => x.bt === (i === 0 ? '0px' : '1px') && x.nmFs === '12px' && x.nmFw === '600' && x.nmC === g.text2 && x.carX === 8 && x.nmX === 22) && R['kind:gap'].car === '▾' && R['kind:radius'].car === '▸', JSON.stringify(heads.map((x) => [x.k, x.bt, x.nmFs, x.nmFw, x.nmC, x.car, x.carX, x.nmX])));
+  check('32 머리 — 위 1px 선(첫 머리 0) · 이름 12px 700(DK-D4) --text-2 · ▾/▸ · 이름 x 22(▾ 칸 8)', heads.every((x, i) => x.bt === (i === 0 ? '0px' : '1px') && x.nmFs === '12px' && x.nmFw === '700' && x.nmC === g.text2 && x.carX === 8 && x.nmX === 22) && R['kind:gap'].car === '▾' && R['kind:radius'].car === '▸', JSON.stringify(heads.map((x) => [x.k, x.bt, x.nmFs, x.nmFw, x.nmC, x.car, x.carX, x.nmX])));
   const swRs = [...new Set(g.rows.map((x) => x.swR).filter((x) => x != null))];
   check('32 머리 스위치 x = 줄 스위치 x(오른쪽 여백 8 — 줄 끝)', swRs.length === 1 && swRs[0] === g.w - 8, JSON.stringify([swRs, g.w]));
   const gapRows = g.rows.slice(g.rows.findIndex((x) => x.k === 'kind:gap') + 1, g.rows.findIndex((x) => x.k === 'kind:radius'));
@@ -4478,7 +4462,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('32 종류 표시 — FLOAT hash 아이콘 · STRING "Aa" · BOOLEAN "✓" · COLOR 동그라미 16 · 테두리 1px --swatch-line', byName('spacing/card/inset')?.ld.t === '#svg' && byName('opacity/label')?.ld.t === 'Aa' && byName('flag/visible')?.ld.t === '✓' && bd.ld.sw && bd.ld.w === 16 && bd.ld.bw === '1px' && bd.ld.bc === g.line && bd.ld.x === 16, JSON.stringify(typeRows.map((x) => [x.al, x.ld])));
   check('32 투명 색 동그라미 — 바둑판(.ck — TR-P4)', R['trn|color'].ld.ck === true);
   const off = R['cg|gap'];
-  check('32 끈 줄 — 옅은 칸 · 왼쪽 글 --text-2 · 짙은 칸 배경 --surface-2 · 글 --text-2 · opacity 1(TR-D6)', off.off && off.alC === g.text2 && off.ltC === g.text2 && off.vlBg === 'rgb(245, 245, 245)' && off.vlC === g.text2 && off.ld.o === '1', JSON.stringify(off));
+  check('32 끈 줄 — 옅은 칸 · 왼쪽 글 --text-2 · 짙은 칸 배경 --surface-2 · 글 --text-2 · opacity 1(TR-D6)', off.off && off.alC === g.text2 && off.ltC === g.text2 && off.vlBg === 'rgb(56, 56, 56)' && off.vlC === g.text2 && off.ld.o === '1', JSON.stringify(off));
   await p.click('#bindTree [data-tkey="bgd|color"] > .bv-switch');
   await p.mouse.move(1, 1);
   check('32 끈 색 줄 동그라미 흑백(grayscale) · opacity 1', await p.$eval('#bindTree [data-tkey="bgd|color"] .vr-sw', (e) => getComputedStyle(e).filter === 'grayscale(1)' && getComputedStyle(e).opacity === '1'));
@@ -4491,7 +4475,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.click('#bindSkipToggle');
   const sk = await p.$$eval('#bindSkips > *', (e) => e.map((x) => { const cs = getComputedStyle(x); const t = x.classList.contains('skip-head') ? x : x.querySelector('.skip-name'); const rg = document.createRange(); rg.selectNodeContents(t); return { head: x.classList.contains('skip-head'), h: Math.round(x.getBoundingClientRect().height), bg: cs.backgroundColor, bt: cs.borderTopWidth, bb: cs.borderBottomWidth, fs: cs.fontSize, fw: cs.fontWeight, c: cs.color, tx: Math.round(rg.getBoundingClientRect().left) }; }));
   const sh = sk.filter((x) => x.head), sr = sk.filter((x) => !x.head);
-  check('32 건너뛴 곳 묶음 머리 — 하나뿐(SK-1 — 손볼 곳) · 32 · 배경 투명 · 위 선 0(첫 묶음) · 12px 600 --text-2', sh.length === 1 && sr.length === 2 && sh.every((x, i) => x.h === 32 && x.bg === 'rgba(0, 0, 0, 0)' && x.bt === (i === 0 ? '0px' : '1px') && x.fs === '12px' && x.fw === '600' && x.c === g.text2), JSON.stringify(sh));
+  check('32 건너뛴 곳 묶음 머리 — 하나뿐(SK-1 — 손볼 곳) · 32 · 배경 투명 · 위 선 0(첫 묶음) · 12px 700(DK-D4) --text-2', sh.length === 1 && sr.length === 2 && sh.every((x, i) => x.h === 32 && x.bg === 'rgba(0, 0, 0, 0)' && x.bt === (i === 0 ? '0px' : '1px') && x.fs === '12px' && x.fw === '700' && x.c === g.text2), JSON.stringify(sh));
   check('32 묶음 머리 글 x = .skip-row 글 x(왼쪽 2)', new Set(sk.map((x) => x.tx)).size === 1, JSON.stringify(sk.map((x) => x.tx)));
   check('32 목록 맨 끝 줄 아래 구분선 0(TR-P23) · 다른 줄은 1px', sk.every((x, i) => x.head || x.bb === ((!sk[i + 1] || sk[i + 1].head) ? '0px' : '1px')) && sr.some((x) => x.bb === '1px'), JSON.stringify(sk.map((x) => [x.head, x.bb])));
   check('32 카드 안 카드 0 — 연결(줄 · 칩 · 배지는 카드 아님)', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
@@ -4547,7 +4531,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   g = await trGeo(p, '#makeTree');
   const dec = g.rows.find((x) => x.k.startsWith('td:')), tr = g.rows.find((x) => x.k.startsWith('t:'));
   check('32 Text Style 탭 — 머리 없음 · 줄 x 8 · [Aa] "6곳"(S-2 SC-D43) · 칩 x 96 [→ 이름 | 값 요약] · "있음" 칩 뒤', !g.rows.some((x) => x.head) && tr.ld.x === 8 && tr.ld.t === 'Aa' && tr.ltText === '6곳' && tr.ltW === 56 && tr.chX === 96 && tr.al === '→ Heading/H2' && tr.vl.startsWith('Inter') && tr.tagX === tr.chR + 4, JSON.stringify(tr));
-  check('32 흐린 소수 크기 줄 — 짙은 칸만 · 시작 x 96(TR-P21) · 글 --muted · 짙은 칸 배경 --surface-2', dec.al === null && dec.vlX === 96 && dec.ltC === g.muted && dec.vlBg === 'rgb(245, 245, 245)' && dec.vlC === g.muted, JSON.stringify(dec));
+  check('32 흐린 소수 크기 줄 — 짙은 칸만 · 시작 x 96(TR-P21) · 글 --muted · 짙은 칸 배경 --surface-2', dec.al === null && dec.vlX === 96 && dec.ltC === g.muted && dec.vlBg === 'rgb(56, 56, 56)' && dec.vlC === g.muted, JSON.stringify(dec));
   await p.dblclick('#makeTree [data-tkey^="t:"] .vchip .al');
   await p.waitForTimeout(30);
   const ed = await p.$eval('#makeTree input.tr-edit', (e) => { const tl = e.closest('.tree').getBoundingClientRect().left; const b = e.getBoundingClientRect(); return [Math.round(b.left - tl), Math.round(b.width)]; });
@@ -4666,7 +4650,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await darkReply({ rows: NONE3 });
   check('40 DARK_LIST{none 3개 · hasDarkMode} → #darkNotice dark.unfilled · 잠금 없음 · 전제 띠 숨김', (await p.textContent('#darkNotice')) === 'Dark 연결이 없는 Semantic 3개 — [다크 만들기]로 연결해요' && (await visible(p, '#darkNotice')) && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereq')));
   const look = await p.$eval('#darkNotice', (e) => { const c = getComputedStyle(e); const q = getComputedStyle(document.querySelector('.prereq')); return { color: c.color, pc: q.color, bg: c.backgroundColor, border: c.borderTopWidth, radius: c.borderTopLeftRadius }; });
-  check('40 알림 띠 모양 — .prereq와 같은 주황 글 · 옅은 주황 배경 · 테두리 · 둥근 모서리 없음', look.color === look.pc && look.bg === 'rgb(248, 242, 233)' && look.border === '0px' && look.radius === '0px', JSON.stringify(look));
+  check('40 알림 띠 모양 — .prereq와 같은 주황 글 · 옅은 주황 배경 · 테두리 · 둥근 모서리 없음', look.color === look.pc && look.bg === 'rgb(61, 50, 32)' && look.border === '0px' && look.radius === '0px', JSON.stringify(look));
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dk2-notice.png` : '/dev/null' }).catch(() => {});
   check('40 카드 안 카드 0 — 다크 화면', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await reread();
@@ -4749,7 +4733,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   // 변수 탭 ＋ 메뉴 → 다크 카드 — V-F2에서 ＋째 없앰(VF-D18 — 도구 탭 S-6b에서 다시 입구)
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  check('40 V-F2 변수 탭 ＋ 없음 — ⋯에도 다크 · 텍스트 스타일 없음', (await p.$('#btnAddVar')) === null && await (async () => { await p.click('#btnVarMore'); const m = await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent)); await p.keyboard.press('Escape'); return !m.some((x) => x.includes('다크') || x.includes('텍스트 스타일')); })());
+  check('40 V-F2 변수 탭 ＋ 없음 · [⋯] 없음(DK-D12)', (await p.$('#btnAddVar')) === null && (await p.$('#btnVarMore')) === null);
   await p.close();
 }
 
@@ -5649,7 +5633,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   const foot = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById('makeFoot')).paddingLeft));
   check('DS-3c 아래 고정 줄 좌우 안쪽 24 그대로(사용자 결정)', foot === 24, String(foot));
   const tb = await p.evaluate(() => { const e = document.querySelector('.tabs'); const s = getComputedStyle(e); const r = e.getBoundingClientRect(); return { t: Math.round(r.top), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height), bt: parseFloat(s.borderTopWidth), bb: parseFloat(s.borderBottomWidth), rad: parseFloat(s.borderTopLeftRadius), iw: document.documentElement.clientWidth }; });
-  check('DS-3c S3-D20 맨 위 탭 줄 띠 — 위 0 · 좌우 창 안쪽 폭 전체 · 높이 44 · 아래 선 1 · 위 선 0 · 둥근 모서리 0', tb.t === 0 && tb.l === 0 && tb.r === tb.iw && tb.h === 44 && tb.bb === 1 && tb.bt === 0 && tb.rad === 0, JSON.stringify(tb));
+  check('DS-3c S3-D20 맨 위 탭 줄 띠 — 위 0 · 좌우 창 안쪽 폭 전체 · 높이 47(DK-D12) · 아래 선 1 · 위 선 0 · 둥근 모서리 0', tb.t === 0 && tb.l === 0 && tb.r === tb.iw && tb.h === 47 && tb.bb === 1 && tb.bt === 0 && tb.rad === 0, JSON.stringify(tb));
   check('DS-3c 카드 안 카드 0 · 560 가로 스크롤 0', (await nestedCards(p)).length === 0 && (await p.evaluate(() => document.documentElement.scrollWidth)) <= 560, JSON.stringify(await nestedCards(p)));
   // 무료 → 유료(만들기 화면에서): 다시 읽음 · Text Style 후보 읽기 · 수
   const exN = (await sent(p, 'EXTRACT')).length;
