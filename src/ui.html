@@ -340,8 +340,8 @@
     .pal-row { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-bottom: 1px solid var(--color-border-default); }
     .pal-row .pn { flex: 0 0 96px; font-size: var(--font-size-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pal-row .pu { flex: 0 0 56px; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-    .pal-row .ps { flex: 1 1 auto; display: flex; height: 16px; border-radius: var(--radius-xs); overflow: hidden; }
-    .pal-row .ps i { flex: 1 1 0; }
+    .pal-row .ps { flex: 1 1 auto; display: flex; gap: var(--space-2); height: 16px; } /* DK-S9 — 떨어진 네모 11칸 · 높이 16 · 폭은 남는 폭을 나눔 */
+    .pal-row .ps i { flex: 1 1 0; min-width: 0; border-radius: var(--radius-2xs); }
     .pal-count { flex: 0 0 auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
     .pal-over { flex: 1 1 auto; min-width: 0; text-align: right; font-size: var(--font-size-sm); color: var(--color-state-warning); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pal-over.fail { color: var(--color-text-secondary); }
@@ -925,7 +925,7 @@
     </div>
     <!-- 하위 화면 머리(§2.1) — "← 제목" + 오른쪽 보조 글 -->
     <div class="sub-head" id="subHead" hidden>
-      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnSubBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="arrow-left"></i></button>
+      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnSubBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="chevron-left"></i></button>
       <b class="sub-title" id="subTitle"></b>
       <span class="grow"></span>
       <span class="sub-right muted" id="subRight"></span>
@@ -1013,7 +1013,7 @@
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
-      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnToolBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="arrow-left"></i></button>
+      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnToolBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="chevron-left"></i></button>
       <b class="sub-title" id="toolTitle"></b>
     </div>
     <!-- 무료 잠금 안내(§4.11a S-6c1 ②) — 다크 · 텍스트 스타일 화면이 함께 쓴다. 점선 빈 자리(카드 아님 — §2.8). -->
