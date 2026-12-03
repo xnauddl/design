@@ -23,7 +23,7 @@ button:focus-visible, .ds-btn:focus-visible { outline: none; box-shadow: var(--f
 .ds-btn--primary:focus-visible { box-shadow: var(--focus-ring-default); }
 .ds-btn--ghost { background: transparent; border-color: transparent; color: var(--color-text-secondary); }
 .ds-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]), .ds-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-interactive-hover); color: var(--color-text-primary); }
-.ds-btn--danger { background: var(--color-state-error); border-color: var(--color-state-error); color: var(--color-text-inverse); }
+.ds-btn--danger { background: var(--color-state-error-solid); border-color: var(--color-state-error-solid); color: var(--color-text-inverse); } /* DK-D7 */
 .ds-btn--danger:hover:not(:disabled):not([aria-disabled="true"]), .ds-btn--danger:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-state-error-hover); border-color: var(--color-state-error-hover); }
 .ds-btn--link {
   height: auto; padding: 0; border: 0; background: none; box-shadow: none;
@@ -40,7 +40,7 @@ button:disabled, .ds-btn:disabled { cursor: default; }
 button[aria-disabled="true"], .ds-btn[aria-disabled="true"] { cursor: not-allowed; }
 button[aria-disabled="true"]:focus-visible, .ds-btn[aria-disabled="true"]:focus-visible { box-shadow: var(--focus-ring-default); }
 .ds-btn--primary:disabled, .ds-btn--primary[aria-disabled="true"],
-.ds-btn--danger:disabled, .ds-btn--danger[aria-disabled="true"] { background: var(--color-surface-secondary); border-color: var(--color-border-default); }
+.ds-btn--danger:disabled, .ds-btn--danger[aria-disabled="true"] { background: var(--color-disabled-bg); border-color: var(--color-disabled-bg); color: var(--color-text-tertiary); } /* DK-D6 */
 .ds-btn--ghost:disabled, .ds-btn--ghost[aria-disabled="true"],
 .ds-btn--link:disabled, .ds-btn--link[aria-disabled="true"] { background: transparent; border-color: transparent; }
 
