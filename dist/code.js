@@ -295,6 +295,8 @@
     "var.loading": "\uBCC0\uC218 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "wizard.toBind": "\uC5F0\uACB0\uD558\uAE30 \u2192",
     "list.big": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uC77D\uC9C0 \uC54A\uC544\uC694",
+    "list.bigCount": "\uB808\uC774\uC5B4 {n}\uAC1C",
+    "list.bigCountCapped": "\uB808\uC774\uC5B4 {n}\uAC1C \uC774\uC0C1",
     "list.read": "\uC77D\uAE30",
     "list.sideColAria": "{name}, \uACC4\uCE35 {badge}, {num}",
     "list.noGroup": "(\uADF8\uB8F9 \uC5C6\uC74C)",

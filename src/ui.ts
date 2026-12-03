@@ -597,6 +597,8 @@ let bindTsPending = false;
 /** 찾기 실행 — 변수 찾기(APPLY preview) + 텍스트 스타일 미리보기. silent = 조용한 읽기(§7) — 진행률 · 테두리 없이. */
 function runBindPreview(silent = false): void {
   dropTsFailed(); // 실제로 보낼 때 — 보내기 · bindSilentCarry · 기다림 표시 전(B.73)
+  // S5-D3 — 작업 직후 표시는 어느 찾기든 보낼 때 지우고, 조용한 찾기일 때만 작업 직후로 친다(응답 전 겹친 찾기는 표시가 남아 그대로 작업 직후).
+  if (workFindPending) { workFindPending = false; if (silent) workFindReq = true; }
   bindHereSel = false;
   bindLeftSince = false;
   // 찾기 대상 = 목록 기준(IA v4 §2.5) — 플러그인이 만든 선택이어도 기준으로 센다.
@@ -1145,6 +1147,9 @@ window.onmessage = (event: MessageEvent) => {
       hideApplyProgress(); // UX6
       const silent = msg.preview && msg.reqId !== undefined && msg.reqId === bindSilentReq;
       bindSilentReq = 0;
+      // S5-D3 — 지금 찾기의 응답이 오면 작업 직후 찾기 표시를 지운다(결과 · 취소 모두).
+      const afterWork = msg.preview ? workFindReq : false;
+      if (msg.preview) workFindReq = false;
       if (isMini && msg.preview) bindPreviewMini = true; // 최소화 중에 끝난 미리보기 — 펼쳐도 다시 계산하지 않는다
       bindSkips = msg.skips ?? [];
       bindSkipLayers = msg.skipLayers ?? {};
@@ -1182,7 +1187,7 @@ window.onmessage = (event: MessageEvent) => {
           const r = carryRowChecks(prev, prevChecked, bindCandRaw);
           for (const k of r.checked) bindChecked.add(k);
           const shown = prevShown === prev && bindCands() === bindCandRaw ? r : carryRowChecks(prevShown, prevChecked, bindCands());
-          if (bindSilentCarry && (shown.added || shown.removed)) notify(t('bind.candChanged', { a: shown.added, b: shown.removed }), 'info');
+          if (bindSilentCarry && !afterWork && (shown.added || shown.removed)) notify(t('bind.candChanged', { a: shown.added, b: shown.removed }), 'info');
         } else {
           bindSkipsOpen = false;
           // 거른 만들 값 후보(라이브러리 같은 값)도 켬으로 — 라이브러리 목록이 줄어 다시 들어오면 켠 줄로 보인다(§2.9c D5).
@@ -1387,6 +1392,7 @@ window.onmessage = (event: MessageEvent) => {
         findCancelledFor = null;
         tsFailedFor = null; // 찾기 실패가 앞선다(B.73)
         tsFailErr = null;
+        workFindReq = false; // S5-D3 — 지금 찾기의 응답(실패)
         reentry.cancel();
         clearBindPreview();
         renderSelHome();
@@ -3850,7 +3856,7 @@ function readScreen(why: ReadWhy): void {
   // 작업 직후 — 카드 1 찾기 결과가 작업 전 것이라고 기억(ia-v4 §4.1 B.64 · R2-2). 실제로 찾기를 보낼 때 지운다.
   // 최소화 중 · 다른 탭 · 다른 작업 때문에 미뤄도 같은 규칙 — 다음 선택 탭 읽기가 기억대로 다시 찾는다.
   // 만들기 카드도 같은 규칙(B.16 ② — §4.1 "작업 뒤 다시 추출"). 실제로 EXTRACT를 보낼 때 지운다.
-  if (why === 'work') { selFindStale = true; mcStale = true; }
+  if (why === 'work') { selFindStale = true; mcStale = true; workFindPending = true; } // workFindPending — S5-D3 작업 직후 첫 찾기는 "후보가 바뀌었어요" 없음
   if (isMini) return; // 최소화 상태에서는 다시 읽지 않는다
   if (activeTab !== 'settings' || why === 'work') requestPrereq();
   if (activeTab === 'variables') {
@@ -5093,8 +5099,8 @@ let usageSlowTimer: ReturnType<typeof setTimeout> | null = null;
 const usageSlowHere = (): boolean => usageSlowReq !== 0 && usageSlowReq === vmUsageReq && vmUsageInFlight;
 let vmUsageSig = '';
 
-interface SelInfo { ids: string[]; count: number; scanned: number; name: string }
-let curSel: SelInfo = { ids: [], count: 0, scanned: 0, name: '' };
+interface SelInfo { ids: string[]; count: number; scanned: number; name: string; /** 1,500에서 세기를 멈춤(`SELECTION_STATE.capped` — S5-D4) */ capped: boolean }
+let curSel: SelInfo = { ids: [], count: 0, scanned: 0, name: '', capped: false };
 /** 목록 기준(③) — 사용 수를 셀 레이어. 플러그인이 만든 선택은 이것을 바꾸지 않는다. */
 let baseline: SelInfo | null = null;
 
@@ -5153,8 +5159,8 @@ function leaveManagerUi(): void {
 }
 
 /* ---------- 선택과 목록 기준 ---------- */
-function onSelectionForList(m: { count: number; scanned: number; ids?: string[]; firstName?: string; selfSelect?: boolean }): void {
-  curSel = { ids: m.ids ?? [], count: m.count, scanned: m.scanned, name: m.firstName ?? '' };
+function onSelectionForList(m: { count: number; scanned: number; capped?: boolean; ids?: string[]; firstName?: string; selfSelect?: boolean }): void {
+  curSel = { ids: m.ids ?? [], count: m.count, scanned: m.scanned, name: m.firstName ?? '', capped: !!m.capped };
   updateVarEmptyLock();
   if (m.selfSelect) { renderSelBase(); return; } // 플러그인이 만든 선택 — 기준 유지
   setBaseline(curSel.count ? { ...curSel } : null);
@@ -5175,6 +5181,7 @@ function setBaseline(b: SelInfo | null): void {
   }
   if (mcFor !== baseKey()) mcInFlight = false; // 앞 기준의 카드 읽기는 버린다(응답은 기준으로 걸러진다)
   selFindInFlight = false; // 앞 기준의 찾기는 버린다(응답은 reqId로 걸러진다)
+  workFindReq = false; // S5-D3 — 목록 기준이 바뀌면 작업 직후 찾기 표시를 지운다
   renderSelBase();
   if (toolScreen === 'ts') tsReadLock(); // 도구 › 텍스트 스타일 [읽기] 잠금만(TS-S ③ — 줄 · 읽은 목록은 그대로, 읽기를 보내지 않음)
   if (vmUsageTimer) { clearTimeout(vmUsageTimer); vmUsageTimer = null; }
@@ -8642,6 +8649,10 @@ let selFindDeferred = false;
 /** 작업 직후 다시 읽기 뒤 카드 1 찾기를 아직 보내지 못함(ia-v4 §4.1 B.64) — 찾기를 실제로 보낼 때 지운다.
  *  연결 화면에서 결과가 있을 때의 복귀 찾기(`bindOnReturn` → `runBindPreview(true)`)는 지우지 않는다(R1-2). */
 let selFindStale = false;
+/** S-5 S5-D3 작업 직후 표시 — `readScreen('work')`가 세우고 다음 찾기(`runBindPreview` — 조용하든 사용자 찾기든)를 보낼 때 지운다(한 번만). `selFindStale`(카드 1 다시 찾기용)과 따로(ia-v4 §4.1 "S-5 작업 직후 알림"). */
+let workFindPending = false;
+/** S-5 S5-D3 작업 직후 찾기 표시 — 작업 직후로 친 조용한 찾기를 보낼 때 세우고, 지금 찾기의 응답(결과 · 실패 · 취소) · `setBaseline`에서 지운다. 서 있는 동안 받은 결과는 "후보가 바뀌었어요"를 내지 않는다. */
+let workFindReq = false;
 /** 카드 1 "찾는 중"(ia-v4 §4.1 B.64 · R1-1 · R2-3) — 찾기가 나가 있음, 또는 기억이 있는 찾기가 다른 작업 때문에 미뤄짐.
  *  첫 화면이 카드 1 찾기 결과를 쓸지 보는 곳(`findReady` · `findHere` · `findArrived`)이 이것을 쓴다. */
 const findPending = (): boolean => selFindInFlight || (selFindStale && selFindDeferred);
@@ -9121,7 +9132,10 @@ function renderSelHome(): void {
   if (bigUnread() && !findReady && !selFindInFlight && !deferUser && !failed && !cancelled) {
     const rd = selBtn(t('list.read'), () => { requestManagerUsage('user'); userFind(); mcRead(true); });
     rd.dataset.k = 'read';
-    put(selCard({ title: t('list.big'), actions: [rd] }));
+    // S5-D4 — 둘째 줄 "레이어 {n}개"(아래 레이어까지 센 수 · 1,500에서 멈췄으면 "이상"). 첫 화면 카드에만.
+    const nLayers = baseline ? baseline.scanned.toLocaleString('en-US') : '0';
+    const bigSub = baseline?.capped ? t('list.bigCountCapped', { n: nLayers }) : t('list.bigCount', { n: nLayers });
+    put(selCard({ title: t('list.big'), subs: [bigSub], actions: [rd] }));
     return done();
   }
   const counts = findReady ? bindCardCounts() : null;

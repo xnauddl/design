@@ -282,6 +282,8 @@ export const STRINGS: Record<string, string> = {
   'var.loading': '변수 정보를 불러오는 중…',
   'wizard.toBind': '연결하기 →',
   'list.big': '선택이 커서 자동으로 읽지 않아요',
+  'list.bigCount': '레이어 {n}개',
+  'list.bigCountCapped': '레이어 {n}개 이상',
   'list.read': '읽기',
   'list.sideColAria': '{name}, 계층 {badge}, {num}',
   'list.noGroup': '(그룹 없음)',
