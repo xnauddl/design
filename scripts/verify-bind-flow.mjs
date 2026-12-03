@@ -2317,12 +2317,12 @@ async function saveAndGet(p) {
   const names = async () => p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   const o1 = await names();
   check('12b 용도로 거르기 — 반경 · ALL_SCOPES만(글자 크기 · 빈 용도 숨김) · V-F3 이름 + 값', JSON.stringify(o1) === JSON.stringify(['값으로 적기 8', '44', '88', 'any2']) && (await p.$eval('.ed-picker [aria-selected="true"] .ed-onm', (e) => e.textContent)) === '8', JSON.stringify(o1));
-  check('12b 링크 "용도가 다른 변수도 보기 (3개)"', (await p.textContent('.ed-plink')) === '용도가 다른 변수도 보기 (3개)');
+  check('12b PK-4 검색 아래 거름 고르개 [같은 속성 변수 | 모두 보기] · 처음 값 "같은 속성 변수" · 아래 링크 없음', (await p.$eval('.ed-picker .ed-pfilter', (e) => e.value)) === 'fit' && JSON.stringify(await p.$$eval('.ed-picker .ed-pfilter option', (e) => e.map((x) => x.textContent))) === JSON.stringify(['같은 속성 변수', '모두 보기']) && (await p.$eval('.ed-picker', (e) => e.children[1].classList.contains('ed-pfrow'))) && (await p.$('.ed-plink')) === null);
   const before = await p.$eval('.modal dt:nth-of-type(4)', (e) => Math.round(e.getBoundingClientRect().top));
   check('12b 덮어 열기 — 아래 줄 자리 그대로', before > 0);
-  await p.click('.ed-plink');
+  await p.selectOption('.ed-picker .ed-pfilter', 'all');
   const o2 = await names();
-  check('12b 링크를 누르면 숨긴 후보가 표시 없이 섞여 보임(PK-3 "용도 다름" 없음) · 링크 글 바뀜 · 포커스는 링크', o2.some((x) => x.includes('12')) && o2.some((x) => x.includes('hidden')) && !o2.some((x) => x.includes('용도 다름')) && (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-plink'))), JSON.stringify(o2));
+  check('12b 고르개에서 "모두 보기"를 고르면 숨긴 후보가 표시 없이 섞여 보임(PK-3 "용도 다름" 없음) · 고르개 값 "모두 보기" · 포커스는 고르개(PK-4)', o2.some((x) => x.includes('12')) && o2.some((x) => x.includes('hidden')) && !o2.some((x) => x.includes('용도 다름')) && (await p.$eval('.ed-picker .ed-pfilter', (e) => e.value)) === 'all' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-pfilter'))), JSON.stringify(o2));
   // [▾]에서 Esc → 고르개만 닫음(팝업은 그대로)
   await p.focus('.modal button[aria-label="Light 별칭 고르기"]');
   check('12b [▾]에 포커스(층 안이라 열린 채)', (await p.$$('.ed-picker')).length === 1);
@@ -2331,7 +2331,7 @@ async function saveAndGet(p) {
   // 지금 대상이 용도 밖(Dark = font-size/14) → 토글 켠 채 열림 · 제자리 ✓
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');
   const o3 = await names();
-  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓("용도 다름" 표시 없음 — PK-3 · 맨 위 ✓ 줄 없음)', (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && (await p.$$('.ed-picker [role="option"][aria-selected="true"]')).length === 1 && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('14') && !(await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('용도 다름') && !o3.some((x) => x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
+  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓("용도 다름" 표시 없음 — PK-3 · 맨 위 ✓ 줄 없음)', (await p.$eval('.ed-picker .ed-pfilter', (e) => e.value)) === 'all' && (await p.$$('.ed-picker [role="option"][aria-selected="true"]')).length === 1 && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('14') && !(await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('용도 다름') && !o3.some((x) => x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
   const badPicker = await nestedCards(p);
   check('B.12 카드 안 카드 0 — 상세 팝업(별칭 고르개 펼침 · 고르개 층은 뺌)', badPicker.length === 0, badPicker.join(' · '));
   // 배경 누름 → 고르개만 닫고 팝업은 그대로

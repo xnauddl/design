@@ -6309,9 +6309,19 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
   lb.setAttribute('aria-label', t('edit.pickAria', { mode: f.modeName }));
   const notes = document.createElement('div');
   body.append(lb, notes);
-  const link = document.createElement('button');
-  link.type = 'button';
-  link.className = 'ed-plink';
+  // PK-4(2026-12-03 — Figma 변수 고르개의 "All libraries ▾" 자리): 검색 줄 아래 고르개 [같은 속성 변수 | 모두 보기]. 아래 링크를 대신한다.
+  const frow = document.createElement('div');
+  frow.className = 'ed-pfrow';
+  const filter = document.createElement('select');
+  filter.className = 'ed-pfilter';
+  filter.setAttribute('aria-label', t('edit.pickFilterAria'));
+  for (const [v, k] of [['fit', 'edit.pickFilterFit'], ['all', 'edit.pickFilterAll']] as const) {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = t(k);
+    filter.appendChild(o);
+  }
+  frow.appendChild(filter);
   const opts: HTMLElement[] = [];
   const option = (cls: string, html: string, title: string, onPick: (() => void) | null, selected = false): HTMLElement => {
     const o = document.createElement('div');
@@ -6325,7 +6335,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     else o.addEventListener('click', onPick);
     o.addEventListener('keydown', (ev) => {
       const i = opts.indexOf(o);
-      if (ev.key === 'ArrowDown') { if (i >= opts.length - 1 && !link.hidden) link.focus(); else opts[Math.min(opts.length - 1, i + 1)]?.focus(); }
+      if (ev.key === 'ArrowDown') opts[Math.min(opts.length - 1, i + 1)]?.focus();
       else if (ev.key === 'ArrowUp') (i <= 0 ? search : opts[i - 1]).focus();
       else if ((ev.key === 'Enter' || ev.key === ' ') && onPick) onPick();
       else return;
@@ -6424,17 +6434,15 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     }
     if (curId && !inRules) note(t('edit.pickOutOfRules'));
     // PK-3 — "라이브러리 변수는 대상으로 고를 수 없어요" 안내 줄 없음(2026-12-03 사용자 결정)
-    // 링크(§4.8) — 숨긴 후보가 있을 때만. 켠 상태면 "용도가 맞는 변수만 보기".
-    link.hidden = !pk.other && hidden === 0;
-    link.textContent = pk.other ? t('edit.pickShowFit') : t('edit.pickShowOther', { n: hidden });
+    // 거름 고르개(PK-4) — 늘 보임. 지금 상태를 고른 값으로.
+    filter.value = pk.other ? 'all' : 'fit';
     opts.forEach((o, i) => (o.tabIndex = i === 0 ? 0 : -1));
   };
-  link.addEventListener('click', () => {
-    pk.other = !pk.other;
+  filter.addEventListener('change', () => {
+    pk.other = filter.value === 'all';
     render();
-    link.focus();
+    filter.focus();
   });
-  link.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowUp') { ev.preventDefault(); opts[opts.length - 1]?.focus(); } });
   search.addEventListener('input', () => {
     pk.query = search.value;
     sClear.hidden = !pk.query;
@@ -6452,7 +6460,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
     ctx.close(true);
   });
   render();
-  el.append(srow, body, link);
+  el.append(srow, frow, body);
   // 값이 잘린 줄은 툴팁에 값을 덧붙인다(V-F3 — 값 최대 45%). 그린 뒤 한 번 잰다.
   requestAnimationFrame(() => tipCutValues(lb));
   return el;
@@ -6466,7 +6474,7 @@ function tipCutValues(lb: HTMLElement): void {
 }
 /** 층 높이 · 방향(§4.8) — 팝업 본문(.m-scroll)의 보이는 영역 기준. 열 때 한 번. */
 const PICKER_MAX = 400; // PK-2(2026-12-03 — "적어도 Figma Variables처럼"): 검색 40 + 머리 · 줄 32 × 약 11. V-F3 때 280(약 6줄)
-const PICKER_MIN = 160; // 검색 40 + 링크 24 + 줄 3개 96
+const PICKER_MIN = 180; // 검색 40 + 거름 고르개 줄 44(PK-4) + 줄 3개 96
 /** 고르개 층이 본문 스크롤을 따라가게 하는 처리기 — 한 번에 하나(층은 다시 그릴 때마다 새로 만든다). */
 let edPickerFollow: { scroller: HTMLElement; h: () => void } | null = null;
 function edPlacePicker(f: EdField, el: HTMLElement): void {
