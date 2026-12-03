@@ -2819,8 +2819,10 @@
     }
   }
   var placeFilter = null;
+  var dropDeletedVar = false;
   function note(res, key, node, preview, field) {
     var _a, _b, _c, _d, _e;
+    if (dropDeletedVar && key === "deleted-var") return;
     if (node && field && (placeFilter == null ? void 0 : placeFilter(node, field))) return;
     res.reasons[key] = ((_a = res.reasons[key]) != null ? _a : 0) + 1;
     const kind = fieldKind(field);
@@ -2886,13 +2888,18 @@
       if (res.cancelled) break;
     }
     for (const u of mains.hiddenMains) note(res, "hidden", u, preview);
-    for (const u of mains.units) {
-      if (res.cancelled) break;
-      ctx.mainId = u.id;
-      for (const r of u.roots) {
-        await walk(r, ctx, hooks, prog, 0, null);
+    dropDeletedVar = true;
+    try {
+      for (const u of mains.units) {
         if (res.cancelled) break;
+        ctx.mainId = u.id;
+        for (const r of u.roots) {
+          await walk(r, ctx, hooks, prog, 0, null);
+          if (res.cancelled) break;
+        }
       }
+    } finally {
+      dropDeletedVar = false;
     }
     ctx.mainId = void 0;
     if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));

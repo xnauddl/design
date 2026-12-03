@@ -537,12 +537,17 @@ export function sameAsMain(inst: SceneNode, main: SceneNode, field: string, inde
 
 /** 걷는 중 자리 단위 사유를 거를 판정(인스턴스 루트 자리 — `sameAsMain`). note()가 본다. */
 let placeFilter: ((node: SceneNode, field?: string) => boolean) | null = null;
+/** 메인 단위(목록 기준 밖 로컬 메인 — `collectLocalMains().units`)를 걷는 동안 — 삭제된 연결(`deleted-var`)을 싣지 않는다
+ *  (ia-v4 §4.1 "손볼 곳(s) · [보기]의 범위" B.68 — 손볼 곳의 삭제 몫은 고른 프레임 안만, 카드 3 · [연결 풀기]와 같은 범위).
+ *  `placeFilter`와 따로 둔다 — 그것은 `walk`가 인스턴스에서 덮어쓰고 되돌리며 field가 있을 때만 본다. */
+let dropDeletedVar = false;
 
 /**
  * 사유 1건 집계(스킵 카운트는 증가시키지 않는 '건너뜀' 사유에도 사용).
  * dry-run이면 어느 레이어였는지도 남긴다 — 숫자만으로는 원인 레이어를 찾을 수 없다.
  */
 function note(res: BindResult, key: string, node?: SceneNode, preview?: Preview | null, field?: string): void {
+  if (dropDeletedVar && key === 'deleted-var') return; // B.68 — 선택 밖 메인의 삭제된 연결은 세지도 싣지도 않음
   if (node && field && placeFilter?.(node, field)) return; // 메인을 따르는 인스턴스 루트 자리(§2.11 11번)
   res.reasons[key] = (res.reasons[key] ?? 0) + 1;
   const kind = fieldKind(field);
@@ -653,13 +658,18 @@ export async function bindSelection(
     if (res.cancelled) break;
   }
   for (const u of mains.hiddenMains) note(res, 'hidden', u, preview);
-  for (const u of mains.units) {
-    if (res.cancelled) break;
-    ctx.mainId = u.id;
-    for (const r of u.roots) {
-      await walk(r, ctx, hooks, prog, 0, null);
+  dropDeletedVar = true; // B.68 — 메인 단위 걷기 동안만
+  try {
+    for (const u of mains.units) {
       if (res.cancelled) break;
+      ctx.mainId = u.id;
+      for (const r of u.roots) {
+        await walk(r, ctx, hooks, prog, 0, null);
+        if (res.cancelled) break;
+      }
     }
+  } finally {
+    dropDeletedVar = false;
   }
   ctx.mainId = undefined;
   if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));
