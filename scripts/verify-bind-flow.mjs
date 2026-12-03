@@ -2995,6 +2995,117 @@ async function openZero(tier = 'free', { table = { collections: [], vars: [] }, 
 }
 const cardRows = (p) => p.$$eval('#selCards .mk-row', (e) => e.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
 const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector(':scope > .sel-body') ?? e).innerText.replace(/\s+/g, ' ').trim()); // 본문만(머리 · 할 일 줄 제외)
+// B.74 S-5 — 로컬 변수 0개 · 쓰는 변수 읽기 실패(ERROR) · 15초 늦음 → "선택을 읽지 못했어요 · [다시 읽기]"(ia-v4 §4.1 "S-5 로컬 변수 0개")
+async function zeroUntilUsage(clock = false, selMsg = null) {
+  let p;
+  if (clock) {
+    p = await browser.newPage({ viewport: { width: 560, height: 510 } });
+    p.setDefaultTimeout(8000);
+    p.on('pageerror', (e) => pageErrors.push(e.message));
+    await p.clock.install();
+    await p.addInitScript(() => { window.__sent = []; window.parent.postMessage = (m) => window.__sent.push(m.pluginMessage); });
+    await p.goto(url);
+    await goTab(p, 'select');
+  } else p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await recv(p, selMsg ?? { ...sel(1, 0), scanned: 40, ids: ['f1'], firstName: 'Flightin website' });
+  await p.waitForTimeout(450);
+  return p;
+}
+const s5Card = (p) => p.$eval('#selCards', (e) => e.innerText.replace(/\s+/g, ' ').trim());
+const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#toastHost'); if (t) t.innerHTML = ''; });
+{
+  // ① 실패 → 카드 · Toast 한 번 · 포커스 그대로
+  const p = await zeroUntilUsage();
+  const u0 = (await sent(p, 'SCAN_USAGE')).at(-1);
+  const focusBefore = await p.evaluate(() => document.activeElement?.id ?? document.activeElement?.tagName);
+  await recv(p, { type: 'ERROR', op: 'SCAN_USAGE', reqId: u0.reqId, message: 'boom' });
+  await p.waitForTimeout(60);
+  const t1 = await s5Card(p);
+  check('B.74 ① 로컬 0개 + SCAN_USAGE ERROR → "선택을 읽지 못했어요 · [다시 읽기]"(읽는 중에 멈추지 않음)', t1.includes('선택을 읽지 못했어요') && !t1.includes('선택을 읽는 중') && (await p.$('#selCards [data-k="read"]')) !== null, t1);
+  check('B.74 ① 실패 Toast는 그대로 한 번 · 포커스는 옮기지 않음', (await toastText(p)) !== '' && (await p.evaluate(() => document.activeElement?.id ?? document.activeElement?.tagName)) === focusBefore);
+  check('B.74 ① 할 일 줄 그대로([변수 만들기] · [이름 정리])', t1.includes('변수 만들기') && t1.includes('이름 정리'), t1);
+  // 변수 탭 갔다 돌아옴 → 다시 읽지 않음(같은 기준 조용한 읽기 되풀이 없음) · 카드 그대로
+  const nU = (await sent(p, 'SCAN_USAGE')).length;
+  await goTab(p, 'variables');
+  await p.waitForTimeout(350);
+  await goTab(p, 'select');
+  await p.waitForTimeout(350);
+  check('B.74 ① 탭을 오가도 저절로 다시 읽지 않음 · 카드 그대로', (await sent(p, 'SCAN_USAGE')).length === nU && (await s5Card(p)).includes('선택을 읽지 못했어요'), String((await sent(p, 'SCAN_USAGE')).length - nU));
+  // [다시 읽기] — 찾기(APPLY)는 진행 중이라 다시 안 보냄 · SCAN_USAGE만
+  await clearToast(p);
+  // 탭을 오가며 다시 보낸 찾기(APPLY)는 아직 답이 없다 — 진행 중
+  const nAp = (await sent(p, 'APPLY')).length;
+  await p.click('#selCards [data-k="read"]');
+  await p.waitForTimeout(60);
+  const u1 = (await sent(p, 'SCAN_USAGE')).at(-1);
+  check('B.74 [다시 읽기] → SCAN_USAGE 새로 · 진행 중인 찾기는 다시 안 보냄(APPLY 그대로) · 읽는 중', u1.reqId !== u0.reqId && (await sent(p, 'APPLY')).length === nAp && (await s5Card(p)).includes('선택을 읽는 중'), JSON.stringify({ ap: (await sent(p, 'APPLY')).length - nAp, t: await s5Card(p) }));
+  // 버린 요청의 늦은 ERROR → Toast 없음 · 카드 그대로(읽는 중)
+  await recv(p, { type: 'ERROR', op: 'SCAN_USAGE', reqId: u0.reqId, message: 'late' });
+  await p.waitForTimeout(60);
+  check('B.74 버린 요청의 늦은 SCAN_USAGE ERROR → Toast 없음 · 읽는 중 그대로', (await toastText(p)) === '' && (await s5Card(p)).includes('선택을 읽는 중'), await toastText(p));
+  // 다시 실패 → 다시 이 카드
+  await recv(p, { type: 'ERROR', op: 'SCAN_USAGE', reqId: u1.reqId, message: 'boom2' });
+  await p.waitForTimeout(60);
+  check('B.74 다시 실패 → 다시 "선택을 읽지 못했어요"', (await s5Card(p)).includes('선택을 읽지 못했어요'));
+  // 다시 [다시 읽기] → 결과 → 상태 6
+  await p.click('#selCards [data-k="read"]');
+  await p.waitForTimeout(40);
+  await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, {}));
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap.reqId), candidates: [], bound: 0, counts: { 'no-match': { gap: 2, color: 2 } } });
+  const pt = (await sent(p, 'PREVIEW_TEXT_STYLES')).at(-1);
+  if (pt) await recv(p, tsPrev(pt.reqId));
+  await cardAnswer(p);
+  await p.waitForTimeout(60);
+  const t6 = await s5Card(p);
+  check('B.74 결과가 오면 상태 6 본문(만들기 카드) · 실패 카드 없음', t6.includes('이 파일엔 아직 변수가 없어요') && !t6.includes('선택을 읽지 못했어요'), t6);
+  await p.close();
+}
+{
+  // ② 15초 늦음 → 같은 카드 · Toast 없음 → 늦은 결과 받아들임
+  const p = await zeroUntilUsage(true);
+  const u0 = (await sent(p, 'SCAN_USAGE')).at(-1);
+  await p.clock.fastForward(14000);
+  check('B.74 ② 14초 — 아직 읽는 중', (await s5Card(p)).includes('선택을 읽는 중'), await s5Card(p));
+  await p.clock.fastForward(1200);
+  await p.waitForTimeout(40);
+  const t2 = await s5Card(p);
+  check('B.74 ② 15초 안에 답 없음 → "선택을 읽지 못했어요 · [다시 읽기]" · Toast 없음', t2.includes('선택을 읽지 못했어요') && (await p.$('#selCards [data-k="read"]')) !== null && (await toastText(p)) === '', JSON.stringify({ t2, toast: await toastText(p) }));
+  await recv(p, usageResult(u0.reqId, {}));
+  await p.waitForTimeout(40);
+  const t3 = await s5Card(p);
+  check('B.74 ② 늦게 온 같은 요청의 결과 → 받아들임(실패 카드 사라짐)', !t3.includes('선택을 읽지 못했어요') && !(await sent(p, 'SCAN_USAGE')).some((m) => m.reqId > u0.reqId), t3);
+  await p.close();
+}
+{
+  // ② [다시 읽기]로 대신한 앞 요청의 늦은 결과는 버림 · 새 요청도 15초
+  const p = await zeroUntilUsage(true);
+  const u0 = (await sent(p, 'SCAN_USAGE')).at(-1);
+  await p.clock.fastForward(15200);
+  await p.waitForTimeout(40);
+  await p.click('#selCards [data-k="read"]');
+  await p.waitForTimeout(40);
+  const u1 = (await sent(p, 'SCAN_USAGE')).at(-1);
+  await recv(p, usageResult(u0.reqId, {}));
+  await p.waitForTimeout(40);
+  check('B.74 ② [다시 읽기] 뒤 앞 요청의 늦은 결과는 버림(읽는 중 그대로)', u1.reqId !== u0.reqId && (await s5Card(p)).includes('선택을 읽는 중'), await s5Card(p));
+  await p.clock.fastForward(15200);
+  await p.waitForTimeout(40);
+  check('B.74 ② 새 요청도 15초 늦으면 다시 이 카드', (await s5Card(p)).includes('선택을 읽지 못했어요'), await s5Card(p));
+  await p.close();
+}
+{
+  // 큰 선택은 상태 3이 먼저 — 요청을 보내지 않으면 늦음 아님
+  const p = await zeroUntilUsage(true, { ...sel(1, 0), scanned: 400, ids: ['f1'], firstName: 'Big' });
+  await p.clock.fastForward(15200);
+  await p.waitForTimeout(40);
+  const tb = await s5Card(p);
+  check('B.74 큰 선택 — 상태 3 그대로 · SCAN_USAGE 없음 · 15초 뒤에도 실패 카드 아님', tb.includes('선택이 커서') && !tb.includes('선택을 읽지 못했어요') && (await sent(p, 'SCAN_USAGE')).length === 0, tb);
+  await p.close();
+}
 {
   // 무료 처음 모습(시안 ①) — 카드 읽기는 찾기와 함께 · 추출 · 미리보기는 조용한 읽기(OPS 밖) · 미리보기는 globalOnly 없이
   const p = await openZero('free');

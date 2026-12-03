@@ -6320,10 +6320,12 @@ button.ds-tag { border: 0; cursor: pointer; }
         else if (msg.op === "UPDATE_VARIABLE" || msg.op === "GET_VAR_TABLE") edMaybeSaved();
         if (msg.op === "UPDATE_VARIABLE") break;
         if (msg.op === "SCAN_USAGE" && msg.reqId != null) {
+          if (msg.reqId !== vmUsageReq && msg.reqId !== layerLibReq) break;
           if (msg.reqId === vmUsageReq) {
             vmUsageInFlight = false;
             usageFailedFor = baseKey();
             reentry.release();
+            renderSelHome();
           }
           if (msg.reqId === layerLibReq) {
             layerLibReq = 0;
@@ -10121,6 +10123,10 @@ button.ds-tag { border: 0; cursor: pointer; }
   var vmUsageReq = 0;
   var vmUsageInFlight = false;
   var usageFailedFor = null;
+  var USAGE_SLOW_MS = 15e3;
+  var usageSlowReq = 0;
+  var usageSlowTimer = null;
+  var usageSlowHere = () => usageSlowReq !== 0 && usageSlowReq === vmUsageReq && vmUsageInFlight;
   var vmUsageSig = "";
   var curSel = { ids: [], count: 0, scanned: 0, name: "" };
   var baseline = null;
@@ -10261,6 +10267,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     vmUsageReq = ++bindReqSeq;
     vmUsageInFlight = true;
     send({ type: "SCAN_USAGE", reqId: vmUsageReq, nodeIds: baseline.ids });
+    const req = vmUsageReq;
+    if (usageSlowTimer) clearTimeout(usageSlowTimer);
+    usageSlowTimer = setTimeout(() => {
+      usageSlowTimer = null;
+      if (vmUsageReq !== req || !vmUsageInFlight) return;
+      usageSlowReq = req;
+      renderSelHome();
+    }, USAGE_SLOW_MS);
   }
   function onUsageResult(msg) {
     if (msg.reqId === layerLibReq) {
@@ -13848,6 +13862,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (mcDeferred && (mcStale || mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
   }
+  function usageRetry() {
+    requestManagerUsage("user");
+    if (!baseline) return;
+    const base = baseKey();
+    const free = !opBusy() && !bindLinking && !wizardRunning;
+    const findBusy = bindFinding || selFindInFlight || bindVarPending || !free && (selFindDeferUserFor === base || selFindDeferred);
+    if (!findBusy && (selFindFor !== base || findFailedHere() || findCancelledHere())) userFind();
+    const mcBusy = mcInFlight || !free && (mcDeferred || mcDeferUserFor === base);
+    if (!mcBusy && (mcFor !== base || mcFailedFor === base)) mcRead(true);
+    renderSelHome();
+  }
   function selCard(opts) {
     var _a3, _b;
     const d = document.createElement("div");
@@ -14262,6 +14287,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     const reading = () => selCard({ title: t("v4.reading") });
     if (localZero) {
       mcKick();
+      if (!usageReady && (usageFailedFor === baseKey() || usageSlowHere())) {
+        const rd = selBtn(t("v4.reread"), usageRetry);
+        rd.dataset.k = "read";
+        put(selCard({ title: t("mkc.readFailed"), actions: [rd] }));
+        return done();
+      }
       if (!usageReady) {
         put(reading());
         return done();
