@@ -538,7 +538,7 @@ export function sameAsMain(inst: SceneNode, main: SceneNode, field: string, inde
 /** 걷는 중 자리 단위 사유를 거를 판정(인스턴스 루트 자리 — `sameAsMain`). note()가 본다. */
 let placeFilter: ((node: SceneNode, field?: string) => boolean) | null = null;
 /** 메인 단위(목록 기준 밖 로컬 메인 — `collectLocalMains().units`)를 걷는 동안 — 손볼 곳 사유(`FIX_SKIP_REASONS` —
- *  소수 값 · 소수 크기 · 삭제된 연결)를 싣지 않는다(ia-v4 §4.1 "손볼 곳(s) · [보기]의 범위" B.68 ④ · ⑤ — 손볼 곳은 고른 프레임 안만).
+ *  소수 값 · 소수 크기 · 삭제된 연결)를 싣지 않는다(ia-v4 §4.1 "손볼 곳(s) · [보기]의 범위" B.70 ④ · ⑤ — 손볼 곳은 고른 프레임 안만).
  *  걷는 동안 바로 적는 것(삭제된 연결 · 선 두께 소수)만 여기서 거른다 — 걷기 뒤 `resolveSlots`가 적는 소수 사유는 자리의 `mainId`로 거른다.
  *  `placeFilter`와 따로 둔다 — 그것은 `walk`가 인스턴스에서 덮어쓰고 되돌리며 field가 있을 때만 본다. */
 let dropFixReasons = false;
@@ -548,7 +548,7 @@ let dropFixReasons = false;
  * dry-run이면 어느 레이어였는지도 남긴다 — 숫자만으로는 원인 레이어를 찾을 수 없다.
  */
 function note(res: BindResult, key: string, node?: SceneNode, preview?: Preview | null, field?: string): void {
-  if (dropFixReasons && FIX_SKIP_REASONS.includes(key)) return; // B.68 — 선택 밖 메인의 손볼 곳 자리는 세지도 싣지도 않음
+  if (dropFixReasons && FIX_SKIP_REASONS.includes(key)) return; // B.70 — 선택 밖 메인의 손볼 곳 자리는 세지도 싣지도 않음
   if (node && field && placeFilter?.(node, field)) return; // 메인을 따르는 인스턴스 루트 자리(§2.11 11번)
   res.reasons[key] = (res.reasons[key] ?? 0) + 1;
   const kind = fieldKind(field);
@@ -659,7 +659,7 @@ export async function bindSelection(
     if (res.cancelled) break;
   }
   for (const u of mains.hiddenMains) note(res, 'hidden', u, preview);
-  dropFixReasons = true; // B.68 — 메인 단위 걷기 동안만
+  dropFixReasons = true; // B.70 — 메인 단위 걷기 동안만
   try {
     for (const u of mains.units) {
       if (res.cancelled) break;
@@ -1125,7 +1125,7 @@ function resolveSlots(ctx: Ctx): void {
     if (!pick) {
       // 후보 없음 — 글자 no-match도 사유 · 수에는 그대로 남는다(`make` 목록에만 없다, S2-P7)
       if (s.noMatchReason === DROP) continue;
-      // B.68 ⑤ — 선택 밖 메인(메인 단위 걷기에서 모은 자리만 `mainId`가 있음)의 소수 사유는 손볼 곳에 싣지 않는다(`skipped`는 그대로 — 화면에 쓰이지 않음)
+      // B.70 ⑤ — 선택 밖 메인(메인 단위 걷기에서 모은 자리만 `mainId`가 있음)의 소수 사유는 손볼 곳에 싣지 않는다(`skipped`는 그대로 — 화면에 쓰이지 않음)
       if (s.mainId && FIX_SKIP_REASONS.includes(s.noMatchReason)) res.skipped++;
       else skip(res, s.noMatchReason, s.node, preview, s.field);
       continue;
