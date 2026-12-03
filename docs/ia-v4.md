@@ -4686,4 +4686,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `ui.ts` — 작업 직후 표시(`readScreen('work')`가 세우고 다음 찾기를 보낼 때 지움 — 조용한 찾기만 작업 직후) · 작업 직후 찾기 표시(응답 · `setBaseline`에서 지움) · `bind.candChanged` 조건 · `SelInfo.capped` · 상태 3 카드 둘째 줄 / `i18n.ts` — `list.bigCount` · `list.bigCountCapped`
 - [x] 문서: ROADMAP S-5 줄 · 가리킴 — §4.1 상태표 3 줄 · §4.1b 결과 알림 표 5번 줄(`bind.candChanged` — 작업 직후 제외) · §4.2 끈 스위치 "다른 플러그인 작업 뒤 다시 찾기" 글(알림 없음)
 - [x] 4검사 · `dist/` · 스크린샷 시안 대조(2026-12-03 — tsc · npm test 776 · i18n · verify 1127, `docs/qa/s5-d34/impl.png` 시안과 같음)
-- [ ] 실기 확인(사용자)
+- [x] 실기 확인(사용자) — 2026-12-03 통과
