@@ -473,7 +473,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: { fraction: { gap: 2 }, styled: { color: 3 } }, reasons: { fraction: 2, styled: 3 }, skips: skips9 });
   await p.waitForTimeout(30);
   const done1 = await p.textContent('#selCards');
-  check('9 카드 1 완료 — n = 0 · s > 0 → "✓ 연결할 곳은 모두 연결됐어요 · 손볼 곳 2곳"(스타일 사용 중 3곳은 안 셈) · [보기]', done1.includes('✓ 연결할 곳은 모두 연결됐어요') && done1.includes('손볼 곳 2곳') && (await p.$('[data-k="skips"]')) !== null, done1);
+  check('9 카드 1 완료 — n = 0 · s > 0 · 카드 3 "삭제된 변수 3곳" → "새로 연결할 곳은 없어요 · 손볼 곳 2곳"(B.65 — ✓ 없음 · 스타일 사용 중 3곳은 안 셈) · [보기]', done1.includes('새로 연결할 곳은 없어요') && !done1.includes('✓') && done1.includes('손볼 곳 2곳') && (await p.$('[data-k="skips"]')) !== null, done1);
   // [보기] → 건너뛴 곳 모습(§4.2 — m = k = 0): 제목 · ✓ 줄 · 목록 펼침 · 버튼 줄 없음
   await p.click('[data-k="skips"]');
   await p.waitForTimeout(40);
@@ -504,7 +504,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.waitForTimeout(30);
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: { styled: { color: 3 } } });
   await p.waitForTimeout(30);
-  check('9 카드 1 완료 — 스타일 사용 중만 → "✓ 찾은 값은 모두 연결돼 있어요"(버튼 없음)', (await p.textContent('#selCards')).includes('✓ 찾은 값은 모두 연결돼 있어요') && (await p.$('[data-k="skips"]')) === null);
+  check('9 카드 1 완료 — 스타일 사용 중만 · 카드 3 "삭제된 변수 3곳" → "새로 연결할 곳은 없어요"(B.65 — ✓ 없음 · 버튼 없음)', (await p.textContent('#selCards')).includes('새로 연결할 곳은 없어요') && !(await p.textContent('#selCards')).includes('✓') && (await p.$('[data-k="skips"]')) === null, await p.textContent('#selCards'));
   await recv(p, { ...preview(ap.reqId), counts: { 'no-match': { color: 2 }, styled: { color: 1 }, 'instance-children': { other: 4 } } });
   await p.waitForTimeout(30);
   check('9 카드 2 없음 — [data-k="uses"] · 펼침 목록 없음', (await p.$('[data-k="uses"]')) === null && (await p.$('.sel-list')) === null && !(await p.textContent('#selCards')).includes('쓰는 변수'));
@@ -739,21 +739,25 @@ const unbound = (reqId, failed = 0) => ({ type: 'DELETED_UNBOUND', reqId, unboun
   }
 }
 {
-  // ⓒ″ 기억이 없는 미룸은 B.64가 건드리지 않음 — [다시 읽기] 중 탭을 오간 뒤 [취소] → 자동 찾기 없음 · 4′
-  const p = await open(560, 'select');
-  await b64Setup(p, { fail: true });
-  await p.click('[data-k="read"]');
-  await p.waitForTimeout(30);
-  const u1 = (await sent(p, 'APPLY')).at(-1);
-  await p.click('#tabbtn-variables');
-  await p.waitForTimeout(30);
-  await p.click('#tabbtn-select');
-  await p.waitForTimeout(40);
-  const nAp = (await sent(p, 'APPLY')).length;
-  await recv(p, { ...preview(u1.reqId), cancelled: true });
-  await p.waitForTimeout(60);
-  check('B.64 ⓒ″ 기억 없는 미룸 → [취소] 뒤 자동 찾기 없음 · 4′ 그대로', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('읽기를 취소했어요'), await card1(p));
-  await p.close();
+  // ⓒ″ 기억 없는 미룸도 취소 · 실패면 보내지 않음(B.16 ① 작업 끝 미룸 풀기 규칙) — [다시 읽기] 중 탭을 오간 뒤 [취소] · ERROR → 자동 찾기 없음
+  for (const how of ['cancel', 'error']) {
+    const p = await open(560, 'select');
+    await b64Setup(p, { fail: true });
+    await p.click('[data-k="read"]');
+    await p.waitForTimeout(30);
+    const u1 = (await sent(p, 'APPLY')).at(-1);
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(30);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(40);
+    const nAp = (await sent(p, 'APPLY')).length;
+    if (how === 'cancel') await recv(p, { ...preview(u1.reqId), cancelled: true });
+    else await recv(p, { type: 'ERROR', op: 'APPLY', reqId: u1.reqId, message: 'boom' });
+    await p.waitForTimeout(60);
+    const want = how === 'cancel' ? '읽기를 취소했어요' : '선택을 읽지 못했어요';
+    check(`B.64 ⓒ″ 기억 없는 미룸 → ${how === 'cancel' ? '[취소]' : '찾기 실패'} 뒤 자동 찾기 없음 · "${want}" 그대로`, (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes(want), await card1(p));
+    await p.close();
+  }
 }
 {
   // ⓖ 연결 화면(결과 있음) → 변수 탭 클릭 연결 → 연결 화면으로 돌아옴(복귀 찾기) → 응답 전 ← → 새 찾기 · 카드 1 읽는 중
@@ -920,6 +924,268 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
   await recv(p, tsPrev((await sent(p, 'PREVIEW_TEXT_STYLES')).at(-1).reqId, B2_TS, { hasStyle: 1 }));
   await p.waitForTimeout(40);
   check('B.64 ⓖ′ 응답 뒤 할 일 줄 [2곳 연결] · Text Style 줄 다시', (await todoLink(p)) && (await tsLine(p)), await p.textContent('#selCards'));
+  await p.close();
+}
+/* ---------- B.16 ① — 작업 끝 미룸 풀기 규칙(ia-v4 §4.1 B.64 "미룸" · B.16 ①) ---------- */
+/** 변수 탭에서 내보내기를 시작하고(쓰기가 아닌 작업 — opBusy) 선택 탭으로 돌아온다. */
+async function b16StartExport(p) {
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(60);
+  await p.click('#btnHeadExport'); // DK-D12 — 탭 줄 [내보내기]
+  await p.waitForTimeout(40);
+  await p.click('#btnExport');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+}
+const b16EndExport = async (p) => { await recv(p, { type: 'EXPORT_RESULT', format: 'css', content: ':root{}', clashes: [], globalDupes: [] }); await p.waitForTimeout(60); };
+{
+  // ① 기준이 바뀐 뒤 미룬 찾기 — 쓰기가 아닌 작업(내보내기) 끝에 나감(읽는 중에 머물지 않음)
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  check('B.16 ① 내보내기 중 기준 바뀜 → 찾기 미룸 · 카드 1 읽는 중', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await b16EndExport(p);
+  check('B.16 ① 내보내기 끝 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap.reqId));
+  await p.waitForTimeout(40);
+  check('B.16 ① 응답 → 카드 1 새 결과(읽는 중 아님)', !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.close();
+}
+{
+  // ① 작업 중 선택 A → B → A(250ms 넘게 기다림) — 선택 변경이 찾기 결과를 지우므로 작업 끝에 찾기 1개
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  check('B.16 ① 내보내기 중 A → B → A → 카드 1 읽는 중 · 찾기 미룸', (await sent(p, 'APPLY')).length === nAp && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await b16EndExport(p);
+  check('B.16 ① A → B → A 뒤 내보내기 끝 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ① 최소화 중 끝난 작업은 풀지 않음 → 펼칠 때 나감
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await b16EndExport(p);
+  check('B.16 ① 최소화 중 내보내기 끝 → 찾기 없음', (await sent(p, 'APPLY')).length === nAp);
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  check('B.16 ① 펼침 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ① 선택 탭 밖에서 끝난 작업은 풀지 않음 → 선택 탭에 들어올 때 나감
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await b16StartExport(p);
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await b16EndExport(p);
+  check('B.16 ① 변수 탭에서 내보내기 끝 → 찾기 없음', (await sent(p, 'APPLY')).length === nAp);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ① 선택 탭에 들어옴 → 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1);
+  await p.close();
+}
+{
+  // ① R3-1 — 300개 이하 기준의 찾기 실패에서 [다시 읽기] → 응답 전 탭 오감(기억 없는 미룸) → 성공 → 자동 찾기 없음 · 다음 들어옴에도 없음
+  const p = await open(560, 'select');
+  await b64Setup(p, { fail: true });
+  await p.click('[data-k="read"]');
+  await p.waitForTimeout(30);
+  const u1 = (await sent(p, 'APPLY')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, { ...preview(u1.reqId), counts: { 'deleted-var': { color: 3 } } });
+  await recv(p, tsPrev(u1.reqId));
+  await p.waitForTimeout(60);
+  check('B.16 ① [다시 읽기] 중 탭 오감 → 성공 → 자동 찾기 없음 · 새 결과', (await sent(p, 'APPLY')).length === nAp && !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ① 그 뒤 탭을 오가도 찾기 없음 · 읽는 중 안 됨(미룸이 지워짐 — R3-1)', (await sent(p, 'APPLY')).length === nAp && !(await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await p.close();
+}
+{
+  // ② 만들기 카드 — 기준이 바뀐 뒤 미룬 추출이 작업 끝에 EXTRACT 1개
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  await b16StartExport(p);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:3'] });
+  await p.waitForTimeout(450);
+  check('B.16 ① 만들기 카드 — 내보내기 중 기준 바뀜 → 추출 미룸', (await sent(p, 'EXTRACT')).length === nEx);
+  await b16EndExport(p);
+  check('B.16 ① 만들기 카드 — 내보내기 끝 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+{
+  // ② 만들기 카드 — 추출 실패 모습의 미룬 재시도(F-D4)가 작업 끝에 EXTRACT 1개
+  const p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  const ex0 = (await sent(p, 'EXTRACT')).at(-1);
+  await recv(p, { type: 'ERROR', message: 'boom', op: 'EXTRACT', reqId: ex0.reqId });
+  await p.waitForTimeout(40);
+  await b16StartExport(p);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  check('B.16 ① 만들기 카드 — 추출 실패 기준에 내보내기 중 들어옴 → 재시도 미룸', nEx === (await sent(p, 'EXTRACT')).filter((m) => m.reqId <= ex0.reqId).length);
+  await b16EndExport(p);
+  check('B.16 ① 만들기 카드 — 내보내기 끝 → 실패 재시도 EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+{
+  // ② 만들기 카드 — 같은 기준 미룸(내보내기 중 펼침)은 작업 끝에 EXTRACT 없음 → 다음 들어옴에 1개(미룸이 버려지지 않음)
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  await b16StartExport(p);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await b16EndExport(p);
+  check('B.16 ① 만들기 카드 — 같은 기준 미룸 → 내보내기 끝에 EXTRACT 없음', (await sent(p, 'EXTRACT')).length === nEx);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ① 만들기 카드 — 다음 들어옴 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+{
+  // B.65 카드 1 — 삭제된 연결이 있으면 "새로 연결할 곳은 없어요"(ia-v4 §4.1 B.65): m = n = 0 · 카드 3의 값(usageMap · deletedUse.count > 0)일 때만
+  const title1 = (p) => p.$eval('#selCards .sel-card .t', (e) => e.textContent);
+  const cards = (p) => p.textContent('#selCards');
+  /** 선택 탭 · 작은 선택 · 찾기 응답까지(쓰는 변수는 usage가 null이면 보내지 않음). */
+  async function b65(p, { cands = [], counts = {}, skips = [], reasons = {}, usage = 0 } = {}) {
+    await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:2'] });
+    await p.waitForTimeout(450);
+    const ap = (await sent(p, 'APPLY')).at(-1);
+    await recv(p, { ...preview(ap.reqId), candidates: cands, counts, skips, reasons });
+    await recv(p, tsPrev(ap.reqId));
+    if (usage !== null) await recv(p, usageResult(await lastReq(p, 'SCAN_USAGE'), {}, { deleted: { count: usage, nodeIds: usage ? ['x'] : [] } }));
+    await p.waitForTimeout(40);
+    return ap.reqId;
+  }
+  const DEL3 = { 'deleted-var': { color: 3 } };
+  const SK3 = [{ nodeId: '1:2', name: 'Box', type: 'FRAME', reason: 'deleted-var', field: 'fills' }]; // 손볼 곳 목록(skips · reasons) — [보기]가 건너뛴 곳 모습을 그린다
+  // ① 카드 3 > 0 · m = n = 0 · s > 0
+  let p = await open(560, 'select');
+  await b65(p, { counts: DEL3, skips: SK3, reasons: { 'deleted-var': 3 }, usage: 3 });
+  let t1 = await cards(p);
+  check('B.65 ① 카드 3 > 0 · s > 0 → "새로 연결할 곳은 없어요"(✓ 없음) + "손볼 곳 3곳 · 보기" · 카드 3', (await title1(p)) === '새로 연결할 곳은 없어요' && !t1.includes('✓') && t1.includes('손볼 곳 3곳') && (await p.$('[data-k="skips"]')) !== null && t1.includes('삭제된 변수 3곳'), t1);
+  // ⑩ 할 일 줄 첫 칸 [변수 보기] 주 · [이름 정리] — ✓ 모습과 같음
+  check('B.65 ⑩ 할 일 줄 첫 칸 [변수 보기](주) · [이름 정리]', (await p.textContent('#btnGoMake')) === '변수 보기' && (await p.$eval('#btnGoMake', (b) => b.classList.contains('primary'))) && (await p.textContent('#btnGoRename')) === '이름 정리');
+  // ⑤ 같은 기준 재조회 실패 — 직전 성공 값 유지 · 카드 1 새 제목과 카드 3이 함께 · error Toast
+  const nU = (await sent(p, 'SCAN_USAGE')).length;
+  await p.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await p.waitForTimeout(700);
+  const uRe = (await sent(p, 'SCAN_USAGE')).at(-1);
+  const apRe = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(apRe.reqId), candidates: [], counts: DEL3, skips: SK3, reasons: { 'deleted-var': 3 } });
+  await recv(p, tsPrev(apRe.reqId));
+  await recv(p, { type: 'ERROR', op: 'SCAN_USAGE', reqId: uRe.reqId, message: 'boom' });
+  await p.waitForTimeout(40);
+  t1 = await cards(p);
+  check('B.65 ⑤ 같은 기준 재조회 실패 → 직전 값 유지 · 새 제목 + 카드 3 "삭제된 변수 3곳" · error Toast', (await sent(p, 'SCAN_USAGE')).length === nU + 1 && (await title1(p)) === '새로 연결할 곳은 없어요' && t1.includes('삭제된 변수 3곳') && (await toastTone(p)) === 'error', `${t1} / ${await toastTone(p)}`);
+  // ⑪ 새 제목 카드의 [보기] → 연결 화면 건너뛴 곳 모습의 ✓ 글은 그대로(범위 밖 유지)
+  await p.click('[data-k="skips"]');
+  await p.waitForTimeout(40);
+  check('B.65 ⑪ [보기] → 건너뛴 곳 모습 "✓ 연결할 곳은 모두 연결됐어요" 그대로', (await p.textContent('#bindEmpty')).includes('✓ 연결할 곳은 모두 연결됐어요'), await p.textContent('#bindEmpty'));
+  await p.click('#btnSubBack');
+  await p.waitForTimeout(40);
+  // ⑥ 기준을 바꾼 뒤 새 조회 전 — 앞 기준 deletedUse를 보지 않음
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['9:9'] });
+  await p.waitForTimeout(450);
+  const ap6 = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap6.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap6.reqId));
+  await p.waitForTimeout(40);
+  t1 = await cards(p);
+  check('B.65 ⑥ 기준을 바꾼 뒤 새 조회 전 → ✓(앞 기준 삭제 수를 보지 않음) · 카드 3 없음', (await title1(p)) === '✓ 찾은 값은 모두 연결돼 있어요' && !t1.includes('삭제된 변수'), t1);
+  await p.close();
+  // ② 카드 3 > 0 · s = 0(인스턴스 안쪽 등 — 찾기의 삭제 몫 0)
+  p = await open(560, 'select');
+  await b65(p, { usage: 2 });
+  t1 = await cards(p);
+  check('B.65 ② 카드 3 > 0 · s = 0 → "새로 연결할 곳은 없어요" · 둘째 줄 없음', (await title1(p)) === '새로 연결할 곳은 없어요' && !t1.includes('손볼 곳') && t1.includes('삭제된 변수 2곳'), t1);
+  // ⑦ [연결 풀기]로 모두 풂 → 카드 3이 사라지고 다시 찾은 결과로 ✓
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await recv(p, { type: 'DELETED_UNBOUND', reqId: ub.reqId, unbound: 2, failed: 0, failReasons: {} });
+  await p.waitForTimeout(40);
+  const ap7 = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap7.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap7.reqId));
+  await p.waitForTimeout(40);
+  t1 = await cards(p);
+  check('B.65 ⑦ [연결 풀기]로 모두 풂 → 카드 3 없음 · 다시 찾은 결과로 "✓ 찾은 값은 모두 연결돼 있어요"', (await title1(p)) === '✓ 찾은 값은 모두 연결돼 있어요' && !t1.includes('삭제된 변수'), t1);
+  await p.close();
+  // ③ 찾기 deleted-var > 0 · 조회 삭제 0 → ✓ + 손볼 곳(새 제목 아님)
+  p = await open(560, 'select');
+  await b65(p, { counts: DEL3, usage: 0 });
+  t1 = await cards(p);
+  check('B.65 ③ 찾기 deleted-var > 0 · 조회 삭제 0 → "✓ 연결할 곳은 모두 연결됐어요" + 손볼 곳 3곳 · 카드 3 없음', (await title1(p)) === '✓ 연결할 곳은 모두 연결됐어요' && t1.includes('손볼 곳 3곳') && !t1.includes('삭제된 변수'), t1);
+  await p.close();
+  // ④ 조회 전 ✓ → 조회가 오면 새 제목 · 이 기준의 첫 조회 실패 → ✓
+  p = await open(560, 'select');
+  await b65(p, { counts: DEL3, usage: null });
+  check('B.65 ④ 쓰는 변수 응답 전 → ✓(카드 3 없음)', (await title1(p)) === '✓ 연결할 곳은 모두 연결됐어요' && !(await cards(p)).includes('삭제된 변수'), await cards(p));
+  await recv(p, usageResult(await lastReq(p, 'SCAN_USAGE'), {}, { deleted: { count: 3, nodeIds: ['x'] } }));
+  await p.waitForTimeout(40);
+  check('B.65 ④ 쓰는 변수 결과(삭제 3)가 오면 → "새로 연결할 곳은 없어요" + 카드 3', (await title1(p)) === '새로 연결할 곳은 없어요' && (await cards(p)).includes('삭제된 변수 3곳'), await cards(p));
+  await p.close();
+  p = await open(560, 'select');
+  await b65(p, { counts: DEL3, usage: null });
+  await recv(p, { type: 'ERROR', op: 'SCAN_USAGE', reqId: await lastReq(p, 'SCAN_USAGE'), message: 'boom' });
+  await p.waitForTimeout(40);
+  check('B.65 ④ 이 기준의 첫 조회 실패 → ✓ + 손볼 곳(카드 3 없음)', (await title1(p)) === '✓ 연결할 곳은 모두 연결됐어요' && !(await cards(p)).includes('삭제된 변수'), await cards(p));
+  await p.close();
+  // ⑧ m > 0 → 제목 그대로
+  p = await open(560, 'select');
+  await b65(p, { cands: [c('itemSpacing'), c('paddingLeft')], counts: DEL3, usage: 3 });
+  check('B.65 ⑧ m > 0 · 카드 3 > 0 → 제목 "연결할 곳 2곳" 그대로', (await title1(p)) === '연결할 곳 2곳' && (await cards(p)).includes('삭제된 변수 3곳'), await title1(p));
+  await p.close();
+  // ⑫ 찾기 실패 카드 + 카드 3 → 그 카드 그대로(새 제목 없음)
+  p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:2'] });
+  await p.waitForTimeout(450);
+  await recv(p, { type: 'ERROR', op: 'APPLY', reqId: await lastReq(p, 'APPLY'), message: 'boom' });
+  await recv(p, usageResult(await lastReq(p, 'SCAN_USAGE'), {}, { deleted: { count: 3, nodeIds: ['x'] } }));
+  await p.waitForTimeout(40);
+  t1 = await cards(p);
+  check('B.65 ⑫ 찾기 실패 + 카드 3 → "선택을 읽지 못했어요 · [다시 읽기]" 그대로 · 새 제목 없음', t1.includes('선택을 읽지 못했어요') && !t1.includes('새로 연결할 곳은 없어요') && t1.includes('삭제된 변수 3곳'), t1);
   await p.close();
 }
 {
@@ -3460,6 +3726,11 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await doneFind({ counts: { fraction: { gap: 2 } }, reasons: { fraction: 2 }, skips: [{ nodeId: 'x', name: 'X', type: 'FRAME', reason: 'fraction', field: 'paddingLeft' }] });
   const order = await p.evaluate(() => [...document.querySelectorAll('#selCards .sel-card')[0].querySelectorAll('.t, .s')].map((e) => e.textContent));
   check('28c allLinked 모습 — 줄이 ✓ 제목 바로 아래 · "손볼 곳" 줄 위', JSON.stringify(order) === JSON.stringify(['✓ 연결할 곳은 모두 연결됐어요', '메인 컴포넌트 2개도 함께 연결했어요', '손볼 곳 2곳 · 보기']), JSON.stringify(order)); // [보기]는 둘째 줄 끝 링크(§4.1b)
+  // B.65 ⑨ 카드 3의 값이 생기면 제목만 "새로 연결할 곳은 없어요" — 메인 줄은 그 바로 아래 · "손볼 곳" 줄 위(✓ 모습과 같은 자리)
+  await recv(p, usageResult(await lastReq(p, 'SCAN_USAGE'), {}, { deleted: { count: 2, nodeIds: ['x'] } }));
+  await p.waitForTimeout(40);
+  const order65 = await p.evaluate(() => [...document.querySelectorAll('#selCards .sel-card')[0].querySelectorAll('.t, .s')].map((e) => e.textContent));
+  check('B.65 ⑨ 새 제목 — 메인 줄이 제목 바로 아래 · "손볼 곳" 줄 위', JSON.stringify(order65) === JSON.stringify(['새로 연결할 곳은 없어요', '메인 컴포넌트 2개도 함께 연결했어요', '손볼 곳 2곳 · 보기']), JSON.stringify(order65));
   // n > 0 → 줄 없음 · 기억 지움 → 그 뒤 ✓여도 줄 없음
   await doneFind({ candidates: CANDS });
   check('28c 다음 찾기가 ✓가 아니면 줄 없음', !(await boundLine()).includes('연결했어요'), await boundLine());

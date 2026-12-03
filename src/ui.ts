@@ -8390,13 +8390,20 @@ function flushDeferredUserRead(): void {
   if (!baseline || opBusy() || bindLinking || wizardRunning) return;
   if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
   if (mcDeferUserFor === baseKey()) mcRead(true);
-  // 기억이 있는 미룸만 작업 끝에 푼다(ia-v4 §4.1 B.64). 기억이 없는 미룸 · 만들기 카드 미룸은 그대로(B.16).
-  // 4′ · 찾기 실패면 보내지 않고 미룸만 지운다 — 뒤에 누른 [취소] · 난 실패가 이긴다(R11-D2). 기억은 남겨 다음 끝나는 때 다시 찾는다.
+  // 작업 끝 미룸 풀기 규칙(ia-v4 §4.1 B.64 "미룸" — B.16 ①). 선택 탭 · 최소화 아님일 때만, 미룸을 조건 없이 내보내지 않는다(R11-D2).
+  if (isMini || activeTab !== 'select') return;
+  // 카드 1: (기억 또는 기준 바뀜) + 취소 · 실패 아님 → 보냄. 취소 · 실패 → 미룸만 지움(기억은 남김 — 뒤에 누른 [취소] · 난 실패가 이긴다).
+  // 기준 바뀜 = 찾기 결과도, 나가 있는 찾기도 지금 기준이 아님. 그 밖(결과 또는 나가 있는 찾기가 지금 기준 · 기억 없음)은
+  // 보내지 않고 미룸을 지운다 — 그 결과가 곧 오거나 이미 왔다(쓰기였다면 기억이 서서 위에서 보냄 — R3-1).
   // readScreen이 아니므로 취소 · 실패 기준(clearFindEnd)은 지우지 않는다.
-  if (selFindStale && selFindDeferred && !isMini && activeTab === 'select') {
-    if (!findCancelledHere() && !findFailedHere()) readSelFind(true);
-    else { selFindDeferred = false; selRedraw(); }
+  if (selFindDeferred) {
+    const outHere = (bindVarPending || bindTsPending) && !!bindPreviewSel && bindPreviewSel.join(',') === baseKey();
+    if (findCancelledHere() || findFailedHere()) { selFindDeferred = false; selRedraw(); }
+    else if (selFindStale || (selFindFor !== baseKey() && !outHere)) readSelFind(true);
+    else selFindDeferred = false;
   }
+  // 만들기 카드: 기준 바뀜 또는 추출 · 미리보기 실패(F-D4 재시도) → 보냄. 그 밖에는 미룸을 지우지 않는다(작업 뒤 재추출은 B.16 ②).
+  if (mcDeferred && (mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
 }
 
 /** 카드 한 장. */
@@ -8897,11 +8904,14 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     return card;
   };
   const markMains = (els: HTMLElement[]): HTMLElement[] => { for (const e of els) e.dataset.mains = '1'; return els; };
+  // 삭제된 연결이 있으면 ✓ 대신 "새로 연결할 곳은 없어요"(ia-v4 §4.1 B.65) — 카드 3이 그려지는 값과 같은 값(renderDeletedCard).
+  // 찾기의 deleted-var는 보지 않는다(고른 프레임 안만 — 사용자 결정 ① A안). 제목만 바꾸고 둘째 줄 · 메인 줄 · 할 일 줄은 ✓ 모습 그대로.
+  const doneTitle = (key: 'v4.allBound' | 'v4.allLinked'): string => (usageMap && deletedUse.count > 0 ? t('v4.noNewLinks') : t(key));
   // m = n = 0 — 후보 없는 글자 자리만 남아도 이 모습이다(SC-D32 ⑥). 할 일 첫 칸 [변수 보기](주 — S3-D9). 카드 바탕은 보통 카드.
   if (m === 0 && n === 0 && s === 0) {
     selTodo.view = true;
     const mb = markMains(boundMains());
-    put(mainsSub(selCard({ title: t('v4.allBound'), cls: 'done', subs: mb })));
+    put(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: mb })));
     return;
   }
   if (m === 0 && n === 0) {
@@ -8913,7 +8923,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     fix.className = 'fix-line';
     fix.append(`${t('v4.fixPlaces', { s })} · `, v);
     const mb = markMains(boundMains());
-    put(mainsSub(selCard({ title: t('v4.allLinked'), cls: 'done', subs: [...mb, fix] })));
+    put(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, fix] })));
     return;
   }
   lastMainsBound = null; // ✓가 아님 — 기억을 지운다(한 번 지우면 그 뒤 ✓가 돼도 보이지 않는다)
