@@ -801,7 +801,8 @@ async function b64Setup6(p, tokens = MC_TOKENS) {
 const tsLine = async (p) => (await p.textContent('#selCards')).includes('Text Style 2곳');
 const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
 {
-  // ⓔ 만들기 카드는 B.64 밖 — 다른 탭에서 작업 뒤 돌아옴: EXTRACT 다시 없음 · Text Style 줄은 다시 찾는 동안 빠졌다 다시 나옴
+  // ⓔ → B.16 ②에서 뒤집힘 — 다른 탭에서 작업 뒤 돌아옴: 만들기 카드도 EXTRACT 1개 · 응답 전 읽는 중 · 작업 없이 오가면 다시 없음
+  //   (Text Style 줄은 다시 찾는 동안 빠졌다 다시 나옴 — R5-2)
   const p = await open(560, 'select');
   await b64Setup6(p);
   check('B.64 ⓔ 준비 — 상태 6 만들기 카드 · Text Style 2곳 · 카드 3', (await p.textContent('#selCards')).includes('이 파일엔 아직 변수가 없어요') && (await tsLine(p)) && (await p.textContent('#selCards')).includes('삭제된 변수 3곳'), await p.textContent('#selCards'));
@@ -815,13 +816,19 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
   const nAp = (await sent(p, 'APPLY')).length;
   await p.click('#tabbtn-select');
   await p.waitForTimeout(40);
-  check('B.64 ⓔ 돌아옴(enter) — 카드 1 찾기는 다시(APPLY 1) · 만들기 카드 EXTRACT는 다시 없음(지금 코드와 같음)', (await sent(p, 'APPLY')).length === nAp + 1 && (await sent(p, 'EXTRACT')).length === nEx);
+  check('B.16 ② 돌아옴(enter) — 카드 1 찾기 다시(APPLY 1) · 만들기 카드 EXTRACT 1개 · 만들기 카드 읽는 중', (await sent(p, 'APPLY')).length === nAp + 1 && (await sent(p, 'EXTRACT')).length === nEx + 1 && (await p.textContent('#selCards')).includes('선택을 읽는 중'), await p.textContent('#selCards'));
   check('B.64 ⓔ 다시 찾는 동안 상태 6 Text Style 줄 빠짐(R5-2)', !(await tsLine(p)), await p.textContent('#selCards'));
   const ap = (await sent(p, 'APPLY')).at(-1);
   await recv(p, { ...preview(ap.reqId), candidates: [], bound: 0, counts: { 'no-match': { gap: 2 } } });
   await recv(p, tsPrev((await sent(p, 'PREVIEW_TEXT_STYLES')).at(-1).reqId, B2_TS, { hasStyle: 1 }));
+  await cardAnswer(p);
+  check('B.64 ⓔ 응답 뒤 Text Style 줄 다시 나옴 · 만들기 카드 읽는 중 아님', (await tsLine(p)) && !(await p.textContent('#selCards')).includes('선택을 읽는 중'), await p.textContent('#selCards'));
+  const nEx2 = (await sent(p, 'EXTRACT')).length;
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
   await p.waitForTimeout(40);
-  check('B.64 ⓔ 응답 뒤 Text Style 줄 다시 나옴', await tsLine(p), await p.textContent('#selCards'));
+  check('B.16 ② 다시 추출한 뒤 작업 없이 탭을 오가면 EXTRACT 없음(기억이 지워짐)', (await sent(p, 'EXTRACT')).length === nEx2);
   await p.close();
 }
 {
@@ -922,7 +929,7 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
   const ap = (await sent(p, 'APPLY')).at(-1);
   await recv(p, { ...preview(ap.reqId), candidates: [], bound: 0, counts: { 'no-match': { gap: 2 } } });
   await recv(p, tsPrev((await sent(p, 'PREVIEW_TEXT_STYLES')).at(-1).reqId, B2_TS, { hasStyle: 1 }));
-  await p.waitForTimeout(40);
+  await cardAnswer(p, [{ name: 'font-size/16', category: 'fontSize', value: 16, sources: ['fontSize'], count: 2 }]); // B.16 ② — 내보내기 끝에 만들기 카드도 다시 추출
   check('B.64 ⓖ′ 응답 뒤 할 일 줄 [2곳 연결] · Text Style 줄 다시', (await todoLink(p)) && (await tsLine(p)), await p.textContent('#selCards'));
   await p.close();
 }
@@ -1077,6 +1084,59 @@ const b16EndExport = async (p) => { await recv(p, { type: 'EXPORT_RESULT', forma
   await p.click('#tabbtn-select');
   await p.waitForTimeout(40);
   check('B.16 ① 만들기 카드 — 다음 들어옴 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+/* ---------- B.16 ② — 만들기 카드 작업 뒤 다시 추출(ia-v4 §4.1 "작업 뒤 다시 추출") ---------- */
+/** 카드 3 [연결 풀기] → 변수 탭에서 내보내기 시작 → 연결 풀기 결과(내보내기 진행 중이라 다시 읽기 미룸) → 선택 탭 돌아옴. */
+async function b16WorkDuringExport(p) {
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(60);
+  await p.click('#btnHeadExport'); // DK-D12 — 탭 줄 [내보내기]
+  await p.waitForTimeout(40);
+  await p.click('#btnExport');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(30);
+}
+/** #selCards가 ms 동안 바뀐 횟수 — 미룸 동안 첫 화면 그리기가 되풀이되지 않는지 본다(R2-1). */
+const b16Mutations = (p, ms) => p.evaluate((ms) => new Promise((res) => { let n = 0; const o = new MutationObserver((m) => { n += m.length; }); o.observe(document.getElementById('selCards'), { childList: true, subtree: true, characterData: true }); setTimeout(() => { o.disconnect(); res(n); }, ms); }), ms);
+{
+  // ① 상태 6 — 내보내기 중 작업 뒤 돌아옴 → 추출 미룸 · 만들기 카드 읽는 중 · 그리기 되풀이 없음 → 내보내기 끝에 EXTRACT 1개
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  await b16WorkDuringExport(p);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ② 내보내기 중 작업 뒤 돌아옴 → 추출 미룸 · 만들기 카드 읽는 중(예전 값 줄 없음)', (await sent(p, 'EXTRACT')).length === nEx && (await p.textContent('#selCards')).includes('선택을 읽는 중') && (await p.$('.sel-card.mk')) === null, await p.textContent('#selCards'));
+  const muts = await b16Mutations(p, 200);
+  check('B.16 ② 미룸 동안 다른 메시지 없이 첫 화면이 되풀이해 그려지지 않음(R2-1)', muts === 0, String(muts));
+  await b16EndExport(p);
+  check('B.16 ② 내보내기 끝 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await p.close();
+}
+{
+  // ③ R4-1 — 추출한 적 있는 기준에서 로컬 변수가 생긴 뒤 작업 → 0개 표가 오기 전 들어옴(EXTRACT 없음) → 표 도착 뒤 EXTRACT 1개
+  const p = await open(560, 'select');
+  await b64Setup6(p);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(40);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(40);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.16 ② R4-1 로컬 변수가 있는 표로 들어옴 → EXTRACT 없음', (await sent(p, 'EXTRACT')).length === nEx);
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await p.waitForTimeout(40);
+  check('B.16 ② R4-1 0개 표 도착 → EXTRACT 1개(기억대로)', (await sent(p, 'EXTRACT')).length === nEx + 1);
   await p.close();
 }
 {
@@ -3981,6 +4041,33 @@ async function backHome30(p, libs) {
   const u = (await sent(p, 'SCAN_USAGE')).at(-1);
   await recv(p, usage30(u.reqId, libs));
   await p.waitForTimeout(40);
+}
+{
+  // B.16 ② 상태 5 — 미룬 (LIB30 · T30 정의 뒤에 둔다) 동안 같은 값 줄 빠짐 · 만들기 카드 읽는 중 → 끝나고 추출 응답 뒤 같은 값 줄 다시
+  const p = await openLib30({ usage: false });
+  await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, Object.fromEntries(LIB30.map((l) => [l.id, { places: 2, layers: 1 }])), { libraryVars: LIB30, deleted: { count: 3, nodeIds: ['x'] } }));
+  await p.waitForTimeout(40);
+  await recv(p, { type: 'EXTRACT_RESULT', reqId: (await sent(p, 'EXTRACT')).at(-1).reqId, warnings: [], selection: 1, tokens: T30 });
+  await p.waitForTimeout(40);
+  await settle30(p);
+  const libLine = async () => (await guideSubs30(p)).some((x) => x.startsWith('라이브러리에 같은 값'));
+  check('B.16 ② 준비 — 상태 5 같은 값 줄 · 만들기 카드 값 줄', (await libLine()) && (await p.$('.sel-card.mk')) !== null, JSON.stringify(await guideSubs30(p)));
+  await b16WorkDuringExport(p);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const u = (await sent(p, 'SCAN_USAGE')).at(-1);
+  await recv(p, usageResult(u.reqId, Object.fromEntries(LIB30.map((l) => [l.id, { places: 2, layers: 1 }])), { libraryVars: LIB30 }));
+  await p.waitForTimeout(40);
+  const ts = await titles30(p);
+  check('B.16 ② 상태 5 미룬 동안 — 추출 미룸 · 같은 값 줄 빠짐 · 만들기 카드 읽는 중(제목 n은 지난 추출)', (await sent(p, 'EXTRACT')).length === nEx && ts[0].startsWith('라이브러리 변수만 써요') && !(await libLine()) && (await p.$('.sel-card.mk')) === null && ts.some((x) => x.startsWith('변수가 안 붙은 값')) && (await p.textContent('#selCards')).includes('선택을 읽는 중'), JSON.stringify(ts));
+  await b16EndExport(p);
+  check('B.16 ② 상태 5 내보내기 끝 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx + 1);
+  await recv(p, { type: 'EXTRACT_RESULT', reqId: (await sent(p, 'EXTRACT')).at(-1).reqId, warnings: [], selection: 1, tokens: T30 });
+  await p.waitForTimeout(40);
+  await settle30(p);
+  check('B.16 ② 상태 5 추출 응답 뒤 같은 값 줄 · 값 줄 다시', (await libLine()) && (await p.$('.sel-card.mk')) !== null, JSON.stringify(await guideSubs30(p)));
+  await p.close();
 }
 {
   // ① · ⑤ · ⑥ · ⑩ — 상태 5 + 라이브러리와 다른 날값
