@@ -6409,9 +6409,8 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
         }
         lb.appendChild(h);
         for (const r of rows) {
-          const other = !scopeFits(pk.selfScopes, judgeScopes(r));
-          const tag = other ? `<span class="ed-ptag">${escapeHtml(t('edit.pickOtherScope'))}</span>` : '';
-          const o = option('', rowHtml(r.id, leafName(r.name), tag), r.name, () => ctx.pick(r.id), r.id === curId);
+          // PK-3(2026-12-03) — 용도가 다른 후보에도 "용도 다름" 표시를 달지 않는다(링크로 켠 뒤에도 표시 없이 섞여 보임).
+          const o = option('', rowHtml(r.id, leafName(r.name)), r.name, () => ctx.pick(r.id), r.id === curId);
           lb.appendChild(o);
           shown++;
         }
@@ -6424,7 +6423,7 @@ function edPicker(f: EdField, ctx: PickerCtx): HTMLElement {
       }
     }
     if (curId && !inRules) note(t('edit.pickOutOfRules'));
-    if (!all.global) note(t('edit.pickNoLib')); // Global은 안내 줄 없음(VF-D15 — 규칙 밖 지금 대상 줄만)
+    // PK-3 — "라이브러리 변수는 대상으로 고를 수 없어요" 안내 줄 없음(2026-12-03 사용자 결정)
     // 링크(§4.8) — 숨긴 후보가 있을 때만. 켠 상태면 "용도가 맞는 변수만 보기".
     link.hidden = !pk.other && hidden === 0;
     link.textContent = pk.other ? t('edit.pickShowFit') : t('edit.pickShowOther', { n: hidden });
