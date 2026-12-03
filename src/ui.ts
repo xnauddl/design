@@ -575,11 +575,28 @@ let findFailedFor: string | null = null;
 function findCancelledHere(): boolean { return !!baseline && findCancelledFor === baseline.ids.join(','); }
 function findFailedHere(): boolean { return !!baseline && findFailedFor === baseline.ids.join(','); }
 function clearFindEnd(): void { findCancelledFor = null; findFailedFor = null; }
+/** 로컬 변수 0개 모습에서 텍스트 스타일 미리보기가 실패한 기준(ia-v4 §4.1 "텍스트 스타일 미리보기 실패" — B.73) · 그 오류 글.
+ *  찾기는 성공했으므로 결과 · 읽은 기준은 그대로다. `clearFindEnd`가 지우지 않는다 — 다시 찾기를 실제로 보낼 때 · 사용자 찾기 · 기준이 바뀜 · 찾기 실패 · 취소에서 지운다. */
+let tsFailedFor: string | null = null;
+let tsFailErr: FriendlyError | null = null;
+function tsFailedHere(): boolean { return !!baseline && tsFailedFor === baseline.ids.join(','); }
+/** 실패 기억을 지운다. 지금 기준의 실패였으면 오류 띠를 걷고 결과 있음 표시만 내린다(연결 화면 "찾는 중") —
+ *  찾은 기준 · 지난 후보 · 끈 줄 기억은 남겨 조용한 다시 읽기가 이어받는다(§4.2 "끈 스위치" · `clearBindPreview`를 부르지 않음). */
+function dropTsFailed(): void {
+  if (tsFailedFor == null) return;
+  const here = tsFailedHere();
+  tsFailedFor = null;
+  tsFailErr = null;
+  if (!here) return;
+  bindPreviewed = false;
+  setStatus('applyStatus', '', '');
+}
 /** 다른 작업 중이라 미룬 사용자 찾기의 기준 — 그 작업이 끝나면 사용자 찾기로 보낸다(만들기 카드 mcDeferUserFor와 같게). */
 let selFindDeferUserFor: string | null = null;
 let bindTsPending = false;
 /** 찾기 실행 — 변수 찾기(APPLY preview) + 텍스트 스타일 미리보기. silent = 조용한 읽기(§7) — 진행률 · 테두리 없이. */
 function runBindPreview(silent = false): void {
+  dropTsFailed(); // 실제로 보낼 때 — 보내기 · bindSilentCarry · 기다림 표시 전(B.73)
   bindHereSel = false;
   bindLeftSince = false;
   // 찾기 대상 = 목록 기준(IA v4 §2.5) — 플러그인이 만든 선택이어도 기준으로 센다.
@@ -622,9 +639,19 @@ function bindFindSettle(): void {
   selFindInFlight = false;
   if (selFindFor === selFindUserBase) markReadFull(selFindUserBase); // 첫 화면 [읽기]의 찾기가 끝까지 끝남(F-D5 · R9-D1)
   selFindUserBase = null;
+  // 텍스트 스타일만 모습의 미리보기 실패(B.73) — 포커스는 다시 그리기 전에 적어 둔다(찾기 실패와 같은 규칙).
+  const tsFail = tsFailedHere() ? tsFailErr : null;
+  const onBind = activeTab === 'select' && selSub === 'bind';
+  const was = tsFail && onBind ? document.activeElement : null;
   renderBindTree();
+  if (tsFail) {
+    // 오류 띠는 늘 쓴다(그때 연결 화면이 아니어도 — 찾기 결과가 #applyStatus를 비운 뒤라 남는다). [다시 시도] = 사용자 찾기.
+    showError('applyStatus', tsFail, 'PREVIEW_TEXT_STYLES');
+    const btn = onBind ? bindRetryBtn() : null;
+    if (btn && (bindFocusPending || document.activeElement === document.body || (was instanceof HTMLElement && was !== document.body && goneEl(was)))) { bindFocusPending = false; btn.focus({ preventScroll: true }); }
+  }
   // 텍스트 스타일만 모습에서 후보가 없으면 첫 화면으로(§4.2 상태표).
-  if (activeTab === 'select' && selSub === 'bind' && bindTsOnly() && !bindTsRows.length) showSelSub('home');
+  if (activeTab === 'select' && selSub === 'bind' && bindTsOnly() && !bindTsRows.length && !tsFailedHere()) showSelSub('home');
   renderSelHome();
   // 만들기 화면 버튼의 p에는 지금 기준 찾기 결과의 t가 든다(§2.9 버튼 표) — 찾기가 끝나면 버튼을 다시 그린다.
   if (activeTab === 'select' && selSub === 'make' && !mkRunning && !mkResults && !mkEditSig) renderMakeScreen();
@@ -1130,6 +1157,8 @@ window.onmessage = (event: MessageEvent) => {
         selFindUserBase = null; // 취소한 읽기는 읽은 기준이 아니다(R11-D2)
         findCancelledFor = sentFor;
         findFailedFor = null;
+        tsFailedFor = null; // 취소가 앞선다(B.73)
+        tsFailErr = null;
         reentry.cancel(); // 찾는 동안 보류된 창 다시 들어옴 신호가 바로 4′를 끝내지 않게
         clearBindPreview();
         setStatus('applyStatus', '', '');
@@ -1334,8 +1363,13 @@ window.onmessage = (event: MessageEvent) => {
       if (onUnusedError(msg)) break;
       if (onVarOpError(msg)) break;
       if (msg.op === 'PREVIEW_TEXT_STYLES' && wizardErrorMsg !== msg) {
-        // 텍스트 스타일 미리보기 실패 — 변수 연결은 막지 않는다(스타일 줄 없이 그린다).
-        if (bindTsPending) { bindTsPending = false; bindTsRows = []; bindFindSettle(); }
+        // 텍스트 스타일 미리보기 실패 — 지금 기다리는 차례의 오류만(늦게 온 오류가 찾기를 앞당겨 끝내지 않게 — B.73).
+        // 로컬 변수 1개 이상이면 스타일 줄 없이 그린다(알림 없음). 로컬 변수 0개면 실패를 기억해 실패 줄 · 오류 띠를 둔다.
+        if (!bindTsPending || msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
+        bindTsPending = false;
+        bindTsRows = [];
+        if (bindTsOnly() && bindPreviewSel) { tsFailedFor = bindPreviewSel.join(','); tsFailErr = explainError(msg.message); }
+        bindFindSettle();
         break;
       }
       // 기준이 바뀐 뒤 온 옛 찾기의 오류는 화면 처리 전체를 건너뛴다(작업 추적 opReceived는 위에서 이미 — B.16 3회차 중대 1).
@@ -1349,6 +1383,8 @@ window.onmessage = (event: MessageEvent) => {
         selFindUserBase = null; // 실패한 찾기는 읽은 기준이 아니다(R11-D2) — 텍스트 스타일 미리보기가 나중에 와도 표시하지 않게
         findFailedFor = sentFor;
         findCancelledFor = null;
+        tsFailedFor = null; // 찾기 실패가 앞선다(B.73)
+        tsFailErr = null;
         reentry.cancel();
         clearBindPreview();
         renderSelHome();
@@ -1495,7 +1531,7 @@ function showError(id: string, f: FriendlyError, op?: string): void {
   // 오류의 종류가 마지막 요청과 다르면 무엇을 다시 할지 모르므로 숨긴다.
   const linkRetry = op === 'APPLY_SELECTED' ? lastLinkItems : null;
   // 찾기 실패는 마지막 요청이 그 뒤 바뀌었어도 [다시 시도] — [읽기]와 같은 사용자 찾기 길로(§4.2 "찾기 실패").
-  const findRetry = op === 'APPLY';
+  const findRetry = op === 'APPLY' || op === 'PREVIEW_TEXT_STYLES'; // 텍스트 스타일 미리보기 실패(B.73)도 사용자 찾기로
   const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
   const onRetry = f.retryable && (linkRetry || findRetry || retry) ? (): void => {
     if (linkRetry) { startLink(linkRetry); return; }
@@ -2879,6 +2915,7 @@ function renderBindEmpty(): void {
     else text = t('v4.reading');
   }
   // 건너뛴 곳 모습 · 모두 연결된 모습(§4.2) — 손볼 곳이 있으면 allLinked, 없으면 카드 1과 같은 allBound
+  else if (tsFailedHere()) text = ''; // 텍스트 스타일만 모습의 미리보기 실패 — 찾기 실패처럼 비움(B.73)
   else if (zero) text = bindSkipMode() ? t('v4.allLinked') : t('v4.allBound');
   else if (!hasBindPreview() || (bindTsOnly() && !bindTsRows.length)) {
     text = t('v4.nothingToLink');
@@ -3047,6 +3084,7 @@ function restoreBindFocus(): void {
   const reason = was.classList.contains('skip-sel') ? was.dataset.reason : undefined;
   let to: HTMLElement | null;
   if (reason != null && sels.length) to = sels.find((b) => b.dataset.reason === reason) ?? sels[0];
+  else if (tsFailedHere()) to = bindRetryBtn(); // 텍스트 스타일만 모습 실패 — 찾기 실패와 같게 [다시 시도](B.73)
   else if (bindSkipMode()) to = sels[0] ?? null;
   else if (bindZero()) to = null;
   else if (reason != null) to = chipOn ? chip : bindEmptyBtn(); // 칩이 없으면 후보 0의 [변수 만들기 →](보통 모습은 ←)
@@ -3086,6 +3124,7 @@ function updateBindApply(): void {
   }
   if (!curSel.count && !baseline) setLock(confirm, 'prereq', t('status.noSelection'));
   else if (!bindPreviewed) { const st = bindWaitState(); setLock(confirm, 'prereq', st === 'big' ? t('list.big') : st === 'cancelled' ? t('v4.readCancelled') : t('v4.reading')); }
+  else if (tsFailedHere()) setLock(confirm, 'prereq', t('mkc.readFailed')); // B.73
   else if (!hasBindPreview()) setLock(confirm, 'prereq', t('bind.nothing'));
   else if (!n) setLock(confirm, 'prereq', t('bind.needOn'));
   else setLock(confirm, null);
@@ -3975,7 +4014,7 @@ function bindFocusFirst(): void {
 }
 /** 찾기 실패의 [다시 시도](연결 화면 오류 줄 — 결과가 없고 이 기준의 찾기가 실패했을 때만, §4.2 상태표 "찾기 실패"). */
 function bindRetryBtn(): HTMLElement | null {
-  if (bindPreviewed || bindWaitState() !== 'failed') return null;
+  if (!tsFailedHere() && (bindPreviewed || bindWaitState() !== 'failed')) return null;
   const st = $('applyStatus');
   const b = st.querySelector<HTMLElement>(`.${RETRY_CLS}`);
   return b && !goneEl(b) ? b : null;
@@ -5118,7 +5157,7 @@ function setBaseline(b: SelInfo | null): void {
   const prevKey = baseKey();
   baseline = b;
   const keyChanged = baseKey() !== prevKey;
-  if (keyChanged) { readFullKey = null; clearFindEnd(); } // 예전에 읽은 레이어로 돌아와도 다시 [읽기](R9-D1) · 취소 · 실패도 A → B → A로 되살아나지 않게
+  if (keyChanged) { readFullKey = null; clearFindEnd(); tsFailedFor = null; tsFailErr = null; } // 예전에 읽은 레이어로 돌아와도 다시 [읽기](R9-D1) · 취소 · 실패도 A → B → A로 되살아나지 않게
   if (keyChanged && !bindLinking) {
     // 이전 기준의 찾기 · 연결 결과를 버린다(선택이 바뀔 때와 같게 — [기준 바꾸기] 포함). 옛 응답은 reqId로 걸러진다.
     nextBindReq();
@@ -8553,8 +8592,9 @@ function readLayerLibUse(): void {
 function bindOnReturn(): void {
   if (bindLinking) return; // 연결 중의 복귀는 아무것도 하지 않는다 — 끝난 뒤 1번(§4.2)
   if (activeTab !== 'select' || selSub !== 'bind') return;
-  if (!bindPreviewed || selFindFor !== baseKey()) {
+  if (!bindPreviewed || selFindFor !== baseKey() || tsFailedHere()) {
     if (bindFinding || selFindInFlight || bindVarPending) return; // 한 번에 하나(§7)
+    if (tsFailedHere()) bindPreviewMini = false; // 다시 찾으므로 최소화 중 결과 표시를 지운다 — 다음 복귀를 건너뛰지 않게(B.73)
     readSelFind(true);
     return;
   }
@@ -8613,7 +8653,7 @@ function usageVisible(): boolean {
 function readSelData(why: ReadWhy, find = true): void {
   if (!baseline) return;
   requestManagerUsage(why === 'work' ? 'work' : 'quiet');
-  if (find) readSelFind(why === 'work' || why === 'reentry' || selFindDeferred || selFindStale || selFindFor !== baseKey());
+  if (find) readSelFind(why === 'work' || why === 'reentry' || selFindDeferred || selFindStale || selFindFor !== baseKey() || tsFailedHere()); // 텍스트 스타일 실패면 다시(B.73)
   // 만들기 카드(§4.1 "읽기") — 카드 1 찾기와 같은 때. 추출 · 미리보기가 실패한 카드 자리면 들어올 때마다 다시(F-D4).
   if (why === 'work' || why === 'reentry' || why === 'expand' || mcDeferred || mcStale || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
 }
@@ -8642,6 +8682,8 @@ function readSelFind(force = true, user = false): void {
  *  맨 앞에서 취소 · 실패 기준을 지운다(다른 작업 중이라 미루더라도 — §2.6 · §4.1 4′ · §4.2 "끝나는 때"). */
 function userFind(): void {
   clearFindEnd();
+  // 텍스트 스타일 실패 기억 — 보내거나 미룰 수 있을 때만 누르는 순간 지운다(readSelFind 가드와 같은 조건 — B.73).
+  if (baseline && !isMini && activeTab === 'select') dropTsFailed();
   readSelFind(true, true);
 }
 /** 작업이 끝날 때마다(쓰기든 아니든) 미룬 사용자 읽기를 확인해 보낸다. */
@@ -8658,7 +8700,7 @@ function flushDeferredUserRead(): void {
   if (selFindDeferred) {
     const outHere = (bindVarPending || bindTsPending) && !!bindPreviewSel && bindPreviewSel.join(',') === baseKey();
     if (findCancelledHere() || findFailedHere()) { selFindDeferred = false; selRedraw(); }
-    else if (selFindStale || (selFindFor !== baseKey() && !outHere)) readSelFind(true);
+    else if (selFindStale || tsFailedHere() || (selFindFor !== baseKey() && !outHere)) readSelFind(true); // 텍스트 스타일 실패 기억도 보냄(B.73)
     else selFindDeferred = false;
   }
   // 만들기 카드: 기억(B.16 ② 작업 뒤 다시 추출) · 기준 바뀜 · 추출 · 미리보기 실패(F-D4 재시도) → 보냄. 그 밖에는 미룸을 지우지 않는다.
@@ -8883,7 +8925,8 @@ function renderMakeCard(put: (el: HTMLElement) => void, lib?: { n: number | null
   const title = lib ? (lib.n != null ? t('mkc.titleLib', { n: lib.n }) : t('v4.reading')) : t('v4.noVarsFile');
   const findHere = selFindFor === base && !findPending();
   // 텍스트 스타일만 연결하기(§4.1) — 상태 6은 카드 본문에 "Text Style {t}곳", [{t}곳 연결]은 할 일 줄 첫 칸(S3-D2). 상태 5는 안내 카드에.
-  const tsText = (into: (content: (string | Node)[]) => void): void => {
+  const tsText = (into: (content: (string | Node)[]) => void, failLine = true): void => {
+    if (failLine && !lib && bindPreviewed && findHere && tsFailedHere()) { into(tsFailNodes()); return; } // B.73 실패 줄
     const n = bindPreviewed && findHere && !lib ? tsAllNodes().size : 0;
     if (!n) return;
     into([t('v4.tsPlaces', { t: n })]);
@@ -8894,13 +8937,14 @@ function renderMakeCard(put: (el: HTMLElement) => void, lib?: { n: number | null
     if (mcInFlight) { put(lib && lib.n == null ? selCard({ title }) : selCard({ title, subs: [t('v4.reading')] })); return; }
     const rd = selBtn(t('v4.reread'), () => {
       // 찾기 결과가 지금 기준의 것이면 추출 + 미리보기만(F-D6), 없으면 찾기도(F-D12).
-      if (selFindFor !== base) { requestManagerUsage('user'); userFind(); }
+      // 상태 6에서 텍스트 스타일 미리보기도 실패했으면 찾기도(B.73 — 실패 줄을 따로 두지 않으므로).
+      if (selFindFor !== base || (!lib && tsFailedHere())) { requestManagerUsage('user'); userFind(); }
       mcRead(true);
       renderSelHome();
     });
     rd.dataset.k = 'mkReread';
     const subs: (string | Node)[] = [];
-    tsText((c) => subs.push(...c)); // 실패면 찾기 결과만으로 정한다(§4.1b "주 버튼을 정하는 때")
+    tsText((c) => subs.push(...c), false); // 실패면 찾기 결과만으로 정한다(§4.1b "주 버튼을 정하는 때") · 텍스트 스타일 실패 줄은 두지 않음(한 카드에 [다시 읽기] 하나 — B.73)
     put(selCard({ title: t('mkc.readFailed'), subs, actions: [rd] }));
     selTodo.mcDone = true;
     return;
@@ -9148,10 +9192,23 @@ function mcKick(): void {
 }
 /** 텍스트 스타일만 연결하기(§4.1) — 상태 5 안내 카드 안에 "Text Style {t}곳", [{t}곳 연결]은 할 일 줄 첫 칸(§4.1b S3-D2). */
 function tsOnlyExtra(subs: (string | Node)[]): void {
+  if (bindPreviewed && selFindFor === baseKey() && tsFailedHere()) { subs.push(...tsFailNodes()); return; } // B.73 실패 줄
   const n = bindPreviewed && selFindFor === baseKey() ? tsAllNodes().size : 0;
   if (!n) return;
   subs.push(t('v4.tsPlaces', { t: n }));
   selTodo.link = n;
+}
+/** 텍스트 스타일 미리보기 실패 줄(로컬 변수 0개 — ia-v4 §4.1 B.73) — "텍스트 스타일을 읽지 못했어요" + [다시 읽기](사용자 찾기). */
+function tsFailNodes(): (string | Node)[] {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'link link-btn ds-btn--link';
+  b.textContent = t('v4.reread');
+  b.dataset.k = 'tsReread';
+  b.addEventListener('click', () => userFind());
+  const line = document.createElement('span'); // 한 줄로 — 안내 카드는 subs 하나가 한 줄이다
+  line.append(`${t('v4.tsReadFailed')} `, b);
+  return [line];
 }
 /** 연결 · 만들기 실행이 끝날 때 붙인 메인 단위를 기억한다(§4.1 결정 B) — 0이면 지운다. */
 function rememberMainsBound(ids: readonly string[], base: string | null = baseline ? baseKey() : null): void {

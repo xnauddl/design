@@ -2276,6 +2276,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.tsPlaces": "Text Style {t}\uACF3",
     "v4.readCancelled": "\uC77D\uAE30\uB97C \uCDE8\uC18C\uD588\uC5B4\uC694",
     "v4.reread": "\uB2E4\uC2DC \uC77D\uAE30",
+    "v4.tsReadFailed": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    // B.73 — 로컬 변수 0개 텍스트 스타일 미리보기 실패 줄
     "v4.fixPlaces": "\uC190\uBCFC \uACF3 {s}\uACF3",
     "v4.view": "\uBCF4\uAE30",
     "v4.usesTip": "\uC778\uC2A4\uD134\uC2A4 \uC548\uCABD \uD3EC\uD568",
@@ -5710,9 +5712,24 @@ button.ds-tag { border: 0; cursor: pointer; }
     findCancelledFor = null;
     findFailedFor = null;
   }
+  var tsFailedFor = null;
+  var tsFailErr = null;
+  function tsFailedHere() {
+    return !!baseline && tsFailedFor === baseline.ids.join(",");
+  }
+  function dropTsFailed() {
+    if (tsFailedFor == null) return;
+    const here = tsFailedHere();
+    tsFailedFor = null;
+    tsFailErr = null;
+    if (!here) return;
+    bindPreviewed = false;
+    setStatus("applyStatus", "", "");
+  }
   var selFindDeferUserFor = null;
   var bindTsPending = false;
   function runBindPreview(silent = false) {
+    dropTsFailed();
     bindHereSel = false;
     bindLeftSince = false;
     const base = baseline != null ? baseline : curSel;
@@ -5751,8 +5768,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     selFindInFlight = false;
     if (selFindFor === selFindUserBase) markReadFull(selFindUserBase);
     selFindUserBase = null;
+    const tsFail = tsFailedHere() ? tsFailErr : null;
+    const onBind = activeTab === "select" && selSub === "bind";
+    const was = tsFail && onBind ? document.activeElement : null;
     renderBindTree();
-    if (activeTab === "select" && selSub === "bind" && bindTsOnly() && !bindTsRows.length) showSelSub("home");
+    if (tsFail) {
+      showError("applyStatus", tsFail, "PREVIEW_TEXT_STYLES");
+      const btn = onBind ? bindRetryBtn() : null;
+      if (btn && (bindFocusPending || document.activeElement === document.body || was instanceof HTMLElement && was !== document.body && goneEl(was))) {
+        bindFocusPending = false;
+        btn.focus({ preventScroll: true });
+      }
+    }
+    if (activeTab === "select" && selSub === "bind" && bindTsOnly() && !bindTsRows.length && !tsFailedHere()) showSelSub("home");
     renderSelHome();
     if (activeTab === "select" && selSub === "make" && !mkRunning && !mkResults && !mkEditSig) renderMakeScreen();
   }
@@ -6151,6 +6179,8 @@ button.ds-tag { border: 0; cursor: pointer; }
           selFindUserBase = null;
           findCancelledFor = sentFor;
           findFailedFor = null;
+          tsFailedFor = null;
+          tsFailErr = null;
           reentry.cancel();
           clearBindPreview();
           setStatus("applyStatus", "", "");
@@ -6333,11 +6363,14 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (onUnusedError(msg)) break;
         if (onVarOpError(msg)) break;
         if (msg.op === "PREVIEW_TEXT_STYLES" && wizardErrorMsg !== msg) {
-          if (bindTsPending) {
-            bindTsPending = false;
-            bindTsRows = [];
-            bindFindSettle();
+          if (!bindTsPending || msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
+          bindTsPending = false;
+          bindTsRows = [];
+          if (bindTsOnly() && bindPreviewSel) {
+            tsFailedFor = bindPreviewSel.join(",");
+            tsFailErr = explainError(msg.message);
           }
+          bindFindSettle();
           break;
         }
         if (msg.op === "APPLY" && wizardErrorMsg !== msg && !isCurrentBindReply(msg.reqId)) break;
@@ -6349,6 +6382,8 @@ button.ds-tag { border: 0; cursor: pointer; }
           selFindUserBase = null;
           findFailedFor = sentFor;
           findCancelledFor = null;
+          tsFailedFor = null;
+          tsFailErr = null;
           reentry.cancel();
           clearBindPreview();
           renderSelHome();
@@ -6479,7 +6514,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     el2.innerHTML = "";
     if (id === "licenseStatus") el2.removeAttribute("title");
     const linkRetry = op === "APPLY_SELECTED" ? lastLinkItems : null;
-    const findRetry = op === "APPLY";
+    const findRetry = op === "APPLY" || op === "PREVIEW_TEXT_STYLES";
     const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
     const onRetry = f.retryable && (linkRetry || findRetry || retry) ? () => {
       var _a3;
@@ -7937,7 +7972,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         text = t("list.big");
         action = [t("list.read"), () => userFind()];
       } else text = t("v4.reading");
-    } else if (zero) text = bindSkipMode() ? t("v4.allLinked") : t("v4.allBound");
+    } else if (tsFailedHere()) text = "";
+    else if (zero) text = bindSkipMode() ? t("v4.allLinked") : t("v4.allBound");
     else if (!hasBindPreview() || bindTsOnly() && !bindTsRows.length) {
       text = t("v4.nothingToLink");
       if (bindCardCounts().n > 0) action = [t("v4.makeArrow"), () => showMakeScreen()];
@@ -8117,6 +8153,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const reason = was.classList.contains("skip-sel") ? was.dataset.reason : void 0;
     let to;
     if (reason != null && sels.length) to = (_a3 = sels.find((b) => b.dataset.reason === reason)) != null ? _a3 : sels[0];
+    else if (tsFailedHere()) to = bindRetryBtn();
     else if (bindSkipMode()) to = (_b = sels[0]) != null ? _b : null;
     else if (bindZero()) to = null;
     else if (reason != null) to = chipOn ? chip : bindEmptyBtn();
@@ -8159,7 +8196,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     else if (!bindPreviewed) {
       const st = bindWaitState();
       setLock(confirm, "prereq", st === "big" ? t("list.big") : st === "cancelled" ? t("v4.readCancelled") : t("v4.reading"));
-    } else if (!hasBindPreview()) setLock(confirm, "prereq", t("bind.nothing"));
+    } else if (tsFailedHere()) setLock(confirm, "prereq", t("mkc.readFailed"));
+    else if (!hasBindPreview()) setLock(confirm, "prereq", t("bind.nothing"));
     else if (!n) setLock(confirm, "prereq", t("bind.needOn"));
     else setLock(confirm, null);
   }
@@ -8967,7 +9005,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     row.focus({ preventScroll: true });
   }
   function bindRetryBtn() {
-    if (bindPreviewed || bindWaitState() !== "failed") return null;
+    if (!tsFailedHere() && (bindPreviewed || bindWaitState() !== "failed")) return null;
     const st = $("applyStatus");
     const b = st.querySelector(`.${RETRY_CLS}`);
     return b && !goneEl(b) ? b : null;
@@ -10192,6 +10230,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (keyChanged) {
       readFullKey = null;
       clearFindEnd();
+      tsFailedFor = null;
+      tsFailErr = null;
     }
     if (keyChanged && !bindLinking) {
       nextBindReq();
@@ -13752,8 +13792,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   function bindOnReturn() {
     if (bindLinking) return;
     if (activeTab !== "select" || selSub !== "bind") return;
-    if (!bindPreviewed || selFindFor !== baseKey()) {
+    if (!bindPreviewed || selFindFor !== baseKey() || tsFailedHere()) {
       if (bindFinding || selFindInFlight || bindVarPending) return;
+      if (tsFailedHere()) bindPreviewMini = false;
       readSelFind(true);
       return;
     }
@@ -13801,7 +13842,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function readSelData(why, find = true) {
     if (!baseline) return;
     requestManagerUsage(why === "work" ? "work" : "quiet");
-    if (find) readSelFind(why === "work" || why === "reentry" || selFindDeferred || selFindStale || selFindFor !== baseKey());
+    if (find) readSelFind(why === "work" || why === "reentry" || selFindDeferred || selFindStale || selFindFor !== baseKey() || tsFailedHere());
     if (why === "work" || why === "reentry" || why === "expand" || mcDeferred || mcStale || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
   }
   function readSelFind(force = true, user = false) {
@@ -13831,6 +13872,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function userFind() {
     clearFindEnd();
+    if (baseline && !isMini && activeTab === "select") dropTsFailed();
     readSelFind(true, true);
   }
   function flushDeferredUserRead() {
@@ -13843,7 +13885,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (findCancelledHere() || findFailedHere()) {
         selFindDeferred = false;
         selRedraw();
-      } else if (selFindStale || selFindFor !== baseKey() && !outHere) readSelFind(true);
+      } else if (selFindStale || tsFailedHere() || selFindFor !== baseKey() && !outHere) readSelFind(true);
       else selFindDeferred = false;
     }
     if (mcDeferred && (mcStale || mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
@@ -14059,7 +14101,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     const base = baseKey();
     const title = lib ? lib.n != null ? t("mkc.titleLib", { n: lib.n }) : t("v4.reading") : t("v4.noVarsFile");
     const findHere = selFindFor === base && !findPending();
-    const tsText = (into) => {
+    const tsText = (into, failLine = true) => {
+      if (failLine && !lib && bindPreviewed && findHere && tsFailedHere()) {
+        into(tsFailNodes());
+        return;
+      }
       const n = bindPreviewed && findHere && !lib ? tsAllNodes().size : 0;
       if (!n) return;
       into([t("v4.tsPlaces", { t: n })]);
@@ -14071,7 +14117,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         return;
       }
       const rd = selBtn(t("v4.reread"), () => {
-        if (selFindFor !== base) {
+        if (selFindFor !== base || !lib && tsFailedHere()) {
           requestManagerUsage("user");
           userFind();
         }
@@ -14080,7 +14126,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       });
       rd.dataset.k = "mkReread";
       const subs = [];
-      tsText((c) => subs.push(...c));
+      tsText((c) => subs.push(...c), false);
       put(selCard({ title: t("mkc.readFailed"), subs, actions: [rd] }));
       selTodo.mcDone = true;
       return;
@@ -14361,10 +14407,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
   }
   function tsOnlyExtra(subs) {
+    if (bindPreviewed && selFindFor === baseKey() && tsFailedHere()) {
+      subs.push(...tsFailNodes());
+      return;
+    }
     const n = bindPreviewed && selFindFor === baseKey() ? tsAllNodes().size : 0;
     if (!n) return;
     subs.push(t("v4.tsPlaces", { t: n }));
     selTodo.link = n;
+  }
+  function tsFailNodes() {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "link link-btn ds-btn--link";
+    b.textContent = t("v4.reread");
+    b.dataset.k = "tsReread";
+    b.addEventListener("click", () => userFind());
+    const line = document.createElement("span");
+    line.append(`${t("v4.tsReadFailed")} `, b);
+    return [line];
   }
   function rememberMainsBound(ids, base = baseline ? baseKey() : null) {
     const uniq = [...new Set(ids)];

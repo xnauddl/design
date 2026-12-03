@@ -408,6 +408,7 @@ export const STRINGS: Record<string, string> = {
   'v4.tsPlaces': 'Text Style {t}곳',
   'v4.readCancelled': '읽기를 취소했어요',
   'v4.reread': '다시 읽기',
+  'v4.tsReadFailed': '텍스트 스타일을 읽지 못했어요', // B.73 — 로컬 변수 0개 텍스트 스타일 미리보기 실패 줄
   'v4.fixPlaces': '손볼 곳 {s}곳',
   'v4.view': '보기',
   'v4.usesTip': '인스턴스 안쪽 포함',
