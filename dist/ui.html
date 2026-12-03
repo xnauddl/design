@@ -2147,6 +2147,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "var.loading": "\uBCC0\uC218 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\u2026",
     "wizard.toBind": "\uC5F0\uACB0\uD558\uAE30 \u2192",
     "list.big": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uC77D\uC9C0 \uC54A\uC544\uC694",
+    "list.bigCount": "\uB808\uC774\uC5B4 {n}\uAC1C",
+    "list.bigCountCapped": "\uB808\uC774\uC5B4 {n}\uAC1C \uC774\uC0C1",
     "list.read": "\uC77D\uAE30",
     "list.sideColAria": "{name}, \uACC4\uCE35 {badge}, {num}",
     "list.noGroup": "(\uADF8\uB8F9 \uC5C6\uC74C)",
@@ -5713,6 +5715,10 @@ button.ds-tag { border: 0; cursor: pointer; }
   var selFindDeferUserFor = null;
   var bindTsPending = false;
   function runBindPreview(silent = false) {
+    if (workFindPending) {
+      workFindPending = false;
+      if (silent) workFindReq = true;
+    }
     bindHereSel = false;
     bindLeftSince = false;
     const base = baseline != null ? baseline : curSel;
@@ -6141,6 +6147,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         hideApplyProgress();
         const silent2 = msg.preview && msg.reqId !== void 0 && msg.reqId === bindSilentReq;
         bindSilentReq = 0;
+        const afterWork = msg.preview ? workFindReq : false;
+        if (msg.preview) workFindReq = false;
         if (isMini && msg.preview) bindPreviewMini = true;
         bindSkips = (_a3 = msg.skips) != null ? _a3 : [];
         bindSkipLayers = (_b = msg.skipLayers) != null ? _b : {};
@@ -6171,7 +6179,7 @@ button.ds-tag { border: 0; cursor: pointer; }
             const r = carryRowChecks(prev, prevChecked, bindCandRaw);
             for (const k of r.checked) bindChecked.add(k);
             const shown = prevShown === prev && bindCands() === bindCandRaw ? r : carryRowChecks(prevShown, prevChecked, bindCands());
-            if (bindSilentCarry && (shown.added || shown.removed)) notify(t("bind.candChanged", { a: shown.added, b: shown.removed }), "info");
+            if (bindSilentCarry && !afterWork && (shown.added || shown.removed)) notify(t("bind.candChanged", { a: shown.added, b: shown.removed }), "info");
           } else {
             bindSkipsOpen = false;
             for (const c of bindCandRaw) bindChecked.add(candKey(c));
@@ -6351,6 +6359,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           selFindUserBase = null;
           findFailedFor = sentFor;
           findCancelledFor = null;
+          workFindReq = false;
           reentry.cancel();
           clearBindPreview();
           renderSelHome();
@@ -8805,6 +8814,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (why === "work") {
       selFindStale = true;
       mcStale = true;
+      workFindPending = true;
     }
     if (isMini) return;
     if (activeTab !== "settings" || why === "work") requestPrereq();
@@ -10128,7 +10138,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var usageSlowTimer = null;
   var usageSlowHere = () => usageSlowReq !== 0 && usageSlowReq === vmUsageReq && vmUsageInFlight;
   var vmUsageSig = "";
-  var curSel = { ids: [], count: 0, scanned: 0, name: "" };
+  var curSel = { ids: [], count: 0, scanned: 0, name: "", capped: false };
   var baseline = null;
   var sideSel = null;
   var query = "";
@@ -10180,7 +10190,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function onSelectionForList(m) {
     var _a3, _b;
-    curSel = { ids: (_a3 = m.ids) != null ? _a3 : [], count: m.count, scanned: m.scanned, name: (_b = m.firstName) != null ? _b : "" };
+    curSel = { ids: (_a3 = m.ids) != null ? _a3 : [], count: m.count, scanned: m.scanned, name: (_b = m.firstName) != null ? _b : "", capped: !!m.capped };
     updateVarEmptyLock();
     if (m.selfSelect) {
       renderSelBase();
@@ -10206,6 +10216,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (mcFor !== baseKey()) mcInFlight = false;
     selFindInFlight = false;
+    workFindReq = false;
     renderSelBase();
     if (toolScreen === "ts") tsReadLock();
     if (vmUsageTimer) {
@@ -13795,6 +13806,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var selFindUserBase = null;
   var selFindDeferred = false;
   var selFindStale = false;
+  var workFindPending = false;
+  var workFindReq = false;
   var findPending = () => selFindInFlight || selFindStale && selFindDeferred;
   function selRedraw() {
     if (selSub === "bind") renderBindChrome();
@@ -14280,7 +14293,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         mcRead(true);
       });
       rd.dataset.k = "read";
-      put(selCard({ title: t("list.big"), actions: [rd] }));
+      const nLayers = baseline ? baseline.scanned.toLocaleString("en-US") : "0";
+      const bigSub = (baseline == null ? void 0 : baseline.capped) ? t("list.bigCountCapped", { n: nLayers }) : t("list.bigCount", { n: nLayers });
+      put(selCard({ title: t("list.big"), subs: [bigSub], actions: [rd] }));
       return done();
     }
     const counts = findReady ? bindCardCounts() : null;

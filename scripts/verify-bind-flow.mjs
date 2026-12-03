@@ -621,6 +621,29 @@ async function b64Setup(p, { fail = false } = {}) {
 }
 const card1 = (p) => p.$eval('#selCards .sel-card', (e) => e.textContent);
 const unbound = (reqId, failed = 0) => ({ type: 'DELETED_UNBOUND', reqId, unbound: 3 - failed, failed, failReasons: failed ? { font: failed } : {} });
+// B.75 S5-D4 — 큰 선택 카드 둘째 줄 "레이어 {n}개" · "레이어 1,500개 이상"
+async function bigCard(scanned, capped) {
+  const p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(3, 0), scanned, capped, ids: ['a', 'b', 'c'], firstName: 'Landing page' });
+  await p.waitForTimeout(450);
+  return p;
+}
+for (const [scanned, capped, want] of [[842, false, '레이어 842개'], [1234, false, '레이어 1,234개'], [1500, true, '레이어 1,500개 이상'], [1500, false, '레이어 1,500개']]) {
+  const p = await bigCard(scanned, capped);
+  const subs = await p.$$eval('#selCards .sel-card .s', (e) => e.map((x) => x.textContent));
+  check(`B.75 D4 상태 3 카드 둘째 줄 — scanned ${scanned}${capped ? ' · capped' : ''} → "${want}"`, (await p.textContent('#selCards')).includes('선택이 커서 자동으로 읽지 않아요') && subs.includes(want), JSON.stringify(subs));
+  await p.close();
+}
+{
+  const p = await bigCard(1500, true);
+  await goSub(p, 'bind');
+  await p.waitForTimeout(60);
+  const et = await emptyText(p);
+  check('B.75 D4 연결 화면의 같은 글(list.big)은 그대로 — 레이어 수 없음', et === '선택이 커서 자동으로 읽지 않아요', String(et));
+  await p.close();
+}
 {
   // ⓐ 다른 탭에서 결과 → 돌아오면 다시 찾기 · 그동안 읽는 중 · ⓓ 작업 없이 오가면 다시 찾지 않음
   const p = await open(560, 'select');
@@ -1300,6 +1323,75 @@ const reenter = (p) => p.evaluate(() => {
   document.documentElement.dispatchEvent(new PointerEvent('pointerenter'));
   window.dispatchEvent(new FocusEvent('focus'));
 });
+// B.75 S-5 S5-D3 — 작업 직후 첫 조용한 다시 찾기는 "후보가 바뀌었어요" 없음(결과 Toast 그대로) · 그 밖의 까닭은 그대로 알림(ia-v4 §4.1 "S-5 작업 직후 알림")
+{
+  const p = await open(560, 'select');
+  await b64Setup(p); // 후보 2곳(itemSpacing · paddingLeft) · 카드 3 "삭제된 변수 3곳"
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(40);
+  const ap1 = (await sent(p, 'APPLY')).at(-1);
+  check('B.75 준비 — 작업 직후 조용한 다시 찾기 1개', (await sent(p, 'APPLY')).length === nAp + 1 && ap1.preview === true);
+  await recv(p, { ...preview(ap1.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap1.reqId));
+  await p.waitForTimeout(40);
+  const tw = await toastText(p);
+  check('B.75 D3 작업 직후 찾기 — 후보가 2곳 줄어도 "후보가 바뀌었어요" 없음 · 결과 Toast 그대로', !tw.includes('후보가 바뀌었어요') && tw.includes('삭제된 변수 연결 3곳을 풀었어요'), tw);
+  // 그 뒤 창에 다시 들어옴 → 알림 있음(작업 직후 표시는 한 번만)
+  await recv(p, PREREQ);
+  await reenter(p);
+  await p.waitForTimeout(500);
+  const ap2 = (await sent(p, 'APPLY')).at(-1);
+  check('B.75 D3 창 다시 들어옴 → 조용한 다시 찾기', ap2.reqId !== ap1.reqId && ap2.preview === true);
+  await recv(p, { ...preview(ap2.reqId), candidates: [c('itemSpacing')], counts: {} });
+  await recv(p, tsPrev(ap2.reqId));
+  await p.waitForTimeout(40);
+  check('B.75 D3 창 다시 들어옴의 찾기 — 후보가 바뀌면 "후보가 바뀌었어요" 그대로', (await toastText(p)).startsWith('후보가 바뀌었어요 · 1곳 추가'), await toastText(p));
+  await p.close();
+}
+{
+  // 다른 탭에서 작업이 끝남 → 돌아와 보낸 첫 찾기도 작업 직후(알림 없음)
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(40);
+  await p.evaluate(() => { const t = document.querySelector('#toastHost'); if (t) t.innerHTML = ''; });
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  const ap1 = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { ...preview(ap1.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap1.reqId));
+  await p.waitForTimeout(40);
+  check('B.75 D3 다른 탭에서 끝난 작업 → 돌아와 보낸 첫 찾기도 알림 없음', !(await toastText(p)).includes('후보가 바뀌었어요'), await toastText(p));
+  await p.close();
+}
+{
+  // 작업 직후 찾기의 응답 전 겹친 찾기(창 다시 들어옴)도 작업 직후
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(40);
+  const ap1 = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, PREREQ);
+  await reenter(p);
+  await p.waitForTimeout(500);
+  const ap2 = (await sent(p, 'APPLY')).at(-1);
+  if (ap2.reqId !== ap1.reqId) {
+    await recv(p, { ...preview(ap2.reqId), candidates: [], counts: {} });
+    await recv(p, tsPrev(ap2.reqId));
+    await p.waitForTimeout(40);
+    check('B.75 D3 응답 전 겹친 찾기도 작업 직후 — 알림 없음', !(await toastText(p)).includes('후보가 바뀌었어요'), await toastText(p));
+  } else check('B.75 D3 응답 전 겹친 찾기 — 창 다시 들어옴이 찾기 중에는 보류(겹치지 않음 · 알림 판정 대상 없음)', true);
+  await p.close();
+}
 {
   const p = await open(560, null);
   check('10 처음 열면 선택 탭(v4 §2.1)', (await p.$eval('.tab-btn.active', (e) => e.id)) === 'tabbtn-select');
