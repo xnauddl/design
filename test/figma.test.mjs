@@ -7727,6 +7727,122 @@ test('A.18 ⑥ 변형 세트 — 변형 1개 인스턴스 → 변형 3개 모두
   assert.equal(S.children.length, 3);
 });
 
+/* ---------- B.68 — 손볼 곳(소수 값 · 소수 크기 · 삭제된 변수)은 고른 프레임 안만(ia-v4 §4.1 "손볼 곳(s) · [보기]의 범위") ---------- */
+const B68_DEL = { type: 'VARIABLE_ALIAS', id: 'VariableID:deleted' };
+/** 삭제된 변수에 칠이 연결된 사각형(컬렉션을 지운 뒤 남은 잔상). */
+const b68Del = (id) => mkRect(id, BLUE, { fills: [{ type: 'SOLID', visible: true, color: rgbOf(BLUE), boundVariables: { color: B68_DEL } }], boundVariables: { fills: [B68_DEL] } });
+/** 소수 선 두께 사각형(손볼 곳 fraction). */
+const b68Thin = (id) => ({ type: 'RECTANGLE', id, name: id, visible: true, fills: [], strokes: [{ type: 'SOLID', visible: true, color: { r: 0, g: 0, b: 0 } }], strokeWeight: 1.5, effects: [] });
+async function b68World() {
+  const figma = installFigma();
+  await createTokens([{ name: 'color/0066ff', category: 'color', sources: ['fill'], value: BLUE }, { name: 'stroke-width/2', category: 'strokeWidth', sources: ['strokeWidth'], value: 2 }, { name: 'size/24', category: 'size', sources: ['size'], value: 24 }], 16);
+  return figma;
+}
+const b68Del0 = (res) => !res.reasons['deleted-var'] && !res.counts?.['deleted-var'] && !res.skips.some((x) => x.reason === 'deleted-var');
+
+test('B.68 ① 선택 밖 메인의 삭제된 연결 → 사유 · 종류별 수 · 건너뜀 목록에 없음 ② 같은 메인의 소수 선 두께(fraction — note 경로)도 없음(⑤) ⑤ 메인 단위 후보(mainId)는 그대로', async () => {
+  await b68World();
+  const M = mkMain('M', [b68Del('md'), b68Thin('mt'), mkRect('mr')]);
+  const res = await bindSelection([a18Frame('F', [mkInst('I', M)])], false);
+  assert.ok(b68Del0(res), JSON.stringify(res.reasons));
+  assert.ok(b68Fix0(res), JSON.stringify(res.reasons));
+  assert.deepEqual(candIds(res), ['mr@M']);
+  assert.deepEqual(res.mains.map((m) => m.id), ['M']);
+});
+
+/** 소수 간격 오토레이아웃(손볼 곳 fraction — 걷기 뒤 resolveSlots 경로). */
+const b68Gap = (id) => ({ ...alFrame(id, { itemSpacing: 12.5 }), visible: true, effects: [] });
+/** 소수 폭 고정 프레임(손볼 곳 size-fraction — resolveSlots 경로). */
+const b68Size = (id) => ({ ...alFrame(id, { layoutSizingHorizontal: 'FIXED', width: 23.5, height: 23.5, itemSpacing: 0, children: [vec(`${id}-v`)] }), visible: true, effects: [] });
+/** 소수 글자 크기(손볼 곳 fraction — tryBindText → resolveSlots 경로). */
+const b68Txt = (id) => s2Text(id, { fontSize: 13.5 });
+/** 손볼 곳 사유 셋이 사유 · 종류별 수 · 건너뜀 목록 어디에도 없다. */
+const b68Fix0 = (res) => ['fraction', 'size-fraction', 'deleted-var'].every((k) => !res.reasons[k] && !res.counts?.[k] && !res.skips.some((x) => x.reason === k));
+const b68FixIds = (res) => res.skips.filter((x) => ['fraction', 'size-fraction', 'deleted-var'].includes(x.reason)).map((x) => `${x.nodeId}:${x.reason}`).sort();
+
+test('B.68 ⑤ 선택 밖 메인의 소수 값(간격 · 선 두께) · 소수 크기 · 소수 글자 → 손볼 곳에 없음 · skipped는 그대로 · no-match · 후보는 그대로', async () => {
+  await b68World();
+  const kids = () => [b68Gap('g'), b68Thin('t'), b68Size('z'), b68Txt('x')];
+  // 같은 레이어를 선택 루트 안에 두면 넷 다 센다(기준값)
+  const base = await bindSelection([a18Frame('F0', kids())], false);
+  assert.deepEqual(b68FixIds(base), ['g:fraction', 't:fraction', 'x:fraction', 'z:size-fraction']);
+  const M = mkMain('M', [...kids(), mkRect('mr'), mkRect('mn', '#123456')]);
+  const res = await bindSelection([a18Frame('F', [mkInst('I', M)])], false);
+  assert.ok(b68Fix0(res), JSON.stringify(res.skips));
+  // skipped는 그대로 — 자리 경로 소수(간격 · 크기 · 글자) 3곳은 손볼 곳에서 빠져도 skipped에 남는다(no-match를 뺀 나머지가 기준값과 같음)
+  assert.equal(res.skipped - (res.reasons['no-match'] ?? 0), base.skipped - (base.reasons['no-match'] ?? 0));
+  assert.ok(res.skips.some((x) => x.nodeId === 'mn' && x.reason === 'no-match'), '메인 단위의 no-match는 그대로');
+  assert.deepEqual(candIds(res), ['mr@M']);
+});
+
+test('B.68 ⑤ 선택 루트 안 소수 값은 셈 · 메인이 목록 기준 안이면 셈 · 변형 하나 + 다른 변형 인스턴스 → 고른 변형 것만(회귀 위험 ⑧)', async () => {
+  await b68World();
+  const M = mkMain('M', [b68Gap('mg')]);
+  let res = await bindSelection([a18Frame('F', [b68Gap('fg'), b68Txt('fx'), mkInst('I', M)])], false);
+  assert.deepEqual(b68FixIds(res), ['fg:fraction', 'fx:fraction']);
+  const M2 = a18parentize({ type: 'COMPONENT', id: 'M2', name: 'M2', visible: true, fills: [], strokes: [], effects: [], children: [b68Gap('m2g')] });
+  res = await bindSelection([a18Frame('F2', [M2, mkInst('I2', M2)])], false);
+  assert.deepEqual(b68FixIds(res), ['m2g:fraction']);
+  const V = [1, 2].map((k) => ({ type: 'COMPONENT', id: `V${k}`, name: `size=${k}`, visible: true, fills: [], strokes: [], effects: [], children: [b68Gap(`v${k}g`), b68Thin(`v${k}t`)] }));
+  a18parentize({ type: 'COMPONENT_SET', id: 'S', name: 'Button', visible: true, children: V, parent: A18PAGE });
+  res = await bindSelection([V[0], mkInst('J', V[1])], false);
+  assert.deepEqual(res.mains?.map((m) => m.id), ['S']);
+  assert.deepEqual(b68FixIds(res), ['v1g:fraction', 'v1t:fraction']);
+});
+
+test('B.68 ⑤ 메인 안 중첩 인스턴스 루트 자리의 소수 값(선 두께 · 간격)도 없음 · 다음 찾기는 다시 셈', async () => {
+  await b68World();
+  const N = mkMain('N', [b68Gap('ng')]);
+  const J = mkInst('J', N, { strokes: [{ type: 'SOLID', visible: true, color: { r: 0, g: 0, b: 0 } }], strokeWeight: 1.5, layoutMode: 'VERTICAL', primaryAxisAlignItems: 'MIN', layoutWrap: 'NO_WRAP', itemSpacing: 6.5, counterAxisSpacing: 0, paddingLeft: 0, paddingRight: 0, paddingTop: 0, paddingBottom: 0, layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'HUG' });
+  const M = mkMain('M', [J]);
+  let res = await bindSelection([a18Frame('F', [mkInst('I', M)])], false);
+  assert.deepEqual(res.mains.map((m) => m.id), ['M', 'N']);
+  assert.ok(b68Fix0(res), JSON.stringify(res.skips));
+  res = await bindSelection([a18Frame('G', [b68Gap('gg')])], false);
+  assert.deepEqual(b68FixIds(res), ['gg:fraction']);
+});
+
+test('B.68 ③ 선택 루트 안의 삭제된 연결 → 그대로 1 (같은 찾기에서 선택 밖 메인의 것은 빠짐)', async () => {
+  await b68World();
+  const M = mkMain('M', [b68Del('md')]);
+  const res = await bindSelection([a18Frame('F', [b68Del('fd'), mkInst('I', M)])], false);
+  assert.equal(res.reasons['deleted-var'], 1);
+  assert.deepEqual(res.skips.filter((x) => x.reason === 'deleted-var').map((x) => x.nodeId), ['fd']);
+});
+
+test('B.68 ④ 메인이 목록 기준 안(선택 루트의 자손) → 그 삭제된 연결은 셈 ④″ 선택 루트 자신이 메인 → 셈', async () => {
+  await b68World();
+  const M = a18parentize({ type: 'COMPONENT', id: 'M', name: 'M', visible: true, fills: [], strokes: [], effects: [], children: [b68Del('md')] });
+  let res = await bindSelection([a18Frame('F', [M, mkInst('I', M)])], false);
+  assert.equal(res.mains, undefined);
+  assert.deepEqual(res.skips.filter((x) => x.reason === 'deleted-var').map((x) => x.nodeId), ['md']);
+  const M2 = mkMain('M2', [b68Del('m2d')]);
+  res = await bindSelection([M2], false);
+  assert.deepEqual(res.skips.filter((x) => x.reason === 'deleted-var').map((x) => x.nodeId), ['m2d']);
+});
+
+test('B.68 ④′ 목록 기준 루트가 메인 단위 안쪽(변형 하나 + 그 세트 다른 변형 인스턴스) → 고른 변형의 것은 셈 · 나머지 변형의 것은 없음', async () => {
+  await b68World();
+  const V = [1, 2].map((k) => ({ type: 'COMPONENT', id: `V${k}`, name: `size=${k}`, visible: true, fills: [], strokes: [], effects: [], children: [b68Del(`v${k}d`)] }));
+  a18parentize({ type: 'COMPONENT_SET', id: 'S', name: 'Button', visible: true, children: V, parent: A18PAGE });
+  const res = await bindSelection([V[0], mkInst('J', V[1])], false);
+  assert.deepEqual(res.mains?.map((m) => m.id), ['S'], '세트가 메인 단위로 걸림');
+  assert.deepEqual(res.skips.filter((x) => x.reason === 'deleted-var').map((x) => x.nodeId), ['v1d']);
+  assert.equal(res.reasons['deleted-var'], 1);
+});
+
+test('B.68 ⑥ 메인 안 중첩 인스턴스 루트 자리 · 중첩 메인의 삭제된 연결도 싣지 않음 · 찾기 뒤 깃발이 남지 않음', async () => {
+  await b68World();
+  const N = mkMain('N', [b68Del('nd')]);
+  const J = mkInst('J', N, { fills: [{ type: 'SOLID', visible: true, color: rgbOf(BLUE), boundVariables: { color: B68_DEL } }], boundVariables: { fills: [B68_DEL] } });
+  const M = mkMain('M', [J]);
+  let res = await bindSelection([a18Frame('F', [mkInst('I', M)])], false);
+  assert.deepEqual(res.mains.map((m) => m.id), ['M', 'N']);
+  assert.ok(b68Del0(res), JSON.stringify(res.skips));
+  res = await bindSelection([a18Frame('G', [b68Del('gd')])], false); // 다음 찾기(메인 없음)는 다시 셈
+  assert.equal(res.reasons['deleted-var'], 1);
+});
+
 test('A.18 ⑦ 숨긴 메인 → hidden ⑦′ 인스턴스 루트 칠이 메인 루트와 같으면 인스턴스 루트 후보 없음, 덮어쓴 다른 색은 그대로', async () => {
   await mainsWorld();
   const H = mkMain('H', [mkRect('hr')], { visible: false });

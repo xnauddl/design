@@ -1512,7 +1512,7 @@ const reenter = (p) => p.evaluate(() => {
   await p.click('#btnCreateVar');
   await p.waitForTimeout(40);
   check('V-F2 하단 단추 → 새 변수 팝업', (await p.$('.modal')) !== null);
-  // B.68 PK-1 — 짧은 팝업(새 변수)에서도 고르개가 본문에 갇히지 않음: 검색 칸이 창 안에 다 보이고 팝업 끝 밖까지 펼칠 수 있음
+  // B.69 PK-1 — 짧은 팝업(새 변수)에서도 고르개가 본문에 갇히지 않음: 검색 칸이 창 안에 다 보이고 팝업 끝 밖까지 펼칠 수 있음
   await p.click('.modal .ed-dd');
   await p.waitForTimeout(60);
   const pk1 = await p.evaluate(() => {
@@ -1521,7 +1521,7 @@ const reenter = (p) => p.evaluate(() => {
     const hit = document.elementFromPoint(sr.left + 10, sr.top + sr.height / 2);
     return { pos: getComputedStyle(el).position, sTop: Math.round(sr.top), sBot: Math.round(sr.bottom), vh: innerHeight, searchHit: hit === s || s.contains(hit), out: Math.round(r.bottom) > Math.round(mr.bottom) || Math.round(r.top) < Math.round(mr.top), mh: parseInt(el.style.maxHeight, 10) };
   });
-  check('B.68 PK-1 새 변수 팝업 고르개 — fixed · 검색 칸이 창 안에 다 보이고 눌림(가려지지 않음) · 팝업 끝 밖까지 펼침 · 최대 400(PK-2)', pk1.pos === 'fixed' && pk1.sTop >= 0 && pk1.sBot <= pk1.vh && pk1.searchHit && pk1.out && pk1.mh >= 160 && pk1.mh <= 400, JSON.stringify(pk1));
+  check('B.69 PK-1 새 변수 팝업 고르개 — fixed · 검색 칸이 창 안에 다 보이고 눌림(가려지지 않음) · 팝업 끝 밖까지 펼침 · 최대 400(PK-2)', pk1.pos === 'fixed' && pk1.sTop >= 0 && pk1.sBot <= pk1.vh && pk1.searchHit && pk1.out && pk1.mh >= 160 && pk1.mh <= 400, JSON.stringify(pk1));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(30);
   await p.keyboard.press('Escape');

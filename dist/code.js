@@ -2502,6 +2502,7 @@
     if (TEXT.has(field)) return "text";
     return "other";
   }
+  var FIX_SKIP_REASONS = ["fraction", "size-fraction", "deleted-var"];
   var TEXT_GROUP2 = { fontSize: "FONT_SIZE", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING", fontFamily: "FONT_FAMILY" };
   var KIND_GROUPS = {
     color: ["ALL_FILLS|TEXT_FILL", "ALL_FILLS|FRAME_FILL", "ALL_FILLS|SHAPE_FILL", "STROKE_COLOR"],
@@ -2818,8 +2819,10 @@
     }
   }
   var placeFilter = null;
+  var dropFixReasons = false;
   function note(res, key, node, preview, field) {
     var _a, _b, _c, _d, _e;
+    if (dropFixReasons && FIX_SKIP_REASONS.includes(key)) return;
     if (node && field && (placeFilter == null ? void 0 : placeFilter(node, field))) return;
     res.reasons[key] = ((_a = res.reasons[key]) != null ? _a : 0) + 1;
     const kind = fieldKind(field);
@@ -2885,13 +2888,18 @@
       if (res.cancelled) break;
     }
     for (const u of mains.hiddenMains) note(res, "hidden", u, preview);
-    for (const u of mains.units) {
-      if (res.cancelled) break;
-      ctx.mainId = u.id;
-      for (const r of u.roots) {
-        await walk(r, ctx, hooks, prog, 0, null);
+    dropFixReasons = true;
+    try {
+      for (const u of mains.units) {
         if (res.cancelled) break;
+        ctx.mainId = u.id;
+        for (const r of u.roots) {
+          await walk(r, ctx, hooks, prog, 0, null);
+          if (res.cancelled) break;
+        }
       }
+    } finally {
+      dropFixReasons = false;
     }
     ctx.mainId = void 0;
     if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));
@@ -3190,7 +3198,9 @@
         continue;
       }
       if (!pick) {
-        if (s.noMatchReason !== DROP) skip(res, s.noMatchReason, s.node, preview, s.field);
+        if (s.noMatchReason === DROP) continue;
+        if (s.mainId && FIX_SKIP_REASONS.includes(s.noMatchReason)) res.skipped++;
+        else skip(res, s.noMatchReason, s.node, preview, s.field);
         continue;
       }
       const e = ctx.index.byId.get(pick.variable.id);
