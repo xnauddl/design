@@ -481,7 +481,7 @@ PluginLayout은 그릇이고, 요청 목록의 레이아웃 8종(Plugin Header ~
 | 지금 | 자리 | DS-2 |
 |---|---|---|
 | ✕ 글자 | 변수 탭 검색 지우기 `#btnSearchClear`(`.icon-btn`) | `x` |
-| ← 글자 | 돌아가기 `#btnSubBack` · `#btnSettingsBack`(`.sub-back`) | `arrow-left` |
+| ← 글자 | 돌아가기 `#btnSubBack` · `#btnToolBack`(`.sub-back` — `#btnSettingsBack`은 DK-D13에서 지움) | `arrow-left` → **DK-UI 2 뒤 `chevron-left`**(ia-v4 §2.10 DK-S8 — Figma `Icon/chevron-left`) |
 | 인라인 SVG | ⚙ 설정 `#btnSettings` · — 최소화 `#btnMinimize`(`.tab-min`) · ＋ 새 변수 · ⋯ 메뉴(변수 탭 머리 줄 `.icon-btn`) | `settings` · `minus` · `plus` · `ellipsis` — 같은 자리 · 같은 단추 크기, 아이콘은 지금 12 · 14 → `size-icon-md` 16(★ — Icon Button 규칙 §6.1) |
 
 - 그대로 두는 기호(DS-3): 트리 펼침 ▾/▸(`button.tr-car` — TR-D1 · TR-P5 글자 모양, 안 쓰는 변수 트리 ▼/▶ — TR-D12) · 변수 탭 그룹 ▾/▸(`.vt-group .tw`) · `#paletteCaret` · 건너뛴 곳 칩 글의 ▸ · 복사 ⧉(`.ed-copy` — 단추 글자를 바꿔 끼우는 코드라 라벨 span을 따로 둔 뒤에) · ⓘ "i"(`.mk-info`) · 이동 → (`.ed-go`) · 고르개 ▾/▴(`button.ed-dd`) · 문구 속 → · ↗ · 🔒 · ✓(글자의 일부 — DS-3 영어 문구 때).

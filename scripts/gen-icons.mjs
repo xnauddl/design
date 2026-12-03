@@ -17,6 +17,8 @@ export const ICON_NAMES = [
   'brush-cleaning',
   // DK-UI(design-system §4 DK-D12): 탭 줄 [설정] — Figma Icon/sliders
   'sliders-horizontal',
+  // DK-UI 2(ia-v4 §2.10 DK-S8): 하위 화면 돌아가기 — Figma Icon/chevron-left
+  'chevron-left',
 ];
 
 // 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.

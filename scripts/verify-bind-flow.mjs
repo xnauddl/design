@@ -5925,14 +5925,14 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
     const pv = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
     const tree = await p.textContent('#makeTree');
     check('B.46 새 기준 응답 → 새 값만', tree.includes('24') && !tree.includes('777'), tree);
-    // ③ 미리보기 ERROR → "세지 못했어요"(만들 수 자리 · Semantic 탭 안) · 탭 "…" · 버튼 열림 · error Toast(S-6a)
+    // ③ 미리보기 ERROR → "세지 못했어요"(만들 수 자리 · Semantic 탭 안) · 탭 이름만(DK-S10) · 버튼 열림 · error Toast(S-6a)
     const counting = await p.textContent('#makeCount');
     await recv(p, { type: 'ERROR', message: 'preview failed', op: 'CREATE_TOKENS', reqId: pv.reqId });
     await p.waitForTimeout(40);
     const count = await p.textContent('#makeCount');
     const tabs = await tabsOf(p);
     const runOpen = (await p.getAttribute('#btnMakeRun', 'aria-disabled')) !== 'true';
-    check('B.46 미리보기 ERROR → 만들 수 "세지 못했어요" · Semantic 탭 "…" · 버튼 열림 · error Toast', counting.includes('세는 중') && count === '세지 못했어요' && tabs.some((x) => x.startsWith('Semantic…')) && runOpen && (await toastTone(p)) === 'error', `${counting} / ${count} / ${JSON.stringify(tabs)} / ${runOpen} / ${await toastTone(p)}`);
+    check('B.46 미리보기 ERROR → 만들 수 "세지 못했어요" · Semantic 탭 이름만(DK-S10 — "…" 없음) · 버튼 열림 · error Toast', counting.includes('세는 중') && count === '세지 못했어요' && tabs.includes('Semantic') && !tabs.some((x) => x.includes('…')) && runOpen && (await toastTone(p)) === 'error', `${counting} / ${count} / ${JSON.stringify(tabs)} / ${runOpen} / ${await toastTone(p)}`);
     await p.click('#makeTabs [role="tab"] >> text=Semantic');
     await p.waitForTimeout(30);
     check('B.46 Semantic 탭 안 "세지 못했어요"', (await p.textContent('#makeTabNote')) === '세지 못했어요', await p.textContent('#makeTabNote'));
@@ -6364,6 +6364,8 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 머리 "← 브랜드 팔레트" · 안내 · 입력 접근성 이름', head.t === '브랜드 팔레트' && head.back === '돌아가기' && head.hint === '기준 색으로 Global 색 변수를 만들어요' && head.seed === '기준 색' && head.hexA === '기준 색 hex' && head.b2 === '보조색 고르기' && head.b2h === '보조색 hex' && head.pickL === 'paletteSeedLabel', JSON.stringify(head));
   const lst = await p.$$eval('#paletteList .pal-row', (e) => e.map((x) => ({ a: x.getAttribute('aria-label'), n: x.querySelector('.pn').textContent, u: x.querySelector('.pu').textContent, c: x.querySelectorAll('.ps i').length, tip: x.querySelector('.ps i').title, h: Math.round(x.getBoundingClientRect().height) })));
   check('S-6b 계열 줄 6 · 이름 · 쓰임 · 11칸 · 칸 툴팁 · 접근성 이름 · 높이 32', lst.length === 6 && lst[0].n === 'blue' && lst[0].u === '주색' && lst[1].u === '중립' && lst[0].a === 'blue · 주색 · 11색' && lst.every((r) => r.c === 11 && r.h === 32) && lst[0].tip.startsWith('color/blue/50 · #'), JSON.stringify(lst.slice(0, 2)));
+  // B.71 DK-S8 돌아가기 ‹(DK-S9 팔레트 견본은 되돌림 — 띠 그대로)
+  check('B.71 DK-S8 도구 화면 돌아가기 = chevron-left(‹)', (await p.$eval('#btnToolBack svg', (e) => e.innerHTML)).includes('m15 18-6-6 6-6'));
   check('S-6b 아래 고정 줄 "6계열 · 66색" · [변수 66개 만들기]', (await p.textContent('#paletteCount')) === '6계열 · 66색' && (await p.textContent('#btnPaletteMake')) === '변수 66개 만들기' && (await p.$eval('#paletteFoot', (e) => e.getClientRects().length > 0 && getComputedStyle(e).position === 'fixed')));
   check('S-6b 응답 전 — 세는 중 잠금 · 주 버튼 없음', (await lockMsg(p, '#btnPaletteMake')) === '바뀌는 변수를 세는 중…' && !(await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))) && (await p.textContent('#paletteOverwrite')) === '');
   const names = pv1.tokens.slice(0, 12).map((x) => x.name);
