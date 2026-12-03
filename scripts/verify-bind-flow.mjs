@@ -170,6 +170,12 @@ const pillLook = (p, bar) => p.evaluate((bar) => {
   const cs = getComputedStyle(sel);
   return { selBg: cs.backgroundColor === tok('--color-primary', 'backgroundColor'), selFg: cs.color === tok('--color-text-on-primary', 'color'), selN: sel.querySelector('.n') ? getComputedStyle(sel.querySelector('.n')).color === tok('--color-text-on-primary', 'color') : true, otherBg: other ? getComputedStyle(other).backgroundColor : null, round: parseFloat(cs.borderTopLeftRadius) >= 14, h: Math.round(sel.getBoundingClientRect().height), line: getComputedStyle(el).borderBottomWidth };
 }, bar);
+/**
+ * 고른 요소들의 CSS 전환(transition)이 끝날 때까지 기다린다 — 고정 시간(waitForTimeout) 대신.
+ * 클래스를 바꾼 직후 전환은 다음 프레임이 돌 때까지 시작값(currentTime 0)에 머물러, getComputedStyle이 바뀌기 전 값을 준다
+ * (단추 바탕 전환 motion-duration-fast — 프레임이 늦으면 40ms 뒤에도 투명). getAnimations()는 스타일을 먼저 반영하므로 방금 시작한 전환도 잡는다.
+ */
+const transitionsDone = (p, selector) => p.$$eval(selector, (els) => Promise.allSettled(els.flatMap((x) => x.getAnimations().map((a) => a.finished))).then(() => undefined));
 const pillOk = (l) => l.selBg && l.selFg && l.selN && (l.otherBg === null || l.otherBg === 'rgba(0, 0, 0, 0)') && l.round && l.h === 28 && l.line === '0px';
 /* 만들기 카드(IA v4 §4.1 상태 6 · B.18) — 카드가 보낸 추출 · 미리보기에 답한다. */
 const MC_TOKENS = [
@@ -3335,12 +3341,12 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.mouse.move(0, 0);
   const sv = (await sent(p, 'SELECT_VAR_USERS')).at(-1);
   await recv(p, { type: 'SELECT_RESULT', found: 2, requested: 2, capped: false });
-  await p.waitForTimeout(40);
+  await transitionsDone(p, '.modal .var-use'); // 선택 모양 바탕 전환이 끝난 뒤(프레임이 늦어도 투명으로 읽지 않게)
   check('쓰인 곳 [모두 선택] — SELECT_VAR_USERS · 보이는 줄 모두 선택 모양(바탕 color-surface-selected) · 성공 알림 없음', JSON.stringify(sv?.varIds) === '["tx"]' && (await marks()) === '1b,1b' && (await p.$$eval('.ds-toast', (e) => e.length)) === toastsBefore, await marks());
   await p.click('.modal .var-use >> nth=1');
   await p.mouse.move(0, 0);
   await recv(p, { type: 'SELECT_RESULT', found: 1, requested: 1, capped: false });
-  await p.waitForTimeout(300); // 단추 바탕 전환(motion-duration-fast)이 끝난 뒤
+  await transitionsDone(p, '.modal .var-use'); // 단추 바탕 전환(motion-duration-fast)이 끝난 뒤
   check('쓰인 곳 줄 하나 누름 — 그 줄만 선택 모양 · SELECT_NODES · 알림 없음', (await marks()) === '0,1b' && JSON.stringify((await sent(p, 'SELECT_NODES')).at(-1)?.ids) === '["n2"]' && (await p.$$eval('.ds-toast', (e) => e.length)) === toastsBefore, await marks());
   await recv(p, { type: 'SELECT_RESULT', found: 0, requested: 1, capped: false });
   await p.waitForTimeout(40);
