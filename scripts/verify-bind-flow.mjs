@@ -1512,6 +1512,18 @@ const reenter = (p) => p.evaluate(() => {
   await p.click('#btnCreateVar');
   await p.waitForTimeout(40);
   check('V-F2 하단 단추 → 새 변수 팝업', (await p.$('.modal')) !== null);
+  // B.68 PK-1 — 짧은 팝업(새 변수)에서도 고르개가 본문에 갇히지 않음: 검색 칸이 창 안에 다 보이고 팝업 끝 밖까지 펼칠 수 있음
+  await p.click('.modal .ed-dd');
+  await p.waitForTimeout(60);
+  const pk1 = await p.evaluate(() => {
+    const el = document.querySelector('.ed-picker'); const s = document.querySelector('.ed-psearch'); const m = document.querySelector('.modal');
+    const r = el.getBoundingClientRect(); const sr = s.getBoundingClientRect(); const mr = m.getBoundingClientRect();
+    const hit = document.elementFromPoint(sr.left + 10, sr.top + sr.height / 2);
+    return { pos: getComputedStyle(el).position, sTop: Math.round(sr.top), sBot: Math.round(sr.bottom), vh: innerHeight, searchHit: hit === s || s.contains(hit), out: Math.round(r.bottom) > Math.round(mr.bottom) || Math.round(r.top) < Math.round(mr.top), mh: parseInt(el.style.maxHeight, 10) };
+  });
+  check('B.68 PK-1 새 변수 팝업 고르개 — fixed · 검색 칸이 창 안에 다 보이고 눌림(가려지지 않음) · 팝업 끝 밖까지 펼침 · 최대 400(PK-2)', pk1.pos === 'fixed' && pk1.sTop >= 0 && pk1.sBot <= pk1.vh && pk1.searchHit && pk1.out && pk1.mh >= 160 && pk1.mh <= 400, JSON.stringify(pk1));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
   await p.keyboard.press('Escape');
   await p.waitForTimeout(40);
   check('V-F2 팝업 닫으면 포커스 하단 단추', (await p.evaluate(() => document.activeElement?.id)) === 'btnCreateVar');
@@ -2083,7 +2095,7 @@ async function saveAndGet(p) {
   const rowsV = await p.$$eval('.ed-picker [role="option"]:not(.ed-raw)', (e) => e.map((x) => ({ nm: x.querySelector('.ed-onm')?.textContent, val: x.querySelector('.ed-oval')?.textContent ?? '', sel: x.getAttribute('aria-selected') === 'true', sq: !!x.querySelector('.ed-osq'), h: Math.round(x.getBoundingClientRect().height) })));
   check('12 후보: 값으로 적기 + 같은 타입 · VF-D29 계층 규칙 없음(낮은 계층 Global 먼저 → 자기 Semantic) · V-F3 이름 + 값(색 Hex) 오른쪽 · 지금 대상은 줄 바탕(✓ 없음) · 줄 32 · 색 네모', opts[0].replace(/\s+/g, ' ').trim() === '값으로 적기 #111111' && JSON.stringify(rowsV.slice(0, 2).map((r) => [r.nm, r.val, r.sel])) === JSON.stringify([['0', 'FFFFFF', false], ['900', '111111', true]]) && rowsV.some((r) => r.nm === 'muted') && rowsV.filter((r) => r.sel).length === 1 && rowsV.every((r) => r.sq && r.h === 32) && !opts.some((x) => x.includes('✓')), JSON.stringify({ opts, rowsV }));
   const hd = await p.$eval('.ed-picker .ed-phead', (e) => ({ path: e.querySelector('.ed-phpath')?.textContent, badge: e.querySelector('.ed-phbadge')?.textContent, col: e.querySelector('.ed-phcol')?.textContent ?? null, title: e.title, h: Math.round(e.getBoundingClientRect().height) }));
-  check('12 V-F3 머리 — 경로 "color/gray" + 배지 G · 툴팁 "Global › color/gray" · 같은 머리 없으면 컬렉션 이름 없음 · 안내 줄 라이브러리', hd.path === 'color/gray' && hd.badge === 'G' && hd.col === null && hd.title === 'Global › color/gray' && hd.h === 32 && (await pickerNotes(p)).includes('라이브러리 변수는 대상으로 고를 수 없어요'), JSON.stringify(hd));
+  check('12 V-F3 머리 — 경로 "color/gray" + 배지 G · 툴팁 "Global › color/gray" · 같은 머리 없으면 컬렉션 이름 없음 · 라이브러리 안내 줄 없음(PK-3)', hd.path === 'color/gray' && hd.badge === 'G' && hd.col === null && hd.title === 'Global › color/gray' && hd.h === 32 && !(await pickerNotes(p)).some((x) => x.includes('라이브러리')), JSON.stringify(hd));
   const sr = await p.$eval('.ed-picker .ed-psrow', (e) => ({ h: Math.round(e.getBoundingClientRect().height), ic: !!e.querySelector('svg'), clear: e.querySelector('.ed-pclear')?.hidden }));
   check('12 V-F3 검색 줄 40 · 🔍 · 검색어 없으면 [✕] 숨김', sr.h === 40 && sr.ic && sr.clear === true, JSON.stringify(sr));
   await p.fill('.ed-psearch', 'zz');
@@ -2091,7 +2103,7 @@ async function saveAndGet(p) {
   await p.click('.ed-pclear');
   check('12 V-F3 [✕] → 검색어 비움 · 검색 칸 포커스 · 후보 다시', (await p.inputValue('.ed-psearch')) === '' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await pickerOpts(p)).length === opts.length);
   const layer = await p.$eval('.ed-picker', (e) => ({ pos: getComputedStyle(e).position, max: parseInt(getComputedStyle(e).maxHeight, 10), inDd: e.parentElement?.closest('dd') !== null }));
-  check('12 고르개는 덮는 층(absolute · 최대 280px(V-F3) · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'absolute' && layer.max <= 280 && layer.max >= 160 && layer.inDd, JSON.stringify(layer));
+  check('12 고르개는 덮는 층(PK-1 fixed · 최대 400px(PK-2) · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'fixed' && layer.max <= 400 && layer.max >= 160 && layer.inDd, JSON.stringify(layer));
   await p.focus('.modal button[aria-label="Dark 별칭 고르기"]');
   check('12 포커스가 층 밖으로 나가면 고르개 닫힘(focusout)', (await p.$$('.ed-picker')).length === 0);
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');
@@ -2305,12 +2317,12 @@ async function saveAndGet(p) {
   const names = async () => p.$$eval('.ed-picker [role="option"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   const o1 = await names();
   check('12b 용도로 거르기 — 반경 · ALL_SCOPES만(글자 크기 · 빈 용도 숨김) · V-F3 이름 + 값', JSON.stringify(o1) === JSON.stringify(['값으로 적기 8', '44', '88', 'any2']) && (await p.$eval('.ed-picker [aria-selected="true"] .ed-onm', (e) => e.textContent)) === '8', JSON.stringify(o1));
-  check('12b 링크 "용도가 다른 변수도 보기 (3개)"', (await p.textContent('.ed-plink')) === '용도가 다른 변수도 보기 (3개)');
+  check('12b PK-4 검색 아래 거름 고르개 [같은 속성 변수 | 모두 보기] · 처음 값 "같은 속성 변수" · 아래 링크 없음', (await p.$eval('.ed-picker .ed-pfilter', (e) => e.value)) === 'fit' && JSON.stringify(await p.$$eval('.ed-picker .ed-pfilter option', (e) => e.map((x) => x.textContent))) === JSON.stringify(['같은 속성 변수', '모두 보기']) && (await p.$eval('.ed-picker', (e) => e.children[1].classList.contains('ed-pfrow'))) && (await p.$('.ed-plink')) === null);
   const before = await p.$eval('.modal dt:nth-of-type(4)', (e) => Math.round(e.getBoundingClientRect().top));
   check('12b 덮어 열기 — 아래 줄 자리 그대로', before > 0);
-  await p.click('.ed-plink');
+  await p.selectOption('.ed-picker .ed-pfilter', 'all');
   const o2 = await names();
-  check('12b 링크를 누르면 숨긴 후보가 "용도 다름"과 함께 · 링크 글 바뀜 · 포커스는 링크', o2.some((x) => x.includes('12') && x.includes('용도 다름')) && o2.some((x) => x.includes('hidden') && x.includes('용도 다름')) && (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-plink'))), JSON.stringify(o2));
+  check('12b 고르개에서 "모두 보기"를 고르면 숨긴 후보가 표시 없이 섞여 보임(PK-3 "용도 다름" 없음) · 고르개 값 "모두 보기" · 포커스는 고르개(PK-4)', o2.some((x) => x.includes('12')) && o2.some((x) => x.includes('hidden')) && !o2.some((x) => x.includes('용도 다름')) && (await p.$eval('.ed-picker .ed-pfilter', (e) => e.value)) === 'all' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-pfilter'))), JSON.stringify(o2));
   // [▾]에서 Esc → 고르개만 닫음(팝업은 그대로)
   await p.focus('.modal button[aria-label="Light 별칭 고르기"]');
   check('12b [▾]에 포커스(층 안이라 열린 채)', (await p.$$('.ed-picker')).length === 1);
@@ -2319,7 +2331,7 @@ async function saveAndGet(p) {
   // 지금 대상이 용도 밖(Dark = font-size/14) → 토글 켠 채 열림 · 제자리 ✓
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');
   const o3 = await names();
-  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓ + "용도 다름"(맨 위 ✓ 줄 없음)', (await p.textContent('.ed-plink')) === '용도가 맞는 변수만 보기' && (await p.$$('.ed-picker [role="option"][aria-selected="true"]')).length === 1 && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('14') && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('용도 다름') && !o3.some((x) => x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
+  check('12b 지금 대상이 용도 밖 → 처음부터 다른 용도도 보임 · 제자리에 ✓("용도 다름" 표시 없음 — PK-3 · 맨 위 ✓ 줄 없음)', (await p.$eval('.ed-picker .ed-pfilter', (e) => e.value)) === 'all' && (await p.$$('.ed-picker [role="option"][aria-selected="true"]')).length === 1 && (await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('14') && !(await p.$eval('.ed-picker [role="option"][aria-selected="true"]', (e) => e.textContent)).includes('용도 다름') && !o3.some((x) => x.includes('✓')) && !(await p.textContent('.ed-picker')).includes('규칙 밖'), JSON.stringify(o3));
   const badPicker = await nestedCards(p);
   check('B.12 카드 안 카드 0 — 상세 팝업(별칭 고르개 펼침 · 고르개 층은 뺌)', badPicker.length === 0, badPicker.join(' · '));
   // 배경 누름 → 고르개만 닫고 팝업은 그대로
