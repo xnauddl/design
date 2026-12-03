@@ -207,7 +207,6 @@
 | 토큰 | 값 | 쓰는 컴포넌트 |
 |---|---|---|
 | `radius-none` | 0 | 구분선 줄 · Table · List Item |
-| `radius-2xs` | 2px | 아주 작은 칸 — 브랜드 팔레트 견본 칸(ia-v4 §2.10 DK-S9) |
 | `radius-xs` | 4px | 16px 이하 작은 요소 — Checkbox · 색 견본 · Badge · 코드 조각 |
 | `radius-small` | 6px | Button · Icon Button · Input · Textarea · Select · Search Field · Tab · Navigation Item · Tooltip |
 | `radius-medium` | 8px | Card · 메뉴 · 고르개 · Alert 상자 |

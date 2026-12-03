@@ -558,7 +558,8 @@
 | # | 바꾸는 것 | 지금 | 바꾼 뒤 |
 |---|---|---|---|
 | DK-S8 | 하위 화면 머리의 돌아가기 단추(`.sub-back` — `#btnSubBack` 선택 탭 하위 화면 · `#btnToolBack` 도구 화면) 아이콘 | `arrow-left`(←) | **`chevron-left`(‹)** — Figma `Icon/chevron-left`. 단추 크기 · 이름 "돌아가기" · 동작 · 포커스는 그대로 |
-| DK-S9 | 도구 › 브랜드 팔레트 계열 줄 견본(`.pal-row .ps`) | 11칸 띠 · 칸 사이 0 · 띠 양 끝만 둥글게 | 11칸을 **떨어진 네모**로 — 칸 사이 `space-2`(8) · 칸마다 둥글기 2 · **높이 16 고정** · 칸 폭은 남는 폭을 11칸이 똑같이 나눔(Figma는 16 정사각형이지만 사용자 결정으로 폭은 늘림 — 560 창에서 약 28 × 16). 줄 높이 32 · 라벨(계열 · 쓰임 한 줄) · 툴팁 · 접근성 이름 그대로 |
+| ~~DK-S9~~ | ~~브랜드 팔레트 견본 떨어진 네모~~ | — | **하지 않음**(2026-12-03 정밀 시안 뒤 사용자 결정 "11칸 띠는 B로 되돌리자" — 지금 띠 그대로) |
+| DK-S10 | 만들기 화면 탭(`#makeTabs .n`)의 개수를 모를 때(Semantic 세는 중 · 실패, Text Style 아직 안 읽음) | "…" | **숫자 칸을 비운다** — 탭에는 이름만("Semantic" · "Text Style"). "…"가 말줄임처럼 보여 이름이 잘린 듯했다(2026-12-03 사용자 "말줄임으로 잘리지 않고 모두 노출"). 무료 Semantic의 🔒 · 개수를 알면 숫자는 그대로 |
 
 - 이번에 하지 않는 것(사용자 결정 — 대략 시안에서 뺌): 만들기 화면 작은 알약 탭 · 줄 칩 모양(이름 보통 글자 + 값 회색 알약) · 팔레트 두 줄 라벨 · hex 알약 입력. ROADMAP 나중 후보로 남긴다.
 - 도구 › 다크 모드 비교 표의 Light / Dark 기둥 색 · 연결 트리 "N" 배지 · 최소화 숫자 원은 design-system §4 DK-D10 · DK-D11이 토큰으로 정한다(화면 배치는 그대로).
@@ -2563,7 +2564,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - **입력(지금 팔레트 띠를 옮김):** 앞에 이름 "기준 색"(새 키 `palette.seedLabel` — 보이는 글 `#paletteSeedLabel`) · 피커 `brand` · hex `brandHex`, ☑ 중립 `incNeutral` · ☑ 상태 `incStatus`, ☐ 보조색 `useBrand2` · 피커 `brand2` · hex `brand2Hex`(보조색을 켜야 열림), 하모니 `harmony`(보조색을 켜야 열림 · 감싼 `label` 툴팁 `palette.harmonyTip`). 처음 값 그대로(#3366ff · 중립 켬 · 상태 켬 · 보조색 끔 · 보색). 피커 ↔ hex 맞춤(지금 리스너)도 그대로. **접근성 이름**(지금 `brandHex` · `brand2` · `brand2Hex`에는 이름이 없다 — ui.html): 피커 `brand` = "기준 색"(`aria-labelledby="paletteSeedLabel"`), `brandHex` = "기준 색 hex"(새 키 `palette.seedHex`), `brand2` = "보조색 고르기"(새 키 `palette.brand2Pick` — 체크박스 `useBrand2`의 보이는 이름 "보조색"과 겹치지 않게), `brand2Hex` = "보조색 hex"(새 키 `palette.brand2Hex`). i18n은 `data-i18n-aria-label`. 같은 id를 쓰므로 색 카드의 옛 띠 DOM은 지운다.
 - **바꾸면 바로 다시 그린다(T-P8):** [팔레트 생성] · [팔레트 만들기]는 없다. 입력이 바뀌면(`input` · `change`) 화면 안 계산 `generatePalette`로 목록 · 수를 바로 다시 그린다(메시지 없음). hex 칸은 `#RRGGBB`일 때만 반영 — 틀리면 목록은 마지막으로 맞던 값 그대로이고, **틀린 동안은 다른 입력(체크 · 하모니 · 다른 색)이 바뀌어도 다시 그리지 않는다**(수 · 알림도 그대로, 실행은 전제 잠금). 고쳐서 맞으면 그때 지금 입력 전부로 다시 그린다.
 - **경고 줄** `#paletteNote`(입력 아래, 11px `color-state-warning`, 글이 없으면 숨김 — 결과가 아니라 지금 입력의 상태라 화면에 남긴다, T-D10): 기준 색 hex가 틀리면 `palette.invalidHex`, 켠 보조색 hex가 틀리면 `palette.invalidHex2`(둘 다면 기준 색 것), 아니고 `p.warnings`가 있으면 그 글(`palette.lowChroma` — 만들 수는 있다). 글은 바꾸지 않는다(UX 라이팅 PR에서 "기준 색"으로 맞춤).
-- **계열 목록(T-D14):** 구분선 줄 32 · 정지점 아님(보기만) · 줄 = `.pal-row`(`role="img"`, 접근성 이름 "{계열} · {쓰임} · 11색" — 새 키 `palette.rowAria`). 칸: 계열 이름(`scale.family` — `blue` · `blue-2`, 12px, 폭 96 · 넘치면 말줄임) · 쓰임(11px `color-text-secondary`, 폭 56 — `roles[].role`을 새 키 `palette.use.{role}`로: primary "주색" · secondary "보조색" · accent-1 · 2 · 3 "하모니 1" · "하모니 2" · "하모니 3" · neutral "중립" · success "성공" · warning "경고" · error "오류" · info "정보") · 11칸 띠(남는 폭, 높이 16, 칸 사이 0, 띠 양 끝만 `radius-xs` — **→ DK-UI 2 DK-S9: 칸 사이 `space-2`(8) · 칸마다 둥글기 2(새 토큰 `radius-2xs`) · 높이 16 그대로 · 칸 폭은 남는 폭을 11칸이 나눔**, 칸 툴팁 "color/{계열}/{단계} · {hex}" — 만들 변수 이름). 줄 수 = 계열 수(기본 6 · 최대 10).
+- **계열 목록(T-D14):** 구분선 줄 32 · 정지점 아님(보기만) · 줄 = `.pal-row`(`role="img"`, 접근성 이름 "{계열} · {쓰임} · 11색" — 새 키 `palette.rowAria`). 칸: 계열 이름(`scale.family` — `blue` · `blue-2`, 12px, 폭 96 · 넘치면 말줄임) · 쓰임(11px `color-text-secondary`, 폭 56 — `roles[].role`을 새 키 `palette.use.{role}`로: primary "주색" · secondary "보조색" · accent-1 · 2 · 3 "하모니 1" · "하모니 2" · "하모니 3" · neutral "중립" · success "성공" · warning "경고" · error "오류" · info "정보") · 11칸 띠(남는 폭, 높이 16, 칸 사이 0, 띠 양 끝만 `radius-xs`, 칸 툴팁 "color/{계열}/{단계} · {hex}" — 만들 변수 이름). 줄 수 = 계열 수(기본 6 · 최대 10).
 - **아래 고정 줄:** 왼쪽 회색 "{f}계열 · {k}색"(새 키 `palette.count` — 지금 `palette.summary` "… 생성"은 색 카드와 함께 없앤다, 줄바꿈 없음) · 그 오른쪽 바뀌는 값 알림(아래 T-D6 — 남는 폭에서 한 줄 말줄임) · 오른쪽 주 버튼 `btnPaletteMake` [변수 {k}개 만들기](새 키 `palette.make`).
 - **T-D6 바뀌는 값 알림:**
   - 무엇을 세나: 만들 이름 가운데 **플러그인 Global에 같은 이름의 변수가 이미 있고 값이 달라 덮어쓰는 것**의 수 n. 같은 값(바뀌지 않음) · 재사용(`reuse` — 팔레트 토큰은 `uses`가 없어 이름 · 값이 같은 직접 만든 변수일 때만 생김) · 직접 만든 변수라 건너뜀(`manual` — 이름은 같고 값이 다른 직접 만든 변수, 덮어쓰지 않음)은 세지 않는다. (팔레트 정리 `replacePalette`는 계열마다 11단계를 늘 다 실어 보내 — keep = 보낸 이름 전부 — 실제로 지우는 변수가 없으므로 세지 않는다.)
@@ -4446,12 +4447,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify: 새 변수 팝업 고르개 — 검색 칸이 창 안에 다 보임 · 층이 팝업 끝 밖까지 펼침 가능 · 최대 400
 - [x] (2026-12-03 사용자 실기 · 병합 지시) 실기 확인(새 변수 · 상세 팝업에서 값 [▾] — 목록 길이 · 검색 · PK-3 · PK-4)
 
-### B.69 DK-UI 2 — 돌아가기 ‹ · 팔레트 견본 칸 (2026-12-03 사용자 결정 · §2.10 DK-S8 · DK-S9 · §4.11a "계열 목록")
+### B.69 DK-UI 2 — 돌아가기 ‹ · 만들기 탭 개수 "…" 없앰 (2026-12-03 사용자 결정 · §2.10 DK-S8 · DK-S10 — DK-S9 팔레트 견본은 되돌림)
 
 - [x] `scripts/gen-icons.mjs` · `src/ui/icons.json`: `chevron-left` 더함(design-system §6.6 세트)
-- [x] `src/ui.html`: `#btnSubBack` · `#btnToolBack` 아이콘 `arrow-left` → `chevron-left`(DK-S8) · `.pal-row .ps` 칸 사이 `space-2` · 칸 둥글기 `radius-2xs` · 띠 둥글기 · overflow 없앰(DK-S9)
-- [x] 토큰: 새 `radius-2xs`(2px — design-system §3.4)
-- [ ] verify: 돌아가기 아이콘 = chevron-left 모양 · 팔레트 칸 사이 8 · 높이 16 · 11칸 폭 같음
+- [x] `src/ui.html`: `#btnSubBack` · `#btnToolBack` 아이콘 `arrow-left` → `chevron-left`(DK-S8) · `.mk-tabs .n:empty` 숨김(DK-S10)
+- [x] `src/ui.ts` `renderMakeTabs`: 개수를 모르면 `''`(DK-S10)
+- [x] DK-S9 되돌림(띠 그대로 · `radius-2xs` 토큰 지움)
+- [x] verify: 돌아가기 아이콘 = chevron-left 모양 · 만들기 탭 개수를 모를 때 "…" 없음(이름만)
 - [ ] ROADMAP: DK-UI 2 [x] · 나중 후보 "DK-UI 3 — 만들기 화면 탭 · 줄 칩 · 팔레트 라벨 · hex 알약"
 - [ ] 스크린샷 · 실기 확인
 

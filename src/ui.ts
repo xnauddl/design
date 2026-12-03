@@ -2084,7 +2084,7 @@ function makeTreeItems(tab: MkTab): TreeItem[] {
   return items;
 }
 
-/** 탭 줄 그리기 — 개수(총 줄 수, 응답 전 "…") · 고른 탭 · 텍스트 스타일 겹침 점. */
+/** 탭 줄 그리기 — 개수(총 줄 수, 모르면 빈 칸 — DK-S10) · 고른 탭 · 텍스트 스타일 겹침 점. */
 function renderMakeTabs(vis: readonly MkTab[]): void {
   const sem = mkSemState();
   const conflict = isPaid ? mkTs.map(mkTsConflict).find((c) => c) ?? null : null;
@@ -2094,9 +2094,10 @@ function renderMakeTabs(vis: readonly MkTab[]): void {
     const sel = tab === mkTab;
     b.setAttribute('aria-selected', String(sel));
     b.tabIndex = sel ? 0 : -1;
+    // DK-S10 — 개수를 모르면(세는 중 · 실패 · 아직 안 읽음) "…" 대신 숫자 칸을 비운다(말줄임처럼 보여 탭 이름이 잘린 듯했음).
     const n = tab === 'global' ? String(mkTokens.length)
-      : tab === 'semantic' ? (sem === 'counting' || sem === 'failed' ? '…' : String(sem === 'rows' ? mkRoleRows.length : 0))
-      : mkTsFor === baseKey() ? String(mkTs.length) : '…';
+      : tab === 'semantic' ? (sem === 'counting' || sem === 'failed' ? '' : String(sem === 'rows' ? mkRoleRows.length : 0))
+      : mkTsFor === baseKey() ? String(mkTs.length) : '';
     const nEl = b.querySelector<HTMLElement>('.n')!;
     // 무료면 Semantic 탭 개수 자리는 늘 🔒(응답 전에도 — DS-3c S3-D19). 🔒는 읽지 않고 접근성 이름 "Semantic · 유료", 툴팁 title.
     const semLock = tab === 'semantic' && !isPaid;
