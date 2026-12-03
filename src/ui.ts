@@ -5454,6 +5454,7 @@ function renderSidebar(sel: SideSel): void {
     if (!open) continue;
     // 단 2 — "모든 변수" + 그룹 단(V-D6 단 나누기 · 종류 순서 그대로 — paletteTree).
     const all = mkRow(`side:all:${c.id}`, 2, t('list.allVars'), { selected: c.id === selCol && !grpFilter, grp: true });
+    all.classList.add('vs-all'); // "모든 변수"는 가로 가운데(2026-12-03 사용자 결정 VS-D1 — B.76)
     const an = document.createElement('span');
     an.className = 'vs-name';
     an.textContent = t('list.allVars');
