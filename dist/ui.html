@@ -996,6 +996,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
     .pal-in input[type="text"] { width: 90px; }
+    /* TS-S 읽기 줄 — 회색 글 + [읽기](이름만 줄임 · 꼬리는 그대로) */
+    .pal-in[hidden], .ts-read-row [hidden], #tsEmpty[hidden] { display: none; }
+    .ts-read-row { flex-wrap: nowrap; }
+    .ts-read-note, .ts-read-from { font-size: var(--font-size-sm); color: var(--color-text-secondary); min-width: 0; }
+    .ts-read-from { display: inline-flex; min-width: 0; overflow: hidden; white-space: nowrap; }
+    .ts-read-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .ts-read-row button { flex: 0 0 auto; }
+    .ts-empty-hint { font-size: var(--font-size-sm); }
     .pal-note { font-size: var(--font-size-sm); color: var(--color-state-warning); margin: 0 0 var(--space-2); }
     .pal-note[hidden] { display: none; }
     .pal-list { border-top: 1px solid var(--color-border-default); }
@@ -1672,7 +1680,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="tools-intro" data-i18n="tools.intro">레이어를 선택하지 않아도 파일에 바로 만들어요</div>
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 글자 단계를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
@@ -1732,17 +1740,24 @@ button.ds-tag { border: 0; cursor: pointer; }
     </div>
     <!-- 텍스트 스타일(§4.11a S-6c1 ③-b) -->
     <div id="toolTs" hidden>
-      <div class="pal-hint" data-i18n="tools.tsHint">기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요</div>
-      <div class="pal-in">
+      <div class="pal-hint" id="tsHint" data-i18n="tools.tsHint">기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요</div>
+      <!-- 읽기 줄(TS-S ◇2 — 카드 아님 · .pal-in 줄 모양): 기본 "선택한 글자로 만들려면" / 읽은 뒤 "{이름}에서 읽은 글자" + [읽기] 하나(T-D28) -->
+      <div class="pal-in ts-read-row" id="tsReadRow">
+        <span class="ts-read-note" id="tsReadNote" data-i18n="tools.tsReadNote">선택한 글자로 만들려면</span>
+        <span class="ts-read-from" id="tsReadFrom" hidden><span class="ts-read-name" id="tsReadName"></span><span data-i18n="tools.tsReadFrom">에서 읽은 글자</span></span>
+        <button class="ds-btn--secondary" id="btnTsRead" type="button" data-i18n="list.read">읽기</button>
+      </div>
+      <div class="pal-in" id="tsFamilyRow">
         <label class="inline" for="tsFamily"><span data-i18n="tools.tsFamily">글꼴</span></label>
         <input id="tsFamily" type="text" value="Inter" spellcheck="false" />
       </div>
-      <div class="pal-in">
-        <label class="inline" data-i18n-title="tools.tsVarsTip" title="켜면 글자 크기 변수를 만들어 스타일에 연결해요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 연결해요"><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">글자 변수도 만들어 연결하기</span></label>
+      <div class="pal-in" id="tsVarsRow">
+        <label class="inline" data-i18n-title="tools.tsVarsTip" title="켜면 글자 크기 변수를 만들어 스타일에 연결해요. 줄 높이 · 자간은 px 정수일 때만 변수를 만들고(%이거나 0이면 만들지 않음), 글꼴 변수는 값이 같은 것이 있을 때만 연결해요"><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">글자 변수도 만들어 연결하기</span></label>
         <small class="ts-vars-hint" data-i18n="tools.tsVarsHint">끄면 스타일에 값만 넣어요</small>
       </div>
       <div class="tl-reading" id="tsReading" hidden data-i18n="tools.tsReading">스타일을 읽는 중…</div>
       <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">기존 스타일을 읽지 못했어요</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">다시 시도</button></div>
+      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">읽은 선택에 만들 글자가 없어요</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">다른 레이어를 고르고 [읽기]를 다시 누르거나, 도구 목록에서 다시 들어오면 기본 단계를 만들 수 있어요</div></div>
       <div id="tsTree" class="tree" role="treegrid" data-i18n-aria-label="tools.textStyles" aria-label="텍스트 스타일"></div>
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
@@ -2156,7 +2171,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.dark": "\uB2E4\uD06C \uBAA8\uB4DC",
     "tools.darkSub": "\uB77C\uC774\uD2B8 \uC0C9\uC744 \uB4A4\uC9D1\uC5B4 \uB2E4\uD06C \uBAA8\uB4DC \uAC12\uC744 \uCC44\uC6CC\uC694",
     "tools.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
-    "tools.textStylesSub": "\uAE30\uBCF8 \uAE00\uC790 \uB2E8\uACC4\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.textStylesSub": "\uAE30\uBCF8 \uB2E8\uACC4\uB098 \uC120\uD0DD\uD55C \uAE00\uC790\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "Semantic {n}\uAC1C",
@@ -2177,7 +2192,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.tsFamily": "\uAE00\uAF34",
     "tools.tsVars": "\uAE00\uC790 \uBCC0\uC218\uB3C4 \uB9CC\uB4E4\uC5B4 \uC5F0\uACB0\uD558\uAE30",
     "tools.tsVarsHint": "\uB044\uBA74 \uC2A4\uD0C0\uC77C\uC5D0 \uAC12\uB9CC \uB123\uC5B4\uC694",
-    "tools.tsVarsTip": "\uCF1C\uBA74 \uAE00\uC790 \uD06C\uAE30 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4 \uC2A4\uD0C0\uC77C\uC5D0 \uC5F0\uACB0\uD574\uC694. \uAE30\uBCF8 \uB2E8\uACC4\uB294 \uC904 \uB192\uC774\uAC00 % \xB7 \uC790\uAC04\uC774 0\uC774\uB77C \uADF8 \uBCC0\uC218\uB294 \uB9CC\uB4E4\uC9C0 \uC54A\uACE0, \uAE00\uAF34 \uBCC0\uC218\uB294 \uAC12\uC774 \uAC19\uC740 \uAC83\uC774 \uC788\uC744 \uB54C\uB9CC \uC5F0\uACB0\uD574\uC694",
+    "tools.tsVarsTip": "\uCF1C\uBA74 \uAE00\uC790 \uD06C\uAE30 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4 \uC2A4\uD0C0\uC77C\uC5D0 \uC5F0\uACB0\uD574\uC694. \uC904 \uB192\uC774 \xB7 \uC790\uAC04\uC740 px \uC815\uC218\uC77C \uB54C\uB9CC \uBCC0\uC218\uB97C \uB9CC\uB4E4\uACE0(%\uC774\uAC70\uB098 0\uC774\uBA74 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C), \uAE00\uAF34 \uBCC0\uC218\uB294 \uAC12\uC774 \uAC19\uC740 \uAC83\uC774 \uC788\uC744 \uB54C\uB9CC \uC5F0\uACB0\uD574\uC694",
     "tools.tsHasTip": "\uAC19\uC740 \uC774\uB984 \xB7 \uAC19\uC740 \uAC12\uC758 \uC2A4\uD0C0\uC77C\uC774 \uC774\uBBF8 \uC788\uC5B4\uC694 \u2014 \uCF1C\uACE0 \uB9CC\uB4E4\uBA74 \uADF8 \uC2A4\uD0C0\uC77C\uC744 \uAC31\uC2E0\uD574\uC694",
     "tools.tsMake": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C {k}\uAC1C \uB9CC\uB4E4\uAE30",
     "tools.tsNeedOn": "\uB9CC\uB4E4 \uC2A4\uD0C0\uC77C\uC744 \uCF1C \uC8FC\uC138\uC694",
@@ -2186,6 +2201,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.tsRefreshFail": "\uAE30\uC874 \uC2A4\uD0C0\uC77C\uC744 \uB2E4\uC2DC \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694 \xB7 \uC774\uB984 \uACB9\uCE68\uC740 \uC608\uC804 \uBAA9\uB85D\uC73C\uB85C \uBD10\uC694",
     "tools.tsDone": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uC744 \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC0C8\uB85C {c}\uAC1C \xB7 \uAC31\uC2E0 {u}\uAC1C",
     "tools.tsDoneBound": " \xB7 \uBCC0\uC218 \uC5F0\uACB0 {b}\uAC1C",
+    // TS-S(ia-v4 §4.11a "TS-S" · B.72) — [읽기]로 선택 글자 후보 · 만들고 바로 연결
+    "tools.tsHintSel": "\uC77D\uC740 \uAE00\uC790\uB85C \uC2A4\uD0C0\uC77C\uC744 \uB9CC\uB4E4\uACE0 \uADF8 \uAE00\uC790\uC5D0 \uBC14\uB85C \uC5F0\uACB0\uD574\uC694 \xB7 \uC774\uB984\uC744 \uB354\uBE14\uD074\uB9AD\uD558\uBA74 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694",
+    "tools.tsReadNote": "\uC120\uD0DD\uD55C \uAE00\uC790\uB85C \uB9CC\uB4E4\uB824\uBA74",
+    "tools.tsReadFrom": "\uC5D0\uC11C \uC77D\uC740 \uAE00\uC790",
+    "tools.tsMakeLink": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C {k}\uAC1C \uB9CC\uB4E4\uACE0 \uC5F0\uACB0\uD558\uAE30",
+    "tools.tsSelZero": "\uC77D\uC740 \uC120\uD0DD\uC5D0 \uB9CC\uB4E4 \uAE00\uC790\uAC00 \uC5C6\uC5B4\uC694",
+    "tools.tsSelZeroHint": "\uB2E4\uB978 \uB808\uC774\uC5B4\uB97C \uACE0\uB974\uACE0 [\uC77D\uAE30]\uB97C \uB2E4\uC2DC \uB204\uB974\uAC70\uB098, \uB3C4\uAD6C \uBAA9\uB85D\uC5D0\uC11C \uB2E4\uC2DC \uB4E4\uC5B4\uC624\uBA74 \uAE30\uBCF8 \uB2E8\uACC4\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694",
+    "tools.tsSelReadFail": "\uC120\uD0DD\uD55C \uAE00\uC790\uB97C \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "palette.seedLabel": "\uAE30\uC900 \uC0C9",
     "palette.seedHex": "\uAE30\uC900 \uC0C9 hex",
     "palette.brand2Pick": "\uBCF4\uC870\uC0C9 \uACE0\uB974\uAE30",
@@ -5240,6 +5263,14 @@ button.ds-tag { border: 0; cursor: pointer; }
   var tsRunning = false;
   var tsFocusPending = false;
   var tsCollapsed = /* @__PURE__ */ new Set();
+  var tsSel = null;
+  var tsSelUser = /* @__PURE__ */ new Map();
+  var tsSelNames = /* @__PURE__ */ new Map();
+  var tsSelEditSig = null;
+  var tsSelReq = 0;
+  var tsSelSent = null;
+  var tsSelOwned = /* @__PURE__ */ new Set();
+  var tsMakeBase = null;
   function toolRow(id) {
     return $("toolList").querySelector(`[data-tool="${id}"]`);
   }
@@ -8624,6 +8655,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // GENERATE_DARK_MODE — 도구 탭 다크
     "btnTsMake",
     // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
+    "btnTsRead",
+    // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
     "btnRename",
     // RENAME_APPLY
     "btnMakeRun",
@@ -9086,7 +9119,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (changed && activeTab === "tools") screenScroll.set(screenKey(), window.scrollY);
     if (changed && prev === "palette") palDeferred = false;
     if (changed) toolDeferred = false;
-    if (changed && sc === "ts") tsRebuild = true;
+    if (changed && sc === "ts") {
+      tsRebuild = true;
+      tsSelReset();
+    }
     toolScreen = sc;
     $("toolList").hidden = sc !== "list";
     $("toolHead").hidden = sc === "list";
@@ -9160,6 +9196,10 @@ button.ds-tag { border: 0; cursor: pointer; }
   function toolRead() {
     if (isMini || !isPaid || activeTab !== "tools") return;
     if (toolScreen !== "dark" && toolScreen !== "ts") return;
+    if (toolScreen === "ts" && (tsSel || tsSelReq)) {
+      toolDeferred = false;
+      return;
+    }
     if (writeLockReason()) {
       toolDeferred = true;
       return;
@@ -9264,7 +9304,13 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function renderTsScreen() {
     var _a3;
+    if (tsSel || tsSelReq) {
+      renderTsSel();
+      return;
+    }
+    tsShowMode(false, false);
     const tree = $("tsTree");
+    tsSetReadingText(false);
     $("tsReading").hidden = !(tsReading && !tsRows);
     $("tsFail").hidden = !(!tsReading && tsReadFailed && !tsRows);
     $("tsFamily").readOnly = tsRunning;
@@ -9320,6 +9366,188 @@ button.ds-tag { border: 0; cursor: pointer; }
     tsReadFailed = false;
     toolRead();
   });
+  var tsSelOn = (sig) => {
+    var _a3;
+    return (_a3 = tsSelUser.get(sig)) != null ? _a3 : true;
+  };
+  var tsSelName = (sp) => {
+    var _a3;
+    return (_a3 = tsSelNames.get(tsSig(sp))) != null ? _a3 : sp.name;
+  };
+  function tsSelReset() {
+    tsSel = null;
+    tsSelReq = 0;
+    tsSelSent = null;
+    tsSelUser.clear();
+    tsSelEditSig = null;
+  }
+  function tsReadLock() {
+    const reason = tsSelReq ? t("v4.reading") : !baseline ? t("status.noSelection") : null;
+    setLock($("btnTsRead"), reason ? "prereq" : null, reason != null ? reason : "");
+  }
+  function tsShowMode(sel, reading) {
+    const hint = $("tsHint");
+    const hk = sel ? "tools.tsHintSel" : "tools.tsHint";
+    hint.dataset.i18n = hk;
+    hint.textContent = t(hk);
+    $("tsReadNote").hidden = sel;
+    $("tsReadFrom").hidden = !sel;
+    if (sel && tsSel) {
+      $("tsReadName").textContent = tsSel.label;
+      $("tsReadFrom").title = tsSel.label + t("tools.tsReadFrom");
+    }
+    $("tsFamilyRow").hidden = sel || reading;
+    $("tsVarsRow").hidden = reading;
+    $("tsEmpty").hidden = true;
+    tsReadLock();
+  }
+  function tsSetReadingText(sel) {
+    const el2 = $("tsReading");
+    const k = sel ? "v4.reading" : "tools.tsReading";
+    el2.dataset.i18n = k;
+    el2.textContent = t(k);
+  }
+  function tsSelSend(base) {
+    const reqId = ++bindReqSeq;
+    tsSelReq = reqId;
+    tsSelSent = base;
+    tsSelOwned.add(reqId);
+    tsSelEditSig = null;
+    opSilent = true;
+    send({ type: "SCAN_TEXT_STYLES", nodeIds: base.ids, reqId, make: true });
+    opSilent = false;
+    renderTsScreen();
+  }
+  function tsSelRetry(base) {
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    if (activeTab !== "tools" || toolScreen !== "ts" || !isPaid || isMini || tsRunning || tsSelReq) return;
+    tsSelSend(base);
+  }
+  $("btnTsRead").addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || tsRunning || tsSelReq || !baseline) return;
+    const open = $("tsTree").querySelector("input.tr-edit");
+    if (open) open.blur();
+    tsSelSend({ ids: baseline.ids.slice(), key: baseKey(), label: baseLabel() });
+  });
+  function tsSelConflict(sp) {
+    if (!tsSel) return null;
+    const sig = tsSig(sp);
+    if (!tsSelOn(sig)) return null;
+    const name = tsSelName(sp);
+    if (tsSel.styles.some((o) => o !== sp && tsSelOn(tsSig(o)) && tsSelName(o) === name)) return "dup";
+    if (tsSel.existing.some((ex) => ex.name === name && ex.sig !== sig)) return "exists";
+    return null;
+  }
+  function tsSelEditInput(sp) {
+    const sig = tsSig(sp);
+    const inp = document.createElement("input");
+    inp.className = "tr-edit";
+    inp.value = tsSelName(sp);
+    inp.setAttribute("aria-label", t("make.tsEditAria"));
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      const v = inp.value.trim();
+      if (save && v) {
+        if (v === sp.name) tsSelNames.delete(sig);
+        else tsSelNames.set(sig, v);
+      }
+      tsSelEditSig = null;
+      renderTsScreen();
+      focusRow($("tsTree"), `t:${sig}`);
+    };
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        finish(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        finish(false);
+      }
+    });
+    inp.addEventListener("blur", () => finish(true));
+    requestAnimationFrame(() => {
+      inp.focus();
+      inp.select();
+    });
+    return inp;
+  }
+  function tsSelStartEdit(sig) {
+    if (tsRunning || tsSelReq) return;
+    tsSelEditSig = sig;
+    renderTsScreen();
+  }
+  function renderTsSel() {
+    var _a3;
+    const reading = !!tsSelReq;
+    const sel = !!tsSel;
+    tsShowMode(sel, reading);
+    tsSetReadingText(true);
+    $("tsReading").hidden = !reading;
+    $("tsFail").hidden = true;
+    $("tsMakeVars").disabled = tsRunning;
+    const tree = $("tsTree");
+    const items = [];
+    const zero = !!tsSel && !tsSel.styles.length;
+    if (tsSel && !reading) {
+      for (const x of withDecimals(tsSel.styles, tsSel.decimal)) {
+        if ("decimal" in x) {
+          const c = x.decimal;
+          const sum = tsSummary(c);
+          const why = document.createElement("span");
+          why.className = "tr-sub ts-why";
+          why.textContent = t("textStyle.decimalRow");
+          items.push({ key: `td:${tsSig(c)}`, indent: 8, cls: "ts-decimal", cells: [trLeadAa(), mkTsPlaces(c.count), trChip(null, sum)], right: [why], aria: `${sum} \xB7 ${t("textStyle.decimalRow")}` });
+          continue;
+        }
+        const sp = x;
+        const sig = tsSig(sp);
+        const on = tsSelOn(sig);
+        const cells = [trLeadAa(), mkTsPlaces(sp.count)];
+        if (tsSelEditSig === sig) cells.push(tsSelEditInput(sp));
+        else {
+          const chip = trChip(tsSelName(sp), tsSummary(sp));
+          const c = tsSelConflict(sp);
+          if (c) {
+            chip.classList.add("dup");
+            chip.title = t(c === "dup" ? "make.tsDup" : "make.tsExists");
+          }
+          chip.querySelector(".al").addEventListener("dblclick", () => tsSelStartEdit(sig));
+          cells.push(chip);
+        }
+        if (sp.boundStyleId) cells.push(mkTag(t("make.tagHas"), t("make.tsHasTip")));
+        items.push({
+          key: `t:${sig}`,
+          indent: 8,
+          off: !on,
+          cells,
+          onEdit: () => tsSelStartEdit(sig),
+          sw: { state: on, label: t("make.rowAria", { name: tsSelName(sp) }), onToggle: () => {
+            if (tsRunning || tsSelReq) return;
+            tsSelUser.set(sig, !on);
+            renderTsScreen();
+          } }
+        });
+      }
+    }
+    $("tsEmpty").hidden = reading || !tsSel || tsSel.styles.length > 0 || tsSel.decimal.length > 0;
+    tree.hidden = reading || !items.length;
+    renderTree(tree, items, { collapsed: tsCollapsed, rerender: renderTsScreen, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), locked: tsRunning, look: "vlike", col: MAKE_COL });
+    const k = tsSel ? tsSel.styles.filter((sp) => tsSelOn(tsSig(sp))).length : tsRows ? tsRows.filter((r) => r.on).length : 0;
+    const btn = $("btnTsMake");
+    btn.textContent = t(sel ? "tools.tsMakeLink" : "tools.tsMake", { k });
+    const conflict = tsSel ? (_a3 = tsSel.styles.map(tsSelConflict).find((c) => c)) != null ? _a3 : null : null;
+    const reason = reading ? t("v4.reading") : zero ? t("tools.tsSelZero") : k === 0 ? t("tools.tsNeedOn") : conflict === "dup" ? t("make.tsDup") : conflict === "exists" ? t("make.tsExists") : null;
+    setLock(btn, reason ? "prereq" : null, reason != null ? reason : "");
+    btn.classList.toggle("primary", !reason);
+    btn.classList.toggle("ds-btn--primary", !reason);
+  }
   function tsSendMake(m) {
     const reqId = ++bindReqSeq;
     tsMakeReq = reqId;
@@ -9331,9 +9559,23 @@ button.ds-tag { border: 0; cursor: pointer; }
   $("btnTsMake").addEventListener("click", (e) => {
     const open = $("tsTree").querySelector("input.tr-edit");
     if (open) open.blur();
-    if (e.currentTarget.getAttribute("aria-disabled") === "true" || !tsRows || tsRunning) return;
-    const styles = tsRows.map((r, i) => r.on ? tsSpecAt(i) : null).filter((x) => !!x);
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || tsRunning) return;
     const noVars = !$("tsMakeVars").checked;
+    if (tsSel) {
+      if (tsSelReq) return;
+      const styles2 = tsSel.styles.filter((sp) => tsSelOn(tsSig(sp))).map((sp) => {
+        const name = tsSelName(sp);
+        if (name === sp.name) return __spreadValues({}, sp);
+        const _a3 = sp, { step: _step } = _a3, rest = __objRest(_a3, ["step"]);
+        return __spreadProps(__spreadValues({}, rest), { name });
+      });
+      tsMakeBase = tsSel.key;
+      tsSendMake(__spreadValues({ type: "CREATE_TEXT_STYLES", styles: styles2, applyTo: tsSel.ids.slice() }, noVars ? { noVars: true } : {}));
+      return;
+    }
+    if (!tsRows) return;
+    const styles = tsRows.map((r, i) => r.on ? tsSpecAt(i) : null).filter((x) => !!x);
+    tsMakeBase = null;
     tsSendMake(__spreadValues({ type: "CREATE_TEXT_STYLES", styles }, noVars ? { noVars: true } : {}));
   });
   function tsRetry() {
@@ -9355,6 +9597,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     darkSend(darkRunMsg);
   }
   function toolTakesDarkTs(msg, rid) {
+    var _a3, _b, _c;
     if (darkReadOwned.has(rid)) {
       darkReadOwned.delete(rid);
       if (rid !== darkReadReq) return true;
@@ -9400,6 +9643,29 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       return true;
     }
+    if (tsSelOwned.has(rid)) {
+      tsSelOwned.delete(rid);
+      if (rid !== tsSelReq) return true;
+      const sent = tsSelSent;
+      if (msg.type === "TEXT_STYLE_CANDIDATES") {
+        const sigs = new Set(msg.styles.map(tsSig));
+        for (const k of Array.from(tsSelUser.keys())) if (!sigs.has(k)) tsSelUser.delete(k);
+        tsSel = __spreadProps(__spreadValues({}, sent), { styles: msg.styles, decimal: (_a3 = msg.decimalRows) != null ? _a3 : [], existing: (_b = msg.existing) != null ? _b : [] });
+        tsSelEditSig = null;
+      } else if (msg.type === "ERROR") {
+        notify(t("tools.tsSelReadFail"), "error", { tip: msg.message, action: { label: t("common.retry"), run: () => tsSelRetry(sent) } });
+      } else if (msg.type === "PREMIUM_REQUIRED") showPaidReason();
+      else return true;
+      tsSelReq = 0;
+      tsSelSent = null;
+      const focusTree = msg.type === "TEXT_STYLE_CANDIDATES" && document.activeElement === $("btnTsRead");
+      renderTsScreen();
+      if (focusTree && tsSel && (tsSel.styles.length || tsSel.decimal.length)) {
+        const first = $("tsTree").querySelector("[data-tkey]");
+        if (first == null ? void 0 : first.dataset.tkey) focusRow($("tsTree"), first.dataset.tkey);
+      }
+      return true;
+    }
     if (tsReadOwned.has(rid)) {
       tsReadOwned.delete(rid);
       if (rid !== tsReadReq) return true;
@@ -9420,8 +9686,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (tsMakeReq && rid === tsMakeReq) {
       if (msg.type === "TEXT_STYLES_RESULT") {
         const tip = [msg.missing.join("\n"), msg.notes.join("\n")].filter(Boolean).join("\n\n");
-        const text = t("tools.tsDone", { c: msg.created, u: msg.updated }) + (msg.bound > 0 ? t("tools.tsDoneBound", { b: msg.bound }) : "") + (msg.missing.length ? t("textStyle.missingN", { k: msg.missing.length }) : "");
+        const text = t("tools.tsDone", { c: msg.created, u: msg.updated }) + (msg.bound > 0 ? t("tools.tsDoneBound", { b: msg.bound }) : "") + (msg.applied ? t("wizard.seq.textStylesLinked", { a: msg.applied }) : "") + (msg.missing.length ? t("textStyle.missingN", { k: msg.missing.length }) : "");
         notify(text, msg.missing.length ? "warning" : "success", tip ? { tip } : void 0);
+        if (tsMakeBase != null) rememberMainsBound((_c = msg.mainsApplied) != null ? _c : [], tsMakeBase);
       } else if (msg.type === "ERROR") {
         const fe = explainError(msg.message);
         notify(fe.message, "error", __spreadValues({ tip: msg.message }, fe.retryable ? { action: { label: t("common.retry"), run: tsRetry } } : {}));
@@ -9934,6 +10201,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (mcFor !== baseKey()) mcInFlight = false;
     selFindInFlight = false;
     renderSelBase();
+    if (toolScreen === "ts") tsReadLock();
     if (vmUsageTimer) {
       clearTimeout(vmUsageTimer);
       vmUsageTimer = null;
