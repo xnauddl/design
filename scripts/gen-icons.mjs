@@ -15,6 +15,8 @@ export const ICON_NAMES = [
   'palette', 'moon',
   // S-4(ia-v4 §4.6 "변수 탭 머리 줄 — S-4" — B.58): 머리 줄 [안 쓰는 변수 찾기]
   'brush-cleaning',
+  // DK-UI(design-system §4 DK-D12): 탭 줄 [설정] — Figma Icon/sliders
+  'sliders-horizontal',
 ];
 
 // 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.

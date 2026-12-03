@@ -14,6 +14,17 @@ async function tokenCss() {
   return tokensToCss(JSON.parse(await readFile(TOKENS_PATH, 'utf8')));
 }
 
+// Pretendard 400 · 700(docs/design-system.md §4.2 DK-D4) — 네트워크가 없어 base64 @font-face로 넣는다. 자리가 없는 템플릿(모음 화면)은 건너뛴다.
+const FONT_SLOT = '/* @font-face */';
+const FONTS = [['Pretendard-Regular.subset.woff2', 400], ['Pretendard-Bold.subset.woff2', 700]];
+async function fontCss() {
+  const faces = await Promise.all(FONTS.map(async ([f, w]) => {
+    const b64 = (await readFile(path.join('src/ui/fonts', f))).toString('base64');
+    return `@font-face { font-family: "Pretendard"; font-style: normal; font-weight: ${w}; font-display: block; src: url(data:font/woff2;base64,${b64}) format("woff2"); }`;
+  }));
+  return `/*! Pretendard (OFL-1.1) — src/ui/fonts/OFL.txt */\n${faces.join('\n')}`;
+}
+
 // 공통 컴포넌트 · 레이아웃 CSS(docs/design-system.md §6.7) — src/ui/**/*.css를 경로 이름 순으로 이어 :root 바로 뒤 자리에 넣는다.
 const DS_SLOT = '/* @ds-components */';
 const ICONS_PATH = 'src/ui/icons.json';
@@ -42,7 +53,9 @@ async function assembleHtml(templatePath, jsText) {
   if (!template.includes(TOKENS_SLOT)) throw new Error(`${templatePath}에 ${TOKENS_SLOT} 자리가 없다`);
   if (!template.includes(DS_SLOT)) throw new Error(`${templatePath}에 ${DS_SLOT} 자리가 없다`);
   const [css, comps, icons] = await Promise.all([tokenCss(), dsCss(), iconData()]);
+  const fonts = template.includes(FONT_SLOT) ? await fontCss() : '';
   const html = template
+    .replace(FONT_SLOT, () => fonts)
     .replace('<style>', () => `<style>\n${licenseComment(icons)}`)
     .replace(TOKENS_SLOT, () => css.trimStart())
     .replace(DS_SLOT, () => comps)
