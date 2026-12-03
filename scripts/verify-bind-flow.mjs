@@ -2105,9 +2105,113 @@ const reenter = (p) => p.evaluate(() => {
   await openSel(p);
   const id = await lastReq(p, 'APPLY');
   await recv(p, { ...preview(id), candidates: B2_CANDS.slice(0, 2) });
-  await recv(p, { type: 'ERROR', op: 'PREVIEW_TEXT_STYLES', message: 'boom' });
+  await recv(p, { type: 'ERROR', op: 'PREVIEW_TEXT_STYLES', reqId: id - 1, message: 'old' });
+  await p.waitForTimeout(20);
+  check('B.73 늦게 온 다른 차례의 텍스트 스타일 오류 → 찾기를 끝내지 않음(아직 읽는 중)', (await p.$('[data-k="todo-link"]')) === null, await p.textContent('#selCards'));
+  await recv(p, { type: 'ERROR', op: 'PREVIEW_TEXT_STYLES', reqId: id, message: 'boom' });
   check('B2 텍스트 스타일 미리보기 오류 → 변수 줄로 그림 · [2곳 연결]', (await p.textContent('[data-k="todo-link"]')) === '2곳 연결');
+  check('B.73 로컬 변수 1개 이상 — 알림 · 오류 띠 · 실패 줄 없음', (await toastText(p)) === '' && (await p.$('#applyStatus .ux.danger')) === null && !(await p.textContent('#selCards')).includes('텍스트 스타일을 읽지 못했어요'), await toastText(p));
   await p.close();
+}
+{
+  // B.73 — 로컬 변수 0개 텍스트 스타일 미리보기 실패: 첫 화면 실패 줄 · 연결 화면 찾기 실패 모습 · 다시 읽기
+  const FAIL = '텍스트 스타일을 읽지 못했어요';
+  const act = (p) => p.evaluate(() => { const a = document.activeElement; return a ? (a.id || a.className || a.tagName) + '|' + (a.textContent ?? '').trim().slice(0, 20) : ''; });
+  const setup0 = async (p, { lib = false } = {}) => {
+    await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+    await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+    await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
+    await p.waitForTimeout(450);
+    const libraryVars = lib ? [{ id: 'L1', name: 'core/blue/500', collection: 'Core', type: 'COLOR', value: { kind: 'color', hex: '#3366FF' }, aliasTargets: [] }] : [];
+    await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, lib ? { L1: { places: 2, layers: 1 } } : {}, { libraryVars }));
+    await p.waitForTimeout(40);
+  };
+  const failNow = async (p) => {
+    const id = await lastReq(p, 'APPLY');
+    await recv(p, { type: 'ERROR', op: 'PREVIEW_TEXT_STYLES', reqId: id, message: 'boom' });
+    await recv(p, { ...preview(id), candidates: [], bound: 0, counts: { 'no-match': { gap: 2 } } });
+  };
+  {
+    // 상태 6 — 만들기 카드 맨 아래 실패 줄 · [{t}곳 연결] 없음 · [다시 읽기] = 사용자 찾기 · 카드는 그대로
+    const p = await open(560, 'select');
+    await setup0(p);
+    await failNow(p);
+    await cardAnswer(p);
+    await p.waitForTimeout(40);
+    const ts = await p.$eval('#selCards .sel-card.mk .mk-ts', (e) => e.textContent).catch(() => '');
+    check('B.73 상태 6 — 만들기 카드 맨 아래 "텍스트 스타일을 읽지 못했어요 · 다시 읽기" · [{t}곳 연결] 없음', ts === `${FAIL} 다시 읽기` && (await p.$('[data-k="todo-link"]')) === null && (await p.$('#selCards .sel-card.mk .mk-ts:last-child [data-k="tsReread"]')) !== null, ts);
+    check('B.73 상태 6 — 알림 없음 · 첫 화면 그대로', (await toastText(p)) === '' && (await p.textContent('#selCards')).includes('이 파일엔 아직 변수가 없어요'), await toastText(p));
+    const n0 = (await sent(p, 'APPLY')).length;
+    const e0 = (await sent(p, 'EXTRACT')).length;
+    await p.click('[data-k="tsReread"]');
+    await p.waitForTimeout(30);
+    check('B.73 [다시 읽기] → 찾기 + 텍스트 스타일 미리보기(사용자 찾기) · 만들기 카드는 다시 읽지 않음', (await sent(p, 'APPLY')).length === n0 + 1 && (await sent(p, 'PREVIEW_TEXT_STYLES')).length === n0 + 1 && (await sent(p, 'EXTRACT')).length === e0);
+    check('B.73 다시 읽는 동안 — 실패 줄 없음 · 만들기 카드 그대로(진행 카드로 안 바뀜)', !(await p.textContent('#selCards')).includes(FAIL) && (await p.$('#selCards .sel-card.mk .mk-lab')) !== null, await p.textContent('#selCards'));
+    check('B.73 [다시 읽기] 뒤 포커스 — 대체 포커스(사라진 버튼에 남지 않음)', await p.evaluate(() => document.activeElement !== document.body && document.activeElement?.isConnected === true), await act(p));
+    await found(p, { candidates: [], bound: 0 }, B2_TS, { hasStyle: 1 });
+    await p.waitForTimeout(30);
+    check('B.73 다시 읽기 성공 → "Text Style 2곳"', (await p.textContent('#selCards')).includes('Text Style 2곳') && !(await p.textContent('#selCards')).includes(FAIL));
+    await p.close();
+  }
+  {
+    // 상태 5 — 안내 카드의 텍스트 스타일 줄 자리
+    const p = await open(560, 'select');
+    await setup0(p, { lib: true });
+    await failNow(p);
+    await cardAnswer(p);
+    await p.waitForTimeout(40);
+    const top = await p.textContent('#selCards .sel-card.top');
+    check('B.73 상태 5 — 안내 카드에 실패 줄 + [다시 읽기]', top.includes(FAIL) && (await p.$('#selCards .sel-card.top [data-k="tsReread"]')) !== null, top);
+    await p.close();
+  }
+  {
+    // 실패 기억이 있으면 들어올 때 찾기 결과가 지금 기준이어도 다시 찾는다
+    const p = await open(560, 'select');
+    await setup0(p);
+    await failNow(p);
+    await cardAnswer(p);
+    await p.waitForTimeout(40);
+    const n0 = (await sent(p, 'APPLY')).length;
+    await p.click('#tabbtn-variables');
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(40);
+    check('B.73 실패 기억 → 선택 탭에 돌아오면 조용히 다시 찾기', (await sent(p, 'APPLY')).length === n0 + 1);
+    await p.close();
+  }
+  {
+    // 연결 화면 텍스트 스타일만 모습 — 다시 읽다 실패 → 찾기 실패 모습(첫 화면으로 가지 않음)
+    const p = await open(560, 'select');
+    await setup0(p);
+    await found(p, { candidates: [], bound: 0 }, B2_TS, { hasStyle: 1 });
+    const ex = (await sent(p, 'EXTRACT')).at(-1);
+    if (ex) await recv(p, { type: 'EXTRACT_RESULT', tokens: [], warnings: [], selection: 1, reqId: ex.reqId });
+    await p.waitForTimeout(40);
+    await p.click('[data-k="todo-link"]');
+    await p.waitForTimeout(30);
+    const ap1 = await lastReq(p, 'APPLY');
+    await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+    await reenter(p);
+    await p.waitForTimeout(2500);
+    const ap2 = await lastReq(p, 'APPLY');
+    check('B.73 (준비) 연결 화면 — 창에 다시 들어옴 → 조용한 다시 읽기', ap2 !== ap1, `${ap1} / ${ap2}`);
+    await p.focus('#bindTree [data-tkey]');
+    await recv(p, { type: 'ERROR', op: 'PREVIEW_TEXT_STYLES', reqId: ap2, message: 'boom' });
+    check('B.73 오류가 먼저 와도 찾기 응답 전에는 끝내지 않음', await visible(p, '#bindTree [data-tkey]').catch(() => false));
+    await recv(p, { ...preview(ap2), candidates: [], bound: 0 });
+    await p.waitForTimeout(30);
+    check('B.73 연결 화면 실패 — 첫 화면으로 가지 않음 · 머리 오른쪽 "Card"만', (await visible(p, '[data-apply-step="bind"]')) && !(await visible(p, '#selCards')) && (await p.textContent('#subRight')) === 'Card', await p.textContent('#subRight'));
+    check('B.73 연결 화면 실패 — 머리 줄 · 메인 줄 · 목록 글 없음', (await p.$eval('#bindAllRow', (e) => e.hidden)) && (await p.$eval('#bindMains', (e) => e.hidden)) && (await emptyText(p)) === null && (await p.$$eval('#bindTree [data-tkey]', (e) => e.length)) === 0, String(await emptyText(p)));
+    check('B.73 연결 화면 실패 — 오류 띠 + [다시 시도] · 포커스 [다시 시도]', (await p.$('#applyStatus .ux.danger .retry-btn')) !== null && (await p.evaluate(() => document.activeElement?.classList.contains('retry-btn') === true)), await act(p));
+    check('B.73 연결 화면 실패 — [연결] 개수 없음 · 잠금 "선택을 읽지 못했어요"', (await p.textContent('#btnApplyConfirmLabel')) === '연결' && (await lockMsg(p, '#btnApplyConfirm')) === '선택을 읽지 못했어요', await toastText(p));
+    const n0 = (await sent(p, 'APPLY')).length;
+    await p.click('#applyStatus .retry-btn');
+    await p.waitForTimeout(30);
+    check('B.73 [다시 시도] → 찾기 + 텍스트 스타일 미리보기 · 오류 띠 걷힘', (await sent(p, 'APPLY')).length === n0 + 1 && (await sent(p, 'PREVIEW_TEXT_STYLES')).length === n0 + 1 && (await p.$('#applyStatus .ux.danger')) === null);
+    await found(p, { candidates: [], bound: 0 }, B2_TS, { hasStyle: 1 });
+    await p.waitForTimeout(30);
+    check('B.73 [다시 시도] 성공 → 텍스트 스타일만 모습으로 돌아옴', (await p.textContent('#subRight')) === 'Card · Text Style 2곳', await p.textContent('#subRight'));
+    await p.close();
+  }
 }
 
 /* 12 — 변수 고치기(§4.4 고치기 · PR 3.5) */
