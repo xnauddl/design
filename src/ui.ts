@@ -27,7 +27,7 @@ import { nameColorsByHue } from './lib/colorName';
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
 import { planMake, makeDoneText, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
-import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, SEL_KINDS, FIX_SKIP_REASONS, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
+import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, withoutLibSameCreates, SEL_KINDS, FIX_SKIP_REASONS, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
 function send(msg: UiToCode): void {
@@ -591,7 +591,7 @@ function runBindPreview(silent = false): void {
     send({ type: 'APPLY', preview: true, reqId, nodeIds: base.ids });
     opSilent = false;
   } else {
-    bindCandidates = [];
+    bindCandRaw = [];
     bindCounts = undefined;
     bindMake = [];
     bindSkips = [];
@@ -622,7 +622,7 @@ $('btnApplyConfirm').addEventListener('click', () => {
   const eff = bindTsOnly() ? [] : effCandidates();
   const items = eff
     .filter((c) => bindChecked.has(candKey(c)))
-    .map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, ...(c.newRole ? { newRole: c.newRole } : {}), ...(c.mainId ? { mainId: c.mainId } : {}), ...(c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), ...(c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), ...(c.fromId ? { fromId: c.fromId } : {}) }));
+    .map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, ...(c.newRole ? { newRole: c.newRole } : {}), ...(c.mainId ? { mainId: c.mainId } : {}), ...(c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), ...(c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), ...(c.fromId ? { fromId: c.fromId } : {}), ...(c.create ? { create: c.create, variableName: c.variableName } : {}) }));
   const textStyles = bindTsRows.filter((r) => !bindTsOff.has(r.styleId)).map((r) => ({ styleId: r.styleId, nodeIds: r.nodeIds, ...(r.mainIds?.some(Boolean) ? { mainIds: r.mainIds } : {}) }));
   if (!items.length && !textStyles.length) return;
   startLink({ items, textStyles });
@@ -1123,9 +1123,10 @@ window.onmessage = (event: MessageEvent) => {
         notify(t('v4.readCancelled'), 'warning', { action: { label: t('v4.reread'), run: () => userFind() } });
       } else if (msg.preview) {
         // 찾은 곳을 변수 카드로. 처음에는 모든 변수를 켠다.
-        const prev = bindCandidates;
+        const prev = bindCandRaw;
+        const prevShown = bindCands();
         const prevChecked = new Set(bindChecked);
-        bindCandidates = msg.candidates ?? [];
+        bindCandRaw = msg.candidates ?? [];
         bindMains = msg.mains ?? [];
         bindCounts = msg.counts as ReasonCounts | undefined;
         bindMake = msg.make ?? []; // 새로 만들 값(ia-v4 §2.9 S2-P7 — 카드의 n · q)
@@ -1135,12 +1136,15 @@ window.onmessage = (event: MessageEvent) => {
         renderSkipReasons(msg.reasons ?? {});
         if (silent) {
           // 조용한 재계산: 스위치는 변수 단위로 이어받고, 달라졌을 때만 알린다(§4.6 ⑧). 건너뜀 펼침은 그대로.
-          const r = carryRowChecks(prev, prevChecked, bindCandidates);
+          // 켬 · 끔은 받은 그대로의 목록으로 이어받고(거른 만들 값 후보도 — §2.9c D5), 바뀐 수는 보이는 목록으로 센다.
+          const r = carryRowChecks(prev, prevChecked, bindCandRaw);
           for (const k of r.checked) bindChecked.add(k);
-          if (bindSilentCarry && (r.added || r.removed)) notify(t('bind.candChanged', { a: r.added, b: r.removed }), 'info');
+          const shown = prevShown === prev && bindCands() === bindCandRaw ? r : carryRowChecks(prevShown, prevChecked, bindCands());
+          if (bindSilentCarry && (shown.added || shown.removed)) notify(t('bind.candChanged', { a: shown.added, b: shown.removed }), 'info');
         } else {
           bindSkipsOpen = false;
-          for (const c of bindCandidates) bindChecked.add(candKey(c));
+          // 거른 만들 값 후보(라이브러리 같은 값)도 켬으로 — 라이브러리 목록이 줄어 다시 들어오면 켠 줄로 보인다(§2.9c D5).
+          for (const c of bindCandRaw) bindChecked.add(candKey(c));
         }
         setStatus('applyStatus', '', '');
         bindFindSettle();
@@ -1153,7 +1157,8 @@ window.onmessage = (event: MessageEvent) => {
         setStatus('applyStatus', '', '');
         if (selSub === 'bind') showSelSub('home'); // 다른 탭에 있어도 하위 화면은 첫 화면으로(탭은 바꾸지 않음 — §4.2)
         // Global에서 바꾼 자리(ia-v4 §2.9a — SC-D58): "{n}곳 연결" 바로 뒤 · 건너뜀 앞
-        notify(t('v4.linked', { n }) + (msg.swapped ? t('bind.swappedTail', { k: msg.swapped }) : '') + (m ? t('v4.linkedSkipped', { m }) : ''), 'success');
+        // 만든 변수(ia-v4 §2.9c — B.69): "{n}곳 연결" 바로 뒤 · 건너뜀 앞(무료라 swappedTail과 함께 나오지 않는다)
+        notify(t('v4.linked', { n }) + (msg.created ? t('bind.createdTail', { k: msg.created }) : '') + (msg.swapped ? t('bind.swappedTail', { k: msg.swapped }) : '') + (m ? t('v4.linkedSkipped', { m }) : ''), 'success');
         selFindFor = null;
       }
       if (linkEnded) onBindLinkingChanged();
@@ -2578,7 +2583,20 @@ $('makeInfo').addEventListener('keydown', (e) => {
 for (const id of ['makeOptLink', 'makeOptRename', 'makeOptDark']) $(id).addEventListener('change', () => renderMakeScreen());
 
 /* ---------- 연결 화면(IA v4 §4.2): 종류 머리 · (변수, 종류) 줄 · 스위치 · 텍스트 스타일 줄 · [n곳 연결] ---------- */
-let bindCandidates: BindCandidate[] = [];
+/** 찾기 응답의 후보 그대로(만들 값 후보의 라이브러리 같은 값 포함 — ia-v4 §2.9c D5). 읽을 때는 `bindCands()`. */
+let bindCandRaw: BindCandidate[] = [];
+let bindCandsMemo: { raw: BindCandidate[]; libVars: unknown; usageMap: unknown; out: readonly BindCandidate[] } | null = null;
+/**
+ * 후보 목록 하나(ia-v4 §2.9c "UI" D5 — B.69): 받은 후보에서 라이브러리 같은 값인 만들 값 후보를 뺀 것. 카드 1 · 연결 화면 · [연결]이 모두 이것을 읽는다.
+ * 라이브러리 목록(`libDirectNow` — `libVars` · `usageMap`)이 바뀌면 다시 거른다. 같은 입력이면 같은 배열(화면 기억이 다시 세지 않게).
+ */
+function bindCands(): readonly BindCandidate[] {
+  const m = bindCandsMemo;
+  if (m && m.raw === bindCandRaw && m.libVars === libVars && m.usageMap === usageMap) return m.out;
+  const out = withoutLibSameCreates(bindCandRaw, libDirectNow());
+  bindCandsMemo = { raw: bindCandRaw, libVars, usageMap, out };
+  return out;
+}
 /** 켠 곳의 키 — 스위치는 (변수, 종류) 줄 단위라 한 줄의 키가 모두 들어 있거나 모두 빠져 있다. */
 const bindChecked = new Set<string>();
 
@@ -2587,7 +2605,7 @@ const candKey = placeKey;
 
 /** 찾은 결과가 있는가(연결 후보가 떠 있음). */
 function hasBindPreview(): boolean {
-  return bindCandidates.length > 0 || bindTsRows.length > 0;
+  return bindCands().length > 0 || bindTsRows.length > 0;
 }
 /** 찾기를 마쳤는가(찾은 곳이 0이어도 참). */
 let bindPreviewed = false;
@@ -2656,17 +2674,18 @@ function tsAllNodes(): Set<string> {
 /** 지금 보일 변수 후보 — 켠 스타일 줄 레이어의 글자 종류 자리를 뺀다. */
 function effCandidates(): BindCandidate[] {
   const ts = tsOnNodes();
-  return ts.size ? bindCandidates.filter((c) => !(fieldKind(c.field) === 'text' && ts.has(c.nodeId))) : bindCandidates;
+  const cands = bindCands();
+  return ts.size ? cands.filter((c) => !(fieldKind(c.field) === 'text' && ts.has(c.nodeId))) : (cands as BindCandidate[]);
 }
-let bindRowsSrc: BindCandidate[] | null = null;
+let bindRowsSrc: readonly BindCandidate[] | null = null;
 let bindRowsSig = '';
 let bindRowsAll: RowGroup[] = [];
 /** (변수, 종류) 줄 — 후보 · 끈 스타일 줄이 바뀔 때만 다시 만든다. */
 function bindRows(): RowGroup[] {
   const sig = [...bindTsOff].sort().join(',') + '|' + bindTsRows.length;
-  if (bindRowsSrc !== bindCandidates || sig !== bindRowsSig) {
+  if (bindRowsSrc !== bindCands() || sig !== bindRowsSig) {
     bindRowsAll = groupByVarKind(effCandidates());
-    bindRowsSrc = bindCandidates;
+    bindRowsSrc = bindCands();
     bindRowsSig = sig;
   }
   return bindRowsAll;
@@ -2688,7 +2707,7 @@ const bindTsOnly = (): boolean => localVarsZero();
 type BindCardCounts = CardCounts & { t: number; p: number };
 let bindCountsMemo: { src: readonly unknown[]; val: BindCardCounts } | null = null;
 function bindCardCounts(): BindCardCounts {
-  const src = [bindCandidates, bindCounts, bindSkips, bindTsRows, bindMake, usageMap, libVars];
+  const src = [bindCands(), bindCounts, bindSkips, bindTsRows, bindMake, usageMap, libVars];
   if (bindCountsMemo && bindCountsMemo.src.every((x, i) => x === src[i])) return bindCountsMemo.val;
   const val = countBindCards();
   bindCountsMemo = { src, val };
@@ -2702,7 +2721,7 @@ function bindCardCounts(): BindCardCounts {
 function countBindCards(): BindCardCounts {
   const ts = tsAllNodes();
   const libs = libDirectNow();
-  const fields = bindCandidates.filter((c) => !(fieldKind(c.field) === 'text' && ts.has(c.nodeId))).map((c) => c.field);
+  const fields = bindCands().filter((c) => !(fieldKind(c.field) === 'text' && ts.has(c.nodeId))).map((c) => c.field);
   const c = cardCounts(fields, bindCounts, bindMake, libs);
   // 스타일 후보 레이어의 글자 종류 자리는 s에서도 뺀다(§4.1) — 사유 목록(bindSkips, 레이어 × 사유)으로 센다.
   let ds = 0;
@@ -2714,7 +2733,7 @@ function countBindCards(): BindCardCounts {
   const m = c.m + t;
   const byKind = [...c.byKind];
   if (t) byKind.push({ kind: 'textStyle' as SelKind, n: t });
-  const p = linkPlacesForMake(bindCandidates, (id) => bindNodeTypes.get(id), libs) + c.q + t;
+  const p = linkPlacesForMake(bindCands(), (id) => bindNodeTypes.get(id), libs) + c.q + t;
   return { ...c, m, s: Math.max(0, c.s - ds), byKind, t, p };
 }
 
@@ -2950,7 +2969,7 @@ function renderBindTree(): void {
       const tsToggle = (r: BindTsRow, on: boolean): void => {
         on ? bindTsOff.delete(r.styleId) : bindTsOff.add(r.styleId);
         // 스타일 줄을 끄면 그 레이어의 글자 변수 자리가 되살아난다 — 그 줄은 켜진 상태로(같은 줄의 스위치를 따른다).
-        if (!on) for (const c of bindCandidates) if (fieldKind(c.field) === 'text' && r.nodeIds.includes(c.nodeId)) bindChecked.add(candKey(c));
+        if (!on) for (const c of bindCandRaw) if (fieldKind(c.field) === 'text' && r.nodeIds.includes(c.nodeId)) bindChecked.add(candKey(c));
       };
       const children: TreeItem[] = bindTsRows.map((r) => {
         const on = !bindTsOff.has(r.styleId);
@@ -3064,7 +3083,7 @@ function clearBindPreview(): void {
   selFindFor = null; // 결과 있음 = bindPreviewed && selFindFor === 기준 — 함께 지운다(B.16)
   bindHereSel = false;
   bindPreviewed = false;
-  bindCandidates = [];
+  bindCandRaw = [];
   bindMake = [];
   bindSkips = [];
   bindSkipLayers = {};
@@ -4962,6 +4981,7 @@ function onUsageResult(msg: Extract<CodeToUi, { type: 'USAGE_RESULT' }>): void {
   const sig = JSON.stringify([msg.usage, msg.libraryVars.map((l) => [l.id, l.value ?? null, l.scopes ?? null]), msg.deleted.count]);
   const changed = sig !== vmUsageSig || usageMap === null;
   vmUsageSig = sig;
+  const candsBefore = bindCands(); // 라이브러리 목록이 바뀌면 만들 값 후보 거름도 바뀐다(ia-v4 §2.9c D5)
   if (changed) {
     usageMap = new Map(Object.entries(msg.usage));
     const libChanged = libSig(msg.libraryVars) !== libSig(libVars);
@@ -4971,6 +4991,8 @@ function onUsageResult(msg: Extract<CodeToUi, { type: 'USAGE_RESULT' }>): void {
     mkLibChanged(); // 만들기 화면 미리보기의 쓰임은 라이브러리 묶음을 뺀 것(SC-D46) — 묶음이 바뀌었으면 다시 보낸다
   }
   renderSelHome();
+  // 연결 화면이 떠 있으면 거른 후보 목록으로 다시 그린다(다시 들어온 만들 값 줄은 켬 — §2.9c D5)
+  if (selSub === 'bind' && bindPreviewed && bindCands() !== candsBefore) renderBindTree();
   reentry.release();
 }
 
@@ -8962,7 +8984,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   if (n > 0) selTodo.makeGo = t('v4.makeLinkN', { n, p });
   else selTodo.link = m;
   // 메인 컴포넌트 줄(§4.1) — m > 0 · c > 0이면 둘째 줄 아래 회색 줄 + 툴팁(메인 단위 이름 — 페이지).
-  const mainIds = m > 0 ? mainUnitIds(bindCandidates, bindTsRows) : [];
+  const mainIds = m > 0 ? mainUnitIds(bindCands(), bindTsRows) : [];
   if (mainIds.length) subs.push(...markMains([mainsLineEl(mainIds)]));
   const card = mainsSub(selCard({ title, subs }));
   (card.querySelector('.t') as HTMLElement).title = t('v4.findTip');

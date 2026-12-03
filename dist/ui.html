@@ -2248,6 +2248,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.linkedSkipped": " \xB7 \uAC74\uB108\uB700 {m}",
     "bind.swappedTail": " \xB7 Global \uC5F0\uACB0 {k}\uACF3\uC740 Semantic\uC73C\uB85C \uBC14\uAFE8\uC5B4\uC694",
     // ia-v4 §2.9a(SC-D58)
+    "bind.createdTail": " \xB7 \uBCC0\uC218 {k}\uAC1C \uB9CC\uB4E6",
+    // ia-v4 §2.9c(B.69) — 무료 연결이 만든 변수 수(재사용은 세지 않음)
     "v4.tsPlaces": "Text Style {t}\uACF3",
     "v4.readCancelled": "\uC77D\uAE30\uB97C \uCDE8\uC18C\uD588\uC5B4\uC694",
     "v4.reread": "\uB2E4\uC2DC \uC77D\uAE30",
@@ -3245,6 +3247,22 @@ button.ds-tag { border: 0; cursor: pointer; }
       p++;
     }
     return p;
+  }
+  function withoutLibSameCreates(cands, libs) {
+    if (!libs.length || !cands.some((c) => c.create)) return cands;
+    const memo = /* @__PURE__ */ new Map();
+    const out = cands.filter((c) => {
+      if (!c.create) return true;
+      const { kind, value, alpha, by } = c.create;
+      const k = `${kind}\0${value}\0${alpha != null ? alpha : 1}\0${by}`;
+      let same = memo.get(k);
+      if (same === void 0) {
+        same = libSameGroups(makeToken(__spreadProps(__spreadValues({ kind, value }, alpha != null ? { alpha } : {}), { by: { [by]: 1 } })), libs).length > 0;
+        memo.set(k, same);
+      }
+      return !same;
+    });
+    return out.length === cands.length ? cands : out;
   }
   var COLOR_CATS = /* @__PURE__ */ new Set(["color", "effectColor"]);
   function libValueSame(tk, v) {
@@ -5684,7 +5702,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       send({ type: "APPLY", preview: true, reqId, nodeIds: base.ids });
       opSilent = false;
     } else {
-      bindCandidates = [];
+      bindCandRaw = [];
       bindCounts = void 0;
       bindMake = [];
       bindSkips = [];
@@ -5708,7 +5726,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   $("btnApplyConfirm").addEventListener("click", () => {
     const eff = bindTsOnly() ? [] : effCandidates();
-    const items = eff.filter((c) => bindChecked.has(candKey(c))).map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId }, c.newRole ? { newRole: c.newRole } : {}), c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {}));
+    const items = eff.filter((c) => bindChecked.has(candKey(c))).map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId }, c.newRole ? { newRole: c.newRole } : {}), c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {}), c.create ? { create: c.create, variableName: c.variableName } : {}));
     const textStyles = bindTsRows.filter((r) => !bindTsOff.has(r.styleId)).map((r) => {
       var _a3;
       return __spreadValues({ styleId: r.styleId, nodeIds: r.nodeIds }, ((_a3 = r.mainIds) == null ? void 0 : _a3.some(Boolean)) ? { mainIds: r.mainIds } : {});
@@ -6106,9 +6124,10 @@ button.ds-tag { border: 0; cursor: pointer; }
           setStatus("applyStatus", "", "");
           notify(t("v4.readCancelled"), "warning", { action: { label: t("v4.reread"), run: () => userFind() } });
         } else if (msg.preview) {
-          const prev = bindCandidates;
+          const prev = bindCandRaw;
+          const prevShown = bindCands();
           const prevChecked = new Set(bindChecked);
-          bindCandidates = (_c = msg.candidates) != null ? _c : [];
+          bindCandRaw = (_c = msg.candidates) != null ? _c : [];
           bindMains = (_d = msg.mains) != null ? _d : [];
           bindCounts = msg.counts;
           bindMake = (_e = msg.make) != null ? _e : [];
@@ -6117,12 +6136,13 @@ button.ds-tag { border: 0; cursor: pointer; }
           bindChecked.clear();
           renderSkipReasons((_g = msg.reasons) != null ? _g : {});
           if (silent2) {
-            const r = carryRowChecks(prev, prevChecked, bindCandidates);
+            const r = carryRowChecks(prev, prevChecked, bindCandRaw);
             for (const k of r.checked) bindChecked.add(k);
-            if (bindSilentCarry && (r.added || r.removed)) notify(t("bind.candChanged", { a: r.added, b: r.removed }), "info");
+            const shown = prevShown === prev && bindCands() === bindCandRaw ? r : carryRowChecks(prevShown, prevChecked, bindCands());
+            if (bindSilentCarry && (shown.added || shown.removed)) notify(t("bind.candChanged", { a: shown.added, b: shown.removed }), "info");
           } else {
             bindSkipsOpen = false;
-            for (const c of bindCandidates) bindChecked.add(candKey(c));
+            for (const c of bindCandRaw) bindChecked.add(candKey(c));
           }
           setStatus("applyStatus", "", "");
           bindFindSettle();
@@ -6133,7 +6153,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           clearBindPreview();
           setStatus("applyStatus", "", "");
           if (selSub === "bind") showSelSub("home");
-          notify(t("v4.linked", { n }) + (msg.swapped ? t("bind.swappedTail", { k: msg.swapped }) : "") + (m ? t("v4.linkedSkipped", { m }) : ""), "success");
+          notify(t("v4.linked", { n }) + (msg.created ? t("bind.createdTail", { k: msg.created }) : "") + (msg.swapped ? t("bind.swappedTail", { k: msg.swapped }) : "") + (m ? t("v4.linkedSkipped", { m }) : ""), "success");
           selFindFor = null;
         }
         if (linkEnded) onBindLinkingChanged();
@@ -7659,11 +7679,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
   });
   for (const id of ["makeOptLink", "makeOptRename", "makeOptDark"]) $(id).addEventListener("change", () => renderMakeScreen());
-  var bindCandidates = [];
+  var bindCandRaw = [];
+  var bindCandsMemo = null;
+  function bindCands() {
+    const m = bindCandsMemo;
+    if (m && m.raw === bindCandRaw && m.libVars === libVars && m.usageMap === usageMap) return m.out;
+    const out = withoutLibSameCreates(bindCandRaw, libDirectNow());
+    bindCandsMemo = { raw: bindCandRaw, libVars, usageMap, out };
+    return out;
+  }
   var bindChecked = /* @__PURE__ */ new Set();
   var candKey = placeKey;
   function hasBindPreview() {
-    return bindCandidates.length > 0 || bindTsRows.length > 0;
+    return bindCands().length > 0 || bindTsRows.length > 0;
   }
   var bindPreviewed = false;
   var bindFinding = false;
@@ -7712,16 +7740,17 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function effCandidates() {
     const ts = tsOnNodes();
-    return ts.size ? bindCandidates.filter((c) => !(fieldKind(c.field) === "text" && ts.has(c.nodeId))) : bindCandidates;
+    const cands = bindCands();
+    return ts.size ? cands.filter((c) => !(fieldKind(c.field) === "text" && ts.has(c.nodeId))) : cands;
   }
   var bindRowsSrc = null;
   var bindRowsSig = "";
   var bindRowsAll = [];
   function bindRows() {
     const sig = [...bindTsOff].sort().join(",") + "|" + bindTsRows.length;
-    if (bindRowsSrc !== bindCandidates || sig !== bindRowsSig) {
+    if (bindRowsSrc !== bindCands() || sig !== bindRowsSig) {
       bindRowsAll = groupByVarKind(effCandidates());
-      bindRowsSrc = bindCandidates;
+      bindRowsSrc = bindCands();
       bindRowsSig = sig;
     }
     return bindRowsAll;
@@ -7737,7 +7766,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var bindTsOnly = () => localVarsZero();
   var bindCountsMemo = null;
   function bindCardCounts() {
-    const src = [bindCandidates, bindCounts, bindSkips, bindTsRows, bindMake, usageMap, libVars];
+    const src = [bindCands(), bindCounts, bindSkips, bindTsRows, bindMake, usageMap, libVars];
     if (bindCountsMemo && bindCountsMemo.src.every((x, i) => x === src[i])) return bindCountsMemo.val;
     const val = countBindCards();
     bindCountsMemo = { src, val };
@@ -7746,7 +7775,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function countBindCards() {
     const ts = tsAllNodes();
     const libs = libDirectNow();
-    const fields = bindCandidates.filter((c2) => !(fieldKind(c2.field) === "text" && ts.has(c2.nodeId))).map((c2) => c2.field);
+    const fields = bindCands().filter((c2) => !(fieldKind(c2.field) === "text" && ts.has(c2.nodeId))).map((c2) => c2.field);
     const c = cardCounts(fields, bindCounts, bindMake, libs);
     let ds = 0;
     for (const s of bindSkips) {
@@ -7757,7 +7786,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const m = c.m + t2;
     const byKind = [...c.byKind];
     if (t2) byKind.push({ kind: "textStyle", n: t2 });
-    const p = linkPlacesForMake(bindCandidates, (id) => bindNodeTypes.get(id), libs) + c.q + t2;
+    const p = linkPlacesForMake(bindCands(), (id) => bindNodeTypes.get(id), libs) + c.q + t2;
     return __spreadProps(__spreadValues({}, c), { m, s: Math.max(0, c.s - ds), byKind, t: t2, p });
   }
   function typeMark(value) {
@@ -7984,7 +8013,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         const tsToggle = (r, on) => {
           on ? bindTsOff.delete(r.styleId) : bindTsOff.add(r.styleId);
           if (!on) {
-            for (const c of bindCandidates) if (fieldKind(c.field) === "text" && r.nodeIds.includes(c.nodeId)) bindChecked.add(candKey(c));
+            for (const c of bindCandRaw) if (fieldKind(c.field) === "text" && r.nodeIds.includes(c.nodeId)) bindChecked.add(candKey(c));
           }
         };
         const children = bindTsRows.map((r) => {
@@ -8107,7 +8136,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     selFindFor = null;
     bindHereSel = false;
     bindPreviewed = false;
-    bindCandidates = [];
+    bindCandRaw = [];
     bindMake = [];
     bindSkips = [];
     bindSkipLayers = {};
@@ -9979,6 +10008,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }), msg.deleted.count]);
     const changed = sig !== vmUsageSig || usageMap === null;
     vmUsageSig = sig;
+    const candsBefore = bindCands();
     if (changed) {
       usageMap = new Map(Object.entries(msg.usage));
       const libChanged = libSig(msg.libraryVars) !== libSig(libVars);
@@ -9988,6 +10018,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       mkLibChanged();
     }
     renderSelHome();
+    if (selSub === "bind" && bindPreviewed && bindCands() !== candsBefore) renderBindTree();
     reentry.release();
   }
   var libSig = (l) => JSON.stringify(l.map((x) => {
@@ -14113,7 +14144,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (n > 0) selTodo.makeGo = t("v4.makeLinkN", { n, p });
     else selTodo.link = m;
-    const mainIds = m > 0 ? mainUnitIds(bindCandidates, bindTsRows) : [];
+    const mainIds = m > 0 ? mainUnitIds(bindCands(), bindTsRows) : [];
     if (mainIds.length) subs.push(...markMains([mainsLineEl(mainIds)]));
     const card = mainsSub(selCard({ title, subs }));
     card.querySelector(".t").title = t("v4.findTip");

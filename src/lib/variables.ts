@@ -454,6 +454,18 @@ export async function previewCreateTokens(tokens: DraftToken[], base: number, br
 }
 
 /**
+ * 만들 값 후보의 최종 Global 이름(ia-v4 §2.9c "이름" — B.69). 읽기만 — 만들지 않는다. `createTokens`와 같은 판정(`previewCreateTokens` —
+ * 같은 값 재사용 → 그 변수 이름 · 쓰임 있는 토큰의 파일 대조 `resolveUsesNames` → 같은 값의 플러그인 Global 이름 · 차 있으면 꼬리).
+ * 토큰 이름 → 최종 이름. 같은 이름의 직접 만든 변수와 값이 다르면(실행이 건너뛸 값) 이름 그대로.
+ */
+export async function plannedGlobalNames(tokens: DraftToken[], base = 16): Promise<Map<string, string>> {
+  const s = await previewCreateTokens(tokens, base);
+  const out = new Map<string, string>();
+  for (const t of tokens) out.set(t.name, s.tokenStates?.get(t.name)?.varName ?? s.finalName.get(t.name) ?? t.name);
+  return out;
+}
+
+/**
  * 이미 있는 Semantic 이름(§2.12 12.5) — Semantic 계층 전부(플러그인 · 사용자)의 이름 → 값 키 묶음(같은 이름이면 사용자 컬렉션 먼저 · 목록 순, 13.5)과
  * 재사용 판정용 이름 → (값 키 · 변수). `createUsageRoles`와 만들기의 재사용(`pickReusable` — 색 밝기의 기준색)이 함께 쓴다.
  */

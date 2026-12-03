@@ -8,7 +8,7 @@ import { rgbToHex, colorKey, roundAlpha, numberTokenName, scopeForSemanticRole, 
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
 import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor } from './scopes'; // 용도 규칙
-import type { BindCandidate, BindNode, BindSkip, MainUnitInfo, NewRoleRef } from '../shared/messages';
+import type { BindCandidate, BindNode, BindSkip, CreateSpec, MainUnitInfo, NewRoleRef } from '../shared/messages';
 import { backgroundOf, gapSkip, isIconOrAvatar, inAutoLayoutFlow, iconOrAvatarKind, isInsideIconFrame } from './extract'; // 쓰지 않는 간격 판정(사이 간격 자동 · 줄바꿈 아님) · 크기 대상 판정(아이콘 · 아바타 · 오토레이아웃 흐름) — 만들기와 같은 기준
 import { ROLE_KEY, isKnownRole } from './naming';
 import { scopesOf as hiddenScopesOf, setScopes } from './hiddenScopes'; // S-3b — 숨긴 Global은 원래 용도로 판단 · 합치기(ia-v4 §2.9b)
@@ -625,7 +625,8 @@ export async function bindSelection(
   // 인스턴스의 메인 컴포넌트(§2.11 11번) — 목록 기준을 다 걸은 뒤 메인 단위마다 걷는다.
   const mains = await collectLocalMains(selection);
   const mainRoots = mains.units.flatMap((u) => u.roots);
-  liveVarIds = await collectLiveVarIds([...selection, ...mainRoots], new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id)));
+  const localVars = await figma.variables.getLocalVariablesAsync();
+  liveVarIds = await collectLiveVarIds([...selection, ...mainRoots], new Set(localVars.map((v) => v.id)));
   const res: BindResult = { bound: 0, skipped: 0, reasons: {} };
   const prog: Progress = { done: 0, total: hooks.onProgress ? countNodes(selection, mains.units) : 0, every: 50 };
   // 적용 모드에서도 "어느 레이어에 어느 변수가 붙었나" 목록을 모은다(결과 트리). dry-run과 같은 수집기 —
@@ -638,6 +639,8 @@ export async function bindSelection(
     slots: [],
     skipText: opts.skipTextStyleNode,
     noNewRoles: !!opts.noNewRoles,
+    // 만들 값 후보(ia-v4 §2.9c — B.69): 무료 · 찾기(미리보기)이고 `only` 없음 · 로컬 변수 1개 이상일 때만
+    createNew: !!opts.noNewRoles && !apply && !opts.only && localVars.length > 0,
     mainOf: mains.mainOf,
     remote: mains.remote,
     visited: new Set(),
@@ -962,6 +965,8 @@ interface Ctx {
   skipText?: (node: TextNode) => boolean;
   /** 무료 — 새 역할 없이 Global에 붙인다(BindOptions.noNewRoles). */
   noNewRoles?: boolean;
+  /** 후보가 없는 색 · 숫자 자리를 건너뛰지 않고 만들 값 후보로 싣는다(ia-v4 §2.9c — B.69: 무료 · 찾기 · `only` 없음 · 로컬 변수 1개 이상). */
+  createNew?: boolean;
   /** 지금 걷는 메인 단위 id — 후보에 싣는다. */
   mainId?: string;
   /** 인스턴스 id → 쓰는 메인(실제로 걷는 것만). */
@@ -1088,7 +1093,7 @@ function resolveSlots(ctx: Ctx): void {
   const split = splitPlaces(ctx.slots.map((s) => placeOf(s, colorBase.get(s)?.base)), infos);
   const pickOf = new Map<Slot, CandidatePick>();
   for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
-  if (split.make.length) res.make = split.make;
+  if (split.make.length && !ctx.createNew) res.make = split.make; // B.69 — 무료 찾기는 그 자리가 모두 만들 값 후보라 `make`가 빈다(§2.9c)
 
   const pending: Pending[] = [];
   const pendOf = (s: Slot, g: VarEntry, scopeAdd?: string, rawOf?: string): void => {
@@ -1112,6 +1117,12 @@ function resolveSlots(ctx: Ctx): void {
       continue;
     }
     if (!pick) {
+      // B.69(§2.9c): 무료 찾기 — 만들 수 있는 값(`placeOf`의 make와 같은 조건)이면 건너뛰지 않고 만들 값 후보로(bound로 셈 · 사유 없음)
+      if (ctx.createNew && s.noMatchReason === 'no-match' && s.kind !== 'text') {
+        res.bound++;
+        preview.candidates.push(createCandOf(s));
+        continue;
+      }
       // 후보 없음 — 글자 no-match도 사유 · 수에는 그대로 남는다(`make` 목록에만 없다, S2-P7)
       if (s.noMatchReason !== DROP) skip(res, s.noMatchReason, s.node, preview, s.field);
       continue;
@@ -1179,6 +1190,35 @@ function resolveSlots(ctx: Ctx): void {
       ...(p.slot.fromId ? { fromId: p.slot.fromId } : {}),
     });
   }
+}
+
+/** 자리 → 토큰 출처(ia-v4 §2.9c `create.source` — 추출이 그 속성 값을 담는 출처와 같다). */
+function sourceOf(s: Slot): CreateSpec['source'] {
+  if (s.kind === 'color') return s.field === 'strokes' ? 'stroke' : s.field === 'effects' ? 'effectColor' : 'fill';
+  const k = fieldKind(s.field);
+  return k === 'stroke' ? 'strokeWidth' : k === 'radius' ? 'radius' : k === 'size' ? 'size' : k === 'opacity' ? 'opacity' : 'gap';
+}
+
+/**
+ * 만들 값 후보(ia-v4 §2.9c — B.69). `variableId` = `new:{종류}:{값 키}`(같은 값의 자리는 연결 화면에서 한 줄), `tier` 1(Global).
+ * 이름은 임시 — 색은 hex, 숫자는 `{그룹}/{값}`. 최종 이름은 `code.ts`가 찾기 응답 전에 정한다(`createMissing.ts` · 파일 대조).
+ */
+function createCandOf(s: Slot): BindCandidate {
+  const kind = fieldKind(s.field);
+  const color = s.kind === 'color';
+  const value = color ? s.display : round2(s.value as number);
+  const group = TOKEN_GROUP[kind];
+  const name = color ? `color/${s.display.replace('#', '')}` : numberTokenName(group ?? kind, value as number);
+  const create: CreateSpec = {
+    kind,
+    value,
+    ...(s.alpha != null ? { alpha: s.alpha } : {}),
+    by: s.allowed.join('|'),
+    usage: s.usage,
+    ...(s.bg ? { bg: s.bg } : {}),
+    source: sourceOf(s),
+  };
+  return { ...candOf(s, `new:${kind}:${slotKey(s)}`, name, 1, String(value), s.alpha, color ? 'COLOR' : 'FLOAT'), create };
 }
 
 function candOf(s: Slot, variableId: string, variableName: string, tier: number, variableValue: string, variableAlpha?: number, resolvedType?: VariableResolvedDataType): BindCandidate {

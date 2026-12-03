@@ -185,6 +185,27 @@ export function linkPlacesForMake(cands: readonly LinkPlace[], nodeTypeOf: (node
   return p;
 }
 
+/**
+ * 무료 만들 값 후보 가운데 라이브러리 같은 값을 뺀 후보 목록(ia-v4 §2.9c "UI" D5 — B.69). (종류, 값, 투명도, `create.by`)로 판정 — `libSameGroups`.
+ * 보통 후보는 그대로. 뺄 것이 없으면 받은 배열을 그대로 돌려준다(같은 배열 — 화면 기억이 다시 세지 않게).
+ */
+export function withoutLibSameCreates<T extends { create?: { kind: string; value: string | number; alpha?: number; by: string } }>(cands: readonly T[], libs: readonly LibSameVar[]): readonly T[] {
+  if (!libs.length || !cands.some((c) => c.create)) return cands;
+  const memo = new Map<string, boolean>();
+  const out = cands.filter((c) => {
+    if (!c.create) return true;
+    const { kind, value, alpha, by } = c.create;
+    const k = `${kind}\u0000${value}\u0000${alpha ?? 1}\u0000${by}`;
+    let same = memo.get(k);
+    if (same === undefined) {
+      same = libSameGroups(makeToken({ kind, value, ...(alpha != null ? { alpha } : {}), by: { [by]: 1 } }), libs).length > 0;
+      memo.set(k, same);
+    }
+    return !same;
+  });
+  return out.length === cands.length ? cands : out;
+}
+
 /* ---------- 상태 5 만들기 카드 — 라이브러리와 같은 값(IA v4 §4.1 "만들기 카드 — 상태 5") ---------- */
 
 /** 같은 값 판정에 쓰는 토큰 필드(DraftToken의 일부). */

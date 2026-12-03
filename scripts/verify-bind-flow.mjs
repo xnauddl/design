@@ -5959,6 +5959,81 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b47-link-toast.png` : '/dev/null' }).catch(() => {});
   await p.close();
 }
+/* B.69 무료 — 후보 없는 값은 연결할 때 Global로(ia-v4 §2.9c): 만들 값 후보가 m에 · 라이브러리 같은 값 거름(한 곳) · 다시 들어온 줄 켬 · APPLY_SELECTED create · 끝 알림 꼬리 */
+{
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, { ...PREREQ, tierVars: 3, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['b69'] });
+  await p.waitForTimeout(450);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  const mk = (id, field, value, name, create, extra = {}) => cand(id, field, `new:${create.kind}:${String(value).toLowerCase()}`, name, String(value), { tier: 1, variableValue: String(value), resolvedType: typeof value === 'number' ? 'FLOAT' : 'COLOR', create, ...extra });
+  const blue = { kind: 'color', value: '#3b82f6', by: FILL_G, usage: 'background', source: 'fill' };
+  const gray = { kind: 'color', value: '#111111', by: FILL_G, usage: 'background', source: 'fill' };
+  const r12 = { kind: 'radius', value: 12, by: 'CORNER_RADIUS', usage: 'radius/default', source: 'radius' };
+  const cands = [
+    cand('k1', 'itemSpacing', 'sp8', 'spacing/8', '8', { variableValue: '8', resolvedType: 'FLOAT' }),
+    cand('k2', 'itemSpacing', 'sp8', 'spacing/8', '8', { variableValue: '8', resolvedType: 'FLOAT' }),
+    mk('k1', 'fills', '#3b82f6', 'color/blue/400', blue, { index: 0 }),
+    mk('k2', 'fills', '#3b82f6', 'color/blue/400', blue, { index: 0 }),
+    mk('k1', 'topLeftRadius', 12, 'radius/12', r12),
+    mk('k3', 'fills', '#111111', 'color/gray/950', gray, { index: 0 }),
+  ];
+  const kNodes = ['k1', 'k2', 'k3'].map((id) => ({ id, name: id, type: 'FRAME', depth: 0, parentId: null }));
+  await recv(p, { ...preview(ap.reqId), candidates: cands, bound: 6, nodes: kNodes, reasons: {} });
+  await recv(p, tsPrev(ap.reqId));
+  const su = (await sent(p, 'SCAN_USAGE')).at(-1).reqId;
+  const LIB = { libraryVars: [{ id: 'L1', name: 'core/ink', collection: 'Core', type: 'COLOR', value: { kind: 'color', hex: '#111111' }, scopes: ['ALL_FILLS'], aliasTargets: [] }] };
+  await recv(p, usageResult(su, { L1: { places: 1, layers: 1 } }, LIB));
+  await p.waitForTimeout(80);
+  const title = () => p.locator('#selCards .sel-card >> nth=0').locator('.t').textContent();
+  const cardT = () => p.locator('#selCards .sel-card >> nth=0').textContent();
+  check('B.69 카드 1 — 만들 값 후보가 m에(라이브러리 같은 #111111은 빠짐) · n 없음 · [5곳 연결]', (await title()) === '연결할 곳 5곳' && (await p.textContent('[data-k="todo-link"]')) === '5곳 연결' && !(await cardT()).includes('새로 만들 값'), `${await title()} / ${await p.textContent('[data-k="todo-link"]')} / ${await cardT()}`);
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b69-card1.png` : '/dev/null' }).catch(() => {});
+  await p.click('[data-k="todo-link"]');
+  await p.waitForTimeout(60);
+  const treeT = await p.textContent('#bindTree');
+  check('B.69 연결 화면 — 만들 값 줄은 보통 줄 모양(N 배지 없음) · #111111 줄 없음 · [5곳 연결]', treeT.includes('color/blue/400') && treeT.includes('radius/12') && !treeT.includes('color/gray/950') && !/\bN\b/.test(treeT) && (await p.textContent('#btnApplyConfirm')) === '5곳 연결', `${treeT} / ${await p.textContent('#btnApplyConfirm')}`);
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b69-bind.png` : '/dev/null' }).catch(() => {});
+  // 라이브러리 목록이 줄어 #111111 후보가 다시 들어옴 → 켠 줄 · 카드 m과 버튼 o가 같다
+  await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, {}, { libraryVars: [] }));
+  await p.waitForTimeout(80);
+  const tree2 = await p.textContent('#bindTree');
+  check('B.69 라이브러리 목록이 줄면 다시 들어온 만들 값 줄은 켬 — [6곳 연결]', tree2.includes('color/gray/950') && (await p.textContent('#btnApplyConfirm')) === '6곳 연결', `${tree2} / ${await p.textContent('#btnApplyConfirm')}`);
+  await p.click('#btnApplyConfirm');
+  const as = (await sent(p, 'APPLY_SELECTED')).at(-1);
+  const made = as?.items?.filter((it) => it.create) ?? [];
+  check('B.69 [연결] — 만들 값 항목에 create · variableName(보통 항목엔 없음)', as?.items?.length === 6 && made.length === 4 && made.every((it) => it.variableName && it.variableId.startsWith('new:')) && as.items.filter((it) => !it.create).every((it) => it.variableName === undefined), JSON.stringify(as?.items));
+  await recv(p, { type: 'APPLY_RESULT', reqId: as.reqId, bound: 5, skipped: 1, reasons: { 'no-match': 1 }, skips: [], created: 2 });
+  await p.waitForTimeout(450);
+  const toastT = await toastText(p);
+  check('B.69 끝 알림 — "{n}곳 연결 · ⌘Z로 되돌리기" 바로 뒤 · 건너뜀 앞에 " · 변수 {k}개 만듦"', toastT === '5곳 연결 · ⌘Z로 되돌리기 · 변수 2개 만듦 · 건너뜀 1', toastT);
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b69-toast.png` : '/dev/null' }).catch(() => {});
+  await p.close();
+}
+{
+  // B.69 — 만들 값 후보가 모두 라이브러리 같은 값이면 거른 뒤 후보 0 → 카드 1 "✓ 찾은 값은 모두 연결돼 있어요"(늦게 온 쓰는 변수 결과)
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, { ...PREREQ, tierVars: 3, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 0), scanned: 40, ids: ['b69b'] });
+  await p.waitForTimeout(450);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  const gray = { kind: 'color', value: '#111111', by: FILL_G, usage: 'background', source: 'fill' };
+  const only = [cand('k3', 'fills', 'new:color:#111111', 'color/gray/950', '#111111', { index: 0, tier: 1, variableValue: '#111111', resolvedType: 'COLOR', create: gray })];
+  await recv(p, { ...preview(ap.reqId), candidates: only, bound: 1, nodes: [{ id: 'k3', name: 'k3', type: 'FRAME', depth: 0, parentId: null }], reasons: {} });
+  await recv(p, tsPrev(ap.reqId));
+  await p.waitForTimeout(60);
+  const before = await p.locator('#selCards .sel-card >> nth=0').locator('.t').textContent();
+  const LIB = { libraryVars: [{ id: 'L1', name: 'core/ink', collection: 'Core', type: 'COLOR', value: { kind: 'color', hex: '#111111' }, scopes: ['ALL_FILLS'], aliasTargets: [] }] };
+  await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { L1: { places: 1, layers: 1 } }, LIB));
+  await p.waitForTimeout(80);
+  const after = await p.locator('#selCards .sel-card >> nth=0').locator('.t').textContent();
+  check('B.69 만들 값이 모두 라이브러리 같은 값 → 쓰는 변수 결과가 온 뒤 카드 1 "✓ 찾은 값은 모두 연결돼 있어요"', after.includes('찾은 값은 모두 연결돼 있어요') && (await p.$('[data-k="todo-link"]')) === null, `${before} → ${after}`);
+  await p.close();
+}
 // ── DS-3c(ia-v4 B.48) — 하위 화면 카드 없앰(S3-D18) · 무료 Semantic 🔒(S3-D19) · 유료 ↔ 무료 바뀜 다시 읽기 ──
 {
   const box = (p, q) => p.evaluate((q) => { const e = document.querySelector(q); const s = getComputedStyle(e); const r = e.getBoundingClientRect(); return { bw: parseFloat(s.borderTopWidth), pad: parseFloat(s.paddingLeft), rad: parseFloat(s.borderTopLeftRadius), l: Math.round(r.left), r: Math.round(r.right) }; }, q);

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickScope as pickScopePure, isKnownRole as isKnownRolePure } from '../dist/pure.mjs';
-import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t, darkTargetFor, hexToOklch, oklabDelta } from '../dist/pure.mjs';
+import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t, darkTargetFor, hexToOklch, oklabDelta, nameCreateCandidates, createDraftTokens, withoutLibSameCreates } from '../dist/pure.mjs';
 import {
   collectLiveVarIds,
   extractFromSelection,
@@ -9414,7 +9414,7 @@ test('B.41 creationOrder · createTokens — 그룹 안 숫자 값 작은 순 ·
    S-2 "같은 값" 함수 통합 — 회귀(ia-v4 §2.9 · B.39)
    찾기(카드) · 추출(만들기 화면) · 만들기 미리보기 · 실행이 같은 판정을 쓰는지 예 (가)(나)(다) · (i)–(v)와 결정 SC-D31–SC-D39로 본다.
    ============================================================ */
-const { userRadiusKeys: s2Keys, cardCounts: s2CardCounts, linkPlacesForMake: s2LinkPlaces, onlyItems: s2OnlyItems, libSameGroups: s2LibSame, makeDoneText: s2DoneText } = await import('../dist/pure.mjs');
+const { userRadiusKeys: s2Keys, cardCounts: s2CardCounts, linkPlacesForMake: s2LinkPlaces, onlyItems: s2OnlyItems, libSameGroups: s2LibSame, makeDoneText: s2DoneText, withoutLibSameCreates: s2NoLibCreates } = await import('../dist/pure.mjs');
 const S2_PAGE = { type: 'PAGE', id: 's2p', name: 'Page 1' };
 const s2Radius = (r) => ({ cornerRadius: r, topLeftRadius: r, topRightRadius: r, bottomLeftRadius: r, bottomRightRadius: r });
 const s2Fill = (hex, extra = {}) => [{ type: 'SOLID', visible: true, opacity: 1, color: rgbOf(hex), ...extra }];
@@ -9467,9 +9467,11 @@ const s2OnTokens = async (sel) => (await s2Extract(sel)).filter((tk) => S2_MAKE_
 /** 카드 1의 숫자(찾기 응답에서) — m · n · q · s · p. */
 async function s2CardOf(sel, free = false, libs = []) {
   const res = await bindSelection(sel, false, {}, free ? { noNewRoles: true } : {});
-  const c = s2CardCounts(res.candidates.map((x) => x.field), res.counts, res.make ?? [], libs);
+  // 무료 · 로컬 변수 1개 이상(B.69 — ia-v4 §2.9c): 후보 없는 값은 만들 값 후보 — UI처럼 라이브러리 같은 값을 거른 후보 목록 하나로 센다
+  const cands = s2NoLibCreates(res.candidates, libs);
+  const c = s2CardCounts(cands.map((x) => x.field), res.counts, res.make ?? [], libs);
   const types = new Map(res.nodes.map((x) => [x.id, x.type]));
-  return { res, m: c.m, n: c.n, q: c.q, s: c.s, p: s2LinkPlaces(res.candidates, (id) => types.get(id), libs) + c.q };
+  return { res, cands, m: c.m, n: c.n, q: c.q, s: c.s, p: s2LinkPlaces(cands, (id) => types.get(id), libs) + c.q };
 }
 /** 만들기 화면을 연 직후의 수 — g(미리보기 created + updated) · r(유료 Semantic 수) · p(켠 줄의 빈 자리 수 합). */
 async function s2MakeOf(sel, free = false) {
@@ -9665,8 +9667,9 @@ for (const free of [false, true]) {
     const btn = s2Button('btn');
     const sel = [chip, btn];
     const card = await s2CardOf(sel, free);
-    assert.deepEqual([card.m, card.n, card.q, card.p], [4, 1, 4, 8]);
-    assert.deepEqual(card.res.make, [{ kind: 'radius', value: 9999, by: { CORNER_RADIUS: 4 } }]);
+    // 무료(B.69): 알약 자리는 만들 값 후보 — m에 들고 n = q = 0, p(합)는 같다
+    assert.deepEqual([card.m, card.n, card.q, card.p], free ? [8, 0, 0, 8] : [4, 1, 4, 8]);
+    assert.deepEqual(card.res.make, free ? undefined : [{ kind: 'radius', value: 9999, by: { CORNER_RADIUS: 4 } }]);
     const make = await s2MakeOf(sel, free);
     assert.deepEqual(make.toks.map((tk) => [tk.name, s2FreeSum(tk)]), [['radius/12', 4], ['radius/9999', 4]]);
     assert.deepEqual([make.g, make.r, make.p], [1, free ? 0 : 2, 8]);
@@ -9694,7 +9697,7 @@ for (const free of [false, true]) {
     const btn = s2Button('btn');
     const sel = [tab, btn];
     const card = await s2CardOf(sel, free);
-    assert.deepEqual([card.m, card.n, card.q, card.p], [2, 2, 6, 8]);
+    assert.deepEqual([card.m, card.n, card.q, card.p], free ? [8, 0, 0, 8] : [2, 2, 6, 8]); // 무료(B.69): 만들 값 후보가 m에
     const make = await s2MakeOf(sel, free);
     assert.deepEqual(make.toks.map((tk) => [tk.name, s2FreeSum(tk)]), [['radius/20', 2], ['radius/8', 2], ['radius/9999', 4]]);
     assert.deepEqual(make.by('radius/9999').uses.map((u) => u.name), ['radius/full']); // 탭의 20인 모서리는 radius/9999 토큰에 들지 않는다(4회차 Q1)
@@ -9720,8 +9723,9 @@ for (const free of [false, true]) {
     const sp = mkVar(figma, 'spacing/12', 'FLOAT', ['ALL_SCOPES'], 12);
     const chip = s2Chip('chip');
     const card = await s2CardOf([chip], free);
-    assert.deepEqual([card.m, card.n, card.q, card.p], [0, 1, 4, 4]);
-    assert.deepEqual(card.res.make, [{ kind: 'radius', value: 9999, by: { CORNER_RADIUS: 4 } }]);
+    assert.deepEqual([card.m, card.n, card.q, card.p], free ? [4, 0, 0, 4] : [0, 1, 4, 4]); // 무료(B.69): 만들 값 후보 radius/9999
+    assert.deepEqual(card.res.make, free ? undefined : [{ kind: 'radius', value: 9999, by: { CORNER_RADIUS: 4 } }]);
+    if (free) assert.ok(card.res.candidates.every((c) => c.create && c.variableId === 'new:radius:9999' && c.pillFrom === 12));
     const make = await s2MakeOf([chip], free);
     assert.deepEqual(make.toks.map((tk) => tk.name), ['radius/9999']);
     assert.deepEqual([make.g, make.r, make.p], [1, free ? 0 : 1, 4]);
@@ -9758,8 +9762,8 @@ for (const free of [false, true]) {
     const cardNode = s2Card('card');
     const sel = [chip, cardNode];
     const card = await s2CardOf(sel, free);
-    assert.deepEqual([card.m, card.n, card.q, card.p], [4, 1, 4, 8]);
-    assert.deepEqual(card.res.make, [{ kind: 'radius', value: 9999, by: { CORNER_RADIUS: 4 } }]);
+    assert.deepEqual([card.m, card.n, card.q, card.p], free ? [8, 0, 0, 8] : [4, 1, 4, 8]); // 무료(B.69): 만들 값 후보가 m에
+    assert.deepEqual(card.res.make, free ? undefined : [{ kind: 'radius', value: 9999, by: { CORNER_RADIUS: 4 } }]);
     const make = await s2MakeOf(sel, free);
     assert.deepEqual([make.g, make.p], [1, 8]);
     const run = await s2Run(sel, free);
@@ -10042,8 +10046,10 @@ test('S-2 M5 — 라이브러리 같은 값 묶음의 "연결할 곳"은 카드 
   const sel = [s2Frame('a', { fills: s2Fill('#111111') }), s2Frame('b', { fills: s2Fill('#111111') }), s2Frame('c', { fills: s2Fill('#333333'), ...s2Radius(8) })];
   const libs = [{ type: 'COLOR', value: { kind: 'color', hex: '#111111' }, scopes: ['ALL_FILLS'] }, { type: 'FLOAT', value: { kind: 'number', text: '8' }, scopes: ['CORNER_RADIUS'] }];
   const card = await s2CardOf(sel, true, libs);
-  assert.equal(card.m, 2); // 제목 m은 빼지 않는다
-  assert.deepEqual([card.n, card.q, card.p], [1, 1, 1]); // 반경 8은 라이브러리 같은 값이라 n · q에서 빠지고 #333333 한 값만
+  // 무료(B.69): 후보 없는 #333333 · 반경 8은 만들 값 후보 — 반경 8은 라이브러리 같은 값이라 후보 목록에서 빠진다. 연결할 #111111 두 곳은 m에서 빼지 않는다
+  assert.equal(card.m, 3);
+  assert.deepEqual([card.n, card.q, card.p], [0, 0, 1]); // p = #333333 한 곳(#111111은 라이브러리 같은 값 묶음)
+  assert.deepEqual(card.res.candidates.filter((c) => c.create).map((c) => c.variableId).sort(), ['new:color:#333333', 'new:radius:8', 'new:radius:8', 'new:radius:8', 'new:radius:8']);
   const toks = await s2OnTokens(sel);
   const makeP = toks.reduce((a, tk) => { const lib = new Set(s2LibSame(tk, libs)); return a + Object.entries(tk.freeBy).reduce((x, [g, n]) => x + (lib.has(g) ? 0 : n), 0); }, 0);
   assert.equal(makeP, card.p);
@@ -10136,7 +10142,7 @@ test('S-2 SC-D41 만들기 재사용의 가족 — 밝기까지 정한 밑이름
   for (const free of [false, true]) {
     const card = await s2CardOf(sel, free);
     const make = await s2MakeOf(sel, free);
-    assert.deepEqual([card.m, card.n, card.p], [0, 1, 1], free ? 'free card' : 'paid card');
+    assert.deepEqual([card.m, card.n, card.p], free ? [1, 0, 1] : [0, 1, 1], free ? 'free card' : 'paid card'); // 무료(B.69): 만들 값 후보
     assert.deepEqual([make.g, make.p], [1, 1], free ? 'free make' : 'paid make');
     assert.equal(make.state(make.toks[0].name)?.state, 'new');
   }
@@ -10766,4 +10772,168 @@ test('S-6c2 팔레트 — 플러그인 CREATE_TOKENS{globalOnly · replacePalett
   out = await p.send({ type: 'CREATE_SEMANTICS', map: { 'color/background/default': 'color/blue/500' }, reqId: 34 });
   assert.equal(ofType(out, 'SEMANTICS_RESULT').length, 0, 'CREATE_SEMANTICS 처리기 없음');
   assert.equal((await figma.variables.getLocalVariablesAsync()).length, 66, '별칭을 만들지 않음');
+});
+
+/* ---------- B.69 무료 — 후보가 없는 값은 연결할 때 Global로 만든다(ia-v4 §2.9c) ---------- */
+
+/** 칠 #3B82F6 프레임 둘(하나는 반경 12) + 사용자 spacing/8(GAP) — 로컬 변수 1개 이상. */
+function b69Scene(figma) {
+  const sp = mkVar(figma, 'spacing/8', 'FLOAT', ['GAP'], 8);
+  const a = s2Frame('a', { fills: s2Fill('#3B82F6'), ...s2Radius(12) });
+  const b = s2Frame('b', { fills: s2Fill('#3B82F6') });
+  return { sp, sel: [a, b] };
+}
+
+test('B.69 bind — 무료 찾기: 후보 없는 색 · 숫자 자리는 만들 값 후보(new:{종류}:{값 키} · tier 1 · create) · bound로 셈 · make 빔 · 사유 없음', async () => {
+  const figma = installFigma();
+  const { sel } = b69Scene(figma);
+  const res = await bindSelection(sel, false, {}, { noNewRoles: true });
+  assert.equal(res.make, undefined);
+  assert.equal(res.reasons['no-match'] ?? 0, 0);
+  assert.equal(res.bound, 6);
+  const fills = res.candidates.filter((c) => c.field === 'fills');
+  assert.equal(fills.length, 2);
+  assert.ok(fills.every((c) => c.variableId === 'new:color:#3b82f6' && c.tier === 1 && c.resolvedType === 'COLOR' && c.variableValue === '#3b82f6'));
+  assert.deepEqual(fills[0].create, { kind: 'color', value: '#3b82f6', by: 'ALL_FILLS|FRAME_FILL', usage: 'background', source: 'fill' });
+  const radius = res.candidates.filter((c) => c.field.endsWith('Radius'));
+  assert.equal(radius.length, 4);
+  assert.ok(radius.every((c) => c.variableId === 'new:radius:12' && c.variableName === 'radius/12' && c.create?.source === 'radius' && c.create.by === 'CORNER_RADIUS'));
+  assert.equal(figma._state.variables.length, 1, '찾기는 만들지 않는다');
+});
+
+test('B.69 bind — 만들 값 후보를 내지 않는 경우: 유료 · 로컬 변수 0개 · 실제 연결(apply) · 만들기 연결 단계(only) → 지금처럼 make · no-match', async () => {
+  for (const [label, setup, opts, apply] of [
+    ['유료', true, {}, false],
+    ['로컬 변수 0개', false, { noNewRoles: true }, false],
+    ['실제 연결', true, { noNewRoles: true }, true],
+    ['연결 단계(only)', true, { noNewRoles: true, only: [{ value: '#ffffff', groups: ['FRAME_FILL'] }] }, true],
+  ]) {
+    const figma = installFigma();
+    const sel = setup ? b69Scene(figma).sel : [s2Frame('a', { fills: s2Fill('#3B82F6'), ...s2Radius(12) }), s2Frame('b', { fills: s2Fill('#3B82F6') })];
+    const res = await bindSelection(sel, apply, {}, opts);
+    assert.ok(res.candidates.every((c) => !c.create), label);
+    if (!opts.only) {
+      assert.ok((res.reasons['no-match'] ?? 0) > 0, label);
+      if (!apply) assert.equal(res.make?.length, 2, label);
+    }
+    assert.equal(figma._state.variables.length, setup ? 1 : 0, label);
+  }
+});
+
+test('B.69 createMissing — 이름(불투명 먼저 · 반투명 -a꼬리 · 같은 값 같은 이름) · 토큰(이름마다 하나 · (쓰임, 배경) 쌍 uses · freeBy · 그림자만이면 effectColor)', () => {
+  const c = (variableId, value, create) => ({ nodeId: 'n', field: 'fills', currentValue: value, variableId, variableName: `color/${value.slice(1)}`, tier: 1, resolvedType: 'COLOR', create });
+  const cands = [
+    c('a', '#3B82F6', { kind: 'color', value: '#3B82F6', by: 'FRAME_FILL', usage: 'background', source: 'fill' }),
+    c('b', '#3B82F6', { kind: 'color', value: '#3B82F6', by: 'STROKE_COLOR', usage: 'border', bg: 'light', source: 'stroke' }),
+    c('c', '#000000', { kind: 'color', value: '#000000', alpha: 0.2, by: 'EFFECT_COLOR', usage: 'shadow', source: 'effectColor' }),
+  ];
+  nameCreateCandidates(cands);
+  assert.equal(cands[0].variableName, 'color/blue/400');
+  assert.equal(cands[1].variableName, 'color/blue/400');
+  assert.match(cands[2].variableName, /^color\/[a-z]+\/\d+-a20$/);
+  const toks = createDraftTokens(cands);
+  assert.equal(toks.length, 2);
+  const blue = toks.find((t) => t.name === 'color/blue/400');
+  assert.equal(blue.category, 'color');
+  assert.deepEqual(blue.sources, ['fill', 'stroke']);
+  assert.deepEqual(blue.freeBy, { FRAME_FILL: 1, STROKE_COLOR: 1 });
+  assert.deepEqual(blue.uses, [
+    { name: 'color/background', count: 1, free: 1, keys: ['FRAME_FILL'], by: { FRAME_FILL: 1 } },
+    { name: 'color/border', count: 1, free: 1, keys: ['STROKE_COLOR'], by: { STROKE_COLOR: 1 }, bg: 'light' },
+  ]);
+  const shadow = toks.find((t) => t.name !== 'color/blue/400');
+  assert.equal(shadow.category, 'effectColor');
+  assert.equal(shadow.alpha, 0.2);
+  assert.equal(shadow.uses[0].name, 'color/shadow');
+  const num = createDraftTokens([{ variableName: 'radius/12', create: { kind: 'radius', value: 12, by: 'CORNER_RADIUS', usage: 'radius/default', source: 'radius' } }]);
+  assert.deepEqual([num[0].category, num[0].value, num[0].uses[0].name], ['radius', 12, 'radius/default']);
+});
+
+test('B.69 code.ts — 무료 찾기는 이름을 정하고(만들지 않음) [연결](APPLY_SELECTED)은 플러그인 Global에 만들어 붙인다 · created · ⌘Z 한 묶음 · 다시 찾으면 이미 연결됨', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  await p.send({ type: 'SET_LICENSE', tier: 'free' });
+  const { sel } = b69Scene(figma);
+  registerNodes(figma, sel);
+  let out = await p.send({ type: 'APPLY', preview: true, nodeIds: ['a', 'b'], reqId: 1 });
+  const pv = ofType(out, 'APPLY_RESULT')[0];
+  const creates = pv.candidates.filter((c) => c.create);
+  assert.equal(creates.length, 6);
+  assert.deepEqual([...new Set(creates.map((c) => c.variableName))].sort(), ['color/blue/400', 'radius/12']);
+  assert.equal(pv.make, undefined);
+  assert.equal(figma._state.variables.length, 1, '찾기는 만들지 않는다');
+  const items = pv.candidates.map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, ...(c.create ? { create: c.create, variableName: c.variableName } : {}) }));
+  const undo0 = figma._undo ?? 0;
+  out = await p.send({ type: 'APPLY_SELECTED', items, reqId: 2 });
+  const ar = ofType(out, 'APPLY_RESULT')[0];
+  assert.deepEqual([ar.bound, ar.skipped, ar.created], [6, 0, 2]);
+  assert.equal((figma._undo ?? 0) - undo0, 1, '만들기와 연결은 ⌘Z 한 번');
+  const blue = s2Named(figma, 'color/blue/400')[0];
+  const col = figma._state.collections.find((c) => c.id === blue.variableCollectionId);
+  assert.equal(col._pd['dsl.owned'], 'global');
+  assert.equal(s2FillBound(figma, sel[0]), 'color/blue/400');
+  assert.equal(s2FillBound(figma, sel[1]), 'color/blue/400');
+  for (const k of S2_CORNERS) assert.equal(s2Bound(figma, sel[0], k), 'radius/12');
+  assert.equal(figma._state.variables.filter((v) => v.variableCollectionId === col.id && /^color\/|^radius\//.test(v.name)).length, 2, '같은 값은 변수 하나');
+  assert.equal(figma._state.collections.some((c) => c._pd['dsl.owned'] === 'semantic' && figma._state.variables.some((v) => v.variableCollectionId === c.id)), false, 'Semantic 없음');
+  out = await p.send({ type: 'APPLY', preview: true, nodeIds: ['a', 'b'], reqId: 3 });
+  const again = ofType(out, 'APPLY_RESULT')[0];
+  assert.equal(again.candidates.filter((c) => c.create).length, 0);
+});
+
+test('B.69 code.ts — 이름이 차 있으면 꼬리(값이 다른 플러그인 radius/12) · 실행 때 유료면 만들지 않고 no-match로 건너뜀(D13)', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  await p.send({ type: 'SET_LICENSE', tier: 'free' });
+  s2Global(figma, 'radius/12', 'FLOAT', ['GAP'], 13);
+  const node = s2Frame('a', s2Radius(12));
+  registerNodes(figma, [node]);
+  let out = await p.send({ type: 'APPLY', preview: true, nodeIds: ['a'], reqId: 1 });
+  const pv = ofType(out, 'APPLY_RESULT')[0];
+  const names = [...new Set(pv.candidates.filter((c) => c.create).map((c) => c.variableName))];
+  assert.equal(names.length, 1);
+  assert.notEqual(names[0], 'radius/12');
+  assert.match(names[0], /^radius\/12/);
+  const items = pv.candidates.map((c) => ({ nodeId: c.nodeId, field: c.field, variableId: c.variableId, create: c.create, variableName: c.variableName }));
+  await p.send({ type: 'SET_LICENSE', tier: 'paid' });
+  const n0 = figma._state.variables.length;
+  out = await p.send({ type: 'APPLY_SELECTED', items, reqId: 2 });
+  const ar = ofType(out, 'APPLY_RESULT')[0];
+  assert.deepEqual([ar.bound, ar.skipped, ar.reasons['no-match'], ar.created], [0, 4, 4, undefined]);
+  assert.equal(figma._state.variables.length, n0);
+  await p.send({ type: 'SET_LICENSE', tier: 'free' });
+  out = await p.send({ type: 'APPLY_SELECTED', items, reqId: 3 });
+  const ar2 = ofType(out, 'APPLY_RESULT')[0];
+  assert.deepEqual([ar2.bound, ar2.created], [4, 1]);
+  assert.equal(s2Bound(figma, node, 'topLeftRadius'), names[0]);
+  assert.equal(Object.values(s2Named(figma, 'radius/12')[0].valuesByMode)[0], 13, '값이 다른 변수는 덮지 않는다');
+});
+
+test('B.69 selCards — 라이브러리 같은 값인 만들 값 후보만 뺀다(보통 후보는 그대로 · 뺄 것이 없으면 같은 배열)', () => {
+  const cands = [
+    { field: 'fills', variableId: 'v1' },
+    { field: 'fills', variableId: 'new:color:#111111', create: { kind: 'color', value: '#111111', by: 'ALL_FILLS', usage: 'background', source: 'fill' } },
+    { field: 'topLeftRadius', variableId: 'new:radius:8', create: { kind: 'radius', value: 8, by: 'CORNER_RADIUS', usage: 'radius/default', source: 'radius' } },
+  ];
+  const libs = [{ type: 'COLOR', value: { kind: 'color', hex: '#111111' }, scopes: ['ALL_FILLS'] }];
+  assert.deepEqual(withoutLibSameCreates(cands, libs).map((c) => c.variableId), ['v1', 'new:radius:8']);
+  assert.equal(withoutLibSameCreates(cands, []), cands);
+  assert.equal(withoutLibSameCreates(cands.slice(2), libs).length, 1);
+});
+
+test('B.69 code.ts — 만든 뒤 다시 확인에서 모두 건너뛰어도(값이 바뀜) ⌘Z 한 번으로 닫는다 · created는 실제로 만든 수', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  await p.send({ type: 'SET_LICENSE', tier: 'free' });
+  const { sel } = b69Scene(figma);
+  registerNodes(figma, sel);
+  let out = await p.send({ type: 'APPLY', preview: true, nodeIds: ['a', 'b'], reqId: 1 });
+  const pv = ofType(out, 'APPLY_RESULT')[0];
+  const items = pv.candidates.filter((c) => c.create).map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, create: c.create, variableName: c.variableName }));
+  for (const n of sel) { n.fills = s2Fill('#ff0000'); Object.assign(n, s2Radius(5)); } // 찾은 뒤 값이 바뀜
+  const undo0 = figma._undo ?? 0;
+  out = await p.send({ type: 'APPLY_SELECTED', items, reqId: 2 });
+  const ar = ofType(out, 'APPLY_RESULT')[0];
+  assert.deepEqual([ar.bound, ar.skipped, ar.created], [0, 6, 2]);
+  assert.equal((figma._undo ?? 0) - undo0, 1, '만든 변수가 다음 ⌘Z 묶음에 섞이지 않게');
 });
