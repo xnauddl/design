@@ -4727,4 +4727,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `ui.ts` — `updateTodoLock`(새 함수 — `renderSelHome` · 실행 시작 / 끝에서 부름) · `renderSelHome` 할 일 잠금 `!baseline` · 사유 둘 · `btnGoMake` / `btnGoRename` 클릭 가드 · `showMakeScreen` 가드 `!baseline` — 셋 다 `mkRunning`이면 예외(`mkRunning`이 바뀔 때 할 일 잠금을 다시 정한다) · `make.partialStatus` [보기]에는 가드를 붙이지 않음 · `updateVarEmptyLock` `!baseline` + `setBaseline` 뒤 부름 · `btnVarEmptyMake` 가드 / `i18n.ts` — 새 키 `make.noSelTip` "선택이 없어요 — 새 변수는 변수 탭에서 만들어요"
 - `make.noSelTip`은 할 일 [변수 만들기]의 글 키 `make.title`과 같은 머리를 쓴다(할 일 줄 전용 머리는 없다).
 - [x] 4검사 · `dist/` · 스크린샷 시안 대조(2026-12-03 — tsc · npm test 776 · i18n · verify 1150, `docs/qa/r5-d1/impl.png` 시안과 같음) · ROADMAP 175 · 211 · 230 · 233 닫음
-- [ ] 실기 확인(사용자)
+- [x] 실기 확인(사용자) — 2026-12-03 통과
