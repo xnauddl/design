@@ -2310,6 +2310,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "sel.unnamed": "(\uC774\uB984 \uC5C6\uC74C)",
     // 변수 만들기 화면(IA v4 §4.3)
     "make.title": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
+    "make.noSelTip": "\uC120\uD0DD\uC774 \uC5C6\uC5B4\uC694 \u2014 \uC0C8 \uBCC0\uC218\uB294 \uBCC0\uC218 \uD0ED\uC5D0\uC11C \uB9CC\uB4E4\uC5B4\uC694",
     "make.subRight": "\uC5D0\uC11C \uCC3E\uC740 \uAC12",
     "make.top": "\uCF20 \uAC12\uB9CC \uB9CC\uB4E4\uAC70\uB098 \uC788\uB294 \uBCC0\uC218\uC5D0 \uC5F0\uACB0\uD574\uC694",
     "make.freeBox": "\uBB34\uB8CC: Global \uBCC0\uC218\uB9CC",
@@ -7558,6 +7559,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
     const base = Number($("base").value) || 16;
     mkRunning = true;
+    updateTodoLock();
     mkCancelReq = false;
     mkCancelNote = "";
     mkResults = null;
@@ -7680,6 +7682,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const finishedSteps = (_m = mkProg == null ? void 0 : mkProg.done) != null ? _m : [];
     rememberMainsBound(mkMainsDone, mkBase);
     mkRunning = false;
+    updateTodoLock();
     mkProg = null;
     wizardRunning = false;
     opWizardEnd(stay ? "fail" : stopped ? "cancel" : "ok");
@@ -9115,8 +9118,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return false;
   }
   function showMakeScreen(opener) {
-    var _a3;
-    if (!((_a3 = baseline != null ? baseline : curSel) == null ? void 0 : _a3.count)) {
+    if (!baseline && !mkRunning) {
       notify(t("status.noSelection"), "warning");
       return;
     }
@@ -9136,7 +9138,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
   });
   $("btnGoMake").addEventListener("click", (e) => {
-    if (!(baseline != null ? baseline : curSel).count) return;
+    if (!baseline && !mkRunning) return;
     if (e.currentTarget.dataset.mode === "view") {
       viewSelVars();
       return;
@@ -9144,11 +9146,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     showMakeScreen(e.currentTarget);
   });
   $("btnGoRename").addEventListener("click", (e) => {
-    if (!(baseline != null ? baseline : curSel).count) return;
+    if (!baseline) return;
     showSelSub("rename", e.currentTarget);
   });
   $("btnVarEmptyMake").addEventListener("click", (e) => {
-    if (!curSel.count) return;
+    if (!baseline) return;
     showMakeScreen(e.currentTarget);
   });
   function renderToolRows() {
@@ -10201,7 +10203,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     renderSelHome();
   }
   function updateVarEmptyLock() {
-    setLock($("btnVarEmptyMake"), curSel.count ? null : "prereq", t("status.noSelection"));
+    setLock($("btnVarEmptyMake"), baseline ? null : "prereq", t("status.noSelection"));
+  }
+  function updateTodoLock() {
+    setLock($("btnGoMake"), baseline || mkRunning ? null : "prereq", t("make.noSelTip"));
+    setLock($("btnGoRename"), baseline ? null : "prereq", t("status.noSelection"));
   }
   function syncManagerVisibility(read) {
     const want = activeTab === "variables";
@@ -10229,7 +10235,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   function onSelectionForList(m) {
     var _a3, _b;
     curSel = { ids: (_a3 = m.ids) != null ? _a3 : [], count: m.count, scanned: m.scanned, name: (_b = m.firstName) != null ? _b : "", capped: !!m.capped };
-    updateVarEmptyLock();
     if (m.selfSelect) {
       renderSelBase();
       return;
@@ -10242,6 +10247,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function setBaseline(b) {
     const prevKey = baseKey();
     baseline = b;
+    updateVarEmptyLock();
     const keyChanged = baseKey() !== prevKey;
     if (keyChanged) {
       readFullKey = null;
@@ -14284,7 +14290,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     clearMount(cards);
     Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false });
     const noSel = !baseline;
-    for (const id of ["btnGoMake", "btnGoRename"]) setLock($(id), (baseline != null ? baseline : curSel).count ? null : "prereq", t("status.noSelection"));
+    updateTodoLock();
     selHeadEl = null;
     if (baseline) {
       const h = document.createElement("div");

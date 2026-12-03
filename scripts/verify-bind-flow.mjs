@@ -459,6 +459,13 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   check('9 선택 없음 → "디자인에서 레이어를 선택하세요" · 할 일 두 버튼 잠금', (await p.textContent('#selCards')).includes('디자인에서 레이어를 선택하세요') && (await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
+  check('B.76 선택 없음 [변수 만들기] 사유 "새 변수는 변수 탭에서 만들어요" · [이름 정리] 사유 그대로', (await lockMsg(p, '#btnGoMake')) === '선택이 없어요 — 새 변수는 변수 탭에서 만들어요' && (await lockMsg(p, '#btnGoRename')) === '선택이 없어요 — 캔버스에서 레이어를 선택하세요', await lockMsg(p, '#btnGoMake'));
+  await p.click('#btnGoMake', { force: true });
+  await p.waitForTimeout(30);
+  check('B.76 잠긴 [변수 만들기] 누름 → 만들기 화면 안 열림 · 사유 Toast', (await visible(p, '#selHome')) && !(await visible(p, '#makeScreen')) && (await toastText(p)).includes('새 변수는 변수 탭에서 만들어요'), await toastText(p));
+  await recv(p, { ...sel(1, 0), selfSelect: true, ids: ['plug'] }); // 플러그인이 만든 선택만 — 기준 없음
+  await p.waitForTimeout(30);
+  check('B.76 플러그인이 만든 선택만(기준 없음) → 할 일 두 버튼 잠금', (await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
   await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:2'] });
   check('9 읽는 중 카드 — 제목 "연결할 곳"(S-2 · 시안 E2)', (await p.textContent('#selCards')).includes('선택을 읽는 중…') && (await p.textContent('#selCards .sel-card >> nth=0 >> .t')) === '연결할 곳', await p.textContent('#selCards'));
   await p.waitForTimeout(450);
@@ -2684,6 +2691,13 @@ async function saveAndGet(p) {
   const cr = (await sent(p, 'CREATE_TOKENS')).filter((m) => !m.preview).at(-1);
   check('17 실행 만들기 — 켠 줄 토큰 · reqId · 다시 추출하지 않음', !!cr && cr.tokens.length === 2 && typeof cr.reqId === 'number' && (await sent(p, 'EXTRACT')).length === exBefore, JSON.stringify({ n: cr?.tokens?.length, r: cr?.reqId, ex: (await sent(p, 'EXTRACT')).length }));
   check('17 실행 중 — 트리 잠금 · 진행 "1/3단계" · [취소]', (await visible(p, '#btnMakeCancel')) && (await p.textContent('#makeProgText')).includes('1/3단계'), await p.textContent('#makeProgText'));
+  await recv(p, { ...sel(0, 0), count: 0, ids: [] }); // 실행 중 선택이 풀림 — 기준이 없어져도 진행 화면으로 돌아오는 길은 열림(B.76)
+  await p.click('#btnSubBack');
+  await p.waitForTimeout(30);
+  check('B.76 실행 중 기준 없음 → 할 일 [변수 만들기] 열림 · [이름 정리] 잠금', !(await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
+  await p.click('#btnGoMake');
+  await p.waitForTimeout(30);
+  check('B.76 실행 중 기준 없음 → [변수 만들기]로 진행 화면에 다시 들어옴', (await visible(p, '#makeScreen')) && (await visible(p, '#btnMakeCancel')));
   await recv(p, { ...sel(1, 0), ids: ['other'] }); // 실행 중 선택이 바뀌어도 기준은 그대로
   await recv(p, { type: 'CREATE_RESULT', reqId: cr.reqId, created: 1, updated: 1, summary: '', roles: 1, skippedManual: 0 });
   await p.waitForTimeout(80);

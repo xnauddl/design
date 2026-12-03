@@ -441,6 +441,7 @@ export const STRINGS: Record<string, string> = {
   'sel.unnamed': '(이름 없음)',
   // 변수 만들기 화면(IA v4 §4.3)
   'make.title': '변수 만들기',
+  'make.noSelTip': '선택이 없어요 — 새 변수는 변수 탭에서 만들어요',
   'make.subRight': '에서 찾은 값',
   'make.top': '켠 값만 만들거나 있는 변수에 연결해요',
   'make.freeBox': '무료: Global 변수만',
