@@ -4624,11 +4624,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.72 도구 › 텍스트 스타일 — 「읽기」로 선택 연동 · 만들고 바로 연결 (2026-12-03 사용자 결정 T-D24–T-D28 · §4.11a "TS-S". 번호는 main의 B.71 다음 — PR 때 확정)
 
-- [ ] 명세: §4.11a "TS-S" · ③-b · §4.11 ③ 머리 · §0 탭 규칙 · 도구 탭 줄 — 코드 대조 검토 중대 결함 0
-- [ ] 대략 시안(`docs/qa/ts-sel/rough.png` — T-D28 반영) · 정밀 시안 확인(◇1–◇4 확정)
+- [x] 명세: §4.11a "TS-S" · ③-b · §4.11 ③ 머리 · §0 탭 규칙 · 도구 탭 줄 — 코드 대조 검토 3회(중대 4 → 1 → 0 · 사소는 아래 "구현 때 고침")
+- [ ] 대략 시안(`docs/qa/ts-sel/rough.png` — T-D28 반영) · 정밀 시안(`docs/qa/ts-sel/precise.png` — 상태 6개) 확인(◇1–◇4 확정)
 - [ ] `src/ui.html`: 읽기 줄(`#tsReadRow` — 회색 글 · `btnTsRead` 하나) · 읽은 뒤 안내 · 빈 자리(`.bind-empty`) — 카드 안 카드 없음(§2.8)
 - [ ] `src/ui.ts`: 읽은 모습 상태(후보 · 흐린 줄 · `existing` · 읽은 기준 ids · 이름 · sig 열쇠 스위치 · 고친 이름) · [읽기] `SCAN_TEXT_STYLES{make: true}` 조용히 · `toolTakes` 갈래 · 선택 변경 · 조용한 다시 읽기에서 읽은 모습은 보내지 않음(T-D25) · 새로 들어옴이면 기본으로(T-D28) · 실행 `applyTo` · 결과 Toast `wizard.seq.textStylesLinked` · `rememberMainsBound` · `WAIT_LINK_IDS`에 `btnTsRead`
 - [ ] i18n: 새 키 7개(`tsHintSel` · `tsReadNote` · `tsReadFrom` · `tsMakeLink` · `tsSelZero` · `tsSelZeroHint` · `tsSelReadFail`) · `tools.textStylesSub` · `tools.tsVarsTip` 새 글
 - [ ] verify: [읽기] 전 6줄(선택이 있어도) · 선택이 풀리거나 생기면 [읽기] 잠금만 바뀜 · 오류 [다시 시도]는 실패한 기준으로 · `markReadFull` 없음 · 선택 변경 · 작업 직후 · 창 다시 들어옴에 `SCAN_TEXT_STYLES` 0 · [읽기] → `SCAN_TEXT_STYLES{nodeIds, reqId, make: true}` · 후보 줄("{n}곳" · 흐린 줄 · "있음") · 응답 전 선택이 바뀌어도 보낸 기준의 결과 · 실행 `applyTo` = 읽은 ids · Toast " · 글자 {a}개에 연결" · 읽은 뒤 버튼 글도 "읽기"(다른 버튼 없음) · 나갔다 새로 들어옴 → 6줄 · 후보 0 빈 자리 · 오류 Toast + [다시 시도] · 선택 없음 [읽기] 잠금 · 카드 안 카드 0
 - [ ] 구현 때 고침(검토 1회차 사소): ③-b 기본 6줄의 고친 이름도 `step`을 뺄지(지금 `tsSpecAt`는 남김) 정하기
+- [ ] 구현 때 고침(검토 3회차 사소): 목록 기준이 바뀔 때 [읽기] 잠금만 갱신 — `renderTsScreen` 전체 다시 그리기 대신 잠금 갱신 길을 두거나, 이름 칸이 열려 있으면 잠금만
 - [ ] 검사 4종 · `dist/` 커밋 · 실제 화면 스크린샷 · Figma 실기 확인
