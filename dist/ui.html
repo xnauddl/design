@@ -8690,7 +8690,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     reentry.release();
   }
   function readScreen(why) {
-    if (why === "work") selFindStale = true;
+    if (why === "work") {
+      selFindStale = true;
+      mcStale = true;
+    }
     if (isMini) return;
     if (activeTab !== "settings" || why === "work") requestPrereq();
     if (activeTab === "variables") {
@@ -9987,6 +9990,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const sig = JSON.stringify([msg.collections, msg.vars]);
     const edRebase = !!((_b = ed == null ? void 0 : ed.saving) == null ? void 0 : _b.awaitingTable);
     const first = !vmTableKnown;
+    const zeroBefore = localVarsZero();
     vmTableKnown = true;
     if (sig === vmTableSig && !first) {
       if (edRebase) edOnVarTable(msg);
@@ -9997,6 +10001,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     vmVars = msg.vars;
     if (cellEd && !first) cellRedrawPending = true;
     else if (vmOpen || first) renderVarScreen();
+    const drew = !(cellEd && !first) && (vmOpen || first);
+    if (!drew && !isMini && activeTab === "select" && localVarsZero() !== zeroBefore) selRedraw();
     if (unusedState === "result") unusedRender();
     if (edRebase) edOnVarTable(msg);
     runAfterTable();
@@ -13450,7 +13456,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!baseline) return;
     requestManagerUsage(why === "work" ? "work" : "quiet");
     if (find) readSelFind(why === "work" || why === "reentry" || selFindDeferred || selFindStale || selFindFor !== baseKey());
-    if (why === "work" || why === "reentry" || why === "expand" || mcDeferred || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
+    if (why === "work" || why === "reentry" || why === "expand" || mcDeferred || mcStale || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
   }
   function readSelFind(force = true, user = false) {
     if (!baseline || isMini || activeTab !== "select") return;
@@ -13494,7 +13500,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       } else if (selFindStale || selFindFor !== baseKey() && !outHere) readSelFind(true);
       else selFindDeferred = false;
     }
-    if (mcDeferred && (mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
+    if (mcDeferred && (mcStale || mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
   }
   function selCard(opts) {
     var _a3, _b;
@@ -13547,6 +13553,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mcInFlight = false;
   var mcSendBase = "";
   var mcDeferred = false;
+  var mcStale = false;
+  var mcPending = () => mcInFlight || mcStale && mcDeferred;
   var mcDeferUserFor = null;
   var mcFailedFor = null;
   var mcSendSig = "";
@@ -13594,11 +13602,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (mcDeferUserFor === baseKey()) user = true;
     if (!user && bigUnread()) return;
     if (bindLinking || opBusy() || wizardRunning) {
+      const was = mcDeferred;
       mcDeferred = true;
       if (user) mcDeferUserFor = baseKey();
+      if (mcStale && !was) selRedraw();
       return;
     }
     mcDeferred = false;
+    mcStale = false;
     mcDeferUserFor = null;
     mcInFlight = true;
     mcSendBase = baseKey();
@@ -13726,6 +13737,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       tsText((c) => subs.push(...c));
       put(selCard({ title: t("mkc.readFailed"), subs, actions: [rd] }));
       selTodo.mcDone = true;
+      return;
+    }
+    if (mcStale && mcDeferred) {
+      put(selCard({ title, subs: [t("v4.reading")] }));
       return;
     }
     const resending = mcResync();
@@ -13911,10 +13926,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         const base = baseKey();
         const split = mcFor === base ? mcLibSplit() : null;
         const makeShown = mcFailedFor === base ? !split || split.left.length > 0 : !!split && split.left.length > 0;
-        if (!makeShown && split && !mcInFlight) selTodo.mcDone = true;
+        if (!makeShown && split && !mcPending()) selTodo.mcDone = true;
         if (mcFailedFor === base && !mcInFlight) selTodo.mcDone = true;
         const subs = [];
-        if (split && split.L > 0 && !mcExtracting()) subs.push(t("v4.libSame", { k: split.L }));
+        if (split && split.L > 0 && !(mcExtracting() || mcStale && mcDeferred)) subs.push(t("v4.libSame", { k: split.L }));
         if (!findFailedHere()) tsOnlyExtra(subs);
         put(selCard({ title: t("v4.libOnly"), subs }));
         if (makeShown) renderMakeCard(put, { n: split ? split.n : null });
@@ -13991,9 +14006,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     (target != null ? target : selFallbackFocus(key === "unbind")).focus({ preventScroll: true });
   }
   function mcKick() {
-    if (!baseline || mcInFlight || mcFor === baseKey() || mcFailedFor === baseKey() || bigUnread() && mcDeferUserFor !== baseKey()) return;
+    if (!baseline || mcInFlight || mcFor === baseKey() && !mcStale || mcFailedFor === baseKey() || bigUnread() && mcDeferUserFor !== baseKey()) return;
     queueMicrotask(() => {
-      if (!mcInFlight && mcFor !== baseKey()) {
+      if (!mcInFlight && (mcFor !== baseKey() || mcStale)) {
         mcRead();
         if (mcInFlight) renderSelHome();
       }

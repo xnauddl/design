@@ -3774,7 +3774,8 @@ type ReadWhy = 'enter' | 'work' | 'reentry' | 'expand';
 function readScreen(why: ReadWhy): void {
   // 작업 직후 — 카드 1 찾기 결과가 작업 전 것이라고 기억(ia-v4 §4.1 B.64 · R2-2). 실제로 찾기를 보낼 때 지운다.
   // 최소화 중 · 다른 탭 · 다른 작업 때문에 미뤄도 같은 규칙 — 다음 선택 탭 읽기가 기억대로 다시 찾는다.
-  if (why === 'work') selFindStale = true;
+  // 만들기 카드도 같은 규칙(B.16 ② — §4.1 "작업 뒤 다시 추출"). 실제로 EXTRACT를 보낼 때 지운다.
+  if (why === 'work') { selFindStale = true; mcStale = true; }
   if (isMini) return; // 최소화 상태에서는 다시 읽지 않는다
   if (activeTab !== 'settings' || why === 'work') requestPrereq();
   if (activeTab === 'variables') {
@@ -5013,6 +5014,7 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   const sig = JSON.stringify([msg.collections, msg.vars]);
   const edRebase = !!ed?.saving?.awaitingTable;
   const first = !vmTableKnown;
+  const zeroBefore = localVarsZero(); // 표를 받기 전의 로컬 변수 0개 여부(B.16 ② — 아래 첫 화면 다시 그리기)
   vmTableKnown = true;
   if (sig === vmTableSig && !first) {
     if (edRebase) edOnVarTable(msg); // 고치기 저장 뒤 첫 표는 직전과 같아도 팝업 base를 새로 잡는다(§4.4 고치기)
@@ -5023,6 +5025,9 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   vmVars = msg.vars;
   if (cellEd && !first) cellRedrawPending = true; // 칸 편집 창이 열린 동안은 미루고 닫힐 때 그린다(§4.6 V-F1)
   else if (vmOpen || first) renderVarScreen();
+  // 로컬 변수 0개 여부가 바뀌면 선택 탭 화면을 다시 그린다 — 그 안의 mcKick이 기억대로 추출(ia-v4 §4.1 "작업 뒤 다시 추출" R4-1, B.16 ②).
+  const drew = !(cellEd && !first) && (vmOpen || first);
+  if (!drew && !isMini && activeTab === 'select' && localVarsZero() !== zeroBefore) selRedraw();
   if (unusedState === 'result') unusedRender(); // 안 쓰는 변수 팝업 — 새 표로 다시(낡은 줄 빼기, docs/unused-vars.md §3)
   if (edRebase) edOnVarTable(msg); // 목록을 새 표로 그린 뒤(이름 검사 · 후보도 새 표로)
   runAfterTable(); // 새 변수 · 복제 · 삭제 뒤 포커스 · 상세(§4.9)
@@ -8362,7 +8367,7 @@ function readSelData(why: ReadWhy, find = true): void {
   requestManagerUsage(why === 'work' ? 'work' : 'quiet');
   if (find) readSelFind(why === 'work' || why === 'reentry' || selFindDeferred || selFindStale || selFindFor !== baseKey());
   // 만들기 카드(§4.1 "읽기") — 카드 1 찾기와 같은 때. 추출 · 미리보기가 실패한 카드 자리면 들어올 때마다 다시(F-D4).
-  if (why === 'work' || why === 'reentry' || why === 'expand' || mcDeferred || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
+  if (why === 'work' || why === 'reentry' || why === 'expand' || mcDeferred || mcStale || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
 }
 /** 카드 1 자동 찾기 — 조용한 읽기, 300개 규칙, 쓰기 중이면 미룬다, 한 번에 하나(§2.6 · §7). */
 function readSelFind(force = true, user = false): void {
@@ -8408,8 +8413,8 @@ function flushDeferredUserRead(): void {
     else if (selFindStale || (selFindFor !== baseKey() && !outHere)) readSelFind(true);
     else selFindDeferred = false;
   }
-  // 만들기 카드: 기준 바뀜 또는 추출 · 미리보기 실패(F-D4 재시도) → 보냄. 그 밖에는 미룸을 지우지 않는다(작업 뒤 재추출은 B.16 ②).
-  if (mcDeferred && (mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
+  // 만들기 카드: 기억(B.16 ② 작업 뒤 다시 추출) · 기준 바뀜 · 추출 · 미리보기 실패(F-D4 재시도) → 보냄. 그 밖에는 미룸을 지우지 않는다.
+  if (mcDeferred && (mcStale || mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
 }
 
 /** 카드 한 장. */
@@ -8470,6 +8475,11 @@ let mcInFlight = false;
 let mcSendBase = '';
 /** 쓰기 중이라 미룬 카드 읽기(§7). */
 let mcDeferred = false;
+/** 작업 직후 다시 읽기 뒤 만들기 카드 추출을 아직 보내지 못함(ia-v4 §4.1 "작업 뒤 다시 추출" — B.16 ②, 카드 1 `selFindStale`과 같은 규칙).
+ *  `readScreen('work')`에서 세우고 `mcRead`가 EXTRACT를 실제로 보낼 때 지운다. */
+let mcStale = false;
+/** 만들기 카드 읽는 중 — 추출 · 미리보기가 나가 있음, 또는 기억이 있는 추출이 다른 작업 때문에 미뤄짐(B.16 ②). */
+const mcPending = (): boolean => mcInFlight || (mcStale && mcDeferred);
 /** 미룬 카드 읽기가 사용자가 누른 읽기였던 기준 — 큰 선택(300개 넘음)에서 [읽기]가 찾기(APPLY)와 함께 나가 미뤄져도
  *  찾기가 끝난 뒤 사용자 읽기로 다시 보낸다(자동 읽기 규칙에 막혀 "선택을 읽는 중…"에 멈추지 않게). 보내면 지운다. */
 let mcDeferUserFor: string | null = null;
@@ -8509,8 +8519,16 @@ function mcRead(user = false): void {
   if (!baseline || isMini || activeTab !== 'select' || !mcNeed()) return;
   if (mcDeferUserFor === baseKey()) user = true;
   if (!user && bigUnread()) return;
-  if (bindLinking || opBusy() || wizardRunning) { mcDeferred = true; if (user) mcDeferUserFor = baseKey(); return; }
+  if (bindLinking || opBusy() || wizardRunning) {
+    const was = mcDeferred;
+    mcDeferred = true;
+    if (user) mcDeferUserFor = baseKey();
+    // 기억이 있는 미룸은 읽는 중 모습(B.16 ②) — 미룸이 막 생길 때만 그린다(첫 화면 그리기 → mcKick → mcRead 되풀이를 막음).
+    if (mcStale && !was) selRedraw();
+    return;
+  }
   mcDeferred = false;
+  mcStale = false;
   mcDeferUserFor = null;
   mcInFlight = true;
   mcSendBase = baseKey();
@@ -8640,6 +8658,8 @@ function renderMakeCard(put: (el: HTMLElement) => void, lib?: { n: number | null
     return;
   }
   // 보여 줄 집합이 마지막으로 미리보기한 집합과 다르면 다시 보낸다(§4.1 상태 5 "미리보기 · 만들기 토큰") — 그동안 읽는 중.
+  // 기억이 있는 추출이 미뤄진 동안은 읽는 중 — 예전 추출로 미리보기를 다시 보내지 않게 mcResync보다 먼저(B.16 ②).
+  if (mcStale && mcDeferred) { put(selCard({ title, subs: [t('v4.reading')] })); return; }
   const resending = mcResync();
   const ready = mcFor === base && mcPrevFor === base && !resending;
   // 결과 전 · 같은 기준을 조용히 다시 읽는 동안 제목 + "선택을 읽는 중…"만.
@@ -8795,10 +8815,10 @@ function renderSelHome(): void {
       const split = mcFor === base ? mcLibSplit() : null; // 이 기준의 추출 결과가 오기 전에는 판정하지 않는다
       const makeShown = mcFailedFor === base ? !split || split.left.length > 0 : !!split && split.left.length > 0;
       // 만들기 카드가 없으면(남은 값 0) 추출 · 미리보기는 끝난 것이다 — 미리보기를 보내지 않음(§4.1b "주 버튼을 정하는 때").
-      if (!makeShown && split && !mcInFlight) selTodo.mcDone = true;
+      if (!makeShown && split && !mcPending()) selTodo.mcDone = true;
       if (mcFailedFor === base && !mcInFlight) selTodo.mcDone = true;
       const subs: (string | Node)[] = [];
-      if (split && split.L > 0 && !mcExtracting()) subs.push(t('v4.libSame', { k: split.L }));
+      if (split && split.L > 0 && !(mcExtracting() || (mcStale && mcDeferred))) subs.push(t('v4.libSame', { k: split.L }));
       // 텍스트 스타일 줄 — 찾기만 실패하면 뺀다(상태 5 "실패" ③).
       if (!findFailedHere()) tsOnlyExtra(subs);
       put(selCard({ title: t('v4.libOnly'), subs }));
@@ -8874,8 +8894,9 @@ function finishSelFocus(key: string | null, slot = -1): void {
 }
 /** 로컬 변수 0개인데 이 기준의 카드 읽기가 없으면 시작한다(쓰는 변수 결과를 기다리지 않는다 — §4.1 "읽기"). */
 function mcKick(): void {
-  if (!baseline || mcInFlight || mcFor === baseKey() || mcFailedFor === baseKey() || (bigUnread() && mcDeferUserFor !== baseKey())) return;
-  queueMicrotask(() => { if (!mcInFlight && mcFor !== baseKey()) { mcRead(); if (mcInFlight) renderSelHome(); } });
+  // 기억(B.16 ②)이 있으면 추출 결과가 지금 기준의 것이어도 다시 읽는다 — 두 조건 모두.
+  if (!baseline || mcInFlight || (mcFor === baseKey() && !mcStale) || mcFailedFor === baseKey() || (bigUnread() && mcDeferUserFor !== baseKey())) return;
+  queueMicrotask(() => { if (!mcInFlight && (mcFor !== baseKey() || mcStale)) { mcRead(); if (mcInFlight) renderSelHome(); } });
 }
 /** 텍스트 스타일만 연결하기(§4.1) — 상태 5 안내 카드 안에 "Text Style {t}곳", [{t}곳 연결]은 할 일 줄 첫 칸(§4.1b S3-D2). */
 function tsOnlyExtra(subs: (string | Node)[]): void {
