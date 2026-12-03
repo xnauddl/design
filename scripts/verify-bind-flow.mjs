@@ -997,6 +997,11 @@ const reenter = (p) => p.evaluate(() => {
   check('10 ⚙ → 설정 화면 · 세그먼트 둘 다 고르지 않음', (await visible(p, '#tab-settings')) && (await p.$$eval('#tabBar .tab-btn', (e) => e.every((x) => x.getAttribute('aria-selected') === 'false'))));
   await p.keyboard.press('Escape');
   check('10 Esc → 설정을 연 탭으로', (await visible(p, '#selHome')) && (await p.$eval('.tab-btn.active', (e) => e.id)) === 'tabbtn-select');
+  check('10 DK-D13 설정 화면에 ← 없음(#btnSettingsBack 없음) · [설정] aria-pressed 꺼짐', (await p.$('#btnSettingsBack')) === null && (await p.getAttribute('#btnSettings', 'aria-pressed')) === 'false');
+  await p.click('#btnSettings');
+  const pressedOn = await p.getAttribute('#btnSettings', 'aria-pressed');
+  await p.click('#btnSettings');
+  check('10 DK-D13 [설정] 켜기 → aria-pressed true · 다시 누름 → 연 탭(선택)으로 · 포커스 [설정]', pressedOn === 'true' && (await visible(p, '#selHome')) && (await p.evaluate(() => document.activeElement?.id)) === 'btnSettings');
   await p.close();
 }
 {
@@ -1091,7 +1096,7 @@ const reenter = (p) => p.evaluate(() => {
   check('10 포커스 이동은 상태 줄 메시지를 지우지 않음', await toastActShown(p));
   await p.click('#toastHost .ds-toast__action');
   check('10 [라이선스 →] → 설정 › 키 입력칸 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
-  await p.click('#btnSettingsBack'); // 키 칸(글자 칸)에서는 Esc가 그 칸 몫
+  await p.click('#btnSettings'); // DK-D13 — 설정 중 [설정] 다시 누름 = 연 탭으로(키 칸에서는 Esc가 그 칸 몫)
   await p.click('#btnToolLicense');
   check('10 잠금 안내 [라이선스 →] → 설정 › 키 입력칸 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
   // 24×24
@@ -6028,7 +6033,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 다시 들어오면 입력 값 그대로(T-P6)', !(await p.$eval('#incStatus', (e) => e.checked)) && (await p.$$eval('#paletteList .pal-row', (e) => e.length)) === 2);
   // ⚙ 설정 → ← 도구 탭 팔레트
   await p.click('#btnSettings');
-  await p.click('#btnSettingsBack');
+  await p.click('#btnSettings'); // DK-D13 — 다시 누르면 연 탭으로
   await p.waitForTimeout(20);
   check('S-6b ⚙ → ← 도구 탭 팔레트 화면으로', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await visible(p, '#toolPalette')));
   const badPal = await nestedCards(p);
@@ -6195,7 +6200,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.waitForTimeout(20);
   check('S-6c1 [라이선스 →] → ⚙ 설정 · #licenseKey 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
   check('S-6c1 ⚙ 설정에 격자 입력(#grid) 없음', (await p.$('#grid')) === null);
-  await p.click('#btnSettingsBack');
+  await p.click('#btnSettings'); // DK-D13
   await p.waitForTimeout(20);
   check('S-6c1 ⚙ ← → 도구 탭 텍스트 스타일 잠금 안내', (await visible(p, '#toolLock')) && (await p.textContent('#toolTitle')) === '텍스트 스타일');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });

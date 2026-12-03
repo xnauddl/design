@@ -1538,7 +1538,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
     <!-- ⚙ 설정 — 탭 밖 화면(IA v4 §2.1). -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정" aria-pressed="false"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></button>
     <!-- 코드로 내보내기(DK-D12 — Figma Icon/external) — 변수 탭 ⋯ 메뉴와 같은 팝업. -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="코드로 내보내기" data-i18n-aria-label="ui.export" aria-label="코드로 내보내기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -1752,7 +1752,7 @@ button.ds-tag { border: 0; cursor: pointer; }
 
   <section class="tab-section" id="tab-settings" role="region" data-i18n-aria-label="tab.settings" aria-label="설정" tabindex="-1">
     <div class="sub-head">
-      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnSettingsBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+      <!-- ← 없음(DK-D13 — 설정은 탭 밖 화면이라 앞 화면이 없다. 나가기 = 탭 · Esc · [설정] 다시 누름) -->
       <b class="sub-title" data-i18n="tab.settings">설정</b>
     </div>
     <!-- #19: 기준 크기·맥락 깊이·허용오차는 여기서만. 만들기/적용 단계에는 노출하지 않는다. -->
@@ -8828,6 +8828,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       btn.tabIndex = on || name === "settings" && tb === "select" ? 0 : -1;
     }
     $("tab-settings").classList.toggle("active", name === "settings");
+    $("btnSettings").setAttribute("aria-pressed", String(name === "settings"));
     syncManagerVisibility(false);
     syncStickyOffsets();
     if (changed) {
@@ -8972,12 +8973,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     showSelSub(sub, el2);
   });
   $("btnSettings").addEventListener("click", () => {
-    showTab("settings");
-    $("btnSettingsBack").focus();
-  });
-  $("btnSettingsBack").addEventListener("click", () => {
-    showTab(settingsReturn);
-    $("btnSettings").focus();
+    showTab(activeTab === "settings" ? settingsReturn : "settings");
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || menuEl || modalEl || e.defaultPrevented) return;

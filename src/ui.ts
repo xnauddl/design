@@ -3879,6 +3879,7 @@ function showTab(name: TabName): void {
     btn.tabIndex = on || (name === 'settings' && tb === 'select') ? 0 : -1;
   }
   $('tab-settings').classList.toggle('active', name === 'settings');
+  $('btnSettings').setAttribute('aria-pressed', String(name === 'settings')); // DK-D13 — [설정]은 켜고 끄는 단추
   syncManagerVisibility(false);
   syncStickyOffsets();
   if (changed) {
@@ -4018,8 +4019,8 @@ document.addEventListener('click', (e) => {
   showTab('select');
   showSelSub(sub, el);
 });
-$('btnSettings').addEventListener('click', () => { showTab('settings'); $('btnSettingsBack').focus(); });
-$('btnSettingsBack').addEventListener('click', () => { showTab(settingsReturn); $('btnSettings').focus(); });
+// [설정] — 누르면 설정, 설정 중에 다시 누르면 연 탭으로(DK-D13 — 설정 화면에 ← 없음). 포커스는 단추에 그대로.
+$('btnSettings').addEventListener('click', () => { showTab(activeTab === 'settings' ? settingsReturn : 'settings'); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || menuEl || modalEl || e.defaultPrevented) return;
   // 글자를 넣는 칸에서만 Esc가 그 칸 몫(ia-v4 §4.11a ⑥ · T-D7) — 체크박스 · 라디오 · 색 피커 · 닫힌 고르개에서는 돌아간다.

@@ -552,7 +552,7 @@
 
 - 색 줄 점(`.mk-row .sw` 14 · 원)은 그대로. 다크 바탕에서 짙은 색 점이 묻히지 않게 테두리 `swatch-outline`(흰 15% — design-system §4.1)이 그대로 둘러진다.
 - 이 표 밖의 화면(연결 · 만들기 · 이름 정리 · 변수 탭 · 도구 · 설정 · 팝업)은 **토큰만** 바뀐다. Figma 프레임과 배치가 다른 곳(브랜드 팔레트 견본 칸 모양 · 만들기 화면 Global/Semantic 탭 크기 · 줄 칩 모양)은 이번 범위 밖 — 다음 PR 후보로 ROADMAP에 적는다(B.66).
-- **탭 줄(머리)** — design-system §4 DK-D5 · DK-D12(Figma `Plugin/Tabs` 179:1087 치수 · 오른쪽 아이콘 넷 [창 크기] [설정] [내보내기 — 새] [최소화]). §2.1 · §4.1b S3-D20의 탭 줄 모양은 DK-D12가 앞선다. **변수 탭 머리 줄 [⋯](§4.6 "⋯ 메뉴" · S-4 SC-D60 — 항목 "코드로 내보내기…" 하나)는 없앤다** — 내보내기는 탭 줄 [내보내기]로만 연다(2026-12-02 사용자 결정). 이 문서에서 변수 탭 ⋯ 메뉴 · `#btnVarMore`를 말하는 곳은 DK-UI 전 코드다. Figma 창 제목 줄("Design System Linker" · 닫기)은 Figma가 그리는 줄이라 플러그인이 바꾸지 않는다.
+- **탭 줄(머리)** — design-system §4 DK-D5 · DK-D12(Figma `Plugin/Tabs` 179:1087 치수 · 오른쪽 아이콘 넷 [창 크기] [설정] [내보내기 — 새] [최소화]). §2.1 · §4.1b S3-D20의 탭 줄 모양은 DK-D12가 앞선다. **설정 화면 머리의 ←는 없앤다**(design-system DK-D13 — 나가기는 탭 · Esc · [설정] 다시 누름. §2.1 · §4.10에서 설정의 ←를 말하는 곳은 DK-UI 전 코드). **변수 탭 머리 줄 [⋯](§4.6 "⋯ 메뉴" · S-4 SC-D60 — 항목 "코드로 내보내기…" 하나)는 없앤다** — 내보내기는 탭 줄 [내보내기]로만 연다(2026-12-02 사용자 결정). 이 문서에서 변수 탭 ⋯ 메뉴 · `#btnVarMore`를 말하는 곳은 DK-UI 전 코드다. Figma 창 제목 줄("Design System Linker" · 닫기)은 Figma가 그리는 줄이라 플러그인이 바꾸지 않는다.
 - 도구 › 다크 모드 비교 표의 Light / Dark 기둥 색 · 연결 트리 "N" 배지 · 최소화 숫자 원은 design-system §4 DK-D10 · DK-D11이 토큰으로 정한다(화면 배치는 그대로).
 
 ## 3. 구조
@@ -4387,6 +4387,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   - 알림 띠 `rgb(248, 242, 233)` → `rgb(61, 50, 32)`: 4668 근처
 - [x] 탭 줄(DK-D12): `.tabs` 47 · 탭 단추 30 · 13px · 오른쪽 아이콘 넷 24 · `sliders-horizontal` 아이콘(`scripts/gen-icons.mjs`) · 새 단추 `#btnHeadExport`(i18n 키 `ui.export` "코드로 내보내기") → `openExportPopup` · verify: 965 근처 띠 높이 `r.h <= 44` → 47 · 5651 근처 `tb.h === 44` → 47 · 1120 근처 탭 줄 차례 `['btnUiSize','btnSettings','btnHeadExport','btnMinimize']` · 1105 근처 24×24 목록에 `btnHeadExport`(`btnVarMore` 빼고)
 - [x] 변수 탭 [⋯] 없앰(DK-D12): `#btnVarMore` · `openMoreMenu` · i18n `list.moreTip` · `list.menuExport` 지움 · verify `btnVarMore`를 쓰는 곳(332 · 338 · 907 · 2621 · 2906 · 2916 · 3107–3127 · 4752 근처) — 내보내기 여는 곳은 `#btnHeadExport`로, 머리 줄 차례 · 포커스 순서 검사는 검색 → [안 쓰는 변수 찾기]로
+- [x] 설정 화면 ← 없앰(DK-D13 — 2026-12-03 실기): `#btnSettingsBack` 지움 · [설정] `aria-pressed` 켜고 끄기 · verify 1094 · 6031 · 6198 근처 ← 누름 → [설정] 다시 누름 · 블록 10 검사 둘 더함
 - [x] ROADMAP: 다음 PR 후보 "DK-UI 2 — Figma 배치 맞춤(브랜드 팔레트 견본 칸 · 만들기 화면 Global/Semantic 탭 크기 · 줄 칩 모양)"
 - [x] 스크린샷(`docs/qa/dk-ui/` — 선택 탭 첫 화면 · 변수 탭 · 탭 줄 Figma 대조 · 정밀 시안): 선택 탭 첫 화면(Figma 174:8452와 나란히) · 만들기 화면 · 도구 › 브랜드 팔레트 · 도구 › 다크 모드 비교 · 변수 탭(색 고르개 포함)
 - [ ] 실기: Figma 다크 · 라이트 UI 테마 둘 다에서 플러그인이 다크로 보임 · 한글 글꼴 Pretendard · 주 버튼 파랑 · 다크 비교 Light / Dark 기둥 구분

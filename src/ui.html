@@ -876,7 +876,7 @@
     <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><i data-ds-icon="maximize-2"></i></button>
     <!-- ⚙ 설정 — 탭 밖 화면(IA v4 §2.1). -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정"><i data-ds-icon="sliders-horizontal"></i></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정" aria-pressed="false"><i data-ds-icon="sliders-horizontal"></i></button>
     <!-- 코드로 내보내기(DK-D12 — Figma Icon/external) — 변수 탭 ⋯ 메뉴와 같은 팝업. -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="코드로 내보내기" data-i18n-aria-label="ui.export" aria-label="코드로 내보내기"><i data-ds-icon="external-link"></i></button>
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><i data-ds-icon="minus"></i></button>
@@ -1090,7 +1090,7 @@
 
   <section class="tab-section" id="tab-settings" role="region" data-i18n-aria-label="tab.settings" aria-label="설정" tabindex="-1">
     <div class="sub-head">
-      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnSettingsBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="arrow-left"></i></button>
+      <!-- ← 없음(DK-D13 — 설정은 탭 밖 화면이라 앞 화면이 없다. 나가기 = 탭 · Esc · [설정] 다시 누름) -->
       <b class="sub-title" data-i18n="tab.settings">설정</b>
     </div>
     <!-- #19: 기준 크기·맥락 깊이·허용오차는 여기서만. 만들기/적용 단계에는 노출하지 않는다. -->
