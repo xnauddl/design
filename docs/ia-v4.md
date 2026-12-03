@@ -2765,7 +2765,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - **플러그인 — `noVars`(T-D17):** `createSemanticTextStyles(specs, opts?: { noVars?: boolean })`. `noVars`면:
   - 변수를 만들지 않는다 — 역할 변수 이름 바꾸기(0단계 `renameTextRoleVars`) · 토큰 요청(`pushAlias`) · 앵커 별칭 만들기 · `createTokens` · `placeTextRoleVars`를 모두 건너뛴다.
   - 변수를 붙이지 않는다 — 글자 크기 · 줄 높이 · 자간 · 글꼴 변수 연결과 그 알림(`missVar` · `noteLhPct` · `noteLsPct`)이 없다. `bound`는 0.
-  - 변수를 떼지 않는다 — 이름이 같은 기존 스타일을 갱신할 때 **변수가 붙은 칸에는 값을 쓰지 않는다**(값을 쓰면 연결이 풀린다 — 지금 함수 주석 "나중에 대입하면 바인딩이 풀린다"). 글꼴 쪽 변수(`fontFamily` · `fontStyle` · `fontWeight`) 가운데 하나라도 붙어 있으면 `fontName`도 쓰지 않는다. 도구에서 이 길로 오는 줄은 "있음"(이름 · 값이 같음)뿐이라 바뀌는 값이 없다.
+  - 변수를 떼지 않는다 — 이름이 같은 기존 스타일을 갱신할 때 **변수가 붙은 칸에는 값을 쓰지 않는다**(값을 쓰면 연결이 풀린다 — 지금 함수 주석 "나중에 대입하면 바인딩이 풀린다"). 글꼴 쪽 변수(`fontFamily` · `fontStyle` · `fontWeight`) 가운데 하나라도 붙어 있으면 `fontName`도 쓰지 않는다. 기본 모습에서 이 길로 오는 줄은 "있음"(이름 · 값이 같음)뿐이라 바뀌는 값이 없다(TS-S 읽은 모습에서는 새 후보 · `boundStyleId` 앵커 줄도 `noVars`로 온다 — 위 규칙(변수가 붙은 칸에는 값을 쓰지 않음 · 앵커는 이름만)은 그대로 맞다).
   - 스타일 만들기 · 이름 · 값 쓰기 · 글꼴 불러오기 · 소수 크기 건너뜀 · 오류 한 줄 건너뜀은 그대로.
   - `code.ts` `CREATE_TEXT_STYLES`는 `msg.noVars`를 넘긴다. 만들기 화면 실행은 보내지 않아 지금 동작 그대로다. `src/shared/messages.ts`: `CREATE_TEXT_STYLES`에 `noVars?: boolean`, 새 `READ_TEXT_STYLES{reqId?}` · `TEXT_STYLES_EXISTING{reqId?, existing}`.
 
@@ -2855,7 +2855,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 
 - **T-D24 A안 — 기본은 6줄, [읽기]를 누르면 선택 글자 후보**(2026-12-03 사용자 결정). 화면에 들어오면 선택이 있든 없든 ③-b의 기본 단계 6줄(`DEFAULT_TYPE_RAMP` — 빈 파일용 뼈대 · `READ_TEXT_STYLES` · 체크를 껐으면 `noVars` — 정의만, 캔버스 연결 없음)이다. 사용자가 [읽기]를 누르면 그때의 **목록 기준**(§2.5 — 선택 탭 만들기 화면이 읽는 것과 같은 레이어. 플러그인이 만든 선택은 기준을 바꾸지 않는다)의 글자 후보로 목록이 바뀐다. Q2-1("선택 없이 기본 단계만")을 바꾼다.
 - **T-D25 선택 변경만으로는 목록이 바뀌지 않는다** — 선택 직후 자동으로 읽지 않는다(300개 규칙 · `AUTO_SCAN_DELAY` 자동 읽기 없음). 읽은 목록은 캔버스 선택이 바뀌거나 풀려도 그대로이고, 다시 읽으려면 [읽기]를 다시 누른다. 읽은 목록은 조용한 다시 읽기(창에 다시 들어옴 · 작업 직후 · 펼칠 때 · 탭 · 설정에서 돌아옴 · 유료가 됨)로도 다시 읽지 않는다.
-- **T-D26 [읽기] 뒤에는 「만들고 바로 연결」** — 선택 탭 › 만들기 › Text Style 탭과 결과가 같다: 같은 후보 읽기(`SCAN_TEXT_STYLES{make: true}` — 원격 스타일과 같은 묶음은 뺌 · 소수 크기는 흐린 줄) · 같은 겹침 판정 · 스타일을 만들고 **읽은 레이어**의 글자에 바로 붙인다(`CREATE_TEXT_STYLES{applyTo: 읽을 때의 기준 nodeIds}` — 같은 ⌘Z 한 번). 만들기 화면의 "바로 레이어에 연결" 끄기에 해당하는 것은 없다(늘 연결).
+- **T-D26 [읽기] 뒤에는 「만들고 바로 연결」** — 선택 탭 › 만들기 › Text Style 탭과 결과가 같다: 같은 후보 읽기(`SCAN_TEXT_STYLES{make: true}` — 원격 스타일과 같은 묶음은 뺌 · 소수 크기는 흐린 줄) · 같은 겹침 판정 · 스타일을 만들고 **읽은 레이어**의 글자에 바로 붙인다(`CREATE_TEXT_STYLES{applyTo: 읽을 때의 기준 nodeIds}` — 같은 ⌘Z 한 번). 만들기 화면의 "바로 레이어에 연결" 끄기에 해당하는 것은 없다(늘 연결). **글자 변수:** 체크 "글자 변수도 만들어 연결하기"를 끄면(기본) 만들기 화면에서 Global Typography 줄을 끈 채 Text Style만 켠 실행(결정 B — B.61 · `noVars`)과 같은 결과다(스타일 값만 · 변수 없음). 체크를 켜면 스타일 함수가 글자 크기(px 정수면 줄 높이 · 자간도) 변수를 만들어 연결한다(`createSemanticTextStyles` · `pushAlias`) — 만들기 화면에서 Typography를 켠 실행(앞 `create` 단계가 Global 글자 토큰을 만듦)과 만드는 길이 달라, 생기는 변수가 같다고 보장하지 않는다. 켠 줄의 처음 값도 다르다(도구는 모두 켬 · 만들기 화면은 Global 동기화 — 아래 ②).
 - **T-D27 입구는 둘 다 둔다** — 선택 탭 › 만들기 › Text Style 탭은 그대로(옮기거나 없애지 않는다). 입구만 다르고 [읽기] 뒤 결과는 같다. B안(안내만) · C안(6줄 없앰) · 선택 시 자동 읽기는 하지 않는다.
 - **T-D28 버튼은 [읽기] 하나 · 「기본 단계로」 기능은 없다**(2026-12-03 사용자 결정 — 대략 시안을 보고). 읽기 전 · 읽은 뒤 모두 같은 버튼 [읽기](`btnTsRead` · `list.read`)이고, 읽은 뒤 누르면 지금 기준으로 다시 읽는다. 기본 6줄로 돌아가는 길은 **새로 들어옴**(아래 ①)뿐이다.
 - 아래 기본값(◇)은 2026-12-03 대략 시안의 것이다 — 정밀 시안 확인 때 확정한다: ◇1 버튼 글 "텍스트 스타일 {k}개 만들고 연결하기" · ◇2 읽기 줄의 자리 · 글 · ◇3 읽은 뒤 글꼴 칸 숨김 · ◇4 목록 줄 설명 `tools.textStylesSub` 새 글.
@@ -2873,7 +2873,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 | 실행 | [텍스트 스타일 {k}개 만들기] → `CREATE_TEXT_STYLES{styles, noVars?}` | ◇1 [텍스트 스타일 {k}개 만들고 연결하기](새 키 `tools.tsMakeLink`) → `CREATE_TEXT_STYLES{styles, applyTo: 읽은 nodeIds, noVars?}` |
 
 - 두 모습의 줄 상태는 따로 든다 — 기본 6줄의 고친 이름 · 스위치(`tsRows`)는 [읽기]로 지우지 않는다(새로 들어옴은 ③-b 규칙대로 줄을 새로 짓는다 — 지금 그대로). 읽은 목록의 고친 이름 · 스위치는 `tsSig` 열쇠로 든다(만들기 화면 `mkTsNames` · `mkTsUser`와 같은 규칙이지만 상태는 따로 — 두 입구가 서로의 고친 이름을 바꾸지 않는다): 다시 누른 [읽기]의 새 후보에 없는 sig의 스위치는 지우고, 새 sig는 켠다. 고친 이름은 플러그인이 열려 있는 동안 기억한다.
-- **새로 들어옴**(T-D28 · ③-b T-P11 — 도구 목록에서 줄을 누름 · 다른 화면을 기억한 채 [보기]로 옴)이면 기본 모습으로 돌아간다(읽은 목록은 버림). 그 밖(탭 · 설정에서 돌아옴 · 창에 다시 들어옴 · 펼칠 때 · 작업 직후 · 유료가 됨)은 모습 그대로다 — 읽은 모습이면 아무것도 보내지 않는다(T-D25).
+- **새로 들어옴**(T-D28 · ③-b T-P11 — 도구 목록에서 줄을 누름 · 다른 화면을 기억한 채 [보기]로 옴)이면 기본 모습으로 돌아간다(읽은 후보 · 흐린 줄 · `existing` · 읽은 기준 · sig 스위치는 버리고, sig 열쇠의 고친 이름만 남는다 — 다음 [읽기]에서 같은 sig가 오면 그 이름). 그 밖(탭 · 설정에서 돌아옴 · 창에 다시 들어옴 · 펼칠 때 · 작업 직후 · 유료가 됨)은 모습 그대로다 — 읽은 모습이면 아무것도 보내지 않는다(T-D25).
 - 무료면 두 모습 모두 화면이 잠금 안내(S-6c1 ② 그대로 — 읽지 않는다). 잠금 안내 중에는 읽은 목록을 숨긴 채 두었다가 다시 유료가 되면 그대로 보인다.
 
 **② 와이어**
@@ -2902,20 +2902,21 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 
 **③ [읽기]**
 
-- **보내기:** 누를 때 목록 기준이 있으면(없으면 잠금 — 사유 Toast `status.noSelection`) `SCAN_TEXT_STYLES{nodeIds: baseline.ids, reqId, make: true}`를 **조용히**(OPS 밖 — 진행 테두리 · [보기] 없음, 만들기 화면 큰 선택 [읽기]와 같다 — T-D21) 보내고 보낸 기준(`baseKey()` · ids · 이름)을 reqId와 함께 기억한다. 사용자가 누른 읽기라 300개 규칙은 없다. 쓰기 중이면 버튼이 쓰기 대기 잠금(`WAIT_LINK_IDS`에 `btnTsRead` — 사유 `bind.waitOp`)이다. 작은 창 · 무료(잠금 안내)에서는 버튼이 보이지 않는다.
-- **읽는 중:** 트리 자리에 "선택을 읽는 중…"(`v4.reading`) — 기본 6줄 · 예전 읽은 목록은 숨긴다(다른 레이어의 줄에 새 결과를 섞지 않게). 실행 버튼 잠금(사유 `v4.reading`). [읽기]는 읽는 동안 잠금(같은 사유).
+- **보내기:** 누를 때 목록 기준이 있으면(없으면 잠금 — 사유 Toast `status.noSelection`) `SCAN_TEXT_STYLES{nodeIds: baseline.ids, reqId, make: true}`를 **조용히**(OPS 밖 — 진행 테두리 · [보기] 없음, 만들기 화면 큰 선택 [읽기]와 같다 — T-D21) 보내고 보낸 기준(`baseKey()` · ids · 이름)을 reqId와 함께 기억한다. 사용자가 누른 읽기라 300개 규칙은 없다. 쓰기 중이면 버튼이 쓰기 대기 잠금(`WAIT_LINK_IDS`에 `btnTsRead` — 사유는 지금 규칙대로 연결 중이면 `bind.waitLink`, 다른 쓰기 중이면 `bind.waitOp`)이다. 작은 창 · 무료(잠금 안내)에서는 버튼이 보이지 않는다.
+- **목록 기준이 바뀔 때:** 도구 탭 · 텍스트 스타일 화면이 보이면 `setBaseline`이 [읽기]의 잠금(목록 기준 없음 → `status.noSelection`)만 다시 본다(`renderTsScreen`). 줄 · 읽은 목록 · "{이름}에서 읽은 글자" · 안내 · 실행 버튼 글은 그대로다(T-D25 — 읽기를 보내지 않는다). 읽은 모습의 실행 버튼은 목록 기준이 없어도 잠그지 않는다(아래 ④).
+- **읽는 중:** 응답이 오기 전까지 안내 · 읽기 줄 글 · 글꼴 칸 · 체크는 누르기 전 모습 그대로이고, 트리 자리만 "선택을 읽는 중…"(`v4.reading` — 기본 모습의 첫 읽기 글 `#tsReading` "스타일을 읽는 중…"과 같은 요소에 글만 바꿔 쓴다)이다. 기본 6줄 · 예전 읽은 목록은 숨긴다(다른 레이어의 줄에 새 결과를 섞지 않게). 실행 버튼 잠금(사유 `v4.reading`). [읽기]는 읽는 동안 잠금(같은 사유).
 - **응답(`toolTakes`):**
   - `TEXT_STYLE_CANDIDATES{reqId}`(지금 번호): 후보 · 흐린 줄 · `existing`을 받아 읽은 모습으로 그린다(위 ① 스위치 · 이름 규칙). 응답이 오기 전에 목록 기준이 바뀌었어도 **보낸 기준의 결과로 그린다**(T-D25 — 읽은 레이어는 누를 때 정해진다). 이름 칸이 열려 있을 수 없다(읽는 동안 트리가 숨음).
   - 옛 번호의 응답은 삼킨다(지금 규칙). 읽는 동안 화면을 나가 새로 들어오면 읽던 번호를 버린다(늦게 온 응답 삼킴 — 기본 모습 그대로).
-  - 그 기준에서 [읽기]가 끝까지 읽었으면 `markReadFull(보낸 기준)`(R9-D1 — 기준 단위라 선택 탭 화면들도 이 기준을 읽은 기준으로 본다).
+  - 도구 [읽기]는 §2.6 R9-D1의 "읽은 기준"을 **만들지 않는다**(`markReadFull`을 부르지 않음) — 글자 후보(`SCAN_TEXT_STYLES`)만 읽으므로, 큰 선택이면 선택 탭 화면들(찾기 · 사용 수 · 추출)은 그대로 300개 규칙을 따른다.
   - 후보 0개 · 흐린 줄 0개: 트리 자리에 빈 자리(`.bind-empty` — 만들기 화면 빈 자리와 같은 모양, 카드 아님) 새 키 `tools.tsSelZero` "읽은 선택에 만들 글자가 없어요" + 둘째 줄 새 키 `tools.tsSelZeroHint` "다른 레이어를 고르고 [읽기]를 다시 누르거나, 도구 목록에서 다시 들어오면 기본 단계를 만들 수 있어요". 버튼 잠금 사유 `tools.tsSelZero`. 흐린 줄만 있으면 줄은 보이고 잠금 사유 `tools.tsSelZero`.
-  - `ERROR{reqId: 읽기}`: 읽기 전 모습으로 돌아가고(기본 6줄 · 예전 읽은 목록 그대로) error Toast 새 키 `tools.tsSelReadFail` "선택한 글자를 읽지 못했어요"(툴팁 원문 · 액션 [다시 시도] — 같은 기준 · 새 reqId). 실패 띠는 없다(목록이 그대로 있으므로).
-  - `PREMIUM_REQUIRED{reqId: 읽기}`: `showPaidReason()` · 읽기 전 모습으로.
+  - `ERROR{reqId: 읽기}`: 읽기 전 모습으로 돌아가고(③-b 기본 모습 그대로 — 첫 `READ_TEXT_STYLES`가 실패해 줄이 없었으면 그 실패 띠 `#tsFail`도 그대로 · 읽은 모습이었으면 예전 읽은 목록 그대로) error Toast 새 키 `tools.tsSelReadFail` "선택한 글자를 읽지 못했어요"(툴팁 원문 · 액션 [다시 시도](`common.retry`)). [다시 시도] = 쓰기 중이면 사유 Toast만(`writeLockReason()` — 지금 `tsRetry` · `darkRetry`와 같다), 아니면 [읽기]와 같은 보내기(조용히 · 읽는 중 모습 · 새 reqId · 보낸 기준 = **실패한 읽기의 기준**(ids · 이름) — 그 사이 목록 기준이 바뀌었어도). 도구 탭 · 이 화면 밖이거나 무료 · 작은 창이면 보내지 않는다.
+  - `PREMIUM_REQUIRED{reqId: 읽기}`: `showPaidReason()` · 읽기 전 모습으로(위 `ERROR`와 같은 뜻 — 실패 띠 포함).
 
 **④ 만들기 · 결과**
 
 - 누를 때 이름 칸이 열려 있으면 먼저 저장하고 잠금을 다시 본다(지금 그대로). 전제 잠금 사유 순서(읽은 모습): 읽는 중(`v4.reading`) → 만들 글자 없음(`tools.tsSelZero`) → 켠 줄 0(`tools.tsNeedOn`) → `make.tsDup` → `make.tsExists`. 쓰기 대기 잠금이 먼저 보인다(`applyLock` — 지금 그대로). 목록 기준이 바뀌거나 없어져도 잠그지 않는다(읽은 레이어에 연결 — T-D25).
-- `CREATE_TEXT_STYLES{styles: 켠 줄, applyTo: 읽을 때의 기준 nodeIds, noVars?: true}`(체크를 껐으면 `noVars: true` — 기본 모습과 같다). OPS 이름 `op.textStyles` "텍스트 스타일 만들기" · 도착 `goTs` 그대로. 만드는 동안 잠금(스위치 · 이름 · 체크 · 글꼴 · [읽기]).
+- `CREATE_TEXT_STYLES{styles: 켠 줄, applyTo: 읽을 때의 기준 nodeIds, noVars?: true}`(체크를 껐으면 `noVars: true` — 기본 모습과 같다). OPS 이름 `op.textStyles` "텍스트 스타일 만들기" · 도착 `goTool('ts')` 그대로(OPS `CREATE_TEXT_STYLES.go` — S-6c1의 `goTs` 표기와 같은 것). 만드는 동안 잠금(스위치 · 이름 · 체크 · 글꼴 · [읽기]).
 - `TEXT_STYLES_RESULT{reqId}`: Toast = `tools.tsDone`(+ `bound > 0`이면 `tools.tsDoneBound`) + `applied > 0`이면 `wizard.seq.textStylesLinked` " · 글자 {a}개에 연결"(만들기 화면 결과 줄과 같은 글) + `missing`이 있으면 `textStyle.missingN`이고 warning, 아니면 success. 툴팁 = `missing` → 빈 줄 → `notes`(지금 그대로). `mainsApplied`는 만들기 화면과 같이 `rememberMainsBound(mainsApplied, 읽을 때의 기준)`(§4.1 결정 B — 선택 탭 카드 1 ✓ 아래 메인 줄 — 기억의 기준이 지금 기준과 다르면 카드 1이 지운다).
 - 줄은 그대로(T-D11) — 읽은 모습은 작업 직후 다시 읽지 않는다(T-D25 — "있음" 태그는 [읽기]를 다시 눌러 갱신).
 - 플러그인: 바꾸지 않는다(`SCAN_TEXT_STYLES` · `CREATE_TEXT_STYLES{applyTo, noVars}`는 이미 있다 — `code.ts` 그대로). `messages.ts`도 그대로.
@@ -2929,13 +2930,13 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 **⑥ 글(i18n)**
 
 - 바꿈: ◇4 `tools.textStylesSub` "기본 단계나 선택한 글자를 텍스트 스타일로 만들어요"(도구 목록 줄 설명 · 잠금 안내 설명) · `tools.tsVarsTip` "켜면 글자 크기 변수를 만들어 스타일에 연결해요. 줄 높이 · 자간은 px 정수일 때만 변수를 만들고(%이거나 0이면 만들지 않음), 글꼴 변수는 값이 같은 것이 있을 때만 연결해요"(기본 단계만이 아니게 — `pushAlias` 규칙 그대로). `tools.tsHint`는 글 그대로(기본 모습 전용).
-- 새 키: `tools.tsHintSel` · `tools.tsReadNote` "선택한 글자로 만들려면" · `tools.tsReadFrom` "에서 읽은 글자" · `tools.tsMakeLink` "텍스트 스타일 {k}개 만들고 연결하기" · `tools.tsSelZero` · `tools.tsSelZeroHint` · `tools.tsSelReadFail`.
-- 그대로 씀: `list.read` · `v4.reading` · `status.noSelection` · `bind.waitOp` · `tree.places` · `make.tagHas` · `make.tsHasTip` · `textStyle.decimalRow` · `make.tsDup` · `make.tsExists` · `wizard.seq.textStylesLinked` · `common.retry`.
+- 새 키: `tools.tsHintSel` · `tools.tsReadNote` "선택한 글자로 만들려면" · `tools.tsReadFrom` "에서 읽은 글자"(꼬리 키 — 넘칠 때 이름만 줄이려고 이름 · 꼬리를 다른 요소로 그린다, 만들기 화면 `make.subRight`와 같은 이유) · `tools.tsMakeLink` "텍스트 스타일 {k}개 만들고 연결하기" · `tools.tsSelZero` · `tools.tsSelZeroHint` · `tools.tsSelReadFail`.
+- 그대로 씀: `list.read` · `v4.reading` · `status.noSelection` · `bind.waitOp` · `bind.waitLink` · `tree.places` · `make.tagHas` · `make.tsHasTip` · `textStyle.decimalRow` · `make.tsDup` · `make.tsExists` · `wizard.seq.textStylesLinked` · `common.retry`.
 - `tools.intro` "레이어를 선택하지 않아도 파일에 바로 만들어요"는 그대로(선택하지 않아도 되는 것은 그대로 맞다).
 
 **받아들인 것**
 
-- 같은 일을 하는 입구가 둘이다(T-D27) — 만들기 화면은 변수와 함께, 도구는 스타일만. 두 입구의 고친 이름 · 스위치는 서로 나누지 않는다.
+- 같은 일을 하는 입구가 둘이다(T-D27) — 만들기 화면은 Global · Semantic 변수와 함께 한 번에, 도구는 스타일 중심(체크를 켜면 스타일 함수가 글자 변수를 만든다 — T-D26 "글자 변수"). 두 입구의 고친 이름 · 스위치는 서로 나누지 않는다.
 - 읽은 목록은 자동으로 새로 읽지 않는다(T-D25) — 캔버스 선택이 바뀌어도, 파일의 스타일이 바뀌어도 [읽기]를 다시 누르기 전까지 예전 결과다. 실행은 읽은 레이어에 붙인다(그 사이 지운 레이어는 플러그인이 건너뜀 — `resolveRoots` 그대로).
 - 읽은 모습에서는 글꼴 · 크기를 고칠 수 없다(읽은 글자의 값 그대로 — T-D4 원칙과 같다).
 - 도구 탭 원칙(§0 "도구 탭 = 선택 없이 파일에 바로 만드는 도구")에 예외가 하나 생긴다 — 텍스트 스타일은 [읽기]를 누르면 선택을 쓴다(누르지 않으면 선택 없이 그대로).
@@ -4628,5 +4629,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] `src/ui.html`: 읽기 줄(`#tsReadRow` — 회색 글 · `btnTsRead` 하나) · 읽은 뒤 안내 · 빈 자리(`.bind-empty`) — 카드 안 카드 없음(§2.8)
 - [ ] `src/ui.ts`: 읽은 모습 상태(후보 · 흐린 줄 · `existing` · 읽은 기준 ids · 이름 · sig 열쇠 스위치 · 고친 이름) · [읽기] `SCAN_TEXT_STYLES{make: true}` 조용히 · `toolTakes` 갈래 · 선택 변경 · 조용한 다시 읽기에서 읽은 모습은 보내지 않음(T-D25) · 새로 들어옴이면 기본으로(T-D28) · 실행 `applyTo` · 결과 Toast `wizard.seq.textStylesLinked` · `rememberMainsBound` · `WAIT_LINK_IDS`에 `btnTsRead`
 - [ ] i18n: 새 키 7개(`tsHintSel` · `tsReadNote` · `tsReadFrom` · `tsMakeLink` · `tsSelZero` · `tsSelZeroHint` · `tsSelReadFail`) · `tools.textStylesSub` · `tools.tsVarsTip` 새 글
-- [ ] verify: [읽기] 전 6줄(선택이 있어도) · 선택 변경 · 작업 직후 · 창 다시 들어옴에 `SCAN_TEXT_STYLES` 0 · [읽기] → `SCAN_TEXT_STYLES{nodeIds, reqId, make: true}` · 후보 줄("{n}곳" · 흐린 줄 · "있음") · 응답 전 선택이 바뀌어도 보낸 기준의 결과 · 실행 `applyTo` = 읽은 ids · Toast " · 글자 {a}개에 연결" · 읽은 뒤 버튼 글도 "읽기"(다른 버튼 없음) · 나갔다 새로 들어옴 → 6줄 · 후보 0 빈 자리 · 오류 Toast + [다시 시도] · 선택 없음 [읽기] 잠금 · 카드 안 카드 0
+- [ ] verify: [읽기] 전 6줄(선택이 있어도) · 선택이 풀리거나 생기면 [읽기] 잠금만 바뀜 · 오류 [다시 시도]는 실패한 기준으로 · `markReadFull` 없음 · 선택 변경 · 작업 직후 · 창 다시 들어옴에 `SCAN_TEXT_STYLES` 0 · [읽기] → `SCAN_TEXT_STYLES{nodeIds, reqId, make: true}` · 후보 줄("{n}곳" · 흐린 줄 · "있음") · 응답 전 선택이 바뀌어도 보낸 기준의 결과 · 실행 `applyTo` = 읽은 ids · Toast " · 글자 {a}개에 연결" · 읽은 뒤 버튼 글도 "읽기"(다른 버튼 없음) · 나갔다 새로 들어옴 → 6줄 · 후보 0 빈 자리 · 오류 Toast + [다시 시도] · 선택 없음 [읽기] 잠금 · 카드 안 카드 0
+- [ ] 구현 때 고침(검토 1회차 사소): ③-b 기본 6줄의 고친 이름도 `step`을 뺄지(지금 `tsSpecAt`는 남김) 정하기
 - [ ] 검사 4종 · `dist/` 커밋 · 실제 화면 스크린샷 · Figma 실기 확인
