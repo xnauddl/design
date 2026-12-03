@@ -13485,13 +13485,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!baseline || opBusy() || bindLinking || wizardRunning) return;
     if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
     if (mcDeferUserFor === baseKey()) mcRead(true);
-    if (selFindStale && selFindDeferred && !isMini && activeTab === "select") {
-      if (!findCancelledHere() && !findFailedHere()) readSelFind(true);
-      else {
+    if (isMini || activeTab !== "select") return;
+    if (selFindDeferred) {
+      const outHere = (bindVarPending || bindTsPending) && !!bindPreviewSel && bindPreviewSel.join(",") === baseKey();
+      if (findCancelledHere() || findFailedHere()) {
         selFindDeferred = false;
         selRedraw();
-      }
+      } else if (selFindStale || selFindFor !== baseKey() && !outHere) readSelFind(true);
+      else selFindDeferred = false;
     }
+    if (mcDeferred && (mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
   }
   function selCard(opts) {
     var _a3, _b;
