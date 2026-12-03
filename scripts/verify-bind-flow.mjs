@@ -1512,6 +1512,18 @@ const reenter = (p) => p.evaluate(() => {
   await p.click('#btnCreateVar');
   await p.waitForTimeout(40);
   check('V-F2 하단 단추 → 새 변수 팝업', (await p.$('.modal')) !== null);
+  // B.68 PK-1 — 짧은 팝업(새 변수)에서도 고르개가 본문에 갇히지 않음: 검색 칸이 창 안에 다 보이고 팝업 끝 밖까지 펼칠 수 있음
+  await p.click('.modal .ed-dd');
+  await p.waitForTimeout(60);
+  const pk1 = await p.evaluate(() => {
+    const el = document.querySelector('.ed-picker'); const s = document.querySelector('.ed-psearch'); const m = document.querySelector('.modal');
+    const r = el.getBoundingClientRect(); const sr = s.getBoundingClientRect(); const mr = m.getBoundingClientRect();
+    const hit = document.elementFromPoint(sr.left + 10, sr.top + sr.height / 2);
+    return { pos: getComputedStyle(el).position, sTop: Math.round(sr.top), sBot: Math.round(sr.bottom), vh: innerHeight, searchHit: hit === s || s.contains(hit), out: Math.round(r.bottom) > Math.round(mr.bottom) || Math.round(r.top) < Math.round(mr.top), mh: parseInt(el.style.maxHeight, 10) };
+  });
+  check('B.68 PK-1 새 변수 팝업 고르개 — fixed · 검색 칸이 창 안에 다 보이고 눌림(가려지지 않음) · 팝업 끝 밖까지 펼침 · 최대 400(PK-2)', pk1.pos === 'fixed' && pk1.sTop >= 0 && pk1.sBot <= pk1.vh && pk1.searchHit && pk1.out && pk1.mh >= 160 && pk1.mh <= 400, JSON.stringify(pk1));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
   await p.keyboard.press('Escape');
   await p.waitForTimeout(40);
   check('V-F2 팝업 닫으면 포커스 하단 단추', (await p.evaluate(() => document.activeElement?.id)) === 'btnCreateVar');
@@ -2091,7 +2103,7 @@ async function saveAndGet(p) {
   await p.click('.ed-pclear');
   check('12 V-F3 [✕] → 검색어 비움 · 검색 칸 포커스 · 후보 다시', (await p.inputValue('.ed-psearch')) === '' && (await p.evaluate(() => document.activeElement?.classList.contains('ed-psearch'))) && (await pickerOpts(p)).length === opts.length);
   const layer = await p.$eval('.ed-picker', (e) => ({ pos: getComputedStyle(e).position, max: parseInt(getComputedStyle(e).maxHeight, 10), inDd: e.parentElement?.closest('dd') !== null }));
-  check('12 고르개는 덮는 층(absolute · 최대 280px(V-F3) · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'absolute' && layer.max <= 280 && layer.max >= 160 && layer.inDd, JSON.stringify(layer));
+  check('12 고르개는 덮는 층(PK-1 fixed · 최대 400px(PK-2) · dd 안) — 아래 줄을 밀지 않음', layer.pos === 'fixed' && layer.max <= 400 && layer.max >= 160 && layer.inDd, JSON.stringify(layer));
   await p.focus('.modal button[aria-label="Dark 별칭 고르기"]');
   check('12 포커스가 층 밖으로 나가면 고르개 닫힘(focusout)', (await p.$$('.ed-picker')).length === 0);
   await p.click('.modal button[aria-label="Dark 별칭 고르기"]');

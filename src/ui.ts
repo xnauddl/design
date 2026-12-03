@@ -6466,28 +6466,40 @@ function tipCutValues(lb: HTMLElement): void {
   }
 }
 /** 층 높이 · 방향(§4.8) — 팝업 본문(.m-scroll)의 보이는 영역 기준. 열 때 한 번. */
-const PICKER_MAX = 280; // V-F3 — 줄 32(지금 대상 바탕 · 값 오른쪽)라 240이면 약 6줄
+const PICKER_MAX = 400; // PK-2(2026-12-03 — "적어도 Figma Variables처럼"): 검색 40 + 머리 · 줄 32 × 약 11. V-F3 때 280(약 6줄)
 const PICKER_MIN = 160; // 검색 40 + 링크 24 + 줄 3개 96
+/** 고르개 층이 본문 스크롤을 따라가게 하는 처리기 — 한 번에 하나(층은 다시 그릴 때마다 새로 만든다). */
+let edPickerFollow: { scroller: HTMLElement; h: () => void } | null = null;
 function edPlacePicker(f: EdField, el: HTMLElement): void {
   const field = f.dd.querySelector<HTMLElement>('.ed-field');
   const scroller = f.dd.closest<HTMLElement>('.m-scroll');
   if (!field || !scroller) return;
+  // PK-1(ia-v4 §4.8 "덮어 열기 — 자리"): 층은 dd 안 DOM 순서 그대로 두고 position: fixed — 팝업 본문(.m-scroll · .modal overflow)에
+  // 잘리지 않게 플러그인 창(뷰포트) 기준으로 놓는다. 전에는 본문 보이는 영역 안에서만 열어 짧은 팝업(새 변수)에서 목록이 3줄로 줄고 검색 칸이 위에서 잘렸다.
   const fr = field.getBoundingClientRect();
-  const sr = scroller.getBoundingClientRect();
-  const below = sr.bottom - fr.bottom - 4;
-  const above = fr.top - sr.top - 4;
+  const below = window.innerHeight - 8 - (fr.bottom + 2);
+  const above = fr.top - 2 - 8;
   let up = false;
   let h = PICKER_MAX;
   if (below >= PICKER_MAX) up = false;
   else if (above >= PICKER_MAX) up = true;
   else { up = above > below; h = Math.max(PICKER_MIN, Math.min(PICKER_MAX, up ? above : below)); }
+  el.classList.add('fixed');
   el.style.maxHeight = `${h}px`;
-  if (up) { el.style.bottom = `${f.dd.offsetHeight - field.offsetTop + 2}px`; el.style.top = 'auto'; }
-  else { el.style.top = `${field.offsetTop + field.offsetHeight + 2}px`; el.style.bottom = 'auto'; }
+  const place = (): void => {
+    const r = field.getBoundingClientRect();
+    el.style.left = `${r.left}px`;
+    el.style.width = `${r.width}px`;
+    if (up) { el.style.top = 'auto'; el.style.bottom = `${window.innerHeight - r.top + 2}px`; }
+    else { el.style.top = `${r.bottom + 2}px`; el.style.bottom = 'auto'; }
+  };
+  place();
   el.classList.toggle('up', up);
-  // 최소 높이로도 잘리면 층이 다 보이게 본문을 스크롤한다.
-  const er = el.getBoundingClientRect();
-  if (er.top < sr.top || er.bottom > sr.bottom) el.scrollIntoView({ block: 'nearest' });
+  // 본문을 스크롤하면 칸을 따라간다(방향은 열 때 한 번 — 그대로).
+  if (edPickerFollow) edPickerFollow.scroller.removeEventListener('scroll', edPickerFollow.h);
+  const h2 = (): void => { if (el.isConnected) place(); else if (edPickerFollow) { edPickerFollow.scroller.removeEventListener('scroll', edPickerFollow.h); edPickerFollow = null; } };
+  scroller.addEventListener('scroll', h2);
+  edPickerFollow = { scroller, h: h2 };
 }
 
 /* ---------- 칸 편집 창(IA v4 §4.6 "변수 탭 표 — V-F1" VF-D4) ---------- */
@@ -6690,7 +6702,7 @@ function cellRenderField(keepEdge = false): void {
     const layer = edPicker(f, cellPickerCtx());
     layer.classList.add('inline');
     f.dd.appendChild(layer);
-    // 고르개 목록 최대 PICKER_MAX(280)는 플러그인 창 안에 남는 높이에 맞춰 줄어든다(최소 PICKER_MIN).
+    // 고르개 목록 최대 PICKER_MAX(400 — PK-2)는 플러그인 창 안에 남는 높이에 맞춰 줄어든다(최소 PICKER_MIN).
     const room = window.innerHeight - 16 - (c.box.offsetHeight - layer.offsetHeight);
     layer.style.maxHeight = `${Math.max(PICKER_MIN, Math.min(PICKER_MAX, room))}px`;
   }

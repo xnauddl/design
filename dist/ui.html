@@ -1486,6 +1486,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .uses-head { margin-bottom: var(--space-1); }
     .ed-dl dd { position: relative; }
     .ed-picker { position: absolute; left: 0; right: 0; z-index: var(--z-fixed); display: flex; flex-direction: column; margin-top: 0; }
+    .ed-picker.fixed { position: fixed; right: auto; z-index: var(--z-popover); } /* PK-1 — 팝업 본문에 잘리지 않게 창 기준(ia-v4 §4.8) */
     .ed-pbody { flex: 1 1 auto; min-height: 0; overflow: auto; }
     .ed-plink { flex: none; height: 24px; border: 0; border-top: 1px solid var(--color-border-default); background: var(--color-surface-primary); color: var(--color-text-link); text-align: left; padding: 0 var(--space-3); font-size: var(--font-size-sm); cursor: pointer; }
     .ed-plink[hidden] { display: none; }
@@ -11442,16 +11443,16 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (o && v.scrollWidth > v.clientWidth + 1 && !o.title.endsWith(` \xB7 ${v.textContent}`)) o.title = `${o.title} \xB7 ${v.textContent}`;
     }
   }
-  var PICKER_MAX = 280;
+  var PICKER_MAX = 400;
   var PICKER_MIN = 160;
+  var edPickerFollow = null;
   function edPlacePicker(f, el2) {
     const field = f.dd.querySelector(".ed-field");
     const scroller = f.dd.closest(".m-scroll");
     if (!field || !scroller) return;
     const fr = field.getBoundingClientRect();
-    const sr = scroller.getBoundingClientRect();
-    const below = sr.bottom - fr.bottom - 4;
-    const above = fr.top - sr.top - 4;
+    const below = window.innerHeight - 8 - (fr.bottom + 2);
+    const above = fr.top - 2 - 8;
     let up = false;
     let h = PICKER_MAX;
     if (below >= PICKER_MAX) up = false;
@@ -11460,17 +11461,32 @@ button.ds-tag { border: 0; cursor: pointer; }
       up = above > below;
       h = Math.max(PICKER_MIN, Math.min(PICKER_MAX, up ? above : below));
     }
+    el2.classList.add("fixed");
     el2.style.maxHeight = `${h}px`;
-    if (up) {
-      el2.style.bottom = `${f.dd.offsetHeight - field.offsetTop + 2}px`;
-      el2.style.top = "auto";
-    } else {
-      el2.style.top = `${field.offsetTop + field.offsetHeight + 2}px`;
-      el2.style.bottom = "auto";
-    }
+    const place = () => {
+      const r = field.getBoundingClientRect();
+      el2.style.left = `${r.left}px`;
+      el2.style.width = `${r.width}px`;
+      if (up) {
+        el2.style.top = "auto";
+        el2.style.bottom = `${window.innerHeight - r.top + 2}px`;
+      } else {
+        el2.style.top = `${r.bottom + 2}px`;
+        el2.style.bottom = "auto";
+      }
+    };
+    place();
     el2.classList.toggle("up", up);
-    const er = el2.getBoundingClientRect();
-    if (er.top < sr.top || er.bottom > sr.bottom) el2.scrollIntoView({ block: "nearest" });
+    if (edPickerFollow) edPickerFollow.scroller.removeEventListener("scroll", edPickerFollow.h);
+    const h2 = () => {
+      if (el2.isConnected) place();
+      else if (edPickerFollow) {
+        edPickerFollow.scroller.removeEventListener("scroll", edPickerFollow.h);
+        edPickerFollow = null;
+      }
+    };
+    scroller.addEventListener("scroll", h2);
+    edPickerFollow = { scroller, h: h2 };
   }
   var cellEd = null;
   var cellSave = null;
