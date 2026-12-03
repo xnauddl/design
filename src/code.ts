@@ -5,7 +5,8 @@ import type { UiToCode, CodeToUi, RenameChange, VarInfo, VarMode, VarUpdateError
 import { post } from './shared/messages';
 import { t } from './lib/i18n'; // 화면에 보이는 문구는 i18n 한 곳에서(PR 4) — 플러그인 쪽도 같은 표를 쓴다
 import { extractFromSelection } from './lib/extract';
-import { createTokens, previewCreateTokens, createUsageRoles, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
+import { createDraftTokens, nameCreateCandidates, type CreateItem } from './lib/createMissing'; // 무료 — 후보 없는 값은 연결할 때 Global로(ia-v4 §2.9c — B.69)
+import { createTokens, previewCreateTokens, plannedGlobalNames, createUsageRoles, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
 import { applyVariableToNodes } from './lib/applyVar';
 import { clusterTextStyles, nameTextStyles, splitDecimalClusters, tsSig, anchorOfFor } from './lib/textStyles';
 import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, unbindDeleted, type LocalMains } from './lib/bind';
@@ -669,6 +670,13 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             ...(msg.only && msg.off?.length && !msg.preview ? { off: msg.off } : {}),
           },
         );
+        // 만들 값 후보의 이름(ia-v4 §2.9c "이름" — B.69): 만들기와 같은 규칙으로 지은 뒤 파일과 견줘 최종 이름(읽기만)
+        const creates = (r.candidates ?? []).filter((c) => c.create);
+        if (creates.length) {
+          nameCreateCandidates(creates);
+          const names = await plannedGlobalNames(createDraftTokens(creates as CreateItem[]));
+          for (const c of creates) c.variableName = names.get(c.variableName) ?? c.variableName;
+        }
         post({
           type: 'APPLY_RESULT',
           bound: r.bound,
@@ -776,6 +784,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         let written = 0;
         let made = 0;
         let committed = false;
+        let makeStarted = false; // 만들 값의 변수 만들기를 시작함(ia-v4 §2.9c 되돌리기 D4 — createTokens 안에서 예외가 나도 한 묶음으로 닫는다)
         // 찾기와 겹쳐 돌지 않게(IA v4 §7) — 돌던 찾기를 멈추고 끝나길 기다린 뒤 연결한다.
         if (!bindLinkRunning) bindCancel = true;
         const releaseLink = await acquireBind();
@@ -785,7 +794,32 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           // 텍스트 스타일이 먼저(IA v4 §4.2) — 켠 스타일 줄의 글자에 스타일을 붙인 뒤 변수 자리를 연결한다. 한 번의 ⌘Z.
           const ts = msg.textStyles?.length ? await applyTextStyleRows(msg.textStyles) : null;
           if (ts?.applied) written += ts.applied;
-          const r = await bindSelectedItems(msg.items, {
+          // 만들 값 항목(ia-v4 §2.9c — B.69): 붙이기 전에 플러그인 Global에 변수를 만들고(Semantic 없이) 그 id로 붙인다.
+          // 실행 때 유료면(D13) · 만들지 못한 값(같은 이름의 직접 만든 변수와 값이 다름 등)이면 건너뜀(no-match).
+          let items = msg.items;
+          let created = 0;
+          let createSkipped = 0;
+          const createItems = items.filter((it): it is typeof it & CreateItem => !!it.create && !!it.variableName);
+          if (createItems.length) {
+            let globalOf = new Map<string, string>();
+            if (!isPaid()) {
+              makeStarted = true;
+              const sum = await createTokens(createDraftTokens(createItems), 16);
+              created = sum.created;
+              globalOf = sum.globalOf;
+            }
+            items = items.flatMap((it) => {
+              if (!it.create) return [it];
+              const id = it.variableName ? globalOf.get(it.variableName) : undefined;
+              if (!id) {
+                createSkipped++;
+                return [];
+              }
+              const { create: _c, variableName: _n, ...rest } = it;
+              return [{ ...rest, variableId: id }];
+            });
+          }
+          const r = await bindSelectedItems(items, {
             onProgress: (done, total) => post({ type: 'PROGRESS', op: 'link', done, total }),
             yieldToEvents: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
             onBound: (n) => { written = (ts?.applied ?? 0) + n; },
@@ -798,17 +832,21 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             for (const row of msg.textStyles) row.nodeIds.forEach((id, i) => { const m = row.mainIds?.[i]; if (m) mainOfText.set(id, m); });
             for (const id of ts.appliedIds) { const m = mainOfText.get(id); if (m && !mainsBound.includes(m)) mainsBound.push(m); }
           }
-          post({ type: 'APPLY_RESULT', bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles, ...(r.swapped ? { swapped: r.swapped } : {}), ...(ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), ...(mainsBound.length ? { mainsBound } : {}) });
+          if (createSkipped) {
+            r.skipped += createSkipped;
+            r.reasons['no-match'] = (r.reasons['no-match'] ?? 0) + createSkipped;
+          }
+          post({ type: 'APPLY_RESULT', bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles, ...(created ? { created } : {}), ...(r.swapped ? { swapped: r.swapped } : {}), ...(ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), ...(mainsBound.length ? { mainsBound } : {}) });
           // 역할을 하나라도 만들었으면 아무것도 붙이지 못했어도 묶음을 닫는다 — 연결 한 번 = ⌘Z 한 번(§2.12 12.9).
           const hid = await syncHiding(); // S-3b — 잠금 안 · 쓴 것이 없어도 바꿨으면 커밋
-          if (r.bound || r.newRoles || ts?.applied || hid) {
+          if (r.bound || r.newRoles || ts?.applied || hid || makeStarted) {
             commitUndo(figma); // UX2: 선택 바인딩 전체(마지막 묶음 뒤 한 번)를 단일 Undo로
             committed = true;
             selfSelect = true;
             postSelection();
           }
         } finally {
-          if ((written > 0 || made > 0) && !committed) commitUndo(figma);
+          if ((written > 0 || made > 0 || makeStarted) && !committed) commitUndo(figma);
           bindLinkRunning = false;
           releaseLink();
         }

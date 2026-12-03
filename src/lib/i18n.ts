@@ -396,6 +396,7 @@ export const STRINGS: Record<string, string> = {
   'v4.linked': '{n}곳 연결 · ⌘Z로 되돌리기',
   'v4.linkedSkipped': ' · 건너뜀 {m}',
   'bind.swappedTail': ' · Global 연결 {k}곳은 Semantic으로 바꿨어요', // ia-v4 §2.9a(SC-D58)
+  'bind.createdTail': ' · 변수 {k}개 만듦', // ia-v4 §2.9c(B.69) — 무료 연결이 만든 변수 수(재사용은 세지 않음)
   'v4.tsPlaces': 'Text Style {t}곳',
   'v4.readCancelled': '읽기를 취소했어요',
   'v4.reread': '다시 읽기',

@@ -78,6 +78,17 @@ export interface RenameNode {
  * 바인딩 미리보기(#6)의 한 후보 — (노드, 필드[, 페인트 인덱스])가 매칭한 변수.
  * 체크된 후보만 `APPLY_SELECTED`로 연결한다(연결 직전 자리마다 다시 확인 — bindSelectedItems).
  */
+/** 만들 값(ia-v4 §2.9c — B.69). kind = §4.1 종류 · value = 색 hex · 숫자(반올림 뒤) · by = 그 자리의 용도 묶음 키 · usage = 쓰임(색은 `color/{쓰임}`의 쓰임) · bg = 색 배경 종류 · source = 토큰 출처. */
+export interface CreateSpec {
+  kind: string;
+  value: string | number;
+  alpha?: number;
+  by: string;
+  usage: string;
+  bg?: 'chroma' | 'dark' | 'light';
+  source: 'fill' | 'stroke' | 'effectColor' | 'gap' | 'radius' | 'size' | 'strokeWidth' | 'opacity';
+}
+
 export interface BindCandidate {
   nodeId: string;
   /** 'fills'|'strokes'|'effects'|'width'|'height'|'paddingLeft'|…|'fontSize'|'lineHeight'|'letterSpacing' */
@@ -104,6 +115,11 @@ export interface BindCandidate {
   newRoleGlobalName?: string;
   /** 선택 밖 메인 컴포넌트 안 자리면 그 메인 단위 id(세트면 COMPONENT_SET id — ia-v3 §2.11 11번). */
   mainId?: string;
+  /**
+   * 만들 값 후보(ia-v4 §2.9c — B.69): 무료 찾기에서 후보가 없는 색 · 숫자 자리 — 연결할 때 플러그인 Global에 이 값의 변수를 만들어 붙인다.
+   * 이때 `variableId`는 `new:{kind}:{값 키}`(변수 표에 없는 id), `variableName`은 만들 이름.
+   */
+  create?: CreateSpec;
   /** 9999로 붙이는 알약 반경 자리면 찾을 때 읽은 원래 값(ia-v3 §2.12 12.12 N-D5) — 연결 직전 다시 확인에 쓴다. */
   pillFrom?: number;
   /** 용도 예외(ia-v4 §2.9 S2-P3 — 유료 · 무료) — 붙이기 바로 전에 이 용도를 그 플러그인 Global(새 역할이면 가리킬 Global)에 더한다. */
@@ -218,7 +234,7 @@ export type UiToCode = (
   // skipTextStyleNodes: 로컬 텍스트 스타일 후보가 있는 글자의 글자 자리(fontSize · lineHeight · letterSpacing · fontFamily)는 붙이지 않는다(만들기 실행의 연결 — IA v4 §4.3).
   | { type: 'APPLY'; preview?: boolean; reqId?: number; nodeIds?: string[]; skipTextStyleNodes?: boolean; only?: { value: string | number; alpha?: number; groups: string[] }[]; off?: { value: string | number; alpha?: number; groups: string[] }[] } // preview: UX1 dry-run(바인딩 없음)
   | { type: 'PREVIEW_TEXT_STYLES'; reqId: number; nodeIds?: string[] } // 기존 스타일 연결 미리보기(IA v4 §4.2) — 쓰지 않는다
-  | { type: 'APPLY_SELECTED'; items: { nodeId: string; field: string; index?: number; variableId: string; newRole?: NewRoleRef; mainId?: string; pillFrom?: number; scopeAdd?: string; fromId?: string }[]; textStyles?: { styleId: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; reqId?: number } // #6: 체크한 후보만 연결 — 연결 직전 자리마다 다시 확인해 바뀐 곳은 건너뛴다(§4.6)
+  | { type: 'APPLY_SELECTED'; items: { nodeId: string; field: string; index?: number; variableId: string; newRole?: NewRoleRef; mainId?: string; pillFrom?: number; scopeAdd?: string; fromId?: string; create?: CreateSpec; variableName?: string }[]; textStyles?: { styleId: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; reqId?: number } // #6: 체크한 후보만 연결 — 연결 직전 자리마다 다시 확인해 바뀐 곳은 건너뛴다(§4.6)
   | { type: 'SELECT_NODES'; ids: string[] } // 스킵 사유 → 해당 레이어를 캔버스에서 선택·이동(읽기 전용)
   | { type: 'GET_VAR_TABLE' } // 변수 관리: 로컬 변수 전부(모드별 값·별칭 이름·용도·설명)
   // 변수 고치기(§4.4 고치기, PR 3.5) — 고친 것만. base = 팝업을 열 때(또는 마지막 저장 응답 뒤)의 이름과 고친 모드의 칸(값 없음은 null).
@@ -292,7 +308,7 @@ export type CodeToUi = (
   | { type: 'SELECT_RESULT'; found: number; requested: number; capped?: boolean } // 사유 칩 → 레이어 선택 결과(사라진 레이어·상한 안내)
   // roles: 새로 만든(미리보기는 만들) 쓰임 역할 수(§2.12 12.10). tokenStates · roleRows: 미리보기만(IA v4 §4.3 — roleRows.length = roles).
   | { type: 'CREATE_RESULT'; created: number; updated: number; /** 실행만 — 값이 실제로 바뀐 기존 변수 수(updated는 값이 같아도 셈) */ changedCount?: number; summary: string; preview?: boolean; roles?: number; skippedManual?: number; reqId?: number; tokenStates?: Record<string, TokenState>; roleRows?: RoleRow[] }
-  | { type: 'APPLY_RESULT'; bound: number; skipped: number; reasons: Record<string, number>; newRoles?: number; preview?: boolean; cancelled?: boolean; candidates?: BindCandidate[]; nodes?: BindNode[]; skips?: BindSkip[]; skipLayers?: Record<string, number>; reqId?: number; counts?: Record<string, Record<string, number>>; textStylesApplied?: number; textStylesSkipped?: number; mains?: MainUnitInfo[]; mainsBound?: string[]; make?: { kind: string; value: string | number; alpha?: number; by: Record<string, number> }[]; swapped?: number } // swapped: Global에서 바꾼 자리 수(실제 연결만 — ia-v4 §2.9a) · mains: 함께 걸은 선택 밖 메인 단위 · mainsBound: 실제로 붙인 메인 단위 id(ia-v3 §2.11 11번). candidates/nodes: 미리보기 트리(#6·#13), skips: 사유별 레이어(상한까지). APPLY_SELECTED 결과면 skipped/reasons/skips = 연결 직전 다시 확인에서 건너뛴 자리('already-bound'·'deleted-var'·'styled'·'changed'·'error', 속성 단위)
+  | { type: 'APPLY_RESULT'; bound: number; skipped: number; reasons: Record<string, number>; newRoles?: number; preview?: boolean; cancelled?: boolean; candidates?: BindCandidate[]; nodes?: BindNode[]; skips?: BindSkip[]; skipLayers?: Record<string, number>; reqId?: number; counts?: Record<string, Record<string, number>>; textStylesApplied?: number; textStylesSkipped?: number; mains?: MainUnitInfo[]; mainsBound?: string[]; created?: number; make?: { kind: string; value: string | number; alpha?: number; by: Record<string, number> }[]; swapped?: number } // created: 만든 변수 수(APPLY_SELECTED만 — ia-v4 §2.9c B.69, 재사용은 세지 않음) · swapped: Global에서 바꾼 자리 수(실제 연결만 — ia-v4 §2.9a) · mains: 함께 걸은 선택 밖 메인 단위 · mainsBound: 실제로 붙인 메인 단위 id(ia-v3 §2.11 11번). candidates/nodes: 미리보기 트리(#6·#13), skips: 사유별 레이어(상한까지). APPLY_SELECTED 결과면 skipped/reasons/skips = 연결 직전 다시 확인에서 건너뛴 자리('already-bound'·'deleted-var'·'styled'·'changed'·'error', 속성 단위)
   | { type: 'PROGRESS'; op: 'bind' | 'link' | 'unused' | 'unused-delete'; done: number; total: number } // UX6: 진행률. 'bind' = 찾기(APPLY), 'link' = 연결(APPLY_SELECTED, 300곳씩), 'unused' · 'unused-delete' = 안 쓰는 변수 읽기 · 다시 확인(페이지 단위, total 0 = 불러오는 중)
   | { type: 'UNUSED_VARS'; reqId: number; items: { id: string; kind: 'none' | 'chain' }[]; pages: number; layers: number; cancelled?: true }
   | { type: 'VARIABLES_DELETED'; reqId: number; deleted: number; skipped: number; failed: number; cancelled?: true }

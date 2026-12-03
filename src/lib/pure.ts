@@ -27,6 +27,7 @@ export * from './bindGroups';
 export * from './varTable';
 export * from './treeState';
 export * from './selCards';
+export * from './createMissing'; // 무료 — 후보 없는 값은 연결할 때 Global로(ia-v4 §2.9c — B.69)
 export * from './sameValue';
 export * from './varKind';
 export * from './krdsType';
