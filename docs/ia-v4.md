@@ -4436,5 +4436,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] PK-4(2026-12-03 사용자 결정): 아래 링크 → 검색 줄 아래 거름 고르개 [같은 속성 변수 | 모두 보기](`.ed-pfrow` · `.ed-pfilter`) · i18n `edit.pickFilterFit` · `edit.pickFilterAll` · `edit.pickFilterAria`(옛 `edit.pickShowOther` · `edit.pickShowFit` 지움) · CSS `.ed-plink` 지움 · `PICKER_MIN` 160 → 180 · verify 블록 12b
 - [x] PK-2: `PICKER_MAX` 280 → 400(상세 · 새 변수 · 칸 편집 창 · 색 고르개 [변수] 같이)
 - [x] verify: 새 변수 팝업 고르개 — 검색 칸이 창 안에 다 보임 · 층이 팝업 끝 밖까지 펼침 가능 · 최대 400
-- [ ] 실기 확인(새 변수 · 상세 팝업에서 값 [▾] — 목록 길이 · 검색)
+- [x] (2026-12-03 사용자 실기 · 병합 지시) 실기 확인(새 변수 · 상세 팝업에서 값 [▾] — 목록 길이 · 검색 · PK-3 · PK-4)
 
