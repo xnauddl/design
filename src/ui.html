@@ -334,6 +334,14 @@
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
     .pal-in input[type="text"] { width: 90px; }
+    /* TS-S 읽기 줄 — 회색 글 + [읽기](이름만 줄임 · 꼬리는 그대로) */
+    .pal-in[hidden], .ts-read-row [hidden], #tsEmpty[hidden] { display: none; }
+    .ts-read-row { flex-wrap: nowrap; }
+    .ts-read-note, .ts-read-from { font-size: var(--font-size-sm); color: var(--color-text-secondary); min-width: 0; }
+    .ts-read-from { display: inline-flex; min-width: 0; overflow: hidden; white-space: nowrap; }
+    .ts-read-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .ts-read-row button { flex: 0 0 auto; }
+    .ts-empty-hint { font-size: var(--font-size-sm); }
     .pal-note { font-size: var(--font-size-sm); color: var(--color-state-warning); margin: 0 0 var(--space-2); }
     .pal-note[hidden] { display: none; }
     .pal-list { border-top: 1px solid var(--color-border-default); }
@@ -1010,7 +1018,7 @@
       <div class="tools-intro" data-i18n="tools.intro">레이어를 선택하지 않아도 파일에 바로 만들어요</div>
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="palette"></i></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
-      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 글자 단계를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
@@ -1070,17 +1078,24 @@
     </div>
     <!-- 텍스트 스타일(§4.11a S-6c1 ③-b) -->
     <div id="toolTs" hidden>
-      <div class="pal-hint" data-i18n="tools.tsHint">기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요</div>
-      <div class="pal-in">
+      <div class="pal-hint" id="tsHint" data-i18n="tools.tsHint">기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요</div>
+      <!-- 읽기 줄(TS-S ◇2 — 카드 아님 · .pal-in 줄 모양): 기본 "선택한 글자로 만들려면" / 읽은 뒤 "{이름}에서 읽은 글자" + [읽기] 하나(T-D28) -->
+      <div class="pal-in ts-read-row" id="tsReadRow">
+        <span class="ts-read-note" id="tsReadNote" data-i18n="tools.tsReadNote">선택한 글자로 만들려면</span>
+        <span class="ts-read-from" id="tsReadFrom" hidden><span class="ts-read-name" id="tsReadName"></span><span data-i18n="tools.tsReadFrom">에서 읽은 글자</span></span>
+        <button class="ds-btn--secondary" id="btnTsRead" type="button" data-i18n="list.read">읽기</button>
+      </div>
+      <div class="pal-in" id="tsFamilyRow">
         <label class="inline" for="tsFamily"><span data-i18n="tools.tsFamily">글꼴</span></label>
         <input id="tsFamily" type="text" value="Inter" spellcheck="false" />
       </div>
-      <div class="pal-in">
-        <label class="inline" data-i18n-title="tools.tsVarsTip" title="켜면 글자 크기 변수를 만들어 스타일에 연결해요. 기본 단계는 줄 높이가 % · 자간이 0이라 그 변수는 만들지 않고, 글꼴 변수는 값이 같은 것이 있을 때만 연결해요"><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">글자 변수도 만들어 연결하기</span></label>
+      <div class="pal-in" id="tsVarsRow">
+        <label class="inline" data-i18n-title="tools.tsVarsTip" title="켜면 글자 크기 변수를 만들어 스타일에 연결해요. 줄 높이 · 자간은 px 정수일 때만 변수를 만들고(%이거나 0이면 만들지 않음), 글꼴 변수는 값이 같은 것이 있을 때만 연결해요"><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">글자 변수도 만들어 연결하기</span></label>
         <small class="ts-vars-hint" data-i18n="tools.tsVarsHint">끄면 스타일에 값만 넣어요</small>
       </div>
       <div class="tl-reading" id="tsReading" hidden data-i18n="tools.tsReading">스타일을 읽는 중…</div>
       <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">기존 스타일을 읽지 못했어요</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">다시 시도</button></div>
+      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">읽은 선택에 만들 글자가 없어요</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">다른 레이어를 고르고 [읽기]를 다시 누르거나, 도구 목록에서 다시 들어오면 기본 단계를 만들 수 있어요</div></div>
       <div id="tsTree" class="tree" role="treegrid" data-i18n-aria-label="tools.textStyles" aria-label="텍스트 스타일"></div>
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>

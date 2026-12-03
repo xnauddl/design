@@ -2858,7 +2858,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - **T-D26 [읽기] 뒤에는 「만들고 바로 연결」** — 선택 탭 › 만들기 › Text Style 탭과 결과가 같다: 같은 후보 읽기(`SCAN_TEXT_STYLES{make: true}` — 원격 스타일과 같은 묶음은 뺌 · 소수 크기는 흐린 줄) · 같은 겹침 판정 · 스타일을 만들고 **읽은 레이어**의 글자에 바로 붙인다(`CREATE_TEXT_STYLES{applyTo: 읽을 때의 기준 nodeIds}` — 같은 ⌘Z 한 번). 만들기 화면의 "바로 레이어에 연결" 끄기에 해당하는 것은 없다(늘 연결). **글자 변수:** 체크 "글자 변수도 만들어 연결하기"를 끄면(기본) 만들기 화면에서 Global Typography 줄을 끈 채 Text Style만 켠 실행(결정 B — B.61 · `noVars`)과 같은 결과다(스타일 값만 · 변수 없음). 체크를 켜면 스타일 함수가 글자 크기(px 정수면 줄 높이 · 자간도) 변수를 만들어 연결한다(`createSemanticTextStyles` · `pushAlias`) — 만들기 화면에서 Typography를 켠 실행(앞 `create` 단계가 Global 글자 토큰을 만듦)과 만드는 길이 달라, 생기는 변수가 같다고 보장하지 않는다. 켠 줄의 처음 값도 다르다(도구는 모두 켬 · 만들기 화면은 Global 동기화 — 아래 ②).
 - **T-D27 입구는 둘 다 둔다** — 선택 탭 › 만들기 › Text Style 탭은 그대로(옮기거나 없애지 않는다). 입구만 다르고 [읽기] 뒤 결과는 같다(글자 변수 · 켠 줄의 처음 값은 T-D26 "글자 변수"대로 다르다). B안(안내만) · C안(6줄 없앰) · 선택 시 자동 읽기는 하지 않는다.
 - **T-D28 버튼은 [읽기] 하나 · 「기본 단계로」 기능은 없다**(2026-12-03 사용자 결정 — 대략 시안을 보고). 읽기 전 · 읽은 뒤 모두 같은 버튼 [읽기](`btnTsRead` · `list.read`)이고, 읽은 뒤 누르면 지금 기준으로 다시 읽는다. 기본 6줄로 돌아가는 길은 **새로 들어옴**(아래 ①)뿐이다.
-- 아래 기본값(◇)은 2026-12-03 대략 시안의 것이다 — 정밀 시안 확인 때 확정한다: ◇1 버튼 글 "텍스트 스타일 {k}개 만들고 연결하기" · ◇2 읽기 줄의 자리 · 글 · ◇3 읽은 뒤 글꼴 칸 숨김 · ◇4 목록 줄 설명 `tools.textStylesSub` 새 글.
+- 아래 기본값(◇)은 2026-12-03 정밀 시안 확인으로 확정했다(사용자 "확인"): ◇1 버튼 글 "텍스트 스타일 {k}개 만들고 연결하기" · ◇2 읽기 줄의 자리 · 글 · ◇3 읽은 뒤 글꼴 칸 숨김 · ◇4 목록 줄 설명 `tools.textStylesSub` 새 글.
 
 **① 두 모습**
 
@@ -4625,11 +4625,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.72 도구 › 텍스트 스타일 — 「읽기」로 선택 연동 · 만들고 바로 연결 (2026-12-03 사용자 결정 T-D24–T-D28 · §4.11a "TS-S". 번호는 main의 B.71 다음 — PR 때 확정)
 
 - [x] 명세: §4.11a "TS-S" · ③-b · §4.11 ③ 머리 · §0 탭 규칙 · 도구 탭 줄 — 코드 대조 검토 3회(중대 4 → 1 → 0 · 사소는 아래 "구현 때 고침")
-- [ ] 대략 시안(`docs/qa/ts-sel/rough.png` — T-D28 반영) · 정밀 시안(`docs/qa/ts-sel/precise.png` — 상태 6개) 확인(◇1–◇4 확정)
-- [ ] `src/ui.html`: 읽기 줄(`#tsReadRow` — 회색 글 · `btnTsRead` 하나) · 읽은 뒤 안내 · 빈 자리(`.bind-empty`) — 카드 안 카드 없음(§2.8)
-- [ ] `src/ui.ts`: 읽은 모습 상태(후보 · 흐린 줄 · `existing` · 읽은 기준 ids · 이름 · sig 열쇠 스위치 · 고친 이름) · [읽기] `SCAN_TEXT_STYLES{make: true}` 조용히 · `toolTakes` 갈래 · 선택 변경 · 조용한 다시 읽기에서 읽은 모습은 보내지 않음(T-D25) · 새로 들어옴이면 기본으로(T-D28) · 실행 `applyTo` · 결과 Toast `wizard.seq.textStylesLinked` · `rememberMainsBound` · `WAIT_LINK_IDS`에 `btnTsRead`
-- [ ] i18n: 새 키 7개(`tsHintSel` · `tsReadNote` · `tsReadFrom` · `tsMakeLink` · `tsSelZero` · `tsSelZeroHint` · `tsSelReadFail`) · `tools.textStylesSub` · `tools.tsVarsTip` 새 글
-- [ ] verify: 읽는 중 글꼴 줄 · 체크 줄 숨김 · "선택을 읽는 중…"만 · [읽기] 전 6줄(선택이 있어도) · 선택이 풀리거나 생기면 [읽기] 잠금만 바뀜 · 오류 [다시 시도]는 실패한 기준으로 · `markReadFull` 없음 · 선택 변경 · 작업 직후 · 창 다시 들어옴에 `SCAN_TEXT_STYLES` 0 · [읽기] → `SCAN_TEXT_STYLES{nodeIds, reqId, make: true}` · 후보 줄("{n}곳" · 흐린 줄 · "있음") · 응답 전 선택이 바뀌어도 보낸 기준의 결과 · 실행 `applyTo` = 읽은 ids · Toast " · 글자 {a}개에 연결" · 읽은 뒤 버튼 글도 "읽기"(다른 버튼 없음) · 나갔다 새로 들어옴 → 6줄 · 후보 0 빈 자리 · 오류 Toast + [다시 시도] · 선택 없음 [읽기] 잠금 · 카드 안 카드 0
-- [ ] 구현 때 고침(검토 1회차 사소): ③-b 기본 6줄의 고친 이름도 `step`을 뺄지(지금 `tsSpecAt`는 남김) 정하기
-- [ ] 구현 때 고침(검토 3회차 사소): 목록 기준이 바뀔 때 [읽기] 잠금만 갱신 — `renderTsScreen` 전체 다시 그리기 대신 잠금 갱신 길을 두거나, 이름 칸이 열려 있으면 잠금만
-- [ ] 검사 4종 · `dist/` 커밋 · 실제 화면 스크린샷 · Figma 실기 확인
+- [x] 대략 시안(`docs/qa/ts-sel/rough.png` — T-D28 반영) · 정밀 시안(`docs/qa/ts-sel/precise.png` — 상태 6개) 확인(2026-12-03 사용자 "확인" — ◇1–◇4 기본값 그대로 확정)
+- [x] `src/ui.html`: 읽기 줄(`#tsReadRow` — 회색 글 · `btnTsRead` 하나) · 읽은 뒤 안내 · 빈 자리(`#tsEmpty` `.bind-empty`) — 카드 안 카드 없음(§2.8)
+- [x] `src/ui.ts`: 읽은 모습 상태(`tsSel` — 후보 · 흐린 줄 · `existing` · 읽은 기준 ids · 이름 · sig 열쇠 스위치 `tsSelUser` · 고친 이름 `tsSelNames`) · [읽기] `SCAN_TEXT_STYLES{make: true}` 조용히 · `toolTakesDarkTs` 갈래 · 선택 변경 · 조용한 다시 읽기에서 읽은 모습은 보내지 않음(`toolRead` 가드 — T-D25) · 새로 들어옴이면 기본으로(`tsSelReset` — T-D28) · 실행 `applyTo` · 결과 Toast `wizard.seq.textStylesLinked` · `rememberMainsBound` · `WAIT_LINK_IDS`에 `btnTsRead`
+- [x] i18n: 새 키 7개(`tsHintSel` · `tsReadNote` · `tsReadFrom` · `tsMakeLink` · `tsSelZero` · `tsSelZeroHint` · `tsSelReadFail`) · `tools.textStylesSub` · `tools.tsVarsTip` 새 글
+- [x] verify(`scripts/verify-bind-flow.mjs` "TS-S" 블록 25개): 읽는 중 글꼴 줄 · 체크 줄 숨김 · "선택을 읽는 중…"만 · [읽기] 전 6줄(선택이 있어도) · 선택이 풀리거나 생기면 [읽기] 잠금만 바뀜 · 오류 [다시 시도]는 실패한 기준으로 · `markReadFull` 없음(큰 선택에서 선택 탭 자동 찾기 0) · 선택 변경 · 작업 직후 · 창 다시 들어옴에 `SCAN_TEXT_STYLES` 0 · [읽기] → `SCAN_TEXT_STYLES{nodeIds, reqId, make: true}` · 후보 줄("{n}곳" · 흐린 줄 · "있음") · 응답 전 선택이 바뀌어도 보낸 기준의 결과 · 실행 `applyTo` = 읽은 ids · Toast " · 글자 {a}개에 연결" · 읽은 뒤 버튼 글도 "읽기"(다른 버튼 없음) · 나갔다 새로 들어옴 → 6줄 · 후보 0 빈 자리 · 오류 Toast + [다시 시도] · 선택 없음 [읽기] 잠금 · 카드 안 카드 0
+- [x] 구현 때 고침(검토 1회차 사소): ③-b 기본 6줄의 고친 이름은 `step`을 **그대로 남긴다**(기본 모습 동작은 이 PR 범위 밖 — 바꾸지 않음). 읽은 모습은 만들기 화면과 같이 고친 이름이면 `step`을 뺀다
+- [x] 구현 때 고침(검토 3회차 사소): 목록 기준이 바뀔 때 `setBaseline`은 `tsReadLock()`(잠금만)을 부른다 — `renderTsScreen` 전체 다시 그리기 아님(이름 칸이 열려 있어도 닫히지 않음)
+- [x] 검사 4종 · `dist/` 커밋 · 실제 화면 스크린샷(`docs/qa/ts-sel/impl.png` — 상태 6개, 정밀 시안과 맞음)
+- [ ] Figma 실기 확인

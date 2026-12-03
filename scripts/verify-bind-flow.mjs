@@ -6642,7 +6642,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('#btnToolBack');
   await p.click('#toolList [data-tool="ts"]');
   await p.waitForTimeout(30);
-  check('S-6c1 무료 텍스트 스타일 → #toolLock(설명 tools.textStylesSub) · #toolTs 숨김 · READ_TEXT_STYLES 0', (await visible(p, '#toolLock')) && !(await visible(p, '#toolTs')) && (await p.textContent('#toolLockDesc')) === '기본 글자 단계를 텍스트 스타일로 만들어요' && (await sent(p, 'READ_TEXT_STYLES')).length === 0);
+  check('S-6c1 무료 텍스트 스타일 → #toolLock(설명 tools.textStylesSub) · #toolTs 숨김 · READ_TEXT_STYLES 0', (await visible(p, '#toolLock')) && !(await visible(p, '#toolTs')) && (await p.textContent('#toolLockDesc')) === '기본 단계나 선택한 글자를 텍스트 스타일로 만들어요' && (await sent(p, 'READ_TEXT_STYLES')).length === 0);
   await p.click('#btnToolLicense');
   await p.waitForTimeout(20);
   check('S-6c1 [라이선스 →] → ⚙ 설정 · #licenseKey 포커스', (await visible(p, '#tab-settings')) && (await p.evaluate(() => document.activeElement?.id)) === 'licenseKey');
@@ -6671,6 +6671,116 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await goSub(p, 'pick');
   await p.waitForTimeout(30);
   check('S-6c2 값을 직접 고르기 없음 — 단계 줄 · 토큰 · 다크 · 타이포 · 색 카드 모두 없음 · 옛 pick 이동은 무시', (await p.$('#makeRail')) === null && (await p.$('#createCard')) === null && (await p.$('#darkCard')) === null && (await p.$('#tsList')) === null && (await p.$('.step-chip')) === null && (await p.$('#colorCard')) === null && (await p.$('#varMake')) === null && (await visible(p, '#selHome')));
+  await p.close();
+}
+{
+  // TS-S(ia-v4 §4.11a "TS-S" · B.72) — 도구 › 텍스트 스타일 [읽기]로 선택 글자 후보 · 만들고 바로 연결
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await recv(p, PREREQ);
+  await recv(p, sel(0, 0));
+  await p.click('#tabbtn-tools');
+  await p.click('#toolList [data-tool="ts"]');
+  await p.waitForTimeout(30);
+  const r0 = (await sent(p, 'READ_TEXT_STYLES')).at(-1);
+  await recv(p, { type: 'TEXT_STYLES_EXISTING', reqId: r0.reqId, existing: [] });
+  await p.waitForTimeout(40);
+  const rowsN = () => p.$$eval('#tsTree .tr-row', (e) => e.length);
+  check('TS-S 선택 없음 — 6줄 · 읽기 줄 "선택한 글자로 만들려면" + [읽기] 잠금(사유 status.noSelection) · 다른 버튼 없음', (await rowsN()) === 6 && (await p.textContent('#tsReadNote')) === '선택한 글자로 만들려면' && (await p.textContent('#btnTsRead')) === '읽기' && (await locked(p, '#btnTsRead')) && (await p.$$eval('#tsReadRow button', (e) => e.length)) === 1);
+  check('TS-S 선택 없음 [읽기] → 사유 Toast "선택이 없어요…" · SCAN 0', (await lockMsg(p, '#btnTsRead')) === '선택이 없어요 — 캔버스에서 레이어를 선택하세요' && (await sent(p, 'SCAN_TEXT_STYLES')).length === 0);
+  // 선택이 생김 — [읽기] 잠금만 풀림 · 6줄 그대로 · SCAN 0(자동 읽기 없음 — T-D25)
+  await recv(p, sel(2, 0));
+  await p.waitForTimeout(400);
+  check('TS-S 선택이 생김 → [읽기] 풀림 · 6줄 그대로 · SCAN_TEXT_STYLES 0 · READ_TEXT_STYLES 그대로', !(await locked(p, '#btnTsRead')) && (await rowsN()) === 6 && (await sent(p, 'SCAN_TEXT_STYLES')).length === 0 && (await sent(p, 'READ_TEXT_STYLES')).length === 1);
+  check('TS-S [읽기] 전 — 글꼴 줄 · 체크 줄 보임 · 버튼 "텍스트 스타일 6개 만들기"', (await visible(p, '#tsFamilyRow')) && (await visible(p, '#tsVarsRow')) && (await p.textContent('#btnTsMake')) === '텍스트 스타일 6개 만들기');
+  // [읽기] → SCAN_TEXT_STYLES{nodeIds, reqId, make: true} · 읽는 중 모습
+  await p.click('#btnTsRead');
+  await p.waitForTimeout(30);
+  const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
+  check('TS-S [읽기] → SCAN_TEXT_STYLES{nodeIds: 기준, reqId, make: true} · 진행 테두리 없음', JSON.stringify(sc?.nodeIds) === '["s0","s1"]' && typeof sc.reqId === 'number' && sc.make === true, JSON.stringify(sc));
+  check('TS-S 읽는 중 — "선택을 읽는 중…"만 · 글꼴 줄 · 체크 줄 · 트리 숨김 · 실행 · [읽기] 잠금(v4.reading)', (await visible(p, '#tsReading')) && (await p.textContent('#tsReading')) === '선택을 읽는 중…' && !(await visible(p, '#tsFamilyRow')) && !(await visible(p, '#tsVarsRow')) && !(await visible(p, '#tsTree')) && (await locked(p, '#btnTsMake')) && (await locked(p, '#btnTsRead')) && (await p.textContent('#tsReadNote')) === '선택한 글자로 만들려면');
+  check('TS-S 읽는 중 [읽기] 포커스 유지', (await p.evaluate(() => document.activeElement?.id)) === 'btnTsRead');
+  // 응답 전 선택이 바뀜 → 보낸 기준의 결과로 그린다
+  await recv(p, sel(3, 0));
+  await p.waitForTimeout(30);
+  const ST = (name, fs, count, extra = {}) => ({ name, family: 'Pretendard', style: 'Bold', fontSize: fs, lineHeight: fs + 12, letterSpacing: 0, count, ...extra });
+  await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: sc.reqId, styles: [ST('heading/large', 32, 4), ST('heading/small', 24, 6, { boundStyleId: 'S:1' }), ST('body/medium', 16, 18)], decimalRows: [{ family: 'Pretendard', style: 'Regular', fontSize: 13.5, lineHeight: 20, letterSpacing: 0, count: 2 }], warnings: [], existing: [] });
+  await p.waitForTimeout(40);
+  const selRows = () => p.$$eval('#tsTree .tr-row', (e) => e.map((r) => ({ k: r.dataset.tkey, name: r.querySelector('.vchip .al')?.textContent.replace(/^→ /, '') ?? '', places: r.querySelector('.tr-lt')?.textContent ?? '', has: r.querySelector('.tr-tag')?.textContent ?? '', on: r.querySelector('.bv-switch')?.getAttribute('aria-checked') === 'true', dec: r.classList.contains('ts-decimal') })));
+  let sr = await selRows();
+  check('TS-S 후보 → 줄 4(흐린 줄 1 포함) · "{n}곳" · "있음"(boundStyleId) · 모두 켬 · 흐린 줄 스위치 없음', sr.length === 4 && sr[0].places === '4곳' && sr[1].has === '있음' && sr.filter((r) => !r.dec).every((r) => r.on) && sr[3].dec && !(await p.$('#tsTree .ts-decimal .bv-switch')), JSON.stringify(sr));
+  check('TS-S 읽은 뒤 — 안내 tsHintSel · "Card 외 1개에서 읽은 글자" · [읽기] 그대로 · 글꼴 줄 숨김 · 체크 줄 보임 · [텍스트 스타일 3개 만들고 연결하기]', (await p.textContent('#tsHint')) === '읽은 글자로 스타일을 만들고 그 글자에 바로 연결해요 · 이름을 더블클릭하면 고칠 수 있어요' && (await p.textContent('#tsReadFrom')) === 'Card 외 1개에서 읽은 글자' && (await p.textContent('#btnTsRead')) === '읽기' && !(await visible(p, '#tsFamilyRow')) && (await visible(p, '#tsVarsRow')) && (await p.textContent('#btnTsMake')) === '텍스트 스타일 3개 만들고 연결하기' && !(await locked(p, '#btnTsMake')), await p.textContent('#tsReadFrom'));
+  check('TS-S 응답 → 포커스 트리 첫 줄', (await p.evaluate(() => document.activeElement?.dataset?.tkey ?? '')).startsWith('t'));
+  // 선택 변경 · 풀림 → 줄 그대로 · SCAN 그대로 · [읽기] 잠금만
+  const nScan = (await sent(p, 'SCAN_TEXT_STYLES')).length;
+  await recv(p, sel(0, 0));
+  await p.waitForTimeout(400);
+  check('TS-S 선택 풀림 → 읽은 목록 그대로 · [읽기] 잠금 · 실행 잠그지 않음 · SCAN 그대로', (await rowsN()) === 4 && (await locked(p, '#btnTsRead')) && !(await locked(p, '#btnTsMake')) && (await sent(p, 'SCAN_TEXT_STYLES')).length === nScan && (await p.textContent('#tsReadFrom')) === 'Card 외 1개에서 읽은 글자');
+  // 실행 → applyTo = 읽은 ids · noVars(체크 끔)
+  await p.click('#btnTsMake');
+  const cm = (await sent(p, 'CREATE_TEXT_STYLES')).at(-1);
+  check('TS-S 실행 → CREATE_TEXT_STYLES{styles 3 · applyTo: 읽은 ids · noVars: true}', cm?.styles?.length === 3 && JSON.stringify(cm.applyTo) === '["s0","s1"]' && cm.noVars === true, JSON.stringify({ n: cm?.styles?.length, applyTo: cm?.applyTo, noVars: cm?.noVars }));
+  const nRead = (await sent(p, 'READ_TEXT_STYLES')).length;
+  await recv(p, { type: 'TEXT_STYLES_RESULT', reqId: cm.reqId, created: 2, updated: 1, bound: 0, missing: [], notes: [], applied: 28, mainsApplied: [] });
+  await p.waitForTimeout(400);
+  check('TS-S 결과 Toast " · 글자 28개에 연결" · 줄 그대로 · 작업 직후 READ · SCAN 0', (await toastText(p)) === '텍스트 스타일을 만들었어요 · 새로 2개 · 갱신 1개 · 글자 28개에 연결' && (await toastTone(p)) === 'success' && (await rowsN()) === 4 && (await sent(p, 'READ_TEXT_STYLES')).length === nRead && (await sent(p, 'SCAN_TEXT_STYLES')).length === nScan, await toastText(p));
+  await reenter(p);
+  await p.waitForTimeout(500);
+  check('TS-S 창 다시 들어옴 → READ · SCAN 0', (await sent(p, 'READ_TEXT_STYLES')).length === nRead && (await sent(p, 'SCAN_TEXT_STYLES')).length === nScan);
+  // 이름 고침 → step 뺌 · 겹침
+  await p.dblclick('#tsTree .tr-row[data-tkey^="t:"] .vchip .al');
+  await p.waitForTimeout(30);
+  await p.fill('#tsTree input.tr-edit', 'body/medium');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(30);
+  check('TS-S 이름 고침이 켠 줄과 같음 → dup 잠금(make.tsDup)', (await locked(p, '#btnTsMake')) && (await p.$$eval('#tsTree .vchip.dup', (e) => e.length)) >= 1);
+  await p.dblclick('#tsTree .tr-row[data-tkey^="t:"] .vchip .al');
+  await p.waitForTimeout(30);
+  await p.fill('#tsTree input.tr-edit', 'title/hero');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(30);
+  check('TS-S 탭 갔다 옴 → 읽은 모습 그대로 · 고친 이름 그대로', await (async () => { await p.click('#tabbtn-select'); await p.click('#tabbtn-tools'); await p.waitForTimeout(30); const r = await selRows(); return r.length === 4 && r[0].name === 'title/hero' && (await sent(p, 'SCAN_TEXT_STYLES')).length === nScan; })());
+  // 다시 [읽기](기준 있음) → 오류 → Toast [다시 시도] → 실패한 기준으로
+  await recv(p, sel(1, 0));
+  await p.waitForTimeout(30);
+  await p.click('#btnTsRead');
+  await p.waitForTimeout(30);
+  const sc2 = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
+  check('TS-S 읽은 모습 읽는 중 — 체크 줄 숨김 · 예전 목록 숨김', !(await visible(p, '#tsVarsRow')) && !(await visible(p, '#tsTree')) && (await visible(p, '#tsReading')));
+  await recv(p, sel(2, 0));
+  await recv(p, { type: 'ERROR', reqId: sc2.reqId, message: 'boom' });
+  await p.waitForTimeout(40);
+  check('TS-S 오류 → 예전 읽은 목록 그대로(체크 줄 보임 · 글꼴 숨김) · error Toast "선택한 글자를 읽지 못했어요" + [다시 시도]', (await rowsN()) === 4 && (await visible(p, '#tsVarsRow')) && !(await visible(p, '#tsFamilyRow')) && (await toastText(p)) === '선택한 글자를 읽지 못했어요' && (await toastTone(p)) === 'error' && (await toastAct(p)) === '다시 시도', await toastText(p));
+  await p.click('#toastHost .ds-toast__action');
+  await p.waitForTimeout(30);
+  const sc3 = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
+  check('TS-S [다시 시도] → 실패한 기준(s0)으로 SCAN · 새 reqId', JSON.stringify(sc3.nodeIds) === '["s0"]' && sc3.reqId !== sc2.reqId && sc3.make === true, JSON.stringify(sc3));
+  await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: sc3.reqId, styles: [], decimalRows: [], warnings: [], existing: [] });
+  await p.waitForTimeout(40);
+  check('TS-S 후보 0 → 빈 자리 "읽은 선택에 만들 글자가 없어요" · 트리 숨김 · 실행 잠금(tools.tsSelZero)', (await visible(p, '#tsEmpty')) && (await p.textContent('#tsEmpty .be-text')) === '읽은 선택에 만들 글자가 없어요' && !(await visible(p, '#tsTree')) && (await lockMsg(p, '#btnTsMake')) === '읽은 선택에 만들 글자가 없어요');
+  const bad = await nestedCards(p);
+  check('TS-S 카드 안 카드 0', bad.length === 0, bad.join(' · '));
+  // 나갔다 새로 들어옴 → 6줄 기본
+  await p.click('#btnToolBack');
+  await p.click('#toolList [data-tool="ts"]');
+  await p.waitForTimeout(30);
+  const r1 = (await sent(p, 'READ_TEXT_STYLES')).at(-1);
+  await recv(p, { type: 'TEXT_STYLES_EXISTING', reqId: r1.reqId, existing: [] });
+  await p.waitForTimeout(40);
+  check('TS-S 나갔다 새로 들어옴 → 기본 6줄 · 안내 tools.tsHint · 읽기 줄 "선택한 글자로 만들려면" · 글꼴 줄 보임 · 빈 자리 숨김', (await rowsN()) === 6 && (await p.textContent('#tsHint')) === '기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요' && (await visible(p, '#tsReadNote')) && (await visible(p, '#tsFamilyRow')) && !(await visible(p, '#tsEmpty')) && (await p.textContent('#btnTsMake')).endsWith('만들기'));
+  // 큰 선택(300개 넘음)에서 도구 [읽기] — markReadFull 없음: 선택 탭은 그대로 큰 선택 규칙(자동 찾기 0)
+  await recv(p, sel(8, 0));
+  await p.waitForTimeout(30);
+  await p.click('#btnTsRead');
+  await p.waitForTimeout(30);
+  const scB = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
+  check('TS-S 큰 선택도 [읽기]는 보냄(사용자가 누른 읽기 — 300개 규칙 없음)', JSON.stringify(scB.nodeIds) === JSON.stringify(Array.from({ length: 8 }, (_, i) => `s${i}`)));
+  await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: scB.reqId, styles: [ST('heading/large', 32, 4)], decimalRows: [], warnings: [], existing: [] });
+  await p.waitForTimeout(30);
+  const nApply = (await sent(p, 'APPLY')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(500);
+  check('TS-S 도구 [읽기] 뒤 선택 탭 — 큰 선택 규칙 그대로(자동 찾기 APPLY 0 · markReadFull 없음)', (await sent(p, 'APPLY')).length === nApply, `${(await sent(p, 'APPLY')).length - nApply}`);
   await p.close();
 }
 await browser.close();

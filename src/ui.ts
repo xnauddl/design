@@ -100,6 +100,19 @@ let tsRunning = false;
 /** 읽는 중에 들어와 ←에 둔 포커스를 트리가 생기면 첫 줄로 옮기는가. */
 let tsFocusPending = false;
 const tsCollapsed = new Set<string>();
+/* TS-S 읽은 모습(§4.11a "TS-S" T-D24–T-D28) — [읽기]로 읽은 기준의 글자 후보. null = 기본(6줄) 모습. */
+type TsSelBase = { ids: string[]; key: string; label: string };
+let tsSel: (TsSelBase & { styles: TextStyleSpec[]; decimal: StyleCluster[]; existing: ExistingStyleSig[] }) | null = null;
+/** 읽은 목록 스위치(sig → 켬, 없으면 켬) · 고친 이름(sig → 이름 — 새로 들어와도 남음). 만들기 화면 mkTsUser · mkTsNames와 따로. */
+const tsSelUser = new Map<string, boolean>();
+const tsSelNames = new Map<string, string>();
+let tsSelEditSig: string | null = null;
+/** 지금 [읽기] 번호 · 보낸 기준(응답은 이 기준으로 그린다 — T-D25). 0 = 읽는 중 아님. */
+let tsSelReq = 0;
+let tsSelSent: TsSelBase | null = null;
+const tsSelOwned = new Set<number>();
+/** 실행을 보낸 읽은 기준(rememberMainsBound) — 기본 모습 실행이면 null. */
+let tsMakeBase: string | null = null;
 function toolRow(id: ToolId): HTMLElement { return $('toolList').querySelector<HTMLElement>(`[data-tool="${id}"]`)!; }
 let palP: PaletteResult | null = null;
 /** 지금 목록을 그린 입력의 키 · 마지막으로 지금 번호 응답을 받은 입력의 키 — 다르면 "세는 중" 잠금. */
@@ -3640,6 +3653,7 @@ let opWizard = false;
 const WAIT_LINK_IDS = [
   'btnGenDark', // GENERATE_DARK_MODE — 도구 탭 다크
   'btnTsMake', // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
+  'btnTsRead', // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
   'btnRename', // RENAME_APPLY
   'btnMakeRun', // 만들기 화면 실행(§4.3)
   'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
@@ -4107,7 +4121,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (changed && activeTab === 'tools') screenScroll.set(screenKey(), window.scrollY);
   if (changed && prev === 'palette') palDeferred = false; // 화면을 떠나면 미룸을 내린다(들어올 때 다시 보냄)
   if (changed) toolDeferred = false;
-  if (changed && sc === 'ts') tsRebuild = true; // 새로 들어옴 — 응답이 오면 줄을 새로 짓는다(T-P11)
+  if (changed && sc === 'ts') { tsRebuild = true; tsSelReset(); } // 새로 들어옴 — 응답이 오면 줄을 새로 짓는다(T-P11) · 읽은 모습은 기본으로(T-D28)
   toolScreen = sc;
   $('toolList').hidden = sc !== 'list';
   $('toolHead').hidden = sc === 'list';
@@ -4166,6 +4180,7 @@ function toolEnterFocus(): void {
 function toolRead(): void {
   if (isMini || !isPaid || activeTab !== 'tools') return;
   if (toolScreen !== 'dark' && toolScreen !== 'ts') return;
+  if (toolScreen === 'ts' && (tsSel || tsSelReq)) { toolDeferred = false; return; } // 읽은 모습 · [읽기] 읽는 중은 조용히 다시 읽지 않는다(T-D25)
   if (writeLockReason()) { toolDeferred = true; return; }
   toolDeferred = false;
   const reqId = ++bindReqSeq;
@@ -4262,7 +4277,10 @@ function tsStartEdit(i: number): void {
 }
 /** 화면 그리기 — 읽는 중 · 첫 읽기 실패 · 트리 · 아래 고정 버튼(잠금 순서: 읽는 중 → 실패 → 켠 줄 0 → dup → exists). */
 function renderTsScreen(): void {
+  if (tsSel || tsSelReq) { renderTsSel(); return; }
+  tsShowMode(false, false);
   const tree = $('tsTree');
+  tsSetReadingText(false);
   $('tsReading').hidden = !(tsReading && !tsRows);
   $('tsFail').hidden = !(!tsReading && tsReadFailed && !tsRows);
   ($('tsFamily') as HTMLInputElement).readOnly = tsRunning;
@@ -4307,6 +4325,160 @@ $('btnTsRetry').addEventListener('click', () => {
   tsReadFailed = false;
   toolRead();
 });
+/* ---------- TS-S [읽기] · 읽은 모습(§4.11a "TS-S") ---------- */
+const tsSelOn = (sig: string): boolean => tsSelUser.get(sig) ?? true;
+const tsSelName = (sp: TextStyleSpec): string => tsSelNames.get(tsSig(sp)) ?? sp.name;
+/** 새로 들어옴 — 읽은 모습 · 읽던 번호를 버린다(고친 이름만 남음 — T-D28). */
+function tsSelReset(): void {
+  tsSel = null;
+  tsSelReq = 0;
+  tsSelSent = null;
+  tsSelUser.clear();
+  tsSelEditSig = null;
+}
+/** [읽기] 잠금만 — 목록 기준이 바뀔 때도 이것만 부른다(줄 · 이름 칸은 그대로). */
+function tsReadLock(): void {
+  const reason = tsSelReq ? t('v4.reading') : !baseline ? t('status.noSelection') : null;
+  setLock($('btnTsRead'), reason ? 'prereq' : null, reason ?? '');
+}
+/** 모습별 보이는 줄 — 안내 글 · 읽기 줄 글 · 글꼴 줄(읽은 뒤 · 읽는 중 숨김) · 체크 줄(읽는 중 숨김). */
+function tsShowMode(sel: boolean, reading: boolean): void {
+  const hint = $('tsHint');
+  const hk = sel ? 'tools.tsHintSel' : 'tools.tsHint';
+  hint.dataset.i18n = hk;
+  hint.textContent = t(hk);
+  $('tsReadNote').hidden = sel;
+  $('tsReadFrom').hidden = !sel;
+  if (sel && tsSel) { $('tsReadName').textContent = tsSel.label; $('tsReadFrom').title = tsSel.label + t('tools.tsReadFrom'); }
+  $('tsFamilyRow').hidden = sel || reading;
+  $('tsVarsRow').hidden = reading;
+  $('tsEmpty').hidden = true;
+  tsReadLock();
+}
+/** "…읽는 중" 글 — 기본 첫 읽기 "스타일을 읽는 중…" / [읽기] "선택을 읽는 중…"(data-i18n도 바꿔 정적 라벨 다시 넣기가 덮지 않게). */
+function tsSetReadingText(sel: boolean): void {
+  const el = $('tsReading');
+  const k = sel ? 'v4.reading' : 'tools.tsReading';
+  el.dataset.i18n = k;
+  el.textContent = t(k);
+}
+/** [읽기] 보내기 — 조용히(OPS 밖) · 300개 규칙 없음 · markReadFull 부르지 않음(R9-D1 읽은 기준 아님). */
+function tsSelSend(base: TsSelBase): void {
+  const reqId = ++bindReqSeq;
+  tsSelReq = reqId;
+  tsSelSent = base;
+  tsSelOwned.add(reqId);
+  tsSelEditSig = null;
+  opSilent = true;
+  send({ type: 'SCAN_TEXT_STYLES', nodeIds: base.ids, reqId, make: true });
+  opSilent = false;
+  renderTsScreen();
+}
+/** 오류 Toast [다시 시도] — 실패한 읽기의 기준으로(그 사이 기준이 바뀌었어도). 쓰기 중이면 사유만. */
+function tsSelRetry(base: TsSelBase): void {
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  if (activeTab !== 'tools' || toolScreen !== 'ts' || !isPaid || isMini || tsRunning || tsSelReq) return;
+  tsSelSend(base);
+}
+$('btnTsRead').addEventListener('click', (e) => {
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || tsRunning || tsSelReq || !baseline) return; // 사유는 잠금 처리기가(§2.3)
+  const open = $('tsTree').querySelector<HTMLInputElement>('input.tr-edit');
+  if (open) open.blur();
+  tsSelSend({ ids: baseline.ids.slice(), key: baseKey(), label: baseLabel() });
+});
+function tsSelConflict(sp: TextStyleSpec): 'dup' | 'exists' | null {
+  if (!tsSel) return null;
+  const sig = tsSig(sp);
+  if (!tsSelOn(sig)) return null;
+  const name = tsSelName(sp);
+  if (tsSel.styles.some((o) => o !== sp && tsSelOn(tsSig(o)) && tsSelName(o) === name)) return 'dup';
+  if (tsSel.existing.some((ex) => ex.name === name && ex.sig !== sig)) return 'exists';
+  return null;
+}
+function tsSelEditInput(sp: TextStyleSpec): HTMLElement {
+  const sig = tsSig(sp);
+  const inp = document.createElement('input');
+  inp.className = 'tr-edit';
+  inp.value = tsSelName(sp);
+  inp.setAttribute('aria-label', t('make.tsEditAria'));
+  let done = false;
+  const finish = (save: boolean): void => {
+    if (done) return;
+    done = true;
+    const v = inp.value.trim();
+    if (save && v) { if (v === sp.name) tsSelNames.delete(sig); else tsSelNames.set(sig, v); }
+    tsSelEditSig = null;
+    renderTsScreen();
+    focusRow($('tsTree'), `t:${sig}`);
+  };
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+  });
+  inp.addEventListener('blur', () => finish(true));
+  requestAnimationFrame(() => { inp.focus(); inp.select(); });
+  return inp;
+}
+function tsSelStartEdit(sig: string): void {
+  if (tsRunning || tsSelReq) return;
+  tsSelEditSig = sig;
+  renderTsScreen();
+}
+/** 읽은 모습 · [읽기] 읽는 중 그리기(③ · ④) — 줄은 만들기 화면 Text Style 탭과 같은 모양. 잠금 순서: 읽는 중 → 만들 글자 없음 → 켠 줄 0 → dup → exists. */
+function renderTsSel(): void {
+  const reading = !!tsSelReq;
+  const sel = !!tsSel;
+  tsShowMode(sel, reading);
+  tsSetReadingText(true);
+  $('tsReading').hidden = !reading;
+  $('tsFail').hidden = true; // 기본 모습의 첫 읽기 실패 띠 — [읽기]가 오류로 끝나 기본으로 돌아오면 renderTsScreen 기본 길이 다시 보인다
+  ($('tsMakeVars') as HTMLInputElement).disabled = tsRunning;
+  const tree = $('tsTree');
+  const items: TreeItem[] = [];
+  const zero = !!tsSel && !tsSel.styles.length;
+  if (tsSel && !reading) {
+    for (const x of withDecimals(tsSel.styles, tsSel.decimal)) {
+      if ('decimal' in x) {
+        const c = x.decimal;
+        const sum = tsSummary(c);
+        const why = document.createElement('span');
+        why.className = 'tr-sub ts-why';
+        why.textContent = t('textStyle.decimalRow');
+        items.push({ key: `td:${tsSig(c)}`, indent: 8, cls: 'ts-decimal', cells: [trLeadAa(), mkTsPlaces(c.count), trChip(null, sum)], right: [why], aria: `${sum} · ${t('textStyle.decimalRow')}` });
+        continue;
+      }
+      const sp = x;
+      const sig = tsSig(sp);
+      const on = tsSelOn(sig);
+      const cells: HTMLElement[] = [trLeadAa(), mkTsPlaces(sp.count)];
+      if (tsSelEditSig === sig) cells.push(tsSelEditInput(sp));
+      else {
+        const chip = trChip(tsSelName(sp), tsSummary(sp));
+        const c = tsSelConflict(sp);
+        if (c) { chip.classList.add('dup'); chip.title = t(c === 'dup' ? 'make.tsDup' : 'make.tsExists'); }
+        chip.querySelector('.al')!.addEventListener('dblclick', () => tsSelStartEdit(sig));
+        cells.push(chip);
+      }
+      if (sp.boundStyleId) cells.push(mkTag(t('make.tagHas'), t('make.tsHasTip')));
+      items.push({
+        key: `t:${sig}`, indent: 8, off: !on, cells, onEdit: () => tsSelStartEdit(sig),
+        sw: { state: on, label: t('make.rowAria', { name: tsSelName(sp) }), onToggle: () => { if (tsRunning || tsSelReq) return; tsSelUser.set(sig, !on); renderTsScreen(); } },
+      });
+    }
+  }
+  $('tsEmpty').hidden = reading || !tsSel || tsSel.styles.length > 0 || tsSel.decimal.length > 0;
+  tree.hidden = reading || !items.length;
+  renderTree(tree, items, { collapsed: tsCollapsed, rerender: renderTsScreen, expandLabel: t('tree.expand'), collapseLabel: t('tree.collapse'), locked: tsRunning, look: 'vlike', col: MAKE_COL });
+  const k = tsSel ? tsSel.styles.filter((sp) => tsSelOn(tsSig(sp))).length : tsRows ? tsRows.filter((r) => r.on).length : 0;
+  const btn = $('btnTsMake') as HTMLButtonElement;
+  btn.textContent = t(sel ? 'tools.tsMakeLink' : 'tools.tsMake', { k });
+  const conflict = tsSel ? tsSel.styles.map(tsSelConflict).find((c) => c) ?? null : null;
+  const reason = reading ? t('v4.reading') : zero ? t('tools.tsSelZero') : k === 0 ? t('tools.tsNeedOn') : conflict === 'dup' ? t('make.tsDup') : conflict === 'exists' ? t('make.tsExists') : null;
+  setLock(btn, reason ? 'prereq' : null, reason ?? '');
+  btn.classList.toggle('primary', !reason);
+  btn.classList.toggle('ds-btn--primary', !reason);
+}
 function tsSendMake(m: Extract<UiToCode, { type: 'CREATE_TEXT_STYLES' }>): void {
   const reqId = ++bindReqSeq;
   tsMakeReq = reqId;
@@ -4319,9 +4491,24 @@ $('btnTsMake').addEventListener('click', (e) => {
   // 이름 칸이 열려 있으면 먼저 저장하고 잠금을 다시 본다
   const open = $('tsTree').querySelector<HTMLInputElement>('input.tr-edit');
   if (open) open.blur();
-  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !tsRows || tsRunning) return; // 사유는 잠금 처리기가(§2.3)
-  const styles = tsRows.map((r, i) => (r.on ? tsSpecAt(i) : null)).filter((x): x is TextStyleSpec => !!x);
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || tsRunning) return; // 사유는 잠금 처리기가(§2.3)
   const noVars = !($('tsMakeVars') as HTMLInputElement).checked;
+  if (tsSel) {
+    // 읽은 모습 — 켠 후보를 만들고 읽은 레이어에 바로 붙인다(T-D26 · 같은 ⌘Z 한 번). 고친 이름은 step을 뺀다(ia-v3 §2.12 12.12 N-D2).
+    if (tsSelReq) return;
+    const styles = tsSel.styles.filter((sp) => tsSelOn(tsSig(sp))).map((sp) => {
+      const name = tsSelName(sp);
+      if (name === sp.name) return { ...sp };
+      const { step: _step, ...rest } = sp;
+      return { ...rest, name };
+    });
+    tsMakeBase = tsSel.key;
+    tsSendMake({ type: 'CREATE_TEXT_STYLES', styles, applyTo: tsSel.ids.slice(), ...(noVars ? { noVars: true } : {}) });
+    return;
+  }
+  if (!tsRows) return;
+  const styles = tsRows.map((r, i) => (r.on ? tsSpecAt(i) : null)).filter((x): x is TextStyleSpec => !!x);
+  tsMakeBase = null;
   tsSendMake({ type: 'CREATE_TEXT_STYLES', styles, ...(noVars ? { noVars: true } : {}) });
 });
 function tsRetry(): void {
@@ -4379,6 +4566,29 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
     if (msg.type === 'PREMIUM_REQUIRED') { darkRunOwned.delete(rid); showPaidReason(); return true; }
     return true;
   }
+  if (tsSelOwned.has(rid)) {
+    tsSelOwned.delete(rid);
+    if (rid !== tsSelReq) return true; // 옛 번호 · 새로 들어와 버린 읽기는 삼킨다
+    const sent = tsSelSent!;
+    if (msg.type === 'TEXT_STYLE_CANDIDATES') {
+      const sigs = new Set(msg.styles.map(tsSig));
+      for (const k of Array.from(tsSelUser.keys())) if (!sigs.has(k)) tsSelUser.delete(k); // 새 sig는 켬(없음 = 켬)
+      tsSel = { ...sent, styles: msg.styles, decimal: msg.decimalRows ?? [], existing: msg.existing ?? [] };
+      tsSelEditSig = null;
+    } else if (msg.type === 'ERROR') {
+      notify(t('tools.tsSelReadFail'), 'error', { tip: msg.message, action: { label: t('common.retry'), run: () => tsSelRetry(sent) } });
+    } else if (msg.type === 'PREMIUM_REQUIRED') showPaidReason();
+    else return true;
+    tsSelReq = 0;
+    tsSelSent = null;
+    const focusTree = msg.type === 'TEXT_STYLE_CANDIDATES' && document.activeElement === $('btnTsRead');
+    renderTsScreen();
+    if (focusTree && tsSel && (tsSel.styles.length || tsSel.decimal.length)) {
+      const first = $('tsTree').querySelector<HTMLElement>('[data-tkey]');
+      if (first?.dataset.tkey) focusRow($('tsTree'), first.dataset.tkey);
+    }
+    return true;
+  }
   if (tsReadOwned.has(rid)) {
     tsReadOwned.delete(rid);
     if (rid !== tsReadReq) return true;
@@ -4399,8 +4609,9 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
   if (tsMakeReq && rid === tsMakeReq) {
     if (msg.type === 'TEXT_STYLES_RESULT') {
       const tip = [msg.missing.join('\n'), msg.notes.join('\n')].filter(Boolean).join('\n\n');
-      const text = t('tools.tsDone', { c: msg.created, u: msg.updated }) + (msg.bound > 0 ? t('tools.tsDoneBound', { b: msg.bound }) : '') + (msg.missing.length ? t('textStyle.missingN', { k: msg.missing.length }) : '');
+      const text = t('tools.tsDone', { c: msg.created, u: msg.updated }) + (msg.bound > 0 ? t('tools.tsDoneBound', { b: msg.bound }) : '') + (msg.applied ? t('wizard.seq.textStylesLinked', { a: msg.applied }) : '') + (msg.missing.length ? t('textStyle.missingN', { k: msg.missing.length }) : '');
       notify(text, msg.missing.length ? 'warning' : 'success', tip ? { tip } : undefined);
+      if (tsMakeBase != null) rememberMainsBound(msg.mainsApplied ?? [], tsMakeBase); // 만들기 화면과 같다(§4.1 결정 B)
     } else if (msg.type === 'ERROR') {
       const fe = explainError(msg.message);
       notify(fe.message, 'error', { tip: msg.message, ...(fe.retryable ? { action: { label: t('common.retry'), run: tsRetry } } : {}) });
@@ -4917,6 +5128,7 @@ function setBaseline(b: SelInfo | null): void {
   if (mcFor !== baseKey()) mcInFlight = false; // 앞 기준의 카드 읽기는 버린다(응답은 기준으로 걸러진다)
   selFindInFlight = false; // 앞 기준의 찾기는 버린다(응답은 reqId로 걸러진다)
   renderSelBase();
+  if (toolScreen === 'ts') tsReadLock(); // 도구 › 텍스트 스타일 [읽기] 잠금만(TS-S ③ — 줄 · 읽은 목록은 그대로, 읽기를 보내지 않음)
   if (vmUsageTimer) { clearTimeout(vmUsageTimer); vmUsageTimer = null; }
   vmUsageReq = 0;
   vmUsageInFlight = false;
