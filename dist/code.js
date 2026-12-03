@@ -411,6 +411,8 @@
     "v4.linkedSkipped": " \xB7 \uAC74\uB108\uB700 {m}",
     "bind.swappedTail": " \xB7 Global \uC5F0\uACB0 {k}\uACF3\uC740 Semantic\uC73C\uB85C \uBC14\uAFE8\uC5B4\uC694",
     // ia-v4 §2.9a(SC-D58)
+    "bind.createdTail": " \xB7 \uBCC0\uC218 {k}\uAC1C \uB9CC\uB4E6",
+    // ia-v4 §2.9c(B.69) — 무료 연결이 만든 변수 수(재사용은 세지 않음)
     "v4.tsPlaces": "Text Style {t}\uACF3",
     "v4.readCancelled": "\uC77D\uAE30\uB97C \uCDE8\uC18C\uD588\uC5B4\uC694",
     "v4.reread": "\uB2E4\uC2DC \uC77D\uAE30",
@@ -2863,7 +2865,8 @@
     const index = await buildIndex();
     const mains = await collectLocalMains(selection2);
     const mainRoots = mains.units.flatMap((u) => u.roots);
-    liveVarIds = await collectLiveVarIds([...selection2, ...mainRoots], new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id)));
+    const localVars = await figma.variables.getLocalVariablesAsync();
+    liveVarIds = await collectLiveVarIds([...selection2, ...mainRoots], new Set(localVars.map((v) => v.id)));
     const res = { bound: 0, skipped: 0, reasons: {} };
     const prog = { done: 0, total: hooks.onProgress ? countNodes(selection2, mains.units) : 0, every: 50 };
     const preview = { candidates: [], nodeIndex: [], skips: [], skipSeen: /* @__PURE__ */ new Set() };
@@ -2874,6 +2877,8 @@
       slots: [],
       skipText: opts.skipTextStyleNode,
       noNewRoles: !!opts.noNewRoles,
+      // 만들 값 후보(ia-v4 §2.9c — B.69): 무료 · 찾기(미리보기)이고 `only` 없음 · 로컬 변수 1개 이상일 때만
+      createNew: !!opts.noNewRoles && !apply && !opts.only && localVars.length > 0,
       mainOf: mains.mainOf,
       remote: mains.remote,
       visited: /* @__PURE__ */ new Set(),
@@ -3176,7 +3181,7 @@
     }), infos);
     const pickOf = /* @__PURE__ */ new Map();
     for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
-    if (split.make.length) res.make = split.make;
+    if (split.make.length && !ctx.createNew) res.make = split.make;
     const pending = [];
     const pendOf = (s, g, scopeAdd, rawOf) => {
       var _a2;
@@ -3198,6 +3203,11 @@
         continue;
       }
       if (!pick) {
+        if (ctx.createNew && s.noMatchReason === "no-match" && s.kind !== "text") {
+          res.bound++;
+          preview.candidates.push(createCandOf(s));
+          continue;
+        }
         if (s.noMatchReason === DROP) continue;
         if (s.mainId && FIX_SKIP_REASONS.includes(s.noMatchReason)) res.skipped++;
         else skip(res, s.noMatchReason, s.node, preview, s.field);
@@ -3259,6 +3269,28 @@
         newRoleGlobalName: g.variable.name
       }), p.scopeAdd ? { scopeAdd: p.scopeAdd } : {}), p.slot.fromId ? { fromId: p.slot.fromId } : {}));
     }
+  }
+  function sourceOf(s) {
+    if (s.kind === "color") return s.field === "strokes" ? "stroke" : s.field === "effects" ? "effectColor" : "fill";
+    const k = fieldKind(s.field);
+    return k === "stroke" ? "strokeWidth" : k === "radius" ? "radius" : k === "size" ? "size" : k === "opacity" ? "opacity" : "gap";
+  }
+  function createCandOf(s) {
+    const kind = fieldKind(s.field);
+    const color = s.kind === "color";
+    const value = color ? s.display : round2(s.value);
+    const group = TOKEN_GROUP[kind];
+    const name = color ? `color/${s.display.replace("#", "")}` : numberTokenName(group != null ? group : kind, value);
+    const create = __spreadProps(__spreadValues(__spreadProps(__spreadValues({
+      kind,
+      value
+    }, s.alpha != null ? { alpha: s.alpha } : {}), {
+      by: s.allowed.join("|"),
+      usage: s.usage
+    }), s.bg ? { bg: s.bg } : {}), {
+      source: sourceOf(s)
+    });
+    return __spreadProps(__spreadValues({}, candOf(s, `new:${kind}:${slotKey(s)}`, name, 1, String(value), s.alpha, color ? "COLOR" : "FLOAT")), { create });
   }
   function candOf(s, variableId, variableName, tier, variableValue, variableAlpha, resolvedType) {
     return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
@@ -4448,6 +4480,64 @@
     return __spreadValues({ tokens, warnings, boundUses: acc.boundUses }, brandPick ? { brandPick } : {});
   }
 
+  // src/lib/createMissing.ts
+  function nameCreateCandidates(cands) {
+    const colors = cands.filter((c) => c.create && c.resolvedType === "COLOR" && typeof c.create.value === "string");
+    if (!colors.length) return;
+    const opaqueFirst = [...colors.filter((c) => c.create.alpha == null), ...colors.filter((c) => c.create.alpha != null)];
+    const hexOf = (c) => c.create.value.toLowerCase();
+    const uniq = [...new Set(opaqueFirst.map(hexOf))];
+    const opaqueCount = new Set(colors.filter((c) => c.create.alpha == null).map(hexOf)).size;
+    const names = nameColorsByHue(uniq, opaqueCount);
+    const nameOf = new Map(uniq.map((h, i) => [h, names[i]]));
+    for (const c of colors) {
+      const base = nameOf.get(hexOf(c));
+      const a = c.create.alpha;
+      if (base) c.variableName = a != null && a < 1 ? `${base}-a${alphaPct(a)}` : base;
+    }
+  }
+  var NUM_CATEGORY = { gap: "gap", radius: "radius", size: "size", stroke: "strokeWidth", opacity: "opacity" };
+  function createDraftTokens(items) {
+    var _a, _b, _c, _d, _e;
+    const byName3 = /* @__PURE__ */ new Map();
+    for (const it of items) {
+      const arr = byName3.get(it.variableName);
+      if (arr) arr.push(it);
+      else byName3.set(it.variableName, [it]);
+    }
+    const out = [];
+    for (const [name, list] of byName3) {
+      const first = list[0].create;
+      const color = typeof first.value === "string";
+      const sources = [...new Set(list.map((it) => it.create.source))];
+      const category = color ? sources.every((s) => s === "effectColor") ? "effectColor" : "color" : (_a = NUM_CATEGORY[first.kind]) != null ? _a : "gap";
+      const freeBy = {};
+      const uses = /* @__PURE__ */ new Map();
+      for (const { create: c } of list) {
+        freeBy[c.by] = ((_b = freeBy[c.by]) != null ? _b : 0) + 1;
+        const useName = color ? `color/${c.usage}` : c.usage;
+        const k = `${useName}\0${(_c = c.bg) != null ? _c : ""}`;
+        let u = uses.get(k);
+        if (!u) uses.set(k, u = __spreadValues({ name: useName, count: 0, free: 0, keys: [], by: {} }, c.bg ? { bg: c.bg } : {}));
+        u.count++;
+        u.free = ((_d = u.free) != null ? _d : 0) + 1;
+        if (!u.keys.includes(c.by)) u.keys.push(c.by);
+        u.by[c.by] = ((_e = u.by[c.by]) != null ? _e : 0) + 1;
+      }
+      out.push(__spreadProps(__spreadValues({
+        name,
+        category,
+        sources,
+        value: first.value
+      }, first.alpha != null && first.alpha < 1 ? { alpha: first.alpha } : {}), {
+        count: list.length,
+        uses: [...uses.values()],
+        freeBy
+      }));
+    }
+    return out;
+  }
+
   // src/lib/errors.ts
   function explainError(raw) {
     const s = (raw || "").toLowerCase();
@@ -5539,6 +5629,13 @@
       tally(gId, t2.name, "globals");
     }
     return summary;
+  }
+  async function plannedGlobalNames(tokens, base = 16) {
+    var _a, _b, _c, _d;
+    const s = await previewCreateTokens(tokens, base);
+    const out = /* @__PURE__ */ new Map();
+    for (const t2 of tokens) out.set(t2.name, (_d = (_c = (_b = (_a = s.tokenStates) == null ? void 0 : _a.get(t2.name)) == null ? void 0 : _b.varName) != null ? _c : s.finalName.get(t2.name)) != null ? _d : t2.name);
+    return out;
   }
   function semanticIndex(cols, vars) {
     var _a;
@@ -9579,7 +9676,7 @@
   figma.on("selectionchange", postSelection);
   var rid = (m) => m.reqId != null ? { reqId: m.reqId } : {};
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f, _g;
     try {
       switch (msg.type) {
         case "EXTRACT": {
@@ -9652,6 +9749,12 @@
               },
               __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, msg.skipTextStyleNodes && !msg.preview ? { skipTextStyleNode: await textStyleCandidateTest((await withLocalMains(sel)).roots) } : {}), isPaid() ? {} : { noNewRoles: true }), msg.only && !msg.preview ? { only: msg.only } : {}), msg.only && ((_a = msg.off) == null ? void 0 : _a.length) && !msg.preview ? { off: msg.off } : {})
             );
+            const creates = ((_b = r.candidates) != null ? _b : []).filter((c) => c.create);
+            if (creates.length) {
+              nameCreateCandidates(creates);
+              const names = await plannedGlobalNames(createDraftTokens(creates));
+              for (const c of creates) c.variableName = (_c = names.get(c.variableName)) != null ? _c : c.variableName;
+            }
             post(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
               type: "APPLY_RESULT",
               bound: r.bound,
@@ -9749,14 +9852,38 @@
           let written = 0;
           let made = 0;
           let committed = false;
+          let makeStarted = false;
           if (!bindLinkRunning) bindCancel = true;
           const releaseLink = await acquireBind();
           bindCancel = false;
           bindLinkRunning = true;
           try {
-            const ts = ((_b = msg.textStyles) == null ? void 0 : _b.length) ? await applyTextStyleRows(msg.textStyles) : null;
+            const ts = ((_d = msg.textStyles) == null ? void 0 : _d.length) ? await applyTextStyleRows(msg.textStyles) : null;
             if (ts == null ? void 0 : ts.applied) written += ts.applied;
-            const r = await bindSelectedItems(msg.items, {
+            let items = msg.items;
+            let created = 0;
+            let createSkipped = 0;
+            const createItems = items.filter((it) => !!it.create && !!it.variableName);
+            if (createItems.length) {
+              let globalOf = /* @__PURE__ */ new Map();
+              if (!isPaid()) {
+                makeStarted = true;
+                const sum = await createTokens(createDraftTokens(createItems), 16);
+                created = sum.created;
+                globalOf = sum.globalOf;
+              }
+              items = items.flatMap((it) => {
+                if (!it.create) return [it];
+                const id = it.variableName ? globalOf.get(it.variableName) : void 0;
+                if (!id) {
+                  createSkipped++;
+                  return [];
+                }
+                const _a2 = it, { create: _c2, variableName: _n } = _a2, rest = __objRest(_a2, ["create", "variableName"]);
+                return [__spreadProps(__spreadValues({}, rest), { variableId: id })];
+              });
+            }
+            const r = await bindSelectedItems(items, {
               onProgress: (done, total) => post({ type: "PROGRESS", op: "link", done, total }),
               yieldToEvents: () => new Promise((resolve) => setTimeout(resolve, 0)),
               onBound: (n) => {
@@ -9768,7 +9895,7 @@
               }
             });
             const mainsBound = [...r.mainsBound];
-            if (((_c = ts == null ? void 0 : ts.appliedIds) == null ? void 0 : _c.length) && msg.textStyles) {
+            if (((_e = ts == null ? void 0 : ts.appliedIds) == null ? void 0 : _e.length) && msg.textStyles) {
               const mainOfText = /* @__PURE__ */ new Map();
               for (const row of msg.textStyles) row.nodeIds.forEach((id, i) => {
                 var _a2;
@@ -9780,16 +9907,20 @@
                 if (m && !mainsBound.includes(m)) mainsBound.push(m);
               }
             }
-            post(__spreadValues(__spreadValues(__spreadValues({ type: "APPLY_RESULT", bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles }, r.swapped ? { swapped: r.swapped } : {}), ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), mainsBound.length ? { mainsBound } : {}));
+            if (createSkipped) {
+              r.skipped += createSkipped;
+              r.reasons["no-match"] = ((_f = r.reasons["no-match"]) != null ? _f : 0) + createSkipped;
+            }
+            post(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ type: "APPLY_RESULT", bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles }, created ? { created } : {}), r.swapped ? { swapped: r.swapped } : {}), ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), mainsBound.length ? { mainsBound } : {}));
             const hid = await syncHiding();
-            if (r.bound || r.newRoles || (ts == null ? void 0 : ts.applied) || hid) {
+            if (r.bound || r.newRoles || (ts == null ? void 0 : ts.applied) || hid || makeStarted) {
               commitUndo(figma);
               committed = true;
               selfSelect = true;
               postSelection();
             }
           } finally {
-            if ((written > 0 || made > 0) && !committed) commitUndo(figma);
+            if ((written > 0 || made > 0 || makeStarted) && !committed) commitUndo(figma);
             bindLinkRunning = false;
             releaseLink();
           }
@@ -9980,7 +10111,7 @@
               if (v.resolvedType === "COLOR" && raw && typeof raw === "object" && "r" in raw) return { value: exportColorHex(raw) };
               return { value: raw };
             };
-            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_d = tiers.get(col.id)) != null ? _d : 0, type: v.resolvedType, kind: kindOf(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
+            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_g = tiers.get(col.id)) != null ? _g : 0, type: v.resolvedType, kind: kindOf(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
             if (v.description) inp.description = v.description;
             const others = col.modes.filter((m) => m.modeId !== col.defaultModeId);
             if (others.length) inp.modeValues = Object.fromEntries(others.map((m) => [m.modeId, read(v.valuesByMode[m.modeId])]));
@@ -10097,7 +10228,7 @@
             }
             throw e;
           }
-          const _e = res, { changed } = _e, r = __objRest(_e, ["changed"]);
+          const _h = res, { changed } = _h, r = __objRest(_h, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "DARK_MODE_RESULT" }, rid(msg)), r));
           const hidD = r.needMigrate ? 0 : await syncHiding();
           if (changed || hidD) {
