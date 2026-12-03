@@ -1356,8 +1356,10 @@ window.onmessage = (event: MessageEvent) => {
       if (msg.op === 'UPDATE_VARIABLE') break;
       // 사용 수 읽기 실패 — 진행 중 표시를 풀어 다음 읽기 · 창 다시 들어옴 다시 읽기가 막히지 않게(#110 검토 ②). 알림은 아래 Toast 그대로.
       if (msg.op === 'SCAN_USAGE' && msg.reqId != null) {
+        // 버린 요청([다시 읽기] · 작업 직후 읽기 · 기준 바뀜으로 대신된 앞 요청)의 늦은 실패는 Toast 없이 버린다(ia-v4 §4.1 "S-5 로컬 변수 0개" 실패 Toast).
+        if (msg.reqId !== vmUsageReq && msg.reqId !== layerLibReq) break;
         // 같은 기준에서는 저절로 다시 보내지 않는다 — 실패가 이어지면 창에 들어올 때마다 같은 경고가 뜬다. [읽기] · 작업 직후 · 기준이 바뀌면 다시.
-        if (msg.reqId === vmUsageReq) { vmUsageInFlight = false; usageFailedFor = baseKey(); reentry.release(); }
+        if (msg.reqId === vmUsageReq) { vmUsageInFlight = false; usageFailedFor = baseKey(); reentry.release(); renderSelHome(); } // 로컬 변수 0개 첫 화면의 실패 카드(S5-D2)
         if (msg.reqId === layerLibReq) { layerLibReq = 0; layerLibUse = false; } // 판정 못 함 = 라이브러리 안 씀으로 두고 새 선택에서 다시 읽는다
       }
       if (onUnusedError(msg)) break;
@@ -5082,6 +5084,13 @@ let vmUsageReq = 0;
 let vmUsageInFlight = false;
 /** 사용 수 읽기가 실패한 목록 기준(baseKey) — 같은 기준의 조용한 다시 읽기는 보내지 않는다. */
 let usageFailedFor: string | null = null;
+/** S-5 늦음(S5-D5) — 이 시간 안에 쓰는 변수 읽기의 답이 없으면 로컬 변수 0개 첫 화면에 실패 카드(요청은 그대로 기다림 — ia-v4 §4.1 "S-5 로컬 변수 0개" ②). */
+const USAGE_SLOW_MS = 15000;
+/** 15초를 넘긴 쓰는 변수 읽기 요청 번호(0 = 없음) — 요청 번호에 묶어 새 요청 · `setBaseline`의 `vmUsageReq = 0`으로 함께 풀린다. */
+let usageSlowReq = 0;
+let usageSlowTimer: ReturnType<typeof setTimeout> | null = null;
+/** 지금 요청이 15초를 넘겨 아직 답이 없다. */
+const usageSlowHere = (): boolean => usageSlowReq !== 0 && usageSlowReq === vmUsageReq && vmUsageInFlight;
 let vmUsageSig = '';
 
 interface SelInfo { ids: string[]; count: number; scanned: number; name: string }
@@ -5216,6 +5225,15 @@ function requestManagerUsage(why: 'quiet' | 'work' | 'selection' | 'user' = 'qui
   vmUsageReq = ++bindReqSeq;
   vmUsageInFlight = true;
   send({ type: 'SCAN_USAGE', reqId: vmUsageReq, nodeIds: baseline.ids });
+  // S-5 늦음 — 15초 타이머는 250ms 자동 읽기 지연(vmUsageTimer)과 따로, 요청마다 다시 센다(§4.1 "S-5 로컬 변수 0개" ②).
+  const req = vmUsageReq;
+  if (usageSlowTimer) clearTimeout(usageSlowTimer);
+  usageSlowTimer = setTimeout(() => {
+    usageSlowTimer = null;
+    if (vmUsageReq !== req || !vmUsageInFlight) return;
+    usageSlowReq = req;
+    renderSelHome();
+  }, USAGE_SLOW_MS);
 }
 
 function onUsageResult(msg: Extract<CodeToUi, { type: 'USAGE_RESULT' }>): void {
@@ -8707,6 +8725,19 @@ function flushDeferredUserRead(): void {
   if (mcDeferred && (mcStale || mcFor !== baseKey() || mcFailedFor === baseKey())) mcRead();
 }
 
+/** S-5 실패 · 늦음 카드의 [다시 읽기] — 쓰는 변수 읽기를 다시 보내고, 진행 중이거나 미뤄진 찾기 · 만들기 카드 읽기는 그대로 둔다(실패한 것 · 지금 기준이 아닌 것만 — F-D6, ia-v4 §4.1 "S-5 로컬 변수 0개"). */
+function usageRetry(): void {
+  requestManagerUsage('user');
+  if (!baseline) return;
+  const base = baseKey();
+  const free = !opBusy() && !bindLinking && !wizardRunning; // 다른 작업이 끝났는데 미룸 표시만 남은 경우는 다시 보낸다
+  const findBusy = bindFinding || selFindInFlight || bindVarPending || (!free && (selFindDeferUserFor === base || selFindDeferred));
+  if (!findBusy && (selFindFor !== base || findFailedHere() || findCancelledHere())) userFind();
+  const mcBusy = mcInFlight || (!free && (mcDeferred || mcDeferUserFor === base));
+  if (!mcBusy && (mcFor !== base || mcFailedFor === base)) mcRead(true);
+  renderSelHome();
+}
+
 /** 카드 한 장. */
 function selCard(opts: { title: string; subs?: (string | Node)[]; cls?: string; actions?: HTMLElement[] }): HTMLElement {
   const d = document.createElement('div');
@@ -9098,6 +9129,13 @@ function renderSelHome(): void {
   // 5 · 6 로컬 변수 0개 — 쓰는 변수 결과가 온 뒤 가린다(오기 전에는 4 읽는 중).
   if (localZero) {
     mcKick(); // 만들기 카드 읽기는 쓰는 변수 결과를 기다리지 않는다(§4.1 "읽기")
+    // S-5 — 쓰는 변수 읽기가 실패했거나(①) 15초 늦으면(②) 읽는 중에 멈추지 않고 실패 카드(S5-D2 · S5-D5 — ia-v4 §4.1 "S-5 로컬 변수 0개").
+    if (!usageReady && (usageFailedFor === baseKey() || usageSlowHere())) {
+      const rd = selBtn(t('v4.reread'), usageRetry);
+      rd.dataset.k = 'read';
+      put(selCard({ title: t('mkc.readFailed'), actions: [rd] }));
+      return done();
+    }
     if (!usageReady) { put(reading()); return done(); }
     selTodo.wait = true;
     const libDirect = libDirectNow();
