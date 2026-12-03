@@ -3880,6 +3880,7 @@ function showTab(name: TabName): void {
     btn.tabIndex = on || (name === 'settings' && tb === 'select') ? 0 : -1;
   }
   $('tab-settings').classList.toggle('active', name === 'settings');
+  $('btnSettings').setAttribute('aria-pressed', String(name === 'settings')); // DK-D13 — [설정]은 켜고 끄는 단추
   syncManagerVisibility(false);
   syncStickyOffsets();
   if (changed) {
@@ -4019,8 +4020,8 @@ document.addEventListener('click', (e) => {
   showTab('select');
   showSelSub(sub, el);
 });
-$('btnSettings').addEventListener('click', () => { showTab('settings'); $('btnSettingsBack').focus(); });
-$('btnSettingsBack').addEventListener('click', () => { showTab(settingsReturn); $('btnSettings').focus(); });
+// [설정] — 누르면 설정, 설정 중에 다시 누르면 연 탭으로(DK-D13 — 설정 화면에 ← 없음). 포커스는 단추에 그대로.
+$('btnSettings').addEventListener('click', () => { showTab(activeTab === 'settings' ? settingsReturn : 'settings'); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || menuEl || modalEl || e.defaultPrevented) return;
   // 글자를 넣는 칸에서만 Esc가 그 칸 몫(ia-v4 §4.11a ⑥ · T-D7) — 체크박스 · 라디오 · 색 피커 · 닫힌 고르개에서는 돌아간다.
@@ -8264,18 +8265,11 @@ function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement)
 function openExportPopup(returnFocus: HTMLElement): void {
   openPopupFrom('exportPopBody', t('export.title'), returnFocus);
 }
-function openMoreMenu(): void {
-  const btn = $('btnVarMore');
-  const r = btn.getBoundingClientRect();
-  openMenu(r.left, r.bottom + 2, [
-    // 항목은 하나다(S-4 SC-D60) — "안 쓰는 변수 찾기"는 머리 줄 단추(#btnVarUnused)로 나갔다.
-    { label: t('list.menuExport'), onSelect: () => openExportPopup(btn), focusElsewhere: true },
-  ], btn);
-}
 /* ---------- 리스너 ---------- */
 // 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
 $('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
-$('btnVarMore').addEventListener('click', openMoreMenu);
+// 탭 줄 [내보내기](DK-D12) — 변수 탭 머리 줄 [⋯](항목이 내보내기 하나뿐이던 메뉴)를 대신한다.
+$('btnHeadExport').addEventListener('click', () => openExportPopup($('btnHeadExport')));
 // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료. 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
 $('btnVarUnused').addEventListener('click', () => openUnused($('btnVarUnused')));
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });

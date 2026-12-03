@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <style>
-    /* ── 디자인 시스템 v2 (라이트 고정) ───────────────────────────────
+    /* @font-face */
+    /* ── 디자인 시스템 v2 (다크 고정 — Figma 「색 시스템 · 편집 프레임」 톤) ───────────────────────────────
        색·간격·반경·타이포를 토큰화. 좁은 패널(560px — ia-v4 §8 V2)에 맞춘 12px 베이스(V3 — 11px 아래는 배지 10px만).
        JS가 참조하는 id/클래스명은 그대로 두고 스타일만 재설계. */
     :root {
-      color-scheme: light;
+      color-scheme: dark;
       /* @design-tokens */
     }
     /* @ds-components */
@@ -86,14 +87,14 @@
 
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
-      display: flex; gap: var(--space-1); align-items: center; position: sticky; top: 0; z-index: var(--z-sticky-top);
-      background: var(--color-surface-secondary); border: 0; border-bottom: 1px solid var(--color-border-default);
-      padding: 0 var(--space-3); min-height: var(--size-tabs-bar); border-radius: 0;
+      display: flex; gap: 0; align-items: center; position: sticky; top: 0; z-index: var(--z-sticky-top);
+      background: var(--color-background-primary); border: 0; border-bottom: 1px solid var(--color-border-default);
+      padding: 0 calc(var(--space-2) + var(--space-0-5)) 0 var(--space-2); min-height: var(--size-tabs-bar); border-radius: 0; /* DK-D12 — Figma Plugin/Tabs */
       margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-3);
     }
-    .tab-list { display: flex; gap: var(--space-1); flex: 1 1 auto; min-width: 0; }
+    .tab-list { display: flex; gap: var(--space-0-5); flex: 1 1 auto; min-width: 0; }
     /* [—] 최소화 — 24×24 이상(§2.10). */
-    .tab-min { flex: 0 0 auto; } /* 모양은 ds-btn ds-icbtn ds-btn--ghost(28) */
+    .tab-min { flex: 0 0 auto; color: var(--color-text-primary); } /* 모양은 ds-btn ds-icbtn ds-btn--sm ds-btn--ghost(24 · 아이콘 16 · 사이 0 — DK-D12) */
     /* ── V-F2 큰 창(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D20) — 변수 탭 목록만 폭 전체, 그 밖의 탭 내용 · 아래 고정 줄은 가운데 560 칸.
        --vs-w = 변수 탭 사이드바 폭(작은 창 144 · 큰 창 160 — VF-D8). 본문 좌우 여백 12 안이라 내용 상자는 536. */
     :root { --vs-w: 144px; }
@@ -107,12 +108,13 @@
     .vf-create[data-overlapped] { box-shadow: var(--elevation-sticky); }
     #tab-variables > #varList { margin-bottom: 0; } /* 표 끝 아래 여백은 --foot-h가 정한다(.tab-section > * 아래 12 빼기) */
     .vf-create .ds-btn { gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--font-weight-regular); }
+    /* 탭 = 글자만(Figma Plugin/Tabs): 고른 탭은 흰 굵은 글자, 나머지는 흐린 글자 · 바탕 · 그림자 없음 */
     .tab-btn {
-      flex: 1; padding: 0 var(--space-1); height: var(--size-control-sm); border: none; background: transparent;
-      color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); border-radius: var(--radius-small);
+      flex: 0 0 auto; padding: 0 var(--space-8) 0 var(--space-2); height: 30px; border: none; background: transparent; text-align: left;
+      font-size: var(--font-size-lg); line-height: var(--line-height-snug); color: var(--color-text-secondary); font-weight: var(--font-weight-regular); border-radius: var(--radius-small);
     }
-    .tab-btn:hover:not(.active) { background: var(--color-interactive-hover); color: var(--color-text-primary); }
-    .tab-btn.active { background: var(--color-surface-primary); color: var(--color-text-primary); box-shadow: var(--elevation-1); }
+    .tab-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; color: var(--color-text-primary); } /* 공통 button:hover 바탕을 덮는다 */
+    .tab-btn.active { background: transparent; color: var(--color-text-primary); font-weight: var(--font-weight-bold); box-shadow: none; }
     .tab-section { display: none; }
     .tab-section.active { display: block; }
     .tab-section > * { margin-bottom: var(--space-3); }
@@ -131,9 +133,9 @@
     .sel-card.top > .sel-body { display: flex; align-items: center; gap: var(--space-2); }
     .sel-card.mk.top { display: flex; }
     .sel-card.mk.top > .sel-body { display: block; }
-    .sel-card.top > .sel-body .t { font: var(--text-display); }
+    .sel-card.top > .sel-body .t { font: var(--text-heading); } /* DK-S2 — 카드 제목은 모두 13 */
     .sel-card-head { display: flex; align-items: center; gap: var(--space-2); }
-    .sel-card-head b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--text-heading); }
+    .sel-card-head b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); } /* DK-S1 */
     .sel-card-head button { flex: none; margin-left: auto; }
     /* 메인 컴포넌트 회색 줄(ia-v4 §4.1 · §4.2) — 카드 안 줄이라 바탕 · 테두리 없음(§2.8) */
     .sel-card .s.mains, .mains-line { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
@@ -144,13 +146,13 @@
     /* 만들기 카드(IA v4 §4.1 상태 6) — 카드 하나, 값 줄은 아래 구분선 한 줄만(카드 안 카드 없음 — §2.8) */
     .sel-card.mk { display: block; }
     .mk .s { line-height: var(--line-height-snug); }
-    .mk-lab { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: var(--space-3) 0 var(--space-0-5); }
-    .mk-row { display: flex; align-items: center; gap: var(--space-2); min-height: 30px; padding: var(--space-1) 0; border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); }
+    .mk-lab { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: var(--space-3) 0 var(--space-0-5); padding-top: var(--space-2); border-top: 1px solid var(--color-border-default); } /* DK-S3 */
+    .mk-row { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: var(--space-1) 0; font-size: var(--font-size-md); } /* DK-S4 — 구분선 없이 여백 */
     .mk-row .sw { width: 14px; height: 14px; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--swatch-outline); flex: 0 0 auto; }
-    .mk-row .sw.n { border-radius: 0; background: none; box-shadow: none; display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
-    .mk-row .v { font-family: var(--font-family-mono); font-size: var(--font-size-sm); width: 64px; flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mk-row .nm { flex: 1 1 auto; min-width: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mk-row .c { color: var(--color-text-secondary); font-size: var(--font-size-sm); flex: 0 0 auto; text-align: right; min-width: 52px; }
+    .mk-row .sw.n { width: 16px; height: 16px; border-radius: var(--radius-xs); background: var(--mk-mark-bg); box-shadow: none; display: flex; align-items: center; justify-content: center; color: var(--color-text-primary); } /* DK-S7 */
+    .mk-row .v { font-size: var(--font-size-md); color: var(--color-text-primary); flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* DK-S5 — sans · 폭은 글자만큼 */
+    .mk-row .nm { flex: 1 1 auto; min-width: 0; color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mk-row .c { color: var(--color-text-secondary); font-size: var(--font-size-md); flex: 0 0 auto; text-align: right; min-width: 52px; }
     .mk-row .st { width: 72px; flex: 0 0 auto; text-align: center; font-size: var(--font-size-sm); }
     .mk-more { margin-top: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
     .mk-ts { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border-default); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
@@ -307,16 +309,18 @@
     .dk-cols[hidden], .dk-list[hidden], .dk-empty[hidden] { display: none; }
     .dk-cols .c0 { flex: 1; min-width: 0; padding-left: var(--space-0-5); }
     .dk-cols .cl, .dk-cols .cd { width: 128px; height: 28px; display: flex; align-items: center; padding: 0 var(--space-2); box-sizing: border-box; }
-    .dk-cols .cd { background: var(--color-surface-inverse); color: var(--color-text-inverse); border-radius: var(--radius-small) var(--radius-small) 0 0; }
+    .dk-cols .cl { background: var(--dk-light-bg); color: var(--dk-light-text); border-radius: var(--radius-small) var(--radius-small) 0 0; } /* DK-D10 — Light 기둥 */
+    .dk-cols .cd { background: var(--dk-dark-bg); color: var(--dk-dark-text); border-radius: var(--radius-small) var(--radius-small) 0 0; }
     .dk-cols .ct { width: 44px; }
     .dk-list { border-top: 1px solid var(--color-border-default); }
     .dk-row { display: flex; align-items: stretch; height: 32px; border-bottom: 1px solid var(--color-border-default); }
     .dk-row .dk-nm { flex: 1; min-width: 0; display: flex; align-items: center; padding-left: var(--space-0-5); font-size: var(--font-size-md); white-space: nowrap; overflow: hidden; }
     .dk-row .dk-nm > span { overflow: hidden; text-overflow: ellipsis; }
     .dk-row .dk-l, .dk-row .dk-d { width: 128px; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); box-sizing: border-box; font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; }
-    .dk-row .dk-d { background: var(--color-surface-inverse); color: var(--color-text-inverse); }
+    .dk-row .dk-l { background: var(--dk-light-bg); color: var(--dk-light-text); }
+    .dk-row .dk-d { background: var(--dk-dark-bg); color: var(--dk-dark-text); }
     .dk-row .dk-l > span, .dk-row .dk-d > span { overflow: hidden; text-overflow: ellipsis; }
-    .dk-row .dk-sw { flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: var(--radius-xs); border: 1px solid var(--swatch-outline); }
+    .dk-row .dk-sw { flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: var(--radius-xs); border: 1px solid var(--dk-light-outline); }
     .dk-row .dk-d .dk-sw { border-color: var(--color-border-strong); }
     .dk-row .dk-d .dk-sw.none { background: none; border: 1px dashed currentColor; opacity: 0.6; }
     .dk-row .dk-d .dk-muted { opacity: 0.6; }
@@ -534,7 +538,7 @@
     button.bv-switch { width: 32px; height: var(--size-control-sm); min-height: var(--size-control-sm); padding: 0; border: none; background: none; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
     button.bv-switch:hover:not([aria-disabled="true"]) { background: none; }
     .bv-track { position: relative; width: 28px; height: 16px; border-radius: var(--radius-full); background: var(--color-primary); transition: background var(--motion-duration-fast); }
-    .bv-track::after { content: ''; position: absolute; top: 2px; left: 14px; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--color-surface-primary); box-shadow: var(--toggle-knob-shadow); transition: left var(--motion-duration-fast); }
+    .bv-track::after { content: ''; position: absolute; top: 2px; left: 14px; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--toggle-knob); box-shadow: var(--toggle-knob-shadow); transition: left var(--motion-duration-fast); }
     button.bv-switch[aria-checked="false"] .bv-track { background: var(--color-border-strong); }
     button.bv-switch[aria-checked="false"] .bv-track::after { left: 2px; }
     button.bv-switch:focus-visible { outline: var(--border-width-thick) solid var(--color-interactive-focus); outline-offset: -2px; border-radius: var(--radius-small); }
@@ -794,7 +798,7 @@
     .vf-cp-bars { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
     .vf-cp-hue, .vf-cp-al { position: relative; height: 10px; border-radius: var(--radius-full); cursor: pointer; touch-action: none; outline: none; }
     .vf-cp-al > .fill { position: absolute; inset: 0; border-radius: inherit; }
-    .vf-cp-sv > i, .vf-cp-hue > i, .vf-cp-al > i { position: absolute; width: 12px; height: 12px; box-sizing: border-box; border-radius: var(--radius-full); border: 1px solid var(--color-surface-primary); box-shadow: 0 0 0 1px var(--color-border-strong); transform: translate(-50%, -50%); pointer-events: none; }
+    .vf-cp-sv > i, .vf-cp-hue > i, .vf-cp-al > i { position: absolute; width: 12px; height: 12px; box-sizing: border-box; border-radius: var(--radius-full); border: 1px solid var(--picker-handle); box-shadow: 0 0 0 1px var(--color-border-strong); transform: translate(-50%, -50%); pointer-events: none; }
     .vf-cp-hue > i, .vf-cp-al > i { top: 50%; }
     .vf-cp-sv:focus-visible, .vf-cp-hue:focus-visible, .vf-cp-al:focus-visible { box-shadow: 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
     .vf-cp-in { display: flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-1); border: 1px solid var(--color-border-strong); border-radius: var(--radius-small); }
@@ -870,10 +874,12 @@
       <button class="tab-btn" id="tabbtn-tools" role="tab" aria-controls="tab-tools" data-i18n="tab.tools">도구</button>
     </div>
     <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><i data-ds-icon="maximize-2"></i></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><i data-ds-icon="maximize-2"></i></button>
     <!-- ⚙ 설정 — 탭 밖 화면(IA v4 §2.1). -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정"><i data-ds-icon="settings"></i></button>
-    <button class="tab-min ds-btn ds-icbtn ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><i data-ds-icon="minus"></i></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정" aria-pressed="false"><i data-ds-icon="sliders-horizontal"></i></button>
+    <!-- 코드로 내보내기(DK-D12 — Figma Icon/external) — 변수 탭 ⋯ 메뉴와 같은 팝업. -->
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="코드로 내보내기" data-i18n-aria-label="ui.export" aria-label="코드로 내보내기"><i data-ds-icon="external-link"></i></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><i data-ds-icon="minus"></i></button>
   </div>
 
 
@@ -891,7 +897,6 @@
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><i data-ds-icon="x"></i></button></span>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="안 쓰는 변수 찾기" data-i18n-aria-label="unused.title" aria-label="안 쓰는 변수 찾기"><i data-ds-icon="brush-cleaning"></i></button>
-      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarMore" type="button" aria-haspopup="menu" data-i18n-title="list.moreTip" title="더 보기" data-i18n-aria-label="list.moreTip" aria-label="더 보기"><i data-ds-icon="ellipsis"></i></button>
      </div>
     </div>
     <!-- 사이드바(로컬 컬렉션 listbox) + 오른쪽 목록(grid) -->
@@ -1085,7 +1090,7 @@
 
   <section class="tab-section" id="tab-settings" role="region" data-i18n-aria-label="tab.settings" aria-label="설정" tabindex="-1">
     <div class="sub-head">
-      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnSettingsBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="arrow-left"></i></button>
+      <!-- ← 없음(DK-D13 — 설정은 탭 밖 화면이라 앞 화면이 없다. 나가기 = 탭 · Esc · [설정] 다시 누름) -->
       <b class="sub-title" data-i18n="tab.settings">설정</b>
     </div>
     <!-- #19: 기준 크기·맥락 깊이·허용오차는 여기서만. 만들기/적용 단계에는 노출하지 않는다. -->

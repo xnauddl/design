@@ -160,12 +160,13 @@ const ratio = (a, b) => {
   const [x, y] = [lum(hexOf(a)), lum(hexOf(b))];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
-/** §9 열린 결함 — 대비 미달을 허용하는 짝(DS-O1 · DS-O2). */
+/** §9 열린 결함 — 대비 미달을 허용하는 짝(DS-O1 · DS-O2 · DS-O6 — 다크 주 버튼 #0C8CE9 흰 글자, DK-D3). */
 const CONTRAST_EXCEPTIONS = new Set([
   'color-text-tertiary|color-background-primary',
   'color-state-warning|color-background-primary', 'color-state-warning|color-state-warning-subtle',
-  'color-state-error|color-background-primary', 'color-state-error|color-state-error-subtle', 'color-text-inverse|color-state-error',
+  'color-state-error|color-background-primary', 'color-state-error|color-state-error-subtle',
   'color-state-success|color-state-success-subtle',
+  'color-text-on-primary|color-primary',
 ]);
 
 test('§8-6 대비 4.5:1 — 예외는 §9 목록의 짝만', () => {
@@ -175,8 +176,9 @@ test('§8-6 대비 4.5:1 — 예외는 §9 목록의 짝만', () => {
     ...['success', 'warning', 'error', 'info'].map((s) => [C(`state-${s}`), C(`state-${s}-subtle`)]),
     [C('text-on-primary'), C('primary')],
     [C('text-inverse'), C('surface-inverse')],
-    [C('text-inverse'), C('state-error')],
+    [C('text-inverse'), C('state-error-solid')],
     [C('text-inverse'), C('state-error-hover')],
+    [C('text-inverse'), C('state-success-solid')],
     ['--chip-value-text', '--chip-value-bg'],
   ];
   const bad = [];

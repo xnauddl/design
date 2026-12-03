@@ -282,7 +282,6 @@ export const STRINGS: Record<string, string> = {
   // IA v3 변수 탭(§4.2~§4.4)
   'var.loading': '변수 정보를 불러오는 중…',
   'wizard.toBind': '연결하기 →',
-  'list.moreTip': '더 보기',
   'list.big': '선택이 커서 자동으로 읽지 않아요',
   'list.read': '읽기',
   'list.sideColAria': '{name}, 계층 {badge}, {num}',
@@ -298,7 +297,6 @@ export const STRINGS: Record<string, string> = {
   'list.detailBig': '선택이 커서 자동으로 찾지 않아요',
   'list.find': '찾기',
   'list.usesMore': '외 {n}개',
-  'list.menuExport': '코드로 내보내기…',
   'tab.variables': '변수',
   'tab.select': '선택',
   'tab.tools': '도구',
@@ -422,6 +420,7 @@ export const STRINGS: Record<string, string> = {
   'tab.settings': '설정',
   // 최소화(IA v3 §4.9)
   'ui.minimize': '최소화',
+  'ui.export': '코드로 내보내기',
   'ui.enlarge': '창 크게 보기',
   'ui.shrink': '창 작게 보기',
   'ui.expand': '펼치기',
