@@ -7737,8 +7737,10 @@
     if (name.includes("gallery")) return { name: "CardGallery", role: "list" };
     if (name.includes("cardgrid") || name.includes("card-grid")) return { name: "CardGrid", role: "list" };
     if (name.includes("scroll") || name.includes("track")) return { name: "ScrollSection", role: "section" };
+    if (isLrIconFrame(node)) return { name: "Icon", role: "icon" };
     if (isToastLike(node)) return { name: "Toast", role: "toast" };
     const hc = highConfidenceRole(node);
+    if (hc !== "button" && hc !== "chip" && isBadgeLike(node)) return { name: "Badge", role: "badge" };
     if (hc === "button" && isSmallTextChip(node)) return { name: "Chip", role: "chip" };
     if (hc && hc !== "list") return { name: hc === "card" ? "Card" : (_d = LR_ROLE_NAMES[hc]) != null ? _d : "Section", role: hc };
     const isArticleLayout = name.includes("article") || name.includes("editorial") || name.includes("media") || name.includes("profile") || children.length >= 2 && isListLike(node, children);
@@ -7844,11 +7846,72 @@
     if (!("children" in node)) return false;
     const kids = node.children.filter(isVisible);
     const d = dims2(node);
-    return kids.length === 1 && kids[0].type === "TEXT" && !!d && d.h <= 24;
+    return kids.length === 1 && kids[0].type === "TEXT" && !!d && d.h <= 28;
+  }
+  var SHAPE_ICON_TYPES = /* @__PURE__ */ new Set(["ELLIPSE", "RECTANGLE", ...VECTOR_TYPES]);
+  function isShapeIcon(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    if (!d || d.w > 24 || d.h > 24 || hasImageFill(node)) return false;
+    let shapes = 0;
+    const ok = (x) => {
+      for (const c of x.children) {
+        if (hasImageFill(c)) return false;
+        if (SHAPE_ICON_TYPES.has(c.type)) shapes++;
+        else if (c.type === "FRAME" || c.type === "GROUP") {
+          if (!ok(c)) return false;
+        } else return false;
+      }
+      return true;
+    };
+    return ok(node) && shapes >= 2;
+  }
+  function isLrIconFrame(node) {
+    return isIconFrameNode(node) || isShapeIcon(node);
+  }
+  function isLrIconish(node, maxInst) {
+    if (ICONISH_VECTORS.has(node.type) || isLrIconFrame(node)) return true;
+    if (node.type !== "INSTANCE") return false;
+    if (maxInst === void 0) return true;
+    const d = dims2(node);
+    return !!d && d.w <= maxInst && d.h <= maxInst;
+  }
+  function isTextOnlyBox(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const kids = node.children.filter(isVisible);
+    return kids.length > 0 && kids.every((c) => c.type === "TEXT");
+  }
+  function isBadgeLike(node) {
+    if (node.type !== "FRAME") return false;
+    const d = dims2(node);
+    if (!d || d.h > 28 || d.w > 160 || !(cornerRadiusOf(node) > 0)) return false;
+    if (!hasVisibleFill(node) && !hasVisibleStroke(node) || hasImageFill(node)) return false;
+    const kids = node.children.filter(isVisible);
+    if (kids.length < 2 || kids.length > 3) return false;
+    let texts = 0;
+    for (const k of kids) {
+      if (k.type === "TEXT" || isTextOnlyBox(k)) texts++;
+      else if (!isLrIconish(k, 48)) return false;
+    }
+    return texts >= 1;
+  }
+  function isTitleLike(node, role) {
+    if (role !== "container" && role !== "stack-x" && role !== "stack-y") return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const kids = node.children.filter(isVisible);
+    const texts = kids.filter((k) => k.type === "TEXT");
+    const others = kids.filter((k) => k.type !== "TEXT");
+    if (texts.length < 2 || others.length !== 1) return false;
+    const d = dims2(others[0]);
+    if (!d || d.w > 24 || d.h > 24 || !isLrIconish(others[0])) return false;
+    return isTextGroupLike(node, texts);
   }
   function refineLayerRole(node, role) {
+    if (isLrIconFrame(node)) return "icon";
     if (isToastLike(node)) return "toast";
     if (role === "button" && isSmallTextChip(node)) return "chip";
+    if (!["button", "chip", "toast", "icon"].includes(role) && isBadgeLike(node)) return "badge";
+    if (isTitleLike(node, role)) return "text-group";
     if (role === "background" && (node.type === "ELLIPSE" || node.type === "RECTANGLE") && !hasImageFill(node)) {
       const d = dims2(node);
       if (d && d.w <= 24 && d.h <= 24) return "swatch";
@@ -8025,7 +8088,8 @@
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
-      if ("children" in node && !isSkippedSubtree(node) && !isIconFrameNode(node) && (opts.strategy !== "layer-renamer" || depth < opts.maxDepth)) {
+      if ("children" in node && !isSkippedSubtree(node) && !(opts.strategy === "layer-renamer" ? isLrIconFrame(node) : isIconFrameNode(node)) && // LR-D14 — 도형 아이콘도 안을 짓지 않음(LR만)
+      (opts.strategy !== "layer-renamer" || depth < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_c = decided.role) != null ? _c : null, childDims, ctxDepthForChildren, prefixForChildren, node);
       }

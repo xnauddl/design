@@ -3321,6 +3321,87 @@ test('LR-D7 — 낱말이 둘 이상이면 지키지 않음 · 대소문자는 �
   assert.equal(after.has('b'), true);
 });
 
+/* ---------- Layer Renamer 덧붙임 — 화면 안 블록 어휘 (IA v4 §4.4 LR-D11–LR-D14 · B.82) ---------- */
+
+/** B.81 실기 질문 목록 항목을 본뜬 픽스처(Footer[좋아요 수 · 꼬리표 2] · Text[제목 · 본문 · 24×18 도형 아이콘] · Sep). */
+function questionItem() {
+  const fill = [{ type: 'SOLID', visible: true }];
+  const T = (id, characters, x, y, fontSize = 13, w = 60) => ({ type: 'TEXT', id, name: characters, characters, x, y, width: w, height: fontSize + 4, fontSize });
+  const R = (id, name, x, y, w, h, extra = {}) => ({ type: 'RECTANGLE', id, name, x, y, width: w, height: h, fills: fill, strokes: [], ...extra });
+  const like = { type: 'FRAME', id: 'like', name: 'Badge', x: 0, y: 5, width: 35, height: 26, cornerRadius: 6, fills: fill, strokes: [], children: [
+    { type: 'FRAME', id: 'like-n', name: 'Frame 58', layoutMode: 'HORIZONTAL', x: 6, y: 5, width: 12, height: 16, fills: [], strokes: [], children: [T('like-t', '35', 0, 0, 12, 12)] },
+    { type: 'VECTOR', id: 'like-ic', name: 'arr/arr003', x: 20, y: 6, width: 14, height: 14 },
+  ] };
+  const tag = (id, x, w, label) => ({ type: 'FRAME', id, name: 'Badge', layoutMode: 'HORIZONTAL', x, y: 5, width: w, height: 26, cornerRadius: 6, fills: fill, strokes: [],
+    children: [T(id + '-t', label, 8, 5, 12, w - 16)] });
+  const footer = { type: 'GROUP', id: 'footer', name: 'Footer', x: 0, y: 412, width: 580, height: 36, children: [like, tag('tag1', 400, 72, 'Metronic'), tag('tag2', 480, 80, '2 Answers')] };
+  const icon = { type: 'FRAME', id: 'ic', name: 'arr/arr002', x: 556, y: 0, width: 24, height: 18, fills: [], strokes: [], children: [
+    R('ic-a', 'Rectangle 350', 2, -1, 20, 20, { cornerRadius: 20 }), R('ic-b', 'Rectangle 354', 9, 8, 5, 2), R('ic-c', 'Rectangle 359', 9, 12, 2, 2),
+  ] };
+  const text = { type: 'GROUP', id: 'text', name: 'Text', x: 0, y: 0, width: 580, height: 380, children: [
+    T('q', 'How to use Metronic with Django Framework?', 0, 0, 18, 500), T('b', 'I’ve been doing some ajax request…', 0, 40, 13, 580), icon,
+  ] };
+  const sep = { type: 'GROUP', id: 'sep', name: 'Sep', x: 0, y: 396, width: 580, height: 1, children: [R('sep-a', 'Line', 0, 0, 580, 1), R('sep-b', 'Line', 0, 0, 290, 1)] };
+  const item = { type: 'GROUP', id: 'item', name: 'Item 6', x: 0, y: 0, width: 581, height: 448, children: [footer, text, sep] };
+  return { type: 'FRAME', id: 'root', name: 'Frame 1', layoutMode: 'VERTICAL', width: 640, height: 500, fills: fill, strokes: [], children: [item] };
+}
+
+test('LR-D11–D14 — 질문 목록 항목: Title · Badge · Chip 28 · 도형 아이콘 Icon(안쪽 그대로) · Footer 그대로', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(questionItem());
+  assert.equal(after.get('text'), 'Title'); // LR-D11
+  assert.equal(nodes.find((n) => n.id === 'text').role, 'text-group');
+  assert.equal(after.get('ic'), 'Icon'); // LR-D14
+  for (const id of ['ic-a', 'ic-b', 'ic-c']) assert.equal(nodes.some((n) => n.id === id), false, id); // 안쪽은 트리에도 없음
+  assert.equal(after.has('like'), false); // 원래 이름도 Badge
+  assert.equal(nodes.find((n) => n.id === 'like').role, 'badge'); // LR-D12
+  assert.equal(after.get('like-n'), 'Row');
+  assert.equal(after.get('like-ic'), 'Icon');
+  assert.equal(after.get('tag1'), 'Chip'); // LR-D13 — 26px
+  assert.equal(after.get('tag2'), 'Chip');
+  assert.equal(after.has('footer'), false); // LR-D7
+  assert.equal(after.get('sep'), 'Group'); // 형제 Group 하나뿐 — 번호 없음(LR-D6)
+});
+
+test('LR-D11 — 아이콘이 둘이면 Title 아님', async () => {
+  installFigma();
+  const root = questionItem();
+  const text = root.children[0].children[1];
+  text.children.push({ type: 'VECTOR', id: 'v2', name: 'Vector', x: 520, y: 0, width: 16, height: 16 });
+  const { after } = await lrAfter(root);
+  assert.notEqual(after.get('text'), 'Title');
+});
+
+test('LR-D12 — 직속 글자 + 아이콘 단추는 Button · LR-D13 — 높이 29면 Chip 아님', async () => {
+  installFigma();
+  const fill = [{ type: 'SOLID', visible: true }];
+  const btn = { type: 'FRAME', id: 'btn', name: 'Frame 2', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 90, height: 26, cornerRadius: 6, fills: fill, strokes: [],
+    children: [{ type: 'VECTOR', id: 'bv', name: 'Vector', x: 8, y: 6, width: 14, height: 14 }, { type: 'TEXT', id: 'bt', name: 'Like', characters: 'Like', x: 26, y: 5, width: 40, height: 16, fontSize: 12 }] };
+  const tall = { type: 'FRAME', id: 'tall', name: 'Frame 3', layoutMode: 'HORIZONTAL', x: 100, y: 0, width: 72, height: 29, cornerRadius: 6, fills: fill, strokes: [],
+    children: [{ type: 'TEXT', id: 'tt', name: 'Tag', characters: 'Tag', x: 8, y: 6, width: 40, height: 16, fontSize: 12 }] };
+  const root = { type: 'FRAME', id: 'r', name: 'Frame', layoutMode: 'HORIZONTAL', width: 300, height: 40, fills: [], strokes: [], children: [btn, tall] };
+  const { after } = await lrAfter(root);
+  assert.equal(after.get('btn'), 'Button');
+  assert.notEqual(after.get('tall'), 'Chip');
+});
+
+test('LR-D14 — 맨 위 아이콘 프레임은 Icon(벡터 · 도형 모두), legacy는 그대로', async () => {
+  installFigma();
+  const vec = { type: 'FRAME', id: 'vi', name: 'Frame 9', width: 24, height: 24, fills: [], strokes: [], children: [{ type: 'VECTOR', id: 'vi-v', name: 'Vector', width: 20, height: 20 }] };
+  assert.equal((await lrAfter(vec)).after.get('vi'), 'Icon');
+  const root = questionItem();
+  const shape = root.children[0].children[1].children[2];
+  shape.parent = { type: 'FRAME' };
+  assert.equal((await lrAfter(shape)).after.get('ic'), 'Icon');
+});
+
+test('LR-D11–D14 — legacy 결과는 그대로', async () => {
+  installFigma();
+  const { changes } = await renameSelection([questionItem()], { apply: false });
+  assert.equal(changes.map((c) => `${c.id}:${c.after}`).join(' '),
+    'like:card tag1:button tag2:button ic-a:background ic-b:divider ic-c:divider sep-a:divider sep-b:divider');
+});
+
 /* ---------- 맨 위 이름은 보이는 이름에 붙이지 않는다 (IA v4 §4.4 · B.22, 2026-11-18) ---------- */
 
 /** 세로 페이지 스택(5섹션, 각 섹션 안 벡터) — 루트 이름만 바꿔 쓴다. pd=true면 pluginData 목을 단다. */

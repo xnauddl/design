@@ -161,9 +161,11 @@ function layerRenamerRoot(node: SceneNode): { name: string; role?: string } {
   if (name.includes('cardgrid') || name.includes('card-grid')) return { name: 'CardGrid', role: 'list' };
   if (name.includes('scroll') || name.includes('track')) return { name: 'ScrollSection', role: 'section' };
   // 구조로 확실한 역할이면 그 역할 · 이름(LR-D4 — 카드 하나를 골라도 section이 아니라 card). list는 아래 Article 판정 그대로.
+  if (isLrIconFrame(node)) return { name: 'Icon', role: 'icon' }; // LR-D14 — 맨 위 아이콘 프레임도 Icon
   if (isToastLike(node)) return { name: 'Toast', role: 'toast' }; // LR-D10 — 맨 위에도 다듬기
   const hc = highConfidenceRole(node);
-  if (hc === 'button' && isSmallTextChip(node)) return { name: 'Chip', role: 'chip' }; // LR-D9
+  if (hc !== 'button' && hc !== 'chip' && isBadgeLike(node)) return { name: 'Badge', role: 'badge' }; // LR-D12
+  if (hc === 'button' && isSmallTextChip(node)) return { name: 'Chip', role: 'chip' }; // LR-D9 · LR-D13
   if (hc && hc !== 'list') return { name: hc === 'card' ? 'Card' : LR_ROLE_NAMES[hc] ?? 'Section', role: hc };
   const isArticleLayout =
     name.includes('article') ||
@@ -271,18 +273,91 @@ function isToastLike(node: SceneNode): boolean {
   );
 }
 
-/** Chip(LR-D9) — 글자 하나뿐인 높이 24 이하 단추. */
+/** Chip(LR-D9 · LR-D13) — 글자 하나뿐인 높이 28 이하 단추. */
 function isSmallTextChip(node: SceneNode): boolean {
   if (!('children' in node)) return false;
   const kids = node.children.filter(isVisible);
   const d = dims(node);
-  return kids.length === 1 && kids[0].type === 'TEXT' && !!d && d.h <= 24;
+  return kids.length === 1 && kids[0].type === 'TEXT' && !!d && d.h <= 28;
 }
 
-/** 역할 다듬기(LR-D8–LR-D10) — Toast → Chip → Dot/Swatch. legacy 판정은 건드리지 않는다. */
+const SHAPE_ICON_TYPES: ReadonlySet<string> = new Set(['ELLIPSE', 'RECTANGLE', ...VECTOR_TYPES]);
+
+/** 도형 아이콘(LR-D14) — 24 이하 FRAME · GROUP, 자손이 원 · 사각형 · 벡터 계열(LINE 포함)과 그 묶음뿐, 도형 2개 이상(숨은 것도 셈). */
+function isShapeIcon(node: SceneNode): boolean {
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const d = dims(node);
+  if (!d || d.w > 24 || d.h > 24 || hasImageFill(node)) return false;
+  let shapes = 0;
+  const ok = (x: SceneNode): boolean => {
+    for (const c of (x as { children: readonly SceneNode[] }).children) {
+      if (hasImageFill(c)) return false;
+      if (SHAPE_ICON_TYPES.has(c.type)) shapes++;
+      else if (c.type === 'FRAME' || c.type === 'GROUP') { if (!ok(c)) return false; }
+      else return false;
+    }
+    return true;
+  };
+  return ok(node) && shapes >= 2;
+}
+
+/** LR 아이콘 프레임(LR-D14) — 지금 아이콘 프레임 또는 도형 아이콘. Layer Renamer에서만 쓴다(legacy는 `isIconFrameNode`). */
+function isLrIconFrame(node: SceneNode): boolean {
+  return isIconFrameNode(node) || isShapeIcon(node);
+}
+
+/** Badge · Title의 아이콘 같은 것 — LR 아이콘 프레임 · 벡터 계열(LINE 제외) · 인스턴스(maxInst 이하, 없으면 크기 무관). */
+function isLrIconish(node: SceneNode, maxInst?: number): boolean {
+  if (ICONISH_VECTORS.has(node.type) || isLrIconFrame(node)) return true;
+  if (node.type !== 'INSTANCE') return false;
+  if (maxInst === undefined) return true;
+  const d = dims(node);
+  return !!d && d.w <= maxInst && d.h <= maxInst;
+}
+
+/** 글자만 담은 묶음 — 보이는 자식이 모두 글자(1개 이상)인 FRAME · GROUP. */
+function isTextOnlyBox(node: SceneNode): boolean {
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const kids = node.children.filter(isVisible);
+  return kids.length > 0 && kids.every((c) => c.type === 'TEXT');
+}
+
+/** Badge(LR-D12) — 작은 채운 둥근 상자(높이 28 · 폭 160 이하), 글자(또는 글자 묶음) + 아이콘 2–3개. */
+function isBadgeLike(node: SceneNode): boolean {
+  if (node.type !== 'FRAME') return false;
+  const d = dims(node);
+  if (!d || d.h > 28 || d.w > 160 || !(cornerRadiusOf(node) > 0)) return false;
+  if ((!hasVisibleFill(node) && !hasVisibleStroke(node)) || hasImageFill(node)) return false;
+  const kids = node.children.filter(isVisible);
+  if (kids.length < 2 || kids.length > 3) return false;
+  let texts = 0;
+  for (const k of kids) {
+    if (k.type === 'TEXT' || isTextOnlyBox(k)) texts++;
+    else if (!isLrIconish(k, 48)) return false;
+  }
+  return texts >= 1;
+}
+
+/** Title(LR-D11) — 구조 폴백 묶음의 보이는 자식이 글자 2개 이상 + 24 이하 아이콘 하나, 글자만 보면 text-group. */
+function isTitleLike(node: SceneNode, role: string): boolean {
+  if (role !== 'container' && role !== 'stack-x' && role !== 'stack-y') return false;
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const kids = node.children.filter(isVisible);
+  const texts = kids.filter((k) => k.type === 'TEXT');
+  const others = kids.filter((k) => k.type !== 'TEXT');
+  if (texts.length < 2 || others.length !== 1) return false;
+  const d = dims(others[0]);
+  if (!d || d.w > 24 || d.h > 24 || !isLrIconish(others[0])) return false;
+  return isTextGroupLike(node, texts);
+}
+
+/** 역할 다듬기(LR-D8–LR-D14) — Icon → Toast → Chip → Badge → Title → Dot/Swatch. legacy 판정은 건드리지 않는다. */
 function refineLayerRole(node: SceneNode, role: string): string {
+  if (isLrIconFrame(node)) return 'icon';
   if (isToastLike(node)) return 'toast';
   if (role === 'button' && isSmallTextChip(node)) return 'chip';
+  if (!['button', 'chip', 'toast', 'icon'].includes(role) && isBadgeLike(node)) return 'badge';
+  if (isTitleLike(node, role)) return 'text-group';
   if (role === 'background' && (node.type === 'ELLIPSE' || node.type === 'RECTANGLE') && !hasImageFill(node)) {
     const d = dims(node);
     if (d && d.w <= 24 && d.h <= 24) return 'swatch';
@@ -520,7 +595,7 @@ async function recurse(
     if (
       'children' in node &&
       !isSkippedSubtree(node) &&
-      !isIconFrameNode(node) &&
+      !(opts.strategy === 'layer-renamer' ? isLrIconFrame(node) : isIconFrameNode(node)) && // LR-D14 — 도형 아이콘도 안을 짓지 않음(LR만)
       (opts.strategy !== 'layer-renamer' || depth < opts.maxDepth)
     ) {
       // 자식 역할은 부모에게 "실제로 부여된" 역할에서만 파생한다(구조 재판정 금지) —

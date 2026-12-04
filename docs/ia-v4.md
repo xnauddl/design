@@ -4826,8 +4826,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → ① 제목 + 아이콘 → `Title`(먼저 결정) · LR-D12 수 상자 `Badge` · LR-D13 글자 꼬리표 Chip 높이 28까지 · LR-D14 도형 아이콘 `Icon` + 안쪽 그대로 · 작성자 줄 `Footer` 그대로(원본 이름을 LR-D7로 지킨 것 — 바꾸지 않음). 대략 시안 `scratchpad/b82/rough.png` 확인(2026-12-04)
 - [x] 명세: §0 줄 · §4.4 LR-D2 아이콘 안쪽 · 판정 순서 · LR-D4 맨 위 · 역할 다듬기 Icon · Chip 한도 · Badge · Title · 맨 위
 - [x] 명세 검토(코드 대조) 중대 0 — 1회차 중대 3 · 사소 6, 2회차 중대 0 · 사소 2 반영(Title 예 아이콘 하나 · Toast 아이콘은 `isIconish` 그대로 · LR-D14 선 포함 · 숨은 자손 · 맨 위 지금 이름 · SubCommon `Controls` · ④ 덮어쓰기 뒤)
-- [ ] 정밀 화면 시안 확인(질문 목록 항목 하나 — 이름 정리 미리보기 트리의 바꿀 줄 전/후)
-- [ ] `src/lib/rename.ts` — LR 아이콘 프레임(도형 아이콘) · 안쪽 건너뜀(Layer Renamer만) · 역할 다듬기 Icon · Badge · Title · Chip 높이 28 · 맨 위 Icon · Badge
-- [ ] 단위 테스트(Layer Renamer 경로) — 질문 목록 항목 본뜬 픽스처(제목 + 도형 아이콘 → `Title` · 안 `Icon` · 아이콘 안쪽 바꿀 줄 없음 · 수 상자 `Badge` · 26px 꼬리표 `Chip` · `Footer` 그대로 · 구분선 묶음 `Group` 번호 없음) · 아이콘 둘이면 Title 아님 · 직속 글자 + 아이콘 단추는 `Button` · 맨 위 아이콘 프레임 `Icon` · legacy 결과 그대로
-- [ ] 4검사 · `dist/`
+- [x] 정밀 화면 시안 확인(`scratchpad/b82/precise.png` — 2026-12-04 "시안대로 구현해줘")(질문 목록 항목 하나 — 이름 정리 미리보기 트리의 바꿀 줄 전/후)
+- [x] `src/lib/rename.ts` — LR 아이콘 프레임(도형 아이콘) · 안쪽 건너뜀(Layer Renamer만) · 역할 다듬기 Icon · Badge · Title · Chip 높이 28 · 맨 위 Icon · Badge
+- [x] 단위 테스트(Layer Renamer 경로) — 질문 목록 항목 본뜬 픽스처(제목 + 도형 아이콘 → `Title` · 안 `Icon` · 아이콘 안쪽 바꿀 줄 없음 · 수 상자 `Badge` · 26px 꼬리표 `Chip` · `Footer` 그대로 · 구분선 묶음 `Group` 번호 없음) · 아이콘 둘이면 Title 아님 · 직속 글자 + 아이콘 단추는 `Button` · 맨 위 아이콘 프레임 `Icon` · legacy 결과 그대로
+- [x] 4검사 · `dist/`(실제 이름 정리 화면 스크린샷 — 시안과 같음: Footer 4개 · Badge 머리 2개 · 아이콘 안쪽 줄 없음)
 - [ ] 실기 확인(사용자) — "B.81 빌드" 질문 목록 화면을 다시 정리: 제목 블록 `Title` · 수 상자 `Badge` · 꼬리표 `Chip` · 24×18 아이콘 `Icon`(안쪽 원본 이름) · `Footer` 그대로
