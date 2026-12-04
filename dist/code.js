@@ -458,6 +458,7 @@
     "sel.unnamed": "(\uC774\uB984 \uC5C6\uC74C)",
     // 변수 만들기 화면(IA v4 §4.3)
     "make.title": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
+    "make.noSelTip": "\uC120\uD0DD\uC774 \uC5C6\uC5B4\uC694 \u2014 \uC0C8 \uBCC0\uC218\uB294 \uBCC0\uC218 \uD0ED\uC5D0\uC11C \uB9CC\uB4E4\uC5B4\uC694",
     "make.subRight": "\uC5D0\uC11C \uCC3E\uC740 \uAC12",
     "make.top": "\uCF20 \uAC12\uB9CC \uB9CC\uB4E4\uAC70\uB098 \uC788\uB294 \uBCC0\uC218\uC5D0 \uC5F0\uACB0\uD574\uC694",
     "make.freeBox": "\uBB34\uB8CC: Global \uBCC0\uC218\uB9CC",

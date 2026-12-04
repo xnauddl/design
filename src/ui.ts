@@ -2457,6 +2457,7 @@ async function runMake(): Promise<void> {
   });
   const base = Number(($('base') as HTMLInputElement).value) || 16;
   mkRunning = true;
+  updateTodoLock();
   mkCancelReq = false;
   mkCancelNote = '';
   mkResults = null;
@@ -2579,6 +2580,7 @@ async function runMake(): Promise<void> {
   const finishedSteps = mkProg?.done ?? [];
   rememberMainsBound(mkMainsDone, mkBase); // 만들기 실행이 끝남 — 다 됨 줄 글은 그대로(결정 B)
   mkRunning = false;
+  updateTodoLock();
   mkProg = null;
   wizardRunning = false;
   opWizardEnd(stay ? 'fail' : stopped ? 'cancel' : 'ok');
@@ -4120,9 +4122,9 @@ function isTextEntry(el: HTMLElement | null): boolean {
   return false;
 }
 
-/** 변수 만들기 화면으로(§4.3) — 선택이 없으면 들어갈 수 없다. */
+/** 변수 만들기 화면으로(§4.3) — 목록 기준이 없으면 들어갈 수 없다(실행 중은 진행 화면으로 돌아오는 길이라 예외 — R5-D2 · B.76). */
 function showMakeScreen(opener?: HTMLElement | null): void {
-  if (!(baseline ?? curSel)?.count) { notify(t('status.noSelection'), 'warning'); return; }
+  if (!baseline && !mkRunning) { notify(t('status.noSelection'), 'warning'); return; }
   showTab('select');
   showSelSub('make', opener ?? (document.activeElement as HTMLElement | null));
 }
@@ -4141,12 +4143,12 @@ TABS.forEach((tb, i) => {
   });
 });
 $('btnGoMake').addEventListener('click', (e) => {
-  if (!(baseline ?? curSel).count) return;
+  if (!baseline && !mkRunning) return;
   if ((e.currentTarget as HTMLElement).dataset.mode === 'view') { viewSelVars(); return; } // ✓ 모습 — [변수 보기](S3-D9)
   showMakeScreen(e.currentTarget as HTMLElement);
 });
-$('btnGoRename').addEventListener('click', (e) => { if (!(baseline ?? curSel).count) return; showSelSub('rename', e.currentTarget as HTMLElement); });
-$('btnVarEmptyMake').addEventListener('click', (e) => { if (!curSel.count) return; showMakeScreen(e.currentTarget as HTMLElement); });
+$('btnGoRename').addEventListener('click', (e) => { if (!baseline) return; showSelSub('rename', e.currentTarget as HTMLElement); });
+$('btnVarEmptyMake').addEventListener('click', (e) => { if (!baseline) return; showMakeScreen(e.currentTarget as HTMLElement); });
 
 /* ---------- 도구 탭(ia-v4 §4.11a "S-6b" — B.56) — 도구 목록 · 브랜드 팔레트 ---------- */
 /** 도구 목록 줄 — 🔒(무료 · 다크 · 텍스트 스타일만, T-D2) · 접근성 이름 "{이름} · {설명}"(+ " · 유료"). */
@@ -5135,7 +5137,13 @@ function renderVarScreen(): void {
 }
 /** 빈 화면 [선택에서 변수 만들기] 잠금 — 선택이 바뀔 때도 따로 정한다(쓰는 변수 결과로 변수 탭을 다시 그리지 않으므로). */
 function updateVarEmptyLock(): void {
-  setLock($('btnVarEmptyMake'), curSel.count ? null : 'prereq', t('status.noSelection'));
+  setLock($('btnVarEmptyMake'), baseline ? null : 'prereq', t('status.noSelection'));
+}
+
+/** 할 일 잠금(ia-v4 §4.1 "할 일" · R5-D2 · B.76) — 목록 기준이 없으면 둘 다 잠근다. [변수 만들기]는 만들기 실행 중이면 열어 둔다(진행 화면으로 돌아오는 길). */
+function updateTodoLock(): void {
+  setLock($('btnGoMake'), baseline || mkRunning ? null : 'prereq', t('make.noSelTip'));
+  setLock($('btnGoRename'), baseline ? null : 'prereq', t('status.noSelection'));
 }
 
 /** 변수 첫 화면이 보이는가 = 변수 탭 + 첫 화면. 보이게 될 때 표와 사용 수를 읽는다(부르는 쪽이 read). */
@@ -5161,7 +5169,6 @@ function leaveManagerUi(): void {
 /* ---------- 선택과 목록 기준 ---------- */
 function onSelectionForList(m: { count: number; scanned: number; capped?: boolean; ids?: string[]; firstName?: string; selfSelect?: boolean }): void {
   curSel = { ids: m.ids ?? [], count: m.count, scanned: m.scanned, name: m.firstName ?? '', capped: !!m.capped };
-  updateVarEmptyLock();
   if (m.selfSelect) { renderSelBase(); return; } // 플러그인이 만든 선택 — 기준 유지
   setBaseline(curSel.count ? { ...curSel } : null);
 }
@@ -5171,6 +5178,7 @@ function rebaseToCurrent(): void {
 function setBaseline(b: SelInfo | null): void {
   const prevKey = baseKey();
   baseline = b;
+  updateVarEmptyLock(); // 빈 화면 [선택에서 변수 만들기] — 기준이 바뀐 뒤에 정한다(ia-v4 §4.6 · B.76)
   const keyChanged = baseKey() !== prevKey;
   if (keyChanged) { readFullKey = null; clearFindEnd(); tsFailedFor = null; tsFailErr = null; } // 예전에 읽은 레이어로 돌아와도 다시 [읽기](R9-D1) · 취소 · 실패도 A → B → A로 되살아나지 않게
   if (keyChanged && !bindLinking) {
@@ -5446,6 +5454,7 @@ function renderSidebar(sel: SideSel): void {
     if (!open) continue;
     // 단 2 — "모든 변수" + 그룹 단(V-D6 단 나누기 · 종류 순서 그대로 — paletteTree).
     const all = mkRow(`side:all:${c.id}`, 2, t('list.allVars'), { selected: c.id === selCol && !grpFilter, grp: true });
+    all.classList.add('vs-all'); // "모든 변수"는 가로 가운데(2026-12-03 사용자 결정 VS-D1 — B.76)
     const an = document.createElement('span');
     an.className = 'vs-name';
     an.textContent = t('list.allVars');
@@ -9084,8 +9093,7 @@ function renderSelHome(): void {
   clearMount(cards);
   Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false });
   const noSel = !baseline;
-  // 할 일 — 목록 기준이 없으면 잠금.
-  for (const id of ['btnGoMake', 'btnGoRename']) setLock($(id), (baseline ?? curSel).count ? null : 'prereq', t('status.noSelection'));
+  updateTodoLock();
   // 머리(S3-D3) — 선택 이름 · 기준이 지금 선택과 다르면 [다시 읽기](S3-D4)
   selHeadEl = null;
   if (baseline) {
