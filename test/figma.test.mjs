@@ -3606,6 +3606,74 @@ test('B.81 TB-D10′ — 혼자 있는 아이콘 버튼: 이름 힌트 button이
   }
 });
 
+/* ---------- 캔버스 화면은 Card 아님 (IA v4 §4.4 LR-D14 · CS-D1 · CS-D2 · B.81) ---------- */
+/** Metronic 「B.81 빌드」 — Figma 섹션(부모 페이지) 안 1500×1500 화면 둘(모서리 15 · 0), 화면 안에 진짜 카드 하나. */
+function csCanvas(cardName = 'Frame 1', withPd = false) {
+  const fill = [{ type: 'SOLID', visible: true, color: { r: 1, g: 1, b: 1 } }];
+  const pd = new Map();
+  const T = (id, s, x, y) => ({ type: 'TEXT', id, name: s, characters: s, x, y, width: 60, height: 20 });
+  const screen = (id, nm, x, r) => ({ type: 'FRAME', id, name: nm, x, y: 80, width: 1500, height: 1500, cornerRadius: r, fills: fill, strokes: [], children: [
+    { type: 'FRAME', id: id + 'h', name: 'Header', x: 0, y: 0, width: 1500, height: 94, fills: fill, strokes: [], children: [T(id + 'h1', 'Logo', 20, 30), T(id + 'h2', 'Menu', 200, 30)] },
+    { type: 'FRAME', id: id + 'k', name: 'Frame 9', x: 160, y: 130, width: 400, height: 300, cornerRadius: 12, fills: fill, strokes: [], children: [T(id + 'k1', 'Title', 20, 20), T(id + 'k2', 'Body', 20, 60)] },
+    { type: 'GROUP', id: id + 'g', name: 'Group 2', x: 600, y: 136, width: 581, height: 1220, children: [
+      { type: 'RECTANGLE', id: id + 'gr', name: 'Rectangle', x: 600, y: 136, width: 581, height: 1220, fills: fill }, T(id + 'gt', 'Main', 610, 140)] }] });
+  const page = { type: 'PAGE', id: 'PG', name: 'Demos', children: [] };
+  const sec = { type: 'SECTION', id: 'SEC', name: 'B.81 build', x: 0, y: 0, width: 3610, height: 1660, fills: [], children: [] };
+  const a = screen('A', cardName, 2030, 15);
+  const b = screen('B', 'Frame 2', 80, 0);
+  const link = (n, parent) => {
+    n.parent = parent;
+    if (withPd) {
+      n.getPluginData = (k) => pd.get(n.id)?.[k] ?? '';
+      n.setPluginData = (k, v) => pd.set(n.id, { ...(pd.get(n.id) ?? {}), [k]: v });
+    }
+    for (const c of n.children ?? []) link(c, n);
+  };
+  sec.children = [a, b];
+  page.children = [sec];
+  link(sec, page);
+  if (withPd) a.setPluginData('dsRole', 'card');
+  return { sec, a, b };
+}
+const csRun = async (roots, strategy = 'layer-renamer') => {
+  const { changes, nodes } = await renameSelection(roots, { apply: false, maxDepth: 3, strategy });
+  return { after: new Map(changes.map((c) => [c.id, c.after])), role: (id) => nodes.find((n) => n.id === id)?.role };
+};
+
+test('LR-D14 — 섹션 안 화면 하나 · 여럿을 맨 위로: 모서리와 상관없이 페이지 이름(CS-D2)', async () => {
+  installFigma();
+  let c = csCanvas();
+  let r = await csRun([c.a]);
+  assert.equal(r.after.get('A'), 'SubPage'); // 지금 Card
+  assert.notEqual(r.role('A'), 'card');
+  assert.equal(r.after.get('Ak'), 'Card'); // 화면 안 카드는 그대로
+  installFigma();
+  c = csCanvas();
+  r = await csRun([c.a, c.b]);
+  assert.equal(r.after.get('A'), 'SubPage');
+  assert.equal(r.after.get('B'), 'SubPage'); // 맨 위는 번호 없음 — 지금 Section
+});
+
+test('LR-D14 — 섹션째: Card였던 화면이 옆 화면과 같은 Group(번호), 섹션은 SubPage 그대로 · 이름 Card여도', async () => {
+  for (const [nm, pd] of [['Frame 1', false], ['Card', true]]) {
+    installFigma();
+    const c = csCanvas(nm, pd);
+    const r = await csRun([c.sec]);
+    assert.equal(r.after.get('SEC'), 'SubPage', nm);
+    assert.equal(r.after.get('B'), 'Group 1', nm);
+    assert.equal(r.after.get('A'), 'Group 2', nm); // 지금 Card
+    assert.notEqual(r.role('A'), 'card', nm);
+    assert.equal(r.role('Ak'), 'card', nm); // 화면 안 카드는 그대로
+  }
+});
+
+test('LR-D14 — legacy 전략은 그대로(섹션 안 화면 카드 판정)', async () => {
+  installFigma();
+  const c = csCanvas();
+  const r = await csRun([c.sec], 'legacy');
+  assert.equal(r.role('A'), 'card');
+});
+
 /* ---------- 맨 위 이름은 보이는 이름에 붙이지 않는다 (IA v4 §4.4 · B.22, 2026-11-18) ---------- */
 
 /** 세로 페이지 스택(5섹션, 각 섹션 안 벡터) — 루트 이름만 바꿔 쓴다. pd=true면 pluginData 목을 단다. */

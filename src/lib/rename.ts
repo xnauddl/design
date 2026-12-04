@@ -14,6 +14,8 @@ import { hasVisibleFill, hasImageFill, hasColorFill, hasVisibleStroke, VECTOR_TY
 
 /** 자식에게 내려보내는 위치 정보(영역 추론용). depth 0 = 선택 루트. */
 interface Pos {
+  /** 캔버스 화면(LR-D14) — Layer Renamer일 때만 채운다. 참이면 구조 카드 판정을 건너뛴다. */
+  canvasScreen?: boolean;
   index: number;
   total: number;
   parentLayout: 'vertical' | 'horizontal' | null;
@@ -144,7 +146,7 @@ function layerRenamerRoot(node: SceneNode): { name: string; role?: string } {
   const hasSidebar = childNames.some((n) => n.includes('sidebar') || n.includes('guide') || n === 'nav');
   const hasCategoryWrap = childNames.some((n) => n === 'wrap' || n === 'categorywrap' || n.includes('categorywrap'));
   const width = dims(node)?.w ?? 0;
-  const isFullPage = node.parent?.type === 'PAGE' && width >= 320;
+  const isFullPage = isCanvasScreen(node) && width >= 320; // LR-D4 · LR-D14 — 페이지 · Figma 섹션 바로 아래
 
   if (isFullPage) {
     if (hasSidebar || name.includes('doc') || name.includes('guide')) return { name: 'Documentation' };
@@ -498,6 +500,7 @@ async function recurse(
       parentNode,
       siblings: orderedNodes,
       rootPrefix,
+      ...(opts.strategy === 'layer-renamer' && isCanvasScreen(node) ? { canvasScreen: true } : {}),
     };
   };
   // Layer Renamer — 형제를 모두 판정한 뒤 번호를 매긴다(ia-v4 §4.4 LR-D6 — 겹칠 때만). legacy는 지금처럼 한 노드씩.
@@ -868,7 +871,8 @@ function resolveRole(
       // 첫/마지막에 놓인 카드·필드가 전부 header/footer로 덮인다.
       // progress는 card보다 먼저 — 알약형 트랙은 라운드+채움이라 card 조건도 만족한다.
       if (isProgressLike(node, kids)) return 'progress';
-      if (isCardLike(node, kids)) return parentRole === 'list' ? 'article' : 'card'; // 피드 안 카드형 → article
+      // 캔버스 화면은 카드가 아니다(LR-D14 — Layer Renamer만, pos.canvasScreen).
+      if (!pos.canvasScreen && isCardLike(node, kids)) return parentRole === 'list' ? 'article' : 'card'; // 피드 안 카드형 → article
       if (isFigureLike(node, kids)) return 'figure'; // HTML 랜드마크: 이미지+캡션
       if (isFieldLike(node, kids)) return 'field';
       if (isListLike(node, kids)) return 'list';
@@ -997,6 +1001,14 @@ function layoutOf(node: SceneNode): Pos['parentLayout'] {
 
 function isContainerType(node: SceneNode): boolean {
   return node.type === 'FRAME' || node.type === 'GROUP' || node.type === 'SECTION';
+}
+
+/** 캔버스 화면(ia-v4 §4.4 LR-D14) — 컨테이너이고 부모가 Figma 페이지 · 섹션이며 폭 320 이상. */
+function isCanvasScreen(node: SceneNode): boolean {
+  if (!isContainerType(node)) return false;
+  const pt = (node.parent as { type?: string } | null | undefined)?.type;
+  if (pt !== 'PAGE' && pt !== 'SECTION') return false;
+  return (dims(node)?.w ?? 0) >= 320;
 }
 
 /**

@@ -4860,6 +4860,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 추가(캔버스 화면 Card 오판 — Metronic 5236:13895): 정할 것 묻기 CS-D1 캔버스 바로 아래 화면(부모 페이지 · 섹션, 폭 ≥320) · CS-D2 맨 위면 페이지 이름 · 대략 시안 확인
 - [x] 명세: §0 줄 · §4.4 LR-D4(섹션 바로 아래) · LR-D14 · 탭 한계 문구
 - [x] 명세 검토(코드 대조) 중대 0 — LR-D14 · 3회차 중대 0 · 사소 1(자손 맥락) 반영 · 1회차 중대 1(철회 — 힌트 · 토큰 표에 card 없음) · 사소 6 반영 · 2회차 중대 1(없는 경로 막기 문구 제거) · 사소 1 반영
-- [ ] 정밀 시안 확인 — LR-D14
-- [ ] `src/lib/rename.ts` — `isCanvasScreen` · `layerRenamerRoot` 섹션 부모 · `Pos.canvasScreen` · `resolveRole` 카드 판정 건너뜀 · 테스트(섹션 안 화면 맨 위 · 여러 화면 함께 맨 위 · 섹션째 · 섹션 자체 맨 위 · 이름 `Card` · 기록 역할 card인 화면 → `Group`(이름이 판정에 영향 없음 회귀) · 화면 안 카드 그대로 · legacy 그대로) · 4검사 · `dist/`
+- [x] 정밀 시안 확인 — LR-D14(섹션째 `Group 1` · `Group 2` · 여러 화면 함께 맨 위 `SubPage` 둘)
+- [x] `src/lib/rename.ts` — `isCanvasScreen` · `layerRenamerRoot` 섹션 부모 · `Pos.canvasScreen` · `resolveRole` 카드 판정 건너뜀 · 테스트(섹션 안 화면 맨 위 · 여러 화면 함께 맨 위 · 섹션째 · 섹션 자체 맨 위 · 이름 `Card` · 기록 역할 card인 화면 → `Group`(이름이 판정에 영향 없음 회귀) · 화면 안 카드 그대로 · legacy 그대로) · 4검사 · `dist/`(npm test 806 통과 · tsc · i18n · verify-bind-flow 전부 통과)
 - [ ] 실기 재확인(사용자, 피그마 — 같은 파일 Metronic8 Community Demos: 위젯 Day/Week/Month → Tabs › Tab 1–3 · Background, 메뉴 · 아이콘 탭 → Tab 1–5, 표의 아이콘 버튼 줄 → ButtonGroup › Button, 「B.81 빌드」 섹션 안 화면 → `Card` 아님)

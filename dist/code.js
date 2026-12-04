@@ -7721,14 +7721,14 @@
     avatar: "Avatar"
   };
   function layerRenamerRoot(node) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const name = node.name.toLowerCase();
     const children = "children" in node ? node.children : [];
     const childNames = children.map((child) => child.name.toLowerCase());
     const hasSidebar = childNames.some((n) => n.includes("sidebar") || n.includes("guide") || n === "nav");
     const hasCategoryWrap = childNames.some((n) => n === "wrap" || n === "categorywrap" || n.includes("categorywrap"));
     const width = (_b = (_a = dims2(node)) == null ? void 0 : _a.w) != null ? _b : 0;
-    const isFullPage = ((_c = node.parent) == null ? void 0 : _c.type) === "PAGE" && width >= 320;
+    const isFullPage = isCanvasScreen(node) && width >= 320;
     if (isFullPage) {
       if (hasSidebar || name.includes("doc") || name.includes("guide")) return { name: "Documentation" };
       if (hasCategoryWrap || name.includes("category")) return { name: "CategoryIndex" };
@@ -7749,7 +7749,7 @@
     if (isButtonGroupLike(node, null, null, rootHint)) return { name: "ButtonGroup", role: "button-group" };
     const hc = highConfidenceRole(node);
     if (hc === "button" && isSmallTextChip(node)) return { name: "Chip", role: "chip" };
-    if (hc && hc !== "list") return { name: hc === "card" ? "Card" : (_d = LR_ROLE_NAMES[hc]) != null ? _d : "Section", role: hc };
+    if (hc && hc !== "list") return { name: hc === "card" ? "Card" : (_c = LR_ROLE_NAMES[hc]) != null ? _c : "Section", role: hc };
     const isArticleLayout = name.includes("article") || name.includes("editorial") || name.includes("media") || name.includes("profile") || children.length >= 2 && isListLike(node, children);
     if (isArticleLayout) return { name: "Article", role: "article" };
     return { name: "Section", role: "section" };
@@ -8006,7 +8006,7 @@
       const d = dims2(node);
       const widthFrac = d != null && parentDims && parentDims.w > 0 ? d.w / parentDims.w : null;
       const heightFrac = d != null && parentDims && parentDims.h > 0 ? d.h / parentDims.h : null;
-      return {
+      return __spreadValues({
         index: i,
         total,
         parentLayout,
@@ -8023,7 +8023,7 @@
         parentNode,
         siblings: orderedNodes,
         rootPrefix
-      };
+      }, opts.strategy === "layer-renamer" && isCanvasScreen(node) ? { canvasScreen: true } : {});
     };
     const pre = [];
     if (opts.strategy === "layer-renamer") {
@@ -8254,7 +8254,7 @@
           return "container";
         }
         if (isProgressLike(node, kids)) return "progress";
-        if (isCardLike(node, kids)) return parentRole === "list" ? "article" : "card";
+        if (!pos.canvasScreen && isCardLike(node, kids)) return parentRole === "list" ? "article" : "card";
         if (isFigureLike(node, kids)) return "figure";
         if (isFieldLike(node, kids)) return "field";
         if (isListLike(node, kids)) return "list";
@@ -8358,6 +8358,13 @@
   }
   function isContainerType(node) {
     return node.type === "FRAME" || node.type === "GROUP" || node.type === "SECTION";
+  }
+  function isCanvasScreen(node) {
+    var _a, _b, _c;
+    if (!isContainerType(node)) return false;
+    const pt = (_a = node.parent) == null ? void 0 : _a.type;
+    if (pt !== "PAGE" && pt !== "SECTION") return false;
+    return ((_c = (_b = dims2(node)) == null ? void 0 : _b.w) != null ? _c : 0) >= 320;
   }
   function isSkippedSubtree(node) {
     return node.type === "INSTANCE" || node.type === "COMPONENT" || node.type === "COMPONENT_SET" || node.locked;
