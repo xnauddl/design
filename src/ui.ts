@@ -1565,6 +1565,10 @@ let renameNodes: RenameNode[] = []; // 마지막 미리보기 서브트리
 const renameOff = new Set<string>();
 const renameCollapsed = new Set<string>();
 let renameTreeFresh = true;
+/** 이름 정리 접기를 정한 기준(RR-D2 — ia-v4 §2 "접기" · B.77). 작업 뒤 결과를 지워도 같은 기준이면 접기를 이어받는다. */
+let renameTreeBase: string | null = null;
+/** 작업 뒤 이름 정리 다시 읽기 기억(B.77 — §4.4 "작업 뒤 다시 읽기"). `readScreen('work')`가 세우고 미리보기를 보낼 때 지운다. */
+let renameStale = false;
 /** 이 화면의 미리보기 · 바꾸기 reqId — 맞는 응답만 받는다. */
 let renameReq = 0;
 let renameApplyReq = 0;
@@ -1583,7 +1587,10 @@ function readRename(user = false): void {
   if (renameTimer) { clearTimeout(renameTimer); renameTimer = null; }
   if (!baseline || isMini || activeTab !== 'select' || selSub !== 'rename') { renderRenameScreen(); return; }
   if (!user && bigUnread()) { renameFor = null; renameNodes = []; renderRenameScreen(); return; }
-  if (opBusy() || wizardRunning) return; // 쓰기 중 — 끝난 뒤 작업 직후 다시 읽기가 부른다
+  // 작업 뒤(B.77 — R16-D1): 작업 전 결과를 지우고 "읽는 중"을 거친다. 미뤄도 읽는 중(지운 채).
+  if (renameStale) { renameFor = null; renameNodes = []; }
+  if (opBusy() || wizardRunning) { if (renameStale) renderRenameScreen(); return; } // 쓰기 중 — 끝난 뒤 작업 직후 다시 읽기 · 미룸 풀기가 부른다
+  renameStale = false;
   renameReq = ++bindReqSeq;
   renameUserBase = user ? baseKey() : null;
   renameReading = true;
@@ -1604,7 +1611,7 @@ function renderRenameScreen(): void {
   let action: [string, () => void] | null = null;
   if (!baseline) { text = t('v4.noSel'); action = [t('v4.backHome'), subBack]; }
   else if (renameFor !== baseKey() && !renameReading && bigUnread()) { text = t('list.big'); action = [t('list.read'), () => readRename(true)]; }
-  else if (renameReading && renameFor !== baseKey()) text = t('v4.reading');
+  else if ((renameReading || renameStale) && renameFor !== baseKey()) text = t('v4.reading');
   else if (!renameRows().length) text = t('rename.none');
   empty.hidden = !text;
   if (text) {
@@ -1657,7 +1664,7 @@ function renderRenameScreen(): void {
   const btn = $('btnRename');
   btn.textContent = show && renameRows().length ? t('rename.applyN', { k }) : t('rename.applyBtn');
   const rnBig = renameFor !== baseKey() && !renameReading && bigUnread();
-  const rnReading = renameReading && renameFor !== baseKey();
+  const rnReading = (renameReading || renameStale) && renameFor !== baseKey();
   setLock(btn, !show ? 'prereq' : !k ? 'prereq' : null, !baseline ? t('status.noSelection') : !show ? (rnBig ? t('list.big') : rnReading ? t('v4.reading') : t('rename.none')) : t('rename.needOn'));
   if (activeTab === 'select' && selSub === 'rename') renderSubHead();
   if (renameFocusPending && show) {
@@ -1673,7 +1680,7 @@ function renderRenameResult(msg: Extract<CodeToUi, { type: 'RENAME_RESULT' }>): 
     renameApplyReq = 0;
     renameNodes = [];
     renameFor = null;
-    if (activeTab === 'select' && selSub === 'rename') showSelSub('home');
+    if (selSub === 'rename') showSelSub('home'); // 다른 탭 · 설정에 있어도 하위 화면은 첫 화면으로(RR-D3 — §4.4 "아래 고정")
     notify(t('rename.doneStatus', { k: msg.changes.length }), 'success');
     return;
   }
@@ -1681,9 +1688,10 @@ function renderRenameResult(msg: Extract<CodeToUi, { type: 'RENAME_RESULT' }>): 
   markReadFull(renameUserBase);
   renameUserBase = null;
   renameReading = false;
-  const sameBase = renameFor === baseKey();
+  const sameBase = renameTreeBase === baseKey(); // 지운 renameFor가 아니라 접기를 정한 기준으로(RR-D2)
   renameNodes = msg.nodes;
   renameFor = baseKey();
+  renameTreeBase = baseKey();
   // 끈 줄은 같은 레이어면 이어받는다 — 없어진 레이어 id는 버린다.
   const ids = new Set(renameRows().map((n) => n.id));
   for (const id of Array.from(renameOff)) if (!ids.has(id)) renameOff.delete(id);
@@ -1735,6 +1743,8 @@ const mkOffByLib = new Set<string>();
 const mkTouched = new Set<string>();
 const mkCollapsed = new Set<string>();
 let mkTreeFresh = true;
+/** 작업 뒤 만들기 화면 다시 추출 기억(B.77 — §4.3 "작업 뒤 다시 추출"). `readScreen('work')`가 세우고 `EXTRACT`를 보낼 때 지운다. */
+let mkScreenStale = false;
 /** 만들기 탭(§4.3) — null = 보이는 첫 탭(들어올 때). */
 type MkTab = 'global' | 'semantic' | 'ts';
 let mkTab: MkTab | null = null;
@@ -1839,7 +1849,8 @@ function readMake(user = false): void {
   if (mkReadTimer) { clearTimeout(mkReadTimer); mkReadTimer = null; }
   if (!baseline || isMini || activeTab !== 'select' || selSub !== 'make' || mkRunning) { renderMakeScreen(); return; }
   if (!user && bigUnread()) { renderMakeScreen(); return; }
-  if (opBusy() || wizardRunning) return;
+  if (opBusy() || wizardRunning) { if (mkScreenStale) renderMakeScreen(); return; } // 미룬 동안도 기억이 있으면 뼈대(B.77)
+  mkScreenStale = false;
   mkExtractReq = mkNextReq();
   mkUserBase = user ? baseKey() : null;
   mkReqBase.set(mkExtractReq, baseKey());
@@ -2232,7 +2243,7 @@ function renderMakeScreen(): void {
   if (!showResults) {
     if (!baseline && !mkRunning) { emptyText = t('v4.noSel'); emptyAction = [t('v4.backHome'), subBack]; }
     else if (!mkRunning && mkFor !== baseKey() && !mkReading && baseline && bigUnread()) { emptyText = t('list.big'); emptyAction = [t('list.read'), () => readMake(true)]; }
-    else if (!mkRunning && (mkFor !== baseKey() || mkReading)) skeleton = true;
+    else if (!mkRunning && (mkFor !== baseKey() || mkReading || (mkScreenStale && !bigUnread()))) skeleton = true; // 작업 뒤 미룬 동안도 뼈대(B.77)
     else if (!mkTokens.length && !mkTs.length && !(isPaid && mkTsDecimal.length)) emptyText = t('make.zero');
   }
   empty.hidden = !emptyText;
@@ -3858,7 +3869,7 @@ function readScreen(why: ReadWhy): void {
   // 작업 직후 — 카드 1 찾기 결과가 작업 전 것이라고 기억(ia-v4 §4.1 B.64 · R2-2). 실제로 찾기를 보낼 때 지운다.
   // 최소화 중 · 다른 탭 · 다른 작업 때문에 미뤄도 같은 규칙 — 다음 선택 탭 읽기가 기억대로 다시 찾는다.
   // 만들기 카드도 같은 규칙(B.16 ② — §4.1 "작업 뒤 다시 추출"). 실제로 EXTRACT를 보낼 때 지운다.
-  if (why === 'work') { selFindStale = true; mcStale = true; workFindPending = true; } // workFindPending — S5-D3 작업 직후 첫 찾기는 "후보가 바뀌었어요" 없음
+  if (why === 'work') { selFindStale = true; mcStale = true; workFindPending = true; mkScreenStale = true; renameStale = true; } // workFindPending — S5-D3 작업 직후 첫 찾기는 "후보가 바뀌었어요" 없음
   if (isMini) return; // 최소화 상태에서는 다시 읽지 않는다
   if (activeTab !== 'settings' || why === 'work') requestPrereq();
   if (activeTab === 'variables') {
@@ -3870,8 +3881,9 @@ function readScreen(why: ReadWhy): void {
   if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
-    if (selSub === 'rename' && (why !== 'enter' || (renameFor !== baseKey() && !renameReading))) readRename();
-    if (selSub === 'make' && !mkResults && (why === 'work' || why === 'reentry' || (why === 'enter' && mkFor !== baseKey() && !mkReading))) readMake();
+    // B.77 — 작업 뒤 기억이 있으면 들어올 때도 다시 읽고, 만들기는 펼칠 때도 다시 추출한다(§4.3 · §4.4 · §7).
+    if (selSub === 'rename' && (why !== 'enter' || renameStale || (renameFor !== baseKey() && !renameReading))) readRename();
+    if (selSub === 'make' && !mkResults && (why !== 'enter' || mkScreenStale || (mkFor !== baseKey() && !mkReading))) readMake();
     // 선택 탭 데이터(IA v4 §7): 찾기 + 쓰는 변수 + 삭제된 변수(300개 규칙, 조용히).
     // 연결 하위 화면의 복귀는 bindOnReturn이 조용히 다시 찾는다(§4.2) — 찾기를 두 번 보내지 않는다.
     const bindReturn = why !== 'work' && selSub === 'bind';
@@ -3983,6 +3995,8 @@ function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
   if (changed && activeTab === 'select') screenScroll.set(screenKey(), window.scrollY);
   if (changed && selSub === 'bind' && bindPreviewed) bindLeftSince = true;
   if (sub !== 'home' && opener !== undefined) subOpener = opener;
+  const mkReqBefore = mkExtractReq; // 들어옴 다시 읽기(readScreen('enter'))가 이미 보냈으면 다시 보내지 않는다(B.77)
+  const renameReqBefore = renameReq;
   selSub = sub;
   $('selHome').style.display = sub === 'home' ? '' : 'none';
   $('subHead').hidden = sub === 'home';
@@ -4002,9 +4016,9 @@ function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
   if (changed && sub === 'make') {
     mkFocusPending = true; mkTreeFresh = true; mkTab = null; mkCancelNote = '';
     mkRecalcOffByLib(); // 들어갈 때마다 그때 첫 화면 상태로 기본 끔을 다시 정한다(입구 셋 모두 — §4.1 상태 5 "만들기 화면")
-    if (!mkRunning && !mkResults) readMake(); else renderMakeScreen();
+    if (!mkRunning && !mkResults && mkExtractReq === mkReqBefore) readMake(); else renderMakeScreen();
   }
-  if (changed && sub === 'rename') { renameFocusPending = true; renameTreeFresh = true; renameFor = null; renameNodes = []; readRename(); }
+  if (changed && sub === 'rename') { renameFocusPending = true; renameTreeFresh = true; if (renameReq === renameReqBefore) readRename(); else renderRenameScreen(); } // 작업이 끼지 않았으면 지난 트리를 둔 채(R16-D1 · B.77)
   bindFocusFirst();
 }
 /** 연결 화면에 들어온 뒤 첫 스위치에 포커스를 한 번 준다. */
@@ -8729,6 +8743,11 @@ function flushDeferredUserRead(): void {
   if (!baseline || opBusy() || bindLinking || wizardRunning) return;
   if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
   if (mcDeferUserFor === baseKey()) mcRead(true);
+  // B.77 — 만들기 · 이름 정리 화면의 미룬 다시 읽기(쓰기가 아닌 작업으로 미뤘을 때 — 쓰기면 작업 직후 다시 읽기가 먼저 보냄).
+  if (!isMini && activeTab === 'select') {
+    if (selSub === 'make' && !mkResults && !mkRunning && !mkReading && (mkScreenStale || mkFor !== baseKey())) readMake();
+    if (selSub === 'rename' && !renameReading && (renameStale || renameFor !== baseKey())) readRename();
+  }
   // 작업 끝 미룸 풀기 규칙(ia-v4 §4.1 B.64 "미룸" — B.16 ①). 선택 탭 · 최소화 아님일 때만, 미룸을 조건 없이 내보내지 않는다(R11-D2).
   if (isMini || activeTab !== 'select') return;
   // 카드 1: (기억 또는 기준 바뀜) + 취소 · 실패 아님 → 보냄. 취소 · 실패 → 미룸만 지움(기억은 남김 — 뒤에 누른 [취소] · 난 실패가 이긴다).

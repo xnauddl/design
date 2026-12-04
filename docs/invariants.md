@@ -70,7 +70,9 @@ Layer Renamer 규칙을 사용해 구조와 페이지 맥락에 맞는 정규 �
 새 플러그인 경로의 기준:
 - 페이지 루트는 `HomeIndex`, `SubPage`, `Detail`, `CategoryIndex`, `EditorialFeed`, `DashboardTable`, `Documentation` 중 구조·이름에 맞는 이름을 쓴다.
 - 자식에는 `Header`, `Footer`, `Hero`/`SubHero`, `Section`, `Article`, `ScrollSection`, `CardList`, `Card 1`, `ContentBlock 1` 같은 정규 이름을 쓴다. 제목 블록은 `SubCommon` 아래 `Title`, `Body`, `Button`, `Controls`로 정리한다.
-- 반복 요소의 번호는 시각적 순서(Y→X)로 매기지만, 레이어 패널 순서는 재배치하지 않는다.
+- 사람이 지은 이름(한글 포함)도 바꾼다(2026-12-04 LR-D2).
+- 반복 요소의 번호는 같은 갈래(`Card` · `Item` · `ContentBlock` …)끼리 1부터 센다. 순서는 오토레이아웃이면 레이어 순서, 자유 배치면 세로 범위로 줄을 묶은 위→아래 · 왼→오른쪽(LR-D3). 레이어 패널 순서는 재배치하지 않는다.
+- 맨 위 선택이 구조로 확실한 역할(card · button · field …)이면 그 역할 이름 · `dsRole`을 쓴다(LR-D4). 자세한 규칙은 ia-v4 §4.4 "이름 짓기 — Layer Renamer 어휘".
 - 미리보기에서 선택한 이름만 적용한다. 컴포넌트 · 컴포넌트 세트 · 인스턴스 · TEXT · 잠긴 레이어는 변경하지 않는다.
 - `dsRole`은 변수 연결의 역할 판정을 위해 계속 기록한다.
 

@@ -77,7 +77,7 @@ export async function renameSelection(
     strategy: opts.strategy ?? 'layer-renamer',
   };
   await recurse(
-    safeOpts.strategy === 'layer-renamer' ? sortLayerChildren(selection) : selection,
+    safeOpts.strategy === 'layer-renamer' ? sortLayerChildren(selection, null) : selection,
     null,
     safeOpts,
     col,
@@ -96,6 +96,45 @@ export async function renameSelection(
 function normalizeMaxDepth(v: number): number {
   return Number.isFinite(v) ? Math.max(1, Math.round(v)) : 8;
 }
+
+const LR_ROLE_NAMES: Record<string, string> = {
+  header: 'Header',
+  footer: 'Footer',
+  nav: 'Nav',
+  section: 'Section',
+  hero: 'SubHero',
+  article: 'Article',
+  figure: 'Figure',
+  toast: 'Toast',
+  'text-group': 'Title',
+  title: 'Title',
+  body: 'Body',
+  caption: 'Caption',
+  controls: 'Controls',
+  media: 'Media',
+  breadcrumb: 'Breadcrumb',
+  tabs: 'Tabs',
+  tab: 'Tab',
+  button: 'Button',
+  chip: 'Chip',
+  table: 'Table',
+  field: 'Field',
+  input: 'Input',
+  modal: 'Modal',
+  overlay: 'Overlay',
+  progress: 'Progress',
+  indicator: 'Indicator',
+  icon: 'Icon',
+  image: 'Image',
+  thumbnail: 'Thumbnail',
+  background: 'Background',
+  swatch: 'Swatch',
+  border: 'Border',
+  divider: 'Divider',
+  badge: 'Badge',
+  status: 'Status',
+  avatar: 'Avatar',
+};
 
 function layerRenamerRoot(node: SceneNode): { name: string; role?: string } {
   const name = node.name.toLowerCase();
@@ -121,6 +160,11 @@ function layerRenamerRoot(node: SceneNode): { name: string; role?: string } {
   if (name.includes('gallery')) return { name: 'CardGallery', role: 'list' };
   if (name.includes('cardgrid') || name.includes('card-grid')) return { name: 'CardGrid', role: 'list' };
   if (name.includes('scroll') || name.includes('track')) return { name: 'ScrollSection', role: 'section' };
+  // 구조로 확실한 역할이면 그 역할 · 이름(LR-D4 — 카드 하나를 골라도 section이 아니라 card). list는 아래 Article 판정 그대로.
+  if (isToastLike(node)) return { name: 'Toast', role: 'toast' }; // LR-D10 — 맨 위에도 다듬기
+  const hc = highConfidenceRole(node);
+  if (hc === 'button' && isSmallTextChip(node)) return { name: 'Chip', role: 'chip' }; // LR-D9
+  if (hc && hc !== 'list') return { name: hc === 'card' ? 'Card' : LR_ROLE_NAMES[hc] ?? 'Section', role: hc };
   const isArticleLayout =
     name.includes('article') ||
     name.includes('editorial') ||
@@ -135,7 +179,7 @@ function isLayerSubCommonCandidate(node: SceneNode): boolean {
   if (!isContainerType(node) || !('children' in node)) return false;
   const name = node.name.toLowerCase();
   if (/(scroll|track|list|grid|card)/.test(name)) return false;
-  const children = sortLayerChildren(node.children);
+  const children = sortLayerChildren(node.children, node);
   if (!children.length || children.length > 4) return false;
   const firstHeading = children.findIndex((child) =>
     child.type === 'TEXT' &&
@@ -156,20 +200,21 @@ function layerRenamerName(
   parentRole: string | null,
   ancestorName: string | null,
 ): string {
-  const index = pos.index + 1;
   if (ancestorName === 'CardGallery' && (role === 'card' || role === 'article' || role === 'item')) {
-    return `GalleryItem ${index}`;
+    return 'GalleryItem #';
   }
   if (ancestorName === 'Article' && (role === 'card' || role === 'article' || role === 'item')) {
-    return `ArticleCard ${index}`;
+    return 'ArticleCard #';
   }
-  if (parentRole === 'list' && role === 'article') return `Card ${index}`;
-  if (role === 'card') return `Card ${index}`;
-  if (role === 'item') return `Item ${index}`;
+  if (parentRole === 'list' && role === 'article') return 'Card #';
+  if (role === 'card') return 'Card #';
+  if (role === 'item') return 'Item #';
   if (ancestorName === 'SubCommon') {
     if (role === 'text-group' || role === 'title') return 'Title';
     if (role === 'body') return 'Body';
     if (role === 'button') return 'Button';
+    if (role === 'chip') return 'Chip';
+    if (role === 'toast') return 'Toast';
     if (!['header', 'footer', 'section', 'article'].includes(role)) return 'Controls';
   }
 
@@ -185,50 +230,86 @@ function layerRenamerName(
       : 'CardList';
   }
 
-  const names: Record<string, string> = {
-    header: 'Header',
-    footer: 'Footer',
-    nav: 'Nav',
-    section: 'Section',
-    hero: 'SubHero',
-    article: 'Article',
-    figure: 'Figure',
-    row: 'Row',
-    'text-group': 'Title',
-    title: 'Title',
-    body: 'Body',
-    caption: 'Caption',
-    controls: 'Controls',
-    media: 'Media',
-    breadcrumb: 'Breadcrumb',
-    tabs: 'Tabs',
-    tab: 'Tab',
-    button: 'Button',
-    chip: 'Chip',
-    table: 'Table',
-    field: 'Field',
-    input: 'Input',
-    modal: 'Modal',
-    overlay: 'Overlay',
-    progress: 'Progress',
-    indicator: 'Indicator',
-    icon: 'Icon',
-    image: 'Image',
-    thumbnail: 'Thumbnail',
-    background: 'Background',
-    swatch: 'Swatch',
-    border: 'Border',
-    divider: 'Divider',
-    badge: 'Badge',
-    status: 'Status',
-    avatar: 'Avatar',
-  };
-  if (names[role]) return names[role];
+  if (role === 'swatch' && node.type === 'ELLIPSE') return 'Dot'; // LR-D8 — 작은 색 원
+  if (role === 'row') return 'Row #'; // 세분화 1차 row — 모양과 상관없이 Row(LR-D5)
+  if (LR_ROLE_NAMES[role]) return LR_ROLE_NAMES[role];
 
-  if (role === 'container' || role === 'wrapper' || role === 'stack-x' || role === 'stack-y') {
-    return `ContentBlock ${index}`;
+  // 표에 없는 역할 · 구조 폴백 넷 — 노드 모양 이름(LR-D5). 번호는 형제를 모두 판정한 뒤(LR-D6).
+  return `${lrShapeName(node)} #`;
+}
+
+/** 구조 이름(ia-v4 §4.4 LR-D5) — 빈 상자 Spacer · 가로 Row · 세로 Stack · 그 밖 Group · 컨테이너 아님 Shape. */
+function lrShapeName(node: SceneNode): string {
+  if (!isContainerType(node)) return 'Shape';
+  const kids = 'children' in node ? node.children.filter(isVisible) : [];
+  if (!kids.length && !hasVisibleFill(node) && !hasVisibleStroke(node)) return 'Spacer';
+  const lm = (node as { layoutMode?: string }).layoutMode;
+  return lm === 'HORIZONTAL' ? 'Row' : lm === 'VERTICAL' ? 'Stack' : 'Group';
+}
+
+/** passthrough 이름(LR-D5) — 맥락을 자식에게 그대로 넘긴다. */
+const LR_PASS_BASES = new Set(['Row', 'Stack', 'Group', 'Spacer', 'Shape']);
+
+/** 구조 낱말 — 이름 전체가 이 낱말 하나면 보이는 이름을 지킨다(ia-v4 §4.4 LR-D7). */
+const LR_KEEP_WORDS = new Set([
+  'head', 'header', 'body', 'content', 'main', 'foot', 'footer', 'cols', 'columns', 'row', 'rows', 'list', 'grid',
+  'nav', 'tabs', 'tab', 'toolbar', 'actions', 'title', 'copy', 'spacer', 'divider', 'sidebar', 'section', 'hero', 'dot',
+]);
+
+/** Toast(LR-D10) — 아이콘 + 글자, 떠 있는 둥근 가로 상자. */
+function isToastLike(node: SceneNode): boolean {
+  if (node.type !== 'FRAME' || (node as { layoutMode?: string }).layoutMode !== 'HORIZONTAL') return false;
+  if (!hasDropShadow(node) || !(cornerRadiusOf(node) > 0) || !hasVisibleFill(node)) return false;
+  const d = dims(node);
+  if (!d || d.h > 96) return false;
+  const kids = node.children.filter(isVisible);
+  if (kids.length < 2 || kids.length > 3) return false;
+  const [first, ...rest] = sortLayerChildren(kids, node);
+  if (!isIconish(first)) return false;
+  return rest.every(
+    (k) => k.type === 'TEXT' || ((k.type === 'FRAME' || k.type === 'GROUP') && k.children.some(isVisible) && k.children.filter(isVisible).every((c) => c.type === 'TEXT')),
+  );
+}
+
+/** Chip(LR-D9) — 글자 하나뿐인 높이 24 이하 단추. */
+function isSmallTextChip(node: SceneNode): boolean {
+  if (!('children' in node)) return false;
+  const kids = node.children.filter(isVisible);
+  const d = dims(node);
+  return kids.length === 1 && kids[0].type === 'TEXT' && !!d && d.h <= 24;
+}
+
+/** 역할 다듬기(LR-D8–LR-D10) — Toast → Chip → Dot/Swatch. legacy 판정은 건드리지 않는다. */
+function refineLayerRole(node: SceneNode, role: string): string {
+  if (isToastLike(node)) return 'toast';
+  if (role === 'button' && isSmallTextChip(node)) return 'chip';
+  if (role === 'background' && (node.type === 'ELLIPSE' || node.type === 'RECTANGLE') && !hasImageFill(node)) {
+    const d = dims(node);
+    if (d && d.w <= 24 && d.h <= 24) return 'swatch';
   }
-  return 'ContentBlock ' + index;
+  return role;
+}
+
+/** 형제 번호(LR-D6) — 바꾸는 노드 가운데 같은 갈래가 2개 이상일 때만 시각 순서로 1부터. 맨 위는 번호 없음. */
+function numberLayerSiblings(decided: Decided[], depth: number): void {
+  const count = new Map<string, number>();
+  const base = (d: Decided): string | null =>
+    !d.skip && !d.keepName && d.name?.endsWith(' #') ? d.name.slice(0, -2) : null;
+  for (const d of decided) {
+    const b = base(d);
+    if (b) count.set(b, (count.get(b) ?? 0) + 1);
+  }
+  const seen = new Map<string, number>();
+  for (const d of decided) {
+    const b = base(d);
+    if (!b) continue;
+    if (depth === 0 || (count.get(b) ?? 0) < 2) d.name = b;
+    else {
+      const n = (seen.get(b) ?? 0) + 1;
+      seen.set(b, n);
+      d.name = `${b} ${n}`;
+    }
+  }
 }
 
 async function decideLayerRenamer(
@@ -244,11 +325,14 @@ async function decideLayerRenamer(
 
   if (pos.depth === 0 && isContainerType(node)) {
     const root = layerRenamerRoot(node);
+    const keepWord = LR_KEEP_WORDS.has(kebab(node.name)); // LR-D7 — 맨 위도 구조 낱말이면 보이는 이름만 지킴
+    const ctx = root.name === 'CardGallery' || root.name === 'CardGrid' || keepWord ? root.name : undefined;
     return {
       skip: false,
-      name: root.name,
+      name: keepWord ? node.name : root.name,
+      ...(keepWord ? { keepName: true } : {}),
       ...(root.role ? { role: root.role } : {}),
-      ...(root.name === 'CardGallery' || root.name === 'CardGrid' ? { ctxName: root.name } : {}),
+      ...(ctx ? { ctxName: ctx } : {}),
     };
   }
 
@@ -257,6 +341,7 @@ async function decideLayerRenamer(
   let role = resolveRole(node, token, pos, parentRole, ctxScope);
   const hintedRole = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, pos.rootPrefix) : null;
   if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+  role = refineLayerRole(node, role);
   let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
   const originalName = node.name.toLowerCase();
   if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
@@ -283,26 +368,53 @@ async function decideLayerRenamer(
   } else if (ancestorName === 'EditorialFeed' && pos.depth === 1 && pos.index === 1) {
     name = 'SubInfo';
   }
-  const passthrough = name.startsWith('ContentBlock ');
-  const articleCardList = name === 'CardList' && ancestorName === 'Article';
+  // 번호(' #')는 형제를 모두 판정한 뒤 numberLayerSiblings가 붙인다(LR-D6).
+  const judged = name.endsWith(' #') ? name.slice(0, -2) : name;
+  const passthrough = LR_PASS_BASES.has(judged);
+  const articleCardList = judged === 'CardList' && ancestorName === 'Article';
+  // 구조 낱말 이름은 보이는 이름만 지킨다 — 판정 · 역할 · 맥락은 바꾸는 노드와 같다(LR-D7).
+  const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
+  const ctxName = articleCardList ? 'Article' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
   return {
     skip: false,
-    name,
+    name: keepWord ? node.name : name,
     role,
-    ...(articleCardList ? { ctxName: 'Article' } : {}),
-    ...(passthrough ? { passthrough: true, ...(ancestorName ? { ctxName: ancestorName } : {}) } : {}),
+    ...(keepWord ? { keepName: true } : {}),
+    ...(ctxName ? { ctxName } : {}),
+    ...(passthrough ? { passthrough: true } : {}),
   };
 }
 
-function sortLayerChildren(nodes: readonly SceneNode[]): readonly SceneNode[] {
+/**
+ * 시각 순서(ia-v4 §4.4 LR-D3). 오토레이아웃 부모의 자식은 레이어 순서 그대로(그 순서가 곧 화면 순서).
+ * 그 밖은 위 모서리 순으로 놓고 지금 줄의 세로 범위(합집합)와 겹치면 같은 줄(맞닿음은 아님), 줄 안은 x 순.
+ */
+function sortLayerChildren(nodes: readonly SceneNode[], parent: SceneNode | null): readonly SceneNode[] {
+  const lm = parent ? (parent as { layoutMode?: string }).layoutMode : undefined;
+  if (lm === 'HORIZONTAL' || lm === 'VERTICAL') return nodes;
+  const box = (n: SceneNode): { x: number; y: number; h: number } | null => {
+    const r = n as { x?: number; y?: number; height?: number };
+    return typeof r.x === 'number' && typeof r.y === 'number' && Number.isFinite(r.x) && Number.isFinite(r.y)
+      ? { x: r.x, y: r.y, h: typeof r.height === 'number' && Number.isFinite(r.height) ? r.height : 0 }
+      : null;
+  };
   const sortable = nodes
-    .map((node, index) => ({ node, index }))
-    .filter(({ node }) => 'x' in node && 'y' in node && Number.isFinite(node.x) && Number.isFinite(node.y));
+    .map((node, index) => ({ node, index, b: box(node) }))
+    .filter((e): e is { node: SceneNode; index: number; b: { x: number; y: number; h: number } } => e.b !== null);
   if (sortable.length < 2) return nodes;
-
-  const visuallySorted = [...sortable]
-    .sort((a, b) => Math.abs(a.node.y - b.node.y) < 5 ? a.node.x - b.node.x : a.node.y - b.node.y)
-    .map(({ node }) => node);
+  const byTop = [...sortable].sort((a, b) => a.b.y - b.b.y || a.b.x - b.b.x || a.index - b.index);
+  const rows: (typeof byTop)[] = [];
+  let bottom = -Infinity;
+  for (const e of byTop) {
+    if (rows.length && e.b.y < bottom) {
+      rows[rows.length - 1].push(e);
+      bottom = Math.max(bottom, e.b.y + e.b.h);
+    } else {
+      rows.push([e]);
+      bottom = e.b.y + e.b.h;
+    }
+  }
+  const visuallySorted = rows.flatMap((row) => [...row].sort((a, b) => a.b.x - b.b.x || a.index - b.index).map((e) => e.node));
   const result = [...nodes];
   sortable.forEach(({ index }, i) => { result[index] = visuallySorted[i]; });
   return result;
@@ -322,7 +434,7 @@ async function recurse(
   rootPrefix: string | null,
   parentNode: SceneNode | null,
 ): Promise<void> {
-  const orderedNodes = opts.strategy === 'layer-renamer' ? sortLayerChildren(nodes) : nodes;
+  const orderedNodes = opts.strategy === 'layer-renamer' ? sortLayerChildren(nodes, parentNode) : nodes;
   const total = orderedNodes.length;
   // 랜드마크 슬롯 — 실제로 리네임 대상이 되는 "보이는 컨테이너"만 센다.
   // 숨김 레이어·TEXT·인스턴스가 자리를 차지하면 header/footer가 엉뚱한 노드로 밀린다.
@@ -332,14 +444,13 @@ async function recurse(
   // 형제 신호: 배경막 위치(그 뒤 = modal 후보) · 아바타 존재(작은 점 = status 후보).
   const overlayAt = findOverlayIndex(orderedNodes, parentDims);
   const hasAvatarSibling = orderedNodes.some((n) => n.type === 'ELLIPSE' && hasImageFill(n));
-  for (let i = 0; i < total; i++) {
+  const posOf = (i: number): Pos => {
     const node = orderedNodes[i];
-    const before = node.name; // apply 시 node.name이 바뀌므로 먼저 캡처
     // 좁은 컬럼(aside) 비율은 형제 최대폭이 아니라 부모 폭 대비로 잰다.
     const d = dims(node);
     const widthFrac = d != null && parentDims && parentDims.w > 0 ? d.w / parentDims.w : null;
     const heightFrac = d != null && parentDims && parentDims.h > 0 ? d.h / parentDims.h : null;
-    const pos: Pos = {
+    return {
       index: i, total, parentLayout, depth, widthFrac, heightFrac, parentDims,
       regionIndex: slotOf.get(i) ?? -1,
       regionTotal: slots,
@@ -351,7 +462,18 @@ async function recurse(
       siblings: orderedNodes,
       rootPrefix,
     };
-    const decided = await decide(node, ancestorName, pos, opts, parentRole);
+  };
+  // Layer Renamer — 형제를 모두 판정한 뒤 번호를 매긴다(ia-v4 §4.4 LR-D6 — 겹칠 때만). legacy는 지금처럼 한 노드씩.
+  const pre: Decided[] = [];
+  if (opts.strategy === 'layer-renamer') {
+    for (let i = 0; i < total; i++) pre[i] = await decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+    numberLayerSiblings(pre, depth);
+  }
+  for (let i = 0; i < total; i++) {
+    const node = orderedNodes[i];
+    const before = node.name; // apply 시 node.name이 바뀌므로 먼저 캡처
+    const pos = posOf(i);
+    const decided = pre[i] ?? (await decide(node, ancestorName, pos, opts, parentRole));
     let contextForChildren: string | null = before;
     let ctxDepthForChildren = 0;
     let after: string | undefined;

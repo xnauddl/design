@@ -5469,11 +5469,20 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
     await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
     await recv(p, { ...sel(1, 0), ids: ['b32'], firstName: 'Card' });
     await p.waitForTimeout(30);
+    const nEx0 = (await sent(p, 'EXTRACT')).length;
     await p.click('#btnGoMake');
     await p.waitForTimeout(40);
-    const ex = (await sent(p, 'EXTRACT')).at(-1);
-    await recv(p, { type: 'EXTRACT_RESULT', reqId: ex.reqId, warnings: [], selection: 1, tokens });
+    // 들어올 때 나간 추출 모두에 답한다 — 만들기 화면 추출(1개 — B.77) · 첫 화면 만들기 카드 추출(상태 6)의 순서는 정해져 있지 않다
+    const nPv0 = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).length;
+    for (const ex of (await sent(p, 'EXTRACT')).slice(nEx0)) await recv(p, { type: 'EXTRACT_RESULT', reqId: ex.reqId, warnings: [], selection: 1, tokens });
     await p.waitForTimeout(40);
+    // 미리보기도 나간 것 모두에 답한다(만들기 화면 · 첫 화면 만들기 카드 — 순서가 정해져 있지 않음)
+    for (const pv of (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).slice(nPv0)) {
+      if (!answered32.has(p)) answered32.set(p, new Set());
+      answered32.get(p).add(pv.reqId);
+      await recv(p, { type: 'CREATE_RESULT', reqId: pv.reqId, preview: true, created: pv.tokens.length, updated: 0, summary: '', roles: 0, skippedManual: 0, tokenStates: Object.fromEntries(pv.tokens.map((tk) => [tk.name, { state: 'new' }])), roleRows: [] });
+    }
+    await p.waitForTimeout(30);
     await answerPv32(p);
     if (ts) await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: (await sent(p, 'SCAN_TEXT_STYLES')).at(-1).reqId, warnings: [], existing: [], ...ts });
     await p.waitForTimeout(40);
@@ -7110,6 +7119,160 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.waitForTimeout(500);
   check('TS-S 도구 [읽기] 뒤 선택 탭 — 큰 선택 규칙 그대로(자동 찾기 APPLY 0 · markReadFull 없음)', (await sent(p, 'APPLY')).length === nApply, `${(await sent(p, 'APPLY')).length - nApply}`);
   await p.close();
+}
+/* ---------- B.77 — 만들기 · 이름 정리 작업 뒤 다시 읽기 · 다른 탭 · 펼칠 때(ia-v4 §4.3 · §4.4 · §7 · RR-D1–RR-D3) ---------- */
+const B77_NODES = [
+  { id: '1:2', name: 'Product card', type: 'FRAME', depth: 0, parentId: null, keep: 'root' },
+  { id: 'a', name: 'Frame 12', type: 'FRAME', depth: 1, parentId: '1:2', after: 'card-header', role: 'card-header' },
+  { id: 'a1', name: 'Ellipse 2', type: 'ELLIPSE', depth: 2, parentId: 'a', after: 'avatar' },
+  { id: 'b', name: 'Frame 13', type: 'FRAME', depth: 1, parentId: '1:2', after: 'card-body', role: 'card-body' },
+];
+/** 변수 탭으로 가서 클릭 연결(쓰기 작업)을 끝낸다 — 작업 직후 다시 읽기(readScreen('work')). */
+async function b77Work(p) {
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(40);
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(30);
+  await p.click('.vf-n[data-id="sp8"]');
+  const av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+  await p.waitForTimeout(40);
+}
+const b77Rename = async (p) => { const rq = (await sent(p, 'RENAME')).filter((m) => !m.apply).at(-1); await recv(p, { type: 'RENAME_RESULT', reqId: rq.reqId, applied: false, changes: [], nodes: B77_NODES }); await p.waitForTimeout(40); };
+const b77Exp = (p, key) => p.$eval(`#renameTree [data-tkey="${key}"]`, (e) => e.getAttribute('aria-expanded')).catch(() => null);
+const b77Rows = (p) => p.$$eval('#renameTree .tr', (e) => e.length);
+const b77Empty = (p) => p.evaluate(() => { const e = document.getElementById('renameEmpty'); return e && !e.hidden ? e.textContent : ''; });
+const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
+{
+  // 만들기 화면 — 다른 탭에서 작업 뒤 돌아옴 · 작업 없이 오감 · 펼칠 때
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await goSub(p, 'make');
+  await p.waitForTimeout(40);
+  check('B.77 만들기 들어옴 — EXTRACT 1개만(들어옴 다시 읽기와 겹쳐 보내지 않음)', (await sent(p, 'EXTRACT')).length === 1, `${(await sent(p, 'EXTRACT')).length}`);
+  await cardAnswer(p);
+  check('B.77 만들기 준비 — 트리 · 뼈대 없음', !(await b77Skel(p)));
+  await b77Work(p);
+  const nEx = (await sent(p, 'EXTRACT')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.77 ① 다른 탭에서 작업 뒤 돌아옴 → EXTRACT 1개 · 응답 전 뼈대', (await sent(p, 'EXTRACT')).length === nEx + 1 && (await b77Skel(p)));
+  await cardAnswer(p);
+  const nEx2 = (await sent(p, 'EXTRACT')).length;
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.77 ② 작업 없이 탭을 오가면 EXTRACT 없음 · 뼈대 없음', (await sent(p, 'EXTRACT')).length === nEx2 && !(await b77Skel(p)));
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  check('B.77 ③ 만들기 화면에서 최소화 → 펼침 → EXTRACT 1개', (await sent(p, 'EXTRACT')).length === nEx2 + 1);
+  await cardAnswer(p);
+  // ④ 최소화 중 쓰기 작업 끝 → 펼침
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(40);
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(30);
+  await p.click('.vf-n[data-id="sp8"]');
+  const av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(30);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+  await p.waitForTimeout(30);
+  const nEx3 = (await sent(p, 'EXTRACT')).length;
+  check('B.77 ④ 최소화 중에는 다시 추출하지 않음', (await sent(p, 'EXTRACT')).length === nEx3);
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  check('B.77 ④ 최소화 중 작업 끝 → 펼침 → 만들기 EXTRACT 1개 · 뼈대', (await sent(p, 'EXTRACT')).length === nEx3 + 1 && (await b77Skel(p)));
+  await p.close();
+}
+{
+  // 이름 정리 — 작업 뒤 지움 · 접기 이어받음 · ← 다시 들어옴은 지난 트리를 둔 채 · 다른 탭에서 바꾸기 끝
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  await goSub(p, 'rename');
+  await p.waitForTimeout(40);
+  check('B.77 이름 정리 들어옴 — RENAME 1개만', (await sent(p, 'RENAME')).length === 1, `${(await sent(p, 'RENAME')).length}`);
+  await b77Rename(p);
+  await p.focus('#renameTree [data-tkey="a"]');
+  await p.keyboard.press('ArrowLeft');
+  await p.waitForTimeout(30);
+  check('B.77 준비 — 트리 · "Frame 12" 접음', (await b77Rows(p)) > 0 && (await b77Exp(p, 'a')) === 'false', `${await b77Exp(p, 'a')}`);
+  await b77Work(p);
+  const nRn = (await sent(p, 'RENAME')).length;
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.77 ⑤ 다른 탭에서 작업 뒤 돌아옴 → RENAME 1개 · 지난 트리 없이 "선택을 읽는 중…" · 버튼 사유 v4.reading', (await sent(p, 'RENAME')).length === nRn + 1 && (await b77Rows(p)) === 0 && (await b77Empty(p)).includes('선택을 읽는 중') && (await p.getAttribute('#btnRename', 'data-lock-msg') ?? (await p.getAttribute('#btnRename', 'data-tip')) ?? '').includes('선택을 읽는 중'), await b77Empty(p));
+  await b77Rename(p);
+  check('B.77 ⑧ 작업 뒤 새 트리 — 같은 기준이라 접은 "Frame 12" 그대로(RR-D2)', (await b77Exp(p, 'a')) === 'false', `${await b77Exp(p, 'a')}`);
+  // ⑥ 이 화면에 있는 채 작업 직후(최소화 중 끝난 작업 → 펼침으로 흉내 — readScreen('work') 기억 + 펼침)
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(40);
+  await p.click('.vf-n[data-id="sp8"]');
+  const av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(30);
+  await b77Rename(p); // 돌아옴 다시 읽기(작업 전 기억 없음 — 지난 트리를 둔 채)에 답함
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+  await p.waitForTimeout(30);
+  const nRn2 = (await sent(p, 'RENAME')).length;
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  check('B.77 ⑥ 최소화 중 작업 끝 → 펼침 → RENAME 1개 · 지난 트리 없이 읽는 중', (await sent(p, 'RENAME')).length === nRn2 + 1 && (await b77Rows(p)) === 0 && (await b77Empty(p)).includes('선택을 읽는 중'), await b77Empty(p));
+  await b77Rename(p);
+  check('B.77 ⑧ 펼침 · 다시 읽기 뒤에도 접은 "Frame 12" 그대로', (await b77Exp(p, 'a')) === 'false');
+  // ⑦ ←로 나갔다 같은 기준으로 다시 들어옴(작업 없음) → 지난 트리를 둔 채 RENAME 1개 · 접기는 처음 모습
+  await p.click('#btnSubBack');
+  await p.waitForTimeout(40);
+  const nRn3 = (await sent(p, 'RENAME')).length;
+  await p.click('#btnGoRename');
+  await p.waitForTimeout(40);
+  check('B.77 ⑦ ← 뒤 같은 기준으로 다시 들어옴 → 지난 트리를 둔 채 RENAME 1개', (await sent(p, 'RENAME')).length === nRn3 + 1 && (await b77Rows(p)) > 0, `${(await sent(p, 'RENAME')).length - nRn3} ${await b77Rows(p)}`);
+  check('B.77 ⑧ 화면에 새로 들어오면 접기는 처음 모습(펼침)', (await b77Exp(p, 'a')) === 'true', `${await b77Exp(p, 'a')}`);
+  await b77Rename(p);
+  // ⑨ 이름 바꾸기 응답 전 변수 탭으로 → 응답 → 선택 탭으로 돌아오면 첫 화면
+  await p.click('#btnRename');
+  const ap = (await sent(p, 'RENAME_APPLY')).at(-1);
+  await p.click('#tabbtn-variables');
+  await p.waitForTimeout(30);
+  await recv(p, { type: 'RENAME_RESULT', reqId: ap.reqId, applied: true, changes: [{ id: 'a', before: 'Frame 12', after: 'card-header' }], nodes: [] });
+  await p.waitForTimeout(40);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(40);
+  check('B.77 ⑨ 다른 탭에서 이름 바꾸기 끝 → 돌아오면 첫 화면(RR-D3)', (await visible(p, '#selHome')) && (await p.$eval('#subHead', (e) => e.hidden)));
+  await p.close();
+}
+{
+  // ⑩ 쓰기가 아닌 작업(내보내기) 중 작업 뒤 기억을 안고 이름 정리 · 만들기 화면에 돌아옴 → 미룬 동안 읽는 중 · 뼈대 → 작업 끝에 1개
+  for (const sub of ['rename', 'make']) {
+    const p = await open(560, 'select');
+    await b64Setup(p);
+    await goSub(p, sub);
+    await p.waitForTimeout(40);
+    if (sub === 'rename') await b77Rename(p); else await cardAnswer(p);
+    await b77Work(p);
+    await p.click('#btnHeadExport');
+    await p.waitForTimeout(40);
+    await p.click('#btnExport');
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(30);
+    const type = sub === 'rename' ? 'RENAME' : 'EXTRACT';
+    const n = (await sent(p, type)).length;
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(40);
+    const waitLook = sub === 'rename' ? ((await b77Rows(p)) === 0 && (await b77Empty(p)).includes('선택을 읽는 중')) : (await b77Skel(p));
+    check(`B.77 ⑩ ${sub} — 내보내기 중 돌아옴: 보내지 않음 · 미룬 동안 ${sub === 'rename' ? '"선택을 읽는 중…"' : '뼈대'}`, (await sent(p, type)).length === n && waitLook, sub === 'rename' ? await b77Empty(p) : '');
+    await recv(p, { type: 'EXPORT_RESULT', format: 'css', content: ':root{}', clashes: [], globalDupes: [] });
+    await p.waitForTimeout(40);
+    check(`B.77 ⑩ ${sub} — 내보내기 끝 → ${type} 1개`, (await sent(p, type)).filter((m) => !m.apply).length === n + 1, `${(await sent(p, type)).length - n}`);
+    await p.close();
+  }
 }
 await browser.close();
 if (fails.length) {
