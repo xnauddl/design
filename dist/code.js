@@ -8049,7 +8049,7 @@
       skip: false,
       name: keepWord ? node.name : name,
       role
-    }, lrList && name === "List" ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
+    }, lrList && role === "list" ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
   }
   function sortLayerChildren(nodes, parent) {
     const lm = parent ? parent.layoutMode : void 0;

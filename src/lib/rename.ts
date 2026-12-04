@@ -528,7 +528,7 @@ async function decideLayerRenamer(
     skip: false,
     name: keepWord ? node.name : name,
     role,
-    ...(lrList && name === 'List' ? { childParentRole: 'container' } : {}),
+    ...(lrList && role === 'list' ? { childParentRole: 'container' } : {}), // 덮어쓰기 2(header)만 빠짐
     ...(keepWord ? { keepName: true } : {}),
     ...(ctxName ? { ctxName } : {}),
     ...(passthrough ? { passthrough: true } : {}),
