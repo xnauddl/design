@@ -4795,11 +4795,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것(문구 · 자리 · 보이는 때) 한 번에 묻기 → NG-D1 "[N] 있는 Global을 가리키는 새 Semantic을 만들어 연결해요" · NG-D2 트리 위(「모두 켜기」 줄 아래) · NG-D3 N 줄이 있으면 늘. 대략 시안 `scratchpad/rough-n-guide.png` 확인(2026-12-04)
 - [x] 명세: §0 줄 · §2.9 "화면별 문구" 표 연결 화면 줄 · §4.2 "N 안내 줄"
 - [x] 명세 검토(코드 대조) 중대 0 — 1회차 중대 2 · 사소 6 반영(연결 중에는 「모두 켜기」 줄을 따름 · "Global"의 뜻 · 텍스트 스타일 줄 켬/끔 · 읽는 중 · 560px · 왼쪽 끝 · 티어 바뀜 · `data-i18n` 자리), 2회차 중대 0 · 사소 3 반영(연결 중 다시 그림 · 0.5px · `--line-height-md`)
-- [ ] 정밀 화면 시안 확인(N 줄 있음 · N 줄을 모두 끔 · N 줄 없음)
-- [ ] `src/ui.html` — `#bindNewNote.new-note`(`#bindAllRow`와 `#bindTree` 사이, 처음 `hidden`) · `.new-note` 스타일
-- [ ] `src/ui.ts` `renderBindTree` — `showList`(= 「모두 켜기」 줄이 보임)이고 `rows`에 `newRoleOf != null`인 줄이 있으면 보임, 아니면 숨김(연결 중 처리는 바꾸지 않음 — §4.2 "연결 중")
-- [ ] `src/lib/i18n.ts` — `bind.newNote`
-- [ ] `scripts/verify-bind-flow.mjs` 16번 장면 — 안내 줄 문구 · 자리(`#bindAllRow` 다음 · `#bindTree` 앞) · 배지 `aria-hidden` · 테두리 0 · 배경 투명 · N 줄을 모두 꺼도 보임 · N 줄 없는 미리보기로 바뀌면 숨김 · 탭 정지점 아님 · 카드 안 카드 0
-- [ ] 4검사 · `dist/`
+- [x] 정밀 화면 시안 확인(N 줄 있음 · N 줄을 모두 끔 · N 줄 없음)
+- [x] `src/ui.html` — `#bindNewNote.new-note`(`#bindAllRow`와 `#bindTree` 사이, 처음 `hidden`) · `.new-note` 스타일
+- [x] `src/ui.ts` `renderBindTree` — `showList`(= 「모두 켜기」 줄이 보임)이고 `rows`에 `newRoleOf != null`인 줄이 있으면 보임, 아니면 숨김(연결 중 처리는 바꾸지 않음 — §4.2 "연결 중")
+- [x] `src/lib/i18n.ts` — `bind.newNote`
+- [x] `scripts/verify-bind-flow.mjs` 16번 장면 — 안내 줄 문구 · 자리(`#bindAllRow` 다음 · `#bindTree` 앞) · 배지 `aria-hidden` · 테두리 0 · 배경 투명 · N 줄을 모두 꺼도 보임 · N 줄 없는 미리보기로 바뀌면 숨김 · 탭 정지점 아님 · 카드 안 카드 0
+- [x] 4검사 · `dist/`
 - [ ] 실기 확인(사용자) — 유료: N 줄이 있는 선택에서 안내 줄 · N 줄 없는 선택에서 없음. 무료: 안내 줄 없음
 

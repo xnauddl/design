@@ -657,6 +657,7 @@ export const STRINGS: Record<string, string> = {
   'bind.newRole': 'N',
   'bind.newRoleAria': '새 Semantic',
   'bind.newRoleTip': '{global}을 가리켜요',
+  'bind.newNote': '있는 Global을 가리키는 새 Semantic을 만들어 연결해요', // N 안내 줄(ia-v4 §4.2 B.79)
   'bind.linkingOf': '연결 중… {done} / {total}',
   'bind.waitLink': '연결이 끝나면 다시 해 주세요',
   'bind.waitOp': '{op} 작업이 끝나면 다시 해 주세요',

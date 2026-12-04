@@ -677,6 +677,8 @@
     "bind.newRole": "N",
     "bind.newRoleAria": "\uC0C8 Semantic",
     "bind.newRoleTip": "{global}\uC744 \uAC00\uB9AC\uCF1C\uC694",
+    "bind.newNote": "\uC788\uB294 Global\uC744 \uAC00\uB9AC\uD0A4\uB294 \uC0C8 Semantic\uC744 \uB9CC\uB4E4\uC5B4 \uC5F0\uACB0\uD574\uC694",
+    // N 안내 줄(ia-v4 §4.2 B.79)
     "bind.linkingOf": "\uC5F0\uACB0 \uC911\u2026 {done} / {total}",
     "bind.waitLink": "\uC5F0\uACB0\uC774 \uB05D\uB098\uBA74 \uB2E4\uC2DC \uD574 \uC8FC\uC138\uC694",
     "bind.waitOp": "{op} \uC791\uC5C5\uC774 \uB05D\uB098\uBA74 \uB2E4\uC2DC \uD574 \uC8FC\uC138\uC694",

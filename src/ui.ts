@@ -3004,6 +3004,8 @@ function renderBindTree(): void {
   const rows = bindTsOnly() ? [] : bindRows();
   const showList = bindPreviewed && !bindLinking && (rows.length > 0 || bindTsRows.length > 0);
   $('bindAllRow').hidden = !showList;
+  // N 안내 줄(ia-v4 §4.2 B.79) — 「모두 켜기」 줄이 보이고 N 줄이 있으면(켬 · 끔 무관)
+  $('bindNewNote').hidden = !(showList && rows.some((g) => g.newRoleOf != null));
   const items: TreeItem[] = [];
   if (showList) {
     for (const kind of [...SEL_KINDS, 'other' as const]) {
