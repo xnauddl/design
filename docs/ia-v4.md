@@ -4840,8 +4840,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → 잠긴 레이어 규칙 그대로 · 반복 항목 `Item N`(부모 `List`) · 글자 감싸개 `Row` 그대로 · 작성자 `Profile` · 섹션 이름 지킴(사용자 지적). 대략 시안 `scratchpad/b82/rough2.png` 확인(2026-12-04 "구현")
 - [x] 명세: §0 줄 · §4.4 LR-D2 섹션 · 판정 순서 · Profile · Avatar · Item · List · 맨 위 섹션
 - [x] 명세 검토(코드 대조) 중대 0 — 3회차 중대 1 · 사소 2 반영(덮어쓰기 3 뒤에도 자식 container · SubCommon 안 Item · List 받아들임), 2회차 중대 3 · 사소 4 반영(맥락 통과는 ④가 이름을 바꾸지 않았을 때만 · Controls 제외 · 구조 낱말도 통과 · List일 때만 자식 container · 섹션 자식 깊이), 1회차 중대 5 · 사소 7 반영(List 자식에 container · Item/List/Profile passthrough · Item → List 차례 · Item 이름은 ③ 그대로 · 섹션은 맥락만 · 자식 2개 이상 · LR-D4/D5 섹션 제외 · Avatar 부모 역할 기준 · 섹션 트리 표시 · 잠긴 형제 셈)
-- [ ] 정밀 시안 — 대략 시안에서 바뀐 것 없음, 구현 뒤 실제 이름 정리 화면 스크린샷으로 대신(사용자 "구현")
-- [ ] `src/lib/rename.ts` — 섹션 지킴 · 반복 항목 열쇠 · Item · List(덮어쓰기 1 제외) · Profile · Avatar
-- [ ] 단위 테스트 — 실기 섹션 JSON을 본뜬 픽스처(질문 Item 1–6 · 카테고리 Item · 페이지 번호 · Profile · Avatar · 섹션 이름 그대로 · 잠긴 Right 그대로) · 오토레이아웃 반복은 Row N 그대로 · List 조건 · legacy 그대로
-- [ ] 4검사 · `dist/`
+- [x] 정밀 시안 — 대략 시안에서 바뀐 것 없음, 구현 뒤 실제 이름 정리 화면 스크린샷으로 대신(사용자 "구현") — 섹션 머리 줄 그대로 · 질문 · 카테고리 · 페이지 번호 `Item N` · `Profile` · `Avatar` · `List`
+- [x] `src/lib/rename.ts` — 섹션 지킴 · 반복 항목 열쇠 · Item · List(덮어쓰기 1 제외) · Profile · Avatar
+- [x] 단위 테스트 — 실기 섹션 JSON을 본뜬 픽스처(질문 Item 1–6 · 카테고리 Item · 페이지 번호 · Profile · Avatar · 섹션 이름 그대로 · 잠긴 Right 그대로) · 오토레이아웃 반복은 Row N 그대로 · List 조건 · legacy 그대로
+- [x] 4검사 · `dist/`(명세 검토 4회차 중대 0 — 1회차 중대 5 · 사소 7)
 - [ ] 실기 확인(사용자) — 같은 섹션 다시 정리
