@@ -7717,6 +7717,7 @@
     border: "Border",
     divider: "Divider",
     badge: "Badge",
+    profile: "Profile",
     status: "Status",
     avatar: "Avatar"
   };
@@ -7747,7 +7748,9 @@
     const rootHint = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, null) : null;
     if (isTabsLike(node, null, rootHint)) return { name: "Tabs", role: "tabs" };
     if (isButtonGroupLike(node, null, null, rootHint)) return { name: "ButtonGroup", role: "button-group" };
+    if (isLrIconFrame(node)) return { name: "Icon", role: "icon" };
     const hc = highConfidenceRole(node);
+    if (hc !== "button" && hc !== "chip" && isBadgeLike(node)) return { name: "Badge", role: "badge" };
     if (hc === "button" && isSmallTextChip(node)) return { name: "Chip", role: "chip" };
     if (hc && hc !== "list") return { name: hc === "card" ? "Card" : (_c = LR_ROLE_NAMES[hc]) != null ? _c : "Section", role: hc };
     const isArticleLayout = name.includes("article") || name.includes("editorial") || name.includes("media") || name.includes("profile") || children.length >= 2 && isListLike(node, children);
@@ -7850,17 +7853,133 @@
       (k) => k.type === "TEXT" || (k.type === "FRAME" || k.type === "GROUP") && k.children.some(isVisible) && k.children.filter(isVisible).every((c) => c.type === "TEXT")
     );
   }
-  function isSmallTextChip(node) {
+  function isSmallTextChip(node, maxH = 28) {
     if (!("children" in node)) return false;
     const kids = node.children.filter(isVisible);
     const d = dims2(node);
-    return kids.length === 1 && kids[0].type === "TEXT" && !!d && d.h <= 24;
+    return kids.length === 1 && kids[0].type === "TEXT" && !!d && d.h <= maxH;
   }
-  function refineLayerRole(node, role, ctxScope, hinted) {
+  function isChip28Only(node) {
+    return isSmallTextChip(node) && !isSmallTextChip(node, 24) && !isChipLike(node);
+  }
+  var SHAPE_ICON_TYPES = /* @__PURE__ */ new Set(["ELLIPSE", "RECTANGLE", ...VECTOR_TYPES]);
+  function isShapeIcon(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    if (!d || d.w > 24 || d.h > 24 || hasImageFill(node)) return false;
+    let shapes = 0;
+    const ok = (x) => {
+      for (const c of x.children) {
+        if (hasImageFill(c)) return false;
+        if (SHAPE_ICON_TYPES.has(c.type)) shapes++;
+        else if (c.type === "FRAME" || c.type === "GROUP") {
+          if (!ok(c)) return false;
+        } else return false;
+      }
+      return true;
+    };
+    return ok(node) && shapes >= 2;
+  }
+  function isLrIconFrame(node) {
+    return isIconFrameNode(node) || isShapeIcon(node);
+  }
+  function isLrIconish(node, maxInst) {
+    if (ICONISH_VECTORS.has(node.type) || isLrIconFrame(node)) return true;
+    if (node.type !== "INSTANCE") return false;
+    if (maxInst === void 0) return true;
+    const d = dims2(node);
+    return !!d && d.w <= maxInst && d.h <= maxInst;
+  }
+  function isTextOnlyBox(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const kids = node.children.filter(isVisible);
+    return kids.length > 0 && kids.every((c) => c.type === "TEXT");
+  }
+  function isBadgeLike(node) {
+    if (node.type !== "FRAME") return false;
+    const d = dims2(node);
+    if (!d || d.h > 28 || d.w > 160 || !(cornerRadiusOf(node) > 0)) return false;
+    if (!hasVisibleFill(node) && !hasVisibleStroke(node) || hasImageFill(node)) return false;
+    const kids = node.children.filter(isVisible);
+    if (kids.length < 2 || kids.length > 3) return false;
+    let texts = 0;
+    for (const k of kids) {
+      if (k.type === "TEXT" || isTextOnlyBox(k)) texts++;
+      else if (!isLrIconish(k, 48)) return false;
+    }
+    return texts >= 1;
+  }
+  function isTitleLike(node, role) {
+    if (role !== "container" && role !== "stack-x" && role !== "stack-y") return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const kids = node.children.filter(isVisible);
+    const texts = kids.filter((k) => k.type === "TEXT");
+    const others = kids.filter((k) => k.type !== "TEXT");
+    if (texts.length < 2 || others.length !== 1) return false;
+    const d = dims2(others[0]);
+    if (!d || d.w > 24 || d.h > 24 || !isLrIconish(others[0])) return false;
+    return isTextGroupLike(node, texts);
+  }
+  function isTextish(node) {
+    return node.type === "TEXT" || isTextOnlyBox(node);
+  }
+  function textishChars(node) {
+    var _a;
+    if (node.type === "TEXT") return (_a = node.characters) != null ? _a : "";
+    return "children" in node ? node.children.filter(isVisible).map(textishChars).join("") : "";
+  }
+  function isAvatarLike(node) {
+    const d = dims2(node);
+    if (!d || d.w > 48 || d.h > 48) return false;
+    if (node.type === "RECTANGLE" || node.type === "ELLIPSE") return hasImageFill(node);
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const kids = node.children.filter(isVisible);
+    if (kids.length !== 2) return false;
+    const shape = kids.find((k) => (k.type === "RECTANGLE" || k.type === "ELLIPSE") && hasVisibleFill(k));
+    const label = kids.find((k) => k !== shape && isTextish(k));
+    return !!shape && !!label && textishChars(label).trim().length <= 2;
+  }
+  function isProfileLike(node, role) {
+    if (role !== "container" && role !== "stack-x" && role !== "stack-y") return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const kids = node.children.filter(isVisible);
+    if (kids.length !== 3) return false;
+    const avatars = kids.filter(isAvatarLike);
+    return avatars.length === 1 && kids.filter((k) => k !== avatars[0]).every(isTextish);
+  }
+  function lrItemKey(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return null;
+    const lm = node.layoutMode;
+    if (lm === "HORIZONTAL" || lm === "VERTICAL" || !node.children.length) return null;
+    return `${node.type}:${node.children.map((c) => c.type).join(",")}`;
+  }
+  function lrRepeatItems(siblings) {
+    var _a;
+    const byKey = /* @__PURE__ */ new Map();
+    for (const n of siblings) {
+      const k = lrItemKey(n);
+      if (k) byKey.set(k, [...(_a = byKey.get(k)) != null ? _a : [], n]);
+    }
+    const out = /* @__PURE__ */ new Set();
+    for (const list of byKey.values()) if (list.length >= 3) for (const n of list) out.add(n);
+    return out;
+  }
+  function isLrListParent(node) {
+    if (!("children" in node)) return false;
+    const items = lrRepeatItems(node.children);
+    return items.size >= 3 && node.children.filter((c) => !items.has(c) && isVisible(c)).length <= 1;
+  }
+  function refineLayerRole(node, role, ctxScope, hinted, siblings) {
     if (isToastLike(node)) return "toast";
     if (isTabsLike(node, ctxScope, hinted)) return "tabs";
     if (isButtonGroupLike(node, role, ctxScope, hinted)) return "button-group";
+    if (isLrIconFrame(node) && role !== "button") return "icon";
     if (role === "button" && isSmallTextChip(node)) return "chip";
+    if (!["button", "chip", "toast", "icon"].includes(role) && isBadgeLike(node)) return "badge";
+    if (isTitleLike(node, role)) return "text-group";
+    if (isProfileLike(node, role)) return "profile";
+    if (role === "container" && siblings && lrRepeatItems(siblings).has(node)) return "item";
+    if (role === "container" && isLrListParent(node)) return "list";
     if (role === "background" && (node.type === "ELLIPSE" || node.type === "RECTANGLE") && !hasImageFill(node)) {
       const d = dims2(node);
       if (d && d.w <= 24 && d.h <= 24) return "swatch";
@@ -7901,7 +8020,7 @@
     }
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
     if (node.locked) return { skip: true, keep: "locked" };
-    if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, passthrough: true };
+    if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, ctxPass: true };
     if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
       const root = layerRenamerRoot(node);
       const keepWord2 = LR_KEEP_WORDS.has(kebab(node.name));
@@ -7918,7 +8037,9 @@
     const hintedRole = isContainerType(node) ? hintRole(node, pos.rootPrefix) : null;
     if (hintedRole && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
     if (role === "icon" && hintedRole === "button" && isIconButtonShape(node)) role = "button";
-    role = refineLayerRole(node, role, ctxScope, hintedRole);
+    const preRefine = role;
+    role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings);
+    if (parentRole === "profile" && isAvatarLike(node)) role = "avatar";
     const parentNode = pos.parentNode;
     if (parentRole === "tabs") {
       if (parentNode && isFlatTabsLike(parentNode)) {
@@ -7931,11 +8052,13 @@
     } else if (parentNode && STRUCT_TAB_CELLS.has(parentNode)) {
       if (isUnderlineStrip(node)) role = "divider";
       else if (node === cellBackgroundOf(parentNode)) role = "background";
-    } else if (parentRole === "button-group" && role !== "chip" && isGroupButton(node)) role = "button";
-    let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
+    } else if (parentRole === "button-group" && (role !== "chip" || isChip28Only(node)) && isGroupButton(node)) role = "button";
+    const lrList = preRefine === "container" && role === "list";
+    let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
+    const refinedName = name;
     const originalName = node.name.toLowerCase();
     const newGroupRole = role === "tabs" || role === "tab" || role === "button-group";
-    if (newGroupRole) {
+    if (newGroupRole || lrList) {
     } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
       name = "Scroll";
       role = "section";
@@ -7954,15 +8077,16 @@
       name = "SubInfo";
     }
     const judged = name.endsWith(" #") ? name.slice(0, -2) : name;
-    const passthrough = LR_PASS_BASES.has(judged);
+    const lrPass = ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && name === refinedName && judged !== "Controls";
+    const passthrough = LR_PASS_BASES.has(judged) || lrPass;
     const articleCardList = judged === "CardList" && ancestorName === "Article";
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
     const ctxName = articleCardList ? "Article" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
-    return __spreadValues(__spreadValues(__spreadValues({
+    return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       skip: false,
       name: keepWord ? node.name : name,
       role
-    }, keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
+    }, lrList && role === "list" ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
   }
   function sortLayerChildren(nodes, parent) {
     const lm = parent ? parent.layoutMode : void 0;
@@ -7993,7 +8117,7 @@
     return result;
   }
   async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode, judgeBase = 0) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const orderedNodes = opts.strategy === "layer-renamer" ? sortLayerChildren(nodes, parentNode) : nodes;
     const total = orderedNodes.length;
     const slotOf = /* @__PURE__ */ new Map();
@@ -8057,15 +8181,15 @@
         if (opts.apply && decided.role) writeRole(node, decided.role);
         if (opts.apply) writeNameKey(node, nameKey != null ? nameKey : null);
         if (opts.apply) writeKept(node, decided.kept ? before : null);
-        contextForChildren = (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
+        contextForChildren = decided.ctxPass ? ancestorName : (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
-      if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리한다(LR-D12 보강 — Layer Renamer만).
-      (!isIconFrameNode(node) || opts.strategy === "layer-renamer" && (decided.role === "tabs" || decided.role === "button-group")) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
+      if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
+      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
-        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_c = decided.role) != null ? _c : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
+        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_d = (_c = decided.childParentRole) != null ? _c : decided.role) != null ? _d : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
       }
     }
   }
@@ -9073,7 +9197,7 @@
     if (!auto && !evenRowOrColumn(node, shown)) return false;
     if (!shown.every(isGroupButton)) return false;
     return shown.some(
-      (k) => isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k)
+      (k) => isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k, 24) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k)
     );
   }
   function isGroupButton(k) {

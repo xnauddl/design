@@ -3321,6 +3321,173 @@ test('LR-D7 — 낱말이 둘 이상이면 지키지 않음 · 대소문자는 �
   assert.equal(after.has('b'), true);
 });
 
+/* ---------- Layer Renamer 덧붙임 — 화면 안 블록 어휘 (IA v4 §4.4 LR-D15–LR-D18 · B.82) ---------- */
+
+/** B.81 실기 질문 목록 항목을 본뜬 픽스처(Footer[좋아요 수 · 꼬리표 2] · Text[제목 · 본문 · 24×18 도형 아이콘] · Sep). */
+function questionItem() {
+  const fill = [{ type: 'SOLID', visible: true }];
+  const T = (id, characters, x, y, fontSize = 13, w = 60) => ({ type: 'TEXT', id, name: characters, characters, x, y, width: w, height: fontSize + 4, fontSize });
+  const R = (id, name, x, y, w, h, extra = {}) => ({ type: 'RECTANGLE', id, name, x, y, width: w, height: h, fills: fill, strokes: [], ...extra });
+  const like = { type: 'FRAME', id: 'like', name: 'Badge', x: 0, y: 5, width: 35, height: 26, cornerRadius: 6, fills: fill, strokes: [], children: [
+    { type: 'FRAME', id: 'like-n', name: 'Frame 58', layoutMode: 'HORIZONTAL', x: 6, y: 5, width: 12, height: 16, fills: [], strokes: [], children: [T('like-t', '35', 0, 0, 12, 12)] },
+    { type: 'VECTOR', id: 'like-ic', name: 'arr/arr003', x: 20, y: 6, width: 14, height: 14 },
+  ] };
+  const tag = (id, x, w, label) => ({ type: 'FRAME', id, name: 'Badge', layoutMode: 'HORIZONTAL', x, y: 5, width: w, height: 26, cornerRadius: 6, fills: fill, strokes: [],
+    children: [T(id + '-t', label, 8, 5, 12, w - 16)] });
+  const footer = { type: 'GROUP', id: 'footer', name: 'Footer', x: 0, y: 412, width: 580, height: 36, children: [like, tag('tag1', 400, 72, 'Metronic'), tag('tag2', 480, 80, '2 Answers')] };
+  const icon = { type: 'FRAME', id: 'ic', name: 'arr/arr002', x: 556, y: 0, width: 24, height: 18, fills: [], strokes: [], children: [
+    R('ic-a', 'Rectangle 350', 2, -1, 20, 20, { cornerRadius: 20 }), R('ic-b', 'Rectangle 354', 9, 8, 5, 2), R('ic-c', 'Rectangle 359', 9, 12, 2, 2),
+  ] };
+  const text = { type: 'GROUP', id: 'text', name: 'Text', x: 0, y: 0, width: 580, height: 380, children: [
+    T('q', 'How to use Metronic with Django Framework?', 0, 0, 18, 500), T('b', 'I’ve been doing some ajax request…', 0, 40, 13, 580), icon,
+  ] };
+  const sep = { type: 'GROUP', id: 'sep', name: 'Sep', x: 0, y: 396, width: 580, height: 1, children: [R('sep-a', 'Line', 0, 0, 580, 1), R('sep-b', 'Line', 0, 0, 290, 1)] };
+  const item = { type: 'GROUP', id: 'item', name: 'Item 6', x: 0, y: 0, width: 581, height: 448, children: [footer, text, sep] };
+  return { type: 'FRAME', id: 'root', name: 'Frame 1', layoutMode: 'VERTICAL', width: 640, height: 500, fills: fill, strokes: [], children: [item] };
+}
+
+test('LR-D15–D18 — 질문 목록 항목: Title · Badge · Chip 28 · 도형 아이콘 Icon(안쪽 그대로) · Footer 그대로', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(questionItem());
+  assert.equal(after.get('text'), 'Title'); // LR-D15
+  assert.equal(nodes.find((n) => n.id === 'text').role, 'text-group');
+  assert.equal(after.get('ic'), 'Icon'); // LR-D18
+  for (const id of ['ic-a', 'ic-b', 'ic-c']) assert.equal(nodes.some((n) => n.id === id), false, id); // 안쪽은 트리에도 없음
+  assert.equal(after.has('like'), false); // 원래 이름도 Badge
+  assert.equal(nodes.find((n) => n.id === 'like').role, 'badge'); // LR-D16
+  assert.equal(after.get('like-n'), 'Row');
+  assert.equal(after.get('like-ic'), 'Icon');
+  assert.equal(after.get('tag1'), 'Chip'); // LR-D17 — 26px
+  assert.equal(after.get('tag2'), 'Chip');
+  assert.equal(after.has('footer'), false); // LR-D7
+  assert.equal(after.get('sep'), 'Group'); // 형제 Group 하나뿐 — 번호 없음(LR-D6)
+});
+
+test('LR-D15 — 아이콘이 둘이면 Title 아님', async () => {
+  installFigma();
+  const root = questionItem();
+  const text = root.children[0].children[1];
+  text.children.push({ type: 'VECTOR', id: 'v2', name: 'Vector', x: 520, y: 0, width: 16, height: 16 });
+  const { after } = await lrAfter(root);
+  assert.notEqual(after.get('text'), 'Title');
+});
+
+test('LR-D16 — 직속 글자 + 아이콘 단추는 Button · LR-D17 — 높이 29면 Chip 아님', async () => {
+  installFigma();
+  const fill = [{ type: 'SOLID', visible: true }];
+  const btn = { type: 'FRAME', id: 'btn', name: 'Frame 2', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 90, height: 26, cornerRadius: 6, fills: fill, strokes: [],
+    children: [{ type: 'VECTOR', id: 'bv', name: 'Vector', x: 8, y: 6, width: 14, height: 14 }, { type: 'TEXT', id: 'bt', name: 'Like', characters: 'Like', x: 26, y: 5, width: 40, height: 16, fontSize: 12 }] };
+  const tall = { type: 'FRAME', id: 'tall', name: 'Frame 3', layoutMode: 'HORIZONTAL', x: 100, y: 0, width: 72, height: 29, cornerRadius: 6, fills: fill, strokes: [],
+    children: [{ type: 'TEXT', id: 'tt', name: 'Tag', characters: 'Tag', x: 8, y: 6, width: 40, height: 16, fontSize: 12 }] };
+  const root = { type: 'FRAME', id: 'r', name: 'Frame', layoutMode: 'HORIZONTAL', width: 300, height: 40, fills: [], strokes: [], children: [btn, tall] };
+  const { after } = await lrAfter(root);
+  assert.equal(after.get('btn'), 'Button');
+  assert.notEqual(after.get('tall'), 'Chip');
+});
+
+test('LR-D18 — 맨 위 아이콘 프레임은 Icon(벡터 · 도형 모두), legacy는 그대로', async () => {
+  installFigma();
+  const vec = { type: 'FRAME', id: 'vi', name: 'Frame 9', width: 24, height: 24, fills: [], strokes: [], children: [{ type: 'VECTOR', id: 'vi-v', name: 'Vector', width: 20, height: 20 }] };
+  assert.equal((await lrAfter(vec)).after.get('vi'), 'Icon');
+  const root = questionItem();
+  const shape = root.children[0].children[1].children[2];
+  shape.parent = { type: 'FRAME' };
+  assert.equal((await lrAfter(shape)).after.get('ic'), 'Icon');
+});
+
+test('LR-D15–D18 — legacy 결과는 그대로', async () => {
+  installFigma();
+  const { changes } = await renameSelection([questionItem()], { apply: false });
+  assert.equal(changes.map((c) => `${c.id}:${c.after}`).join(' '),
+    'like:card tag1:button tag2:button ic-a:background ic-b:divider ic-c:divider sep-a:divider sep-b:divider');
+});
+
+/* ---------- Layer Renamer 덧붙임 — 반복 항목 · Profile · 섹션 (IA v4 §4.4 LR-D19–LR-D21 · B.83) ---------- */
+
+/** B.82 실기 2차 섹션(5236:17047)을 줄여 본뜬 픽스처 — 압축 표기 [type, id, name, x, y, w, h, {l r f s h k t}, kids]. */
+function b83Section() {
+  const dec = (a, parentLm) => {
+    const [type, id, name, x, y, width, height, ...rest] = a;
+    const e = rest.find((r) => r && !Array.isArray(r)) ?? {};
+    const kids = rest.find(Array.isArray);
+    const n = { type, id, name, x, y, width, height, fills: (e.f ?? '').split('').filter((c) => c !== '-').map((c, i, all) => ({ type: c === 'I' ? 'IMAGE' : 'SOLID', visible: true })), strokes: e.s ? [{ type: 'SOLID', visible: true }] : [] };
+    if (e.l) n.layoutMode = e.l === 'H' ? 'HORIZONTAL' : 'VERTICAL';
+    if (e.r) n.cornerRadius = e.r;
+    if (e.h) n.visible = false;
+    if (e.k) n.locked = true;
+    if (type === 'TEXT') { n.characters = e.t; n.fontSize = e.z ?? 13; }
+    if (kids) n.children = kids.map((k) => dec(k, n.layoutMode));
+    return n;
+  };
+  const T = (id, t, x, y, w, h, z = 13) => ['TEXT', id, t, x, y, w, h, { f: 'S', t, z }];
+  const wrap = (id, t, x, y, w, h, z) => ['FRAME', id, `Row ${id}`, x, y, w, h, { l: 'H' }, [T(id + 't', t, 0, 0, w, h, z)]];
+  const question = (i, y, withIcon = true) => ['GROUP', `q${i}`, `Group ${i}`, 429, y, 581, 160, [
+    ['GROUP', `q${i}sep`, 'Group', 430, y + 159, 580, 1, [['RECTANGLE', `q${i}sepr`, 'Divider', 430, y + 159, 580, 1, { s: 1 }]]],
+    ['GROUP', `q${i}foot`, 'Footer', 430, y + 110, 580, 36, [
+      ['FRAME', `q${i}chip`, 'Chip', 898, y + 115, 72, 26, { l: 'H', r: 4, f: 'S' }, [T(`q${i}ct`, 'Metronic', 11, 5, 50, 16, 11)]],
+      ['GROUP', `q${i}au`, 'Group', 430, y + 110, 123, 36, [
+        wrap(`q${i}w1`, '24 minutes ago', 469, y + 129, 84, 17, 11), wrap(`q${i}w2`, 'James Hunt', 469, y + 110, 71, 18, 12),
+        ['GROUP', `q${i}la`, 'Group', 430, y + 112, 32, 32, { h: 1 }, [['RECTANGLE', `q${i}lab`, 'Background', 430, y + 112, 32, 32, { r: 6, f: 'S' }], ['FRAME', `q${i}las`, 'Stack', 441, y + 120, 10, 16, { l: 'V' }, [T(`q${i}lat`, 'S', 0, 0, 10, 16, 15)]]]],
+        ['RECTANGLE', `q${i}ph`, 'Thumbnail', 430, y + 112, 32, 32, { r: 6, f: 'I' }]]]]],
+    ['GROUP', `q${i}title`, 'Title', 429, y, 581, 75, [T(`q${i}b`, 'Body text', 429, y + 31, 581, 44), ...(withIcon ? [['FRAME', `q${i}ic`, 'Icon', 841, y + 1, 24, 24, { f: '-S' }, [['RECTANGLE', `q${i}ica`, 'Rectangle 350', 2, 2, 20, 20, { r: 20, f: 'S' }], ['VECTOR', `q${i}icb`, 'Vector 2', 7, 16, 9, 12, { f: 'S' }]]]] : []), T(`q${i}h`, 'Heading', 429, y, 440, 29, 18)]]]];
+  const page = (i, x, t) => ['GROUP', `pg${i}`, `Group ${i}`, x, 1325, 31, 31, [['RECTANGLE', `pg${i}b`, 'Background', x, 1325, 31, 31, { r: 6, f: 'S' }], T(`pg${i}t`, t, x + 13, 1334, 5, 14, 14)]];
+  const cat = (i, y, hidden) => ['GROUP', `cat${i}`, `Group ${i}`, 175, y, 189, 21, hidden ? { h: 1 } : {}, [wrap(`cat${i}n`, String(i * 7), 342, y + 2, 22, 18, 12), wrap(`cat${i}l`, `Category ${i}`, 175, y, 120, 21, 14)]];
+  const data = ['SECTION', 'sec', 'B.81 빌드', 0, 0, 3000, 1600, [['FRAME', 'card', 'Card', 30, 80, 1500, 1500, { r: 15, f: 'S' }, [
+    ['GROUP', 'right', 'Right', 1050, 134, 300, 822, { k: 1 }, [['FRAME', 'rnt', 'Notable Tutorials', 1050, 596, 300, 360, { r: 9, f: 'S', s: 1 }, [['GROUP', 'ri', 'Item 5', 29, 285, 236, 40, [wrap('rit', 'How to', 55, 285, 210, 40)]]]]]],
+    ['GROUP', 'qlist', 'Group 2', 429, 136, 581, 1220, [
+      ['GROUP', 'pager', 'Group 7', 592, 1325, 256, 31, [page(1, 592, '1'), page(2, 633, '2'), page(3, 674, '3'), page(4, 715, '4'), page(5, 756, '5'), page(7, 817, '17'), ['GROUP', 'pg6', 'Group 6', 794, 1336, 15, 14, [T('pg6t', '..', 794, 1336, 15, 14, 14)]]]],
+      ...[1, 2, 3, 4, 5, 6].map((i) => question(i, 200 + (i - 1) * 180, i !== 1)),
+      ['GROUP', 'qhead', 'Header', 430, 136, 580, 38, [['FRAME', 'ask', 'Button', 884, 136, 126, 38, { l: 'H', r: 6, f: 'S' }, [T('askt', 'Ask Question', 16, 9, 94, 20, 14)]], T('qht', 'All Questions (6,234)', 430, 140, 206, 33, 22)]]]],
+    ['GROUP', 'side', 'Group 1', 160, 130, 230, 1226, [['RECTANGLE', 'sdiv', 'Divider', 389, 134, 1, 1222, { f: 'S' }],
+      ['GROUP', 'cats', 'Group 2', 175, 518, 189, 450, [['GROUP', 'more', 'Group 11', 175, 960, 109, 20, [wrap('morew', 'More Categories', 175, 960, 109, 20)]],
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => cat(i, 557 + (i - 1) * 40, i >= 7)), wrap('catsh', 'CATEGORIES', 175, 518, 78, 18, 12)]],
+      ['GROUP', 'acts', 'Group 3', 175, 1000, 189, 120, [cat(11, 1040), cat(12, 1080), cat(13, 1120)]]]],
+    ['FRAME', 'hdr', 'Header', 0, 0, 1500, 94, { f: 'S' }, [['GROUP', 'hello', 'Group 5', 1110, 30, 90, 34, [
+      ['GROUP', 'hla', 'Group 2', 1158, 28, 38, 38, { h: 1 }, [['RECTANGLE', 'hlab', 'Background', 1158, 28, 38, 38, { r: 4, f: 'S' }], T('hlat', 'S', 1172, 35, 11, 24, 18)]],
+      ['RECTANGLE', 'hph', 'Thumbnail', 1168, 31, 32, 32, { r: 6, f: 'I' }], T('hn', 'Richard', 1110, 46, 48, 18, 12), T('hh', 'Hello', 1128, 30, 30, 18, 12)]]]]]]]];
+  const sec = dec(data);
+  sec.parent = { type: 'PAGE' };
+  return sec;
+}
+
+test('LR-D19–D21 — 실기 섹션: 섹션 이름 그대로 · 반복 항목 Item · List · Profile · Avatar · 잠긴 열 그대로', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(b83Section());
+  assert.equal(after.has('sec'), false); // LR-D21
+  assert.equal(nodes.find((n) => n.id === 'sec').role, undefined); // LR-D14 ⓐ — 역할 기록 없음
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((i) => after.get(`q${i}`)), [1, 2, 3, 4, 5, 6].map((i) => `Item ${i}`)); // LR-D19
+  assert.equal(after.has('qlist'), false); // 머리말 · 페이지 번호가 함께 — List 아님(번호 Group 2 그대로)
+  assert.equal(after.get('q2au'), 'Profile'); // LR-D20
+  assert.equal(after.get('q2ph'), 'Avatar');
+  assert.equal(after.get('q2la'), 'Avatar'); // 숨은 글자 아바타도
+  assert.deepEqual([after.get('q2w1'), after.get('q2w2')], ['Row 1', 'Row 2']); // 글자 감싸개는 Row 그대로
+  assert.equal(after.get('hello'), 'Profile');
+  assert.equal(after.get('hph'), 'Avatar');
+  assert.equal(after.get('pager'), 'List'); // 반복 항목 6 + 아닌 것 1
+  assert.deepEqual([1, 2, 3, 4, 5, 7].map((i) => after.get(`pg${i}`)), ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6']);
+  assert.doesNotMatch(after.get('pg6') ?? 'Group 6', /^Item/); // 열쇠가 다른 ".."은 지금 판정 그대로(List가 item을 물려주지 않음)
+  assert.deepEqual([1, 5, 10].map((i) => after.get(`cat${i}`)), ['Item 1', 'Item 5', 'Item 10']); // 숨은 줄도 셈
+  assert.equal(after.get('cats'), 'Group'); // 아닌 자식 2개(More · 제목)
+  assert.equal(after.get('acts'), 'List');
+  for (const id of ['right', 'rnt', 'ri', 'rit']) assert.equal(after.has(id), false, id); // 잠긴 Right — 안쪽 그대로
+});
+
+test('LR-D19 — 다시 정리해도 List · Item · Profile 그대로', async () => {
+  installFigma();
+  const sec = b83Section();
+  const first = await lrAfter(sec);
+  const rename = (n) => { if (first.after.has(n.id)) n.name = first.after.get(n.id); (n.children ?? []).forEach(rename); };
+  rename(sec);
+  const again = await lrAfter(sec);
+  assert.equal(again.after.size, 0, JSON.stringify([...again.after]));
+});
+
+test('LR-D19–D21 — legacy 결과는 섹션 · 반복 항목에서 그대로', async () => {
+  installFigma();
+  const { changes } = await renameSelection([b83Section()], { apply: false });
+  for (const id of ['q1', 'cat1', 'acts', 'q2au', 'hello']) assert.notEqual(changes.find((c) => c.id === id)?.after, id === 'acts' ? 'List' : 'Item');
+});
+
 /* ---------- Tab · ButtonGroup 역할 (IA v4 §4.4 LR-D11–LR-D13 · B.81) ---------- */
 const tbFill = [{ type: 'SOLID', visible: true }];
 const tbText = (id, s, x = 0) => ({ type: 'TEXT', id, name: s, characters: s, x, y: 0, width: 40, height: 16 });
@@ -3430,6 +3597,17 @@ test('LR-D13 — ButtonGroup: 가로 · 세로 · 버튼 인스턴스 / 아님: 
   installFigma();
   r = await tbRun(tbWrap(grp('M', 'HORIZONTAL', [0, 1, 2, 3, 4].map((i) => tbBtn('m' + i, i * 60)))));
   assert.notEqual(r.role('M'), 'button-group');
+});
+
+test('LR-D13 · LR-D17 — 높이 26 채움 글자 단추 줄은 B.81대로 ButtonGroup › Button(혼자면 Chip)', async () => {
+  installFigma();
+  const grp = { type: 'FRAME', id: 'G', name: 'Frame', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 300, height: 26, fills: [], strokes: [], children: [0, 1, 2].map((i) => ({ ...tbBtn('g' + i, i * 90), width: 80, height: 26, cornerRadius: 4 })) };
+  let r = await tbRun(tbWrap(grp));
+  assert.equal(r.after.get('G'), 'ButtonGroup');
+  for (const id of ['g0', 'g1', 'g2']) assert.equal(r.role(id), 'button', id); // 지금(병합 직후) Chip
+  installFigma();
+  r = await tbRun(tbWrap({ ...tbBtn('s', 0), width: 80, height: 26, cornerRadius: 4 }));
+  assert.equal(r.after.get('s'), 'Chip');
 });
 
 test('LR-D4 ①′ — 맨 위로 고른 탭 줄 · 버튼 묶음', async () => {
