@@ -52,7 +52,7 @@ import {
   countDeleted,
   boundVariableIds,
   findUsers,
-  renameSelection,
+  renameSelection as renameSelectionCore,
   nameHintRole,
   writeRole,
   writeRoleFromName,
@@ -74,6 +74,9 @@ import {
   VarNameError,
   VarGoneError,
 } from '../dist/figma-lib.mjs';
+
+const renameSelection = (selection, opts) =>
+  renameSelectionCore(selection, { ...opts, strategy: opts.strategy ?? 'legacy' });
 
 /* ---------------- figma 전역 목 ---------------- */
 function installFigma() {
@@ -3049,6 +3052,111 @@ test('renameSelection — 페이지 섹션 스택은 list가 아니라 랜드마
   assert.equal(after.get('s1'), 'header'); // 보존된 루트가 맥락(보이는 이름에서는 뗌 — IA v4 §4.4)
   assert.equal(after.get('s5'), 'footer');
   assert.equal(after.get('s2'), 'section');
+});
+
+test('Layer Renamer rules — full-page roots and regions use canonical names in visual order', async () => {
+  installFigma();
+  const footer = {
+    type: 'FRAME', id: 'footer', name: 'Frame 3', x: 0, y: 1100, width: 1200, height: 80, children: [],
+  };
+  const header = {
+    type: 'FRAME', id: 'header', name: 'Frame 1', x: 0, y: 0, width: 1200, height: 80, children: [],
+  };
+  const content = {
+    type: 'FRAME', id: 'content', name: 'Frame 2', x: 0, y: 80, width: 1200, height: 900, children: [],
+  };
+  const page = {
+    type: 'FRAME',
+    id: 'page',
+    name: 'main-landing',
+    x: 0,
+    y: 0,
+    width: 1200,
+    height: 1200,
+    layoutMode: 'VERTICAL',
+    children: [footer, content, header],
+    parent: { type: 'PAGE' },
+  };
+
+  const { changes } = await renameSelectionCore([page], {
+    apply: false,
+    maxDepth: 8,
+  });
+  const after = new Map(changes.map((change) => [change.id, change.after]));
+  assert.equal(after.get('page'), 'HomeIndex');
+  assert.equal(after.get('header'), 'Header');
+  assert.equal(after.get('content'), 'Content');
+  assert.equal(after.get('footer'), 'Footer');
+  assert.equal(page.name, 'main-landing');
+});
+
+test('Layer Renamer rules — semantic controls are PascalCase and text names stay unchanged', async () => {
+  installFigma();
+  const label = { type: 'TEXT', id: 'label', name: 'Label text', characters: 'Continue' };
+  const button = {
+    type: 'FRAME',
+    id: 'button',
+    name: 'Frame 1',
+    layoutMode: 'HORIZONTAL',
+    cornerRadius: 8,
+    fills: [{ type: 'SOLID', visible: true }],
+    children: [label],
+  };
+  const section = {
+    type: 'FRAME',
+    id: 'section',
+    name: 'Frame 0',
+    layoutMode: 'VERTICAL',
+    children: [button],
+  };
+
+  const { changes, nodes } = await renameSelection([section], {
+    apply: false,
+    maxDepth: 8,
+    strategy: 'layer-renamer',
+  });
+  const after = new Map(changes.map((change) => [change.id, change.after]));
+  assert.equal(after.get('section'), 'Section');
+  assert.equal(after.get('button'), 'Button');
+  assert.equal(after.has('label'), false);
+  assert.equal(label.name, 'Label text');
+  assert.equal(nodes.find((node) => node.id === 'button').role, 'button');
+});
+
+test('Layer Renamer rules — card numbering follows visual order', async () => {
+  installFigma();
+  const card = (id, y) => ({
+    type: 'FRAME',
+    id,
+    name: 'Frame',
+    x: 0,
+    y,
+    width: 300,
+    height: 180,
+    cornerRadius: 12,
+    fills: [{ type: 'SOLID', visible: true }],
+    children: [
+      { type: 'TEXT', id: `${id}-title`, name: 'Text', characters: 'Title' },
+      { type: 'RECTANGLE', id: `${id}-image`, name: 'Rectangle', width: 30, height: 30, fills: [{ type: 'SOLID', visible: true }] },
+    ],
+  });
+  const lower = card('lower', 200);
+  const upper = card('upper', 20);
+  const grid = {
+    type: 'FRAME',
+    id: 'grid',
+    name: 'card-grid',
+    layoutMode: 'VERTICAL',
+    width: 600,
+    height: 400,
+    children: [lower, upper],
+  };
+
+  const { changes } = await renameSelectionCore([grid], { apply: false, maxDepth: 8 });
+  const after = new Map(changes.map((change) => [change.id, change.after]));
+  assert.equal(after.get('grid'), 'CardGrid');
+  assert.equal(after.get('upper'), 'Card 1');
+  assert.equal(after.get('lower'), 'Card 2');
 });
 
 /* ---------- 맨 위 이름은 보이는 이름에 붙이지 않는다 (IA v4 §4.4 · B.22, 2026-11-18) ---------- */

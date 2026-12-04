@@ -853,7 +853,11 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         break;
       }
       case 'RENAME': {
-        const r = await renameSelection(await resolveRoots(msg.nodeIds), { apply: msg.apply, maxDepth: msg.maxDepth });
+        const r = await renameSelection(await resolveRoots(msg.nodeIds), {
+          apply: msg.apply,
+          maxDepth: msg.maxDepth,
+          strategy: 'layer-renamer',
+        });
         post({ type: 'RENAME_RESULT', changes: r.changes, nodes: r.nodes, applied: r.applied, ...(msg.reqId != null ? { reqId: msg.reqId } : {}) });
         if (r.applied && r.changes.length) {
           commitUndo(figma); // UX2: 리네임 전체를 단일 Undo로
