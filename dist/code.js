@@ -7802,6 +7802,9 @@
     return lm === "HORIZONTAL" ? "Row" : lm === "VERTICAL" ? "Stack" : "Group";
   }
   var LR_PASS_BASES = /* @__PURE__ */ new Set(["Row", "Stack", "Group", "Spacer", "Shape"]);
+  function keepWordOf(node) {
+    return LR_KEEP_WORDS.has(kebab(node.name));
+  }
   var LR_KEEP_WORDS = /* @__PURE__ */ new Set([
     "head",
     "header",
@@ -8000,7 +8003,7 @@
     if (node.type === "TEXT") return { skip: true, keep: "text" };
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
     if (node.locked) return { skip: true, keep: "locked" };
-    if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, role: "section", passthrough: true };
+    if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, role: "section", ctxPass: true };
     if (pos.depth === 0 && isContainerType(node)) {
       const root = layerRenamerRoot(node);
       const keepWord2 = LR_KEEP_WORDS.has(kebab(node.name));
@@ -8017,7 +8020,7 @@
     if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
     const preRefine = role;
     role = refineLayerRole(node, role, pos.siblings);
-    if (ancestorName === "Profile" && isAvatarLike(node)) role = "avatar";
+    if (parentRole === "profile" && isAvatarLike(node)) role = "avatar";
     const lrList = preRefine === "container" && role === "list";
     let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
     const originalName = node.name.toLowerCase();
@@ -8039,15 +8042,16 @@
       name = "SubInfo";
     }
     const judged = name.endsWith(" #") ? name.slice(0, -2) : name;
-    const passthrough = LR_PASS_BASES.has(judged);
+    const lrPass = ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && !keepWordOf(node);
+    const passthrough = LR_PASS_BASES.has(judged) || lrPass;
     const articleCardList = judged === "CardList" && ancestorName === "Article";
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
     const ctxName = articleCardList ? "Article" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
-    return __spreadValues(__spreadValues(__spreadValues({
+    return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       skip: false,
       name: keepWord ? node.name : name,
       role
-    }, keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
+    }, lrList ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
   }
   function sortLayerChildren(nodes, parent) {
     const lm = parent ? parent.layoutMode : void 0;
@@ -8078,7 +8082,7 @@
     return result;
   }
   async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const orderedNodes = opts.strategy === "layer-renamer" ? sortLayerChildren(nodes, parentNode) : nodes;
     const total = orderedNodes.length;
     const slotOf = /* @__PURE__ */ new Map();
@@ -8142,14 +8146,14 @@
         if (opts.apply && decided.role) writeRole(node, decided.role);
         if (opts.apply) writeNameKey(node, nameKey != null ? nameKey : null);
         if (opts.apply) writeKept(node, decided.kept ? before : null);
-        contextForChildren = (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
+        contextForChildren = decided.ctxPass ? ancestorName : (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && !(opts.strategy === "layer-renamer" ? isLrIconFrame(node) : isIconFrameNode(node)) && // LR-D14 — 도형 아이콘도 안을 짓지 않음(LR만)
       (opts.strategy !== "layer-renamer" || depth < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
-        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_c = decided.role) != null ? _c : null, childDims, ctxDepthForChildren, prefixForChildren, node);
+        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_d = (_c = decided.childParentRole) != null ? _c : decided.role) != null ? _d : null, childDims, ctxDepthForChildren, prefixForChildren, node);
       }
     }
   }

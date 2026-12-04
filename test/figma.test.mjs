@@ -3464,8 +3464,8 @@ test('LR-D15–D17 — 실기 섹션: 섹션 이름 그대로 · 반복 항목 I
   assert.equal(after.get('hello'), 'Profile');
   assert.equal(after.get('hph'), 'Avatar');
   assert.equal(after.get('pager'), 'List'); // 반복 항목 6 + 아닌 것 1
-  assert.deepEqual([1, 2, 3, 4, 5, 7].map((i) => after.get(`pg${i}`)), ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 7']);
-  assert.equal(after.get('pg6'), 'Item 6'); // List 자식은 지금 판정대로 item
+  assert.deepEqual([1, 2, 3, 4, 5, 7].map((i) => after.get(`pg${i}`)), ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6']);
+  assert.doesNotMatch(after.get('pg6') ?? 'Group 6', /^Item/); // 열쇠가 다른 ".."은 지금 판정 그대로(List가 item을 물려주지 않음)
   assert.deepEqual([1, 5, 10].map((i) => after.get(`cat${i}`)), ['Item 1', 'Item 5', 'Item 10']); // 숨은 줄도 셈
   assert.equal(after.get('cats'), 'Group'); // 아닌 자식 2개(More · 제목)
   assert.equal(after.get('acts'), 'List');

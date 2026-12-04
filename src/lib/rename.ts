@@ -253,6 +253,10 @@ function lrShapeName(node: SceneNode): string {
 /** passthrough 이름(LR-D5) — 맥락을 자식에게 그대로 넘긴다. */
 const LR_PASS_BASES = new Set(['Row', 'Stack', 'Group', 'Spacer', 'Shape']);
 
+function keepWordOf(node: SceneNode): boolean {
+  return LR_KEEP_WORDS.has(kebab(node.name));
+}
+
 /** 구조 낱말 — 이름 전체가 이 낱말 하나면 보이는 이름을 지킨다(ia-v4 §4.4 LR-D7). */
 const LR_KEEP_WORDS = new Set([
   'head', 'header', 'body', 'content', 'main', 'foot', 'footer', 'cols', 'columns', 'row', 'rows', 'list', 'grid',
@@ -462,7 +466,7 @@ async function decideLayerRenamer(
   if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
   if (node.locked) return { skip: true, keep: 'locked' };
   // 섹션은 이름을 바꾸지 않는다 — 역할만 기록, 맥락은 통과(LR-D17).
-  if (node.type === 'SECTION') return { skip: false, name: node.name, keepName: true, role: 'section', passthrough: true };
+  if (node.type === 'SECTION') return { skip: false, name: node.name, keepName: true, role: 'section', ctxPass: true };
 
   if (pos.depth === 0 && isContainerType(node)) {
     const root = layerRenamerRoot(node);
@@ -484,7 +488,7 @@ async function decideLayerRenamer(
   if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
   const preRefine = role;
   role = refineLayerRole(node, role, pos.siblings);
-  if (ancestorName === 'Profile' && isAvatarLike(node)) role = 'avatar'; // LR-D16 — Profile 안의 아바타
+  if (parentRole === 'profile' && isAvatarLike(node)) role = 'avatar'; // LR-D16 — Profile 안의 아바타(부모 역할 기준)
   const lrList = preRefine === 'container' && role === 'list'; // LR-D15 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
   let name = lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName);
   const originalName = node.name.toLowerCase();
@@ -516,7 +520,9 @@ async function decideLayerRenamer(
   }
   // 번호(' #')는 형제를 모두 판정한 뒤 numberLayerSiblings가 붙인다(LR-D6).
   const judged = name.endsWith(' #') ? name.slice(0, -2) : name;
-  const passthrough = LR_PASS_BASES.has(judged);
+  // LR-D15 · LR-D16 — 구조 폴백에서 Item · List · Profile이 된 노드는 지금(Group · Row · Stack)처럼 맥락을 통과시킨다.
+  const lrPass = ['container', 'stack-x', 'stack-y'].includes(preRefine) && ['item', 'list', 'profile'].includes(role) && !keepWordOf(node);
+  const passthrough = LR_PASS_BASES.has(judged) || lrPass;
   const articleCardList = judged === 'CardList' && ancestorName === 'Article';
   // 구조 낱말 이름은 보이는 이름만 지킨다 — 판정 · 역할 · 맥락은 바꾸는 노드와 같다(LR-D7).
   const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
@@ -525,6 +531,7 @@ async function decideLayerRenamer(
     skip: false,
     name: keepWord ? node.name : name,
     role,
+    ...(lrList ? { childParentRole: 'container' } : {}),
     ...(keepWord ? { keepName: true } : {}),
     ...(ctxName ? { ctxName } : {}),
     ...(passthrough ? { passthrough: true } : {}),
@@ -653,7 +660,7 @@ async function recurse(
       if (opts.apply) writeKept(node, decided.kept ? before : null);
       // 맥락: 일반 레이아웃(passthrough)은 받은 맥락을 그대로 통과, 그 외엔 내 새 이름.
       // 이름 힌트로 이름을 둔 노드는 이름이 아니라 기록한 역할 낱말을 넘긴다(디자이너 낱말을 자손이 베끼지 않게).
-      contextForChildren = decided.ctxName ?? (decided.passthrough ? ancestorName : decided.name);
+      contextForChildren = decided.ctxPass ? ancestorName : decided.ctxName ?? (decided.passthrough ? ancestorName : decided.name);
       if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
     }
 
@@ -672,7 +679,7 @@ async function recurse(
       // 자식 역할은 부모에게 "실제로 부여된" 역할에서만 파생한다(구조 재판정 금지) —
       // 그래야 nav처럼 list를 앞지르는 역할이 붙었을 때 자식이 엉뚱하게 item이 되지 않는다.
       const childDims = decided.passthrough ? parentDims : dims(node);
-      await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, decided.role ?? null, childDims, ctxDepthForChildren, prefixForChildren, node);
+      await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, decided.childParentRole ?? decided.role ?? null, childDims, ctxDepthForChildren, prefixForChildren, node);
     }
   }
 }
@@ -689,6 +696,10 @@ interface Decided {
   ctxName?: string;
   /** 사람이 지은 이름이라 지킨 노드(S-2b) — `RenameNode.kept` · 적용 때 `dsKept`. */
   kept?: boolean;
+  /** 받은 맥락만 그대로 넘김(치수 · ctxDepth는 자기 것 — 섹션 LR-D17). 맥락이 없으면 없음. */
+  ctxPass?: boolean;
+  /** 자식에게 넘길 부모 역할(기록 역할과 다를 때 — LR-D15 List는 자식이 지금 판정을 받게 container). */
+  childParentRole?: string;
 }
 
 async function decide(
