@@ -1672,8 +1672,9 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - **맨 위 선택(LR-D4)** — 이름을 늘 짓는다(예전 "맨 위 보존" 없음, 트리에 `keep: 'root'` 없음). 컨테이너(프레임 · 그룹 · 섹션)가 아닌 맨 위는 자식과 같은 판정. 컨테이너이고 Figma 페이지 바로 아래 · 폭 320 이상이면 페이지 이름: `Documentation` · `CategoryIndex` · `EditorialFeed` · `DashboardTable` · `Detail` · `HomeIndex` · `SubPage`(이름 · 자식 낱말로 고름, 판정 역할 없음). 그 밖은 차례로 ① 이름 낱말 `gallery` → CardGallery · `cardgrid`/`card-grid` → CardGrid(역할 `list`) · `scroll`/`track` → ScrollSection(`section`) ② **구조로 확실한 역할**(`highConfidenceRole` — legacy와 같은 판정)이 `list`가 아니면 그 역할과 LR-D1의 이름(card는 번호 없이 `Card`) ③ 이름 낱말 `article` · `editorial` · `media` · `profile` 또는 반복 목록 → Article(`article`) ④ 나머지 Section(`section`). 카드 하나를 골라 정리해도 역할이 `card`로 남는다(고친 버그: 늘 `section`).
 - **LR-D2 사람 이름도 바꾼다** — 기본명 · 플러그인 이름 · 사람이 지은 이름(한글 · 이모지 포함)을 가리지 않고 판정 이름으로 바꾼다. 바꾸지 않는 것: 컴포넌트 · 컴포넌트 세트 · 인스턴스 · 잠긴 레이어(서브트리째) · 글자 · 아이콘 프레임의 안쪽(프레임 자신은 `Icon`) · 깊이 한도 아래. **깊이:** 맨 위 = 0, 설정 "이름 정리 깊이"(기본 8) N까지 이름을 짓고 그 아래로는 내려가지 않는다(legacy는 한도 없음).
 - **그 밖(덮어쓰기 — 뒤가 앞을 덮는다)** — 역할 이름 · 번호 갈래를 정한 뒤 차례로:
-  1. 이름에 `scroll`/`track`이 든 컨테이너 → Scroll(역할 `section`, 역할이 card여도). 아니고 이름에 `list`/`grid`가 들고 역할이 card가 아니면 → CardList(Article 맥락 안이면 그대로, ScrollSection 아래면 Scroll-CardList · 역할 `list`).
-  2. 부모 맥락이 Section · Article · ScrollSection · Content이고 제목 블록이면 → SubCommon(역할 `header`). 제목 블록 = 이름에 `scroll|track|list|grid|card`가 없는 컨테이너, 자식 1–4개, 시각 순서 4번째 안에 제목 글자(20px 이상이거나 이름이 `title` · `heading` · `h1`–`h4`)가 있고 그 앞 자식이 모두 인스턴스이거나 이름에 `button|btn|control|icon|arrow|tab`이 든 것. SubCommon 안은 text-group/title → Title · body → Body · button → Button · header · footer · section · article은 LR-D1 이름 · 나머지 Controls.
+  1. 이름에 `scroll`/`track`이 든 컨테이너 → Scroll(역할 `section`, 역할이 card여도). 아니고 이름에 `list`/`grid`가 들고 역할이 card가 아니면 → CardList(ScrollSection 아래면 Scroll-CardList · 역할 `list`).
+  2. 부모 맥락이 Section · Article · ScrollSection · Content이고 제목 블록이면 → SubCommon(역할 `header`). 제목 블록 = 이름에 `scroll|track|list|grid|card`가 없는 컨테이너, 자식 1–4개, 시각 순서 4번째 안에 제목 글자(20px 이상이거나 이름이 `title` · `heading` · `h1`–`h4`)가 있고 그 앞 자식이 모두 인스턴스이거나 이름에 `button|btn|control|icon|arrow|tab`이 든 것. SubCommon 안은 text-group/title → Title · body → Body · button → Button · header · footer · section · article은 LR-D1 이름 · card · item은 번호 갈래 그대로(`Card N` · `Item N`) · 나머지 Controls.
+  - Article 맥락 안의 `CardList`(역할 `list`로 지었든 1번 덮어쓰기로 지었든)는 이름은 `CardList` 그대로이고 자식에게 맥락 `Article`을 넘긴다 — 그 안의 card · article · item은 `ArticleCard N`.
   3. CategoryIndex 바로 아래(깊이 1) 컨테이너가 이름에 `wrap`이 들거나 외동 자식이면 → CategoryWrap(역할 그대로). EditorialFeed 바로 아래 둘째 자식 → SubInfo.
 - **적용 때 기록** — 판정 역할(`dsRole`)은 지금처럼 기록한다. 역할이 없는 맨 위 페이지 이름은 화면 경로만 이름에서 뽑는다(`writeRoleFromName` — `DashboardTable` → `table`, 다른 페이지 이름은 기록 없음), 만들기 단계는 기록하지 않는다(받아들임). `dsKept` · `dsNameKey`는 쓰지 않고 적용한 항목에서 지운다(화면 경로는 보낸 항목 — 켠 바꿀 줄 · 역할만 남기는 줄 — 만. 끈 줄 · 깊이 한도 아래는 남는다).
 
@@ -4761,8 +4762,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.78 이름 짓기 Layer Renamer — 번호 · 시각 순서 · 맨 위 역할 (2026-12-04 사용자 결정 LR-D1–LR-D4 · §4.4 "이름 짓기 — Layer Renamer 어휘". main `46929c0`(PascalCase 전략, PR 없이 main)을 명세에 옮기고 버그 둘을 고침. 번호는 B.77 다음)
 
-- [ ] 명세: §4.4 "이름 짓기 — Layer Renamer 어휘" 새로 · S-2b 머리 · §0 S-2b 줄에 "legacy에만" · 트리 보존 줄 문구 · `docs/invariants.md` §6 · README 이름 정리 설명
-- [ ] 명세 검토(코드 대조) 중대 0
+- [x] 명세: §4.4 "이름 짓기 — Layer Renamer 어휘" 새로 · S-2b 머리 · §0 S-2b 줄에 "legacy에만" · 트리 보존 줄 문구 · `docs/invariants.md` §6 · README 이름 정리 설명
+- [x] 명세 검토(코드 대조) 중대 0 — 1회차 중대 6 · 사소 7, 2회차 중대 1 · 사소 1(Article 안 CardList 맥락 · SubCommon 안 card · item) 반영
 - [ ] `src/lib/rename.ts` — 번호를 같은 이름 갈래끼리 세기(LR-D3) · 오토레이아웃 자식은 레이어 순서, 자유 배치는 세로 범위 겹침으로 줄 묶기(LR-D3) · 맨 위 선택에 `highConfidenceRole`(LR-D4)
 - [ ] 단위 테스트(Layer Renamer 경로) — 구분선 사이 카드 번호 · 키가 다른 가로 줄 순서 · 자유 배치 두 줄 · 카드 하나 선택 → `Card`/`card` · 목록 루트는 Article 그대로 · 사람 이름(한글) 바뀜 · `dsKept` 지움
 - [ ] 4검사 · `dist/`
