@@ -327,7 +327,13 @@ async function decideLayerRenamer(
   parentRole: string | null,
 ): Promise<Decided> {
   if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return { skip: true, keep: 'component' };
-  if (node.type === 'TEXT') return { skip: true, keep: 'text' };
+  if (node.type === 'TEXT') {
+    // LR-D12 보강 ⓒ(TB-D7) — 글자만 탭의 직속 글자는 Tab N(글자는 원래 건너뛰지만 이 경우만).
+    if (!node.locked && parentRole === 'tabs' && pos.parentNode && isVisible(node) && isFlatTabsLike(pos.parentNode)) {
+      return { skip: false, name: 'Tab #', role: 'tab' };
+    }
+    return { skip: true, keep: 'text' };
+  }
   if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
   if (node.locked) return { skip: true, keep: 'locked' };
 
@@ -347,17 +353,27 @@ async function decideLayerRenamer(
   const token = await primaryToken(node);
   const ctxScope = (ancestorName ? pickScope(ancestorName) : null) ?? (token?.context ? pickScope(token.context) : null);
   let role = resolveRole(node, token, pos, parentRole, ctxScope);
-  const hintedRole = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, pos.rootPrefix) : null;
-  if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+  // 이름 힌트는 아이콘 프레임에서도 구해 다듬기 · LR-D13 ④에 넘긴다 — 역할 반영은 아이콘 프레임이 아닐 때만(TB-D9 · TB-D10).
+  const iconFrame = isIconFrameNode(node);
+  const hintedRole = isContainerType(node) ? hintRole(node, pos.rootPrefix) : null;
+  if (hintedRole && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+  // LR-D13 ④(TB-D10′) — 이름 힌트 button인 아이콘 버튼 모양은 Icon 대신 Button.
+  if (role === 'icon' && hintedRole === 'button' && isIconButtonShape(node)) role = 'button';
   role = refineLayerRole(node, role, ctxScope, hintedRole);
   // ②′ 탭 칸 · 밑줄(LR-D12) — 부모 역할 tabs의 칸은 tab, 밑줄은 Divider(TB-D5). 구조 칸 안의 밑줄도 Divider.
+  const parentNode = pos.parentNode;
   if (parentRole === 'tabs') {
-    if (isUnderlineStrip(node)) role = 'divider';
+    if (parentNode && isFlatTabsLike(parentNode)) {
+      if (isVisible(node)) role = 'background'; // ⓒ 글자만 탭의 선택 배경(글자 아닌 보이는 직속 자식은 그것 하나)
+    } else if (isUnderlineStrip(node)) role = 'divider';
     else if (isTabCell(node)) {
       role = 'tab';
       STRUCT_TAB_CELLS.add(node);
     }
-  } else if (pos.parentNode && STRUCT_TAB_CELLS.has(pos.parentNode) && isUnderlineStrip(node)) role = 'divider';
+  } else if (parentNode && STRUCT_TAB_CELLS.has(parentNode)) {
+    if (isUnderlineStrip(node)) role = 'divider';
+    else if (node === cellBackgroundOf(parentNode)) role = 'background'; // ⓓ 칸 배경(TB-D9)
+  } else if (parentRole === 'button-group' && role !== 'chip' && isGroupButton(node)) role = 'button'; // LR-D13 ③
   let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
   const originalName = node.name.toLowerCase();
   const newGroupRole = role === 'tabs' || role === 'tab' || role === 'button-group'; // "그 밖" 덮어쓰기 1 · 3을 건너뜀(LR-D11–LR-D13)
@@ -541,7 +557,9 @@ async function recurse(
     if (
       'children' in node &&
       !isSkippedSubtree(node) &&
-      !isIconFrameNode(node) &&
+      // 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리한다(LR-D12 보강 — Layer Renamer만).
+      (!isIconFrameNode(node) ||
+        (opts.strategy === 'layer-renamer' && (decided.role === 'tabs' || decided.role === 'button-group'))) &&
       (opts.strategy !== 'layer-renamer' || depth < opts.maxDepth)
     ) {
       // 자식 역할은 부모에게 "실제로 부여된" 역할에서만 파생한다(구조 재판정 금지) —
@@ -1705,13 +1723,128 @@ function isHorizontalStrip(node: SceneNode): boolean {
   return !!d && !d.rotated && d.w >= d.h;
 }
 
-/** 탭 칸 모양(LR-D11 2번) — 프레임 · 그룹, 보이는 직속 글자 정확히 1개(짧은 한 줄), 나머지는 아이콘 같은 것 · 밑줄 후보. */
+const CELL_BG_TYPES = new Set(['RECTANGLE', 'ELLIPSE', 'VECTOR', 'FRAME']);
+
+/** 칸 배경 모양(LR-D11 2번 · TB-D9) — 자식 없는 RECTANGLE · ELLIPSE · VECTOR · FRAME, 색 채움, 폭 · 높이 모두 칸의 90% 이상. */
+function isCellBackground(shape: SceneNode, cell: SceneNode): boolean {
+  if (!CELL_BG_TYPES.has(shape.type)) return false;
+  if ('children' in shape && shape.children.length > 0) return false;
+  if (!hasColorFill(shape)) return false;
+  const d = dims(shape);
+  const c = dims(cell);
+  return !!d && !!c && c.w > 0 && c.h > 0 && d.w >= c.w * 0.9 && d.h >= c.h * 0.9;
+}
+
+/** 칸의 칸 배경 — 보이는 직속 칸 배경 모양 가운데 레이어 순서 첫째(맨 아래) 하나. */
+function cellBackgroundOf(cell: SceneNode): SceneNode | null {
+  if (!('children' in cell)) return null;
+  return cell.children.find((k) => isVisible(k) && isCellBackground(k, cell)) ?? null;
+}
+
+/** 둥근 칸 배경(LR-D13 보강 ②) — 칸 배경이 둥근 모서리 > 0인 RECTANGLE · FRAME 또는 ELLIPSE(VECTOR 아님). */
+function isRoundCellBackground(cell: SceneNode): SceneNode | null {
+  const bg = cellBackgroundOf(cell);
+  if (!bg) return null;
+  if (bg.type === 'ELLIPSE') return bg;
+  return (bg.type === 'RECTANGLE' || bg.type === 'FRAME') && cornerRadiusOf(bg) > 0 ? bg : null;
+}
+
+/** 탭 칸 모양(LR-D11 2번) — 프레임 · 그룹. 칸 배경(0–1)을 빼고 ⓐ 짧은 한 줄 글자 정확히 1개 + 아이콘 같은 것 · 밑줄 후보, 또는 ⓑ 아이콘 같은 것 정확히 1개(아이콘 칸 — TB-D9 ②). */
 function isTabCell(node: SceneNode): boolean {
   if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const bg = cellBackgroundOf(node);
+  const rest = node.children.filter((k) => isVisible(k) && k !== bg);
+  const texts = rest.filter((k) => k.type === 'TEXT');
+  if (texts.length === 0) return rest.length === 1 && isIconish(rest[0]);
+  if (texts.length !== 1 || !shortOneLine(texts[0] as unknown as Parameters<typeof shortOneLine>[0])) return false;
+  return rest.every((k) => k === texts[0] || isIconish(k) || isUnderlineStrip(k));
+}
+
+function yOf(n: SceneNode): number {
+  const y = (n as { y?: unknown }).y;
+  return typeof y === 'number' ? y : 0;
+}
+
+/** 글자만 탭(LR-D11 6번 · TB-D7) — 높이 64 이하, 보이는 직속 자식이 짧은 한 줄 글자 3–8개 + 선택 배경 1개. */
+function isFlatTabsLike(node: SceneNode): boolean {
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const d = dims(node);
+  if (!d || d.h > 64) return false;
   const shown = node.children.filter(isVisible);
   const texts = shown.filter((k) => k.type === 'TEXT');
+  const others = shown.filter((k) => k.type !== 'TEXT');
+  if (texts.length < 3 || texts.length > 8 || others.length !== 1) return false;
+  if (!texts.every((t) => shortOneLine(t as unknown as Parameters<typeof shortOneLine>[0]))) return false;
+  if (texts.every(isDigitsText)) return false;
+  if (!sideBySide(node, texts)) return false;
+  const bg = others[0];
+  if (!CELL_BG_TYPES.has(bg.type) || ('children' in bg && bg.children.length > 0) || !hasColorFill(bg)) return false;
+  const bd = dims(bg);
+  if (!bd || bd.w >= d.w * 0.6) return false;
+  const bx = xOf(bg), by = yOf(bg);
+  const inside = texts.filter((t) => {
+    const td = dims(t);
+    if (!td) return false;
+    const cx = xOf(t) + td.w / 2, cy = yOf(t) + td.h / 2;
+    return bx <= cx && cx <= bx + bd.w && by <= cy && cy <= by + bd.h;
+  });
+  return inside.length === 1;
+}
+
+/** 표면 색 열쇠(LR-D11 7번) — 칸 자신, 없으면 칸 배경의 첫 보이는 SOLID 채움. 불투명도 = 채움 × 표면 노드. */
+function surfaceKey(cell: SceneNode): string | null {
+  const solid = (n: SceneNode): SolidPaint | null => {
+    const f = (n as { fills?: unknown }).fills;
+    if (!Array.isArray(f)) return null;
+    return (f as Paint[]).find((p): p is SolidPaint => p.type === 'SOLID' && p.visible !== false) ?? null;
+  };
+  let surface: SceneNode | null = cell;
+  let p = solid(cell);
+  if (!p) {
+    surface = cellBackgroundOf(cell);
+    p = surface ? solid(surface) : null;
+  }
+  if (!p || !surface || !p.color) return null;
+  const nodeOp = (surface as { opacity?: unknown }).opacity;
+  const op = (typeof p.opacity === 'number' ? p.opacity : 1) * (typeof nodeOp === 'number' ? nodeOp : 1);
+  const r2 = (v: number): string => (Math.round(v * 100) / 100).toFixed(2);
+  return [p.color.r, p.color.g, p.color.b, op].map(r2).join(',');
+}
+
+/** ⓓ(LR-D11 7번 · TB-D9 ①) — 칸 3개 이상, 모두 표면이 있고, 색 열쇠가 다른 칸이 정확히 1개. */
+function oneCellColorDiffers(cells: readonly SceneNode[]): boolean {
+  if (cells.length < 3) return false;
+  const keys = cells.map(surfaceKey);
+  if (keys.some((k) => k === null)) return false;
+  const count = new Map<string, number>();
+  for (const k of keys) count.set(k as string, (count.get(k as string) ?? 0) + 1);
+  if (count.size !== 2) return false;
+  return [...count.values()].includes(1);
+}
+
+/** 배경 버튼(LR-D13 보강 ②) — 프레임 · 그룹, 높이 64 이하, 둥근 칸 배경 1 + 짧은 한 줄 글자 1 + 아이콘 같은 것. */
+function isBgButtonLike(node: SceneNode): boolean {
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const d = dims(node);
+  if (!d || d.h > 64) return false;
+  const bg = isRoundCellBackground(node);
+  if (!bg) return false;
+  const rest = node.children.filter((k) => isVisible(k) && k !== bg);
+  const texts = rest.filter((k) => k.type === 'TEXT');
   if (texts.length !== 1 || !shortOneLine(texts[0] as unknown as Parameters<typeof shortOneLine>[0])) return false;
-  return shown.every((k) => k === texts[0] || isIconish(k) || isUnderlineStrip(k));
+  return rest.every((k) => k === texts[0] || isIconish(k));
+}
+
+/** 아이콘 버튼 모양(LR-D13 보강 ②) — 프레임 · 그룹, 두 변 16–48 · 비 1.25 이하, 둥근 칸 배경 1 + 아이콘 같은 것 정확히 1(글자 없음). */
+function isIconButtonShape(node: SceneNode): boolean {
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const d = dims(node);
+  if (!d || d.w < 16 || d.h < 16 || d.w > 48 || d.h > 48) return false;
+  if (Math.max(d.w, d.h) / Math.min(d.w, d.h) > 1.25) return false;
+  const bg = isRoundCellBackground(node);
+  if (!bg) return false;
+  const rest = node.children.filter((k) => isVisible(k) && k !== bg);
+  return rest.length === 1 && isIconish(rest[0]);
 }
 
 /** 맥락 · 힌트 제외(헤더 · nav 안, nav · breadcrumb 이름) — LR-D11 1번 · LR-D13. */
@@ -1722,15 +1855,20 @@ function inNavContext(ctxScope: string | null, hinted: string | null): boolean {
 /** 탭 묶음(LR-D11) — 나란한 탭 칸 2–8개 가운데 정확히 한 칸만 밑줄 · 채움 · 선. */
 function isTabsLike(node: SceneNode, ctxScope: string | null, hinted: string | null): boolean {
   if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
-  if (inNavContext(ctxScope, hinted)) return false;
+  if (hinted !== 'tabs' && inNavContext(ctxScope, hinted)) return false; // TB-D8 — 이름 힌트 tabs면 맥락 제외 안 봄
   const d = dims(node);
-  if (!d || d.h > 64) return false;
+  if (!d || d.h > 96) return false; // 64 초과 96 이하는 ⓓ만
+  if (isFlatTabsLike(node)) return true; // 6번 글자만 탭(TB-D7)
+  const tall = d.h > 64;
   const shown = node.children.filter(isVisible);
   const strips = shown.filter(isUnderlineStrip);
   const cells = shown.filter((k) => !isUnderlineStrip(k));
   if (cells.length < 2 || cells.length > 8 || !cells.every(isTabCell)) return false;
-  const cellText = (c: SceneNode): SceneNode => ('children' in c ? c.children.find((k) => k.type === 'TEXT' && isVisible(k)) : undefined) as SceneNode;
-  if (cells.every((c) => isDigitsText(cellText(c)))) return false; // 페이지 번호 · 단계 표시
+  // 페이지 번호 · 단계 표시 — 글자 칸이 1개 이상이고 그 글자가 모두 숫자(아이콘 칸은 셈에서 뺌)
+  const cellTexts = cells
+    .map((c) => ('children' in c ? c.children.find((k) => k.type === 'TEXT' && isVisible(k)) : undefined))
+    .filter((t): t is SceneNode => !!t);
+  if (cellTexts.length > 0 && cellTexts.every(isDigitsText)) return false;
   if (!sideBySide(node, cells)) return false;
   const hs: number[] = [];
   for (const c of cells) {
@@ -1739,7 +1877,10 @@ function isTabsLike(node: SceneNode, ctxScope: string | null, hinted: string | n
     hs.push(cd.h);
   }
   if (!ratioWithin(hs, 1.25)) return false;
-  if (cells.every(isButtonLike)) return false; // 모두 버튼 모양이면 탭 아님(ButtonGroup 쪽)
+  // 5번 — 모두 버튼 모양이면 탭 아님(ButtonGroup 쪽)
+  if (cells.every((c) => isButtonLike(c) || isBgButtonLike(c) || isIconButtonShape(c))) return false;
+  if (oneCellColorDiffers(cells)) return true; // ⓓ(TB-D9 ①) — 높이 96까지
+  if (tall) return false;
   // ⓐ 밑줄 — 칸 안 가로 띠가 정확히 한 칸, 또는 칸 밖 짧은 가로 띠 하나가 정확히 한 칸 아래.
   const marked = cells.filter((c) => 'children' in c && c.children.some((k) => isVisible(k) && isHorizontalStrip(k)));
   if (marked.length === 1) return true;
@@ -1762,11 +1903,39 @@ const isButtonInstance = (k: SceneNode): boolean => k.type === 'INSTANCE' && nam
 
 /** 버튼 묶음(LR-D13) — 오토레이아웃(가로 · 세로) 프레임의 보이는 자식 2–4개가 모두 버튼, 칩 아닌 채움 · 선 버튼(또는 버튼 인스턴스) 1개 이상. */
 function isButtonGroupLike(node: SceneNode, role: string | null, ctxScope: string | null, hinted: string | null): boolean {
-  if (node.type !== 'FRAME' || layoutOf(node) === null) return false;
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
   if (role === 'actions' || role === 'tabs' || role === 'tab') return false;
   if (inNavContext(ctxScope, hinted)) return false;
   const shown = node.children.filter(isVisible);
   if (shown.length < 2 || shown.length > 4) return false;
-  if (!shown.every((k) => isButtonLike(k) || isTextButtonLike(k) || isButtonInstance(k))) return false;
-  return shown.some((k) => (isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k)) || isButtonInstance(k));
+  const auto = node.type === 'FRAME' && layoutOf(node) !== null;
+  if (!auto && !evenRowOrColumn(node, shown)) return false; // 보강 ① — 오토레이아웃 아닌 틀만 간격 조건
+  if (!shown.every(isGroupButton)) return false;
+  return shown.some(
+    (k) => (isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k)) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k),
+  );
+}
+
+/** 묶음 안 버튼으로 세는 것(LR-D13 · 보강 ②). */
+function isGroupButton(k: SceneNode): boolean {
+  return isButtonLike(k) || isTextButtonLike(k) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k);
+}
+
+/** 보강 ① 묶음 틀 — 한 줄 또는 한 열, 이웃 간격 모두 0–16 · 가장 큰 − 가장 작은 ≤ 2. */
+function evenRowOrColumn(node: SceneNode, items: readonly SceneNode[]): boolean {
+  const boxes = items.map((k) => ({ x: xOf(k), y: yOf(k), d: dims(k) }));
+  if (boxes.some((b) => !b.d)) return false;
+  const evenGaps = (gaps: number[]): boolean =>
+    gaps.every((g) => g >= 0 && g <= 16) && Math.max(...gaps) - Math.min(...gaps) <= 2;
+  if (sideBySide(node, items)) {
+    const s = [...boxes].sort((a, b) => a.x - b.x);
+    return evenGaps(s.slice(1).map((b, i) => b.x - (s[i].x + (s[i].d as { w: number }).w)));
+  }
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      if (Math.max(a.x, b.x) >= Math.min(a.x + (a.d as { w: number }).w, b.x + (b.d as { w: number }).w)) return false;
+    }
+  const s = [...boxes].sort((a, b) => a.y - b.y);
+  return evenGaps(s.slice(1).map((b, i) => b.y - (s[i].y + (s[i].d as { h: number }).h)));
 }

@@ -3465,6 +3465,147 @@ test('LR-D13 — 판넬 적용의 역할 되읽기: ButtonGroup → button-group
   assert.equal(store.dsRole, 'button-group');
 });
 
+/* ---------- B.81 실기 보강 — Metronic8 실구조(TB-D7–TB-D10′) ---------- */
+const mtS = (r, g, b, o) => [{ type: 'SOLID', visible: true, color: { r, g, b }, ...(o != null ? { opacity: o } : {}) }];
+const mtHid = [{ type: 'SOLID', visible: false, color: { r: 0, g: 0, b: 0 } }];
+const mtT = (id, s, x, y, w, h) => ({ type: 'TEXT', id, name: s, characters: s, x, y, width: w, height: h, fontSize: 12 });
+const mtIcon = (id, x, y, w = 18) => ({ type: 'FRAME', id, name: 'Svg Icon', x, y, width: w, height: w, fills: mtHid, strokes: [], children: [{ type: 'VECTOR', id: id + 'v', name: 'Path', x: 4, y: 4, width: w - 8, height: w - 8, fills: mtS(0.2, 0.6, 1) }] });
+/** 위젯 글자만 탭(A) — 선택 배경 RECT + 글자 셋. */
+const mtPill = (nm = 'Group 7', n = 3) => ({ type: 'GROUP', id: 'P', name: nm, x: 380, y: 34, width: 170, height: 34, children: [
+  { type: 'RECTANGLE', id: 'Pbg', name: 'Rectangle', x: 497, y: 34, width: 53, height: 34, cornerRadius: 6, fills: mtS(0.27, 0.31, 0.37), strokes: [] },
+  mtT('Pd', 'Day', 511, 42, 24, 18), mtT('Pw', 'Week', 448, 42, 35, 18), ...(n >= 3 ? [mtT('Pm', 'Month', 380, 42, 39, 18)] : [])] });
+/** 메뉴 칸 탭(C) — 칸마다 VECTOR 배경(비활성은 레이어 불투명도 0.1) + 글자 + 화살표. */
+const mtMenu = (nm = 'Group 3') => {
+  const item = (id, x, w, label, active) => ({ type: 'GROUP', id, name: 'Item', x, y: 90, width: w, height: 50, children: [
+    { type: 'VECTOR', id: id + 'r', name: 'Rectangle', x, y: 90, width: w, height: 50, fills: mtS(1, 1, 1), ...(active ? {} : { opacity: 0.1 }) },
+    mtT(id + 't', label, x + 20, 105, label.length * 7, 20), ...(active ? [] : [mtIcon(id + 'i', x + w - 36, 105)])] });
+  return { type: 'GROUP', id: 'M', name: nm, x: 80, y: 90, width: 420, height: 50, children: [item('M1', 80, 100, 'APP', true), item('M2', 190, 100, 'CRUD'), item('M3', 300, 100, 'PAGES'), item('M4', 400, 100, 'HELP')] };
+};
+/** 아이콘 칸 탭(D) — 칸마다 모서리 없는 RECT 배경(활성만 크고 색 다름) + 아이콘. */
+const mtIconTabs = () => {
+  const cell = (id, x, active) => ({ type: 'GROUP', id, name: 'Group', x, y: active ? 0 : 8, width: active ? 70 : 57, height: active ? 86 : 70, children: [
+    { type: 'RECTANGLE', id: id + 'b', name: 'Rectangle', x, y: active ? 0 : 8, width: active ? 70 : 57, height: active ? 86 : 70, fills: active ? mtS(0.1, 0.1, 0.15) : mtS(0.17, 0.17, 0.25), strokes: [] },
+    mtIcon(id + 'i', x + 16, 30, 24)] });
+  return { type: 'GROUP', id: 'D', name: 'Group 12', x: 0, y: 0, width: 358, height: 86, children: [cell('D1', 0, true), cell('D2', 77), cell('D3', 144), cell('D4', 211), cell('D5', 278)] };
+};
+/** 아이콘 버튼(E) — 32×32 둥근 RECT + 아이콘. */
+const mtIbtn = (id, nm, x, y = 0, fill = mtS(0.95, 0.96, 0.98)) => ({ type: 'GROUP', id, name: nm, x, y, width: 32, height: 32, children: [
+  { type: 'RECTANGLE', id: id + 'b', name: 'Rectangle', x, y, width: 32, height: 32, cornerRadius: 6, fills: fill, strokes: [] }, mtIcon(id + 'i', x + 7, y + 7)] });
+
+test('B.81 TB-D7 — 글자만 탭: 이름 Group이어도 Tabs, 글자 → Tab 1–3, 선택 배경 → Background · 글자 2개는 아님', async () => {
+  installFigma();
+  let r = await tbRun(tbWrap(mtPill()));
+  assert.equal(r.after.get('P'), 'Tabs');
+  assert.deepEqual(['Pm', 'Pw', 'Pd'].map((id) => r.after.get(id)), ['Tab 1', 'Tab 2', 'Tab 3']);
+  assert.equal(r.role('Pd'), 'tab');
+  assert.equal(r.after.get('Pbg'), 'Background');
+  installFigma();
+  r = await tbRun(tbWrap(mtPill('Group 7', 2)));
+  assert.notEqual(r.role('P'), 'tabs'); // 제목 + 배지와 구분 못 함 — 한계
+  assert.equal(r.after.get('Pd'), undefined);
+});
+
+test('B.81 TB-D7 — 적용: 글자 레이어 이름 · dsRole tab, 텍스트 스타일 label(글자 자신의 역할)', async () => {
+  installFigma();
+  const pd = new Map();
+  const withPd = (n) => {
+    n.getPluginData = (k) => pd.get(n.id)?.[k] ?? '';
+    n.setPluginData = (k, v) => pd.set(n.id, { ...(pd.get(n.id) ?? {}), [k]: v });
+    for (const c of n.children ?? []) withPd(c);
+    return n;
+  };
+  const root = withPd(tbWrap(mtPill()));
+  await tbRun(root, true);
+  const day = root.children[0].children.find((k) => k.id === 'Pd');
+  assert.equal(day.name, 'Tab 3');
+  assert.equal(pd.get('Pd').dsRole, 'tab');
+  const t = { ...day, fontName: { family: 'Inter', style: 'Regular' }, lineHeight: { unit: 'PIXELS', value: 18 }, letterSpacing: { unit: 'PIXELS', value: 0 }, textStyleId: '', parent: null };
+  const { samples } = await scanTextStyles([t]);
+  assert.equal(samples[0].uiRole, true);
+});
+
+test('B.81 TB-D8 — 이름 힌트 Tabs면 헤더 안도 글자만 탭 · 힌트 없는 헤더 줄은 아님', async () => {
+  const page = (nm) => {
+    const tabs = { ...mtPill(nm), x: 0, y: 15 };
+    for (const k of tabs.children) k.y += 0;
+    const header = { type: 'FRAME', id: 'H', name: 'Frame', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 1440, height: 64, fills: [], strokes: [], children: [tabs] };
+    const body = { type: 'FRAME', id: 'B', name: 'Frame', layoutMode: 'VERTICAL', x: 0, y: 64, width: 1440, height: 836, fills: [], strokes: [], children: [] };
+    const foot = { type: 'FRAME', id: 'F', name: 'Frame', layoutMode: 'VERTICAL', x: 0, y: 900, width: 1440, height: 100, fills: [], strokes: [], children: [] };
+    return { type: 'FRAME', id: 'PG', name: 'Frame', layoutMode: 'VERTICAL', x: 0, y: 0, width: 1440, height: 1000, fills: [], strokes: [], children: [header, body, foot] };
+  };
+  installFigma();
+  let r = await tbRun(page('Tabs'));
+  assert.equal(r.role('H'), 'header');
+  assert.equal(r.role('P'), 'tabs');
+  assert.equal(r.after.get('Pd'), 'Tab 3');
+  installFigma();
+  r = await tbRun(page('Group 7'));
+  assert.notEqual(r.role('P'), 'tabs');
+  assert.equal(r.after.get('Pd'), undefined);
+});
+
+test('B.81 TB-D9 — 한 칸만 배경 색 다름: 메뉴 칸(레이어 불투명도) · 아이콘 칸(높이 86) → Tabs, 칸 배경 → Background', async () => {
+  installFigma();
+  let r = await tbRun(tbWrap(mtMenu()));
+  assert.equal(r.after.get('M'), 'Tabs');
+  assert.deepEqual(['M1', 'M2', 'M3', 'M4'].map((id) => r.after.get(id)), ['Tab 1', 'Tab 2', 'Tab 3', 'Tab 4']);
+  assert.equal(r.after.get('M2r'), 'Background'); // 칸 크기 VECTOR가 Icon이던 것
+  assert.equal(r.after.get('M2t'), undefined); // 칸 안 글자는 그대로
+  installFigma();
+  r = await tbRun(tbWrap(mtIconTabs()));
+  assert.equal(r.after.get('D'), 'Tabs');
+  assert.deepEqual(['D1', 'D2', 'D3', 'D4', 'D5'].map((id) => r.after.get(id)), ['Tab 1', 'Tab 2', 'Tab 3', 'Tab 4', 'Tab 5']);
+  assert.equal(r.after.get('D2b'), undefined); // 아이콘 칸 안은 정리하지 않음
+  // 칸 2개는 이 신호로 보지 않음
+  installFigma();
+  const two = mtMenu();
+  two.children = two.children.slice(0, 2);
+  r = await tbRun(tbWrap(two));
+  assert.notEqual(r.role('M'), 'tabs');
+});
+
+test('B.81 TB-D10 — 그룹 아이콘 버튼 줄(3개 · 아이콘 프레임 크기 2개) → ButtonGroup › Button, 한 개만 색 달라도 Tabs 아님', async () => {
+  installFigma();
+  const row = (n, red = false) => ({ type: 'GROUP', id: 'R', name: 'Row 5', x: 0, y: 0, width: 42 * n - 10, height: 32, children: [
+    mtIbtn('Rs', 'Button Settings', 0), mtIbtn('Re', 'Button Edit', 42), ...(n === 3 ? [mtIbtn('Rt', 'Button Trash', 84, 0, red ? mtS(1, 0.2, 0.2) : undefined)] : [])] });
+  let r = await tbRun(tbWrap(row(3)));
+  assert.equal(r.after.get('R'), 'ButtonGroup');
+  assert.deepEqual(['Rs', 'Re', 'Rt'].map((id) => r.after.get(id)), ['Button', 'Button', 'Button']);
+  installFigma();
+  r = await tbRun(tbWrap(row(2)));
+  assert.equal(r.after.get('R'), 'ButtonGroup');
+  assert.deepEqual(['Rs', 'Re'].map((id) => r.after.get(id)), ['Button', 'Button']);
+  installFigma();
+  r = await tbRun(tbWrap(row(3, true)));
+  assert.equal(r.after.get('R'), 'ButtonGroup'); // 5번 — 모두 아이콘 버튼 모양이면 탭 아님
+});
+
+test('B.81 TB-D10 — 표 한 열 버튼(간격 46)은 묶음 아님 · 들쭉날쭉한 간격도 아님', async () => {
+  installFigma();
+  const tbtn = (id, y) => ({ type: 'GROUP', id, name: 'Button', x: 0, y, width: 92, height: 34, children: [
+    { type: 'RECTANGLE', id: id + 'b', name: 'Background', x: 0, y, width: 92, height: 34, cornerRadius: 6, fills: mtS(0.8, 0.97, 0.96), strokes: [] }, mtT(id + 't', 'View Offer', 15, y + 8, 63, 18)] });
+  let r = await tbRun(tbWrap({ type: 'GROUP', id: 'C', name: 'Col 6', x: 0, y: 0, width: 92, height: 274, children: [tbtn('C1', 0), tbtn('C2', 80), tbtn('C3', 160), tbtn('C4', 240)] }));
+  assert.notEqual(r.role('C'), 'button-group');
+  installFigma();
+  r = await tbRun(tbWrap({ type: 'GROUP', id: 'C', name: 'Col 6', x: 0, y: 0, width: 92, height: 120, children: [tbtn('C1', 0), tbtn('C2', 38), tbtn('C3', 86)] }));
+  assert.notEqual(r.role('C'), 'button-group'); // 간격 4 · 14 — 차이 2 초과
+  installFigma();
+  r = await tbRun(tbWrap({ type: 'GROUP', id: 'C', name: 'Col 6', x: 0, y: 0, width: 92, height: 110, children: [tbtn('C1', 0), tbtn('C2', 38), tbtn('C3', 76)] }));
+  assert.equal(r.after.get('C'), 'ButtonGroup'); // 세로 간격 4 고름 — 배경 버튼
+  assert.equal(r.after.get('C2'), undefined); // 이미 Button
+  assert.equal(r.role('C2'), 'button');
+});
+
+test('B.81 TB-D10′ — 혼자 있는 아이콘 버튼: 이름 힌트 button이면 Button, Button Trash · 이름 없는 타일은 Icon', async () => {
+  for (const [nm, want, role] of [['Trash Button', 'Button', 'button'], ['Button', undefined, 'button'], ['Button Trash', 'Icon', 'icon'], ['Group 9', 'Icon', 'icon']]) {
+    installFigma();
+    const holder = { type: 'FRAME', id: 'X', name: 'Frame', layoutMode: 'VERTICAL', x: 0, y: 0, width: 200, height: 120, fills: [], strokes: [], children: [mtIbtn('I', nm, 0), mtT('xt', 'Caption text', 0, 40, 80, 16)] };
+    const r = await tbRun(tbWrap(holder));
+    assert.equal(r.after.get('I'), want, nm);
+    assert.equal(r.role('I'), role, nm);
+  }
+});
+
 /* ---------- 맨 위 이름은 보이는 이름에 붙이지 않는다 (IA v4 §4.4 · B.22, 2026-11-18) ---------- */
 
 /** 세로 페이지 스택(5섹션, 각 섹션 안 벡터) — 루트 이름만 바꿔 쓴다. pd=true면 pluginData 목을 단다. */

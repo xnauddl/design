@@ -6000,6 +6000,7 @@
   }
   var UI_ROLES = /* @__PURE__ */ new Set(["button", "chip", "input", "field", "tab"]);
   function inUiRole(node, cache2) {
+    if (dsRoleOwner(node) === "tab") return true;
     let cur = node.parent;
     while (cur && cur.type !== "PAGE" && cur.type !== "DOCUMENT") {
       let role;
@@ -7892,7 +7893,12 @@
   async function decideLayerRenamer(node, ancestorName, pos, parentRole) {
     var _a;
     if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
-    if (node.type === "TEXT") return { skip: true, keep: "text" };
+    if (node.type === "TEXT") {
+      if (!node.locked && parentRole === "tabs" && pos.parentNode && isVisible(node) && isFlatTabsLike(pos.parentNode)) {
+        return { skip: false, name: "Tab #", role: "tab" };
+      }
+      return { skip: true, keep: "text" };
+    }
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
     if (node.locked) return { skip: true, keep: "locked" };
     if (pos.depth === 0 && isContainerType(node)) {
@@ -7907,16 +7913,24 @@
     const token = await primaryToken(node);
     const ctxScope = (_a = ancestorName ? pickScope(ancestorName) : null) != null ? _a : (token == null ? void 0 : token.context) ? pickScope(token.context) : null;
     let role = resolveRole(node, token, pos, parentRole, ctxScope);
-    const hintedRole = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, pos.rootPrefix) : null;
-    if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+    const iconFrame = isIconFrameNode(node);
+    const hintedRole = isContainerType(node) ? hintRole(node, pos.rootPrefix) : null;
+    if (hintedRole && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+    if (role === "icon" && hintedRole === "button" && isIconButtonShape(node)) role = "button";
     role = refineLayerRole(node, role, ctxScope, hintedRole);
+    const parentNode = pos.parentNode;
     if (parentRole === "tabs") {
-      if (isUnderlineStrip(node)) role = "divider";
+      if (parentNode && isFlatTabsLike(parentNode)) {
+        if (isVisible(node)) role = "background";
+      } else if (isUnderlineStrip(node)) role = "divider";
       else if (isTabCell(node)) {
         role = "tab";
         STRUCT_TAB_CELLS.add(node);
       }
-    } else if (pos.parentNode && STRUCT_TAB_CELLS.has(pos.parentNode) && isUnderlineStrip(node)) role = "divider";
+    } else if (parentNode && STRUCT_TAB_CELLS.has(parentNode)) {
+      if (isUnderlineStrip(node)) role = "divider";
+      else if (node === cellBackgroundOf(parentNode)) role = "background";
+    } else if (parentRole === "button-group" && role !== "chip" && isGroupButton(node)) role = "button";
     let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
     const originalName = node.name.toLowerCase();
     const newGroupRole = role === "tabs" || role === "tab" || role === "button-group";
@@ -8046,7 +8060,8 @@
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
-      if ("children" in node && !isSkippedSubtree(node) && !isIconFrameNode(node) && (opts.strategy !== "layer-renamer" || depth < opts.maxDepth)) {
+      if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리한다(LR-D12 보강 — Layer Renamer만).
+      (!isIconFrameNode(node) || opts.strategy === "layer-renamer" && (decided.role === "tabs" || decided.role === "button-group")) && (opts.strategy !== "layer-renamer" || depth < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_c = decided.role) != null ? _c : null, childDims, ctxDepthForChildren, prefixForChildren, node);
       }
@@ -8883,12 +8898,112 @@
     const d = stripDims(node);
     return !!d && !d.rotated && d.w >= d.h;
   }
+  var CELL_BG_TYPES = /* @__PURE__ */ new Set(["RECTANGLE", "ELLIPSE", "VECTOR", "FRAME"]);
+  function isCellBackground(shape, cell) {
+    if (!CELL_BG_TYPES.has(shape.type)) return false;
+    if ("children" in shape && shape.children.length > 0) return false;
+    if (!hasColorFill(shape)) return false;
+    const d = dims2(shape);
+    const c = dims2(cell);
+    return !!d && !!c && c.w > 0 && c.h > 0 && d.w >= c.w * 0.9 && d.h >= c.h * 0.9;
+  }
+  function cellBackgroundOf(cell) {
+    var _a;
+    if (!("children" in cell)) return null;
+    return (_a = cell.children.find((k) => isVisible(k) && isCellBackground(k, cell))) != null ? _a : null;
+  }
+  function isRoundCellBackground(cell) {
+    const bg = cellBackgroundOf(cell);
+    if (!bg) return null;
+    if (bg.type === "ELLIPSE") return bg;
+    return (bg.type === "RECTANGLE" || bg.type === "FRAME") && cornerRadiusOf(bg) > 0 ? bg : null;
+  }
   function isTabCell(node) {
     if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const bg = cellBackgroundOf(node);
+    const rest = node.children.filter((k) => isVisible(k) && k !== bg);
+    const texts = rest.filter((k) => k.type === "TEXT");
+    if (texts.length === 0) return rest.length === 1 && isIconish(rest[0]);
+    if (texts.length !== 1 || !shortOneLine(texts[0])) return false;
+    return rest.every((k) => k === texts[0] || isIconish(k) || isUnderlineStrip(k));
+  }
+  function yOf(n) {
+    const y = n.y;
+    return typeof y === "number" ? y : 0;
+  }
+  function isFlatTabsLike(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    if (!d || d.h > 64) return false;
     const shown = node.children.filter(isVisible);
     const texts = shown.filter((k) => k.type === "TEXT");
+    const others = shown.filter((k) => k.type !== "TEXT");
+    if (texts.length < 3 || texts.length > 8 || others.length !== 1) return false;
+    if (!texts.every((t2) => shortOneLine(t2))) return false;
+    if (texts.every(isDigitsText)) return false;
+    if (!sideBySide(node, texts)) return false;
+    const bg = others[0];
+    if (!CELL_BG_TYPES.has(bg.type) || "children" in bg && bg.children.length > 0 || !hasColorFill(bg)) return false;
+    const bd = dims2(bg);
+    if (!bd || bd.w >= d.w * 0.6) return false;
+    const bx = xOf(bg), by = yOf(bg);
+    const inside = texts.filter((t2) => {
+      const td = dims2(t2);
+      if (!td) return false;
+      const cx = xOf(t2) + td.w / 2, cy = yOf(t2) + td.h / 2;
+      return bx <= cx && cx <= bx + bd.w && by <= cy && cy <= by + bd.h;
+    });
+    return inside.length === 1;
+  }
+  function surfaceKey(cell) {
+    const solid = (n) => {
+      var _a;
+      const f = n.fills;
+      if (!Array.isArray(f)) return null;
+      return (_a = f.find((p2) => p2.type === "SOLID" && p2.visible !== false)) != null ? _a : null;
+    };
+    let surface = cell;
+    let p = solid(cell);
+    if (!p) {
+      surface = cellBackgroundOf(cell);
+      p = surface ? solid(surface) : null;
+    }
+    if (!p || !surface || !p.color) return null;
+    const nodeOp = surface.opacity;
+    const op = (typeof p.opacity === "number" ? p.opacity : 1) * (typeof nodeOp === "number" ? nodeOp : 1);
+    const r2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    return [p.color.r, p.color.g, p.color.b, op].map(r2).join(",");
+  }
+  function oneCellColorDiffers(cells) {
+    var _a;
+    if (cells.length < 3) return false;
+    const keys = cells.map(surfaceKey);
+    if (keys.some((k) => k === null)) return false;
+    const count = /* @__PURE__ */ new Map();
+    for (const k of keys) count.set(k, ((_a = count.get(k)) != null ? _a : 0) + 1);
+    if (count.size !== 2) return false;
+    return [...count.values()].includes(1);
+  }
+  function isBgButtonLike(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    if (!d || d.h > 64) return false;
+    const bg = isRoundCellBackground(node);
+    if (!bg) return false;
+    const rest = node.children.filter((k) => isVisible(k) && k !== bg);
+    const texts = rest.filter((k) => k.type === "TEXT");
     if (texts.length !== 1 || !shortOneLine(texts[0])) return false;
-    return shown.every((k) => k === texts[0] || isIconish(k) || isUnderlineStrip(k));
+    return rest.every((k) => k === texts[0] || isIconish(k));
+  }
+  function isIconButtonShape(node) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    if (!d || d.w < 16 || d.h < 16 || d.w > 48 || d.h > 48) return false;
+    if (Math.max(d.w, d.h) / Math.min(d.w, d.h) > 1.25) return false;
+    const bg = isRoundCellBackground(node);
+    if (!bg) return false;
+    const rest = node.children.filter((k) => isVisible(k) && k !== bg);
+    return rest.length === 1 && isIconish(rest[0]);
   }
   function inNavContext(ctxScope, hinted) {
     return ctxScope === "header" || ctxScope === "nav" || hinted === "nav" || hinted === "breadcrumb";
@@ -8896,15 +9011,17 @@
   function isTabsLike(node, ctxScope, hinted) {
     var _a, _b;
     if (node.type !== "FRAME" && node.type !== "GROUP") return false;
-    if (inNavContext(ctxScope, hinted)) return false;
+    if (hinted !== "tabs" && inNavContext(ctxScope, hinted)) return false;
     const d = dims2(node);
-    if (!d || d.h > 64) return false;
+    if (!d || d.h > 96) return false;
+    if (isFlatTabsLike(node)) return true;
+    const tall = d.h > 64;
     const shown = node.children.filter(isVisible);
     const strips = shown.filter(isUnderlineStrip);
     const cells = shown.filter((k) => !isUnderlineStrip(k));
     if (cells.length < 2 || cells.length > 8 || !cells.every(isTabCell)) return false;
-    const cellText = (c) => "children" in c ? c.children.find((k) => k.type === "TEXT" && isVisible(k)) : void 0;
-    if (cells.every((c) => isDigitsText(cellText(c)))) return false;
+    const cellTexts = cells.map((c) => "children" in c ? c.children.find((k) => k.type === "TEXT" && isVisible(k)) : void 0).filter((t2) => !!t2);
+    if (cellTexts.length > 0 && cellTexts.every(isDigitsText)) return false;
     if (!sideBySide(node, cells)) return false;
     const hs = [];
     for (const c of cells) {
@@ -8913,7 +9030,9 @@
       hs.push(cd.h);
     }
     if (!ratioWithin(hs, 1.25)) return false;
-    if (cells.every(isButtonLike)) return false;
+    if (cells.every((c) => isButtonLike(c) || isBgButtonLike(c) || isIconButtonShape(c))) return false;
+    if (oneCellColorDiffers(cells)) return true;
+    if (tall) return false;
     const marked = cells.filter((c) => "children" in c && c.children.some((k) => isVisible(k) && isHorizontalStrip(k)));
     if (marked.length === 1) return true;
     if (marked.length === 0) {
@@ -8936,13 +9055,36 @@
   }
   var isButtonInstance = (k) => k.type === "INSTANCE" && nameHintRole(k.name) === "button";
   function isButtonGroupLike(node, role, ctxScope, hinted) {
-    if (node.type !== "FRAME" || layoutOf(node) === null) return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
     if (role === "actions" || role === "tabs" || role === "tab") return false;
     if (inNavContext(ctxScope, hinted)) return false;
     const shown = node.children.filter(isVisible);
     if (shown.length < 2 || shown.length > 4) return false;
-    if (!shown.every((k) => isButtonLike(k) || isTextButtonLike(k) || isButtonInstance(k))) return false;
-    return shown.some((k) => isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k) || isButtonInstance(k));
+    const auto = node.type === "FRAME" && layoutOf(node) !== null;
+    if (!auto && !evenRowOrColumn(node, shown)) return false;
+    if (!shown.every(isGroupButton)) return false;
+    return shown.some(
+      (k) => isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k)
+    );
+  }
+  function isGroupButton(k) {
+    return isButtonLike(k) || isTextButtonLike(k) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k);
+  }
+  function evenRowOrColumn(node, items) {
+    const boxes = items.map((k) => ({ x: xOf(k), y: yOf(k), d: dims2(k) }));
+    if (boxes.some((b) => !b.d)) return false;
+    const evenGaps = (gaps) => gaps.every((g) => g >= 0 && g <= 16) && Math.max(...gaps) - Math.min(...gaps) <= 2;
+    if (sideBySide(node, items)) {
+      const s2 = [...boxes].sort((a, b) => a.x - b.x);
+      return evenGaps(s2.slice(1).map((b, i) => b.x - (s2[i].x + s2[i].d.w)));
+    }
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        if (Math.max(a.x, b.x) >= Math.min(a.x + a.d.w, b.x + b.d.w)) return false;
+      }
+    const s = [...boxes].sort((a, b) => a.y - b.y);
+    return evenGaps(s.slice(1).map((b, i) => b.y - (s[i].y + s[i].d.h)));
   }
 
   // src/lib/darkRules.ts
