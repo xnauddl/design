@@ -4850,9 +4850,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 대략 시안(Metronic 실구조 이름 표) 확인 — 사용자 고름 TB-D10′: 혼자 있는 아이콘 버튼 모양은 이름 힌트 button이거나 묶음 안일 때만 `Button`(아이콘 타일 72 · 소셜 아이콘은 `Icon` 그대로)
 - [x] 명세: §0 줄 · LR-D11 1번(TB-D8 · 높이 96) · 2번(칸 배경 · 아이콘 칸) · 6번 글자만 탭 · 7번 ⓓ · LR-D12 ⓒ ⓓ · LR-D13 보강 ①–④ · 판정 순서 ②′ · 한계 · label(글자 자신의 `dsRole`) · text-style-krds §3.2-1
 - [x] 명세 검토(코드 대조) 중대 0 — 3회차 중대 0 · 사소 1 반영 · 2회차 중대 1(배경 버튼 VECTOR 제외 — 둥근 칸 배경 한 정의) · 사소 8 반영 · 1회차 중대 10 · 사소 6(반영: 힌트 예시 · 아이콘 프레임 묶음 자식 · 버튼 칸 탭 제외 · 숫자 칸 · 칩 · 힌트 범위 · 둥근 배경 한 정의 · 글자 3–8 · 레이어 불투명도 · 남은 `tab` 기록)
-- [ ] 정밀 시안 확인
-- [ ] `src/lib/rename.ts` — `isCellBackground` · `isTabCell` 넓힘 · `isFlatTabsLike` · `isTabsLike` ⓓ · 힌트 tabs 맥락 · 글자 · 배경 자식 · `isBgButtonLike` · `isIconButtonShape` · `isButtonGroupLike` 그룹 틀 · 묶음 안 `Button`(칩 제외) · 이름 힌트 아이콘 버튼 · 아이콘 프레임인 묶음의 자식 처리 · 힌트 구하기
-- [ ] `src/lib/variables.ts` `inUiRole` 글자 자신의 역할
-- [ ] 테스트 — Metronic 실구조 픽스처(글자만 탭 · 헤더 안 이름 Tabs · 메뉴 칸 탭 · 아이콘 칸 탭 · 아이콘 버튼 줄 · 표 열 버튼 제외 · 이름 없는 아이콘 타일 · 칸 2개 제외)
-- [ ] 4검사 · `dist/`
+- [x] 정밀 시안 확인(Metronic A–G 새 이름 표 — 묶음 안 `Button` 번호 없음 · 글자 3–8 · 혼자 있는 `Button Trash`는 `Icon`)
+- [x] `src/lib/rename.ts` — `isCellBackground` · `isTabCell` 넓힘 · `isFlatTabsLike` · `isTabsLike` ⓓ · 힌트 tabs 맥락 · 글자 · 배경 자식 · `isBgButtonLike` · `isIconButtonShape` · `isButtonGroupLike` 그룹 틀 · 묶음 안 `Button`(칩 제외) · 이름 힌트 아이콘 버튼 · 아이콘 프레임인 묶음의 자식 처리 · 힌트 구하기
+- [x] `src/lib/variables.ts` `inUiRole` 글자 자신의 역할
+- [x] 테스트 — Metronic 실구조 픽스처(글자만 탭 · 헤더 안 이름 Tabs · 메뉴 칸 탭 · 아이콘 칸 탭 · 아이콘 버튼 줄 · 표 열 버튼 제외 · 이름 없는 아이콘 타일 · 칸 2개 제외)
+- [x] 4검사 · `dist/`(tsc · npm test 803 통과 · i18n · verify-bind-flow 전부 통과)
 - [ ] 실기 재확인(사용자, 피그마 — 같은 파일 Metronic8 Community Demos: 위젯 Day/Week/Month → Tabs › Tab 1–3 · Background, 메뉴 · 아이콘 탭 → Tab 1–5, 표의 아이콘 버튼 줄 → ButtonGroup › Button)
