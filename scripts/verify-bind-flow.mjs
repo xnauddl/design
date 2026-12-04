@@ -5473,8 +5473,16 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
     await p.click('#btnGoMake');
     await p.waitForTimeout(40);
     // 들어올 때 나간 추출 모두에 답한다 — 만들기 화면 추출(1개 — B.77) · 첫 화면 만들기 카드 추출(상태 6)의 순서는 정해져 있지 않다
+    const nPv0 = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).length;
     for (const ex of (await sent(p, 'EXTRACT')).slice(nEx0)) await recv(p, { type: 'EXTRACT_RESULT', reqId: ex.reqId, warnings: [], selection: 1, tokens });
     await p.waitForTimeout(40);
+    // 미리보기도 나간 것 모두에 답한다(만들기 화면 · 첫 화면 만들기 카드 — 순서가 정해져 있지 않음)
+    for (const pv of (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).slice(nPv0)) {
+      if (!answered32.has(p)) answered32.set(p, new Set());
+      answered32.get(p).add(pv.reqId);
+      await recv(p, { type: 'CREATE_RESULT', reqId: pv.reqId, preview: true, created: pv.tokens.length, updated: 0, summary: '', roles: 0, skippedManual: 0, tokenStates: Object.fromEntries(pv.tokens.map((tk) => [tk.name, { state: 'new' }])), roleRows: [] });
+    }
+    await p.waitForTimeout(30);
     await answerPv32(p);
     if (ts) await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: (await sent(p, 'SCAN_TEXT_STYLES')).at(-1).reqId, warnings: [], existing: [], ...ts });
     await p.waitForTimeout(40);
