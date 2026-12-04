@@ -283,11 +283,16 @@ function isToastLike(node: SceneNode): boolean {
 }
 
 /** Chip(LR-D9 · LR-D17) — 글자 하나뿐인 높이 28 이하 단추. */
-function isSmallTextChip(node: SceneNode): boolean {
+function isSmallTextChip(node: SceneNode, maxH = 28): boolean {
   if (!('children' in node)) return false;
   const kids = node.children.filter(isVisible);
   const d = dims(node);
-  return kids.length === 1 && kids[0].type === 'TEXT' && !!d && d.h <= 28;
+  return kids.length === 1 && kids[0].type === 'TEXT' && !!d && d.h <= maxH;
+}
+
+/** LR-D17로 새로 Chip이 된 높이 25–28 글자 단추 — ButtonGroup(LR-D13)은 B.81대로 버튼으로 본다. */
+function isChip28Only(node: SceneNode): boolean {
+  return isSmallTextChip(node) && !isSmallTextChip(node, 24) && !isChipLike(node);
 }
 
 const SHAPE_ICON_TYPES: ReadonlySet<string> = new Set(['ELLIPSE', 'RECTANGLE', ...VECTOR_TYPES]);
@@ -525,7 +530,7 @@ async function decideLayerRenamer(
   } else if (parentNode && STRUCT_TAB_CELLS.has(parentNode)) {
     if (isUnderlineStrip(node)) role = 'divider';
     else if (node === cellBackgroundOf(parentNode)) role = 'background'; // ⓓ 칸 배경(TB-D9)
-  } else if (parentRole === 'button-group' && role !== 'chip' && isGroupButton(node)) role = 'button'; // LR-D13 ③
+  } else if (parentRole === 'button-group' && (role !== 'chip' || isChip28Only(node)) && isGroupButton(node)) role = 'button'; // LR-D13 ③ — 칩 판정은 B.81 한도 24(LR-D17 받아들임)
   const lrList = preRefine === 'container' && role === 'list'; // LR-D19 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
   let name = lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName);
   const refinedName = name; // ④ 덮어쓰기가 이름을 바꿨는지 보려고(LR-D19 · LR-D20 맥락 통과는 바꾸지 않았을 때만)
@@ -2086,7 +2091,7 @@ function isButtonGroupLike(node: SceneNode, role: string | null, ctxScope: strin
   if (!auto && !evenRowOrColumn(node, shown)) return false; // 보강 ① — 오토레이아웃 아닌 틀만 간격 조건
   if (!shown.every(isGroupButton)) return false;
   return shown.some(
-    (k) => (isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k)) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k),
+    (k) => (isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k, 24)) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k),
   );
 }
 

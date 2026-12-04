@@ -3599,6 +3599,17 @@ test('LR-D13 — ButtonGroup: 가로 · 세로 · 버튼 인스턴스 / 아님: 
   assert.notEqual(r.role('M'), 'button-group');
 });
 
+test('LR-D13 · LR-D17 — 높이 26 채움 글자 단추 줄은 B.81대로 ButtonGroup › Button(혼자면 Chip)', async () => {
+  installFigma();
+  const grp = { type: 'FRAME', id: 'G', name: 'Frame', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 300, height: 26, fills: [], strokes: [], children: [0, 1, 2].map((i) => ({ ...tbBtn('g' + i, i * 90), width: 80, height: 26, cornerRadius: 4 })) };
+  let r = await tbRun(tbWrap(grp));
+  assert.equal(r.after.get('G'), 'ButtonGroup');
+  for (const id of ['g0', 'g1', 'g2']) assert.equal(r.role(id), 'button', id); // 지금(병합 직후) Chip
+  installFigma();
+  r = await tbRun(tbWrap({ ...tbBtn('s', 0), width: 80, height: 26, cornerRadius: 4 }));
+  assert.equal(r.after.get('s'), 'Chip');
+});
+
 test('LR-D4 ①′ — 맨 위로 고른 탭 줄 · 버튼 묶음', async () => {
   installFigma();
   const seg = { type: 'FRAME', id: 'S', name: 'Segmented', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 240, height: 36, cornerRadius: 18, fills: tbFill, strokes: [], children: [

@@ -7853,11 +7853,14 @@
       (k) => k.type === "TEXT" || (k.type === "FRAME" || k.type === "GROUP") && k.children.some(isVisible) && k.children.filter(isVisible).every((c) => c.type === "TEXT")
     );
   }
-  function isSmallTextChip(node) {
+  function isSmallTextChip(node, maxH = 28) {
     if (!("children" in node)) return false;
     const kids = node.children.filter(isVisible);
     const d = dims2(node);
-    return kids.length === 1 && kids[0].type === "TEXT" && !!d && d.h <= 28;
+    return kids.length === 1 && kids[0].type === "TEXT" && !!d && d.h <= maxH;
+  }
+  function isChip28Only(node) {
+    return isSmallTextChip(node) && !isSmallTextChip(node, 24) && !isChipLike(node);
   }
   var SHAPE_ICON_TYPES = /* @__PURE__ */ new Set(["ELLIPSE", "RECTANGLE", ...VECTOR_TYPES]);
   function isShapeIcon(node) {
@@ -8049,7 +8052,7 @@
     } else if (parentNode && STRUCT_TAB_CELLS.has(parentNode)) {
       if (isUnderlineStrip(node)) role = "divider";
       else if (node === cellBackgroundOf(parentNode)) role = "background";
-    } else if (parentRole === "button-group" && role !== "chip" && isGroupButton(node)) role = "button";
+    } else if (parentRole === "button-group" && (role !== "chip" || isChip28Only(node)) && isGroupButton(node)) role = "button";
     const lrList = preRefine === "container" && role === "list";
     let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
     const refinedName = name;
@@ -9194,7 +9197,7 @@
     if (!auto && !evenRowOrColumn(node, shown)) return false;
     if (!shown.every(isGroupButton)) return false;
     return shown.some(
-      (k) => isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k)
+      (k) => isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k, 24) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k)
     );
   }
   function isGroupButton(k) {
