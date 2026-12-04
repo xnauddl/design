@@ -4865,6 +4865,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] ~~실기~~ → 실기 오류(2026-12-04, 섹션 5236:7590): 섹션째 고르면 화면 `Group 1` · `Group 2` · 섹션 `SubPage` · 화면 안 이름 엉뚱함 → 정할 것 묻기 CS-D3 섹션 안 화면도 페이지 이름(번호 없음) · CS-D4 Figma 섹션은 이름 지킴 · 화면 안 이름 품질은 후속 PR(아이콘이 낀 제목 블록도 `Title` — 사용자 고름)
 - [x] 명세: §0 줄 · LR-D14 다시 씀(ⓐ 섹션 이름 지킴 · ⓑ 캔버스 화면 페이지 이름)
 - [x] 명세 검토(코드 대조) 중대 0 — LR-D14 다시 씀 · 3회차 중대 0 · 사소 1(실기 기대값 조건) 반영 · 1회차 중대 2(LR-D4 섹션 · 판정 깊이) · 사소 8 반영 · 2회차 중대 1(Metronic 결과 문구) · 사소 3 반영
-- [ ] 정밀 시안 확인 — 섹션째: 섹션 이름 그대로 · 화면 페이지 이름(`SubPage` · `Documentation`)
-- [ ] `src/lib/rename.ts` — 섹션 이름 지킴 · 캔버스 화면을 맨 위 갈래로 · 판정 깊이 기준(`judgeBase`) · `isCanvasScreen` SECTION 뺌 · `resolveRole` 카드 건너뜀 제거(닿지 않음) · 테스트(섹션째 기대값 고침 · 맨 위 섹션 지킴(페이지 · 섹션 아래) · 안쪽 섹션 + 화면 페이지 이름 · 섹션 이름 구조 낱말 · 깊이 1 화면 이름 구조 낱말 · 번호 없음 · 화면 자식 판정 깊이(Header 자리) · 폭 320 미만은 카드 판정 · legacy 그대로) · 4검사 · `dist/`
+- [x] 정밀 시안 확인 — 섹션째: 섹션 이름 그대로 · 화면 페이지 이름(`SubPage` · `Documentation`)
+- [x] `src/lib/rename.ts` — 섹션 이름 지킴 · 캔버스 화면을 맨 위 갈래로 · 판정 깊이 기준(`judgeBase`) · `isCanvasScreen` SECTION 뺌 · `resolveRole` 카드 건너뜀 제거(닿지 않음) · 테스트(섹션째 기대값 고침 · 맨 위 섹션 지킴(페이지 · 섹션 아래) · 안쪽 섹션 + 화면 페이지 이름 · 섹션 이름 구조 낱말 · 깊이 1 화면 이름 구조 낱말 · 번호 없음 · 화면 자식 판정 깊이(Header 자리) · 폭 320 미만은 카드 판정 · legacy 그대로) · 4검사 · `dist/`(npm test 809 통과 · tsc · i18n · verify-bind-flow 전부 통과)
 - [ ] 실기 재확인(사용자, 피그마 — 같은 파일 Metronic8 Community Demos: 위젯 Day/Week/Month → Tabs › Tab 1–3 · Background, 메뉴 · 아이콘 탭 → Tab 1–5, 표의 아이콘 버튼 줄 → ButtonGroup › Button, 섹션 이름만 원래대로 되돌린 뒤(화면 이름은 지금 그대로 — 원래 이름에 페이지 이름 낱말이 있으면 다른 페이지 이름) 섹션째: 섹션 이름 그대로 · 화면 `SubPage` · `Documentation`)

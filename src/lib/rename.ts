@@ -338,8 +338,11 @@ async function decideLayerRenamer(
   }
   if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
   if (node.locked) return { skip: true, keep: 'locked' };
+  // LR-D14 ⓐ(CS-D4) — Figma 섹션은 맨 위든 안쪽이든 이름을 지키고 받은 맥락을 넘긴다(역할 기록 없음).
+  if (node.type === 'SECTION') return { skip: false, name: node.name, keepName: true, passthrough: true };
 
-  if (pos.depth === 0 && isContainerType(node)) {
+  // 맨 위, 또는 섹션째 고른 캔버스 화면(LR-D14 ⓑ — CS-D3)은 맨 위 갈래(페이지 이름).
+  if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
     const root = layerRenamerRoot(node);
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name)); // LR-D7 — 맨 위도 구조 낱말이면 보이는 이름만 지킴
     const ctx = root.name === 'CardGallery' || root.name === 'CardGrid' || keepWord ? root.name : undefined;
@@ -472,6 +475,8 @@ async function recurse(
   ctxDepth: number,
   rootPrefix: string | null,
   parentNode: SceneNode | null,
+  /** 판정 깊이 기준(LR-D14 ⓑ) — 섹션째 고른 캔버스 화면의 자손은 그 화면을 맨 위로 보고 깊이를 센다. */
+  judgeBase = 0,
 ): Promise<void> {
   const orderedNodes = opts.strategy === 'layer-renamer' ? sortLayerChildren(nodes, parentNode) : nodes;
   const total = orderedNodes.length;
@@ -490,7 +495,7 @@ async function recurse(
     const widthFrac = d != null && parentDims && parentDims.w > 0 ? d.w / parentDims.w : null;
     const heightFrac = d != null && parentDims && parentDims.h > 0 ? d.h / parentDims.h : null;
     return {
-      index: i, total, parentLayout, depth, widthFrac, heightFrac, parentDims,
+      index: i, total, parentLayout, depth: depth - judgeBase, widthFrac, heightFrac, parentDims,
       regionIndex: slotOf.get(i) ?? -1,
       regionTotal: slots,
       isOverlay: i === overlayAt,
@@ -563,12 +568,13 @@ async function recurse(
       // 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리한다(LR-D12 보강 — Layer Renamer만).
       (!isIconFrameNode(node) ||
         (opts.strategy === 'layer-renamer' && (decided.role === 'tabs' || decided.role === 'button-group'))) &&
-      (opts.strategy !== 'layer-renamer' || depth < opts.maxDepth)
+      (opts.strategy !== 'layer-renamer' || depth - judgeBase < opts.maxDepth)
     ) {
       // 자식 역할은 부모에게 "실제로 부여된" 역할에서만 파생한다(구조 재판정 금지) —
       // 그래야 nav처럼 list를 앞지르는 역할이 붙었을 때 자식이 엉뚱하게 item이 되지 않는다.
       const childDims = decided.passthrough ? parentDims : dims(node);
-      await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, decided.role ?? null, childDims, ctxDepthForChildren, prefixForChildren, node);
+      const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase; // 페이지 이름을 받은 깊이 1+ 캔버스 화면
+      await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, decided.role ?? null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
     }
   }
 }
@@ -871,8 +877,7 @@ function resolveRole(
       // 첫/마지막에 놓인 카드·필드가 전부 header/footer로 덮인다.
       // progress는 card보다 먼저 — 알약형 트랙은 라운드+채움이라 card 조건도 만족한다.
       if (isProgressLike(node, kids)) return 'progress';
-      // 캔버스 화면은 카드가 아니다(LR-D14 — Layer Renamer만, pos.canvasScreen).
-      if (!pos.canvasScreen && isCardLike(node, kids)) return parentRole === 'list' ? 'article' : 'card'; // 피드 안 카드형 → article
+      if (isCardLike(node, kids)) return parentRole === 'list' ? 'article' : 'card'; // 피드 안 카드형 → article
       if (isFigureLike(node, kids)) return 'figure'; // HTML 랜드마크: 이미지+캡션
       if (isFieldLike(node, kids)) return 'field';
       if (isListLike(node, kids)) return 'list';
@@ -1003,9 +1008,9 @@ function isContainerType(node: SceneNode): boolean {
   return node.type === 'FRAME' || node.type === 'GROUP' || node.type === 'SECTION';
 }
 
-/** 캔버스 화면(ia-v4 §4.4 LR-D14) — 컨테이너이고 부모가 Figma 페이지 · 섹션이며 폭 320 이상. */
+/** 캔버스 화면(ia-v4 §4.4 LR-D14) — 프레임 · 그룹이고 부모가 Figma 페이지 · 섹션이며 폭 320 이상(섹션은 이름 지킴 — ⓐ). */
 function isCanvasScreen(node: SceneNode): boolean {
-  if (!isContainerType(node)) return false;
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
   const pt = (node.parent as { type?: string } | null | undefined)?.type;
   if (pt !== 'PAGE' && pt !== 'SECTION') return false;
   return (dims(node)?.w ?? 0) >= 320;

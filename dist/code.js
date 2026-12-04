@@ -7901,7 +7901,8 @@
     }
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
     if (node.locked) return { skip: true, keep: "locked" };
-    if (pos.depth === 0 && isContainerType(node)) {
+    if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, passthrough: true };
+    if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
       const root = layerRenamerRoot(node);
       const keepWord2 = LR_KEEP_WORDS.has(kebab(node.name));
       const ctx = root.name === "CardGallery" || root.name === "CardGrid" || keepWord2 ? root.name : void 0;
@@ -7991,7 +7992,7 @@
     });
     return result;
   }
-  async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode) {
+  async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode, judgeBase = 0) {
     var _a, _b, _c;
     const orderedNodes = opts.strategy === "layer-renamer" ? sortLayerChildren(nodes, parentNode) : nodes;
     const total = orderedNodes.length;
@@ -8010,7 +8011,7 @@
         index: i,
         total,
         parentLayout,
-        depth,
+        depth: depth - judgeBase,
         widthFrac,
         heightFrac,
         parentDims,
@@ -8061,9 +8062,10 @@
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리한다(LR-D12 보강 — Layer Renamer만).
-      (!isIconFrameNode(node) || opts.strategy === "layer-renamer" && (decided.role === "tabs" || decided.role === "button-group")) && (opts.strategy !== "layer-renamer" || depth < opts.maxDepth)) {
+      (!isIconFrameNode(node) || opts.strategy === "layer-renamer" && (decided.role === "tabs" || decided.role === "button-group")) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
-        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_c = decided.role) != null ? _c : null, childDims, ctxDepthForChildren, prefixForChildren, node);
+        const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
+        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_c = decided.role) != null ? _c : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
       }
     }
   }
@@ -8254,7 +8256,7 @@
           return "container";
         }
         if (isProgressLike(node, kids)) return "progress";
-        if (!pos.canvasScreen && isCardLike(node, kids)) return parentRole === "list" ? "article" : "card";
+        if (isCardLike(node, kids)) return parentRole === "list" ? "article" : "card";
         if (isFigureLike(node, kids)) return "figure";
         if (isFieldLike(node, kids)) return "field";
         if (isListLike(node, kids)) return "list";
@@ -8361,7 +8363,7 @@
   }
   function isCanvasScreen(node) {
     var _a, _b, _c;
-    if (!isContainerType(node)) return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
     const pt = (_a = node.parent) == null ? void 0 : _a.type;
     if (pt !== "PAGE" && pt !== "SECTION") return false;
     return ((_c = (_b = dims2(node)) == null ? void 0 : _b.w) != null ? _c : 0) >= 320;

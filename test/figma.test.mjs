@@ -3654,17 +3654,74 @@ test('LR-D14 — 섹션 안 화면 하나 · 여럿을 맨 위로: 모서리와 
   assert.equal(r.after.get('B'), 'SubPage'); // 맨 위는 번호 없음 — 지금 Section
 });
 
-test('LR-D14 — 섹션째: Card였던 화면이 옆 화면과 같은 Group(번호), 섹션은 SubPage 그대로 · 이름 Card여도', async () => {
+test('LR-D14 — 섹션째: 섹션 이름 그대로(CS-D4) · 화면은 페이지 이름 번호 없음(CS-D3) · 이름 Card여도', async () => {
   for (const [nm, pd] of [['Frame 1', false], ['Card', true]]) {
     installFigma();
     const c = csCanvas(nm, pd);
     const r = await csRun([c.sec]);
-    assert.equal(r.after.get('SEC'), 'SubPage', nm);
-    assert.equal(r.after.get('B'), 'Group 1', nm);
-    assert.equal(r.after.get('A'), 'Group 2', nm); // 지금 Card
+    assert.equal(r.after.get('SEC'), undefined, nm); // 지금 SubPage
+    assert.equal(r.role('SEC'), undefined, nm);
+    assert.equal(r.after.get('B'), 'SubPage', nm); // 지금 Group 1
+    assert.equal(r.after.get('A'), 'SubPage', nm); // 지금 Card · Group 2 — 번호 없음
     assert.notEqual(r.role('A'), 'card', nm);
     assert.equal(r.role('Ak'), 'card', nm); // 화면 안 카드는 그대로
   }
+});
+
+test('LR-D14 — 자식 Sidebar면 Documentation · 섹션 안 섹션도 이름 지킴 · 구조 낱말 이름', async () => {
+  installFigma();
+  let c = csCanvas();
+  c.b.children.push({ type: 'GROUP', id: 'Bsb', name: 'Sidebar', x: 0, y: 0, width: 100, height: 1500, parent: c.b, children: [{ type: 'RECTANGLE', id: 'Bsbr', name: 'Rectangle', x: 0, y: 0, width: 100, height: 1500, fills: [{ type: 'SOLID', visible: true }], parent: null }] });
+  let r = await csRun([c.sec]);
+  assert.equal(r.after.get('B'), 'Documentation');
+  assert.equal(r.after.get('A'), 'SubPage');
+  // 섹션 안 섹션
+  installFigma();
+  c = csCanvas();
+  const outer = { type: 'SECTION', id: 'OUT', name: 'Section', x: 0, y: 0, width: 4000, height: 2000, fills: [], children: [c.sec], parent: c.sec.parent };
+  c.sec.parent = outer;
+  r = await csRun([outer]);
+  assert.equal(r.after.get('OUT'), undefined); // 구조 낱말 Section이어도 이름 그대로
+  assert.equal(r.after.get('SEC'), undefined);
+  assert.equal(r.after.get('A'), 'SubPage');
+  // 깊이 1 화면 이름이 구조 낱말이면 보이는 이름만 지킴(LR-D7)
+  installFigma();
+  c = csCanvas('Content');
+  r = await csRun([c.sec]);
+  assert.equal(r.after.get('A'), undefined);
+  assert.notEqual(r.role('A'), 'card');
+});
+
+test('LR-D14 — 섹션째 고른 화면 안도 맨 위로 고른 화면과 같은 판정 깊이(header 자리)', async () => {
+  const mk = () => {
+    const page = { type: 'PAGE', id: 'PG', name: 'Demos', children: [] };
+    const sec = { type: 'SECTION', id: 'SEC', name: 'Build', x: 0, y: 0, width: 1600, height: 1100, fills: [], children: [] };
+    const header = { type: 'FRAME', id: 'H', name: 'Frame', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 1440, height: 64, fills: [], strokes: [], children: [] };
+    const body = { type: 'FRAME', id: 'BD', name: 'Frame', layoutMode: 'VERTICAL', x: 0, y: 64, width: 1440, height: 836, fills: [], strokes: [], children: [] };
+    const foot = { type: 'FRAME', id: 'F', name: 'Frame', layoutMode: 'VERTICAL', x: 0, y: 900, width: 1440, height: 100, fills: [], strokes: [], children: [] };
+    const scr = { type: 'FRAME', id: 'SCR', name: 'Frame 3', layoutMode: 'VERTICAL', x: 80, y: 80, width: 1440, height: 1000, fills: [], strokes: [], children: [header, body, foot] };
+    for (const k of scr.children) k.parent = scr;
+    scr.parent = sec; sec.children = [scr]; sec.parent = page; page.children = [sec];
+    return { sec, scr };
+  };
+  installFigma();
+  let m = mk();
+  const alone = await csRun([m.scr]);
+  installFigma();
+  m = mk();
+  const viaSec = await csRun([m.sec]);
+  assert.equal(alone.role('H'), 'header');
+  assert.equal(viaSec.role('H'), 'header'); // 판정 깊이를 화면부터 셈(judgeBase)
+  assert.equal(viaSec.after.get('H'), alone.after.get('H'));
+  assert.equal(viaSec.after.get('SCR'), 'SubPage');
+});
+
+test('LR-D14 — 섹션 안 폭 320 미만 프레임은 캔버스 화면 아님(카드 판정 그대로)', async () => {
+  installFigma();
+  const c = csCanvas();
+  Object.assign(c.a, { width: 300, height: 400 });
+  const r = await csRun([c.sec]);
+  assert.equal(r.role('A'), 'card');
 });
 
 test('LR-D14 — legacy 전략은 그대로(섹션 안 화면 카드 판정)', async () => {
