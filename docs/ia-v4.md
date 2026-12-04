@@ -4814,5 +4814,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/ui.ts` `onBindLinkingChanged` — `renderBindChrome` 대신 `renderBindTree`(끝에서 `renderBindChrome`을 부름)
 - [x] `scripts/verify-bind-flow.mjs` — 연결 중 「모두 켜기」 줄 · 트리 · N 안내 줄 숨김(스위치를 누르지 않아도) · 포커스 ← · 실패 뒤 다시 보임(끈 줄 그대로)
 - [x] 4검사 · `dist/`(`showError` · `lastLinkItems` 줄 번호도 고침)
-- [ ] 실기 확인(사용자) — [{o}곳 연결]을 누르면 진행 띠만 남고 목록이 곧바로 사라짐 · 연결이 끝나면 첫 화면
+- [x] 실기 확인(사용자, 2026-12-04) — [{o}곳 연결]을 누르면 진행 띠만 남고 목록이 곧바로 사라짐 · 연결이 끝나면 첫 화면
 
