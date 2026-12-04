@@ -3074,7 +3074,8 @@ test('Layer Renamer rules — full-page roots and regions use canonical names in
     width: 1200,
     height: 1200,
     layoutMode: 'VERTICAL',
-    children: [footer, content, header],
+    // 오토레이아웃은 레이어 순서가 곧 화면 순서(LR-D3) — 실물처럼 y와 순서를 맞춘다.
+    children: [header, content, footer],
     parent: { type: 'PAGE' },
   };
 
@@ -3146,7 +3147,7 @@ test('Layer Renamer rules — card numbering follows visual order', async () => 
     type: 'FRAME',
     id: 'grid',
     name: 'card-grid',
-    layoutMode: 'VERTICAL',
+    // 자유 배치 — 위치로 순서를 정한다(LR-D3. 오토레이아웃이면 레이어 순서 그대로).
     width: 600,
     height: 400,
     children: [lower, upper],
@@ -3157,6 +3158,96 @@ test('Layer Renamer rules — card numbering follows visual order', async () => 
   assert.equal(after.get('grid'), 'CardGrid');
   assert.equal(after.get('upper'), 'Card 1');
   assert.equal(after.get('lower'), 'Card 2');
+});
+
+/* ---------- Layer Renamer — 번호 갈래 · 시각 순서 · 맨 위 역할 (IA v4 §4.4 LR-D2–LR-D4 · B.78) ---------- */
+
+const lrCard = (id, y, x = 0) => ({
+  type: 'FRAME', id, name: 'Frame', x, y, width: 300, height: 120, cornerRadius: 12,
+  fills: [{ type: 'SOLID', visible: true }],
+  effects: [{ type: 'DROP_SHADOW', visible: true }],
+  children: [
+    { type: 'TEXT', id: `${id}-a`, name: 'Text', characters: 'Title', x: 16, y: 16, width: 60, height: 16 },
+    { type: 'TEXT', id: `${id}-b`, name: 'Text', characters: 'Body', x: 16, y: 40, width: 60, height: 16 },
+  ],
+});
+const lrRule = (id, y) => ({ type: 'RECTANGLE', id, name: 'Rectangle', x: 0, y, width: 300, height: 1, fills: [{ type: 'SOLID', visible: true }] });
+const lrAfter = async (root) => {
+  const { changes, nodes } = await renameSelectionCore([root], { apply: false, maxDepth: 8 });
+  return { after: new Map(changes.map((c) => [c.id, c.after])), nodes };
+};
+
+test('LR-D3 — 번호는 같은 갈래끼리: 구분선 사이 카드도 Card 1 · 2 · 3', async () => {
+  installFigma();
+  const list = {
+    type: 'FRAME', id: 'list', name: 'Frame', x: 0, y: 0, width: 300, height: 400, layoutMode: 'VERTICAL',
+    children: [lrCard('c1', 0), lrRule('d1', 121), lrCard('c2', 122), lrRule('d2', 243), lrCard('c3', 244)],
+  };
+  const root = { type: 'FRAME', id: 'root', name: 'Frame', x: 0, y: 0, width: 400, height: 500, layoutMode: 'VERTICAL', children: [list] };
+  const { after } = await lrAfter(root);
+  assert.deepEqual(['c1', 'c2', 'c3'].map((id) => after.get(id)), ['Card 1', 'Card 2', 'Card 3']);
+  assert.equal(after.get('d1'), 'Divider');
+});
+
+test('LR-D3 — 오토레이아웃 가로 줄은 레이어 순서(키가 달라 y가 달라도 섞이지 않음)', async () => {
+  installFigma();
+  const row = {
+    type: 'FRAME', id: 'row', name: 'Frame', x: 0, y: 0, width: 528, height: 20, layoutMode: 'HORIZONTAL',
+    children: [
+      { type: 'TEXT', id: 't', name: 'Text', characters: '5곳', x: 0, y: 2, width: 19, height: 16 },
+      { type: 'FRAME', id: 'spacer', name: 'spacer', x: 153, y: 9.5, width: 331, height: 1, children: [] },
+      { type: 'FRAME', id: 'tail', name: 'Frame', x: 492, y: 0, width: 36, height: 20, layoutMode: 'HORIZONTAL', children: [] },
+    ],
+  };
+  const root = { type: 'FRAME', id: 'root', name: 'Frame', x: 0, y: 0, width: 560, height: 100, layoutMode: 'VERTICAL', children: [row] };
+  const { after, nodes } = await lrAfter(root);
+  assert.equal(after.get('spacer'), 'ContentBlock 1');
+  assert.equal(after.get('tail'), 'ContentBlock 2');
+  const order = nodes.filter((n) => n.parentId === 'row').map((n) => n.id);
+  assert.deepEqual(order, ['t', 'spacer', 'tail']); // 트리 줄 순서도 레이어 순서
+});
+
+test('LR-D3 — 자유 배치는 세로 범위로 줄을 묶고 줄 안은 왼쪽부터', async () => {
+  installFigma();
+  // 윗줄: 왼쪽 카드(y 10) · 오른쪽 카드(y 0 — 더 위지만 같은 줄). 아랫줄: 카드 하나(y 200).
+  const grid = {
+    type: 'FRAME', id: 'grid', name: 'Frame', x: 0, y: 0, width: 700, height: 400,
+    children: [lrCard('low', 200, 0), lrCard('right', 0, 340), lrCard('left', 10, 0)],
+  };
+  const { after } = await lrAfter(grid);
+  assert.equal(after.get('left'), 'Card 1');
+  assert.equal(after.get('right'), 'Card 2');
+  assert.equal(after.get('low'), 'Card 3');
+});
+
+test('LR-D4 — 카드 하나를 골라 정리하면 Card · 역할 card (section 아님)', async () => {
+  installFigma();
+  const card = lrCard('solo', 0);
+  card.name = '상품 카드';
+  const { after, nodes } = await lrAfter(card);
+  assert.equal(after.get('solo'), 'Card'); // 사람 이름(한글)도 바꾼다(LR-D2) · 맨 위는 번호 없음
+  assert.equal(nodes.find((n) => n.id === 'solo').role, 'card');
+});
+
+test('LR-D4 — 반복 목록 루트는 Article 그대로(list는 고신뢰 갈래를 타지 않음)', async () => {
+  installFigma();
+  const list = {
+    type: 'FRAME', id: 'feed', name: 'Frame', x: 0, y: 0, width: 300, height: 400, layoutMode: 'VERTICAL',
+    children: [lrCard('a', 0), lrCard('b', 130), lrCard('c', 260)],
+  };
+  const { after } = await lrAfter(list);
+  assert.equal(after.get('feed'), 'Article');
+});
+
+test('LR-D2 — 사람 이름도 바꾸고 적용 때 dsKept를 지운다', async () => {
+  installFigma();
+  const pd = { dsKept: '상품 카드' };
+  const card = { ...lrCard('k', 0), name: '상품 카드', getPluginData: (k) => pd[k] ?? '', setPluginData: (k, v) => { if (v) pd[k] = v; else delete pd[k]; } };
+  const { changes } = await renameSelectionCore([card], { apply: true, maxDepth: 8 });
+  assert.equal(changes.find((c) => c.id === 'k').after, 'Card');
+  assert.equal(card.name, 'Card');
+  assert.equal(pd.dsKept, undefined);
+  assert.equal(pd.dsRole, 'card');
 });
 
 /* ---------- 맨 위 이름은 보이는 이름에 붙이지 않는다 (IA v4 §4.4 · B.22, 2026-11-18) ---------- */

@@ -4762,9 +4762,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.78 이름 짓기 Layer Renamer — 번호 · 시각 순서 · 맨 위 역할 (2026-12-04 사용자 결정 LR-D1–LR-D4 · §4.4 "이름 짓기 — Layer Renamer 어휘". main `46929c0`(PascalCase 전략, PR 없이 main)을 명세에 옮기고 버그 둘을 고침. 번호는 B.77 다음)
 
-- [x] 명세: §4.4 "이름 짓기 — Layer Renamer 어휘" 새로 · S-2b 머리 · §0 S-2b 줄에 "legacy에만" · 트리 보존 줄 문구 · `docs/invariants.md` §6 · README 이름 정리 설명
+- [x] 명세: §4.4 "이름 짓기 — Layer Renamer 어휘" 새로 · S-2b 머리 · §0 S-2b 줄에 "legacy에만" · 트리 보존 줄 문구 · `docs/invariants.md` §6 · README 이름 정리 설명(README는 이미 새 규칙 — 고칠 것 없음)
 - [x] 명세 검토(코드 대조) 중대 0 — 1회차 중대 6 · 사소 7, 2회차 중대 1 · 사소 1(Article 안 CardList 맥락 · SubCommon 안 card · item) 반영
-- [ ] `src/lib/rename.ts` — 번호를 같은 이름 갈래끼리 세기(LR-D3) · 오토레이아웃 자식은 레이어 순서, 자유 배치는 세로 범위 겹침으로 줄 묶기(LR-D3) · 맨 위 선택에 `highConfidenceRole`(LR-D4)
-- [ ] 단위 테스트(Layer Renamer 경로) — 구분선 사이 카드 번호 · 키가 다른 가로 줄 순서 · 자유 배치 두 줄 · 카드 하나 선택 → `Card`/`card` · 목록 루트는 Article 그대로 · 사람 이름(한글) 바뀜 · `dsKept` 지움
+- [x] `src/lib/rename.ts` — 번호를 같은 이름 갈래끼리 세기(LR-D3) · 오토레이아웃 자식은 레이어 순서, 자유 배치는 세로 범위 겹침으로 줄 묶기(LR-D3) · 맨 위 선택에 `highConfidenceRole`(LR-D4)
+- [x] 단위 테스트(Layer Renamer 경로 — 새 6개. 기존 2개는 실물에 없는 모습(오토레이아웃인데 y와 레이어 순서가 다름)이라 하나는 순서를 y에 맞추고 하나는 자유 배치로 바꿈 — 지우거나 건너뛴 것 없음) — 구분선 사이 카드 번호 · 키가 다른 가로 줄 순서 · 자유 배치 두 줄 · 카드 하나 선택 → `Card`/`card` · 목록 루트는 Article 그대로 · 사람 이름(한글) 바뀜 · `dsKept` 지움
 - [ ] 4검사 · `dist/`
 - [ ] 실기 확인
