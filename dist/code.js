@@ -7802,9 +7802,6 @@
     return lm === "HORIZONTAL" ? "Row" : lm === "VERTICAL" ? "Stack" : "Group";
   }
   var LR_PASS_BASES = /* @__PURE__ */ new Set(["Row", "Stack", "Group", "Spacer", "Shape"]);
-  function keepWordOf(node) {
-    return LR_KEEP_WORDS.has(kebab(node.name));
-  }
   var LR_KEEP_WORDS = /* @__PURE__ */ new Set([
     "head",
     "header",
@@ -8023,6 +8020,7 @@
     if (parentRole === "profile" && isAvatarLike(node)) role = "avatar";
     const lrList = preRefine === "container" && role === "list";
     let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
+    const refinedName = name;
     const originalName = node.name.toLowerCase();
     if (lrList) {
     } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
@@ -8042,7 +8040,7 @@
       name = "SubInfo";
     }
     const judged = name.endsWith(" #") ? name.slice(0, -2) : name;
-    const lrPass = ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && !keepWordOf(node);
+    const lrPass = ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && name === refinedName && judged !== "Controls";
     const passthrough = LR_PASS_BASES.has(judged) || lrPass;
     const articleCardList = judged === "CardList" && ancestorName === "Article";
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
@@ -8051,7 +8049,7 @@
       skip: false,
       name: keepWord ? node.name : name,
       role
-    }, lrList ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
+    }, lrList && name === "List" ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
   }
   function sortLayerChildren(nodes, parent) {
     const lm = parent ? parent.layoutMode : void 0;

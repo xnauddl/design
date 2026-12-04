@@ -253,10 +253,6 @@ function lrShapeName(node: SceneNode): string {
 /** passthrough 이름(LR-D5) — 맥락을 자식에게 그대로 넘긴다. */
 const LR_PASS_BASES = new Set(['Row', 'Stack', 'Group', 'Spacer', 'Shape']);
 
-function keepWordOf(node: SceneNode): boolean {
-  return LR_KEEP_WORDS.has(kebab(node.name));
-}
-
 /** 구조 낱말 — 이름 전체가 이 낱말 하나면 보이는 이름을 지킨다(ia-v4 §4.4 LR-D7). */
 const LR_KEEP_WORDS = new Set([
   'head', 'header', 'body', 'content', 'main', 'foot', 'footer', 'cols', 'columns', 'row', 'rows', 'list', 'grid',
@@ -416,7 +412,7 @@ function isLrListParent(node: SceneNode): boolean {
   return items.size >= 3 && node.children.filter((c) => !items.has(c) && isVisible(c)).length <= 1;
 }
 
-/** 역할 다듬기(LR-D8–LR-D16) — Icon → Toast → Chip → Badge → Title → Profile → Item · List → Dot/Swatch. legacy 판정은 건드리지 않는다. */
+/** 역할 다듬기(LR-D8–LR-D16) — Icon → Toast → Chip → Badge → Title → Profile → Item → List → Dot/Swatch(Avatar는 부모 역할이 필요해 decideLayerRenamer에서). legacy 판정은 건드리지 않는다. */
 function refineLayerRole(node: SceneNode, role: string, siblings?: readonly SceneNode[]): string {
   if (isLrIconFrame(node)) return 'icon';
   if (isToastLike(node)) return 'toast';
@@ -491,6 +487,7 @@ async function decideLayerRenamer(
   if (parentRole === 'profile' && isAvatarLike(node)) role = 'avatar'; // LR-D16 — Profile 안의 아바타(부모 역할 기준)
   const lrList = preRefine === 'container' && role === 'list'; // LR-D15 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
   let name = lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName);
+  const refinedName = name; // ④ 덮어쓰기가 이름을 바꿨는지 보려고(LR-D15 · LR-D16 맥락 통과는 바꾸지 않았을 때만)
   const originalName = node.name.toLowerCase();
   if (lrList) {
     // 다시 정리해도 List(이름 낱말 list → CardList 덮어쓰기 제외)
@@ -521,7 +518,7 @@ async function decideLayerRenamer(
   // 번호(' #')는 형제를 모두 판정한 뒤 numberLayerSiblings가 붙인다(LR-D6).
   const judged = name.endsWith(' #') ? name.slice(0, -2) : name;
   // LR-D15 · LR-D16 — 구조 폴백에서 Item · List · Profile이 된 노드는 지금(Group · Row · Stack)처럼 맥락을 통과시킨다.
-  const lrPass = ['container', 'stack-x', 'stack-y'].includes(preRefine) && ['item', 'list', 'profile'].includes(role) && !keepWordOf(node);
+  const lrPass = ['container', 'stack-x', 'stack-y'].includes(preRefine) && ['item', 'list', 'profile'].includes(role) && name === refinedName && judged !== 'Controls';
   const passthrough = LR_PASS_BASES.has(judged) || lrPass;
   const articleCardList = judged === 'CardList' && ancestorName === 'Article';
   // 구조 낱말 이름은 보이는 이름만 지킨다 — 판정 · 역할 · 맥락은 바꾸는 노드와 같다(LR-D7).
@@ -531,7 +528,7 @@ async function decideLayerRenamer(
     skip: false,
     name: keepWord ? node.name : name,
     role,
-    ...(lrList ? { childParentRole: 'container' } : {}),
+    ...(lrList && name === 'List' ? { childParentRole: 'container' } : {}),
     ...(keepWord ? { keepName: true } : {}),
     ...(ctxName ? { ctxName } : {}),
     ...(passthrough ? { passthrough: true } : {}),
