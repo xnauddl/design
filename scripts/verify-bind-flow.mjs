@@ -2605,6 +2605,47 @@ async function saveAndGet(p) {
   await p.close();
 }
 
+/* ---------- B.80 연결 중 숨김(ia-v4 §4.2 상태표 "연결 중" · "연결 실패" — LH-D1) ---------- */
+{
+  const p = await open(560, 'select');
+  await openSel(p);
+  const nr = { name: 'color/text/inverse', globalId: 'g0', scopes: ['TEXT_FILL'] };
+  const newCand = (id) => ({ nodeId: id, field: 'fills', index: 0, currentValue: '#ffffff', variableId: 'new:color/text/inverse', variableName: 'color/text/inverse', tier: 2, variableValue: '#ffffff', newRole: nr, newRoleGlobalName: 'color/gray/0' });
+  const keep = { nodeId: 'n1', field: 'paddingLeft', currentValue: '8', variableId: 'vA', variableName: 'spacing/8', tier: 2 };
+  await found(p, { candidates: [newCand('n1'), newCand('n2'), keep], bound: 3 });
+  await p.click('[data-k="todo-link"]');
+  // 끈 줄 하나 · 접은 머리 하나 — 실패 뒤에도 그대로인지 본다
+  await p.click('#bindTree .tr-row:has(.bv-new) .bv-switch');
+  const heads = await p.$$eval('#bindTree .tr-head', (e) => e.map((h) => h.dataset.tkey));
+  const lastHead = heads.at(-1);
+  await p.click(`#bindTree .tr-head[data-tkey="${lastHead}"] .tr-car`);
+  const before = { list: await bindList(p), foot: await p.textContent('#btnApplyConfirm') };
+  const focusedId = () => p.evaluate(() => document.activeElement?.id ?? '');
+  const shown = (sel) => p.$eval(sel, (e) => !e.hidden && e.closest('[hidden]') == null && e.getClientRects().length > 0);
+  const parts = async () => ({ all: await shown('#bindAllRow'), note: await shown('#bindNewNote'), rows: (await p.$$('#bindTree .tr')).length, foot: await shown('#bindFoot') });
+  const b0 = await parts();
+  check('B.80 연결 전 — 「모두 켜기」 줄 · N 안내 줄 · 트리 · 아래 고정 버튼 보임', b0.all && b0.note && b0.rows > 0 && b0.foot, JSON.stringify(b0));
+  await p.focus('#btnApplyConfirm');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(40);
+  check('B.80 연결 요청을 보냄', (await sent(p, 'APPLY_SELECTED')).length === 1);
+  const b1 = await parts();
+  check('B.80 연결 중 — 스위치를 누르지 않아도 「모두 켜기」 줄 · N 안내 줄 · 트리 · 아래 고정 버튼 숨김 · 진행 띠 "연결 중…"', !b1.all && !b1.note && b1.rows === 0 && !b1.foot && (await shown('#applyProgress')) && (await p.textContent('#applyProgress')).includes('연결 중'), JSON.stringify(b1));
+  check('B.80 연결 중 — 포커스는 머리의 ←(btnSubBack)', (await focusedId()) === 'btnSubBack', await focusedId());
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b80-linking.png` : '/dev/null' }).catch(() => {});
+  await recv(p, { type: 'ERROR', message: '연결 실패', op: 'APPLY_SELECTED' });
+  await p.waitForTimeout(40);
+  const b2 = await parts();
+  const after = { list: await bindList(p), foot: await p.textContent('#btnApplyConfirm') };
+  check('B.80 연결 실패 뒤 — 「모두 켜기」 줄 · N 안내 줄 · 트리 · 아래 고정 버튼 다시 보임 · 오류 상자 [다시 시도]', b2.all && b2.note && b2.rows === b0.rows && b2.foot && (await shown('#applyStatus .retry-btn')), JSON.stringify(b2));
+  check('B.80 연결 실패 뒤 — 끈 줄 · 접힘 · [{o}곳 연결] 그대로(연결 전과 같음)', JSON.stringify(after) === JSON.stringify(before), JSON.stringify({ before, after }));
+  check('B.80 연결 실패 뒤 — 포커스는 ←에 그대로', (await focusedId()) === 'btnSubBack', await focusedId());
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b80-failed.png` : '/dev/null' }).catch(() => {});
+  const bad = await nestedCards(p);
+  check('B.80 카드 안 카드 0 — 연결 실패 뒤 연결 화면', bad.length === 0, bad.join(' · '));
+  await p.close();
+}
+
 /* ---------- 14 할 일 버튼 둘 — 컴포넌트 기능 없음(ia-v4 §0 "컴포넌트 삭제 S-1b" · §4.1 · B.38) ---------- */
 {
   // v4 §4.1 할 일 — [변수 만들기] · [이름 정리] 둘(선택이 없으면 잠금)
