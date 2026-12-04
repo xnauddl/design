@@ -33,8 +33,10 @@ export const EMITTED_ROLES = [
   'media', // 사진(+ 작은 아이콘)만 담은 상자
   // 이름 힌트로만 붙는 역할(ia-v4 §4.4 "이름 힌트" · B.28) — 구조 판정은 없다
   'breadcrumb',
+  // 이름 힌트 + Layer Renamer 구조 판정(ia-v4 §4.4 LR-D11 · LR-D12 · B.81)
   'tabs',
   'tab',
+  'button-group', // 버튼 묶음 — Layer Renamer 구조 판정만(LR-D13)
   // 컴포넌트
   'button',
   'chip',
