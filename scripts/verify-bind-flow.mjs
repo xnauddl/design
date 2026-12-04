@@ -2571,6 +2571,34 @@ async function saveAndGet(p) {
   check('16 이미 있는 역할 줄은 "N" 없음', chips.find((x) => x.name === 'spacing/8')?.badge === undefined);
   const badgeStyle = await p.$eval('#bindTree .bv-new', (e) => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.color, cs.borderTopWidth, cs.fontWeight]; });
   check('16 "N" 배지 — 채운 바탕 color-primary(#0C8CE9 — DK-D10) · 흰 글자 · 테두리 없음 · 700(DS-2 Badge text-caption)', JSON.stringify(badgeStyle) === JSON.stringify(['rgb(12, 140, 233)', 'rgb(255, 255, 255)', '0px', '700']), JSON.stringify(badgeStyle));
+  // N 안내 줄(ia-v4 §4.2 "N 안내 줄" · B.79)
+  const note = () => p.$eval('#bindNewNote', (e) => {
+    const cs = getComputedStyle(e); const b = e.querySelector('.ds-badge'); const r = e.getBoundingClientRect(); const top = document.querySelector('#bindAllRow span').getBoundingClientRect();
+    return { hidden: e.hidden || cs.display === 'none', text: e.lastElementChild.textContent, badge: b.textContent, badgeHidden: b.getAttribute('aria-hidden'), badgeBg: getComputedStyle(b).backgroundColor, prev: e.previousElementSibling?.id, next: e.nextElementSibling?.id, border: [cs.borderTopWidth, cs.borderBottomWidth, cs.borderLeftWidth, cs.borderRightWidth].join(' '), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, size: cs.fontSize, h: Math.round(r.height), left: Math.round(b.getBoundingClientRect().left - top.left), tab: e.querySelectorAll('button, a, [tabindex]').length };
+  });
+  const n1 = await note();
+  check('B.79 N 안내 줄 — N 줄이 있으면 보임 · 문구 · 배지 "N"(aria-hidden · color-primary)', !n1.hidden && n1.text === '있는 Global을 가리키는 새 Semantic을 만들어 연결해요' && n1.badge === 'N' && n1.badgeHidden === 'true' && n1.badgeBg === 'rgb(12, 140, 233)', JSON.stringify(n1));
+  check('B.79 N 안내 줄 — 「모두 켜기」 줄 바로 다음 · 트리 바로 앞 · 배지 왼쪽 끝 = 「켠 곳만 연결해요」 왼쪽 끝', n1.prev === 'bindAllRow' && n1.next === 'bindTree' && n1.left === 0, JSON.stringify(n1));
+  check('B.79 N 안내 줄 — 카드 아님(테두리 0 · 배경 투명 · 둥근 모서리 0) · 11px · 560에서 한 줄(높이 20) · 탭 정지점 없음', n1.border === '0px 0px 0px 0px' && n1.bg === 'rgba(0, 0, 0, 0)' && n1.radius === '0px' && n1.size === '11px' && n1.h === 20 && n1.tab === 0, JSON.stringify(n1));
+  const badNote = await nestedCards(p);
+  check('B.79 카드 안 카드 0 — 연결 화면(N 안내 줄)', badNote.length === 0, badNote.join(' · '));
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b79-on.png` : '/dev/null' }).catch(() => {});
+  await p.click('#bindAllOff');
+  check('B.79 N 안내 줄 — 모두 꺼도 그대로 보임', !(await note()).hidden && (await p.$$('#bindTree .bv-new')).length === 1);
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b79-alloff.png` : '/dev/null' }).catch(() => {});
+  await p.click('#bindAllOn');
+  // N 줄 없는 결과가 오면 숨김 → N 줄이 다시 오면 보임(같은 요청에 답을 다시 흘려 넣는다)
+  {
+    const id = await lastReq(p, 'APPLY');
+    await recv(p, { ...preview(id), candidates: [keep], bound: 1 });
+    await recv(p, tsPrev(id, [], {}));
+    const n2 = await note();
+    check('B.79 N 안내 줄 — N 줄 없는 결과면 숨김(「모두 켜기」 줄은 보임)', n2.hidden && !(await p.$eval('#bindAllRow', (e) => e.hidden)) && (await p.$$('#bindTree .bv-new')).length === 0, JSON.stringify(n2));
+    await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b79-none.png` : '/dev/null' }).catch(() => {});
+    await recv(p, { ...preview(id), candidates: [newCand('n1'), newCand('n2'), keep], bound: 3 });
+    await recv(p, tsPrev(id, [], {}));
+    check('B.79 N 안내 줄 — N 줄이 다시 오면 보임', !(await note()).hidden);
+  }
   await p.click('#btnApplyConfirm');
   const items = (await sent(p, 'APPLY_SELECTED')).at(-1).items;
   check('16 연결 요청 — 새 역할 정보만(바꾸기 · 풀기 없음)', items.some((i) => i.newRole?.name === 'color/text/inverse') && items.every((i) => !('fromVariableId' in i) && !('unbind' in i)), JSON.stringify(items));

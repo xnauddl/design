@@ -1330,6 +1330,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tr-skel { height: 10px; border-radius: var(--radius-small); background: var(--color-surface-secondary); display: inline-block; }
     .tree-top { display: flex; align-items: center; gap: var(--space-1); min-height: 28px; font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-0-5) var(--space-0-5) var(--space-1); }
     .tree-top .grow { flex: 1 1 auto; }
+    /* N 안내 줄(ia-v4 §4.2 B.79) — 테두리 · 배경 없음, 배지는 첫 줄에 */
+    .new-note { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--font-size-sm); line-height: var(--line-height-md); color: var(--color-text-secondary); padding: 0 var(--space-0-5) var(--space-1); }
+    .new-note[hidden] { display: none; }
+    .new-note .ds-badge { flex: none; }
     /* 연결 후 결과 카드 */
     
     
@@ -1620,6 +1624,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
       <div class="bind-empty" id="bindEmpty" hidden></div>
       <div class="tree-top" id="bindAllRow" hidden><span data-i18n="v4.bindTop">켠 곳만 연결해요</span><span class="grow"></span><span><button class="link link-btn ds-btn--link" id="bindAllOn" type="button" data-i18n="bind.allOn">모두 켜기</button> · <button class="link link-btn ds-btn--link" id="bindAllOff" type="button" data-i18n="bind.allOff">모두 끄기</button></span></div>
+      <!-- N 안내 줄(ia-v4 §4.2 "N 안내 줄" · B.79) — N 배지 줄이 있을 때만, 카드 아님 -->
+      <div class="new-note" id="bindNewNote" hidden><span class="ds-badge ds-badge--solid" aria-hidden="true" data-i18n="bind.newRole">N</span><span data-i18n="bind.newNote">있는 Global을 가리키는 새 Semantic을 만들어 연결해요</span></div>
       <div id="bindTree" class="tree" role="treegrid" data-i18n-aria-label="v4.bindListAria" aria-label="연결할 변수"></div>
       <div class="bind-badges" id="bindBadges" hidden>
         <button class="bd bd-skip" id="bindSkipToggle" type="button" aria-expanded="false" aria-controls="bindSkips"></button>
@@ -2536,6 +2542,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "bind.newRole": "N",
     "bind.newRoleAria": "\uC0C8 Semantic",
     "bind.newRoleTip": "{global}\uC744 \uAC00\uB9AC\uCF1C\uC694",
+    "bind.newNote": "\uC788\uB294 Global\uC744 \uAC00\uB9AC\uD0A4\uB294 \uC0C8 Semantic\uC744 \uB9CC\uB4E4\uC5B4 \uC5F0\uACB0\uD574\uC694",
+    // N 안내 줄(ia-v4 §4.2 B.79)
     "bind.linkingOf": "\uC5F0\uACB0 \uC911\u2026 {done} / {total}",
     "bind.waitLink": "\uC5F0\uACB0\uC774 \uB05D\uB098\uBA74 \uB2E4\uC2DC \uD574 \uC8FC\uC138\uC694",
     "bind.waitOp": "{op} \uC791\uC5C5\uC774 \uB05D\uB098\uBA74 \uB2E4\uC2DC \uD574 \uC8FC\uC138\uC694",
@@ -8070,6 +8078,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const rows = bindTsOnly() ? [] : bindRows();
     const showList = bindPreviewed && !bindLinking && (rows.length > 0 || bindTsRows.length > 0);
     $("bindAllRow").hidden = !showList;
+    $("bindNewNote").hidden = !(showList && rows.some((g) => g.newRoleOf != null));
     const items = [];
     if (showList) {
       for (const kind of [...SEL_KINDS, "other"]) {
