@@ -4875,7 +4875,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 검토(코드 대조) 중대 0 — LR-D14 다시 씀 · 3회차 중대 0 · 사소 1(실기 기대값 조건) 반영 · 1회차 중대 2(LR-D4 섹션 · 판정 깊이) · 사소 8 반영 · 2회차 중대 1(Metronic 결과 문구) · 사소 3 반영
 - [x] 정밀 시안 확인 — 섹션째: 섹션 이름 그대로 · 화면 페이지 이름(`SubPage` · `Documentation`)
 - [x] `src/lib/rename.ts` — 섹션 이름 지킴 · 캔버스 화면을 맨 위 갈래로 · 판정 깊이 기준(`judgeBase`) · `isCanvasScreen` SECTION 뺌 · `resolveRole` 카드 건너뜀 제거(닿지 않음) · 테스트(섹션째 기대값 고침 · 맨 위 섹션 지킴(페이지 · 섹션 아래) · 안쪽 섹션 + 화면 페이지 이름 · 섹션 이름 구조 낱말 · 깊이 1 화면 이름 구조 낱말 · 번호 없음 · 화면 자식 판정 깊이(Header 자리) · 폭 320 미만은 카드 판정 · legacy 그대로) · 4검사 · `dist/`(npm test 809 통과 · tsc · i18n · verify-bind-flow 전부 통과)
-- [ ] 실기 재확인(사용자, 피그마 — 같은 파일 Metronic8 Community Demos: 위젯 Day/Week/Month → Tabs › Tab 1–3 · Background, 메뉴 · 아이콘 탭 → Tab 1–5, 표의 아이콘 버튼 줄 → ButtonGroup › Button, 섹션 이름만 원래대로 되돌린 뒤(화면 이름은 지금 그대로 — 원래 이름에 페이지 이름 낱말이 있으면 다른 페이지 이름) 섹션째: 섹션 이름 그대로 · 화면 `SubPage` · `Documentation`)
+- [x] 실기 재확인(사용자, 피그마 — 같은 파일 Metronic8 Community Demos: 위젯 Day/Week/Month → Tabs › Tab 1–3 · Background, 메뉴 · 아이콘 탭 → Tab 1–5, 표의 아이콘 버튼 줄 → ButtonGroup › Button, 섹션 이름만 원래대로 되돌린 뒤(화면 이름은 지금 그대로 — 원래 이름에 페이지 이름 낱말이 있으면 다른 페이지 이름) 섹션째: 섹션 이름 그대로 · 화면 `SubPage` · `Documentation`) — 2026-12-04 사용자 확인(B.82 · B.83과 합친 main에서)
 
 ### B.82 이름 짓기 — 화면 안 블록 어휘 Title · Badge · Chip · Icon (2026-12-04 사용자 결정 LR-D15–LR-D18 · §4.4 "이름 짓기 — Layer Renamer 어휘" "역할 다듬기". B.81 실기(Metronic8 Community `gp53zaRpAYG1sAOxxSTEkI` · Demos · "B.81 빌드" 섹션 5236:7589 · 질문 목록 화면 5236:13895 — 실기 때 알려 준 ID 5236:15472 등은 섹션을 다시 만들어 지금 파일에 없음, 1577씩 밀린 지금 ID로 적음). 번호는 B.80 다음 — B.81(PR #238)과 같은 날 따로 만들어, 병합 때 결정 번호를 LR-D11–LR-D14 → LR-D15–LR-D18로 다시 매김)
 
