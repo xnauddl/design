@@ -988,14 +988,15 @@ async function percentFromNodeBinding(
 }
 
 /** label 분류의 UI 역할(docs/text-style-krds.md §3.2-1). */
-const UI_ROLES: ReadonlySet<string> = new Set(['button', 'chip', 'input', 'field']);
+const UI_ROLES: ReadonlySet<string> = new Set(['button', 'chip', 'input', 'field', 'tab']); // tab — ia-v4 TB-D6
 
 /**
  * 글자 레이어가 UI 역할 안에 있나(docs/text-style-krds.md §3.2-1) — 부모부터 위로 올라가며
  * `dsRoleOwner`가 처음 값을 주는 조상에서 **멈추고**, 그 역할이 button · chip · input · field면 true.
- * 다른 역할이면 false(더 올라가지 않는다). 글자 레이어 자신은 보지 않고, 인스턴스 경계는 넘는다.
+ * 다른 역할이면 false(더 올라가지 않는다). 글자 레이어 자신은 `tab`일 때만 보고(TB-D7), 인스턴스 경계는 넘는다.
  */
 function inUiRole(node: SceneNode, cache: Map<BaseNode, string | undefined>): boolean {
+  if (dsRoleOwner(node) === 'tab') return true; // 글자만 탭의 글자 — 글자 자신의 역할(ia-v4 TB-D7)
   let cur: BaseNode | null = node.parent;
   while (cur && cur.type !== 'PAGE' && cur.type !== 'DOCUMENT') {
     let role: string | undefined;
