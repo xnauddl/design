@@ -3765,10 +3765,11 @@ function renderWaitLocks(): void {
   // 다크 · 텍스트 스타일 화면의 미룬 읽기도 같은 때 1번(§4.11a S-6c1 ①)
   if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts') && !isMini && isPaid) toolRead();
 }
-/** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다. */
+/** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다.
+ *  트리도 다시 그린다 — 연결 중에는 「모두 켜기」 줄 · 트리 · N 안내 줄을 곧바로 숨기고, 실패하면 되살린다(ia-v4 §4.2 상태표 "연결 중" · B.80). 끝에서 renderBindChrome을 부른다. */
 function onBindLinkingChanged(): void {
   renderWaitLocks();
-  renderBindChrome();
+  renderBindTree();
   if (ed) edChrome();
 }
 let opProg: number | null = null;
