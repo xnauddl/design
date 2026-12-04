@@ -6564,6 +6564,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var renameOff = /* @__PURE__ */ new Set();
   var renameCollapsed = /* @__PURE__ */ new Set();
   var renameTreeFresh = true;
+  var renameTreeBase = null;
+  var renameStale = false;
   var renameReq = 0;
   var renameApplyReq = 0;
   var renameFor = null;
@@ -6587,7 +6589,15 @@ button.ds-tag { border: 0; cursor: pointer; }
       renderRenameScreen();
       return;
     }
-    if (opBusy() || wizardRunning) return;
+    if (renameStale) {
+      renameFor = null;
+      renameNodes = [];
+    }
+    if (opBusy() || wizardRunning) {
+      if (renameStale) renderRenameScreen();
+      return;
+    }
+    renameStale = false;
     renameReq = ++bindReqSeq;
     renameUserBase = user ? baseKey() : null;
     renameReading = true;
@@ -6614,7 +6624,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     } else if (renameFor !== baseKey() && !renameReading && bigUnread()) {
       text = t("list.big");
       action = [t("list.read"), () => readRename(true)];
-    } else if (renameReading && renameFor !== baseKey()) text = t("v4.reading");
+    } else if ((renameReading || renameStale) && renameFor !== baseKey()) text = t("v4.reading");
     else if (!renameRows().length) text = t("rename.none");
     empty.hidden = !text;
     if (text) {
@@ -6689,7 +6699,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const btn = $("btnRename");
     btn.textContent = show && renameRows().length ? t("rename.applyN", { k }) : t("rename.applyBtn");
     const rnBig = renameFor !== baseKey() && !renameReading && bigUnread();
-    const rnReading = renameReading && renameFor !== baseKey();
+    const rnReading = (renameReading || renameStale) && renameFor !== baseKey();
     setLock(btn, !show ? "prereq" : !k ? "prereq" : null, !baseline ? t("status.noSelection") : !show ? rnBig ? t("list.big") : rnReading ? t("v4.reading") : t("rename.none") : t("rename.needOn"));
     if (activeTab === "select" && selSub === "rename") renderSubHead();
     if (renameFocusPending && show) {
@@ -6706,7 +6716,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       renameApplyReq = 0;
       renameNodes = [];
       renameFor = null;
-      if (activeTab === "select" && selSub === "rename") showSelSub("home");
+      if (selSub === "rename") showSelSub("home");
       notify(t("rename.doneStatus", { k: msg.changes.length }), "success");
       return;
     }
@@ -6714,9 +6724,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     markReadFull(renameUserBase);
     renameUserBase = null;
     renameReading = false;
-    const sameBase = renameFor === baseKey();
+    const sameBase = renameTreeBase === baseKey();
     renameNodes = msg.nodes;
     renameFor = baseKey();
+    renameTreeBase = baseKey();
     const ids = new Set(renameRows().map((n) => n.id));
     for (const id of Array.from(renameOff)) if (!ids.has(id)) renameOff.delete(id);
     if (!sameBase) renameTreeFresh = true;
@@ -6774,6 +6785,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mkTouched = /* @__PURE__ */ new Set();
   var mkCollapsed = /* @__PURE__ */ new Set();
   var mkTreeFresh = true;
+  var mkScreenStale = false;
   var mkTab = null;
   var mkStates = {};
   var mkRoleRows = [];
@@ -6873,7 +6885,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       renderMakeScreen();
       return;
     }
-    if (opBusy() || wizardRunning) return;
+    if (opBusy() || wizardRunning) {
+      if (mkScreenStale) renderMakeScreen();
+      return;
+    }
+    mkScreenStale = false;
     mkExtractReq = mkNextReq();
     mkUserBase = user ? baseKey() : null;
     mkReqBase.set(mkExtractReq, baseKey());
@@ -7329,7 +7345,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       } else if (!mkRunning && mkFor !== baseKey() && !mkReading && baseline && bigUnread()) {
         emptyText = t("list.big");
         emptyAction = [t("list.read"), () => readMake(true)];
-      } else if (!mkRunning && (mkFor !== baseKey() || mkReading)) skeleton = true;
+      } else if (!mkRunning && (mkFor !== baseKey() || mkReading || mkScreenStale && !bigUnread())) skeleton = true;
       else if (!mkTokens.length && !mkTs.length && !(isPaid && mkTsDecimal.length)) emptyText = t("make.zero");
     }
     empty.hidden = !emptyText;
@@ -8863,6 +8879,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       selFindStale = true;
       mcStale = true;
       workFindPending = true;
+      mkScreenStale = true;
+      renameStale = true;
     }
     if (isMini) return;
     if (activeTab !== "settings" || why === "work") requestPrereq();
@@ -8875,8 +8893,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts")) toolRead();
     if (activeTab === "select") {
       clearFindEnd();
-      if (selSub === "rename" && (why !== "enter" || renameFor !== baseKey() && !renameReading)) readRename();
-      if (selSub === "make" && !mkResults && (why === "work" || why === "reentry" || why === "enter" && mkFor !== baseKey() && !mkReading)) readMake();
+      if (selSub === "rename" && (why !== "enter" || renameStale || renameFor !== baseKey() && !renameReading)) readRename();
+      if (selSub === "make" && !mkResults && (why !== "enter" || mkScreenStale || mkFor !== baseKey() && !mkReading)) readMake();
       const bindReturn = why !== "work" && selSub === "bind";
       readSelData(why, !bindReturn);
       readLayerLibUse();
@@ -8974,6 +8992,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (changed && activeTab === "select") screenScroll.set(screenKey(), window.scrollY);
     if (changed && selSub === "bind" && bindPreviewed) bindLeftSince = true;
     if (sub !== "home" && opener !== void 0) subOpener = opener;
+    const mkReqBefore = mkExtractReq;
+    const renameReqBefore = renameReq;
     selSub = sub;
     $("selHome").style.display = sub === "home" ? "" : "none";
     $("subHead").hidden = sub === "home";
@@ -9001,15 +9021,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       mkTab = null;
       mkCancelNote = "";
       mkRecalcOffByLib();
-      if (!mkRunning && !mkResults) readMake();
+      if (!mkRunning && !mkResults && mkExtractReq === mkReqBefore) readMake();
       else renderMakeScreen();
     }
     if (changed && sub === "rename") {
       renameFocusPending = true;
       renameTreeFresh = true;
-      renameFor = null;
-      renameNodes = [];
-      readRename();
+      if (renameReq === renameReqBefore) readRename();
+      else renderRenameScreen();
     }
     bindFocusFirst();
   }
@@ -13920,6 +13939,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!baseline || opBusy() || bindLinking || wizardRunning) return;
     if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
     if (mcDeferUserFor === baseKey()) mcRead(true);
+    if (!isMini && activeTab === "select") {
+      if (selSub === "make" && !mkResults && !mkRunning && !mkReading && (mkScreenStale || mkFor !== baseKey())) readMake();
+      if (selSub === "rename" && !renameReading && (renameStale || renameFor !== baseKey())) readRename();
+    }
     if (isMini || activeTab !== "select") return;
     if (selFindDeferred) {
       const outHere = (bindVarPending || bindTsPending) && !!bindPreviewSel && bindPreviewSel.join(",") === baseKey();
