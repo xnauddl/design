@@ -3402,6 +3402,92 @@ test('LR-D11–D14 — legacy 결과는 그대로', async () => {
     'like:card tag1:button tag2:button ic-a:background ic-b:divider ic-c:divider sep-a:divider sep-b:divider');
 });
 
+/* ---------- Layer Renamer 덧붙임 — 반복 항목 · Profile · 섹션 (IA v4 §4.4 LR-D15–LR-D17 · B.83) ---------- */
+
+/** B.82 실기 2차 섹션(5236:17047)을 줄여 본뜬 픽스처 — 압축 표기 [type, id, name, x, y, w, h, {l r f s h k t}, kids]. */
+function b83Section() {
+  const dec = (a, parentLm) => {
+    const [type, id, name, x, y, width, height, ...rest] = a;
+    const e = rest.find((r) => r && !Array.isArray(r)) ?? {};
+    const kids = rest.find(Array.isArray);
+    const n = { type, id, name, x, y, width, height, fills: (e.f ?? '').split('').filter((c) => c !== '-').map((c, i, all) => ({ type: c === 'I' ? 'IMAGE' : 'SOLID', visible: true })), strokes: e.s ? [{ type: 'SOLID', visible: true }] : [] };
+    if (e.l) n.layoutMode = e.l === 'H' ? 'HORIZONTAL' : 'VERTICAL';
+    if (e.r) n.cornerRadius = e.r;
+    if (e.h) n.visible = false;
+    if (e.k) n.locked = true;
+    if (type === 'TEXT') { n.characters = e.t; n.fontSize = e.z ?? 13; }
+    if (kids) n.children = kids.map((k) => dec(k, n.layoutMode));
+    return n;
+  };
+  const T = (id, t, x, y, w, h, z = 13) => ['TEXT', id, t, x, y, w, h, { f: 'S', t, z }];
+  const wrap = (id, t, x, y, w, h, z) => ['FRAME', id, `Row ${id}`, x, y, w, h, { l: 'H' }, [T(id + 't', t, 0, 0, w, h, z)]];
+  const question = (i, y, withIcon = true) => ['GROUP', `q${i}`, `Group ${i}`, 429, y, 581, 160, [
+    ['GROUP', `q${i}sep`, 'Group', 430, y + 159, 580, 1, [['RECTANGLE', `q${i}sepr`, 'Divider', 430, y + 159, 580, 1, { s: 1 }]]],
+    ['GROUP', `q${i}foot`, 'Footer', 430, y + 110, 580, 36, [
+      ['FRAME', `q${i}chip`, 'Chip', 898, y + 115, 72, 26, { l: 'H', r: 4, f: 'S' }, [T(`q${i}ct`, 'Metronic', 11, 5, 50, 16, 11)]],
+      ['GROUP', `q${i}au`, 'Group', 430, y + 110, 123, 36, [
+        wrap(`q${i}w1`, '24 minutes ago', 469, y + 129, 84, 17, 11), wrap(`q${i}w2`, 'James Hunt', 469, y + 110, 71, 18, 12),
+        ['GROUP', `q${i}la`, 'Group', 430, y + 112, 32, 32, { h: 1 }, [['RECTANGLE', `q${i}lab`, 'Background', 430, y + 112, 32, 32, { r: 6, f: 'S' }], ['FRAME', `q${i}las`, 'Stack', 441, y + 120, 10, 16, { l: 'V' }, [T(`q${i}lat`, 'S', 0, 0, 10, 16, 15)]]]],
+        ['RECTANGLE', `q${i}ph`, 'Thumbnail', 430, y + 112, 32, 32, { r: 6, f: 'I' }]]]]],
+    ['GROUP', `q${i}title`, 'Title', 429, y, 581, 75, [T(`q${i}b`, 'Body text', 429, y + 31, 581, 44), ...(withIcon ? [['FRAME', `q${i}ic`, 'Icon', 841, y + 1, 24, 24, { f: '-S' }, [['RECTANGLE', `q${i}ica`, 'Rectangle 350', 2, 2, 20, 20, { r: 20, f: 'S' }], ['VECTOR', `q${i}icb`, 'Vector 2', 7, 16, 9, 12, { f: 'S' }]]]] : []), T(`q${i}h`, 'Heading', 429, y, 440, 29, 18)]]]];
+  const page = (i, x, t) => ['GROUP', `pg${i}`, `Group ${i}`, x, 1325, 31, 31, [['RECTANGLE', `pg${i}b`, 'Background', x, 1325, 31, 31, { r: 6, f: 'S' }], T(`pg${i}t`, t, x + 13, 1334, 5, 14, 14)]];
+  const cat = (i, y, hidden) => ['GROUP', `cat${i}`, `Group ${i}`, 175, y, 189, 21, hidden ? { h: 1 } : {}, [wrap(`cat${i}n`, String(i * 7), 342, y + 2, 22, 18, 12), wrap(`cat${i}l`, `Category ${i}`, 175, y, 120, 21, 14)]];
+  const data = ['SECTION', 'sec', 'B.81 빌드', 0, 0, 3000, 1600, [['FRAME', 'card', 'Card', 30, 80, 1500, 1500, { r: 15, f: 'S' }, [
+    ['GROUP', 'right', 'Right', 1050, 134, 300, 822, { k: 1 }, [['FRAME', 'rnt', 'Notable Tutorials', 1050, 596, 300, 360, { r: 9, f: 'S', s: 1 }, [['GROUP', 'ri', 'Item 5', 29, 285, 236, 40, [wrap('rit', 'How to', 55, 285, 210, 40)]]]]]],
+    ['GROUP', 'qlist', 'Group 2', 429, 136, 581, 1220, [
+      ['GROUP', 'pager', 'Group 7', 592, 1325, 256, 31, [page(1, 592, '1'), page(2, 633, '2'), page(3, 674, '3'), page(4, 715, '4'), page(5, 756, '5'), page(7, 817, '17'), ['GROUP', 'pg6', 'Group 6', 794, 1336, 15, 14, [T('pg6t', '..', 794, 1336, 15, 14, 14)]]]],
+      ...[1, 2, 3, 4, 5, 6].map((i) => question(i, 200 + (i - 1) * 180, i !== 1)),
+      ['GROUP', 'qhead', 'Header', 430, 136, 580, 38, [['FRAME', 'ask', 'Button', 884, 136, 126, 38, { l: 'H', r: 6, f: 'S' }, [T('askt', 'Ask Question', 16, 9, 94, 20, 14)]], T('qht', 'All Questions (6,234)', 430, 140, 206, 33, 22)]]]],
+    ['GROUP', 'side', 'Group 1', 160, 130, 230, 1226, [['RECTANGLE', 'sdiv', 'Divider', 389, 134, 1, 1222, { f: 'S' }],
+      ['GROUP', 'cats', 'Group 2', 175, 518, 189, 450, [['GROUP', 'more', 'Group 11', 175, 960, 109, 20, [wrap('morew', 'More Categories', 175, 960, 109, 20)]],
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => cat(i, 557 + (i - 1) * 40, i >= 7)), wrap('catsh', 'CATEGORIES', 175, 518, 78, 18, 12)]],
+      ['GROUP', 'acts', 'Group 3', 175, 1000, 189, 120, [cat(11, 1040), cat(12, 1080), cat(13, 1120)]]]],
+    ['FRAME', 'hdr', 'Header', 0, 0, 1500, 94, { f: 'S' }, [['GROUP', 'hello', 'Group 5', 1110, 30, 90, 34, [
+      ['GROUP', 'hla', 'Group 2', 1158, 28, 38, 38, { h: 1 }, [['RECTANGLE', 'hlab', 'Background', 1158, 28, 38, 38, { r: 4, f: 'S' }], T('hlat', 'S', 1172, 35, 11, 24, 18)]],
+      ['RECTANGLE', 'hph', 'Thumbnail', 1168, 31, 32, 32, { r: 6, f: 'I' }], T('hn', 'Richard', 1110, 46, 48, 18, 12), T('hh', 'Hello', 1128, 30, 30, 18, 12)]]]]]]]];
+  const sec = dec(data);
+  sec.parent = { type: 'PAGE' };
+  return sec;
+}
+
+test('LR-D15–D17 — 실기 섹션: 섹션 이름 그대로 · 반복 항목 Item · List · Profile · Avatar · 잠긴 열 그대로', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(b83Section());
+  assert.equal(after.has('sec'), false); // LR-D17
+  assert.equal(nodes.find((n) => n.id === 'sec').role, 'section');
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((i) => after.get(`q${i}`)), [1, 2, 3, 4, 5, 6].map((i) => `Item ${i}`)); // LR-D15
+  assert.equal(after.has('qlist'), false); // 머리말 · 페이지 번호가 함께 — List 아님(번호 Group 2 그대로)
+  assert.equal(after.get('q2au'), 'Profile'); // LR-D16
+  assert.equal(after.get('q2ph'), 'Avatar');
+  assert.equal(after.get('q2la'), 'Avatar'); // 숨은 글자 아바타도
+  assert.deepEqual([after.get('q2w1'), after.get('q2w2')], ['Row 1', 'Row 2']); // 글자 감싸개는 Row 그대로
+  assert.equal(after.get('hello'), 'Profile');
+  assert.equal(after.get('hph'), 'Avatar');
+  assert.equal(after.get('pager'), 'List'); // 반복 항목 6 + 아닌 것 1
+  assert.deepEqual([1, 2, 3, 4, 5, 7].map((i) => after.get(`pg${i}`)), ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 7']);
+  assert.equal(after.get('pg6'), 'Item 6'); // List 자식은 지금 판정대로 item
+  assert.deepEqual([1, 5, 10].map((i) => after.get(`cat${i}`)), ['Item 1', 'Item 5', 'Item 10']); // 숨은 줄도 셈
+  assert.equal(after.get('cats'), 'Group'); // 아닌 자식 2개(More · 제목)
+  assert.equal(after.get('acts'), 'List');
+  for (const id of ['right', 'rnt', 'ri', 'rit']) assert.equal(after.has(id), false, id); // 잠긴 Right — 안쪽 그대로
+});
+
+test('LR-D15 — 다시 정리해도 List · Item · Profile 그대로', async () => {
+  installFigma();
+  const sec = b83Section();
+  const first = await lrAfter(sec);
+  const rename = (n) => { if (first.after.has(n.id)) n.name = first.after.get(n.id); (n.children ?? []).forEach(rename); };
+  rename(sec);
+  const again = await lrAfter(sec);
+  assert.equal(again.after.size, 0, JSON.stringify([...again.after]));
+});
+
+test('LR-D15–D17 — legacy 결과는 섹션 · 반복 항목에서 그대로', async () => {
+  installFigma();
+  const { changes } = await renameSelection([b83Section()], { apply: false });
+  for (const id of ['q1', 'cat1', 'acts', 'q2au', 'hello']) assert.notEqual(changes.find((c) => c.id === id)?.after, id === 'acts' ? 'List' : 'Item');
+});
+
 /* ---------- 맨 위 이름은 보이는 이름에 붙이지 않는다 (IA v4 §4.4 · B.22, 2026-11-18) ---------- */
 
 /** 세로 페이지 스택(5섹션, 각 섹션 안 벡터) — 루트 이름만 바꿔 쓴다. pd=true면 pluginData 목을 단다. */

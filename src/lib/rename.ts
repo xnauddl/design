@@ -132,6 +132,7 @@ const LR_ROLE_NAMES: Record<string, string> = {
   border: 'Border',
   divider: 'Divider',
   badge: 'Badge',
+  profile: 'Profile',
   status: 'Status',
   avatar: 'Avatar',
 };
@@ -351,13 +352,76 @@ function isTitleLike(node: SceneNode, role: string): boolean {
   return isTextGroupLike(node, texts);
 }
 
-/** 역할 다듬기(LR-D8–LR-D14) — Icon → Toast → Chip → Badge → Title → Dot/Swatch. legacy 판정은 건드리지 않는다. */
-function refineLayerRole(node: SceneNode, role: string): string {
+/** 글자 같은 것 — 글자 또는 글자만 담은 묶음. */
+function isTextish(node: SceneNode): boolean {
+  return node.type === 'TEXT' || isTextOnlyBox(node);
+}
+
+function textishChars(node: SceneNode): string {
+  if (node.type === 'TEXT') return (node as unknown as { characters?: string }).characters ?? '';
+  return 'children' in node ? node.children.filter(isVisible).map(textishChars).join('') : '';
+}
+
+/** 아바타(LR-D16) — 48 이하 사진 사각형 · 타원, 또는 채운 도형 + 2자 이하 글자인 글자 아바타. */
+function isAvatarLike(node: SceneNode): boolean {
+  const d = dims(node);
+  if (!d || d.w > 48 || d.h > 48) return false;
+  if (node.type === 'RECTANGLE' || node.type === 'ELLIPSE') return hasImageFill(node);
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const kids = node.children.filter(isVisible);
+  if (kids.length !== 2) return false;
+  const shape = kids.find((k) => (k.type === 'RECTANGLE' || k.type === 'ELLIPSE') && hasVisibleFill(k));
+  const label = kids.find((k) => k !== shape && isTextish(k));
+  return !!shape && !!label && textishChars(label).trim().length <= 2;
+}
+
+/** Profile(LR-D16) — 구조 폴백 묶음의 보이는 자식이 아바타 하나 + 글자 같은 것 둘. */
+function isProfileLike(node: SceneNode, role: string): boolean {
+  if (role !== 'container' && role !== 'stack-x' && role !== 'stack-y') return false;
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const kids = node.children.filter(isVisible);
+  if (kids.length !== 3) return false;
+  const avatars = kids.filter(isAvatarLike);
+  return avatars.length === 1 && kids.filter((k) => k !== avatars[0]).every(isTextish);
+}
+
+/** 반복 항목 열쇠(LR-D15) — 자유 배치 FRAME · GROUP의 타입 + 직속 자식 타입(숨은 것 포함). 아니면 null. */
+function lrItemKey(node: SceneNode): string | null {
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return null;
+  const lm = (node as { layoutMode?: string }).layoutMode;
+  if (lm === 'HORIZONTAL' || lm === 'VERTICAL' || !node.children.length) return null;
+  return `${node.type}:${node.children.map((c) => c.type).join(',')}`;
+}
+
+/** 형제 가운데 반복 항목(같은 열쇠 3개 이상 — 숨은 형제도 셈). */
+function lrRepeatItems(siblings: readonly SceneNode[]): Set<SceneNode> {
+  const byKey = new Map<string, SceneNode[]>();
+  for (const n of siblings) {
+    const k = lrItemKey(n);
+    if (k) byKey.set(k, [...(byKey.get(k) ?? []), n]);
+  }
+  const out = new Set<SceneNode>();
+  for (const list of byKey.values()) if (list.length >= 3) for (const n of list) out.add(n);
+  return out;
+}
+
+/** List(LR-D15) — 자식 가운데 반복 항목 3개 이상, 반복 항목 아닌 보이는 자식 1개 이하. */
+function isLrListParent(node: SceneNode): boolean {
+  if (!('children' in node)) return false;
+  const items = lrRepeatItems(node.children);
+  return items.size >= 3 && node.children.filter((c) => !items.has(c) && isVisible(c)).length <= 1;
+}
+
+/** 역할 다듬기(LR-D8–LR-D16) — Icon → Toast → Chip → Badge → Title → Profile → Item · List → Dot/Swatch. legacy 판정은 건드리지 않는다. */
+function refineLayerRole(node: SceneNode, role: string, siblings?: readonly SceneNode[]): string {
   if (isLrIconFrame(node)) return 'icon';
   if (isToastLike(node)) return 'toast';
   if (role === 'button' && isSmallTextChip(node)) return 'chip';
   if (!['button', 'chip', 'toast', 'icon'].includes(role) && isBadgeLike(node)) return 'badge';
   if (isTitleLike(node, role)) return 'text-group';
+  if (isProfileLike(node, role)) return 'profile';
+  if (role === 'container' && siblings && lrRepeatItems(siblings).has(node)) return 'item';
+  if (role === 'container' && isLrListParent(node)) return 'list';
   if (role === 'background' && (node.type === 'ELLIPSE' || node.type === 'RECTANGLE') && !hasImageFill(node)) {
     const d = dims(node);
     if (d && d.w <= 24 && d.h <= 24) return 'swatch';
@@ -397,6 +461,8 @@ async function decideLayerRenamer(
   if (node.type === 'TEXT') return { skip: true, keep: 'text' };
   if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
   if (node.locked) return { skip: true, keep: 'locked' };
+  // 섹션은 이름을 바꾸지 않는다 — 역할만 기록, 맥락은 통과(LR-D17).
+  if (node.type === 'SECTION') return { skip: false, name: node.name, keepName: true, role: 'section', passthrough: true };
 
   if (pos.depth === 0 && isContainerType(node)) {
     const root = layerRenamerRoot(node);
@@ -416,10 +482,15 @@ async function decideLayerRenamer(
   let role = resolveRole(node, token, pos, parentRole, ctxScope);
   const hintedRole = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, pos.rootPrefix) : null;
   if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
-  role = refineLayerRole(node, role);
-  let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
+  const preRefine = role;
+  role = refineLayerRole(node, role, pos.siblings);
+  if (ancestorName === 'Profile' && isAvatarLike(node)) role = 'avatar'; // LR-D16 — Profile 안의 아바타
+  const lrList = preRefine === 'container' && role === 'list'; // LR-D15 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
+  let name = lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName);
   const originalName = node.name.toLowerCase();
-  if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
+  if (lrList) {
+    // 다시 정리해도 List(이름 낱말 list → CardList 덮어쓰기 제외)
+  } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
     name = 'Scroll';
     role = 'section';
   } else if (isContainerType(node) && /(list|grid)/.test(originalName) && role !== 'card') {
