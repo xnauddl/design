@@ -7682,7 +7682,7 @@
     hero: "SubHero",
     article: "Article",
     figure: "Figure",
-    row: "Row",
+    toast: "Toast",
     "text-group": "Title",
     title: "Title",
     body: "Body",
@@ -7735,7 +7735,9 @@
     if (name.includes("gallery")) return { name: "CardGallery", role: "list" };
     if (name.includes("cardgrid") || name.includes("card-grid")) return { name: "CardGrid", role: "list" };
     if (name.includes("scroll") || name.includes("track")) return { name: "ScrollSection", role: "section" };
+    if (isToastLike(node)) return { name: "Toast", role: "toast" };
     const hc = highConfidenceRole(node);
+    if (hc === "button" && isSmallTextChip(node)) return { name: "Chip", role: "chip" };
     if (hc && hc !== "list") return { name: hc === "card" ? "Card" : (_d = LR_ROLE_NAMES[hc]) != null ? _d : "Section", role: hc };
     const isArticleLayout = name.includes("article") || name.includes("editorial") || name.includes("media") || name.includes("profile") || children.length >= 2 && isListLike(node, children);
     if (isArticleLayout) return { name: "Article", role: "article" };
@@ -7770,6 +7772,8 @@
       if (role === "text-group" || role === "title") return "Title";
       if (role === "body") return "Body";
       if (role === "button") return "Button";
+      if (role === "chip") return "Chip";
+      if (role === "toast") return "Toast";
       if (!["header", "footer", "section", "article"].includes(role)) return "Controls";
     }
     if (pos.depth === 1 && role === "hero" && ancestorName) {
@@ -7780,27 +7784,119 @@
     if (role === "list") {
       return ancestorName === "ScrollSection" || node.name.toLowerCase().includes("scroll") ? "Scroll-CardList" : "CardList";
     }
+    if (role === "swatch" && node.type === "ELLIPSE") return "Dot";
+    if (role === "row") return "Row #";
     if (LR_ROLE_NAMES[role]) return LR_ROLE_NAMES[role];
-    return "ContentBlock #";
+    return `${lrShapeName(node)} #`;
+  }
+  function lrShapeName(node) {
+    if (!isContainerType(node)) return "Shape";
+    const kids = "children" in node ? node.children.filter(isVisible) : [];
+    if (!kids.length && !hasVisibleFill(node) && !hasVisibleStroke(node)) return "Spacer";
+    const lm = node.layoutMode;
+    return lm === "HORIZONTAL" ? "Row" : lm === "VERTICAL" ? "Stack" : "Group";
+  }
+  var LR_PASS_BASES = /* @__PURE__ */ new Set(["Row", "Stack", "Group", "Spacer", "Shape"]);
+  var LR_KEEP_WORDS = /* @__PURE__ */ new Set([
+    "head",
+    "header",
+    "body",
+    "content",
+    "main",
+    "foot",
+    "footer",
+    "cols",
+    "columns",
+    "row",
+    "rows",
+    "list",
+    "grid",
+    "nav",
+    "tabs",
+    "tab",
+    "toolbar",
+    "actions",
+    "title",
+    "copy",
+    "spacer",
+    "divider",
+    "sidebar",
+    "section",
+    "hero",
+    "dot"
+  ]);
+  function isToastLike(node) {
+    if (node.type !== "FRAME" || node.layoutMode !== "HORIZONTAL") return false;
+    if (!hasDropShadow(node) || !(cornerRadiusOf(node) > 0) || !hasVisibleFill(node)) return false;
+    const d = dims2(node);
+    if (!d || d.h > 96) return false;
+    const kids = node.children.filter(isVisible);
+    if (kids.length < 2 || kids.length > 3) return false;
+    const [first, ...rest] = sortLayerChildren(kids, node);
+    if (!isIconish(first)) return false;
+    return rest.every(
+      (k) => k.type === "TEXT" || (k.type === "FRAME" || k.type === "GROUP") && k.children.some(isVisible) && k.children.filter(isVisible).every((c) => c.type === "TEXT")
+    );
+  }
+  function isSmallTextChip(node) {
+    if (!("children" in node)) return false;
+    const kids = node.children.filter(isVisible);
+    const d = dims2(node);
+    return kids.length === 1 && kids[0].type === "TEXT" && !!d && d.h <= 24;
+  }
+  function refineLayerRole(node, role) {
+    if (isToastLike(node)) return "toast";
+    if (role === "button" && isSmallTextChip(node)) return "chip";
+    if (role === "background" && (node.type === "ELLIPSE" || node.type === "RECTANGLE") && !hasImageFill(node)) {
+      const d = dims2(node);
+      if (d && d.w <= 24 && d.h <= 24) return "swatch";
+    }
+    return role;
+  }
+  function numberLayerSiblings(decided, depth) {
+    var _a, _b, _c;
+    const count = /* @__PURE__ */ new Map();
+    const base = (d) => {
+      var _a2;
+      return !d.skip && !d.keepName && ((_a2 = d.name) == null ? void 0 : _a2.endsWith(" #")) ? d.name.slice(0, -2) : null;
+    };
+    for (const d of decided) {
+      const b = base(d);
+      if (b) count.set(b, ((_a = count.get(b)) != null ? _a : 0) + 1);
+    }
+    const seen = /* @__PURE__ */ new Map();
+    for (const d of decided) {
+      const b = base(d);
+      if (!b) continue;
+      if (depth === 0 || ((_b = count.get(b)) != null ? _b : 0) < 2) d.name = b;
+      else {
+        const n = ((_c = seen.get(b)) != null ? _c : 0) + 1;
+        seen.set(b, n);
+        d.name = `${b} ${n}`;
+      }
+    }
   }
   async function decideLayerRenamer(node, ancestorName, pos, parentRole) {
-    var _a, _b, _c, _d;
+    var _a;
     if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
     if (node.type === "TEXT") return { skip: true, keep: "text" };
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
     if (node.locked) return { skip: true, keep: "locked" };
     if (pos.depth === 0 && isContainerType(node)) {
       const root = layerRenamerRoot(node);
-      return __spreadValues(__spreadValues({
+      const keepWord2 = LR_KEEP_WORDS.has(kebab(node.name));
+      const ctx = root.name === "CardGallery" || root.name === "CardGrid" || keepWord2 ? root.name : void 0;
+      return __spreadValues(__spreadValues(__spreadValues({
         skip: false,
-        name: root.name
-      }, root.role ? { role: root.role } : {}), root.name === "CardGallery" || root.name === "CardGrid" ? { ctxName: root.name } : {});
+        name: keepWord2 ? node.name : root.name
+      }, keepWord2 ? { keepName: true } : {}), root.role ? { role: root.role } : {}), ctx ? { ctxName: ctx } : {});
     }
     const token = await primaryToken(node);
     const ctxScope = (_a = ancestorName ? pickScope(ancestorName) : null) != null ? _a : (token == null ? void 0 : token.context) ? pickScope(token.context) : null;
     let role = resolveRole(node, token, pos, parentRole, ctxScope);
     const hintedRole = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, pos.rootPrefix) : null;
     if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+    role = refineLayerRole(node, role);
     let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
     const originalName = node.name.toLowerCase();
     if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
@@ -7819,19 +7915,16 @@
     } else if (ancestorName === "EditorialFeed" && pos.depth === 1 && pos.index === 1) {
       name = "SubInfo";
     }
-    if (name.endsWith(" #")) {
-      const base = name.slice(0, -2);
-      const n = ((_c = (_b = pos.seq) == null ? void 0 : _b.get(base)) != null ? _c : 0) + 1;
-      (_d = pos.seq) == null ? void 0 : _d.set(base, n);
-      name = `${base} ${n}`;
-    }
-    const passthrough = name.startsWith("ContentBlock ");
-    const articleCardList = name === "CardList" && ancestorName === "Article";
-    return __spreadValues(__spreadValues({
+    const judged = name.endsWith(" #") ? name.slice(0, -2) : name;
+    const passthrough = LR_PASS_BASES.has(judged);
+    const articleCardList = judged === "CardList" && ancestorName === "Article";
+    const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
+    const ctxName = articleCardList ? "Article" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
+    return __spreadValues(__spreadValues(__spreadValues({
       skip: false,
-      name,
+      name: keepWord ? node.name : name,
       role
-    }, articleCardList ? { ctxName: "Article" } : {}), passthrough ? __spreadValues({ passthrough: true }, ancestorName ? { ctxName: ancestorName } : {}) : {});
+    }, keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
   }
   function sortLayerChildren(nodes, parent) {
     const lm = parent ? parent.layoutMode : void 0;
@@ -7864,20 +7957,19 @@
   async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode) {
     var _a, _b, _c;
     const orderedNodes = opts.strategy === "layer-renamer" ? sortLayerChildren(nodes, parentNode) : nodes;
-    const seq = /* @__PURE__ */ new Map();
     const total = orderedNodes.length;
     const slotOf = /* @__PURE__ */ new Map();
     let slots = 0;
     for (let i = 0; i < total; i++) if (isLandmarkCandidate(orderedNodes[i])) slotOf.set(i, slots++);
     const overlayAt = findOverlayIndex(orderedNodes, parentDims);
     const hasAvatarSibling = orderedNodes.some((n) => n.type === "ELLIPSE" && hasImageFill(n));
-    for (let i = 0; i < total; i++) {
+    const posOf = (i) => {
+      var _a2;
       const node = orderedNodes[i];
-      const before = node.name;
       const d = dims2(node);
       const widthFrac = d != null && parentDims && parentDims.w > 0 ? d.w / parentDims.w : null;
       const heightFrac = d != null && parentDims && parentDims.h > 0 ? d.h / parentDims.h : null;
-      const pos = {
+      return {
         index: i,
         total,
         parentLayout,
@@ -7885,7 +7977,7 @@
         widthFrac,
         heightFrac,
         parentDims,
-        regionIndex: (_a = slotOf.get(i)) != null ? _a : -1,
+        regionIndex: (_a2 = slotOf.get(i)) != null ? _a2 : -1,
         regionTotal: slots,
         isOverlay: i === overlayAt,
         afterOverlay: overlayAt >= 0 && i > overlayAt,
@@ -7893,10 +7985,19 @@
         ctxDepth,
         parentNode,
         siblings: orderedNodes,
-        seq,
         rootPrefix
       };
-      const decided = await decide(node, ancestorName, pos, opts, parentRole);
+    };
+    const pre = [];
+    if (opts.strategy === "layer-renamer") {
+      for (let i = 0; i < total; i++) pre[i] = await decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+      numberLayerSiblings(pre, depth);
+    }
+    for (let i = 0; i < total; i++) {
+      const node = orderedNodes[i];
+      const before = node.name;
+      const pos = posOf(i);
+      const decided = (_a = pre[i]) != null ? _a : await decide(node, ancestorName, pos, opts, parentRole);
       let contextForChildren = before;
       let ctxDepthForChildren = 0;
       let after;

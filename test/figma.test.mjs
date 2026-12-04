@@ -3201,8 +3201,8 @@ test('LR-D3 — 오토레이아웃 가로 줄은 레이어 순서(키가 달라 
   };
   const root = { type: 'FRAME', id: 'root', name: 'Frame', x: 0, y: 0, width: 560, height: 100, layoutMode: 'VERTICAL', children: [row] };
   const { after, nodes } = await lrAfter(root);
-  assert.equal(after.get('spacer'), 'ContentBlock 1');
-  assert.equal(after.get('tail'), 'ContentBlock 2');
+  assert.equal(after.has('spacer'), false); // 구조 낱말 이름은 지킴(LR-D7)
+  assert.equal(after.get('tail'), 'Spacer'); // 빈 상자 · 하나뿐이라 번호 없음(LR-D5 · LR-D6)
   const order = nodes.filter((n) => n.parentId === 'row').map((n) => n.id);
   assert.deepEqual(order, ['t', 'spacer', 'tail']); // 트리 줄 순서도 레이어 순서
 });
@@ -3248,6 +3248,77 @@ test('LR-D2 — 사람 이름도 바꾸고 적용 때 dsKept를 지운다', asyn
   assert.equal(card.name, 'Card');
   assert.equal(pd.dsKept, undefined);
   assert.equal(pd.dsRole, 'card');
+});
+
+/* ---------- Layer Renamer 덧붙임 — 다크 모드 프레임 실기 (IA v4 §4.4 LR-D5–LR-D10 · B.78) ---------- */
+
+/** 다크 모드 창 시안을 본뜬 픽스처(head · cols · 토큰 줄 n개 · Toast · foot). */
+function darkModePanel(n = 3) {
+  const fill = [{ type: 'SOLID', visible: true }];
+  const T = (id, name, x = 0, y = 0) => ({ type: 'TEXT', id, name, characters: name, x, y, width: 60, height: 16, fontSize: 13 });
+  const spacer = (id) => ({ type: 'FRAME', id, name: 'spacer', layoutMode: 'HORIZONTAL', width: 100, height: 1, fills: [], strokes: [], children: [] });
+  const swatch = (id, name, x) => ({
+    type: 'FRAME', id, name, layoutMode: 'HORIZONTAL', x, y: 0, width: 110, height: 18, fills: [], strokes: [],
+    children: [{ type: 'ELLIPSE', id: id + '-dot', name: 'dot', width: 10, height: 10, fills: fill, strokes: [] }, T(id + '-t', 'gray/50', 16, 1)],
+  });
+  const tokenRow = (i) => ({
+    type: 'FRAME', id: `tok${i}`, name: `bg/token-${i}`, layoutMode: 'HORIZONTAL', width: 526, height: 28, fills: [], strokes: [],
+    children: [T(`tok${i}-t`, `bg/token-${i}`), spacer(`tok${i}-sp`), swatch(`tok${i}-l`, 'light', 300), swatch(`tok${i}-d`, 'dark', 400)],
+  });
+  const head = { type: 'FRAME', id: 'head', name: 'head', layoutMode: 'HORIZONTAL', width: 526, height: 24, fills: [], strokes: [],
+    children: [{ type: 'INSTANCE', id: 'chev', name: 'Icon/chevron-left', width: 16, height: 16 }, T('head-t', '다크 모드', 24, 1)] };
+  const pill = { type: 'FRAME', id: 'pill', name: 'Dark pill', layoutMode: 'HORIZONTAL', width: 132, height: 22, cornerRadius: 4, fills: fill, strokes: [],
+    children: [T('pill-t', 'Dark', 8, 3)] };
+  const cols = { type: 'FRAME', id: 'cols', name: 'cols', layoutMode: 'HORIZONTAL', width: 526, height: 22, fills: [], strokes: [],
+    children: [T('cols-a', 'Semantic 11개'), spacer('cols-sp'), T('cols-b', 'Light', 300), pill] };
+  const body = { type: 'FRAME', id: 'body', name: 'body', layoutMode: 'VERTICAL', width: 558, height: 442, fills: [], strokes: [],
+    children: [head, cols, ...Array.from({ length: n }, (_, i) => tokenRow(i + 1))] };
+  const toast = { type: 'FRAME', id: 'toast', name: 'Toast', layoutMode: 'HORIZONTAL', width: 268, height: 50, cornerRadius: 8, fills: fill, strokes: [],
+    effects: [{ type: 'DROP_SHADOW', visible: true }],
+    children: [{ type: 'INSTANCE', id: 'chk', name: 'Icon/check-green', x: 0, y: 0, width: 16, height: 16 },
+      { type: 'FRAME', id: 'copy', name: 'copy', layoutMode: 'VERTICAL', x: 24, y: 0, width: 220, height: 30, fills: [], strokes: [], children: [T('c1', '연결했어요'), T('c2', '그대로 뒀어요', 0, 16)] }] };
+  const icons = { type: 'FRAME', id: 'f1', name: 'Frame 1', layoutMode: 'HORIZONTAL', width: 37, height: 16, fills: [], strokes: [],
+    children: [{ type: 'INSTANCE', id: 'x', name: 'Icon/close', width: 16, height: 16 }, { type: 'INSTANCE', id: 'm', name: 'Icon/minus', width: 16, height: 16 }] };
+  return { type: 'FRAME', id: 'panel', name: '다크 모드', layoutMode: 'VERTICAL', width: 560, height: 600, fills: fill, strokes: [], children: [icons, body, toast] };
+}
+
+test('LR-D5–D10 — 다크 모드 프레임: 구조 낱말 지킴 · 토큰 줄 Row N · Dot · Chip · Toast · Row', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(darkModePanel(3));
+  for (const id of ['head', 'cols', 'body', 'copy', 'tok1-sp', 'cols-sp', 'tok1-l-dot']) assert.equal(after.has(id), false, id); // 이름 그대로(LR-D7)
+  assert.deepEqual(['tok1', 'tok2', 'tok3'].map((id) => after.get(id)), ['Row 1', 'Row 2', 'Row 3']); // head · cols는 세지 않음(LR-D6)
+  assert.equal(after.get('tok1-l'), 'Row 1');
+  assert.equal(after.get('tok1-d'), 'Row 2');
+  assert.equal(after.get('pill'), 'Chip'); // LR-D9
+  assert.equal(after.has('toast'), false); // Toast 판정 = 지금 이름(LR-D10)
+  assert.equal(nodes.find((n) => n.id === 'toast').role, 'toast');
+  assert.equal(after.get('f1'), 'Row'); // 하나뿐이라 번호 없음
+  assert.equal(nodes.find((n) => n.id === 'tok1-l-dot').role, 'swatch'); // dot은 이름만 지킴 · 역할 swatch(LR-D8)
+  assert.equal(nodes.find((n) => n.id === 'body').role !== undefined, true); // 지킨 노드도 역할 기록
+});
+
+test('LR-D8 — 기본명 작은 색 원은 Dot, 사각형은 Swatch · 큰 채움은 Background', async () => {
+  installFigma();
+  const fill = [{ type: 'SOLID', visible: true }];
+  const root = { type: 'FRAME', id: 'r', name: 'Frame', layoutMode: 'HORIZONTAL', width: 300, height: 40, fills: [], strokes: [], children: [
+    { type: 'ELLIPSE', id: 'e', name: 'Ellipse 3', width: 10, height: 10, fills: fill, strokes: [] },
+    { type: 'RECTANGLE', id: 'q', name: 'Rectangle 2', width: 14, height: 14, fills: fill, strokes: [] },
+    { type: 'RECTANGLE', id: 'big', name: 'Rectangle 9', width: 200, height: 40, fills: fill, strokes: [] },
+  ] };
+  const { after } = await lrAfter(root);
+  assert.equal(after.get('e'), 'Dot');
+  assert.equal(after.get('q'), 'Swatch');
+  assert.equal(after.get('big'), 'Background');
+});
+
+test('LR-D7 — 낱말이 둘 이상이면 지키지 않음 · 대소문자는 무시', async () => {
+  installFigma();
+  const box = (id, name) => ({ type: 'FRAME', id, name, layoutMode: 'VERTICAL', width: 100, height: 100, fills: [], strokes: [],
+    children: [{ type: 'TEXT', id: id + 't', name: 'T', characters: 'a', width: 10, height: 10 }, { type: 'TEXT', id: id + 'u', name: 'U', characters: 'b', width: 10, height: 10 }, { type: 'FRAME', id: id + 'f', name: 'Frame', width: 10, height: 10, fills: [{ type: 'SOLID', visible: true }], children: [] }] });
+  const root = { type: 'FRAME', id: 'r', name: 'Frame', layoutMode: 'HORIZONTAL', width: 400, height: 100, fills: [], strokes: [], children: [box('a', 'Header'), box('b', 'head-left')] };
+  const { after } = await lrAfter(root);
+  assert.equal(after.has('a'), false);
+  assert.equal(after.has('b'), true);
 });
 
 /* ---------- 맨 위 이름은 보이는 이름에 붙이지 않는다 (IA v4 §4.4 · B.22, 2026-11-18) ---------- */

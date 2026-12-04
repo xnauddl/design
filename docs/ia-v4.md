@@ -4775,9 +4775,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 검토(코드 대조) 중대 0 — 1회차 중대 6 · 사소 7, 2회차 중대 1 · 사소 1(Article 안 CardList 맥락 · SubCommon 안 card · item) 반영
 - [x] `src/lib/rename.ts` — 번호를 같은 이름 갈래끼리 세기(LR-D3) · 오토레이아웃 자식은 레이어 순서, 자유 배치는 세로 범위 겹침으로 줄 묶기(LR-D3) · 맨 위 선택에 `highConfidenceRole`(LR-D4)
 - [x] 단위 테스트(Layer Renamer 경로 — 새 6개. 기존 2개는 실물에 없는 모습(오토레이아웃인데 y와 레이어 순서가 다름)이라 하나는 순서를 y에 맞추고 하나는 자유 배치로 바꿈 — 지우거나 건너뛴 것 없음) — 구분선 사이 카드 번호 · 키가 다른 가로 줄 순서 · 자유 배치 두 줄 · 카드 하나 선택 → `Card`/`card` · 목록 루트는 Article 그대로 · 사람 이름(한글) 바뀜 · `dsKept` 지움
-- [ ] 4검사 · `dist/`
+- [x] 4검사 · `dist/`
 - [ ] 실기 확인
 - [x] (2026-12-04 다크 모드 실기 뒤 덧붙임 — LR-D5–LR-D10) 명세: 구조 낱말 지킴(`dot` 포함) · 구조 이름 Spacer/Row/Stack/Group · 번호는 겹칠 때만 · Dot/Swatch · Chip · Toast
 - [x] 명세 검토 중대 0 (덧붙임 — 4회차 중대 1 · 사소 1(row는 늘 Row · 표에 Toast) 반영으로 0 — 3회차 중대 5 · 사소 6 반영: 판정 순서 · 지킨 노드 판정 · Row passthrough · 다시 정리 받아들임 · Dot 조건 · Shape · toast 어휘 밖 · SubCommon Chip/Toast)
-- [ ] `src/lib/rename.ts` — `LR_KEEP_WORDS` · 구조 이름 · 형제 두 단계(판정 → 번호) · 역할 다듬기 셋
-- [ ] 단위 테스트 — 다크 모드 프레임 본뜬 픽스처(head · cols 그대로 · 토큰 줄 Row 1…11 · dot 그대로 · Ellipse → Dot · Dark pill → Chip · Toast · spacer 그대로 · Frame 1 → Row) · 번호 하나뿐이면 없음 · 낱말 둘이면 안 지킴
+- [x] `src/lib/rename.ts` — `LR_KEEP_WORDS` · 구조 이름 · 형제 두 단계(판정 → 번호) · 역할 다듬기 셋
+- [x] 단위 테스트(새 3개 · LR-D3 가로 줄 테스트는 spacer 지킴 · 빈 상자 Spacer로 기대값 고침) — 다크 모드 프레임 본뜬 픽스처(head · cols 그대로 · 토큰 줄 Row 1…11 · dot 그대로 · Ellipse → Dot · Dark pill → Chip · Toast · spacer 그대로 · Frame 1 → Row) · 번호 하나뿐이면 없음 · 낱말 둘이면 안 지킴
