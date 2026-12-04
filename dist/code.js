@@ -7649,24 +7649,207 @@
 
   // src/lib/rename.ts
   async function renameSelection(selection2, opts) {
+    var _a;
     const col = { changes: [], nodes: [] };
-    const safeOpts = __spreadProps(__spreadValues({}, opts), { maxDepth: normalizeMaxDepth(opts.maxDepth) });
-    await recurse(selection2, null, safeOpts, col, 0, null, null, null, null, 0, null, null);
+    const safeOpts = __spreadProps(__spreadValues({}, opts), {
+      maxDepth: normalizeMaxDepth(opts.maxDepth),
+      strategy: (_a = opts.strategy) != null ? _a : "layer-renamer"
+    });
+    await recurse(
+      safeOpts.strategy === "layer-renamer" ? sortLayerChildren(selection2) : selection2,
+      null,
+      safeOpts,
+      col,
+      0,
+      null,
+      null,
+      null,
+      null,
+      0,
+      null,
+      null
+    );
     return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
   }
   function normalizeMaxDepth(v) {
     return Number.isFinite(v) ? Math.max(1, Math.round(v)) : 8;
   }
+  function layerRenamerRoot(node) {
+    var _a, _b, _c;
+    const name = node.name.toLowerCase();
+    const children = "children" in node ? node.children : [];
+    const childNames = children.map((child) => child.name.toLowerCase());
+    const hasSidebar = childNames.some((n) => n.includes("sidebar") || n.includes("guide") || n === "nav");
+    const hasCategoryWrap = childNames.some((n) => n === "wrap" || n === "categorywrap" || n.includes("categorywrap"));
+    const width = (_b = (_a = dims2(node)) == null ? void 0 : _a.w) != null ? _b : 0;
+    const isFullPage = ((_c = node.parent) == null ? void 0 : _c.type) === "PAGE" && width >= 320;
+    if (isFullPage) {
+      if (hasSidebar || name.includes("doc") || name.includes("guide")) return { name: "Documentation" };
+      if (hasCategoryWrap || name.includes("category")) return { name: "CategoryIndex" };
+      if (name.includes("editorial") || name.includes("feed")) return { name: "EditorialFeed" };
+      if (name.includes("dashboard") || name.includes("table")) return { name: "DashboardTable" };
+      if (name.includes("split")) return { name: "Detail" };
+      if (name.includes("home") || name.includes("main") || name.includes("landing") || name.includes("index")) {
+        return { name: "HomeIndex" };
+      }
+      return { name: "SubPage" };
+    }
+    if (name.includes("gallery")) return { name: "CardGallery", role: "list" };
+    if (name.includes("cardgrid") || name.includes("card-grid")) return { name: "CardGrid", role: "list" };
+    if (name.includes("scroll") || name.includes("track")) return { name: "ScrollSection", role: "section" };
+    const isArticleLayout = name.includes("article") || name.includes("editorial") || name.includes("media") || name.includes("profile") || children.length >= 2 && isListLike(node, children);
+    if (isArticleLayout) return { name: "Article", role: "article" };
+    return { name: "Section", role: "section" };
+  }
+  function isLayerSubCommonCandidate(node) {
+    if (!isContainerType(node) || !("children" in node)) return false;
+    const name = node.name.toLowerCase();
+    if (/(scroll|track|list|grid|card)/.test(name)) return false;
+    const children = sortLayerChildren(node.children);
+    if (!children.length || children.length > 4) return false;
+    const firstHeading = children.findIndex(
+      (child) => child.type === "TEXT" && (typeof child.fontSize === "number" && child.fontSize >= 20 || /(^|[\s_-])(title|heading|h[1-4])([\s_-]|$)/i.test(child.name))
+    );
+    if (firstHeading < 0 || firstHeading > 3) return false;
+    return children.slice(0, firstHeading).every((child) => {
+      const n = child.name.toLowerCase();
+      return child.type === "INSTANCE" || /(button|btn|control|icon|arrow|tab)/.test(n);
+    });
+  }
+  function layerRenamerName(node, role, pos, parentRole, ancestorName) {
+    const index = pos.index + 1;
+    if (ancestorName === "CardGallery" && (role === "card" || role === "article" || role === "item")) {
+      return `GalleryItem ${index}`;
+    }
+    if (ancestorName === "Article" && (role === "card" || role === "article" || role === "item")) {
+      return `ArticleCard ${index}`;
+    }
+    if (parentRole === "list" && role === "article") return `Card ${index}`;
+    if (role === "card") return `Card ${index}`;
+    if (role === "item") return `Item ${index}`;
+    if (ancestorName === "SubCommon") {
+      if (role === "text-group" || role === "title") return "Title";
+      if (role === "body") return "Body";
+      if (role === "button") return "Button";
+      if (!["header", "footer", "section", "article"].includes(role)) return "Controls";
+    }
+    if (pos.depth === 1 && role === "hero" && ancestorName) {
+      return ancestorName === "HomeIndex" ? "Hero" : "SubHero";
+    }
+    if (role === "main") return "Content";
+    if (role === "aside") return "Sidebar";
+    if (role === "list") {
+      return ancestorName === "ScrollSection" || node.name.toLowerCase().includes("scroll") ? "Scroll-CardList" : "CardList";
+    }
+    const names = {
+      header: "Header",
+      footer: "Footer",
+      nav: "Nav",
+      section: "Section",
+      hero: "SubHero",
+      article: "Article",
+      figure: "Figure",
+      row: "Row",
+      "text-group": "Title",
+      title: "Title",
+      body: "Body",
+      caption: "Caption",
+      controls: "Controls",
+      media: "Media",
+      breadcrumb: "Breadcrumb",
+      tabs: "Tabs",
+      tab: "Tab",
+      button: "Button",
+      chip: "Chip",
+      table: "Table",
+      field: "Field",
+      input: "Input",
+      modal: "Modal",
+      overlay: "Overlay",
+      progress: "Progress",
+      indicator: "Indicator",
+      icon: "Icon",
+      image: "Image",
+      thumbnail: "Thumbnail",
+      background: "Background",
+      swatch: "Swatch",
+      border: "Border",
+      divider: "Divider",
+      badge: "Badge",
+      status: "Status",
+      avatar: "Avatar"
+    };
+    if (names[role]) return names[role];
+    if (role === "container" || role === "wrapper" || role === "stack-x" || role === "stack-y") {
+      return `ContentBlock ${index}`;
+    }
+    return "ContentBlock " + index;
+  }
+  async function decideLayerRenamer(node, ancestorName, pos, parentRole) {
+    var _a;
+    if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
+    if (node.type === "TEXT") return { skip: true, keep: "text" };
+    if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
+    if (node.locked) return { skip: true, keep: "locked" };
+    if (pos.depth === 0 && isContainerType(node)) {
+      const root = layerRenamerRoot(node);
+      return __spreadValues(__spreadValues({
+        skip: false,
+        name: root.name
+      }, root.role ? { role: root.role } : {}), root.name === "CardGallery" || root.name === "CardGrid" ? { ctxName: root.name } : {});
+    }
+    const token = await primaryToken(node);
+    const ctxScope = (_a = ancestorName ? pickScope(ancestorName) : null) != null ? _a : (token == null ? void 0 : token.context) ? pickScope(token.context) : null;
+    let role = resolveRole(node, token, pos, parentRole, ctxScope);
+    const hintedRole = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, pos.rootPrefix) : null;
+    if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+    let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
+    const originalName = node.name.toLowerCase();
+    if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
+      name = "Scroll";
+      role = "section";
+    } else if (isContainerType(node) && /(list|grid)/.test(originalName) && role !== "card") {
+      name = ancestorName === "ScrollSection" ? "Scroll-CardList" : "CardList";
+      role = "list";
+    }
+    if (["Section", "Article", "ScrollSection", "Content"].includes(ancestorName != null ? ancestorName : "") && isLayerSubCommonCandidate(node)) {
+      name = "SubCommon";
+      role = "header";
+    }
+    if (ancestorName === "CategoryIndex" && pos.depth === 1 && isContainerType(node) && (node.name.toLowerCase().includes("wrap") || pos.total === 1)) {
+      name = "CategoryWrap";
+    } else if (ancestorName === "EditorialFeed" && pos.depth === 1 && pos.index === 1) {
+      name = "SubInfo";
+    }
+    const passthrough = name.startsWith("ContentBlock ");
+    const articleCardList = name === "CardList" && ancestorName === "Article";
+    return __spreadValues(__spreadValues({
+      skip: false,
+      name,
+      role
+    }, articleCardList ? { ctxName: "Article" } : {}), passthrough ? __spreadValues({ passthrough: true }, ancestorName ? { ctxName: ancestorName } : {}) : {});
+  }
+  function sortLayerChildren(nodes) {
+    const sortable = nodes.map((node, index) => ({ node, index })).filter(({ node }) => "x" in node && "y" in node && Number.isFinite(node.x) && Number.isFinite(node.y));
+    if (sortable.length < 2) return nodes;
+    const visuallySorted = [...sortable].sort((a, b) => Math.abs(a.node.y - b.node.y) < 5 ? a.node.x - b.node.x : a.node.y - b.node.y).map(({ node }) => node);
+    const result = [...nodes];
+    sortable.forEach(({ index }, i) => {
+      result[index] = visuallySorted[i];
+    });
+    return result;
+  }
   async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode) {
     var _a, _b, _c;
-    const total = nodes.length;
+    const orderedNodes = opts.strategy === "layer-renamer" ? sortLayerChildren(nodes) : nodes;
+    const total = orderedNodes.length;
     const slotOf = /* @__PURE__ */ new Map();
     let slots = 0;
-    for (let i = 0; i < total; i++) if (isLandmarkCandidate(nodes[i])) slotOf.set(i, slots++);
-    const overlayAt = findOverlayIndex(nodes, parentDims);
-    const hasAvatarSibling = nodes.some((n) => n.type === "ELLIPSE" && hasImageFill(n));
+    for (let i = 0; i < total; i++) if (isLandmarkCandidate(orderedNodes[i])) slotOf.set(i, slots++);
+    const overlayAt = findOverlayIndex(orderedNodes, parentDims);
+    const hasAvatarSibling = orderedNodes.some((n) => n.type === "ELLIPSE" && hasImageFill(n));
     for (let i = 0; i < total; i++) {
-      const node = nodes[i];
+      const node = orderedNodes[i];
       const before = node.name;
       const d = dims2(node);
       const widthFrac = d != null && parentDims && parentDims.w > 0 ? d.w / parentDims.w : null;
@@ -7686,7 +7869,7 @@
         hasAvatarSibling,
         ctxDepth,
         parentNode,
-        siblings: nodes,
+        siblings: orderedNodes,
         rootPrefix
       };
       const decided = await decide(node, ancestorName, pos, opts, parentRole);
@@ -7715,7 +7898,7 @@
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
-      if ("children" in node && !isSkippedSubtree(node) && !isIconFrameNode(node)) {
+      if ("children" in node && !isSkippedSubtree(node) && !isIconFrameNode(node) && (opts.strategy !== "layer-renamer" || depth < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_c = decided.role) != null ? _c : null, childDims, ctxDepthForChildren, prefixForChildren, node);
       }
@@ -7723,6 +7906,9 @@
   }
   async function decide(node, ancestorName, pos, opts, parentRole) {
     var _a;
+    if (opts.strategy === "layer-renamer") {
+      return decideLayerRenamer(node, ancestorName, pos, parentRole);
+    }
     if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
     if (node.type === "TEXT") return { skip: true, keep: "text" };
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
@@ -9940,7 +10126,11 @@
           break;
         }
         case "RENAME": {
-          const r = await renameSelection(await resolveRoots(msg.nodeIds), { apply: msg.apply, maxDepth: msg.maxDepth });
+          const r = await renameSelection(await resolveRoots(msg.nodeIds), {
+            apply: msg.apply,
+            maxDepth: msg.maxDepth,
+            strategy: "layer-renamer"
+          });
           post(__spreadValues({ type: "RENAME_RESULT", changes: r.changes, nodes: r.nodes, applied: r.applied }, msg.reqId != null ? { reqId: msg.reqId } : {}));
           if (r.applied && r.changes.length) {
             commitUndo(figma);

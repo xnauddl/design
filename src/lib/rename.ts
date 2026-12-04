@@ -1,30 +1,10 @@
 /* ============================================================
-   rename.ts — 레이어를 "역할(role)"에 맞게 정돈 (naming.ts 규칙 사용)
-   원칙: 역할이 이름을 정한다. 토큰은 신호로만 쓰고 경로를 복사하지 않는다.
-   - 정규화: 뚜렷한 역할(card/list/field/button/header… 등)은 역할 기반 이름으로 교체 — **기본명 · 플러그인이 붙인 이름만**
-     (S-2b — ia-v4 §4.4 "S-2b 이름 보존": 사람이 지은 이름은 그대로 두고 역할 · 지킨 이름 표시만 기록, 자식에게는 판정 이름을 맥락으로).
-     역할 없는 순수 레이아웃(container/wrapper/stack-x/stack-y 폴백)은 이름으로 쓰지 않고(이름 그대로 · 역할만 기록) 맥락만 자식에게 통과.
-     선택 루트(depth 0) 컨테이너는 보존(자식 맥락 앵커) — 단 카드/리스트/필드/버튼처럼 확실한 시멘틱이면 루트도 교체(루트 이름이 사람 이름이면 역할만 기록).
-     보존한 루트 이름의 낱말(역할이 아닌 것 — 'website' · 'copy')은 맥락 계산에는 그대로 쓰되, 보이는 이름에서는
-     뗀다(`dsl-header` → `header`). 떼기 전 이름은 `dsNameKey`로 남겨 등록 묶기가 지금과 같게 한다(ia-v4 §4.4).
-   - 역할 판정:
-     · 전역 고우선: 오버레이/모달 → progress 안 indicator → field 안 input → 버튼/칩 → nav →
-       status/thumbnail → 토큰 말단.
-     · FRAME/GROUP/SECTION: progress → card/article → figure → field → list → list/nav-item →
-       영역(landmark) → section → container/wrapper.
-     · 그 외 타입/기하: VECTOR=icon, 얇은 막대=divider, 이미지 타원=avatar, 채움=background 등.
-     · HTML 랜드마크: 첫→header·마지막→footer·3분할 가운데→main·그 외 페이지 중간→section,
-       가로 좁은 컬럼→aside, 가로 링크행→nav, 이미지+캡션→figure, 피드 안 카드형 항목→article
-     · 버튼/칩: 오토레이아웃 + 라운드 + 채움/외곽선 + 직속 텍스트 → button(작고 알약형이면 chip)
-     · 시맨틱 컨테이너: 라벨+입력 → field, 반복 아이템 → list, 표면+라운드/그림자 → card,
-       알약형 트랙+채움 바 → progress(그 안의 바 → indicator)
-     · 맥락이 가르는 역할: field 안 입력상자 → input, card/item 안 작은 이미지 → thumbnail,
-       아바타 곁 작은 원 → status, 부모를 덮는 반투명 면 → overlay(그 위 패널 → modal)
-     · HTML 랜드마크와 컴포넌트/디자인 어휘(card/chip/avatar…)를 함께 사용. 리스트 항목은 영역보다 우선.
-   - 맥락: 바로 위 의미 있는 이름에서 깨끗한 1단계만(pickScope). 없으면 시맨틱 토큰 접두사에서.
-     숫자·단위 조각 제거.
-   - 이름 형식: {맥락}-{역할} 최대 2토막. 형제 충돌에 숫자 안 붙임(Figma 중복 허용).
-   - 제외: Component/ComponentSet · Instance · 잠긴 레이어는 서브트리째 스킵, Text는 자기 이름만 보존.
+   rename.ts — 레이어 역할·레이아웃 판정과 이름 정리.
+   플러그인 경로는 Layer Renamer의 계층형 PascalCase 어휘를 사용하고,
+   legacy 전략은 기존 동작을 위한 내부 호환 경로로 유지한다.
+   - Layer Renamer 전략: 페이지 프리셋·레이아웃 역할에 따라 HomeIndex, Section, CardList, Card 1,
+     ContentBlock 1 같은 정규 이름을 제안한다. preview/apply 계약과 dsRole 기록은 유지한다.
+   - legacy 전략: 이전 kebab-case 이름 생성과 이름 보존 동작을 호환 목적으로 남긴다.
    ============================================================ */
 import { parseTokenName, layerNameFromRole, pickScope, kebab, isKnownRole, isScopeRole, isDefaultName, nameKeyFor, EMITTED_ROLES, ROLE_KEY, NAME_KEY, KEPT_KEY } from './naming';
 import { isIconFrame, shortOneLine } from './componentLike';
@@ -70,6 +50,7 @@ interface Pos {
 interface Opts {
   apply: boolean;
   maxDepth: number;
+  strategy?: 'legacy' | 'layer-renamer';
 }
 
 export interface RenameOutcome {
@@ -90,13 +71,241 @@ export async function renameSelection(
   opts: Opts,
 ): Promise<RenameOutcome> {
   const col: Collect = { changes: [], nodes: [] };
-  const safeOpts: Opts = { ...opts, maxDepth: normalizeMaxDepth(opts.maxDepth) };
-  await recurse(selection, null, safeOpts, col, 0, null, null, null, null, 0, null, null);
+  const safeOpts: Opts = {
+    ...opts,
+    maxDepth: normalizeMaxDepth(opts.maxDepth),
+    strategy: opts.strategy ?? 'layer-renamer',
+  };
+  await recurse(
+    safeOpts.strategy === 'layer-renamer' ? sortLayerChildren(selection) : selection,
+    null,
+    safeOpts,
+    col,
+    0,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+  );
   return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
 }
 
 function normalizeMaxDepth(v: number): number {
   return Number.isFinite(v) ? Math.max(1, Math.round(v)) : 8;
+}
+
+function layerRenamerRoot(node: SceneNode): { name: string; role?: string } {
+  const name = node.name.toLowerCase();
+  const children = 'children' in node ? node.children : [];
+  const childNames = children.map((child) => child.name.toLowerCase());
+  const hasSidebar = childNames.some((n) => n.includes('sidebar') || n.includes('guide') || n === 'nav');
+  const hasCategoryWrap = childNames.some((n) => n === 'wrap' || n === 'categorywrap' || n.includes('categorywrap'));
+  const width = dims(node)?.w ?? 0;
+  const isFullPage = node.parent?.type === 'PAGE' && width >= 320;
+
+  if (isFullPage) {
+    if (hasSidebar || name.includes('doc') || name.includes('guide')) return { name: 'Documentation' };
+    if (hasCategoryWrap || name.includes('category')) return { name: 'CategoryIndex' };
+    if (name.includes('editorial') || name.includes('feed')) return { name: 'EditorialFeed' };
+    if (name.includes('dashboard') || name.includes('table')) return { name: 'DashboardTable' };
+    if (name.includes('split')) return { name: 'Detail' };
+    if (name.includes('home') || name.includes('main') || name.includes('landing') || name.includes('index')) {
+      return { name: 'HomeIndex' };
+    }
+    return { name: 'SubPage' };
+  }
+
+  if (name.includes('gallery')) return { name: 'CardGallery', role: 'list' };
+  if (name.includes('cardgrid') || name.includes('card-grid')) return { name: 'CardGrid', role: 'list' };
+  if (name.includes('scroll') || name.includes('track')) return { name: 'ScrollSection', role: 'section' };
+  const isArticleLayout =
+    name.includes('article') ||
+    name.includes('editorial') ||
+    name.includes('media') ||
+    name.includes('profile') ||
+    (children.length >= 2 && isListLike(node, children));
+  if (isArticleLayout) return { name: 'Article', role: 'article' };
+  return { name: 'Section', role: 'section' };
+}
+
+function isLayerSubCommonCandidate(node: SceneNode): boolean {
+  if (!isContainerType(node) || !('children' in node)) return false;
+  const name = node.name.toLowerCase();
+  if (/(scroll|track|list|grid|card)/.test(name)) return false;
+  const children = sortLayerChildren(node.children);
+  if (!children.length || children.length > 4) return false;
+  const firstHeading = children.findIndex((child) =>
+    child.type === 'TEXT' &&
+    ((typeof child.fontSize === 'number' && child.fontSize >= 20) ||
+      /(^|[\s_-])(title|heading|h[1-4])([\s_-]|$)/i.test(child.name)),
+  );
+  if (firstHeading < 0 || firstHeading > 3) return false;
+  return children.slice(0, firstHeading).every((child) => {
+    const n = child.name.toLowerCase();
+    return child.type === 'INSTANCE' || /(button|btn|control|icon|arrow|tab)/.test(n);
+  });
+}
+
+function layerRenamerName(
+  node: SceneNode,
+  role: string,
+  pos: Pos,
+  parentRole: string | null,
+  ancestorName: string | null,
+): string {
+  const index = pos.index + 1;
+  if (ancestorName === 'CardGallery' && (role === 'card' || role === 'article' || role === 'item')) {
+    return `GalleryItem ${index}`;
+  }
+  if (ancestorName === 'Article' && (role === 'card' || role === 'article' || role === 'item')) {
+    return `ArticleCard ${index}`;
+  }
+  if (parentRole === 'list' && role === 'article') return `Card ${index}`;
+  if (role === 'card') return `Card ${index}`;
+  if (role === 'item') return `Item ${index}`;
+  if (ancestorName === 'SubCommon') {
+    if (role === 'text-group' || role === 'title') return 'Title';
+    if (role === 'body') return 'Body';
+    if (role === 'button') return 'Button';
+    if (!['header', 'footer', 'section', 'article'].includes(role)) return 'Controls';
+  }
+
+  if (pos.depth === 1 && role === 'hero' && ancestorName) {
+    return ancestorName === 'HomeIndex' ? 'Hero' : 'SubHero';
+  }
+
+  if (role === 'main') return 'Content';
+  if (role === 'aside') return 'Sidebar';
+  if (role === 'list') {
+    return ancestorName === 'ScrollSection' || node.name.toLowerCase().includes('scroll')
+      ? 'Scroll-CardList'
+      : 'CardList';
+  }
+
+  const names: Record<string, string> = {
+    header: 'Header',
+    footer: 'Footer',
+    nav: 'Nav',
+    section: 'Section',
+    hero: 'SubHero',
+    article: 'Article',
+    figure: 'Figure',
+    row: 'Row',
+    'text-group': 'Title',
+    title: 'Title',
+    body: 'Body',
+    caption: 'Caption',
+    controls: 'Controls',
+    media: 'Media',
+    breadcrumb: 'Breadcrumb',
+    tabs: 'Tabs',
+    tab: 'Tab',
+    button: 'Button',
+    chip: 'Chip',
+    table: 'Table',
+    field: 'Field',
+    input: 'Input',
+    modal: 'Modal',
+    overlay: 'Overlay',
+    progress: 'Progress',
+    indicator: 'Indicator',
+    icon: 'Icon',
+    image: 'Image',
+    thumbnail: 'Thumbnail',
+    background: 'Background',
+    swatch: 'Swatch',
+    border: 'Border',
+    divider: 'Divider',
+    badge: 'Badge',
+    status: 'Status',
+    avatar: 'Avatar',
+  };
+  if (names[role]) return names[role];
+
+  if (role === 'container' || role === 'wrapper' || role === 'stack-x' || role === 'stack-y') {
+    return `ContentBlock ${index}`;
+  }
+  return 'ContentBlock ' + index;
+}
+
+async function decideLayerRenamer(
+  node: SceneNode,
+  ancestorName: string | null,
+  pos: Pos,
+  parentRole: string | null,
+): Promise<Decided> {
+  if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return { skip: true, keep: 'component' };
+  if (node.type === 'TEXT') return { skip: true, keep: 'text' };
+  if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
+  if (node.locked) return { skip: true, keep: 'locked' };
+
+  if (pos.depth === 0 && isContainerType(node)) {
+    const root = layerRenamerRoot(node);
+    return {
+      skip: false,
+      name: root.name,
+      ...(root.role ? { role: root.role } : {}),
+      ...(root.name === 'CardGallery' || root.name === 'CardGrid' ? { ctxName: root.name } : {}),
+    };
+  }
+
+  const token = await primaryToken(node);
+  const ctxScope = (ancestorName ? pickScope(ancestorName) : null) ?? (token?.context ? pickScope(token.context) : null);
+  let role = resolveRole(node, token, pos, parentRole, ctxScope);
+  const hintedRole = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, pos.rootPrefix) : null;
+  if (hintedRole && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+  let name = layerRenamerName(node, role, pos, parentRole, ancestorName);
+  const originalName = node.name.toLowerCase();
+  if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
+    name = 'Scroll';
+    role = 'section';
+  } else if (isContainerType(node) && /(list|grid)/.test(originalName) && role !== 'card') {
+    name = ancestorName === 'ScrollSection' ? 'Scroll-CardList' : 'CardList';
+    role = 'list';
+  }
+  if (
+    ['Section', 'Article', 'ScrollSection', 'Content'].includes(ancestorName ?? '') &&
+    isLayerSubCommonCandidate(node)
+  ) {
+    name = 'SubCommon';
+    role = 'header';
+  }
+  if (
+    ancestorName === 'CategoryIndex' &&
+    pos.depth === 1 &&
+    isContainerType(node) &&
+    (node.name.toLowerCase().includes('wrap') || pos.total === 1)
+  ) {
+    name = 'CategoryWrap';
+  } else if (ancestorName === 'EditorialFeed' && pos.depth === 1 && pos.index === 1) {
+    name = 'SubInfo';
+  }
+  const passthrough = name.startsWith('ContentBlock ');
+  const articleCardList = name === 'CardList' && ancestorName === 'Article';
+  return {
+    skip: false,
+    name,
+    role,
+    ...(articleCardList ? { ctxName: 'Article' } : {}),
+    ...(passthrough ? { passthrough: true, ...(ancestorName ? { ctxName: ancestorName } : {}) } : {}),
+  };
+}
+
+function sortLayerChildren(nodes: readonly SceneNode[]): readonly SceneNode[] {
+  const sortable = nodes
+    .map((node, index) => ({ node, index }))
+    .filter(({ node }) => 'x' in node && 'y' in node && Number.isFinite(node.x) && Number.isFinite(node.y));
+  if (sortable.length < 2) return nodes;
+
+  const visuallySorted = [...sortable]
+    .sort((a, b) => Math.abs(a.node.y - b.node.y) < 5 ? a.node.x - b.node.x : a.node.y - b.node.y)
+    .map(({ node }) => node);
+  const result = [...nodes];
+  sortable.forEach(({ index }, i) => { result[index] = visuallySorted[i]; });
+  return result;
 }
 
 async function recurse(
@@ -113,17 +322,18 @@ async function recurse(
   rootPrefix: string | null,
   parentNode: SceneNode | null,
 ): Promise<void> {
-  const total = nodes.length;
+  const orderedNodes = opts.strategy === 'layer-renamer' ? sortLayerChildren(nodes) : nodes;
+  const total = orderedNodes.length;
   // 랜드마크 슬롯 — 실제로 리네임 대상이 되는 "보이는 컨테이너"만 센다.
   // 숨김 레이어·TEXT·인스턴스가 자리를 차지하면 header/footer가 엉뚱한 노드로 밀린다.
   const slotOf = new Map<number, number>();
   let slots = 0;
-  for (let i = 0; i < total; i++) if (isLandmarkCandidate(nodes[i])) slotOf.set(i, slots++);
+  for (let i = 0; i < total; i++) if (isLandmarkCandidate(orderedNodes[i])) slotOf.set(i, slots++);
   // 형제 신호: 배경막 위치(그 뒤 = modal 후보) · 아바타 존재(작은 점 = status 후보).
-  const overlayAt = findOverlayIndex(nodes, parentDims);
-  const hasAvatarSibling = nodes.some((n) => n.type === 'ELLIPSE' && hasImageFill(n));
+  const overlayAt = findOverlayIndex(orderedNodes, parentDims);
+  const hasAvatarSibling = orderedNodes.some((n) => n.type === 'ELLIPSE' && hasImageFill(n));
   for (let i = 0; i < total; i++) {
-    const node = nodes[i];
+    const node = orderedNodes[i];
     const before = node.name; // apply 시 node.name이 바뀌므로 먼저 캡처
     // 좁은 컬럼(aside) 비율은 형제 최대폭이 아니라 부모 폭 대비로 잰다.
     const d = dims(node);
@@ -138,7 +348,7 @@ async function recurse(
       hasAvatarSibling,
       ctxDepth,
       parentNode,
-      siblings: nodes,
+      siblings: orderedNodes,
       rootPrefix,
     };
     const decided = await decide(node, ancestorName, pos, opts, parentRole);
@@ -185,7 +395,12 @@ async function recurse(
     // 제외 대상은 서브트리째 건너뛴다 — decide()가 노드 자신만 스킵하면 내부는 그대로 리네임돼
     // 메인 컴포넌트 내부 이름(→ 모든 인스턴스에 전파)과 잠금 레이어까지 덮어쓰게 된다.
     // 아이콘 프레임은 안을 정리하지 않는다(인스턴스 안처럼 — ia-v4 §4.4 A1, 깊이 · 판정 역할과 무관).
-    if ('children' in node && !isSkippedSubtree(node) && !isIconFrameNode(node)) {
+    if (
+      'children' in node &&
+      !isSkippedSubtree(node) &&
+      !isIconFrameNode(node) &&
+      (opts.strategy !== 'layer-renamer' || depth < opts.maxDepth)
+    ) {
       // 자식 역할은 부모에게 "실제로 부여된" 역할에서만 파생한다(구조 재판정 금지) —
       // 그래야 nav처럼 list를 앞지르는 역할이 붙었을 때 자식이 엉뚱하게 item이 되지 않는다.
       const childDims = decided.passthrough ? parentDims : dims(node);
@@ -215,6 +430,10 @@ async function decide(
   opts: Opts,
   parentRole: string | null,
 ): Promise<Decided> {
+  if (opts.strategy === 'layer-renamer') {
+    return decideLayerRenamer(node, ancestorName, pos, parentRole);
+  }
+
   // 제외 규칙(이름 유지). 일부 노드는 recurse()에서 서브트리째 중단한다.
   // keep은 미리보기에서 "왜 안 바뀌는지"를 보여 주려고 싣는다 — 조용히 빠지면 버그로 읽힌다.
   if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return { skip: true, keep: 'component' };
