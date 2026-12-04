@@ -4842,5 +4842,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/naming.ts` — `EMITTED_ROLES`에 `button-group` · 주석
 - [x] `src/lib/variables.ts` `UI_ROLES`에 `tab` · `docs/text-style-krds.md` §3.2-1
 - [x] 테스트(`test/figma.test.mjs`) — 적용 모드 칸 안 밑줄 Divider · 돌린 세로선 · 링크 + CTA(트랙 없음) → ButtonGroup · legacy `button-group` 이름 갈래 바뀜도. 밑줄 탭(칸 안 · 칸 밖 띠 · 바닥선 함께) · 세그먼트 탭 · 헤더 안 제외 · 모든 칸 버튼 → ButtonGroup · 가로 · 세로 버튼 묶음 · 글자 버튼만 · 칩만 · 5개 제외 · actions 그대로 · 맨 위 Tabs · ButtonGroup · 판넬 적용 역할 되읽기 `button-group`
-- [ ] 4검사 · `dist/`
+- [x] 4검사 · `dist/` (tsc · npm test 796 통과 · i18n · verify-bind-flow 전부 통과)
 - [ ] 실기 확인(사용자, 피그마 — 밑줄 탭 · 세그먼트 탭 · 버튼 묶음이 든 화면을 이름 정리: Tabs · Tab N · 밑줄 Divider · ButtonGroup, 헤더 GNB는 Nav 그대로)
