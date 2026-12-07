@@ -52,7 +52,7 @@ export interface RenameChange {
  * 없으면 회색 맥락(보존). 바인딩(#6) 미리보기도 같은 형태를 재사용한다.
  */
 /** 리네임에서 이름을 지키는 사유(#7b). 라벨은 i18n `rename.keep.<reason>`. */
-export type KeepReason = 'root' | 'instance' | 'component' | 'text' | 'locked';
+export type KeepReason = 'root' | 'instance' | 'component' | 'text' | 'locked' | 'hidden';
 
 export interface RenameNode {
   id: string;

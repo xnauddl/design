@@ -584,6 +584,7 @@ async function decideLayerRenamer(
   }
   if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
   if (node.locked) return { skip: true, keep: 'locked' };
+  if (!isVisible(node)) return { skip: true, keep: 'hidden' }; // B.89 LR-D60 — 숨긴 레이어는 서브트리째 그대로(섹션 · 맨 위보다 먼저)
   // LR-D14 ⓐ(CS-D4) — Figma 섹션은 맨 위든 안쪽이든 이름을 지키고 받은 맥락만 넘긴다(역할 기록 없음 · 치수는 자기 것 — LR-D21).
   if (node.type === 'SECTION') return { skip: false, name: node.name, keepName: true, ctxPass: true };
 
@@ -971,6 +972,7 @@ async function decide(
   if (node.type === 'TEXT') return { skip: true, keep: 'text' };
   if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
   if (node.locked) return { skip: true, keep: 'locked' };
+  if (!isVisible(node)) return { skip: true, keep: 'hidden' }; // B.89 LR-D60 — 두 전략 모두(HL-D3)
 
   // #7b-1: 선택 루트(depth 0) 컨테이너는 보존 — 자식의 맥락 앵커로만 쓴다.
   // 단, 구조로 "확실한" 시멘틱(card/list/field/button/chip)이면 루트라도 역할명으로 교체.
@@ -1379,14 +1381,15 @@ function isCanvasScreen(node: SceneNode): boolean {
 
 /**
  * 서브트리째 건너뛸 노드인지 — 내부를 소유하지 않거나 건드리면 안 되는 트리.
- * 인스턴스(메인 컴포넌트 소유) · 메인 컴포넌트 내부(모든 인스턴스에 전파) · 잠금 레이어.
+ * 인스턴스(메인 컴포넌트 소유) · 메인 컴포넌트 내부(모든 인스턴스에 전파) · 잠금 레이어 · 숨긴 레이어(B.89 LR-D60).
  */
 function isSkippedSubtree(node: SceneNode): boolean {
   return (
     node.type === 'INSTANCE' ||
     node.type === 'COMPONENT' ||
     node.type === 'COMPONENT_SET' ||
-    node.locked
+    node.locked ||
+    !isVisible(node) // B.89 LR-D60
   );
 }
 

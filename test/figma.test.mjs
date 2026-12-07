@@ -3459,14 +3459,15 @@ test('LR-D19–D21 — 실기 섹션: 섹션 이름 그대로 · 반복 항목 I
   assert.equal(after.has('qlist'), false); // 머리말 · 페이지 번호가 함께 — List 아님(번호 Group 2 그대로)
   assert.equal(after.get('q2au'), 'Profile'); // LR-D20
   assert.equal(after.get('q2ph'), 'Avatar');
-  assert.equal(after.get('q2la'), 'Avatar'); // 숨은 글자 아바타도
+  assert.equal(after.has('q2la'), false); // 숨은 글자 아바타는 그대로(B.89 LR-D60 — 예전 Avatar)
   assert.deepEqual([after.get('q2w1'), after.get('q2w2')], ['Row 1', 'Row 2']); // 글자 감싸개는 Row 그대로
   assert.equal(after.get('hello'), 'Profile');
   assert.equal(after.get('hph'), 'Avatar');
   assert.equal(after.get('pager'), 'Pagination'); // B.85 LR-D31 — 숫자 칸 1–5 · 줄임 칸 .. · 17(예전 List)
   assert.deepEqual([1, 2, 3, 4, 5, 7].map((i) => after.get(`pg${i}`)), ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6']);
   assert.equal(after.get('pg6'), 'Ellipsis'); // B.85 LR-D35 — 줄임 칸
-  assert.deepEqual([1, 5, 10].map((i) => after.get(`cat${i}`)), ['Item 1', 'Item 5', 'Item 10']); // 숨은 줄도 셈
+  assert.deepEqual([1, 5, 6].map((i) => after.get(`cat${i}`)), ['Item 1', 'Item 5', 'Item 6']); // 숨은 줄(7–10)은 그대로 · 번호에서 빠짐(B.89 LR-D60)
+  for (const i of [7, 8, 9, 10]) assert.equal(after.has(`cat${i}`), false, `cat${i}`);
   assert.equal(after.get('cats'), 'Group'); // 아닌 자식 2개(More · 제목)
   assert.equal(after.get('acts'), 'List');
   for (const id of ['right', 'rnt', 'ri', 'rit']) assert.equal(after.has(id), false, id); // 잠긴 Right — 안쪽 그대로
@@ -12806,4 +12807,83 @@ test('B.88 — 고정 폭 슬라이드 묶음(슬라이드 하나 폭 · 자기 
     assert.equal(r.after.get('s2'), 'Slide 2');
     assert.equal(r.after.get('dots'), 'Dots');
   }
+});
+
+/* ---------- 숨긴 레이어는 이름을 바꾸지 않음 (IA v4 §4.4 "숨긴 레이어" LR-D60 · B.89) ---------- */
+const hlList = (hideId) => {
+  const list = {
+    type: 'FRAME', id: 'list', name: 'Frame', x: 0, y: 0, width: 300, height: 400, layoutMode: 'VERTICAL',
+    children: [lrCard('c1', 0), lrCard('c2', 122), lrCard('c3', 244)],
+  };
+  if (hideId) list.children.find((c) => c.id === hideId).visible = false;
+  return { type: 'FRAME', id: 'root', name: 'Frame', x: 0, y: 0, width: 400, height: 500, layoutMode: 'VERTICAL', children: [list] };
+};
+const hlKeep = (nodes, id) => nodes.find((n) => n.id === id)?.keep;
+
+test('B.89 — 숨긴 자식은 서브트리째 그대로 · 번호는 보이는 형제끼리(LR-D60)', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(hlList('c2'));
+  assert.equal(after.has('c2'), false);
+  assert.equal(hlKeep(nodes, 'c2'), 'hidden');
+  assert.equal(nodes.some((n) => n.id === 'c2-a' || n.id === 'c2-b'), false); // 안쪽은 담기지 않음
+  assert.deepEqual([after.get('c1'), after.get('c3')], ['Card 1', 'Card 2']); // 지금 Card 1 · Card 3
+  assert.equal(nodes.find((n) => n.id === 'c2').role, undefined); // 역할 기록 없음
+  // 숨김이 없으면 셋 다 번호
+  const all = await lrAfter(hlList());
+  assert.deepEqual(['c1', 'c2', 'c3'].map((id) => all.after.get(id)), ['Card 1', 'Card 2', 'Card 3']);
+});
+
+test('B.89 — 숨긴 조상 아래는 보여도 그대로 · 숨긴 맨 위 · 숨긴 섹션 · 트리에 없음(LR-D60 · HL-D2)', async () => {
+  installFigma();
+  const { buildRenameTree } = await import('../dist/pure.mjs');
+  // 숨긴 조상: list를 숨기면 안쪽 카드(자신은 보임)도 그대로
+  const r1 = hlList();
+  r1.children[0].visible = false;
+  const a = await lrAfter(r1);
+  assert.equal(hlKeep(a.nodes, 'list'), 'hidden');
+  assert.equal(a.nodes.some((n) => n.id === 'c1'), false);
+  assert.deepEqual([...a.after.keys()].filter((id) => id !== 'root'), []); // 맨 위(보임)만 바뀔 수 있음(LR-D4)
+  // 숨긴 레이어만 고르면 "바꿀 이름이 없어요"
+  const only = await lrAfter(r1.children[0]);
+  assert.deepEqual(only.nodes.map((n) => [n.id, n.keep]), [['list', 'hidden']]);
+  assert.deepEqual(buildRenameTree(only.nodes), []);
+  // 숨긴 맨 위 — 맨 위 갈래보다 먼저
+  const r2 = hlList();
+  r2.visible = false;
+  const b = await lrAfter(r2);
+  assert.deepEqual(b.nodes.map((n) => [n.id, n.keep]), [['root', 'hidden']]);
+  assert.equal(b.after.size, 0);
+  // 숨긴 Figma 섹션 — 이름 · 안쪽 모두 그대로
+  const sec = { type: 'SECTION', id: 'sec', name: 'Build', x: 0, y: 0, width: 1600, height: 1100, fills: [], children: [hlList()], visible: false };
+  const c = await lrAfter(sec);
+  assert.deepEqual(c.nodes.map((n) => [n.id, n.keep]), [['sec', 'hidden']]);
+  // 숨긴 줄은 트리에 없음(보이는 형제 줄만)
+  const d = await lrAfter(hlList('c2'));
+  const ids = [];
+  const walk = (items) => items.forEach((it) => { ids.push(it.id); walk(it.children ?? []); });
+  walk(buildRenameTree(d.nodes));
+  assert.ok(ids.includes('c1') && ids.includes('c3'));
+  assert.equal(ids.includes('c2'), false);
+});
+
+test('B.89 — 숨긴 글자 · 인스턴스 · 잠긴 레이어는 원래 사유 · legacy도 같음(LR-D60 · HL-D3)', async () => {
+  installFigma();
+  const r = hlList();
+  const list = r.children[0];
+  list.children.push(
+    { type: 'TEXT', id: 'ht', name: 'Text', characters: 'Hidden', x: 0, y: 380, width: 60, height: 16, visible: false },
+    { type: 'INSTANCE', id: 'hi', name: 'Button', x: 0, y: 400, width: 60, height: 32, visible: false, children: [] },
+    { type: 'FRAME', id: 'hl', name: 'Frame', x: 0, y: 440, width: 60, height: 32, visible: false, locked: true, children: [] },
+  );
+  const { nodes } = await lrAfter(r);
+  assert.deepEqual(['ht', 'hi', 'hl'].map((id) => hlKeep(nodes, id)), ['text', 'instance', 'locked']);
+  // legacy — 숨긴 자식 · 숨긴 조상 아래 모두 그대로
+  const lg = await renameSelectionCore([hlList('c2')], { apply: false, maxDepth: 8, strategy: 'legacy' });
+  assert.equal(lg.changes.some((ch) => ch.id === 'c2' || ch.id.startsWith('c2-')), false);
+  assert.equal(hlKeep(lg.nodes, 'c2'), 'hidden');
+  assert.ok(lg.changes.some((ch) => ch.id === 'c1')); // 보이는 형제는 그대로 바뀜
+  const r2 = hlList();
+  r2.children[0].visible = false;
+  const lg2 = await renameSelectionCore([r2], { apply: false, maxDepth: 8, strategy: 'legacy' });
+  assert.equal(lg2.changes.length, 0);
 });
