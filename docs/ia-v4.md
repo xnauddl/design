@@ -1686,7 +1686,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - **LR-D1 이름 모양** — PascalCase 낱말. 역할 → 이름: `header` Header · `footer` Footer · `main` Content · `aside` Sidebar · `nav` Nav · `section` Section · `article` Article · `figure` Figure · `row` Row · `toast` Toast(역할 어휘 밖이지만 이름 표에는 있음) · `text-group`/`title` Title · `button` Button · `button-group` ButtonGroup(LR-D13) · `tabs` Tabs · `tab` Tab(번호 갈래 — LR-D12) · `indicator` Indicator · `chip` Chip · `field` Field · `input` Input · `icon` Icon · `image` Image · `divider` Divider · `background` Background · `border` Border · `swatch` Swatch · `progress` Progress 등(`layerRenamerName`의 표) · 폼 컨트롤 `checkbox` Checkbox · `radio` Radio · `toggle` Toggle · `search-bar` SearchBar · `select` Select · `textarea` Textarea · `slider` Slider · `label` Label과 안쪽 부품 Box · Track · Thumb · Range(LR-D22 — 아래 "폼 컨트롤") · 탐색 역할 `pagination` Pagination · `links` Links · `icon-group` IconGroup · `menu` Menu와 탐색 부품 Ellipsis · Prev · Next(LR-D30 — 아래 "탐색 역할") · 탐색 역할 `segmented-control` SegmentedControl · `stepper` Stepper와 탐색 부품 Segment · Step(번호 갈래) · Connector, `logo` Logo(LR-D38 — 아래 "탐색 역할 2"). `hero`는 깊이 1이면 HomeIndex 아래 Hero · 그 밖 SubHero(깊이 1이 아니면 SubHero). `list` → CardList(스크롤 맥락이면 Scroll-CardList). 표에 없는 역할과 구조 폴백 넷(`container` · `wrapper` · `stack-x` · `stack-y`)은 아래 "구조 이름(LR-D5)" — 이름을 바꾸되 맥락은 자식에게 그대로 넘긴다(passthrough).
 - **번호 붙는 이름(LR-D3 — 갈래 · 붙는 조건은 아래 LR-D6이 바꿈)** — 갈래는 다섯: `Card N`(card 역할과 목록 안 article이 한 갈래) · `Item N` · `GalleryItem N`(CardGallery 안) · `ArticleCard N`(Article 안) · `ContentBlock N`. **N은 같은 부모 노드 아래에서 같은 갈래끼리, 덮어쓰기(아래 "그 밖")까지 끝난 최종 이름 기준으로 1부터 센다.** 글자 · 인스턴스 · 다른 이름이 된 형제는 세지 않는다 — 카드 3개 사이에 구분선 2개가 있어도 `Card 1` · `Card 2` · `Card 3`. 부모가 다르면(Row · Stack · Group 안 포함) 다시 1부터. 세는 순서는 아래 "시각 순서".
 - **시각 순서(LR-D3)** — 오토레이아웃 프레임(`layoutMode`가 `HORIZONTAL` · `VERTICAL`)의 자식은 **레이어 순서 그대로**(그 순서가 곧 화면 순서 — 세로 가운데 정렬로 키가 다른 자식의 y가 달라도 섞이지 않는다. 절대 배치 자식도 순서 그대로). 그 밖(자유 배치 프레임 · 그룹 · 섹션 · 선택 목록)은 `x` · `y` · `width` · `height`로 줄을 묶는다 — 위 모서리(`y`) 순(같으면 `x` 순)으로 놓고, 지금 줄의 세로 범위(줄에 든 레이어 모두의 `y`~`y + height` 합집합)와 겹치면 같은 줄, 아니면 새 줄(맞닿기만 하면 겹침 아님). 줄 안은 `x` 순. 선택 목록은 부모가 달라도 각자의 `x` · `y`를 그대로 쓴다(받아들임). 이 순서가 번호 · SubCommon "4번째 안" · EditorialFeed "둘째 자식"에 쓰인다. 미리보기 트리의 줄 순서는 이 순서가 아니라 레이어 패널 순서다(→ B.87 LR-D53 — 2026-12-07 LO-D1 · LO-D2). 플러그인은 레이어를 옮기지 않는다.
-- **맨 위 선택(LR-D4)** — 이름을 늘 짓는다(예전 "맨 위 보존" 없음, 트리에 `keep: 'root'` 없음). 컨테이너(프레임 · 그룹 · 섹션)가 아닌 맨 위는 자식과 같은 판정. **Figma 섹션(`SECTION`)은 LR-D14 ⓐ가 먼저 — 이름을 지킨다.** 프레임 · 그룹이고 Figma 페이지 **또는 Figma 섹션** 바로 아래 · 폭 320 이상(**캔버스 화면** — LR-D14)이면 페이지 이름: `Documentation` · `CategoryIndex` · `EditorialFeed` · `DashboardTable` · `Detail` · `HomeIndex` · `SubPage`(이름 · 자식 낱말로 고름, 판정 역할 없음). 그 밖은 폼 컨트롤 1–7(LR-D27 "맨 위")을 먼저 본 뒤 차례로 ① 이름 낱말 `gallery` → CardGallery · `cardgrid`/`card-grid` → CardGrid(역할 `list`) · `scroll`/`track` → ScrollSection(`section`) ①′ 탐색 역할 Pagination · Stepper · IconGroup · Links · Menu(LR-D36 · LR-D43 "맨 위") · Toast(LR-D10) · 탭 묶음(LR-D11, 맥락 없음 — SegmentedControl 갈래 LR-D39 포함) · 버튼 묶음(LR-D13)이면 그 역할 · 이름(`Stepper` · `Toast` · `Tabs` · `SegmentedControl` · `ButtonGroup` — ②보다 먼저: 탭 줄은 ②에서 `nav` · `card` · `list`가 될 수 있다), 그 뒤 LR 아이콘 프레임 `Icon`(LR-D18) · `Badge`(LR-D16) · 고신뢰 `button`의 `Chip`(LR-D17 — 아래 역할 다듬기 "맨 위") ② **구조로 확실한 역할**(`highConfidenceRole` — legacy와 같은 판정)이 `list`가 아니면 그 역할과 LR-D1의 이름(card는 번호 없이 `Card`) ③ 이름 낱말 `article` · `editorial` · `media` · `profile` 또는 반복 목록 → Article(`article`) ④ 나머지 Section(`section`). 카드 하나를 골라 정리해도 역할이 `card`로 남는다(고친 버그: 늘 `section`).
+- **맨 위 선택(LR-D4)** — 이름을 늘 짓는다(예전 "맨 위 보존" 없음, 트리에 `keep: 'root'` 없음). 컨테이너(프레임 · 그룹 · 섹션)가 아닌 맨 위는 자식과 같은 판정. **Figma 섹션(`SECTION`)은 LR-D14 ⓐ가 먼저 — 이름을 지킨다.** 프레임 · 그룹이고 Figma 페이지 **또는 Figma 섹션** 바로 아래 · 폭 320 이상(**캔버스 화면** — LR-D14)이면 페이지 이름: `Documentation` · `CategoryIndex` · `EditorialFeed` · `DashboardTable` · `Detail` · `HomeIndex` · `SubPage`(이름 · 자식 낱말로 고름, 판정 역할 없음). 그 밖은 폼 컨트롤 1–7(LR-D27 "맨 위")을 먼저 본 뒤 차례로 ① 이름 낱말 `gallery` → CardGallery · `cardgrid`/`card-grid` → CardGrid(역할 `list`) · `scroll`/`track` → ScrollSection(`section`) ①′ 탐색 역할 Pagination · Stepper · IconGroup · Links · Menu(LR-D36 · LR-D43 "맨 위") · Table · Accordion · Carousel(B.88 LR-D59 "맨 위") · Toast(LR-D10) · 탭 묶음(LR-D11, 맥락 없음 — SegmentedControl 갈래 LR-D39 포함) · 버튼 묶음(LR-D13)이면 그 역할 · 이름(`Stepper` · `Toast` · `Tabs` · `SegmentedControl` · `ButtonGroup` — ②보다 먼저: 탭 줄은 ②에서 `nav` · `card` · `list`가 될 수 있다), 그 뒤 LR 아이콘 프레임 `Icon`(LR-D18) · `Badge`(LR-D16) · 고신뢰 `button`의 `Chip`(LR-D17 — 아래 역할 다듬기 "맨 위") ② **구조로 확실한 역할**(`highConfidenceRole` — legacy와 같은 판정)이 `list`가 아니면 그 역할과 LR-D1의 이름(card는 번호 없이 `Card`) ③ 이름 낱말 `article` · `editorial` · `media` · `profile` 또는 반복 목록 → Article(`article`) ④ 나머지 Section(`section`). 카드 하나를 골라 정리해도 역할이 `card`로 남는다(고친 버그: 늘 `section`).
 - **LR-D2 사람 이름도 바꾼다** — 기본명 · 플러그인 이름 · 사람이 지은 이름(한글 · 이모지 포함)을 가리지 않고 판정 이름으로 바꾼다. 바꾸지 않는 것: 컴포넌트 · 컴포넌트 세트 · 인스턴스 · 잠긴 레이어(서브트리째) · Figma 섹션(이름만 — 안은 정리, LR-D14 ⓐ) · 글자(예외: 탭 글자 LR-D12 ⓒ · Segment 글자 LR-D39(글자만 탭인 SegmentedControl의 직속 글자 → `Segment N`) · 라벨 글자 `Label` LR-D25) · 아이콘 프레임의 안쪽(프레임 자신은 `Icon` — Layer Renamer는 LR-D18의 "LR 아이콘 프레임". 구조 폼 컨트롤 · Box · Track이 된 노드와 구조 IconGroup은 안을 정리 — LR-D24 · LR-D35) · 깊이 한도 아래. **깊이:** 맨 위 = 0, 설정 "이름 정리 깊이"(기본 8) N까지 이름을 짓고 그 아래로는 내려가지 않는다(legacy는 한도 없음).
 - **그 밖(덮어쓰기 — 뒤가 앞을 덮는다)** — 역할 이름 · 번호 갈래를 정한 뒤 차례로:
   1. 이름에 `scroll`/`track`이 든 컨테이너 → Scroll(역할 `section`, 역할이 card여도). 아니고 이름에 `list`/`grid`가 들고 역할이 card가 아니면 → CardList(ScrollSection 아래면 Scroll-CardList · 역할 `list`).
@@ -1694,12 +1694,12 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
   - Article 맥락 안의 `CardList`(역할 `list`로 지었든 1번 덮어쓰기로 지었든)는 이름은 `CardList` 그대로이고 자식에게 맥락 `Article`을 넘긴다 — 그 안의 card · article · item은 `ArticleCard N`.
   3. CategoryIndex 바로 아래(깊이 1) 컨테이너가 이름에 `wrap`이 들거나 외동 자식이면 → CategoryWrap(역할 그대로). EditorialFeed 바로 아래 둘째 자식 → SubInfo.
 - **캔버스 화면 · Figma 섹션(LR-D14 — 2026-12-04 사용자 결정 CS-D1–CS-D4, Metronic8 B.81 실기: 섹션 「B.81 빌드」 안 1500×1500 화면(채움 · 모서리 15 · Header 자식)이 `Card` → 고친 뒤 실기: 섹션째 고르면 화면이 `Group 1` · `Group 2`, 섹션이 `SubPage` — 둘 다 오류)** — Layer Renamer에서만(legacy 전략은 그대로 — 카드 판정 · 맨 위 legacy 보존 규칙). **캔버스 화면** = 프레임 · 그룹(섹션은 ⓐ — `isCanvasScreen`도 SECTION은 거짓)이고 부모(`node.parent` — 깊이 0도 같은 함수)가 Figma 페이지(`PAGE`) 또는 Figma 섹션(`SECTION`)이며 폭 320 이상(새 함수 `isCanvasScreen` — 맨 위 페이지 이름 판정(LR-D4)과 같은 조건, 부모에 `SECTION`을 더함). ⓐ **Figma 섹션은 이름을 지킨다(CS-D4)** — 노드 종류가 `SECTION`이면 맨 위든 안쪽이든(Figma 섹션은 페이지 · 섹션 안에만 놓인다 — 섹션 안 섹션까지) 보이는 이름을 지금 이름 그대로 두고(`keepName`) 역할은 기록하지 않으며, 자식에게는 받은 맥락**만** 그대로 넘긴다(`ctxPass` — 맨 위면 맥락 없음. 자식이 받는 부모 치수는 섹션 자신의 것 · 맥락 깊이(`ctxDepth`)는 0 — 2026-12-04 LR-D21 · B.83, passthrough처럼 섹션 위 치수를 넘기면 섹션 안 화면의 크기 판정이 섹션 밖 기준이 됨). 섹션은 화면을 담는 캔버스 묶음이지 페이지가 아니다 — 지금(맨 위 섹션이 페이지 바로 아래면 `SubPage` 등 · 아니면 LR-D4 ②–④ · 안쪽 섹션은 구조 이름)과 달라지는 것(받아들임). 섹션 이름이 LR-D7 구조 낱말이어도 같다. 판정 차례: 제외 넷(컴포넌트 · 글자 · 인스턴스 · 잠금 — 잠긴 섹션은 지금처럼 하위 트리째 건너뜀) 다음, 맨 위 갈래(`pos.depth === 0`)보다 앞. Layer Renamer에서 섹션에는 LR-D4 페이지 이름 · LR-D5 구조 이름 · `resolveRole`의 `SECTION` 판정을 쓰지 않는다(그 규칙들의 섹션은 legacy만). ⓑ **캔버스 화면은 페이지 이름(CS-D2 · CS-D3)** — 섹션이 아닌 캔버스 화면(프레임 · 그룹)은 맨 위로 골랐든(깊이 0) 섹션째 골라 깊이 1 이상이든 맨 위 판정(`layerRenamerRoot`)의 페이지 이름 갈래로 짓는다: `Documentation` · `CategoryIndex` · `EditorialFeed` · `DashboardTable` · `Detail` · `HomeIndex` · `SubPage`(이름 · 자식 낱말로 고름 — LR-D4와 같음, 판정 역할 없음 · 모서리 · 채움과 상관없이). 그래서 구조 카드 판정(`isCardLike`)은 캔버스 화면에 닿지 않는다(`resolveRole`을 거치지 않음 — CS-D1). 페이지 이름은 번호 갈래(LR-D6)가 아니므로 같은 이름이 겹쳐도 번호를 붙이지 않는다(Metronic: 섹션째 · 함께 맨 위 모두 번호 없이 `SubPage` · `Documentation`). 자식에게 넘기는 맥락은 맨 위 페이지 이름과 같다(그 이름). **판정 깊이를 다시 센다:** 페이지 이름을 받은 깊이 1 이상 캔버스 화면의 자손은 그 화면을 맨 위(깊이 0)로 보고 판정 깊이를 센다 — 깊이를 보는 판정(`regionRole` header · footer · main · aside · `isPageSection` · `isNavLike` · Hero · SubHero · 덮어쓰기 3 CategoryWrap · SubInfo)과 깊이 한도(`maxDepth`)가 화면을 맨 위로 골랐을 때와 같다(CS-D3). 트리 들여쓰기(미리보기 줄의 깊이)와 형제 번호의 "맨 위는 번호 없음"(실제 깊이 0)은 실제 깊이 그대로. 구현: `recurse`에 판정 깊이 기준(`judgeBase` — 처음 0, 페이지 이름을 받은 캔버스 화면의 자식에게는 그 화면의 실제 깊이 — 그 아래 `recurse`는 받은 기준을 그대로 넘기고 다음 캔버스 화면에서만 바뀜)을 넘기고 `Pos.depth` = 실제 깊이 − 기준, 자식 처리 조건도 실제 깊이 − 기준 < `maxDepth`. LR-D7 구조 낱말 이름(예: 화면 이름이 `Section` · `Content`)이면 맨 위와 같이 보이는 이름만 지킨다. 구현: 자리 정보(`Pos`)의 `canvasScreen`(Layer Renamer일 때만 채움 — `recurse`가 `opts.strategy`를 안다)이 참인 프레임 · 그룹은 `decideLayerRenamer`의 맨 위 갈래(`pos.depth === 0`)와 같은 길로 보낸다(판정 순서 ①–⑤ · 다듬기 · ②′를 거치지 않음). 페이지 이름은 화면 이름 · 자식 낱말로 고르므로 Metronic 「B.81 빌드」에서는 모서리 15 화면(자식 Right · Group 2 · Group 1 · Header)이 `SubPage`, 모서리 0 화면(자식에 `Sidebar`)은 `Documentation`(LR-D4 그대로 — 실기 파일의 지금 화면 이름 `Group 1` · `Group 2`에는 페이지 이름 낱말이 없음, 2026-12-04 Figma에서 읽음). 화면 안의 카드(부모가 화면 프레임)는 지금처럼 `Card`. 이전 정리가 붙인 이름 `Card` · `Group N` · 기록 역할 card도 판정에 쓰이지 않는다(토큰 말단 `LEAF_ROLE` · 이름 힌트 `HINT_EN` · `HINT_KO`에 card 없음 · `card`는 LR-D7 구조 낱말도 아님). **바뀌는 것(받아들임):** Figma 섹션 바로 아래 폭 320 이상 프레임 · 그룹은 맨 위든 섹션째든 페이지 이름이다 — 섹션 안에 둔 폭 320 이상 카드 · 탭 줄 시안도 `SubPage`(지금 페이지 바로 아래와 같은 한계). 화면 안 자손은 카드 맥락을 받지 않는다(페이지 이름 맥락 — 예: 카드 맥락에서만 `Thumbnail`이던 화면 직속 작은 사진은 `Image`). **한계:** 이미 적용해 바뀐 이름은 되돌리지 않는다 — 앞선 실기에서 섹션 이름이 `SubPage`로 적용됐다면 ⓐ가 그 이름을 지킨다(원래 이름을 기억하지 않음 — 실기 전에 되돌림). 화면에 남은 기록 역할 `card`도 페이지 이름 갈래가 역할을 쓰지 않아 지워지지 않는다(`inUiRole`은 `card`에서 멈춰 label 아님 — 해 없음). 다른 프레임 안에 넣은 화면(부모가 프레임)은 캔버스 화면이 아니라 지금처럼 카드 조건을 맞추면 `Card`. 화면 안 이름 품질(아이콘이 낀 제목 블록 · 작은 배지 `Card` · 아이콘 조각 `Swatch` · 항목 메타 줄 `Footer` — Metronic 실기)은 이 PR 밖 — B.82 · B.83(LR-D15–LR-D20)이 다룬다.
-- **판정 순서(LR-D5–LR-D10 — 한 노드)** — ① 역할 판정(`resolveRole`, 이름 힌트 반영 — 아이콘 버튼 모양 + 힌트 `button`이면 `button`, LR-D13 ④. 힌트 역할 `menu`는 반영하지 않음 — LR-D34) → ② 역할 다듬기(폼 컨트롤(LR-D23) → 탐색 역할 Pagination → Stepper → IconGroup → Links → Menu(LR-D31–LR-D34 · LR-D40) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강(LR-D26) → Item → List → Dot/Swatch, 아래) → ②″ 부모 역할이 `profile`이면 아바타 → `Avatar`(LR-D20), 부모가 구조 사이드바 Profile이면 아바타 자리도 → `Avatar`(LR-D41 ③) → ②′ 부모 역할이 `tabs`면 탭 칸 · 밑줄 · 글자만 탭의 글자 · 선택 배경, 부모가 구조 탭 칸이면 밑줄 · 칸 배경(LR-D12), 부모 역할이 `button-group`이면 버튼 → `Button`(칩 제외 — LR-D13 ③), 부모가 구조 폼 컨트롤(1–7 · Track)이면 안쪽 부품 `Box` · `Track` · `Thumb` · `Range`(LR-D24), 부모가 구조 Pagination · 구조 Links이거나 부모 역할이 `menu`면 탐색 부품 `Item` · `Ellipsis` · `Prev` · `Next`(LR-D35), 부모가 구조 SegmentedControl이면 칸(글자만 탭이면 글자) → `Segment N` · 선택 배경 · 칸 배경 → `Background` · 밑줄 후보 → `Divider`(LR-D39), 부모가 구조 Stepper면 단계 단위 → `Step N` · 잇개 → `Connector`(LR-D40), 부모가 구조 사이드바 Nav면 메뉴 항목 단위 ⓑ → `Item N`(LR-D41 ②), 부모가 구조 헤더 Nav면 헤더 메뉴 항목 → `Item N`(LR-D54) → ③ 이름 짓기(LR-D1 표 · 구조 이름) → ④ "그 밖" 덮어쓰기 1–3 → ⑤ 구조 낱말 지킴 판정(LR-D7) → 형제를 모두 판정한 뒤 ⑥ 번호(LR-D6). Figma 섹션(LR-D14 ⓐ 이름 지킴)과 깊이 1 이상 캔버스 화면(LR-D14 ⓑ 맨 위 갈래)은 ①–⑤를 거치지 않는다. 글자는 탭 글자(LR-D12 ⓒ) · Segment 글자(LR-D39 — 글자만 탭인 SegmentedControl의 직속 글자)와 라벨 글자(LR-D25)만 이름을 받는다. 맨 위 선택은 폼 컨트롤 1–7(LR-D27 "맨 위" — ① 이름 낱말보다 먼저)을 먼저 보고, LR-D4 ①–④ 차례 사이 ① 다음에 탐색 역할 Pagination · Stepper · IconGroup · Links · Menu(LR-D36 · LR-D43) · Toast · Tabs(→ SegmentedControl — LR-D39) · ButtonGroup(LR-D4 ①′ — Sidebar 안 셋은 맥락이 있어야 해 맨 위에 없음), 그 뒤 LR 아이콘 프레임 → `Icon`(LR-D18), ② 고신뢰 역할에 Badge · Chip 다듬기를 적용한다(아래 "맨 위" — 토스트 하나를 골라도 `Toast`, 탭 줄 하나면 `Tabs`, Dark pill 하나면 `Chip`).
+- **판정 순서(LR-D5–LR-D10 — 한 노드)** — ① 역할 판정(`resolveRole`, 이름 힌트 반영 — 아이콘 버튼 모양 + 힌트 `button`이면 `button`, LR-D13 ④. 힌트 역할 `menu`는 반영하지 않음 — LR-D34) → ② 역할 다듬기(폼 컨트롤(LR-D23) → 탐색 역할 Pagination → Stepper → IconGroup → Links → Menu(LR-D31–LR-D34 · LR-D40) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Table → Accordion → Carousel(LR-D56–LR-D58) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강(LR-D26) → Item → List → Dot/Swatch, 아래) → ②″ 부모 역할이 `profile`이면 아바타 → `Avatar`(LR-D20), 부모가 구조 사이드바 Profile이면 아바타 자리도 → `Avatar`(LR-D41 ③) → ②′ 부모 역할이 `tabs`면 탭 칸 · 밑줄 · 글자만 탭의 글자 · 선택 배경, 부모가 구조 탭 칸이면 밑줄 · 칸 배경(LR-D12), 부모 역할이 `button-group`이면 버튼 → `Button`(칩 제외 — LR-D13 ③), 부모가 구조 폼 컨트롤(1–7 · Track)이면 안쪽 부품 `Box` · `Track` · `Thumb` · `Range`(LR-D24), 부모가 구조 Pagination · 구조 Links이거나 부모 역할이 `menu`면 탐색 부품 `Item` · `Ellipsis` · `Prev` · `Next`(LR-D35), 부모가 구조 SegmentedControl이면 칸(글자만 탭이면 글자) → `Segment N` · 선택 배경 · 칸 배경 → `Background` · 밑줄 후보 → `Divider`(LR-D39), 부모가 구조 Stepper면 단계 단위 → `Step N` · 잇개 → `Connector`(LR-D40), 부모가 구조 사이드바 Nav면 메뉴 항목 단위 ⓑ → `Item N`(LR-D41 ②), 부모가 구조 헤더 Nav면 헤더 메뉴 항목 → `Item N`(LR-D54), 부모가 구조 Table이면 머리 줄 → `HeaderRow` · 줄 → `Row N`, 부모가 구조 Table 줄이면 칸 → `Cell N`, 부모가 구조 Accordion이면 항목 → `Item N`, 부모가 구조 아코디언 항목이면 머리 줄 → `Trigger` · 패널 → `Panel`, 부모가 구조 Carousel · 슬라이드 묶음 · 점 묶음이면 슬라이드 → `Slide N` · 점 → `Dot N`(LR-D56–LR-D58) → ③ 이름 짓기(LR-D1 표 · 구조 이름) → ④ "그 밖" 덮어쓰기 1–3 → ⑤ 구조 낱말 지킴 판정(LR-D7) → 형제를 모두 판정한 뒤 ⑥ 번호(LR-D6). Figma 섹션(LR-D14 ⓐ 이름 지킴)과 깊이 1 이상 캔버스 화면(LR-D14 ⓑ 맨 위 갈래)은 ①–⑤를 거치지 않는다. 글자는 탭 글자(LR-D12 ⓒ) · Segment 글자(LR-D39 — 글자만 탭인 SegmentedControl의 직속 글자)와 라벨 글자(LR-D25)만 이름을 받는다. 맨 위 선택은 폼 컨트롤 1–7(LR-D27 "맨 위" — ① 이름 낱말보다 먼저)을 먼저 보고, LR-D4 ①–④ 차례 사이 ① 다음에 탐색 역할 Pagination · Stepper · IconGroup · Links · Menu(LR-D36 · LR-D43) · Toast · Tabs(→ SegmentedControl — LR-D39) · ButtonGroup(LR-D4 ①′ — Sidebar 안 셋은 맥락이 있어야 해 맨 위에 없음), 그 뒤 LR 아이콘 프레임 → `Icon`(LR-D18), ② 고신뢰 역할에 Badge · Chip 다듬기를 적용한다(아래 "맨 위" — 토스트 하나를 골라도 `Toast`, 탭 줄 하나면 `Tabs`, Dark pill 하나면 `Chip`).
 - **구조 이름(LR-D5)** — LR-D1 표에 없는 역할과 구조 폴백 넷은 노드 모양으로 짓는다(Figma 섹션은 이름을 바꾸지 않음 — LR-D14 ⓐ): 프레임 · 그룹 · 섹션 가운데 보이는 자식이 없고 보이는 채움 · 선이 없으면 `Spacer`, 가로 오토레이아웃이면 `Row`, 세로 오토레이아웃이면 `Stack`, 그 밖 `Group`. 컨테이너가 아닌 노드(채움 · 선 없는 사각형 · 타원 등)는 `Shape`. 이 다섯은 맥락을 자식에게 그대로 넘긴다(passthrough — 예전 ContentBlock과 같음). 역할 `row`(세분화 1차 — 자유 배치일 수도 있음)는 모양과 상관없이 `Row`이고, 같은 passthrough · 같은 `Row` 갈래다.
 - **번호는 겹칠 때만(LR-D6)** — 번호 갈래는 `Card` · `Item` · `GalleryItem` · `ArticleCard` · `Tab`(LR-D12) · `Segment` · `Step`(LR-D38) · `Row` · `Stack` · `Group` · `Spacer` · `Shape`(위 "번호 붙는 이름"의 ContentBlock을 바꿈). 같은 부모 아래 ⑤에서 바꾸기로 한 노드 가운데 최종 이름이 같은 갈래가 **2개 이상일 때만** 시각 순서로 `{이름} 1` · `{이름} 2` …를 붙이고, 하나뿐이면 번호 없이 `Card` · `Row`. 맨 위는 늘 번호 없음. 구현은 형제 두 단계(모두 판정 → 번호 → 이름 쓰기 · 자식 처리).
 - **구조 낱말 이름은 지킨다(LR-D7 — 2026-12-04 다크 모드 프레임 실기)** — 이름 전체(`kebab` — 대소문자 · 띄어쓰기 · `_` 무시)가 아래 낱말 **하나**와 같으면 보이는 이름만 지금 이름으로 둔다(LR-D2의 예외): `head` · `header` · `body` · `content` · `main` · `foot` · `footer` · `cols` · `columns` · `row` · `rows` · `list` · `grid` · `nav` · `tabs` · `tab` · `toolbar` · `actions` · `title` · `copy` · `spacer` · `divider` · `sidebar` · `section` · `hero` · `dot`(`LR_KEEP_WORDS`). `head-left`처럼 낱말이 둘 이상이면 지키지 않는다. 제외 넷(컴포넌트 · 인스턴스 · 글자 · 잠긴 레이어)은 지금처럼 건너뛰고, 그 밖 모든 노드 종류에 맨 위 포함으로 적용한다. **지킨 노드의 판정은 바꾸는 노드와 모두 같다** — 역할(②–④ 뒤) 기록 · 덮어쓰기 · 자식 맥락(passthrough 이름이면 받은 맥락, 아니면 판정 이름 — 예: `body`가 Stack이면 자식은 body 위의 맥락을 받는다) 모두. 다른 점은 보이는 이름이 지금 이름이고 번호 세기에 들지 않는다는 것뿐(바꿀 줄이 아니다 — 트리에서는 아래에 바꿀 줄이 있으면 머리 줄). 지킨 이름 표시(`dsKept`)는 쓰지 않는다(구현 — `keepName`만, `kept` 없음).
   - **받아들임:** 플러그인이 지은 번호 없는 이름 가운데 낱말이 목록에 든 것(`Row` · `Title` · `Section` …)은 다음 정리에서 지켜진다. 그래서 그 곁에 새로 생긴 같은 갈래 형제 하나가 다시 `Row`가 되어 `Row` · `Row`로 겹칠 수 있다(번호 붙은 `Row 1` 등은 낱말 둘이라 지키지 않아 다시 정리해도 그대로).
-- **역할 다듬기(LR-D8–LR-D13 · LR-D15–LR-D20 · LR-D23 · LR-D26 · LR-D31–LR-D34 · LR-D39–LR-D41 — Layer Renamer에서만, legacy 판정은 그대로. 차례는 폼 컨트롤(아래 "폼 컨트롤" 절 LR-D23) → 탐색 역할 Pagination → Stepper → IconGroup → Links → Menu(아래 "탐색 역할" 절 LR-D31–LR-D34 · "탐색 역할 2" 절 LR-D40) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강(LR-D26) → Item → List → Dot/Swatch(Avatar는 부모 역할로 그 뒤). 탭 칸 · 밑줄(LR-D12)은 그 뒤 부모 역할로. 앞에서 바뀐 역할로 뒤를 판정한다)**:
+- **역할 다듬기(LR-D8–LR-D13 · LR-D15–LR-D20 · LR-D23 · LR-D26 · LR-D31–LR-D34 · LR-D39–LR-D41 — Layer Renamer에서만, legacy 판정은 그대로. 차례는 폼 컨트롤(아래 "폼 컨트롤" 절 LR-D23) → 탐색 역할 Pagination → Stepper → IconGroup → Links → Menu(아래 "탐색 역할" 절 LR-D31–LR-D34 · "탐색 역할 2" 절 LR-D40) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Table → Accordion → Carousel(LR-D56–LR-D58) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강(LR-D26) → Item → List → Dot/Swatch(Avatar는 부모 역할로 그 뒤). 탭 칸 · 밑줄(LR-D12)은 그 뒤 부모 역할로. 앞에서 바뀐 역할로 뒤를 판정한다)**:
   - **Toast(LR-D10)** — 판정 역할이 무엇이든(button · card · stack-x …) 다음이면 역할 `toast` · 이름 `Toast`: 가로 오토레이아웃 프레임, 보이는 드롭섀도 · 둥근 모서리(0 초과) · 보이는 채움, 높이 96 이하, 보이는 자식 2–3개이고 시각 순서 첫 자식이 아이콘 모양(벡터 · 아이콘 프레임 · 48 이하 인스턴스 — `isIconish` 그대로라 "아이콘 프레임"은 `isIconFrameNode`이고 LR-D18 도형 아이콘은 넣지 않는다. `isIconish`를 쓰는 공용 판정 A2 `isTextButtonLike` · `isMediaLike`도 그대로)이며 나머지 자식이 각각 ⓐ 글자이거나 ⓑ 보이는 자식이 모두 글자인 프레임 · 그룹. `toast`는 역할 어휘(`EMITTED_ROLES` · `isKnownRole`)에 넣지 않는다 — `dsRole=toast`로 기록되지만 텍스트 스타일 판정(`dsRoleOwner`)은 모르는 역할로 건너뛴다.
   - **Tabs(LR-D11 — 2026-12-04 TB-D3 "밑줄 또는 세그먼트")** — 판정 역할이 무엇이든(`nav` · `card` · `list` · `stack-x` · 이름 힌트 역할 …) 다음을 모두 만족하면 역할 `tabs` · 이름 `Tabs`:
     1. 프레임 · 그룹, 높이 64 이하, 맥락(`ctxScope` — 바로 위 맥락 이름의 `pickScope`)이 `header` · `nav`가 아님, 이름 힌트 역할(`hintRole`)이 `nav` · `breadcrumb`가 아님(헤더 안 링크 줄 · `gnb` 안 줄 · `gnb`라는 이름의 줄은 활성 밑줄이 있어도 지금처럼 `nav` · `actions`). 헤더 밖의 구조 판정 `nav`(깊이 1 이하 가로 링크 줄)는 덮는다 — 대략 시안 ①. **TB-D8:** 이름 힌트 역할이 `tabs`이면 맥락 제외(`header` · `nav`)를 보지 않는다(디자이너가 `Tabs`라고 이름 붙인 헤더 안 메뉴 — 이름 힌트 없는 GNB는 지금처럼 `nav`). **높이:** 아래 7번 ⓓ(칸 배경 색이 다른 한 칸)만 96 이하(Metronic 아이콘 탭 — 선택 칸 86).
@@ -1762,7 +1762,7 @@ Layer Renamer에서만(legacy 판정은 그대로 — 단 아래 "이름 힌트"
 - **Label — 글자 예외 둘째(LR-D25 — FC-D5):** 글자 레이어는 지금처럼 건너뛰되(`keep:'text'`) 다음 둘만 이름 `Label` · 역할 `label`을 붙이고 역할을 기록한다(잠긴 글자 · 숨은 글자는 아님): ⓐ 부모가 구조 폼 컨트롤 6번 묶음(`checkbox` · `radio` · `toggle`)일 때 그 묶음의 라벨 글자(설명 글은 그대로)가 글자면 그 글자, 글자 하나를 담은 묶음이면 그 **묶음**이 `Label`(안 글자는 그대로). ⓑ 부모 역할이 `field`일 때, 시각 순서로 **입력 쪽 자식 앞**에 놓인 첫 짧은 한 줄 글자. 입력 쪽 자식 = 모양으로 정한다(형제 결과를 읽지 않음): `isInputBox` · 입력 상자 모양(24–72) · Textarea 상자. 도움말 · 오류 줄(입력 뒤 글자)은 그대로. 이름 힌트 `label`인 FRAME · GROUP은 힌트 규칙대로 `Label`(안 글자는 그대로). **받아들임:** Figma는 글자 레이어 이름을 바꾸면 자동 이름(`autoRename`)이 꺼져 글자 내용을 고쳐도 레이어 이름이 `Label`로 남는다(TB-D7과 같음). 다음 정리 때 묶음 · 필드가 아니게 바뀌어도 글자는 건너뛰므로 `Label` 이름 · `label` 기록이 남는다.
 - **Field 보강 — 높은 입력(LR-D26):** 판정 역할이 `stack-y`인 세로 오토레이아웃 FRAME의 보이는 자식이 2–4개이고, 짧은 한 줄 글자 하나가 있고, Textarea 상자 자식이 하나 있고, 나머지가 글자뿐이면 역할 `field` · 이름 `Field`(지금 `isFieldLike`는 입력 높이 72 이하만 봐서 `Stack`). 다듬기 차례는 Profile 다음 · Item 앞. 72 이하 입력(Select · SearchBar 모양 포함 — `isInputBox`이기도 함)은 지금 `isFieldLike` 그대로 `Field`. 맨 위에는 쓰지 않는다.
 - **다른 판정과의 관계(LR-D27):**
-  - **차례:** 역할 다듬기는 **폼 컨트롤(1–7)** → 탐색 역할(Pagination → Stepper → IconGroup → Links → Menu — 아래 "탐색 역할" LR-D36 · "탐색 역할 2" LR-D43) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → **Field 보강** → Item → List → Dot/Swatch(폼 역할이면 폼 컨트롤에서 끝 — 위). 맨 위도 같은 차례(폼 1–7 → ① 이름 낱말 → ①′ Pagination → Stepper → IconGroup → Links → Menu → Toast → Tabs(→ SegmentedControl) … — Sidebar 안 셋은 맥락이 있어야 해 맨 위에 없음). 토스트 모양은 6번에서 빠지고(위), 1번 SearchBar는 그림자가 있어도 SearchBar다(Toast보다 먼저인 까닭). 탭 줄(칸 2–8개 · 글자만 탭 3–8개)은 폼 모양(컨트롤 하나 + 라벨 하나 · 막대 + 손잡이 · 입력 상자 하나)과 겹치지 않는다.
+  - **차례:** 역할 다듬기는 **폼 컨트롤(1–7)** → 탐색 역할(Pagination → Stepper → IconGroup → Links → Menu — 아래 "탐색 역할" LR-D36 · "탐색 역할 2" LR-D43) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Table → Accordion → Carousel(LR-D56–LR-D58) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → **Field 보강** → Item → List → Dot/Swatch(폼 역할이면 폼 컨트롤에서 끝 — 위). 맨 위도 같은 차례(폼 1–7 → ① 이름 낱말 → ①′ Pagination → Stepper → IconGroup → Links → Menu → Toast → Tabs(→ SegmentedControl) … — Sidebar 안 셋은 맥락이 있어야 해 맨 위에 없음). 토스트 모양은 6번에서 빠지고(위), 1번 SearchBar는 그림자가 있어도 SearchBar다(Toast보다 먼저인 까닭). 탭 줄(칸 2–8개 · 글자만 탭 3–8개)은 폼 모양(컨트롤 하나 + 라벨 하나 · 막대 + 손잡이 · 입력 상자 하나)과 겹치지 않는다.
   - **ButtonGroup에서 빠짐:** LR-D13 ButtonGroup은 보이는 직속 자식 가운데 하나라도 1–7번 모양(SearchBar · Select · Textarea · Slider · Toggle · 묶음 · 켜진 칸)이면 서지 않는다([검색창 + 검색 버튼] 줄 · 테두리 있는 [라디오 + 글자] 옵션 타일 2–4개 줄이 `ButtonGroup`이 되지 않게 — 그 줄은 지금 판정, 타일은 폼 컨트롤). ②′의 "부모 역할 `button-group` → `Button`"(LR-D13 ③)은 폼 역할을 덮지 않는다. Tabs 칸 판정은 바뀌지 않는다.
   - **"그 밖" 덮어쓰기:** 역할이 폼 역할이면 덮어쓰기 1 · 2 · 3을 모두 건너뛴다(tabs · button-group은 1 · 3 — 이름 `Track`의 `track`이 다시 정리할 때 `Scroll`로 바뀌지 않게, 이름에 `list`가 든 `Option list` 체크박스 묶음도 `Checkbox`, Section 안 [20px 라벨 + 토글]이 `SubCommon`이 되지 않게). **SubCommon 안에서도 폼 역할(`label` · 안쪽 부품 포함)은 그 이름**이다(`Controls`로 바꾸지 않음).
   - **맨 위(LR-D4):** 1–7번(이름 힌트는 `rootHint`, 3번 ⓑ 없음)을 **① 이름 낱말보다 먼저** 본다 — 토글 하나 · 검색창 하나 · 이름이 `slider-track`인 슬라이더를 골라도 `Toggle` · `SearchBar` · `Slider`(① `scroll`/`track` → ScrollSection보다 앞). 맨 위 안쪽 부품(`Track` 하나만 고름)은 부모가 없어 지금 맨 위 판정(이름에 `track`이면 ScrollSection — 한계). 맨 위에는 Field 보강을 쓰지 않는다. Figma 페이지 · 섹션 바로 아래 폭 320 이상(캔버스 화면 — 예: 320 검색창을 캔버스에 바로 둠)은 지금처럼 페이지 이름이 먼저다(탭 한계와 같음).
@@ -1940,7 +1940,7 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
      ⓐ의 두 신호는 맨 아래 자리와 아바타 자리 + 글자 모양, ⓑ는 가운데 맞춘 세로 쌓임과 아바타 자리 + 글자 모양이다. 정한 노드는 **구조 사이드바 Profile**로 표시한다(같은 `STRUCT_NAV`). 안쪽(②″ — 지금 LR-D20 "부모 역할 `profile`이면 아바타 → `Avatar`"를 넓힘): 부모가 구조 사이드바 Profile이면 아바타 자리도 → `avatar` · `Avatar`(지금 회색 원은 `Background`). 지금 Profile(LR-D20 — 구조 폴백 + 아바타 1 + 글자 같은 것 2)은 어디서나 그대로다.
 - **구조 표시:** SegmentedControl · Stepper · Sidebar 안 Logo · Nav · Profile도 위 "탐색 역할"의 1–3번처럼 판정할 때마다 맞으면 `STRUCT_NAV`에 넣고 아니면 지운다(Logo는 안쪽 부품 규칙이 없지만 덮어쓰기 건너뜀을 위해 넣는다 — 위 LR-D38). ②′ 안쪽 부품 규칙은 이 표시를 읽는다. 이름 힌트만으로 정한 노드(아래)는 표시가 없어 안쪽 부품 규칙을 받지 않는다(안은 지금 판정).
 - **이름 힌트만으로:** 1–2를 못 맞춰도 이름 힌트 역할이 `segmented-control` · `stepper`이고 판정 역할이 약한 판정(`HINT_WEAK_ROLES`)이면, 지금 힌트 규칙(①)대로 그 역할 · 이름을 쓴다(B.85 "이름 힌트만으로"와 같음). 확실한 판정(`list` · `card` · `tabs` …)은 덮지 않는다. 그래서 이름이 `Steps`이고 목록 판정(`list`)이 된 숫자 원 셋은 2번 ⓒ(구조 + 힌트)로만 `Stepper`가 된다. 맨 위에는 이 규칙을 쓰지 않는다(B.85와 같음).
-- **차례(LR-D43 — B.85 LR-D36 "차례"를 바꿈):** 역할 다듬기는 폼 컨트롤(1–7) → **Pagination → Stepper → IconGroup → Links → Menu → Sidebar 안(Logo → Nav → Profile)** (사이드바 맥락에서는 Menu를 Sidebar 안 셋 뒤로 — LR-D47. 헤더 맥락에서는 같은 자리에 헤더 Nav가 서고 Menu가 그 뒤 — B.87 LR-D54) → Toast → Tabs(**→ SegmentedControl**) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강 → Item → List → Dot/Swatch다. 폼 역할 · 탐색 역할이면 그 자리에서 끝난다. Sidebar 안 Logo · Nav · Profile도 정해지면 거기서 끝난다(뒤 다듬기가 덮지 않음).
+- **차례(LR-D43 — B.85 LR-D36 "차례"를 바꿈):** 역할 다듬기는 폼 컨트롤(1–7) → **Pagination → Stepper → IconGroup → Links → Menu → Sidebar 안(Logo → Nav → Profile)** (사이드바 맥락에서는 Menu를 Sidebar 안 셋 뒤로 — LR-D47. 헤더 맥락에서는 같은 자리에 헤더 Nav가 서고 Menu가 그 뒤 — B.87 LR-D54) → **Table → Accordion → Carousel**(B.88 LR-D59) → Toast → Tabs(**→ SegmentedControl**) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강 → Item → List → Dot/Swatch다. 폼 역할 · 탐색 역할이면 그 자리에서 끝난다. Sidebar 안 Logo · Nav · Profile도 정해지면 거기서 끝난다(뒤 다듬기가 덮지 않음).
   - Stepper가 IconGroup보다 앞이다. 아이콘 표지만 고르게 놓인 줄은 숫자 표지가 없어 Stepper가 아니므로 IconGroup 판정을 그대로 받는다.
   - Pagination과는 겹치지 않는다. 잇개 · 단계 묶음은 페이지 단위가 아니고, 2번 ⓒ 힌트 `stepper`는 Pagination ⓒ(힌트 `pagination`)와 다르다.
   - Sidebar 안 Nav가 ButtonGroup · List · Item보다 앞이다. 그래서 선택 항목이 채워진 4줄 메뉴는 `ButtonGroup`이 아니라 `Nav`다(아래 예). 접힌 아이콘 레일(아이콘만 한 열)은 IconGroup이 먼저라 `IconGroup`이다.
@@ -2058,6 +2058,141 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
   - `Header`를 하나만 골라 정리하면 카드 · 대화상자의 `Header`여도 맥락 `Header`를 넘긴다(LR-D55 맨 위 — 안쪽 첫 자리 작은 묶음이 `Logo`가 될 수 있음).
   - 트리 3화면 순서: 이름 정리 트리는 패널 순서, 연결 · 만들기 트리는 지금처럼 자식 배열 순서라 서로 다르다(이번 범위 밖 — 사용자 결정 1A는 이름 정리 미리보기).
   - 미리보기 트리가 패널과 같은 순서라, 가로 · 세로 오토레이아웃 목록은 트리에서 `Item 3 · Item 2 · Item 1`처럼 번호가 거꾸로 서서 보인다(Figma 패널과 같음 — LO-D2).
+
+**데이터 표시 역할 — Table · Accordion · Carousel (2026-12-07 사용자 결정 DT-D1–DT-D6 · LR-D56–LR-D59, 체크 B.88)**
+
+Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보수적 구조 판정으로 짓는다. legacy 판정은 그대로다. 단, 아래 "이름 힌트 낱말"의 새 낱말과 새 역할 어휘는 B.85처럼 두 전략이 같이 쓴다.
+- **DT-D1 Table(1A):** 사어를 없앤다. 지금 `table`은 출력 어휘(`EMITTED_ROLES`)와 LR-D1 이름 표(`Table`)에는 있지만, 찾는 규칙도 이름 힌트 낱말(`HINT_EN`)도 없다. 그래서 어떤 노드도 `Table`이 되지 않는다(역할 `table`은 맨 위 페이지 이름 `DashboardTable`의 `writeRoleFromName`에서만 나옴).
+  - 이름 힌트 `table`이 있거나 단순 격자 모양이면 `Table`로 짓는다(DT-D6).
+- **DT-D2 Accordion(2A):** `Accordion › Item N › Trigger · Panel`.
+- **DT-D3 Carousel(3A):** `Carousel › Slide N · Dot N`.
+- **DT-D4 범위 · 원칙(4A):** 셋 모두 NV-D6 원칙이다.
+  - Layer Renamer만 바꾸고 legacy · 멱등을 지킨다.
+  - 이름 힌트 없이 붙이는 구조 판정은 신호 2개 이상이 있어야 하고, 신호가 모자라면 지금 이름 그대로다. ML은 쓰지 않는다.
+  - 이번 PR은 명세만이다(코드는 다음).
+- **DT-D5 Table 안쪽 이름(2026-12-07 질문 답):** `Table › HeaderRow · Row N › Cell N`(HTML thead · tr · td 짝).
+- **DT-D6 Table 판정(2026-12-07 질문 답 "둘 중 하나면"):** ⓐ 이름 힌트 `table` + 느슨한 격자, 또는 ⓑ 힌트 없이 단순 격자 + 머리 줄(신호 2개).
+
+- **지금(2026-12-07 픽스처로 확인 — 화면 프레임 안 깊이 1):**
+  - 표(오토레이아웃 세로 · 테두리 · 모서리 8, 줄 4개 × 칸 4개, 첫 줄 채움): `Frame 10` → `Card › CardList`(줄) `› Item 1–4`(칸). 이름이 `Table` · `Users table`이어도 같다 — 판정 역할 `card`가 힌트 약한 역할이 아니고, `table` 힌트 낱말도 없다.
+  - 아코디언(세로 항목 셋, 첫 항목 펼침 — 머리 줄 + 본문): `Stack › Stack 1–3 › Row`(머리 줄) · `Stack`(본문).
+  - 캐러셀(사진 슬라이드 셋 가로 줄 + 점 셋): `Group › Row › Figure`(슬라이드) · `CardList › Dot`(점).
+
+- **모양 정의(이 절 안에서만):**
+  - **줄 묶음 · 칸** — 줄 = FRAME · GROUP으로 높이 64 이하, 보이는 직속 자식(칸)이 한 줄(`sideBySide`)로 2–12개다. 칸 = 글자, 또는 FRAME · GROUP · INSTANCE로 높이가 줄 높이 이하이고 카드 모양(`isCardLike`)이 아닌 것.
+  - **단순 격자** — FRAME · GROUP의 보이는 직속 자식이 줄 묶음 3–50개와 가로 구분(가로로 놓인 밑줄 후보 — 잇개와 같은 모양) · 배경(LR-D48 모양 — 부모를 90% 이상 덮는 채운 도형) 0–1개뿐이다. 줄들은 한 열(`inColumn`)이다.
+    - 모든 줄의 칸 수가 같다.
+    - 열마다(시각 순서 k번째 칸끼리) 칸 왼쪽 끝이 표 좌표계로 2 이내에서 같다. 좌표는 FRAME 줄이면 줄 `x` + 칸 `x`, GROUP 줄이면 칸 `x`이고, 표가 GROUP이면 표 `x`를 뺀다 — `boxIn`과 같은 방식.
+  - **느슨한 격자**(이름 힌트 `table`일 때) — 단순 격자에서 줄 수를 2개 이상으로, 열 맞춤을 4 이내로 푼다. 칸 수는 같아야 한다.
+  - **머리 줄** — 단순 격자의 시각 순서 맨 위 줄로, 다음 가운데 하나가 다른 줄과 다르다.
+    - ⓐ 자기에게 보이는 채움, 또는 칸 배경(`cellBackgroundOf`)이 있고, 아래 줄은 절반 이상이 없다(줄무늬 표의 짝수 줄 채움은 머리 줄 신호가 아님 — 맨 위 줄 채움 색이 아래 채운 줄들과 같으면 ⓐ 아님).
+    - ⓑ 칸 글자가 모두 굵기(`fontWeight`) 600 이상이고, 아래 줄 칸 글자는 모두 600 미만이다(굵기를 못 읽는 글자 — 섞임 — 는 ⓑ를 보지 않음).
+  - **펼침 표시** — 두 변 24 이하인 아이콘 같은 것(`isIconish` — ⌄ ⌃ ＋ － 꺾쇠). 방향(회전)은 보지 않는다.
+  - **아코디언 머리 줄** — FRAME · GROUP으로 높이 80 이하, 보이는 직속 자식이 짧은 한 줄 글자 1–2개 + 펼침 표시 정확히 1개 + 칸 배경 0–1개뿐이다. 펼침 표시가 시각 순서로 맨 앞 또는 맨 뒤에 있다.
+  - **아코디언 항목** — ⓐ 접힌 항목: 아코디언 머리 줄 자체. ⓑ 펼친 항목: FRAME · GROUP으로 칸 배경을 빼면 보이는 직속 자식이 아코디언 머리 줄 정확히 1개(시각 순서 맨 위) + 그 아래(위 끝 ≥ 머리 줄 아래 끝 − 1) 패널 1개다. 패널 = FRAME · GROUP · 글자로, 그 안(자기 포함)에 **짧은 한 줄이 아닌 글자**(여러 줄 · 긴 글 — `shortOneLine` 아님)가 1개 이상 있는 것.
+    - 짧은 한 줄만 있는 하위 목록(사이드바 펼친 메뉴 항목 — LR-D50)은 패널이 아니다.
+    - ⓒ 접힌 항목 감싸개: FRAME · GROUP으로 칸 배경을 빼면 보이는 직속 자식이 아코디언 머리 줄 하나뿐인 것(감싸개 1겹).
+  - **슬라이드** — FRAME · GROUP · RECTANGLE로 두 변 120 이상이다. 자기에게 보이는 사진 채움이 있거나, 보이는 자손에 사진 채움 도형이 있고 그 두 변이 슬라이드의 60% 이상이다(큰 사진 + 글자 덮개).
+  - **점** — ELLIPSE · RECTANGLE · FRAME(자식 없음)으로 보이는 채움이 있고 높이 4–16, 폭 ≤ 높이 × 4(활성 알약 점 포함)다.
+
+- **판정(LR-D56–LR-D58 — 차례는 아래 LR-D59):**
+  1. **Table(LR-D56):** 아래 ⓐ 또는 ⓑ이면 역할 `table` · 이름 `Table`이다.
+     - ⓐ 이름 힌트 역할이 `table`(아래 "이름 힌트 낱말")이고 느슨한 격자다.
+     - ⓑ 단순 격자이고 머리 줄이 있다(두 신호).
+     - 공통: FRAME · GROUP이다. 판정 역할이 폼 역할 · 탐색 역할(B.85 · B.86 · 헤더 Nav)과 랜드마크(`header` · `footer` · `main` · `aside` · `nav`) · `modal` · `overlay` · `button` · `chip` · `toast`가 아니다(제외 목록). 그래서 `card`(테두리 · 모서리 있는 표 — 지금 `Card`) · `list` · `article` · `section` · 구조 폴백 · `row` · `item` · `text-group`은 덮는다.
+     - **안쪽(②′ — 부모가 구조 Table, 아래 "구조 표시"):**
+       - 머리 줄(ⓑ로 섰을 때, 또는 ⓐ에서도 머리 줄 모양이면) → 역할 `header-row` · 이름 `HeaderRow`.
+       - 나머지 줄 묶음 → `table-row` · `Row N`.
+       - 가로 구분 · 배경은 지금 판정 그대로다(`Divider` · `Background`).
+       - 줄 안(부모가 구조 Table 줄 — `header-row` · `table-row`): FRAME · GROUP · INSTANCE 칸 → `cell` · `Cell N`. 글자 칸은 이름을 바꾸지 않는다(글자 레이어 규칙). 칸 배경은 지금처럼 `Background`이다. 칸 안은 지금 판정 그대로다.
+       - 인스턴스 칸은 이름만 바꾸고(인스턴스는 지금 건너뜀 — 아래 한계) 안을 정리하지 않는다.
+  2. **Accordion(LR-D57):** 아래를 모두 만족하면 역할 `accordion` · 이름 `Accordion`이다.
+     - FRAME · GROUP이고 보이는 직속 자식이 한 열(`inColumn`)로 2–20개다.
+     - 자식은 아코디언 항목(ⓐ · ⓑ · ⓒ)과 가로 구분뿐이고, 아코디언 항목이 2개 이상이다.
+     - 펼침 표시가 모든 항목에서 같은 쪽(맨 앞 또는 맨 뒤)이다.
+     - 둘째 신호로 다음 가운데 하나가 있다: 펼친 항목(ⓑ)이 1개 이상 있다, 또는 이 노드의 이름 힌트 역할이 `accordion`이다.
+       - 접힌 줄만 있는 꺾쇠 목록(설정 목록 `계정 ›` · `알림 ›`)은 둘째 신호가 없어 지금 그대로다.
+     - 판정 역할 조건은 1번 Table과 같다(제외 목록).
+     - **안쪽(②′ — 부모가 구조 Accordion):**
+       - 아코디언 항목 → `item` · `Item N`. 접힌 항목(ⓐ)은 머리 줄 자체가 `Item N`이고, 그 안은 지금 판정 그대로다.
+       - 펼친 항목(ⓑ)과 감싸개(ⓒ) 안(부모가 구조 아코디언 항목): 머리 줄 → `trigger` · `Trigger`, 패널(FRAME · GROUP) → `panel` · `Panel`. 글자 패널은 이름을 바꾸지 않는다.
+       - 머리 줄 안의 펼침 표시는 지금처럼 `Icon`이고, 글자는 그대로다.
+  3. **Carousel(LR-D58):** 아래를 모두 만족하면 역할 `carousel` · 이름 `Carousel`이다.
+     - FRAME · GROUP이다.
+     - **슬라이드 줄**이 있다: 이 노드의 보이는 직속 자식 가운데 슬라이드 2–20개가 한 줄(`sideBySide`)로 있거나, 직속 자식 하나(**슬라이드 묶음**)의 보이는 직속 자식이 모두 그런 슬라이드다.
+     - 슬라이드끼리 폭 · 높이가 2% 이내로 같다.
+     - 둘째 신호로 다음 가운데 하나가 있다.
+       - ⓐ **점 줄**: 이 노드의 직속 자식 가운데 점 2–20개가 한 줄로 있거나, 직속 자식 하나(**점 묶음**)의 보이는 직속 자식이 모두 점이고 한 줄이다. 그리고 점 수가 슬라이드 수와 같다.
+       - ⓑ **넘침**: 슬라이드 줄의 오른쪽 끝(또는 왼쪽 끝)이 이 노드 폭 밖으로 슬라이드 하나 폭의 50% 이상 나간다(가려진 다음 슬라이드).
+       - ⓒ 이 노드의 이름 힌트 역할이 `carousel`이다.
+     - 판정 역할 조건은 1번과 같다.
+     - 사진 카드 셋이 나란히 놓인 줄(점 없음 · 넘침 없음)은 둘째 신호가 없어 지금 그대로다.
+     - **안쪽(②′ — 부모가 구조 Carousel 또는 구조 슬라이드 묶음 · 점 묶음):**
+       - 슬라이드 → `slide` · `Slide N`.
+       - 점 → `dot` · `Dot N`(지금 `Dot`(swatch) · 번호 없음 자리).
+       - 슬라이드 묶음 → `Slides`, 점 묶음 → `Dots`(역할은 지금 판정 그대로 — 이름만. 아래 "확인할 것" 1).
+       - 슬라이드 안은 지금 판정 그대로다(사진 `Image` · 글자 덮개).
+       - 앞 · 뒤 화살 버튼은 이번 범위 밖이다(지금 판정 그대로 — `Icon` · `Button`).
+
+- **이름 표(LR-D59 — LR-D1 표에 더함):** `table` Table(지금 있음) · `header-row` HeaderRow · `table-row` Row · `cell` Cell · `accordion` Accordion · `trigger` Trigger · `panel` Panel · `carousel` Carousel · `slide` Slide · `dot` Dot.
+  - 번호 갈래(LR-D6 목록에 더함 — 하나뿐이면 번호 없음): `Row`(`table-row`만 — 구조 이름 `Row`(stack-x)는 지금처럼 번호 갈래 아님) · `Cell` · `Slide` · `Dot`.
+  - `HeaderRow` · `Trigger` · `Panel`은 번호 갈래가 아니다. `Item N`은 지금 그대로다.
+  - 이름 `Slides` · `Dots`는 구조 묶음 이름이다(역할 없음 — 판정 역할을 그대로 기록).
+- **출력 어휘(`EMITTED_ROLES`):** `accordion` · `carousel`을 더한다(이름 힌트 · 다시 정리 · 맥락 낱말). 부품 `header-row` · `table-row` · `cell` · `trigger` · `panel` · `slide` · `dot`은 넣지 않는다(B.86 `step` · `connector`와 같음 — 다시 정리는 부모가 다시 서면 ②′로 같은 이름).
+- **이름 힌트 낱말(LR-D59 — 이름 힌트 절의 표에 더함, 두 전략 공용 `nameHintRole`):**
+  - 영어 맨 뒤 낱말 `table` · `datatable` → `table`, `accordion` · `collapse` · `faq` → `accordion`, `carousel` · `slideshow` → `carousel`.
+  - 한글 `테이블` → `table`, `아코디언` → `accordion`, `캐러셀` · `슬라이드쇼` → `carousel`.
+  - 넣지 않는 것: `grid` · `slider` · `슬라이더` · `표`(한 글자) · `slides` — 뜻이 넓다(카드 격자 · 폼 슬라이더 · 발표 장표). FC-D4와 같은 까닭이다.
+  - 힌트 반영(판정 순서 ①): 지금처럼 판정 역할이 힌트와 같거나 힌트 약한 역할(`HINT_WEAK_ROLES`)일 때만 역할이 된다. 그래서 `card`인 표는 ①에서 바뀌지 않는다.
+    - Table · Accordion · Carousel은 ②의 이 절 판정이 힌트를 직접 읽어 정한다(위 1–3).
+    - **힌트만으로 정한 노드**(①에서 약한 역할을 덮어 `table` 등이 되었는데 위 1–3을 못 맞춤)는 구조 표시가 없어 안쪽 부품 규칙을 받지 않는다(안은 지금 판정 — B.86 "구조 표시"와 같음).
+- **구조 표시:** Table · Accordion · Carousel과 그 묶음(구조 Table 줄 · 구조 아코디언 항목 · 슬라이드 묶음 · 점 묶음)은 판정할 때마다 맞으면 구조 표시(`STRUCT_DATA` — 구현 이름 예)에 넣고, 아니면 지운다. ②′ 안쪽 부품 규칙은 이 표시를 읽는다.
+  - 덮어쓰기 1 · 2 · 3 · SubCommon을 건너뛴다(LR-D38과 같음 — `Table`이 이름 낱말 list · scroll로 `CardList` · `Scroll`이 되거나 Section 안에서 `SubCommon`이 되지 않게).
+  - 셋은 passthrough가 아니다 — 자식에게 자기 이름을 맥락으로 넘긴다(`pickScope('Table')` → `table` 등).
+- **차례(LR-D59):**
+  - 역할 다듬기는 폼 컨트롤(1–7) → 탐색 역할(Pagination → Stepper → IconGroup → Links → Menu) → Sidebar 안 · 헤더 Nav → **Table → Accordion → Carousel** → Toast → Tabs(→ SegmentedControl) → ButtonGroup → Icon → … → Item → List → Dot/Swatch다(B.87 LR-D54 차례 뒤에 끼움).
+  - 셋 가운데 하나로 정해지면 거기서 끝난다(뒤 다듬기가 덮지 않음).
+  - 까닭: Item · List(LR-D19 — 반복 항목)와 Dot/Swatch보다 먼저여야 표 칸이 `Item N`, 점이 `Dot`(번호 없음)이 되지 않는다. Tabs · ButtonGroup보다 먼저여야 표 줄 · 슬라이드 줄이 탭 줄로 읽히지 않는다.
+  - 탐색 역할 · 사이드바 · 헤더 Nav보다는 뒤다 — 사이드바 펼친 메뉴(LR-D50)는 패널 조건으로도 막히지만, 먼저 서는 쪽이 사이드바 Nav다.
+  - **맨 위(LR-D4 ①′):** ① 이름 낱말 → ①′ 탐색 역할(Pagination → Stepper → IconGroup → Links → Menu) → **Table → Accordion → Carousel** → Toast → Tabs … 차례다. 판정 역할 조건은 고신뢰 역할(`highConfidenceRole`)로 본다. 그래서 표 하나 · 아코디언 하나 · 캐러셀 하나만 골라도 그 이름이다.
+- **오판 막기(테스트로 지킴):**
+  - Table:
+    - 카드 격자(줄마다 카드 셋, 높이 200) → 줄 높이 64 초과라 아님.
+    - 폼 줄([라벨 · 입력 상자] 셋, 머리 줄 없음) → 힌트가 없으면 아님.
+    - 키-값 목록([이름 · 값] 다섯, 머리 줄 없음) → 아님(아래 한계).
+    - 줄무늬 표(짝수 줄 채움, 머리 줄 따로 없음) → 머리 줄 ⓐ 아님(맨 위 줄 색 = 줄무늬 색).
+    - 열이 어긋난 줄 묶음(칸 수 같아도 왼쪽 끝이 2 넘게 다름) → 아님.
+  - Accordion:
+    - 꺾쇠 설정 목록(접힌 줄만) → 아님.
+    - 사이드바 펼친 메뉴(머리 줄 + 짧은 하위 항목) → 패널이 아니라 아님(사이드바 맥락이면 Sidebar Nav가 먼저).
+    - 꺾쇠가 줄마다 다른 쪽 → 아님.
+  - Carousel:
+    - 사진 카드 셋 줄(점 · 넘침 없음) → 아님.
+    - 점 셋만 있는 줄(슬라이드 없음) → 아님(지금 `Dot`).
+    - 점 수 ≠ 슬라이드 수이고 넘침 없음 → 아님.
+    - 크기가 다른 사진 셋(갤러리) → 아님.
+- **예(픽스처 — 위 "지금"):**
+  - 표: `Card › CardList › Item 1–4`(줄마다) → `Table › HeaderRow › Cell 1–4 · Row 1–3 › Cell 1–4`(칸이 FRAME일 때. 글자 칸이면 칸 이름 없음).
+  - 아코디언: `Stack › Stack 1(› Row · Stack) · Stack 2–3(› Row)` → `Accordion › Item 1(› Trigger · Panel) · Item 2–3(› Trigger — 감싸개 ⓒ 안 머리 줄)`.
+  - 캐러셀: `Group › Row(› Figure × 3) · CardList(› Dot × 3)` → `Carousel › Slides(› Slide 1–3) · Dots(› Dot 1–3)`.
+- **한계(받아들임):**
+  - 놓치는 것:
+    - 머리 줄 없는 표(힌트도 없음 — 키-값 목록과 구별하지 못함).
+    - 칸이 합쳐진 표(colspan — 칸 수가 줄마다 다름).
+    - 열 우선 표(열 묶음 안에 칸이 세로로 — 줄 묶음이 없음).
+    - 인스턴스 줄로 된 표(줄이 인스턴스면 안을 보지 않음 — 칸 수를 못 셈).
+    - 접힌 항목만 있는 아코디언(힌트 없음).
+    - 점 · 넘침 없는 캐러셀(힌트 없음).
+    - 세로 캐러셀.
+  - 잘못 잡는 것:
+    - 머리 줄이 굵은 달력(요일 줄 + 날짜 칸 7 × 5)은 `Table`이다(달력은 표로 받아들임).
+    - 머리 줄 + 본문 줄 셋인 가격 비교 · 사양 표는 `Table`(맞음).
+    - 첫 줄만 채운 반복 목록(첫 항목 강조 · 열이 맞는 칸 2개 이상)은 `Table`이 될 수 있다.
+  - 인스턴스 칸은 이름이 `Cell N`으로 바뀐다. 다른 곳의 인스턴스는 건너뛰지만(`keep: 'instance'`), 표 칸은 인스턴스가 흔해(디자인 시스템 셀 컴포넌트) 번호를 맞추려고 이름만 바꾼다.
+    - 이 예외를 둘지는 정밀 시안 때 다시 확인한다(아래 "확인할 것" 2).
+- **확인할 것(대략 시안 때 사용자 확인):**
+  1. 캐러셀의 슬라이드 묶음 · 점 묶음 이름 `Slides` · `Dots`(사용자 트리 `Carousel › Slide N · Dot N`에는 묶음이 없음 — 묶음이 있는 파일을 위한 제안).
+  2. 인스턴스 칸의 `Cell N` 예외(위 한계).
 
 **맨 위 이름은 보이는 이름에 붙이지 않는다 (2026-11-18 사용자 결정 — 주요 흐름 실기 · backlog "복제 표시 낱말이 접두사가 됨", 체크 B.22)**
 - **지금(코드 `rename.ts` `recurse` · `decide`):** 선택 루트(깊이 0) 컨테이너는 이름을 그대로 두고(`decide`가 `keep: 'root'` — 루트가 고신뢰 역할이면 바꿈) 그 **원래 이름**을 자식의 맥락으로 넘긴다(`contextForChildren = before`). 일반 레이아웃(passthrough — `container` · `wrapper`)은 받은 맥락을 그대로 아래로 넘기고, 이름이 바뀐 조상은 **바뀐 이름**을 맥락으로 넘긴다. 자식은 맥락에서 `pickScope`(숫자 · 단위 · hex · 일반 구조어(`main` · `section` 포함)를 버리고 알려진 역할 낱말, 없으면 **마지막 낱말** — 한글은 `kebab`에서 빠진다)로 접두사를 얻는다. 그래서 루트 이름의 낱말이 안쪽 이름에 퍼진다 — "Flightin website" → `website-header` · `website-main` · 그 안 `website-image`, "원본-copy" → `copy-image`, "Flightin website (DSL 실기)" → `dsl-header` · `dsl-image`(2026-11-15 · 17 · 18 실기). 컴포넌트 이름은 `dsRole` 머리명사(`componentBaseName`)이고 겹칠 때만 레이어 이름의 공통 접두를 되살린다(`resolveGroupNames` · `contextualName` — ia-v3 §4.7 "묶기" 4번) → `DslImage` · `CopyButton`.
@@ -5298,4 +5433,18 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/` — tsc · npm test 845 통과 · verify:i18n · verify-bind-flow 통과
 - [x] 실기 1차(2026-12-07, Demo 13): 트리 맨 위가 `Sidebar · Header · Widgets`(시각 순서 — 패널은 `Header · Sidebar · Widgets`). 자식 배열 번호를 id로 찾게 고침(LR-D53 구현 메모) · 읽을 때마다 새 래퍼를 돌려주는 자식 배열 테스트(옛 코드에서 실패 확인) · tsc · npm test 846 · verify:i18n · verify-bind-flow
 - [x] 다음 PR로 넘김(사용자 결정 2026-12-07 "진행"): "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
+
+### B.88 이름 짓기 — 데이터 표시 역할 Table · Accordion · Carousel (2026-12-07 사용자 결정 DT-D1–DT-D6 · §4.4 "데이터 표시 역할" LR-D56–LR-D59. 번호는 main B.87 다음)
+
+- [x] 정할 것 한 번에 묻기 → 1–4A(Table 사어 해소 · `Accordion › Item N › Trigger · Panel` · `Carousel › Slide N · Dot N` · NV-D6 원칙 · 명세만). 지금 결과를 픽스처로 확인한 뒤 Table 안쪽 이름 `HeaderRow · Row N · Cell N`(DT-D5) · 판정 "힌트 또는 격자 + 머리 줄"(DT-D6)을 더 물음
+- [x] 명세 초안: §4.4 "데이터 표시 역할" 절 · 판정 순서 ②′ · 역할 다듬기 차례(세 곳) · LR-D43 차례 · LR-D4 맨 위 ①′
+- [ ] 대략 시안(지금 → 바뀜 세 묶음) · "확인할 것" 1 · 2 사용자 확인
+- [ ] 명세 검토(코드 대조) 중대 0
+- [ ] §0 줄(구현 PR에서)
+- [ ] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만)
+- [ ] `src/lib/rename.ts` — 모양 정의(줄 묶음 · 단순 · 느슨한 격자 · 머리 줄 · 펼침 표시 · 아코디언 머리 줄 · 항목 · 슬라이드 · 점) · Table · Accordion · Carousel 판정(다듬기 · 맨 위) · 구조 표시 · ②′ 부품 · 이름 표 · 번호 갈래 · 이름 힌트 낱말
+- [ ] `src/lib/naming.ts` — `EMITTED_ROLES`에 `accordion` · `carousel`
+- [ ] 단위 테스트 — 셋 · 부품 · 오판 막기(위 열두 줄) · 힌트만으로 정한 노드 · 멱등 · legacy 그대로
+- [ ] 4검사 · `dist/`
+- [ ] 실기 확인(사용자, Figma)
 - [x] 실기 확인(사용자, Figma — 2026-12-07 034bc53 Demo 13 트리 순서 = 레이어 패널 순서 확인)
