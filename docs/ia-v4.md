@@ -1895,7 +1895,7 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
   - **단계 표지** — FRAME · GROUP, 두 변 16–48, 긴 변 ÷ 짧은 변 ≤ 1.25. 보이는 직속 자식에서 칸 배경(`cellBackgroundOf` — 0–1개)을 빼면 **숫자 글자 1개**(숫자 표지) 또는 **아이콘 같은 것 1개**(`isLrIconish(·, 24)` — 끝난 단계의 ✓ 등, 아이콘 표지)만 남는다.
   - **단계 묶음** — FRAME · GROUP, 높이 96 이하. 보이는 직속 자식이 단계 표지 정확히 1개 + 짧은 한 줄 글자(`shortOneLine`) 1–2개(단계 이름 · 설명)뿐이다.
   - **단계 단위** — 단계 표지 또는 단계 묶음. 그 수 = 표지가 숫자 표지면 그 글자의 정수, 아이콘 표지면 없음.
-  - **메뉴 항목 단위** — 다음 둘 가운데 하나. ⓐ 짧은 한 줄 글자(그룹 머리 글자 · 글자만 있는 항목). ⓑ FRAME · GROUP으로 높이 56 이하, 보이는 직속 자식이 짧은 한 줄 글자 정확히 1개 + 아이콘 같은 것(`isIconish`) 0–2개 + 칸 배경 0–1개 + 배지 모양(`isBadgeLike` — 개수 알약) 0–1개뿐인 것.
+  - **메뉴 항목 단위** — 다음 둘 가운데 하나. ⓐ 짧은 한 줄 글자(그룹 머리 글자 · 글자만 있는 항목). ⓑ FRAME · GROUP으로 높이 56 이하, 보이는 직속 자식이 짧은 한 줄 글자 정확히 1개 + 아이콘 같은 것(`isIconish`) 0–2개 + 칸 배경 0–1개 + 배지 모양(`isBadgeLike` — 개수 알약) 0–1개뿐인 것. ⓑ의 **감싸개**(LR-D49 — 실기 2차): 칸 배경을 빼면 보이는 직속 자식이 FRAME · GROUP 하나뿐인 묶음은 그 자식을 ⓑ로 보고 판정한다(감싸개 2겹까지, 높이 56 조건은 바깥 노드에도 둔다). 그래서 `Item 1 › Item Parent › [아이콘 + 글자]`의 `Item 1`도 ⓑ다.
   - **아바타 자리** — 아바타(LR-D20 `isAvatarLike` — 사진 채움 · 글자 아바타), 또는 자식 없는 ELLIPSE · RECTANGLE · FRAME으로 보이는 채움이 있고 두 변 24–48 · 긴 변 ÷ 짧은 변 ≤ 1.1인 것(RECTANGLE · FRAME은 모서리 ≥ 짧은 변 ÷ 2 − 1 — 둥근 자리). 사진을 아직 넣지 않은 회색 원도 아바타 자리다(이 절 안에서만 — LR-D20 Profile은 그대로).
   - **사이드바 맥락**(아래 "실기 1차 보강" LR-D45 · LR-D46으로 넓힘) — 맥락(`ctxScope`)이 `sidebar` 또는 `aside`이고 `ctxDepth` ≤ 1(헤더 logo · actions의 깊이 제한과 같음 — A4). Layer Renamer가 사이드바를 `Sidebar`로 지으면 자식 맥락은 `pickScope('Sidebar')` → `sidebar`다. passthrough 묶음(`Stack` 등) 하나를 사이에 둔 손자까지 든다.
 - **판정(LR-D39–LR-D42 — 차례는 아래 LR-D43):**
@@ -1971,6 +1971,8 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
     - 보이는 형제 가운데 가로 범위가 겹치지 않고 세로 범위가 겹치는 컨테이너가 하나 이상 있다(옆에 본문).
   - **LR-D47 사이드바에서는 Nav가 Menu 힌트보다 먼저:** 사이드바 맥락에서는 역할 다듬기 차례를 Pagination → Stepper → IconGroup → Links → **Sidebar 안(Logo → Nav → Profile) → Menu** → Toast …로 본다. 그래서 이름이 `Menu`인 사이드바 메뉴 묶음도 4번(메뉴 항목 단위 한 열)을 맞추면 `Nav › Item N`이다. 4번을 못 맞추면 지금처럼 B.85 4번(`Menu`). 사이드바 밖은 그대로(`Menu`가 먼저).
   - **LR-D48 배경은 자리 비교에서 뺀다:** 3번(Logo) "맨 위"와 5번(Profile) "맨 아래"를 볼 때, 보이는 형제 가운데 **배경** — 자식 없는 RECTANGLE · ELLIPSE · VECTOR · FRAME으로 색 채움이 있고 폭 · 높이 모두 실제 부모의 90% 이상인 것(칸 배경 모양 `isCellBackground`를 부모에 대어 본 것) — 은 세지 않는다.
+  - **LR-D49 메뉴 항목 감싸개(2026-12-07 실기 2차 — GROUP `Menu › Item N › Item Parent › [아이콘 + 글자]`에서 `Menu`가 그대로 · `Item Parent` → `Group`):** 원인은 사이드바 맥락이 아니라 항목이 한 겹 더 싸여 있어 메뉴 항목 단위 ⓑ를 못 맞춘 것이다(4번 Nav가 서지 않아 B.85 `Menu`). 메뉴 항목 단위 ⓑ에 감싸개를 더한다(위 모양 정의). 안쪽(②′)의 `Item N`도 바깥 노드(`Item 1`)가 받는다. 감싸개 안 노드(`Item Parent`)는 지금 판정 그대로 구조 이름(`Group`)이다(항목 안은 지금 판정 — 위 4번).
+    - 예: 지금 `Menu › Item 1–4(이름 그대로) › Group` → `Nav › Item 1–4 › Group`.
   - **예(픽스처 — 자유 배치 페이지 안 GROUP `Sidebar`[배경 사각형 · GROUP `Logo`(마크 + Acme) · GROUP `Menu`(GROUP 항목 넷 — 아이콘 + 글자) · GROUP `User`(회색 원 + Kim + 메일)]):** 지금 `Sidebar › Background · Group 1 › Icon · Menu › Item 1–4 · Group 2 › Background` → `Sidebar › Background · Logo › Icon · Nav › Item 1–4 · Profile › Avatar`, 판정 역할 `aside`(LR-D46). 이름이 `Group 3`인 같은 사이드바도 LR-D46으로 `Sidebar`가 되어 같은 결과. 가로 오토레이아웃 부모 안의 `Sidebar`(전에도 `aside`)도 LR-D47 · LR-D48로 같은 결과.
 - **한계(받아들임):**
   - 놓치는 것: 세로 Stepper · 번호 없는 점 단계(●—○—○) · `Step 1 of 3` 글자는 Stepper로 잡지 않는다. 트랙 없는 알약 줄 · 칸 6개 이상 · 밑줄 표시가 있는 트랙 줄은 SegmentedControl이 아니다(지금처럼 `Tabs` 또는 `ButtonGroup`). 그룹 머리 + 항목 묶음으로 나뉜 사이드바 메뉴(자식이 메뉴 항목 단위가 아닌 묶음)는 `Nav`로 잡지 않는다.
@@ -5196,4 +5198,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/` — tsc · npm test 838 통과 · verify:i18n · verify-bind-flow 통과
 - [x] 실기 1차(2026-12-07): GROUP `Sidebar` 안 `Menu` → `List` · 로고 · 사용자 줄 → `Group`. 명세 "실기 1차 보강" LR-D45(이름 `Sidebar` 맥락) · LR-D46(자유 배치 aside) · LR-D47(사이드바에서 Nav가 Menu 힌트보다 먼저) · LR-D48(배경은 자리 비교에서 뺌 — 진단 중 찾음)
 - [x] 실기 1차 보강 코드(`isFreeAside` · `inSidebarCtx` · `markNav` Menu 뒤로 · `atEdge` 배경 제외 · 맥락 `Sidebar`) · GROUP Sidebar 테스트 2개 · tsc · npm test 840 · verify:i18n · verify-bind-flow 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
+- [x] 실기 2차(2026-12-07): GROUP `Menu › Item N › Item Parent`에서 `Menu` 그대로 · `Item Parent` → `Group`. 명세 LR-D49(메뉴 항목 감싸개 2겹)
+- [ ] 실기 2차 보강 코드 · 중첩 항목 테스트 · 4검사
 - [ ] 실기 확인(사용자, Figma)
