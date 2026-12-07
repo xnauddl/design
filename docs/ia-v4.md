@@ -47,6 +47,7 @@
 | 이름 짓기 — 폼 컨트롤 LR-D22–LR-D29 (결정 2026-12-04 — 명세 §4.4 "폼 컨트롤" · 체크 B.84) | 2026-12-04 사용자 결정 FC-D1–FC-D7. Layer Renamer에서 폼 컨트롤 여덟 가지를 이름 힌트 + 보수적 구조 판정(신호 2개 이상, ML 없음)으로 짓는다: `Checkbox` · `Radio` · `Toggle` · `SearchBar` · `Select` · `Textarea` · `Slider` · `Label`. 컨트롤 + 라벨 묶음도 같은 이름이고 안쪽 컨트롤 모양은 `Box` · `Track` · `Thumb`, 슬라이더 채운 부분은 `Range`. 라벨 글자는 글자 레이어 이름을 `Label`로 바꾼다(탭 글자에 이은 둘째 글자 예외). 높은 입력(Textarea)을 담은 세로 묶음도 `Field`. 화면은 바뀌지 않는다(미리보기 트리의 새 이름만). |
 | 이름 짓기 — 탐색 역할 LR-D30–LR-D37 (결정 2026-12-07 — 명세 §4.4 "탐색 역할" · 체크 B.85) | 2026-12-07 사용자 결정 NV-D1–NV-D3. Layer Renamer에서 탐색 역할 넷을 이름 힌트 + 보수적 구조 판정(신호 2개 이상, ML 없음)으로 짓는다: `Pagination › Item · Ellipsis · Prev · Next` · `Links › Item` · `IconGroup › Icon` · `Menu › Item`. 단독 `menu` 이름 힌트를 연다(역할 `menu` — nav 아님, 한 열일 때만). menubar · 헤더 링크 줄은 지금처럼 `Nav`. Segmented · Step Indicator · Sidebar 구조 변경은 범위 밖. 화면은 바뀌지 않는다(미리보기 트리의 새 이름만). |
 | 이름 짓기 — 탐색 역할 2 LR-D38–LR-D44 (결정 2026-12-07 — 명세 §4.4 "탐색 역할 2" · 체크 B.86) | 2026-12-07 사용자 결정 NV-D4–NV-D6. Layer Renamer에서 B.85가 남긴 셋을 이름 힌트 + 보수적 구조 판정(신호 2개 이상, ML 없음)으로 짓는다: `SegmentedControl › Segment N`(트랙 있는 탭 줄 · 칸 2–5개) · `Stepper › Step N · Connector`(가로 단계 표시) · 사이드바 안 `Logo` · `Nav › Item N` · `Profile › Avatar`. 헤더 첫 자리 logo도 `Row` → `Logo`(같은 역할 같은 이름). 이름 힌트 `segmented` · `stepper` · `steps` 등을 연다. 밑줄 탭 · 칸 6개 이상 · 이름 없는 숫자 원 줄은 지금 그대로. 화면은 바뀌지 않는다(미리보기 트리의 새 이름만). |
+| 이름 짓기 — 미리보기 레이어 패널 순서 · 헤더 가로 메뉴 LR-D53–LR-D55 (결정 2026-12-07 — 명세 §4.4 "레이어 패널 순서 · 헤더 가로 메뉴" · 체크 B.87) | 2026-12-07 사용자 결정 LO-D1 · LO-D2 · NV-D7. Layer Renamer만. **LR-D53** 이름 정리 미리보기 트리의 형제 줄은 Figma 레이어 패널 순서(자식 배열 역순 — 위 = 앞, 오토레이아웃 · 자유 배치 모두, 맨 위 여럿은 패널 위가 앞). 번호 N과 자리 판정은 시각 순서 그대로(LO-D2 — 실제 파일에서 레이어 순서 번호는 Demo 13 · Demo 15 가운데 하나가 거꾸로). **LR-D54** 헤더 맥락의 가로 메뉴 줄(헤더 메뉴 항목 — 메뉴 항목 단위 ⓑ 높이 80 — 2개 이상 · 트랙 · 버튼 둘 · 힌트 `tabs` 아님) → `Nav › Item N`(구조 헤더 Nav). **LR-D55** 이름 `Header`인 페이지 수준 헤더 띠(받은 맥락 없음 · 페이지 이름 맥락, 높이 120 이하, 맥락 부모 폭 50% 이상)는 GROUP이어도 자식에게 헤더 맥락을 넘긴다. Demo 13: `Menu` `List` → `Nav`. |
 
 ## 1. 왜 바꾸나
 
@@ -5290,10 +5291,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 초안: §4.4 "레이어 패널 순서 · 헤더 가로 메뉴" 절 · LR-D3 "시각 순서" 끝 문장 · 판정 순서 ②′ · 역할 다듬기 차례(세 곳) · LR-D43 차례
 - [x] 대략 시안(트리 줄 순서 · Demo 13 헤더 지금 → 바뀜) 사용자 확인(2026-12-07 "진행" — 헤더 메뉴 항목 높이 80 · 글자만 메뉴 제외 · 헤더에서 Nav가 Tabs보다 먼저도 함께 확인)
 - [x] 명세 검토(코드 대조) 중대 0 — 4회차 중대 0 · 사소 0(임시 로직으로 Demo 13 · 크롬 없는 대화상자 · 표 · 카드 픽스처 확인). 3회차 중대 1 · 사소 1 반영(E 폭은 맥락 부모 치수 `pos.parentDims`와 비교 · F ⓐ를 맥락 값으로 · `table` 뺌 + 한계). 2회차 중대 1 · 사소 3 반영(A LR-D55를 페이지 수준 헤더 띠로 좁힘 · B 맨 위 · C `isBgButtonLike` 조건 정확히 + 한계 · D Demo 13 `Search` 근거). 1회차 중대 4 · 사소 7 반영(N1 GROUP 헤더 맥락 → LR-D55 이름 `Header` 맥락 · N2 헤더 맥락의 Tabs · ButtonGroup · Links는 이미 꺼짐 — 힌트 `tabs` 줄 제외 · N3 버튼 모양을 배경 버튼 · 자기 크롬까지 · N4 로고가 섞인 묶음은 한계 · 사소 예 범위 · 경로 범위 · 제외 목록 방식 · ②′ 구현 메모 · Menu 겹침 없음 · 맨 위 자손 · `isNavLike` 요약)
-- [ ] §0 줄(구현 PR에서)
-- [ ] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만)
-- [ ] `src/lib/rename.ts` — 트리 줄 · `changes`를 패널 순서로 다시 쌓기(판정 · 번호는 시각 순서 그대로) · 맨 위 선택 여럿의 패널 순서 · 헤더 메뉴 항목(높이 80) · 구조 헤더 Nav(차례 · 제외 역할 · 버튼 모양 · 힌트 `tabs` 제외 · `STRUCT_NAV`) · ②′ `Item N` · 이름 `Header` 맥락(LR-D55)
-- [ ] 단위 테스트 — Demo 13 `Header` 실제 구조(배열 순서 그대로) · 줄 순서(자유 배치 · 가로 · 세로 오토레이아웃 · 맨 위 여럿) · 번호 불변 · 오판 막기(헤더 밖 · Log in/Sign up FRAME · GROUP · 트랙 세그먼트 · 힌트 `tabs` · 아이콘만 · 글자만) · GROUP 헤더 맥락(LR-D55) · 멱등 · legacy 그대로. 기존 테스트 가운데 트리 순서를 보던 것은 기대값을 패널 순서로 고침(지우거나 건너뛰지 않음)
+- [x] §0 줄
+- [x] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만 — 2026-12-07 "시안 OK", Demo 13 실제 구조 재현 · 바뀌는 이름 `Menu` → `Nav` 하나 + 줄 순서). 구현 뒤 실제 화면과 픽셀 차이 0
+- [x] `src/lib/rename.ts` — `panelOrder`(트리 줄 · `changes`를 패널 순서로 다시 쌓기 — 판정 · 번호는 시각 순서 그대로, `layerIdx` · 맨 위 `panelChain`) · `isPageHeaderBand` · `headCtx`(LR-D55 — 맨 위 갈래 포함) · `isHeaderNav` · `markHeaderNav` · `STRUCT_HEADER_NAV` · `isHeaderButtonShape` · `isSideMenuRow` 높이 인자 · ②′ 헤더 Nav `Item N`
+- [x] 단위 테스트(새 3개 — 옛 코드에서 셋 다 실패 확인) — Demo 13 `Header` 실제 구조(배열 순서 그대로 · `Menu` → `Nav` · `Item 1–3` · `Right` `Group` · `Search` `Icon` · 트리 줄 패널 순서 · 깊이 우선 · 멱등) · 자유 배치 줄 순서 + 번호 불변 · 맨 위 여럿(부모 없음은 맨 뒤) · 오판 막기(양성 대조 · 헤더 밖 · Log in/Sign up FRAME · GROUP · 트랙 · 힌트 `tabs` · 아이콘만 · 글자만 · 좁은 `Header`). 기존 LR-D3 가로 줄 테스트의 트리 순서 기대값을 패널 순서로 고침(지우거나 건너뛴 것 없음)
 - [ ] 4검사 · `dist/`
 - [ ] "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
 - [ ] 실기 확인(사용자, Figma — Demo 13 `Header` · Demo 15 `Sidebar` 트리 순서)

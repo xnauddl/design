@@ -3204,7 +3204,7 @@ test('LR-D3 — 오토레이아웃 가로 줄은 레이어 순서(키가 달라 
   assert.equal(after.has('spacer'), false); // 구조 낱말 이름은 지킴(LR-D7)
   assert.equal(after.get('tail'), 'Spacer'); // 빈 상자 · 하나뿐이라 번호 없음(LR-D5 · LR-D6)
   const order = nodes.filter((n) => n.parentId === 'row').map((n) => n.id);
-  assert.deepEqual(order, ['t', 'spacer', 'tail']); // 트리 줄 순서도 레이어 순서
+  assert.deepEqual(order, ['tail', 'spacer', 't']); // 트리 줄 순서는 레이어 패널 순서(배열 역순 — B.87 LR-D53)
 });
 
 test('LR-D3 — 자유 배치는 세로 범위로 줄을 묶고 줄 안은 왼쪽부터', async () => {
@@ -12433,4 +12433,113 @@ test('B.86 실기 3차 — Demo 15 사이드바(펼친 메뉴 항목 · 세로 �
   assert.equal(after.has('av'), false); // 이름 Avatar 그대로(지금 Logo — LR-D52)
   assert.equal(role('av'), 'avatar');
   assert.equal(role('logo'), 'logo');
+});
+
+/* ---------- 레이어 패널 순서 · 헤더 가로 메뉴 (IA v4 §4.4 LR-D53–LR-D55 · B.87) ---------- */
+/** Demo 13 헤더 메뉴 항목 — GROUP [Highlighted 칸 배경(활성만 보임) · 글자 · 꺾쇠 벡터]. */
+const hdItem = (id, t, x, w, on) => {
+  const n = ['GROUP', id, t, x, on ? 0 : 23, w, on ? 65 : 18, [['RECTANGLE', `${id}h`, 'Highlighted', on ? x : x - 26, 0, on ? w : w + 51, 65, { f: 'S' }], fcT(`${id}t`, t, x + (on ? 25 : 0), 23, t.length * 6.5, 18), fcV(`${id}v`, x + w - (on ? 24 : 9), 34, 8.8, 5, 'Path')]];
+  return n;
+};
+const hdHide = (n, ids) => { if (ids.includes(n.id)) n.visible = false; (n.children ?? []).forEach((k) => hdHide(k, ids)); return n; };
+/** 페이지(1500) › GROUP Header(1252 × 65)[배경 · row] — 헤더 맥락(LR-D55) 픽스처. */
+const hdPage = (row, hw = 1252) => {
+  const root = fcDec(['FRAME', 'root', 'Demo', 0, 0, 1500, 1500, { f: 'S' }, [
+    ['GROUP', 'body', 'Widgets', 281, 125, 1189, 1300, [['FRAME', 'w1', 'Frame 1', 281, 125, 1189, 600, { f: 'S' }, [fcT('w1t', 'Body', 0, 0, 200, 20)]]]],
+    ['GROUP', 'hdr', 'Header', 249, 0, hw, 65, [['RECTANGLE', 'hbg', 'Background', 249, 0, hw, 65, { f: 'S' }], row]],
+  ]]);
+  root.parent = { type: 'PAGE' };
+  return root;
+};
+
+test('B.87 — Demo 13 헤더 가로 메뉴는 Nav › Item N, 트리 줄은 레이어 패널 순서(LR-D53–LR-D55)', async () => {
+  installFigma();
+  const icon = (id, nm, x) => ['GROUP', id, nm, x, 26, 19, 19, [['RECTANGLE', `${id}h`, 'Highlighted', x - 3, 0, 65.1, 65, { f: 'S' }], ['FRAME', `${id}f`, 'glyph', x, 26, 19, 19, {}, [['GROUP', `${id}g`, 'Group', 0, 0, 19, 19, [fcV(`${id}v`, 0, 0, 19, 19)]]]]]];
+  const root = fcDec(['FRAME', 'root', 'Demo 13', 0, 0, 1500, 1500, { f: 'S' }, [
+    ['GROUP', 'wid', 'Widgets', 281, 125, 1189, 1634, [['FRAME', 'w1', 'Frame 1', 281, 125, 1189, 600, { f: 'S' }, [fcT('w1t', 'Body', 0, 0, 200, 20)]], ['FRAME', 'w2', 'Frame 2', 281, 760, 1189, 999, { f: 'S' }, [fcT('w2t', 'Body', 0, 0, 200, 20)]]]],
+    ['GROUP', 'hdr', 'Header', 249, 0, 1252, 65, [
+      ['RECTANGLE', 'hbg', 'Background', 249, 0, 1252, 65, { f: 'S' }],
+      ['GROUP', 'right', 'Right', 1036.6, 0, 433.3, 65, [icon('cart', 'Shopping cart', 1204.8), icon('set', 'Settings', 1148.7), icon('noti', 'Notifications', 1092.7), icon('srch', 'Search', 1036.6),
+        ['GROUP', 'cube', 'Cube', 1237.8, 0, 65.1, 65, [['RECTANGLE', 'cubeh', 'Highlighted', 1237.8, 0, 65.1, 65, { f: 'S' }], ['FRAME', 'cubef', 'glyph', 1260.8, 26, 19, 19, {}, [fcV('cubev', 0, 0, 19, 19)]]]],
+        fcT('hi', 'Hi, Sean', 1373, 26, 59, 20), ['ELLIPSE', 'av', 'Ellipse', 1435.9, 19, 34, 34, { f: 'I' }]]],
+      ['GROUP', 'menu', 'Menu', 249, 0, 320.3, 65, [hdItem('pg', 'Pages', 249, 112.1, true), hdItem('ft', 'Features', 387.1, 78.1, false), hdItem('ap', 'Apps', 513.2, 56, false)]],
+    ]],
+  ]]);
+  hdHide(root, ['fth', 'aph', 'carth', 'seth', 'notih', 'srchh']);
+  root.parent = { type: 'PAGE' };
+  const { after, nodes } = await lrAfter(root);
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(after.get('menu'), 'Nav'); // 지금 List(GROUP 헤더가 맥락을 넘기지 못함 — LR-D55)
+  assert.equal(role('menu'), 'nav');
+  assert.deepEqual(['pg', 'ft', 'ap'].map((id) => after.get(id)), ['Item 1', 'Item 2', 'Item 3']); // 번호는 시각 순서(LO-D2)
+  assert.deepEqual(['pg', 'ft', 'ap'].map(role), ['item', 'item', 'item']);
+  assert.equal(after.get('pgh'), 'Background');
+  assert.equal(after.get('pgv'), 'Icon');
+  assert.equal(after.get('right'), 'Group'); // 아이콘 칸 · 글자 · 원이 섞임
+  assert.equal(after.get('srch'), 'Icon'); // A4 logo를 LR-D18이 덮음
+  const kids = (pid) => nodes.filter((n) => n.parentId === pid).map((n) => n.id);
+  assert.deepEqual(kids('root'), ['hdr', 'wid']); // 패널 순서(배열 역순 — LR-D53)
+  assert.deepEqual(kids('hdr'), ['menu', 'right', 'hbg']);
+  assert.deepEqual(kids('menu'), ['ap', 'ft', 'pg']); // 패널처럼 Item 3이 맨 위
+  assert.deepEqual(kids('pg'), ['pgv', 'pgt', 'pgh']);
+  for (let i = 1; i < nodes.length; i++) { // 깊이 우선 모양 — 부모 줄이 자식 줄 앞
+    const pi = nodes.findIndex((n) => n.id === nodes[i].parentId);
+    if (nodes[i].depth > 0) assert.ok(pi >= 0 && pi < i);
+  }
+  // 멱등 — 적용한 이름으로 다시 정리하면 바꿀 것이 없다
+  const map = new Map(nodes.map((n) => [n.id, n.after]));
+  const ren = (n) => { if (map.get(n.id)) n.name = map.get(n.id); (n.children ?? []).forEach(ren); };
+  ren(root);
+  const again = await lrAfter(root);
+  assert.deepEqual([...again.after.keys()].filter((id) => ['menu', 'pg', 'ft', 'ap'].includes(id)), []);
+});
+
+test('B.87 — 트리 줄 순서는 패널 순서, 번호는 시각 순서(자유 배치 · 맨 위 여럿 — LR-D53 · LO-D2)', async () => {
+  installFigma();
+  const grid = {
+    type: 'FRAME', id: 'grid', name: 'Frame', x: 0, y: 0, width: 700, height: 400,
+    children: [lrCard('left', 10, 0), lrCard('low', 200, 0), lrCard('right', 0, 340)],
+  };
+  const { after, nodes } = await lrAfter(grid);
+  assert.deepEqual(['left', 'right', 'low'].map((id) => after.get(id)), ['Card 1', 'Card 2', 'Card 3']); // 시각 순서 번호 그대로
+  assert.deepEqual(nodes.filter((n) => n.parentId === 'grid').map((n) => n.id), ['right', 'low', 'left']); // 배열 역순
+  // 맨 위 여럿 — 같은 페이지면 패널 위(배열 뒤)가 앞, 부모 없는 선택은 맨 뒤
+  const a = lrCard('a', 0), b = lrCard('b', 200), c = lrCard('c', 400);
+  const page = { type: 'PAGE', children: [a, b] };
+  a.parent = page; b.parent = page;
+  const { nodes: ns } = await renameSelectionCore([c, a, b], { apply: false, maxDepth: 8 });
+  assert.deepEqual(ns.filter((n) => n.depth === 0).map((n) => n.id), ['b', 'a', 'c']);
+});
+
+test('B.87 — 헤더 Nav 오판 막기: 헤더 밖 · 버튼 둘 · 트랙 · 힌트 tabs · 아이콘만 · 글자만 · 좁은 Header(LR-D54 · LR-D55)', async () => {
+  installFigma();
+  const items = (p) => [hdItem(`${p}1`, 'Pages', 249, 112.1, true), hdItem(`${p}2`, 'Features', 387.1, 78.1, false), hdItem(`${p}3`, 'Apps', 513.2, 56, false)];
+  const roleOf = async (root, id) => (await lrAfter(root)).nodes.find((n) => n.id === id)?.role;
+  // 양성 대조 — 같은 픽스처에서 메뉴는 Nav
+  assert.equal(await roleOf(hdHide(hdPage(['GROUP', 'm', 'Group 7', 249, 0, 320, 65, items('m')]), ['m2h', 'm3h']), 'm'), 'nav');
+  // 헤더 밖 — 같은 줄을 본문 GROUP 안에
+  const out = fcDec(['FRAME', 'root', 'Demo', 0, 0, 1500, 1500, { f: 'S' }, [['GROUP', 'panel', 'Panel', 249, 300, 600, 65, [['GROUP', 'o', 'Group 7', 249, 300, 320, 65, items('o')], fcT('pt', 'Title', 700, 320, 100, 20)]]]]);
+  out.parent = { type: 'PAGE' };
+  assert.notEqual(await roleOf(hdHide(out, ['o2h', 'o3h']), 'o'), 'nav');
+  // 버튼 둘 — 오토레이아웃 FRAME [Log in(선)] [Sign up(채움)]
+  assert.notEqual(await roleOf(hdPage(['GROUP', 'b', 'Group 7', 1200, 12, 220, 40, [
+    ['FRAME', 'b1', 'Frame 1', 1200, 12, 100, 40, { l: 'H', r: 8, s: 1 }, [fcT('b1t', 'Log in', 20, 10, 60, 20)]],
+    ['FRAME', 'b2', 'Frame 2', 1310, 12, 110, 40, { l: 'H', r: 8, f: 'S' }, [fcT('b2t', 'Sign up', 20, 10, 70, 20)]]]]), 'b'), 'nav');
+  // 버튼 둘 — GROUP [둥근 배경 사각형 + 글자]
+  assert.notEqual(await roleOf(hdPage(['GROUP', 'g', 'Group 7', 1200, 12, 220, 40, [
+    ['GROUP', 'g1', 'Group 1', 1200, 12, 100, 40, [['RECTANGLE', 'g1r', 'Rectangle', 1200, 12, 100, 40, { r: 8, f: 'S' }], fcT('g1t', 'Log in', 1220, 22, 60, 20)]],
+    ['GROUP', 'g2', 'Group 2', 1310, 12, 110, 40, [['RECTANGLE', 'g2r', 'Rectangle', 1310, 12, 110, 40, { r: 8, f: 'S' }], fcT('g2t', 'Sign up', 1330, 22, 70, 20)]]]]), 'g'), 'nav');
+  // 트랙 — 둥근 채움 FRAME 안 칸 둘
+  assert.notEqual(await roleOf(hdPage(['FRAME', 'k', 'Frame 7', 600, 12, 200, 40, { r: 20, f: 'S' }, [
+    ['GROUP', 'k1', 'Group 1', 4, 4, 96, 32, [['RECTANGLE', 'k1r', 'Rectangle', 4, 4, 96, 32, { r: 16, f: 'S' }], fcT('k1t', 'Monthly', 20, 10, 60, 20)]],
+    ['GROUP', 'k2', 'Group 2', 100, 4, 96, 32, [fcT('k2t', 'Yearly', 120, 10, 60, 20), fcV('k2v', 180, 18, 8, 5)]]]]), 'k'), 'nav');
+  // 이름 힌트 tabs
+  assert.notEqual(await roleOf(hdHide(hdPage(['GROUP', 't', 'Tabs', 249, 0, 320, 65, items('t')]), ['t2h', 't3h']), 't'), 'nav');
+  // 아이콘만
+  const ic = (id, x) => ['GROUP', id, 'Group', x, 23, 19, 19, [fcV(`${id}v`, x, 23, 19, 19)]];
+  assert.notEqual(await roleOf(hdPage(['GROUP', 'i', 'Group 7', 1000, 23, 120, 19, [ic('i1', 1000), ic('i2', 1050), ic('i3', 1100)]]), 'i'), 'nav');
+  // 글자만
+  assert.notEqual(await roleOf(hdPage(['GROUP', 'x', 'Group 7', 300, 23, 300, 18, [fcT('x1', 'Home', 300, 23, 40, 18), fcT('x2', 'About', 380, 23, 40, 18), fcT('x3', 'Pricing', 460, 23, 50, 18)]]), 'x'), 'nav');
+  // 좁은 Header(맥락 부모 폭의 50% 미만 — 카드 · 대화상자 머리) → 헤더 맥락 없음
+  assert.notEqual(await roleOf(hdHide(hdPage(['GROUP', 'n', 'Group 7', 249, 0, 320, 65, items('n')], 400), ['n2h', 'n3h']), 'n'), 'nav');
 });

@@ -7675,7 +7675,7 @@
   // src/lib/rename.ts
   async function renameSelection(selection2, opts) {
     var _a;
-    const col = { changes: [], nodes: [] };
+    const col = __spreadValues({ changes: [], nodes: [] }, opts.strategy === "legacy" ? {} : { layerIdx: /* @__PURE__ */ new Map() });
     const safeOpts = __spreadProps(__spreadValues({}, opts), {
       maxDepth: normalizeMaxDepth(opts.maxDepth),
       strategy: (_a = opts.strategy) != null ? _a : "layer-renamer"
@@ -7694,6 +7694,7 @@
       null,
       null
     );
+    if (safeOpts.strategy === "layer-renamer") panelOrder(col, selection2);
     return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
   }
   function normalizeMaxDepth(v) {
@@ -8029,6 +8030,7 @@
   function refineLayerRole(node, role, ctxScope, hinted, siblings, parentNode = null, parentRole = null, pos = null) {
     var _a, _b;
     STRUCT_NAV.delete(node);
+    STRUCT_HEADER_NAV.delete(node);
     const form = markForm(node, hinted, parentNode, parentRole);
     if (form) return form;
     if (FORM_ROLES.has(role)) return role;
@@ -8042,6 +8044,7 @@
     if (NAV_ROLES.has(role)) return role;
     const side = markSidebar(node, role, ctxScope, pos);
     if (side) return side;
+    if (markHeaderNav(node, role, ctxScope, hinted, pos)) return "nav";
     if (inSide && isMenuLike(node, role, hinted)) return "menu";
     if (isToastLike(node)) return "toast";
     const tabs = markTabs(node, ctxScope, hinted, (_b = pos == null ? void 0 : pos.rootPrefix) != null ? _b : null);
@@ -8103,7 +8106,7 @@
     if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
       const root = layerRenamerRoot(node);
       const keepWord2 = LR_KEEP_WORDS.has(kebab(node.name));
-      const ctx = keepWord2 && kebab(node.name) === "sidebar" ? "Sidebar" : root.name === "CardGallery" || root.name === "CardGrid" || keepWord2 ? root.name : void 0;
+      const ctx = keepWord2 && kebab(node.name) === "sidebar" ? "Sidebar" : keepWord2 && kebab(node.name) === "header" ? "Header" : root.name === "CardGallery" || root.name === "CardGrid" || keepWord2 ? root.name : void 0;
       return __spreadValues(__spreadValues(__spreadValues({
         skip: false,
         name: keepWord2 ? node.name : root.name
@@ -8151,6 +8154,8 @@
     } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === "stepper") {
       const part = stepPartRole(node);
       if (part) role = part;
+    } else if (parentNode && STRUCT_HEADER_NAV.has(parentNode) && parentRole === "nav") {
+      if (SIDE_ITEM_FROM.has(role) && isSideMenuRow(node, 2, 80)) role = "item";
     } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === "nav" && SIDE_ITEM_FROM.has(role) && isSideMenuItem(node)) role = "item";
     const lrList = preRefine === "container" && role === "list";
     let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
@@ -8181,14 +8186,74 @@
     const lrPass = ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && name === refinedName && judged !== "Controls";
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
     const sideCtx = judged === "Sidebar" || keepWord && kebab(node.name) === "sidebar";
-    const passthrough = !sideCtx && (LR_PASS_BASES.has(judged) || lrPass);
+    const headCtx = !sideCtx && keepWord && kebab(node.name) === "header" && isPageHeaderBand(node, pos, ctxScope);
+    const passthrough = !sideCtx && !headCtx && (LR_PASS_BASES.has(judged) || lrPass);
     const articleCardList = judged === "CardList" && ancestorName === "Article";
-    const ctxName = articleCardList ? "Article" : sideCtx ? "Sidebar" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
+    const ctxName = articleCardList ? "Article" : sideCtx ? "Sidebar" : headCtx ? "Header" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
     return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       skip: false,
       name: keepWord ? node.name : name,
       role
     }, lrList && role === "list" ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
+  }
+  function panelChain(n) {
+    if (!n.parent) return null;
+    const chain = [];
+    let cur = n;
+    while (cur.parent && "children" in cur.parent && Array.isArray(cur.parent.children)) {
+      chain.unshift(cur.parent.children.indexOf(cur));
+      cur = cur.parent;
+    }
+    return chain;
+  }
+  function panelOrder(col, selection2) {
+    var _a;
+    const roots = [];
+    const stack = [];
+    for (const n of col.nodes) {
+      const e = { n, kids: [] };
+      while (stack.length && stack[stack.length - 1].n.depth >= n.depth) stack.pop();
+      if (stack.length) stack[stack.length - 1].kids.push(e);
+      else roots.push(e);
+      stack.push(e);
+    }
+    const idx = (_a = col.layerIdx) != null ? _a : /* @__PURE__ */ new Map();
+    const byLayer = (a, b) => {
+      var _a2, _b;
+      return ((_a2 = idx.get(b.n.id)) != null ? _a2 : -1) - ((_b = idx.get(a.n.id)) != null ? _b : -1);
+    };
+    const sortKids = (e) => {
+      e.kids.sort(byLayer);
+      e.kids.forEach(sortKids);
+    };
+    roots.forEach(sortKids);
+    const sel = new Map(selection2.map((s) => [s.id, s]));
+    const chains = new Map(roots.map((r) => {
+      const s = sel.get(r.n.id);
+      return [r, s ? panelChain(s) : null];
+    }));
+    roots.sort((a, b) => {
+      var _a2, _b;
+      const ca = (_a2 = chains.get(a)) != null ? _a2 : null, cb = (_b = chains.get(b)) != null ? _b : null;
+      if (!ca || !cb) return ca ? -1 : cb ? 1 : 0;
+      for (let i = 0; i < Math.min(ca.length, cb.length); i++) if (ca[i] !== cb[i]) return cb[i] - ca[i];
+      return ca.length - cb.length;
+    });
+    const out = [];
+    const flat = (e) => {
+      out.push(e.n);
+      e.kids.forEach(flat);
+    };
+    roots.forEach(flat);
+    col.nodes = out;
+    const pos = /* @__PURE__ */ new Map();
+    out.forEach((n, i) => {
+      if (!pos.has(n.id)) pos.set(n.id, i);
+    });
+    col.changes.sort((a, b) => {
+      var _a2, _b;
+      return ((_a2 = pos.get(a.id)) != null ? _a2 : Infinity) - ((_b = pos.get(b.id)) != null ? _b : Infinity);
+    });
   }
   function sortLayerChildren(nodes, parent) {
     const lm = parent ? parent.layoutMode : void 0;
@@ -8286,6 +8351,7 @@
         contextForChildren = decided.ctxPass ? ancestorName : (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
+      if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, nodes.indexOf(node));
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_c = decided.role) != null ? _c : "") : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
@@ -9729,6 +9795,7 @@
   var NAV_ROLES = /* @__PURE__ */ new Set(["pagination", "icon-group", "links", "menu", "segmented-control", "stepper"]);
   var NAV_PARTS = /* @__PURE__ */ new Set(["ellipsis", "prev", "next", "segment", "step", "connector"]);
   var STRUCT_NAV = /* @__PURE__ */ new WeakSet();
+  var STRUCT_HEADER_NAV = /* @__PURE__ */ new WeakSet();
   var SIDE_ITEM_FROM = /* @__PURE__ */ new Set(["button", "item", "row", "container", "wrapper", "stack-x", "stack-y"]);
   var MENU_EXCLUDED = /* @__PURE__ */ new Set(["header", "footer", "main", "aside", "nav", "hero", "button", "chip", "toast", "modal", "overlay"]);
   var NUM_TEXT = /^\d{1,4}$/;
@@ -10067,13 +10134,13 @@
     const d = dims2(n);
     return !!d && d.w <= 8 && d.h <= 8 && hasVisibleFill(n);
   }
-  function isSideMenuRow(n, wraps2 = 2) {
+  function isSideMenuRow(n, wraps2 = 2, maxH = 56) {
     if (n.type !== "FRAME" && n.type !== "GROUP") return false;
     const d = dims2(n);
-    if (!d || d.h > 56) return false;
+    if (!d || d.h > maxH) return false;
     const bg = cellBackgroundOf(n);
     const rest = n.children.filter((k) => isVisible(k) && k !== bg);
-    if (rest.length === 1 && (rest[0].type === "FRAME" || rest[0].type === "GROUP") && wraps2 > 0) return isSideMenuRow(rest[0], wraps2 - 1);
+    if (rest.length === 1 && (rest[0].type === "FRAME" || rest[0].type === "GROUP") && wraps2 > 0) return isSideMenuRow(rest[0], wraps2 - 1, maxH);
     const texts = rest.filter((k) => k.type === "TEXT");
     if (texts.length !== 1 || !shortOneLine(texts[0])) return false;
     const others = rest.filter((k) => k !== texts[0]);
@@ -10180,6 +10247,43 @@
     const r = isSideLogo(node, role, pos) ? "logo" : isSideNav(node, role) ? "nav" : isSideProfile(node, role, pos) ? "profile" : null;
     if (r) STRUCT_NAV.add(node);
     return r;
+  }
+  var PAGE_CTX_SCOPES = /* @__PURE__ */ new Set(["documentation", "index", "feed", "detail", "page"]);
+  function isPageHeaderBand(node, pos, ctxScope) {
+    if (ctxScope !== null && !PAGE_CTX_SCOPES.has(ctxScope)) return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    const p = pos.parentDims;
+    return !!d && !!p && p.w > 0 && d.h <= 120 && d.w >= p.w * 0.5;
+  }
+  function isHeaderButtonShape(n) {
+    if (isButtonLike(n) || isBgButtonLike(n)) return true;
+    return n.type === "FRAME" && cornerRadiusOf(n) > 0 && (hasVisibleFill(n) || hasVisibleStroke(n));
+  }
+  function isHeaderNav(node, role, ctxScope, hinted, pos) {
+    if (ctxScope !== "header" || !pos || pos.ctxDepth > 1) return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    if (FORM_ROLES.has(role) || NAV_ROLES.has(role) || role === "logo" || role === "actions") return false;
+    if (hinted === "tabs" || hinted === "segmented-control") return false;
+    const d = dims2(node);
+    if (!d || d.h > 80) return false;
+    if (cornerRadiusOf(node) > 0 && (hasVisibleFill(node) || hasVisibleStroke(node))) return false;
+    const shown = node.children.filter(isVisible);
+    if (shown.length < 2 || shown.length > 8 || !sideBySide(node, shown)) return false;
+    let items = 0, buttons = 0;
+    for (const k of shown) {
+      if (isSideMenuRow(k, 2, 80)) {
+        items++;
+        if (isHeaderButtonShape(k)) buttons++;
+      } else if (!(k.type === "TEXT" && shortOneLine(k))) return false;
+    }
+    return items >= 2 && buttons <= 1;
+  }
+  function markHeaderNav(node, role, ctxScope, hinted, pos) {
+    if (!isHeaderNav(node, role, ctxScope, hinted, pos)) return false;
+    STRUCT_NAV.add(node);
+    STRUCT_HEADER_NAV.add(node);
+    return true;
   }
   function inSidebarCtx(ctxScope, pos) {
     return !!pos && (ctxScope === "sidebar" || ctxScope === "aside") && pos.ctxDepth <= 1;
