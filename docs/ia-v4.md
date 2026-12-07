@@ -5298,4 +5298,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/` — tsc · npm test 845 통과 · verify:i18n · verify-bind-flow 통과
 - [x] 실기 1차(2026-12-07, Demo 13): 트리 맨 위가 `Sidebar · Header · Widgets`(시각 순서 — 패널은 `Header · Sidebar · Widgets`). 자식 배열 번호를 id로 찾게 고침(LR-D53 구현 메모) · 읽을 때마다 새 래퍼를 돌려주는 자식 배열 테스트(옛 코드에서 실패 확인) · tsc · npm test 846 · verify:i18n · verify-bind-flow
 - [ ] "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
-- [ ] 실기 확인(사용자, Figma — Demo 13 `Header` · Demo 15 `Sidebar` 트리 순서)
+- [x] 실기 확인(사용자, Figma — 2026-12-07 034bc53 Demo 13 트리 순서 = 레이어 패널 순서 확인)
