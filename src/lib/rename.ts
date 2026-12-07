@@ -158,6 +158,8 @@ const LR_ROLE_NAMES: Record<string, string> = {
   accordion: 'Accordion',
   carousel: 'Carousel',
   'header-row': 'HeaderRow',
+  'table-column': 'Column',
+  'header-cell': 'HeaderCell',
   trigger: 'Trigger',
   panel: 'Panel',
   field: 'Field',
@@ -274,6 +276,7 @@ function layerRenamerName(
   if (role === 'step') return 'Step #';
   if (role === 'table-row') return 'Row #'; // LR-D59 — 구조 이름 Row와 같은 갈래
   if (role === 'cell') return 'Cell #';
+  if (role === 'table-column') return 'Column #'; // LR-D61 — 열끼리 번호
   if (role === 'slide') return 'Slide #';
   if (role === 'dot') return 'Dot #'; // 점 부품만(LR-D8 Dot은 번호 없음)
   if (ancestorName === 'SubCommon') {
@@ -568,6 +571,7 @@ async function decideLayerRenamer(
   pos: Pos,
   parentRole: string | null,
 ): Promise<Decided> {
+  clearColTableInfo(node); // LR-D61 — 열 표 정보는 이번 판정으로만(판정이 데이터 표시 다듬기에 닿기 전에 끝나도 남지 않게)
   if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return { skip: true, keep: 'component' };
   if (node.type === 'TEXT') {
     // LR-D12 보강 ⓒ(TB-D7) — 글자만 탭의 직속 글자는 Tab N(글자는 원래 건너뛰지만 이 경우만).
@@ -627,7 +631,9 @@ async function decideLayerRenamer(
     ? (isFormLabel(node, parentRole, parentNode) ? 'label' : formPartRole(node, parentRole, parentNode, pos.siblings))
     : null;
   // ②′ 데이터 표시 부품(LR-D56–LR-D58) — 다른 ②′ 갈래보다 먼저. 정하지 못하면 다른 갈래로.
-  const dataPart = parentNode && STRUCT_DATA.has(parentNode) ? dataPartRole(node, role, parentNode, parentRole) : null;
+  // LR-D61 — 부모에 열 표 정보가 있으면(부모 역할과 상관없이) 열 갈래가 먼저 · 행 표 갈래(TABLE_INFO)는 보지 않음.
+  const colInfo = colTableInfoOf(parentNode);
+  const dataPart = colInfo ? colPartRole(node, role, colInfo) : parentNode && STRUCT_DATA.has(parentNode) ? dataPartRole(node, role, parentNode, parentRole) : null;
   if (dataPart) role = dataPart;
   else if (formPart) role = formPart;
   else if (parentRole === 'tabs') {
@@ -714,9 +720,11 @@ async function decideLayerRenamer(
   const headCtx = !sideCtx && keepWord && kebab(node.name) === 'header' && isPageHeaderBand(node, pos, ctxScope);
   // LR-D59 — 표 줄은 `Row`여도 passthrough가 아니고 맥락 `Table`(HeaderRow의 header 낱말을 맥락으로 넘기지 않게), 묶음 Slides · Dots는 passthrough.
   const rowCtx = role === 'header-row' || role === 'table-row';
-  const passthrough = !sideCtx && !headCtx && !rowCtx && (LR_PASS_BASES.has(judged) || lrPass || !!dataGroup);
+  // LR-D61 — 열 · 머리 칸은 이름을 지켰어도 늘 맥락 `Table`(판정 이름 HeaderCell의 header 낱말을 넘기지 않게).
+  const colCtx = role === 'table-column' || role === 'header-cell';
+  const passthrough = !sideCtx && !headCtx && !rowCtx && !colCtx && (LR_PASS_BASES.has(judged) || lrPass || !!dataGroup);
   const articleCardList = judged === 'CardList' && ancestorName === 'Article';
-  const ctxName = articleCardList ? 'Article' : sideCtx ? 'Sidebar' : headCtx ? 'Header' : rowCtx && !keepWord ? 'Table' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
+  const ctxName = articleCardList ? 'Article' : sideCtx ? 'Sidebar' : headCtx ? 'Header' : colCtx || (rowCtx && !keepWord) ? 'Table' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
   return {
     skip: false,
     name: keepWord ? node.name : name,
@@ -3352,7 +3360,7 @@ function isFreeAside(node: SceneNode, pos: Pos, ctxScope: string | null): boolea
 /** 데이터 표시 역할 셋 — 겹친 표 · 하위 아코디언은 그 이름을 지킨다(부품이 덮지 않음). */
 const DATA_ROLES: ReadonlySet<string> = new Set(['table', 'accordion', 'carousel']);
 /** 데이터 표시 부품 — 덮어쓰기 1 · 2 · 3 · SubCommon을 건너뛴다(역할로 검). */
-const DATA_PARTS: ReadonlySet<string> = new Set(['header-row', 'table-row', 'cell', 'trigger', 'panel', 'slide', 'dot']);
+const DATA_PARTS: ReadonlySet<string> = new Set(['header-row', 'table-row', 'cell', 'trigger', 'panel', 'slide', 'dot', 'table-column', 'header-cell']);
 /** 구조 데이터 표시 — 셋 · 덮은 부품(HeaderRow · Row · Item · Trigger · Panel · Slide) · Slides · Dots. 판정마다 넣고 지운다. */
 const STRUCT_DATA = new WeakSet<SceneNode>();
 /** 구조 Table → 머리 줄 id · 줄 id들(자식 판정이 읽음 — 노드 객체가 아니라 id로 비교). */
@@ -3688,11 +3696,173 @@ function markCarousel(node: SceneNode, role: string, hinted: string | null, pare
   return true;
 }
 
-/** 데이터 표시 다듬기(LR-D59 차례 — 헤더 Nav 뒤 · Toast 앞): Table → Accordion → Carousel. */
+/* ---------- 열 중심 표(ia-v4 §4.4 "열 중심 표" LR-D61 · B.90) ---------- */
+/** 열의 칸 구성 — 머리 칸 id(없으면 null) · 몸 칸 id들. */
+type ColCells = { head: string | null; bodies: ReadonlySet<string> };
+/** 열 표 정보 — 노드 P → 격자의 열(id → 칸 구성) · 머리 배경 id. `decideLayerRenamer` 맨 앞에서 지우고 판정이 맞을 때만 넣는다. */
+const COL_TABLE_INFO = new WeakMap<SceneNode, { cols: ReadonlyMap<string, ColCells>; bg: string | null }>();
+/** 덮은 열(`table-column`) → 칸 구성(열 안 ②′가 읽음). 덮을 때마다 새로 넣는다. */
+const COL_CELLS = new WeakMap<SceneNode, ColCells>();
+
+/** 열 표 정보 지우기 — 판정 맨 앞(LR-D61 "지우기"). */
+function clearColTableInfo(node: SceneNode): void {
+  COL_TABLE_INFO.delete(node);
+}
+
+/** 열 머리 칸 모양 — 짧은 한 줄 글자, 또는 보이는 자손이 모두 짧은 한 줄 글자(1개 이상)인 FRAME · GROUP. */
+function isColHeadShape(n: SceneNode): boolean {
+  if (n.type === 'TEXT') return isShort(n);
+  if (!isFG(n)) return false;
+  const kids = visKids(n);
+  return kids.length > 0 && kids.every(isShort);
+}
+
+/** 열 후보 — FRAME · GROUP, 카드 모양 아님, 보이는 직속 자식 2–51개가 모두 열 칸(높이 64 이하)이고 한 열. */
+function colCandidateCells(n: SceneNode): SceneNode[] | null {
+  if (!isFG(n) || isCardLike(n, visKids(n))) return null;
+  const kids = visKids(n);
+  if (kids.length < 2 || kids.length > 51) return null;
+  if (!kids.every((c) => isTableCell(c, 64)) || !inColumn(n, kids)) return null;
+  const yTop = (k: SceneNode): number => numOr0((k as { y?: unknown }).y);
+  return [...kids].sort((a, b) => yTop(a) - yTop(b));
+}
+
+/** 열 중심 격자(LR-D61) — 격자의 열 · 머리 칸 · 몸 칸 · 머리 배경. 아니면 null. */
+function colTableGrid(P: SceneNode): { cols: { node: SceneNode; head: SceneNode | null; bodies: SceneNode[] }[]; bg: SceneNode | null } | null {
+  if (!isFG(P) || layoutOf(P) === 'vertical') return null;
+  const pg = P.type === 'GROUP';
+  const px = pg ? xOf(P) : 0;
+  const py = pg ? numOr0((P as { y?: unknown }).y) : 0;
+  const yOf = (n: SceneNode): number => numOr0((n as { y?: unknown }).y);
+  // P 좌표 상자 — 직속 자식은 자기 x · y, 열 안 칸은 FRAME 열이면 열 x · y를 더함. GROUP P면 P x · y를 뺌.
+  const boxP = (n: SceneNode, col: SceneNode | null): { x: number; y: number; w: number; h: number } | null => {
+    const d = dims(n);
+    if (!d) return null;
+    const ox = col && col.type === 'FRAME' ? xOf(col) : 0;
+    const oy = col && col.type === 'FRAME' ? yOf(col) : 0;
+    return { x: ox + xOf(n) - px, y: oy + yOf(n) - py, w: d.w, h: d.h };
+  };
+  const kids = visKids(P);
+  const cand = new Map<SceneNode, SceneNode[]>();
+  for (const k of kids) {
+    const cells = colCandidateCells(k);
+    if (cells) cand.set(k, cells);
+  }
+  if (cand.size < 2) return null;
+  // 격자의 열 — 서로 세로 범위가 겹치는 가장 큰 무리(구간이라 한 점을 함께 지나는 무리). 가로 오토레이아웃이면 전부.
+  const cs = [...cand.keys()];
+  let group: SceneNode[];
+  if (layoutOf(P) === 'horizontal') group = cs;
+  else {
+    let best: SceneNode[] = [];
+    const lead = (g: SceneNode[]): [number, number] => {
+      const top = [...g].sort((a, b) => yOf(a) - yOf(b) || xOf(a) - xOf(b))[0];
+      return [yOf(top), xOf(top)];
+    };
+    for (const a of cs) {
+      const t = yOf(a);
+      const g = cs.filter((b) => { const d = dims(b); return !!d && yOf(b) <= t && t < yOf(b) + d.h; });
+      if (g.length > best.length) best = g;
+      else if (g.length === best.length && g.length) {
+        const [gy, gx] = lead(g), [by, bx] = lead(best);
+        if (gy < by || (gy === by && gx < bx)) best = g;
+      }
+    }
+    group = best;
+  }
+  if (group.length < 2 || group.length > 12) return null;
+  group.sort((a, b) => xOf(a) - xOf(b));
+  const counts = group.map((c) => (cand.get(c) as SceneNode[]).length);
+  const min = Math.min(...counts);
+  const n = min - (counts.every((c) => c === min) ? 1 : 0);
+  if (n < 2 || n > 50 || !counts.every((c) => c === n || c === n + 1)) return null;
+  const cols: { node: SceneNode; head: SceneNode | null; bodies: SceneNode[] }[] = [];
+  for (const col of group) {
+    const cells = cand.get(col) as SceneNode[];
+    if (cells.length === n) { cols.push({ node: col, head: null, bodies: cells }); continue; }
+    const [head, next] = cells;
+    const hd = dims(head);
+    if (!isColHeadShape(head) || !hd || yOf(head) + hd.h > yOf(next) + 1) return null;
+    cols.push({ node: col, head, bodies: cells.slice(1) });
+  }
+  const heads = cols.filter((c) => c.head);
+  if (heads.length < 2) return null;
+  const headBoxes = heads.map((c) => boxP(c.head as SceneNode, c.node));
+  if (headBoxes.some((b) => !b)) return null;
+  const hb = headBoxes as { x: number; y: number; w: number; h: number }[];
+  if (Math.max(...hb.map((b) => b.y)) - Math.min(...hb.map((b) => b.y)) > 4) return null;
+  let firstBodyTop = Infinity;
+  for (let k = 0; k < n; k++) {
+    const mids: number[] = [];
+    for (const c of cols) {
+      const b = boxP(c.bodies[k], c.node);
+      if (!b) return null;
+      mids.push(b.y + b.h / 2);
+      if (k === 0) firstBodyTop = Math.min(firstBodyTop, b.y);
+    }
+    if (Math.max(...mids) - Math.min(...mids) > 8) return null;
+  }
+  // 머리 배경(ⓐ 모양) — 열 후보가 아닌 채운 RECTANGLE · 자식 없는 FRAME, 머리 칸을 2 여유로 덮고 폭 90% 이상 · 아래 끝 ≤ 첫 몸 줄 위 끝 + 1.
+  const colBoxes = cols.map((c) => boxP(c.node, null) as { x: number; w: number });
+  const left = Math.min(...colBoxes.map((b) => b.x));
+  const span = Math.max(...colBoxes.map((b) => b.x + b.w)) - left;
+  const bgs = kids.filter((k) => {
+    if (cand.has(k) || !(k.type === 'RECTANGLE' || (k.type === 'FRAME' && (k as FrameNode).children.length === 0)) || !hasVisibleFill(k)) return false;
+    const b = boxP(k, null);
+    if (!b || b.w < span * 0.9 || b.y + b.h > firstBodyTop + 1) return false;
+    return hb.every((h) => b.x - 2 <= h.x && h.x + h.w <= b.x + b.w + 2 && b.y - 2 <= h.y && h.y + h.h <= b.y + b.h + 2);
+  });
+  const bg = bgs.length ? [...bgs].sort((a, b) => yOf(a) - yOf(b))[0] : null;
+  return { cols, bg };
+}
+
+/** 열 머리 신호 ⓑ 굵기 — 머리 칸 글자 모두 600 이상, 몸 칸 글자(인스턴스 · 버튼 모양 칸 빼고) 모두 600 미만. */
+function colHeadBold(cols: readonly { head: SceneNode | null; bodies: SceneNode[] }[]): boolean {
+  const ws = (ts: SceneNode[]): number[] | null => {
+    if (!ts.length) return null;
+    const w = ts.map((t) => (t as { fontWeight?: unknown }).fontWeight);
+    return w.every((x) => typeof x === 'number') ? (w as number[]) : null;
+  };
+  const hw = ws(cellTexts(cols.flatMap((c) => (c.head ? [c.head] : []))));
+  if (!hw || !hw.every((w) => w >= 600)) return false;
+  const body = cols.flatMap((c) => c.bodies).filter((b) => b.type === 'TEXT' || (isFG(b) && !isButtonLike(b) && !isTextButtonLike(b)));
+  const bw = ws(cellTexts(body));
+  return !!bw && bw.every((w) => w < 600);
+}
+
+/** 열 중심 표(LR-D61) — 격자 + 열 머리 신호(ⓐ 머리 배경 · ⓑ 굵기 · ⓒ 힌트 table). 맞으면 열 표 정보를 남기고, P의 자식이 열 · 머리 배경 · 가로 구분뿐이면 true(→ Table). */
+function markColTable(node: SceneNode, role: string, hinted: string | null): boolean {
+  if (DATA_SELF_EXCLUDE.has(role)) return false;
+  const grid = colTableGrid(node);
+  if (!grid) return false;
+  if (!grid.bg && !colHeadBold(grid.cols) && hinted !== 'table') return false;
+  const cols = new Map<string, ColCells>(grid.cols.map((c) => [c.node.id, { head: c.head ? c.head.id : null, bodies: new Set(c.bodies.map((b) => b.id)) }]));
+  COL_TABLE_INFO.set(node, { cols, bg: grid.bg ? grid.bg.id : null });
+  const only = visKids(node).every((k) => cols.has(k.id) || k === grid.bg || isHorizontalStrip(k));
+  if (only) STRUCT_DATA.add(node);
+  return only;
+}
+
+/** ②′ 열 중심 표 부품 — 부모에 열 표 정보가 있을 때: 격자의 열 → table-column · 머리 배경 → background. 정하지 못하면 null. */
+function colPartRole(node: SceneNode, role: string, info: { cols: ReadonlyMap<string, ColCells>; bg: string | null }): string | null {
+  if (info.bg === node.id) return coverDataPart(node, 'background');
+  const cells = info.cols.get(node.id);
+  if (!cells || !dataCoverable(role)) return null;
+  COL_CELLS.set(node, cells);
+  return coverDataPart(node, 'table-column');
+}
+
+/** 열 표 정보(②′ 들어오는 조건). */
+function colTableInfoOf(node: SceneNode | null): { cols: ReadonlyMap<string, ColCells>; bg: string | null } | undefined {
+  return node ? COL_TABLE_INFO.get(node) : undefined;
+}
+
+/** 데이터 표시 다듬기(LR-D59 차례 — 헤더 Nav 뒤 · Toast 앞): Table → Accordion → Carousel → 열 중심 표(LR-D61). */
 function markData(node: SceneNode, role: string, hinted: string | null, parentNode: SceneNode | null, parentRole: string | null): string | null {
   if (markTable(node, role, hinted)) return 'table';
   if (markAccordion(node, role, hinted, parentNode, parentRole)) return 'accordion';
   if (markCarousel(node, role, hinted, parentNode, parentRole)) return 'carousel';
+  if (markColTable(node, role, hinted)) return 'table'; // 자식이 열뿐일 때만 Table(CT-D2) — 아니면 정보만 남기고 뒤 다듬기로
   return null;
 }
 
@@ -3700,7 +3870,7 @@ function markData(node: SceneNode, role: string, hinted: string | null, parentNo
 function coverDataPart(node: SceneNode, part: string): string {
   STRUCT_NAV.delete(node);
   STRUCT_TAB_CELLS.delete(node);
-  if (part !== 'cell' && part !== 'dot' && part !== 'background') STRUCT_DATA.add(node);
+  if (part !== 'cell' && part !== 'dot' && part !== 'background' && part !== 'header-cell') STRUCT_DATA.add(node);
   return part;
 }
 
@@ -3717,6 +3887,13 @@ function dataPartRole(node: SceneNode, role: string, parent: SceneNode, parentRo
     if (info.bg === node.id) return coverDataPart(node, 'background');
     if (!info.rows.has(node.id) || !dataCoverable(role)) return null;
     return coverDataPart(node, info.header === node.id ? 'header-row' : 'table-row');
+  }
+  if (parentRole === 'table-column') {
+    // LR-D61 열 안 — 머리 칸 → HeaderCell · 몸 칸 → Cell(덮는 역할은 칸과 같음 · 인스턴스 · 글자 칸은 그대로).
+    const cells = COL_CELLS.get(parent);
+    if (!cells || !isFG(node) || !CELL_FROM.has(role)) return null;
+    if (cells.head === node.id) return coverDataPart(node, 'header-cell');
+    return cells.bodies.has(node.id) ? coverDataPart(node, 'cell') : null;
   }
   if (parentRole === 'header-row' || parentRole === 'table-row') {
     const bg = cellBackgroundOf(parent);

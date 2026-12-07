@@ -7758,6 +7758,8 @@
     accordion: "Accordion",
     carousel: "Carousel",
     "header-row": "HeaderRow",
+    "table-column": "Column",
+    "header-cell": "HeaderCell",
     trigger: "Trigger",
     panel: "Panel",
     field: "Field",
@@ -7852,6 +7854,7 @@
     if (role === "step") return "Step #";
     if (role === "table-row") return "Row #";
     if (role === "cell") return "Cell #";
+    if (role === "table-column") return "Column #";
     if (role === "slide") return "Slide #";
     if (role === "dot") return "Dot #";
     if (ancestorName === "SubCommon") {
@@ -8110,6 +8113,7 @@
   }
   async function decideLayerRenamer(node, ancestorName, pos, parentRole) {
     var _a;
+    clearColTableInfo(node);
     if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
     if (node.type === "TEXT") {
       if (!node.locked && parentRole === "tabs" && pos.parentNode && isVisible(node) && isFlatTabsLike(pos.parentNode)) {
@@ -8148,7 +8152,8 @@
     else if (parentRole === "profile" && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) role = "avatar";
     const parentNode = pos.parentNode;
     const formPart = parentNode && STRUCT_FORM.has(parentNode) ? isFormLabel(node, parentRole, parentNode) ? "label" : formPartRole(node, parentRole, parentNode, pos.siblings) : null;
-    const dataPart = parentNode && STRUCT_DATA.has(parentNode) ? dataPartRole(node, role, parentNode, parentRole) : null;
+    const colInfo = colTableInfoOf(parentNode);
+    const dataPart = colInfo ? colPartRole(node, role, colInfo) : parentNode && STRUCT_DATA.has(parentNode) ? dataPartRole(node, role, parentNode, parentRole) : null;
     if (dataPart) role = dataPart;
     else if (formPart) role = formPart;
     else if (parentRole === "tabs") {
@@ -8215,9 +8220,10 @@
     const sideCtx = judged === "Sidebar" || keepWord && kebab(node.name) === "sidebar";
     const headCtx = !sideCtx && keepWord && kebab(node.name) === "header" && isPageHeaderBand(node, pos, ctxScope);
     const rowCtx = role === "header-row" || role === "table-row";
-    const passthrough = !sideCtx && !headCtx && !rowCtx && (LR_PASS_BASES.has(judged) || lrPass || !!dataGroup);
+    const colCtx = role === "table-column" || role === "header-cell";
+    const passthrough = !sideCtx && !headCtx && !rowCtx && !colCtx && (LR_PASS_BASES.has(judged) || lrPass || !!dataGroup);
     const articleCardList = judged === "CardList" && ancestorName === "Article";
-    const ctxName = articleCardList ? "Article" : sideCtx ? "Sidebar" : headCtx ? "Header" : rowCtx && !keepWord ? "Table" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
+    const ctxName = articleCardList ? "Article" : sideCtx ? "Sidebar" : headCtx ? "Header" : colCtx || rowCtx && !keepWord ? "Table" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
     return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       skip: false,
       name: keepWord ? node.name : name,
@@ -10357,7 +10363,7 @@
     });
   }
   var DATA_ROLES = /* @__PURE__ */ new Set(["table", "accordion", "carousel"]);
-  var DATA_PARTS = /* @__PURE__ */ new Set(["header-row", "table-row", "cell", "trigger", "panel", "slide", "dot"]);
+  var DATA_PARTS = /* @__PURE__ */ new Set(["header-row", "table-row", "cell", "trigger", "panel", "slide", "dot", "table-column", "header-cell"]);
   var STRUCT_DATA = /* @__PURE__ */ new WeakSet();
   var TABLE_INFO = /* @__PURE__ */ new WeakMap();
   var CAROUSEL_INFO = /* @__PURE__ */ new WeakMap();
@@ -10664,16 +10670,159 @@
     CAROUSEL_INFO.set(node, { slides: slideGroup ? slideGroup.id : null, dots: dotGroup ? dotGroup.id : null });
     return true;
   }
+  var COL_TABLE_INFO = /* @__PURE__ */ new WeakMap();
+  var COL_CELLS = /* @__PURE__ */ new WeakMap();
+  function clearColTableInfo(node) {
+    COL_TABLE_INFO.delete(node);
+  }
+  function isColHeadShape(n) {
+    if (n.type === "TEXT") return isShort(n);
+    if (!isFG(n)) return false;
+    const kids = visKids(n);
+    return kids.length > 0 && kids.every(isShort);
+  }
+  function colCandidateCells(n) {
+    if (!isFG(n) || isCardLike(n, visKids(n))) return null;
+    const kids = visKids(n);
+    if (kids.length < 2 || kids.length > 51) return null;
+    if (!kids.every((c) => isTableCell(c, 64)) || !inColumn(n, kids)) return null;
+    const yTop = (k) => numOr0(k.y);
+    return [...kids].sort((a, b) => yTop(a) - yTop(b));
+  }
+  function colTableGrid(P) {
+    if (!isFG(P) || layoutOf(P) === "vertical") return null;
+    const pg = P.type === "GROUP";
+    const px = pg ? xOf(P) : 0;
+    const py = pg ? numOr0(P.y) : 0;
+    const yOf2 = (n2) => numOr0(n2.y);
+    const boxP = (n2, col) => {
+      const d = dims2(n2);
+      if (!d) return null;
+      const ox = col && col.type === "FRAME" ? xOf(col) : 0;
+      const oy = col && col.type === "FRAME" ? yOf2(col) : 0;
+      return { x: ox + xOf(n2) - px, y: oy + yOf2(n2) - py, w: d.w, h: d.h };
+    };
+    const kids = visKids(P);
+    const cand = /* @__PURE__ */ new Map();
+    for (const k of kids) {
+      const cells = colCandidateCells(k);
+      if (cells) cand.set(k, cells);
+    }
+    if (cand.size < 2) return null;
+    const cs = [...cand.keys()];
+    let group;
+    if (layoutOf(P) === "horizontal") group = cs;
+    else {
+      let best = [];
+      const lead = (g) => {
+        const top = [...g].sort((a, b) => yOf2(a) - yOf2(b) || xOf(a) - xOf(b))[0];
+        return [yOf2(top), xOf(top)];
+      };
+      for (const a of cs) {
+        const t2 = yOf2(a);
+        const g = cs.filter((b) => {
+          const d = dims2(b);
+          return !!d && yOf2(b) <= t2 && t2 < yOf2(b) + d.h;
+        });
+        if (g.length > best.length) best = g;
+        else if (g.length === best.length && g.length) {
+          const [gy, gx] = lead(g), [by, bx] = lead(best);
+          if (gy < by || gy === by && gx < bx) best = g;
+        }
+      }
+      group = best;
+    }
+    if (group.length < 2 || group.length > 12) return null;
+    group.sort((a, b) => xOf(a) - xOf(b));
+    const counts = group.map((c) => cand.get(c).length);
+    const min = Math.min(...counts);
+    const n = min - (counts.every((c) => c === min) ? 1 : 0);
+    if (n < 2 || n > 50 || !counts.every((c) => c === n || c === n + 1)) return null;
+    const cols = [];
+    for (const col of group) {
+      const cells = cand.get(col);
+      if (cells.length === n) {
+        cols.push({ node: col, head: null, bodies: cells });
+        continue;
+      }
+      const [head, next] = cells;
+      const hd = dims2(head);
+      if (!isColHeadShape(head) || !hd || yOf2(head) + hd.h > yOf2(next) + 1) return null;
+      cols.push({ node: col, head, bodies: cells.slice(1) });
+    }
+    const heads = cols.filter((c) => c.head);
+    if (heads.length < 2) return null;
+    const headBoxes = heads.map((c) => boxP(c.head, c.node));
+    if (headBoxes.some((b) => !b)) return null;
+    const hb = headBoxes;
+    if (Math.max(...hb.map((b) => b.y)) - Math.min(...hb.map((b) => b.y)) > 4) return null;
+    let firstBodyTop = Infinity;
+    for (let k = 0; k < n; k++) {
+      const mids = [];
+      for (const c of cols) {
+        const b = boxP(c.bodies[k], c.node);
+        if (!b) return null;
+        mids.push(b.y + b.h / 2);
+        if (k === 0) firstBodyTop = Math.min(firstBodyTop, b.y);
+      }
+      if (Math.max(...mids) - Math.min(...mids) > 8) return null;
+    }
+    const colBoxes = cols.map((c) => boxP(c.node, null));
+    const left = Math.min(...colBoxes.map((b) => b.x));
+    const span = Math.max(...colBoxes.map((b) => b.x + b.w)) - left;
+    const bgs = kids.filter((k) => {
+      if (cand.has(k) || !(k.type === "RECTANGLE" || k.type === "FRAME" && k.children.length === 0) || !hasVisibleFill(k)) return false;
+      const b = boxP(k, null);
+      if (!b || b.w < span * 0.9 || b.y + b.h > firstBodyTop + 1) return false;
+      return hb.every((h) => b.x - 2 <= h.x && h.x + h.w <= b.x + b.w + 2 && b.y - 2 <= h.y && h.y + h.h <= b.y + b.h + 2);
+    });
+    const bg = bgs.length ? [...bgs].sort((a, b) => yOf2(a) - yOf2(b))[0] : null;
+    return { cols, bg };
+  }
+  function colHeadBold(cols) {
+    const ws = (ts) => {
+      if (!ts.length) return null;
+      const w = ts.map((t2) => t2.fontWeight);
+      return w.every((x) => typeof x === "number") ? w : null;
+    };
+    const hw = ws(cellTexts(cols.flatMap((c) => c.head ? [c.head] : [])));
+    if (!hw || !hw.every((w) => w >= 600)) return false;
+    const body = cols.flatMap((c) => c.bodies).filter((b) => b.type === "TEXT" || isFG(b) && !isButtonLike(b) && !isTextButtonLike(b));
+    const bw = ws(cellTexts(body));
+    return !!bw && bw.every((w) => w < 600);
+  }
+  function markColTable(node, role, hinted) {
+    if (DATA_SELF_EXCLUDE.has(role)) return false;
+    const grid = colTableGrid(node);
+    if (!grid) return false;
+    if (!grid.bg && !colHeadBold(grid.cols) && hinted !== "table") return false;
+    const cols = new Map(grid.cols.map((c) => [c.node.id, { head: c.head ? c.head.id : null, bodies: new Set(c.bodies.map((b) => b.id)) }]));
+    COL_TABLE_INFO.set(node, { cols, bg: grid.bg ? grid.bg.id : null });
+    const only = visKids(node).every((k) => cols.has(k.id) || k === grid.bg || isHorizontalStrip(k));
+    if (only) STRUCT_DATA.add(node);
+    return only;
+  }
+  function colPartRole(node, role, info) {
+    if (info.bg === node.id) return coverDataPart(node, "background");
+    const cells = info.cols.get(node.id);
+    if (!cells || !dataCoverable(role)) return null;
+    COL_CELLS.set(node, cells);
+    return coverDataPart(node, "table-column");
+  }
+  function colTableInfoOf(node) {
+    return node ? COL_TABLE_INFO.get(node) : void 0;
+  }
   function markData(node, role, hinted, parentNode, parentRole) {
     if (markTable(node, role, hinted)) return "table";
     if (markAccordion(node, role, hinted, parentNode, parentRole)) return "accordion";
     if (markCarousel(node, role, hinted, parentNode, parentRole)) return "carousel";
+    if (markColTable(node, role, hinted)) return "table";
     return null;
   }
   function coverDataPart(node, part) {
     STRUCT_NAV.delete(node);
     STRUCT_TAB_CELLS.delete(node);
-    if (part !== "cell" && part !== "dot" && part !== "background") STRUCT_DATA.add(node);
+    if (part !== "cell" && part !== "dot" && part !== "background" && part !== "header-cell") STRUCT_DATA.add(node);
     return part;
   }
   function dataPartRole(node, role, parent, parentRole) {
@@ -10688,6 +10837,12 @@
       if (info.bg === node.id) return coverDataPart(node, "background");
       if (!info.rows.has(node.id) || !dataCoverable(role)) return null;
       return coverDataPart(node, info.header === node.id ? "header-row" : "table-row");
+    }
+    if (parentRole === "table-column") {
+      const cells = COL_CELLS.get(parent);
+      if (!cells || !isFG(node) || !CELL_FROM.has(role)) return null;
+      if (cells.head === node.id) return coverDataPart(node, "header-cell");
+      return cells.bodies.has(node.id) ? coverDataPart(node, "cell") : null;
     }
     if (parentRole === "header-row" || parentRole === "table-row") {
       const bg = cellBackgroundOf(parent);
