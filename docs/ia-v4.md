@@ -5081,4 +5081,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 단위 테스트 — 넷 · 부품 · 오판 막기(숫자만 줄 · 경로 구분 · 헤더 링크 줄 Nav · 아이콘 버튼 2–4 ButtonGroup · 가로 `Main menu` · 두 아이콘 채움 단추 — `Side menu` 사이드바는 목록 판정이 먼저라 픽스처로 `aside`를 만들지 못해 빼고 명세에 적음) · 다시 정리 멱등 · 힌트 낱말(`gnb-menu` · `tab-menu` · `GNB 메뉴` · `탭메뉴` 그대로 · `상단내비메뉴` → nav · `category-menu` · `SubMenu` · `카테고리메뉴` → menu) · 가로 약한 `Main menu`는 역할 `menu`가 남지 않음 · 푸터 링크 셋 `Links` · 둘 그대로 · legacy 그대로
 - [x] 구현 때 명세 보탬: IconGroup — 채운 둥근 틀 + 아이콘 2–4는 서지 않음(두 아이콘 채운 단추는 지금 `Icon` 그대로 — 명세의 "지금처럼 `Button`"은 틀림) · 한글 `메뉴` ⓒ에 영어 nav 앞 부분(`GNB메뉴` → nav) · B.83 실기 페이지 번호 줄이 `Pagination › Item 1–6 · Ellipsis`(예전 `List`, 테스트 고침) · 기존 테스트 `category-menu` · `menu` · `카테고리메뉴` 힌트 → menu(NV-D1)
 - [x] 4검사 · `dist/` — tsc · npm test 831 통과 · verify:i18n · verify-bind-flow 통과
-- [ ] 실기 확인(사용자, Figma)
+- [x] 실기 확인(사용자, Figma — 2026-12-07 "확인")
