@@ -2169,6 +2169,11 @@
     "slider",
     "label",
     // 라벨 글자 — 인식 전용에서 옮김(LR-D25)
+    // 탐색 역할 — 이름 힌트 + Layer Renamer 구조 판정(ia-v4 §4.4 "탐색 역할" LR-D30 · B.85). 부품 ellipsis · prev · next는 넣지 않는다.
+    "pagination",
+    "links",
+    "icon-group",
+    "menu",
     // 컴포넌트
     "button",
     "chip",
@@ -7723,6 +7728,14 @@
     track: "Track",
     thumb: "Thumb",
     range: "Range",
+    // 탐색 역할 · 부품(LR-D30)
+    pagination: "Pagination",
+    links: "Links",
+    "icon-group": "IconGroup",
+    menu: "Menu",
+    ellipsis: "Ellipsis",
+    prev: "Prev",
+    next: "Next",
     chip: "Chip",
     table: "Table",
     field: "Field",
@@ -7769,11 +7782,13 @@
     if (name.includes("gallery")) return { name: "CardGallery", role: "list" };
     if (name.includes("cardgrid") || name.includes("card-grid")) return { name: "CardGrid", role: "list" };
     if (name.includes("scroll") || name.includes("track")) return { name: "ScrollSection", role: "section" };
+    const hc = highConfidenceRole(node);
+    const nav = markNav(node, hc != null ? hc : "", null, rootHint);
+    if (nav) return { name: LR_ROLE_NAMES[nav], role: nav };
     if (isToastLike(node)) return { name: "Toast", role: "toast" };
     if (isTabsLike(node, null, rootHint)) return { name: "Tabs", role: "tabs" };
     if (isButtonGroupLike(node, null, null, rootHint)) return { name: "ButtonGroup", role: "button-group" };
     if (isLrIconFrame(node)) return { name: "Icon", role: "icon" };
-    const hc = highConfidenceRole(node);
     if (hc !== "button" && hc !== "chip" && isBadgeLike(node)) return { name: "Badge", role: "badge" };
     if (hc === "button" && isSmallTextChip(node)) return { name: "Chip", role: "chip" };
     if (hc && hc !== "list") return { name: hc === "card" ? "Card" : (_c = LR_ROLE_NAMES[hc]) != null ? _c : "Section", role: hc };
@@ -7814,6 +7829,7 @@
       if (role === "chip") return "Chip";
       if (role === "toast") return "Toast";
       if (FORM_ROLES.has(role)) return LR_ROLE_NAMES[role];
+      if (NAV_ROLES.has(role) || NAV_PARTS.has(role)) return LR_ROLE_NAMES[role];
       if (!["header", "footer", "section", "article"].includes(role)) return "Controls";
     }
     if (pos.depth === 1 && role === "hero" && ancestorName) {
@@ -7998,6 +8014,9 @@
     const form = markForm(node, hinted, parentNode, parentRole);
     if (form) return form;
     if (FORM_ROLES.has(role)) return role;
+    const nav = markNav(node, role, ctxScope, hinted);
+    if (nav) return nav;
+    if (NAV_ROLES.has(role)) return role;
     if (isToastLike(node)) return "toast";
     if (isTabsLike(node, ctxScope, hinted)) return "tabs";
     if (isButtonGroupLike(node, role, ctxScope, hinted)) return "button-group";
@@ -8065,7 +8084,7 @@
     let role = resolveRole(node, token, pos, parentRole, ctxScope);
     const iconFrame = isIconFrameNode(node);
     const hintedRole = isContainerType(node) ? hintRole(node, pos.rootPrefix) : null;
-    if (hintedRole && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+    if (hintedRole && hintedRole !== "menu" && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
     if (role === "icon" && hintedRole === "button" && isIconButtonShape(node)) role = "button";
     const preRefine = role;
     role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole);
@@ -8085,12 +8104,17 @@
       if (isUnderlineStrip(node)) role = "divider";
       else if (node === cellBackgroundOf(parentNode)) role = "background";
     } else if (parentRole === "button-group" && !FORM_ROLES.has(role) && (role !== "chip" || isChip28Only(node)) && isGroupButton(node)) role = "button";
+    else if (parentNode && (parentRole === "pagination" || parentRole === "links") && STRUCT_NAV.has(parentNode)) {
+      const part = navPartRole(node, parentRole, parentNode);
+      if (part) role = part;
+    } else if (parentRole === "menu" && isMenuItem(node, role)) role = "item";
     const lrList = preRefine === "container" && role === "list";
     let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
     const refinedName = name;
     const originalName = node.name.toLowerCase();
     const formRole = FORM_ROLES.has(role);
-    const newGroupRole = role === "tabs" || role === "tab" || role === "button-group" || formRole;
+    const navRole = NAV_ROLES.has(role) || NAV_PARTS.has(role);
+    const newGroupRole = role === "tabs" || role === "tab" || role === "button-group" || formRole || navRole;
     if (newGroupRole || lrList) {
     } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
       name = "Scroll";
@@ -8099,7 +8123,7 @@
       name = ancestorName === "ScrollSection" ? "Scroll-CardList" : "CardList";
       role = "list";
     }
-    if (!formRole && ["Section", "Article", "ScrollSection", "Content"].includes(ancestorName != null ? ancestorName : "") && isLayerSubCommonCandidate(node)) {
+    if (!formRole && !navRole && ["Section", "Article", "ScrollSection", "Content"].includes(ancestorName != null ? ancestorName : "") && isLayerSubCommonCandidate(node)) {
       name = "SubCommon";
       role = "header";
     }
@@ -8150,7 +8174,7 @@
     return result;
   }
   async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode, judgeBase = 0) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const orderedNodes = opts.strategy === "layer-renamer" ? sortLayerChildren(nodes, parentNode) : nodes;
     const total = orderedNodes.length;
     const slotOf = /* @__PURE__ */ new Map();
@@ -8219,10 +8243,10 @@
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
-      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
+      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_c = decided.role) != null ? _c : "") : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
-        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_d = (_c = decided.childParentRole) != null ? _c : decided.role) != null ? _d : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
+        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_e = (_d = decided.childParentRole) != null ? _d : decided.role) != null ? _e : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
       }
     }
   }
@@ -8914,7 +8938,17 @@
     selectbox: "select",
     combobox: "select",
     textarea: "textarea",
-    label: "label"
+    label: "label",
+    // 탐색 역할(LR-D37) — `menu` 낱말은 여기 넣지 않는다(꼬리 규칙 뒤 2′ — N3).
+    pagination: "pagination",
+    paginator: "pagination",
+    pager: "pagination",
+    paging: "pagination",
+    links: "links",
+    linklist: "links",
+    icons: "icon-group",
+    icongroup: "icon-group",
+    iconset: "icon-group"
   };
   var HINT_PAIRS = [
     ["check", ["box"], "checkbox"],
@@ -8922,8 +8956,13 @@
     ["toggle", ["switch", "button", "btn"], "toggle"],
     ["search", ["bar", "box", "field", "input"], "search-bar"],
     ["select", ["box", "field", "input"], "select"],
-    ["combo", ["box"], "select"]
+    ["combo", ["box"], "select"],
+    ["link", ["group", "list", "row"], "links"],
+    // LR-D37
+    ["icon", ["group", "list", "set", "row"], "icon-group"]
   ];
+  var MENU_EN = /* @__PURE__ */ new Set(["menu", "submenu", "dropdownmenu", "contextmenu"]);
+  var MENU_PAIR_TAILS = /* @__PURE__ */ new Set(["list", "group", "panel"]);
   var ko = (hex) => hex.split(" ").map((c) => String.fromCharCode(parseInt(c, 16))).join("");
   var TAB_KO = ko("D0ED");
   var HINT_KO = [
@@ -8963,13 +9002,18 @@
     // 셀렉트박스
     [ko("B77C BCA8"), "label"],
     // 라벨
-    [ko("B808 C774 BE14"), "label"]
+    [ko("B808 C774 BE14"), "label"],
     // 레이블
+    [ko("D398 C774 C9C0 B124 C774 C158"), "pagination"],
+    // 페이지네이션(LR-D37)
+    [ko("D398 C774 C9D5"), "pagination"]
+    // 페이징
   ].sort((a, b) => b[0].length - a[0].length);
   var NAV_EN = new Set(Object.keys(HINT_EN).filter((k) => HINT_EN[k] === "nav"));
   var NAV_KO = HINT_KO.filter(([, r]) => r === "nav").map(([w]) => w);
   var NEUTRAL_TAILS = /* @__PURE__ */ new Set(["menu", "bar", "area", "wrap", "box"]);
-  var KO_TAILS = /* @__PURE__ */ new Set([ko("BA54 B274"), ko("C601 C5ED"), ko("BC14")]);
+  var MENU_KO = ko("BA54 B274");
+  var KO_TAILS = /* @__PURE__ */ new Set([MENU_KO, ko("C601 C5ED"), ko("BC14")]);
   var HANGUL = /[\u1100-\u11FF\u3131-\u318E\uAC00-\uD7A3]/;
   var NON_WORD = /[^0-9A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u1100-\u11FF\u3040-\u30FF\u3131-\u318E\u4E00-\u9FFF\uAC00-\uD7A3]+/;
   var HINT_WEAK_ROLES = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y", "section", "row", "text-group", "media", "swatch", "item"]);
@@ -8988,6 +9032,7 @@
         const prev = w[w.length - 2];
         if (prev && NEUTRAL_TAILS.has(last) && NAV_EN.has(prev)) return "nav";
         if (prev === "tab" && (NEUTRAL_TAILS.has(last) || last === "list" || last === "group")) return "tabs";
+        if (before === "menu" && MENU_PAIR_TAILS.has(last) || MENU_EN.has(last)) return "menu";
       }
     }
     return koreanHint(segs);
@@ -9006,6 +9051,11 @@
         if (NAV_EN.has(p)) return "nav";
         if (p === "tab") return "tabs";
       }
+    }
+    if (last.endsWith(MENU_KO)) {
+      const head = last.slice(0, -MENU_KO.length);
+      const navHead = NAV_KO.some((k) => head.endsWith(k)) || NAV_EN.has(head.toLowerCase());
+      return head && navHead ? "nav" : "menu";
     }
     return null;
   }
@@ -9616,6 +9666,213 @@
       }
     const s = [...boxes].sort((a, b) => a.y - b.y);
     return evenGaps(s.slice(1).map((b, i) => b.y - (s[i].y + s[i].d.h)));
+  }
+  var NAV_ROLES = /* @__PURE__ */ new Set(["pagination", "icon-group", "links", "menu"]);
+  var NAV_PARTS = /* @__PURE__ */ new Set(["ellipsis", "prev", "next"]);
+  var STRUCT_NAV = /* @__PURE__ */ new WeakSet();
+  var MENU_EXCLUDED = /* @__PURE__ */ new Set(["header", "footer", "main", "aside", "nav", "hero", "button", "chip", "toast", "modal", "overlay"]);
+  var NUM_TEXT = /^\d{1,4}$/;
+  var ELLIPSIS_TEXTS = /* @__PURE__ */ new Set(["\u2026", "...", "..", "\u22EF", "\xB7\xB7\xB7"]);
+  var ARROW_TEXTS = /* @__PURE__ */ new Set(["<", ">", "\u2039", "\u203A", "\xAB", "\xBB", "<<", ">>", "\u2190", "\u2192"]);
+  var ARROW_WORDS = /* @__PURE__ */ new Set(["prev", "previous", "next", ko("C774 C804"), ko("B2E4 C74C")]);
+  var SEP_TEXTS = /* @__PURE__ */ new Set(["\xB7", "\u2022", "|"]);
+  function trimmedChars(n) {
+    if (n.type !== "TEXT") return null;
+    const c = n.characters;
+    return typeof c === "string" ? c.trim() : null;
+  }
+  var isNumText = (n) => {
+    var _a;
+    return NUM_TEXT.test((_a = trimmedChars(n)) != null ? _a : "");
+  };
+  var isEllipsisText = (n) => {
+    var _a;
+    return ELLIPSIS_TEXTS.has((_a = trimmedChars(n)) != null ? _a : "");
+  };
+  var isArrowText = (n) => {
+    const c = trimmedChars(n);
+    return c !== null && (ARROW_TEXTS.has(c) || ARROW_WORDS.has(c.toLowerCase()));
+  };
+  var isSepText = (n) => {
+    var _a;
+    return SEP_TEXTS.has((_a = trimmedChars(n)) != null ? _a : "");
+  };
+  function within(n, max) {
+    const d = dims2(n);
+    return !!d && d.w <= max && d.h <= max;
+  }
+  function inColumn(node, items) {
+    if (layoutOf(node) === "vertical") return true;
+    if (layoutOf(node) === "horizontal") return false;
+    for (let i = 0; i < items.length; i++)
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j];
+        const da = dims2(a), db = dims2(b);
+        if (!da || !db) return false;
+        if (Math.max(xOf(a), xOf(b)) >= Math.min(xOf(a) + da.w, xOf(b) + db.w)) return false;
+      }
+    return true;
+  }
+  function navCell(n) {
+    if (n.type !== "FRAME" && n.type !== "GROUP" || !within(n, Infinity) || dims2(n).h > 48) return null;
+    const bg = cellBackgroundOf(n);
+    const rest = n.children.filter((k) => isVisible(k) && k !== bg);
+    const texts = rest.filter((k) => k.type === "TEXT");
+    if (texts.length !== 1) return null;
+    const others = rest.filter((k) => k !== texts[0]);
+    if (!others.every((k) => isLrIconish(k, 24) && within(k, 24))) return null;
+    const t2 = texts[0];
+    if (isNumText(t2)) return others.length ? null : "num";
+    if (isEllipsisText(t2)) return others.length ? null : "ellipsis";
+    if (isArrowText(t2)) return "arrow";
+    return null;
+  }
+  function isArrowUnit(n) {
+    var _a, _b;
+    if (isLrIconish(n, 32)) return true;
+    if (isIconButtonShape(n)) return true;
+    if ((n.type === "FRAME" || n.type === "GROUP") && ((_b = (_a = dims2(n)) == null ? void 0 : _a.h) != null ? _b : Infinity) <= 48) {
+      const bg = cellBackgroundOf(n);
+      const rest = n.children.filter((k) => isVisible(k) && k !== bg);
+      if (rest.length === 1 && isLrIconish(rest[0])) return true;
+    }
+    return isArrowText(n) || navCell(n) === "arrow";
+  }
+  function pageUnitOf(k) {
+    var _a;
+    const cell = navCell(k);
+    if (isNumText(k) || cell === "num") {
+      const t2 = k.type === "TEXT" ? k : k.children.find((c) => c.type === "TEXT" && isVisible(c));
+      return { kind: "page", n: parseInt((_a = trimmedChars(t2)) != null ? _a : "", 10) };
+    }
+    if (isEllipsisText(k) || cell === "ellipsis") return { kind: "ellipsis" };
+    if (isArrowUnit(k)) return { kind: "arrow" };
+    return null;
+  }
+  function isPaginationLike(node, hinted) {
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    if (!d || d.h > 64) return false;
+    const shown = node.children.filter(isVisible);
+    if (shown.length < 3 || shown.length > 15 || !sideBySide(node, shown)) return false;
+    const units = sortLayerChildren(shown, node).map(pageUnitOf);
+    if (units.some((u) => u === null)) return false;
+    const us = units;
+    const pages = us.map((u, i) => u.kind === "page" ? i : -1).filter((i) => i >= 0);
+    if (pages.length < 2) return false;
+    const first = pages[0], last = pages[pages.length - 1];
+    let before = 0, after = 0, ellipses = 0;
+    for (let i = 0; i < us.length; i++) {
+      if (us[i].kind === "ellipsis") ellipses++;
+      if (us[i].kind !== "arrow") continue;
+      if (i < first) before++;
+      else if (i > last) after++;
+      else return false;
+    }
+    if (before > 2 || after > 2) return false;
+    for (let j = 1; j < pages.length; j++) {
+      const a = us[pages[j - 1]].n, b = us[pages[j]].n;
+      const gap = us.slice(pages[j - 1] + 1, pages[j]).some((u) => u.kind === "ellipsis");
+      if (gap ? !(b > a) : b !== a + 1) return false;
+    }
+    return before + after > 0 || ellipses > 0 || hinted === "pagination";
+  }
+  var isIconUnit = (k) => isLrIconFrame(k) || k.type === "INSTANCE" && within(k, 48);
+  function isIconGroupLike(node, role) {
+    if (role === "button" || role === "chip" || role === "tab") return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const shown = node.children.filter(isVisible);
+    if (shown.length < 2 || shown.length > 8 || !shown.every(isIconUnit)) return false;
+    const row = sideBySide(node, shown);
+    if (!row && !inColumn(node, shown)) return false;
+    const ds = shown.map((k) => dims2(k));
+    if (ds.some((x) => !x || x.w < 12 || x.h < 12)) return false;
+    if (!ratioWithin(ds.map((x) => Math.max(x.w, x.h)), 1.25)) return false;
+    const boxes = shown.map((k, i) => ({ s: row ? xOf(k) : yOf(k), len: row ? ds[i].w : ds[i].h })).sort((a, b) => a.s - b.s);
+    const gaps = boxes.slice(1).map((b, i) => b.s - (boxes[i].s + boxes[i].len));
+    if (!gaps.every((g) => g >= 4 && g <= 48) || Math.max(...gaps) - Math.min(...gaps) > 2) return false;
+    if (shown.length <= 4 && shown.some(isIconButtonShape)) return false;
+    if (shown.length <= 4 && cornerRadiusOf(node) > 0 && (hasVisibleFill(node) || hasVisibleStroke(node))) return false;
+    return true;
+  }
+  function linkTextOf(k) {
+    if (k.type === "TEXT") {
+      return isShort(k) && !isNumText(k) && !isArrowText(k) && !isSepText(k) ? k : null;
+    }
+    if (k.type !== "FRAME" && k.type !== "GROUP") return null;
+    if (hasVisibleFill(k) || hasVisibleStroke(k) || isButtonLike(k) || isChipLike(k)) return null;
+    const kids = k.children.filter(isVisible);
+    const texts = kids.filter(isShort);
+    if (texts.length !== 1 || kids.length > 2) return null;
+    const other = kids.find((c) => c !== texts[0]);
+    if (other && !(isLrIconish(other, 24) && within(other, 24))) return null;
+    return texts[0];
+  }
+  function isLinkSeparator(k) {
+    if (isSepText(k)) return true;
+    if (!isUnderlineStrip(k)) return false;
+    const d = stripDims(k);
+    return !!d && d.h > d.w && d.h <= 24;
+  }
+  function isLinksLike(node, role, ctxScope, hinted) {
+    if (role === "nav" || inNavContext(ctxScope, hinted)) return false;
+    if (node.type !== "FRAME" && node.type !== "GROUP") return false;
+    const d = dims2(node);
+    if (!d || d.h > 48) return false;
+    const shown = node.children.filter(isVisible);
+    if (shown.length < 2 || !sideBySide(node, shown)) return false;
+    const seq = sortLayerChildren(shown, node);
+    const texts = [];
+    let seps = 0;
+    for (let i = 0; i < seq.length; i++) {
+      const k = seq[i];
+      if (isLinkSeparator(k)) {
+        if (i === 0 || i === seq.length - 1 || isLinkSeparator(seq[i - 1])) return false;
+        seps++;
+        continue;
+      }
+      const t2 = linkTextOf(k);
+      if (!t2) return false;
+      texts.push(t2);
+    }
+    if (texts.length < 2 || texts.length > 8) return false;
+    if (seps === texts.length - 1) return true;
+    if (texts.every((t2) => t2.textDecoration === "UNDERLINE")) return true;
+    if (ctxScope === "footer" && texts.length >= 3) return true;
+    return hinted === "links";
+  }
+  function isMenuLike(node, role, hinted) {
+    if (hinted !== "menu" || MENU_EXCLUDED.has(role) || !("children" in node)) return false;
+    const shown = node.children.filter(isVisible);
+    return shown.length >= 2 && inColumn(node, shown);
+  }
+  function markNav(n, role, ctxScope, hinted) {
+    const r = isPaginationLike(n, hinted) ? "pagination" : isIconGroupLike(n, role) ? "icon-group" : isLinksLike(n, role, ctxScope, hinted) ? "links" : null;
+    if (r) {
+      STRUCT_NAV.add(n);
+      return r;
+    }
+    STRUCT_NAV.delete(n);
+    return isMenuLike(n, role, hinted) ? "menu" : null;
+  }
+  function navPartRole(n, parentRole, parentNode) {
+    if (n.type === "TEXT" || !isVisible(n)) return null;
+    if (parentRole === "links") return (n.type === "FRAME" || n.type === "GROUP") && linkTextOf(n) ? "item" : null;
+    const cell = navCell(n);
+    if (cell === "num") return "item";
+    if (cell === "ellipsis") return "ellipsis";
+    if (!isArrowUnit(n)) return null;
+    const seq = sortLayerChildren(parentNode.children.filter(isVisible), parentNode);
+    const i = seq.indexOf(n);
+    const firstPage = seq.findIndex((k) => {
+      var _a;
+      return ((_a = pageUnitOf(k)) == null ? void 0 : _a.kind) === "page";
+    });
+    return i >= 0 && firstPage >= 0 && i < firstPage ? "prev" : "next";
+  }
+  function isMenuItem(n, role) {
+    if (n.type !== "FRAME" && n.type !== "GROUP" || !isVisible(n) || !n.children.some(isVisible)) return false;
+    return role !== "icon" && role !== "divider" && !FORM_ROLES.has(role) && !NAV_ROLES.has(role);
   }
 
   // src/lib/darkRules.ts
