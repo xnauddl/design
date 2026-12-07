@@ -8032,7 +8032,8 @@
     const form = markForm(node, hinted, parentNode, parentRole);
     if (form) return form;
     if (FORM_ROLES.has(role)) return role;
-    const nav = markNav(node, role, ctxScope, hinted);
+    const inSide = inSidebarCtx(ctxScope, pos);
+    const nav = markNav(node, role, ctxScope, hinted, !inSide);
     if (nav) return nav;
     if (role === "segmented-control") {
       if (markTabs(node, ctxScope, hinted, (_a = pos == null ? void 0 : pos.rootPrefix) != null ? _a : null) !== "segmented-control") STRUCT_NAV.delete(node);
@@ -8041,6 +8042,7 @@
     if (NAV_ROLES.has(role)) return role;
     const side = markSidebar(node, role, ctxScope, pos);
     if (side) return side;
+    if (inSide && isMenuLike(node, role, hinted)) return "menu";
     if (isToastLike(node)) return "toast";
     const tabs = markTabs(node, ctxScope, hinted, (_b = pos == null ? void 0 : pos.rootPrefix) != null ? _b : null);
     if (tabs) return tabs;
@@ -8101,7 +8103,7 @@
     if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
       const root = layerRenamerRoot(node);
       const keepWord2 = LR_KEEP_WORDS.has(kebab(node.name));
-      const ctx = root.name === "CardGallery" || root.name === "CardGrid" || keepWord2 ? root.name : void 0;
+      const ctx = keepWord2 && kebab(node.name) === "sidebar" ? "Sidebar" : root.name === "CardGallery" || root.name === "CardGrid" || keepWord2 ? root.name : void 0;
       return __spreadValues(__spreadValues(__spreadValues({
         skip: false,
         name: keepWord2 ? node.name : root.name
@@ -8114,6 +8116,7 @@
     const hintedRole = isContainerType(node) ? hintRole(node, pos.rootPrefix) : null;
     if (hintedRole && hintedRole !== "menu" && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
     if (role === "icon" && hintedRole === "button" && isIconButtonShape(node)) role = "button";
+    if (STRUCT_FALLBACK_ROLES.has(role) && isFreeAside(node, pos, ctxScope)) role = "aside";
     const preRefine = role;
     role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole, pos);
     if (parentRole === "profile" && isAvatarLike(node)) role = "avatar";
@@ -8176,10 +8179,11 @@
     }
     const judged = name.endsWith(" #") ? name.slice(0, -2) : name;
     const lrPass = ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && name === refinedName && judged !== "Controls";
-    const passthrough = LR_PASS_BASES.has(judged) || lrPass;
-    const articleCardList = judged === "CardList" && ancestorName === "Article";
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
-    const ctxName = articleCardList ? "Article" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
+    const sideCtx = judged === "Sidebar" || keepWord && kebab(node.name) === "sidebar";
+    const passthrough = !sideCtx && (LR_PASS_BASES.has(judged) || lrPass);
+    const articleCardList = judged === "CardList" && ancestorName === "Article";
+    const ctxName = articleCardList ? "Article" : sideCtx ? "Sidebar" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
     return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       skip: false,
       name: keepWord ? node.name : name,
@@ -9902,14 +9906,14 @@
     const shown = node.children.filter(isVisible);
     return shown.length >= 2 && inColumn(node, shown);
   }
-  function markNav(n, role, ctxScope, hinted) {
+  function markNav(n, role, ctxScope, hinted, withMenu = true) {
     const r = isPaginationLike(n, hinted) ? "pagination" : isStepperLike(n, hinted) ? "stepper" : isIconGroupLike(n, role) ? "icon-group" : isLinksLike(n, role, ctxScope, hinted) ? "links" : null;
     if (r) {
       STRUCT_NAV.add(n);
       return r;
     }
     STRUCT_NAV.delete(n);
-    return isMenuLike(n, role, hinted) ? "menu" : null;
+    return withMenu && isMenuLike(n, role, hinted) ? "menu" : null;
   }
   function navPartRole(n, parentRole, parentNode) {
     if (n.type === "TEXT" || !isVisible(n)) return null;
@@ -10030,6 +10034,7 @@
     if (!me) return false;
     for (const s of pos.siblings) {
       if (s === node || !isVisible(s)) continue;
+      if (pos.parentNode && isCellBackground(s, pos.parentNode)) continue;
       const b = boxYIn(s, pos);
       if (!b) return false;
       if (edge === "top" ? b.y < me.y - 1 : b.y + b.h > me.y + me.h + 1) return false;
@@ -10103,11 +10108,34 @@
     return texts.length >= 1 && texts.length <= 2 && icons.length <= 1 && texts.length + icons.length === rest.length;
   }
   function markSidebar(node, role, ctxScope, pos) {
-    if (!pos || ctxScope !== "sidebar" && ctxScope !== "aside" || pos.ctxDepth > 1) return null;
+    if (!inSidebarCtx(ctxScope, pos) || !pos) return null;
     if (node.type !== "FRAME" && node.type !== "GROUP") return null;
     const r = isSideLogo(node, role, pos) ? "logo" : isSideNav(node, role) ? "nav" : isSideProfile(node, role, pos) ? "profile" : null;
     if (r) STRUCT_NAV.add(node);
     return r;
+  }
+  function inSidebarCtx(ctxScope, pos) {
+    return !!pos && (ctxScope === "sidebar" || ctxScope === "aside") && pos.ctxDepth <= 1;
+  }
+  var STRUCT_FALLBACK_ROLES = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y"]);
+  function isFreeAside(node, pos, ctxScope) {
+    if (pos.depth !== 1 || pos.parentLayout != null || node.type !== "FRAME" && node.type !== "GROUP") return false;
+    if (!isPageParent(pos, ctxScope) || !isPageSplit(pos)) return false;
+    if (pos.widthFrac == null || pos.widthFrac > 0.35 || pos.heightFrac == null || pos.heightFrac < 0.6) return false;
+    const box = boxIn(node, pos);
+    const by = boxYIn(node, pos);
+    const pw = parentWidth(pos);
+    if (!box || !by || pw == null) return false;
+    if (!(box.x <= 1 || box.x + box.w >= pw - 1)) return false;
+    return pos.siblings.some((sib) => {
+      if (sib === node || !isVisible(sib) || !isContainerType(sib)) return false;
+      const sx = boxIn(sib, pos);
+      const sy = boxYIn(sib, pos);
+      if (!sx || !sy) return false;
+      const xOverlap = Math.max(box.x, sx.x) < Math.min(box.x + box.w, sx.x + sx.w);
+      const yOverlap = Math.max(by.y, sy.y) < Math.min(by.y + by.h, sy.y + sy.h);
+      return !xOverlap && yOverlap;
+    });
   }
 
   // src/lib/darkRules.ts

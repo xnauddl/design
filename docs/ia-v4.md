@@ -5195,5 +5195,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 단위 테스트 — 셋 · 부품 · 오판 막기(밑줄 탭 · 트랙 없는 탭 · 칸 6개 · 사람이 지은 `Tabs` · 잇개 없는 숫자 원 줄 · 사이드바 밖 메뉴 줄 · 맨 위 햄버거 아이콘) · 멱등 · 전에 `Tabs`로 지은 세그먼트 다시 정리 · legacy 그대로 — B.86 테스트 7개 · 기존 2개(LR-D11 세그먼트 · LR-D4 맨 위 `Segmented`)는 새 판정으로 고침. 구현 때 확인: 전에 `Tabs`로 지은 세그먼트는 역할 `segmented-control` · 안쪽 `Segment N`이지만 보이는 이름은 LR-D7로 `Tabs`를 지킴(LR-D39 문장 고침). 사소 N9(B.85 일찍 끝나는 목록)는 LR-D38이 SegmentedControl · Stepper를 탐색 역할에 넣어 그대로 성립
 - [x] 4검사 · `dist/` — tsc · npm test 838 통과 · verify:i18n · verify-bind-flow 통과
 - [x] 실기 1차(2026-12-07): GROUP `Sidebar` 안 `Menu` → `List` · 로고 · 사용자 줄 → `Group`. 명세 "실기 1차 보강" LR-D45(이름 `Sidebar` 맥락) · LR-D46(자유 배치 aside) · LR-D47(사이드바에서 Nav가 Menu 힌트보다 먼저) · LR-D48(배경은 자리 비교에서 뺌 — 진단 중 찾음)
-- [ ] 실기 1차 보강 코드 · GROUP Sidebar 테스트 · 4검사
+- [x] 실기 1차 보강 코드(`isFreeAside` · `inSidebarCtx` · `markNav` Menu 뒤로 · `atEdge` 배경 제외 · 맥락 `Sidebar`) · GROUP Sidebar 테스트 2개 · tsc · npm test 840 · verify:i18n 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
 - [ ] 실기 확인(사용자, Figma)

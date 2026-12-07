@@ -12340,3 +12340,46 @@ test('B.86 — legacy 전략은 구조 판정 없음 · 역할 되읽기 Segment
   assert.equal(writeRoleFromName(node, 'SegmentedControl'), true);
   assert.equal(store.dsRole, 'segmented-control');
 });
+
+/* ---------- B.86 실기 1차 보강 — GROUP Sidebar(LR-D45–LR-D48) ---------- */
+/** 자유 배치 페이지 안 GROUP 사이드바 — GROUP 자식 좌표는 부모(페이지) 기준. */
+function svGroupPage(sideName = 'Sidebar', { rootLayout, nested = false } = {}) {
+  const gIt = (id, t, y) => ['GROUP', id, 'Item', 16, y, 200, 36, [['FRAME', `${id}i`, `Frame ${id}i`, 16, y + 10, 16, 16, {}, [fcV(`${id}iv`, 18, y + 12, 12, 12)]], fcT(`${id}t`, t, 40, y + 8, 100, 20)]];
+  const side = ['GROUP', 'side', sideName, 0, 0, 240, 900, [
+    ['RECTANGLE', 'sbg', 'Rectangle', 0, 0, 240, 900, { f: 'S' }],
+    ['GROUP', 'logo', 'Logo', 16, 20, 120, 24, [['FRAME', 'lg', 'Frame lg', 16, 20, 24, 24, {}, [fcV('lgv', 18, 22, 20, 20)]], fcT('lgt', 'Acme', 48, 20, 80, 24)]],
+    ['GROUP', 'menu', 'Menu', 16, 80, 200, 144, [gIt('m1', 'Home', 80), gIt('m2', 'Docs', 116), gIt('m3', 'API', 152), gIt('m4', 'Settings', 188)]],
+    ['GROUP', 'usr', 'User', 16, 820, 200, 48, [['ELLIPSE', 'av', 'Ellipse', 16, 828, 32, 32, { f: 'S' }], fcT('un', 'Kim', 56, 828, 80, 20), fcT('um', 'kim@acme.io', 56, 848, 120, 16)]],
+  ]];
+  const main = ['FRAME', 'main', 'Frame 2', 240, 0, 1200, 900, { l: 'V' }, [fcT('mt', 'Body', 0, 0, 200, 20)]];
+  const kids = nested ? [['FRAME', 'wrap', 'Frame 9', 0, 0, 1440, 900, {}, [side, main]]] : [side, main];
+  const root = fcDec(['FRAME', 'root', 'Frame 0', 0, 0, 1440, 900, rootLayout ? { l: rootLayout, f: 'S' } : { f: 'S' }, kids]);
+  root.parent = { type: 'PAGE' };
+  return root;
+}
+const svSideWant = { logo: 'Logo', lg: 'Icon', menu: 'Nav', m1: 'Item 1', m2: 'Item 2', m3: 'Item 3', m4: 'Item 4', usr: 'Profile', av: 'Avatar', sbg: 'Background' };
+
+test('B.86 실기 1차 — GROUP Sidebar(자유 배치 · 배경 사각형): Logo · Nav › Item · Profile › Avatar, aside(LR-D45–LR-D48)', async () => {
+  for (const [nm, opt] of [['Sidebar', {}], ['Group 3', {}], ['Sidebar', { rootLayout: 'H' }]]) {
+    installFigma();
+    const { after, nodes } = await lrAfter(svGroupPage(nm, opt));
+    const label = `${nm} ${opt.rootLayout ?? 'free'}`;
+    for (const [id, name] of Object.entries(svSideWant)) assert.equal(after.get(id) ?? (id === 'logo' ? 'Logo' : undefined), name, `${label} ${id}`); // `Logo`는 이름 그대로라 바뀜 없음
+    assert.equal(nodes.find((n) => n.id === 'side').role, 'aside', label); // LR-D46(자유 배치) · 가로 오토레이아웃은 지금 regionRole
+    assert.equal(nodes.find((n) => n.id === 'menu').role, 'nav', label); // LR-D47 — 사이드바에서는 Menu 힌트보다 Nav 먼저
+    assert.equal(nodes.find((n) => n.id === 'logo').role, 'logo', label);
+  }
+  assert.equal((await lrAfter(svGroupPage('Group 3'))).after.get('side'), 'Sidebar');
+});
+
+test('B.86 실기 1차 — 지킨 이름 Sidebar는 깊이 1이 아니어도 사이드바 맥락(LR-D45) · 사이드바 밖 Menu는 그대로', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(svGroupPage('Sidebar', { nested: true }));
+  assert.notEqual(nodes.find((n) => n.id === 'side').role, 'aside'); // 깊이 2 — LR-D46 아님
+  assert.equal(after.has('side'), false); // 이름 지킴(LR-D7)
+  for (const [id, name] of Object.entries({ menu: 'Nav', m1: 'Item 1', usr: 'Profile', av: 'Avatar' })) assert.equal(after.get(id), name, id);
+  assert.equal(nodes.find((n) => n.id === 'logo').role, 'logo');
+  installFigma();
+  const r = await lrAfter(nvPage()); // B.85 — 사이드바 밖 `Dropdown menu`는 그대로 Menu
+  assert.equal(r.after.get('menu'), 'Menu');
+});

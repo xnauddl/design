@@ -482,7 +482,8 @@ function refineLayerRole(
   if (form) return form;
   if (FORM_ROLES.has(role)) return role;
   // LR-D31–LR-D34 — 탐색 역할(폼 다음 · Toast 앞). 구조 판정 또는 ①의 힌트 반영으로 정한 탐색 역할이면 뒤 다듬기가 덮지 않는다.
-  const nav = markNav(node, role, ctxScope, hinted);
+  const inSide = inSidebarCtx(ctxScope, pos);
+  const nav = markNav(node, role, ctxScope, hinted, !inSide); // LR-D47 — 사이드바에서는 Menu를 Sidebar 안 셋 뒤로
   if (nav) return nav;
   if (role === 'segmented-control') {
     // ①의 힌트 반영으로 정한 SegmentedControl — 탭 묶음이 서면 구조 표시(안쪽 Segment), 아니면 힌트만으로(LR-D39 · LR-D42).
@@ -493,6 +494,7 @@ function refineLayerRole(
   // LR-D41 — Sidebar 안 Logo → Nav → Profile(탐색 역할 뒤 · Toast 앞 — LR-D43).
   const side = markSidebar(node, role, ctxScope, pos);
   if (side) return side;
+  if (inSide && isMenuLike(node, role, hinted)) return 'menu'; // LR-D47
   if (isToastLike(node)) return 'toast';
   const tabs = markTabs(node, ctxScope, hinted, pos?.rootPrefix ?? null); // LR-D11 → SegmentedControl 갈래(LR-D39)
   if (tabs) return tabs;
@@ -563,7 +565,8 @@ async function decideLayerRenamer(
   if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
     const root = layerRenamerRoot(node);
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name)); // LR-D7 — 맨 위도 구조 낱말이면 보이는 이름만 지킴
-    const ctx = root.name === 'CardGallery' || root.name === 'CardGrid' || keepWord ? root.name : undefined;
+    const ctx = keepWord && kebab(node.name) === 'sidebar' ? 'Sidebar' // LR-D45
+      : root.name === 'CardGallery' || root.name === 'CardGrid' || keepWord ? root.name : undefined;
     return {
       skip: false,
       name: keepWord ? node.name : root.name,
@@ -583,6 +586,8 @@ async function decideLayerRenamer(
   if (hintedRole && hintedRole !== 'menu' && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
   // LR-D13 ④(TB-D10′) — 이름 힌트 button인 아이콘 버튼 모양은 Icon 대신 Button.
   if (role === 'icon' && hintedRole === 'button' && isIconButtonShape(node)) role = 'button';
+  // LR-D46 — 부모가 오토레이아웃이 아니어도 기하로 aside(구조 폴백만 덮음 — 지금 regionRole은 가로 오토레이아웃 부모만).
+  if (STRUCT_FALLBACK_ROLES.has(role) && isFreeAside(node, pos, ctxScope)) role = 'aside';
   const preRefine = role;
   role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole, pos);
   if (parentRole === 'profile' && isAvatarLike(node)) role = 'avatar'; // LR-D20 — Profile 안의 아바타(부모 역할 기준)
@@ -664,11 +669,13 @@ async function decideLayerRenamer(
   const judged = name.endsWith(' #') ? name.slice(0, -2) : name;
   // LR-D19 · LR-D20 — 구조 폴백에서 Item · List · Profile이 된 노드는 지금(Group · Row · Stack)처럼 맥락을 통과시킨다.
   const lrPass = ['container', 'stack-x', 'stack-y'].includes(preRefine) && ['item', 'list', 'profile'].includes(role) && name === refinedName && judged !== 'Controls';
-  const passthrough = LR_PASS_BASES.has(judged) || lrPass;
-  const articleCardList = judged === 'CardList' && ancestorName === 'Article';
   // 구조 낱말 이름은 보이는 이름만 지킨다 — 판정 · 역할 · 맥락은 바꾸는 노드와 같다(LR-D7).
   const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
-  const ctxName = articleCardList ? 'Article' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
+  // LR-D45 — 이름 `Sidebar`(지킨 이름 · 판정 이름)는 자식에게 사이드바 맥락을 넘긴다(passthrough 아님 — GROUP 사이드바).
+  const sideCtx = judged === 'Sidebar' || (keepWord && kebab(node.name) === 'sidebar');
+  const passthrough = !sideCtx && (LR_PASS_BASES.has(judged) || lrPass);
+  const articleCardList = judged === 'CardList' && ancestorName === 'Article';
+  const ctxName = articleCardList ? 'Article' : sideCtx ? 'Sidebar' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
   return {
     skip: false,
     name: keepWord ? node.name : name,
@@ -2835,7 +2842,7 @@ function isMenuLike(node: SceneNode, role: string, hinted: string | null): boole
 }
 
 /** 탐색 역할 판정(LR-D31–LR-D34 · LR-D40) — Pagination · Stepper · IconGroup · Links는 구조 탐색 역할로 표시(판정마다 넣고 지움). */
-function markNav(n: SceneNode, role: string, ctxScope: string | null, hinted: string | null): string | null {
+function markNav(n: SceneNode, role: string, ctxScope: string | null, hinted: string | null, withMenu = true): string | null {
   const r = isPaginationLike(n, hinted) ? 'pagination'
     : isStepperLike(n, hinted) ? 'stepper' // LR-D40 — Pagination 바로 다음(LR-D43)
     : isIconGroupLike(n, role) ? 'icon-group'
@@ -2846,7 +2853,7 @@ function markNav(n: SceneNode, role: string, ctxScope: string | null, hinted: st
     return r;
   }
   STRUCT_NAV.delete(n);
-  return isMenuLike(n, role, hinted) ? 'menu' : null;
+  return withMenu && isMenuLike(n, role, hinted) ? 'menu' : null;
 }
 
 /** 안쪽 부품(LR-D35) — 부모가 구조 Pagination · 구조 Links일 때. 아니면 null(지금 판정). */
@@ -2984,6 +2991,7 @@ function atEdge(node: SceneNode, pos: Pos, edge: 'top' | 'bottom'): boolean {
   if (!me) return false;
   for (const s of pos.siblings) {
     if (s === node || !isVisible(s)) continue;
+    if (pos.parentNode && isCellBackground(s, pos.parentNode)) continue; // LR-D48 — 부모를 덮는 배경은 자리 비교에서 뺌
     const b = boxYIn(s, pos);
     if (!b) return false;
     if (edge === 'top' ? b.y < me.y - 1 : b.y + b.h > me.y + me.h + 1) return false;
@@ -3073,9 +3081,37 @@ function isSideProfile(node: SceneNode, role: string, pos: Pos): boolean {
 
 /** Sidebar 안 Logo → Nav → Profile(LR-D41) — 사이드바 맥락(ctxDepth ≤ 1)에서. 정하면 구조 사이드바로 표시. */
 function markSidebar(node: SceneNode, role: string, ctxScope: string | null, pos: Pos | null): string | null {
-  if (!pos || (ctxScope !== 'sidebar' && ctxScope !== 'aside') || pos.ctxDepth > 1) return null;
+  if (!inSidebarCtx(ctxScope, pos) || !pos) return null;
   if (node.type !== 'FRAME' && node.type !== 'GROUP') return null;
   const r = isSideLogo(node, role, pos) ? 'logo' : isSideNav(node, role) ? 'nav' : isSideProfile(node, role, pos) ? 'profile' : null;
   if (r) STRUCT_NAV.add(node);
   return r;
+}
+
+/** 사이드바 맥락(LR-D41) — 맥락 `sidebar` · `aside`, ctxDepth ≤ 1. */
+function inSidebarCtx(ctxScope: string | null, pos: Pos | null): boolean {
+  return !!pos && (ctxScope === 'sidebar' || ctxScope === 'aside') && pos.ctxDepth <= 1;
+}
+
+const STRUCT_FALLBACK_ROLES: ReadonlySet<string> = new Set(['container', 'wrapper', 'stack-x', 'stack-y']);
+
+/** 자유 배치 aside(LR-D46) — 오토레이아웃 아닌 부모의 깊이 1 좁은 열(폭 35% 이하 · 높이 60% 이상), 왼쪽 · 오른쪽 끝, 옆에 컨테이너 형제. */
+function isFreeAside(node: SceneNode, pos: Pos, ctxScope: string | null): boolean {
+  if (pos.depth !== 1 || pos.parentLayout != null || (node.type !== 'FRAME' && node.type !== 'GROUP')) return false;
+  if (!isPageParent(pos, ctxScope) || !isPageSplit(pos)) return false;
+  if (pos.widthFrac == null || pos.widthFrac > 0.35 || pos.heightFrac == null || pos.heightFrac < 0.6) return false;
+  const box = boxIn(node, pos);
+  const by = boxYIn(node, pos);
+  const pw = parentWidth(pos);
+  if (!box || !by || pw == null) return false;
+  if (!(box.x <= 1 || box.x + box.w >= pw - 1)) return false;
+  return pos.siblings.some((sib) => {
+    if (sib === node || !isVisible(sib) || !isContainerType(sib)) return false;
+    const sx = boxIn(sib, pos);
+    const sy = boxYIn(sib, pos);
+    if (!sx || !sy) return false;
+    const xOverlap = Math.max(box.x, sx.x) < Math.min(box.x + box.w, sx.x + sx.w);
+    const yOverlap = Math.max(by.y, sy.y) < Math.min(by.y + by.h, sy.y + sy.h);
+    return !xOverlap && yOverlap;
+  });
 }
