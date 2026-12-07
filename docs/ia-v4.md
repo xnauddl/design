@@ -2184,7 +2184,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
     - 그래서 힌트만 있고 1–3을 못 맞춘 노드는 지금 판정 그대로다(예: 이름 `FAQ`인 세로 묶음 — 지금 `stack-y` — 은 펼친 항목이 없으면 `Accordion`이 아니고, 이름 `Pricing table`인 카드 줄은 격자가 아니어서 `Table`이 아님).
     - 힌트만으로 정한 노드가 없으므로 "다듬기 끝냄"은 1–3으로 정한 노드에만, "덮어쓰기 건너뜀"은 그 노드와 부품에만 걸린다(기준은 아래 "구조 표시"의 덮어쓰기 건너뜀 기준).
 - **구조 표시:** 넣는 노드는 위 "부품 표시 범위"와 같다(Table · Accordion · Carousel, 부품으로 덮은 노드, `Slides` · `Dots` — 덮지 못한 줄 · 항목은 아님). 그 노드 자신을 판정할 때마다(부품 · 묶음은 자기 ②′에서) 맞으면 구조 표시(`STRUCT_DATA` — 구현 이름 예)에 넣고, 아니면 지운다. ②′ 안쪽 부품 규칙은 이 표시를 읽는다.
-  - 덮어쓰기 건너뜀 기준(7회차 N1 — `isSideStruct`와 같은 방식): 새 역할(`table` · `accordion` · `carousel` · `header-row` · `table-row` · `cell` · `trigger` · `panel` · `slide` · `dot`)은 역할로 걸고, 아코디언 항목 `item`과 묶음 `Slides` · `Dots`는 구조 표시(`STRUCT_DATA`)로 건다(다른 데서 나온 `item` — 반복 항목 · 메뉴 항목 · Nav Item — 은 지금처럼 덮어쓰기를 받음). 이 노드들은 덮어쓰기 1 · 2 · 3을 건너뛴다(LR-D36 · LR-D38과 같음 — `Table` · 패널 `Answer list`가 이름 낱말 list · scroll로 `CardList` · `Scroll`이 되거나 Section 안에서 `SubCommon`이 되지 않게).
+  - 덮어쓰기 건너뜀 기준(7회차 N1 — `isSideStruct`와 같은 방식): 데이터 표시 역할 · 부품 역할(`table` · `accordion` · `carousel` · `header-row` · `table-row` · `cell` · `trigger` · `panel` · `slide` · `dot` — 모두 Layer Renamer에서는 이 절 판정 · ②′에서만 나옴: `table`은 어휘에 있지만 힌트 · 토큰 말단에서 나오지 않고, 토큰 말단 `dot`은 `badge`로 바뀜)은 역할로 걸고, 아코디언 항목 `item`과 묶음 `Slides` · `Dots`는 구조 표시(`STRUCT_DATA`)로 건다(다른 데서 나온 `item` — 반복 항목 · 메뉴 항목 · Nav Item — 은 지금처럼 덮어쓰기를 받음). 이 노드들은 덮어쓰기 1 · 2 · 3을 건너뛴다(LR-D36 · LR-D38과 같음 — `Table` · 패널 `Answer list`가 이름 낱말 list · scroll로 `CardList` · `Scroll`이 되거나 Section 안에서 `SubCommon`이 되지 않게).
   - SubCommon 안에서도 그 이름이다(LR-D27 · LR-D36 · LR-D38과 같음 — LR-D5 SubCommon 안 이름 목록에 더함). 그래서 Section 안 [제목 · 표] 묶음이 SubCommon이어도 표는 `Controls`가 아니라 `Table`이다.
 - **차례(LR-D59):**
   - 역할 다듬기는 폼 컨트롤(1–7) → 탐색 역할(Pagination → Stepper → IconGroup → Links → Menu) → Sidebar 안 · 헤더 Nav → **Table → Accordion → Carousel** → Toast → Tabs(→ SegmentedControl) → ButtonGroup → Icon → … → Item → List → Dot/Swatch다(B.87 LR-D54 차례 뒤에 끼움).
@@ -2224,12 +2224,14 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
     - 줄 바로 아래 도형 사진(RECTANGLE · ELLIPSE — 예: 사용자 목록 [아바타 원 · 이름 · 이메일])이 있는 표 — 도형은 칸이 아니어서 줄 묶음이 아니다.
     - 점 · 넘침 없는 캐러셀(힌트 없음).
     - 세로 캐러셀.
-    - 일시정지 버튼(❚❚ — 4×12 막대 둘)이 점 모양에 맞아 점 묶음으로 나뉘는 자동 재생 캐러셀([◀ ● ● ● ▶ ❚❚]) — 점 묶음이 둘이 되어 Carousel이 아니다(추정 — 막대 크기에 달림).
+    - 일시정지 버튼(❚❚ — 막대 둘)이 있는 자동 재생 캐러셀. 컨트롤 줄 [◀ ● ● ● ▶ ❚❚] 안에 있으면 버튼이 점도 화살도 아닌 자식(막대가 점 모양이면 점 묶음)이거나 세 번째 화살이 되어 늘 Carousel이 아니다. 점 묶음의 형제이고 막대가 점 모양이면 점 묶음이 둘이 되어 아니다. 화살이 0–1개인 줄([● ● ● ❚❚])에서만 막대 크기에 달린다.
+    - 낱말 화살 버튼([Prev] · [Next] · 이전 · 다음)이 있는 캐러셀 — 캐러셀 화살 ⓓ는 `ARROW_TEXTS`만 받아(B.85 Pagination `isArrowText`와 달리 `ARROW_WORDS`는 안 받음) 그 버튼이 "그 밖"이 된다.
     - 슬라이드 · 점 · 캐러셀 화살 · 배경 말고 다른 자식(제목 · 설명 · 큰 버튼)이 있는 구역은 이름 힌트가 있어도 Carousel이 아니다.
     - [제목 · 잘라 내는 슬라이드 트랙 · 점 줄]처럼 점 줄이 트랙 밖 형제인 구역 — 트랙만 `Carousel`(넘침)이고, 점 줄은 Carousel 밖이라 `Dots` · `Dot N`이 아니다(지금 판정 그대로).
     - 24자를 넘는(25자 이상) 질문 머리 줄("How do I reset my password?" — 27자)의 아코디언: 아코디언 머리 줄은 짧은 한 줄 글자(`shortOneLine` — 24자 이하)여야 한다. 실제 FAQ의 상당수를 놓칠 수 있다(추정).
   - 이미 구조 낱말 이름인 레이어(LR-D7 — `Row` · `Dot` · `List` 등)는 보이는 이름이 그대로다. 지금 버전으로 한 번 정리한 파일을 다시 정리하면 아코디언 머리 줄 `Row` · 슬라이드 묶음 `Row` · 점 `Dot`이 남는다(예: `Item 1 › Row · Panel`, `Carousel › Row › Slide 1–3 · Dots › Dot · Dot · Dot` — 지킨 이름은 번호 세기에서도 빠짐). B.86 "전에 `Tabs`로 지은 세그먼트"와 같은 한계다(받아들임 — 레이어 이름을 지우고 다시 정리하면 위 예대로).
   - 잘못 잡는 것:
+    - 64 이하 인스턴스는 무엇이든 캐러셀 화살로 센다(ⓐ `isLrIconish` — 작은 버튼 · 칩 인스턴스 "View all" 등). 그래서 [슬라이드 줄 · 작은 버튼 인스턴스] 묶음도 넘침 · 점 줄이 있으면 `Carousel`이다.
     - 같은 크기 사진 타일이 노드 밖으로 넘치는 가로 스크롤 목록은 넘침 신호로 `Carousel`이다(이름에 scroll · track이 있어도 덮어쓰기 1을 건너뛰어 `Scroll`이 아님).
     - 머리 줄이 굵은 달력(요일 줄 + 날짜 칸 7 × 5)은 `Table`이다(달력은 표로 받아들임).
     - 머리 줄 + 본문 줄 셋인 가격 비교 · 사양 표는 `Table`(맞음).
@@ -5483,7 +5485,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → 1–4A(Table 사어 해소 · `Accordion › Item N › Trigger · Panel` · `Carousel › Slide N · Dot N` · NV-D6 원칙 · 명세만). 지금 결과를 픽스처로 확인한 뒤 Table 안쪽 이름 `HeaderRow · Row N · Cell N`(DT-D5) · 판정 "힌트 또는 격자 + 머리 줄"(DT-D6)을 더 물음
 - [x] 명세 초안: §4.4 "데이터 표시 역할" 절 · 판정 순서 ②′ · 역할 다듬기 차례(세 곳) · LR-D43 차례 · LR-D4 맨 위 ①′
 - [x] 대략 시안(지금 → 바뀜 세 묶음) 사용자 확인 — 묶음 이름 `Slides` · `Dots`(DT-D7) · 인스턴스 칸은 건너뜀(DT-D8)
-- [ ] 명세 검토(코드 대조) 중대 0 — 1회차 중대 11 · 사소 9(N1–N20) 고침 · 2회차 중대 7 · 사소 7(M1–M14) 고침 · 3회차 중대 4 · 사소 6 고침 · 4회차 중대 2 · 사소 5 고침 · 5회차 중대 2 · 사소 2 고침 · 6회차 중대 2 · 사소 3 고침 · 7회차 중대 2 · 사소 5 고침
+- [x] 명세 검토(코드 대조) 중대 0(8회차 — 사소 3도 고침) — 1회차 중대 11 · 사소 9(N1–N20) 고침 · 2회차 중대 7 · 사소 7(M1–M14) 고침 · 3회차 중대 4 · 사소 6 고침 · 4회차 중대 2 · 사소 5 고침 · 5회차 중대 2 · 사소 2 고침 · 6회차 중대 2 · 사소 3 고침 · 7회차 중대 2 · 사소 5 고침
 - [ ] §0 줄(구현 PR에서)
 - [ ] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만)
 - [ ] `src/lib/rename.ts` — 힌트 반영 제외(`table` · `accordion` · `carousel` — Layer Renamer만) · `THUMB_CONTEXTS`(Layer Renamer만 `cell` · `slide`) · 모양 정의(줄 묶음 · 단순 · 느슨한 격자 · 머리 줄 · 펼침 표시 · 아코디언 머리 줄 · 항목 · 슬라이드 · 점) · Table · Accordion · Carousel 판정(다듬기 · 맨 위) · 구조 표시 · ②′ 부품 · 이름 표 · 번호 갈래 · 이름 힌트 낱말
