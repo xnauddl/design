@@ -3463,9 +3463,9 @@ test('LR-D19–D21 — 실기 섹션: 섹션 이름 그대로 · 반복 항목 I
   assert.deepEqual([after.get('q2w1'), after.get('q2w2')], ['Row 1', 'Row 2']); // 글자 감싸개는 Row 그대로
   assert.equal(after.get('hello'), 'Profile');
   assert.equal(after.get('hph'), 'Avatar');
-  assert.equal(after.get('pager'), 'List'); // 반복 항목 6 + 아닌 것 1
+  assert.equal(after.get('pager'), 'Pagination'); // B.85 LR-D31 — 숫자 칸 1–5 · 줄임 칸 .. · 17(예전 List)
   assert.deepEqual([1, 2, 3, 4, 5, 7].map((i) => after.get(`pg${i}`)), ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6']);
-  assert.doesNotMatch(after.get('pg6') ?? 'Group 6', /^Item/); // 열쇠가 다른 ".."은 지금 판정 그대로(List가 item을 물려주지 않음)
+  assert.equal(after.get('pg6'), 'Ellipsis'); // B.85 LR-D35 — 줄임 칸
   assert.deepEqual([1, 5, 10].map((i) => after.get(`cat${i}`)), ['Item 1', 'Item 5', 'Item 10']); // 숨은 줄도 셈
   assert.equal(after.get('cats'), 'Group'); // 아닌 자식 2개(More · 제목)
   assert.equal(after.get('acts'), 'List');
@@ -9555,9 +9555,9 @@ test('B.28 머리 낱말 찾기 — 영어 맨 뒤 낱말 · 중립 꼬리 · �
     'Specification divider': 'divider', Breadcrumb: 'breadcrumb', Button: 'button', 'Button 2': 'button', CTA: 'button',
     'tab-menu': 'tabs', 'tab-area': 'tabs', 'tab-list': 'tabs', TabBar: 'tabs',
     'Tab 버튼': 'button', 'GNB 메뉴': 'nav', 'gnb-메뉴': 'nav', '탭 영역': 'tabs', '상단내비 바': 'nav', '상품상세탭': 'tab', '탭메뉴': 'tabs', '구분선': 'divider',
-    'category-menu': null, menu: null, 'nav-item': null, 'nav-link': null, 'tab-item': null, 'button-group': null,
+    'category-menu': 'menu', menu: 'menu', 'nav-item': null, 'nav-link': null, 'tab-item': null, 'button-group': null,
     'btn-wrap': null, 'btn-wrapper': null, 'button-area': null, 'divider-box': null, 'Active tab underline': null,
-    'nav 항목': null, '카테고리메뉴': null, '배송 경로 안내': null, 'GNB메뉴': null, 'Frame 3': null, 'Add to cart': null,
+    'nav 항목': null, '카테고리메뉴': 'menu', '배송 경로 안내': null, 'GNB메뉴': 'nav', 'Frame 3': null, 'Add to cart': null,
   };
   for (const [name, want] of Object.entries(cases)) assert.equal(nameHintRole(name), want, name);
 });
@@ -9580,12 +9580,16 @@ test('B.28 약한 판정 자리에서만 덮기 · 이 플러그인이 지은 �
   }
   // ia-v4 B.81 — button-group이 출력 역할이 되어 legacy 이름 갈래(allEmitted)가 플러그인 이름으로 본다(받아들임 — LR-D13 "새 역할 어휘")
   assert.equal((await inCard(tg('button-group'))).changes.find((c) => c.id === 'n')?.after, 'card-text-group');
-  for (const name of ['nav-link', 'btn-wrap', 'divider-box', 'nav 항목', '카테고리메뉴', '배송 경로 안내']) {
+  for (const name of ['nav-link', 'btn-wrap', 'divider-box', 'nav 항목', '배송 경로 안내']) {
     const n = tg(name);
     const r = await inCard(n);
     assert.ok(!r.changes.some((c) => c.id === 'n'), name);
     assert.equal(n._pd.get('dsRole'), 'text-group', name);
   }
+  // B.85 NV-D1 · LR-D37 — `…메뉴`는 menu 힌트. legacy에는 한 열 조건이 없어 약한 판정이면 역할 menu 기록(받아들임)
+  const km = tg('카테고리메뉴');
+  assert.ok(!(await inCard(km)).changes.some((c) => c.id === 'n'));
+  assert.equal(km._pd.get('dsRole'), 'menu');
   // 확실한 판정(card)은 이름을 바꾼다
   const navCard = withPd({ type: 'FRAME', id: 'nc', name: 'nav', cornerRadius: 8, fills: vis, width: 300, height: 200, children: [T('x', 'x'), T('y', 'y')] });
   let r = await renameSelection([{ type: 'FRAME', id: 'root', name: 'Frame 0', width: 800, height: 800, children: [navCard] }], { apply: false, maxDepth: 5 });
@@ -12053,4 +12057,126 @@ test('B.84 — legacy 전략은 구조 폼 판정 없음', async () => {
   const after = new Map(changes.map((c) => [c.id, c.after]));
   for (const id of ['cb', 'tg', 'sl', 'sb']) assert.doesNotMatch(after.get(id) ?? '', /^(Checkbox|Toggle|Slider|SearchBar)$/, id);
   assert.equal(after.has('cbT'), false); // 글자 그대로
+});
+
+/* ---------- 탐색 역할 (IA v4 §4.4 "탐색 역할" LR-D30–LR-D37 · B.85) ---------- */
+const nvIc = (id, x, y, s = 16, name = `Frame ${id}`) => ['FRAME', id, name, x, y, s, s, {}, [fcV(`${id}v`, 2, 2, s - 4, s - 4)]];
+const nvCell = (id, t, x) => ['FRAME', id, `Frame ${id}`, x, 0, 32, 32, { r: 4 }, [['RECTANGLE', `${id}b`, 'Rectangle', 0, 0, 32, 32, { r: 4, f: 'S' }], fcT(`${id}t`, t, 10, 6, 12, 20)]];
+const nvLink = (id, t, x) => ['FRAME', id, `Frame ${id}`, x, 0, 60, 20, { l: 'H' }, [fcT(`${id}t`, t, 0, 0, 40, 20), nvIc(`${id}i`, 44, 2)]];
+const nvMenuItem = (id, t, y) => ['FRAME', id, `Frame ${id}`, 0, y, 200, 36, { l: 'H' }, [nvIc(`${id}i`, 8, 10), fcT(`${id}t`, t, 32, 8, 60, 20)]];
+/** 정밀 시안(B.85)의 픽스처 — 본문 두 겹 아래 + 푸터 안 링크 줄. */
+function nvPage(extra = [], footExtra = []) {
+  const kids = [
+    ['FRAME', 'pag', 'Frame 20', 0, 0, 300, 32, { l: 'H' }, [nvIc('pv', 0, 8, 16, 'chevron-left'), nvCell('p1', '1', 24), nvCell('p2', '2', 60), nvCell('p3', '3', 96), nvCell('pe', '…', 132), nvCell('p9', '10', 168), nvIc('nx', 210, 8, 16, 'chevron-right')]],
+    ['FRAME', 'pagT', 'Frame 21', 0, 40, 300, 20, { l: 'H' }, [fcT('a', '‹', 0, 0, 10, 20), fcT('b', '1', 20, 0, 10, 20), fcT('c', '2', 40, 0, 10, 20), fcT('d', '3', 60, 0, 10, 20), fcT('e', '›', 80, 0, 10, 20)]],
+    ['FRAME', 'num', 'Frame 22', 0, 70, 300, 32, { l: 'H' }, [nvCell('n1', '1', 0), nvCell('n2', '2', 36), nvCell('n3', '3', 72), nvCell('n4', '4', 108)]],
+    ['FRAME', 'links', 'Frame 23', 0, 110, 300, 20, { l: 'H' }, [fcT('l1', 'Terms', 0, 0, 40, 20), fcT('s1', '·', 44, 0, 4, 20), fcT('l2', 'Privacy', 52, 0, 50, 20), fcT('s2', '·', 106, 0, 4, 20), fcT('l3', 'Cookies', 114, 0, 50, 20)]],
+    ['FRAME', 'icons', 'Frame 24', 0, 140, 96, 24, { l: 'H' }, [nvIc('i1', 0, 0, 24, 'facebook'), nvIc('i2', 36, 0, 24, 'x'), nvIc('i3', 72, 0, 24, 'github')]],
+    ['FRAME', 'mm', 'Main menu', 0, 170, 400, 20, { l: 'H' }, [fcT('mm1', 'Home', 0, 0, 40, 20), fcT('mm2', 'About', 60, 0, 40, 20)]],
+    ['FRAME', 'menu', 'Dropdown menu', 0, 200, 200, 140, { l: 'V', r: 8, f: 'S', e: 1 }, [nvMenuItem('m1', 'Edit', 0), nvMenuItem('m2', 'Share', 36), ['RECTANGLE', 'md', 'Line', 0, 72, 200, 1, { f: 'S' }], nvMenuItem('m3', 'Delete', 73)]],
+    ...extra,
+    fcT('tail', 'Body copy', 0, 900, 400, 20),
+  ];
+  return fcDec(['FRAME', 'root', 'Docs page', 0, 0, 800, 1600, { l: 'V' }, [
+    ['FRAME', 'body', 'Frame 99', 0, 0, 800, 1200, { l: 'V' }, [['FRAME', 'sec', 'Frame 98', 0, 0, 800, 1200, { l: 'V' }, kids]]],
+    ['FRAME', 'ft', 'Footer', 0, 1200, 800, 200, { l: 'V' }, [['FRAME', 'fi', 'Frame 5', 0, 0, 800, 100, { l: 'V' }, [
+      ['FRAME', 'r3', 'Frame 31', 0, 0, 300, 20, { l: 'H' }, [nvLink('la', 'Docs', 0), nvLink('lb', 'Blog', 70), nvLink('lc', 'GitHub', 140)]],
+      ['FRAME', 'r2', 'Frame 32', 0, 40, 300, 20, { l: 'H' }, [nvLink('ld', 'Docs', 0), nvLink('le', 'Blog', 70)]],
+      ...footExtra,
+    ]]]],
+  ]]);
+}
+
+test('B.85 — 탐색 역할 이름(정밀 시안): Pagination › Prev · Item · Ellipsis · Next · Links · IconGroup › Icon · Menu › Item', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(nvPage());
+  const want = {
+    pag: 'Pagination', pv: 'Prev', p1: 'Item 1', p2: 'Item 2', p3: 'Item 3', pe: 'Ellipsis', p9: 'Item 4', nx: 'Next', p1b: 'Background',
+    pagT: 'Pagination', links: 'Links', icons: 'IconGroup', i1: 'Icon', i2: 'Icon', i3: 'Icon',
+    menu: 'Menu', m1: 'Item 1', m2: 'Item 2', md: 'Divider', m3: 'Item 3', m1i: 'Icon',
+    r3: 'Links', la: 'Item 1', lb: 'Item 2', lc: 'Item 3', lai: 'Icon',
+    // 그대로(보수적 판정): 숫자 칸만 · 가로 Main menu · 푸터 링크 둘
+    num: 'ButtonGroup', n1: 'Button', mm: 'Row', r2: 'Row', ld: 'Button', le: 'Button',
+  };
+  for (const [id, name] of Object.entries(want)) assert.equal(after.get(id), name, id);
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.deepEqual(['pag', 'links', 'icons', 'menu', 'pe', 'pv', 'nx'].map(role), ['pagination', 'links', 'icon-group', 'menu', 'ellipsis', 'prev', 'next']);
+  assert.notEqual(role('mm'), 'menu'); // N4 — ①에서 menu를 반영하지 않음
+  for (const id of ['a', 'b', 'l1', 's1', 'p1t', 'pet']) assert.equal(after.has(id), false, id); // 글자 그대로
+  assert.equal(after.has('i1v'), false); // IconGroup 안 아이콘 프레임의 안은 그대로
+});
+
+test('B.85 — 오판 막기: 경로 구분 · 내비 안 · 페이지 수준 링크 줄 · 아이콘 버튼 2–4 · 두 아이콘 채움 단추 · 날짜 줄 · 아이콘 크기 다름 · 가로 menu-list', async () => {
+  installFigma();
+  const ib = (id, x) => ['FRAME', id, `Frame ${id}`, x, 0, 32, 32, {}, [['RECTANGLE', `${id}b`, 'Rectangle', 0, 0, 32, 32, { r: 8, f: 'S' }], fcV(`${id}v`, 8, 8, 16, 16)]];
+  const extra = [
+    ['FRAME', 'bc', 'Frame 40', 0, 0, 300, 20, { l: 'H' }, [fcT('bc1', 'Home', 0, 0, 40, 20), fcT('bcs1', '/', 44, 0, 6, 20), fcT('bc2', 'Docs', 54, 0, 40, 20), fcT('bcs2', '/', 98, 0, 6, 20), fcT('bc3', 'API', 108, 0, 30, 20)]],
+    ['FRAME', 'ibs', 'Frame 41', 0, 0, 104, 32, { l: 'H' }, [ib('ib1', 0), ib('ib2', 36), ib('ib3', 72)]],
+    ['FRAME', 'two', 'Frame 42', 0, 0, 80, 40, { l: 'H', r: 8, f: 'S' }, [nvIc('tw1', 12, 12, 16), nvIc('tw2', 40, 12, 16)]],
+    ['FRAME', 'date', 'Frame 43', 0, 0, 300, 32, { l: 'H' }, [nvCell('d1', '1', 0), nvCell('d2', '2', 36), nvCell('d3', '3', 72), nvCell('d4', '4', 108), nvCell('d5', '5', 144)]],
+    ['FRAME', 'odd', 'Frame 44', 0, 0, 120, 40, { l: 'H' }, [nvIc('o1', 0, 8, 16), nvIc('o2', 24, 0, 40)]],
+    ['FRAME', 'mlist', 'menu-list', 0, 0, 400, 20, { l: 'H' }, [fcT('ml1', 'Home', 0, 0, 40, 20), fcT('ml2', 'About', 60, 0, 40, 20)]],
+  ];
+  const { after } = await lrAfter(nvPage(extra));
+  assert.notEqual(after.get('bc'), 'Links'); // `/` 는 구분 아님(경로와 구별 못 함)
+  assert.equal(after.get('ibs'), 'ButtonGroup'); // 아이콘 버튼 3개 — IconGroup이 양보
+  assert.equal(after.get('two'), 'Icon'); // 채운 둥근 틀 + 아이콘 둘 — 단추로 보고 지금 판정 그대로(아이콘 프레임 크기라 Icon)
+  assert.notEqual(after.get('date'), 'Pagination'); // 숫자 칸만(화살 · 줄임 · 힌트 없음)
+  assert.notEqual(after.get('odd'), 'IconGroup'); // 크기 비 > 1.25
+  assert.equal(after.get('mlist'), 'CardList'); // N11 — 가로 menu-list는 지금처럼(덮어쓰기 1)
+  // 내비(이름 힌트 gnb) 안 링크 줄 · 페이지 수준 가로 링크 줄(isNavLike)은 지금처럼 Nav 쪽(NV-D2)
+  const row = (id, y, p) => ['FRAME', id, 'Frame 7', 200, y, 300, 20, { l: 'H' }, [fcT(`${p}1`, 'Docs', 0, 0, 40, 20), fcT(`${p}s1`, '·', 44, 0, 4, 20), fcT(`${p}2`, 'Blog', 52, 0, 40, 20), fcT(`${p}s2`, '·', 96, 0, 4, 20), fcT(`${p}3`, 'About', 104, 0, 40, 20)]];
+  const hdr = fcDec(['FRAME', 'root', 'Frame 0', 0, 0, 800, 600, { l: 'V' }, [['FRAME', 'hd', 'GNB', 0, 0, 800, 64, { l: 'H' }, [row('hl', 20, 'h')]], row('pl', 70, 'k'),
+    ['FRAME', 'bd', 'Frame 8', 0, 100, 800, 500, { l: 'V' }, [fcT('bdt', 'Body', 0, 0, 100, 20)]]]]);
+  const h = (await lrAfter(hdr)).after;
+  assert.deepEqual([h.get('hd'), h.get('hl'), h.get('pl')], ['Nav', 'Item', 'Nav']);
+});
+
+test('B.85 — 맨 위 하나 · 이름 힌트만으로(Pager) · 힌트 menu는 한 열만', async () => {
+  installFigma();
+  const icons = fcDec(['FRAME', 'ir', 'Frame 1', 0, 0, 96, 24, { l: 'H' }, [nvIc('a1', 0, 0, 24), nvIc('a2', 36, 0, 24), nvIc('a3', 72, 0, 24)]]);
+  icons.parent = { type: 'FRAME' };
+  let r = await lrAfter(icons);
+  assert.equal(r.after.get('ir'), 'IconGroup');
+  assert.equal(r.after.get('a1'), 'Icon'); // 맨 위 IconGroup도 안을 정리
+  const panel = fcDec(['FRAME', 'mp', 'Context menu', 0, 0, 200, 110, { l: 'V', r: 8, f: 'S', e: 1 }, [nvMenuItem('q1', 'Copy', 0), nvMenuItem('q2', 'Paste', 36), nvMenuItem('q3', 'Cut', 72)]]);
+  panel.parent = { type: 'FRAME' };
+  r = await lrAfter(panel);
+  assert.equal(r.after.get('mp'), 'Menu');
+  assert.deepEqual(['q1', 'q2', 'q3'].map((id) => r.after.get(id)), ['Item 1', 'Item 2', 'Item 3']);
+  // 이름 힌트만으로(약한 판정) — 구조는 못 맞춰도 Pagination, 안쪽 부품 없음
+  const extra = [['GROUP', 'pgr', 'Pager', 0, 0, 200, 40, [fcT('pgrA', 'Page', 0, 0, 40, 20), fcT('pgrB', 'of 5', 0, 20, 40, 20)]]];
+  r = await lrAfter(nvPage(extra));
+  assert.equal(r.after.get('pgr'), 'Pagination'); // 지금 힌트 규칙(①)대로 그 이름
+  assert.equal(r.nodes.find((n) => n.id === 'pgr').role, 'pagination');
+});
+
+test('B.85 — 다시 정리해도 탐색 이름 그대로(멱등)', async () => {
+  installFigma();
+  const root = nvPage();
+  const first = await lrAfter(root);
+  const rename = (n) => { if (first.after.has(n.id)) n.name = first.after.get(n.id); (n.children ?? []).forEach(rename); };
+  rename(root);
+  const again = await lrAfter(root);
+  assert.equal(again.after.size, 0, JSON.stringify([...again.after]));
+});
+
+test('B.85 — 이름 힌트: 탐색 낱말 · 짝 · menu는 nav · tab 꼬리 뒤(영어 2′ · 한글 ⓒ)', () => {
+  const cases = {
+    Pagination: 'pagination', Pager: 'pagination', 'paginator 2': 'pagination', '페이지네이션': 'pagination', '하단 페이징': 'pagination',
+    links: 'links', 'footer-links': 'links', 'nav-links': 'links', 'Link list': 'links', 'link-row': 'links', link: null,
+    IconGroup: 'icon-group', icons: 'icon-group', 'icon-set': 'icon-group', 'Social icon list': 'icon-group', icon: null,
+    menu: 'menu', 'Dropdown menu': 'menu', SubMenu: 'menu', 'menu-panel': 'menu', 'menu-list': 'menu', contextmenu: 'menu', 'category-menu': 'menu',
+    'gnb-menu': 'nav', 'nav menu': 'nav', 'tab-menu': 'tabs', menubar: 'nav', tabmenu: 'tabs', 'menu-item': null, 'menu-icon': null, 'menu-button': 'button',
+    '메뉴': 'menu', '카테고리메뉴': 'menu', '하위메뉴': 'menu', 'GNB 메뉴': 'nav', '탭 메뉴': 'tabs', '상단내비메뉴': 'nav', 'GNB메뉴': 'nav', '탭메뉴': 'tabs',
+  };
+  for (const [name, want] of Object.entries(cases)) assert.equal(nameHintRole(name), want, name);
+});
+
+test('B.85 — legacy 전략은 구조 탐색 판정 없음', async () => {
+  installFigma();
+  const { changes } = await renameSelection([nvPage()], { apply: false });
+  const after = new Map(changes.map((c) => [c.id, c.after]));
+  for (const id of ['pag', 'links', 'icons', 'r3']) assert.doesNotMatch(after.get(id) ?? '', /(Pagination|Links|IconGroup)$/i, id);
+  assert.equal(after.has('pv') && /prev/i.test(after.get('pv')), false);
 });
