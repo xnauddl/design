@@ -2167,7 +2167,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - Table · Accordion · Carousel은 자기 이름을 맥락으로 넘긴다(`table` · `accordion` · `carousel`).
   - 표 줄(`HeaderRow` · `Row N`)은 자식에게 맥락 `Table`을 넘긴다(passthrough 아님 — 자식 크기 비교는 줄 자신). 까닭: `pickScope('HeaderRow')`는 맥락 낱말 `header`를 골라(`row`는 세분화 1차 낱말이라 맥락 낱말 아님) 칸 안에서 헤더 맥락 규칙(Logo · Actions · Nav · inNavContext)이 설 수 있다.
   - `Cell N` · `Item N` · `Trigger` · `Panel` · `Slide N`은 자기 이름이 맥락이다(`cell` · `item` · `trigger` · `panel` · `slide`). `Slides` · `Dots`는 passthrough다.
-  - 썸네일(`THUMB_CONTEXTS`)에 `cell` · `slide`를 **Layer Renamer에서만** 더한다(경로: `recurse`가 Layer Renamer일 때만 `Pos`에 표시를 채우고 — `canvasScreen`과 같음 — `isThumbnail` 안에서 그 표시가 있으면 `cell` · `slide`도 썸네일 맥락으로 본다. `resolveRole` 뒤에 따로 덧씌우지 않음) — 칸 안 작은 사진(지금 `Figure › Thumbnail`)과 슬라이드 안 작은 사진은 지금처럼 `Thumbnail`이다. (→ 2026-12-07 B.91 LR-D62: 칸 바로 아래 정사각 자리(24–64 · 비 1.1 이하) 사진은 `Avatar` — 아래 "표 칸 안 아바타". 그 밖 칸 안 사진 · 슬라이드 안 사진은 그대로 `Thumbnail`.) legacy는 그대로다(맨 위 원래 이름 `Slide 3` 등이 맥락이 되어 `slide-thumbnail`이 생기지 않게 — 2회차 M4). `table`은 더하지 않는다(캔버스 화면 이름 `DashboardTable`의 맥락 `table`이 passthrough 사슬로 화면 전체에 내려가 카드 밖 작은 사진까지 `Thumbnail`이 되므로. 맥락 `table`인 사진은 표 줄의 직속 자식인 사진 칸뿐이고, `image` 역할 사진 칸은 `Cell N`으로 덮임 — 둥근 사진 FRAME 칸도 `image`라 `Cell N`. 원 도형(ELLIPSE) 사진은 `avatar`지만 칸이 아님 — 한계).
+  - 썸네일(`THUMB_CONTEXTS`)에 `cell` · `slide`를 **Layer Renamer에서만** 더한다(경로: `recurse`가 Layer Renamer일 때만 `Pos`에 표시를 채우고 — `canvasScreen`과 같음 — `isThumbnail` 안에서 그 표시가 있으면 `cell` · `slide`도 썸네일 맥락으로 본다. `resolveRole` 뒤에 따로 덧씌우지 않음) — 칸 안 작은 사진(지금 `Figure › Thumbnail`)과 슬라이드 안 작은 사진은 지금처럼 `Thumbnail`이다. (→ 2026-12-07 B.91 LR-D62: 칸 바로 아래 정사각 자리(24–64 · 비 1.1 이하) 사진은 `Avatar` — 아래 "표 칸 안 아바타". 칸 아바타 묶음(ⓐ) 안 사진은 `Image`. 그 밖 칸 안 사각형 사진 · 슬라이드 안 사진은 그대로 `Thumbnail`.) legacy는 그대로다(맨 위 원래 이름 `Slide 3` 등이 맥락이 되어 `slide-thumbnail`이 생기지 않게 — 2회차 M4). `table`은 더하지 않는다(캔버스 화면 이름 `DashboardTable`의 맥락 `table`이 passthrough 사슬로 화면 전체에 내려가 카드 밖 작은 사진까지 `Thumbnail`이 되므로. 맥락 `table`인 사진은 표 줄의 직속 자식인 사진 칸뿐이고, `image` 역할 사진 칸은 `Cell N`으로 덮임 — 둥근 사진 FRAME 칸도 `image`라 `Cell N`. 원 도형(ELLIPSE) 사진은 `avatar`지만 칸이 아님 — 한계).
   - 지금 아코디언 · 캐러셀은 passthrough(`Stack` · `Group`)라 조상 맥락이 안으로 넘어갔다. 셋이 맥락을 끊으므로 안에서 다음 맥락 규칙이 서지 않게 된다(받아들임 — 2회차 M7).
     - 페이지 구역 규칙(header · footer · aside · section) — 깊이 · 맥락 깊이 조건(맥락 깊이 1 이하)에 걸린다. 아코디언 패널 안이 `Section` · `Header`가 되지 않는다.
     - 푸터 Links ⓒ(맥락 `footer`) — 푸터 안 아코디언의 패널이 긴 설명 글 + 링크 묶음 [Docs · Blog · GitHub]이면 그 링크 묶음은 `Links`가 아니다(지금은 Stack 사슬로 `Links`일 수 있음 — 빈도는 추정). 링크만 있는 패널은 짧은 한 줄뿐이라 패널이 아니어서 Accordion이 서지 않고, 지금 판정 그대로다(가로 줄이면 `Links`일 수 있음).
@@ -2312,9 +2312,9 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 **표 칸 안 아바타 (2026-12-07 사용자 결정 AV-D1–AV-D3 · LR-D62, 체크 B.91)**
 
-계기: B.90 실기(Demo 1 · Widget 7, Figma `436:12565`)에서 열 `Col 1`의 칸 안 아바타가 `Icon`이 됐다. Figma에서 본 실제 구조는 사진이 아니라 **벡터 그림**이다. `Avatar`(GROUP 50×50)는 뒤판 `Rectangle 172`(사각형 50×50 r6 · 단색 채움)와 그림 `girl-12`(FRAME 40×40 · 잘라내기 · 벡터 13–14개 · 채움 색 7–9개)로 되어 있다. `Item 3`는 묶음 없이 뒤판 `Rectangle 173`과 그림 `boy-22`가 칸 바로 아래에 나란히 있다. 묶음 전체가 LR 아이콘 프레임(LR-D18 — 사각형 · 벡터와 그 묶음뿐)이라 `Icon`이 되고 안쪽은 정리되지 않는다. 사진 채움이면 지금도 `Icon`이 아니다(묶음은 `Media › Image`, 칸 바로 아래 사진 하나는 `Thumbnail` — B.88 LR-D59).
+계기: B.90 실기(Demo 1 · Widget 7, Figma `436:12565`)에서 열 `Col 1`의 칸 안 아바타가 `Icon`이 됐다. Figma에서 본 실제 구조는 사진이 아니라 **벡터 그림**이다. `Avatar`(GROUP 50×50)는 뒤판 `Rectangle 172`(사각형 50×50 r6 · 단색 채움)와 그림 `girl-12`(FRAME 40×40 · 잘라내기 · 벡터 13–14개 · 채움 색 7–9개)로 되어 있다. `Item 3`는 묶음 없이 뒤판 `Rectangle 173`과 그림 `boy-22`가 칸 바로 아래에 나란히 있다. 묶음 전체가 LR 아이콘 프레임(LR-D18 — 사각형 · 벡터와 그 묶음뿐)이라 `Icon`이 되고 안쪽은 정리되지 않는다. 사진 채움이면 지금도 `Icon`이 아니다(사진만 담은 묶음 — 원형 잘라내기 FRAME + 사진 사각형 하나 — 은 `Media › Image`, 뒤판 + 사진 묶음은 `Group › Background · Thumbnail`(묶음은 구조 폴백 `container` · 사진은 칸 맥락의 `Thumbnail`), 칸 바로 아래 사진 하나는 `Thumbnail` — B.88 LR-D59).
 
-- **LR-D62 표 칸 바로 아래 아바타 → `Avatar`(AV-D1 · AV-D3):** 부모의 판정 역할이 `cell`인 노드(B.88 행 표 칸 · B.90 열 중심 표 몸 칸 — `cell`은 Layer Renamer에서 이 둘의 ②′에서만 나온다)가 아래 **칸 아바타**이면, 판정 역할과 상관없이 역할 `avatar` · 이름 `Avatar`다(LR-D1 표에 이미 있음).
+- **LR-D62 표 칸 바로 아래 아바타 → `Avatar`(AV-D1 · AV-D3):** 부모의 판정 역할이 `cell`인 노드(B.88 행 표 칸 · B.90 열 중심 표 몸 칸 — `cell`은 Layer Renamer에서 이 둘의 ②′에서만 나온다)가 아래 **칸 아바타**이면, 판정 역할과 상관없이(`button` 포함 — LR-D20과 같음. LR-D18처럼 `button`을 빼지 않는다: 칸 안 여러 색 그림 아이콘 버튼은 드묾) 역할 `avatar` · 이름 `Avatar`다(LR-D1 표에 이미 있음).
   - **자리:** ②″ — LR-D20(부모 역할 `profile`) · LR-D41 ③(구조 사이드바 Profile) 다음 갈래(`else if`). 셋은 부모 역할이 달라 겹치지 않는다. ②′는 그 뒤에 그대로 돈다(칸은 구조 데이터 표시 `STRUCT_DATA`에 들지 않으므로(`coverDataPart`) 칸의 자식에게는 ②′ 데이터 갈래가 돌지 않는다 — 덮이지 않음).
   - **사진 잎** — RECTANGLE · ELLIPSE, 또는 보이는 자식이 없는 FRAME이고 자기 채움에 보이는 사진(`IMAGE`) 채움이 있다.
   - **그림** — FRAME · GROUP이고 지금 아이콘 프레임(`isIconFrameNode` — 두 변 96 이하 · 사진 채움 없음 · 자손이 벡터 계열 · 원 · 사각형과 그 묶음뿐 · LINE이 아닌 벡터 1개 이상)이며, **보이는 그림 조각**(자손 가운데 보이는 VECTOR · BOOLEAN_OPERATION · STAR · POLYGON — BOOLEAN_OPERATION 안쪽은 세지 않음, 보이지 않는 조상 아래는 세지 않음)이 **6개 이상**이고, 그 조각들의 보이는 단색(`SOLID`) 채움 색이 **3가지 이상**이다(색은 r · g · b를 0–255 정수로 반올림해 비교 · 불투명도는 보지 않음 · 그라디언트 · 사진 채움은 세지 않음). 보통 아이콘(조각 1–3개 · 한 색)은 그림이 아니다(AV-D1 — 벡터 아이콘은 `Icon` 그대로).
@@ -2327,13 +2327,13 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **안쪽(AV-D2 — `Avatar › Image`):**
   - ⓐ 아바타 묶음은 **칸 아바타 묶음 표시**(`CELL_AVATAR` — WeakSet, 이번 판정으로만: `decideLayerRenamer` 맨 앞에서 노드를 지움)를 남기고, 안으로 내려가 자식을 정리한다 — 묶음이 LR 아이콘 프레임이어도 내려간다(LR-D18 "안쪽은 이름을 짓지 않음"의 예외에 더함: `recurse`의 Layer Renamer 내려가기 조건에 `CELL_AVATAR` 표시를 더함).
   - ②′ **아바타 부품** — 부모에 칸 아바타 묶음 표시가 있으면 그림 자리 → 역할 `image` · 이름 `Image`, 뒤판 → 역할 `background` · 이름 `Background`. ②′ 갈래 가운데 맨 끝(다른 갈래는 부모 역할 · 구조 표시가 달라 겹치지 않음). 그림 자리 · 뒤판은 위 ⓐ와 같은 기준으로 다시 본다.
-  - 그림 자리가 그림(LR 아이콘 프레임)이면 그 **안쪽은 짓지 않는다**(LR-D18 그대로 — 벡터 조각 이름 그대로). 사진 잎은 자식이 없다.
+  - 그림 자리가 그림(LR 아이콘 프레임)이면 그 **안쪽은 짓지 않는다**(LR-D18 그대로 — 벡터 조각 이름 그대로). 사진 잎은 보이는 자식이 없다(숨은 자식은 LR-D60으로 그대로).
   - ⓑ 그림 하나 · ⓒ 사진 하나는 `Avatar` 하나다. ⓑ는 LR 아이콘 프레임이라 안쪽을 짓지 않는다(LR-D18 그대로).
 - **AV-D3 묶음 없는 뒤판 + 그림:** 칸 바로 아래에 뒤판 사각형과 그림이 형제로 나란히 있으면(Widget 7 `Item 3`), 그림은 ⓑ로 `Avatar`, 뒤판은 지금 판정 그대로다(`Rectangle 173` → `Background`). 새 묶음을 만들지 않는다.
-- **맥락 · 덮어쓰기:** `Avatar`는 LR-D20 `Avatar`와 같다 — 맥락은 이름 `Avatar`를 자식에게 넘기고(passthrough 아님), "그 밖" 덮어쓰기 1–3은 지금처럼 적용한다(이름 낱말 list · grid · scroll · track이 든 아바타는 사실상 없음). 구조 낱말 지킴(LR-D7)도 지금 그대로다(`avatar`는 구조 낱말이 아님). 번호 갈래가 아니다(한 칸에 아바타 둘이면 둘 다 `Avatar`).
+- **맥락 · 덮어쓰기:** `Avatar`는 LR-D20 `Avatar`와 같다 — 맥락은 이름 `Avatar`를 자식에게 넘기고(passthrough 아님), "그 밖" 덮어쓰기 1–3은 지금처럼 적용한다(이름 낱말 list · grid · scroll · track이 든 아바타는 사실상 없음). 구조 낱말 지킴(LR-D7)도 지금 그대로다(`avatar`는 구조 낱말이 아님). 번호 갈래가 아니다(한 칸에 아바타 둘이면 둘 다 `Avatar`). ④ 덮어쓰기 1이 ⓐ 노드의 역할을 바꾸어도(이름 낱말 list · grid · scroll · track — 사실상 없음) 칸 아바타 묶음 표시는 그대로 두어 자식은 `Image` · `Background`다. ② 다듬기가 남긴 구조 표시(`STRUCT_FORM` · `STRUCT_NAV`)도 LR-D20처럼 지우지 않는다(24–64 정사각 1–2자식 묶음에서는 사실상 생기지 않음).
 - **바뀌는 예전 결과:**
-  - B.88 LR-D59 "칸 안 작은 사진 → `Thumbnail`"은 정사각 자리(24–64 · 비 1.1 이하)인 칸 바로 아래 사진에서 `Avatar`가 된다(B.88 단위 테스트의 32×32 사진 칸 `mr1pi` — 이름 "Kim" 곁 — `Thumbnail` → `Avatar`). 정사각이 아니거나 64보다 큰 사진, 칸 바로 아래가 아닌(칸 › 묶음 › 사진) 사진, 슬라이드 안 사진은 지금처럼 `Thumbnail`이다.
-  - 칸 바로 아래 사진 묶음(지금 `Media › Image`)은 ⓐ이면 `Avatar › Image`다.
+  - B.88 LR-D59 "칸 안 작은 사진 → `Thumbnail`"은 정사각 자리(24–64 · 비 1.1 이하)인 칸 바로 아래 사진에서 `Avatar`가 된다(B.88 단위 테스트의 사진 칸 안 32×32 사진 `mr1pi` · `mr2pi` — 이름 "Kim" 곁 — `Thumbnail` → `Avatar`. 머리 줄 칸도 역할이 `cell`이라 대상이다 — B.88 "덮지 않는 칸" 테스트의 머리 줄 칸 안 32×32 사진 `logo`도 `Thumbnail` → `Avatar`, 단언 `notEqual 'Logo'`는 그대로 통과. 칸 바로 아래 정사각 자리 노드가 나오는 기존 테스트는 이 셋뿐). 정사각이 아니거나 64보다 큰 사각형 사진, 칸 바로 아래가 아닌 사진(칸 › ⓐ가 아닌 묶음 › 사진 — ⓐ 묶음 안 사진은 `Image`), 슬라이드 안 사진은 지금처럼 `Thumbnail`이다. 원(ELLIPSE) 사진은 크기와 상관없이 지금도 `Avatar`다(`isThumbnail`이 ELLIPSE를 빼고 `resolveRole`이 `avatar`로 둠).
+  - 칸 바로 아래 사진 묶음이 ⓐ이면 `Avatar › Image`다 — 사진만 담은 묶음은 지금 `Media › Image`, 뒤판 + 사진 묶음은 지금 `Group › Background · Thumbnail`(→ `Avatar › Background · Image`).
 - **예(Widget 7 — 실제 구조):** `Column 1` › `Cell 4` › `Avatar`(지금 `Icon`) › `Background`(뒤판 `Rectangle 172`) · `Image`(그림 `girl-12` — 안쪽 벡터는 그대로). `Cell 3` › `Background`(`Rectangle 173` — 그대로) · `Avatar`(`boy-22` — 지금 `Icon`). `Cell 2` · `Cell 1`은 `Cell 4`와 같다.
 - **오판 막기(이렇게 생긴 것은 아니다):**
   - 칸 안 보통 아이콘(16–24 · 조각 1–3개 · 한 색) → `Icon` 그대로(그림 아님 — 24 아이콘은 정사각 자리여도 ⓑ에서 떨어짐).
@@ -2346,7 +2346,10 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - 여러 색 벡터 그림이 조각 6개 · 색 3가지를 넘으면 사람 그림이 아니어도(원형 국기 · 여러 색 회사 로고) `Avatar`가 된다.
   - 단색 실루엣 아바타(조각이 적거나 한 색 — 예: 사람 모양 아이콘 하나를 회색 원에 얹은 기본 아바타)는 그림이 아니어서 `Icon` 그대로다.
   - 인스턴스 아바타(아바타 컴포넌트)는 지금처럼 이름을 바꾸지 않는다(인스턴스 판정이 먼저).
-- **범위 밖:** legacy 판정 · 만들기의 크기 대상(아이콘 · 아바타 구분 `isIconOrAvatar` — §2.11)은 바뀌지 않는다. 표 밖 아바타는 따로 다룬다.
+  - **칸이 되지 않는 칸:** 오토레이아웃 FRAME 칸 안에 [그림 아바타(아이콘 프레임) + 짧은 글자 하나]만 있으면 그 칸은 지금 `resolveRole`의 글자 버튼(A2 `isTextButtonLike` — 글자 하나 + 나머지가 모두 아이콘 같은 것)으로 `button`이 되고, `button`은 `CELL_FROM`에 없어 칸(`cell`)이 되지 않는다(행 표 · 열 표 모두). 그래서 LR-D62에 닿지 않고 아바타는 `Icon` 그대로다. 사진 아바타 + 글자 하나(사진은 아이콘 같은 것이 아님), 글자가 둘인 칸, GROUP 칸(Widget 7)은 칸이 되어 대상이다. 칸 판정은 이번 범위가 아니다(따로 다룸).
+  - 상태 점이 붙은 아바타(예: [사진 40 + 온라인 점 10])는 보이는 자식 둘 가운데 하나가 뒤판(95%)이 아니라 ⓐ가 아니고 ⓑ · ⓒ도 아니어서 지금 그대로다.
+  - GROUP 칸 [48 이하 사진 + 글자 둘]은 지금 `Profile`이라 칸이 아니다 — 그 안 아바타는 LR-D20으로 이미 `Avatar`라 결과가 같다.
+- **범위 밖:** legacy 판정 · 만들기의 크기 대상(아이콘 · 아바타 구분 `isIconOrAvatar` — ia-v3 §2 "크기는 아이콘 · 아바타만")은 바뀌지 않는다. 표 밖 아바타는 따로 다룬다.
 
 **숨긴 레이어 (2026-12-07 사용자 결정 HL-D1–HL-D3 · LR-D60, 체크 B.89)**
 
@@ -5651,9 +5654,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → 사진 + 그림 둘 다(AV-D1 — 벡터 아이콘은 `Icon` 그대로 · 표 밖은 범위 아님) · `Avatar › Image`(AV-D2) · 묶음 없는 뒤판 + 그림은 그림만 `Avatar`(AV-D3). 사용자 처음 문구 "사진 채움 정사각 · 원"은 Widget 7 실제 구조(벡터 그림)와 달라 바로잡고 물음
 - [x] 대략 시안(Widget 7 Col 1 이름 표 — 지금 `Icon` → `Avatar` · 안쪽 `Background` · `Image`)
 - [x] 명세 초안: §4.4 "표 칸 안 아바타" 절 · 판정 순서 ②″ · ②′ · LR-D18 예외 · B.88 썸네일 줄 · §0 줄
-- [ ] 명세 검토(코드 대조) 중대 0
+- [ ] 명세 검토(코드 대조) 중대 0 — 1회차 중대 2 · 사소 9 반영(사진 묶음의 지금 결과 두 갈래(`Media › Image` · `Group › Background · Thumbnail`) · 그림 아바타 + 글자 하나 오토레이아웃 칸은 `button`이라 칸이 아님(한계) · 바뀌는 테스트 `mr1pi` · `mr2pi` · `logo` · 머리 줄 칸도 대상 · 원 사진은 지금도 `Avatar` · `button` 포함 · 덮어쓰기 1 뒤 표시 그대로 · 상태 점 아바타 한계 · 참조 ia-v3 §2)
 - [ ] 정밀 시안
 - [ ] `src/lib/rename.ts` — 사진 잎 · 그림 · 정사각 자리 · 칸 아바타(ⓐ–ⓒ) · ②″ 갈래 · `CELL_AVATAR` · 내려가기 예외 · ②′ 아바타 부품
-- [ ] 단위 테스트 — Widget 7 모양(묶음 · 묶음 없음 · 그림 안쪽 그대로) · 사진 셋(사각 · 원 · 원형 잘라내기 FRAME) · 오판 막기(보통 아이콘 · 아이콘 타일 · 표 밖 · 칸 › 묶음 › 아바타 · 가로로 긴 사진) · B.88 `mr1pi` `Thumbnail` → `Avatar` · legacy · 멱등
+- [ ] 단위 테스트 — Widget 7 모양(묶음 · 묶음 없음 · 그림 안쪽 그대로) · 사진 셋(사각 · 원 · 원형 잘라내기 FRAME) · 오판 막기(보통 아이콘 · 아이콘 타일 · 표 밖 · 칸 › 묶음 › 아바타 · 가로로 긴 사진) · B.88 `mr1pi` · `mr2pi` · `logo` `Thumbnail` → `Avatar` · legacy · 멱등
 - [ ] 4검사 · `dist/` · Widget 7 픽스처 출력이 정밀 시안과 같음
 - [ ] 실기 확인(사용자, Figma)
