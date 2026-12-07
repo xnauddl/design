@@ -5295,6 +5295,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만 — 2026-12-07 "시안 OK", Demo 13 실제 구조 재현 · 바뀌는 이름 `Menu` → `Nav` 하나 + 줄 순서). 구현 뒤 실제 화면과 픽셀 차이 0
 - [x] `src/lib/rename.ts` — `panelOrder`(트리 줄 · `changes`를 패널 순서로 다시 쌓기 — 판정 · 번호는 시각 순서 그대로, `layerIdx` · 맨 위 `panelChain`) · `isPageHeaderBand` · `headCtx`(LR-D55 — 맨 위 갈래 포함) · `isHeaderNav` · `markHeaderNav` · `STRUCT_HEADER_NAV` · `isHeaderButtonShape` · `isSideMenuRow` 높이 인자 · ②′ 헤더 Nav `Item N`
 - [x] 단위 테스트(새 3개 — 옛 코드에서 셋 다 실패 확인) — Demo 13 `Header` 실제 구조(배열 순서 그대로 · `Menu` → `Nav` · `Item 1–3` · `Right` `Group` · `Search` `Icon` · 트리 줄 패널 순서 · 깊이 우선 · 멱등) · 자유 배치 줄 순서 + 번호 불변 · 맨 위 여럿(부모 없음은 맨 뒤) · 오판 막기(양성 대조 · 헤더 밖 · Log in/Sign up FRAME · GROUP · 트랙 · 힌트 `tabs` · 아이콘만 · 글자만 · 좁은 `Header`). 기존 LR-D3 가로 줄 테스트의 트리 순서 기대값을 패널 순서로 고침(지우거나 건너뛴 것 없음)
-- [ ] 4검사 · `dist/`
+- [x] 4검사 · `dist/` — tsc · npm test 845 통과 · verify:i18n · verify-bind-flow 통과
 - [ ] "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
 - [ ] 실기 확인(사용자, Figma — Demo 13 `Header` · Demo 15 `Sidebar` 트리 순서)
