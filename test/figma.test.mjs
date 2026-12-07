@@ -11913,3 +11913,144 @@ test('B.69 code.ts — 만든 뒤 다시 확인에서 모두 건너뛰어도(값
   assert.deepEqual([ar.bound, ar.skipped, ar.created], [0, 6, 2]);
   assert.equal((figma._undo ?? 0) - undo0, 1, '만든 변수가 다음 ⌘Z 묶음에 섞이지 않게');
 });
+
+/* ---------- 폼 컨트롤 (IA v4 §4.4 "폼 컨트롤" LR-D22–LR-D29 · B.84) ---------- */
+/** 압축 표기 [type, id, name, x, y, w, h, {l r f s t z e}, kids] — f: 'S' 단색 · 'I' 사진, s: 선, e: 그림자. */
+function fcDec(a) {
+  const [type, id, name, x, y, width, height, ...rest] = a;
+  const e = rest.find((r) => r && !Array.isArray(r)) ?? {};
+  const kids = rest.find(Array.isArray);
+  const n = { type, id, name, x, y, width, height, fills: (e.f ?? '').split('').map((c) => ({ type: c === 'I' ? 'IMAGE' : 'SOLID', visible: true, color: { r: 0, g: 0, b: 0 } })), strokes: e.s ? [{ type: 'SOLID', visible: true }] : [], effects: e.e ? [{ type: 'DROP_SHADOW', visible: true }] : [] };
+  if (e.l) n.layoutMode = e.l === 'H' ? 'HORIZONTAL' : 'VERTICAL';
+  if (e.r) n.cornerRadius = e.r;
+  if (type === 'TEXT') { n.characters = e.t ?? name; n.fontSize = e.z ?? 14; }
+  if (kids) n.children = kids.map(fcDec);
+  return n;
+}
+const fcT = (id, t, x = 0, y = 0, w = 90, h = 20) => ['TEXT', id, t, x, y, w, h, { f: 'S', t }];
+const fcV = (id, x, y, w, h, name = 'Vector') => ['VECTOR', id, name, x, y, w, h, { f: 'S' }];
+/** 회원가입 폼 — 정밀 시안(B.84)의 컨트롤을 두 겹 아래에 둔다(맨 위 · 페이지 판정과 떼어 보기). */
+function fcForm(extra = []) {
+  const kids = [
+    ['FRAME', 'sb', 'Frame 21', 0, 0, 320, 40, { l: 'H', r: 8, s: 1 }, [fcV('sbI', 12, 12, 16, 16), fcT('sbT', '검색', 36, 10, 200, 20)]],
+    ['FRAME', 'f1', 'Frame 22', 0, 0, 320, 70, { l: 'V' }, [fcT('f1l', '이메일', 0, 0, 60, 20), ['FRAME', 'f1i', 'Frame 23', 0, 28, 320, 40, { r: 8, s: 1 }, [fcT('f1p', 'name@example.com', 12, 10, 200, 20)]]]],
+    ['FRAME', 'f2', 'Frame 24', 0, 0, 240, 70, { l: 'V' }, [fcT('f2l', '지역', 0, 0, 60, 20), ['FRAME', 'sel', 'Frame 25', 0, 28, 240, 40, { l: 'H', r: 8, s: 1 }, [fcT('selT', '선택하세요', 12, 10, 100, 20), fcV('selI', 214, 17, 12, 7)]]]],
+    ['FRAME', 'f3', 'Frame 26', 0, 0, 320, 150, { l: 'V' }, [fcT('f3l', '메모', 0, 0, 60, 20), ['FRAME', 'ta', 'Frame 27', 0, 28, 320, 120, { r: 8, s: 1 }, [fcT('taT', '내용을 입력하세요', 12, 12, 200, 20)]]]],
+    ['FRAME', 'cb', 'Frame 28', 0, 0, 160, 20, { l: 'H' }, [['RECTANGLE', 'cbR', 'Rectangle 1', 0, 2, 16, 16, { r: 3, s: 1 }], fcT('cbT', '약관에 동의', 24, 0, 90, 20)]],
+    ['FRAME', 'cbOn', 'Frame 31', 0, 0, 16, 16, { r: 3, f: 'S' }, [fcV('cbOnV', 3, 4, 10, 7)]],
+    ['FRAME', 'rd', 'Frame 32', 0, 0, 120, 20, { l: 'H' }, [['FRAME', 'rdR', 'Frame 33', 0, 2, 16, 16, { r: 8, s: 1 }, [['ELLIPSE', 'rdD', 'Ellipse 1', 4, 4, 8, 8, { f: 'S' }]]], fcT('rdT', 'Option B', 24, 0, 90, 20)]],
+    ['FRAME', 'tg', 'Frame 29', 0, 0, 200, 24, { l: 'H' }, [fcT('tgT', '알림 받기', 0, 2, 100, 20), ['FRAME', 'tgP', 'Frame 30', 156, 0, 44, 24, { r: 12, f: 'S' }, [['ELLIPSE', 'tgK', 'Ellipse 3', 22, 2, 20, 20, { f: 'S' }]]]]],
+    ['GROUP', 'tgG', 'Group 9', 0, 0, 44, 24, [['RECTANGLE', 'tgGr', 'Rectangle 9', 0, 0, 44, 24, { r: 12, f: 'S' }], ['ELLIPSE', 'tgGk', 'Ellipse 9', 2, 2, 20, 20, { f: 'S' }]]],
+    ['GROUP', 'sl', 'Group 4', 0, 0, 200, 20, [['RECTANGLE', 'slTr', 'Rectangle 3', 0, 8, 200, 4, { r: 2, f: 'S' }], ['RECTANGLE', 'slFill', 'Rectangle 4', 0, 8, 120, 4, { r: 2, f: 'S' }], ['ELLIPSE', 'slK', 'Ellipse 6', 110, 0, 20, 20, { f: 'S' }]]],
+    ...extra,
+  ];
+  return fcDec(['FRAME', 'root', 'Frame 0', 0, 0, 800, 2400, { l: 'V' }, [['FRAME', 'card', 'Frame 99', 0, 0, 400, 2300, { l: 'V' }, [['FRAME', 'col', 'Frame 98', 0, 0, 400, 2200, { l: 'V' }, kids]]]]]);
+}
+
+test('B.84 — 폼 컨트롤 이름: SearchBar · Field › Label · Select · Textarea · Checkbox › Box · Radio · Toggle › Track › Thumb · Slider', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(fcForm());
+  const want = {
+    sb: 'SearchBar', sbI: 'Icon',
+    f1: 'Field', f1l: 'Label', f1i: 'Input',
+    f2: 'Field', f2l: 'Label', sel: 'Select', selI: 'Icon',
+    f3: 'Field', f3l: 'Label', ta: 'Textarea',
+    cb: 'Checkbox', cbR: 'Box', cbT: 'Label',
+    cbOn: 'Checkbox', cbOnV: 'Icon',
+    rd: 'Radio', rdR: 'Box', rdD: 'Dot', rdT: 'Label',
+    tg: 'Toggle', tgT: 'Label', tgP: 'Track', tgK: 'Thumb',
+    tgG: 'Toggle', tgGr: 'Track', tgGk: 'Thumb',
+    sl: 'Slider', slTr: 'Track', slFill: 'Range', slK: 'Thumb',
+  };
+  for (const [id, name] of Object.entries(want)) assert.equal(after.get(id), name, id);
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(role('sb'), 'search-bar');
+  assert.equal(role('cbT'), 'label'); // 글자에 역할 기록(LR-D25)
+  assert.equal(role('tgP'), 'track');
+  // 글자 그대로: 안내 글 · 입력 값
+  for (const id of ['sbT', 'f1p', 'selT', 'taT']) assert.equal(after.has(id), false, id);
+});
+
+test('B.84 — 오판 막기: 범례 견본 · 아이콘 버튼 · 토스트 · 진행 막대 · 혼자 빈 칸 · 16 아이콘 끝 상자 · 혼자 높은 상자', async () => {
+  installFigma();
+  const extra = [
+    ['FRAME', 'leg', 'Frame 40', 0, 0, 120, 20, { l: 'H' }, [['RECTANGLE', 'legS', 'Rectangle 40', 0, 4, 12, 12, { f: 'S' }], fcT('legT', 'Revenue', 20, 0)]],
+    ['FRAME', 'btn', 'Frame 41', 0, 0, 120, 40, { l: 'H', r: 8, f: 'S' }, [fcV('btnI', 16, 12, 16, 16), fcT('btnT', 'Search', 40, 10, 60, 20)]],
+    ['FRAME', 'toast', 'Frame 42', 0, 0, 300, 48, { l: 'H', r: 8, f: 'S', e: 1 }, [['FRAME', 'toastI', 'Frame 43', 12, 14, 20, 20, { r: 4, f: 'S' }, [fcV('toastV', 4, 6, 12, 8)]], fcT('toastT', '저장되었습니다', 40, 14, 200, 20)]],
+    ['FRAME', 'prog', 'Frame 44', 0, 0, 200, 8, { r: 4, f: 'S' }, [['RECTANGLE', 'progB', 'Rectangle 44', 0, 0, 120, 8, { r: 4, f: 'S' }]]],
+    ['RECTANGLE', 'lone', 'Rectangle 45', 0, 0, 16, 16, { r: 3, s: 1 }],
+    ['FRAME', 'pw', 'Frame 46', 0, 0, 240, 40, { l: 'H', r: 8, s: 1 }, [fcT('pwT', '비밀번호', 12, 10, 100, 20), fcV('pwI', 212, 12, 16, 16)]],
+    ['FRAME', 'box', 'Frame 47', 0, 0, 320, 120, { r: 8, s: 1 }, [fcT('boxT', '내용', 12, 12, 200, 20)]],
+  ];
+  const { after } = await lrAfter(fcForm(extra));
+  assert.notEqual(after.get('leg'), 'Checkbox'); // 선 없는 채운 견본은 빈 칸 아님
+  assert.equal(after.get('btn'), 'Button'); // 120×40 — 가로 < 높이 × 5
+  assert.equal(after.get('toast'), 'Toast'); // 토스트 모양은 묶음 아님
+  assert.equal(after.get('toastI'), 'Icon'); // 토스트 안 체크 타일(7번 — 부모 toast)
+  assert.notEqual(after.get('prog'), 'Slider');
+  assert.notEqual(after.get('lone'), 'Checkbox'); // 빈 칸 혼자
+  assert.equal(after.get('pw'), 'Button'); // 16×16 끝 아이콘 — 펼침 표시 아님
+  assert.notEqual(after.get('box'), 'Textarea'); // 둘째 신호 없음
+});
+
+test('B.84 — [검색창 + 검색 버튼] 줄은 ButtonGroup 아님 · 맨 위 하나는 그 이름', async () => {
+  installFigma();
+  const row = ['FRAME', 'row', 'Frame 50', 0, 0, 420, 40, { l: 'H' }, [
+    ['FRAME', 'rsb', 'Frame 51', 0, 0, 320, 40, { l: 'H', r: 8, s: 1 }, [fcV('rsbI', 12, 12, 16, 16), fcT('rsbT', 'Search…', 36, 10, 200, 20)]],
+    ['FRAME', 'rbt', 'Frame 52', 328, 0, 80, 40, { l: 'H', r: 8, f: 'S' }, [fcT('rbtT', '검색', 20, 10, 40, 20)]]]];
+  const { after } = await lrAfter(fcForm([row]));
+  assert.notEqual(after.get('row'), 'ButtonGroup');
+  assert.equal(after.get('rsb'), 'SearchBar');
+  assert.equal(after.get('rbt'), 'Button');
+  // 맨 위로 토글 하나 · 이름이 slider-track인 슬라이더 하나(① 이름 낱말보다 먼저)
+  const tg = fcDec(['FRAME', 'tgRoot', 'Frame 60', 0, 0, 44, 24, { r: 12, f: 'S' }, [['ELLIPSE', 'tgRootK', 'Ellipse 60', 2, 2, 20, 20, { f: 'S' }]]]);
+  tg.parent = { type: 'FRAME' };
+  assert.equal((await lrAfter(tg)).after.get('tgRoot'), 'Toggle');
+  const sl = fcDec(['GROUP', 'slRoot', 'slider-track', 0, 0, 200, 20, [['RECTANGLE', 'a', 'Rectangle', 0, 8, 200, 4, { f: 'S' }], ['ELLIPSE', 'b', 'Ellipse', 90, 0, 20, 20, { f: 'S' }]]]);
+  sl.parent = { type: 'FRAME' };
+  const r = await lrAfter(sl);
+  assert.equal(r.after.get('slRoot'), 'Slider');
+  assert.equal(r.after.get('a'), 'Track');
+  assert.equal(r.after.get('b'), 'Thumb');
+});
+
+test('B.84 — 다시 정리해도 폼 컨트롤 이름 그대로(멱등)', async () => {
+  installFigma();
+  const root = fcForm();
+  const first = await lrAfter(root);
+  const rename = (n) => { if (first.after.has(n.id)) n.name = first.after.get(n.id); (n.children ?? []).forEach(rename); };
+  rename(root);
+  const again = await lrAfter(root);
+  assert.equal(again.after.size, 0, JSON.stringify([...again.after]));
+});
+
+test('B.84 — 이름 힌트: 폼 낱말 · 짝 꼬리 먼저 · 넓은 낱말 없음', () => {
+  const cases = {
+    Checkbox: 'checkbox', CheckBox: 'checkbox', 'check-box': 'checkbox', 'Radio Button': 'radio', radio: 'radio', 'toggle-btn': 'toggle', 'Toggle Switch': 'toggle',
+    SearchBar: 'search-bar', 'search-input': 'search-bar', ComboBox: 'select', 'Country select': 'select', textarea: 'textarea', 'Field label': 'label',
+    '체크박스': 'checkbox', '라디오버튼': 'radio', '토글': 'toggle', '검색창': 'search-bar', '라벨': 'label',
+    'Main slider': null, 'Price range': null, 'Language switch': null, dropdown: null, 'Text area': null, search: null, '검색': null, 'btn-wrap': null, button: 'button',
+  };
+  for (const [name, want] of Object.entries(cases)) assert.equal(nameHintRole(name), want, name);
+});
+
+test('B.84 — 힌트만으로 정한 폼 역할은 이름만 · 안쪽 부품 없음 · 뒤 다듬기가 덮지 않음', async () => {
+  installFigma();
+  const extra = [
+    ['GROUP', 'hc', 'checkbox', 0, 0, 120, 30, [['ELLIPSE', 'hcA', 'Ellipse', 0, 0, 30, 30, { f: 'I' }], fcT('hcT', 'A', 40, 0, 20, 20), fcT('hcU', 'B', 40, 20, 20, 10)]],
+    ['GROUP', 'hs', 'Country select', 0, 0, 200, 40, [fcT('hsT', 'Country', 0, 0, 80, 20), fcT('hsU', 'Korea', 0, 20, 80, 20), fcV('hsI', 180, 12, 16, 16)]],
+  ];
+  const { after } = await lrAfter(fcForm(extra));
+  assert.equal(after.get('hc'), 'Checkbox');
+  assert.notEqual(after.get('hcA'), 'Box');
+  assert.notEqual(after.get('hcT'), 'Label'); // 구조 묶음 아님
+  assert.equal(after.get('hs'), 'Select'); // 약한 판정(글자 둘 + 아이콘 → Title 후보)에 힌트 select — Title이 덮지 않음
+});
+
+test('B.84 — legacy 전략은 구조 폼 판정 없음', async () => {
+  installFigma();
+  const { changes } = await renameSelection([fcForm()], { apply: false });
+  const after = new Map(changes.map((c) => [c.id, c.after]));
+  for (const id of ['cb', 'tg', 'sl', 'sb']) assert.doesNotMatch(after.get(id) ?? '', /^(Checkbox|Toggle|Slider|SearchBar)$/, id);
+  assert.equal(after.has('cbT'), false); // 글자 그대로
+});

@@ -2159,6 +2159,16 @@
     "tab",
     "button-group",
     // 버튼 묶음 — Layer Renamer 구조 판정만(LR-D13)
+    // 폼 컨트롤 — 이름 힌트 + Layer Renamer 구조 판정(ia-v4 §4.4 "폼 컨트롤" LR-D22 · LR-D28 · B.84)
+    "checkbox",
+    "radio",
+    "toggle",
+    "search-bar",
+    "select",
+    "textarea",
+    "slider",
+    "label",
+    // 라벨 글자 — 인식 전용에서 옮김(LR-D25)
     // 컴포넌트
     "button",
     "chip",
@@ -2195,7 +2205,6 @@
     "drawer",
     "dialog",
     "popup",
-    "label",
     "title"
   ];
   var ROLE_VOCAB = [...EMITTED_ROLES, ...RECOGNIZED_ROLES];
@@ -5998,7 +6007,7 @@
     if (!(alias == null ? void 0 : alias.id)) return void 0;
     return percentFromVariableDescription(alias.id, cache2);
   }
-  var UI_ROLES = /* @__PURE__ */ new Set(["button", "chip", "input", "field", "tab"]);
+  var UI_ROLES = /* @__PURE__ */ new Set(["button", "chip", "input", "field", "tab", "checkbox", "radio", "toggle", "search-bar", "select", "textarea", "slider", "label"]);
   function inUiRole(node, cache2) {
     if (dsRoleOwner(node) === "tab") return true;
     let cur = node.parent;
@@ -7701,6 +7710,19 @@
     button: "Button",
     "button-group": "ButtonGroup",
     // LR-D13
+    // 폼 컨트롤 · 안쪽 부품(LR-D22)
+    checkbox: "Checkbox",
+    radio: "Radio",
+    toggle: "Toggle",
+    "search-bar": "SearchBar",
+    select: "Select",
+    textarea: "Textarea",
+    slider: "Slider",
+    label: "Label",
+    box: "Box",
+    track: "Track",
+    thumb: "Thumb",
+    range: "Range",
     chip: "Chip",
     table: "Table",
     field: "Field",
@@ -7741,11 +7763,13 @@
       }
       return { name: "SubPage" };
     }
+    const rootHint = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, null) : null;
+    const form = markForm(node, rootHint, null, null);
+    if (form) return { name: LR_ROLE_NAMES[form], role: form };
     if (name.includes("gallery")) return { name: "CardGallery", role: "list" };
     if (name.includes("cardgrid") || name.includes("card-grid")) return { name: "CardGrid", role: "list" };
     if (name.includes("scroll") || name.includes("track")) return { name: "ScrollSection", role: "section" };
     if (isToastLike(node)) return { name: "Toast", role: "toast" };
-    const rootHint = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, null) : null;
     if (isTabsLike(node, null, rootHint)) return { name: "Tabs", role: "tabs" };
     if (isButtonGroupLike(node, null, null, rootHint)) return { name: "ButtonGroup", role: "button-group" };
     if (isLrIconFrame(node)) return { name: "Icon", role: "icon" };
@@ -7789,6 +7813,7 @@
       if (role === "button") return "Button";
       if (role === "chip") return "Chip";
       if (role === "toast") return "Toast";
+      if (FORM_ROLES.has(role)) return LR_ROLE_NAMES[role];
       if (!["header", "footer", "section", "article"].includes(role)) return "Controls";
     }
     if (pos.depth === 1 && role === "hero" && ancestorName) {
@@ -7969,7 +7994,10 @@
     const items = lrRepeatItems(node.children);
     return items.size >= 3 && node.children.filter((c) => !items.has(c) && isVisible(c)).length <= 1;
   }
-  function refineLayerRole(node, role, ctxScope, hinted, siblings) {
+  function refineLayerRole(node, role, ctxScope, hinted, siblings, parentNode = null, parentRole = null) {
+    const form = markForm(node, hinted, parentNode, parentRole);
+    if (form) return form;
+    if (FORM_ROLES.has(role)) return role;
     if (isToastLike(node)) return "toast";
     if (isTabsLike(node, ctxScope, hinted)) return "tabs";
     if (isButtonGroupLike(node, role, ctxScope, hinted)) return "button-group";
@@ -7978,6 +8006,7 @@
     if (!["button", "chip", "toast", "icon"].includes(role) && isBadgeLike(node)) return "badge";
     if (isTitleLike(node, role)) return "text-group";
     if (isProfileLike(node, role)) return "profile";
+    if (isTallFieldLike(node, role)) return "field";
     if (role === "container" && siblings && lrRepeatItems(siblings).has(node)) return "item";
     if (role === "container" && isLrListParent(node)) return "list";
     if (role === "background" && (node.type === "ELLIPSE" || node.type === "RECTANGLE") && !hasImageFill(node)) {
@@ -8016,6 +8045,7 @@
       if (!node.locked && parentRole === "tabs" && pos.parentNode && isVisible(node) && isFlatTabsLike(pos.parentNode)) {
         return { skip: false, name: "Tab #", role: "tab" };
       }
+      if (isFormLabel(node, parentRole, pos.parentNode)) return { skip: false, name: "Label", role: "label" };
       return { skip: true, keep: "text" };
     }
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
@@ -8038,10 +8068,12 @@
     if (hintedRole && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
     if (role === "icon" && hintedRole === "button" && isIconButtonShape(node)) role = "button";
     const preRefine = role;
-    role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings);
+    role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole);
     if (parentRole === "profile" && isAvatarLike(node)) role = "avatar";
     const parentNode = pos.parentNode;
-    if (parentRole === "tabs") {
+    const formPart = parentNode && STRUCT_FORM.has(parentNode) ? isFormLabel(node, parentRole, parentNode) ? "label" : formPartRole(node, parentRole, parentNode, pos.siblings) : null;
+    if (formPart) role = formPart;
+    else if (parentRole === "tabs") {
       if (parentNode && isFlatTabsLike(parentNode)) {
         if (isVisible(node)) role = "background";
       } else if (isUnderlineStrip(node)) role = "divider";
@@ -8052,12 +8084,13 @@
     } else if (parentNode && STRUCT_TAB_CELLS.has(parentNode)) {
       if (isUnderlineStrip(node)) role = "divider";
       else if (node === cellBackgroundOf(parentNode)) role = "background";
-    } else if (parentRole === "button-group" && (role !== "chip" || isChip28Only(node)) && isGroupButton(node)) role = "button";
+    } else if (parentRole === "button-group" && !FORM_ROLES.has(role) && (role !== "chip" || isChip28Only(node)) && isGroupButton(node)) role = "button";
     const lrList = preRefine === "container" && role === "list";
     let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
     const refinedName = name;
     const originalName = node.name.toLowerCase();
-    const newGroupRole = role === "tabs" || role === "tab" || role === "button-group";
+    const formRole = FORM_ROLES.has(role);
+    const newGroupRole = role === "tabs" || role === "tab" || role === "button-group" || formRole;
     if (newGroupRole || lrList) {
     } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
       name = "Scroll";
@@ -8066,7 +8099,7 @@
       name = ancestorName === "ScrollSection" ? "Scroll-CardList" : "CardList";
       role = "list";
     }
-    if (["Section", "Article", "ScrollSection", "Content"].includes(ancestorName != null ? ancestorName : "") && isLayerSubCommonCandidate(node)) {
+    if (!formRole && ["Section", "Article", "ScrollSection", "Content"].includes(ancestorName != null ? ancestorName : "") && isLayerSubCommonCandidate(node)) {
       name = "SubCommon";
       role = "header";
     }
@@ -8186,7 +8219,7 @@
       }
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
-      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
+      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_d = (_c = decided.childParentRole) != null ? _c : decided.role) != null ? _d : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
@@ -8867,8 +8900,30 @@
     separator: "divider",
     button: "button",
     btn: "button",
-    cta: "button"
+    cta: "button",
+    // 폼 컨트롤(LR-D29) — 뜻이 넓은 slider · range · switch · dropdown은 넣지 않는다(FC-D4).
+    checkbox: "checkbox",
+    checkboxes: "checkbox",
+    radio: "radio",
+    radiobutton: "radio",
+    toggle: "toggle",
+    searchbar: "search-bar",
+    searchbox: "search-bar",
+    searchfield: "search-bar",
+    select: "select",
+    selectbox: "select",
+    combobox: "select",
+    textarea: "textarea",
+    label: "label"
   };
+  var HINT_PAIRS = [
+    ["check", ["box"], "checkbox"],
+    ["radio", ["button", "btn"], "radio"],
+    ["toggle", ["switch", "button", "btn"], "toggle"],
+    ["search", ["bar", "box", "field", "input"], "search-bar"],
+    ["select", ["box", "field", "input"], "select"],
+    ["combo", ["box"], "select"]
+  ];
   var ko = (hex) => hex.split(" ").map((c) => String.fromCharCode(parseInt(c, 16))).join("");
   var TAB_KO = ko("D0ED");
   var HINT_KO = [
@@ -8888,8 +8943,28 @@
     // 탭
     [ko("AD6C BD84 C120"), "divider"],
     // 구분선
-    [ko("BC84 D2BC"), "button"]
+    [ko("BC84 D2BC"), "button"],
     // 버튼
+    [ko("CCB4 D06C BC15 C2A4"), "checkbox"],
+    // 체크박스
+    [ko("B77C B514 C624"), "radio"],
+    // 라디오
+    [ko("B77C B514 C624 BC84 D2BC"), "radio"],
+    // 라디오버튼
+    [ko("D1A0 AE00"), "toggle"],
+    // 토글
+    [ko("AC80 C0C9 CC3D"), "search-bar"],
+    // 검색창
+    [ko("AC80 C0C9 BC14"), "search-bar"],
+    // 검색바
+    [ko("C140 B809 D2B8"), "select"],
+    // 셀렉트
+    [ko("C140 B809 D2B8 BC15 C2A4"), "select"],
+    // 셀렉트박스
+    [ko("B77C BCA8"), "label"],
+    // 라벨
+    [ko("B808 C774 BE14"), "label"]
+    // 레이블
   ].sort((a, b) => b[0].length - a[0].length);
   var NAV_EN = new Set(Object.keys(HINT_EN).filter((k) => HINT_EN[k] === "nav"));
   var NAV_KO = HINT_KO.filter(([, r]) => r === "nav").map(([w]) => w);
@@ -8907,6 +8982,8 @@
       while (w.length && /^[\d_]+$/.test(w[w.length - 1])) w.pop();
       const last = w[w.length - 1];
       if (last) {
+        const before = w[w.length - 2];
+        for (const [head, tails, role] of HINT_PAIRS) if (before === head && tails.includes(last)) return role;
         if (HINT_EN[last]) return HINT_EN[last];
         const prev = w[w.length - 2];
         if (prev && NEUTRAL_TAILS.has(last) && NAV_EN.has(prev)) return "nav";
@@ -8938,6 +9015,326 @@
     const stored = readPluginKey(node, ROLE_KEY);
     if (stored && stored !== h && namedByPlugin(node.name, stored, rootPrefix)) return null;
     return h;
+  }
+  var FORM_ROLES = /* @__PURE__ */ new Set([
+    "checkbox",
+    "radio",
+    "toggle",
+    "search-bar",
+    "select",
+    "textarea",
+    "slider",
+    "label",
+    "box",
+    "track",
+    "thumb",
+    "range"
+  ]);
+  var STRUCT_FORM = /* @__PURE__ */ new WeakSet();
+  var KO_CHECK = ko("CCB4 D06C");
+  var KO_SEARCH = ko("AC80 C0C9");
+  var KO_LOUPE = ko("B3CB BCF4 AE30");
+  var KO_EXPAND = ko("D3BC CE68");
+  var visKids = (n) => "children" in n ? n.children.filter(isVisible) : [];
+  var nameWords = (n) => kebab(n.name).split("-").filter(Boolean);
+  var minSide = (d) => Math.min(d.w, d.h);
+  var formPaint = (n) => !hasImageFill(n) && (hasVisibleStroke(n) || hasColorFill(n));
+  var isShort = (t2) => t2.type === "TEXT" && shortOneLine(t2);
+  var roundEnough = (n, d) => n.type === "ELLIPSE" || (n.type === "FRAME" || n.type === "RECTANGLE") && cornerRadiusOf(n) >= minSide(d) / 2 - 1;
+  function soleVector(n) {
+    const found = [];
+    const walk3 = (x) => {
+      for (const c of visKids(x)) {
+        if (VECTOR_TYPES.has(c.type)) found.push(c);
+        else walk3(c);
+      }
+    };
+    walk3(n);
+    return found.length === 1 ? found[0] : null;
+  }
+  function cellSize(n) {
+    const d = dims2(n);
+    return d && d.w >= 12 && d.w <= 28 && d.h >= 12 && d.h <= 28 && Math.abs(d.w - d.h) <= 1 ? d : null;
+  }
+  function isCheckMark(k, box) {
+    const d = dims2(k);
+    const markType = VECTOR_TYPES.has(k.type) || isLrIconFrame(k) || k.type === "INSTANCE" && !!d && d.w <= 28 && d.h <= 28;
+    if (!markType) return false;
+    if (nameWords(k).some((w) => ["check", "checkmark", "tick", "minus", "done"].includes(w)) || k.name.includes(KO_CHECK)) return true;
+    const v = VECTOR_TYPES.has(k.type) ? k : isLrIconFrame(k) ? soleVector(k) : null;
+    const vd = v ? dims2(v) : null;
+    return !!vd && vd.w >= vd.h * 1.15 && vd.h <= box.h * 0.6 && vd.w <= box.w * 0.85;
+  }
+  function isRadioDot(k, box) {
+    const d = dims2(k);
+    if (!d || !roundEnough(k, d) || !hasColorFill(k)) return false;
+    if (Math.max(d.w, d.h) > box.w * 0.7) return false;
+    return Math.abs(xOf(k) + d.w / 2 - (box.x + box.w / 2)) <= 2 && Math.abs(yOf(k) + d.h / 2 - (box.y + box.h / 2)) <= 2;
+  }
+  function cellShape(n) {
+    if (n.type !== "FRAME" && n.type !== "RECTANGLE" && n.type !== "ELLIPSE") return null;
+    const d = cellSize(n);
+    if (!d || !formPaint(n)) return null;
+    const kids = visKids(n);
+    if (kids.length > 1) return null;
+    if (roundEnough(n, d)) {
+      return kids.every((k) => isRadioDot(k, { x: 0, y: 0, w: d.w, h: d.h })) ? "circle" : null;
+    }
+    if (n.type === "ELLIPSE" || cornerRadiusOf(n) >= minSide(d) * 0.35) return null;
+    return kids.every((k) => isCheckMark(k, d)) ? "box" : null;
+  }
+  function cellKind(n) {
+    const shape = cellShape(n);
+    if (shape) {
+      const kind = shape === "box" ? "checkbox" : "radio";
+      if (visKids(n).length === 1) return { kind, on: true };
+      return hasVisibleStroke(n) ? { kind, on: false } : null;
+    }
+    if (n.type !== "GROUP") return null;
+    const gd = dims2(n);
+    const kids = visKids(n);
+    if (!gd || kids.length !== 2) return null;
+    for (const s of kids) {
+      const sd = dims2(s);
+      if (!sd || "children" in s && visKids(s).length || Math.abs(sd.w - gd.w) > 1 || Math.abs(sd.h - gd.h) > 1) continue;
+      const sh = cellShape(s);
+      if (!sh) continue;
+      const other = kids[0] === s ? kids[1] : kids[0];
+      if (sh === "box" && isCheckMark(other, sd)) return { kind: "checkbox", on: true };
+      if (sh === "circle" && isRadioDot(other, { x: xOf(s), y: yOf(s), w: sd.w, h: sd.h })) return { kind: "radio", on: true };
+    }
+    return null;
+  }
+  function isPill(n) {
+    if (n.type !== "FRAME" && n.type !== "RECTANGLE") return false;
+    const d = dims2(n);
+    if (!d || d.h < 12 || d.h > 40 || d.w / d.h < 1.5 || d.w / d.h > 2.6) return false;
+    return cornerRadiusOf(n) >= d.h / 2 - 1 && formPaint(n);
+  }
+  function isThumb(n) {
+    const d = dims2(n);
+    return !!d && Math.abs(d.w - d.h) <= 1 && roundEnough(n, d) && hasColorFill(n) && !hasImageFill(n);
+  }
+  function thumbOnPill(t2, p) {
+    const d = dims2(t2);
+    if (!d || !isThumb(t2)) return false;
+    const dia = d.w;
+    if (dia < p.h * 0.5 || dia > p.h) return false;
+    if (Math.abs(yOf(t2) + d.h / 2 - (p.y + p.h / 2)) > 2) return false;
+    const gap = (p.h - dia) / 2 + 2;
+    return xOf(t2) - p.x <= gap || p.x + p.w - (xOf(t2) + dia) <= gap;
+  }
+  function isToggleShape(n) {
+    const kids = visKids(n);
+    if (n.type === "FRAME" && isPill(n)) {
+      const d = dims2(n);
+      return kids.length === 1 && thumbOnPill(kids[0], { x: 0, y: 0, w: d.w, h: d.h });
+    }
+    if (n.type !== "GROUP" || kids.length !== 2) return false;
+    const gd = dims2(n);
+    if (!gd) return false;
+    for (const p of kids) {
+      const pd2 = dims2(p);
+      if (!pd2 || !isPill(p) || Math.abs(pd2.w - gd.w) > 1 || Math.abs(pd2.h - gd.h) > 1) continue;
+      const t2 = kids[0] === p ? kids[1] : kids[0];
+      if (thumbOnPill(t2, { x: xOf(p), y: yOf(p), w: pd2.w, h: pd2.h })) return true;
+    }
+    return false;
+  }
+  function isFormBar(n) {
+    const d = dims2(n);
+    if (!d || Math.min(d.w, d.h) > 8 || d.w < 48 || d.w < d.h * 6) return false;
+    if (n.type === "FRAME" && n.children.length) {
+      const kids = visKids(n);
+      return n.children.length === 1 && kids.length === 1 && isFormBar(kids[0]);
+    }
+    if (n.type !== "RECTANGLE" && n.type !== "FRAME" && n.type !== "LINE") return false;
+    return hasColorFill(n) || hasVisibleStroke(n);
+  }
+  function isSliderShape(n) {
+    if (n.type !== "FRAME" && n.type !== "GROUP") return false;
+    const kids = visKids(n);
+    const bars = kids.filter(isFormBar);
+    const thumbs = kids.filter((k) => !bars.includes(k) && isThumb(k));
+    if (bars.length < 1 || bars.length > 2 || thumbs.length < 1 || thumbs.length > 2 || bars.length + thumbs.length !== kids.length) return false;
+    const long = [...bars].sort((a, b) => {
+      var _a, _b, _c, _d;
+      return ((_b = (_a = dims2(b)) == null ? void 0 : _a.w) != null ? _b : 0) - ((_d = (_c = dims2(a)) == null ? void 0 : _c.w) != null ? _d : 0);
+    })[0];
+    const ld = dims2(long);
+    const lx = xOf(long), cy = yOf(long) + ld.h / 2;
+    for (const t2 of thumbs) {
+      const td = dims2(t2);
+      if (td.w < 12 || td.w > 32 || td.w <= ld.h * 1.5) return false;
+      if (Math.abs(yOf(t2) + td.h / 2 - cy) > 3) return false;
+      const cx = xOf(t2) + td.w / 2;
+      if (cx < lx || cx > lx + ld.w) return false;
+    }
+    if (bars.length === 2) {
+      const s = bars[0] === long ? bars[1] : bars[0];
+      const sd = dims2(s);
+      if (xOf(s) < lx || xOf(s) + sd.w > lx + ld.w) return false;
+    }
+    return true;
+  }
+  function isInputShape(n, kind) {
+    if (n.type !== "FRAME" || !formPaint(n)) return false;
+    const d = dims2(n);
+    if (!d) return false;
+    return kind === "short" ? d.h >= 24 && d.h <= 72 && d.w >= d.h * 3 : d.h >= 80 && d.h <= 320 && d.w >= 120;
+  }
+  function textareaBox(n) {
+    if (!isInputShape(n, "tall")) return null;
+    const d = dims2(n);
+    const kids = visKids(n);
+    if (!kids.length) return { grip: false };
+    const texts = kids.filter((k) => k.type === "TEXT");
+    const rest = kids.filter((k) => k.type !== "TEXT");
+    if (texts.length !== 1 || rest.length > 1 || yOf(texts[0]) >= d.h * 0.4) return null;
+    if (!rest.length) return { grip: false };
+    const g = rest[0], gd = dims2(g);
+    if (!gd || gd.w > 16 || gd.h > 16 || !isLrIconish(g)) return null;
+    return xOf(g) + gd.w >= d.w - 12 && yOf(g) + gd.h >= d.h - 12 ? { grip: true } : null;
+  }
+  function isLabelText(k) {
+    if (k.type === "TEXT") return isShort(k);
+    if (k.type !== "FRAME" && k.type !== "GROUP") return false;
+    const kids = visKids(k);
+    return kids.length === 1 && isShort(kids[0]);
+  }
+  function isSearchBarLike(n, hinted) {
+    var _a;
+    if (!isInputShape(n, "short")) return false;
+    const d = dims2(n);
+    if (d.w < d.h * 5) return false;
+    const kids = visKids(n);
+    const texts = kids.filter((k) => k.type === "TEXT");
+    const icons = kids.filter((k) => k.type !== "TEXT");
+    if (texts.length !== 1 || !isShort(texts[0]) || icons.length < 1 || icons.length > 2 || !icons.every((k) => isLrIconish(k, 32))) return false;
+    if (xOf(texts[0]) > d.w * 0.3) return false;
+    const chars = (_a = texts[0].characters) != null ? _a : "";
+    if (/search/i.test(chars) || chars.includes(KO_SEARCH)) return true;
+    if (icons.some((k) => /search|magnif|loupe/i.test(k.name) || k.name.includes(KO_LOUPE) || k.name.includes(KO_SEARCH))) return true;
+    return hinted === "search-bar";
+  }
+  function isExpandIcon(k) {
+    const w = nameWords(k);
+    if (w.includes("dropdown") || w.includes("expand") || k.name.includes(KO_EXPAND)) return true;
+    if (w.includes("down") && ["chevron", "caret", "arrow", "angle"].some((x) => w.includes(x))) return true;
+    const v = VECTOR_TYPES.has(k.type) ? k : isLrIconFrame(k) ? soleVector(k) : null;
+    const vd = v ? dims2(v) : null;
+    return !!vd && vd.h <= 10 && vd.h <= vd.w * 0.7;
+  }
+  function isSelectLike(n, hinted) {
+    if (!isInputShape(n, "short")) return false;
+    const d = dims2(n);
+    const kids = visKids(n);
+    if (kids.length !== 2) return false;
+    const text = kids.find(isLabelText);
+    const icon = kids.find((k) => k !== text);
+    if (!text || !icon || !isLrIconish(icon, 32)) return false;
+    const id = dims2(icon);
+    if (xOf(text) > 24 || xOf(icon) <= xOf(text) || xOf(icon) + id.w < d.w - 24) return false;
+    return isExpandIcon(icon) || hinted === "select";
+  }
+  function isTextareaLike(n, hinted, parentNode) {
+    const box = textareaBox(n);
+    if (!box) return false;
+    if (box.grip || hinted === "textarea") return true;
+    if (!parentNode || layoutOf(parentNode) !== "vertical") return false;
+    const order = sortLayerChildren(visKids(parentNode), parentNode);
+    const i = order.indexOf(n);
+    return i > 0 && isLabelText(order[i - 1]);
+  }
+  function controlPair(n) {
+    if (n.type !== "FRAME" && n.type !== "GROUP") return null;
+    const d = dims2(n);
+    if (!d || d.h > 64 || isToastLike(n)) return null;
+    const kids = visKids(n);
+    if (kids.length < 2 || kids.length > 3) return null;
+    const order = sortLayerChildren(kids, n);
+    for (const control of [order[0], order[order.length - 1]]) {
+      const cell = cellKind(control);
+      const kind = cell ? cell.kind : isToggleShape(control) ? "toggle" : null;
+      if (!kind) continue;
+      const rest = order.filter((k) => k !== control);
+      const [label, desc] = rest;
+      if (!isLabelText(label) || desc && !isTextish(desc)) continue;
+      if (!sameLine(control, label)) continue;
+      return { kind, control, label };
+    }
+    return null;
+  }
+  function formRoleOf(n, hinted, parentNode, parentRole) {
+    if (isSearchBarLike(n, hinted)) return "search-bar";
+    if (isSelectLike(n, hinted)) return "select";
+    if (isTextareaLike(n, hinted, parentNode)) return "textarea";
+    if (isSliderShape(n)) return "slider";
+    if (isToggleShape(n)) return "toggle";
+    const pair = controlPair(n);
+    if (pair) return pair.kind;
+    if (parentRole !== "toast") {
+      const cell = cellKind(n);
+      if (cell == null ? void 0 : cell.on) return cell.kind;
+    }
+    return null;
+  }
+  function markForm(n, hinted, parentNode, parentRole) {
+    const f = formRoleOf(n, hinted, parentNode, parentRole);
+    if (f) STRUCT_FORM.add(n);
+    else STRUCT_FORM.delete(n);
+    return f;
+  }
+  function isTallFieldLike(n, role) {
+    if (role !== "stack-y" || n.type !== "FRAME" || layoutOf(n) !== "vertical") return false;
+    const kids = visKids(n);
+    if (kids.length < 2 || kids.length > 4) return false;
+    const boxes = kids.filter((k) => textareaBox(k));
+    return boxes.length === 1 && kids.some(isShort) && kids.every((k) => boxes.includes(k) || k.type === "TEXT");
+  }
+  function formPartRole(n, parentRole, parentNode, siblings) {
+    if (parentRole === "checkbox" || parentRole === "radio") {
+      return cellKind(n) || cellShape(n) ? "box" : null;
+    }
+    if (parentRole === "toggle") {
+      if (isToggleShape(n) || isPill(n)) {
+        STRUCT_FORM.add(n);
+        return "track";
+      }
+      return isThumb(n) ? "thumb" : null;
+    }
+    if (parentRole === "track") {
+      if (isThumb(n)) return "thumb";
+      return isFormBar(n) ? "range" : null;
+    }
+    if (parentRole === "slider") {
+      if (isFormBar(n)) {
+        const bars = siblings.filter((k) => isVisible(k) && isFormBar(k));
+        const longest = [...bars].sort((a, b) => {
+          var _a, _b, _c, _d;
+          return ((_b = (_a = dims2(b)) == null ? void 0 : _a.w) != null ? _b : 0) - ((_d = (_c = dims2(a)) == null ? void 0 : _c.w) != null ? _d : 0);
+        })[0];
+        const track = bars.length >= 2 ? n === longest : !(hasVisibleFill(parentNode) || hasVisibleStroke(parentNode));
+        if (track && n.type === "FRAME" && n.children.length) STRUCT_FORM.add(n);
+        return track ? "track" : "range";
+      }
+      return isThumb(n) ? "thumb" : null;
+    }
+    return null;
+  }
+  function isFormLabel(n, parentRole, parentNode) {
+    var _a;
+    if (!parentNode || n.locked || !isVisible(n)) return false;
+    if ((parentRole === "checkbox" || parentRole === "radio" || parentRole === "toggle") && STRUCT_FORM.has(parentNode)) {
+      return ((_a = controlPair(parentNode)) == null ? void 0 : _a.label) === n;
+    }
+    if (parentRole === "field" && n.type === "TEXT") {
+      const order = sortLayerChildren(visKids(parentNode), parentNode);
+      const at = order.findIndex((k) => isInputBox(k) || isInputShape(k, "short") || !!textareaBox(k));
+      if (at <= 0) return false;
+      return order.slice(0, at).find(isShort) === n;
+    }
+    return false;
   }
   function atRegionSlot(node, pos, ctxScope, parentRole) {
     if (!isContainerType(node)) return false;
@@ -9196,6 +9593,7 @@
     const auto = node.type === "FRAME" && layoutOf(node) !== null;
     if (!auto && !evenRowOrColumn(node, shown)) return false;
     if (!shown.every(isGroupButton)) return false;
+    if (shown.some((k) => formRoleOf(k, null, null, null))) return false;
     return shown.some(
       (k) => isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k, 24) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k)
     );

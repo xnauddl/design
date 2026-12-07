@@ -119,6 +119,19 @@ const LR_ROLE_NAMES: Record<string, string> = {
   tab: 'Tab',
   button: 'Button',
   'button-group': 'ButtonGroup', // LR-D13
+  // 폼 컨트롤 · 안쪽 부품(LR-D22)
+  checkbox: 'Checkbox',
+  radio: 'Radio',
+  toggle: 'Toggle',
+  'search-bar': 'SearchBar',
+  select: 'Select',
+  textarea: 'Textarea',
+  slider: 'Slider',
+  label: 'Label',
+  box: 'Box',
+  track: 'Track',
+  thumb: 'Thumb',
+  range: 'Range',
   chip: 'Chip',
   table: 'Table',
   field: 'Field',
@@ -161,13 +174,16 @@ function layerRenamerRoot(node: SceneNode): { name: string; role?: string } {
     return { name: 'SubPage' };
   }
 
+  // LR-D27 맨 위 — 폼 컨트롤 1–7은 ① 이름 낱말보다 먼저(3번 ⓑ 없음 — 부모 없음).
+  const rootHint = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, null) : null;
+  const form = markForm(node, rootHint, null, null);
+  if (form) return { name: LR_ROLE_NAMES[form], role: form };
   if (name.includes('gallery')) return { name: 'CardGallery', role: 'list' };
   if (name.includes('cardgrid') || name.includes('card-grid')) return { name: 'CardGrid', role: 'list' };
   if (name.includes('scroll') || name.includes('track')) return { name: 'ScrollSection', role: 'section' };
   // 구조로 확실한 역할이면 그 역할 · 이름(LR-D4 — 카드 하나를 골라도 section이 아니라 card). list는 아래 Article 판정 그대로.
   if (isToastLike(node)) return { name: 'Toast', role: 'toast' }; // LR-D10 — 맨 위에도 다듬기
   // LR-D4 ①′ — 탭 줄 · 버튼 묶음은 고신뢰 판정(nav · card · list)보다 먼저(LR-D11 · LR-D13, 맥락 없음).
-  const rootHint = isContainerType(node) && !isIconFrameNode(node) ? hintRole(node, null) : null;
   if (isTabsLike(node, null, rootHint)) return { name: 'Tabs', role: 'tabs' };
   if (isButtonGroupLike(node, null, null, rootHint)) return { name: 'ButtonGroup', role: 'button-group' };
   if (isLrIconFrame(node)) return { name: 'Icon', role: 'icon' }; // LR-D18 — 맨 위 아이콘 프레임도 Icon
@@ -226,6 +242,7 @@ function layerRenamerName(
     if (role === 'button') return 'Button';
     if (role === 'chip') return 'Chip';
     if (role === 'toast') return 'Toast';
+    if (FORM_ROLES.has(role)) return LR_ROLE_NAMES[role]; // 폼 역할은 SubCommon 안에서도 그 이름(LR-D27)
     if (!['header', 'footer', 'section', 'article'].includes(role)) return 'Controls';
   }
 
@@ -432,7 +449,13 @@ function refineLayerRole(
   ctxScope: string | null,
   hinted: string | null,
   siblings?: readonly SceneNode[],
+  parentNode: SceneNode | null = null,
+  parentRole: string | null = null,
 ): string {
+  // LR-D23 — 폼 컨트롤이 맨 앞. 폼 역할(구조 또는 이름 힌트)이면 뒤 다듬기가 덮지 않는다.
+  const form = markForm(node, hinted, parentNode, parentRole);
+  if (form) return form;
+  if (FORM_ROLES.has(role)) return role;
   if (isToastLike(node)) return 'toast';
   if (isTabsLike(node, ctxScope, hinted)) return 'tabs';
   if (isButtonGroupLike(node, role, ctxScope, hinted)) return 'button-group';
@@ -441,6 +464,7 @@ function refineLayerRole(
   if (!['button', 'chip', 'toast', 'icon'].includes(role) && isBadgeLike(node)) return 'badge';
   if (isTitleLike(node, role)) return 'text-group';
   if (isProfileLike(node, role)) return 'profile';
+  if (isTallFieldLike(node, role)) return 'field'; // LR-D26
   if (role === 'container' && siblings && lrRepeatItems(siblings).has(node)) return 'item';
   if (role === 'container' && isLrListParent(node)) return 'list';
   if (role === 'background' && (node.type === 'ELLIPSE' || node.type === 'RECTANGLE') && !hasImageFill(node)) {
@@ -484,6 +508,8 @@ async function decideLayerRenamer(
     if (!node.locked && parentRole === 'tabs' && pos.parentNode && isVisible(node) && isFlatTabsLike(pos.parentNode)) {
       return { skip: false, name: 'Tab #', role: 'tab' };
     }
+    // LR-D25(FC-D5) — 라벨 글자는 Label(글자 예외 둘째).
+    if (isFormLabel(node, parentRole, pos.parentNode)) return { skip: false, name: 'Label', role: 'label' };
     return { skip: true, keep: 'text' };
   }
   if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
@@ -515,11 +541,16 @@ async function decideLayerRenamer(
   // LR-D13 ④(TB-D10′) — 이름 힌트 button인 아이콘 버튼 모양은 Icon 대신 Button.
   if (role === 'icon' && hintedRole === 'button' && isIconButtonShape(node)) role = 'button';
   const preRefine = role;
-  role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings);
+  role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole);
   if (parentRole === 'profile' && isAvatarLike(node)) role = 'avatar'; // LR-D20 — Profile 안의 아바타(부모 역할 기준)
   // ②′ 탭 칸 · 밑줄(LR-D12) — 부모 역할 tabs의 칸은 tab, 밑줄은 Divider(TB-D5). 구조 칸 안의 밑줄도 Divider.
   const parentNode = pos.parentNode;
-  if (parentRole === 'tabs') {
+  // ②′ 안쪽 부품(LR-D24) · 묶음의 글자 묶음 라벨(LR-D25) — 부모가 구조 폼 컨트롤일 때.
+  const formPart = parentNode && STRUCT_FORM.has(parentNode)
+    ? (isFormLabel(node, parentRole, parentNode) ? 'label' : formPartRole(node, parentRole, parentNode, pos.siblings))
+    : null;
+  if (formPart) role = formPart;
+  else if (parentRole === 'tabs') {
     if (parentNode && isFlatTabsLike(parentNode)) {
       if (isVisible(node)) role = 'background'; // ⓒ 글자만 탭의 선택 배경(글자 아닌 보이는 직속 자식은 그것 하나)
     } else if (isUnderlineStrip(node)) role = 'divider';
@@ -530,12 +561,13 @@ async function decideLayerRenamer(
   } else if (parentNode && STRUCT_TAB_CELLS.has(parentNode)) {
     if (isUnderlineStrip(node)) role = 'divider';
     else if (node === cellBackgroundOf(parentNode)) role = 'background'; // ⓓ 칸 배경(TB-D9)
-  } else if (parentRole === 'button-group' && (role !== 'chip' || isChip28Only(node)) && isGroupButton(node)) role = 'button'; // LR-D13 ③ — 칩 판정은 B.81 한도 24(LR-D17 받아들임)
+  } else if (parentRole === 'button-group' && !FORM_ROLES.has(role) && (role !== 'chip' || isChip28Only(node)) && isGroupButton(node)) role = 'button'; // LR-D13 ③ — 칩 판정은 B.81 한도 24(LR-D17 받아들임)
   const lrList = preRefine === 'container' && role === 'list'; // LR-D19 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
   let name = lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName);
   const refinedName = name; // ④ 덮어쓰기가 이름을 바꿨는지 보려고(LR-D19 · LR-D20 맥락 통과는 바꾸지 않았을 때만)
   const originalName = node.name.toLowerCase();
-  const newGroupRole = role === 'tabs' || role === 'tab' || role === 'button-group'; // "그 밖" 덮어쓰기 1 · 3을 건너뜀(LR-D11–LR-D13)
+  const formRole = FORM_ROLES.has(role); // 폼 역할은 덮어쓰기 1 · 2 · 3을 모두 건너뜀(LR-D27)
+  const newGroupRole = role === 'tabs' || role === 'tab' || role === 'button-group' || formRole; // "그 밖" 덮어쓰기 1 · 3을 건너뜀(LR-D11–LR-D13)
   if (newGroupRole || lrList) {
     /* 덮어쓰기 1 건너뜀(List는 다시 정리해도 List — 이름 낱말 list → CardList 제외) */
   } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
@@ -546,6 +578,7 @@ async function decideLayerRenamer(
     role = 'list';
   }
   if (
+    !formRole &&
     ['Section', 'Article', 'ScrollSection', 'Content'].includes(ancestorName ?? '') &&
     isLayerSubCommonCandidate(node)
   ) {
@@ -724,7 +757,7 @@ async function recurse(
       !isSkippedSubtree(node) &&
       // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === 'layer-renamer'
-        ? !isLrIconFrame(node) || decided.role === 'tabs' || decided.role === 'button-group'
+        ? !isLrIconFrame(node) || decided.role === 'tabs' || decided.role === 'button-group' || STRUCT_FORM.has(node) || decided.role === 'box' || decided.role === 'track'
         : !isIconFrameNode(node)) &&
       (opts.strategy !== 'layer-renamer' || depth - judgeBase < opts.maxDepth)
     ) {
@@ -1705,7 +1738,20 @@ const HINT_EN: Readonly<Record<string, string>> = {
   tab: 'tab',
   divider: 'divider', separator: 'divider',
   button: 'button', btn: 'button', cta: 'button',
+  // 폼 컨트롤(LR-D29) — 뜻이 넓은 slider · range · switch · dropdown은 넣지 않는다(FC-D4).
+  checkbox: 'checkbox', checkboxes: 'checkbox', radio: 'radio', radiobutton: 'radio', toggle: 'toggle',
+  searchbar: 'search-bar', searchbox: 'search-bar', searchfield: 'search-bar',
+  select: 'select', selectbox: 'select', combobox: 'select', textarea: 'textarea', label: 'label',
 };
+/** 앞 낱말 + 꼬리 짝(LR-D29) — 맨 뒤 낱말보다 먼저 본다(`radio-button` → radio). */
+const HINT_PAIRS: ReadonlyArray<readonly [string, readonly string[], string]> = [
+  ['check', ['box'], 'checkbox'],
+  ['radio', ['button', 'btn'], 'radio'],
+  ['toggle', ['switch', 'button', 'btn'], 'toggle'],
+  ['search', ['bar', 'box', 'field', 'input'], 'search-bar'],
+  ['select', ['box', 'field', 'input'], 'select'],
+  ['combo', ['box'], 'select'],
+];
 /** 한글 낱말을 코드 값으로 적는다 — src 문자열 리터럴에 한글을 두지 않는 규칙(terms 5b, 화면 문구는 i18n.ts에만). */
 const ko = (hex: string): string => hex.split(' ').map((c) => String.fromCharCode(parseInt(c, 16))).join('');
 const TAB_KO = ko('D0ED'); // 탭
@@ -1720,6 +1766,16 @@ const HINT_KO: ReadonlyArray<readonly [string, string]> = ([
   [ko('D0ED'), 'tab'], // 탭
   [ko('AD6C BD84 C120'), 'divider'], // 구분선
   [ko('BC84 D2BC'), 'button'], // 버튼
+  [ko('CCB4 D06C BC15 C2A4'), 'checkbox'], // 체크박스
+  [ko('B77C B514 C624'), 'radio'], // 라디오
+  [ko('B77C B514 C624 BC84 D2BC'), 'radio'], // 라디오버튼
+  [ko('D1A0 AE00'), 'toggle'], // 토글
+  [ko('AC80 C0C9 CC3D'), 'search-bar'], // 검색창
+  [ko('AC80 C0C9 BC14'), 'search-bar'], // 검색바
+  [ko('C140 B809 D2B8'), 'select'], // 셀렉트
+  [ko('C140 B809 D2B8 BC15 C2A4'), 'select'], // 셀렉트박스
+  [ko('B77C BCA8'), 'label'], // 라벨
+  [ko('B808 C774 BE14'), 'label'], // 레이블
 ] as Array<readonly [string, string]>).sort((a, b) => b[0].length - a[0].length);
 const NAV_EN = new Set(Object.keys(HINT_EN).filter((k) => HINT_EN[k] === 'nav'));
 const NAV_KO = HINT_KO.filter(([, r]) => r === 'nav').map(([w]) => w);
@@ -1743,6 +1799,8 @@ export function nameHintRole(name: string): string | null {
     while (w.length && /^[\d_]+$/.test(w[w.length - 1])) w.pop();
     const last = w[w.length - 1];
     if (last) {
+      const before = w[w.length - 2];
+      for (const [head, tails, role] of HINT_PAIRS) if (before === head && tails.includes(last)) return role; // LR-D29 짝 먼저
       if (HINT_EN[last]) return HINT_EN[last];
       // 2. 꼬리 규칙은 nav · tab 낱말 뒤에만.
       const prev = w[w.length - 2];
@@ -1780,6 +1838,363 @@ function hintRole(node: SceneNode, rootPrefix: string | null): string | null {
   const stored = readPluginKey(node, ROLE_KEY);
   if (stored && stored !== h && namedByPlugin(node.name, stored, rootPrefix)) return null;
   return h;
+}
+
+/* ---------- 폼 컨트롤(ia-v4 §4.4 "폼 컨트롤" LR-D22–LR-D29 · B.84) — Layer Renamer에서만 ---------- */
+/** 폼 역할 열두 가지 — 컨트롤 여덟 + 안쪽 부품 넷(LR-D22). */
+const FORM_ROLES: ReadonlySet<string> = new Set([
+  'checkbox', 'radio', 'toggle', 'search-bar', 'select', 'textarea', 'slider', 'label', 'box', 'track', 'thumb', 'range',
+]);
+/** 구조 폼 컨트롤(LR-D23 1–7 · Track) — 안쪽 부품 규칙(LR-D24)이 부모로 읽는다. 판정마다 넣고 지운다. */
+const STRUCT_FORM = new WeakSet<SceneNode>();
+const KO_CHECK = ko('CCB4 D06C'); // 체크
+const KO_SEARCH = ko('AC80 C0C9'); // 검색
+const KO_LOUPE = ko('B3CB BCF4 AE30'); // 돋보기
+const KO_EXPAND = ko('D3BC CE68'); // 펼침
+
+const visKids = (n: SceneNode): SceneNode[] => ('children' in n ? n.children.filter(isVisible) : []);
+const nameWords = (n: SceneNode): string[] => kebab(n.name).split('-').filter(Boolean);
+const minSide = (d: { w: number; h: number }): number => Math.min(d.w, d.h);
+const formPaint = (n: SceneNode): boolean => !hasImageFill(n) && (hasVisibleStroke(n) || hasColorFill(n));
+const isShort = (t: SceneNode): boolean => t.type === 'TEXT' && shortOneLine(t as unknown as Parameters<typeof shortOneLine>[0]);
+const roundEnough = (n: SceneNode, d: { w: number; h: number }): boolean =>
+  n.type === 'ELLIPSE' || ((n.type === 'FRAME' || n.type === 'RECTANGLE') && cornerRadiusOf(n) >= minSide(d) / 2 - 1);
+
+/** 보이는 벡터(LINE 포함)가 정확히 하나면 그 벡터 — 아이콘 프레임 안 ✓ · ⌄ 크기 판정용. */
+function soleVector(n: SceneNode): SceneNode | null {
+  const found: SceneNode[] = [];
+  const walk = (x: SceneNode): void => {
+    for (const c of visKids(x)) {
+      if (VECTOR_TYPES.has(c.type)) found.push(c);
+      else walk(c);
+    }
+  };
+  walk(n);
+  return found.length === 1 ? found[0] : null;
+}
+
+/** 칸 크기 — 12–28 · 거의 정사각형. */
+function cellSize(n: SceneNode): { w: number; h: number } | null {
+  const d = dims(n);
+  return d && d.w >= 12 && d.w <= 28 && d.h >= 12 && d.h <= 28 && Math.abs(d.w - d.h) <= 1 ? d : null;
+}
+
+/** 체크 표시 — 이름(check · tick …) 또는 ✓ · − 모양 벡터 하나(아이콘 프레임이면 그 안 벡터 하나). */
+function isCheckMark(k: SceneNode, box: { w: number; h: number }): boolean {
+  const d = dims(k);
+  const markType = VECTOR_TYPES.has(k.type) || isLrIconFrame(k) || (k.type === 'INSTANCE' && !!d && d.w <= 28 && d.h <= 28);
+  if (!markType) return false;
+  if (nameWords(k).some((w) => ['check', 'checkmark', 'tick', 'minus', 'done'].includes(w)) || k.name.includes(KO_CHECK)) return true;
+  const v = VECTOR_TYPES.has(k.type) ? k : isLrIconFrame(k) ? soleVector(k) : null;
+  const vd = v ? dims(v) : null;
+  return !!vd && vd.w >= vd.h * 1.15 && vd.h <= box.h * 0.6 && vd.w <= box.w * 0.85;
+}
+
+/** 점(라디오 칸 안) — 둥근 색 채움, 지름 ≤ 바깥 × 0.7, 가운데 맞춤(같은 좌표계의 바깥 상자 box). */
+function isRadioDot(k: SceneNode, box: { x: number; y: number; w: number; h: number }): boolean {
+  const d = dims(k);
+  if (!d || !roundEnough(k, d) || !hasColorFill(k)) return false;
+  if (Math.max(d.w, d.h) > box.w * 0.7) return false;
+  return Math.abs(xOf(k) + d.w / 2 - (box.x + box.w / 2)) <= 2 && Math.abs(yOf(k) + d.h / 2 - (box.y + box.h / 2)) <= 2;
+}
+
+/** 상자 모양 · 원 모양(자식 조건 포함) — 'box' · 'circle' 또는 null. */
+function cellShape(n: SceneNode): 'box' | 'circle' | null {
+  if (n.type !== 'FRAME' && n.type !== 'RECTANGLE' && n.type !== 'ELLIPSE') return null;
+  const d = cellSize(n);
+  if (!d || !formPaint(n)) return null;
+  const kids = visKids(n);
+  if (kids.length > 1) return null;
+  if (roundEnough(n, d)) {
+    return kids.every((k) => isRadioDot(k, { x: 0, y: 0, w: d.w, h: d.h })) ? 'circle' : null;
+  }
+  if (n.type === 'ELLIPSE' || cornerRadiusOf(n) >= minSide(d) * 0.35) return null;
+  return kids.every((k) => isCheckMark(k, d)) ? 'box' : null;
+}
+
+/** 칸 — 빈 칸 · 켜진 칸. 체크 칸 'checkbox' · 라디오 칸 'radio'. on = 켜진 칸. */
+function cellKind(n: SceneNode): { kind: 'checkbox' | 'radio'; on: boolean } | null {
+  const shape = cellShape(n);
+  if (shape) {
+    const kind = shape === 'box' ? 'checkbox' : 'radio';
+    if (visKids(n).length === 1) return { kind, on: true };
+    return hasVisibleStroke(n) ? { kind, on: false } : null; // 빈 칸은 선이 있어야(범례 견본 · 상태 점 아님)
+  }
+  if (n.type !== 'GROUP') return null;
+  const gd = dims(n);
+  const kids = visKids(n);
+  if (!gd || kids.length !== 2) return null;
+  for (const s of kids) {
+    const sd = dims(s);
+    if (!sd || 'children' in s && visKids(s).length || Math.abs(sd.w - gd.w) > 1 || Math.abs(sd.h - gd.h) > 1) continue;
+    const sh = cellShape(s);
+    if (!sh) continue;
+    const other = kids[0] === s ? kids[1] : kids[0];
+    if (sh === 'box' && isCheckMark(other, sd)) return { kind: 'checkbox', on: true };
+    if (sh === 'circle' && isRadioDot(other, { x: xOf(s), y: yOf(s), w: sd.w, h: sd.h })) return { kind: 'radio', on: true };
+  }
+  return null;
+}
+
+function isPill(n: SceneNode): boolean {
+  if (n.type !== 'FRAME' && n.type !== 'RECTANGLE') return false;
+  const d = dims(n);
+  if (!d || d.h < 12 || d.h > 40 || d.w / d.h < 1.5 || d.w / d.h > 2.6) return false;
+  return cornerRadiusOf(n) >= d.h / 2 - 1 && formPaint(n);
+}
+
+function isThumb(n: SceneNode): boolean {
+  const d = dims(n);
+  return !!d && Math.abs(d.w - d.h) <= 1 && roundEnough(n, d) && hasColorFill(n) && !hasImageFill(n);
+}
+
+/** 알약 위 손잡이 — 지름 0.5–1 × 높이, 세로 가운데 · 한쪽 끝(같은 좌표계의 알약 상자 p). */
+function thumbOnPill(t: SceneNode, p: { x: number; y: number; w: number; h: number }): boolean {
+  const d = dims(t);
+  if (!d || !isThumb(t)) return false;
+  const dia = d.w;
+  if (dia < p.h * 0.5 || dia > p.h) return false;
+  if (Math.abs(yOf(t) + d.h / 2 - (p.y + p.h / 2)) > 2) return false;
+  const gap = (p.h - dia) / 2 + 2;
+  return xOf(t) - p.x <= gap || p.x + p.w - (xOf(t) + dia) <= gap;
+}
+
+/** Toggle 모양(LR-D23 5) — ⓐ 알약 FRAME + 손잡이 ⓑ GROUP [알약 + 손잡이]. */
+function isToggleShape(n: SceneNode): boolean {
+  const kids = visKids(n);
+  if (n.type === 'FRAME' && isPill(n)) {
+    const d = dims(n) as { w: number; h: number };
+    return kids.length === 1 && thumbOnPill(kids[0], { x: 0, y: 0, w: d.w, h: d.h });
+  }
+  if (n.type !== 'GROUP' || kids.length !== 2) return false;
+  const gd = dims(n);
+  if (!gd) return false;
+  for (const p of kids) {
+    const pd = dims(p);
+    if (!pd || !isPill(p) || Math.abs(pd.w - gd.w) > 1 || Math.abs(pd.h - gd.h) > 1) continue;
+    const t = kids[0] === p ? kids[1] : kids[0];
+    if (thumbOnPill(t, { x: xOf(p), y: yOf(p), w: pd.w, h: pd.h })) return true;
+  }
+  return false;
+}
+
+/** 막대(LR-D23) — 얇고 긴 띠, 또는 막대 하나만 든 FRAME 트랙. */
+function isFormBar(n: SceneNode): boolean {
+  const d = dims(n);
+  if (!d || Math.min(d.w, d.h) > 8 || d.w < 48 || d.w < d.h * 6) return false;
+  if (n.type === 'FRAME' && n.children.length) {
+    const kids = visKids(n);
+    return n.children.length === 1 && kids.length === 1 && isFormBar(kids[0]);
+  }
+  if (n.type !== 'RECTANGLE' && n.type !== 'FRAME' && n.type !== 'LINE') return false;
+  return hasColorFill(n) || hasVisibleStroke(n);
+}
+
+/** Slider(LR-D23 4) — 막대 1–2 + 그 위 손잡이 1–2. */
+function isSliderShape(n: SceneNode): boolean {
+  if (n.type !== 'FRAME' && n.type !== 'GROUP') return false;
+  const kids = visKids(n);
+  const bars = kids.filter(isFormBar);
+  const thumbs = kids.filter((k) => !bars.includes(k) && isThumb(k));
+  if (bars.length < 1 || bars.length > 2 || thumbs.length < 1 || thumbs.length > 2 || bars.length + thumbs.length !== kids.length) return false;
+  const long = [...bars].sort((a, b) => (dims(b)?.w ?? 0) - (dims(a)?.w ?? 0))[0];
+  const ld = dims(long) as { w: number; h: number };
+  const lx = xOf(long), cy = yOf(long) + ld.h / 2;
+  for (const t of thumbs) {
+    const td = dims(t) as { w: number; h: number };
+    if (td.w < 12 || td.w > 32 || td.w <= ld.h * 1.5) return false;
+    if (Math.abs(yOf(t) + td.h / 2 - cy) > 3) return false;
+    const cx = xOf(t) + td.w / 2;
+    if (cx < lx || cx > lx + ld.w) return false;
+  }
+  if (bars.length === 2) {
+    const s = bars[0] === long ? bars[1] : bars[0];
+    const sd = dims(s) as { w: number; h: number };
+    if (xOf(s) < lx || xOf(s) + sd.w > lx + ld.w) return false;
+  }
+  return true;
+}
+
+/** 입력 상자 모양 — 'short' SearchBar · Select(24–72) · 'tall' Textarea(80–320). */
+function isInputShape(n: SceneNode, kind: 'short' | 'tall'): boolean {
+  if (n.type !== 'FRAME' || !formPaint(n)) return false;
+  const d = dims(n);
+  if (!d) return false;
+  return kind === 'short' ? d.h >= 24 && d.h <= 72 && d.w >= d.h * 3 : d.h >= 80 && d.h <= 320 && d.w >= 120;
+}
+
+/** Textarea 상자 — 비었거나 위쪽 글자 1 + 선택으로 오른쪽 아래 크기 조절 손잡이. grip = 손잡이 있음. */
+function textareaBox(n: SceneNode): { grip: boolean } | null {
+  if (!isInputShape(n, 'tall')) return null;
+  const d = dims(n) as { w: number; h: number };
+  const kids = visKids(n);
+  if (!kids.length) return { grip: false };
+  const texts = kids.filter((k) => k.type === 'TEXT');
+  const rest = kids.filter((k) => k.type !== 'TEXT');
+  if (texts.length !== 1 || rest.length > 1 || yOf(texts[0]) >= d.h * 0.4) return null;
+  if (!rest.length) return { grip: false };
+  const g = rest[0], gd = dims(g);
+  if (!gd || gd.w > 16 || gd.h > 16 || !isLrIconish(g)) return null;
+  return xOf(g) + gd.w >= d.w - 12 && yOf(g) + gd.h >= d.h - 12 ? { grip: true } : null;
+}
+
+/** 라벨 글자 — 짧은 한 줄 글자, 또는 글자 하나(짧은 한 줄)만 담은 FRAME · GROUP. */
+function isLabelText(k: SceneNode): boolean {
+  if (k.type === 'TEXT') return isShort(k);
+  if (k.type !== 'FRAME' && k.type !== 'GROUP') return false;
+  const kids = visKids(k);
+  return kids.length === 1 && isShort(kids[0]);
+}
+
+function isSearchBarLike(n: SceneNode, hinted: string | null): boolean {
+  if (!isInputShape(n, 'short')) return false;
+  const d = dims(n) as { w: number; h: number };
+  if (d.w < d.h * 5) return false;
+  const kids = visKids(n);
+  const texts = kids.filter((k) => k.type === 'TEXT');
+  const icons = kids.filter((k) => k.type !== 'TEXT');
+  if (texts.length !== 1 || !isShort(texts[0]) || icons.length < 1 || icons.length > 2 || !icons.every((k) => isLrIconish(k, 32))) return false;
+  if (xOf(texts[0]) > d.w * 0.3) return false;
+  const chars = ((texts[0] as unknown as { characters?: string }).characters ?? '');
+  if (/search/i.test(chars) || chars.includes(KO_SEARCH)) return true;
+  if (icons.some((k) => /search|magnif|loupe/i.test(k.name) || k.name.includes(KO_LOUPE) || k.name.includes(KO_SEARCH))) return true;
+  return hinted === 'search-bar';
+}
+
+/** 펼침 표시 — 아래 방향 이름 또는 ⌄ 모양(높이 ≤ 10 · 납작). */
+function isExpandIcon(k: SceneNode): boolean {
+  const w = nameWords(k);
+  if (w.includes('dropdown') || w.includes('expand') || k.name.includes(KO_EXPAND)) return true;
+  if (w.includes('down') && ['chevron', 'caret', 'arrow', 'angle'].some((x) => w.includes(x))) return true;
+  const v = VECTOR_TYPES.has(k.type) ? k : isLrIconFrame(k) ? soleVector(k) : null;
+  const vd = v ? dims(v) : null;
+  return !!vd && vd.h <= 10 && vd.h <= vd.w * 0.7;
+}
+
+function isSelectLike(n: SceneNode, hinted: string | null): boolean {
+  if (!isInputShape(n, 'short')) return false;
+  const d = dims(n) as { w: number; h: number };
+  const kids = visKids(n);
+  if (kids.length !== 2) return false;
+  const text = kids.find(isLabelText);
+  const icon = kids.find((k) => k !== text);
+  if (!text || !icon || !isLrIconish(icon, 32)) return false;
+  const id = dims(icon) as { w: number; h: number };
+  if (xOf(text) > 24 || xOf(icon) <= xOf(text) || xOf(icon) + id.w < d.w - 24) return false;
+  return isExpandIcon(icon) || hinted === 'select';
+}
+
+function isTextareaLike(n: SceneNode, hinted: string | null, parentNode: SceneNode | null): boolean {
+  const box = textareaBox(n);
+  if (!box) return false;
+  if (box.grip || hinted === 'textarea') return true;
+  if (!parentNode || layoutOf(parentNode) !== 'vertical') return false;
+  const order = sortLayerChildren(visKids(parentNode), parentNode);
+  const i = order.indexOf(n);
+  return i > 0 && isLabelText(order[i - 1]);
+}
+
+/** 묶음(LR-D23 6) — 컨트롤 하나 + 라벨 글자 하나(+ 설명 글 하나). */
+function controlPair(n: SceneNode): { kind: 'checkbox' | 'radio' | 'toggle'; control: SceneNode; label: SceneNode } | null {
+  if (n.type !== 'FRAME' && n.type !== 'GROUP') return null;
+  const d = dims(n);
+  if (!d || d.h > 64 || isToastLike(n)) return null;
+  const kids = visKids(n);
+  if (kids.length < 2 || kids.length > 3) return null;
+  const order = sortLayerChildren(kids, n);
+  for (const control of [order[0], order[order.length - 1]]) {
+    const cell = cellKind(control);
+    const kind = cell ? cell.kind : isToggleShape(control) ? 'toggle' : null;
+    if (!kind) continue;
+    const rest = order.filter((k) => k !== control);
+    const [label, desc] = rest;
+    if (!isLabelText(label) || (desc && !isTextish(desc))) continue;
+    if (!sameLine(control, label)) continue;
+    return { kind, control, label };
+  }
+  return null;
+}
+
+/** 폼 컨트롤 판정(LR-D23 1–7) — 맞으면 역할, 아니면 null. root = 맨 위(3번 ⓑ 없음). */
+function formRoleOf(
+  n: SceneNode,
+  hinted: string | null,
+  parentNode: SceneNode | null,
+  parentRole: string | null,
+): string | null {
+  if (isSearchBarLike(n, hinted)) return 'search-bar';
+  if (isSelectLike(n, hinted)) return 'select';
+  if (isTextareaLike(n, hinted, parentNode)) return 'textarea';
+  if (isSliderShape(n)) return 'slider';
+  if (isToggleShape(n)) return 'toggle';
+  const pair = controlPair(n);
+  if (pair) return pair.kind;
+  if (parentRole !== 'toast') {
+    const cell = cellKind(n);
+    if (cell?.on) return cell.kind;
+  }
+  return null;
+}
+
+/** 폼 컨트롤을 판정하고 구조 폼 컨트롤 표시를 맞춘다. */
+function markForm(n: SceneNode, hinted: string | null, parentNode: SceneNode | null, parentRole: string | null): string | null {
+  const f = formRoleOf(n, hinted, parentNode, parentRole);
+  if (f) STRUCT_FORM.add(n);
+  else STRUCT_FORM.delete(n);
+  return f;
+}
+
+/** Field 보강(LR-D26) — 세로 묶음 [짧은 한 줄 글자 + Textarea 상자(+ 글자)]. */
+function isTallFieldLike(n: SceneNode, role: string): boolean {
+  if (role !== 'stack-y' || n.type !== 'FRAME' || layoutOf(n) !== 'vertical') return false;
+  const kids = visKids(n);
+  if (kids.length < 2 || kids.length > 4) return false;
+  const boxes = kids.filter((k) => textareaBox(k));
+  return boxes.length === 1 && kids.some(isShort) && kids.every((k) => boxes.includes(k) || k.type === 'TEXT');
+}
+
+/** 안쪽 부품(LR-D24) — 부모가 구조 폼 컨트롤일 때. 부품 역할 또는 null(지금 판정). */
+function formPartRole(n: SceneNode, parentRole: string | null, parentNode: SceneNode, siblings: readonly SceneNode[]): string | null {
+  if (parentRole === 'checkbox' || parentRole === 'radio') {
+    return cellKind(n) || cellShape(n) ? 'box' : null;
+  }
+  if (parentRole === 'toggle') {
+    if (isToggleShape(n) || isPill(n)) {
+      STRUCT_FORM.add(n);
+      return 'track';
+    }
+    return isThumb(n) ? 'thumb' : null;
+  }
+  if (parentRole === 'track') {
+    if (isThumb(n)) return 'thumb';
+    return isFormBar(n) ? 'range' : null;
+  }
+  if (parentRole === 'slider') {
+    if (isFormBar(n)) {
+      const bars = siblings.filter((k) => isVisible(k) && isFormBar(k));
+      const longest = [...bars].sort((a, b) => (dims(b)?.w ?? 0) - (dims(a)?.w ?? 0))[0];
+      const track = bars.length >= 2 ? n === longest : !(hasVisibleFill(parentNode) || hasVisibleStroke(parentNode));
+      if (track && n.type === 'FRAME' && n.children.length) STRUCT_FORM.add(n);
+      return track ? 'track' : 'range';
+    }
+    return isThumb(n) ? 'thumb' : null;
+  }
+  return null;
+}
+
+/** 라벨 글자(LR-D25) — 구조 묶음의 라벨 · field의 입력 앞 첫 짧은 한 줄 글자. */
+function isFormLabel(n: SceneNode, parentRole: string | null, parentNode: SceneNode | null): boolean {
+  if (!parentNode || n.locked || !isVisible(n)) return false;
+  if ((parentRole === 'checkbox' || parentRole === 'radio' || parentRole === 'toggle') && STRUCT_FORM.has(parentNode)) {
+    return controlPair(parentNode)?.label === n;
+  }
+  if (parentRole === 'field' && n.type === 'TEXT') {
+    const order = sortLayerChildren(visKids(parentNode), parentNode);
+    const at = order.findIndex((k) => isInputBox(k) || isInputShape(k, 'short') || !!textareaBox(k));
+    if (at <= 0) return false;
+    return order.slice(0, at).find(isShort) === n;
+  }
+  return false;
 }
 
 /** 영역 자리인지 — 지금 코드가 hero · 영역 · section을 붙이는 자리면 글자 버튼 판정을 건너뛴다(A2). */
@@ -2090,6 +2505,7 @@ function isButtonGroupLike(node: SceneNode, role: string | null, ctxScope: strin
   const auto = node.type === 'FRAME' && layoutOf(node) !== null;
   if (!auto && !evenRowOrColumn(node, shown)) return false; // 보강 ① — 오토레이아웃 아닌 틀만 간격 조건
   if (!shown.every(isGroupButton)) return false;
+  if (shown.some((k) => formRoleOf(k, null, null, null))) return false; // 폼 컨트롤이 낀 줄은 묶음 아님(LR-D27)
   return shown.some(
     (k) => (isButtonLike(k) && !isChipLike(k) && !isSmallTextChip(k, 24)) || isButtonInstance(k) || isBgButtonLike(k) || isIconButtonShape(k),
   );
