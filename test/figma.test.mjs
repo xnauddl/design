@@ -12887,3 +12887,124 @@ test('B.89 — 숨긴 글자 · 인스턴스 · 잠긴 레이어는 원래 사�
   const lg2 = await renameSelectionCore([r2], { apply: false, maxDepth: 8, strategy: 'legacy' });
   assert.equal(lg2.changes.length, 0);
 });
+
+/* ---------- 열 중심 표 Column · HeaderCell · Cell (IA v4 §4.4 "열 중심 표" LR-D61 · B.90) ---------- */
+/** 열 — 머리 칸(FRAME · 짧은 글자 하나) + 몸 칸 n개(줄 간격 60 · 높이 44). dy는 열 안 몸 칸 어긋남. */
+const ctCol = (id, x, { head = true, n = 4, y = 70, dy = 0, card = false } = {}) => ['FRAME', id, 'Frame', x, y, 150, 300, card ? { r: 12, s: 1, f: 'S', e: 1 } : {}, [
+  ...(head ? [['FRAME', `${id}h`, 'Frame', 0, 0, 150, 18, { l: 'H' }, [fcT(`${id}ht`, 'NAME', 0, 0, 100, 18)]]] : []),
+  ...Array.from({ length: n }, (_, k) => ['FRAME', `${id}b${k}`, 'Frame', 0, 40 + k * 60 + (k === 1 ? dy : 0), 150, 44, { l: 'V' }, [fcT(`${id}b${k}a`, 'Value', 0, 0, 100, 20), fcT(`${id}b${k}b`, 'Note', 0, 24, 100, 20)]]),
+]];
+/** 동작 열 — 머리 칸 없이 버튼 n개(몸 칸과 세로 가운데 맞춤). */
+const ctBtnCol = (id, x, n = 4) => ['FRAME', id, 'Frame', x, 70, 92, 300, {}, Array.from({ length: n }, (_, k) =>
+  ['FRAME', `${id}b${k}`, 'Frame', 0, 45 + k * 60, 92, 34, { l: 'H', r: 6, f: 'S' }, [fcT(`${id}b${k}t`, 'View', 20, 7, 52, 20)]])];
+const ctBg = (id = 'bg', w = 1000) => ['RECTANGLE', id, 'Rectangle', 0, 60, w, 40, { f: 'S' }];
+const ctHead = ['FRAME', 'hd', 'Frame', 0, 0, 400, 40, {}, [fcT('hdt', 'Top sellers', 0, 0, 200, 20), fcT('hds', 'Updated today', 0, 20, 200, 20)]];
+/** 위젯 — 머리([제목 · 부제] — 열 후보 모양) · 머리 배경 · 열 다섯 · 동작 열. */
+const ctWidget = (kids) => ['FRAME', 'w', 'Frame 40', 40, 40, 1000, 380, { r: 12, s: 1, f: 'S' }, kids ?? [
+  ctHead, ctBg(), ...[0, 1, 2, 3, 4].map((i) => ctCol(`c${i}`, i * 170)), ctBtnCol('c5', 870)]];
+const ctRun = async (spec, strategy) => {
+  const root = dtScreen([spec]);
+  const r = strategy ? await renameSelectionCore([root], { apply: false, maxDepth: 8, strategy }) : await renameSelectionCore([root], { apply: false, maxDepth: 8 });
+  return { root, after: new Map(r.changes.map((c) => [c.id, c.after])), role: (id) => r.nodes.find((n) => n.id === id)?.role, nodes: r.nodes };
+};
+
+test('B.90 — 열 중심 표: Column N › HeaderCell · Cell N · 머리 배경 Background · 동작 열 버튼 그대로 · 부모는 그대로(LR-D61 · CT-D1–CT-D4)', async () => {
+  installFigma();
+  const { root, after, role, nodes } = await ctRun(ctWidget());
+  assert.notEqual(role('w'), 'table'); // 머리(hd)가 함께 있어 부모는 지금 판정 그대로(CT-D2)
+  assert.notEqual(after.get('w'), 'Table');
+  assert.equal(after.get('bg'), 'Background'); // CT-D3
+  assert.deepEqual(['c0', 'c1', 'c2', 'c3', 'c4', 'c5'].map((id) => after.get(id)), ['Column 1', 'Column 2', 'Column 3', 'Column 4', 'Column 5', 'Column 6']);
+  assert.equal(role('c0'), 'table-column');
+  assert.equal(after.get('c0h'), 'HeaderCell');
+  assert.equal(role('c0h'), 'header-cell');
+  assert.deepEqual([0, 1, 2, 3].map((k) => after.get(`c2b${k}`)), ['Cell 1', 'Cell 2', 'Cell 3', 'Cell 4']);
+  assert.deepEqual([0, 1, 2, 3].map((k) => after.get(`c5b${k}`) ?? 'Button'), ['Button', 'Button', 'Button', 'Button']); // CT-D4 열이지만 버튼 칸은 그대로
+  assert.equal(after.get('c5'), 'Column 6');
+  assert.notEqual(role('hd'), 'table-column'); // 머리 글자 묶음은 격자의 열 무리에 들지 않음
+  // 멱등
+  const map = new Map(nodes.map((n) => [n.id, n.after]));
+  const ren = (n) => { if (map.get(n.id)) n.name = map.get(n.id); (n.children ?? []).forEach(ren); };
+  ren(root);
+  const again = await renameSelectionCore([root], { apply: false, maxDepth: 8 });
+  assert.deepEqual(again.changes.filter((c) => /^(w|bg|c\d)/.test(c.id)).map((c) => c.id), []);
+});
+
+test('B.90 — 자식이 열뿐이면 Table · GROUP 부모 좌표 · 숨긴 칸 · 지킨 이름 Title · 맨 위로 골라도 같음(LR-D61 · CT-D2 · LR-D7 · LR-D60)', async () => {
+  installFigma();
+  // 열 · 머리 배경뿐 → Table
+  const only = await ctRun(['FRAME', 'w', 'Frame 41', 40, 40, 1000, 380, {}, [ctBg(), ctCol('c0', 0), ctCol('c1', 170), ctCol('c2', 340)]]);
+  assert.equal(only.after.get('w'), 'Table');
+  assert.equal(only.role('w'), 'table');
+  assert.equal(only.after.get('c1'), 'Column 2');
+  assert.equal(only.after.get('c1b0'), 'Cell 1');
+  // GROUP 부모 — 직속 자식 좌표는 GROUP의 부모 기준(P x · y를 뺌)
+  const off = (s) => { const [t, id, nm, x, y, ...r] = s; return [t, id, nm, x + 500, y + 300, ...r]; };
+  const grp = await ctRun(['GROUP', 'g', 'Group 5', 500, 300, 1000, 380, [ctBg('gbg'), ctCol('g0', 0), ctCol('g1', 170), ctCol('g2', 340)].map(off)]);
+  assert.equal(grp.after.get('g'), 'Table');
+  assert.equal(grp.after.get('gbg'), 'Background');
+  assert.equal(grp.after.get('g2h'), 'HeaderCell');
+  // 숨긴 몸 칸 · 이름이 구조 낱말인 머리 칸(Title — 보이는 이름은 지킴, 판정은 header-cell · 맥락 Table)
+  const w = fcDec(['FRAME', 'w', 'Frame 42', 40, 40, 1000, 380, {}, [ctBg(), ctCol('c0', 0, { n: 5 }), ctCol('c1', 170, { n: 5 })]]);
+  for (const c of w.children.slice(1)) { c.children[0].name = 'Title'; c.children[5].visible = false; c.children[5].width = 0; c.children[5].height = 0; }
+  const hroot = dtScreen([]); hroot.children = [w];
+  const h = await renameSelectionCore([hroot], { apply: false, maxDepth: 8 });
+  const ha = new Map(h.changes.map((c) => [c.id, c.after]));
+  assert.equal(ha.get('w'), 'Table');
+  assert.equal(ha.has('c0h'), false); // 이름 Title 그대로(LR-D7)
+  assert.equal(h.nodes.find((n) => n.id === 'c0h').role, 'header-cell');
+  assert.deepEqual([0, 1, 2, 3].map((k) => ha.get(`c1b${k}`)), ['Cell 1', 'Cell 2', 'Cell 3', 'Cell 4']);
+  assert.equal(ha.has('c1b4'), false); // 숨긴 칸은 그대로(LR-D60)
+  // 맨 위로 위젯 하나만 골라도 열 · 머리 칸은 같다(①′)
+  const solo = fcDec(ctWidget());
+  const s = await renameSelectionCore([solo], { apply: false, maxDepth: 8 });
+  const sa = new Map(s.changes.map((c) => [c.id, c.after]));
+  assert.equal(sa.get('c3'), 'Column 4');
+  assert.equal(sa.get('c3h'), 'HeaderCell');
+  assert.equal(sa.get('bg'), 'Background');
+});
+
+test('B.90 — 열 머리 신호 ⓑ 굵기 · ⓒ 힌트, 신호 없으면 그대로 · legacy 그대로(LR-D61)', async () => {
+  installFigma();
+  const cols = () => [ctCol('c0', 0), ctCol('c1', 170), ctCol('c2', 340)];
+  const setW = (n, w) => { if (n.type === 'TEXT') n.fontWeight = w; (n.children ?? []).forEach((k) => setW(k, w)); };
+  const bold = (bodyW) => {
+    const p = fcDec(['FRAME', 'w', 'Frame 43', 40, 40, 600, 380, {}, cols()]);
+    setW(p, bodyW);
+    for (const c of p.children) setW(c.children[0], 700);
+    const r = dtScreen([]); r.children = [p];
+    return renameSelectionCore([r], { apply: false, maxDepth: 8 });
+  };
+  const b = await bold(400);
+  assert.equal(b.changes.find((c) => c.id === 'w')?.after, 'Table');
+  const bb = await bold(700); // 몸 칸도 굵음 → 신호 없음
+  assert.notEqual(bb.changes.find((c) => c.id === 'w')?.after, 'Table');
+  assert.equal(bb.changes.some((c) => c.after?.startsWith('Column')), false);
+  const hint = await ctRun(['FRAME', 'w', 'Stats table', 40, 40, 600, 380, {}, cols()]);
+  assert.equal(hint.after.get('w'), 'Table');
+  assert.equal(hint.after.get('c0'), 'Column 1');
+  const none = await ctRun(['FRAME', 'w', 'Frame 44', 40, 40, 600, 380, {}, cols()]);
+  assert.notEqual(none.role('w'), 'table');
+  assert.notEqual(none.role('c0'), 'table-column');
+  const lg = await ctRun(ctWidget(), 'legacy');
+  assert.equal([...lg.after.values()].some((v) => /^(Column|HeaderCell)/.test(v)), false);
+});
+
+test('B.90 — 열 중심 표 오판 막기: 카드 열 · 폼 두 단 · 줄 어긋남 · 몸 칸 수 차이 · 머리 칸 위치 · 열 하나(LR-D61)', async () => {
+  installFigma();
+  const not = async (kids, id = 'w') => {
+    const r = await ctRun(['FRAME', id, 'Frame 45', 40, 40, 1000, 380, {}, kids]);
+    assert.notEqual(r.role(id), 'table', JSON.stringify(kids.map((k) => k[1])));
+    assert.equal([...r.after.values()].some((v) => /^(Column|HeaderCell)/.test(v)), false);
+  };
+  await not([ctBg(), ctCol('c0', 0, { card: true }), ctCol('c1', 170, { card: true }), ctCol('c2', 340, { card: true })]); // 카드 열
+  // 폼 두 단 — [라벨 · 입력] 셋씩, 머리 배경 · 굵기 · 힌트 없음
+  const formCol = (id, x) => ['FRAME', id, 'Frame', x, 0, 300, 300, { l: 'V' }, [0, 1, 2].flatMap((k) => [fcT(`${id}l${k}`, 'Email', 0, k * 80, 100, 20), ['FRAME', `${id}i${k}`, 'Frame', 0, k * 80 + 28, 300, 40, { r: 6, s: 1 }, [fcT(`${id}p${k}`, 'name@example.com', 12, 10, 200, 20)]]])];
+  await not([formCol('f0', 0), formCol('f1', 340)]);
+  await not([ctBg(), ctCol('c0', 0), ctCol('c1', 170, { dy: 12 }), ctCol('c2', 340)]); // 줄 어긋남(8 넘게)
+  await not([ctBg(), ctCol('c0', 0, { n: 4 }), ctCol('c1', 170, { n: 6 }), ctCol('c2', 340)]); // 몸 칸 수 2 이상 차이
+  await not([ctBg(), ctCol('c0', 0), ctCol('c1', 170, { y: 76 }), ctCol('c2', 340)]); // 머리 칸 위 끝 6 차이(몸 칸은 6 — 8 이내)
+  const one = fcDec(ctCol('c0', 0)); // 열 하나만 고름
+  const o = await renameSelectionCore([one], { apply: false, maxDepth: 8 });
+  assert.equal(o.changes.some((c) => /^(Column|HeaderCell)/.test(c.after)), false);
+});
