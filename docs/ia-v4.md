@@ -5199,5 +5199,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기 1차(2026-12-07): GROUP `Sidebar` 안 `Menu` → `List` · 로고 · 사용자 줄 → `Group`. 명세 "실기 1차 보강" LR-D45(이름 `Sidebar` 맥락) · LR-D46(자유 배치 aside) · LR-D47(사이드바에서 Nav가 Menu 힌트보다 먼저) · LR-D48(배경은 자리 비교에서 뺌 — 진단 중 찾음)
 - [x] 실기 1차 보강 코드(`isFreeAside` · `inSidebarCtx` · `markNav` Menu 뒤로 · `atEdge` 배경 제외 · 맥락 `Sidebar`) · GROUP Sidebar 테스트 2개 · tsc · npm test 840 · verify:i18n · verify-bind-flow 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
 - [x] 실기 2차(2026-12-07): GROUP `Menu › Item N › Item Parent`에서 `Menu` 그대로 · `Item Parent` → `Group`. 명세 LR-D49(메뉴 항목 감싸개 2겹)
-- [ ] 실기 2차 보강 코드 · 중첩 항목 테스트 · 4검사
+- [x] 실기 2차 보강 코드(`isSideMenuItem` 감싸개 2겹) · 중첩 항목 테스트 · tsc · npm test 841 · verify:i18n · verify-bind-flow 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
 - [ ] 실기 확인(사용자, Figma)

@@ -3026,13 +3026,14 @@ function isSideLogo(node: SceneNode, role: string, pos: Pos): boolean {
   return texts === 1 || (d.w >= 28 && d.h >= 28); // 마크만이면 28 이상(햄버거 · 접기 아이콘 제외)
 }
 
-/** 메뉴 항목 단위 ⓑ(LR-D41 ②) — FRAME · GROUP 높이 56 이하, 짧은 한 줄 글자 1 + 아이콘 0–2 + 칸 배경 0–1 + 배지 0–1. */
-function isSideMenuItem(n: SceneNode): boolean {
+/** 메뉴 항목 단위 ⓑ(LR-D41 ②) — FRAME · GROUP 높이 56 이하, 짧은 한 줄 글자 1 + 아이콘 0–2 + 칸 배경 0–1 + 배지 0–1. 감싸개(자식 FRAME · GROUP 하나)는 2겹까지 안을 본다(LR-D49). */
+function isSideMenuItem(n: SceneNode, wraps = 2): boolean {
   if (n.type !== 'FRAME' && n.type !== 'GROUP') return false;
   const d = dims(n);
   if (!d || d.h > 56) return false;
   const bg = cellBackgroundOf(n);
   const rest = n.children.filter((k) => isVisible(k) && k !== bg);
+  if (rest.length === 1 && (rest[0].type === 'FRAME' || rest[0].type === 'GROUP') && wraps > 0) return isSideMenuItem(rest[0], wraps - 1);
   const texts = rest.filter((k) => k.type === 'TEXT');
   if (texts.length !== 1 || !shortOneLine(texts[0] as unknown as Parameters<typeof shortOneLine>[0])) return false;
   const others = rest.filter((k) => k !== texts[0]);

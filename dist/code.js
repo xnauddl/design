@@ -10062,12 +10062,13 @@
     if (texts >= 2 || !hasMark(node)) return false;
     return texts === 1 || d.w >= 28 && d.h >= 28;
   }
-  function isSideMenuItem(n) {
+  function isSideMenuItem(n, wraps2 = 2) {
     if (n.type !== "FRAME" && n.type !== "GROUP") return false;
     const d = dims2(n);
     if (!d || d.h > 56) return false;
     const bg = cellBackgroundOf(n);
     const rest = n.children.filter((k) => isVisible(k) && k !== bg);
+    if (rest.length === 1 && (rest[0].type === "FRAME" || rest[0].type === "GROUP") && wraps2 > 0) return isSideMenuItem(rest[0], wraps2 - 1);
     const texts = rest.filter((k) => k.type === "TEXT");
     if (texts.length !== 1 || !shortOneLine(texts[0])) return false;
     const others = rest.filter((k) => k !== texts[0]);

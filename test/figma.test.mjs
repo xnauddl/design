@@ -12383,3 +12383,24 @@ test('B.86 실기 1차 — 지킨 이름 Sidebar는 깊이 1이 아니어도 사
   const r = await lrAfter(nvPage()); // B.85 — 사이드바 밖 `Dropdown menu`는 그대로 Menu
   assert.equal(r.after.get('menu'), 'Menu');
 });
+
+test('B.86 실기 2차 — 감싼 메뉴 항목(Menu › Item N › Item Parent › 아이콘 + 글자)도 Nav › Item N(LR-D49)', async () => {
+  installFigma();
+  const nIt = (id, n, t, y, chev) => ['GROUP', id, `Item ${n}`, 16, y, 200, 36, [
+    ['GROUP', `${id}p`, 'Item Parent', 16, y, 200, 36, [['FRAME', `${id}i`, `Frame ${id}i`, 24, y + 10, 16, 16, {}, [fcV(`${id}iv`, 26, y + 12, 12, 12)]], fcT(`${id}t`, t, 48, y + 8, 100, 20),
+      ...(chev ? [['FRAME', `${id}c`, `Frame ${id}c`, 192, y + 10, 16, 16, {}, [fcV(`${id}cv`, 194, y + 12, 12, 12)]]] : [])]]]];
+  const root = fcDec(['FRAME', 'root', 'Frame 0', 0, 0, 1440, 900, { f: 'S' }, [
+    ['GROUP', 'side', 'Sidebar', 0, 0, 240, 900, [
+      ['RECTANGLE', 'sbg', 'Rectangle', 0, 0, 240, 900, { f: 'S' }],
+      ['GROUP', 'menu', 'Menu', 16, 80, 200, 144, [nIt('m1', 1, 'Home', 80), nIt('m2', 2, 'Docs', 116), nIt('m3', 3, 'API', 152, true), nIt('m4', 4, 'Settings', 188)]],
+    ]],
+    ['FRAME', 'main', 'Frame 2', 240, 0, 1200, 900, { l: 'V' }, [fcT('mt', 'Body', 0, 0, 200, 20)]],
+  ]]);
+  root.parent = { type: 'PAGE' };
+  const { after, nodes } = await lrAfter(root);
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(after.get('menu'), 'Nav'); // 지금 Menu(B.85 — 감싼 항목이 메뉴 항목 단위가 아니었음)
+  assert.equal(role('menu'), 'nav');
+  assert.deepEqual(['m1', 'm2', 'm3', 'm4'].map(role), ['item', 'item', 'item', 'item']); // 이름은 이미 Item N이라 바뀜 없음
+  assert.equal(after.get('m1p'), 'Group'); // 감싸개 안은 지금 판정(구조 이름)
+});
