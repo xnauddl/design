@@ -12555,3 +12555,243 @@ test('B.87 — 헤더 Nav 오판 막기: 헤더 밖 · 버튼 둘 · 트랙 · �
   // 좁은 Header(맥락 부모 폭의 50% 미만 — 카드 · 대화상자 머리) → 헤더 맥락 없음
   assert.notEqual(await roleOf(hdHide(hdPage(['GROUP', 'n', 'Group 7', 249, 0, 320, 65, items('n')], 400), ['n2h', 'n3h']), 'n'), 'nav');
 });
+
+/* ---------- 데이터 표시 역할 Table · Accordion · Carousel (IA v4 §4.4 LR-D56–LR-D59 · B.88) ---------- */
+const dtCell = (id, t, x, w = 160, h = 44) => ['FRAME', id, 'Frame', x, 0, w, h, { l: 'H' }, [fcT(`${id}t`, t, 12, 12, 100, 20)]];
+const dtRow = (id, y, ts, f, cell = dtCell) => ['FRAME', id, 'Frame', 0, y, ts.length * 160, 44, { l: 'H', ...(f ? { f: 'S' } : {}) }, ts.map((t, i) => cell(`${id}c${i}`, t, i * 160))];
+const dtTable = (name = 'Frame 10', id = 'tb', extra = {}) => ['FRAME', id, name, 40, 40, 640, 176, { l: 'V', r: 8, s: 1, ...extra }, [
+  dtRow(`${id}h`, 0, ['Name', 'Email', 'Role', 'Status'], true), dtRow(`${id}r1`, 44, ['Kim', 'k@a.io', 'Admin', 'Active']),
+  dtRow(`${id}r2`, 88, ['Lee', 'l@a.io', 'Editor', 'Invited']), dtRow(`${id}r3`, 132, ['Park', 'p@a.io', 'Viewer', 'Active'])]];
+const dtHead = (id, t, y = 0, side = 'end', extra = {}) => ['FRAME', id, 'Frame', 0, y, 600, 48, { l: 'H', ...extra }, side === 'end'
+  ? [fcT(`${id}t`, t, 16, 14, 200, 20), ['FRAME', `${id}i`, 'chevron', 568, 16, 16, 16, {}, [fcV(`${id}v`, 3, 5, 10, 6)]]]
+  : [['FRAME', `${id}i`, 'chevron', 16, 16, 16, 16, {}, [fcV(`${id}v`, 3, 5, 10, 6)]], fcT(`${id}t`, t, 48, 14, 200, 20)]];
+const dtAcc = (name = 'Frame 20', open = true, side2 = 'end') => ['FRAME', 'ac', name, 40, 300, 600, 260, { l: 'V' }, [
+  ['FRAME', 'a1', 'Frame', 0, 0, 600, open ? 148 : 48, { l: 'V', s: 1 }, open
+    ? [dtHead('a1h', 'What is it?'), ['FRAME', 'a1p', 'Frame', 0, 48, 600, 100, { l: 'V' }, [fcT('a1pt', 'Long answer text that explains the product in two lines.', 16, 0, 560, 40)]]]
+    : [dtHead('a1h', 'What is it?')]],
+  ['FRAME', 'a2', 'Frame', 0, 148, 600, 48, { l: 'V', s: 1 }, [dtHead('a2h', 'How much?', 0, side2)]],
+  ['FRAME', 'a3', 'Frame', 0, 196, 600, 48, { l: 'V', s: 1 }, [dtHead('a3h', 'Refunds?')]]]];
+const dtSlide = (id, x, w = 800, h = 400) => ['FRAME', id, 'Frame', x, 0, w, h, { r: 12 }, [['RECTANGLE', `${id}i`, 'image', 0, 0, w, h, { f: 'I' }], fcT(`${id}t`, 'Slide title', 32, h - 60, 300, 28)]];
+const dtDot = (id, x, y = 420) => ['ELLIPSE', id, 'Ellipse', x, y, 8, 8, { f: 'S' }];
+const dtCar = (kids, name = 'Frame 30', w = 800) => ['FRAME', 'cr', name, 40, 600, w, 428, {}, kids];
+const dtTrack = (n = 3, w = 2432) => ['FRAME', 'track', 'Frame', 0, 0, w, 400, { l: 'H' }, Array.from({ length: n }, (_, i) => dtSlide(`s${i + 1}`, i * 816))];
+const dtDots = (n = 3, pre = [], post = []) => ['FRAME', 'dots', 'Frame', 376, 420, 48 + (pre.length + post.length) * 32, 8, { l: 'H' }, [...pre, ...Array.from({ length: n }, (_, i) => dtDot(`d${i + 1}`, i * 20, 0)), ...post]];
+const dtScreen = (kids) => { const r = fcDec(['FRAME', 'root', 'Screen', 0, 0, 1440, 1200, { f: 'S' }, kids]); r.parent = { type: 'PAGE' }; return r; };
+const dtFind = (n, id) => (n.id === id ? n : (n.children ?? []).map((k) => dtFind(k, id)).find(Boolean));
+
+test('B.88 — 표는 Table › HeaderRow · Row N › Cell N, 멱등 · 이름 힌트 table도 같음(LR-D56 · DT-D5)', async () => {
+  installFigma();
+  const root = dtScreen([dtTable()]);
+  const { after, nodes } = await lrAfter(root);
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(after.get('tb'), 'Table'); // 지금 Card
+  assert.equal(role('tb'), 'table');
+  assert.deepEqual(['tbh', 'tbr1', 'tbr2', 'tbr3'].map((id) => after.get(id)), ['HeaderRow', 'Row 1', 'Row 2', 'Row 3']); // 지금 CardList
+  assert.deepEqual(['tbh', 'tbr1'].map(role), ['header-row', 'table-row']);
+  assert.deepEqual([0, 1, 2, 3].map((i) => after.get(`tbr2c${i}`)), ['Cell 1', 'Cell 2', 'Cell 3', 'Cell 4']); // 지금 Item N
+  assert.equal(role('tbhc0'), 'cell');
+  assert.deepEqual(nodes.filter((n) => n.parentId === 'tb').map((n) => n.id), ['tbr3', 'tbr2', 'tbr1', 'tbh']); // 패널 순서(LR-D53)
+  // 멱등
+  const map = new Map(nodes.map((n) => [n.id, n.after]));
+  const ren = (n) => { if (map.get(n.id)) n.name = map.get(n.id); (n.children ?? []).forEach(ren); };
+  ren(root);
+  const again = await lrAfter(root);
+  assert.deepEqual([...again.after.keys()].filter((id) => id.startsWith('tb')), []);
+  // 이름 힌트 table — 판정 ①에서 반영하지 않아도 격자 + 머리 줄이라 Table
+  const named = await lrAfter(dtScreen([dtTable('Users table')]));
+  assert.equal(named.after.get('tb'), 'Table');
+  assert.equal(named.after.get('tbh'), 'HeaderRow');
+  // 맨 위로 표 하나만 골라도 Table(①′)
+  const solo = fcDec(dtTable());
+  const one = await lrAfter(solo);
+  assert.equal(one.after.get('tb'), 'Table');
+  assert.equal(one.after.get('tbr1'), 'Row 1');
+});
+
+test('B.88 — Table 판정: 힌트 + 느슨한 격자 · 굵은 머리 줄 · 줄 배경 · 칸이 덮지 않는 역할 · 칸 안 Thumbnail(LR-D56 · DT-D6 · DT-D8)', async () => {
+  installFigma();
+  // ⓐ 힌트 table + 2줄(머리 줄 없음)은 Table, 힌트가 없으면 아님
+  const two = (name) => ['FRAME', 'tw', name, 40, 40, 320, 88, { l: 'V' }, [dtRow('twa', 0, ['Plan', 'Pro']), dtRow('twb', 44, ['Price', '$9'])]];
+  assert.equal((await lrAfter(dtScreen([two('Data table')]))).after.get('tw'), 'Table');
+  assert.equal((await lrAfter(dtScreen([two('Data table')]))).after.get('twa'), 'Row 1');
+  assert.notEqual((await lrAfter(dtScreen([two('Frame 11')]))).after.get('tw'), 'Table');
+  // ⓑ 굵은 머리 줄(채움 없음)
+  const bold = fcDec(['FRAME', 'bt', 'Frame 12', 40, 40, 480, 132, { l: 'V' }, [dtRow('bth', 0, ['A', 'B', 'C']), dtRow('btr1', 44, ['1', '2', '3']), dtRow('btr2', 88, ['4', '5', '6'])]]);
+  const setW = (n, w) => { if (n.type === 'TEXT') n.fontWeight = w; (n.children ?? []).forEach((k) => setW(k, w)); };
+  setW(bold, 400); setW(bold.children[0], 700);
+  const br = dtScreen([]); br.children = [bold];
+  const b = await lrAfter(br);
+  assert.equal(b.after.get('bt'), 'Table');
+  assert.equal(b.after.get('bth'), 'HeaderRow');
+  // 줄 배경 사각형은 칸이 아니라 Background, 버튼 모양 칸은 Button 그대로, 사진 칸 안 작은 사진은 Thumbnail
+  const btnCell = (id, t, x) => ['FRAME', id, 'Frame', x, 6, 120, 32, { l: 'H', r: 6, f: 'S' }, [fcT(`${id}t`, t, 12, 6, 80, 20)]];
+  const picCell = (id, t, x) => ['FRAME', id, 'Frame', x, 0, 160, 44, { l: 'H' }, [['RECTANGLE', `${id}i`, 'img', 8, 6, 32, 32, { f: 'I' }], fcT(`${id}t`, t, 48, 12, 100, 20)]];
+  const mixRow = (id, y, f) => ['FRAME', id, 'Frame', 0, y, 480, 44, {}, [['RECTANGLE', `${id}bg`, 'Rectangle', 0, 0, 480, 44, { f: f ? 'S' : '' }], picCell(`${id}p`, 'Kim', 0), dtCell(`${id}m`, 'k@a.io', 160), btnCell(`${id}b`, 'Edit', 320)]];
+  const mt = fcDec(['FRAME', 'mt', 'Members table', 40, 40, 480, 132, {}, [['FRAME', 'mth', 'Frame', 0, 0, 480, 44, { f: 'S' }, [dtCell('mthc0', 'Name', 0), dtCell('mthc1', 'Email', 160), dtCell('mthc2', 'Action', 320)]], mixRow('mr1', 44, true), mixRow('mr2', 88, true)]]);
+  for (const r of mt.children.slice(1)) r.children[0].fills = [{ type: 'SOLID', visible: true, color: { r: 1, g: 1, b: 1 } }];
+  const mroot = dtScreen([]); mroot.children = [mt];
+  const m = await lrAfter(mroot);
+  assert.equal(m.after.get('mt'), 'Table');
+  assert.equal(m.after.get('mth'), 'Row 1'); // 줄마다 줄 배경이 있어 ⓐ 머리 줄 아님(아래 줄 절반 이상이 채움 없음이어야 함)
+  assert.equal(m.after.get('mr1'), 'Row 2');
+  assert.equal(m.after.get('mr1bg'), 'Background');
+  assert.equal(m.after.get('mr1p'), 'Cell 1');
+  assert.equal(m.after.get('mr1m'), 'Cell 2');
+  assert.equal(m.after.get('mr1b'), 'Button'); // 칸이 덮지 않는 역할(N9)
+  assert.equal(m.after.get('mr1pi'), 'Thumbnail'); // 칸 맥락도 썸네일(LR만)
+});
+
+test('B.88 — Table 오판 막기: 카드 격자 · 폼 줄 · 키-값 목록 · 줄무늬 표 · 열 어긋남(LR-D56)', async () => {
+  installFigma();
+  const not = async (spec, id) => assert.notEqual((await lrAfter(dtScreen([spec]))).nodes.find((n) => n.id === id).role, 'table');
+  // 카드 격자 — 줄 높이 200
+  const card = (id, x) => ['FRAME', id, 'Frame', x, 0, 200, 200, { r: 8, s: 1, l: 'V' }, [fcT(`${id}a`, 'Title', 8, 8), fcT(`${id}b`, 'Body', 8, 40)]];
+  const cardRow = (id, y) => ['FRAME', id, 'Frame', 0, y, 640, 200, { l: 'H' }, [card(`${id}1`, 0), card(`${id}2`, 216), card(`${id}3`, 432)]];
+  await not(['FRAME', 'cg', 'Frame 1', 0, 0, 640, 640, { l: 'V' }, [cardRow('cg1', 0), cardRow('cg2', 216), cardRow('cg3', 432)]], 'cg');
+  // 폼 줄([라벨 · 입력 상자] 셋 — 머리 줄 없음)
+  const formRow = (id, y) => ['FRAME', id, 'Frame', 0, y, 400, 40, { l: 'H' }, [fcT(`${id}l`, 'Email', 0, 10, 100, 20), ['FRAME', `${id}i`, 'Frame', 120, 0, 280, 40, { r: 6, s: 1 }, [fcT(`${id}p`, 'name@example.com', 12, 10, 200, 20)]]]];
+  await not(['FRAME', 'fm', 'Frame 2', 0, 0, 400, 140, { l: 'V' }, [formRow('fm1', 0), formRow('fm2', 50), formRow('fm3', 100)]], 'fm');
+  // 키-값 목록(머리 줄 없음)
+  await not(['FRAME', 'kv', 'Frame 3', 0, 0, 320, 220, { l: 'V' }, ['a', 'b', 'c', 'd', 'e'].map((k, i) => dtRow(`kv${k}`, i * 44, ['Key', 'Value'])) ], 'kv');
+  // 줄무늬 표(맨 위 줄 색 = 줄무늬 색)
+  await not(['FRAME', 'zb', 'Frame 4', 0, 0, 320, 220, { l: 'V' }, [0, 1, 2, 3, 4].map((i) => dtRow(`zb${i}`, i * 44, ['A', 'B'], i % 2 === 0))], 'zb');
+  // 열 어긋남(칸 수는 같지만 둘째 칸 왼쪽 끝이 다름)
+  const shift = (id, y, dx) => ['FRAME', id, 'Frame', 0, y, 400, 44, {}, [dtCell(`${id}a`, 'A', 0), dtCell(`${id}b`, 'B', 160 + dx)]];
+  await not(['FRAME', 'sh', 'Frame 5', 0, 0, 400, 132, {}, [['FRAME', 'shh', 'Frame', 0, 0, 400, 44, { f: 'S' }, [dtCell('shha', 'H1', 0), dtCell('shhb', 'H2', 160)]], shift('sh1', 44, 10), shift('sh2', 88, 0)]], 'sh');
+});
+
+test('B.88 — 아코디언은 Accordion › Item N › Trigger · Panel(LR-D57 · DT-D2)', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(dtScreen([dtAcc()]));
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(after.get('ac'), 'Accordion'); // 지금 Stack
+  assert.deepEqual(['a1', 'a2', 'a3'].map((id) => after.get(id)), ['Item 1', 'Item 2', 'Item 3']);
+  assert.deepEqual(['a1h', 'a1p', 'a2h', 'a3h'].map((id) => after.get(id)), ['Trigger', 'Panel', 'Trigger', 'Trigger']);
+  assert.deepEqual(['ac', 'a1', 'a1h', 'a1p'].map(role), ['accordion', 'item', 'trigger', 'panel']);
+  assert.equal(after.get('a1hi'), 'Icon');
+  // 둥근 채움 머리 줄 + 꺾쇠는 지금 Select(폼 역할) — 부품이 덮지 않는 역할이라 그대로(M1), 아코디언 판정은 그대로
+  const r2 = dtScreen([dtAcc()]);
+  dtFind(r2, 'a1h').cornerRadius = 8;
+  dtFind(r2, 'a1h').fills = [{ type: 'SOLID', visible: true, color: { r: 1, g: 1, b: 1 } }];
+  const sel = await lrAfter(r2);
+  assert.equal(sel.after.get('ac'), 'Accordion');
+  assert.equal(sel.after.get('a1h'), 'Select');
+  assert.equal(sel.after.get('a2h'), 'Trigger');
+  // 접힌 항목뿐이면 아님, 이름 힌트 FAQ가 있으면 Accordion(둘째 신호), 힌트만으로 정하지 않음(펼침 표시 없는 묶음은 그대로)
+  assert.notEqual((await lrAfter(dtScreen([dtAcc('Frame 20', false)]))).after.get('ac'), 'Accordion');
+  assert.equal((await lrAfter(dtScreen([dtAcc('FAQ', false)]))).after.get('ac'), 'Accordion');
+  const plain = ['FRAME', 'pl', 'FAQ', 0, 0, 400, 100, { l: 'V' }, [fcT('pl1', 'Question one', 0, 0), fcT('pl2', 'Question two', 0, 40)]];
+  const p = await lrAfter(dtScreen([plain]));
+  assert.notEqual(p.nodes.find((n) => n.id === 'pl').role, 'accordion');
+});
+
+test('B.88 — Accordion 오판 막기: 꺾쇠 설정 목록 · 사이드바 펼친 메뉴 · 꺾쇠 쪽이 다름(LR-D57)', async () => {
+  installFigma();
+  const roleOf = async (spec, id) => (await lrAfter(dtScreen([spec]))).nodes.find((n) => n.id === id).role;
+  // 꺾쇠 설정 목록 — 접힌 줄만
+  assert.notEqual(await roleOf(['FRAME', 'st', 'Frame 1', 0, 0, 600, 144, { l: 'V' }, [dtHead('st1', 'Account', 0), dtHead('st2', 'Notifications', 48), dtHead('st3', 'Privacy', 96)]], 'st'), 'accordion');
+  // 펼친 메뉴 — 머리 줄 + 짧은 하위 항목만(패널 아님)
+  const sub = ['FRAME', 'sm1', 'Frame', 0, 0, 600, 140, { l: 'V' }, [dtHead('sm1h', 'Products'), ['FRAME', 'sm1p', 'Frame', 0, 48, 600, 92, { l: 'V' }, [fcT('sm1a', 'Shoes', 32, 0), fcT('sm1b', 'Bags', 32, 30), fcT('sm1c', 'Hats', 32, 60)]]]];
+  assert.notEqual(await roleOf(['FRAME', 'sm', 'Frame 2', 0, 0, 600, 240, { l: 'V' }, [sub, ['FRAME', 'sm2', 'Frame', 0, 140, 600, 48, { l: 'V' }, [dtHead('sm2h', 'Support')]]]], 'sm'), 'accordion');
+  // 꺾쇠가 항목마다 다른 쪽
+  assert.notEqual(await roleOf(dtAcc('Frame 20', true, 'start'), 'ac'), 'accordion');
+});
+
+test('B.88 — 캐러셀은 Carousel › Slides › Slide N · Dots › Dot N(LR-D58 · DT-D3 · DT-D7)', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(dtScreen([dtCar([dtTrack(), dtDots()])]));
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(after.get('cr'), 'Carousel'); // 지금 Group
+  assert.equal(after.get('track'), 'Slides');
+  assert.equal(after.get('dots'), 'Dots'); // 지금 CardList
+  assert.deepEqual(['s1', 's2', 's3'].map((id) => after.get(id)), ['Slide 1', 'Slide 2', 'Slide 3']);
+  assert.deepEqual(['d1', 'd2', 'd3'].map((id) => after.get(id)), ['Dot 1', 'Dot 2', 'Dot 3']); // 지금 Dot(번호 없음)
+  assert.deepEqual(['cr', 's1', 'd1'].map(role), ['carousel', 'slide', 'dot']);
+  assert.equal(after.get('s1i'), 'Image');
+  // 넘침만(점 없음) · 컨트롤 줄 [◀ ● ● ● ▶] · 한쪽에 화살 둘 [● ● ● ◀ ▶]
+  assert.equal((await lrAfter(dtScreen([dtCar([dtTrack()])]))).after.get('cr'), 'Carousel');
+  const arrow = (id, x) => ['FRAME', id, 'chevron', x, -4, 16, 16, {}, [fcV(`${id}v`, 4, 3, 8, 10)]];
+  const ctl = await lrAfter(dtScreen([dtCar([dtTrack(3, 800), dtDots(3, [arrow('pv', -32)], [arrow('nx', 72)])])]));
+  assert.equal(ctl.after.get('cr'), 'Carousel');
+  assert.equal(ctl.after.get('dots'), 'Dots');
+  assert.equal(ctl.after.get('d2'), 'Dot 2');
+  assert.notEqual(ctl.after.get('pv'), 'Dot 1');
+  const side = await lrAfter(dtScreen([dtCar([dtTrack(3, 800), dtDots(3, [], [arrow('pv', 72), arrow('nx', 96)])])]));
+  assert.equal(side.after.get('cr'), 'Carousel');
+  // 작은 점 묶음(8px 점 둘 = 24×8 — 도형 아이콘)도 안을 정리
+  const tiny = ['FRAME', 'dots', 'Frame', 376, 420, 24, 8, {}, [dtDot('d1', 376), dtDot('d2', 392)]];
+  const t2 = await lrAfter(dtScreen([dtCar([dtTrack(2, 800), tiny])]));
+  assert.equal(t2.after.get('cr'), 'Carousel');
+  assert.equal(t2.after.get('dots'), 'Dots');
+  assert.deepEqual(['d1', 'd2'].map((id) => t2.after.get(id)), ['Dot 1', 'Dot 2']);
+});
+
+test('B.88 — Carousel 오판 막기: 사진 카드 줄 · 점만 · 점 수 ≠ 슬라이드 수 · 크기 다른 사진 · 제목 있는 구역(LR-D58)', async () => {
+  installFigma();
+  const roleOf = async (spec, id) => (await lrAfter(dtScreen([spec]))).nodes.find((n) => n.id === id).role;
+  // 사진 카드 셋 줄(점 · 넘침 없음)
+  assert.notEqual(await roleOf(dtCar([['FRAME', 'track', 'Frame', 0, 0, 800, 240, { l: 'H' }, [dtSlide('s1', 0, 256, 240), dtSlide('s2', 272, 256, 240), dtSlide('s3', 544, 256, 240)]]]), 'cr'), 'carousel');
+  // 점 셋만
+  const dotsOnly = await lrAfter(dtScreen([dtCar([dtDots()])]));
+  assert.notEqual(dotsOnly.nodes.find((n) => n.id === 'cr').role, 'carousel');
+  // 점 둘 ≠ 슬라이드 셋, 넘침 없음
+  assert.notEqual(await roleOf(dtCar([dtTrack(3, 800), dtDots(2)], 'Frame 30', 2432), 'cr'), 'carousel');
+  // 크기가 다른 사진 셋(갤러리) + 점 셋
+  assert.notEqual(await roleOf(dtCar([['FRAME', 'track', 'Frame', 0, 0, 800, 400, { l: 'H' }, [dtSlide('s1', 0, 300, 400), dtSlide('s2', 316, 200, 300), dtSlide('s3', 532, 260, 200)]], dtDots()]), 'cr'), 'carousel');
+  // 제목 줄 + 잘라 내는 슬라이드 묶음 — 구역은 아니고 안쪽 묶음이 Carousel
+  const sec = ['FRAME', 'sec', 'Frame 40', 0, 0, 800, 480, { l: 'V' }, [fcT('sect', 'Featured', 0, 0, 200, 28), ['FRAME', 'clip', 'Frame', 0, 48, 800, 400, {}, [dtTrack()]]]];
+  const s = await lrAfter(dtScreen([sec]));
+  assert.notEqual(s.nodes.find((n) => n.id === 'sec').role, 'carousel');
+  assert.equal(s.after.get('clip'), 'Carousel');
+  assert.equal(s.after.get('track'), 'Slides');
+});
+
+test('B.88 — legacy는 데이터 표시 판정 없음 · 이름 힌트 낱말은 공용(LR-D59)', async () => {
+  installFigma();
+  const { changes } = await renameSelectionCore([dtScreen([dtTable(), dtAcc(), dtCar([dtTrack(), dtDots()])])], { apply: false, maxDepth: 8, strategy: 'legacy' });
+  assert.ok(!changes.some((c) => /^(Table|HeaderRow|Row \d|Cell|Accordion|Trigger|Panel|Carousel|Slides?|Dots?)( \d+)?$/.test(c.after)));
+  const { nameHintRole } = await import('../dist/figma-lib.mjs');
+  assert.equal(nameHintRole('Users table'), 'table');
+  assert.equal(nameHintRole('FAQ'), 'accordion');
+  assert.equal(nameHintRole('Hero carousel'), 'carousel');
+  assert.equal(nameHintRole('Main slider'), null); // 뜻이 넓은 낱말은 뺌
+  assert.equal(nameHintRole('Card grid'), null);
+});
+
+test('B.88 — 덮지 않는 칸 · 인스턴스 칸 · HeaderRow 안 헤더 규칙 없음 · 여러 단 아코디언(LR-D56 · LR-D57)', async () => {
+  installFigma();
+  // 머리 줄 첫 칸에 작은 사진(헤더 맥락이면 Logo 후보) · 줄 첫 칸은 체크박스 · 마지막 칸은 인스턴스
+  const cb = (id, x) => ['FRAME', id, 'Frame', x, 14, 16, 16, { r: 3, f: 'S' }, [fcV(`${id}v`, 3, 4, 10, 7)]]; // 켜진 칸(LR-D23 6)
+  const inst = (id, x) => ({ type: 'INSTANCE', id, name: 'Status', x, y: 10, width: 80, height: 24, fills: [], strokes: [], effects: [], children: [fcDec(fcT(`${id}t`, 'Active', 8, 2, 60, 20))] });
+  const root = dtScreen([dtTable()]);
+  const tb = dtFind(root, 'tb');
+  const hc0 = dtFind(root, 'tbhc0');
+  hc0.children = [fcDec(['RECTANGLE', 'logo', 'img', 8, 6, 32, 32, { f: 'I' }]), ...hc0.children];
+  for (const r of tb.children.slice(1)) {
+    r.children[0] = fcDec(cb(`${r.id}cb`, 0));
+    r.children[3] = inst(`${r.id}in`, 480);
+  }
+  const { after, nodes } = await lrAfter(root);
+  assert.equal(after.get('tb'), 'Table');
+  assert.equal(after.get('tbh'), 'HeaderRow');
+  assert.notEqual(after.get('logo'), 'Logo'); // HeaderRow 맥락은 Table(헤더 아님)
+  assert.equal(nodes.find((n) => n.id === 'tbr1cb').role, 'checkbox'); // 폼 역할은 칸이 덮지 않음
+  assert.notEqual(after.get('tbr1cb'), 'Cell 1');
+  assert.ok(!after.has('tbr1in')); // 인스턴스 칸은 건너뜀(이름 그대로)
+  assert.equal(after.get('tbr1c1'), 'Cell 1'); // 번호는 칸끼리
+  // 여러 단 FAQ — 바깥 항목 [카테고리 머리 줄 · 하위 아코디언]의 하위는 Accordion(Panel 아님)
+  const inner = ['FRAME', 'in', 'Frame', 0, 48, 600, 196, { l: 'V' }, [
+    ['FRAME', 'i1', 'Frame', 0, 0, 600, 100, { l: 'V' }, [dtHead('i1h', 'Q one'), ['FRAME', 'i1p', 'Frame', 0, 48, 600, 52, { l: 'V' }, [fcT('i1pt', 'Answer text that runs long enough to be a panel.', 16, 0, 560, 40)]]]],
+    ['FRAME', 'i2', 'Frame', 0, 100, 600, 48, { l: 'V' }, [dtHead('i2h', 'Q two')]],
+    ['FRAME', 'i3', 'Frame', 0, 148, 600, 48, { l: 'V' }, [dtHead('i3h', 'Q three')]]]];
+  const outer = ['FRAME', 'ou', 'Frame 50', 0, 0, 600, 400, { l: 'V' }, [
+    ['FRAME', 'o1', 'Frame', 0, 0, 600, 244, { l: 'V' }, [dtHead('o1h', 'Billing'), inner]],
+    ['FRAME', 'o2', 'Frame', 0, 244, 600, 48, { l: 'V' }, [dtHead('o2h', 'Shipping')]]]];
+  const n = await lrAfter(dtScreen([outer]));
+  assert.equal(n.after.get('ou'), 'Accordion');
+  assert.equal(n.after.get('o1'), 'Item 1');
+  assert.equal(n.after.get('o1h'), 'Trigger');
+  assert.equal(n.after.get('in'), 'Accordion');
+  assert.equal(n.after.get('i1'), 'Item 1');
+  assert.equal(n.after.get('i1p'), 'Panel');
+});

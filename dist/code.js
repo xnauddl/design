@@ -2178,6 +2178,9 @@
     "segmented-control",
     "stepper",
     "segment",
+    // 데이터 표시 역할(ia-v4 §4.4 "데이터 표시 역할" LR-D59 · B.88) — table은 아래 컴포넌트에 있음. 부품은 넣지 않는다.
+    "accordion",
+    "carousel",
     // 컴포넌트
     "button",
     "chip",
@@ -7751,6 +7754,12 @@
     logo: "Logo",
     chip: "Chip",
     table: "Table",
+    // 데이터 표시 역할 · 부품(LR-D59) — Row · Cell · Slide · Dot은 번호 갈래(layerRenamerName)
+    accordion: "Accordion",
+    carousel: "Carousel",
+    "header-row": "HeaderRow",
+    trigger: "Trigger",
+    panel: "Panel",
     field: "Field",
     input: "Input",
     modal: "Modal",
@@ -7798,6 +7807,9 @@
     const hc = highConfidenceRole(node);
     const nav = markNav(node, hc != null ? hc : "", null, rootHint);
     if (nav) return { name: LR_ROLE_NAMES[nav], role: nav };
+    STRUCT_DATA.delete(node);
+    const data = markData(node, hc != null ? hc : "", rootHint, null, null);
+    if (data) return { name: LR_ROLE_NAMES[data], role: data };
     if (isToastLike(node)) return { name: "Toast", role: "toast" };
     const tabs = markTabs(node, null, rootHint, null);
     if (tabs) return { name: LR_ROLE_NAMES[tabs], role: tabs };
@@ -7838,6 +7850,10 @@
     if (role === "tab") return "Tab #";
     if (role === "segment") return "Segment #";
     if (role === "step") return "Step #";
+    if (role === "table-row") return "Row #";
+    if (role === "cell") return "Cell #";
+    if (role === "slide") return "Slide #";
+    if (role === "dot") return "Dot #";
     if (ancestorName === "SubCommon") {
       if (role === "text-group" || role === "title") return "Title";
       if (role === "body") return "Body";
@@ -7847,6 +7863,7 @@
       if (FORM_ROLES.has(role)) return LR_ROLE_NAMES[role];
       if (NAV_ROLES.has(role) || NAV_PARTS.has(role)) return LR_ROLE_NAMES[role];
       if (isSideStruct(node, role)) return LR_ROLE_NAMES[role];
+      if (DATA_ROLES.has(role) || DATA_PARTS.has(role)) return LR_ROLE_NAMES[role];
       if (!["header", "footer", "section", "article"].includes(role)) return "Controls";
     }
     if (pos.depth === 1 && role === "hero" && ancestorName) {
@@ -8031,6 +8048,8 @@
     var _a, _b;
     STRUCT_NAV.delete(node);
     STRUCT_HEADER_NAV.delete(node);
+    STRUCT_DATA.delete(node);
+    DATA_GROUP_NAME.delete(node);
     const form = markForm(node, hinted, parentNode, parentRole);
     if (form) return form;
     if (FORM_ROLES.has(role)) return role;
@@ -8046,6 +8065,8 @@
     if (side) return side;
     if (markHeaderNav(node, role, ctxScope, hinted, pos)) return "nav";
     if (inSide && isMenuLike(node, role, hinted)) return "menu";
+    const data = markData(node, role, hinted, parentNode, parentRole);
+    if (data) return data;
     if (isToastLike(node)) return "toast";
     const tabs = markTabs(node, ctxScope, hinted, (_b = pos == null ? void 0 : pos.rootPrefix) != null ? _b : null);
     if (tabs) return tabs;
@@ -8117,7 +8138,7 @@
     let role = resolveRole(node, token, pos, parentRole, ctxScope);
     const iconFrame = isIconFrameNode(node);
     const hintedRole = isContainerType(node) ? hintRole(node, pos.rootPrefix) : null;
-    if (hintedRole && hintedRole !== "menu" && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
+    if (hintedRole && hintedRole !== "menu" && !DATA_ROLES.has(hintedRole) && !iconFrame && (role === hintedRole || HINT_WEAK_ROLES.has(role))) role = hintedRole;
     if (role === "icon" && hintedRole === "button" && isIconButtonShape(node)) role = "button";
     if (STRUCT_FALLBACK_ROLES.has(role) && isFreeAside(node, pos, ctxScope)) role = "aside";
     const preRefine = role;
@@ -8126,7 +8147,9 @@
     else if (parentRole === "profile" && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) role = "avatar";
     const parentNode = pos.parentNode;
     const formPart = parentNode && STRUCT_FORM.has(parentNode) ? isFormLabel(node, parentRole, parentNode) ? "label" : formPartRole(node, parentRole, parentNode, pos.siblings) : null;
-    if (formPart) role = formPart;
+    const dataPart = parentNode && STRUCT_DATA.has(parentNode) ? dataPartRole(node, role, parentNode, parentRole) : null;
+    if (dataPart) role = dataPart;
+    else if (formPart) role = formPart;
     else if (parentRole === "tabs") {
       if (parentNode && isFlatTabsLike(parentNode)) {
         if (isVisible(node)) role = "background";
@@ -8158,11 +8181,14 @@
       if (SIDE_ITEM_FROM.has(role) && isSideMenuRow(node, 2, 80)) role = "item";
     } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === "nav" && SIDE_ITEM_FROM.has(role) && isSideMenuItem(node)) role = "item";
     const lrList = preRefine === "container" && role === "list";
-    let name = lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
+    const dataGroup = DATA_GROUP_NAME.get(node);
+    let name = dataGroup != null ? dataGroup : lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
     const refinedName = name;
     const originalName = node.name.toLowerCase();
     const formRole = FORM_ROLES.has(role);
-    const navRole = NAV_ROLES.has(role) || NAV_PARTS.has(role) || isSideStruct(node, role);
+    const dataStruct = STRUCT_DATA.has(node);
+    const dataRole = DATA_ROLES.has(role) || DATA_PARTS.has(role) || dataStruct && (role === "item" || !!dataGroup);
+    const navRole = NAV_ROLES.has(role) || NAV_PARTS.has(role) || isSideStruct(node, role) || dataRole;
     const newGroupRole = role === "tabs" || role === "tab" || role === "button-group" || formRole || navRole;
     if (newGroupRole || lrList) {
     } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
@@ -8183,13 +8209,14 @@
       name = "SubInfo";
     }
     const judged = name.endsWith(" #") ? name.slice(0, -2) : name;
-    const lrPass = ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && name === refinedName && judged !== "Controls";
+    const lrPass = !dataStruct && ["container", "stack-x", "stack-y"].includes(preRefine) && ["item", "list", "profile"].includes(role) && name === refinedName && judged !== "Controls";
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
     const sideCtx = judged === "Sidebar" || keepWord && kebab(node.name) === "sidebar";
     const headCtx = !sideCtx && keepWord && kebab(node.name) === "header" && isPageHeaderBand(node, pos, ctxScope);
-    const passthrough = !sideCtx && !headCtx && (LR_PASS_BASES.has(judged) || lrPass);
+    const rowCtx = role === "header-row" || role === "table-row";
+    const passthrough = !sideCtx && !headCtx && !rowCtx && (LR_PASS_BASES.has(judged) || lrPass || !!dataGroup);
     const articleCardList = judged === "CardList" && ancestorName === "Article";
-    const ctxName = articleCardList ? "Article" : sideCtx ? "Sidebar" : headCtx ? "Header" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
+    const ctxName = articleCardList ? "Article" : sideCtx ? "Sidebar" : headCtx ? "Header" : rowCtx && !keepWord ? "Table" : passthrough ? ancestorName != null ? ancestorName : void 0 : keepWord ? judged : void 0;
     return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       skip: false,
       name: keepWord ? node.name : name,
@@ -8300,7 +8327,7 @@
       const d = dims2(node);
       const widthFrac = d != null && parentDims && parentDims.w > 0 ? d.w / parentDims.w : null;
       const heightFrac = d != null && parentDims && parentDims.h > 0 ? d.h / parentDims.h : null;
-      return __spreadValues({
+      return __spreadValues(__spreadValues({
         index: i,
         total,
         parentLayout,
@@ -8317,7 +8344,7 @@
         parentNode,
         siblings: orderedNodes,
         rootPrefix
-      }, opts.strategy === "layer-renamer" && isCanvasScreen(node) ? { canvasScreen: true } : {});
+      }, opts.strategy === "layer-renamer" && isCanvasScreen(node) ? { canvasScreen: true } : {}), opts.strategy === "layer-renamer" ? { lrThumb: true } : {});
     };
     const pre = [];
     if (opts.strategy === "layer-renamer") {
@@ -8356,7 +8383,7 @@
       if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, (_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1);
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
-      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
+      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_f = (_e = decided.childParentRole) != null ? _e : decided.role) != null ? _f : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
@@ -8955,8 +8982,9 @@
     return !!d && d.h > 0 && d.h <= 24 && d.w >= d.h * 2;
   }
   var THUMB_CONTEXTS = /* @__PURE__ */ new Set(["card", "article", "item", "list", "figure"]);
+  var LR_THUMB_CONTEXTS = /* @__PURE__ */ new Set(["cell", "slide"]);
   function isThumbnail(node, pos, ctxScope) {
-    if (!ctxScope || !THUMB_CONTEXTS.has(ctxScope)) return false;
+    if (!ctxScope || !(THUMB_CONTEXTS.has(ctxScope) || pos.lrThumb && LR_THUMB_CONTEXTS.has(ctxScope))) return false;
     if (node.type === "ELLIPSE") return false;
     if (!hasImageFill(node)) return false;
     const d = dims2(node);
@@ -9067,7 +9095,15 @@
     segmentedcontrol: "segmented-control",
     stepper: "stepper",
     steps: "stepper",
-    stepindicator: "stepper"
+    stepindicator: "stepper",
+    // 데이터 표시(LR-D59) — 뜻이 넓은 grid · slider · slides는 넣지 않는다. 셋은 Layer Renamer ①에서 반영하지 않음(판정 신호로만).
+    table: "table",
+    datatable: "table",
+    accordion: "accordion",
+    collapse: "accordion",
+    faq: "accordion",
+    carousel: "carousel",
+    slideshow: "carousel"
   };
   var HINT_PAIRS = [
     ["check", ["box"], "checkbox"],
@@ -9133,8 +9169,16 @@
     // 페이징
     [ko("C138 ADF8 BA3C D2B8"), "segmented-control"],
     // 세그먼트(LR-D44)
-    [ko("C2A4 D14C D37C"), "stepper"]
+    [ko("C2A4 D14C D37C"), "stepper"],
     // 스테퍼
+    [ko("D14C C774 BE14"), "table"],
+    // 테이블(LR-D59)
+    [ko("C544 CF54 B514 C5B8"), "accordion"],
+    // 아코디언
+    [ko("CE90 B7EC C140"), "carousel"],
+    // 캐러셀
+    [ko("C2AC B77C C774 B4DC C1FC"), "carousel"]
+    // 슬라이드쇼
   ].sort((a, b) => b[0].length - a[0].length);
   var NAV_EN = new Set(Object.keys(HINT_EN).filter((k) => HINT_EN[k] === "nav"));
   var NAV_KO = HINT_KO.filter(([, r]) => r === "nav").map(([w]) => w);
@@ -9727,8 +9771,8 @@
     const strips = shown.filter(isUnderlineStrip);
     const cells = shown.filter((k) => !isUnderlineStrip(k));
     if (cells.length < 2 || cells.length > 8 || !cells.every(isTabCell)) return null;
-    const cellTexts = cells.map((c) => "children" in c ? c.children.find((k) => k.type === "TEXT" && isVisible(k)) : void 0).filter((t2) => !!t2);
-    if (cellTexts.length > 0 && cellTexts.every(isDigitsText)) return null;
+    const cellTexts2 = cells.map((c) => "children" in c ? c.children.find((k) => k.type === "TEXT" && isVisible(k)) : void 0).filter((t2) => !!t2);
+    if (cellTexts2.length > 0 && cellTexts2.every(isDigitsText)) return null;
     if (!sideBySide(node, cells)) return null;
     const hs = [];
     for (const c of cells) {
@@ -10309,6 +10353,364 @@
       const yOverlap = Math.max(by.y, sy.y) < Math.min(by.y + by.h, sy.y + sy.h);
       return !xOverlap && yOverlap;
     });
+  }
+  var DATA_ROLES = /* @__PURE__ */ new Set(["table", "accordion", "carousel"]);
+  var DATA_PARTS = /* @__PURE__ */ new Set(["header-row", "table-row", "cell", "trigger", "panel", "slide", "dot"]);
+  var STRUCT_DATA = /* @__PURE__ */ new WeakSet();
+  var TABLE_INFO = /* @__PURE__ */ new WeakMap();
+  var CAROUSEL_INFO = /* @__PURE__ */ new WeakMap();
+  var DATA_GROUP_NAME = /* @__PURE__ */ new WeakMap();
+  var DATA_SELF_EXCLUDE = /* @__PURE__ */ new Set(["header", "footer", "main", "aside", "nav", "modal", "overlay", "button", "chip", "toast"]);
+  var CELL_FROM = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y", "row", "item", "list", "card", "section", "text-group", "figure", "media", "image"]);
+  var isFG = (n) => n.type === "FRAME" || n.type === "GROUP";
+  var numOr0 = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
+  function dataCoverable(role, dot = false) {
+    if (FORM_ROLES.has(role) || DATA_ROLES.has(role) || role === "divider") return false;
+    if (NAV_ROLES.has(role) && role !== "segmented-control") return false;
+    return dot || role !== "icon";
+  }
+  function isTableCell(c, rowH) {
+    if (c.type === "TEXT") return true;
+    if (!isFG(c) && c.type !== "INSTANCE") return false;
+    const d = dims2(c);
+    return !!d && d.h <= rowH + 0.5 && !isCardLike(c, visKids(c));
+  }
+  function tableRowCells(n) {
+    if (!isFG(n)) return null;
+    const d = dims2(n);
+    if (!d || d.h > 64) return null;
+    const bg = cellBackgroundOf(n);
+    const cells = visKids(n).filter((k) => k !== bg);
+    if (cells.length < 2 || cells.length > 12 || !sideBySide(n, cells)) return null;
+    if (!cells.every((c) => isTableCell(c, d.h))) return null;
+    return [...cells].sort((a, b) => xOf(a) - xOf(b));
+  }
+  function cellLeft(row, c) {
+    return (row.type === "FRAME" ? numOr0(row.x) : 0) + xOf(c);
+  }
+  function rowFillKey(row) {
+    const key = (n) => {
+      var _a, _b;
+      const f = n.fills;
+      if (!Array.isArray(f)) return null;
+      const p = f.find((x) => x.visible !== false);
+      if (!p) return null;
+      return p.type === "SOLID" && p.color ? `${p.color.r},${p.color.g},${p.color.b},${(_a = p.opacity) != null ? _a : 1}` : (_b = p.type) != null ? _b : "fill";
+    };
+    if (hasVisibleFill(row)) return key(row);
+    const bg = cellBackgroundOf(row);
+    return bg ? key(bg) : null;
+  }
+  function cellTexts(cells) {
+    const out = [];
+    const walk3 = (x) => {
+      if (!isVisible(x)) return;
+      if (x.type === "TEXT") out.push(x);
+      else if (isFG(x)) for (const k of x.children) walk3(k);
+    };
+    for (const c of cells) walk3(c);
+    return out;
+  }
+  function tableHeaderRow(rows) {
+    const [top, ...below] = rows;
+    if (!top || !below.length) return null;
+    const topKey = rowFillKey(top.node);
+    if (topKey !== null) {
+      const keys = below.map((r) => rowFillKey(r.node));
+      const filled = keys.filter((k) => k !== null);
+      if (below.length - filled.length >= below.length / 2 && !filled.includes(topKey)) return top.node;
+    }
+    const weights = (r) => {
+      const ts = cellTexts(r.cells);
+      if (!ts.length) return null;
+      const ws = ts.map((t2) => t2.fontWeight);
+      return ws.every((w) => typeof w === "number") ? ws : null;
+    };
+    const tw = weights(top);
+    if (tw && tw.every((w) => w >= 600)) {
+      const bw = below.map(weights);
+      if (bw.every((w) => w !== null && w.every((x) => x < 600))) return top.node;
+    }
+    return null;
+  }
+  function tableGrid(n, loose) {
+    if (!isFG(n)) return null;
+    const bg = cellBackgroundOf(n);
+    const rows = [];
+    for (const k of visKids(n)) {
+      if (k === bg || isHorizontalStrip(k)) continue;
+      const cells = tableRowCells(k);
+      if (!cells) return null;
+      rows.push({ node: k, cells });
+    }
+    if (rows.length < (loose ? 2 : 3) || rows.length > 50) return null;
+    if (!inColumn(n, rows.map((r) => r.node))) return null;
+    const count = rows[0].cells.length;
+    if (!rows.every((r) => r.cells.length === count)) return null;
+    const tol = loose ? 4 : 2;
+    for (let i = 0; i < count; i++) {
+      const lefts = rows.map((r) => cellLeft(r.node, r.cells[i]));
+      if (Math.max(...lefts) - Math.min(...lefts) > tol) return null;
+    }
+    const order = sortLayerChildren(rows.map((r) => r.node), n);
+    const byNode = new Map(rows.map((r) => [r.node, r]));
+    return { rows: order.map((o) => byNode.get(o)), bg };
+  }
+  function markTable(node, role, hinted) {
+    if (DATA_SELF_EXCLUDE.has(role)) return false;
+    const strict = tableGrid(node, false);
+    let grid = strict;
+    let header = strict ? tableHeaderRow(strict.rows) : null;
+    if (!header) {
+      if (hinted !== "table") return false;
+      grid = tableGrid(node, true);
+      if (!grid) return false;
+      header = tableHeaderRow(grid.rows);
+    }
+    if (!grid) return false;
+    STRUCT_DATA.add(node);
+    TABLE_INFO.set(node, { header: header ? header.id : null, rows: new Set(grid.rows.map((r) => r.node.id)), bg: grid.bg ? grid.bg.id : null });
+    return true;
+  }
+  function isAccToggleIcon(n) {
+    const d = dims2(n);
+    return !!d && d.w <= 24 && d.h <= 24 && (isIconish(n) || isLrIconFrame(n));
+  }
+  function accHeadSide(n) {
+    if (!isFG(n)) return null;
+    const d = dims2(n);
+    if (!d || d.h > 80) return null;
+    const bg = cellBackgroundOf(n);
+    const rest = visKids(n).filter((k) => k !== bg);
+    const icons = rest.filter(isAccToggleIcon);
+    const texts = rest.filter(isShort);
+    if (icons.length !== 1 || texts.length < 1 || texts.length > 2 || icons.length + texts.length !== rest.length) return null;
+    const order = [...rest].sort((a, b) => xOf(a) - xOf(b));
+    if (order[0] === icons[0]) return "start";
+    if (order[order.length - 1] === icons[0]) return "end";
+    return null;
+  }
+  function isAccPanel(n) {
+    if (n.type === "TEXT") return !isShort(n);
+    if (!isFG(n)) return false;
+    let found = false;
+    const walk3 = (x) => {
+      if (found || !isVisible(x)) return;
+      if (x.type === "TEXT") {
+        if (!isShort(x)) found = true;
+        return;
+      }
+      if ("children" in x) for (const k of x.children) walk3(k);
+    };
+    for (const k of n.children) walk3(k);
+    return found;
+  }
+  function accItem(n) {
+    const own = accHeadSide(n);
+    if (own) return { kind: "a", side: own, head: n, panel: null };
+    if (!isFG(n)) return null;
+    const bg = cellBackgroundOf(n);
+    const rest = sortLayerChildren(visKids(n).filter((k) => k !== bg), n);
+    const yTop = (k) => numOr0(k.y);
+    const ordered = [...rest].sort((a, b) => yTop(a) - yTop(b));
+    if (ordered.length === 1) {
+      const side2 = accHeadSide(ordered[0]);
+      return side2 ? { kind: "c", side: side2, head: ordered[0], panel: null } : null;
+    }
+    if (ordered.length !== 2) return null;
+    const [head, panel] = ordered;
+    const side = accHeadSide(head);
+    const hd = dims2(head);
+    if (!side || !hd) return null;
+    if (yTop(panel) < yTop(head) + hd.h - 1 || !isAccPanel(panel)) return null;
+    return { kind: "b", side, head, panel };
+  }
+  function markAccordion(node, role, hinted, parentNode, parentRole) {
+    if (DATA_SELF_EXCLUDE.has(role) || !isFG(node)) return false;
+    if (parentNode && parentRole === "accordion" && STRUCT_DATA.has(parentNode)) return false;
+    const kids = visKids(node);
+    if (kids.length < 2 || kids.length > 20 || !inColumn(node, kids)) return false;
+    let items = 0;
+    let open = false;
+    let side = null;
+    for (const k of kids) {
+      const it = accItem(k);
+      if (!it) {
+        if (isHorizontalStrip(k)) continue;
+        return false;
+      }
+      if (side && side !== it.side) return false;
+      side = it.side;
+      items++;
+      if (it.kind === "b") open = true;
+    }
+    if (items < 2 || !(open || hinted === "accordion")) return false;
+    STRUCT_DATA.add(node);
+    return true;
+  }
+  function isSlide(n) {
+    if (!isFG(n) && n.type !== "RECTANGLE") return false;
+    const d = dims2(n);
+    if (!d || d.w < 120 || d.h < 120) return false;
+    if (hasImageFill(n)) return true;
+    if (isFG(n)) {
+      const kids = visKids(n);
+      if (kids.length >= 2 && kids.every(isSlide)) return false;
+    }
+    let found = false;
+    const walk3 = (x) => {
+      if (found || !isVisible(x)) return;
+      if (hasImageFill(x)) {
+        const e = dims2(x);
+        if (e && e.w >= d.w * 0.6 && e.h >= d.h * 0.6) {
+          found = true;
+          return;
+        }
+      }
+      if ("children" in x) for (const k of x.children) walk3(k);
+    };
+    if ("children" in n) for (const k of n.children) walk3(k);
+    return found;
+  }
+  function isCarouselDot(n) {
+    if (n.type !== "ELLIPSE" && n.type !== "RECTANGLE" && !(n.type === "FRAME" && n.children.length === 0)) return false;
+    if (!hasVisibleFill(n)) return false;
+    const d = dims2(n);
+    return !!d && d.h >= 4 && d.h <= 16 && d.w <= d.h * 4;
+  }
+  var isArrowTextNode = (n) => {
+    var _a;
+    return n.type === "TEXT" && ARROW_TEXTS.has(((_a = n.characters) != null ? _a : "").trim());
+  };
+  function isCarouselArrow(n) {
+    const d = dims2(n);
+    if (!d || d.w > 64 || d.h > 64) return false;
+    if (isLrIconish(n) || isIconButtonShape(n) || isArrowTextNode(n)) return true;
+    if (!isFG(n)) return false;
+    const bg = cellBackgroundOf(n);
+    const rest = visKids(n).filter((k) => k !== bg);
+    return rest.length === 1 && (isLrIconish(rest[0]) || isArrowTextNode(rest[0]));
+  }
+  function dotGroupCount(n) {
+    if (!isFG(n)) return 0;
+    const kids = visKids(n);
+    const order = [...kids].sort((a, b) => xOf(a) - xOf(b));
+    const isDot = order.map(isCarouselDot);
+    const dots = isDot.filter(Boolean).length;
+    if (dots < 2 || dots > 20 || kids.length - dots > 2 || !sideBySide(n, kids)) return 0;
+    const first = isDot.indexOf(true);
+    const last = isDot.lastIndexOf(true);
+    for (let i = 0; i < order.length; i++) {
+      if (isDot[i]) continue;
+      if (i > first && i < last || !isCarouselArrow(order[i])) return 0;
+    }
+    return dots;
+  }
+  function slideGroupSlides(n) {
+    if (!isFG(n)) return null;
+    const kids = visKids(n);
+    return kids.length >= 2 && kids.length <= 20 && kids.every(isSlide) && sideBySide(n, kids) ? kids : null;
+  }
+  function markCarousel(node, role, hinted, parentNode, parentRole) {
+    var _a, _b;
+    if (DATA_SELF_EXCLUDE.has(role) || !isFG(node)) return false;
+    if (parentNode && parentRole === "carousel" && STRUCT_DATA.has(parentNode)) return false;
+    const slides = [];
+    const dots = [];
+    let slideGroup = null;
+    let groupSlides = [];
+    let dotGroup = null;
+    let groupDots = 0;
+    let bgs = 0;
+    let arrows = 0;
+    for (const k of visKids(node)) {
+      if (isSlide(k)) slides.push(k);
+      else if (!slideGroup && slideGroupSlides(k)) {
+        slideGroup = k;
+        groupSlides = slideGroupSlides(k);
+      } else if (isCarouselDot(k)) dots.push(k);
+      else if (!dotGroup && dotGroupCount(k)) {
+        dotGroup = k;
+        groupDots = dotGroupCount(k);
+      } else if (bgs === 0 && isCellBackground(k, node)) bgs++;
+      else if (arrows < 2 && isCarouselArrow(k)) arrows++;
+      else return false;
+    }
+    if (slides.length && slideGroup || dots.length && dotGroup) return false;
+    const all = slideGroup ? groupSlides : slides;
+    if (all.length < 2 || all.length > 20) return false;
+    if (!slideGroup && !sideBySide(node, slides)) return false;
+    const d0 = dims2(all[0]);
+    if (!d0 || !all.every((s) => {
+      const d = dims2(s);
+      return !!d && Math.abs(d.w - d0.w) <= d0.w * 0.02 && Math.abs(d.h - d0.h) <= d0.h * 0.02;
+    })) return false;
+    const dotCount = dotGroup ? groupDots : dots.length >= 2 && dots.length <= 20 && sideBySide(node, dots) ? dots.length : 0;
+    let signal = dotCount === all.length || hinted === "carousel";
+    if (!signal && node.type === "FRAME") {
+      const nw = (_b = (_a = dims2(node)) == null ? void 0 : _a.w) != null ? _b : 0;
+      const off = slideGroup && slideGroup.type === "FRAME" ? numOr0(slideGroup.x) : 0;
+      const lefts = all.map((s) => off + xOf(s));
+      const rights = all.map((s, i) => {
+        var _a2, _b2;
+        return lefts[i] + ((_b2 = (_a2 = dims2(s)) == null ? void 0 : _a2.w) != null ? _b2 : 0);
+      });
+      signal = Math.max(...rights) - nw >= d0.w * 0.5 || -Math.min(...lefts) >= d0.w * 0.5;
+    }
+    if (!signal) return false;
+    STRUCT_DATA.add(node);
+    CAROUSEL_INFO.set(node, { slides: slideGroup ? slideGroup.id : null, dots: dotGroup ? dotGroup.id : null });
+    return true;
+  }
+  function markData(node, role, hinted, parentNode, parentRole) {
+    if (markTable(node, role, hinted)) return "table";
+    if (markAccordion(node, role, hinted, parentNode, parentRole)) return "accordion";
+    if (markCarousel(node, role, hinted, parentNode, parentRole)) return "carousel";
+    return null;
+  }
+  function coverDataPart(node, part) {
+    STRUCT_NAV.delete(node);
+    STRUCT_TAB_CELLS.delete(node);
+    if (part !== "cell" && part !== "dot" && part !== "background") STRUCT_DATA.add(node);
+    return part;
+  }
+  function dataPartRole(node, role, parent, parentRole) {
+    if (DATA_GROUP_NAME.has(parent)) {
+      if (isSlide(node) && dataCoverable(role)) return coverDataPart(node, "slide");
+      if (isCarouselDot(node) && dataCoverable(role, true)) return coverDataPart(node, "dot");
+      return null;
+    }
+    if (parentRole === "table") {
+      const info = TABLE_INFO.get(parent);
+      if (!info) return null;
+      if (info.bg === node.id) return coverDataPart(node, "background");
+      if (!info.rows.has(node.id) || !dataCoverable(role)) return null;
+      return coverDataPart(node, info.header === node.id ? "header-row" : "table-row");
+    }
+    if (parentRole === "header-row" || parentRole === "table-row") {
+      const bg = cellBackgroundOf(parent);
+      if (bg && bg.id === node.id) return coverDataPart(node, "background");
+      return isFG(node) && CELL_FROM.has(role) ? coverDataPart(node, "cell") : null;
+    }
+    if (parentRole === "accordion") return accItem(node) && dataCoverable(role) ? coverDataPart(node, "item") : null;
+    if (parentRole === "item") {
+      const it = accItem(parent);
+      if (!it || it.kind === "a" || !dataCoverable(role)) return null;
+      if (it.head.id === node.id) return coverDataPart(node, "trigger");
+      if (it.panel && it.panel.id === node.id && isFG(node)) return coverDataPart(node, "panel");
+      return null;
+    }
+    if (parentRole === "carousel") {
+      const info = CAROUSEL_INFO.get(parent);
+      if (info && (info.slides === node.id || info.dots === node.id)) {
+        DATA_GROUP_NAME.set(node, info.slides === node.id ? "Slides" : "Dots");
+        STRUCT_DATA.add(node);
+        return null;
+      }
+      if (isSlide(node) && dataCoverable(role)) return coverDataPart(node, "slide");
+      if (isCarouselDot(node) && dataCoverable(role, true)) return coverDataPart(node, "dot");
+    }
+    return null;
   }
 
   // src/lib/darkRules.ts
