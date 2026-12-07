@@ -5523,5 +5523,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/rename.ts` — `decideLayerRenamer` · legacy `decide` 두 갈래 `keep: 'hidden'` · `isSkippedSubtree` (`numberLayerSiblings`는 이미 `skip`을 세지 않아 그대로)
 - [x] `src/shared/messages.ts` — `KeepReason`에 `'hidden'`
 - [x] 단위 테스트 — 숨긴 자식 · 숨긴 맨 위 · 숨긴 섹션 · 숨긴 조상 아래 · 숨긴 것만 고름 · 번호(숨긴 형제를 세지 않음) · 숨긴 글자 · 인스턴스 · 잠긴 레이어 사유 · legacy · 트리에 없음. 예전 기대 둘 바꿈(LR-D19 숨은 카테고리 줄 `Item 7–10` → 그대로 · LR-D20 숨은 글자 아바타 `Avatar` → 그대로) — 명세 LR-D19 · LR-D20 예도 함께 고침
-- [ ] 4검사 · `dist/`
-- [ ] 실기 확인(사용자, Figma)
+- [x] 4검사 · `dist/`
+- [x] 실기 확인(사용자, Figma — Demo 1 · Widget 7 숨긴 줄 없음)
