@@ -2027,7 +2027,7 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
     - 보이는 직속 자식이 한 줄(`sideBySide`)로 2–8개다.
     - 자식은 헤더 메뉴 항목과 짧은 한 줄 글자(ⓐ)뿐이고, 헤더 메뉴 항목이 2개 이상이다.
     - 이 노드가 트랙이 아니다 — 모서리 > 0이면서 보이는 채움 또는 선이 있으면 아니다(SegmentedControl · 버튼 크롬을 막음 — 지금 `isNavLike`의 버튼 크롬 제외와 같음).
-    - 버튼 모양 자식이 1개 이하다(헤더 끝 [Log in] [Sign up] 둘을 막음 — 활성 칸 하나는 됨). 버튼 모양 = 채움 · 선 버튼(`isButtonLike` — 오토레이아웃 FRAME) 또는 배경 버튼(`isBgButtonLike` — 배경 사각형 + 글자, GROUP · 자유 배치 FRAME 포함) 또는 자기 크롬(모서리 > 0이면서 보이는 채움 · 선)이 있는 FRAME.
+    - 버튼 모양 자식이 1개 이하다(헤더 끝 [Log in] [Sign up] 둘을 막음 — 활성 칸 하나는 됨). 버튼 모양 = 채움 · 선 버튼(`isButtonLike` — 오토레이아웃 FRAME) 또는 배경 버튼(`isBgButtonLike` — FRAME · GROUP 높이 64 이하, **둥근** 칸 배경(`isRoundCellBackground`) + 글자) 또는 자기 크롬(모서리 > 0이면서 보이는 채움 · 선)이 있는 FRAME. 모서리 0인 채운 사각형 + 글자 칸은 버튼 모양이 아니다(Demo 13 `Pages`의 활성 칸 배경과 같은 모양이라 — 아래 한계).
     - 이 노드의 이름 힌트 역할이 `tabs` · `segmented-control`이 아니다(사람이 탭이라 이름 붙인 줄은 TB-D8대로 Tabs 판정에 맡김).
     - 판정 역할이 폼 역할 · 탐색 역할(B.85 · B.86 — `NAV_ROLES`) · `logo` · `actions`가 아니다. **제외 목록 방식이다**(사이드바 Nav의 `sideBlocked`와 같음) — 그 밖의 판정 역할(`list` · `nav`(지금 `isNavLike`) · `row` · `card` · `text-group` · `item` · 구조 폴백 등)은 모두 덮는다. `button-group`은 헤더 맥락에서 서지 않는다(`isButtonGroupLike`가 `inNavContext`로 막음).
   - **두 신호:** 헤더 맥락, 그리고 헤더 메뉴 항목만으로 선 한 줄(2개 이상)이다.
@@ -2035,10 +2035,12 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
   - **안쪽(②′):** 부모가 구조 헤더 Nav면 헤더 메뉴 항목 → `item` · `Item N`이다. 덮는 역할은 사이드바 Nav ②′와 같다(`button` · `item` · `row` · 구조 폴백 — `SIDE_ITEM_FROM`). 글자(ⓐ)는 그대로이고, 항목 안은 지금 판정 그대로다(칸 배경 `Background` · 꺾쇠 `Icon`). 구현 메모: 지금 ②′ 사이드바 갈래는 `isSideMenuItem`(높이 56 · 펼친 항목 허용)을 쓰므로, 구조 헤더 Nav는 사이드바 Nav와 따로 표시하거나(예: `STRUCT_HEADER_NAV`) 맥락으로 갈라 헤더 메뉴 항목(높이 80 · 펼친 항목 없음)을 쓴다. 표시가 없어도 `parentRole` `nav` → 컨테이너 자식 `item`(`resolveRole`)이 있어 결과는 대개 같다.
   - **차례:** 헤더 맥락에서는 역할 다듬기 차례의 Sidebar 안 자리(Links 다음)에 헤더 Nav를 둔다. 두 맥락은 겹치지 않는다. Menu(B.85 4번)는 한 열(`inColumn`)을, 헤더 Nav는 한 줄(`sideBySide`)을 보므로 한 노드에서 겹치지 않는다(`markNav`의 `withMenu`는 바꿀 필요 없음). 헤더 맥락에서는 Links · Tabs · ButtonGroup이 이미 서지 않는다(`inNavContext` — Tabs는 이름 힌트 `tabs`일 때만, TB-D8). 그래서 헤더 Nav가 Toast · Tabs 앞이어도 바뀌는 것은 없다(힌트 `tabs` 줄은 위 조건으로 헤더 Nav가 아님). 맨 위에는 없다(맥락이 있어야 함 — Sidebar 안 셋과 같음).
   - **지금 오토레이아웃 헤더 링크 줄**(`isNavLike` — 가로 오토레이아웃 FRAME · **숨긴 자식까지** 3개 이상 · 모두 글자 또는 직속 글자를 가진 FRAME · 높이 80 이하 · 버튼 크롬 아님 · 깊이 1 이하 또는 헤더 맥락)은 지금도 `Nav`다(헤더 맥락이 서는 헤더 안 — GROUP 헤더는 LR-D55부터). 위 조건까지 맞으면 구조 헤더 Nav가 되어 안쪽 항목이 ②′로 `Item N`을 받는다. 못 맞추면 지금 그대로다(`parentRole` `nav` → 컨테이너 자식 `item`).
-- **LR-D55 이름 `Header`의 맥락(1회차 검토 — Demo 13 `Header`는 GROUP이라 구조 폴백 passthrough였고, `Menu`의 맥락이 `header`가 아니었다(루트 맥락 · `ctxDepth` 1). LR-D45와 같은 문제):** 이름 전체가 구조 낱말 `header`인 노드(LR-D7로 보이는 이름을 지킴)와 판정 이름이 `Header`인 노드는 자식에게 맥락 `Header`를 넘긴다(passthrough가 아니다 — 자식 `ctxDepth`는 0부터). 판정 역할은 바꾸지 않는다(구조 폴백이면 그대로). Layer Renamer에서만이다.
-  - 함께 바뀌는 것(GROUP 헤더 · 이름 `Header`인 자유 배치 FRAME 안에서도 헤더 맥락 규칙이 선다): A4 logo(`isLogoLike` — 첫 자리 작은 묶음 → `Logo`) · actions(`isActionsLike`) · `isNavLike` 깊이 무관 · `inNavContext`(Links · Tabs · ButtonGroup 끔). Demo 13의 사이드바 위 `Sidebar › Header`(GROUP — 로고 글자 줄)도 헤더 맥락을 받는다.
+- **LR-D55 이름 `Header`의 맥락(1회차 검토 — Demo 13 `Header`는 GROUP이라 구조 폴백 passthrough였고, `Menu`의 맥락이 `header`가 아니었다(루트 맥락 · `ctxDepth` 1). LR-D45와 같은 문제):** 이름 전체가 구조 낱말 `header`인 노드(LR-D7로 보이는 이름을 지킴)가 **페이지 수준 헤더 띠**이면 자식에게 맥락 `Header`를 넘긴다(passthrough가 아니다 — 자식 `ctxDepth`는 0부터). 판정 역할은 바꾸지 않는다(구조 폴백이면 그대로). Layer Renamer에서만이다. 판정 이름이 `Header`인 노드(역할 `header`)는 지금도 맥락 `Header`를 넘기므로 바뀌지 않는다.
+  - **페이지 수준 헤더 띠(2회차 검토 — 카드 · 대화상자 안 `Header`까지 넘기면 대화상자 버튼 묶음이 `Row`(actions), 카드 머리 아바타 묶음이 `Logo`가 됨):** 아래를 모두 만족한다. ⓐ 이 노드가 받은 맥락(`ctxScope`)이 없거나 캔버스 화면 · 페이지 이름 맥락이다(LR-D14 페이지 이름 `Documentation` · `CategoryIndex` · `EditorialFeed` · `DashboardTable` · `Detail` · `HomeIndex` · `SubPage`에서 온 것 — Demo 13 `Menu`가 받던 `documentation`). 그래서 `card` · `modal` · `overlay` · `sidebar` 등 다른 맥락 안의 `Header`는 넘기지 않는다(지금 그대로 — 사이드바 안 `Header`의 손자도 사이드바 맥락을 지킴). ⓑ FRAME · GROUP이고 높이 120 이하, 폭이 실제 부모 폭의 50% 이상이다(가로 띠 — Demo 13 `Header` 1252 ÷ 1500).
+  - **맨 위:** `Header`를 하나만 골라 정리하면(깊이 0) 받은 맥락이 없고 부모 폭을 보지 않는다 — 이름만 보고 맥락 `Header`를 넘긴다(LR-D45 맨 위 갈래 `keepWord && sidebar`와 같은 방식 — 사람이 `Header`라 지은 것을 혼자 골랐으므로).
+  - 함께 바뀌는 것(페이지 수준 헤더 띠인 GROUP · FRAME(자유 배치 · 오토레이아웃) 안에서도 헤더 맥락 규칙이 선다): A4 logo(`isLogoLike` — 첫 자리 작은 묶음 → `Logo`) · actions(`isActionsLike`) · `isNavLike` 깊이 무관 · `inNavContext`(Links · Tabs · ButtonGroup 끔). Demo 13의 `Sidebar › Header`(GROUP — 로고 글자 줄)는 ⓐ로 넘기지 않는다(사이드바 맥락 그대로 — 결과도 지금과 같음).
   - 위험(받아들임 — 아래 한계): 헤더 Nav를 못 맞춘 메뉴 묶음이 passthrough로 남으면, 그 안 맨 왼쪽 항목이 글자 1개라 A4 logo에 걸려 `Logo`가 될 수 있다(검토자가 임시 코드로 확인 — Demo 13에서 헤더 Nav 없이 LR-D55만 넣으면 `Pages` → `Logo`). 헤더 Nav가 서면 항목 맥락이 `nav`라 A4 logo가 꺼진다. 이미 FRAME 헤더(`regionRole` `header`) 안에서는 지금도 같다.
-  - **예(Demo 13 실제 구조 — GROUP `Header`[배경 · GROUP `Right`(아이콘 칸 다섯 · `Hi, Sean` · 원) · GROUP `Menu`(GROUP `Pages`(칸 배경 112×65 · 글자 · 꺾쇠 벡터 9×5) · `Features` · `Apps`(숨긴 칸 배경 · 글자 · 꺾쇠))]):** 지금 `Menu` → `List`(역할 `list`) · 항목 `Item 1–3` → `Menu` → `Nav`(역할 `nav`, 구조 헤더 Nav) · 항목 `Item 1–3`(역할 `item` — 이름 그대로). `Right`는 아이콘 칸 · 글자 · 원이 섞여 헤더 메뉴 항목만이 아니라 그대로 `Group`이다.
+  - **예(Demo 13 실제 구조 — GROUP `Header`[배경 · GROUP `Right`(아이콘 칸 다섯 · `Hi, Sean` · 원) · GROUP `Menu`(GROUP `Pages`(칸 배경 112×65 · 글자 · 꺾쇠 벡터 9×5) · `Features` · `Apps`(숨긴 칸 배경 · 글자 · 꺾쇠))]):** 지금 `Menu` → `List`(역할 `list`) · 항목 `Item 1–3` → `Menu` → `Nav`(역할 `nav`, 구조 헤더 Nav) · 항목 `Item 1–3`(역할 `item` — 이름 그대로). `Right`는 아이콘 칸 · 글자 · 원이 섞여 헤더 메뉴 항목만이 아니라 그대로 `Group`이다(GROUP이라 `isActionsLike`도 아님). LR-D55로 `Right` 안 맨 왼쪽 `Search` 칸은 `resolveRole`에서 A4 logo가 되지만, 역할 다듬기 LR-D18(LR 아이콘 프레임 → `icon`)이 덮어 `Icon` 그대로다(2회차 검토가 임시 코드로 확인 — 칸 경계가 아이콘 프레임 크기가 아니면 `Logo`가 될 수 있음, 테스트 기대값에 적음).
   - **오판 막기(테스트로 지킴):**
     - 헤더 밖의 같은 줄(카드 안 [아이콘 + 글자] 셋 등) → 지금 그대로.
     - 헤더 끝 [Log in(선)] [Sign up(채움)] → 버튼 둘이라 아님(지금 이름 그대로 — 오토레이아웃이면 `Actions`).
@@ -2050,6 +2052,8 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
 - **한계(받아들임):**
   - 놓치는 것: 글자 레이어만으로 된 헤더 메뉴(자유 배치 — 오토레이아웃이면 지금 `isNavLike`로 `Nav`). 헤더 메뉴를 하나만 골라 정리하면 맥락이 없어 `Nav`가 아니다(맨 위). 헤더 아래 둘째 줄 메뉴가 헤더 › 묶음 › 묶음 › 메뉴처럼 두 겹보다 깊으면 잡지 않는다.
   - 잘못 잡는 것: 로고(마크 + 워드마크 — 글자 1 + 아이콘 같은 것 1이라 헤더 메뉴 항목 모양)가 메뉴 항목과 한 묶음에 있으면(`Header › Left`[Logo · Pages▾ · Features▾]) 묶음이 `Nav`가 되고 로고가 `Item 1`이 된다. 헤더 Nav를 못 맞춘 메뉴 묶음의 맨 왼쪽 항목은 `Logo`가 될 수 있다(LR-D55 위험).
+  - 모서리 0인 채운 사각형 + 글자로 만든 GROUP [Log in] [Sign up]은 버튼 모양이 아니라 헤더 메뉴 항목 2개로 세어져 `Nav`가 된다(2회차 검토 C — 활성 칸 배경과 구별하지 못함).
+  - `Header`를 하나만 골라 정리하면 카드 · 대화상자의 `Header`여도 맥락 `Header`를 넘긴다(LR-D55 맨 위 — 안쪽 첫 자리 작은 묶음이 `Logo`가 될 수 있음).
   - 트리 3화면 순서: 이름 정리 트리는 패널 순서, 연결 · 만들기 트리는 지금처럼 자식 배열 순서라 서로 다르다(이번 범위 밖 — 사용자 결정 1A는 이름 정리 미리보기).
   - 미리보기 트리가 패널과 같은 순서라, 가로 · 세로 오토레이아웃 목록은 트리에서 `Item 3 · Item 2 · Item 1`처럼 번호가 거꾸로 서서 보인다(Figma 패널과 같음 — LO-D2).
 
@@ -5284,7 +5288,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → 1A 미리보기 형제 순서 = 레이어 패널(위 = 앞, 오토레이아웃 · 자유 배치 모두) · 2A 헤더 가로 메뉴 `Nav › Item N`(사이드바와 같은 안쪽 이름). 실제 파일(Demo 15 `Sidebar` · Demo 13 `Header`)을 읽어 번호 방향을 다시 물음 → "줄 순서만 패널"(LO-D2 — 번호 · 자리 판정은 시각 순서 그대로)
 - [x] 명세 초안: §4.4 "레이어 패널 순서 · 헤더 가로 메뉴" 절 · LR-D3 "시각 순서" 끝 문장 · 판정 순서 ②′ · 역할 다듬기 차례(세 곳) · LR-D43 차례
 - [x] 대략 시안(트리 줄 순서 · Demo 13 헤더 지금 → 바뀜) 사용자 확인(2026-12-07 "진행" — 헤더 메뉴 항목 높이 80 · 글자만 메뉴 제외 · 헤더에서 Nav가 Tabs보다 먼저도 함께 확인)
-- [ ] 명세 검토(코드 대조) 중대 0 — 1회차 중대 4 · 사소 7 반영(N1 GROUP 헤더 맥락 → LR-D55 이름 `Header` 맥락 · N2 헤더 맥락의 Tabs · ButtonGroup · Links는 이미 꺼짐 — 힌트 `tabs` 줄 제외 · N3 버튼 모양을 배경 버튼 · 자기 크롬까지 · N4 로고가 섞인 묶음은 한계 · 사소 예 범위 · 경로 범위 · 제외 목록 방식 · ②′ 구현 메모 · Menu 겹침 없음 · 맨 위 자손 · `isNavLike` 요약)
+- [ ] 명세 검토(코드 대조) 중대 0 — 2회차 중대 1 · 사소 3 반영(A LR-D55를 페이지 수준 헤더 띠로 좁힘 · B 맨 위 · C `isBgButtonLike` 조건 정확히 + 한계 · D Demo 13 `Search` 근거). 1회차 중대 4 · 사소 7 반영(N1 GROUP 헤더 맥락 → LR-D55 이름 `Header` 맥락 · N2 헤더 맥락의 Tabs · ButtonGroup · Links는 이미 꺼짐 — 힌트 `tabs` 줄 제외 · N3 버튼 모양을 배경 버튼 · 자기 크롬까지 · N4 로고가 섞인 묶음은 한계 · 사소 예 범위 · 경로 범위 · 제외 목록 방식 · ②′ 구현 메모 · Menu 겹침 없음 · 맨 위 자손 · `isNavLike` 요약)
 - [ ] §0 줄(구현 PR에서)
 - [ ] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만)
 - [ ] `src/lib/rename.ts` — 트리 줄 · `changes`를 패널 순서로 다시 쌓기(판정 · 번호는 시각 순서 그대로) · 맨 위 선택 여럿의 패널 순서 · 헤더 메뉴 항목(높이 80) · 구조 헤더 Nav(차례 · 제외 역할 · 버튼 모양 · 힌트 `tabs` 제외 · `STRUCT_NAV`) · ②′ `Item N` · 이름 `Header` 맥락(LR-D55)
