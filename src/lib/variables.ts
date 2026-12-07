@@ -988,7 +988,7 @@ async function percentFromNodeBinding(
 }
 
 /** label 분류의 UI 역할(docs/text-style-krds.md §3.2-1). */
-const UI_ROLES: ReadonlySet<string> = new Set(['button', 'chip', 'input', 'field', 'tab', 'checkbox', 'radio', 'toggle', 'search-bar', 'select', 'textarea', 'slider', 'label']); // tab — ia-v4 TB-D6 · 폼 컨트롤 — B.84
+const UI_ROLES: ReadonlySet<string> = new Set(['button', 'chip', 'input', 'field', 'tab', 'checkbox', 'radio', 'toggle', 'search-bar', 'select', 'textarea', 'slider', 'label', 'segment']); // tab — ia-v4 TB-D6 · 폼 컨트롤 — B.84 · segment — B.86 LR-D38
 
 /**
  * 글자 레이어가 UI 역할 안에 있나(docs/text-style-krds.md §3.2-1) — 부모부터 위로 올라가며
@@ -996,7 +996,8 @@ const UI_ROLES: ReadonlySet<string> = new Set(['button', 'chip', 'input', 'field
  * 다른 역할이면 false(더 올라가지 않는다). 글자 레이어 자신은 `tab`일 때만 보고(TB-D7), 인스턴스 경계는 넘는다.
  */
 function inUiRole(node: SceneNode, cache: Map<BaseNode, string | undefined>): boolean {
-  if (dsRoleOwner(node) === 'tab') return true; // 글자만 탭의 글자 — 글자 자신의 역할(ia-v4 TB-D7)
+  const own = dsRoleOwner(node);
+  if (own === 'tab' || own === 'segment') return true; // 글자만 탭 · 글자만 SegmentedControl의 글자 — 글자 자신의 역할(ia-v4 TB-D7 · LR-D38)
   let cur: BaseNode | null = node.parent;
   while (cur && cur.type !== 'PAGE' && cur.type !== 'DOCUMENT') {
     let role: string | undefined;
