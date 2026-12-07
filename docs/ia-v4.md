@@ -1698,7 +1698,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 - **캔버스 화면 · Figma 섹션(LR-D14 — 2026-12-04 사용자 결정 CS-D1–CS-D4, Metronic8 B.81 실기: 섹션 「B.81 빌드」 안 1500×1500 화면(채움 · 모서리 15 · Header 자식)이 `Card` → 고친 뒤 실기: 섹션째 고르면 화면이 `Group 1` · `Group 2`, 섹션이 `SubPage` — 둘 다 오류)** — Layer Renamer에서만(legacy 전략은 그대로 — 카드 판정 · 맨 위 legacy 보존 규칙). **캔버스 화면** = 프레임 · 그룹(섹션은 ⓐ — `isCanvasScreen`도 SECTION은 거짓)이고 부모(`node.parent` — 깊이 0도 같은 함수)가 Figma 페이지(`PAGE`) 또는 Figma 섹션(`SECTION`)이며 폭 320 이상(새 함수 `isCanvasScreen` — 맨 위 페이지 이름 판정(LR-D4)과 같은 조건, 부모에 `SECTION`을 더함). ⓐ **Figma 섹션은 이름을 지킨다(CS-D4)** — 노드 종류가 `SECTION`이면 맨 위든 안쪽이든(Figma 섹션은 페이지 · 섹션 안에만 놓인다 — 섹션 안 섹션까지) 보이는 이름을 지금 이름 그대로 두고(`keepName`) 역할은 기록하지 않으며, 자식에게는 받은 맥락**만** 그대로 넘긴다(`ctxPass` — 맨 위면 맥락 없음. 자식이 받는 부모 치수는 섹션 자신의 것 · 맥락 깊이(`ctxDepth`)는 0 — 2026-12-04 LR-D21 · B.83, passthrough처럼 섹션 위 치수를 넘기면 섹션 안 화면의 크기 판정이 섹션 밖 기준이 됨). 섹션은 화면을 담는 캔버스 묶음이지 페이지가 아니다 — 지금(맨 위 섹션이 페이지 바로 아래면 `SubPage` 등 · 아니면 LR-D4 ②–④ · 안쪽 섹션은 구조 이름)과 달라지는 것(받아들임). 섹션 이름이 LR-D7 구조 낱말이어도 같다. 판정 차례: 제외 넷(컴포넌트 · 글자 · 인스턴스 · 잠금 — 잠긴 섹션은 지금처럼 하위 트리째 건너뜀) 다음, 맨 위 갈래(`pos.depth === 0`)보다 앞. Layer Renamer에서 섹션에는 LR-D4 페이지 이름 · LR-D5 구조 이름 · `resolveRole`의 `SECTION` 판정을 쓰지 않는다(그 규칙들의 섹션은 legacy만). ⓑ **캔버스 화면은 페이지 이름(CS-D2 · CS-D3)** — 섹션이 아닌 캔버스 화면(프레임 · 그룹)은 맨 위로 골랐든(깊이 0) 섹션째 골라 깊이 1 이상이든 맨 위 판정(`layerRenamerRoot`)의 페이지 이름 갈래로 짓는다: `Documentation` · `CategoryIndex` · `EditorialFeed` · `DashboardTable` · `Detail` · `HomeIndex` · `SubPage`(이름 · 자식 낱말로 고름 — LR-D4와 같음, 판정 역할 없음 · 모서리 · 채움과 상관없이). 그래서 구조 카드 판정(`isCardLike`)은 캔버스 화면에 닿지 않는다(`resolveRole`을 거치지 않음 — CS-D1). 페이지 이름은 번호 갈래(LR-D6)가 아니므로 같은 이름이 겹쳐도 번호를 붙이지 않는다(Metronic: 섹션째 · 함께 맨 위 모두 번호 없이 `SubPage` · `Documentation`). 자식에게 넘기는 맥락은 맨 위 페이지 이름과 같다(그 이름). **판정 깊이를 다시 센다:** 페이지 이름을 받은 깊이 1 이상 캔버스 화면의 자손은 그 화면을 맨 위(깊이 0)로 보고 판정 깊이를 센다 — 깊이를 보는 판정(`regionRole` header · footer · main · aside · `isPageSection` · `isNavLike` · Hero · SubHero · 덮어쓰기 3 CategoryWrap · SubInfo)과 깊이 한도(`maxDepth`)가 화면을 맨 위로 골랐을 때와 같다(CS-D3). 트리 들여쓰기(미리보기 줄의 깊이)와 형제 번호의 "맨 위는 번호 없음"(실제 깊이 0)은 실제 깊이 그대로. 구현: `recurse`에 판정 깊이 기준(`judgeBase` — 처음 0, 페이지 이름을 받은 캔버스 화면의 자식에게는 그 화면의 실제 깊이 — 그 아래 `recurse`는 받은 기준을 그대로 넘기고 다음 캔버스 화면에서만 바뀜)을 넘기고 `Pos.depth` = 실제 깊이 − 기준, 자식 처리 조건도 실제 깊이 − 기준 < `maxDepth`. LR-D7 구조 낱말 이름(예: 화면 이름이 `Section` · `Content`)이면 맨 위와 같이 보이는 이름만 지킨다. 구현: 자리 정보(`Pos`)의 `canvasScreen`(Layer Renamer일 때만 채움 — `recurse`가 `opts.strategy`를 안다)이 참인 프레임 · 그룹은 `decideLayerRenamer`의 맨 위 갈래(`pos.depth === 0`)와 같은 길로 보낸다(판정 순서 ①–⑤ · 다듬기 · ②′를 거치지 않음). 페이지 이름은 화면 이름 · 자식 낱말로 고르므로 Metronic 「B.81 빌드」에서는 모서리 15 화면(자식 Right · Group 2 · Group 1 · Header)이 `SubPage`, 모서리 0 화면(자식에 `Sidebar`)은 `Documentation`(LR-D4 그대로 — 실기 파일의 지금 화면 이름 `Group 1` · `Group 2`에는 페이지 이름 낱말이 없음, 2026-12-04 Figma에서 읽음). 화면 안의 카드(부모가 화면 프레임)는 지금처럼 `Card`. 이전 정리가 붙인 이름 `Card` · `Group N` · 기록 역할 card도 판정에 쓰이지 않는다(토큰 말단 `LEAF_ROLE` · 이름 힌트 `HINT_EN` · `HINT_KO`에 card 없음 · `card`는 LR-D7 구조 낱말도 아님). **바뀌는 것(받아들임):** Figma 섹션 바로 아래 폭 320 이상 프레임 · 그룹은 맨 위든 섹션째든 페이지 이름이다 — 섹션 안에 둔 폭 320 이상 카드 · 탭 줄 시안도 `SubPage`(지금 페이지 바로 아래와 같은 한계). 화면 안 자손은 카드 맥락을 받지 않는다(페이지 이름 맥락 — 예: 카드 맥락에서만 `Thumbnail`이던 화면 직속 작은 사진은 `Image`). **한계:** 이미 적용해 바뀐 이름은 되돌리지 않는다 — 앞선 실기에서 섹션 이름이 `SubPage`로 적용됐다면 ⓐ가 그 이름을 지킨다(원래 이름을 기억하지 않음 — 실기 전에 되돌림). 화면에 남은 기록 역할 `card`도 페이지 이름 갈래가 역할을 쓰지 않아 지워지지 않는다(`inUiRole`은 `card`에서 멈춰 label 아님 — 해 없음). 다른 프레임 안에 넣은 화면(부모가 프레임)은 캔버스 화면이 아니라 지금처럼 카드 조건을 맞추면 `Card`. 화면 안 이름 품질(아이콘이 낀 제목 블록 · 작은 배지 `Card` · 아이콘 조각 `Swatch` · 항목 메타 줄 `Footer` — Metronic 실기)은 이 PR 밖 — B.82 · B.83(LR-D15–LR-D20)이 다룬다.
 - **판정 순서(LR-D5–LR-D10 — 한 노드)** — ① 역할 판정(`resolveRole`, 이름 힌트 반영 — 아이콘 버튼 모양 + 힌트 `button`이면 `button`, LR-D13 ④. 힌트 역할 `menu` · `table` · `accordion` · `carousel`은 반영하지 않음 — LR-D34 · LR-D59) → ② 역할 다듬기(폼 컨트롤(LR-D23) → 탐색 역할 Pagination → Stepper → IconGroup → Links → Menu(LR-D31–LR-D34 · LR-D40) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Table → Accordion → Carousel(LR-D56–LR-D58) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강(LR-D26) → Item → List → Dot/Swatch, 아래) → ②″ 부모 역할이 `profile`이면 아바타 → `Avatar`(LR-D20), 부모가 구조 사이드바 Profile이면 아바타 자리도 → `Avatar`(LR-D41 ③) → ②′ 부모 역할이 `tabs`면 탭 칸 · 밑줄 · 글자만 탭의 글자 · 선택 배경, 부모가 구조 탭 칸이면 밑줄 · 칸 배경(LR-D12), 부모 역할이 `button-group`이면 버튼 → `Button`(칩 제외 — LR-D13 ③), 부모가 구조 폼 컨트롤(1–7 · Track)이면 안쪽 부품 `Box` · `Track` · `Thumb` · `Range`(LR-D24), 부모가 구조 Pagination · 구조 Links이거나 부모 역할이 `menu`면 탐색 부품 `Item` · `Ellipsis` · `Prev` · `Next`(LR-D35), 부모가 구조 SegmentedControl이면 칸(글자만 탭이면 글자) → `Segment N` · 선택 배경 · 칸 배경 → `Background` · 밑줄 후보 → `Divider`(LR-D39), 부모가 구조 Stepper면 단계 단위 → `Step N` · 잇개 → `Connector`(LR-D40), 부모가 구조 사이드바 Nav면 메뉴 항목 단위 ⓑ → `Item N`(LR-D41 ②), 부모가 구조 헤더 Nav면 헤더 메뉴 항목 → `Item N`(LR-D54), 부모가 구조 Table이면 머리 줄 → `HeaderRow` · 줄 → `Row N`, 부모가 구조 Table 줄이면 칸 → `Cell N`, 부모가 구조 Accordion이면 항목 → `Item N`, 부모가 구조 아코디언 항목이면 머리 줄 → `Trigger` · 패널 → `Panel`, 부모가 구조 Carousel · 슬라이드 묶음 · 점 묶음이면 슬라이드 → `Slide N` · 점 → `Dot N` · 슬라이드 묶음 → `Slides` · 점 묶음 → `Dots`(LR-D56–LR-D58 — 덮는 역할은 그 절 "부품이 덮는 역할") → ③ 이름 짓기(LR-D1 표 · 구조 이름) → ④ "그 밖" 덮어쓰기 1–3 → ⑤ 구조 낱말 지킴 판정(LR-D7) → 형제를 모두 판정한 뒤 ⑥ 번호(LR-D6). Figma 섹션(LR-D14 ⓐ 이름 지킴)과 깊이 1 이상 캔버스 화면(LR-D14 ⓑ 맨 위 갈래)은 ①–⑤를 거치지 않는다. 글자는 탭 글자(LR-D12 ⓒ) · Segment 글자(LR-D39 — 글자만 탭인 SegmentedControl의 직속 글자)와 라벨 글자(LR-D25)만 이름을 받는다. 맨 위 선택은 폼 컨트롤 1–7(LR-D27 "맨 위" — ① 이름 낱말보다 먼저)을 먼저 보고, LR-D4 ①–④ 차례 사이 ① 다음에 탐색 역할 Pagination · Stepper · IconGroup · Links · Menu(LR-D36 · LR-D43) · Table · Accordion · Carousel(LR-D59) · Toast · Tabs(→ SegmentedControl — LR-D39) · ButtonGroup(LR-D4 ①′ — Sidebar 안 셋은 맥락이 있어야 해 맨 위에 없음), 그 뒤 LR 아이콘 프레임 → `Icon`(LR-D18), ② 고신뢰 역할에 Badge · Chip 다듬기를 적용한다(아래 "맨 위" — 토스트 하나를 골라도 `Toast`, 탭 줄 하나면 `Tabs`, Dark pill 하나면 `Chip`).
 - **구조 이름(LR-D5)** — LR-D1 표에 없는 역할과 구조 폴백 넷은 노드 모양으로 짓는다(Figma 섹션은 이름을 바꾸지 않음 — LR-D14 ⓐ): 프레임 · 그룹 · 섹션 가운데 보이는 자식이 없고 보이는 채움 · 선이 없으면 `Spacer`, 가로 오토레이아웃이면 `Row`, 세로 오토레이아웃이면 `Stack`, 그 밖 `Group`. 컨테이너가 아닌 노드(채움 · 선 없는 사각형 · 타원 등)는 `Shape`. 이 다섯은 맥락을 자식에게 그대로 넘긴다(passthrough — 예전 ContentBlock과 같음). 역할 `row`(세분화 1차 — 자유 배치일 수도 있음)는 모양과 상관없이 `Row`이고, 같은 passthrough · 같은 `Row` 갈래다.
-- **번호는 겹칠 때만(LR-D6)** — 번호 갈래는 `Card` · `Item` · `GalleryItem` · `ArticleCard` · `Tab`(LR-D12) · `Segment` · `Step`(LR-D38) · `Cell` · `Slide` · `Dot`(LR-D59 — `Dot`은 역할 `dot`만, LR-D8 `Dot`은 번호 없음. `table-row`의 `Row`는 아래 `Row`와 같은 갈래) · `Row` · `Stack` · `Group` · `Spacer` · `Shape`(위 "번호 붙는 이름"의 ContentBlock을 바꿈). 같은 부모 아래 ⑤에서 바꾸기로 한 노드 가운데 최종 이름이 같은 갈래가 **2개 이상일 때만** 시각 순서로 `{이름} 1` · `{이름} 2` …를 붙이고, 하나뿐이면 번호 없이 `Card` · `Row`. 맨 위는 늘 번호 없음. 구현은 형제 두 단계(모두 판정 → 번호 → 이름 쓰기 · 자식 처리).
+- **번호는 겹칠 때만(LR-D6)** — 번호 갈래는 `Card` · `Item` · `GalleryItem` · `ArticleCard` · `Tab`(LR-D12) · `Segment` · `Step`(LR-D38) · `Cell` · `Slide` · `Dot`(LR-D59 — `Dot`은 역할 `dot`만, LR-D8 `Dot`은 번호 없음. `table-row`의 `Row`는 아래 `Row`와 같은 갈래) · `Column`(B.90 LR-D61) · `Row` · `Stack` · `Group` · `Spacer` · `Shape`(위 "번호 붙는 이름"의 ContentBlock을 바꿈). 같은 부모 아래 ⑤에서 바꾸기로 한 노드 가운데 최종 이름이 같은 갈래가 **2개 이상일 때만** 시각 순서로 `{이름} 1` · `{이름} 2` …를 붙이고, 하나뿐이면 번호 없이 `Card` · `Row`. 맨 위는 늘 번호 없음. 구현은 형제 두 단계(모두 판정 → 번호 → 이름 쓰기 · 자식 처리).
 - **구조 낱말 이름은 지킨다(LR-D7 — 2026-12-04 다크 모드 프레임 실기)** — 이름 전체(`kebab` — 대소문자 · 띄어쓰기 · `_` 무시)가 아래 낱말 **하나**와 같으면 보이는 이름만 지금 이름으로 둔다(LR-D2의 예외): `head` · `header` · `body` · `content` · `main` · `foot` · `footer` · `cols` · `columns` · `row` · `rows` · `list` · `grid` · `nav` · `tabs` · `tab` · `toolbar` · `actions` · `title` · `copy` · `spacer` · `divider` · `sidebar` · `section` · `hero` · `dot`(`LR_KEEP_WORDS`). `head-left`처럼 낱말이 둘 이상이면 지키지 않는다. 제외 다섯(컴포넌트 · 인스턴스 · 글자 · 잠긴 레이어 · 숨긴 레이어 — B.89 LR-D60)은 지금처럼 건너뛰고, 그 밖 모든 노드 종류에 맨 위 포함으로 적용한다. **지킨 노드의 판정은 바꾸는 노드와 모두 같다** — 역할(②–④ 뒤) 기록 · 덮어쓰기 · 자식 맥락(passthrough 이름이면 받은 맥락, 아니면 판정 이름 — 예: `body`가 Stack이면 자식은 body 위의 맥락을 받는다) 모두. 다른 점은 보이는 이름이 지금 이름이고 번호 세기에 들지 않는다는 것뿐(바꿀 줄이 아니다 — 트리에서는 아래에 바꿀 줄이 있으면 머리 줄). 지킨 이름 표시(`dsKept`)는 쓰지 않는다(구현 — `keepName`만, `kept` 없음).
   - **받아들임:** 플러그인이 지은 번호 없는 이름 가운데 낱말이 목록에 든 것(`Row` · `Title` · `Section` …)은 다음 정리에서 지켜진다. 그래서 그 곁에 새로 생긴 같은 갈래 형제 하나가 다시 `Row`가 되어 `Row` · `Row`로 겹칠 수 있다(번호 붙은 `Row 1` 등은 낱말 둘이라 지키지 않아 다시 정리해도 그대로).
 - **역할 다듬기(LR-D8–LR-D13 · LR-D15–LR-D20 · LR-D23 · LR-D26 · LR-D31–LR-D34 · LR-D39–LR-D41 — Layer Renamer에서만, legacy 판정은 그대로. 차례는 폼 컨트롤(아래 "폼 컨트롤" 절 LR-D23) → 탐색 역할 Pagination → Stepper → IconGroup → Links → Menu(아래 "탐색 역할" 절 LR-D31–LR-D34 · "탐색 역할 2" 절 LR-D40) → Sidebar 안 Logo → Nav → Profile(LR-D41) · 헤더 Nav(LR-D54 — 헤더 맥락) → Table → Accordion → Carousel(LR-D56–LR-D58) → Toast → Tabs(→ SegmentedControl — LR-D39) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강(LR-D26) → Item → List → Dot/Swatch(Avatar는 부모 역할로 그 뒤). 탭 칸 · 밑줄(LR-D12)은 그 뒤 부모 역할로. 앞에서 바뀐 역할로 뒤를 판정한다)**:
@@ -2220,7 +2220,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - 놓치는 것:
     - 머리 줄 없는 표(힌트도 없음 — 키-값 목록과 구별하지 못함).
     - 칸이 합쳐진 표(colspan — 칸 수가 줄마다 다름).
-    - 열 우선 표(열 묶음 안에 칸이 세로로 — 줄 묶음이 없음).
+    - 열 우선 표(열 묶음 안에 칸이 세로로 — 줄 묶음이 없음). (→ 2026-12-07 B.90 LR-D61로 바꿈: 아래 "열 중심 표")
     - 인스턴스 줄로 된 표(줄이 인스턴스면 안을 보지 않음 — 칸 수를 못 셈).
     - 접힌 항목만 있는 아코디언(힌트 없음). 여러 단 FAQ에서 하위 질문이 모두 접힌 카테고리는 패널이 아니어서(짧은 한 줄뿐) 바깥 아코디언도 서지 않는다.
     - 줄 바로 아래 도형 사진(RECTANGLE · ELLIPSE — 예: 사용자 목록 [아바타 원 · 이름 · 이메일])이 있는 표 — 도형은 칸이 아니어서 줄 묶음이 아니다.
@@ -2240,6 +2240,62 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
     - 머리 줄 + 본문 줄 셋인 가격 비교 · 사양 표는 `Table`(맞음).
     - 첫 줄만 채운 반복 목록(첫 항목 강조 · 열이 맞는 칸 2개 이상)은 `Table`이 될 수 있다.
   - 인스턴스 칸은 이름이 그대로다(DT-D8). 셀 컴포넌트로 만든 표는 `Table › HeaderRow · Row N`까지만 이름이 바뀌고 칸은 컴포넌트 이름 그대로다. 글자 칸 · 인스턴스 칸이 FRAME 칸과 섞이면 `Cell` 번호가 칸 자리와 다를 수 있다(LR-D6 — 같은 이름 형제끼리 셈).
+
+**열 중심 표 (2026-12-07 사용자 결정 CT-D1–CT-D4 · LR-D61, 체크 B.90)**
+
+계기: B.88 한계 "열 우선 표" · B.88 실기(Demo 1 · Widget 7 — 같은 줄 높이의 세로 열 6개, 맨 위 열 머리 + 줄 칸, 열 머리 뒤 배경 사각형). Layer Renamer만 바꾸고 legacy는 그대로다(DT-D4 원칙 그대로 — 이름 힌트 없이 붙이는 구조 판정은 신호 2개 이상, 모자라면 지금 이름 그대로, 멱등).
+- **CT-D1 이름(질문 답):** `Column N › HeaderCell · Cell N`(B.88 행 표의 `Cell N` 어휘를 그대로 씀). 칸 번호는 열마다 줄 순서라 모든 열의 `Cell 2`가 같은 줄이다(숨긴 칸은 빠짐 — LR-D60).
+- **CT-D2 부모 이름(질문 답 "자식이 열뿐일 때만 Table"):** 열들의 부모의 보이는 직속 자식이 열 · 머리 배경 0–1 · 가로 구분뿐이면 `Table`. 다른 자식(머리 줄 `Head` 등)이 함께 있으면 부모는 지금 판정 그대로 두고 열 · 머리 배경만 이름을 짓는다.
+- **CT-D3 머리 배경(질문 답):** 열 머리 뒤 배경 사각형 → `Background`(역할 `background` — 지금 `Divider`).
+- **CT-D4 머리 칸 없는 열(질문 답 "줄 높이가 맞으면 열로 봄"):** 머리 칸이 없는 열(동작 열 — 버튼만)도 몸 칸 수가 같고 줄이 맞으면 열이다.
+
+- **지금(2026-12-07 Widget 7 메타데이터로 만든 픽스처 — 위젯을 맨 위로 고름):** `Widget 7` → `Card` · `Col Titles BG` → `Divider` · `Col 1–6` → `Item 1–6`(LR-D19 반복 항목). 칸: `Col 2–4`의 [금액 · 상태] 칸 → `Title`(`text-group`), `Col 5` 별점 칸 → 이름 그대로(`Item N` — 역할 `item`), `Col 1` 칸 → `Item 3` · `Group` 등 섞임, 열 머리 `Title` → 그대로(`wrapper`), `Col 6` 버튼 → `Button` 그대로. `Head` → 그대로(LR-D7).
+
+- **모양 정의(이 절 안에서만):**
+  - **열 칸** — 글자, 또는 FRAME · GROUP · INSTANCE로 높이 64 이하이고 카드 모양(`isCardLike`)이 아닌 것(B.88 칸과 같은 모양 — 줄 높이 대신 64).
+  - **열 머리 칸 모양** — 글자이거나, 보이는 자손이 모두 글자인(1개 이상) FRAME · GROUP이고, 그 글자가 모두 짧은 한 줄(`shortOneLine`)인 것.
+  - **열** — FRAME · GROUP이고 카드 모양(`isCardLike`)이 아니며, 보이는 직속 자식이 모두 열 칸이고 한 열(`inColumn`)로 2–51개다.
+  - **열 중심 격자** — 노드 P의 보이는 직속 자식 가운데 열이 2–12개이고 그 열들이 한 줄(`sideBySide`)로 놓인다(열 아닌 자식이 섞여도 열들만 본다). 그리고 다음을 모두 만족한다.
+    - **몸 칸 수:** 줄 수 n = 열들의 보이는 자식 수 가운데 가장 작은 값 − (모든 열의 자식 수가 같으면 1, 아니면 0). 각 열의 자식 수는 n 또는 n + 1이고 n은 2–50이다. 자식이 n + 1개인 열은 시각 순서 맨 위 자식이 **머리 칸**이다 — 열 머리 칸 모양이어야 하고(아니면 격자 아님), 아래 끝이 다음 자식 위 끝 + 1 이하다. 나머지 n개가 **몸 칸**이다. 자식이 n개인 열은 머리 칸이 없다(CT-D4).
+    - **머리 칸 줄:** 머리 칸이 있는 열이 2개 이상이고, 머리 칸 위 끝이 P 좌표계로 4 이내에서 같다.
+    - **줄 맞춤:** k번째 몸 칸끼리(열마다 시각 순서) 세로 가운데가 P 좌표계로 8 이내에서 같다. 좌표는 FRAME 열이면 열 `y` + 칸 `y`, GROUP 열이면 칸 `y`이고, P가 GROUP이면 P `y`를 뺀다(`boxIn`과 같은 방식 — B.88 `cellLeft`의 세로판).
+  - **열 머리 신호(둘째 신호)** — 다음 가운데 하나다.
+    - ⓐ **머리 배경:** P의 보이는 직속 자식 가운데 열이 아닌 채운 도형(RECTANGLE, 또는 자식 없는 FRAME — 보이는 채움 있음) 하나가 모든 머리 칸을 2 여유로 덮고, 폭이 열 묶음 폭(맨 왼쪽 열 왼쪽 끝 – 맨 오른쪽 열 오른쪽 끝)의 90% 이상이며, 아래 끝이 첫 몸 줄의 가장 위 몸 칸 위 끝 + 1 이하다. 둘 이상이면 시각 순서 맨 위 하나.
+    - ⓑ **굵기:** 머리 칸 글자가 모두 굵기 600 이상이고 몸 칸 글자는 모두 600 미만이다(B.88 머리 줄 ⓑ와 같은 방식 — 굵기를 못 읽는 글자가 섞이면 보지 않음. 칸 글자 = 글자 칸 자신과 FRAME · GROUP 칸의 보이는 자손 글자, 인스턴스 칸 안은 보지 않음).
+    - ⓒ P의 이름 힌트 역할이 `table`이다.
+
+- **판정(LR-D61):**
+  - **자리:** 데이터 표시 다듬기(LR-D59)의 맨 끝 — Table(행 — LR-D56) → Accordion → Carousel → **열 중심 표**. P 자신의 판정 역할 조건은 LR-D56과 같다(제외 목록). 맨 위(LR-D4 ①′)도 같은 자리다(판정 역할은 고신뢰 역할로 봄).
+  - P가 열 중심 격자이고 열 머리 신호가 있으면:
+    - P의 보이는 직속 자식이 열 · 머리 배경(ⓐ의 그것) 0–1 · 가로 구분(`isHorizontalStrip`)뿐이면 → P는 역할 `table` · 이름 `Table`이고 다듬기가 거기서 끝난다(CT-D2 — 구조 표시 `STRUCT_DATA`).
+    - 다른 자식이 있으면 → P는 지금 판정 그대로이고(뒤 다듬기도 그대로 이어짐 · `STRUCT_DATA`에 넣지 않음 — 덮어쓰기 · 아이콘 예외 등이 지금과 같게) **열 표 정보**만 남긴다. 맨 위면 맨 위 이름도 지금 그대로다.
+    - 두 경우 모두 열 표 정보(구현 이름 예 `COL_TABLE_INFO` — 열 id들 · 머리 배경 id · 열마다 머리 칸 id)를 P에 남긴다. P를 판정할 때마다 맞으면 넣고 아니면 지운다.
+  - 열 하나만 골라 정리하면(형제 열이 없음) 열 중심 표가 아니다(지금 판정 그대로).
+- **안쪽(②′):**
+  - **P의 자식(P에 열 표 정보가 있을 때 — P의 역할과 상관없이):** 데이터 표시 ②′ 갈래와 같은 자리에서 먼저 본다(부모가 `STRUCT_DATA`가 아니어도 이 갈래로 들어옴).
+    - 열 → 역할 `table-column` · 이름 `Column N`. 덮는 판정 역할은 줄과 같다(`dataCoverable` — 덮지 못하면 지금 판정 그대로 · 열 표시도 없음). 덮은 열은 구조 표시(`STRUCT_DATA`)에 넣는다.
+    - 머리 배경 → `background` · `Background`(CT-D3).
+    - 그 밖 자식(`Head` 등)은 지금 판정 그대로다.
+  - **열 안(부모가 덮은 열 — 역할 `table-column`):**
+    - 머리 칸(FRAME · GROUP) → `header-cell` · `HeaderCell`. 글자 머리 칸은 이름을 바꾸지 않는다(글자 레이어 규칙).
+    - 몸 칸(FRAME · GROUP) → `cell` · `Cell N`. 글자 칸은 이름 그대로, 인스턴스 칸은 지금처럼 건너뛴다(DT-D8).
+    - 머리 칸 · 몸 칸이 덮는 판정 역할은 B.88 칸과 같다(`CELL_FROM` — 구조 폴백 넷 · `row` · `item` · `list` · `card` · `section` · `text-group` · `figure` · `media` · `image`). 그 밖(버튼 · 배지 · 체크박스 · 폼 · 탐색 역할 등)은 지금 판정 그대로다 — 그래서 Widget 7 `Col 6`의 버튼 칸 넷은 `Button` 그대로다(대략 시안의 `Cell 1–4`를 바로잡음 — B.88 "버튼 칸은 `Button`"과 같음).
+    - `Cell` 번호는 같은 열 안에서 이름이 `Cell`이 되는 형제끼리 시각 순서로 센다(LR-D6). 글자 칸 · 인스턴스 칸 · 버튼 칸이 섞이면 번호가 줄 자리와 다를 수 있다(B.88 한계와 같음).
+    - 칸 안은 판정 규칙이 그대로이고 맥락만 바뀐다(B.88 "맥락" — `cell` 썸네일 맥락).
+- **맥락:** 열(`Column N`)과 머리 칸(`HeaderCell`)은 자식에게 맥락 `Table`을 넘긴다(표 줄과 같음 — passthrough 아님. `pickScope('HeaderCell')`이 맥락 낱말 `header`를 고르지 않게). `Cell N`은 `cell`(B.88과 같음). P(열 표 정보만 남긴 부모)의 맥락은 지금 그대로다.
+- **이름 표 · 어휘(LR-D1 · LR-D59 표에 더함):** `table-column` Column · `header-cell` HeaderCell. 번호 갈래(LR-D6)에 `Column`을 더한다(`HeaderCell`은 번호 없음). 데이터 표시 부품(`DATA_PARTS` — 덮어쓰기 1 · 2 · 3 · SubCommon 건너뜀)에 `table-column` · `header-cell`을 더한다. 출력 어휘(`EMITTED_ROLES`)에는 넣지 않는다(B.88 부품과 같음 — 미리보기 체크 적용 경로 `writeRoleFromName`은 `Column` · `HeaderCell`을 어휘 밖이라 기록하지 않음).
+- **오판 막기(테스트로 지킴):**
+  - 카드 열(열이 테두리 · 그림자 있는 카드 — 가격 비교 카드 셋) → 열이 아님.
+  - 폼 두 단(라벨 · 입력 상자 세로 묶음 둘, 머리 칸 없음 · 힌트 없음) → 열 머리 신호 없음 · 머리 칸 줄 없음.
+  - 줄이 어긋난 세로 목록 둘(몸 칸 세로 가운데가 8 넘게 다름) → 아님.
+  - 몸 칸 수가 2 이상 다른 열 → 아님.
+  - 머리 칸 위치가 4 넘게 다른 열(제목 높이가 다른 세로 목록 둘) → 아님.
+  - 열 하나만 고름 → 아님.
+- **예(Widget 7 픽스처):** `Widget 7`(`Card` — `Head`가 함께 있어 그대로) › `Background`(머리 배경 — 지금 `Divider`) · `Column 1–6`(지금 `Item 1–6`) › `HeaderCell`(Col 1–5 열 머리 FRAME — 지금 `Title` 그대로) · `Cell 1–4`(몸 칸 — 숨긴 `Item 5`는 그대로, LR-D60). `Column 6` › `Button` × 4(그대로). `Head` 그대로.
+- **한계(받아들임):**
+  - 머리 칸이 두 줄인 열(머리 칸 둘), 칸 사이에 구분선이 낀 열(구분선은 열 칸이 아니어서 열이 아님), 열마다 칸이 합쳐진 표(rowspan — 몸 칸 수가 다름)는 놓친다.
+  - 머리 칸 없는 열이 하나도 없고 모든 열의 자식 수가 같으면 맨 위 자식을 늘 머리 칸 후보로 본다 — 머리 칸 모양이 아니면 격자가 아니다(머리 없는 열 중심 표는 놓침 — 행 표의 "머리 줄 없는 표"와 같은 한계).
+  - 열 표 정보만 남긴 부모(다른 자식이 섞임)가 뒤 다듬기로 다른 역할(List 등)이 되어도 열 · 머리 배경 이름은 이 절대로 짓는다.
 
 **숨긴 레이어 (2026-12-07 사용자 결정 HL-D1–HL-D3 · LR-D60, 체크 B.89)**
 
@@ -5525,3 +5581,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 단위 테스트 — 숨긴 자식 · 숨긴 맨 위 · 숨긴 섹션 · 숨긴 조상 아래 · 숨긴 것만 고름 · 번호(숨긴 형제를 세지 않음) · 숨긴 글자 · 인스턴스 · 잠긴 레이어 사유 · legacy · 트리에 없음. 예전 기대 둘 바꿈(LR-D19 숨은 카테고리 줄 `Item 7–10` → 그대로 · LR-D20 숨은 글자 아바타 `Avatar` → 그대로) — 명세 LR-D19 · LR-D20 예도 함께 고침
 - [x] 4검사 · `dist/`
 - [x] 실기 확인(사용자, Figma — Demo 1 · Widget 7 숨긴 줄 없음)
+
+### B.90 이름 짓기 — 열 중심 표 (2026-12-07 사용자 결정 CT-D1–CT-D4 · §4.4 "열 중심 표" LR-D61. 번호는 main B.89 다음)
+
+- [x] 정할 것 한 번에 묻기 → `Column N › HeaderCell · Cell N`(CT-D1) · 자식이 열뿐일 때만 `Table`(CT-D2) · 머리 배경 `Background`(CT-D3) · 머리 칸 없는 열도 줄이 맞으면 열(CT-D4)
+- [x] 대략 시안(질문 미리보기 — Widget 7 트리 전 · 후. 버튼 칸 `Cell 1–4`는 틀림 → 명세에서 `Button` 그대로로 바로잡음)
+- [x] 명세 초안: §4.4 "열 중심 표" 절 · LR-D6 번호 갈래 · B.88 한계 줄
+- [ ] 명세 검토(코드 대조) 중대 0
+- [ ] §0 줄(구현 PR에서)
+- [ ] 정밀 시안(Widget 7 트리 — 버튼 칸 바로잡음 확인)
+- [ ] `src/lib/rename.ts` — 열 중심 격자 · 열 머리 신호 · `markData` 끝 갈래 · 열 표 정보 · ②′(열 · 머리 배경 · 머리 칸 · 몸 칸) · 맥락 · 이름 표 · `DATA_PARTS`
+- [ ] 단위 테스트 — Widget 7 모양(머리 배경 · 머리 칸 없는 열 · 숨긴 칸 · `Head` 섞임 → 부모 그대로) · 열만 → `Table` · 굵기 신호 · 힌트 · 오판 막기 여섯 · legacy · 멱등
+- [ ] 4검사 · `dist/`
+- [ ] 실기 확인(사용자, Figma)
