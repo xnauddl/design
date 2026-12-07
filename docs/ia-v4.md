@@ -1886,7 +1886,7 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
 - **NV-D6 판정 원칙:** NV-D3 그대로 — Layer Renamer만 바꾸고 legacy · 멱등을 지킨다. 이름 힌트 없이 붙이는 구조 판정은 신호 2개 이상이 있어야 하고, 신호가 모자라면 지금 이름 그대로다. ML은 쓰지 않는다.
 
 - **이름 표(LR-D38 — LR-D1 표에 더함):** `segmented-control` SegmentedControl · `stepper` Stepper · 안쪽 부품 `segment` Segment · `step` Step · `connector` Connector · `logo` Logo. `Segment` · `Step`은 번호 갈래다(`Tab`과 같음 — LR-D6, 하나뿐이면 번호 없음). `Connector`는 번호 갈래가 아니다(`Divider`와 같음). `Nav` · `Item N` · `Profile` · `Avatar`는 지금 이름 그대로다.
-  - **`logo` Logo는 표에 처음 들어간다(사용자 확인 필요 — 대략 시안 밖).** 지금 Layer Renamer에서 역할 `logo`는 이름 표에 없어서 모양 이름(LR-D5)을 받는다. 그래서 헤더 첫 자리 logo(A4 `isLogoLike`)도 지금 `Row`인데, 이번부터 `Logo`가 된다(같은 역할에 같은 이름 — 받아들임). 사용자가 Sidebar만 원하면 헤더 logo는 `Row` 그대로 두고 Sidebar Logo에만 이름을 준다.
+  - **`logo` Logo는 표에 처음 들어간다(2026-12-07 사용자 결정 — 헤더까지 같이).** 지금 Layer Renamer에서 역할 `logo`는 이름 표에 없어서 모양 이름(LR-D5)을 받는다. 그래서 헤더 첫 자리 logo(A4 `isLogoLike`)도 지금 `Row`인데, 이번부터 Sidebar Logo와 함께 `Logo`가 된다(같은 역할에 같은 이름). 헤더 logo를 찾는 규칙(A4 `isLogoLike`)은 그대로이고 이름만 바뀐다.
   - SegmentedControl · Stepper는 **탐색 역할**에, Segment · Step · Connector는 **탐색 부품**에 더한다(위 LR-D30의 두 묶음). 그래서 "그 밖" 덮어쓰기 1 · 2 · 3을 건너뛰고, SubCommon 안에서도 그 이름이며, 뒤 다듬기가 덮지 않는다(LR-D36과 같음). Sidebar 안 Logo · Nav · Profile은 탐색 역할이 아니다. 지금 역할(`logo` · `nav` · `profile`)이므로 "그 밖" 덮어쓰기와 SubCommon은 지금 규칙 그대로 받는다.
 - **모양 정의(이 절에서 더하는 말 — 위 "탐색 역할"의 한 줄 · 한 열 · 숫자 글자 · 칸을 그대로 쓴다):**
   - **트랙** — 이 노드에 보이는 채움 또는 선이 있고 모서리 > 0(`cornerRadiusOf`).
@@ -1960,7 +1960,7 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
   - `Steps`라는 가로 오토레이아웃 [원 1 · 원 2 · 원 3]: `CardList › Item 1–3` → `Stepper › Step 1–3`(2번 ⓒ). 이름 없는 같은 줄은 지금처럼 `CardList › Item 1–3`.
   - 사이드바 [로고(마크 + Acme) · 메뉴 넷(아이콘 + 글자) · 사용자 줄(회색 원 + Kim + 메일)]: `Sidebar › Button · CardList › Item 1–4 · Row › Background` → `Sidebar › Logo · Nav › Item 1–4 · Profile › Avatar`.
   - 같은 사이드바에서 첫 메뉴 항목만 채운 둥근 바탕(선택 표시): 메뉴 묶음이 `ButtonGroup › Button ×4` → `Nav › Item 1–4`.
-  - 헤더 첫 자리 로고(마크 + 글자): `Row` → `Logo`(위 "`logo` Logo" — 사용자 확인 필요).
+  - 헤더 첫 자리 로고(마크 + 글자): `Row` → `Logo`(위 "`logo` Logo" — 헤더까지 같이, 사용자 결정).
 - **한계(받아들임):**
   - 놓치는 것: 세로 Stepper · 번호 없는 점 단계(●—○—○) · `Step 1 of 3` 글자는 Stepper로 잡지 않는다. 트랙 없는 알약 줄 · 칸 6개 이상 · 밑줄 표시가 있는 트랙 줄은 SegmentedControl이 아니다(지금처럼 `Tabs` 또는 `ButtonGroup`). 그룹 머리 + 항목 묶음으로 나뉜 사이드바 메뉴(자식이 메뉴 항목 단위가 아닌 묶음)는 `Nav`로 잡지 않는다.
   - 잘못 잡는 것: 사이드바 맨 위에 혼자 놓인 [아이콘 + Home] 항목은 `Logo`가 된다. 트랙 안 고른 칸 2–5개 가운데 하나만 채운 필터 탭은 `SegmentedControl`이 된다.
@@ -5175,7 +5175,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] 정할 것 한 번에 묻기 → 범위 B.85 남은 셋(NV-D4) · 이름 트리 `SegmentedControl › Segment N` · `Stepper › Step N · Connector` · `Sidebar › Logo · Nav › Item N · Profile › Avatar`(NV-D5) · NV-D3 원칙 그대로(NV-D6). 대략 시안은 질문의 지금 → 바뀜 미리보기
 - [x] 명세 초안: §4.4 "탐색 역할 2" 절 · LR-D1 표 · LR-D11 4번 ⓑ 안내 · 판정 순서 ② · 맨 위 ①′ · 역할 다듬기 차례 · NV-D1 · B.85 LR-D36 차례 안내
-- [ ] 사용자 확인: `logo` Logo를 이름 표에 넣으면 헤더 첫 자리 logo도 `Row` → `Logo`(LR-D38). 아니면 Sidebar Logo만
+- [x] 사용자 확인: `logo` Logo를 이름 표에 넣고 헤더 첫 자리 logo도 `Row` → `Logo`(LR-D38 — 2026-12-07 헤더까지 같이)
 - [ ] 명세 검토(코드 대조) 중대 0
 - [ ] §0 줄(구현 PR에서 — 이번 초안은 §4.4 · 부록만)
 - [ ] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만)
