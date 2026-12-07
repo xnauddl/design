@@ -37,6 +37,15 @@ export const EMITTED_ROLES = [
   'tabs',
   'tab',
   'button-group', // 버튼 묶음 — Layer Renamer 구조 판정만(LR-D13)
+  // 폼 컨트롤 — 이름 힌트 + Layer Renamer 구조 판정(ia-v4 §4.4 "폼 컨트롤" LR-D22 · LR-D28 · B.84)
+  'checkbox',
+  'radio',
+  'toggle',
+  'search-bar',
+  'select',
+  'textarea',
+  'slider',
+  'label', // 라벨 글자 — 인식 전용에서 옮김(LR-D25)
   // 컴포넌트
   'button',
   'chip',
@@ -80,7 +89,6 @@ export const RECOGNIZED_ROLES = [
   'drawer',
   'dialog',
   'popup',
-  'label',
   'title',
 ] as const;
 

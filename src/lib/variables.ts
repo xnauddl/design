@@ -988,7 +988,7 @@ async function percentFromNodeBinding(
 }
 
 /** label 분류의 UI 역할(docs/text-style-krds.md §3.2-1). */
-const UI_ROLES: ReadonlySet<string> = new Set(['button', 'chip', 'input', 'field', 'tab']); // tab — ia-v4 TB-D6
+const UI_ROLES: ReadonlySet<string> = new Set(['button', 'chip', 'input', 'field', 'tab', 'checkbox', 'radio', 'toggle', 'search-bar', 'select', 'textarea', 'slider', 'label']); // tab — ia-v4 TB-D6 · 폼 컨트롤 — B.84
 
 /**
  * 글자 레이어가 UI 역할 안에 있나(docs/text-style-krds.md §3.2-1) — 부모부터 위로 올라가며

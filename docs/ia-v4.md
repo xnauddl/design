@@ -4968,8 +4968,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → 8개 한 PR(FC-D1) · 묶음까지 같은 이름 · 안쪽 Box/Track/Thumb(FC-D2) · Radio · Checkbox · SearchBar · Toggle(FC-D3) · 보수적 2신호(FC-D4). 대략 시안(채팅 이름 표 — 지금 이름은 픽스처로 돌려 얻음) 확인 · 남은 셋 Label 글자 이름(FC-D5) · Select(FC-D6) · Range(FC-D7)
 - [x] 명세: §0 줄 · §4.4 LR-D1 · LR-D2 · LR-D4 ①′ · 판정 순서 · 역할 다듬기 차례 · "폼 컨트롤" 절 · 이름 힌트 표 안내 · text-style-krds §3.2-1
 - [x] 명세 검토(코드 대조) 중대 0 — 4회차 중대 0 · 사소 1 반영(토스트 안 체크 타일), 3회차 중대 2 반영(체크 표시 아이콘 프레임 안 벡터 · 토스트 모양은 묶음에서 빠짐), 2회차 중대 2 · 사소 5 반영(Textarea 상자 정의 · 폼 판정을 다듬기 맨 앞 · GROUP 좌표 · 체크 표시 좁힘 · 힌트 절 짝 우선), 1회차 중대 13 · 사소 11 반영(힌트 넓은 낱말 뺌 · 부품은 구조 폼 컨트롤 아래만 · 짝 꼬리 먼저 · SearchBar 폭·왼쪽 정렬 · Select 아래 방향 · 끝 위치 · 체크 표시 모양 · ButtonGroup 빠짐 · 덮어쓰기 1–3 · 맨 위 ① 앞 · 뒤 다듬기 안 덮음)
-- [ ] 정밀 시안 확인
-- [ ] `src/lib/rename.ts` — 모양 판정 · 다듬기 · 안쪽 부품 · Label 글자 · Field 보강 · ButtonGroup 빠짐 · 덮어쓰기 건너뜀 · SubCommon · 맨 위 · 힌트 낱말 · LR 아이콘 프레임 안 정리 / `naming.ts` 어휘 / `variables.ts` `UI_ROLES`
-- [ ] 단위 테스트 — 여덟 컨트롤 · 묶음 · 안쪽 부품 · Label · 오판 막기(범례 견본 · 상태 점 · 글자 옆 아이콘 버튼 · 진행 막대) · 다시 정리 멱등 · 힌트 낱말 · legacy 그대로
-- [ ] 4검사 · `dist/`
+- [x] 정밀 시안 확인(2026-12-07 "이대로 구현")
+- [x] `src/lib/rename.ts` — 모양 판정 · 다듬기 · 안쪽 부품 · Label 글자 · Field 보강 · ButtonGroup 빠짐 · 덮어쓰기 건너뜀 · SubCommon · 맨 위 · 힌트 낱말 · LR 아이콘 프레임 안 정리 / `naming.ts` 어휘 / `variables.ts` `UI_ROLES`
+- [x] 단위 테스트 — 여덟 컨트롤 · 묶음 · 안쪽 부품 · Label · 오판 막기(범례 견본 · 상태 점 · 글자 옆 아이콘 버튼 · 진행 막대) · 다시 정리 멱등 · 힌트 낱말 · legacy 그대로
+- [x] 4검사 · `dist/`
 - [ ] 실기 확인(사용자, Figma)
