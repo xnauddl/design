@@ -51,6 +51,10 @@ export const EMITTED_ROLES = [
   'links',
   'icon-group',
   'menu',
+  // 탐색 역할 2(ia-v4 §4.4 "탐색 역할 2" LR-D38 · B.86) — segment는 텍스트 스타일 label 판정이 읽는다. 부품 step · connector는 넣지 않는다.
+  'segmented-control',
+  'stepper',
+  'segment',
   // 컴포넌트
   'button',
   'chip',

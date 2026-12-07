@@ -3529,13 +3529,13 @@ test('LR-D11 — 칸 밖 짧은 띠 하나가 한 칸 아래 · 자유 배치 �
   assert.equal(after.get('s'), 'Divider');
 });
 
-test('LR-D11 — 세그먼트: 트랙 안 한 칸만 채움 → Tabs · 트랙 없으면 링크 + CTA 줄은 ButtonGroup', async () => {
+test('LR-D11 — 세그먼트: 트랙 안 한 칸만 채움 → SegmentedControl(B.86 LR-D39) · 트랙 없으면 링크 + CTA 줄은 ButtonGroup', async () => {
   installFigma();
   const cell = (id, x, extra = {}) => ({ ...tbCell(id, x), layoutMode: 'HORIZONTAL', height: 32, ...extra });
   const seg = { type: 'FRAME', id: 'S', name: 'Frame 8', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 240, height: 36, cornerRadius: 18, fills: tbFill, strokes: [], children: [cell('a', 0, { cornerRadius: 16, fills: tbFill }), cell('b', 80), cell('c', 160)] };
   let r = await tbRun(tbWrap(seg));
-  assert.equal(r.after.get('S'), 'Tabs');
-  assert.deepEqual(['a', 'b', 'c'].map((id) => r.after.get(id)), ['Tab 1', 'Tab 2', 'Tab 3']);
+  assert.equal(r.after.get('S'), 'SegmentedControl'); // B.86 전 Tabs
+  assert.deepEqual(['a', 'b', 'c'].map((id) => r.after.get(id)), ['Segment 1', 'Segment 2', 'Segment 3']);
   installFigma();
   const nav = { type: 'FRAME', id: 'N', name: 'Frame', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 240, height: 40, fills: [], strokes: [], children: [tbTextBtn('l1', 0), tbTextBtn('l2', 60), tbBtn('b', 130)] };
   r = await tbRun(tbWrap(nav));
@@ -3615,8 +3615,8 @@ test('LR-D4 ①′ — 맨 위로 고른 탭 줄 · 버튼 묶음', async () => 
   const seg = { type: 'FRAME', id: 'S', name: 'Segmented', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 240, height: 36, cornerRadius: 18, fills: tbFill, strokes: [], children: [
     { ...tbCell('a', 0), layoutMode: 'HORIZONTAL', height: 32, cornerRadius: 16, fills: tbFill }, { ...tbCell('b', 80), layoutMode: 'HORIZONTAL', height: 32 }] };
   let r = await tbRun(seg);
-  assert.equal(r.after.get('S'), 'Tabs');
-  assert.deepEqual(['a', 'b'].map((id) => r.after.get(id)), ['Tab 1', 'Tab 2']);
+  assert.equal(r.after.get('S'), 'SegmentedControl'); // B.86 — 이름 `Segmented`가 힌트(LR-D44), 전에는 Tabs
+  assert.deepEqual(['a', 'b'].map((id) => r.after.get(id)), ['Segment 1', 'Segment 2']);
   installFigma();
   const bg = { type: 'FRAME', id: 'G', name: 'Footer buttons', layoutMode: 'HORIZONTAL', x: 0, y: 0, width: 212, height: 40, fills: [], strokes: [], children: [tbBtn('x', 0, false), tbBtn('y', 112, true)] };
   r = await tbRun(bg);
@@ -12179,4 +12179,164 @@ test('B.85 — legacy 전략은 구조 탐색 판정 없음', async () => {
   const after = new Map(changes.map((c) => [c.id, c.after]));
   for (const id of ['pag', 'links', 'icons', 'r3']) assert.doesNotMatch(after.get(id) ?? '', /(Pagination|Links|IconGroup)$/i, id);
   assert.equal(after.has('pv') && /prev/i.test(after.get('pv')), false);
+});
+
+/* ---------- 탐색 역할 2 (IA v4 §4.4 "탐색 역할 2" LR-D38–LR-D44 · B.86) ---------- */
+const svIc = (id, x, y, s = 16) => ['FRAME', id, `Frame ${id}`, x, y, s, s, {}, [fcV(`${id}v`, 2, 2, s - 4, s - 4)]];
+const svSeg = (id, t, x, on) => ['FRAME', id, `Frame ${id}`, x, 2, 76, 28, on ? { r: 6, f: 'S' } : { r: 6 }, [fcT(`${id}t`, t, 20, 4, 36, 20)]];
+const svStep = (id, n, x, on) => ['FRAME', id, `Frame ${id}`, x, 0, 32, 32, { r: 16, f: on ? 'S' : '', s: !on }, [fcT(`${id}t`, n, 12, 6, 8, 20)]];
+const svStepL = (id, n, lab, x) => ['FRAME', id, `Frame ${id}`, x, 0, 80, 56, { l: 'V' }, [svStep(`${id}c`, n, 24, n === '1'), fcT(`${id}l`, lab, 0, 36, 80, 20)]];
+const svLine = (id, x) => ['RECTANGLE', id, 'Line', x, 15, 40, 2, { f: 'S' }];
+const svItem = (id, t, y) => ['FRAME', id, `Frame ${id}`, 0, y, 240, 36, { l: 'H' }, [svIc(`${id}i`, 16, 10), fcT(`${id}t`, t, 40, 8, 100, 20)]];
+/** 정밀 시안(B.86)의 픽스처 — 헤더 · 사이드바 · 본문(세그먼트 · 스테퍼 넷). */
+function svPage({ side = null, main = [] } = {}) {
+  const sideKids = side ?? [
+    ['FRAME', 'logo', 'Frame logo', 0, 0, 240, 64, { l: 'H' }, [svIc('lg', 16, 20, 24), fcT('lgt', 'Acme', 48, 20, 80, 24)]],
+    ['FRAME', 'nv', 'Frame nv', 0, 64, 240, 144, { l: 'V' }, [['FRAME', 's1', 'Frame s1', 8, 0, 224, 36, { l: 'H', r: 6, f: 'S' }, [svIc('s1i', 8, 10), fcT('s1t', 'Home', 32, 8, 100, 20)]], svItem('s2', 'Docs', 36), svItem('s3', 'API', 72), svItem('s4', 'Settings', 108)]],
+    ['FRAME', 'usr', 'Frame usr', 0, 772, 240, 64, { l: 'H' }, [['ELLIPSE', 'av', 'Ellipse', 16, 16, 32, 32, { f: 'S' }], fcT('un', 'Kim', 56, 12, 80, 20), fcT('um', 'kim@acme.io', 56, 32, 120, 16)]],
+  ];
+  return fcDec(['FRAME', 'root', 'Frame 0', 0, 0, 1440, 900, { l: 'V' }, [
+    ['FRAME', 'hd', 'Frame 1', 0, 0, 1440, 64, { l: 'H' }, [
+      ['FRAME', 'hlg', 'Frame hlg', 16, 16, 120, 32, { l: 'H' }, [svIc('hlgi', 0, 4, 24), fcT('hlgt', 'Acme', 32, 4, 80, 24)]],
+      ['FRAME', 'hnv', 'Frame hnv', 400, 20, 400, 24, { l: 'H' }, [fcT('ha', 'Home', 0, 0, 60, 24), fcT('hb', 'Docs', 80, 0, 60, 24), fcT('hc', 'Blog', 160, 0, 60, 24)]]]],
+    ['FRAME', 'bd', 'Frame 2', 0, 64, 1440, 836, { l: 'H' }, [
+      ['FRAME', 'side', 'Frame 3', 0, 0, 240, 836, { l: 'V', f: 'S' }, sideKids],
+      ['FRAME', 'main', 'Frame 4', 240, 0, 1200, 836, { l: 'V' }, [
+        ['FRAME', 'seg', 'Frame seg', 0, 0, 240, 32, { l: 'H', r: 8, f: 'S' }, [svSeg('g1', 'Day', 2, true), svSeg('g2', 'Week', 82, false), svSeg('g3', 'Month', 162, false)]],
+        ['FRAME', 'stp', 'Frame stp', 0, 100, 400, 32, {}, [svStep('t1', '1', 0, true), svLine('k1', 36), svStep('t2', '2', 80, false), svLine('k2', 116), svStep('t3', '3', 160, false)]],
+        ['FRAME', 'stp2', 'Frame stp2', 0, 160, 400, 56, {}, [svStepL('u1', '1', 'Cart', 0), svLine('j1', 84), svStepL('u2', '2', 'Ship', 128), svLine('j2', 212), svStepL('u3', '3', 'Pay', 256)]],
+        ['FRAME', 'stp3', 'Steps', 0, 240, 400, 32, { l: 'H' }, [svStep('w1', '1', 0, true), svStep('w2', '2', 40, false), svStep('w3', '3', 80, false)]],
+        ['FRAME', 'stp4', 'Frame stp4', 0, 300, 400, 32, { l: 'H' }, [svStep('x1', '1', 0, true), svStep('x2', '2', 40, false), svStep('x3', '3', 80, false)]],
+        ...main,
+      ]]]]]]);
+}
+
+test('B.86 — 탐색 역할 2 이름(정밀 시안): SegmentedControl › Segment · Stepper › Step · Connector · Sidebar › Logo · Nav › Item · Profile › Avatar · 헤더 Logo', async () => {
+  installFigma();
+  const { after, nodes } = await lrAfter(svPage());
+  const want = {
+    hlg: 'Logo', hd: 'Header', hnv: 'Nav', side: 'Sidebar',
+    logo: 'Logo', lg: 'Icon', nv: 'Nav', s1: 'Item 1', s2: 'Item 2', s3: 'Item 3', s4: 'Item 4', s1i: 'Icon', usr: 'Profile', av: 'Avatar',
+    seg: 'SegmentedControl', g1: 'Segment 1', g2: 'Segment 2', g3: 'Segment 3',
+    stp: 'Stepper', t1: 'Step 1', k1: 'Connector', t2: 'Step 2', k2: 'Connector', t3: 'Step 3',
+    stp2: 'Stepper', u1: 'Step 1', j1: 'Connector', u2: 'Step 2', j2: 'Connector', u3: 'Step 3', u1c: 'Group',
+    stp3: 'Stepper', w1: 'Step 1', w2: 'Step 2', w3: 'Step 3',
+    // 그대로(보수적 판정): 이름 없는 숫자 원 줄(잇개 · 단계 이름 · 힌트 없음)
+    stp4: 'CardList', x1: 'Item 1',
+  };
+  for (const [id, name] of Object.entries(want)) assert.equal(after.get(id), name, id);
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.deepEqual(['seg', 'g1', 'stp', 't1', 'k1', 'logo', 'hlg', 'nv', 's1', 'usr', 'av'].map(role),
+    ['segmented-control', 'segment', 'stepper', 'step', 'connector', 'logo', 'logo', 'nav', 'item', 'profile', 'avatar']);
+  for (const id of ['g1t', 't1t', 'u1l', 's1t', 'un', 'lgt']) assert.equal(after.has(id), false, id); // 글자 그대로
+});
+
+test('B.86 — 오판 막기: 칸 6개 · 사람이 지은 Tabs · 트랙 없음 · 숫자 순서 틀림 · 잇개 끝 · 사이드바 맨 위 햄버거 · 헤더 안 아님', async () => {
+  installFigma();
+  const six = ['FRAME', 'six', 'Frame six', 0, 400, 480, 32, { l: 'H', r: 8, f: 'S' }, ['a', 'b', 'c', 'd', 'e', 'f'].map((c, i) => svSeg(`six${c}`, 'Tab', 2 + i * 80, i === 0))];
+  const named = ['FRAME', 'tn', 'Tabs', 0, 440, 240, 32, { l: 'H', r: 8, f: 'S' }, [svSeg('tn1', 'Day', 2, true), svSeg('tn2', 'Week', 82, false), svSeg('tn3', 'Month', 162, false)]];
+  const flat = ['FRAME', 'nt', 'Frame nt', 0, 480, 240, 32, { l: 'H', s: 1 }, [svSeg('nt1', 'Day', 2, true), svSeg('nt2', 'Week', 82, false), svSeg('nt3', 'Month', 162, false)]]; // 선은 있으나 모서리 없음 — 트랙 아님
+  const order = ['FRAME', 'od', 'Frame od', 0, 520, 400, 32, {}, [svStep('od1', '1', 0, true), svLine('odk1', 36), svStep('od3', '3', 80, false), svLine('odk2', 116), svStep('od2', '2', 160, false)]];
+  const edge = ['FRAME', 'eg', 'Frame eg', 0, 560, 400, 32, {}, [svLine('egk0', 0), svStep('eg1', '1', 44, true), svLine('egk1', 80), svStep('eg2', '2', 124, false)]];
+  const side = [
+    svIc('ham', 16, 16, 16),
+    ['FRAME', 'nv', 'Frame nv', 0, 64, 240, 144, { l: 'V' }, [svItem('s1', 'Home', 0), svItem('s2', 'Docs', 36), svItem('s3', 'API', 72)]],
+  ];
+  const { after, nodes } = await lrAfter(svPage({ side, main: [six, named, flat, order, edge] }));
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(role('six'), 'tabs'); // 칸 6개 이상
+  assert.equal(after.get('tn'), undefined); // 사람이 지은 `Tabs`(힌트 tabs) — 구조 낱말 이름 지킴, 역할도 tabs
+  assert.equal(role('tn'), 'tabs');
+  assert.notEqual(role('nt'), 'segmented-control'); // 트랙 없음
+  assert.notEqual(role('od'), 'stepper'); // k번째 숫자가 k가 아님
+  assert.notEqual(role('eg'), 'stepper'); // 잇개가 맨 앞
+  assert.notEqual(after.get('ham'), 'Logo'); // 마크만이면 28 이상
+  assert.equal(after.get('nv'), 'Nav');
+  assert.equal(after.get('hnv'), 'Nav'); // 헤더 Nav는 지금 그대로(구조 사이드바 아님 — 글자는 Item이 되지 않음)
+  for (const id of ['ha', 'hb']) assert.equal(after.has(id), false, id);
+});
+
+test('B.86 — 글자만 SegmentedControl: 직속 글자도 Segment N · 선택 배경 Background · 텍스트 스타일 label', async () => {
+  installFigma();
+  const pd = new Map();
+  const withPd = (n) => {
+    n.getPluginData = (k) => pd.get(n.id)?.[k] ?? '';
+    n.setPluginData = (k, v) => pd.set(n.id, { ...(pd.get(n.id) ?? {}), [k]: v });
+    for (const c of n.children ?? []) withPd(c);
+    return n;
+  };
+  const fs = fcDec(['FRAME', 'fs', 'Frame fs', 0, 0, 240, 32, { r: 8, f: 'S' }, [
+    ['RECTANGLE', 'fsb', 'Rectangle', 2, 2, 76, 28, { r: 6, f: 'S' }], fcT('fs1', 'Day', 22, 6, 36, 20), fcT('fs2', 'Week', 102, 6, 36, 20), fcT('fs3', 'Month', 182, 6, 36, 20)]]);
+  const root = withPd(tbWrap(fs));
+  await tbRun(root, true);
+  assert.deepEqual(fs.children.map((k) => k.name), ['Background', 'Segment 1', 'Segment 2', 'Segment 3']);
+  assert.equal(pd.get('fs').dsRole, 'segmented-control');
+  assert.equal(pd.get('fs1').dsRole, 'segment');
+  const t = { ...fs.children[1], fontName: { family: 'Inter', style: 'Regular' }, lineHeight: { unit: 'PIXELS', value: 18 }, letterSpacing: { unit: 'PIXELS', value: 0 }, textStyleId: '', parent: null };
+  const { samples } = await scanTextStyles([t]);
+  assert.equal(samples[0].uiRole, true); // 글자 자신의 역할 segment도 label(LR-D38)
+});
+
+test('B.86 — 다시 정리: 멱등 · 지금 이름(CardList · 플러그인이 지은 Tabs)에서도 새 판정', async () => {
+  installFigma();
+  const root = svPage();
+  const first = await lrAfter(root);
+  const rename = (n) => { if (first.after.has(n.id)) n.name = first.after.get(n.id); (n.children ?? []).forEach(rename); };
+  rename(root);
+  const again = await lrAfter(root);
+  assert.equal(again.after.size, 0, JSON.stringify([...again.after]));
+  // 지금 결과 이름에서 — 사이드바 메뉴 `CardList`(덮어쓰기 1 건너뜀 — N3), 플러그인이 지은 `Tabs`(dsRole tabs) 세그먼트
+  installFigma();
+  const old = svPage();
+  const find = (n, id) => n.id === id ? n : (n.children ?? []).map((c) => find(c, id)).find(Boolean);
+  find(old, 'nv').name = 'CardList';
+  const seg = find(old, 'seg');
+  seg.name = 'Tabs';
+  seg.getPluginData = (k) => (k === 'dsRole' ? 'tabs' : '');
+  const r = await lrAfter(old);
+  assert.equal(r.after.get('nv'), 'Nav');
+  assert.equal(r.after.has('seg'), false); // 이름 전체가 구조 낱말 `tabs`라 보이는 이름은 지킴(LR-D7) — 역할은 segmented-control
+  assert.equal(r.nodes.find((n) => n.id === 'seg').role, 'segmented-control');
+  assert.equal(r.after.get('g1'), 'Segment 1');
+});
+
+test('B.86 — 맨 위 하나: Stepper · SegmentedControl · 이름 힌트만으로(Steps 약한 판정)', async () => {
+  installFigma();
+  const st = fcDec(['FRAME', 'st', 'Frame 1', 0, 0, 400, 32, {}, [svStep('a1', '1', 0, true), svLine('ak1', 36), svStep('a2', '2', 80, false)]]);
+  st.parent = { type: 'FRAME' };
+  let r = await lrAfter(st);
+  assert.equal(r.after.get('st'), 'Stepper');
+  assert.deepEqual(['a1', 'ak1', 'a2'].map((id) => r.after.get(id)), ['Step 1', 'Connector', 'Step 2']);
+  installFigma();
+  const sg = fcDec(['FRAME', 'sg', 'Frame 2', 0, 0, 160, 32, { l: 'H', r: 8, f: 'S' }, [svSeg('b1', 'On', 2, true), svSeg('b2', 'Off', 82, false)]]);
+  sg.parent = { type: 'FRAME' };
+  r = await lrAfter(sg);
+  assert.equal(r.after.get('sg'), 'SegmentedControl');
+  assert.deepEqual(['b1', 'b2'].map((id) => r.after.get(id)), ['Segment 1', 'Segment 2']);
+  installFigma();
+  const extra = [['GROUP', 'ps', 'Progress steps', 0, 600, 200, 40, [fcT('psA', 'Step 1 of 3', 0, 0, 80, 20), fcT('psB', 'Shipping', 0, 20, 80, 20)]]];
+  r = await lrAfter(svPage({ main: extra }));
+  assert.equal(r.after.get('ps'), 'Stepper'); // 이름 힌트만으로 — 안쪽 부품 없음
+  assert.equal(r.after.has('psA'), false);
+});
+
+test('B.86 — 이름 힌트: segmented · stepper 낱말 · 짝 · 한글(segment · step 단독은 아님)', () => {
+  const cases = {
+    Segmented: 'segmented-control', SegmentedControl: 'segmented-control', 'segmented-button': 'segmented-control', 'Segmented picker': 'segmented-control',
+    'segment-control': 'segmented-control', 'Segment group': 'segmented-control', '세그먼트': 'segmented-control', '기간 세그먼트': 'segmented-control', segment: null,
+    Stepper: 'stepper', Steps: 'stepper', 'progress-steps': 'stepper', StepIndicator: 'stepper', 'step-indicator': 'stepper', 'step-list': 'stepper', 'step bar': 'stepper',
+    '스테퍼': 'stepper', step: null, 'step-1': null,
+  };
+  for (const [name, want] of Object.entries(cases)) assert.equal(nameHintRole(name), want, name);
+});
+
+test('B.86 — legacy 전략은 구조 판정 없음 · 역할 되읽기 SegmentedControl → segmented-control', async () => {
+  installFigma();
+  const { changes } = await renameSelection([svPage()], { apply: false });
+  const after = new Map(changes.map((c) => [c.id, c.after]));
+  for (const id of ['seg', 'stp', 'stp2', 'nv', 'usr']) assert.doesNotMatch(after.get(id) ?? '', /(SegmentedControl|Stepper|^Profile)$/i, id);
+  const store = {};
+  const node = { getPluginData: (k) => store[k] ?? '', setPluginData: (k, v) => { store[k] = v; } };
+  assert.equal(writeRoleFromName(node, 'SegmentedControl'), true);
+  assert.equal(store.dsRole, 'segmented-control');
 });
