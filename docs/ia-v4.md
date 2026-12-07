@@ -1897,7 +1897,7 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
   - **단계 단위** — 단계 표지 또는 단계 묶음. 그 수 = 표지가 숫자 표지면 그 글자의 정수, 아이콘 표지면 없음.
   - **메뉴 항목 단위** — 다음 둘 가운데 하나. ⓐ 짧은 한 줄 글자(그룹 머리 글자 · 글자만 있는 항목). ⓑ FRAME · GROUP으로 높이 56 이하, 보이는 직속 자식이 짧은 한 줄 글자 정확히 1개 + 아이콘 같은 것(`isIconish`) 0–2개 + 칸 배경 0–1개 + 배지 모양(`isBadgeLike` — 개수 알약) 0–1개뿐인 것.
   - **아바타 자리** — 아바타(LR-D20 `isAvatarLike` — 사진 채움 · 글자 아바타), 또는 자식 없는 ELLIPSE · RECTANGLE · FRAME으로 보이는 채움이 있고 두 변 24–48 · 긴 변 ÷ 짧은 변 ≤ 1.1인 것(RECTANGLE · FRAME은 모서리 ≥ 짧은 변 ÷ 2 − 1 — 둥근 자리). 사진을 아직 넣지 않은 회색 원도 아바타 자리다(이 절 안에서만 — LR-D20 Profile은 그대로).
-  - **사이드바 맥락** — 맥락(`ctxScope`)이 `sidebar` 또는 `aside`이고 `ctxDepth` ≤ 1(헤더 logo · actions의 깊이 제한과 같음 — A4). Layer Renamer가 사이드바를 `Sidebar`로 지으면 자식 맥락은 `pickScope('Sidebar')` → `sidebar`다. passthrough 묶음(`Stack` 등) 하나를 사이에 둔 손자까지 든다.
+  - **사이드바 맥락**(아래 "실기 1차 보강" LR-D45 · LR-D46으로 넓힘) — 맥락(`ctxScope`)이 `sidebar` 또는 `aside`이고 `ctxDepth` ≤ 1(헤더 logo · actions의 깊이 제한과 같음 — A4). Layer Renamer가 사이드바를 `Sidebar`로 지으면 자식 맥락은 `pickScope('Sidebar')` → `sidebar`다. passthrough 묶음(`Stack` 등) 하나를 사이에 둔 손자까지 든다.
 - **판정(LR-D39–LR-D42 — 차례는 아래 LR-D43):**
   1. **SegmentedControl(LR-D39 — Tabs 판정의 한 갈래):** 역할 다듬기 Tabs(LR-D11)가 서면, 그 자리에서 아래를 모두 볼 때 역할 `segmented-control` · 이름 `SegmentedControl`이고 하나라도 못 맞추면 지금처럼 `tabs`다. 맨 위(LR-D4 ①′의 Tabs 자리)도 같다.
      - 이 노드가 트랙이다.
@@ -1916,7 +1916,7 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
      → 역할 `stepper` · 이름 `Stepper`. 잇개 · 단계 이름 · 힌트가 없는 숫자 표지 줄(`1 2 3` 원만)은 페이지 번호 · 숫자 선택과 구별하지 못하므로 지금 이름 그대로다. 안쪽(②′ — 부모가 구조 Stepper): 단계 단위(FRAME · GROUP) → `step` · `Step N`, 잇개 → `connector` · `Connector`. 단계 묶음 안의 표지와 글자는 지금 판정 그대로이고(표지는 대개 `Group`), 단계 표지 하나인 Step 안의 칸 배경 · 글자도 지금 그대로다.
   3. **Sidebar 안 Logo(LR-D41 ①):** 사이드바 맥락에서 아래를 모두 만족하면 역할 `logo` · 이름 `Logo`.
      - FRAME · GROUP이고 높이 80 이하, 폭은 실제 부모 폭 이하이며, 부모가 가로 오토레이아웃이 아니다.
-     - 시각 순서로 맨 위다 — 보이는 형제 가운데 위 끝(`y` — GROUP 부모면 부모 `y`를 뺀 같은 좌표계, `boxIn`과 같은 방식)이 가장 작다(1 이내 같음은 맨 위로 친다).
+     - 시각 순서로 맨 위다(형제 가운데 **배경**은 세지 않는다 — 아래 LR-D48) — 보이는 형제 가운데 위 끝(`y` — GROUP 부모면 부모 `y`를 뺀 같은 좌표계, `boxIn`과 같은 방식)이 가장 작다(1 이내 같음은 맨 위로 친다).
      - 보이는 자손 글자가 0–1개(`countVisibleTexts` < 2 — 워드마크 하나)이고, 아이콘 같은 것 · 벡터 계열 · 사진 채움 자손(마크)이 1개 이상이다. 글자가 0개(마크만)면 두 변이 28 이상이다(16–24 햄버거 · 접기 아이콘이 `Logo`가 되지 않게).
      - 판정 역할이 채움 · 선 버튼(`isButtonLike`) · `chip` · 폼 역할 · 탐색 역할이 아니다. 글자 버튼(A2)으로 `button`이 된 것과 LR 아이콘 프레임으로 `icon`이 된 것은 덮는다.
 
@@ -1926,17 +1926,17 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
      - 자식은 메뉴 항목 단위와 가로 구분(가로로 놓인 밑줄 후보 — 잇개와 같은 모양)뿐이고, 메뉴 항목 단위 ⓑ가 2개 이상이다.
      - 판정 역할이 폼 역할 · 탐색 역할(위 1–2 · B.85 넷 — `menu` 포함)이 아니다. `list`(지금 `CardList`) · `button-group`(선택 항목이 채워진 줄) · `card` · 구조 폴백 · `text-group`은 덮는다.
 
-     두 신호는 사이드바 맥락과 메뉴 항목 단위만 선 한 열이다. 정한 노드는 **구조 사이드바 Nav**로 표시한다(위 "탐색 역할"의 `STRUCT_NAV`에 넣음). 안쪽(②′ — 부모가 구조 사이드바 Nav): 메뉴 항목 단위 ⓑ → `item` · `Item N`. 덮는 역할은 지금의 `button`(글자 버튼 · 배경 버튼 · 채운 선택 항목) · `item` · `row` · 구조 폴백이다. 글자(ⓐ)는 그대로, 구분은 지금처럼 `Divider`. 항목 안은 지금 판정 그대로다(아이콘 `Icon` · 칸 배경 `Background`). 이름 힌트 `menu` + 한 열인 묶음은 B.85 4번이 먼저라 `Menu`다(`Side menu`라는 사이드바 안 목록 — B.85 "구현 때 확인"의 그 경우).
+     두 신호는 사이드바 맥락과 메뉴 항목 단위만 선 한 열이다. 정한 노드는 **구조 사이드바 Nav**로 표시한다(위 "탐색 역할"의 `STRUCT_NAV`에 넣음). 안쪽(②′ — 부모가 구조 사이드바 Nav): 메뉴 항목 단위 ⓑ → `item` · `Item N`. 덮는 역할은 지금의 `button`(글자 버튼 · 배경 버튼 · 채운 선택 항목) · `item` · `row` · 구조 폴백이다. 글자(ⓐ)는 그대로, 구분은 지금처럼 `Divider`. 항목 안은 지금 판정 그대로다(아이콘 `Icon` · 칸 배경 `Background`). 이름 힌트 `menu` + 한 열인 묶음도 사이드바 맥락에서는 이 4번이 먼저라 `Nav`다(LR-D47 — 2026-12-07 실기 1차. 전에는 B.85 4번이 먼저라 `Menu`). 4번을 못 맞추면 그 뒤에 B.85 4번(`Menu`)을 본다.
   5. **Sidebar 안 Profile(LR-D41 ③):** 사이드바 맥락에서 아래를 모두 만족하면 역할 `profile` · 이름 `Profile`.
      - FRAME · GROUP이고 높이 80 이하.
-     - 시각 순서로 맨 아래다 — 보이는 형제 가운데 아래 끝(`y` + 높이 — 3번과 같은 좌표계)이 가장 크다.
+     - 시각 순서로 맨 아래다(배경은 세지 않는다 — LR-D48) — 보이는 형제 가운데 아래 끝(`y` + 높이 — 3번과 같은 좌표계)이 가장 크다.
      - 보이는 직속 자식이 아바타 자리 정확히 1개 + 글자 같은 것(`isTextish`) 1–2개 + 아이콘 같은 것(`isIconish` — 펼침 꺾쇠 · 더보기) 0–1개뿐이다.
      - 판정 역할이 채움 · 선 버튼(`isButtonLike`) · 폼 역할 · 탐색 역할 · `nav`가 아니다. 구조 폴백 · `row` · `card` · 글자 버튼(A2)은 덮는다.
 
      두 신호는 맨 아래 자리와 아바타 자리 + 글자 모양이다. 정한 노드는 **구조 사이드바 Profile**로 표시한다(같은 `STRUCT_NAV`). 안쪽(②″ — 지금 LR-D20 "부모 역할 `profile`이면 아바타 → `Avatar`"를 넓힘): 부모가 구조 사이드바 Profile이면 아바타 자리도 → `avatar` · `Avatar`(지금 회색 원은 `Background`). 지금 Profile(LR-D20 — 구조 폴백 + 아바타 1 + 글자 같은 것 2)은 어디서나 그대로다.
 - **구조 표시:** SegmentedControl · Stepper · Sidebar 안 Logo · Nav · Profile도 위 "탐색 역할"의 1–3번처럼 판정할 때마다 맞으면 `STRUCT_NAV`에 넣고 아니면 지운다(Logo는 안쪽 부품 규칙이 없지만 덮어쓰기 건너뜀을 위해 넣는다 — 위 LR-D38). ②′ 안쪽 부품 규칙은 이 표시를 읽는다. 이름 힌트만으로 정한 노드(아래)는 표시가 없어 안쪽 부품 규칙을 받지 않는다(안은 지금 판정).
 - **이름 힌트만으로:** 1–2를 못 맞춰도 이름 힌트 역할이 `segmented-control` · `stepper`이고 판정 역할이 약한 판정(`HINT_WEAK_ROLES`)이면, 지금 힌트 규칙(①)대로 그 역할 · 이름을 쓴다(B.85 "이름 힌트만으로"와 같음). 확실한 판정(`list` · `card` · `tabs` …)은 덮지 않는다. 그래서 이름이 `Steps`이고 목록 판정(`list`)이 된 숫자 원 셋은 2번 ⓒ(구조 + 힌트)로만 `Stepper`가 된다. 맨 위에는 이 규칙을 쓰지 않는다(B.85와 같음).
-- **차례(LR-D43 — B.85 LR-D36 "차례"를 바꿈):** 역할 다듬기는 폼 컨트롤(1–7) → **Pagination → Stepper → IconGroup → Links → Menu → Sidebar 안(Logo → Nav → Profile)** → Toast → Tabs(**→ SegmentedControl**) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강 → Item → List → Dot/Swatch다. 폼 역할 · 탐색 역할이면 그 자리에서 끝난다. Sidebar 안 Logo · Nav · Profile도 정해지면 거기서 끝난다(뒤 다듬기가 덮지 않음).
+- **차례(LR-D43 — B.85 LR-D36 "차례"를 바꿈):** 역할 다듬기는 폼 컨트롤(1–7) → **Pagination → Stepper → IconGroup → Links → Menu → Sidebar 안(Logo → Nav → Profile)** (사이드바 맥락에서는 Menu를 Sidebar 안 셋 뒤로 — LR-D47) → Toast → Tabs(**→ SegmentedControl**) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강 → Item → List → Dot/Swatch다. 폼 역할 · 탐색 역할이면 그 자리에서 끝난다. Sidebar 안 Logo · Nav · Profile도 정해지면 거기서 끝난다(뒤 다듬기가 덮지 않음).
   - Stepper가 IconGroup보다 앞이다. 아이콘 표지만 고르게 놓인 줄은 숫자 표지가 없어 Stepper가 아니므로 IconGroup 판정을 그대로 받는다.
   - Pagination과는 겹치지 않는다. 잇개 · 단계 묶음은 페이지 단위가 아니고, 2번 ⓒ 힌트 `stepper`는 Pagination ⓒ(힌트 `pagination`)와 다르다.
   - Sidebar 안 Nav가 ButtonGroup · List · Item보다 앞이다. 그래서 선택 항목이 채워진 4줄 메뉴는 `ButtonGroup`이 아니라 `Nav`다(아래 예). 접힌 아이콘 레일(아이콘만 한 열)은 IconGroup이 먼저라 `IconGroup`이다.
@@ -1962,6 +1962,16 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
   - 사이드바 [로고(마크 + Acme) · 메뉴 넷(아이콘 + 글자) · 사용자 줄(회색 원 + Kim + 메일)]: `Sidebar › Button · CardList › Item 1–4 · Row › Background` → `Sidebar › Logo · Nav › Item 1–4 · Profile › Avatar`.
   - 같은 사이드바에서 첫 메뉴 항목만 채운 둥근 바탕(선택 표시): 메뉴 묶음이 `ButtonGroup › Button ×4` → `Nav › Item 1–4`.
   - 헤더 첫 자리 로고(마크 + 글자): `Row` → `Logo`(위 "`logo` Logo" — 헤더까지 같이, 사용자 결정).
+- **실기 1차 보강(2026-12-07 사용자 결정 LR-D45–LR-D48 — Figma 실기: GROUP으로 만든 `Sidebar` 안의 `Menu`가 `List` · 로고 · 사용자 줄이 `Group`):** 원인은 넷이다. ⓐ 사이드바를 GROUP으로 만들면 구조 폴백이라 passthrough여서, 이름 `Sidebar`를 지켜도(LR-D7) 자식이 사이드바 맥락을 받지 못했다. ⓑ `aside`는 부모가 가로 오토레이아웃일 때만 섰다(`regionRole`). ⓒ 사이드바 안 이름 힌트 `menu`는 B.85 4번이 먼저 받았다. ⓓ 사이드바 배경 사각형(부모를 덮는 도형)이 형제로 세져 Logo가 맨 위 · Profile이 맨 아래가 아니었다. 모두 Layer Renamer에서만 바꾼다(legacy 그대로).
+  - **LR-D45 이름 `Sidebar`의 맥락:** 이름 전체가 구조 낱말 `sidebar`인 노드(LR-D7로 보이는 이름을 지킴)와 판정 이름이 `Sidebar`인 노드는 자식에게 맥락 `Sidebar`를 넘긴다(passthrough가 아니다 — 자식 `ctxDepth`는 0부터). 그래서 GROUP `Sidebar`의 자식도 사이드바 맥락이다. 판정 역할은 바꾸지 않는다(아래 LR-D46이 `aside`로 정하지 않으면 구조 폴백 그대로).
+  - **LR-D46 자유 배치 aside:** 부모가 오토레이아웃이 아니어도(자유 배치 FRAME · GROUP 부모) 아래를 모두 만족하면 판정 역할 `aside`(이름 `Sidebar`). 판정 역할이 구조 폴백(`container` · `wrapper` · `stack-x` · `stack-y`)일 때만 덮는다.
+    - 깊이 1, 컨테이너(FRAME · GROUP), 부모가 페이지로 볼 만하고(`isPageParent`) 페이지 수준 스플릿(`isPageSplit` — 부모 768 × 400 이상) — 지금 `regionRole` 가로 갈래와 같은 문.
+    - 폭이 부모 폭의 35% 이하, 높이가 부모 높이의 60% 이상.
+    - 부모의 왼쪽 끝 또는 오른쪽 끝에 붙어 있다(1 이내 — GROUP 부모면 부모 좌표를 뺀다, `boxIn`과 같은 방식).
+    - 보이는 형제 가운데 가로 범위가 겹치지 않고 세로 범위가 겹치는 컨테이너가 하나 이상 있다(옆에 본문).
+  - **LR-D47 사이드바에서는 Nav가 Menu 힌트보다 먼저:** 사이드바 맥락에서는 역할 다듬기 차례를 Pagination → Stepper → IconGroup → Links → **Sidebar 안(Logo → Nav → Profile) → Menu** → Toast …로 본다. 그래서 이름이 `Menu`인 사이드바 메뉴 묶음도 4번(메뉴 항목 단위 한 열)을 맞추면 `Nav › Item N`이다. 4번을 못 맞추면 지금처럼 B.85 4번(`Menu`). 사이드바 밖은 그대로(`Menu`가 먼저).
+  - **LR-D48 배경은 자리 비교에서 뺀다:** 3번(Logo) "맨 위"와 5번(Profile) "맨 아래"를 볼 때, 보이는 형제 가운데 **배경** — 자식 없는 RECTANGLE · ELLIPSE · VECTOR · FRAME으로 색 채움이 있고 폭 · 높이 모두 실제 부모의 90% 이상인 것(칸 배경 모양 `isCellBackground`를 부모에 대어 본 것) — 은 세지 않는다.
+  - **예(픽스처 — 자유 배치 페이지 안 GROUP `Sidebar`[배경 사각형 · GROUP `Logo`(마크 + Acme) · GROUP `Menu`(GROUP 항목 넷 — 아이콘 + 글자) · GROUP `User`(회색 원 + Kim + 메일)]):** 지금 `Sidebar › Background · Group 1 › Icon · Menu › Item 1–4 · Group 2 › Background` → `Sidebar › Background · Logo › Icon · Nav › Item 1–4 · Profile › Avatar`, 판정 역할 `aside`(LR-D46). 이름이 `Group 3`인 같은 사이드바도 LR-D46으로 `Sidebar`가 되어 같은 결과. 가로 오토레이아웃 부모 안의 `Sidebar`(전에도 `aside`)도 LR-D47 · LR-D48로 같은 결과.
 - **한계(받아들임):**
   - 놓치는 것: 세로 Stepper · 번호 없는 점 단계(●—○—○) · `Step 1 of 3` 글자는 Stepper로 잡지 않는다. 트랙 없는 알약 줄 · 칸 6개 이상 · 밑줄 표시가 있는 트랙 줄은 SegmentedControl이 아니다(지금처럼 `Tabs` 또는 `ButtonGroup`). 그룹 머리 + 항목 묶음으로 나뉜 사이드바 메뉴(자식이 메뉴 항목 단위가 아닌 묶음)는 `Nav`로 잡지 않는다.
   - 잘못 잡는 것: 사이드바 맨 위에 혼자 놓인 [아이콘 + Home] 항목은 `Logo`가 된다. 트랙 안 고른 칸 2–5개 가운데 하나만 채운 필터 탭은 `SegmentedControl`이 된다.
@@ -5184,4 +5194,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/naming.ts` — `EMITTED_ROLES`에 `segmented-control` · `stepper` · `segment` · `writeRoleFromName` 두 낱말 · 텍스트 스타일 label `segment` — `writeRoleFromName`은 이미 두 낱말 먼저라 어휘만 더함. `variables.ts` `UI_ROLES` · 글자 자신의 `segment`
 - [x] 단위 테스트 — 셋 · 부품 · 오판 막기(밑줄 탭 · 트랙 없는 탭 · 칸 6개 · 사람이 지은 `Tabs` · 잇개 없는 숫자 원 줄 · 사이드바 밖 메뉴 줄 · 맨 위 햄버거 아이콘) · 멱등 · 전에 `Tabs`로 지은 세그먼트 다시 정리 · legacy 그대로 — B.86 테스트 7개 · 기존 2개(LR-D11 세그먼트 · LR-D4 맨 위 `Segmented`)는 새 판정으로 고침. 구현 때 확인: 전에 `Tabs`로 지은 세그먼트는 역할 `segmented-control` · 안쪽 `Segment N`이지만 보이는 이름은 LR-D7로 `Tabs`를 지킴(LR-D39 문장 고침). 사소 N9(B.85 일찍 끝나는 목록)는 LR-D38이 SegmentedControl · Stepper를 탐색 역할에 넣어 그대로 성립
 - [x] 4검사 · `dist/` — tsc · npm test 838 통과 · verify:i18n · verify-bind-flow 통과
+- [x] 실기 1차(2026-12-07): GROUP `Sidebar` 안 `Menu` → `List` · 로고 · 사용자 줄 → `Group`. 명세 "실기 1차 보강" LR-D45(이름 `Sidebar` 맥락) · LR-D46(자유 배치 aside) · LR-D47(사이드바에서 Nav가 Menu 힌트보다 먼저) · LR-D48(배경은 자리 비교에서 뺌 — 진단 중 찾음)
+- [ ] 실기 1차 보강 코드 · GROUP Sidebar 테스트 · 4검사
 - [ ] 실기 확인(사용자, Figma)
