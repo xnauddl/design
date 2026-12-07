@@ -55,6 +55,9 @@ export const EMITTED_ROLES = [
   'segmented-control',
   'stepper',
   'segment',
+  // 데이터 표시 역할(ia-v4 §4.4 "데이터 표시 역할" LR-D59 · B.88) — table은 아래 컴포넌트에 있음. 부품은 넣지 않는다.
+  'accordion',
+  'carousel',
   // 컴포넌트
   'button',
   'chip',
