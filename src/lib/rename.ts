@@ -66,13 +66,15 @@ export interface RenameOutcome {
 interface Collect {
   changes: RenameChange[];
   nodes: RenameNode[];
+  /** 레이어 패널 순서용(LR-D53) — 노드가 실제 부모 자식 배열에서 몇 번째인지(Layer Renamer에서만 채움). */
+  layerIdx?: Map<string, number>;
 }
 
 export async function renameSelection(
   selection: readonly SceneNode[],
   opts: Opts,
 ): Promise<RenameOutcome> {
-  const col: Collect = { changes: [], nodes: [] };
+  const col: Collect = { changes: [], nodes: [], ...(opts.strategy === 'legacy' ? {} : { layerIdx: new Map<string, number>() }) };
   const safeOpts: Opts = {
     ...opts,
     maxDepth: normalizeMaxDepth(opts.maxDepth),
@@ -92,6 +94,7 @@ export async function renameSelection(
     null,
     null,
   );
+  if (safeOpts.strategy === 'layer-renamer') panelOrder(col, selection);
   return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
 }
 
@@ -477,6 +480,7 @@ function refineLayerRole(
   pos: Pos | null = null,
 ): string {
   STRUCT_NAV.delete(node); // 구조 탐색 표시는 이번 판정으로만(LR-D36 · LR-D42)
+  STRUCT_HEADER_NAV.delete(node);
   // LR-D23 — 폼 컨트롤이 맨 앞. 폼 역할(구조 또는 이름 힌트)이면 뒤 다듬기가 덮지 않는다.
   const form = markForm(node, hinted, parentNode, parentRole);
   if (form) return form;
@@ -494,6 +498,7 @@ function refineLayerRole(
   // LR-D41 — Sidebar 안 Logo → Nav → Profile(탐색 역할 뒤 · Toast 앞 — LR-D43).
   const side = markSidebar(node, role, ctxScope, pos);
   if (side) return side;
+  if (markHeaderNav(node, role, ctxScope, hinted, pos)) return 'nav'; // LR-D54 — 헤더 맥락(Sidebar 안 자리)
   if (inSide && isMenuLike(node, role, hinted)) return 'menu'; // LR-D47
   if (isToastLike(node)) return 'toast';
   const tabs = markTabs(node, ctxScope, hinted, pos?.rootPrefix ?? null); // LR-D11 → SegmentedControl 갈래(LR-D39)
@@ -566,6 +571,7 @@ async function decideLayerRenamer(
     const root = layerRenamerRoot(node);
     const keepWord = LR_KEEP_WORDS.has(kebab(node.name)); // LR-D7 — 맨 위도 구조 낱말이면 보이는 이름만 지킴
     const ctx = keepWord && kebab(node.name) === 'sidebar' ? 'Sidebar' // LR-D45
+      : keepWord && kebab(node.name) === 'header' ? 'Header' // LR-D55 맨 위 — 이름만 보고 넘김
       : root.name === 'CardGallery' || root.name === 'CardGrid' || keepWord ? root.name : undefined;
     return {
       skip: false,
@@ -627,6 +633,8 @@ async function decideLayerRenamer(
   } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === 'stepper') {
     const part = stepPartRole(node); // ②′ Step · Connector(LR-D40)
     if (part) role = part;
+  } else if (parentNode && STRUCT_HEADER_NAV.has(parentNode) && parentRole === 'nav') {
+    if (SIDE_ITEM_FROM.has(role) && isSideMenuRow(node, 2, 80)) role = 'item'; // ②′ 헤더 Nav Item(LR-D54)
   } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === 'nav' && SIDE_ITEM_FROM.has(role) && isSideMenuItem(node)) role = 'item'; // ②′ 사이드바 Nav Item(LR-D41 ②)
   const lrList = preRefine === 'container' && role === 'list'; // LR-D19 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
   let name = lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName);
@@ -673,9 +681,11 @@ async function decideLayerRenamer(
   const keepWord = LR_KEEP_WORDS.has(kebab(node.name));
   // LR-D45 — 이름 `Sidebar`(지킨 이름 · 판정 이름)는 자식에게 사이드바 맥락을 넘긴다(passthrough 아님 — GROUP 사이드바).
   const sideCtx = judged === 'Sidebar' || (keepWord && kebab(node.name) === 'sidebar');
-  const passthrough = !sideCtx && (LR_PASS_BASES.has(judged) || lrPass);
+  // LR-D55 — 이름 `Header`(지킨 이름)가 페이지 수준 헤더 띠면 자식에게 헤더 맥락을 넘긴다(passthrough 아님 — GROUP 헤더).
+  const headCtx = !sideCtx && keepWord && kebab(node.name) === 'header' && isPageHeaderBand(node, pos, ctxScope);
+  const passthrough = !sideCtx && !headCtx && (LR_PASS_BASES.has(judged) || lrPass);
   const articleCardList = judged === 'CardList' && ancestorName === 'Article';
-  const ctxName = articleCardList ? 'Article' : sideCtx ? 'Sidebar' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
+  const ctxName = articleCardList ? 'Article' : sideCtx ? 'Sidebar' : headCtx ? 'Header' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
   return {
     skip: false,
     name: keepWord ? node.name : name,
@@ -685,6 +695,58 @@ async function decideLayerRenamer(
     ...(ctxName ? { ctxName } : {}),
     ...(passthrough ? { passthrough: true } : {}),
   };
+}
+
+/** 패널 위가 앞인 비교 사슬 — 페이지에서 노드까지 각 단계의 자식 배열 번호. 부모 없음이면 null(맨 뒤). */
+function panelChain(n: SceneNode): number[] | null {
+  if (!n.parent) return null;
+  const chain: number[] = [];
+  let cur: BaseNode = n;
+  while (cur.parent && 'children' in cur.parent && Array.isArray((cur.parent as { children?: unknown }).children)) {
+    const id = cur.id;
+    chain.unshift((cur.parent as ChildrenMixin).children.findIndex((k) => k.id === id));
+    cur = cur.parent;
+  }
+  return chain;
+}
+
+/**
+ * 미리보기 트리 줄 순서(ia-v4 §4.4 LR-D53) — 판정 · 번호는 시각 순서 그대로 두고, 내보내는 줄만 레이어 패널 순서
+ * (같은 부모의 형제는 자식 배열 역순 · 맨 위 여럿은 패널 위가 앞)로 다시 쌓는다. 깊이 우선 모양(부모 줄이 자식 줄 앞)은 지킨다.
+ */
+function panelOrder(col: Collect, selection: readonly SceneNode[]): void {
+  type Entry = { n: RenameNode; kids: Entry[] };
+  const roots: Entry[] = [];
+  const stack: Entry[] = [];
+  for (const n of col.nodes) {
+    const e: Entry = { n, kids: [] };
+    while (stack.length && stack[stack.length - 1].n.depth >= n.depth) stack.pop();
+    if (stack.length) stack[stack.length - 1].kids.push(e);
+    else roots.push(e);
+    stack.push(e);
+  }
+  const idx = col.layerIdx ?? new Map<string, number>();
+  const byLayer = (a: Entry, b: Entry): number => (idx.get(b.n.id) ?? -1) - (idx.get(a.n.id) ?? -1);
+  const sortKids = (e: Entry): void => {
+    e.kids.sort(byLayer); // Array.prototype.sort는 안정 정렬
+    e.kids.forEach(sortKids);
+  };
+  roots.forEach(sortKids);
+  const sel = new Map(selection.map((s) => [s.id, s]));
+  const chains = new Map(roots.map((r) => { const s = sel.get(r.n.id); return [r, s ? panelChain(s) : null] as const; }));
+  roots.sort((a, b) => {
+    const ca = chains.get(a) ?? null, cb = chains.get(b) ?? null;
+    if (!ca || !cb) return ca ? -1 : cb ? 1 : 0; // 부모 없음은 맨 뒤(받은 순서)
+    for (let i = 0; i < Math.min(ca.length, cb.length); i++) if (ca[i] !== cb[i]) return cb[i] - ca[i]; // 배열 역순 = 패널 위가 앞
+    return ca.length - cb.length; // 조상이 앞
+  });
+  const out: RenameNode[] = [];
+  const flat = (e: Entry): void => { out.push(e.n); e.kids.forEach(flat); };
+  roots.forEach(flat);
+  col.nodes = out;
+  const pos = new Map<string, number>();
+  out.forEach((n, i) => { if (!pos.has(n.id)) pos.set(n.id, i); });
+  col.changes.sort((a, b) => (pos.get(a.id) ?? Infinity) - (pos.get(b.id) ?? Infinity));
 }
 
 /**
@@ -739,6 +801,8 @@ async function recurse(
   judgeBase = 0,
 ): Promise<void> {
   const orderedNodes = opts.strategy === 'layer-renamer' ? sortLayerChildren(nodes, parentNode) : nodes;
+  // LR-D53 — 실제 자식 배열 번호(패널 순서용). 객체 동일성이 아니라 id로 찾는다(Figma 노드 객체는 읽을 때마다 같다는 보장이 없음).
+  const layerIndex = col.layerIdx && depth > 0 ? new Map(nodes.map((k, i) => [k.id, i])) : null;
   const total = orderedNodes.length;
   // 랜드마크 슬롯 — 실제로 리네임 대상이 되는 "보이는 컨테이너"만 센다.
   // 숨김 레이어·TEXT·인스턴스가 자리를 차지하면 header/footer가 엉뚱한 노드로 밀린다.
@@ -817,6 +881,7 @@ async function recurse(
     }
 
     // 영향 여부와 무관하게 트리에 담는다(전체 서브트리 + 영향 노드 강조).
+    if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, layerIndex?.get(node.id) ?? -1);
     col.nodes.push({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role, ...(nameKey ? { nameKey } : {}), ...(decided.kept ? { kept: true } : {}) });
 
     // 제외 대상은 서브트리째 건너뛴다 — decide()가 노드 자신만 스킵하면 내부는 그대로 리네임돼
@@ -2643,6 +2708,8 @@ const NAV_ROLES: ReadonlySet<string> = new Set(['pagination', 'icon-group', 'lin
 const NAV_PARTS: ReadonlySet<string> = new Set(['ellipsis', 'prev', 'next', 'segment', 'step', 'connector']); // + 탐색 역할 2 부품(LR-D38)
 /** 구조 탐색 역할(LR-D31–LR-D33 — 1–3번) — 안쪽 부품 규칙과 `recurse` 예외(LR-D35)가 읽는다. 판정마다 넣고 지운다. */
 const STRUCT_NAV = new WeakSet<SceneNode>();
+/** 구조 헤더 Nav(LR-D54) — `STRUCT_NAV`에도 넣는다. ②′는 헤더 메뉴 항목(높이 80)으로 본다. */
+const STRUCT_HEADER_NAV = new WeakSet<SceneNode>();
 /** 사이드바 Nav 안에서 Item이 덮는 판정 역할(LR-D41 ②). */
 const SIDE_ITEM_FROM: ReadonlySet<string> = new Set(['button', 'item', 'row', 'container', 'wrapper', 'stack-x', 'stack-y']);
 /** 메뉴 판정에서 빼는 판정 역할(LR-D34 — 랜드마크 · 단추 · 떠 있는 판). */
@@ -3034,13 +3101,13 @@ function isBulletDot(n: SceneNode): boolean {
 }
 
 /** 메뉴 항목 단위 ⓑ(LR-D41 ②) — FRAME · GROUP 높이 56 이하, 짧은 한 줄 글자 1 + 아이콘 · 점 0–2 + 칸 배경 0–1 + 배지 0–1. 감싸개(자식 FRAME · GROUP 하나)는 2겹까지 안을 본다(LR-D49). */
-function isSideMenuRow(n: SceneNode, wraps = 2): boolean {
+function isSideMenuRow(n: SceneNode, wraps = 2, maxH = 56): boolean {
   if (n.type !== 'FRAME' && n.type !== 'GROUP') return false;
   const d = dims(n);
-  if (!d || d.h > 56) return false;
+  if (!d || d.h > maxH) return false;
   const bg = cellBackgroundOf(n);
   const rest = n.children.filter((k) => isVisible(k) && k !== bg);
-  if (rest.length === 1 && (rest[0].type === 'FRAME' || rest[0].type === 'GROUP') && wraps > 0) return isSideMenuRow(rest[0], wraps - 1);
+  if (rest.length === 1 && (rest[0].type === 'FRAME' || rest[0].type === 'GROUP') && wraps > 0) return isSideMenuRow(rest[0], wraps - 1, maxH);
   const texts = rest.filter((k) => k.type === 'TEXT');
   if (texts.length !== 1 || !shortOneLine(texts[0] as unknown as Parameters<typeof shortOneLine>[0])) return false;
   const others = rest.filter((k) => k !== texts[0]);
@@ -3160,6 +3227,55 @@ function markSidebar(node: SceneNode, role: string, ctxScope: string | null, pos
   const r = isSideLogo(node, role, pos) ? 'logo' : isSideNav(node, role) ? 'nav' : isSideProfile(node, role, pos) ? 'profile' : null;
   if (r) STRUCT_NAV.add(node);
   return r;
+}
+
+/* ---------- 헤더 가로 메뉴(ia-v4 §4.4 LR-D54 · LR-D55 · B.87) — Layer Renamer에서만 ---------- */
+
+/** LR-D55 ⓐ 페이지 이름 맥락 값(LR-D14 페이지 이름의 pickScope — `table`은 실제 표와 같아 뺌). */
+const PAGE_CTX_SCOPES: ReadonlySet<string> = new Set(['documentation', 'index', 'feed', 'detail', 'page']);
+
+/** 페이지 수준 헤더 띠(LR-D55) — 받은 맥락 없음 · 페이지 이름 맥락, 높이 120 이하, 맥락 부모 폭의 50% 이상. */
+function isPageHeaderBand(node: SceneNode, pos: Pos, ctxScope: string | null): boolean {
+  if (ctxScope !== null && !PAGE_CTX_SCOPES.has(ctxScope)) return false;
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  const d = dims(node);
+  const p = pos.parentDims;
+  return !!d && !!p && p.w > 0 && d.h <= 120 && d.w >= p.w * 0.5;
+}
+
+/** 버튼 모양(LR-D54) — 채움 · 선 버튼 · 둥근 배경 버튼 · 자기 크롬이 있는 FRAME. */
+function isHeaderButtonShape(n: SceneNode): boolean {
+  if (isButtonLike(n) || isBgButtonLike(n)) return true;
+  return n.type === 'FRAME' && cornerRadiusOf(n) > 0 && (hasVisibleFill(n) || hasVisibleStroke(n));
+}
+
+/** 헤더 Nav(LR-D54) — 헤더 맥락 · 한 줄 2–8, 헤더 메뉴 항목(높이 80) 2개 이상 + 짧은 글자뿐, 트랙 · 버튼 둘 · 힌트 tabs 아님. */
+function isHeaderNav(node: SceneNode, role: string, ctxScope: string | null, hinted: string | null, pos: Pos | null): boolean {
+  if (ctxScope !== 'header' || !pos || pos.ctxDepth > 1) return false;
+  if (node.type !== 'FRAME' && node.type !== 'GROUP') return false;
+  if (FORM_ROLES.has(role) || NAV_ROLES.has(role) || role === 'logo' || role === 'actions') return false;
+  if (hinted === 'tabs' || hinted === 'segmented-control') return false;
+  const d = dims(node);
+  if (!d || d.h > 80) return false;
+  if (cornerRadiusOf(node) > 0 && (hasVisibleFill(node) || hasVisibleStroke(node))) return false; // 트랙 · 버튼 크롬
+  const shown = node.children.filter(isVisible);
+  if (shown.length < 2 || shown.length > 8 || !sideBySide(node, shown)) return false;
+  let items = 0, buttons = 0;
+  for (const k of shown) {
+    if (isSideMenuRow(k, 2, 80)) {
+      items++;
+      if (isHeaderButtonShape(k)) buttons++;
+    } else if (!(k.type === 'TEXT' && shortOneLine(k as unknown as Parameters<typeof shortOneLine>[0]))) return false;
+  }
+  return items >= 2 && buttons <= 1;
+}
+
+/** 헤더 Nav 판정 + 구조 표시(STRUCT_NAV · STRUCT_HEADER_NAV — 판정마다 넣고 지움). */
+function markHeaderNav(node: SceneNode, role: string, ctxScope: string | null, hinted: string | null, pos: Pos | null): boolean {
+  if (!isHeaderNav(node, role, ctxScope, hinted, pos)) return false;
+  STRUCT_NAV.add(node);
+  STRUCT_HEADER_NAV.add(node);
+  return true;
 }
 
 /** 사이드바 맥락(LR-D41) — 맥락 `sidebar` · `aside`, ctxDepth ≤ 1. */
