@@ -10053,7 +10053,7 @@
     return role === "button" && isButtonLike(node) || FORM_ROLES.has(role) || NAV_ROLES.has(role);
   }
   function isSideLogo(node, role, pos) {
-    if (role === "chip" || sideBlocked(node, role)) return false;
+    if (role === "chip" || sideBlocked(node, role) || isAvatarSpot(node)) return false;
     const d = dims2(node);
     const pw = parentWidth(pos);
     if (!d || d.h > 80 || pw == null || d.w > pw || pos.parentLayout === "horizontal") return false;
@@ -10062,19 +10062,51 @@
     if (texts >= 2 || !hasMark(node)) return false;
     return texts === 1 || d.w >= 28 && d.h >= 28;
   }
-  function isSideMenuItem(n, wraps2 = 2) {
+  function isBulletDot(n) {
+    if (n.type !== "ELLIPSE" && n.type !== "RECTANGLE") return false;
+    const d = dims2(n);
+    return !!d && d.w <= 8 && d.h <= 8 && hasVisibleFill(n);
+  }
+  function isSideMenuRow(n, wraps2 = 2) {
     if (n.type !== "FRAME" && n.type !== "GROUP") return false;
     const d = dims2(n);
     if (!d || d.h > 56) return false;
     const bg = cellBackgroundOf(n);
     const rest = n.children.filter((k) => isVisible(k) && k !== bg);
-    if (rest.length === 1 && (rest[0].type === "FRAME" || rest[0].type === "GROUP") && wraps2 > 0) return isSideMenuItem(rest[0], wraps2 - 1);
+    if (rest.length === 1 && (rest[0].type === "FRAME" || rest[0].type === "GROUP") && wraps2 > 0) return isSideMenuRow(rest[0], wraps2 - 1);
     const texts = rest.filter((k) => k.type === "TEXT");
     if (texts.length !== 1 || !shortOneLine(texts[0])) return false;
     const others = rest.filter((k) => k !== texts[0]);
-    const icons = others.filter(isIconish);
-    const badges = others.filter((k) => !isIconish(k) && isBadgeLike(k));
+    const icons = others.filter((k) => isIconish(k) || isBulletDot(k));
+    const badges = others.filter((k) => !icons.includes(k) && isBadgeLike(k));
     return icons.length <= 2 && badges.length <= 1 && icons.length + badges.length === others.length;
+  }
+  function isSideMenuExpanded(n) {
+    if (n.type !== "FRAME" && n.type !== "GROUP") return false;
+    const bg = cellBackgroundOf(n);
+    const rest = n.children.filter((k) => isVisible(k) && k !== bg);
+    if (rest.length < 2) return false;
+    const ys = rest.map((k) => k.y);
+    if (ys.some((y) => typeof y !== "number")) return false;
+    const top = Math.min(...ys);
+    const heads = rest.filter((_, i) => ys[i] <= top + 1);
+    if (heads.length !== 1 || !isSideMenuRow(heads[0])) return false;
+    const head = heads[0];
+    const hd = dims2(head);
+    if (!hd) return false;
+    const headBottom = top + hd.h;
+    let host = n;
+    let subs = rest.filter((k) => k !== head);
+    if (subs.length === 1 && (subs[0].type === "FRAME" || subs[0].type === "GROUP")) {
+      if (subs[0].y < headBottom - 1) return false;
+      host = subs[0];
+      subs = subs[0].children.filter(isVisible);
+    } else if (subs.some((k) => k.y < headBottom - 1)) return false;
+    if (subs.length < 2 || subs.length > 20 || !inColumn(host, subs)) return false;
+    return subs.every((k) => isSideMenuRow(k));
+  }
+  function isSideMenuItem(n) {
+    return isSideMenuRow(n) || isSideMenuExpanded(n);
   }
   function isSideNav(node, role) {
     if (sideBlocked(node, role) || !("children" in node)) return false;
@@ -10088,7 +10120,7 @@
     return items >= 2;
   }
   function isAvatarSpot(n) {
-    if (isAvatarLike(n)) return true;
+    if (isAvatarLike(n) || isPhotoSpot(n)) return true;
     if (n.type !== "ELLIPSE" && n.type !== "RECTANGLE" && n.type !== "FRAME") return false;
     if ("children" in n && n.children.length > 0) return false;
     if (!hasVisibleFill(n)) return false;
@@ -10096,8 +10128,42 @@
     if (!d || d.w < 24 || d.h < 24 || d.w > 48 || d.h > 48 || Math.max(d.w, d.h) / Math.min(d.w, d.h) > 1.1) return false;
     return n.type === "ELLIPSE" || cornerRadiusOf(n) >= Math.min(d.w, d.h) / 2 - 1;
   }
+  function isPhotoSpot(n) {
+    if (n.type !== "ELLIPSE" && n.type !== "RECTANGLE" && n.type !== "FRAME") return false;
+    const d = dims2(n);
+    if (!d || d.w < 24 || d.h < 24 || d.w > 96 || d.h > 96 || Math.max(d.w, d.h) / Math.min(d.w, d.h) > 1.1) return false;
+    if (hasImageFill(n)) return true;
+    if (n.type !== "FRAME") return false;
+    const kids = n.children.filter(isVisible);
+    if (kids.length !== 1 || kids[0].type !== "RECTANGLE" && kids[0].type !== "ELLIPSE" || !hasImageFill(kids[0])) return false;
+    const kd = dims2(kids[0]);
+    return !!kd && kd.w >= d.w * 0.95 && kd.h >= d.h * 0.95;
+  }
+  function isSideProfileCard(node) {
+    if (!("children" in node)) return false;
+    const d = dims2(node);
+    if (!d || d.h > 160) return false;
+    const kids = node.children.filter(isVisible);
+    const spots = kids.filter(isAvatarSpot);
+    if (spots.length !== 1) return false;
+    const av = spots[0];
+    const texts = kids.filter((k) => k !== av);
+    if (texts.length < 1 || texts.length > 2 || !texts.every(isTextish)) return false;
+    const ad = dims2(av);
+    const ay = av.y;
+    const ax = av.x;
+    if (!ad || typeof ay !== "number" || typeof ax !== "number") return false;
+    if (texts.some((t2) => {
+      const ty = t2.y;
+      return typeof ty !== "number" || ty < ay + ad.h - 1;
+    })) return false;
+    const nx = node.x;
+    const mid = node.type === "GROUP" ? typeof nx === "number" ? nx + d.w / 2 : NaN : d.w / 2;
+    return Math.abs(ax + ad.w / 2 - mid) <= 4;
+  }
   function isSideProfile(node, role, pos) {
     if (role === "nav" || sideBlocked(node, role) || !("children" in node)) return false;
+    if (isSideProfileCard(node)) return true;
     const d = dims2(node);
     if (!d || d.h > 80 || !atEdge(node, pos, "bottom")) return false;
     const kids = node.children.filter(isVisible);

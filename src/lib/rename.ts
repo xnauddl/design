@@ -3016,7 +3016,7 @@ function sideBlocked(node: SceneNode, role: string): boolean {
 
 /** Sidebar 안 Logo(LR-D41 ①). */
 function isSideLogo(node: SceneNode, role: string, pos: Pos): boolean {
-  if (role === 'chip' || sideBlocked(node, role)) return false;
+  if (role === 'chip' || sideBlocked(node, role) || isAvatarSpot(node)) return false; // LR-D52 사진은 Logo 아님
   const d = dims(node);
   const pw = parentWidth(pos);
   if (!d || d.h > 80 || pw == null || d.w > pw || pos.parentLayout === 'horizontal') return false;
@@ -3026,20 +3026,58 @@ function isSideLogo(node: SceneNode, role: string, pos: Pos): boolean {
   return texts === 1 || (d.w >= 28 && d.h >= 28); // 마크만이면 28 이상(햄버거 · 접기 아이콘 제외)
 }
 
-/** 메뉴 항목 단위 ⓑ(LR-D41 ②) — FRAME · GROUP 높이 56 이하, 짧은 한 줄 글자 1 + 아이콘 0–2 + 칸 배경 0–1 + 배지 0–1. 감싸개(자식 FRAME · GROUP 하나)는 2겹까지 안을 본다(LR-D49). */
-function isSideMenuItem(n: SceneNode, wraps = 2): boolean {
+/** 점(LR-D50) — 보이는 채움이 있는 자식 없는 ELLIPSE · RECTANGLE, 두 변 8 이하(하위 메뉴 글머리표). */
+function isBulletDot(n: SceneNode): boolean {
+  if (n.type !== 'ELLIPSE' && n.type !== 'RECTANGLE') return false;
+  const d = dims(n);
+  return !!d && d.w <= 8 && d.h <= 8 && hasVisibleFill(n);
+}
+
+/** 메뉴 항목 단위 ⓑ(LR-D41 ②) — FRAME · GROUP 높이 56 이하, 짧은 한 줄 글자 1 + 아이콘 · 점 0–2 + 칸 배경 0–1 + 배지 0–1. 감싸개(자식 FRAME · GROUP 하나)는 2겹까지 안을 본다(LR-D49). */
+function isSideMenuRow(n: SceneNode, wraps = 2): boolean {
   if (n.type !== 'FRAME' && n.type !== 'GROUP') return false;
   const d = dims(n);
   if (!d || d.h > 56) return false;
   const bg = cellBackgroundOf(n);
   const rest = n.children.filter((k) => isVisible(k) && k !== bg);
-  if (rest.length === 1 && (rest[0].type === 'FRAME' || rest[0].type === 'GROUP') && wraps > 0) return isSideMenuItem(rest[0], wraps - 1);
+  if (rest.length === 1 && (rest[0].type === 'FRAME' || rest[0].type === 'GROUP') && wraps > 0) return isSideMenuRow(rest[0], wraps - 1);
   const texts = rest.filter((k) => k.type === 'TEXT');
   if (texts.length !== 1 || !shortOneLine(texts[0] as unknown as Parameters<typeof shortOneLine>[0])) return false;
   const others = rest.filter((k) => k !== texts[0]);
-  const icons = others.filter(isIconish);
-  const badges = others.filter((k) => !isIconish(k) && isBadgeLike(k));
+  const icons = others.filter((k) => isIconish(k) || isBulletDot(k));
+  const badges = others.filter((k) => !icons.includes(k) && isBadgeLike(k));
   return icons.length <= 2 && badges.length <= 1 && icons.length + badges.length === others.length;
+}
+
+/** 메뉴 항목 단위 ⓒ 펼친 항목(LR-D50) — 맨 위 머리 줄 ⓑ + 그 아래 한 열 하위 항목 ⓑ 2–20(감싸개 1겹). 높이 조건 없음. */
+function isSideMenuExpanded(n: SceneNode): boolean {
+  if (n.type !== 'FRAME' && n.type !== 'GROUP') return false;
+  const bg = cellBackgroundOf(n);
+  const rest = n.children.filter((k) => isVisible(k) && k !== bg);
+  if (rest.length < 2) return false;
+  const ys = rest.map((k) => (k as { y?: unknown }).y);
+  if (ys.some((y) => typeof y !== 'number')) return false;
+  const top = Math.min(...(ys as number[]));
+  const heads = rest.filter((_, i) => (ys[i] as number) <= top + 1);
+  if (heads.length !== 1 || !isSideMenuRow(heads[0])) return false;
+  const head = heads[0];
+  const hd = dims(head);
+  if (!hd) return false;
+  const headBottom = top + hd.h;
+  let host: SceneNode = n;
+  let subs = rest.filter((k) => k !== head);
+  if (subs.length === 1 && (subs[0].type === 'FRAME' || subs[0].type === 'GROUP')) {
+    if (((subs[0] as { y: number }).y) < headBottom - 1) return false;
+    host = subs[0];
+    subs = subs[0].children.filter(isVisible);
+  } else if (subs.some((k) => (k as { y: number }).y < headBottom - 1)) return false;
+  if (subs.length < 2 || subs.length > 20 || !inColumn(host, subs)) return false;
+  return subs.every((k) => isSideMenuRow(k));
+}
+
+/** 메뉴 항목 단위 ⓑ · ⓒ(LR-D41 ② · LR-D50). */
+function isSideMenuItem(n: SceneNode): boolean {
+  return isSideMenuRow(n) || isSideMenuExpanded(n);
 }
 
 /** Sidebar 안 Nav(LR-D41 ②) — 한 열 3–20개가 메뉴 항목 단위 · 가로 구분뿐, 단위 ⓑ 2개 이상. */
@@ -3057,7 +3095,7 @@ function isSideNav(node: SceneNode, role: string): boolean {
 
 /** 아바타 자리(LR-D41 ③) — 아바타, 또는 자식 없는 채운 원 · 둥근 사각 24–48(비 1.1 이하). */
 function isAvatarSpot(n: SceneNode): boolean {
-  if (isAvatarLike(n)) return true;
+  if (isAvatarLike(n) || isPhotoSpot(n)) return true;
   if (n.type !== 'ELLIPSE' && n.type !== 'RECTANGLE' && n.type !== 'FRAME') return false;
   if ('children' in n && n.children.length > 0) return false;
   if (!hasVisibleFill(n)) return false;
@@ -3066,9 +3104,44 @@ function isAvatarSpot(n: SceneNode): boolean {
   return n.type === 'ELLIPSE' || cornerRadiusOf(n) >= Math.min(d.w, d.h) / 2 - 1;
 }
 
+/** 사진 자리(LR-D51) — FRAME · RECTANGLE · ELLIPSE 두 변 24–96 · 비 1.1 이하, 자기 사진 채움 또는 덮는(95% 이상) 사진 채움 자식 하나. 모서리 무관. */
+function isPhotoSpot(n: SceneNode): boolean {
+  if (n.type !== 'ELLIPSE' && n.type !== 'RECTANGLE' && n.type !== 'FRAME') return false;
+  const d = dims(n);
+  if (!d || d.w < 24 || d.h < 24 || d.w > 96 || d.h > 96 || Math.max(d.w, d.h) / Math.min(d.w, d.h) > 1.1) return false;
+  if (hasImageFill(n)) return true;
+  if (n.type !== 'FRAME') return false;
+  const kids = n.children.filter(isVisible);
+  if (kids.length !== 1 || (kids[0].type !== 'RECTANGLE' && kids[0].type !== 'ELLIPSE') || !hasImageFill(kids[0])) return false;
+  const kd = dims(kids[0]);
+  return !!kd && kd.w >= d.w * 0.95 && kd.h >= d.h * 0.95;
+}
+
+/** Sidebar 안 Profile ⓑ 세로 카드(LR-D51) — 높이 160 이하, 맨 위 아바타 자리 1 + 그 아래 글자 같은 것 1–2, 아바타 가로 가운데 맞춤(4 이내). */
+function isSideProfileCard(node: SceneNode): boolean {
+  if (!('children' in node)) return false;
+  const d = dims(node);
+  if (!d || d.h > 160) return false;
+  const kids = node.children.filter(isVisible);
+  const spots = kids.filter(isAvatarSpot);
+  if (spots.length !== 1) return false;
+  const av = spots[0];
+  const texts = kids.filter((k) => k !== av);
+  if (texts.length < 1 || texts.length > 2 || !texts.every(isTextish)) return false;
+  const ad = dims(av);
+  const ay = (av as { y?: unknown }).y;
+  const ax = (av as { x?: unknown }).x;
+  if (!ad || typeof ay !== 'number' || typeof ax !== 'number') return false;
+  if (texts.some((t) => { const ty = (t as { y?: unknown }).y; return typeof ty !== 'number' || ty < ay + ad.h - 1; })) return false;
+  const nx = (node as { x?: unknown }).x;
+  const mid = node.type === 'GROUP' ? (typeof nx === 'number' ? nx + d.w / 2 : NaN) : d.w / 2;
+  return Math.abs(ax + ad.w / 2 - mid) <= 4;
+}
+
 /** Sidebar 안 Profile(LR-D41 ③) — 높이 80 이하 · 맨 아래, 아바타 자리 1 + 글자 같은 것 1–2 + 아이콘 0–1. */
 function isSideProfile(node: SceneNode, role: string, pos: Pos): boolean {
   if (role === 'nav' || sideBlocked(node, role) || !('children' in node)) return false;
+  if (isSideProfileCard(node)) return true; // ⓑ 세로 카드(LR-D51)
   const d = dims(node);
   if (!d || d.h > 80 || !atEdge(node, pos, 'bottom')) return false;
   const kids = node.children.filter(isVisible);

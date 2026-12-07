@@ -12404,3 +12404,33 @@ test('B.86 실기 2차 — 감싼 메뉴 항목(Menu › Item N › Item Parent 
   assert.deepEqual(['m1', 'm2', 'm3', 'm4'].map(role), ['item', 'item', 'item', 'item']); // 이름은 이미 Item N이라 바뀜 없음
   assert.equal(after.get('m1p'), 'Group'); // 감싸개 안은 지금 판정(구조 이름)
 });
+
+test('B.86 실기 3차 — Demo 15 사이드바(펼친 메뉴 항목 · 세로 프로필 카드 · 사진 Avatar)는 Nav · Profile › Avatar(LR-D50–52)', async () => {
+  installFigma();
+  const arr = (id, x, y) => ['INSTANCE', id, 'arr/arr001', x, y, 16, 16, {}, [fcV(`${id}a`, 1, 7, 8, 1), fcV(`${id}b`, 10, 3, 5, 11)]];
+  const top = (id, n, t, y, w) => ['GROUP', id, `Item ${n}`, 30, y, w, 22, [fcT(`${id}t`, t, 54, y, w - 24, 22), arr(`${id}i`, 30, y + 3)]];
+  const sub = (id, n, t, y, w) => ['GROUP', id, `Item ${n}`, 55, y, w, 22, [fcT(`${id}t`, t, 67, y, w - 12, 22), ['RECTANGLE', `${id}d`, 'Rectangle 367', 55, y + 10, 4, 4, { f: 'S', r: 10 }]]];
+  const root = fcDec(['FRAME', 'root', 'Demo 15', 0, 0, 1600, 1300, { f: 'S' }, [
+    ['GROUP', 'content', 'Content', 359, 44, 1181, 1480, [['FRAME', 'c1', 'Frame 1', 359, 44, 1181, 600, { f: 'S' }, [fcT('ct', 'Body', 0, 0, 200, 20)]], ['FRAME', 'c2', 'Frame 2', 359, 700, 1181, 824, { f: 'S' }, [fcT('ct2', 'Body', 0, 0, 200, 20)]]]],
+    ['FRAME', 'side', 'Sidebar', 0, 0, 300, 1300, { f: 'S' }, [
+      ['GROUP', 'foot', 'Footer', 27, 1248, 245, 24, [['INSTANCE', 'fc', 'cod/cod001', 248, 1248, 24, 24, {}, [fcV('fc1', 2, 2, 20, 20)]], ['FRAME', 'fa', 'arr/arr011', 51, 1248, 24, 24, {}, [fcV('fa1', 8, 3, 13, 18)]], fcT('flo', 'Log Out', 56, 1250, 51, 20)]],
+      ['GROUP', 'menu', 'Menu', 30, 389, 180, 422, [
+        top('i6', 6, 'Docs & Components', 789, 180), top('i5', 5, 'Changelog', 739, 109), top('i4', 4, 'Layout & Builder', 689, 146), top('i3', 3, 'Applications', 639, 119), top('i2', 2, 'Crafted Pages', 589, 132),
+        ['GROUP', 'i1', 'Item 1', 30, 389, 131, 172, [sub('s5', 5, 'Landing Page', 539, 102), sub('s4', 4, 'Only Header', 509, 93), sub('s3', 3, 'White Sidebar', 479, 105), sub('s2', 2, 'No Subheader', 449, 106), sub('s1', 1, 'Default', 419, 60),
+          ['GROUP', 'ip', 'Item Parent', 30, 389, 110, 22, [fcT('ipt', 'Dashboard', 54, 389, 86, 22), arr('ipi', 30, 392)]]]]]],
+      ['GROUP', 'usr', 'User', 100, 139, 100, 134, [fcT('ur', 'Python Dev', 116, 255, 68, 18), fcT('un', 'Paul Melone', 100, 231, 100, 24),
+        ['FRAME', 'av', 'Avatar', 110, 139, 80, 80, { r: 12 }, [['RECTANGLE', 'avi', '300-2 3', 0, 0, 80, 80, { f: 'I' }]]]]],
+      ['FRAME', 'logo', 'Logo', 78, 55, 144, 30, {}, [fcV('l1', 50, 7, 94, 16), fcV('l2', 23, 0, 18, 30), fcV('l5', 1, 0, 18, 30)]],
+    ]],
+  ]]);
+  root.parent = { type: 'PAGE' };
+  const { after, nodes } = await lrAfter(root);
+  const role = (id) => nodes.find((n) => n.id === id).role;
+  assert.equal(after.get('menu'), 'Nav'); // 지금 Menu(펼친 Item 1이 메뉴 항목 단위가 아니었음 — LR-D50)
+  assert.deepEqual(['i1', 'i2', 'i6'].map(role), ['item', 'item', 'item']);
+  assert.equal(after.get('ip'), 'Group'); // 펼친 항목 안 머리 줄은 지금 판정
+  assert.equal(after.get('usr'), 'Profile'); // 지금 Group(세로 카드 · 사진 80 — LR-D51)
+  assert.equal(after.has('av'), false); // 이름 Avatar 그대로(지금 Logo — LR-D52)
+  assert.equal(role('av'), 'avatar');
+  assert.equal(role('logo'), 'logo');
+});
