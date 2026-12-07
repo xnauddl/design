@@ -2117,6 +2117,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
      - 둘째 신호로 다음 가운데 하나가 있다: 펼친 항목(ⓑ)이 1개 이상 있다, 또는 이 노드의 이름 힌트 역할이 `accordion`이다.
        - 접힌 줄만 있는 꺾쇠 목록(설정 목록 `계정 ›` · `알림 ›`)은 둘째 신호가 없어 지금 그대로다.
      - 이 노드 자신의 판정 역할 조건은 1번 Table과 같다(제외 목록 — 자식 역할이 아님).
+     - 부모가 구조 Accordion이면(이 노드가 바깥 아코디언의 항목 자리) Accordion으로 판정하지 않는다 — 여러 단 FAQ에서 [카테고리 머리 줄 · 하위 묶음] 항목이 그 자체로 아코디언 모양이어도 바깥 `Item N`이다(4회차 D1). 하위 묶음은 패널 자리라 이 조건에 걸리지 않고 `Accordion`이 될 수 있다.
      - **안쪽(②′ — 부모가 구조 Accordion):**
        - 아코디언 항목 → `item` · `Item N`. 접힌 항목(ⓐ)은 머리 줄 자체가 `Item N`이고, 그 안은 지금 판정 그대로다.
        - 펼친 항목(ⓑ)과 감싸개(ⓒ) 안(부모가 구조 아코디언 항목): 머리 줄 → `trigger` · `Trigger`, 패널(FRAME · GROUP) → `panel` · `Panel`. 글자 패널은 이름을 바꾸지 않는다.
@@ -2131,6 +2132,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
        - ⓑ **넘침**: 슬라이드 줄의 오른쪽 끝(또는 왼쪽 끝)이 이 노드 폭 밖으로 슬라이드 하나 폭의 50% 이상 나간다(가려진 다음 슬라이드). GROUP 캐러셀은 경계가 자식을 늘 감싸 ⓑ가 서지 않는다(FRAME 캐러셀만 — 슬라이드 묶음은 GROUP이어도 됨).
        - ⓒ 이 노드의 이름 힌트 역할이 `carousel`이다.
      - 이 노드 자신의 판정 역할 조건은 1번과 같다(제외 목록 — 자식 역할이 아님).
+     - 부모가 구조 Carousel이면(이 노드가 슬라이드 묶음 · 점 묶음 자리) Carousel로 판정하지 않는다 — 슬라이드 묶음이 슬라이드를 잘라 내 넘침이 서도 이름은 `Slides`다(4회차 D7).
+     - 점 묶음이 작으면(예: 8px 점 2개 = 24×8) LR 아이콘 프레임(`isShapeIcon` — LR-D18)으로 역할이 `icon`일 수 있다. 구조 점 묶음은 역할이 `icon`이어도 이름은 `Dots`이고, 자식으로 내려가 정리한다(`recurse`의 아이콘 프레임 예외에 구조 점 묶음을 더함 — LR-D35 구조 IconGroup과 같음 · 4회차 D2).
      - 사진 카드 셋이 나란히 놓인 줄(점 없음 · 넘침 없음)은 둘째 신호가 없어 지금 그대로다.
      - **안쪽(②′ — 부모가 구조 Carousel 또는 구조 슬라이드 묶음 · 점 묶음):**
        - 슬라이드 → `slide` · `Slide N`.
@@ -2143,21 +2146,22 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **부품이 덮는 역할(②′ — 1회차 N9 · 2회차 M1–M3):** 부품은 모양 판정이 이미 서 있으므로 넓게 덮되, 칸만 좁게 덮는다.
   - **줄(`header-row` · `table-row`) · 아코디언 항목(`item`) · `trigger` · `panel` · `slide` · `dot`:** 판정 역할이 아래 "덮지 않는 역할"이 아니면 모두 덮는다(`button` · `chip` · `tabs` · `segmented-control` · `button-group` · 랜드마크 `nav` · `list` · `card` · `article` · `figure` · `image` · `background` · `swatch` · `indicator` · 구조 폴백 등).
     - 덮지 않는 역할: 폼 역할 · 탐색 역할(`NAV_ROLES` 가운데 `segmented-control` 말고 — Pagination · Links · IconGroup · Menu · Stepper) · `icon`(점은 `icon`도 덮음 — 채움이 icon 토큰에 묶인 점) · `divider` · 데이터 표시 역할 `table` · `accordion` · `carousel`(겹친 표 · 하위 아코디언은 그 이름을 지킴 — 예: 여러 단 FAQ의 하위 아코디언은 `Panel`이 아니라 `Accordion`, 그 안은 자기 ②′).
-    - `isMenuItem`(LR-D35 — 폼 역할 · 탐색 역할 · icon · divider만 뺌)과 비슷하되, `segmented-control`(채움 · 모서리 있고 칸 폭이 고른 머리 줄 · 표 줄이 세그먼트로 읽힘)과 랜드마크 `nav`(`isNavLike` — 표를 맨 위로 고르면 깊이 1인 글자 줄이 흔히 `nav`)를 덮는 점이 다르다.
+    - `isMenuItem`(LR-D35 — 폼 역할 · 탐색 역할(`NAV_ROLES`) · icon · divider만 뺌 — 랜드마크 `nav`는 덮음)과 비슷하되 셋이 다르다: `segmented-control`을 덮는다(채움 · 모서리 있고 칸 폭이 고른 머리 줄 · 표 줄이 세그먼트로 읽힘), `table` · `accordion` · `carousel`은 덮지 않는다, 점은 `icon`도 덮는다. 랜드마크 `nav`(`isNavLike` — 표를 맨 위로 고르면 깊이 1인 글자 줄이 흔히 `nav`)는 둘 다 덮는다.
     - 헤더 Nav(LR-D54) · 사이드바 셋(LR-D41)은 맥락이 `header` · `sidebar`여야 서는데, 이 부품 자리의 맥락은 `table` · `accordion` · `item` · `carousel`이라 서지 않는다(그래서 `STRUCT_HEADER_NAV`를 지울 일도 없음).
     - 예: 모서리가 둥근 아코디언 머리 줄(지금 `isButtonLike` · `isTextButtonLike`로 `button`)은 `Trigger`, 칸 하나만 채운 표 줄(지금 `tabs` ⓓ일 수 있음)은 `Row N`, 사진 슬라이드(묶음이 `list`면 지금 `article` → `Card`)는 `Slide N`, 활성 알약 점(32×8 — 지금 `background`)은 `Dot N`.
     - 덮은 노드에 구조 표시(`STRUCT_NAV` · `STRUCT_TAB_CELLS`)가 있으면 지운다 — 같은 판정의 다듬기(`markTabs` 등)가 붙인 표시와 앞선 판정에서 남은 표시를 치운다(구조 표시 모음은 비우지 않으므로). 자식은 부모 판정이 끝난 뒤 처리되므로 지운 뒤의 상태를 읽는다.
   - **칸(`cell`):** 판정 역할이 구조 폴백 넷(`container` · `wrapper` · `stack-x` · `stack-y`) · `row` · `item` · `list` · `card` · `section` · `text-group` · `figure` · `media` · `image`(자식 없는 사진 채움 FRAME 칸)일 때만 덮는다. 그 밖(폼 역할 · 탐색 역할 · `button` · `chip` · `badge` · `icon` · `avatar` 등)은 지금 판정 그대로다 — 체크박스 칸은 `Checkbox`(안 `Box`), 상태 배지 칸은 `Badge`, 버튼 칸은 `Button`(칸 안 내용이 그 부품 자체인 경우가 흔함).
   - 덮지 못한 칸 · 줄은 번호 세기에서 `Cell` · `Row` 형제로 세지 않는다(LR-D6 — 최종 이름이 같은 형제끼리).
+  - 부품 표시 범위: 구조 표시(`STRUCT_DATA`)는 Table · Accordion · Carousel과, 부품으로 덮은 노드(이름이 `HeaderRow` · `Row N` · `Item N` · `Trigger` · `Panel` · `Slide N`이 된 노드) · `Slides` · `Dots`에만 넣는다. 덮지 못한 줄 · 항목(폼 역할 · Links 등으로 남은 노드)에는 넣지 않는다 — 그 자식은 지금 ②′ 갈래(폼 부품 `Box` · 탐색 부품 `Item` · `Prev` 등)를 받는다(4회차 D6).
   - ②′ 갈래 차례: 부모에 구조 데이터 표시(`STRUCT_DATA`)가 있으면 이 갈래를 다른 ②′ 갈래(부모 역할 `tabs` · `button-group` 등)보다 먼저 본다(슬라이드 묶음 · 점 묶음은 역할이 지금 판정 그대로라 `tabs` · `button-group`일 수 있음).
 - **맥락(1회차 N8):** 셋은 passthrough가 아니어서 안쪽 맥락이 지금과 달라진다.
   - Table · Accordion · Carousel은 자기 이름을 맥락으로 넘긴다(`table` · `accordion` · `carousel`).
   - 표 줄(`HeaderRow` · `Row N`)은 자식에게 맥락 `Table`을 넘긴다(passthrough 아님 — 자식 크기 비교는 줄 자신). 까닭: `pickScope('HeaderRow')`는 맥락 낱말 `header`를 골라(`row`는 세분화 1차 낱말이라 맥락 낱말 아님) 칸 안에서 헤더 맥락 규칙(Logo · Actions · Nav · inNavContext)이 설 수 있다.
   - `Cell N` · `Item N` · `Trigger` · `Panel` · `Slide N`은 자기 이름이 맥락이다(`cell` · `item` · `trigger` · `panel` · `slide`). `Slides` · `Dots`는 passthrough다.
-  - 썸네일(`THUMB_CONTEXTS`)에 `cell` · `slide`를 **Layer Renamer에서만** 더한다(경로: `recurse`가 Layer Renamer일 때만 `Pos`에 표시를 채우고 — `canvasScreen`과 같음 — `isThumbnail` 안에서 그 표시가 있으면 `cell` · `slide`도 썸네일 맥락으로 본다. `resolveRole` 뒤에 따로 덧씌우지 않음) — 칸 안 작은 사진(지금 `Figure › Thumbnail`)과 슬라이드 안 작은 사진은 지금처럼 `Thumbnail`이다. legacy는 그대로다(맨 위 원래 이름 `Slide 3` 등이 맥락이 되어 `slide-thumbnail`이 생기지 않게 — 2회차 M4). `table`은 더하지 않는다(캔버스 화면 이름 `DashboardTable`의 맥락 `table`이 passthrough 사슬로 화면 전체에 내려가 카드 밖 작은 사진까지 `Thumbnail`이 되므로. 맥락 `table`인 사진은 표 줄의 직속 자식인 사진 칸뿐이고, 그 칸은 `Cell N`으로 덮임).
+  - 썸네일(`THUMB_CONTEXTS`)에 `cell` · `slide`를 **Layer Renamer에서만** 더한다(경로: `recurse`가 Layer Renamer일 때만 `Pos`에 표시를 채우고 — `canvasScreen`과 같음 — `isThumbnail` 안에서 그 표시가 있으면 `cell` · `slide`도 썸네일 맥락으로 본다. `resolveRole` 뒤에 따로 덧씌우지 않음) — 칸 안 작은 사진(지금 `Figure › Thumbnail`)과 슬라이드 안 작은 사진은 지금처럼 `Thumbnail`이다. legacy는 그대로다(맨 위 원래 이름 `Slide 3` 등이 맥락이 되어 `slide-thumbnail`이 생기지 않게 — 2회차 M4). `table`은 더하지 않는다(캔버스 화면 이름 `DashboardTable`의 맥락 `table`이 passthrough 사슬로 화면 전체에 내려가 카드 밖 작은 사진까지 `Thumbnail`이 되므로. 맥락 `table`인 사진은 표 줄의 직속 자식인 사진 칸뿐이고, `image` 역할 사진 칸은 `Cell N`으로 덮임 — 둥근 사진 칸은 `avatar`라 `Avatar` 그대로).
   - 지금 아코디언 · 캐러셀은 passthrough(`Stack` · `Group`)라 조상 맥락이 안으로 넘어갔다. 셋이 맥락을 끊으므로 안에서 다음 맥락 규칙이 서지 않게 된다(받아들임 — 2회차 M7).
     - 페이지 구역 규칙(header · footer · aside · section) — 깊이 · 맥락 깊이 조건(맥락 깊이 1 이하)에 걸린다. 아코디언 패널 안이 `Section` · `Header`가 되지 않는다.
-    - 푸터 Links ⓒ(맥락 `footer`) — 푸터 안 아코디언의 패널이 긴 설명 글 + 링크 묶음 [Docs · Blog · GitHub]이면 그 링크 묶음은 `Links`가 아니다(지금은 Stack 사슬로 `Links`일 수 있음 — 빈도는 추정). 링크만 있는 패널은 짧은 한 줄뿐이라 패널이 아니어서 Accordion이 서지 않고, 지금처럼 `Links`다.
+    - 푸터 Links ⓒ(맥락 `footer`) — 푸터 안 아코디언의 패널이 긴 설명 글 + 링크 묶음 [Docs · Blog · GitHub]이면 그 링크 묶음은 `Links`가 아니다(지금은 Stack 사슬로 `Links`일 수 있음 — 빈도는 추정). 링크만 있는 패널은 짧은 한 줄뿐이라 패널이 아니어서 Accordion이 서지 않고, 지금 판정 그대로다(가로 줄이면 `Links`일 수 있음).
     - 헤더 맥락(Logo · Actions · 헤더 Nav — 맥락 깊이 1 이하) · 사이드바 맥락(LR-D41 — 맥락 깊이 1 이하) · `isPageHeaderBand`(LR-D55).
     - 새 맥락(`table` · `accordion` · `carousel` · `cell` · `item` · `trigger` · `panel` · `slide`)에서 새로 서는 규칙은 썸네일(위)뿐이다.
   - 지금 규칙의 예외 둘: 아코디언 `Item N`은 구조 폴백에서 왔어도 LR-D19 맥락 통과(`lrPass`)를 받지 않는다(맥락 `item`). 표 줄 이름 `Row`는 LR-D5 passthrough 이름(`LR_PASS_BASES`)이어도 passthrough가 아니다(맥락 `Table`).
@@ -2210,7 +2214,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
     - 칸이 합쳐진 표(colspan — 칸 수가 줄마다 다름).
     - 열 우선 표(열 묶음 안에 칸이 세로로 — 줄 묶음이 없음).
     - 인스턴스 줄로 된 표(줄이 인스턴스면 안을 보지 않음 — 칸 수를 못 셈).
-    - 접힌 항목만 있는 아코디언(힌트 없음).
+    - 접힌 항목만 있는 아코디언(힌트 없음). 여러 단 FAQ에서 하위 질문이 모두 접힌 카테고리는 패널이 아니어서(짧은 한 줄뿐) 바깥 아코디언도 서지 않는다.
+    - 줄 바로 아래 도형 사진(RECTANGLE · ELLIPSE — 예: 사용자 목록 [아바타 원 · 이름 · 이메일])이 있는 표 — 도형은 칸이 아니어서 줄 묶음이 아니다.
     - 점 · 넘침 없는 캐러셀(힌트 없음).
     - 세로 캐러셀.
     - 24자를 넘는(25자 이상) 질문 머리 줄("How do I reset my password?" — 27자)의 아코디언: 아코디언 머리 줄은 짧은 한 줄 글자(`shortOneLine` — 24자 이하)여야 한다. 실제 FAQ의 상당수를 놓칠 수 있다(추정).
@@ -5469,7 +5474,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → 1–4A(Table 사어 해소 · `Accordion › Item N › Trigger · Panel` · `Carousel › Slide N · Dot N` · NV-D6 원칙 · 명세만). 지금 결과를 픽스처로 확인한 뒤 Table 안쪽 이름 `HeaderRow · Row N · Cell N`(DT-D5) · 판정 "힌트 또는 격자 + 머리 줄"(DT-D6)을 더 물음
 - [x] 명세 초안: §4.4 "데이터 표시 역할" 절 · 판정 순서 ②′ · 역할 다듬기 차례(세 곳) · LR-D43 차례 · LR-D4 맨 위 ①′
 - [x] 대략 시안(지금 → 바뀜 세 묶음) 사용자 확인 — 묶음 이름 `Slides` · `Dots`(DT-D7) · 인스턴스 칸은 건너뜀(DT-D8)
-- [ ] 명세 검토(코드 대조) 중대 0 — 1회차 중대 11 · 사소 9(N1–N20) 고침 · 2회차 중대 7 · 사소 7(M1–M14) 고침 · 3회차 중대 4 · 사소 6 고침
+- [ ] 명세 검토(코드 대조) 중대 0 — 1회차 중대 11 · 사소 9(N1–N20) 고침 · 2회차 중대 7 · 사소 7(M1–M14) 고침 · 3회차 중대 4 · 사소 6 고침 · 4회차 중대 2 · 사소 5 고침
 - [ ] §0 줄(구현 PR에서)
 - [ ] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만)
 - [ ] `src/lib/rename.ts` — 힌트 반영 제외(`table` · `accordion` · `carousel` — Layer Renamer만) · `THUMB_CONTEXTS`(Layer Renamer만 `cell` · `slide`) · 모양 정의(줄 묶음 · 단순 · 느슨한 격자 · 머리 줄 · 펼침 표시 · 아코디언 머리 줄 · 항목 · 슬라이드 · 점) · Table · Accordion · Carousel 판정(다듬기 · 맨 위) · 구조 표시 · ②′ 부품 · 이름 표 · 번호 갈래 · 이름 힌트 낱말
