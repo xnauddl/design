@@ -10552,11 +10552,11 @@
     if (!isFG(n) && n.type !== "RECTANGLE") return false;
     const d = dims2(n);
     if (!d || d.w < 120 || d.h < 120) return false;
-    if (hasImageFill(n)) return true;
     if (isFG(n)) {
       const kids = visKids(n);
       if (kids.length >= 2 && kids.every(isSlide)) return false;
     }
+    if (hasImageFill(n)) return true;
     let found = false;
     const walk3 = (x) => {
       if (found || !isVisible(x)) return;

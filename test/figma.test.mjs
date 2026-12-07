@@ -12795,3 +12795,15 @@ test('B.88 — 덮지 않는 칸 · 인스턴스 칸 · HeaderRow 안 헤더 규
   assert.equal(n.after.get('i1'), 'Item 1');
   assert.equal(n.after.get('i1p'), 'Panel');
 });
+
+test('B.88 — 고정 폭 슬라이드 묶음(슬라이드 하나 폭 · 자기 사진 채움이 있어도)은 묶음 → Carousel › Slides(I1)', async () => {
+  installFigma();
+  for (const f of [{}, { f: 'I' }]) {
+    const track = ['FRAME', 'track', 'Frame', 0, 0, 800, 400, { l: 'H', ...f }, [dtSlide('s1', 0), dtSlide('s2', 816), dtSlide('s3', 1632)]];
+    const r = await lrAfter(dtScreen([dtCar([track, dtDots()])]));
+    assert.equal(r.after.get('cr'), 'Carousel');
+    assert.equal(r.after.get('track'), 'Slides');
+    assert.equal(r.after.get('s2'), 'Slide 2');
+    assert.equal(r.after.get('dots'), 'Dots');
+  }
+});

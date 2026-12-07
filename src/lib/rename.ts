@@ -3579,11 +3579,11 @@ function isSlide(n: SceneNode): boolean {
   if (!isFG(n) && n.type !== 'RECTANGLE') return false;
   const d = dims(n);
   if (!d || d.w < 120 || d.h < 120) return false;
-  if (hasImageFill(n)) return true;
   if (isFG(n)) {
     const kids = visKids(n);
-    if (kids.length >= 2 && kids.every(isSlide)) return false; // 고정 폭 슬라이드 묶음(I1)
+    if (kids.length >= 2 && kids.every(isSlide)) return false; // 고정 폭 슬라이드 묶음(I1 — 자기 사진 채움이 있어도)
   }
+  if (hasImageFill(n)) return true;
   let found = false;
   const walk = (x: SceneNode): void => {
     if (found || !isVisible(x)) return;
