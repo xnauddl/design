@@ -8201,7 +8201,8 @@
     const chain = [];
     let cur = n;
     while (cur.parent && "children" in cur.parent && Array.isArray(cur.parent.children)) {
-      chain.unshift(cur.parent.children.indexOf(cur));
+      const id = cur.id;
+      chain.unshift(cur.parent.children.findIndex((k) => k.id === id));
       cur = cur.parent;
     }
     return chain;
@@ -8284,8 +8285,9 @@
     return result;
   }
   async function recurse(nodes, ancestorName, opts, col, depth, parentLayout, parentId, parentRole, parentDims, ctxDepth, rootPrefix, parentNode, judgeBase = 0) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const orderedNodes = opts.strategy === "layer-renamer" ? sortLayerChildren(nodes, parentNode) : nodes;
+    const layerIndex = col.layerIdx && depth > 0 ? new Map(nodes.map((k, i) => [k.id, i])) : null;
     const total = orderedNodes.length;
     const slotOf = /* @__PURE__ */ new Map();
     let slots = 0;
@@ -8351,13 +8353,13 @@
         contextForChildren = decided.ctxPass ? ancestorName : (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
-      if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, nodes.indexOf(node));
+      if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, (_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1);
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
-      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_c = decided.role) != null ? _c : "") : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
+      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
-        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_e = (_d = decided.childParentRole) != null ? _d : decided.role) != null ? _e : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
+        await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_f = (_e = decided.childParentRole) != null ? _e : decided.role) != null ? _f : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
       }
     }
   }

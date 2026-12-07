@@ -12511,6 +12511,18 @@ test('B.87 — 트리 줄 순서는 패널 순서, 번호는 시각 순서(자�
   assert.deepEqual(ns.filter((n) => n.depth === 0).map((n) => n.id), ['b', 'a', 'c']);
 });
 
+test('B.87 — 노드 객체가 읽을 때마다 새로 나와도 줄 순서는 패널 순서(id로 찾음 — 실기 1차)', async () => {
+  installFigma();
+  // 자식 배열의 칸을 읽을 때마다 새 래퍼를 돌려주는 부모 — 객체 동일성(indexOf)으로는 번호를 못 찾는다.
+  const wrap = (n) => new Proxy(n, {});
+  const grid = { type: 'FRAME', id: 'grid', name: 'Frame', x: 0, y: 0, width: 700, height: 400 };
+  const kids = [lrCard('left', 10, 0), lrCard('low', 200, 0), lrCard('right', 0, 340)];
+  Object.defineProperty(grid, 'children', { get: () => new Proxy(kids, { get: (a, k) => (typeof k === 'string' && /^\d+$/.test(k) ? wrap(a[k]) : Reflect.get(a, k)) }) });
+  const { after, nodes } = await lrAfter(grid);
+  assert.deepEqual(['left', 'right', 'low'].map((id) => after.get(id)), ['Card 1', 'Card 2', 'Card 3']);
+  assert.deepEqual(nodes.filter((n) => n.parentId === 'grid').map((n) => n.id), ['right', 'low', 'left']);
+});
+
 test('B.87 — 헤더 Nav 오판 막기: 헤더 밖 · 버튼 둘 · 트랙 · 힌트 tabs · 아이콘만 · 글자만 · 좁은 Header(LR-D54 · LR-D55)', async () => {
   installFigma();
   const items = (p) => [hdItem(`${p}1`, 'Pages', 249, 112.1, true), hdItem(`${p}2`, 'Features', 387.1, 78.1, false), hdItem(`${p}3`, 'Apps', 513.2, 56, false)];

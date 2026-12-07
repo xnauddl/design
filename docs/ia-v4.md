@@ -2014,7 +2014,7 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
     - 그래서 이 결정만으로는 판정 역할 · 이름이 하나도 바뀌지 않는다(트리에서 줄 자리만 바뀐다).
   - **범위:** Layer Renamer 경로(`strategy: 'layer-renamer'` — 이름 정리 화면)만이다. legacy 경로(테스트에서만 씀)와 연결 · 만들기 트리(`bindSelection` — 자식 배열 순서)는 그대로다(아래 한계).
   - **적용 목록:** 결과 메시지의 변경 목록(`changes`)도 트리와 같은 순서로 낸다(지금 읽는 쪽은 개수만 봄 — 토스트 · 마법사). 적용 결과는 순서와 상관없고, Undo 한 묶음(UX2)도 그대로다.
-  - **구현 메모:** `recurse`는 지금처럼 시각 순서로 판정하고 번호를 매긴다. 트리 줄(`col.nodes`)과 `changes`만 내보내기 전에 패널 순서로 다시 쌓는다(부모별로 형제를 실제 자식 배열의 역순으로 놓음 — UI `buildRenameTree`는 받은 순서를 그대로 쓰고 부모 줄이 자식 줄보다 앞서야 하므로 깊이 우선 모양을 지킨다). `sortLayerChildren`은 판정용으로 남긴다 — 1A의 "폐기"는 하지 않는다(LO-D2).
+  - **구현 메모:** `recurse`는 지금처럼 시각 순서로 판정하고 번호를 매긴다. 트리 줄(`col.nodes`)과 `changes`만 내보내기 전에 패널 순서로 다시 쌓는다(부모별로 형제를 실제 자식 배열의 역순으로 놓음 — UI `buildRenameTree`는 받은 순서를 그대로 쓰고 부모 줄이 자식 줄보다 앞서야 하므로 깊이 우선 모양을 지킨다). `sortLayerChildren`은 판정용으로 남긴다 — 1A의 "폐기"는 하지 않는다(LO-D2). 자식 배열 번호는 객체 동일성(`indexOf`)이 아니라 **id로** 찾는다(실기 1차 — 2026-12-07: 실제 Figma에서 Demo 13 트리가 시각 순서 `Sidebar · Header · Widgets` 그대로였다. 노드 객체를 읽을 때마다 새 래퍼가 나오면 번호를 못 찾아 정렬이 그대로 남는다 — 맨 위 `panelChain`도 같음).
   - **예(Demo 13 `Header` — 실제 배열 `Background · Right · Menu`, `Menu` 배열 `Pages · Features · Apps`, `Pages` 배열 `Highlighted · Pages(글자) · Path 94.4`. 아래는 `nodes` 순서에서 주요 줄만 — `Right` 안 · `Item 2` · `Item 3` 안 줄은 줄임):**
     - 지금(시각 순서): `Header › Background · List(Menu) › Item 1(Pages) › Background · Pages · Icon / Item 2 · Item 3 · Group(Right)`.
     - 바뀜(B.87 — LR-D54 포함): `Header › Nav(Menu) › Item 3(Apps) · Item 2(Features) · Item 1(Pages) › Icon · Pages · Background / Group(Right) · Background`. 번호는 그대로 `Pages`가 `Item 1`이고, 줄은 패널처럼 `Item 3`이 맨 위다.
@@ -5296,5 +5296,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/rename.ts` — `panelOrder`(트리 줄 · `changes`를 패널 순서로 다시 쌓기 — 판정 · 번호는 시각 순서 그대로, `layerIdx` · 맨 위 `panelChain`) · `isPageHeaderBand` · `headCtx`(LR-D55 — 맨 위 갈래 포함) · `isHeaderNav` · `markHeaderNav` · `STRUCT_HEADER_NAV` · `isHeaderButtonShape` · `isSideMenuRow` 높이 인자 · ②′ 헤더 Nav `Item N`
 - [x] 단위 테스트(새 3개 — 옛 코드에서 셋 다 실패 확인) — Demo 13 `Header` 실제 구조(배열 순서 그대로 · `Menu` → `Nav` · `Item 1–3` · `Right` `Group` · `Search` `Icon` · 트리 줄 패널 순서 · 깊이 우선 · 멱등) · 자유 배치 줄 순서 + 번호 불변 · 맨 위 여럿(부모 없음은 맨 뒤) · 오판 막기(양성 대조 · 헤더 밖 · Log in/Sign up FRAME · GROUP · 트랙 · 힌트 `tabs` · 아이콘만 · 글자만 · 좁은 `Header`). 기존 LR-D3 가로 줄 테스트의 트리 순서 기대값을 패널 순서로 고침(지우거나 건너뛴 것 없음)
 - [x] 4검사 · `dist/` — tsc · npm test 845 통과 · verify:i18n · verify-bind-flow 통과
+- [x] 실기 1차(2026-12-07, Demo 13): 트리 맨 위가 `Sidebar · Header · Widgets`(시각 순서 — 패널은 `Header · Sidebar · Widgets`). 자식 배열 번호를 id로 찾게 고침(LR-D53 구현 메모) · 읽을 때마다 새 래퍼를 돌려주는 자식 배열 테스트(옛 코드에서 실패 확인) · tsc · npm test 846 · verify:i18n · verify-bind-flow
 - [ ] "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
 - [ ] 실기 확인(사용자, Figma — Demo 13 `Header` · Demo 15 `Sidebar` 트리 순서)

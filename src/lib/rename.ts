@@ -703,7 +703,8 @@ function panelChain(n: SceneNode): number[] | null {
   const chain: number[] = [];
   let cur: BaseNode = n;
   while (cur.parent && 'children' in cur.parent && Array.isArray((cur.parent as { children?: unknown }).children)) {
-    chain.unshift((cur.parent as ChildrenMixin).children.indexOf(cur as SceneNode));
+    const id = cur.id;
+    chain.unshift((cur.parent as ChildrenMixin).children.findIndex((k) => k.id === id));
     cur = cur.parent;
   }
   return chain;
@@ -800,6 +801,8 @@ async function recurse(
   judgeBase = 0,
 ): Promise<void> {
   const orderedNodes = opts.strategy === 'layer-renamer' ? sortLayerChildren(nodes, parentNode) : nodes;
+  // LR-D53 — 실제 자식 배열 번호(패널 순서용). 객체 동일성이 아니라 id로 찾는다(Figma 노드 객체는 읽을 때마다 같다는 보장이 없음).
+  const layerIndex = col.layerIdx && depth > 0 ? new Map(nodes.map((k, i) => [k.id, i])) : null;
   const total = orderedNodes.length;
   // 랜드마크 슬롯 — 실제로 리네임 대상이 되는 "보이는 컨테이너"만 센다.
   // 숨김 레이어·TEXT·인스턴스가 자리를 차지하면 header/footer가 엉뚱한 노드로 밀린다.
@@ -878,7 +881,7 @@ async function recurse(
     }
 
     // 영향 여부와 무관하게 트리에 담는다(전체 서브트리 + 영향 노드 강조).
-    if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, nodes.indexOf(node));
+    if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, layerIndex?.get(node.id) ?? -1);
     col.nodes.push({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role, ...(nameKey ? { nameKey } : {}), ...(decided.kept ? { kept: true } : {}) });
 
     // 제외 대상은 서브트리째 건너뛴다 — decide()가 노드 자신만 스킵하면 내부는 그대로 리네임돼
