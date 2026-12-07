@@ -2059,7 +2059,7 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
   - 트리 3화면 순서: 이름 정리 트리는 패널 순서, 연결 · 만들기 트리는 지금처럼 자식 배열 순서라 서로 다르다(이번 범위 밖 — 사용자 결정 1A는 이름 정리 미리보기).
   - 미리보기 트리가 패널과 같은 순서라, 가로 · 세로 오토레이아웃 목록은 트리에서 `Item 3 · Item 2 · Item 1`처럼 번호가 거꾸로 서서 보인다(Figma 패널과 같음 — LO-D2).
 
-**데이터 표시 역할 — Table · Accordion · Carousel (2026-12-07 사용자 결정 DT-D1–DT-D6 · LR-D56–LR-D59, 체크 B.88)**
+**데이터 표시 역할 — Table · Accordion · Carousel (2026-12-07 사용자 결정 DT-D1–DT-D8 · LR-D56–LR-D59, 체크 B.88)**
 
 Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보수적 구조 판정으로 짓는다. legacy 판정은 그대로다. 단, 아래 "이름 힌트 낱말"의 새 낱말과 새 역할 어휘는 B.85처럼 두 전략이 같이 쓴다.
 - **DT-D1 Table(1A):** 사어를 없앤다. 지금 `table`은 출력 어휘(`EMITTED_ROLES`)와 LR-D1 이름 표(`Table`)에는 있지만, 찾는 규칙도 이름 힌트 낱말(`HINT_EN`)도 없다. 그래서 어떤 노드도 `Table`이 되지 않는다(역할 `table`은 맨 위 페이지 이름 `DashboardTable`의 `writeRoleFromName`에서만 나옴).
@@ -2072,6 +2072,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - 이번 PR은 명세만이다(코드는 다음).
 - **DT-D5 Table 안쪽 이름(2026-12-07 질문 답):** `Table › HeaderRow · Row N › Cell N`(HTML thead · tr · td 짝).
 - **DT-D6 Table 판정(2026-12-07 질문 답 "둘 중 하나면"):** ⓐ 이름 힌트 `table` + 느슨한 격자, 또는 ⓑ 힌트 없이 단순 격자 + 머리 줄(신호 2개).
+- **DT-D7 캐러셀 묶음 이름(2026-12-07 대략 시안 답 "Slides · Dots"):** 슬라이드 · 점이 묶음 레이어 안에 있으면 묶음 이름을 `Slides` · `Dots`로 짓는다.
+- **DT-D8 인스턴스 칸(2026-12-07 대략 시안 답 "인스턴스는 건너뜀"):** 표 칸이 인스턴스여도 지금처럼 건너뛴다(`keep: 'instance'` — 이름 그대로). 표 칸에만 예외를 두지 않는다.
 
 - **지금(2026-12-07 픽스처로 확인 — 화면 프레임 안 깊이 1):**
   - 표(오토레이아웃 세로 · 테두리 · 모서리 8, 줄 4개 × 칸 4개, 첫 줄 채움): `Frame 10` → `Card › CardList`(줄) `› Item 1–4`(칸). 이름이 `Table` · `Users table`이어도 같다 — 판정 역할 `card`가 힌트 약한 역할이 아니고, `table` 힌트 낱말도 없다.
@@ -2104,8 +2106,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
        - 머리 줄(ⓑ로 섰을 때, 또는 ⓐ에서도 머리 줄 모양이면) → 역할 `header-row` · 이름 `HeaderRow`.
        - 나머지 줄 묶음 → `table-row` · `Row N`.
        - 가로 구분 · 배경은 지금 판정 그대로다(`Divider` · `Background`).
-       - 줄 안(부모가 구조 Table 줄 — `header-row` · `table-row`): FRAME · GROUP · INSTANCE 칸 → `cell` · `Cell N`. 글자 칸은 이름을 바꾸지 않는다(글자 레이어 규칙). 칸 배경은 지금처럼 `Background`이다. 칸 안은 지금 판정 그대로다.
-       - 인스턴스 칸은 이름만 바꾸고(인스턴스는 지금 건너뜀 — 아래 한계) 안을 정리하지 않는다.
+       - 줄 안(부모가 구조 Table 줄 — `header-row` · `table-row`): FRAME · GROUP 칸 → `cell` · `Cell N`. 글자 칸은 이름을 바꾸지 않는다(글자 레이어 규칙). 인스턴스 칸은 지금처럼 건너뛴다(DT-D8 — 이름 그대로). 칸 배경은 지금처럼 `Background`이다. 칸 안은 지금 판정 그대로다.
+       - `Cell` 번호는 이름이 `Cell`이 되는 형제끼리만 센다(LR-D6). 글자 칸 · 인스턴스 칸이 섞이면 번호가 칸 자리와 다를 수 있다(아래 한계).
   2. **Accordion(LR-D57):** 아래를 모두 만족하면 역할 `accordion` · 이름 `Accordion`이다.
      - FRAME · GROUP이고 보이는 직속 자식이 한 열(`inColumn`)로 2–20개다.
      - 자식은 아코디언 항목(ⓐ · ⓑ · ⓒ)과 가로 구분뿐이고, 아코디언 항목이 2개 이상이다.
@@ -2130,7 +2132,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
      - **안쪽(②′ — 부모가 구조 Carousel 또는 구조 슬라이드 묶음 · 점 묶음):**
        - 슬라이드 → `slide` · `Slide N`.
        - 점 → `dot` · `Dot N`(지금 `Dot`(swatch) · 번호 없음 자리).
-       - 슬라이드 묶음 → `Slides`, 점 묶음 → `Dots`(역할은 지금 판정 그대로 — 이름만. 아래 "확인할 것" 1).
+       - 슬라이드 묶음 → `Slides`, 점 묶음 → `Dots`(DT-D7 — 역할은 지금 판정 그대로, 이름만).
        - 슬라이드 안은 지금 판정 그대로다(사진 `Image` · 글자 덮개).
        - 앞 · 뒤 화살 버튼은 이번 범위 밖이다(지금 판정 그대로 — `Icon` · `Button`).
 
@@ -2188,11 +2190,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
     - 머리 줄이 굵은 달력(요일 줄 + 날짜 칸 7 × 5)은 `Table`이다(달력은 표로 받아들임).
     - 머리 줄 + 본문 줄 셋인 가격 비교 · 사양 표는 `Table`(맞음).
     - 첫 줄만 채운 반복 목록(첫 항목 강조 · 열이 맞는 칸 2개 이상)은 `Table`이 될 수 있다.
-  - 인스턴스 칸은 이름이 `Cell N`으로 바뀐다. 다른 곳의 인스턴스는 건너뛰지만(`keep: 'instance'`), 표 칸은 인스턴스가 흔해(디자인 시스템 셀 컴포넌트) 번호를 맞추려고 이름만 바꾼다.
-    - 이 예외를 둘지는 정밀 시안 때 다시 확인한다(아래 "확인할 것" 2).
-- **확인할 것(대략 시안 때 사용자 확인):**
-  1. 캐러셀의 슬라이드 묶음 · 점 묶음 이름 `Slides` · `Dots`(사용자 트리 `Carousel › Slide N · Dot N`에는 묶음이 없음 — 묶음이 있는 파일을 위한 제안).
-  2. 인스턴스 칸의 `Cell N` 예외(위 한계).
+  - 인스턴스 칸은 이름이 그대로다(DT-D8). 셀 컴포넌트로 만든 표는 `Table › HeaderRow · Row N`까지만 이름이 바뀌고 칸은 컴포넌트 이름 그대로다. 글자 칸 · 인스턴스 칸이 FRAME 칸과 섞이면 `Cell` 번호가 칸 자리와 다를 수 있다(LR-D6 — 같은 이름 형제끼리 셈).
 
 **맨 위 이름은 보이는 이름에 붙이지 않는다 (2026-11-18 사용자 결정 — 주요 흐름 실기 · backlog "복제 표시 낱말이 접두사가 됨", 체크 B.22)**
 - **지금(코드 `rename.ts` `recurse` · `decide`):** 선택 루트(깊이 0) 컨테이너는 이름을 그대로 두고(`decide`가 `keep: 'root'` — 루트가 고신뢰 역할이면 바꿈) 그 **원래 이름**을 자식의 맥락으로 넘긴다(`contextForChildren = before`). 일반 레이아웃(passthrough — `container` · `wrapper`)은 받은 맥락을 그대로 아래로 넘기고, 이름이 바뀐 조상은 **바뀐 이름**을 맥락으로 넘긴다. 자식은 맥락에서 `pickScope`(숫자 · 단위 · hex · 일반 구조어(`main` · `section` 포함)를 버리고 알려진 역할 낱말, 없으면 **마지막 낱말** — 한글은 `kebab`에서 빠진다)로 접두사를 얻는다. 그래서 루트 이름의 낱말이 안쪽 이름에 퍼진다 — "Flightin website" → `website-header` · `website-main` · 그 안 `website-image`, "원본-copy" → `copy-image`, "Flightin website (DSL 실기)" → `dsl-header` · `dsl-image`(2026-11-15 · 17 · 18 실기). 컴포넌트 이름은 `dsRole` 머리명사(`componentBaseName`)이고 겹칠 때만 레이어 이름의 공통 접두를 되살린다(`resolveGroupNames` · `contextualName` — ia-v3 §4.7 "묶기" 4번) → `DslImage` · `CopyButton`.
@@ -5434,17 +5432,17 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기 1차(2026-12-07, Demo 13): 트리 맨 위가 `Sidebar · Header · Widgets`(시각 순서 — 패널은 `Header · Sidebar · Widgets`). 자식 배열 번호를 id로 찾게 고침(LR-D53 구현 메모) · 읽을 때마다 새 래퍼를 돌려주는 자식 배열 테스트(옛 코드에서 실패 확인) · tsc · npm test 846 · verify:i18n · verify-bind-flow
 - [x] 다음 PR로 넘김(사용자 결정 2026-12-07 "진행"): "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
 
-### B.88 이름 짓기 — 데이터 표시 역할 Table · Accordion · Carousel (2026-12-07 사용자 결정 DT-D1–DT-D6 · §4.4 "데이터 표시 역할" LR-D56–LR-D59. 번호는 main B.87 다음)
+### B.88 이름 짓기 — 데이터 표시 역할 Table · Accordion · Carousel (2026-12-07 사용자 결정 DT-D1–DT-D8 · §4.4 "데이터 표시 역할" LR-D56–LR-D59. 번호는 main B.87 다음)
 
 - [x] 정할 것 한 번에 묻기 → 1–4A(Table 사어 해소 · `Accordion › Item N › Trigger · Panel` · `Carousel › Slide N · Dot N` · NV-D6 원칙 · 명세만). 지금 결과를 픽스처로 확인한 뒤 Table 안쪽 이름 `HeaderRow · Row N · Cell N`(DT-D5) · 판정 "힌트 또는 격자 + 머리 줄"(DT-D6)을 더 물음
 - [x] 명세 초안: §4.4 "데이터 표시 역할" 절 · 판정 순서 ②′ · 역할 다듬기 차례(세 곳) · LR-D43 차례 · LR-D4 맨 위 ①′
-- [ ] 대략 시안(지금 → 바뀜 세 묶음) · "확인할 것" 1 · 2 사용자 확인
+- [x] 대략 시안(지금 → 바뀜 세 묶음) 사용자 확인 — 묶음 이름 `Slides` · `Dots`(DT-D7) · 인스턴스 칸은 건너뜀(DT-D8)
 - [ ] 명세 검토(코드 대조) 중대 0
 - [ ] §0 줄(구현 PR에서)
 - [ ] 정밀 시안 확인 — 이름 정리 미리보기 트리(바뀌는 화면만)
 - [ ] `src/lib/rename.ts` — 모양 정의(줄 묶음 · 단순 · 느슨한 격자 · 머리 줄 · 펼침 표시 · 아코디언 머리 줄 · 항목 · 슬라이드 · 점) · Table · Accordion · Carousel 판정(다듬기 · 맨 위) · 구조 표시 · ②′ 부품 · 이름 표 · 번호 갈래 · 이름 힌트 낱말
 - [ ] `src/lib/naming.ts` — `EMITTED_ROLES`에 `accordion` · `carousel`
-- [ ] 단위 테스트 — 셋 · 부품 · 오판 막기(위 열두 줄) · 힌트만으로 정한 노드 · 멱등 · legacy 그대로
+- [ ] 단위 테스트 — 셋 · 부품 · 오판 막기(위 열두 줄) · 힌트만으로 정한 노드 · 인스턴스 칸 그대로 · 멱등 · legacy 그대로
 - [ ] 4검사 · `dist/`
 - [ ] 실기 확인(사용자, Figma)
 - [x] 실기 확인(사용자, Figma — 2026-12-07 034bc53 Demo 13 트리 순서 = 레이어 패널 순서 확인)
