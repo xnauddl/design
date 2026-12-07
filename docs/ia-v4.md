@@ -4972,4 +4972,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/rename.ts` — 모양 판정 · 다듬기 · 안쪽 부품 · Label 글자 · Field 보강 · ButtonGroup 빠짐 · 덮어쓰기 건너뜀 · SubCommon · 맨 위 · 힌트 낱말 · LR 아이콘 프레임 안 정리 / `naming.ts` 어휘 / `variables.ts` `UI_ROLES`
 - [x] 단위 테스트 — 여덟 컨트롤 · 묶음 · 안쪽 부품 · Label · 오판 막기(범례 견본 · 상태 점 · 글자 옆 아이콘 버튼 · 진행 막대) · 다시 정리 멱등 · 힌트 낱말 · legacy 그대로
 - [x] 4검사 · `dist/`
-- [ ] 실기 확인(사용자, Figma)
+- [x] 실기 확인(사용자, Figma — 2026-12-07 "확인")
