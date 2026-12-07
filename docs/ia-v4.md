@@ -1895,8 +1895,8 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
   - **단계 표지** — FRAME · GROUP, 두 변 16–48, 긴 변 ÷ 짧은 변 ≤ 1.25. 보이는 직속 자식에서 칸 배경(`cellBackgroundOf` — 0–1개)을 빼면 **숫자 글자 1개**(숫자 표지) 또는 **아이콘 같은 것 1개**(`isLrIconish(·, 24)` — 끝난 단계의 ✓ 등, 아이콘 표지)만 남는다.
   - **단계 묶음** — FRAME · GROUP, 높이 96 이하. 보이는 직속 자식이 단계 표지 정확히 1개 + 짧은 한 줄 글자(`shortOneLine`) 1–2개(단계 이름 · 설명)뿐이다.
   - **단계 단위** — 단계 표지 또는 단계 묶음. 그 수 = 표지가 숫자 표지면 그 글자의 정수, 아이콘 표지면 없음.
-  - **메뉴 항목 단위** — 다음 둘 가운데 하나. ⓐ 짧은 한 줄 글자(그룹 머리 글자 · 글자만 있는 항목). ⓑ FRAME · GROUP으로 높이 56 이하, 보이는 직속 자식이 짧은 한 줄 글자 정확히 1개 + 아이콘 같은 것(`isIconish`) 0–2개 + 칸 배경 0–1개 + 배지 모양(`isBadgeLike` — 개수 알약) 0–1개뿐인 것. ⓑ의 **감싸개**(LR-D49 — 실기 2차): 칸 배경을 빼면 보이는 직속 자식이 FRAME · GROUP 하나뿐인 묶음은 그 자식을 ⓑ로 보고 판정한다(감싸개 2겹까지, 높이 56 조건은 바깥 노드에도 둔다). 그래서 `Item 1 › Item Parent › [아이콘 + 글자]`의 `Item 1`도 ⓑ다.
-  - **아바타 자리** — 아바타(LR-D20 `isAvatarLike` — 사진 채움 · 글자 아바타), 또는 자식 없는 ELLIPSE · RECTANGLE · FRAME으로 보이는 채움이 있고 두 변 24–48 · 긴 변 ÷ 짧은 변 ≤ 1.1인 것(RECTANGLE · FRAME은 모서리 ≥ 짧은 변 ÷ 2 − 1 — 둥근 자리). 사진을 아직 넣지 않은 회색 원도 아바타 자리다(이 절 안에서만 — LR-D20 Profile은 그대로).
+  - **메뉴 항목 단위** — 다음 둘 가운데 하나. ⓐ 짧은 한 줄 글자(그룹 머리 글자 · 글자만 있는 항목). ⓑ FRAME · GROUP으로 높이 56 이하, 보이는 직속 자식이 짧은 한 줄 글자 정확히 1개 + 아이콘 같은 것(`isIconish`) 0–2개 + 칸 배경 0–1개 + 배지 모양(`isBadgeLike` — 개수 알약) 0–1개뿐인 것. ⓑ의 **감싸개**(LR-D49 — 실기 2차): 칸 배경을 빼면 보이는 직속 자식이 FRAME · GROUP 하나뿐인 묶음은 그 자식을 ⓑ로 보고 판정한다(감싸개 2겹까지, 높이 56 조건은 바깥 노드에도 둔다). 그래서 `Item 1 › Item Parent › [아이콘 + 글자]`의 `Item 1`도 ⓑ다. ⓑ의 아이콘 같은 것에는 **점**(LR-D50 — 실기 3차: 보이는 채움이 있는 자식 없는 ELLIPSE · RECTANGLE로 두 변 8 이하 — 하위 메뉴 글머리표)도 센다(아이콘 같은 것과 점을 합쳐 0–2개). ⓒ **펼친 항목**(LR-D50): FRAME · GROUP으로 칸 배경을 빼면 보이는 직속 자식 가운데 시각 순서로 맨 위(위 끝 `y`가 가장 작음 — 같은 좌표계, 1 이내 같은 것이 둘이면 아님) 하나가 ⓑ(머리 줄)이고, 나머지가 모두 ⓑ(하위 항목) 2–20개로 머리 줄 아래(위 끝 ≥ 머리 줄 아래 끝 − 1)에 한 열이다. 나머지가 FRAME · GROUP 하나뿐이면 그 보이는 직속 자식을 하위 항목으로 본다(1겹). 높이 조건은 없다. 예: `Item 1 › [Item Parent(꺾쇠 + Dashboard) · Item 1–5(점 + 글자)]`(높이 172)도 메뉴 항목 단위다.
+  - **아바타 자리** — 아바타(LR-D20 `isAvatarLike` — 사진 채움 · 글자 아바타), 또는 자식 없는 ELLIPSE · RECTANGLE · FRAME으로 보이는 채움이 있고 두 변 24–48 · 긴 변 ÷ 짧은 변 ≤ 1.1인 것(RECTANGLE · FRAME은 모서리 ≥ 짧은 변 ÷ 2 − 1 — 둥근 자리). 사진을 아직 넣지 않은 회색 원도 아바타 자리다(이 절 안에서만 — LR-D20 Profile은 그대로). 또 **사진 자리**(LR-D51 — 실기 3차): FRAME · RECTANGLE · ELLIPSE로 두 변 24–96 · 긴 변 ÷ 짧은 변 ≤ 1.1이고, 자기에게 보이는 사진 채움이 있거나 보이는 직속 자식이 사진 채움 RECTANGLE · ELLIPSE 하나뿐이며 그 두 변이 이 노드의 95% 이상인 것(모서리는 보지 않는다 — 둥근 사각 사진 80×80 r12).
   - **사이드바 맥락**(아래 "실기 1차 보강" LR-D45 · LR-D46으로 넓힘) — 맥락(`ctxScope`)이 `sidebar` 또는 `aside`이고 `ctxDepth` ≤ 1(헤더 logo · actions의 깊이 제한과 같음 — A4). Layer Renamer가 사이드바를 `Sidebar`로 지으면 자식 맥락은 `pickScope('Sidebar')` → `sidebar`다. passthrough 묶음(`Stack` 등) 하나를 사이에 둔 손자까지 든다.
 - **판정(LR-D39–LR-D42 — 차례는 아래 LR-D43):**
   1. **SegmentedControl(LR-D39 — Tabs 판정의 한 갈래):** 역할 다듬기 Tabs(LR-D11)가 서면, 그 자리에서 아래를 모두 볼 때 역할 `segmented-control` · 이름 `SegmentedControl`이고 하나라도 못 맞추면 지금처럼 `tabs`다. 맨 위(LR-D4 ①′의 Tabs 자리)도 같다.
@@ -1919,21 +1919,24 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
      - 시각 순서로 맨 위다(형제 가운데 **배경**은 세지 않는다 — 아래 LR-D48) — 보이는 형제 가운데 위 끝(`y` — GROUP 부모면 부모 `y`를 뺀 같은 좌표계, `boxIn`과 같은 방식)이 가장 작다(1 이내 같음은 맨 위로 친다).
      - 보이는 자손 글자가 0–1개(`countVisibleTexts` < 2 — 워드마크 하나)이고, 아이콘 같은 것 · 벡터 계열 · 사진 채움 자손(마크)이 1개 이상이다. 글자가 0개(마크만)면 두 변이 28 이상이다(16–24 햄버거 · 접기 아이콘이 `Logo`가 되지 않게).
      - 판정 역할이 채움 · 선 버튼(`isButtonLike`) · `chip` · 폼 역할 · 탐색 역할이 아니다. 글자 버튼(A2)으로 `button`이 된 것과 LR 아이콘 프레임으로 `icon`이 된 것은 덮는다.
+     - 아바타 자리(사진 자리 포함)가 아니다(LR-D52 — 실기 3차: 사진은 로고가 아님).
 
      두 신호는 맨 위 자리와 마크 + 글자 0–1개 모양이다. 정한 노드는 **구조 사이드바 Logo**로 표시한다(같은 `STRUCT_NAV` — 안쪽 부품 규칙은 없고, 덮어쓰기 1 · 2 · 3 · SubCommon을 건너뛰려는 표시다 — 위 LR-D38).
   4. **Sidebar 안 Nav(LR-D41 ②):** 사이드바 맥락에서 아래를 모두 만족하면 역할 `nav` · 이름 `Nav`.
      - FRAME · GROUP이고 보이는 직속 자식이 한 열로 3–20개.
-     - 자식은 메뉴 항목 단위와 가로 구분(가로로 놓인 밑줄 후보 — 잇개와 같은 모양)뿐이고, 메뉴 항목 단위 ⓑ가 2개 이상이다.
+     - 자식은 메뉴 항목 단위와 가로 구분(가로로 놓인 밑줄 후보 — 잇개와 같은 모양)뿐이고, 메뉴 항목 단위 ⓑ · ⓒ가 합쳐 2개 이상이다(ⓒ 펼친 항목 — LR-D50).
      - 판정 역할이 폼 역할 · 탐색 역할(위 1–2 · B.85 넷 — `menu` 포함)이 아니다. `list`(지금 `CardList`) · `button-group`(선택 항목이 채워진 줄) · `card` · 구조 폴백 · `text-group`은 덮는다.
 
-     두 신호는 사이드바 맥락과 메뉴 항목 단위만 선 한 열이다. 정한 노드는 **구조 사이드바 Nav**로 표시한다(위 "탐색 역할"의 `STRUCT_NAV`에 넣음). 안쪽(②′ — 부모가 구조 사이드바 Nav): 메뉴 항목 단위 ⓑ → `item` · `Item N`. 덮는 역할은 지금의 `button`(글자 버튼 · 배경 버튼 · 채운 선택 항목) · `item` · `row` · 구조 폴백이다. 글자(ⓐ)는 그대로, 구분은 지금처럼 `Divider`. 항목 안은 지금 판정 그대로다(아이콘 `Icon` · 칸 배경 `Background`). 이름 힌트 `menu` + 한 열인 묶음도 사이드바 맥락에서는 이 4번이 먼저라 `Nav`다(LR-D47 — 2026-12-07 실기 1차. 전에는 B.85 4번이 먼저라 `Menu`). 4번을 못 맞추면 그 뒤에 B.85 4번(`Menu`)을 본다.
-  5. **Sidebar 안 Profile(LR-D41 ③):** 사이드바 맥락에서 아래를 모두 만족하면 역할 `profile` · 이름 `Profile`.
+     두 신호는 사이드바 맥락과 메뉴 항목 단위만 선 한 열이다. 정한 노드는 **구조 사이드바 Nav**로 표시한다(위 "탐색 역할"의 `STRUCT_NAV`에 넣음). 안쪽(②′ — 부모가 구조 사이드바 Nav): 메뉴 항목 단위 ⓑ · ⓒ → `item` · `Item N`(ⓒ 펼친 항목 안의 머리 줄 · 하위 항목은 지금 판정 그대로 — LR-D50). 덮는 역할은 지금의 `button`(글자 버튼 · 배경 버튼 · 채운 선택 항목) · `item` · `row` · 구조 폴백이다. 글자(ⓐ)는 그대로, 구분은 지금처럼 `Divider`. 항목 안은 지금 판정 그대로다(아이콘 `Icon` · 칸 배경 `Background`). 이름 힌트 `menu` + 한 열인 묶음도 사이드바 맥락에서는 이 4번이 먼저라 `Nav`다(LR-D47 — 2026-12-07 실기 1차. 전에는 B.85 4번이 먼저라 `Menu`). 4번을 못 맞추면 그 뒤에 B.85 4번(`Menu`)을 본다.
+  5. **Sidebar 안 Profile(LR-D41 ③):** 사이드바 맥락에서 아래를 모두 만족하면(ⓐ 가로 줄) 또는 아래 ⓑ 세로 카드를 만족하면 역할 `profile` · 이름 `Profile`.
      - FRAME · GROUP이고 높이 80 이하.
      - 시각 순서로 맨 아래다(배경은 세지 않는다 — LR-D48) — 보이는 형제 가운데 아래 끝(`y` + 높이 — 3번과 같은 좌표계)이 가장 크다.
      - 보이는 직속 자식이 아바타 자리 정확히 1개 + 글자 같은 것(`isTextish`) 1–2개 + 아이콘 같은 것(`isIconish` — 펼침 꺾쇠 · 더보기) 0–1개뿐이다.
      - 판정 역할이 채움 · 선 버튼(`isButtonLike`) · 폼 역할 · 탐색 역할 · `nav`가 아니다. 구조 폴백 · `row` · `card` · 글자 버튼(A2)은 덮는다.
 
-     두 신호는 맨 아래 자리와 아바타 자리 + 글자 모양이다. 정한 노드는 **구조 사이드바 Profile**로 표시한다(같은 `STRUCT_NAV`). 안쪽(②″ — 지금 LR-D20 "부모 역할 `profile`이면 아바타 → `Avatar`"를 넓힘): 부모가 구조 사이드바 Profile이면 아바타 자리도 → `avatar` · `Avatar`(지금 회색 원은 `Background`). 지금 Profile(LR-D20 — 구조 폴백 + 아바타 1 + 글자 같은 것 2)은 어디서나 그대로다.
+     ⓑ **세로 카드**(LR-D51 — 실기 3차): FRAME · GROUP이고 높이 160 이하, 보이는 직속 자식이 아바타 자리 정확히 1개 + 글자 같은 것 1–2개뿐이며, 아바타 자리가 시각 순서로 맨 위이고 글자 같은 것은 모두 그 아래(위 끝 ≥ 아바타 아래 끝 − 1), 아바타 가로 가운데가 이 노드 가로 가운데와 4 이내다(같은 좌표계 — GROUP이면 노드 `x` + 폭 ÷ 2, FRAME이면 폭 ÷ 2). 자리(맨 아래)는 보지 않는다 — 로고 아래 가운데 놓인 사진 + 이름 + 직함 카드. 판정 역할 조건은 ⓐ와 같다.
+
+     ⓐ의 두 신호는 맨 아래 자리와 아바타 자리 + 글자 모양, ⓑ는 가운데 맞춘 세로 쌓임과 아바타 자리 + 글자 모양이다. 정한 노드는 **구조 사이드바 Profile**로 표시한다(같은 `STRUCT_NAV`). 안쪽(②″ — 지금 LR-D20 "부모 역할 `profile`이면 아바타 → `Avatar`"를 넓힘): 부모가 구조 사이드바 Profile이면 아바타 자리도 → `avatar` · `Avatar`(지금 회색 원은 `Background`). 지금 Profile(LR-D20 — 구조 폴백 + 아바타 1 + 글자 같은 것 2)은 어디서나 그대로다.
 - **구조 표시:** SegmentedControl · Stepper · Sidebar 안 Logo · Nav · Profile도 위 "탐색 역할"의 1–3번처럼 판정할 때마다 맞으면 `STRUCT_NAV`에 넣고 아니면 지운다(Logo는 안쪽 부품 규칙이 없지만 덮어쓰기 건너뜀을 위해 넣는다 — 위 LR-D38). ②′ 안쪽 부품 규칙은 이 표시를 읽는다. 이름 힌트만으로 정한 노드(아래)는 표시가 없어 안쪽 부품 규칙을 받지 않는다(안은 지금 판정).
 - **이름 힌트만으로:** 1–2를 못 맞춰도 이름 힌트 역할이 `segmented-control` · `stepper`이고 판정 역할이 약한 판정(`HINT_WEAK_ROLES`)이면, 지금 힌트 규칙(①)대로 그 역할 · 이름을 쓴다(B.85 "이름 힌트만으로"와 같음). 확실한 판정(`list` · `card` · `tabs` …)은 덮지 않는다. 그래서 이름이 `Steps`이고 목록 판정(`list`)이 된 숫자 원 셋은 2번 ⓒ(구조 + 힌트)로만 `Stepper`가 된다. 맨 위에는 이 규칙을 쓰지 않는다(B.85와 같음).
 - **차례(LR-D43 — B.85 LR-D36 "차례"를 바꿈):** 역할 다듬기는 폼 컨트롤(1–7) → **Pagination → Stepper → IconGroup → Links → Menu → Sidebar 안(Logo → Nav → Profile)** (사이드바 맥락에서는 Menu를 Sidebar 안 셋 뒤로 — LR-D47) → Toast → Tabs(**→ SegmentedControl**) → ButtonGroup → Icon → Chip → Badge → Title → Profile → Field 보강 → Item → List → Dot/Swatch다. 폼 역할 · 탐색 역할이면 그 자리에서 끝난다. Sidebar 안 Logo · Nav · Profile도 정해지면 거기서 끝난다(뒤 다듬기가 덮지 않음).
@@ -1973,9 +1976,14 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
   - **LR-D48 배경은 자리 비교에서 뺀다:** 3번(Logo) "맨 위"와 5번(Profile) "맨 아래"를 볼 때, 보이는 형제 가운데 **배경** — 자식 없는 RECTANGLE · ELLIPSE · VECTOR · FRAME으로 색 채움이 있고 폭 · 높이 모두 실제 부모의 90% 이상인 것(칸 배경 모양 `isCellBackground`를 부모에 대어 본 것) — 은 세지 않는다.
   - **LR-D49 메뉴 항목 감싸개(2026-12-07 실기 2차 — GROUP `Menu › Item N › Item Parent › [아이콘 + 글자]`에서 `Menu`가 그대로 · `Item Parent` → `Group`):** 원인은 사이드바 맥락이 아니라 항목이 한 겹 더 싸여 있어 메뉴 항목 단위 ⓑ를 못 맞춘 것이다(4번 Nav가 서지 않아 B.85 `Menu`). 메뉴 항목 단위 ⓑ에 감싸개를 더한다(위 모양 정의). 안쪽(②′)의 `Item N`도 바깥 노드(`Item 1`)가 받는다. 감싸개 안 노드(`Item Parent`)는 지금 판정 그대로 구조 이름(`Group`)이다(항목 안은 지금 판정 — 위 4번).
     - 예: 지금 `Menu › Item 1–4(이름 그대로) › Group` → `Nav › Item 1–4 › Group`.
+- **실기 3차 보강(2026-12-07 — Metronic8 Community · Demos · Demo 15 `Sidebar` 634:2078: FRAME 자유 배치 [`Logo`(벡터 마크) · GROUP `User`(사진 80×80 r12 + `Paul Melone` · `Python Dev` 가운데 세로) · GROUP `Menu`(`Item 2–6` 꺾쇠 + 글자 · `Item 1` = `Item Parent` + 점 하위 항목 5개, 높이 172) · GROUP `Footer`(아이콘 둘 + Log Out)]에서 `User` → `Group` · `Avatar` → `Logo` · `Menu` 그대로 · `Item Parent` → `Group`):** 실기 1 · 2차 픽스처와 모양이 달랐다(가로 사용자 줄 · 접힌 항목). 실제 파일 구조를 읽어 재현했다.
+  - **LR-D50 펼친 메뉴 항목:** `Item 1`이 머리 줄 + 하위 항목 5개로 펼쳐져 높이 172라 메뉴 항목 단위가 아니어서 4번 Nav가 서지 않았다(B.85 `Menu`). 하위 항목의 글머리표(4×4 점)도 아이콘 같은 것이 아니었다. 메뉴 항목 단위에 ⓒ 펼친 항목과 ⓑ의 점을 더한다(위 모양 정의). 펼친 항목은 ②′에서 `Item N`, 안쪽은 지금 판정(머리 줄 `Group` · 하위 항목은 반복 항목 LR-D19로 `Item 1–5` · 점 `Swatch`).
+  - **LR-D51 세로 프로필 카드 · 사진 자리:** `User`는 로고 바로 아래 가운데 놓인 세로 카드(높이 134)이고 사진이 80×80 둥근 사각 FRAME 안의 사진 사각형이라, 5번(맨 아래 · 높이 80 · 아바타 자리 24–48 자식 없음)을 못 맞췄다. 5번에 ⓑ 세로 카드를, 아바타 자리에 사진 자리를 더한다(위). ②″도 같은 아바타 자리로 보므로 사진 FRAME → `Avatar`(안쪽 사진 사각형은 지금처럼 `Image`).
+  - **LR-D52 사진은 Logo 아님:** `User`가 구조 폴백(passthrough)으로 남자 그 자식이 사이드바 맥락(`ctxDepth` 1)에 들었고, 사진 FRAME이 형제 가운데 맨 위 · 마크(사진 채움) · 글자 0 · 28 이상이라 3번 `Logo`가 됐다. 3번에 "아바타 자리가 아님"을 더한다(위). LR-D51이 서면 `User`가 Profile이라 이 경우는 ②″ `Avatar`가 먼저지만, 사진 자리가 다른 묶음 맨 위에 있어도 `Logo`가 되지 않게 한다.
+  - **예(실제 구조 픽스처):** 지금 `Sidebar › Logo · Group(User) › Logo(Avatar) › Image · Menu › Item 1(› Group · Item 1–5) · Item 2–6 · Footer` → `Sidebar › Logo · Profile › Avatar › Image · Nav › Item 1(› Group · Item 1–5) · Item 2–6 · Footer`. `Footer`(아이콘 + Log Out)는 이 절 밖이라 그대로.
   - **예(픽스처 — 자유 배치 페이지 안 GROUP `Sidebar`[배경 사각형 · GROUP `Logo`(마크 + Acme) · GROUP `Menu`(GROUP 항목 넷 — 아이콘 + 글자) · GROUP `User`(회색 원 + Kim + 메일)]):** 지금 `Sidebar › Background · Group 1 › Icon · Menu › Item 1–4 · Group 2 › Background` → `Sidebar › Background · Logo › Icon · Nav › Item 1–4 · Profile › Avatar`, 판정 역할 `aside`(LR-D46). 이름이 `Group 3`인 같은 사이드바도 LR-D46으로 `Sidebar`가 되어 같은 결과. 가로 오토레이아웃 부모 안의 `Sidebar`(전에도 `aside`)도 LR-D47 · LR-D48로 같은 결과.
 - **한계(받아들임):**
-  - 놓치는 것: 세로 Stepper · 번호 없는 점 단계(●—○—○) · `Step 1 of 3` 글자는 Stepper로 잡지 않는다. 트랙 없는 알약 줄 · 칸 6개 이상 · 밑줄 표시가 있는 트랙 줄은 SegmentedControl이 아니다(지금처럼 `Tabs` 또는 `ButtonGroup`). 그룹 머리 + 항목 묶음으로 나뉜 사이드바 메뉴(자식이 메뉴 항목 단위가 아닌 묶음)는 `Nav`로 잡지 않는다.
+  - 놓치는 것: 세로 Stepper · 번호 없는 점 단계(●—○—○) · `Step 1 of 3` 글자는 Stepper로 잡지 않는다. 트랙 없는 알약 줄 · 칸 6개 이상 · 밑줄 표시가 있는 트랙 줄은 SegmentedControl이 아니다(지금처럼 `Tabs` 또는 `ButtonGroup`). 그룹 머리 + 항목 묶음으로 나뉜 사이드바 메뉴(자식이 메뉴 항목 단위가 아닌 묶음)는 `Nav`로 잡지 않는다(머리 줄 + 하위 항목인 펼친 항목은 LR-D50으로 잡음 — 하위 항목이 또 펼쳐진 2단은 아님).
   - 잘못 잡는 것: 사이드바 맨 위에 혼자 놓인 [아이콘 + Home] 항목은 `Logo`가 된다. 트랙 안 고른 칸 2–5개 가운데 하나만 채운 필터 탭은 `SegmentedControl`이 된다.
   - 글자 레이어인 메뉴 항목 · 단계 이름은 이름이 바뀌지 않는다(트리에 `Item` · `Step`이 보이지 않음 — Segment는 글자만 탭일 때 글자도 바뀜).
 
@@ -5200,4 +5208,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기 1차 보강 코드(`isFreeAside` · `inSidebarCtx` · `markNav` Menu 뒤로 · `atEdge` 배경 제외 · 맥락 `Sidebar`) · GROUP Sidebar 테스트 2개 · tsc · npm test 840 · verify:i18n · verify-bind-flow 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
 - [x] 실기 2차(2026-12-07): GROUP `Menu › Item N › Item Parent`에서 `Menu` 그대로 · `Item Parent` → `Group`. 명세 LR-D49(메뉴 항목 감싸개 2겹)
 - [x] 실기 2차 보강 코드(`isSideMenuItem` 감싸개 2겹) · 중첩 항목 테스트 · tsc · npm test 841 · verify:i18n · verify-bind-flow 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
+- [x] 실기 3차(2026-12-07, Demo 15 `Sidebar` 634:2078 — 실제 파일 구조를 읽어 재현): `User` → `Group` · `Avatar` → `Logo` · `Menu` 그대로. 명세 LR-D50(펼친 메뉴 항목 · 점) · LR-D51(세로 프로필 카드 · 사진 자리) · LR-D52(사진은 Logo 아님)
+- [ ] 실기 3차 보강 코드 · Demo 15 구조 테스트 · 4검사
 - [ ] 실기 확인(사용자, Figma)
+- [ ] (다음) 레이어 패널 순서 — 실기 3차에서 사용자가 이어서 볼 항목
