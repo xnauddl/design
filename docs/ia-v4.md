@@ -5297,5 +5297,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 단위 테스트(새 3개 — 옛 코드에서 셋 다 실패 확인) — Demo 13 `Header` 실제 구조(배열 순서 그대로 · `Menu` → `Nav` · `Item 1–3` · `Right` `Group` · `Search` `Icon` · 트리 줄 패널 순서 · 깊이 우선 · 멱등) · 자유 배치 줄 순서 + 번호 불변 · 맨 위 여럿(부모 없음은 맨 뒤) · 오판 막기(양성 대조 · 헤더 밖 · Log in/Sign up FRAME · GROUP · 트랙 · 힌트 `tabs` · 아이콘만 · 글자만 · 좁은 `Header`). 기존 LR-D3 가로 줄 테스트의 트리 순서 기대값을 패널 순서로 고침(지우거나 건너뛴 것 없음)
 - [x] 4검사 · `dist/` — tsc · npm test 845 통과 · verify:i18n · verify-bind-flow 통과
 - [x] 실기 1차(2026-12-07, Demo 13): 트리 맨 위가 `Sidebar · Header · Widgets`(시각 순서 — 패널은 `Header · Sidebar · Widgets`). 자식 배열 번호를 id로 찾게 고침(LR-D53 구현 메모) · 읽을 때마다 새 래퍼를 돌려주는 자식 배열 테스트(옛 코드에서 실패 확인) · tsc · npm test 846 · verify:i18n · verify-bind-flow
-- [ ] "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
+- [x] 다음 PR로 넘김(사용자 결정 2026-12-07 "진행"): "첫째가 위" 쌓기(`itemReverseZIndex`)의 패널 순서 실기 확인(추정 — 명세 "패널 순서")
 - [x] 실기 확인(사용자, Figma — 2026-12-07 034bc53 Demo 13 트리 순서 = 레이어 패널 순서 확인)
