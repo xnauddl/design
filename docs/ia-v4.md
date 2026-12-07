@@ -5210,5 +5210,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기 2차 보강 코드(`isSideMenuItem` 감싸개 2겹) · 중첩 항목 테스트 · tsc · npm test 841 · verify:i18n · verify-bind-flow 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
 - [x] 실기 3차(2026-12-07, Demo 15 `Sidebar` 634:2078 — 실제 파일 구조를 읽어 재현): `User` → `Group` · `Avatar` → `Logo` · `Menu` 그대로. 명세 LR-D50(펼친 메뉴 항목 · 점) · LR-D51(세로 프로필 카드 · 사진 자리) · LR-D52(사진은 Logo 아님)
 - [x] 실기 3차 보강 코드(`isSideMenuExpanded` · `isBulletDot` · `isPhotoSpot` · `isSideProfileCard` · `isSideLogo` 아바타 자리 제외) · Demo 15 구조 테스트(옛 코드에서 실패 확인) · tsc · npm test 842 · verify:i18n · verify-bind-flow 통과 · 정밀 시안 화면 픽셀 차이 0 그대로
-- [ ] 실기 확인(사용자, Figma)
-- [ ] (다음) 레이어 패널 순서 — 실기 3차에서 사용자가 이어서 볼 항목
+- [x] 실기 확인(사용자, Figma — 2026-12-07 Demo 15 `Sidebar` 확인)
+- [x] 다음 PR로 넘김(사용자 결정 2026-12-07): 레이어 패널 순서 · Demo 13 헤더 가로 메뉴(드롭다운 탭 셋 — 지금 `List › Item 1–3`) → `Nav`
