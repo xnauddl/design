@@ -8123,6 +8123,7 @@
     }
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
     if (node.locked) return { skip: true, keep: "locked" };
+    if (!isVisible(node)) return { skip: true, keep: "hidden" };
     if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, ctxPass: true };
     if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
       const root = layerRenamerRoot(node);
@@ -8399,6 +8400,7 @@
     if (node.type === "TEXT") return { skip: true, keep: "text" };
     if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
     if (node.locked) return { skip: true, keep: "locked" };
+    if (!isVisible(node)) return { skip: true, keep: "hidden" };
     if (pos.depth === 0 && isContainerType(node)) {
       const hc = highConfidenceRole(node);
       if (!hc) return { skip: true, keep: "root" };
@@ -8690,7 +8692,7 @@
     return ((_c = (_b = dims2(node)) == null ? void 0 : _b.w) != null ? _c : 0) >= 320;
   }
   function isSkippedSubtree(node) {
-    return node.type === "INSTANCE" || node.type === "COMPONENT" || node.type === "COMPONENT_SET" || node.locked;
+    return node.type === "INSTANCE" || node.type === "COMPONENT" || node.type === "COMPONENT_SET" || node.locked || !isVisible(node);
   }
   function isLandmarkCandidate(node) {
     if (!isContainerType(node)) return false;
