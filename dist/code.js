@@ -8113,6 +8113,7 @@
   }
   async function decideLayerRenamer(node, ancestorName, pos, parentRole) {
     var _a;
+    CELL_AVATAR.delete(node);
     clearColTableInfo(node);
     if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
     if (node.type === "TEXT") {
@@ -8150,6 +8151,7 @@
     role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole, pos);
     if (parentRole === "profile" && isAvatarLike(node)) role = "avatar";
     else if (parentRole === "profile" && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) role = "avatar";
+    else if (parentRole === "cell" && markCellAvatar(node)) role = "avatar";
     const parentNode = pos.parentNode;
     const formPart = parentNode && STRUCT_FORM.has(parentNode) ? isFormLabel(node, parentRole, parentNode) ? "label" : formPartRole(node, parentRole, parentNode, pos.siblings) : null;
     const colInfo = colTableInfoOf(parentNode);
@@ -8186,6 +8188,10 @@
     } else if (parentNode && STRUCT_HEADER_NAV.has(parentNode) && parentRole === "nav") {
       if (SIDE_ITEM_FROM.has(role) && isSideMenuRow(node, 2, 80)) role = "item";
     } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === "nav" && SIDE_ITEM_FROM.has(role) && isSideMenuItem(node)) role = "item";
+    else if (parentNode && CELL_AVATAR.has(parentNode)) {
+      const part = avatarPartRole(node, parentNode);
+      if (part) role = part;
+    }
     const lrList = preRefine === "container" && role === "list";
     const dataGroup = DATA_GROUP_NAME.get(node);
     let name = dataGroup != null ? dataGroup : lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
@@ -8390,7 +8396,7 @@
       if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, (_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1);
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
-      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
+      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) || CELL_AVATAR.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_f = (_e = decided.childParentRole) != null ? _e : decided.role) != null ? _f : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
@@ -10239,6 +10245,67 @@
       else if (!(k.type === "TEXT" && shortOneLine(k)) && !isHorizontalStrip(k)) return false;
     }
     return items >= 2;
+  }
+  var CELL_AVATAR = /* @__PURE__ */ new WeakSet();
+  function isPhotoLeaf(n) {
+    if (n.type === "RECTANGLE" || n.type === "ELLIPSE") return hasImageFill(n);
+    return n.type === "FRAME" && !n.children.some(isVisible) && hasImageFill(n);
+  }
+  function isIllustration(n) {
+    if (n.type !== "FRAME" && n.type !== "GROUP" || !isIconFrameNode(n)) return false;
+    let pieces = 0;
+    const colors = /* @__PURE__ */ new Set();
+    const walk3 = (x) => {
+      for (const c of x.children) {
+        if (!isVisible(c)) continue;
+        if (ICONISH_VECTORS.has(c.type)) {
+          pieces++;
+          const fills = c.fills;
+          if (Array.isArray(fills)) {
+            for (const f of fills) {
+              if (f.type === "SOLID" && f.visible !== false && f.color) colors.add([f.color.r, f.color.g, f.color.b].map((v) => Math.round(v * 255)).join(","));
+            }
+          }
+        } else if ("children" in c) walk3(c);
+      }
+    };
+    walk3(n);
+    return pieces >= 6 && colors.size >= 3;
+  }
+  function isSquareSpot(n) {
+    const d = dims2(n);
+    return !!d && d.w >= 24 && d.h >= 24 && d.w <= 64 && d.h <= 64 && Math.max(d.w, d.h) / Math.min(d.w, d.h) <= 1.1;
+  }
+  function coversAtLeast(k, n, ratio) {
+    const a = dims2(k);
+    const b = dims2(n);
+    return !!a && !!b && a.w >= b.w * ratio && a.h >= b.h * ratio;
+  }
+  function avatarParts(n) {
+    if (n.type !== "FRAME" && n.type !== "GROUP" || hasImageFill(n)) return null;
+    const kids = n.children.filter(isVisible);
+    if (kids.length < 1 || kids.length > 2) return null;
+    const isPic = (k) => (isPhotoLeaf(k) || isIllustration(k)) && coversAtLeast(k, n, 0.5);
+    const isBack = (k) => (k.type === "RECTANGLE" || k.type === "ELLIPSE") && hasVisibleFill(k) && !hasImageFill(k) && coversAtLeast(k, n, 0.95);
+    if (kids.length === 1) return isPhotoLeaf(kids[0]) && coversAtLeast(kids[0], n, 0.5) ? { pic: kids[0], back: null } : null;
+    const [a, b] = kids;
+    if (isPic(a) && isBack(b)) return { pic: a, back: b };
+    if (isPic(b) && isBack(a)) return { pic: b, back: a };
+    return null;
+  }
+  function markCellAvatar(n) {
+    if (!isSquareSpot(n)) return false;
+    if (avatarParts(n)) {
+      CELL_AVATAR.add(n);
+      return true;
+    }
+    return isIllustration(n) || isPhotoLeaf(n);
+  }
+  function avatarPartRole(node, parent) {
+    const parts = avatarParts(parent);
+    if (!parts) return null;
+    if (node === parts.pic) return "image";
+    return node === parts.back ? "background" : null;
   }
   function isAvatarSpot(n) {
     if (isAvatarLike(n) || isPhotoSpot(n)) return true;

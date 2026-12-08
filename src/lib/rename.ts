@@ -571,6 +571,7 @@ async function decideLayerRenamer(
   pos: Pos,
   parentRole: string | null,
 ): Promise<Decided> {
+  CELL_AVATAR.delete(node); // LR-D62 — 칸 아바타 묶음 표시도 이번 판정으로만
   clearColTableInfo(node); // LR-D61 — 열 표 정보는 이번 판정으로만(판정이 데이터 표시 다듬기에 닿기 전에 끝나도 남지 않게)
   if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return { skip: true, keep: 'component' };
   if (node.type === 'TEXT') {
@@ -624,6 +625,7 @@ async function decideLayerRenamer(
   role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole, pos);
   if (parentRole === 'profile' && isAvatarLike(node)) role = 'avatar'; // LR-D20 — Profile 안의 아바타(부모 역할 기준)
   else if (parentRole === 'profile' && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) role = 'avatar'; // LR-D41 ③ — 구조 사이드바 Profile은 아바타 자리도
+  else if (parentRole === 'cell' && markCellAvatar(node)) role = 'avatar'; // LR-D62 — 표 칸 바로 아래 아바타(사진 · 그림)
   // ②′ 탭 칸 · 밑줄(LR-D12) — 부모 역할 tabs의 칸은 tab, 밑줄은 Divider(TB-D5). 구조 칸 안의 밑줄도 Divider.
   const parentNode = pos.parentNode;
   // ②′ 안쪽 부품(LR-D24) · 묶음의 글자 묶음 라벨(LR-D25) — 부모가 구조 폼 컨트롤일 때.
@@ -667,6 +669,10 @@ async function decideLayerRenamer(
   } else if (parentNode && STRUCT_HEADER_NAV.has(parentNode) && parentRole === 'nav') {
     if (SIDE_ITEM_FROM.has(role) && isSideMenuRow(node, 2, 80)) role = 'item'; // ②′ 헤더 Nav Item(LR-D54)
   } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === 'nav' && SIDE_ITEM_FROM.has(role) && isSideMenuItem(node)) role = 'item'; // ②′ 사이드바 Nav Item(LR-D41 ②)
+  else if (parentNode && CELL_AVATAR.has(parentNode)) {
+    const part = avatarPartRole(node, parentNode); // ②′ 아바타 부품(LR-D62) — 그림 자리 Image · 뒤판 Background
+    if (part) role = part;
+  }
   const lrList = preRefine === 'container' && role === 'list'; // LR-D19 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
   const dataGroup = DATA_GROUP_NAME.get(node); // DT-D7 — 구조 슬라이드 묶음 · 점 묶음
   let name = dataGroup ?? (lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName));
@@ -932,7 +938,7 @@ async function recurse(
       !isSkippedSubtree(node) &&
       // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === 'layer-renamer'
-        ? !isLrIconFrame(node) || decided.role === 'tabs' || decided.role === 'button-group' || STRUCT_FORM.has(node) || decided.role === 'box' || decided.role === 'track' || (STRUCT_NAV.has(node) && NAV_ROLES.has(decided.role ?? '')) || STRUCT_DATA.has(node) // 구조 IconGroup도(LR-D35) · 구조 점 묶음도(LR-D58)
+        ? !isLrIconFrame(node) || decided.role === 'tabs' || decided.role === 'button-group' || STRUCT_FORM.has(node) || decided.role === 'box' || decided.role === 'track' || (STRUCT_NAV.has(node) && NAV_ROLES.has(decided.role ?? '')) || STRUCT_DATA.has(node) || CELL_AVATAR.has(node) // 구조 IconGroup도(LR-D35) · 구조 점 묶음도(LR-D58) · 칸 아바타 묶음도(LR-D62)
         : !isIconFrameNode(node)) &&
       (opts.strategy !== 'layer-renamer' || depth - judgeBase < opts.maxDepth)
     ) {
@@ -3208,6 +3214,86 @@ function isSideNav(node: SceneNode, role: string): boolean {
     else if (!(k.type === 'TEXT' && shortOneLine(k as unknown as Parameters<typeof shortOneLine>[0])) && !isHorizontalStrip(k)) return false;
   }
   return items >= 2;
+}
+
+/* ---------- 표 칸 안 아바타(ia-v4 §4.4 "표 칸 안 아바타" LR-D62) ---------- */
+/** 칸 아바타 묶음 표시(ⓐ) — 이번 판정으로만. 안으로 내려가 그림 자리 · 뒤판을 짓는다. */
+const CELL_AVATAR = new WeakSet<SceneNode>();
+
+/** 사진 잎 — RECTANGLE · ELLIPSE, 또는 보이는 자식이 없는 FRAME + 자기 채움에 보이는 사진 채움. */
+function isPhotoLeaf(n: SceneNode): boolean {
+  if (n.type === 'RECTANGLE' || n.type === 'ELLIPSE') return hasImageFill(n);
+  return n.type === 'FRAME' && !n.children.some(isVisible) && hasImageFill(n);
+}
+
+/** 그림 — 아이콘 프레임이고 보이는 그림 조각(벡터 계열, LINE 제외) 6개 이상 · 조각의 보이는 단색 채움 색 3가지 이상. */
+function isIllustration(n: SceneNode): boolean {
+  if ((n.type !== 'FRAME' && n.type !== 'GROUP') || !isIconFrameNode(n)) return false;
+  let pieces = 0;
+  const colors = new Set<string>();
+  const walk = (x: SceneNode): void => {
+    for (const c of (x as { children: readonly SceneNode[] }).children) {
+      if (!isVisible(c)) continue;
+      if (ICONISH_VECTORS.has(c.type)) {
+        pieces++;
+        const fills = (c as { fills?: unknown }).fills;
+        if (Array.isArray(fills)) {
+          for (const f of fills as { type?: string; visible?: boolean; color?: { r: number; g: number; b: number } }[]) {
+            if (f.type === 'SOLID' && f.visible !== false && f.color) colors.add([f.color.r, f.color.g, f.color.b].map((v) => Math.round(v * 255)).join(','));
+          }
+        }
+      } else if ('children' in c) walk(c); // BOOLEAN_OPERATION 안쪽은 세지 않음(위에서 조각 하나)
+    }
+  };
+  walk(n);
+  return pieces >= 6 && colors.size >= 3;
+}
+
+/** 정사각 자리 — 두 변 24–64 · 긴 변 ÷ 짧은 변 1.1 이하. */
+function isSquareSpot(n: SceneNode): boolean {
+  const d = dims(n);
+  return !!d && d.w >= 24 && d.h >= 24 && d.w <= 64 && d.h <= 64 && Math.max(d.w, d.h) / Math.min(d.w, d.h) <= 1.1;
+}
+
+/** 크기 비율 — 자식 두 변이 각각 노드의 ratio 이상. */
+function coversAtLeast(k: SceneNode, n: SceneNode, ratio: number): boolean {
+  const a = dims(k);
+  const b = dims(n);
+  return !!a && !!b && a.w >= b.w * ratio && a.h >= b.h * ratio;
+}
+
+/** ⓐ 아바타 묶음의 그림 자리 · 뒤판 — 아니면 null. */
+function avatarParts(n: SceneNode): { pic: SceneNode; back: SceneNode | null } | null {
+  if ((n.type !== 'FRAME' && n.type !== 'GROUP') || hasImageFill(n)) return null;
+  const kids = n.children.filter(isVisible);
+  if (kids.length < 1 || kids.length > 2) return null;
+  const isPic = (k: SceneNode): boolean => (isPhotoLeaf(k) || isIllustration(k)) && coversAtLeast(k, n, 0.5);
+  const isBack = (k: SceneNode): boolean =>
+    (k.type === 'RECTANGLE' || k.type === 'ELLIPSE') && hasVisibleFill(k) && !hasImageFill(k) && coversAtLeast(k, n, 0.95);
+  // 자식 하나(뒤판 없음)는 사진 잎만 — 그림 하나를 담은 프레임(Widget 7 `boy-22` › Group)은 ⓑ 그림 하나다.
+  if (kids.length === 1) return isPhotoLeaf(kids[0]) && coversAtLeast(kids[0], n, 0.5) ? { pic: kids[0], back: null } : null;
+  const [a, b] = kids;
+  if (isPic(a) && isBack(b)) return { pic: a, back: b };
+  if (isPic(b) && isBack(a)) return { pic: b, back: a };
+  return null;
+}
+
+/** 칸 아바타(LR-D62) — 정사각 자리이고 ⓐ 아바타 묶음 · ⓑ 그림 하나 · ⓒ 사진 하나. ⓐ면 묶음 표시를 남긴다. */
+function markCellAvatar(n: SceneNode): boolean {
+  if (!isSquareSpot(n)) return false;
+  if (avatarParts(n)) {
+    CELL_AVATAR.add(n);
+    return true;
+  }
+  return isIllustration(n) || isPhotoLeaf(n);
+}
+
+/** ②′ 아바타 부품(LR-D62) — 부모가 칸 아바타 묶음일 때 그림 자리 → image, 뒤판 → background. */
+function avatarPartRole(node: SceneNode, parent: SceneNode): string | null {
+  const parts = avatarParts(parent);
+  if (!parts) return null;
+  if (node === parts.pic) return 'image';
+  return node === parts.back ? 'background' : null;
 }
 
 /** 아바타 자리(LR-D41 ③) — 아바타, 또는 자식 없는 채운 원 · 둥근 사각 24–48(비 1.1 이하). */

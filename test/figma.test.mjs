@@ -12609,7 +12609,7 @@ test('B.88 — 표는 Table › HeaderRow · Row N › Cell N, 멱등 · 이름 
   assert.equal(one.after.get('tbr1'), 'Row 1');
 });
 
-test('B.88 — Table 판정: 힌트 + 느슨한 격자 · 굵은 머리 줄 · 줄 배경 · 칸이 덮지 않는 역할 · 칸 안 Thumbnail(LR-D56 · DT-D6 · DT-D8)', async () => {
+test('B.88 — Table 판정: 힌트 + 느슨한 격자 · 굵은 머리 줄 · 줄 배경 · 칸이 덮지 않는 역할 · 칸 안 사진 Avatar(LR-D56 · DT-D6 · DT-D8 · B.91 LR-D62)', async () => {
   installFigma();
   // ⓐ 힌트 table + 2줄(머리 줄 없음)은 Table, 힌트가 없으면 아님
   const two = (name) => ['FRAME', 'tw', name, 40, 40, 320, 88, { l: 'V' }, [dtRow('twa', 0, ['Plan', 'Pro']), dtRow('twb', 44, ['Price', '$9'])]];
@@ -12624,7 +12624,7 @@ test('B.88 — Table 판정: 힌트 + 느슨한 격자 · 굵은 머리 줄 · �
   const b = await lrAfter(br);
   assert.equal(b.after.get('bt'), 'Table');
   assert.equal(b.after.get('bth'), 'HeaderRow');
-  // 줄 배경 사각형은 칸이 아니라 Background, 버튼 모양 칸은 Button 그대로, 사진 칸 안 작은 사진은 Thumbnail
+  // 줄 배경 사각형은 칸이 아니라 Background, 버튼 모양 칸은 Button 그대로, 사진 칸 안 정사각 사진은 Avatar(B.91)
   const btnCell = (id, t, x) => ['FRAME', id, 'Frame', x, 6, 120, 32, { l: 'H', r: 6, f: 'S' }, [fcT(`${id}t`, t, 12, 6, 80, 20)]];
   const picCell = (id, t, x) => ['FRAME', id, 'Frame', x, 0, 160, 44, { l: 'H' }, [['RECTANGLE', `${id}i`, 'img', 8, 6, 32, 32, { f: 'I' }], fcT(`${id}t`, t, 48, 12, 100, 20)]];
   const mixRow = (id, y, f) => ['FRAME', id, 'Frame', 0, y, 480, 44, {}, [['RECTANGLE', `${id}bg`, 'Rectangle', 0, 0, 480, 44, { f: f ? 'S' : '' }], picCell(`${id}p`, 'Kim', 0), dtCell(`${id}m`, 'k@a.io', 160), btnCell(`${id}b`, 'Edit', 320)]];
@@ -12639,7 +12639,7 @@ test('B.88 — Table 판정: 힌트 + 느슨한 격자 · 굵은 머리 줄 · �
   assert.equal(m.after.get('mr1p'), 'Cell 1');
   assert.equal(m.after.get('mr1m'), 'Cell 2');
   assert.equal(m.after.get('mr1b'), 'Button'); // 칸이 덮지 않는 역할(N9)
-  assert.equal(m.after.get('mr1pi'), 'Thumbnail'); // 칸 맥락도 썸네일(LR만)
+  assert.equal(m.after.get('mr1pi'), 'Avatar'); // B.91 LR-D62 — 칸 바로 아래 정사각 사진(32)은 Avatar(예전 Thumbnail)
 });
 
 test('B.88 — Table 오판 막기: 카드 격자 · 폼 줄 · 키-값 목록 · 줄무늬 표 · 열 어긋남(LR-D56)', async () => {
@@ -13007,4 +13007,111 @@ test('B.90 — 열 중심 표 오판 막기: 카드 열 · 폼 두 단 · 줄 �
   const one = fcDec(ctCol('c0', 0)); // 열 하나만 고름
   const o = await renameSelectionCore([one], { apply: false, maxDepth: 8 });
   assert.equal(o.changes.some((c) => /^(Column|HeaderCell)/.test(c.after)), false);
+});
+
+/* ---------- 표 칸 안 아바타 Avatar › Image (IA v4 §4.4 "표 칸 안 아바타" LR-D62 · B.91) ---------- */
+/** 그림 — FRAME 40 안 GROUP에 벡터 n개, 색 c가지(벡터마다 색을 돌려 씀). */
+const avIllo = (id, x, y, { n = 8, c = 5, w = 40 } = {}) => ['FRAME', id, 'girl-12', x, y, w, w, {}, [['GROUP', `${id}g`, 'Group', 7, 0, 26, 40, {},
+  Array.from({ length: n }, (_, k) => ['VECTOR', `${id}v${k}`, 'Vector', 7 + k, 4 * k % 30, 10, 10, { f: 'S' }])]]];
+/** 벡터 색 칠하기 — id가 `…v<k>`인 벡터에 k % c번째 색. */
+const avPaint = (n, c) => {
+  const m = /v(\d+)$/.exec(n.id);
+  if (n.type === 'VECTOR' && m) n.fills = [{ type: 'SOLID', visible: true, color: { r: (Number(m[1]) % c) / 10, g: 0.3, b: 0.2 } }];
+  (n.children ?? []).forEach((k) => avPaint(k, c));
+};
+/** 칸 — GROUP 칸(Widget 7과 같음) [이름 · 설명 · 아바타 모양]. */
+const avCell = (id, y, av) => ['GROUP', id, `Item ${id}`, 0, y, 290, 50, {}, [fcT(`${id}n`, 'Natali Trump', 60, 4, 120, 20), fcT(`${id}d`, 'Python, ReactJS', 60, 28, 120, 18), av(id, y)]];
+/** 열 중심 표 — 열 머리 배경 · 아바타 열(머리 칸 + 칸 4) · 글자 열 하나. */
+const avTable = (av, { c = 5 } = {}) => {
+  const col0 = ['GROUP', 'k0', 'Col 1', 0, 60, 290, 300, {}, [['FRAME', 'k0h', 'Frame', 0, 60, 290, 18, { l: 'H' }, [fcT('k0ht', 'AUTHOR', 0, 0, 100, 18)]],
+    ...[0, 1, 2, 3].map((k) => avCell(`k0c${k}`, 100 + k * 60, av))]];
+  const col1 = ['GROUP', 'k1', 'Col 2', 320, 60, 150, 300, {}, [['FRAME', 'k1h', 'Frame', 320, 60, 150, 18, { l: 'H' }, [fcT('k1ht', 'PRICE', 0, 0, 100, 18)]],
+    ...[0, 1, 2, 3].map((k) => ['FRAME', `k1c${k}`, 'Frame', 320, 103 + k * 60, 150, 44, { l: 'V' }, [fcT(`k1c${k}a`, '$90', 0, 0, 100, 20), fcT(`k1c${k}b`, 'Paid', 0, 24, 100, 20)]])]];
+  const root = dtScreen([['FRAME', 'tw', 'Frame 40', 40, 40, 600, 400, {}, [['RECTANGLE', 'tbg', 'Rectangle', 0, 50, 600, 40, { f: 'S' }], col0, col1]]]);
+  avPaint(root, c);
+  return root;
+};
+const avRun = async (root, strategy = 'layer-renamer') => {
+  const r = await renameSelectionCore([root], { apply: false, maxDepth: 10, strategy });
+  return { after: new Map(r.changes.map((x) => [x.id, x.after])), role: (id) => r.nodes.find((n) => n.id === id)?.role, nodes: r.nodes };
+};
+/** Widget 7 묶음 — GROUP 50 [뒤판 사각 50 · 그림 40]. */
+const avGroup = (id, y) => ['GROUP', `${id}a`, 'Avatar', 0, y, 50, 50, {}, [['RECTANGLE', `${id}ab`, 'Rectangle 172', 0, y, 50, 50, { f: 'S', r: 6 }], avIllo(`${id}ai`, 5, y + 10)]];
+
+test('B.91 — 표 칸 안 그림 아바타: 묶음 Avatar › Background · Image · 그림 하나 Avatar · 묶음 없는 뒤판 그대로 · 그림 안쪽 그대로(LR-D62 · AV-D1–AV-D3)', async () => {
+  installFigma();
+  const { after, role, nodes } = await avRun(avTable(avGroup));
+  assert.equal(after.get('k0'), 'Column 1');
+  assert.equal(role('k0c0'), 'cell');
+  assert.equal(role('k0c0a'), 'avatar'); // ⓐ — 이름이 이미 Avatar라 바꿀 줄은 없음
+  assert.equal(after.get('k0c0a'), undefined);
+  assert.equal(after.get('k0c0ab'), 'Background');
+  assert.equal(after.get('k0c0ai'), 'Image');
+  assert.equal(role('k0c0ai'), 'image');
+  assert.equal(nodes.some((n) => n.id === 'k0c0aig'), false); // 그림 안쪽은 내려가지 않음(LR-D18)
+  // 이름이 기본 이름이면 Avatar
+  const t2 = avTable((id, y) => { const g = avGroup(id, y); g[2] = 'Group 12'; return g; });
+  assert.equal((await avRun(t2)).after.get('k0c1a'), 'Avatar');
+  // AV-D3 — 묶음 없이 뒤판 + 그림이 칸 바로 아래에 나란히
+  const loose = (id, y) => avIllo(`${id}i`, 5, y + 5);
+  const t3 = avTable(loose);
+  t3.children[0].children[1].children.slice(1).forEach((cell) => cell.children.splice(2, 0, fcDec(['RECTANGLE', `${cell.id}r`, 'Rectangle 173', 0, cell.y, 50, 50, { f: 'S', r: 6 }])));
+  const r3 = await avRun(t3);
+  assert.equal(r3.after.get('k0c2i'), 'Avatar'); // ⓑ 그림 하나
+  assert.equal(r3.nodes.some((n) => n.id === 'k0c2ig'), false); // 안쪽은 짓지 않음(그림 하나는 묶음 아님)
+  assert.equal(r3.after.get('k0c2r'), 'Background'); // 뒤판은 지금 그대로
+  // 멱등
+  const root = avTable(avGroup);
+  const first = await avRun(root);
+  const ren = (n) => { if (first.after.get(n.id)) n.name = first.after.get(n.id); (n.children ?? []).forEach(ren); };
+  ren(root);
+  const again = await avRun(root);
+  assert.deepEqual([...again.after.keys()].filter((id) => id.startsWith('k0')), []);
+});
+
+test('B.91 — 표 칸 안 사진 아바타: 사진 사각 · 원 · 원형 잘라내기 FRAME · 뒤판 + 사진 묶음(LR-D62 · AV-D1 · AV-D2)', async () => {
+  installFigma();
+  const rect = (id, y) => ['RECTANGLE', `${id}p`, 'img', 0, y + 9, 32, 32, { f: 'I', r: 6 }];
+  assert.equal((await avRun(avTable(rect))).after.get('k0c0p'), 'Avatar'); // 지금 Thumbnail
+  const oval = (id, y) => ['ELLIPSE', `${id}p`, 'img', 0, y + 5, 40, 40, { f: 'I' }];
+  const ro = await avRun(avTable(oval));
+  assert.equal(ro.after.get('k0c0p'), 'Avatar');
+  assert.equal(ro.role('k0c0p'), 'avatar');
+  const clip = (id, y) => ['FRAME', `${id}p`, 'Frame 7', 0, y + 5, 40, 40, { r: 20 }, [['RECTANGLE', `${id}pi`, 'photo', 0, 0, 40, 40, { f: 'I' }]]];
+  const rc = await avRun(avTable(clip));
+  assert.equal(rc.after.get('k0c0p'), 'Avatar'); // 지금 Media
+  assert.equal(rc.after.get('k0c0pi'), 'Image');
+  const backed = (id, y) => ['GROUP', `${id}p`, 'Group 3', 0, y + 5, 40, 40, {}, [['RECTANGLE', `${id}pb`, 'Rectangle', 0, y + 5, 40, 40, { f: 'S' }], ['RECTANGLE', `${id}pi`, 'photo', 2, y + 7, 36, 36, { f: 'I' }]]];
+  const rb = await avRun(avTable(backed));
+  assert.equal(rb.after.get('k0c0p'), 'Avatar'); // 지금 Group
+  assert.equal(rb.after.get('k0c0pb'), 'Background');
+  assert.equal(rb.after.get('k0c0pi'), 'Image'); // 지금 Thumbnail
+});
+
+test('B.91 — 표 칸 안 아바타 오판 막기: 보통 아이콘 · 아이콘 타일 · 색 적은 그림 · 가로로 긴 사진 · 칸 › 묶음 › 아바타 · 표 밖 · legacy(LR-D62)', async () => {
+  installFigma();
+  // 보통 아이콘(24 · 벡터 2개 · 한 색)
+  const icon = (id, y) => ['FRAME', `${id}x`, 'icon', 0, y + 13, 24, 24, {}, [['VECTOR', `${id}xv0`, 'Vector', 2, 2, 20, 20, { f: 'S' }], ['VECTOR', `${id}xv1`, 'Vector', 8, 8, 8, 8, { f: 'S' }]]];
+  assert.equal((await avRun(avTable(icon, { c: 1 }))).after.get('k0c0x'), 'Icon');
+  // 아이콘 타일(채운 둥근 사각 40 + 20 단색 아이콘)
+  const tile = (id, y) => ['GROUP', `${id}x`, 'Group 5', 0, y + 5, 40, 40, {}, [['RECTANGLE', `${id}xb`, 'Rectangle', 0, y + 5, 40, 40, { f: 'S', r: 8 }],
+    ['FRAME', `${id}xi`, 'icon', 10, y + 15, 20, 20, {}, [['VECTOR', `${id}xiv0`, 'Vector', 2, 2, 16, 16, { f: 'S' }]]]]];
+  assert.equal((await avRun(avTable(tile, { c: 1 }))).after.get('k0c0x'), 'Icon');
+  // 조각은 많지만 색이 둘뿐인 그림 → 그림 아님
+  assert.notEqual((await avRun(avTable(avGroup, { c: 2 }))).role('k0c0a'), 'avatar');
+  // 가로로 긴 사진(80×48) → Thumbnail 그대로
+  const wide = (id, y) => ['RECTANGLE', `${id}p`, 'img', 0, y + 1, 80, 48, { f: 'I' }];
+  assert.equal((await avRun(avTable(wide))).after.get('k0c0p'), 'Thumbnail');
+  // 칸 › 묶음 › 아바타(칸 바로 아래가 아님) → 지금 그대로
+  const nested = (id, y) => ['GROUP', `${id}w`, 'Group 9', 0, y, 50, 50, {}, [avGroup(id, y), ['RECTANGLE', `${id}wd`, 'Rectangle', 44, y, 6, 6, { f: 'S' }]]];
+  assert.notEqual((await avRun(avTable(nested))).role('k0c0a'), 'avatar');
+  // 표 밖(위젯에 열이 하나뿐이라 칸이 아님) → 지금 그대로
+  const solo = dtScreen([['FRAME', 'sw', 'Frame 40', 40, 40, 400, 200, {}, [avCell('s0', 0, avGroup), avCell('s1', 60, avGroup)]]]);
+  avPaint(solo, 5);
+  const rs = await avRun(solo);
+  assert.notEqual(rs.role('s0a'), 'avatar');
+  // legacy — 그대로
+  const lg = await avRun(avTable(avGroup), 'legacy');
+  assert.notEqual(lg.role('k0c0a'), 'avatar');
+  assert.equal(lg.after.get('k0c0ai'), undefined);
 });
