@@ -2635,6 +2635,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   | 줄 `blk-process` | `Row` / `Section` | 그대로 |
 
   "지금" 열 번호는 쌍 이름이 옛 이름(`cmp-button` 등)이 아닐 때다. 옛 이름이면 쌍이 `Button`이 되어 `Row` 형제에서 빠지므로 번호가 당겨진다(감싸개 `Row 1` · 나머지 쌍 `Row 2`–`Row 4`).
+  "뒤" 열의 상자 이름은 지금 이름이 구조 낱말이 아닐 때다. 실기처럼 날짜 상자 이름이 `body`이면 LR-D7로 이름 `body`를 지킨다(역할은 `input` — 적용하면 `dsRole` `input` 기록). 쌍 넷이 모두 옛 이름(`cmp-button` · `cmp-button-02` …)이면 지금 `Row` 형제는 감싸개 하나라 지금도 뒤도 `Row`다.
 
 **맨 위 이름은 보이는 이름에 붙이지 않는다 (2026-11-18 사용자 결정 — 주요 흐름 실기 · backlog "복제 표시 낱말이 접두사가 됨", 체크 B.22)**
 - **지금(코드 `rename.ts` `recurse` · `decide`):** 선택 루트(깊이 0) 컨테이너는 이름을 그대로 두고(`decide`가 `keep: 'root'` — 루트가 고신뢰 역할이면 바꿈) 그 **원래 이름**을 자식의 맥락으로 넘긴다(`contextForChildren = before`). 일반 레이아웃(passthrough — `container` · `wrapper`)은 받은 맥락을 그대로 아래로 넘기고, 이름이 바뀐 조상은 **바뀐 이름**을 맥락으로 넘긴다. 자식은 맥락에서 `pickScope`(숫자 · 단위 · hex · 일반 구조어(`main` · `section` 포함)를 버리고 알려진 역할 낱말, 없으면 **마지막 낱말** — 한글은 `kebab`에서 빠진다)로 접두사를 얻는다. 그래서 루트 이름의 낱말이 안쪽 이름에 퍼진다 — "Flightin website" → `website-header` · `website-main` · 그 안 `website-image`, "원본-copy" → `copy-image`, "Flightin website (DSL 실기)" → `dsl-header` · `dsl-image`(2026-11-15 · 17 · 18 실기). 컴포넌트 이름은 `dsRole` 머리명사(`componentBaseName`)이고 겹칠 때만 레이어 이름의 공통 접두를 되살린다(`resolveGroupNames` · `contextualName` — ia-v3 §4.7 "묶기" 4번) → `DslImage` · `CopyButton`.
