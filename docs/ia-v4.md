@@ -6051,7 +6051,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/rename.ts` `dataPartRole` 표 줄 · 머리 줄 갈래 — `CELL_FROM` 또는 ((`button`|`chip`) · `isTextButtonLike` · `!isButtonLike`)
 - [x] 단위 테스트(B.95 넷) — A2 글자 칸 → `Cell N`(몸 줄 · 머리 줄) · 높이 28 이하 글자 하나뿐인(아이콘 없음) A2 칸(작은 글자 칩) → `Cell N` · 둥근 채움 칩 칸 `Chip` 그대로 · 여백만 · 선만(모서리 0) · 글자 + 꺾쇠 · 진짜 버튼 칸 `Button` · 이름 힌트만 `button`인 칸 그대로 · 인스턴스 칸 · 열 표 그대로 · 표 밖 글자 버튼 그대로 · legacy 그대로 · [그림 아바타 + 글자] 칸 → `Cell N` › 아바타 · [국기 그림 + 글자] 칸 → `Cell N` › `Avatar` · 정리한 칸 글자 label 아님(scanTextStyles). 이번에 넣지 않음: 인스턴스 칸(`isFG`가 걸러 갈래에 닿지 않음) · [그림 아바타 + 글자] · [국기 그림 + 글자] 칸(아바타 갈래는 B.91 테스트 그대로)
 - [x] 4검사 · `dist/` · 재현(B.88–B.93 픽스처 바뀐 이름 확인) — 전체 883 테스트 통과(기존 픽스처 이름 그대로)
-- [ ] 실기 확인(사용자, Figma) — 1차 2026-12-08: 몸 칸 `Cell N` 확인. 첫 칸 이름 `body`는 구조 낱말 지킴(LR-D7)으로 그대로 · 번호에서 빠짐(`Cell 1`–`Cell 11`) — 사용자 결정 "지금대로"(정밀 시안의 `Cell 1`–`Cell 12`는 LR-D7을 놓친 것)
+- [x] 실기 확인(사용자, Figma) — 1차 2026-12-08: 몸 칸 `Cell N` 확인. 첫 칸 이름 `body`는 구조 낱말 지킴(LR-D7)으로 그대로 · 번호에서 빠짐(`Cell 1`–`Cell 11`) — 사용자 결정 "지금대로"(정밀 시안의 `Cell 1`–`Cell 12`는 LR-D7을 놓친 것)
 ### B.96 이름 짓기 — 가로 필드 · 글자 꺾쇠 Select (2026-12-08 사용자 결정 IF-D1–IF-D6 · §4.4 "가로 필드 · 글자 꺾쇠" LR-D70 · LR-D71. B.93 다음 — B.94(#251)와 따로 · B.95(#252) 브랜치를 합침(같은 화면 실기 확인용))
 
 - [x] 정할 것 한 번에 묻기 → 1(가) 가로 [라벨 + 상자] `Field` · 안 상자 `Input`/`Select` · 2 꺾쇠 글자 Select로 셈 · 3(가) 라벨 없는 감싸개 그대로 · 안 상자만 `Input` · 브랜치 `claude/b96-inline-field`
@@ -6062,7 +6062,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/rename.ts` — `isInlineFieldLike`(다듬기 폼 컨트롤 다음) · 감싸개 안 상자 `input`(ⓓ) · `isSelectLike` 꺾쇠 글자(+ `isFieldBox` · `lightFill` · `isCaretGlyph` · 선택 경계 `SEL_ROOTS`). ButtonGroup 가드는 코드에만(그 자식은 모두 버튼이라 쌍이 놓이지 않음 — 테스트 없음)
 - [x] 단위 테스트(B.96 일곱) — 실기 필터 줄(Field 넷(번호 없음) · Label · Input · Select · 감싸개 그대로 · 조회 Button · 줄 그대로) · 옛 이름 `cmp-button`도 `Field` · 채운 묶음 · 자식 3개 · 라벨 오른쪽 · 세로 Field 그대로 · 꺾쇠 글자 ▾ ▼ ⌄ ∨ · `v` 아님 · Field 밖 `정렬 ▾` 버튼 그대로 · 세로 Field 안 `전체 ▾` 상자 → `Select` · 감싸개를 맨 위로 고르면 상자 그대로 · 채운 버튼 · 알약 상자 쌍 아님 · 선 있는 진한 CTA 상자 쌍 아님 · 옅은 회색 채움 상자는 Field · 라벨이 상자보다 넓으면 아님 · 25자 라벨 아님 · 표 줄 칸 · ButtonGroup · 헤더 Nav 안은 안 봄 · 곁에 Field 없는 감싸개 상자 그대로 · legacy 그대로 · 라벨 글자 label(scanTextStyles)
 - [x] 4검사 · `dist/` · 재현(전체 886 테스트 통과 — 기존 픽스처 이름 그대로. B.84 폼 · B.88–B.93 픽스처 바뀐 이름 확인 — 세로 폼의 꺾쇠 글자 상자 `Input` → `Select`)
-- [ ] 실기 확인(사용자, Figma)
+- [x] 실기 확인(사용자, Figma 2026-12-08) — 필터 줄 가로 `Field` · `Input` · 꺾쇠 `Select` · `Label` 맞음("필터 줄도 맞음", B.97 빌드에서 함께 확인)
 
 ### B.97 이름 정리 — 미리보기 줄 순서: 오토레이아웃은 배열 순서 (2026-12-08 사용자 결정 PO-D1 · PO-D2 · §4.4 "레이어 패널 순서 · 헤더 가로 메뉴" → "오토레이아웃 패널 순서" · LR-D53 고침. B.96(#253) 위 브랜치 `claude/b97-panel-order`)
 
