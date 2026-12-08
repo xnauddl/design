@@ -13513,3 +13513,108 @@ test('B.92 보강 — 아바타 줄 · More 오판 막기: 곁 아바타 없는 
   assert.notEqual(lg.after.get('avs'), 'AvatarGroup');
   assert.notEqual(lg.after.get('mo'), 'More');
 });
+
+/* ---------- 표 줄 안 글자 버튼 칸 (IA v4 §4.4 LR-D69 · TC-D1–TC-D4 · B.95) ---------- */
+/** 실기 표 칸 모양 — 오토레이아웃 · 모서리 0 · 채움 · 선 없음 · 좌우 여백 6 · 글자 하나. */
+const b95Pad = (n, p = 6) => { n.paddingLeft = p; n.paddingRight = p; n.paddingTop = 0; n.paddingBottom = 0; return n; };
+const b95Cell = (id, t, x, w = 160, h = 44) => ['FRAME', id, 'Frame', x, 0, w, h, { l: 'H' }, [fcT(`${id}t`, t, 6, (h - 20) / 2, Math.min(100, w - 12), 20)]];
+const b95Table = (cell = b95Cell, rows = [['Name', 'Email', 'Role', 'Status'], ['Kim', 'k@a.io', 'Admin', 'Active'], ['Lee', 'l@a.io', 'Editor', 'Invited'], ['Park', 'p@a.io', 'Viewer', 'Active']]) => {
+  const t = fcDec(['FRAME', 'tb', 'Frame 10', 40, 40, 640, rows.length * 44, { l: 'V', r: 8, s: 1 }, rows.map((ts, i) => dtRow(i ? `tbr${i}` : 'tbh', i * 44, ts, i === 0, cell))]);
+  for (const r of t.children) for (const c of r.children) if (c.type === 'FRAME' && c.layoutMode) b95Pad(c);
+  return t;
+};
+const b95Root = (table) => { const r = dtScreen([]); r.children = [table]; return r; };
+
+test('B.95 LR-D69 — 표 줄 · 머리 줄의 글자 버튼(A2) 칸은 Cell N(지금 Button) · 이름 힌트는 보지 않음 · 멱등', async () => {
+  installFigma();
+  const root = b95Root(b95Table());
+  const { after, nodes } = await lrAfter(root);
+  const role = (id) => nodes.find((n) => n.id === id)?.role;
+  assert.equal(after.get('tb'), 'Table');
+  assert.deepEqual(['tbh', 'tbr1', 'tbr2', 'tbr3'].map((id) => after.get(id)), ['HeaderRow', 'Row 1', 'Row 2', 'Row 3']);
+  assert.deepEqual([0, 1, 2, 3].map((i) => after.get(`tbr1c${i}`)), ['Cell 1', 'Cell 2', 'Cell 3', 'Cell 4']);
+  assert.deepEqual([0, 1, 2, 3].map((i) => after.get(`tbhc${i}`)), ['Cell 1', 'Cell 2', 'Cell 3', 'Cell 4']);
+  assert.equal(role('tbr1c0'), 'cell');
+  // 멱등
+  const map = new Map(nodes.map((n) => [n.id, n.after]));
+  const ren = (n) => { if (map.get(n.id)) n.name = map.get(n.id); (n.children ?? []).forEach(ren); };
+  ren(root);
+  assert.deepEqual([...(await lrAfter(root)).after.keys()].filter((id) => id.startsWith('tb')), []);
+  // 이름 힌트 Button인 A2 칸도 Cell N(LR-D2)
+  const named = b95Table();
+  named.children[1].children[2].name = 'Button';
+  assert.equal((await lrAfter(b95Root(named))).after.get('tbr1c2'), 'Cell 3');
+});
+
+test('B.95 LR-D69 — 덮는 칸 · 그대로인 칸: 작은 글자 칩(TC-D4) · 알약 칩 · 진짜 버튼 · 힌트만 · 선만 · 글자 + 꺾쇠', async () => {
+  installFigma();
+  const t = b95Table();
+  const r1 = t.children[1].children;
+  // ⓐ 높이 28 이하 · 글자 하나뿐(아이콘 없음) A2 칸 — 지금 Chip(LR-D9) → Cell N
+  Object.assign(r1[0], { height: 24, y: 10 }); r1[0].children[0].y = 2;
+  // ⓑ 둥근 채움 알약(isButtonLike 칩) — Chip 그대로
+  Object.assign(r1[1], { height: 24, y: 10, cornerRadius: 12, fills: [{ type: 'SOLID', visible: true, color: { r: 0.9, g: 0.9, b: 0.9 } }] }); r1[1].children[0].y = 2;
+  // ⓒ 진짜 버튼(모서리 6 · 채움 · 높이 32) — Button 그대로
+  Object.assign(r1[2], { height: 32, y: 6, cornerRadius: 6, fills: [{ type: 'SOLID', visible: true, color: { r: 0.2, g: 0.4, b: 1 } }] }); r1[2].children[0].y = 6;
+  // ⓓ 선만(모서리 0) · 여백 0 — A2(선) → Cell N
+  Object.assign(r1[3], { strokes: [{ type: 'SOLID', visible: true }] }); b95Pad(r1[3], 0);
+  const r2 = t.children[2].children;
+  // ⓔ 이름 힌트만 button(여백 0 · 채움 · 선 없음 — A2 아님) — Button 그대로
+  b95Pad(r2[0], 0); r2[0].name = 'Button';
+  // ⓕ 글자 + 꺾쇠 아이콘 · 여백 0 · 채움 없음 — A2(아이콘) → Cell N
+  b95Pad(r2[1], 0); r2[1].children.push(fcDec(['FRAME', 'tbr2c1i', 'chevron', 120, 14, 16, 16, {}, [fcV('tbr2c1v', 5, 3, 6, 10)]]));
+  const { after, nodes } = await lrAfter(b95Root(t));
+  const role = (id) => nodes.find((n) => n.id === id)?.role;
+  assert.equal(after.get('tb'), 'Table');
+  assert.equal(after.get('tbr1c0'), 'Cell 1'); // TC-D4
+  assert.equal(role('tbr1c0'), 'cell');
+  assert.equal(after.get('tbr1c1'), 'Chip');
+  assert.equal(after.get('tbr1c2'), 'Button');
+  assert.equal(after.get('tbr1c3'), 'Cell 2');
+  assert.equal(after.has('tbr2c0'), false); // 이름 Button 그대로
+  assert.equal(role('tbr2c0'), 'button');
+  assert.equal(after.get('tbr2c1'), 'Cell 1');
+  assert.equal(after.get('tbr2c2'), 'Cell 2');
+});
+
+test('B.95 LR-D69 — 표 밖 글자 버튼 · 열 표 · legacy는 그대로', async () => {
+  installFigma();
+  // 표 밖 — 같은 모양 칸을 담은 한 줄(표 아님)은 Button 그대로
+  const solo = fcDec(['FRAME', 'bar', 'Frame 5', 40, 40, 320, 44, { l: 'H' }, [b95Cell('bx0', 'Save', 0), b95Cell('bx1', 'Cancel', 160)]]);
+  for (const c of solo.children) b95Pad(c);
+  const s = await lrAfter(b95Root(solo));
+  assert.equal(s.after.get('bx0'), 'Button');
+  // 열 중심 표(LR-D61) — 동작 열의 A2 글자 칸(모서리 0 · 채움 없음 · 여백 6)은 Button 그대로(열 갈래는 LR-D69 밖)
+  const w = fcDec(ctWidget([ctHead, ctBg(), ...[0, 1, 2, 3, 4].map((i) => ctCol(`c${i}`, i * 170)), ['FRAME', 'c5', 'Frame', 870, 70, 92, 300, {}, Array.from({ length: 4 }, (_, k) =>
+    ['FRAME', `c5b${k}`, 'Frame', 0, 45 + k * 60, 92, 34, { l: 'H' }, [fcT(`c5b${k}t`, 'View', 6, 7, 52, 20)]])]]));
+  for (const c of w.children[7].children) b95Pad(c);
+  const cr = await lrAfter(b95Root(w));
+  assert.equal(cr.after.get('c5'), 'Column 6');
+  assert.deepEqual([0, 1, 2, 3].map((k) => cr.after.get(`c5b${k}`)), ['Button', 'Button', 'Button', 'Button']);
+  // legacy — 표 판정(LR-D56)이 없어 칸 덮기도 없음
+  const lg = await renameSelectionCore([b95Root(b95Table())], { apply: false, maxDepth: 8, strategy: 'legacy' });
+  const lgRole = (id) => lg.nodes.find((n) => n.id === id)?.role;
+  assert.notEqual(lgRole('tbr1c0'), 'cell');
+  assert.equal(lg.nodes.some((n) => n.role === 'cell' || n.role === 'table'), false);
+});
+
+test('B.95 LR-D69 — 적용하면 칸 dsRole cell · 표 칸 글자는 label 표본에서 빠진다(scanTextStyles)', async () => {
+  installFigma();
+  const pd = new Map();
+  const withPd = (n) => {
+    n.getPluginData = (k) => pd.get(n.id)?.[k] ?? '';
+    n.setPluginData = (k, v) => pd.set(n.id, { ...(pd.get(n.id) ?? {}), [k]: v });
+    for (const c of n.children ?? []) { c.parent = n; withPd(c); }
+    return n;
+  };
+  const t = b95Table();
+  const root = withPd(b95Root(t));
+  await renameSelectionCore([root], { apply: true, maxDepth: 8 });
+  assert.equal(pd.get('tb').dsRole, 'table');
+  assert.equal(pd.get('tbr1c0').dsRole, 'cell'); // 지금 button
+  const txt = t.children[1].children[0].children[0];
+  Object.assign(txt, { fontName: { family: 'Inter', style: 'Regular' }, lineHeight: { unit: 'PIXELS', value: 18 }, letterSpacing: { unit: 'PIXELS', value: 0 }, textStyleId: '' });
+  root.parent = { type: 'PAGE', id: 'page', getPluginData: () => '' };
+  const { samples } = await scanTextStyles([txt]);
+  assert.equal(samples[0].uiRole, false); // cell · table-row는 어휘 밖 → table(UI 아님)에서 멈춤
+});
