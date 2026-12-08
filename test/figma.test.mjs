@@ -13618,3 +13618,167 @@ test('B.95 LR-D69 — 적용하면 칸 dsRole cell · 표 칸 글자는 label �
   const { samples } = await scanTextStyles([txt]);
   assert.equal(samples[0].uiRole, false); // cell · table-row는 어휘 밖 → table(UI 아님)에서 멈춤
 });
+
+/* ---------- 가로 필드 · 글자 꺾쇠 (IA v4 §4.4 LR-D70 · LR-D71 · IF-D1–IF-D6 · B.96) ---------- */
+const B96W = [{ type: 'SOLID', visible: true, color: { r: 1, g: 1, b: 1 } }];
+const B96G = [{ type: 'SOLID', visible: true, color: { r: 0.2, g: 0.2, b: 0.2 } }];
+const B96O = [{ type: 'SOLID', visible: true, color: { r: 0.94, g: 0.44, b: 0.13 } }];
+const b96T = (id, c, x, y, w, h) => ({ type: 'TEXT', id, name: c, characters: c, x, y, width: w, height: h, fills: B96G, visible: true, fontSize: 12 });
+const b96F = (id, name, x, y, w, h, kids, ex = {}) => ({ type: 'FRAME', id, name, x, y, width: w, height: h, layoutMode: 'HORIZONTAL', paddingLeft: 0, paddingRight: 0, paddingTop: 0, paddingBottom: 0, fills: [], strokes: [], cornerRadius: 0, visible: true, children: kids, ...ex });
+const b96Box = (id, name, x, w, kids, ex = {}) => b96F(id, name, x, 0, w, 28, kids, { paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 6, fills: B96W, strokes: B96G, strokeWeight: 1, cornerRadius: 2, ...ex });
+/** 실기 필터 줄(blk-process) — real이면 실기 이름(cmp-button · con-wrap · body · cmp-text-group). */
+const b96Bar = (real = false) => {
+  const n = (r, d) => (real ? r : d);
+  const sel = (id, x, w, t) => b96Box(id, n('cmp-text-group', 'Frame'), x, w, [b96T(`${id}t`, t, 10, 9, t.length * 10, 11), b96T(`${id}c`, '▾', w - 15, 9, 5, 11)]);
+  const proc = b96F('proc', n('blk-process', 'Frame'), 16, 48, 901, 30, [
+    b96F('f1', n('cmp-button', 'Frame'), 0, 1, 162, 28, [b96T('f1l', '조회기간 *', 0, 8, 56, 12), b96Box('f1b', n('body', 'Frame'), 62, 100, [b96T('f1t', '2026-06-01', 10, 9, 62, 11)])]),
+    b96T('tilde', '~', 178, 10, 8, 11),
+    b96F('f2', n('con-wrap', 'Frame'), 202, 1, 100, 28, [b96Box('f2b', n('body', 'Frame'), 0, 100, [b96T('f2t', '2026-06-30', 10, 9, 62, 11)])]),
+    b96F('f3', n('cmp-button-02', 'Frame'), 318, 1, 119, 28, [b96T('f3l', '채널', 0, 8, 23, 12), sel('f3b', 29, 90, '전체')]),
+    b96F('f4', n('cmp-button-03', 'Frame'), 453, 1, 162, 28, [b96T('f4l', '진행상태', 0, 8, 46, 12), sel('f4b', 52, 110, '정상+보완')]),
+    b96F('f5', n('cmp-button-04', 'Frame'), 631, 1, 174, 28, [b96T('f5l', '이어하기여부', 0, 8, 68, 12), sel('f5b', 74, 100, '전체')]),
+    b96F('go', n('cmp-button-05', 'Frame'), 821, 0, 80, 30, [b96T('got', '조회', 30, 10, 21, 11)], { paddingLeft: 14, paddingRight: 14, paddingTop: 7, paddingBottom: 7, fills: B96O, cornerRadius: 2 }),
+  ]);
+  const hero = b96F('hero', 'Hero', 0, 0, 1600, 1000, [proc], { layoutMode: 'VERTICAL', fills: B96W });
+  for (const walk of [hero]) (function par(p) { for (const c of p.children ?? []) { c.parent = p; par(c); } })(walk);
+  hero.parent = { type: 'PAGE', id: 'page' };
+  return hero;
+};
+const b96Run = async (root, strategy) => {
+  const r = await renameSelectionCore([root], { apply: false, maxDepth: 8, ...(strategy ? { strategy } : {}) });
+  return { after: new Map(r.changes.map((c) => [c.id, c.after])), role: (id) => r.nodes.find((x) => x.id === id)?.role };
+};
+
+test('B.96 LR-D70 · LR-D71 — 실기 필터 줄: 쌍 Field(번호 없음) · Label · Input · Select · 감싸개 상자 Input · 조회 Button · 줄 그대로', async () => {
+  installFigma();
+  const { after, role } = await b96Run(b96Bar());
+  assert.deepEqual(['f1', 'f3', 'f4', 'f5'].map(role), ['field', 'field', 'field', 'field']);
+  assert.deepEqual(['f1', 'f3', 'f4', 'f5'].map((id) => after.get(id)), ['Field', 'Field', 'Field', 'Field']); // IF-D4 번호 없음
+  assert.equal(after.get('f1l'), 'Label');
+  assert.equal(after.get('f3l'), 'Label');
+  assert.equal(role('f1b'), 'input'); // 지금 chip
+  assert.equal(after.get('f1b'), 'Input');
+  assert.deepEqual(['f3b', 'f4b', 'f5b'].map(role), ['select', 'select', 'select']); // 지금 button — 꺾쇠 글자(LR-D71)
+  assert.equal(after.get('f3b'), 'Select');
+  assert.equal(role('f2b'), 'input'); // ⓓ 감싸개 안 상자
+  assert.equal(after.get('f2'), 'Row'); // 감싸개 판정 그대로 · Row 형제가 하나라 번호 없음
+  assert.equal(after.get('go'), 'Button');
+  assert.equal(after.has('tilde'), false);
+  assert.notEqual(role('proc'), 'button-group');
+});
+
+test('B.96 LR-D70 — 실기 이름(cmp-button · body)도: 힌트는 Field 조건을 채울 때만 덮음 · body는 이름 지킴(LR-D7)', async () => {
+  installFigma();
+  const { after, role } = await b96Run(b96Bar(true));
+  assert.deepEqual(['f1', 'f3', 'f4', 'f5'].map(role), ['field', 'field', 'field', 'field']);
+  assert.equal(after.get('f1'), 'Field');
+  assert.equal(role('f1b'), 'input');
+  assert.equal(after.has('f1b'), false); // 이름 body 그대로(LR-D7)
+  assert.equal(role('f3b'), 'select');
+  assert.equal(after.get('f3b'), 'Select');
+  assert.equal(after.get('go'), 'Button'); // cmp-button-05 — Field 아님, 힌트 그대로
+  // 조건을 못 채우면(라벨이 상자보다 넓음) 힌트 그대로 Button
+  installFigma();
+  const h = b96Bar(true);
+  const f1 = h.children[0].children[0];
+  f1.children[0].width = 120;
+  f1.children[1].x = 124; f1.children[1].width = 100; f1.width = 224;
+  assert.notEqual((await b96Run(h)).role('f1'), 'field');
+});
+
+test('B.96 IF-D6 — 오판 가드: 진한 CTA 상자 · 알약 · 선 없음 · 라벨 넓음 · 긴 라벨 · 자식 3개 · 라벨 오른쪽 · 채운 묶음은 Field 아님 · 옅은 회색은 Field', async () => {
+  const pair = (box, label = '이름', lw = 30, lx = 0, extraKids = []) => {
+    const f = b96F('p', 'Frame', 0, 0, 240, 32, [b96T('pl', label, lx, 9, lw, 14), box, ...extraKids]);
+    return f;
+  };
+  const run = async (p, wrapEx = {}) => {
+    installFigma();
+    const root = b96F('root', 'Frame', 0, 0, 600, 200, [Object.assign(p, wrapEx)], { layoutMode: 'VERTICAL' });
+    (function par(x) { for (const c of x.children ?? []) { c.parent = x; par(c); } })(root);
+    return (await b96Run(root)).role;
+  };
+  const box = (ex = {}) => b96Box('pb', 'Frame', 40, 160, [b96T('pbt', '값', 10, 9, 20, 11)], { height: 32, ...ex });
+  assert.equal((await run(pair(box())))('p'), 'field');
+  assert.equal((await run(pair(box({ fills: [{ type: 'SOLID', visible: true, color: { r: 0.93, g: 0.93, b: 0.93 } }] }))))('p'), 'field'); // 옅은 회색
+  const cta = await run(pair(box({ fills: B96O })));
+  assert.notEqual(cta('p'), 'field'); // 선 있는 진한 CTA
+  assert.equal(cta('pb'), 'button');
+  assert.notEqual((await run(pair(box({ cornerRadius: 16 }))))('p'), 'field'); // 알약
+  assert.notEqual((await run(pair(box({ strokes: [] }))))('p'), 'field'); // 선 없음
+  assert.notEqual((await run(pair(box(), '이름', 170)))('p'), 'field'); // 라벨이 상자보다 넓음
+  assert.notEqual((await run(pair(box(), '이 항목은 아주 긴 설명 문장이라서 라벨이 아닙니다', 30)))('p'), 'field'); // 25자 넘음
+  assert.notEqual((await run(pair(box(), '이름', 30, 0, [b96T('pu', '원', 210, 9, 14, 14)])))('p'), 'field'); // 자식 3개
+  assert.notEqual((await run(pair(box({ x: 0 }), '이름', 30, 200)))('p'), 'field'); // 라벨 오른쪽
+  assert.notEqual((await run(pair(box()), { fills: B96W }))('p'), 'field'); // 묶음 자신 채움
+});
+
+test('B.96 IF-D6 ⑥ · LR-D71 — 표 줄 칸 · ButtonGroup 안은 안 봄 · Field 밖 꺾쇠 버튼 그대로 · v 아님 · 세로 Field 안 꺾쇠 상자 Select · legacy 그대로', async () => {
+  // Field 밖 '정렬 ▾' 상자 — Select 아님
+  installFigma();
+  const sortBtn = b96Box('sb', 'Frame', 0, 120, [b96T('sbt', '정렬', 10, 9, 30, 11), b96T('sbc', '▾', 105, 9, 5, 11)]);
+  const r0 = b96F('r0', 'Frame', 0, 0, 600, 100, [sortBtn], { layoutMode: 'VERTICAL' });
+  (function par(x) { for (const c of x.children ?? []) { c.parent = x; par(c); } })(r0);
+  assert.notEqual((await b96Run(r0)).role('sb'), 'select');
+  // 세로 Field 안 꺾쇠 상자 → Select, 영문 v는 아님
+  for (const [g, want] of [['▼', 'select'], ['⌄', 'select'], ['∨', 'select'], ['v', null]]) {
+    installFigma();
+    const vbox = b96Box('vb', 'Frame', 0, 200, [b96T('vbt', '전체', 10, 9, 30, 11), b96T('vbc', g, 185, 9, 6, 11)], { y: 24, height: 32 });
+    const vf = b96F('vf', 'Frame', 0, 0, 200, 60, [b96T('vfl', '채널', 0, 0, 30, 16), vbox], { layoutMode: 'VERTICAL' });
+    const vr = b96F('vr', 'Frame', 0, 0, 600, 300, [vf], { layoutMode: 'VERTICAL' });
+    (function par(x) { for (const c of x.children ?? []) { c.parent = x; par(c); } })(vr);
+    const r = await b96Run(vr);
+    assert.equal(r.role('vf'), 'field');
+    if (want) assert.equal(r.role('vb'), want, g); else assert.notEqual(r.role('vb'), 'select');
+  }
+  // legacy — 가로 Field 없음
+  installFigma();
+  const lg = await b96Run(b96Bar(), 'legacy');
+  assert.notEqual(lg.role('f1'), 'field');
+});
+
+test('B.96 LR-D70 ⓓ — 곁에 Field 없는 감싸개 상자 · 감싸개를 맨 위로 고르면 그대로', async () => {
+  installFigma();
+  const h = b96Bar();
+  const proc = h.children[0];
+  proc.children = proc.children.filter((k) => k.id === 'f2' || k.id === 'go');
+  assert.notEqual((await b96Run(h)).role('f2b'), 'input');
+  installFigma();
+  const h2 = b96Bar();
+  const wrap = h2.children[0].children[2];
+  const r = await renameSelectionCore([wrap], { apply: false, maxDepth: 8 });
+  assert.notEqual(r.nodes.find((x) => x.id === 'f2b')?.role, 'input');
+});
+
+test('B.96 — 적용하면 라벨 글자가 label 표본에 든다(scanTextStyles — field에서 멈춤)', async () => {
+  installFigma();
+  const pd = new Map();
+  const withPd = (n) => {
+    n.getPluginData = (k) => pd.get(n.id)?.[k] ?? '';
+    n.setPluginData = (k, v) => pd.set(n.id, { ...(pd.get(n.id) ?? {}), [k]: v });
+    for (const c of n.children ?? []) withPd(c);
+    return n;
+  };
+  const h = withPd(b96Bar());
+  await renameSelectionCore([h], { apply: true, maxDepth: 8 });
+  assert.equal(pd.get('f1').dsRole, 'field');
+  const t = h.children[0].children[0].children[0];
+  Object.assign(t, { fontName: { family: 'Inter', style: 'Regular' }, lineHeight: { unit: 'PIXELS', value: 16 }, letterSpacing: { unit: 'PIXELS', value: 0 }, textStyleId: '' });
+  h.parent = { type: 'PAGE', id: 'page', getPluginData: () => '' };
+  const { samples } = await scanTextStyles([t]);
+  assert.equal(samples[0].uiRole, true);
+});
+
+test('B.96 IF-D6 ⑥ — 표 줄 칸 안의 [라벨 + 상자]는 가로 Field로 보지 않음(Cell)', async () => {
+  installFigma();
+  const pairCell = (id, t, x) => ['FRAME', id, 'Frame', x, 0, 160, 44, { l: 'H' }, [fcT(`${id}t`, t, 0, 12, 30, 20), ['FRAME', `${id}b`, 'Frame', 40, 8, 110, 28, { l: 'H', r: 2, s: 1 }, [fcT(`${id}v`, 'v', 8, 4, 20, 20)]]]];
+  const t = fcDec(['FRAME', 'tb', 'Frame 10', 40, 40, 640, 176, { l: 'V', r: 8, s: 1 }, [
+    dtRow('tbh', 0, ['Name', 'Email', 'Role', 'Status'], true), dtRow('tbr1', 44, ['A', 'B', 'C', 'D'], false, pairCell),
+    dtRow('tbr2', 88, ['E', 'F', 'G', 'H'], false, pairCell), dtRow('tbr3', 132, ['I', 'J', 'K', 'L'], false, pairCell)]]);
+  const root = dtScreen([]); root.children = [t];
+  const { after, nodes } = await lrAfter(root);
+  const role = (id) => nodes.find((n) => n.id === id)?.role;
+  assert.equal(after.get('tb'), 'Table');
+  assert.notEqual(role('tbr1c0'), 'field');
+  assert.equal(role('tbr1c0'), 'cell');
+  // ButtonGroup 자식은 모두 버튼(isGroupButton)이라 [라벨 + 상자] 쌍이 그 아래 놓이지 않는다 — 가드는 코드에만 둠.
+});

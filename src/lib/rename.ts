@@ -8,6 +8,7 @@
    ============================================================ */
 import { parseTokenName, layerNameFromRole, pickScope, kebab, isKnownRole, isScopeRole, isDefaultName, nameKeyFor, EMITTED_ROLES, ROLE_KEY, NAME_KEY, KEPT_KEY } from './naming';
 import { isIconFrame, shortOneLine } from './componentLike';
+import { relativeLuminance } from './color';
 import type { ParsedToken } from './naming';
 import type { KeepReason, RenameChange, RenameNode } from '../shared/messages';
 import { hasVisibleFill, hasImageFill, hasColorFill, hasVisibleStroke, VECTOR_TYPES } from './nodePaint'; // 스와치 판정의 색 채움 = 보이는 단색 · 그라데이션
@@ -77,6 +78,7 @@ export async function renameSelection(
   opts: Opts,
 ): Promise<RenameOutcome> {
   const col: Collect = { changes: [], nodes: [], ...(opts.strategy === 'legacy' ? {} : { layerIdx: new Map<string, number>() }) };
+  SEL_ROOTS = new Set(selection); // B.96 LR-D70 ⓓ — 실제 선택 경계
   const safeOpts: Opts = {
     ...opts,
     maxDepth: normalizeMaxDepth(opts.maxDepth),
@@ -99,6 +101,9 @@ export async function renameSelection(
   if (safeOpts.strategy === 'layer-renamer') panelOrder(col, selection);
   return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
 }
+
+/** 이번 정리의 맨 위 선택(B.96 LR-D70 ⓓ — 선택 밖 조부모를 보지 않으려고). */
+let SEL_ROOTS: ReadonlySet<SceneNode> = new Set();
 
 function normalizeMaxDepth(v: number): number {
   return Number.isFinite(v) ? Math.max(1, Math.round(v)) : 8;
@@ -511,6 +516,9 @@ function refineLayerRole(
   const form = markForm(node, hinted, parentNode, parentRole);
   if (form) return form;
   if (FORM_ROLES.has(role)) return role;
+  // B.96 LR-D70 — 가로 Field(ⓐ) · 감싸개 안 상자(ⓓ). 폼 역할은 앞에서 돌려줌 · 이름 힌트(button 등)는 조건을 채울 때만 덮음.
+  if (isInlineFieldLike(node, parentNode, parentRole, ctxScope)) return 'field';
+  if (isWrappedFieldBox(node, parentNode)) return 'input';
   // LR-D31–LR-D34 — 탐색 역할(폼 다음 · Toast 앞). 구조 판정 또는 ①의 힌트 반영으로 정한 탐색 역할이면 뒤 다듬기가 덮지 않는다.
   const inSide = inSidebarCtx(ctxScope, pos);
   const nav = markNav(node, role, ctxScope, hinted, !inSide); // LR-D47 — 사이드바에서는 Menu를 Sidebar 안 셋 뒤로
@@ -2317,17 +2325,89 @@ function isExpandIcon(k: SceneNode): boolean {
   return !!vd && vd.h <= 10 && vd.h <= vd.w * 0.7;
 }
 
-function isSelectLike(n: SceneNode, hinted: string | null): boolean {
+function isSelectLike(n: SceneNode, hinted: string | null, parentRole: string | null = null): boolean {
   if (!isInputShape(n, 'short')) return false;
   const d = dims(n) as { w: number; h: number };
   const kids = visKids(n);
   if (kids.length !== 2) return false;
-  const text = kids.find(isLabelText);
-  const icon = kids.find((k) => k !== text);
-  if (!text || !icon || !isLrIconish(icon, 32)) return false;
+  // B.96 LR-D71 — 부모 판정 역할이 field일 때만 꺾쇠 글자(▾ ▼ ⌄ ∨)도 펼침 표시. 라벨은 꺾쇠가 아닌 쪽(순서에 기대지 않음).
+  const glyph = parentRole === 'field' ? kids.find(isCaretGlyph) : undefined;
+  const text = glyph ? kids.find((k) => k !== glyph && isLabelText(k)) : kids.find(isLabelText);
+  const icon = glyph ?? kids.find((k) => k !== text);
+  if (!text || !icon || (!glyph && !isLrIconish(icon, 32))) return false;
   const id = dims(icon) as { w: number; h: number };
   if (xOf(text) > 24 || xOf(icon) <= xOf(text) || xOf(icon) + id.w < d.w - 24) return false;
-  return isExpandIcon(icon) || hinted === 'select';
+  return !!glyph || isExpandIcon(icon) || hinted === 'select';
+}
+
+/** 꺾쇠 글자(B.96 LR-D71) — 앞뒤 공백을 뺀 정확히 한 자가 ▾ ▼ ⌄ ∨ · 가로 16 이하 · 세로 32 이하. 영문 v는 아님. */
+const CARET_GLYPHS: ReadonlySet<string> = new Set(['▾', '▼', '⌄', '∨']);
+function isCaretGlyph(k: SceneNode): boolean {
+  if (k.type !== 'TEXT') return false;
+  const c = (k as { characters?: unknown }).characters;
+  if (typeof c !== 'string' || !CARET_GLYPHS.has(c.trim())) return false;
+  const d = dims(k);
+  return !!d && d.w <= 16 && d.h <= 32;
+}
+
+/** 가로 Field 안 입력 상자(B.96 LR-D70 ⓐ 3 · IF-D6 ②) — 입력 상자 모양 · 보이는 선 · 알약 아님 · 채움 없거나 옅음. */
+function isFieldBox(n: SceneNode): boolean {
+  if (!isInputShape(n, 'short') || !hasVisibleStroke(n)) return false;
+  const d = dims(n) as { w: number; h: number };
+  if (cornerRadiusOf(n) >= d.h / 2 - 1) return false;
+  return lightFill(n);
+}
+
+/** 채움 없음 또는 옅음(IF-D6 ②) — 보이는 채움이 모두 SOLID이고 상대 휘도 ≥ 0.7이거나 불투명도 < 0.3. 그라디언트 · 사진은 진함. */
+function lightFill(n: SceneNode): boolean {
+  const fills = (n as { fills?: unknown }).fills;
+  if (!Array.isArray(fills)) return false;
+  return fills.every((f: { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number } }) => {
+    if (f.visible === false) return true;
+    const op = typeof f.opacity === 'number' ? f.opacity : 1;
+    if (op <= 0) return true;
+    if (f.type !== 'SOLID' || !f.color) return false;
+    return op < 0.3 || relativeLuminance(f.color) >= 0.7;
+  });
+}
+
+/** 가로 Field를 보지 않는 자리(IF-D6 ⑥) — 표 칸 · ButtonGroup · 헤더 Nav 안. */
+const INLINE_FIELD_SKIP_PARENT: ReadonlySet<string> = new Set(['table-row', 'header-row', 'table-column', 'cell', 'header-cell', 'button-group']);
+
+/** 가로 Field(B.96 LR-D70 ⓐ) — 가로 오토레이아웃 · 높이 72 이하 · 자신 채움 · 선 없음 · 보이는 직속 자식 = 라벨 글자 1 + 상자 1. */
+function isInlineFieldLike(n: SceneNode, parentNode: SceneNode | null, parentRole: string | null, ctxScope: string | null): boolean {
+  if (n.type !== 'FRAME' || layoutOf(n) !== 'horizontal') return false;
+  if (INLINE_FIELD_SKIP_PARENT.has(parentRole ?? '')) return false;
+  if (parentNode && STRUCT_HEADER_NAV.has(parentNode)) return false;
+  if (parentRole === 'nav' && ctxScope === 'header') return false;
+  return inlineFieldShape(n);
+}
+
+/** 가로 Field 모양만(자리 조건 빼고) — ⓓ가 곁 형제를 볼 때도 쓴다. */
+function inlineFieldShape(n: SceneNode): boolean {
+  if (n.type !== 'FRAME' || layoutOf(n) !== 'horizontal') return false;
+  const d = dims(n);
+  if (!d || d.h > 72) return false;
+  if (hasVisibleFill(n) || hasVisibleStroke(n)) return false;
+  const kids = visKids(n);
+  if (kids.length !== 2) return false;
+  const label = kids.find(isShort);
+  const box = kids.find((k) => k !== label);
+  if (!label || !box || !isFieldBox(box)) return false;
+  const ld = dims(label), bd = dims(box);
+  if (!ld || !bd) return false;
+  return xOf(label) < xOf(box) && ld.w < bd.w;
+}
+
+/** 감싸개 안 상자(B.96 LR-D70 ⓓ · IF-D3) — 보이는 자식 1개인 FRAME 감싸개의 상자, 감싸개 곁에 가로 Field 형제가 있을 때. */
+function isWrappedFieldBox(n: SceneNode, parentNode: SceneNode | null): boolean {
+  if (!parentNode || parentNode.type !== 'FRAME' || SEL_ROOTS.has(parentNode)) return false;
+  if (!isFieldBox(n) || isSelectLike(n, null, 'field') || isSearchBarLike(n, null)) return false;
+  const pk = visKids(parentNode);
+  if (pk.length !== 1 || pk[0] !== n) return false;
+  const gp = parentNode.parent as (SceneNode & { children?: readonly SceneNode[] }) | null;
+  if (!gp || !Array.isArray(gp.children)) return false;
+  return gp.children.some((k) => k !== parentNode && isVisible(k) && !k.locked && inlineFieldShape(k));
 }
 
 function isTextareaLike(n: SceneNode, hinted: string | null, parentNode: SceneNode | null): boolean {
@@ -2369,7 +2449,7 @@ function formRoleOf(
   parentRole: string | null,
 ): string | null {
   if (isSearchBarLike(n, hinted)) return 'search-bar';
-  if (isSelectLike(n, hinted)) return 'select';
+  if (isSelectLike(n, hinted, parentRole)) return 'select';
   if (isTextareaLike(n, hinted, parentNode)) return 'textarea';
   if (isSliderShape(n)) return 'slider';
   if (isToggleShape(n)) return 'toggle';
