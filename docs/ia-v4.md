@@ -5759,7 +5759,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/lib/rename.ts` — 사진 잎 · 그림 · 정사각 자리 · 칸 아바타(ⓐ–ⓒ) · ②″ 갈래 · `CELL_AVATAR` · 내려가기 예외 · ②′ 아바타 부품
 - [x] 단위 테스트 — Widget 7 모양(묶음 · 묶음 없음 · 그림 안쪽 그대로) · 사진 셋(사각 · 원 · 원형 잘라내기 FRAME) · 오판 막기(보통 아이콘 · 아이콘 타일 · 표 밖 · 칸 › 묶음 › 아바타 · 가로로 긴 사진) · B.88 `mr1pi` · `mr2pi` · `logo` `Thumbnail` → `Avatar` · legacy · 멱등
 - [x] 4검사 · `dist/` · Widget 7 픽스처 출력이 정밀 시안과 같음(Col 1 — `Avatar` › `Background` · `Image` × 3, `boy-22` → `Avatar` · `Rectangle 173` → `Background` 그대로. 사진으로 바꾼 픽스처도 `Avatar` › `Image` · `Avatar`)
-- [ ] 실기 확인(사용자, Figma)
+- [x] 실기 확인(사용자, Figma — Widget 7 확인 · 2026-12-08 병합)
 
 ### B.92 이름 짓기 — 표 밖 아바타 · Initials · Status (2026-12-08 사용자 결정 AV-D4–AV-D8 · §4.4 "표 밖 아바타" LR-D63. B.91 다음)
 
