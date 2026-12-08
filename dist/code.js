@@ -8122,6 +8122,8 @@
   async function decideLayerRenamer(node, ancestorName, pos, parentRole) {
     var _a, _b;
     AVATAR_UNIT.delete(node);
+    AVATAR_PIC.delete(node);
+    AVATAR_WRAP.delete(node);
     clearColTableInfo(node);
     if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
     if (node.type === "TEXT") {
@@ -8139,6 +8141,8 @@
     if (!isVisible(node)) return { skip: true, keep: "hidden" };
     if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, ctxPass: true };
     if ((pos.depth === 0 || pos.canvasScreen) && isContainerType(node)) {
+      const col = pos.depth === 0 && !pos.canvasScreen ? inheritColumn(node) : null;
+      if (col) return __spreadValues({ skip: false, name: col.name, role: "table-column", ctxName: col.ctx }, col.keepName ? { keepName: true } : {});
       const root = layerRenamerRoot(node);
       const keepWord2 = LR_KEEP_WORDS.has(kebab(node.name));
       const ctx = keepWord2 && kebab(node.name) === "sidebar" ? "Sidebar" : keepWord2 && kebab(node.name) === "header" ? "Header" : root.name === "CardGallery" || root.name === "CardGrid" || keepWord2 ? root.name : void 0;
@@ -8157,7 +8161,8 @@
     if (STRUCT_FALLBACK_ROLES.has(role) && isFreeAside(node, pos, ctxScope)) role = "aside";
     const preRefine = role;
     role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole, pos);
-    const inAvatarGroup = !!pos.parentNode && AVATAR_UNIT.has(pos.parentNode);
+    const inWrap = !!pos.parentNode && AVATAR_WRAP.has(pos.parentNode);
+    const inAvatarGroup = !!pos.parentNode && (AVATAR_UNIT.has(pos.parentNode) || AVATAR_PIC.has(pos.parentNode) || inWrap);
     if (!inAvatarGroup && !AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && AVATAR_ROW_FROM.has(role) && isAvatarRow(node)) role = "avatar-group";
     else if (parentRole === "profile" && isAvatarLike(node)) {
       role = "avatar";
@@ -8165,11 +8170,27 @@
     } else if (parentRole === "profile" && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) {
       role = "avatar";
       markProfileAvatar(node);
+    } else if (inWrap) {
+      if (isPhotoFrame(node)) {
+        role = "image";
+        AVATAR_PIC.add(node);
+      } else if (isPhotoLeaf(node)) role = "image";
+      else if (avatarParts(node, true)) AVATAR_UNIT.add(node);
     } else if (inAvatarGroup) {
+      if (pos.parentNode && AVATAR_PIC.has(pos.parentNode) && isPhotoLeaf(node)) role = "image";
     } else if (parentRole === "cell") {
-      if (markCellAvatar(node)) role = "avatar";
+      if (markCellAvatar(node) || markBigAvatar(node)) role = "avatar";
+      else if (avatarWrapChild(node, role, true)) {
+        role = "avatar";
+        AVATAR_WRAP.add(node);
+      }
     } else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && AVATAR_FROM.has(role) && markOuterAvatar(node, AVATAR_BACK_PARENT.has(parentRole != null ? parentRole : "") ? pos.siblings : void 0)) role = "avatar";
+    else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && (AVATAR_FROM.has(role) || role === "card") && markBigAvatar(node)) role = "avatar";
     else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && (AVATAR_FROM.has(role) || role === "button" || role === "chip") && isCountCell(node) && ((_b = pos.siblings) != null ? _b : []).some((k) => k !== node && isVisible(k) && isAvatarShape(k))) role = "more";
+    else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && avatarWrapChild(node, role, false)) {
+      role = "avatar";
+      AVATAR_WRAP.add(node);
+    }
     const parentNode = pos.parentNode;
     const formPart = parentNode && STRUCT_FORM.has(parentNode) ? isFormLabel(node, parentRole, parentNode) ? "label" : formPartRole(node, parentRole, parentNode, pos.siblings) : null;
     const colInfo = colTableInfoOf(parentNode);
@@ -8210,7 +8231,7 @@
       const part = avatarPartRole(node, parentNode);
       if (part) role = part;
     } else if (parentRole === "more" && (node.type === "FRAME" || node.type === "GROUP") && isCountText(node)) role = "count";
-    if (role !== "avatar") AVATAR_UNIT.delete(node);
+    if (role !== "avatar" && !inWrap) AVATAR_UNIT.delete(node);
     const lrList = preRefine === "container" && role === "list";
     const dataGroup = DATA_GROUP_NAME.get(node);
     let name = dataGroup != null ? dataGroup : lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
@@ -9654,9 +9675,9 @@
   }
   function isMediaLike(kids) {
     const shown = kids.filter(isVisible);
-    const isPhoto = (k) => hasImageFill(k) && (k.type === "RECTANGLE" || k.type === "FRAME" && !k.children.some(isVisible));
-    if (!shown.some(isPhoto)) return false;
-    return shown.every((k) => isPhoto(k) || isIconish(k));
+    const isPhoto2 = (k) => hasImageFill(k) && (k.type === "RECTANGLE" || k.type === "FRAME" && !k.children.some(isVisible));
+    if (!shown.some(isPhoto2)) return false;
+    return shown.every((k) => isPhoto2(k) || isIconish(k));
   }
   var STRUCT_TAB_CELLS = /* @__PURE__ */ new WeakSet();
   function stripDims(node) {
@@ -10266,10 +10287,20 @@
     return items >= 2;
   }
   var AVATAR_UNIT = /* @__PURE__ */ new WeakSet();
+  var AVATAR_PIC = /* @__PURE__ */ new WeakSet();
+  var AVATAR_WRAP = /* @__PURE__ */ new WeakSet();
   function isPhotoLeaf(n) {
     if (n.type === "RECTANGLE" || n.type === "ELLIPSE") return hasImageFill(n);
     return n.type === "FRAME" && !n.children.some(isVisible) && hasImageFill(n);
   }
+  function isPhotoFrame(n) {
+    if (n.type !== "FRAME" || hasImageFill(n)) return false;
+    const kids = n.children.filter(isVisible);
+    if (kids.length !== 1) return false;
+    const k = kids[0];
+    return (k.type === "RECTANGLE" || k.type === "ELLIPSE") && hasImageFill(k) && coversAtLeast(k, n, 0.95);
+  }
+  var isPhoto = (n) => isPhotoLeaf(n) || isPhotoFrame(n);
   function isIllustration(n) {
     if (n.type !== "FRAME" && n.type !== "GROUP" || !isIconFrameNode(n)) return false;
     let pieces = 0;
@@ -10322,11 +10353,11 @@
     const b = dims2(n);
     return !!a && !!b && a.w <= b.w * ratio && a.h <= b.h * ratio;
   }
-  function avatarParts(n) {
+  function avatarParts(n, illo) {
     if (n.type !== "FRAME" && n.type !== "GROUP" || hasImageFill(n)) return null;
     const kids = n.children.filter(isVisible);
     if (kids.length < 1 || kids.length > 4) return null;
-    const isPic = (k) => (isPhotoLeaf(k) || isIllustration(k)) && coversAtLeast(k, n, 0.5);
+    const isPic = (k) => (isPhoto(k) || illo && isIllustration(k)) && coversAtLeast(k, n, 0.5);
     const isBack = (k) => (k.type === "RECTANGLE" || k.type === "ELLIPSE") && hasVisibleFill(k) && !hasImageFill(k) && coversAtLeast(k, n, 0.95);
     const isDot = (k) => {
       if (isDotShape(k)) return withinRatio(k, n, 0.4);
@@ -10340,12 +10371,12 @@
       out[slot] = k;
     }
     if (!out.pic && !out.ini) return null;
-    if (kids.length === 1 && !(out.pic && isPhotoLeaf(out.pic))) return null;
+    if (kids.length === 1 && !(out.pic && isPhoto(out.pic))) return null;
     return out;
   }
   function markCellAvatar(n) {
     if (!isSquareSpot(n)) return false;
-    if (avatarParts(n)) {
+    if (avatarParts(n, true)) {
       AVATAR_UNIT.add(n);
       return true;
     }
@@ -10372,9 +10403,45 @@
     return ix * iy >= a.w * a.h * 0.95 && coversAtLeast(pic, k, 0.5);
   }
   function markOuterAvatar(n, siblings) {
-    if (!isAvatarShape(n)) return !!siblings && isSquareSpot(n) && isIllustration(n) && siblings.some((k) => k !== n && isVisible(k) && isRoundBackFor(k, n));
-    if (avatarParts(n)) AVATAR_UNIT.add(n);
+    if (!isAvatarShape(n)) return !!siblings && isSquareSpot(n) && isPhotoLeaf(n) && siblings.some((k) => k !== n && isVisible(k) && isRoundBackFor(k, n));
+    if (avatarParts(n, false)) AVATAR_UNIT.add(n);
     return true;
+  }
+  function isAvatarName(name) {
+    if (name.includes(ko("C544 BC14 D0C0"))) return true;
+    return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s/_.\-]+/).some((w) => w.toLowerCase() === "avatar");
+  }
+  function bigAvatarParts(n, name) {
+    const parts = isPhotoLeaf(n) ? null : avatarParts(n, false);
+    const pic = parts ? parts.pic : isPhotoLeaf(n) ? n : null;
+    if (!pic || !isPhoto(pic)) return null;
+    const pd2 = dims2(pic);
+    const nd = dims2(n);
+    if (!pd2 || !nd || pd2.w < 24 || pd2.h < 24 || pd2.w > 240 || pd2.h > 240 || Math.max(pd2.w, pd2.h) / Math.min(pd2.w, pd2.h) > 1.1) return null;
+    if (nd.w > pd2.w * 1.25 || nd.h > pd2.h * 1.25) return null;
+    const dot = (parts == null ? void 0 : parts.dot) ? dims2(parts.dot) : null;
+    if (dot && dot.w <= 24 && dot.h <= 24) return { parts };
+    if (parts == null ? void 0 : parts.ini) return { parts };
+    if (!isAvatarName(name)) return null;
+    const single = !parts || parts.count === 1;
+    return !single || isRound(n) || isRound(pic) ? { parts } : null;
+  }
+  function markBigAvatar(n) {
+    const big = bigAvatarParts(n, n.name);
+    if (!big) return false;
+    if (big.parts) AVATAR_UNIT.add(n);
+    return true;
+  }
+  function avatarWrapChild(n, role, cell) {
+    if (n.type !== "FRAME" && n.type !== "GROUP" || hasImageFill(n) || !STRUCT_FALLBACK_ROLES.has(role)) return null;
+    if (LR_KEEP_WORDS.has(kebab(n.name))) return null;
+    const kids = n.children.filter(isVisible);
+    if (kids.length !== 1) return null;
+    const c = kids[0];
+    if (!coversAtLeast(c, n, 0.95)) return null;
+    const shape = cell ? isSquareSpot(c) && !!avatarParts(c, true) : isAvatarShape(c);
+    if (shape || c.type === "ELLIPSE" && hasImageFill(c) || bigAvatarParts(c, c.name)) return c;
+    return null;
   }
   var AVATAR_ROW_FROM = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y", "list", "row"]);
   function isCountText(k) {
@@ -10399,7 +10466,7 @@
   }
   function isAvatarShape(n) {
     if (!isSquareSpot(n)) return false;
-    const p = avatarParts(n);
+    const p = avatarParts(n, false);
     if (p && (p.count > 1 || !!p.pic && (isRound(p.pic) || isRound(n)))) return true;
     return isPhotoLeaf(n) && isRound(n);
   }
@@ -10420,12 +10487,15 @@
     return av >= 2 && av * 2 >= kids.length;
   }
   function markProfileAvatar(n) {
-    if (isSquareSpot(n) && avatarParts(n)) AVATAR_UNIT.add(n);
+    if (isSquareSpot(n) && avatarParts(n, false)) AVATAR_UNIT.add(n);
   }
   function avatarPartRole(node, parent) {
-    const parts = avatarParts(parent);
+    const parts = avatarParts(parent, true);
     if (!parts) return null;
-    if (node === parts.pic) return "image";
+    if (node === parts.pic) {
+      if (isPhotoFrame(node)) AVATAR_PIC.add(node);
+      return "image";
+    }
     if (node === parts.back) return "background";
     if (node === parts.ini) return "initials";
     return node === parts.dot ? "status" : null;
@@ -10981,11 +11051,15 @@
     const bw = ws(cellTexts(body));
     return !!bw && bw.every((w) => w < 600);
   }
-  function markColTable(node, role, hinted) {
-    if (DATA_SELF_EXCLUDE.has(role)) return false;
+  function colTableOf(node, role, hinted) {
+    if (DATA_SELF_EXCLUDE.has(role)) return null;
     const grid = colTableGrid(node);
+    if (!grid) return null;
+    return grid.bg || colHeadBold(grid.cols) || hinted === "table" ? grid : null;
+  }
+  function markColTable(node, role, hinted) {
+    const grid = colTableOf(node, role, hinted);
     if (!grid) return false;
-    if (!grid.bg && !colHeadBold(grid.cols) && hinted !== "table") return false;
     const cols = new Map(grid.cols.map((c) => [c.node.id, { head: c.head ? c.head.id : null, bodies: new Set(c.bodies.map((b) => b.id)) }]));
     COL_TABLE_INFO.set(node, { cols, bg: grid.bg ? grid.bg.id : null });
     const only = visKids(node).every((k) => cols.has(k.id) || k === grid.bg || isHorizontalStrip(k));
@@ -10998,6 +11072,30 @@
     if (!cells || !dataCoverable(role)) return null;
     COL_CELLS.set(node, cells);
     return coverDataPart(node, "table-column");
+  }
+  function inheritColumn(node) {
+    var _a;
+    const p = node.parent;
+    if (!p || p.type === "PAGE" || p.type === "SECTION" || !("children" in p) || isCanvasScreen(p)) return null;
+    const pHint = isContainerType(p) && !isIconFrameNode(p) ? hintRole(p, null) : null;
+    const grid = colTableOf(p, (_a = highConfidenceRole(p)) != null ? _a : "", pHint);
+    if (!grid) return null;
+    const covers = (k) => {
+      var _a2;
+      return dataCoverable((_a2 = highConfidenceRole(k)) != null ? _a2 : "");
+    };
+    const col = grid.cols.find((c) => c.node === node);
+    if (!col || !covers(node)) return null;
+    const keep = (k) => LR_KEEP_WORDS.has(kebab(k.name));
+    COL_CELLS.set(node, { head: col.head ? col.head.id : null, bodies: new Set(col.bodies.map((b) => b.id)) });
+    coverDataPart(node, "table-column");
+    const kw = keep(node) ? kebab(node.name) : null;
+    const ctx = kw === "sidebar" ? "Sidebar" : "Table";
+    if (kw) return { name: node.name, keepName: true, ctx };
+    const ids = new Set(grid.cols.map((c) => c.node.id));
+    const numbered = sortLayerChildren(p.children, p).filter((k) => ids.has(k.id) && isVisible(k) && !k.locked && covers(k) && !keep(k));
+    const i = numbered.indexOf(node);
+    return { name: numbered.length >= 2 && i >= 0 ? `Column ${i + 1}` : "Column", keepName: false, ctx };
   }
   function colTableInfoOf(node) {
     return node ? COL_TABLE_INFO.get(node) : void 0;
