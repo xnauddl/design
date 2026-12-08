@@ -11,6 +11,7 @@ import { isIconFrame, shortOneLine } from './componentLike';
 import { relativeLuminance } from './color';
 import type { ParsedToken } from './naming';
 import type { KeepReason, RenameChange, RenameNode } from '../shared/messages';
+import { STRUCTURAL } from './usageRoles';
 import { hasVisibleFill, hasImageFill, hasColorFill, hasVisibleStroke, VECTOR_TYPES } from './nodePaint'; // 스와치 판정의 색 채움 = 보이는 단색 · 그라데이션
 
 /** 자식에게 내려보내는 위치 정보(영역 추론용). depth 0 = 선택 루트. */
@@ -587,7 +588,7 @@ async function decideLayerRenamer(
   AVATAR_PIC.delete(node); // B.93 — 그림 자리 표시 · 감싸개 표시도
   AVATAR_WRAP.delete(node);
   clearColTableInfo(node); // LR-D61 — 열 표 정보는 이번 판정으로만(판정이 데이터 표시 다듬기에 닿기 전에 끝나도 남지 않게)
-  if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return { skip: true, keep: 'component' };
+  if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return withMainRole(node, { skip: true, keep: 'component' }); // B.94 LR-D68
   if (node.type === 'TEXT') {
     // LR-D12 보강 ⓒ(TB-D7) — 글자만 탭의 직속 글자는 Tab N(글자는 원래 건너뛰지만 이 경우만).
     if (!node.locked && parentRole === 'tabs' && pos.parentNode && isVisible(node) && isFlatTabsLike(pos.parentNode)) {
@@ -601,7 +602,7 @@ async function decideLayerRenamer(
     if (isFormLabel(node, parentRole, pos.parentNode)) return { skip: false, name: 'Label', role: 'label' };
     return { skip: true, keep: 'text' };
   }
-  if (node.type === 'INSTANCE') return { skip: true, keep: 'instance' };
+  if (node.type === 'INSTANCE') return withMainRole(node, { skip: true, keep: 'instance' }); // B.94 LR-D68
   if (node.locked) return { skip: true, keep: 'locked' };
   if (!isVisible(node)) return { skip: true, keep: 'hidden' }; // B.89 LR-D60 — 숨긴 레이어는 서브트리째 그대로(섹션 · 맨 위보다 먼저)
   // LR-D14 ⓐ(CS-D4) — Figma 섹션은 맨 위든 안쪽이든 이름을 지키고 받은 맥락만 넘긴다(역할 기록 없음 · 치수는 자기 것 — LR-D21).
@@ -975,10 +976,15 @@ async function recurse(
       contextForChildren = decided.ctxPass ? ancestorName : decided.ctxName ?? (decided.passthrough ? ancestorName : decided.name);
       if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
     }
+    // B.94 LR-D68 — 인스턴스 · 컴포넌트 · 세트는 이름 · keep 그대로, 메인 이름의 역할만 기록하거나 맞지 않는 옛 값을 지운다.
+    if (opts.apply && decided.skip && (decided.keep === 'instance' || decided.keep === 'component')) {
+      if (decided.role) writeRole(node, decided.role);
+      else if (decided.clearRole) clearRole(node);
+    }
 
     // 영향 여부와 무관하게 트리에 담는다(전체 서브트리 + 영향 노드 강조).
     if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, panelKey(layerIndex?.get(node.id) ?? -1, parentNode));
-    col.nodes.push({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role, ...(nameKey ? { nameKey } : {}), ...(decided.kept ? { kept: true } : {}) });
+    col.nodes.push({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role, ...(nameKey ? { nameKey } : {}), ...(decided.kept ? { kept: true } : {}), ...(decided.clearRole ? { clearRole: true } : {}) });
 
     // 제외 대상은 서브트리째 건너뛴다 — decide()가 노드 자신만 스킵하면 내부는 그대로 리네임돼
     // 메인 컴포넌트 내부 이름(→ 모든 인스턴스에 전파)과 잠금 레이어까지 덮어쓰게 된다.
@@ -1017,6 +1023,49 @@ interface Decided {
   ctxPass?: boolean;
   /** 자식에게 넘길 부모 역할(기록 역할과 다를 때 — LR-D19 List는 자식이 지금 판정을 받게 container). */
   childParentRole?: string;
+  /** 남은 `dsRole`을 지움(B.94 LR-D68 IC-D6 — 메인 이름이 역할 낱말이 아닌 인스턴스 · 컴포넌트 · 세트). */
+  clearRole?: boolean;
+}
+
+/**
+ * B.94 LR-D68 — 인스턴스 · 컴포넌트 · 세트의 메인 이름. INSTANCE는 메인 컴포넌트, COMPONENT · COMPONENT_SET은 자기.
+ * 변형(`variantProperties`가 null이 아님)이면 세트 이름(IC-D4 — 부모가 아니라 변형 속성으로 가른다).
+ * 읽지 못하면(메인 null · 오류 · 변형인데 세트를 못 읽음) null — 판정하지 않는다.
+ */
+async function mainNameOf(node: SceneNode): Promise<string | null> {
+  try {
+    let comp: BaseNode | null = node;
+    if (node.type === 'INSTANCE') {
+      const get = (node as { getMainComponentAsync?: () => Promise<ComponentNode | null> }).getMainComponentAsync;
+      if (typeof get !== 'function') return null;
+      comp = await get.call(node);
+    }
+    if (!comp) return null;
+    if (comp.type === 'COMPONENT_SET') return comp.name;
+    if (comp.type !== 'COMPONENT') return null;
+    if ((comp as { variantProperties?: unknown }).variantProperties == null) return comp.name; // 단일 컴포넌트
+    const set = comp.parent;
+    return set && set.type === 'COMPONENT_SET' ? set.name : null;
+  } catch {
+    return null;
+  }
+}
+
+/** B.94 LR-D68 3번 — 메인 이름이 출력 역할 어휘 한 낱말(구조 역할 제외)이면 그 역할, 아니면 null. */
+export function mainNameRole(name: string): string | null {
+  const k = kebab(name);
+  if (!k || k.includes('-')) return null;
+  return EMITTED.has(k) && !STRUCTURAL.has(k) ? k : null;
+}
+
+/** B.94 LR-D68 — 보이고 잠기지 않은 인스턴스 · 컴포넌트 · 세트에 메인 이름 역할(또는 지우기)을 싣는다. keep · skip은 그대로. */
+async function withMainRole(node: SceneNode, d: Decided): Promise<Decided> {
+  if (node.locked || !isVisible(node)) return d; // 잠김 · 숨김 — 기록도 지우기도 없음
+  const name = await mainNameOf(node);
+  if (name === null) return d;
+  const role = mainNameRole(name);
+  if (role) return { ...d, role };
+  return readPluginKey(node, ROLE_KEY) ? { ...d, clearRole: true } : d;
 }
 
 async function decide(
@@ -1222,6 +1271,20 @@ async function nameKindOf(node: SceneNode, rootPrefix: string | null): Promise<'
  * WYSIWYG 적용은 id→after만 받으므로 이름 말단(역할)을 복원한다.
  * `layerNameFromRole`이 역할을 항상 마지막 토큰에 두므로 말단만 보면 된다.
  */
+/** 남은 `dsRole`을 지운다(빈 값 — B.94 LR-D68 IC-D6). 실제로 지웠으면 true. */
+export function clearRole(node: SceneNode): boolean {
+  const fn = (node as { setPluginData?: (key: string, value: string) => void }).setPluginData;
+  const read = (node as { getPluginData?: (key: string) => string }).getPluginData;
+  if (typeof fn !== 'function' || typeof read !== 'function') return false;
+  try {
+    if (!read.call(node, ROLE_KEY)) return false;
+    fn.call(node, ROLE_KEY, '');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function writeRoleFromName(node: SceneNode, name: string): boolean {
   const toks = kebab(name).split('-').filter(Boolean);
   const two = toks.length >= 2 ? toks.slice(-2).join('-') : '';

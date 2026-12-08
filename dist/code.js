@@ -8135,7 +8135,7 @@
     AVATAR_PIC.delete(node);
     AVATAR_WRAP.delete(node);
     clearColTableInfo(node);
-    if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
+    if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return withMainRole(node, { skip: true, keep: "component" });
     if (node.type === "TEXT") {
       if (!node.locked && parentRole === "tabs" && pos.parentNode && isVisible(node) && isFlatTabsLike(pos.parentNode)) {
         return { skip: false, name: "Tab #", role: "tab" };
@@ -8146,7 +8146,7 @@
       if (isFormLabel(node, parentRole, pos.parentNode)) return { skip: false, name: "Label", role: "label" };
       return { skip: true, keep: "text" };
     }
-    if (node.type === "INSTANCE") return { skip: true, keep: "instance" };
+    if (node.type === "INSTANCE") return withMainRole(node, { skip: true, keep: "instance" });
     if (node.locked) return { skip: true, keep: "locked" };
     if (!isVisible(node)) return { skip: true, keep: "hidden" };
     if (node.type === "SECTION") return { skip: false, name: node.name, keepName: true, ctxPass: true };
@@ -8452,8 +8452,12 @@
         contextForChildren = decided.ctxPass ? ancestorName : (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
+      if (opts.apply && decided.skip && (decided.keep === "instance" || decided.keep === "component")) {
+        if (decided.role) writeRole(node, decided.role);
+        else if (decided.clearRole) clearRole(node);
+      }
       if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, panelKey((_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1, parentNode));
-      col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
+      col.nodes.push(__spreadValues(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}), decided.clearRole ? { clearRole: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) || AVATAR_UNIT.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
@@ -8461,6 +8465,37 @@
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_f = (_e = decided.childParentRole) != null ? _e : decided.role) != null ? _f : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
       }
     }
+  }
+  async function mainNameOf(node) {
+    try {
+      let comp = node;
+      if (node.type === "INSTANCE") {
+        const get = node.getMainComponentAsync;
+        if (typeof get !== "function") return null;
+        comp = await get.call(node);
+      }
+      if (!comp) return null;
+      if (comp.type === "COMPONENT_SET") return comp.name;
+      if (comp.type !== "COMPONENT") return null;
+      if (comp.variantProperties == null) return comp.name;
+      const set = comp.parent;
+      return set && set.type === "COMPONENT_SET" ? set.name : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function mainNameRole(name) {
+    const k = kebab(name);
+    if (!k || k.includes("-")) return null;
+    return EMITTED.has(k) && !STRUCTURAL.has(k) ? k : null;
+  }
+  async function withMainRole(node, d) {
+    if (node.locked || !isVisible(node)) return d;
+    const name = await mainNameOf(node);
+    if (name === null) return d;
+    const role = mainNameRole(name);
+    if (role) return __spreadProps(__spreadValues({}, d), { role });
+    return readPluginKey(node, ROLE_KEY) ? __spreadProps(__spreadValues({}, d), { clearRole: true }) : d;
   }
   async function decide(node, ancestorName, pos, opts, parentRole) {
     var _a;
@@ -8595,6 +8630,18 @@
     if (rootPrefix && toks.length > 1 && toks[0] === rootPrefix && allEmitted(toks.slice(1))) return "plugin";
     if ((await boundVariableNames(node)).some((v) => kebab(v) === toks.join("-"))) return "plugin";
     return "human";
+  }
+  function clearRole(node) {
+    const fn = node.setPluginData;
+    const read = node.getPluginData;
+    if (typeof fn !== "function" || typeof read !== "function") return false;
+    try {
+      if (!read.call(node, ROLE_KEY)) return false;
+      fn.call(node, ROLE_KEY, "");
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
   function writeRoleFromName(node, name) {
     const toks = kebab(name).split("-").filter(Boolean);
@@ -12667,13 +12714,13 @@
         case "RENAME_APPLY": {
           const changes = [];
           let roleWrites = 0;
-          for (const { id, before: expectedBefore, after, role, nameKey, kept } of msg.items) {
+          for (const { id, before: expectedBefore, after, role, nameKey, kept, clearRole: clear } of msg.items) {
             const node = await figma.getNodeByIdAsync(id);
             if (!node || !("name" in node)) continue;
             const before = node.name;
             if (before !== expectedBefore) continue;
             if (before !== after) node.name = after;
-            if (role ? writeRole(node, role) : writeRoleFromName(node, after)) {
+            if (role ? writeRole(node, role) : clear ? clearRole(node) : writeRoleFromName(node, after)) {
               roleWrites++;
             }
             if (writeNameKey(node, nameKey != null ? nameKey : null)) roleWrites++;

@@ -56,6 +56,8 @@ import {
   nameHintRole,
   writeRole,
   writeRoleFromName,
+  clearRole,
+  mainNameRole,
   stripRootPrefix,
   pickOwner,
   generateDarkMode,
@@ -13548,6 +13550,131 @@ test('B.92 보강 — 아바타 줄 · More 오판 막기: 곁 아바타 없는 
   const lg = await avRun(agCard(agKids()), 'legacy');
   assert.notEqual(lg.after.get('avs'), 'AvatarGroup');
   assert.notEqual(lg.after.get('mo'), 'More');
+});
+
+/* ---------- B.94 LR-D68 — 인스턴스 · 컴포넌트 메인 이름으로 역할 기록(ia-v4 §4.4 "인스턴스 · 컴포넌트 역할 기록") ---------- */
+const b94Comp = (name, extra = {}) => ({ type: 'COMPONENT', id: `m:${name}`, name, visible: true, children: [], ...extra });
+const b94Variant = (setName, vName = 'Size=L, State=Default') => {
+  const set = { type: 'COMPONENT_SET', id: `s:${setName}`, name: setName, visible: true, children: [] };
+  const v = { type: 'COMPONENT', id: `v:${setName}`, name: vName, variantProperties: { Size: 'L', State: 'Default' }, parent: set, visible: true, children: [] };
+  set.children.push(v);
+  return v;
+};
+let b94Seq = 0;
+const b94Inst = (name, main, pd, extra = {}) => {
+  const id = `i${b94Seq++}`;
+  return withPd({ type: 'INSTANCE', id, name, visible: true, x: 0, y: 0, width: 80, height: 32, fills: [], strokes: [], children: [{ type: 'TEXT', id: `${id}t`, name: 'Label', characters: 'x' }], getMainComponentAsync: async () => main, ...extra }, pd);
+};
+const b94Run = async (kids, opts = {}) => {
+  const root = { type: 'FRAME', id: 'root', name: 'Frame 1', visible: true, x: 0, y: 0, width: 400, height: 400, layoutMode: 'VERTICAL', fills: [], strokes: [], children: kids };
+  kids.forEach((k, i) => { k.parent = root; k.y = i * 40; });
+  const r = await renameSelection([root], { apply: false, maxDepth: 8, strategy: 'layer-renamer', ...opts });
+  return { ...r, node: (n) => r.nodes.find((x) => x.id === n.id) };
+};
+
+test('B.94 mainNameRole — 출력 역할 어휘 한 낱말(구조 역할 제외)만', () => {
+  for (const [name, role] of [['Button', 'button'], ['checkbox', 'checkbox'], ['Icon', 'icon'], ['Avatar', 'avatar'], ['CARD', 'card'], ['(Button)', 'button'], ['Button ✨', 'button']]) assert.equal(mainNameRole(name), role, name);
+  for (const name of ['Button 2', 'Primary Button', 'ButtonGroup', 'SearchBar', 'Button/Primary', 'Icons/24/arrow', '버튼', '🔘', 'Toast', 'Btn', 'Tooltip', 'Title', 'Sidebar', 'Row', 'Container', 'Wrapper', 'Media', 'Shape', '']) assert.equal(mainNameRole(name), null, name);
+});
+
+test('B.94 LR-D68 — 판정: 변형은 세트 이름 · 인스턴스 이름은 보지 않음 · 한 낱말 아님은 없음 · 이름 · keep · 안쪽 그대로', async () => {
+  installFigma();
+  const save = b94Inst('Save', b94Variant('Button'));
+  const card = b94Inst('Card', b94Comp('Checkbox'));
+  const arrow = b94Inst('arrow', b94Comp('Icons/24/arrow'));
+  const grp = b94Inst('Group', b94Comp('ButtonGroup'));
+  const ko = b94Inst('Button', b94Comp('버튼')); // 인스턴스 이름 Button이어도 메인이 버튼(한글)이면 없음
+  const ttl = b94Inst('Title', b94Comp('Title'));
+  const r = await b94Run([save, card, arrow, grp, ko, ttl]);
+  assert.equal(r.node(save).role, 'button');
+  assert.equal(r.node(card).role, 'checkbox');
+  for (const n of [arrow, grp, ko, ttl]) {
+    assert.equal(r.node(n).role, undefined, n.name);
+    assert.equal(r.node(n).clearRole, undefined, n.name);
+  }
+  for (const n of [save, card, arrow]) {
+    assert.equal(r.node(n).keep, 'instance');
+    assert.equal(r.node(n).after, undefined);
+    assert.ok(!r.nodes.some((x) => x.id === `${n.id}t`), '안쪽은 내려가지 않음');
+  }
+  assert.ok(!r.changes.some((c) => [save.id, card.id].includes(c.id)));
+});
+
+test('B.94 LR-D68 — 지우기 · 못 읽으면 판정 안 함 · 숨김 · 잠김 · 세트 · 고른 변형', async () => {
+  installFigma();
+  const hero = b94Inst('Hero', b94Comp('Hero Banner'), { dsRole: 'button' });
+  const plain = b94Inst('Plain', b94Comp('Hero Banner')); // 남은 값 없음 → 아무것도
+  const nul = b94Inst('Gone', null, { dsRole: 'button' });
+  const thr = b94Inst('Err', null, { dsRole: 'button' }, { getMainComponentAsync: async () => { throw new Error('x'); } });
+  const orphan = b94Variant('Button');
+  orphan.parent = null; // 변형인데 세트를 못 읽음 — 변형 이름으로 지우지 않음
+  const noSet = b94Inst('NoSet', orphan, { dsRole: 'button' });
+  const hid = b94Inst('Hid', b94Comp('Button'), { dsRole: 'card' }, { visible: false });
+  const lck = b94Inst('Lck', b94Comp('Hero Banner'), { dsRole: 'card' }, { locked: true });
+  const r = await b94Run([hero, plain, nul, thr, noSet, hid, lck]);
+  assert.equal(r.node(hero).clearRole, true);
+  assert.equal(r.node(hero).role, undefined);
+  for (const n of [plain, nul, thr, noSet, hid, lck]) {
+    assert.equal(r.node(n).role, undefined, n.name);
+    assert.equal(r.node(n).clearRole, undefined, n.name);
+  }
+  assert.equal(r.node(hid).keep, 'instance');
+  // 세트 · 단일 컴포넌트 · 세트 안 변형을 고름
+  const set = b94Variant('Avatar').parent;
+  const single = b94Comp('Badge', { x: 0, y: 0, width: 40, height: 20 });
+  Object.assign(set, { x: 0, y: 0, width: 100, height: 100 });
+  const r2 = await b94Run([set, single]);
+  assert.equal(r2.node(set).role, 'avatar');
+  assert.equal(r2.node(set).keep, 'component');
+  assert.ok(!r2.nodes.some((x) => x.id === 'v:Avatar'), '세트 안 변형은 보지 않음');
+  assert.equal(r2.node(single).role, 'badge');
+  const v = b94Variant('Chip');
+  const r3 = await renameSelection([v], { apply: false, maxDepth: 8, strategy: 'layer-renamer' });
+  assert.equal(r3.nodes.find((x) => x.id === v.id).role, 'chip');
+});
+
+test('B.94 LR-D68 — 적용(apply:true): 이름 그대로 · dsRole 기록 · 지우기, legacy는 그대로', async () => {
+  installFigma();
+  const save = b94Inst('Save', b94Variant('Button'));
+  const hero = b94Inst('Hero', b94Comp('Hero Banner'), { dsRole: 'button' });
+  await b94Run([save, hero], { apply: true });
+  assert.equal(save.name, 'Save');
+  assert.equal(save._pd.get('dsRole'), 'button');
+  assert.equal(hero._pd.get('dsRole'), '');
+  const lg = b94Inst('Save', b94Variant('Button'));
+  const lh = b94Inst('Hero', b94Comp('Hero Banner'), { dsRole: 'button' });
+  await b94Run([lg, lh], { apply: true, strategy: 'legacy' });
+  assert.equal(lg._pd.get('dsRole') ?? '', '');
+  assert.equal(lh._pd.get('dsRole'), 'button');
+});
+
+test('B.94 code.ts RENAME_APPLY — clearRole 항목은 역할을 지우고 이름에서 되읽지 않는다', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  const inst = withPd({ type: 'INSTANCE', id: 'pi', name: 'Primary Button', visible: true, children: [], parent: { type: 'PAGE' } }, { dsRole: 'card' });
+  registerNodes(figma, [inst]);
+  await p.send({ type: 'RENAME_APPLY', items: [{ id: 'pi', before: 'Primary Button', after: 'Primary Button', clearRole: true }], reqId: 1 });
+  assert.equal(inst.name, 'Primary Button');
+  assert.equal(inst._pd.get('dsRole'), '', '`button`으로 되읽지 않음');
+  await p.send({ type: 'RENAME_APPLY', items: [{ id: 'pi', before: 'Primary Button', after: 'Primary Button', role: 'button' }], reqId: 2 });
+  assert.equal(inst._pd.get('dsRole'), 'button');
+});
+
+test('B.94 scanTextStyles — 역할을 기록한 인스턴스에서 label 탐색이 멈춘다(Button 안 Icon 인스턴스 글자는 UI 아님)', async () => {
+  installFigma();
+  const node = (type, id, role, children = []) => {
+    const n = { type, id, name: id, visible: true, children, getPluginData: (k) => (k === 'dsRole' && role ? role : '') };
+    for (const c of children) c.parent = n;
+    return n;
+  };
+  const tIcon = { ...tsText('inIcon', 16), getPluginData: () => '' };
+  const tBtn = { ...tsText('inBtnInst', 16), getPluginData: () => '' };
+  const page = { type: 'PAGE', id: 'page', getPluginData: () => '' };
+  const frame = node('FRAME', 'card', 'card', [node('FRAME', 'btn', 'button', [node('INSTANCE', 'ic', 'icon', [tIcon])]), node('INSTANCE', 'bi', 'button', [tBtn])]);
+  frame.parent = page;
+  const { samples } = await scanTextStyles([frame]);
+  const ui = Object.fromEntries(samples.map((s) => [s.id, s.uiRole]));
+  assert.deepEqual(ui, { inIcon: false, inBtnInst: true });
 });
 
 /* ---------- 표 줄 안 글자 버튼 칸 (IA v4 §4.4 LR-D69 · TC-D1–TC-D4 · B.95) ---------- */

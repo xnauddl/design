@@ -36,7 +36,7 @@ export { judgeUnused, collectAliasIds, scanUnusedVariables, deleteUnusedVariable
 export { bindSelection, collectLiveVarIds, collectLocalMains, createRole, bindSelectedItems, countUsage, findUsers, boundVariableIds, deletedBindings, unbindDeleted, countDeleted, mergeScopes, readVarInfos } from './bind';
 export { assignNames, bgKindOf, byFamilyOrder, colorRoleBases, colorRoleRef, colorSlotKey, colorUse, familyRe, nameKindOf, paddingProp, radiusName, strokeName, isOldPluginName, pickOwner } from './usageRoles';
 export type { BindResult } from './bind';
-export { renameSelection, writeRole, writeRoleFromName, stripRootPrefix, nameHintRole } from './rename';
+export { renameSelection, writeRole, writeRoleFromName, stripRootPrefix, nameHintRole, clearRole, mainNameRole } from './rename';
 export type { RenameOutcome } from './rename';
 export { generateDarkMode, ensureDarkMode, findModeByName, globalDarkMode, countDarkUnfilled, darkPrereq, darkList, readDarkFill, readDarkPick, hex8, darkChangedBeforeError, DARK_MODE_NAME, DARK_FILL_KEY, DARK_PICK_KEY } from './themeApply';
 export type { DarkMigrated, DarkFillEntry, DarkFillRecord, DarkPickEntry, DarkPickRecord } from './themeApply';
