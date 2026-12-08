@@ -5994,7 +5994,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 초안: §4.4 "가로 필드 · 글자 꺾쇠" · 폼 컨트롤 2번 Select · 판정 순서 두 곳 · LR-D26 가리킴 · §0 줄
 - [x] 명세 검토(코드 대조) 중대 0 — 1회차 중대 5 · 사소 7(번호 → IF-D4 번호 없음 · 감싸개 번호 · 폼 역할은 덮지 않음 · 꺾쇠 범위 → IF-D5 field 맥락만 · 상자에 선 · 알약 아님 · SearchBar · label 표본 · 지금 열 번호 각주 · ⓓ 자리 · 보임 · 표 칸 Field 받아들임 고침. 쌍 4–6은 실기에서 가로 오토레이아웃 확인). 2회차 중대 1 · 사소 3(꺾쇠 조건을 부모 판정 역할 `field`로 · 세로 Field 범위 문구 · 판정 순서에 ⓓ · ⓓ 3번 문장 · 맨 위 감싸개 고침). 3회차 중대 0 · 사소 2(세로 Field Select 모양 문구 · 선택 경계 기준 — 고침)
 - [x] 정밀 시안(실기 필터 줄 트리 전 · 후) — 사용자 확인 2026-12-08 + 오판 가드 IF-D6 ①–⑥ 반영(진한 채움 상자 아님 · 라벨 < 상자 · 표 칸 · ButtonGroup · 헤더 Nav 안 안 봄)
-- [ ] `src/lib/rename.ts` — `isInlineFieldLike`(다듬기 폼 컨트롤 다음) · 감싸개 안 상자 `input`(ⓓ) · `isSelectLike` 꺾쇠 글자
-- [ ] 단위 테스트 — 실기 필터 줄(Field 넷(번호 없음) · Label · Input · Select · 감싸개 그대로 · 조회 Button · 줄 그대로) · 옛 이름 `cmp-button`도 `Field` · 채운 묶음 · 자식 3개 · 라벨 오른쪽 · 세로 Field 그대로 · 꺾쇠 글자 ▾ ▼ ⌄ ∨ · `v` 아님 · Field 밖 `정렬 ▾` 버튼 그대로 · 세로 Field 안 `전체 ▾` 상자 → `Select` · 감싸개를 맨 위로 고르면 상자 그대로 · 채운 버튼 · 알약 상자 쌍 아님 · 선 있는 진한 CTA 상자 쌍 아님 · 옅은 회색 채움 상자는 Field · 라벨이 상자보다 넓으면 아님 · 25자 라벨 아님 · 표 줄 칸 · ButtonGroup · 헤더 Nav 안은 안 봄 · 곁에 Field 없는 감싸개 상자 그대로 · legacy 그대로 · 라벨 글자 label(scanTextStyles)
-- [ ] 4검사 · `dist/` · 재현(B.84 폼 · B.88–B.93 픽스처 바뀐 이름 확인 — 세로 폼의 꺾쇠 글자 상자 `Input` → `Select`)
+- [x] `src/lib/rename.ts` — `isInlineFieldLike`(다듬기 폼 컨트롤 다음) · 감싸개 안 상자 `input`(ⓓ) · `isSelectLike` 꺾쇠 글자(+ `isFieldBox` · `lightFill` · `isCaretGlyph` · 선택 경계 `SEL_ROOTS`). ButtonGroup 가드는 코드에만(그 자식은 모두 버튼이라 쌍이 놓이지 않음 — 테스트 없음)
+- [x] 단위 테스트(B.96 일곱) — 실기 필터 줄(Field 넷(번호 없음) · Label · Input · Select · 감싸개 그대로 · 조회 Button · 줄 그대로) · 옛 이름 `cmp-button`도 `Field` · 채운 묶음 · 자식 3개 · 라벨 오른쪽 · 세로 Field 그대로 · 꺾쇠 글자 ▾ ▼ ⌄ ∨ · `v` 아님 · Field 밖 `정렬 ▾` 버튼 그대로 · 세로 Field 안 `전체 ▾` 상자 → `Select` · 감싸개를 맨 위로 고르면 상자 그대로 · 채운 버튼 · 알약 상자 쌍 아님 · 선 있는 진한 CTA 상자 쌍 아님 · 옅은 회색 채움 상자는 Field · 라벨이 상자보다 넓으면 아님 · 25자 라벨 아님 · 표 줄 칸 · ButtonGroup · 헤더 Nav 안은 안 봄 · 곁에 Field 없는 감싸개 상자 그대로 · legacy 그대로 · 라벨 글자 label(scanTextStyles)
+- [x] 4검사 · `dist/` · 재현(전체 886 테스트 통과 — 기존 픽스처 이름 그대로. B.84 폼 · B.88–B.93 픽스처 바뀐 이름 확인 — 세로 폼의 꺾쇠 글자 상자 `Input` → `Select`)
 - [ ] 실기 확인(사용자, Figma)
