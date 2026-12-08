@@ -7778,6 +7778,8 @@
     badge: "Badge",
     profile: "Profile",
     status: "Status",
+    initials: "Initials",
+    // B.92 AV-D6 — 아바타 묶음 안 이니셜(이름 표에만 · naming.ts 어휘 아님)
     avatar: "Avatar"
   };
   function layerRenamerRoot(node) {
@@ -8113,7 +8115,7 @@
   }
   async function decideLayerRenamer(node, ancestorName, pos, parentRole) {
     var _a;
-    CELL_AVATAR.delete(node);
+    AVATAR_GROUP.delete(node);
     clearColTableInfo(node);
     if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") return { skip: true, keep: "component" };
     if (node.type === "TEXT") {
@@ -8149,9 +8151,17 @@
     if (STRUCT_FALLBACK_ROLES.has(role) && isFreeAside(node, pos, ctxScope)) role = "aside";
     const preRefine = role;
     role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole, pos);
-    if (parentRole === "profile" && isAvatarLike(node)) role = "avatar";
-    else if (parentRole === "profile" && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) role = "avatar";
-    else if (parentRole === "cell" && markCellAvatar(node)) role = "avatar";
+    const inAvatarGroup = !!pos.parentNode && AVATAR_GROUP.has(pos.parentNode);
+    if (parentRole === "profile" && isAvatarLike(node)) {
+      role = "avatar";
+      markProfileAvatar(node);
+    } else if (parentRole === "profile" && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) {
+      role = "avatar";
+      markProfileAvatar(node);
+    } else if (inAvatarGroup) {
+    } else if (parentRole === "cell") {
+      if (markCellAvatar(node)) role = "avatar";
+    } else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && AVATAR_FROM.has(role) && markOuterAvatar(node)) role = "avatar";
     const parentNode = pos.parentNode;
     const formPart = parentNode && STRUCT_FORM.has(parentNode) ? isFormLabel(node, parentRole, parentNode) ? "label" : formPartRole(node, parentRole, parentNode, pos.siblings) : null;
     const colInfo = colTableInfoOf(parentNode);
@@ -8188,10 +8198,11 @@
     } else if (parentNode && STRUCT_HEADER_NAV.has(parentNode) && parentRole === "nav") {
       if (SIDE_ITEM_FROM.has(role) && isSideMenuRow(node, 2, 80)) role = "item";
     } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === "nav" && SIDE_ITEM_FROM.has(role) && isSideMenuItem(node)) role = "item";
-    else if (parentNode && CELL_AVATAR.has(parentNode)) {
+    else if (parentNode && AVATAR_GROUP.has(parentNode)) {
       const part = avatarPartRole(node, parentNode);
       if (part) role = part;
     }
+    if (role !== "avatar") AVATAR_GROUP.delete(node);
     const lrList = preRefine === "container" && role === "list";
     const dataGroup = DATA_GROUP_NAME.get(node);
     let name = dataGroup != null ? dataGroup : lrList ? "List" : layerRenamerName(node, role, pos, parentRole, ancestorName);
@@ -8396,7 +8407,7 @@
       if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, (_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1);
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
-      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) || CELL_AVATAR.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
+      (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) || AVATAR_GROUP.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
         await recurse(node.children, contextForChildren, opts, col, depth + 1, layoutOf(node), node.id, (_f = (_e = decided.childParentRole) != null ? _e : decided.role) != null ? _f : null, childDims, ctxDepthForChildren, prefixForChildren, node, childBase);
@@ -10246,7 +10257,7 @@
     }
     return items >= 2;
   }
-  var CELL_AVATAR = /* @__PURE__ */ new WeakSet();
+  var AVATAR_GROUP = /* @__PURE__ */ new WeakSet();
   function isPhotoLeaf(n) {
     if (n.type === "RECTANGLE" || n.type === "ELLIPSE") return hasImageFill(n);
     return n.type === "FRAME" && !n.children.some(isVisible) && hasImageFill(n);
@@ -10281,31 +10292,84 @@
     const b = dims2(n);
     return !!a && !!b && a.w >= b.w * ratio && a.h >= b.h * ratio;
   }
+  function isInitials(k) {
+    var _a;
+    let t2 = k;
+    if (k.type === "FRAME" || k.type === "GROUP") {
+      if (hasImageFill(k)) return false;
+      const vs = k.children.filter(isVisible);
+      if (vs.length !== 1) return false;
+      t2 = vs[0];
+    }
+    if (t2.type !== "TEXT") return false;
+    const str = ((_a = t2.characters) != null ? _a : "").trim().normalize("NFC");
+    return new RegExp("^\\p{L}{1,2}$", "u").test(str);
+  }
+  function isDotShape(k) {
+    const shape = k.type === "RECTANGLE" || k.type === "ELLIPSE" || k.type === "FRAME" && !k.children.some(isVisible);
+    return shape && hasVisibleFill(k) && !hasImageFill(k);
+  }
+  function withinRatio(k, n, ratio) {
+    const a = dims2(k);
+    const b = dims2(n);
+    return !!a && !!b && a.w <= b.w * ratio && a.h <= b.h * ratio;
+  }
   function avatarParts(n) {
     if (n.type !== "FRAME" && n.type !== "GROUP" || hasImageFill(n)) return null;
     const kids = n.children.filter(isVisible);
-    if (kids.length < 1 || kids.length > 2) return null;
+    if (kids.length < 1 || kids.length > 4) return null;
     const isPic = (k) => (isPhotoLeaf(k) || isIllustration(k)) && coversAtLeast(k, n, 0.5);
     const isBack = (k) => (k.type === "RECTANGLE" || k.type === "ELLIPSE") && hasVisibleFill(k) && !hasImageFill(k) && coversAtLeast(k, n, 0.95);
-    if (kids.length === 1) return isPhotoLeaf(kids[0]) && coversAtLeast(kids[0], n, 0.5) ? { pic: kids[0], back: null } : null;
-    const [a, b] = kids;
-    if (isPic(a) && isBack(b)) return { pic: a, back: b };
-    if (isPic(b) && isBack(a)) return { pic: b, back: a };
-    return null;
+    const isDot = (k) => {
+      if (isDotShape(k)) return withinRatio(k, n, 0.4);
+      if (k.type !== "FRAME" && k.type !== "GROUP") return false;
+      return k.children.length > 0 && k.children.every((c) => isDotShape(c) && withinRatio(c, n, 0.4)) && withinRatio(k, n, 0.4);
+    };
+    const out = { pic: null, back: null, ini: null, dot: null, count: kids.length };
+    for (const k of kids) {
+      const slot = isPic(k) ? "pic" : isBack(k) ? "back" : isInitials(k) ? "ini" : isDot(k) ? "dot" : null;
+      if (!slot || out[slot]) return null;
+      out[slot] = k;
+    }
+    if (!out.pic && !out.ini) return null;
+    if (kids.length === 1 && !(out.pic && isPhotoLeaf(out.pic))) return null;
+    return out;
   }
   function markCellAvatar(n) {
     if (!isSquareSpot(n)) return false;
     if (avatarParts(n)) {
-      CELL_AVATAR.add(n);
+      AVATAR_GROUP.add(n);
       return true;
     }
     return isIllustration(n) || isPhotoLeaf(n);
+  }
+  function isRound(n) {
+    if (n.type === "ELLIPSE") return true;
+    if (n.type === "GROUP") return false;
+    const d = dims2(n);
+    return !!d && cornerRadiusOf(n) >= Math.min(d.w, d.h) / 2 - 1;
+  }
+  var AVATAR_FROM = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y", "row", "figure", "media", "image", "thumbnail", "icon", "avatar"]);
+  var AVATAR_SKIP_PARENT = /* @__PURE__ */ new Set(["header-row", "table-row", "table-column"]);
+  function markOuterAvatar(n) {
+    if (!isSquareSpot(n)) return false;
+    const p = avatarParts(n);
+    if (p && (p.count > 1 || !!p.pic && (isRound(p.pic) || isRound(n)))) {
+      AVATAR_GROUP.add(n);
+      return true;
+    }
+    return isPhotoLeaf(n) && isRound(n);
+  }
+  function markProfileAvatar(n) {
+    if (isSquareSpot(n) && avatarParts(n)) AVATAR_GROUP.add(n);
   }
   function avatarPartRole(node, parent) {
     const parts = avatarParts(parent);
     if (!parts) return null;
     if (node === parts.pic) return "image";
-    return node === parts.back ? "background" : null;
+    if (node === parts.back) return "background";
+    if (node === parts.ini) return "initials";
+    return node === parts.dot ? "status" : null;
   }
   function isAvatarSpot(n) {
     if (isAvatarLike(n) || isPhotoSpot(n)) return true;
