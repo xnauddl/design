@@ -10698,6 +10698,7 @@
   var DATA_SELF_EXCLUDE = /* @__PURE__ */ new Set(["header", "footer", "main", "aside", "nav", "modal", "overlay", "button", "chip", "toast"]);
   var CELL_FROM = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y", "row", "item", "list", "card", "section", "text-group", "figure", "media", "image"]);
   var isFG = (n) => n.type === "FRAME" || n.type === "GROUP";
+  var isTextButtonCell = (n, role) => (role === "button" || role === "chip") && isTextButtonLike(n) && !isButtonLike(n);
   var numOr0 = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
   function dataCoverable(role, dot = false) {
     if (FORM_ROLES.has(role) || DATA_ROLES.has(role) || role === "divider") return false;
@@ -11202,7 +11203,7 @@
     if (parentRole === "header-row" || parentRole === "table-row") {
       const bg = cellBackgroundOf(parent);
       if (bg && bg.id === node.id) return coverDataPart(node, "background");
-      return isFG(node) && CELL_FROM.has(role) ? coverDataPart(node, "cell") : null;
+      return isFG(node) && (CELL_FROM.has(role) || isTextButtonCell(node, role)) ? coverDataPart(node, "cell") : null;
     }
     if (parentRole === "accordion") return accItem(node) && dataCoverable(role) ? coverDataPart(node, "item") : null;
     if (parentRole === "item") {

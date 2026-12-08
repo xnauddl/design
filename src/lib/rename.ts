@@ -3755,10 +3755,13 @@ const CAROUSEL_INFO = new WeakMap<SceneNode, { slides: string | null; dots: stri
 const DATA_GROUP_NAME = new WeakMap<SceneNode, string>();
 /** 셋 자신의 판정 역할 제외 목록(폼 · 탐색 역할은 다듬기 앞에서 이미 끝남). */
 const DATA_SELF_EXCLUDE: ReadonlySet<string> = new Set(['header', 'footer', 'main', 'aside', 'nav', 'modal', 'overlay', 'button', 'chip', 'toast']);
-/** 칸이 덮는 판정 역할(좁게 — 체크박스 · 배지 · 버튼 칸은 그대로). */
+/** 칸이 덮는 판정 역할(좁게 — 체크박스 · 배지 · 버튼 칸은 그대로. 행 표 줄 안 글자 버튼 칸은 `isTextButtonCell` — LR-D69). */
 const CELL_FROM: ReadonlySet<string> = new Set(['container', 'wrapper', 'stack-x', 'stack-y', 'row', 'item', 'list', 'card', 'section', 'text-group', 'figure', 'media', 'image']);
 
 const isFG = (n: SceneNode): boolean => n.type === 'FRAME' || n.type === 'GROUP';
+/** 표 줄 안 글자 버튼 칸(LR-D69 · TC-D1–TC-D4) — 글자 버튼(A2)으로만 `button`(또는 다듬기의 작은 글자 칩 `chip`)이 된 칸. 진짜 버튼 모양(`isButtonLike`)은 그대로. 이름 힌트는 보지 않는다. */
+const isTextButtonCell = (n: SceneNode, role: string): boolean =>
+  (role === 'button' || role === 'chip') && isTextButtonLike(n) && !isButtonLike(n);
 const numOr0 = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 /** 줄 · 머리 줄 · 항목 · Trigger · Panel · Slide · Dot이 덮는가 — 폼 · 탐색(segmented-control 말고) · icon(점은 덮음) · divider · 데이터 역할이 아니면. */
@@ -4310,7 +4313,7 @@ function dataPartRole(node: SceneNode, role: string, parent: SceneNode, parentRo
   if (parentRole === 'header-row' || parentRole === 'table-row') {
     const bg = cellBackgroundOf(parent);
     if (bg && bg.id === node.id) return coverDataPart(node, 'background');
-    return isFG(node) && CELL_FROM.has(role) ? coverDataPart(node, 'cell') : null;
+    return isFG(node) && (CELL_FROM.has(role) || isTextButtonCell(node, role)) ? coverDataPart(node, 'cell') : null;
   }
   if (parentRole === 'accordion') return accItem(node) && dataCoverable(role) ? coverDataPart(node, 'item') : null;
   if (parentRole === 'item') {
