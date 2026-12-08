@@ -777,14 +777,29 @@ async function decideLayerRenamer(
   };
 }
 
-/** 패널 위가 앞인 비교 사슬 — 페이지에서 노드까지 각 단계의 자식 배열 번호. 부모 없음이면 null(맨 뒤). */
+/** 패널 열쇠를 못 찾은 줄(맨 뒤) — 유한한 값(-Infinity끼리 빼면 NaN). ia-v4 §4.4 B.97 구현 메모. */
+const PANEL_MISS = -Number.MAX_SAFE_INTEGER;
+
+/** 부모가 오토레이아웃(가로 · 세로 · 격자)인가 — `layoutOf`는 GRID를 null로 돌려주므로 `layoutMode` 값으로만 본다(B.97 PO-D1 · PO-D2). */
+function isAutoLayoutParent(p: BaseNode | null | undefined): boolean {
+  const m = p && 'layoutMode' in p ? (p as { layoutMode?: string }).layoutMode : undefined;
+  return m === 'HORIZONTAL' || m === 'VERTICAL' || m === 'GRID';
+}
+
+/** 패널 정렬 열쇠 — 큰 값이 패널 위. 오토레이아웃 부모는 배열 순서(-i), 그 밖은 배열 역순(i). 못 찾음(-1)은 맨 뒤. */
+function panelKey(i: number, parent: BaseNode | null | undefined): number {
+  if (i < 0) return PANEL_MISS;
+  return isAutoLayoutParent(parent) ? -i : i;
+}
+
+/** 패널 위가 앞인 비교 사슬 — 페이지에서 노드까지 각 단계의 패널 열쇠(그 단계 부모 모양별). 부모 없음이면 null(맨 뒤). */
 function panelChain(n: SceneNode): number[] | null {
   if (!n.parent) return null;
   const chain: number[] = [];
   let cur: BaseNode = n;
   while (cur.parent && 'children' in cur.parent && Array.isArray((cur.parent as { children?: unknown }).children)) {
     const id = cur.id;
-    chain.unshift((cur.parent as ChildrenMixin).children.findIndex((k) => k.id === id));
+    chain.unshift(panelKey((cur.parent as ChildrenMixin).children.findIndex((k) => k.id === id), cur.parent));
     cur = cur.parent;
   }
   return chain;
@@ -792,7 +807,7 @@ function panelChain(n: SceneNode): number[] | null {
 
 /**
  * 미리보기 트리 줄 순서(ia-v4 §4.4 LR-D53) — 판정 · 번호는 시각 순서 그대로 두고, 내보내는 줄만 레이어 패널 순서
- * (같은 부모의 형제는 자식 배열 역순 · 맨 위 여럿은 패널 위가 앞)로 다시 쌓는다. 깊이 우선 모양(부모 줄이 자식 줄 앞)은 지킨다.
+ * (같은 부모의 형제는 오토레이아웃 부모면 자식 배열 순서, 그 밖은 역순 — B.97 PO-D1 · 맨 위 여럿은 패널 위가 앞)로 다시 쌓는다. 깊이 우선 모양(부모 줄이 자식 줄 앞)은 지킨다.
  */
 function panelOrder(col: Collect, selection: readonly SceneNode[]): void {
   type Entry = { n: RenameNode; kids: Entry[] };
@@ -806,7 +821,7 @@ function panelOrder(col: Collect, selection: readonly SceneNode[]): void {
     stack.push(e);
   }
   const idx = col.layerIdx ?? new Map<string, number>();
-  const byLayer = (a: Entry, b: Entry): number => (idx.get(b.n.id) ?? -1) - (idx.get(a.n.id) ?? -1);
+  const byLayer = (a: Entry, b: Entry): number => (idx.get(b.n.id) ?? PANEL_MISS) - (idx.get(a.n.id) ?? PANEL_MISS);
   const sortKids = (e: Entry): void => {
     e.kids.sort(byLayer); // Array.prototype.sort는 안정 정렬
     e.kids.forEach(sortKids);
@@ -817,7 +832,7 @@ function panelOrder(col: Collect, selection: readonly SceneNode[]): void {
   roots.sort((a, b) => {
     const ca = chains.get(a) ?? null, cb = chains.get(b) ?? null;
     if (!ca || !cb) return ca ? -1 : cb ? 1 : 0; // 부모 없음은 맨 뒤(받은 순서)
-    for (let i = 0; i < Math.min(ca.length, cb.length); i++) if (ca[i] !== cb[i]) return cb[i] - ca[i]; // 배열 역순 = 패널 위가 앞
+    for (let i = 0; i < Math.min(ca.length, cb.length); i++) if (ca[i] !== cb[i]) return cb[i] - ca[i]; // 열쇠가 큰 쪽 = 패널 위가 앞
     return ca.length - cb.length; // 조상이 앞
   });
   const out: RenameNode[] = [];
@@ -881,7 +896,7 @@ async function recurse(
   judgeBase = 0,
 ): Promise<void> {
   const orderedNodes = opts.strategy === 'layer-renamer' ? sortLayerChildren(nodes, parentNode) : nodes;
-  // LR-D53 — 실제 자식 배열 번호(패널 순서용). 객체 동일성이 아니라 id로 찾는다(Figma 노드 객체는 읽을 때마다 같다는 보장이 없음).
+  // LR-D53 · B.97 — 실제 자식 배열 번호(패널 순서용 — 열쇠는 부모 모양별, `panelKey`). 객체 동일성이 아니라 id로 찾는다(Figma 노드 객체는 읽을 때마다 같다는 보장이 없음).
   const layerIndex = col.layerIdx && depth > 0 ? new Map(nodes.map((k, i) => [k.id, i])) : null;
   const total = orderedNodes.length;
   // 랜드마크 슬롯 — 실제로 리네임 대상이 되는 "보이는 컨테이너"만 센다.
@@ -962,7 +977,7 @@ async function recurse(
     }
 
     // 영향 여부와 무관하게 트리에 담는다(전체 서브트리 + 영향 노드 강조).
-    if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, layerIndex?.get(node.id) ?? -1);
+    if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, panelKey(layerIndex?.get(node.id) ?? -1, parentNode));
     col.nodes.push({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role, ...(nameKey ? { nameKey } : {}), ...(decided.kept ? { kept: true } : {}) });
 
     // 제외 대상은 서브트리째 건너뛴다 — decide()가 노드 자신만 스킵하면 내부는 그대로 리네임돼

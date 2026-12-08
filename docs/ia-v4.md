@@ -58,6 +58,7 @@
 | 이름 짓기 — 큰 아바타 · 이름 힌트 · 그림 판 · 중첩 금지 · 열 맥락 LR-D63 ⓓ′ · ⓔ · LR-D65 보강 · LR-D66 · LR-D67(결정 2026-12-08 — 명세 §4.4 "큰 아바타 · 이름 힌트 · 그림 판" · 체크 B.93) | 2026-12-08 사용자 결정 AV-D13–AV-D17(정밀 시안 뒤 가드 6 · 물음 2 답). 계기: B.92 병합 뒤 실기(`Projects` 프로필 머리 `Main Card`의 160 사진 `Avatar` › `Avatar` › [`Avatar` 사진 프레임 · `Active`]가 `Group 1` › `Group` › [`Media` · `Group`]). Layer Renamer만. 65–240은 사진 + (상태 점 · 이니셜 · 이름 힌트)일 때만 `Avatar`(힌트는 보조 — 사진 하나면 둥글 때만). 사진 프레임도 그림 자리. 같은 크기 감싸개 › 아바타는 바깥 `Avatar` 하나(중첩 금지 · 안쪽은 구조 이름). 표 밖 그림 판(여러 색 벡터 + 판)은 `Icon`(AV-D12 고침 — 칸 안은 B.91 그대로 `Avatar`) · 열 중심 표의 열만 골라도 부모 표 맥락을 이어받아 칸 판정(AV-D17 · LR-D67) · `AvatarGroup`은 사진 · 이니셜 줄만. |
 | 이름 짓기 — 표 줄 안 글자 버튼 칸 LR-D69(결정 2026-12-08 — 명세 §4.4 "표 줄 안 글자 버튼 칸" · 체크 B.95) | 2026-12-08 사용자 결정 TC-D1–TC-D4. Layer Renamer만. 행 표의 표 줄(`Row N`) · 머리 줄(`HeaderRow`) 직속 칸이 글자 버튼(A2 `isTextButtonLike`)으로만 `button`(또는 작은 글자 칩 `chip`)이 됐으면 `Cell N`으로 덮는다. 채움 · 선 · 둥근 모서리 진짜 버튼(`isButtonLike`)은 `Button` 그대로. 열 중심 표(LR-D61)는 범위 밖. 화면 변화는 트리 이름과, 정리를 적용한 뒤 텍스트 스타일 label 표본에서 표 칸 글자가 빠지는 것 |
 | 이름 짓기 — 가로 필드 · 글자 꺾쇠 Select LR-D70 · LR-D71(결정 2026-12-08 — 명세 §4.4 "가로 필드 · 글자 꺾쇠" · 체크 B.96) | 2026-12-08 사용자 결정 IF-D1–IF-D6. Layer Renamer만. 한 줄에 [짧은 라벨 글자 + 입력 상자]만 있는 가로 오토레이아웃 묶음은 `Field`, 그 안 상자는 `Input`(꺾쇠가 있으면 `Select`), 라벨은 `Label`(`Field`에 번호 없음). Field 안 상자 오른쪽 끝의 꺾쇠 **글자**(▾ ▼ ⌄ ∨)도 Select 펼침 표시로 센다(Field 밖은 그대로). 라벨 없는 감싸개 안 상자는 곁에 가로 `Field`가 있으면 `Input`(감싸개는 그대로). 화면 변화는 트리 이름(`Row N` · `Chip` · `Button` → `Field` · `Input` · `Select` · `Label`)과, 정리를 적용한 뒤 텍스트 스타일 label 표본에 라벨 · 상자 글자가 드는 것 |
+| 이름 짓기 — 미리보기 줄 순서: 오토레이아웃은 배열 순서 LR-D53 고침(결정 2026-12-08 — 명세 §4.4 "레이어 패널 순서 · 헤더 가로 메뉴" → "오토레이아웃 패널 순서" · 체크 B.97) | 2026-12-08 사용자 결정 PO-D1 · PO-D2. Layer Renamer만. 이름 정리 미리보기 트리에서 부모가 오토레이아웃(가로 · 세로 · 격자)인 형제 줄은 **자식 배열 순서 그대로**(실제 Figma 패널 — Hero · Screen · `blk-process`에서 확인), 자유 배치 프레임 · 그룹 · 섹션 · 페이지는 지금처럼 배열 역순. 번호 · 판정 · 이름은 그대로이고, 트리에서 줄 자리만 바뀐다 |
 
 ## 1. 왜 바꾸나
 
@@ -1695,7 +1696,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
 
 - **LR-D1 이름 모양** — PascalCase 낱말. 역할 → 이름: `header` Header · `footer` Footer · `main` Content · `aside` Sidebar · `nav` Nav · `section` Section · `article` Article · `figure` Figure · `row` Row · `toast` Toast(역할 어휘 밖이지만 이름 표에는 있음) · `text-group`/`title` Title · `button` Button · `button-group` ButtonGroup(LR-D13) · `tabs` Tabs · `tab` Tab(번호 갈래 — LR-D12) · `indicator` Indicator · `chip` Chip · `field` Field · `input` Input · `icon` Icon · `image` Image · `divider` Divider · `background` Background · `border` Border · `swatch` Swatch · `progress` Progress 등(`layerRenamerName`의 표) · 폼 컨트롤 `checkbox` Checkbox · `radio` Radio · `toggle` Toggle · `search-bar` SearchBar · `select` Select · `textarea` Textarea · `slider` Slider · `label` Label과 안쪽 부품 Box · Track · Thumb · Range(LR-D22 — 아래 "폼 컨트롤") · 탐색 역할 `pagination` Pagination · `links` Links · `icon-group` IconGroup · `menu` Menu와 탐색 부품 Ellipsis · Prev · Next(LR-D30 — 아래 "탐색 역할") · 탐색 역할 `segmented-control` SegmentedControl · `stepper` Stepper와 탐색 부품 Segment · Step(번호 갈래) · Connector, `logo` Logo(LR-D38 — 아래 "탐색 역할 2") · 데이터 표시 역할 `table` Table · `accordion` Accordion · `carousel` Carousel과 부품 HeaderRow · Row(번호 갈래) · Cell(번호 갈래) · Trigger · Panel · Slide(번호 갈래) · Dot(번호 갈래), 묶음 이름 Slides · Dots(LR-D59 — 아래 "데이터 표시 역할") · 열 중심 표 부품 `table-column` Column(번호 갈래) · `header-cell` HeaderCell(LR-D61 — 아래 "열 중심 표"). `hero`는 깊이 1이면 HomeIndex 아래 Hero · 그 밖 SubHero(깊이 1이 아니면 SubHero). `list` → CardList(스크롤 맥락이면 Scroll-CardList). 표에 없는 역할과 구조 폴백 넷(`container` · `wrapper` · `stack-x` · `stack-y`)은 아래 "구조 이름(LR-D5)" — 이름을 바꾸되 맥락은 자식에게 그대로 넘긴다(passthrough).
 - **번호 붙는 이름(LR-D3 — 갈래 · 붙는 조건은 아래 LR-D6이 바꿈)** — 갈래는 다섯: `Card N`(card 역할과 목록 안 article이 한 갈래) · `Item N` · `GalleryItem N`(CardGallery 안) · `ArticleCard N`(Article 안) · `ContentBlock N`. **N은 같은 부모 노드 아래에서 같은 갈래끼리, 덮어쓰기(아래 "그 밖")까지 끝난 최종 이름 기준으로 1부터 센다.** 글자 · 인스턴스 · 숨긴 레이어(B.89 LR-D60) · 다른 이름이 된 형제는 세지 않는다 — 카드 3개 사이에 구분선 2개가 있어도 `Card 1` · `Card 2` · `Card 3`. 부모가 다르면(Row · Stack · Group 안 포함) 다시 1부터. 세는 순서는 아래 "시각 순서".
-- **시각 순서(LR-D3)** — 오토레이아웃 프레임(`layoutMode`가 `HORIZONTAL` · `VERTICAL`)의 자식은 **레이어 순서 그대로**(그 순서가 곧 화면 순서 — 세로 가운데 정렬로 키가 다른 자식의 y가 달라도 섞이지 않는다. 절대 배치 자식도 순서 그대로). 그 밖(자유 배치 프레임 · 그룹 · 섹션 · 선택 목록)은 `x` · `y` · `width` · `height`로 줄을 묶는다 — 위 모서리(`y`) 순(같으면 `x` 순)으로 놓고, 지금 줄의 세로 범위(줄에 든 레이어 모두의 `y`~`y + height` 합집합)와 겹치면 같은 줄, 아니면 새 줄(맞닿기만 하면 겹침 아님). 줄 안은 `x` 순. 선택 목록은 부모가 달라도 각자의 `x` · `y`를 그대로 쓴다(받아들임). 이 순서가 번호 · SubCommon "4번째 안" · EditorialFeed "둘째 자식"에 쓰인다. 미리보기 트리의 줄 순서는 이 순서가 아니라 레이어 패널 순서다(→ B.87 LR-D53 — 2026-12-07 LO-D1 · LO-D2). 플러그인은 레이어를 옮기지 않는다.
+- **시각 순서(LR-D3)** — 오토레이아웃 프레임(`layoutMode`가 `HORIZONTAL` · `VERTICAL`)의 자식은 **레이어 순서 그대로**(그 순서가 곧 화면 순서 — 세로 가운데 정렬로 키가 다른 자식의 y가 달라도 섞이지 않는다. 절대 배치 자식도 순서 그대로). 그 밖(자유 배치 프레임 · 그룹 · 섹션 · 선택 목록)은 `x` · `y` · `width` · `height`로 줄을 묶는다 — 위 모서리(`y`) 순(같으면 `x` 순)으로 놓고, 지금 줄의 세로 범위(줄에 든 레이어 모두의 `y`~`y + height` 합집합)와 겹치면 같은 줄, 아니면 새 줄(맞닿기만 하면 겹침 아님). 줄 안은 `x` 순. 선택 목록은 부모가 달라도 각자의 `x` · `y`를 그대로 쓴다(받아들임). 이 순서가 번호 · SubCommon "4번째 안" · EditorialFeed "둘째 자식"에 쓰인다. 미리보기 트리의 줄 순서는 이 순서가 아니라 **레이어 패널 순서**다 — 오토레이아웃(가로 · 세로) 부모 아래는 자식 배열 순서(결과적으로 이 시각 순서와 같음), 자유 배치 프레임 · 그룹 · 섹션 아래는 배열 역순(패널과 같음 — 표시 ≠ 번호, 이 시각 순서는 번호 · 판정에만 씀). 격자는 배열 순서(실기 확인 — B.97), 오토레이아웃 안 절대 배치도 배열 순서(추정 · 받아들임)(→ B.87 LR-D53 — 2026-12-07 LO-D1 · LO-D2; B.97 PO-D1 · PO-D2). 플러그인은 레이어를 옮기지 않는다.
 - **맨 위 선택(LR-D4)** — 이름을 늘 짓는다(예전 "맨 위 보존" 없음, 트리에 `keep: 'root'` 없음). 컨테이너(프레임 · 그룹 · 섹션)가 아닌 맨 위는 자식과 같은 판정. **Figma 섹션(`SECTION`)은 LR-D14 ⓐ가 먼저 — 이름을 지킨다.** 프레임 · 그룹이고 Figma 페이지 **또는 Figma 섹션** 바로 아래 · 폭 320 이상(**캔버스 화면** — LR-D14)이면 페이지 이름: `Documentation` · `CategoryIndex` · `EditorialFeed` · `DashboardTable` · `Detail` · `HomeIndex` · `SubPage`(이름 · 자식 낱말로 고름, 판정 역할 없음). 그 밖은 폼 컨트롤 1–7(LR-D27 "맨 위")을 먼저 본 뒤 차례로 ① 이름 낱말 `gallery` → CardGallery · `cardgrid`/`card-grid` → CardGrid(역할 `list`) · `scroll`/`track` → ScrollSection(`section`) ①′ 탐색 역할 Pagination · Stepper · IconGroup · Links · Menu(LR-D36 · LR-D43 "맨 위") · Table · Accordion · Carousel(B.88 LR-D59 "맨 위") · 열 중심 표(B.90 LR-D61) · Toast(LR-D10) · 탭 묶음(LR-D11, 맥락 없음 — SegmentedControl 갈래 LR-D39 포함) · 버튼 묶음(LR-D13)이면 그 역할 · 이름(`Stepper` · `Toast` · `Tabs` · `SegmentedControl` · `ButtonGroup` — ②보다 먼저: 탭 줄은 ②에서 `nav` · `card` · `list`가 될 수 있다), 그 뒤 LR 아이콘 프레임 `Icon`(LR-D18) · `Badge`(LR-D16) · 고신뢰 `button`의 `Chip`(LR-D17 — 아래 역할 다듬기 "맨 위") ② **구조로 확실한 역할**(`highConfidenceRole` — legacy와 같은 판정)이 `list`가 아니면 그 역할과 LR-D1의 이름(card는 번호 없이 `Card`) ③ 이름 낱말 `article` · `editorial` · `media` · `profile` 또는 반복 목록 → Article(`article`) ④ 나머지 Section(`section`). 카드 하나를 골라 정리해도 역할이 `card`로 남는다(고친 버그: 늘 `section`).
 - **LR-D2 사람 이름도 바꾼다** — 기본명 · 플러그인 이름 · 사람이 지은 이름(한글 · 이모지 포함)을 가리지 않고 판정 이름으로 바꾼다. 바꾸지 않는 것: 컴포넌트 · 컴포넌트 세트 · 인스턴스 · 잠긴 레이어(서브트리째) · 숨긴 레이어(서브트리째 — B.89 LR-D60) · Figma 섹션(이름만 — 안은 정리, LR-D14 ⓐ) · 글자(예외: 탭 글자 LR-D12 ⓒ · Segment 글자 LR-D39(글자만 탭인 SegmentedControl의 직속 글자 → `Segment N`) · 라벨 글자 `Label` LR-D25) · 아이콘 프레임의 안쪽(프레임 자신은 `Icon` — Layer Renamer는 LR-D18의 "LR 아이콘 프레임". 구조 폼 컨트롤 · Box · Track이 된 노드와 구조 IconGroup은 안을 정리 — LR-D24 · LR-D35) · 깊이 한도 아래. **깊이:** 맨 위 = 0, 설정 "이름 정리 깊이"(기본 8) N까지 이름을 짓고 그 아래로는 내려가지 않는다(legacy는 한도 없음).
 - **그 밖(덮어쓰기 — 뒤가 앞을 덮는다)** — 역할 이름 · 번호 갈래를 정한 뒤 차례로:
@@ -2001,7 +2002,7 @@ B.85(위 "탐색 역할")가 범위 밖으로 남긴 셋을 Layer Renamer에서 
 **레이어 패널 순서 · 헤더 가로 메뉴 (2026-12-07 사용자 결정 LO-D1 · LO-D2 · NV-D7 · LR-D53–LR-D55, 체크 B.87)**
 
 B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Renamer에서 다룬다. legacy 판정은 그대로다. 사용자 결정은 셋이다.
-- **LO-D1 미리보기 줄 순서(1A):** 이름 정리 미리보기 트리에서 형제 줄의 순서를 Figma 레이어 패널과 같게 한다(패널 위 = 트리 앞). 오토레이아웃 · 자유 배치 모두 같다.
+- **LO-D1 미리보기 줄 순서(1A):** 이름 정리 미리보기 트리에서 형제 줄의 순서를 Figma 레이어 패널과 같게 한다(패널 위 = 트리 앞). 오토레이아웃 · 자유 배치 모두 같다. (→ 2026-12-08 PO-D1: "패널과 같게"는 그대로이고, 오토레이아웃 부모의 패널 순서는 배열 역순이 아니라 **배열 순서**였다 — 아래 "오토레이아웃 패널 순서".)
 - **LO-D2 번호 · 자리 판정은 시각 순서 그대로(2026-12-07 질문 답 "줄 순서만 패널"):** 1A의 "시각 y · x 정렬 폐기"는 **트리 줄 순서에만** 적용한다. 번호 N(LR-D3 "세는 순서")과 자리를 보는 판정은 지금 시각 순서(LR-D3 "시각 순서" · `sortLayerChildren`)로 둔다.
   - 까닭: 실제 파일을 읽어 보니 레이어 순서로 번호를 매기면 데모 둘 가운데 하나가 반드시 거꾸로 나온다.
   - Demo 15 `Sidebar › Menu`: 자식 배열이 `Item 6`→`Item 1`이고, 패널 맨 위가 `Item 1`(화면 맨 위)이다.
@@ -2009,14 +2010,14 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
   - 패널 위부터 세면 Demo 13에서 `Apps`가 `Item 1`이 된다. 배열 순서로 세면 Demo 15의 `Item 6`(Docs)이 `Item 1`이 된다. 시각 순서는 둘 다 맞다.
 - **NV-D7 헤더 가로 메뉴(2A):** 헤더 안 가로 메뉴 줄(Demo 13 `Menu` — 지금 `List › Item 1–3`)을 `Nav › Item N`으로 짓는다. 안쪽 이름은 사이드바 Nav(LR-D41 ②)와 같다. 판정 원칙은 NV-D6 그대로다(구조 판정은 신호 2개 이상 · 모자라면 지금 이름 · ML 없음).
 
-- **패널 순서(사실 — 2026-12-07 실제 파일로 확인):** Figma 자식 배열(`children`)은 뒤 → 앞(0번이 맨 뒤)이다. 레이어 패널은 **마지막 자식을 맨 위**에 보인다.
+- **패널 순서(사실 — 2026-12-07 실제 파일로 확인):** Figma 자식 배열(`children`)은 겹침으로 뒤 → 앞(0번이 맨 뒤)이다 — 오토레이아웃도 겹침은 같다. 자유 배치 프레임 · 그룹 등에서는 레이어 패널이 **마지막 자식을 맨 위**에 보인다(오토레이아웃의 패널은 배열 순서 — 아래 B.97 "오토레이아웃 패널 순서").
   - 근거 1: Demo 13 `Header`의 0번 자식이 배경 사각형(맨 뒤 — 패널 맨 아래)이다.
   - 근거 2: Demo 15 `Sidebar`의 배열은 `Footer · Menu · User · Logo`이고, 사용자가 실기 3차에 적은 패널 순서는 `Logo · User · Menu`다.
-  - 오토레이아웃도 같다. 가로 오토레이아웃 [A, B, C](A가 왼쪽)는 패널에 C · B · A로 보인다(Figma 기본 "마지막이 위" 쌓기). "첫째가 위" 쌓기(`itemReverseZIndex`)에서 패널 순서가 달라지는지는 확인하지 못했다 — 추정으로 같은 규칙(배열 역순)을 쓰고, 구현 때 실기로 확인한다.
+  - ~~오토레이아웃도 같다(배열 역순).~~ **틀림(2026-12-08 실제 파일로 확인 — B.97)**: 오토레이아웃 프레임의 패널은 **배열 순서 그대로**(0번이 맨 위)다. Demo 13 · 15의 근거는 모두 GROUP · 자유 배치 자식이었고, 오토레이아웃은 확인 없이 같은 규칙을 적었었다. → 아래 "오토레이아웃 패널 순서".
 
 - **LR-D53 미리보기 트리 줄 순서(LO-D1 · LO-D2):**
-  - **같은 부모의 형제 줄은 자식 배열의 역순이다(패널 순서).** 부모 줄 바로 아래에 그 자식들이 오는 깊이 우선 모양은 지금 그대로다. 트리에 오르는 줄의 범위(숨김 · 깊이 한도 · 지킨 머리 줄 등)도 지금 그대로이고, 순서만 바뀐다.
-  - **맨 위 선택이 여럿일 때:** 같은 부모면 배열 역순이다. 부모가 다르면 패널에서 위에 보이는 것이 앞이다 — 두 노드의 조상 사슬을 맞대어 처음 갈리는 형제끼리 배열 역순으로 비교한다. 페이지 바로 아래 프레임도 페이지 자식 배열의 역순이라 패널 순서와 같다. 한 선택이 다른 선택의 자손이면 조상이 앞이다(패널에서 조상 줄이 위). 조상 사슬을 읽지 못하는 노드(부모 없음)는 받은 선택 순서대로 맨 뒤에 둔다.
+  - **같은 부모의 형제 줄은 패널 순서다 — 부모가 오토레이아웃이면 자식 배열 순서, 그 밖이면 자식 배열의 역순(2026-12-08 PO-D1 고침 — 아래 "오토레이아웃 패널 순서").** 부모 줄 바로 아래에 그 자식들이 오는 깊이 우선 모양은 지금 그대로다. 트리에 오르는 줄의 범위(숨김 · 깊이 한도 · 지킨 머리 줄 등)도 지금 그대로이고, 순서만 바뀐다.
+  - **맨 위 선택이 여럿일 때:** 같은 부모면 그 부모의 패널 순서(오토레이아웃이면 배열 순서, 그 밖이면 배열 역순)다. 부모가 다르면 패널에서 위에 보이는 것이 앞이다 — 두 노드의 조상 사슬을 맞대어 처음 갈리는 형제끼리 **그 형제들의 부모** 기준 패널 순서로 비교한다. 페이지 바로 아래 프레임은 페이지 자식 배열의 역순이라 패널 순서와 같다(페이지는 오토레이아웃이 아님). 한 선택이 다른 선택의 자손이면 조상이 앞이다(패널에서 조상 줄이 위). 조상 사슬을 읽지 못하는 노드(부모 없음)는 받은 선택 순서대로 맨 뒤에 둔다.
   - **바뀌지 않는 것(LO-D2):**
     - 번호 N(LR-D3 — 시각 순서로 셈).
     - 자리 판정 — SubCommon "4번째 안" · EditorialFeed "둘째 자식" · Stepper "k번째 표지는 k" · 잇개 · 구분의 맨 앞 · 맨 뒤 · Pagination 앞 화살(`Prev`) · 뒤 화살(`Next`) · 반복 항목(LR-D19) 등 `sortLayerChildren`을 쓰는 곳 모두.
@@ -2024,11 +2025,37 @@ B.86 실기 뒤 다음 PR로 넘긴 둘(부록 B.86 마지막 줄)을 Layer Rena
     - 그래서 이 결정만으로는 판정 역할 · 이름이 하나도 바뀌지 않는다(트리에서 줄 자리만 바뀐다).
   - **범위:** Layer Renamer 경로(`strategy: 'layer-renamer'` — 이름 정리 화면)만이다. legacy 경로(테스트에서만 씀)와 연결 · 만들기 트리(`bindSelection` — 자식 배열 순서)는 그대로다(아래 한계).
   - **적용 목록:** 결과 메시지의 변경 목록(`changes`)도 트리와 같은 순서로 낸다(지금 읽는 쪽은 개수만 봄 — 토스트 · 마법사). 적용 결과는 순서와 상관없고, Undo 한 묶음(UX2)도 그대로다.
-  - **구현 메모:** `recurse`는 지금처럼 시각 순서로 판정하고 번호를 매긴다. 트리 줄(`col.nodes`)과 `changes`만 내보내기 전에 패널 순서로 다시 쌓는다(부모별로 형제를 실제 자식 배열의 역순으로 놓음 — UI `buildRenameTree`는 받은 순서를 그대로 쓰고 부모 줄이 자식 줄보다 앞서야 하므로 깊이 우선 모양을 지킨다). `sortLayerChildren`은 판정용으로 남긴다 — 1A의 "폐기"는 하지 않는다(LO-D2). 자식 배열 번호는 객체 동일성(`indexOf`)이 아니라 **id로** 찾는다(실기 1차 — 2026-12-07: 실제 Figma에서 Demo 13 트리가 시각 순서 `Sidebar · Header · Widgets` 그대로였다. 노드 객체를 읽을 때마다 새 래퍼가 나오면 번호를 못 찾아 정렬이 그대로 남는다 — 맨 위 `panelChain`도 같음).
+  - **구현 메모:** `recurse`는 지금처럼 시각 순서로 판정하고 번호를 매긴다. 트리 줄(`col.nodes`)과 `changes`만 내보내기 전에 패널 순서로 다시 쌓는다(부모별로 형제를 실제 자식 배열의 패널 순서로 놓음 — 오토레이아웃 부모는 배열 순서, 그 밖은 역순(B.97) — UI `buildRenameTree`는 받은 순서를 그대로 쓰고 부모 줄이 자식 줄보다 앞서야 하므로 깊이 우선 모양을 지킨다). `sortLayerChildren`은 판정용으로 남긴다 — 1A의 "폐기"는 하지 않는다(LO-D2). 자식 배열 번호는 객체 동일성(`indexOf`)이 아니라 **id로** 찾는다(실기 1차 — 2026-12-07: 실제 Figma에서 Demo 13 트리가 시각 순서 `Sidebar · Header · Widgets` 그대로였다. 노드 객체를 읽을 때마다 새 래퍼가 나오면 번호를 못 찾아 정렬이 그대로 남는다 — 맨 위 `panelChain`도 같음).
   - **예(Demo 13 `Header` — 실제 배열 `Background · Right · Menu`, `Menu` 배열 `Pages · Features · Apps`, `Pages` 배열 `Highlighted · Pages(글자) · Path 94.4`. 아래는 `nodes` 순서에서 주요 줄만 — `Right` 안 · `Item 2` · `Item 3` 안 줄은 줄임):**
     - 지금(시각 순서): `Header › Background · List(Menu) › Item 1(Pages) › Background · Pages · Icon / Item 2 · Item 3 · Group(Right)`.
     - 바뀜(B.87 — LR-D54 포함): `Header › Nav(Menu) › Item 3(Apps) · Item 2(Features) · Item 1(Pages) › Icon · Pages · Background / Group(Right) · Background`. 번호는 그대로 `Pages`가 `Item 1`이고, 줄은 패널처럼 `Item 3`이 맨 위다.
     - Demo 15 `Sidebar`는 패널 순서와 시각 순서가 같아(디자이너가 위에서 아래로 쌓음) 트리가 바뀌지 않는다.
+
+- **오토레이아웃 패널 순서 (2026-12-08 사용자 결정 PO-D1 · PO-D2, 체크 B.97):**
+  - **사실(2026-12-08 실제 파일 — 화면 페이지, 읽기만 함):**
+    - Hero(세로 오토레이아웃)의 자식 배열은 `신계약모니터링 …(제목) · blk-process · cmp-card-list · blk-feature-item`이고, 레이어 패널도 위에서부터 같은 순서다.
+    - `blk-process`(가로 오토레이아웃) 배열 `cmp-button · ~ · con-wrap · cmp-button-02 … -05` — 패널도 같은 순서.
+    - Screen(세로 오토레이아웃) 배열 `(콜센터)스크립트 항목별 준수율 · Search · Title-inner · Frame · Frame · body` — 패널도 같은 순서. 이 가운데 `Search`는 격자(`layoutMode: GRID`) 오토레이아웃이다(PO-D2 확인 대상).
+    - 셋 모두 "첫째가 위" 쌓기(`itemReverseZIndex`)는 꺼져 있다(기본값). 그래서 쌓기 설정과 상관없이 오토레이아웃 패널은 배열 순서로 본다. "첫째가 위"를 켠 프레임은 확인하지 못했다 — 같은 규칙(배열 순서)을 쓴다(추정 · 받아들임).
+    - 지금 트리(B.87 LR-D53 — 모두 배열 역순)는 이 셋에서 패널과 거꾸로였다. 실기에서 Hero 트리 맨 위가 `blk-feature-item → ButtonGroup`이라, 패널 제목 바로 아래인 `blk-process`가 ButtonGroup처럼 보였다(사용자 보고 2026-12-08 — `blk-process` 자체 판정은 `Row`).
+  - **PO-D1 규칙:** 형제 줄의 순서는 부모 모양으로 정한다.
+    - 부모가 **오토레이아웃**(`layoutMode`가 `HORIZONTAL` · `VERTICAL` · `GRID`)인 노드(FRAME · COMPONENT · COMPONENT_SET · INSTANCE — 뒤의 셋은 안을 정리하지 않으므로 맨 위 여럿의 조상 사슬에서만 쓰임)면 **자식 배열 순서**(0번이 앞).
+    - 그 밖(자유 배치 프레임(`layoutMode` `NONE`) · GROUP · SECTION · 페이지 · BOOLEAN_OPERATION 등)이면 지금처럼 **배열 역순**(LR-D53 그대로 — Demo 13 · 15 결과 그대로).
+    - 오토레이아웃 안 절대 배치 자식(`layoutPositioning: ABSOLUTE`)도 같은 배열에 있으므로 부모 규칙(배열 순서)을 따른다(추정 · 받아들임 — B.97 실기에서는 따로 보지 않음).
+    - 맨 위 여럿의 조상 사슬 비교(LR-D53 "맨 위 선택이 여럿일 때")도 사슬의 각 단계에서 그 단계 부모의 모양으로 방향을 정한다.
+  - **PO-D2 격자(GRID):** 격자 오토레이아웃도 배열 순서로 둔다(실기 확인 2026-12-08 — Screen › `Search`를 펼친 트리가 패널과 같은 순서, 사용자 "Search도 맞음"). 번호용 시각 순서(LR-D3)에서 격자는 지금처럼 `x` · `y`로 정렬한다(LO-D2 그대로) — 그래서 격자 부모 아래에서는 번호 순서와 트리 줄 순서가 다를 수 있다(받아들임).
+  - **바뀌지 않는 것:** LR-D53 "바뀌지 않는 것" 그대로 — 번호 N · 자리 판정 · 역할 · 이름 · 적용 결과 · Undo. 깊이 우선 모양(부모 줄 → 그 자식 줄)과 트리에 오르는 줄의 범위도 그대로다. 결과 메시지의 변경 목록(`changes`)도 트리와 같은 순서(지금처럼).
+  - **범위:** Layer Renamer 경로만(LR-D53과 같음). legacy와 연결 · 만들기 트리(`bindSelection`)는 그대로.
+  - **구현 메모:** `recurse`가 채우는 패널 정렬 열쇠(`col.layerIdx`)를 부모 모양에 따라 정한다 — 오토레이아웃 부모면 배열 번호의 음수(`-i`), 그 밖이면 배열 번호(`i`). `panelOrder`는 지금처럼 열쇠가 큰 쪽을 앞에 둔다. 열쇠를 못 찾은 줄은 맨 뒤 — 못 찾음(`findIndex` −1 · Map에 없음)은 부호를 바꾸기 **전에** 대체값 `-Number.MAX_SAFE_INTEGER`(유한한 값 — `-Infinity`끼리 빼면 NaN)로 둔다. `recurse` · `panelOrder`(`byLayer`) · `panelChain` 세 곳 모두(지금 `?? -1` · −1은 오토레이아웃 열쇠가 0 이하라 쓸 수 없음). 맨 위 사슬(`panelChain`)도 단계마다 그 단계 부모의 모양으로 같은 열쇠를 쓴다. 오토레이아웃 판정은 `layoutMode` 값으로만 한다(`layoutOf`는 `GRID`를 `null`로 돌려주므로 따로 본다).
+  - **예:**
+
+    | 부모(모양) | 패널(= 고친 뒤 트리) | 지금 트리 |
+    |---|---|---|
+    | Hero(세로) | 제목* · `blk-process` · `cmp-card-list` · `blk-feature-item` | `blk-feature-item` · `cmp-card-list` · `blk-process` · 제목* |
+    | Screen(세로) | 제목* · `Search` · `Title-inner` · `Frame`(위) · `Frame`(아래) · `body`* | `body`* · `Frame`(아래) · `Frame`(위) · `Title-inner` · `Search` · 제목* |
+    | Demo 13 `Header`(GROUP) | `Menu` · `Right` · `Background` | 같음(역순 그대로) |
+
+    \* 바꿀 이름이 없으면 트리 줄로만 오르거나(묶음 머리 줄) 오르지 않는다 — 지금 범위 그대로.
 
 - **LR-D54 헤더 가로 메뉴 → Nav(NV-D7):**
   - **헤더 메뉴 항목** — 메뉴 항목 단위 ⓑ(위 "탐색 역할 2" 모양 정의 — 글자 1 + 아이콘 같은 것 0–2 + 칸 배경 0–1 + 배지 0–1, 감싸개 2겹)에서 높이 조건만 56 대신 **80 이하**로 본 것이다(헤더 칸 높이 — Demo 13 `Pages`는 칸 배경을 품어 높이 65). 펼친 항목(ⓒ)은 헤더에서 보지 않는다(드롭다운은 대개 숨김 판).
@@ -6036,3 +6063,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 단위 테스트(B.96 일곱) — 실기 필터 줄(Field 넷(번호 없음) · Label · Input · Select · 감싸개 그대로 · 조회 Button · 줄 그대로) · 옛 이름 `cmp-button`도 `Field` · 채운 묶음 · 자식 3개 · 라벨 오른쪽 · 세로 Field 그대로 · 꺾쇠 글자 ▾ ▼ ⌄ ∨ · `v` 아님 · Field 밖 `정렬 ▾` 버튼 그대로 · 세로 Field 안 `전체 ▾` 상자 → `Select` · 감싸개를 맨 위로 고르면 상자 그대로 · 채운 버튼 · 알약 상자 쌍 아님 · 선 있는 진한 CTA 상자 쌍 아님 · 옅은 회색 채움 상자는 Field · 라벨이 상자보다 넓으면 아님 · 25자 라벨 아님 · 표 줄 칸 · ButtonGroup · 헤더 Nav 안은 안 봄 · 곁에 Field 없는 감싸개 상자 그대로 · legacy 그대로 · 라벨 글자 label(scanTextStyles)
 - [x] 4검사 · `dist/` · 재현(전체 886 테스트 통과 — 기존 픽스처 이름 그대로. B.84 폼 · B.88–B.93 픽스처 바뀐 이름 확인 — 세로 폼의 꺾쇠 글자 상자 `Input` → `Select`)
 - [x] 실기 확인(사용자, Figma 2026-12-08) — 필터 줄 가로 `Field` · `Input` · 꺾쇠 `Select` · `Label` 맞음("필터 줄도 맞음", B.97 빌드에서 함께 확인)
+
+### B.97 이름 정리 — 미리보기 줄 순서: 오토레이아웃은 배열 순서 (2026-12-08 사용자 결정 PO-D1 · PO-D2 · §4.4 "레이어 패널 순서 · 헤더 가로 메뉴" → "오토레이아웃 패널 순서" · LR-D53 고침. B.96(#253) 위 브랜치 `claude/b97-panel-order`)
+
+- [x] 정할 것 한 번에 묻기 → 부모 모양별(오토레이아웃 배열 순서 · 그 밖 역순) · 격자도 오토레이아웃과 같게 · B.96 위 새 브랜치
+- [x] 대략 시안 — Screen 트리 지금/고친 뒤 표(대화)
+- [x] 명세 초안: §0 줄 · LO-D1 가리킴 · "패널 순서(사실)" 고침 · LR-D53 규칙 · 맨 위 여럿 · 구현 메모 · "오토레이아웃 패널 순서"
+- [x] 명세 검토(코드 대조) 중대 0 — 1회차 중대 0 · 사소 6(머리 문장 한정 · LR-D3 가리킴 · 격자 번호 순서 · 노드 종류 · `Search` 격자 사실 · 못 찾은 열쇠 대체값 · 기존 테스트 둘) → 모두 고침
+- [x] 정밀 시안 — 바뀐 화면 없음(줄 자리만) → Hero · Screen 트리 줄 순서 전 · 후(대화)
+- [x] 정밀 시안 확인(사용자 2026-12-08 "트리 순서 시안 OK") · LR-D3 트리 순서 문장을 부모 모양별 규칙으로 고침
+- [x] `src/lib/rename.ts` — `col.layerIdx` 열쇠 부모 모양별 · `panelChain` 단계별 방향(`panelKey` · `isAutoLayoutParent` · 못 찾음 `PANEL_MISS`)
+- [x] 단위 테스트 — 세로 · 가로 · 격자 오토레이아웃 배열 순서 · 자유 배치 · GROUP 역순 그대로(B.87 테스트 그대로) · 기존 LR-D3 가로 줄(`row` HORIZONTAL) · B.88 표(`dtTable` VERTICAL) 순서 단언을 배열 순서로 고침 · 맨 위 여럿(오토레이아웃 부모) · 번호 그대로
+- [x] 4검사 · `dist/` — tsc · npm test 892 통과 · i18n · verify-bind-flow 통과
+- [x] 실기 확인(사용자, Figma 2026-12-08) — Hero · Screen 트리가 패널과 같은 순서 · Screen › `Search`(격자)도 맞음("Hero·Screen 트리 순서 패널과 같음, Search도 맞음"). 오토레이아웃 안 절대 배치는 따로 보지 않음(추정 · 받아들임 유지)
