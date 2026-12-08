@@ -1707,8 +1707,8 @@ $('btnRename').addEventListener('click', () => {
   if (!items.length) return;
   // 이름이 그대로인 노드도 역할은 남긴다(§4.4 — 세지 않음).
   const roleOnly = renameNodes
-    .filter((n) => n.after === undefined && (n.role || n.nameKey))
-    .map((n) => ({ id: n.id, before: n.name, after: n.name, role: n.role, ...(n.nameKey ? { nameKey: n.nameKey } : {}), ...(n.kept ? { kept: true } : {}) })); // kept — 사람 이름을 지킨 노드(dsKept, §4.4 S-2b)
+    .filter((n) => n.after === undefined && (n.role || n.nameKey || n.clearRole))
+    .map((n) => ({ id: n.id, before: n.name, after: n.name, role: n.role, ...(n.nameKey ? { nameKey: n.nameKey } : {}), ...(n.kept ? { kept: true } : {}), ...(n.clearRole ? { clearRole: true } : {}) })); // clearRole — B.94 LR-D68 옛 역할 지우기 // kept — 사람 이름을 지킨 노드(dsKept, §4.4 S-2b)
   renameApplyReq = ++bindReqSeq;
   send({ type: 'RENAME_APPLY', items: [...items, ...roleOnly], reqId: renameApplyReq });
 });

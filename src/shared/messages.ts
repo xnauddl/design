@@ -72,6 +72,8 @@ export interface RenameNode {
   role?: string;
   /** 판정 이름 ≠ 보이는 이름(루트 접두사를 뗌)이면 판정 이름 — 이름이 그대로인 다시 정리에서도 싣는다(ia-v4 §4.4). */
   nameKey?: string;
+  /** 남은 `dsRole`을 지울 인스턴스 · 컴포넌트 · 세트(ia-v4 B.94 LR-D68 IC-D6) — 적용 때 역할을 지우고 이름에서 되읽지 않는다. */
+  clearRole?: boolean;
 }
 
 /**
@@ -259,7 +261,7 @@ export type UiToCode = (
   | { type: 'RENAME'; apply: boolean; maxDepth: number; nodeIds?: string[]; reqId?: number }
   | { type: 'UNBIND_DELETED'; reqId: number; nodeIds?: string[] } // 삭제된 변수 연결 풀기(IA v4 §4.1 카드 3)
   // role: 미리보기가 판정한 역할 — 적용 시 `dsRole`로 남긴다(이름 정리 · 텍스트 스타일 label 판정이 읽는다).
-  | { type: 'RENAME_APPLY'; items: { id: string; before: string; after: string; role?: string; nameKey?: string; kept?: boolean }[]; reqId?: number } // #7: 미리보기 트리에서 체크한 항목만 직접 적용(WYSIWYG)
+  | { type: 'RENAME_APPLY'; items: { id: string; before: string; after: string; role?: string; nameKey?: string; kept?: boolean; clearRole?: boolean }[]; reqId?: number } // #7: 미리보기 트리에서 체크한 항목만 직접 적용(WYSIWYG)
   // nodeIds: 목록 기준(없으면 지금 선택). reqId가 있으면 만들기 화면의 조용한 후보 읽기 — 응답에 existing을 싣고 lastTextSamples를 덮어쓰지 않는다(IA v4 §4.3).
   // make: 만들기 화면의 후보 읽기(S-6a 뒤 모든 요청이 reqId를 실어 따로 표시 — ia-v4 §4.11a ① · B.46). lastTextSamples를 덮지 않고 원격 같은 묶음을 뺀다.
   | { type: 'SCAN_TEXT_STYLES'; nodeIds?: string[]; reqId?: number; make?: boolean } // Phase C: 선택 텍스트 후보 — 이름은 KRDS 규칙(heading/large…, docs/text-style-krds.md)

@@ -5967,9 +5967,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 대략 시안 — 화면 변화 없음, 명세 "예" 표(노드 · 메인 이름 · 지금/뒤 `dsRole`)로 갈음
 - [x] 명세 초안: §4.4 "인스턴스 · 컴포넌트 역할 기록" · LR-D2 · "적용 때 기록" 가리킴 · §0 줄 · text-style-krds §3.2-1
 - [x] 명세 검토(코드 대조) 중대 0 — 3회차 중대 0 · 사소 1(분리 예에 이름 바꾼 인스턴스 경우 — 고침). 2회차 중대 1 · 사소 2(분리 예를 코드대로 — 막이가 풀림, 표본 비율 문구, invariants 조건 문구 — 고침). 1회차 중대 1 · 사소 11(변형 판정을 부모 대신 `variantProperties`로 · 못 읽으면 판정 안 함, `STRUCTURAL` 문구, §0 · text-style 구조 역할 제외, 6번 읽는 곳 목록 · 분리 한계, invariants, text-style `segment`, 두 경로 차이 · undo 한계, 메인 안 글자 표본, 추정 표시, 겹친 줄 · LR-D3 인용 — 모두 고침)
-- [ ] 정밀 시안(화면 변화 없음 — 예 표 확인)
-- [ ] `src/lib/rename.ts` — `decideLayerRenamer`의 COMPONENT · COMPONENT_SET · INSTANCE 갈래(메인 이름 · 세트 이름 · 역할 낱말 · 보임 · 잠김) · `keep` 그대로 역할 / 지우기 · `recurse` 적용 기록(apply:true)
-- [ ] `src/shared/messages.ts` `RenameNode.clearRole` · `RENAME_APPLY` 항목 `clearRole` · `src/ui.ts` `roleOnly` 조건 · `src/code.ts` `RENAME_APPLY` 지우기(되읽기 안 함)
-- [ ] 단위 테스트 — 변형 인스턴스(세트 이름) · 단일 컴포넌트 · 세트 · 고른 변형 COMPONENT · 사람이 바꾼 인스턴스 이름 · 한 낱말 아님(두 마디 · 슬래시 · 한글 · 어휘 밖 · 인식 전용 · 구조) · 메인 못 읽음 · 변형인데 세트 못 읽음(판정 안 함 — 지우지 않음) · `variantProperties` 오류 · 숨김 · 잠김 · 지우기 · 이름 · `keep` · 번호 그대로 · 안쪽 그대로 · legacy 그대로 · 멱등 · label 판정(인스턴스 안 글자)
-- [ ] 4검사 · `dist/` · 재현(B.93 픽스처들 바뀐 이름 0)
+- [x] 정밀 시안(화면 변화 없음 — 예 표 확인) — 사용자 확인 2026-12-08("이름 · 줄 수 그대로, dsRole만 기록/지우기, label 판정만")
+- [x] `src/lib/rename.ts` — `decideLayerRenamer`의 COMPONENT · COMPONENT_SET · INSTANCE 갈래(메인 이름 · 세트 이름 · 역할 낱말 · 보임 · 잠김) · `keep` 그대로 역할 / 지우기 · `recurse` 적용 기록(apply:true)
+- [x] `src/shared/messages.ts` `RenameNode.clearRole` · `RENAME_APPLY` 항목 `clearRole` · `src/ui.ts` `roleOnly` 조건 · `src/code.ts` `RENAME_APPLY` 지우기(되읽기 안 함)
+- [x] 단위 테스트(`test/figma.test.mjs` B.94 여섯) — 변형 인스턴스(세트 이름) · 단일 컴포넌트 · 세트 · 고른 변형 COMPONENT · 사람이 바꾼 인스턴스 이름 · 한 낱말 아님(두 마디 · 슬래시 · 한글 · 어휘 밖 · 인식 전용 · 구조) · 메인 못 읽음 · 변형인데 세트 못 읽음(판정 안 함 — 지우지 않음) · `variantProperties` 오류 · 숨김 · 잠김 · 지우기 · 이름 · `keep` · 번호 그대로 · 안쪽 그대로 · legacy 그대로 · 멱등 · label 판정(인스턴스 안 글자)
+- [x] 4검사 · `dist/` · 재현(B.93 픽스처들 바뀐 이름 0 — 전체 885 테스트 그대로 통과)
 - [ ] 실기 확인(사용자, Figma) — 라이브러리 변형 인스턴스에서 세트 이름 읽기(`variantProperties` · `parent`), 메인 기록이 인스턴스로 이어지지 않음, 분리한 인스턴스의 `dsRole`
