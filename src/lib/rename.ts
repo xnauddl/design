@@ -180,6 +180,9 @@ const LR_ROLE_NAMES: Record<string, string> = {
   status: 'Status',
   initials: 'Initials', // B.92 AV-D6 — 아바타 묶음 안 이니셜(이름 표에만 · naming.ts 어휘 아님)
   avatar: 'Avatar',
+  more: 'More', // B.92 보강 AV-D10 — 아바타 곁 수 칸("+42")
+  count: 'Count', // AV-D10 — More 안 수 글자 감싸개
+  'avatar-group': 'AvatarGroup', // AV-D11 — 아바타 줄
 };
 
 function layerRenamerRoot(node: SceneNode): { name: string; role?: string } {
@@ -572,7 +575,7 @@ async function decideLayerRenamer(
   pos: Pos,
   parentRole: string | null,
 ): Promise<Decided> {
-  AVATAR_GROUP.delete(node); // LR-D62 · LR-D63 — 아바타 묶음 표시도 이번 판정으로만
+  AVATAR_UNIT.delete(node); // LR-D62 · LR-D63 — 아바타 묶음 표시도 이번 판정으로만
   clearColTableInfo(node); // LR-D61 — 열 표 정보는 이번 판정으로만(판정이 데이터 표시 다듬기에 닿기 전에 끝나도 남지 않게)
   if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') return { skip: true, keep: 'component' };
   if (node.type === 'TEXT') {
@@ -625,12 +628,14 @@ async function decideLayerRenamer(
   const preRefine = role;
   role = refineLayerRole(node, role, ctxScope, hintedRole, pos.siblings, pos.parentNode, parentRole, pos);
   // ②″ 아바타 — 부모에 아바타 묶음 표시가 있으면 LR-D62 · LR-D63을 보지 않는다(B.92 — 묶음 안은 ②′ 부품만).
-  const inAvatarGroup = !!pos.parentNode && AVATAR_GROUP.has(pos.parentNode);
-  if (parentRole === 'profile' && isAvatarLike(node)) { role = 'avatar'; markProfileAvatar(node); } // LR-D20 — Profile 안의 아바타(부모 역할 기준)
+  const inAvatarGroup = !!pos.parentNode && AVATAR_UNIT.has(pos.parentNode);
+  if (!inAvatarGroup && !AVATAR_SKIP_PARENT.has(parentRole ?? '') && AVATAR_ROW_FROM.has(role) && isAvatarRow(node)) role = 'avatar-group'; // LR-D65 — 아바타 줄(맨 앞 — 칸 갈래보다 먼저)
+  else if (parentRole === 'profile' && isAvatarLike(node)) { role = 'avatar'; markProfileAvatar(node); } // LR-D20 — Profile 안의 아바타(부모 역할 기준)
   else if (parentRole === 'profile' && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) { role = 'avatar'; markProfileAvatar(node); } // LR-D41 ③ — 구조 사이드바 Profile은 아바타 자리도
   else if (inAvatarGroup) { /* 아바타 묶음 안 — ②′ 아바타 부품 */ }
   else if (parentRole === 'cell') { if (markCellAvatar(node)) role = 'avatar'; } // LR-D62 — 표 칸 바로 아래 아바타(사진 · 그림)
   else if (!AVATAR_SKIP_PARENT.has(parentRole ?? '') && AVATAR_FROM.has(role) && markOuterAvatar(node)) role = 'avatar'; // LR-D63 — 표 밖 아바타
+  else if (!AVATAR_SKIP_PARENT.has(parentRole ?? '') && (AVATAR_FROM.has(role) || role === 'button' || role === 'chip') && isCountCell(node) && (pos.siblings ?? []).some((k) => k !== node && isVisible(k) && isAvatarShape(k))) role = 'more'; // LR-D64 — 아바타 곁 수 칸(덮는 역할 + button · chip)
   // ②′ 탭 칸 · 밑줄(LR-D12) — 부모 역할 tabs의 칸은 tab, 밑줄은 Divider(TB-D5). 구조 칸 안의 밑줄도 Divider.
   const parentNode = pos.parentNode;
   // ②′ 안쪽 부품(LR-D24) · 묶음의 글자 묶음 라벨(LR-D25) — 부모가 구조 폼 컨트롤일 때.
@@ -674,11 +679,12 @@ async function decideLayerRenamer(
   } else if (parentNode && STRUCT_HEADER_NAV.has(parentNode) && parentRole === 'nav') {
     if (SIDE_ITEM_FROM.has(role) && isSideMenuRow(node, 2, 80)) role = 'item'; // ②′ 헤더 Nav Item(LR-D54)
   } else if (parentNode && STRUCT_NAV.has(parentNode) && parentRole === 'nav' && SIDE_ITEM_FROM.has(role) && isSideMenuItem(node)) role = 'item'; // ②′ 사이드바 Nav Item(LR-D41 ②)
-  else if (parentNode && AVATAR_GROUP.has(parentNode)) {
+  else if (parentNode && AVATAR_UNIT.has(parentNode)) {
     const part = avatarPartRole(node, parentNode); // ②′ 아바타 부품(LR-D62 · LR-D63) — Image · Background · Initials · Status
     if (part) role = part;
   }
-  if (role !== 'avatar') AVATAR_GROUP.delete(node); // B.92 — ②′ 다른 갈래가 역할을 바꾸면 아바타 묶음 표시를 지움
+  else if (parentRole === 'more' && (node.type === 'FRAME' || node.type === 'GROUP') && isCountText(node)) role = 'count'; // ②′ 수 칸 부품(LR-D64 · AV-D10) — 수 글자 감싸개 Count
+  if (role !== 'avatar') AVATAR_UNIT.delete(node); // B.92 — ②′ 다른 갈래가 역할을 바꾸면 아바타 묶음 표시를 지움
   const lrList = preRefine === 'container' && role === 'list'; // LR-D19 — 구조로 지은 List는 덮어쓰기 1을 받지 않음
   const dataGroup = DATA_GROUP_NAME.get(node); // DT-D7 — 구조 슬라이드 묶음 · 점 묶음
   let name = dataGroup ?? (lrList ? 'List' : layerRenamerName(node, role, pos, parentRole, ancestorName));
@@ -689,7 +695,7 @@ async function decideLayerRenamer(
   // 데이터 표시 역할 · 부품은 역할로, 아코디언 항목 · 묶음은 구조 표시로(LR-D59 — isSideStruct와 같은 방식).
   const dataRole = DATA_ROLES.has(role) || DATA_PARTS.has(role) || (dataStruct && (role === 'item' || !!dataGroup));
   const navRole = NAV_ROLES.has(role) || NAV_PARTS.has(role) || isSideStruct(node, role) || dataRole; // 탐색 역할 · 부품 · 구조 사이드바 셋도 덮어쓰기 1 · 2 · 3을 모두 건너뜀(LR-D36 · LR-D38)
-  const newGroupRole = role === 'tabs' || role === 'tab' || role === 'button-group' || formRole || navRole; // "그 밖" 덮어쓰기 1 · 3을 건너뜀(LR-D11–LR-D13)
+  const newGroupRole = role === 'tabs' || role === 'tab' || role === 'button-group' || role === 'avatar-group' || formRole || navRole; // "그 밖" 덮어쓰기 1 · 3을 건너뜀(LR-D11–LR-D13)
   if (newGroupRole || lrList) {
     /* 덮어쓰기 1 건너뜀(List는 다시 정리해도 List — 이름 낱말 list → CardList 제외) */
   } else if (isContainerType(node) && /(scroll|track)/.test(originalName)) {
@@ -734,7 +740,7 @@ async function decideLayerRenamer(
   const rowCtx = role === 'header-row' || role === 'table-row';
   // LR-D61 — 열 · 머리 칸은 이름을 지켰어도 늘 맥락 `Table`(판정 이름 HeaderCell의 header 낱말을 넘기지 않게).
   const colCtx = role === 'table-column' || role === 'header-cell';
-  const passthrough = !sideCtx && !headCtx && !rowCtx && !colCtx && (LR_PASS_BASES.has(judged) || lrPass || !!dataGroup);
+  const passthrough = !sideCtx && !headCtx && !rowCtx && !colCtx && (LR_PASS_BASES.has(judged) || lrPass || !!dataGroup || role === 'avatar-group'); // B.92 보강 — 아바타 줄은 맥락 통과
   const articleCardList = judged === 'CardList' && ancestorName === 'Article';
   const ctxName = articleCardList ? 'Article' : sideCtx ? 'Sidebar' : headCtx ? 'Header' : colCtx || (rowCtx && !keepWord) ? 'Table' : passthrough ? ancestorName ?? undefined : keepWord ? judged : undefined;
   return {
@@ -944,7 +950,7 @@ async function recurse(
       !isSkippedSubtree(node) &&
       // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === 'layer-renamer'
-        ? !isLrIconFrame(node) || decided.role === 'tabs' || decided.role === 'button-group' || STRUCT_FORM.has(node) || decided.role === 'box' || decided.role === 'track' || (STRUCT_NAV.has(node) && NAV_ROLES.has(decided.role ?? '')) || STRUCT_DATA.has(node) || AVATAR_GROUP.has(node) // 구조 IconGroup도(LR-D35) · 구조 점 묶음도(LR-D58) · 아바타 묶음도(LR-D62 · LR-D63)
+        ? !isLrIconFrame(node) || decided.role === 'tabs' || decided.role === 'button-group' || STRUCT_FORM.has(node) || decided.role === 'box' || decided.role === 'track' || (STRUCT_NAV.has(node) && NAV_ROLES.has(decided.role ?? '')) || STRUCT_DATA.has(node) || AVATAR_UNIT.has(node) // 구조 IconGroup도(LR-D35) · 구조 점 묶음도(LR-D58) · 아바타 묶음도(LR-D62 · LR-D63)
         : !isIconFrameNode(node)) &&
       (opts.strategy !== 'layer-renamer' || depth - judgeBase < opts.maxDepth)
     ) {
@@ -3223,8 +3229,8 @@ function isSideNav(node: SceneNode, role: string): boolean {
 }
 
 /* ---------- 표 칸 안 아바타(ia-v4 §4.4 "표 칸 안 아바타" LR-D62) ---------- */
-/** 칸 아바타 묶음 표시(ⓐ) — 이번 판정으로만. 안으로 내려가 그림 자리 · 뒤판을 짓는다. */
-const AVATAR_GROUP = new WeakSet<SceneNode>();
+/** 아바타 묶음 표시(ⓐ — 아바타 하나를 이루는 묶음, 칸 · 표 밖 공통) — 이번 판정으로만. 안으로 내려가 부품을 짓는다. 아바타 줄 역할 `avatar-group`과 다름. */
+const AVATAR_UNIT = new WeakSet<SceneNode>();
 
 /** 사진 잎 — RECTANGLE · ELLIPSE, 또는 보이는 자식이 없는 FRAME + 자기 채움에 보이는 사진 채움. */
 function isPhotoLeaf(n: SceneNode): boolean {
@@ -3327,7 +3333,7 @@ function avatarParts(n: SceneNode): AvatarParts | null {
 function markCellAvatar(n: SceneNode): boolean {
   if (!isSquareSpot(n)) return false;
   if (avatarParts(n)) {
-    AVATAR_GROUP.add(n);
+    AVATAR_UNIT.add(n);
     return true;
   }
   return isIllustration(n) || isPhotoLeaf(n);
@@ -3342,24 +3348,66 @@ function isRound(n: SceneNode): boolean {
 }
 
 /** LR-D63 덮는 역할 — 구조 폴백과 그림 · 미디어 계열. */
-const AVATAR_FROM: ReadonlySet<string> = new Set(['container', 'wrapper', 'stack-x', 'stack-y', 'row', 'figure', 'media', 'image', 'thumbnail', 'icon', 'avatar']);
+const AVATAR_FROM: ReadonlySet<string> = new Set(['container', 'wrapper', 'stack-x', 'stack-y', 'row', 'figure', 'media', 'image', 'thumbnail', 'icon', 'avatar', 'item']);
 /** LR-D63을 보지 않는 부모 역할 — 구조 표 줄 · 구조 열(②′가 Cell N · HeaderCell을 줌). */
 const AVATAR_SKIP_PARENT: ReadonlySet<string> = new Set(['header-row', 'table-row', 'table-column']);
 
 /** 표 밖 아바타(LR-D63) — 정사각 자리이고 ⓐ(사진 잎 하나뿐이면 둥글 때만) · ⓒ′ 둥근 사진 하나. ⓐ면 묶음 표시. */
 function markOuterAvatar(n: SceneNode): boolean {
+  if (!isAvatarShape(n)) return false;
+  if (avatarParts(n)) AVATAR_UNIT.add(n);
+  return true;
+}
+
+/** LR-D65 아바타 줄의 판정 역할 — 구조 폴백 · list · row. */
+const AVATAR_ROW_FROM: ReadonlySet<string> = new Set(['container', 'wrapper', 'stack-x', 'stack-y', 'list', 'row']);
+/** 수 글자(LR-D64) — 글자, 또는 보이는 자식이 글자 하나뿐인 감싸개. 공백을 뗀 것이 `+` 다음 숫자 1–4개. */
+function isCountText(k: SceneNode): boolean {
+  let t: SceneNode = k;
+  if (k.type === 'FRAME' || k.type === 'GROUP') {
+    if (hasImageFill(k)) return false;
+    const vs = k.children.filter(isVisible);
+    if (vs.length !== 1) return false;
+    t = vs[0];
+  }
+  if (t.type !== 'TEXT') return false;
+  return /^\+\d{1,4}$/.test((t.characters ?? '').replace(/\s+/g, ''));
+}
+/** 수 칸(LR-D64) — 24–64 정사각, (가) 뒤판 + 수 글자 · (나) 둥근 채운 칸 + 수 글자 하나. */
+function isCountCell(n: SceneNode): boolean {
+  if ((n.type !== 'FRAME' && n.type !== 'GROUP') || !isSquareSpot(n) || hasImageFill(n)) return false;
+  const kids = n.children.filter(isVisible);
+  const isBack = (k: SceneNode): boolean =>
+    (k.type === 'RECTANGLE' || k.type === 'ELLIPSE') && hasVisibleFill(k) && !hasImageFill(k) && coversAtLeast(k, n, 0.95);
+  if (kids.length === 2) return kids.filter(isBack).length === 1 && kids.filter(isCountText).length === 1;
+  if (kids.length === 1) return isCountText(kids[0]) && isRound(n) && hasVisibleFill(n);
+  return false;
+}
+/** 아바타 모양 — 정사각 자리이고 LR-D63 ⓐ(사진 잎 하나뿐이면 둥글 때만) · ⓒ′. 표시는 남기지 않는다. */
+function isAvatarShape(n: SceneNode): boolean {
   if (!isSquareSpot(n)) return false;
   const p = avatarParts(n);
-  if (p && (p.count > 1 || (!!p.pic && (isRound(p.pic) || isRound(n))))) {
-    AVATAR_GROUP.add(n);
-    return true;
-  }
+  if (p && (p.count > 1 || (!!p.pic && (isRound(p.pic) || isRound(n))))) return true;
   return isPhotoLeaf(n) && isRound(n);
+}
+/** 아바타 줄(LR-D65) — 보이는 자식 3+ · 한 가로 줄(세로 범위가 서로 겹침 · 가로 ≥ 세로 × 1.5) · 아바타 모양 · 수 칸이 2+이고 절반 이상. */
+function isAvatarRow(n: SceneNode): boolean {
+  if (n.type !== 'FRAME' && n.type !== 'GROUP') return false;
+  const kids = n.children.filter(isVisible);
+  if (kids.length < 3) return false;
+  const d = dims(n);
+  if (!d || d.w < d.h * 1.5) return false;
+  const box = kids.map((k) => ({ y: (k as { y?: number }).y ?? 0, h: dims(k)?.h ?? 0 }));
+  for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) {
+    if (!(box[i].y < box[j].y + box[j].h && box[j].y < box[i].y + box[i].h)) return false;
+  }
+  const av = kids.filter((k) => isAvatarShape(k) || isCountCell(k)).length;
+  return av >= 2 && av * 2 >= kids.length;
 }
 
 /** LR-D20 · LR-D41 ③으로 아바타가 된 노드 — 정사각 자리(24–64)이고 넓힌 묶음이면 표시(B.92). */
 function markProfileAvatar(n: SceneNode): void {
-  if (isSquareSpot(n) && avatarParts(n)) AVATAR_GROUP.add(n);
+  if (isSquareSpot(n) && avatarParts(n)) AVATAR_UNIT.add(n);
 }
 
 /** ②′ 아바타 부품(LR-D62 · LR-D63) — 부모가 아바타 묶음일 때 그림 자리 · 뒤판 · 이니셜 · 상태 점. */

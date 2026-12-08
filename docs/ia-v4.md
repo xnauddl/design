@@ -5778,6 +5778,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 보강 명세 검토 1회차(코드 대조 · 시험 구현) — 중대 7(칸 안 줄이 LR-D62 갈래에 막힘 · `Buttons` 번호 · Nav 덮기 예 틀림 · 맥락 · 덮어쓰기 · `list` 줄 자식 · 오토레이아웃 "+42" `button` · LR-D63 본문 `item`) · 사소 7 → 모두 반영(표시 이름 `AVATAR_UNIT`)
 - [x] 보강 명세 검토 2회차(바뀐 줄만 · 시험 구현) — 중대 0 · 사소 3 → 반영(`CardList` 괄호 · 덮어쓰기 2 따름 · `AVATAR_UNIT` 이름 바꾸기는 보강 구현에서)
 - [x] 보강 정밀 시안(Craft Clients 카드 · 다른 모양 표) → 사용자: "+42" 안쪽 감싸개 `Count`로 바꾸고 시안대로 구현(`Buttons` `Group 2` 포함)
-- [ ] 보강 구현 — `AVATAR_FROM`에 `item` · 수 칸 · 아바타 모양 · 아바타 줄 · ②″ 맨 앞 LR-D65 · LR-D64(+ `button` · `chip`) · `avatar-group` 맥락 통과 · 덮어쓰기 1 · 3 건너뜀 · ②′ 수 칸 부품 `Count` · LR-D1 표 `more` · `avatar-group` · `count` · 표시 이름 `AVATAR_UNIT`
-- [ ] 보강 단위 테스트 — Craft Clients 카드 모양 · 수 칸 (가)(나) · 곁 아바타 없음 · 알림 배지 · 아이콘 타일 줄 · 아바타 하나인 줄 · 세로 목록 · 칸 안 아바타 줄 · 멱등 · legacy
-- [ ] 보강 4검사 · `dist/` · Craft Clients 픽스처가 정밀 시안과 같음 · 실기 확인
+- [x] 보강 구현 — `AVATAR_FROM`에 `item` · 수 칸 · 아바타 모양 · 아바타 줄 · ②″ 맨 앞 LR-D65 · LR-D64(+ `button` · `chip`) · `avatar-group` 맥락 통과 · 덮어쓰기 1 · 3 건너뜀 · ②′ 수 칸 부품 `Count` · LR-D1 표 `more` · `avatar-group` · `count` · 표시 이름 `AVATAR_UNIT`
+- [x] 보강 단위 테스트(3개 더함 · 바뀌는 기존 테스트 없음) — Craft Clients 카드 모양 · 수 칸 (가)(나) · 곁 아바타 없음 · 알림 배지 · 아이콘 타일 줄 · 아바타 하나인 줄 · 세로 목록 · 칸 안 아바타 줄 · 멱등 · legacy
+- [x] 보강 4검사(테스트 872 통과) · `dist/` · Craft Clients 픽스처가 정밀 시안과 같음(`Count` · `Buttons` `Group 2` 포함) · 프로필 카드 · Widget 7 그대로
+- [ ] 보강 실기 확인(사용자, Figma)

@@ -13241,3 +13241,92 @@ test('B.92 — 표 밖 아바타 오판 막기: 사각 사진 · 그림 하나 �
   assert.notEqual(lg.after.get('ini'), 'Initials');
   assert.notEqual(lg.after.get('act'), 'Status');
 });
+
+/* ---------- 아바타 줄 · More (IA v4 §4.4 "아바타 줄 · More" LR-D64 · LR-D65 · B.92 보강) ---------- */
+/** 이니셜 묶음 34 [뒤판 원 · 감싸개 › 글자]. */
+const agIni = (id, x, t = 'A') => ['GROUP', id, 'Item', x, 0, 34, 34, {}, [['RECTANGLE', `${id}b`, 'Rectangle 282', x, 0, 34, 34, { f: 'S', r: 30 }], ['FRAME', `${id}w`, 'Frame 13', x + 12, 10, 9, 15, { l: 'V' }, [fcT(`${id}t`, t, 0, 0, 9, 15)]]]];
+const agPh = (id, x) => ['RECTANGLE', id, '150-24 1', x, 0, 34, 34, { f: 'I', r: 30 }];
+/** Craft Clients 카드(실제 구조) — Text · Avatars [이니셜 · 사진 · +42] · Buttons. */
+const agCard = (avKids, avName = 'Avatars') => dtScreen([['FRAME', 'grid', 'Frame 1', 0, 0, 1200, 800, {}, [
+  ['FRAME', 'card', 'Item 2', 0, 0, 353, 250, { f: 'S', r: 12 }, [
+    ['GROUP', 'tx', 'Text', 30, 23, 288, 74, {}, [['FRAME', 'tv', 'Value', 30, 23, 39, 40, { l: 'H' }, [fcT('tvt', '49', 0, 0, 39, 40)]], ['FRAME', 'tt', 'Texrt', 30, 67, 288, 30, { l: 'H' }, [fcT('ttt', 'Craft Clients', 0, 0, 288, 30)]]]],
+    ['GROUP', 'avs', avName, 30, 120, 226, 34, {}, avKids],
+    ['GROUP', 'bts', 'Buttons', 30, 184, 169, 34, {}, [['FRAME', 'b1', 'Btn 1 Blue', 30, 184, 88, 34, { f: 'S', r: 6, l: 'H' }, [['FRAME', 'b1t', 'Text', 16, 10, 56, 14, { l: 'H' }, [fcT('b1tt', 'All Clients', 0, 0, 56, 14)]]]], ['FRAME', 'b2', 'Frame 19', 142, 194, 57, 14, { l: 'H' }, [fcT('b2t', 'Invite New', 0, 0, 57, 14)]]]]]],
+  ['FRAME', 'card2', 'Item 3', 400, 0, 353, 250, { f: 'S', r: 12 }, [fcT('x1', 'a', 0, 0), fcT('x2', 'b', 0, 30)]]]]]);
+const agKids = () => [agIni('i1', 30, 'A'), agPh('p1', 54), agPh('p2', 78), agPh('p3', 102), agIni('i2', 126, 'S'), agPh('p4', 150), agIni('i3', 174, 'P'), agPh('p5', 198), agIni('mo', 222, '+42')];
+
+test('B.92 보강 — 아바타 줄: Craft Clients 카드 AvatarGroup › Avatar › Initials · More › Count · 번호 당김 · 멱등(LR-D63 · LR-D64 · LR-D65 · AV-D9–AV-D11)', async () => {
+  installFigma();
+  const root = agCard(agKids());
+  const { after, role } = await avRun(root);
+  assert.equal(after.get('avs'), 'AvatarGroup'); // 지금 Group 2
+  assert.equal(role('avs'), 'avatar-group');
+  for (const id of ['i1', 'i2', 'i3']) {
+    assert.equal(after.get(id), 'Avatar'); // 지금 Item N(AV-D9)
+    assert.equal(after.get(`${id}w`), 'Initials'); // 지금 Stack
+    assert.equal(after.get(`${id}b`), 'Background');
+  }
+  for (const id of ['p1', 'p2', 'p3', 'p4', 'p5']) assert.equal(after.get(id), 'Avatar'); // 번호 없음
+  assert.equal(after.get('mo'), 'More'); // 지금 Item 1
+  assert.equal(after.get('mow'), 'Count'); // AV-D10
+  assert.equal(after.get('mot'), undefined); // 글자는 그대로
+  assert.equal(after.get('tx'), 'Group 1');
+  assert.equal(after.get('bts'), 'Group 2'); // 지금 Group 3 — Avatars가 Group에서 빠져 번호가 당겨짐
+  // 멱등
+  const ren = (n) => { if (after.get(n.id)) n.name = after.get(n.id); (n.children ?? []).forEach(ren); };
+  ren(root);
+  const again = await avRun(root);
+  assert.deepEqual(['avs', 'i1', 'i1w', 'mo', 'mow', 'p1'].filter((id) => again.after.get(id)), []);
+  // 이름 "Avatar List" — 덮어쓰기 1(list → CardList)을 건너뛰고 AvatarGroup
+  assert.equal((await avRun(agCard(agKids(), 'Avatar List'))).after.get('avs'), 'AvatarGroup');
+  // 줄 안 사각 사진은 맥락 통과로 Thumbnail 그대로(카드 맥락)
+  const sq = await avRun(agCard([...agKids(), ['RECTANGLE', 'sq', 'img', 246, 0, 34, 34, { f: 'I', r: 4 }]]));
+  assert.equal(sq.after.get('avs'), 'AvatarGroup');
+  assert.equal(sq.after.get('sq'), 'Thumbnail');
+});
+
+test('B.92 보강 — More 모양 · 칸 안 아바타 줄 · list 줄 자식: (나) 둥근 채운 칸 · 오토레이아웃 글자 칸 · 칸 안 줄 Cell 그대로(LR-D64 · LR-D65)', async () => {
+  installFigma();
+  // (나) 둥근 채운 FRAME + 감싸개 › "+5" → More › Count, 오토레이아웃 + 글자가 바로 든 칸(① button) → More
+  const n1 = ['FRAME', 'n1', 'Frame 5', 246, 0, 34, 34, { f: 'S', r: 17 }, [['FRAME', 'n1w', 'Frame 6', 8, 9, 18, 15, { l: 'V' }, [fcT('n1t', '+5', 0, 0, 18, 15)]]]];
+  const r1 = await avRun(agCard([agPh('p1', 30), agPh('p2', 54), agPh('p3', 78), n1]));
+  assert.equal(r1.after.get('n1'), 'More');
+  assert.equal(r1.after.get('n1w'), 'Count');
+  const n2 = ['FRAME', 'n2', 'Frame 5', 102, 0, 34, 34, { f: 'S', r: 17, l: 'H' }, [fcT('n2t', '+12', 8, 9, 18, 15)]];
+  const r2 = await avRun(agCard([agPh('p1', 30), agPh('p2', 54), agPh('p3', 78), n2]));
+  assert.equal(r2.after.get('n2'), 'More');
+  assert.equal(r2.after.get('n2t'), undefined); // 직속 글자는 그대로
+  // 칸 안 [원 사진 셋] 줄 → AvatarGroup, 칸은 Cell 그대로
+  const row = (id, y) => ['GROUP', `${id}g`, 'Group 8', 0, y + 8, 90, 34, {}, [0, 1, 2].map((k) => ['ELLIPSE', `${id}g${k}`, 'photo', k * 28, y + 8, 34, 34, { f: 'I' }])];
+  const rc = await avRun(avTable(row));
+  assert.equal(rc.role('k0c0'), 'cell');
+  assert.equal(rc.after.get('k0c0g'), 'AvatarGroup');
+  assert.equal(rc.after.get('k0c0g0'), 'Avatar');
+});
+
+test('B.92 보강 — 아바타 줄 · More 오판 막기: 곁 아바타 없는 +12 · 알림 배지 · 아이콘 타일 줄 · 아바타 하나 줄 · 세로 목록 · 숫자 글자 · legacy(LR-D64 · LR-D65)', async () => {
+  installFigma();
+  // 곁이 사각 사진인 "+12" → More 아님, 사각 사진 줄 → AvatarGroup 아님
+  const sqRow = await avRun(agCard([['RECTANGLE', 's1', 'img', 30, 0, 34, 34, { f: 'I', r: 4 }], ['RECTANGLE', 's2', 'img', 70, 0, 34, 34, { f: 'I', r: 4 }], agIni('mo', 110, '+12')]));
+  assert.notEqual(sqRow.after.get('avs'), 'AvatarGroup');
+  assert.notEqual(sqRow.role('mo'), 'more');
+  // 알림 배지 "+3"(18) → 그대로
+  const bd = await avRun(agCard([agPh('p1', 30), agPh('p2', 54), ['GROUP', 'bd', 'Group 9', 80, 0, 18, 18, {}, [['ELLIPSE', 'bdb', 'Ellipse', 80, 0, 18, 18, { f: 'S' }], fcT('bdt', '+3', 83, 2, 12, 14)]]]));
+  assert.notEqual(bd.role('bd'), 'more');
+  // "42"(+ 없음) → More 아님
+  const nn = await avRun(agCard([agPh('p1', 30), agPh('p2', 54), agIni('mo', 78, '42')]));
+  assert.notEqual(nn.role('mo'), 'more');
+  // 아이콘 타일 줄
+  const tile = (id, x) => ['GROUP', id, 'Group 5', x, 0, 34, 34, {}, [['RECTANGLE', `${id}b`, 'Rectangle', x, 0, 34, 34, { f: 'S', r: 8 }], ['FRAME', `${id}i`, 'icon', x + 7, 7, 20, 20, {}, [['VECTOR', `${id}iv`, 'Vector', 2, 2, 16, 16, { f: 'S' }]]]]];
+  assert.notEqual((await avRun(agCard([tile('t1', 30), tile('t2', 70), tile('t3', 110)]))).after.get('avs'), 'AvatarGroup');
+  // 아바타 하나 + 글자 둘 줄 → 아님
+  const one = await avRun(agCard([agPh('p1', 30), fcT('on', 'John Doe', 70, 0, 100, 16), fcT('od', '2 days ago', 70, 18, 100, 16)]));
+  assert.notEqual(one.after.get('avs'), 'AvatarGroup');
+  // 세로로 쌓은 아바타 셋 → 한 가로 줄 아님
+  const vert = dtScreen([['FRAME', 'c', 'Frame 2', 0, 0, 300, 300, { f: 'S', r: 8 }, [['GROUP', 'vl', 'Group 3', 10, 10, 34, 130, {}, [agPh('v1', 10), agPh('v2', 10), agPh('v3', 10)].map((k, i) => { k[4] = 10 + i * 48; return k; })], fcT('t1', 'Team', 100, 10)]]]);
+  assert.notEqual((await avRun(vert)).after.get('vl'), 'AvatarGroup');
+  // legacy — 판정 없음
+  const lg = await avRun(agCard(agKids()), 'legacy');
+  assert.notEqual(lg.after.get('avs'), 'AvatarGroup');
+  assert.notEqual(lg.after.get('mo'), 'More');
+});
