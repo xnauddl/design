@@ -2432,8 +2432,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - **아바타 줄** — FRAME · GROUP이고, 보이는 자식이 3개 이상이며, 보이는 자식들이 한 가로 줄이다(모든 보이는 자식의 세로 범위 `y`–`y + height`가 서로 겹치고, 노드 가로가 세로의 1.5배 이상). 보이는 자식 가운데 아바타 모양(위) 또는 수 칸이 2개 이상이고 보이는 자식 수의 절반 이상이다(나머지는 무엇이든 — 예: "+" 초대 버튼).
   - 자식은 지금처럼 각자 판정한다 — 부모 역할이 `avatar-group`이므로 아바타 모양 자식은 LR-D63(덮는 역할일 때) · 수 칸은 LR-D64를 받는다.
   - ②′의 다른 갈래가 역할을 바꾸면 그 역할이다 — 실제로 덮는 갈래는 데이터 부품(`dataCoverable` 통과 — 예: 구조 Carousel 슬라이드 묶음 안이면 `Slide N`) · 버튼 묶음(`isGroupButton`) · 메뉴(`isMenuItem`)다. 사이드바 · 헤더 Nav 항목 갈래(LR-D41 ② · LR-D54)는 `SIDE_ITEM_FROM`에 `avatar-group` · `more`가 없어 덮지 않는다 — `AvatarGroup` · `More` 그대로(받아들임 — Nav 안 아바타 줄은 드묾).
-  - **맥락 · 덮어쓰기:** `AvatarGroup`은 맥락을 자식에게 그대로 넘긴다(passthrough — 지금 `Group`과 같게. 줄 안 사각 사진이 `Thumbnail` 그대로이게). ④ "그 밖" 덮어쓰기 1 · 3을 건너뛴다(이름에 list · grid가 든 줄 "Avatar List"도 `CardList`가 아니라 `AvatarGroup` — 탭 · 버튼 묶음과 같음, LR-D11–LR-D13). `More`는 맥락 · 덮어쓰기를 따로 정하지 않는다(맥락은 이름 `More` — 안쪽 뒤판 `Background` · 감싸개 `Stack`은 맥락과 상관없이 그대로).
-  - **부모 역할이 바뀌는 자식:** 오토레이아웃 줄이 지금 `isListLike`로 `list`(이름 `CardList` · `List`)이면 그 자식은 지금 `item`(`Item N`)이다. 줄이 `avatar-group`이 되면 아바타가 아닌 자식(예: "+" 초대 칸)은 `item`을 받지 않아 구조 이름(`Group` 등)이 된다(받아들임 — 아바타 자식은 `Avatar` · `More`).
+  - **맥락 · 덮어쓰기:** `AvatarGroup`은 맥락을 자식에게 그대로 넘긴다(passthrough — 지금 `Group`과 같게. 줄 안 사각 사진이 `Thumbnail` 그대로이게). ④ "그 밖" 덮어쓰기 1 · 3을 건너뛰고 덮어쓰기 2(`SubCommon`)는 따른다(이름에 list · grid가 든 줄 "Avatar List"도 `CardList`가 아니라 `AvatarGroup` — 탭 · 버튼 묶음과 같음, LR-D11–LR-D13). `More`는 맥락 · 덮어쓰기를 따로 정하지 않는다(맥락은 이름 `More` — 안쪽 뒤판 `Background` · 감싸개 `Stack`은 맥락과 상관없이 그대로).
+  - **부모 역할이 바뀌는 자식:** 오토레이아웃 줄이 지금 `isListLike`로 `list`(이름 `CardList`)이면 그 자식은 지금 `item`(`Item N`)이다. 줄이 `avatar-group`이 되면 아바타가 아닌 자식(예: "+" 초대 칸)은 `item`을 받지 않아 구조 이름(`Group` 등)이 된다(받아들임 — 아바타 자식은 `Avatar` · `More`).
   - 맨 위로 고른 아바타 줄 자신은 맨 위 갈래(LR-D4)가 먼저라 대상이 아니다(자식은 대상).
 - **예(Craft Clients 카드 — 실제 구조):** `Item 2` → `Card` › `Avatars` → `AvatarGroup`(지금 `Group 2`) › 이니셜 묶음 셋 → `Avatar`(지금 `Item N`) › `Background`(그대로) · `Initials`(지금 `Stack`), 사진 다섯 → `Avatar`(그대로), 수 묶음 → `More`(지금 `Item`) › `Background` · `Stack`(그대로). `Text` → `Group 1`(그대로) · `Buttons` → `Group 2`(지금 `Group 3` — `Avatars`가 `Group`에서 빠져 번호가 당겨짐). 두 묶음의 이름 자체는 이번 범위 밖.
 - **번호:** `Avatar` · `More` · `AvatarGroup`은 셋 다 번호 갈래(LR-D6)가 아니다 — 같은 부모에 여럿이어도 번호 없음(이름 표 값에 ` #` 없음. 위 예의 아바타 여덟). 형제가 `Item N` · `Group N`에서 빠지면 남은 형제의 번호가 당겨진다(위 예 `Buttons` `Group 3` → `Group 2`, 아바타 줄 안 남은 `Item`의 번호도).
@@ -5777,7 +5777,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 보강 — 실기(Craft Clients 카드 아바타 줄) → 물음: 목록 항목도 아바타(AV-D9) · "+42" → `More`(AV-D10) · 줄 → `AvatarGroup`(AV-D11) · B.92에 이어서. 대략 시안은 물음의 미리보기로 보임
 - [x] 보강 명세 초안: §4.4 "아바타 줄 · More" · 판정 순서 ②″ · §0 줄 · LR-D63 한계 가리킴
 - [x] 보강 명세 검토 1회차(코드 대조 · 시험 구현) — 중대 7(칸 안 줄이 LR-D62 갈래에 막힘 · `Buttons` 번호 · Nav 덮기 예 틀림 · 맥락 · 덮어쓰기 · `list` 줄 자식 · 오토레이아웃 "+42" `button` · LR-D63 본문 `item`) · 사소 7 → 모두 반영(표시 이름 `AVATAR_UNIT`)
-- [ ] 보강 명세 검토 2회차(바뀐 줄만) 중대 0
+- [x] 보강 명세 검토 2회차(바뀐 줄만 · 시험 구현) — 중대 0 · 사소 3 → 반영(`CardList` 괄호 · 덮어쓰기 2 따름 · `AVATAR_UNIT` 이름 바꾸기는 보강 구현에서)
 - [ ] 보강 정밀 시안
 - [ ] 보강 구현 — `AVATAR_FROM`에 `item` · 수 칸 · 아바타 모양 · 아바타 줄 · ②″ 맨 앞 LR-D65 · LR-D64(+ `button` · `chip`) · `avatar-group` 맥락 통과 · 덮어쓰기 1 · 3 건너뜀 · LR-D1 표 `more` · `avatar-group` · 표시 이름 `AVATAR_UNIT`
 - [ ] 보강 단위 테스트 — Craft Clients 카드 모양 · 수 칸 (가)(나) · 곁 아바타 없음 · 알림 배지 · 아이콘 타일 줄 · 아바타 하나인 줄 · 세로 목록 · 칸 안 아바타 줄 · 멱등 · legacy
