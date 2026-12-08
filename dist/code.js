@@ -8286,13 +8286,22 @@
       role
     }, lrList && role === "list" ? { childParentRole: "container" } : {}), keepWord ? { keepName: true } : {}), ctxName ? { ctxName } : {}), passthrough ? { passthrough: true } : {});
   }
+  var PANEL_MISS = -Number.MAX_SAFE_INTEGER;
+  function isAutoLayoutParent(p) {
+    const m = p && "layoutMode" in p ? p.layoutMode : void 0;
+    return m === "HORIZONTAL" || m === "VERTICAL" || m === "GRID";
+  }
+  function panelKey(i, parent) {
+    if (i < 0) return PANEL_MISS;
+    return isAutoLayoutParent(parent) ? -i : i;
+  }
   function panelChain(n) {
     if (!n.parent) return null;
     const chain = [];
     let cur = n;
     while (cur.parent && "children" in cur.parent && Array.isArray(cur.parent.children)) {
       const id = cur.id;
-      chain.unshift(cur.parent.children.findIndex((k) => k.id === id));
+      chain.unshift(panelKey(cur.parent.children.findIndex((k) => k.id === id), cur.parent));
       cur = cur.parent;
     }
     return chain;
@@ -8311,7 +8320,7 @@
     const idx = (_a = col.layerIdx) != null ? _a : /* @__PURE__ */ new Map();
     const byLayer = (a, b) => {
       var _a2, _b;
-      return ((_a2 = idx.get(b.n.id)) != null ? _a2 : -1) - ((_b = idx.get(a.n.id)) != null ? _b : -1);
+      return ((_a2 = idx.get(b.n.id)) != null ? _a2 : PANEL_MISS) - ((_b = idx.get(a.n.id)) != null ? _b : PANEL_MISS);
     };
     const sortKids = (e) => {
       e.kids.sort(byLayer);
@@ -8443,7 +8452,7 @@
         contextForChildren = decided.ctxPass ? ancestorName : (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
-      if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, (_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1);
+      if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, panelKey((_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1, parentNode));
       col.nodes.push(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}));
       if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) || AVATAR_UNIT.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {

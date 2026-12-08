@@ -3204,7 +3204,7 @@ test('LR-D3 — 오토레이아웃 가로 줄은 레이어 순서(키가 달라 
   assert.equal(after.has('spacer'), false); // 구조 낱말 이름은 지킴(LR-D7)
   assert.equal(after.get('tail'), 'Spacer'); // 빈 상자 · 하나뿐이라 번호 없음(LR-D5 · LR-D6)
   const order = nodes.filter((n) => n.parentId === 'row').map((n) => n.id);
-  assert.deepEqual(order, ['tail', 'spacer', 't']); // 트리 줄 순서는 레이어 패널 순서(배열 역순 — B.87 LR-D53)
+  assert.deepEqual(order, ['t', 'spacer', 'tail']); // 트리 줄 순서는 레이어 패널 순서(오토레이아웃은 배열 순서 — B.97 PO-D1)
 });
 
 test('LR-D3 — 자유 배치는 세로 범위로 줄을 묶고 줄 안은 왼쪽부터', async () => {
@@ -12524,6 +12524,42 @@ test('B.87 — 노드 객체가 읽을 때마다 새로 나와도 줄 순서는 
   assert.deepEqual(nodes.filter((n) => n.parentId === 'grid').map((n) => n.id), ['right', 'low', 'left']);
 });
 
+/* ---------- 오토레이아웃 패널 순서 (IA v4 §4.4 B.97 PO-D1 · PO-D2) ---------- */
+test('B.97 — 오토레이아웃(세로 · 가로 · 격자) 부모 아래 트리 줄은 배열 순서, 자유 배치는 역순 그대로(PO-D1 · PO-D2)', async () => {
+  installFigma();
+  const kidsOf = (nodes, pid) => nodes.filter((n) => n.parentId === pid).map((n) => n.id);
+  for (const layoutMode of ['VERTICAL', 'HORIZONTAL']) {
+    const v = layoutMode === 'VERTICAL';
+    const al = { type: 'FRAME', id: 'al', name: 'Frame', x: 0, y: 0, width: 1000, height: 500, layoutMode,
+      children: [lrCard('a', v ? 0 : 0, 0), lrCard('b', v ? 140 : 0, v ? 0 : 320), lrCard('c', v ? 280 : 0, v ? 0 : 640)] };
+    const { nodes } = await lrAfter(al);
+    assert.deepEqual(kidsOf(nodes, 'al'), ['a', 'b', 'c'], layoutMode); // 패널과 같이 0번이 위
+  }
+  // 격자 — 트리는 배열 순서, 번호는 시각 순서(x · y — LO-D2 그대로)
+  const grid = { type: 'FRAME', id: 'gr', name: 'Frame', x: 0, y: 0, width: 700, height: 400, layoutMode: 'GRID',
+    children: [lrCard('r', 0, 340), lrCard('l', 0, 0)] };
+  const g = await lrAfter(grid);
+  assert.deepEqual(kidsOf(g.nodes, 'gr'), ['r', 'l']);
+  assert.deepEqual(['l', 'r'].map((id) => g.after.get(id)), ['Card 1', 'Card 2']);
+  // 같은 배치를 자유 배치로 — 역순 그대로(LR-D53)
+  const free = { ...grid, id: 'fr', layoutMode: 'NONE', children: [lrCard('r2', 0, 340), lrCard('l2', 0, 0)] };
+  const f = await lrAfter(free);
+  assert.deepEqual(kidsOf(f.nodes, 'fr'), ['l2', 'r2']);
+  assert.deepEqual(['l2', 'r2'].map((id) => f.after.get(id)), ['Card 1', 'Card 2']); // 번호는 같다
+});
+
+test('B.97 — 맨 위 여럿: 사슬의 단계마다 부모 모양으로 방향 · 못 찾은 줄은 맨 뒤(PO-D1 · 구현 메모)', async () => {
+  installFigma();
+  const a = lrCard('a', 0), b = lrCard('b', 140), x = lrCard('x', 0, 2000);
+  const p = { type: 'FRAME', id: 'p', name: 'Frame', x: 0, y: 0, width: 400, height: 400, layoutMode: 'VERTICAL', children: [a, b] };
+  const orphan = lrCard('o', 300); // 부모는 p인데 p의 자식 배열에 없음
+  const page = { type: 'PAGE', children: [x, p] };
+  a.parent = p; b.parent = p; orphan.parent = p; p.parent = page; x.parent = page;
+  const { nodes } = await renameSelectionCore([orphan, b, x, a], { apply: false, maxDepth: 8 });
+  // 페이지는 역순(p가 위) → p 안은 배열 순서(a · b) → 못 찾은 o는 p 안 맨 뒤 → x
+  assert.deepEqual(nodes.filter((n) => n.depth === 0).map((n) => n.id), ['a', 'b', 'o', 'x']);
+});
+
 test('B.87 — 헤더 Nav 오판 막기: 헤더 밖 · 버튼 둘 · 트랙 · 힌트 tabs · 아이콘만 · 글자만 · 좁은 Header(LR-D54 · LR-D55)', async () => {
   installFigma();
   const items = (p) => [hdItem(`${p}1`, 'Pages', 249, 112.1, true), hdItem(`${p}2`, 'Features', 387.1, 78.1, false), hdItem(`${p}3`, 'Apps', 513.2, 56, false)];
@@ -12591,7 +12627,7 @@ test('B.88 — 표는 Table › HeaderRow · Row N › Cell N, 멱등 · 이름 
   assert.deepEqual(['tbh', 'tbr1'].map(role), ['header-row', 'table-row']);
   assert.deepEqual([0, 1, 2, 3].map((i) => after.get(`tbr2c${i}`)), ['Cell 1', 'Cell 2', 'Cell 3', 'Cell 4']); // 지금 Item N
   assert.equal(role('tbhc0'), 'cell');
-  assert.deepEqual(nodes.filter((n) => n.parentId === 'tb').map((n) => n.id), ['tbr3', 'tbr2', 'tbr1', 'tbh']); // 패널 순서(LR-D53)
+  assert.deepEqual(nodes.filter((n) => n.parentId === 'tb').map((n) => n.id), ['tbh', 'tbr1', 'tbr2', 'tbr3']); // 패널 순서(세로 오토레이아웃은 배열 순서 — B.97 PO-D1)
   // 멱등
   const map = new Map(nodes.map((n) => [n.id, n.after]));
   const ren = (n) => { if (map.get(n.id)) n.name = map.get(n.id); (n.children ?? []).forEach(ren); };
