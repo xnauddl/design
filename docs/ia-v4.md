@@ -2164,7 +2164,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
     - 헤더 Nav(LR-D54) · 사이드바 셋(LR-D41)은 맥락이 `header` · `sidebar`여야 서는데, 이 부품 자리의 맥락은 `table` · `accordion` · `item` · `carousel`이라 서지 않는다(그래서 `STRUCT_HEADER_NAV`를 지울 일도 없음).
     - 예: 모서리가 둥근 아코디언 머리 줄(지금 `isButtonLike` · `isTextButtonLike`로 `button`)은 `Trigger`, 칸 하나만 채운 표 줄(지금 `tabs` ⓓ일 수 있음)은 `Row N`, 사진 슬라이드(묶음이 `list`면 지금 `article` → `Card`)는 `Slide N`, 활성 알약 점(32×8 — 지금 `background`)은 `Dot N`.
     - 덮은 노드에 구조 표시(`STRUCT_NAV` · `STRUCT_TAB_CELLS`)가 있으면 지운다 — 같은 판정의 다듬기(`markTabs` 등)가 붙인 표시와 앞선 판정에서 남은 표시를 치운다(구조 표시 모음은 비우지 않으므로). 자식은 부모 판정이 끝난 뒤 처리되므로 지운 뒤의 상태를 읽는다.
-  - **칸(`cell`):** 판정 역할이 구조 폴백 넷(`container` · `wrapper` · `stack-x` · `stack-y`) · `row` · `item` · `list` · `card` · `section` · `text-group` · `figure` · `media` · `image`(자식 없는 사진 채움 FRAME 칸)일 때만 덮는다. 그 밖(폼 역할 · 탐색 역할 · `button` · `chip` · `badge` · `icon` · `avatar` 등)은 지금 판정 그대로다 — 체크박스 칸은 `Checkbox`(안 `Box`), 상태 배지 칸은 `Badge`, 버튼 칸은 `Button`(칸 안 내용이 그 부품 자체인 경우가 흔함). (→ 2026-12-08 B.95 LR-D69: 표 줄 · 머리 줄 칸이 글자 버튼(A2)으로만 `button`이면 `Cell N`으로 덮는다 — A2 모양이 아닌 `button` 칸(진짜 버튼 `isButtonLike` · 이름 힌트만 · 아이콘 버튼 모양)은 `Button` 그대로. 아래 "표 줄 안 글자 버튼 칸".)
+  - **칸(`cell`):** 판정 역할이 구조 폴백 넷(`container` · `wrapper` · `stack-x` · `stack-y`) · `row` · `item` · `list` · `card` · `section` · `text-group` · `figure` · `media` · `image`(자식 없는 사진 채움 FRAME 칸)일 때만 덮는다. 그 밖(폼 역할 · 탐색 역할 · `button` · `chip` · `badge` · `icon` · `avatar` 등)은 지금 판정 그대로다 — 체크박스 칸은 `Checkbox`(안 `Box`), 상태 배지 칸은 `Badge`, 버튼 칸은 `Button`(칸 안 내용이 그 부품 자체인 경우가 흔함). (→ 2026-12-08 B.95 LR-D69: 표 줄 · 머리 줄 칸이 글자 버튼(A2)으로만 `button`(또는 그 칸이 다듬기에서 바뀐 작은 글자 칩 `chip` — TC-D4)이면 `Cell N`으로 덮는다 — 진짜 칩(`isButtonLike` 길의 `isChipLike`)은 `Chip` 그대로, A2 모양이 아닌 `button` 칸(진짜 버튼 `isButtonLike` · 이름 힌트만 · 아이콘 버튼 모양)은 `Button` 그대로. 아래 "표 줄 안 글자 버튼 칸".)
   - 덮지 못한 칸 · 줄은 번호 세기에서 `Cell` · `Row` 형제로 세지 않는다(LR-D6 — 최종 이름이 같은 형제끼리).
   - 부품 표시 범위: 구조 표시(`STRUCT_DATA`)는 Table · Accordion · Carousel과, 부품으로 덮은 노드(이름이 `HeaderRow` · `Row N` · `Item N` · `Trigger` · `Panel` · `Slide N`이 된 노드) · `Slides` · `Dots`(→ B.90: 열로 정한 `Table` · 덮은 열 `Column N`도 — LR-D61)에만 넣는다. 덮지 못한 줄 · 항목(폼 역할 · Links 등으로 남은 노드)에는 넣지 않는다 — 그 자식은 지금 ②′ 갈래(폼 부품 `Box` · 탐색 부품 `Item` · `Prev` 등)를 받는다(4회차 D6).
   - ②′ 갈래 차례: 부모에 구조 데이터 표시(`STRUCT_DATA`)가 있거나 부모에 열 표 정보(B.90 LR-D61 — 아래 "열 중심 표")가 있으면 이 갈래를 다른 ②′ 갈래(부모 역할 `tabs` · `button-group` 등)보다 먼저 본다(슬라이드 묶음 · 점 묶음은 역할이 지금 판정 그대로라 `tabs` · `button-group`일 수 있음).
@@ -2574,17 +2574,17 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 계기(실기 2026-12-08): 행 표(`cmp-card-list` → `Table` › `con-row-04` → `Row 3`)의 몸 칸 `body-11` … `body-06`(글자 하나씩 — `1차 완료` · `음성봇` · 날짜)이 `Button`으로 나왔다. 칸 프레임이 오토레이아웃 · 높이 64 이하 · 폭 400 이하 · 짧은 한 줄 글자 1개 · 좌우 안쪽 여백 4 이상이라 글자 버튼(A2 `isTextButtonLike`)으로 `button`이 되고, 표 줄 칸 덮기(B.88 — `CELL_FROM`)가 `button`을 덮지 않아서다. 표 칸은 흔히 이 모양이다.
 
-- **사용자 결정:** TC-D1 행 표의 표 줄(`table-row`) · 머리 줄(`header-row`) 안 칸만 바꾼다. TC-D2 글자 버튼(A2)으로만 `button`이 된 칸은 `Cell N`으로 덮는다. TC-D4 높이 28 이하 한 글자 A2 칸이 작은 글자 칩(LR-D9 `isSmallTextChip` — 다듬기에서 `button` → `chip`)이 된 경우도 같이 `Cell N`(사용자 결정 2026-12-08 (가)). TC-D3 진짜 버튼(`isButtonLike` — 오토레이아웃 + 둥근 모서리 > 0 + 보이는 채움 · 선 + 직속 글자 · 높이 80 이하)은 지금처럼 `Button`.
+- **사용자 결정:** TC-D1 행 표의 표 줄(`table-row`) · 머리 줄(`header-row`) 안 칸만 바꾼다. TC-D2 글자 버튼(A2)으로만 `button`이 된 칸은 `Cell N`으로 덮는다. TC-D4 높이 28 이하에 글자 하나뿐인(아이콘 없음) A2 칸이 작은 글자 칩(LR-D9 `isSmallTextChip` — 다듬기에서 `button` → `chip`)이 된 경우도 같이 `Cell N`(사용자 결정 2026-12-08 (가)). TC-D3 진짜 버튼(`isButtonLike` — 오토레이아웃 + 둥근 모서리 > 0 + 보이는 채움 · 선 + 직속 글자 · 높이 80 이하)은 지금처럼 `Button`.
 - **LR-D69 — Layer Renamer에서만(legacy 그대로):** ②′ 데이터 표시 부품의 표 줄 · 머리 줄 갈래(`dataPartRole` — 부모 역할 `header-row` · `table-row`)에서, 칸 배경이 아닌 직속 자식이 아래를 모두 만족하면 칸(`cell`)으로 덮는다 — 지금 `CELL_FROM` 조건에 이것을 "또는"으로 더한다.
   1. 판정 역할이 `button` 또는 `chip`(TC-D4 — 다듬기 `refineLayerRole`가 A2 `button`을 작은 글자 칩으로 바꾼 칸. 진짜 칩 `isChipLike`는 `isButtonLike` 길로만 생기므로 3번이 걸러 `Chip` 그대로 — 예: 둥근 채움 상태 알약 `완료`)
   2. 글자 버튼 모양(`isTextButtonLike` — FRAME · 오토레이아웃 · 높이 64 이하 · 폭 400 이하 · 보이는 짧은 한 줄 글자 정확히 1개 · 나머지 직속 자식은 모두 아이콘 같은 것 · 그리고 아이콘 같은 것 1개 이상 또는 보이는 채움 · 선 또는 좌우 안쪽 여백 모두 4 이상)
   3. 진짜 버튼이 아님(`isButtonLike`가 거짓 — 대개 모서리 0)
   - 이름 힌트는 보지 않는다 — 이름이 `Button` · `btn`인 칸도 모양이 1–3이면 `Cell N`(LR-D2 — 사람 이름도 바꾼다). 모양이 글자 버튼이 아닌데 이름 힌트로만 `button`인 칸은 그대로 `Button`.
-  - 그 밖 칸(체크박스 · 배지 · 칩 · 폼 · 탐색 · 아이콘 · 아바타 · 진짜 버튼 칸)은 B.88 그대로. 인스턴스 칸은 지금처럼 건너뛴다(GROUP 칸은 A2가 FRAME만 보므로 해당 없음 — 지금처럼 `CELL_FROM`으로).
+  - 그 밖 칸(체크박스 · 배지 · 진짜 칩(`isButtonLike` 길의 `isChipLike`) · 폼 · 탐색 · 아이콘 · 아바타 · 진짜 버튼 칸)은 B.88 그대로. 인스턴스 칸은 지금처럼 건너뛴다(GROUP 칸은 A2가 FRAME만 보므로 해당 없음 — 지금처럼 `CELL_FROM`으로).
   - 덮은 칸은 B.88 칸과 같다 — 이름 `Cell N`(같은 줄 안 `Cell` 형제끼리 시각 순서로 번호, LR-D6), 맥락 `cell`, 구조 표시(`STRUCT_DATA`) 넣지 않음, 안쪽은 지금처럼 정리(A2 칸에는 사진이 들어가지 않으므로 칸 바로 아래 **그림** 아바타(아이콘 프레임)만 LR-D62 대상이 됨 — B.91 "칸이 되지 않는 칸"의 [그림 아바타 + 글자 하나] 칸도 행 표에서는 칸이 된다).
 - **받아들임:** 채움 · 선 없는 글자 링크 칸(`상세 ›` — 글자 + 꺾쇠 아이콘)이나 모서리 0인 테두리 버튼 칸도 `Cell N`이 된다(표 안이라 칸으로 읽는 쪽). 한 줄에 진짜 버튼 칸이 섞이면 `Cell` 번호가 줄 자리와 다를 수 있다(B.88 한계 그대로). [여러 색 국기 · 브랜드 로고 그림(24–64 · 조각 6 넘게 · 색 3 넘게) + 글자] 칸은 칸이 되면서 그 그림이 `Icon`에서 `Avatar`가 된다(B.91 받아들임과 같은 결과).
-- **범위 밖:** 열 중심 표(LR-D61 — `Column N` 안 몸 칸은 지금 그대로. 열 머리 굵기 표본에서 버튼 모양 칸을 빼는 것(B.90 ⓑ `colHeadBold`)도 그대로 · 열 안 A2 칸은 `Button` 그대로) · 표 밖 글자 버튼 · 폼 줄의 입력칸 · 셀렉트가 글자 버튼으로 세지는 문제(`blk-process` → `ButtonGroup` — 구조 확인 뒤 따로) · 표 찾기 조건.
-- **텍스트 스타일 label에 미치는 영향(text-style-krds §3.2-1):** 정리를 적용해 `dsRole`을 기록한 뒤에만 해당한다. 그 칸의 `dsRole`이 `button`(UI 역할)에서 `cell`로 바뀐다. `cell` · `table-row`는 역할 어휘(`ROLE_VOCAB`) 밖이라 `dsRoleOwner`가 값을 버리므로, 글자의 조상 탐색은 칸 · 줄을 건너 `Table`의 `table`(UI 아님)에서 멈춘다 — 정리한 표 칸 글자는 label 표본에서 빠진다(지금은 표 본문 글자가 `button`에서 멈춰 label 쪽으로 세져 본문 스타일이 label로 갈 수 있었다 — 바로잡힘).
+- **범위 밖:** 열 중심 표(LR-D61 — `Column N` 안 몸 칸은 지금 그대로. 열 머리 굵기 표본에서 버튼 모양 칸을 빼는 것(B.90 ⓑ `colHeadBold`)도 그대로 · 열 안 A2 칸은 `Button`(작은 글자 칩은 `Chip`) 그대로) · 표 밖 글자 버튼 · 폼 줄의 입력칸 · 셀렉트가 글자 버튼으로 세지는 문제(`blk-process` → `ButtonGroup` — 구조 확인 뒤 따로) · 표 찾기 조건.
+- **텍스트 스타일 label에 미치는 영향(text-style-krds §3.2-1):** 정리를 적용해 `dsRole`을 기록한 뒤에만 해당한다. 그 칸의 `dsRole`이 `button` · `chip`(UI 역할)에서 `cell`로 바뀐다. `cell` · `table-row`는 역할 어휘(`ROLE_VOCAB`) 밖이라 `dsRoleOwner`가 값을 버리므로, 글자의 조상 탐색은 칸 · 줄을 건너 `Table`의 `table`(UI 아님)에서 멈춘다 — 정리한 표 칸 글자는 label 표본에서 빠진다(지금은 표 본문 글자가 `button` · `chip`에서 멈춰 label 쪽으로 세져 본문 스타일이 label로 갈 수 있었다 — 바로잡힘).
 - **예(대략 — 실기 표):**
 
   | 칸 | 지금 | 뒤 |
@@ -2594,7 +2594,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   | 체크박스 칸 | `Checkbox` | 그대로 |
   | 둥근 채움 버튼 칸(`조회`) | `Button` | 그대로 |
   | 머리 줄 글자 칸(A2 모양) | `Button` | `Cell N` |
-  | 촘촘한 표(높이 28 이하) 한 글자 칸(A2 모양 — 작은 글자 칩) | `Chip` | `Cell N`(TC-D4) |
+  | 촘촘한 표(높이 28 이하) 글자 하나뿐인(아이콘 없음) 칸(A2 모양 — 작은 글자 칩) | `Chip` | `Cell N`(TC-D4) |
   | 둥근 채움 상태 알약 칸(`완료` — `isButtonLike` 칩) | `Chip` | 그대로 |
 
 **맨 위 이름은 보이는 이름에 붙이지 않는다 (2026-11-18 사용자 결정 — 주요 흐름 실기 · backlog "복제 표시 낱말이 접두사가 됨", 체크 B.22)**
@@ -5949,9 +5949,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정할 것 한 번에 묻기 → 행 표 줄 · 머리 줄 안 A2 글자 버튼만 `Cell N` · 진짜 버튼(`isButtonLike`)은 `Button` · 명세만 먼저(사용자 지시)
 - [x] 대략 시안 — 명세 "예" 표(실기 표 칸 지금/뒤)
 - [x] 명세 초안: §4.4 "표 줄 안 글자 버튼 칸" · B.88 칸 · B.91 "칸이 되지 않는 칸" 가리킴 · §0 줄
-- [ ] 명세 검토(코드 대조) 중대 0 — 1회차 중대 3 · 사소 4(B.88 가리킴 문구 · §0 label 영향 · label 경로 · 열 표 문구 · 그림 아바타만 · 국기 · 로고 · 테스트 목록 고침. 높이 28 이하 한 글자 A2 칸 `chip` → 사용자 결정 (가) `button` · `chip` 모두 `Cell N` — TC-D4 반영)
+- [ ] 명세 검토(코드 대조) 중대 0 — 1회차 중대 3 · 사소 4(B.88 가리킴 문구 · §0 label 영향 · label 경로 · 열 표 문구 · 그림 아바타만 · 국기 · 로고 · 테스트 목록 고침. 높이 28 이하 글자 하나뿐인 A2 칸 `chip` → 사용자 결정 (가) `button` · `chip` 모두 `Cell N` — TC-D4 반영). 2회차 중대 1 · 사소 4(B.88 가리킴 · "그 밖 칸"의 칩을 진짜 칩으로 · "글자 하나뿐인" · label UI 역할 `chip` · 열 문구 · 구현 체크 줄 고침)
 - [ ] 정밀 시안(실기 표 트리 전 · 후)
-- [ ] `src/lib/rename.ts` `dataPartRole` 표 줄 · 머리 줄 갈래 — `CELL_FROM` 또는 (`button` · `isTextButtonLike` · `!isButtonLike`)
-- [ ] 단위 테스트 — A2 글자 칸 → `Cell N`(몸 줄 · 머리 줄) · 높이 28 이하 한 글자 A2 칸(작은 글자 칩) → `Cell N` · 둥근 채움 칩 칸 `Chip` 그대로 · 여백만 · 선만(모서리 0) · 글자 + 꺾쇠 · 진짜 버튼 칸 `Button` · 이름 힌트만 `button`인 칸 그대로 · 인스턴스 칸 · 열 표 그대로 · 표 밖 글자 버튼 그대로 · legacy 그대로 · [그림 아바타 + 글자] 칸 → `Cell N` › 아바타 · [국기 그림 + 글자] 칸 → `Cell N` › `Avatar` · 정리한 칸 글자 label 아님(scanTextStyles)
+- [ ] `src/lib/rename.ts` `dataPartRole` 표 줄 · 머리 줄 갈래 — `CELL_FROM` 또는 ((`button`|`chip`) · `isTextButtonLike` · `!isButtonLike`)
+- [ ] 단위 테스트 — A2 글자 칸 → `Cell N`(몸 줄 · 머리 줄) · 높이 28 이하 글자 하나뿐인(아이콘 없음) A2 칸(작은 글자 칩) → `Cell N` · 둥근 채움 칩 칸 `Chip` 그대로 · 여백만 · 선만(모서리 0) · 글자 + 꺾쇠 · 진짜 버튼 칸 `Button` · 이름 힌트만 `button`인 칸 그대로 · 인스턴스 칸 · 열 표 그대로 · 표 밖 글자 버튼 그대로 · legacy 그대로 · [그림 아바타 + 글자] 칸 → `Cell N` › 아바타 · [국기 그림 + 글자] 칸 → `Cell N` › `Avatar` · 정리한 칸 글자 label 아님(scanTextStyles)
 - [ ] 4검사 · `dist/` · 재현(B.88–B.93 픽스처 바뀐 이름 확인)
 - [ ] 실기 확인(사용자, Figma)
