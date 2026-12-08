@@ -13242,6 +13242,62 @@ test('B.92 — 표 밖 아바타 오판 막기: 사각 사진 · 그림 하나 �
   assert.notEqual(lg.after.get('act'), 'Status');
 });
 
+/* ---------- 묶지 않은 뒤판 + 그림 (IA v4 §4.4 "묶지 않은 뒤판 + 그림" LR-D63 ⓓ · AV-D12 · B.92 보강 2) ---------- */
+/** 묶지 않은 칸 — GROUP [이름 · 설명 · 뒤판 · 그림](Widget 7 `Item 3` 실제 구조). back(id, y)는 뒤판 노드 또는 null, il은 그림 옵션. */
+const lbCell = (id, y, back, il = {}, ix = 5) => ['GROUP', id, `Item ${id}`, 0, y, 290, 50, {}, [fcT(`${id}n`, 'Natali Trump', 60, 4, 120, 20), fcT(`${id}d`, 'Python, ReactJS', 60, 28, 120, 18),
+  ...(back ? [back(id, y)] : []), avIllo(`${id}i`, ix, y + 5 + (il.w ? (40 - il.w) / 2 : 0), il)]];
+const lbBack = (r, w = 50) => (id, y) => ['RECTANGLE', `${id}b`, 'Rectangle 173', 0, y, w, w, { f: 'S', r }];
+/** 열 하나뿐인 위젯(`Col 1`만 고른 것과 같음 — 표 아님) — 묶음 칸 · 주어진 칸들. */
+const lbCol = (cells) => { const r = dtScreen([['FRAME', 'w7', 'Widget 7', 40, 40, 400, 400, { f: 'S', r: 12 }, [['GROUP', 'col', 'Col 1', 40, 40, 290, 300, {}, [avCell('a0', 40, avGroup), ...cells]]]]]); avPaint(r, 5); return r; };
+
+test('B.92 보강 2 — 묶지 않은 둥근 뒤판 + 그림: Widget 7 Col 1 `boy-22` Avatar · 뒤판 Background · 원 뒤판 · 묶음 칸 그대로 · 멱등(LR-D63 ⓓ · AV-D12)', async () => {
+  installFigma();
+  const root = lbCol([lbCell('c1', 100, lbBack(6)), lbCell('c2', 160, (id, y) => ['ELLIPSE', `${id}b`, 'Ellipse', 0, y, 50, 50, { f: 'S' }])]);
+  const { after, role, nodes } = await avRun(root);
+  assert.equal(after.get('c1i'), 'Avatar');
+  assert.equal(role('c1i'), 'avatar');
+  assert.equal(role('c1b'), 'background');
+  assert.equal(after.get('c2i'), 'Avatar');
+  // 그림 안쪽은 짓지 않음 · 묶음 칸은 그대로 Avatar › Background · Image
+  assert.equal(nodes.some((n) => n.id === 'c1ig'), false);
+  assert.equal(role('a0a'), 'avatar');
+  assert.equal(after.get('a0ai'), 'Image');
+  // 멱등 — 이름을 바꾼 뒤 다시 돌려도 같음
+  const again = lbCol([lbCell('c1', 100, lbBack(6))]);
+  dtFind(again, 'c1i').name = 'Avatar';
+  dtFind(again, 'c1b').name = 'Background';
+  const r2 = await avRun(again);
+  assert.equal(r2.role('c1i'), 'avatar');
+  assert.equal(r2.after.has('c1i'), false);
+});
+
+test('B.92 보강 2 — 뒤판 곁 그림 오판 막기: 각진 뒤판 · 뒤판 없음 · 큰 판 · 단색 아이콘 · 떨어진 뒤판 · 작은 그림 · 버튼 안 · legacy(LR-D63 ⓓ · AV-D8 · AV-D12)', async () => {
+  installFigma();
+  const r = await avRun(lbCol([
+    lbCell('sq', 100, lbBack(0)), // 각진 사각 뒤판 r0
+    lbCell('no', 160, null), // 뒤판 없음
+    lbCell('bg', 220, lbBack(8, 80)), // 큰 판 80
+    lbCell('far', 280, lbBack(6), {}, 150), // 떨어진 뒤판
+    lbCell('sm', 340, lbBack(6), { w: 24 }), // 그림이 뒤판의 50% 미만(24 < 25)
+  ]));
+  for (const id of ['sq', 'no', 'bg', 'far', 'sm']) assert.equal(r.after.get(`${id}i`), 'Icon', id);
+  // 단색 아이콘(조각 8 · 색 1) — 그림 아님
+  const mono = lbCol([lbCell('mo', 100, lbBack(6))]);
+  avPaint(mono, 1);
+  assert.equal((await avRun(mono)).after.get('moi'), 'Icon');
+  // 버튼 안 [둥근 뒤판 32 + 그림 24 + 글자] — 부모 역할 button
+  const btn = dtScreen([['FRAME', 'c', 'Frame 2', 0, 0, 600, 200, { f: 'S', r: 8 }, [
+    ['FRAME', 'btn', 'Btn', 10, 10, 120, 40, { f: 'S', r: 20, l: 'H' }, [['ELLIPSE', 'btnb', 'Ellipse', 4, 4, 32, 32, { f: 'S' }], avIllo('btni', 8, 8, { w: 24 }), fcT('btnt', 'Share', 44, 12, 60, 16)]],
+    fcT('t1', 'Name', 400, 10), fcT('t2', 'Desc', 400, 40)]]]);
+  avPaint(btn, 5);
+  const rb = await avRun(btn);
+  assert.equal(rb.role('btn'), 'button');
+  assert.notEqual(rb.role('btni'), 'avatar');
+  // legacy — 판정 없음
+  const lg = await avRun(lbCol([lbCell('c1', 100, lbBack(6))]), 'legacy');
+  assert.notEqual(lg.after.get('c1i'), 'Avatar');
+});
+
 /* ---------- 아바타 줄 · More (IA v4 §4.4 "아바타 줄 · More" LR-D64 · LR-D65 · B.92 보강) ---------- */
 /** 이니셜 묶음 34 [뒤판 원 · 감싸개 › 글자]. */
 const agIni = (id, x, t = 'A') => ['GROUP', id, 'Item', x, 0, 34, 34, {}, [['RECTANGLE', `${id}b`, 'Rectangle 282', x, 0, 34, 34, { f: 'S', r: 30 }], ['FRAME', `${id}w`, 'Frame 13', x + 12, 10, 9, 15, { l: 'V' }, [fcT(`${id}t`, t, 0, 0, 9, 15)]]]];

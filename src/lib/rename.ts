@@ -634,7 +634,7 @@ async function decideLayerRenamer(
   else if (parentRole === 'profile' && pos.parentNode && STRUCT_NAV.has(pos.parentNode) && isAvatarSpot(node)) { role = 'avatar'; markProfileAvatar(node); } // LR-D41 ③ — 구조 사이드바 Profile은 아바타 자리도
   else if (inAvatarGroup) { /* 아바타 묶음 안 — ②′ 아바타 부품 */ }
   else if (parentRole === 'cell') { if (markCellAvatar(node)) role = 'avatar'; } // LR-D62 — 표 칸 바로 아래 아바타(사진 · 그림)
-  else if (!AVATAR_SKIP_PARENT.has(parentRole ?? '') && AVATAR_FROM.has(role) && markOuterAvatar(node)) role = 'avatar'; // LR-D63 — 표 밖 아바타
+  else if (!AVATAR_SKIP_PARENT.has(parentRole ?? '') && AVATAR_FROM.has(role) && markOuterAvatar(node, AVATAR_BACK_PARENT.has(parentRole ?? '') ? pos.siblings : undefined)) role = 'avatar'; // LR-D63 — 표 밖 아바타(ⓓ 둥근 뒤판 곁 그림은 허용 부모에서만 형제를 봄)
   else if (!AVATAR_SKIP_PARENT.has(parentRole ?? '') && (AVATAR_FROM.has(role) || role === 'button' || role === 'chip') && isCountCell(node) && (pos.siblings ?? []).some((k) => k !== node && isVisible(k) && isAvatarShape(k))) role = 'more'; // LR-D64 — 아바타 곁 수 칸(덮는 역할 + button · chip)
   // ②′ 탭 칸 · 밑줄(LR-D12) — 부모 역할 tabs의 칸은 tab, 밑줄은 Divider(TB-D5). 구조 칸 안의 밑줄도 Divider.
   const parentNode = pos.parentNode;
@@ -3352,9 +3352,25 @@ const AVATAR_FROM: ReadonlySet<string> = new Set(['container', 'wrapper', 'stack
 /** LR-D63을 보지 않는 부모 역할 — 구조 표 줄 · 구조 열(②′가 Cell N · HeaderCell을 줌). */
 const AVATAR_SKIP_PARENT: ReadonlySet<string> = new Set(['header-row', 'table-row', 'table-column']);
 
-/** 표 밖 아바타(LR-D63) — 정사각 자리이고 ⓐ(사진 잎 하나뿐이면 둥글 때만) · ⓒ′ 둥근 사진 하나. ⓐ면 묶음 표시. */
-function markOuterAvatar(n: SceneNode): boolean {
-  if (!isAvatarShape(n)) return false;
+/** ⓓ(AV-D12) 둥근 뒤판 곁 그림을 보는 부모 판정 역할 — 구조 폴백 · item · row · list · card · article. 버튼 · 로고 · 랜드마크 · profile 안은 아님. */
+const AVATAR_BACK_PARENT: ReadonlySet<string> = new Set(['container', 'wrapper', 'stack-x', 'stack-y', 'item', 'row', 'list', 'card', 'article']);
+
+/** ⓓ(AV-D12) 둥근 뒤판 — 자식 없는 RECTANGLE · ELLIPSE, 보이는 채움 · 사진 채움 없음, 정사각 자리, 원 또는 모서리 반경 > 0. 그림 넓이 95% 이상을 덮고 그림이 뒤판의 50% 이상(형제끼리라 좌표 기준이 같음). */
+function isRoundBackFor(k: SceneNode, pic: SceneNode): boolean {
+  if (k.type !== 'RECTANGLE' && k.type !== 'ELLIPSE') return false;
+  if (!hasVisibleFill(k) || hasImageFill(k) || !isSquareSpot(k)) return false;
+  if (k.type === 'RECTANGLE' && !(cornerRadiusOf(k) > 0)) return false;
+  const a = dims(pic);
+  const b = dims(k);
+  if (!a || !b) return false;
+  const ix = Math.max(0, Math.min(pic.x + a.w, k.x + b.w) - Math.max(pic.x, k.x));
+  const iy = Math.max(0, Math.min(pic.y + a.h, k.y + b.h) - Math.max(pic.y, k.y));
+  return ix * iy >= a.w * a.h * 0.95 && coversAtLeast(pic, k, 0.5);
+}
+
+/** 표 밖 아바타(LR-D63) — 정사각 자리이고 ⓐ(사진 잎 하나뿐이면 둥글 때만) · ⓒ′ 둥근 사진 하나 · ⓓ 둥근 뒤판 곁 그림(형제를 받았을 때만 — 표시 없음). ⓐ면 묶음 표시. */
+function markOuterAvatar(n: SceneNode, siblings?: readonly SceneNode[]): boolean {
+  if (!isAvatarShape(n)) return !!siblings && isSquareSpot(n) && isIllustration(n) && siblings.some((k) => k !== n && isVisible(k) && isRoundBackFor(k, n)); // ⓓ AV-D12
   if (avatarParts(n)) AVATAR_UNIT.add(n);
   return true;
 }

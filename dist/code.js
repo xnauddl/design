@@ -8168,7 +8168,7 @@
     } else if (inAvatarGroup) {
     } else if (parentRole === "cell") {
       if (markCellAvatar(node)) role = "avatar";
-    } else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && AVATAR_FROM.has(role) && markOuterAvatar(node)) role = "avatar";
+    } else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && AVATAR_FROM.has(role) && markOuterAvatar(node, AVATAR_BACK_PARENT.has(parentRole != null ? parentRole : "") ? pos.siblings : void 0)) role = "avatar";
     else if (!AVATAR_SKIP_PARENT.has(parentRole != null ? parentRole : "") && (AVATAR_FROM.has(role) || role === "button" || role === "chip") && isCountCell(node) && ((_b = pos.siblings) != null ? _b : []).some((k) => k !== node && isVisible(k) && isAvatarShape(k))) role = "more";
     const parentNode = pos.parentNode;
     const formPart = parentNode && STRUCT_FORM.has(parentNode) ? isFormLabel(node, parentRole, parentNode) ? "label" : formPartRole(node, parentRole, parentNode, pos.siblings) : null;
@@ -10359,8 +10359,20 @@
   }
   var AVATAR_FROM = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y", "row", "figure", "media", "image", "thumbnail", "icon", "avatar", "item"]);
   var AVATAR_SKIP_PARENT = /* @__PURE__ */ new Set(["header-row", "table-row", "table-column"]);
-  function markOuterAvatar(n) {
-    if (!isAvatarShape(n)) return false;
+  var AVATAR_BACK_PARENT = /* @__PURE__ */ new Set(["container", "wrapper", "stack-x", "stack-y", "item", "row", "list", "card", "article"]);
+  function isRoundBackFor(k, pic) {
+    if (k.type !== "RECTANGLE" && k.type !== "ELLIPSE") return false;
+    if (!hasVisibleFill(k) || hasImageFill(k) || !isSquareSpot(k)) return false;
+    if (k.type === "RECTANGLE" && !(cornerRadiusOf(k) > 0)) return false;
+    const a = dims2(pic);
+    const b = dims2(k);
+    if (!a || !b) return false;
+    const ix = Math.max(0, Math.min(pic.x + a.w, k.x + b.w) - Math.max(pic.x, k.x));
+    const iy = Math.max(0, Math.min(pic.y + a.h, k.y + b.h) - Math.max(pic.y, k.y));
+    return ix * iy >= a.w * a.h * 0.95 && coversAtLeast(pic, k, 0.5);
+  }
+  function markOuterAvatar(n, siblings) {
+    if (!isAvatarShape(n)) return !!siblings && isSquareSpot(n) && isIllustration(n) && siblings.some((k) => k !== n && isVisible(k) && isRoundBackFor(k, n));
     if (avatarParts(n)) AVATAR_UNIT.add(n);
     return true;
   }
