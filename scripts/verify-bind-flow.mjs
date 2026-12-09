@@ -5846,6 +5846,8 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
       const FW = [...FS, { name: 'font-weight/700', category: 'fontWeight', value: 700, sources: ['fontWeight'], count: 3 }];
       const q = await enter32(FW, 'paid', { styles: [S1] });
       await toTab(q, 'global');
+      await q.click('#makeTree [data-tkey="gk:text"] > .tr-car'); // 꺼져 접힌 Typography 펼치기(켜지 않음)
+      await q.waitForTimeout(30);
       const k = 'g:font-weight/700';
       const off0 = (await rowOn(q, k)) === 'false';
       const tail = await q.$eval(`#makeTree [data-tkey="${k}"]`, (r) => r.textContent);
