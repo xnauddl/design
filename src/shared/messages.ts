@@ -324,7 +324,7 @@ export type CodeToUi = (
   | { type: 'TEXT_STYLES_EXISTING'; reqId?: number; existing: ExistingStyleSig[] }
   | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[] } // Phase C (notes=경고 아닌 알림)
-  | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number> }
+  | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }
   | { type: 'COLLECTIONS'; collections: CollectionInfo[] }
   // #11: 단계 전제 — Global 변수 존재(시맨틱 매핑 가능). 연결할 변수가 있는가는 로컬 변수 수(tierVars + otherVars)로 본다(ia-v4 §2.9 S2-P9).
   | {

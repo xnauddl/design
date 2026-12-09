@@ -393,6 +393,8 @@ export const STRINGS: Record<string, string> = {
   'v4.allLinked': '✓ 연결할 곳은 모두 연결됐어요',
   // 삭제된 연결이 있을 때(카드 3의 값 — ia-v4 §4.1 B.65): m = n = 0이어도 ✓ 대신. ✓ 없음.
   'v4.noNewLinks': '새로 연결할 곳은 없어요',
+  'v4.newTs': '새 Text Style {u}개', // B.101 HS-D2 — 첫 화면 새 Text Style 줄
+  'v4.newTsGo': 'Text Style 만들기 →', // B.101 HS-D2 — 만들기 화면 Text Style 탭으로(줄 모두 켬)
   'v4.viewVars': '변수 보기',
   'v4.nothingToLink': '연결할 수 있는 값이 없어요',
   'v4.fixPlacesChip': '손볼 곳 {s}곳',

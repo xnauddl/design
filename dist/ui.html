@@ -800,6 +800,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     .sel-card-head { display: flex; align-items: center; gap: var(--space-2); }
     .sel-card-head b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); } /* DK-S1 */
     .sel-card-head button { flex: none; margin-left: auto; }
+    /* B.101 HS-D3 — 머리가 있는 맨 위 카드: 머리 13 굵게(카드 제목 자리) · 제목 12(✓ 모습은 보통 · 회색 + ✓만 초록 굵게) */
+    .sel-card.top:has(> .sel-card-head) > .sel-card-head b { font: var(--text-heading); color: var(--color-text-primary); }
+    .sel-card.top:has(> .sel-card-head) > .sel-body .t { font: var(--text-heading-sm); color: var(--color-text-primary); }
+    .sel-card.top.done:has(> .sel-card-head) > .sel-body .t { font-size: var(--font-size-md); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+    .sel-card .t .ok { color: var(--color-state-success); font-weight: var(--font-weight-semibold); }
+    /* B.101 HS-D2 — 새 Text Style 줄: 맨 위 카드 직접 자식(본문과 할 일 줄 사이) · 위 1px 선 · 카드 안 묶음(카드 아님) */
+    .sel-newts { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border-default); font-size: var(--font-size-md); color: var(--color-text-primary); }
+    .sel-newts .aa { flex: none; width: 16px; text-align: center; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
+    .sel-newts .tx { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sel-newts button.link-btn { flex: none; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
     /* 메인 컴포넌트 회색 줄(ia-v4 §4.1 · §4.2) — 카드 안 줄이라 바탕 · 테두리 없음(§2.8) */
     .sel-card .s.mains, .mains-line { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
     .mains-line { padding: var(--space-2) var(--space-0-5) 0; }
@@ -2275,6 +2285,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.allLinked": "\u2713 \uC5F0\uACB0\uD560 \uACF3\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB410\uC5B4\uC694",
     // 삭제된 연결이 있을 때(카드 3의 값 — ia-v4 §4.1 B.65): m = n = 0이어도 ✓ 대신. ✓ 없음.
     "v4.noNewLinks": "\uC0C8\uB85C \uC5F0\uACB0\uD560 \uACF3\uC740 \uC5C6\uC5B4\uC694",
+    "v4.newTs": "\uC0C8 Text Style {u}\uAC1C",
+    // B.101 HS-D2 — 첫 화면 새 Text Style 줄
+    "v4.newTsGo": "Text Style \uB9CC\uB4E4\uAE30 \u2192",
+    // B.101 HS-D2 — 만들기 화면 Text Style 탭으로(줄 모두 켬)
     "v4.viewVars": "\uBCC0\uC218 \uBCF4\uAE30",
     "v4.nothingToLink": "\uC5F0\uACB0\uD560 \uC218 \uC788\uB294 \uAC12\uC774 \uC5C6\uC5B4\uC694",
     "v4.fixPlacesChip": "\uC190\uBCFC \uACF3 {s}\uACF3",
@@ -6208,7 +6222,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   if (!licenseVerifyConfigured()) $("licenseSetupHint").style.display = "";
   window.onmessage = (event) => {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
     const msg = event.data.pluginMessage;
     if (!msg) return;
     const silent = msg.reqId != null && silentReqs.delete(msg.reqId);
@@ -6367,6 +6381,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       case "TEXT_STYLES_PREVIEW": {
         if (msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
         bindTsRows = msg.rows;
+        bindNewKeys = (_k = msg.newKeys) != null ? _k : 0;
         const ids = new Set(bindTsRows.map((x) => x.styleId));
         for (const id of [...bindTsOff]) if (!ids.has(id)) bindTsOff.delete(id);
         bindTsPending = false;
@@ -6380,7 +6395,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         prereqKnown = true;
         prereqInFlight = false;
         reentry.release();
-        prereqLocalVars = ((_k = msg.tierVars) != null ? _k : 0) + ((_l = msg.otherVars) != null ? _l : 0);
+        prereqLocalVars = ((_l = msg.tierVars) != null ? _l : 0) + ((_m = msg.otherVars) != null ? _m : 0);
         if (activeTab === "select") queueMicrotask(readLayerLibUse);
         updateGates();
         break;
@@ -6391,7 +6406,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         $("licenseInfo").textContent = t("license.current", { tier: msg.tier.toUpperCase(), source, expPart });
         if (false) $("tier").value = msg.tier;
         if (msg.note) {
-          setStatus("licenseStatus", msg.note, (_m = msg.noteKind) != null ? _m : "ok");
+          setStatus("licenseStatus", msg.note, (_n = msg.noteKind) != null ? _n : "ok");
           if (msg.noteTip) $("licenseStatus").title = msg.noteTip;
         }
         const tierChanged = isPaid !== msg.unlimited;
@@ -6409,7 +6424,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         }
         saveExportFile(msg.content, msg.format);
         const saved = t("export.saved", { format: label, file: msg.format === "css" ? "tokens.css" : "tokens.json" });
-        const tail = exportStatusTail((_n = msg.clashes) != null ? _n : [], (_o = msg.globalDupes) != null ? _o : [], msg.globalDupesFrom);
+        const tail = exportStatusTail((_o = msg.clashes) != null ? _o : [], (_p = msg.globalDupes) != null ? _p : [], msg.globalDupesFrom);
         setStatus("exportStatus", tail ? `${saved} ${tail}` : saved, tail ? "warn" : "ok");
         break;
       }
@@ -6458,6 +6473,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           if (!bindTsPending || msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
           bindTsPending = false;
           bindTsRows = [];
+          bindNewKeys = 0;
           if (bindTsOnly() && bindPreviewSel) {
             tsFailedFor = bindPreviewSel.join(",");
             tsFailErr = explainError(msg.message);
@@ -6874,6 +6890,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mkScanReq = 0;
   var mkTsReading = false;
   var mkTsUser = /* @__PURE__ */ new Map();
+  var mkWant = null;
   var mkTsNames = /* @__PURE__ */ new Map();
   var mkEditSig = null;
   var mkTsPending = null;
@@ -6908,6 +6925,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return !mkLocked(tk) && (mkTouched.has(tk.name) || !mkOffByLib.has(tk.name)) && ((_a3 = mkOn.get(tk.name)) != null ? _a3 : mkOnDefault(tk));
   };
   function mkSetOn(name, on) {
+    if (mkWant) mkWant.tab = false;
     mkOn.set(name, on);
     mkTouched.add(name);
   }
@@ -6960,7 +6978,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     if (opBusy() || wizardRunning) {
-      if (mkScreenStale) renderMakeScreen();
+      if (mkScreenStale || mkFor === baseKey()) renderMakeScreen();
       return;
     }
     mkScreenStale = false;
@@ -7305,6 +7323,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           cells,
           onEdit: () => mkStartEdit(sig),
           sw: { state: on, label: t("make.rowAria", { name: mkTsName(s) }), onToggle: () => {
+            if (mkWant) mkWant.tab = false;
             mkTsUser.set(sig, !on);
             renderMakeScreen();
           } }
@@ -7345,6 +7364,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
   }
   function mkSelectTab(tab) {
+    if (mkWant) mkWant.tab = false;
     mkTab = tab;
     renderMakeScreen();
     $(`makeTab-${tab}`).focus();
@@ -7438,12 +7458,26 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
     }
     const showTree = !showResults && !emptyText && !skeleton;
+    let wantTs = false;
+    if (mkWant) {
+      if (!isPaid || !baseline || baseKey() !== mkWant.base) mkWant = null;
+      else if (!showResults && !mkRunning && !skeleton && (showTree || emptyText === t("make.zero")) && mkTsFor === mkWant.base && !mkTsReading && !mkScreenStale) {
+        if (mkWant.on) for (const st of mkTs) mkTsUser.set(tsSig(st), true);
+        wantTs = mkWant.tab;
+        mkWant = null;
+      }
+    }
     const vis = showTree ? mkTabsVisible() : [];
     let tabMoved = false;
     if (showTree && vis.length && (!mkTab || !vis.includes(mkTab))) {
       const act = document.activeElement;
       tabMoved = !!mkTab && !!act && ($("makePanel").contains(act) || $("makeTabs").contains(act));
       mkTab = vis[0];
+    }
+    if (wantTs && vis.includes("ts") && mkTab !== "ts") {
+      const act = document.activeElement;
+      tabMoved = tabMoved || !!act && ($("makePanel").contains(act) || $("makeTabs").contains(act));
+      mkTab = "ts";
     }
     const tab = mkTab != null ? mkTab : "global";
     $("makeTabs").hidden = !showTree || !vis.length;
@@ -7824,6 +7858,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   $("makeLicense").addEventListener("click", () => goToLicense());
   $("makeSemLic").addEventListener("click", () => goToLicense());
   function mkSetAll(on) {
+    if (mkWant) mkWant.tab = false;
     if (mkTab === "ts") {
       for (const s of mkTs) mkTsUser.set(tsSig(s), on);
     } else {
@@ -7908,6 +7943,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return sp;
   }
   var bindTsRows = [];
+  var bindNewKeys = 0;
   var bindTsOff = /* @__PURE__ */ new Set();
   var bindTsReq = 0;
   function tsOnNodes() {
@@ -8325,6 +8361,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     bindSkipReasons = {};
     bindSkipsOpen = false;
     bindTsRows = [];
+    bindNewKeys = 0;
     bindMains = [];
     bindVarPending = false;
     bindTsPending = false;
@@ -9090,6 +9127,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (sub !== "home" && opener !== void 0) subOpener = opener;
     const mkReqBefore = mkExtractReq;
     const renameReqBefore = renameReq;
+    if (changed && selSub === "make") mkWant = null;
     selSub = sub;
     $("selHome").style.display = sub === "home" ? "" : "none";
     $("subHead").hidden = sub === "home";
@@ -9241,8 +9279,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (el2 instanceof HTMLInputElement) return ["text", "number", "search", "email", "url", "password", "tel"].includes(el2.type);
     return false;
   }
-  function showMakeScreen(opener) {
+  function showMakeScreen(opener, fromNewTs = false) {
+    if (!fromNewTs) mkWant = null;
     if (!baseline && !mkRunning) {
+      mkWant = null;
       notify(t("status.noSelection"), "warning");
       return;
     }
@@ -14038,7 +14078,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
     if (mcDeferUserFor === baseKey()) mcRead(true);
     if (!isMini && activeTab === "select") {
-      if (selSub === "make" && !mkResults && !mkRunning && !mkReading && (mkScreenStale || mkFor !== baseKey())) readMake();
+      if (selSub === "make" && !mkResults && !mkRunning && !mkReading && (mkScreenStale || mkFor !== baseKey() || isPaid && mkTsFor !== baseKey() && !mkTsReading)) readMake();
       if (selSub === "rename" && !renameReading && (renameStale || renameFor !== baseKey())) readRename();
     }
     if (isMini || activeTab !== "select") return;
@@ -14405,7 +14445,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     tsLine();
     put(card);
   }
-  var selTodo = { link: 0, makeGo: null, view: false, wait: false, mcDone: false };
+  var selTodo = { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 };
   var selHeadEl = null;
   var SEL_TOOLS = $("selTools");
   function renderSelHome() {
@@ -14417,7 +14457,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const slot = act && SEL_TOOLS.contains(act) ? Array.from(SEL_TOOLS.querySelectorAll("button")).indexOf(act) : -1;
     $("selHome").appendChild(SEL_TOOLS);
     clearMount(cards);
-    Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false });
+    Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 });
     const noSel = !baseline;
     updateTodoLock();
     selHeadEl = null;
@@ -14557,13 +14597,33 @@ button.ds-tag { border: 0; cursor: pointer; }
     body.append(...Array.from(top.childNodes));
     top.append(body);
     if (selHeadEl) top.prepend(selHeadEl);
+    if (selTodo.newTs > 0) top.appendChild(newTsLine(selTodo.newTs));
     top.appendChild(SEL_TOOLS);
+  }
+  function newTsLine(u) {
+    const row = document.createElement("div");
+    row.className = "sel-newts";
+    const aa = document.createElement("span");
+    aa.className = "aa";
+    aa.textContent = "Aa";
+    aa.setAttribute("aria-hidden", "true");
+    const tx = document.createElement("span");
+    tx.className = "tx";
+    tx.textContent = t("v4.newTs", { u });
+    tx.title = tx.textContent;
+    const go = selLink(t("v4.newTsGo"), (el2) => {
+      mkWant = { base: baseKey(), tab: true, on: true };
+      showMakeScreen(el2, true);
+    });
+    go.dataset.k = "newts";
+    row.append(aa, tx, go);
+    return row;
   }
   function selFallbackFocus(skipCards = false) {
     var _a3, _b;
     const first = (_a3 = SEL_TOOLS.querySelector("button")) != null ? _a3 : $("btnGoMake");
     if (skipCards) return first;
-    return (_b = $("selCards").querySelector('button:not([data-k="rebase"])')) != null ? _b : first;
+    return (_b = $("selCards").querySelector('button:not([data-k="rebase"]):not([data-k="newts"])')) != null ? _b : first;
   }
   function finishSelFocus(key, slot = -1) {
     var _a3;
@@ -14618,6 +14678,20 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     const { m, s, n, p } = counts;
+    selTodo.newTs = isPaid ? bindNewKeys : 0;
+    const markOk = (card2) => {
+      var _a3;
+      const tt = card2.querySelector(".t");
+      const txt = (_a3 = tt == null ? void 0 : tt.textContent) != null ? _a3 : "";
+      if (tt && txt.startsWith("\u2713")) {
+        const ok = document.createElement("span");
+        ok.className = "ok";
+        ok.textContent = "\u2713";
+        tt.textContent = txt.slice(1);
+        tt.prepend(ok);
+      }
+      return card2;
+    };
     const boundMains = () => {
       if (lastMainsBound && lastMainsBound.base !== baseKey()) lastMainsBound = null;
       if (!lastMainsBound) return [];
@@ -14637,7 +14711,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (m === 0 && n === 0 && s === 0) {
       selTodo.view = true;
       const mb = markMains(boundMains());
-      put(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: mb })));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: mb }))));
       return;
     }
     if (m === 0 && n === 0) {
@@ -14652,7 +14726,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       fix.className = "fix-line";
       fix.append(`${t("v4.fixPlaces", { s })} \xB7 `, v);
       const mb = markMains(boundMains());
-      put(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, fix] })));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, fix] }))));
       return;
     }
     lastMainsBound = null;

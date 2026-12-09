@@ -1269,6 +1269,7 @@ window.onmessage = (event: MessageEvent) => {
       // 텍스트 스타일 미리보기(§4.2) — 같은 찾기 차례의 응답만.
       if (msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
       bindTsRows = msg.rows;
+      bindNewKeys = msg.newKeys ?? 0; // 옛 응답(필드 없음) = 0
       // 사라진 스타일 줄의 끔은 잊는다.
       const ids = new Set(bindTsRows.map((x) => x.styleId));
       for (const id of [...bindTsOff]) if (!ids.has(id)) bindTsOff.delete(id);
@@ -1375,6 +1376,7 @@ window.onmessage = (event: MessageEvent) => {
         if (!bindTsPending || msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
         bindTsPending = false;
         bindTsRows = [];
+        bindNewKeys = 0; // 미리보기만 실패 — 새 Text Style 줄 없음(B.101 HS-D5)
         if (bindTsOnly() && bindPreviewSel) { tsFailedFor = bindPreviewSel.join(','); tsFailErr = explainError(msg.message); }
         bindFindSettle();
         break;
@@ -1769,6 +1771,11 @@ let mkTsReading = false;
  * Global 탭 조작은 이 맵을 읽지도 쓰지도 않는다. 맵에 없는 줄은 ① Global 동기화(`mkTypoOn`)를 따른다(ia-v4 §4.3 B.61).
  */
 const mkTsUser = new Map<string, boolean>();
+/**
+ * 첫 화면 새 Text Style 줄 링크로 들어옴(B.101 HS-D2) — 누를 때의 기준 · Text Style 탭 고르기 · 줄 모두 켬.
+ * renderMakeScreen이 "읽기가 끝난 그리기"에서 한 번 쓰고 지운다. 무료 · 기준 바뀜이면 버린다. 다른 입구 · selSub가 make에서 바뀌면 지운다.
+ */
+let mkWant: { base: string; tab: boolean; on: boolean } | null = null;
 const mkTsNames = new Map<string, string>(); // sig → 고친 이름
 let mkEditSig: string | null = null;
 /** 이름을 고치는 동안 미룬 후보 응답 — 보낸 때의 기준 · reqId와 함께(풀 때 다시 대조 — ia-v4 §4.11a ② · B.46). */
@@ -1800,6 +1807,7 @@ const mkOnNoLib = (tk: DraftToken): boolean => !mkLocked(tk) && (mkOn.get(tk.nam
 const mkIsOn = (tk: DraftToken): boolean => !mkLocked(tk) && (mkTouched.has(tk.name) || !mkOffByLib.has(tk.name)) && (mkOn.get(tk.name) ?? mkOnDefault(tk));
 /** 사용자가 줄 켬을 바꿈 — mkOn에 적고 바꾼 줄로 표시한다. */
 function mkSetOn(name: string, on: boolean): void {
+  if (mkWant) mkWant.tab = false; // 사용자가 조작함 — 탭을 빼앗지 않는다(B.101 HS-D2)
   mkOn.set(name, on);
   mkTouched.add(name);
 }
@@ -1849,7 +1857,7 @@ function readMake(user = false): void {
   if (mkReadTimer) { clearTimeout(mkReadTimer); mkReadTimer = null; }
   if (!baseline || isMini || activeTab !== 'select' || selSub !== 'make' || mkRunning) { renderMakeScreen(); return; }
   if (!user && bigUnread()) { renderMakeScreen(); return; }
-  if (opBusy() || wizardRunning) { if (mkScreenStale) renderMakeScreen(); return; } // 미룬 동안도 기억이 있으면 뼈대(B.77)
+  if (opBusy() || wizardRunning) { if (mkScreenStale || mkFor === baseKey()) renderMakeScreen(); return; } // 미룬 동안도 기억이 있으면 뼈대(B.77) · 같은 기준 지난 목록이면 그린다(B.101 HS-D2)
   mkScreenStale = false;
   mkExtractReq = mkNextReq();
   mkUserBase = user ? baseKey() : null;
@@ -2150,7 +2158,7 @@ function makeTreeItems(tab: MkTab): TreeItem[] {
       if (s.boundStyleId) cells.push(mkTag(t('make.tagHas'), t('make.tsHasTip')));
       items.push({
         key: `t:${sig}`, indent: 8, off: !on, cells, onEdit: () => mkStartEdit(sig),
-        sw: { state: on, label: t('make.rowAria', { name: mkTsName(s) }), onToggle: () => { mkTsUser.set(sig, !on); renderMakeScreen(); } }, // 직접 바꾼 줄 = 개별 선택(Global 동기화가 덮지 않음)
+        sw: { state: on, label: t('make.rowAria', { name: mkTsName(s) }), onToggle: () => { if (mkWant) mkWant.tab = false; mkTsUser.set(sig, !on); renderMakeScreen(); } }, // 직접 바꾼 줄 = 개별 선택(Global 동기화가 덮지 않음)
       });
     }
   }
@@ -2186,6 +2194,7 @@ function renderMakeTabs(vis: readonly MkTab[]): void {
   }
 }
 function mkSelectTab(tab: MkTab): void {
+  if (mkWant) mkWant.tab = false; // 사용자가 탭을 고름(B.101 HS-D2)
   mkTab = tab;
   renderMakeScreen();
   $(`makeTab-${tab}`).focus();
@@ -2262,6 +2271,17 @@ function renderMakeScreen(): void {
     }
   }
   const showTree = !showResults && !emptyText && !skeleton;
+  // 새 Text Style 줄 링크로 들어옴(B.101 HS-D2) — 무료 · 기준 바뀜이면 버리고, 읽기가 끝난 그리기(트리 또는 make.zero ·
+  // 이 기준 후보 · 읽는 중 아님 · 낡지 않음 · 실행 중 · 결과 아님)에서 한 번: 줄 모두 켬(개별 선택) · Text Style 탭.
+  let wantTs = false;
+  if (mkWant) {
+    if (!isPaid || !baseline || baseKey() !== mkWant.base) mkWant = null;
+    else if (!showResults && !mkRunning && !skeleton && (showTree || emptyText === t('make.zero')) && mkTsFor === mkWant.base && !mkTsReading && !mkScreenStale) {
+      if (mkWant.on) for (const st of mkTs) mkTsUser.set(tsSig(st), true); // [모두 켜기]와 같은 결과 — mkSetAll은 ts 탭일 때만 동작해 직접 쓴다
+      wantTs = mkWant.tab;
+      mkWant = null;
+    }
+  }
   // 탭(§4.3) — 탭 줄이 없는 상태에서는 고른 탭을 그대로 두고, 다시 보일 때 없으면 보이는 첫 탭.
   const vis = showTree ? mkTabsVisible() : [];
   let tabMoved = false;
@@ -2269,6 +2289,11 @@ function renderMakeScreen(): void {
     const act = document.activeElement as HTMLElement | null;
     tabMoved = !!mkTab && !!act && ($('makePanel').contains(act) || $('makeTabs').contains(act));
     mkTab = vis[0];
+  }
+  if (wantTs && vis.includes('ts') && mkTab !== 'ts') {
+    const act = document.activeElement as HTMLElement | null;
+    tabMoved = tabMoved || (!!act && ($('makePanel').contains(act) || $('makeTabs').contains(act)));
+    mkTab = 'ts';
   }
   const tab: MkTab = mkTab ?? 'global';
   $('makeTabs').hidden = !showTree || !vis.length;
@@ -2631,6 +2656,7 @@ $('makeLicense').addEventListener('click', () => goToLicense());
 $('makeSemLic').addEventListener('click', () => goToLicense());
 /** 모두 켜기 · 끄기 — 고른 탭의 줄만(잠긴 줄은 그대로, §4.3 도구 줄). */
 function mkSetAll(on: boolean): void {
+  if (mkWant) mkWant.tab = false; // B.101 HS-D2
   if (mkTab === 'ts') { for (const s of mkTs) mkTsUser.set(tsSig(s), on); } // Text Style 탭 모두 켜기/끄기 = 모든 줄을 개별 선택으로
   else { for (const tk of mkTokens) if (!mkLocked(tk)) mkSetOn(tk.name, on); mkPreviewSoon(); }
   renderMakeScreen();
@@ -2731,6 +2757,8 @@ function mainsLineEl(ids: readonly string[]): HTMLElement {
   return sp;
 }
 let bindTsRows: BindTsRow[] = [];
+/** 첫 화면 새 Text Style 줄의 u(B.101 HS-D4) — 미리보기 응답의 newKeys. 미리보기 오류 · 결과 지움이면 0(HS-D5). */
+let bindNewKeys = 0;
 const bindTsOff = new Set<string>();
 let bindTsReq = 0;
 
@@ -3166,6 +3194,7 @@ function clearBindPreview(): void {
   bindSkipReasons = {};
   bindSkipsOpen = false;
   bindTsRows = [];
+  bindNewKeys = 0;
   bindMains = [];
   bindVarPending = false;
   bindTsPending = false;
@@ -4026,6 +4055,7 @@ function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
   if (sub !== 'home' && opener !== undefined) subOpener = opener;
   const mkReqBefore = mkExtractReq; // 들어옴 다시 읽기(readScreen('enter'))가 이미 보냈으면 다시 보내지 않는다(B.77)
   const renameReqBefore = renameReq;
+  if (changed && selSub === 'make') mkWant = null; // 만들기 화면을 떠남(← · 결과 [닫기] · 만들기 끝 뒤 첫 화면 — B.101 HS-D2)
   selSub = sub;
   $('selHome').style.display = sub === 'home' ? '' : 'none';
   $('subHead').hidden = sub === 'home';
@@ -4168,8 +4198,9 @@ function isTextEntry(el: HTMLElement | null): boolean {
 }
 
 /** 변수 만들기 화면으로(§4.3) — 목록 기준이 없으면 들어갈 수 없다(실행 중은 진행 화면으로 돌아오는 길이라 예외 — R5-D2 · B.76). */
-function showMakeScreen(opener?: HTMLElement | null): void {
-  if (!baseline && !mkRunning) { notify(t('status.noSelection'), 'warning'); return; }
+function showMakeScreen(opener?: HTMLElement | null, fromNewTs = false): void {
+  if (!fromNewTs) mkWant = null; // 다른 입구(B.101 HS-D2)
+  if (!baseline && !mkRunning) { mkWant = null; notify(t('status.noSelection'), 'warning'); return; }
   showTab('select');
   showSelSub('make', opener ?? (document.activeElement as HTMLElement | null));
 }
@@ -8778,7 +8809,7 @@ function flushDeferredUserRead(): void {
   if (mcDeferUserFor === baseKey()) mcRead(true);
   // B.77 — 만들기 · 이름 정리 화면의 미룬 다시 읽기(쓰기가 아닌 작업으로 미뤘을 때 — 쓰기면 작업 직후 다시 읽기가 먼저 보냄).
   if (!isMini && activeTab === 'select') {
-    if (selSub === 'make' && !mkResults && !mkRunning && !mkReading && (mkScreenStale || mkFor !== baseKey())) readMake();
+    if (selSub === 'make' && !mkResults && !mkRunning && !mkReading && (mkScreenStale || mkFor !== baseKey() || (isPaid && mkTsFor !== baseKey() && !mkTsReading))) readMake(); // 후보만 다른 기준으로 남음도(B.101 검토 5회차 ①)
     if (selSub === 'rename' && !renameReading && (renameStale || renameFor !== baseKey())) readRename();
   }
   // 작업 끝 미룸 풀기 규칙(ia-v4 §4.1 B.64 "미룸" — B.16 ①). 선택 탭 · 최소화 아님일 때만, 미룸을 조건 없이 내보내지 않는다(R11-D2).
@@ -9129,7 +9160,7 @@ function renderMakeCard(put: (el: HTMLElement) => void, lib?: { n: number | null
 /** 할 일 줄(§4.1b S3-D1 · S3-D2) — renderSelHome이 그리는 동안 모으고, finishSelFocus가 맨 위 카드 마지막 줄로 그린다.
  *  link = [{n}곳 연결]의 n(카드 1 m · 텍스트 스타일 t — 0이면 없음) · makeGo = 첫 칸 만들기 입구의 글([{n}개 만들고 {p}곳 연결 →] — 있으면 [변수 만들기] 대신, S3-D13) · view = ✓ 모습([변수 보기]) ·
  *  wait = 상태 5 · 6(찾기 + 만들기 카드의 추출 · 미리보기가 모두 온 뒤 정함) · mcDone = 만들기 카드 결과(실패 · 미리보기 없음 포함)가 옴. */
-const selTodo: { link: number; makeGo: string | null; view: boolean; wait: boolean; mcDone: boolean } = { link: 0, makeGo: null, view: false, wait: false, mcDone: false };
+const selTodo: { link: number; makeGo: string | null; view: boolean; wait: boolean; mcDone: boolean; newTs: number } = { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 };
 /** 맨 위 카드 머리(선택 이름 · [다시 읽기]) — renderSelHome이 만들고 finishSelFocus가 맨 위 카드 첫 줄로 넣는다. */
 let selHeadEl: HTMLElement | null = null;
 const SEL_TOOLS = $('selTools');
@@ -9143,7 +9174,7 @@ function renderSelHome(): void {
   const slot = act && SEL_TOOLS.contains(act) ? Array.from(SEL_TOOLS.querySelectorAll('button')).indexOf(act as HTMLButtonElement) : -1;
   $('selHome').appendChild(SEL_TOOLS); // 카드를 지우기 전에 할 일 줄을 빼 둔다(늘 있는 요소 — 맨 위 카드로 다시 옮긴다)
   clearMount(cards);
-  Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false });
+  Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 });
   const noSel = !baseline;
   updateTodoLock();
   // 머리(S3-D3) — 선택 이름 · 기준이 지금 선택과 다르면 [다시 읽기](S3-D4)
@@ -9277,13 +9308,34 @@ function buildSelTop(): void {
   body.append(...Array.from(top.childNodes));
   top.append(body);
   if (selHeadEl) top.prepend(selHeadEl);
+  if (selTodo.newTs > 0) top.appendChild(newTsLine(selTodo.newTs)); // B.101 HS-D2 — 본문 다음 · 할 일 줄 앞
   top.appendChild(SEL_TOOLS);
+}
+/** 새 Text Style 줄(B.101 HS-D2) — "Aa" · "새 Text Style {u}개" · [Text Style 만들기 →](만들기 화면 Text Style 탭 · 줄 모두 켬). 대기 잠금 없음([변수 만들기]와 같음). */
+function newTsLine(u: number): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'sel-newts';
+  const aa = document.createElement('span');
+  aa.className = 'aa';
+  aa.textContent = 'Aa';
+  aa.setAttribute('aria-hidden', 'true');
+  const tx = document.createElement('span');
+  tx.className = 'tx';
+  tx.textContent = t('v4.newTs', { u });
+  tx.title = tx.textContent;
+  const go = selLink(t('v4.newTsGo'), (el) => {
+    mkWant = { base: baseKey(), tab: true, on: true }; // showMakeScreen 안의 readMake가 곧바로 그릴 수 있어 먼저 세운다
+    showMakeScreen(el, true);
+  });
+  go.dataset.k = 'newts';
+  row.append(aa, tx, go);
+  return row;
 }
 /** 대체 포커스(§4.1b "포커스") — 카드 영역 위에서 첫 버튼(머리 [다시 읽기] 제외), 끝 자리는 할 일 줄 첫 칸. */
 function selFallbackFocus(skipCards = false): HTMLElement {
   const first = SEL_TOOLS.querySelector<HTMLElement>('button') ?? $('btnGoMake');
   if (skipCards) return first;
-  return $('selCards').querySelector<HTMLElement>('button:not([data-k="rebase"])') ?? first;
+  return $('selCards').querySelector<HTMLElement>('button:not([data-k="rebase"]):not([data-k="newts"])') ?? first; // 새 Text Style 링크도 넣지 않는다(B.101 HS-D2)
 }
 /** 다시 그린 뒤 포커스(§4.1b) — 같은 data-k(할 일 줄은 동작 키 todo-link · todo-make · todo-rename), 할 일 줄에서 같은 키가 없으면
  *  같은 칸 번호(줄었으면 마지막 칸), 그 밖에는 대체 포커스. 없어진 것이 [연결 풀기]면 바로 할 일 줄 첫 칸. */
@@ -9334,6 +9386,15 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     return;
   }
   const { m, s, n, p } = counts;
+  // 새 Text Style 줄(B.101 HS-D1 · HS-D5) — 유료 · 이 기준의 찾기 결과일 때만(counts가 있음). 줄은 buildSelTop이 넣는다(카드 자식은 .sel-body로 옮겨지므로).
+  selTodo.newTs = isPaid ? bindNewKeys : 0;
+  // ✓ 모습 제목 — 첫 글자 "✓"만 span(초록 굵게 — HS-D3). 글(textContent)은 그대로.
+  const markOk = (card: HTMLElement): HTMLElement => {
+    const tt = card.querySelector<HTMLElement>('.t');
+    const txt = tt?.textContent ?? '';
+    if (tt && txt.startsWith('✓')) { const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = '✓'; tt.textContent = txt.slice(1); tt.prepend(ok); }
+    return card;
+  };
   // 연결 뒤 메인 줄(§4.1 결정 B) — ✓ 모습이고 기억의 목록 기준이 지금과 같을 때만. ✓가 아니면 기억을 지운다.
   const boundMains = (): HTMLElement[] => {
     if (lastMainsBound && lastMainsBound.base !== baseKey()) lastMainsBound = null; // 목록 기준이 바뀜 — 지운다
@@ -9355,7 +9416,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   if (m === 0 && n === 0 && s === 0) {
     selTodo.view = true;
     const mb = markMains(boundMains());
-    put(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: mb })));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: mb }))));
     return;
   }
   if (m === 0 && n === 0) {
@@ -9367,7 +9428,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     fix.className = 'fix-line';
     fix.append(`${t('v4.fixPlaces', { s })} · `, v);
     const mb = markMains(boundMains());
-    put(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, fix] })));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, fix] }))));
     return;
   }
   lastMainsBound = null; // ✓가 아님 — 기억을 지운다(한 번 지우면 그 뒤 ✓가 돼도 보이지 않는다)

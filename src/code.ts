@@ -983,7 +983,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         const wm = await withLocalMains(await resolveRoots(msg.nodeIds));
         const r = await planExistingTextStyles(wm.roots);
         const rows = wm.unitOf.size ? r.rows.map((row) => ({ ...row, mainIds: row.nodeIds.map((id) => wm.unitOf.get(id) ?? null) })) : r.rows;
-        post({ type: 'TEXT_STYLES_PREVIEW', reqId: msg.reqId, rows, skipReasons: r.skipReasons });
+        post({ type: 'TEXT_STYLES_PREVIEW', reqId: msg.reqId, rows, skipReasons: r.skipReasons, newKeys: r.newKeys }); // newKeys — 첫 화면 새 Text Style 줄(B.101 HS-D4)
         break;
       }
       case 'GET_COLLECTIONS': {

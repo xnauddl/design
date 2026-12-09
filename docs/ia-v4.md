@@ -6373,11 +6373,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 코드 대조 검토 3회차(바뀐 줄) — 2회차 중대 2개 해결 · 새 중대 3 · 사소 3. 반영: ①② 쓰는 때를 "그릴 때 조건(이 기준 후보 · 읽는 중 아님 · 낡지 않음)에서 한 번"으로 바꿈 — 같은 기준 다시 들어옴(옛 목록) · 미룬 읽기에서 응답이 끝내 안 오는 경우 · ① 후보 응답 전 판정 모두 닫힘 · 위 탭 바꿈에서는 지우지 않고 `selSub`가 'make'에서 바뀔 때 지움 · 사소(끝 문장 한정 · ①② 쓰는 때 나눔 · 실패해도 소비)
 - [x] 코드 대조 검토 4회차(바뀐 줄) — 3회차 중대 3개 해결(2는 부분) · 새 중대 4 · 사소 3. 반영: 상태를 `mkWant`(링크 누를 때 기준 담음) 하나로 — 기준 바뀜 · 무료면 버림 · 실행 중 · 결과 화면 · 뼈대에서는 남겨 둠 · "읽기가 끝난 그리기"에 `make.zero` 포함 · 미룬 읽기 갈래가 같은 기준이면 그림(코드 바꿈) · 사소(B.61 ② 참조 문구 · ① 탭 바꿀 때 포커스 `tabMoved`와 같음 · 무료 바로 버림)
 - [x] 코드 대조 검토 5회차(바뀐 줄) — 4회차 중대 4개 해결 · 새 중대 0 · 사소 4(구현 때 고침): ① `mkTsFor`만 다른 기준으로 남은 드문 경합 — 미룬 갈래 · `flushDeferredUserRead` 조건에 `isPaid && mkTsFor !== baseKey()`면 다시 읽기 ② 쓰기 작업 중에 들어오면 작업 전 목록에 켬(받아들임 — 뒤에 새로 생긴 줄은 B.61 ①) ③ §4.3 "작업 뒤 다시 추출" · "고른 탭 기억" 참조 다듬기 ④ 링크 입구 표시 — `mkWant`를 `showMakeScreen`보다 먼저 세우고, 지우는 규칙은 `mkWant`를 세운 호출만 빼기
-- [ ] 정밀 시안(상태별 — ✓ · 손볼 곳 · 할 일 · 무료 · 상태 6 머리)
-- [ ] `src/lib/variables.ts` `planExistingTextStyles`: `newKeys`(noStyle 글자의 서로 다른 `tsSig` 수 · 소수 크기 · 기존 로컬 스타일과 같은 `tsSig` 뺌) · `src/shared/messages.ts` `TEXT_STYLES_PREVIEW.newKeys` · `code.ts` 전달
-- [ ] `src/ui.ts`: 미리보기 응답의 `newKeys` 기억(기준과 함께) · `renderFindCard`가 u를 정하고 `buildSelTop`이 줄을 넣음(HS-D1 · HS-D2 · HS-D5) · 미리보기 오류 · 결과 지움 때 u = 0 · `selFallbackFocus`에서 `newts` 뺌 · `mkWant`(기준 · 그릴 때 조건 · 지우는 때 · 탭 · 줄 조작에서 `tab` 지움) · `readMake` 미룸 갈래에서 같은 기준이면 그림 · 제목 ✓ 첫 글자 감싸기 · i18n 새 키 2개(`v4.newTs` · `v4.newTsGo`)
-- [ ] `src/ui.html`: `.sel-card.top:has(> .sel-card-head)`의 머리 13 · 제목 12(✓ 모습 · 그 밖) · 새 줄 CSS(위 선 · 위 안쪽 12 · 링크 높이 24 · 밑줄 둠)(HS-D3 · HS-D2)
-- [ ] 단위 테스트: `newKeys` — 서로 다른 값 2개 · 같은 값 2글자 = 1 · 대소문자만 다른 2글자 = 1 · 소수 크기 뺌 · 인스턴스 안쪽 · 이미 스타일 · 같은 값 로컬 스타일 있음 = 0 · 대소문자만 다른 로컬 스타일 있음 = 0
-- [ ] verify-bind-flow: ✓ 모습 + u = 1 → 줄 "새 Text Style 1개"(`.sel-card.top` 직접 자식 · `#selTools` 앞 · `.sel-body` 버튼 0 유지) · 링크 → 만들기 화면 Text Style 탭 · 줄 모두 켬 · 할 일 모습 + u = 2 → 줄 · 숫자 그대로 · 무료 → 줄 없음 · u = 0 → 없음 · 읽는 중 → 없음 · 미리보기 실패 → 없음 · 대체 포커스 [변수 보기] 그대로 · 머리 13 · 제목 12 계산 스타일 · 상태 2 제목 13 · `v4.noNewLinks` 전체 회색
-- [ ] 4검사 · `dist/` · 스크린샷 확인(시안과 대조)
+- [x] 정밀 시안(상태별 — ✓ · 손볼 곳 · 할 일 · 무료/u = 0) — 2026-12-09 사용자 확인 "시안 OK — 구현 진행"
+- [x] `src/lib/variables.ts` `planExistingTextStyles`: `newKeys`(noStyle 글자의 서로 다른 `tsSig` 수 · 소수 크기 · 기존 로컬 스타일과 같은 `tsSig` 뺌) · `src/shared/messages.ts` `TEXT_STYLES_PREVIEW.newKeys` · `code.ts` 전달
+- [x] `src/ui.ts`: 미리보기 응답의 `newKeys` 기억(기준과 함께) · `renderFindCard`가 u를 정하고 `buildSelTop`이 줄을 넣음(HS-D1 · HS-D2 · HS-D5) · 미리보기 오류 · 결과 지움 때 u = 0 · `selFallbackFocus`에서 `newts` 뺌 · `mkWant`(기준 · 그릴 때 조건 · 지우는 때 · 탭 · 줄 조작에서 `tab` 지움) · `readMake` 미룸 갈래에서 같은 기준이면 그림 · 제목 ✓ 첫 글자 감싸기 · i18n 새 키 2개(`v4.newTs` · `v4.newTsGo`)
+- [x] `src/ui.html`: `.sel-card.top:has(> .sel-card-head)`의 머리 13 · 제목 12(✓ 모습 · 그 밖) · 새 줄 CSS(위 선 · 위 안쪽 12 · 링크 높이 24 · 밑줄 둠)(HS-D3 · HS-D2)
+- [x] 단위 테스트: `newKeys` — 서로 다른 값 2개 · 같은 값 2글자 = 1 · 대소문자만 다른 2글자 = 1 · 소수 크기 뺌 · 인스턴스 안쪽 · 이미 스타일 · 같은 값 로컬 스타일 있음 = 0 · 대소문자만 다른 로컬 스타일 있음 = 0
+- [x] verify-bind-flow: ✓ 모습 + u = 1 → 줄 "새 Text Style 1개"(`.sel-card.top` 직접 자식 · `#selTools` 앞 · `.sel-body` 버튼 0 유지) · 링크 → 만들기 화면 Text Style 탭 · 줄 모두 켬 · 할 일 모습 + u = 2 → 줄 · 숫자 그대로 · 무료 → 줄 없음 · u = 0 → 없음 · 읽는 중 → 없음 · 미리보기 실패 → 없음 · 대체 포커스 [변수 보기] 그대로 · 머리 13 · 제목 12 계산 스타일 · 상태 2 제목 13 · `v4.noNewLinks` 전체 회색
+- [x] 4검사 · `dist/` · 스크린샷 확인(시안과 대조 — ✓ 모습 · 할 일 모습 일치). verify에 넣지 않은 것: 대체 포커스 · `v4.noNewLinks` 회색(CSS 규칙으로 덮음) · 다른 입구에서 켠 줄 남음(B.61 ② 그대로)
 - [ ] 실기 확인(사용자, Figma)

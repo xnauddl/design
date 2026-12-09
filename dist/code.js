@@ -407,6 +407,10 @@
     "v4.allLinked": "\u2713 \uC5F0\uACB0\uD560 \uACF3\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB410\uC5B4\uC694",
     // 삭제된 연결이 있을 때(카드 3의 값 — ia-v4 §4.1 B.65): m = n = 0이어도 ✓ 대신. ✓ 없음.
     "v4.noNewLinks": "\uC0C8\uB85C \uC5F0\uACB0\uD560 \uACF3\uC740 \uC5C6\uC5B4\uC694",
+    "v4.newTs": "\uC0C8 Text Style {u}\uAC1C",
+    // B.101 HS-D2 — 첫 화면 새 Text Style 줄
+    "v4.newTsGo": "Text Style \uB9CC\uB4E4\uAE30 \u2192",
+    // B.101 HS-D2 — 만들기 화면 Text Style 탭으로(줄 모두 켬)
     "v4.viewVars": "\uBCC0\uC218 \uBCF4\uAE30",
     "v4.nothingToLink": "\uC5F0\uACB0\uD560 \uC218 \uC788\uB294 \uAC12\uC774 \uC5C6\uC5B4\uC694",
     "v4.fixPlacesChip": "\uC190\uBCFC \uACF3 {s}\uACF3",
@@ -6867,17 +6871,46 @@
     const { texts, inInstance } = planTexts(nodes);
     skipReasons.instance += inInstance.length;
     const rows = /* @__PURE__ */ new Map();
+    const noStyle = [];
     for (const t2 of texts) {
       const r = textStyleFor(t2, styleByKey);
       if (typeof r === "string") {
         skipReasons[r]++;
+        if (r === "noStyle") noStyle.push(t2);
         continue;
       }
       const row = (_a = rows.get(r.id)) != null ? _a : { styleId: r.id, name: r.name, nodeIds: [] };
       row.nodeIds.push(t2.id);
       rows.set(r.id, row);
     }
-    return { rows: [...rows.values()], skipReasons };
+    return { rows: [...rows.values()], skipReasons, newKeys: await newTextStyleKeys(noStyle) };
+  }
+  async function newTextStyleKeys(texts) {
+    if (!texts.length) return 0;
+    const local = new Set((await figma.getLocalTextStylesAsync()).map((s) => tsSig(existingOf(s))));
+    const varCache = /* @__PURE__ */ new Map();
+    const keys = /* @__PURE__ */ new Set();
+    for (const node of texts) {
+      const typo = readNodeTypography(node);
+      if (!typo) continue;
+      const fontSize = roundN(typo.fontSize);
+      if (!isIntegerSize(fontSize)) continue;
+      const lhMeas = measureLineHeight(fontSize, typo.lineHeight);
+      let lineHeight = lhMeas.px;
+      if (lhMeas.pct === 0) {
+        const fromVar = await percentFromNodeBinding(node, "lineHeight", varCache);
+        if (fromVar !== void 0 && fromVar > 0) lineHeight = roundN(fontSize * fromVar / 100);
+      }
+      const lsMeas = measureLetterSpacing(fontSize, typo.letterSpacing);
+      let letterSpacing = lsMeas.px;
+      if (lsMeas.pct === 0) {
+        const fromVar = await percentFromNodeBinding(node, "letterSpacing", varCache);
+        if (fromVar !== void 0 && fromVar !== 0) letterSpacing = roundN(fontSize * fromVar / 100);
+      }
+      const sig = tsSig({ fontSize, lineHeight, letterSpacing, family: typo.family, style: typo.style });
+      if (!local.has(sig)) keys.add(sig);
+    }
+    return keys.size;
   }
   async function applyTextStyleRows(rows, index) {
     var _a, _b;
@@ -12835,7 +12868,7 @@
             var _a2;
             return (_a2 = wm.unitOf.get(id)) != null ? _a2 : null;
           }) })) : r.rows;
-          post({ type: "TEXT_STYLES_PREVIEW", reqId: msg.reqId, rows, skipReasons: r.skipReasons });
+          post({ type: "TEXT_STYLES_PREVIEW", reqId: msg.reqId, rows, skipReasons: r.skipReasons, newKeys: r.newKeys });
           break;
         }
         case "GET_COLLECTIONS": {
