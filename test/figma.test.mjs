@@ -13993,3 +13993,190 @@ test('B.96 IF-D6 ⑥ — 표 줄 칸 안의 [라벨 + 상자]는 가로 Field로
   assert.equal(role('tbr1c0'), 'cell');
   // ButtonGroup 자식은 모두 버튼(isGroupButton)이라 [라벨 + 상자] 쌍이 그 아래 놓이지 않는다 — 가드는 코드에만 둠.
 });
+
+/* ================= B.100 — 텍스트 스타일 글자 변수는 켠 속성만 · 굵기 변수(ia-v4 §4.3 · §4.7) ================= */
+const B100_ROWS = ['font-family/Inter', 'font-size/16', 'font-size/24', 'font-weight/400', 'font-weight/700', 'line-height/24', 'line-height/32'];
+const b100Spec = (extra = {}) => ({ name: 'body/medium', fontSize: 16, lineHeight: 24, letterSpacing: 0, family: 'Inter', style: 'Bold', fontWeight: 700, ...extra });
+const b100Style = (figma, name = 'body/medium') => figma._state.textStyles.find((s) => s.name === name);
+const b100Glob = (figma) => createTokens([{ name: 'font-family/Inter', category: 'fontFamily', sources: ['fontFamily'], value: 'Inter' }], 16);
+
+test('B.100 추출 — 굵기 토큰 font-weight/{n}(category fontWeight · 자리 없음) · 소수 굵기는 SKIP_FRACTION', () => {
+  installFigma();
+  const tx = (id, extra) => ({ type: 'TEXT', id, name: id, fills: [], characters: 'Hi', fontSize: 16, fontName: { family: 'Inter', style: 'Bold' }, fontWeight: 700, lineHeight: { unit: 'AUTO' }, letterSpacing: { unit: 'PIXELS', value: 0 }, ...extra });
+  const { tokens } = extractFromSelection([tx('a'), tx('b', { fontWeight: 400, fontName: { family: 'Inter', style: 'Regular' } })]);
+  const fw = tokens.find((t) => t.name === 'font-weight/700');
+  assert.equal(fw?.category, 'fontWeight');
+  assert.equal(fw?.value, 700);
+  assert.equal(fw?.freeBy, undefined, '레이어 자리 없음');
+  assert.ok(tokens.some((t) => t.name === 'font-weight/400'));
+  const names = tokens.map((t) => t.name);
+  assert.ok(names.indexOf('font-size/16') < names.indexOf('font-weight/400') && names.indexOf('font-weight/700') < names.length, '이름 순서 — font-size 다음');
+  // 소수 굵기 — 토큰 없음 · 빈손이면 "소수 값" 사유
+  const frac = extractFromSelection([tx('c', { fontWeight: 450.5, fontSize: figma.mixed, fontName: figma.mixed })]);
+  assert.ok(!frac.tokens.some((t) => t.category === 'fontWeight'));
+  assert.ok(frac.warnings.includes(t('extract.skipFraction')));
+});
+
+test('B.100 켠 속성만 — 크기만 켬: 글자 크기 변수만 · 굵기 · 줄 높이 · 글꼴(같은 값 Global 있음)은 붙이지 않음', async () => {
+  const figma = installFigma();
+  await b100Glob(figma);
+  const r = await createSemanticTextStyles([b100Spec()], { varTokens: ['font-size/16'], rowTokens: B100_ROWS });
+  const st = b100Style(figma);
+  assert.ok(st.boundVariables.fontSize, '글자 크기');
+  assert.equal(st.boundVariables.lineHeight, undefined, '줄 높이 끔');
+  assert.equal(st.boundVariables.fontFamily, undefined, '글꼴 끔 — 같은 값 Global이 있어도');
+  assert.equal(st.boundVariables.fontWeight, undefined, '굵기 끔');
+  assert.equal(findVar(figma, 'Global', 'line-height/24'), undefined);
+  assert.equal(findVar(figma, 'Global', 'font-weight/700'), undefined);
+  assert.deepEqual(r.missing, []);
+  assert.equal(r.noRow, undefined);
+});
+
+test('B.100 켠 속성만 — 굵기만 켬: Global font-weight/700(FONT_WEIGHT)만 만들고 스타일 굵기에 붙임', async () => {
+  const figma = installFigma();
+  const r = await createSemanticTextStyles([b100Spec()], { varTokens: ['font-weight/700'], rowTokens: B100_ROWS });
+  const st = b100Style(figma);
+  const fw = findVar(figma, 'Global', 'font-weight/700');
+  assert.ok(fw);
+  assert.equal(fw.resolvedType, 'FLOAT');
+  assert.deepEqual(fw.scopes, ['FONT_WEIGHT']);
+  assert.equal(st.boundVariables.fontWeight?.id, fw.id);
+  assert.equal(st.boundVariables.fontSize, undefined);
+  assert.equal(figma._state.variables.filter((v) => v.name.startsWith('font-size/')).length, 0, '크기 변수 없음');
+  assert.deepEqual(r.missing, []);
+});
+
+test('B.100 켠 속성만 — 줄(값) 단위: font-size/16만 켜면 24px 스타일은 값만', async () => {
+  const figma = installFigma();
+  await createSemanticTextStyles(
+    [b100Spec(), b100Spec({ name: 'heading/small', fontSize: 24, lineHeight: 32 })],
+    { varTokens: ['font-size/16'], rowTokens: B100_ROWS },
+  );
+  assert.ok(b100Style(figma).boundVariables.fontSize);
+  assert.equal(b100Style(figma, 'heading/small').boundVariables.fontSize, undefined);
+  assert.equal(b100Style(figma, 'heading/small').fontSize, 24, '값은 넣음');
+});
+
+test('B.100 끈 속성 — 이미 붙은 줄 높이 변수는 그대로(값을 쓰지 않음 · 떼지 않음 · missVar 없음)', async () => {
+  const figma = installFigma();
+  await createSemanticTextStyles([b100Spec()]); // 도구 ③ 체크 켬 — 다섯 모두
+  const st = b100Style(figma);
+  const lhId = st.boundVariables.lineHeight?.id;
+  assert.ok(lhId);
+  const r = await createSemanticTextStyles([b100Spec({ lineHeight: 30 })], { varTokens: ['font-size/16'], rowTokens: B100_ROWS });
+  assert.equal(st.boundVariables.lineHeight?.id, lhId, '떼지 않음');
+  assert.deepEqual(st.lineHeight, { value: 24, unit: 'PIXELS' }, '끈 칸에 값을 쓰지 않음');
+  assert.ok(!r.missing.some((m) => /line-height/.test(m)));
+});
+
+test('B.100 도구 ③ 체크 켬 = 굵기 포함 · fontStyle 변수가 붙은 스타일은 fontName을 쓰지 않고 굵기도 붙이지 않음', async () => {
+  const figma = installFigma();
+  await b100Glob(figma);
+  const r = await createSemanticTextStyles([b100Spec()]);
+  const st = b100Style(figma);
+  assert.ok(st.boundVariables.fontWeight, '도구 체크 켬 — 굵기');
+  assert.ok(st.boundVariables.fontFamily);
+  assert.ok(findVar(figma, 'Global', 'font-weight/700'));
+  assert.equal(r.noRow, undefined, '도구는 noRow를 세지 않음');
+  // 사용자가 fontStyle에 변수를 붙인 스타일 — 도구로 다시 만들어도 풀리지 않는다
+  const figma2 = installFigma();
+  await createSemanticTextStyles([b100Spec({ fontWeight: undefined })]);
+  const st2 = b100Style(figma2);
+  st2.boundVariables.fontStyle = { type: 'VARIABLE_ALIAS', id: 'var:user' };
+  st2.fontName = { family: 'Inter', style: 'Black' };
+  await createSemanticTextStyles([b100Spec()]);
+  assert.deepEqual(st2.fontName, { family: 'Inter', style: 'Black' }, 'fontName 쓰지 않음');
+  assert.equal(st2.boundVariables.fontStyle?.id, 'var:user', '안 풀림');
+  assert.equal(st2.boundVariables.fontWeight, undefined, 'fontName을 안 썼으면 굵기 안 붙임');
+});
+
+test('B.100 굵기 — Regular로 대신한 스타일은 굵기 없음(missStyle만)', async () => {
+  const figma = installFigma();
+  figma.loadFontAsync = async (f) => { if (f.style === 'Bold') throw new Error('no style'); };
+  const r = await createSemanticTextStyles([b100Spec()], { varTokens: ['font-weight/700'], rowTokens: B100_ROWS });
+  assert.equal(b100Style(figma).boundVariables.fontWeight, undefined);
+  assert.equal(r.missing.length, 1, 'missStyle 한 줄');
+  assert.ok(!r.missing.some((m) => /font-weight/.test(m)));
+});
+
+test('B.100 굵기 — 끈 글꼴 칸에 변수가 붙어 fontName을 안 쓴 기존 스타일은 굵기 안 붙임', async () => {
+  const figma = installFigma();
+  await b100Glob(figma);
+  await createSemanticTextStyles([b100Spec({ fontWeight: undefined })]); // 글꼴 변수가 붙은 스타일
+  const st = b100Style(figma);
+  assert.ok(st.boundVariables.fontFamily);
+  st.fontName = { family: 'Inter', style: 'Regular' };
+  await createSemanticTextStyles([b100Spec()], { varTokens: ['font-weight/700'], rowTokens: B100_ROWS });
+  assert.deepEqual(st.fontName, { family: 'Inter', style: 'Regular' }, '끈 글꼴에 변수 — fontName 쓰지 않음');
+  assert.ok(st.boundVariables.fontFamily, '글꼴 연결 그대로');
+  assert.equal(st.boundVariables.fontWeight, undefined);
+});
+
+test('B.100 굵기 — 플러그인 Global에 값이 다른 직접 만든 font-weight/700 → missVar', async () => {
+  const figma = installFigma();
+  await b100Glob(figma);
+  const g = figma._state.collections.find((c) => c.name === 'Global');
+  const manual = figma.variables.createVariable('font-weight/700', g, 'FLOAT');
+  manual.setValueForMode(g.defaultModeId, 650);
+  manual.setPluginData('dsl.manual', '1');
+  const r = await createSemanticTextStyles([b100Spec()]);
+  assert.equal(b100Style(figma).boundVariables.fontWeight, undefined);
+  assert.ok(r.missing.some((m) => m.includes('font-weight/700')), 'missVar');
+});
+
+test('B.100 굵기 — 앵커: fontStyle 변수가 붙으면 안 붙임 · 아니면 spec.fontWeight로 붙임', async () => {
+  const figma = installFigma();
+  await createSemanticTextStyles([b100Spec({ fontWeight: undefined })], { noVars: true });
+  const st = b100Style(figma);
+  await createSemanticTextStyles([b100Spec({ name: 'body/renamed', boundStyleId: st.id })], { varTokens: ['font-weight/700'], rowTokens: B100_ROWS });
+  assert.equal(st.name, 'body/renamed');
+  assert.ok(st.boundVariables.fontWeight, '앵커 — 굵기 붙음');
+  delete st.boundVariables.fontWeight;
+  st.boundVariables.fontStyle = { type: 'VARIABLE_ALIAS', id: 'var:user' };
+  await createSemanticTextStyles([b100Spec({ name: 'body/renamed', boundStyleId: st.id })], { varTokens: ['font-weight/700'], rowTokens: B100_ROWS });
+  assert.equal(st.boundVariables.fontWeight, undefined, 'fontStyle 변수 — 굵기 안 붙임');
+});
+
+test('B.100 Global 줄이 없는 값 — rowTokens에 없는 크기(인스턴스 안에만)는 값만 · noRow 한 번', async () => {
+  const figma = installFigma();
+  const r = await createSemanticTextStyles(
+    [b100Spec({ fontSize: 18, lineHeight: 24 }), b100Spec({ name: 'heading/small', fontSize: 24, lineHeight: 32 })],
+    { varTokens: ['font-size/24', 'line-height/24', 'line-height/32'], rowTokens: B100_ROWS },
+  );
+  assert.equal(r.noRow, 1, '18px 스타일만');
+  assert.equal(b100Style(figma).boundVariables.fontSize, undefined);
+  assert.ok(b100Style(figma).boundVariables.lineHeight, '켠 줄 높이는 붙음');
+  // noVars는 세지 않는다
+  installFigma();
+  const r2 = await createSemanticTextStyles([b100Spec({ fontSize: 18 })], { noVars: true });
+  assert.equal(r2.noRow, undefined);
+});
+
+test('B.100 TY-D6 클릭 연결 굵기 — 글꼴 목록에서 굵기를 읽어 낸 스타일만 · 없으면 font · 지금 스타일이 못 읽으면 font', async () => {
+  const figma = installFigma();
+  const loaded = [];
+  figma.loadFontAsync = async (f) => { loaded.push(`${f.family}/${f.style}`); };
+  const fl = (family, styles) => styles.map((style) => ({ fontName: { family, style } }));
+  figma.listAvailableFontsAsync = async () => [
+    ...fl('Inter', ['Regular', 'Italic', 'Semi Bold', 'Bold', 'Bold Italic', 'Condensed Bold']),
+    ...fl('Foo', ['Book', 'Condensed', 'Bold']),
+  ];
+  const w600 = mkVar(figma, 'font-weight/600', 'FLOAT', ['FONT_WEIGHT'], 600);
+  const t1 = text('Hi', { fontWeight: 700 });
+  const r = await applyVariableToNodes([t1], w600);
+  assert.deepEqual(r, { applied: 1, skipped: 0, skipReasons: {}, changed: 1 });
+  assert.deepEqual(t1.ranges, [{ start: 0, end: 2, field: 'fontWeight', id: w600.id }]);
+  assert.ok(loaded.includes('Inter/Semi Bold'));
+  // Book · Condensed만 있는 400 → 후보 아님
+  const w400 = mkVar(figma, 'font-weight/400', 'FLOAT', ['FONT_WEIGHT'], 400);
+  const t2 = text('Hi', { fontName: { family: 'Foo', style: 'Bold' }, getRangeAllFontNames() { return [{ family: 'Foo', style: 'Bold' }]; } });
+  assert.deepEqual(await applyVariableToNodes([t2], w400), { applied: 0, skipped: 1, skipReasons: { font: 1 }, changed: 0 });
+  // Condensed Bold 구간 → font
+  const t3 = text('Hi', { fontName: { family: 'Inter', style: 'Condensed Bold' }, getRangeAllFontNames() { return [{ family: 'Inter', style: 'Condensed Bold' }]; } });
+  assert.deepEqual(await applyVariableToNodes([t3], w600), { applied: 0, skipped: 1, skipReasons: { font: 1 }, changed: 0 });
+  // 이탤릭은 이탤릭으로 · 목록 순서 첫 번째
+  const { pickWeightStyle } = await import('../dist/figma-lib.mjs');
+  const list = await figma.listAvailableFontsAsync();
+  assert.deepEqual(pickWeightStyle(list, { family: 'Inter', style: 'Bold Italic' }, 400), { family: 'Inter', style: 'Italic' });
+  assert.equal(pickWeightStyle(list, { family: 'Inter', style: 'Regular' }, 450), null);
+});

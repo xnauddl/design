@@ -17,7 +17,7 @@ export interface KindInput {
 
 const FIRST_FLOAT: Record<string, VarKind> = {
   spacing: 'gap', radius: 'radius', size: 'size', 'stroke-width': 'stroke', opacity: 'opacity',
-  'font-size': 'text', 'line-height': 'text', 'letter-spacing': 'text',
+  'font-size': 'text', 'line-height': 'text', 'letter-spacing': 'text', 'font-weight': 'text', // 굵기(B.100 TY-D6)
 };
 const DIRS = ['top', 'right', 'bottom', 'left'];
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
@@ -28,7 +28,7 @@ function lastFloatKind(seg: string): VarKind | null {
   if (['size', 'width', 'height'].includes(seg)) return 'size';
   if (seg === 'stroke-width' || DIRS.some((d) => seg === `stroke-width-${d}`)) return 'stroke';
   if (seg === 'opacity') return 'opacity';
-  if (['font-size', 'line-height', 'letter-spacing'].includes(seg)) return 'text';
+  if (['font-size', 'line-height', 'letter-spacing', 'font-weight'].includes(seg)) return 'text';
   return null;
 }
 /** 판정 3의 말 모두(4b 꼬리 판정의 말 목록 — 각 말은 `lastFloatKind`에서 제 종류). */
@@ -37,11 +37,11 @@ const TAIL_WORDS = [
   'radius', ...CORNERS.map((c) => `radius-${c}`),
   'size', 'width', 'height',
   'stroke-width', ...DIRS.map((d) => `stroke-width-${d}`),
-  'opacity', 'font-size', 'line-height', 'letter-spacing',
+  'opacity', 'font-size', 'line-height', 'letter-spacing', 'font-weight',
 ];
 const SCOPE_KIND: Record<string, VarKind> = {
   GAP: 'gap', CORNER_RADIUS: 'radius', WIDTH_HEIGHT: 'size', STROKE_FLOAT: 'stroke', OPACITY: 'opacity',
-  FONT_SIZE: 'text', LINE_HEIGHT: 'text', LETTER_SPACING: 'text', FONT_FAMILY: 'text',
+  FONT_SIZE: 'text', LINE_HEIGHT: 'text', LETTER_SPACING: 'text', FONT_FAMILY: 'text', FONT_WEIGHT: 'text',
 };
 
 /** 종류 판정(§4.6, 위에서부터 처음 맞는 것). */
@@ -66,7 +66,7 @@ export function varKind(v: KindInput): VarKind {
 }
 
 const TEXT_SCOPE: Record<string, string> = {
-  'font-size': 'FONT_SIZE', 'line-height': 'LINE_HEIGHT', 'letter-spacing': 'LETTER_SPACING', 'font-family': 'FONT_FAMILY',
+  'font-size': 'FONT_SIZE', 'line-height': 'LINE_HEIGHT', 'letter-spacing': 'LETTER_SPACING', 'font-family': 'FONT_FAMILY', 'font-weight': 'FONT_WEIGHT',
 };
 /** 글자 속성의 말(§4.7 "글자" · §4.9) — 끝 마디 · 첫 마디 같은 말, 없으면 끝 마디 말 + `-꼬리`(B.99 TK-D4 · 가장 긴 말). */
 const TEXT_WORDS = Object.keys(TEXT_SCOPE);
@@ -77,10 +77,10 @@ function textWordOf(segs: readonly string[], tail: boolean): string | null {
 /** 글자 속성 — 이름 끝 마디 · 첫 마디 같은 말 → 용도(종류 판정 4) → 끝 마디 꼬리(B.99 TK-D4 — 꼬리는 용도 다음, §4.7 "글자"). */
 export function textFieldOf(name: string, scopes: readonly string[]): string | null {
   const segs = name.split('/').map((s) => s.trim().toLowerCase());
-  const byName: Record<string, string> = { 'font-size': 'fontSize', 'line-height': 'lineHeight', 'letter-spacing': 'letterSpacing', 'font-family': 'fontFamily' };
+  const byName: Record<string, string> = { 'font-size': 'fontSize', 'line-height': 'lineHeight', 'letter-spacing': 'letterSpacing', 'font-family': 'fontFamily', 'font-weight': 'fontWeight' };
   const exact = textWordOf(segs, false);
   if (exact) return byName[exact];
-  const byScope: Record<string, string> = { FONT_SIZE: 'fontSize', LINE_HEIGHT: 'lineHeight', LETTER_SPACING: 'letterSpacing', FONT_FAMILY: 'fontFamily' };
+  const byScope: Record<string, string> = { FONT_SIZE: 'fontSize', LINE_HEIGHT: 'lineHeight', LETTER_SPACING: 'letterSpacing', FONT_FAMILY: 'fontFamily', FONT_WEIGHT: 'fontWeight' };
   for (const s of scopes) if (byScope[s]) return byScope[s];
   const tail = textWordOf(segs, true);
   return tail ? byName[tail] : null;

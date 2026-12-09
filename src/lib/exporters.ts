@@ -92,6 +92,19 @@ export function splitWeightStyle(value: string | number): { weight: number; ital
   return { weight, italic };
 }
 
+/**
+ * 스타일 이름에서 굵기를 실제로 읽어 내는가(ia-v4 §4.7 "글자 세부" — B.100 TY-D6 클릭 연결 굵기 후보).
+ * 이탤릭 말을 뺀 나머지가(대소문자 · 공백 · `-` · `_` 무시) `WEIGHT_NAMES`의 말 · 숫자이거나, 이탤릭 말만 있으면(400 이탤릭) 읽음.
+ * `splitWeightStyle`이 모르는 이름을 400으로 치는 것("Book" · "Condensed" · "Display Bold")은 null.
+ */
+export function readWeightStyle(style: string): { weight: number; italic: boolean } | null {
+  const italic = /italic|oblique/i.test(style);
+  const cleaned = style.replace(/italic|oblique/gi, '').replace(/[\s_-]/g, '').toLowerCase();
+  if (!cleaned) return italic ? { weight: 400, italic } : null;
+  if (WEIGHT_NAMES[cleaned] != null) return { weight: WEIGHT_NAMES[cleaned], italic };
+  return /^\d+$/.test(cleaned) ? { weight: Number(cleaned), italic } : null;
+}
+
 /* ---------- 치수 표현 ---------- */
 /** FLOAT(px) 토큰 값을 형식 문자열로. fontSize만 rem 옵션 적용, 나머지 px. */
 function dimension(token: ExportToken, opts: ExportOptions): string {

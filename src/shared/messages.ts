@@ -267,7 +267,7 @@ export type UiToCode = (
   | { type: 'SCAN_TEXT_STYLES'; nodeIds?: string[]; reqId?: number; make?: boolean } // Phase C: 선택 텍스트 후보 — 이름은 KRDS 규칙(heading/large…, docs/text-style-krds.md)
   // applyTo: 바로 연결 — 그 루트 안에서 방금 등록 · 갱신한 스타일과 값이 같은 글자에 붙인다(IA v4 §4.3 "타이포 등록", 같은 ⌘Z).
   // noVars: 도구 탭 텍스트 스타일의 "글자 변수도 만들어 붙이기"를 껐을 때 — 변수를 만들지도 · 붙이지도 · 떼지도 않는다(ia-v4 §4.11a S-6c1 T-D17).
-  | { type: 'CREATE_TEXT_STYLES'; styles: TextStyleSpec[]; reqId?: number; applyTo?: string[]; noVars?: boolean } // Phase C: 변수 보장+스타일 등록
+  | { type: 'CREATE_TEXT_STYLES'; styles: TextStyleSpec[]; reqId?: number; applyTo?: string[]; noVars?: boolean; varTokens?: string[]; rowTokens?: string[] } // Phase C: 변수 보장+스타일 등록
   // 도구 탭 텍스트 스타일 — 파일의 로컬 스타일(이름 · 값 · 단위)만 읽는다. 선택은 읽지 않는다(ia-v4 §4.11a S-6c1 ③-b).
   | { type: 'READ_TEXT_STYLES'; reqId?: number }
   // 도구 탭 다크 — Semantic 역할의 Light / Dark 비교 목록(ia-v4 §4.11a S-6c1 ③-a T-D19).
@@ -323,7 +323,7 @@ export type CodeToUi = (
   // applied · applySkipped · applyReasons: applyTo가 있을 때만(붙인 글자 수 · 못 붙인 글자 수 · 사유별, IA v4 §4.3 "타이포 등록").
   | { type: 'TEXT_STYLES_EXISTING'; reqId?: number; existing: ExistingStyleSig[] }
   | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; rows: DarkListRow[] }
-  | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[] } // Phase C (notes=경고 아닌 알림)
+  | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }
   | { type: 'COLLECTIONS'; collections: CollectionInfo[] }
   // #11: 단계 전제 — Global 변수 존재(시맨틱 매핑 가능). 연결할 변수가 있는가는 로컬 변수 수(tierVars + otherVars)로 본다(ia-v4 §2.9 S2-P9).

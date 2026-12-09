@@ -1974,6 +1974,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "wizard.seq.textStyles": "\uC2A4\uD0C0\uC77C \uC0DD\uC131 {created} \xB7 \uAC31\uC2E0 {updated}",
     "wizard.seq.textStylesLinked": " \xB7 \uAE00\uC790 {a}\uAC1C\uC5D0 \uC5F0\uACB0",
     "wizard.seq.textStylesMissing": " \xB7 \uC54C\uB9BC {k}\uAC1C",
+    "wizard.seq.textStylesNoRow": "Global \uC904\uC774 \uC5C6\uC5B4 \uAC12\uB9CC \uB123\uC740 \uC2A4\uD0C0\uC77C {n}\uAC1C",
+    // 결과 줄 tip 첫 줄(B.100)
     "wizard.seq.renameDone": "{count}\uAC1C \uC774\uB984 \uC801\uC6A9",
     "wizard.seq.bindDone": "{n}\uACF3 \uC5F0\uACB0",
     "wizard.seq.bindRoles": " \xB7 \uC0C8 Semantic {k}\uAC1C",
@@ -2387,6 +2389,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.tagReuse": "\uC788\uB294 \uBCC0\uC218",
     "make.tagReuseTip": "\uAC12\uC774 \uAC19\uC740 \uBCC0\uC218\uAC00 \uC788\uC5B4 \uC0C8\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uACE0 \uADF8\uAC83\uC744 \uC368\uC694",
     "make.tagManual": "\uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218",
+    "make.styleOnly": "\uC2A4\uD0C0\uC77C\uB9CC",
+    // 굵기 줄 곳 수 자리 — 레이어에 붙이지 않음(ia-v4 §4.3 "굵기 줄" B.100)
     "make.tagManualTip": "\uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218\uB77C \uB36E\uC5B4\uC4F0\uC9C0 \uC54A\uC544\uC694",
     "make.rowAria": "{name} \uB9CC\uB4E4\uAE30",
     "make.semNote": "\uB808\uC774\uC5B4\uC5D0\uB294 Semantic\uC774 \uBD99\uC5B4\uC694 \xB7 Global\uC744 \uB044\uBA74 \uADF8 Semantic\uB3C4 \uBE60\uC838\uC694",
@@ -3911,7 +3915,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       lineHeightPercent: 150,
       letterSpacing: 0,
       family,
-      style: x.style
+      style: x.style,
+      fontWeight: DEFAULT_TYPE_RAMP[i].weight
     }));
   }
 
@@ -4377,7 +4382,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     opacity: "opacity",
     "font-size": "text",
     "line-height": "text",
-    "letter-spacing": "text"
+    "letter-spacing": "text",
+    "font-weight": "text"
+    // 굵기(B.100 TY-D6)
   };
   var DIRS = ["top", "right", "bottom", "left"];
   var CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -4388,7 +4395,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (["size", "width", "height"].includes(seg)) return "size";
     if (seg === "stroke-width" || DIRS.some((d) => seg === `stroke-width-${d}`)) return "stroke";
     if (seg === "opacity") return "opacity";
-    if (["font-size", "line-height", "letter-spacing"].includes(seg)) return "text";
+    if (["font-size", "line-height", "letter-spacing", "font-weight"].includes(seg)) return "text";
     return null;
   }
   var TAIL_WORDS = [
@@ -4410,7 +4417,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "opacity",
     "font-size",
     "line-height",
-    "letter-spacing"
+    "letter-spacing",
+    "font-weight"
   ];
   var SCOPE_KIND = {
     GAP: "gap",
@@ -4421,7 +4429,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     FONT_SIZE: "text",
     LINE_HEIGHT: "text",
     LETTER_SPACING: "text",
-    FONT_FAMILY: "text"
+    FONT_FAMILY: "text",
+    FONT_WEIGHT: "text"
   };
   function varKind(v) {
     var _a3, _b, _c, _d;
@@ -4452,7 +4461,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "font-size": "FONT_SIZE",
     "line-height": "LINE_HEIGHT",
     "letter-spacing": "LETTER_SPACING",
-    "font-family": "FONT_FAMILY"
+    "font-family": "FONT_FAMILY",
+    "font-weight": "FONT_WEIGHT"
   };
   var TEXT_WORDS = Object.keys(TEXT_SCOPE);
   function textWordOf(segs, tail) {
@@ -6864,7 +6874,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     fontSize: "text",
     lineHeight: "text",
     letterSpacing: "text",
-    fontFamily: "text"
+    fontFamily: "text",
+    fontWeight: "text"
+    // 굵기 줄(ia-v4 §4.3 B.100 TY-D3)
   };
   var mkTokens = [];
   var mkFor = null;
@@ -7195,7 +7207,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     var _a3;
     return tk.freeBy ? Object.values(tk.freeBy).reduce((a, b) => a + (b > 0 ? b : 0), 0) : (_a3 = tk.count) != null ? _a3 : 0;
   };
-  var mkPlaces = (tk) => trLeft(t("tree.places", { n: tokenFree(tk) }));
+  var mkPlaces = (tk) => trLeft(tk.category === "fontWeight" ? t("make.styleOnly") : t("tree.places", { n: tokenFree(tk) }));
+  function tsTip(r) {
+    const head = r.noRow ? t("wizard.seq.textStylesNoRow", { n: r.noRow }) : "";
+    const miss = r.missing.join("\n");
+    return head && miss ? `${head}
+
+${miss}` : head || miss;
+  }
   function tokenLinkPlaces(tk, libs) {
     if (!tk.freeBy) return 0;
     const lib = libs.length ? new Set(libSameGroups(tk, libs)) : null;
@@ -7740,10 +7759,11 @@ button.ds-tag { border: 0; cursor: pointer; }
           }
         } else if (id === "textStyles") {
           const rid = mkNextReq();
-          const r = await wizardRequest(__spreadValues(__spreadValues({ type: "CREATE_TEXT_STYLES", styles, reqId: rid }, link ? { applyTo: ids } : {}), mkTypoOn() ? {} : { noVars: true }), ["TEXT_STYLES_RESULT"], rid);
+          const vars = mkTypoOn() ? { varTokens: mkGlobalsOn().filter((tk) => mkKind(tk) === "text").map((tk) => tk.name), rowTokens: mkTokens.filter((tk) => mkKind(tk) === "text").map((tk) => tk.name) } : { noVars: true };
+          const r = await wizardRequest(__spreadValues(__spreadValues({ type: "CREATE_TEXT_STYLES", styles, reqId: rid }, link ? { applyTo: ids } : {}), vars), ["TEXT_STYLES_RESULT"], rid);
           totals.styles = __spreadValues({ s: r.created + r.updated, a: (_c = r.applied) != null ? _c : 0 }, r.missing.length ? { missing: r.missing } : {});
           mkMainsDone.push(...(_d = r.mainsApplied) != null ? _d : []);
-          results.push(__spreadValues({ id, mark: "ok", text: t("wizard.seq.textStyles", { created: r.created, updated: r.updated }) + (r.applied ? t("wizard.seq.textStylesLinked", { a: r.applied }) : "") + (r.missing.length ? t("wizard.seq.textStylesMissing", { k: r.missing.length }) : "") }, r.missing.length ? { tip: r.missing.join("\n") } : {}));
+          results.push(__spreadValues({ id, mark: "ok", text: t("wizard.seq.textStyles", { created: r.created, updated: r.updated }) + (r.applied ? t("wizard.seq.textStylesLinked", { a: r.applied }) : "") + (r.missing.length ? t("wizard.seq.textStylesMissing", { k: r.missing.length }) : "") }, tsTip(r) ? { tip: tsTip(r) } : {}));
         } else if (id === "bind") {
           wizBindReq = ++bindReqSeq;
           wizBindPending = true;

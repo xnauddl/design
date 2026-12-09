@@ -955,7 +955,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'CREATE_TEXT_STYLES': {
         if (!requireTextStyles(msg.reqId)) break;
-        const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true });
+        const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true, ...(msg.varTokens ? { varTokens: msg.varTokens } : {}), ...(msg.rowTokens ? { rowTokens: msg.rowTokens } : {}) });
         // 바로 연결(IA v4 §4.3 "타이포 등록") — 방금 등록 · 갱신한 스타일만 그 루트들의 글자에 붙인다. 같은 메시지라 ⌘Z 한 번.
         // ② 바로 연결 — 메인 안 글자에도 붙이고, 붙인 글자의 메인 단위를 mainsApplied로(ia-v3 §2.11 11번)
         const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
@@ -971,6 +971,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           ...(msg.reqId != null ? { reqId: msg.reqId } : {}),
           ...(ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}),
           ...(mainsApplied.length ? { mainsApplied } : {}),
+          ...(r.noRow ? { noRow: r.noRow } : {}),
         });
         await syncHiding(); // S-3b
         commitUndo(figma); // UX2: 변수+스타일 생성(+ 바로 연결)을 단일 Undo로

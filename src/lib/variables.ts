@@ -1094,8 +1094,12 @@ export async function scanTextStyles(nodes: readonly SceneNode[]): Promise<TextS
       indexInParent = parent.children.indexOf(node);
       if (indexInParent < 0) indexInParent = undefined;
     }
+    // 굵기(ia-v4 §4.3 "굵기 값" — B.100 TY-D3): 정수일 때만(추출 굵기 줄과 같은 기준). 같은 군집은 글꼴 스타일이 같아 굵기도 같다.
+    const fwRaw = (node as { fontWeight?: number | symbol }).fontWeight;
+    const fontWeight = typeof fwRaw === 'number' && fwRaw > 0 && Number.isInteger(roundN(fwRaw)) ? roundN(fwRaw) : undefined;
     samples.push({
       fontSize, lineHeight, lineHeightPercent, letterSpacing, letterSpacingPercent, family, style,
+      ...(fontWeight != null ? { fontWeight } : {}),
       layerName: node.name, styleId, characters, id: node.id, rowId, indexInParent,
       uiRole: inUiRole(node, ownerCache),
     });
@@ -1179,6 +1183,8 @@ export interface TextStyleResult {
   notes: string[];
   /** 이번에 만들거나 고친 스타일 id(바로 연결이 이 스타일만 붙인다 — IA v4 §4.3 "타이포 등록"). */
   styleIds: string[];
+  /** Global 줄이 없어 값만 넣은 스타일 수(ia-v4 §4.3 B.100 — `rowTokens`가 있을 때만 센다). */
+  noRow?: number;
 }
 
 /* ---------- 텍스트 스타일 역할 변수(ia-v3 §2.12 12.12 N-D2 · N-D2a · N-D3) ---------- */
@@ -1303,9 +1309,22 @@ async function placeTextRoleVars(reqs: readonly TextRoleReq[], globalOf: (token:
  * 화면에 붙이는 일은 「기존만 연결」(`applyExistingTextStyles`)이 맡는다. 한 버튼이 둘 다 하면
  * 되돌릴 때 무엇까지 되돌려야 하는지가 흐려진다.
  */
-export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: { noVars?: boolean } = {}): Promise<TextStyleResult> {
+export async function createSemanticTextStyles(
+  allSpecs: TextStyleSpec[],
+  opts: { noVars?: boolean; varTokens?: readonly string[]; rowTokens?: readonly string[] } = {},
+): Promise<TextStyleResult> {
   // noVars(도구 탭 "글자 변수도 만들어 붙이기" 끔 — ia-v4 §4.11a S-6c1 T-D17): 변수를 만들지도 · 붙이지도 · 떼지도 않는다.
   const noVars = opts.noVars === true;
+  // 켠 속성만(ia-v4 §4.3 B.100 TY-D1 · TY-D2): varTokens(켠 Global 글자 줄 이름)에 그 값의 토큰 이름이 있는 속성만 변수를 만들고 붙인다.
+  // varTokens가 없으면(도구 ③ 체크 켬) 다섯 모두 켬. 끈 속성은 만들지도 · 붙이지도 · 떼지도 않는다.
+  const varSet = !noVars && opts.varTokens ? new Set(opts.varTokens) : null;
+  const rowSet = !noVars && opts.rowTokens ? new Set(opts.rowTokens) : null;
+  const on = (tok: string | null): boolean => !noVars && tok != null && (!varSet || varSet.has(tok));
+  const fsTokOf = (v: number): string => numberTokenName('font-size', v);
+  const lhTokOf = (v: number): string => numberTokenName('line-height', v);
+  const lsTokOf = (v: number): string => numberTokenName('letter-spacing', v);
+  const famTokOf = (family: string): string => `font-family/${family}`;
+  const fwTokOf = (spec: TextStyleSpec): string | null => (spec.fontWeight != null ? numberTokenName('font-weight', spec.fontWeight) : null);
   const res: TextStyleResult = { created: 0, updated: 0, bound: 0, applied: 0, missing: [], notes: [], styleIds: [] };
   if (!allSpecs.length) return res;
 
@@ -1422,19 +1441,21 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
     lineHeightPercent = 0,
     letterSpacingPercent = 0,
   ) => {
-    const fsTok = numberTokenName('font-size', fontSize);
-    pushTok({ name: fsTok, category: 'fontSize', value: fontSize, sources: ['fontSize'] });
-    roleReqs.push({ spec, cat: 'font-size', req: { base: `font-size/${role}`, value: fontSize, token: fsTok, ...(step ? { step } : {}) } });
+    const fsTok = fsTokOf(fontSize);
+    if (on(fsTok)) {
+      pushTok({ name: fsTok, category: 'fontSize', value: fontSize, sources: ['fontSize'] });
+      roleReqs.push({ spec, cat: 'font-size', req: { base: `font-size/${role}`, value: fontSize, token: fsTok, ...(step ? { step } : {}) } });
+    }
     // 행간·자간 변수는 **px 정수로 직접 지정된 스타일만**(A안). %는 스타일이 보관하고 변수를 만들지
     // 않는다 — 글자 크기마다 px가 달라 역할 하나에 변수 하나가 성립하지 않고(19.2·28.8 소수),
     // 스타일마다 변수가 생겨 49개까지 불었다(extract.ts 같은 자리의 설명 참고).
-    if (lineHeight > 0 && lineHeightPercent === 0 && Number.isInteger(lineHeight)) {
-      const lhName = numberTokenName('line-height', lineHeight);
+    if (lineHeight > 0 && lineHeightPercent === 0 && Number.isInteger(lineHeight) && on(lhTokOf(lineHeight))) {
+      const lhName = lhTokOf(lineHeight);
       pushLineHeightTok(lhName, lineHeight, 0, fontSize);
       roleReqs.push({ spec, cat: 'line-height', req: { base: `line-height/${role}`, value: lineHeight, token: lhName, ...(step ? { step } : {}) } });
     }
-    if (letterSpacing !== 0 && letterSpacingPercent === 0 && Number.isInteger(letterSpacing)) {
-      const lsName = numberTokenName('letter-spacing', letterSpacing);
+    if (letterSpacing !== 0 && letterSpacingPercent === 0 && Number.isInteger(letterSpacing) && on(lsTokOf(letterSpacing))) {
+      const lsName = lsTokOf(letterSpacing);
       pushLetterSpacingTok(lsName, letterSpacing, 0, fontSize);
       roleReqs.push({ spec, cat: 'letter-spacing', req: { base: `letter-spacing/${role}`, value: letterSpacing, token: lsName, ...(step ? { step } : {}) } });
     }
@@ -1470,6 +1491,11 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
       // 스펙(스캔)이 아니라 **스타일의 현재 단위**가 기준 — 앵커 행은 타이포를 건드리지 않으므로. 앵커 스펙은 step이 없다(스타일 이름 전체).
       pushAlias(s, s.name, undefined, fontSize, lhPxOf(fontSize, st.lineHeight), lsPxOf(fontSize, st.letterSpacing), lhPctOf(st.lineHeight), lsPctOf(st.letterSpacing));
     }
+  }
+  // 굵기 Global(ia-v4 §4.3 "굵기 Global 만들기" — B.100 TY-D3): 켠 굵기만 크기 · 줄 높이 · 자간과 같은 길로 upsert하고 globalOf로 받는다.
+  for (const s of noVars ? [] : specs) {
+    const fwTok = fwTokOf(s);
+    if (fwTok && on(fwTok)) pushTok({ name: fwTok, category: 'fontWeight', value: s.fontWeight as number, sources: ['fontWeight'] });
   }
   const made = tokens.length ? await createTokens(tokens, 16) : null;
   // 최종 이름 · 변수(재사용 또는 새로 만듦) — 스타일 → 이름 표와 이름 → 변수(3단계가 찾는다).
@@ -1520,6 +1546,7 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
     try {
     // 피그마는 글꼴을 불러오지 않은 스타일에 값 쓰기를 막는다 — 쓰기 전에 글꼴부터(§4.3 "글꼴").
     let loaded: FontName | null = null;
+    let regularFallback = false; // 글꼴 스타일을 못 불러와 Regular로 대신함 — 굵기 변수를 붙이지 않는다(B.100 "굵기 값")
     if (!isRename) {
       const wanted: FontName = { family: spec.family, style: spec.style };
       try {
@@ -1530,6 +1557,7 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
           const fb: FontName = { family: spec.family, style: 'Regular' };
           await figma.loadFontAsync(fb);
           loaded = fb;
+          regularFallback = true;
           res.missing.push(t('textStyle.missStyle', { name: spec.name, style: spec.style }));
         } catch {
           res.missing.push(t('textStyle.missFamily', { name: spec.name, family: spec.family }));
@@ -1554,13 +1582,22 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
     // 예전에 px(+변수)로 굳은 스타일을 %로 교정한다(바인딩은 px 강제 → 반드시 해제).
     const lhPct = spec.lineHeightPercent ?? 0;
     const lsPct = spec.letterSpacingPercent ?? 0;
+    // 속성마다 켬(ia-v4 §4.3 "켠 속성만(B.100)") — 앵커가 아니면 스펙 값, 앵커는 스타일의 지금 값(아래 연결 때 다시 본다).
+    const fwTok = fwTokOf(spec);
+    const fwOn = on(fwTok);
+    let wroteFontName = false;
     if (!isRename && loaded) {
-      // noVars로 이미 있는 스타일을 갱신할 때는 변수가 붙은 칸에 값을 쓰지 않는다 — 쓰면 연결이 풀린다(떼지 않는다, T-D17).
-      const bv: Record<string, unknown> = noVars && !created ? ((style.boundVariables ?? {}) as Record<string, unknown>) : {};
-      if (!bv.fontFamily && !bv.fontStyle && !bv.fontWeight) style.fontName = loaded;
-      if (!bv.fontSize) style.fontSize = spec.fontSize;
+      // 이미 있는 스타일을 갱신할 때 끈 속성 칸에 변수가 붙어 있으면 그 칸에 값을 쓰지 않는다 — 쓰면 연결이 풀린다(떼지 않는다, T-D17 · B.100 TY-D2).
+      // noVars는 다섯 모두 끔이라 지금과 같다. fontName은 끈 글꼴 · 끈 굵기 · fontStyle(플러그인이 붙이지 않는 칸) 칸 가운데 하나라도 붙어 있으면 쓰지 않는다.
+      const bv: Record<string, unknown> = !created ? ((style.boundVariables ?? {}) as Record<string, unknown>) : {};
+      const keep = (field: string, isOn: boolean): boolean => !!bv[field] && !isOn;
+      if (!keep('fontFamily', on(famTokOf(spec.family))) && !keep('fontWeight', fwOn) && !bv.fontStyle) {
+        style.fontName = loaded;
+        wroteFontName = true;
+      }
+      if (!keep('fontSize', on(fsTokOf(spec.fontSize)))) style.fontSize = spec.fontSize;
       // 순서 주의: 값을 먼저 쓰고 바인딩은 나중 — 나중에 대입하면 바인딩이 풀린다.
-      if (!bv.lineHeight)
+      if (!keep('lineHeight', on(lhTokOf(spec.lineHeight))))
         style.lineHeight =
           spec.lineHeight > 0
             ? lhPct > 0
@@ -1568,7 +1605,7 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
               : { value: spec.lineHeight, unit: 'PIXELS' }
             : { unit: 'AUTO' };
       // 원본이 %면 %로 등록(음수 가능). 0도 기록해 잔여 자간을 클리어한다.
-      if (!bv.letterSpacing)
+      if (!keep('letterSpacing', on(lsTokOf(spec.letterSpacing))))
         style.letterSpacing =
           lsPct !== 0
             ? { value: lsPct, unit: 'PERCENT' }
@@ -1593,13 +1630,27 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
     if (!noVars) {
       const bindRole = style.name; // rename 후 실제 이름(충돌 스킵은 위에서 continue)
       const fin = finalOf.get(spec) ?? {};
-      const fsName = fin['font-size'] ?? `font-size/${bindRole}`;
-      const fsVar = roleVar(fsName);
-      if (fsVar) {
-        style.setBoundVariable('fontSize', fsVar);
-        res.bound++;
-      } else if (!(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: fsName }));
-      if (spec.lineHeight > 0 || isRename) {
+      // 맞춰 보는 값 — 앵커는 스타일의 지금 값, 아니면 스펙 값(B.100 "앵커").
+      const fsNow = isRename ? roundN(style.fontSize) : spec.fontSize;
+      const lhNow = isRename ? lhPxOf(fsNow, style.lineHeight) : spec.lineHeight;
+      const lsNow = isRename ? lsPxOf(fsNow, style.letterSpacing) : spec.letterSpacing;
+      const famNow = isRename ? style.fontName.family : spec.family;
+      // Global 줄이 없는 값(B.100 — rowTokens가 있을 때만): 실제로 변수를 붙이려 했던 속성의 토큰 이름이 줄 목록에 없으면 이 스타일을 한 번 센다.
+      let noRowHit = false;
+      const target = (tok: string): void => {
+        if (rowSet && !rowSet.has(tok)) noRowHit = true;
+      };
+      if (!(isRename && decimalAnchor(style))) target(fsTokOf(fsNow));
+      if (on(fsTokOf(fsNow))) {
+        const fsName = fin['font-size'] ?? `font-size/${bindRole}`;
+        const fsVar = roleVar(fsName);
+        if (fsVar) {
+          style.setBoundVariable('fontSize', fsVar);
+          res.bound++;
+        } else if (!(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: fsName }));
+      }
+      if (lhNow > 0 && Number.isInteger(lhNow) && lhPctOf(style.lineHeight) === 0) target(lhTokOf(lhNow));
+      if ((spec.lineHeight > 0 || isRename) && on(lhTokOf(lhNow))) {
         // 지금 스타일에 들어 있는 단위가 기준 — 신규는 방금 쓴 값, rename은 교정 후 값.
         // Figma는 행간에 변수를 바인딩하면 단위를 PIXELS로 강제한다(실측). %를 지키려면 바인딩을 포기해야 하고,
         // 반대로 여기서 바인딩하면 사용자가 %로 만들어 둔 기존 스타일이 px로 뭉개진다.
@@ -1619,7 +1670,8 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
           } else if (spec.lineHeight > 0 && Number.isInteger(spec.lineHeight) && !(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: lhName })); // 소수 px는 변수를 안 만드는 게 규칙이라 누락이 아니다
         }
       }
-      if (spec.letterSpacing !== 0 || isRename) {
+      if (lsNow !== 0 && Number.isInteger(lsNow) && lsPctOf(style.letterSpacing) === 0) target(lsTokOf(lsNow));
+      if ((spec.letterSpacing !== 0 || isRename) && on(lsTokOf(lsNow))) {
         // Figma는 자간 변수 바인딩도 PIXELS로 강제한다(행간과 동일). %를 지키려면 바인딩 생략.
         const lsPctNow = lsPctOf(style.letterSpacing);
         if (lsPctNow !== 0) {
@@ -1634,12 +1686,37 @@ export async function createSemanticTextStyles(allSpecs: TextStyleSpec[], opts: 
           } else if (spec.letterSpacing !== 0 && Number.isInteger(spec.letterSpacing) && !(isRename && decimalAnchor(style))) res.missing.push(t('textStyle.missVar', { name: bindRole, var: lsName }));
         }
       }
-      // 글꼴 — 값이 같은 Global STRING 변수가 있으면 붙인다(IA v4 §4.3 "스타일의 글꼴 변수"). 없으면 만들지 않는다.
-      const famVar = familyVarFor(style.fontName.family);
-      if (famVar) {
-        style.setBoundVariable('fontFamily', famVar);
-        res.bound++;
+      // 글꼴 — 켰을 때만, 값이 같은 Global STRING 변수가 있으면 붙인다(IA v4 §4.3 "스타일의 글꼴 변수"). 없으면 만들지 않는다.
+      target(famTokOf(famNow));
+      if (on(famTokOf(famNow))) {
+        const famVar = familyVarFor(style.fontName.family);
+        if (famVar) {
+          style.setBoundVariable('fontFamily', famVar);
+          res.bound++;
+        }
       }
+      // 굵기(B.100 "굵기 값" · "굵기 Global 만들기") — Regular로 대신한 스타일 · fontName을 쓰지 않은 기존 스타일 ·
+      // fontStyle 변수가 붙은 앵커는 붙이지 않는다(알림 없음). globalOf에 없으면 missVar.
+      const fwAllowed = fwTok != null && !regularFallback && (isRename ? !style.boundVariables?.fontStyle : wroteFontName);
+      if (fwAllowed) {
+        target(fwTok as string);
+        if (fwOn) {
+          const id = made?.globalOf.get(fwTok as string);
+          const fwVar = id ? await figma.variables.getVariableByIdAsync(id) : null;
+          let ok = false;
+          if (fwVar) {
+            try {
+              style.setBoundVariable('fontWeight', fwVar);
+              res.bound++;
+              ok = true;
+            } catch {
+              /* 피그마가 거절 — 아래 missVar로 알린다 */
+            }
+          }
+          if (!ok) res.missing.push(t('textStyle.missVar', { name: bindRole, var: fwTok as string }));
+        }
+      }
+      if (noRowHit) res.noRow = (res.noRow ?? 0) + 1;
     }
     res[created ? 'created' : 'updated']++;
     if (!res.styleIds.includes(style.id)) res.styleIds.push(style.id);

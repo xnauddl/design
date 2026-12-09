@@ -1727,7 +1727,7 @@ type MakeKind = 'color' | 'gap' | 'radius' | 'size' | 'stroke' | 'opacity' | 'te
 const MAKE_KINDS: readonly MakeKind[] = ['color', 'gap', 'radius', 'size', 'stroke', 'opacity', 'text'];
 const MAKE_KIND_OF: Partial<Record<DraftToken['category'], MakeKind>> = {
   color: 'color', effectColor: 'color', gap: 'gap', radius: 'radius', size: 'size', strokeWidth: 'stroke', opacity: 'opacity',
-  fontSize: 'text', lineHeight: 'text', letterSpacing: 'text', fontFamily: 'text',
+  fontSize: 'text', lineHeight: 'text', letterSpacing: 'text', fontFamily: 'text', fontWeight: 'text', // 굵기 줄(ia-v4 §4.3 B.100 TY-D3)
 };
 /** 추출 결과(색 이름 정리 · 같은 이름 합치기 뒤, 이 화면 종류만). */
 let mkTokens: DraftToken[] = [];
@@ -2051,7 +2051,14 @@ const mkTsPlaces = (n: number | undefined): HTMLElement => trLeft(t('tree.places
 /** 토큰의 빈 자리 수(ia-v4 §2.9 S2-P7 — `freeBy` 합: 연결 찾기가 자리로 모으는 것과 같은 것). freeBy가 없으면(옛 응답) 레이어 수. */
 const tokenFree = (tk: DraftToken): number => (tk.freeBy ? Object.values(tk.freeBy).reduce((a, b) => a + (b > 0 ? b : 0), 0) : tk.count ?? 0);
 /** 왼쪽 글 "{n}곳" — Global 탭 줄(그 값의 빈 자리 수). */
-const mkPlaces = (tk: DraftToken): HTMLElement => trLeft(t('tree.places', { n: tokenFree(tk) }));
+// 굵기 줄은 레이어에 붙이지 않으므로 곳 수 대신 "스타일만"(ia-v4 §4.3 "굵기 줄" — B.100 TY-D3)
+const mkPlaces = (tk: DraftToken): HTMLElement => trLeft(tk.category === 'fontWeight' ? t('make.styleOnly') : t('tree.places', { n: tokenFree(tk) }));
+/** 만들기 실행 텍스트 스타일 결과 줄 tip — "Global 줄이 없어 값만 넣은 스타일 {n}개"가 missing 목록 앞, 둘 다면 빈 줄로 나눔(ia-v4 §4.3 B.100). */
+function tsTip(r: { missing: string[]; noRow?: number }): string {
+  const head = r.noRow ? t('wizard.seq.textStylesNoRow', { n: r.noRow }) : '';
+  const miss = r.missing.join('\n');
+  return head && miss ? `${head}\n\n${miss}` : head || miss;
+}
 /** 실행이 붙일 그 토큰의 자리 수 — 빈 자리에서 라이브러리 같은 값 묶음을 뺀다(B.35 ② — 연결 단계의 거름 `onlyItems`와 같은 판정). */
 function tokenLinkPlaces(tk: DraftToken, libs: readonly LibraryVar[]): number {
   if (!tk.freeBy) return 0;
@@ -2537,10 +2544,14 @@ async function runMake(): Promise<void> {
       } else if (id === 'textStyles') {
         const rid = mkNextReq();
         // 결정 B(ia-v4 §4.3 B.61): 켠 Global 글자 줄이 없으면(Text Style만 직접 켬) 스타일은 값만 — 글자 변수를 만들지도 · 붙이지도 않는다.
-        const r = await wizardRequest({ type: 'CREATE_TEXT_STYLES', styles, reqId: rid, ...(link ? { applyTo: ids } : {}), ...(mkTypoOn() ? {} : { noVars: true }) }, ['TEXT_STYLES_RESULT'], rid);
+        // 켠 속성만(B.100 TY-D1 · TY-D5): 켠 글자 줄 이름(varTokens — 잠긴 줄은 켬이 아님)과 글자 줄 이름 모두(rowTokens — noRow 세기).
+        const vars = mkTypoOn()
+          ? { varTokens: mkGlobalsOn().filter((tk) => mkKind(tk) === 'text').map((tk) => tk.name), rowTokens: mkTokens.filter((tk) => mkKind(tk) === 'text').map((tk) => tk.name) }
+          : { noVars: true as const };
+        const r = await wizardRequest({ type: 'CREATE_TEXT_STYLES', styles, reqId: rid, ...(link ? { applyTo: ids } : {}), ...vars }, ['TEXT_STYLES_RESULT'], rid);
         totals.styles = { s: r.created + r.updated, a: r.applied ?? 0, ...(r.missing.length ? { missing: r.missing } : {}) };
         mkMainsDone.push(...(r.mainsApplied ?? []));
-        results.push({ id, mark: 'ok', text: t('wizard.seq.textStyles', { created: r.created, updated: r.updated }) + (r.applied ? t('wizard.seq.textStylesLinked', { a: r.applied }) : '') + (r.missing.length ? t('wizard.seq.textStylesMissing', { k: r.missing.length }) : ''), ...(r.missing.length ? { tip: r.missing.join('\n') } : {}) });
+        results.push({ id, mark: 'ok', text: t('wizard.seq.textStyles', { created: r.created, updated: r.updated }) + (r.applied ? t('wizard.seq.textStylesLinked', { a: r.applied }) : '') + (r.missing.length ? t('wizard.seq.textStylesMissing', { k: r.missing.length }) : ''), ...(tsTip(r) ? { tip: tsTip(r) } : {}) });
       } else if (id === 'bind') {
         wizBindReq = ++bindReqSeq;
         wizBindPending = true;
