@@ -6857,6 +6857,36 @@ test('planExistingTextStyles · applyTextStyleRows — 스타일 줄 미리보�
   assert.equal(r.skipReasons.hasStyle, 1);
 });
 
+test('B.101 HS-D4 planExistingTextStyles.newKeys — 같은 값 스타일 없는 글자의 서로 다른 tsSig 수(소수 크기 · 로컬 스타일과 같은 tsSig · 인스턴스 안쪽 · 이미 스타일 뺌)', async () => {
+  const figma = installFigma();
+  await createSemanticTextStyles([{ name: 'body', fontSize: 16, lineHeight: 24, letterSpacing: 0, family: 'Inter', style: 'Regular' }]);
+  const body = figma._state.textStyles.find((s) => s.name === 'body');
+  const mkText = (id, fontSize, extra = {}) => ({
+    type: 'TEXT', id, name: id, fontSize, fontName: { family: 'Inter', style: 'Regular' },
+    lineHeight: { unit: 'PIXELS', value: fontSize * 1.5 }, letterSpacing: { unit: 'PIXELS', value: 0 },
+    characters: 'hi', visible: true, textStyleId: '', ...extra,
+  });
+  // 서로 다른 값 2개(20 · 24) — 같은 값 2글자는 1 · 대소문자만 다른 2글자도 1(tsSig는 대소문자를 보지 않음)
+  const a = mkText('a', 20), b = mkText('b', 20), c = mkText('c', 24), d = mkText('d', 24, { textCase: 'UPPER' });
+  assert.equal((await planExistingTextStyles([a, b, c, d])).newKeys, 2);
+  // 소수 크기는 뺀다
+  assert.equal((await planExistingTextStyles([mkText('e', 13.5)])).newKeys, 0);
+  // 이미 스타일 · 같은 값 로컬 스타일 있음(연결 줄) = 0
+  assert.equal((await planExistingTextStyles([mkText('f', 20, { textStyleId: body.id }), mkText('g', 16)])).newKeys, 0);
+  // 대소문자만 다른 로컬 스타일 있음 — typoKey로는 못 붙지만(noStyle) 탭에서 "있음" 줄이라 세지 않는다
+  const h = mkText('h', 16, { textCase: 'UPPER' });
+  const planH = await planExistingTextStyles([h]);
+  assert.equal(planH.skipReasons.noStyle, 1);
+  assert.equal(planH.newKeys, 0);
+  // 인스턴스 안쪽 글자는 세지 않는다
+  const inner = mkText('i', 28);
+  const inst = { type: 'INSTANCE', id: 'inst', name: 'inst', visible: true, children: [inner] };
+  inner.parent = inst;
+  const planI = await planExistingTextStyles([inst]);
+  assert.equal(planI.skipReasons.instance, 1);
+  assert.equal(planI.newKeys, 0);
+});
+
 /* ================= 클릭 연결 · 새 변수 · 복제 · 삭제(IA v4 §4.7 · §4.9, B.3) ================= */
 const solid = (hex, extra = {}) => ({ type: 'SOLID', color: hexToRgb(hex), ...extra });
 const GRAD = { type: 'GRADIENT_LINEAR', gradientStops: [], gradientTransform: [[1, 0, 0], [0, 1, 0]] };

@@ -28,7 +28,7 @@ import { paletteFamilyOf } from './palette';
 import { resolveGlobalNames, type FileGlobal, type GlobalNameReq, type GlobalNameResult } from './colorName'; // Global 이름 · 덮지 않음(§2.12 12.11)
 import { AUTO_NAME_KEY, AUTO_ROLE_KEY, TEXT_STEP_KEY, assignNames, autoNameKept, brandHueOf, brandPickOf, byLegacyOrder, colorRoleBases, colorRoleRef, colorSlotKey, familyRe, legacyStatusGroup, nameKindOf, statusBaseUse, statusOf, valueKey, type BgKind } from './usageRoles'; // 쓰임 역할(§2.12 12.10)
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedIds, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13)
-import { TextSample, TextStyleSpec, ExistingTextStyle, isIntegerSize } from './textStyles';
+import { TextSample, TextStyleSpec, ExistingTextStyle, isIntegerSize, tsSig } from './textStyles';
 import { dsRoleOwner, mergeScopes, readVarInfos } from './bind'; // UI 역할 조상 탐색(docs/text-style-krds.md §3.2-1) · 변수 읽기(같은 값 판정의 입력)
 import { tokenGroups } from './selCards';
 import { aliasCovers, tokenReuse, valueKeyOf, type PlaceInfo } from './sameValue'; // 만들기의 재사용 · Semantic 수(ia-v4 §2.9 S2-P8)
@@ -2128,20 +2128,53 @@ function textStyleFor(t: TextNode, styleByKey: Map<string, TextStyle | null>): T
  * 기존 스타일 연결 미리보기(IA v4 §4.2) — 쓰지 않고 스타일별로 붙을 글자를 모은다.
  * 사유는 레이어 단위로 센다(연결 화면 건너뜀 칩 "레이어 n개").
  */
-export async function planExistingTextStyles(nodes: readonly SceneNode[]): Promise<{ rows: TextStylePlanRow[]; skipReasons: Record<TextStyleSkipReason, number> }> {
+export async function planExistingTextStyles(nodes: readonly SceneNode[]): Promise<{ rows: TextStylePlanRow[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys: number }> {
   const skipReasons: Record<TextStyleSkipReason, number> = { hasStyle: 0, noStyle: 0, ambiguous: 0, mixed: 0, instance: 0 };
   const styleByKey = await textStyleIndex(await remoteTextStyles(nodes));
   const { texts, inInstance } = planTexts(nodes);
   skipReasons.instance += inInstance.length;
   const rows = new Map<string, TextStylePlanRow>();
+  const noStyle: TextNode[] = [];
   for (const t of texts) {
     const r = textStyleFor(t, styleByKey);
-    if (typeof r === 'string') { skipReasons[r]++; continue; }
+    if (typeof r === 'string') { skipReasons[r]++; if (r === 'noStyle') noStyle.push(t); continue; }
     const row = rows.get(r.id) ?? { styleId: r.id, name: r.name, nodeIds: [] };
     row.nodeIds.push(t.id);
     rows.set(r.id, row);
   }
-  return { rows: [...rows.values()], skipReasons };
+  return { rows: [...rows.values()], skipReasons, newKeys: await newTextStyleKeys(noStyle) };
+}
+/**
+ * 새 Text Style 줄의 u(IA v4 §4.1b B.101 HS-D4) — 같은 값 스타일이 없는 글자의 서로 다른 `tsSig` 수.
+ * 만들기 Text Style 탭과 같은 열쇠 · 환산(스캔 표본과 같음 — 줄 높이 AUTO = 0, 변수 description의 % 복구).
+ * 소수 크기(`isIntegerSize` 아님)와 기존 로컬 스타일과 `tsSig`가 같은 글자(탭에서 "있음")는 뺀다.
+ */
+async function newTextStyleKeys(texts: readonly TextNode[]): Promise<number> {
+  if (!texts.length) return 0;
+  const local = new Set((await figma.getLocalTextStylesAsync()).map((s) => tsSig(existingOf(s))));
+  const varCache = new Map<string, Variable | null>();
+  const keys = new Set<string>();
+  for (const node of texts) {
+    const typo = readNodeTypography(node);
+    if (!typo) continue;
+    const fontSize = roundN(typo.fontSize);
+    if (!isIntegerSize(fontSize)) continue;
+    const lhMeas = measureLineHeight(fontSize, typo.lineHeight);
+    let lineHeight = lhMeas.px;
+    if (lhMeas.pct === 0) {
+      const fromVar = await percentFromNodeBinding(node, 'lineHeight', varCache);
+      if (fromVar !== undefined && fromVar > 0) lineHeight = roundN((fontSize * fromVar) / 100);
+    }
+    const lsMeas = measureLetterSpacing(fontSize, typo.letterSpacing);
+    let letterSpacing = lsMeas.px;
+    if (lsMeas.pct === 0) {
+      const fromVar = await percentFromNodeBinding(node, 'letterSpacing', varCache);
+      if (fromVar !== undefined && fromVar !== 0) letterSpacing = roundN((fontSize * fromVar) / 100);
+    }
+    const sig = tsSig({ fontSize, lineHeight, letterSpacing, family: typo.family, style: typo.style });
+    if (!local.has(sig)) keys.add(sig);
+  }
+  return keys.size;
 }
 /**
  * 켠 스타일 줄만 붙인다(IA v4 §4.2 — 연결 직전 다시 확인). 그 사이 스타일이 붙었거나 값이 달라진 글자는 건너뛴다.

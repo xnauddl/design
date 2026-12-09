@@ -394,6 +394,8 @@ export const STRINGS: Record<string, string> = {
   'v4.allLinked': '✓ 연결할 곳은 모두 연결됐어요',
   // 삭제된 연결이 있을 때(카드 3의 값 — ia-v4 §4.1 B.65): m = n = 0이어도 ✓ 대신. ✓ 없음.
   'v4.noNewLinks': '새로 연결할 곳은 없어요',
+  'v4.newTs': '새 Text Style {u}개', // B.101 HS-D2 — 첫 화면 새 Text Style 줄
+  'v4.newTsGo': 'Text Style 만들기 →', // B.101 HS-D2 — 만들기 화면 Text Style 탭으로(줄 모두 켬)
   'v4.viewVars': '변수 보기',
   'v4.nothingToLink': '연결할 수 있는 값이 없어요',
   'v4.fixPlacesChip': '손볼 곳 {s}곳',
@@ -491,7 +493,8 @@ export const STRINGS: Record<string, string> = {
   'make.tagManualTip': '직접 만든 변수라 덮어쓰지 않아요',
   'make.rowAria': '{name} 만들기',
   'make.semNote': '레이어에는 Semantic이 붙어요 · Global을 끄면 그 Semantic도 빠져요',
-  'make.tsNote': '이름을 더블클릭하면 고칠 수 있어요 · 스타일에 쓸 글자 크기 · 줄 높이 · 자간 변수도 함께 만들어요',
+  'make.tsNote': '이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 붙어요',
+  'make.tsVarHint': 'Global 탭에서 Typography를 켜면 스타일에 변수가 붙어요',
   'make.tsDup': '스타일 이름이 겹쳐요',
   'make.tsExists': '이미 있는 스타일 이름이에요',
   'make.tsHasTip': '같은 값의 스타일이 있어 이름만 맞춰요',

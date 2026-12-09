@@ -5868,6 +5868,55 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
       check('B.100 실행 — CREATE_TEXT_STYLES{varTokens: [font-weight/700] · rowTokens: 글자 줄 모두} · noVars 없음 · CREATE_TOKENS는 켠 굵기 줄만', !!m && m.noVars === undefined && JSON.stringify(m.varTokens) === '["font-weight/700"]' && JSON.stringify([...(m.rowTokens ?? [])].sort()) === JSON.stringify(FW.map((x) => x.name).sort()) && !(ct?.tokens ?? []).some((x) => x.name !== 'font-weight/700'), JSON.stringify({ m: m ? { varTokens: m.varTokens, rowTokens: m.rowTokens, noVars: m.noVars } : null, ct: ct?.tokens?.map((x) => x.name) }));
       await q.close();
     }
+    // B.101 HS-D7 — Text Style 탭 변수 안내 줄(켠 Global 글자 줄 0 · 켤 수 있는 글자 줄 있음 · 줄 있음 · 트리 보임) · ⓘ 글(ia-v4 §4.3 Text Style 도구 줄)
+    {
+      const hint = (q) => q.evaluate(() => { const e = document.getElementById('makeTsHint'); return e && !e.hidden && e.offsetParent !== null ? e.textContent : null; });
+      const HINT = 'Global 탭에서 Typography를 켜면 스타일에 변수가 붙어요';
+      const q = await enter32(FS, 'paid', { styles: [S1, S2] });
+      await toTab(q, 'ts');
+      const h0 = await hint(q);
+      const tip = await q.getAttribute('#makeInfo', 'data-tip');
+      const pos = await q.evaluate(() => { const e = document.getElementById('makeTsHint'); const cs = getComputedStyle(e); return { next: e.nextElementSibling?.id, bb: cs.borderBottomWidth, bt: cs.borderTopWidth, bg: cs.backgroundColor, r: cs.borderTopLeftRadius }; });
+      check('B.101 HS-D7 ① 글자 줄 끔 → Text Style 탭 트리 위 안내 줄(글 · #makeTabNote 앞 · 아래 1px 선만 — 카드 아님) · ⓘ 새 글', h0 === HINT && pos.next === 'makeTabNote' && pos.bb === '1px' && pos.bt === '0px' && pos.bg === 'rgba(0, 0, 0, 0)' && pos.r === '0px' && tip === '이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 붙어요', JSON.stringify({ h0, pos, tip }));
+      await typoHead(q);
+      const gNone = await hint(q);
+      await toTab(q, 'ts');
+      const h1 = await hint(q);
+      await typoHead(q);
+      await toTab(q, 'ts');
+      const h2 = await hint(q);
+      check('B.101 HS-D7 ② Global 탭엔 없음 · Typography 켬 → 사라짐 · 다시 끔 → 다시 보임', gNone === null && h1 === null && h2 === HINT, JSON.stringify({ gNone, h1, h2 }));
+      // ③ Text Style 줄만 켬(개별 선택) → 안내 줄 그대로 · 실행은 값만(noVars). 결과 화면은 showTree 조건으로 숨음(결과 화면 장면은 연결 단계까지 답해야 해 여기서는 보지 않음)
+      await q.click('#makeAllOn');
+      await q.waitForTimeout(40);
+      const h3 = await hint(q);
+      await q.click('#btnMakeRun');
+      await q.waitForTimeout(60);
+      for (const ct of (await sent(q, 'CREATE_TOKENS')).filter((x) => !x.preview)) await recv(q, { type: 'CREATE_RESULT', reqId: ct.reqId, preview: false, created: 1, updated: 0, summary: '', roles: 0, skippedManual: 0 });
+      await q.waitForTimeout(60);
+      const m = (await sent(q, 'CREATE_TEXT_STYLES')).at(-1);
+      check('B.101 HS-D7 ③ Text Style 줄 모두 켜도 줄 그대로 · 실행은 그대로 noVars(값만)', h3 === HINT && !!m && m.noVars === true, JSON.stringify({ h3, noVars: m?.noVars }));
+      await q.close();
+    }
+    {
+      const hint = (q) => q.evaluate(() => { const e = document.getElementById('makeTsHint'); return !!e && !e.hidden && e.offsetParent !== null; });
+      // ④ 켤 수 있는 글자 줄 없음(Global에 글자 종류 0) → 없음
+      let q = await enter32(T32.slice(0, 2), 'paid', { styles: [S1] });
+      await toTab(q, 'ts');
+      const noText = await hint(q);
+      await q.close();
+      // ⑤ 흐린 줄만(소수 크기) → 없음
+      q = await enter32(FS, 'paid', { styles: [], decimalRows: [{ fontSize: 13.5, lineHeight: 20, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 2, nodeIds: ['t9'] }] });
+      await toTab(q, 'ts');
+      const dec = await hint(q);
+      await q.close();
+      // ⑥ 세는 중(후보 응답 전) → 없음
+      q = await enter32(FS, 'paid');
+      await toTab(q, 'ts');
+      const counting = (await visible(q, '#makeTabNote')) && !(await hint(q));
+      await q.close();
+      check('B.101 HS-D7 ④ 글자 줄 없음 · ⑤ 흐린 줄만 · ⑥ 세는 중 → 안내 줄 없음', !noText && !dec && counting, JSON.stringify({ noText, dec, counting }));
+    }
   }
 }
 
@@ -7411,6 +7460,96 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check(`B.77 ⑩ ${sub} — 내보내기 끝 → ${type} 1개`, (await sent(p, type)).filter((m) => !m.apply).length === n + 1, `${(await sent(p, type)).length - n}`);
     await p.close();
   }
+}
+/* ---------- B.101 첫 화면 맨 위 카드 머리 · 제목 · 새 Text Style 줄(ia-v4 §4.1b HS-D1–HS-D6) ---------- */
+{
+  const b101 = async (tier, newKeys, extra = { candidates: [], counts: {} }, answerTs = true) => {
+    const p = await open(560, 'select');
+    await recv(p, { type: 'LICENSE_STATUS', tier, unlimited: tier === 'paid', source: 'dev' });
+    await openSel(p);
+    const id = await lastReq(p, 'APPLY');
+    await recv(p, { ...preview(id), ...extra });
+    if (answerTs) await recv(p, { ...tsPrev(id), newKeys });
+    await p.waitForTimeout(40);
+    return { p, id };
+  };
+  const line = (p) => p.evaluate(() => {
+    const r = document.querySelector('#selCards .sel-card.top > .sel-newts');
+    if (!r) return null;
+    const b = r.querySelector('button');
+    return { text: r.querySelector('.tx').textContent, aa: r.querySelector('.aa').getAttribute('aria-hidden'), link: b?.textContent, k: b?.dataset.k, afterBody: !!r.previousElementSibling?.classList.contains('sel-body'), beforeTools: r.nextElementSibling?.id === 'selTools', toolsLast: document.querySelector('#selCards .sel-card.top').lastElementChild?.id === 'selTools', bodyBtns: document.querySelectorAll('#selCards .sel-card.top > .sel-body button').length, underline: getComputedStyle(b).textDecorationLine, linkW: getComputedStyle(b).fontWeight, border: getComputedStyle(r).borderTopWidth, padTop: getComputedStyle(r).paddingTop, h: Math.round(b.getBoundingClientRect().height) };
+  });
+  const look = (p) => p.evaluate(() => {
+    const top = document.querySelector('#selCards .sel-card.top');
+    const hb = top.querySelector(':scope > .sel-card-head b');
+    const tt = top.querySelector(':scope > .sel-body .t');
+    const ok = tt.querySelector('.ok');
+    const cs = (e) => (e ? `${getComputedStyle(e).fontSize}/${getComputedStyle(e).fontWeight}` : '');
+    return { head: cs(hb), title: cs(tt), text: tt.textContent, ok: ok ? `${ok.textContent}/${getComputedStyle(ok).fontWeight}` : '' };
+  });
+  // ① ✓ 모습 + u = 1 → 줄(본문 다음 · 할 일 줄 앞 · 본문 버튼 0) · 머리 13 굵게 · 제목 12 보통 · ✓만 굵게
+  let { p } = await b101('paid', 1);
+  let ln = await line(p);
+  let lk = await look(p);
+  check('B.101 ① ✓ 모습 + u = 1 → "Aa 새 Text Style 1개" · [Text Style 만들기 →](newts · 밑줄 · 굵게 · 높이 24)', !!ln && ln.text === '새 Text Style 1개' && ln.aa === 'true' && ln.link === 'Text Style 만들기 →' && ln.k === 'newts' && ln.underline === 'underline' && ln.linkW === '700' && ln.h === 24, JSON.stringify(ln));
+  check('B.101 ① 줄 자리 — 맨 위 카드 직접 자식 · .sel-body 다음 · #selTools 앞(할 일 줄은 마지막) · 본문 버튼 0 · 위 선 1px · 위 안쪽 12', !!ln && ln.afterBody && ln.beforeTools && ln.toolsLast && ln.bodyBtns === 0 && ln.border === '1px' && ln.padTop === '12px', JSON.stringify(ln));
+  check('B.101 ① HS-D3 머리 13 굵게 · ✓ 제목 12 보통(글 그대로) · ✓만 굵게', lk.head === '13px/700' && lk.title === '12px/400' && lk.text === '✓ 찾은 값은 모두 연결돼 있어요' && lk.ok === '✓/700', JSON.stringify(lk));
+  check('B.101 ① 할 일 줄 [변수 보기](주) · [이름 정리] 그대로', (await p.textContent('#btnGoMake')) === '변수 보기' && (await p.getAttribute('#btnGoMake', 'class')).includes('primary'));
+  // ② 링크 → 만들기 화면 · 추출이 먼저 와도 후보가 오면 Text Style 탭 · 줄 모두 켬
+  await p.click('#selCards [data-k="newts"]');
+  await p.waitForTimeout(50);
+  const ex = (await sent(p, 'EXTRACT')).at(-1);
+  const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
+  check('B.101 ② 링크 → 만들기 화면(추출 + 후보 읽기)', (await visible(p, '#makeScreen')) && !!ex && !!sc);
+  await recv(p, { type: 'EXTRACT_RESULT', reqId: ex.reqId, warnings: [], selection: 1, tokens: [{ name: 'spacing/16', category: 'gap', value: 16, sources: ['itemSpacing'], count: 4 }] });
+  await p.waitForTimeout(40);
+  const pv = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
+  if (pv) await recv(p, { type: 'CREATE_RESULT', reqId: pv.reqId, preview: true, created: 1, updated: 0, summary: '', roles: 0, skippedManual: 0, tokenStates: { 'spacing/16': { state: 'new' } }, roleRows: [] });
+  await p.waitForTimeout(30);
+  const tabsBefore = await tabsOf(p);
+  await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: sc.reqId, warnings: [], existing: [],
+    styles: [{ name: 'body/medium', fontSize: 14, lineHeight: 20, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 3, nodeIds: ['t1'] }, { name: 'title/large', fontSize: 24, lineHeight: 32, letterSpacing: 0, family: 'Inter', style: 'Bold', count: 1, nodeIds: ['t2'] }] });
+  await p.waitForTimeout(40);
+  const tabsAfter = await tabsOf(p);
+  check('B.101 ② 후보 응답 전 Global(보이는 첫 탭) → 응답 뒤 Text Style 탭', tabsBefore[0]?.endsWith('*') && tabsAfter.some((x) => x.startsWith('Text Style') && x.endsWith('*')), JSON.stringify([tabsBefore, tabsAfter]));
+  check('B.101 ② Text Style 줄 모두 켬(개별 선택)', (await swStates(p, '#makeTree')) === 'truetrue', await swStates(p, '#makeTree'));
+  // ③ ← 뒤 같은 기준 다시 링크 → 다시 Text Style 탭(줄은 켜진 채 — 개별 선택)
+  await p.click('#btnSubBack');
+  await p.waitForTimeout(40);
+  check('B.101 ③ ← → 첫 화면에 줄 그대로', (await line(p))?.text === '새 Text Style 1개');
+  await p.close();
+  // ④ 할 일 모습 + u = 2 → 줄 · 제목 · 주 버튼 숫자 그대로(u는 세지 않음) · 제목 12 굵게
+  ({ p } = await b101('paid', 2, {}));
+  ln = await line(p);
+  lk = await look(p);
+  check('B.101 ④ 할 일 모습 + u = 2 → 줄 "새 Text Style 2개" · 제목 "연결할 곳 2곳" 그대로 · 12 굵게', ln?.text === '새 Text Style 2개' && lk.text === '연결할 곳 2곳' && lk.title === '12px/700' && lk.head === '13px/700', JSON.stringify([ln, lk]));
+  await p.close();
+  // ⑤ 무료 → 줄 없음(머리 · 제목 모양은 같음)
+  ({ p } = await b101('free', 1));
+  check('B.101 ⑤ 무료 → 줄 없음', (await line(p)) === null);
+  await p.close();
+  // ⑥ u = 0 → 줄 없음
+  ({ p } = await b101('paid', 0));
+  check('B.101 ⑥ u = 0 → 줄 없음', (await line(p)) === null);
+  await p.close();
+  // ⑦ 읽는 중(미리보기 응답 전) → 줄 없음 · ⑧ 미리보기만 실패 → 줄 없음
+  let id;
+  ({ p, id } = await b101('paid', 1, { candidates: [], counts: {} }, false));
+  check('B.101 ⑦ 미리보기 응답 전 → 줄 없음', (await line(p)) === null);
+  await recv(p, { type: 'ERROR', op: 'PREVIEW_TEXT_STYLES', reqId: id, message: 'boom' });
+  await p.waitForTimeout(40);
+  check('B.101 ⑧ 미리보기만 실패 → ✓ 카드 · 줄 없음', (await look(p)).text === '✓ 찾은 값은 모두 연결돼 있어요' && (await line(p)) === null, JSON.stringify(await look(p)));
+  await p.close();
+  // ⑨ 머리가 없는 맨 위 카드(상태 2 "선택 없음")는 제목 13 굵게 그대로
+  p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(0, 0), ids: [] });
+  await p.waitForTimeout(40);
+  lk = await look(p);
+  check('B.101 ⑨ 상태 2(머리 없음) 제목 13 굵게 그대로', lk.head === '' && lk.title === '13px/700', JSON.stringify(lk));
+  await p.close();
 }
 await browser.close();
 if (fails.length) {

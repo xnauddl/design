@@ -409,6 +409,10 @@
     "v4.allLinked": "\u2713 \uC5F0\uACB0\uD560 \uACF3\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB410\uC5B4\uC694",
     // 삭제된 연결이 있을 때(카드 3의 값 — ia-v4 §4.1 B.65): m = n = 0이어도 ✓ 대신. ✓ 없음.
     "v4.noNewLinks": "\uC0C8\uB85C \uC5F0\uACB0\uD560 \uACF3\uC740 \uC5C6\uC5B4\uC694",
+    "v4.newTs": "\uC0C8 Text Style {u}\uAC1C",
+    // B.101 HS-D2 — 첫 화면 새 Text Style 줄
+    "v4.newTsGo": "Text Style \uB9CC\uB4E4\uAE30 \u2192",
+    // B.101 HS-D2 — 만들기 화면 Text Style 탭으로(줄 모두 켬)
     "v4.viewVars": "\uBCC0\uC218 \uBCF4\uAE30",
     "v4.nothingToLink": "\uC5F0\uACB0\uD560 \uC218 \uC788\uB294 \uAC12\uC774 \uC5C6\uC5B4\uC694",
     "v4.fixPlacesChip": "\uC190\uBCFC \uACF3 {s}\uACF3",
@@ -512,7 +516,8 @@
     "make.tagManualTip": "\uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218\uB77C \uB36E\uC5B4\uC4F0\uC9C0 \uC54A\uC544\uC694",
     "make.rowAria": "{name} \uB9CC\uB4E4\uAE30",
     "make.semNote": "\uB808\uC774\uC5B4\uC5D0\uB294 Semantic\uC774 \uBD99\uC5B4\uC694 \xB7 Global\uC744 \uB044\uBA74 \uADF8 Semantic\uB3C4 \uBE60\uC838\uC694",
-    "make.tsNote": "\uC774\uB984\uC744 \uB354\uBE14\uD074\uB9AD\uD558\uBA74 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694 \xB7 \uC2A4\uD0C0\uC77C\uC5D0 \uC4F8 \uAE00\uC790 \uD06C\uAE30 \xB7 \uC904 \uB192\uC774 \xB7 \uC790\uAC04 \uBCC0\uC218\uB3C4 \uD568\uAED8 \uB9CC\uB4E4\uC5B4\uC694",
+    "make.tsNote": "\uC774\uB984\uC744 \uB354\uBE14\uD074\uB9AD\uD558\uBA74 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694 \xB7 Global \uD0ED Typography\uC5D0\uC11C \uCF20 \uC18D\uC131\uB9CC \uBCC0\uC218\uB85C \uBD99\uC5B4\uC694",
+    "make.tsVarHint": "Global \uD0ED\uC5D0\uC11C Typography\uB97C \uCF1C\uBA74 \uC2A4\uD0C0\uC77C\uC5D0 \uBCC0\uC218\uAC00 \uBD99\uC5B4\uC694",
     "make.tsDup": "\uC2A4\uD0C0\uC77C \uC774\uB984\uC774 \uACB9\uCCD0\uC694",
     "make.tsExists": "\uC774\uBBF8 \uC788\uB294 \uC2A4\uD0C0\uC77C \uC774\uB984\uC774\uC5D0\uC694",
     "make.tsHasTip": "\uAC19\uC740 \uAC12\uC758 \uC2A4\uD0C0\uC77C\uC774 \uC788\uC5B4 \uC774\uB984\uB9CC \uB9DE\uCDB0\uC694",
@@ -6951,17 +6956,46 @@
     const { texts, inInstance } = planTexts(nodes);
     skipReasons.instance += inInstance.length;
     const rows = /* @__PURE__ */ new Map();
+    const noStyle = [];
     for (const t2 of texts) {
       const r = textStyleFor(t2, styleByKey);
       if (typeof r === "string") {
         skipReasons[r]++;
+        if (r === "noStyle") noStyle.push(t2);
         continue;
       }
       const row = (_a = rows.get(r.id)) != null ? _a : { styleId: r.id, name: r.name, nodeIds: [] };
       row.nodeIds.push(t2.id);
       rows.set(r.id, row);
     }
-    return { rows: [...rows.values()], skipReasons };
+    return { rows: [...rows.values()], skipReasons, newKeys: await newTextStyleKeys(noStyle) };
+  }
+  async function newTextStyleKeys(texts) {
+    if (!texts.length) return 0;
+    const local = new Set((await figma.getLocalTextStylesAsync()).map((s) => tsSig(existingOf(s))));
+    const varCache = /* @__PURE__ */ new Map();
+    const keys = /* @__PURE__ */ new Set();
+    for (const node of texts) {
+      const typo = readNodeTypography(node);
+      if (!typo) continue;
+      const fontSize = roundN(typo.fontSize);
+      if (!isIntegerSize(fontSize)) continue;
+      const lhMeas = measureLineHeight(fontSize, typo.lineHeight);
+      let lineHeight = lhMeas.px;
+      if (lhMeas.pct === 0) {
+        const fromVar = await percentFromNodeBinding(node, "lineHeight", varCache);
+        if (fromVar !== void 0 && fromVar > 0) lineHeight = roundN(fontSize * fromVar / 100);
+      }
+      const lsMeas = measureLetterSpacing(fontSize, typo.letterSpacing);
+      let letterSpacing = lsMeas.px;
+      if (lsMeas.pct === 0) {
+        const fromVar = await percentFromNodeBinding(node, "letterSpacing", varCache);
+        if (fromVar !== void 0 && fromVar !== 0) letterSpacing = roundN(fontSize * fromVar / 100);
+      }
+      const sig = tsSig({ fontSize, lineHeight, letterSpacing, family: typo.family, style: typo.style });
+      if (!local.has(sig)) keys.add(sig);
+    }
+    return keys.size;
   }
   async function applyTextStyleRows(rows, index) {
     var _a, _b;
@@ -12946,7 +12980,7 @@
             var _a2;
             return (_a2 = wm.unitOf.get(id)) != null ? _a2 : null;
           }) })) : r.rows;
-          post({ type: "TEXT_STYLES_PREVIEW", reqId: msg.reqId, rows, skipReasons: r.skipReasons });
+          post({ type: "TEXT_STYLES_PREVIEW", reqId: msg.reqId, rows, skipReasons: r.skipReasons, newKeys: r.newKeys });
           break;
         }
         case "GET_COLLECTIONS": {
