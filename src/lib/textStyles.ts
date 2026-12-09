@@ -18,6 +18,8 @@ export interface TextSample {
   letterSpacingPercent: number;
   family: string;
   style: string; // 'Regular','Bold' 등 Figma fontName.style
+  /** 글자 굵기(정수일 때만 — ia-v4 §4.3 "굵기 값", B.100). 없으면 굵기 변수 없음. */
+  fontWeight?: number;
   layerName: string;
   /** 노드에 이미 바인딩된 로컬 텍스트 스타일 id('' = 없음/혼합). 재스캔 rename 앵커. */
   styleId: string;
@@ -44,6 +46,8 @@ export interface StyleCluster {
   letterSpacingPercent: number;
   family: string;
   style: string;
+  /** 군집 글자의 굵기(첫 표본 — 같은 글꼴 스타일이라 같다, B.100). */
+  fontWeight?: number;
   count: number; // 같은 시그니처 노드 수
   /** 그중 UI 역할 안의 표본 수(`uiRole === true`) — label 분류(docs/text-style-krds.md §3.2-1). */
   uiCount: number;
@@ -68,6 +72,11 @@ export interface TextStyleSpec {
   letterSpacingPercent?: number;
   family: string;
   style: string;
+  /**
+   * 굵기(ia-v4 §4.3 "굵기 값" — B.100 TY-D3). `TextStyle`은 굵기를 읽을 수 없어 스펙에 싣는다 — 스캔 군집 = 글자 레이어 `fontWeight`,
+   * 기본 단계 = 그 줄의 `weight`. 없으면(손으로 더한 행) 굵기 변수를 만들지도 붙이지도 않는다.
+   */
+  fontWeight?: number;
   /** 재스캔 시 이미 바인딩된 기존 스타일 id. 있으면 등록=이 스타일 rename(신규 생성 아님). */
   boundStyleId?: string;
   /** 이 스타일로 묶인 화면 글자 수 — 편집 가능 판정(isEditableTextRow) · 만들기 화면 "Layer {n}". 수동 추가 행은 없음. */
@@ -122,6 +131,7 @@ export function clusterTextStyles(samples: TextSample[]): StyleCluster[] {
       if (!ex.lineHeightPercent && s.lineHeightPercent) ex.lineHeightPercent = s.lineHeightPercent; // % 우선
       // 자간 %는 음수 가능(-2%) — 0만 "px 원본"으로 본다.
       if (!ex.letterSpacingPercent && s.letterSpacingPercent) ex.letterSpacingPercent = s.letterSpacingPercent;
+      if (ex.fontWeight == null && s.fontWeight != null) ex.fontWeight = s.fontWeight;
     } else {
       map.set(k, {
         fontSize: s.fontSize,
@@ -131,6 +141,7 @@ export function clusterTextStyles(samples: TextSample[]): StyleCluster[] {
         letterSpacingPercent: s.letterSpacingPercent ?? 0,
         family: s.family,
         style: s.style,
+        ...(s.fontWeight != null ? { fontWeight: s.fontWeight } : {}),
         count: 1,
         uiCount: s.uiRole === true ? 1 : 0,
         sample: s.layerName,
@@ -250,6 +261,7 @@ export function nameTextStyles(clusters: StyleCluster[], existing?: ExistingText
       letterSpacing: c.letterSpacing,
       family: c.family,
       style: c.style,
+      ...(c.fontWeight != null ? { fontWeight: c.fontWeight } : {}),
       ...(lineHeightPercent ? { lineHeightPercent } : {}),
       ...(letterSpacingPercent !== 0 ? { letterSpacingPercent } : {}),
       ...(boundId ? { boundStyleId: boundId } : {}),
@@ -466,5 +478,6 @@ export function rampToSpecs(family: string, reserved?: ReadonlySet<string> | rea
     letterSpacing: 0,
     family,
     style: x.style,
+    fontWeight: DEFAULT_TYPE_RAMP[i].weight,
   }));
 }

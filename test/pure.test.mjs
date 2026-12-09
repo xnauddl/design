@@ -3559,3 +3559,36 @@ test('V-F4 sameScopes — 순서 무시 집합 비교', () => {
   assert.equal(sameScopes(['GAP'], ['GAP', 'WIDTH_HEIGHT']), false);
   assert.equal(sameScopes(['ALL_FILLS'], ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL']), false);
 });
+
+/* ================= B.100 TY-D6 — font-weight는 글자(ia-v4 §4.6 · §4.7 · §4.9) ================= */
+test('B.100 TY-D6 varKind · scopesForNew · textFieldOf — font-weight는 글자 · FONT_WEIGHT · fontWeight', async () => {
+  const { varKind, scopesForNew, textFieldOf } = await import('../dist/pure.mjs');
+  const k = (name, type, scopes = []) => varKind({ name, type, scopes });
+  assert.equal(k('font-weight/700', 'FLOAT'), 'text', '판정 2 — 첫 마디');
+  assert.equal(k('heading/font-weight', 'FLOAT'), 'text', '판정 3 — 끝 마디');
+  assert.equal(k('foo/bar', 'FLOAT', ['FONT_WEIGHT']), 'text', '판정 4 — 용도');
+  assert.equal(k('heading/font-weight-bold', 'FLOAT'), 'text', '판정 4b — 꼬리');
+  assert.deepEqual(scopesForNew('font-weight/700', 'FLOAT'), ['FONT_WEIGHT']);
+  assert.equal(textFieldOf('font-weight/700', []), 'fontWeight');
+  assert.equal(textFieldOf('foo/bar', ['FONT_WEIGHT']), 'fontWeight');
+});
+
+test('B.100 TY-D6 readWeightStyle — 이름에서 굵기를 읽어 낸 것만(모르는 말은 null)', async () => {
+  const { readWeightStyle } = await import('../dist/pure.mjs');
+  assert.deepEqual(readWeightStyle('Semi Bold'), { weight: 600, italic: false });
+  assert.deepEqual(readWeightStyle('Bold Italic'), { weight: 700, italic: true });
+  assert.deepEqual(readWeightStyle('extra-light'), { weight: 200, italic: false });
+  assert.deepEqual(readWeightStyle('Italic'), { weight: 400, italic: true }, '이탤릭 말만 = 400 이탤릭');
+  assert.deepEqual(readWeightStyle('500'), { weight: 500, italic: false });
+  assert.equal(readWeightStyle('Book'), null);
+  assert.equal(readWeightStyle('Condensed'), null);
+  assert.equal(readWeightStyle('Condensed Bold'), null);
+  assert.equal(readWeightStyle('Display Bold'), null);
+});
+
+test('B.100 연결 단계 — 굵기 토큰은 묶음이 없어 only에 들지 않음(레이어 자동 연결 없음)', async () => {
+  const { tokenGroups, onlyItems } = await import('../dist/pure.mjs');
+  const fw = { name: 'font-weight/700', category: 'fontWeight', value: 700, sources: ['fontWeight'], count: 3 };
+  assert.deepEqual(tokenGroups(fw), []);
+  assert.deepEqual(onlyItems([fw, { name: 'font-size/16', category: 'fontSize', value: 16, sources: ['fontSize'], count: 2 }], []), [{ value: 16, groups: ['FONT_SIZE'] }]);
+});

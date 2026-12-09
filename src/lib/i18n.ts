@@ -82,6 +82,7 @@ export const STRINGS: Record<string, string> = {
   'wizard.seq.textStyles': '스타일 생성 {created} · 갱신 {updated}',
   'wizard.seq.textStylesLinked': ' · 글자 {a}개에 연결',
   'wizard.seq.textStylesMissing': ' · 알림 {k}개',
+  'wizard.seq.textStylesNoRow': 'Global 줄이 없어 값만 넣은 스타일 {n}개', // 결과 줄 tip 첫 줄(B.100)
   'wizard.seq.renameDone': '{count}개 이름 적용',
   'wizard.seq.bindDone': '{n}곳 연결',
   'wizard.seq.bindRoles': ' · 새 Semantic {k}개',
@@ -486,6 +487,7 @@ export const STRINGS: Record<string, string> = {
   'make.tagReuse': '있는 변수',
   'make.tagReuseTip': '값이 같은 변수가 있어 새로 만들지 않고 그것을 써요',
   'make.tagManual': '직접 만든 변수',
+  'make.styleOnly': '스타일만', // 굵기 줄 곳 수 자리 — 레이어에 붙이지 않음(ia-v4 §4.3 "굵기 줄" B.100)
   'make.tagManualTip': '직접 만든 변수라 덮어쓰지 않아요',
   'make.rowAria': '{name} 만들기',
   'make.semNote': '레이어에는 Semantic이 붙어요 · Global을 끄면 그 Semantic도 빠져요',
