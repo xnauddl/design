@@ -105,6 +105,8 @@ import {
   scaleStepColor,
   stepRefL,
   classifyColor,
+  nameColorsByHue,
+  oklchToHex,
 
   isIntegerSize,
   splitDecimalClusters,
@@ -1826,6 +1828,46 @@ test('DK-2 scaleStepColor — L = 일반 팔레트 곡선 · 유채색은 기준
   assert.equal(scaleStepColor(950, []), '#0a0a0a');
 });
 
+test('B.99 C2 classifyColor — 회색 = C < (L ≥ 0.9 ? 0.01 : 0.03)(GR-D1)', () => {
+  const fs = (h) => { const c = classifyColor(h); return `${c.family}/${c.step}`; };
+  assert.equal(fs('#ecfdf3'), 'green/50');
+  assert.equal(fs('#fef3f2'), 'red/50');
+  assert.equal(fs('#eff8ff'), 'blue/50');
+  assert.equal(fs('#fffaeb'), 'yellow/50');
+  assert.equal(classifyColor('#fffff0').family, 'yellow', '순백 자리는 회색일 때만');
+  assert.equal(fs('#f4f9fa'), 'gray/50', 'C 0.0055 — 회색');
+  assert.equal(fs('#f9fafb'), 'gray/50');
+  assert.equal(classifyColor('#e2e8f0').family, 'blue', 'slate-200(C 0.0126) → 유채');
+  assert.equal(classifyColor('#6b7280').family, 'gray', 'L < 0.9는 0.03 그대로');
+  assert.equal(fs('#ffffff'), 'gray/0');
+  assert.equal(fs('#000000'), 'gray/1000');
+  assert.equal(classifyColor('#ecfdf3', 0.03).achromatic, true, 'flatC 0.03 = B.99 전 분류');
+  // 경계: L ≥ 0.9에서 C가 0.01과 같으면 유채(C < 0.01만 회색)
+  const o = { l: 0.95, c: 0.01, h: 150 };
+  const hex = oklchToHex(o);
+  const oc = hexToOklch(hex).c;
+  assert.equal(classifyColor(hex).achromatic, oc < 0.01);
+  const names = nameColorsByHue(['#ecfdf3', '#f9fafb']);
+  assert.equal(names[0], 'color/green/50');
+  assert.equal(names[1], 'color/gray/50', '옅은 초록과 회색 50이 서로 다른 이름');
+});
+
+test('B.99 C2 GR-D4 — Dark Light 스텝 읽기 · 전체 스케일은 C < 0.03(B.99 전 값 그대로)', () => {
+  assert.deepEqual(lightStepOf('color/ecfdf3', '#ecfdf3'), { family: 'gray', step: 50, achromatic: true });
+  assert.deepEqual(lightStepOf('color/fffff0', '#fffff0'), { family: 'gray', step: 0, achromatic: true });
+  assert.equal(lightStepOf('color/gray/50', '#ecfdf3').achromatic, true);
+  const g = [{ step: 50, hex: '#ecfdf3', name: 'color/gray/50' }, { step: 100, hex: '#f9fafb', name: 'color/gray/100' }, { step: 300, hex: '#d4d4d4', name: 'color/gray/300' }];
+  assert.equal(scaleStepColor(200, g), '#e4e5e5', '옮기지 않은 gray/50 = #ECFDF3이 있어도 회색 공식 — B.99 전 값(유채 공식이면 초록기)');
+  const slate = [{ step: 50, hex: '#f8fafc', name: 'color/slate/50' }, { step: 100, hex: '#f1f5f9', name: 'color/slate/100' }, { step: 200, hex: '#e2e8f0', name: 'color/slate/200' }];
+  assert.equal(scaleStepColor(300, slate), '#d1d4d9', 'slate 스케일 그대로');
+  const flat = [{ step: 50, hex: '#ecfdf3', name: 'color/ecfdf3' }, { step: 50, hex: '#f9fafb', name: 'color/f9fafb' }, { step: 200, hex: '#e5e7eb', name: 'color/e5e7eb' }];
+  assert.equal(scaleStepColor(300, flat), '#d0d5d4', 'hex 평면명 G의 gray 스케일 그대로');
+  const green = [{ step: 50, hex: '#ecfdf3', name: 'color/green/50' }];
+  assert.equal(scaleStepColor(200, green), '#daeae1', '새 계열 — 회색 공식 · C 0.02 옅은 초록');
+  const gc = hexToOklch(scaleStepColor(500, green));
+  assert.ok(gc.c <= 0.0205 && gc.c > 0.015, `C ${gc.c}`);
+});
+
 /* ---------- IA v3: 창 크기(400×510 고정 + 최소화 140×104) ---------- */
 test('normalizeUiSize — mini · large만 그대로, 예전 {h}·깨진 값은 전부 기본(V-F2)', async () => {
   const { normalizeUiSize, uiHeight, uiWidth, UI_WIDTH, UI_HEIGHT } = await import('../dist/pure.mjs');
@@ -2385,6 +2427,56 @@ test('varKind — 종류 판정 1~5(IA v4 §4.6)', async () => {
   assert.equal(k('foo/bar', 'FLOAT', ['CORNER_RADIUS']), 'radius', '판정 4 — 용도 한 종류');
   assert.equal(k('foo/bar', 'FLOAT', ['GAP', 'CORNER_RADIUS']), 'other', '용도가 둘이면 기타');
   assert.equal(k('foo/bar', 'FLOAT', ['FONT_SIZE', 'LINE_HEIGHT']), 'text', '글자 용도 여럿은 한 종류');
+});
+
+test('B.99 C1 varKind 4b — 끝 마디 말 + -꼬리 · 가장 긴 말 · 용도(4) 다음(§4.6 TK-D1 · TK-D2)', async () => {
+  const { varKind } = await import('../dist/pure.mjs');
+  const k = (name, type, scopes) => varKind({ name, type, scopes });
+  assert.equal(k('card/padding-bottom-xl', 'FLOAT'), 'gap');
+  assert.equal(k('button/gap-sm', 'FLOAT'), 'gap');
+  assert.equal(k('card/radius-lg', 'FLOAT'), 'radius');
+  assert.equal(k('icon/size-sm', 'FLOAT'), 'size');
+  assert.equal(k('icon/width-20', 'FLOAT'), 'size');
+  assert.equal(k('divider/stroke-width-thin', 'FLOAT'), 'stroke');
+  assert.equal(k('overlay/opacity-50', 'FLOAT'), 'opacity');
+  assert.equal(k('type/font-size-lg', 'FLOAT'), 'text');
+  assert.equal(k('heading/font-family-heading', 'STRING'), 'text', 'STRING font-family + 꼬리');
+  assert.equal(k('card/padding-', 'FLOAT'), 'gap', '꼬리가 비어도 맞음(nameWord)');
+  assert.equal(k('card/stroke-width-top-sm', 'FLOAT'), 'stroke', '가장 긴 말 stroke-width-top');
+  assert.equal(k('card/padding-xl', 'FLOAT'), 'gap', 'padding-x가 아니라 padding');
+  assert.equal(k('card/bottom-padding', 'FLOAT'), 'other', '말은 끝 마디 맨 앞');
+  assert.equal(k('card/paddingxl', 'FLOAT'), 'other');
+  assert.equal(k('shadow/blur-lg', 'FLOAT'), 'other');
+  assert.equal(k('button/padding-x', 'FLOAT'), 'gap', '3 같은 말 그대로');
+  assert.equal(k('border/width-sm', 'FLOAT', ['STROKE_FLOAT']), 'stroke', '4(용도 한 종류)가 4b보다 먼저');
+  assert.equal(k('border/width-sm', 'FLOAT'), 'size', '용도 없음 → 4b');
+  assert.equal(k('border/width', 'FLOAT', ['STROKE_FLOAT']), 'size', '3이 4보다 먼저(비대칭 받아들임)');
+  assert.equal(k('card/padding-xl', 'FLOAT', ['CORNER_RADIUS']), 'radius', '사용자가 켠 한 종류 용도가 먼저');
+  assert.equal(k('card/padding-xl', 'FLOAT', ['ALL_SCOPES']), 'gap', 'ALL_SCOPES → 4b');
+  assert.equal(k('card/padding-xl', 'FLOAT', ['GAP', 'CORNER_RADIUS']), 'gap', '여러 종류 → 4b');
+  assert.equal(k('card/padding-xl', 'FLOAT', ['EFFECT_FLOAT']), 'gap', '종류를 가리키지 않는 용도만 → 4b');
+  assert.equal(k('icon/size-sm', 'FLOAT', []), 'size', '용도 [] → 4b');
+  assert.equal(k('type/line-height-lg', 'FLOAT', ['GAP', 'FONT_SIZE']), 'text');
+});
+
+test('B.99 C1 textFieldOf · scopesForNew — 꼬리는 같은 말 · 첫 마디 · 용도 다음(§4.7 "글자" · §4.9 TK-D4)', async () => {
+  const { textFieldOf, scopesForNew } = await import('../dist/pure.mjs');
+  assert.equal(textFieldOf('type/font-size-lg', []), 'fontSize');
+  assert.equal(textFieldOf('type/letter-spacing-tight', ['ALL_SCOPES']), 'letterSpacing');
+  assert.equal(textFieldOf('heading/font-family-display', []), 'fontFamily');
+  assert.equal(textFieldOf('type/line-height-lg', ['FONT_SIZE']), 'fontSize', '퇴행 없음 — 용도가 꼬리보다 먼저');
+  assert.equal(textFieldOf('type/line-height-lg', ['GAP', 'FONT_SIZE']), 'fontSize', '받아들인 예');
+  assert.equal(textFieldOf('font-size/line-height', ['LETTER_SPACING']), 'lineHeight', '끝 마디 같은 말이 먼저');
+  assert.equal(textFieldOf('font-size/body', []), 'fontSize', '첫 마디 같은 말');
+  assert.equal(textFieldOf('type/body', []), null);
+  assert.deepEqual(scopesForNew('card/padding-bottom-xl', 'FLOAT'), ['GAP']);
+  assert.deepEqual(scopesForNew('card/radius-lg', 'FLOAT'), ['CORNER_RADIUS']);
+  assert.deepEqual(scopesForNew('icon/size-sm', 'FLOAT'), ['WIDTH_HEIGHT']);
+  assert.deepEqual(scopesForNew('overlay/opacity-50', 'FLOAT'), ['OPACITY']);
+  assert.deepEqual(scopesForNew('type/font-size-lg', 'FLOAT'), ['FONT_SIZE']);
+  assert.deepEqual(scopesForNew('type/line-height-lg', 'FLOAT'), ['LINE_HEIGHT']);
+  assert.deepEqual(scopesForNew('heading/font-family-display', 'STRING'), ['FONT_FAMILY']);
+  assert.equal(scopesForNew('shadow/blur-lg', 'FLOAT'), undefined);
 });
 
 test('scopeFits · targetAllowed — 피그마 뜻(ALL_SCOPES = 모두, [] = 없음, ALL_FILLS 펼침, §4.7 · §4.8)', async () => {

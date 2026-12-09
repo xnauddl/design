@@ -2857,6 +2857,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var STEP_LIST = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
   var STEP_L = STEP_LIST.map((_, i) => 0.97 + (0.16 - 0.97) * (i / (STEP_LIST.length - 1)));
   var ACHROMATIC_C = 0.03;
+  var LIGHT_GRAY_L = 0.9;
+  var LIGHT_ACHROMATIC_C = 0.01;
   var HUE_CENTERS = [
     { name: "red", h: 25 },
     { name: "orange", h: 65 },
@@ -2897,9 +2899,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     return STEP_LIST[best];
   }
-  function classifyColor(hex) {
+  function classifyColor(hex, flatC) {
     const o = hexToOklch(hex);
-    const achromatic = o.c < ACHROMATIC_C;
+    const achromatic = o.c < (flatC != null ? flatC : o.l >= LIGHT_GRAY_L ? LIGHT_ACHROMATIC_C : ACHROMATIC_C);
     if (achromatic && o.l >= 0.985) return { family: "gray", step: 0, achromatic };
     if (achromatic && o.l <= 0.05) return { family: "gray", step: 1e3, achromatic };
     return { family: achromatic ? "gray" : hueName(o.h), step: stepForL(o.l), achromatic };
@@ -4375,6 +4377,27 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (["font-size", "line-height", "letter-spacing"].includes(seg)) return "text";
     return null;
   }
+  var TAIL_WORDS = [
+    "gap",
+    "row-gap",
+    "column-gap",
+    "spacing",
+    "padding",
+    "padding-x",
+    "padding-y",
+    ...DIRS.map((d) => `padding-${d}`),
+    "radius",
+    ...CORNERS.map((c) => `radius-${c}`),
+    "size",
+    "width",
+    "height",
+    "stroke-width",
+    ...DIRS.map((d) => `stroke-width-${d}`),
+    "opacity",
+    "font-size",
+    "line-height",
+    "letter-spacing"
+  ];
   var SCOPE_KIND = {
     GAP: "gap",
     CORNER_RADIUS: "radius",
@@ -4404,17 +4427,28 @@ button.ds-tag { border: 0; cursor: pointer; }
       const kinds = new Set(((_d = (_c = v.origScopes) != null ? _c : v.scopes) != null ? _d : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
       if (kinds.size === 1) return [...kinds][0];
     }
+    if (v.type === "FLOAT") {
+      const w = nameWord(last, TAIL_WORDS);
+      if (w) return lastFloatKind(w);
+    }
+    if (v.type === "STRING" && nameWord(last, ["font-family"])) return "text";
     return "other";
   }
+  var TEXT_SCOPE = {
+    "font-size": "FONT_SIZE",
+    "line-height": "LINE_HEIGHT",
+    "letter-spacing": "LETTER_SPACING",
+    "font-family": "FONT_FAMILY"
+  };
+  var TEXT_WORDS = Object.keys(TEXT_SCOPE);
+  function textWordOf(segs, tail) {
+    var _a3;
+    for (const s of [segs[segs.length - 1], segs[0]]) if (s && TEXT_SCOPE[s]) return s;
+    return tail ? nameWord((_a3 = segs[segs.length - 1]) != null ? _a3 : "", TEXT_WORDS) : null;
+  }
   function textScope(name) {
-    const segs = name.split("/").map((s) => s.trim().toLowerCase());
-    for (const s of [segs[segs.length - 1], segs[0]]) {
-      if (s === "font-size") return "FONT_SIZE";
-      if (s === "line-height") return "LINE_HEIGHT";
-      if (s === "letter-spacing") return "LETTER_SPACING";
-      if (s === "font-family") return "FONT_FAMILY";
-    }
-    return null;
+    const w = textWordOf(name.split("/").map((s) => s.trim().toLowerCase()), true);
+    return w ? TEXT_SCOPE[w] : null;
   }
   function scopesForNew(name, type) {
     const k = varKind({ name, type });
@@ -4482,6 +4516,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (scopes.includes("ALL_SCOPES")) return true;
     const ex = expand(scopes);
     return TARGET_SCOPES[target].some((s) => ex.has(s));
+  }
+  function nameWord(last, words) {
+    let best = null;
+    for (const w of words) if ((last === w || last.startsWith(`${w}-`)) && (!best || w.length > best.length)) best = w;
+    return best;
   }
 
   // src/lib/varTable.ts

@@ -24,7 +24,7 @@ export function stepIndex(step: number): number | null {
 export interface LightStep {
   family: string;
   step: number;
-  /** 값이 무채색인가(`classifyColor(G 값).achromatic`) — 회색 규칙 · 유채색 규칙을 가른다(DK-D9). */
+  /** 값이 무채색인가(C < `ACHRO` 0.03 — B.99 GR-D4) — 회색 규칙 · 유채색 규칙을 가른다(DK-D9). */
   achromatic: boolean;
 }
 
@@ -35,7 +35,7 @@ const STEP_NAMES = new Set<number>([...DARK_STEPS, 0, 1000]);
  * 그 밖이면 분류 계열 · 단계.
  */
 export function lightStepOf(name: string, hex: string): LightStep {
-  const cls = classifyColor(hex);
+  const cls = classifyColor(hex, ACHRO); // GR-D4 — 계열 · 단계 · 무채 모두 C < 0.03(밝은 경계 0.01을 쓰지 않음)
   const parts = name.split('/');
   if (parts.length === 3 && parts[0] === 'color') {
     const [, x, y] = parts;
@@ -61,7 +61,7 @@ export interface DarkTargetInput {
 /** 목표 규칙(13.7 "Dark 목표색" 표). */
 export type DarkRule = '1' | '2' | '3' | '4a' | '4b' | '5' | '6' | '7' | '8';
 
-/** 무채색 경계(`classifyColor`와 같음). */
+/** Dark 무채색 경계 — `classifyColor`의 밝은 경계(0.01)와 따로(ia-v4 §2.9d GR-D3 · GR-D4). */
 const ACHRO = 0.03;
 /** 서피스 무채 경계 — 이보다 작으면 무채 서피스. */
 const SURF_NEUTRAL_C = 0.008;
@@ -178,7 +178,7 @@ export interface ScaleAnchor {
 export function scaleStepColor(step: number, anchors: readonly ScaleAnchor[]): string {
   const i = stepIndex(step) ?? 5;
   const l = SCALE_L[Math.max(0, Math.min(10, i))];
-  const os = anchors.map((a) => ({ a, o: hexToOklch(a.hex), cls: classifyColor(a.hex) }));
+  const os = anchors.map((a) => ({ a, o: hexToOklch(a.hex), cls: classifyColor(a.hex, ACHRO) })); // GR-D4
   const gray = os.length === 0 || os.every((x) => x.cls.achromatic);
   if (gray) {
     const tinted = os.filter((x) => x.o.c >= 0.005);

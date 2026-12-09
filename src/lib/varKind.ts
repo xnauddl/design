@@ -31,6 +31,14 @@ function lastFloatKind(seg: string): VarKind | null {
   if (['font-size', 'line-height', 'letter-spacing'].includes(seg)) return 'text';
   return null;
 }
+/** 판정 3의 말 모두(4b 꼬리 판정의 말 목록 — 각 말은 `lastFloatKind`에서 제 종류). */
+const TAIL_WORDS = [
+  'gap', 'row-gap', 'column-gap', 'spacing', 'padding', 'padding-x', 'padding-y', ...DIRS.map((d) => `padding-${d}`),
+  'radius', ...CORNERS.map((c) => `radius-${c}`),
+  'size', 'width', 'height',
+  'stroke-width', ...DIRS.map((d) => `stroke-width-${d}`),
+  'opacity', 'font-size', 'line-height', 'letter-spacing',
+];
 const SCOPE_KIND: Record<string, VarKind> = {
   GAP: 'gap', CORNER_RADIUS: 'radius', WIDTH_HEIGHT: 'size', STROKE_FLOAT: 'stroke', OPACITY: 'opacity',
   FONT_SIZE: 'text', LINE_HEIGHT: 'text', LETTER_SPACING: 'text', FONT_FAMILY: 'text',
@@ -51,22 +59,40 @@ export function varKind(v: KindInput): VarKind {
     const kinds = new Set((v.origScopes ?? v.scopes ?? []).map((s) => SCOPE_KIND[s]).filter(Boolean));
     if (kinds.size === 1) return [...kinds][0] as VarKind;
   }
+  // 4b(B.99 C1 TK-D1 · TK-D2) — 용도로 못 정하면 끝 마디의 말 + `-꼬리`(가장 긴 말 — VF-D22 nameWord).
+  if (v.type === 'FLOAT') { const w = nameWord(last, TAIL_WORDS); if (w) return lastFloatKind(w) as VarKind; }
+  if (v.type === 'STRING' && nameWord(last, ['font-family'])) return 'text';
   return 'other';
 }
 
-/** 글자 속성 이름 → 용도(§4.9). 이름 끝 마디 · 첫 마디로 찾는다. */
-function textScope(name: string): string | null {
+const TEXT_SCOPE: Record<string, string> = {
+  'font-size': 'FONT_SIZE', 'line-height': 'LINE_HEIGHT', 'letter-spacing': 'LETTER_SPACING', 'font-family': 'FONT_FAMILY',
+};
+/** 글자 속성의 말(§4.7 "글자" · §4.9) — 끝 마디 · 첫 마디 같은 말, 없으면 끝 마디 말 + `-꼬리`(B.99 TK-D4 · 가장 긴 말). */
+const TEXT_WORDS = Object.keys(TEXT_SCOPE);
+function textWordOf(segs: readonly string[], tail: boolean): string | null {
+  for (const s of [segs[segs.length - 1], segs[0]]) if (s && TEXT_SCOPE[s]) return s;
+  return tail ? nameWord(segs[segs.length - 1] ?? '', TEXT_WORDS) : null;
+}
+/** 글자 속성 — 이름 끝 마디 · 첫 마디 같은 말 → 용도(종류 판정 4) → 끝 마디 꼬리(B.99 TK-D4 — 꼬리는 용도 다음, §4.7 "글자"). */
+export function textFieldOf(name: string, scopes: readonly string[]): string | null {
   const segs = name.split('/').map((s) => s.trim().toLowerCase());
-  for (const s of [segs[segs.length - 1], segs[0]]) {
-    if (s === 'font-size') return 'FONT_SIZE';
-    if (s === 'line-height') return 'LINE_HEIGHT';
-    if (s === 'letter-spacing') return 'LETTER_SPACING';
-    if (s === 'font-family') return 'FONT_FAMILY';
-  }
-  return null;
+  const byName: Record<string, string> = { 'font-size': 'fontSize', 'line-height': 'lineHeight', 'letter-spacing': 'letterSpacing', 'font-family': 'fontFamily' };
+  const exact = textWordOf(segs, false);
+  if (exact) return byName[exact];
+  const byScope: Record<string, string> = { FONT_SIZE: 'fontSize', LINE_HEIGHT: 'lineHeight', LETTER_SPACING: 'letterSpacing', FONT_FAMILY: 'fontFamily' };
+  for (const s of scopes) if (byScope[s]) return byScope[s];
+  const tail = textWordOf(segs, true);
+  return tail ? byName[tail] : null;
+}
+
+/** 글자 속성 이름 → 용도(§4.9). 끝 마디 같은 말 → 첫 마디 같은 말 → 끝 마디 꼬리(용도는 보지 않음). */
+function textScope(name: string): string | null {
+  const w = textWordOf(name.split('/').map((s) => s.trim().toLowerCase()), true);
+  return w ? TEXT_SCOPE[w] : null;
 }
 /**
- * 새 변수의 용도(§4.9) — 최종 이름의 종류(판정 1~3, 용도 판정 4는 쓰지 않는다)로.
+ * 새 변수의 용도(§4.9) — 최종 이름의 종류(판정 1~3 · 4b, 용도 판정 4는 쓰지 않는다)로.
  * undefined = 용도를 설정하지 않음(피그마 기본값 ALL_SCOPES — 기타 · 참거짓 · 글자 속성을 못 정함).
  */
 export function scopesForNew(name: string, type: string): string[] | undefined {

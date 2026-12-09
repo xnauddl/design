@@ -12,6 +12,9 @@ const STEP_L = STEP_LIST.map((_, i) => 0.97 + (0.16 - 0.97) * (i / (STEP_LIST.le
 
 /** 거의 무채색으로 보는 채도 임계(이하면 hue 불안정 → gray). */
 export const ACHROMATIC_C = 0.03;
+/** 밝은 색(L ≥ `LIGHT_GRAY_L`)의 회색 임계 — 옅은 상태 배경(C 0.012–0.022)을 유채 계열로(B.99 C2 GR-D1 · ia-v4 §2.9d). */
+export const LIGHT_GRAY_L = 0.9;
+export const LIGHT_ACHROMATIC_C = 0.01;
 
 /** OKLCH hue 중심(도) → 이름. 가장 가까운 중심을 채택(각거리, wrap-around). */
 const HUE_CENTERS: ReadonlyArray<{ name: string; h: number }> = [
@@ -72,10 +75,13 @@ export interface ColorClass {
   achromatic: boolean;
 }
 
-/** hex → hue 패밀리·스텝 분류(저채도는 gray). */
-export function classifyColor(hex: string): ColorClass {
+/**
+ * hex → hue 패밀리·스텝 분류(저채도는 gray). 회색 = C < (L ≥ 0.9 ? 0.01 : 0.03)(B.99 GR-D1).
+ * `flatC`를 주면 밝기와 상관없이 C < flatC — Dark Light 스텝 읽기 · 전체 스케일은 0.03(GR-D4, B.99 전 분류와 같음).
+ */
+export function classifyColor(hex: string, flatC?: number): ColorClass {
   const o = hexToOklch(hex);
-  const achromatic = o.c < ACHROMATIC_C;
+  const achromatic = o.c < (flatC ?? (o.l >= LIGHT_GRAY_L ? LIGHT_ACHROMATIC_C : ACHROMATIC_C));
   // 순백·순흑은 스텝 밖의 끝점이다(Atlassian Neutral0 / Neutral1000). 50·950에 끼워 넣으면
   // #ffffff가 `gray/50-4`, #000000이 `gray/950-2`로 밀려 가장 많이 쓰는 두 색이 제일 이상한 이름을 받는다.
   if (achromatic && o.l >= 0.985) return { family: 'gray', step: 0, achromatic };

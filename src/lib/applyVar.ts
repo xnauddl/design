@@ -6,7 +6,7 @@
    applied · skipped = 레이어 수. 사유 코드는 SKIP_REASONS.
    changed = 값이 바뀐 레이어 수(§4.7 "지정 결과 문장 — S-4") — 자리마다 전 값(before) · 뒤 값(after)을 값 키로 견준다.
    ============================================================ */
-import { varKind, targetAllowed, nameWord, strokeDirOf, type ApplyTarget, type VarKind, APPLY_TARGETS } from './varKind';
+import { varKind, targetAllowed, nameWord, textFieldOf, strokeDirOf, type ApplyTarget, type VarKind, APPLY_TARGETS } from './varKind';
 import { fillScopesFor } from './scopes';
 import { valueKeyOf } from './sameValue';
 import { rgbToHex } from './tokens';
@@ -407,15 +407,6 @@ function lastSeg(name: string): string {
   return segs[segs.length - 1] ?? '';
 }
 
-/** 글자 속성 — 이름 끝 마디 · 첫 마디, 없으면 용도(종류 판정 4). */
-function textFieldOf(name: string, scopes: readonly string[]): string | null {
-  const segs = name.split('/').map((s) => s.trim().toLowerCase());
-  const byName: Record<string, string> = { 'font-size': 'fontSize', 'line-height': 'lineHeight', 'letter-spacing': 'letterSpacing', 'font-family': 'fontFamily' };
-  for (const s of [segs[segs.length - 1], segs[0]]) if (s && byName[s]) return byName[s];
-  const byScope: Record<string, string> = { FONT_SIZE: 'fontSize', LINE_HEIGHT: 'lineHeight', LETTER_SPACING: 'letterSpacing', FONT_FAMILY: 'fontFamily' };
-  for (const s of scopes) if (byScope[s]) return byScope[s];
-  return null;
-}
 
 /** 종류의 속성 목록(앞이 기본). 레이어 종류에 따라 다를 수 있어 노드를 받는다. */
 function propsFor(kind: VarKind, v: Variable, node: SceneNode): Prop[] {
