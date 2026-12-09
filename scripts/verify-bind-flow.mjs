@@ -1605,7 +1605,7 @@ const reenter = (p) => p.evaluate(() => {
   // B.98 VB-D4 — Toast가 떠 있으면 사이드바 안쪽 아래 여백 h + 40 · 표 상자 안쪽 아래 여백 h(상자 높이 그대로) · 페이지 아래 여백 0
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
-  await recv(p, { type: 'PREMIUM_REQUIRED', feature: 'tokens', message: '' }); // 불러오는 중에 Toast
+  await recv(p, { type: 'ERROR', message: 'boom' }); // 동작 없는 Toast(누름에 지워지지 않음) // 불러오는 중에 Toast
   await p.waitForTimeout(60);
   const many = Array.from({ length: 30 }, (_, i) => ({ id: 'm' + i, name: `g${i}/v`, collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: String(i) } }, scopes: [], description: '' }));
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: [...VARS, ...many] }); // 불러오는 중 → 목록(하단 줄이 새로 보임) — 다시 판정
@@ -1627,7 +1627,7 @@ const reenter = (p) => p.evaluate(() => {
   const cl = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); const m = document.querySelector('.vl-main'); return { side: cs.getPropertyValue('--toast-space-side').trim(), main: cs.getPropertyValue('--toast-space-main').trim(), atEnd: m.scrollTop + m.clientHeight >= m.scrollHeight - 1, shadow: document.getElementById('varCreateFoot').hasAttribute('data-overlapped') }; });
   check('B.98 Toast를 닫으면 여백 0 · 표 끝이면 그림자 없음', cl.side === '0px' && cl.main === '0px' && cl.atEnd && !cl.shadow, JSON.stringify(cl));
   // 표 끝에서 Toast가 뜨면 더 내릴 수 있게 되어 그림자가 생긴다(VB-D5 — 판정 뒤 다시 정함)
-  await recv(p, { type: 'PREMIUM_REQUIRED', feature: 'tokens', message: '' });
+  await recv(p, { type: 'ERROR', message: 'boom' }); // 동작 없는 Toast(누름에 지워지지 않음)
   await p.waitForTimeout(80);
   check('B.98 표 끝에서 Toast가 뜨면 하단 줄 그림자', await p.$eval('#varCreateFoot', (e) => e.hasAttribute('data-overlapped')));
   await p.close();
