@@ -41,6 +41,6 @@ export type { RenameOutcome } from './rename';
 export { generateDarkMode, ensureDarkMode, findModeByName, globalDarkMode, countDarkUnfilled, darkPrereq, darkList, readDarkFill, readDarkPick, hex8, darkChangedBeforeError, DARK_MODE_NAME, DARK_FILL_KEY, DARK_PICK_KEY } from './themeApply';
 export type { DarkMigrated, DarkFillEntry, DarkFillRecord, DarkPickEntry, DarkPickRecord } from './themeApply';
 export type { DarkModeResult } from './themeApply';
-export { applyVariableToNodes, SKIP_REASONS } from './applyVar';
+export { applyVariableToNodes, pickWeightStyle, SKIP_REASONS } from './applyVar';
 export type { ApplyVarResult, SkipReason } from './applyVar';
 export { syncGlobalHiding, scopesOf, setScopes, isAutoHidden, keepScopes, ORIG_SCOPES_KEY, SCOPE_KEPT_KEY } from './hiddenScopes';

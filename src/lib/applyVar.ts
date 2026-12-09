@@ -11,6 +11,7 @@ import { fillScopesFor } from './scopes';
 import { valueKeyOf } from './sameValue';
 import { rgbToHex } from './tokens';
 import { scopesOf } from './hiddenScopes';
+import { readWeightStyle } from './exporters';
 
 /**
  * 건너뜀 사유 코드.
@@ -315,7 +316,26 @@ const opacityProp: Prop = {
 };
 
 /* ---------- 글자 ---------- */
-const TEXT_FIELD_SCOPE: Record<string, string> = { fontSize: 'FONT_SIZE', lineHeight: 'LINE_HEIGHT', letterSpacing: 'LETTER_SPACING', fontFamily: 'FONT_FAMILY' };
+const TEXT_FIELD_SCOPE: Record<string, string> = { fontSize: 'FONT_SIZE', lineHeight: 'LINE_HEIGHT', letterSpacing: 'LETTER_SPACING', fontFamily: 'FONT_FAMILY', fontWeight: 'FONT_WEIGHT' };
+
+/** 글꼴 목록(`listAvailableFontsAsync`) — 한 번 실행에 한 번 읽는다(applyVariableToNodes 시작에서 비움). */
+let fontListOnce: Promise<Font[]> | null = null;
+const fontList = (): Promise<Font[]> => (fontListOnce ??= figma.listAvailableFontsAsync().catch(() => [] as Font[]));
+
+/**
+ * 굵기를 바꿀 구간 글꼴 → 새 굵기 스타일(ia-v4 §4.7 "글자 세부" — B.100 TY-D6). 이름을 지어 내지 않고 글꼴 목록에서
+ * 이름에서 굵기를 읽어 낸 스타일만 고른다(굵기 같음 · 이탤릭이 지금과 같음 · 목록 순서 첫 번째). 지금 스타일도 굵기를 읽을 수 있어야 한다. 없으면 null.
+ */
+export function pickWeightStyle(list: readonly { fontName: FontName }[], cur: FontName, weight: number): FontName | null {
+  const now = readWeightStyle(cur.style);
+  if (!now) return null;
+  for (const f of list) {
+    if (f.fontName.family !== cur.family) continue;
+    const w = readWeightStyle(f.fontName.style);
+    if (w && w.weight === weight && w.italic === now.italic) return f.fontName;
+  }
+  return null;
+}
 
 /** 변수 값(이 레이어에서 해석한 값, 별칭은 따라간다). 못 읽으면 undefined. */
 async function valueFor(v: Variable, node: SceneNode): Promise<VariableValue | undefined> {
@@ -361,6 +381,21 @@ function textProp(field: string): Prop {
           return 'font'; // 같은 스타일이 그 글꼴에 없음
         }
       }
+      if (field === 'fontWeight') {
+        // 구간마다 그 글꼴의 새 굵기 스타일을 먼저 불러온다 — 못 찾거나 못 불러오면 그 레이어는 건너뜀(B.100 TY-D6).
+        const weight = await valueFor(v, node);
+        if (typeof weight !== 'number') return 'font';
+        const list = await fontList();
+        try {
+          for (const f of fonts) {
+            const next = pickWeightStyle(list, f, weight);
+            if (!next) return 'font';
+            await figma.loadFontAsync(next);
+          }
+        } catch {
+          return 'font';
+        }
+      }
       tn.setRangeBoundVariable(0, len, field as VariableBindableTextField, v);
       return null;
     },
@@ -373,7 +408,7 @@ function textProp(field: string): Prop {
       }
       const raw = n[field];
       if (isMixed(raw)) return [ALWAYS];
-      if (field === 'fontSize') return [numKeyOf(raw)];
+      if (field === 'fontSize' || field === 'fontWeight') return [numKeyOf(raw)];
       // 줄 높이 · 자간 — 단위가 px일 때만 값으로 견준다(bind.ts textValueEqual과 같은 기준). AUTO · %는 붙이면 px가 된다.
       const u = raw as { unit?: unknown; value?: unknown } | undefined;
       if (!u || typeof u !== 'object' || typeof u.unit !== 'string') return [null];
@@ -473,6 +508,7 @@ function propForTarget(kind: VarKind, target: ApplyTarget): Prop | null {
  */
 export async function applyVariableToNodes(nodes: readonly SceneNode[], variable: Variable, target?: ApplyTarget): Promise<ApplyVarResult> {
   const res: ApplyVarResult = { applied: 0, skipped: 0, skipReasons: {}, changed: 0 };
+  fontListOnce = null; // 글꼴 목록은 이번 실행에서 한 번만 읽는다
   /** 속성 하나를 붙이고, 붙었으면 전 값 · 뒤 값을 견줘 바뀐 레이어를 센다(읽다 실패하면 세지 않는다 — 붙인 것은 그대로). */
   const runProp = async (p: Prop, node: SceneNode, create: boolean): Promise<void> => {
     let prev: Prev[] = [];

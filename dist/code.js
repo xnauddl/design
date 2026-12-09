@@ -96,6 +96,8 @@
     "wizard.seq.textStyles": "\uC2A4\uD0C0\uC77C \uC0DD\uC131 {created} \xB7 \uAC31\uC2E0 {updated}",
     "wizard.seq.textStylesLinked": " \xB7 \uAE00\uC790 {a}\uAC1C\uC5D0 \uC5F0\uACB0",
     "wizard.seq.textStylesMissing": " \xB7 \uC54C\uB9BC {k}\uAC1C",
+    "wizard.seq.textStylesNoRow": "Global \uC904\uC774 \uC5C6\uC5B4 \uAC12\uB9CC \uB123\uC740 \uC2A4\uD0C0\uC77C {n}\uAC1C",
+    // 결과 줄 tip 첫 줄(B.100)
     "wizard.seq.renameDone": "{count}\uAC1C \uC774\uB984 \uC801\uC6A9",
     "wizard.seq.bindDone": "{n}\uACF3 \uC5F0\uACB0",
     "wizard.seq.bindRoles": " \xB7 \uC0C8 Semantic {k}\uAC1C",
@@ -505,6 +507,8 @@
     "make.tagReuse": "\uC788\uB294 \uBCC0\uC218",
     "make.tagReuseTip": "\uAC12\uC774 \uAC19\uC740 \uBCC0\uC218\uAC00 \uC788\uC5B4 \uC0C8\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uACE0 \uADF8\uAC83\uC744 \uC368\uC694",
     "make.tagManual": "\uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218",
+    "make.styleOnly": "\uC2A4\uD0C0\uC77C\uC5D0\uB9CC",
+    // 굵기 줄 끝 — 레이어에 붙이지 않음(ia-v4 §4.3 "굵기 줄" B.100)
     "make.tagManualTip": "\uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218\uB77C \uB36E\uC5B4\uC4F0\uC9C0 \uC54A\uC544\uC694",
     "make.rowAria": "{name} \uB9CC\uB4E4\uAE30",
     "make.semNote": "\uB808\uC774\uC5B4\uC5D0\uB294 Semantic\uC774 \uBD99\uC5B4\uC694 \xB7 Global\uC744 \uB044\uBA74 \uADF8 Semantic\uB3C4 \uBE60\uC838\uC694",
@@ -2436,7 +2440,9 @@
     opacity: "opacity",
     "font-size": "text",
     "line-height": "text",
-    "letter-spacing": "text"
+    "letter-spacing": "text",
+    "font-weight": "text"
+    // 굵기(B.100 TY-D6)
   };
   var DIRS = ["top", "right", "bottom", "left"];
   var CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -2447,7 +2453,7 @@
     if (["size", "width", "height"].includes(seg)) return "size";
     if (seg === "stroke-width" || DIRS.some((d) => seg === `stroke-width-${d}`)) return "stroke";
     if (seg === "opacity") return "opacity";
-    if (["font-size", "line-height", "letter-spacing"].includes(seg)) return "text";
+    if (["font-size", "line-height", "letter-spacing", "font-weight"].includes(seg)) return "text";
     return null;
   }
   var TAIL_WORDS = [
@@ -2469,7 +2475,8 @@
     "opacity",
     "font-size",
     "line-height",
-    "letter-spacing"
+    "letter-spacing",
+    "font-weight"
   ];
   var SCOPE_KIND = {
     GAP: "gap",
@@ -2480,7 +2487,8 @@
     FONT_SIZE: "text",
     LINE_HEIGHT: "text",
     LETTER_SPACING: "text",
-    FONT_FAMILY: "text"
+    FONT_FAMILY: "text",
+    FONT_WEIGHT: "text"
   };
   function varKind(v) {
     var _a, _b, _c, _d;
@@ -2511,7 +2519,8 @@
     "font-size": "FONT_SIZE",
     "line-height": "LINE_HEIGHT",
     "letter-spacing": "LETTER_SPACING",
-    "font-family": "FONT_FAMILY"
+    "font-family": "FONT_FAMILY",
+    "font-weight": "FONT_WEIGHT"
   };
   var TEXT_WORDS = Object.keys(TEXT_SCOPE);
   function textWordOf(segs, tail) {
@@ -2521,10 +2530,10 @@
   }
   function textFieldOf(name, scopes) {
     const segs = name.split("/").map((s) => s.trim().toLowerCase());
-    const byName3 = { "font-size": "fontSize", "line-height": "lineHeight", "letter-spacing": "letterSpacing", "font-family": "fontFamily" };
+    const byName3 = { "font-size": "fontSize", "line-height": "lineHeight", "letter-spacing": "letterSpacing", "font-family": "fontFamily", "font-weight": "fontWeight" };
     const exact = textWordOf(segs, false);
     if (exact) return byName3[exact];
-    const byScope = { FONT_SIZE: "fontSize", LINE_HEIGHT: "lineHeight", LETTER_SPACING: "letterSpacing", FONT_FAMILY: "fontFamily" };
+    const byScope = { FONT_SIZE: "fontSize", LINE_HEIGHT: "lineHeight", LETTER_SPACING: "letterSpacing", FONT_FAMILY: "fontFamily", FONT_WEIGHT: "fontWeight" };
     for (const s of scopes) if (byScope[s]) return byScope[s];
     const tail = textWordOf(segs, true);
     return tail ? byName3[tail] : null;
@@ -4321,6 +4330,11 @@
       const fam = node.fontName.family;
       add(acc, { name: `font-family/${fam}`, category: "fontFamily", value: fam }, "fontFamily", node.id, void 0, void 0, place("fontFamily"));
     }
+    const fw = node.fontWeight;
+    if (typeof fw === "number" && fw > 0) {
+      const v = round(fw);
+      if (onScale(acc, v)) add(acc, { name: numberTokenName("font-weight", v), category: "fontWeight", value: v }, "fontWeight", node.id);
+    }
     if (node.lineHeight !== figma.mixed && node.lineHeight.unit === "PIXELS") {
       const v = round(node.lineHeight.value);
       const unit = "px";
@@ -4677,6 +4691,13 @@
     const cleaned = s.replace(/italic|oblique/gi, "").replace(/[\s_-]/g, "").toLowerCase();
     const weight = (_a = WEIGHT_NAMES[cleaned]) != null ? _a : Number(cleaned) || 400;
     return { weight, italic };
+  }
+  function readWeightStyle(style) {
+    const italic = /italic|oblique/i.test(style);
+    const cleaned = style.replace(/italic|oblique/gi, "").replace(/[\s_-]/g, "").toLowerCase();
+    if (!cleaned) return italic ? { weight: 400, italic } : null;
+    if (WEIGHT_NAMES[cleaned] != null) return { weight: WEIGHT_NAMES[cleaned], italic };
+    return /^\d+$/.test(cleaned) ? { weight: Number(cleaned), italic } : null;
   }
   function dimension(token, opts) {
     const n = Number(token.value);
@@ -5299,21 +5320,23 @@
         if (s.uiRole === true) ex.uiCount++;
         if (!ex.lineHeightPercent && s.lineHeightPercent) ex.lineHeightPercent = s.lineHeightPercent;
         if (!ex.letterSpacingPercent && s.letterSpacingPercent) ex.letterSpacingPercent = s.letterSpacingPercent;
+        if (ex.fontWeight == null && s.fontWeight != null) ex.fontWeight = s.fontWeight;
       } else {
-        map.set(k, {
+        map.set(k, __spreadProps(__spreadValues({
           fontSize: s.fontSize,
           lineHeight: s.lineHeight,
           lineHeightPercent: s.lineHeightPercent,
           letterSpacing: s.letterSpacing,
           letterSpacingPercent: (_a = s.letterSpacingPercent) != null ? _a : 0,
           family: s.family,
-          style: s.style,
+          style: s.style
+        }, s.fontWeight != null ? { fontWeight: s.fontWeight } : {}), {
           count: 1,
           uiCount: s.uiRole === true ? 1 : 0,
           sample: s.layerName,
           nodeIds: [],
           styleIds: []
-        });
+        }));
         ids.set(k, /* @__PURE__ */ new Set());
       }
       if (s.id) map.get(k).nodeIds.push(s.id);
@@ -5390,14 +5413,14 @@
       const ex = boundId ? existingById.get(boundId) : void 0;
       const lineHeightPercent = c.lineHeightPercent || (ex == null ? void 0 : ex.lineHeightPercent) || 0;
       const letterSpacingPercent = ((_a = c.letterSpacingPercent) != null ? _a : 0) !== 0 ? c.letterSpacingPercent : (_b = ex == null ? void 0 : ex.letterSpacingPercent) != null ? _b : 0;
-      return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+      return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
         name: names[i],
         fontSize: c.fontSize,
         lineHeight: c.lineHeight,
         letterSpacing: c.letterSpacing,
         family: c.family,
         style: c.style
-      }, lineHeightPercent ? { lineHeightPercent } : {}), letterSpacingPercent !== 0 ? { letterSpacingPercent } : {}), boundId ? { boundStyleId: boundId } : {}), !boundId && steps[i] ? { step: steps[i] } : {}), {
+      }, c.fontWeight != null ? { fontWeight: c.fontWeight } : {}), lineHeightPercent ? { lineHeightPercent } : {}), letterSpacingPercent !== 0 ? { letterSpacingPercent } : {}), boundId ? { boundStyleId: boundId } : {}), !boundId && steps[i] ? { step: steps[i] } : {}), {
         count: c.count
       }), ((_c = c.nodeIds) == null ? void 0 : _c.length) ? { nodeIds: c.nodeIds } : {});
     });
@@ -6167,14 +6190,17 @@
         indexInParent = parent.children.indexOf(node);
         if (indexInParent < 0) indexInParent = void 0;
       }
-      samples.push({
+      const fwRaw = node.fontWeight;
+      const fontWeight = typeof fwRaw === "number" && fwRaw > 0 && Number.isInteger(roundN(fwRaw)) ? roundN(fwRaw) : void 0;
+      samples.push(__spreadProps(__spreadValues({
         fontSize,
         lineHeight,
         lineHeightPercent,
         letterSpacing,
         letterSpacingPercent,
         family,
-        style,
+        style
+      }, fontWeight != null ? { fontWeight } : {}), {
         layerName: node.name,
         styleId,
         characters,
@@ -6182,7 +6208,7 @@
         rowId,
         indexInParent,
         uiRole: inUiRole(node, ownerCache)
-      });
+      }));
     }
     return { samples, warnings: [...warnings], nodeById: new Map(texts.map((t2) => [t2.id, t2])) };
   }
@@ -6339,8 +6365,16 @@
     });
   }
   async function createSemanticTextStyles(allSpecs, opts = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r;
     const noVars = opts.noVars === true;
+    const varSet = !noVars && opts.varTokens ? new Set(opts.varTokens) : null;
+    const rowSet = !noVars && opts.rowTokens ? new Set(opts.rowTokens) : null;
+    const on = (tok) => !noVars && tok != null && (!varSet || varSet.has(tok));
+    const fsTokOf = (v) => numberTokenName("font-size", v);
+    const lhTokOf = (v) => numberTokenName("line-height", v);
+    const lsTokOf = (v) => numberTokenName("letter-spacing", v);
+    const famTokOf = (family) => `font-family/${family}`;
+    const fwTokOf = (spec) => spec.fontWeight != null ? numberTokenName("font-weight", spec.fontWeight) : null;
     const res = { created: 0, updated: 0, bound: 0, applied: 0, missing: [], notes: [], styleIds: [] };
     if (!allSpecs.length) return res;
     const existing = await figma.getLocalTextStylesAsync();
@@ -6417,16 +6451,18 @@
     };
     const roleReqs = [];
     const pushAlias = (spec, role, step, fontSize, lineHeight, letterSpacing, lineHeightPercent = 0, letterSpacingPercent = 0) => {
-      const fsTok = numberTokenName("font-size", fontSize);
-      pushTok({ name: fsTok, category: "fontSize", value: fontSize, sources: ["fontSize"] });
-      roleReqs.push({ spec, cat: "font-size", req: __spreadValues({ base: `font-size/${role}`, value: fontSize, token: fsTok }, step ? { step } : {}) });
-      if (lineHeight > 0 && lineHeightPercent === 0 && Number.isInteger(lineHeight)) {
-        const lhName = numberTokenName("line-height", lineHeight);
+      const fsTok = fsTokOf(fontSize);
+      if (on(fsTok)) {
+        pushTok({ name: fsTok, category: "fontSize", value: fontSize, sources: ["fontSize"] });
+        roleReqs.push({ spec, cat: "font-size", req: __spreadValues({ base: `font-size/${role}`, value: fontSize, token: fsTok }, step ? { step } : {}) });
+      }
+      if (lineHeight > 0 && lineHeightPercent === 0 && Number.isInteger(lineHeight) && on(lhTokOf(lineHeight))) {
+        const lhName = lhTokOf(lineHeight);
         pushLineHeightTok(lhName, lineHeight, 0, fontSize);
         roleReqs.push({ spec, cat: "line-height", req: __spreadValues({ base: `line-height/${role}`, value: lineHeight, token: lhName }, step ? { step } : {}) });
       }
-      if (letterSpacing !== 0 && letterSpacingPercent === 0 && Number.isInteger(letterSpacing)) {
-        const lsName = numberTokenName("letter-spacing", letterSpacing);
+      if (letterSpacing !== 0 && letterSpacingPercent === 0 && Number.isInteger(letterSpacing) && on(lsTokOf(letterSpacing))) {
+        const lsName = lsTokOf(letterSpacing);
         pushLetterSpacingTok(lsName, letterSpacing, 0, fontSize);
         roleReqs.push({ spec, cat: "letter-spacing", req: __spreadValues({ base: `letter-spacing/${role}`, value: letterSpacing, token: lsName }, step ? { step } : {}) });
       }
@@ -6459,6 +6495,10 @@
         const fontSize = roundN(st.fontSize);
         pushAlias(s, s.name, void 0, fontSize, lhPxOf(fontSize, st.lineHeight), lsPxOf(fontSize, st.letterSpacing), lhPctOf(st.lineHeight), lsPctOf(st.letterSpacing));
       }
+    }
+    for (const s of noVars ? [] : specs) {
+      const fwTok = fwTokOf(s);
+      if (fwTok && on(fwTok)) pushTok({ name: fwTok, category: "fontWeight", value: s.fontWeight, sources: ["fontWeight"] });
     }
     const made = tokens.length ? await createTokens(tokens, 16) : null;
     const varOfName = /* @__PURE__ */ new Map();
@@ -6505,6 +6545,7 @@
       };
       try {
         let loaded = null;
+        let regularFallback = false;
         if (!isRename) {
           const wanted = { family: spec.family, style: spec.style };
           try {
@@ -6515,6 +6556,7 @@
               const fb = { family: spec.family, style: "Regular" };
               await figma.loadFontAsync(fb);
               loaded = fb;
+              regularFallback = true;
               res.missing.push(t("textStyle.missStyle", { name: spec.name, style: spec.style }));
             } catch (e2) {
               res.missing.push(t("textStyle.missFamily", { name: spec.name, family: spec.family }));
@@ -6536,13 +6578,20 @@
         setName(style);
         const lhPct = (_f = spec.lineHeightPercent) != null ? _f : 0;
         const lsPct = (_g = spec.letterSpacingPercent) != null ? _g : 0;
+        const fwTok = fwTokOf(spec);
+        const fwOn = on(fwTok);
+        let wroteFontName = false;
         if (!isRename && loaded) {
-          const bv = noVars && !created ? (_h = style.boundVariables) != null ? _h : {} : {};
-          if (!bv.fontFamily && !bv.fontStyle && !bv.fontWeight) style.fontName = loaded;
-          if (!bv.fontSize) style.fontSize = spec.fontSize;
-          if (!bv.lineHeight)
+          const bv = !created ? (_h = style.boundVariables) != null ? _h : {} : {};
+          const keep = (field, isOn) => !!bv[field] && !isOn;
+          if (!keep("fontFamily", on(famTokOf(spec.family))) && !keep("fontWeight", fwOn) && !bv.fontStyle) {
+            style.fontName = loaded;
+            wroteFontName = true;
+          }
+          if (!keep("fontSize", on(fsTokOf(spec.fontSize)))) style.fontSize = spec.fontSize;
+          if (!keep("lineHeight", on(lhTokOf(spec.lineHeight))))
             style.lineHeight = spec.lineHeight > 0 ? lhPct > 0 ? { value: lhPct, unit: "PERCENT" } : { value: spec.lineHeight, unit: "PIXELS" } : { unit: "AUTO" };
-          if (!bv.letterSpacing)
+          if (!keep("letterSpacing", on(lsTokOf(spec.letterSpacing))))
             style.letterSpacing = lsPct !== 0 ? { value: lsPct, unit: "PERCENT" } : { value: spec.letterSpacing, unit: "PIXELS" };
         } else if (lhPct > 0 || lsPct !== 0) {
           if (lhPct > 0) {
@@ -6557,13 +6606,25 @@
         if (!noVars) {
           const bindRole = style.name;
           const fin = (_k = finalOf.get(spec)) != null ? _k : {};
-          const fsName = (_l = fin["font-size"]) != null ? _l : `font-size/${bindRole}`;
-          const fsVar = roleVar(fsName);
-          if (fsVar) {
-            style.setBoundVariable("fontSize", fsVar);
-            res.bound++;
-          } else if (!(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: fsName }));
-          if (spec.lineHeight > 0 || isRename) {
+          const fsNow = isRename ? roundN(style.fontSize) : spec.fontSize;
+          const lhNow = isRename ? lhPxOf(fsNow, style.lineHeight) : spec.lineHeight;
+          const lsNow = isRename ? lsPxOf(fsNow, style.letterSpacing) : spec.letterSpacing;
+          const famNow = isRename ? style.fontName.family : spec.family;
+          let noRowHit = false;
+          const target = (tok) => {
+            if (rowSet && !rowSet.has(tok)) noRowHit = true;
+          };
+          if (!(isRename && decimalAnchor(style))) target(fsTokOf(fsNow));
+          if (on(fsTokOf(fsNow))) {
+            const fsName = (_l = fin["font-size"]) != null ? _l : `font-size/${bindRole}`;
+            const fsVar = roleVar(fsName);
+            if (fsVar) {
+              style.setBoundVariable("fontSize", fsVar);
+              res.bound++;
+            } else if (!(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: fsName }));
+          }
+          if (lhNow > 0 && Number.isInteger(lhNow) && lhPctOf(style.lineHeight) === 0) target(lhTokOf(lhNow));
+          if ((spec.lineHeight > 0 || isRename) && on(lhTokOf(lhNow))) {
             const pctNow = lhPctOf(style.lineHeight);
             if (pctNow > 0) {
               if ((_m = style.boundVariables) == null ? void 0 : _m.lineHeight) style.setBoundVariable("lineHeight", null);
@@ -6577,7 +6638,8 @@
               } else if (spec.lineHeight > 0 && Number.isInteger(spec.lineHeight) && !(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: lhName }));
             }
           }
-          if (spec.letterSpacing !== 0 || isRename) {
+          if (lsNow !== 0 && Number.isInteger(lsNow) && lsPctOf(style.letterSpacing) === 0) target(lsTokOf(lsNow));
+          if ((spec.letterSpacing !== 0 || isRename) && on(lsTokOf(lsNow))) {
             const lsPctNow = lsPctOf(style.letterSpacing);
             if (lsPctNow !== 0) {
               if ((_o = style.boundVariables) == null ? void 0 : _o.letterSpacing) style.setBoundVariable("letterSpacing", null);
@@ -6591,11 +6653,33 @@
               } else if (spec.letterSpacing !== 0 && Number.isInteger(spec.letterSpacing) && !(isRename && decimalAnchor(style))) res.missing.push(t("textStyle.missVar", { name: bindRole, var: lsName }));
             }
           }
-          const famVar = familyVarFor(style.fontName.family);
-          if (famVar) {
-            style.setBoundVariable("fontFamily", famVar);
-            res.bound++;
+          target(famTokOf(famNow));
+          if (on(famTokOf(famNow))) {
+            const famVar = familyVarFor(style.fontName.family);
+            if (famVar) {
+              style.setBoundVariable("fontFamily", famVar);
+              res.bound++;
+            }
           }
+          const fwAllowed = fwTok != null && !regularFallback && (isRename ? !((_q = style.boundVariables) == null ? void 0 : _q.fontStyle) : wroteFontName);
+          if (fwAllowed) {
+            target(fwTok);
+            if (fwOn) {
+              const id = made == null ? void 0 : made.globalOf.get(fwTok);
+              const fwVar = id ? await figma.variables.getVariableByIdAsync(id) : null;
+              let ok = false;
+              if (fwVar) {
+                try {
+                  style.setBoundVariable("fontWeight", fwVar);
+                  res.bound++;
+                  ok = true;
+                } catch (e) {
+                }
+              }
+              if (!ok) res.missing.push(t("textStyle.missVar", { name: bindRole, var: fwTok }));
+            }
+          }
+          if (noRowHit) res.noRow = ((_r = res.noRow) != null ? _r : 0) + 1;
         }
         res[created ? "created" : "updated"]++;
         if (!res.styleIds.includes(style.id)) res.styleIds.push(style.id);
@@ -7317,7 +7401,19 @@
     before: (node) => fieldsBefore(node, ["opacity"]),
     after: (node, v) => fieldsAfter(node, ["opacity"], v)
   };
-  var TEXT_FIELD_SCOPE = { fontSize: "FONT_SIZE", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING", fontFamily: "FONT_FAMILY" };
+  var TEXT_FIELD_SCOPE = { fontSize: "FONT_SIZE", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING", fontFamily: "FONT_FAMILY", fontWeight: "FONT_WEIGHT" };
+  var fontListOnce = null;
+  var fontList = () => fontListOnce != null ? fontListOnce : fontListOnce = figma.listAvailableFontsAsync().catch(() => []);
+  function pickWeightStyle(list, cur, weight) {
+    const now = readWeightStyle(cur.style);
+    if (!now) return null;
+    for (const f of list) {
+      if (f.fontName.family !== cur.family) continue;
+      const w = readWeightStyle(f.fontName.style);
+      if (w && w.weight === weight && w.italic === now.italic) return f.fontName;
+    }
+    return null;
+  }
   async function valueFor(v, node) {
     var _a;
     try {
@@ -7360,6 +7456,20 @@
             return "font";
           }
         }
+        if (field === "fontWeight") {
+          const weight = await valueFor(v, node);
+          if (typeof weight !== "number") return "font";
+          const list = await fontList();
+          try {
+            for (const f of fonts) {
+              const next = pickWeightStyle(list, f, weight);
+              if (!next) return "font";
+              await figma.loadFontAsync(next);
+            }
+          } catch (e) {
+            return "font";
+          }
+        }
         tn.setRangeBoundVariable(0, len, field, v);
         return null;
       },
@@ -7372,7 +7482,7 @@
         }
         const raw = n[field];
         if (isMixed(raw)) return [ALWAYS];
-        if (field === "fontSize") return [numKeyOf(raw)];
+        if (field === "fontSize" || field === "fontWeight") return [numKeyOf(raw)];
         const u = raw;
         if (!u || typeof u !== "object" || typeof u.unit !== "string") return [null];
         return [u.unit === "PIXELS" ? numKeyOf(u.value) : ALWAYS];
@@ -7470,6 +7580,7 @@
   async function applyVariableToNodes(nodes, variable, target) {
     var _a;
     const res = { applied: 0, skipped: 0, skipReasons: {}, changed: 0 };
+    fontListOnce = null;
     const runProp = async (p, node, create) => {
       let prev = [];
       try {
@@ -12811,18 +12922,18 @@
         }
         case "CREATE_TEXT_STYLES": {
           if (!requireTextStyles(msg.reqId)) break;
-          const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true });
+          const r = await createSemanticTextStyles(msg.styles, __spreadValues(__spreadValues({ noVars: msg.noVars === true }, msg.varTokens ? { varTokens: msg.varTokens } : {}), msg.rowTokens ? { rowTokens: msg.rowTokens } : {}));
           const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
           const ap = wm ? await applyRegisteredTextStyles(wm.roots, r.styleIds) : null;
           const mainsApplied = wm && ap ? unitsOfIds(ap.appliedIds, wm.unitOf) : [];
-          post(__spreadValues(__spreadValues(__spreadValues({
+          post(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
             type: "TEXT_STYLES_RESULT",
             created: r.created,
             updated: r.updated,
             bound: r.bound,
             missing: r.missing,
             notes: r.notes
-          }, msg.reqId != null ? { reqId: msg.reqId } : {}), ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}), mainsApplied.length ? { mainsApplied } : {}));
+          }, msg.reqId != null ? { reqId: msg.reqId } : {}), ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}), mainsApplied.length ? { mainsApplied } : {}), r.noRow ? { noRow: r.noRow } : {}));
           await syncHiding();
           commitUndo(figma);
           await postPrereq();

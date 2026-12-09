@@ -5841,6 +5841,30 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
       check('B.61 ③ 무료 — Typography 켬이어도 Text Style 줄 0 · SCAN_TEXT_STYLES 0 · CREATE_TEXT_STYLES 0 · 글자 변수 만들기(CREATE_TOKENS globalOnly)는 감', h && rows === 0 && (await sent(q, 'SCAN_TEXT_STYLES')).length === 0 && (await sent(q, 'CREATE_TEXT_STYLES')).length === 0 && !!ct && ct.globalOnly === true, JSON.stringify({ h, rows, scan: (await sent(q, 'SCAN_TEXT_STYLES')).length, cts: (await sent(q, 'CREATE_TEXT_STYLES')).length, g: ct?.globalOnly }));
       await q.close();
     }
+    // B.100 — 굵기 줄(기본 끔 · 줄 끝 "스타일에만") · 굵기 줄만 켜도 Text Style 켬(①) · 실행 varTokens = 켠 글자 줄 · rowTokens = 글자 줄 모두(ia-v4 §4.3 "굵기 줄" · "켠 속성만")
+    {
+      const FW = [...FS, { name: 'font-weight/700', category: 'fontWeight', value: 700, sources: ['fontWeight'], count: 3 }];
+      const q = await enter32(FW, 'paid', { styles: [S1] });
+      await toTab(q, 'global');
+      const k = 'g:font-weight/700';
+      const off0 = (await rowOn(q, k)) === 'false';
+      const tail = await q.$eval(`#makeTree [data-tkey="${k}"]`, (r) => r.textContent);
+      const order = await q.$$eval('#makeTree [data-tkey^="g:font-"]', (e) => e.map((r) => r.dataset.tkey));
+      await q.click(`#makeTree [data-tkey="${k}"] > .bv-switch`);
+      await q.waitForTimeout(40);
+      await answerPv32(q);
+      await toTab(q, 'ts');
+      const tsOn = JSON.stringify(await tsOnOf(q));
+      check('B.100 굵기 줄 — 처음 끔 · 줄 끝 "스타일에만"(곳 수 없음) · font-size 다음 · 굵기 줄만 켜도 Text Style 줄 켬(①)', off0 && tail.includes('스타일에만') && !/\d+곳/.test(tail) && order.at(-1) === k && tsOn === '[true]', JSON.stringify({ off0, tail, order, tsOn }));
+      await q.click('#btnMakeRun');
+      await q.waitForTimeout(60);
+      const ct = (await sent(q, 'CREATE_TOKENS')).filter((x) => !x.preview).at(-1);
+      if (ct) await recv(q, { type: 'CREATE_RESULT', reqId: ct.reqId, preview: false, created: 1, updated: 0, summary: '', roles: 0, skippedManual: 0 });
+      await q.waitForTimeout(80);
+      const m = (await sent(q, 'CREATE_TEXT_STYLES')).at(-1);
+      check('B.100 실행 — CREATE_TEXT_STYLES{varTokens: [font-weight/700] · rowTokens: 글자 줄 모두} · noVars 없음 · CREATE_TOKENS는 켠 굵기 줄만', !!m && m.noVars === undefined && JSON.stringify(m.varTokens) === '["font-weight/700"]' && JSON.stringify([...(m.rowTokens ?? [])].sort()) === JSON.stringify(FW.map((x) => x.name).sort()) && !(ct?.tokens ?? []).some((x) => x.name !== 'font-weight/700'), JSON.stringify({ m: m ? { varTokens: m.varTokens, rowTokens: m.rowTokens, noVars: m.noVars } : null, ct: ct?.tokens?.map((x) => x.name) }));
+      await q.close();
+    }
   }
 }
 

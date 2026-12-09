@@ -234,6 +234,12 @@ function collectText(acc: Accumulator, node: TextNode): void {
     const fam = node.fontName.family;
     add(acc, { name: `font-family/${fam}`, category: 'fontFamily', value: fam }, 'fontFamily', node.id, undefined, undefined, place('fontFamily'));
   }
+  // 굵기(ia-v4 §4.3 "굵기 줄" — B.100 TY-D3): 정수만, 레이어 자리(place) 없음 — 텍스트 스타일에만 붙인다(레이어 자동 연결 없음).
+  const fw = (node as { fontWeight?: number | symbol }).fontWeight;
+  if (typeof fw === 'number' && fw > 0) {
+    const v = round(fw);
+    if (onScale(acc, v)) add(acc, { name: numberTokenName('font-weight', v), category: 'fontWeight', value: v }, 'fontWeight', node.id);
+  }
   // 행간·자간은 **px로 직접 입력된 정수 값만** 변수 후보다. %는 변수로 만들지 않는다(A안, 2026-10-28):
   // Figma는 행간·자간 변수를 px로만 바인딩하므로 150%를 변수로 두려면 글자 크기마다 다른 px가
   // 필요하다 — `line-height/150 = 24`(16px 기준)는 28px 제목의 150%(42)와 안 맞아 한 번도
