@@ -2352,6 +2352,8 @@ function renderMakeScreen(): void {
   note.hidden = !noteText;
   note.textContent = noteText;
   tree.hidden = !!noteText;
+  // B.101 HS-D7: 켠 Global 글자 줄이 없으면 스타일은 값만(결정 B) — 켤 수 있는 글자 줄이 있을 때 트리 위에 알린다.
+  $('makeTsHint').hidden = !(isPaid && showTree && !skeleton && !noteText && tab === 'ts' && mkTs.length > 0 && mkTokens.some((tk) => mkKind(tk) === 'text' && !mkLocked(tk)) && !mkTypoOn());
   if (skeleton) {
     tree.hidden = false;
     tree.replaceChildren();

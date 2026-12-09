@@ -1678,6 +1678,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div id="makePanel">
         <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">켠 값만 만들거나 있는 변수에 연결해요</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>라이선스 →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">모두 켜기</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">모두 끄기</button></span></div>
         <div class="bind-empty" id="makeEmpty" hidden></div>
+        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Global 탭에서 Typography를 켜면 스타일에 변수가 붙어요</div>
         <div class="make-tabnote" id="makeTabNote" hidden></div>
         <div id="makeTree" class="tree" role="treegrid" aria-label="Global"></div>
       </div>
@@ -2394,7 +2395,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.tagManualTip": "\uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218\uB77C \uB36E\uC5B4\uC4F0\uC9C0 \uC54A\uC544\uC694",
     "make.rowAria": "{name} \uB9CC\uB4E4\uAE30",
     "make.semNote": "\uB808\uC774\uC5B4\uC5D0\uB294 Semantic\uC774 \uBD99\uC5B4\uC694 \xB7 Global\uC744 \uB044\uBA74 \uADF8 Semantic\uB3C4 \uBE60\uC838\uC694",
-    "make.tsNote": "\uC774\uB984\uC744 \uB354\uBE14\uD074\uB9AD\uD558\uBA74 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694 \xB7 \uC2A4\uD0C0\uC77C\uC5D0 \uC4F8 \uAE00\uC790 \uD06C\uAE30 \xB7 \uC904 \uB192\uC774 \xB7 \uC790\uAC04 \uBCC0\uC218\uB3C4 \uD568\uAED8 \uB9CC\uB4E4\uC5B4\uC694",
+    "make.tsNote": "\uC774\uB984\uC744 \uB354\uBE14\uD074\uB9AD\uD558\uBA74 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694 \xB7 Global \uD0ED Typography\uC5D0\uC11C \uCF20 \uC18D\uC131\uB9CC \uBCC0\uC218\uB85C \uBD99\uC5B4\uC694",
+    "make.tsVarHint": "Global \uD0ED\uC5D0\uC11C Typography\uB97C \uCF1C\uBA74 \uC2A4\uD0C0\uC77C\uC5D0 \uBCC0\uC218\uAC00 \uBD99\uC5B4\uC694",
     "make.tsDup": "\uC2A4\uD0C0\uC77C \uC774\uB984\uC774 \uACB9\uCCD0\uC694",
     "make.tsExists": "\uC774\uBBF8 \uC788\uB294 \uC2A4\uD0C0\uC77C \uC774\uB984\uC774\uC5D0\uC694",
     "make.tsHasTip": "\uAC19\uC740 \uAC12\uC758 \uC2A4\uD0C0\uC77C\uC774 \uC788\uC5B4 \uC774\uB984\uB9CC \uB9DE\uCDB0\uC694",
@@ -7559,6 +7561,7 @@ ${miss}` : head || miss;
     note.hidden = !noteText;
     note.textContent = noteText;
     tree.hidden = !!noteText;
+    $("makeTsHint").hidden = !(isPaid && showTree && !skeleton && !noteText && tab === "ts" && mkTs.length > 0 && mkTokens.some((tk) => mkKind(tk) === "text" && !mkLocked(tk)) && !mkTypoOn());
     if (skeleton) {
       tree.hidden = false;
       tree.replaceChildren();

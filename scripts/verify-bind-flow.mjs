@@ -5868,6 +5868,55 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
       check('B.100 실행 — CREATE_TEXT_STYLES{varTokens: [font-weight/700] · rowTokens: 글자 줄 모두} · noVars 없음 · CREATE_TOKENS는 켠 굵기 줄만', !!m && m.noVars === undefined && JSON.stringify(m.varTokens) === '["font-weight/700"]' && JSON.stringify([...(m.rowTokens ?? [])].sort()) === JSON.stringify(FW.map((x) => x.name).sort()) && !(ct?.tokens ?? []).some((x) => x.name !== 'font-weight/700'), JSON.stringify({ m: m ? { varTokens: m.varTokens, rowTokens: m.rowTokens, noVars: m.noVars } : null, ct: ct?.tokens?.map((x) => x.name) }));
       await q.close();
     }
+    // B.101 HS-D7 — Text Style 탭 변수 안내 줄(켠 Global 글자 줄 0 · 켤 수 있는 글자 줄 있음 · 줄 있음 · 트리 보임) · ⓘ 글(ia-v4 §4.3 Text Style 도구 줄)
+    {
+      const hint = (q) => q.evaluate(() => { const e = document.getElementById('makeTsHint'); return e && !e.hidden && e.offsetParent !== null ? e.textContent : null; });
+      const HINT = 'Global 탭에서 Typography를 켜면 스타일에 변수가 붙어요';
+      const q = await enter32(FS, 'paid', { styles: [S1, S2] });
+      await toTab(q, 'ts');
+      const h0 = await hint(q);
+      const tip = await q.getAttribute('#makeInfo', 'data-tip');
+      const pos = await q.evaluate(() => { const e = document.getElementById('makeTsHint'); const cs = getComputedStyle(e); return { next: e.nextElementSibling?.id, bb: cs.borderBottomWidth, bt: cs.borderTopWidth, bg: cs.backgroundColor, r: cs.borderTopLeftRadius }; });
+      check('B.101 HS-D7 ① 글자 줄 끔 → Text Style 탭 트리 위 안내 줄(글 · #makeTabNote 앞 · 아래 1px 선만 — 카드 아님) · ⓘ 새 글', h0 === HINT && pos.next === 'makeTabNote' && pos.bb === '1px' && pos.bt === '0px' && pos.bg === 'rgba(0, 0, 0, 0)' && pos.r === '0px' && tip === '이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 붙어요', JSON.stringify({ h0, pos, tip }));
+      await typoHead(q);
+      const gNone = await hint(q);
+      await toTab(q, 'ts');
+      const h1 = await hint(q);
+      await typoHead(q);
+      await toTab(q, 'ts');
+      const h2 = await hint(q);
+      check('B.101 HS-D7 ② Global 탭엔 없음 · Typography 켬 → 사라짐 · 다시 끔 → 다시 보임', gNone === null && h1 === null && h2 === HINT, JSON.stringify({ gNone, h1, h2 }));
+      // ③ Text Style 줄만 켬(개별 선택) → 안내 줄 그대로 · 실행은 값만(noVars). 결과 화면은 showTree 조건으로 숨음(결과 화면 장면은 연결 단계까지 답해야 해 여기서는 보지 않음)
+      await q.click('#makeAllOn');
+      await q.waitForTimeout(40);
+      const h3 = await hint(q);
+      await q.click('#btnMakeRun');
+      await q.waitForTimeout(60);
+      for (const ct of (await sent(q, 'CREATE_TOKENS')).filter((x) => !x.preview)) await recv(q, { type: 'CREATE_RESULT', reqId: ct.reqId, preview: false, created: 1, updated: 0, summary: '', roles: 0, skippedManual: 0 });
+      await q.waitForTimeout(60);
+      const m = (await sent(q, 'CREATE_TEXT_STYLES')).at(-1);
+      check('B.101 HS-D7 ③ Text Style 줄 모두 켜도 줄 그대로 · 실행은 그대로 noVars(값만)', h3 === HINT && !!m && m.noVars === true, JSON.stringify({ h3, noVars: m?.noVars }));
+      await q.close();
+    }
+    {
+      const hint = (q) => q.evaluate(() => { const e = document.getElementById('makeTsHint'); return !!e && !e.hidden && e.offsetParent !== null; });
+      // ④ 켤 수 있는 글자 줄 없음(Global에 글자 종류 0) → 없음
+      let q = await enter32(T32.slice(0, 2), 'paid', { styles: [S1] });
+      await toTab(q, 'ts');
+      const noText = await hint(q);
+      await q.close();
+      // ⑤ 흐린 줄만(소수 크기) → 없음
+      q = await enter32(FS, 'paid', { styles: [], decimalRows: [{ fontSize: 13.5, lineHeight: 20, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 2, nodeIds: ['t9'] }] });
+      await toTab(q, 'ts');
+      const dec = await hint(q);
+      await q.close();
+      // ⑥ 세는 중(후보 응답 전) → 없음
+      q = await enter32(FS, 'paid');
+      await toTab(q, 'ts');
+      const counting = (await visible(q, '#makeTabNote')) && !(await hint(q));
+      await q.close();
+      check('B.101 HS-D7 ④ 글자 줄 없음 · ⑤ 흐린 줄만 · ⑥ 세는 중 → 안내 줄 없음', !noText && !dec && counting, JSON.stringify({ noText, dec, counting }));
+    }
   }
 }
 
