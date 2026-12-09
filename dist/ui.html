@@ -764,11 +764,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     body.is-large .tab-section:not(#tab-variables), body.is-large #tab-variables > :not(#varList) { max-width: 536px; margin-inline: auto; }
     body.is-large .sub-foot, body.is-large .make-foot { max-width: 560px; margin-inline: auto; }
     /* 하단 [＋ 변수 만들기](VF-D9 · VF-D17) — 오른쪽 표 영역 아래, 창 바닥에 고정(S3-D10 아래 고정 줄과 같은 그림자 규칙 · 카드 아님 §2.8).
-       왼쪽 끝 = 본문 여백 + 사이드바 폭. 표가 짧아도 창 바닥, 본문 아래 여백(--foot-h)은 ui.ts syncFootShadow가 줄 높이 − 1 − 12로(두 겹 선 없음). */
-    .vf-create { position: fixed; bottom: 0; left: calc(var(--space-3) + var(--vs-w)); right: var(--space-3); height: 40px; display: flex; align-items: center;
+       왼쪽 끝 = 본문 여백 + 사이드바 폭(B.98 VB-D2) · 오른쪽 끝 = 창 끝(VB-D8). 표 상자 아래 끝 1px와 겹쳐 그 위에 그린다(z — 표 고정 칸과 같고 DOM이 뒤).
+       그림자는 표 상자를 더 내릴 수 있을 때만(ui.ts syncFootShadow). */
+    .vf-create { position: fixed; bottom: 0; left: calc(var(--space-3) + var(--vs-w)); right: 0; height: 40px; display: flex; align-items: center;
       padding: 0 var(--space-1); background: var(--color-surface-primary); border-top: 1px solid var(--color-border-default); z-index: var(--z-sticky); }
     .vf-create[data-overlapped] { box-shadow: var(--elevation-sticky); }
-    #tab-variables > #varList { margin-bottom: 0; } /* 표 끝 아래 여백은 --foot-h가 정한다(.tab-section > * 아래 12 빼기) */
+    #tab-variables > #varList { margin-bottom: 0; } /* 페이지가 스크롤하지 않음(B.98 VB-D5) — .tab-section > * 아래 12 빼기 */
     .vf-create .ds-btn { gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--font-weight-regular); }
     /* 탭 = 글자만(Figma Plugin/Tabs): 고른 탭은 흰 굵은 글자, 나머지는 흐린 글자 · 바탕 · 그림자 없음 */
     .tab-btn {
@@ -1370,14 +1371,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     
     /* ── 변수 목록 결정 B(§4.4): 머리줄 고정 · 사이드바(128px, 고정 + 따로 스크롤) · 오른쪽 목록 머리 고정 ── */
     #varList .list-head { position: sticky; top: var(--tabs-h, 44px); z-index: var(--z-sticky-top); background: var(--color-background-primary); padding: var(--space-0-5) 0 var(--space-1); margin: 0; }
-    .vl-split { display: flex; align-items: flex-start; border-top: 1px solid var(--color-border-default); }
-    /* 사이드바 | 목록 경계선(ia-v4 §4.6 "사이드바 경계선" VL-D1 · B.76) — 검색 줄 아래부터 하단 [＋ 변수 만들기] 위까지 창 본문 높이 전체.
-       창에 고정해 그려 높이 · 스크롤은 그대로. x = 본문 왼쪽 여백 + 사이드바 폭 − 1(사이드바 border-right와 같은 x). */
-    #varList::before { content: ""; position: fixed; pointer-events: none; left: calc(var(--space-3) + var(--vs-w) - 1px); width: 1px; top: var(--side-top, 78px); bottom: 40px; background: var(--color-border-default); }
+    /* 사이드바 · 표 상자 · 하단 줄 자리(ia-v4 §4.6 B.98 VB-D5 · VB-D6): 변수 목록이 보이는 동안 페이지는 스크롤하지 않는다(body.vl-box — ui.ts syncVarBox).
+       .vl-split = 위 1px 선부터 창 바닥까지(border-box — 창 높이 − (상자 위 끝 − 1)). --vl-top = 상자 위 끝(위 선 바로 아래 · 560 창 92). */
+    body.vl-box { padding-bottom: 0; }
+    .vl-split { display: flex; align-items: stretch; height: calc(100vh - var(--vl-top, 92px) + 1px); border-top: 1px solid var(--color-border-default); }
+    /* 사이드바 = 창 바닥까지 고정 상자(VB-D6) · 그 오른쪽 1px가 사이드바 | 표 경계선(VB-D3 — VL-D1의 창 고정 선 #varList::before는 없앰).
+       Toast가 떠 있으면 상자는 그대로 두고 안쪽 아래 여백만 h + 하단 줄 40 늘린다(VB-D4 — --toast-space-side, 경계선이 끊기지 않게). */
     .vl-side {
-      width: var(--vs-w); flex: 0 0 var(--vs-w); position: sticky; top: var(--side-top, 78px); align-self: flex-start;
-      max-height: calc(100vh - var(--side-top, 78px) - var(--toast-space-side, 0px)); overflow-y: auto; border-right: 1px solid var(--color-border-default);
-      padding: var(--space-1) var(--space-1); background: var(--color-surface-primary);
+      width: var(--vs-w); flex: 0 0 var(--vs-w); overflow-y: auto; border-right: 1px solid var(--color-border-default);
+      padding: var(--space-1) var(--space-1) calc(var(--space-1) + var(--toast-space-side, 0px)); background: var(--color-surface-primary);
     }
     .vs-item { display: flex; align-items: center; gap: var(--nav-item-gap); height: 28px; min-height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-small); color: var(--color-text-primary); cursor: pointer; font-size: var(--font-size-md); font-weight: var(--font-weight-regular); }
     .vs-item.lv2 { padding-left: var(--space-4); color: var(--color-text-primary); }
@@ -1405,7 +1407,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vs-item.vs-all .vs-name { flex: 0 1 auto; }
     .vs-item.cur .vs-badge { background: var(--nav-selected-badge-bg); color: var(--color-text-inverse); }
     .vs-sep { height: 1px; background: var(--color-border-default); margin: var(--space-1) var(--space-1); }
-    .vl-main { flex: 1 1 auto; min-width: 0; }
+    /* 표 상자(VB-D5 · VB-D7) — 위아래 · 좌우 스크롤을 혼자 맡는다. 아래 끝 = 하단 줄 위 끝 + 1(두 겹 선 없음 — 하단 줄이 위에 그려짐).
+       Toast가 떠 있으면 안쪽 아래 여백 h(--toast-space-main — VB-D4). 가로 막대는 이 상자 바닥. */
+    .vl-main { flex: 1 1 auto; min-width: 0; align-self: flex-start; height: calc(100vh - var(--vl-top, 92px) - 40px + 1px); overflow: auto; padding-bottom: var(--toast-space-main, 0px); }
     .vl-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-1) 0 var(--space-2); background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); }
     .vl-title { font-weight: var(--font-weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; outline: none; }
     .vl-head .search-box:not([hidden]) { position: absolute; inset: 3px 4px; display: flex; gap: var(--space-1); align-items: center; background: var(--color-surface-primary); }
@@ -1421,15 +1425,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vr-sw { position: relative; overflow: hidden; flex: none; width: 16px; height: 16px; border-radius: var(--radius-full); border: 1px solid var(--swatch-border); }
     .vr-mk { flex: none; width: 16px; text-align: center; font: var(--font-weight-semibold) var(--font-size-sm)/var(--line-height-md) var(--font-family-sans); color: var(--color-text-secondary); }
     .vr-mk > .ds-ic { display: block; margin: 0 auto; } /* 숫자 줄 hash 아이콘(DS-3a S3-D11) */
-    /* 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1" · VF-D2d — Figma 변수 표처럼): 열 머리 32(가로 스크롤 그릇 밖 · sticky) · 줄 40 · 열 선 · 줄 아래 선(VF-P4) · 그룹 머리 44. */
-    .vf-colhead { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
-    .vf-tbl { --vf-name: 112px; --vf-val: 140px; font-size: var(--font-size-md); }
-    .vf-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; height: 32px; background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); overflow: hidden; color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+    /* 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1" · VF-D2d — Figma 변수 표처럼): 열 머리 32(표 상자 위에 붙음 — B.98 VB-D7) · 줄 40 · 열 선 · 줄 아래 선(VF-P4) · 그룹 머리 44.
+       표 폭 = 가장 넓은 줄(max-content, 최소 상자 폭) — 그룹 머리 · 줄 아래 선이 표 전체 폭까지. 검색 중 컬렉션 제목 줄은 글 폭으로 왼쪽에 붙는다. */
+    .vf-colhead { position: sticky; left: 0; width: fit-content; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+    .vf-tbl { --vf-name: 112px; --vf-val: 140px; width: max-content; min-width: 100%; font-size: var(--font-size-md); }
+    .vf-head { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; height: 32px; background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); overflow: clip; color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
     .vf-c { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: calc(var(--space-1) + var(--space-0-5)); padding: 0 var(--space-2); min-width: 0; overflow: hidden; white-space: nowrap; }
     .vf-n { width: var(--vf-name); }
     .vf-v { width: var(--vf-val); border-left: 1px solid var(--color-border-default); }
     .vf-ms { display: flex; flex: none; }
-    .vf-head > .vf-n { position: relative; z-index: var(--z-raised); background: var(--color-surface-primary); }
+    .vf-head > .vf-n { position: sticky; left: 0; z-index: var(--z-raised); background: var(--color-surface-primary); } /* overflow: clip이어야 상자 기준으로 붙는다(hidden이면 .vf-head 기준) */
     /* 이름 열 폭 끌기(V-F2 VF-D21) — 머리 이름 칸 안쪽 오른쪽 8, 올리거나 끄는 동안 경계선 2px */
     .vf-grip { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; touch-action: none; }
     .vf-grip::after { content: ''; position: absolute; top: 0; right: 0; width: 2px; height: 100%; background: transparent; }
@@ -1437,8 +1442,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
     .vf-head .t { overflow: hidden; text-overflow: ellipsis; }
     .vf-def { font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); font-size: var(--font-size-xs); }
-    .vf-body { overflow-x: hidden; }
-    .vf-tbl.scroll .vf-body { overflow-x: auto; }
     .vf-gh, .vf-r { width: max-content; min-width: 100%; }
     .vf-gh { box-sizing: border-box; height: 44px; display: flex; align-items: flex-end; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     .vf-gh > div { position: sticky; left: 0; padding: 0 var(--space-2); white-space: nowrap; }
@@ -8498,17 +8501,37 @@ button.ds-tag { border: 0; cursor: pointer; }
     return null;
   }
   var cssPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+  var varMain = () => document.querySelector("#varList .vl-main");
+  var varListShown = () => $("varList").getClientRects().length > 0;
+  function syncVarBox() {
+    const on = varListShown();
+    document.body.classList.toggle("vl-box", on);
+    if (on) {
+      const split = document.querySelector("#varList .vl-split");
+      if (split) {
+        const top = `${Math.round(split.getBoundingClientRect().top + window.scrollY) + split.clientTop}px`;
+        if (document.documentElement.style.getPropertyValue("--vl-top") !== top) document.documentElement.style.setProperty("--vl-top", top);
+      }
+    }
+    return on;
+  }
   function judgeToastSpace() {
     var _a3;
     const st = document.documentElement.style;
     const root = (_a3 = currentToast()) == null ? void 0 : _a3.root;
-    for (const v of ["--toast-space-body", "--toast-space-side"]) st.setProperty(v, "0px");
+    const box = syncVarBox();
+    for (const v of ["--toast-space-body", "--toast-space-side", "--toast-space-main"]) st.setProperty(v, "0px");
     if (root && root.isConnected) {
       const h = root.offsetHeight + cssPx("--space-3");
-      st.setProperty("--toast-space-body", `${h}px`);
-      st.setProperty("--toast-space-side", `${h}px`);
+      if (box) {
+        st.setProperty("--toast-space-side", `${h + Math.round($("varCreateFoot").getBoundingClientRect().height)}px`);
+        st.setProperty("--toast-space-main", `${h}px`);
+      } else {
+        st.setProperty("--toast-space-body", `${h}px`);
+      }
     }
     placeToast();
+    syncFootShadow();
   }
   function placeToast() {
     var _a3;
@@ -8994,7 +9017,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function showTab(name) {
     var _a3;
     const changed = name !== activeTab;
-    if (changed) screenScroll.set(screenKey(), window.scrollY);
+    if (changed) screenScroll.set(screenKey(), varListShown() ? varMain().scrollTop : window.scrollY);
     if (changed && activeTab === "select" && selSub === "bind" && bindPreviewed) bindLeftSince = true;
     if (name === "settings" && activeTab !== "settings") settingsReturn = activeTab;
     activeTab = name;
@@ -9012,7 +9035,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     syncStickyOffsets();
     if (changed) {
       const y = (_a3 = screenScroll.get(screenKey())) != null ? _a3 : 0;
-      requestAnimationFrame(() => window.scrollTo(0, y));
+      if (syncVarBox()) varMain().scrollTop = y;
+      else requestAnimationFrame(() => window.scrollTo(0, y));
       readScreen("enter");
     }
     renderSelHome();
@@ -9130,11 +9154,12 @@ button.ds-tag { border: 0; cursor: pointer; }
   $("btnSubBack").addEventListener("click", subBack);
   function syncFootShadow() {
     const doc = document.documentElement;
+    const box = syncVarBox();
     const foot = visibleFoot();
-    const fhRaw = foot ? Math.round(foot.getBoundingClientRect().height) : 0;
-    const fh = `${(foot == null ? void 0 : foot.id) === "varCreateFoot" ? Math.max(0, fhRaw - 1 - cssPx("--space-3")) : fhRaw}px`;
+    const fh = `${box || !foot ? 0 : Math.round(foot.getBoundingClientRect().height)}px`;
     if (doc.style.getPropertyValue("--foot-h") !== fh) doc.style.setProperty("--foot-h", fh);
-    const over = window.scrollY + window.innerHeight < doc.scrollHeight - 1;
+    const m = box ? varMain() : null;
+    const over = m ? m.scrollTop + m.clientHeight < m.scrollHeight - 1 : window.scrollY + window.innerHeight < doc.scrollHeight - 1;
     for (const id of FOOT_IDS) {
       const el2 = $(id);
       el2.toggleAttribute("data-overlapped", over && el2 === foot);
@@ -9143,6 +9168,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   window.addEventListener("scroll", syncFootShadow, { passive: true });
   window.addEventListener("resize", syncFootShadow);
   new ResizeObserver(syncFootShadow).observe(document.body);
+  varMain().addEventListener("scroll", syncFootShadow, { passive: true });
   document.addEventListener("click", (e) => {
     var _a3;
     const el2 = (_a3 = e.target) == null ? void 0 : _a3.closest("[data-go-sub]");
@@ -10260,6 +10286,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     updateVarEmptyLock();
     if (scr === "list") renderVarList();
     renderSelHome();
+    if (currentToast()) judgeToastSpace();
+    else syncFootShadow();
   }
   function updateVarEmptyLock() {
     setLock($("btnVarEmptyMake"), baseline ? null : "prereq", t("status.noSelection"));
@@ -10706,7 +10734,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     const sel = currentSel();
     renderSidebar(sel);
     const tree = $("varTree");
-    const prevScroll = window.scrollY;
+    const main = varMain();
+    const prevScroll = main.scrollTop;
     const hadFocus = tree.contains(document.activeElement);
     clearMount(tree);
     const searching = !!query.trim();
@@ -10773,7 +10802,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     target = target != null ? target : focusables[0];
     target == null ? void 0 : target.setAttribute("tabindex", "0");
     if (target && hadFocus) target.focus({ preventScroll: true });
-    if (Math.abs(window.scrollY - prevScroll) > 1) window.scrollTo(0, prevScroll);
+    if (Math.abs(main.scrollTop - prevScroll) > 1) main.scrollTop = prevScroll;
+    syncFootShadow();
   }
   function varTableEl(col, groups, label) {
     var _a3, _b;
@@ -10814,10 +10844,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     head.append(hn, hm);
     const body = document.createElement("div");
     body.className = "vf-body";
-    body.addEventListener("scroll", () => {
-      hm.style.transform = `translateX(${-body.scrollLeft}px)`;
-      if (cellEd && body.contains(cellEd.cellEl)) closeCellEd();
-    }, { passive: true });
     for (const g of groups) {
       if (g.path) {
         const gh = document.createElement("div");
@@ -12722,7 +12748,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     setTimeout(() => document.removeEventListener("click", eat, { capture: true }), 400);
   }, true);
   window.addEventListener("scroll", (e) => {
-    if (cellEd && (e.target === document || e.target === document.documentElement)) closeCellEd();
+    if (cellEd && (e.target === document || e.target === document.documentElement || e.target === varMain())) closeCellEd();
   }, true);
   window.addEventListener("resize", () => closeCellEd());
   function edResetField(f, base, type) {
