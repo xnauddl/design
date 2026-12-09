@@ -2043,7 +2043,7 @@ const mkTsPlaces = (n: number | undefined): HTMLElement => trLeft(t('tree.places
 /** 토큰의 빈 자리 수(ia-v4 §2.9 S2-P7 — `freeBy` 합: 연결 찾기가 자리로 모으는 것과 같은 것). freeBy가 없으면(옛 응답) 레이어 수. */
 const tokenFree = (tk: DraftToken): number => (tk.freeBy ? Object.values(tk.freeBy).reduce((a, b) => a + (b > 0 ? b : 0), 0) : tk.count ?? 0);
 /** 왼쪽 글 "{n}곳" — Global 탭 줄(그 값의 빈 자리 수). */
-// 굵기 줄은 레이어에 붙이지 않으므로 곳 수 대신 "스타일에만"(ia-v4 §4.3 "굵기 줄" — B.100 TY-D3)
+// 굵기 줄은 레이어에 붙이지 않으므로 곳 수 대신 "스타일만"(ia-v4 §4.3 "굵기 줄" — B.100 TY-D3)
 const mkPlaces = (tk: DraftToken): HTMLElement => trLeft(tk.category === 'fontWeight' ? t('make.styleOnly') : t('tree.places', { n: tokenFree(tk) }));
 /** 만들기 실행 텍스트 스타일 결과 줄 tip — "Global 줄이 없어 값만 넣은 스타일 {n}개"가 missing 목록 앞, 둘 다면 빈 줄로 나눔(ia-v4 §4.3 B.100). */
 function tsTip(r: { missing: string[]; noRow?: number }): string {
