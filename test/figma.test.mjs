@@ -7254,6 +7254,18 @@ test('S-4 changed — 값을 못 푼 변수는 0(모르면 말하지 않는다 �
   assert.equal((await applyVariableToNodes([rect({ opacity: 1, ...keep })], opNone)).changed, 0);
 });
 
+test('B.99 C1 클릭 연결 — 용도 제한 없는 꼬리 이름은 4b 종류의 속성(card/padding-bottom-xl → 아래 여백) · 용도 []는 no-scope', async () => {
+  const figma = installFigma();
+  const al = (extra) => frame({ layoutMode: 'HORIZONTAL', ...extra });
+  const pb = mkVar(figma, 'card/padding-bottom-xl', 'FLOAT', null, 24);
+  const n = al({ paddingBottom: 8 });
+  const r = await applyVariableToNodes([n], pb);
+  assert.equal(r.applied, 1);
+  assert.equal(n.boundVariables?.paddingBottom?.id, pb.id, '아래 여백에 붙음(지금은 기타라 막힘)');
+  const sz = mkVar(figma, 'icon/size-sm', 'FLOAT', [], 16);
+  assert.deepEqual((await applyVariableToNodes([frame()], sz)).skipReasons, { 'no-scope': 1 }, '용도 [] — 종류는 크기, 클릭은 no-scope');
+});
+
 test('S-4 changed — target("다른 곳에 연결") 길도 같은 판정', async () => {
   const figma = installFigma();
   const sp = mkVar(figma, 'spacing/8', 'FLOAT', ['GAP'], 8);
@@ -8364,6 +8376,12 @@ test('A.14 Global 파일과 견주기 — 다른 값이면 반 단계 · 이번 
   // 이미 반 단계 이름이 파일에 다른 값 → 단계 이름 + -2 · 숫자는 이름 + -2
   assert.deepEqual(R([{ name: 'color/indigo/450', key: '#5576ee', hex: '#5576ee' }], [['color/indigo/450', { key: '#6a88f5', hex: '#6a88f5' }]]), { 'color/indigo/450': 'color/indigo/500-2' });
   assert.deepEqual(R([{ name: 'spacing/16', key: '16' }], [['spacing/16', { key: '15' }]]), { 'spacing/16': 'spacing/16-2' });
+});
+
+test('B.99 C2 재사용 예외 — 파일 color/gray/50 = #ECFDF3(옮기지 않음) · 새 이름 color/green/50은 같은 값의 새 Global(§2.9d)', () => {
+  const r = resolveGlobalNames([{ name: 'color/green/50', key: '#ecfdf3', hex: '#ecfdf3' }], new Map([['color/gray/50', { key: '#ecfdf3', hex: '#ecfdf3' }]]));
+  assert.deepEqual({ ...r.get('color/green/50') }.name, 'color/green/50');
+  assert.ok(!r.get('color/green/50').reuse, '다른 계열의 이름은 재사용 안 함(받아들임)');
 });
 
 test('A.14 createTokens — 쓰임 있는 토큰은 같은 이름 · 다른 값을 덮지 않음(연결된 레이어 색 그대로) · 같은 값은 재사용 + 용도 합침 · 미리보기 = 실제', async () => {

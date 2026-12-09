@@ -1114,6 +1114,8 @@
   var STEP_LIST = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
   var STEP_L = STEP_LIST.map((_, i) => 0.97 + (0.16 - 0.97) * (i / (STEP_LIST.length - 1)));
   var ACHROMATIC_C = 0.03;
+  var LIGHT_GRAY_L = 0.9;
+  var LIGHT_ACHROMATIC_C = 0.01;
   var HUE_CENTERS = [
     { name: "red", h: 25 },
     { name: "orange", h: 65 },
@@ -1154,9 +1156,9 @@
     }
     return STEP_LIST[best];
   }
-  function classifyColor(hex) {
+  function classifyColor(hex, flatC) {
     const o = hexToOklch(hex);
-    const achromatic = o.c < ACHROMATIC_C;
+    const achromatic = o.c < (flatC != null ? flatC : o.l >= LIGHT_GRAY_L ? LIGHT_ACHROMATIC_C : ACHROMATIC_C);
     if (achromatic && o.l >= 0.985) return { family: "gray", step: 0, achromatic };
     if (achromatic && o.l <= 0.05) return { family: "gray", step: 1e3, achromatic };
     return { family: achromatic ? "gray" : hueName(o.h), step: stepForL(o.l), achromatic };
@@ -2448,6 +2450,27 @@
     if (["font-size", "line-height", "letter-spacing"].includes(seg)) return "text";
     return null;
   }
+  var TAIL_WORDS = [
+    "gap",
+    "row-gap",
+    "column-gap",
+    "spacing",
+    "padding",
+    "padding-x",
+    "padding-y",
+    ...DIRS.map((d) => `padding-${d}`),
+    "radius",
+    ...CORNERS.map((c) => `radius-${c}`),
+    "size",
+    "width",
+    "height",
+    "stroke-width",
+    ...DIRS.map((d) => `stroke-width-${d}`),
+    "opacity",
+    "font-size",
+    "line-height",
+    "letter-spacing"
+  ];
   var SCOPE_KIND = {
     GAP: "gap",
     CORNER_RADIUS: "radius",
@@ -2477,7 +2500,34 @@
       const kinds = new Set(((_d = (_c = v.origScopes) != null ? _c : v.scopes) != null ? _d : []).map((s) => SCOPE_KIND[s]).filter(Boolean));
       if (kinds.size === 1) return [...kinds][0];
     }
+    if (v.type === "FLOAT") {
+      const w = nameWord(last, TAIL_WORDS);
+      if (w) return lastFloatKind(w);
+    }
+    if (v.type === "STRING" && nameWord(last, ["font-family"])) return "text";
     return "other";
+  }
+  var TEXT_SCOPE = {
+    "font-size": "FONT_SIZE",
+    "line-height": "LINE_HEIGHT",
+    "letter-spacing": "LETTER_SPACING",
+    "font-family": "FONT_FAMILY"
+  };
+  var TEXT_WORDS = Object.keys(TEXT_SCOPE);
+  function textWordOf(segs, tail) {
+    var _a;
+    for (const s of [segs[segs.length - 1], segs[0]]) if (s && TEXT_SCOPE[s]) return s;
+    return tail ? nameWord((_a = segs[segs.length - 1]) != null ? _a : "", TEXT_WORDS) : null;
+  }
+  function textFieldOf(name, scopes) {
+    const segs = name.split("/").map((s) => s.trim().toLowerCase());
+    const byName3 = { "font-size": "fontSize", "line-height": "lineHeight", "letter-spacing": "letterSpacing", "font-family": "fontFamily" };
+    const exact = textWordOf(segs, false);
+    if (exact) return byName3[exact];
+    const byScope = { FONT_SIZE: "fontSize", LINE_HEIGHT: "lineHeight", LETTER_SPACING: "letterSpacing", FONT_FAMILY: "fontFamily" };
+    for (const s of scopes) if (byScope[s]) return byScope[s];
+    const tail = textWordOf(segs, true);
+    return tail ? byName3[tail] : null;
   }
   var FILL_SUB = ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
   function expand(scopes) {
@@ -7351,14 +7401,6 @@
     const segs = name.split("/").map((s) => s.trim().toLowerCase());
     return (_a = segs[segs.length - 1]) != null ? _a : "";
   }
-  function textFieldOf(name, scopes) {
-    const segs = name.split("/").map((s) => s.trim().toLowerCase());
-    const byName3 = { "font-size": "fontSize", "line-height": "lineHeight", "letter-spacing": "letterSpacing", "font-family": "fontFamily" };
-    for (const s of [segs[segs.length - 1], segs[0]]) if (s && byName3[s]) return byName3[s];
-    const byScope = { FONT_SIZE: "fontSize", LINE_HEIGHT: "lineHeight", LETTER_SPACING: "letterSpacing", FONT_FAMILY: "fontFamily" };
-    for (const s of scopes) if (byScope[s]) return byScope[s];
-    return null;
-  }
   function propsFor(kind, v, node) {
     var _a;
     const last = lastSeg(v.name);
@@ -11292,7 +11334,7 @@
   }
   var STEP_NAMES = /* @__PURE__ */ new Set([...DARK_STEPS, 0, 1e3]);
   function lightStepOf(name, hex) {
-    const cls = classifyColor(hex);
+    const cls = classifyColor(hex, ACHRO);
     const parts = name.split("/");
     if (parts.length === 3 && parts[0] === "color") {
       const [, x, y] = parts;
@@ -11381,7 +11423,7 @@
     var _a, _b;
     const i = (_a = stepIndex(step)) != null ? _a : 5;
     const l = SCALE_L[Math.max(0, Math.min(10, i))];
-    const os = anchors.map((a) => ({ a, o: hexToOklch(a.hex), cls: classifyColor(a.hex) }));
+    const os = anchors.map((a) => ({ a, o: hexToOklch(a.hex), cls: classifyColor(a.hex, ACHRO) }));
     const gray = os.length === 0 || os.every((x) => x.cls.achromatic);
     if (gray) {
       const tinted = os.filter((x) => x.o.c >= 5e-3);
