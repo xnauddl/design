@@ -67,10 +67,11 @@
 | `--prog` | `ui.ts`(진행 표시) | 진행 비율(%) |
 | `--band-ic` | `ui.html`(안내 띠 규칙) | 띠 앞 아이콘 그림(data URI) |
 | `--tip-x` | `src/ui/components/tooltip.ts`(DS-2) | 툴팁 꼬리의 가로 위치(px) |
-| `--toast-bottom` · `--toast-space-body` · `--toast-space-side` | `ui.ts`(Toast 자리 — DS-3b) | Toast 아래 띄움 · Toast가 떠 있는 동안 비우는 높이(본문 아래 · 변수 탭 사이드바 — ia-v4 §4.1b "자리") |
+| `--toast-bottom` · `--toast-space-body` · `--toast-space-side` · `--toast-space-main` | `ui.ts`(Toast 자리 — DS-3b · `judgeToastSpace`) | Toast 아래 띄움 · Toast가 떠 있는 동안 비우는 높이 — 본문 아래(변수 목록이면 0) · 변수 탭 사이드바 안쪽 아래 여백(h + 하단 줄 40 — 상자 높이는 그대로) · 변수 탭 표 상자 안쪽 아래 여백(h)(ia-v4 §4.1b "자리" · §4.6 B.98 VB-D4) |
 | `--vs-indent` | `ui.ts`(`renderSidebar`) | 변수 탭 사이드바 트리 줄의 들여쓰기(단마다 14 — ia-v4 §4.6 V-F1 VF-D3) |
 | `--vf-name` · `--vf-val` | `ui.ts`(`sizeVarTables` · `tableColWidths`) | 변수 탭 표의 이름 열 · 값 열 폭(목록 폭에 따라 — ia-v4 §4.6 V-F1 "열 폭") |
-| `--foot-h` | `ui.ts`(`syncFootShadow`) | 창 바닥에 고정된 아래 고정 줄의 높이 — 본문 아래 여백(ia-v4 §4.1b S3-D10). 변수 탭 하단 [＋ 변수 만들기]면 줄 높이 − 1 − `space-3`(마지막 표 줄 아래 선이 줄 위 선과 겹치게 — V-F2) |
+| `--foot-h` | `ui.ts`(`syncFootShadow`) | 창 바닥에 고정된 아래 고정 줄의 높이 — 본문 아래 여백(ia-v4 §4.1b S3-D10). 변수 탭 목록이면 0(페이지가 스크롤하지 않고 표 상자가 하단 줄 위 끝 + 1에서 끝남 — ia-v4 §4.6 B.98 VB-D5) |
+| `--vl-top` | `ui.ts`(`syncVarBox`) | 변수 탭 사이드바 · 표 상자 위 끝(위 1px 선 바로 아래 — 560 창 92). `.vl-split` · `.vl-main` 높이가 따른다(ia-v4 §4.6 B.98 VB-D5 · VB-D6) |
 | `--vs-w` | `ui.html` `:root` · `body.is-large` | 변수 탭 사이드바 폭(작은 창 144 · 큰 창 160) — 사이드바 폭 · 경계선 x · 하단 줄 왼쪽 끝이 따른다(ia-v4 §4.6 V-F2 VF-D8) |
 
 ## 3. Design Tokens (최종 값)

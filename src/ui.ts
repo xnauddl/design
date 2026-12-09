@@ -3432,18 +3432,42 @@ function visibleFoot(): HTMLElement | null {
   return null;
 }
 const cssPx = (name: string): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-/** 가리지 않게 비우는 자리(§4.1b "자리") — Toast를 띄울 때 · 탭이나 하위 화면이 바뀔 때만 판정한다. */
+/** 변수 목록 표 상자(ia-v4 §4.6 B.98 VB-D5). */
+const varMain = (): HTMLElement => document.querySelector<HTMLElement>('#varList .vl-main')!;
+const varListShown = (): boolean => $('varList').getClientRects().length > 0;
+/** 변수 목록이 보이는 동안 페이지는 스크롤하지 않는다(B.98 VB-D5) — body.vl-box(본문 아래 여백 0) · 상자 위 끝 --vl-top을 잰다. 보이면 true. */
+function syncVarBox(): boolean {
+  const on = varListShown();
+  document.body.classList.toggle('vl-box', on);
+  if (on) {
+    const split = document.querySelector<HTMLElement>('#varList .vl-split');
+    if (split) {
+      const top = `${Math.round(split.getBoundingClientRect().top + window.scrollY) + split.clientTop}px`; // 위 1px 선 바로 아래(560 창 92)
+      if (document.documentElement.style.getPropertyValue('--vl-top') !== top) document.documentElement.style.setProperty('--vl-top', top);
+    }
+  }
+  return on;
+}
+/** 가리지 않게 비우는 자리(§4.1b "자리") — Toast를 띄우거나 닫을 때 · 탭이나 하위 화면이 바뀔 때 · 변수 목록 표시가 바뀔 때 판정한다. */
 function judgeToastSpace(): void {
   const st = document.documentElement.style;
   const root = currentToast()?.root;
-  for (const v of ['--toast-space-body', '--toast-space-side']) st.setProperty(v, '0px');
+  const box = syncVarBox();
+  for (const v of ['--toast-space-body', '--toast-space-side', '--toast-space-main']) st.setProperty(v, '0px');
   if (root && root.isConnected) {
-    // 아래 고정 줄은 창 바닥에 고정이라(S3-D10) 줄이 있어도 없어도 본문 아래 여백만 늘린다 — 줄은 움직이지 않는다.
     const h = root.offsetHeight + cssPx('--space-3');
-    st.setProperty('--toast-space-body', `${h}px`);
-    st.setProperty('--toast-space-side', `${h}px`);
+    if (box) {
+      // 변수 목록(B.98 VB-D4): 페이지 아래 여백은 쓰지 않는다(페이지 스크롤이 생김). 사이드바는 상자 높이를 그대로 두고 안쪽 아래 여백 h + 하단 줄 40,
+      // 표 상자는 안쪽 아래 여백 h — 끝까지 내리면 마지막 항목 · 마지막 표 줄이 Toast 위로 온다.
+      st.setProperty('--toast-space-side', `${h + Math.round($('varCreateFoot').getBoundingClientRect().height)}px`);
+      st.setProperty('--toast-space-main', `${h}px`);
+    } else {
+      // 아래 고정 줄은 창 바닥에 고정이라(S3-D10) 줄이 있어도 없어도 본문 아래 여백만 늘린다 — 줄은 움직이지 않는다.
+      st.setProperty('--toast-space-body', `${h}px`);
+    }
   }
   placeToast();
+  syncFootShadow(); // 표 상자 아래 여백이 바뀌어도 상자 · 본문 크기는 그대로라 크기 감시가 부르지 않는다(B.98 VB-D5 그림자)
 }
 /** 아래 띄움(--toast-bottom) — 보이는 아래 고정 줄이 Toast 자리와 겹치면 그 줄의 실제 위 끝 + space-3, 아니면 space-3. 스크롤 · 크기 바뀜 때도. */
 function placeToast(): void {
@@ -3964,7 +3988,7 @@ const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : a
 
 function showTab(name: TabName): void {
   const changed = name !== activeTab;
-  if (changed) screenScroll.set(screenKey(), window.scrollY);
+  if (changed) screenScroll.set(screenKey(), varListShown() ? varMain().scrollTop : window.scrollY); // 변수 목록은 표 상자 자리(B.98 VB-D5)
   if (changed && activeTab === 'select' && selSub === 'bind' && bindPreviewed) bindLeftSince = true; // 찾은 뒤 탭을 떠남(⑧ — 후보 0이어도)
   if (name === 'settings' && activeTab !== 'settings') settingsReturn = activeTab as SegTab;
   activeTab = name;
@@ -3983,7 +4007,9 @@ function showTab(name: TabName): void {
   syncStickyOffsets();
   if (changed) {
     const y = screenScroll.get(screenKey()) ?? 0;
-    requestAnimationFrame(() => window.scrollTo(0, y));
+    // 변수 목록은 표 상자를 곧바로 되돌린다 — 뒤에 오는 줄 찾아가기(revealVar · [변수 보기]의 scrollIntoView)를 덮지 않게(B.98).
+    if (syncVarBox()) varMain().scrollTop = y;
+    else requestAnimationFrame(() => window.scrollTo(0, y));
     readScreen('enter');
   }
   renderSelHome();
@@ -4093,16 +4119,17 @@ function subBack(): void {
   (target ?? selFallbackFocus(true)).focus();
 }
 $('btnSubBack').addEventListener('click', subBack);
-/** 하위 화면 아래 고정 줄(§4.1b S3-D10) — 그 아래로 내용이 깔릴 때만 data-overlapped(→ elevation-sticky). 스크롤 · 크기 바뀜 때 다시 정한다. */
+/** 하위 화면 아래 고정 줄(§4.1b S3-D10) — 그 아래로 내용이 깔릴 때만 data-overlapped(→ elevation-sticky). 스크롤 · 크기 바뀜 · 표를 다시 그릴 때 다시 정한다. */
 function syncFootShadow(): void {
   const doc = document.documentElement;
+  const box = syncVarBox();
   // 창 바닥에 고정된 줄의 높이만큼 본문 아래 여백(--foot-h) — 마지막 줄이 줄 밑에 숨지 않게.
+  // 변수 목록은 0 — 표 상자가 하단 줄 위 끝 + 1에서 끝나 마지막 표 줄 아래 선이 줄 위 선 자리에 온다(B.98 VB-D5 · 두 겹 선 없음).
   const foot = visibleFoot();
-  // 변수 탭 하단 줄은 표 끝 아래 여백을 줄 높이 − 1로(본문 아래 여백 12 포함) — 마지막 표 줄 아래 선이 줄 위 선 자리에 와 두 겹이 되지 않게(V-F2).
-  const fhRaw = foot ? Math.round(foot.getBoundingClientRect().height) : 0;
-  const fh = `${foot?.id === 'varCreateFoot' ? Math.max(0, fhRaw - 1 - cssPx('--space-3')) : fhRaw}px`;
+  const fh = `${box || !foot ? 0 : Math.round(foot.getBoundingClientRect().height)}px`;
   if (doc.style.getPropertyValue('--foot-h') !== fh) doc.style.setProperty('--foot-h', fh);
-  const over = window.scrollY + window.innerHeight < doc.scrollHeight - 1;
+  const m = box ? varMain() : null;
+  const over = m ? m.scrollTop + m.clientHeight < m.scrollHeight - 1 : window.scrollY + window.innerHeight < doc.scrollHeight - 1;
   for (const id of FOOT_IDS) {
     const el = $(id);
     el.toggleAttribute('data-overlapped', over && el === foot);
@@ -4111,6 +4138,7 @@ function syncFootShadow(): void {
 window.addEventListener('scroll', syncFootShadow, { passive: true });
 window.addEventListener('resize', syncFootShadow);
 new ResizeObserver(syncFootShadow).observe(document.body);
+varMain().addEventListener('scroll', syncFootShadow, { passive: true }); // 변수 목록 표 상자(B.98 VB-D5)
 // [data-go-sub] — 선택 탭 하위 화면으로 가는 링크(위임). 카드 버튼과 같은 이동.
 document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-go-sub]');
@@ -5151,6 +5179,9 @@ function renderVarScreen(): void {
   updateVarEmptyLock();
   if (scr === 'list') renderVarList();
   renderSelHome();
+  // 하단 줄 · 표 상자가 새로 보이거나 숨으면(불러오는 중 → 목록 등) Toast 자리 · 그림자를 다시 정한다(B.98 VB-D4 · VB-D5).
+  if (currentToast()) judgeToastSpace();
+  else syncFootShadow();
 }
 /** 빈 화면 [선택에서 변수 만들기] 잠금 — 선택이 바뀔 때도 따로 정한다(쓰는 변수 결과로 변수 탭을 다시 그리지 않으므로). */
 function updateVarEmptyLock(): void {
@@ -5587,7 +5618,8 @@ function renderVarList(): void {
   const sel = currentSel();
   renderSidebar(sel);
   const tree = $('varTree');
-  const prevScroll = window.scrollY;
+  const main = varMain();
+  const prevScroll = main.scrollTop; // 표 상자 세로 자리(B.98 VB-D5 — 페이지는 스크롤하지 않음)
   const hadFocus = tree.contains(document.activeElement);
   clearMount(tree);
   const searching = !!query.trim();
@@ -5653,9 +5685,10 @@ function renderVarList(): void {
   target = target ?? focusables[0];
   target?.setAttribute('tabindex', '0');
   if (target && hadFocus) target.focus({ preventScroll: true });
-  if (Math.abs(window.scrollY - prevScroll) > 1) window.scrollTo(0, prevScroll);
+  if (Math.abs(main.scrollTop - prevScroll) > 1) main.scrollTop = prevScroll;
+  syncFootShadow();
 }
-/** 표 하나(grid) — 열 머리(가로 스크롤 그릇 밖 · sticky) + 몸통(경로 머리 · 줄, 넘치면 가로 스크롤). */
+/** 표 하나(grid) — 열 머리(표 상자 위에 붙음) + 몸통(경로 머리 · 줄). 위아래 · 좌우 스크롤은 표 상자(.vl-main)가 맡는다(B.98 VB-D5 · VB-D7). */
 function varTableEl(col: VarCollection, groups: { path: string; rows: VarRow[] }[], label: string): HTMLElement {
   const modes = col.modes;
   const wrap = document.createElement('div');
@@ -5694,10 +5727,6 @@ function varTableEl(col: VarCollection, groups: { path: string; rows: VarRow[] }
   head.append(hn, hm);
   const body = document.createElement('div');
   body.className = 'vf-body';
-  body.addEventListener('scroll', () => {
-    hm.style.transform = `translateX(${-body.scrollLeft}px)`;
-    if (cellEd && body.contains(cellEd.cellEl)) closeCellEd(); // 표 몸통 가로 스크롤 — 고치지 않고 닫음(§4.6 V-F1)
-  }, { passive: true });
   for (const g of groups) {
     if (g.path) {
       const gh = document.createElement('div');
@@ -7568,7 +7597,8 @@ document.addEventListener('pointerdown', (e) => {
   setTimeout(() => document.removeEventListener('click', eat, { capture: true }), 400);
 }, true);
 /** 페이지(문서) 세로 스크롤 · 창 크기 바뀜 — 고치지 않고 닫음. 편집 창 안(고르개 목록 등)의 스크롤은 닫지 않는다. 표 몸통 가로 스크롤은 varTableEl에서. */
-window.addEventListener('scroll', (e) => { if (cellEd && (e.target === document || e.target === document.documentElement)) closeCellEd(); }, true);
+// 페이지 · 표 상자(B.98 VB-D5 — 세로 · 가로) 스크롤 — 고치지 않고 닫음(§4.6 V-F1). 편집 창 안(고르개 목록 등)의 스크롤은 닫지 않는다.
+window.addEventListener('scroll', (e) => { if (cellEd && (e.target === document || e.target === document.documentElement || e.target === varMain())) closeCellEd(); }, true);
 window.addEventListener('resize', () => closeCellEd());
 
 /** 열 때 · 저장 응답 뒤 칸 하나를 표 칸으로 되돌린다. */

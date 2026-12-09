@@ -343,9 +343,9 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
     const side = document.getElementById('varSide').getBoundingClientRect();
     const main = document.querySelector('.vl-main').getBoundingClientRect();
     const b = document.getElementById('btnCreateVar');
-    return { h: Math.round(f.height), bottom: Math.round(f.bottom), win: innerHeight, left: Math.round(f.left), sideR: Math.round(side.right), mainR: Math.round(main.right), right: Math.round(f.right), text: b.textContent.trim(), icon: !!b.querySelector('svg'), line: getComputedStyle(document.getElementById('varCreateFoot')).borderTopWidth };
+    return { h: Math.round(f.height), bottom: Math.round(f.bottom), win: innerHeight, left: Math.round(f.left), sideR: Math.round(side.right), mainR: Math.round(main.right), right: Math.round(f.right), winW: innerWidth, text: b.textContent.trim(), icon: !!b.querySelector('svg'), line: getComputedStyle(document.getElementById('varCreateFoot')).borderTopWidth };
   });
-  check('9 V-F2 하단 [＋ 변수 만들기] — 오른쪽 표 영역 아래(사이드바 오른쪽 ~ 표 오른쪽) · 창 바닥 · 높이 40 · 위 1px 선 · 아이콘 + "변수 만들기"', cf.h === 40 && cf.bottom === cf.win && cf.left === cf.sideR && cf.right === cf.mainR && cf.text === '변수 만들기' && cf.icon && cf.line === '1px', JSON.stringify(cf));
+  check('9 V-F2 하단 [＋ 변수 만들기] — 오른쪽 표 영역 아래(사이드바 오른쪽 ~ 창 오른쪽 끝 — B.98 VB-D8) · 창 바닥 · 높이 40 · 위 1px 선 · 아이콘 + "변수 만들기"', cf.h === 40 && cf.bottom === cf.win && cf.left === cf.sideR && cf.right === cf.winW && cf.text === '변수 만들기' && cf.icon && cf.line === '1px', JSON.stringify(cf));
   await p.click('#btnCreateVar');
   check('9 새 변수 팝업 — 컬렉션 · 이름 · 타입 기본(지금 보이는 첫 그룹 = 숫자) · [취소] [만들기]', (await p.textContent('.modal')).includes('G Global') && (await p.inputValue('.modal select.ed-type')) === 'FLOAT' && (await p.textContent('.modal')).includes('만들기'));
   await p.fill('.modal .ed-field input >> nth=0', 'spacing/12');
@@ -448,10 +448,13 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   check('V-F1 Global 숫자 줄 — 피그마 순서 그대로(VF-P3 — 알약 숫자 순 없음)', JSON.stringify(ids) === JSON.stringify(['s14', 's2', 's100', 's4', 's10']), JSON.stringify(ids));
   const line = await p.evaluate(() => {
     const side = document.querySelector('.vl-side'); const bf = getComputedStyle(document.querySelector('#varList'), '::before');
-    const sideR = side.getBoundingClientRect();
-    return { sideBorder: getComputedStyle(side).borderRightWidth, pos: bf.position, left: bf.left, w: bf.width, top: parseFloat(bf.top), bottom: bf.bottom, sideRight: Math.round(sideR.right), sideTop: Math.round(sideR.top), vh: innerHeight };
+    const sideR = side.getBoundingClientRect(); const split = document.querySelector('.vl-split').getBoundingClientRect();
+    const main = document.querySelector('.vl-main').getBoundingClientRect(); const f = document.getElementById('varCreateFoot').getBoundingClientRect();
+    return { sideBorder: getComputedStyle(side).borderRightWidth, before: bf.content, sideRight: Math.round(sideR.right), sideTop: Math.round(sideR.top), sideBottom: Math.round(sideR.bottom), splitTop: Math.round(split.top), vh: innerHeight, pageScroll: document.documentElement.scrollHeight - innerHeight, mainT: Math.round(main.top), mainB: Math.round(main.bottom), mainL: Math.round(main.left), footT: Math.round(f.top), footL: Math.round(f.left), boxCls: document.body.classList.contains('vl-box') };
   });
-  check('B.41 · VL-D1 경계선 — 창에 고정 · 사이드바 border-right와 같은 x · 검색 줄 아래부터 하단 줄(40) 위까지', line.sideBorder === '1px' && line.pos === 'fixed' && line.w === '1px' && Math.round(parseFloat(line.left)) + 1 === line.sideRight && line.bottom === '40px' && line.top <= line.sideTop, JSON.stringify(line)); // 검색 줄 아래(--side-top)부터 — 목록 머리 아래 구간은 sticky 머리가 덮는다
+  // B.98 VB-D3 · VB-D5 · VB-D6 — 창 고정 선(#varList::before) 없음 · 사이드바 border-right 하나가 위 선 아래부터 창 바닥까지 · 페이지 스크롤 0 · 표 상자 = 위 선 아래 ~ 하단 줄 위 끝 + 1
+  check('B.98 VB-D3 · VB-D6 경계선 — 창 고정 선 없음 · 사이드바 border-right(x 155)가 위 선 아래(92)부터 창 바닥까지', line.sideBorder === '1px' && line.before === 'none' && line.sideRight - 1 === 155 && line.sideTop === line.splitTop + 1 && line.sideTop === 92 && line.sideBottom === line.vh, JSON.stringify(line));
+  check('B.98 VB-D5 표 상자 — 페이지 스크롤 0 · 위 끝 92 · 아래 끝 = 하단 줄 위 끝 + 1 · 하단 줄 왼쪽 끝 = 경계선 x + 1', line.boxCls && line.pageScroll === 0 && line.mainT === 92 && line.mainB === line.footT + 1 && line.mainL === line.sideRight && line.footL === line.sideRight - 1 + 1, JSON.stringify(line));
   await p.close();
 }
 {
@@ -527,17 +530,18 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.waitForTimeout(60);
   check('9 선택 탭에서 변수 탭으로 — 모든 로컬 컬렉션 · 전체 수 · 라이브러리 항목 없음 · "{n}곳" 없음', JSON.stringify(await sideItems(p)) === JSON.stringify([['Semantic', '1'], ['Global', '4']]) && (await p.$('[data-key="side:lib"]')) === null && (await p.$$('#varTree .vr-n')).length === 0, JSON.stringify(await sideItems(p)));
   check('9 필터 줄 없음', (await p.$('#usesFilterBar')) === null && (await p.$('#usesFilterX')) === null);
-  // 변수 탭에서 쓰는 변수 결과(내용이 바뀐 응답)가 와도 포커스 · 스크롤 그대로(변수 탭 목록은 페이지가 스크롤한다)
+  // 변수 탭에서 쓰는 변수 결과(내용이 바뀐 응답)가 와도 포커스 · 스크롤 그대로(B.98 VB-D5 — 변수 탭 목록은 표 상자가 스크롤한다)
   await p.click('#varSide [data-key="side:col:g"]');
   await p.waitForTimeout(30);
   await p.setViewportSize({ width: 560, height: 240 });
   await p.focus('.vf-n[data-id="r4"]');
-  await p.evaluate(() => window.scrollTo(0, 40));
+  await p.evaluate(() => { document.querySelector('.vl-main').scrollTop = 40; });
   await p.waitForTimeout(30);
-  const y9 = await p.evaluate(() => window.scrollY);
+  const y9 = await p.evaluate(() => document.querySelector('.vl-main').scrollTop);
   await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { tx: { places: 2, layers: 1 }, g9: { places: 1, layers: 1 }, L1: { places: 1, layers: 1 } }, { libraryVars: [{ id: 'L1', name: 'core/blue/500', collection: 'Core', type: 'COLOR', value: { kind: 'color', hex: '#3366FF' }, aliasTargets: [] }], deleted: { count: 3, nodeIds: ['x'] } }));
   await p.waitForTimeout(40);
-  check('9 변수 탭에서 쓰는 변수 결과가 와도 그대로 — 포커스 · window.scrollY', y9 > 0 && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'r4' && (await p.evaluate(() => window.scrollY)) === y9, `${y9} / ${await p.evaluate(() => window.scrollY)} / ${await p.evaluate(() => document.activeElement?.dataset?.id)}`);
+  const y9b = await p.evaluate(() => document.querySelector('.vl-main').scrollTop);
+  check('9 변수 탭에서 쓰는 변수 결과가 와도 그대로 — 포커스 · 표 상자 scrollTop(B.98)', y9 > 0 && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'r4' && y9b === y9 && (await p.evaluate(() => window.scrollY)) === 0, `${y9} / ${y9b} / ${await p.evaluate(() => document.activeElement?.dataset?.id)}`);
   await p.setViewportSize({ width: 560, height: 510 });
   await p.click('#tabbtn-select');
   await p.waitForTimeout(30);
@@ -1559,10 +1563,10 @@ const reenter = (p) => p.evaluate(() => {
     const side = document.getElementById('varSide').getBoundingClientRect();
     const main = document.querySelector('.vl-main').getBoundingClientRect();
     const f = document.getElementById('varCreateFoot').getBoundingClientRect();
-    const ln = Math.round(parseFloat(getComputedStyle(document.querySelector('#varList'), '::before').left)); // VL-D1 고정 경계선 x
-    return { side: Math.round(side.width), mainR: Math.round(main.right), win: innerWidth, fl: Math.round(f.left), sideR: Math.round(side.right), fb: Math.round(f.bottom), wh: innerHeight, ln };
+    const ln = Math.round(side.right) - 1; // B.98 VB-D3 — 경계선 = 사이드바 border-right
+    return { side: Math.round(side.width), mainR: Math.round(main.right), mainB: Math.round(main.bottom), win: innerWidth, fl: Math.round(f.left), fr: Math.round(f.right), ft: Math.round(f.top), sideR: Math.round(side.right), sideB: Math.round(side.bottom), fb: Math.round(f.bottom), wh: innerHeight, ln, border: getComputedStyle(document.getElementById('varSide')).borderRightWidth };
   });
-  check('V-F2 큰 창 변수 탭 — 폭 전체(오른쪽 여백 12) · 사이드바 160 · 경계선 x 159 · 하단 줄 사이드바 오른쪽 · 창 바닥', big.side === 160 && big.mainR === big.win - 12 && big.fl === big.sideR && big.fb === big.wh && big.ln === big.sideR - 1, JSON.stringify(big));
+  check('V-F2 · B.98 큰 창 변수 탭 — 표 폭 전체(오른쪽 여백 12) · 사이드바 160 · 경계선 x 171(창 바닥까지) · 하단 줄 사이드바 오른쪽 ~ 창 오른쪽 끝(VB-D8) · 창 바닥 · 표 상자 아래 끝 = 하단 줄 위 끝 + 1', big.side === 160 && big.mainR === big.win - 12 && big.fl === big.sideR && big.fr === big.win && big.fb === big.wh && big.ln === 171 && big.border === '1px' && big.sideB === big.wh && big.mainB === big.ft + 1, JSON.stringify(big));
   await p.click('#tabbtn-select');
   await p.waitForTimeout(40);
   const col = await p.$eval('#tab-select', (e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), l: Math.round(r.left), r: Math.round(innerWidth - r.right) }; });
@@ -1598,6 +1602,37 @@ const reenter = (p) => p.evaluate(() => {
   await p.close();
 }
 {
+  // B.98 VB-D4 — Toast가 떠 있으면 사이드바 안쪽 아래 여백 h + 40 · 표 상자 안쪽 아래 여백 h(상자 높이 그대로) · 페이지 아래 여백 0
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'PREMIUM_REQUIRED', feature: 'tokens', message: '' }); // 불러오는 중에 Toast
+  await p.waitForTimeout(60);
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: 'm' + i, name: `g${i}/v`, collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: String(i) } }, scopes: [], description: '' }));
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: [...VARS, ...many] }); // 불러오는 중 → 목록(하단 줄이 새로 보임) — 다시 판정
+  await p.click('#varSide [data-key="side:col:g"]');
+  await p.waitForTimeout(80);
+  const rj = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); const t = document.querySelector('#toastHost .ds-toast'); return { side: cs.getPropertyValue('--toast-space-side').trim(), main: cs.getPropertyValue('--toast-space-main').trim(), body: cs.getPropertyValue('--toast-space-body').trim(), th: t ? Math.round(t.getBoundingClientRect().height) : -1, pad: getComputedStyle(document.body).paddingBottom }; });
+  check('B.98 VB-D4 Toast가 떠 있는 동안 불러오는 중 → 목록 — 다시 판정(사이드바 h + 40 · 표 상자 h · 본문 0)', rj.th > 0 && rj.side === `${rj.th + 12 + 40}px` && rj.main === `${rj.th + 12}px` && rj.body === '0px' && rj.pad === '0px', JSON.stringify(rj));
+  await p.evaluate(() => { const s = document.querySelector('.vl-side'); s.scrollTop = s.scrollHeight; const m = document.querySelector('.vl-main'); m.scrollTop = m.scrollHeight; });
+  await p.waitForTimeout(80);
+  const te = await p.evaluate(() => {
+    const t = document.querySelector('#toastHost .ds-toast').getBoundingClientRect();
+    const items = [...document.querySelectorAll('#varSide .vs-item')]; const rows = [...document.querySelectorAll('#varTree .vf-r')];
+    const side = document.querySelector('.vl-side').getBoundingClientRect(); const main = document.querySelector('.vl-main').getBoundingClientRect(); const f = document.getElementById('varCreateFoot').getBoundingClientRect();
+    return { toastTop: Math.round(t.top), lastSide: Math.round(items.at(-1).getBoundingClientRect().bottom), lastRow: Math.round(rows.at(-1).getBoundingClientRect().bottom), sideB: Math.round(side.bottom), mainB: Math.round(main.bottom), footT: Math.round(f.top), vh: innerHeight, page: document.documentElement.scrollHeight - innerHeight, shadow: document.getElementById('varCreateFoot').hasAttribute('data-overlapped') };
+  });
+  check('B.98 VB-D4 끝까지 내리면 사이드바 마지막 항목 · 마지막 표 줄이 Toast 위(줄은 아래 선 1px 겹침) · 경계선은 창 바닥까지 · 상자 높이 그대로 · 페이지 스크롤 0 · 그림자 없음', te.lastSide <= te.toastTop && te.lastRow <= te.toastTop + 1 && te.sideB === te.vh && te.mainB === te.footT + 1 && te.page === 0 && !te.shadow, JSON.stringify(te));
+  await p.click('#toastHost .ds-toast .ds-icbtn');
+  await p.waitForTimeout(80);
+  const cl = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); const m = document.querySelector('.vl-main'); return { side: cs.getPropertyValue('--toast-space-side').trim(), main: cs.getPropertyValue('--toast-space-main').trim(), atEnd: m.scrollTop + m.clientHeight >= m.scrollHeight - 1, shadow: document.getElementById('varCreateFoot').hasAttribute('data-overlapped') }; });
+  check('B.98 Toast를 닫으면 여백 0 · 표 끝이면 그림자 없음', cl.side === '0px' && cl.main === '0px' && cl.atEnd && !cl.shadow, JSON.stringify(cl));
+  // 표 끝에서 Toast가 뜨면 더 내릴 수 있게 되어 그림자가 생긴다(VB-D5 — 판정 뒤 다시 정함)
+  await recv(p, { type: 'PREMIUM_REQUIRED', feature: 'tokens', message: '' });
+  await p.waitForTimeout(80);
+  check('B.98 표 끝에서 Toast가 뜨면 하단 줄 그림자', await p.$eval('#varCreateFoot', (e) => e.hasAttribute('data-overlapped')));
+  await p.close();
+}
+{
   // V-F2 하단 줄 — 표가 길면 깔릴 때만 그림자 · 끝까지 내리면 마지막 줄 아래 선이 줄 위 선 자리(두 겹 없음)
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
@@ -1606,7 +1641,12 @@ const reenter = (p) => p.evaluate(() => {
   await p.click('#varSide [data-key="side:col:g"]');
   await p.waitForTimeout(80);
   check('V-F2 표가 줄 밑에 깔리면 하단 줄 그림자', await p.$eval('#varCreateFoot', (e) => e.hasAttribute('data-overlapped')));
-  await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // B.98 VB-D5 · VB-D7 — 상자를 내려도 열 머리는 상자 위 끝(92)에 붙음 · 중간에서도 그림자(상자 기준)
+  await p.evaluate(() => { document.querySelector('.vl-main').scrollTop = 120; });
+  await p.waitForTimeout(80);
+  const mid = await p.evaluate(() => ({ headT: Math.round(document.querySelector('#varTree .vf-head').getBoundingClientRect().top), shadow: document.getElementById('varCreateFoot').hasAttribute('data-overlapped'), page: window.scrollY, foot: getComputedStyle(document.documentElement).getPropertyValue('--foot-h').trim() }));
+  check('B.98 상자를 내리면 열 머리가 상자 위 끝(92)에 붙음 · 그림자 있음 · 페이지는 그대로 · --foot-h 0', mid.headT === 92 && mid.shadow && mid.page === 0 && mid.foot === '0px', JSON.stringify(mid));
+  await p.evaluate(() => { const m = document.querySelector('.vl-main'); m.scrollTop = m.scrollHeight; });
   await p.waitForTimeout(80);
   const end = await p.evaluate(() => {
     const rows = [...document.querySelectorAll('#varTree .vf-r')];
@@ -4953,14 +4993,16 @@ async function backHome30(p, libs) {
   await p.click('#varSide [data-key="side:col:b"]');
   await p.waitForTimeout(30);
   const sc = await p.evaluate(async () => {
-    const body = document.querySelector('#varTree .vf-body'); const ms = document.querySelector('#varTree .vf-head .vf-ms');
-    const v = document.querySelector('#varTree .vf-r .vf-v');
-    body.scrollLeft = 50; body.dispatchEvent(new Event('scroll'));
+    const main = document.querySelector('.vl-main'); const body = document.querySelector('#varTree .vf-body');
+    const hv = document.querySelector('#varTree .vf-head .vf-v'); const v = document.querySelector('#varTree .vf-r .vf-v');
+    const hv0 = hv.getBoundingClientRect().left; const v0 = v.getBoundingClientRect().left;
+    main.scrollLeft = 50; main.dispatchEvent(new Event('scroll'));
     await new Promise((r) => requestAnimationFrame(r));
-    const n = document.querySelector('#varTree .vf-r .vf-n');
-    return { scroll: document.querySelector('#varTree .vf-tbl').classList.contains('scroll'), v: Math.round(v.getBoundingClientRect().width), left: body.scrollLeft, tf: ms.style.transform, nPos: getComputedStyle(n).position, nX: Math.round(n.getBoundingClientRect().left - body.getBoundingClientRect().left), hs: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    const n = document.querySelector('#varTree .vf-r .vf-n'); const hn = document.querySelector('#varTree .vf-head .vf-n');
+    const mL = main.getBoundingClientRect().left;
+    return { scroll: document.querySelector('#varTree .vf-tbl').classList.contains('scroll'), v: Math.round(v.getBoundingClientRect().width), left: main.scrollLeft, hd: Math.round(hv0 - hv.getBoundingClientRect().left), vd: Math.round(v0 - v.getBoundingClientRect().left), nPos: getComputedStyle(n).position, nX: Math.round(n.getBoundingClientRect().left - mL), hnX: Math.round(hn.getBoundingClientRect().left - mL), tf: getComputedStyle(document.querySelector('#varTree .vf-head .vf-ms')).transform, over: main.scrollWidth > main.clientWidth, bodyOver: body.scrollWidth > body.clientWidth, hs: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
-  check('V-F1 4모드 — 값 88 · 몸통만 가로 스크롤 · 열 머리 translateX 맞춤 · 이름 칸 sticky(왼쪽 붙음) · 페이지 가로 스크롤 0', sc.scroll && sc.v === 88 && sc.left === 50 && sc.tf === 'translateX(-50px)' && sc.nPos === 'sticky' && sc.nX === 0 && sc.hs === 0, JSON.stringify(sc));
+  check('V-F1 · B.98 VB-D7 4모드 — 값 88 · 표 상자(.vl-main)가 가로 스크롤 · 머리 · 몸통이 함께 50 움직임(translateX 없음) · 이름 칸(머리 · 줄) 왼쪽 붙음 · 몸통 넘침 없음 · 페이지 가로 스크롤 0', sc.scroll && sc.v === 88 && sc.left === 50 && sc.hd === 50 && sc.vd === 50 && sc.tf === 'none' && sc.nPos === 'sticky' && sc.nX === 0 && sc.hnX === 0 && sc.over && !sc.bodyOver && sc.hs === 0, JSON.stringify(sc));
   // 칸 편집 창 — Prim(1모드)에서
   await p.click('#varSide [data-key="side:col:p"]');
   await p.waitForTimeout(30);
