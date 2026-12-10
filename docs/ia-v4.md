@@ -4070,11 +4070,12 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **경고 띠:** 알림 띠 자리(`#darkNotice`)에 새 키 `dark.darkSource` "기본 모드가 어두운 색이에요 — [Light 만들기]로 밝은 Light를 계산하고 지금 색은 Dark로 옮겨요"(띠 모양은 지금 그대로 — 띠 안 [ ]는 글이고 단추가 아님, 지금 `dark.unfilled` 글과 같은 꼴). 이 모습에서는 "Dark 연결이 없는 Semantic {n}개" 띠를 보이지 않는다(한 띠에 한 글 — 어두운 기준이 먼저).
 - **주 버튼(LS-D3 — Q5 A 누를 때만):** `btnGenDark`의 글을 새 키 `dark.genLight` "Light 만들기"로 바꾸고 누르면 `GENERATE_LIGHT_MODE`를 보낸다(OPS 새 줄 — 이름 새 키 `op.light` "Light 만들기" · 도착 `goTool('dark')` · `write: true` · 결과 `LIGHT_MODE_RESULT`. 잠금 · 유료 · 전제는 [다크 만들기]와 같음 — 무료 잠금 안내 그대로). [다크 만들기]는 이 모습에서 보이지 않는다(버튼 하나 — 같은 요소의 글 · 동작만 바뀜, 포커스 · Tab 그대로).
 - **결과(LS-D7 — `toolTakes`):**
-  - 성공 → success Toast 새 키 `dark.lightDone` "Semantic {n}개의 Light를 만들었어요"(n = `filled`) + `frames > 0`이면 새 키 `dark.lightFrames` " · 프레임 {f}개는 Dark로 고정했어요" + `framesFailed > 0`이면 새 키 `dark.lightFramesFail` " · 고정하지 못한 레이어 {u}개"(이때 warning). `scaleAdded`면 다크와 같은 `dark.scalePart`를 붙인다. 툴팁 새 키 `dark.lightDoneTip` "지금 색은 Dark 모드로 옮겼어요 · 이 페이지 밖의 레이어는 모드를 고정하지 않았어요".
-  - `error` → warning Toast(그 글 — `dark.errLightOld` · `dark.errNotDarkSource` · `dark.errNoCol`).
+  - 성공 → success Toast 새 키 `dark.lightDone` "Semantic {n}개의 Light를 만들었어요"(n = `filled` — 기본 칸을 바꾼 역할. `filled`가 0이면(대상이 모두 L1 · L2 · L5) 새 키 `dark.lightMovedOnly` "Semantic {m}개의 지금 색을 Dark로 옮겼어요"(m = `moved`)) + `frames > 0`이면 새 키 `dark.lightFrames` " · 레이어 {f}개는 Dark로 고정했어요"(맨 위 레이어 — 프레임 · 컴포넌트 · 섹션 등) + `framesFailed > 0`이면 새 키 `dark.lightFramesFail` " · 고정하지 못한 레이어 {u}개"(이때 warning). `scaleAdded`면 다크와 같은 `dark.scalePart`를 붙인다. 툴팁 새 키 `dark.lightDoneTip` "지금 색은 Dark 모드로 옮겼어요 · 이 페이지 밖의 레이어는 모드를 고정하지 않았어요".
+  - `error` → warning Toast(그 글 — `dark.errNoCol` · `dark.errLightOld` · `dark.errNotDarkSource` · `dark.errSameMode` · `dark.errAddMode`). 작업 표시는 ⚠(실패 — `opReceived`가 `LIGHT_MODE_RESULT.error`를 실패로 침) · 작업 직후 다시 읽기는 없고 목록만 다시 읽는다(`dark.errNotDarkSource`면 보통 모습으로 바뀌게).
+  - 구현 메모: `btnGenDark`는 `ui.html`의 `data-i18n="dark.genBtn"`이 있어 글을 다시 적용할 때 되돌아가므로 글은 그리기(`renderDarkNotice` 곁)에서 늘 정한다 · `darkRunMsg` · `darkSend`의 타입을 `GENERATE_LIGHT_MODE`까지 넓혀 [다시 시도]가 같은 메시지를 보낸다.
   - `ERROR{reqId}` · `PREMIUM_REQUIRED` → [다크 만들기]와 같음(위 "실행").
   - 작업 직후 다시 읽기로 목록 · `darkSource`가 바뀐다 — 기본 모드가 밝아져 보통 모습([다크 만들기])으로 돌아간다. 목록의 줄은 Light 열 = 계산한 Light 스텝 · Dark 열 = 옮긴 원래 색 · 태그 [직접](기록 `user`).
-- **만들기 화면 다크 단계(LS-D2):** 답 `darkSource: true` → ⚠ `wizard.seq.darkSource`(멈춤). 다른 결과 줄은 그대로.
+- **[다크 만들기]의 어두운 기준 거절(LS-D2):** 답 `{darkSource: true, error}` — 지금 `error` 갈래 그대로(다크 화면 warning Toast · 마법사 ⚠ 결과 줄 `stay`). 다크 화면은 `darkSource`면 목록을 다시 읽는다.
 
 **③-b 텍스트 스타일 화면**(`#toolTs` — 선택 없이 기본 단계만, Q2-1 · 이름은 줄마다, D1. **2026-12-03 T-D24 — [읽기]를 누르면 선택 글자 후보 · 만들고 바로 연결: 아래 "TS-S" 블록. 이 ③-b는 [읽기] 전 기본 모습으로 그대로 맞다**)
 
@@ -6537,9 +6538,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 정밀 시안(다크 화면 어두운 기준 모습 · 실행 뒤 보통 모습 · 마법사 ⚠ 줄)
 - [ ] `src/lib/themeApply.ts`: `darkSource` · `generateDarkMode` LS-D2 거절 · `generateLightFromDark`(LS-D3–LS-D6) · `darkList`에 `darkSource` — Light 목표 규칙은 `src/lib/darkRules.ts`(`lightTargetFor` · `LIGHT_SURFACES`)
 - [ ] `src/shared/messages.ts` · `src/code.ts`: `GENERATE_LIGHT_MODE` · `LIGHT_MODE_RESULT` · `DARK_MODE_RESULT.darkSource` · `DARK_LIST.darkSource`
-- [ ] `src/ui.ts`: 띠 · 주 버튼 글/동작 · OPS `op.light` · `toolTakes` 결과 Toast · 마법사 ⚠
-- [ ] `src/lib/i18n.ts`: `dark.darkSource` · `dark.genLight` · `op.light` · `dark.lightDone` · `dark.lightFrames` · `dark.lightFramesFail` · `dark.lightDoneTip` · `dark.errLightOld` · `dark.errNotDarkSource` · `wizard.seq.darkSource`
-- [ ] 단위 테스트: 판정(중앙값 0.35 경계 · background 0개) · L1–L7 예(ia-v3 표의 파일 예) · 서피스 순번 · 쓰기 순서(이름 → ensure → 옮김 → 기본 칸) · 기록 `user` · 대상 밖 그대로 · 프레임 고정(이미 고정 · 그룹 u) · [다크 만들기] 거절
+- [ ] `src/ui.ts`: 띠 · 주 버튼 글/동작 · OPS `op.light` · `opReceived` `LIGHT_MODE_RESULT.error` 실패 · `toolTakes` 결과 Toast · `darkSource` 답이면 목록 다시 읽기
+- [ ] `src/lib/i18n.ts`: `dark.darkSource` · `dark.genLight` · `op.light` · `dark.lightDone` · `dark.lightMovedOnly` · `dark.lightFrames` · `dark.lightFramesFail` · `dark.lightDoneTip` · `dark.errLightOld` · `dark.errNotDarkSource` · `dark.errDarkSource`
+- [ ] 단위 테스트: 판정(중앙값 0.35 경계 · background 0개) · L1–L7 예(ia-v3 표의 파일 예) · 서피스 순번 · 쓰기 순서(이름 → ensure → 옮김 → 기본 칸) · 기록 `user` · 대상 밖 그대로 · 프레임 고정(이미 고정 · 그룹 u) · [다크 만들기] 거절 · 맨 위 레이어(섹션 안 · 인스턴스 안쪽 연결 · `textRangeFills`) · ensure 실패면 이름 그대로
 - [ ] verify-bind-flow: 어두운 기준 모습(띠 · [Light 만들기]) · 결과 Toast
 - [ ] 4검사 · `dist/` · 스크린샷 확인(정밀 시안과 대조)
 - [ ] 실기 확인: 위 파일 복사본에서 [Light 만들기] → 두 프레임(모드 고정 추가 뒤) Light ≠ Dark · ⌘Z 한 번
