@@ -3510,7 +3510,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **왜:** 플러그인 Semantic 중 사용자 팔레트 · 사용자 Global을 가리키는 색(예 `color/icon/subtle` → `base/white`)은 [다크 만들기] · [Light 만들기]가 건드리지 않아 Light = Dark로 남는다(B.103 실기). 그 수를 변수 탭에 알리고, 그 자리에서 별칭만 맞춘다(Q3 C).
 - **언제:** 사이드바에서 **플러그인 Semantic 컬렉션**(`VarCollection.tierWhy.kind === 'owned'` · `tier === 2`)을 골랐고(그룹 거름 `grpFilter`와 검색은 상관없음) `VAR_TABLE.aliasFix`(ia-v3 UA-D7) > 0일 때. 다른 컬렉션을 고르면 숨긴다. 0이면 숨긴다(필드가 없으면 0 — 어두운 기준(`darkSource`) · Dark 모드 없음 · D-T1 구조면 플러그인이 0을 보낸다, UA-D4). `onVarTable`은 같은 표인지 보는 비교(collections · vars)에 `aliasFix`도 넣고, 띠는 이른 return 앞에서 그린다(수만 바뀌어도 띠가 고쳐지게).
 - **자리 · 모양:** 오른쪽 목록 안(`.vl-main`)의 맨 위 — `#varTree` 바로 위, 오른쪽 목록과 같은 폭(사이드바 옆). 다크 화면 알림 띠(`#darkNotice` — §4.11 "알림 띠")와 같은 모양 — 옅은 주황 배경 · **테두리 · 둥근 모서리 · 그림자 없음**(카드가 아님 — §2.8. 변수 탭 목록은 카드 안 목록이 아니고, 이 띠도 카드로 만들지 않는다). 요소 새 `<div id="aliasFixNotice" class="dark-notice alias-fix" hidden>`. 글 크기 · 색 · 배경은 `.dark-notice` 그대로(`--font-size-md` · `--color-state-warning` 글 · `--color-state-warning-subtle` 배경). `.alias-fix`는 바깥 여백 0(`.dark-notice`의 `margin: var(--space-2) 0`을 덮음) · 안쪽 여백 위아래 6 · 좌우 8 · 가로 줄(`display:flex` · 사이 8 · 세로 가운데) **(제안 — 정밀 시안에서 정함)**.
-  - 왼쪽: 아이콘 `<i data-ds-icon="triangle-alert" aria-hidden="true">`(장식) + 글 `<span role="status">` 새 키 `list.aliasFixNotice` "사용자 팔레트를 가리키는 색 {n}개는 Light · Dark 별칭이 맞지 않아요"(n = `aliasFix`). 좁으면 줄바꿈(말줄임 없음). 수가 바뀔 때 글만 읽히도록 `role="status"`는 글에만 단다.
+  - 왼쪽: 아이콘 `<i data-ds-icon="triangle-alert" aria-hidden="true">`(장식) + 글 `<span role="status">` 새 키 `list.aliasFixNotice` "사용자 팔레트를 가리키는 색 {n}개는 Light · Dark 별칭이 맞지 않아요"(n = `aliasFix`). 좁으면 줄바꿈(말줄임 없음). 수가 바뀔 때 글만 읽히도록 `role="status"`는 글에만 단다. 띠가 숨었다가 처음 보일 때는 띠를 보인 뒤 글을 넣는다(라이브 영역이 먼저 있어야 읽힘).
   - 오른쪽: 단추 [별칭 맞추기](`#btnAliasFix` · 새 키 `list.aliasFix` — `ds-btn ds-btn--secondary ds-btn--sm`). 툴팁 새 키 `list.aliasFixTip` "Light · Dark 중 맞지 않는 쪽을 그 색에 맞는 변수로 연결해요. 이름 · 사용자 팔레트의 값은 바꾸지 않아요".
 - **와이어(대략 시안 — 2026-12-10 확인):**
   ```
@@ -3525,10 +3525,10 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   ```
   (사이드바의 선은 그림의 경계 표시 — 지금 사이드바 모양 그대로.) 누른 뒤(어두운 기준 예): `icon/subtle` Light ■ #000000 변수(ΔE ≤ 0.02 · 회색 후보만 · 같은 ΔE면 사용자 팔레트 먼저 — 예 `base/black`, 없으면 플러그인 Global `gray/1000`, 그것도 없으면 새 스텝) · Dark ■ `base/white`, 띠는 사라진다.
 - **잠금:** 무료면 유료 잠금(`setLock(…, 'paid')` — 포커스는 받고 누르면 이유 Toast, [다크 만들기]와 같음). 쓰기 잠금(`writeLockReason()`)이면 `WAIT_LINK_IDS`에 `btnAliasFix`를 더해 `setWait`로 건다 — 툴팁은 `setWait` 그대로 지금 툴팁 뒤에 이유를 붙인 글("Light · Dark 중 … 바꾸지 않아요 · {이유}").
-- **누르면:** `FIX_USER_ALIASES{reqId}`를 보내고 작업 추적을 건다 — `OPS`에 `FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => 변수 탭 Semantic 보기, write: true }`(새 키 `op.aliasFix` "별칭 맞추기").
+- **누르면:** `FIX_USER_ALIASES{reqId}`를 보내고 작업 추적을 건다 — `OPS`에 `FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => 변수 탭 Semantic 보기, write: true, rereadOnError: true }`(새 키 `op.aliasFix` "별칭 맞추기").
   - 성공 · `written` > 0 → success Toast 새 키 `list.aliasFixed` "Semantic {n}개의 별칭을 맞췄어요"(n = `written`) + `added` > 0이면 다크와 같은 `dark.scalePart`(" · Global 스텝 {g}개를 만들었어요", g = `added`).
   - `written` = 0 → info Toast 새 키 `list.aliasFixNone` "맞출 별칭이 없어요"(누르는 사이 파일이 바뀐 경우).
-  - `error` → warning Toast로 그 글(`list.aliasFixOld` · `list.aliasFixNoDark` · `list.aliasFixDarkSource` · `dark.errNoCol` — ia-v3 UA-D6 1). `opReceived`는 `USER_ALIAS_RESULT.error`도 실패로 친다(작업 직후 다시 읽기 없음).
+  - `error` → warning Toast로 그 글(`list.aliasFixOld` · `list.aliasFixNoDark` · `list.aliasFixDarkSource` · `dark.errNoCol` — ia-v3 UA-D6 1). `opReceived`는 `USER_ALIAS_RESULT.error`도 실패로 친다(쓰기 전 거절이라 작업 직후 다시 읽기 없음). 쓰는 중 예외(`ERROR` — 일부를 썼을 수 있음)는 ⚠ 실패로 치되 **작업 직후 다시 읽기를 한다**(이 작업만 — `OpDef` 새 선택 필드 `rereadOnError: true`, 2회차 검토 중대 B).
   - 성공하면 작업 직후 다시 읽기(`readScreen('work')` → `GET_VAR_TABLE`)로 표와 띠의 수가 바뀐다(보통 띠가 사라짐 — 플러그인은 표를 따로 보내지 않음, UA-D6). 띠가 사라질 때 포커스가 [별칭 맞추기]에 있었으면 검색 칸(`#varSearch`)으로 옮긴다.
 - **포커스 순서:** 머리 줄 → 사이드바 → 띠의 [별칭 맞추기] → 표(§4.6 "머리 줄 → 사이드바 → 오른쪽"에서 오른쪽의 맨 앞).
 - **하지 않는 것:** 다크 화면(§4.11a ③)에는 이 띠를 두지 않는다(UA-D8 — 다크 비교 목록은 지금 대상 그대로). 선택 탭 · 도구 목록에도 수를 보이지 않는다.
@@ -6587,8 +6587,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 결정(2026-12-10): Q1 A 대상 = 플러그인 Semantic이 사용자 팔레트 · 사용자 Global을 가리키는 색만 · Q2 A Light/Dark 별칭만 다시 맞춤(이름 · 역할 그대로) · Q3 C 변수 탭 경고 띠 + [별칭 맞추기]
 - [x] 대략 시안 확인(2026-12-10): 띠 "사용자 팔레트를 가리키는 색 N개…" + [별칭 맞추기] → Toast "Semantic N개의 별칭을 맞췄어요" · 줄 예 `icon/subtle` → `base/white`
 - [x] 명세 초안(ia-v3 UA-D1–UA-D8 · §4.6 띠 · 이 체크)
-- [x] 결정(2026-12-10): Q4 A 방향 = 파일 단위 자동([Light 만들기] 때 있던 역할에 표시 `dsl.uaDark` · 지금 어두운 기준이면 띠 없음) · Q5 A 별칭 후보 = 사용자 팔레트 + 플러그인 Global(같은 ΔE면 사용자 팔레트)
-- [ ] 명세 검토(중대 0까지): 1회차 중대 9 · 사소 13 고침
+- [x] 결정(2026-12-10): Q4 A 방향 = 파일 단위 자동 — [Light 만들기] 시점 표시로 판정([Light 만들기] 때 있던 역할에 표시 `dsl.uaDark` · 지금 어두운 기준이면 띠 없음) · Q5 A 별칭 후보 = 사용자 팔레트 + 플러그인 Global(같은 ΔE면 사용자 팔레트)
+- [ ] 명세 검토(중대 0까지): 1회차 중대 9 · 사소 13 → 2회차 중대 2 · 사소 7(맞춘 역할 방향 유지 · 오류 뒤 다시 읽기 · syncHiding 순서 · 표시 달기 · 후보 목록 범위 · 2차 이름 · 표시 기준 글 · Global 없는 파일 · 라이브 영역) 고침
 - [ ] 정밀 시안(띠 · 잠금 · 누른 뒤 표 · Toast)
 - [ ] `src/lib/themeApply.ts`: `collectUserAliasTargets`(UA-D1 · UA-D2) · `countUserAliasFix` · `fixUserAliases`(UA-D3–UA-D6 — 후보는 `matchCandidates`를 넓혀 사용자 컬렉션 ① 먼저 · Global 없으면 ①만 · 새 스텝 때 `ensureOwnedCollection`) · `generateLightFromDark` 5 뒤 `dsl.uaDark` 표시
 - [ ] `src/shared/messages.ts` · `src/code.ts`: `FIX_USER_ALIASES` · `USER_ALIAS_RESULT` · `VAR_TABLE.aliasFix` · 결과 뒤 순서(바뀐 것 있으면 `syncHiding` → `commitUndo` → `postPrereq`, 표는 보내지 않음) · `requirePaid('tokens')`
