@@ -298,6 +298,8 @@ export type UiToCode = (
   // 모드 id는 선택 — 생략하면 themeApply가 Light를 고르고 Dark가 없으면 addMode('Dark')로 만든다.
   // 다크 만들기 — 대상 · 모드는 플러그인이 정한다(플러그인 Global, 기본 모드 → Dark — ia-v3 13.7). migrate: 옛 구조 옮기기 확인을 받았을 때만 참.
   | { type: 'GENERATE_DARK_MODE'; migrate?: boolean }
+  /** B.103 [Light 만들기](ia-v3 13.7 LS-D3). */
+  | { type: 'GENERATE_LIGHT_MODE' }
 ) & { reqId?: number };
 
 /** code → UI 응답. */
@@ -331,7 +333,7 @@ export type CodeToUi = (
   | { type: 'TEXT_STYLE_CANDIDATES'; styles: TextStyleSpec[]; decimalRows?: StyleCluster[]; warnings: string[]; labeled?: number; fallback?: number; reqId?: number; existing?: ExistingStyleSig[] }
   // applied · applySkipped · applyReasons: applyTo가 있을 때만(붙인 글자 수 · 못 붙인 글자 수 · 사유별, IA v4 §4.3 "타이포 등록").
   | { type: 'TEXT_STYLES_EXISTING'; reqId?: number; existing: ExistingStyleSig[] }
-  | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; rows: DarkListRow[] }
+  | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }
   | { type: 'COLLECTIONS'; collections: CollectionInfo[] }
@@ -388,6 +390,22 @@ export type CodeToUi = (
       migrated?: { moved: number; added: number };
       /** D-T1 파일인데 확인 전 — 아무것도 바꾸지 않았다(UI가 확인 팝업). lost = 사라질 사용자 Dark 값 수. */
       needMigrate?: { lost: number };
+      /** 어두운 기준이라 쓰지 않음(B.103 LS-D2 — error에 dark.errDarkSource). */
+      darkSource?: boolean;
+      error?: string;
+    }
+  | {
+      type: 'LIGHT_MODE_RESULT';
+      /** 기본 칸을 바꾼 역할 · Dark 칸을 옮긴 역할 · 대상 역할(B.103 LS-D7). */
+      filled: number;
+      moved: number;
+      targets: number;
+      /** Dark를 고정한 맨 위 레이어 · 고정하지 못한 수(LS-D6). */
+      frames: number;
+      framesFailed: number;
+      scaleAdded?: number;
+      modeCreated?: boolean;
+      renamed?: boolean;
       error?: string;
     }
   | { type: 'DELETED_UNBOUND'; reqId: number; unbound: number; failed: number; failReasons: Record<string, number> }

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickScope as pickScopePure, isKnownRole as isKnownRolePure } from '../dist/pure.mjs';
 import { instanceSkipCount, placeKey, groupByVarKind } from '../dist/pure.mjs';
+import { lightRuleOf, lightTargetFor, isDarkSourceL, isDarkSourceBg, LIGHT_SURFACES } from '../dist/pure.mjs';
 import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t, darkTargetFor, hexToOklch, oklabDelta, nameCreateCandidates, createDraftTokens, withoutLibSameCreates } from '../dist/pure.mjs';
 import {
   collectLiveVarIds,
@@ -62,6 +63,9 @@ import {
   stripRootPrefix,
   pickOwner,
   generateDarkMode,
+  generateLightFromDark,
+  darkSource,
+  LIGHT_MODE_NAME,
   countDarkUnfilled,
   darkPrereq,
   readDarkPick,
@@ -114,6 +118,11 @@ function installFigma() {
           if (def !== undefined) v.valuesByMode[modeId] = typeof def === 'object' && def ? { ...def } : def;
         }
         return modeId;
+      },
+      renameMode(modeId, newName) {
+        const m = this.modes.find((x) => x.modeId === modeId);
+        if (!m) throw new Error('no mode');
+        m.name = newName;
       },
       // 실물 API와 같게 — 마지막 하나는 못 지운다(themeApply의 롤백이 이 실패를 삼킨다). 지운 모드의 값도 지운다.
       removeMode(modeId) {
@@ -14350,4 +14359,181 @@ test('B.102 MX-D6 연결 화면 — 구간 자리도 변수별 줄의 곳에 든
   assert.deepEqual(rows.map((r) => r.count), [1, 1]);
   // 구간이 없는 자리의 열쇠는 그대로
   assert.equal(placeKey({ nodeId: 'n', field: 'fills', index: 0, variableId: 'v' }), 'n|fills|0|v');
+});
+
+
+/* ---------- B.103 어두운 기준 → Light 만들기(ia-v3 13.7 LS-D1 – LS-D8) ---------- */
+
+test('B.103 LS-D1 — 어두운 기준 판정: 중앙값 ≤ 0.35(짝수면 가운데 둘 평균) · 빈 목록 거짓 · 불투명 무채색 배경만', () => {
+  assert.equal(isDarkSourceL([]), false);
+  assert.equal(isDarkSourceL([0.35]), true, '경계 0.35는 어두운 기준');
+  assert.equal(isDarkSourceL([0.351]), false);
+  assert.equal(isDarkSourceL([0.293, 0.387]), true, '실기 파일 — 0.340');
+  assert.equal(isDarkSourceL([0.2, 0.3, 0.9]), true);
+  assert.equal(isDarkSourceL([0.2, 0.5, 0.9]), false);
+  assert.equal(isDarkSourceBg({ use: 'background', alpha: 1, hex: '#2c2c2c' }), true);
+  assert.equal(isDarkSourceBg({ use: 'background', alpha: 0.5, hex: '#2c2c2c' }), false, '반투명 제외');
+  assert.equal(isDarkSourceBg({ use: 'background', alpha: 1, hex: '#2e90fa' }), false, '유채색 제외');
+  assert.equal(isDarkSourceBg({ use: 'text', alpha: 1, hex: '#2c2c2c' }), false, '배경만');
+  assert.equal(LIGHT_SURFACES[0], '#FFFFFF');
+});
+
+test('B.103 LS-D4 — Light 목표 규칙 L1–L7 예시(ia-v3 13.7)', () => {
+  const x = (hex, use, o = {}) => ({ use, inverse: false, brand: false, alpha: 1, hex, ...o });
+  const cases = [
+    [x('#2C2C2C', 'background'), 0, 'L3', '#ffffff'],
+    [x('#444444', 'background'), 1, 'L3', '#f5f5f5'],
+    [x('#898989', 'text'), 0, 'L6', '#595959'],
+    [x('#B3B3B3', 'text'), 0, 'L6', '#282828'],
+    [x('#444444', 'border'), 0, 'L6', '#bdbdbd'],
+    [x('#000000', 'icon'), 0, 'L6', '#fafafa'],
+    [x('#008E3F', 'text'), 0, 'L7', '#00662b'],
+    [x('#7CC4F8', 'text'), 0, 'L7', '#569ed0'],
+    [x('#2e90fa', 'background'), 0, 'L5', null],
+    [x('#000000', 'shadow', { alpha: 0.1 }), 0, 'L1', null],
+    [x('#ffffff', 'text', { inverse: true }), 0, 'L2', null],
+  ];
+  for (const [inp, k, rule, hex] of cases) {
+    assert.equal(lightRuleOf(inp), rule, `${inp.hex} ${inp.use}`);
+    assert.equal(lightTargetFor(inp, k), hex, `${inp.hex} ${inp.use}`);
+  }
+});
+
+/** 어두운 기준 픽스처 — 실기 파일 같은 짙은 배경 둘 · 밝은 글자 · 강조 배경. */
+function lightFixture() {
+  const f = darkFixture();
+  f.global.setPluginData('dsl.owned', 'global');
+  f.semantic.setPluginData('dsl.owned', 'semantic');
+  const g = {
+    d1: f.mkGlobal('color/gray/900', '#2c2c2c'),
+    d2: f.mkGlobal('color/gray/800', '#444444'),
+    t: f.mkGlobal('color/gray/100', '#e0e0e0'),
+    b: f.mkGlobal('color/blue/500', '#2e90fa'),
+  };
+  const r = {
+    bg: f.role('color/background/default', g.d1),
+    bg2: f.role('color/background/subtle', g.d2),
+    tx: f.role('color/text/default', g.t),
+    acc: f.role('color/background/brand-subtle', g.b),
+  };
+  return { ...f, g, r };
+}
+const cols = async (figma) => [await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()];
+
+test('B.103 LS-D2 — 어두운 기준이면 [다크 만들기]는 쓰지 않음(darkSource 거절) · darkSource()/darkList 참', async () => {
+  const f = lightFixture();
+  const { darkList } = await import('../dist/figma-lib.mjs');
+  assert.equal(darkSource(...(await cols(f.figma))), true);
+  assert.equal((await darkList(...(await cols(f.figma)))).darkSource, true);
+  const r = await generateDarkMode();
+  assert.equal(r.darkSource, true);
+  assert.equal(r.error, t('dark.errDarkSource'));
+  assert.equal(f.semantic.modes.length, 1, '모드를 만들지 않음');
+});
+
+test('B.103 LS-D3 · LS-D5 — [Light 만들기]: 이름 Light · Dark ← 원래 G · 기본 ← 계산 Light · 기록 user · L5는 그대로 · 다시 판정은 밝은 기준', async () => {
+  const f = lightFixture();
+  f.figma.currentPage = { id: 'page', children: [] };
+  const r = await generateLightFromDark();
+  assert.equal(r.error, undefined);
+  assert.equal(r.modeCreated, true);
+  assert.equal(r.renamed, true);
+  assert.equal(r.targets, 4);
+  assert.equal(r.moved, 4);
+  assert.equal(r.filled, 3, '강조 배경(L5)은 기본 칸 그대로');
+  const def = f.semantic.modes.find((m) => m.modeId === f.SL);
+  assert.equal(def.name, LIGHT_MODE_NAME);
+  const hexOf = (alias) => rgbToHex(f.byId(alias.id).valuesByMode[f.L]);
+  // Dark 칸 = 원래 G
+  assert.equal(f.darkName(f.r.bg), 'color/gray/900');
+  assert.equal(f.darkName(f.r.tx), 'color/gray/100');
+  assert.equal(f.darkName(f.r.acc), 'color/blue/500');
+  // 기본 칸 = 계산 Light(ΔE ≤ 0.02)
+  assert.ok(oklabDelta(hexOf(f.r.bg.valuesByMode[f.SL]), '#ffffff') <= 0.02);
+  assert.ok(oklabDelta(hexOf(f.r.bg2.valuesByMode[f.SL]), '#f5f5f5') <= 0.02);
+  assert.ok(hexToOklch(hexOf(f.r.tx.valuesByMode[f.SL])).l < 0.4, '밝은 글자 → 짙은 글자');
+  assert.equal(f.r.acc.valuesByMode[f.SL].id, f.g.b.id);
+  assert.equal(f.g.d1.valuesByMode[f.L].r, hexToRgb('#2c2c2c').r, 'Global 값은 그대로');
+  // 기록 user
+  const sd = f.sd();
+  assert.equal(readDarkPick(f.r.bg)[sd].by, 'user');
+  // 다시 판정 — 이제 밝은 기준
+  assert.equal(darkSource(...(await cols(f.figma))), false);
+  const again = await generateLightFromDark();
+  assert.equal(again.error, t('dark.errNotDarkSource'));
+});
+
+test('B.103 LS-D3 — 기본 모드 이름이 Dark면 먼저 Light로 · Light가 따로 있으면 errSameMode · ensure 실패면 이름 되돌림', async () => {
+  let f = lightFixture();
+  f.figma.currentPage = { id: 'page', children: [] };
+  f.semantic.renameMode(f.SL, 'Dark');
+  let r = await generateLightFromDark();
+  assert.equal(r.error, undefined);
+  assert.equal(f.semantic.modes.find((m) => m.modeId === f.SL).name, 'Light');
+  assert.ok(f.semantic.modes.some((m) => m.modeId !== f.SL && m.name === 'Dark'));
+
+  f = lightFixture();
+  f.semantic.renameMode(f.SL, 'Dark');
+  f.semantic.addMode('Light');
+  r = await generateLightFromDark();
+  assert.equal(r.error, t('dark.errSameMode'));
+
+  f = lightFixture();
+  f.semantic.renameMode(f.SL, 'Dark');
+  f.semantic._addModeFails = 'limit';
+  r = await generateLightFromDark();
+  assert.match(r.error, /limit/);
+  assert.equal(f.semantic.modes[0].name, 'Dark', '이름 되돌림');
+  assert.equal(f.semantic.modes.length, 1);
+});
+
+test('B.103 LS-D6 — 지금 페이지 맨 위 레이어에 Dark 고정: 이미 고정 존중 · 그룹은 실패 · 섹션 안 프레임 · 인스턴스 안쪽 연결', async () => {
+  const f = lightFixture();
+  const pins = [];
+  const node = (type, extra = {}) => {
+    const n = { type, children: [], explicitVariableModes: {}, ...extra };
+    n.setExplicitVariableModeForCollection = (col, mode) => { n.explicitVariableModes[col.id] = mode; pins.push(n); };
+    return n;
+  };
+  const kid = (parent, n) => { n.parent = parent; parent.children.push(n); return n; };
+  const page = { id: 'page', type: 'PAGE', children: [] };
+  const bound = (id) => ({ fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, boundVariables: { color: { type: 'VARIABLE_ALIAS', id } } }] });
+  const fr = kid(page, node('FRAME'));
+  kid(fr, node('RECTANGLE', bound(f.r.bg.id)));
+  const pinned = kid(page, node('FRAME', { explicitVariableModes: { [f.semantic.id]: 'x' } }));
+  kid(pinned, node('RECTANGLE', bound(f.r.bg.id)));
+  const grp = kid(page, node('GROUP'));
+  kid(grp, node('RECTANGLE', bound(f.r.tx.id)));
+  const sec = kid(page, node('SECTION'));
+  const inSec = kid(sec, node('COMPONENT'));
+  kid(inSec, node('TEXT', { boundVariables: { textRangeFills: [{ type: 'VARIABLE_ALIAS', id: f.r.tx.id }] } }));
+  const inst = kid(page, node('INSTANCE'));
+  const deep = kid(inst, node('FRAME'));
+  kid(deep, node('RECTANGLE', { boundVariables: { fills: [{ type: 'VARIABLE_ALIAS', id: f.r.bg2.id }] } }));
+  kid(page, node('FRAME')); // 연결 없음
+  f.figma.currentPage = page;
+  const r = await generateLightFromDark();
+  assert.equal(r.error, undefined);
+  assert.equal(r.frames, 3, '프레임 · 섹션 안 컴포넌트 · 인스턴스');
+  assert.equal(r.framesFailed, 1, '그룹');
+  assert.deepEqual(pins, [fr, inSec, inst]);
+  const sd = f.sd();
+  assert.equal(fr.explicitVariableModes[f.semantic.id], sd);
+  assert.equal(pinned.explicitVariableModes[f.semantic.id], 'x', '이미 고정 존중');
+});
+
+test('B.103 code.ts — GENERATE_LIGHT_MODE: LIGHT_MODE_RESULT(changed 없음) · ⌘Z 한 번 · VARIABLES · 거절은 커밋 없음', async () => {
+  const f = lightFixture();
+  const p = await loadPlugin(f.figma);
+  f.figma._undo = 0;
+  let out = await p.send({ type: 'GENERATE_LIGHT_MODE', reqId: 7 });
+  const r = ofType(out, 'LIGHT_MODE_RESULT')[0];
+  assert.equal('changed' in r, false);
+  assert.equal(r.reqId, 7);
+  assert.equal(r.filled, 3);
+  assert.equal(f.figma._undo, 1);
+  assert.equal(ofType(out, 'VARIABLES').length, 1);
+  out = await p.send({ type: 'GENERATE_LIGHT_MODE' });
+  assert.equal(ofType(out, 'LIGHT_MODE_RESULT')[0].error, t('dark.errNotDarkSource'));
+  assert.equal(f.figma._undo, 1, '거절은 커밋 없음');
 });

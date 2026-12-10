@@ -12,7 +12,7 @@ import { t } from './i18n';
 import { rgbToHex, hexToRgb } from './tokens';
 import { ensureOwnedCollection, ownedCollection } from './collectionRoles';
 import { isManualVar as isManual } from './variables'; // 직접 만든 변수(IA v4 §4.9)
-import { lightStepOf, darkRuleOf, darkTargetFor, isInverseRoleName, isBrandRoleName, oklabDelta, useOfRoleName, scaleStepColor, DARK_STEPS, type DarkRule, type LightStep, type ScaleAnchor } from './darkRules';
+import { lightStepOf, darkRuleOf, darkTargetFor, lightRuleOf, lightTargetFor, isDarkSourceBg, isDarkSourceL, isInverseRoleName, isBrandRoleName, oklabDelta, useOfRoleName, scaleStepColor, DARK_STEPS, type DarkRule, type LightRule, type LightStep, type ScaleAnchor } from './darkRules';
 import { hexToOklch } from './color';
 import { scopesOf } from './hiddenScopes'; // 숨긴 Global은 원래 용도(S-3b)
 import { nameColorsByHue } from './colorName';
@@ -50,11 +50,34 @@ export interface DarkModeResult {
   migrated?: DarkMigrated;
   /** D-T1 파일인데 확인 전 — 아무것도 바꾸지 않았다(UI가 팝업을 띄운다). lost = 옮겨지지 않고 사라질 사용자 Dark 값 수. */
   needMigrate?: { lost: number };
-  /** 거절 사유(플러그인 Semantic 없음 · 모드 추가 실패 · 같은 모드). */
+  /** 어두운 기준이라 쓰지 않았다(B.103 LS-D2 — `error`에 `dark.errDarkSource`도 싣는다). */
+  darkSource?: boolean;
+  /** 거절 사유(플러그인 Semantic 없음 · 모드 추가 실패 · 같은 모드 · 어두운 기준). */
   error?: string;
   /** 파일을 바꿨는지(code.ts가 commitUndo 판단에 쓰고 메시지에서는 뺀다). */
   changed?: boolean;
 }
+
+/** Light 만들기 결과(B.103 ia-v3 13.7 LS-D7). */
+export interface LightModeResult {
+  /** 기본 칸을 바꾼 역할(4에서 정한 변수가 G와 다름). */
+  filled: number;
+  /** Dark 칸을 옮긴 역할(= 대상 역할 전부). */
+  moved: number;
+  targets: number;
+  /** Dark 모드를 고정한 맨 위 레이어 수 · 고정하지 못한 수(LS-D6). */
+  frames: number;
+  framesFailed: number;
+  scaleAdded?: number;
+  modeCreated?: boolean;
+  renamed?: boolean;
+  error?: string;
+  /** 파일을 바꿨는지(code.ts — 메시지에서는 뺀다). */
+  changed?: boolean;
+}
+
+/** Light 만들기가 기본 모드에 붙이는 이름(B.103 LS-D3). */
+export const LIGHT_MODE_NAME = 'Light';
 
 /** 역할 하나의 Dark 연결 기록. 칸 값은 별칭이면 `alias:{id}`, 색이면 `#RRGGBBAA`. */
 export interface DarkPickEntry {
@@ -173,8 +196,8 @@ interface Target {
   g: Variable;
   /** G의 계열 · 단계(전체 스케일의 계열). */
   ls: LightStep;
-  rule: DarkRule;
-  /** Dark 목표색(`#rrggbb`). 규칙 1 · 2 · 5면 null — Light와 같은 G. */
+  rule: DarkRule | LightRule;
+  /** 목표색(`#rrggbb`) — 다크는 Dark 목표(규칙 1 · 2 · 5면 null), Light 만들기(B.103)는 Light 목표(L1 · L2 · L5면 null). null이면 G 자신. */
   target: string | null;
 }
 
@@ -186,10 +209,10 @@ function opaqueColor(raw: unknown): raw is RGB | RGBA {
 }
 
 /** 대상 역할 — R 이름 오름차순. 서피스 순번(규칙 3)은 대상 역할 전체의 서로 다른 G 값을 L 내림차순(같으면 hex 오름차순)으로. */
-function collectTargets(semantic: VariableCollection, global: VariableCollection | undefined, vars: readonly Variable[]): Target[] {
+function collectTargets(semantic: VariableCollection, global: VariableCollection | undefined, vars: readonly Variable[], kind: 'dark' | 'light' = 'dark'): Target[] {
   if (!global) return [];
   const byId = new Map(vars.map((v) => [v.id, v]));
-  const pre: { r: Variable; g: Variable; ls: LightStep; rule: DarkRule; hex: string; alpha: number }[] = [];
+  const pre: { r: Variable; g: Variable; ls: LightStep; rule: DarkRule | LightRule; hex: string; alpha: number }[] = [];
   for (const r of vars) {
     if (r.variableCollectionId !== semantic.id || r.resolvedType !== 'COLOR' || isManual(r)) continue;
     const L = r.valuesByMode[semantic.defaultModeId];
@@ -200,24 +223,94 @@ function collectTargets(semantic: VariableCollection, global: VariableCollection
     if (!isColor(gv)) continue;
     const alpha = typeof (gv as RGBA).a === 'number' ? (gv as RGBA).a : 1;
     const hex = rgbToHex(gv);
-    const rule = darkRuleOf({ use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex });
+    const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex };
+    const rule = kind === 'light' ? lightRuleOf(inp) : darkRuleOf(inp);
     pre.push({ r, g, ls: lightStepOf(g.name, hex), rule, hex, alpha });
   }
-  const surf = [...new Set(pre.filter((x) => x.rule === '3').map((x) => x.hex))].sort(
-    (p, q) => hexToOklch(q).l - hexToOklch(p).l || cmpStr(p, q),
+  // 서피스 순번 — 다크 규칙 3: L 내림차순 · Light L3(B.103 LS-D4): L 오름차순(같으면 hex 오름차순).
+  const surfRule = kind === 'light' ? 'L3' : '3';
+  const dir = kind === 'light' ? 1 : -1;
+  const surf = [...new Set(pre.filter((x) => x.rule === surfRule).map((x) => x.hex))].sort(
+    (p, q) => dir * (hexToOklch(p).l - hexToOklch(q).l) || cmpStr(p, q),
   );
   return pre
-    .map((x) => ({
-      r: x.r,
-      g: x.g,
-      ls: x.ls,
-      rule: x.rule,
-      target: darkTargetFor(
-        { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex },
-        x.rule === '3' ? surf.indexOf(x.hex) : 0,
-      ),
-    }))
+    .map((x) => {
+      const inp = { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex };
+      const k = x.rule === surfRule ? surf.indexOf(x.hex) : 0;
+      return { r: x.r, g: x.g, ls: x.ls, rule: x.rule, target: kind === 'light' ? lightTargetFor(inp, k) : darkTargetFor(inp, k) };
+    })
     .sort((a, b) => cmpStr(a.r.name, b.r.name));
+}
+
+/**
+ * 어두운 기준(B.103 ia-v3 13.7 LS-D1) — 대상 역할 중 쓰임 background · 불투명 · 무채인 역할의 G L(같은 G 한 번) 중앙값 ≤ 0.35.
+ * 플러그인 Semantic · Global이 없거나 D-T1 구조면 거짓.
+ */
+function darkSourceOf(semantic: VariableCollection | undefined, global: VariableCollection | undefined, vars: readonly Variable[]): boolean {
+  if (!semantic || !global || globalDarkMode(global)) return false;
+  const ls = new Map<string, number>();
+  for (const tg of collectTargets(semantic, global, vars)) {
+    const gv = tg.g.valuesByMode[global.defaultModeId] as RGBA;
+    const alpha = typeof gv.a === 'number' ? gv.a : 1;
+    const hex = rgbToHex(gv);
+    if (isDarkSourceBg({ use: useOfRoleName(tg.r.name), alpha, hex })) ls.set(tg.g.id, hexToOklch(hex).l);
+  }
+  return isDarkSourceL([...ls.values()]);
+}
+
+/** 어두운 기준인가(읽기만 — B.103 LS-D1). */
+export function darkSource(cols: readonly VariableCollection[], vars: readonly Variable[]): boolean {
+  return darkSourceOf(ownedCollection(cols, 'semantic'), ownedCollection(cols, 'global'), vars);
+}
+
+/**
+ * 전체 스케일(13.7 DK-D7 · 실행 순서 ②) — 쓸 역할(목표 있는 것)의 계열마다 없는 단계를 만들고 `scale:#hex` 표시.
+ * 다크 · Light 만들기(B.103 LS-D3 4)가 함께 쓴다. 만든 수를 돌려준다.
+ */
+function ensureScales(global: VariableCollection, vars: readonly Variable[], targets: readonly Target[], writes: readonly Target[], gByName: Map<string, Variable>, markGlobal: () => void): number {
+  let added = 0;
+  const famFirst = new Map<string, Target>(); // 계열 → R 이름 오름차순 첫째(writes는 이미 이름순)
+  for (const tg of writes) if (tg.target !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
+  for (const fam of [...famFirst.keys()].sort(cmpStr)) {
+    const first = famFirst.get(fam)!;
+    const anchors = scaleAnchors(fam, global, vars, targets, true);
+    for (const s of DARK_STEPS) {
+      const name = `color/${fam}/${s}`;
+      const hex = scaleStepColor(s, anchors);
+      if (gByName.has(name)) continue; // 이미 있는 이름은 그대로(표시 있는 단계의 갱신은 ① 앞에서 했다)
+      markGlobal();
+      const nv = createGlobalColor(global, name, { ...hexToRgb(hex), a: 1 }, scopesOf(first.g));
+      setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
+      gByName.set(name, nv);
+      added++;
+    }
+  }
+  return added;
+}
+
+/**
+ * 목표색 → Global(13.7 DK-D17 · 실행 순서 ③ 앞부분) — `after`에 없는 쓸 역할의 목표를 남은 후보(reserved 제외)로 맞추고, 없으면 만든다(`target` 표시).
+ * 다크 · Light 만들기가 함께 쓴다. 만든 수를 돌려준다(`after`를 채움).
+ */
+async function resolveTargets(global: VariableCollection, writes: readonly Target[], after: Map<string, Variable>, gByName: Map<string, Variable>, markGlobal: () => void): Promise<number> {
+  const reserved = new Set([...after.values()].map((v) => v.id));
+  const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target!);
+  const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
+  for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
+  const taken = new Set(gByName.keys());
+  let added = 0;
+  for (const tg of writes) {
+    if (tg.target === null || after.has(tg.target)) continue;
+    markGlobal();
+    const name = nameColorsByHue([tg.target], 1, taken)[0];
+    taken.add(name);
+    const nv = createGlobalColor(global, name, { ...hexToRgb(tg.target), a: 1 }, scopesOf(tg.g));
+    setData(nv, DARK_SCALE_KEY, 'target');
+    gByName.set(name, nv);
+    after.set(tg.target, nv);
+    added++;
+  }
+  return added;
 }
 
 /** 목표 맞추기 후보 — 플러그인 Global의 직접 값 · 불투명 색 변수(`isManual` · `dark/` 이름 제외). */
@@ -344,12 +437,12 @@ export interface DarkListRowOut {
  * Dark 모드 = 이름이 `Dark`인 기본이 아닌 모드(실행 `generateDarkMode`와 같은 판정). 상태는 그 모드 열쇠의 기록 하나만 본다:
  * calc(기록 calc · l = 지금 Light) · user(기록 user, 또는 기록 없이 Dark ≠ Light) · none(그 밖 — 모드 없음 · Dark = Light · calc인데 Light가 바뀜 = stale).
  */
-export function darkList(cols: readonly VariableCollection[], vars: readonly Variable[]): { hasSemantic: boolean; hasDarkMode: boolean; old: boolean; rows: DarkListRowOut[] } {
+export function darkList(cols: readonly VariableCollection[], vars: readonly Variable[]): { hasSemantic: boolean; hasDarkMode: boolean; old: boolean; darkSource: boolean; rows: DarkListRowOut[] } {
   const semantic = ownedCollection(cols, 'semantic');
   const global = ownedCollection(cols, 'global');
   const old = !!globalDarkMode(global);
   const hasSemantic = !!semantic && vars.some((v) => v.variableCollectionId === semantic.id);
-  if (!semantic) return { hasSemantic, hasDarkMode: false, old, rows: [] };
+  if (!semantic) return { hasSemantic, hasDarkMode: false, old, darkSource: false, rows: [] };
   const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
   const byId = new Map(vars.map((v) => [v.id, v]));
   const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
@@ -383,7 +476,7 @@ export function darkList(cols: readonly VariableCollection[], vars: readonly Var
     rows.push({ name: tg.r.name, light, dark, state, ...(stale ? { stale: true } : {}) });
   }
   rows.sort((a, b) => cmpStr(a.name, b.name));
-  return { hasSemantic, hasDarkMode: !!dm, old, rows };
+  return { hasSemantic, hasDarkMode: !!dm, old, darkSource: darkSourceOf(semantic, global, vars), rows };
 }
 
 /** 표식 — 쓰기 중에 예외가 나면 그때까지 바꾼 것이 있는지(code.ts가 commitUndo로 묶는다). */
@@ -477,6 +570,8 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
     }
     return { filled: 0, kept: 0, targets: 0, needMigrate: { lost } };
   }
+  // B.103 LS-D2 — 어두운 기준이면 쓰지 않는다(D-T1 구조면 판정하지 않음 — 옮기기 승인은 그대로 지나감, 받아들임).
+  if (!gd && darkSourceOf(semantic, global, vars)) return { filled: 0, kept: 0, targets: 0, darkSource: true, error: t('dark.errDarkSource') };
 
   // 모드 ensure — 실패하면 아무것도 바뀌지 않는다.
   let to: string;
@@ -620,23 +715,9 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
     // ② 쓸 역할(규칙 1 · 2 · 5 제외)의 계열마다 전체 스케일 — 없는 단계만 만들고 `scale:#hex` 표시(DK-D20).
     let scaleAdded = 0;
     if (global) {
-      const famFirst = new Map<string, Target>(); // 계열 → R 이름 오름차순 첫째(writes는 이미 이름순)
-      for (const tg of writes) if (tg.target !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
-      for (const fam of [...famFirst.keys()].sort(cmpStr)) {
-        const first = famFirst.get(fam)!;
-        const anchors = scaleAnchors(fam, global, vars, targets, true);
-        for (const s of DARK_STEPS) {
-          const name = `color/${fam}/${s}`;
-          const hex = scaleStepColor(s, anchors);
-          if (gByName.has(name)) continue; // 이미 있는 이름은 그대로(표시 있는 단계의 갱신은 ① 앞에서 했다)
-          markGlobal();
-          const nv = createGlobalColor(global, name, { ...hexToRgb(hex), a: 1 }, scopesOf(first.g));
-          setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
-          gByName.set(name, nv);
-          scaleAdded++;
-          changed = true;
-        }
-      }
+      const n = ensureScales(global, vars, targets, writes, gByName, markGlobal);
+      scaleAdded += n;
+      if (n) changed = true;
     }
 
     // ③ 목표색 → Global(②로 생긴 변수까지 다시 맞추고, 없으면 만든다) → 쓸 역할에 별칭 · 기록
@@ -650,23 +731,9 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
         const v = before.get(tg.target);
         if (v) after.set(tg.target, v);
       }
-      const reserved = new Set([...after.values()].map((v) => v.id));
-      const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target!);
-      const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
-      for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
-      const taken = new Set(gByName.keys());
-      for (const tg of writes) {
-        if (tg.target === null || after.has(tg.target)) continue;
-        markGlobal();
-        const name = nameColorsByHue([tg.target], 1, taken)[0];
-        taken.add(name);
-        const nv = createGlobalColor(global, name, { ...hexToRgb(tg.target), a: 1 }, scopesOf(tg.g));
-        setData(nv, DARK_SCALE_KEY, 'target');
-        gByName.set(name, nv);
-        after.set(tg.target, nv);
-        scaleAdded++;
-        changed = true;
-      }
+      const made = await resolveTargets(global, writes, after, gByName, markGlobal);
+      scaleAdded += made;
+      if (made) changed = true;
       for (const tg of writes) {
         const r = tg.r;
         const target = tg.target === null ? tg.g : after.get(tg.target);
@@ -703,6 +770,166 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
     if (modeCreated) out.modeCreated = true;
     if (scaleAdded) out.scaleAdded = scaleAdded;
     if (migrated) out.migrated = migrated;
+    return out;
+  } catch (e) {
+    if (changed && e && typeof e === 'object') (e as Record<string, unknown>)[CHANGED_FLAG] = true;
+    throw e;
+  }
+}
+
+/* ---------- B.103 어두운 기준 → Light 만들기(ia-v3 13.7 LS-D3 – LS-D7) ---------- */
+
+/** 모드를 고정할 수 있는 맨 위 레이어 종류(LS-D6). */
+const PIN_TYPES = new Set(['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE', 'SECTION']);
+
+/** 노드가 ids 중 하나에 연결됐는가 — 칠 · 선 · 효과의 색 · 칠이 섞인 글자 구간(LS-D6). */
+function boundToAny(n: SceneNode, ids: ReadonlySet<string>): boolean {
+  const hit = (a: unknown): boolean => !!a && typeof a === 'object' && ids.has((a as { id?: string }).id ?? '');
+  const bv = (n as { boundVariables?: Record<string, unknown> }).boundVariables;
+  if (bv) {
+    for (const k of ['fills', 'strokes', 'effects', 'textRangeFills']) {
+      const v = bv[k];
+      if (Array.isArray(v) ? v.some(hit) : hit(v)) return true;
+    }
+  }
+  for (const k of ['fills', 'strokes', 'effects']) {
+    const arr = (n as unknown as Record<string, unknown>)[k];
+    if (!Array.isArray(arr)) continue; // figma.mixed 등
+    for (const p of arr) if (hit((p as { boundVariables?: { color?: unknown } }).boundVariables?.color)) return true;
+  }
+  return false;
+}
+
+/** 맨 위 레이어(LS-D6) — 페이지 바로 아래 노드, 섹션이면 섹션이 아닌 첫 조상까지 내려감(섹션뿐이면 가장 깊은 섹션). */
+function topLayerOf(n: BaseNode, page: BaseNode): SceneNode | null {
+  const chain: BaseNode[] = [];
+  for (let p: BaseNode | null = n; p && p !== page; p = p.parent) chain.push(p);
+  chain.reverse();
+  if (!chain.length) return null;
+  const firstNonSection = chain.find((x) => x.type !== 'SECTION');
+  if (firstNonSection) return firstNonSection as SceneNode;
+  return chain[chain.length - 1] as SceneNode;
+}
+
+/** 지금 페이지에서 ids에 연결된 레이어의 맨 위 레이어마다 Semantic을 Dark로 고정(LS-D6). 인스턴스 안쪽까지 찾는다. */
+function pinDarkOnPage(semantic: VariableCollection, darkModeId: string, ids: ReadonlySet<string>): { frames: number; failed: number } {
+  const page = (figma as { currentPage?: PageNode }).currentPage;
+  if (!page || !Array.isArray((page as { children?: unknown }).children)) return { frames: 0, failed: 0 };
+  const tops = new Set<SceneNode>();
+  const walk = (n: SceneNode): void => {
+    if (boundToAny(n, ids)) {
+      const top = topLayerOf(n, page);
+      if (top) tops.add(top);
+    }
+    const kids = (n as { children?: readonly SceneNode[] }).children;
+    if (kids) for (const c of kids) walk(c);
+  };
+  for (const c of page.children) walk(c);
+  let frames = 0;
+  let failed = 0;
+  for (const top of tops) {
+    const em = (top as { explicitVariableModes?: Record<string, string> }).explicitVariableModes ?? {};
+    if (em[semantic.id]) continue; // 사용자 고정 존중
+    if (!PIN_TYPES.has(top.type)) { failed++; continue; }
+    try {
+      (top as FrameNode).setExplicitVariableModeForCollection(semantic, darkModeId);
+      frames++;
+    } catch {
+      failed++;
+    }
+  }
+  return { frames, failed };
+}
+
+/**
+ * [Light 만들기](B.103 ia-v3 13.7 LS-D3) — 어두운 기준이면 대상 역할의 지금 기본 칸을 Dark로 옮기고, 기본 칸에 계산한 Light(LS-D4)를 넣는다.
+ * 기본 모드 이름은 Light로. 지금 페이지의 맨 위 레이어에 Dark를 고정(LS-D6). 한 번의 실행(code.ts가 commitUndo).
+ */
+export async function generateLightFromDark(): Promise<LightModeResult> {
+  const zero: LightModeResult = { filled: 0, moved: 0, targets: 0, frames: 0, framesFailed: 0 };
+  const cols = await figma.variables.getLocalVariableCollectionsAsync();
+  const semantic = ownedCollection(cols, 'semantic');
+  if (!semantic) return { ...zero, error: t('dark.errNoCol') };
+  const global = ownedCollection(cols, 'global');
+  if (globalDarkMode(global)) return { ...zero, error: t('dark.errLightOld') };
+  let vars = await figma.variables.getLocalVariablesAsync();
+  if (!global || !darkSourceOf(semantic, global, vars)) return { ...zero, error: t('dark.errNotDarkSource') };
+  const from = semantic.defaultModeId;
+  const defName = (): string => semantic.modes.find((m) => m.modeId === from)?.name ?? '';
+  const oldName = defName();
+  let renamed = false;
+  // 0 — 기본 모드가 Dark(다른 Dark 없음)면 먼저 Light로(그래야 ensure가 새 Dark를 만든다).
+  if (findModeByName([{ modeId: from, name: oldName }], DARK_MODE_NAME) && !findModeByName(semantic.modes, DARK_MODE_NAME, from)) {
+    if (findModeByName(semantic.modes, LIGHT_MODE_NAME, from)) return { ...zero, error: t('dark.errSameMode') };
+    semantic.renameMode(from, LIGHT_MODE_NAME);
+    renamed = true;
+  }
+  // 1 — Dark 모드 ensure(실패하면 0을 되돌리고 바뀐 것 없음).
+  let to: string;
+  let modeCreated = false;
+  try {
+    ensureOwnedCollection(cols, 'semantic');
+    const ensured = ensureDarkMode(semantic);
+    to = ensured.modeId;
+    modeCreated = ensured.created;
+  } catch (e) {
+    if (renamed) {
+      try {
+        semantic.renameMode(from, oldName);
+      } catch {
+        // 되돌리지 못하면 그대로
+      }
+    }
+    const why = e instanceof Error ? e.message : String(e);
+    return { ...zero, error: t('dark.errAddMode', { why: why || t('dark.errAddModePlan') }) };
+  }
+  let changed = renamed || modeCreated;
+  try {
+    // 2 — 기본 모드 이름(0에서 바꾸지 않았으면).
+    if (!renamed && !findModeByName([{ modeId: from, name: defName() }], LIGHT_MODE_NAME) && !findModeByName(semantic.modes, LIGHT_MODE_NAME, from)) {
+      semantic.renameMode(from, LIGHT_MODE_NAME);
+      renamed = true;
+      changed = true;
+    }
+    // 3 · 4 — 목표 계산 · 목표색 → Global(다크와 같은 규칙 — 스케일 · 맞추기 · 만들기. DK-D20 갱신은 하지 않음).
+    vars = await figma.variables.getLocalVariablesAsync();
+    const targets = collectTargets(semantic, global, vars, 'light');
+    const modeIds = new Set(semantic.modes.map((m) => m.modeId));
+    let globalMarked = false;
+    const markGlobal = (): void => {
+      if (!globalMarked) ensureOwnedCollection(cols, 'global');
+      globalMarked = true;
+    };
+    const gByName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
+    let scaleAdded = ensureScales(global, vars, targets, targets, gByName, markGlobal);
+    const after = new Map<string, Variable>();
+    scaleAdded += await resolveTargets(global, targets, after, gByName, markGlobal);
+    if (scaleAdded) changed = true;
+    // 5 — 옮기고 쓰기: Dark ← 지금 기본 칸(G) · 기본 ← Light 목표 · 기록 user.
+    const alias = (v: Variable) => figma.variables.createVariableAlias(v);
+    let filled = 0;
+    let moved = 0;
+    for (const tg of targets) {
+      const r = tg.r;
+      r.setValueForMode(to, alias(tg.g));
+      const lightVar = tg.target === null ? tg.g : after.get(tg.target) ?? tg.g;
+      if (lightVar.id !== tg.g.id) {
+        r.setValueForMode(from, alias(lightVar));
+        filled++;
+      }
+      const rec = pruneRecord(readDarkPick(r), modeIds);
+      rec[to] = { l: cellKey(r.valuesByMode[from]) ?? '', d: `alias:${tg.g.id}`, by: 'user' };
+      writeDarkPick(r, rec);
+      moved++;
+      changed = true;
+    }
+    // 6 — 맨 위 레이어 Dark 고정(LS-D6).
+    const pin = pinDarkOnPage(semantic, to, new Set(targets.map((tg) => tg.r.id)));
+    if (pin.frames) changed = true;
+    const out: LightModeResult = { filled, moved, targets: targets.length, frames: pin.frames, framesFailed: pin.failed, changed };
+    if (scaleAdded) out.scaleAdded = scaleAdded;
+    if (modeCreated) out.modeCreated = true;
+    if (renamed) out.renamed = true;
     return out;
   } catch (e) {
     if (changed && e && typeof e === 'object') (e as Record<string, unknown>)[CHANGED_FLAG] = true;

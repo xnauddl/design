@@ -38,9 +38,9 @@ export { assignNames, bgKindOf, byFamilyOrder, colorRoleBases, colorRoleRef, col
 export type { BindResult } from './bind';
 export { renameSelection, writeRole, writeRoleFromName, stripRootPrefix, nameHintRole, clearRole, mainNameRole } from './rename';
 export type { RenameOutcome } from './rename';
-export { generateDarkMode, ensureDarkMode, findModeByName, globalDarkMode, countDarkUnfilled, darkPrereq, darkList, readDarkFill, readDarkPick, hex8, darkChangedBeforeError, DARK_MODE_NAME, DARK_FILL_KEY, DARK_PICK_KEY } from './themeApply';
+export { generateDarkMode, generateLightFromDark, darkSource, LIGHT_MODE_NAME, ensureDarkMode, findModeByName, globalDarkMode, countDarkUnfilled, darkPrereq, darkList, readDarkFill, readDarkPick, hex8, darkChangedBeforeError, DARK_MODE_NAME, DARK_FILL_KEY, DARK_PICK_KEY } from './themeApply';
 export type { DarkMigrated, DarkFillEntry, DarkFillRecord, DarkPickEntry, DarkPickRecord } from './themeApply';
-export type { DarkModeResult } from './themeApply';
+export type { DarkModeResult, LightModeResult } from './themeApply';
 export { applyVariableToNodes, pickWeightStyle, SKIP_REASONS } from './applyVar';
 export type { ApplyVarResult, SkipReason } from './applyVar';
 export { syncGlobalHiding, scopesOf, setScopes, isAutoHidden, keepScopes, ORIG_SCOPES_KEY, SCOPE_KEPT_KEY } from './hiddenScopes';

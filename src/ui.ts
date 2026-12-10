@@ -77,13 +77,16 @@ let darkListLoaded = false;
 let darkHasSemantic = false;
 let darkHasMode = false;
 let darkOld = false;
+/** 어두운 기준(B.103 LS-D1) — 보이는 조건은 darkSourceShown(). */
+let darkSource = false;
 let darkRows: DarkListRow[] = [];
 let darkReadReq = 0;
 const darkReadOwned = new Set<number>();
 let darkReadFailed = false;
 /** 다크 실행 번호들 — 결과 뒤 따라오는 VARIABLES도 이 번호로 삼킨다. */
 const darkRunOwned = new Set<number>();
-let darkRunMsg: Extract<UiToCode, { type: 'GENERATE_DARK_MODE' }> | null = null;
+type DarkRunMsg = Extract<UiToCode, { type: 'GENERATE_DARK_MODE' | 'GENERATE_LIGHT_MODE' }>;
+let darkRunMsg: DarkRunMsg | null = null;
 /* 텍스트 스타일(③-b) — 줄은 기본 단계 순번 열쇠로 든다(T-P25). */
 let tsExisting: ExistingStyleSig[] = [];
 let tsReadReq = 0;
@@ -935,13 +938,21 @@ function renderDarkNotice(): void {
   const el = $('darkNotice');
   const prereqShown = $('darkPrereq').style.display !== 'none';
   const unfilled = darkHasMode ? darkRows.filter((r) => r.state === 'none').length : 0;
+  const ds = darkSourceShown();
   let text = '';
   if (!prereqShown) {
     if (darkOld) text = t('dark.needMigrate');
+    else if (ds) text = t('dark.darkSource'); // 한 띠에 한 글 — 어두운 기준이 먼저(B.103)
     else if (unfilled > 0) text = t('dark.unfilled', { n: unfilled });
   }
   el.textContent = text;
   el.hidden = !text;
+  // 주 버튼 글 — data-i18n 재적용에 되돌아가지 않게 그릴 때마다 정한다(ia-v4 §4.11a ③-a 어두운 기준 모습).
+  $('btnGenDark').textContent = t(ds ? 'dark.genLight' : 'dark.genBtn');
+}
+/** 어두운 기준 모습(B.103 LS-D1) — 목록을 받았고 · Semantic이 있고 · 옛 구조가 아니고 · 줄이 있을 때만. */
+function darkSourceShown(): boolean {
+  return darkSource && darkListLoaded && darkHasSemantic && !darkOld && darkRows.length > 0;
 }
 
 /** 라이트 · 다크 비교 목록(T-D19) — 받았고 · Semantic이 있고 · 옛 구조가 아닐 때. 줄은 보기만(정지점 아님). */
@@ -993,7 +1004,7 @@ function renderDarkList(): void {
 }
 
 /** [다크 만들기] · 옮기기 확인 · [다시 시도] — 실행 번호를 적어 응답을 toolTakes가 받는다. */
-function darkSend(m: Extract<UiToCode, { type: 'GENERATE_DARK_MODE' }>): void {
+function darkSend(m: DarkRunMsg): void {
   const reqId = ++bindReqSeq;
   darkRunOwned.add(reqId);
   darkRunMsg = m;
@@ -1001,7 +1012,7 @@ function darkSend(m: Extract<UiToCode, { type: 'GENERATE_DARK_MODE' }>): void {
 }
 $('btnGenDark').addEventListener('click', (e) => {
   if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true') return; // 사유는 잠금 처리기가(§2.3)
-  darkSend({ type: 'GENERATE_DARK_MODE' });
+  darkSend(darkSourceShown() ? { type: 'GENERATE_LIGHT_MODE' } : { type: 'GENERATE_DARK_MODE' }); // B.103 어두운 기준이면 [Light 만들기]
 });
 $('darkPrereqGotoCreate').addEventListener('click', () => {
   // 선택 탭 첫 화면으로 — 만들기 화면은 선택이 있어야 들어간다(§4.11a S-6c1 ③-a).
@@ -3755,6 +3766,7 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   CREATE_TOKENS: { results: ['CREATE_RESULT'], label: 'op.palette', go: () => goPalette(), write: true },
   // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
   GENERATE_DARK_MODE: { results: ['DARK_MODE_RESULT'], label: 'op.dark', go: () => goTool('dark'), write: true },
+  GENERATE_LIGHT_MODE: { results: ['LIGHT_MODE_RESULT'], label: 'op.light', go: () => goTool('dark'), write: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
   APPLY: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: false },
   APPLY_SELECTED: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: true },
@@ -3894,7 +3906,7 @@ function opReceived(m: CodeToUi): void {
     setTimeout(flushDeferredUserRead, 0); // 미룬 사용자 읽기 — 이 메시지를 화면이 받은 뒤
     let failed = false;
     let cancelled = false;
-    if (m.type === 'DARK_MODE_RESULT' && m.error) failed = true;
+    if ((m.type === 'DARK_MODE_RESULT' || m.type === 'LIGHT_MODE_RESULT') && m.error) failed = true;
     if (m.type === 'APPLY_RESULT' && m.cancelled) cancelled = true;
     // 옮기기 확인 전 응답 — 작업은 끝내되 결과로 치지 않는다(✓ · ⚠ 없음 · 다시 읽기 없음 — 바뀐 것이 없다, ia-v4 §4.11 ②).
     if (m.type === 'DARK_MODE_RESULT' && m.needMigrate) { if (isMini) renderMiniMark(); return; }
@@ -4672,6 +4684,7 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
       darkHasSemantic = msg.hasSemantic;
       darkHasMode = msg.hasDarkMode;
       darkOld = msg.old;
+      darkSource = msg.darkSource === true;
       darkRows = msg.rows;
     } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') {
       if (!darkListLoaded) darkReadFailed = true;
@@ -4684,13 +4697,31 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
     if (msg.type === 'VARIABLES') return true; // 실행 뒤 따라오는 목록 — 다크 화면은 DARK_LIST로 본다
     if (msg.type === 'DARK_MODE_RESULT') {
       darkRunOwned.delete(rid);
-      if (msg.error) notify(msg.error, 'warning');
+      if (msg.error) {
+        notify(msg.error, 'warning');
+        if (msg.darkSource && activeTab === 'tools' && toolScreen === 'dark') toolRead(); // 어두운 기준 거절(B.103 LS-D2) — [Light 만들기] 모습으로
+      }
       else if (msg.needMigrate) {
         if (isMini) darkMigrateLater = msg.needMigrate; // 작은 창에서는 펼칠 때 띄운다
         else openDarkMigrate(msg.needMigrate);
       } else {
         const res = darkResultText(msg);
         notify(res.text, res.cls === 'warn' ? 'warning' : 'success', res.tip ? { tip: res.tip } : undefined);
+      }
+      return true;
+    }
+    if (msg.type === 'LIGHT_MODE_RESULT') {
+      darkRunOwned.delete(rid);
+      if (msg.error) {
+        notify(msg.error, 'warning');
+        if (activeTab === 'tools' && toolScreen === 'dark') toolRead(); // 작업 직후 다시 읽기가 없으니 목록만(errNotDarkSource면 보통 모습으로)
+      } else {
+        const text =
+          (msg.filled > 0 ? t('dark.lightDone', { n: msg.filled }) : t('dark.lightMovedOnly', { m: msg.moved })) +
+          (msg.scaleAdded ? t('dark.scalePart', { g: msg.scaleAdded }) : '') +
+          (msg.frames > 0 ? t('dark.lightFrames', { f: msg.frames }) : '') +
+          (msg.framesFailed > 0 ? t('dark.lightFramesFail', { u: msg.framesFailed }) : '');
+        notify(text, msg.framesFailed > 0 ? 'warning' : 'success', { tip: t('dark.lightDoneTip') });
       }
       return true;
     }

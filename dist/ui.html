@@ -2448,6 +2448,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
     "op.extract": "\uCD94\uCD9C",
     "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
+    "op.light": "Light \uB9CC\uB4E4\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
     "op.rename": "\uC774\uB984 \uC815\uB9AC",
@@ -2611,6 +2612,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     "dark.errAddMode": "\uB2E4\uD06C \uBAA8\uB4DC\uB97C \uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 {why}",
     "dark.errAddModePlan": "\uD50C\uB79C\uC5D0\uC11C \uBAA8\uB4DC\uB97C \uB354 \uB9CC\uB4E4 \uC218 \uC5C6\uC744 \uC218 \uC788\uC5B4\uC694.",
     "dark.errSameMode": "Semantic \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC774 Dark\uC608\uC694 \u2014 \uD53C\uADF8\uB9C8\uC5D0\uC11C \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC744 Light \uB4F1\uC73C\uB85C \uBC14\uAFD4 \uC8FC\uC138\uC694",
+    // B.103 어두운 기준 → Light 만들기(ia-v4 §4.11a ③-a 어두운 기준 모습)
+    "dark.darkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uC5D0\uC694 \u2014 [Light \uB9CC\uB4E4\uAE30]\uB85C \uBC1D\uC740 Light\uB97C \uACC4\uC0B0\uD558\uACE0 \uC9C0\uAE08 \uC0C9\uC740 Dark\uB85C \uC62E\uACA8\uC694",
+    "dark.genLight": "Light \uB9CC\uB4E4\uAE30",
+    "dark.lightDone": "Semantic {n}\uAC1C\uC758 Light\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
+    "dark.lightMovedOnly": "Semantic {m}\uAC1C\uC758 \uC9C0\uAE08 \uC0C9\uC744 Dark\uB85C \uC62E\uACBC\uC5B4\uC694",
+    "dark.lightFrames": " \xB7 \uB808\uC774\uC5B4 {f}\uAC1C\uB294 Dark\uB85C \uACE0\uC815\uD588\uC5B4\uC694",
+    "dark.lightFramesFail": " \xB7 \uACE0\uC815\uD558\uC9C0 \uBABB\uD55C \uB808\uC774\uC5B4 {u}\uAC1C",
+    "dark.lightDoneTip": "\uC9C0\uAE08 \uC0C9\uC740 Dark \uBAA8\uB4DC\uB85C \uC62E\uACBC\uC5B4\uC694 \xB7 \uC774 \uD398\uC774\uC9C0 \uBC16\uC758 \uB808\uC774\uC5B4\uB294 \uBAA8\uB4DC\uB97C \uACE0\uC815\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "dark.errLightOld": "\uBA3C\uC800 [\uB2E4\uD06C \uB9CC\uB4E4\uAE30]\uB85C \uC61B \uAD6C\uC870\uB97C \uC62E\uACA8 \uC8FC\uC138\uC694",
+    "dark.errNotDarkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774 \uC544\uB2C8\uC5D0\uC694 \u2014 [\uB2E4\uD06C \uB9CC\uB4E4\uAE30]\uB97C \uC368 \uC8FC\uC138\uC694",
+    "dark.errDarkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uB77C \uB2E4\uD06C\uB97C \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC5B4\uC694 \u2014 [Light \uB9CC\uB4E4\uAE30]\uB97C \uBA3C\uC800 \uB20C\uB7EC \uC8FC\uC138\uC694(\uB3C4\uAD6C \uD0ED \u203A \uB2E4\uD06C \uBAA8\uB4DC)",
     // 만들기 › 타이포(텍스트 스타일)
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
     "unused.title": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30",
@@ -5365,6 +5377,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var darkHasSemantic = false;
   var darkHasMode = false;
   var darkOld = false;
+  var darkSource = false;
   var darkRows = [];
   var darkReadReq = 0;
   var darkReadOwned = /* @__PURE__ */ new Set();
@@ -6110,13 +6123,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     const el2 = $("darkNotice");
     const prereqShown = $("darkPrereq").style.display !== "none";
     const unfilled = darkHasMode ? darkRows.filter((r) => r.state === "none").length : 0;
+    const ds = darkSourceShown();
     let text = "";
     if (!prereqShown) {
       if (darkOld) text = t("dark.needMigrate");
+      else if (ds) text = t("dark.darkSource");
       else if (unfilled > 0) text = t("dark.unfilled", { n: unfilled });
     }
     el2.textContent = text;
     el2.hidden = !text;
+    $("btnGenDark").textContent = t(ds ? "dark.genLight" : "dark.genBtn");
+  }
+  function darkSourceShown() {
+    return darkSource && darkListLoaded && darkHasSemantic && !darkOld && darkRows.length > 0;
   }
   function renderDarkList() {
     const show = darkListLoaded && darkHasSemantic && !darkOld;
@@ -6172,7 +6191,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   $("btnGenDark").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") return;
-    darkSend({ type: "GENERATE_DARK_MODE" });
+    darkSend(darkSourceShown() ? { type: "GENERATE_LIGHT_MODE" } : { type: "GENERATE_DARK_MODE" });
   });
   $("darkPrereqGotoCreate").addEventListener("click", () => {
     showTab("select");
@@ -8869,6 +8888,7 @@ ${miss}` : head || miss;
     CREATE_TOKENS: { results: ["CREATE_RESULT"], label: "op.palette", go: () => goPalette(), write: true },
     // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
     GENERATE_DARK_MODE: { results: ["DARK_MODE_RESULT"], label: "op.dark", go: () => goTool("dark"), write: true },
+    GENERATE_LIGHT_MODE: { results: ["LIGHT_MODE_RESULT"], label: "op.light", go: () => goTool("dark"), write: true },
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
     APPLY: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: false },
     APPLY_SELECTED: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: true },
@@ -9000,7 +9020,7 @@ ${miss}` : head || miss;
       setTimeout(flushDeferredUserRead, 0);
       let failed = false;
       let cancelled = false;
-      if (m.type === "DARK_MODE_RESULT" && m.error) failed = true;
+      if ((m.type === "DARK_MODE_RESULT" || m.type === "LIGHT_MODE_RESULT") && m.error) failed = true;
       if (m.type === "APPLY_RESULT" && m.cancelled) cancelled = true;
       if (m.type === "DARK_MODE_RESULT" && m.needMigrate) {
         if (isMini) renderMiniMark();
@@ -9855,6 +9875,7 @@ ${miss}` : head || miss;
         darkHasSemantic = msg.hasSemantic;
         darkHasMode = msg.hasDarkMode;
         darkOld = msg.old;
+        darkSource = msg.darkSource === true;
         darkRows = msg.rows;
       } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
         if (!darkListLoaded) darkReadFailed = true;
@@ -9867,13 +9888,26 @@ ${miss}` : head || miss;
       if (msg.type === "VARIABLES") return true;
       if (msg.type === "DARK_MODE_RESULT") {
         darkRunOwned.delete(rid);
-        if (msg.error) notify(msg.error, "warning");
-        else if (msg.needMigrate) {
+        if (msg.error) {
+          notify(msg.error, "warning");
+          if (msg.darkSource && activeTab === "tools" && toolScreen === "dark") toolRead();
+        } else if (msg.needMigrate) {
           if (isMini) darkMigrateLater = msg.needMigrate;
           else openDarkMigrate(msg.needMigrate);
         } else {
           const res = darkResultText(msg);
           notify(res.text, res.cls === "warn" ? "warning" : "success", res.tip ? { tip: res.tip } : void 0);
+        }
+        return true;
+      }
+      if (msg.type === "LIGHT_MODE_RESULT") {
+        darkRunOwned.delete(rid);
+        if (msg.error) {
+          notify(msg.error, "warning");
+          if (activeTab === "tools" && toolScreen === "dark") toolRead();
+        } else {
+          const text = (msg.filled > 0 ? t("dark.lightDone", { n: msg.filled }) : t("dark.lightMovedOnly", { m: msg.moved })) + (msg.scaleAdded ? t("dark.scalePart", { g: msg.scaleAdded }) : "") + (msg.frames > 0 ? t("dark.lightFrames", { f: msg.frames }) : "") + (msg.framesFailed > 0 ? t("dark.lightFramesFail", { u: msg.framesFailed }) : "");
+          notify(text, msg.framesFailed > 0 ? "warning" : "success", { tip: t("dark.lightDoneTip") });
         }
         return true;
       }

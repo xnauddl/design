@@ -196,3 +196,67 @@ export function scaleStepColor(step: number, anchors: readonly ScaleAnchor[]): s
   const c = peak.o.c * (1 - 0.6 * (Math.abs(i - ipc) / 10));
   return oklchToHex(clampToGamut({ l, c, h: peak.o.h }));
 }
+
+/* ---------- B.103 어두운 기준 → Light 만들기(ia-v3 13.7 LS-D1 · LS-D4) ---------- */
+
+/** Light 목표 규칙(13.7 LS-D4 표). */
+export type LightRule = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7';
+
+/** Light 서피스(LS-D4 L3) — 순번 k(어두운 서피스 L 오름차순, 0부터), 넘치면 마지막. */
+export const LIGHT_SURFACES = ['#FFFFFF', '#F5F5F5', '#EBEBEB', '#E0E0E0', '#D6D6D6', '#CCCCCC', '#C2C2C2', '#B8B8B8', '#ADADAD', '#A3A3A3'] as const;
+
+/** 어두운 기준 판정 한도(LS-D1 — 판정에 드는 배경 L 중앙값). */
+export const DARK_SOURCE_L = 0.35;
+
+/** 거꾸로 띠 IB(x) = 1 − (x − 0.24) / 0.73(띠 공식 B의 역함수). */
+const invBand = (x: number): number => 1 - (x - 0.24) / 0.73;
+
+/** Light 목표 규칙 고르기(LS-D4) — 위에서부터 처음 맞는 것. */
+export function lightRuleOf(x: DarkTargetInput): LightRule {
+  if (x.use === 'shadow' || x.alpha < 1) return 'L1';
+  const bg = x.use === 'background';
+  if (!bg && x.inverse) return 'L2';
+  const { l, c } = hexToOklch(x.hex);
+  const achro = c < ACHRO;
+  if (bg) {
+    if (!achro) return 'L5';
+    return l <= 0.5 ? 'L3' : 'L4';
+  }
+  if (achro || l <= 0.3 || l >= 0.85) return 'L6';
+  return 'L7';
+}
+
+/**
+ * Light 목표색(LS-D4). L1 · L2 · L5면 `null`(G 자신). L3이면 `surfaceRank`(대상 역할 중 L3 G 값의 L 오름차순 순번)가 필요하다.
+ * 무채 서피스는 `LIGHT_SURFACES` hex 그대로(자르지 않음).
+ */
+export function lightTargetFor(x: DarkTargetInput, surfaceRank = 0): string | null {
+  const rule = lightRuleOf(x);
+  if (rule === 'L1' || rule === 'L2' || rule === 'L5') return null;
+  const { l, c, h } = hexToOklch(x.hex);
+  switch (rule) {
+    case 'L3': {
+      const surf = LIGHT_SURFACES[Math.max(0, Math.min(LIGHT_SURFACES.length - 1, surfaceRank))];
+      if (c < SURF_NEUTRAL_C) return surf.toLowerCase();
+      return toHex(hexToOklch(surf).l - 0.02, 0.02, h);
+    }
+    case 'L4':
+    case 'L6':
+      return toHex(invBand(l), c, h);
+    default: // 'L7'
+      return toHex(Math.max(0.3, l - 0.12), c, h);
+  }
+}
+
+/** 판정에 드는 배경인가(LS-D1) — 쓰임 background · 불투명 · 무채(= L3 · L4). */
+export function isDarkSourceBg(x: Pick<DarkTargetInput, 'use' | 'alpha' | 'hex'>): boolean {
+  return x.use === 'background' && x.alpha >= 1 && hexToOklch(x.hex).c < ACHRO;
+}
+
+/** 어두운 기준인가(LS-D1) — L 목록(같은 G는 한 번)의 중앙값 ≤ 0.35. 짝수면 가운데 두 값의 평균. 빈 목록이면 거짓. */
+export function isDarkSourceL(ls: readonly number[]): boolean {
+  if (!ls.length) return false;
+  const s = [...ls].sort((a, b) => a - b);
+  const mid = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  return mid <= DARK_SOURCE_L;
+}

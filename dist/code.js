@@ -569,6 +569,7 @@
     // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
     "op.extract": "\uCD94\uCD9C",
     "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
+    "op.light": "Light \uB9CC\uB4E4\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
     "op.rename": "\uC774\uB984 \uC815\uB9AC",
@@ -732,6 +733,17 @@
     "dark.errAddMode": "\uB2E4\uD06C \uBAA8\uB4DC\uB97C \uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 {why}",
     "dark.errAddModePlan": "\uD50C\uB79C\uC5D0\uC11C \uBAA8\uB4DC\uB97C \uB354 \uB9CC\uB4E4 \uC218 \uC5C6\uC744 \uC218 \uC788\uC5B4\uC694.",
     "dark.errSameMode": "Semantic \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC774 Dark\uC608\uC694 \u2014 \uD53C\uADF8\uB9C8\uC5D0\uC11C \uAE30\uBCF8 \uBAA8\uB4DC \uC774\uB984\uC744 Light \uB4F1\uC73C\uB85C \uBC14\uAFD4 \uC8FC\uC138\uC694",
+    // B.103 어두운 기준 → Light 만들기(ia-v4 §4.11a ③-a 어두운 기준 모습)
+    "dark.darkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uC5D0\uC694 \u2014 [Light \uB9CC\uB4E4\uAE30]\uB85C \uBC1D\uC740 Light\uB97C \uACC4\uC0B0\uD558\uACE0 \uC9C0\uAE08 \uC0C9\uC740 Dark\uB85C \uC62E\uACA8\uC694",
+    "dark.genLight": "Light \uB9CC\uB4E4\uAE30",
+    "dark.lightDone": "Semantic {n}\uAC1C\uC758 Light\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
+    "dark.lightMovedOnly": "Semantic {m}\uAC1C\uC758 \uC9C0\uAE08 \uC0C9\uC744 Dark\uB85C \uC62E\uACBC\uC5B4\uC694",
+    "dark.lightFrames": " \xB7 \uB808\uC774\uC5B4 {f}\uAC1C\uB294 Dark\uB85C \uACE0\uC815\uD588\uC5B4\uC694",
+    "dark.lightFramesFail": " \xB7 \uACE0\uC815\uD558\uC9C0 \uBABB\uD55C \uB808\uC774\uC5B4 {u}\uAC1C",
+    "dark.lightDoneTip": "\uC9C0\uAE08 \uC0C9\uC740 Dark \uBAA8\uB4DC\uB85C \uC62E\uACBC\uC5B4\uC694 \xB7 \uC774 \uD398\uC774\uC9C0 \uBC16\uC758 \uB808\uC774\uC5B4\uB294 \uBAA8\uB4DC\uB97C \uACE0\uC815\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "dark.errLightOld": "\uBA3C\uC800 [\uB2E4\uD06C \uB9CC\uB4E4\uAE30]\uB85C \uC61B \uAD6C\uC870\uB97C \uC62E\uACA8 \uC8FC\uC138\uC694",
+    "dark.errNotDarkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774 \uC544\uB2C8\uC5D0\uC694 \u2014 [\uB2E4\uD06C \uB9CC\uB4E4\uAE30]\uB97C \uC368 \uC8FC\uC138\uC694",
+    "dark.errDarkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uB77C \uB2E4\uD06C\uB97C \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC5B4\uC694 \u2014 [Light \uB9CC\uB4E4\uAE30]\uB97C \uBA3C\uC800 \uB20C\uB7EC \uC8FC\uC138\uC694(\uB3C4\uAD6C \uD0ED \u203A \uB2E4\uD06C \uBAA8\uB4DC)",
     // 만들기 › 타이포(텍스트 스타일)
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
     "unused.title": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uCC3E\uAE30",
@@ -11767,6 +11779,48 @@
     const c = peak.o.c * (1 - 0.6 * (Math.abs(i - ipc) / 10));
     return oklchToHex(clampToGamut({ l, c, h: peak.o.h }));
   }
+  var LIGHT_SURFACES = ["#FFFFFF", "#F5F5F5", "#EBEBEB", "#E0E0E0", "#D6D6D6", "#CCCCCC", "#C2C2C2", "#B8B8B8", "#ADADAD", "#A3A3A3"];
+  var DARK_SOURCE_L = 0.35;
+  var invBand = (x) => 1 - (x - 0.24) / 0.73;
+  function lightRuleOf(x) {
+    if (x.use === "shadow" || x.alpha < 1) return "L1";
+    const bg = x.use === "background";
+    if (!bg && x.inverse) return "L2";
+    const { l, c } = hexToOklch(x.hex);
+    const achro = c < ACHRO;
+    if (bg) {
+      if (!achro) return "L5";
+      return l <= 0.5 ? "L3" : "L4";
+    }
+    if (achro || l <= 0.3 || l >= 0.85) return "L6";
+    return "L7";
+  }
+  function lightTargetFor(x, surfaceRank = 0) {
+    const rule = lightRuleOf(x);
+    if (rule === "L1" || rule === "L2" || rule === "L5") return null;
+    const { l, c, h } = hexToOklch(x.hex);
+    switch (rule) {
+      case "L3": {
+        const surf = LIGHT_SURFACES[Math.max(0, Math.min(LIGHT_SURFACES.length - 1, surfaceRank))];
+        if (c < SURF_NEUTRAL_C) return surf.toLowerCase();
+        return toHex(hexToOklch(surf).l - 0.02, 0.02, h);
+      }
+      case "L4":
+      case "L6":
+        return toHex(invBand(l), c, h);
+      default:
+        return toHex(Math.max(0.3, l - 0.12), c, h);
+    }
+  }
+  function isDarkSourceBg(x) {
+    return x.use === "background" && x.alpha >= 1 && hexToOklch(x.hex).c < ACHRO;
+  }
+  function isDarkSourceL(ls) {
+    if (!ls.length) return false;
+    const s = [...ls].sort((a, b) => a - b);
+    const mid = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+    return mid <= DARK_SOURCE_L;
+  }
 
   // src/lib/themeApply.ts
   var DARK_MODE_NAME = "Dark";
@@ -11774,6 +11828,7 @@
   var DARK_FILL_KEY = "dsl.darkFill";
   var DARK_SCALE_KEY = "dsl.darkScale";
   var MAX_ALIAS_HOPS = 8;
+  var LIGHT_MODE_NAME = "Light";
   function isVariableAlias(raw) {
     return !!raw && typeof raw === "object" && "type" in raw && raw.type === "VARIABLE_ALIAS";
   }
@@ -11850,7 +11905,7 @@
   function opaqueColor(raw) {
     return isColor(raw) && (typeof raw.a !== "number" || raw.a >= 1);
   }
-  function collectTargets(semantic, global, vars) {
+  function collectTargets(semantic, global, vars, kind = "dark") {
     if (!global) return [];
     const byId = new Map(vars.map((v) => [v.id, v]));
     const pre = [];
@@ -11864,22 +11919,71 @@
       if (!isColor(gv)) continue;
       const alpha = typeof gv.a === "number" ? gv.a : 1;
       const hex = rgbToHex(gv);
-      const rule = darkRuleOf({ use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex });
+      const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex };
+      const rule = kind === "light" ? lightRuleOf(inp) : darkRuleOf(inp);
       pre.push({ r, g, ls: lightStepOf(g.name, hex), rule, hex, alpha });
     }
-    const surf = [...new Set(pre.filter((x) => x.rule === "3").map((x) => x.hex))].sort(
-      (p, q) => hexToOklch(q).l - hexToOklch(p).l || cmpStr3(p, q)
+    const surfRule = kind === "light" ? "L3" : "3";
+    const dir = kind === "light" ? 1 : -1;
+    const surf = [...new Set(pre.filter((x) => x.rule === surfRule).map((x) => x.hex))].sort(
+      (p, q) => dir * (hexToOklch(p).l - hexToOklch(q).l) || cmpStr3(p, q)
     );
-    return pre.map((x) => ({
-      r: x.r,
-      g: x.g,
-      ls: x.ls,
-      rule: x.rule,
-      target: darkTargetFor(
-        { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex },
-        x.rule === "3" ? surf.indexOf(x.hex) : 0
-      )
-    })).sort((a, b) => cmpStr3(a.r.name, b.r.name));
+    return pre.map((x) => {
+      const inp = { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex };
+      const k = x.rule === surfRule ? surf.indexOf(x.hex) : 0;
+      return { r: x.r, g: x.g, ls: x.ls, rule: x.rule, target: kind === "light" ? lightTargetFor(inp, k) : darkTargetFor(inp, k) };
+    }).sort((a, b) => cmpStr3(a.r.name, b.r.name));
+  }
+  function darkSourceOf(semantic, global, vars) {
+    if (!semantic || !global || globalDarkMode(global)) return false;
+    const ls = /* @__PURE__ */ new Map();
+    for (const tg of collectTargets(semantic, global, vars)) {
+      const gv = tg.g.valuesByMode[global.defaultModeId];
+      const alpha = typeof gv.a === "number" ? gv.a : 1;
+      const hex = rgbToHex(gv);
+      if (isDarkSourceBg({ use: useOfRoleName(tg.r.name), alpha, hex })) ls.set(tg.g.id, hexToOklch(hex).l);
+    }
+    return isDarkSourceL([...ls.values()]);
+  }
+  function ensureScales(global, vars, targets, writes, gByName, markGlobal) {
+    let added = 0;
+    const famFirst = /* @__PURE__ */ new Map();
+    for (const tg of writes) if (tg.target !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
+    for (const fam of [...famFirst.keys()].sort(cmpStr3)) {
+      const first = famFirst.get(fam);
+      const anchors = scaleAnchors(fam, global, vars, targets, true);
+      for (const s of DARK_STEPS) {
+        const name = `color/${fam}/${s}`;
+        const hex = scaleStepColor(s, anchors);
+        if (gByName.has(name)) continue;
+        markGlobal();
+        const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(hex)), { a: 1 }), scopesOf(first.g));
+        setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
+        gByName.set(name, nv);
+        added++;
+      }
+    }
+    return added;
+  }
+  async function resolveTargets(global, writes, after, gByName, markGlobal) {
+    const reserved = new Set([...after.values()].map((v) => v.id));
+    const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target);
+    const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
+    for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
+    const taken = new Set(gByName.keys());
+    let added = 0;
+    for (const tg of writes) {
+      if (tg.target === null || after.has(tg.target)) continue;
+      markGlobal();
+      const name = nameColorsByHue([tg.target], 1, taken)[0];
+      taken.add(name);
+      const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(tg.target)), { a: 1 }), scopesOf(tg.g));
+      setData(nv, DARK_SCALE_KEY, "target");
+      gByName.set(name, nv);
+      after.set(tg.target, nv);
+      added++;
+    }
+    return added;
   }
   function matchCandidates(global, vars) {
     const out = [];
@@ -11970,7 +12074,7 @@
     const global = ownedCollection(cols, "global");
     const old = !!globalDarkMode(global);
     const hasSemantic = !!semantic && vars.some((v) => v.variableCollectionId === semantic.id);
-    if (!semantic) return { hasSemantic, hasDarkMode: false, old, rows: [] };
+    if (!semantic) return { hasSemantic, hasDarkMode: false, old, darkSource: false, rows: [] };
     const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
     const byId = new Map(vars.map((v) => [v.id, v]));
     const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
@@ -12004,7 +12108,7 @@
       rows.push(__spreadValues({ name: tg.r.name, light, dark, state }, stale ? { stale: true } : {}));
     }
     rows.sort((a, b) => cmpStr3(a.name, b.name));
-    return { hasSemantic, hasDarkMode: !!dm, old, rows };
+    return { hasSemantic, hasDarkMode: !!dm, old, darkSource: darkSourceOf(semantic, global, vars), rows };
   }
   var CHANGED_FLAG = "__darkChanged";
   function darkChangedBeforeError(e) {
@@ -12077,6 +12181,7 @@
       }
       return { filled: 0, kept: 0, targets: 0, needMigrate: { lost } };
     }
+    if (!gd && darkSourceOf(semantic, global, vars)) return { filled: 0, kept: 0, targets: 0, darkSource: true, error: t("dark.errDarkSource") };
     let to;
     let modeCreated = false;
     try {
@@ -12208,23 +12313,9 @@
       }
       let scaleAdded = 0;
       if (global) {
-        const famFirst = /* @__PURE__ */ new Map();
-        for (const tg of writes) if (tg.target !== null && !famFirst.has(tg.ls.family)) famFirst.set(tg.ls.family, tg);
-        for (const fam of [...famFirst.keys()].sort(cmpStr3)) {
-          const first = famFirst.get(fam);
-          const anchors = scaleAnchors(fam, global, vars, targets, true);
-          for (const s of DARK_STEPS) {
-            const name = `color/${fam}/${s}`;
-            const hex = scaleStepColor(s, anchors);
-            if (gByName.has(name)) continue;
-            markGlobal();
-            const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(hex)), { a: 1 }), scopesOf(first.g));
-            setData(nv, DARK_SCALE_KEY, `scale:${hex}`);
-            gByName.set(name, nv);
-            scaleAdded++;
-            changed = true;
-          }
-        }
+        const n = ensureScales(global, vars, targets, writes, gByName, markGlobal);
+        scaleAdded += n;
+        if (n) changed = true;
       }
       let filled = 0;
       if (writes.length && global) {
@@ -12235,23 +12326,9 @@
           const v = before.get(tg.target);
           if (v) after.set(tg.target, v);
         }
-        const reserved = new Set([...after.values()].map((v) => v.id));
-        const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target);
-        const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
-        for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
-        const taken = new Set(gByName.keys());
-        for (const tg of writes) {
-          if (tg.target === null || after.has(tg.target)) continue;
-          markGlobal();
-          const name = nameColorsByHue([tg.target], 1, taken)[0];
-          taken.add(name);
-          const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(tg.target)), { a: 1 }), scopesOf(tg.g));
-          setData(nv, DARK_SCALE_KEY, "target");
-          gByName.set(name, nv);
-          after.set(tg.target, nv);
-          scaleAdded++;
-          changed = true;
-        }
+        const made = await resolveTargets(global, writes, after, gByName, markGlobal);
+        scaleAdded += made;
+        if (made) changed = true;
         for (const tg of writes) {
           const r = tg.r;
           const target = tg.target === null ? tg.g : after.get(tg.target);
@@ -12284,6 +12361,156 @@
       if (modeCreated) out.modeCreated = true;
       if (scaleAdded) out.scaleAdded = scaleAdded;
       if (migrated) out.migrated = migrated;
+      return out;
+    } catch (e) {
+      if (changed && e && typeof e === "object") e[CHANGED_FLAG] = true;
+      throw e;
+    }
+  }
+  var PIN_TYPES = /* @__PURE__ */ new Set(["FRAME", "COMPONENT", "COMPONENT_SET", "INSTANCE", "SECTION"]);
+  function boundToAny(n, ids) {
+    var _a;
+    const hit = (a) => {
+      var _a2;
+      return !!a && typeof a === "object" && ids.has((_a2 = a.id) != null ? _a2 : "");
+    };
+    const bv = n.boundVariables;
+    if (bv) {
+      for (const k of ["fills", "strokes", "effects", "textRangeFills"]) {
+        const v = bv[k];
+        if (Array.isArray(v) ? v.some(hit) : hit(v)) return true;
+      }
+    }
+    for (const k of ["fills", "strokes", "effects"]) {
+      const arr = n[k];
+      if (!Array.isArray(arr)) continue;
+      for (const p of arr) if (hit((_a = p.boundVariables) == null ? void 0 : _a.color)) return true;
+    }
+    return false;
+  }
+  function topLayerOf(n, page) {
+    const chain = [];
+    for (let p = n; p && p !== page; p = p.parent) chain.push(p);
+    chain.reverse();
+    if (!chain.length) return null;
+    const firstNonSection = chain.find((x) => x.type !== "SECTION");
+    if (firstNonSection) return firstNonSection;
+    return chain[chain.length - 1];
+  }
+  function pinDarkOnPage(semantic, darkModeId, ids) {
+    var _a;
+    const page = figma.currentPage;
+    if (!page || !Array.isArray(page.children)) return { frames: 0, failed: 0 };
+    const tops = /* @__PURE__ */ new Set();
+    const walk3 = (n) => {
+      if (boundToAny(n, ids)) {
+        const top = topLayerOf(n, page);
+        if (top) tops.add(top);
+      }
+      const kids = n.children;
+      if (kids) for (const c of kids) walk3(c);
+    };
+    for (const c of page.children) walk3(c);
+    let frames = 0;
+    let failed = 0;
+    for (const top of tops) {
+      const em = (_a = top.explicitVariableModes) != null ? _a : {};
+      if (em[semantic.id]) continue;
+      if (!PIN_TYPES.has(top.type)) {
+        failed++;
+        continue;
+      }
+      try {
+        top.setExplicitVariableModeForCollection(semantic, darkModeId);
+        frames++;
+      } catch (e) {
+        failed++;
+      }
+    }
+    return { frames, failed };
+  }
+  async function generateLightFromDark() {
+    var _a, _b;
+    const zero = { filled: 0, moved: 0, targets: 0, frames: 0, framesFailed: 0 };
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const semantic = ownedCollection(cols, "semantic");
+    if (!semantic) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errNoCol") });
+    const global = ownedCollection(cols, "global");
+    if (globalDarkMode(global)) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errLightOld") });
+    let vars = await figma.variables.getLocalVariablesAsync();
+    if (!global || !darkSourceOf(semantic, global, vars)) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errNotDarkSource") });
+    const from = semantic.defaultModeId;
+    const defName = () => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = semantic.modes.find((m) => m.modeId === from)) == null ? void 0 : _a2.name) != null ? _b2 : "";
+    };
+    const oldName = defName();
+    let renamed = false;
+    if (findModeByName([{ modeId: from, name: oldName }], DARK_MODE_NAME) && !findModeByName(semantic.modes, DARK_MODE_NAME, from)) {
+      if (findModeByName(semantic.modes, LIGHT_MODE_NAME, from)) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errSameMode") });
+      semantic.renameMode(from, LIGHT_MODE_NAME);
+      renamed = true;
+    }
+    let to;
+    let modeCreated = false;
+    try {
+      ensureOwnedCollection(cols, "semantic");
+      const ensured = ensureDarkMode(semantic);
+      to = ensured.modeId;
+      modeCreated = ensured.created;
+    } catch (e) {
+      if (renamed) {
+        try {
+          semantic.renameMode(from, oldName);
+        } catch (e2) {
+        }
+      }
+      const why = e instanceof Error ? e.message : String(e);
+      return __spreadProps(__spreadValues({}, zero), { error: t("dark.errAddMode", { why: why || t("dark.errAddModePlan") }) });
+    }
+    let changed = renamed || modeCreated;
+    try {
+      if (!renamed && !findModeByName([{ modeId: from, name: defName() }], LIGHT_MODE_NAME) && !findModeByName(semantic.modes, LIGHT_MODE_NAME, from)) {
+        semantic.renameMode(from, LIGHT_MODE_NAME);
+        renamed = true;
+        changed = true;
+      }
+      vars = await figma.variables.getLocalVariablesAsync();
+      const targets = collectTargets(semantic, global, vars, "light");
+      const modeIds = new Set(semantic.modes.map((m) => m.modeId));
+      let globalMarked = false;
+      const markGlobal = () => {
+        if (!globalMarked) ensureOwnedCollection(cols, "global");
+        globalMarked = true;
+      };
+      const gByName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
+      let scaleAdded = ensureScales(global, vars, targets, targets, gByName, markGlobal);
+      const after = /* @__PURE__ */ new Map();
+      scaleAdded += await resolveTargets(global, targets, after, gByName, markGlobal);
+      if (scaleAdded) changed = true;
+      const alias = (v) => figma.variables.createVariableAlias(v);
+      let filled = 0;
+      let moved = 0;
+      for (const tg of targets) {
+        const r = tg.r;
+        r.setValueForMode(to, alias(tg.g));
+        const lightVar = tg.target === null ? tg.g : (_a = after.get(tg.target)) != null ? _a : tg.g;
+        if (lightVar.id !== tg.g.id) {
+          r.setValueForMode(from, alias(lightVar));
+          filled++;
+        }
+        const rec = pruneRecord(readDarkPick(r), modeIds);
+        rec[to] = { l: (_b = cellKey(r.valuesByMode[from])) != null ? _b : "", d: `alias:${tg.g.id}`, by: "user" };
+        writeDarkPick(r, rec);
+        moved++;
+        changed = true;
+      }
+      const pin = pinDarkOnPage(semantic, to, new Set(targets.map((tg) => tg.r.id)));
+      if (pin.frames) changed = true;
+      const out = { filled, moved, targets: targets.length, frames: pin.frames, framesFailed: pin.failed, changed };
+      if (scaleAdded) out.scaleAdded = scaleAdded;
+      if (modeCreated) out.modeCreated = true;
+      if (renamed) out.renamed = true;
       return out;
     } catch (e) {
       if (changed && e && typeof e === "object") e[CHANGED_FLAG] = true;
@@ -13379,6 +13606,29 @@
             await postPrereq();
           }
           if (!r.needMigrate) post(__spreadProps(__spreadValues({ type: "VARIABLES" }, rid(msg)), { vars: await collectVars() }));
+          break;
+        }
+        case "GENERATE_LIGHT_MODE": {
+          if (!requirePaid("tokens", msg.reqId)) break;
+          let lres;
+          try {
+            lres = await generateLightFromDark();
+          } catch (e) {
+            if (darkChangedBeforeError(e)) {
+              commitUndo(figma);
+              await postPrereq();
+              post(__spreadProps(__spreadValues({ type: "VARIABLES" }, rid(msg)), { vars: await collectVars() }));
+            }
+            throw e;
+          }
+          const _i = lres, { changed: lChanged } = _i, lr = __objRest(_i, ["changed"]);
+          post(__spreadValues(__spreadValues({ type: "LIGHT_MODE_RESULT" }, rid(msg)), lr));
+          const hidL = lr.error ? 0 : await syncHiding();
+          if (lChanged || hidL) {
+            commitUndo(figma);
+            await postPrereq();
+          }
+          post(__spreadProps(__spreadValues({ type: "VARIABLES" }, rid(msg)), { vars: await collectVars() }));
           break;
         }
       }
