@@ -1,6 +1,6 @@
 # 옛 컴포넌트 기능(v1) — 보관
 
-> 2026-11-24 SC-D13으로 지운 옛 컴포넌트 기능의 명세 · 결정 · 실기 기록. 마지막 코드 커밋 `1b1f419`. 새 기능은 `docs/component-system/`.
+> 2026-11-24 SC-D13으로 지운 옛 컴포넌트 기능의 명세 · 결정 · 실기 기록. 마지막 코드 커밋 `1b1f419`. 새 기능은 `docs/component-system/generator.md`(2026-12-10 CG-D1).
 > 아래 글은 원래 문서에서 **고치지 않고** 옮겼다(2026-11-24 SC-D14 — ia-v4 부록 B.38 "문서 보관"). 소제목은 원래 문서 · 절 이름이다. 글 안의 "지금 코드" · 줄 번호 · 다른 절 가리킴은 옮기기 전(S-1b 전) 기준이다.
 > 옛 코드는 `git show 1b1f419:{경로}`로 꺼낸다 — `src/lib/components.ts` · `src/lib/artwork.ts` · `src/lib/placement.ts` · `src/lib/componentLike.ts` · `src/code.ts` · `src/ui.ts` · `test/grouping.test.mjs` · `test/reuse.test.mjs` · `test/placement.test.mjs`.
 

@@ -13,7 +13,7 @@
 2. **지정**은 사용자가 변수나 스타일을 집어 덮어쓰는 일이다. 값이 바뀌면 그 사실을 버튼과 결과 문장에 쓴다.
 3. **만들기는 플러그인 컬렉션만** 고친다. 사용자 컬렉션은 후보로만 읽는다. 플러그인이 만드는 계층은 Global · Semantic 둘뿐이다.
 4. **모르겠으면 이름을 두지 않는다.** 역할이 구조 폴백이면 레이어 이름은 그대로 둔다.
-5. **컴포넌트 등록의 기본은 감싸기**다. 노드를 쪼개거나 없는 변형을 만드는 일은 기본으로 꺼 둔다.
+5. **컴포넌트는 기준 Frame을 바꾸지 않는다** — 복제본으로 만들고, 디자인에 적용할 때 원본은 지우지 않고 숨긴다. Variant 값의 출처(기준 값 복제 · 변수 · 사용자 값)를 미리보기와 결과에 보이고, 달라야 한다고 표시했는데 정의가 없는 값은 "정의 필요"로 남겨 완성된 것처럼 만들지 않는다(CG-D2 · CG-D4 — `docs/invariants.md` §7).
 
 아직 코드가 다 따르지 않는 곳은 아래 각 절에 "바뀔 예정(ROADMAP §0 S-x)"으로 적었다.
 
@@ -85,7 +85,7 @@
 - 라이선스: 키 입력 · [검증] · [해제], [유료 구매하기 ↗] / [구독 관리 ↗].
 
 ### 컴포넌트
-지금 컴포넌트 기능은 없다. 옛 기능(후보 찾기 · 등록 · 변형 세트 정리)은 S-1b에서 화면 · 코드 · 테스트째 지웠다(2026-11-24 SC-D13 — 마지막 코드 커밋 `1b1f419`, 옛 명세는 [`docs/archive/components-v1.md`](docs/archive/components-v1.md)). 새 기능은 [`docs/component-system/`](docs/component-system/)에서 다시 기획한다.
+지금 컴포넌트 기능은 없다. 옛 기능(후보 찾기 · 등록 · 변형 세트 정리)은 S-1b에서 화면 · 코드 · 테스트째 지웠다(2026-11-24 SC-D13 — 마지막 코드 커밋 `1b1f419`, 옛 명세는 [`docs/archive/components-v1.md`](docs/archive/components-v1.md)). 새 기능은 Component Generator(단일 기준 Frame → Component Set)로 다시 만든다 — 명세 [`docs/component-system/generator.md`](docs/component-system/generator.md)(2026-12-10 CG-D1, 아직 구현 없음).
 
 - 전에 등록으로 만든 "Components" 페이지 · 컴포넌트 · 변형 세트 · 인스턴스는 파일에 그대로 둔다(지우거나 되돌리지 않는다).
 - 연결이 인스턴스의 메인 컴포넌트를 함께 다루는 규칙과, 이름 정리가 컴포넌트 · 인스턴스 이름을 그대로 두는 규칙은 바뀌지 않았다.
@@ -176,7 +176,7 @@ build.mjs              esbuild 빌드
 | [`docs/ia-v3.md`](docs/ia-v3.md) | 토큰 · 연결 규칙 — 아직 유효한 절만 |
 | [`ROADMAP.md`](ROADMAP.md) | 지금 할 일 순서(§0) · 요금 · 출시 · 완료 기록 |
 | [`docs/qa/2026-11-24-scope-review.md`](docs/qa/2026-11-24-scope-review.md) | 범위 결정 SC-D1–SC-D39 |
-| [`docs/component-system/`](docs/component-system/) | 새 컴포넌트 기능 기획 |
+| [`docs/component-system/generator.md`](docs/component-system/generator.md) | Component Generator 명세(옛 기획은 `docs/archive/component-system-v1/`) |
 | [`docs/archive/components-v1.md`](docs/archive/components-v1.md) | 지운 옛 컴포넌트 기능의 명세 · 결정 기록(보관) |
 | [`docs/text-style-krds.md`](docs/text-style-krds.md) · [`docs/unused-vars.md`](docs/unused-vars.md) | 텍스트 스타일 이름 규칙 · 안 쓰는 변수 찾기 명세 |
 | [`CLAUDE.md`](CLAUDE.md) | 작업 순서 · UI 규칙 · 검사 |

@@ -1,7 +1,7 @@
 # Design System Linker — 로드맵
 
 > 이 파일은 Notion 로드맵 페이지의 **단일 소스**입니다. `main`에 푸시하면 GitHub Action이 Notion 페이지를 체크박스 목록으로 자동 동기화합니다.
-> 명세: 화면은 `docs/ia-v4.md`, 연결 · 만들기 규칙은 `docs/ia-v3.md`(옛 컴포넌트 명세는 `docs/archive/components-v1.md`, 새 컴포넌트 기획은 `docs/component-system/`), 텍스트 스타일 이름은 `docs/text-style-krds.md`. 실기 확인은 `docs/qa/2026-11-11-field-check.md`. v2 기록은 `REDESIGN.md`.
+> 명세: 화면은 `docs/ia-v4.md`, 연결 · 만들기 규칙은 `docs/ia-v3.md`(옛 컴포넌트 명세는 `docs/archive/components-v1.md`, 새 컴포넌트 명세는 `docs/component-system/generator.md` — 옛 기획은 `docs/archive/component-system-v1/`), 텍스트 스타일 이름은 `docs/text-style-krds.md`. 실기 확인은 `docs/qa/2026-11-11-field-check.md`. v2 기록은 `REDESIGN.md`.
 > 절차: 결정을 바꾸면 옛 문장을 지운다 · 실기 확인 뒤 병합(CLAUDE.md 6단계)을 건너뛰지 않는다.
 > 쓰는 법(Notion 동기화): 한 줄이 Notion 블록 하나가 된다. 한 줄에 한 항목만 쓰고, 목록 항목은 맨 앞 `- `로 쓴다(들여쓴 줄은 Notion에서 일반 문단이 된다).
 
@@ -50,7 +50,7 @@
     - [ ] 글자 줄이 기본으로 꺼져 있어 이번에 만들지 않는다는 안내가 없음(만들기 화면 · 다 됨 문장 모두). 둘 곳은 정할 것
     - [ ] 숫자 변수 줄 "숫자는 아래 줄" — 어느 화면인지 스크린샷으로 확인 필요(`#` 표시 자체는 사양)
     - 닫힌 것: 다른 작업 중 [읽기]가 300개 규칙에 막힘(`selFindDeferUserFor`로 고쳐짐) · 잠긴 링크 버튼이 파랑 · 손가락 커서(디자인 시스템 `button.css`의 잠금 규칙이 `.ds-btn--link` 뒤 · 더 센 선택자) · 탭 개수 ≠ 버튼 N과 곳/개/Layer 단위(S-2)
-- [ ] S-5b. 컴포넌트 새 기능 1단계(분석만 — 묶음 · 차이 · 유형을 보여 주고 파일은 바꾸지 않음) 구현. 명세는 S-1b 뒤 바로 쓰고 구현은 S-5 뒤(2026-11-24 사용자 결정 D1 · D2 · D3 · D7 — `docs/component-system/tech-design.md` §4 · §5). 기본 경로는 분석 → 감싸기, 누락 Variant · 특수 형태는 체크 · 기본 꺼짐(SC-D19, invariants §7)
+- [ ] S-5b. (2026-12-10 사용자 결정 CG-D1로 바뀜 — 옛 "1단계 분석만 · 여러 프레임 묶기" 계획은 `docs/archive/component-system-v1/`로 보관) Component Generator(단일 기준 Frame → Component Set) — B.105 명세(문서만) → B.106 분석 → B.107 속성 · 조합 → B.108 생성 → B.109 변수 매핑 → B.110 Text · Boolean · Instance Swap 속성 → B.111 디자인 적용 → B.112 정리 · 검증. 명세 `docs/component-system/generator.md` §12, 불변식 invariants §7
 - [ ] S-5c. (다른 세션에서 진행 — SC-D30. 이 순서에서 뺀다. 이 순서의 PR이 병합된 최신 main에서 시작) UI/UX 전면 리디자인 — 디자인 시스템(색 · 글자 · 둥글기 · 간격 · 버튼 4종) · Header 줄 · 작업별 탭 · 하단 고정 실행 줄 · 화면 글 영어(SC-D25–SC-D28 — `docs/redesign/brief.md`). 범위 정리(S-1b–S-5) 뒤. S-5b · S-6과의 앞뒤는 그때 정한다
 - [x] DS-1. (리디자인 세션 — PR #182 병합 · 실기 확인 2026-11-27 · 옮기기 부록 A 지움) 디자인 시스템 기반 — 토큰 원본 `design-tokens/tokens.json` · 토큰 검사 · CSS를 토큰으로(①) · 모노크롬 #111111 새 값(②). 명세 `docs/design-system.md`, 결정 DS-D1–DS-D9(`docs/redesign/brief.md` §7 · §8)
 - [x] DS-2. 공통 컴포넌트 30종 · 레이아웃 9종 · 개발용 모음 화면(design-system.md §5 · §6) — DS-O3 · DS-O4 · 카드 둥글기 맞추기 포함
@@ -292,8 +292,8 @@
 - [ ] #144 **파일 전체 미사용 변수 찾기** — 모든 페이지를 읽어 아무 데도 안 쓰는 변수를 골라 지운다(무료, 명세 `docs/unused-vars.md`). #144에서 변수 탭 ⋯ › "안 쓰는 변수 찾기…"로 구현 — 실기 확인 대기. 도구 탭이 생기면 그쪽으로 옮길지 정한다.
 - [ ] **레이어 변경 자동 감지** `page.on('nodechange')` — MCP 환경에서는 검증 불가(2026-11-03), 실제 플러그인에서 확인되면 추가
 - [ ] **여러 변수 한 번에 지우기** — 나중에(2026-11-06 "변수 목록 — Tokens Studio 참고" 결정)
-- [ ] **닮은 프레임 찾기 · 하나로 합치기 다시 만들기** — 2026-11-19 사용자 결정으로 화면 · 코드에서 지움(#155, 수정할 것이 많아 보류). 다시 만들 때 출발점은 6-1c 명세(ia-v3 §4.7 "[닮은 프레임 찾기] · [하나로 합치기] 판정 규칙" · A.20 · ia-v4 B.26 — 판정 규칙 · 결과 표시 · 제외 안내 줄 · 아이콘 교체 값 = 메인 노드 id 버그)와 지운 코드(`src/lib/similar.ts` · `src/lib/similarApply.ts` — git 기록) (SC-D13 뒤: 가리킨 ia-v3 §4.7 · A.20 · ia-v4 B.26은 `docs/archive/components-v1.md`로 옮겼다 — 새 컴포넌트 기획(`docs/component-system/`)에서 함께 본다)
-- [ ] **컴포넌트 — 정의 · 기획부터 새로**(`docs/component-system/`, 옛 코드는 커밋 `1b1f419`) — 2026-11-24 SC-D13으로 옛 기능을 지웠다(S-1b). 옛 명세 · 결정은 `docs/archive/components-v1.md`. 1단계(분석만) 구현 순서는 §0 S-5b
+- [ ] **닮은 프레임 찾기 · 하나로 합치기 다시 만들기** — 2026-11-19 사용자 결정으로 화면 · 코드에서 지움(#155, 수정할 것이 많아 보류). 다시 만들 때 출발점은 6-1c 명세(ia-v3 §4.7 "[닮은 프레임 찾기] · [하나로 합치기] 판정 규칙" · A.20 · ia-v4 B.26 — 판정 규칙 · 결과 표시 · 제외 안내 줄 · 아이콘 교체 값 = 메인 노드 id 버그)와 지운 코드(`src/lib/similar.ts` · `src/lib/similarApply.ts` — git 기록) (SC-D13 뒤: 가리킨 ia-v3 §4.7 · A.20 · ia-v4 B.26은 `docs/archive/components-v1.md`로 옮겼다 — 새 컴포넌트 명세(`docs/component-system/generator.md`)의 범위가 아니다 — 2026-12-10 CG-D1)
+- [ ] **컴포넌트 — Component Generator**(`docs/component-system/generator.md`, 옛 코드는 커밋 `1b1f419`) — 2026-11-24 SC-D13으로 옛 기능을 지웠다(S-1b). 옛 명세 · 결정은 `docs/archive/components-v1.md`, 옛 기획은 `docs/archive/component-system-v1/`(2026-12-10 CG-D1로 대체). 순서는 §0 S-5b(B.105–B.112)
 
 ### 하지 않는 것
 - **라이브러리 발행** — Figma Plugin API 미지원 → 수동/조직 정책(옛 §2)
