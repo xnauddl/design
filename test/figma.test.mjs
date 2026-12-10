@@ -10005,9 +10005,120 @@ test('다크 D-T2 — 옛 구조(Semantic Dark가 dark/… 를 가리킴)는 옮
   const bg = f.role('color/background/default', g0, { mode: d, value: f.al(dk) });
   const n = f.figma._state.variables.length;
   const r = await generateDarkMode();
-  assert.deepEqual(r, { filled: 0, kept: 1, targets: 1, changed: true });
+  assert.deepEqual(r, { filled: 0, kept: 1, targets: 1, changed: true, renamed: true });
   assert.equal(f.figma._state.variables.length, n, '쓸 역할이 없으면 스케일도 없음');
   assert.equal(f.darkName(bg), 'dark/color/gray/0');
+});
+
+test('B.113 ML-D1–ML-D5 — [다크 만들기] 끝에 Semantic 기본 모드 이름 Light', async () => {
+  const names = (c) => c.modes.map((m) => m.name);
+  const setup = (modes) => {
+    const f = darkFixture();
+    f.semantic.modes[0].name = modes[0];
+    for (const m of modes.slice(1)) f.semantic.addMode(m);
+    return f;
+  };
+  // Mode 1 → Light · Dark(새로 만듦)
+  let f = setup(['Mode 1']);
+  let bg = f.role('color/background/default', f.mkGlobal('color/gray/0', '#ffffff'));
+  let r = await generateDarkMode();
+  assert.equal(r.renamed, true);
+  assert.equal(r.modeCreated, true);
+  assert.equal(r.changed, true);
+  assert.deepEqual(names(f.semantic), ['Light', 'Dark']);
+  assert.deepEqual(names(f.global), ['Mode 1'], 'Global 모드 이름은 그대로');
+  // 다시 누르면 이미 Light — 그대로 · renamed 없음
+  r = await generateDarkMode();
+  assert.equal(r.renamed, undefined);
+  assert.deepEqual(names(f.semantic), ['Light', 'Dark']);
+  // Mode 1 · Dark(이미 연결됨 — upToDate)도 이름만 맞춤 · changed(→ commitUndo 한 묶음)
+  f.semantic.renameMode(f.SL, 'Mode 1');
+  r = await generateDarkMode();
+  assert.equal(r.filled, 0);
+  assert.equal(r.renamed, true);
+  assert.equal(r.changed, true);
+  assert.deepEqual(names(f.semantic), ['Light', 'Dark']);
+  // 기본이 이미 light(공백 · 대소문자 무시) — 그대로
+  f.semantic.renameMode(f.SL, ' light ');
+  r = await generateDarkMode();
+  assert.equal(r.renamed, undefined);
+  assert.equal(names(f.semantic)[0], ' light ');
+  // 다른 모드에 Light — 그대로
+  f = setup(['Mode 1', 'Light', 'Dark']);
+  f.role('color/background/default', f.mkGlobal('color/gray/0', '#ffffff'));
+  r = await generateDarkMode();
+  assert.equal(r.error, undefined);
+  assert.equal(r.renamed, undefined);
+  assert.deepEqual(names(f.semantic), ['Mode 1', 'Light', 'Dark']);
+  // 기본 Dark + 다른 Dark → 기본 Light(Q1 A)
+  f = setup(['Dark', 'Dark']);
+  f.role('color/background/default', f.mkGlobal('color/gray/0', '#ffffff'));
+  r = await generateDarkMode();
+  assert.equal(r.error, undefined);
+  assert.equal(r.renamed, true);
+  assert.deepEqual(names(f.semantic), ['Light', 'Dark']);
+  // 기본 Dark만 — 지금 거절 · 이름 그대로
+  f = setup(['Dark']);
+  f.role('color/background/default', f.mkGlobal('color/gray/0', '#ffffff'));
+  r = await generateDarkMode();
+  assert.equal(r.error, t('dark.errSameMode'));
+  assert.equal(r.renamed, undefined);
+  assert.deepEqual(names(f.semantic), ['Dark']);
+  // 모드 셋(Tablet) — 모드 수와 상관없이 바꿈
+  f = setup(['Mode 1', 'Tablet', 'Dark']);
+  f.role('color/background/default', f.mkGlobal('color/gray/0', '#ffffff'));
+  r = await generateDarkMode();
+  assert.equal(r.renamed, true);
+  assert.deepEqual(names(f.semantic), ['Light', 'Tablet', 'Dark']);
+  // 대상 역할 0 · 새 Dark를 지운 실행 — 이름 그대로
+  f = setup(['Mode 1']);
+  r = await generateDarkMode();
+  assert.deepEqual(r, { filled: 0, kept: 0, targets: 0, changed: true });
+  assert.deepEqual(names(f.semantic), ['Mode 1']);
+  // 대상 역할 0 · Dark가 원래 있음(dark.nothing) — 이름 그대로
+  f = setup(['Mode 1', 'Dark']);
+  r = await generateDarkMode();
+  assert.equal(r.targets, 0);
+  assert.equal(r.renamed, undefined);
+  assert.deepEqual(names(f.semantic), ['Mode 1', 'Dark']);
+  // renameMode 예외 — 실행은 성공 · renamed 없음
+  f = setup(['Mode 1']);
+  bg = f.role('color/background/default', f.mkGlobal('color/gray/0', '#ffffff'));
+  const orig = f.semantic.renameMode;
+  f.semantic.renameMode = () => {
+    throw new Error('rename failed');
+  };
+  r = await generateDarkMode();
+  f.semantic.renameMode = orig;
+  assert.equal(r.error, undefined);
+  assert.equal(r.filled, 1);
+  assert.equal(r.renamed, undefined);
+  assert.equal(names(f.semantic)[0], 'Mode 1');
+  assert.ok(f.darkName(bg));
+  // 사용자 컬렉션 모드 이름은 그대로
+  f = setup(['Mode 1']);
+  const user = f.figma.variables.createVariableCollection('시맨틱 색');
+  user.addMode('Dark');
+  f.role('color/background/default', f.mkGlobal('color/gray/0', '#ffffff'));
+  r = await generateDarkMode();
+  assert.equal(r.renamed, true);
+  assert.deepEqual(names(user), ['Mode 1', 'Dark']);
+});
+
+test('B.113 ML-D2 — needMigrate · darkSource 답에서는 이름을 바꾸지 않음', async () => {
+  const f = darkFixture();
+  const GD = f.global.addMode('Dark');
+  const x = f.mkGlobal('color/gray/0', '#ffffff');
+  x.setValueForMode(GD, hexToRgb('#123456'));
+  x.setPluginData(DARK_FILL_KEY, JSON.stringify({ [GD]: { f: f.L, l: '#FFFFFFFF', d: '#123456FF', by: 'user' } }));
+  f.role('color/background/default', x);
+  const r = await generateDarkMode();
+  assert.ok(r.needMigrate);
+  assert.equal(r.renamed, undefined);
+  assert.equal(f.semantic.modes[0].name, 'Mode 1');
+  const r2 = await generateDarkMode(true);
+  assert.equal(r2.renamed, true, '옮기기 승인 실행 — 끝에 Dark가 남고 대상이 있으면 바꿈');
+  assert.equal(f.semantic.modes[0].name, 'Light');
 });
 
 test('다크 D-T2 D-T1 옮기기 — needMigrate.lost(쓰기 없음) · 승인 뒤 사용자 Dark 값: 같은 값 스텝(X 먼저 · 이름순) · 없으면 새 스텝 · 별칭 칸 대상 · calc 칸은 규칙 스텝 · Global Dark 모드 · darkFill 지움', async () => {
@@ -14431,6 +14542,8 @@ test('B.103 LS-D2 — 어두운 기준이면 [다크 만들기]는 쓰지 않음
   assert.equal(r.darkSource, true);
   assert.equal(r.error, t('dark.errDarkSource'));
   assert.equal(f.semantic.modes.length, 1, '모드를 만들지 않음');
+  assert.equal(r.renamed, undefined, 'B.113 — 이름도 그대로');
+  assert.notEqual(f.semantic.modes[0].name.trim().toLowerCase(), 'light');
 });
 
 test('B.103 LS-D3 · LS-D5 — [Light 만들기]: 이름 Light · Dark ← 원래 G · 기본 ← 계산 Light · 기록 user · L5는 그대로 · 다시 판정은 밝은 기준', async () => {
