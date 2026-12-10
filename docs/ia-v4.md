@@ -6582,13 +6582,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 단위 테스트: ia-v3 "글자 대비 하한" 예(Dark · Light — `test/pure.test.mjs`) · disabled 빠짐(`text/disabled` · `icon/on-disabled`) · inverse(다크 규칙 2 그대로 · Light L2 뒤집음 · 하한 없음) · 맞추기 후보 하한(하한 아래 ΔE ≤ 0.02 스텝이 있는 `generateDarkMode` 픽스처 → 새 스텝) · 지금 기대값 고침(`test/pure.test.mjs` #999 → #5B5B5B · `test/figma.test.mjs` B.103 L1–L7 예의 icon #000 → #fafafa · #7CC4F8 → #569ed0 · L2 → null) · verify-bind-flow `dark.hintTip` 글
 - [ ] 실기 확인: 위 파일 복사본에서 [Light 만들기] → 두 프레임(모드 고정 추가 뒤) Light ≠ Dark · ⌘Z 한 번
 
-### B.104 사용자 팔레트를 가리키는 Semantic — 변수 탭 [별칭 맞추기] (2026-12-10 사용자 결정 Q1 A · Q2 A · Q3 C · ia-v3 13.7 "사용자 팔레트를 가리키는 Semantic(B.104)" UA-D1–UA-D10 · §4.6 "변수 탭 — 별칭 맞추기 띠(B.104)". B.103에서 나눔)
+### B.104 사용자 팔레트를 가리키는 Semantic — 변수 탭 [별칭 맞추기] (2026-12-10 사용자 결정 Q1 A · Q2 A · Q3 C · Q4 A · Q5 A · 의도 A+C · subtle ≤ default A · ia-v3 13.7 "사용자 팔레트를 가리키는 Semantic(B.104)" UA-D1–UA-D10 · §4.6 "변수 탭 — 별칭 맞추기 띠(B.104)". B.103에서 나눔)
 
 - [x] 결정(2026-12-10): Q1 A 대상 = 플러그인 Semantic이 사용자 팔레트 · 사용자 Global을 가리키는 색만 · Q2 A Light/Dark 별칭만 다시 맞춤(이름 · 역할 그대로) · Q3 C 변수 탭 경고 띠 + [별칭 맞추기]
 - [x] 대략 시안 확인(2026-12-10): 띠 "사용자 팔레트를 가리키는 색 N개…" + [별칭 맞추기] → Toast "Semantic N개의 별칭을 맞췄어요" · 줄 예 `icon/subtle` → `base/white`
 - [x] 명세 초안(ia-v3 UA-D1–UA-D10 · §4.6 띠 · 이 체크)
 - [x] 결정(2026-12-10): Q4 A 방향 = 파일 단위 자동 — [Light 만들기] 시점 표시로 판정([Light 만들기] 때 있던 역할에 표시 `dsl.uaDark` · 지금 어두운 기준이면 띠 없음) · Q5 A 별칭 후보 = 사용자 팔레트 + 플러그인 Global(같은 ΔE면 사용자 팔레트)
-- [ ] 명세 검토(중대 0까지 — UA-D9 · UA-D10 뒤 6회차 중대 3 · 사소 9 고침): 1회차 중대 9 · 사소 13 → 2회차 중대 2 · 사소 7(맞춘 역할 방향 유지 · 오류 뒤 다시 읽기 · syncHiding 순서 · 표시 달기 · 후보 목록 범위 · 2차 이름 · 표시 기준 글 · Global 없는 파일 · 라이브 영역) 고침 → 3회차 중대 2 · 사소 3(어두운 기준으로 맞춘 역할의 U = `dsl.uaDark` 변수 · `error`면 syncHiding 없음 · 체크 줄) → 4회차 중대 1 · 사소 6(UA-D8 예외 · 표시 무시 범위 · 받아들임 · §0 줄 · 테스트) 고침 → 5회차 중대 0 · 사소 2(UA-D8 Light 만들기 예외 · UA-D1 괄호) 고침. 검토 끝
+- [x] 명세 검토(중대 0까지): 1회차 중대 9 · 사소 13 → 2회차 중대 2 · 사소 7(맞춘 역할 방향 유지 · 오류 뒤 다시 읽기 · syncHiding 순서 · 표시 달기 · 후보 목록 범위 · 2차 이름 · 표시 기준 글 · Global 없는 파일 · 라이브 영역) 고침 → 3회차 중대 2 · 사소 3(어두운 기준으로 맞춘 역할의 U = `dsl.uaDark` 변수 · `error`면 syncHiding 없음 · 체크 줄) → 4회차 중대 1 · 사소 6(UA-D8 예외 · 표시 무시 범위 · 받아들임 · §0 줄 · 테스트) 고침 → 5회차 중대 0 · 사소 2 고침 → (UA-D9 · UA-D10 뒤) 6회차 중대 3 · 사소 9 → 7회차 중대 0 · 사소 6 고침. 검토 끝
 - [x] 결정 추가(2026-12-10): 의도 A+C(띠는 늘, 쓰기는 누를 때만 · 맞춘 줄 기록 `user` — UA-D9) · subtle ≤ default A(UA-D10)
 - [x] 정밀 시안(띠 · 잠금 · 누른 뒤 표 · Toast) — 2026-12-10 확정(`icon/subtle` → `base/gray-500` · Global 문구는 `added` > 0일 때만)
 - [ ] `src/lib/themeApply.ts`: `collectUserAliasTargets`(UA-D1 · UA-D2) · `countUserAliasFix` · `fixUserAliases`(UA-D3–UA-D6 — 후보는 `matchCandidates`를 넓혀 사용자 컬렉션 ① 먼저 · Global 없으면 ①만 · 새 스텝 때 `ensureOwnedCollection`) · `generateLightFromDark` 5 뒤 `dsl.uaDark` 표시
