@@ -300,6 +300,8 @@ export type UiToCode = (
   | { type: 'GENERATE_DARK_MODE'; migrate?: boolean }
   /** B.103 [Light 만들기](ia-v3 13.7 LS-D3). */
   | { type: 'GENERATE_LIGHT_MODE' }
+  /** B.104 [별칭 맞추기](ia-v3 13.7 UA-D6). */
+  | { type: 'FIX_USER_ALIASES' }
 ) & { reqId?: number };
 
 /** code → UI 응답. */
@@ -309,7 +311,7 @@ export type CodeToUi = (
   | { type: 'EXTRACT_RESULT'; tokens: DraftToken[]; warnings: string[]; selection: number; reqId?: number; boundUses?: Record<string, Record<string, number>>; brandPick?: string } // 상태 이름(ia-v3 12.13)
   // UX5: 실시간 선택 동기화 — 선택 수·하위 요소 수·바인딩 후보 수(capped: 스캔 상한 도달).
   | { type: 'SELECTION_STATE'; count: number; scanned: number; bindable: number; capped: boolean; selfSelect?: boolean; firstName?: string; ids?: string[] } // selfSelect: 플러그인이 만든 선택 변경(미리보기 유지)
-  | { type: 'VAR_TABLE'; collections: VarCollection[]; vars: VarRow[] }
+  | { type: 'VAR_TABLE'; collections: VarCollection[]; vars: VarRow[]; /** B.104 별칭 맞추기 띠의 수(UA-D7 — 없으면 0). */ aliasFix?: number }
   // 변수 고치기 응답 — applied: 바꾼 것('name' 또는 modeId), 순서대로. 변수 표는 따로 보내지 않는다(UI가 다시 읽는다).
   | { type: 'VARIABLE_APPLIED'; reqId: number; applied: number; skipped: number; skipReasons: Record<string, number>; name: string; changed?: number } // applied · skipped = 레이어 수 · changed = 값이 바뀐 레이어 수(없으면 0 — ia-v4 §4.7 S-4)
   | { type: 'VARIABLE_CREATED'; reqId: number; id: string }
@@ -408,6 +410,8 @@ export type CodeToUi = (
       renamed?: boolean;
       error?: string;
     }
+  /** B.104 [별칭 맞추기] 결과(UA-D6) — written = 쓴 역할 수 · added = 새 Global 스텝 수. */
+  | { type: 'USER_ALIAS_RESULT'; written: number; added: number; error?: string }
   | { type: 'DELETED_UNBOUND'; reqId: number; unbound: number; failed: number; failReasons: Record<string, number> }
   | { type: 'ERROR'; message: string; op?: string; reqId?: number; code?: 'name' | 'paid' | 'deleted' }
 ) & { reqId?: number }; // op: 실패한 UiToCode 종류(상태 라우팅용), code: 새 변수 · 복제의 이름 거절 · 유료(무료의 플러그인 Semantic 컬렉션 — §4.9 F2) · 지워짐 // op: 실패한 UiToCode 종류(상태 라우팅용)

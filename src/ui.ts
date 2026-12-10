@@ -871,6 +871,7 @@ const PAID_LOCK = '🔒'; // 와이어의 잠금 배지는 자물쇠 하나 — 
 // (2026-11-18 — ia-v4 §4.3a "브랜드 팔레트 무료": 무료의 [색 변수 만들기]가 Global 색만 만든다).
 const PAID_FIELDS = [
   'btnGenDark', // 다크 Global을 새로 만드니 토큰 생성과 같은 등급(텍스트 스타일 [만들기]는 무료면 화면이 잠금 안내 — ia-v4 §4.11a S-6c1)
+  'btnAliasFix', // 변수 탭 [별칭 맞추기](B.104 — [다크 만들기]와 같은 등급)
 ];
 
 /**
@@ -1228,6 +1229,9 @@ window.onmessage = (event: MessageEvent) => {
       break;
     case 'VAR_TABLE':
       onVarTable(msg);
+      break;
+    case 'USER_ALIAS_RESULT':
+      onUserAliasResult(msg);
       break;
     case 'USAGE_RESULT':
       onUsageResult(msg);
@@ -3756,7 +3760,7 @@ $('btnExpand').addEventListener('click', () => setMini(false));
 /* ---------- 작업 추적 — 진행 테두리·✓/⚠(§4.9)와 작업 직후 다시 읽기(§4.1) ----------
    사용자가 일으킨 작업 요청을 보내고 결과가 올 때까지. 조용한 다시 읽기는 대상이 아니다. */
 type OpGo = () => void;
-interface OpDef { results: CodeToUi['type'][]; label: string; go: OpGo; write: boolean; /** 보낸 요청의 reqId — 응답을 이것으로 맞춘다(ia-v4 §4.11a ③) */ reqId?: number }
+interface OpDef { results: CodeToUi['type'][]; label: string; go: OpGo; write: boolean; /** 보낸 요청의 reqId — 응답을 이것으로 맞춘다(ia-v4 §4.11a ③) */ reqId?: number; /** 쓰는 중 오류(ERROR)에도 작업 직후 다시 읽기(B.104 — 일부를 썼을 수 있음) */ rereadOnError?: boolean }
 const goLayer = (step: ApplyStep): OpGo => () => { showTab('select'); showApplyStep(step); };
 const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   // 추출 — 보내는 곳(만들기 화면 · 선택 탭 카드)이 모두 조용한 읽기라 실제로 뜨지 않는다. 도착은 만들기 화면(ia-v4 §4.11a "S-6c2" T-D21).
@@ -3767,6 +3771,8 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
   GENERATE_DARK_MODE: { results: ['DARK_MODE_RESULT'], label: 'op.dark', go: () => goTool('dark'), write: true },
   GENERATE_LIGHT_MODE: { results: ['LIGHT_MODE_RESULT'], label: 'op.light', go: () => goTool('dark'), write: true },
+  // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
+  FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
   APPLY: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: false },
   APPLY_SELECTED: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: true },
@@ -3798,6 +3804,7 @@ const WAIT_LINK_IDS = [
   'btnMakeRun', // 만들기 화면 실행(§4.3)
   'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
   'btnVarUnused', // 변수 탭 머리 줄 [안 쓰는 변수 찾기](ia-v4 §4.6 "변수 탭 머리 줄 — S-4")
+  'btnAliasFix', // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6)
 ];
 /** 연결 화면의 [n곳 연결] — 사유는 화면 상태 줄(#applyStatus). */
 const WAIT_CARD_IDS = ['btnApplyConfirm'];
@@ -3894,6 +3901,7 @@ function opReceived(m: CodeToUi): void {
     opProg = null;
     renderWaitLocks();
     opFinished(false, hit[1]);
+    if (m.type === 'ERROR' && hit[1].rereadOnError) readScreen('work'); // B.104 — 일부를 쓴 뒤 실패했을 수 있다
     setTimeout(flushDeferredUserRead, 0); // 이 메시지를 화면이 받은 뒤
     return;
   }
@@ -3906,7 +3914,7 @@ function opReceived(m: CodeToUi): void {
     setTimeout(flushDeferredUserRead, 0); // 미룬 사용자 읽기 — 이 메시지를 화면이 받은 뒤
     let failed = false;
     let cancelled = false;
-    if ((m.type === 'DARK_MODE_RESULT' || m.type === 'LIGHT_MODE_RESULT') && m.error) failed = true;
+    if ((m.type === 'DARK_MODE_RESULT' || m.type === 'LIGHT_MODE_RESULT' || m.type === 'USER_ALIAS_RESULT') && m.error) failed = true;
     if (m.type === 'APPLY_RESULT' && m.cancelled) cancelled = true;
     // 옮기기 확인 전 응답 — 작업은 끝내되 결과로 치지 않는다(✓ · ⚠ 없음 · 다시 읽기 없음 — 바뀐 것이 없다, ia-v4 §4.11 ②).
     if (m.type === 'DARK_MODE_RESULT' && m.needMigrate) { if (isMini) renderMiniMark(); return; }
@@ -5442,12 +5450,14 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   // 저장 뒤 표를 기다리는 중이면 빠짐(지워짐)도 받아야 하므로 그대로 둔다.
   const openId = ed && !ed.create && !ed.saving?.awaitingTable ? ed.v.id : null;
   if (openId && !msg.vars.some((v) => v.id === openId)) { varTableDropped = true; return; }
-  const sig = JSON.stringify([msg.collections, msg.vars]);
+  aliasFixN = msg.aliasFix ?? 0; // B.104 띠의 수 — 표가 같아도 수만 바뀔 수 있다
+  const sig = JSON.stringify([msg.collections, msg.vars, aliasFixN]);
   const edRebase = !!ed?.saving?.awaitingTable;
   const first = !vmTableKnown;
   const zeroBefore = localVarsZero(); // 표를 받기 전의 로컬 변수 0개 여부(B.16 ② — 아래 첫 화면 다시 그리기)
   vmTableKnown = true;
   if (sig === vmTableSig && !first) {
+    renderAliasFix();
     if (edRebase) edOnVarTable(msg); // 고치기 저장 뒤 첫 표는 직전과 같아도 팝업 base를 새로 잡는다(§4.4 고치기)
     return;
   }
@@ -5687,7 +5697,37 @@ function pendingCell(v: VarRow, modeId: string): VarCell | undefined {
 function liveCell(v: VarRow, modeId: string): VarCell | undefined {
   return cellEd?.cp && cellEd.v.id === v.id && cellEd.modeId === modeId ? cellEd.cp.live ?? undefined : undefined;
 }
+/* ---------- B.104 별칭 맞추기 띠(ia-v4 §4.6 "변수 탭 — 별칭 맞추기 띠") ---------- */
+let aliasFixN = 0;
+/** 띠 — 플러그인 Semantic을 골랐고 n > 0일 때만. 숨을 때 포커스가 단추에 있었으면 검색 칸으로. */
+function renderAliasFix(): void {
+  const box = $('aliasFixNotice');
+  const btn = $('btnAliasFix');
+  const sel = vmCols && vmOpen && varScreen() === 'list' ? currentSel() : null;
+  const col = sel && sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
+  const show = !!col && col.tier === 2 && col.tierWhy?.kind === 'owned' && aliasFixN > 0;
+  if (!show) {
+    if (!box.hidden && document.activeElement === btn) $('varSearch').focus();
+    box.hidden = true;
+    return;
+  }
+  const text = t('list.aliasFixNotice', { n: aliasFixN });
+  if (box.hidden) {
+    box.hidden = false; // 라이브 영역이 먼저 보인 뒤 글을 넣는다(읽히게)
+    $('aliasFixText').textContent = '';
+    setTimeout(() => { if (!box.hidden) $('aliasFixText').textContent = t('list.aliasFixNotice', { n: aliasFixN }); }, 0);
+  } else if ($('aliasFixText').textContent !== text) $('aliasFixText').textContent = text;
+}
+$('btnAliasFix').addEventListener('click', () => send({ type: 'FIX_USER_ALIASES' }));
+/** [별칭 맞추기] 결과(UA-D6) — Toast. 표 · 띠는 작업 직후 다시 읽기가 고친다. */
+function onUserAliasResult(msg: Extract<CodeToUi, { type: 'USER_ALIAS_RESULT' }>): void {
+  if (msg.error) notify(msg.error, 'warning');
+  else if (msg.written <= 0) notify(t('list.aliasFixNone'), 'info');
+  else notify(t('list.aliasFixed', { n: msg.written }) + (msg.added > 0 ? t('dark.scalePart', { g: msg.added }) : ''), 'success');
+}
+
 function renderVarList(): void {
+  renderAliasFix();
   if (!vmOpen || varScreen() !== 'list') return;
   closeCellEd(); // 다시 그리면 칸이 바뀐다 — 열린 칸 편집 창은 고치지 않고 닫는다(열린 동안은 미뤄 여기 오지 않음)
   const sel = currentSel();

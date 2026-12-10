@@ -234,6 +234,12 @@
     /* 다크 알림 띠 — .prereq와 같은 글 · 여백에 옅은 주황 배경만(테두리 · 둥근 모서리 없음, ia-v4 §4.11 ②). */
     .dark-notice { margin: var(--space-2) 0; font-size: var(--font-size-md); color: var(--color-state-warning); background: var(--color-state-warning-subtle); }
     .dark-notice[hidden] { display: none; }
+    /* B.104 별칭 맞추기 띠(ia-v4 §4.6) — 변수 탭 오른쪽 목록 맨 위 · 테두리 없음(§2.8) */
+    .alias-fix { margin: 0; padding: var(--space-1) var(--space-2); display: flex; align-items: center; gap: var(--space-2); }
+    .alias-fix[hidden] { display: none; }
+    .alias-fix .af-ico { flex: none; display: inline-flex; }
+    .alias-fix .af-text { flex: 1 1 auto; min-width: 0; }
+    .alias-fix .ds-btn { flex: none; }
 
     /* ── 시스템화 마법사 스테퍼 ── */
 
@@ -936,6 +942,7 @@
     <div class="vl-split">
       <div class="vl-side" id="varSide" role="tree" data-i18n-aria-label="list.sideAria" aria-label="변수 컬렉션 · 그룹"></div>
       <div class="vl-main">
+        <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><i data-ds-icon="triangle-alert"></i></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Light · Dark 중 맞지 않는 쪽을 그 색에 맞는 변수로 연결해요. 이름 · 사용자 팔레트의 값은 바꾸지 않아요">별칭 맞추기</button></div>
         <div class="var-tree" id="varTree"></div>
         <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 값 고치기 · Enter 상세 · Space 연결</span>
         <!-- 하단 [＋ 변수 만들기](V-F2 VF-D9 · VF-D17) — 창 바닥 고정, 표 다음 Tab 차례 -->
