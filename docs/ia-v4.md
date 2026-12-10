@@ -6534,11 +6534,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 원인 조사(2026-12-10, 읽기만): ① 두 프레임은 사용자 컬렉션 「시맨틱 색」에만 모드를 고정 — 창 배경 · 테두리 · 보조 글자 칠 49개는 플러그인 Semantic(모드 `Mode 1` · `Dark`)에 연결돼 둘 다 기본 모드 ② 플러그인 Semantic 기본 모드 값이 어두운 UI 색(background/strong #2C2C2C)이라 [다크 만들기]가 Dark를 더 밝게 계산(#525252 — 규칙 4b) ③ Light가 사용자 팔레트를 가리키는 Semantic(`icon/subtle` → `base/white`)은 대상 밖이라 Dark = Light
 - [x] 결정(2026-12-10): Q3 C — 어두운 기준이면 Light를 계산 · Q4 A 프레임 Dark 고정 · Q5 A 누를 때만 · Q6 A L 0.35 · ③은 B.104로 따로(Q2 B)
 - [x] 대략 시안(한 줄 — 다크 화면 띠 "기본 모드가 어두운 색이에요" → [Light 만들기] → Toast)
-- [ ] 코드 대조 검토(1회차 전체 · 2회차부터 바뀐 줄) — 중대 0
+- [x] 코드 대조 검토 1회차(전체 — 중대 7 · 사소 10, 모두 고침): 판정 집합(불투명 · 무채 배경만 — 실기 파일 0.387 → 0.340) · #FFFFFF 자름 모순 · 고정 종류 목록 · 인스턴스 안쪽 · `textRangeFills` 찾기 · ensure 먼저 · 이름 되돌림 · `dark.errAddMode` · [다크 만들기] 거절은 `error` 갈래 · `LIGHT_MODE_RESULT.error` 실패 / 사소: 판정 순서 줄 · #565656 · 이름 비교 · 함수 떼기 · DK-D20 안 함 · `moved` · "레이어" · 구현 메모 · 받아들임 · `VARIABLES` · D-T1
+- [x] 코드 대조 검토 2회차(바뀐 줄만 — 이전 17개 해결 · 새 중대 0 · 사소 9, 모두 고침): 단계 번호 · "보통 거짓" 근거 · `filled` 정의 · `errSameMode` 받아들임 · `dark.errDarkSource` 글 · 체크 줄 · 코드 순서 · 그라디언트 · 칠 스타일. 중대 0 — 검토 끝
 - [ ] 정밀 시안(다크 화면 어두운 기준 모습 · 실행 뒤 보통 모습 · 마법사 ⚠ 줄)
 - [ ] `src/lib/themeApply.ts`: `darkSource` · `generateDarkMode` LS-D2 거절 · `generateLightFromDark`(LS-D3–LS-D6) · `darkList`에 `darkSource` — Light 목표 규칙은 `src/lib/darkRules.ts`(`lightTargetFor` · `LIGHT_SURFACES`)
 - [ ] `src/shared/messages.ts` · `src/code.ts`: `GENERATE_LIGHT_MODE` · `LIGHT_MODE_RESULT` · `DARK_MODE_RESULT.darkSource` · `DARK_LIST.darkSource`
-- [ ] `src/ui.ts`: 띠 · 주 버튼 글/동작 · OPS `op.light` · `opReceived` `LIGHT_MODE_RESULT.error` 실패 · `toolTakes` 결과 Toast · `darkSource` 답이면 목록 다시 읽기
+- [ ] `src/ui.ts`: 띠 · 주 버튼 글/동작 · OPS `op.light` · `opReceived` `LIGHT_MODE_RESULT.error` 실패 · `toolTakes` 결과 Toast · `darkSource` 답 · Light 결과 `error`면 목록 다시 읽기(`toolRead`)
 - [ ] `src/lib/i18n.ts`: `dark.darkSource` · `dark.genLight` · `op.light` · `dark.lightDone` · `dark.lightMovedOnly` · `dark.lightFrames` · `dark.lightFramesFail` · `dark.lightDoneTip` · `dark.errLightOld` · `dark.errNotDarkSource` · `dark.errDarkSource`
 - [ ] 단위 테스트: 판정(중앙값 0.35 경계 · background 0개) · L1–L7 예(ia-v3 표의 파일 예) · 서피스 순번 · 쓰기 순서(이름 → ensure → 옮김 → 기본 칸) · 기록 `user` · 대상 밖 그대로 · 프레임 고정(이미 고정 · 그룹 u) · [다크 만들기] 거절 · 맨 위 레이어(섹션 안 · 인스턴스 안쪽 연결 · `textRangeFills`) · ensure 실패면 이름 그대로
 - [ ] verify-bind-flow: 어두운 기준 모습(띠 · [Light 만들기]) · 결과 Toast
