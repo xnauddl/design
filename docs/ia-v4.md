@@ -3523,7 +3523,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   │          │  이름            Light        Dark
   │          │  icon/subtle     ■ base/white ■ base/white   ← 누르기 전
   ```
-  (사이드바의 선은 그림의 경계 표시 — 지금 사이드바 모양 그대로.) 누른 뒤(어두운 기준 예): `icon/subtle` Light ■ #000000 변수(ΔE ≤ 0.02 · 회색 후보만 · 같은 ΔE면 사용자 팔레트 먼저 — 예 `base/black`, 없으면 플러그인 Global `gray/1000`, 그것도 없으면 새 스텝) · Dark ■ `base/white`, 띠는 사라진다.
+  (사이드바의 선은 그림의 경계 표시 — 지금 사이드바 모양 그대로.) 누른 뒤(어두운 기준 예 — 정밀 시안 3 확정 2026-12-10): `icon/subtle` Light ■ `base/gray-500` #949494(UA-D10 — `icon/default` `gray/500`보다 옅고 하한 3 : 1을 막 넘음 · 사용자 팔레트 ΔE 0) · Dark ■ `base/white`, `background/card` Light ■ `base/white`, 띠는 사라진다. 모두 사용자 팔레트를 가리키면 Toast는 "Semantic 3개의 별칭을 맞췄어요"만.
 - **잠금:** 무료면 유료 잠금(`setLock(…, 'paid')` — 포커스는 받고 누르면 이유 Toast, [다크 만들기]와 같음). 쓰기 잠금(`writeLockReason()`)이면 `WAIT_LINK_IDS`에 `btnAliasFix`를 더해 `setWait`로 건다 — 툴팁은 `setWait` 그대로 지금 툴팁 뒤에 이유를 붙인 글("Light · Dark 중 … 바꾸지 않아요 · {이유}").
 - **누르면:** `FIX_USER_ALIASES{reqId}`를 보내고 작업 추적을 건다 — `OPS`에 `FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => 변수 탭 Semantic 보기, write: true, rereadOnError: true }`(새 키 `op.aliasFix` "별칭 맞추기").
   - 성공 · `written` > 0 → success Toast 새 키 `list.aliasFixed` "Semantic {n}개의 별칭을 맞췄어요"(n = `written`) + `added` > 0이면 다크와 같은 `dark.scalePart`(" · Global 스텝 {g}개를 만들었어요", g = `added`).
@@ -6589,7 +6589,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 초안(ia-v3 UA-D1–UA-D8 · §4.6 띠 · 이 체크)
 - [x] 결정(2026-12-10): Q4 A 방향 = 파일 단위 자동 — [Light 만들기] 시점 표시로 판정([Light 만들기] 때 있던 역할에 표시 `dsl.uaDark` · 지금 어두운 기준이면 띠 없음) · Q5 A 별칭 후보 = 사용자 팔레트 + 플러그인 Global(같은 ΔE면 사용자 팔레트)
 - [x] 명세 검토(중대 0까지): 1회차 중대 9 · 사소 13 → 2회차 중대 2 · 사소 7(맞춘 역할 방향 유지 · 오류 뒤 다시 읽기 · syncHiding 순서 · 표시 달기 · 후보 목록 범위 · 2차 이름 · 표시 기준 글 · Global 없는 파일 · 라이브 영역) 고침 → 3회차 중대 2 · 사소 3(어두운 기준으로 맞춘 역할의 U = `dsl.uaDark` 변수 · `error`면 syncHiding 없음 · 체크 줄) → 4회차 중대 1 · 사소 6(UA-D8 예외 · 표시 무시 범위 · 받아들임 · §0 줄 · 테스트) 고침 → 5회차 중대 0 · 사소 2(UA-D8 Light 만들기 예외 · UA-D1 괄호) 고침. 검토 끝
-- [ ] 정밀 시안(띠 · 잠금 · 누른 뒤 표 · Toast)
+- [x] 결정 추가(2026-12-10): 의도 A+C(띠는 늘, 쓰기는 누를 때만 · 맞춘 줄 기록 `user` — UA-D9) · subtle ≤ default A(UA-D10)
+- [x] 정밀 시안(띠 · 잠금 · 누른 뒤 표 · Toast) — 2026-12-10 확정(`icon/subtle` → `base/gray-500` · Global 문구는 `added` > 0일 때만)
 - [ ] `src/lib/themeApply.ts`: `collectUserAliasTargets`(UA-D1 · UA-D2) · `countUserAliasFix` · `fixUserAliases`(UA-D3–UA-D6 — 후보는 `matchCandidates`를 넓혀 사용자 컬렉션 ① 먼저 · Global 없으면 ①만 · 새 스텝 때 `ensureOwnedCollection`) · `generateLightFromDark` 5 뒤 `dsl.uaDark` 표시
 - [ ] `src/shared/messages.ts` · `src/code.ts`: `FIX_USER_ALIASES` · `USER_ALIAS_RESULT` · `VAR_TABLE.aliasFix` · 결과 뒤 순서(`error` 없으면 `syncHiding` → 바뀐 것 또는 숨김이 바뀌었으면 `commitUndo` → `postPrereq`, 표는 보내지 않음) · `requirePaid('tokens')`
 - [ ] `src/ui.ts` · `src/ui.html`: `#aliasFixNotice` · `#btnAliasFix` · 잠금(유료 · `WAIT_LINK_IDS`) · `OPS` `op.aliasFix` · `OpDef.rereadOnError`(`opReceived` ERROR 갈래에서 `readScreen('work')`) · 결과 Toast · 포커스
