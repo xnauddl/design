@@ -35,6 +35,14 @@ export const NO_VAR_REASONS: readonly string[] = ['no-match'];
 export const FIX_SKIP_REASONS: readonly string[] = ['fraction', 'size-fraction', 'deleted-var'];
 // 그 밖의 사유(그대로 둬도 되는 곳 — styled · space-between · hug-fill · empty-text, 레이어 단위 instance-children · hidden ·
 // no-autolayout · size-free-layout · font · library-main)는 플러그인이 보내지만 화면에 보이지 않는다(ia-v4 §4.2 SK-1 · SK-D1).
+/** 인스턴스 안쪽 줄(ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D3 · IK-D4 — SK-D1 예외)이 세는 레이어 단위 사유. */
+export const INSTANCE_SKIP_REASONS: readonly string[] = ['instance-children', 'library-main'];
+/** 인스턴스 안쪽 줄의 k — 찾기 응답의 사유 수(종류별)에서 두 사유의 합(IK-D3). */
+export function instanceSkipCount(counts: ReasonCounts | undefined): number {
+  let k = 0;
+  for (const key of INSTANCE_SKIP_REASONS) for (const n of Object.values(counts?.[key] ?? {})) k += n ?? 0;
+  return k;
+}
 
 /** 건너뜀 목록 항목(`BindSkip`의 필요한 부분). */
 export interface SkipItem {

@@ -2283,6 +2283,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.mainsLine": "\uC120\uD0DD \uBC16 \uBA54\uC778 \uCEF4\uD3EC\uB10C\uD2B8 {c}\uAC1C\uB3C4 \uD568\uAED8 \uC5F0\uACB0\uD574\uC694",
     "v4.mainsMore": "\uC678 {n}\uAC1C",
     "v4.allBoundMains": "\uBA54\uC778 \uCEF4\uD3EC\uB10C\uD2B8 {c}\uAC1C\uB3C4 \uD568\uAED8 \uC5F0\uACB0\uD588\uC5B4\uC694",
+    "v4.instSkipped": "\uC778\uC2A4\uD134\uC2A4 {k}\uAC1C \uC548\uCABD\uC740 \uC138\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "{n}\uACF3 \uC5F0\uACB0",
     "v4.allBound": "\u2713 \uCC3E\uC740 \uAC12\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB3FC \uC788\uC5B4\uC694",
     "v4.allLinked": "\u2713 \uC5F0\uACB0\uD560 \uACF3\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB410\uC5B4\uC694",
@@ -3240,6 +3242,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     return "other";
   }
   var FIX_SKIP_REASONS = ["fraction", "size-fraction", "deleted-var"];
+  var INSTANCE_SKIP_REASONS = ["instance-children", "library-main"];
+  function instanceSkipCount(counts) {
+    var _a3;
+    let k = 0;
+    for (const key of INSTANCE_SKIP_REASONS) for (const n of Object.values((_a3 = counts == null ? void 0 : counts[key]) != null ? _a3 : {})) k += n != null ? n : 0;
+    return k;
+  }
   function skipRowCounts(reasons, skips, tsNodes, tsOnly = false) {
     var _a3;
     if (tsOnly) return { fix: [] };
@@ -3421,7 +3430,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/bindGroups.ts
   function placeKey(c) {
     var _a3;
-    return `${c.nodeId}|${c.field}|${(_a3 = c.index) != null ? _a3 : ""}|${c.variableId}`;
+    return `${c.nodeId}|${c.field}|${(_a3 = c.index) != null ? _a3 : ""}|${c.variableId}${c.range ? `|@${c.range.start}` : ""}`;
   }
   function groupByVariable(cands) {
     var _a3, _b, _c, _d, _e;
@@ -5900,7 +5909,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   $("btnApplyConfirm").addEventListener("click", () => {
     const eff = bindTsOnly() ? [] : effCandidates();
-    const items = eff.filter((c) => bindChecked.has(candKey(c))).map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId }, c.newRole ? { newRole: c.newRole } : {}), c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {}), c.create ? { create: c.create, variableName: c.variableName } : {}));
+    const items = eff.filter((c) => bindChecked.has(candKey(c))).map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId }, c.newRole ? { newRole: c.newRole } : {}), c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {}), c.create ? { create: c.create, variableName: c.variableName } : {}), c.range ? { range: c.range } : {}));
     const textStyles = bindTsRows.filter((r) => !bindTsOff.has(r.styleId)).map((r) => {
       var _a3;
       return __spreadValues({ styleId: r.styleId, nodeIds: r.nodeIds }, ((_a3 = r.mainIds) == null ? void 0 : _a3.some(Boolean)) ? { mainIds: r.mainIds } : {});
@@ -8024,7 +8033,7 @@ ${miss}` : head || miss;
     const byKind = [...c.byKind];
     if (t2) byKind.push({ kind: "textStyle", n: t2 });
     const p = linkPlacesForMake(bindCands(), (id) => bindNodeTypes.get(id), libs) + c.q + t2;
-    return __spreadProps(__spreadValues({}, c), { m, s: Math.max(0, c.s - ds), byKind, t: t2, p });
+    return __spreadProps(__spreadValues({}, c), { m, s: Math.max(0, c.s - ds), byKind, t: t2, p, inst: instanceSkipCount(bindCounts) });
   }
   function typeMark(value) {
     return isHexColor(value) ? "\u25CF" : /^-?\d/.test(value) ? "#" : "T";
@@ -14730,11 +14739,19 @@ ${miss}` : head || miss;
       for (const e of els) e.dataset.mains = "1";
       return els;
     };
+    const instLine = () => {
+      if (!counts.inst) return [];
+      const sp = document.createElement("span");
+      sp.dataset.mains = "1";
+      sp.dataset.k = "inst";
+      sp.textContent = t("v4.instSkipped", { k: counts.inst });
+      return [sp];
+    };
     const doneTitle = (key) => usageMap && deletedUse.count > 0 ? t("v4.noNewLinks") : t(key);
     if (m === 0 && n === 0 && s === 0) {
       selTodo.view = true;
       const mb = markMains(boundMains());
-      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: mb }))));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: [...mb, ...instLine()] }))));
       return;
     }
     if (m === 0 && n === 0) {
@@ -14749,7 +14766,7 @@ ${miss}` : head || miss;
       fix.className = "fix-line";
       fix.append(`${t("v4.fixPlaces", { s })} \xB7 `, v);
       const mb = markMains(boundMains());
-      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, fix] }))));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, ...instLine(), fix] }))));
       return;
     }
     lastMainsBound = null;

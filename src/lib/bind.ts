@@ -8,12 +8,12 @@ import { rgbToHex, colorKey, roundAlpha, numberTokenName, scopeForSemanticRole, 
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
 import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor } from './scopes'; // 용도 규칙
-import type { BindCandidate, BindNode, BindSkip, CreateSpec, MainUnitInfo, NewRoleRef } from '../shared/messages';
+import type { BindCandidate, BindNode, BindSkip, CreateSpec, MainUnitInfo, NewRoleRef, TextRange } from '../shared/messages';
 import { backgroundOf, gapSkip, isIconOrAvatar, inAutoLayoutFlow, iconOrAvatarKind, isInsideIconFrame } from './extract'; // 쓰지 않는 간격 판정(사이 간격 자동 · 줄바꿈 아님) · 크기 대상 판정(아이콘 · 아바타 · 오토레이아웃 흐름) — 만들기와 같은 기준
 import { ROLE_KEY, isKnownRole } from './naming';
 import { scopesOf as hiddenScopesOf, setScopes } from './hiddenScopes'; // S-3b — 숨긴 Global은 원래 용도로 판단 · 합치기(ia-v4 §2.9b)
 import { MANUAL_KEY } from './varKind'; // 직접 만든 변수 표시(§4.9) — variables.ts를 가져오면 순환 참조라 키를 직접 읽는다
-import { fieldKind, FIX_SKIP_REASONS, type ReasonCounts } from './selCards'; // 카드 숫자 — 속성 → 종류 · 손볼 곳 사유(IA v4 §4.1)
+import { fieldKind, FIX_SKIP_REASONS, INSTANCE_SKIP_REASONS, type ReasonCounts } from './selCards'; // 카드 숫자 — 속성 → 종류 · 손볼 곳 사유(IA v4 §4.1)
 import {
   AUTO_NAME_KEY,
   AUTO_ROLE_KEY,
@@ -286,6 +286,14 @@ export function colorState(
 }
 
 /**
+ * 칠이 섞인 글자의 구간 페인트 연결 상태(ia-v4 §4.1 MX-D3) — 구간 페인트 자신(`boundVariables.color`)만 본다.
+ * 노드 쪽 `boundVariables.fills[index]`는 레이어 칠 순서라 구간 자리에 쓰지 않는다.
+ */
+export function paintState(x: Paint, live?: ReadonlySet<string>): SlotState {
+  return aliasesState([(x as { boundVariables?: { color?: unknown } }).boundVariables?.color], live);
+}
+
+/**
  * 텍스트 range 필드의 연결 상태. 일부 구간에만 붙어 있어도 속성 전체를 'bound'로 본다 —
  * 빈 구간을 채우지 않는다(§2.11 "글자는 일부 구간에만 붙어 있어도 그 속성 전체를 건너뛴다").
  * `boundVariables[field]`는 구간들에 붙은 별칭 배열이다. 그게 비어 있는 환경을 위해
@@ -548,7 +556,7 @@ let dropFixReasons = false;
  * dry-run이면 어느 레이어였는지도 남긴다 — 숫자만으로는 원인 레이어를 찾을 수 없다.
  */
 function note(res: BindResult, key: string, node?: SceneNode, preview?: Preview | null, field?: string): void {
-  if (dropFixReasons && FIX_SKIP_REASONS.includes(key)) return; // B.70 — 선택 밖 메인의 손볼 곳 자리는 세지도 싣지도 않음
+  if (dropFixReasons && (FIX_SKIP_REASONS.includes(key) || INSTANCE_SKIP_REASONS.includes(key))) return; // B.70 — 선택 밖 메인의 손볼 곳 자리는 세지도 싣지도 않음 · B.102 IK-D3 — 인스턴스 안쪽 줄도 고른 프레임 안만
   if (node && field && placeFilter?.(node, field)) return; // 메인을 따르는 인스턴스 루트 자리(§2.11 11번)
   res.reasons[key] = (res.reasons[key] ?? 0) + 1;
   const kind = fieldKind(field);
@@ -695,7 +703,7 @@ export async function bindSelection(
     const known = new Map<string, SceneNode>();
     for (const s of ctx.slots) known.set(s.node.id, s.node);
     const r = await bindSelectedItems(
-      preview.candidates.map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, newRole: c.newRole, ...(c.mainId ? { mainId: c.mainId } : {}), ...(c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), ...(c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), ...(c.fromId ? { fromId: c.fromId } : {}) })),
+      preview.candidates.map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, newRole: c.newRole, ...(c.mainId ? { mainId: c.mainId } : {}), ...(c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), ...(c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), ...(c.fromId ? { fromId: c.fromId } : {}), ...(c.range ? { range: c.range } : {}) })),
       {},
       known, // 찾기에서 본 레이어 그대로(다시 찾지 않는다)
     );
@@ -959,6 +967,8 @@ interface Slot {
   mainId?: string;
   /** Global에서 바꾸기(ia-v4 §2.9a — S-3a): 붙어 있던 플러그인 Global id. 값은 그 변수의 기본 모드 값이다. */
   fromId?: string;
+  /** 칠이 섞인 글자의 구간 자리(ia-v4 §4.1 MX-D1 · MX-D5) — `index`는 그 구간 안 페인트 순서. */
+  range?: TextRange;
 }
 
 /** 만들기(extract)가 뽑지 않는 값 — 후보가 없으면 사유 없이 버린다(§4.1 k ①). */
@@ -988,6 +998,8 @@ interface Ctx {
   visited?: Set<string>;
   /** 브랜드 셈(ia-v3 12.13 SN-D8) — 칠 · 선 페인트 hex → 곳 수(빈 자리 + 붙은 자리, 스타일 · 투명도 0 · 삭제된 변수 · 메인을 따르는 자리 · 효과 제외). */
   brandCounts?: Map<string, number>;
+  /** 걷기에서 이미 `font`로 센 글자(ia-v4 §4.1 MX-D2 "글꼴") — `bindText`가 다시 세지 않는다. */
+  fontNoted?: Set<string>;
 }
 
 /** 이름 순 — 같은 이름이면 사용자 컬렉션 먼저, 그다음 컬렉션 목록 순(§2.13 13.5). */
@@ -1252,6 +1264,7 @@ function candOf(s: Slot, variableId: string, variableName: string, tier: number,
     // 9999로 붙이는 알약 자리 — 연결 직전 다시 확인은 "원래 값이 같고 지금도 알약"(12.12 N-D5)
     ...(s.pillFrom != null ? { pillFrom: s.pillFrom } : {}),
     ...(s.fromId ? { fromId: s.fromId } : {}), // Global에서 바꾸기(§2.9a)
+    ...(s.range ? { range: s.range } : {}), // 칠이 섞인 글자의 구간 자리(§4.1 MX-D5)
   };
 }
 
@@ -1300,8 +1313,17 @@ async function walk(
   const main = node.type === 'INSTANCE' ? ctx.mainOf?.get(node.id) : undefined;
   const prevFilter = placeFilter;
   if (main) placeFilter = (n, field) => n === node && !!field && sameAsMain(node, main, field);
+  // 칠이 섞인 글자(ia-v4 §4.1 MX-D2 "글꼴") — 구간 자리를 만들기 전에 그 글자의 글꼴을 모두 불러 본다(bindPaints는 동기).
+  let rangeFontsOk = true;
+  if (node.type === 'TEXT' && node.fills === figma.mixed) {
+    rangeFontsOk = await loadRangeFonts(node, 0, node.characters.length);
+    if (!rangeFontsOk) {
+      note(res, 'font', node, preview);
+      (ctx.fontNoted ??= new Set()).add(node.id);
+    }
+  }
   try {
-    bindPaints(node, ctx);
+    bindPaints(node, ctx, rangeFontsOk);
     bindFrame(node, ctx);
     bindRadius(node, ctx);
     bindStroke(node, ctx);
@@ -1344,11 +1366,16 @@ async function walk(
     }
 }
 
-function bindPaints(node: SceneNode, ctx: Ctx): void {
+function bindPaints(node: SceneNode, ctx: Ctx, rangeFontsOk = true): void {
   const { res, preview } = ctx;
   for (const key of ['fills', 'strokes'] as const) {
     if (!(key in node)) continue;
     const paints = (node as unknown as Record<string, Paint[] | typeof figma.mixed>)[key];
+    // 칠이 섞인 글자는 구간마다 찾는다(ia-v4 §4.1 MX-D1) — 레이어 단위 스타일 검사(mixed면 참)는 건너뛴다(MX-D2).
+    if (paints === figma.mixed && key === 'fills' && node.type === 'TEXT') {
+      bindRangeFills(node, ctx, rangeFontsOk);
+      continue;
+    }
     if (paints === figma.mixed || !Array.isArray(paints)) continue;
     if (!paints.some((p) => p.type === 'SOLID')) continue;
     // 색 스타일이 붙은 칠하기·선은 건너뛴다 — 변수를 붙이면 스타일 연결이 끊긴다(§2.11 "스타일 사용 중").
@@ -1396,6 +1423,73 @@ function bindPaints(node: SceneNode, ctx: Ctx): void {
       const hex = rgbToHex(p.color);
       useBg();
       ctx.slots.push({ node, field: key, index: i, kind: 'color', value: colorKey(hex, alpha), display: hex, ...(alpha !== 1 ? { alpha } : {}), allowed, usage: use as ColorUseName, ...(bg ? { bg } : {}), noMatchReason: 'no-match' });
+    });
+  }
+}
+
+/** 구간의 글꼴을 모두 불러온다 — 하나라도 실패하면 false(ia-v4 §4.1 MX-D2 · MX-D5). */
+async function loadRangeFonts(node: TextNode, start: number, end: number): Promise<boolean> {
+  try {
+    if (end <= start) return true;
+    for (const f of node.getRangeAllFontNames(start, end)) await figma.loadFontAsync(f);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 칠이 섞인 글자의 구간 — 찾기 · 추출이 같은 필드로 나눈다(ia-v4 §4.1 MX-D1). */
+export function fillSegments(node: TextNode): { start: number; end: number; fills: readonly Paint[]; fillStyleId: string }[] {
+  try {
+    return node.getStyledTextSegments(['fills', 'fillStyleId']) as { start: number; end: number; fills: readonly Paint[]; fillStyleId: string }[];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 칠이 섞인 글자의 구간 자리(ia-v4 §4.1 "칠이 섞인 글자" MX-D1–MX-D3) — 구간 × 페인트 하나 = 자리 하나.
+ * 규칙은 레이어 칠과 같다(단색 · 숨긴 칠 · 투명도 0 · 쓰임 · 배경 · 용도 · 브랜드 셈). 구간 칠 스타일이면 `styled`,
+ * 살아 있는 변수면 `already-bound`, 삭제된 변수는 사유 없이 건너뛴다(카드 3이 풀 수 없음). Global에서 바꾸기는 하지 않는다.
+ * 글꼴을 불러오지 못했으면(`fontsOk` 거짓) 브랜드만 세고 자리를 만들지 않는다(MX-D2 "글꼴").
+ */
+function bindRangeFills(node: TextNode, ctx: Ctx, fontsOk: boolean): void {
+  const { res, preview } = ctx;
+  const allowed = fillScopesFor(node.type);
+  let use: ColorUseName | undefined;
+  let bg: BgKind | undefined | null = null;
+  const useBg = (): void => {
+    use ??= colorUse(node.type, 'fills', isInsideIconFrame(node));
+    if (bg === null) {
+      const bgHex = use === 'text' || use === 'icon' || use === 'border' ? backgroundOf(node) : undefined;
+      bg = bgHex ? bgKindOf(bgHex) : undefined;
+    }
+  };
+  for (const sg of fillSegments(node)) {
+    const paints = sg.fills;
+    if (!Array.isArray(paints) || !paints.some((p) => p.type === 'SOLID')) continue;
+    if (sg.fillStyleId) {
+      if (fontsOk) note(res, 'styled', node, preview, 'fills');
+      continue;
+    }
+    const range: TextRange = { start: sg.start, end: sg.end, text: node.characters.slice(sg.start, sg.end) };
+    paints.forEach((p, i) => {
+      if (p.type !== 'SOLID' || p.visible === false) return;
+      const st = paintState(p);
+      if (ctx.brandCounts && itemAlpha(p) > 0 && st !== 'deleted') {
+        const h = rgbToHex(p.color);
+        ctx.brandCounts.set(h, (ctx.brandCounts.get(h) ?? 0) + 1);
+      }
+      if (!fontsOk || st === 'deleted') return;
+      if (st === 'bound') {
+        note(res, 'already-bound', node, preview, 'fills');
+        return;
+      }
+      const alpha = itemAlpha(p);
+      if (alpha === 0) return;
+      const hex = rgbToHex(p.color);
+      useBg();
+      ctx.slots.push({ node, field: 'fills', index: i, kind: 'color', value: colorKey(hex, alpha), display: hex, ...(alpha !== 1 ? { alpha } : {}), allowed, usage: use as ColorUseName, ...(bg ? { bg } : {}), noMatchReason: 'no-match', range });
     });
   }
 }
@@ -1576,7 +1670,7 @@ async function bindText(node: SceneNode, ctx: Ctx): Promise<void> {
   try {
     await figma.loadFontAsync(node.fontName); // 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인)
   } catch {
-    note(res, 'font', node, preview);
+    if (!ctx.fontNoted?.has(node.id)) note(res, 'font', node, preview); // 걷기에서 이미 센 글자는 다시 세지 않는다(§4.1 MX-D2 "글꼴")
     return;
   }
   if (node.fontSize !== figma.mixed) tryBindText(ctx, node, 'fontSize', node.fontSize);
@@ -1660,6 +1754,8 @@ export interface SelectedBindItem {
   scopeAdd?: string;
   /** Global에서 바꾸기(ia-v4 §2.9a): 붙어 있던 플러그인 Global id — 지금도 그 변수에만 붙어 있으면 이미 붙음 판정을 건너뛰고 그 변수 값과 견준다. */
   fromId?: string;
+  /** 칠이 섞인 글자의 구간 자리(ia-v4 §4.1 MX-D5) — 연결 직전 그 구간을 다시 읽어 확인하고 `setRangeFills`로 붙인다. */
+  range?: TextRange;
 }
 
 /** 연결 진행률 · 양보 훅(§4.6 "찾기 · 연결의 수"). 묶음이 끝날 때마다 부른다. */
@@ -1704,7 +1800,7 @@ export interface SelectedBindResult {
  * - 'styled': 해당 칠하기·선·효과·글자에 스타일이 붙음
  * - 'space-between': 간격 필드인데 그 사이 정렬이 Space between(사이 간격 자동)이 됨
  * - 'changed': 값이 변수 값과 더는 같지 않음, 칠하기 자리가 없어짐·반투명이 됨, 레이어·변수가 없어짐
- * - 'error': 연결 호출이 실패함, 묶음 끝 칠하기·선·효과 배열 쓰기가 실패함
+ * - 'error': 연결 호출이 실패함, 묶음 끝 칠하기·선·효과 배열 쓰기가 실패함, 구간 칠의 글꼴 불러오기 · 쓰기가 실패함(ia-v4 §4.1 MX-D5)
  */
 export async function bindSelectedItems(
   items: readonly SelectedBindItem[],
@@ -1779,6 +1875,8 @@ export async function bindSelectedItems(
 
     // 칠하기·선·효과는 레이어×속성마다 새 배열을 모았다가 묶음 끝에 한 번 쓴다. fields = 그 배열에 연결한 자리 수.
     const changedPaints = new Map<SceneNode, Map<'fills' | 'strokes' | 'effects', { arr: (Paint | Effect)[]; fields: number; mains: string[]; swaps: number }>>();
+    // 칠이 섞인 글자의 구간 칠(ia-v4 §4.1 MX-D5) — 글자 × 구간마다 새 배열을 모았다가 묶음 끝에 글꼴을 불러 한 번 쓴다.
+    const rangePaints = new Map<TextNode, Map<string, { start: number; end: number; arr: Paint[]; fields: number; mains: string[] }>>();
 
     for (const it of chunk) {
       const node = nodes.get(it.nodeId) ?? null;
@@ -1795,6 +1893,62 @@ export async function bindSelectedItems(
       const scopesOf = (): readonly VariableScope[] => (it.newRole ? (it.newRole.scopes as VariableScope[]) : hiddenScopesOf(vv.variable) ?? ['ALL_SCOPES']);
       const target = async (): Promise<Variable> => (it.newRole ? ensureRole(it.newRole, vv.variable) : vv.variable);
       try {
+        if (it.range) {
+          // 구간 자리 — 연결 직전 다시 확인 ①–⑥(ia-v4 §4.1 MX-D5). 레이어 단위 스타일 검사는 보지 않는다(MX-D2).
+          const r = it.range;
+          if (node.type !== 'TEXT' || it.field !== 'fills') {
+            fail('changed', node, it.field);
+            continue;
+          }
+          const chars = node.characters;
+          const segOk = (): boolean => fillSegments(node).some((sg) => sg.start === r.start && sg.end === r.end);
+          // ① 섞임 그대로 ② 길이 안(넘으면 getRangeFills가 던진다) ③ 구간 글 같음 ④ 구간 경계 같음
+          if (node.fills !== figma.mixed || r.start < 0 || r.end <= r.start || r.end > chars.length || chars.slice(r.start, r.end) !== r.text || !segOk()) {
+            fail('changed', node, 'fills');
+            continue;
+          }
+          // ⑥ 구간 칠 스타일이 생겼으면 styled(레이어 칠과 같다)
+          const sid = node.getRangeFillStyleId(r.start, r.end);
+          if (sid !== '') {
+            fail('styled', node, 'fills');
+            continue;
+          }
+          const rk = `${r.start}:${r.end}`;
+          const pendR = rangePaints.get(node)?.get(rk);
+          const list = pendR ? pendR.arr : node.getRangeFills(r.start, r.end);
+          const i = it.index ?? 0;
+          const x = Array.isArray(list) ? list[i] : undefined;
+          // ⑤ 배열 · 단색
+          if (!Array.isArray(list) || !x || x.type !== 'SOLID') {
+            fail('changed', node, 'fills');
+            continue;
+          }
+          const st = stateReason(paintState(x));
+          if (st) {
+            fail(st, node, 'fills');
+            continue;
+          }
+          const hex = rgbToHex(x.color);
+          const alpha = itemAlpha(x);
+          const scopeAdd = it.scopeAdd ? (it.scopeAdd as VariableScope) : undefined;
+          const valueOk = !!value && isRGB(value) && valueKeyOf('color', rgbToHex(value), roundAlpha((value as RGBA).a)) === valueKeyOf('color', hex, alpha);
+          if (alpha === 0 || vv.variable.resolvedType !== 'COLOR' || !valueOk || (!(scopeAdd && !it.newRole) && !scopeOk(scopesOf(), fillScopesFor('TEXT')))) {
+            fail('changed', node, 'fills');
+            continue;
+          }
+          if (scopeAdd) addVariableScope(vv.variable, scopeAdd);
+          const variable = await target();
+          const arr = list.slice();
+          arr[i] = figma.variables.setBoundVariableForPaint(x, 'color', variable);
+          let m = rangePaints.get(node);
+          if (!m) rangePaints.set(node, (m = new Map()));
+          if (pendR) {
+            pendR.arr = arr;
+            pendR.fields++;
+            if (it.mainId) pendR.mains.push(it.mainId);
+          } else m.set(rk, { start: r.start, end: r.end, arr, fields: 1, mains: it.mainId ? [it.mainId] : [] });
+          continue; // bound는 묶음 끝 구간 쓰기가 성공해야 센다
+        }
         if (it.field === 'fills' || it.field === 'strokes' || it.field === 'effects') {
           const key = it.field;
           if (hasStyleId(node, STYLE_KEY_OF[key])) {
@@ -1944,6 +2098,24 @@ export async function bindSelectedItems(
       }
     }
     changedPaints.clear();
+    // 구간 칠 쓰기(ia-v4 §4.1 MX-D5) — 쓰기 전에 그 구간의 글꼴을 모두 불러온다. 실패하면 그 구간의 자리는 모두 error.
+    for (const [node, m] of rangePaints) {
+      for (const w of m.values()) {
+        if (!(await loadRangeFonts(node, w.start, w.end))) {
+          for (let k = 0; k < w.fields; k++) fail('error', node, 'fills');
+          continue;
+        }
+        try {
+          node.setRangeFills(w.start, w.end, w.arr);
+          res.bound += w.fields;
+          for (const id of w.mains) mainsBound.add(id);
+          hooks.onBound?.(res.bound);
+        } catch {
+          for (let k = 0; k < w.fields; k++) fail('error', node, 'fills');
+        }
+      }
+    }
+    rangePaints.clear();
 
     const done = Math.min(start + LINK_CHUNK, items.length);
     hooks.onProgress?.(done, items.length);

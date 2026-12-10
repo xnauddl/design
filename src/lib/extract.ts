@@ -15,7 +15,7 @@ import {
   alphaPct,
 } from './tokens';
 import { bgKindOf, brandPickOf, colorUse, composeName, paddingProp, pillCorners, radiusName, simpleNumericName, strokeName, type BgKind, type Padding } from './usageRoles'; // 쓰임 이름(§2.12)
-import { aspectLocked, colorAliases, colorState, hasStyleId, soleAliasId, lockedSizeState, nodeFieldState, numAllowed, sameAsMain, textFieldState, type SlotState } from './bind'; // 자리 연결 상태 — 연결 찾기와 같은 판정(IA v4 §4.1 "만들기 카드 — 상태 5" · §2.9 S2-P7)
+import { aspectLocked, colorAliases, colorState, fillSegments, hasStyleId, paintState, soleAliasId, lockedSizeState, nodeFieldState, numAllowed, sameAsMain, textFieldState, type SlotState } from './bind'; // 자리 연결 상태 — 연결 찾기와 같은 판정(IA v4 §4.1 "만들기 카드 — 상태 5" · §2.9 S2-P7)
 import { STROKE_SCOPES, EFFECT_SCOPES, FIELD_SCOPE, fillScopesFor } from './scopes';
 import { tokenable } from './sameValue'; // 추출이 그 자리에서 토큰을 내는가 — 카드의 p와 같은 술어(IA v4 §2.9 S2-P7)
 
@@ -181,6 +181,11 @@ function collectPaints(
   source: 'fill' | 'stroke',
 ): void {
   const nodeId = node.id;
+  // 칠이 섞인 글자는 찾기와 같은 구간 · 같은 규칙으로 센다(ia-v4 §4.1 MX-D4) — 레이어 단위 스타일 검사는 건너뛴다(MX-D2).
+  if (paints === figma.mixed && source === 'fill' && node.type === 'TEXT') {
+    collectRangePaints(acc, node);
+    return;
+  }
   if (paints === figma.mixed || !Array.isArray(paints)) return;
   const key = scopeKey(source === 'fill' ? fillScopesFor(node.type) : STROKE_SCOPES);
   const field = source === 'fill' ? 'fills' : 'strokes';
@@ -214,6 +219,43 @@ function collectPaints(
     add(acc, colorToken('color', hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : undefined, { key, free });
     // 페인트 불투명도(p.opacity)는 따로 `opacity/…` 토큰으로 만들지 않는다 — OPACITY 스코프는 **레이어** 불투명도 전용.
     // 대신 색 토큰의 투명도(alpha)로 담는다: 색 변수를 붙이면 피그마가 칠 불투명도를 변수 alpha로 맞춘다(§2.11 "색").
+  }
+}
+
+/**
+ * 칠이 섞인 글자의 구간 칠(ia-v4 §4.1 MX-D4) — 구간 × 페인트 하나 = 자리 하나. 상태는 구간 페인트 자신만 본다(MX-D3).
+ * 구간 칠 스타일이면 `styled`(토큰은 free = 0으로 더하고 브랜드 셈 · 붙은 자리에서 뺀다 — 레이어 칠과 같다). 글꼴은 보지 않는다(MX-D2 한계).
+ */
+function collectRangePaints(acc: Accumulator, node: TextNode): void {
+  const key = scopeKey(fillScopesFor(node.type));
+  let cu: ReturnType<typeof colorUse> | undefined;
+  let bgHex: string | undefined | null = null;
+  for (const sg of fillSegments(node)) {
+    if (!Array.isArray(sg.fills)) continue;
+    const styled = !!sg.fillStyleId;
+    for (const p of sg.fills) {
+      if (p.visible === false) continue;
+      if (p.type !== 'SOLID') {
+        acc.skipped.add(SKIP_GRADIENT);
+        continue;
+      }
+      const alpha = roundAlpha(p.opacity);
+      if (alpha === 0) continue;
+      const hex = rgbToHex(p.color);
+      cu ??= colorUse(node.type, 'fills', isInsideIconFrame(node));
+      if (bgHex === null) bgHex = cu === 'text' || cu === 'icon' || cu === 'border' ? backgroundOf(node) : undefined;
+      const st = paintState(p, acc.live);
+      const free = !styled && isFree(st) ? 1 : 0;
+      if (!styled && st !== 'deleted') acc.brandCounts.set(hex, (acc.brandCounts.get(hex) ?? 0) + 1); // 브랜드 셈(12.13 SN-D8)
+      if (!styled && st === 'bound') {
+        const id = soleAliasId([(p as { boundVariables?: { color?: unknown } }).boundVariables?.color], acc.live);
+        if (id) {
+          const m = (acc.boundUses[`color/${cu}`] ??= {});
+          m[id] = (m[id] ?? 0) + 1;
+        }
+      }
+      add(acc, colorToken('color', hex, alpha), 'fill', node.id, `color/${cu}`, bgHex ? bgKindOf(bgHex) : undefined, { key, free });
+    }
   }
 }
 

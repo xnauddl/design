@@ -404,6 +404,8 @@
     "v4.mainsLine": "\uC120\uD0DD \uBC16 \uBA54\uC778 \uCEF4\uD3EC\uB10C\uD2B8 {c}\uAC1C\uB3C4 \uD568\uAED8 \uC5F0\uACB0\uD574\uC694",
     "v4.mainsMore": "\uC678 {n}\uAC1C",
     "v4.allBoundMains": "\uBA54\uC778 \uCEF4\uD3EC\uB10C\uD2B8 {c}\uAC1C\uB3C4 \uD568\uAED8 \uC5F0\uACB0\uD588\uC5B4\uC694",
+    "v4.instSkipped": "\uC778\uC2A4\uD134\uC2A4 {k}\uAC1C \uC548\uCABD\uC740 \uC138\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "{n}\uACF3 \uC5F0\uACB0",
     "v4.allBound": "\u2713 \uCC3E\uC740 \uAC12\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB3FC \uC788\uC5B4\uC694",
     "v4.allLinked": "\u2713 \uC5F0\uACB0\uD560 \uACF3\uC740 \uBAA8\uB450 \uC5F0\uACB0\uB410\uC5B4\uC694",
@@ -2614,6 +2616,7 @@
     return "other";
   }
   var FIX_SKIP_REASONS = ["fraction", "size-fraction", "deleted-var"];
+  var INSTANCE_SKIP_REASONS = ["instance-children", "library-main"];
   var TEXT_GROUP2 = { fontSize: "FONT_SIZE", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING", fontFamily: "FONT_FAMILY" };
   var KIND_GROUPS = {
     color: ["ALL_FILLS|TEXT_FILL", "ALL_FILLS|FRAME_FILL", "ALL_FILLS|SHAPE_FILL", "STROKE_COLOR"],
@@ -2730,6 +2733,10 @@
     const bv = node.boundVariables;
     const arr = bv == null ? void 0 : bv[field];
     return aliasesState([own, Array.isArray(arr) ? arr[index] : void 0], live);
+  }
+  function paintState(x, live) {
+    var _a;
+    return aliasesState([(_a = x.boundVariables) == null ? void 0 : _a.color], live);
   }
   function textFieldState(node, field) {
     const fromBv = nodeFieldState(node, field);
@@ -2933,7 +2940,7 @@
   var dropFixReasons = false;
   function note(res, key, node, preview, field) {
     var _a, _b, _c, _d, _e;
-    if (dropFixReasons && FIX_SKIP_REASONS.includes(key)) return;
+    if (dropFixReasons && (FIX_SKIP_REASONS.includes(key) || INSTANCE_SKIP_REASONS.includes(key))) return;
     if (node && field && (placeFilter == null ? void 0 : placeFilter(node, field))) return;
     res.reasons[key] = ((_a = res.reasons[key]) != null ? _a : 0) + 1;
     const kind = fieldKind(field);
@@ -3033,7 +3040,7 @@
       const known = /* @__PURE__ */ new Map();
       for (const s of ctx.slots) known.set(s.node.id, s.node);
       const r = await bindSelectedItems(
-        preview.candidates.map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, newRole: c.newRole }, c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {})),
+        preview.candidates.map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, newRole: c.newRole }, c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {}), c.range ? { range: c.range } : {})),
         {},
         known
         // 찾기에서 본 레이어 그대로(다시 찾지 않는다)
@@ -3402,7 +3409,7 @@
     return __spreadProps(__spreadValues({}, candOf(s, `new:${kind}:${slotKey(s)}`, name, 1, String(value), s.alpha, color ? "COLOR" : "FLOAT")), { create });
   }
   function candOf(s, variableId, variableName, tier, variableValue, variableAlpha, resolvedType) {
-    return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
+    return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
       nodeId: s.node.id,
       field: s.field
     }, s.index != null ? { index: s.index } : {}), {
@@ -3412,7 +3419,7 @@
       variableName,
       tier,
       variableValue
-    }), resolvedType ? { resolvedType } : {}), variableAlpha != null ? { variableAlpha } : {}), s.mainId ? { mainId: s.mainId } : {}), s.pillFrom != null ? { pillFrom: s.pillFrom } : {}), s.fromId ? { fromId: s.fromId } : {});
+    }), resolvedType ? { resolvedType } : {}), variableAlpha != null ? { variableAlpha } : {}), s.mainId ? { mainId: s.mainId } : {}), s.pillFrom != null ? { pillFrom: s.pillFrom } : {}), s.fromId ? { fromId: s.fromId } : {}), s.range ? { range: s.range } : {});
   }
   function entryAlpha(e) {
     return e.colorAlpha != null && e.colorAlpha !== 1 ? e.colorAlpha : void 0;
@@ -3428,7 +3435,7 @@
     return scope ? [scope] : ["ALL_SCOPES"];
   };
   async function walk(node, ctx, hooks, prog, depth, parentId) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const { res, preview } = ctx;
     if (res.cancelled) return;
     if (ctx.visited) {
@@ -3444,8 +3451,16 @@
     const main = node.type === "INSTANCE" ? (_a = ctx.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
     const prevFilter = placeFilter;
     if (main) placeFilter = (n, field) => n === node && !!field && sameAsMain(node, main, field);
+    let rangeFontsOk = true;
+    if (node.type === "TEXT" && node.fills === figma.mixed) {
+      rangeFontsOk = await loadRangeFonts(node, 0, node.characters.length);
+      if (!rangeFontsOk) {
+        note(res, "font", node, preview);
+        ((_b = ctx.fontNoted) != null ? _b : ctx.fontNoted = /* @__PURE__ */ new Set()).add(node.id);
+      }
+    }
     try {
-      bindPaints(node, ctx);
+      bindPaints(node, ctx, rangeFontsOk);
       bindFrame(node, ctx);
       bindRadius(node, ctx);
       bindStroke(node, ctx);
@@ -3465,13 +3480,13 @@
     if (hooks.onProgress && prog.done % prog.every === 0) {
       hooks.onProgress(prog.done, prog.total);
       if (hooks.yieldToEvents) await hooks.yieldToEvents();
-      if ((_b = hooks.shouldCancel) == null ? void 0 : _b.call(hooks)) {
+      if ((_c = hooks.shouldCancel) == null ? void 0 : _c.call(hooks)) {
         res.cancelled = true;
         return;
       }
     }
     if (node.type === "INSTANCE") {
-      if ((_c = ctx.remote) == null ? void 0 : _c.has(node.id)) note(res, "library-main", node, preview);
+      if ((_d = ctx.remote) == null ? void 0 : _d.has(node.id)) note(res, "library-main", node, preview);
       else if (node.children.length) {
         note(res, "instance-children", node, preview);
       }
@@ -3483,12 +3498,16 @@
         if (res.cancelled) return;
       }
   }
-  function bindPaints(node, ctx) {
+  function bindPaints(node, ctx, rangeFontsOk = true) {
     var _a;
     const { res, preview } = ctx;
     for (const key of ["fills", "strokes"]) {
       if (!(key in node)) continue;
       const paints2 = node[key];
+      if (paints2 === figma.mixed && key === "fills" && node.type === "TEXT") {
+        bindRangeFills(node, ctx, rangeFontsOk);
+        continue;
+      }
       if (paints2 === figma.mixed || !Array.isArray(paints2)) continue;
       if (!paints2.some((p) => p.type === "SOLID")) continue;
       if (hasStyleId(node, STYLE_KEY_OF[key])) {
@@ -3531,6 +3550,63 @@
         const hex = rgbToHex(p.color);
         useBg();
         ctx.slots.push(__spreadProps(__spreadValues(__spreadProps(__spreadValues({ node, field: key, index: i, kind: "color", value: colorKey(hex, alpha), display: hex }, alpha !== 1 ? { alpha } : {}), { allowed, usage: use }), bg ? { bg } : {}), { noMatchReason: "no-match" }));
+      });
+    }
+  }
+  async function loadRangeFonts(node, start, end) {
+    try {
+      if (end <= start) return true;
+      for (const f of node.getRangeAllFontNames(start, end)) await figma.loadFontAsync(f);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function fillSegments(node) {
+    try {
+      return node.getStyledTextSegments(["fills", "fillStyleId"]);
+    } catch (e) {
+      return [];
+    }
+  }
+  function bindRangeFills(node, ctx, fontsOk) {
+    const { res, preview } = ctx;
+    const allowed = fillScopesFor(node.type);
+    let use;
+    let bg = null;
+    const useBg = () => {
+      use != null ? use : use = colorUse(node.type, "fills", isInsideIconFrame(node));
+      if (bg === null) {
+        const bgHex = use === "text" || use === "icon" || use === "border" ? backgroundOf(node) : void 0;
+        bg = bgHex ? bgKindOf(bgHex) : void 0;
+      }
+    };
+    for (const sg of fillSegments(node)) {
+      const paints2 = sg.fills;
+      if (!Array.isArray(paints2) || !paints2.some((p) => p.type === "SOLID")) continue;
+      if (sg.fillStyleId) {
+        if (fontsOk) note(res, "styled", node, preview, "fills");
+        continue;
+      }
+      const range = { start: sg.start, end: sg.end, text: node.characters.slice(sg.start, sg.end) };
+      paints2.forEach((p, i) => {
+        var _a;
+        if (p.type !== "SOLID" || p.visible === false) return;
+        const st = paintState(p);
+        if (ctx.brandCounts && itemAlpha(p) > 0 && st !== "deleted") {
+          const h = rgbToHex(p.color);
+          ctx.brandCounts.set(h, ((_a = ctx.brandCounts.get(h)) != null ? _a : 0) + 1);
+        }
+        if (!fontsOk || st === "deleted") return;
+        if (st === "bound") {
+          note(res, "already-bound", node, preview, "fills");
+          return;
+        }
+        const alpha = itemAlpha(p);
+        if (alpha === 0) return;
+        const hex = rgbToHex(p.color);
+        useBg();
+        ctx.slots.push(__spreadProps(__spreadValues(__spreadProps(__spreadValues({ node, field: "fills", index: i, kind: "color", value: colorKey(hex, alpha), display: hex }, alpha !== 1 ? { alpha } : {}), { allowed, usage: use }), bg ? { bg } : {}), { noMatchReason: "no-match", range }));
       });
     }
   }
@@ -3670,7 +3746,7 @@
     });
   }
   async function bindText(node, ctx) {
-    var _a;
+    var _a, _b;
     const { res, preview } = ctx;
     if (node.type !== "TEXT") return;
     if (node.fontName === figma.mixed) return;
@@ -3686,7 +3762,7 @@
     try {
       await figma.loadFontAsync(node.fontName);
     } catch (e) {
-      note(res, "font", node, preview);
+      if (!((_b = ctx.fontNoted) == null ? void 0 : _b.has(node.id))) note(res, "font", node, preview);
       return;
     }
     if (node.fontSize !== figma.mixed) tryBindText(ctx, node, "fontSize", node.fontSize);
@@ -3744,7 +3820,7 @@
   }
   var LINK_CHUNK = 300;
   async function bindSelectedItems(items, hooks = {}, known) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const res = { bound: 0, skipped: 0, reasons: {} };
     const preview = { candidates: [], nodeIndex: [], skips: [], skipSeen: /* @__PURE__ */ new Set() };
     const fail = (key, node, field) => {
@@ -3803,6 +3879,7 @@
         return v;
       };
       const changedPaints = /* @__PURE__ */ new Map();
+      const rangePaints = /* @__PURE__ */ new Map();
       for (const it of chunk) {
         const node = (_a = nodes.get(it.nodeId)) != null ? _a : null;
         const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId);
@@ -3819,15 +3896,67 @@
         };
         const target = async () => it.newRole ? ensureRole(it.newRole, vv.variable) : vv.variable;
         try {
+          if (it.range) {
+            const r = it.range;
+            if (node.type !== "TEXT" || it.field !== "fills") {
+              fail("changed", node, it.field);
+              continue;
+            }
+            const chars = node.characters;
+            const segOk = () => fillSegments(node).some((sg) => sg.start === r.start && sg.end === r.end);
+            if (node.fills !== figma.mixed || r.start < 0 || r.end <= r.start || r.end > chars.length || chars.slice(r.start, r.end) !== r.text || !segOk()) {
+              fail("changed", node, "fills");
+              continue;
+            }
+            const sid = node.getRangeFillStyleId(r.start, r.end);
+            if (sid !== "") {
+              fail("styled", node, "fills");
+              continue;
+            }
+            const rk = `${r.start}:${r.end}`;
+            const pendR = (_b = rangePaints.get(node)) == null ? void 0 : _b.get(rk);
+            const list = pendR ? pendR.arr : node.getRangeFills(r.start, r.end);
+            const i = (_c = it.index) != null ? _c : 0;
+            const x = Array.isArray(list) ? list[i] : void 0;
+            if (!Array.isArray(list) || !x || x.type !== "SOLID") {
+              fail("changed", node, "fills");
+              continue;
+            }
+            const st2 = stateReason(paintState(x));
+            if (st2) {
+              fail(st2, node, "fills");
+              continue;
+            }
+            const hex = rgbToHex(x.color);
+            const alpha = itemAlpha(x);
+            const scopeAdd = it.scopeAdd ? it.scopeAdd : void 0;
+            const valueOk = !!value && isRGB(value) && valueKeyOf("color", rgbToHex(value), roundAlpha(value.a)) === valueKeyOf("color", hex, alpha);
+            if (alpha === 0 || vv.variable.resolvedType !== "COLOR" || !valueOk || !(scopeAdd && !it.newRole) && !scopeOk(scopesOf2(), fillScopesFor("TEXT"))) {
+              fail("changed", node, "fills");
+              continue;
+            }
+            if (scopeAdd) addVariableScope(vv.variable, scopeAdd);
+            const variable = await target();
+            const arr = list.slice();
+            arr[i] = figma.variables.setBoundVariableForPaint(x, "color", variable);
+            let m = rangePaints.get(node);
+            if (!m) rangePaints.set(node, m = /* @__PURE__ */ new Map());
+            if (pendR) {
+              pendR.arr = arr;
+              pendR.fields++;
+              if (it.mainId) pendR.mains.push(it.mainId);
+            } else m.set(rk, { start: r.start, end: r.end, arr, fields: 1, mains: it.mainId ? [it.mainId] : [] });
+            continue;
+          }
           if (it.field === "fills" || it.field === "strokes" || it.field === "effects") {
             const key = it.field;
             if (hasStyleId(node, STYLE_KEY_OF[key])) {
               fail("styled", node, key);
               continue;
             }
-            const pending = (_c = (_b = changedPaints.get(node)) == null ? void 0 : _b.get(key)) == null ? void 0 : _c.arr;
+            const pending = (_e = (_d = changedPaints.get(node)) == null ? void 0 : _d.get(key)) == null ? void 0 : _e.arr;
             const list = pending != null ? pending : node[key];
-            const i = (_d = it.index) != null ? _d : 0;
+            const i = (_f = it.index) != null ? _f : 0;
             const x = Array.isArray(list) ? list[i] : void 0;
             const isColorItem = !!x && (key === "effects" ? x.type === "DROP_SHADOW" || x.type === "INNER_SHADOW" : x.type === "SOLID");
             if (!Array.isArray(list) || !x || !isColorItem) {
@@ -3889,7 +4018,7 @@
             res.bound++;
             if (swap2) swapped++;
             if (it.mainId) mainsBound.add(it.mainId);
-            (_e = hooks.onBound) == null ? void 0 : _e.call(hooks, res.bound);
+            (_g = hooks.onBound) == null ? void 0 : _g.call(hooks, res.bound);
             continue;
           }
           const gap = gapSkip(node, it.field);
@@ -3935,7 +4064,7 @@
           res.bound++;
           if (swap) swapped++;
           if (it.mainId) mainsBound.add(it.mainId);
-          (_f = hooks.onBound) == null ? void 0 : _f.call(hooks, res.bound);
+          (_h = hooks.onBound) == null ? void 0 : _h.call(hooks, res.bound);
         } catch (e) {
           fail("error", node, it.field);
         }
@@ -3947,15 +4076,32 @@
             res.bound += w.fields;
             swapped += w.swaps;
             for (const id of w.mains) mainsBound.add(id);
-            (_g = hooks.onBound) == null ? void 0 : _g.call(hooks, res.bound);
+            (_i = hooks.onBound) == null ? void 0 : _i.call(hooks, res.bound);
           } catch (e) {
             for (let k = 0; k < w.fields; k++) fail("error", node, key);
           }
         }
       }
       changedPaints.clear();
+      for (const [node, m] of rangePaints) {
+        for (const w of m.values()) {
+          if (!await loadRangeFonts(node, w.start, w.end)) {
+            for (let k = 0; k < w.fields; k++) fail("error", node, "fills");
+            continue;
+          }
+          try {
+            node.setRangeFills(w.start, w.end, w.arr);
+            res.bound += w.fields;
+            for (const id of w.mains) mainsBound.add(id);
+            (_j = hooks.onBound) == null ? void 0 : _j.call(hooks, res.bound);
+          } catch (e) {
+            for (let k = 0; k < w.fields; k++) fail("error", node, "fills");
+          }
+        }
+      }
+      rangePaints.clear();
       const done = Math.min(start + LINK_CHUNK, items.length);
-      (_h = hooks.onProgress) == null ? void 0 : _h.call(hooks, done, items.length);
+      (_k = hooks.onProgress) == null ? void 0 : _k.call(hooks, done, items.length);
       if (hooks.yieldToEvents) await hooks.yieldToEvents();
     }
     const skips = capSkipsByReason(preview.skips, SKIP_PREVIEW_CAP);
@@ -4290,6 +4436,10 @@
   function collectPaints(acc, node, paints2, source) {
     var _a, _b, _c, _d, _e;
     const nodeId = node.id;
+    if (paints2 === figma.mixed && source === "fill" && node.type === "TEXT") {
+      collectRangePaints(acc, node);
+      return;
+    }
     if (paints2 === figma.mixed || !Array.isArray(paints2)) return;
     const key = scopeKey(source === "fill" ? fillScopesFor(node.type) : STROKE_SCOPES);
     const field = source === "fill" ? "fills" : "strokes";
@@ -4318,6 +4468,39 @@
         }
       }
       add(acc, colorToken("color", hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
+    }
+  }
+  function collectRangePaints(acc, node) {
+    var _a, _b, _c, _d, _e, _f;
+    const key = scopeKey(fillScopesFor(node.type));
+    let cu;
+    let bgHex = null;
+    for (const sg of fillSegments(node)) {
+      if (!Array.isArray(sg.fills)) continue;
+      const styled = !!sg.fillStyleId;
+      for (const p of sg.fills) {
+        if (p.visible === false) continue;
+        if (p.type !== "SOLID") {
+          acc.skipped.add(SKIP_GRADIENT);
+          continue;
+        }
+        const alpha = roundAlpha(p.opacity);
+        if (alpha === 0) continue;
+        const hex = rgbToHex(p.color);
+        cu != null ? cu : cu = colorUse(node.type, "fills", isInsideIconFrame(node));
+        if (bgHex === null) bgHex = cu === "text" || cu === "icon" || cu === "border" ? backgroundOf(node) : void 0;
+        const st = paintState(p, acc.live);
+        const free = !styled && isFree(st) ? 1 : 0;
+        if (!styled && st !== "deleted") acc.brandCounts.set(hex, ((_a = acc.brandCounts.get(hex)) != null ? _a : 0) + 1);
+        if (!styled && st === "bound") {
+          const id = soleAliasId([(_b = p.boundVariables) == null ? void 0 : _b.color], acc.live);
+          if (id) {
+            const m = (_e = (_c = acc.boundUses)[_d = `color/${cu}`]) != null ? _e : _c[_d] = {};
+            m[id] = ((_f = m[id]) != null ? _f : 0) + 1;
+          }
+        }
+        add(acc, colorToken("color", hex, alpha), "fill", node.id, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
+      }
     }
   }
   function collectText(acc, node) {
