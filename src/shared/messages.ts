@@ -394,6 +394,8 @@ export type CodeToUi = (
       needMigrate?: { lost: number };
       /** 어두운 기준이라 쓰지 않음(B.103 LS-D2 — error에 dark.errDarkSource). */
       darkSource?: boolean;
+      /** 실행 끝에 Semantic 기본 모드 이름을 Light로 바꿈(B.113 ML-D3 — UI는 읽지 않음). */
+      renamed?: boolean;
       error?: string;
     }
   | {
