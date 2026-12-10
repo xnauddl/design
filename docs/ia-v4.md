@@ -6609,9 +6609,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 결정(2026-12-10): Q1 A 기본 `Dark` + 다른 `Dark` 있음 → 바꿈 · Q2 A 실행 끝에 `Dark`가 있을 때만(대상 역할 0도 안 바꿈 — 1회차 검토 중대 1) · Q3 A Toast 글 그대로
 - [x] 명세 초안(ia-v3 ML-D1–ML-D5 · §0 줄 · §4.11 ② D-T2 블록 한 줄 · 이 체크)
 - [x] 명세 검토(중대 0까지): 1회차 중대 1 · 사소 5(대상 0이면 안 바꿈 · 다시 읽기 설명 · 옮기기 · removeMode 실패 · 옛 구조 테스트 기대값 · 같은 이름 모드 미리보기) 고침 → 2회차 중대 0 · 사소 2 고침
-- [ ] 정밀 시안 — 화면 글이 바뀌지 않으므로 이름 표(ML-D1)로 대신(짧게)
-- [ ] `src/lib/themeApply.ts` `generateDarkMode`: 새로 만든 모드 지우기 뒤 · 결과 전에 ML-D1 조건(① `Dark` 있음 ② `targets > 0` ③ ④)이면 `renameMode(from, LIGHT_MODE_NAME)`(try/catch — ML-D3) · `changed = true` · `out.renamed = true` · `DarkModeResult.renamed?`
-- [ ] `src/shared/messages.ts`: `DARK_MODE_RESULT.renamed?: boolean`(UI는 읽지 않음)
-- [ ] 단위 테스트(`test/figma.test.mjs` 목): `Mode 1` → `Light` · `Dark` · `Mode 1` + `Dark`(upToDate) → `Light` · 이미 `Light` 그대로 · 다른 모드 `Light` 있음 그대로 · `Dark` + `Dark` → `Light` · `Dark`만 거절(이름 그대로) · 새 `Dark` 지움(대상 0) → 이름 그대로 · `needMigrate` · `darkSource` 이름 그대로 · `Mode 1` + `Dark` · 대상 0 → 이름 그대로 · `renameMode` 예외 → 성공 · `renamed` 없음 · 모드 셋(`Tablet`) 바꿈 · 옛 구조 테스트(기본 `Mode 1` · `Dark` — `deepEqual(r, { filled: 0, kept: 1, targets: 1, changed: true })`) 기대값에 `renamed: true`를 더함
-- [ ] 4검사 · `dist/`
+- [x] 정밀 시안 — 화면 글이 바뀌지 않으므로 이름 표(ML-D1)로 대신(짧게)
+- [x] `src/lib/themeApply.ts` `generateDarkMode`: 새로 만든 모드 지우기 뒤 · 결과 전에 ML-D1 조건(① `Dark` 있음 ② `targets > 0` ③ ④)이면 `renameMode(from, LIGHT_MODE_NAME)`(try/catch — ML-D3) · `changed = true` · `out.renamed = true` · `DarkModeResult.renamed?`
+- [x] `src/shared/messages.ts`: `DARK_MODE_RESULT.renamed?: boolean`(UI는 읽지 않음)
+- [x] 단위 테스트(`test/figma.test.mjs` 목): `Mode 1` → `Light` · `Dark` · `Mode 1` + `Dark`(upToDate) → `Light` · 이미 `Light` 그대로 · 다른 모드 `Light` 있음 그대로 · `Dark` + `Dark` → `Light` · `Dark`만 거절(이름 그대로) · 새 `Dark` 지움(대상 0) → 이름 그대로 · `needMigrate` · `darkSource` 이름 그대로 · `Mode 1` + `Dark` · 대상 0 → 이름 그대로 · `renameMode` 예외 → 성공 · `renamed` 없음 · 모드 셋(`Tablet`) 바꿈 · 옛 구조 테스트(기본 `Mode 1` · `Dark` — `deepEqual(r, { filled: 0, kept: 1, targets: 1, changed: true })`) 기대값에 `renamed: true`를 더함
+- [x] 4검사 · `dist/`
 - [ ] 실기 확인: `Mode 1` · `Dark` 파일 [다크 만들기] → 모드 고르개 `Light` · `Dark` · ⌘Z 한 번에 이름까지 되돌림
