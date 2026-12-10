@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickScope as pickScopePure, isKnownRole as isKnownRolePure } from '../dist/pure.mjs';
+import { instanceSkipCount, placeKey, groupByVarKind } from '../dist/pure.mjs';
 import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t, darkTargetFor, hexToOklch, oklabDelta, nameCreateCandidates, createDraftTokens, withoutLibSameCreates } from '../dist/pure.mjs';
 import {
   collectLiveVarIds,
@@ -14179,4 +14180,174 @@ test('B.100 TY-D6 클릭 연결 굵기 — 글꼴 목록에서 굵기를 읽어 
   const list = await figma.listAvailableFontsAsync();
   assert.deepEqual(pickWeightStyle(list, { family: 'Inter', style: 'Bold Italic' }, 400), { family: 'Inter', style: 'Italic' });
   assert.equal(pickWeightStyle(list, { family: 'Inter', style: 'Regular' }, 450), null);
+});
+
+/* ================= ia-v4 B.102 — 인스턴스 안쪽 줄(IK-D1–IK-D4) · 칠이 섞인 글자 구간(MX-D1–MX-D7) ================= */
+test('B.102 IK-D3 k — 고른 프레임 안의 instance-children + library-main만 · 메인 단위 걷기의 인스턴스 · 숨긴 인스턴스 · 자식 없는 로컬 인스턴스는 안 듦', async () => {
+  await mainsWorld();
+  const N = mkMain('N', [mkRect('nr')]);
+  const M = mkMain('M', [mkRect('mr'), mkInst('J', N)]); // J는 메인 단위 걷기에서 만남 → 세지 않음
+  const E = mkMain('E', []);
+  const R0 = mkMain('R0', [], { remote: true });
+  const F = a18Frame('F', [
+    mkInst('I', M), // 로컬 메인 · 자식 있음 → 1
+    a18parentize({ ...mkInst('L0', R0), children: [] }), // 라이브러리 메인 · 자식 없음 → 1
+    a18parentize({ ...mkInst('E0', E), children: [] }), // 로컬 메인 · 자식 없음 → 0
+    mkInst('H', M, { visible: false }), // 숨김 → 0
+    mkInst('X', M, { getMainComponentAsync: async () => null }), // 메인 없음 · 자식 있음 → 1
+  ]);
+  const res = await bindSelection([F], false);
+  assert.equal(res.reasons['instance-children'], 2);
+  assert.equal(res.reasons['library-main'], 1);
+  assert.equal(instanceSkipCount(res.counts), 3);
+  // 선택 루트 자신이 인스턴스(자식 있음) → 1
+  const r2 = await bindSelection([mkInst('I2', M)], false);
+  assert.equal(instanceSkipCount(r2.counts), 1);
+  assert.equal(instanceSkipCount(undefined), 0);
+});
+
+const B102_PAGE = { type: 'PAGE', id: 'p102', name: 'Page' };
+/** 칠이 섞인 글자 — segs: { text, hex?, fills?, styleId?, bound? }. 구간 API는 실제 Figma처럼 범위를 넘으면 던진다. */
+function b102Text(figma, id, segs, extra = {}) {
+  let pos = 0;
+  const list = segs.map((s) => {
+    const g = { start: pos, end: pos + s.text.length, fills: s.fills ?? [{ type: 'SOLID', visible: true, color: rgbOf(s.hex), ...(s.bound ? { boundVariables: { color: s.bound } } : {}) }], fillStyleId: s.styleId ?? '' };
+    pos += s.text.length;
+    return g;
+  });
+  const node = {
+    type: 'TEXT', id, name: id, visible: true, characters: segs.map((s) => s.text).join(''),
+    fontName: figma.mixed, fontSize: figma.mixed, lineHeight: figma.mixed, letterSpacing: figma.mixed, fontWeight: figma.mixed, textStyleId: '',
+    fills: figma.mixed, fillStyleId: list.some((g) => g.fillStyleId) ? figma.mixed : '', strokes: [], effects: [],
+    parent: B102_PAGE, _segs: list, writes: [], fontLoadFails: false,
+    getStyledTextSegments: strictSegments(null),
+    getRangeFills(s, e) {
+      if (e > this.characters.length) throw new Error('out of range');
+      const g = this._segs.find((x) => x.start <= s && e <= x.end);
+      return g ? g.fills : figma.mixed;
+    },
+    getRangeFillStyleId(s, e) {
+      const g = this._segs.find((x) => x.start <= s && e <= x.end);
+      return g ? g.fillStyleId : figma.mixed;
+    },
+    getRangeAllFontNames() {
+      return [{ family: this.fontLoadFails ? 'Missing' : 'Inter', style: 'Regular' }];
+    },
+    setRangeFills(s, e, arr) {
+      this.writes.push([s, e]);
+      const g = this._segs.find((x) => x.start === s && x.end === e);
+      g.fills = arr;
+    },
+    ...extra,
+  };
+  node.getStyledTextSegments = (fields) => {
+    strictSegments([])(fields);
+    return node._segs.map((g) => ({ ...g }));
+  };
+  return node;
+}
+async function b102World() {
+  const figma = installFigma();
+  await createTokens([{ name: 'color/0066ff', category: 'color', sources: ['fill'], value: BLUE }, { name: 'color/ff0000', category: 'color', sources: ['fill'], value: RED }], 16);
+  figma.loadFontAsync = async (f) => { if (f.family === 'Missing') throw new Error('font'); };
+  return figma;
+}
+const fillCands = (res) => res.candidates.filter((c) => c.field === 'fills');
+
+test('B.102 MX-D1–MX-D3 찾기 — 칠이 섞인 글자는 구간 × 페인트 하나가 자리 · 같은 hex 두 구간도 둘 · 구간 스타일 styled · 붙음 already-bound · 삭제된 변수 · 숨긴 칠 · 투명도 0은 사유 없음', async () => {
+  const figma = await b102World();
+  const live = findVar(figma, 'Global', 'color/0066ff');
+  const t1 = b102Text(figma, 't1', [{ text: 'AB', hex: BLUE }, { text: 'CD', hex: RED }, { text: 'EF', hex: BLUE }]);
+  let res = await bindSelection([t1], false);
+  assert.deepEqual(fillCands(res).map((c) => [c.index, c.range]), [
+    [0, { start: 0, end: 2, text: 'AB' }],
+    [0, { start: 2, end: 4, text: 'CD' }],
+    [0, { start: 4, end: 6, text: 'EF' }],
+  ]);
+  // 자리 열쇠는 구간 시작으로 갈린다(MX-D6)
+  assert.equal(new Set(fillCands(res).map(placeKey)).size, 3);
+  const t2 = b102Text(figma, 't2', [
+    { text: 'A', hex: BLUE, styleId: 'S:1' }, // 일부 구간만 스타일 — 레이어 fillStyleId는 mixed지만 나머지 구간은 자리(MX-D2)
+    { text: 'B', hex: BLUE, bound: { type: 'VARIABLE_ALIAS', id: live.id } },
+    { text: 'C', hex: BLUE, bound: { type: 'VARIABLE_ALIAS', id: 'gone' } },
+    { text: 'D', fills: [{ type: 'SOLID', visible: false, color: rgbOf(RED) }, { type: 'SOLID', visible: true, opacity: 0, color: rgbOf(RED) }] },
+    { text: 'E', hex: RED },
+  ]);
+  res = await bindSelection([t2], false);
+  assert.deepEqual(fillCands(res).map((c) => c.range.text), ['E']);
+  assert.equal(res.reasons.styled, 1);
+  assert.equal(res.reasons['already-bound'], 1);
+  assert.equal(res.reasons['deleted-var'], undefined, '삭제된 변수는 s에 넣지 않는다(MX-D3)');
+});
+
+test('B.102 MX-D2 글꼴 — 찾을 때 글꼴을 불러오지 못하면 font · 구간 자리 없음 · 한 번만 센다', async () => {
+  const figma = await b102World();
+  const t1 = b102Text(figma, 't1', [{ text: 'AB', hex: BLUE }, { text: 'CD', hex: RED }], { fontLoadFails: true });
+  const res = await bindSelection([t1], false);
+  assert.deepEqual(fillCands(res), []);
+  assert.equal(res.reasons.font, 1);
+});
+
+test('B.102 MX-D5 연결 — 구간마다 setRangeFills로 붙고(적용 모드도 range를 넘긴다) 같은 구간의 여러 자리는 한 번에 쓴다', async () => {
+  const figma = await b102World();
+  const t1 = b102Text(figma, 't1', [{ text: 'AB', hex: BLUE }, { text: 'CD', hex: RED }]);
+  registerNodes(figma, [t1]);
+  const res = await bindSelection([t1], true, {}, { noNewRoles: true });
+  assert.equal(res.bound, 2);
+  assert.deepEqual(t1.writes, [[0, 2], [2, 4]]);
+  assert.equal(t1._segs[0].fills[0].boundVariables.color.id, findVar(figma, 'Global', 'color/0066ff').id);
+  assert.equal(t1._segs[1].fills[0].boundVariables.color.id, findVar(figma, 'Global', 'color/ff0000').id);
+  // 한 구간에 두 페인트 → 쓰기 한 번
+  const t2 = b102Text(figma, 't2', [{ text: 'AB', fills: [{ type: 'SOLID', visible: true, color: rgbOf(BLUE) }, { type: 'SOLID', visible: true, color: rgbOf(RED) }] }, { text: 'C', hex: RED }]);
+  registerNodes(figma, [t2]);
+  const r2 = await bindSelection([t2], true, {}, { noNewRoles: true });
+  assert.equal(r2.bound, 3);
+  assert.deepEqual(t2.writes, [[0, 2], [2, 3]]);
+});
+
+test('B.102 MX-D5 연결 직전 다시 확인 ①–⑥ — 섞임 풀림 · 길이 넘음 · 구간 글 바뀜 · 경계 바뀜 → changed · 구간 스타일 → styled · 글꼴 실패 → error', async () => {
+  const figma = await b102World();
+  const blue = findVar(figma, 'Global', 'color/0066ff');
+  const item = (id, start, end, text) => ({ nodeId: id, field: 'fills', index: 0, variableId: blue.id, range: { start, end, text } });
+  const mk = (id, extra) => b102Text(figma, id, [{ text: 'AB', hex: BLUE }, { text: 'CD', hex: RED }], extra);
+  const ok = mk('ok');
+  const unmixed = mk('un', { fills: [{ type: 'SOLID', visible: true, color: rgbOf(BLUE) }] });
+  const short = mk('sh');
+  short.characters = 'A';
+  const edited = mk('ed');
+  edited.characters = 'XBCD';
+  const moved = mk('mv');
+  moved._segs = [{ start: 0, end: 1, fills: moved._segs[0].fills, fillStyleId: '' }, { start: 1, end: 4, fills: moved._segs[1].fills, fillStyleId: '' }];
+  const styled = mk('st');
+  styled._segs[0].fillStyleId = 'S:new';
+  const noFont = mk('nf', { fontLoadFails: true });
+  registerNodes(figma, [ok, unmixed, short, edited, moved, styled, noFont]);
+  const r = await bindSelectedItems([item('ok', 0, 2, 'AB'), item('un', 0, 2, 'AB'), item('sh', 0, 2, 'AB'), item('ed', 0, 2, 'AB'), item('mv', 0, 2, 'AB'), item('st', 0, 2, 'AB'), item('nf', 0, 2, 'AB')]);
+  assert.equal(r.bound, 1);
+  assert.deepEqual(r.reasons, { changed: 4, styled: 1, error: 1 });
+  assert.deepEqual(ok.writes, [[0, 2]]);
+  assert.deepEqual(noFont.writes, []);
+});
+
+test('B.102 MX-D4 추출 — 칠이 섞인 글자의 구간 칠도 색 토큰 · 빈 자리(free)로 센다(찾기 자리와 같음 · 글꼴 있음)', () => {
+  const figma = installFigma();
+  const t1 = b102Text(figma, 't1', [{ text: 'AB', hex: BLUE }, { text: 'CD', hex: RED }, { text: 'E', hex: BLUE, styleId: 'S:1' }]);
+  const { tokens } = extractFromSelection([t1]);
+  const blue = tokens.find((x) => x.name === 'color/0066ff');
+  const red = tokens.find((x) => x.name === 'color/ff0000');
+  assert.ok(blue && red);
+  assert.deepEqual(blue.freeBy, { 'ALL_FILLS|TEXT_FILL': 1 }); // 스타일 구간은 free 0
+  assert.deepEqual(red.freeBy, { 'ALL_FILLS|TEXT_FILL': 1 });
+});
+
+test('B.102 MX-D6 연결 화면 — 구간 자리도 변수별 줄의 곳에 든다: 같은 변수 두 구간 → 그 줄 2곳 · 다른 변수 두 구간 → 두 줄', () => {
+  const c = (start, variableId) => ({ nodeId: 't', field: 'fills', index: 0, variableId, variableName: variableId, currentValue: '#0066ff', range: { start, end: start + 1, text: 'x' } });
+  let rows = groupByVarKind([c(0, 'vA'), c(1, 'vA')]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].count, 2);
+  assert.equal(new Set(rows[0].keys).size, 2);
+  rows = groupByVarKind([c(0, 'vA'), c(1, 'vB')]);
+  assert.deepEqual(rows.map((r) => r.count), [1, 1]);
+  // 구간이 없는 자리의 열쇠는 그대로
+  assert.equal(placeKey({ nodeId: 'n', field: 'fills', index: 0, variableId: 'v' }), 'n|fills|0|v');
 });

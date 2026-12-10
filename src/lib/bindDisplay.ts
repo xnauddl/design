@@ -25,6 +25,8 @@ export interface BindItem {
   variableId: string;
   variableName: string;
   currentValue: string;
+  /** 칠이 섞인 글자의 구간 자리(ia-v4 §4.1 MX-D6) — 자리 열쇠(`placeKey`)에만 시작을 더한다. 줄 합침은 그대로. */
+  range?: { start: number };
 }
 
 /** 화면 한 줄 = 같은 변수에 묶인 필드 묶음. label은 i18n 키 `field.<label>`의 뒷부분. */

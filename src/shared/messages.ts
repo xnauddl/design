@@ -91,6 +91,13 @@ export interface CreateSpec {
   source: 'fill' | 'stroke' | 'effectColor' | 'gap' | 'radius' | 'size' | 'strokeWidth' | 'opacity';
 }
 
+/** 칠이 섞인 글자의 구간 자리(ia-v4 §4.1 "칠이 섞인 글자" MX-D5) — 찾을 때의 시작 · 끝 · 그 구간의 글. */
+export interface TextRange {
+  start: number;
+  end: number;
+  text: string;
+}
+
 export interface BindCandidate {
   nodeId: string;
   /** 'fills'|'strokes'|'effects'|'width'|'height'|'paddingLeft'|…|'fontSize'|'lineHeight'|'letterSpacing' */
@@ -128,6 +135,8 @@ export interface BindCandidate {
   scopeAdd?: string;
   /** Global에서 바꾸기(ia-v4 §2.9a — S-3a): 이 자리에 붙어 있던 플러그인 Global id. 연결 직전 "지금도 그 변수에만 붙음"을 다시 본다. */
   fromId?: string;
+  /** 칠이 섞인 글자의 구간 자리(ia-v4 §4.1 MX-D5) — `field`는 `fills`, `index`는 그 구간 안 페인트 순서. */
+  range?: TextRange;
 }
 
 /** 함께 연결하는 선택 밖 메인 컴포넌트 단위(세트는 하나 — ia-v3 §2.11 11번). */
@@ -236,7 +245,7 @@ export type UiToCode = (
   // skipTextStyleNodes: 로컬 텍스트 스타일 후보가 있는 글자의 글자 자리(fontSize · lineHeight · letterSpacing · fontFamily)는 붙이지 않는다(만들기 실행의 연결 — IA v4 §4.3).
   | { type: 'APPLY'; preview?: boolean; reqId?: number; nodeIds?: string[]; skipTextStyleNodes?: boolean; only?: { value: string | number; alpha?: number; groups: string[] }[]; off?: { value: string | number; alpha?: number; groups: string[] }[] } // preview: UX1 dry-run(바인딩 없음)
   | { type: 'PREVIEW_TEXT_STYLES'; reqId: number; nodeIds?: string[] } // 기존 스타일 연결 미리보기(IA v4 §4.2) — 쓰지 않는다
-  | { type: 'APPLY_SELECTED'; items: { nodeId: string; field: string; index?: number; variableId: string; newRole?: NewRoleRef; mainId?: string; pillFrom?: number; scopeAdd?: string; fromId?: string; create?: CreateSpec; variableName?: string }[]; textStyles?: { styleId: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; reqId?: number } // #6: 체크한 후보만 연결 — 연결 직전 자리마다 다시 확인해 바뀐 곳은 건너뛴다(§4.6)
+  | { type: 'APPLY_SELECTED'; items: { nodeId: string; field: string; index?: number; variableId: string; newRole?: NewRoleRef; mainId?: string; pillFrom?: number; scopeAdd?: string; fromId?: string; create?: CreateSpec; variableName?: string; range?: TextRange }[]; textStyles?: { styleId: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; reqId?: number } // #6: 체크한 후보만 연결 — 연결 직전 자리마다 다시 확인해 바뀐 곳은 건너뛴다(§4.6)
   | { type: 'SELECT_NODES'; ids: string[] } // 스킵 사유 → 해당 레이어를 캔버스에서 선택·이동(읽기 전용)
   | { type: 'GET_VAR_TABLE' } // 변수 관리: 로컬 변수 전부(모드별 값·별칭 이름·용도·설명)
   // 변수 고치기(§4.4 고치기, PR 3.5) — 고친 것만. base = 팝업을 열 때(또는 마지막 저장 응답 뒤)의 이름과 고친 모드의 칸(값 없음은 null).

@@ -27,7 +27,7 @@ import { nameColorsByHue } from './lib/colorName';
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
 import { planMake, makeDoneText, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
-import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, withoutLibSameCreates, SEL_KINDS, FIX_SKIP_REASONS, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
+import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, withoutLibSameCreates, SEL_KINDS, FIX_SKIP_REASONS, instanceSkipCount, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
 function send(msg: UiToCode): void {
@@ -664,7 +664,7 @@ $('btnApplyConfirm').addEventListener('click', () => {
   const eff = bindTsOnly() ? [] : effCandidates();
   const items = eff
     .filter((c) => bindChecked.has(candKey(c)))
-    .map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, ...(c.newRole ? { newRole: c.newRole } : {}), ...(c.mainId ? { mainId: c.mainId } : {}), ...(c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), ...(c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), ...(c.fromId ? { fromId: c.fromId } : {}), ...(c.create ? { create: c.create, variableName: c.variableName } : {}) }));
+    .map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, ...(c.newRole ? { newRole: c.newRole } : {}), ...(c.mainId ? { mainId: c.mainId } : {}), ...(c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), ...(c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), ...(c.fromId ? { fromId: c.fromId } : {}), ...(c.create ? { create: c.create, variableName: c.variableName } : {}), ...(c.range ? { range: c.range } : {}) }));
   const textStyles = bindTsRows.filter((r) => !bindTsOff.has(r.styleId)).map((r) => ({ styleId: r.styleId, nodeIds: r.nodeIds, ...(r.mainIds?.some(Boolean) ? { mainIds: r.mainIds } : {}) }));
   if (!items.length && !textStyles.length) return;
   startLink({ items, textStyles });
@@ -2816,7 +2816,7 @@ const bindTsOnly = (): boolean => localVarsZero();
 
 /** 숫자 기억 — 같은 찾기 결과(배열 · 객체는 바꿀 때마다 새로 넣는다)면 다시 세지 않는다(한 번 그릴 때 여러 번 부름). */
 /** 카드 1 · 연결 화면 숫자 — t = 텍스트 스타일 후보 레이어 수, p = 만들기를 실행하면 붙는 곳(§2.9 S2-P7). */
-type BindCardCounts = CardCounts & { t: number; p: number };
+type BindCardCounts = CardCounts & { t: number; p: number; inst: number }; // inst = 인스턴스 안쪽 줄의 k(ia-v4 §4.1 B.102 IK-D3)
 let bindCountsMemo: { src: readonly unknown[]; val: BindCardCounts } | null = null;
 function bindCardCounts(): BindCardCounts {
   const src = [bindCands(), bindCounts, bindSkips, bindTsRows, bindMake, usageMap, libVars];
@@ -2846,7 +2846,7 @@ function countBindCards(): BindCardCounts {
   const byKind = [...c.byKind];
   if (t) byKind.push({ kind: 'textStyle' as SelKind, n: t });
   const p = linkPlacesForMake(bindCands(), (id) => bindNodeTypes.get(id), libs) + c.q + t;
-  return { ...c, m, s: Math.max(0, c.s - ds), byKind, t, p };
+  return { ...c, m, s: Math.max(0, c.s - ds), byKind, t, p, inst: instanceSkipCount(bindCounts) };
 }
 
 /** 타입 표시 — ● 색 · # 숫자 · T 글자. */
@@ -9422,6 +9422,15 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     return card;
   };
   const markMains = (els: HTMLElement[]): HTMLElement[] => { for (const e of els) e.dataset.mains = '1'; return els; };
+  // 인스턴스 안쪽 줄(§4.1 "인스턴스 안쪽 줄(B.102)" IK-D2) — ✓ 모습에서 k ≥ 1이면 메인 줄 아래 · 손볼 곳 줄 위. 모양은 메인 줄과 같다(.s.mains).
+  const instLine = (): HTMLElement[] => {
+    if (!counts.inst) return [];
+    const sp = document.createElement('span');
+    sp.dataset.mains = '1';
+    sp.dataset.k = 'inst';
+    sp.textContent = t('v4.instSkipped', { k: counts.inst });
+    return [sp];
+  };
   // 삭제된 연결이 있으면 ✓ 대신 "새로 연결할 곳은 없어요"(ia-v4 §4.1 B.65) — 카드 3이 그려지는 값과 같은 값(renderDeletedCard).
   // 찾기의 deleted-var는 보지 않는다(고른 프레임 안만 — 사용자 결정 ① A안). 제목만 바꾸고 둘째 줄 · 메인 줄 · 할 일 줄은 ✓ 모습 그대로.
   const doneTitle = (key: 'v4.allBound' | 'v4.allLinked'): string => (usageMap && deletedUse.count > 0 ? t('v4.noNewLinks') : t(key));
@@ -9429,7 +9438,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   if (m === 0 && n === 0 && s === 0) {
     selTodo.view = true;
     const mb = markMains(boundMains());
-    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: mb }))));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: [...mb, ...instLine()] }))));
     return;
   }
   if (m === 0 && n === 0) {
@@ -9441,7 +9450,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     fix.className = 'fix-line';
     fix.append(`${t('v4.fixPlaces', { s })} · `, v);
     const mb = markMains(boundMains());
-    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, fix] }))));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, ...instLine(), fix] }))));
     return;
   }
   lastMainsBound = null; // ✓가 아님 — 기억을 지운다(한 번 지우면 그 뒤 ✓가 돼도 보이지 않는다)

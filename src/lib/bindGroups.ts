@@ -48,9 +48,9 @@ export interface VarGroup {
   newRoleOf?: string;
 }
 
-/** 후보 키 — 같은 곳 = 같은 레이어 · 같은 속성 · 같은 변수(§4.6 ⑧). */
-export function placeKey(c: { nodeId: string; field: string; index?: number; variableId: string }): string {
-  return `${c.nodeId}|${c.field}|${c.index ?? ''}|${c.variableId}`;
+/** 후보 키 — 같은 곳 = 같은 레이어 · 같은 속성 · 같은 변수(§4.6 ⑧). 칠이 섞인 글자의 구간 자리는 구간 시작을 더한다(ia-v4 §4.1 MX-D6). */
+export function placeKey(c: { nodeId: string; field: string; index?: number; variableId: string; range?: { start: number } }): string {
+  return `${c.nodeId}|${c.field}|${c.index ?? ''}|${c.variableId}${c.range ? `|@${c.range.start}` : ''}`;
 }
 
 /**

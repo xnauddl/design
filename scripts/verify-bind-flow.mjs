@@ -4240,9 +4240,15 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.waitForTimeout(40);
   const order65 = await p.evaluate(() => [...document.querySelectorAll('#selCards .sel-card')[0].querySelectorAll('.t, .s')].map((e) => e.textContent));
   check('B.65 ⑨ 새 제목 — 메인 줄이 제목 바로 아래 · "손볼 곳" 줄 위', JSON.stringify(order65) === JSON.stringify(['새로 연결할 곳은 없어요', '메인 컴포넌트 2개도 함께 연결했어요', '손볼 곳 2곳 · 보기']), JSON.stringify(order65));
-  // n > 0 → 줄 없음 · 기억 지움 → 그 뒤 ✓여도 줄 없음
-  await doneFind({ candidates: CANDS });
+  // B.102 IK-D2 인스턴스 안쪽 줄 — ✓ 모습(새 제목 포함)이고 k ≥ 1이면 메인 줄 아래 · "손볼 곳" 줄 위, 메인 줄과 같은 모양(.s.mains)
+  await doneFind({ counts: { fraction: { gap: 2 }, 'instance-children': { other: 2 }, 'library-main': { other: 1 } }, reasons: { fraction: 2, 'instance-children': 2, 'library-main': 1 }, skips: [{ nodeId: 'x', name: 'X', type: 'FRAME', reason: 'fraction', field: 'paddingLeft' }] });
+  const order102 = await p.evaluate(() => [...document.querySelectorAll('#selCards .sel-card')[0].querySelectorAll('.t, .s')].map((e) => e.textContent));
+  check('B.102 IK-D2 인스턴스 안쪽 줄 — 메인 줄 아래 · "손볼 곳" 줄 위 · "인스턴스 3개 안쪽은 세지 않았어요"', JSON.stringify(order102) === JSON.stringify(['새로 연결할 곳은 없어요', '메인 컴포넌트 2개도 함께 연결했어요', '인스턴스 3개 안쪽은 세지 않았어요', '손볼 곳 2곳 · 보기']), JSON.stringify(order102));
+  check('B.102 IK-D2 줄 모양 — 메인 줄과 같은 회색 줄(.s.mains) · 링크 · 버튼 없음', await p.evaluate(() => { const e = document.querySelector('#selCards [data-k="inst"]')?.closest('.s'); return !!e && e.classList.contains('mains') && !e.querySelector('a, button'); }));
+  // n > 0 → 줄 없음 · 기억 지움 → 그 뒤 ✓여도 줄 없음 · 할 일 모습에는 인스턴스 안쪽 줄도 없음(B.102 IK-D2)
+  await doneFind({ candidates: CANDS, counts: { 'instance-children': { other: 2 } }, reasons: { 'instance-children': 2 } });
   check('28c 다음 찾기가 ✓가 아니면 줄 없음', !(await boundLine()).includes('연결했어요'), await boundLine());
+  check('B.102 IK-D2 할 일 모습(k = 2)에는 인스턴스 안쪽 줄 없음', (await p.$('#selCards [data-k="inst"]')) === null);
   await doneFind();
   check('28c 기억을 지운 뒤 ✓가 돼도 줄 없음', !(await boundLine()).includes('연결했어요'), await boundLine());
   await p.close();

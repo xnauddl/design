@@ -389,6 +389,7 @@ export const STRINGS: Record<string, string> = {
   'v4.mainsLine': '선택 밖 메인 컴포넌트 {c}개도 함께 연결해요',
   'v4.mainsMore': '외 {n}개',
   'v4.allBoundMains': '메인 컴포넌트 {c}개도 함께 연결했어요',
+  'v4.instSkipped': '인스턴스 {k}개 안쪽은 세지 않았어요', // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
   'v4.linkN': '{n}곳 연결',
   'v4.allBound': '✓ 찾은 값은 모두 연결돼 있어요',
   'v4.allLinked': '✓ 연결할 곳은 모두 연결됐어요',
