@@ -18,7 +18,7 @@ import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept,
 // 건드리지 않았으므로 import만 이쪽(삭제본)을 따른다.
 import { rgbToHex, exportColorHex } from './lib/tokens';
 import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TokenKind, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens } from './lib/exporters';
-import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList } from './lib/themeApply';
+import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
@@ -250,7 +250,7 @@ function tableCell(raw: VariableValue | undefined, aliasInfo: (id: string) => { 
 }
 
 /** 변수 관리 표 — 로컬 컬렉션·변수 전부(계층 아닌 것도 — 관리 대상은 파일의 변수 전체다). */
-async function collectVarTable(): Promise<{ collections: VarCollection[]; vars: VarRow[] }> {
+async function collectVarTable(): Promise<{ collections: VarCollection[]; vars: VarRow[]; aliasFix: number }> {
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   const all = await figma.variables.getLocalVariablesAsync();
   const tierInfo = collectionTierInfo(cols, all);
@@ -294,7 +294,14 @@ async function collectVarTable(): Promise<{ collections: VarCollection[]; vars: 
     defaultModeId: c.defaultModeId,
     tierWhy: tierInfo.get(c.id)?.why,
   }));
-  return { collections, vars };
+  // B.104 UA-D7 — 별칭 맞추기 띠의 수(읽기만). 실패해도 표는 보낸다.
+  let aliasFix = 0;
+  try {
+    aliasFix = countUserAliasFix(cols, all);
+  } catch {
+    aliasFix = 0;
+  }
+  return { collections, vars, aliasFix };
 }
 
 /** 목록 기준 노드 id → 지금 있는 노드(지워진 것은 뺀다). 비었으면 지금 선택. */
@@ -1248,6 +1255,28 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           await postPrereq();
         }
         post({ type: 'VARIABLES', ...rid(msg), vars: await collectVars() });
+        break;
+      }
+      case 'FIX_USER_ALIASES': {
+        // B.104 [별칭 맞추기](ia-v3 13.7 UA-D6) — 다크 만들기와 같은 등급. 변수 표는 UI가 작업 직후 다시 읽는다.
+        if (!requirePaid('tokens', msg.reqId)) break;
+        let ures;
+        try {
+          ures = await fixUserAliases();
+        } catch (e) {
+          if (darkChangedBeforeError(e)) {
+            commitUndo(figma);
+            await postPrereq();
+          }
+          throw e;
+        }
+        const { changed: uChanged, ...ur } = ures;
+        post({ type: 'USER_ALIAS_RESULT', ...rid(msg), ...ur });
+        const hidU = ur.error ? 0 : await syncHiding();
+        if (uChanged || hidU) {
+          commitUndo(figma);
+          await postPrereq();
+        }
         break;
       }
     }

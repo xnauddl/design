@@ -7625,6 +7625,87 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.101 ⑨ 상태 2(머리 없음) 제목 13 굵게 그대로', lk.head === '' && lk.title === '13px/700', JSON.stringify(lk));
   await p.close();
 }
+
+/* ---------- B.104 변수 탭 별칭 맞추기 띠(ia-v4 §4.6 "변수 탭 — 별칭 맞추기 띠" · ia-v3 13.7 UA-D6 · UA-D7) ---------- */
+{
+  const UCOLS = [
+    { id: 'b', name: 'Base', tier: 1, modes: [{ modeId: 'bm', name: 'Mode 1' }], defaultModeId: 'bm', tierWhy: { kind: 'ratio', alias: 0, counted: 3 } },
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm', tierWhy: { kind: 'owned' } },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }, { modeId: 'd', name: 'Dark' }], defaultModeId: 'l', tierWhy: { kind: 'owned' } },
+  ];
+  const C = (id, name, col, hex) => ({ id, name, collectionId: col, type: 'COLOR', values: { [col === 'b' ? 'bm' : 'm']: { kind: 'color', hex } }, scopes: [], description: '' });
+  const A = (id, name) => ({ kind: 'alias', aliasId: id, aliasName: name });
+  const S = (id, name, l, d) => ({ id, name, collectionId: 's', type: 'COLOR', values: { l: A(...l), d: A(...d) }, scopes: [], description: '' });
+  const base = [C('bw', 'base/white', 'b', '#FFFFFF'), C('b5', 'base/gray-500', 'b', '#949494'), C('b9', 'base/gray-900', 'b', '#1F1F1F'), C('g5', 'color/gray/500', 'g', '#737373'), C('g10', 'color/gray/1000', 'g', '#000000')];
+  const before = [...base, S('s3', 'color/icon/default', ['g5', 'color/gray/500'], ['g10', 'color/gray/1000']), S('s4', 'color/icon/subtle', ['bw', 'base/white'], ['bw', 'base/white']), S('s2', 'color/background/card', ['b9', 'base/gray-900'], ['b9', 'base/gray-900'])];
+  const after = [...base, S('s3', 'color/icon/default', ['g5', 'color/gray/500'], ['g10', 'color/gray/1000']), S('s4', 'color/icon/subtle', ['b5', 'base/gray-500'], ['bw', 'base/white']), S('s2', 'color/background/card', ['bw', 'base/white'], ['b9', 'base/gray-900'])];
+  const pickCol = (p, name) => p.evaluate((n) => [...document.querySelectorAll('#varSide [role="treeitem"]')].find((e) => e.textContent.includes(n) && e.getAttribute('aria-level') === '1')?.click(), name);
+  const band = (p) => p.evaluate(() => { const b = document.getElementById('aliasFixNotice'); return { shown: !b.hidden && b.getBoundingClientRect().height > 0, text: document.getElementById('aliasFixText').textContent, btn: document.getElementById('btnAliasFix').textContent.trim(), locked: document.getElementById('btnAliasFix').getAttribute('aria-disabled') === 'true', inMain: b.parentElement?.classList.contains('vl-main') && b.nextElementSibling?.id === 'varTree', border: getComputedStyle(b).borderTopWidth, radius: getComputedStyle(b).borderTopLeftRadius }; });
+  const mk = async (tier) => {
+    const p = await open(560, 'variables');
+    await recv(p, { type: 'LICENSE_STATUS', tier, unlimited: tier === 'paid', source: 'dev' });
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: UCOLS, vars: before, aliasFix: 3 });
+    await p.waitForTimeout(40);
+    await pickCol(p, 'Semantic');
+    await p.waitForTimeout(60);
+    return p;
+  };
+  const shotTo = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, name) }); };
+  // 유료 — 띠 보임
+  let p = await mk('paid');
+  let b = await band(p);
+  check('B.104 띠 — Semantic에서 보임 · 글 · 단추 · .vl-main 안 #varTree 위 · 테두리 · 둥근 모서리 없음(§2.8)', b.shown && b.text === '사용자 팔레트를 가리키는 색 3개는 Light · Dark 별칭이 맞지 않아요' && b.btn === '별칭 맞추기' && !b.locked && b.inMain && b.border === '0px' && b.radius === '0px', JSON.stringify(b));
+  await shotTo(p, 'b104-1-band.png');
+  await pickCol(p, 'Base');
+  await p.waitForTimeout(40);
+  check('B.104 띠 — 다른 컬렉션이면 숨김', !(await band(p)).shown);
+  await pickCol(p, 'Semantic');
+  await p.waitForTimeout(40);
+  check('B.104 띠 — Semantic으로 돌아오면 다시 보임', (await band(p)).shown);
+  // 누름 → FIX_USER_ALIASES · 결과 Toast(Global 문구 없음) · 작업 직후 다시 읽기
+  const tablesBefore = (await sent(p, 'GET_VAR_TABLE')).length;
+  await p.focus('#btnAliasFix');
+  await p.click('#btnAliasFix');
+  await p.waitForTimeout(30);
+  const fx = (await sent(p, 'FIX_USER_ALIASES')).at(-1);
+  check('B.104 누름 → FIX_USER_ALIASES{reqId}', typeof fx?.reqId === 'number', JSON.stringify(fx));
+  await recv(p, { type: 'USER_ALIAS_RESULT', reqId: fx.reqId, written: 3, added: 0 });
+  await p.waitForTimeout(40);
+  check('B.104 결과 Toast — 사용자 팔레트만이면 "Semantic 3개의 별칭을 맞췄어요"만 · success', (await toastText(p)) === 'Semantic 3개의 별칭을 맞췄어요' && (await toastTone(p)) === 'success', `${await toastText(p)} ${await toastTone(p)}`);
+  check('B.104 결과 뒤 작업 직후 다시 읽기(GET_VAR_TABLE)', (await sent(p, 'GET_VAR_TABLE')).length > tablesBefore);
+  await recv(p, { type: 'VAR_TABLE', collections: UCOLS, vars: after, aliasFix: 0 });
+  await p.waitForTimeout(60);
+  check('B.104 새 표 aliasFix 0 → 띠 사라짐 · 포커스는 검색 칸', !(await band(p)).shown && (await p.evaluate(() => document.activeElement?.id)) === 'varSearch');
+  await shotTo(p, 'b104-3-after.png');
+  // added > 0 → Global 문구
+  await recv(p, { type: 'VAR_TABLE', collections: UCOLS, vars: before, aliasFix: 1 });
+  await p.waitForTimeout(40);
+  await p.click('#btnAliasFix');
+  await p.waitForTimeout(30);
+  const fx2 = (await sent(p, 'FIX_USER_ALIASES')).at(-1);
+  await recv(p, { type: 'USER_ALIAS_RESULT', reqId: fx2.reqId, written: 1, added: 1 });
+  await p.waitForTimeout(40);
+  check('B.104 결과 Toast — 새 스텝이 있으면 " · Global 스텝 1개를 만들었어요"', (await toastText(p)) === 'Semantic 1개의 별칭을 맞췄어요 · Global 스텝 1개를 만들었어요', await toastText(p));
+  // 쓰는 중 오류 → 다시 읽기
+  await p.click('#btnAliasFix');
+  await p.waitForTimeout(30);
+  const fx3 = (await sent(p, 'FIX_USER_ALIASES')).at(-1);
+  const t3 = (await sent(p, 'GET_VAR_TABLE')).length;
+  await recv(p, { type: 'ERROR', op: 'FIX_USER_ALIASES', reqId: fx3.reqId, message: 'boom' });
+  await p.waitForTimeout(40);
+  check('B.104 쓰는 중 오류(ERROR)에도 작업 직후 다시 읽기', (await sent(p, 'GET_VAR_TABLE')).length > t3);
+  await p.close();
+  // 무료 — 잠김 · 누르면 이유 Toast · 보내지 않음
+  p = await mk('free');
+  b = await band(p);
+  check('B.104 무료 — 띠는 보이고 단추 잠김(aria-disabled)', b.shown && b.locked, JSON.stringify(b));
+  await p.click('#btnAliasFix', { force: true });
+  await p.waitForTimeout(40);
+  check('B.104 무료 — 누르면 이유 Toast(warning) · FIX_USER_ALIASES 안 보냄', (await sent(p, 'FIX_USER_ALIASES')).length === 0 && (await toastShown(p)), await toastText(p));
+  await shotTo(p, 'b104-2-locked.png');
+  await p.close();
+}
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);

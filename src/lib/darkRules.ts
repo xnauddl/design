@@ -176,6 +176,22 @@ export function liftToFloor(hex: string, bg: string, min: number, dir: 1 | -1): 
   return toHex(hi, c, o.h);
 }
 
+/**
+ * 하한을 막 넘는 가장 옅은 색(B.104 UA-D10) — H는 두고(C < 0.008이면 0) L을 배경 쪽 끝(0.985)에서 짙은 쪽으로 이분 탐색.
+ * `liftToFloor(toHex(0.985, C, H), bg, min, −1)`과 같다.
+ */
+export function softenToFloor(hex: string, bg: string, min: number): string {
+  const o = hexToOklch(hex);
+  const c = o.c < SURF_NEUTRAL_C ? 0 : o.c;
+  return liftToFloor(toHex(0.985, c, o.h), bg, min, -1);
+}
+
+/** 약한 역할인가(B.104 UA-D10) — R 이름 끝 마디를 `-`로 나눈 조각 중 하나가 `subtle`(대소문자 무시). */
+export function isSubtleRoleName(name: string): boolean {
+  const last = name.split('/').pop() ?? '';
+  return last.toLowerCase().split('-').includes('subtle');
+}
+
 /** R 이름의 마디에 brand · primary가 들어가는가(대소문자 무시). */
 export function isBrandRoleName(name: string): boolean {
   return name.split('/').some((seg) => /brand|primary/i.test(seg));

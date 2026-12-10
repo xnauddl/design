@@ -896,6 +896,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* 다크 알림 띠 — .prereq와 같은 글 · 여백에 옅은 주황 배경만(테두리 · 둥근 모서리 없음, ia-v4 §4.11 ②). */
     .dark-notice { margin: var(--space-2) 0; font-size: var(--font-size-md); color: var(--color-state-warning); background: var(--color-state-warning-subtle); }
     .dark-notice[hidden] { display: none; }
+    /* B.104 별칭 맞추기 띠(ia-v4 §4.6) — 변수 탭 오른쪽 목록 맨 위 · 테두리 없음(§2.8) */
+    .alias-fix { margin: 0; padding: var(--space-1) var(--space-2); display: flex; align-items: center; gap: var(--space-2); }
+    .alias-fix[hidden] { display: none; }
+    .alias-fix .af-ico { flex: none; display: inline-flex; }
+    .alias-fix .af-text { flex: 1 1 auto; min-width: 0; }
+    .alias-fix .ds-btn { flex: none; }
 
     /* ── 시스템화 마법사 스테퍼 ── */
 
@@ -1598,6 +1604,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="vl-split">
       <div class="vl-side" id="varSide" role="tree" data-i18n-aria-label="list.sideAria" aria-label="변수 컬렉션 · 그룹"></div>
       <div class="vl-main">
+        <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Light · Dark 중 맞지 않는 쪽을 그 색에 맞는 변수로 연결해요. 이름 · 사용자 팔레트의 값은 바꾸지 않아요">별칭 맞추기</button></div>
         <div class="var-tree" id="varTree"></div>
         <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 값 고치기 · Enter 상세 · Space 연결</span>
         <!-- 하단 [＋ 변수 만들기](V-F2 VF-D9 · VF-D17) — 창 바닥 고정, 표 다음 Tab 차례 -->
@@ -2449,6 +2456,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "op.extract": "\uCD94\uCD9C",
     "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
     "op.light": "Light \uB9CC\uB4E4\uAE30",
+    "op.aliasFix": "\uBCC4\uCE6D \uB9DE\uCD94\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
     "op.rename": "\uC774\uB984 \uC815\uB9AC",
@@ -2616,6 +2624,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     "dark.darkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uC5D0\uC694 \u2014 [Light \uB9CC\uB4E4\uAE30]\uB85C \uBC1D\uC740 Light\uB97C \uACC4\uC0B0\uD558\uACE0 \uC9C0\uAE08 \uC0C9\uC740 Dark\uB85C \uC62E\uACA8\uC694",
     "dark.genLight": "Light \uB9CC\uB4E4\uAE30",
     "dark.lightDone": "Semantic {n}\uAC1C\uC758 Light\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
+    "list.aliasFixNotice": "\uC0AC\uC6A9\uC790 \uD314\uB808\uD2B8\uB97C \uAC00\uB9AC\uD0A4\uB294 \uC0C9 {n}\uAC1C\uB294 Light \xB7 Dark \uBCC4\uCE6D\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694",
+    "list.aliasFix": "\uBCC4\uCE6D \uB9DE\uCD94\uAE30",
+    "list.aliasFixTip": "Light \xB7 Dark \uC911 \uB9DE\uC9C0 \uC54A\uB294 \uCABD\uC744 \uADF8 \uC0C9\uC5D0 \uB9DE\uB294 \uBCC0\uC218\uB85C \uC5F0\uACB0\uD574\uC694. \uC774\uB984 \xB7 \uC0AC\uC6A9\uC790 \uD314\uB808\uD2B8\uC758 \uAC12\uC740 \uBC14\uAFB8\uC9C0 \uC54A\uC544\uC694",
+    "list.aliasFixed": "Semantic {n}\uAC1C\uC758 \uBCC4\uCE6D\uC744 \uB9DE\uCDC4\uC5B4\uC694",
+    "list.aliasFixNone": "\uB9DE\uCD9C \uBCC4\uCE6D\uC774 \uC5C6\uC5B4\uC694",
+    "list.aliasFixOld": "\uB2E4\uD06C\uAC00 \uC61B \uAD6C\uC870\uC608\uC694 \u2014 \uB3C4\uAD6C \u203A \uB2E4\uD06C \uBAA8\uB4DC\uC5D0\uC11C \uBA3C\uC800 \uC62E\uACA8 \uC8FC\uC138\uC694",
+    "list.aliasFixNoDark": "Dark \uBAA8\uB4DC\uAC00 \uC5C6\uC5B4\uC694 \u2014 \uB3C4\uAD6C \u203A \uB2E4\uD06C \uBAA8\uB4DC\uC5D0\uC11C \uBA3C\uC800 \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694",
+    "list.aliasFixDarkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uC5D0\uC694 \u2014 \uB3C4\uAD6C \u203A \uB2E4\uD06C \uBAA8\uB4DC\uC5D0\uC11C [Light \uB9CC\uB4E4\uAE30]\uB97C \uBA3C\uC800 \uD574 \uC8FC\uC138\uC694",
     "dark.lightMovedOnly": "Semantic {m}\uAC1C\uC758 \uC9C0\uAE08 \uC0C9\uC744 Dark\uB85C \uC62E\uACBC\uC5B4\uC694",
     "dark.lightFrames": " \xB7 \uB808\uC774\uC5B4 {f}\uAC1C\uB294 Dark\uB85C \uACE0\uC815\uD588\uC5B4\uC694",
     "dark.lightFramesFail": " \xB7 \uACE0\uC815\uD558\uC9C0 \uBABB\uD55C \uB808\uC774\uC5B4 {u}\uAC1C",
@@ -6076,8 +6092,10 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var PAID_LOCK = "\u{1F512}";
   var PAID_FIELDS = [
-    "btnGenDark"
+    "btnGenDark",
     // 다크 Global을 새로 만드니 토큰 생성과 같은 등급(텍스트 스타일 [만들기]는 무료면 화면이 잠금 안내 — ia-v4 §4.11a S-6c1)
+    "btnAliasFix"
+    // 변수 탭 [별칭 맞추기](B.104 — [다크 만들기]와 같은 등급)
   ];
   function updateGates() {
     for (const id of PAID_FIELDS) {
@@ -6374,6 +6392,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         break;
       case "VAR_TABLE":
         onVarTable(msg);
+        break;
+      case "USER_ALIAS_RESULT":
+        onUserAliasResult(msg);
         break;
       case "USAGE_RESULT":
         onUsageResult(msg);
@@ -8889,6 +8910,8 @@ ${miss}` : head || miss;
     // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
     GENERATE_DARK_MODE: { results: ["DARK_MODE_RESULT"], label: "op.dark", go: () => goTool("dark"), write: true },
     GENERATE_LIGHT_MODE: { results: ["LIGHT_MODE_RESULT"], label: "op.light", go: () => goTool("dark"), write: true },
+    // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
+    FIX_USER_ALIASES: { results: ["USER_ALIAS_RESULT"], label: "op.aliasFix", go: () => showTab("variables"), write: true, rereadOnError: true },
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
     APPLY: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: false },
     APPLY_SELECTED: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: true },
@@ -8922,8 +8945,10 @@ ${miss}` : head || miss;
     // 만들기 화면 실행(§4.3)
     "btnPaletteMake",
     // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
-    "btnVarUnused"
+    "btnVarUnused",
     // 변수 탭 머리 줄 [안 쓰는 변수 찾기](ia-v4 §4.6 "변수 탭 머리 줄 — S-4")
+    "btnAliasFix"
+    // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6)
   ];
   var WAIT_CARD_IDS = ["btnApplyConfirm"];
   function otherWriteOp(skipReq) {
@@ -9008,6 +9033,7 @@ ${miss}` : head || miss;
       opProg = null;
       renderWaitLocks();
       opFinished(false, hit[1]);
+      if (m.type === "ERROR" && hit[1].rereadOnError) readScreen("work");
       setTimeout(flushDeferredUserRead, 0);
       return;
     }
@@ -9020,7 +9046,7 @@ ${miss}` : head || miss;
       setTimeout(flushDeferredUserRead, 0);
       let failed = false;
       let cancelled = false;
-      if ((m.type === "DARK_MODE_RESULT" || m.type === "LIGHT_MODE_RESULT") && m.error) failed = true;
+      if ((m.type === "DARK_MODE_RESULT" || m.type === "LIGHT_MODE_RESULT" || m.type === "USER_ALIAS_RESULT") && m.error) failed = true;
       if (m.type === "APPLY_RESULT" && m.cancelled) cancelled = true;
       if (m.type === "DARK_MODE_RESULT" && m.needMigrate) {
         if (isMini) renderMiniMark();
@@ -10627,18 +10653,20 @@ ${miss}` : head || miss;
   }
   var varTableDropped = false;
   function onVarTable(msg) {
-    var _a3, _b;
+    var _a3, _b, _c;
     const openId = ed && !ed.create && !((_a3 = ed.saving) == null ? void 0 : _a3.awaitingTable) ? ed.v.id : null;
     if (openId && !msg.vars.some((v) => v.id === openId)) {
       varTableDropped = true;
       return;
     }
-    const sig = JSON.stringify([msg.collections, msg.vars]);
-    const edRebase = !!((_b = ed == null ? void 0 : ed.saving) == null ? void 0 : _b.awaitingTable);
+    aliasFixN = (_b = msg.aliasFix) != null ? _b : 0;
+    const sig = JSON.stringify([msg.collections, msg.vars, aliasFixN]);
+    const edRebase = !!((_c = ed == null ? void 0 : ed.saving) == null ? void 0 : _c.awaitingTable);
     const first = !vmTableKnown;
     const zeroBefore = localVarsZero();
     vmTableKnown = true;
     if (sig === vmTableSig && !first) {
+      renderAliasFix();
       if (edRebase) edOnVarTable(msg);
       return;
     }
@@ -10872,8 +10900,37 @@ ${miss}` : head || miss;
     var _a3;
     return (cellEd == null ? void 0 : cellEd.cp) && cellEd.v.id === v.id && cellEd.modeId === modeId ? (_a3 = cellEd.cp.live) != null ? _a3 : void 0 : void 0;
   }
+  var aliasFixN = 0;
+  function renderAliasFix() {
+    var _a3;
+    const box = $("aliasFixNotice");
+    const btn = $("btnAliasFix");
+    const sel = vmCols && vmOpen && varScreen() === "list" ? currentSel() : null;
+    const col = sel && sel.kind === "col" ? vmCols.find((c) => c.id === sel.id) : void 0;
+    const show = !!col && col.tier === 2 && ((_a3 = col.tierWhy) == null ? void 0 : _a3.kind) === "owned" && aliasFixN > 0;
+    if (!show) {
+      if (!box.hidden && document.activeElement === btn) $("varSearch").focus();
+      box.hidden = true;
+      return;
+    }
+    const text = t("list.aliasFixNotice", { n: aliasFixN });
+    if (box.hidden) {
+      box.hidden = false;
+      $("aliasFixText").textContent = "";
+      setTimeout(() => {
+        if (!box.hidden) $("aliasFixText").textContent = t("list.aliasFixNotice", { n: aliasFixN });
+      }, 0);
+    } else if ($("aliasFixText").textContent !== text) $("aliasFixText").textContent = text;
+  }
+  $("btnAliasFix").addEventListener("click", () => send({ type: "FIX_USER_ALIASES" }));
+  function onUserAliasResult(msg) {
+    if (msg.error) notify(msg.error, "warning");
+    else if (msg.written <= 0) notify(t("list.aliasFixNone"), "info");
+    else notify(t("list.aliasFixed", { n: msg.written }) + (msg.added > 0 ? t("dark.scalePart", { g: msg.added }) : ""), "success");
+  }
   function renderVarList() {
     var _a3;
+    renderAliasFix();
     if (!vmOpen || varScreen() !== "list") return;
     closeCellEd();
     const sel = currentSel();

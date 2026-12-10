@@ -570,6 +570,7 @@
     "op.extract": "\uCD94\uCD9C",
     "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
     "op.light": "Light \uB9CC\uB4E4\uAE30",
+    "op.aliasFix": "\uBCC4\uCE6D \uB9DE\uCD94\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
     "op.rename": "\uC774\uB984 \uC815\uB9AC",
@@ -737,6 +738,14 @@
     "dark.darkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uC5D0\uC694 \u2014 [Light \uB9CC\uB4E4\uAE30]\uB85C \uBC1D\uC740 Light\uB97C \uACC4\uC0B0\uD558\uACE0 \uC9C0\uAE08 \uC0C9\uC740 Dark\uB85C \uC62E\uACA8\uC694",
     "dark.genLight": "Light \uB9CC\uB4E4\uAE30",
     "dark.lightDone": "Semantic {n}\uAC1C\uC758 Light\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
+    "list.aliasFixNotice": "\uC0AC\uC6A9\uC790 \uD314\uB808\uD2B8\uB97C \uAC00\uB9AC\uD0A4\uB294 \uC0C9 {n}\uAC1C\uB294 Light \xB7 Dark \uBCC4\uCE6D\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694",
+    "list.aliasFix": "\uBCC4\uCE6D \uB9DE\uCD94\uAE30",
+    "list.aliasFixTip": "Light \xB7 Dark \uC911 \uB9DE\uC9C0 \uC54A\uB294 \uCABD\uC744 \uADF8 \uC0C9\uC5D0 \uB9DE\uB294 \uBCC0\uC218\uB85C \uC5F0\uACB0\uD574\uC694. \uC774\uB984 \xB7 \uC0AC\uC6A9\uC790 \uD314\uB808\uD2B8\uC758 \uAC12\uC740 \uBC14\uAFB8\uC9C0 \uC54A\uC544\uC694",
+    "list.aliasFixed": "Semantic {n}\uAC1C\uC758 \uBCC4\uCE6D\uC744 \uB9DE\uCDC4\uC5B4\uC694",
+    "list.aliasFixNone": "\uB9DE\uCD9C \uBCC4\uCE6D\uC774 \uC5C6\uC5B4\uC694",
+    "list.aliasFixOld": "\uB2E4\uD06C\uAC00 \uC61B \uAD6C\uC870\uC608\uC694 \u2014 \uB3C4\uAD6C \u203A \uB2E4\uD06C \uBAA8\uB4DC\uC5D0\uC11C \uBA3C\uC800 \uC62E\uACA8 \uC8FC\uC138\uC694",
+    "list.aliasFixNoDark": "Dark \uBAA8\uB4DC\uAC00 \uC5C6\uC5B4\uC694 \u2014 \uB3C4\uAD6C \u203A \uB2E4\uD06C \uBAA8\uB4DC\uC5D0\uC11C \uBA3C\uC800 \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694",
+    "list.aliasFixDarkSource": "\uAE30\uBCF8 \uBAA8\uB4DC\uAC00 \uC5B4\uB450\uC6B4 \uC0C9\uC774\uC5D0\uC694 \u2014 \uB3C4\uAD6C \u203A \uB2E4\uD06C \uBAA8\uB4DC\uC5D0\uC11C [Light \uB9CC\uB4E4\uAE30]\uB97C \uBA3C\uC800 \uD574 \uC8FC\uC138\uC694",
     "dark.lightMovedOnly": "Semantic {m}\uAC1C\uC758 \uC9C0\uAE08 \uC0C9\uC744 Dark\uB85C \uC62E\uACBC\uC5B4\uC694",
     "dark.lightFrames": " \xB7 \uB808\uC774\uC5B4 {f}\uAC1C\uB294 Dark\uB85C \uACE0\uC815\uD588\uC5B4\uC694",
     "dark.lightFramesFail": " \xB7 \uACE0\uC815\uD558\uC9C0 \uBABB\uD55C \uB808\uC774\uC5B4 {u}\uAC1C",
@@ -11771,6 +11780,16 @@
     }
     return toHex(hi, c, o.h);
   }
+  function softenToFloor(hex, bg, min) {
+    const o = hexToOklch(hex);
+    const c = o.c < SURF_NEUTRAL_C ? 0 : o.c;
+    return liftToFloor(toHex(0.985, c, o.h), bg, min, -1);
+  }
+  function isSubtleRoleName(name) {
+    var _a;
+    const last = (_a = name.split("/").pop()) != null ? _a : "";
+    return last.toLowerCase().split("-").includes("subtle");
+  }
   function isBrandRoleName(name) {
     return name.split("/").some((seg) => /brand|primary/i.test(seg));
   }
@@ -12561,6 +12580,14 @@
         moved++;
         changed = true;
       }
+      if (targets.length) {
+        for (const ua of collectUserAliasTargets(cols, await figma.variables.getLocalVariablesAsync())) {
+          if (getData(ua.r, UA_DARK_KEY) !== ua.u.id) {
+            setData(ua.r, UA_DARK_KEY, ua.u.id);
+            changed = true;
+          }
+        }
+      }
       const pin = pinDarkOnPage(semantic, to, new Set(targets.map((tg) => tg.r.id)));
       if (pin.frames) changed = true;
       const out = { filled, moved, targets: targets.length, frames: pin.frames, framesFailed: pin.failed, changed };
@@ -12568,6 +12595,198 @@
       if (modeCreated) out.modeCreated = true;
       if (renamed) out.renamed = true;
       return out;
+    } catch (e) {
+      if (changed && e && typeof e === "object") e[CHANGED_FLAG] = true;
+      throw e;
+    }
+  }
+  var UA_DARK_KEY = "dsl.uaDark";
+  function getData(v, key) {
+    try {
+      const fn = v.getPluginData;
+      return typeof fn === "function" ? fn.call(v, key) || "" : "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function singleColor(v, col) {
+    const def = v.valuesByMode[col.defaultModeId];
+    if (!isColor(def)) return false;
+    const k = cellKey(def);
+    return col.modes.every((m) => cellKey(v.valuesByMode[m.modeId]) === k);
+  }
+  function collectUserAliasTargets(cols, vars) {
+    const semantic = ownedCollection(cols, "semantic");
+    if (!semantic) return [];
+    const owned = ownedIds(cols);
+    const tiers = collectionTiers(cols, vars);
+    const colById = new Map(cols.map((c) => [c.id, c]));
+    const byId = new Map(vars.map((v) => [v.id, v]));
+    const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    const pre = [];
+    for (const r of vars) {
+      if (r.variableCollectionId !== semantic.id || r.resolvedType !== "COLOR" || isManualVar(r)) continue;
+      const Lraw = r.valuesByMode[semantic.defaultModeId];
+      const rec = dm ? readDarkPick(r)[dm.modeId] : void 0;
+      const mark = getData(r, UA_DARK_KEY);
+      let uId;
+      let dir;
+      if (mark && rec && rec.by === "user" && rec.d === `alias:${mark}`) {
+        uId = mark;
+        dir = "dark";
+      } else if (isVariableAlias(Lraw)) {
+        uId = Lraw.id;
+        dir = mark === uId ? "dark" : "light";
+      } else continue;
+      const u = byId.get(uId);
+      if (!u || u.resolvedType !== "COLOR" || owned.has(u.variableCollectionId) || tiers.get(u.variableCollectionId) !== 1) continue;
+      const uCol = colById.get(u.variableCollectionId);
+      if (!uCol || !singleColor(u, uCol)) continue;
+      const uv = u.valuesByMode[uCol.defaultModeId];
+      const alpha = typeof uv.a === "number" ? uv.a : 1;
+      const hex = rgbToHex(uv);
+      const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex, disabled: isDisabledRoleName(r.name) };
+      let state = "open";
+      if (dm) {
+        const L = cellKey(Lraw);
+        const Draw = r.valuesByMode[dm.modeId];
+        const D = Draw == null ? null : cellKey(Draw);
+        if (rec && rec.by === "user") state = "matched";
+        else if (rec && rec.by === "calc") state = rec.d !== D ? "matched" : rec.l === L ? "calc" : "open";
+        else if (!rec && D != null && D !== L) state = "matched";
+      }
+      pre.push({ r, u, uCol, dir, inp, hex, state });
+    }
+    const rank = (dir) => {
+      const surfRule = dir === "dark" ? "L3" : "3";
+      const sign = dir === "dark" ? 1 : -1;
+      return [...new Set(pre.filter((x) => x.dir === dir && (dir === "dark" ? lightRuleOf(x.inp) : darkRuleOf(x.inp)) === surfRule).map((x) => x.hex))].sort(
+        (p, q) => sign * (hexToOklch(p).l - hexToOklch(q).l) || cmpStr3(p, q)
+      );
+    };
+    const surf = { light: rank("light"), dark: rank("dark") };
+    const out = pre.map((x) => {
+      const k = Math.max(0, surf[x.dir].indexOf(x.hex));
+      const target = x.dir === "dark" ? lightTargetFor(x.inp, k) : darkTargetFor(x.inp, k);
+      return { r: x.r, u: x.u, uCol: x.uCol, dir: x.dir, target, floor: target === null ? 0 : contrastFloorOf(x.inp, x.dir === "dark" ? "light" : "dark"), state: x.state };
+    });
+    const semVars = new Map(vars.filter((v) => v.variableCollectionId === semantic.id).map((v) => [v.name, v]));
+    const byR = new Map(out.map((tg) => [tg.r.id, tg]));
+    for (let i = 0; i < out.length; i++) {
+      const tg = out[i];
+      const x = pre[i];
+      if (tg.dir !== "dark" || tg.target === null || !tg.floor || x.inp.disabled || lightRuleOf(x.inp) !== "L6" || !isSubtleRoleName(tg.r.name)) continue;
+      if (x.inp.use !== "text" && x.inp.use !== "icon") continue;
+      const dv = semVars.get(`color/${x.inp.use}/default`);
+      if (!dv) continue;
+      const dt = byR.get(dv.id);
+      let defHex = null;
+      if (dt && dt.dir === "dark" && dt.target !== null) defHex = dt.target;
+      else {
+        const c = resolveColor(dv.valuesByMode[semantic.defaultModeId], byId, defOf);
+        defHex = c ? rgbToHex(c) : null;
+      }
+      if (!defHex) continue;
+      if (contrastOfHex(tg.target, LIGHT_SURFACES[0]) > contrastOfHex(defHex, LIGHT_SURFACES[0])) tg.target = softenToFloor(tg.target, LIGHT_SURFACES[0], tg.floor);
+    }
+    return out.sort((a, b) => cmpStr3(a.r.name, b.r.name));
+  }
+  function uaCandidates(cols, vars, targets, global) {
+    const colIds = new Set(targets.map((tg) => tg.uCol.id));
+    const out = [];
+    for (const col of cols) {
+      if (!colIds.has(col.id)) continue;
+      const mine = vars.filter((v) => v.variableCollectionId === col.id && v.resolvedType === "COLOR" && singleColor(v, col) && opaqueColor(v.valuesByMode[col.defaultModeId])).sort((a, b) => cmpStr3(a.name, b.name));
+      for (const v of mine) out.push({ v, hex: rgbToHex(v.valuesByMode[col.defaultModeId]) });
+    }
+    if (global) out.push(...matchCandidates(global, vars));
+    return out;
+  }
+  function uaMatch(targets, dir, cands) {
+    var _a;
+    const mine = targets.filter((tg) => tg.dir === dir && tg.target !== null);
+    const floors = /* @__PURE__ */ new Map();
+    for (const tg of mine) if (tg.floor > ((_a = floors.get(tg.target)) != null ? _a : 0)) floors.set(tg.target, tg.floor);
+    return matchTargets(mine.map((tg) => tg.target), cands, floors, dir === "dark" ? LIGHT_SURFACES[0] : DARK_SURFACES[0]);
+  }
+  function uaOpen(targets, matchBy, darkModeId) {
+    return targets.filter((tg) => {
+      if (tg.target === null || tg.state === "matched") return false;
+      if (tg.state === "open") return true;
+      const rv = matchBy[tg.dir].get(tg.target);
+      const rec = readDarkPick(tg.r)[darkModeId];
+      return !rv || (rec == null ? void 0 : rec.d) !== `alias:${rv.id}`;
+    });
+  }
+  function uaState(cols, vars) {
+    const semantic = ownedCollection(cols, "semantic");
+    if (!semantic) return { reason: "dark.errNoCol" };
+    const global = ownedCollection(cols, "global");
+    if (globalDarkMode(global)) return { reason: "list.aliasFixOld" };
+    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    if (!dm) return { reason: "list.aliasFixNoDark" };
+    if (darkSourceOf(semantic, global, vars)) return { reason: "list.aliasFixDarkSource" };
+    const targets = collectUserAliasTargets(cols, vars);
+    const cands = uaCandidates(cols, vars, targets, global);
+    const matchBy = { light: uaMatch(targets, "light", cands), dark: uaMatch(targets, "dark", cands) };
+    return { semantic, global, dm, targets, cands, matchBy, open: uaOpen(targets, matchBy, dm.modeId) };
+  }
+  function countUserAliasFix(cols, vars) {
+    const s = uaState(cols, vars);
+    return "reason" in s ? 0 : s.open.length;
+  }
+  async function fixUserAliases() {
+    var _a, _b;
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const vars = await figma.variables.getLocalVariablesAsync();
+    const s = uaState(cols, vars);
+    if ("reason" in s) return { written: 0, added: 0, error: t(s.reason) };
+    if (!s.open.length) return { written: 0, added: 0 };
+    let changed = false;
+    try {
+      ensureOwnedCollection(cols, "semantic");
+      const def = s.semantic.defaultModeId;
+      const modeIds = new Set(s.semantic.modes.map((m) => m.modeId));
+      let added = 0;
+      let global = s.global;
+      const taken = new Set(vars.filter((v) => global && v.variableCollectionId === global.id).map((v) => v.name));
+      const alias = (v) => figma.variables.createVariableAlias(v);
+      for (const dir of ["light", "dark"]) {
+        const after = s.matchBy[dir];
+        for (const tg of s.open) {
+          if (tg.dir !== dir || tg.target === null || after.has(tg.target)) continue;
+          if (!global) global = ensureOwnedCollection(cols, "global");
+          else ensureOwnedCollection(cols, "global");
+          const name = nameColorsByHue([tg.target], 1, taken)[0];
+          taken.add(name);
+          const nv = createGlobalColor(global, name, __spreadProps(__spreadValues({}, hexToRgb(tg.target)), { a: 1 }), scopesOf(tg.u));
+          setData(nv, DARK_SCALE_KEY, "target");
+          after.set(tg.target, nv);
+          added++;
+          changed = true;
+        }
+      }
+      let written = 0;
+      for (const tg of s.open) {
+        const v = s.matchBy[tg.dir].get(tg.target);
+        const r = tg.r;
+        const rec = pruneRecord(readDarkPick(r), modeIds);
+        if (tg.dir === "light") {
+          r.setValueForMode(s.dm.modeId, alias(v));
+          rec[s.dm.modeId] = { l: (_a = cellKey(r.valuesByMode[def])) != null ? _a : "", d: `alias:${v.id}`, by: "user" };
+          if (getData(r, UA_DARK_KEY)) setData(r, UA_DARK_KEY, "");
+        } else {
+          r.setValueForMode(s.dm.modeId, alias(tg.u));
+          r.setValueForMode(def, alias(v));
+          rec[s.dm.modeId] = { l: (_b = cellKey(r.valuesByMode[def])) != null ? _b : "", d: `alias:${tg.u.id}`, by: "user" };
+          setData(r, UA_DARK_KEY, tg.u.id);
+        }
+        writeDarkPick(r, rec);
+        written++;
+        changed = true;
+      }
+      return { written, added, changed };
     } catch (e) {
       if (changed && e && typeof e === "object") e[CHANGED_FLAG] = true;
       throw e;
@@ -12865,7 +13084,13 @@
         tierWhy: (_c2 = tierInfo.get(c.id)) == null ? void 0 : _c2.why
       };
     });
-    return { collections, vars };
+    let aliasFix = 0;
+    try {
+      aliasFix = countUserAliasFix(cols, all);
+    } catch (e) {
+      aliasFix = 0;
+    }
+    return { collections, vars, aliasFix };
   }
   async function resolveRoots(nodeIds) {
     if (!nodeIds || !nodeIds.length) return selection().slice();
@@ -13685,6 +13910,27 @@
             await postPrereq();
           }
           post(__spreadProps(__spreadValues({ type: "VARIABLES" }, rid(msg)), { vars: await collectVars() }));
+          break;
+        }
+        case "FIX_USER_ALIASES": {
+          if (!requirePaid("tokens", msg.reqId)) break;
+          let ures;
+          try {
+            ures = await fixUserAliases();
+          } catch (e) {
+            if (darkChangedBeforeError(e)) {
+              commitUndo(figma);
+              await postPrereq();
+            }
+            throw e;
+          }
+          const _j = ures, { changed: uChanged } = _j, ur = __objRest(_j, ["changed"]);
+          post(__spreadValues(__spreadValues({ type: "USER_ALIAS_RESULT" }, rid(msg)), ur));
+          const hidU = ur.error ? 0 : await syncHiding();
+          if (uChanged || hidU) {
+            commitUndo(figma);
+            await postPrereq();
+          }
           break;
         }
       }

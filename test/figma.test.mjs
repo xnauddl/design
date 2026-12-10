@@ -14576,3 +14576,138 @@ test('B.103 LS-D9 — 맞추기 후보도 하한 이상: ΔE ≤ 0.02여도 하�
   assert.notEqual(hex, '#7e7e7e');
   assert.ok(contrastOfHex(hex, '#1a1a1a') >= 4.5, hex);
 });
+
+/* ---------- B.104 사용자 팔레트를 가리키는 Semantic — [별칭 맞추기](ia-v3 13.7 UA-D1–UA-D10) ---------- */
+/** 사용자 팔레트(Base · Global 계층) + 플러그인 Global · Semantic(Dark 모드 있음). */
+function uaFixture({ darkMode = true } = {}) {
+  const f = darkFixture();
+  f.global.setPluginData('dsl.owned', 'global');
+  f.semantic.setPluginData('dsl.owned', 'semantic');
+  const base = f.figma.variables.createVariableCollection('Base');
+  const B = base.defaultModeId;
+  const mkBase = (name, hex) => {
+    const v = f.figma.variables.createVariable(name, base, 'COLOR');
+    v.setValueForMode(B, hexToRgb(hex));
+    return v;
+  };
+  const SD = darkMode ? f.semantic.addMode('Dark') : null;
+  /** 모든 모드에 같은 별칭(Figma가 복사한 칸). */
+  const roleBoth = (name, u) => {
+    const v = f.figma.variables.createVariable(name, f.semantic, 'COLOR');
+    v.setValueForMode(f.SL, f.al(u));
+    if (SD) v.setValueForMode(SD, f.al(u));
+    return v;
+  };
+  const nameOf = (raw) => f.byId(raw?.id)?.name;
+  return { ...f, base, B, mkBase, SD, roleBoth, nameOf };
+}
+const uaCols = async (figma) => [await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()];
+const { collectUserAliasTargets, countUserAliasFix, fixUserAliases, UA_DARK_KEY } = await import('../dist/figma-lib.mjs');
+const { softenToFloor, isSubtleRoleName } = await import('../dist/pure.mjs');
+
+test('B.104 UA-D10 순수 — softenToFloor · isSubtleRoleName', () => {
+  assert.equal(softenToFloor('#000000', '#FFFFFF', 3), '#949494');
+  assert.ok(contrastOfHex(softenToFloor('#000000', '#FFFFFF', 4.5), '#ffffff') >= 4.5);
+  assert.equal(isSubtleRoleName('color/icon/subtle'), true);
+  assert.equal(isSubtleRoleName('color/text/info-subtle'), true);
+  assert.equal(isSubtleRoleName('color/text/subtler'), false);
+});
+
+test('B.104 UA-D1 대상 — 사용자 Global 계층만 · 플러그인 Global · 모드마다 다른 값 · isManual · 직접 값은 빠짐', async () => {
+  const f = uaFixture();
+  const w = f.mkBase('base/white', '#ffffff');
+  const g = f.mkGlobal('color/gray/500', '#737373');
+  f.roleBoth('color/icon/subtle', w);
+  f.roleBoth('color/icon/default', g); // 플러그인 Global → 대상 역할(B.104 밖)
+  const multi = f.figma.variables.createVariableCollection('Theme');
+  const m2 = multi.addMode('Dark');
+  const tv = f.figma.variables.createVariable('theme/fg', multi, 'COLOR');
+  tv.setValueForMode(multi.defaultModeId, hexToRgb('#111111'));
+  tv.setValueForMode(m2, hexToRgb('#eeeeee'));
+  f.roleBoth('color/text/theme', tv); // ⑤ 모드마다 값이 다름
+  const direct = f.figma.variables.createVariable('color/text/raw', f.semantic, 'COLOR');
+  direct.setValueForMode(f.SL, hexToRgb('#333333'));
+  const ts = collectUserAliasTargets(...(await uaCols(f.figma)));
+  assert.deepEqual(ts.map((x) => x.r.name), ['color/icon/subtle']);
+  assert.equal(ts[0].dir, 'light');
+});
+
+test('B.104 밝은 기준 — Dark만 다크 규칙 · 하한 · 기록 user · n · 다시 누르면 0 · 칸이 같아져도 n에 안 듦(UA-D9)', async () => {
+  const f = uaFixture();
+  const g4 = f.mkBase('base/gray-400', '#9ca3af');
+  f.mkBase('base/dark', '#61666d'); // 규칙 7 목표 #61666D(3.01)와 ΔE 0 → 사용자 팔레트
+  const g = f.mkGlobal('color/gray/0', '#ffffff');
+  f.role('color/background/default', g, { mode: f.SD, value: f.al(g) });
+  const r = f.roleBoth('color/icon/subtle', g4);
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 1);
+  const res = await fixUserAliases();
+  assert.deepEqual([res.written, res.added, res.error], [1, 0, undefined]);
+  assert.equal(f.nameOf(r.valuesByMode[f.SL]), 'base/gray-400', 'Light 그대로');
+  assert.equal(f.nameOf(r.valuesByMode[f.SD]), 'base/dark');
+  assert.equal(readDarkPick(r)[f.SD].by, 'user');
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 0);
+  // 칸을 다시 같게 만들어도 기록 user면 n에 안 듦
+  r.setValueForMode(f.SD, f.al(g4));
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 0);
+});
+
+test('B.104 어두운 기준([Light 만들기] 표시) — Light ← Light 규칙 · Dark ← U · subtle은 default보다 옅게(UA-D10) · 새 스텝 표시', async () => {
+  const f = uaFixture();
+  const w = f.mkBase('base/white', '#ffffff');
+  f.mkBase('base/gray-500', '#949494');
+  const g5 = f.mkGlobal('color/gray/500', '#737373');
+  f.role('color/icon/default', g5, { mode: f.SD, value: f.al(f.mkGlobal('color/gray/1000', '#000000')) });
+  const sub = f.roleBoth('color/icon/subtle', w);
+  sub.setPluginData(UA_DARK_KEY, w.id);
+  const sw = f.mkBase('base/gray-900', '#1f1f1f');
+  const card = f.roleBoth('color/background/card', sw);
+  card.setPluginData(UA_DARK_KEY, sw.id);
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 2);
+  const res = await fixUserAliases();
+  assert.equal(res.written, 2);
+  assert.equal(f.nameOf(sub.valuesByMode[f.SL]), 'base/gray-500', 'L6 #000000 → default(4.74)보다 진해 → 하한 3 막 넘는 #949494');
+  assert.equal(f.nameOf(sub.valuesByMode[f.SD]), 'base/white', 'Dark ← U');
+  assert.equal(readDarkPick(sub)[f.SD].by, 'user');
+  assert.equal(readDarkPick(sub)[f.SD].d, `alias:${w.id}`);
+  // background/card #1F1F1F → L3 #FFFFFF — 사용자 팔레트 base/white(ΔE 0)
+  assert.equal(f.nameOf(card.valuesByMode[f.SL]), 'base/white');
+  assert.equal(res.added, 0);
+  // 다시 읽어도 어두운 기준 유지(UA-D2 ②) · n 0
+  const ts = collectUserAliasTargets(...(await uaCols(f.figma)));
+  assert.ok(ts.every((x) => x.dir === 'dark'));
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 0);
+});
+
+test('B.104 새 스텝 — 맞는 후보가 없으면 플러그인 Global에 target 표시 스텝 · Toast 수 added', async () => {
+  const f = uaFixture();
+  const u = f.mkBase('base/gray-400', '#a3a3a3');
+  const r = f.roleBoth('color/text/subtle', u);
+  r.setPluginData(UA_DARK_KEY, u.id); // 어두운 기준 — L6 #3a3a3a
+  const res = await fixUserAliases();
+  assert.deepEqual([res.written, res.added], [1, 1]);
+  const lv = f.byId(r.valuesByMode[f.SL].id);
+  assert.equal(lv.variableCollectionId, f.global.id);
+  assert.equal(lv.getPluginData('dsl.darkScale'), 'target');
+});
+
+test('B.104 n = 0 · 거절 — Dark 모드 없음 · 어두운 기준(darkSource) · [Light 만들기]가 표시를 단다', async () => {
+  let f = uaFixture({ darkMode: false });
+  const w = f.mkBase('base/white', '#ffffff');
+  f.roleBoth('color/icon/subtle', w);
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 0);
+  assert.equal((await fixUserAliases()).error, t('list.aliasFixNoDark'));
+  // 어두운 기준 파일 — 띠 없음 · 거절 → [Light 만들기] 뒤 표시가 달려 어두운 기준 역할이 됨
+  f = uaFixture({ darkMode: false });
+  f.figma.currentPage = { id: 'page', children: [] };
+  const d1 = f.mkGlobal('color/gray/900', '#2c2c2c');
+  f.role('color/background/default', d1);
+  const w2 = f.mkBase('base/white', '#ffffff');
+  const sub = f.roleBoth('color/icon/subtle', w2);
+  assert.equal(darkSource(...(await uaCols(f.figma))), true);
+  const lr = await generateLightFromDark();
+  assert.equal(lr.error, undefined);
+  assert.equal(sub.getPluginData(UA_DARK_KEY), w2.id);
+  const ts = collectUserAliasTargets(...(await uaCols(f.figma)));
+  assert.equal(ts.find((x) => x.r.id === sub.id).dir, 'dark');
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 1);
+});
