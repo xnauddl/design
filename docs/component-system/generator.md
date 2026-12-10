@@ -34,7 +34,7 @@
 
 ## 3. 흐름 (8화면)
 
-도구 탭 목록(`#toolList`)에 줄 하나 `data-tool="component"`(이름 · 아이콘 · 문구는 B.106 명세에서 정함). 들어가면 아래 단계를 차례로 간다. 앞 단계로 돌아가도 계획은 지우지 않는다(§4.6).
+도구 탭 목록(`#toolList`)에 줄 하나 `data-tool="component"`(이름 · 아이콘 · 문구는 §3.1). 들어가면 아래 단계를 차례로 간다. 앞 단계로 돌아가도 계획은 지우지 않는다(§4.6).
 
 | 단계 | 화면 | 사용자가 정하는 것 | 파일 쓰기 | 구현 |
 |---|---|---|---|---|
@@ -51,6 +51,94 @@
 - 한 화면에 한 가지 결정만 둔다. 자동 분석 값과 사용자가 고친 값은 표시를 달리한다(§4.4 출처 표시).
 - 실행 중에는 다른 쓰기 작업과 함께 돌지 않는다(기존 쓰기 잠금 규칙을 따른다 — ia-v4 §4.11a S-6a).
 
+### 3.1 B.106 화면 — 도구 탭 줄 · 1단계 분석 · 2단계 결과 (2026-12-10 사용자 결정 CG6-D1–CG6-D7)
+
+**결정(B.106 0단계 · 대략 시안 승인):** CG6-D1 베타 동안 전부 무료(OD-1 = C — 잠금 없음) · CG6-D2 줄 이름 "컴포넌트 만들기" · CG6-D3 캔버스에서 고른 뒤 [분석] 버튼(선택이 바뀌어도 저절로 분석하지 않음) · CG6-D4 기준은 FRAME만 · CG6-D5 Variant 축은 레이어 · 변수 이름 낱말로 제안하고 기본 미선택 · CG6-D6 레이어 2,000개 상한(실기에서 속도를 보고 조정) · CG6-D7 아직 만들지 않은 단계(3–8)는 화면에 보이지 않는다 · 줄 끝에 회색 글자 "베타 · 무료"(배지 모양 아님 — 2026-12-10 사용자 확정).
+
+**① 도구 목록 줄** — `#toolList` 맨 아래에 넷째 줄 `data-tool="component"`. 아이콘 `component`(lucide — `scripts/gen-icons.mjs` 세트에 더함), 제목 `tools.component` "컴포넌트 만들기", 설명 `tools.componentSub` "고른 Frame 하나로 Component Set과 Variant를 만들어요", 끝에 회색 글 `tools.beta` "베타 · 무료"(배지 모양 아님 — 옛 주황 `.beta-badge`는 쓰지 않음) + `chevron-right`. 🔒 없음(CG6-D1). 누르면 1단계 화면, 머리 "‹ 컴포넌트 만들기"(`toolHead` 공통 머리 · `TOOL_TITLE`에 `component`).
+
+**② 단계 줄** — 머리 아래 한 줄 "1 분석 › 2 결과". 지금 단계는 굵게, 갈 수 있는 다른 단계는 버튼(2는 결과가 있을 때만 버튼). 3단계 이후는 그 B가 구현될 때 더한다(CG6-D7). 카드로 감싸지 않는다. 단계를 오가는 길은 이 줄뿐이다(아래 ⑤). 화면 전체를 `.tool-panel` 클래스의 `#toolComponent`로 감싼다(공통 오류 상자의 "그 카드" 판정 `cardOf` — C-D14).
+
+**③ 1단계 — 기준 Frame 선택 · 분석**
+- **고른 것 읽기(`CG_PEEK`)** — 조용한 읽기다. 보내는 때: 도구 탭이 보이고 · 이 화면 1단계이고 · 최소화가 아니고 · 분석 중이 아닐 때, ㉠ 1단계에 들어올 때 ㉡ 그동안 `SELECTION_STATE`가 올 때 ㉢ 탭 · 최소화에서 돌아올 때. 다른 쓰기 작업 중이면 보내지 않고 미뤘다가 쓰기가 끝나면 한 번 보낸다(도구 화면 조용한 읽기 규칙 — `toolRead` · `palRequestCount`와 같음). `CG_PEEK`는 `lastSentMsg`(오류 상자 [다시 시도] 대상)를 바꾸지 않는다.
+- 코드는 지금 선택을 가볍게 읽어 `CG_PEEK_RESULT { reqId, frame?: { id, name, w, h, layers }, reason?: 'none' | 'multi' | 'notFrame' | 'tooMany' | 'error' }`로 답한다. `layers`는 루트 아래 레이어 수(인스턴스 자신은 세고 그 안쪽은 세지 않음)이며 2,001에서 세기를 멈춘다. 읽다 실패하면 `reason: 'error'`(ERROR 메시지를 보내지 않음 — Toast 없음). 지난 `reqId`의 답은 버린다.
+- 화면: 소제목 "기준 Frame" + 줄 하나(위아래 구분선, 높이 32) — 이름 · 오른쪽 회색 "FRAME · 레이어 {n}개 · {w} × {h}". 아래 회색 안내 `cg.readOnlyNote` "분석은 파일을 바꾸지 않아요. 원본 Frame은 그대로 두고, 만들기 단계에서 복제본으로 만들어요."
+- 첫 답을 기다리는 동안: 줄 자리에 회색 `cg.reading` "선택을 읽는 중…", [분석] 잠금(툴팁 같은 글).
+- 막힘(줄 대신 회색 안내 한 줄, [분석] 잠금 `aria-disabled` + 같은 글 툴팁): `none` → `cg.pickFrame` "캔버스에서 Frame 하나를 선택하세요" · `multi` · `notFrame` → `cg.oneFrame` "Frame 하나만 기준이 될 수 있어요" · `tooMany` → `cg.tooMany` "레이어가 너무 많아요(2,000개까지)" · `error` → `cg.peekError` "선택을 읽지 못했어요 — 다시 선택해 보세요". 다른 쓰기 작업 중이면(`writeLockReason()`) 줄은 마지막 답 그대로 두고 [분석] · [다시 분석]은 그 사유로 잠근다. 오류 상자의 [다시 시도]는 잠그지 않고 누르면 그 사유를 상태 자리에 보인다(지금 `showError`의 쓰기 잠금 처리와 같음 — 분석은 읽기지만 같은 규칙을 따른다).
+- **분석(`CG_ANALYZE { reqId, nodeId }`)** — 아래 고정 줄 오른쪽 [분석](주 버튼). 누르면 버튼이 "분석 중…"으로 잠기고 **기준 줄을 그 Frame으로 고정**한다(분석 중에는 `CG_PEEK`를 보내지 않음 — 끝나면 다시 보냄). 답 `CG_ANALYSIS`가 오면 결과를 저장하고, 지금 이 화면 1단계가 보이면 2단계로 간다. 분석 중 다른 탭 · 도구 목록으로 나갔으면 결과만 저장하고(그 `reqId`가 마지막 분석이면) 다시 들어올 때 2단계를 보인다. 더 새 분석을 보냈으면 옛 답은 버린다.
+- 실패: 코드는 `nodeId`를 다시 읽어 없거나 FRAME이 아니거나 2,000개를 넘거나 읽다 실패하면 `ERROR`(op `CG_ANALYZE`)로 답한다. UI는 그 오류를 상태 자리 `#cgStatus`(1단계 [분석] 위)에 공통 오류 상자로 보이고 1단계에 남는다. 상자의 [다시 시도]는 새 `reqId`로 **지금 기준 줄의 Frame**에 `CG_ANALYZE`를 보낸다(`lastSentMsg`를 다시 보내지 않음 — 특례로 둠). 실패 뒤 PEEK 답이 다른 Frame(또는 막힘)을 알려 오면 그 오류 상자를 지운다 — 상자는 늘 지금 보이는 줄의 Frame에 대한 것이다. 상자가 있는 동안 [다시 시도]가 그 카드의 유일한 주 버튼(C-D14).
+- 분석은 읽기만 한다 — 노드 · 플러그인 데이터 · 선택 · 뷰포트 어느 것도 바꾸지 않는다. 쓰기 잠금 목록(`opPending`의 `write`)에 넣지 않는다. 인스턴스 안으로 들어가지 않는다(인스턴스 노드 자신만 `SnapNode`로 넣음 — 2,000개 상한이 읽는 양을 지킴).
+
+**④ 2단계 — 분석 결과** (`CG_ANALYSIS { reqId, snapshot: FrameSnapshot, candidates }` — §4.1 · 아래 "후보 규칙")
+- 두 칸(왼쪽 55% · 오른쪽 45%). 칸마다 자기 스크롤 상자(남은 높이를 채움 · `tabindex="0"` · 접근성 이름은 칸 제목)이고 포커스를 받으면 ↑↓ · PgUp · PgDn으로 스크롤한다. 칸 안 줄은 카드 없이 높이 32로 나란히 서고 묶음 머리는 배경 없이 위 1px 선 하나(트리 3화면 줄 — `docs/ia-v4.md` §2.8 TR-D1 · TR-D2).
+- 왼쪽 "레이어 구조": 깊이 우선 줄, 들여쓰기 14 · 종류 표시(프레임 ▢ · 글자 T · 인스턴스 ◇ · 사진 채움 ▣ · 그 밖 ·) · 이름(한 줄 말줄임) · 오른쪽 회색 꼬리(오토 레이아웃 "가로" · "세로" · "격자" / "인스턴스" / "숨김" / "사진 채움" / "변수 {n}" — 여럿이면 " · "로). 500줄을 넘으면 그 뒤는 "그 밖 {n}줄"로 줄인다. 아래 회색 요약 `cg.boundSummary`(아래 "변수 요약"). 사진 채움이 있으면 `cg.imageNote` "사진 채움은 속성으로 만들 수 없어요 — Instance에서 채움을 덮어써요".
+- 오른쪽 "속성 후보" + 회색 "(제안 — 아직 고르지 않았어요)". 위에서부터 두 부분(아래 "역할 구분"): **A "Variant 축 제안 — 이 컴포넌트 자체"**(맨 위 — 내부 요소 후보가 아무리 많아도 밀려 내려가지 않음) → **B "내부 요소 속성"**(묶음 Text · 인스턴스 · Boolean 순서). 부분 제목은 굵은 작은 글 한 줄(배경 · 테두리 없음), 그 아래 묶음 머리는 위 1px 선 하나 — 카드로 감싸지 않는다. 줄은 선택 칸 없이 목록만 보인다 — 고르기는 3단계(B.107) · 내부 속성은 B.110에서 하고 거기서도 기본은 미선택이다(CG6-D5). 빈 묶음은 "없음"(회색).
+- 아래 고정 줄: [다시 분석](보조 — 새 `reqId`로 같은 `rootId`에 `CG_ANALYZE`, 그동안 버튼 "분석 중…") 하나. 3단계로 가는 버튼은 B.107에서 더한다. 실패하면 2단계에 남고 오류 상자는 2단계의 `#cgStatus2`(고정 줄 위)에 보인다. 그 상자의 [다시 시도]는 [다시 분석]과 같다 — 새 `reqId`로 `snapshot.rootId`에 `CG_ANALYZE`(1단계 줄의 Frame이 아님). 어느 자리에 보일지는 보낸 쪽이 정한다(`OP_STATUS` 고정 표가 아니라 `selectStatusTarget`처럼 — `CG_ANALYZE`를 보낼 때 그 단계의 자리를 기억해 두고 `ERROR`가 오면 그 자리로).
+- 선택이 바뀌어도 2단계 결과는 그대로 둔다(결과는 `snapshot` 기준). B.106에는 사용자가 고친 계획이 없으므로 1단계에서 다른 Frame을 분석하면 확인 없이 새 결과로 바꾼다(§4.6의 "확인"은 B.107부터).
+
+**⑤ 키보드 · 돌아가기** — 머리 ‹ 와 Esc는 다른 도구 화면과 같다: 늘 도구 목록으로 가고 포커스는 "컴포넌트 만들기" 줄(ia-v4 §2.1 T-D5 — 예외 없음). 단계를 오가는 길은 ② 단계 줄 버튼뿐이다 — "1 분석"을 누르면 1단계로 가고 포커스는 [분석], "2 결과"를 누르면 2단계로 가고 포커스는 "레이어 구조" 칸. 들어올 때 포커스: 1단계면 [분석](잠겨 있어도 `aria-disabled`라 받음), 2단계면 "레이어 구조" 칸. 분석 답으로 1→2로 넘어갈 때도 "레이어 구조" 칸. 다시 들어오면 마지막 단계 · 결과가 그대로다(화면 상태 기억 — 창 스크롤 위치 열쇠는 `tools:component:1` · `tools:component:2`로 단계마다. 2단계 두 칸 상자의 안쪽 스크롤도 결과가 같은 동안 기억해 되살리고, 새 결과가 오면 맨 위로).
+
+**역할 구분(2026-12-10 사용자 결정 — B.106 보완 Q1 A · Q2 A):** 후보는 세 가지 역할로 나눠 보인다. 섞지 않는다.
+
+| 역할 | 무엇 | 화면 자리 | 정하는 단계 |
+|---|---|---|---|
+| A. 컴포넌트 자체의 Variant 축 | 기준 Frame 자신이 무엇인지(Size · Type · State · Direction) | 오른쪽 A "Variant 축 제안" | B.107 |
+| B. 내부 요소 속성 | 안쪽 요소의 글자(Text) · 보이기(Boolean) · 바꾸기(Instance Swap) | 오른쪽 B "내부 요소 속성" | B.110 |
+| C. 반복 묶음 | 같은 메인 컴포넌트의 인스턴스가 여럿 — 표시만 묶음 | B의 "인스턴스" 묶음 한 줄 | (표시만 — 정하지 않음) |
+
+- **인스턴스가 있다는 것은 Variant의 근거가 아니다.** 인스턴스는 B(Boolean · Instance Swap 후보)로만 가고, 인스턴스의 이름 · 메인 이름 · 메인의 Variant 값(예: 안쪽 "Button / Primary")은 A의 축 제안에 쓰지 않는다(아래 "Variant 축 제안"의 출처 제한).
+- **반복은 Variant의 근거가 아니다.** "Menu Item × 12"는 축을 만들지 않는다.
+- **후보 ≠ Variant.** A는 이 Frame에서 **찾은 값 하나**만 적는다 — "Size = Large"를 찾았으면 Large만 있고, Small · Medium 같은 없는 디자인을 만들거나 보이지 않는다. 어떤 값 · 조합을 더 만들지는 B.107에서 사용자가 정한다. B.106은 분석 · 제안뿐이고 아무것도 만들지 않는다.
+- **Variant 속성 ≠ 변수 매핑.** 변수 이름에서 찾은 축(예: "Type = Outline")은 축 이름 · 값의 제안일 뿐이고, 어느 변수를 어느 Variant 값에 연결할지는 B.109(§6)에서 따로 정한다.
+
+**후보 규칙(`analyze.ts` — 순수, 입력은 `FrameSnapshot`):**
+- 대상 노드 = 루트가 아니고 `insideInstance`가 아닌 노드.
+- **Text** = 대상 TEXT 노드. 이름은 레이어 이름, 꼬리에 지금 글자(24자 말줄임). 서식이 섞였으면(`mixed`) 꼬리 "서식이 섞여 있어요"(§10 L11).
+- **Boolean 후보** = 대상 중 ① 지금 숨겨진 노드(숨긴 INSTANCE 포함 — 2026-12-10 사용자 확정 A) ② INSTANCE ③ 아이콘 프레임(`componentLike.ts` `isIconFrame` — 스냅샷 경로로 자식을 다시 이어 `LikeNode`로 바꿔 넘김 — `size.w/h` → `width/height`, `PaintSummary.kind = 'image'` → `fills[].type = 'IMAGE'`(그 밖의 kind는 'IMAGE'가 아닌 값), `PaintSummary.visible` → `fills[].visible`). 아이콘 프레임의 자손은 후보에서 뺀다. 한 노드는 한 번만. 종류는 노드의 **실제 `type`**으로 정한다 — 이름이 "Icon …"이어도 FRAME이면 인스턴스 묶음에 넣지 않는다.
+- **Boolean 후보가 되는 조건(제어 가능)** — 그 노드의 `visible`을 만들어질 컴포넌트의 BOOLEAN 속성으로 연결할 수 있어야 한다: 하위 레이어만 `componentPropertyReferences.visible`을 가질 수 있으므로(§4.2 · §10 L3) **루트가 아니고 인스턴스 안쪽(`insideInstance`)이 아닌 대상 노드**만 후보다. 제어할 수 없는 노드(루트 · 인스턴스 안쪽)는 숨겨져 있어도 Boolean 후보로 만들지 않는다 — 숨김만으로 후보가 되지 않는다(분석은 인스턴스 안으로 들어가지 않으므로 안쪽 숨김은 애초에 읽지 않음).
+- **한 Boolean에 여러 레이어(미확정):** 반복된 인스턴스(예: Menu Item × 12)라도 Boolean 후보는 **경로마다 따로**다. 여러 레이어를 한 BOOLEAN 속성에 함께 연결하는 것은 API와 연결 구조를 실기로 확인하기 전에는 가정하지 않는다 — B.106은 후보를 합치지 않고, 합칠지는 B.110에서 확인 뒤 정한다(§4.2 `layerPaths`는 B.105 모델 그대로 두되 B.106에서는 늘 경로 하나).
+- **Instance Swap 후보** = 대상 INSTANCE 중 메인을 읽은 것(`instance.mainKey`가 있음).
+- 데이터는 종류별로 따로 둔다(`candidates.booleans` · `candidates.swaps` — 노드 경로마다 한 항목). 아래 "화면 묶음 › 인스턴스"는 이 둘에서 **표시용으로 이끌어 낸 것**이라, 묶어도 노드마다 경로 · id(`snapshot`의 같은 경로 노드) · 보이기 · 메인 정보는 하나도 잃지 않는다(B.110이 이 원자료를 그대로 씀).
+- **화면 묶음:**
+  - **인스턴스**(Q1 A) — INSTANCE는 이 묶음에 한 줄로 나온다(Instance Swap 묶음은 따로 없음). 한 줄 = 후보 둘(Boolean 하나 + Instance Swap 하나)이며 자동으로 둘 다 만드는 것이 아니다. 숨긴 INSTANCE는 이 줄의 보이기 · 교체 표시를 그대로 두고 **아래 Boolean 묶음에도** 따로 나온다(확정 A — 같은 원자료 `booleans` 항목 하나를 두 자리에서 보이는 것이며 후보가 둘이 되지 않음). 줄 = "{메인 이름}" (같은 메인이 2개 이상이면 "{메인 이름} × {n}" — Q2 A) · 꼬리: 첫 말은 Boolean 후보와 지금 보이기("보임" · "숨김" · 섞였으면 "숨김 {k}/{n}"), 이어서 "교체"(Instance Swap 후보), 원격 메인이면 "· 라이브러리". 예: "Avatar — 보임 · 교체 · 라이브러리", "Icon / Bookmark — 숨김 · 교체", "Menu Item × 12 — 숨김 1/12 · 교체".
+  - **Boolean**(인스턴스 묶음과 따로 둔 영역) — 지금 숨긴 노드(숨긴 INSTANCE 포함) · 아이콘 프레임. 보이는 INSTANCE는 넣지 않는다(인스턴스 줄의 "보임"이 그 후보). 원자료로는 `booleans` 중 `why`에 `hidden`이나 `icon`이 있는 항목이다. 줄은 경로마다 하나(묶지 않음 — 반복 인스턴스 중 숨긴 것도 레이어 이름으로 하나씩), 순서는 트리 순서. 레이어 이름이 같은 줄이 둘 이상이면 " ({순번})"(트리 순서로 1부터)을 붙여 구별한다. 꼬리 "지금 숨김" · "아이콘" · "인스턴스"(여럿이면 " · "로 — 예 "지금 숨김 · 인스턴스").
+- **같은 메인 판정(Q2 A):** 같은 메인 = `instance.mainKey`(메인 컴포넌트의 `key` — `getMainComponentAsync()`로 읽음)가 같은 것. **이름이 같다고 같은 컴포넌트로 보지 않는다** — 이름이 같고 키가 다르면(예: 로컬 복사본과 라이브러리 원본) 다른 줄이다. 같은 Set의 다른 Variant(예: Button의 Primary · Secondary)는 메인이 다르므로 다른 줄이다. 깊이 · 부모가 달라도 메인이 같으면 한 줄로 센다. 묶음은 화면 표시만이다 — 왼쪽 트리는 반복된 인스턴스를 실제 구조대로 모두 보인다(500줄 상한 안에서). 같은 표시 이름이 둘 이상이면 Set 소속은 " · {Variant 이름}"(메인 컴포넌트 이름 — 예 "Button · Type=Primary")을 붙이고, 그래도 같으면 " ({순번})"(트리에서 처음 나온 순서로 1부터)을 붙여 줄을 구별한다. 붙임 순서는 이름 → Variant 이름 → 순번 → 개수(예 "Button · Type=Primary × 3"). 줄 순서는 트리에서 처음 나온 순서.
+- **메인 이름** = Set 소속(`inSet`)이면 Set 이름, 아니면 메인 컴포넌트 이름(§4.1 `instance.mainName` · `variantName`). 메인을 읽지 못한 인스턴스(`mainKey` 없음 — 지워진 메인 · 읽기 실패)는 묶지 않고 경로마다 따로 한 줄 "{레이어 이름}", 꼬리 "보임"/"숨김" · "메인을 읽지 못함"(Boolean 후보만 — Instance Swap 후보 없음).
+- **속성 불가** = 사진 채움이 있는 노드(위 `cg.imageNote`에 셈).
+- **Variant 축 제안** = 루트 이름 → 레이어 이름 → 붙은 변수 이름 순서로, 이름을 `/` `=` `,` `-` `_` 공백과 camelCase 경계(`btnPrimary` → btn · primary)로 나눈 낱말(대소문자 무시)을 아래 표와 견준다. **출처는 루트와 인스턴스가 아닌 대상 노드뿐이다** — INSTANCE 노드의 이름과 거기 붙은 변수, 인스턴스 안쪽은 보지 않는다(역할 구분). 축마다 처음 찾은 값 하나만, 꼬리에 출처("Frame 이름에서" · "레이어 이름에서" · "변수 이름에서").
+
+| 축 | 낱말 → 값 |
+|---|---|
+| Size | xs → XS · sm, small → Small · md, medium → Medium · lg, large → Large · xl → XL |
+| State | default → Default · hover → Hover · pressed, active → Pressed · disabled → Disabled · focus, focused → Focus · selected → Selected |
+| Type | primary → Primary · secondary → Secondary · tertiary → Tertiary · ghost → Ghost · outline, outlined → Outline |
+| Direction | horizontal → Horizontal · vertical → Vertical |
+
+**사례(테스트 기준 — 2026-12-10 시안 m0–m3):**
+
+| 사례 | 구조 요지 | A 축 제안 | B 내부 요소 속성 | 왼쪽 트리 |
+|---|---|---|---|---|
+| m0 Button(시안 7) | 트리 순서: Button / Primary(루트) › Icon / Leading(인스턴스) › Label(T) › Badge › Count(T, Badge의 자식) › Photo(사진 채움, Badge의 형제) › Icon / Trailing(인스턴스 · 라이브러리 · 숨김) | Type = Primary(Frame 이름에서) | Text: Label · Count / 인스턴스 2줄: Icon / Leading(보임 · 교체) · Icon / Trailing(숨김 · 교체 · 라이브러리) / Boolean: Icon / Trailing(지금 숨김 · 인스턴스) / 사진 채움은 `cg.imageNote` | 7줄 그대로 |
+| m1 Card | 트리 순서: Card / Product / Large(루트) › Thumbnail(사진 채움) › Body › Title(T) › Description(T) › Meta › Avatar(인스턴스 · 라이브러리) › Author(T) › Footer › Button / Secondary · Button / Primary(Set "Button"의 Type=Secondary · Type=Primary 인스턴스) › Icon / Bookmark(인스턴스 · 숨김) | Size = Large(Frame 이름에서)만 — 안쪽 "Button / Secondary" · "Button / Primary"에서 Type을 뽑지 않음 | Text: Title · Description · Author / 인스턴스 4줄: ① Avatar(보임 · 교체 · 라이브러리) ② Button · Type=Secondary ③ Button · Type=Primary(둘 다 보임 · 교체 — 같은 Set의 다른 Variant라 다른 줄) ④ Icon / Bookmark(숨김 · 교체) — Instance Swap 묶음은 따로 없음 / Boolean: Icon / Bookmark(지금 숨김 · 인스턴스 — 확정 A) / 사진 채움은 `cg.imageNote` | 12줄 그대로 |
+| m2 Input | 트리 순서: Input / Text Field / Disabled(루트) › Label(T) › Field › Icon / Search(인스턴스) › Placeholder(T) › Clear(숨긴 FRAME, 안에 Vector — 아이콘 프레임) › Vector › Helper Text(T) · Field 칠에 붙은 변수 이름에 "outline" | State = Disabled(Frame 이름에서) · Type = Outline(변수 이름에서) | Text: Label · Placeholder · Helper Text / 인스턴스 1줄: Icon / Search(보임 · 교체) / Boolean: Clear(지금 숨김 · 아이콘 — FRAME이므로 인스턴스 묶음 아님. 자손 Vector는 후보 아님) | 8줄 그대로 |
+| m3 List | 트리 순서: List / Menu(루트) › Section Title(T) › Menu Item 1 … Menu Item 12(인스턴스 12개 · 레이어 이름은 각각 · 모두 같은 메인 key · 마지막 1개 숨김) | 없음 — 반복에서 축을 만들지 않음 | Text: Section Title / 인스턴스 1줄: Menu Item × 12(숨김 1/12 · 교체) / Boolean: Menu Item 12(지금 숨김 · 인스턴스) 한 줄 — 숨긴 것만 · 경로 하나, 나머지 11개와 합치지 않음 | Menu Item 12줄 모두 |
+
+**변수 요약(`cg.boundSummary`):** 세는 단위는 (노드, 필드) 한 쌍 = "자리" 하나. 문구 "변수가 붙은 자리 {n}곳 — 칠 {a} · 선 {b} · 여백 · 간격 {c} · 모서리 {d} · 크기 {e} · 글자 {f} · 그 밖 {g}"(0인 묶음은 뺌, 모두 0이면 `cg.boundNone` "변수가 붙은 자리가 없어요"). 묶음:
+
+| 묶음 | `boundVariables` 필드 |
+|---|---|
+| 칠 | `fills` |
+| 선 | `strokes` · `strokeWeight` · `strokeTopWeight` · `strokeRightWeight` · `strokeBottomWeight` · `strokeLeftWeight` |
+| 여백 · 간격 | `paddingTop/Right/Bottom/Left` · `itemSpacing` · `counterAxisSpacing` · `gridRowGap` · `gridColumnGap` |
+| 모서리 | `cornerRadius` · `topLeftRadius` · `topRightRadius` · `bottomLeftRadius` · `bottomRightRadius` |
+| 크기 | `width` · `height` · `minWidth` · `maxWidth` · `minHeight` · `maxHeight` |
+| 글자 | `fontSize` · `lineHeight` · `letterSpacing` · `fontWeight` · `fontFamily` · `fontStyle` · `paragraphSpacing` · `paragraphIndent` · `characters` |
+| 그 밖 | 위에 없는 필드(`opacity` · `visible` · `effects` · `layoutGrids` 등) |
+
+**접근성:** 도구 줄의 접근성 이름은 "컴포넌트 만들기 · {설명} · 베타 · 무료"(`.tool-end`가 `aria-hidden`이므로 버튼 `aria-label`로).
+
+**메시지 · 파일:** `src/shared/messages.ts` `CG_PEEK` · `CG_PEEK_RESULT` · `CG_ANALYZE` · `CG_ANALYSIS`. 코드 쪽 읽기는 `src/component/read.ts`(figma 의존 — `FrameSnapshot`을 만듦), 후보 계산은 `src/component/analyze.ts`(순수 — `src/lib/pure.ts`에서 다시 내보내 `node --test`), 타입은 `src/component/model.ts`(`PaintSummary = { kind: 'solid' | 'gradient' | 'image' | 'other'; visible: boolean }` 포함). Figma 목 테스트를 위해 `read.ts`를 `src/lib/figma-lib.ts`에서 다시 내보낸다. `ui.ts`의 `ToolId` · `ToolScreen` · `TOOL_TITLE`에 `component`를 더한다. 화면은 `src/ui/generator/screen.ts`(`ui.ts`는 줄 클릭 · `showToolScreen` · Esc 연결만), 마크업은 `src/ui.html` `#toolComponent`. 화면 글은 `src/lib/i18n.ts`(한 · 영). `@figma/plugin-typings`를 1.143.0으로 올린다.
+
 ## 4. 데이터 모델
 
 모델은 순수 데이터다(figma 의존 없음 — `node --test`로 검증). 레이어는 **노드 id가 아니라 경로**로 가리킨다 — 복제하면 id가 바뀌기 때문이다.
@@ -63,6 +151,7 @@ interface FrameSnapshot {
   rootId: string;                     // 원본 기준 Frame id(복제 원본을 찾는 데만 씀)
   takenAt: number;                    // 분석 시각 — 실행 직전 다시 읽어 바뀌었으면 막음(§7)
   nodes: SnapNode[];                  // 깊이 우선 순서
+  varNames: Record<string, string>;   // bound에 나온 변수 id → 이름(Variant 축 제안 · 표시용). 이름을 못 읽은 변수(지워짐 · 라이브러리 읽기 실패)는 넣지 않는다 — 축 제안에 쓰지 않고, 변수 요약에는 그대로 센다
 }
 interface SnapNode {
   path: LayerPath; id: string; name: string; type: string;
@@ -71,9 +160,22 @@ interface SnapNode {
   radius?: number | [number, number, number, number];
   fills?: PaintSummary[]; strokes?: PaintSummary[]; strokeWeight?: number;   // 사진 채움은 PaintSummary.kind = 'image'
   text?: { characters: string; mixed: boolean; styleId?: string; fontSize?: number; lineHeight?: string; letterSpacing?: string };
-  instance?: { mainKey: string; mainId?: string; remote: boolean; inSet: boolean };
+  instance?: { mainKey?: string; mainName?: string; variantName?: string; mainId?: string; remote: boolean; inSet: boolean };   // getMainComponentAsync()로 읽음. mainKey = 메인 key(같은 메인 판정 — 이름 아님). mainName = Set 소속이면 Set 이름, 아니면 메인 이름. variantName = Set 소속일 때 메인 이름(예 "Type=Primary"). 메인을 못 읽으면 mainKey · mainName · variantName 없음 · remote = false(§3.1 후보 규칙)
   bound: Record<string, string>;      // 필드 → 변수 id (지금 붙어 있는 연결)
   insideInstance: boolean;            // 인스턴스 안쪽(속성 · 매핑 대상 판정에 씀)
+}
+```
+
+`CG_ANALYSIS.candidates`(`analyze.ts`가 만듦 — 원자료는 종류별, 묶음은 표시용으로 이끌어 낸 것 · §3.1 후보 규칙):
+
+```ts
+interface Candidates {
+  texts: { path: LayerPath; name: string; preview: string; mixed: boolean }[];
+  booleans: { path: LayerPath; name: string; why: ('hidden' | 'instance' | 'icon')[]; visible: boolean }[];
+  swaps: { path: LayerPath; name: string; mainKey: string; remote: boolean }[];
+  imageBlocked: LayerPath[];
+  axes: { axis: 'Size' | 'State' | 'Type' | 'Direction'; value: string; from: 'frame' | 'layer' | 'variable' }[];
+  instanceGroups: { label: string; mainKey?: string; paths: LayerPath[]; hidden: number; swap: boolean; remote: boolean }[];   // 표시용 — paths는 트리 순서, 노드마다 보이기는 booleans에서(묶음은 hidden 개수만 셈). 같은 mainKey끼리만 묶으므로 remote는 묶음에 하나. mainKey가 없으면 한 줄 = 경로 하나(swap = false)
 }
 ```
 
@@ -310,14 +412,15 @@ interface ApplyTarget { nodeId: string; combo: ComboKey; checks: CheckResult[]; 
 | 모듈(제안 경로) | 책임 | Figma 쓰기 |
 |---|---|---|
 | `src/component/model.ts` | §4 타입 · 순수 도우미 | 없음 |
-| `src/component/analyze.ts` | 기준 Frame → `FrameSnapshot`, 속성 후보 제안 | 없음 |
+| `src/component/read.ts` | 기준 Frame → `FrameSnapshot`(figma 의존 · `figma-lib.ts`에서 다시 내보냄) | 없음 |
+| `src/component/analyze.ts` | `FrameSnapshot` → 속성 후보 · 축 제안 · 변수 요약(순수) | 없음 |
 | `src/component/plan.ts` | 조합 계산 · `ValueSpec` 풀이 · 매핑 표 계산 | 없음 |
 | `src/component/validate.ts` | §7.1 | 없음 |
 | `src/component/generate.ts` | §5 (생성 목록 · 표시 · 정리 포함) | 있음 |
 | `src/component/mapping.ts` | §6 연결 실행 · 확인 | 있음(새 Variant에만) |
 | `src/component/props.ts` | 속성 만들기 · 참조 붙이기 | 있음(새 Component에만) |
 | `src/component/apply.ts` | §8 (적용 기록 · 복구 · [원본 되돌리기]) | 있음 |
-| `src/ui/generator/*.ts` | 8화면 — `ui.ts`에는 도구 줄 입구만(`src/ui/components/`는 디자인 시스템 부품이라 이름을 나눔) | 없음(메시지만) |
+| `src/ui/generator/*.ts` | 8화면(B.106은 `screen.ts`) — `ui.ts`에는 도구 줄 입구만(`src/ui/components/`는 디자인 시스템 부품이라 이름을 나눔) | 없음(메시지만) |
 
 - 메시지는 `CG_` 접두사로 `src/shared/messages.ts`에 더한다(목록은 단계마다 명세에서 정함). `code.ts`는 받은 메시지를 위 모듈로 넘기기만 한다.
 - **Variable Manager에서 가져다 쓰는 것(읽기만)**: 변수 목록 · 값(`collectVars` / `GET_VARIABLES`, `varTable.ts`), 같은 값 판정(`sameValue.ts`), 용도 판정(`scopes.ts` · `hiddenScopes.ts` · `varKind.ts`), 붙이는 방식은 참고만(`applyVar.ts` — 부르지 않음, §6.2). 이 파일들의 동작 · 데이터 구조는 바꾸지 않는다. 바꿔야 하면 그 단계 명세에 따로 적고 회귀 검사를 더한다.
@@ -370,4 +473,4 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 
 ## 13. 열린 결정
 
-- **OD-1 유료 범위** — 지금 규칙("기존 자산을 다루는 일은 Free, 새로 만드는 일은 Paid" — `src/lib/entitlements.ts`)대로면 분석 · 계획은 무료, 생성 · 적용은 유료다. 확정 전까지 이 문서는 잠금을 정하지 않는다(B.106 명세 0단계에서 묻는다).
+- **OD-1 유료 범위** — 2026-12-10 C로 정함: 베타 동안 전부 무료(CG6-D1). 도구 줄에 회색 글자 "베타 · 무료"를 보인다(2026-12-10 사용자 확정). 베타가 끝날 때의 잠금 범위는 그때 다시 묻는다.
