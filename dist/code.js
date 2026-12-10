@@ -56,7 +56,7 @@
     // 마법사
     // 다크 테마 생성
     "dark.hint": "Semantic\uB9C8\uB2E4 Dark\uC5D0\uC11C \uC4F8 Global \uC2A4\uD15D\uC744 \uC5F0\uACB0\uD574\uC694",
-    "dark.hintTip": "Global\uC740 \uBAA8\uB4DC \uC5C6\uB294 \uD314\uB808\uD2B8 \uD558\uB098\uC608\uC694. Dark\uC5D0\uC11C \uBC1D\uC740 \uBC30\uACBD\uC740 \uC5B4\uB450\uC6B4 \uC11C\uD53C\uC2A4, \uC9D9\uC740 \uBC30\uACBD\uC740 \uBE44\uC2B7\uD55C \uBC1D\uAE30\uC758 \uC9D9\uC740 \uC0C9, \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uBC1D\uAE30\uB97C \uB4A4\uC9D1\uC740 \uC0C9(\uAC15\uC870\uC0C9\uC740 \uC870\uAE08 \uBC1D\uAC8C)\uC744 \uAC00\uB9AC\uD0A4\uACE0(\uAC15\uC870 \uBC30\uACBD \xB7 inverse \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uADF8\uB300\uB85C), \uD544\uC694\uD55C \uACC4\uC5F4\uC740 50\u2013950 \uC2A4\uD15D\uC744 \uCC44\uC6CC\uC694. \uD50C\uB7EC\uADF8\uC778 Semantic\uB9CC \uC5F0\uACB0\uD558\uACE0, \uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218 \xB7 \uC9C1\uC811 \uACE0\uCE5C Dark \uC5F0\uACB0\uC740 \uADF8\uB300\uB85C \uB46C\uC694.",
+    "dark.hintTip": "Global\uC740 \uBAA8\uB4DC \uC5C6\uB294 \uD314\uB808\uD2B8 \uD558\uB098\uC608\uC694. Dark\uC5D0\uC11C \uBC1D\uC740 \uBC30\uACBD\uC740 \uC5B4\uB450\uC6B4 \uC11C\uD53C\uC2A4, \uC9D9\uC740 \uBC30\uACBD\uC740 \uBE44\uC2B7\uD55C \uBC1D\uAE30\uC758 \uC9D9\uC740 \uC0C9, \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uBC1D\uAE30\uB97C \uB4A4\uC9D1\uC740 \uC0C9(\uAC15\uC870\uC0C9\uC740 \uC870\uAE08 \uBC1D\uAC8C)\uC744 \uAC00\uB9AC\uD0A4\uACE0(\uAC15\uC870 \uBC30\uACBD \xB7 inverse \uAE00\uC790 \xB7 \uD14C\uB450\uB9AC\uB294 \uADF8\uB300\uB85C), \uD544\uC694\uD55C \uACC4\uC5F4\uC740 50\u2013950 \uC2A4\uD15D\uC744 \uCC44\uC6CC\uC694. \uAE00\uC790\uB294 \uAE30\uBCF8 \uBC30\uACBD\uACFC \uB300\uBE44 4.5 : 1, \uC544\uC774\uCF58\uC740 3 : 1 \uC774\uC0C1\uC774 \uB418\uAC8C \uB9DE\uCDB0\uC694. \uD50C\uB7EC\uADF8\uC778 Semantic\uB9CC \uC5F0\uACB0\uD558\uACE0, \uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218 \xB7 \uC9C1\uC811 \uACE0\uCE5C Dark \uC5F0\uACB0\uC740 \uADF8\uB300\uB85C \uB46C\uC694.",
     "dark.genBtn": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
     // 내보내기
     "export.saved": "{format} \u2014 {file}\uB85C \uC800\uC7A5\uD588\uC5B4\uC694.",
@@ -1131,6 +1131,13 @@
     const g = srgbToLinear(rgb.g);
     const b = srgbToLinear(rgb.b);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function contrastRatio(a, b) {
+    const la = relativeLuminance(a);
+    const lb = relativeLuminance(b);
+    const hi = Math.max(la, lb);
+    const lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
   }
 
   // src/lib/colorName.ts
@@ -11705,6 +11712,11 @@
   var band = (l) => 0.24 + (1 - l) * 0.73;
   var toHex = (l, c, h) => oklchToHex(clampToGamut({ l: Math.min(0.985, Math.max(0, l)), c: Math.max(0, c), h }));
   function darkTargetFor(x, surfaceRank = 0) {
+    const t2 = darkTargetRaw(x, surfaceRank);
+    const min = t2 === null ? 0 : contrastFloorOf(x, "dark");
+    return min ? liftToFloor(t2, DARK_SURFACES[0], min, 1) : t2;
+  }
+  function darkTargetRaw(x, surfaceRank) {
     const rule = darkRuleOf(x);
     if (rule === "1" || rule === "2" || rule === "5") return null;
     const { l, c, h } = hexToOklch(x.hex);
@@ -11731,6 +11743,33 @@
     var _a;
     const last = (_a = name.split("/").pop()) != null ? _a : "";
     return last === "inverse" || last.startsWith("inverse-");
+  }
+  function isDisabledRoleName(name) {
+    return name.split("/").some((seg) => seg.toLowerCase().split("-").includes("disabled"));
+  }
+  var TEXT_MIN = 4.5;
+  var ICON_MIN = 3;
+  function contrastFloorOf(x, mode) {
+    if (x.disabled) return 0;
+    const rule = mode === "dark" ? darkRuleOf(x) : lightRuleOf(x);
+    if (!(rule === "7" || rule === "8" || rule === "L6" || rule === "L7")) return 0;
+    return x.use === "text" ? TEXT_MIN : x.use === "icon" ? ICON_MIN : 0;
+  }
+  function contrastOfHex(a, b) {
+    return contrastRatio(hexToRgb(a), hexToRgb(b));
+  }
+  function liftToFloor(hex, bg, min, dir) {
+    if (contrastOfHex(hex, bg) >= min) return hex;
+    const o = hexToOklch(hex);
+    const c = o.c < SURF_NEUTRAL_C ? 0 : o.c;
+    let lo = o.l;
+    let hi = dir > 0 ? 0.985 : 0;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (contrastOfHex(toHex(mid, c, o.h), bg) >= min) hi = mid;
+      else lo = mid;
+    }
+    return toHex(hi, c, o.h);
   }
   function isBrandRoleName(name) {
     return name.split("/").some((seg) => /brand|primary/i.test(seg));
@@ -11796,9 +11835,15 @@
     return "L7";
   }
   function lightTargetFor(x, surfaceRank = 0) {
-    const rule = lightRuleOf(x);
-    if (rule === "L1" || rule === "L2" || rule === "L5") return null;
+    const t2 = lightTargetRaw(x, surfaceRank);
+    const min = t2 === null ? 0 : contrastFloorOf(x, "light");
+    return min ? liftToFloor(t2, LIGHT_SURFACES[0], min, -1) : t2;
+  }
+  function lightTargetRaw(x, surfaceRank) {
+    let rule = lightRuleOf(x);
+    if (rule === "L1" || rule === "L5") return null;
     const { l, c, h } = hexToOklch(x.hex);
+    if (rule === "L2") rule = c < ACHRO || l <= 0.3 || l >= 0.85 ? "L6" : "L7";
     switch (rule) {
       case "L3": {
         const surf = LIGHT_SURFACES[Math.max(0, Math.min(LIGHT_SURFACES.length - 1, surfaceRank))];
@@ -11901,6 +11946,12 @@
     }
     return null;
   }
+  function floorsOf(targets) {
+    var _a;
+    const m = /* @__PURE__ */ new Map();
+    for (const tg of targets) if (tg.target !== null && tg.floor > ((_a = m.get(tg.target)) != null ? _a : 0)) m.set(tg.target, tg.floor);
+    return m;
+  }
   var cmpStr3 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   function opaqueColor(raw) {
     return isColor(raw) && (typeof raw.a !== "number" || raw.a >= 1);
@@ -11919,7 +11970,7 @@
       if (!isColor(gv)) continue;
       const alpha = typeof gv.a === "number" ? gv.a : 1;
       const hex = rgbToHex(gv);
-      const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex };
+      const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex, disabled: isDisabledRoleName(r.name) };
       const rule = kind === "light" ? lightRuleOf(inp) : darkRuleOf(inp);
       pre.push({ r, g, ls: lightStepOf(g.name, hex), rule, hex, alpha });
     }
@@ -11929,9 +11980,10 @@
       (p, q) => dir * (hexToOklch(p).l - hexToOklch(q).l) || cmpStr3(p, q)
     );
     return pre.map((x) => {
-      const inp = { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex };
+      const inp = { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex, disabled: isDisabledRoleName(x.r.name) };
       const k = x.rule === surfRule ? surf.indexOf(x.hex) : 0;
-      return { r: x.r, g: x.g, ls: x.ls, rule: x.rule, target: kind === "light" ? lightTargetFor(inp, k) : darkTargetFor(inp, k) };
+      const target = kind === "light" ? lightTargetFor(inp, k) : darkTargetFor(inp, k);
+      return { r: x.r, g: x.g, ls: x.ls, rule: x.rule, target, floor: target === null ? 0 : contrastFloorOf(inp, kind) };
     }).sort((a, b) => cmpStr3(a.r.name, b.r.name));
   }
   function darkSourceOf(semantic, global, vars) {
@@ -11965,11 +12017,11 @@
     }
     return added;
   }
-  async function resolveTargets(global, writes, after, gByName, markGlobal) {
+  async function resolveTargets(global, writes, after, gByName, markGlobal, floors, bg) {
     const reserved = new Set([...after.values()].map((v) => v.id));
     const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target);
     const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
-    for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
+    for (const [h, v] of matchTargets(rest, cands, floors, bg)) after.set(h, v);
     const taken = new Set(gByName.keys());
     let added = 0;
     for (const tg of writes) {
@@ -12019,9 +12071,12 @@
   }
   var NEUTRAL_C = 8e-3;
   var MATCH_DE = 0.02;
-  function matchTargets(targetHexes, cands) {
+  function matchTargets(targetHexes, cands, floors = /* @__PURE__ */ new Map(), bg = DARK_SURFACES[0]) {
     const hexes = [...new Set(targetHexes)];
-    const fits = (h, c) => hexToOklch(h).c >= NEUTRAL_C || hexToOklch(c.hex).c < NEUTRAL_C;
+    const fits = (h, c) => {
+      var _a;
+      return (hexToOklch(h).c >= NEUTRAL_C || hexToOklch(c.hex).c < NEUTRAL_C) && contrastOfHex(c.hex, bg) >= ((_a = floors.get(h)) != null ? _a : 0);
+    };
     const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => fits(h, c) ? Math.min(m, oklabDelta(h, c.hex)) : m, Infinity)]));
     hexes.sort((p, q) => nearest.get(p) - nearest.get(q) || cmpStr3(p, q));
     const taken = /* @__PURE__ */ new Set();
@@ -12287,7 +12342,8 @@
       const targets = collectTargets(semantic, global, vars);
       const gByName = new Map(global ? vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]) : []);
       const goalHexes = targets.filter((tg) => tg.target !== null).map((tg) => tg.target);
-      const before = global ? matchTargets(goalHexes, matchCandidates(global, vars)) : /* @__PURE__ */ new Map();
+      const floors = floorsOf(targets);
+      const before = global ? matchTargets(goalHexes, matchCandidates(global, vars), floors, DARK_SURFACES[0]) : /* @__PURE__ */ new Map();
       const ruleValue = (tg) => {
         if (tg.target === null) return `alias:${tg.g.id}`;
         const v = before.get(tg.target);
@@ -12326,7 +12382,7 @@
           const v = before.get(tg.target);
           if (v) after.set(tg.target, v);
         }
-        const made = await resolveTargets(global, writes, after, gByName, markGlobal);
+        const made = await resolveTargets(global, writes, after, gByName, markGlobal, floors, DARK_SURFACES[0]);
         scaleAdded += made;
         if (made) changed = true;
         for (const tg of writes) {
@@ -12486,7 +12542,7 @@
       const gByName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
       let scaleAdded = ensureScales(global, vars, targets, targets, gByName, markGlobal);
       const after = /* @__PURE__ */ new Map();
-      scaleAdded += await resolveTargets(global, targets, after, gByName, markGlobal);
+      scaleAdded += await resolveTargets(global, targets, after, gByName, markGlobal, floorsOf(targets), LIGHT_SURFACES[0]);
       if (scaleAdded) changed = true;
       const alias = (v) => figma.variables.createVariableAlias(v);
       let filled = 0;

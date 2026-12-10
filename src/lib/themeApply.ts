@@ -12,7 +12,7 @@ import { t } from './i18n';
 import { rgbToHex, hexToRgb } from './tokens';
 import { ensureOwnedCollection, ownedCollection } from './collectionRoles';
 import { isManualVar as isManual } from './variables'; // 직접 만든 변수(IA v4 §4.9)
-import { lightStepOf, darkRuleOf, darkTargetFor, lightRuleOf, lightTargetFor, isDarkSourceBg, isDarkSourceL, isInverseRoleName, isBrandRoleName, oklabDelta, useOfRoleName, scaleStepColor, DARK_STEPS, type DarkRule, type LightRule, type LightStep, type ScaleAnchor } from './darkRules';
+import { lightStepOf, darkRuleOf, darkTargetFor, lightRuleOf, lightTargetFor, isDarkSourceBg, isDarkSourceL, isInverseRoleName, isBrandRoleName, isDisabledRoleName, contrastFloorOf, contrastOfHex, DARK_SURFACES, LIGHT_SURFACES, oklabDelta, useOfRoleName, scaleStepColor, DARK_STEPS, type DarkRule, type LightRule, type LightStep, type ScaleAnchor } from './darkRules';
 import { hexToOklch } from './color';
 import { scopesOf } from './hiddenScopes'; // 숨긴 Global은 원래 용도(S-3b)
 import { nameColorsByHue } from './colorName';
@@ -199,6 +199,15 @@ interface Target {
   rule: DarkRule | LightRule;
   /** 목표색(`#rrggbb`) — 다크는 Dark 목표(규칙 1 · 2 · 5면 null), Light 만들기(B.103)는 Light 목표(L1 · L2 · L5면 null). null이면 G 자신. */
   target: string | null;
+  /** 대비 하한(LS-D9 — 0이면 없음). */
+  floor: number;
+}
+
+/** 한 목표 hex의 하한 = 그 hex를 가진 대상 역할들의 하한 중 가장 큰 것(LS-D9 · 대상 역할 전부로 계산). */
+function floorsOf(targets: readonly Target[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const tg of targets) if (tg.target !== null && tg.floor > (m.get(tg.target) ?? 0)) m.set(tg.target, tg.floor);
+  return m;
 }
 
 const cmpStr = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -223,7 +232,7 @@ function collectTargets(semantic: VariableCollection, global: VariableCollection
     if (!isColor(gv)) continue;
     const alpha = typeof (gv as RGBA).a === 'number' ? (gv as RGBA).a : 1;
     const hex = rgbToHex(gv);
-    const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex };
+    const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex, disabled: isDisabledRoleName(r.name) };
     const rule = kind === 'light' ? lightRuleOf(inp) : darkRuleOf(inp);
     pre.push({ r, g, ls: lightStepOf(g.name, hex), rule, hex, alpha });
   }
@@ -235,9 +244,10 @@ function collectTargets(semantic: VariableCollection, global: VariableCollection
   );
   return pre
     .map((x) => {
-      const inp = { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex };
+      const inp = { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex, disabled: isDisabledRoleName(x.r.name) };
       const k = x.rule === surfRule ? surf.indexOf(x.hex) : 0;
-      return { r: x.r, g: x.g, ls: x.ls, rule: x.rule, target: kind === 'light' ? lightTargetFor(inp, k) : darkTargetFor(inp, k) };
+      const target = kind === 'light' ? lightTargetFor(inp, k) : darkTargetFor(inp, k);
+      return { r: x.r, g: x.g, ls: x.ls, rule: x.rule, target, floor: target === null ? 0 : contrastFloorOf(inp, kind) };
     })
     .sort((a, b) => cmpStr(a.r.name, b.r.name));
 }
@@ -292,11 +302,11 @@ function ensureScales(global: VariableCollection, vars: readonly Variable[], tar
  * 목표색 → Global(13.7 DK-D17 · 실행 순서 ③ 앞부분) — `after`에 없는 쓸 역할의 목표를 남은 후보(reserved 제외)로 맞추고, 없으면 만든다(`target` 표시).
  * 다크 · Light 만들기가 함께 쓴다. 만든 수를 돌려준다(`after`를 채움).
  */
-async function resolveTargets(global: VariableCollection, writes: readonly Target[], after: Map<string, Variable>, gByName: Map<string, Variable>, markGlobal: () => void): Promise<number> {
+async function resolveTargets(global: VariableCollection, writes: readonly Target[], after: Map<string, Variable>, gByName: Map<string, Variable>, markGlobal: () => void, floors: ReadonlyMap<string, number>, bg: string): Promise<number> {
   const reserved = new Set([...after.values()].map((v) => v.id));
   const rest = writes.filter((tg) => tg.target !== null && !after.has(tg.target)).map((tg) => tg.target!);
   const cands = matchCandidates(global, await figma.variables.getLocalVariablesAsync()).filter((c) => !reserved.has(c.v.id));
-  for (const [h, v] of matchTargets(rest, cands)) after.set(h, v);
+  for (const [h, v] of matchTargets(rest, cands, floors, bg)) after.set(h, v);
   const taken = new Set(gByName.keys());
   let added = 0;
   for (const tg of writes) {
@@ -365,10 +375,11 @@ const MATCH_DE = 0.02;
  * 목표색 → Global(13.7 DK-D17 · DK-D12). 서로 다른 목표색은 서로 다른 변수 — 목표를 가까운 후보와의 ΔE 오름차순(같으면 hex)으로 차례로 정하고
  * 이미 가진 변수는 빼며, ΔE가 같은 후보는 이름 오름차순 첫째. 회색 목표(C < 0.008)는 회색 후보만(DK-D21). ΔE > 0.02면 맞는 변수가 없다(지도에 없음 — 새로 만들 목표).
  */
-function matchTargets(targetHexes: readonly string[], cands: readonly { v: Variable; hex: string }[]): Map<string, Variable> {
+function matchTargets(targetHexes: readonly string[], cands: readonly { v: Variable; hex: string }[], floors: ReadonlyMap<string, number> = new Map(), bg: string = DARK_SURFACES[0]): Map<string, Variable> {
   const hexes = [...new Set(targetHexes)];
-  /** 이 목표가 고를 수 있는 후보인가 — 회색 목표는 회색 후보만(DK-D21). */
-  const fits = (h: string, c: { hex: string }): boolean => hexToOklch(h).c >= NEUTRAL_C || hexToOklch(c.hex).c < NEUTRAL_C;
+  /** 이 목표가 고를 수 있는 후보인가 — 회색 목표는 회색 후보만(DK-D21) · 하한이 있는 hex는 기준 배경 대비 하한 이상만(LS-D9). */
+  const fits = (h: string, c: { hex: string }): boolean =>
+    (hexToOklch(h).c >= NEUTRAL_C || hexToOklch(c.hex).c < NEUTRAL_C) && contrastOfHex(c.hex, bg) >= (floors.get(h) ?? 0);
   const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => (fits(h, c) ? Math.min(m, oklabDelta(h, c.hex)) : m), Infinity)]));
   hexes.sort((p, q) => nearest.get(p)! - nearest.get(q)! || cmpStr(p, q));
   const taken = new Set<string>();
@@ -687,7 +698,8 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
     const targets = collectTargets(semantic, global, vars);
     const gByName = new Map(global ? vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]) : []);
     const goalHexes = targets.filter((tg) => tg.target !== null).map((tg) => tg.target!);
-    const before = global ? matchTargets(goalHexes, matchCandidates(global, vars)) : new Map<string, Variable>();
+    const floors = floorsOf(targets);
+    const before = global ? matchTargets(goalHexes, matchCandidates(global, vars), floors, DARK_SURFACES[0]) : new Map<string, Variable>();
     const ruleValue = (tg: Target): string | null => {
       if (tg.target === null) return `alias:${tg.g.id}`;
       const v = before.get(tg.target);
@@ -731,7 +743,7 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
         const v = before.get(tg.target);
         if (v) after.set(tg.target, v);
       }
-      const made = await resolveTargets(global, writes, after, gByName, markGlobal);
+      const made = await resolveTargets(global, writes, after, gByName, markGlobal, floors, DARK_SURFACES[0]);
       scaleAdded += made;
       if (made) changed = true;
       for (const tg of writes) {
@@ -903,7 +915,7 @@ export async function generateLightFromDark(): Promise<LightModeResult> {
     const gByName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
     let scaleAdded = ensureScales(global, vars, targets, targets, gByName, markGlobal);
     const after = new Map<string, Variable>();
-    scaleAdded += await resolveTargets(global, targets, after, gByName, markGlobal);
+    scaleAdded += await resolveTargets(global, targets, after, gByName, markGlobal, floorsOf(targets), LIGHT_SURFACES[0]);
     if (scaleAdded) changed = true;
     // 5 — 옮기고 쓰기: Dark ← 지금 기본 칸(G) · 기본 ← Light 목표 · 기록 user.
     const alias = (v: Variable) => figma.variables.createVariableAlias(v);

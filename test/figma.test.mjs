@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickScope as pickScopePure, isKnownRole as isKnownRolePure } from '../dist/pure.mjs';
 import { instanceSkipCount, placeKey, groupByVarKind } from '../dist/pure.mjs';
-import { lightRuleOf, lightTargetFor, isDarkSourceL, isDarkSourceBg, LIGHT_SURFACES } from '../dist/pure.mjs';
+import { lightRuleOf, lightTargetFor, isDarkSourceL, isDarkSourceBg, LIGHT_SURFACES, isDisabledRoleName, contrastFloorOf, contrastOfHex } from '../dist/pure.mjs';
 import { rgbToHex, hexToRgb, isKnownRole, nameTextStyles, clusterTextStyles, nameColorsByHue, resolveGlobalNames, isExtractOnlyColorName, t, darkTargetFor, hexToOklch, oklabDelta, nameCreateCandidates, createDraftTokens, withoutLibSameCreates } from '../dist/pure.mjs';
 import {
   collectLiveVarIds,
@@ -14386,12 +14386,14 @@ test('B.103 LS-D4 — Light 목표 규칙 L1–L7 예시(ia-v3 13.7)', () => {
     [x('#898989', 'text'), 0, 'L6', '#595959'],
     [x('#B3B3B3', 'text'), 0, 'L6', '#282828'],
     [x('#444444', 'border'), 0, 'L6', '#bdbdbd'],
-    [x('#000000', 'icon'), 0, 'L6', '#fafafa'],
+    [x('#000000', 'icon'), 0, 'L6', '#949494'], // L6 #fafafa(1.04) → 하한 3(LS-D9)
     [x('#008E3F', 'text'), 0, 'L7', '#00662b'],
-    [x('#7CC4F8', 'text'), 0, 'L7', '#569ed0'],
+    [x('#7CC4F8', 'text'), 0, 'L7', '#337cad'], // L7 #569ed0(2.92) → 하한 4.5
     [x('#2e90fa', 'background'), 0, 'L5', null],
     [x('#000000', 'shadow', { alpha: 0.1 }), 0, 'L1', null],
-    [x('#ffffff', 'text', { inverse: true }), 0, 'L2', null],
+    [x('#ffffff', 'text', { inverse: true }), 0, 'L2', '#000000'], // LS-D10 뒤집음 · 하한 없음
+    [x('#575757', 'text'), 0, 'L6', '#767676'],
+    [x('#000000', 'icon', { disabled: true }), 0, 'L6', '#fafafa'], // disabled — 하한 없음
   ];
   for (const [inp, k, rule, hex] of cases) {
     assert.equal(lightRuleOf(inp), rule, `${inp.hex} ${inp.use}`);
@@ -14536,4 +14538,41 @@ test('B.103 code.ts — GENERATE_LIGHT_MODE: LIGHT_MODE_RESULT(changed 없음) �
   out = await p.send({ type: 'GENERATE_LIGHT_MODE' });
   assert.equal(ofType(out, 'LIGHT_MODE_RESULT')[0].error, t('dark.errNotDarkSource'));
   assert.equal(f.figma._undo, 1, '거절은 커밋 없음');
+});
+
+
+test('B.103 LS-D9 — 글자 대비 하한(Dark): text 4.5 · icon 3 · disabled · border · inverse 빠짐 · 이름 판정', () => {
+  const x = (hex, use, o = {}) => ({ use, inverse: false, brand: false, alpha: 1, hex, ...o });
+  const cases = [
+    [x('#777777', 'text'), '#828282'],
+    [x('#999999', 'text'), '#828282'],
+    [x('#aaaaaa', 'text'), '#828282'],
+    [x('#bbbbbb', 'icon'), '#666666'],
+    [x('#1e3a8a', 'text'), '#5b7fd6'],
+    [x('#333333', 'text'), '#a9a9a9'],
+    [x('#999999', 'text', { disabled: true }), '#5b5b5b'],
+    [x('#999999', 'border'), '#5b5b5b'],
+    [x('#ffffff', 'text', { inverse: true }), null],
+  ];
+  for (const [inp, want] of cases) assert.equal(darkTargetFor(inp, 0), want, `${inp.hex} ${inp.use}`);
+  assert.equal(isDisabledRoleName('color/text/disabled-strong'), true);
+  assert.equal(isDisabledRoleName('color/icon/on-disabled'), true);
+  assert.equal(isDisabledRoleName('color/text/default'), false);
+  assert.equal(contrastFloorOf(x('#999999', 'text'), 'dark'), 4.5);
+  assert.equal(contrastFloorOf(x('#999999', 'icon'), 'dark'), 3);
+  assert.equal(contrastFloorOf(x('#ffffff', 'text', { inverse: true }), 'light'), 0, 'Light L2 하한 없음');
+});
+
+test('B.103 LS-D9 — 맞추기 후보도 하한 이상: ΔE ≤ 0.02여도 하한 아래 스텝은 고르지 않고 새 스텝(대비 ≥ 4.5)', async () => {
+  const f = darkFixture();
+  const g0 = f.mkGlobal('color/gray/0', '#ffffff');
+  const g4 = f.mkGlobal('color/gray/400', '#999999');
+  f.mkGlobal('color/gray/500-x', '#7e7e7e'); // 목표 #828282와 ΔE < 0.02 · #1a1a1a 위 대비 4.3
+  f.role('color/background/default', g0);
+  const t = f.role('color/text/info-subtle', g4);
+  const r = await generateDarkMode();
+  assert.equal(r.error, undefined);
+  const hex = f.darkHex(t);
+  assert.notEqual(hex, '#7e7e7e');
+  assert.ok(contrastOfHex(hex, '#1a1a1a') >= 4.5, hex);
 });

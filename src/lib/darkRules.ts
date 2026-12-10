@@ -7,7 +7,8 @@
    - oklabDelta: 목표색과 Global 값의 거리(ΔE ≤ 0.02면 그 변수)
    - scaleStepColor: 전체 스케일(50–950)의 빈 단계 색(일반 팔레트 곡선)
    ============================================================ */
-import { hexToOklch, oklchToHex, clampToGamut } from './color';
+import { hexToOklch, oklchToHex, clampToGamut, contrastRatio } from './color';
+import { hexToRgb } from './tokens';
 import { classifyColor } from './colorName';
 
 /** 스케일 단계(자리 0–10). gray 0은 자리 −1 · 1000은 자리 11. */
@@ -56,6 +57,8 @@ export interface DarkTargetInput {
   alpha: number;
   /** G의 색(`#rrggbb` — 투명도는 alpha로). */
   hex: string;
+  /** R 이름이 disabled인가(`isDisabledRoleName` — 대비 하한을 걸지 않음, LS-D9). 없으면 거짓. */
+  disabled?: boolean;
 }
 
 /** 목표 규칙(13.7 "Dark 목표색" 표). */
@@ -97,6 +100,11 @@ const toHex = (l: number, c: number, h: number): string => oklchToHex(clampToGam
  * 규칙 1 · 2 · 5면 `null`(Light와 같은 G). 규칙 3이면 `surfaceRank`(대상 역할 중 규칙 3 G 값의 L 내림차순 순번)가 필요하다.
  */
 export function darkTargetFor(x: DarkTargetInput, surfaceRank = 0): string | null {
+  const t = darkTargetRaw(x, surfaceRank);
+  const min = t === null ? 0 : contrastFloorOf(x, 'dark');
+  return min ? liftToFloor(t!, DARK_SURFACES[0], min, 1) : t;
+}
+function darkTargetRaw(x: DarkTargetInput, surfaceRank: number): string | null {
   const rule = darkRuleOf(x);
   if (rule === '1' || rule === '2' || rule === '5') return null;
   const { l, c, h } = hexToOklch(x.hex);
@@ -124,6 +132,48 @@ export function darkTargetFor(x: DarkTargetInput, surfaceRank = 0): string | nul
 export function isInverseRoleName(name: string): boolean {
   const last = name.split('/').pop() ?? '';
   return last === 'inverse' || last.startsWith('inverse-');
+}
+
+/** R 이름이 disabled인가(LS-D9) — 마디를 `-`로 나눈 조각 중 하나가 `disabled`(대소문자 무시). */
+export function isDisabledRoleName(name: string): boolean {
+  return name.split('/').some((seg) => seg.toLowerCase().split('-').includes('disabled'));
+}
+
+/** 글자 · 아이콘 대비 하한(LS-D9 — WCAG 1.4.3 · 1.4.11). */
+export const TEXT_MIN = 4.5;
+export const ICON_MIN = 3;
+
+/**
+ * 역할의 대비 하한(LS-D9) — 다크 규칙 7 · 8, Light L6 · L7의 `text` · `icon`만. disabled · inverse(다크 2 · Light L2) · 그 밖은 0(하한 없음).
+ */
+export function contrastFloorOf(x: DarkTargetInput, mode: 'dark' | 'light'): number {
+  if (x.disabled) return 0;
+  const rule = mode === 'dark' ? darkRuleOf(x) : lightRuleOf(x);
+  if (!(rule === '7' || rule === '8' || rule === 'L6' || rule === 'L7')) return 0;
+  return x.use === 'text' ? TEXT_MIN : x.use === 'icon' ? ICON_MIN : 0;
+}
+
+/** 대비(hex 두 개 — WCAG). */
+export function contrastOfHex(a: string, b: string): number {
+  return contrastRatio(hexToRgb(a), hexToRgb(b));
+}
+
+/**
+ * 하한까지 끌어올림(LS-D9 "맞추는 법") — H는 두고(C < 0.008이면 0) L만 기준 배경에서 멀어지는 쪽(dir 1 = 밝게 · −1 = 짙게)으로.
+ * 이분 탐색 24회 · 매번 `toHex`한 hex로 잼 · 결과 hi. 이미 넘으면 그대로.
+ */
+export function liftToFloor(hex: string, bg: string, min: number, dir: 1 | -1): string {
+  if (contrastOfHex(hex, bg) >= min) return hex;
+  const o = hexToOklch(hex);
+  const c = o.c < SURF_NEUTRAL_C ? 0 : o.c;
+  let lo = o.l;
+  let hi = dir > 0 ? 0.985 : 0;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (contrastOfHex(toHex(mid, c, o.h), bg) >= min) hi = mid;
+    else lo = mid;
+  }
+  return toHex(hi, c, o.h);
 }
 
 /** R 이름의 마디에 brand · primary가 들어가는가(대소문자 무시). */
@@ -227,13 +277,19 @@ export function lightRuleOf(x: DarkTargetInput): LightRule {
 }
 
 /**
- * Light 목표색(LS-D4). L1 · L2 · L5면 `null`(G 자신). L3이면 `surfaceRank`(대상 역할 중 L3 G 값의 L 오름차순 순번)가 필요하다.
+ * Light 목표색(LS-D4 · LS-D9 하한 · LS-D10 L2 뒤집음). L1 · L5면 `null`(G 자신). L3이면 `surfaceRank`(대상 역할 중 L3 G 값의 L 오름차순 순번)가 필요하다.
  * 무채 서피스는 `LIGHT_SURFACES` hex 그대로(자르지 않음).
  */
 export function lightTargetFor(x: DarkTargetInput, surfaceRank = 0): string | null {
-  const rule = lightRuleOf(x);
-  if (rule === 'L1' || rule === 'L2' || rule === 'L5') return null;
+  const t = lightTargetRaw(x, surfaceRank);
+  const min = t === null ? 0 : contrastFloorOf(x, 'light');
+  return min ? liftToFloor(t!, LIGHT_SURFACES[0], min, -1) : t;
+}
+function lightTargetRaw(x: DarkTargetInput, surfaceRank: number): string | null {
+  let rule = lightRuleOf(x);
+  if (rule === 'L1' || rule === 'L5') return null;
   const { l, c, h } = hexToOklch(x.hex);
+  if (rule === 'L2') rule = c < ACHRO || l <= 0.3 || l >= 0.85 ? 'L6' : 'L7'; // LS-D10 — inverse도 뒤집음(하한 없음)
   switch (rule) {
     case 'L3': {
       const surf = LIGHT_SURFACES[Math.max(0, Math.min(LIGHT_SURFACES.length - 1, surfaceRank))];

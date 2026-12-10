@@ -6547,8 +6547,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/` · 스크린샷 확인(정밀 시안과 대조 — 띠 · [Light 만들기] · 결과 Toast 같음)
 - [x] 결정 추가(2026-12-10): Q7 A 글자 대비 하한(text 4.5 · icon 3 · 기준 서피스 0 — LS-D9) · Q8 A Light 만들기의 inverse 글자 · 테두리도 뒤집음(L2 새 규칙 — LS-D10)
 - [x] 명세 검토(LS-D9 · LS-D10 — 바뀐 줄만): 1회차 중대 2 · 사소 6(맞추기 후보 하한 · L2 하한 없음 · 탐색 방법 · 무채 C 0 · 테스트 위치 · disabled 선택 필드 · §0 요약 · 툴팁 범위) → 2회차 중대 1 · 사소 2(hex별 하한 = 가장 큰 것 · 4단계 나열 · 툴팁 문장) → 3회차 중대 0 · 사소 2(대상 역할 전부로 계산 · "목표색에는") 모두 고침. 검토 끝
-- [ ] 정밀 시안(LS-D9 · LS-D10 — Dark 열 글자 대비 · Light 열 inverse만 다시)
-- [ ] `src/lib/darkRules.ts`: `TEXT_MIN` · `ICON_MIN` · 대비 하한(이분 탐색) · `isDisabledRoleName` · `DarkTargetInput.disabled` · `darkTargetFor` 7 · 8 · `lightTargetFor` L2(뒤집음 · 하한 없음) · L6 · L7 · `themeApply.ts` 입력에 `disabled` · `matchTargets` 후보 하한
-- [ ] `src/lib/i18n.ts`: `dark.hintTip` 대비 문장
-- [ ] 단위 테스트: ia-v3 "글자 대비 하한" 예(Dark · Light — `test/pure.test.mjs`) · disabled 빠짐(`text/disabled` · `icon/on-disabled`) · inverse(다크 규칙 2 그대로 · Light L2 뒤집음 · 하한 없음) · 맞추기 후보 하한(하한 아래 ΔE ≤ 0.02 스텝이 있는 `generateDarkMode` 픽스처 → 새 스텝) · 지금 기대값 고침(`test/pure.test.mjs` #999 → #5B5B5B · `test/figma.test.mjs` B.103 L1–L7 예의 icon #000 → #fafafa · #7CC4F8 → #569ed0 · L2 → null) · verify-bind-flow `dark.hintTip` 글
+- [x] 정밀 시안(LS-D9 · LS-D10 — Dark 열 글자 대비 · Light 열 inverse만 다시) — 2026-12-10 사용자 확인 · Light 만들기 뒤 Dark 칸(원래 색)은 하한 없이 그대로(결정)
+- [x] `src/lib/darkRules.ts`: `TEXT_MIN` · `ICON_MIN` · 대비 하한(이분 탐색) · `isDisabledRoleName` · `DarkTargetInput.disabled` · `darkTargetFor` 7 · 8 · `lightTargetFor` L2(뒤집음 · 하한 없음) · L6 · L7 · `themeApply.ts` 입력에 `disabled` · `matchTargets` 후보 하한
+- [x] `src/lib/i18n.ts`: `dark.hintTip` 대비 문장(`ui.html` 폴백 글도)
+- [x] 단위 테스트: ia-v3 "글자 대비 하한" 예(Dark · Light — `test/pure.test.mjs`) · disabled 빠짐(`text/disabled` · `icon/on-disabled`) · inverse(다크 규칙 2 그대로 · Light L2 뒤집음 · 하한 없음) · 맞추기 후보 하한(하한 아래 ΔE ≤ 0.02 스텝이 있는 `generateDarkMode` 픽스처 → 새 스텝) · 지금 기대값 고침(`test/pure.test.mjs` #999 → #5B5B5B · `test/figma.test.mjs` B.103 L1–L7 예의 icon #000 → #fafafa · #7CC4F8 → #569ed0 · L2 → null) · verify-bind-flow `dark.hintTip` 글
 - [ ] 실기 확인: 위 파일 복사본에서 [Light 만들기] → 두 프레임(모드 고정 추가 뒤) Light ≠ Dark · ⌘Z 한 번
