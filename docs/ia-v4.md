@@ -4075,7 +4075,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - 구현 메모: `btnGenDark`는 `ui.html`의 `data-i18n="dark.genBtn"`이 있어 글을 다시 적용할 때 되돌아가므로 글은 그리기(`renderDarkNotice` 곁)에서 늘 정한다 · `darkRunMsg` · `darkSend`의 타입을 `GENERATE_LIGHT_MODE`까지 넓혀 [다시 시도]가 같은 메시지를 보낸다.
   - `ERROR{reqId}` · `PREMIUM_REQUIRED` → [다크 만들기]와 같음(위 "실행").
   - 작업 직후 다시 읽기로 목록 · `darkSource`가 바뀐다 — 기본 모드가 밝아져 보통 모습([다크 만들기])으로 돌아간다. 목록의 줄은 Light 열 = 계산한 Light 스텝 · Dark 열 = 옮긴 원래 색 · 태그 [직접](기록 `user`).
-- **글자 대비 · inverse(B.103 LS-D9 · LS-D10 — 2026-12-10 사용자 결정 Q7 A · Q8 A, 규칙은 ia-v3 13.7 "글자 대비 하한" · LS-D4 L2):** 화면 모양 · 문구는 위 그대로이고 **목록 줄의 값만** 바뀐다. [다크 만들기] 뒤 Dark 열의 글자(`text`) 역할은 #1A1A1A 위 4.5 : 1 · 아이콘(`icon`) 역할은 3 : 1 이상인 스텝을 가리키고(예 `text/info-subtle` Light #999999 → Dark `gray/650` #5B5B5B(2.56)에서 #828282 근처 스텝(4.53)으로), [Light 만들기] 뒤 Light 열의 글자 · 아이콘은 #FFFFFF 위 같은 하한 이상(맞추기 후보도 하한 이상만 — 그래서 가리키는 스텝이 늘 하한 이상), inverse 글자 · 테두리는 뒤집힌 색(예 `text/inverse` #FFFFFF → #000000 — 하한은 걸지 않음)을 가리킨다. 하한 때문에 바뀐 calc 칸은 다음 [다크 만들기] 한 번에 다시 쓰여 Toast n에 든다. 툴팁 `dark.hintTip`에 대비 문장을 더한다(아래 S-6c1 문구 줄 — 툴팁은 [다크 만들기](Dark 계산)만 설명한다. 어두운 기준 모습에서도 같은 툴팁이다. Light 만들기의 대비 하한 · inverse 뒤집기는 화면 문구로 알리지 않는다 — 띠 `dark.darkSource` · 결과 툴팁 `dark.lightDoneTip` 글 그대로).
+- **글자 대비 · inverse(B.103 LS-D9 · LS-D10 — 2026-12-10 사용자 결정 Q7 A · Q8 A, 규칙은 ia-v3 13.7 "글자 대비 하한" · LS-D4 L2):** 화면 모양 · 문구는 위 그대로이고 **목록 줄의 값만** 바뀐다. [다크 만들기] 뒤 Dark 열의 글자(`text`) 역할은 #1A1A1A 위 4.5 : 1 · 아이콘(`icon`) 역할은 3 : 1 이상인 스텝을 가리키고(예 `text/info-subtle` Light #999999 → Dark `gray/650` #5B5B5B(2.56)에서 #828282 근처 스텝(4.53)으로), [Light 만들기] 뒤 Light 열의 글자 · 아이콘은 #FFFFFF 위 같은 하한 이상(맞추기 후보도 하한 이상만 — 그래서 가리키는 스텝이 늘 하한 이상), inverse 글자 · 테두리는 뒤집힌 색(예 `text/inverse` #FFFFFF → #000000 — 목표색에는 하한을 걸지 않음. 같은 hex를 글자가 함께 가지면 맞추기 후보에는 그 하한이 걸림)을 가리킨다. 하한 때문에 바뀐 calc 칸은 다음 [다크 만들기] 한 번에 다시 쓰여 Toast n에 든다. 툴팁 `dark.hintTip`에 대비 문장을 더한다(아래 S-6c1 문구 줄 — 툴팁은 [다크 만들기](Dark 계산)만 설명한다. 어두운 기준 모습에서도 같은 툴팁이다. Light 만들기의 대비 하한 · inverse 뒤집기는 화면 문구로 알리지 않는다 — 띠 `dark.darkSource` · 결과 툴팁 `dark.lightDoneTip` 글 그대로).
 - **[다크 만들기]의 어두운 기준 거절(LS-D2):** 답 `{darkSource: true, error}` — 지금 `error` 갈래 그대로(다크 화면 warning Toast · 마법사 ⚠ 결과 줄 `stay`). 다크 화면은 `darkSource`면 목록을 다시 읽는다.
 
 **③-b 텍스트 스타일 화면**(`#toolTs` — 선택 없이 기본 단계만, Q2-1 · 이름은 줄마다, D1. **2026-12-03 T-D24 — [읽기]를 누르면 선택 글자 후보 · 만들고 바로 연결: 아래 "TS-S" 블록. 이 ③-b는 [읽기] 전 기본 모습으로 그대로 맞다**)
@@ -6546,7 +6546,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify-bind-flow: 어두운 기준 모습(띠 · [Light 만들기]) · 결과 Toast
 - [x] 4검사 · `dist/` · 스크린샷 확인(정밀 시안과 대조 — 띠 · [Light 만들기] · 결과 Toast 같음)
 - [x] 결정 추가(2026-12-10): Q7 A 글자 대비 하한(text 4.5 · icon 3 · 기준 서피스 0 — LS-D9) · Q8 A Light 만들기의 inverse 글자 · 테두리도 뒤집음(L2 새 규칙 — LS-D10)
-- [ ] 명세 검토(LS-D9 · LS-D10 — 바뀐 줄만, 중대 0까지)
+- [x] 명세 검토(LS-D9 · LS-D10 — 바뀐 줄만): 1회차 중대 2 · 사소 6(맞추기 후보 하한 · L2 하한 없음 · 탐색 방법 · 무채 C 0 · 테스트 위치 · disabled 선택 필드 · §0 요약 · 툴팁 범위) → 2회차 중대 1 · 사소 2(hex별 하한 = 가장 큰 것 · 4단계 나열 · 툴팁 문장) → 3회차 중대 0 · 사소 2(대상 역할 전부로 계산 · "목표색에는") 모두 고침. 검토 끝
 - [ ] 정밀 시안(LS-D9 · LS-D10 — Dark 열 글자 대비 · Light 열 inverse만 다시)
 - [ ] `src/lib/darkRules.ts`: `TEXT_MIN` · `ICON_MIN` · 대비 하한(이분 탐색) · `isDisabledRoleName` · `DarkTargetInput.disabled` · `darkTargetFor` 7 · 8 · `lightTargetFor` L2(뒤집음 · 하한 없음) · L6 · L7 · `themeApply.ts` 입력에 `disabled` · `matchTargets` 후보 하한
 - [ ] `src/lib/i18n.ts`: `dark.hintTip` 대비 문장
