@@ -12225,7 +12225,7 @@
     return v;
   }
   async function generateDarkMode(migrate) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const semantic = ownedCollection(cols, "semantic");
     if (!semantic) return { filled: 0, kept: 0, targets: 0, error: t("dark.errNoCol") };
@@ -12432,7 +12432,18 @@
         } catch (e) {
         }
       }
+      let renamed = false;
+      const defName = (_j = (_i = semantic.modes.find((m) => m.modeId === from)) == null ? void 0 : _i.name) != null ? _j : "";
+      if (findModeByName(semantic.modes, DARK_MODE_NAME, from) && targets.length > 0 && !findModeByName([{ modeId: from, name: defName }], LIGHT_MODE_NAME) && !findModeByName(semantic.modes, LIGHT_MODE_NAME, from)) {
+        try {
+          semantic.renameMode(from, LIGHT_MODE_NAME);
+          renamed = true;
+          changed = true;
+        } catch (e) {
+        }
+      }
       const out = { filled, kept, targets: targets.length, changed };
+      if (renamed) out.renamed = true;
       if (modeCreated) out.modeCreated = true;
       if (scaleAdded) out.scaleAdded = scaleAdded;
       if (migrated) out.migrated = migrated;

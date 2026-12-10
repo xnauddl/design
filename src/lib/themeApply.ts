@@ -52,6 +52,8 @@ export interface DarkModeResult {
   needMigrate?: { lost: number };
   /** 어두운 기준이라 쓰지 않았다(B.103 LS-D2 — `error`에 `dark.errDarkSource`도 싣는다). */
   darkSource?: boolean;
+  /** 실행 끝에 Semantic 기본 모드 이름을 Light로 바꿨는지(B.113 ML-D3 — UI는 읽지 않음). */
+  renamed?: boolean;
   /** 거절 사유(플러그인 Semantic 없음 · 모드 추가 실패 · 같은 모드 · 어두운 기준). */
   error?: string;
   /** 파일을 바꿨는지(code.ts가 commitUndo 판단에 쓰고 메시지에서는 뺀다). */
@@ -778,7 +780,25 @@ export async function generateDarkMode(migrate?: boolean): Promise<DarkModeResul
         // 못 지우면 그대로 둔다
       }
     }
+    // B.113 ML-D1 — 실행 끝: 기본이 아닌 Dark가 남음 · 대상 역할 있음 · 기본 이름이 Light 아님 · 다른 모드에 Light 없음 → 기본을 Light로.
+    let renamed = false;
+    const defName = semantic.modes.find((m) => m.modeId === from)?.name ?? '';
+    if (
+      findModeByName(semantic.modes, DARK_MODE_NAME, from) &&
+      targets.length > 0 &&
+      !findModeByName([{ modeId: from, name: defName }], LIGHT_MODE_NAME) &&
+      !findModeByName(semantic.modes, LIGHT_MODE_NAME, from)
+    ) {
+      try {
+        semantic.renameMode(from, LIGHT_MODE_NAME);
+        renamed = true;
+        changed = true;
+      } catch {
+        // ML-D3 — 못 바꾸면 그대로(실행은 성공)
+      }
+    }
     const out: DarkModeResult = { filled, kept, targets: targets.length, changed };
+    if (renamed) out.renamed = true;
     if (modeCreated) out.modeCreated = true;
     if (scaleAdded) out.scaleAdded = scaleAdded;
     if (migrated) out.migrated = migrated;
