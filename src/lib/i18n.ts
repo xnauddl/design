@@ -37,7 +37,7 @@ export const STRINGS: Record<string, string> = {
 
   // 다크 테마 생성
   'dark.hint': 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요',
-  'dark.hintTip': 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.',
+  'dark.hintTip': 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 글자는 기본 배경과 대비 4.5 : 1, 아이콘은 3 : 1 이상이 되게 맞춰요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.',
   'dark.genBtn': '다크 만들기',
   // 내보내기
   'export.saved': '{format} — {file}로 저장했어요.',
@@ -544,6 +544,7 @@ export const STRINGS: Record<string, string> = {
   // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
   'op.extract': '추출',
   'op.dark': '다크 만들기',
+  'op.light': 'Light 만들기',
   'op.textStyles': '텍스트 스타일 만들기',
   'op.bind': '연결',
   'op.rename': '이름 정리',
@@ -706,6 +707,17 @@ export const STRINGS: Record<string, string> = {
   'dark.errAddMode': '다크 모드를 추가하지 못했어요 — {why}',
   'dark.errAddModePlan': '플랜에서 모드를 더 만들 수 없을 수 있어요.',
   'dark.errSameMode': 'Semantic 기본 모드 이름이 Dark예요 — 피그마에서 기본 모드 이름을 Light 등으로 바꿔 주세요',
+  // B.103 어두운 기준 → Light 만들기(ia-v4 §4.11a ③-a 어두운 기준 모습)
+  'dark.darkSource': '기본 모드가 어두운 색이에요 — [Light 만들기]로 밝은 Light를 계산하고 지금 색은 Dark로 옮겨요',
+  'dark.genLight': 'Light 만들기',
+  'dark.lightDone': 'Semantic {n}개의 Light를 만들었어요',
+  'dark.lightMovedOnly': 'Semantic {m}개의 지금 색을 Dark로 옮겼어요',
+  'dark.lightFrames': ' · 레이어 {f}개는 Dark로 고정했어요',
+  'dark.lightFramesFail': ' · 고정하지 못한 레이어 {u}개',
+  'dark.lightDoneTip': '지금 색은 Dark 모드로 옮겼어요 · 이 페이지 밖의 레이어는 모드를 고정하지 않았어요',
+  'dark.errLightOld': '먼저 [다크 만들기]로 옛 구조를 옮겨 주세요',
+  'dark.errNotDarkSource': '기본 모드가 어두운 색이 아니에요 — [다크 만들기]를 써 주세요',
+  'dark.errDarkSource': '기본 모드가 어두운 색이라 다크를 만들지 않았어요 — [Light 만들기]를 먼저 눌러 주세요(도구 탭 › 다크 모드)',
   // 만들기 › 타이포(텍스트 스타일)
   // 안 쓰는 변수 찾기(docs/unused-vars.md)
   'unused.title': '안 쓰는 변수 찾기',

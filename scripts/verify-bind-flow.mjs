@@ -5452,7 +5452,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.click('#toolList [data-tool="dark"]');
   await p.waitForTimeout(30);
   check('40 다크 화면 — 고르개 없음(#darkCollection · #darkFromMode · #darkToMode 0개)', (await p.$$('#darkCollection, #darkFromMode, #darkToMode')).length === 0 && (await visible(p, '#toolDark')));
-  check('40 안내 글 · 툴팁(dark.hint · dark.hintTip)', (await p.textContent('#toolDark .pal-hint')) === 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요' && (await p.getAttribute('#toolDark .pal-hint', 'title')) === 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.');
+  check('40 안내 글 · 툴팁(dark.hint · dark.hintTip)', (await p.textContent('#toolDark .pal-hint')) === 'Semantic마다 Dark에서 쓸 Global 스텝을 연결해요' && (await p.getAttribute('#toolDark .pal-hint', 'title')) === 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 글자는 기본 배경과 대비 4.5 : 1, 아이콘은 3 : 1 이상이 되게 맞춰요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.');
   /** 마지막 READ_DARK_LIST에 답한다. */
   const darkReply = async (extra) => {
     const rq = (await sent(p, 'READ_DARK_LIST')).at(-1);
@@ -5554,6 +5554,74 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   check('40 V-F2 변수 탭 ＋ 없음 · [⋯] 없음(DK-D12)', (await p.$('#btnAddVar')) === null && (await p.$('#btnVarMore')) === null);
+  await p.close();
+}
+
+/* ---------- 40b B.103 어두운 기준 → [Light 만들기](ia-v4 §4.11a ③-a "어두운 기준 모습" · ia-v3 13.7 LS-D1 – LS-D8) ---------- */
+{
+  const p = await open(560, null);
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  const reply = async (extra) => {
+    const rq = (await sent(p, 'READ_DARK_LIST')).at(-1);
+    await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: false, rows: ROWS, ...extra });
+    await p.waitForTimeout(30);
+  };
+  /** 탭을 오갔다 들어오면 목록을 새 reqId로 다시 읽는다. */
+  const reread = async () => { await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); }); await p.waitForTimeout(30); };
+  const L = (name, hex) => ({ name, hex });
+  const ROWS = [
+    { name: 'color/background/default', light: L('color/gray/900', '#2C2C2C'), dark: L('color/gray/600', '#575757'), state: 'calc' },
+    { name: 'color/text/default', light: L('color/gray/100', '#E0E0E0'), dark: null, state: 'none' },
+  ];
+  await reply({ darkSource: true });
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b103-dark-source.png` : '/dev/null' }).catch(() => {});
+  check('40b darkSource → 띠 dark.darkSource 하나(unfilled 띠 대신) · 주 버튼 [Light 만들기] · 목록 그대로', (await p.textContent('#darkNotice')) === '기본 모드가 어두운 색이에요 — [Light 만들기]로 밝은 Light를 계산하고 지금 색은 Dark로 옮겨요' && (await p.textContent('#btnGenDark')) === 'Light 만들기' && (await visible(p, '#darkList')), `${await p.textContent('#darkNotice')} / ${await p.textContent('#btnGenDark')}`);
+  const rd0 = await count(p, 'READ_DARK_LIST');
+  await p.click('#btnGenDark');
+  const g = (await sent(p, 'GENERATE_LIGHT_MODE')).at(-1);
+  check('40b [Light 만들기] → GENERATE_LIGHT_MODE{reqId} · 다크는 안 보냄', typeof g?.reqId === 'number' && (await sent(p, 'GENERATE_DARK_MODE')).length === 0, JSON.stringify(g));
+  await recv(p, { type: 'LIGHT_MODE_RESULT', reqId: g.reqId, filled: 9, moved: 11, targets: 11, frames: 2, framesFailed: 0, scaleAdded: 3, modeCreated: false, renamed: true });
+  await p.waitForTimeout(30);
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b103-after-light.png` : '/dev/null' }).catch(() => {});
+  check('40b 결과 — Light + 스텝 + 고정 레이어(성공 Toast) · 목록 다시 읽기', (await toastText(p)) === 'Semantic 9개의 Light를 만들었어요 · Global 스텝 3개를 만들었어요 · 레이어 2개는 Dark로 고정했어요' && (await toastTone(p)) === 'success' && (await count(p, 'READ_DARK_LIST')) > rd0, `${await toastText(p)} / ${await toastTone(p)}`);
+  await recv(p, PREREQ); // 작업 직후 다시 읽기(§4.1)의 준비 상태 답
+  await p.waitForTimeout(30);
+  await reply({ darkSource: false, rows: ROWS.map((r) => ({ ...r, state: 'user' })) });
+  check('40b 다시 읽기 뒤 밝은 기준 → 주 버튼 [다크 만들기] · 띠 숨김', (await p.textContent('#btnGenDark')) === '다크 만들기' && (await p.$eval('#darkNotice', (e) => e.hidden)));
+  // filled 0 · 고정 실패 → moved 글 · warning
+  await reread();
+  await reply({ darkSource: true });
+  await p.click('#btnGenDark');
+  const g2 = (await sent(p, 'GENERATE_LIGHT_MODE')).at(-1);
+  await recv(p, { type: 'LIGHT_MODE_RESULT', reqId: g2.reqId, filled: 0, moved: 2, targets: 2, frames: 0, framesFailed: 1 });
+  await p.waitForTimeout(30);
+  check('40b 결과 — filled 0이면 옮긴 수 · 고정 실패면 warning', (await toastText(p)) === 'Semantic 2개의 지금 색을 Dark로 옮겼어요 · 고정하지 못한 레이어 1개' && (await toastTone(p)) === 'warning', `${await toastText(p)} / ${await toastTone(p)}`);
+  // error → warning Toast · 목록만 다시 읽기
+  await reread();
+  await reply({ darkSource: true });
+  await p.click('#btnGenDark');
+  const g3 = (await sent(p, 'GENERATE_LIGHT_MODE')).at(-1);
+  const rd1 = await count(p, 'READ_DARK_LIST');
+  await recv(p, { type: 'LIGHT_MODE_RESULT', reqId: g3.reqId, filled: 0, moved: 0, targets: 0, frames: 0, framesFailed: 0, error: '기본 모드가 어두운 색이 아니에요 — [다크 만들기]를 써 주세요' });
+  await p.waitForTimeout(30);
+  check('40b 결과 error → warning Toast · 목록 다시 읽기', (await toastText(p)).startsWith('기본 모드가 어두운 색이 아니에요') && (await toastTone(p)) === 'warning' && (await count(p, 'READ_DARK_LIST')) === rd1 + 1, `${await toastText(p)} / ${await toastTone(p)}`);
+  // [다크 만들기]의 어두운 기준 거절(LS-D2) → warning · 목록 다시 읽기
+  await reread();
+  await reply({ darkSource: false });
+  await p.click('#btnGenDark');
+  const gd = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+  const rd2 = await count(p, 'READ_DARK_LIST');
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: gd.reqId, filled: 0, kept: 0, targets: 0, darkSource: true, error: '기본 모드가 어두운 색이라 다크를 만들지 않았어요 — [Light 만들기]를 먼저 눌러 주세요(도구 탭 › 다크 모드)' });
+  await p.waitForTimeout(30);
+  check('40b DARK_MODE_RESULT{darkSource} → warning Toast · 목록 다시 읽기', (await toastTone(p)) === 'warning' && (await count(p, 'READ_DARK_LIST')) === rd2 + 1, await toastText(p));
+  // old면 옮기기 띠가 먼저
+  await reread();
+  await reply({ darkSource: true, old: true });
+  check('40b old + darkSource → 옮기기 띠 · [다크 만들기]', (await p.textContent('#darkNotice')).startsWith('Dark가 Global 모드에 있어요') && (await p.textContent('#btnGenDark')) === '다크 만들기');
   await p.close();
 }
 

@@ -18,7 +18,7 @@ import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept,
 // 건드리지 않았으므로 import만 이쪽(삭제본)을 따른다.
 import { rgbToHex, exportColorHex } from './lib/tokens';
 import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TokenKind, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens } from './lib/exporters';
-import { generateDarkMode, darkPrereq, darkChangedBeforeError, darkList } from './lib/themeApply';
+import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
@@ -1224,6 +1224,30 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           await postPrereq();
         }
         if (!r.needMigrate) post({ type: 'VARIABLES', ...rid(msg), vars: await collectVars() }); // 모드가 바뀌었을 수 있으니 목록 갱신
+        break;
+      }
+      case 'GENERATE_LIGHT_MODE': {
+        // B.103 어두운 기준 → Light 만들기(ia-v3 13.7 LS-D3) — 다크 만들기와 같은 등급 · 같은 Undo 규칙.
+        if (!requirePaid('tokens', msg.reqId)) break;
+        let lres;
+        try {
+          lres = await generateLightFromDark();
+        } catch (e) {
+          if (darkChangedBeforeError(e)) {
+            commitUndo(figma);
+            await postPrereq();
+            post({ type: 'VARIABLES', ...rid(msg), vars: await collectVars() });
+          }
+          throw e;
+        }
+        const { changed: lChanged, ...lr } = lres;
+        post({ type: 'LIGHT_MODE_RESULT', ...rid(msg), ...lr });
+        const hidL = lr.error ? 0 : await syncHiding();
+        if (lChanged || hidL) {
+          commitUndo(figma); // 이름 바꾸기 + Dark 옮기기 + Light 채우기 + 레이어 고정을 단일 Undo로
+          await postPrereq();
+        }
+        post({ type: 'VARIABLES', ...rid(msg), vars: await collectVars() });
         break;
       }
     }

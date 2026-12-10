@@ -1784,7 +1784,7 @@ test('DK-2 재정의 2 darkTargetFor — 목표 규칙 1–8 · 이 파일 예 h
   assert.equal(R('background', '#3a7a3a'), '5', 'L 0.3–0.6 · C ≥ 0.06 유채');
   // 6 무채 중간 배경 · 7 글자 · 테두리 · 8 강조 글자
   assert.equal(R('background', '#bdbdbd'), '6');
-  assert.deepEqual(['#000000', '#111111', '#333333', '#555555', '#999999'].map((h) => T('text', h)), ['#f5f5f5', '#cacaca', '#a9a9a9', '#8d8d8d', '#5b5b5b']);
+  assert.deepEqual(['#000000', '#111111', '#333333', '#555555', '#999999'].map((h) => T('text', h)), ['#f5f5f5', '#cacaca', '#a9a9a9', '#8d8d8d', '#828282'] /* #999 → 규칙 값 #5b5b5b(2.56) → 대비 하한 4.5(B.103 LS-D9) */);
   assert.deepEqual(['#d9d9d9', '#ececec'].map((h) => T('border', h)), ['#343434', '#292929']);
   assert.equal(R('text', '#1570ef'), '8');
   assert.ok(hexToOklch(T('text', '#1570ef')).l > hexToOklch('#1570ef').l, '강조 글자는 밝게');
