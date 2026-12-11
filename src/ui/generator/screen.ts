@@ -1,6 +1,6 @@
 /* ============================================================
-   ui/generator/screen.ts — 도구 탭 "컴포넌트 만들기" 1단계 분석 · 2단계 결과(B.106)
-   docs/component-system/generator.md §3.1 — 분석 · 제안만(만들기 · 적용은 B.107+).
+   ui/generator/screen.ts — 도구 탭 "컴포넌트 만들기" 1단계 분석 · 2단계 결과(B.106) · 3단계 검토 · 4단계 범위(B.107a)
+   docs/component-system/generator.md §3.1 · §3.2 — 분석 · 제안 · 계획(화면 메모리만 — CG7-D5). 만들기 · 적용은 B.108+.
    상태는 여기서 들고, 공통(보내기 · 오류 상자 · 쓰기 잠금 · 탭 상태)은 ui.ts가 ctx로 넘긴다.
    ============================================================ */
 
@@ -8,6 +8,12 @@ import type { UiToCode, CodeToUi } from '../../shared/messages';
 import type { CgAnalysis, CgEvidence, CgGroup, CgPeekFrame, CgPeekReason, FrameSnapshot, LayerPath } from '../../component/model';
 import { BOUND_GROUPS, boundSummary, candidateNameHint, summaryCounts, treeRows, type TreeMark, type TreeTail } from '../../component/analyze';
 import { pathKey } from '../../component/scan';
+import {
+  initPlan, planTouched, dupeCombos, comboKey, setAxisName, setValueName, setDefault, setUse, takeDraft, rejectDraft,
+  takenCombos, effectiveCombos, setCheck, toggleSet, toggleCombo, comboLocked, singleList, toggleSingle, scopeSummary,
+  type CgPlan, type GroupDraft, type SingleTag,
+} from '../../component/plan';
+import { validateDraft } from '../../component/validate';
 
 export interface CgCtx {
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -23,7 +29,10 @@ export interface CgCtx {
   setWarn: (slotId: string, text: string) => void;
   /** 단계가 바뀔 때 — 창 스크롤을 단계 열쇠로 기억 · 되살림. */
   switchStep: (apply: () => void) => void;
+  /** 확인 상자 — [취소] [ok](§3.2 ⑥ 다시 분석 확인). */
+  confirm: (text: string, ok: string, onOk: () => void) => void;
 }
+export type CgStep = 1 | 2 | 3 | 4;
 
 type Slot = 'cgStatus' | 'cgStatus2';
 const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
@@ -31,7 +40,11 @@ const MARK: Record<TreeMark, string> = { frame: '▢', text: 'T', instance: '◇
 
 export function createGenerator(ctx: CgCtx) {
   const { t } = ctx;
-  let step: 1 | 2 = 1;
+  let step: CgStep = 1;
+  /** 3 · 4단계 하위 화면의 묶음 열쇠(null = 목록). */
+  let sub: string | null = null;
+  /** 3 · 4단계 계획(화면 메모리 — 분석 결과가 오면 새로 시작). */
+  let plan: CgPlan | null = null;
   let peekReq = 0;
   /** null = 첫 답을 기다리는 중. */
   let peek: { frame?: CgPeekFrame; reason?: CgPeekReason } | null = null;
@@ -80,6 +93,8 @@ export function createGenerator(ctx: CgCtx) {
       ctx.dropError('cgStatus');
       ctx.dropError('cgStatus2');
       result = { snapshot: msg.snapshot, analysis: msg.analysis };
+      plan = initPlan(msg.snapshot, msg.analysis);
+      sub = null;
       inner.tree = 0;
       inner.cands = 0;
       const shown = ctx.visible();
@@ -133,24 +148,38 @@ export function createGenerator(ctx: CgCtx) {
   function renderSteps(): void {
     const box = $('cgSteps');
     box.replaceChildren();
-    const item = (n: 1 | 2, key: string): HTMLElement => {
+    const sep = (): HTMLElement => {
+      const el = document.createElement('span');
+      el.className = 'cg-step-sep';
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = '›';
+      return el;
+    };
+    const item = (n: CgStep, key: string, current: boolean, onClick: () => void = () => goStep(n)): HTMLElement => {
       const label = `${n} ${t(key)}`;
-      const can = n !== step && (n === 1 || !!result);
+      const can = !current && (n === 1 || (!!result && !(analyzeReq && n > 2)));
       const el = document.createElement(can ? 'button' : 'span');
       el.className = can ? 'cg-step link ds-btn--link' : 'cg-step';
       el.textContent = label;
-      if (n === step) { el.classList.add('is-current'); el.setAttribute('aria-current', 'step'); }
+      if (current) { el.classList.add('is-current'); el.setAttribute('aria-current', 'step'); }
       if (can) {
         (el as HTMLButtonElement).type = 'button';
-        el.addEventListener('click', () => goStep(n));
+        el.addEventListener('click', onClick);
       }
       return el;
     };
-    const sep = document.createElement('span');
-    sep.className = 'cg-step-sep';
-    sep.setAttribute('aria-hidden', 'true');
-    sep.textContent = '›';
-    box.append(item(1, 'cg.stepAnalyze'), sep, item(2, 'cg.stepResult'));
+    // 하위 화면 — "3 검토 › {묶음 이름}" · "4 범위 › {Set 이름}"(앞 칸이 돌아가기 버튼 — §3.2 ①)
+    const d = sub && plan ? draftOf(sub) : null;
+    if (d && (step === 3 || step === 4)) {
+      const back = item(step, step === 3 ? 'cg.stepReview' : 'cg.stepScope', false, () => closeSub());
+      const nm = document.createElement('span');
+      nm.className = 'cg-step is-current';
+      nm.setAttribute('aria-current', 'page');
+      nm.textContent = groupName(d.g);
+      box.append(back, sep(), nm);
+      return;
+    }
+    box.append(item(1, 'cg.stepAnalyze', step === 1), sep(), item(2, 'cg.stepResult', step === 2), sep(), item(3, 'cg.stepReview', step === 3), sep(), item(4, 'cg.stepScope', step === 4));
   }
   function renderStep1(): void {
     const row = $('cgFrameRow');
@@ -275,6 +304,7 @@ export function createGenerator(ctx: CgCtx) {
     const l = document.createElement('span');
     l.className = 'cg-name';
     l.textContent = label;
+    l.title = label; // 한 줄 말줄임 — 전체 이름은 툴팁
     d.appendChild(l);
     if (tail) {
       const tl = document.createElement('span');
@@ -398,11 +428,377 @@ export function createGenerator(ctx: CgCtx) {
     const heldG = a.groups.filter((g) => g.status === 'held');
     if (!heldC.length && !heldG.length) box.appendChild(none());
     for (const g of heldG) {
-      box.appendChild(grp(g.label, t(`cg.held.${g.heldWhy}`)));
+      // 머리 = 멤버 이름. 모두 같으면 "{이름} × {k}"(Set 머리와 같은 꼴), 다르면 " · "로 이음 — 한 줄 말줄임.
+      const mn = g.members.map(nameOf);
+      const head = mn.every((x) => x === mn[0]) ? t('cg.setHead', { label: mn[0], k: mn.length }) : g.label;
+      box.appendChild(grp(head, t(`cg.held.${g.heldWhy}`)));
       evLines(g, true);
       box.appendChild(ind('', t(g.heldWhy === 'noAxis' ? 'cg.noAxisNote' : 'cg.heldMembersNote'), true));
     }
     for (const c of heldC) box.appendChild(row2(MARK.frame, c.name || '—', t(`cg.held.${c.reasons[0]}`)));
+  }
+  /* ---------- 3단계 검토 · 4단계 범위(§3.2 ③–⑤ — B.107a) ---------- */
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  function draftOf(key: string): { d: GroupDraft; g: CgGroup } | null {
+    if (!plan || !result) return null;
+    const i = plan.drafts.findIndex((x) => x.key === key);
+    return i < 0 ? null : { d: plan.drafts[i], g: result.analysis.groups[i] };
+  }
+  const nodeName = (p: LayerPath): string => result?.snapshot.nodes.find((n) => pathKey(n.path) === pathKey(p))?.name ?? '';
+  /** 묶음 이름 — 멤버 이름이 모두 같으면 "{이름} × {k}", Set 후보는 "{공통 이름} × {k}", 그 밖은 멤버 이름을 " · "로(§3.1 ④). */
+  function groupName(g: CgGroup): string {
+    const mn = g.members.map(nodeName);
+    if (mn.every((x) => x === mn[0])) return t('cg.setHead', { label: mn[0], k: mn.length });
+    return g.status === 'set' ? t('cg.setHead', { label: g.label, k: g.members.length }) : g.label;
+  }
+  const comboCount = (d: GroupDraft): { m: number; p: number } => ({
+    m: new Set(d.byMember.map((_, i) => comboKey(d, i))).size,
+    p: d.axes.reduce((s2, a) => s2 * a.values.length, 1),
+  });
+  /** 3단계 목록 꼬리(§3.2 ③) — 끝은 상태. 받은 묶음은 받은 이름으로. */
+  function draftTail(d: GroupDraft, g: CgGroup): string {
+    if (d.kind === 'blocked') return t(`cg.blocked.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`);
+    const state = t(`cg.state.${d.state}`);
+    if (d.state === 'yes' && d.taken) {
+      const tk = d.taken;
+      return [t('cg.tailAxes', { axes: tk.axes.map((a) => a.name).join(' · ') }), t('cg.combos', comboCount(d)), state].join(' · ');
+    }
+    if (d.kind === 'noAxis') {
+      const diffs = g.diffs.length ? [t('cg.tailDiffs', { list: g.diffs.map((x) => t(`cg.diff.${x.kind}`, { k: x.kinds })).join(' · ') })] : [];
+      return [t('cg.tailNoAxis'), ...diffs, state].join(' · ');
+    }
+    return [t('cg.tailAxes', { axes: d.axes.map((a) => a.name.name).join(' · ') }), t('cg.combos', comboCount(d)), state].join(' · ');
+  }
+  function itemBtn(name: string, tail: string, key: string, dim: boolean): HTMLButtonElement {
+    const b = el('button', dim ? 'cg-item cg-item--dim' : 'cg-item');
+    b.type = 'button';
+    b.dataset.key = key;
+    const main = el('span', 'cg-item-main');
+    const l1 = el('span', 'cg-item-l1', name);
+    l1.style.display = 'block';
+    const l2 = el('span', 'cg-item-l2', tail);
+    l2.style.display = 'block';
+    main.append(l1, l2);
+    const chev = el('span', 'cg-chev', '›');
+    chev.setAttribute('aria-hidden', 'true');
+    b.append(main, chev);
+    b.addEventListener('click', () => openSub(key));
+    return b;
+  }
+  /** Set 후보 줄 — 이름(하위 화면) · [받기] [받지 않기] · ›(§3.2 ③ 바로 정하기 — 2026-12-11 사용자 결정 A). */
+  function setItemRow(d: GroupDraft, g: CgGroup): HTMLElement {
+    const row = el('div', 'cg-itemrow');
+    const open = itemBtn(groupName(g), draftTail(d, g), d.key, false);
+    open.querySelector('.cg-chev')?.remove();
+    const quick = (label: string, which: 'take' | 'reject', pressed: boolean, lock: string | null): HTMLButtonElement => {
+      const b2 = el('button', 'cg-quick ds-btn--secondary', label);
+      b2.type = 'button';
+      b2.dataset.quick = `${which}:${d.key}`;
+      b2.setAttribute('aria-pressed', String(pressed));
+      b2.setAttribute('aria-label', `${groupName(g)} — ${label}`);
+      lockBtn(b2, lock);
+      b2.addEventListener('click', () => {
+        if (b2.getAttribute('aria-disabled') === 'true' || !plan) return;
+        const cur = draftOf(d.key)?.d;
+        if (!cur) return;
+        if (which === 'take') { if (validateDraft(cur)) return; plan = takeDraft(plan, d.key); }
+        else plan = rejectDraft(plan, d.key);
+        render();
+        $('cgBody3').querySelector<HTMLElement>(`button[data-quick="${CSS.escape(`${which}:${d.key}`)}"]`)?.focus();
+      });
+      return b2;
+    };
+    const issue = validateDraft(d);
+    const go = el('button', 'cg-chev', '›');
+    go.type = 'button';
+    go.setAttribute('aria-label', groupName(g));
+    go.tabIndex = -1; // 이름 버튼과 같은 동작 — 탭 순서에서는 한 번만
+    go.addEventListener('click', () => openSub(d.key));
+    row.append(open, quick(t('cg.takeShort'), 'take', d.state === 'yes', issue ? t(`cg.issue.${issue}`) : null), quick(t('cg.reject'), 'reject', d.state === 'no', null), go);
+    return row;
+  }
+  function footButtons(back: HTMLElement, backText: string, next: HTMLElement | null, nextText: string, lock: string | null): void {
+    back.textContent = backText;
+    if (next) {
+      next.hidden = !nextText;
+      next.textContent = nextText;
+      lockBtn(next, lock);
+    }
+  }
+  function renderStep3List(box: HTMLElement): void {
+    if (!plan || !result) return;
+    const a = result.analysis;
+    const any = plan.drafts.some((d) => d.state === 'yes');
+    box.appendChild(el('div', 'cg-hint', t('cg.reviewHint') + (any ? '' : t('cg.reviewHintNone'))));
+    const part = (titleKey: string, kinds: GroupDraft['kind'][]): void => {
+      box.appendChild(el('div', 'cg-sec2', t(titleKey)));
+      const rows = plan!.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => kinds.includes(x.d.kind));
+      if (!rows.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+      for (const { d, g } of rows) box.appendChild(d.kind === 'set' ? setItemRow(d, g) : itemBtn(groupName(g), draftTail(d, g), d.key, d.kind === 'blocked'));
+    };
+    part('cg.secSetCands', ['set']);
+    part('cg.secNoAxis', ['noAxis']);
+    part('cg.secBlocked', ['blocked']);
+    box.appendChild(el('div', 'cg-sec2', t('cg.secSingleComp')));
+    box.appendChild(el('div', 'cg-line', t('cg.singleCount', { n: singleList(a, plan).length }))); // = 4단계 단일 줄 수
+    footButtons($('btnCgBack3'), t('cg.backResult'), $('btnCgNext3'), t('cg.nextScope'), null);
+  }
+  /** 하위 화면에서 바뀌는 곳(입력할 때 다시 짓지 않고 고침 — 포커스 유지). */
+  let subRefresh: (() => void) | null = null;
+  /** 3 · 4단계 DOM을 그린 상태(같으면 다시 짓지 않음 — 선택 · 잠금 알림이 와도 입력 포커스 유지). */
+  let drawn34: { step: CgStep; sub: string | null; plan: CgPlan | null } | null = null;
+  /** 하위 화면에서 고침 — DOM은 subRefresh가 맞추므로 그린 상태도 함께 옮긴다. */
+  function editSub(next: CgPlan): void {
+    plan = next;
+    if (drawn34) drawn34.plan = next;
+    subRefresh?.();
+  }
+  function renderStep3Sub(box: HTMLElement, key: string): void {
+    const x = draftOf(key);
+    if (!x || !result) return;
+    const { g } = x;
+    const back = $('btnCgBack3');
+    const next = $('btnCgNext3');
+    if (x.d.kind === 'blocked') {
+      box.appendChild(el('div', 'cg-hint', t(`cg.blockedHint.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`)));
+      for (const e of g.evidence) box.appendChild(ind(t(`cg.ev.${e.kind}`), evidenceText(e, true)));
+      box.appendChild(ind(t('cg.membersLabel'), g.members.map(nodeName).join(' · '), true));
+      footButtons(back, t('cg.backReview'), next, '', null);
+      subRefresh = null;
+      return;
+    }
+    const d0 = x.d;
+    const noAxis = d0.kind === 'noAxis';
+    const hint = el('div', 'cg-hint');
+    const anyAuto = d0.axes.some((a) => a.name.origin === 'suggested' || a.values.some((v) => v.origin === 'suggested'));
+    hint.textContent = noAxis ? (d0.prefill ? t('cg.subHintNoAxis', { from: t(`cg.prefill.${d0.prefill}`) }) : t('cg.subHintNoAxisPlain')) : t('cg.subHintSet');
+    if (anyAuto) hint.appendChild(el('span', 'cg-auto', t('cg.auto')));
+    box.appendChild(hint);
+    const input = (val: { name: string; origin: string }, label: string, onInput: (v: string) => void, wide = false, ph = ''): HTMLInputElement => {
+      const i = el('input', `cg-in${wide ? ' cg-in--wide' : ''}${val.origin === 'suggested' ? ' is-auto' : ''}`);
+      i.type = 'text';
+      i.value = val.name;
+      i.setAttribute('aria-label', label);
+      if (ph) i.placeholder = ph;
+      i.addEventListener('input', () => { i.classList.remove('is-auto'); onInput(i.value); });
+      return i;
+    };
+    // 축 칸
+    d0.axes.forEach((ax, k) => {
+      const row = el('div', 'cg-ax');
+      row.appendChild(el('span', 'cg-ax-k', t('cg.axisName')));
+      row.appendChild(input(ax.name, t('cg.axisAria', { n: k + 1 }), (v) => editSub(setAxisName(plan!, key, k, v)), noAxis, noAxis ? t('cg.axisPlaceholder') : ''));
+      if (!noAxis) {
+        row.appendChild(el('span', 'cg-ax-k', t('cg.axisValues')));
+        ax.values.forEach((v, j) => row.appendChild(input(v, t('cg.valueOfAria', { n: k + 1, v: j + 1 }), (nv) => editSub(setValueName(plan!, key, k, j, nv)))));
+      }
+      box.appendChild(row);
+    });
+    // 멤버 표 — 기본 · 멤버 · 조합(같은 조합이 있으면 · 쓸 멤버) / 축 없음은 기본 · 멤버 · 값
+    const dupes = dupeCombos(d0);
+    const hasDupes = Object.keys(dupes).length > 0;
+    const tbl = el('table', 'cg-tbl');
+    const head = el('tr');
+    const th = (text: string, cls = ''): void => { const c = el('th', cls, text); c.scope = 'col'; head.appendChild(c); };
+    th(t('cg.colDefault'), 'cg-col-r');
+    th(t('cg.colMember'));
+    th(noAxis ? t('cg.colValue') : t('cg.colCombo'));
+    if (hasDupes) th(t('cg.colUse'));
+    const thead = el('thead');
+    thead.appendChild(head);
+    const tbody = el('tbody');
+    const comboCells: { member: number; cell: HTMLElement }[] = [];
+    for (const m of d0.order) {
+      const tr = el('tr');
+      const nm = nodeName(g.members[m]);
+      const r = el('input');
+      r.type = 'radio';
+      r.name = 'cgDefault';
+      r.checked = d0.defaultMember === m;
+      r.setAttribute('aria-label', t('cg.defaultAria', { name: nm }));
+      r.addEventListener('change', () => editSub(setDefault(plan!, key, m)));
+      const c0 = el('td', 'cg-col-r');
+      c0.appendChild(r);
+      const c1 = el('td', '', nm);
+      if (noAxis && d0.hints[m]) c1.appendChild(el('span', 'cg-sub', d0.hints[m]));
+      const c2 = el('td', noAxis ? '' : 'cg-g');
+      if (noAxis) c2.appendChild(input(d0.axes[0].values[m], t('cg.valueAria', { name: nm }), (v) => editSub(setValueName(plan!, key, 0, m, v))));
+      else comboCells.push({ member: m, cell: c2 });
+      tr.append(c0, c1, c2);
+      if (hasDupes) {
+        const c3 = el('td', 'cg-g');
+        const ck = comboKey(d0, m);
+        if (dupes[ck]) {
+          const u = el('input');
+          u.type = 'radio';
+          u.name = `cgUse-${ck}`;
+          u.checked = d0.use[ck] === m;
+          u.setAttribute('aria-label', t('cg.useAria', { name: nm }));
+          u.addEventListener('change', () => editSub(setUse(plan!, key, ck, m)));
+          c3.appendChild(u);
+        } else c3.textContent = '—';
+        tr.appendChild(c3);
+      }
+      tbody.appendChild(tr);
+    }
+    tbl.append(thead, tbody);
+    box.appendChild(tbl);
+    const cmb = el('div', 'cg-cmb');
+    const miss = el('div', 'cg-cmb cg-cmb--g');
+    box.append(cmb, miss);
+    for (const ms of Object.values(dupes)) box.appendChild(el('div', 'cg-cmb cg-cmb--g', t('cg.dupes', { k: ms.length })));
+    const msg = el('div', 'cg-msg');
+    msg.id = 'cgSubMsg';
+    box.appendChild(msg);
+    footButtons(back, t('cg.reject'), next, t('cg.take'), null);
+    subRefresh = (): void => {
+      const d = draftOf(key)?.d;
+      if (!d) return;
+      const label = (m: number): string => d.byMember[m].map((v, k) => d.axes[k].values[v].name).join(' / ');
+      for (const c of comboCells) c.cell.textContent = label(c.member);
+      cmb.textContent = t('cg.combos', comboCount(d));
+      // 빠진 조합(만들지 않음 — 지금 입력한 이름으로)
+      const seen = new Set(d.byMember.map((_, i) => comboKey(d, i)));
+      const missing: string[] = [];
+      const walk = (k: number, acc: number[]): void => {
+        if (k === d.axes.length) { if (!seen.has(acc.join('.'))) missing.push(acc.map((v, kk) => d.axes[kk].values[v].name).join(' / ')); return; }
+        for (let v = 0; v < d.axes[k].values.length; v++) walk(k + 1, [...acc, v]);
+      };
+      if (!noAxis) walk(0, []);
+      miss.hidden = !missing.length;
+      miss.textContent = missing.length ? t('cg.missingLine', { list: missing.join(' · ') }) : '';
+      const issue = validateDraft(d);
+      const why = issue ? t(`cg.issue.${issue}`) : null;
+      msg.hidden = !why;
+      msg.textContent = why ?? '';
+      lockBtn(next, why);
+    };
+    subRefresh();
+  }
+  function singleTail(tags: SingleTag[]): string {
+    return tags.map((x) => {
+      if (x.k === 'icon') return t('cg.tailIcon');
+      if (x.k === 'hidden') return t('cg.tailHidden');
+      if (x.k === 'locked') return t('cg.tailLocked');
+      if (x.k === 'parent') return t('cg.tailParent', { name: nodeName(x.path) });
+      if (x.k === 'bool') return t('cg.tailBoolLink');
+      if (x.k === 'conflict') return t('cg.tailConflictMember');
+      return t('cg.tailChangedMember');
+    }).join(' · ');
+  }
+  function checkRow(name: string, tail: string, state: 'on' | 'off' | 'mixed', onToggle: () => void, opts: { disabled?: string; key?: string } = {}): { row: HTMLElement; box: HTMLInputElement } {
+    const row = el('div', 'cg-row4');
+    const lab = el('label', 'cg-check');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = state === 'on';
+    cb.indeterminate = state === 'mixed';
+    if (state === 'mixed') cb.setAttribute('aria-checked', 'mixed');
+    if (opts.key) cb.dataset.key = opts.key;
+    if (opts.disabled) { cb.disabled = true; cb.checked = true; lab.title = opts.disabled; }
+    cb.addEventListener('change', onToggle);
+    const main = el('span', 'cg-item-main');
+    const l1 = el('span', 'cg-item-l1', name);
+    l1.style.display = 'block';
+    main.appendChild(l1);
+    if (tail) { const l2 = el('span', 'cg-item-l2', tail); l2.style.display = 'block'; main.appendChild(l2); }
+    lab.append(cb, main);
+    row.appendChild(lab);
+    return { row, box: cb };
+  }
+  /** 4단계에서 고른 뒤 다시 그리고 포커스를 같은 칸에 둔다. */
+  function redraw4(focusKey: string): void {
+    render();
+    const target = $('cgBody4').querySelector<HTMLElement>(`input[data-key="${CSS.escape(focusKey)}"]`);
+    target?.focus({ preventScroll: true });
+  }
+  function renderStep4List(box: HTMLElement): void {
+    if (!plan || !result) return;
+    const a = result.analysis;
+    box.appendChild(el('div', 'cg-hint', t('cg.scopeHint')));
+    box.appendChild(el('div', 'cg-sec2', t('cg.secTakenSets')));
+    const taken = plan.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => x.d.state === 'yes' && x.d.taken);
+    if (!taken.length) box.appendChild(el('div', 'cg-line', t('cg.noTakenSets')));
+    for (const { d, g } of taken) {
+      const { found, missing } = takenCombos(d);
+      const s = effectiveCombos(plan, d).length;
+      const tail = t('cg.setScopeTail', { m: found.length, s }) + (missing.length ? t('cg.setScopeMissing', { x: missing.length }) : '');
+      const { row } = checkRow(groupName(g), tail, setCheck(plan, d), () => { plan = toggleSet(plan!, d.key); redraw4(`set:${d.key}`); }, { key: `set:${d.key}` });
+      const go = el('button', 'cg-chev', '›');
+      go.type = 'button';
+      go.setAttribute('aria-label', t('cg.openCombos', { name: groupName(g) }));
+      go.addEventListener('click', () => openSub(d.key));
+      row.appendChild(go);
+      box.appendChild(row);
+    }
+    box.appendChild(el('div', 'cg-sec2', t('cg.secSingleComp')));
+    const list = singleList(a, plan);
+    if (!list.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    for (const sgl of list) {
+      const on = plan.pickSingles.includes(sgl.key);
+      box.appendChild(checkRow(nodeName(sgl.path), singleTail(sgl.tags), on ? 'on' : 'off', () => { plan = toggleSingle(plan!, sgl.key); redraw4(`single:${sgl.key}`); }, { key: `single:${sgl.key}` }).row);
+    }
+    const sum = el('div', 'cg-cmb', t('cg.scopeSummary', scopeSummary(a, plan)));
+    box.appendChild(sum);
+    $('cgLater').hidden = false;
+    footButtons($('btnCgBack4'), t('cg.backReview'), $('btnCgNext4'), t('cg.next'), t('cg.laterSteps'));
+  }
+  function renderStep4Sub(box: HTMLElement, key: string): void {
+    const x = draftOf(key);
+    if (!x || !plan || !x.d.taken) return;
+    const { d, g } = x;
+    const { found, missing } = takenCombos(d);
+    const sel = new Set(effectiveCombos(plan, d));
+    for (const f of found) {
+      const member = nodeName(g.members[f.member]);
+      const locked = comboLocked(plan, d, f.combo);
+      box.appendChild(checkRow(f.label, f.isDefault ? t('cg.defaultTail', { name: member }) : member, sel.has(f.combo) ? 'on' : 'off', () => { plan = toggleCombo(plan!, key, f.combo); redraw4(`combo:${f.combo}`); }, { key: `combo:${f.combo}`, ...(locked ? { disabled: t('cg.defaultLocked') } : {}) }).row);
+    }
+    for (const m of missing) box.appendChild(el('div', 'cg-line cg-line--row', t('cg.notMade', { combo: m })));
+    $('cgLater').hidden = true;
+    footButtons($('btnCgBack4'), t('cg.backScope'), $('btnCgNext4'), '', null);
+  }
+  function renderStep34(): void {
+    if (drawn34 && drawn34.step === step && drawn34.sub === sub && drawn34.plan === plan) return;
+    drawn34 = { step, sub, plan };
+    const n = step === 3 ? 3 : 4;
+    const box = $(`cgBody${n}`);
+    box.replaceChildren();
+    subRefresh = null;
+    if (n === 3) { if (sub) renderStep3Sub(box, sub); else renderStep3List(box); }
+    else if (sub) renderStep4Sub(box, sub);
+    else renderStep4List(box);
+  }
+  /** 하위 화면 들어가기 — 3단계는 첫 입력 칸(받을 수 없는 묶음은 [‹ 3 검토]), 4단계는 첫 체크 칸. */
+  function openSub(key: string): void {
+    ctx.switchStep(() => { sub = key; });
+    render();
+    window.scrollTo(0, 0);
+    if (step === 3) {
+      const first = $('cgBody3').querySelector<HTMLElement>('input');
+      (first ?? $('btnCgBack3')).focus();
+    } else $('cgBody4').querySelector<HTMLElement>('input:not(:disabled)')?.focus();
+  }
+  /** 하위 화면에서 목록으로 — 포커스는 그 줄. */
+  function closeSub(): void {
+    const key = sub;
+    ctx.switchStep(() => { sub = null; });
+    render();
+    focusRow(key);
+  }
+  function focusRow(key: string | null): void {
+    if (step === 3) {
+      const row = key ? $('cgBody3').querySelector<HTMLElement>(`button[data-key="${CSS.escape(key)}"]`) : null;
+      (row ?? $('cgBody3').querySelector<HTMLElement>('button.cg-item') ?? $('cgBody3')).focus();
+    } else {
+      const cb = key ? $('cgBody4').querySelector<HTMLElement>(`input[data-key="${CSS.escape(`set:${key}`)}"]`) : null;
+      (cb ?? $('cgBody4').querySelector<HTMLElement>('input:not(:disabled)') ?? $('cgBody4')).focus();
+    }
   }
   /** 두 칸 상자가 남은 높이를 채운다. */
   function fit(): void {
@@ -424,12 +820,16 @@ export function createGenerator(ctx: CgCtx) {
     const btn = $('btnCgReanalyze');
     if (analyzeReq && analyzeSlot === 'cgStatus2') { btn.textContent = t('cg.analyzing'); lockBtn(btn, t('cg.analyzing')); }
     else { btn.textContent = t('cg.reanalyze'); lockBtn(btn, ctx.writeLockReason()); }
+    lockBtn($('btnCgNext2'), analyzeReq ? t('cg.analyzing') : null); // 분석 중에는 둘 다 잠금(§3.2 ②)
   }
   function render(): void {
     renderSteps();
     $('cgStep1').hidden = step !== 1;
     $('cgStep2').hidden = step !== 2;
+    $('cgStep3').hidden = step !== 3;
+    $('cgStep4').hidden = step !== 4;
     if (step === 1) renderStep1();
+    else if (step >= 3) renderStep34();
     else {
       renderStep2();
       fit();
@@ -438,24 +838,50 @@ export function createGenerator(ctx: CgCtx) {
     }
   }
 
-  function goStep(n: 1 | 2): void {
-    if (n === 2 && !result) return;
-    ctx.switchStep(() => { step = n; });
+  function goStep(n: CgStep): void {
+    if (n >= 2 && !result) return;
+    ctx.switchStep(() => { step = n; sub = null; });
     render();
     if (n === 1) { peekNow(); $('btnCgAnalyze').focus(); }
-    else $('cgTree').focus();
+    else if (n === 2) $('cgTree').focus();
+    else focusRow(null);
+  }
+  /** 분석 — 3 · 4단계에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
+  function guardAnalyze(run: () => void): void {
+    if (!plan || !result || !planTouched(plan)) { run(); return; }
+    ctx.confirm(t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => { if (result) plan = initPlan(result.snapshot, result.analysis); run(); });
   }
 
   /* ---------- 이벤트 연결(한 번) ---------- */
   $('btnCgAnalyze').addEventListener('click', (e) => {
     if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true') return;
     const f = peek?.frame;
-    if (f) analyze(f.id, 'cgStatus', f);
+    if (f) guardAnalyze(() => analyze(f.id, 'cgStatus', f));
   });
   $('btnCgReanalyze').addEventListener('click', (e) => {
     if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !result) return;
-    analyze(result.snapshot.rootId, 'cgStatus2', null);
+    const id = result.snapshot.rootId;
+    guardAnalyze(() => analyze(id, 'cgStatus2', null));
   });
+  const locked = (e: Event): boolean => (e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true';
+  $('btnCgNext2').addEventListener('click', (e) => { if (!locked(e)) goStep(3); });
+  // 3단계 아래 줄 — 목록: [‹ 2 결과] [다음 — 범위 →] · 하위: [받지 않기] [Set으로 받기] · 받을 수 없는 묶음: [‹ 3 검토]
+  $('btnCgBack3').addEventListener('click', () => {
+    if (!sub) { goStep(2); return; }
+    const x = draftOf(sub);
+    if (x && x.d.kind !== 'blocked') plan = rejectDraft(plan!, sub);
+    closeSub();
+  });
+  $('btnCgNext3').addEventListener('click', (e) => {
+    if (locked(e)) return;
+    if (!sub) { goStep(4); return; }
+    const x = draftOf(sub);
+    if (!x || validateDraft(x.d)) return;
+    plan = takeDraft(plan!, sub);
+    closeSub();
+  });
+  $('btnCgBack4').addEventListener('click', () => { if (sub) closeSub(); else goStep(3); });
+  $('btnCgNext4').addEventListener('click', () => { /* 늘 잠금 — 5단계는 B.108(CG7-D8) */ });
   for (const [id, key] of [['cgTree', 'tree'], ['cgCands', 'cands']] as const) {
     const box = $(id);
     box.addEventListener('scroll', () => { if (drawn === result) inner[key] = box.scrollTop; });
@@ -470,11 +896,16 @@ export function createGenerator(ctx: CgCtx) {
   window.addEventListener('resize', () => { if (ctx.visible() && step === 2) fit(); });
 
   return {
-    step: (): 1 | 2 => step,
+    step: (): CgStep => step,
     /** 화면에 들어옴(도구 목록에서 · 다른 도구에서). */
     enter(): void { render(); peekNow(); },
     /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
-    enterFocus(): void { (step === 1 ? $('btnCgAnalyze') : $('cgTree')).focus(); },
+    enterFocus(): void {
+      if (step === 1) $('btnCgAnalyze').focus();
+      else if (step === 2) $('cgTree').focus();
+      else if (sub) { const b = $(`cgBody${step}`).querySelector<HTMLElement>('input:not(:disabled)'); (b ?? $(step === 3 ? 'btnCgBack3' : 'btnCgBack4')).focus(); }
+      else focusRow(null);
+    },
     /** SELECTION_STATE · 탭 · 최소화에서 돌아옴 · 작업 뒤 다시 읽기. */
     reread(): void { if (ctx.visible()) { render(); peekNow(); } },
     /** 쓰기 잠금이 바뀜 — 버튼 잠금 · 미룬 읽기 한 번. */

@@ -101,6 +101,8 @@
     body.is-large { --vs-w: 160px; }
     body.is-large .tab-section:not(#tab-variables), body.is-large #tab-variables > :not(#varList) { max-width: 536px; margin-inline: auto; }
     body.is-large .sub-foot, body.is-large .make-foot { max-width: 560px; margin-inline: auto; }
+    /* 예외(2026-12-11 사용자 실기 — B.106): 컴포넌트 만들기는 두 칸이라 큰 창에서도 폭 전체를 쓴다. */
+    body.is-large #tab-tools:has(> #toolComponent:not([hidden])), body.is-large #toolComponent .sub-foot { max-width: none; }
     /* 하단 [＋ 변수 만들기](VF-D9 · VF-D17) — 오른쪽 표 영역 아래, 창 바닥에 고정(S3-D10 아래 고정 줄과 같은 그림자 규칙 · 카드 아님 §2.8).
        왼쪽 끝 = 본문 여백 + 사이드바 폭(B.98 VB-D2) · 오른쪽 끝 = 창 끝(VB-D8). 표 상자 아래 끝 1px와 겹쳐 그 위에 그린다(z — 표 고정 칸과 같고 DOM이 뒤).
        그림자는 표 상자를 더 내릴 수 있을 때만(ui.ts syncFootShadow). */
@@ -340,7 +342,7 @@
     .cg-none { color: var(--color-text-tertiary); }
     .cg-sec { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-text-secondary); height: 22px; display: flex; align-items: flex-end; padding-bottom: var(--space-0-5); margin-top: var(--space-1); }
     .cg-sec:first-child { margin-top: 0; }
-    .cg-grp { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 28px; display: flex; align-items: center; border-top: 1px solid var(--color-border-default); }
+    .cg-grp { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 28px; display: flex; align-items: center; min-width: 0; white-space: nowrap; border-top: 1px solid var(--color-border-default); }
     .cg-grp .cg-tail { font-weight: var(--font-weight-regular); }
     /* 오른쪽 칸 줄 — 칸이 좁아(45%) 꼬리는 이름 아래 둘째 줄(시안 B.106 v4). 카드 아님. */
     .cg-row2 { padding: var(--space-1) var(--space-1) var(--space-1) 0; font-size: var(--font-size-sm); }
@@ -351,6 +353,48 @@
     .cg-ind--muted { color: var(--color-text-secondary); }
     .cg-sum { font-size: var(--font-size-xs); line-height: var(--line-height-normal); padding-bottom: var(--space-1); }
     .cg-sum .link { font-size: inherit; }
+    /* 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a). 줄은 위 1px 선으로만 나눈다(카드 안 카드 없음). */
+    .cg-page { outline: none; padding-bottom: var(--space-4); }
+    .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
+    .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
+    .cg-sec2 { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin-top: var(--space-3); padding-bottom: var(--space-1); }
+    .cg-sec2:first-child { margin-top: 0; }
+    button.cg-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: auto; min-height: var(--size-control-md); margin: 0; padding: calc(var(--space-1) + var(--space-0-5)) 0; border: 0; border-top: 1px solid var(--color-border-default); border-radius: 0; background: none; color: inherit; font: inherit; font-weight: var(--font-weight-regular); text-align: left; cursor: pointer; }
+    button.cg-item:hover:not(:disabled) { background: var(--color-interactive-hover); }
+    .cg-itemrow { display: flex; align-items: center; gap: var(--space-1); border-top: 1px solid var(--color-border-default); }
+    .cg-itemrow > button.cg-item { border-top: 0; flex: 1 1 auto; min-width: 0; }
+    button.cg-quick { flex: 0 0 auto; height: var(--size-control-sm); padding: 0 var(--space-2); font-size: var(--font-size-xs); }
+    button.cg-quick[aria-pressed="true"] { background: var(--color-surface-selected); border-color: var(--color-border-strong); }
+    .cg-item-main { flex: 1 1 auto; min-width: 0; }
+    .cg-item-l1 { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-item--dim .cg-item-l1 { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+    .cg-item-l2 { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-chev { flex: 0 0 auto; color: var(--color-text-secondary); padding: 0 var(--space-1); }
+    button.cg-chev { height: auto; min-height: 0; padding: 0 var(--space-1); border: 0; border-radius: 0; background: none; font: inherit; cursor: pointer; align-self: stretch; }
+    .cg-line { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-1) 0; }
+    .cg-line--row { padding: var(--space-2) 0; border-top: 1px solid var(--color-border-default); }
+    .cg-check { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 auto; min-width: 0; cursor: pointer; }
+    .cg-check input { flex: 0 0 auto; margin: 0; }
+    .cg-check input:disabled { cursor: not-allowed; }
+    .cg-row4 { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-md); padding: calc(var(--space-1) + var(--space-0-5)) 0; border-top: 1px solid var(--color-border-default); }
+    .cg-row4 .cg-item-l1 { font-weight: var(--font-weight-regular); }
+    .cg-ax { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+    .cg-ax-k { font-size: var(--font-size-sm); color: var(--color-text-secondary); flex: 0 0 auto; }
+    .cg-in { height: var(--size-control-sm); width: 96px; padding: 0 var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-small); background: transparent; color: var(--color-text-primary); font: inherit; font-size: var(--font-size-sm); }
+    .cg-in--wide { width: 160px; }
+    .cg-in.is-auto { color: var(--color-text-link); }
+    .cg-tbl { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); margin-top: var(--space-1); }
+    .cg-tbl th { text-align: left; font-weight: var(--font-weight-regular); font-size: var(--font-size-xs); color: var(--color-text-secondary); padding: var(--space-1) var(--space-1) var(--space-1) 0; border-bottom: 1px solid var(--color-border-default); }
+    .cg-tbl td { padding: var(--space-1) var(--space-1) var(--space-1) 0; border-top: 1px solid var(--color-border-default); vertical-align: middle; }
+    .cg-tbl tr:first-child td { border-top: 0; }
+    .cg-tbl .cg-col-r { width: 36px; }
+    .cg-tbl .cg-g { color: var(--color-text-secondary); }
+    .cg-tbl .cg-sub { color: var(--color-text-secondary); margin-left: var(--space-2); }
+    .cg-cmb { font-size: var(--font-size-sm); margin-top: var(--space-3); }
+    .cg-cmb--g { color: var(--color-text-secondary); margin-top: var(--space-1); }
+    .cg-msg { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-2); }
+    .cg-foot-note { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    .cg-steps .cg-step + .cg-step-sep + .cg-step--name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     /* 도구 화면(ia-v4 §4.11a S-6c1) — 잠금 안내 · 다크 비교 목록 · 텍스트 스타일 */
     .tool-lock-note { margin-top: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
     .tool-lock-note[hidden] { display: none; }
@@ -1201,6 +1245,23 @@
         <div class="sub-foot" id="cgFoot2">
           <span class="grow"></span>
           <button id="btnCgReanalyze" class="ds-btn--secondary" type="button" data-i18n="cg.reanalyze">다시 분석</button>
+          <button id="btnCgNext2" class="primary ds-btn--primary" type="button" data-i18n="cg.nextReview">다음 — 검토 →</button>
+        </div>
+      </div>
+      <div id="cgStep3" hidden>
+        <div class="cg-page" id="cgBody3" tabindex="-1"></div>
+        <div class="sub-foot" id="cgFoot3">
+          <span class="grow"></span>
+          <button id="btnCgBack3" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext3" class="primary ds-btn--primary" type="button"></button>
+        </div>
+      </div>
+      <div id="cgStep4" hidden>
+        <div class="cg-page" id="cgBody4" tabindex="-1"></div>
+        <div class="sub-foot" id="cgFoot4">
+          <span class="grow cg-foot-note" id="cgLater" data-i18n="cg.laterSteps">5단계부터는 다음 업데이트</span>
+          <button id="btnCgBack4" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext4" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
         </div>
       </div>
     </div>

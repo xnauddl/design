@@ -763,6 +763,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     body.is-large { --vs-w: 160px; }
     body.is-large .tab-section:not(#tab-variables), body.is-large #tab-variables > :not(#varList) { max-width: 536px; margin-inline: auto; }
     body.is-large .sub-foot, body.is-large .make-foot { max-width: 560px; margin-inline: auto; }
+    /* 예외(2026-12-11 사용자 실기 — B.106): 컴포넌트 만들기는 두 칸이라 큰 창에서도 폭 전체를 쓴다. */
+    body.is-large #tab-tools:has(> #toolComponent:not([hidden])), body.is-large #toolComponent .sub-foot { max-width: none; }
     /* 하단 [＋ 변수 만들기](VF-D9 · VF-D17) — 오른쪽 표 영역 아래, 창 바닥에 고정(S3-D10 아래 고정 줄과 같은 그림자 규칙 · 카드 아님 §2.8).
        왼쪽 끝 = 본문 여백 + 사이드바 폭(B.98 VB-D2) · 오른쪽 끝 = 창 끝(VB-D8). 표 상자 아래 끝 1px와 겹쳐 그 위에 그린다(z — 표 고정 칸과 같고 DOM이 뒤).
        그림자는 표 상자를 더 내릴 수 있을 때만(ui.ts syncFootShadow). */
@@ -1002,7 +1004,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-none { color: var(--color-text-tertiary); }
     .cg-sec { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-text-secondary); height: 22px; display: flex; align-items: flex-end; padding-bottom: var(--space-0-5); margin-top: var(--space-1); }
     .cg-sec:first-child { margin-top: 0; }
-    .cg-grp { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 28px; display: flex; align-items: center; border-top: 1px solid var(--color-border-default); }
+    .cg-grp { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 28px; display: flex; align-items: center; min-width: 0; white-space: nowrap; border-top: 1px solid var(--color-border-default); }
     .cg-grp .cg-tail { font-weight: var(--font-weight-regular); }
     /* 오른쪽 칸 줄 — 칸이 좁아(45%) 꼬리는 이름 아래 둘째 줄(시안 B.106 v4). 카드 아님. */
     .cg-row2 { padding: var(--space-1) var(--space-1) var(--space-1) 0; font-size: var(--font-size-sm); }
@@ -1013,6 +1015,48 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-ind--muted { color: var(--color-text-secondary); }
     .cg-sum { font-size: var(--font-size-xs); line-height: var(--line-height-normal); padding-bottom: var(--space-1); }
     .cg-sum .link { font-size: inherit; }
+    /* 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a). 줄은 위 1px 선으로만 나눈다(카드 안 카드 없음). */
+    .cg-page { outline: none; padding-bottom: var(--space-4); }
+    .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
+    .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
+    .cg-sec2 { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin-top: var(--space-3); padding-bottom: var(--space-1); }
+    .cg-sec2:first-child { margin-top: 0; }
+    button.cg-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: auto; min-height: var(--size-control-md); margin: 0; padding: calc(var(--space-1) + var(--space-0-5)) 0; border: 0; border-top: 1px solid var(--color-border-default); border-radius: 0; background: none; color: inherit; font: inherit; font-weight: var(--font-weight-regular); text-align: left; cursor: pointer; }
+    button.cg-item:hover:not(:disabled) { background: var(--color-interactive-hover); }
+    .cg-itemrow { display: flex; align-items: center; gap: var(--space-1); border-top: 1px solid var(--color-border-default); }
+    .cg-itemrow > button.cg-item { border-top: 0; flex: 1 1 auto; min-width: 0; }
+    button.cg-quick { flex: 0 0 auto; height: var(--size-control-sm); padding: 0 var(--space-2); font-size: var(--font-size-xs); }
+    button.cg-quick[aria-pressed="true"] { background: var(--color-surface-selected); border-color: var(--color-border-strong); }
+    .cg-item-main { flex: 1 1 auto; min-width: 0; }
+    .cg-item-l1 { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-item--dim .cg-item-l1 { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+    .cg-item-l2 { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-chev { flex: 0 0 auto; color: var(--color-text-secondary); padding: 0 var(--space-1); }
+    button.cg-chev { height: auto; min-height: 0; padding: 0 var(--space-1); border: 0; border-radius: 0; background: none; font: inherit; cursor: pointer; align-self: stretch; }
+    .cg-line { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-1) 0; }
+    .cg-line--row { padding: var(--space-2) 0; border-top: 1px solid var(--color-border-default); }
+    .cg-check { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 auto; min-width: 0; cursor: pointer; }
+    .cg-check input { flex: 0 0 auto; margin: 0; }
+    .cg-check input:disabled { cursor: not-allowed; }
+    .cg-row4 { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-md); padding: calc(var(--space-1) + var(--space-0-5)) 0; border-top: 1px solid var(--color-border-default); }
+    .cg-row4 .cg-item-l1 { font-weight: var(--font-weight-regular); }
+    .cg-ax { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+    .cg-ax-k { font-size: var(--font-size-sm); color: var(--color-text-secondary); flex: 0 0 auto; }
+    .cg-in { height: var(--size-control-sm); width: 96px; padding: 0 var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-small); background: transparent; color: var(--color-text-primary); font: inherit; font-size: var(--font-size-sm); }
+    .cg-in--wide { width: 160px; }
+    .cg-in.is-auto { color: var(--color-text-link); }
+    .cg-tbl { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); margin-top: var(--space-1); }
+    .cg-tbl th { text-align: left; font-weight: var(--font-weight-regular); font-size: var(--font-size-xs); color: var(--color-text-secondary); padding: var(--space-1) var(--space-1) var(--space-1) 0; border-bottom: 1px solid var(--color-border-default); }
+    .cg-tbl td { padding: var(--space-1) var(--space-1) var(--space-1) 0; border-top: 1px solid var(--color-border-default); vertical-align: middle; }
+    .cg-tbl tr:first-child td { border-top: 0; }
+    .cg-tbl .cg-col-r { width: 36px; }
+    .cg-tbl .cg-g { color: var(--color-text-secondary); }
+    .cg-tbl .cg-sub { color: var(--color-text-secondary); margin-left: var(--space-2); }
+    .cg-cmb { font-size: var(--font-size-sm); margin-top: var(--space-3); }
+    .cg-cmb--g { color: var(--color-text-secondary); margin-top: var(--space-1); }
+    .cg-msg { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-2); }
+    .cg-foot-note { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    .cg-steps .cg-step + .cg-step-sep + .cg-step--name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     /* 도구 화면(ia-v4 §4.11a S-6c1) — 잠금 안내 · 다크 비교 목록 · 텍스트 스타일 */
     .tool-lock-note { margin-top: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
     .tool-lock-note[hidden] { display: none; }
@@ -1863,6 +1907,23 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div class="sub-foot" id="cgFoot2">
           <span class="grow"></span>
           <button id="btnCgReanalyze" class="ds-btn--secondary" type="button" data-i18n="cg.reanalyze">다시 분석</button>
+          <button id="btnCgNext2" class="primary ds-btn--primary" type="button" data-i18n="cg.nextReview">다음 — 검토 →</button>
+        </div>
+      </div>
+      <div id="cgStep3" hidden>
+        <div class="cg-page" id="cgBody3" tabindex="-1"></div>
+        <div class="sub-foot" id="cgFoot3">
+          <span class="grow"></span>
+          <button id="btnCgBack3" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext3" class="primary ds-btn--primary" type="button"></button>
+        </div>
+      </div>
+      <div id="cgStep4" hidden>
+        <div class="cg-page" id="cgBody4" tabindex="-1"></div>
+        <div class="sub-foot" id="cgFoot4">
+          <span class="grow cg-foot-note" id="cgLater" data-i18n="cg.laterSteps">5단계부터는 다음 업데이트</span>
+          <button id="btnCgBack4" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext4" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
         </div>
       </div>
     </div>
@@ -1978,6 +2039,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return a;
   };
   var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+  var __restKey = (key) => typeof key === "symbol" ? key : key + "";
   var __objRest = (source, exclude) => {
     var target = {};
     for (var prop in source)
@@ -2345,7 +2407,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.held.changed": "\uBCF4\uB958 \xB7 \uBD84\uC11D \uC911 \uBC14\uB01C",
     "cg.held.insideComponent": "\uBCF4\uB958 \xB7 \uAE30\uC874 Component \uC548",
     "cg.heldMembersNote": "\uBA64\uBC84\uB294 \uB2E8\uC77C \uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC5B4\uC694",
-    "cg.noAxisNote": "\uCD95\uC744 \uC81C\uC548\uD560 \uC218 \uC5C6\uC5B4 Set\uC73C\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uC544\uC694 \u2014 \uBA64\uBC84\uB294 \uB2E8\uC77C \uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC5B4\uC694",
+    "cg.noAxisNote": "\uCD95\uC744 \uC815\uD558\uBA74 3\uB2E8\uACC4\uC5D0\uC11C Set\uC73C\uB85C \uBC1B\uC744 \uC218 \uC788\uC5B4\uC694",
     "cg.none": "\uC5C6\uC74C",
     "cg.tailCand": "\uD6C4\uBCF4",
     "cg.tailLocked": "\uC7A0\uAE08",
@@ -2385,6 +2447,75 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.err.notFrame": "Frame\uB9CC \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
     "cg.err.tooMany": "\uACE0\uB978 Frame \uC548\uC758 \uB808\uC774\uC5B4\uAC00 \uB108\uBB34 \uB9CE\uC544\uC694 \u2014 \uC548\uCABD \uB808\uC774\uC5B4\uB97C \uBAA8\uB450 \uD569\uCCD0 2,000\uAC1C\uAE4C\uC9C0 \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
     "cg.errAction": "\uCE94\uBC84\uC2A4\uC5D0\uC11C Frame\uC744 \uB2E4\uC2DC \uACE0\uB978 \uB4A4 \uBD84\uC11D\uD574 \uBCF4\uC138\uC694",
+    // 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a · CG7-D1–CG7-D9)
+    "cg.stepReview": "\uAC80\uD1A0",
+    "cg.stepScope": "\uBC94\uC704",
+    "cg.nextReview": "\uB2E4\uC74C \u2014 \uAC80\uD1A0 \u2192",
+    "cg.nextScope": "\uB2E4\uC74C \u2014 \uBC94\uC704 \u2192",
+    "cg.backResult": "\u2039 2 \uACB0\uACFC",
+    "cg.backReview": "\u2039 3 \uAC80\uD1A0",
+    "cg.backScope": "\u2039 4 \uBC94\uC704",
+    "cg.next": "\uB2E4\uC74C \u2192",
+    "cg.reviewHint": "\uBB36\uC74C\uB9C8\uB2E4 Set\uC73C\uB85C \uBC1B\uC744\uC9C0 \uC815\uD574\uC694.",
+    "cg.takeShort": "\uBC1B\uAE30",
+    "cg.reviewHintNone": " \uC544\uC9C1 \uC544\uBB34\uAC83\uB3C4 \uBC1B\uC9C0 \uC54A\uC558\uC5B4\uC694.",
+    "cg.secSetCands": "Set \uD6C4\uBCF4",
+    "cg.secNoAxis": "\uCD95\uC744 \uC815\uD558\uBA74 Set\uC774 \uB418\uB294 \uBB36\uC74C",
+    "cg.secBlocked": "\uBC1B\uC744 \uC218 \uC5C6\uB294 \uBB36\uC74C",
+    "cg.secSingleComp": "\uB2E8\uC77C Component",
+    "cg.singleCount": "{n}\uAC1C \u2014 4\uB2E8\uACC4\uC5D0\uC11C \uACE0\uB97C \uC218 \uC788\uC5B4\uC694",
+    "cg.state.none": "\uC815\uD558\uC9C0 \uC54A\uC74C",
+    "cg.state.yes": "\uBC1B\uC74C",
+    "cg.state.no": "\uBC1B\uC9C0 \uC54A\uC74C",
+    "cg.tailAxes": "\uCD95 {axes}",
+    "cg.tailNoAxis": "\uCD95 \uC5C6\uC74C",
+    "cg.tailDiffs": "\uCC28\uC774: {list}",
+    "cg.blocked.conflict": "\uCDA9\uB3CC \u2014 \uB2E8\uC77C Component\uB85C\uB9CC",
+    "cg.blocked.changed": "\uBD84\uC11D \uC911 \uBC14\uB01C \u2014 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.subHintSet": "\uCD95 \uC774\uB984\uACFC \uAC12 \uC774\uB984\uC744 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694. \uAE30\uBCF8 Variant\uB294 \uCC3E\uC740 \uC870\uD569 \uC911\uC5D0\uC11C \uACE8\uB77C\uC694. \uBD84\uC11D\uC774 \uCC44\uC6B4 \uCE78",
+    "cg.subHintNoAxis": "\uCD95 \uC774\uB984\uACFC \uAC12\uC744 \uC815\uD558\uBA74 Set\uC73C\uB85C \uBC1B\uC544\uC694. \uAC12\uC740 \uCC28\uC774({from})\uC5D0\uC11C \uBBF8\uB9AC \uCC44\uC6E0\uC5B4\uC694",
+    "cg.subHintNoAxisPlain": "\uCD95 \uC774\uB984\uACFC \uAC12\uC744 \uC815\uD558\uBA74 Set\uC73C\uB85C \uBC1B\uC544\uC694.",
+    "cg.prefill.instanceMain": "\uC778\uC2A4\uD134\uC2A4 \uBA54\uC778 \uC774\uB984",
+    "cg.prefill.fill": "\uCC44\uC6C0 \uC0C9",
+    "cg.auto": "\uC790\uB3D9",
+    "cg.axisName": "\uCD95 \uC774\uB984",
+    "cg.axisValues": "\uAC12",
+    "cg.axisPlaceholder": "\uC608 Type \xB7 State",
+    "cg.colDefault": "\uAE30\uBCF8",
+    "cg.colMember": "\uBA64\uBC84",
+    "cg.colCombo": "\uC870\uD569",
+    "cg.colValue": "\uAC12",
+    "cg.colUse": "\uC4F8 \uBA64\uBC84",
+    "cg.defaultAria": "{name} \u2014 \uAE30\uBCF8 Variant",
+    "cg.useAria": "{name} \u2014 \uC774 \uC870\uD569\uC5D0 \uC4F8 \uBA64\uBC84",
+    "cg.valueAria": "{name} \u2014 \uAC12",
+    "cg.axisAria": "\uCD95 {n} \uC774\uB984",
+    "cg.valueOfAria": "\uCD95 {n} \uAC12 {v}",
+    "cg.missingLine": "\uBE60\uC9C4 \uC870\uD569: {list} \u2014 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.reject": "\uBC1B\uC9C0 \uC54A\uAE30",
+    "cg.take": "Set\uC73C\uB85C \uBC1B\uAE30",
+    "cg.issue.dupPick": "\uAC19\uC740 \uC870\uD569\uC5D0\uC11C \uC4F8 \uBA64\uBC84\uB97C \uD558\uB098\uC529 \uACE0\uB974\uC138\uC694",
+    "cg.issue.axisEmpty": "\uCD95 \uC774\uB984\uC744 \uC801\uC5B4 \uC8FC\uC138\uC694",
+    "cg.issue.badChar": "\uC774\uB984\uC5D0 = \uC640 , \uB294 \uC4F8 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.issue.axisDup": "\uCD95 \uC774\uB984\uC774 \uACB9\uCE58\uBA74 \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.issue.values": "\uAC12\uC774 \uACB9\uCE58\uAC70\uB098 \uBE44\uBA74 \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.issue.noDefault": "\uAE30\uBCF8 Variant\uB97C \uACE0\uB974\uC138\uC694",
+    "cg.blockedHint.conflict": "\uCDA9\uB3CC\uD55C \uADFC\uAC70\uAC00 \uC788\uC5B4 Set\uC73C\uB85C \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694 \u2014 \uBA64\uBC84\uB294 4\uB2E8\uACC4\uC5D0\uC11C \uB2E8\uC77C Component\uB85C \uACE0\uB97C \uC218 \uC788\uC5B4\uC694",
+    "cg.blockedHint.changed": "\uBD84\uC11D \uC911 \uBC14\uB010 \uBA64\uBC84\uAC00 \uC788\uC5B4 Set\uC73C\uB85C \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694 \u2014 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.scopeHint": "\uB9CC\uB4E4 \uAC83\uC744 \uACE0\uB974\uC138\uC694. \uCC98\uC74C\uC5D0\uB294 \uC544\uBB34\uAC83\uB3C4 \uACE0\uB974\uC9C0 \uC54A\uC558\uC5B4\uC694.",
+    "cg.secTakenSets": "Component Set \u2014 \uBC1B\uC740 \uAC83",
+    "cg.noTakenSets": "\uC5C6\uC74C \u2014 3\uB2E8\uACC4\uC5D0\uC11C \uBB36\uC74C\uC744 \uBC1B\uC744 \uC218 \uC788\uC5B4\uC694",
+    "cg.setScopeTail": "\uCC3E\uC740 \uC870\uD569 {m} \uC911 \uB9CC\uB4E4 {s}",
+    "cg.setScopeMissing": " \xB7 \uBE60\uC9C4 \uC870\uD569 {x}\uC740 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.openCombos": "{name} \u2014 \uC870\uD569 \uACE0\uB974\uAE30",
+    "cg.defaultTail": "{name} \xB7 \uAE30\uBCF8",
+    "cg.defaultLocked": "\uAE30\uBCF8 Variant\uB294 \uBE84 \uC218 \uC5C6\uC5B4\uC694 \u2014 3\uB2E8\uACC4\uC5D0\uC11C \uBC14\uAFC0 \uC218 \uC788\uC5B4\uC694",
+    "cg.notMade": "{combo} \u2014 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.tailConflictMember": "\uCDA9\uB3CC \uBB36\uC74C \uBA64\uBC84",
+    "cg.tailChangedMember": "\uBD84\uC11D \uC911 \uBC14\uB01C",
+    "cg.scopeSummary": "\uB9CC\uB4E4 \uAC83 {n}\uAC1C \xB7 Set {a} \xB7 \uB2E8\uC77C {b}",
+    "cg.laterSteps": "5\uB2E8\uACC4\uBD80\uD130\uB294 \uB2E4\uC74C \uC5C5\uB370\uC774\uD2B8",
+    "cg.reanalyzeConfirm": "\uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 3 \xB7 4\uB2E8\uACC4\uC5D0\uC11C \uC815\uD55C \uAC83\uC774 \uC9C0\uC6CC\uC838\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "Semantic {n}\uAC1C",
@@ -5253,6 +5384,55 @@ button.ds-tag { border: 0; cursor: pointer; }
   var pathKey = (p) => p.join(".");
   var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
+  // src/component/group.ts
+  function subtree(snap, root) {
+    const m = /* @__PURE__ */ new Map();
+    for (const n of snap.nodes) if (n.path.length >= root.length && root.every((v, i) => n.path[i] === v)) m.set(pathKey(n.path.slice(root.length)), n);
+    return m;
+  }
+  var paintKey = (n, f) => {
+    var _a3;
+    return ((_a3 = n[f]) != null ? _a3 : []).filter((p) => p.visible).map((p) => {
+      var _a4, _b;
+      return `${p.kind}:${(_a4 = p.hex) != null ? _a4 : ""}:${(_b = p.boundVar) != null ? _b : ""}`;
+    }).join("|");
+  };
+  var FIELD = {
+    size: (n) => `${n.size.w}x${n.size.h}`,
+    fill: (n) => paintKey(n, "fills"),
+    stroke: (n) => {
+      var _a3;
+      return `${paintKey(n, "strokes")}:${(_a3 = n.strokeWeight) != null ? _a3 : ""}`;
+    },
+    visible: (n) => String(n.visible),
+    text: (n) => {
+      var _a3, _b;
+      return (_b = (_a3 = n.text) == null ? void 0 : _a3.characters) != null ? _b : "";
+    },
+    instanceMain: (n) => {
+      var _a3, _b;
+      return (_b = (_a3 = n.instance) == null ? void 0 : _a3.mainKey) != null ? _b : "";
+    }
+  };
+  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "text"];
+  function diffCells(snap, members) {
+    const trees = members.map((m) => subtree(snap, m));
+    const cells = [];
+    for (const kind of DIFF_ORDER) {
+      for (const rel of trees[0].keys()) {
+        const ids = /* @__PURE__ */ new Map();
+        const part = trees.map((t2) => {
+          const n = t2.get(rel);
+          const v = n ? FIELD[kind](n) : "\u2205";
+          if (!ids.has(v)) ids.set(v, ids.size);
+          return ids.get(v);
+        });
+        if (ids.size > 1) cells.push({ kind, rel, part, kinds: ids.size });
+      }
+    }
+    return cells;
+  }
+
   // src/component/analyze.ts
   var hasImage = (n) => {
     var _a3;
@@ -5351,12 +5531,243 @@ button.ds-tag { border: 0; cursor: pointer; }
     return { rows, more: Math.max(0, all.length - CG_TREE_ROWS) };
   }
 
+  // src/component/plan.ts
+  var cgGroupKey = (g) => g.members.map(pathKey).join("|");
+  var comboKey = (d, member) => d.byMember[member].join(".");
+  function draftKind(g) {
+    if (g.status === "set") return "set";
+    return g.heldWhy === "noAxis" ? "noAxis" : "blocked";
+  }
+  var lastSeg = (s) => {
+    var _a3;
+    const parts = s.split("/").map((x) => x.trim()).filter(Boolean);
+    return (_a3 = parts[parts.length - 1]) != null ? _a3 : "";
+  };
+  var distinct = (xs) => xs.every((x) => x !== "") && new Set(xs).size === xs.length;
+  function prefillValues(snap, members) {
+    if (members.length < 2) return null;
+    const trees = members.map((m) => subtree(snap, m));
+    const cells = diffCells(snap, members).filter((c) => c.kinds === members.length);
+    const tryKind = (kind, read) => {
+      for (const c of cells.filter((x) => x.kind === kind)) {
+        const pairs = members.map((_, i) => read(c.rel, i));
+        const values = pairs.map((p) => p[0]);
+        if (distinct(values)) return { values, hints: pairs.map((p) => p[1]) };
+      }
+      return null;
+    };
+    const inst = tryKind("instanceMain", (rel, i) => {
+      var _a3, _b;
+      const n = trees[i].get(rel);
+      const full = (_b = (_a3 = n == null ? void 0 : n.instance) == null ? void 0 : _a3.mainName) != null ? _b : "";
+      return [lastSeg(full), full];
+    });
+    if (inst) return __spreadValues({ from: "instanceMain" }, inst);
+    const fill = tryKind("fill", (rel, i) => {
+      var _a3, _b, _c, _d;
+      const hex = (_d = (_c = (_b = (_a3 = trees[i].get(rel)) == null ? void 0 : _a3.fills) == null ? void 0 : _b.find((f) => f.visible && f.kind === "solid" && f.hex)) == null ? void 0 : _c.hex) != null ? _d : "";
+      return [hex, hex];
+    });
+    if (fill) return __spreadValues({ from: "fill" }, fill);
+    return null;
+  }
+  function initDraft(snap, g) {
+    var _a3, _b;
+    const kind = draftKind(g);
+    const key = cgGroupKey(g);
+    const n = g.members.length;
+    if (kind === "noAxis") {
+      const pf = prefillValues(snap, g.members);
+      const values = g.members.map((_, i) => pf ? { name: pf.values[i], origin: "suggested" } : { name: "", origin: "user" });
+      return {
+        key,
+        kind,
+        state: "none",
+        axes: [{ name: { name: "", origin: "user" }, values }],
+        byMember: g.members.map((_, i) => [i]),
+        order: g.members.map((_, i) => i),
+        defaultMember: 0,
+        use: {},
+        hints: pf ? pf.hints : g.members.map(() => ""),
+        prefill: (_a3 = pf == null ? void 0 : pf.from) != null ? _a3 : null
+      };
+    }
+    const axes = g.axes.map((a) => ({ name: { name: a.axis, origin: "suggested" }, values: a.values.map((v) => ({ name: v, origin: "suggested" })) }));
+    const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => {
+      var _a4;
+      return Math.max(0, a.values.indexOf((_a4 = a.byMember[i]) != null ? _a4 : ""));
+    }));
+    const order = byMember.map((_, i) => i).sort((x, y) => {
+      for (let k = 0; k < g.axes.length; k++) if (byMember[x][k] !== byMember[y][k]) return byMember[x][k] - byMember[y][k];
+      return x - y;
+    });
+    return { key, kind, state: "none", axes, byMember, order, defaultMember: (_b = order[0]) != null ? _b : 0, use: {}, hints: g.members.map(() => ""), prefill: null };
+  }
+  function initPlan(snap, a) {
+    return { drafts: a.groups.map((g) => initDraft(snap, g)), pickSets: {}, pickSingles: [], version: 0 };
+  }
+  function planTouched(p) {
+    return p.drafts.some((d) => d.state !== "none") || p.pickSingles.length > 0 || Object.values(p.pickSets).some((v) => v.length > 0);
+  }
+  function dupeCombos(d) {
+    var _a3, _b;
+    const m = {};
+    for (const i of d.order) ((_b = m[_a3 = comboKey(d, i)]) != null ? _b : m[_a3] = []).push(i);
+    for (const k of Object.keys(m)) if (m[k].length < 2) delete m[k];
+    return m;
+  }
+  var withDraft = (p, key, f) => __spreadProps(__spreadValues({}, p), { drafts: p.drafts.map((d) => d.key === key ? f(d) : d) });
+  function setAxisName(p, key, axis, name) {
+    return withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), { axes: d.axes.map((a, i) => i === axis ? __spreadProps(__spreadValues({}, a), { name: { name, origin: "user" } }) : a) }));
+  }
+  function setValueName(p, key, axis, value, name) {
+    return withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), { axes: d.axes.map((a, i) => i === axis ? __spreadProps(__spreadValues({}, a), { values: a.values.map((v, j) => j === value ? { name, origin: "user" } : v) }) : a) }));
+  }
+  function setDefault(p, key, member) {
+    return withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), { defaultMember: member }));
+  }
+  function setUse(p, key, combo, member) {
+    return withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), { use: __spreadProps(__spreadValues({}, d.use), { [combo]: member }) }));
+  }
+  function takeDraft(p, key) {
+    const version = p.version + 1;
+    return __spreadProps(__spreadValues({}, withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), {
+      state: "yes",
+      taken: { axes: d.axes.map((a) => ({ name: a.name.name.trim(), values: a.values.map((v) => v.name.trim()) })), byMember: d.byMember, defaultMember: d.defaultMember, use: __spreadValues({}, d.use), version }
+    }))), {
+      version
+    });
+  }
+  function rejectDraft(p, key) {
+    const _a3 = p.pickSets, { [key]: _drop } = _a3, rest = __objRest(_a3, [__restKey(key)]);
+    return __spreadProps(__spreadValues({}, withDraft(p, key, (d) => {
+      const _a4 = d, { taken: _t } = _a4, r = __objRest(_a4, ["taken"]);
+      return __spreadProps(__spreadValues({}, r), { state: "no" });
+    })), { pickSets: rest, version: p.version + 1 });
+  }
+  function takenCombos(d) {
+    const tk = d.taken;
+    if (!tk) return { found: [], missing: [], total: 0 };
+    const seen = /* @__PURE__ */ new Map();
+    for (const i of d.order) {
+      const c = comboKey(tk, i);
+      const chosen = tk.use[c];
+      if (chosen !== void 0 ? chosen === i : !seen.has(c)) seen.set(c, i);
+    }
+    const labelOf = (idx) => idx.map((v, k) => tk.axes[k].values[v]).join(" / ");
+    const defCombo = comboKey(tk, tk.defaultMember);
+    const found = [...seen.entries()].map(([combo, member]) => ({ combo, member, label: labelOf(tk.byMember[member]), isDefault: combo === defCombo }));
+    const total = tk.axes.reduce((s, a) => s * a.values.length, 1);
+    const missing = [];
+    const walk = (k, acc) => {
+      if (k === tk.axes.length) {
+        if (!seen.has(acc.join("."))) missing.push(labelOf(acc));
+        return;
+      }
+      for (let v = 0; v < tk.axes[k].values.length; v++) walk(k + 1, [...acc, v]);
+    };
+    if (tk.axes.length) walk(0, []);
+    return { found, missing, total };
+  }
+  function effectiveCombos(p, d) {
+    var _a3;
+    const { found } = takenCombos(d);
+    const picked = new Set((_a3 = p.pickSets[d.key]) != null ? _a3 : []);
+    const sel = found.filter((f) => picked.has(f.combo));
+    if (!sel.length) return [];
+    const def = found.find((f) => f.isDefault);
+    return found.filter((f) => picked.has(f.combo) || f === def).map((f) => f.combo);
+  }
+  function setCheck(p, d) {
+    const n = effectiveCombos(p, d).length;
+    return n === 0 ? "off" : n === takenCombos(d).found.length ? "on" : "mixed";
+  }
+  function toggleSet(p, key) {
+    const d = p.drafts.find((x) => x.key === key);
+    if (!(d == null ? void 0 : d.taken)) return p;
+    const all = takenCombos(d).found.map((f) => f.combo);
+    const next = setCheck(p, d) === "on" ? [] : all;
+    return __spreadProps(__spreadValues({}, p), { pickSets: __spreadProps(__spreadValues({}, p.pickSets), { [key]: next }) });
+  }
+  function comboLocked(p, d, combo) {
+    var _a3;
+    const def = (_a3 = takenCombos(d).found.find((f) => f.isDefault)) == null ? void 0 : _a3.combo;
+    return combo === def && effectiveCombos(p, d).some((c) => c !== def);
+  }
+  function toggleCombo(p, key, combo) {
+    const d = p.drafts.find((x) => x.key === key);
+    if (!(d == null ? void 0 : d.taken) || comboLocked(p, d, combo)) return p;
+    const cur = new Set(effectiveCombos(p, d));
+    if (cur.has(combo)) cur.delete(combo);
+    else cur.add(combo);
+    return __spreadProps(__spreadValues({}, p), { pickSets: __spreadProps(__spreadValues({}, p.pickSets), { [key]: [...cur] }) });
+  }
+  function singleList(a, p) {
+    const taken = /* @__PURE__ */ new Set();
+    const why = /* @__PURE__ */ new Map();
+    a.groups.forEach((g, i) => {
+      const d = p.drafts[i];
+      if (d && d.kind === "noAxis" && d.state === "yes") for (const m of g.members) taken.add(pathKey(m));
+      if (g.heldWhy === "conflict" || g.heldWhy === "changed") for (const m of g.members) why.set(pathKey(m), g.heldWhy);
+    });
+    const byKey = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
+    const out = [];
+    for (const path of a.singles) {
+      const key = pathKey(path);
+      const c = byKey.get(key);
+      if (!c || taken.has(key)) continue;
+      const tags = [];
+      if (c.icon) tags.push({ k: "icon" });
+      if (c.hidden) tags.push({ k: "hidden" });
+      if (c.locked) tags.push({ k: "locked" });
+      if (c.parent) tags.push({ k: "parent", path: c.parent });
+      if (c.booleanLink) tags.push({ k: "bool" });
+      const w = why.get(key);
+      if (w) tags.push({ k: w });
+      out.push({ path, key, tags });
+    }
+    return out;
+  }
+  function toggleSingle(p, key) {
+    const has = p.pickSingles.includes(key);
+    return __spreadProps(__spreadValues({}, p), { pickSingles: has ? p.pickSingles.filter((k) => k !== key) : [...p.pickSingles, key] });
+  }
+  function scopeSummary(a, p) {
+    const sets = p.drafts.filter((d) => d.state === "yes" && effectiveCombos(p, d).length > 0).length;
+    const list = new Set(singleList(a, p).map((s) => s.key));
+    const singles = p.pickSingles.filter((k) => list.has(k)).length;
+    return { n: sets + singles, a: sets, b: singles };
+  }
+
+  // src/component/validate.ts
+  var BAD = /[=,]/;
+  function validateDraft(d) {
+    if (d.kind === "blocked") return "blocked";
+    const dupes = dupeCombos(d);
+    if (Object.entries(dupes).some(([c, ms]) => {
+      var _a3;
+      return !ms.includes((_a3 = d.use[c]) != null ? _a3 : -1);
+    })) return "dupPick";
+    const names = d.axes.map((a) => a.name.name.trim());
+    if (!d.axes.length || names.some((n) => !n)) return "axisEmpty";
+    if (d.axes.some((a) => BAD.test(a.name.name) || a.values.some((v) => BAD.test(v.name)))) return "badChar";
+    if (new Set(names).size !== names.length) return "axisDup";
+    for (const a of d.axes) {
+      const vs = a.values.map((v) => v.name.trim());
+      if (!vs.length || vs.some((v) => !v) || new Set(vs).size !== vs.length) return "values";
+    }
+    if (!(d.defaultMember >= 0 && d.defaultMember < d.byMember.length)) return "noDefault";
+    return null;
+  }
+
   // src/ui/generator/screen.ts
   var $ = (id) => document.getElementById(id);
   var MARK = { frame: "\u25A2", text: "T", instance: "\u25C7", image: "\u25A3", other: "\xB7" };
   function createGenerator(ctx) {
     const { t: t2 } = ctx;
     let step = 1;
+    let sub = null;
+    let plan = null;
     let peekReq = 0;
     let peek = null;
     let peekDeferred = false;
@@ -5403,6 +5814,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         ctx.dropError("cgStatus");
         ctx.dropError("cgStatus2");
         result = { snapshot: msg.snapshot, analysis: msg.analysis };
+        plan = initPlan(msg.snapshot, msg.analysis);
+        sub = null;
         inner.tree = 0;
         inner.cands = 0;
         const shown = ctx.visible();
@@ -5466,27 +5879,40 @@ button.ds-tag { border: 0; cursor: pointer; }
     function renderSteps() {
       const box = $("cgSteps");
       box.replaceChildren();
-      const item = (n, key) => {
+      const sep = () => {
+        const el3 = document.createElement("span");
+        el3.className = "cg-step-sep";
+        el3.setAttribute("aria-hidden", "true");
+        el3.textContent = "\u203A";
+        return el3;
+      };
+      const item = (n, key, current2, onClick = () => goStep(n)) => {
         const label = `${n} ${t2(key)}`;
-        const can = n !== step && (n === 1 || !!result);
-        const el2 = document.createElement(can ? "button" : "span");
-        el2.className = can ? "cg-step link ds-btn--link" : "cg-step";
-        el2.textContent = label;
-        if (n === step) {
-          el2.classList.add("is-current");
-          el2.setAttribute("aria-current", "step");
+        const can = !current2 && (n === 1 || !!result && !(analyzeReq && n > 2));
+        const el3 = document.createElement(can ? "button" : "span");
+        el3.className = can ? "cg-step link ds-btn--link" : "cg-step";
+        el3.textContent = label;
+        if (current2) {
+          el3.classList.add("is-current");
+          el3.setAttribute("aria-current", "step");
         }
         if (can) {
-          el2.type = "button";
-          el2.addEventListener("click", () => goStep(n));
+          el3.type = "button";
+          el3.addEventListener("click", onClick);
         }
-        return el2;
+        return el3;
       };
-      const sep = document.createElement("span");
-      sep.className = "cg-step-sep";
-      sep.setAttribute("aria-hidden", "true");
-      sep.textContent = "\u203A";
-      box.append(item(1, "cg.stepAnalyze"), sep, item(2, "cg.stepResult"));
+      const d = sub && plan ? draftOf(sub) : null;
+      if (d && (step === 3 || step === 4)) {
+        const back = item(step, step === 3 ? "cg.stepReview" : "cg.stepScope", false, () => closeSub());
+        const nm = document.createElement("span");
+        nm.className = "cg-step is-current";
+        nm.setAttribute("aria-current", "page");
+        nm.textContent = groupName(d.g);
+        box.append(back, sep(), nm);
+        return;
+      }
+      box.append(item(1, "cg.stepAnalyze", step === 1), sep(), item(2, "cg.stepResult", step === 2), sep(), item(3, "cg.stepReview", step === 3), sep(), item(4, "cg.stepScope", step === 4));
     }
     function renderStep1() {
       var _a3, _b;
@@ -5615,6 +6041,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const l = document.createElement("span");
       l.className = "cg-name";
       l.textContent = label;
+      l.title = label;
       d.appendChild(l);
       if (tail) {
         const tl = document.createElement("span");
@@ -5663,8 +6090,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         hb.className = "link ds-btn--link";
         hb.textContent = t2("cg.summaryHeld", { h: sc.h });
         hb.addEventListener("click", () => {
-          const el2 = document.getElementById("cgHeldSec");
-          if (el2) box.scrollTop = el2.offsetTop - box.offsetTop;
+          const el3 = document.getElementById("cgHeldSec");
+          if (el3) box.scrollTop = el3.offsetTop - box.offsetTop;
         });
         sum.append(hb);
       } else sum.append(document.createTextNode(` \xB7 ${t2("cg.summaryHeld", { h: 0 })}`));
@@ -5738,11 +6165,406 @@ button.ds-tag { border: 0; cursor: pointer; }
       const heldG = a.groups.filter((g) => g.status === "held");
       if (!heldC.length && !heldG.length) box.appendChild(none());
       for (const g of heldG) {
-        box.appendChild(grp(g.label, t2(`cg.held.${g.heldWhy}`)));
+        const mn = g.members.map(nameOf);
+        const head = mn.every((x) => x === mn[0]) ? t2("cg.setHead", { label: mn[0], k: mn.length }) : g.label;
+        box.appendChild(grp(head, t2(`cg.held.${g.heldWhy}`)));
         evLines(g, true);
         box.appendChild(ind("", t2(g.heldWhy === "noAxis" ? "cg.noAxisNote" : "cg.heldMembersNote"), true));
       }
       for (const c of heldC) box.appendChild(row2(MARK.frame, c.name || "\u2014", t2(`cg.held.${c.reasons[0]}`)));
+    }
+    const el2 = (tag, cls = "", text = "") => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text) e.textContent = text;
+      return e;
+    };
+    function draftOf(key) {
+      if (!plan || !result) return null;
+      const i = plan.drafts.findIndex((x) => x.key === key);
+      return i < 0 ? null : { d: plan.drafts[i], g: result.analysis.groups[i] };
+    }
+    const nodeName = (p) => {
+      var _a3, _b;
+      return (_b = (_a3 = result == null ? void 0 : result.snapshot.nodes.find((n) => pathKey(n.path) === pathKey(p))) == null ? void 0 : _a3.name) != null ? _b : "";
+    };
+    function groupName(g) {
+      const mn = g.members.map(nodeName);
+      if (mn.every((x) => x === mn[0])) return t2("cg.setHead", { label: mn[0], k: mn.length });
+      return g.status === "set" ? t2("cg.setHead", { label: g.label, k: g.members.length }) : g.label;
+    }
+    const comboCount = (d) => ({
+      m: new Set(d.byMember.map((_, i) => comboKey(d, i))).size,
+      p: d.axes.reduce((s2, a) => s2 * a.values.length, 1)
+    });
+    function draftTail(d, g) {
+      if (d.kind === "blocked") return t2(`cg.blocked.${g.heldWhy === "changed" ? "changed" : "conflict"}`);
+      const state2 = t2(`cg.state.${d.state}`);
+      if (d.state === "yes" && d.taken) {
+        const tk = d.taken;
+        return [t2("cg.tailAxes", { axes: tk.axes.map((a) => a.name).join(" \xB7 ") }), t2("cg.combos", comboCount(d)), state2].join(" \xB7 ");
+      }
+      if (d.kind === "noAxis") {
+        const diffs = g.diffs.length ? [t2("cg.tailDiffs", { list: g.diffs.map((x) => t2(`cg.diff.${x.kind}`, { k: x.kinds })).join(" \xB7 ") })] : [];
+        return [t2("cg.tailNoAxis"), ...diffs, state2].join(" \xB7 ");
+      }
+      return [t2("cg.tailAxes", { axes: d.axes.map((a) => a.name.name).join(" \xB7 ") }), t2("cg.combos", comboCount(d)), state2].join(" \xB7 ");
+    }
+    function itemBtn(name, tail, key, dim) {
+      const b = el2("button", dim ? "cg-item cg-item--dim" : "cg-item");
+      b.type = "button";
+      b.dataset.key = key;
+      const main = el2("span", "cg-item-main");
+      const l1 = el2("span", "cg-item-l1", name);
+      l1.style.display = "block";
+      const l2 = el2("span", "cg-item-l2", tail);
+      l2.style.display = "block";
+      main.append(l1, l2);
+      const chev = el2("span", "cg-chev", "\u203A");
+      chev.setAttribute("aria-hidden", "true");
+      b.append(main, chev);
+      b.addEventListener("click", () => openSub(key));
+      return b;
+    }
+    function setItemRow(d, g) {
+      var _a3;
+      const row = el2("div", "cg-itemrow");
+      const open = itemBtn(groupName(g), draftTail(d, g), d.key, false);
+      (_a3 = open.querySelector(".cg-chev")) == null ? void 0 : _a3.remove();
+      const quick = (label, which, pressed, lock) => {
+        const b2 = el2("button", "cg-quick ds-btn--secondary", label);
+        b2.type = "button";
+        b2.dataset.quick = `${which}:${d.key}`;
+        b2.setAttribute("aria-pressed", String(pressed));
+        b2.setAttribute("aria-label", `${groupName(g)} \u2014 ${label}`);
+        lockBtn(b2, lock);
+        b2.addEventListener("click", () => {
+          var _a4, _b;
+          if (b2.getAttribute("aria-disabled") === "true" || !plan) return;
+          const cur = (_a4 = draftOf(d.key)) == null ? void 0 : _a4.d;
+          if (!cur) return;
+          if (which === "take") {
+            if (validateDraft(cur)) return;
+            plan = takeDraft(plan, d.key);
+          } else plan = rejectDraft(plan, d.key);
+          render();
+          (_b = $("cgBody3").querySelector(`button[data-quick="${CSS.escape(`${which}:${d.key}`)}"]`)) == null ? void 0 : _b.focus();
+        });
+        return b2;
+      };
+      const issue = validateDraft(d);
+      const go = el2("button", "cg-chev", "\u203A");
+      go.type = "button";
+      go.setAttribute("aria-label", groupName(g));
+      go.tabIndex = -1;
+      go.addEventListener("click", () => openSub(d.key));
+      row.append(open, quick(t2("cg.takeShort"), "take", d.state === "yes", issue ? t2(`cg.issue.${issue}`) : null), quick(t2("cg.reject"), "reject", d.state === "no", null), go);
+      return row;
+    }
+    function footButtons(back, backText, next, nextText, lock) {
+      back.textContent = backText;
+      if (next) {
+        next.hidden = !nextText;
+        next.textContent = nextText;
+        lockBtn(next, lock);
+      }
+    }
+    function renderStep3List(box) {
+      if (!plan || !result) return;
+      const a = result.analysis;
+      const any = plan.drafts.some((d) => d.state === "yes");
+      box.appendChild(el2("div", "cg-hint", t2("cg.reviewHint") + (any ? "" : t2("cg.reviewHintNone"))));
+      const part = (titleKey, kinds) => {
+        box.appendChild(el2("div", "cg-sec2", t2(titleKey)));
+        const rows = plan.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => kinds.includes(x.d.kind));
+        if (!rows.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
+        for (const { d, g } of rows) box.appendChild(d.kind === "set" ? setItemRow(d, g) : itemBtn(groupName(g), draftTail(d, g), d.key, d.kind === "blocked"));
+      };
+      part("cg.secSetCands", ["set"]);
+      part("cg.secNoAxis", ["noAxis"]);
+      part("cg.secBlocked", ["blocked"]);
+      box.appendChild(el2("div", "cg-sec2", t2("cg.secSingleComp")));
+      box.appendChild(el2("div", "cg-line", t2("cg.singleCount", { n: singleList(a, plan).length })));
+      footButtons($("btnCgBack3"), t2("cg.backResult"), $("btnCgNext3"), t2("cg.nextScope"), null);
+    }
+    let subRefresh = null;
+    let drawn34 = null;
+    function editSub(next) {
+      plan = next;
+      if (drawn34) drawn34.plan = next;
+      subRefresh == null ? void 0 : subRefresh();
+    }
+    function renderStep3Sub(box, key) {
+      const x = draftOf(key);
+      if (!x || !result) return;
+      const { g } = x;
+      const back = $("btnCgBack3");
+      const next = $("btnCgNext3");
+      if (x.d.kind === "blocked") {
+        box.appendChild(el2("div", "cg-hint", t2(`cg.blockedHint.${g.heldWhy === "changed" ? "changed" : "conflict"}`)));
+        for (const e of g.evidence) box.appendChild(ind(t2(`cg.ev.${e.kind}`), evidenceText(e, true)));
+        box.appendChild(ind(t2("cg.membersLabel"), g.members.map(nodeName).join(" \xB7 "), true));
+        footButtons(back, t2("cg.backReview"), next, "", null);
+        subRefresh = null;
+        return;
+      }
+      const d0 = x.d;
+      const noAxis = d0.kind === "noAxis";
+      const hint = el2("div", "cg-hint");
+      const anyAuto = d0.axes.some((a) => a.name.origin === "suggested" || a.values.some((v) => v.origin === "suggested"));
+      hint.textContent = noAxis ? d0.prefill ? t2("cg.subHintNoAxis", { from: t2(`cg.prefill.${d0.prefill}`) }) : t2("cg.subHintNoAxisPlain") : t2("cg.subHintSet");
+      if (anyAuto) hint.appendChild(el2("span", "cg-auto", t2("cg.auto")));
+      box.appendChild(hint);
+      const input = (val, label, onInput, wide = false, ph = "") => {
+        const i = el2("input", `cg-in${wide ? " cg-in--wide" : ""}${val.origin === "suggested" ? " is-auto" : ""}`);
+        i.type = "text";
+        i.value = val.name;
+        i.setAttribute("aria-label", label);
+        if (ph) i.placeholder = ph;
+        i.addEventListener("input", () => {
+          i.classList.remove("is-auto");
+          onInput(i.value);
+        });
+        return i;
+      };
+      d0.axes.forEach((ax, k) => {
+        const row = el2("div", "cg-ax");
+        row.appendChild(el2("span", "cg-ax-k", t2("cg.axisName")));
+        row.appendChild(input(ax.name, t2("cg.axisAria", { n: k + 1 }), (v) => editSub(setAxisName(plan, key, k, v)), noAxis, noAxis ? t2("cg.axisPlaceholder") : ""));
+        if (!noAxis) {
+          row.appendChild(el2("span", "cg-ax-k", t2("cg.axisValues")));
+          ax.values.forEach((v, j) => row.appendChild(input(v, t2("cg.valueOfAria", { n: k + 1, v: j + 1 }), (nv) => editSub(setValueName(plan, key, k, j, nv)))));
+        }
+        box.appendChild(row);
+      });
+      const dupes = dupeCombos(d0);
+      const hasDupes = Object.keys(dupes).length > 0;
+      const tbl = el2("table", "cg-tbl");
+      const head = el2("tr");
+      const th = (text, cls = "") => {
+        const c = el2("th", cls, text);
+        c.scope = "col";
+        head.appendChild(c);
+      };
+      th(t2("cg.colDefault"), "cg-col-r");
+      th(t2("cg.colMember"));
+      th(noAxis ? t2("cg.colValue") : t2("cg.colCombo"));
+      if (hasDupes) th(t2("cg.colUse"));
+      const thead = el2("thead");
+      thead.appendChild(head);
+      const tbody = el2("tbody");
+      const comboCells = [];
+      for (const m of d0.order) {
+        const tr = el2("tr");
+        const nm = nodeName(g.members[m]);
+        const r = el2("input");
+        r.type = "radio";
+        r.name = "cgDefault";
+        r.checked = d0.defaultMember === m;
+        r.setAttribute("aria-label", t2("cg.defaultAria", { name: nm }));
+        r.addEventListener("change", () => editSub(setDefault(plan, key, m)));
+        const c0 = el2("td", "cg-col-r");
+        c0.appendChild(r);
+        const c1 = el2("td", "", nm);
+        if (noAxis && d0.hints[m]) c1.appendChild(el2("span", "cg-sub", d0.hints[m]));
+        const c2 = el2("td", noAxis ? "" : "cg-g");
+        if (noAxis) c2.appendChild(input(d0.axes[0].values[m], t2("cg.valueAria", { name: nm }), (v) => editSub(setValueName(plan, key, 0, m, v))));
+        else comboCells.push({ member: m, cell: c2 });
+        tr.append(c0, c1, c2);
+        if (hasDupes) {
+          const c3 = el2("td", "cg-g");
+          const ck = comboKey(d0, m);
+          if (dupes[ck]) {
+            const u = el2("input");
+            u.type = "radio";
+            u.name = `cgUse-${ck}`;
+            u.checked = d0.use[ck] === m;
+            u.setAttribute("aria-label", t2("cg.useAria", { name: nm }));
+            u.addEventListener("change", () => editSub(setUse(plan, key, ck, m)));
+            c3.appendChild(u);
+          } else c3.textContent = "\u2014";
+          tr.appendChild(c3);
+        }
+        tbody.appendChild(tr);
+      }
+      tbl.append(thead, tbody);
+      box.appendChild(tbl);
+      const cmb = el2("div", "cg-cmb");
+      const miss = el2("div", "cg-cmb cg-cmb--g");
+      box.append(cmb, miss);
+      for (const ms of Object.values(dupes)) box.appendChild(el2("div", "cg-cmb cg-cmb--g", t2("cg.dupes", { k: ms.length })));
+      const msg = el2("div", "cg-msg");
+      msg.id = "cgSubMsg";
+      box.appendChild(msg);
+      footButtons(back, t2("cg.reject"), next, t2("cg.take"), null);
+      subRefresh = () => {
+        var _a3;
+        const d = (_a3 = draftOf(key)) == null ? void 0 : _a3.d;
+        if (!d) return;
+        const label = (m) => d.byMember[m].map((v, k) => d.axes[k].values[v].name).join(" / ");
+        for (const c of comboCells) c.cell.textContent = label(c.member);
+        cmb.textContent = t2("cg.combos", comboCount(d));
+        const seen = new Set(d.byMember.map((_, i) => comboKey(d, i)));
+        const missing = [];
+        const walk = (k, acc) => {
+          if (k === d.axes.length) {
+            if (!seen.has(acc.join("."))) missing.push(acc.map((v, kk) => d.axes[kk].values[v].name).join(" / "));
+            return;
+          }
+          for (let v = 0; v < d.axes[k].values.length; v++) walk(k + 1, [...acc, v]);
+        };
+        if (!noAxis) walk(0, []);
+        miss.hidden = !missing.length;
+        miss.textContent = missing.length ? t2("cg.missingLine", { list: missing.join(" \xB7 ") }) : "";
+        const issue = validateDraft(d);
+        const why = issue ? t2(`cg.issue.${issue}`) : null;
+        msg.hidden = !why;
+        msg.textContent = why != null ? why : "";
+        lockBtn(next, why);
+      };
+      subRefresh();
+    }
+    function singleTail(tags) {
+      return tags.map((x) => {
+        if (x.k === "icon") return t2("cg.tailIcon");
+        if (x.k === "hidden") return t2("cg.tailHidden");
+        if (x.k === "locked") return t2("cg.tailLocked");
+        if (x.k === "parent") return t2("cg.tailParent", { name: nodeName(x.path) });
+        if (x.k === "bool") return t2("cg.tailBoolLink");
+        if (x.k === "conflict") return t2("cg.tailConflictMember");
+        return t2("cg.tailChangedMember");
+      }).join(" \xB7 ");
+    }
+    function checkRow(name, tail, state2, onToggle, opts = {}) {
+      const row = el2("div", "cg-row4");
+      const lab = el2("label", "cg-check");
+      const cb = el2("input");
+      cb.type = "checkbox";
+      cb.checked = state2 === "on";
+      cb.indeterminate = state2 === "mixed";
+      if (state2 === "mixed") cb.setAttribute("aria-checked", "mixed");
+      if (opts.key) cb.dataset.key = opts.key;
+      if (opts.disabled) {
+        cb.disabled = true;
+        cb.checked = true;
+        lab.title = opts.disabled;
+      }
+      cb.addEventListener("change", onToggle);
+      const main = el2("span", "cg-item-main");
+      const l1 = el2("span", "cg-item-l1", name);
+      l1.style.display = "block";
+      main.appendChild(l1);
+      if (tail) {
+        const l2 = el2("span", "cg-item-l2", tail);
+        l2.style.display = "block";
+        main.appendChild(l2);
+      }
+      lab.append(cb, main);
+      row.appendChild(lab);
+      return { row, box: cb };
+    }
+    function redraw4(focusKey2) {
+      render();
+      const target = $("cgBody4").querySelector(`input[data-key="${CSS.escape(focusKey2)}"]`);
+      target == null ? void 0 : target.focus({ preventScroll: true });
+    }
+    function renderStep4List(box) {
+      if (!plan || !result) return;
+      const a = result.analysis;
+      box.appendChild(el2("div", "cg-hint", t2("cg.scopeHint")));
+      box.appendChild(el2("div", "cg-sec2", t2("cg.secTakenSets")));
+      const taken = plan.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => x.d.state === "yes" && x.d.taken);
+      if (!taken.length) box.appendChild(el2("div", "cg-line", t2("cg.noTakenSets")));
+      for (const { d, g } of taken) {
+        const { found, missing } = takenCombos(d);
+        const s = effectiveCombos(plan, d).length;
+        const tail = t2("cg.setScopeTail", { m: found.length, s }) + (missing.length ? t2("cg.setScopeMissing", { x: missing.length }) : "");
+        const { row } = checkRow(groupName(g), tail, setCheck(plan, d), () => {
+          plan = toggleSet(plan, d.key);
+          redraw4(`set:${d.key}`);
+        }, { key: `set:${d.key}` });
+        const go = el2("button", "cg-chev", "\u203A");
+        go.type = "button";
+        go.setAttribute("aria-label", t2("cg.openCombos", { name: groupName(g) }));
+        go.addEventListener("click", () => openSub(d.key));
+        row.appendChild(go);
+        box.appendChild(row);
+      }
+      box.appendChild(el2("div", "cg-sec2", t2("cg.secSingleComp")));
+      const list = singleList(a, plan);
+      if (!list.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
+      for (const sgl of list) {
+        const on = plan.pickSingles.includes(sgl.key);
+        box.appendChild(checkRow(nodeName(sgl.path), singleTail(sgl.tags), on ? "on" : "off", () => {
+          plan = toggleSingle(plan, sgl.key);
+          redraw4(`single:${sgl.key}`);
+        }, { key: `single:${sgl.key}` }).row);
+      }
+      const sum = el2("div", "cg-cmb", t2("cg.scopeSummary", scopeSummary(a, plan)));
+      box.appendChild(sum);
+      $("cgLater").hidden = false;
+      footButtons($("btnCgBack4"), t2("cg.backReview"), $("btnCgNext4"), t2("cg.next"), t2("cg.laterSteps"));
+    }
+    function renderStep4Sub(box, key) {
+      const x = draftOf(key);
+      if (!x || !plan || !x.d.taken) return;
+      const { d, g } = x;
+      const { found, missing } = takenCombos(d);
+      const sel = new Set(effectiveCombos(plan, d));
+      for (const f of found) {
+        const member = nodeName(g.members[f.member]);
+        const locked2 = comboLocked(plan, d, f.combo);
+        box.appendChild(checkRow(f.label, f.isDefault ? t2("cg.defaultTail", { name: member }) : member, sel.has(f.combo) ? "on" : "off", () => {
+          plan = toggleCombo(plan, key, f.combo);
+          redraw4(`combo:${f.combo}`);
+        }, __spreadValues({ key: `combo:${f.combo}` }, locked2 ? { disabled: t2("cg.defaultLocked") } : {})).row);
+      }
+      for (const m of missing) box.appendChild(el2("div", "cg-line cg-line--row", t2("cg.notMade", { combo: m })));
+      $("cgLater").hidden = true;
+      footButtons($("btnCgBack4"), t2("cg.backScope"), $("btnCgNext4"), "", null);
+    }
+    function renderStep34() {
+      if (drawn34 && drawn34.step === step && drawn34.sub === sub && drawn34.plan === plan) return;
+      drawn34 = { step, sub, plan };
+      const n = step === 3 ? 3 : 4;
+      const box = $(`cgBody${n}`);
+      box.replaceChildren();
+      subRefresh = null;
+      if (n === 3) {
+        if (sub) renderStep3Sub(box, sub);
+        else renderStep3List(box);
+      } else if (sub) renderStep4Sub(box, sub);
+      else renderStep4List(box);
+    }
+    function openSub(key) {
+      var _a3;
+      ctx.switchStep(() => {
+        sub = key;
+      });
+      render();
+      window.scrollTo(0, 0);
+      if (step === 3) {
+        const first = $("cgBody3").querySelector("input");
+        (first != null ? first : $("btnCgBack3")).focus();
+      } else (_a3 = $("cgBody4").querySelector("input:not(:disabled)")) == null ? void 0 : _a3.focus();
+    }
+    function closeSub() {
+      const key = sub;
+      ctx.switchStep(() => {
+        sub = null;
+      });
+      render();
+      focusRow2(key);
+    }
+    function focusRow2(key) {
+      var _a3, _b;
+      if (step === 3) {
+        const row = key ? $("cgBody3").querySelector(`button[data-key="${CSS.escape(key)}"]`) : null;
+        ((_a3 = row != null ? row : $("cgBody3").querySelector("button.cg-item")) != null ? _a3 : $("cgBody3")).focus();
+      } else {
+        const cb = key ? $("cgBody4").querySelector(`input[data-key="${CSS.escape(`set:${key}`)}"]`) : null;
+        ((_b = cb != null ? cb : $("cgBody4").querySelector("input:not(:disabled)")) != null ? _b : $("cgBody4")).focus();
+      }
     }
     function fit() {
       if ($("cgStep2").hidden) return;
@@ -5768,12 +6590,16 @@ button.ds-tag { border: 0; cursor: pointer; }
         btn.textContent = t2("cg.reanalyze");
         lockBtn(btn, ctx.writeLockReason());
       }
+      lockBtn($("btnCgNext2"), analyzeReq ? t2("cg.analyzing") : null);
     }
     function render() {
       renderSteps();
       $("cgStep1").hidden = step !== 1;
       $("cgStep2").hidden = step !== 2;
+      $("cgStep3").hidden = step !== 3;
+      $("cgStep4").hidden = step !== 4;
       if (step === 1) renderStep1();
+      else if (step >= 3) renderStep34();
       else {
         renderStep2();
         fit();
@@ -5782,24 +6608,67 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
     }
     function goStep(n) {
-      if (n === 2 && !result) return;
+      if (n >= 2 && !result) return;
       ctx.switchStep(() => {
         step = n;
+        sub = null;
       });
       render();
       if (n === 1) {
         peekNow();
         $("btnCgAnalyze").focus();
-      } else $("cgTree").focus();
+      } else if (n === 2) $("cgTree").focus();
+      else focusRow2(null);
+    }
+    function guardAnalyze(run) {
+      if (!plan || !result || !planTouched(plan)) {
+        run();
+        return;
+      }
+      ctx.confirm(t2("cg.reanalyzeConfirm"), t2("cg.reanalyze"), () => {
+        if (result) plan = initPlan(result.snapshot, result.analysis);
+        run();
+      });
     }
     $("btnCgAnalyze").addEventListener("click", (e) => {
       if (e.currentTarget.getAttribute("aria-disabled") === "true") return;
       const f = peek == null ? void 0 : peek.frame;
-      if (f) analyze(f.id, "cgStatus", f);
+      if (f) guardAnalyze(() => analyze(f.id, "cgStatus", f));
     });
     $("btnCgReanalyze").addEventListener("click", (e) => {
       if (e.currentTarget.getAttribute("aria-disabled") === "true" || !result) return;
-      analyze(result.snapshot.rootId, "cgStatus2", null);
+      const id = result.snapshot.rootId;
+      guardAnalyze(() => analyze(id, "cgStatus2", null));
+    });
+    const locked = (e) => e.currentTarget.getAttribute("aria-disabled") === "true";
+    $("btnCgNext2").addEventListener("click", (e) => {
+      if (!locked(e)) goStep(3);
+    });
+    $("btnCgBack3").addEventListener("click", () => {
+      if (!sub) {
+        goStep(2);
+        return;
+      }
+      const x = draftOf(sub);
+      if (x && x.d.kind !== "blocked") plan = rejectDraft(plan, sub);
+      closeSub();
+    });
+    $("btnCgNext3").addEventListener("click", (e) => {
+      if (locked(e)) return;
+      if (!sub) {
+        goStep(4);
+        return;
+      }
+      const x = draftOf(sub);
+      if (!x || validateDraft(x.d)) return;
+      plan = takeDraft(plan, sub);
+      closeSub();
+    });
+    $("btnCgBack4").addEventListener("click", () => {
+      if (sub) closeSub();
+      else goStep(3);
+    });
+    $("btnCgNext4").addEventListener("click", () => {
     });
     for (const [id, key] of [["cgTree", "tree"], ["cgCands", "cands"]]) {
       const box = $(id);
@@ -5826,7 +6695,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       },
       /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
       enterFocus() {
-        (step === 1 ? $("btnCgAnalyze") : $("cgTree")).focus();
+        if (step === 1) $("btnCgAnalyze").focus();
+        else if (step === 2) $("cgTree").focus();
+        else if (sub) {
+          const b = $(`cgBody${step}`).querySelector("input:not(:disabled)");
+          (b != null ? b : $(step === 3 ? "btnCgBack3" : "btnCgBack4")).focus();
+        } else focusRow2(null);
       },
       /** SELECTION_STATE · 탭 · 최소화에서 돌아옴 · 작업 뒤 다시 읽기. */
       reread() {
@@ -6238,6 +7112,14 @@ button.ds-tag { border: 0; cursor: pointer; }
         const y = (_a3 = screenScroll.get(screenKey())) != null ? _a3 : 0;
         requestAnimationFrame(() => window.scrollTo(0, y));
       }
+    },
+    confirm: (text, ok, onOk) => {
+      const cancel = modalButton(t("common.cancel"), () => closeModal());
+      const go = modalButton(ok, () => {
+        closeModal();
+        onOk();
+      }, true);
+      openModal(text, document.createElement("div"), [cancel, go], void 0, void 0, { focus: cancel });
     }
   });
   var palP = null;
@@ -14343,7 +15225,7 @@ ${miss}` : head || miss;
     });
     return { pick: normScopes(v.scopes, v.type), err: null, open: false, dd, box, label, warn, layer: null, offScroll: null };
   }
-  function scopeSummary(pick) {
+  function scopeSummary2(pick) {
     if (pick.includes("ALL_SCOPES")) return t("scope.ALL_SCOPES");
     return pick.map((k) => FILL_PARTS.includes(k) ? t(`scope.sum.${k}`) : t(`scope.${k}`)).join(" \xB7 ");
   }
@@ -14359,7 +15241,7 @@ ${miss}` : head || miss;
     const sc = e.scope;
     if (!sc) return;
     const empty = !sc.pick.length;
-    sc.label.textContent = empty ? t("scope.none") : scopeSummary(sc.pick);
+    sc.label.textContent = empty ? t("scope.none") : scopeSummary2(sc.pick);
     sc.box.title = sc.label.textContent;
     sc.warn.style.display = empty ? "" : "none";
     sc.box.classList.toggle("changed", edScopeChanged(e));

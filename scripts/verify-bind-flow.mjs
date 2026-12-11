@@ -7723,7 +7723,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   const pk0 = await lastOf('CG_PEEK');
   check('B.106 줄 → 1단계 · 머리 "컴포넌트 만들기" · CG_PEEK 보냄 · 읽는 중 · [분석] 잠금 · 포커스 [분석]',
     !!pk0 && (await p.textContent('#toolTitle')) === '컴포넌트 만들기' && (await p.textContent('#cgFrameRow')) === '선택을 읽는 중…' && (await p.getAttribute('#btnCgAnalyze', 'aria-disabled')) === 'true' && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgAnalyze');
-  check('B.106 단계 줄 "1 분석 › 2 결과"(결과 전 2는 버튼 아님)', (await p.textContent('#cgSteps')) === '1 분석›2 결과' && (await p.$$('#cgSteps button')).length === 0);
+  check('B.106 단계 줄 "1 분석 › 2 결과 › 3 검토 › 4 범위"(결과 전 2 · 3 · 4는 버튼 아님 — B.107a)', (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위' && (await p.$$('#cgSteps button')).length === 0);
   await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk0.reqId, reason: 'none' });
   await p.waitForTimeout(30);
   check('B.106 막힘 none → "캔버스에서 Frame 하나를 선택하세요" · [분석] 잠금(툴팁 같은 글)', (await p.textContent('#cgFrameRow')) === '캔버스에서 Frame 하나를 선택하세요' && (await p.getAttribute('#btnCgAnalyze', 'title')) === '캔버스에서 Frame 하나를 선택하세요');
@@ -7812,7 +7812,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
       && cands.at(-2) === '보류 · 제외' && cands.at(-1) === '없음', JSON.stringify(cands));
   const tree = await p.$$eval('#cgTree .cg-row', (e) => e.length);
   check('B.106 왼쪽 트리 12줄(후보 · 아이콘 · 숨김 꼬리) · 변수 요약 · 사진 채움 안내', tree === 12 && (await p.textContent('#cgTree')).includes('Icon / Close후보 · 아이콘 · 숨김') && (await p.textContent('#cgTree')).includes('변수가 붙은 자리 2곳 — 칠 1 · 여백 · 간격 1') && (await p.textContent('#cgTree')).includes('사진 채움은 속성으로 만들 수 없어요'));
-  check('B.106 단계 줄 — 2단계에서 "1 분석"은 버튼', (await p.$$eval('#cgSteps button', (e) => e.map((x) => x.textContent))).join() === '1 분석');
+  check('B.106 단계 줄 — 2단계에서 "1 분석" · "3 검토" · "4 범위"는 버튼(B.107a)', (await p.$$eval('#cgSteps button', (e) => e.map((x) => x.textContent))).join() === '1 분석,3 검토,4 범위');
   // [다시 분석] · 2단계 실패 · [다시 시도] 대상 rootId
   await p.click('#btnCgReanalyze');
   const an3 = await lastOf('CG_ANALYZE');
@@ -7829,6 +7829,181 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.106 더 새 분석을 보냈으면 옛 답은 버림', (await p.$$eval('#cgCands > *', (e) => e.length)) === lateBefore);
   const bad = await nestedCards(p);
   check('B.106 카드 안 카드 없음', bad.length === 0, JSON.stringify(bad));
+  // ---------- B.107a 3단계 검토 · 4단계 범위(generator.md §3.2 — CG7-D1–CG7-D9) ----------
+  {
+    const n2 = [];
+    const a2 = (path, name, type, o = {}) => n2.push({ path, id: 'm' + n2.length, name, type, visible: !o.hidden, size: { w: o.w ?? 100, h: o.h ?? 40 }, ...(type === 'TEXT' ? { text: { characters: name, mixed: false } } : {}), ...(type === 'INSTANCE' ? { instance: { mainKey: o.main, mainName: o.main, remote: false, inSet: false } } : {}), bound: {}, insideInstance: false });
+    a2([], 'Components', 'FRAME');
+    a2([0], 'Buttons', 'FRAME');
+    [['Button / Small / Primary', 80], ['Button / Small / Secondary', 81], ['Button / Large / Primary', 120]].forEach(([nm, w], i) => { a2([0, i], nm, 'FRAME', { w }); a2([0, i, 0], 'Label', 'TEXT'); });
+    a2([1], 'Badges', 'FRAME');
+    [['Badge / Small', 20], ['Badge / Small', 21], ['Badge / Large', 30]].forEach(([nm, w], i) => { a2([1, i], nm, 'FRAME', { w }); a2([1, i, 0], 'Dot', 'RECTANGLE'); a2([1, i, 1], 'Count', 'TEXT'); });
+    a2([2], 'List', 'FRAME');
+    ['Row/accent', 'Row/legacy-link', 'Row/family'].forEach((mn, i) => { a2([2, i], 'PillGroup', 'FRAME'); a2([2, i, 0], 'Row', 'INSTANCE', { main: mn }); });
+    a2([3], 'Row', 'FRAME');
+    a2([3, 0], 'Tag / Small', 'FRAME', { w: 7 }); a2([3, 0, 0], 'Shape', 'ELLIPSE');
+    a2([3, 1], 'Chip / Small', 'FRAME', { w: 8 }); a2([3, 1, 0], 'Shape', 'ELLIPSE');
+    a2([4], 'Toolbar', 'FRAME');
+    a2([4, 0], 'Icon / Close', 'FRAME', { w: 16, h: 16, hidden: true }); a2([4, 0, 0], 'Vector', 'VECTOR', { w: 10, h: 10 });
+    const snap2 = { rootId: 'r1', takenAt: 0, nodes: n2, varNames: {} };
+    await recv(p, { type: 'CG_ANALYSIS', reqId: an4.reqId, snapshot: snap2, analysis: analyzeSnapshot(snap2) });
+    await p.waitForTimeout(30);
+    check('B.107a 2단계 아래 줄 [다시 분석] [다음 — 검토 →] · 축 없음 묶음 끝 줄 "축을 정하면 3단계에서 Set으로 받을 수 있어요"',
+      (await p.textContent('#btnCgNext2')) === '다음 — 검토 →' && (await p.$eval('#btnCgNext2', (b) => b.classList.contains('primary') && b.getAttribute('aria-disabled') !== 'true')) && (await p.textContent('#cgCands')).includes('축을 정하면 3단계에서 Set으로 받을 수 있어요'));
+    await p.click('#btnCgNext2');
+    await p.waitForTimeout(30);
+    const list3 = async () => p.$$eval('#cgBody3 > *', (e) => e.map((x) => x.textContent));
+    let l3 = await list3();
+    check('B.107a 3단계 목록 — 안내(아직 아무것도) · Set 후보 · 축을 정하면 · 받을 수 없는 묶음 · 단일 개수 · 포커스 첫 줄 · 아래 줄',
+      l3.join('|') === ['묶음마다 Set으로 받을지 정해요. 아직 아무것도 받지 않았어요.', 'Set 후보', 'Button × 3축 Size · Type · 찾은 조합 3 / 전체 4 · 정하지 않음받기받지 않기›', 'Badge × 3축 Size · 찾은 조합 2 / 전체 2 · 정하지 않음받기받지 않기›', '축을 정하면 Set이 되는 묶음', 'PillGroup × 3축 없음 · 차이: 인스턴스 메인 3종 · 정하지 않음›', '받을 수 없는 묶음', 'Tag / Small · Chip / Small충돌 — 단일 Component로만›', '단일 Component', '11개 — 4단계에서 고를 수 있어요'].join('|')
+        && (await p.evaluate(() => document.activeElement?.textContent?.startsWith('Button × 3'))) && (await p.textContent('#btnCgBack3')) === '‹ 2 결과' && (await p.textContent('#btnCgNext3')) === '다음 — 범위 →'
+        && (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위', JSON.stringify(l3));
+    // Set 후보 줄 바로 정하기(2026-12-11 사용자 결정 A) — 축 없음 · 받을 수 없는 줄에는 버튼 없음
+    check('B.107a Set 후보 줄에만 [받기] [받지 않기] · 같은 조합이 있으면 [받기] 잠금(툴팁 "같은 조합에서 쓸 멤버를 하나씩 고르세요")',
+      (await p.$$('#cgBody3 button.cg-quick')).length === 4 && (await p.getAttribute('#cgBody3 button[data-quick="take:1.0|1.1|1.2"]', 'aria-disabled')) === 'true'
+        && (await p.getAttribute('#cgBody3 button[data-quick="take:1.0|1.1|1.2"]', 'title')) === '같은 조합에서 쓸 멤버를 하나씩 고르세요' && (await p.getAttribute('#cgBody3 button[data-quick="take:0.0|0.1|0.2"]', 'aria-disabled')) === null);
+    await p.click('#cgBody3 button[data-quick="take:0.0|0.1|0.2"]');
+    await p.waitForTimeout(30);
+    check('B.107a 줄에서 [받기] → 꼬리 "받음" · 눌린 표시 · 포커스 그 버튼 · 안내에서 "아직 아무것도" 빠짐',
+      (await list3()).includes('Button × 3축 Size · Type · 찾은 조합 3 / 전체 4 · 받음받기받지 않기›') && (await p.getAttribute('#cgBody3 button[data-quick="take:0.0|0.1|0.2"]', 'aria-pressed')) === 'true'
+        && (await p.evaluate(() => document.activeElement?.dataset?.quick)) === 'take:0.0|0.1|0.2' && (await list3())[0] === '묶음마다 Set으로 받을지 정해요.');
+    await p.click('#cgBody3 button[data-quick="take:1.0|1.1|1.2"]', { force: true });
+    await p.click('#cgBody3 button[data-quick="reject:0.0|0.1|0.2"]');
+    await p.waitForTimeout(30);
+    check('B.107a 잠긴 [받기]는 눌러도 그대로 · 줄에서 [받지 않기] → "받지 않음"',
+      (await list3()).includes('Badge × 3축 Size · 찾은 조합 2 / 전체 2 · 정하지 않음받기받지 않기›') && (await list3()).includes('Button × 3축 Size · Type · 찾은 조합 3 / 전체 4 · 받지 않음받기받지 않기›') && (await p.getAttribute('#cgBody3 button[data-quick="reject:0.0|0.1|0.2"]', 'aria-pressed')) === 'true');
+    // 축 없음 묶음 — 축 이름 빈 칸 · 값은 인스턴스 메인 이름에서 자동
+    await p.click('#cgBody3 button[data-key="2.0|2.1|2.2"]');
+    await p.waitForTimeout(30);
+    const vals = await p.$$eval('#cgBody3 table input[type=text]', (e) => e.map((x) => `${x.value}:${x.classList.contains('is-auto')}`));
+    check('B.107a 축 없음 하위 화면 — 단계 줄 "3 검토 › PillGroup × 3" · 포커스 축 이름(빈 칸 · 자리 글) · 값 자동 · 구별 글 · 잠금 "축 이름을 적어 주세요"',
+      (await p.textContent('#cgSteps')) === '3 검토›PillGroup × 3' && (await p.evaluate(() => document.activeElement?.placeholder)) === '예 Type · State'
+        && vals.join() === 'accent:true,legacy-link:true,family:true' && (await p.textContent('#cgBody3 table')).includes('PillGroupRow/legacy-link')
+        && (await p.textContent('#cgBody3 .cg-hint')) === '축 이름과 값을 정하면 Set으로 받아요. 값은 차이(인스턴스 메인 이름)에서 미리 채웠어요자동'
+        && (await p.getAttribute('#btnCgNext3', 'aria-disabled')) === 'true' && (await p.getAttribute('#btnCgNext3', 'title')) === '축 이름을 적어 주세요' && (await p.textContent('#cgSubMsg')) === '축 이름을 적어 주세요'
+        && (await p.textContent('#btnCgBack3')) === '받지 않기' && (await p.textContent('#btnCgNext3')) === 'Set으로 받기', JSON.stringify(vals));
+    await p.keyboard.type('Type');
+    const v2 = (await p.$$('#cgBody3 table input[type=text]'))[1];
+    await v2.fill('accent');
+    await p.waitForTimeout(20);
+    check('B.107a 값이 겹치면 잠금 "값이 겹치거나 비면 받을 수 없어요" · 고친 칸은 자동 표시 없음',
+      (await p.textContent('#cgSubMsg')) === '값이 겹치거나 비면 받을 수 없어요' && !(await v2.evaluate((x) => x.classList.contains('is-auto'))) && (await p.getAttribute('#btnCgNext3', 'aria-disabled')) === 'true');
+    await v2.fill('size=lg');
+    await p.waitForTimeout(20);
+    check('B.107a = , 가 있으면 "이름에 = 와 , 는 쓸 수 없어요"', (await p.textContent('#cgSubMsg')) === '이름에 = 와 , 는 쓸 수 없어요');
+    await v2.fill('legacy-link');
+    await p.waitForTimeout(20);
+    check('B.107a 조건을 맞추면 [Set으로 받기] 풀림 · 안내 숨김', (await p.getAttribute('#btnCgNext3', 'aria-disabled')) === null && (await p.$eval('#cgSubMsg', (m) => m.hidden)));
+    await p.click('#btnCgNext3');
+    await p.waitForTimeout(30);
+    l3 = await list3();
+    check('B.107a [Set으로 받기] → 목록 · 포커스 그 줄 · 꼬리 "축 Type · 찾은 조합 3 / 전체 3 · 받음" · 단일 개수 3 줄어 8개 · 안내에서 "아직 아무것도" 빠짐',
+      l3.includes('PillGroup × 3축 Type · 찾은 조합 3 / 전체 3 · 받음›') && l3.includes('8개 — 4단계에서 고를 수 있어요') && l3[0] === '묶음마다 Set으로 받을지 정해요.'
+        && (await p.evaluate(() => document.activeElement?.dataset?.key)) === '2.0|2.1|2.2', JSON.stringify(l3));
+    // Badge — 같은 조합 둘: 쓸 멤버를 고르기 전 잠금
+    await p.click('#cgBody3 button[data-key="1.0|1.1|1.2"]');
+    await p.waitForTimeout(30);
+    const heads = await p.$$eval('#cgBody3 th', (e) => e.map((x) => x.textContent));
+    check('B.107a Set 하위 화면(같은 조합) — 표 머리 기본 · 멤버 · 조합 · 쓸 멤버 · "같은 조합 2개 — 하나만 쓸 수 있음" · 잠금 "같은 조합에서 쓸 멤버를 하나씩 고르세요" · 축 · 값 자동',
+      heads.join() === '기본,멤버,조합,쓸 멤버' && (await p.textContent('#cgBody3')).includes('같은 조합 2개 — 하나만 쓸 수 있음') && (await p.textContent('#cgSubMsg')) === '같은 조합에서 쓸 멤버를 하나씩 고르세요'
+        && (await p.$$eval('#cgBody3 .cg-ax input', (e) => e.map((x) => `${x.value}:${x.classList.contains('is-auto')}`))).join() === 'Size:true,Small:true,Large:true'
+        && (await p.textContent('#cgBody3 .cg-hint')) === '축 이름과 값 이름을 고칠 수 있어요. 기본 Variant는 찾은 조합 중에서 골라요. 분석이 채운 칸자동', JSON.stringify(heads));
+    await p.click('#cgBody3 input[name="cgUse-0"] >> nth=1');
+    await p.waitForTimeout(20);
+    check('B.107a 쓸 멤버를 고르면 풀림', (await p.getAttribute('#btnCgNext3', 'aria-disabled')) === null);
+    await p.click('#btnCgNext3');
+    await p.waitForTimeout(30);
+    // Button — 값 이름 고친 뒤 받음
+    await p.click('#cgBody3 button[data-key="0.0|0.1|0.2"]');
+    await p.waitForTimeout(30);
+    check('B.107a Set 하위 화면 — 조합 열(Small / Primary …) · "찾은 조합 3 / 전체 4" · "빠진 조합: Large / Secondary — 만들지 않음" · 기본 ● 첫 줄',
+      (await p.$$eval('#cgBody3 td.cg-g', (e) => e.map((x) => x.textContent))).join() === 'Small / Primary,Small / Secondary,Large / Primary' && (await p.textContent('#cgBody3')).includes('찾은 조합 3 / 전체 4빠진 조합: Large / Secondary — 만들지 않음')
+        && (await p.$$eval('#cgBody3 input[name=cgDefault]', (e) => e.map((x) => x.checked))).join() === 'true,false,false');
+    const typeVal = (await p.$$('#cgBody3 .cg-ax input'))[4];
+    await typeVal.fill('Main');
+    await p.waitForTimeout(20);
+    check('B.107a 값 이름을 고치면 조합 열 · 빠진 조합도 새 이름', (await p.$$eval('#cgBody3 td.cg-g', (e) => e.map((x) => x.textContent))).join() === 'Small / Main,Small / Secondary,Large / Main');
+    await p.click('#btnCgNext3');
+    await p.waitForTimeout(30);
+    // 받을 수 없는 묶음
+    await p.click('#cgBody3 button[data-key="3.0|3.1"]');
+    await p.waitForTimeout(30);
+    check('B.107a 받을 수 없는 묶음 — 안내 · 근거 · 멤버 · 아래 줄 [‹ 3 검토]만 · 포커스 그 버튼',
+      (await p.textContent('#cgBody3 .cg-hint')) === '충돌한 근거가 있어 Set으로 받을 수 없어요 — 멤버는 4단계에서 단일 Component로 고를 수 있어요' && (await p.textContent('#cgBody3')).includes('멤버:Tag / Small · Chip / Small')
+        && (await p.textContent('#btnCgBack3')) === '‹ 3 검토' && (await p.$eval('#btnCgNext3', (b) => b.hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgBack3');
+    await p.click('#btnCgBack3');
+    await p.waitForTimeout(30);
+    check('B.107a 받을 수 없는 묶음에서 돌아와도 상태 없음 · 포커스 그 줄', (await list3()).includes('Tag / Small · Chip / Small충돌 — 단일 Component로만›') && (await p.evaluate(() => document.activeElement?.dataset?.key)) === '3.0|3.1');
+    let bad2 = await nestedCards(p);
+    check('B.107a 3단계 카드 안 카드 없음', bad2.length === 0, JSON.stringify(bad2));
+    // 4단계
+    await p.click('#btnCgNext3');
+    await p.waitForTimeout(30);
+    const rows4 = async () => p.$$eval('#cgBody4 .cg-row4', (e) => e.map((x) => { const c = x.querySelector('input'); return `${c.checked ? 'on' : c.indeterminate ? 'mx' : 'off'}${c.disabled ? '!' : ''}:${x.textContent}`; }));
+    let r4 = await rows4();
+    check('B.107a 4단계 — 처음 아무것도 안 고름 · 받은 Set 셋 · 단일 8줄(Set 후보 · 받은 축 없음 멤버 빠짐) · 꼬리 아이콘 맨 앞 · 충돌 묶음 멤버 · 요약 0 · [다음 →] 잠금 · 포커스 첫 체크 칸',
+      r4.join('|') === ['off:Button × 3찾은 조합 3 중 만들 0 · 빠진 조합 1은 만들지 않음›', 'off:Badge × 3찾은 조합 2 중 만들 0›', 'off:PillGroup × 3찾은 조합 3 중 만들 0›', 'off:Buttons', 'off:Badges', 'off:List', 'off:Row', 'off:Tag / Small부모 후보 Row 안 · 충돌 묶음 멤버', 'off:Chip / Small부모 후보 Row 안 · 충돌 묶음 멤버', 'off:Toolbar', 'off:Icon / Close아이콘 · 숨김 · 부모 후보 Toolbar 안 · Boolean 후보에도 있음'].join('|')
+        && (await p.textContent('#cgBody4 .cg-hint')) === '만들 것을 고르세요. 처음에는 아무것도 고르지 않았어요.' && (await p.textContent('#cgBody4')).includes('만들 것 0개 · Set 0 · 단일 0')
+        && (await p.getAttribute('#btnCgNext4', 'aria-disabled')) === 'true' && (await p.getAttribute('#btnCgNext4', 'title')) === '5단계부터는 다음 업데이트' && !(await p.$eval('#cgLater', (x) => x.hidden)) && (await p.textContent('#cgLater')) === '5단계부터는 다음 업데이트'
+        && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'set:0.0|0.1|0.2', JSON.stringify(r4));
+    await p.click('#cgBody4 input[data-key="set:0.0|0.1|0.2"]');
+    await p.click('#cgBody4 input[data-key="single:3.0"]');
+    await p.waitForTimeout(20);
+    check('B.107a Set 체크 → 찾은 조합 전체 · 단일 체크 · 요약 "만들 것 2개 · Set 1 · 단일 1"', (await rows4())[0].startsWith('on:Button × 3찾은 조합 3 중 만들 3') && (await p.textContent('#cgBody4')).includes('만들 것 2개 · Set 1 · 단일 1'));
+    await p.click('#cgBody4 button.cg-chev >> nth=0');
+    await p.waitForTimeout(30);
+    r4 = await rows4();
+    check('B.107a 조합 하위 화면 — "4 범위 › Button × 3" · 기본 줄 "· 기본" 잠금(툴팁) · 빠진 조합 회색 줄 · [‹ 4 범위] · 왼쪽 안내 숨김',
+      (await p.textContent('#cgSteps')) === '4 범위›Button × 3' && r4.join('|') === ['on!:Small / MainButton / Small / Primary · 기본', 'on:Small / SecondaryButton / Small / Secondary', 'on:Large / MainButton / Large / Primary'].join('|')
+        && (await p.getAttribute('#cgBody4 .cg-row4 label >> nth=0', 'title')) === '기본 Variant는 뺄 수 없어요 — 3단계에서 바꿀 수 있어요' && (await p.textContent('#cgBody4 .cg-line')) === 'Large / Secondary — 만들지 않음'
+        && (await p.textContent('#btnCgBack4')) === '‹ 4 범위' && (await p.$eval('#cgLater', (x) => x.hidden)), JSON.stringify(r4));
+    await p.click('#cgBody4 input[data-key="combo:1.0"]');
+    await p.waitForTimeout(20);
+    await p.click('#btnCgBack4');
+    await p.waitForTimeout(30);
+    r4 = await rows4();
+    check('B.107a 일부만 고르면 Set 줄 섞임(aria-checked=mixed) · "만들 2" · 돌아오면 포커스 그 Set 줄', r4[0].startsWith('mx:Button × 3찾은 조합 3 중 만들 2') && (await p.getAttribute('#cgBody4 input[data-key="set:0.0|0.1|0.2"]', 'aria-checked')) === 'mixed' && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'set:0.0|0.1|0.2', JSON.stringify(r4));
+    bad2 = await nestedCards(p);
+    check('B.107a 4단계 카드 안 카드 없음', bad2.length === 0, JSON.stringify(bad2));
+    // 단계를 오가도 그대로 · 3단계에서 받지 않기 → 4단계에서 빠짐
+    await p.click('#cgSteps button >> text=3 검토');
+    await p.waitForTimeout(30);
+    await p.click('#cgBody3 button[data-key="1.0|1.1|1.2"]');
+    await p.waitForTimeout(30);
+    check('B.107a 받은 묶음을 다시 열면 고른 쓸 멤버 그대로', (await p.$$eval('#cgBody3 input[name="cgUse-0"]', (e) => e.map((x) => x.checked))).join() === 'false,true');
+    await p.click('#btnCgBack3');
+    await p.waitForTimeout(30);
+    check('B.107a [받지 않기] → 꼬리 "받지 않음" · 단일 개수 그대로 8개(Set 후보 멤버는 단일로 안 돌아옴 — CG7-D9)', (await list3()).includes('Badge × 3축 Size · 찾은 조합 2 / 전체 2 · 받지 않음받기받지 않기›') && (await list3()).includes('8개 — 4단계에서 고를 수 있어요'));
+    // 다시 분석 확인
+    await p.click('#cgSteps button >> text=2 결과');
+    await p.waitForTimeout(30);
+    const before = (await sent(p, 'CG_ANALYZE')).length;
+    await p.click('#btnCgReanalyze');
+    await p.waitForTimeout(30);
+    check('B.107a 정한 것이 있으면 [다시 분석] 전에 확인 "다시 분석하면 3 · 4단계에서 정한 것이 지워져요" [취소] [다시 분석] · 아직 안 보냄',
+      (await p.textContent('.modal h3')) === '다시 분석하면 3 · 4단계에서 정한 것이 지워져요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,다시 분석' && (await sent(p, 'CG_ANALYZE')).length === before);
+    await p.click('.modal .m-foot button >> text=취소');
+    await p.waitForTimeout(20);
+    check('B.107a [취소] → 보내지 않음', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before);
+    await p.click('#btnCgReanalyze');
+    await p.waitForTimeout(20);
+    await p.click('.modal .m-foot button.primary');
+    await p.waitForTimeout(20);
+    const an5 = await lastOf('CG_ANALYZE');
+    check('B.107a 확인 → CG_ANALYZE · 분석 중 [다음 — 검토 →] 잠금', (await sent(p, 'CG_ANALYZE')).length === before + 1 && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) === 'true');
+    await recv(p, { type: 'CG_ANALYSIS', reqId: an5.reqId, snapshot: snap2, analysis: analyzeSnapshot(snap2) });
+    await p.waitForTimeout(30);
+    await p.click('#btnCgNext2');
+    await p.waitForTimeout(30);
+    check('B.107a 다시 분석하면 계획을 비움(정하지 않음 · 단일 11개)', (await list3())[0].endsWith('아직 아무것도 받지 않았어요.') && (await list3()).includes('11개 — 4단계에서 고를 수 있어요'));
+    await p.click('#cgSteps button >> text=2 결과');
+    await p.waitForTimeout(30);
+    await p.click('#btnCgReanalyze');
+    await p.waitForTimeout(20);
+    check('B.107a 정한 것이 없으면 확인 없이 바로 분석', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before + 2);
+    await recv(p, { type: 'CG_ANALYSIS', reqId: (await lastOf('CG_ANALYZE')).reqId, snapshot: snap2, analysis: analyzeSnapshot(snap2) });
+    await p.waitForTimeout(30);
+  }
   await p.click('#cgSteps button');
   await p.waitForTimeout(20);
   check('B.106 "1 분석" → 1단계 · 포커스 [분석] · CG_PEEK', !(await p.evaluate(() => document.getElementById('cgStep1').hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgAnalyze');

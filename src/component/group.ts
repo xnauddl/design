@@ -40,7 +40,8 @@ function levelAxis(level: string): [CgAxis, string] | null {
 }
 
 /* ---------- 속성 차이(§3.1 ⓒ 표 셋째 줄) — 같은 상대 경로끼리 비교 ---------- */
-function subtree(snap: FrameSnapshot, root: LayerPath): Map<string, SnapNode> {
+/** 후보 아래 노드 — 후보 기준 상대 경로 열쇠 → 노드(plan.ts 미리 채우기도 씀). */
+export function subtree(snap: FrameSnapshot, root: LayerPath): Map<string, SnapNode> {
   const m = new Map<string, SnapNode>();
   for (const n of snap.nodes) if (n.path.length >= root.length && root.every((v, i) => n.path[i] === v)) m.set(pathKey(n.path.slice(root.length)), n);
   return m;
@@ -56,8 +57,8 @@ const FIELD: Record<DiffKind, (n: SnapNode) => string> = {
 };
 const DIFF_ORDER: DiffKind[] = ['size', 'fill', 'stroke', 'visible', 'instanceMain', 'text'];
 /** 차이 난 칸 하나 — 상대 경로 하나 · 필드 하나에서 멤버마다의 값 번호(같은 값 = 같은 번호). */
-type DiffCell = { kind: DiffKind; rel: string; part: number[]; kinds: number };
-function diffCells(snap: FrameSnapshot, members: LayerPath[]): DiffCell[] {
+export type DiffCell = { kind: DiffKind; rel: string; part: number[]; kinds: number };
+export function diffCells(snap: FrameSnapshot, members: LayerPath[]): DiffCell[] {
   const trees = members.map((m) => subtree(snap, m));
   const cells: DiffCell[] = [];
   for (const kind of DIFF_ORDER) {

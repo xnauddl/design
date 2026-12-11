@@ -156,6 +156,11 @@ const cg = createGenerator({
     apply();
     if (on) { const y = screenScroll.get(screenKey()) ?? 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
   },
+  confirm: (text, ok, onOk) => {
+    const cancel = modalButton(t('common.cancel'), () => closeModal());
+    const go = modalButton(ok, () => { closeModal(); onOk(); }, true);
+    openModal(text, document.createElement('div'), [cancel, go], undefined, undefined, { focus: cancel });
+  },
 });
 let palP: PaletteResult | null = null;
 /** 지금 목록을 그린 입력의 키 · 마지막으로 지금 번호 응답을 받은 입력의 키 — 다르면 "세는 중" 잠금. */
