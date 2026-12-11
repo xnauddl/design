@@ -1,0 +1,919 @@
+/* ============================================================
+   ui/generator/screen.ts — 도구 탭 "컴포넌트 만들기" 1단계 분석 · 2단계 결과(B.106) · 3단계 검토 · 4단계 범위(B.107a)
+   docs/component-system/generator.md §3.1 · §3.2 — 분석 · 제안 · 계획(화면 메모리만 — CG7-D5). 만들기 · 적용은 B.108+.
+   상태는 여기서 들고, 공통(보내기 · 오류 상자 · 쓰기 잠금 · 탭 상태)은 ui.ts가 ctx로 넘긴다.
+   ============================================================ */
+
+import type { UiToCode, CodeToUi } from '../../shared/messages';
+import type { CgAnalysis, CgEvidence, CgGroup, CgPeekFrame, CgPeekReason, FrameSnapshot, LayerPath } from '../../component/model';
+import { BOUND_GROUPS, boundSummary, candidateNameHint, summaryCounts, treeRows, type TreeMark, type TreeTail } from '../../component/analyze';
+import { pathKey } from '../../component/scan';
+import {
+  initPlan, planTouched, dupeCombos, comboKey, setAxisName, setValueName, setDefault, setUse, takeDraft, rejectDraft,
+  takenCombos, effectiveCombos, setCheck, toggleSet, toggleCombo, comboLocked, singleList, toggleSingle, scopeSummary,
+  type CgPlan, type GroupDraft, type SingleTag,
+} from '../../component/plan';
+import { validateDraft } from '../../component/validate';
+
+export interface CgCtx {
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  /** 보내고 reqId를 돌려준다. quiet = 조용한 읽기(진행 테두리 · [다시 시도] 대상 밖). */
+  send: (msg: UiToCode, quiet: boolean) => number;
+  writeLockReason: () => string | null;
+  /** 도구 탭이 보이고 · 이 화면이고 · 최소화가 아님. */
+  visible: () => boolean;
+  /** 공통 오류 상자(빨강 띠 + [다시 시도] — C-D14). */
+  showError: (slotId: string, raw: string, onRetry: () => void) => void;
+  dropError: (slotId: string) => void;
+  /** 상태 자리에 주황 안내(쓰기 잠금 사유). */
+  setWarn: (slotId: string, text: string) => void;
+  /** 단계가 바뀔 때 — 창 스크롤을 단계 열쇠로 기억 · 되살림. */
+  switchStep: (apply: () => void) => void;
+  /** 확인 상자 — [취소] [ok](§3.2 ⑥ 다시 분석 확인). */
+  confirm: (text: string, ok: string, onOk: () => void) => void;
+}
+export type CgStep = 1 | 2 | 3 | 4;
+
+type Slot = 'cgStatus' | 'cgStatus2';
+const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
+const MARK: Record<TreeMark, string> = { frame: '▢', text: 'T', instance: '◇', image: '▣', other: '·' };
+
+export function createGenerator(ctx: CgCtx) {
+  const { t } = ctx;
+  let step: CgStep = 1;
+  /** 3 · 4단계 하위 화면의 묶음 열쇠(null = 목록). */
+  let sub: string | null = null;
+  /** 3 · 4단계 계획(화면 메모리 — 분석 결과가 오면 새로 시작). */
+  let plan: CgPlan | null = null;
+  let peekReq = 0;
+  /** null = 첫 답을 기다리는 중. */
+  let peek: { frame?: CgPeekFrame; reason?: CgPeekReason } | null = null;
+  let peekDeferred = false;
+  /** 지금 분석 번호(0 = 분석 중 아님) · 그 분석의 상태 자리 · 1단계에서 고정한 줄. */
+  let analyzeReq = 0;
+  let analyzeSlot: Slot = 'cgStatus';
+  let frozen: CgPeekFrame | null = null;
+  let result: { snapshot: FrameSnapshot; analysis: CgAnalysis } | null = null;
+  /** 결과 DOM을 그린 결과(같으면 다시 짓지 않음 — 안쪽 스크롤 유지). */
+  let drawn: { snapshot: FrameSnapshot; analysis: CgAnalysis } | null = null;
+  /** 1단계 오류 상자가 가리키는 Frame. */
+  let errFrameId: string | null = null;
+  const inner = { tree: 0, cands: 0 };
+
+  /* ---------- 보내기 ---------- */
+  function peekNow(): void {
+    if (!ctx.visible() || step !== 1 || analyzeReq) return;
+    if (ctx.writeLockReason()) { peekDeferred = true; return; }
+    peekDeferred = false;
+    peekReq = ctx.send({ type: 'CG_PEEK' }, true);
+  }
+  function analyze(nodeId: string, slot: Slot, frame: CgPeekFrame | null): void {
+    ctx.dropError(slot);
+    analyzeSlot = slot;
+    frozen = frame;
+    analyzeReq = ctx.send({ type: 'CG_ANALYZE', nodeId }, false);
+    render();
+  }
+
+  /* ---------- 응답 ---------- */
+  function takes(msg: CodeToUi): boolean {
+    if (msg.type === 'CG_PEEK_RESULT') {
+      if (msg.reqId !== peekReq) return true; // 지난 번호 — 버림
+      peek = { ...(msg.frame ? { frame: msg.frame } : {}), ...(msg.reason ? { reason: msg.reason } : {}) };
+      // 오류 상자는 늘 지금 보이는 줄의 Frame에 대한 것 — 다른 Frame(또는 막힘)이면 지운다.
+      if (errFrameId && peek.frame?.id !== errFrameId) { ctx.dropError('cgStatus'); errFrameId = null; }
+      render();
+      return true;
+    }
+    if (msg.type === 'CG_ANALYSIS') {
+      if (msg.reqId !== analyzeReq) return true; // 더 새 분석을 보냈음 — 옛 답은 버림
+      analyzeReq = 0;
+      frozen = null;
+      errFrameId = null;
+      ctx.dropError('cgStatus');
+      ctx.dropError('cgStatus2');
+      result = { snapshot: msg.snapshot, analysis: msg.analysis };
+      plan = initPlan(msg.snapshot, msg.analysis);
+      sub = null;
+      inner.tree = 0;
+      inner.cands = 0;
+      const shown = ctx.visible();
+      if (step === 1) {
+        if (shown) ctx.switchStep(() => { step = 2; });
+        else step = 2; // 나가 있었음 — 다시 들어올 때 2단계
+      }
+      render();
+      if (shown) $('cgTree').focus({ preventScroll: true });
+      return true;
+    }
+    if (msg.type === 'ERROR' && (msg.op === 'CG_ANALYZE' || msg.op === 'CG_PEEK')) {
+      if (msg.op === 'CG_PEEK') {
+        if (msg.reqId === peekReq) { peek = { reason: 'error' }; render(); }
+        return true;
+      }
+      if (msg.reqId !== analyzeReq) return true;
+      analyzeReq = 0;
+      const slot = analyzeSlot;
+      const target = slot === 'cgStatus' ? (frozen ?? peek?.frame ?? null) : null;
+      frozen = null;
+      if (slot === 'cgStatus') errFrameId = target?.id ?? null;
+      ctx.showError(slot, msg.message, () => retry(slot));
+      render();
+      peekNow(); // 분석이 끝났으니 다시 읽는다(1단계면)
+      return true;
+    }
+    return false;
+  }
+  /** 오류 상자 [다시 시도] — 1단계는 지금 줄의 Frame, 2단계는 결과의 rootId(특례 — lastSentMsg를 다시 보내지 않음). */
+  function retry(slot: Slot): void {
+    const wl = ctx.writeLockReason();
+    if (wl) { ctx.setWarn(slot, wl); return; }
+    if (slot === 'cgStatus') {
+      const f = peek?.frame;
+      if (f) analyze(f.id, 'cgStatus', f);
+    } else if (result) analyze(result.snapshot.rootId, 'cgStatus2', null);
+  }
+
+  /* ---------- 그리기 ---------- */
+  function lockBtn(btn: HTMLElement, reason: string | null): void {
+    if (reason) { btn.setAttribute('aria-disabled', 'true'); btn.title = reason; }
+    else { btn.removeAttribute('aria-disabled'); btn.removeAttribute('title'); }
+  }
+  function blockedText(r: CgPeekReason): string {
+    if (r === 'none') return t('cg.pickFrame');
+    if (r === 'tooMany') return t('cg.tooMany');
+    if (r === 'error') return t('cg.peekError');
+    return t('cg.oneFrame');
+  }
+  function renderSteps(): void {
+    const box = $('cgSteps');
+    box.replaceChildren();
+    const sep = (): HTMLElement => {
+      const el = document.createElement('span');
+      el.className = 'cg-step-sep';
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = '›';
+      return el;
+    };
+    const item = (n: CgStep, key: string, current: boolean, onClick: () => void = () => goStep(n)): HTMLElement => {
+      const label = `${n} ${t(key)}`;
+      const can = !current && (n === 1 || (!!result && !(analyzeReq && n > 2)));
+      const el = document.createElement(can ? 'button' : 'span');
+      el.className = can ? 'cg-step link ds-btn--link' : 'cg-step';
+      el.textContent = label;
+      if (current) { el.classList.add('is-current'); el.setAttribute('aria-current', 'step'); }
+      if (can) {
+        (el as HTMLButtonElement).type = 'button';
+        el.addEventListener('click', onClick);
+      }
+      return el;
+    };
+    // 하위 화면 — "3 검토 › {묶음 이름}" · "4 범위 › {Set 이름}"(앞 칸이 돌아가기 버튼 — §3.2 ①)
+    const d = sub && plan ? draftOf(sub) : null;
+    if (d && (step === 3 || step === 4)) {
+      const back = item(step, step === 3 ? 'cg.stepReview' : 'cg.stepScope', false, () => closeSub());
+      const nm = document.createElement('span');
+      nm.className = 'cg-step is-current';
+      nm.setAttribute('aria-current', 'page');
+      nm.textContent = groupName(d.g);
+      box.append(back, sep(), nm);
+      return;
+    }
+    box.append(item(1, 'cg.stepAnalyze', step === 1), sep(), item(2, 'cg.stepResult', step === 2), sep(), item(3, 'cg.stepReview', step === 3), sep(), item(4, 'cg.stepScope', step === 4));
+  }
+  function renderStep1(): void {
+    const row = $('cgFrameRow');
+    row.replaceChildren();
+    const f = analyzeReq && analyzeSlot === 'cgStatus' ? frozen : peek?.frame;
+    let lock: string | null = null;
+    if (f) {
+      row.className = 'cg-frame';
+      const nm = document.createElement('span');
+      nm.className = 'cg-frame-name';
+      nm.textContent = f.name;
+      const meta = document.createElement('span');
+      meta.className = 'cg-tail';
+      meta.textContent = t('cg.frameMeta', { n: f.layers.toLocaleString('en-US'), w: f.w, h: f.h });
+      row.append(nm, meta);
+    } else {
+      row.className = 'cg-frame cg-frame--empty';
+      const text = peek === null ? t('cg.reading') : blockedText(peek.reason ?? 'error');
+      row.textContent = text;
+      lock = text;
+    }
+    const btn = $('btnCgAnalyze');
+    if (analyzeReq && analyzeSlot === 'cgStatus') { btn.textContent = t('cg.analyzing'); lockBtn(btn, t('cg.analyzing')); return; }
+    btn.textContent = t('cg.analyze');
+    lockBtn(btn, ctx.writeLockReason() ?? lock);
+  }
+  function rowEl(depth: number, mark: string, name: string, tail: string): HTMLElement {
+    const r = document.createElement('div');
+    r.className = 'cg-row';
+    r.style.paddingLeft = `${2 + depth * 14}px`;
+    const m = document.createElement('span');
+    m.className = 'cg-mark';
+    m.setAttribute('aria-hidden', 'true');
+    m.textContent = mark;
+    const n = document.createElement('span');
+    n.className = 'cg-name';
+    n.textContent = name;
+    r.append(m, n);
+    if (tail) {
+      const tl = document.createElement('span');
+      tl.className = 'cg-tail';
+      tl.textContent = tail;
+      r.appendChild(tl);
+    }
+    return r;
+  }
+  const note = (text: string): HTMLElement => {
+    const d = document.createElement('div');
+    d.className = 'cg-note';
+    d.textContent = text;
+    return d;
+  };
+  function tailText(tl: TreeTail): string {
+    if (tl.k === 'auto') return t(tl.mode === 'HORIZONTAL' ? 'cg.tailHorizontal' : tl.mode === 'VERTICAL' ? 'cg.tailVertical' : 'cg.tailGrid');
+    if (tl.k === 'cand') return t('cg.tailCand');
+    if (tl.k === 'icon') return t('cg.tailIcon');
+    if (tl.k === 'locked') return t('cg.tailLocked');
+    if (tl.k === 'component') return t('cg.tailComponent');
+    if (tl.k === 'instance') return t('cg.tailInstance');
+    if (tl.k === 'hidden') return t('cg.tailHidden');
+    if (tl.k === 'image') return t('cg.tailImage');
+    return t('cg.tailVars', { n: tl.n });
+  }
+  function buildTree(snap: FrameSnapshot, a: CgAnalysis): void {
+    const box = $('cgTree');
+    box.replaceChildren();
+    const { rows, more } = treeRows(snap, a);
+    for (const r of rows) box.appendChild(rowEl(r.depth, MARK[r.mark], r.name, r.tails.map(tailText).join(' · ')));
+    if (more) box.appendChild(note(t('cg.moreRows', { n: more.toLocaleString('en-US') })));
+    const sum = boundSummary(snap);
+    const parts = BOUND_GROUPS.filter((g) => sum.groups[g] > 0).map((g) => t(`cg.bound.${g}`, { n: sum.groups[g] }));
+    box.appendChild(note(sum.total ? t('cg.boundSummary', { n: sum.total, groupsPart: parts.join(' · ') }) : t('cg.boundNone')));
+    if (a.props.imageBlocked.length) box.appendChild(note(t('cg.imageNote')));
+  }
+  /* 오른쪽 칸 줄 — 이름 한 줄 + 꼬리 둘째 줄(칸이 좁아 — 시안 v4). */
+  function row2(mark: string, name: string, tail: string): HTMLElement {
+    const r = document.createElement('div');
+    r.className = 'cg-row2';
+    const l1 = document.createElement('div');
+    l1.className = 'cg-row2-l1';
+    const m = document.createElement('span');
+    m.className = 'cg-mark';
+    m.setAttribute('aria-hidden', 'true');
+    m.textContent = mark;
+    const n = document.createElement('span');
+    n.className = 'cg-name';
+    n.textContent = name;
+    l1.append(m, n);
+    r.appendChild(l1);
+    if (tail) {
+      const l2 = document.createElement('div');
+      l2.className = 'cg-row2-l2';
+      l2.textContent = tail;
+      r.appendChild(l2);
+    }
+    return r;
+  }
+  function ind(k: string, v: string, muted = false): HTMLElement {
+    const d = document.createElement('div');
+    d.className = muted ? 'cg-ind cg-ind--muted' : 'cg-ind';
+    if (k) {
+      const kk = document.createElement('span');
+      kk.className = 'cg-ind-k';
+      kk.textContent = k;
+      d.appendChild(kk);
+    }
+    const vv = document.createElement('span');
+    vv.textContent = v;
+    d.appendChild(vv);
+    return d;
+  }
+  const sec = (key: string, id?: string): HTMLElement => {
+    const d = document.createElement('div');
+    d.className = 'cg-sec';
+    d.textContent = t(key);
+    if (id) d.id = id;
+    return d;
+  };
+  function grp(label: string, tail: string): HTMLElement {
+    const d = document.createElement('div');
+    d.className = 'cg-grp';
+    const l = document.createElement('span');
+    l.className = 'cg-name';
+    l.textContent = label;
+    l.title = label; // 한 줄 말줄임 — 전체 이름은 툴팁
+    d.appendChild(l);
+    if (tail) {
+      const tl = document.createElement('span');
+      tl.className = 'cg-tail';
+      tl.textContent = tail;
+      d.appendChild(tl);
+    }
+    return d;
+  }
+  const none = (): HTMLElement => {
+    const d = document.createElement('div');
+    d.className = 'cg-row cg-none';
+    d.textContent = t('cg.none');
+    return d;
+  };
+  function diffText(detail: string): string {
+    return detail.split(',').map((x) => { const [k, n] = x.split(':'); return t(`cg.diff.${k}`, { k: n }); }).join(' · ');
+  }
+  /** 근거 줄 값 — Set은 값만, 보류는 "지지 — " · "충돌 — " · "해당 없음 — "을 붙임. */
+  function evidenceText(e: CgEvidence, held: boolean): string {
+    if (e.verdict === 'none') return t(`cg.evNone.${e.kind === 'parentPath' ? 'parent' : e.detail}`);
+    if (e.verdict === 'conflict') return e.kind === 'propDiff' ? t('cg.evConflictDiff', { d: diffText(e.detail) }) : t('cg.evConflictName', { names: e.detail });
+    const v = e.kind === 'parentPath' ? t('cg.evParent', { name: e.detail }) : e.kind === 'propDiff' ? diffText(e.detail) : e.detail;
+    return held ? t('cg.evSupport', { d: v }) : v;
+  }
+  function buildCands(snap: FrameSnapshot, a: CgAnalysis): void {
+    const box = $('cgCands');
+    box.replaceChildren();
+    const byPath = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
+    const nameOf = (p: LayerPath): string => byPath.get(pathKey(p))?.name ?? '';
+    const candOf = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
+    // 1 요약 · 상태
+    const sc = summaryCounts(a);
+    box.appendChild(sec('cg.secSummary'));
+    const sum = document.createElement('div');
+    sum.className = 'cg-sum';
+    sum.append(document.createTextNode(t('cg.summary', sc)));
+    if (sc.h) {
+      sum.append(document.createTextNode(' · '));
+      const hb = document.createElement('button');
+      hb.type = 'button';
+      hb.className = 'link ds-btn--link';
+      hb.textContent = t('cg.summaryHeld', { h: sc.h });
+      hb.addEventListener('click', () => { const el = document.getElementById('cgHeldSec'); if (el) box.scrollTop = el.offsetTop - box.offsetTop; });
+      sum.append(hb);
+    } else sum.append(document.createTextNode(` · ${t('cg.summaryHeld', { h: 0 })}`));
+    sum.append(document.createElement('br'), document.createTextNode(t('cg.statusDone')));
+    box.appendChild(sum);
+    // 2 Component Set 후보
+    box.appendChild(sec('cg.secSets'));
+    const sets = a.groups.filter((g) => g.status === 'set');
+    if (!sets.length) box.appendChild(none());
+    const evLines = (g: CgGroup, held: boolean): void => {
+      for (const e of g.evidence) {
+        if (!held && e.verdict !== 'support') continue;
+        box.appendChild(ind(t(`cg.ev.${e.kind}`), evidenceText(e, held)));
+      }
+    };
+    for (const g of sets) {
+      box.appendChild(grp(t('cg.setHead', { label: g.label, k: g.members.length }), t('cg.evCount', { e: g.evidence.filter((e) => e.verdict === 'support').length })));
+      evLines(g, false);
+      g.axes.forEach((ax, i) => box.appendChild(ind(i ? '' : t('cg.axisLabel'), t('cg.axisLine', { axis: ax.axis, values: ax.values.join(' · ') }))));
+      // 축으로 만들지 못한 차이(VAR-008) — 없으면 줄을 두지 않는다.
+      if (g.diffs.length) box.appendChild(ind(t('cg.diffLabel'), g.diffs.map((d) => t(`cg.diff.${d.kind}`, { k: d.kinds })).join(' · ')));
+      box.appendChild(ind('', t('cg.combos', { m: g.combos.found, p: g.combos.total })));
+      if (g.combos.missing.length) box.appendChild(ind(t('cg.missingLabel'), t('cg.missingTail', { list: g.combos.missing.map((c) => c.join(' / ')).join(' · ') }), true));
+      if (g.combos.dupes) box.appendChild(ind('', t('cg.dupes', { k: g.combos.dupes }), true));
+      box.appendChild(ind(t('cg.membersLabel'), g.members.map(nameOf).join(' · '), true));
+    }
+    // 3 단일 Component 후보 — 일반 · 아이콘 Frame 후보(아이콘 목록 ①)
+    box.appendChild(sec('cg.secSingles'));
+    const singles = a.singles.map((p) => candOf.get(pathKey(p))!).filter(Boolean);
+    const plain = singles.filter((c) => !c.icon);
+    const iconC = singles.filter((c) => c.icon);
+    if (!singles.length) box.appendChild(none());
+    const candTail = (c: (typeof singles)[number]): string => [
+      c.hidden ? t('cg.tailHidden') : '',
+      c.locked ? t('cg.tailLocked') : '',
+      c.parent ? t('cg.tailParent', { name: nameOf(c.parent) }) : '',
+      c.booleanLink ? t('cg.tailBoolLink') : '',
+    ].filter(Boolean).join(' · ');
+    if (plain.length) {
+      box.appendChild(grp(t('cg.grpPlain'), String(plain.length)));
+      for (const c of plain) box.appendChild(row2(MARK.frame, c.name, candTail(c)));
+    }
+    if (iconC.length) {
+      box.appendChild(grp(t('cg.grpIcon'), String(iconC.length)));
+      for (const c of iconC) box.appendChild(row2(MARK.frame, c.name, candTail(c)));
+    }
+    // 4 기존 Instance
+    box.appendChild(sec('cg.secInstances'));
+    if (!a.instances.length) box.appendChild(none());
+    for (const g of a.instances) {
+      const n = g.paths.length;
+      const vis = g.hidden === 0 ? t('cg.tailShown') : g.hidden === n ? t('cg.tailHidden') : t('cg.tailHiddenOf', { k: g.hidden, n });
+      const tail = [vis, g.swap ? t('cg.tailSwap') : t('cg.tailNoMain'), ...(g.remote ? [t('cg.tailLibrary')] : [])].join(' · ');
+      box.appendChild(row2(MARK.instance, n > 1 ? `${g.label} × ${n}` : g.label, tail));
+    }
+    // 5 속성 후보 — Text · Boolean(아이콘 목록 ②)
+    box.appendChild(sec('cg.secProps'));
+    const ownerText = (owner: LayerPath): string => {
+      const hint = candidateNameHint(a, owner);
+      return hint ? t('cg.tailInHint', { name: nameOf(owner), hint }) : t('cg.tailIn', { name: nameOf(owner) });
+    };
+    box.appendChild(grp(t('cg.grpText'), String(a.props.texts.length)));
+    if (!a.props.texts.length) box.appendChild(none());
+    for (const x of a.props.texts) box.appendChild(row2(MARK.text, x.name, [x.mixed ? t('cg.mixed') : '', ownerText(x.owner)].filter(Boolean).join(' · ')));
+    // Boolean = 후보 자손 중 지금 숨김 · INSTANCE(보이는 것 포함) · 아이콘 Frame(§3.1 ⓕ) — 거르지 않고 모두 보인다.
+    const boolRows = a.props.booleans;
+    box.appendChild(grp(t('cg.grpBoolean'), String(boolRows.length)));
+    if (!boolRows.length) box.appendChild(none());
+    for (const b of boolRows) {
+      const node = byPath.get(pathKey(b.path));
+      const mark = node?.type === 'INSTANCE' ? MARK.instance : node?.type === 'TEXT' ? MARK.text : MARK.frame;
+      const tail = [b.why.includes('hidden') ? t('cg.tailHiddenNow') : '', b.why.includes('icon') ? t('cg.tailIcon') : '', b.why.includes('instance') ? t('cg.tailInstance') : '', ownerText(b.owner), b.candidateLink && b.why.includes('icon') ? t('cg.tailCandLink') : ''].filter(Boolean).join(' · ');
+      box.appendChild(row2(mark, b.name, tail));
+    }
+    // 6 보류 · 제외
+    box.appendChild(sec('cg.secHeld', 'cgHeldSec'));
+    const heldC = a.candidates.filter((c) => c.status === 'held');
+    const heldG = a.groups.filter((g) => g.status === 'held');
+    if (!heldC.length && !heldG.length) box.appendChild(none());
+    for (const g of heldG) {
+      // 머리 = 멤버 이름. 모두 같으면 "{이름} × {k}"(Set 머리와 같은 꼴), 다르면 " · "로 이음 — 한 줄 말줄임.
+      const mn = g.members.map(nameOf);
+      const head = mn.every((x) => x === mn[0]) ? t('cg.setHead', { label: mn[0], k: mn.length }) : g.label;
+      box.appendChild(grp(head, t(`cg.held.${g.heldWhy}`)));
+      evLines(g, true);
+      box.appendChild(ind('', t(g.heldWhy === 'noAxis' ? 'cg.noAxisNote' : 'cg.heldMembersNote'), true));
+    }
+    for (const c of heldC) box.appendChild(row2(MARK.frame, c.name || '—', t(`cg.held.${c.reasons[0]}`)));
+  }
+  /* ---------- 3단계 검토 · 4단계 범위(§3.2 ③–⑤ — B.107a) ---------- */
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  function draftOf(key: string): { d: GroupDraft; g: CgGroup } | null {
+    if (!plan || !result) return null;
+    const i = plan.drafts.findIndex((x) => x.key === key);
+    return i < 0 ? null : { d: plan.drafts[i], g: result.analysis.groups[i] };
+  }
+  const nodeName = (p: LayerPath): string => result?.snapshot.nodes.find((n) => pathKey(n.path) === pathKey(p))?.name ?? '';
+  /** 묶음 이름 — 멤버 이름이 모두 같으면 "{이름} × {k}", Set 후보는 "{공통 이름} × {k}", 그 밖은 멤버 이름을 " · "로(§3.1 ④). */
+  function groupName(g: CgGroup): string {
+    const mn = g.members.map(nodeName);
+    if (mn.every((x) => x === mn[0])) return t('cg.setHead', { label: mn[0], k: mn.length });
+    return g.status === 'set' ? t('cg.setHead', { label: g.label, k: g.members.length }) : g.label;
+  }
+  const comboCount = (d: GroupDraft): { m: number; p: number } => ({
+    m: new Set(d.byMember.map((_, i) => comboKey(d, i))).size,
+    p: d.axes.reduce((s2, a) => s2 * a.values.length, 1),
+  });
+  /** 3단계 목록 꼬리(§3.2 ③) — 끝은 상태. 받은 묶음은 받은 이름으로. */
+  function draftTail(d: GroupDraft, g: CgGroup): string {
+    if (d.kind === 'blocked') return t(`cg.blocked.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`);
+    const state = t(`cg.state.${d.state}`);
+    if (d.state === 'yes' && d.taken) {
+      const tk = d.taken;
+      return [t('cg.tailAxes', { axes: tk.axes.map((a) => a.name).join(' · ') }), t('cg.combos', comboCount(d)), state].join(' · ');
+    }
+    if (d.kind === 'noAxis') {
+      const diffs = g.diffs.length ? [t('cg.tailDiffs', { list: g.diffs.map((x) => t(`cg.diff.${x.kind}`, { k: x.kinds })).join(' · ') })] : [];
+      return [t('cg.tailNoAxis'), ...diffs, state].join(' · ');
+    }
+    return [t('cg.tailAxes', { axes: d.axes.map((a) => a.name.name).join(' · ') }), t('cg.combos', comboCount(d)), state].join(' · ');
+  }
+  function itemBtn(name: string, tail: string, key: string, dim: boolean): HTMLButtonElement {
+    const b = el('button', dim ? 'cg-item cg-item--dim' : 'cg-item');
+    b.type = 'button';
+    b.dataset.key = key;
+    const main = el('span', 'cg-item-main');
+    const l1 = el('span', 'cg-item-l1', name);
+    l1.style.display = 'block';
+    const l2 = el('span', 'cg-item-l2', tail);
+    l2.style.display = 'block';
+    main.append(l1, l2);
+    const chev = el('span', 'cg-chev', '›');
+    chev.setAttribute('aria-hidden', 'true');
+    b.append(main, chev);
+    b.addEventListener('click', () => openSub(key));
+    return b;
+  }
+  /** Set 후보 줄 — 이름(하위 화면) · [받기] [받지 않기] · ›(§3.2 ③ 바로 정하기 — 2026-12-11 사용자 결정 A). */
+  function setItemRow(d: GroupDraft, g: CgGroup): HTMLElement {
+    const row = el('div', 'cg-itemrow');
+    const open = itemBtn(groupName(g), draftTail(d, g), d.key, false);
+    open.querySelector('.cg-chev')?.remove();
+    const quick = (label: string, which: 'take' | 'reject', pressed: boolean, lock: string | null): HTMLButtonElement => {
+      const b2 = el('button', 'cg-quick ds-btn--secondary', label);
+      b2.type = 'button';
+      b2.dataset.quick = `${which}:${d.key}`;
+      b2.setAttribute('aria-pressed', String(pressed));
+      b2.setAttribute('aria-label', `${groupName(g)} — ${label}`);
+      lockBtn(b2, lock);
+      b2.addEventListener('click', () => {
+        if (b2.getAttribute('aria-disabled') === 'true' || !plan) return;
+        const cur = draftOf(d.key)?.d;
+        if (!cur) return;
+        if (which === 'take') { if (validateDraft(cur)) return; plan = takeDraft(plan, d.key); }
+        else plan = rejectDraft(plan, d.key);
+        render();
+        $('cgBody3').querySelector<HTMLElement>(`button[data-quick="${CSS.escape(`${which}:${d.key}`)}"]`)?.focus();
+      });
+      return b2;
+    };
+    const issue = validateDraft(d);
+    const go = el('button', 'cg-chev', '›');
+    go.type = 'button';
+    go.setAttribute('aria-label', groupName(g));
+    go.tabIndex = -1; // 이름 버튼과 같은 동작 — 탭 순서에서는 한 번만
+    go.addEventListener('click', () => openSub(d.key));
+    row.append(open, quick(t('cg.takeShort'), 'take', d.state === 'yes', issue ? t(`cg.issue.${issue}`) : null), quick(t('cg.reject'), 'reject', d.state === 'no', null), go);
+    return row;
+  }
+  function footButtons(back: HTMLElement, backText: string, next: HTMLElement | null, nextText: string, lock: string | null): void {
+    back.textContent = backText;
+    if (next) {
+      next.hidden = !nextText;
+      next.textContent = nextText;
+      lockBtn(next, lock);
+    }
+  }
+  function renderStep3List(box: HTMLElement): void {
+    if (!plan || !result) return;
+    const a = result.analysis;
+    const any = plan.drafts.some((d) => d.state === 'yes');
+    box.appendChild(el('div', 'cg-hint', t('cg.reviewHint') + (any ? '' : t('cg.reviewHintNone'))));
+    const part = (titleKey: string, kinds: GroupDraft['kind'][]): void => {
+      box.appendChild(el('div', 'cg-sec2', t(titleKey)));
+      const rows = plan!.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => kinds.includes(x.d.kind));
+      if (!rows.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+      for (const { d, g } of rows) box.appendChild(d.kind === 'set' ? setItemRow(d, g) : itemBtn(groupName(g), draftTail(d, g), d.key, d.kind === 'blocked'));
+    };
+    part('cg.secSetCands', ['set']);
+    part('cg.secNoAxis', ['noAxis']);
+    part('cg.secBlocked', ['blocked']);
+    box.appendChild(el('div', 'cg-sec2', t('cg.secSingleComp')));
+    box.appendChild(el('div', 'cg-line', t('cg.singleCount', { n: singleList(a, plan).length }))); // = 4단계 단일 줄 수
+    footButtons($('btnCgBack3'), t('cg.backResult'), $('btnCgNext3'), t('cg.nextScope'), null);
+  }
+  /** 하위 화면에서 바뀌는 곳(입력할 때 다시 짓지 않고 고침 — 포커스 유지). */
+  let subRefresh: (() => void) | null = null;
+  /** 3 · 4단계 DOM을 그린 상태(같으면 다시 짓지 않음 — 선택 · 잠금 알림이 와도 입력 포커스 유지). */
+  let drawn34: { step: CgStep; sub: string | null; plan: CgPlan | null } | null = null;
+  /** 하위 화면에서 고침 — DOM은 subRefresh가 맞추므로 그린 상태도 함께 옮긴다. */
+  function editSub(next: CgPlan): void {
+    plan = next;
+    if (drawn34) drawn34.plan = next;
+    subRefresh?.();
+  }
+  function renderStep3Sub(box: HTMLElement, key: string): void {
+    const x = draftOf(key);
+    if (!x || !result) return;
+    const { g } = x;
+    const back = $('btnCgBack3');
+    const next = $('btnCgNext3');
+    if (x.d.kind === 'blocked') {
+      box.appendChild(el('div', 'cg-hint', t(`cg.blockedHint.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`)));
+      for (const e of g.evidence) box.appendChild(ind(t(`cg.ev.${e.kind}`), evidenceText(e, true)));
+      box.appendChild(ind(t('cg.membersLabel'), g.members.map(nodeName).join(' · '), true));
+      footButtons(back, t('cg.backReview'), next, '', null);
+      subRefresh = null;
+      return;
+    }
+    const d0 = x.d;
+    const noAxis = d0.kind === 'noAxis';
+    const hint = el('div', 'cg-hint');
+    const anyAuto = d0.axes.some((a) => a.name.origin === 'suggested' || a.values.some((v) => v.origin === 'suggested'));
+    hint.textContent = noAxis ? (d0.prefill ? t('cg.subHintNoAxis', { from: t(`cg.prefill.${d0.prefill}`) }) : t('cg.subHintNoAxisPlain')) : t('cg.subHintSet');
+    if (anyAuto) hint.appendChild(el('span', 'cg-auto', t('cg.auto')));
+    box.appendChild(hint);
+    const input = (val: { name: string; origin: string }, label: string, onInput: (v: string) => void, wide = false, ph = ''): HTMLInputElement => {
+      const i = el('input', `cg-in${wide ? ' cg-in--wide' : ''}${val.origin === 'suggested' ? ' is-auto' : ''}`);
+      i.type = 'text';
+      i.value = val.name;
+      i.setAttribute('aria-label', label);
+      if (ph) i.placeholder = ph;
+      i.addEventListener('input', () => { i.classList.remove('is-auto'); onInput(i.value); });
+      return i;
+    };
+    // 축 칸
+    d0.axes.forEach((ax, k) => {
+      const row = el('div', 'cg-ax');
+      row.appendChild(el('span', 'cg-ax-k', t('cg.axisName')));
+      row.appendChild(input(ax.name, t('cg.axisAria', { n: k + 1 }), (v) => editSub(setAxisName(plan!, key, k, v)), noAxis, noAxis ? t('cg.axisPlaceholder') : ''));
+      if (!noAxis) {
+        row.appendChild(el('span', 'cg-ax-k', t('cg.axisValues')));
+        ax.values.forEach((v, j) => row.appendChild(input(v, t('cg.valueOfAria', { n: k + 1, v: j + 1 }), (nv) => editSub(setValueName(plan!, key, k, j, nv)))));
+      }
+      box.appendChild(row);
+    });
+    // 멤버 표 — 기본 · 멤버 · 조합(같은 조합이 있으면 · 쓸 멤버) / 축 없음은 기본 · 멤버 · 값
+    const dupes = dupeCombos(d0);
+    const hasDupes = Object.keys(dupes).length > 0;
+    const tbl = el('table', 'cg-tbl');
+    const head = el('tr');
+    const th = (text: string, cls = ''): void => { const c = el('th', cls, text); c.scope = 'col'; head.appendChild(c); };
+    th(t('cg.colDefault'), 'cg-col-r');
+    th(t('cg.colMember'));
+    th(noAxis ? t('cg.colValue') : t('cg.colCombo'));
+    if (hasDupes) th(t('cg.colUse'));
+    const thead = el('thead');
+    thead.appendChild(head);
+    const tbody = el('tbody');
+    const comboCells: { member: number; cell: HTMLElement }[] = [];
+    for (const m of d0.order) {
+      const tr = el('tr');
+      const nm = nodeName(g.members[m]);
+      const r = el('input');
+      r.type = 'radio';
+      r.name = 'cgDefault';
+      r.checked = d0.defaultMember === m;
+      r.setAttribute('aria-label', t('cg.defaultAria', { name: nm }));
+      r.addEventListener('change', () => editSub(setDefault(plan!, key, m)));
+      const c0 = el('td', 'cg-col-r');
+      c0.appendChild(r);
+      const c1 = el('td', '', nm);
+      if (noAxis && d0.hints[m]) c1.appendChild(el('span', 'cg-sub', d0.hints[m]));
+      const c2 = el('td', noAxis ? '' : 'cg-g');
+      if (noAxis) c2.appendChild(input(d0.axes[0].values[m], t('cg.valueAria', { name: nm }), (v) => editSub(setValueName(plan!, key, 0, m, v))));
+      else comboCells.push({ member: m, cell: c2 });
+      tr.append(c0, c1, c2);
+      if (hasDupes) {
+        const c3 = el('td', 'cg-g');
+        const ck = comboKey(d0, m);
+        if (dupes[ck]) {
+          const u = el('input');
+          u.type = 'radio';
+          u.name = `cgUse-${ck}`;
+          u.checked = d0.use[ck] === m;
+          u.setAttribute('aria-label', t('cg.useAria', { name: nm }));
+          u.addEventListener('change', () => editSub(setUse(plan!, key, ck, m)));
+          c3.appendChild(u);
+        } else c3.textContent = '—';
+        tr.appendChild(c3);
+      }
+      tbody.appendChild(tr);
+    }
+    tbl.append(thead, tbody);
+    box.appendChild(tbl);
+    const cmb = el('div', 'cg-cmb');
+    const miss = el('div', 'cg-cmb cg-cmb--g');
+    box.append(cmb, miss);
+    for (const ms of Object.values(dupes)) box.appendChild(el('div', 'cg-cmb cg-cmb--g', t('cg.dupes', { k: ms.length })));
+    const msg = el('div', 'cg-msg');
+    msg.id = 'cgSubMsg';
+    box.appendChild(msg);
+    footButtons(back, t('cg.reject'), next, t('cg.take'), null);
+    subRefresh = (): void => {
+      const d = draftOf(key)?.d;
+      if (!d) return;
+      const label = (m: number): string => d.byMember[m].map((v, k) => d.axes[k].values[v].name).join(' / ');
+      for (const c of comboCells) c.cell.textContent = label(c.member);
+      cmb.textContent = t('cg.combos', comboCount(d));
+      // 빠진 조합(만들지 않음 — 지금 입력한 이름으로)
+      const seen = new Set(d.byMember.map((_, i) => comboKey(d, i)));
+      const missing: string[] = [];
+      const walk = (k: number, acc: number[]): void => {
+        if (k === d.axes.length) { if (!seen.has(acc.join('.'))) missing.push(acc.map((v, kk) => d.axes[kk].values[v].name).join(' / ')); return; }
+        for (let v = 0; v < d.axes[k].values.length; v++) walk(k + 1, [...acc, v]);
+      };
+      if (!noAxis) walk(0, []);
+      miss.hidden = !missing.length;
+      miss.textContent = missing.length ? t('cg.missingLine', { list: missing.join(' · ') }) : '';
+      const issue = validateDraft(d);
+      const why = issue ? t(`cg.issue.${issue}`) : null;
+      msg.hidden = !why;
+      msg.textContent = why ?? '';
+      lockBtn(next, why);
+    };
+    subRefresh();
+  }
+  function singleTail(tags: SingleTag[]): string {
+    return tags.map((x) => {
+      if (x.k === 'icon') return t('cg.tailIcon');
+      if (x.k === 'hidden') return t('cg.tailHidden');
+      if (x.k === 'locked') return t('cg.tailLocked');
+      if (x.k === 'parent') return t('cg.tailParent', { name: nodeName(x.path) });
+      if (x.k === 'bool') return t('cg.tailBoolLink');
+      if (x.k === 'conflict') return t('cg.tailConflictMember');
+      return t('cg.tailChangedMember');
+    }).join(' · ');
+  }
+  function checkRow(name: string, tail: string, state: 'on' | 'off' | 'mixed', onToggle: () => void, opts: { disabled?: string; key?: string } = {}): { row: HTMLElement; box: HTMLInputElement } {
+    const row = el('div', 'cg-row4');
+    const lab = el('label', 'cg-check');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = state === 'on';
+    cb.indeterminate = state === 'mixed';
+    if (state === 'mixed') cb.setAttribute('aria-checked', 'mixed');
+    if (opts.key) cb.dataset.key = opts.key;
+    if (opts.disabled) { cb.disabled = true; cb.checked = true; lab.title = opts.disabled; }
+    cb.addEventListener('change', onToggle);
+    const main = el('span', 'cg-item-main');
+    const l1 = el('span', 'cg-item-l1', name);
+    l1.style.display = 'block';
+    main.appendChild(l1);
+    if (tail) { const l2 = el('span', 'cg-item-l2', tail); l2.style.display = 'block'; main.appendChild(l2); }
+    lab.append(cb, main);
+    row.appendChild(lab);
+    return { row, box: cb };
+  }
+  /** 4단계에서 고른 뒤 다시 그리고 포커스를 같은 칸에 둔다. */
+  function redraw4(focusKey: string): void {
+    render();
+    const target = $('cgBody4').querySelector<HTMLElement>(`input[data-key="${CSS.escape(focusKey)}"]`);
+    target?.focus({ preventScroll: true });
+  }
+  function renderStep4List(box: HTMLElement): void {
+    if (!plan || !result) return;
+    const a = result.analysis;
+    box.appendChild(el('div', 'cg-hint', t('cg.scopeHint')));
+    box.appendChild(el('div', 'cg-sec2', t('cg.secTakenSets')));
+    const taken = plan.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => x.d.state === 'yes' && x.d.taken);
+    if (!taken.length) box.appendChild(el('div', 'cg-line', t('cg.noTakenSets')));
+    for (const { d, g } of taken) {
+      const { found, missing } = takenCombos(d);
+      const s = effectiveCombos(plan, d).length;
+      const tail = t('cg.setScopeTail', { m: found.length, s }) + (missing.length ? t('cg.setScopeMissing', { x: missing.length }) : '');
+      const { row } = checkRow(groupName(g), tail, setCheck(plan, d), () => { plan = toggleSet(plan!, d.key); redraw4(`set:${d.key}`); }, { key: `set:${d.key}` });
+      const go = el('button', 'cg-chev', '›');
+      go.type = 'button';
+      go.setAttribute('aria-label', t('cg.openCombos', { name: groupName(g) }));
+      go.addEventListener('click', () => openSub(d.key));
+      row.appendChild(go);
+      box.appendChild(row);
+    }
+    box.appendChild(el('div', 'cg-sec2', t('cg.secSingleComp')));
+    const list = singleList(a, plan);
+    if (!list.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    for (const sgl of list) {
+      const on = plan.pickSingles.includes(sgl.key);
+      box.appendChild(checkRow(nodeName(sgl.path), singleTail(sgl.tags), on ? 'on' : 'off', () => { plan = toggleSingle(plan!, sgl.key); redraw4(`single:${sgl.key}`); }, { key: `single:${sgl.key}` }).row);
+    }
+    const sum = el('div', 'cg-cmb', t('cg.scopeSummary', scopeSummary(a, plan)));
+    box.appendChild(sum);
+    $('cgLater').hidden = false;
+    footButtons($('btnCgBack4'), t('cg.backReview'), $('btnCgNext4'), t('cg.next'), t('cg.laterSteps'));
+  }
+  function renderStep4Sub(box: HTMLElement, key: string): void {
+    const x = draftOf(key);
+    if (!x || !plan || !x.d.taken) return;
+    const { d, g } = x;
+    const { found, missing } = takenCombos(d);
+    const sel = new Set(effectiveCombos(plan, d));
+    for (const f of found) {
+      const member = nodeName(g.members[f.member]);
+      const locked = comboLocked(plan, d, f.combo);
+      box.appendChild(checkRow(f.label, f.isDefault ? t('cg.defaultTail', { name: member }) : member, sel.has(f.combo) ? 'on' : 'off', () => { plan = toggleCombo(plan!, key, f.combo); redraw4(`combo:${f.combo}`); }, { key: `combo:${f.combo}`, ...(locked ? { disabled: t('cg.defaultLocked') } : {}) }).row);
+    }
+    for (const m of missing) box.appendChild(el('div', 'cg-line cg-line--row', t('cg.notMade', { combo: m })));
+    $('cgLater').hidden = true;
+    footButtons($('btnCgBack4'), t('cg.backScope'), $('btnCgNext4'), '', null);
+  }
+  function renderStep34(): void {
+    if (drawn34 && drawn34.step === step && drawn34.sub === sub && drawn34.plan === plan) return;
+    drawn34 = { step, sub, plan };
+    const n = step === 3 ? 3 : 4;
+    const box = $(`cgBody${n}`);
+    box.replaceChildren();
+    subRefresh = null;
+    if (n === 3) { if (sub) renderStep3Sub(box, sub); else renderStep3List(box); }
+    else if (sub) renderStep4Sub(box, sub);
+    else renderStep4List(box);
+  }
+  /** 하위 화면 들어가기 — 3단계는 첫 입력 칸(받을 수 없는 묶음은 [‹ 3 검토]), 4단계는 첫 체크 칸. */
+  function openSub(key: string): void {
+    ctx.switchStep(() => { sub = key; });
+    render();
+    window.scrollTo(0, 0);
+    if (step === 3) {
+      const first = $('cgBody3').querySelector<HTMLElement>('input');
+      (first ?? $('btnCgBack3')).focus();
+    } else $('cgBody4').querySelector<HTMLElement>('input:not(:disabled)')?.focus();
+  }
+  /** 하위 화면에서 목록으로 — 포커스는 그 줄. */
+  function closeSub(): void {
+    const key = sub;
+    ctx.switchStep(() => { sub = null; });
+    render();
+    focusRow(key);
+  }
+  function focusRow(key: string | null): void {
+    if (step === 3) {
+      const row = key ? $('cgBody3').querySelector<HTMLElement>(`button[data-key="${CSS.escape(key)}"]`) : null;
+      (row ?? $('cgBody3').querySelector<HTMLElement>('button.cg-item') ?? $('cgBody3')).focus();
+    } else {
+      const cb = key ? $('cgBody4').querySelector<HTMLElement>(`input[data-key="${CSS.escape(`set:${key}`)}"]`) : null;
+      (cb ?? $('cgBody4').querySelector<HTMLElement>('input:not(:disabled)') ?? $('cgBody4')).focus();
+    }
+  }
+  /** 두 칸 상자가 남은 높이를 채운다. */
+  function fit(): void {
+    if ($('cgStep2').hidden) return;
+    const foot = $('cgFoot2').getBoundingClientRect().height || 52;
+    const status = $('cgStatus2').getBoundingClientRect().height;
+    for (const id of ['cgTree', 'cgCands']) {
+      const box = $(id);
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      box.style.height = `${Math.max(120, Math.floor(window.innerHeight - top - foot - status - 16))}px`;
+    }
+  }
+  function renderStep2(): void {
+    if (result && drawn !== result) {
+      buildTree(result.snapshot, result.analysis);
+      buildCands(result.snapshot, result.analysis);
+      drawn = result;
+    }
+    const btn = $('btnCgReanalyze');
+    if (analyzeReq && analyzeSlot === 'cgStatus2') { btn.textContent = t('cg.analyzing'); lockBtn(btn, t('cg.analyzing')); }
+    else { btn.textContent = t('cg.reanalyze'); lockBtn(btn, ctx.writeLockReason()); }
+    lockBtn($('btnCgNext2'), analyzeReq ? t('cg.analyzing') : null); // 분석 중에는 둘 다 잠금(§3.2 ②)
+  }
+  function render(): void {
+    renderSteps();
+    $('cgStep1').hidden = step !== 1;
+    $('cgStep2').hidden = step !== 2;
+    $('cgStep3').hidden = step !== 3;
+    $('cgStep4').hidden = step !== 4;
+    if (step === 1) renderStep1();
+    else if (step >= 3) renderStep34();
+    else {
+      renderStep2();
+      fit();
+      $('cgTree').scrollTop = inner.tree;
+      $('cgCands').scrollTop = inner.cands;
+    }
+  }
+
+  function goStep(n: CgStep): void {
+    if (n >= 2 && !result) return;
+    ctx.switchStep(() => { step = n; sub = null; });
+    render();
+    if (n === 1) { peekNow(); $('btnCgAnalyze').focus(); }
+    else if (n === 2) $('cgTree').focus();
+    else focusRow(null);
+  }
+  /** 분석 — 3 · 4단계에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
+  function guardAnalyze(run: () => void): void {
+    if (!plan || !result || !planTouched(plan)) { run(); return; }
+    ctx.confirm(t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => { if (result) plan = initPlan(result.snapshot, result.analysis); run(); });
+  }
+
+  /* ---------- 이벤트 연결(한 번) ---------- */
+  $('btnCgAnalyze').addEventListener('click', (e) => {
+    if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true') return;
+    const f = peek?.frame;
+    if (f) guardAnalyze(() => analyze(f.id, 'cgStatus', f));
+  });
+  $('btnCgReanalyze').addEventListener('click', (e) => {
+    if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !result) return;
+    const id = result.snapshot.rootId;
+    guardAnalyze(() => analyze(id, 'cgStatus2', null));
+  });
+  const locked = (e: Event): boolean => (e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true';
+  $('btnCgNext2').addEventListener('click', (e) => { if (!locked(e)) goStep(3); });
+  // 3단계 아래 줄 — 목록: [‹ 2 결과] [다음 — 범위 →] · 하위: [받지 않기] [Set으로 받기] · 받을 수 없는 묶음: [‹ 3 검토]
+  $('btnCgBack3').addEventListener('click', () => {
+    if (!sub) { goStep(2); return; }
+    const x = draftOf(sub);
+    if (x && x.d.kind !== 'blocked') plan = rejectDraft(plan!, sub);
+    closeSub();
+  });
+  $('btnCgNext3').addEventListener('click', (e) => {
+    if (locked(e)) return;
+    if (!sub) { goStep(4); return; }
+    const x = draftOf(sub);
+    if (!x || validateDraft(x.d)) return;
+    plan = takeDraft(plan!, sub);
+    closeSub();
+  });
+  $('btnCgBack4').addEventListener('click', () => { if (sub) closeSub(); else goStep(3); });
+  $('btnCgNext4').addEventListener('click', () => { /* 늘 잠금 — 5단계는 B.108(CG7-D8) */ });
+  for (const [id, key] of [['cgTree', 'tree'], ['cgCands', 'cands']] as const) {
+    const box = $(id);
+    box.addEventListener('scroll', () => { if (drawn === result) inner[key] = box.scrollTop; });
+    box.addEventListener('keydown', (e) => {
+      const page = Math.max(32, box.clientHeight - 32);
+      const d = e.key === 'ArrowDown' ? 32 : e.key === 'ArrowUp' ? -32 : e.key === 'PageDown' ? page : e.key === 'PageUp' ? -page : 0;
+      if (!d) return;
+      e.preventDefault();
+      box.scrollTop += d;
+    });
+  }
+  window.addEventListener('resize', () => { if (ctx.visible() && step === 2) fit(); });
+
+  return {
+    step: (): CgStep => step,
+    /** 화면에 들어옴(도구 목록에서 · 다른 도구에서). */
+    enter(): void { render(); peekNow(); },
+    /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
+    enterFocus(): void {
+      if (step === 1) $('btnCgAnalyze').focus();
+      else if (step === 2) $('cgTree').focus();
+      else if (sub) { const b = $(`cgBody${step}`).querySelector<HTMLElement>('input:not(:disabled)'); (b ?? $(step === 3 ? 'btnCgBack3' : 'btnCgBack4')).focus(); }
+      else focusRow(null);
+    },
+    /** SELECTION_STATE · 탭 · 최소화에서 돌아옴 · 작업 뒤 다시 읽기. */
+    reread(): void { if (ctx.visible()) { render(); peekNow(); } },
+    /** 쓰기 잠금이 바뀜 — 버튼 잠금 · 미룬 읽기 한 번. */
+    onLocks(): void {
+      if (!ctx.visible()) return;
+      render();
+      if (peekDeferred && !ctx.writeLockReason()) peekNow();
+    },
+    takes,
+  };
+}

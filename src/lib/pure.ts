@@ -32,3 +32,9 @@ export * from './sameValue';
 export * from './varKind';
 export * from './krdsType';
 export { pillCorners, isPillRadius, colorSlotKey, statusOf, brandHueOf, brandPickOf, legacyStatusGroup, byLegacyOrder, statusBaseUse, autoNameKept, STATUS_MIN_C, colorRoleBases as colorRoleBasesPure, colorRoleRef as colorRoleRefPure, assignNames as assignNamesPure, nameKindOf as nameKindOfPure, familyRe as familyRePure } from './usageRoles'; // 알약 판정(sameValue.ts의 판정 집합을 받는다 — ia-v4 §2.9 S2-P2)
+export * from '../component/model'; // Component Generator 분석(generator.md §4.1 — B.106)
+export * from '../component/scan';
+export * from '../component/group';
+export * from '../component/analyze';
+export * from '../component/plan'; // 3단계 검토 · 4단계 범위 계획(generator.md §3.2 — B.107a)
+export * from '../component/validate';

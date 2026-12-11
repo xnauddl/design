@@ -324,6 +324,182 @@
     "tools.darkSub": "\uB77C\uC774\uD2B8 \uC0C9\uC744 \uB4A4\uC9D1\uC5B4 \uB2E4\uD06C \uBAA8\uB4DC \uAC12\uC744 \uCC44\uC6CC\uC694",
     "tools.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
     "tools.textStylesSub": "\uAE30\uBCF8 \uB2E8\uACC4\uB098 \uC120\uD0DD\uD55C \uAE00\uC790\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
+    "tools.component": "\uCEF4\uD3EC\uB10C\uD2B8 \uB9CC\uB4E4\uAE30",
+    "tools.componentSub": "\uACE0\uB978 Frame \uC548\uC758 Frame\uB4E4\uB85C Component\uC640 Variant\uB97C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.beta": "\uBCA0\uD0C0 \xB7 \uBB34\uB8CC",
+    "cg.stepsAria": "\uB2E8\uACC4",
+    "cg.stepAnalyze": "\uBD84\uC11D",
+    "cg.stepResult": "\uACB0\uACFC",
+    "cg.frameLabel": "\uBD84\uC11D\uD560 Frame",
+    "cg.frameMeta": "FRAME \xB7 \uB808\uC774\uC5B4 {n}\uAC1C \xB7 {w} \xD7 {h}",
+    "cg.readOnlyNote": "\uBD84\uC11D\uC740 \uD30C\uC77C\uC744 \uBC14\uAFB8\uC9C0 \uC54A\uC544\uC694. \uACE0\uB978 Frame \uC548\uC758 Frame\uB4E4\uC744 Component \uD6C4\uBCF4\uB85C \uCC3E\uC544\uC694. \uB9CC\uB4E4 \uB54C\uB3C4 \uC6D0\uBCF8\uC740 \uADF8\uB300\uB85C \uB450\uACE0 \uBCF5\uC81C\uBCF8\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC694.",
+    "cg.reading": "\uC120\uD0DD\uC744 \uC77D\uB294 \uC911\u2026",
+    "cg.pickFrame": "\uCE94\uBC84\uC2A4\uC5D0\uC11C Frame \uD558\uB098\uB97C \uC120\uD0DD\uD558\uC138\uC694",
+    "cg.oneFrame": "Frame \uD558\uB098\uB9CC \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.tooMany": "\uACE0\uB978 Frame \uC548\uC758 \uB808\uC774\uC5B4\uAC00 \uB108\uBB34 \uB9CE\uC544\uC694 \u2014 \uC548\uCABD \uB808\uC774\uC5B4\uB97C \uBAA8\uB450 \uD569\uCCD0 2,000\uAC1C\uAE4C\uC9C0 \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.peekError": "\uC120\uD0DD\uC744 \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uB2E4\uC2DC \uC120\uD0DD\uD574 \uBCF4\uC138\uC694",
+    "cg.analyze": "\uBD84\uC11D",
+    "cg.analyzing": "\uBD84\uC11D \uC911\u2026",
+    "cg.reanalyze": "\uB2E4\uC2DC \uBD84\uC11D",
+    "cg.treeHead": "\uB808\uC774\uC5B4 \uAD6C\uC870",
+    "cg.candHead": "\uBD84\uC11D \uACB0\uACFC",
+    "cg.candSub": "(\uC81C\uC548 \u2014 \uC544\uC9C1 \uACE0\uB974\uC9C0 \uC54A\uC558\uC5B4\uC694)",
+    "cg.secSummary": "\uC694\uC57D",
+    "cg.summary": "\uD6C4\uBCF4 {n} \xB7 Set \uD6C4\uBCF4 {g} \xB7 \uB2E8\uC77C {s} \xB7 \uAE30\uC874 Instance {i}",
+    "cg.summaryHeld": "\uBCF4\uB958 {h}",
+    "cg.statusDone": "\uBD84\uC11D \uC644\uB8CC",
+    "cg.secSets": "Component Set \uD6C4\uBCF4",
+    "cg.setHead": "{label} \xD7 {k}",
+    "cg.evCount": "\uADFC\uAC70 {e}\uAC1C",
+    "cg.ev.namePattern": "\uC774\uB984 \uD328\uD134:",
+    "cg.ev.parentPath": "\uBD80\uBAA8 \uACBD\uB85C:",
+    "cg.ev.propDiff": "\uC18D\uC131 \uCC28\uC774:",
+    "cg.evParent": "\uAC19\uC740 \uBD80\uBAA8 {name}",
+    "cg.evConflictName": "\uCDA9\uB3CC \u2014 \uAE30\uBCF8 \uC774\uB984 {names}",
+    "cg.evConflictDiff": "\uCDA9\uB3CC \u2014 \uBA64\uBC84\uB9C8\uB2E4 \uB2E4\uB978 \uACF3\uC5D0 \uD769\uC5B4\uC9C4 \uCC28\uC774: {d}",
+    "cg.evSupport": "\uC9C0\uC9C0 \u2014 {d}",
+    "cg.evNone.singleLevel": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uC774\uB984 \uB2E8\uACC4 1",
+    "cg.evNone.noAxisWords": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uCD95 \uB0B1\uB9D0 \uC5C6\uC74C",
+    "cg.evNone.parent": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uBD80\uBAA8\uAC00 \uB2E4\uB984",
+    "cg.evNone.same": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uCC28\uC774 \uC5C6\uC74C",
+    "cg.evNone.textOnly": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uAE00\uC790\uB9CC \uB2E4\uB984",
+    "cg.diff.size": "\uD06C\uAE30 {k}\uC885",
+    "cg.diff.fill": "\uCC44\uC6C0 {k}\uC885",
+    "cg.diff.stroke": "\uC120 {k}\uC885",
+    "cg.diff.visible": "\uBCF4\uC774\uAE30 {k}\uC885",
+    "cg.diff.instanceMain": "\uC778\uC2A4\uD134\uC2A4 \uBA54\uC778 {k}\uC885",
+    "cg.diff.text": "\uAE00\uC790 {k}\uC885",
+    "cg.axisLabel": "\uCD95:",
+    "cg.diffLabel": "\uCC28\uC774:",
+    "cg.axisLine": "{axis} = {values}",
+    "cg.combos": "\uCC3E\uC740 \uC870\uD569 {m} / \uC804\uCCB4 {p}",
+    "cg.missingLabel": "\uBE60\uC9C4 \uC870\uD569:",
+    "cg.missingTail": "{list} \u2014 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.dupes": "\uAC19\uC740 \uC870\uD569 {k}\uAC1C \u2014 \uD558\uB098\uB9CC \uC4F8 \uC218 \uC788\uC74C",
+    "cg.membersLabel": "\uBA64\uBC84:",
+    "cg.secSingles": "\uB2E8\uC77C Component \uD6C4\uBCF4",
+    "cg.grpPlain": "\uC77C\uBC18 \uD6C4\uBCF4",
+    "cg.grpIcon": "\uC544\uC774\uCF58 Frame \uD6C4\uBCF4",
+    "cg.secInstances": "\uAE30\uC874 Instance",
+    "cg.secProps": "\uC18D\uC131 \uD6C4\uBCF4",
+    "cg.grpText": "Text",
+    "cg.grpBoolean": "Boolean",
+    "cg.secHeld": "\uBCF4\uB958 \xB7 \uC81C\uC678",
+    "cg.held.conflict": "\uBCF4\uB958 \xB7 \uCDA9\uB3CC",
+    "cg.held.noAxis": "\uBCF4\uB958 \xB7 \uCD95 \uC5C6\uC74C",
+    "cg.held.changed": "\uBCF4\uB958 \xB7 \uBD84\uC11D \uC911 \uBC14\uB01C",
+    "cg.held.insideComponent": "\uBCF4\uB958 \xB7 \uAE30\uC874 Component \uC548",
+    "cg.heldMembersNote": "\uBA64\uBC84\uB294 \uB2E8\uC77C \uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC5B4\uC694",
+    "cg.noAxisNote": "\uCD95\uC744 \uC815\uD558\uBA74 3\uB2E8\uACC4\uC5D0\uC11C Set\uC73C\uB85C \uBC1B\uC744 \uC218 \uC788\uC5B4\uC694",
+    "cg.none": "\uC5C6\uC74C",
+    "cg.tailCand": "\uD6C4\uBCF4",
+    "cg.tailLocked": "\uC7A0\uAE08",
+    "cg.tailComponent": "\uAE30\uC874 Component \u2014 \uBC14\uAFB8\uC9C0 \uC54A\uC74C",
+    "cg.tailParent": "\uBD80\uBAA8 \uD6C4\uBCF4 {name} \uC548",
+    "cg.tailIn": "{name} \uC548",
+    "cg.tailInHint": "{name} \uC548 ({hint})",
+    "cg.tailBoolLink": "Boolean \uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC74C",
+    "cg.tailCandLink": "\uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC74C",
+    "cg.mixed": "\uC11C\uC2DD\uC774 \uC11E\uC5EC \uC788\uC5B4\uC694",
+    "cg.tailHorizontal": "\uAC00\uB85C",
+    "cg.tailVertical": "\uC138\uB85C",
+    "cg.tailGrid": "\uACA9\uC790",
+    "cg.tailInstance": "\uC778\uC2A4\uD134\uC2A4",
+    "cg.tailHidden": "\uC228\uAE40",
+    "cg.tailImage": "\uC0AC\uC9C4 \uCC44\uC6C0",
+    "cg.tailVars": "\uBCC0\uC218 {n}",
+    "cg.tailShown": "\uBCF4\uC784",
+    "cg.tailHiddenOf": "\uC228\uAE40 {k}/{n}",
+    "cg.tailSwap": "\uAD50\uCCB4",
+    "cg.tailLibrary": "\uB77C\uC774\uBE0C\uB7EC\uB9AC",
+    "cg.tailNoMain": "\uBA54\uC778\uC744 \uC77D\uC9C0 \uBABB\uD568",
+    "cg.tailHiddenNow": "\uC9C0\uAE08 \uC228\uAE40",
+    "cg.tailIcon": "\uC544\uC774\uCF58",
+    "cg.moreRows": "\uADF8 \uBC16 {n}\uC904",
+    "cg.boundSummary": "\uBCC0\uC218\uAC00 \uBD99\uC740 \uC790\uB9AC {n}\uACF3 \u2014 {groupsPart}",
+    "cg.boundNone": "\uBCC0\uC218\uAC00 \uBD99\uC740 \uC790\uB9AC\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.bound.fill": "\uCE60 {n}",
+    "cg.bound.stroke": "\uC120 {n}",
+    "cg.bound.space": "\uC5EC\uBC31 \xB7 \uAC04\uACA9 {n}",
+    "cg.bound.radius": "\uBAA8\uC11C\uB9AC {n}",
+    "cg.bound.size": "\uD06C\uAE30 {n}",
+    "cg.bound.text": "\uAE00\uC790 {n}",
+    "cg.bound.other": "\uADF8 \uBC16 {n}",
+    "cg.imageNote": "\uC0AC\uC9C4 \uCC44\uC6C0\uC740 \uC18D\uC131\uC73C\uB85C \uB9CC\uB4E4 \uC218 \uC5C6\uC5B4\uC694 \u2014 Instance\uC5D0\uC11C \uCC44\uC6C0\uC744 \uB36E\uC5B4\uC368\uC694",
+    "cg.err.gone": "\uBD84\uC11D\uD560 Frame\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.notFrame": "Frame\uB9CC \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.err.tooMany": "\uACE0\uB978 Frame \uC548\uC758 \uB808\uC774\uC5B4\uAC00 \uB108\uBB34 \uB9CE\uC544\uC694 \u2014 \uC548\uCABD \uB808\uC774\uC5B4\uB97C \uBAA8\uB450 \uD569\uCCD0 2,000\uAC1C\uAE4C\uC9C0 \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.errAction": "\uCE94\uBC84\uC2A4\uC5D0\uC11C Frame\uC744 \uB2E4\uC2DC \uACE0\uB978 \uB4A4 \uBD84\uC11D\uD574 \uBCF4\uC138\uC694",
+    // 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a · CG7-D1–CG7-D9)
+    "cg.stepReview": "\uAC80\uD1A0",
+    "cg.stepScope": "\uBC94\uC704",
+    "cg.nextReview": "\uB2E4\uC74C \u2014 \uAC80\uD1A0 \u2192",
+    "cg.nextScope": "\uB2E4\uC74C \u2014 \uBC94\uC704 \u2192",
+    "cg.backResult": "\u2039 2 \uACB0\uACFC",
+    "cg.backReview": "\u2039 3 \uAC80\uD1A0",
+    "cg.backScope": "\u2039 4 \uBC94\uC704",
+    "cg.next": "\uB2E4\uC74C \u2192",
+    "cg.reviewHint": "\uBB36\uC74C\uB9C8\uB2E4 Set\uC73C\uB85C \uBC1B\uC744\uC9C0 \uC815\uD574\uC694.",
+    "cg.takeShort": "\uBC1B\uAE30",
+    "cg.reviewHintNone": " \uC544\uC9C1 \uC544\uBB34\uAC83\uB3C4 \uBC1B\uC9C0 \uC54A\uC558\uC5B4\uC694.",
+    "cg.secSetCands": "Set \uD6C4\uBCF4",
+    "cg.secNoAxis": "\uCD95\uC744 \uC815\uD558\uBA74 Set\uC774 \uB418\uB294 \uBB36\uC74C",
+    "cg.secBlocked": "\uBC1B\uC744 \uC218 \uC5C6\uB294 \uBB36\uC74C",
+    "cg.secSingleComp": "\uB2E8\uC77C Component",
+    "cg.singleCount": "{n}\uAC1C \u2014 4\uB2E8\uACC4\uC5D0\uC11C \uACE0\uB97C \uC218 \uC788\uC5B4\uC694",
+    "cg.state.none": "\uC815\uD558\uC9C0 \uC54A\uC74C",
+    "cg.state.yes": "\uBC1B\uC74C",
+    "cg.state.no": "\uBC1B\uC9C0 \uC54A\uC74C",
+    "cg.tailAxes": "\uCD95 {axes}",
+    "cg.tailNoAxis": "\uCD95 \uC5C6\uC74C",
+    "cg.tailDiffs": "\uCC28\uC774: {list}",
+    "cg.blocked.conflict": "\uCDA9\uB3CC \u2014 \uB2E8\uC77C Component\uB85C\uB9CC",
+    "cg.blocked.changed": "\uBD84\uC11D \uC911 \uBC14\uB01C \u2014 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.subHintSet": "\uCD95 \uC774\uB984\uACFC \uAC12 \uC774\uB984\uC744 \uACE0\uCE60 \uC218 \uC788\uC5B4\uC694. \uAE30\uBCF8 Variant\uB294 \uCC3E\uC740 \uC870\uD569 \uC911\uC5D0\uC11C \uACE8\uB77C\uC694. \uBD84\uC11D\uC774 \uCC44\uC6B4 \uCE78",
+    "cg.subHintNoAxis": "\uCD95 \uC774\uB984\uACFC \uAC12\uC744 \uC815\uD558\uBA74 Set\uC73C\uB85C \uBC1B\uC544\uC694. \uAC12\uC740 \uCC28\uC774({from})\uC5D0\uC11C \uBBF8\uB9AC \uCC44\uC6E0\uC5B4\uC694",
+    "cg.subHintNoAxisPlain": "\uCD95 \uC774\uB984\uACFC \uAC12\uC744 \uC815\uD558\uBA74 Set\uC73C\uB85C \uBC1B\uC544\uC694.",
+    "cg.prefill.instanceMain": "\uC778\uC2A4\uD134\uC2A4 \uBA54\uC778 \uC774\uB984",
+    "cg.prefill.fill": "\uCC44\uC6C0 \uC0C9",
+    "cg.auto": "\uC790\uB3D9",
+    "cg.axisName": "\uCD95 \uC774\uB984",
+    "cg.axisValues": "\uAC12",
+    "cg.axisPlaceholder": "\uC608 Type \xB7 State",
+    "cg.colDefault": "\uAE30\uBCF8",
+    "cg.colMember": "\uBA64\uBC84",
+    "cg.colCombo": "\uC870\uD569",
+    "cg.colValue": "\uAC12",
+    "cg.colUse": "\uC4F8 \uBA64\uBC84",
+    "cg.defaultAria": "{name} \u2014 \uAE30\uBCF8 Variant",
+    "cg.useAria": "{name} \u2014 \uC774 \uC870\uD569\uC5D0 \uC4F8 \uBA64\uBC84",
+    "cg.valueAria": "{name} \u2014 \uAC12",
+    "cg.axisAria": "\uCD95 {n} \uC774\uB984",
+    "cg.valueOfAria": "\uCD95 {n} \uAC12 {v}",
+    "cg.missingLine": "\uBE60\uC9C4 \uC870\uD569: {list} \u2014 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.reject": "\uBC1B\uC9C0 \uC54A\uAE30",
+    "cg.take": "Set\uC73C\uB85C \uBC1B\uAE30",
+    "cg.issue.dupPick": "\uAC19\uC740 \uC870\uD569\uC5D0\uC11C \uC4F8 \uBA64\uBC84\uB97C \uD558\uB098\uC529 \uACE0\uB974\uC138\uC694",
+    "cg.issue.axisEmpty": "\uCD95 \uC774\uB984\uC744 \uC801\uC5B4 \uC8FC\uC138\uC694",
+    "cg.issue.badChar": "\uC774\uB984\uC5D0 = \uC640 , \uB294 \uC4F8 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.issue.axisDup": "\uCD95 \uC774\uB984\uC774 \uACB9\uCE58\uBA74 \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.issue.values": "\uAC12\uC774 \uACB9\uCE58\uAC70\uB098 \uBE44\uBA74 \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.issue.noDefault": "\uAE30\uBCF8 Variant\uB97C \uACE0\uB974\uC138\uC694",
+    "cg.blockedHint.conflict": "\uCDA9\uB3CC\uD55C \uADFC\uAC70\uAC00 \uC788\uC5B4 Set\uC73C\uB85C \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694 \u2014 \uBA64\uBC84\uB294 4\uB2E8\uACC4\uC5D0\uC11C \uB2E8\uC77C Component\uB85C \uACE0\uB97C \uC218 \uC788\uC5B4\uC694",
+    "cg.blockedHint.changed": "\uBD84\uC11D \uC911 \uBC14\uB010 \uBA64\uBC84\uAC00 \uC788\uC5B4 Set\uC73C\uB85C \uBC1B\uC744 \uC218 \uC5C6\uC5B4\uC694 \u2014 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.scopeHint": "\uB9CC\uB4E4 \uAC83\uC744 \uACE0\uB974\uC138\uC694. \uCC98\uC74C\uC5D0\uB294 \uC544\uBB34\uAC83\uB3C4 \uACE0\uB974\uC9C0 \uC54A\uC558\uC5B4\uC694.",
+    "cg.secTakenSets": "Component Set \u2014 \uBC1B\uC740 \uAC83",
+    "cg.noTakenSets": "\uC5C6\uC74C \u2014 3\uB2E8\uACC4\uC5D0\uC11C \uBB36\uC74C\uC744 \uBC1B\uC744 \uC218 \uC788\uC5B4\uC694",
+    "cg.setScopeTail": "\uCC3E\uC740 \uC870\uD569 {m} \uC911 \uB9CC\uB4E4 {s}",
+    "cg.setScopeMissing": " \xB7 \uBE60\uC9C4 \uC870\uD569 {x}\uC740 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.openCombos": "{name} \u2014 \uC870\uD569 \uACE0\uB974\uAE30",
+    "cg.defaultTail": "{name} \xB7 \uAE30\uBCF8",
+    "cg.defaultLocked": "\uAE30\uBCF8 Variant\uB294 \uBE84 \uC218 \uC5C6\uC5B4\uC694 \u2014 3\uB2E8\uACC4\uC5D0\uC11C \uBC14\uAFC0 \uC218 \uC788\uC5B4\uC694",
+    "cg.notMade": "{combo} \u2014 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.tailConflictMember": "\uCDA9\uB3CC \uBB36\uC74C \uBA64\uBC84",
+    "cg.tailChangedMember": "\uBD84\uC11D \uC911 \uBC14\uB01C",
+    "cg.scopeSummary": "\uB9CC\uB4E4 \uAC83 {n}\uAC1C \xB7 Set {a} \xB7 \uB2E8\uC77C {b}",
+    "cg.laterSteps": "5\uB2E8\uACC4\uBD80\uD130\uB294 \uB2E4\uC74C \uC5C5\uB370\uC774\uD2B8",
+    "cg.reanalyzeConfirm": "\uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 3 \xB7 4\uB2E8\uACC4\uC5D0\uC11C \uC815\uD55C \uAC83\uC774 \uC9C0\uC6CC\uC838\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "Semantic {n}\uAC1C",
@@ -3531,13 +3707,13 @@
     const { res, preview } = ctx;
     for (const key of ["fills", "strokes"]) {
       if (!(key in node)) continue;
-      const paints2 = node[key];
-      if (paints2 === figma.mixed && key === "fills" && node.type === "TEXT") {
+      const paints3 = node[key];
+      if (paints3 === figma.mixed && key === "fills" && node.type === "TEXT") {
         bindRangeFills(node, ctx, rangeFontsOk);
         continue;
       }
-      if (paints2 === figma.mixed || !Array.isArray(paints2)) continue;
-      if (!paints2.some((p) => p.type === "SOLID")) continue;
+      if (paints3 === figma.mixed || !Array.isArray(paints3)) continue;
+      if (!paints3.some((p) => p.type === "SOLID")) continue;
       if (hasStyleId(node, STYLE_KEY_OF[key])) {
         note(res, "styled", node, preview, key);
         continue;
@@ -3553,7 +3729,7 @@
         }
       };
       const main = node.type === "INSTANCE" ? (_a = ctx.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
-      paints2.forEach((p, i) => {
+      paints3.forEach((p, i) => {
         var _a2;
         if (p.type !== "SOLID") return;
         if (p.visible === false) return;
@@ -3610,14 +3786,14 @@
       }
     };
     for (const sg of fillSegments(node)) {
-      const paints2 = sg.fills;
-      if (!Array.isArray(paints2) || !paints2.some((p) => p.type === "SOLID")) continue;
+      const paints3 = sg.fills;
+      if (!Array.isArray(paints3) || !paints3.some((p) => p.type === "SOLID")) continue;
       if (sg.fillStyleId) {
         if (fontsOk) note(res, "styled", node, preview, "fills");
         continue;
       }
       const range = { start: sg.start, end: sg.end, text: node.characters.slice(sg.start, sg.end) };
-      paints2.forEach((p, i) => {
+      paints3.forEach((p, i) => {
         var _a;
         if (p.type !== "SOLID" || p.visible === false) return;
         const st = paintState(p);
@@ -4342,9 +4518,9 @@
         const idx = places.filter((p) => p.kind === "paint" && p.field === field).map((p) => p.index);
         if (!idx.length) continue;
         try {
-          const paints2 = ((_a = node[field]) != null ? _a : []).slice();
-          for (const i of idx) paints2[i] = figma.variables.setBoundVariableForPaint(paints2[i], "color", null);
-          node[field] = paints2;
+          const paints3 = ((_a = node[field]) != null ? _a : []).slice();
+          for (const i of idx) paints3[i] = figma.variables.setBoundVariableForPaint(paints3[i], "color", null);
+          node[field] = paints3;
           unbound += idx.length;
         } catch (e) {
           fail("error", idx.length);
@@ -4461,19 +4637,19 @@
     }
     return void 0;
   }
-  function collectPaints(acc, node, paints2, source) {
+  function collectPaints(acc, node, paints3, source) {
     var _a, _b, _c, _d, _e;
     const nodeId = node.id;
-    if (paints2 === figma.mixed && source === "fill" && node.type === "TEXT") {
+    if (paints3 === figma.mixed && source === "fill" && node.type === "TEXT") {
       collectRangePaints(acc, node);
       return;
     }
-    if (paints2 === figma.mixed || !Array.isArray(paints2)) return;
+    if (paints3 === figma.mixed || !Array.isArray(paints3)) return;
     const key = scopeKey(source === "fill" ? fillScopesFor(node.type) : STROKE_SCOPES);
     const field = source === "fill" ? "fills" : "strokes";
     const styled = hasStyleId(node, source === "fill" ? "fillStyleId" : "strokeStyleId");
-    for (let i = 0; i < paints2.length; i++) {
-      const p = paints2[i];
+    for (let i = 0; i < paints3.length; i++) {
+      const p = paints3[i];
       if (p.visible === false) continue;
       if (p.type !== "SOLID") {
         acc.skipped.add(SKIP_GRADIENT);
@@ -12852,6 +13028,580 @@
     if (typeof f.commitUndo === "function") f.commitUndo();
   }
 
+  // src/component/model.ts
+  var CG_LAYER_LIMIT = 2e3;
+
+  // src/component/read.ts
+  var CgReadError = class extends Error {
+    constructor(code) {
+      super(`cg.err.${code}`);
+      this.code = code;
+    }
+  };
+  function countLayers(root, limit = CG_LAYER_LIMIT) {
+    var _a;
+    let n = 0;
+    const stack = [...(_a = root.children) != null ? _a : []];
+    while (stack.length) {
+      if (n === limit) return limit + 1;
+      const c = stack.pop();
+      n++;
+      if (c.type !== "INSTANCE" && "children" in c) stack.push(...c.children);
+    }
+    return n;
+  }
+  function peekSelection() {
+    try {
+      const sel = figma.currentPage.selection;
+      if (!sel.length) return { reason: "none" };
+      if (sel.length > 1) return { reason: "multi" };
+      const node = sel[0];
+      if (node.type !== "FRAME") return { reason: "notFrame" };
+      const layers = countLayers(node);
+      if (layers > CG_LAYER_LIMIT) return { reason: "tooMany" };
+      return { frame: { id: node.id, name: node.name, w: Math.round(node.width), h: Math.round(node.height), layers } };
+    } catch (e) {
+      return { reason: "error" };
+    }
+  }
+  var MIXED = () => figma.mixed;
+  var hex2 = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0");
+  function paintSummary(p) {
+    var _a;
+    const out = {
+      kind: p.type === "SOLID" ? "solid" : p.type === "IMAGE" ? "image" : p.type.startsWith("GRADIENT") ? "gradient" : "other",
+      visible: p.visible !== false
+    };
+    if (p.type === "SOLID") out.hex = `#${hex2(p.color.r)}${hex2(p.color.g)}${hex2(p.color.b)}`;
+    const bv = (_a = p.boundVariables) == null ? void 0 : _a.color;
+    if (bv == null ? void 0 : bv.id) out.boundVar = bv.id;
+    return out;
+  }
+  function paints2(v) {
+    if (!Array.isArray(v)) return void 0;
+    return v.map(paintSummary);
+  }
+  function boundOf(node) {
+    const out = {};
+    const bv = node.boundVariables;
+    if (!bv) return out;
+    for (const [field, val] of Object.entries(bv)) {
+      const first = Array.isArray(val) ? val.find((a) => a && a.id) : val;
+      const id = first == null ? void 0 : first.id;
+      if (typeof id === "string") out[field] = id;
+    }
+    return out;
+  }
+  async function snapNode(node, path, insideComponent) {
+    var _a;
+    const n = node;
+    const s = {
+      path,
+      id: node.id,
+      name: node.name,
+      type: node.type,
+      visible: node.visible !== false,
+      size: { w: "width" in node ? Math.round(node.width) : 0, h: "height" in node ? Math.round(node.height) : 0 },
+      bound: boundOf(node),
+      insideInstance: false
+    };
+    if ("locked" in node && node.locked) s.locked = true;
+    if (insideComponent) s.insideComponent = true;
+    if ("layoutMode" in node && node.layoutMode && node.layoutMode !== "NONE") {
+      const f = node;
+      s.autoLayout = __spreadProps(__spreadValues({
+        mode: f.layoutMode,
+        padding: [f.paddingTop, f.paddingRight, f.paddingBottom, f.paddingLeft],
+        gap: f.itemSpacing
+      }, typeof f.counterAxisSpacing === "number" ? { counterGap: f.counterAxisSpacing } : {}), {
+        align: `${f.primaryAxisAlignItems}/${f.counterAxisAlignItems}`,
+        sizing: { h: String(f.layoutSizingHorizontal), v: String(f.layoutSizingVertical) }
+      });
+    }
+    if ("cornerRadius" in node) {
+      const r = n.cornerRadius;
+      if (r === MIXED()) s.radius = [Number(n.topLeftRadius) || 0, Number(n.topRightRadius) || 0, Number(n.bottomRightRadius) || 0, Number(n.bottomLeftRadius) || 0];
+      else if (typeof r === "number" && r) s.radius = r;
+    }
+    const fills = "fills" in node ? paints2(n.fills) : void 0;
+    if (fills) s.fills = fills;
+    const strokes = "strokes" in node ? paints2(n.strokes) : void 0;
+    if (strokes == null ? void 0 : strokes.length) s.strokes = strokes;
+    if (typeof n.strokeWeight === "number" && (strokes == null ? void 0 : strokes.length)) s.strokeWeight = n.strokeWeight;
+    if (node.type === "TEXT") {
+      const t2 = node;
+      const mixed = [t2.fontSize, t2.fontName, t2.textStyleId, t2.lineHeight, t2.letterSpacing, t2.fills].some((v) => v === MIXED());
+      s.text = { characters: t2.characters, mixed };
+      if (typeof t2.textStyleId === "string" && t2.textStyleId) s.text.styleId = t2.textStyleId;
+      if (typeof t2.fontSize === "number") s.text.fontSize = t2.fontSize;
+    }
+    if (node.type === "INSTANCE") {
+      s.instance = { remote: false, inSet: false };
+      try {
+        const main = await node.getMainComponentAsync();
+        if (main) {
+          const inSet = ((_a = main.parent) == null ? void 0 : _a.type) === "COMPONENT_SET";
+          s.instance = __spreadValues({ mainKey: main.key, mainName: inSet ? main.parent.name : main.name, mainId: main.id, remote: main.remote, inSet }, inSet ? { variantName: main.name } : {});
+        }
+      } catch (e) {
+      }
+    }
+    return s;
+  }
+  async function readFrameSnapshot(nodeId) {
+    const root = await figma.getNodeByIdAsync(nodeId);
+    if (!root || root.removed) throw new CgReadError("gone");
+    if (root.type !== "FRAME") throw new CgReadError("notFrame");
+    if (countLayers(root) > CG_LAYER_LIMIT) throw new CgReadError("tooMany");
+    const nodes = [];
+    const walk3 = async (node, path, inComp) => {
+      var _a;
+      let snap;
+      try {
+        if (path.length && node.removed) throw new Error("removed");
+        snap = await snapNode(node, path, inComp);
+      } catch (e) {
+        if (!path.length) throw new CgReadError("gone");
+        nodes.push(__spreadValues({ path, id: "", name: "", type: "UNKNOWN", visible: true, size: { w: 0, h: 0 }, bound: {}, insideInstance: false, changed: true }, inComp ? { insideComponent: true } : {}));
+        return;
+      }
+      nodes.push(snap);
+      if (node.type === "INSTANCE" || !("children" in node)) return;
+      const kids = (_a = node.children) != null ? _a : [];
+      const childIn = inComp || path.length > 0 && (node.type === "COMPONENT" || node.type === "COMPONENT_SET");
+      for (let i = 0; i < kids.length; i++) await walk3(kids[i], [...path, i], childIn);
+    };
+    await walk3(root, [], false);
+    const varNames = {};
+    const ids = /* @__PURE__ */ new Set();
+    for (const n of nodes) for (const id of Object.values(n.bound)) ids.add(id);
+    for (const id of ids) {
+      try {
+        const v = await figma.variables.getVariableByIdAsync(id);
+        if (v) varNames[id] = v.name;
+      } catch (e) {
+      }
+    }
+    return { rootId: root.id, takenAt: Date.now(), nodes, varNames };
+  }
+
+  // src/component/scan.ts
+  var pathKey = (p) => p.join(".");
+  var isUnder = (p, anc) => p.length > anc.length && anc.every((v, i) => p[i] === v);
+  var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function likeTree(nodes) {
+    var _a;
+    const map = /* @__PURE__ */ new Map();
+    for (const n of nodes) {
+      map.set(pathKey(n.path), {
+        type: n.type,
+        width: n.size.w,
+        height: n.size.h,
+        fills: ((_a = n.fills) != null ? _a : []).map((f) => ({ visible: f.visible, type: f.kind === "image" ? "IMAGE" : f.kind === "solid" ? "SOLID" : f.kind === "gradient" ? "GRADIENT_LINEAR" : "OTHER" })),
+        children: []
+      });
+    }
+    for (const n of nodes) {
+      if (!n.path.length) continue;
+      const parent = map.get(pathKey(n.path.slice(0, -1)));
+      if (parent) parent.children.push(map.get(pathKey(n.path)));
+    }
+    return map;
+  }
+  function iconPaths(snap) {
+    const like = likeTree(snap.nodes);
+    const out = [];
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.changed) continue;
+      if (out.some((r) => isUnder(n.path, r))) continue;
+      if ((n.type === "FRAME" || n.type === "GROUP") && isIconFrame(like.get(pathKey(n.path)))) out.push(n.path);
+    }
+    return out;
+  }
+  function fingerprints(snap) {
+    var _a;
+    const kids = /* @__PURE__ */ new Map();
+    for (const n of snap.nodes) {
+      if (!n.path.length) continue;
+      const k = pathKey(n.path.slice(0, -1));
+      ((_a = kids.get(k)) != null ? _a : kids.set(k, []).get(k)).push(n);
+    }
+    const memo = /* @__PURE__ */ new Map();
+    const fp = (n) => {
+      var _a2;
+      const k = pathKey(n.path);
+      const hit = memo.get(k);
+      if (hit !== void 0) return hit;
+      const ch = ((_a2 = kids.get(k)) != null ? _a2 : []).slice().sort((a, b) => a.path[a.path.length - 1] - b.path[b.path.length - 1]);
+      const out = ch.length ? `${n.type}(${ch.map(fp).join(",")})` : n.type;
+      memo.set(k, out);
+      return out;
+    };
+    for (const n of snap.nodes) fp(n);
+    return memo;
+  }
+  function scanCandidates(snap) {
+    var _a;
+    const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
+    const fps = fingerprints(snap);
+    const icons = new Set(iconPaths(snap).map(pathKey));
+    const anc = (n, pick) => {
+      for (let i = 0; i <= n.path.length; i++) {
+        const a = byKey.get(pathKey(n.path.slice(0, i)));
+        if (a && pick(a)) return true;
+      }
+      return false;
+    };
+    const changedUnder = (n) => snap.nodes.some((x) => x.changed && (samePath(x.path, n.path) || isUnder(x.path, n.path)));
+    const out = [];
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.type !== "FRAME") continue;
+      const reasons = [];
+      if (n.insideComponent) reasons.push("insideComponent");
+      if (changedUnder(n)) reasons.push("changed");
+      out.push(__spreadProps(__spreadValues({
+        path: n.path
+      }, n.id ? { nodeId: n.id } : { dupRisk: true }), {
+        name: n.name,
+        icon: icons.has(pathKey(n.path)),
+        hidden: anc(n, (a) => !a.visible),
+        locked: anc(n, (a) => !!a.locked),
+        children: [],
+        fingerprint: (_a = fps.get(pathKey(n.path))) != null ? _a : n.type,
+        status: reasons.length ? "held" : "done",
+        reasons
+      }));
+    }
+    for (const c of out) {
+      let best;
+      for (const p of out) if (isUnder(c.path, p.path) && (!best || p.path.length > best.path.length)) best = p;
+      if (best) {
+        c.parent = best.path;
+        best.children.push(c.path);
+      }
+    }
+    return out;
+  }
+
+  // src/component/group.ts
+  var AXIS_WORDS = {
+    xs: ["Size", "XS"],
+    sm: ["Size", "Small"],
+    small: ["Size", "Small"],
+    md: ["Size", "Medium"],
+    medium: ["Size", "Medium"],
+    lg: ["Size", "Large"],
+    large: ["Size", "Large"],
+    xl: ["Size", "XL"],
+    default: ["State", "Default"],
+    hover: ["State", "Hover"],
+    pressed: ["State", "Pressed"],
+    active: ["State", "Pressed"],
+    disabled: ["State", "Disabled"],
+    focus: ["State", "Focus"],
+    focused: ["State", "Focus"],
+    selected: ["State", "Selected"],
+    primary: ["Type", "Primary"],
+    secondary: ["Type", "Secondary"],
+    tertiary: ["Type", "Tertiary"],
+    ghost: ["Type", "Ghost"],
+    outline: ["Type", "Outline"],
+    outlined: ["Type", "Outline"],
+    horizontal: ["Direction", "Horizontal"],
+    vertical: ["Direction", "Vertical"]
+  };
+  var SIZE_ORDER = ["XS", "Small", "Medium", "Large", "XL"];
+  function cgWords(name) {
+    return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\/=,\-_\s]+/).map((w) => w.toLowerCase()).filter(Boolean);
+  }
+  var nameLevels = (name) => name.split("/").map((s) => s.trim()).filter(Boolean);
+  function levelAxis(level) {
+    var _a;
+    const ws = cgWords(level);
+    if (ws.length !== 1) return null;
+    return (_a = AXIS_WORDS[ws[0]]) != null ? _a : null;
+  }
+  function subtree(snap, root) {
+    const m = /* @__PURE__ */ new Map();
+    for (const n of snap.nodes) if (n.path.length >= root.length && root.every((v, i) => n.path[i] === v)) m.set(pathKey(n.path.slice(root.length)), n);
+    return m;
+  }
+  var paintKey = (n, f) => {
+    var _a;
+    return ((_a = n[f]) != null ? _a : []).filter((p) => p.visible).map((p) => {
+      var _a2, _b;
+      return `${p.kind}:${(_a2 = p.hex) != null ? _a2 : ""}:${(_b = p.boundVar) != null ? _b : ""}`;
+    }).join("|");
+  };
+  var FIELD = {
+    size: (n) => `${n.size.w}x${n.size.h}`,
+    fill: (n) => paintKey(n, "fills"),
+    stroke: (n) => {
+      var _a;
+      return `${paintKey(n, "strokes")}:${(_a = n.strokeWeight) != null ? _a : ""}`;
+    },
+    visible: (n) => String(n.visible),
+    text: (n) => {
+      var _a, _b;
+      return (_b = (_a = n.text) == null ? void 0 : _a.characters) != null ? _b : "";
+    },
+    instanceMain: (n) => {
+      var _a, _b;
+      return (_b = (_a = n.instance) == null ? void 0 : _a.mainKey) != null ? _b : "";
+    }
+  };
+  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "text"];
+  function diffCells(snap, members) {
+    const trees = members.map((m) => subtree(snap, m));
+    const cells = [];
+    for (const kind of DIFF_ORDER) {
+      for (const rel of trees[0].keys()) {
+        const ids = /* @__PURE__ */ new Map();
+        const part = trees.map((t2) => {
+          const n = t2.get(rel);
+          const v = n ? FIELD[kind](n) : "\u2205";
+          if (!ids.has(v)) ids.set(v, ids.size);
+          return ids.get(v);
+        });
+        if (ids.size > 1) cells.push({ kind, rel, part, kinds: ids.size });
+      }
+    }
+    return cells;
+  }
+  function cellsToDiffs(cells) {
+    const out = [];
+    for (const kind of DIFF_ORDER) {
+      const most = Math.max(1, ...cells.filter((c) => c.kind === kind).map((c) => c.kinds));
+      if (most > 1) out.push({ kind, kinds: most });
+    }
+    return out;
+  }
+  var refines = (a, b) => {
+    const m = /* @__PURE__ */ new Map();
+    return a.every((x, i) => m.has(x) ? m.get(x) === b[i] : (m.set(x, b[i]), true));
+  };
+  function scatteredKinds(cells) {
+    const out = [];
+    for (const kind of DIFF_ORDER) {
+      const ps = cells.filter((c) => c.kind === kind).map((c) => c.part);
+      const ok = ps.every((a, i) => ps.slice(i + 1).every((b) => refines(a, b) || refines(b, a)));
+      if (!ok) out.push(kind);
+    }
+    return out;
+  }
+  var coveredByAxis = (c, axes) => axes.some((ax) => {
+    const ids = /* @__PURE__ */ new Map();
+    return refines(ax.byMember.map((v) => ids.has(v) ? ids.get(v) : (ids.set(v, ids.size), ids.size - 1)), c.part);
+  });
+  function parentNamePath(byKey, p) {
+    var _a, _b;
+    const names = [];
+    for (let i = 1; i < p.length; i++) names.push((_b = (_a = byKey.get(pathKey(p.slice(0, i)))) == null ? void 0 : _a.name) != null ? _b : "?");
+    return names.join(" \u203A ");
+  }
+  function buckets(snap, cands) {
+    var _a;
+    const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
+    const map = /* @__PURE__ */ new Map();
+    for (const c of cands) {
+      if (c.status === "held" && c.reasons.includes("insideComponent")) continue;
+      const lv = nameLevels(c.name).length;
+      const shape = lv >= 2 ? `n${lv}` : `p:${parentNamePath(byKey, c.path)}`;
+      const k = `${c.fingerprint}#${shape}`;
+      ((_a = map.get(k)) != null ? _a : map.set(k, []).get(k)).push(c);
+    }
+    return [...map.values()].filter((b) => b.length >= 2);
+  }
+  function groupCandidates(snap, cands) {
+    var _a, _b, _c, _d;
+    const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
+    const groups = [];
+    for (const b of buckets(snap, cands)) {
+      const members = b.map((c) => c.path);
+      const names = b.map((c) => c.name);
+      const levels = names.map(nameLevels);
+      const evidence = [];
+      let pattern;
+      const axes = [];
+      const lv = levels[0].length;
+      if (lv >= 2 && levels.every((l) => l.length === lv)) {
+        const bases = new Set(levels.map((l) => l[0]));
+        if (bases.size > 1) {
+          evidence.push({ kind: "namePattern", verdict: "conflict", detail: [...bases].join(" \u2260 ") });
+        } else {
+          const parts = [levels[0][0]];
+          let axisPos = 0;
+          for (let i = 1; i < lv; i++) {
+            const hits = levels.map((l) => levelAxis(l[i]));
+            const axis = (_a = hits[0]) == null ? void 0 : _a[0];
+            const ok = !!axis && hits.every((h) => h && h[0] === axis) && !axes.some((a) => a.axis === axis);
+            const distinct = new Set(levels.map((l) => l[i]));
+            if (ok && distinct.size > 1) {
+              const byMember = hits.map((h) => h[1]);
+              let values = [...new Set(byMember)];
+              if (axis === "Size") values = values.sort((x, y) => SIZE_ORDER.indexOf(x) - SIZE_ORDER.indexOf(y));
+              axes.push({ axis, values, byMember });
+              parts.push(`{${axis}}`);
+              axisPos++;
+            } else parts.push(distinct.size === 1 ? levels[0][i] : "\u2026");
+          }
+          pattern = parts.join(" / ");
+          evidence.push(axisPos ? { kind: "namePattern", verdict: "support", detail: pattern } : { kind: "namePattern", verdict: "none", detail: "noAxisWords" });
+        }
+      } else {
+        evidence.push({ kind: "namePattern", verdict: "none", detail: "singleLevel" });
+      }
+      const parents = new Set(members.map((m) => pathKey(m.slice(0, -1))));
+      const parentNames = new Set(members.map((m) => parentNamePath(byKey, m)));
+      if (parents.size === 1) {
+        const p = members[0].slice(0, -1);
+        evidence.push({ kind: "parentPath", verdict: "support", detail: (_c = (_b = byKey.get(pathKey(p))) == null ? void 0 : _b.name) != null ? _c : "" });
+      } else if (parentNames.size === 1) {
+        evidence.push({ kind: "parentPath", verdict: "support", detail: [...parentNames][0] });
+      } else evidence.push({ kind: "parentPath", verdict: "none", detail: "" });
+      const cells = diffCells(snap, members);
+      const ntCells = cells.filter((c) => c.kind !== "text");
+      const scattered = scatteredKinds(ntCells);
+      const detailOf = (ds) => ds.map((d) => `${d.kind}:${d.kinds}`).join(",");
+      if (!ntCells.length) evidence.push({ kind: "propDiff", verdict: "none", detail: cells.length ? "textOnly" : "same" });
+      else if (scattered.length) evidence.push({ kind: "propDiff", verdict: "conflict", detail: detailOf(cellsToDiffs(ntCells.filter((c) => scattered.includes(c.kind)))) });
+      else evidence.push({ kind: "propDiff", verdict: "support", detail: detailOf(cellsToDiffs(ntCells)) });
+      const support = evidence.filter((e) => e.verdict === "support").length;
+      const conflict = evidence.some((e) => e.verdict === "conflict");
+      const changed = b.some((c) => c.reasons.includes("changed"));
+      if (!conflict && support < 2 && !changed) continue;
+      const total = axes.reduce((p, a) => p * a.values.length, 1);
+      const combos = members.map((_, i) => axes.map((a) => a.byMember[i]));
+      const seen = /* @__PURE__ */ new Map();
+      for (const c of combos) seen.set(c.join("\0"), ((_d = seen.get(c.join("\0"))) != null ? _d : 0) + 1);
+      const missing = [];
+      const walk3 = (i, acc) => {
+        if (i === axes.length) {
+          if (!seen.has(acc.join("\0"))) missing.push(acc);
+          return;
+        }
+        for (const v of axes[i].values) walk3(i + 1, [...acc, v]);
+      };
+      if (axes.length) walk3(0, []);
+      const dupes = [...seen.values()].filter((n) => n > 1).reduce((s, n) => s + n, 0);
+      const g = __spreadProps(__spreadValues({
+        label: "",
+        members,
+        fingerprint: b[0].fingerprint,
+        evidence,
+        status: "set"
+      }, pattern ? { pattern } : {}), {
+        axes,
+        diffs: cellsToDiffs(cells.filter((c) => !coveredByAxis(c, axes))),
+        // 축으로 만들지 못한 차이(VAR-008 — "차이:" 줄)
+        combos: { total, found: axes.length ? seen.size : 1, missing, dupes: axes.length ? dupes : 0 }
+      });
+      if (changed) g.heldWhy = "changed";
+      else if (conflict) g.heldWhy = "conflict";
+      else if (!axes.length) g.heldWhy = "noAxis";
+      if (g.heldWhy) {
+        g.status = "held";
+        g.label = names.join(" \xB7 ");
+      } else g.label = levels[0][0];
+      groups.push(g);
+    }
+    return groups;
+  }
+  function singleCandidates(cands, groups) {
+    const inSet = new Set(groups.filter((g) => g.status === "set").flatMap((g) => g.members.map(pathKey)));
+    return cands.filter((c) => c.status === "done" && !inSet.has(pathKey(c.path))).map((c) => c.path);
+  }
+
+  // src/component/analyze.ts
+  var hasImage = (n) => {
+    var _a;
+    return ((_a = n.fills) != null ? _a : []).some((f) => f.visible && f.kind === "image");
+  };
+  var clip24 = (s) => {
+    const one = s.replace(/[\n\r\u2028]+/g, " ");
+    return one.length > 24 ? `${one.slice(0, 24)}\u2026` : one;
+  };
+  function numberDupes(labels) {
+    var _a;
+    const total = /* @__PURE__ */ new Map();
+    for (const l of labels) total.set(l, ((_a = total.get(l)) != null ? _a : 0) + 1);
+    const seen = /* @__PURE__ */ new Map();
+    return labels.map((l) => {
+      var _a2, _b;
+      if (((_a2 = total.get(l)) != null ? _a2 : 0) < 2) return l;
+      const k = ((_b = seen.get(l)) != null ? _b : 0) + 1;
+      seen.set(l, k);
+      return `${l} (${k})`;
+    });
+  }
+  function ownerOf(path, cands) {
+    let best;
+    for (const c of cands) if (isUnder(path, c.path) && (!best || c.path.length > best.length)) best = c.path;
+    return best;
+  }
+  function analyzeSnapshot(snap) {
+    var _a, _b;
+    const nodes = snap.nodes;
+    const candidates = scanCandidates(snap);
+    const groups = groupCandidates(snap, candidates);
+    const singles = singleCandidates(candidates, groups);
+    const icons = iconPaths(snap);
+    const isIcon = (p) => icons.some((r) => samePath(r, p));
+    const inIcon = (p) => icons.some((r) => isUnder(p, r));
+    const candByKey = new Map(candidates.map((c) => [pathKey(c.path), c]));
+    const owned = [];
+    for (const n of nodes) {
+      if (!n.path.length || n.insideInstance || n.insideComponent || n.changed || inIcon(n.path)) continue;
+      if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") continue;
+      const owner = ownerOf(n.path, candidates);
+      if (owner) owned.push({ n, owner });
+    }
+    const texts = owned.filter(({ n }) => n.type === "TEXT").map(({ n, owner }) => {
+      var _a2, _b2, _c;
+      return { path: n.path, owner, name: n.name, preview: clip24((_b2 = (_a2 = n.text) == null ? void 0 : _a2.characters) != null ? _b2 : ""), mixed: ((_c = n.text) == null ? void 0 : _c.mixed) === true };
+    });
+    const booleans = [];
+    for (const { n, owner } of owned) {
+      const why = [];
+      if (!n.visible) why.push("hidden");
+      if (n.type === "INSTANCE") why.push("instance");
+      if (isIcon(n.path)) why.push("icon");
+      if (!why.length) continue;
+      const cand = candByKey.get(pathKey(n.path));
+      booleans.push(__spreadValues({ path: n.path, owner, name: n.name, why, visible: n.visible }, cand ? { candidateLink: cand.path } : {}));
+      if (cand && why.includes("icon")) cand.booleanLink = n.path;
+    }
+    const swaps = owned.filter(({ n }) => {
+      var _a2;
+      return n.type === "INSTANCE" && ((_a2 = n.instance) == null ? void 0 : _a2.mainKey);
+    }).map(({ n, owner }) => ({ path: n.path, owner, name: n.name, mainKey: n.instance.mainKey, remote: n.instance.remote }));
+    const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n)).map((n) => n.path);
+    const igroups = [];
+    const byMain = /* @__PURE__ */ new Map();
+    for (const n of nodes) {
+      if (n.type !== "INSTANCE" || !n.path.length || n.insideInstance || n.insideComponent) continue;
+      const inst = n.instance;
+      const key = inst == null ? void 0 : inst.mainKey;
+      let g = key ? byMain.get(key) : void 0;
+      if (!g) {
+        g = { base: key ? (_a = inst == null ? void 0 : inst.mainName) != null ? _a : n.name : n.name, variant: key && (inst == null ? void 0 : inst.inSet) ? inst.variantName : void 0, mainKey: key, paths: [], hidden: 0, swap: !!key, remote: !!key && !!(inst == null ? void 0 : inst.remote) };
+        igroups.push(g);
+        if (key) byMain.set(key, g);
+      }
+      g.paths.push(n.path);
+      if (!n.visible) g.hidden++;
+    }
+    const baseCount = /* @__PURE__ */ new Map();
+    for (const g of igroups) baseCount.set(g.base, ((_b = baseCount.get(g.base)) != null ? _b : 0) + 1);
+    const withVariant = igroups.map((g) => {
+      var _a2;
+      return ((_a2 = baseCount.get(g.base)) != null ? _a2 : 0) > 1 && g.variant ? `${g.base} \xB7 ${g.variant}` : g.base;
+    });
+    const labels = numberDupes(withVariant);
+    const instances = igroups.map((g, i) => __spreadProps(__spreadValues({ label: labels[i] }, g.mainKey ? { mainKey: g.mainKey } : {}), { paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
+    return { status: "complete", candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances };
+  }
+
   // src/lib/uiSize.ts
   var UI_WIDTH = 560;
   var UI_WIDTHS = { default: UI_WIDTH, mini: 140, large: 880 };
@@ -13648,6 +14398,15 @@
           }, rid(msg)), {
             existing: existing.map((e) => __spreadValues(__spreadValues({ name: e.name, sig: tsSig(e) }, e.lineHeightPercent ? { lineHeightPercent: e.lineHeightPercent } : {}), e.letterSpacingPercent ? { letterSpacingPercent: e.letterSpacingPercent } : {}))
           }));
+          break;
+        }
+        case "CG_PEEK": {
+          post(__spreadValues(__spreadValues({ type: "CG_PEEK_RESULT" }, rid(msg)), peekSelection()));
+          break;
+        }
+        case "CG_ANALYZE": {
+          const snapshot = await readFrameSnapshot(msg.nodeId);
+          post(__spreadProps(__spreadValues({ type: "CG_ANALYSIS" }, rid(msg)), { snapshot, analysis: analyzeSnapshot(snapshot) }));
           break;
         }
         case "READ_DARK_LIST": {
