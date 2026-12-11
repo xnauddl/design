@@ -977,6 +977,42 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tool-tx small { font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tool-end { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-secondary); }
     .tool-lock:empty { display: none; }
+    .tool-beta { font-size: var(--font-size-sm); color: var(--color-text-tertiary); white-space: nowrap; }
+    /* 컴포넌트 만들기(generator.md §3.1 — B.106). 카드 안 카드 없음 — 줄은 높이 32로 나란히, 묶음 머리는 배경 없이 위 1px 선. */
+    .cg-steps { display: flex; align-items: center; gap: var(--space-1); height: 28px; margin-bottom: var(--space-2); font-size: var(--font-size-sm); }
+    .cg-step { color: var(--color-text-secondary); }
+    .cg-step.is-current { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+    .cg-step-sep { color: var(--color-text-tertiary); }
+    .cg-label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin-bottom: var(--space-1); }
+    .cg-frame { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-sm); }
+    .cg-frame--empty { color: var(--color-text-secondary); }
+    .cg-frame-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-note { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-2); line-height: var(--line-height-normal); }
+    .cg-cols { display: flex; gap: var(--space-4); }
+    .cg-col { min-width: 0; display: flex; flex-direction: column; }
+    .cg-col--tree { flex: 55 1 0; }
+    .cg-col--cands { flex: 45 1 0; }
+    .cg-col-h { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cg-col-sub { font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); }
+    .cg-box { overflow-x: hidden; overflow-y: auto; height: 240px; }
+    .cg-row { display: flex; align-items: center; height: 32px; padding-right: var(--space-1); font-size: var(--font-size-sm); white-space: nowrap; }
+    .cg-mark { flex: 0 0 16px; color: var(--color-text-tertiary); }
+    .cg-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .cg-tail { margin-left: auto; padding-left: var(--space-1); font-size: var(--font-size-xs); color: var(--color-text-secondary); flex: 0 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+    .cg-none { color: var(--color-text-tertiary); }
+    .cg-sec { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-text-secondary); height: 22px; display: flex; align-items: flex-end; padding-bottom: var(--space-0-5); margin-top: var(--space-1); }
+    .cg-sec:first-child { margin-top: 0; }
+    .cg-grp { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 28px; display: flex; align-items: center; border-top: 1px solid var(--color-border-default); }
+    .cg-grp .cg-tail { font-weight: var(--font-weight-regular); }
+    /* 오른쪽 칸 줄 — 칸이 좁아(45%) 꼬리는 이름 아래 둘째 줄(시안 B.106 v4). 카드 아님. */
+    .cg-row2 { padding: var(--space-1) var(--space-1) var(--space-1) 0; font-size: var(--font-size-sm); }
+    .cg-row2-l1 { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+    .cg-row2-l2 { padding-left: var(--space-4); font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-normal); }
+    .cg-ind { display: flex; align-items: baseline; gap: var(--space-1); padding: var(--space-0-5) 0 var(--space-0-5) var(--space-3); font-size: var(--font-size-xs); line-height: var(--line-height-normal); }
+    .cg-ind-k { flex: 0 0 auto; color: var(--color-text-secondary); }
+    .cg-ind--muted { color: var(--color-text-secondary); }
+    .cg-sum { font-size: var(--font-size-xs); line-height: var(--line-height-normal); padding-bottom: var(--space-1); }
+    .cg-sum .link { font-size: inherit; }
     /* 도구 화면(ia-v4 §4.11a S-6c1) — 잠금 안내 · 다크 비교 목록 · 텍스트 스타일 */
     .tool-lock-note { margin-top: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
     .tool-lock-note[hidden] { display: none; }
@@ -1715,6 +1751,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">컴포넌트 만들기</b><small data-i18n="tools.componentSub">고른 Frame 안의 Frame들로 Component와 Variant를 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">베타 · 무료</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
@@ -1796,6 +1833,37 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
         <button id="btnTsMake" class="primary ds-btn--primary" type="button"></button>
+      </div>
+    </div>
+    <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
+    <div id="toolComponent" class="tool-panel" hidden>
+      <nav class="cg-steps" id="cgSteps" data-i18n-aria-label="cg.stepsAria" aria-label="단계"></nav>
+      <div id="cgStep1">
+        <div class="cg-label" data-i18n="cg.frameLabel">분석할 Frame</div>
+        <div class="cg-frame" id="cgFrameRow"></div>
+        <div class="cg-note" data-i18n="cg.readOnlyNote">분석은 파일을 바꾸지 않아요. 고른 Frame 안의 Frame들을 Component 후보로 찾아요. 만들 때도 원본은 그대로 두고 복제본으로 만들어요.</div>
+        <div class="status" id="cgStatus"></div>
+        <div class="sub-foot" id="cgFoot1">
+          <span class="grow"></span>
+          <button id="btnCgAnalyze" class="primary ds-btn--primary" type="button" data-i18n="cg.analyze">분석</button>
+        </div>
+      </div>
+      <div id="cgStep2" hidden>
+        <div class="cg-cols">
+          <div class="cg-col cg-col--tree">
+            <div class="cg-col-h"><span id="cgTreeHead" data-i18n="cg.treeHead">레이어 구조</span></div>
+            <div class="cg-box" id="cgTree" tabindex="0" aria-labelledby="cgTreeHead"></div>
+          </div>
+          <div class="cg-col cg-col--cands">
+            <div class="cg-col-h"><span id="cgCandHead" data-i18n="cg.candHead">분석 결과</span> <span class="cg-col-sub" data-i18n="cg.candSub">(제안 — 아직 고르지 않았어요)</span></div>
+            <div class="cg-box" id="cgCands" tabindex="0" aria-labelledby="cgCandHead"></div>
+          </div>
+        </div>
+        <div class="status" id="cgStatus2"></div>
+        <div class="sub-foot" id="cgFoot2">
+          <span class="grow"></span>
+          <button id="btnCgReanalyze" class="ds-btn--secondary" type="button" data-i18n="cg.reanalyze">다시 분석</button>
+        </div>
       </div>
     </div>
   </section>
@@ -2210,6 +2278,113 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.darkSub": "\uB77C\uC774\uD2B8 \uC0C9\uC744 \uB4A4\uC9D1\uC5B4 \uB2E4\uD06C \uBAA8\uB4DC \uAC12\uC744 \uCC44\uC6CC\uC694",
     "tools.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
     "tools.textStylesSub": "\uAE30\uBCF8 \uB2E8\uACC4\uB098 \uC120\uD0DD\uD55C \uAE00\uC790\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
+    "tools.component": "\uCEF4\uD3EC\uB10C\uD2B8 \uB9CC\uB4E4\uAE30",
+    "tools.componentSub": "\uACE0\uB978 Frame \uC548\uC758 Frame\uB4E4\uB85C Component\uC640 Variant\uB97C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.beta": "\uBCA0\uD0C0 \xB7 \uBB34\uB8CC",
+    "cg.stepsAria": "\uB2E8\uACC4",
+    "cg.stepAnalyze": "\uBD84\uC11D",
+    "cg.stepResult": "\uACB0\uACFC",
+    "cg.frameLabel": "\uBD84\uC11D\uD560 Frame",
+    "cg.frameMeta": "FRAME \xB7 \uB808\uC774\uC5B4 {n}\uAC1C \xB7 {w} \xD7 {h}",
+    "cg.readOnlyNote": "\uBD84\uC11D\uC740 \uD30C\uC77C\uC744 \uBC14\uAFB8\uC9C0 \uC54A\uC544\uC694. \uACE0\uB978 Frame \uC548\uC758 Frame\uB4E4\uC744 Component \uD6C4\uBCF4\uB85C \uCC3E\uC544\uC694. \uB9CC\uB4E4 \uB54C\uB3C4 \uC6D0\uBCF8\uC740 \uADF8\uB300\uB85C \uB450\uACE0 \uBCF5\uC81C\uBCF8\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC694.",
+    "cg.reading": "\uC120\uD0DD\uC744 \uC77D\uB294 \uC911\u2026",
+    "cg.pickFrame": "\uCE94\uBC84\uC2A4\uC5D0\uC11C Frame \uD558\uB098\uB97C \uC120\uD0DD\uD558\uC138\uC694",
+    "cg.oneFrame": "Frame \uD558\uB098\uB9CC \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.tooMany": "\uACE0\uB978 Frame \uC548\uC758 \uB808\uC774\uC5B4\uAC00 \uB108\uBB34 \uB9CE\uC544\uC694 \u2014 \uC548\uCABD \uB808\uC774\uC5B4\uB97C \uBAA8\uB450 \uD569\uCCD0 2,000\uAC1C\uAE4C\uC9C0 \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.peekError": "\uC120\uD0DD\uC744 \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uB2E4\uC2DC \uC120\uD0DD\uD574 \uBCF4\uC138\uC694",
+    "cg.analyze": "\uBD84\uC11D",
+    "cg.analyzing": "\uBD84\uC11D \uC911\u2026",
+    "cg.reanalyze": "\uB2E4\uC2DC \uBD84\uC11D",
+    "cg.treeHead": "\uB808\uC774\uC5B4 \uAD6C\uC870",
+    "cg.candHead": "\uBD84\uC11D \uACB0\uACFC",
+    "cg.candSub": "(\uC81C\uC548 \u2014 \uC544\uC9C1 \uACE0\uB974\uC9C0 \uC54A\uC558\uC5B4\uC694)",
+    "cg.secSummary": "\uC694\uC57D",
+    "cg.summary": "\uD6C4\uBCF4 {n} \xB7 Set \uD6C4\uBCF4 {g} \xB7 \uB2E8\uC77C {s} \xB7 \uAE30\uC874 Instance {i}",
+    "cg.summaryHeld": "\uBCF4\uB958 {h}",
+    "cg.statusDone": "\uBD84\uC11D \uC644\uB8CC",
+    "cg.secSets": "Component Set \uD6C4\uBCF4",
+    "cg.setHead": "{label} \xD7 {k}",
+    "cg.evCount": "\uADFC\uAC70 {e}\uAC1C",
+    "cg.ev.namePattern": "\uC774\uB984 \uD328\uD134:",
+    "cg.ev.parentPath": "\uBD80\uBAA8 \uACBD\uB85C:",
+    "cg.ev.propDiff": "\uC18D\uC131 \uCC28\uC774:",
+    "cg.evParent": "\uAC19\uC740 \uBD80\uBAA8 {name}",
+    "cg.evConflictName": "\uCDA9\uB3CC \u2014 \uAE30\uBCF8 \uC774\uB984 {names}",
+    "cg.evConflictDiff": "\uCDA9\uB3CC \u2014 \uBA64\uBC84\uB9C8\uB2E4 \uB2E4\uB978 \uACF3\uC5D0 \uD769\uC5B4\uC9C4 \uCC28\uC774: {d}",
+    "cg.evSupport": "\uC9C0\uC9C0 \u2014 {d}",
+    "cg.evNone.singleLevel": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uC774\uB984 \uB2E8\uACC4 1",
+    "cg.evNone.noAxisWords": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uCD95 \uB0B1\uB9D0 \uC5C6\uC74C",
+    "cg.evNone.parent": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uBD80\uBAA8\uAC00 \uB2E4\uB984",
+    "cg.evNone.same": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uCC28\uC774 \uC5C6\uC74C",
+    "cg.evNone.textOnly": "\uD574\uB2F9 \uC5C6\uC74C \u2014 \uAE00\uC790\uB9CC \uB2E4\uB984",
+    "cg.diff.size": "\uD06C\uAE30 {k}\uC885",
+    "cg.diff.fill": "\uCC44\uC6C0 {k}\uC885",
+    "cg.diff.stroke": "\uC120 {k}\uC885",
+    "cg.diff.visible": "\uBCF4\uC774\uAE30 {k}\uC885",
+    "cg.diff.instanceMain": "\uC778\uC2A4\uD134\uC2A4 \uBA54\uC778 {k}\uC885",
+    "cg.diff.text": "\uAE00\uC790 {k}\uC885",
+    "cg.axisLabel": "\uCD95:",
+    "cg.diffLabel": "\uCC28\uC774:",
+    "cg.axisLine": "{axis} = {values}",
+    "cg.combos": "\uCC3E\uC740 \uC870\uD569 {m} / \uC804\uCCB4 {p}",
+    "cg.missingLabel": "\uBE60\uC9C4 \uC870\uD569:",
+    "cg.missingTail": "{list} \u2014 \uB9CC\uB4E4\uC9C0 \uC54A\uC74C",
+    "cg.dupes": "\uAC19\uC740 \uC870\uD569 {k}\uAC1C \u2014 \uD558\uB098\uB9CC \uC4F8 \uC218 \uC788\uC74C",
+    "cg.membersLabel": "\uBA64\uBC84:",
+    "cg.secSingles": "\uB2E8\uC77C Component \uD6C4\uBCF4",
+    "cg.grpPlain": "\uC77C\uBC18 \uD6C4\uBCF4",
+    "cg.grpIcon": "\uC544\uC774\uCF58 Frame \uD6C4\uBCF4",
+    "cg.secInstances": "\uAE30\uC874 Instance",
+    "cg.secProps": "\uC18D\uC131 \uD6C4\uBCF4",
+    "cg.grpText": "Text",
+    "cg.grpBoolean": "Boolean",
+    "cg.secHeld": "\uBCF4\uB958 \xB7 \uC81C\uC678",
+    "cg.held.conflict": "\uBCF4\uB958 \xB7 \uCDA9\uB3CC",
+    "cg.held.noAxis": "\uBCF4\uB958 \xB7 \uCD95 \uC5C6\uC74C",
+    "cg.held.changed": "\uBCF4\uB958 \xB7 \uBD84\uC11D \uC911 \uBC14\uB01C",
+    "cg.held.insideComponent": "\uBCF4\uB958 \xB7 \uAE30\uC874 Component \uC548",
+    "cg.heldMembersNote": "\uBA64\uBC84\uB294 \uB2E8\uC77C \uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC5B4\uC694",
+    "cg.noAxisNote": "\uCD95\uC744 \uC81C\uC548\uD560 \uC218 \uC5C6\uC5B4 Set\uC73C\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uC544\uC694 \u2014 \uBA64\uBC84\uB294 \uB2E8\uC77C \uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC5B4\uC694",
+    "cg.none": "\uC5C6\uC74C",
+    "cg.tailCand": "\uD6C4\uBCF4",
+    "cg.tailLocked": "\uC7A0\uAE08",
+    "cg.tailComponent": "\uAE30\uC874 Component \u2014 \uBC14\uAFB8\uC9C0 \uC54A\uC74C",
+    "cg.tailParent": "\uBD80\uBAA8 \uD6C4\uBCF4 {name} \uC548",
+    "cg.tailIn": "{name} \uC548",
+    "cg.tailInHint": "{name} \uC548 ({hint})",
+    "cg.tailBoolLink": "Boolean \uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC74C",
+    "cg.tailCandLink": "\uD6C4\uBCF4\uC5D0\uB3C4 \uC788\uC74C",
+    "cg.mixed": "\uC11C\uC2DD\uC774 \uC11E\uC5EC \uC788\uC5B4\uC694",
+    "cg.tailHorizontal": "\uAC00\uB85C",
+    "cg.tailVertical": "\uC138\uB85C",
+    "cg.tailGrid": "\uACA9\uC790",
+    "cg.tailInstance": "\uC778\uC2A4\uD134\uC2A4",
+    "cg.tailHidden": "\uC228\uAE40",
+    "cg.tailImage": "\uC0AC\uC9C4 \uCC44\uC6C0",
+    "cg.tailVars": "\uBCC0\uC218 {n}",
+    "cg.tailShown": "\uBCF4\uC784",
+    "cg.tailHiddenOf": "\uC228\uAE40 {k}/{n}",
+    "cg.tailSwap": "\uAD50\uCCB4",
+    "cg.tailLibrary": "\uB77C\uC774\uBE0C\uB7EC\uB9AC",
+    "cg.tailNoMain": "\uBA54\uC778\uC744 \uC77D\uC9C0 \uBABB\uD568",
+    "cg.tailHiddenNow": "\uC9C0\uAE08 \uC228\uAE40",
+    "cg.tailIcon": "\uC544\uC774\uCF58",
+    "cg.moreRows": "\uADF8 \uBC16 {n}\uC904",
+    "cg.boundSummary": "\uBCC0\uC218\uAC00 \uBD99\uC740 \uC790\uB9AC {n}\uACF3 \u2014 {groupsPart}",
+    "cg.boundNone": "\uBCC0\uC218\uAC00 \uBD99\uC740 \uC790\uB9AC\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.bound.fill": "\uCE60 {n}",
+    "cg.bound.stroke": "\uC120 {n}",
+    "cg.bound.space": "\uC5EC\uBC31 \xB7 \uAC04\uACA9 {n}",
+    "cg.bound.radius": "\uBAA8\uC11C\uB9AC {n}",
+    "cg.bound.size": "\uD06C\uAE30 {n}",
+    "cg.bound.text": "\uAE00\uC790 {n}",
+    "cg.bound.other": "\uADF8 \uBC16 {n}",
+    "cg.imageNote": "\uC0AC\uC9C4 \uCC44\uC6C0\uC740 \uC18D\uC131\uC73C\uB85C \uB9CC\uB4E4 \uC218 \uC5C6\uC5B4\uC694 \u2014 Instance\uC5D0\uC11C \uCC44\uC6C0\uC744 \uB36E\uC5B4\uC368\uC694",
+    "cg.err.gone": "\uBD84\uC11D\uD560 Frame\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.notFrame": "Frame\uB9CC \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.err.tooMany": "\uACE0\uB978 Frame \uC548\uC758 \uB808\uC774\uC5B4\uAC00 \uB108\uBB34 \uB9CE\uC544\uC694 \u2014 \uC548\uCABD \uB808\uC774\uC5B4\uB97C \uBAA8\uB450 \uD569\uCCD0 2,000\uAC1C\uAE4C\uC9C0 \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.errAction": "\uCE94\uBC84\uC2A4\uC5D0\uC11C Frame\uC744 \uB2E4\uC2DC \uACE0\uB978 \uB4A4 \uBD84\uC11D\uD574 \uBCF4\uC138\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "Semantic {n}\uAC1C",
@@ -5047,6 +5222,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       "minimize-2": '<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>',
       palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
       moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+      component: '<path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/>',
       "brush-cleaning": '<path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/>',
       "sliders-horizontal": '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
       "chevron-left": '<path d="m15 18-6-6 6-6"/>',
@@ -5068,6 +5244,605 @@ button.ds-tag { border: 0; cursor: pointer; }
     svg.setAttribute("aria-hidden", "true");
     svg.innerHTML = icons_default.icons[name];
     return svg;
+  }
+
+  // src/component/model.ts
+  var CG_TREE_ROWS = 500;
+
+  // src/component/scan.ts
+  var pathKey = (p) => p.join(".");
+  var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+  // src/component/analyze.ts
+  var hasImage = (n) => {
+    var _a3;
+    return ((_a3 = n.fills) != null ? _a3 : []).some((f) => f.visible && f.kind === "image");
+  };
+  function summaryCounts(a) {
+    return {
+      n: a.candidates.length,
+      g: a.groups.filter((g) => g.status === "set").length,
+      s: a.singles.length,
+      i: a.instances.reduce((t2, g) => t2 + g.paths.length, 0),
+      h: a.candidates.filter((c) => c.status === "held").length + a.groups.filter((g) => g.status === "held").length
+    };
+  }
+  function candidateNameHint(a, path) {
+    var _a3;
+    const c = a.candidates.find((x) => samePath(x.path, path));
+    if (!c) return void 0;
+    const same = a.candidates.filter((x) => x.name === c.name);
+    if (same.length < 2 || !c.parent) return void 0;
+    return (_a3 = a.candidates.find((x) => samePath(x.path, c.parent))) == null ? void 0 : _a3.name;
+  }
+  var BOUND_GROUPS = ["fill", "stroke", "space", "radius", "size", "text", "other"];
+  var FIELD_GROUP = {
+    fills: "fill",
+    strokes: "stroke",
+    strokeWeight: "stroke",
+    strokeTopWeight: "stroke",
+    strokeRightWeight: "stroke",
+    strokeBottomWeight: "stroke",
+    strokeLeftWeight: "stroke",
+    paddingTop: "space",
+    paddingRight: "space",
+    paddingBottom: "space",
+    paddingLeft: "space",
+    itemSpacing: "space",
+    counterAxisSpacing: "space",
+    gridRowGap: "space",
+    gridColumnGap: "space",
+    cornerRadius: "radius",
+    topLeftRadius: "radius",
+    topRightRadius: "radius",
+    bottomLeftRadius: "radius",
+    bottomRightRadius: "radius",
+    width: "size",
+    height: "size",
+    minWidth: "size",
+    maxWidth: "size",
+    minHeight: "size",
+    maxHeight: "size",
+    fontSize: "text",
+    lineHeight: "text",
+    letterSpacing: "text",
+    fontWeight: "text",
+    fontFamily: "text",
+    fontStyle: "text",
+    paragraphSpacing: "text",
+    paragraphIndent: "text",
+    characters: "text"
+  };
+  function boundSummary(snap) {
+    var _a3;
+    const groups = Object.fromEntries(BOUND_GROUPS.map((g) => [g, 0]));
+    let total = 0;
+    for (const n of snap.nodes) {
+      if (n.insideInstance || n.insideComponent) continue;
+      for (const f of Object.keys(n.bound)) {
+        groups[(_a3 = FIELD_GROUP[f]) != null ? _a3 : "other"]++;
+        total++;
+      }
+    }
+    return { total, groups };
+  }
+  var FRAMEISH = /* @__PURE__ */ new Set(["FRAME", "GROUP", "COMPONENT", "COMPONENT_SET", "SECTION"]);
+  function treeRows(snap, a) {
+    var _a3;
+    const all = snap.nodes.filter((n) => !n.insideInstance);
+    const cands = new Map(((_a3 = a == null ? void 0 : a.candidates) != null ? _a3 : []).map((c) => [pathKey(c.path), c]));
+    const rows = all.slice(0, CG_TREE_ROWS).map((n) => {
+      const img = hasImage(n);
+      const mark = img ? "image" : n.type === "TEXT" ? "text" : n.type === "INSTANCE" ? "instance" : FRAMEISH.has(n.type) ? "frame" : "other";
+      const c = cands.get(pathKey(n.path));
+      const tails = [];
+      if (n.autoLayout) tails.push({ k: "auto", mode: n.autoLayout.mode });
+      if (c) tails.push({ k: "cand" });
+      if (c == null ? void 0 : c.icon) tails.push({ k: "icon" });
+      if (n.type === "INSTANCE") tails.push({ k: "instance" });
+      if (c ? c.hidden : !n.visible) tails.push({ k: "hidden" });
+      if (c ? c.locked : !!n.locked) tails.push({ k: "locked" });
+      if (n.path.length && (n.type === "COMPONENT" || n.type === "COMPONENT_SET") && !n.insideComponent) tails.push({ k: "component" });
+      if (img) tails.push({ k: "image" });
+      const nv = Object.keys(n.bound).length;
+      if (nv) tails.push({ k: "vars", n: nv });
+      return { path: n.path, depth: n.path.length, name: n.name, mark, tails };
+    });
+    return { rows, more: Math.max(0, all.length - CG_TREE_ROWS) };
+  }
+
+  // src/ui/generator/screen.ts
+  var $ = (id) => document.getElementById(id);
+  var MARK = { frame: "\u25A2", text: "T", instance: "\u25C7", image: "\u25A3", other: "\xB7" };
+  function createGenerator(ctx) {
+    const { t: t2 } = ctx;
+    let step = 1;
+    let peekReq = 0;
+    let peek = null;
+    let peekDeferred = false;
+    let analyzeReq = 0;
+    let analyzeSlot = "cgStatus";
+    let frozen = null;
+    let result = null;
+    let drawn = null;
+    let errFrameId = null;
+    const inner = { tree: 0, cands: 0 };
+    function peekNow() {
+      if (!ctx.visible() || step !== 1 || analyzeReq) return;
+      if (ctx.writeLockReason()) {
+        peekDeferred = true;
+        return;
+      }
+      peekDeferred = false;
+      peekReq = ctx.send({ type: "CG_PEEK" }, true);
+    }
+    function analyze(nodeId, slot, frame) {
+      ctx.dropError(slot);
+      analyzeSlot = slot;
+      frozen = frame;
+      analyzeReq = ctx.send({ type: "CG_ANALYZE", nodeId }, false);
+      render();
+    }
+    function takes(msg) {
+      var _a3, _b, _c;
+      if (msg.type === "CG_PEEK_RESULT") {
+        if (msg.reqId !== peekReq) return true;
+        peek = __spreadValues(__spreadValues({}, msg.frame ? { frame: msg.frame } : {}), msg.reason ? { reason: msg.reason } : {});
+        if (errFrameId && ((_a3 = peek.frame) == null ? void 0 : _a3.id) !== errFrameId) {
+          ctx.dropError("cgStatus");
+          errFrameId = null;
+        }
+        render();
+        return true;
+      }
+      if (msg.type === "CG_ANALYSIS") {
+        if (msg.reqId !== analyzeReq) return true;
+        analyzeReq = 0;
+        frozen = null;
+        errFrameId = null;
+        ctx.dropError("cgStatus");
+        ctx.dropError("cgStatus2");
+        result = { snapshot: msg.snapshot, analysis: msg.analysis };
+        inner.tree = 0;
+        inner.cands = 0;
+        const shown = ctx.visible();
+        if (step === 1) {
+          if (shown) ctx.switchStep(() => {
+            step = 2;
+          });
+          else step = 2;
+        }
+        render();
+        if (shown) $("cgTree").focus({ preventScroll: true });
+        return true;
+      }
+      if (msg.type === "ERROR" && (msg.op === "CG_ANALYZE" || msg.op === "CG_PEEK")) {
+        if (msg.op === "CG_PEEK") {
+          if (msg.reqId === peekReq) {
+            peek = { reason: "error" };
+            render();
+          }
+          return true;
+        }
+        if (msg.reqId !== analyzeReq) return true;
+        analyzeReq = 0;
+        const slot = analyzeSlot;
+        const target = slot === "cgStatus" ? (_b = frozen != null ? frozen : peek == null ? void 0 : peek.frame) != null ? _b : null : null;
+        frozen = null;
+        if (slot === "cgStatus") errFrameId = (_c = target == null ? void 0 : target.id) != null ? _c : null;
+        ctx.showError(slot, msg.message, () => retry(slot));
+        render();
+        peekNow();
+        return true;
+      }
+      return false;
+    }
+    function retry(slot) {
+      const wl = ctx.writeLockReason();
+      if (wl) {
+        ctx.setWarn(slot, wl);
+        return;
+      }
+      if (slot === "cgStatus") {
+        const f = peek == null ? void 0 : peek.frame;
+        if (f) analyze(f.id, "cgStatus", f);
+      } else if (result) analyze(result.snapshot.rootId, "cgStatus2", null);
+    }
+    function lockBtn(btn, reason) {
+      if (reason) {
+        btn.setAttribute("aria-disabled", "true");
+        btn.title = reason;
+      } else {
+        btn.removeAttribute("aria-disabled");
+        btn.removeAttribute("title");
+      }
+    }
+    function blockedText(r) {
+      if (r === "none") return t2("cg.pickFrame");
+      if (r === "tooMany") return t2("cg.tooMany");
+      if (r === "error") return t2("cg.peekError");
+      return t2("cg.oneFrame");
+    }
+    function renderSteps() {
+      const box = $("cgSteps");
+      box.replaceChildren();
+      const item = (n, key) => {
+        const label = `${n} ${t2(key)}`;
+        const can = n !== step && (n === 1 || !!result);
+        const el2 = document.createElement(can ? "button" : "span");
+        el2.className = can ? "cg-step link ds-btn--link" : "cg-step";
+        el2.textContent = label;
+        if (n === step) {
+          el2.classList.add("is-current");
+          el2.setAttribute("aria-current", "step");
+        }
+        if (can) {
+          el2.type = "button";
+          el2.addEventListener("click", () => goStep(n));
+        }
+        return el2;
+      };
+      const sep = document.createElement("span");
+      sep.className = "cg-step-sep";
+      sep.setAttribute("aria-hidden", "true");
+      sep.textContent = "\u203A";
+      box.append(item(1, "cg.stepAnalyze"), sep, item(2, "cg.stepResult"));
+    }
+    function renderStep1() {
+      var _a3, _b;
+      const row = $("cgFrameRow");
+      row.replaceChildren();
+      const f = analyzeReq && analyzeSlot === "cgStatus" ? frozen : peek == null ? void 0 : peek.frame;
+      let lock = null;
+      if (f) {
+        row.className = "cg-frame";
+        const nm = document.createElement("span");
+        nm.className = "cg-frame-name";
+        nm.textContent = f.name;
+        const meta = document.createElement("span");
+        meta.className = "cg-tail";
+        meta.textContent = t2("cg.frameMeta", { n: f.layers.toLocaleString("en-US"), w: f.w, h: f.h });
+        row.append(nm, meta);
+      } else {
+        row.className = "cg-frame cg-frame--empty";
+        const text = peek === null ? t2("cg.reading") : blockedText((_a3 = peek.reason) != null ? _a3 : "error");
+        row.textContent = text;
+        lock = text;
+      }
+      const btn = $("btnCgAnalyze");
+      if (analyzeReq && analyzeSlot === "cgStatus") {
+        btn.textContent = t2("cg.analyzing");
+        lockBtn(btn, t2("cg.analyzing"));
+        return;
+      }
+      btn.textContent = t2("cg.analyze");
+      lockBtn(btn, (_b = ctx.writeLockReason()) != null ? _b : lock);
+    }
+    function rowEl(depth, mark, name, tail) {
+      const r = document.createElement("div");
+      r.className = "cg-row";
+      r.style.paddingLeft = `${2 + depth * 14}px`;
+      const m = document.createElement("span");
+      m.className = "cg-mark";
+      m.setAttribute("aria-hidden", "true");
+      m.textContent = mark;
+      const n = document.createElement("span");
+      n.className = "cg-name";
+      n.textContent = name;
+      r.append(m, n);
+      if (tail) {
+        const tl = document.createElement("span");
+        tl.className = "cg-tail";
+        tl.textContent = tail;
+        r.appendChild(tl);
+      }
+      return r;
+    }
+    const note = (text) => {
+      const d = document.createElement("div");
+      d.className = "cg-note";
+      d.textContent = text;
+      return d;
+    };
+    function tailText(tl) {
+      if (tl.k === "auto") return t2(tl.mode === "HORIZONTAL" ? "cg.tailHorizontal" : tl.mode === "VERTICAL" ? "cg.tailVertical" : "cg.tailGrid");
+      if (tl.k === "cand") return t2("cg.tailCand");
+      if (tl.k === "icon") return t2("cg.tailIcon");
+      if (tl.k === "locked") return t2("cg.tailLocked");
+      if (tl.k === "component") return t2("cg.tailComponent");
+      if (tl.k === "instance") return t2("cg.tailInstance");
+      if (tl.k === "hidden") return t2("cg.tailHidden");
+      if (tl.k === "image") return t2("cg.tailImage");
+      return t2("cg.tailVars", { n: tl.n });
+    }
+    function buildTree(snap, a) {
+      const box = $("cgTree");
+      box.replaceChildren();
+      const { rows, more } = treeRows(snap, a);
+      for (const r of rows) box.appendChild(rowEl(r.depth, MARK[r.mark], r.name, r.tails.map(tailText).join(" \xB7 ")));
+      if (more) box.appendChild(note(t2("cg.moreRows", { n: more.toLocaleString("en-US") })));
+      const sum = boundSummary(snap);
+      const parts = BOUND_GROUPS.filter((g) => sum.groups[g] > 0).map((g) => t2(`cg.bound.${g}`, { n: sum.groups[g] }));
+      box.appendChild(note(sum.total ? t2("cg.boundSummary", { n: sum.total, groupsPart: parts.join(" \xB7 ") }) : t2("cg.boundNone")));
+      if (a.props.imageBlocked.length) box.appendChild(note(t2("cg.imageNote")));
+    }
+    function row2(mark, name, tail) {
+      const r = document.createElement("div");
+      r.className = "cg-row2";
+      const l1 = document.createElement("div");
+      l1.className = "cg-row2-l1";
+      const m = document.createElement("span");
+      m.className = "cg-mark";
+      m.setAttribute("aria-hidden", "true");
+      m.textContent = mark;
+      const n = document.createElement("span");
+      n.className = "cg-name";
+      n.textContent = name;
+      l1.append(m, n);
+      r.appendChild(l1);
+      if (tail) {
+        const l2 = document.createElement("div");
+        l2.className = "cg-row2-l2";
+        l2.textContent = tail;
+        r.appendChild(l2);
+      }
+      return r;
+    }
+    function ind(k, v, muted = false) {
+      const d = document.createElement("div");
+      d.className = muted ? "cg-ind cg-ind--muted" : "cg-ind";
+      if (k) {
+        const kk = document.createElement("span");
+        kk.className = "cg-ind-k";
+        kk.textContent = k;
+        d.appendChild(kk);
+      }
+      const vv = document.createElement("span");
+      vv.textContent = v;
+      d.appendChild(vv);
+      return d;
+    }
+    const sec = (key, id) => {
+      const d = document.createElement("div");
+      d.className = "cg-sec";
+      d.textContent = t2(key);
+      if (id) d.id = id;
+      return d;
+    };
+    function grp(label, tail) {
+      const d = document.createElement("div");
+      d.className = "cg-grp";
+      const l = document.createElement("span");
+      l.className = "cg-name";
+      l.textContent = label;
+      d.appendChild(l);
+      if (tail) {
+        const tl = document.createElement("span");
+        tl.className = "cg-tail";
+        tl.textContent = tail;
+        d.appendChild(tl);
+      }
+      return d;
+    }
+    const none = () => {
+      const d = document.createElement("div");
+      d.className = "cg-row cg-none";
+      d.textContent = t2("cg.none");
+      return d;
+    };
+    function diffText(detail) {
+      return detail.split(",").map((x) => {
+        const [k, n] = x.split(":");
+        return t2(`cg.diff.${k}`, { k: n });
+      }).join(" \xB7 ");
+    }
+    function evidenceText(e, held) {
+      if (e.verdict === "none") return t2(`cg.evNone.${e.kind === "parentPath" ? "parent" : e.detail}`);
+      if (e.verdict === "conflict") return e.kind === "propDiff" ? t2("cg.evConflictDiff", { d: diffText(e.detail) }) : t2("cg.evConflictName", { names: e.detail });
+      const v = e.kind === "parentPath" ? t2("cg.evParent", { name: e.detail }) : e.kind === "propDiff" ? diffText(e.detail) : e.detail;
+      return held ? t2("cg.evSupport", { d: v }) : v;
+    }
+    function buildCands(snap, a) {
+      const box = $("cgCands");
+      box.replaceChildren();
+      const byPath = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
+      const nameOf = (p) => {
+        var _a3, _b;
+        return (_b = (_a3 = byPath.get(pathKey(p))) == null ? void 0 : _a3.name) != null ? _b : "";
+      };
+      const candOf = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
+      const sc = summaryCounts(a);
+      box.appendChild(sec("cg.secSummary"));
+      const sum = document.createElement("div");
+      sum.className = "cg-sum";
+      sum.append(document.createTextNode(t2("cg.summary", sc)));
+      if (sc.h) {
+        sum.append(document.createTextNode(" \xB7 "));
+        const hb = document.createElement("button");
+        hb.type = "button";
+        hb.className = "link ds-btn--link";
+        hb.textContent = t2("cg.summaryHeld", { h: sc.h });
+        hb.addEventListener("click", () => {
+          const el2 = document.getElementById("cgHeldSec");
+          if (el2) box.scrollTop = el2.offsetTop - box.offsetTop;
+        });
+        sum.append(hb);
+      } else sum.append(document.createTextNode(` \xB7 ${t2("cg.summaryHeld", { h: 0 })}`));
+      sum.append(document.createElement("br"), document.createTextNode(t2("cg.statusDone")));
+      box.appendChild(sum);
+      box.appendChild(sec("cg.secSets"));
+      const sets = a.groups.filter((g) => g.status === "set");
+      if (!sets.length) box.appendChild(none());
+      const evLines = (g, held) => {
+        for (const e of g.evidence) {
+          if (!held && e.verdict !== "support") continue;
+          box.appendChild(ind(t2(`cg.ev.${e.kind}`), evidenceText(e, held)));
+        }
+      };
+      for (const g of sets) {
+        box.appendChild(grp(t2("cg.setHead", { label: g.label, k: g.members.length }), t2("cg.evCount", { e: g.evidence.filter((e) => e.verdict === "support").length })));
+        evLines(g, false);
+        g.axes.forEach((ax, i) => box.appendChild(ind(i ? "" : t2("cg.axisLabel"), t2("cg.axisLine", { axis: ax.axis, values: ax.values.join(" \xB7 ") }))));
+        if (g.diffs.length) box.appendChild(ind(t2("cg.diffLabel"), g.diffs.map((d) => t2(`cg.diff.${d.kind}`, { k: d.kinds })).join(" \xB7 ")));
+        box.appendChild(ind("", t2("cg.combos", { m: g.combos.found, p: g.combos.total })));
+        if (g.combos.missing.length) box.appendChild(ind(t2("cg.missingLabel"), t2("cg.missingTail", { list: g.combos.missing.map((c) => c.join(" / ")).join(" \xB7 ") }), true));
+        if (g.combos.dupes) box.appendChild(ind("", t2("cg.dupes", { k: g.combos.dupes }), true));
+        box.appendChild(ind(t2("cg.membersLabel"), g.members.map(nameOf).join(" \xB7 "), true));
+      }
+      box.appendChild(sec("cg.secSingles"));
+      const singles = a.singles.map((p) => candOf.get(pathKey(p))).filter(Boolean);
+      const plain = singles.filter((c) => !c.icon);
+      const iconC = singles.filter((c) => c.icon);
+      if (!singles.length) box.appendChild(none());
+      const candTail = (c) => [
+        c.hidden ? t2("cg.tailHidden") : "",
+        c.locked ? t2("cg.tailLocked") : "",
+        c.parent ? t2("cg.tailParent", { name: nameOf(c.parent) }) : "",
+        c.booleanLink ? t2("cg.tailBoolLink") : ""
+      ].filter(Boolean).join(" \xB7 ");
+      if (plain.length) {
+        box.appendChild(grp(t2("cg.grpPlain"), String(plain.length)));
+        for (const c of plain) box.appendChild(row2(MARK.frame, c.name, candTail(c)));
+      }
+      if (iconC.length) {
+        box.appendChild(grp(t2("cg.grpIcon"), String(iconC.length)));
+        for (const c of iconC) box.appendChild(row2(MARK.frame, c.name, candTail(c)));
+      }
+      box.appendChild(sec("cg.secInstances"));
+      if (!a.instances.length) box.appendChild(none());
+      for (const g of a.instances) {
+        const n = g.paths.length;
+        const vis = g.hidden === 0 ? t2("cg.tailShown") : g.hidden === n ? t2("cg.tailHidden") : t2("cg.tailHiddenOf", { k: g.hidden, n });
+        const tail = [vis, g.swap ? t2("cg.tailSwap") : t2("cg.tailNoMain"), ...g.remote ? [t2("cg.tailLibrary")] : []].join(" \xB7 ");
+        box.appendChild(row2(MARK.instance, n > 1 ? `${g.label} \xD7 ${n}` : g.label, tail));
+      }
+      box.appendChild(sec("cg.secProps"));
+      const ownerText = (owner) => {
+        const hint = candidateNameHint(a, owner);
+        return hint ? t2("cg.tailInHint", { name: nameOf(owner), hint }) : t2("cg.tailIn", { name: nameOf(owner) });
+      };
+      box.appendChild(grp(t2("cg.grpText"), String(a.props.texts.length)));
+      if (!a.props.texts.length) box.appendChild(none());
+      for (const x of a.props.texts) box.appendChild(row2(MARK.text, x.name, [x.mixed ? t2("cg.mixed") : "", ownerText(x.owner)].filter(Boolean).join(" \xB7 ")));
+      const boolRows = a.props.booleans;
+      box.appendChild(grp(t2("cg.grpBoolean"), String(boolRows.length)));
+      if (!boolRows.length) box.appendChild(none());
+      for (const b of boolRows) {
+        const node = byPath.get(pathKey(b.path));
+        const mark = (node == null ? void 0 : node.type) === "INSTANCE" ? MARK.instance : (node == null ? void 0 : node.type) === "TEXT" ? MARK.text : MARK.frame;
+        const tail = [b.why.includes("hidden") ? t2("cg.tailHiddenNow") : "", b.why.includes("icon") ? t2("cg.tailIcon") : "", b.why.includes("instance") ? t2("cg.tailInstance") : "", ownerText(b.owner), b.candidateLink && b.why.includes("icon") ? t2("cg.tailCandLink") : ""].filter(Boolean).join(" \xB7 ");
+        box.appendChild(row2(mark, b.name, tail));
+      }
+      box.appendChild(sec("cg.secHeld", "cgHeldSec"));
+      const heldC = a.candidates.filter((c) => c.status === "held");
+      const heldG = a.groups.filter((g) => g.status === "held");
+      if (!heldC.length && !heldG.length) box.appendChild(none());
+      for (const g of heldG) {
+        box.appendChild(grp(g.label, t2(`cg.held.${g.heldWhy}`)));
+        evLines(g, true);
+        box.appendChild(ind("", t2(g.heldWhy === "noAxis" ? "cg.noAxisNote" : "cg.heldMembersNote"), true));
+      }
+      for (const c of heldC) box.appendChild(row2(MARK.frame, c.name || "\u2014", t2(`cg.held.${c.reasons[0]}`)));
+    }
+    function fit() {
+      if ($("cgStep2").hidden) return;
+      const foot = $("cgFoot2").getBoundingClientRect().height || 52;
+      const status = $("cgStatus2").getBoundingClientRect().height;
+      for (const id of ["cgTree", "cgCands"]) {
+        const box = $(id);
+        const top = box.getBoundingClientRect().top + window.scrollY;
+        box.style.height = `${Math.max(120, Math.floor(window.innerHeight - top - foot - status - 16))}px`;
+      }
+    }
+    function renderStep2() {
+      if (result && drawn !== result) {
+        buildTree(result.snapshot, result.analysis);
+        buildCands(result.snapshot, result.analysis);
+        drawn = result;
+      }
+      const btn = $("btnCgReanalyze");
+      if (analyzeReq && analyzeSlot === "cgStatus2") {
+        btn.textContent = t2("cg.analyzing");
+        lockBtn(btn, t2("cg.analyzing"));
+      } else {
+        btn.textContent = t2("cg.reanalyze");
+        lockBtn(btn, ctx.writeLockReason());
+      }
+    }
+    function render() {
+      renderSteps();
+      $("cgStep1").hidden = step !== 1;
+      $("cgStep2").hidden = step !== 2;
+      if (step === 1) renderStep1();
+      else {
+        renderStep2();
+        fit();
+        $("cgTree").scrollTop = inner.tree;
+        $("cgCands").scrollTop = inner.cands;
+      }
+    }
+    function goStep(n) {
+      if (n === 2 && !result) return;
+      ctx.switchStep(() => {
+        step = n;
+      });
+      render();
+      if (n === 1) {
+        peekNow();
+        $("btnCgAnalyze").focus();
+      } else $("cgTree").focus();
+    }
+    $("btnCgAnalyze").addEventListener("click", (e) => {
+      if (e.currentTarget.getAttribute("aria-disabled") === "true") return;
+      const f = peek == null ? void 0 : peek.frame;
+      if (f) analyze(f.id, "cgStatus", f);
+    });
+    $("btnCgReanalyze").addEventListener("click", (e) => {
+      if (e.currentTarget.getAttribute("aria-disabled") === "true" || !result) return;
+      analyze(result.snapshot.rootId, "cgStatus2", null);
+    });
+    for (const [id, key] of [["cgTree", "tree"], ["cgCands", "cands"]]) {
+      const box = $(id);
+      box.addEventListener("scroll", () => {
+        if (drawn === result) inner[key] = box.scrollTop;
+      });
+      box.addEventListener("keydown", (e) => {
+        const page = Math.max(32, box.clientHeight - 32);
+        const d = e.key === "ArrowDown" ? 32 : e.key === "ArrowUp" ? -32 : e.key === "PageDown" ? page : e.key === "PageUp" ? -page : 0;
+        if (!d) return;
+        e.preventDefault();
+        box.scrollTop += d;
+      });
+    }
+    window.addEventListener("resize", () => {
+      if (ctx.visible() && step === 2) fit();
+    });
+    return {
+      step: () => step,
+      /** 화면에 들어옴(도구 목록에서 · 다른 도구에서). */
+      enter() {
+        render();
+        peekNow();
+      },
+      /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
+      enterFocus() {
+        (step === 1 ? $("btnCgAnalyze") : $("cgTree")).focus();
+      },
+      /** SELECTION_STATE · 탭 · 최소화에서 돌아옴 · 작업 뒤 다시 읽기. */
+      reread() {
+        if (ctx.visible()) {
+          render();
+          peekNow();
+        }
+      },
+      /** 쓰기 잠금이 바뀜 — 버튼 잠금 · 미룬 읽기 한 번. */
+      onLocks() {
+        if (!ctx.visible()) return;
+        render();
+        if (peekDeferred && !ctx.writeLockReason()) peekNow();
+      },
+      takes
+    };
   }
 
   // src/ui/components/dom.ts
@@ -5363,14 +6138,14 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/ui.ts
   var lastSentMsg = null;
   function send(msg) {
-    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE") lastSentMsg = msg;
+    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK") lastSentMsg = msg;
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
   var HEX6 = /^#[0-9a-fA-F]{6}$/;
-  var $ = (id) => document.getElementById(id);
+  var $2 = (id) => document.getElementById(id);
   function readMaxDepth() {
-    const raw = $("depth").value.trim();
+    const raw = $2("depth").value.trim();
     const value = Number(raw);
     return raw && Number.isFinite(value) ? Math.max(1, Math.round(value)) : 8;
   }
@@ -5422,8 +6197,49 @@ button.ds-tag { border: 0; cursor: pointer; }
   var tsSelOwned = /* @__PURE__ */ new Set();
   var tsMakeBase = null;
   function toolRow(id) {
-    return $("toolList").querySelector(`[data-tool="${id}"]`);
+    return $2("toolList").querySelector(`[data-tool="${id}"]`);
   }
+  var cg = createGenerator({
+    t,
+    send: (msg, quiet) => {
+      const reqId = ++bindReqSeq;
+      msg.reqId = reqId;
+      if (quiet) opSilent = true;
+      send(msg);
+      if (quiet) opSilent = false;
+      return reqId;
+    },
+    writeLockReason: () => writeLockReason(),
+    visible: () => activeTab === "tools" && toolScreen === "component" && !isMini,
+    showError: (slot, raw, onRetry) => {
+      const el2 = $2(slot);
+      dropErrorBox(el2);
+      el2.className = "status";
+      el2.replaceChildren();
+      const f = raw.startsWith("cg.err.") ? { message: t(`cg.err.${raw.slice("cg.err.".length)}`), action: t("cg.errAction"), retryable: true } : explainError(raw);
+      const { box, retry } = errorBox(f, f.retryable ? onRetry : null);
+      el2.appendChild(box);
+      const card = cardOf(el2);
+      if (retry && card) holdPrimaries(card, retry);
+    },
+    dropError: (slot) => {
+      const el2 = $2(slot);
+      dropErrorBox(el2);
+      el2.replaceChildren();
+      el2.className = "status";
+    },
+    setWarn: (slot, text) => setStatus(slot, text, "warn"),
+    switchStep: (apply) => {
+      var _a3;
+      const on = activeTab === "tools" && toolScreen === "component";
+      if (on) screenScroll.set(screenKey(), window.scrollY);
+      apply();
+      if (on) {
+        const y = (_a3 = screenScroll.get(screenKey())) != null ? _a3 : 0;
+        requestAnimationFrame(() => window.scrollTo(0, y));
+      }
+    }
+  });
   var palP = null;
   var palKey = "";
   var palCountedKey = null;
@@ -5452,16 +6268,16 @@ button.ds-tag { border: 0; cursor: pointer; }
   var BIND_COL = 88;
   var MAKE_COL = 96;
   var RENAME_COL = 150;
-  var brandColor = $("brand");
-  var brandHex = $("brandHex");
+  var brandColor = $2("brand");
+  var brandHex = $2("brandHex");
   brandColor.addEventListener("input", () => {
     brandHex.value = brandColor.value;
   });
   brandHex.addEventListener("input", () => {
     if (HEX6.test(brandHex.value)) brandColor.value = brandHex.value.toLowerCase();
   });
-  var brand2Color = $("brand2");
-  var brand2Hex = $("brand2Hex");
+  var brand2Color = $2("brand2");
+  var brand2Hex = $2("brand2Hex");
   brand2Color.addEventListener("input", () => {
     brand2Hex.value = brand2Color.value;
   });
@@ -5490,12 +6306,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
   }
   function syncSecondaryControls() {
-    const on = $("useBrand2").checked;
+    const on = $2("useBrand2").checked;
     brand2Color.disabled = !on;
     brand2Hex.disabled = !on;
-    $("harmony").disabled = !on;
+    $2("harmony").disabled = !on;
   }
-  $("useBrand2").addEventListener("change", syncSecondaryControls);
+  $2("useBrand2").addEventListener("change", syncSecondaryControls);
   syncSecondaryControls();
   var settingsSaveTimer = 0;
   function saveSettings() {
@@ -5503,13 +6319,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     settingsSaveTimer = window.setTimeout(() => {
       send({
         type: "SET_SETTINGS",
-        base: Number($("base").value) || 16,
+        base: Number($2("base").value) || 16,
         maxDepth: readMaxDepth()
       });
     }, 350);
   }
-  $("base").addEventListener("input", saveSettings);
-  $("depth").addEventListener("input", saveSettings);
+  $2("base").addEventListener("input", saveSettings);
+  $2("depth").addEventListener("input", saveSettings);
   var DEFAULT_TS_FAMILY = "Inter";
   function withDecimals(rows, dec) {
     const out = [];
@@ -5936,7 +6752,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     renderSelHome();
     if (activeTab === "select" && selSub === "make" && !mkRunning && !mkResults && !mkEditSig) renderMakeScreen();
   }
-  $("btnApplyConfirm").addEventListener("click", () => {
+  $2("btnApplyConfirm").addEventListener("click", () => {
     const eff = bindTsOnly() ? [] : effCandidates();
     const items = eff.filter((c) => bindChecked.has(candKey(c))).map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId }, c.newRole ? { newRole: c.newRole } : {}), c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {}), c.create ? { create: c.create, variableName: c.variableName } : {}), c.range ? { range: c.range } : {}));
     const textStyles = bindTsRows.filter((r) => !bindTsOff.has(r.styleId)).map((r) => {
@@ -5955,7 +6771,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     updateBindApply();
-    const confirm = $("btnApplyConfirm");
+    const confirm = $2("btnApplyConfirm");
     if (isLocked(confirm)) {
       setStatus("applyStatus", (_a3 = confirm.dataset.lockMsg) != null ? _a3 : "", "warn");
       return;
@@ -5975,7 +6791,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     hideApplyProgress();
     clearBindPreview();
   }
-  $("btnApplyCancel").addEventListener("click", () => {
+  $2("btnApplyCancel").addEventListener("click", () => {
     send({ type: "CANCEL" });
     setStatus("applyStatus", t("apply.cancelRequested"), "warn");
   });
@@ -6019,15 +6835,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
   }
   if (false) {
-    $("devTierRow").style.display = "";
-    $("tier").addEventListener("change", () => {
-      send({ type: "SET_LICENSE", tier: $("tier").value });
+    $2("devTierRow").style.display = "";
+    $2("tier").addEventListener("change", () => {
+      send({ type: "SET_LICENSE", tier: $2("tier").value });
     });
   } else {
-    $("devTierRow").style.display = "none";
+    $2("devTierRow").style.display = "none";
   }
-  $("btnVerify").addEventListener("click", () => {
-    const key = $("licenseKey").value.trim();
+  $2("btnVerify").addEventListener("click", () => {
+    const key = $2("licenseKey").value.trim();
     if (!key) {
       setStatus("licenseStatus", t("license.needKey"), "warn");
       return;
@@ -6099,7 +6915,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   ];
   function updateGates() {
     for (const id of PAID_FIELDS) {
-      const el2 = $(id);
+      const el2 = $2(id);
       setLock(el2, isPaid ? null : "paid");
       setLockTitle(el2, !isPaid);
     }
@@ -6126,20 +6942,20 @@ button.ds-tag { border: 0; cursor: pointer; }
   function refreshDarkPrereq() {
     const ok = darkListLoaded && darkHasSemantic;
     const failed = !darkListLoaded && darkReadFailed;
-    const notice = $("darkPrereq");
+    const notice = $2("darkPrereq");
     notice.style.display = ok ? "none" : "";
     notice.classList.toggle("dk-fail", failed);
     const text = notice.querySelector(".prereq-text");
     text.textContent = ok ? "" : failed ? t("tools.darkReadFail") : !darkListLoaded ? t("dark.prereqLoading") : t("dark.prereqNoVars");
-    $("darkPrereqGotoCreate").style.display = !ok && darkListLoaded ? "" : "none";
-    $("btnDarkRetry").hidden = !failed;
-    setLock($("btnGenDark"), !isPaid ? "paid" : ok ? null : "prereq", text.textContent || t("status.noSelection"));
+    $2("darkPrereqGotoCreate").style.display = !ok && darkListLoaded ? "" : "none";
+    $2("btnDarkRetry").hidden = !failed;
+    setLock($2("btnGenDark"), !isPaid ? "paid" : ok ? null : "prereq", text.textContent || t("status.noSelection"));
     renderDarkNotice();
     renderDarkList();
   }
   function renderDarkNotice() {
-    const el2 = $("darkNotice");
-    const prereqShown = $("darkPrereq").style.display !== "none";
+    const el2 = $2("darkNotice");
+    const prereqShown = $2("darkPrereq").style.display !== "none";
     const unfilled = darkHasMode ? darkRows.filter((r) => r.state === "none").length : 0;
     const ds = darkSourceShown();
     let text = "";
@@ -6150,7 +6966,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     el2.textContent = text;
     el2.hidden = !text;
-    $("btnGenDark").textContent = t(ds ? "dark.genLight" : "dark.genBtn");
+    $2("btnGenDark").textContent = t(ds ? "dark.genLight" : "dark.genBtn");
   }
   function darkSourceShown() {
     return darkSource && darkListLoaded && darkHasSemantic && !darkOld && darkRows.length > 0;
@@ -6158,13 +6974,13 @@ button.ds-tag { border: 0; cursor: pointer; }
   function renderDarkList() {
     const show = darkListLoaded && darkHasSemantic && !darkOld;
     const has = show && darkRows.length > 0;
-    $("darkCols").hidden = !has;
-    $("darkEmpty").hidden = !(show && !darkRows.length);
-    const list = $("darkList");
+    $2("darkCols").hidden = !has;
+    $2("darkEmpty").hidden = !(show && !darkRows.length);
+    const list = $2("darkList");
     list.hidden = !has;
     list.replaceChildren();
     if (!has) return;
-    $("darkListHead").textContent = t("tools.darkListHead", { n: darkRows.length });
+    $2("darkListHead").textContent = t("tools.darkListHead", { n: darkRows.length });
     for (const r of darkRows) {
       const row = document.createElement("div");
       row.className = "dk-row";
@@ -6207,18 +7023,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     darkRunMsg = m;
     send(__spreadProps(__spreadValues({}, m), { reqId }));
   }
-  $("btnGenDark").addEventListener("click", (e) => {
+  $2("btnGenDark").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") return;
     darkSend(darkSourceShown() ? { type: "GENERATE_LIGHT_MODE" } : { type: "GENERATE_DARK_MODE" });
   });
-  $("darkPrereqGotoCreate").addEventListener("click", () => {
+  $2("darkPrereqGotoCreate").addEventListener("click", () => {
     showTab("select");
     if (selSub !== "home") showSelSub("home");
-    const make = $("btnGoMake");
+    const make = $2("btnGoMake");
     if (make.offsetParent) make.focus();
-    else $("tabbtn-select").focus();
+    else $2("tabbtn-select").focus();
   });
-  $("btnDarkRetry").addEventListener("click", () => {
+  $2("btnDarkRetry").addEventListener("click", () => {
     darkReadFailed = false;
     refreshDarkPrereq();
     toolRead();
@@ -6229,7 +7045,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const para = document.createElement("p");
     para.textContent = t("dark.migrateBody") + t("dark.migrateLayers") + (need.lost > 0 ? t("dark.migrateLost", { x: need.lost }) : "") + t("dark.migrateUndo");
     body.appendChild(para);
-    const btn = $("btnGenDark");
+    const btn = $2("btnGenDark");
     let going = false;
     const cancel = modalButton(t("common.cancel"), () => closeModal());
     const go = modalButton(
@@ -6243,10 +7059,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     );
     openModal(t("dark.migrateTitle"), body, [cancel, go], () => btn, void 0, { focus: cancel });
   }
-  $("btnExport").addEventListener("click", () => {
-    const format = $("exportFormat").value;
-    const fontSizeUnit = $("exportFontUnit").value;
-    const base = Number($("base").value) || 16;
+  $2("btnExport").addEventListener("click", () => {
+    const format = $2("exportFormat").value;
+    const fontSizeUnit = $2("exportFontUnit").value;
+    const base = Number($2("base").value) || 16;
     setStatus("exportStatus", t("common.exporting"), "");
     send({ type: "EXPORT", format, fontSizeUnit, base });
   });
@@ -6262,23 +7078,23 @@ button.ds-tag { border: 0; cursor: pointer; }
     a.remove();
     URL.revokeObjectURL(url);
   }
-  $("btnClearLicense").addEventListener("click", () => {
-    $("licenseKey").value = "";
+  $2("btnClearLicense").addEventListener("click", () => {
+    $2("licenseKey").value = "";
     send({ type: "CLEAR_LICENSE" });
   });
-  $("btnLicenseLink").addEventListener(
+  $2("btnLicenseLink").addEventListener(
     "click",
     () => send({ type: "OPEN_LICENSE_LINK", target: isPaid ? "portal" : "purchase" })
   );
   function renderLicenseLink() {
-    const btn = $("btnLicenseLink");
+    const btn = $2("btnLicenseLink");
     btn.textContent = isPaid ? t("license.manage") : t("license.buy");
     const tip = isPaid ? t("license.manageTip") : t("license.buyTip");
     const ready = licenseLinksConfigured();
     btn.title = ready ? tip : `${tip} \u2014 ${t("license.linkPending")}`;
     setLock(btn, ready ? null : "prereq", t("license.linkPending"));
   }
-  if (!licenseVerifyConfigured()) $("licenseSetupHint").style.display = "";
+  if (!licenseVerifyConfigured()) $2("licenseSetupHint").style.display = "";
   window.onmessage = (event) => {
     var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
     const msg = event.data.pluginMessage;
@@ -6304,6 +7120,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         }
         bindLayerSelectPending = false;
         renderBindPrereq();
+        cg.reread();
         break;
       }
       case "PROGRESS":
@@ -6464,11 +7281,11 @@ button.ds-tag { border: 0; cursor: pointer; }
         const statusPart = msg.status ? t("license.srcKeyStatus", { status: t(`license.status.${msg.status}`) }) : "";
         const source = msg.source === "key" ? t("license.srcKey", { statusPart }) : msg.source === "dev" ? t("license.srcDev") : t("license.srcNone");
         const expPart = msg.expiresAt ? t("license.expires", { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : "";
-        $("licenseInfo").textContent = t("license.current", { tier: msg.tier.toUpperCase(), source, expPart });
-        if (false) $("tier").value = msg.tier;
+        $2("licenseInfo").textContent = t("license.current", { tier: msg.tier.toUpperCase(), source, expPart });
+        if (false) $2("tier").value = msg.tier;
         if (msg.note) {
           setStatus("licenseStatus", msg.note, (_n = msg.noteKind) != null ? _n : "ok");
-          if (msg.noteTip) $("licenseStatus").title = msg.noteTip;
+          if (msg.noteTip) $2("licenseStatus").title = msg.noteTip;
         }
         const tierChanged = isPaid !== msg.unlimited;
         isPaid = msg.unlimited;
@@ -6495,8 +7312,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         break;
       }
       case "SETTINGS": {
-        $("base").value = String(msg.base);
-        $("depth").value = String(msg.maxDepth);
+        $2("base").value = String(msg.base);
+        $2("depth").value = String(msg.maxDepth);
         break;
       }
       case "PREMIUM_REQUIRED": {
@@ -6639,7 +7456,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function focusAfterRetryGone(card) {
     var _a3;
-    const next = (_a3 = cardPrimary(card)) != null ? _a3 : !$("subHead").hidden && (card == null ? void 0 : card.closest("#tab-select")) ? $("btnSubBack") : null;
+    const next = (_a3 = cardPrimary(card)) != null ? _a3 : !$2("subHead").hidden && (card == null ? void 0 : card.closest("#tab-select")) ? $2("btnSubBack") : null;
     next == null ? void 0 : next.focus({ preventScroll: true });
   }
   function dropErrorBox(el2) {
@@ -6678,7 +7495,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return { box, retry };
   }
   function showError(id, f, op) {
-    const el2 = $(id);
+    const el2 = $2(id);
     dropErrorBox(el2);
     el2.className = "status";
     el2.innerHTML = "";
@@ -6765,7 +7582,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }, AUTO_SCAN_DELAY);
   }
   function renderRenameScreen() {
-    const empty = $("renameEmpty");
+    const empty = $2("renameEmpty");
     clearMount(empty);
     let text = "";
     let action = null;
@@ -6793,7 +7610,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
     }
     const show = !text;
-    $("renameTop").hidden = !show;
+    $2("renameTop").hidden = !show;
     const roots = show ? buildRenameTree(renameNodes) : [];
     const toItem = (it) => {
       var _a3, _b;
@@ -6844,17 +7661,17 @@ button.ds-tag { border: 0; cursor: pointer; }
       };
       walk(items);
     }
-    renderTree($("renameTree"), items, { collapsed: renameCollapsed, rerender: renderRenameScreen, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), look: "vlike", col: RENAME_COL });
-    tipTruncatedNames($("renameTree"));
+    renderTree($2("renameTree"), items, { collapsed: renameCollapsed, rerender: renderRenameScreen, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), look: "vlike", col: RENAME_COL });
+    tipTruncatedNames($2("renameTree"));
     const k = show ? renameOnCount() : 0;
-    const btn = $("btnRename");
+    const btn = $2("btnRename");
     btn.textContent = show && renameRows().length ? t("rename.applyN", { k }) : t("rename.applyBtn");
     const rnBig = renameFor !== baseKey() && !renameReading && bigUnread();
     const rnReading = (renameReading || renameStale) && renameFor !== baseKey();
     setLock(btn, !show ? "prereq" : !k ? "prereq" : null, !baseline ? t("status.noSelection") : !show ? rnBig ? t("list.big") : rnReading ? t("v4.reading") : t("rename.none") : t("rename.needOn"));
     if (activeTab === "select" && selSub === "rename") renderSubHead();
     if (renameFocusPending && show) {
-      const row = $("renameTree").querySelector('[data-tkey][tabindex="0"]');
+      const row = $2("renameTree").querySelector('[data-tkey][tabindex="0"]');
       if (row) {
         renameFocusPending = false;
         row.focus({ preventScroll: true });
@@ -6884,23 +7701,23 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!sameBase) renameTreeFresh = true;
     renderRenameScreen();
   }
-  $("btnRename").addEventListener("click", () => {
-    if ($("btnRename").getAttribute("aria-disabled") === "true") return;
+  $2("btnRename").addEventListener("click", () => {
+    if ($2("btnRename").getAttribute("aria-disabled") === "true") return;
     const items = renameRows().filter((n) => !renameOff.has(n.id)).map((n) => __spreadValues({ id: n.id, before: n.name, after: n.after, role: n.role }, n.nameKey ? { nameKey: n.nameKey } : {}));
     if (!items.length) return;
     const roleOnly = renameNodes.filter((n) => n.after === void 0 && (n.role || n.nameKey || n.clearRole)).map((n) => __spreadValues(__spreadValues(__spreadValues({ id: n.id, before: n.name, after: n.name, role: n.role }, n.nameKey ? { nameKey: n.nameKey } : {}), n.kept ? { kept: true } : {}), n.clearRole ? { clearRole: true } : {}));
     renameApplyReq = ++bindReqSeq;
     send({ type: "RENAME_APPLY", items: [...items, ...roleOnly], reqId: renameApplyReq });
   });
-  $("renameAllOn").addEventListener("click", () => {
+  $2("renameAllOn").addEventListener("click", () => {
     renameOff.clear();
     renderRenameScreen();
-    $("renameAllOn").focus();
+    $2("renameAllOn").focus();
   });
-  $("renameAllOff").addEventListener("click", () => {
+  $2("renameAllOff").addEventListener("click", () => {
     for (const n of renameRows()) renameOff.add(n.id);
     renderRenameScreen();
-    $("renameAllOff").focus();
+    $2("renameAllOff").focus();
   });
   var KIND_HEAD = {
     gap: "Spacing",
@@ -7115,7 +7932,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     mkPreviewTagsOnly = !mkGlobalsOn().length;
     if (mkPreviewTagsOnly) mkRoleRows = [];
     mkPreviewReq = mkNextReq();
-    const base = Number($("base").value) || 16;
+    const base = Number($2("base").value) || 16;
     opSilent = true;
     mkSentLibSig = mkLibSig(toks);
     send(__spreadValues({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libDirectNow()), base, preview: true, reqId: mkPreviewReq }, mkStatusOpt()));
@@ -7437,7 +8254,7 @@ ${miss}` : head || miss;
     if (mkWant) mkWant.tab = false;
     mkTab = tab;
     renderMakeScreen();
-    $(`makeTab-${tab}`).focus();
+    $2(`makeTab-${tab}`).focus();
   }
   function mkEditInput(s) {
     const sig = tsSig(s);
@@ -7460,7 +8277,7 @@ ${miss}` : head || miss;
         mkTsPending = null;
         resumeMakeScan(p);
       } else renderMakeScreen();
-      focusRow($("makeTree"), `t:${sig}`);
+      focusRow($2("makeTree"), `t:${sig}`);
       mkLibChanged();
     };
     inp.addEventListener("keydown", (e) => {
@@ -7486,19 +8303,19 @@ ${miss}` : head || miss;
     renderMakeScreen();
   }
   function mkCommitEdit() {
-    const inp = $("makeTree").querySelector("input.tr-edit");
+    const inp = $2("makeTree").querySelector("input.tr-edit");
     if (inp) inp.blur();
   }
   function renderMakeScreen() {
     var _a3, _b;
     if (!curSel) return;
-    const tree = $("makeTree");
-    const empty = $("makeEmpty");
+    const tree = $2("makeTree");
+    const empty = $2("makeEmpty");
     clearMount(empty);
     const showResults = !!mkResults;
-    $("makeResults").hidden = !showResults;
-    $("makeWarn").hidden = !mkCancelNote || showResults;
-    $("makeWarn").textContent = mkCancelNote;
+    $2("makeResults").hidden = !showResults;
+    $2("makeWarn").hidden = !mkCancelNote || showResults;
+    $2("makeWarn").textContent = mkCancelNote;
     let emptyText = "";
     let emptyAction = null;
     let skeleton = false;
@@ -7541,26 +8358,26 @@ ${miss}` : head || miss;
     let tabMoved = false;
     if (showTree && vis.length && (!mkTab || !vis.includes(mkTab))) {
       const act = document.activeElement;
-      tabMoved = !!mkTab && !!act && ($("makePanel").contains(act) || $("makeTabs").contains(act));
+      tabMoved = !!mkTab && !!act && ($2("makePanel").contains(act) || $2("makeTabs").contains(act));
       mkTab = vis[0];
     }
     if (wantTs && vis.includes("ts") && mkTab !== "ts") {
       const act = document.activeElement;
-      tabMoved = tabMoved || !!act && ($("makePanel").contains(act) || $("makeTabs").contains(act));
+      tabMoved = tabMoved || !!act && ($2("makePanel").contains(act) || $2("makeTabs").contains(act));
       mkTab = "ts";
     }
     const tab = mkTab != null ? mkTab : "global";
-    $("makeTabs").hidden = !showTree || !vis.length;
+    $2("makeTabs").hidden = !showTree || !vis.length;
     if (showTree && vis.length) {
       renderMakeTabs(vis);
-      $("makePanel").setAttribute("role", "tabpanel");
-      $("makePanel").setAttribute("aria-labelledby", `makeTab-${tab}`);
+      $2("makePanel").setAttribute("role", "tabpanel");
+      $2("makePanel").setAttribute("aria-labelledby", `makeTab-${tab}`);
     } else {
-      $("makePanel").removeAttribute("role");
-      $("makePanel").removeAttribute("aria-labelledby");
+      $2("makePanel").removeAttribute("role");
+      $2("makePanel").removeAttribute("aria-labelledby");
     }
-    $("makeTop").hidden = showResults || !showTree && !skeleton;
-    $("makeFree").hidden = isPaid || !showTree;
+    $2("makeTop").hidden = showResults || !showTree && !skeleton;
+    $2("makeFree").hidden = isPaid || !showTree;
     let topText = t("make.top");
     let info = "";
     let links = true;
@@ -7580,25 +8397,25 @@ ${miss}` : head || miss;
       info = t("make.tsNote");
       if (!mkTs.length) links = false;
     }
-    $("makeTopText").textContent = topText;
-    $("makeSemLic").hidden = !semLic;
-    const infoBtn = $("makeInfo");
+    $2("makeTopText").textContent = topText;
+    $2("makeSemLic").hidden = !semLic;
+    const infoBtn = $2("makeInfo");
     if (infoBtn.hidden !== !info || infoBtn.dataset.tip !== info) hideUiTip();
     infoBtn.hidden = !info;
     infoBtn.dataset.tip = info;
     infoBtn.setAttribute("aria-label", info);
-    $("makeAllOn").hidden = mkRunning || !links;
-    $("makeAllOff").hidden = mkRunning || !links;
-    $("makeAllSep").hidden = mkRunning || !links;
-    $("makeTopRight").hidden = !links;
-    (_a3 = $("makeTopRight").querySelector(".make-lockmsg")) == null ? void 0 : _a3.remove();
+    $2("makeAllOn").hidden = mkRunning || !links;
+    $2("makeAllOff").hidden = mkRunning || !links;
+    $2("makeAllSep").hidden = mkRunning || !links;
+    $2("makeTopRight").hidden = !links;
+    (_a3 = $2("makeTopRight").querySelector(".make-lockmsg")) == null ? void 0 : _a3.remove();
     if (mkRunning && links) {
       const m = document.createElement("span");
       m.className = "make-lockmsg";
       m.textContent = t("make.runLocked");
-      $("makeTopRight").appendChild(m);
+      $2("makeTopRight").appendChild(m);
     }
-    const note = $("makeTabNote");
+    const note = $2("makeTabNote");
     let noteText = "";
     if (showTree && tab === "semantic") {
       const st = mkSemState();
@@ -7610,7 +8427,7 @@ ${miss}` : head || miss;
     note.hidden = !noteText;
     note.textContent = noteText;
     tree.hidden = !!noteText;
-    $("makeTsHint").hidden = !(isPaid && showTree && !skeleton && !noteText && tab === "ts" && mkTs.length > 0 && mkTokens.some((tk) => mkKind(tk) === "text" && !mkLocked(tk)) && !mkTypoOn());
+    $2("makeTsHint").hidden = !(isPaid && showTree && !skeleton && !noteText && tab === "ts" && mkTs.length > 0 && mkTokens.some((tk) => mkKind(tk) === "text" && !mkLocked(tk)) && !mkTypoOn());
     if (skeleton) {
       tree.hidden = false;
       tree.replaceChildren();
@@ -7635,12 +8452,12 @@ ${miss}` : head || miss;
       renderTree(tree, items, { collapsed, rerender: renderMakeScreen, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), locked: mkRunning, look: "vlike", col: tab === "semantic" ? void 0 : MAKE_COL });
       tipTruncatedNames(tree);
     } else tree.replaceChildren();
-    if (tabMoved) $(`makeTab-${tab}`).focus();
+    if (tabMoved) $2(`makeTab-${tab}`).focus();
     if (showResults) renderMakeResults();
     renderMakeFoot(showResults);
     if (activeTab === "select" && selSub === "make") renderSubHead();
     if (mkFocusPending && activeTab === "select" && selSub === "make") {
-      const target = showTree ? (_b = tree.hidden ? null : tree.querySelector('[data-tkey][tabindex="0"]')) != null ? _b : $(`makeTab-${tab}`) : emptyAction ? empty.querySelector("button") : skeleton ? $("makeOptLink") : null;
+      const target = showTree ? (_b = tree.hidden ? null : tree.querySelector('[data-tkey][tabindex="0"]')) != null ? _b : $2(`makeTab-${tab}`) : emptyAction ? empty.querySelector("button") : skeleton ? $2("makeOptLink") : null;
       if (target) {
         mkFocusPending = showTree || !!emptyAction ? false : mkFocusPending;
         target.focus({ preventScroll: true });
@@ -7649,7 +8466,7 @@ ${miss}` : head || miss;
     }
   }
   function renderMakeResults() {
-    const box = $("makeResults");
+    const box = $2("makeResults");
     box.replaceChildren();
     const top = document.createElement("div");
     top.className = "tree-top";
@@ -7682,32 +8499,32 @@ ${miss}` : head || miss;
   }
   function renderMakeFoot(showResults) {
     var _a3, _b;
-    const run = $("btnMakeRun");
+    const run = $2("btnMakeRun");
     if (mkFootClose !== showResults) {
       mkFootClose = showResults;
       renderWaitLocks();
     }
-    const opts = $("makeOpts");
+    const opts = $2("makeOpts");
     opts.hidden = showResults;
-    const dark = $("makeOptDark");
-    $("makeDarkPaid").hidden = isPaid;
+    const dark = $2("makeOptDark");
+    $2("makeDarkPaid").hidden = isPaid;
     if (!isPaid) dark.checked = false;
-    for (const id of ["makeOptLink", "makeOptRename", "makeOptDark"]) setLock($(id), mkRunning ? "prereq" : id === "makeOptDark" && !isPaid ? "paid" : null, t("make.runLocked"));
-    $("btnMakeCancel").hidden = !mkRunning;
-    $("makeProg").hidden = !mkRunning;
-    $("makeCount").hidden = mkRunning;
+    for (const id of ["makeOptLink", "makeOptRename", "makeOptDark"]) setLock($2(id), mkRunning ? "prereq" : id === "makeOptDark" && !isPaid ? "paid" : null, t("make.runLocked"));
+    $2("btnMakeCancel").hidden = !mkRunning;
+    $2("makeProg").hidden = !mkRunning;
+    $2("makeCount").hidden = mkRunning;
     run.hidden = mkRunning;
     if (showResults) {
       run.textContent = t("common.close");
       setLock(run, null);
-      $("makeCount").textContent = "";
+      $2("makeCount").textContent = "";
       return;
     }
     if (mkRunning && mkProg) {
       const { steps, i, done } = mkProg;
       const cur = steps[i];
-      $("makeProgText").innerHTML = `${escapeHtml(cur ? t(`make.run.${cur}`) : "")} <span class="muted">${escapeHtml(t("make.stepOf", { i: i + 1, n: steps.length }))}${done.length ? " \xB7 " + escapeHtml(done.map((d) => `${t(`wizard.step.${d}`)} \u2713`).join(" ")) : ""}</span>`;
-      $("makeProgFill").style.width = `${Math.round(done.length / Math.max(1, steps.length) * 100)}%`;
+      $2("makeProgText").innerHTML = `${escapeHtml(cur ? t(`make.run.${cur}`) : "")} <span class="muted">${escapeHtml(t("make.stepOf", { i: i + 1, n: steps.length }))}${done.length ? " \xB7 " + escapeHtml(done.map((d) => `${t(`wizard.step.${d}`)} \u2713`).join(" ")) : ""}</span>`;
+      $2("makeProgFill").style.width = `${Math.round(done.length / Math.max(1, steps.length) * 100)}%`;
       return;
     }
     const gOn = mkGlobalsOn().length;
@@ -7715,9 +8532,9 @@ ${miss}` : head || miss;
     const tsTail = tsOn ? t("make.countStyles", { t: tsOn }) : "";
     let count = "";
     if (gOn) count = mkPreview ? (isPaid ? t("make.countGR", { g: mkPreview.g, r: mkPreview.r }) : t("make.globalN", { g: mkPreview.g })) + (mkPreview.m ? t("create.sumManual", { n: mkPreview.m }) : "") : t(mkPreviewFailed ? "make.countFail" : "make.counting");
-    $("makeCount").textContent = count ? count + tsTail : tsTail.replace(/^ · /, "");
-    $("makeCount").title = (_a3 = $("makeCount").textContent) != null ? _a3 : "";
-    const linkOn = $("makeOptLink").checked;
+    $2("makeCount").textContent = count ? count + tsTail : tsTail.replace(/^ · /, "");
+    $2("makeCount").title = (_a3 = $2("makeCount").textContent) != null ? _a3 : "";
+    const linkOn = $2("makeOptLink").checked;
     const g = (_b = mkPreview == null ? void 0 : mkPreview.g) != null ? _b : 0;
     const p = gOn && mkPreview && linkOn ? mkLinkPlaces() : 0;
     let label = t("make.run");
@@ -7739,7 +8556,7 @@ ${miss}` : head || miss;
     if (mkRunning || wizardRunning) return;
     mkCommitEdit();
     renderMakeScreen();
-    if ($("btnMakeRun").getAttribute("aria-disabled") === "true") return;
+    if ($2("btnMakeRun").getAttribute("aria-disabled") === "true") return;
     if (mkResults) {
       mkResults = null;
       showSelSub("home");
@@ -7747,8 +8564,8 @@ ${miss}` : head || miss;
     }
     const mkBase = baseline ? baseKey() : null;
     const mkMainsDone = [];
-    const link = $("makeOptLink").checked;
-    const steps = planMake({ isPaid, globalsOn: mkGlobalsOn().length, stylesOn: mkTsOnList().length, link, rename: $("makeOptRename").checked, dark: isPaid && $("makeOptDark").checked });
+    const link = $2("makeOptLink").checked;
+    const steps = planMake({ isPaid, globalsOn: mkGlobalsOn().length, stylesOn: mkTsOnList().length, link, rename: $2("makeOptRename").checked, dark: isPaid && $2("makeOptDark").checked });
     if (!steps.length || !baseline) return;
     const ids = baseline.ids.slice();
     const toks = mkSendTokens();
@@ -7759,7 +8576,7 @@ ${miss}` : head || miss;
       const _a4 = s, { step: _step } = _a4, rest = __objRest(_a4, ["step"]);
       return __spreadProps(__spreadValues({}, rest), { name });
     });
-    const base = Number($("base").value) || 16;
+    const base = Number($2("base").value) || 16;
     mkRunning = true;
     updateTodoLock();
     mkCancelReq = false;
@@ -7908,7 +8725,7 @@ ${miss}` : head || miss;
         showSelSub("make");
       } } });
       renderMakeScreen();
-      if (activeTab === "select" && selSub === "make") $("btnMakeRun").focus();
+      if (activeTab === "select" && selSub === "make") $2("btnMakeRun").focus();
       return;
     }
     const linkOff = !link;
@@ -7922,13 +8739,13 @@ ${miss}` : head || miss;
       showSelSub("bind");
     } } } : {}));
   }
-  $("btnMakeRun").addEventListener("click", () => void runMake());
-  $("btnMakeCancel").addEventListener("click", () => {
+  $2("btnMakeRun").addEventListener("click", () => void runMake());
+  $2("btnMakeCancel").addEventListener("click", () => {
     mkCancelReq = true;
     send({ type: "CANCEL" });
   });
-  $("makeLicense").addEventListener("click", () => goToLicense());
-  $("makeSemLic").addEventListener("click", () => goToLicense());
+  $2("makeLicense").addEventListener("click", () => goToLicense());
+  $2("makeSemLic").addEventListener("click", () => goToLicense());
   function mkSetAll(on) {
     if (mkWant) mkWant.tab = false;
     if (mkTab === "ts") {
@@ -7939,13 +8756,13 @@ ${miss}` : head || miss;
     }
     renderMakeScreen();
   }
-  $("makeAllOn").addEventListener("click", () => {
+  $2("makeAllOn").addEventListener("click", () => {
     mkSetAll(true);
-    $("makeAllOn").focus();
+    $2("makeAllOn").focus();
   });
-  $("makeAllOff").addEventListener("click", () => {
+  $2("makeAllOff").addEventListener("click", () => {
     mkSetAll(false);
-    $("makeAllOff").focus();
+    $2("makeAllOff").focus();
   });
   for (const b of Array.from(document.querySelectorAll("#makeTabs [data-mtab]"))) {
     b.addEventListener("click", () => mkSelectTab(b.dataset.mtab));
@@ -7957,13 +8774,13 @@ ${miss}` : head || miss;
       mkSelectTab(vis[ni]);
     });
   }
-  $("makeInfo").addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("uiTip").hidden) {
+  $2("makeInfo").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$2("uiTip").hidden) {
       e.preventDefault();
       hideUiTip();
     }
   });
-  for (const id of ["makeOptLink", "makeOptRename", "makeOptDark"]) $(id).addEventListener("change", () => renderMakeScreen());
+  for (const id of ["makeOptLink", "makeOptRename", "makeOptDark"]) $2(id).addEventListener("change", () => renderMakeScreen());
   var bindCandRaw = [];
   var bindCandsMemo = null;
   function bindCands() {
@@ -8174,7 +8991,7 @@ ${miss}` : head || miss;
     });
   }
   function renderBindEmpty() {
-    const box = $("bindEmpty");
+    const box = $2("bindEmpty");
     clearMount(box);
     let text = "";
     let action = null;
@@ -8220,7 +9037,7 @@ ${miss}` : head || miss;
     return "reading";
   }
   function bindEmptyBtn() {
-    const box = $("bindEmpty");
+    const box = $2("bindEmpty");
     return box.hidden ? null : box.querySelector("button");
   }
   function bindZero() {
@@ -8239,20 +9056,20 @@ ${miss}` : head || miss;
     const any = skipListAny();
     const skipMode = bindZero() && any;
     const show = !bindLinking && bindPreviewed && any;
-    $("bindBadges").hidden = !show;
-    const skip = $("bindSkipToggle");
+    $2("bindBadges").hidden = !show;
+    const skip = $2("bindSkipToggle");
     skip.hidden = skipMode;
     skip.textContent = `${t("v4.fixPlacesChip", { s: bindCardCounts().s })} ${bindSkipsOpen ? "\u25BE" : "\u25B8"}`;
     skip.setAttribute("aria-expanded", String(show && bindSkipsOpen));
-    $("bindSkips").hidden = !(show && (bindSkipsOpen || skipMode));
+    $2("bindSkips").hidden = !(show && (bindSkipsOpen || skipMode));
   }
   function renderBindTree() {
     var _a3;
-    const tree = $("bindTree");
+    const tree = $2("bindTree");
     const rows = bindTsOnly() ? [] : bindRows();
     const showList = bindPreviewed && !bindLinking && (rows.length > 0 || bindTsRows.length > 0);
-    $("bindAllRow").hidden = !showList;
-    $("bindNewNote").hidden = !(showList && rows.some((g) => g.newRoleOf != null));
+    $2("bindAllRow").hidden = !showList;
+    $2("bindNewNote").hidden = !(showList && rows.some((g) => g.newRoleOf != null));
     const items = [];
     if (showList) {
       for (const kind of [...SEL_KINDS, "other"]) {
@@ -8366,10 +9183,10 @@ ${miss}` : head || miss;
     const active = document.activeElement;
     if (active && active !== document.body && !goneEl(active) || !goneEl(was)) return;
     lastBindFocus = null;
-    const list = $("bindSkips");
+    const list = $2("bindSkips");
     const sels = list.hidden ? [] : Array.from(list.querySelectorAll(".skip-sel"));
-    const chip = $("bindSkipToggle");
-    const chipOn = !chip.hidden && !$("bindBadges").hidden;
+    const chip = $2("bindSkipToggle");
+    const chipOn = !chip.hidden && !$2("bindBadges").hidden;
     const reason = was.classList.contains("skip-sel") ? was.dataset.reason : void 0;
     let to;
     if (reason != null && sels.length) to = (_a3 = sels.find((b) => b.dataset.reason === reason)) != null ? _a3 : sels[0];
@@ -8377,10 +9194,10 @@ ${miss}` : head || miss;
     else if (bindSkipMode()) to = (_b = sels[0]) != null ? _b : null;
     else if (bindZero()) to = null;
     else if (reason != null) to = chipOn ? chip : bindEmptyBtn();
-    else to = (_c = $("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _c : bindEmptyBtn();
-    (to != null ? to : $("btnSubBack")).focus({ preventScroll: true });
+    else to = (_c = $2("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _c : bindEmptyBtn();
+    (to != null ? to : $2("btnSubBack")).focus({ preventScroll: true });
   }
-  $("bindSkipToggle").addEventListener("click", () => {
+  $2("bindSkipToggle").addEventListener("click", () => {
     bindSkipsOpen = !bindSkipsOpen;
     renderBindBadges();
   });
@@ -8389,24 +9206,24 @@ ${miss}` : head || miss;
     for (const g of bindRows()) for (const k of g.keys) on ? bindChecked.add(k) : bindChecked.delete(k);
     renderBindTree();
   }
-  $("bindAllOn").addEventListener("click", () => {
+  $2("bindAllOn").addEventListener("click", () => {
     setAllBind(true);
-    $("bindAllOn").focus();
+    $2("bindAllOn").focus();
   });
-  $("bindAllOff").addEventListener("click", () => {
+  $2("bindAllOff").addEventListener("click", () => {
     setAllBind(false);
-    $("bindAllOff").focus();
+    $2("bindAllOff").focus();
   });
   function updateBindApply() {
     if (!curSel) return;
-    const confirm = $("btnApplyConfirm");
+    const confirm = $2("btnApplyConfirm");
     const n = bindOnCount();
-    $("btnApplyConfirmLabel").textContent = bindPreviewed && hasBindPreview() ? t("bind.linkN", { n }) : t("bind.link");
-    $("bindFoot").hidden = !!bindLinking || bindZero();
+    $2("btnApplyConfirmLabel").textContent = bindPreviewed && hasBindPreview() ? t("bind.linkN", { n }) : t("bind.link");
+    $2("bindFoot").hidden = !!bindLinking || bindZero();
     {
       const eff = bindTsOnly() ? [] : effCandidates();
       const ids = mainUnitIds(eff.filter((c) => bindChecked.has(candKey(c))), bindTsRows.filter((r) => !bindTsOff.has(r.styleId)));
-      const box = $("bindMains");
+      const box = $2("bindMains");
       const show = !bindLinking && !bindFinding && bindPreviewed && hasBindPreview() && !bindZero() && ids.length > 0;
       box.hidden = !show;
       if (show) box.replaceChildren(mainsLineEl(ids));
@@ -8437,7 +9254,7 @@ ${miss}` : head || miss;
     bindMains = [];
     bindVarPending = false;
     bindTsPending = false;
-    clearMount($("bindSkips"));
+    clearMount($2("bindSkips"));
     bindChecked.clear();
     renderBindTree();
   }
@@ -8446,7 +9263,7 @@ ${miss}` : head || miss;
   function renderSkipReasons(reasons) {
     var _a3;
     bindSkipReasons = __spreadValues({}, reasons);
-    const box = $("bindSkips");
+    const box = $2("bindSkips");
     clearMount(box);
     const row = (label, count, help, items, key) => {
       var _a4;
@@ -8500,30 +9317,30 @@ ${miss}` : head || miss;
     (_a3 = box.lastElementChild) == null ? void 0 : _a3.classList.add("skip-nb");
   }
   function showApplyProgress(label, cancellable = true) {
-    $("applyProgress").style.display = "";
-    $("applyBarFill").style.width = "0%";
-    $("applyProgressText").textContent = label;
-    $("btnApplyCancel").hidden = !cancellable;
+    $2("applyProgress").style.display = "";
+    $2("applyBarFill").style.width = "0%";
+    $2("applyProgressText").textContent = label;
+    $2("btnApplyCancel").hidden = !cancellable;
   }
   function updateApplyProgress(done, total) {
-    $("applyProgress").style.display = "";
+    $2("applyProgress").style.display = "";
     const pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
-    $("applyBarFill").style.width = `${pct}%`;
-    $("applyProgressText").textContent = total > 0 ? t("bind.progressOf", { done, total, pct }) : t("bind.progressCount", { done });
+    $2("applyBarFill").style.width = `${pct}%`;
+    $2("applyProgressText").textContent = total > 0 ? t("bind.progressOf", { done, total, pct }) : t("bind.progressCount", { done });
   }
   function updateLinkProgress(done, total) {
-    $("applyProgress").style.display = "";
+    $2("applyProgress").style.display = "";
     const pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
-    $("applyBarFill").style.width = `${pct}%`;
-    $("applyProgressText").textContent = t("bind.linkingOf", { done, total });
+    $2("applyBarFill").style.width = `${pct}%`;
+    $2("applyProgressText").textContent = t("bind.linkingOf", { done, total });
   }
   function hideApplyProgress() {
-    $("applyProgress").style.display = "none";
+    $2("applyProgress").style.display = "none";
     bindFinding = false;
     if (curSel) renderBindChrome();
   }
   function setStatus(id, text, cls, tip) {
-    const el2 = $(id);
+    const el2 = $2(id);
     dropErrorBox(el2);
     el2.textContent = text;
     el2.className = `status ${cls}`;
@@ -8568,13 +9385,13 @@ ${miss}` : head || miss;
   }
   var TIP_PAD = 8;
   function hideUiTip() {
-    const tip = $("uiTip");
+    const tip = $2("uiTip");
     tip.classList.remove("show");
     tip.hidden = true;
     tip.textContent = "";
   }
   function placeUiTip(anchor, text) {
-    const tip = $("uiTip");
+    const tip = $2("uiTip");
     tip.textContent = text;
     tip.hidden = false;
     tip.classList.remove("show");
@@ -8643,14 +9460,14 @@ ${miss}` : head || miss;
   var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "paletteFoot", "darkFoot", "tsFoot"];
   function visibleFoot() {
     for (const id of FOOT_IDS) {
-      const f = $(id);
+      const f = $2(id);
       if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f;
     }
     return null;
   }
   var cssPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
   var varMain = () => document.querySelector("#varList .vl-main");
-  var varListShown = () => $("varList").getClientRects().length > 0;
+  var varListShown = () => $2("varList").getClientRects().length > 0;
   function syncVarBox() {
     const on = varListShown();
     document.body.classList.toggle("vl-box", on);
@@ -8672,7 +9489,7 @@ ${miss}` : head || miss;
     if (root && root.isConnected) {
       const h = root.offsetHeight + cssPx("--space-3");
       if (box) {
-        st.setProperty("--toast-space-side", `${h + Math.round($("varCreateFoot").getBoundingClientRect().height)}px`);
+        st.setProperty("--toast-space-side", `${h + Math.round($2("varCreateFoot").getBoundingClientRect().height)}px`);
         st.setProperty("--toast-space-main", `${h}px`);
       } else {
         st.setProperty("--toast-space-body", `${h}px`);
@@ -8719,8 +9536,8 @@ ${miss}` : head || miss;
   }
   function goToLicense() {
     showTab("settings");
-    $("licenseKey").focus({ preventScroll: true });
-    requestAnimationFrame(() => $("licenseKey").scrollIntoView({ block: "center" }));
+    $2("licenseKey").focus({ preventScroll: true });
+    requestAnimationFrame(() => $2("licenseKey").scrollIntoView({ block: "center" }));
   }
   function setLock(el2, reason, prereqMsg = "") {
     if (reason) {
@@ -8820,11 +9637,11 @@ ${miss}` : head || miss;
       reentry.cancel();
     }
     document.body.classList.toggle("is-mini", on);
-    $("miniView").hidden = !on;
+    $2("miniView").hidden = !on;
     if (tellCode) send({ type: "SET_UI_SIZE", mode: on ? "mini" : "default" });
     if (on) {
       renderMiniMark();
-      $("btnExpand").focus();
+      $2("btnExpand").focus();
       return;
     }
     const fail = miniFailure;
@@ -8833,10 +9650,10 @@ ${miss}` : head || miss;
       clearTimeout(miniOkTimer);
       miniOkTimer = null;
     }
-    $("miniBadge").hidden = true;
+    $2("miniBadge").hidden = true;
     if (fail) notify(t("status.failed", { op: fail.label }), "error", { action: { label: t("status.view"), run: fail.go } });
     syncStickyOffsets();
-    $("btnMinimize").focus();
+    $2("btnMinimize").focus();
     readScreen("expand");
     if (darkMigrateLater) {
       const need = darkMigrateLater;
@@ -8845,7 +9662,7 @@ ${miss}` : head || miss;
     }
   }
   function renderMiniMark() {
-    const mark = $("btnExpand");
+    const mark = $2("btnExpand");
     const busy = opBusy();
     mark.classList.toggle("busy", busy);
     const prog = opProgress();
@@ -8857,7 +9674,7 @@ ${miss}` : head || miss;
   }
   function showMiniResult(ok, fail) {
     if (!isMini) return;
-    const badge = $("miniBadge");
+    const badge = $2("miniBadge");
     if (miniOkTimer) {
       clearTimeout(miniOkTimer);
       miniOkTimer = null;
@@ -8882,7 +9699,7 @@ ${miss}` : head || miss;
   function applyLarge(on) {
     isLarge = on;
     document.body.classList.toggle("is-large", on);
-    const btn = $("btnUiSize");
+    const btn = $2("btnUiSize");
     const label = t(on ? "ui.shrink" : "ui.enlarge");
     btn.setAttribute("aria-label", label);
     btn.title = label;
@@ -8894,9 +9711,9 @@ ${miss}` : head || miss;
     if (tellCode) send({ type: "SET_UI_SIZE", mode: on ? "large" : "default" });
     syncStickyOffsets();
   }
-  $("btnUiSize").addEventListener("click", () => setLarge(!isLarge));
-  $("btnMinimize").addEventListener("click", () => setMini(true));
-  $("btnExpand").addEventListener("click", () => setMini(false));
+  $2("btnUiSize").addEventListener("click", () => setLarge(!isLarge));
+  $2("btnMinimize").addEventListener("click", () => setMini(true));
+  $2("btnExpand").addEventListener("click", () => setMini(false));
   var goLayer = (step) => () => {
     showTab("select");
     showApplyStep(step);
@@ -8974,16 +9791,17 @@ ${miss}` : head || miss;
     const link = bindLinking ? t("bind.waitLink") : null;
     const anyWrite = otherWriteOp();
     const writeLock = link != null ? link : anyWrite ? t("bind.waitOp", { op: anyWrite }) : null;
-    for (const id of WAIT_LINK_IDS) setWait($(id), id === "btnMakeRun" && mkFootClose ? null : writeLock);
+    for (const id of WAIT_LINK_IDS) setWait($2(id), id === "btnMakeRun" && mkFootClose ? null : writeLock);
     if (ed) edChrome();
     const other = link ? null : otherWriteOp();
     const wiz = opWizard || wizardRunning ? t("bind.waitOp", { op: t("op.wizard") }) : null;
     for (const id of WAIT_CARD_IDS) {
       const msg = link != null ? link : id === "btnApplyConfirm" && other ? t("bind.waitOp", { op: other }) : wiz;
-      setWait($(id), msg, "applyStatus");
+      setWait($2(id), msg, "applyStatus");
     }
     if (palDeferred && !writeLockReason() && activeTab === "tools" && toolScreen === "palette" && !isMini) palRequestCount();
     if (toolDeferred && !writeLockReason() && activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts") && !isMini && isPaid) toolRead();
+    cg.onLocks();
   }
   function onBindLinkingChanged() {
     renderWaitLocks();
@@ -9101,6 +9919,7 @@ ${miss}` : head || miss;
     if (why === "work" && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
     if (activeTab === "tools" && toolScreen === "palette") palRequestCount();
     if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts")) toolRead();
+    if (activeTab === "tools" && toolScreen === "component") cg.reread();
     if (activeTab === "select") {
       clearFindEnd();
       if (selSub === "rename" && (why !== "enter" || renameStale || renameFor !== baseKey() && !renameReading)) readRename();
@@ -9152,7 +9971,7 @@ ${miss}` : head || miss;
     const ro = new ResizeObserver(() => syncStickyOffsets());
     const tabsEl = document.querySelector(".tabs");
     if (tabsEl) ro.observe(tabsEl);
-    ro.observe($("listHead"));
+    ro.observe($2("listHead"));
   }
   window.addEventListener("resize", syncStickyOffsets);
   updateGates();
@@ -9167,7 +9986,7 @@ ${miss}` : head || miss;
   var settingsReturn = "select";
   var subOpener = null;
   var screenScroll = /* @__PURE__ */ new Map();
-  var screenKey = () => activeTab === "select" ? `select:${selSub}` : activeTab === "tools" ? `tools:${toolScreen}` : activeTab;
+  var screenKey = () => activeTab === "select" ? `select:${selSub}` : activeTab === "tools" ? toolScreen === "component" ? `tools:component:${cg.step()}` : `tools:${toolScreen}` : activeTab;
   function showTab(name) {
     var _a3;
     const changed = name !== activeTab;
@@ -9176,15 +9995,15 @@ ${miss}` : head || miss;
     if (name === "settings" && activeTab !== "settings") settingsReturn = activeTab;
     activeTab = name;
     for (const tb of TABS) {
-      $(`tab-${tb}`).classList.toggle("active", tb === name);
-      const btn = $(`tabbtn-${tb}`);
+      $2(`tab-${tb}`).classList.toggle("active", tb === name);
+      const btn = $2(`tabbtn-${tb}`);
       const on = tb === name;
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-selected", String(on));
       btn.tabIndex = on || name === "settings" && tb === "select" ? 0 : -1;
     }
-    $("tab-settings").classList.toggle("active", name === "settings");
-    $("btnSettings").setAttribute("aria-pressed", String(name === "settings"));
+    $2("tab-settings").classList.toggle("active", name === "settings");
+    $2("btnSettings").setAttribute("aria-pressed", String(name === "settings"));
     syncManagerVisibility(false);
     syncStickyOffsets();
     if (changed) {
@@ -9207,9 +10026,9 @@ ${miss}` : head || miss;
     const renameReqBefore = renameReq;
     if (changed && selSub === "make") mkWant = null;
     selSub = sub;
-    $("selHome").style.display = sub === "home" ? "" : "none";
-    $("subHead").hidden = sub === "home";
-    $("makeScreen").style.display = sub === "make" ? "" : "none";
+    $2("selHome").style.display = sub === "home" ? "" : "none";
+    $2("subHead").hidden = sub === "home";
+    $2("makeScreen").style.display = sub === "make" ? "" : "none";
     if (sub === "bind" || sub === "rename") showStep(sub);
     else for (const el2 of Array.from(document.querySelectorAll(".step[data-apply-step]"))) el2.style.display = "none";
     renderSubHead();
@@ -9224,7 +10043,7 @@ ${miss}` : head || miss;
       bindFocusPending = true;
       bindFocusFrom = document.activeElement;
       bindTreeFresh = true;
-      $("bindTree").dataset.focusKey = "";
+      $2("bindTree").dataset.focusKey = "";
       if (bindPreviewed) renderBindTree();
     }
     if (changed && sub === "make") {
@@ -9252,14 +10071,14 @@ ${miss}` : head || miss;
       bindFocusPending = false;
       return;
     }
-    const row = bindZero() ? (_a3 = $("bindSkips").querySelector(".skip-sel")) != null ? _a3 : $("btnSubBack") : (_c = (_b = $("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _b : bindEmptyBtn()) != null ? _c : bindRetryBtn();
+    const row = bindZero() ? (_a3 = $2("bindSkips").querySelector(".skip-sel")) != null ? _a3 : $2("btnSubBack") : (_c = (_b = $2("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _b : bindEmptyBtn()) != null ? _c : bindRetryBtn();
     if (!row) return;
     bindFocusPending = false;
     row.focus({ preventScroll: true });
   }
   function bindRetryBtn() {
     if (!tsFailedHere() && (bindPreviewed || bindWaitState() !== "failed")) return null;
-    const st = $("applyStatus");
+    const st = $2("applyStatus");
     const b = st.querySelector(`.${RETRY_CLS}`);
     return b && !goneEl(b) ? b : null;
   }
@@ -9271,7 +10090,7 @@ ${miss}` : head || miss;
     return c.m ? t("v4.linkPlaces", { m: c.m }) : "";
   }
   function setSubRight(name, tail, sep) {
-    const box = $("subRight");
+    const box = $2("subRight");
     box.replaceChildren();
     if (!name && !tail) return;
     const nm = document.createElement("span");
@@ -9291,7 +10110,7 @@ ${miss}` : head || miss;
   function renderSubHead() {
     const titles = { bind: "v4.subBind", rename: "v4.rename", make: "make.title" };
     if (selSub === "home") return;
-    $("subTitle").textContent = selSub === "bind" && bindSkipMode() ? t("v4.skippedTitle") : t(titles[selSub]);
+    $2("subTitle").textContent = selSub === "bind" && bindSkipMode() ? t("v4.skippedTitle") : t(titles[selSub]);
     const name = baseline ? baseLabel() : "";
     if (selSub === "make") setSubRight(name, name ? t("make.subRight") : "", "");
     else if (selSub === "rename") setSubRight(name, renameFor === baseKey() ? t("rename.subRight", { n: renameRows().length }) : "", " \xB7 ");
@@ -9302,11 +10121,11 @@ ${miss}` : head || miss;
     showSelSub("home");
     if (currentToast()) judgeToastSpace();
     const key = subOpener == null ? void 0 : subOpener.dataset.k;
-    const byKey = key ? $("selCards").querySelector(`[data-k="${CSS.escape(key)}"]`) : null;
+    const byKey = key ? $2("selCards").querySelector(`[data-k="${CSS.escape(key)}"]`) : null;
     const target = byKey != null ? byKey : subOpener && document.body.contains(subOpener) && subOpener.offsetParent ? subOpener : null;
     (target != null ? target : selFallbackFocus(true)).focus();
   }
-  $("btnSubBack").addEventListener("click", subBack);
+  $2("btnSubBack").addEventListener("click", subBack);
   function syncFootShadow() {
     const doc = document.documentElement;
     const box = syncVarBox();
@@ -9316,7 +10135,7 @@ ${miss}` : head || miss;
     const m = box ? varMain() : null;
     const over = m ? m.scrollTop + m.clientHeight < m.scrollHeight - 1 : window.scrollY + window.innerHeight < doc.scrollHeight - 1;
     for (const id of FOOT_IDS) {
-      const el2 = $(id);
+      const el2 = $2(id);
       el2.toggleAttribute("data-overlapped", over && el2 === foot);
     }
   }
@@ -9333,7 +10152,7 @@ ${miss}` : head || miss;
     showTab("select");
     showSelSub(sub, el2);
   });
-  $("btnSettings").addEventListener("click", () => {
+  $2("btnSettings").addEventListener("click", () => {
     showTab(activeTab === "settings" ? settingsReturn : "settings");
   });
   document.addEventListener("keydown", (e) => {
@@ -9342,7 +10161,7 @@ ${miss}` : head || miss;
     if (activeTab === "settings") {
       e.preventDefault();
       showTab(settingsReturn);
-      $("btnSettings").focus();
+      $2("btnSettings").focus();
     } else if (activeTab === "select" && selSub !== "home") {
       e.preventDefault();
       subBack();
@@ -9368,7 +10187,7 @@ ${miss}` : head || miss;
     showSelSub("make", opener != null ? opener : document.activeElement);
   }
   TABS.forEach((tb, i) => {
-    const btn = $(`tabbtn-${tb}`);
+    const btn = $2(`tabbtn-${tb}`);
     btn.addEventListener("click", () => showTab(tb));
     btn.addEventListener("keydown", (e) => {
       const ni = nextTabIndex(e.key, i, TABS.length);
@@ -9376,10 +10195,10 @@ ${miss}` : head || miss;
       e.preventDefault();
       const target = TABS[ni];
       showTab(target);
-      $(`tabbtn-${target}`).focus();
+      $2(`tabbtn-${target}`).focus();
     });
   });
-  $("btnGoMake").addEventListener("click", (e) => {
+  $2("btnGoMake").addEventListener("click", (e) => {
     if (!baseline && !mkRunning) return;
     if (e.currentTarget.dataset.mode === "view") {
       viewSelVars();
@@ -9387,11 +10206,11 @@ ${miss}` : head || miss;
     }
     showMakeScreen(e.currentTarget);
   });
-  $("btnGoRename").addEventListener("click", (e) => {
+  $2("btnGoRename").addEventListener("click", (e) => {
     if (!baseline) return;
     showSelSub("rename", e.currentTarget);
   });
-  $("btnVarEmptyMake").addEventListener("click", (e) => {
+  $2("btnVarEmptyMake").addEventListener("click", (e) => {
     if (!baseline) return;
     showMakeScreen(e.currentTarget);
   });
@@ -9404,8 +10223,9 @@ ${miss}` : head || miss;
       if (lock) lock.textContent = locked ? PAID_LOCK : "";
       row.setAttribute("aria-label", `${t(nm)} \xB7 ${t(sub)}${locked ? ` \xB7 ${t("common.paidTag")}` : ""}`);
     }
+    toolRow("component").setAttribute("aria-label", `${t("tools.component")} \xB7 ${t("tools.componentSub")} \xB7 ${t("tools.beta")}`);
   }
-  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles" };
+  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles", component: "tools.component" };
   function showToolScreen(sc) {
     var _a3;
     const prev = toolScreen;
@@ -9418,10 +10238,11 @@ ${miss}` : head || miss;
       tsSelReset();
     }
     toolScreen = sc;
-    $("toolList").hidden = sc !== "list";
-    $("toolHead").hidden = sc === "list";
-    if (sc !== "list") $("toolTitle").textContent = t(TOOL_TITLE[sc]);
-    $("toolPalette").hidden = sc !== "palette";
+    $2("toolList").hidden = sc !== "list";
+    $2("toolHead").hidden = sc === "list";
+    if (sc !== "list") $2("toolTitle").textContent = t(TOOL_TITLE[sc]);
+    $2("toolPalette").hidden = sc !== "palette";
+    $2("toolComponent").hidden = sc !== "component";
     renderToolLock();
     syncFootShadow();
     if (!changed || activeTab !== "tools") return;
@@ -9436,21 +10257,22 @@ ${miss}` : head || miss;
       if (sc === "ts") renderTsScreen();
       toolRead();
     }
+    if (sc === "component") cg.enter();
   }
   function renderToolLock() {
     const paidTool = toolScreen === "dark" || toolScreen === "ts";
     const lock = paidTool && !isPaid;
-    const lockEl = $("toolLock");
+    const lockEl = $2("toolLock");
     const wasShown = toolLockShown;
     const focusIn = (el2) => !!document.activeElement && el2.contains(document.activeElement);
-    const hadFocusInBody = toolScreen === "dark" && focusIn($("toolDark")) || toolScreen === "ts" && focusIn($("toolTs"));
+    const hadFocusInBody = toolScreen === "dark" && focusIn($2("toolDark")) || toolScreen === "ts" && focusIn($2("toolTs"));
     const hadFocusOnLock = focusIn(lockEl);
     toolLockShown = lock;
     lockEl.hidden = !lock;
-    if (lock) $("toolLockDesc").textContent = t(toolScreen === "dark" ? "tools.darkSub" : "tools.textStylesSub");
-    $("toolDark").hidden = toolScreen !== "dark" || lock;
-    $("toolTs").hidden = toolScreen !== "ts" || lock;
-    if (lock && hadFocusInBody) $("btnToolLicense").focus();
+    if (lock) $2("toolLockDesc").textContent = t(toolScreen === "dark" ? "tools.darkSub" : "tools.textStylesSub");
+    $2("toolDark").hidden = toolScreen !== "dark" || lock;
+    $2("toolTs").hidden = toolScreen !== "ts" || lock;
+    if (lock && hadFocusInBody) $2("btnToolLicense").focus();
     if (wasShown && !lock && paidTool && activeTab === "tools") {
       if (toolScreen === "ts") renderTsScreen();
       toolRead();
@@ -9462,29 +10284,33 @@ ${miss}` : head || miss;
       brandColor.focus();
       return;
     }
+    if (toolScreen === "component") {
+      cg.enterFocus();
+      return;
+    }
     if (toolLockShown) {
-      $("btnToolLicense").focus();
+      $2("btnToolLicense").focus();
       return;
     }
     if (toolScreen === "dark") {
-      const link = $("darkPrereqGotoCreate");
-      const retry = $("btnDarkRetry");
+      const link = $2("darkPrereqGotoCreate");
+      const retry = $2("btnDarkRetry");
       if (!retry.hidden) retry.focus();
-      else if (link.style.display !== "none" && $("darkPrereq").style.display !== "none") link.focus();
-      else $("btnGenDark").focus();
+      else if (link.style.display !== "none" && $2("darkPrereq").style.display !== "none") link.focus();
+      else $2("btnGenDark").focus();
       return;
     }
     if (toolScreen === "ts") {
-      if (!$("tsFail").hidden) {
-        $("btnTsRetry").focus();
+      if (!$2("tsFail").hidden) {
+        $2("btnTsRetry").focus();
         return;
       }
       if (!tsRows) {
         tsFocusPending = true;
-        $("btnToolBack").focus();
+        $2("btnToolBack").focus();
         return;
       }
-      focusRow($("tsTree"), "ts:0");
+      focusRow($2("tsTree"), "ts:0");
     }
   }
   function toolRead() {
@@ -9519,9 +10345,9 @@ ${miss}` : head || miss;
     showToolScreen("list");
     if (from) toolRow(from === "palette" ? "palette" : from).focus();
   }
-  $("btnToolBack").addEventListener("click", toolBack);
-  $("btnToolLicense").addEventListener("click", goToLicense);
-  $("toolList").addEventListener("click", (e) => {
+  $2("btnToolBack").addEventListener("click", toolBack);
+  $2("btnToolLicense").addEventListener("click", goToLicense);
+  $2("toolList").addEventListener("click", (e) => {
     const row = e.target.closest("[data-tool]");
     if (!row) return;
     const id = row.dataset.tool;
@@ -9533,7 +10359,7 @@ ${miss}` : head || miss;
     showToolScreen(id);
     toolEnterFocus();
   }
-  var tsFamily = () => $("tsFamily").value.trim() || DEFAULT_TS_FAMILY;
+  var tsFamily = () => $2("tsFamily").value.trim() || DEFAULT_TS_FAMILY;
   function tsSpecAt(i) {
     var _a3, _b;
     const base = rampToSpecs(tsFamily())[i];
@@ -9572,7 +10398,7 @@ ${miss}` : head || miss;
       if (save && v && (tsRows == null ? void 0 : tsRows[i])) tsRows[i].name = v;
       tsEditIdx = null;
       renderTsScreen();
-      focusRow($("tsTree"), `ts:${i}`);
+      focusRow($2("tsTree"), `ts:${i}`);
     };
     inp.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -9603,12 +10429,12 @@ ${miss}` : head || miss;
       return;
     }
     tsShowMode(false, false);
-    const tree = $("tsTree");
+    const tree = $2("tsTree");
     tsSetReadingText(false);
-    $("tsReading").hidden = !(tsReading && !tsRows);
-    $("tsFail").hidden = !(!tsReading && tsReadFailed && !tsRows);
-    $("tsFamily").readOnly = tsRunning;
-    $("tsMakeVars").disabled = tsRunning;
+    $2("tsReading").hidden = !(tsReading && !tsRows);
+    $2("tsFail").hidden = !(!tsReading && tsReadFailed && !tsRows);
+    $2("tsFamily").readOnly = tsRunning;
+    $2("tsMakeVars").disabled = tsRunning;
     const items = [];
     if (tsRows) {
       tsRows.forEach((r, i) => {
@@ -9643,7 +10469,7 @@ ${miss}` : head || miss;
     tree.hidden = !tsRows;
     renderTree(tree, items, { collapsed: tsCollapsed, rerender: renderTsScreen, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), locked: tsRunning, look: "vlike", col: MAKE_COL });
     const k = tsRows ? tsRows.filter((r) => r.on).length : 0;
-    const btn = $("btnTsMake");
+    const btn = $2("btnTsMake");
     btn.textContent = t("tools.tsMake", { k });
     const conflict = tsRows ? (_a3 = tsRows.map((_, i) => tsConflict(i)).find((c) => c)) != null ? _a3 : null : null;
     const reason = !tsRows ? tsReadFailed && !tsReading ? t("tools.tsReadFail") : t("tools.tsReading") : k === 0 ? t("tools.tsNeedOn") : conflict === "dup" ? t("make.tsDup") : conflict === "exists" ? t("make.tsExists") : null;
@@ -9652,11 +10478,11 @@ ${miss}` : head || miss;
     btn.classList.toggle("ds-btn--primary", !reason);
     if (tsFocusPending && tsRows) {
       tsFocusPending = false;
-      if (document.activeElement === $("btnToolBack")) focusRow(tree, "ts:0");
+      if (document.activeElement === $2("btnToolBack")) focusRow(tree, "ts:0");
     }
   }
-  $("tsFamily").addEventListener("input", () => renderTsScreen());
-  $("btnTsRetry").addEventListener("click", () => {
+  $2("tsFamily").addEventListener("input", () => renderTsScreen());
+  $2("btnTsRetry").addEventListener("click", () => {
     tsReadFailed = false;
     toolRead();
   });
@@ -9677,26 +10503,26 @@ ${miss}` : head || miss;
   }
   function tsReadLock() {
     const reason = tsSelReq ? t("v4.reading") : !baseline ? t("status.noSelection") : null;
-    setLock($("btnTsRead"), reason ? "prereq" : null, reason != null ? reason : "");
+    setLock($2("btnTsRead"), reason ? "prereq" : null, reason != null ? reason : "");
   }
   function tsShowMode(sel, reading) {
-    const hint = $("tsHint");
+    const hint = $2("tsHint");
     const hk = sel ? "tools.tsHintSel" : "tools.tsHint";
     hint.dataset.i18n = hk;
     hint.textContent = t(hk);
-    $("tsReadNote").hidden = sel;
-    $("tsReadFrom").hidden = !sel;
+    $2("tsReadNote").hidden = sel;
+    $2("tsReadFrom").hidden = !sel;
     if (sel && tsSel) {
-      $("tsReadName").textContent = tsSel.label;
-      $("tsReadFrom").title = tsSel.label + t("tools.tsReadFrom");
+      $2("tsReadName").textContent = tsSel.label;
+      $2("tsReadFrom").title = tsSel.label + t("tools.tsReadFrom");
     }
-    $("tsFamilyRow").hidden = sel || reading;
-    $("tsVarsRow").hidden = reading;
-    $("tsEmpty").hidden = true;
+    $2("tsFamilyRow").hidden = sel || reading;
+    $2("tsVarsRow").hidden = reading;
+    $2("tsEmpty").hidden = true;
     tsReadLock();
   }
   function tsSetReadingText(sel) {
-    const el2 = $("tsReading");
+    const el2 = $2("tsReading");
     const k = sel ? "v4.reading" : "tools.tsReading";
     el2.dataset.i18n = k;
     el2.textContent = t(k);
@@ -9721,9 +10547,9 @@ ${miss}` : head || miss;
     if (activeTab !== "tools" || toolScreen !== "ts" || !isPaid || isMini || tsRunning || tsSelReq) return;
     tsSelSend(base);
   }
-  $("btnTsRead").addEventListener("click", (e) => {
+  $2("btnTsRead").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true" || tsRunning || tsSelReq || !baseline) return;
-    const open = $("tsTree").querySelector("input.tr-edit");
+    const open = $2("tsTree").querySelector("input.tr-edit");
     if (open) open.blur();
     tsSelSend({ ids: baseline.ids.slice(), key: baseKey(), label: baseLabel() });
   });
@@ -9753,7 +10579,7 @@ ${miss}` : head || miss;
       }
       tsSelEditSig = null;
       renderTsScreen();
-      focusRow($("tsTree"), `t:${sig}`);
+      focusRow($2("tsTree"), `t:${sig}`);
     };
     inp.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -9783,10 +10609,10 @@ ${miss}` : head || miss;
     const sel = !!tsSel;
     tsShowMode(sel, reading);
     tsSetReadingText(true);
-    $("tsReading").hidden = !reading;
-    $("tsFail").hidden = true;
-    $("tsMakeVars").disabled = tsRunning;
-    const tree = $("tsTree");
+    $2("tsReading").hidden = !reading;
+    $2("tsFail").hidden = true;
+    $2("tsMakeVars").disabled = tsRunning;
+    const tree = $2("tsTree");
     const items = [];
     const zero = !!tsSel && !tsSel.styles.length;
     if (tsSel && !reading) {
@@ -9830,11 +10656,11 @@ ${miss}` : head || miss;
         });
       }
     }
-    $("tsEmpty").hidden = reading || !tsSel || tsSel.styles.length > 0 || tsSel.decimal.length > 0;
+    $2("tsEmpty").hidden = reading || !tsSel || tsSel.styles.length > 0 || tsSel.decimal.length > 0;
     tree.hidden = reading || !items.length;
     renderTree(tree, items, { collapsed: tsCollapsed, rerender: renderTsScreen, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), locked: tsRunning, look: "vlike", col: MAKE_COL });
     const k = tsSel ? tsSel.styles.filter((sp) => tsSelOn(tsSig(sp))).length : tsRows ? tsRows.filter((r) => r.on).length : 0;
-    const btn = $("btnTsMake");
+    const btn = $2("btnTsMake");
     btn.textContent = t(sel ? "tools.tsMakeLink" : "tools.tsMake", { k });
     const conflict = tsSel ? (_a3 = tsSel.styles.map(tsSelConflict).find((c) => c)) != null ? _a3 : null : null;
     const reason = reading ? t("v4.reading") : zero ? t("tools.tsSelZero") : k === 0 ? t("tools.tsNeedOn") : conflict === "dup" ? t("make.tsDup") : conflict === "exists" ? t("make.tsExists") : null;
@@ -9850,11 +10676,11 @@ ${miss}` : head || miss;
     send(__spreadProps(__spreadValues({}, m), { reqId }));
     renderTsScreen();
   }
-  $("btnTsMake").addEventListener("click", (e) => {
-    const open = $("tsTree").querySelector("input.tr-edit");
+  $2("btnTsMake").addEventListener("click", (e) => {
+    const open = $2("tsTree").querySelector("input.tr-edit");
     if (open) open.blur();
     if (e.currentTarget.getAttribute("aria-disabled") === "true" || tsRunning) return;
-    const noVars = !$("tsMakeVars").checked;
+    const noVars = !$2("tsMakeVars").checked;
     if (tsSel) {
       if (tsSelReq) return;
       const styles2 = tsSel.styles.filter((sp) => tsSelOn(tsSig(sp))).map((sp) => {
@@ -9966,11 +10792,11 @@ ${miss}` : head || miss;
       else return true;
       tsSelReq = 0;
       tsSelSent = null;
-      const focusTree = msg.type === "TEXT_STYLE_CANDIDATES" && document.activeElement === $("btnTsRead");
+      const focusTree = msg.type === "TEXT_STYLE_CANDIDATES" && document.activeElement === $2("btnTsRead");
       renderTsScreen();
       if (focusTree && tsSel && (tsSel.styles.length || tsSel.decimal.length)) {
-        const first = $("tsTree").querySelector("[data-tkey]");
-        if (first == null ? void 0 : first.dataset.tkey) focusRow($("tsTree"), first.dataset.tkey);
+        const first = $2("tsTree").querySelector("[data-tkey]");
+        if (first == null ? void 0 : first.dataset.tkey) focusRow($2("tsTree"), first.dataset.tkey);
       }
       return true;
     }
@@ -10013,16 +10839,16 @@ ${miss}` : head || miss;
     showTab("tools");
     showToolScreen("palette");
   };
-  var palBase = () => Number($("base").value) || 16;
+  var palBase = () => Number($2("base").value) || 16;
   function palRedraw() {
     const primary = brandHex.value.trim();
-    const use2 = $("useBrand2").checked;
+    const use2 = $2("useBrand2").checked;
     const secondary = brand2Hex.value.trim();
     palInvalid = !HEX6.test(primary) ? t("palette.invalidHex") : use2 && !HEX6.test(secondary) ? t("palette.invalidHex2") : null;
     if (!palInvalid) {
-      const harmony = $("harmony").value;
-      const neutral = $("incNeutral").checked;
-      const status = $("incStatus").checked;
+      const harmony = $2("harmony").value;
+      const neutral = $2("incNeutral").checked;
+      const status = $2("incStatus").checked;
       palP = generatePalette({ brand: { primary, secondary: use2 ? secondary : void 0 }, harmony: use2 ? harmony : void 0, includeNeutral: neutral, includeStatus: status });
       const key = [primary.toLowerCase(), neutral, status, use2 ? `${secondary.toLowerCase()}|${harmony}` : "-"].join("|");
       if (key !== palKey) {
@@ -10054,7 +10880,7 @@ ${miss}` : head || miss;
   function palRender() {
     var _a3;
     const p = palP;
-    const list = $("paletteList");
+    const list = $2("paletteList");
     list.replaceChildren();
     if (p) {
       const roleOf = new Map(p.roles.map((r) => [r.family, r.role]));
@@ -10085,15 +10911,15 @@ ${miss}` : head || miss;
       }
     }
     const note = palInvalid != null ? palInvalid : (p == null ? void 0 : p.warnings.join(" ")) || "";
-    $("paletteNote").textContent = note;
-    $("paletteNote").hidden = !note;
+    $2("paletteNote").textContent = note;
+    $2("paletteNote").hidden = !note;
     const f = (_a3 = p == null ? void 0 : p.scales.length) != null ? _a3 : 0;
     const k = f * 11;
-    $("paletteCount").textContent = t("palette.count", { f, k });
-    const btn = $("btnPaletteMake");
+    $2("paletteCount").textContent = t("palette.count", { f, k });
+    const btn = $2("btnPaletteMake");
     btn.textContent = t("palette.make", { k });
     const counting = palKey !== palCountedKey;
-    const over = $("paletteOverwrite");
+    const over = $2("paletteOverwrite");
     over.classList.remove("fail");
     over.removeAttribute("title");
     over.textContent = "";
@@ -10110,15 +10936,15 @@ ${miss}` : head || miss;
     btn.classList.toggle("primary", primary);
     btn.classList.toggle("ds-btn--primary", primary);
   }
-  for (const id of ["brand", "brandHex", "brand2", "brand2Hex"]) $(id).addEventListener("input", palRedraw);
-  for (const id of ["incNeutral", "incStatus", "useBrand2", "harmony"]) $(id).addEventListener("change", palRedraw);
+  for (const id of ["brand", "brandHex", "brand2", "brand2Hex"]) $2(id).addEventListener("input", palRedraw);
+  for (const id of ["incNeutral", "incStatus", "useBrand2", "harmony"]) $2(id).addEventListener("change", palRedraw);
   function palSendMake(m) {
     const reqId = ++bindReqSeq;
     palMakeReq = reqId;
     palMakeMsg = m;
     send(__spreadProps(__spreadValues({}, m), { reqId }));
   }
-  $("btnPaletteMake").addEventListener("click", (e) => {
+  $2("btnPaletteMake").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true" || !palP) return;
     palSendMake({ type: "CREATE_TOKENS", tokens: paletteToDraftTokens(palP), base: palBase(), replacePalette: true, globalOnly: true });
   });
@@ -10135,6 +10961,7 @@ ${miss}` : head || miss;
     var _a3, _b, _c;
     const rid = msg.reqId;
     if (rid == null) return false;
+    if (cg.takes(msg)) return true;
     if (toolTakesDarkTs(msg, rid)) return true;
     if (palOwned.has(rid)) {
       palOwned.delete(rid);
@@ -10201,7 +11028,7 @@ ${miss}` : head || miss;
     closeMenu();
     menuOnClose = onClose != null ? onClose : null;
     const m = buildMenu(items, returnFocus, false);
-    $("overlayRoot").appendChild(m.el);
+    $2("overlayRoot").appendChild(m.el);
     const r = m.el.getBoundingClientRect();
     m.el.style.left = `${Math.max(4, Math.min(x, window.innerWidth - r.width - 4))}px`;
     m.el.style.top = `${Math.max(4, Math.min(y, window.innerHeight - r.height - 4))}px`;
@@ -10218,7 +11045,7 @@ ${miss}` : head || miss;
       if (!it.submenu || it.disabled) return;
       closeSubmenu();
       const sub = buildMenu(it.submenu, returnFocus, true, b);
-      $("overlayRoot").appendChild(sub.el);
+      $2("overlayRoot").appendChild(sub.el);
       const br = b.getBoundingClientRect();
       const sr = sub.el.getBoundingClientRect();
       const right = br.right + 2 + sr.width <= window.innerWidth - 4;
@@ -10369,7 +11196,7 @@ ${miss}` : head || miss;
         first.focus();
       }
     });
-    $("overlayRoot").appendChild(back);
+    $2("overlayRoot").appendChild(back);
     modalEl = back;
     ((_d = (_c = opts.focus) != null ? _c : box.querySelector("select, input, button.primary, button")) != null ? _d : box).focus();
     return box;
@@ -10451,9 +11278,9 @@ ${miss}` : head || miss;
   }
   function renderVarScreen() {
     const scr = varScreen();
-    $("varLoading").style.display = scr === "loading" ? "" : "none";
-    $("varEmpty").style.display = scr === "empty" ? "" : "none";
-    $("varList").style.display = scr === "list" ? "" : "none";
+    $2("varLoading").style.display = scr === "loading" ? "" : "none";
+    $2("varEmpty").style.display = scr === "empty" ? "" : "none";
+    $2("varList").style.display = scr === "list" ? "" : "none";
     updateVarEmptyLock();
     if (scr === "list") renderVarList();
     renderSelHome();
@@ -10461,11 +11288,11 @@ ${miss}` : head || miss;
     else syncFootShadow();
   }
   function updateVarEmptyLock() {
-    setLock($("btnVarEmptyMake"), baseline ? null : "prereq", t("status.noSelection"));
+    setLock($2("btnVarEmptyMake"), baseline ? null : "prereq", t("status.noSelection"));
   }
   function updateTodoLock() {
-    setLock($("btnGoMake"), baseline || mkRunning ? null : "prereq", t("make.noSelTip"));
-    setLock($("btnGoRename"), baseline ? null : "prereq", t("status.noSelection"));
+    setLock($2("btnGoMake"), baseline || mkRunning ? null : "prereq", t("make.noSelTip"));
+    setLock($2("btnGoRename"), baseline ? null : "prereq", t("status.noSelection"));
   }
   function syncManagerVisibility(read) {
     const want = activeTab === "variables";
@@ -10640,7 +11467,7 @@ ${miss}` : head || miss;
   function doLibRedraw() {
     libRedrawAt = null;
     const a = document.activeElement;
-    if (a && $("varTree").contains(a) && a.dataset.key) focusKey = a.dataset.key;
+    if (a && $2("varTree").contains(a) && a.dataset.key) focusKey = a.dataset.key;
     renderVarList();
   }
   function releaseLibRedraw() {
@@ -10735,7 +11562,7 @@ ${miss}` : head || miss;
   var CHEV_SHUT = "\u25B8";
   function renderSidebar(sel) {
     var _a3;
-    const nav = $("varSide");
+    const nav = $2("varSide");
     nav.setAttribute("role", "tree");
     const hadFocus = nav.contains(document.activeElement) ? (_a3 = document.activeElement.dataset.key) != null ? _a3 : null : null;
     clearMount(nav);
@@ -10825,7 +11652,7 @@ ${miss}` : head || miss;
   }
   function sideKey(ev, el2, pick, openKey) {
     var _a3, _b;
-    const items = Array.from($("varSide").querySelectorAll(".vs-item"));
+    const items = Array.from($2("varSide").querySelectorAll(".vs-item"));
     const i = items.indexOf(el2);
     const lv = Number(el2.dataset.level);
     const go = (target) => {
@@ -10903,26 +11730,26 @@ ${miss}` : head || miss;
   var aliasFixN = 0;
   function renderAliasFix() {
     var _a3;
-    const box = $("aliasFixNotice");
-    const btn = $("btnAliasFix");
+    const box = $2("aliasFixNotice");
+    const btn = $2("btnAliasFix");
     const sel = vmCols && vmOpen && varScreen() === "list" ? currentSel() : null;
     const col = sel && sel.kind === "col" ? vmCols.find((c) => c.id === sel.id) : void 0;
     const show = !!col && col.tier === 2 && ((_a3 = col.tierWhy) == null ? void 0 : _a3.kind) === "owned" && aliasFixN > 0;
     if (!show) {
-      if (!box.hidden && document.activeElement === btn) $("varSearch").focus();
+      if (!box.hidden && document.activeElement === btn) $2("varSearch").focus();
       box.hidden = true;
       return;
     }
     const text = t("list.aliasFixNotice", { n: aliasFixN });
     if (box.hidden) {
       box.hidden = false;
-      $("aliasFixText").textContent = "";
+      $2("aliasFixText").textContent = "";
       setTimeout(() => {
-        if (!box.hidden) $("aliasFixText").textContent = t("list.aliasFixNotice", { n: aliasFixN });
+        if (!box.hidden) $2("aliasFixText").textContent = t("list.aliasFixNotice", { n: aliasFixN });
       }, 0);
-    } else if ($("aliasFixText").textContent !== text) $("aliasFixText").textContent = text;
+    } else if ($2("aliasFixText").textContent !== text) $2("aliasFixText").textContent = text;
   }
-  $("btnAliasFix").addEventListener("click", () => send({ type: "FIX_USER_ALIASES" }));
+  $2("btnAliasFix").addEventListener("click", () => send({ type: "FIX_USER_ALIASES" }));
   function onUserAliasResult(msg) {
     if (msg.error) notify(msg.error, "warning");
     else if (msg.written <= 0) notify(t("list.aliasFixNone"), "info");
@@ -10935,14 +11762,14 @@ ${miss}` : head || miss;
     closeCellEd();
     const sel = currentSel();
     renderSidebar(sel);
-    const tree = $("varTree");
+    const tree = $2("varTree");
     const main = varMain();
     const prevScroll = main.scrollTop;
     const hadFocus = tree.contains(document.activeElement);
     clearMount(tree);
     const searching = !!query.trim();
-    $("varSide").classList.toggle("dim", searching);
-    $("btnSearchClear").hidden = !query;
+    $2("varSide").classList.toggle("dim", searching);
+    $2("btnSearchClear").hidden = !query;
     const colId = sel.kind === "col" ? sel.id : null;
     const blocks = [];
     if (searching) {
@@ -11080,7 +11907,7 @@ ${miss}` : head || miss;
       g.classList.add("dragging");
       document.body.classList.add("col-resizing");
       const move = (ev) => {
-        nameColW = clampNameW(w0 + ev.clientX - x0, $("varTree").clientWidth);
+        nameColW = clampNameW(w0 + ev.clientX - x0, $2("varTree").clientWidth);
         sizeVarTables();
       };
       const end = () => {
@@ -11100,7 +11927,7 @@ ${miss}` : head || miss;
     return g;
   }
   function sizeVarTables() {
-    const tree = $("varTree");
+    const tree = $2("varTree");
     const w = tree.clientWidth;
     if (!w) return;
     for (const tb of Array.from(tree.querySelectorAll(".vf-tbl"))) {
@@ -11114,7 +11941,7 @@ ${miss}` : head || miss;
   function watchVarTreeSize() {
     if (varTreeRO || typeof ResizeObserver === "undefined") return;
     varTreeRO = new ResizeObserver(() => sizeVarTables());
-    varTreeRO.observe($("varTree"));
+    varTreeRO.observe($2("varTree"));
   }
   function varRowEl(v, col) {
     const row = document.createElement("div");
@@ -11204,7 +12031,7 @@ ${miss}` : head || miss;
     return varValueText(cell);
   }
   function gridItems() {
-    return Array.from($("varTree").querySelectorAll("[data-key]"));
+    return Array.from($2("varTree").querySelectorAll("[data-key]"));
   }
   function focusGridItem(target) {
     var _a3;
@@ -11295,7 +12122,7 @@ ${miss}` : head || miss;
     tip.className = "vt-tip";
     tip.setAttribute("aria-hidden", "true");
     tip.textContent = el2.title;
-    $("overlayRoot").appendChild(tip);
+    $2("overlayRoot").appendChild(tip);
     const r = el2.getBoundingClientRect();
     const w = tip.offsetWidth;
     tip.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - w - 4))}px`;
@@ -11307,7 +12134,7 @@ ${miss}` : head || miss;
     itemTip = null;
   }
   function gridKey(ev, el2) {
-    const rows = Array.from($("varTree").querySelectorAll(".vf-r"));
+    const rows = Array.from($2("varTree").querySelectorAll(".vf-r"));
     const cellsOf = (r) => Array.from(r.querySelectorAll("[data-key]"));
     const row = el2.closest(".vf-r");
     if (!row) return;
@@ -11393,10 +12220,10 @@ ${miss}` : head || miss;
   }
   function clearSearch(render = true) {
     query = "";
-    $("varSearch").value = "";
+    $2("varSearch").value = "";
     if (render) {
       renderVarList();
-      $("varSearch").focus();
+      $2("varSearch").focus();
     }
   }
   var detailReq = 0;
@@ -11407,7 +12234,7 @@ ${miss}` : head || miss;
     var _a3, _b;
     const items = gridItems();
     const hit = items.find((x) => x.dataset.key === `v:${id}`);
-    const el2 = (_a3 = hit != null ? hit : items[0]) != null ? _a3 : $("varSearch");
+    const el2 = (_a3 = hit != null ? hit : items[0]) != null ? _a3 : $2("varSearch");
     items.forEach((x) => x.tabIndex = -1);
     el2.tabIndex = 0;
     focusKey = (_b = el2.dataset.key) != null ? _b : null;
@@ -12184,7 +13011,7 @@ ${miss}` : head || miss;
       cellEd = { v, modeId, modeName: m.name, cellEl: el2, box, f, pk: null, err: null };
       el2.classList.add("editing");
       box.addEventListener("keydown", cellEdKey);
-      $("overlayRoot").appendChild(box);
+      $2("overlayRoot").appendChild(box);
       if (v.type === "COLOR") {
         openColorPick(v, m, el2, f, box);
         cpSetTab(cellEd.cp.tab, false);
@@ -13299,7 +14126,7 @@ ${miss}` : head || miss;
   }
   function edAfterClose(e) {
     var _a3, _b;
-    if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $("btnCreateVar");
+    if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $2("btnCreateVar");
     const { el: target, present } = focusAfterDetail(e.v.id);
     if (e.appliedAny) {
       const name = (_b = (_a3 = vmVars.find((x) => x.id === e.v.id)) == null ? void 0 : _a3.name) != null ? _b : e.v.name;
@@ -13744,7 +14571,7 @@ ${miss}` : head || miss;
     }
     showTab("variables");
     query = "";
-    $("varSearch").value = "";
+    $2("varSearch").value = "";
     showVarCol(v);
     focusKey = `v:${v.id}`;
     jumpedId = v.id;
@@ -13879,7 +14706,7 @@ ${miss}` : head || miss;
   function revealVar(v) {
     if (activeTab !== "variables") showTab("variables");
     query = "";
-    $("varSearch").value = "";
+    $2("varSearch").value = "";
     showVarCol(v);
     focusKey = `v:${v.id}`;
     renderVarList();
@@ -14068,7 +14895,7 @@ ${miss}` : head || miss;
     if (!f.dd.contains(to)) edClosePicker(false);
   });
   function openPopupFrom(storeId, title, returnFocus) {
-    const content = $(storeId);
+    const content = $2(storeId);
     const body = document.createElement("div");
     body.appendChild(content);
     content.hidden = false;
@@ -14078,26 +14905,26 @@ ${miss}` : head || miss;
       }
       releasePrimaries(content);
       content.hidden = true;
-      $("popupStore").appendChild(content);
+      $2("popupStore").appendChild(content);
     });
   }
   function openExportPopup(returnFocus) {
     openPopupFrom("exportPopBody", t("export.title"), returnFocus);
   }
-  $("btnCreateVar").addEventListener("click", () => openNewVar($("btnCreateVar")));
-  $("btnHeadExport").addEventListener("click", () => openExportPopup($("btnHeadExport")));
-  $("btnVarUnused").addEventListener("click", () => openUnused($("btnVarUnused")));
-  $("varSearch").addEventListener("input", () => {
-    query = $("varSearch").value;
+  $2("btnCreateVar").addEventListener("click", () => openNewVar($2("btnCreateVar")));
+  $2("btnHeadExport").addEventListener("click", () => openExportPopup($2("btnHeadExport")));
+  $2("btnVarUnused").addEventListener("click", () => openUnused($2("btnVarUnused")));
+  $2("varSearch").addEventListener("input", () => {
+    query = $2("varSearch").value;
     renderVarList();
   });
-  $("varSearch").addEventListener("keydown", (e) => {
+  $2("varSearch").addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
       clearSearch();
     }
   });
-  $("btnSearchClear").addEventListener("click", () => clearSearch(true));
+  $2("btnSearchClear").addEventListener("click", () => clearSearch(true));
   watchVarTreeSize();
   function renderBindPrereq() {
     if (!curSel) return;
@@ -14398,7 +15225,7 @@ ${miss}` : head || miss;
     mcSendBase = baseKey();
     mcPreviewReq = mcNextReq();
     opSilent = true;
-    send(__spreadProps(__spreadValues({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libDirectNow()), base: Number($("base").value) || 16, preview: true, reqId: mcPreviewReq }, mcBrandPick ? { brandPick: mcBrandPick } : {}), { boundUses: mcBoundUses }));
+    send(__spreadProps(__spreadValues({ type: "CREATE_TOKENS", tokens: withoutLibGroups(toks, libDirectNow()), base: Number($2("base").value) || 16, preview: true, reqId: mcPreviewReq }, mcBrandPick ? { brandPick: mcBrandPick } : {}), { boundUses: mcBoundUses }));
     opSilent = false;
   }
   function mcResync() {
@@ -14570,15 +15397,15 @@ ${miss}` : head || miss;
   }
   var selTodo = { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 };
   var selHeadEl = null;
-  var SEL_TOOLS = $("selTools");
+  var SEL_TOOLS = $2("selTools");
   function renderSelHome() {
     var _a3;
     if (activeTab !== "select" || selSub !== "home" || !curSel) return;
-    const cards = $("selCards");
+    const cards = $2("selCards");
     const act = document.activeElement;
     const hadFocus = act && cards.contains(act) ? (_a3 = act.dataset.k) != null ? _a3 : "" : null;
     const slot = act && SEL_TOOLS.contains(act) ? Array.from(SEL_TOOLS.querySelectorAll("button")).indexOf(act) : -1;
-    $("selHome").appendChild(SEL_TOOLS);
+    $2("selHome").appendChild(SEL_TOOLS);
     clearMount(cards);
     Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 });
     const noSel = !baseline;
@@ -14681,9 +15508,9 @@ ${miss}` : head || miss;
   }
   function buildSelTop() {
     var _a3, _b, _c;
-    const top = $("selCards").querySelector(":scope > .sel-card");
-    const make = $("btnGoMake");
-    const rename = $("btnGoRename");
+    const top = $2("selCards").querySelector(":scope > .sel-card");
+    const make = $2("btnGoMake");
+    const rename = $2("btnGoRename");
     (_a3 = SEL_TOOLS.querySelector('[data-k="todo-link"]')) == null ? void 0 : _a3.remove();
     const findArrived = !findPending() && (selFindFor === baseKey() || findFailedHere());
     const settled = !selTodo.wait || findArrived && selTodo.mcDone;
@@ -14744,15 +15571,15 @@ ${miss}` : head || miss;
   }
   function selFallbackFocus(skipCards = false) {
     var _a3, _b;
-    const first = (_a3 = SEL_TOOLS.querySelector("button")) != null ? _a3 : $("btnGoMake");
+    const first = (_a3 = SEL_TOOLS.querySelector("button")) != null ? _a3 : $2("btnGoMake");
     if (skipCards) return first;
-    return (_b = $("selCards").querySelector('button:not([data-k="rebase"]):not([data-k="newts"])')) != null ? _b : first;
+    return (_b = $2("selCards").querySelector('button:not([data-k="rebase"]):not([data-k="newts"])')) != null ? _b : first;
   }
   function finishSelFocus(key, slot = -1) {
     var _a3;
     buildSelTop();
     if (key === null) return;
-    const cards = $("selCards");
+    const cards = $2("selCards");
     const same = key ? cards.querySelector(`[data-k="${CSS.escape(key)}"]`) : null;
     let target = same;
     if (!target && slot >= 0) {
@@ -14914,7 +15741,7 @@ ${miss}` : head || miss;
     unbindBase = null;
     if (document.activeElement === document.body || !((_a3 = document.activeElement) == null ? void 0 : _a3.isConnected)) selFallbackFocus(true).focus();
     queueMicrotask(() => {
-      if (!$("selCards").contains(document.activeElement)) selFallbackFocus(true).focus();
+      if (!$2("selCards").contains(document.activeElement)) selFallbackFocus(true).focus();
     });
   }
   activeTab = "variables";
