@@ -31,6 +31,8 @@
        [⋯] 메뉴 1개 · Toast 두 문장. SHOT_DIR을 주면 s4-head · s4-menu · s4-toast-color · s4-toast-value를 찍는다.
    S-6c1 도구 탭 다크 · 텍스트 스타일 화면(ia-v4 §4.11a S-6c1): READ_DARK_LIST · DARK_LIST 전제 · 알림 띠 · 비교 목록 · GENERATE_DARK_MODE{reqId} ·
        READ_TEXT_STYLES · 6줄 · "있음" · noVars · 무료 잠금 안내 · 유료 ↔ 무료 · 값을 직접 고르기 단계 줄 · 토큰 · 다크 · 타이포 카드 없음
+  B.106 도구 탭 컴포넌트 만들기(generator.md §3.1): 줄 → 1단계 · CG_PEEK 막힘 · 늦은 답 버림 · [분석] → 2단계 · 분석 중 나가도 결과 유지 ·
+       실패 뒤 다른 선택이면 오류 지움 · [다시 분석] · 2단계 [다시 시도] 대상 rootId · Esc · ‹ → 도구 목록(포커스 그 줄) · 단계 줄 · 카드 안 카드 없음
    사용: npm run verify:bind  (Chromium 경로가 다르면 CHROMIUM_PATH로 지정)
    ============================================================ */
 import { chromium } from 'playwright';
@@ -6931,8 +6933,8 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 끝에서 → 처음(선택)으로 돈다', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true');
   await p.click('#tabbtn-tools');
   const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
-  check('S-6b 목록 세 줄 · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
-    rows.length === 3 && rows[0].a === '브랜드 팔레트 · 기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요' && rows[1].a === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요 · 유료' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
+  check('S-6b 목록 네 줄(B.106 컴포넌트 만들기 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
+    rows.length === 4 && rows[3].t === 'component' && rows[3].lock === '' && rows[3].a === '컴포넌트 만들기 · 고른 Frame 하나로 Component Set과 Variant를 만들어요 · 베타 · 무료' && rows[0].a === '브랜드 팔레트 · 기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요' && rows[1].a === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요 · 유료' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
   check('S-6b 안내 글 · 임시 알림 없음(S-6c1)', (await p.textContent('#toolList .tools-intro')) === '레이어를 선택하지 않아도 파일에 바로 만들어요' && (await p.$('#toolList .tools-temp')) === null);
   const badList = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
@@ -7704,6 +7706,121 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(40);
   check('B.104 무료 — 누르면 이유 Toast(warning) · FIX_USER_ALIASES 안 보냄', (await sent(p, 'FIX_USER_ALIASES')).length === 0 && (await toastShown(p)), await toastText(p));
   await shotTo(p, 'b104-2-locked.png');
+  await p.close();
+}
+{
+  // B.106 도구 탭 "컴포넌트 만들기" — 1단계 분석 · 2단계 결과(docs/component-system/generator.md §3.1)
+  const { analyzeSnapshot } = await import('../dist/pure.mjs');
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(40);
+  const lastOf = async (type) => (await sent(p, type)).at(-1);
+  const frame = { id: 'r1', name: 'Card / Product / Large', w: 320, h: 400, layers: 11 };
+  await p.click('[data-tool="component"]');
+  await p.waitForTimeout(40);
+  const pk0 = await lastOf('CG_PEEK');
+  check('B.106 줄 → 1단계 · 머리 "컴포넌트 만들기" · CG_PEEK 보냄 · 읽는 중 · [분석] 잠금 · 포커스 [분석]',
+    !!pk0 && (await p.textContent('#toolTitle')) === '컴포넌트 만들기' && (await p.textContent('#cgFrameRow')) === '선택을 읽는 중…' && (await p.getAttribute('#btnCgAnalyze', 'aria-disabled')) === 'true' && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgAnalyze');
+  check('B.106 단계 줄 "1 분석 › 2 결과"(결과 전 2는 버튼 아님)', (await p.textContent('#cgSteps')) === '1 분석›2 결과' && (await p.$$('#cgSteps button')).length === 0);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk0.reqId, reason: 'none' });
+  await p.waitForTimeout(30);
+  check('B.106 막힘 none → "캔버스에서 Frame 하나를 선택하세요" · [분석] 잠금(툴팁 같은 글)', (await p.textContent('#cgFrameRow')) === '캔버스에서 Frame 하나를 선택하세요' && (await p.getAttribute('#btnCgAnalyze', 'title')) === '캔버스에서 Frame 하나를 선택하세요');
+  await recv(p, { type: 'SELECTION_STATE', count: 2, scanned: 2, bindable: 0, capped: false });
+  const pk1 = await lastOf('CG_PEEK');
+  await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
+  const pk2 = await lastOf('CG_PEEK');
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk2.reqId, frame });
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk1.reqId, reason: 'multi' }); // 늦은 지난 답
+  await p.waitForTimeout(30);
+  check('B.106 선택이 바뀌면 다시 읽음 · 지난 번호의 늦은 답은 버림 · 줄 "이름 · FRAME · 레이어 n개 · w × h"',
+    pk2.reqId > pk1.reqId && (await p.textContent('#cgFrameRow')) === 'Card / Product / LargeFRAME · 레이어 11개 · 320 × 400' && (await p.getAttribute('#btnCgAnalyze', 'aria-disabled')) === null);
+  for (const [reason, text] of [['multi', 'Frame 하나만 기준이 될 수 있어요'], ['tooMany', '레이어가 너무 많아요(2,000개까지)'], ['error', '선택을 읽지 못했어요 — 다시 선택해 보세요']]) {
+    await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
+    const q = await lastOf('CG_PEEK');
+    await recv(p, { type: 'CG_PEEK_RESULT', reqId: q.reqId, reason });
+    await p.waitForTimeout(20);
+    check(`B.106 막힘 ${reason} → "${text}"`, (await p.textContent('#cgFrameRow')) === text);
+  }
+  await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame });
+  await p.waitForTimeout(20);
+  await p.click('#btnCgAnalyze');
+  await p.waitForTimeout(20);
+  const an1 = await lastOf('CG_ANALYZE');
+  const peeksBefore = (await sent(p, 'CG_PEEK')).length;
+  await recv(p, { type: 'SELECTION_STATE', count: 0, scanned: 0, bindable: 0, capped: false });
+  await p.waitForTimeout(20);
+  check('B.106 [분석] → CG_ANALYZE{nodeId} · "분석 중…" 잠금 · 분석 중에는 CG_PEEK 안 보냄 · 줄 고정',
+    an1?.nodeId === 'r1' && (await p.textContent('#btnCgAnalyze')) === '분석 중…' && (await sent(p, 'CG_PEEK')).length === peeksBefore && (await p.textContent('#cgFrameRow')).startsWith('Card / Product / Large'));
+  await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: an1.reqId, message: 'cg.err.gone' });
+  await p.waitForTimeout(30);
+  const pkAfter = await lastOf('CG_PEEK');
+  check('B.106 실패 → 1단계 #cgStatus 오류 상자 · [다시 시도]가 유일한 주 버튼 · 끝나면 다시 CG_PEEK',
+    (await p.textContent('#cgStatus .ux-t')) === '기준 Frame을 찾지 못했어요' && !!(await p.$('#cgStatus .retry-btn')) && !(await p.$eval('#btnCgAnalyze', (b) => b.classList.contains('primary'))) && (await sent(p, 'CG_PEEK')).length === peeksBefore + 1);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: pkAfter.reqId, frame });
+  await p.waitForTimeout(20);
+  check('B.106 같은 Frame이면 오류 상자 유지', !!(await p.$('#cgStatus .ux.danger')));
+  await p.click('#cgStatus .retry-btn');
+  const anR = await lastOf('CG_ANALYZE');
+  check('B.106 1단계 [다시 시도] → 새 reqId로 지금 줄의 Frame에 CG_ANALYZE', anR.reqId !== an1.reqId && anR.nodeId === 'r1');
+  await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: anR.reqId, message: 'cg.err.gone' });
+  await p.waitForTimeout(20);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, reason: 'notFrame' });
+  await p.waitForTimeout(20);
+  check('B.106 실패 뒤 선택이 바뀌면(다른 Frame · 막힘) 오류 상자를 지움 · [분석] 주 버튼 되돌림',
+    !(await p.$('#cgStatus .ux.danger')) && (await p.$eval('#btnCgAnalyze', (b) => b.classList.contains('primary'))));
+  // 분석 중 나가도 결과 유지
+  await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame });
+  await p.waitForTimeout(20);
+  await p.click('#btnCgAnalyze');
+  const an2 = await lastOf('CG_ANALYZE');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(20);
+  check('B.106 Esc → 도구 목록 · 포커스 "컴포넌트 만들기" 줄', !(await p.evaluate(() => document.getElementById('toolList').hidden)) && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'component');
+  const nodes = [];
+  const add = (path, name, type, o = {}) => nodes.push({ path, id: 'n' + nodes.length, name, type, visible: !o.hidden, size: { w: 100, h: 40 }, ...(o.image ? { fills: [{ kind: 'image', visible: true }] } : {}), ...(type === 'TEXT' ? { text: { characters: name, mixed: false } } : {}), ...(type === 'INSTANCE' ? { instance: { mainKey: o.main, mainName: o.mainName ?? name, remote: false, inSet: !!o.variant, ...(o.variant ? { variantName: o.variant } : {}) } } : {}), bound: o.bound ?? {}, insideInstance: false });
+  add([], 'Card / Product / Large', 'FRAME', { bound: { fills: 'a', paddingTop: 'b' } });
+  add([0], 'Thumbnail', 'RECTANGLE', { image: true });
+  add([1], 'Title', 'TEXT');
+  add([2], 'Button / Secondary', 'INSTANCE', { main: 'k1', mainName: 'Button', variant: 'Type=Secondary' });
+  add([3], 'Button / Primary', 'INSTANCE', { main: 'k2', mainName: 'Button', variant: 'Type=Primary' });
+  add([4], 'Icon / Bookmark', 'INSTANCE', { main: 'k3', hidden: true });
+  const snapshot = { rootId: 'r1', takenAt: 0, nodes, varNames: {} };
+  await recv(p, { type: 'CG_ANALYSIS', reqId: an2.reqId, snapshot, candidates: analyzeSnapshot(snapshot) });
+  await p.waitForTimeout(20);
+  await p.click('[data-tool="component"]');
+  await p.waitForTimeout(60);
+  const cands = await p.$$eval('#cgCands > *', (e) => e.map((x) => x.textContent));
+  check('B.106 분석 중 나갔다 다시 들어오면 2단계 결과 · 포커스 "레이어 구조" 칸', !(await p.evaluate(() => document.getElementById('cgStep2').hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'cgTree');
+  check('B.106 오른쪽 맨 위 A 축 제안(Size = Large) → B Text · 인스턴스(같은 Set 다른 Variant는 다른 줄) · Boolean(숨긴 인스턴스)',
+    cands[0] === 'A · Variant 축 제안 — 이 컴포넌트 자체' && cands[1] === 'Size = LargeFrame 이름에서' && cands.includes('◇Button · Type=Secondary보임 · 교체') && cands.includes('◇Button · Type=Primary보임 · 교체') && cands.at(-1) === '◇Icon / Bookmark지금 숨김 · 인스턴스', JSON.stringify(cands));
+  const tree = await p.$$eval('#cgTree .cg-row', (e) => e.length);
+  check('B.106 왼쪽 트리 6줄 · 변수 요약 · 사진 채움 안내', tree === 6 && (await p.textContent('#cgTree')).includes('변수가 붙은 자리 2곳 — 칠 1 · 여백 · 간격 1') && (await p.textContent('#cgTree')).includes('사진 채움은 속성으로 만들 수 없어요'));
+  check('B.106 단계 줄 — 2단계에서 "1 분석"은 버튼', (await p.$$eval('#cgSteps button', (e) => e.map((x) => x.textContent))).join() === '1 분석');
+  // [다시 분석] · 2단계 실패 · [다시 시도] 대상 rootId
+  await p.click('#btnCgReanalyze');
+  const an3 = await lastOf('CG_ANALYZE');
+  check('B.106 [다시 분석] → 같은 rootId · "분석 중…"', an3.nodeId === 'r1' && (await p.textContent('#btnCgReanalyze')) === '분석 중…');
+  await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: an3.reqId, message: 'boom' });
+  await p.waitForTimeout(20);
+  check('B.106 2단계 실패 → #cgStatus2 오류 상자 · 2단계에 남음', !!(await p.$('#cgStatus2 .ux.danger')) && !(await p.evaluate(() => document.getElementById('cgStep2').hidden)));
+  await p.click('#cgStatus2 .retry-btn');
+  const an4 = await lastOf('CG_ANALYZE');
+  check('B.106 2단계 [다시 시도] → 새 reqId로 snapshot.rootId', an4.reqId !== an3.reqId && an4.nodeId === 'r1');
+  const lateBefore = await p.$$eval('#cgCands > *', (e) => e.length);
+  await recv(p, { type: 'CG_ANALYSIS', reqId: an3.reqId, snapshot: { ...snapshot, nodes: nodes.slice(0, 1) }, candidates: analyzeSnapshot({ ...snapshot, nodes: nodes.slice(0, 1) }) });
+  await p.waitForTimeout(20);
+  check('B.106 더 새 분석을 보냈으면 옛 답은 버림', (await p.$$eval('#cgCands > *', (e) => e.length)) === lateBefore);
+  const bad = await nestedCards(p);
+  check('B.106 카드 안 카드 없음', bad.length === 0, JSON.stringify(bad));
+  await p.click('#cgSteps button');
+  await p.waitForTimeout(20);
+  check('B.106 "1 분석" → 1단계 · 포커스 [분석] · CG_PEEK', !(await p.evaluate(() => document.getElementById('cgStep1').hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgAnalyze');
+  await p.click('#btnToolBack');
+  check('B.106 ‹ → 도구 목록 · 포커스 그 줄', !(await p.evaluate(() => document.getElementById('toolList').hidden)) && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'component');
   await p.close();
 }
 await browser.close();

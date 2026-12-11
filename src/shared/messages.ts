@@ -8,6 +8,7 @@ import type { StyleCluster, TextStyleSpec } from '../lib/textStyles';
 import type { Tier, Feature } from '../lib/entitlements';
 import type { LicenseStatus, VerifyResult } from '../lib/license';
 import type { ExportFormat } from '../lib/exporters';
+import type { Candidates, CgPeekFrame, CgPeekReason, FrameSnapshot } from '../component/model';
 
 export interface VarMode {
   modeId: string;
@@ -281,6 +282,9 @@ export type UiToCode = (
   | { type: 'READ_TEXT_STYLES'; reqId?: number }
   // 도구 탭 다크 — Semantic 역할의 Light / Dark 비교 목록(ia-v4 §4.11a S-6c1 ③-a T-D19).
   | { type: 'READ_DARK_LIST'; reqId?: number }
+  // Component Generator(generator.md §3.1 — B.106) — 고른 것 가볍게 읽기 · 기준 Frame 분석(둘 다 읽기만).
+  | { type: 'CG_PEEK'; reqId?: number }
+  | { type: 'CG_ANALYZE'; reqId?: number; nodeId: string }
   | { type: 'GET_COLLECTIONS' }
   | { type: 'SET_UI_SIZE'; mode: 'default' | 'mini' | 'large' } // 최소화(140×104) / 기본(560×510) / 큰 창(880×720 — V-F2), 저장 안 함
   | { type: 'GET_PREREQ' } // #11: 단계 전제(변수 존재) 상태 요청
@@ -335,6 +339,8 @@ export type CodeToUi = (
   | { type: 'TEXT_STYLE_CANDIDATES'; styles: TextStyleSpec[]; decimalRows?: StyleCluster[]; warnings: string[]; labeled?: number; fallback?: number; reqId?: number; existing?: ExistingStyleSig[] }
   // applied · applySkipped · applyReasons: applyTo가 있을 때만(붙인 글자 수 · 못 붙인 글자 수 · 사유별, IA v4 §4.3 "타이포 등록").
   | { type: 'TEXT_STYLES_EXISTING'; reqId?: number; existing: ExistingStyleSig[] }
+  | { type: 'CG_PEEK_RESULT'; reqId?: number; frame?: CgPeekFrame; reason?: CgPeekReason }
+  | { type: 'CG_ANALYSIS'; reqId?: number; snapshot: FrameSnapshot; candidates: Candidates }
   | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }

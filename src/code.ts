@@ -23,6 +23,8 @@ import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
+import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
+import { analyzeSnapshot } from './component/analyze';
 import { syncGlobalHiding, scopesOf, isAutoHidden, keepScopes } from './lib/hiddenScopes'; // S-3b Global 패널 숨김(ia-v4 §2.9b)
 import { UI_SIZE_KEY, UI_WIDTH, normalizeUiSize, uiHeight, uiWidth } from './lib/uiSize';
 import type { VarCell, VarCollection, VarRow, VarType, LibraryVar } from './lib/varTable';
@@ -951,6 +953,17 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           ...rid(msg),
           existing: existing.map((e) => ({ name: e.name, sig: tsSig(e), ...(e.lineHeightPercent ? { lineHeightPercent: e.lineHeightPercent } : {}), ...(e.letterSpacingPercent ? { letterSpacingPercent: e.letterSpacingPercent } : {}) })),
         });
+        break;
+      }
+      case 'CG_PEEK': {
+        // 컴포넌트 만들기 1단계 — 지금 선택을 가볍게 읽는다(실패도 reason으로 — ERROR · Toast 없음, generator.md §3.1 ③).
+        post({ type: 'CG_PEEK_RESULT', ...rid(msg), ...peekSelection() });
+        break;
+      }
+      case 'CG_ANALYZE': {
+        // 기준 Frame 분석 — 읽기만(노드 · 선택 · 뷰포트를 바꾸지 않음). 실패는 아래 catch가 ERROR{op: CG_ANALYZE}로.
+        const snapshot = await readFrameSnapshot(msg.nodeId);
+        post({ type: 'CG_ANALYSIS', ...rid(msg), snapshot, candidates: analyzeSnapshot(snapshot) });
         break;
       }
       case 'READ_DARK_LIST': {

@@ -315,6 +315,32 @@
     .tool-tx small { font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tool-end { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-secondary); }
     .tool-lock:empty { display: none; }
+    .tool-beta { font-size: var(--font-size-sm); color: var(--color-text-tertiary); white-space: nowrap; }
+    /* 컴포넌트 만들기(generator.md §3.1 — B.106). 카드 안 카드 없음 — 줄은 높이 32로 나란히, 묶음 머리는 배경 없이 위 1px 선. */
+    .cg-steps { display: flex; align-items: center; gap: var(--space-1); height: 28px; margin-bottom: var(--space-2); font-size: var(--font-size-sm); }
+    .cg-step { color: var(--color-text-secondary); }
+    .cg-step.is-current { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+    .cg-step-sep { color: var(--color-text-tertiary); }
+    .cg-label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin-bottom: var(--space-1); }
+    .cg-frame { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-sm); }
+    .cg-frame--empty { color: var(--color-text-secondary); }
+    .cg-frame-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-note { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-2); line-height: var(--line-height-normal); }
+    .cg-cols { display: flex; gap: var(--space-4); }
+    .cg-col { min-width: 0; display: flex; flex-direction: column; }
+    .cg-col--tree { flex: 55 1 0; }
+    .cg-col--cands { flex: 45 1 0; }
+    .cg-col-h { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cg-col-sub { font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); }
+    .cg-box { overflow-x: hidden; overflow-y: auto; height: 240px; }
+    .cg-row { display: flex; align-items: center; height: 32px; padding-right: var(--space-1); font-size: var(--font-size-sm); white-space: nowrap; }
+    .cg-mark { flex: 0 0 16px; color: var(--color-text-tertiary); }
+    .cg-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .cg-tail { margin-left: auto; padding-left: var(--space-1); font-size: var(--font-size-xs); color: var(--color-text-secondary); flex: 0 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+    .cg-none { color: var(--color-text-tertiary); }
+    .cg-sec { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-text-secondary); height: 22px; display: flex; align-items: flex-end; padding-bottom: var(--space-0-5); margin-top: var(--space-1); }
+    .cg-sec:first-child { margin-top: 0; }
+    .cg-grp { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); height: 28px; display: flex; align-items: center; border-top: 1px solid var(--color-border-default); }
     /* 도구 화면(ia-v4 §4.11a S-6c1) — 잠금 안내 · 다크 비교 목록 · 텍스트 스타일 */
     .tool-lock-note { margin-top: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
     .tool-lock-note[hidden] { display: none; }
@@ -1053,6 +1079,7 @@
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="palette"></i></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="component"></i></span><span class="tool-tx"><b data-i18n="tools.component">컴포넌트 만들기</b><small data-i18n="tools.componentSub">고른 Frame 하나로 Component Set과 Variant를 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">베타 · 무료</span><i data-ds-icon="chevron-right"></i></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
@@ -1134,6 +1161,37 @@
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
         <button id="btnTsMake" class="primary ds-btn--primary" type="button"></button>
+      </div>
+    </div>
+    <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
+    <div id="toolComponent" class="tool-panel" hidden>
+      <nav class="cg-steps" id="cgSteps" data-i18n-aria-label="cg.stepsAria" aria-label="단계"></nav>
+      <div id="cgStep1">
+        <div class="cg-label" data-i18n="cg.frameLabel">기준 Frame</div>
+        <div class="cg-frame" id="cgFrameRow"></div>
+        <div class="cg-note" data-i18n="cg.readOnlyNote">분석은 파일을 바꾸지 않아요. 원본 Frame은 그대로 두고, 만들기 단계에서 복제본으로 만들어요.</div>
+        <div class="status" id="cgStatus"></div>
+        <div class="sub-foot" id="cgFoot1">
+          <span class="grow"></span>
+          <button id="btnCgAnalyze" class="primary ds-btn--primary" type="button" data-i18n="cg.analyze">분석</button>
+        </div>
+      </div>
+      <div id="cgStep2" hidden>
+        <div class="cg-cols">
+          <div class="cg-col cg-col--tree">
+            <div class="cg-col-h"><span id="cgTreeHead" data-i18n="cg.treeHead">레이어 구조</span></div>
+            <div class="cg-box" id="cgTree" tabindex="0" aria-labelledby="cgTreeHead"></div>
+          </div>
+          <div class="cg-col cg-col--cands">
+            <div class="cg-col-h"><span id="cgCandHead" data-i18n="cg.candHead">속성 후보</span> <span class="cg-col-sub" data-i18n="cg.candSub">(제안 — 아직 고르지 않았어요)</span></div>
+            <div class="cg-box" id="cgCands" tabindex="0" aria-labelledby="cgCandHead"></div>
+          </div>
+        </div>
+        <div class="status" id="cgStatus2"></div>
+        <div class="sub-foot" id="cgFoot2">
+          <span class="grow"></span>
+          <button id="btnCgReanalyze" class="ds-btn--secondary" type="button" data-i18n="cg.reanalyze">다시 분석</button>
+        </div>
       </div>
     </div>
   </section>

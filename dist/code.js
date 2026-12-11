@@ -324,6 +324,66 @@
     "tools.darkSub": "\uB77C\uC774\uD2B8 \uC0C9\uC744 \uB4A4\uC9D1\uC5B4 \uB2E4\uD06C \uBAA8\uB4DC \uAC12\uC744 \uCC44\uC6CC\uC694",
     "tools.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C",
     "tools.textStylesSub": "\uAE30\uBCF8 \uB2E8\uACC4\uB098 \uC120\uD0DD\uD55C \uAE00\uC790\uB97C \uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C\uB85C \uB9CC\uB4E4\uC5B4\uC694",
+    // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
+    "tools.component": "\uCEF4\uD3EC\uB10C\uD2B8 \uB9CC\uB4E4\uAE30",
+    "tools.componentSub": "\uACE0\uB978 Frame \uD558\uB098\uB85C Component Set\uACFC Variant\uB97C \uB9CC\uB4E4\uC5B4\uC694",
+    "tools.beta": "\uBCA0\uD0C0 \xB7 \uBB34\uB8CC",
+    "cg.stepsAria": "\uB2E8\uACC4",
+    "cg.stepAnalyze": "\uBD84\uC11D",
+    "cg.stepResult": "\uACB0\uACFC",
+    "cg.frameLabel": "\uAE30\uC900 Frame",
+    "cg.frameMeta": "FRAME \xB7 \uB808\uC774\uC5B4 {n}\uAC1C \xB7 {w} \xD7 {h}",
+    "cg.readOnlyNote": "\uBD84\uC11D\uC740 \uD30C\uC77C\uC744 \uBC14\uAFB8\uC9C0 \uC54A\uC544\uC694. \uC6D0\uBCF8 Frame\uC740 \uADF8\uB300\uB85C \uB450\uACE0, \uB9CC\uB4E4\uAE30 \uB2E8\uACC4\uC5D0\uC11C \uBCF5\uC81C\uBCF8\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC694.",
+    "cg.reading": "\uC120\uD0DD\uC744 \uC77D\uB294 \uC911\u2026",
+    "cg.pickFrame": "\uCE94\uBC84\uC2A4\uC5D0\uC11C Frame \uD558\uB098\uB97C \uC120\uD0DD\uD558\uC138\uC694",
+    "cg.oneFrame": "Frame \uD558\uB098\uB9CC \uAE30\uC900\uC774 \uB420 \uC218 \uC788\uC5B4\uC694",
+    "cg.tooMany": "\uB808\uC774\uC5B4\uAC00 \uB108\uBB34 \uB9CE\uC544\uC694(2,000\uAC1C\uAE4C\uC9C0)",
+    "cg.peekError": "\uC120\uD0DD\uC744 \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uB2E4\uC2DC \uC120\uD0DD\uD574 \uBCF4\uC138\uC694",
+    "cg.analyze": "\uBD84\uC11D",
+    "cg.analyzing": "\uBD84\uC11D \uC911\u2026",
+    "cg.reanalyze": "\uB2E4\uC2DC \uBD84\uC11D",
+    "cg.treeHead": "\uB808\uC774\uC5B4 \uAD6C\uC870",
+    "cg.candHead": "\uC18D\uC131 \uD6C4\uBCF4",
+    "cg.candSub": "(\uC81C\uC548 \u2014 \uC544\uC9C1 \uACE0\uB974\uC9C0 \uC54A\uC558\uC5B4\uC694)",
+    "cg.secAxis": "A \xB7 Variant \uCD95 \uC81C\uC548 \u2014 \uC774 \uCEF4\uD3EC\uB10C\uD2B8 \uC790\uCCB4",
+    "cg.secInner": "B \xB7 \uB0B4\uBD80 \uC694\uC18C \uC18D\uC131",
+    "cg.grpText": "Text",
+    "cg.grpInstance": "\uC778\uC2A4\uD134\uC2A4",
+    "cg.grpBoolean": "Boolean",
+    "cg.none": "\uC5C6\uC74C",
+    "cg.fromFrame": "Frame \uC774\uB984\uC5D0\uC11C",
+    "cg.fromLayer": "\uB808\uC774\uC5B4 \uC774\uB984\uC5D0\uC11C",
+    "cg.fromVariable": "\uBCC0\uC218 \uC774\uB984\uC5D0\uC11C",
+    "cg.mixed": "\uC11C\uC2DD\uC774 \uC11E\uC5EC \uC788\uC5B4\uC694",
+    "cg.tailHorizontal": "\uAC00\uB85C",
+    "cg.tailVertical": "\uC138\uB85C",
+    "cg.tailGrid": "\uACA9\uC790",
+    "cg.tailInstance": "\uC778\uC2A4\uD134\uC2A4",
+    "cg.tailHidden": "\uC228\uAE40",
+    "cg.tailImage": "\uC0AC\uC9C4 \uCC44\uC6C0",
+    "cg.tailVars": "\uBCC0\uC218 {n}",
+    "cg.tailShown": "\uBCF4\uC784",
+    "cg.tailHiddenOf": "\uC228\uAE40 {k}/{n}",
+    "cg.tailSwap": "\uAD50\uCCB4",
+    "cg.tailLibrary": "\uB77C\uC774\uBE0C\uB7EC\uB9AC",
+    "cg.tailNoMain": "\uBA54\uC778\uC744 \uC77D\uC9C0 \uBABB\uD568",
+    "cg.tailHiddenNow": "\uC9C0\uAE08 \uC228\uAE40",
+    "cg.tailIcon": "\uC544\uC774\uCF58",
+    "cg.moreRows": "\uADF8 \uBC16 {n}\uC904",
+    "cg.boundSummary": "\uBCC0\uC218\uAC00 \uBD99\uC740 \uC790\uB9AC {n}\uACF3 \u2014 {groupsPart}",
+    "cg.boundNone": "\uBCC0\uC218\uAC00 \uBD99\uC740 \uC790\uB9AC\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.bound.fill": "\uCE60 {n}",
+    "cg.bound.stroke": "\uC120 {n}",
+    "cg.bound.space": "\uC5EC\uBC31 \xB7 \uAC04\uACA9 {n}",
+    "cg.bound.radius": "\uBAA8\uC11C\uB9AC {n}",
+    "cg.bound.size": "\uD06C\uAE30 {n}",
+    "cg.bound.text": "\uAE00\uC790 {n}",
+    "cg.bound.other": "\uADF8 \uBC16 {n}",
+    "cg.imageNote": "\uC0AC\uC9C4 \uCC44\uC6C0\uC740 \uC18D\uC131\uC73C\uB85C \uB9CC\uB4E4 \uC218 \uC5C6\uC5B4\uC694 \u2014 Instance\uC5D0\uC11C \uCC44\uC6C0\uC744 \uB36E\uC5B4\uC368\uC694",
+    "cg.err.gone": "\uAE30\uC900 Frame\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.notFrame": "Frame\uB9CC \uBD84\uC11D\uD560 \uC218 \uC788\uC5B4\uC694",
+    "cg.err.tooMany": "\uB808\uC774\uC5B4\uAC00 \uB108\uBB34 \uB9CE\uC544\uC694(2,000\uAC1C\uAE4C\uC9C0)",
+    "cg.errAction": "\uCE94\uBC84\uC2A4\uC5D0\uC11C Frame\uC744 \uB2E4\uC2DC \uACE0\uB978 \uB4A4 \uBD84\uC11D\uD574 \uBCF4\uC138\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "Semantic {n}\uAC1C",
@@ -3531,13 +3591,13 @@
     const { res, preview } = ctx;
     for (const key of ["fills", "strokes"]) {
       if (!(key in node)) continue;
-      const paints2 = node[key];
-      if (paints2 === figma.mixed && key === "fills" && node.type === "TEXT") {
+      const paints3 = node[key];
+      if (paints3 === figma.mixed && key === "fills" && node.type === "TEXT") {
         bindRangeFills(node, ctx, rangeFontsOk);
         continue;
       }
-      if (paints2 === figma.mixed || !Array.isArray(paints2)) continue;
-      if (!paints2.some((p) => p.type === "SOLID")) continue;
+      if (paints3 === figma.mixed || !Array.isArray(paints3)) continue;
+      if (!paints3.some((p) => p.type === "SOLID")) continue;
       if (hasStyleId(node, STYLE_KEY_OF[key])) {
         note(res, "styled", node, preview, key);
         continue;
@@ -3553,7 +3613,7 @@
         }
       };
       const main = node.type === "INSTANCE" ? (_a = ctx.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
-      paints2.forEach((p, i) => {
+      paints3.forEach((p, i) => {
         var _a2;
         if (p.type !== "SOLID") return;
         if (p.visible === false) return;
@@ -3610,14 +3670,14 @@
       }
     };
     for (const sg of fillSegments(node)) {
-      const paints2 = sg.fills;
-      if (!Array.isArray(paints2) || !paints2.some((p) => p.type === "SOLID")) continue;
+      const paints3 = sg.fills;
+      if (!Array.isArray(paints3) || !paints3.some((p) => p.type === "SOLID")) continue;
       if (sg.fillStyleId) {
         if (fontsOk) note(res, "styled", node, preview, "fills");
         continue;
       }
       const range = { start: sg.start, end: sg.end, text: node.characters.slice(sg.start, sg.end) };
-      paints2.forEach((p, i) => {
+      paints3.forEach((p, i) => {
         var _a;
         if (p.type !== "SOLID" || p.visible === false) return;
         const st = paintState(p);
@@ -4342,9 +4402,9 @@
         const idx = places.filter((p) => p.kind === "paint" && p.field === field).map((p) => p.index);
         if (!idx.length) continue;
         try {
-          const paints2 = ((_a = node[field]) != null ? _a : []).slice();
-          for (const i of idx) paints2[i] = figma.variables.setBoundVariableForPaint(paints2[i], "color", null);
-          node[field] = paints2;
+          const paints3 = ((_a = node[field]) != null ? _a : []).slice();
+          for (const i of idx) paints3[i] = figma.variables.setBoundVariableForPaint(paints3[i], "color", null);
+          node[field] = paints3;
           unbound += idx.length;
         } catch (e) {
           fail("error", idx.length);
@@ -4461,19 +4521,19 @@
     }
     return void 0;
   }
-  function collectPaints(acc, node, paints2, source) {
+  function collectPaints(acc, node, paints3, source) {
     var _a, _b, _c, _d, _e;
     const nodeId = node.id;
-    if (paints2 === figma.mixed && source === "fill" && node.type === "TEXT") {
+    if (paints3 === figma.mixed && source === "fill" && node.type === "TEXT") {
       collectRangePaints(acc, node);
       return;
     }
-    if (paints2 === figma.mixed || !Array.isArray(paints2)) return;
+    if (paints3 === figma.mixed || !Array.isArray(paints3)) return;
     const key = scopeKey(source === "fill" ? fillScopesFor(node.type) : STROKE_SCOPES);
     const field = source === "fill" ? "fills" : "strokes";
     const styled = hasStyleId(node, source === "fill" ? "fillStyleId" : "strokeStyleId");
-    for (let i = 0; i < paints2.length; i++) {
-      const p = paints2[i];
+    for (let i = 0; i < paints3.length; i++) {
+      const p = paints3[i];
       if (p.visible === false) continue;
       if (p.type !== "SOLID") {
         acc.skipped.add(SKIP_GRADIENT);
@@ -12852,6 +12912,296 @@
     if (typeof f.commitUndo === "function") f.commitUndo();
   }
 
+  // src/component/model.ts
+  var CG_LAYER_LIMIT = 2e3;
+
+  // src/component/read.ts
+  var CgReadError = class extends Error {
+    constructor(code) {
+      super(`cg.err.${code}`);
+      this.code = code;
+    }
+  };
+  function countLayers(root, limit = CG_LAYER_LIMIT) {
+    var _a;
+    let n = 0;
+    const stack = [...(_a = root.children) != null ? _a : []];
+    while (stack.length) {
+      const c = stack.pop();
+      n++;
+      if (n > limit) return n;
+      if (c.type !== "INSTANCE" && "children" in c) stack.push(...c.children);
+    }
+    return n;
+  }
+  function peekSelection() {
+    try {
+      const sel = figma.currentPage.selection;
+      if (!sel.length) return { reason: "none" };
+      if (sel.length > 1) return { reason: "multi" };
+      const node = sel[0];
+      if (node.type !== "FRAME") return { reason: "notFrame" };
+      const layers = countLayers(node);
+      if (layers > CG_LAYER_LIMIT) return { reason: "tooMany" };
+      return { frame: { id: node.id, name: node.name, w: Math.round(node.width), h: Math.round(node.height), layers } };
+    } catch (e) {
+      return { reason: "error" };
+    }
+  }
+  var MIXED = () => figma.mixed;
+  var hex2 = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0");
+  function paintSummary(p) {
+    var _a;
+    const out = {
+      kind: p.type === "SOLID" ? "solid" : p.type === "IMAGE" ? "image" : p.type.startsWith("GRADIENT") ? "gradient" : "other",
+      visible: p.visible !== false
+    };
+    if (p.type === "SOLID") out.hex = `#${hex2(p.color.r)}${hex2(p.color.g)}${hex2(p.color.b)}`;
+    const bv = (_a = p.boundVariables) == null ? void 0 : _a.color;
+    if (bv == null ? void 0 : bv.id) out.boundVar = bv.id;
+    return out;
+  }
+  function paints2(v) {
+    if (!Array.isArray(v)) return void 0;
+    return v.map(paintSummary);
+  }
+  function boundOf(node) {
+    const out = {};
+    const bv = node.boundVariables;
+    if (!bv) return out;
+    for (const [field, val] of Object.entries(bv)) {
+      const first = Array.isArray(val) ? val.find((a) => a && a.id) : val;
+      const id = first == null ? void 0 : first.id;
+      if (typeof id === "string") out[field] = id;
+    }
+    return out;
+  }
+  async function snapNode(node, path) {
+    var _a;
+    const n = node;
+    const s = {
+      path,
+      id: node.id,
+      name: node.name,
+      type: node.type,
+      visible: node.visible !== false,
+      size: { w: "width" in node ? Math.round(node.width) : 0, h: "height" in node ? Math.round(node.height) : 0 },
+      bound: boundOf(node),
+      insideInstance: false
+    };
+    if ("layoutMode" in node && node.layoutMode && node.layoutMode !== "NONE") {
+      const f = node;
+      s.autoLayout = __spreadProps(__spreadValues({
+        mode: f.layoutMode,
+        padding: [f.paddingTop, f.paddingRight, f.paddingBottom, f.paddingLeft],
+        gap: f.itemSpacing
+      }, typeof f.counterAxisSpacing === "number" ? { counterGap: f.counterAxisSpacing } : {}), {
+        align: `${f.primaryAxisAlignItems}/${f.counterAxisAlignItems}`,
+        sizing: { h: String(f.layoutSizingHorizontal), v: String(f.layoutSizingVertical) }
+      });
+    }
+    if ("cornerRadius" in node) {
+      const r = n.cornerRadius;
+      if (r === MIXED()) s.radius = [Number(n.topLeftRadius) || 0, Number(n.topRightRadius) || 0, Number(n.bottomRightRadius) || 0, Number(n.bottomLeftRadius) || 0];
+      else if (typeof r === "number" && r) s.radius = r;
+    }
+    const fills = "fills" in node ? paints2(n.fills) : void 0;
+    if (fills) s.fills = fills;
+    const strokes = "strokes" in node ? paints2(n.strokes) : void 0;
+    if (strokes == null ? void 0 : strokes.length) s.strokes = strokes;
+    if (typeof n.strokeWeight === "number" && (strokes == null ? void 0 : strokes.length)) s.strokeWeight = n.strokeWeight;
+    if (node.type === "TEXT") {
+      const t2 = node;
+      const mixed = [t2.fontSize, t2.fontName, t2.textStyleId, t2.lineHeight, t2.letterSpacing, t2.fills].some((v) => v === MIXED());
+      s.text = { characters: t2.characters, mixed };
+      if (typeof t2.textStyleId === "string" && t2.textStyleId) s.text.styleId = t2.textStyleId;
+      if (typeof t2.fontSize === "number") s.text.fontSize = t2.fontSize;
+    }
+    if (node.type === "INSTANCE") {
+      s.instance = { remote: false, inSet: false };
+      try {
+        const main = await node.getMainComponentAsync();
+        if (main) {
+          const inSet = ((_a = main.parent) == null ? void 0 : _a.type) === "COMPONENT_SET";
+          s.instance = __spreadValues({ mainKey: main.key, mainName: inSet ? main.parent.name : main.name, mainId: main.id, remote: main.remote, inSet }, inSet ? { variantName: main.name } : {});
+        }
+      } catch (e) {
+      }
+    }
+    return s;
+  }
+  async function readFrameSnapshot(nodeId) {
+    const root = await figma.getNodeByIdAsync(nodeId);
+    if (!root || root.removed) throw new CgReadError("gone");
+    if (root.type !== "FRAME") throw new CgReadError("notFrame");
+    if (countLayers(root) > CG_LAYER_LIMIT) throw new CgReadError("tooMany");
+    const nodes = [];
+    const walk3 = async (node, path) => {
+      var _a;
+      nodes.push(await snapNode(node, path));
+      if (node.type === "INSTANCE" || !("children" in node)) return;
+      const kids = (_a = node.children) != null ? _a : [];
+      for (let i = 0; i < kids.length; i++) await walk3(kids[i], [...path, i]);
+    };
+    await walk3(root, []);
+    const varNames = {};
+    const ids = /* @__PURE__ */ new Set();
+    for (const n of nodes) for (const id of Object.values(n.bound)) ids.add(id);
+    for (const id of ids) {
+      try {
+        const v = await figma.variables.getVariableByIdAsync(id);
+        if (v) varNames[id] = v.name;
+      } catch (e) {
+      }
+    }
+    return { rootId: root.id, takenAt: Date.now(), nodes, varNames };
+  }
+
+  // src/component/analyze.ts
+  var pathKey = (p) => p.join(".");
+  var AXIS_WORDS = {
+    xs: ["Size", "XS"],
+    sm: ["Size", "Small"],
+    small: ["Size", "Small"],
+    md: ["Size", "Medium"],
+    medium: ["Size", "Medium"],
+    lg: ["Size", "Large"],
+    large: ["Size", "Large"],
+    xl: ["Size", "XL"],
+    default: ["State", "Default"],
+    hover: ["State", "Hover"],
+    pressed: ["State", "Pressed"],
+    active: ["State", "Pressed"],
+    disabled: ["State", "Disabled"],
+    focus: ["State", "Focus"],
+    focused: ["State", "Focus"],
+    selected: ["State", "Selected"],
+    primary: ["Type", "Primary"],
+    secondary: ["Type", "Secondary"],
+    tertiary: ["Type", "Tertiary"],
+    ghost: ["Type", "Ghost"],
+    outline: ["Type", "Outline"],
+    outlined: ["Type", "Outline"],
+    horizontal: ["Direction", "Horizontal"],
+    vertical: ["Direction", "Vertical"]
+  };
+  function cgWords(name) {
+    return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\/=,\-_\s]+/).map((w) => w.toLowerCase()).filter(Boolean);
+  }
+  function likeTree(nodes) {
+    var _a;
+    const map = /* @__PURE__ */ new Map();
+    for (const n of nodes) {
+      map.set(pathKey(n.path), {
+        type: n.type,
+        width: n.size.w,
+        height: n.size.h,
+        fills: ((_a = n.fills) != null ? _a : []).map((f) => ({ visible: f.visible, type: f.kind === "image" ? "IMAGE" : f.kind === "solid" ? "SOLID" : f.kind === "gradient" ? "GRADIENT_LINEAR" : "OTHER" })),
+        children: []
+      });
+    }
+    for (const n of nodes) {
+      if (!n.path.length) continue;
+      const parent = map.get(pathKey(n.path.slice(0, -1)));
+      if (parent) parent.children.push(map.get(pathKey(n.path)));
+    }
+    return map;
+  }
+  var hasImage = (n) => {
+    var _a;
+    return ((_a = n.fills) != null ? _a : []).some((f) => f.visible && f.kind === "image");
+  };
+  var isUnder = (p, anc) => p.length > anc.length && anc.every((v, i) => p[i] === v);
+  var clip24 = (s) => {
+    const one = s.replace(/[\n\r\u2028]+/g, " ");
+    return one.length > 24 ? `${one.slice(0, 24)}\u2026` : one;
+  };
+  function numberDupes(labels) {
+    var _a;
+    const total = /* @__PURE__ */ new Map();
+    for (const l of labels) total.set(l, ((_a = total.get(l)) != null ? _a : 0) + 1);
+    const seen = /* @__PURE__ */ new Map();
+    return labels.map((l) => {
+      var _a2, _b;
+      if (((_a2 = total.get(l)) != null ? _a2 : 0) < 2) return l;
+      const k = ((_b = seen.get(l)) != null ? _b : 0) + 1;
+      seen.set(l, k);
+      return `${l} (${k})`;
+    });
+  }
+  function analyzeSnapshot(snap) {
+    var _a, _b;
+    const nodes = snap.nodes;
+    const like = likeTree(nodes);
+    const targets = nodes.filter((n) => n.path.length > 0 && !n.insideInstance);
+    const iconRoots = [];
+    for (const n of targets) {
+      if (iconRoots.some((r) => isUnder(n.path, r))) continue;
+      if ((n.type === "FRAME" || n.type === "GROUP") && isIconFrame(like.get(pathKey(n.path)))) iconRoots.push(n.path);
+    }
+    const inIcon = (n) => iconRoots.some((r) => isUnder(n.path, r));
+    const cands = targets.filter((n) => !inIcon(n));
+    const texts = cands.filter((n) => n.type === "TEXT").map((n) => {
+      var _a2, _b2, _c;
+      return { path: n.path, name: n.name, preview: clip24((_b2 = (_a2 = n.text) == null ? void 0 : _a2.characters) != null ? _b2 : ""), mixed: ((_c = n.text) == null ? void 0 : _c.mixed) === true };
+    });
+    const booleans = [];
+    for (const n of cands) {
+      const why = [];
+      if (!n.visible) why.push("hidden");
+      if (n.type === "INSTANCE") why.push("instance");
+      if (iconRoots.some((r) => pathKey(r) === pathKey(n.path))) why.push("icon");
+      if (why.length) booleans.push({ path: n.path, name: n.name, why, visible: n.visible });
+    }
+    const swaps = cands.filter((n) => {
+      var _a2;
+      return n.type === "INSTANCE" && ((_a2 = n.instance) == null ? void 0 : _a2.mainKey);
+    }).map((n) => ({ path: n.path, name: n.name, mainKey: n.instance.mainKey, remote: n.instance.remote }));
+    const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n)).map((n) => n.path);
+    const axes = [];
+    const found = /* @__PURE__ */ new Set();
+    const take = (name, from) => {
+      for (const w of cgWords(name)) {
+        const hit = AXIS_WORDS[w];
+        if (!hit || found.has(hit[0])) continue;
+        found.add(hit[0]);
+        axes.push({ axis: hit[0], value: hit[1], from });
+      }
+    };
+    const root = nodes[0];
+    const axisNodes = [root, ...targets.filter((n) => n.type !== "INSTANCE")].filter(Boolean);
+    if (root) take(root.name, "frame");
+    for (const n of targets) if (n.type !== "INSTANCE") take(n.name, "layer");
+    for (const n of axisNodes) for (const id of Object.values(n.bound)) {
+      const nm = snap.varNames[id];
+      if (nm) take(nm, "variable");
+    }
+    const groups = [];
+    const byKey = /* @__PURE__ */ new Map();
+    for (const n of cands) {
+      if (n.type !== "INSTANCE") continue;
+      const inst = n.instance;
+      const key = inst == null ? void 0 : inst.mainKey;
+      let g = key ? byKey.get(key) : void 0;
+      if (!g) {
+        g = { base: key ? (_a = inst == null ? void 0 : inst.mainName) != null ? _a : n.name : n.name, variant: key && (inst == null ? void 0 : inst.inSet) ? inst.variantName : void 0, mainKey: key, paths: [], hidden: 0, swap: !!key, remote: !!key && !!(inst == null ? void 0 : inst.remote) };
+        groups.push(g);
+        if (key) byKey.set(key, g);
+      }
+      g.paths.push(n.path);
+      if (!n.visible) g.hidden++;
+    }
+    const baseCount = /* @__PURE__ */ new Map();
+    for (const g of groups) baseCount.set(g.base, ((_b = baseCount.get(g.base)) != null ? _b : 0) + 1);
+    const withVariant = groups.map((g) => {
+      var _a2;
+      return ((_a2 = baseCount.get(g.base)) != null ? _a2 : 0) > 1 && g.variant ? `${g.base} \xB7 ${g.variant}` : g.base;
+    });
+    const labels = numberDupes(withVariant);
+    const instanceGroups = groups.map((g, i) => __spreadProps(__spreadValues({ label: labels[i] }, g.mainKey ? { mainKey: g.mainKey } : {}), { paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
+    return { texts, booleans, swaps, imageBlocked, axes, instanceGroups };
+  }
+
   // src/lib/uiSize.ts
   var UI_WIDTH = 560;
   var UI_WIDTHS = { default: UI_WIDTH, mini: 140, large: 880 };
@@ -13648,6 +13998,15 @@
           }, rid(msg)), {
             existing: existing.map((e) => __spreadValues(__spreadValues({ name: e.name, sig: tsSig(e) }, e.lineHeightPercent ? { lineHeightPercent: e.lineHeightPercent } : {}), e.letterSpacingPercent ? { letterSpacingPercent: e.letterSpacingPercent } : {}))
           }));
+          break;
+        }
+        case "CG_PEEK": {
+          post(__spreadValues(__spreadValues({ type: "CG_PEEK_RESULT" }, rid(msg)), peekSelection()));
+          break;
+        }
+        case "CG_ANALYZE": {
+          const snapshot = await readFrameSnapshot(msg.nodeId);
+          post(__spreadProps(__spreadValues({ type: "CG_ANALYSIS" }, rid(msg)), { snapshot, candidates: analyzeSnapshot(snapshot) }));
           break;
         }
         case "READ_DARK_LIST": {
