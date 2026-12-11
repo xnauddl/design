@@ -50,7 +50,7 @@
     - [ ] 글자 줄이 기본으로 꺼져 있어 이번에 만들지 않는다는 안내가 없음(만들기 화면 · 다 됨 문장 모두). 둘 곳은 정할 것
     - [ ] 숫자 변수 줄 "숫자는 아래 줄" — 어느 화면인지 스크린샷으로 확인 필요(`#` 표시 자체는 사양)
     - 닫힌 것: 다른 작업 중 [읽기]가 300개 규칙에 막힘(`selFindDeferUserFor`로 고쳐짐) · 잠긴 링크 버튼이 파랑 · 손가락 커서(디자인 시스템 `button.css`의 잠금 규칙이 `.ds-btn--link` 뒤 · 더 센 선택자) · 탭 개수 ≠ 버튼 N과 곳/개/Layer 단위(S-2)
-- [ ] S-5b. (2026-12-10 사용자 결정 CG-D1로 바뀜 — 옛 "1단계 분석만 · 여러 프레임 묶기" 계획은 `docs/archive/component-system-v1/`로 보관) Component Generator(단일 기준 Frame → Component Set) — B.105 명세(문서만) → B.106 분석 → B.107 속성 · 조합 → B.108 생성 → B.109 변수 매핑 → B.110 Text · Boolean · Instance Swap 속성 → B.111 디자인 적용 → B.112 정리 · 검증. 명세 `docs/component-system/generator.md` §12, 불변식 invariants §7
+- [ ] S-5b. (2026-12-10 사용자 결정 CG-D1로 바뀜 — 옛 "1단계 분석만 · 여러 프레임 묶기" 계획은 `docs/archive/component-system-v1/`로 보관) Component Generator(고른 Frame 안의 후보 → Component Set — 2026-12-11 개정 · 옛 "단일 기준 Frame") — B.105 명세(문서만) → B.106 분석 → B.107 속성 · 조합 → B.108 생성 → B.109 변수 매핑 → B.110 Text · Boolean · Instance Swap 속성 → B.111 디자인 적용 → B.112 정리 · 검증. 명세 `docs/component-system/generator.md` §12, 불변식 invariants §7
 - [ ] S-5c. (다른 세션에서 진행 — SC-D30. 이 순서에서 뺀다. 이 순서의 PR이 병합된 최신 main에서 시작) UI/UX 전면 리디자인 — 디자인 시스템(색 · 글자 · 둥글기 · 간격 · 버튼 4종) · Header 줄 · 작업별 탭 · 하단 고정 실행 줄 · 화면 글 영어(SC-D25–SC-D28 — `docs/redesign/brief.md`). 범위 정리(S-1b–S-5) 뒤. S-5b · S-6과의 앞뒤는 그때 정한다
 - [x] DS-1. (리디자인 세션 — PR #182 병합 · 실기 확인 2026-11-27 · 옮기기 부록 A 지움) 디자인 시스템 기반 — 토큰 원본 `design-tokens/tokens.json` · 토큰 검사 · CSS를 토큰으로(①) · 모노크롬 #111111 새 값(②). 명세 `docs/design-system.md`, 결정 DS-D1–DS-D9(`docs/redesign/brief.md` §7 · §8)
 - [x] DS-2. 공통 컴포넌트 30종 · 레이아웃 9종 · 개발용 모음 화면(design-system.md §5 · §6) — DS-O3 · DS-O4 · 카드 둥글기 맞추기 포함
