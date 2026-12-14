@@ -4,7 +4,7 @@
    - 원본 후보 · 분석 컨테이너는 읽기만 한다(GEN-003 · 025). 새 노드는 `Components` 페이지의 이번 실행 Section에만.
    - 만든 노드마다 pluginData `dsl.cg.genRun = runId`. 실행이 끝나면 Section에 `dsl.cg.genDone`.
    - 진행은 clientStorage `cg.gen/{파일}/{runId}`(CgGenRecord)에 단위마다 저장(GEN-031 · 032).
-   - §5.1 순서 7(속성)은 B.110까지 하지 않는다. 순서 8(매핑)은 B.109 — mapping.ts(새 Variant에만).
+   - §5.1 순서 7(속성)은 B.110 — props.ts(새 Component에만). 순서 8(매핑)은 B.109 — mapping.ts(새 Variant에만).
    ============================================================ */
 
 import type { FrameSnapshot, LayerPath } from './model';
@@ -16,6 +16,7 @@ import {
 } from './genplan';
 import type { CgKv } from './store';
 import { applyMappings, mappingsStillFit } from './mapping';
+import { applyProps, propsStillFit } from './props';
 import { readVarInfos } from '../lib/bind';
 import type { VarInfo } from '../lib/sameValue';
 
@@ -138,9 +139,16 @@ export async function runGeneration(
     const vmap = await varsFor(left);
     const bad = new Set<string>();
     for (const u of left) if ((u.mappings ?? []).length && !(await mappingsStillFit(u, vmap))) bad.add(u.id);
-    let grow = bad.size > 0;
-    while (grow) { grow = false; for (const u of left) if (!bad.has(u.id) && (u.dependsOn ?? []).some((d) => bad.has(d))) { bad.add(u.id); grow = true; } }
-    for (const u of rec.units) if (bad.has(u.unitId)) { u.state = 'held'; u.error = 'mapChanged'; }
+    // 속성 직전 검사(§3.5 ⑥ — 매핑과 같은 범위 · 사유 순서 mapChanged > propChanged)
+    const pbad = new Set<string>();
+    for (const u of left) if (!bad.has(u.id) && (u.props ?? []).length && !(await propsStillFit(u))) pbad.add(u.id);
+    const grow = (s: Set<string>): void => {
+      let g = s.size > 0;
+      while (g) { g = false; for (const u of left) if (!s.has(u.id) && (u.dependsOn ?? []).some((d) => s.has(d))) { s.add(u.id); g = true; } }
+    };
+    grow(bad);
+    grow(pbad);
+    for (const u of rec.units) if (bad.has(u.unitId)) { u.state = 'held'; u.error = 'mapChanged'; } else if (pbad.has(u.unitId)) { u.state = 'held'; u.error = 'propChanged'; }
     rec.state = 'running';
   } else {
     // 직전 검사(§5.1-1) — 구조가 바뀐 단위와 그 조상(전이)은 보류(APPROVAL-023 · 5회차)
@@ -161,9 +169,14 @@ export async function runGeneration(
       while (grew) { grew = false; for (const u of order) if (!out.has(u.id) && (u.dependsOn ?? []).some((d) => out.has(d))) { out.add(u.id); grew = true; } }
       return out;
     };
+    // 속성 직전 검사(§3.5 ⑥) — 구조가 같은 단위만
+    const propBad = new Set<string>();
+    for (const u of order) if (!changed.has(u.id) && (u.props ?? []).length && !(await propsStillFit(u))) propBad.add(u.id);
     const heldChanged = close(changed);
-    const held = new Set([...heldChanged, ...close(mapBad)]);
-    const reasonOf = (id: string): GenReason => (heldChanged.has(id) ? 'changed' : 'mapChanged');
+    const heldMap = close(mapBad);
+    const held = new Set([...heldChanged, ...heldMap, ...close(propBad)]);
+    // 사유 순서 changed > mapChanged > propChanged(§3.5 ⑥)
+    const reasonOf = (id: string): GenReason => (heldChanged.has(id) ? 'changed' : heldMap.has(id) ? 'mapChanged' : 'propChanged');
     const pg = await componentsPage();
     page = pg.page;
     const startedAt = io.now();
@@ -245,6 +258,7 @@ export async function runGeneration(
           parent.insertChild(idx, inst);
           inst.x = target.x;
           inst.y = target.y;
+          inst.visible = target.visible; // 숨긴 자리는 숨긴 Instance로(GEN-026 · B.110 §3.5 ⑥)
           try { if (Math.round(inst.width) !== Math.round(target.width) || Math.round(inst.height) !== Math.round(target.height)) inst.resize(target.width, target.height); } catch { /* 크기 고정 불가 — 그대로 */ }
           target.remove();
         }
@@ -277,6 +291,8 @@ export async function runGeneration(
         top = [...comps.values()][0];
         ur.nodeIds = [top.id];
       }
+      // 순서 7 — 속성(§5.1-7 · B.110): 새 Set · 단일 Component에만 · 붙인 뒤 값 불변 확인
+      if ((unit.props ?? []).length) await applyProps(unit, top as ComponentNode | ComponentSetNode, comps);
       // 순서 8 — 변수 매핑(§5.1-8 · B.109): 새 Variant에만 · 붙인 뒤 다시 읽어 확인
       if ((unit.mappings ?? []).length) await applyMappings(unit, comps);
       top.x = 40;
@@ -298,7 +314,7 @@ export async function runGeneration(
       }
       ur.nodeIds = left;
       ur.state = 'failed';
-      ur.error = code === 'changed' ? 'changed' : code === 'childFail' ? 'childFail' : code === 'mapFail' ? 'mapFail' : 'error';
+      ur.error = code === 'changed' ? 'changed' : code === 'childFail' ? 'childFail' : code === 'mapFail' ? 'mapFail' : code === 'propFail' ? 'propFail' : 'error';
       half = null;
       doneCount++;
       if (!(await save())) break;

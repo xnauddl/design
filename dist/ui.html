@@ -1019,7 +1019,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-page { outline: none; padding-bottom: var(--space-4); }
     /* 불러옴 안내(generator.md §3.2 ⑧ 4 — B.107b): 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님). */
     /* 3 · 4단계 계획 저장 실패 상자(§3.2 ⑧ 3) — 목록이 길어도 아래 고정 줄 바로 위에 보인다. */
-    #cgStatus3:not(:empty), #cgStatus4:not(:empty), #cgStatus5:not(:empty), #cgStatus7:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
+    #cgStatus3:not(:empty), #cgStatus4:not(:empty), #cgStatus5:not(:empty), #cgStatus6:not(:empty), #cgStatus7:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
     .status.info { background: var(--color-surface-secondary); color: var(--color-text-secondary); padding: var(--space-2) var(--space-3); }
     .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
     .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
@@ -1082,6 +1082,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-mapsel { max-width: 180px; font-size: var(--font-size-sm); }
     .cg-mapsel--auto { color: var(--color-text-link); }
     .cg-mapsel--none { color: var(--color-text-secondary); }
+    /* 6단계 속성(B.110 — generator.md §3.5) — 표는 .cg-tbl(카드 아님) · 긴 글은 … */
+    .cg-proptbl { table-layout: fixed; width: 100%; }
+    .cg-proptbl .cg-col-c { width: 24px; }
+    .cg-proptbl td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cg-propname { width: 100%; box-sizing: border-box; font-size: var(--font-size-sm); }
+    .cg-propname--auto { color: var(--color-text-link); }
+    .cg-propname--bad { border-color: var(--color-state-error); }
+    .cg-warn { color: var(--color-state-warning); }
     .cg-planerr { border: 1px solid var(--color-state-error); border-radius: var(--radius-small); padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); }
     .cg-planerr-ln { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
     .cg-steps .cg-step + .cg-step-sep + .cg-step--name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
@@ -1966,6 +1974,15 @@ button.ds-tag { border: 0; cursor: pointer; }
           <button id="btnCgNext5" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
         </div>
       </div>
+      <div id="cgStep6" hidden>
+        <div class="cg-page" id="cgBody6" tabindex="-1"></div>
+        <div class="status" id="cgStatus6"></div>
+        <div class="sub-foot" id="cgFoot6">
+          <span class="grow"></span>
+          <button id="btnCgBack6" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext6" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
+        </div>
+      </div>
       <div id="cgStep7" hidden>
         <div class="cg-band" id="cgBand7" hidden></div>
         <div class="cg-page" id="cgBody7" tabindex="-1"></div>
@@ -2617,6 +2634,35 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.mapField.fill": "\uCC44\uC6C0",
     "cg.mapField.stroke": "\uC120 \uC0C9",
     "cg.mapField.fontSize": "\uAE00\uC790 \uD06C\uAE30",
+    // B.110 6단계 속성(generator.md §3.5 — 2026-12-14 정밀 시안 b110/v1 확정 문구)
+    "cg.stepProps": "\uC18D\uC131",
+    "cg.backProps": "\u2039 6 \uC18D\uC131",
+    "cg.propHint": "Component\uB9C8\uB2E4 \uB9CC\uB4E4 \uC18D\uC131\uC744 \uD655\uC778\uD558\uC138\uC694. \uCC3E\uC740 \uC18D\uC131\uC740 \uBAA8\uB450 \uCF1C \uB450\uC5C8\uC5B4\uC694.",
+    "cg.propSubHint": "\uCF20 \uC18D\uC131\uB9CC \uB9CC\uB4E4\uC5B4\uC694. \uC790\uB3D9\uC73C\uB85C \uBD99\uC778 \uC774\uB984",
+    "cg.propTailText": "Text {n}",
+    "cg.propTailBool": "Boolean {n}",
+    "cg.propTailSwap": "Swap {n}",
+    "cg.propTailErr": " \xB7 \uC624\uB958 {x}",
+    "cg.propNone": "\uB9CC\uB4E4 \uC18D\uC131 \uC5C6\uC74C",
+    "cg.propNoneOn": "\uCF20 \uC18D\uC131 \uC5C6\uC74C",
+    "cg.propSummary": "\uC18D\uC131 {p}\uAC1C",
+    "cg.propSummaryErr": " \xB7 \uC624\uB958 {x}\uACF3",
+    "cg.propLockName": "\uC18D\uC131 \uC774\uB984\uC744 \uACE0\uCE58\uC138\uC694",
+    "cg.propKind.TEXT": "Text",
+    "cg.propKind.BOOLEAN": "Boolean",
+    "cg.propKind.INSTANCE_SWAP": "Instance Swap",
+    "cg.propColName": "\uC774\uB984",
+    "cg.propColLayer": "\uB808\uC774\uC5B4",
+    "cg.propColDefault": "\uAE30\uBCF8\uAC12",
+    "cg.propColState": "\uC0C1\uD0DC",
+    "cg.propIn": "{layer} \xB7 {owner} \uC548",
+    "cg.propShown": "\uBCF4\uC784",
+    "cg.propHidden": "\uC228\uAE40",
+    "cg.propLibrary": " \xB7 \uB77C\uC774\uBE0C\uB7EC\uB9AC",
+    "cg.propSt.differs": "Variant\uB9C8\uB2E4 \uB2EC\uB77C\uC694",
+    "cg.propSt.mixed": "\uC11C\uC2DD\uC774 \uC11E\uC5EC \uC788\uC5B4\uC694",
+    "cg.propDiffersTip": "Variant\uB9C8\uB2E4 \uAC12\uC774 \uB2EC\uB77C Variant \uCC28\uC774\uB85C \uB0A8\uACA8\uC694",
+    "cg.makePropTail": " \xB7 \uC18D\uC131 {p}\uAC1C",
     "cg.makeMapTail": " \xB7 \uBCC0\uC218 \uC5F0\uACB0 {r}\uACF3",
     "cg.makeMapReading": " \xB7 \uBCC0\uC218\uB97C \uC77D\uB294 \uC911\u2026",
     "cg.make": "\uB9CC\uB4E4\uAE30",
@@ -2656,6 +2702,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.genReason.unclear": "\uAE30\uB85D\uACFC \uB2EC\uB77C \uBCF4\uB958\uD588\uC5B4\uC694",
     "cg.genReason.mapChanged": "\uBCC0\uC218 \uC5F0\uACB0\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694 \xB7 5 \uB9E4\uD551\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
     "cg.genReason.mapFail": "\uBCC0\uC218\uB97C \uBD99\uC774\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.propChanged": "\uC18D\uC131 \uC790\uB9AC\uAC00 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 6 \uC18D\uC131\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
+    "cg.genReason.propFail": "\uC18D\uC131\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.clearRun": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
     "cg.toStart": "\uCC98\uC74C\uC73C\uB85C",
     "cg.clearConfirm": "\uC774\uBC88 \uC2E4\uD589\uC73C\uB85C \uB9CC\uB4E0 Component\uB97C \uC9C0\uC6CC\uC694",
@@ -3641,6 +3689,18 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
     }
     return tokens;
+  }
+
+  // src/lib/nodePaint.ts
+  var VECTOR_TYPES = /* @__PURE__ */ new Set(["VECTOR", "BOOLEAN_OPERATION", "STAR", "POLYGON", "LINE"]);
+  function paintsOf(node, field) {
+    if (node == null || typeof node !== "object" || !(field in node)) return null;
+    const p = node[field];
+    return Array.isArray(p) ? p : null;
+  }
+  function hasImageFill(node) {
+    const f = paintsOf(node, "fills");
+    return !!f && f.some((p) => p.visible !== false && p.type === "IMAGE");
   }
 
   // src/lib/usageRoles.ts
@@ -5579,9 +5639,73 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/component/model.ts
   var CG_TREE_ROWS = 500;
 
+  // src/lib/componentLike.ts
+  function dims(node) {
+    const w = node.width;
+    const h = node.height;
+    if (typeof w !== "number" || typeof h !== "number") return null;
+    return { w, h };
+  }
+  function isIconLike(n) {
+    if (VECTOR_TYPES.has(n.type) || n.iconFrame) return true;
+    if (n.type !== "FRAME" && n.type !== "GROUP") return false;
+    const d = dims(n);
+    if (!d || d.w > 96 || d.h > 96) return false;
+    let vectors = 0;
+    const ok = (x) => {
+      var _a3;
+      return ((_a3 = x.children) != null ? _a3 : []).every((c) => {
+        if (VECTOR_TYPES.has(c.type)) {
+          vectors++;
+          return true;
+        }
+        if (c.type === "ELLIPSE" || c.type === "RECTANGLE") return !hasImageFill(c);
+        if (c.type === "FRAME" || c.type === "GROUP") return !hasImageFill(c) && ok(c);
+        return false;
+      });
+    };
+    return ok(n) && vectors > 0;
+  }
+  function isIconFrame(n) {
+    if (n.type !== "FRAME" && n.type !== "GROUP") return false;
+    if (n.iconFrame) return true;
+    if (hasImageFill(n)) return false;
+    return isIconLike(n);
+  }
+
   // src/component/scan.ts
   var pathKey = (p) => p.join(".");
+  var isUnder = (p, anc) => p.length > anc.length && anc.every((v, i) => p[i] === v);
   var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function likeTree(nodes) {
+    var _a3;
+    const map = /* @__PURE__ */ new Map();
+    for (const n of nodes) {
+      map.set(pathKey(n.path), {
+        type: n.type,
+        width: n.size.w,
+        height: n.size.h,
+        fills: ((_a3 = n.fills) != null ? _a3 : []).map((f) => ({ visible: f.visible, type: f.kind === "image" ? "IMAGE" : f.kind === "solid" ? "SOLID" : f.kind === "gradient" ? "GRADIENT_LINEAR" : "OTHER" })),
+        children: []
+      });
+    }
+    for (const n of nodes) {
+      if (!n.path.length) continue;
+      const parent2 = map.get(pathKey(n.path.slice(0, -1)));
+      if (parent2) parent2.children.push(map.get(pathKey(n.path)));
+    }
+    return map;
+  }
+  function iconPaths(snap) {
+    const like = likeTree(snap.nodes);
+    const out = [];
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.changed) continue;
+      if (out.some((r) => isUnder(n.path, r))) continue;
+      if ((n.type === "FRAME" || n.type === "GROUP") && isIconFrame(like.get(pathKey(n.path)))) out.push(n.path);
+    }
+    return out;
+  }
 
   // src/component/group.ts
   function subtree(snap, root) {
@@ -6008,13 +6132,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     return null;
   }
   function validatePlan(plan, mapIssues2 = {}) {
-    var _a3;
+    var _a3, _b, _c;
     const out = [];
     for (const u of plan.units) {
       const push = (code) => {
         if (!out.some((x) => x.unitId === u.id && x.code === code)) out.push({ unitId: u.id, code });
       };
-      const names = u.properties.map((p) => p.name.trim());
+      const names = [...u.properties, ...(_a3 = u.props) != null ? _a3 : []].map((p) => p.name.trim());
       for (const p of u.properties) {
         if (!p.name.trim()) push("propName");
         if (BAD.test(p.name) || p.values.some((v2) => BAD.test(v2.name))) push("propBadChar");
@@ -6024,13 +6148,17 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (new Set(vs).size !== vs.length) push("valueDup");
         if (!p.values.some((v2) => v2.id === p.defaultValueId)) push("noDefault");
       }
+      for (const p of (_b = u.props) != null ? _b : []) {
+        if (!p.name.trim()) push("propName");
+        if (BAD.test(p.name)) push("propBadChar");
+      }
       if (new Set(names).size !== names.length) push("propDup");
       const v = u.variants;
       const found = new Set(v.members.map((m) => m.combo));
       if (found.size !== v.members.length) push("dupCombo");
       if (v.selected.some((c) => !found.has(c))) push("notFound");
       if (!v.selected.includes(v.defaultCombo)) push("defaultOutside");
-      if (((_a3 = mapIssues2[u.id]) != null ? _a3 : 0) > 0) push("mapping");
+      if (((_c = mapIssues2[u.id]) != null ? _c : 0) > 0) push("mapping");
     }
     return out;
   }
@@ -6378,6 +6506,186 @@ button.ds-tag { border: 0; cursor: pointer; }
     return a === void 0 ? hex.toUpperCase() : `${hex.toUpperCase()} \xB7 ${Math.round(Number(a) * 100)}%`;
   }
 
+  // src/component/propplan.ts
+  var PROP_KINDS = ["TEXT", "BOOLEAN", "INSTANCE_SWAP"];
+  var BAD2 = /[=,]/;
+  var KIND_NAME = { TEXT: "Text", BOOLEAN: "Boolean", INSTANCE_SWAP: "Swap" };
+  var propRowKey = (unitId, kind, layer) => `${unitId}|${kind}|${pathKey(layer)}`;
+  function cleanPropName(layerName, kind) {
+    const s = layerName.replace(/[=,]/g, "").replace(/\s+/g, " ").trim();
+    return s || KIND_NAME[kind];
+  }
+  var cmpPath = (a, b) => {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+    return a.length - b.length;
+  };
+  function eligibleKeys(snap) {
+    const icons = iconPaths(snap);
+    const out = /* @__PURE__ */ new Set();
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.insideComponent || n.changed) continue;
+      if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") continue;
+      if (icons.some((r) => isUnder(n.path, r))) continue;
+      out.add(pathKey(n.path));
+    }
+    return out;
+  }
+  function propContext(snap, a) {
+    return { snap, a, byKey: new Map(snap.nodes.map((n) => [pathKey(n.path), n])), ok: eligibleKeys(snap) };
+  }
+  function ownerOf(path, a) {
+    let best = null;
+    for (const c of a.candidates) if (isUnder(path, c.path) && (!best || c.path.length > best.length)) best = c.path;
+    return best;
+  }
+  var strictlyUnder = (p, root) => p.length > root.length && root.every((x, i) => p[i] === x);
+  function propTable(c, u, props) {
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+    const mems = u.variants.members.filter((m) => u.variants.selected.includes(m.combo));
+    const def = (_a3 = mems.find((m) => m.combo === u.variants.defaultCombo)) != null ? _a3 : mems[0];
+    if (!def) return { unitId: u.id, rows: [] };
+    const memberKeys = new Set(mems.map((m) => pathKey(m.candidate)));
+    const seeds = { TEXT: /* @__PURE__ */ new Map(), BOOLEAN: /* @__PURE__ */ new Map(), INSTANCE_SWAP: /* @__PURE__ */ new Map() };
+    const add = (kind, path) => {
+      for (const m of mems) if (strictlyUnder(path, m.candidate)) {
+        const rel = path.slice(m.candidate.length);
+        seeds[kind].set(pathKey(rel), rel);
+      }
+    };
+    for (const x of c.a.props.texts) add("TEXT", x.path);
+    for (const x of c.a.props.booleans) add("BOOLEAN", x.path);
+    for (const x of c.a.props.swaps) add("INSTANCE_SWAP", x.path);
+    const raw = [];
+    for (const kind of PROP_KINDS) {
+      const rels = [...seeds[kind].values()].sort(cmpPath);
+      for (const rel of rels) {
+        const nodes = [];
+        let fine = true;
+        for (const m of mems) {
+          const abs = [...m.candidate, ...rel];
+          const n = c.byKey.get(pathKey(abs));
+          const skip = ((_b = u.links) != null ? _b : []).filter((l) => l.combo === m.combo).some((l) => strictlyUnder(rel, l.path));
+          if (!n || skip || !c.ok.has(pathKey(abs))) {
+            fine = false;
+            break;
+          }
+          if (kind === "TEXT" && n.type !== "TEXT") {
+            fine = false;
+            break;
+          }
+          if (kind === "INSTANCE_SWAP" && (n.type !== "INSTANCE" || !((_c = n.instance) == null ? void 0 : _c.mainKey))) {
+            fine = false;
+            break;
+          }
+          nodes.push(n);
+        }
+        if (!fine || !nodes.length) continue;
+        const d = nodes[mems.indexOf(def)];
+        const same = kind === "TEXT" ? nodes.every((n) => {
+          var _a4, _b2;
+          return ((_a4 = n.text) == null ? void 0 : _a4.characters) === ((_b2 = d.text) == null ? void 0 : _b2.characters);
+        }) : kind === "BOOLEAN" ? nodes.every((n) => n.visible === d.visible) : nodes.every((n) => {
+          var _a4, _b2;
+          return ((_a4 = n.instance) == null ? void 0 : _a4.mainKey) === ((_b2 = d.instance) == null ? void 0 : _b2.mainKey);
+        });
+        const mixed = kind === "TEXT" && nodes.some((n) => {
+          var _a4;
+          return ((_a4 = n.text) == null ? void 0 : _a4.mixed) === true;
+        });
+        const state2 = !same ? "differs" : mixed ? "mixed" : "ok";
+        const own = ownerOf([...def.candidate, ...rel], c.a);
+        raw.push(__spreadProps(__spreadValues(__spreadValues(__spreadValues({
+          key: propRowKey(u.id, kind, rel),
+          unitId: u.id,
+          kind,
+          layerPath: rel,
+          layerName: d.name,
+          ownerPath: own && !memberKeys.has(pathKey(own)) ? own : null
+        }, kind === "TEXT" ? { text: (_e = (_d = d.text) == null ? void 0 : _d.characters) != null ? _e : "" } : {}), kind === "BOOLEAN" ? { visible: d.visible } : {}), kind === "INSTANCE_SWAP" ? __spreadProps(__spreadValues({ mainKey: (_f = d.instance) == null ? void 0 : _f.mainKey, mainName: (_h = (_g = d.instance) == null ? void 0 : _g.mainName) != null ? _h : d.name }, ((_i = d.instance) == null ? void 0 : _i.inSet) && d.instance.variantName ? { variantName: d.instance.variantName } : {}), { remote: ((_j = d.instance) == null ? void 0 : _j.remote) === true }) : {}), {
+          state: state2,
+          locked: state2 === "differs"
+        }));
+      }
+    }
+    const axis = u.properties.map((p) => p.name.trim());
+    const rows = raw.map((r) => {
+      const saved = props[r.key];
+      const on = r.locked ? false : saved ? saved.on : r.state !== "mixed";
+      const base = cleanPropName(r.layerName, r.kind);
+      const user = (saved == null ? void 0 : saved.origin) === "user";
+      return __spreadProps(__spreadValues({}, r), { on, name: user ? saved.name : base, autoName: base, origin: user ? "user" : "suggested" });
+    });
+    const taken = /* @__PURE__ */ new Set([...axis, ...rows.filter((r) => r.on && r.origin === "user").map((r) => r.name.trim())]);
+    for (const r of rows) {
+      if (!r.on || r.origin === "user") continue;
+      let nm = r.autoName;
+      for (let k = 2; taken.has(nm); k++) nm = `${r.autoName} ${k}`;
+      taken.add(nm);
+      r.autoName = nm;
+      r.name = nm;
+    }
+    const count = /* @__PURE__ */ new Map();
+    for (const n of axis) count.set(n, ((_k = count.get(n)) != null ? _k : 0) + 1);
+    for (const r of rows) if (r.on) {
+      const n = r.name.trim();
+      count.set(n, ((_l = count.get(n)) != null ? _l : 0) + 1);
+    }
+    for (const r of rows) {
+      if (!r.on) continue;
+      const n = r.name.trim();
+      if (!n) r.nameIssue = "propName";
+      else if (BAD2.test(r.name)) r.nameIssue = "propBadChar";
+      else if (((_m = count.get(n)) != null ? _m : 0) > 1) r.nameIssue = "propDup";
+    }
+    return { unitId: u.id, rows };
+  }
+  function propTables(snap, a, units, props) {
+    const c = propContext(snap, a);
+    return units.map((u) => propTable(c, u, props));
+  }
+  function propCounts(t2) {
+    const on = t2.rows.filter((r) => r.on);
+    return { t: on.filter((r) => r.kind === "TEXT").length, b: on.filter((r) => r.kind === "BOOLEAN").length, w: on.filter((r) => r.kind === "INSTANCE_SWAP").length, x: on.filter((r) => r.nameIssue).length, rows: t2.rows.length };
+  }
+  function propSummary(tables, only) {
+    let p = 0, x = 0;
+    for (const t2 of tables) {
+      if (only && !only.has(t2.unitId)) continue;
+      const c = propCounts(t2);
+      p += c.t + c.b + c.w;
+      x += c.x;
+    }
+    return { p, x };
+  }
+  function compPropsOf(t2) {
+    return t2.rows.filter((r) => r.on && !r.locked).map((r) => {
+      var _a3;
+      return __spreadValues(__spreadValues(__spreadValues({
+        kind: r.kind,
+        key: r.key,
+        name: r.name.trim(),
+        layerPath: r.layerPath,
+        origin: r.origin
+      }, r.kind === "TEXT" ? { defaultText: (_a3 = r.text) != null ? _a3 : "" } : {}), r.kind === "BOOLEAN" ? { defaultOn: r.visible === true } : {}), r.kind === "INSTANCE_SWAP" ? { mainKey: r.mainKey } : {});
+    });
+  }
+  function settle(props, r, next) {
+    const out = __spreadValues({}, props);
+    const defOn = r.state !== "mixed";
+    if (next.origin === "suggested" && next.on === defOn) delete out[r.key];
+    else out[r.key] = next;
+    return out;
+  }
+  function toggleProp(props, r) {
+    if (r.locked) return props;
+    return settle(props, r, { on: !r.on, name: r.name, origin: r.origin });
+  }
+  function renameProp(props, r, name) {
+    if (r.locked) return props;
+    const auto = name === r.autoName || name === cleanPropName(r.layerName, r.kind);
+    return settle(props, r, { on: r.on, name: auto ? r.autoName : name, origin: auto ? "suggested" : "user" });
+  }
+
   // src/ui/generator/screen.ts
   var $ = (id) => document.getElementById(id);
   var MARK = { frame: "\u25A2", text: "T", instance: "\u25C7", image: "\u25A3", other: "\xB7" };
@@ -6420,6 +6728,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     let mapReq = 0;
     let mapFail = false;
     let sub5 = null;
+    let sub6 = null;
     let focusAfterRead = false;
     let err7 = null;
     let warn7 = null;
@@ -6428,7 +6737,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     function persist() {
       if (!plan || plan === savedPlan || !result || !analysisVersion) return;
       savedPlan = plan;
-      planSaveSlot = step === 5 ? "cgStatus5" : step === 4 ? "cgStatus4" : "cgStatus3";
+      planSaveSlot = step === 6 ? "cgStatus6" : step === 5 ? "cgStatus5" : step === 4 ? "cgStatus4" : "cgStatus3";
       planSaveReq = ctx.send({ type: "CG_SAVE_PLAN", rootId: result.snapshot.rootId, analysisVersion, plan }, true);
     }
     function dropLoadedBand() {
@@ -6719,7 +7028,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       };
       const item = (n, key, current2, onClick = () => goStep(n)) => {
         const label = `${n} ${t2(key)}`;
-        const can = !current2 && !genBusy() && (n === 7 || n === 5 ? canStep7() : n === 1 || !!result && !(analyzeReq && n > 2));
+        const can = !current2 && !genBusy() && (n === 7 || n === 6 || n === 5 ? canStep7() : n === 1 || !!result && !(analyzeReq && n > 2));
         const el3 = document.createElement(can ? "button" : "span");
         el3.className = can ? "cg-step link ds-btn--link" : "cg-step";
         el3.textContent = label;
@@ -6752,7 +7061,16 @@ button.ds-tag { border: 0; cursor: pointer; }
         box.append(back, sep(), nm);
         return;
       }
-      box.append(item(1, "cg.stepAnalyze", step === 1), sep(), item(2, "cg.stepResult", step === 2), sep(), item(3, "cg.stepReview", step === 3), sep(), item(4, "cg.stepScope", step === 4), sep(), item(5, "cg.stepMap", step === 5), sep(), item(7, "cg.stepMake", step === 7));
+      if (step === 6 && sub6) {
+        const back = item(6, "cg.stepProps", false, () => closeSub6());
+        const nm = document.createElement("span");
+        nm.className = "cg-step is-current";
+        nm.setAttribute("aria-current", "page");
+        nm.textContent = unitName(sub6);
+        box.append(back, sep(), nm);
+        return;
+      }
+      box.append(item(1, "cg.stepAnalyze", step === 1), sep(), item(2, "cg.stepResult", step === 2), sep(), item(3, "cg.stepReview", step === 3), sep(), item(4, "cg.stepScope", step === 4), sep(), item(5, "cg.stepMap", step === 5), sep(), item(6, "cg.stepProps", step === 6), sep(), item(7, "cg.stepMake", step === 7));
     }
     function renderStep1() {
       var _a3, _b;
@@ -7439,12 +7757,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       $("cgStep3").hidden = step !== 3;
       $("cgStep4").hidden = step !== 4;
       $("cgStep5").hidden = step !== 5;
+      $("cgStep6").hidden = step !== 6;
       $("cgStep7").hidden = step !== 7;
       renderRecover();
       if (step === 7) {
         renderStep7();
         paint7();
       } else if (step === 5) renderStep5();
+      else if (step === 6) renderStep6();
       else if (step === 1) renderStep1();
       else if (step >= 3) renderStep34();
       else {
@@ -7680,6 +8000,178 @@ button.ds-tag { border: 0; cursor: pointer; }
       const row = id ? $("cgBody5").querySelector(`button[data-key="${CSS.escape(id)}"]`) : null;
       ((_a3 = row != null ? row : $("cgBody5").querySelector("button.cg-item")) != null ? _a3 : $("btnCgNext5")).focus();
     }
+    function ptables(units) {
+      var _a3;
+      if (!result || !plan) return null;
+      return propTables(result.snapshot, result.analysis, units, (_a3 = plan.props) != null ? _a3 : {});
+    }
+    function editProps(props, focusKey2) {
+      var _a3;
+      if (!plan) return;
+      plan = __spreadProps(__spreadValues({}, plan), { props });
+      render();
+      if (focusKey2) (_a3 = $("cgBody6").querySelector(`[data-key="${CSS.escape(focusKey2)}"]`)) == null ? void 0 : _a3.focus({ preventScroll: true });
+    }
+    function propTail(tb, forced) {
+      const c = propCounts(tb);
+      const parts = [];
+      if (c.t) parts.push(t2("cg.propTailText", { n: c.t }));
+      if (c.b) parts.push(t2("cg.propTailBool", { n: c.b }));
+      if (c.w) parts.push(t2("cg.propTailSwap", { n: c.w }));
+      let text = !c.rows ? t2("cg.propNone") : parts.length ? parts.join(" \xB7 ") : t2("cg.propNoneOn");
+      if (forced) text = `${t2("cg.makeForced")} \xB7 ${text}`;
+      return { text, err: c.x ? t2("cg.propTailErr", { x: c.x }) : "" };
+    }
+    function renderStep6() {
+      var _a3, _b;
+      const box = $("cgBody6");
+      box.replaceChildren();
+      const back = $("btnCgBack6");
+      const next = $("btnCgNext6");
+      const u5 = units5();
+      if (!u5 || !result) return;
+      if (sub6) {
+        renderStep6Sub(box, (_a3 = u5.units.find((u) => u.id === sub6)) != null ? _a3 : null);
+        return;
+      }
+      box.appendChild(el2("div", "cg-hint", t2("cg.propHint")));
+      const tbs = (_b = ptables(u5.units)) != null ? _b : [];
+      const forced = new Set(u5.ap5.forced);
+      tbs.forEach((tb) => {
+        const b = el2("button", "cg-item");
+        b.type = "button";
+        b.dataset.key = tb.unitId;
+        const main = el2("span", "cg-item-main");
+        const l1 = el2("span", "cg-item-l1", unitName(tb.unitId));
+        l1.style.display = "block";
+        const l2 = el2("span", "cg-item-l2");
+        l2.style.display = "block";
+        const tl = propTail(tb, forced.has(tb.unitId));
+        l2.textContent = tl.text;
+        if (tl.err) l2.appendChild(el2("span", "cg-err", tl.err));
+        main.append(l1, l2);
+        const chev = el2("span", "cg-chev", "\u203A");
+        chev.setAttribute("aria-hidden", "true");
+        b.append(main, chev);
+        b.addEventListener("click", () => openSub6(tb.unitId));
+        box.appendChild(b);
+      });
+      const sm = propSummary(tbs);
+      const sum = el2("div", "cg-cmb", t2("cg.propSummary", { p: sm.p }));
+      if (sm.x) sum.appendChild(el2("span", "cg-err", t2("cg.propSummaryErr", { x: sm.x })));
+      box.appendChild(sum);
+      footButtons(back, t2("cg.backMap"), next, t2("cg.next"), sm.x ? t2("cg.propLockName") : null);
+    }
+    function propLayerText(r) {
+      return t2("cg.propIn", { layer: r.layerName, owner: r.ownerPath ? nodeName(r.ownerPath) : unitName(r.unitId) });
+    }
+    function propDefaultText(r) {
+      var _a3, _b;
+      let s;
+      if (r.kind === "TEXT") {
+        const x = (_a3 = r.text) != null ? _a3 : "";
+        s = `"${x.length > 24 ? `${x.slice(0, 24)}\u2026` : x}"`;
+      } else if (r.kind === "BOOLEAN") s = r.visible ? t2("cg.propShown") : t2("cg.propHidden");
+      else s = `${(_b = r.mainName) != null ? _b : ""}${r.variantName ? ` \xB7 ${r.variantName}` : ""}${r.remote ? t2("cg.propLibrary") : ""}`;
+      return r.state === "differs" ? `${s} \u2026` : s;
+    }
+    function renderStep6Sub(box, u) {
+      var _a3, _b;
+      footButtons($("btnCgBack6"), t2("cg.backProps"), $("btnCgNext6"), "", null);
+      if (!u || !result) return;
+      const hint = el2("div", "cg-hint", t2("cg.propSubHint"));
+      hint.appendChild(el2("span", "cg-auto", t2("cg.auto")));
+      box.appendChild(hint);
+      const tb = ((_a3 = ptables([u])) != null ? _a3 : [])[0];
+      if (!tb || !tb.rows.length) {
+        box.appendChild(el2("div", "cg-line", t2("cg.propNone")));
+        return;
+      }
+      for (const kind of ["TEXT", "BOOLEAN", "INSTANCE_SWAP"]) {
+        const rows = tb.rows.filter((r) => r.kind === kind);
+        if (!rows.length) continue;
+        box.appendChild(el2("div", "cg-sec2", t2(`cg.propKind.${kind}`)));
+        const tbl = el2("table", "cg-tbl cg-proptbl");
+        const head = el2("tr");
+        const th = (text, cls = "") => {
+          const c = el2("th", cls, text);
+          c.scope = "col";
+          head.appendChild(c);
+        };
+        th("", "cg-col-c");
+        th(t2("cg.propColName"));
+        th(t2("cg.propColLayer"));
+        th(t2("cg.propColDefault"));
+        th(t2("cg.propColState"));
+        const thead = el2("thead");
+        thead.appendChild(head);
+        tbl.appendChild(thead);
+        const tbody = el2("tbody");
+        for (const r of rows) {
+          const tr = el2("tr");
+          const layer = propLayerText(r);
+          const td0 = el2("td", "cg-col-c");
+          const cb = el2("input");
+          cb.type = "checkbox";
+          cb.checked = r.on;
+          cb.disabled = r.locked;
+          cb.dataset.key = `cb:${r.key}`;
+          cb.setAttribute("aria-label", layer);
+          if (r.locked) td0.title = t2("cg.propDiffersTip");
+          cb.addEventListener("change", () => {
+            var _a4;
+            if (plan) editProps(toggleProp((_a4 = plan.props) != null ? _a4 : {}, r), `cb:${r.key}`);
+          });
+          td0.appendChild(cb);
+          const td1 = el2("td");
+          const inp = el2("input", "cg-propname");
+          inp.type = "text";
+          inp.value = r.name;
+          inp.disabled = r.locked;
+          inp.dataset.key = `nm:${r.key}`;
+          inp.setAttribute("aria-label", layer);
+          if (r.origin === "suggested") inp.classList.add("cg-propname--auto");
+          if (r.nameIssue) inp.classList.add("cg-propname--bad");
+          if (r.locked) td1.title = t2("cg.propDiffersTip");
+          inp.addEventListener("change", () => {
+            var _a4;
+            if (plan) editProps(renameProp((_a4 = plan.props) != null ? _a4 : {}, r, inp.value), null);
+          });
+          td1.appendChild(inp);
+          const st = r.nameIssue ? t2(`cg.planIssue.${r.nameIssue}`) : r.state === "differs" ? t2("cg.propSt.differs") : r.state === "mixed" ? t2("cg.propSt.mixed") : "";
+          const stCls = r.nameIssue ? "cg-err" : r.state === "mixed" ? "cg-warn" : "cg-g";
+          const tdL = el2("td", "cg-proplayer", layer);
+          tdL.title = layer;
+          const tdD = el2("td", "cg-propdef", propDefaultText(r));
+          tdD.title = (_b = tdD.textContent) != null ? _b : "";
+          const tdS = el2("td", stCls, st);
+          if (r.locked) tdS.title = t2("cg.propDiffersTip");
+          tr.append(td0, td1, tdL, tdD, tdS);
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        box.appendChild(tbl);
+      }
+    }
+    function openSub6(id) {
+      var _a3;
+      ctx.switchStep(() => {
+        sub6 = id;
+      });
+      render();
+      window.scrollTo(0, 0);
+      ((_a3 = $("cgBody6").querySelector('input[type="checkbox"]:not(:disabled)')) != null ? _a3 : $("btnCgBack6")).focus();
+    }
+    function closeSub6() {
+      var _a3;
+      const id = sub6;
+      ctx.switchStep(() => {
+        sub6 = null;
+      });
+      render();
+      const row = id ? $("cgBody6").querySelector(`button[data-key="${CSS.escape(id)}"]`) : null;
+      ((_a3 = row != null ? row : $("cgBody6").querySelector("button.cg-item")) != null ? _a3 : $("btnCgNext6")).focus();
+    }
     function canStep7() {
       return !!result && !!plan && scopeSummary(result.analysis, plan).n > 0;
     }
@@ -7754,7 +8246,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (!mapVars && !mapReq && !mapFail) mapReq = ctx.send({ type: "CG_MAP_READ" }, true);
       rebuild7();
       back.hidden = false;
-      back.textContent = t2("cg.backMap");
+      back.textContent = t2("cg.backProps");
       lockBtn(back, null);
       next.hidden = false;
       next.textContent = t2("cg.make");
@@ -7804,7 +8296,9 @@ button.ds-tag { border: 0; cursor: pointer; }
       const tbs = tables(ap.plan.units.filter((u) => !held.has(u.id)));
       const on = new Set(Object.keys(checks).filter((id) => checks[id]));
       const mapTail = tbs ? t2("cg.makeMapTail", { r: mapSummary(tbs, on).r }) : mapReq ? t2("cg.makeMapReading") : "";
-      box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm) + mapTail));
+      const pts = ptables(ap.plan.units.filter((u) => !held.has(u.id)));
+      const pp = pts ? propSummary(pts, on).p : 0;
+      box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm) + mapTail + (pp ? t2("cg.makePropTail", { p: pp }) : "")));
       lockBtn(next, sm.k ? (_a3 = ctx.writeLockReason()) != null ? _a3 : tbs ? null : t2("cg.mapLockMake") : t2("cg.makeNone"));
     }
     function paint7() {
@@ -7834,6 +8328,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       $("cgStatus7").appendChild(pe);
     }
     function make() {
+      var _a3;
       if (!ap || !checks || !result) return;
       const wl = ctx.writeLockReason();
       if (wl) {
@@ -7846,9 +8341,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       const tbs = tables(gp0.units.filter((u) => approved.has(u.id)));
       if (!tbs) return;
       const tbOf = new Map(tbs.map((x) => [x.unitId, x]));
+      const ptOf = new Map(((_a3 = ptables(gp0.units.filter((u) => approved.has(u.id)))) != null ? _a3 : []).map((x) => [x.unitId, x]));
       const gp = __spreadProps(__spreadValues({}, gp0), { units: gp0.units.map((u) => {
         const tb = tbOf.get(u.id);
-        return tb ? __spreadProps(__spreadValues({}, u), { mappings: mappingsOf(u, tb) }) : u;
+        const pt = ptOf.get(u.id);
+        return __spreadValues(__spreadValues(__spreadValues({}, u), tb ? { mappings: mappingsOf(u, tb) } : {}), pt ? { props: compPropsOf(pt) } : {});
       }) });
       planIssues = validatePlan(__spreadProps(__spreadValues({}, gp), { units: gp.units.filter((u) => approved.has(u.id)) }), mapIssues(tbs));
       if (planIssues.length) {
@@ -7963,10 +8460,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       focus7();
     }
     function goStep(n) {
-      var _a3;
+      var _a3, _b;
       if (n >= 2 && n !== 7 && !result) return;
       if (n === 7 && !genBusy() && mode7 !== "result" && !canStep7()) return;
-      if (n === 5 && !canStep7()) return;
+      if ((n === 5 || n === 6) && !canStep7()) return;
       if (n !== 2) dropLoadedBand();
       if (n !== 7) {
         band7 = [];
@@ -7979,6 +8476,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         step = n;
         sub = null;
         sub5 = null;
+        sub6 = null;
       });
       if (n === 5 || n === 7 && mode7 === "approve") {
         focusAfterRead = true;
@@ -7986,6 +8484,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       } else render();
       if (n === 7) focus7();
       else if (n === 5) ((_a3 = $("cgBody5").querySelector("button.cg-item")) != null ? _a3 : $("btnCgNext5")).focus();
+      else if (n === 6) ((_b = $("cgBody6").querySelector("button.cg-item")) != null ? _b : $("btnCgNext6")).focus();
       else if (n === 1) {
         peekNow();
         $("btnCgAnalyze").focus();
@@ -8052,7 +8551,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       else goStep(4);
     });
     $("btnCgNext5").addEventListener("click", (e) => {
-      if (!locked(e) && !sub5) goStep(7);
+      if (!locked(e) && !sub5) goStep(6);
+    });
+    $("btnCgBack6").addEventListener("click", () => {
+      if (sub6) closeSub6();
+      else goStep(5);
+    });
+    $("btnCgNext6").addEventListener("click", (e) => {
+      if (!locked(e) && !sub6) goStep(7);
     });
     $("btnCgBack7").addEventListener("click", (e) => {
       if (locked(e)) return;
@@ -8060,7 +8566,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         clearAsk();
         return;
       }
-      if (mode7 === "approve") goStep(5);
+      if (mode7 === "approve") goStep(6);
     });
     $("btnCgNext7").addEventListener("click", (e) => {
       if (locked(e)) return;
@@ -8109,11 +8615,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       },
       /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
       enterFocus() {
-        var _a3;
+        var _a3, _b;
         if (step === 7) focus7();
         else if (step === 1) $("btnCgAnalyze").focus();
         else if (step === 2) $("cgTree").focus();
         else if (step === 5) ((_a3 = $("cgBody5").querySelector(sub5 ? "input" : "button.cg-item")) != null ? _a3 : $(sub5 ? "btnCgBack5" : "btnCgNext5")).focus();
+        else if (step === 6) ((_b = $("cgBody6").querySelector(sub6 ? 'input[type="checkbox"]:not(:disabled)' : "button.cg-item")) != null ? _b : $(sub6 ? "btnCgBack6" : "btnCgNext6")).focus();
         else if (sub) {
           const b = $(`cgBody${step}`).querySelector("input:not(:disabled)");
           (b != null ? b : $(step === 3 ? "btnCgBack3" : "btnCgBack4")).focus();

@@ -15,7 +15,7 @@ function makeFigma() {
   class N {
     constructor(type, name = '') {
       this.id = `${++seq}:0`; this.type = type; this.name = name; this.x = 0; this.y = 0; this.width = 100; this.height = 40;
-      this.parent = null; this.removed = false; this.pd = {};
+      this.parent = null; this.removed = false; this.pd = {}; this.visible = true;
       if (['FRAME', 'PAGE', 'SECTION', 'COMPONENT', 'COMPONENT_SET', 'DOCUMENT'].includes(type)) this.children = [];
       byId.set(this.id, this);
     }
@@ -30,7 +30,7 @@ function makeFigma() {
     async loadAsync() {}
     clone() {
       const c = new N(this.type, this.name);
-      Object.assign(c, { width: this.width, height: this.height, x: this.x, y: this.y, pd: { ...this.pd } });
+      Object.assign(c, { width: this.width, height: this.height, x: this.x, y: this.y, visible: this.visible, pd: { ...this.pd } });
       for (const ch of this.children ?? []) c.appendChild(ch.clone());
       return c;
     }
@@ -169,6 +169,27 @@ test('B.109 매핑 직전 검사 — 켠 매핑의 변수가 없으면 그 단�
   assert.deepEqual(out.lines, [{ name: 'Button', reason: 'mapChanged' }, { name: 'Bar / Main', reason: 'mapChanged' }]);
   assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
   assert.deepEqual(reads, ['cols', 'vars']);
+});
+
+test('B.110 속성 직전 검사 — 켠 속성 자리 값이 바뀌면 그 단위와 조상은 보류(propChanged)', async () => {
+  const { figma, rootNode, snap, plan, names } = scenario();
+  rootNode.children[0].children[0].children[0].characters = 'Changed';
+  for (const b of [rootNode.children[0].children[0], rootNode.children[0].children[1]]) b.children[0].characters ??= 'Label';
+  const props = [{ kind: 'TEXT', key: 't', name: 'Label', layerPath: [0], defaultText: 'Label', origin: 'suggested' }];
+  const units = plan.units.map((u) => (u.id === 'set:0.0|0.1' ? { ...u, props } : u));
+  const out = await runGeneration({ plan: { ...plan, units }, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'propChanged' }, { name: 'Bar / Main', reason: 'propChanged' }]);
+  assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
+});
+
+test('B.110 순서 5 — 숨긴 자식 자리는 숨긴 Instance로(visible 옮김)', async () => {
+  const { figma, rootNode, snap, plan, names } = scenario();
+  rootNode.children[0].children[0].visible = false;
+  snap.nodes.find((n) => n.name === 'Button / Small').visible = false;
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  assert.equal(out.form, 'done');
+  const bar = comps(figma).find((c) => c.name === 'Bar / Main');
+  assert.deepEqual(bar.children.map((c) => c.visible), [false, true]);
 });
 
 test('취소 → 남기기: 만들던 단위 cancelHalf · 안 한 단위 cancelNone', async () => {

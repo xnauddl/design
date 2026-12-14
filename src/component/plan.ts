@@ -5,6 +5,7 @@
    ============================================================ */
 
 import type { CgMaps, MappingRule } from './mapplan';
+import type { CgCompProp, CgProps } from './propplan';
 import type { CgAnalysis, CgCandidate, CgGroup, DiffKind, FrameSnapshot, LayerPath } from './model';
 import { pathKey } from './scan';
 import { diffCells, subtree } from './group';
@@ -58,6 +59,8 @@ export interface CgPlan {
   version: number;
   /** 5단계 매핑 결정(B.109 §3.4 ④ — 줄 열쇠 → 고름). 없으면 빈 객체. 버전을 올리지 않는다. */
   maps?: CgMaps;
+  /** 6단계 속성 결정(B.110 §3.5 ④ — 줄 열쇠 → 켬 · 이름). 없으면 빈 객체. 버전을 올리지 않는다. */
+  props?: CgProps;
 }
 
 export const cgGroupKey = (g: CgGroup): string => g.members.map(pathKey).join('|');
@@ -291,6 +294,8 @@ export interface CgGenUnit {
   links?: { combo: string; path: LayerPath; unit: string; childCombo: string }[];
   /** 변수 매핑(B.109 §4.5 — 켠 단위의 만들 조합에서 계산된 줄 중 켠 것). 없으면 빈 배열. */
   mappings?: MappingRule[];
+  /** TEXT · BOOLEAN · INSTANCE_SWAP 속성(B.110 §4.5 — 켠 줄). VARIANT는 properties 그대로. 없으면 빈 배열. */
+  props?: CgCompProp[];
 }
 /** 7단계 승인(§4.5 — B.108은 pending을 쓰지 않음 · 체크 = approved · 끔 = rejected). */
 export interface CgApproval { unitId: string; state: 'pending' | 'approved' | 'rejected'; at?: number }
