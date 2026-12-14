@@ -1012,7 +1012,7 @@ type CheckResult = { code: ApplyExclude; ok: boolean; parentName?: string };
 
 ### 8.4 중간 중단 · 다음 실행 (CG-R3)
 
-- 플러그인이 중간에 꺼져도 `dsl.cg.journal`이 파일에 남는다. Component Generator를 열 때 적용 기록을 읽어 남은 대상이 있으면 "끝나지 않은 적용 {n}개"를 보이고 대상마다 상태에 맞는 복구를 제안한다.
+- 플러그인이 중간에 꺼져도 `dsl.cg.journal`이 파일에 남는다. Component Generator를 열 때 적용 기록을 읽어 남은 대상이 있으면 "끝나지 않은 적용 {n}개"를 보이고(n은 아래 "기록만 지우는" 줄을 뺀 수 — 다 빠지면 띠 · 목록 없음) 대상마다 상태에 맞는 복구를 제안한다.
   - `started` · `placed` · `linked`(원본 보임): Instance가 있으면 지우기 제안(원본은 그대로) · 원본의 `dsl.cg.replacedBy` 지움
   - 적용 기록에 없지만 `dsl.cg.original`이 있는 Instance(⌘Z 등으로 적용 기록만 되돌려진 경우)는 그 원본이 보이고 **원본의 `dsl.cg.replacedBy`가 이 Instance를 가리키지 않을 때만** 지우기 제안. 상호 기록이 맞으면 끝난 적용이다(사용자가 원본을 직접 다시 보이게 한 경우 포함) — 제안하지 않는다. 원본이 숨겨져 있는데 상호 기록이 없거나 원본의 `dsl.cg.replacedBy`가 다른 Instance를 가리키면 지우기를 제안하지 않고 "원본 숨김 · 기록 없음 — 직접 확인해 주세요"만 보인다(어느 쪽을 지워도 소실 위험이 있으므로). 찾는 범위는 지금 페이지뿐이다(문서 전체를 훑지 않음)
   - `hidden`(원본 숨김, 끝 기록 없음): 검증을 다시 하고 맞으면 완료로, 아니면 §8.3-7의 숨긴 뒤 순서로 복구
@@ -1033,7 +1033,7 @@ interface CgApplyRecord {             // 열쇠 cg.apply/{encodeURIComponent(파
 ```
 
   **실행 전에** `state = 'running'` · 대상 모두 `todo`로 먼저 저장한다 — 실패하면 아무 대상도 시작하지 않고 8단계 목록 `#cgStatus8`에 오류 상자 "적용 기록을 저장하지 못했어요" + [다시 시도]. 대상이 끝날 때마다(§8.3-6 확인 뒤, **적용 기록 `dsl.cg.journal`에서 그 대상을 지우기 전에**) 저장한다. 저장이 실패하면 그 대상은 완료로 치지 않고(GEN-032와 같은 뜻) journal 항목(`hidden`)을 남긴 채 실행을 멈춘다 — 결과 줄 "기록을 저장하지 못했어요"(§3.6 ⑦) · 남은 대상은 취소 줄. 공간 부족 때 지우는 순서 · 보관 기간은 `cg.gen/`과 같다(§5.3 — 자동으로 지우는 것은 다른 파일의 `cg.saved/`뿐). [원본 되돌리기]로 되돌린 대상은 `reverted`. 끝나지 않은 적용(§3.6 ⑨)은 `dsl.cg.journal`에 남은 대상 + `state = 'running'` 기록을 실제 노드와 대조해 정한다.
-- **기록 두 곳(2026-12-11 Q2 A):** 파일의 `dsl.cg.journal` · `dsl.cg.original` · `dsl.cg.replacedBy`(pluginData — 공유 표시)에 더해, 적용 실행의 진행 상태와 복구 목록을 clientStorage(로컬)에 적는다. 다시 열 때 둘과 실제 노드를 대조하고, 셋이 어긋나면 실제 노드를 기준으로 위 상태별 복구를 제안한다(자동으로 지우지 않음). 다른 편집자의 컴퓨터에는 clientStorage 기록이 없으므로, 그쪽에서는 pluginData 표시와 실제 노드만으로 판정한다. pluginData는 잠금이 아니다(TECH-012).
+- **기록 두 곳(2026-12-11 Q2 A):** 파일의 `dsl.cg.journal` · `dsl.cg.original` · `dsl.cg.replacedBy`(pluginData — 공유 표시)에 더해, 적용 실행의 진행 상태와 복구 목록을 clientStorage(로컬)에 적는다. 다시 열 때 둘과 실제 노드를 대조하고, 셋이 어긋나면 실제 노드를 기준으로 위 상태별 복구를 제안한다(노드는 자동으로 바꾸지 않음 — 기록만 지우는 경우는 위 두 줄). 다른 편집자의 컴퓨터에는 clientStorage 기록이 없으므로, 그쪽에서는 pluginData 표시와 실제 노드만으로 판정한다. pluginData는 잠금이 아니다(TECH-012).
 
 ### 8.5 [원본 되돌리기]
 
