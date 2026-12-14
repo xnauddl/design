@@ -242,12 +242,26 @@ export function isGenRecord(x: unknown): x is CgGenRecord {
   const r = x as CgGenRecord;
   return !!r && typeof r === 'object' && r.v === 1 && typeof r.runId === 'string' && typeof r.sectionId === 'string' && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units);
 }
-/** 결과 요약 — 성공 = done, 실패 = 그 밖(held · 취소로 안 한 todo 포함 — 6 · 7회차). */
-export function genResultSummary(rec: Pick<CgGenRecord, 'units'>): { ok: number; fail: number; form: 'done' | 'partial' | 'failed'; lines: { name: string; reason: GenReason }[] } {
-  const ok = rec.units.filter((u) => u.state === 'done').length;
-  const bad = rec.units.filter((u) => u.state !== 'done');
-  const form = bad.length === 0 ? 'done' : ok === 0 ? 'failed' : 'partial';
-  return { ok, fail: bad.length, form, lines: bad.map((u) => ({ name: u.name, reason: u.error ?? (u.state === 'todo' ? 'cancelNone' : 'error') })) };
+/** 결과 줄 — 무리(성공 · 취소 · 실패) + 사유(성공 줄은 없음 — B.114 CG14-D3). */
+export interface GenResLine { name: string; kind: 'ok' | 'cancel' | 'fail'; reason?: GenReason }
+/**
+ * 결과 요약(B.114 CG14-D2 · D3 — generator.md §3.3 ⑤ · ⑨). 성공 = done · 취소 = 사유 cancelHalf · cancelNone
+ * · 실패 = 그 밖(held · save 포함). 사유가 없으면 todo는 cancelNone · 그 밖은 error.
+ * 꼴: 성공 아닌 것 0 = done · 성공 0 = failed · 그 밖 partial. 줄 = 실패 → 취소 → 성공(같은 무리 안은 기록 순서).
+ */
+export function genResultSummary(rec: Pick<CgGenRecord, 'units'>): { ok: number; cancel: number; fail: number; form: 'done' | 'partial' | 'failed'; lines: GenResLine[] } {
+  const ok: GenResLine[] = [];
+  const cancel: GenResLine[] = [];
+  const fail: GenResLine[] = [];
+  for (const u of rec.units) {
+    if (u.state === 'done') { ok.push({ name: u.name, kind: 'ok' }); continue; }
+    const reason: GenReason = u.error ?? (u.state === 'todo' ? 'cancelNone' : 'error');
+    if (reason === 'cancelHalf' || reason === 'cancelNone') cancel.push({ name: u.name, kind: 'cancel', reason });
+    else fail.push({ name: u.name, kind: 'fail', reason });
+  }
+  const bad = cancel.length + fail.length;
+  const form = bad === 0 ? 'done' : ok.length === 0 ? 'failed' : 'partial';
+  return { ok: ok.length, cancel: cancel.length, fail: fail.length, form, lines: [...fail, ...cancel, ...ok] };
 }
 /** 복구 줄 i/m — i = done + failed · m = 승인 − held(7회차). */
 export function genProgressOf(rec: Pick<CgGenRecord, 'units'>): { i: number; m: number } {

@@ -2687,8 +2687,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.keepAsk": "\uC774\uBC88 \uACB0\uACFC\uB97C \uB0A8\uAE38\uAE4C\uC694?",
     "cg.keep": "\uB0A8\uAE30\uAE30",
     "cg.rollback": "\uBAA8\uB450 \uB418\uB3CC\uB9AC\uAE30",
-    "cg.resDone": "\uB9CC\uB4E4\uAE30 \uC644\uB8CC \xB7 \uB2E8\uC704 {k}\uAC1C",
-    "cg.resPartial": "\uC77C\uBD80\uB9CC \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC131\uACF5 {ok} \xB7 \uC2E4\uD328 {fail}",
+    // B.114 CG14-D2 — 머리 말 + 0이 아닌 숫자 조각(" · " 이음)
+    "cg.resDone": "\uB9CC\uB4E4\uAE30 \uC644\uB8CC",
+    "cg.resPartial": "\uC77C\uBD80\uB9CC \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
+    "cg.resOkN": "\uC131\uACF5 {n}",
+    "cg.resCancelN": "\uCDE8\uC18C {n}",
+    "cg.resFailN": "\uC2E4\uD328 {n}",
+    "cg.resMade": "\uB9CC\uB4E4\uC5C8\uC5B4\uC694",
     "cg.resFailed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.resLine": "{name} \u2014 {reason}",
     "cg.genReason.changed": "\uBD84\uC11D \uB4A4 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
@@ -8233,8 +8238,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       next.className = "primary ds-btn--primary";
       if (mode7 === "result" && outcome) {
         const o = outcome;
-        box.appendChild(el2("div", "cg-res-h", o.form === "done" ? t2("cg.resDone", { k: o.ok }) : o.form === "partial" ? t2("cg.resPartial", { ok: o.ok, fail: o.fail }) : t2("cg.resFailed")));
-        for (const x of o.lines) box.appendChild(el2("div", "cg-res-ln", t2("cg.resLine", { name: x.name, reason: t2(`cg.genReason.${x.reason}`) })));
+        const head = o.form === "done" ? t2("cg.resDone") : o.form === "partial" ? t2("cg.resPartial") : t2("cg.resFailed");
+        const counts = [o.ok ? t2("cg.resOkN", { n: o.ok }) : "", o.cancel ? t2("cg.resCancelN", { n: o.cancel }) : "", o.fail ? t2("cg.resFailN", { n: o.fail }) : ""].filter(Boolean);
+        box.appendChild(el2("div", "cg-res-h", [head, ...counts].join(" \xB7 ")));
+        for (const x of o.lines) box.appendChild(el2("div", "cg-res-ln", t2("cg.resLine", { name: x.name, reason: x.kind === "ok" || !x.reason ? t2("cg.resMade") : t2(`cg.genReason.${x.reason}`) })));
         back.hidden = !o.deletable;
         back.textContent = t2("cg.clearRun");
         lockBtn(back, clearReq ? t2("cg.clearRun") : ctx.writeLockReason());

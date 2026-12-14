@@ -604,8 +604,13 @@
     "cg.keepAsk": "\uC774\uBC88 \uACB0\uACFC\uB97C \uB0A8\uAE38\uAE4C\uC694?",
     "cg.keep": "\uB0A8\uAE30\uAE30",
     "cg.rollback": "\uBAA8\uB450 \uB418\uB3CC\uB9AC\uAE30",
-    "cg.resDone": "\uB9CC\uB4E4\uAE30 \uC644\uB8CC \xB7 \uB2E8\uC704 {k}\uAC1C",
-    "cg.resPartial": "\uC77C\uBD80\uB9CC \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC131\uACF5 {ok} \xB7 \uC2E4\uD328 {fail}",
+    // B.114 CG14-D2 — 머리 말 + 0이 아닌 숫자 조각(" · " 이음)
+    "cg.resDone": "\uB9CC\uB4E4\uAE30 \uC644\uB8CC",
+    "cg.resPartial": "\uC77C\uBD80\uB9CC \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
+    "cg.resOkN": "\uC131\uACF5 {n}",
+    "cg.resCancelN": "\uCDE8\uC18C {n}",
+    "cg.resFailN": "\uC2E4\uD328 {n}",
+    "cg.resMade": "\uB9CC\uB4E4\uC5C8\uC5B4\uC694",
     "cg.resFailed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.resLine": "{name} \u2014 {reason}",
     "cg.genReason.changed": "\uBD84\uC11D \uB4A4 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
@@ -14022,13 +14027,22 @@
     return !!r && typeof r === "object" && r.v === 1 && typeof r.runId === "string" && typeof r.sectionId === "string" && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units);
   }
   function genResultSummary(rec) {
-    const ok = rec.units.filter((u) => u.state === "done").length;
-    const bad = rec.units.filter((u) => u.state !== "done");
-    const form = bad.length === 0 ? "done" : ok === 0 ? "failed" : "partial";
-    return { ok, fail: bad.length, form, lines: bad.map((u) => {
-      var _a;
-      return { name: u.name, reason: (_a = u.error) != null ? _a : u.state === "todo" ? "cancelNone" : "error" };
-    }) };
+    var _a;
+    const ok = [];
+    const cancel = [];
+    const fail = [];
+    for (const u of rec.units) {
+      if (u.state === "done") {
+        ok.push({ name: u.name, kind: "ok" });
+        continue;
+      }
+      const reason = (_a = u.error) != null ? _a : u.state === "todo" ? "cancelNone" : "error";
+      if (reason === "cancelHalf" || reason === "cancelNone") cancel.push({ name: u.name, kind: "cancel", reason });
+      else fail.push({ name: u.name, kind: "fail", reason });
+    }
+    const bad = cancel.length + fail.length;
+    const form = bad === 0 ? "done" : ok.length === 0 ? "failed" : "partial";
+    return { ok: ok.length, cancel: cancel.length, fail: fail.length, form, lines: [...fail, ...cancel, ...ok] };
   }
   function createGenStore(kv, now = () => Date.now()) {
     return {
@@ -14658,7 +14672,7 @@
           if (alive3(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
           await save();
         } else await store.remove(fileName, rec.runId).catch(() => void 0);
-        return { runId: rec.runId, kind: "rolled", form: "failed", ok: 0, fail: 0, lines: [], deletable: false, left };
+        return { runId: rec.runId, kind: "rolled", form: "failed", ok: 0, cancel: 0, fail: 0, lines: [], deletable: false, left };
       }
       if (half) {
         half.state = "failed";
@@ -14674,7 +14688,7 @@
       if (rec.pageCreated && alive3(page) && !page.children.length && figma.root.children.length > 1) page.remove();
     } else if (alive3(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
     await save();
-    return { runId: rec.runId, kind: "result", form: sum.form, ok: sum.ok, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
+    return { runId: rec.runId, kind: "result", form: sum.form, ok: sum.ok, cancel: sum.cancel, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
   }
   async function removeRun(rec, page, section) {
     const left = [];
