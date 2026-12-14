@@ -40,7 +40,7 @@ export function validatePlan(plan: CgGenerationPlan, mapIssues: Record<string, n
   const out: PlanIssue[] = [];
   for (const u of plan.units) {
     const push = (code: PlanIssueCode): void => { if (!out.some((x) => x.unitId === u.id && x.code === code)) out.push({ unitId: u.id, code }); };
-    const names = u.properties.map((p) => p.name.trim());
+    const names = [...u.properties, ...(u.props ?? [])].map((p) => p.name.trim());
     for (const p of u.properties) {
       if (!p.name.trim()) push('propName');
       if (BAD.test(p.name) || p.values.some((v) => BAD.test(v.name))) push('propBadChar');
@@ -50,6 +50,7 @@ export function validatePlan(plan: CgGenerationPlan, mapIssues: Record<string, n
       if (new Set(vs).size !== vs.length) push('valueDup');
       if (!p.values.some((v) => v.id === p.defaultValueId)) push('noDefault');
     }
+    for (const p of u.props ?? []) { if (!p.name.trim()) push('propName'); if (BAD.test(p.name)) push('propBadChar'); } // B.110 §7.1
     if (new Set(names).size !== names.length) push('propDup');
     const v = u.variants;
     const found = new Set(v.members.map((m) => m.combo));

@@ -216,7 +216,7 @@ export function variantName(u: CgGenUnit, combo: string): string {
 
 /* ---------- 생성 기록(§5.3 `CgGenRecord` — clientStorage) ---------- */
 /** 결과 사유 — 화면 문구는 `cg.genReason.{code}`. */
-export type GenReason = 'changed' | 'cancelHalf' | 'cancelNone' | 'hasInstance' | 'childFail' | 'save' | 'error' | 'deleteFail' | 'unclear' | 'mapChanged' | 'mapFail';
+export type GenReason = 'changed' | 'cancelHalf' | 'cancelNone' | 'hasInstance' | 'childFail' | 'save' | 'error' | 'deleteFail' | 'unclear' | 'mapChanged' | 'mapFail' | 'propChanged' | 'propFail';
 export interface CgGenUnitRec { unitId: string; name: string; state: 'todo' | 'done' | 'failed' | 'held'; nodeIds: string[]; error?: GenReason }
 export type GenRunState = 'running' | 'done' | 'partial' | 'failed' | 'canceled';
 export interface CgGenRecord {

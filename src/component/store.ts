@@ -53,6 +53,8 @@ export function isSavedPlan(x: unknown): x is CgSavedPlan {
   if (!isObj(x) || x.v !== 1 || typeof x.analysisVersion !== 'string' || typeof x.planVersion !== 'number') return false;
   const p = x.plan;
   if (!(isObj(p) && Array.isArray(p.drafts) && isObj(p.pickSets) && Array.isArray(p.pickSingles) && typeof p.version === 'number')) return false;
+  // B.110 props — 있으면 객체이고 항목마다 on 불리언 · name 문자열 · origin 둘 중 하나(§4.6)
+  if (p.props !== undefined && !(isObj(p.props) && Object.values(p.props).every((m) => isObj(m) && typeof m.on === 'boolean' && typeof m.name === 'string' && (m.origin === 'suggested' || m.origin === 'user')))) return false;
   // B.109 maps — 있으면 객체이고 항목마다 on 불리언 · variableId 문자열|null · origin 둘 중 하나(§4.6)
   if (p.maps === undefined) return true;
   if (!isObj(p.maps)) return false;

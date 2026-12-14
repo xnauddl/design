@@ -48,3 +48,4 @@ export { peekSelection, readFrameSnapshot, countLayers, CgReadError } from '../c
 export { runGeneration, removeRun, clearRun, scanRecovery, sectionNameFor, GEN_RUN_KEY, GEN_DONE_KEY, COMPONENTS_PAGE } from '../component/generate'; // B.108 생성
 export type { GenIo, GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
 export { applyMappings, mappingsStillFit } from '../component/mapping'; // B.109 매핑 직전 검사 · 연결
+export { applyProps, propsStillFit } from '../component/props'; // B.110 속성 직전 검사 · 만들기

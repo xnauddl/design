@@ -551,6 +551,35 @@
     "cg.mapField.fill": "\uCC44\uC6C0",
     "cg.mapField.stroke": "\uC120 \uC0C9",
     "cg.mapField.fontSize": "\uAE00\uC790 \uD06C\uAE30",
+    // B.110 6단계 속성(generator.md §3.5 — 2026-12-14 정밀 시안 b110/v1 확정 문구)
+    "cg.stepProps": "\uC18D\uC131",
+    "cg.backProps": "\u2039 6 \uC18D\uC131",
+    "cg.propHint": "Component\uB9C8\uB2E4 \uB9CC\uB4E4 \uC18D\uC131\uC744 \uD655\uC778\uD558\uC138\uC694. \uCC3E\uC740 \uC18D\uC131\uC740 \uBAA8\uB450 \uCF1C \uB450\uC5C8\uC5B4\uC694.",
+    "cg.propSubHint": "\uCF20 \uC18D\uC131\uB9CC \uB9CC\uB4E4\uC5B4\uC694. \uC790\uB3D9\uC73C\uB85C \uBD99\uC778 \uC774\uB984",
+    "cg.propTailText": "Text {n}",
+    "cg.propTailBool": "Boolean {n}",
+    "cg.propTailSwap": "Swap {n}",
+    "cg.propTailErr": " \xB7 \uC624\uB958 {x}",
+    "cg.propNone": "\uB9CC\uB4E4 \uC18D\uC131 \uC5C6\uC74C",
+    "cg.propNoneOn": "\uCF20 \uC18D\uC131 \uC5C6\uC74C",
+    "cg.propSummary": "\uC18D\uC131 {p}\uAC1C",
+    "cg.propSummaryErr": " \xB7 \uC624\uB958 {x}\uACF3",
+    "cg.propLockName": "\uC18D\uC131 \uC774\uB984\uC744 \uACE0\uCE58\uC138\uC694",
+    "cg.propKind.TEXT": "Text",
+    "cg.propKind.BOOLEAN": "Boolean",
+    "cg.propKind.INSTANCE_SWAP": "Instance Swap",
+    "cg.propColName": "\uC774\uB984",
+    "cg.propColLayer": "\uB808\uC774\uC5B4",
+    "cg.propColDefault": "\uAE30\uBCF8\uAC12",
+    "cg.propColState": "\uC0C1\uD0DC",
+    "cg.propIn": "{layer} \xB7 {owner} \uC548",
+    "cg.propShown": "\uBCF4\uC784",
+    "cg.propHidden": "\uC228\uAE40",
+    "cg.propLibrary": " \xB7 \uB77C\uC774\uBE0C\uB7EC\uB9AC",
+    "cg.propSt.differs": "Variant\uB9C8\uB2E4 \uB2EC\uB77C\uC694",
+    "cg.propSt.mixed": "\uC11C\uC2DD\uC774 \uC11E\uC5EC \uC788\uC5B4\uC694",
+    "cg.propDiffersTip": "Variant\uB9C8\uB2E4 \uAC12\uC774 \uB2EC\uB77C Variant \uCC28\uC774\uB85C \uB0A8\uACA8\uC694",
+    "cg.makePropTail": " \xB7 \uC18D\uC131 {p}\uAC1C",
     "cg.makeMapTail": " \xB7 \uBCC0\uC218 \uC5F0\uACB0 {r}\uACF3",
     "cg.makeMapReading": " \xB7 \uBCC0\uC218\uB97C \uC77D\uB294 \uC911\u2026",
     "cg.make": "\uB9CC\uB4E4\uAE30",
@@ -590,6 +619,8 @@
     "cg.genReason.unclear": "\uAE30\uB85D\uACFC \uB2EC\uB77C \uBCF4\uB958\uD588\uC5B4\uC694",
     "cg.genReason.mapChanged": "\uBCC0\uC218 \uC5F0\uACB0\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694 \xB7 5 \uB9E4\uD551\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
     "cg.genReason.mapFail": "\uBCC0\uC218\uB97C \uBD99\uC774\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.propChanged": "\uC18D\uC131 \uC790\uB9AC\uAC00 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 6 \uC18D\uC131\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
+    "cg.genReason.propFail": "\uC18D\uC131\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.clearRun": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
     "cg.toStart": "\uCC98\uC74C\uC73C\uB85C",
     "cg.clearConfirm": "\uC774\uBC88 \uC2E4\uD589\uC73C\uB85C \uB9CC\uB4E0 Component\uB97C \uC9C0\uC6CC\uC694",
@@ -3408,7 +3439,7 @@
     const byId = new Map(vars.map((v) => [v.id, v]));
     const globalNames = pluginGlobalNames(cols, vars);
     const infos = [];
-    const valueOf = /* @__PURE__ */ new Map();
+    const valueOf2 = /* @__PURE__ */ new Map();
     for (const v of vars) {
       let cur = v;
       let hops = 0;
@@ -3427,7 +3458,7 @@
         }
       }
       const key = keyOfValue(v.resolvedType, val);
-      if (val != null) valueOf.set(v.id, val);
+      if (val != null) valueOf2.set(v.id, val);
       const collection = v.variableCollectionId === gId ? "pluginGlobal" : v.variableCollectionId === sId ? "pluginSemantic" : "user";
       infos.push(__spreadValues({
         id: v.id,
@@ -3446,7 +3477,7 @@
         colIdx: (_d = colIdx.get(v.variableCollectionId)) != null ? _d : 0
       }, key != null && rawId ? { rawId } : {}));
     }
-    return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf };
+    return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf: valueOf2 };
   }
   async function buildIndex() {
     var _a, _b;
@@ -13820,6 +13851,7 @@
     if (!isObj(x) || x.v !== 1 || typeof x.analysisVersion !== "string" || typeof x.planVersion !== "number") return false;
     const p = x.plan;
     if (!(isObj(p) && Array.isArray(p.drafts) && isObj(p.pickSets) && Array.isArray(p.pickSingles) && typeof p.version === "number")) return false;
+    if (p.props !== void 0 && !(isObj(p.props) && Object.values(p.props).every((m) => isObj(m) && typeof m.on === "boolean" && typeof m.name === "string" && (m.origin === "suggested" || m.origin === "user")))) return false;
     if (p.maps === void 0) return true;
     if (!isObj(p.maps)) return false;
     return Object.values(p.maps).every((m) => isObj(m) && typeof m.on === "boolean" && (m.variableId === null || typeof m.variableId === "string") && (m.origin === "suggested" || m.origin === "user"));
@@ -14192,6 +14224,88 @@
     }
   }
 
+  // src/component/props.ts
+  function nodeAt2(root, path) {
+    var _a, _b;
+    let n = root;
+    for (const i of path) {
+      n = (_b = ((_a = n == null ? void 0 : n.children) != null ? _a : [])[i]) != null ? _b : null;
+      if (!n) return null;
+    }
+    return n;
+  }
+  var alive2 = (n) => !!n && !n.removed;
+  async function valueOf(node, p) {
+    var _a;
+    if (p.kind === "TEXT") return node.type === "TEXT" ? node.characters : null;
+    if (p.kind === "BOOLEAN") return node.visible;
+    if (node.type !== "INSTANCE") return null;
+    const main = await node.getMainComponentAsync().catch(() => null);
+    return (_a = main == null ? void 0 : main.key) != null ? _a : null;
+  }
+  var expected = (p) => p.kind === "TEXT" ? p.defaultText : p.kind === "BOOLEAN" ? p.defaultOn : p.mainKey;
+  async function propsStillFit(u) {
+    var _a;
+    for (const mem of u.variants.members) {
+      if (!u.variants.selected.includes(mem.combo)) continue;
+      const src = await figma.getNodeByIdAsync(mem.nodeId).catch(() => null);
+      if (!alive2(src)) return false;
+      for (const p of (_a = u.props) != null ? _a : []) {
+        const node = nodeAt2(src, p.layerPath);
+        if (!node) return false;
+        if (await valueOf(node, p) !== expected(p)) return false;
+      }
+    }
+    return true;
+  }
+  async function loadFonts(t2) {
+    if (t2.fontName === figma.mixed) await Promise.all(t2.getRangeAllFontNames(0, t2.characters.length).map((f) => figma.loadFontAsync(f)));
+    else await figma.loadFontAsync(t2.fontName);
+  }
+  var FIELD2 = { TEXT: "characters", BOOLEAN: "visible", INSTANCE_SWAP: "mainComponent" };
+  async function applyProps(u, top, comps) {
+    var _a, _b, _c, _d, _e;
+    const list = (_a = u.props) != null ? _a : [];
+    if (!list.length) return;
+    try {
+      const defComp = (_b = comps.get(u.variants.defaultCombo)) != null ? _b : [...comps.values()][0];
+      for (const p of list) {
+        const targets = [];
+        for (const c of comps.values()) {
+          const n = nodeAt2(c, p.layerPath);
+          if (!n) throw new Error("propFail");
+          targets.push(n);
+        }
+        const before = await Promise.all(targets.map((n) => valueOf(n, p)));
+        if (before.some((v) => v === null || v !== expected(p))) throw new Error("propFail");
+        let id;
+        if (p.kind === "TEXT") id = top.addComponentProperty(p.name, "TEXT", (_c = p.defaultText) != null ? _c : "");
+        else if (p.kind === "BOOLEAN") id = top.addComponentProperty(p.name, "BOOLEAN", p.defaultOn === true);
+        else {
+          const inst = defComp ? nodeAt2(defComp, p.layerPath) : null;
+          const main = (inst == null ? void 0 : inst.type) === "INSTANCE" ? await inst.getMainComponentAsync() : null;
+          if (!main) throw new Error("propFail");
+          const pref = ((_d = main.parent) == null ? void 0 : _d.type) === "COMPONENT_SET" ? { type: "COMPONENT_SET", key: main.parent.key } : { type: "COMPONENT", key: main.key };
+          id = top.addComponentProperty(p.name, "INSTANCE_SWAP", main.id, { preferredValues: [pref] });
+        }
+        const field = FIELD2[p.kind];
+        for (const n of targets) {
+          if (p.kind === "TEXT") await loadFonts(n);
+          n.componentPropertyReferences = __spreadProps(__spreadValues({}, (_e = n.componentPropertyReferences) != null ? _e : {}), { [field]: id });
+        }
+        const def = top.componentPropertyDefinitions[id];
+        if (!def || def.type !== p.kind) throw new Error("propFail");
+        const after = await Promise.all(targets.map((n) => valueOf(n, p)));
+        if (targets.some((n, i) => {
+          var _a2;
+          return ((_a2 = n.componentPropertyReferences) == null ? void 0 : _a2[field]) !== id || after[i] !== before[i];
+        })) throw new Error("propFail");
+      }
+    } catch (e) {
+      throw new Error("propFail");
+    }
+  }
+
   // src/component/generate.ts
   async function varsFor(units) {
     if (!units.some((u) => {
@@ -14210,7 +14324,7 @@
     if (!existing.includes(base)) return base;
     for (let i = 2; ; i++) if (!existing.includes(`${base} (${i})`)) return `${base} (${i})`;
   }
-  function nodeAt2(root, path) {
+  function nodeAt3(root, path) {
     var _a, _b;
     let n = root;
     for (const i of path) {
@@ -14227,7 +14341,7 @@
     }
     if ("children" in n) for (const c of n.children) stripCgData(c);
   }
-  var alive2 = (n) => !!n && !n.removed;
+  var alive3 = (n) => !!n && !n.removed;
   async function componentsPage() {
     const found = figma.root.children.find((p) => p.name === COMPONENTS_PAGE);
     if (found) {
@@ -14243,7 +14357,7 @@
   }
   async function sameAsSnapshot(snap, cand, nodeId) {
     const live = await figma.getNodeByIdAsync(nodeId).catch(() => null);
-    if (!alive2(live) || live.type !== "FRAME") return false;
+    if (!alive3(live) || live.type !== "FRAME") return false;
     const key = cand.join(".");
     const me = snap.nodes.find((n) => n.path.join(".") === key);
     if (!me || me.name !== live.name) return false;
@@ -14251,7 +14365,7 @@
     return countLayers(live, under + 1) === under;
   }
   async function runGeneration(args, io) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     const store = createGenStore(io.kv, io.now);
     const { plan, names, snapshot, fileName } = args;
     const order = runOrder(plan);
@@ -14262,13 +14376,13 @@
     if (args.resume) {
       rec = args.resume;
       const s = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
-      if (!alive2(s)) throw new Error("cg.err.genGone");
+      if (!alive3(s)) throw new Error("cg.err.genGone");
       section = s;
       page = s.parent;
       for (const u of rec.units) {
         if (u.state === "done") {
           const nodes = await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)));
-          if (!nodes.length || nodes.some((n2) => !alive2(n2))) {
+          if (!nodes.length || nodes.some((n2) => !alive3(n2))) {
             u.state = "held";
             u.error = "unclear";
           }
@@ -14277,7 +14391,7 @@
         if (u.state === "held") continue;
         for (const id of [...u.nodeIds].reverse()) {
           const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
-          if (alive2(n2) && "remove" in n2) n2.remove();
+          if (alive3(n2) && "remove" in n2) n2.remove();
         }
         u.nodeIds = [];
         u.state = "todo";
@@ -14287,17 +14401,27 @@
       const vmap = await varsFor(left);
       const bad = /* @__PURE__ */ new Set();
       for (const u of left) if (((_a = u.mappings) != null ? _a : []).length && !await mappingsStillFit(u, vmap)) bad.add(u.id);
-      let grow = bad.size > 0;
-      while (grow) {
-        grow = false;
-        for (const u of left) if (!bad.has(u.id) && ((_b = u.dependsOn) != null ? _b : []).some((d) => bad.has(d))) {
-          bad.add(u.id);
-          grow = true;
+      const pbad = /* @__PURE__ */ new Set();
+      for (const u of left) if (!bad.has(u.id) && ((_b = u.props) != null ? _b : []).length && !await propsStillFit(u)) pbad.add(u.id);
+      const grow = (s2) => {
+        var _a2;
+        let g = s2.size > 0;
+        while (g) {
+          g = false;
+          for (const u of left) if (!s2.has(u.id) && ((_a2 = u.dependsOn) != null ? _a2 : []).some((d) => s2.has(d))) {
+            s2.add(u.id);
+            g = true;
+          }
         }
-      }
+      };
+      grow(bad);
+      grow(pbad);
       for (const u of rec.units) if (bad.has(u.unitId)) {
         u.state = "held";
         u.error = "mapChanged";
+      } else if (pbad.has(u.unitId)) {
+        u.state = "held";
+        u.error = "propChanged";
       }
       rec.state = "running";
     } else {
@@ -14327,9 +14451,12 @@
         }
         return out;
       };
+      const propBad = /* @__PURE__ */ new Set();
+      for (const u of order) if (!changed.has(u.id) && ((_d = u.props) != null ? _d : []).length && !await propsStillFit(u)) propBad.add(u.id);
       const heldChanged = close(changed);
-      const held = /* @__PURE__ */ new Set([...heldChanged, ...close(mapBad)]);
-      const reasonOf = (id) => heldChanged.has(id) ? "changed" : "mapChanged";
+      const heldMap = close(mapBad);
+      const held = /* @__PURE__ */ new Set([...heldChanged, ...heldMap, ...close(propBad)]);
+      const reasonOf = (id) => heldChanged.has(id) ? "changed" : heldMap.has(id) ? "mapChanged" : "propChanged";
       const pg = await componentsPage();
       page = pg.page;
       const startedAt = io.now();
@@ -14372,7 +14499,7 @@
     };
     if (!await save()) {
       const made2 = [section, ...rec.pageCreated ? [page] : []];
-      for (const n2 of made2) if (alive2(n2) && !("children" in n2 && n2.children.length)) n2.remove();
+      for (const n2 of made2) if (alive3(n2) && !("children" in n2 && n2.children.length)) n2.remove();
       throw new Error("cg.err.genSave");
     }
     const made = /* @__PURE__ */ new Map();
@@ -14384,10 +14511,10 @@
       for (const id of u.nodeIds) {
         const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
         if ((n2 == null ? void 0 : n2.type) === "COMPONENT_SET") for (const c of n2.children) {
-          const combo = (_d = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)) == null ? void 0 : _d.combo;
+          const combo = (_e = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)) == null ? void 0 : _e.combo;
           if (combo !== void 0 && c.type === "COMPONENT") m.set(combo, c);
         }
-        if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && ((_e = n2.parent) == null ? void 0 : _e.type) !== "COMPONENT_SET") m.set((_f = unit.variants.selected[0]) != null ? _f : "", n2);
+        if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && ((_f = n2.parent) == null ? void 0 : _f.type) !== "COMPONENT_SET") m.set((_g = unit.variants.selected[0]) != null ? _g : "", n2);
       }
       made.set(u.unitId, m);
     }
@@ -14405,7 +14532,7 @@
       if (cancelPoint()) break;
       const unit = byId.get(ur.unitId);
       io.progress({ runId: rec.runId, i: doneCount + 1, n, name: ur.name });
-      const badChild = ((_g = unit.dependsOn) != null ? _g : []).some((d) => {
+      const badChild = ((_h = unit.dependsOn) != null ? _h : []).some((d) => {
         var _a2;
         return ((_a2 = recOf(d)) == null ? void 0 : _a2.state) !== "done";
       });
@@ -14422,14 +14549,14 @@
         for (const mem of unit.variants.members) {
           if (!unit.variants.selected.includes(mem.combo)) continue;
           const src = await figma.getNodeByIdAsync(mem.nodeId);
-          if (!alive2(src)) throw new Error("changed");
+          if (!alive3(src)) throw new Error("changed");
           const clone = src.clone();
           section.appendChild(clone);
           ur.nodeIds.push(clone.id);
           stripCgData(clone);
-          for (const ln of ((_h = unit.links) != null ? _h : []).filter((x) => x.combo === mem.combo)) {
-            const target = nodeAt2(clone, ln.path);
-            const main = (_i = made.get(ln.unit)) == null ? void 0 : _i.get(ln.childCombo);
+          for (const ln of ((_i = unit.links) != null ? _i : []).filter((x) => x.combo === mem.combo)) {
+            const target = nodeAt3(clone, ln.path);
+            const main = (_j = made.get(ln.unit)) == null ? void 0 : _j.get(ln.childCombo);
             if (!target || !main) throw new Error("childFail");
             const parent = target.parent;
             const idx = parent.children.indexOf(target);
@@ -14437,6 +14564,7 @@
             parent.insertChild(idx, inst);
             inst.x = target.x;
             inst.y = target.y;
+            inst.visible = target.visible;
             try {
               if (Math.round(inst.width) !== Math.round(target.width) || Math.round(inst.height) !== Math.round(target.height)) inst.resize(target.width, target.height);
             } catch (e) {
@@ -14478,7 +14606,8 @@
           top = [...comps.values()][0];
           ur.nodeIds = [top.id];
         }
-        if (((_j = unit.mappings) != null ? _j : []).length) await applyMappings(unit, comps);
+        if (((_k = unit.props) != null ? _k : []).length) await applyProps(unit, top, comps);
+        if (((_l = unit.mappings) != null ? _l : []).length) await applyMappings(unit, comps);
         top.x = 40;
         top.y = y;
         y += top.height + 80;
@@ -14501,14 +14630,14 @@
         for (const id of [...ur.nodeIds].reverse()) {
           const nd = await figma.getNodeByIdAsync(id).catch(() => null);
           try {
-            if (alive2(nd)) nd.remove();
+            if (alive3(nd)) nd.remove();
           } catch (e2) {
             left.push(id);
           }
         }
         ur.nodeIds = left;
         ur.state = "failed";
-        ur.error = code === "changed" ? "changed" : code === "childFail" ? "childFail" : code === "mapFail" ? "mapFail" : "error";
+        ur.error = code === "changed" ? "changed" : code === "childFail" ? "childFail" : code === "mapFail" ? "mapFail" : code === "propFail" ? "propFail" : "error";
         half = null;
         doneCount++;
         if (!await save()) break;
@@ -14526,7 +14655,7 @@
         const left = await removeRun(rec, page, section);
         if (left.length) {
           rec.state = "canceled";
-          if (alive2(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+          if (alive3(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
           await save();
         } else await store.remove(fileName, rec.runId).catch(() => void 0);
         return { runId: rec.runId, kind: "rolled", form: "failed", ok: 0, fail: 0, lines: [], deletable: false, left };
@@ -14541,9 +14670,9 @@
     rec.state = canceled ? "canceled" : sum.form === "done" ? "done" : sum.form === "partial" ? "partial" : "failed";
     const hasNodes = rec.units.some((u) => u.nodeIds.length > 0);
     if (!hasNodes) {
-      if (alive2(section) && !section.children.length) section.remove();
-      if (rec.pageCreated && alive2(page) && !page.children.length && figma.root.children.length > 1) page.remove();
-    } else if (alive2(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+      if (alive3(section) && !section.children.length) section.remove();
+      if (rec.pageCreated && alive3(page) && !page.children.length && figma.root.children.length > 1) page.remove();
+    } else if (alive3(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
     await save();
     return { runId: rec.runId, kind: "result", form: sum.form, ok: sum.ok, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
   }
@@ -14551,12 +14680,12 @@
     const left = [];
     for (const u of [...rec.units].reverse()) {
       if (!u.nodeIds.length) continue;
-      const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive2);
+      const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive3);
       const comps = nodes.filter((x) => x.type === "COMPONENT");
       let used = false;
       for (const c of comps) {
         const inst = await c.getInstancesAsync().catch(() => []);
-        if (inst.some((i) => alive2(i))) {
+        if (inst.some((i) => alive3(i))) {
           used = true;
           break;
         }
@@ -14567,7 +14696,7 @@
       }
       let failed = false;
       for (const nd of [...nodes].reverse()) {
-        if (!alive2(nd)) continue;
+        if (!alive3(nd)) continue;
         if (nd.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
         try {
           nd.remove();
@@ -14578,8 +14707,8 @@
       if (failed) left.push({ name: u.name, reason: "deleteFail" });
       else u.nodeIds = [];
     }
-    if (alive2(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
-    if (rec.pageCreated && alive2(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
+    if (alive3(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
+    if (rec.pageCreated && alive3(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
     return left;
   }
   async function clearRun(fileName, runId, kv, now) {
@@ -14588,12 +14717,12 @@
     const rec = await store.get(fileName, runId);
     if (!rec) throw new Error("cg.err.genGone");
     const section = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
-    const page = alive2(section) ? section.parent : (_a = figma.root.children.find((p) => p.name === COMPONENTS_PAGE)) != null ? _a : null;
-    const left = await removeRun(rec, page, alive2(section) ? section : null);
+    const page = alive3(section) ? section.parent : (_a = figma.root.children.find((p) => p.name === COMPONENTS_PAGE)) != null ? _a : null;
+    const left = await removeRun(rec, page, alive3(section) ? section : null);
     if (!left.length) await store.remove(fileName, runId).catch(() => void 0);
     else {
       rec.state = "canceled";
-      if (alive2(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+      if (alive3(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
       await store.save(rec).catch(() => void 0);
     }
     return left;
@@ -14626,7 +14755,7 @@
     for (const r of recs) {
       if (r.state !== "running" || sections.some((s2) => s2.getPluginData(GEN_RUN_KEY) === r.runId)) continue;
       const s = await figma.getNodeByIdAsync(r.sectionId).catch(() => null);
-      if (alive2(s)) continue;
+      if (alive3(s)) continue;
       r.state = "failed";
       await store.save(r).catch(() => void 0);
     }
