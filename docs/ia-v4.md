@@ -6709,3 +6709,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 단위 테스트(`test/figma.test.mjs` 목): `Mode 1` → `Light` · `Dark` · `Mode 1` + `Dark`(upToDate) → `Light` · 이미 `Light` 그대로 · 다른 모드 `Light` 있음 그대로 · `Dark` + `Dark` → `Light` · `Dark`만 거절(이름 그대로) · 새 `Dark` 지움(대상 0) → 이름 그대로 · `needMigrate` · `darkSource` 이름 그대로 · `Mode 1` + `Dark` · 대상 0 → 이름 그대로 · `renameMode` 예외 → 성공 · `renamed` 없음 · 모드 셋(`Tablet`) 바꿈 · 옛 구조 테스트(기본 `Mode 1` · `Dark` — `deepEqual(r, { filled: 0, kept: 1, targets: 1, changed: true })`) 기대값에 `renamed: true`를 더함
 - [x] 4검사 · `dist/`
 - [ ] 실기 확인: `Mode 1` · `Dark` 파일 [다크 만들기] → 모드 고르개 `Light` · `Dark` · ⌘Z 한 번에 이름까지 되돌림
+
+### B.114 Component Generator — 결과 숫자 성공 · 취소 · 실패 (2026-12-14 사용자 결정 CG14-D1–CG14-D3 · `docs/component-system/generator.md` §3.3 ⑤ · ⑨ · 디자인 비평 2. 파일 쓰기 없음 — 화면 문구 · 요약 계산만. 번호는 B.113 다음 — B.111 · B.112는 계획 번호)
+
+화면 · 문구 · 규칙은 generator.md §3.3 ⑨가 정본이다(이 절은 가리킴과 체크만).
+- [x] 0단계 결정(2026-12-14 사용자 — Q1–Q3 모두 A): 결과 숫자 "성공 a · 취소 b · 실패 c"(0 칸 뺌 · 완료 "단위 k개" → "성공 k") · 만들다 만 단위 = 취소 · `held` · `save` = 실패 · 줄 순서 실패 → 취소 → 성공 · 성공 줄 "{이름} — 만들었어요"
+- [x] CG14-D1(단계 줄 6 회색 "6 속성 · 다음 업데이트")은 B.110이 먼저 병합돼 쓰지 않음(2026-12-14 사용자 — 결과 문구만 남김)
+- [x] 대략 시안 · 정밀 시안 확인(2026-12-14 — `/mnt/project-files/b114/rough/` · `b114/v1/`)
+- [x] 명세(generator.md §3.3 ④ · ⑤ · ⑨(새) · §12 · 이 체크) · 코드 대조 검토 2회 중대 0
+- [x] 구현(`genplan.ts` `genResultSummary` · `GenResLine` · `generate.ts` `GenOutcome.cancel` · `screen.ts` 결과 머리 · 줄 · i18n `cg.resOkN` · `cg.resCancelN` · `cg.resFailN` · `cg.resMade` · 테스트 · 흐름 검사) · 4검사 · `dist/`
+- [x] 실기 확인(2026-12-14 사용자 — 성공 · 취소 나뉨 · 성공 줄)
