@@ -18,6 +18,7 @@ import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBad
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
 import { icon } from './ui/icons';
+import { createGenerator } from './ui/generator/screen';
 import { checkbox } from './ui/components/checkbox';
 import { normScopes, sameScopes, SCOPE_ORDER, SCOPE_TEXT_GROUP, FILL_PARTS } from './lib/scopes';
 import type { ResolvedType, ScopeName } from './lib/tokens';
@@ -32,7 +33,8 @@ import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
 function send(msg: UiToCode): void {
   // 고치기 저장은 '다시 시도'로 다시 보내지 않는다(옛 base로 다시 보내면 안 된다 — 팝업 안에서 다룬다).
-  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE') lastSentMsg = msg;
+  // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③).
+  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK') lastSentMsg = msg;
   opSent(msg); // 최소화 진행 테두리(§4.9) — 사용자가 일으킨 작업만 센다
   parent.postMessage({ pluginMessage: msg }, '*');
 }
@@ -65,8 +67,8 @@ function requestPrereq(): void {
   setTimeout(() => { prereqInFlight = false; }, 3000);
 }
 /* 도구 탭 상태(ia-v4 §4.11a "S-6b") — 시작 때 부르는 updateGates · renderWaitLocks · readScreen이 읽으므로 맨 위에 둔다. */
-type ToolId = 'palette' | 'dark' | 'ts';
-type ToolScreen = 'list' | 'palette' | 'dark' | 'ts';
+type ToolId = 'palette' | 'dark' | 'ts' | 'component';
+type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'component';
 let toolScreen: ToolScreen = 'list';
 /** 다크 · 텍스트 스타일 화면의 조용한 읽기를 쓰기 중에 미뤘는가(ia-v4 §4.11a S-6c1 ①). */
 let toolDeferred = false;
@@ -117,6 +119,49 @@ const tsSelOwned = new Set<number>();
 /** 실행을 보낸 읽은 기준(rememberMainsBound) — 기본 모습 실행이면 null. */
 let tsMakeBase: string | null = null;
 function toolRow(id: ToolId): HTMLElement { return $('toolList').querySelector<HTMLElement>(`[data-tool="${id}"]`)!; }
+/* 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106) — 1단계 분석 · 2단계 결과. 상태는 screen.ts가 든다. */
+const cg = createGenerator({
+  t,
+  send: (msg, quiet) => {
+    const reqId = ++bindReqSeq;
+    msg.reqId = reqId;
+    if (quiet) opSilent = true; // 조용한 읽기 — 진행 테두리 밖(T-P24)
+    send(msg);
+    if (quiet) opSilent = false;
+    return reqId;
+  },
+  writeLockReason: () => writeLockReason(),
+  visible: () => activeTab === 'tools' && toolScreen === 'component' && !isMini,
+  showError: (slot, raw, onRetry) => {
+    const el = $(slot);
+    dropErrorBox(el);
+    el.className = 'status';
+    el.replaceChildren();
+    const f: FriendlyError = raw.startsWith('cg.err.') ? { message: t(`cg.err.${raw.slice('cg.err.'.length)}`), action: t('cg.errAction'), retryable: true } : explainError(raw);
+    const { box, retry } = errorBox(f, f.retryable ? onRetry : null);
+    el.appendChild(box);
+    const card = cardOf(el);
+    if (retry && card) holdPrimaries(card, retry); // C-D14 — 상자가 있는 동안 [다시 시도]가 그 카드의 유일한 주 버튼
+  },
+  dropError: (slot) => {
+    const el = $(slot);
+    dropErrorBox(el);
+    el.replaceChildren();
+    el.className = 'status';
+  },
+  setWarn: (slot, text) => setStatus(slot, text, 'warn'),
+  switchStep: (apply) => {
+    const on = activeTab === 'tools' && toolScreen === 'component';
+    if (on) screenScroll.set(screenKey(), window.scrollY);
+    apply();
+    if (on) { const y = screenScroll.get(screenKey()) ?? 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
+  },
+  confirm: (text, ok, onOk) => {
+    const cancel = modalButton(t('common.cancel'), () => closeModal());
+    const go = modalButton(ok, () => { closeModal(); onOk(); }, true);
+    openModal(text, document.createElement('div'), [cancel, go], undefined, undefined, { focus: cancel });
+  },
+});
 let palP: PaletteResult | null = null;
 /** 지금 목록을 그린 입력의 키 · 마지막으로 지금 번호 응답을 받은 입력의 키 — 다르면 "세는 중" 잠금. */
 let palKey = '';
@@ -1138,6 +1183,7 @@ window.onmessage = (event: MessageEvent) => {
       // v4 §2.5: 플러그인이 만든 선택은 기준을 바꾸지 않는다 — 기준으로 센 찾기 결과는 그대로 유효하다.
       bindLayerSelectPending = false;
       renderBindPrereq();
+      cg.reread(); // 컴포넌트 만들기 1단계 — 고른 것 다시 읽기(generator.md §3.1 ③ ㉡)
       break;
     }
     case 'PROGRESS':
@@ -3849,6 +3895,7 @@ function renderWaitLocks(): void {
   if (palDeferred && !writeLockReason() && activeTab === 'tools' && toolScreen === 'palette' && !isMini) palRequestCount();
   // 다크 · 텍스트 스타일 화면의 미룬 읽기도 같은 때 1번(§4.11a S-6c1 ①)
   if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts') && !isMini && isPaid) toolRead();
+  cg.onLocks(); // 컴포넌트 만들기 — [분석] 잠금 · 미룬 선택 읽기
 }
 /** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다.
  *  트리도 다시 그린다 — 연결 중에는 「모두 켜기」 줄 · 트리 · N 안내 줄을 곧바로 숨기고, 실패하면 되살린다(ia-v4 §4.2 상태표 "연결 중" · B.80). 끝에서 renderBindChrome을 부른다. */
@@ -3968,6 +4015,7 @@ function readScreen(why: ReadWhy): void {
   if (why === 'work' && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
   if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
   if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
+  if (activeTab === 'tools' && toolScreen === 'component') cg.reread(); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
     // B.77 — 작업 뒤 기억이 있으면 들어올 때도 다시 읽고, 만들기는 펼칠 때도 다시 추출한다(§4.3 · §4.4 · §7).
@@ -4046,7 +4094,7 @@ let settingsReturn: SegTab = 'select';
 let subOpener: HTMLElement | null = null;
 /** 플러그인이 열려 있는 동안 기억(§2.6) — 탭·하위 화면별 스크롤. 다시 열면 처음 상태. */
 const screenScroll = new Map<string, number>();
-const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab === 'tools' ? `tools:${toolScreen}` : activeTab);
+const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab === 'tools' ? (toolScreen === 'component' ? `tools:component:${cg.step()}` : `tools:${toolScreen}`) : activeTab);
 
 function showTab(name: TabName): void {
   const changed = name !== activeTab;
@@ -4270,8 +4318,10 @@ function renderToolRows(): void {
     if (lock) lock.textContent = locked ? PAID_LOCK : '';
     row.setAttribute('aria-label', `${t(nm)} · ${t(sub)}${locked ? ` · ${t('common.paidTag')}` : ''}`);
   }
+  // 컴포넌트 만들기 — 베타 동안 전부 무료(CG6-D1 · 🔒 없음). .tool-end가 aria-hidden이라 버튼 이름에 싣는다.
+  toolRow('component').setAttribute('aria-label', `${t('tools.component')} · ${t('tools.componentSub')} · ${t('tools.beta')}`);
 }
-const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles' };
+const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', component: 'tools.component' };
 /** 도구 탭 안 화면 바꾸기 — 목록 · 팔레트 · 다크 · 텍스트 스타일. 머리 하나를 함께 쓴다(§4.11a S-6c1 ①). 스크롤은 화면 열쇠 `tools:*`로 기억(T-P3). */
 function showToolScreen(sc: ToolScreen): void {
   const prev = toolScreen;
@@ -4285,6 +4335,7 @@ function showToolScreen(sc: ToolScreen): void {
   $('toolHead').hidden = sc === 'list';
   if (sc !== 'list') $('toolTitle').textContent = t(TOOL_TITLE[sc]);
   $('toolPalette').hidden = sc !== 'palette';
+  $('toolComponent').hidden = sc !== 'component';
   renderToolLock();
   syncFootShadow();
   if (!changed || activeTab !== 'tools') return;
@@ -4293,6 +4344,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (currentToast()) judgeToastSpace();
   if (sc === 'palette') { palRedraw(); palRequestCount(); }
   if (sc === 'dark' || sc === 'ts') { if (sc === 'ts') renderTsScreen(); toolRead(); }
+  if (sc === 'component') cg.enter();
 }
 /** 잠금 안내(§4.11a S-6c1 ②) — UI가 무료로 알 때 다크 · 텍스트 스타일 화면 몸통 대신. 유료가 되면 들어올 때 읽는 것을 읽는다. */
 function renderToolLock(): void {
@@ -4319,6 +4371,7 @@ function renderToolLock(): void {
 /** 그 도구 화면이 들어올 때 정한 포커스. */
 function toolEnterFocus(): void {
   if (toolScreen === 'palette') { brandColor.focus(); return; }
+  if (toolScreen === 'component') { cg.enterFocus(); return; }
   if (toolLockShown) { $('btnToolLicense').focus(); return; }
   if (toolScreen === 'dark') {
     const link = $('darkPrereqGotoCreate');
@@ -4913,6 +4966,7 @@ function palRetry(): void {
 function toolTakes(msg: CodeToUi): boolean {
   const rid = (msg as { reqId?: number }).reqId;
   if (rid == null) return false;
+  if (cg.takes(msg)) return true; // 컴포넌트 만들기(generator.md §3.1)
   if (toolTakesDarkTs(msg, rid)) return true;
   if (palOwned.has(rid)) {
     palOwned.delete(rid);

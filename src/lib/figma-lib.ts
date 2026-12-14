@@ -44,3 +44,4 @@ export type { DarkModeResult, LightModeResult } from './themeApply';
 export { applyVariableToNodes, pickWeightStyle, SKIP_REASONS } from './applyVar';
 export type { ApplyVarResult, SkipReason } from './applyVar';
 export { syncGlobalHiding, scopesOf, setScopes, isAutoHidden, keepScopes, ORIG_SCOPES_KEY, SCOPE_KEPT_KEY } from './hiddenScopes';
+export { peekSelection, readFrameSnapshot, countLayers, CgReadError } from '../component/read'; // B.106 분석(읽기만)
