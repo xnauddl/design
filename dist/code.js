@@ -504,6 +504,55 @@
     "cg.makeForced": "\uD544\uC694 \xB7 \uD558\uC704",
     "cg.makeCycle": "\uC21C\uD658 \xB7 \uBCF4\uB958",
     "cg.makeSummary": "\uB9CC\uB4E4 \uB2E8\uC704 {k}\uAC1C \xB7 \uC870\uD569 {n}\uAC1C",
+    // B.109 5단계 매핑(generator.md §3.4 — 2026-12-14 정밀 시안 확정 문구)
+    "cg.stepMap": "\uB9E4\uD551",
+    "cg.backMap": "\u2039 5 \uB9E4\uD551",
+    "cg.mapHint": "Variant\uB9C8\uB2E4 \uBD99\uC77C \uBCC0\uC218\uB97C \uD655\uC778\uD558\uC138\uC694. \uAC12\uC774 \uAC19\uC740 \uBCC0\uC218\uB9CC \uC790\uB3D9\uC73C\uB85C \uACE8\uB790\uC5B4\uC694.",
+    "cg.mapOld": "\uC774\uC804 \uBD84\uC11D\uC774\uB77C \uD06C\uAE30 \xB7 \uC0C9 \uC904\uC774 \uC5C6\uC5B4\uC694 \u2014 \uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 \uBCF4\uC5EC\uC694",
+    "cg.mapReading": "\uBCC0\uC218\uB97C \uC77D\uB294 \uC911\u2026",
+    "cg.mapTail": "\uC5F0\uACB0 {a}",
+    "cg.mapTailExisting": " \xB7 \uC774\uBBF8 \uC5F0\uACB0 {e}",
+    "cg.mapTailErr": " \xB7 \uC624\uB958 {x}",
+    "cg.mapNone": "\uBD99\uC77C \uBCC0\uC218 \uC5C6\uC74C",
+    "cg.mapSummary": "\uBCC0\uC218 \uC5F0\uACB0 {r}\uACF3",
+    "cg.mapSummaryErr": " \xB7 \uC624\uB958 {x}\uACF3",
+    "cg.mapLockErr": "\uB9DE\uC9C0 \uC54A\uB294 \uC5F0\uACB0\uC744 \uB044\uAC70\uB098 \uB2E4\uB978 \uBCC0\uC218\uB97C \uACE0\uB974\uC138\uC694",
+    "cg.mapLockRead": "\uBCC0\uC218\uB97C \uC77D\uC740 \uB4A4\uC5D0 \uAC08 \uC218 \uC788\uC5B4\uC694",
+    "cg.mapLockMake": "\uBCC0\uC218\uB97C \uC77D\uC740 \uB4A4\uC5D0 \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694",
+    "cg.mapSubHint": "\uAC12\uC774 \uAC19\uC740 \uBCC0\uC218\uB9CC \uACE0\uB97C \uC218 \uC788\uC5B4\uC694. \uC790\uB3D9\uC73C\uB85C \uACE0\uB978 \uCE78",
+    "cg.mapDefault": " \xB7 \uAE30\uBCF8",
+    "cg.mapColTarget": "\uB300\uC0C1",
+    "cg.mapColCur": "\uD604\uC7AC \uAC12",
+    "cg.mapColVar": "\uBCC0\uC218",
+    "cg.mapColVal": "\uBCC0\uC218 \uAC12",
+    "cg.mapColState": "\uC0C1\uD0DC",
+    "cg.mapRoot": "\uB8E8\uD2B8",
+    "cg.mapPickNone": "\uACE0\uB974\uC9C0 \uC54A\uC74C",
+    "cg.mapNoOther": "\uAC12\uC774 \uAC19\uC740 \uB2E4\uB978 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.mapPickFirst": "\uBC14\uAFC0 \uBCC0\uC218\uB97C \uBA3C\uC800 \uACE0\uB974\uC138\uC694",
+    "cg.mapSt.ok": "\uC5F0\uACB0",
+    "cg.mapSt.existing": "\uC774\uBBF8 \uC5F0\uACB0 \xB7 {name}",
+    "cg.mapSt.mismatch": "\uAC12\uC774 \uB2EC\uB77C\uC694",
+    "cg.mapSt.scope": "\uC6A9\uB3C4\uAC00 \uB9DE\uC9C0 \uC54A\uC544\uC694",
+    "cg.mapSt.missing": "\uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.mapField.width": "\uB108\uBE44",
+    "cg.mapField.height": "\uB192\uC774",
+    "cg.mapField.paddingTop": "\uC704 \uC5EC\uBC31",
+    "cg.mapField.paddingRight": "\uC624\uB978\uCABD \uC5EC\uBC31",
+    "cg.mapField.paddingBottom": "\uC544\uB798 \uC5EC\uBC31",
+    "cg.mapField.paddingLeft": "\uC67C\uCABD \uC5EC\uBC31",
+    "cg.mapField.itemSpacing": "\uAC04\uACA9",
+    "cg.mapField.radius": "\uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.topLeft": "\uC67C\uCABD \uC704 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.topRight": "\uC624\uB978\uCABD \uC704 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.bottomRight": "\uC624\uB978\uCABD \uC544\uB798 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.bottomLeft": "\uC67C\uCABD \uC544\uB798 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.strokeWeight": "\uC120 \uB450\uAED8",
+    "cg.mapField.fill": "\uCC44\uC6C0",
+    "cg.mapField.stroke": "\uC120 \uC0C9",
+    "cg.mapField.fontSize": "\uAE00\uC790 \uD06C\uAE30",
+    "cg.makeMapTail": " \xB7 \uBCC0\uC218 \uC5F0\uACB0 {r}\uACF3",
+    "cg.makeMapReading": " \xB7 \uBCC0\uC218\uB97C \uC77D\uB294 \uC911\u2026",
     "cg.make": "\uB9CC\uB4E4\uAE30",
     "cg.makeNone": "\uB9CC\uB4E4 \uB2E8\uC704\uB97C \uD558\uB098 \uC774\uC0C1 \uCF1C\uC138\uC694",
     "cg.needChild": "\uD558\uC704 \uCEF4\uD3EC\uB10C\uD2B8\uAC00 \uD544\uC694\uD574\uC694",
@@ -519,6 +568,7 @@
     "cg.planIssue.notFound": "\uB9CC\uB4E4 \uC870\uD569\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.planIssue.dupCombo": "\uAC19\uC740 \uC870\uD569\uC774 \uB458 \uC774\uC0C1\uC774\uC5D0\uC694",
     "cg.planIssue.defaultOutside": "\uAE30\uBCF8 Variant\uAC00 \uB9CC\uB4E4 \uC870\uD569\uC5D0 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.mapping": "\uB9DE\uC9C0 \uC54A\uB294 \uBCC0\uC218 \uC5F0\uACB0\uC774 \uC788\uC5B4\uC694",
     "cg.making": "{name} \uB9CC\uB4DC\uB294 \uC911",
     "cg.stopping": "\uBA48\uCD94\uB294 \uC911\u2026",
     "cg.cancel": "\uCDE8\uC18C",
@@ -538,6 +588,8 @@
     "cg.genReason.error": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.genReason.deleteFail": "\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.genReason.unclear": "\uAE30\uB85D\uACFC \uB2EC\uB77C \uBCF4\uB958\uD588\uC5B4\uC694",
+    "cg.genReason.mapChanged": "\uBCC0\uC218 \uC5F0\uACB0\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694 \xB7 5 \uB9E4\uD551\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
+    "cg.genReason.mapFail": "\uBCC0\uC218\uB97C \uBD99\uC774\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.clearRun": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
     "cg.toStart": "\uCC98\uC74C\uC73C\uB85C",
     "cg.clearConfirm": "\uC774\uBC88 \uC2E4\uD589\uC73C\uB85C \uB9CC\uB4E0 Component\uB97C \uC9C0\uC6CC\uC694",
@@ -562,6 +614,8 @@
     "cg.err.save": "\uBD84\uC11D \uACB0\uACFC\uB97C \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.errAction.save": "[\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "cg.err.planSave": "\uC815\uD55C \uAC83\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.mapRead": "\uBCC0\uC218\uB97C \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.errAction.mapRead": "[\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "cg.errAction.planSave": "\uD50C\uB7EC\uADF8\uC778\uC744 \uB2EB\uC73C\uBA74 \uC0AC\uB77C\uC9C8 \uC218 \uC788\uC5B4\uC694. [\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
@@ -13135,7 +13189,10 @@
       kind: p.type === "SOLID" ? "solid" : p.type === "IMAGE" ? "image" : p.type.startsWith("GRADIENT") ? "gradient" : "other",
       visible: p.visible !== false
     };
-    if (p.type === "SOLID") out.hex = `#${hex2(p.color.r)}${hex2(p.color.g)}${hex2(p.color.b)}`;
+    if (p.type === "SOLID") {
+      out.hex = `#${hex2(p.color.r)}${hex2(p.color.g)}${hex2(p.color.b)}`;
+      out.alpha = roundAlpha(p.opacity);
+    }
     const bv = (_a = p.boundVariables) == null ? void 0 : _a.color;
     if (bv == null ? void 0 : bv.id) out.boundVar = bv.id;
     return out;
@@ -13168,6 +13225,11 @@
       bound: boundOf(node),
       insideInstance: false
     };
+    if ("width" in node) s.exact = { w: round2(node.width), h: round2(node.height) };
+    if ("layoutSizingHorizontal" in node) {
+      const l = node;
+      s.sizing = { h: String(l.layoutSizingHorizontal), v: String(l.layoutSizingVertical) };
+    }
     if ("locked" in node && node.locked) s.locked = true;
     if (insideComponent) s.insideComponent = true;
     if ("layoutMode" in node && node.layoutMode && node.layoutMode !== "NONE") {
@@ -13245,7 +13307,7 @@
       } catch (e) {
       }
     }
-    return { rootId: root.id, takenAt: Date.now(), nodes, varNames };
+    return { rootId: root.id, takenAt: Date.now(), nodes, varNames, mapFields: 1 };
   }
 
   // src/component/scan.ts
@@ -13757,7 +13819,10 @@
   function isSavedPlan(x) {
     if (!isObj(x) || x.v !== 1 || typeof x.analysisVersion !== "string" || typeof x.planVersion !== "number") return false;
     const p = x.plan;
-    return isObj(p) && Array.isArray(p.drafts) && isObj(p.pickSets) && Array.isArray(p.pickSingles) && typeof p.version === "number";
+    if (!(isObj(p) && Array.isArray(p.drafts) && isObj(p.pickSets) && Array.isArray(p.pickSingles) && typeof p.version === "number")) return false;
+    if (p.maps === void 0) return true;
+    if (!isObj(p.maps)) return false;
+    return Object.values(p.maps).every((m) => isObj(m) && typeof m.on === "boolean" && (m.variableId === null || typeof m.variableId === "string") && (m.origin === "suggested" || m.origin === "user"));
   }
   function cgFrameMatches(rec, live) {
     if (!live || live.type !== "FRAME") return false;
@@ -13962,7 +14027,179 @@
     };
   }
 
+  // src/component/mapplan.ts
+  var CORNERS2 = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
+  var PAD = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"];
+  var STROKE_SIDES = ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"];
+  function fieldsOf(n) {
+    var _a, _b, _c;
+    const out = [];
+    const num = (field, v, existing) => {
+      out.push(__spreadValues({ field, key: valueKeyOf("num", v) }, existing ? { existing } : {}));
+    };
+    if (n.type !== "TEXT" && n.exact && n.sizing) {
+      if (n.sizing.h === "FIXED") num("width", n.exact.w, n.bound.width);
+      if (n.sizing.v === "FIXED") num("height", n.exact.h, n.bound.height);
+    }
+    const al = n.autoLayout;
+    if (al) {
+      PAD.forEach((f, i) => num(f, al.padding[i], n.bound[f]));
+      if ((al.mode === "HORIZONTAL" || al.mode === "VERTICAL") && al.align.split("/")[0] !== "SPACE_BETWEEN") num("itemSpacing", al.gap, n.bound.itemSpacing);
+    }
+    if (typeof n.radius === "number" && n.radius) {
+      num("radius", n.radius, CORNERS2.map((c) => n.bound[`${c}Radius`]).find(Boolean));
+    } else if (Array.isArray(n.radius)) {
+      n.radius.forEach((r, i) => {
+        if (r) num(`radius.${CORNERS2[i]}`, r, n.bound[`${CORNERS2[i]}Radius`]);
+      });
+    }
+    if (typeof n.strokeWeight === "number" && ((_a = n.strokes) == null ? void 0 : _a.some((p) => p.visible))) {
+      num("strokeWeight", n.strokeWeight, (_b = n.bound.strokeWeight) != null ? _b : STROKE_SIDES.map((k) => n.bound[k]).find(Boolean));
+    }
+    const paint = (list, kind) => {
+      (list != null ? list : []).forEach((p, i) => {
+        if (p.kind !== "solid" || !p.visible || !p.hex || p.alpha === void 0) return;
+        out.push(__spreadValues({ field: `${kind}.${i}`, key: valueKeyOf("color", p.hex, p.alpha) }, p.boundVar ? { existing: p.boundVar } : {}));
+      });
+    };
+    paint(n.fills, "fill");
+    paint(n.strokes, "stroke");
+    if (n.type === "TEXT" && typeof ((_c = n.text) == null ? void 0 : _c.fontSize) === "number") num("fontSize", n.text.fontSize, n.bound.fontSize);
+    return out;
+  }
+  function placeOf2(field, nodeType) {
+    if (field.startsWith("fill.")) return { type: "COLOR", allowed: fillScopesFor(nodeType) };
+    if (field.startsWith("stroke.")) return { type: "COLOR", allowed: STROKE_SCOPES };
+    if (field === "radius" || field.startsWith("radius.")) return { type: "FLOAT", allowed: [FIELD_SCOPE.topLeftRadius] };
+    return { type: "FLOAT", allowed: [FIELD_SCOPE[field]] };
+  }
+  function statusOf2(row, byId) {
+    if (!row.pick.on) return row.existingVar ? "existing" : "ok";
+    const v = row.pick.variableId ? byId.get(row.pick.variableId) : void 0;
+    if (!v) return "missing";
+    const pl = placeOf2(row.field, row.nodeType);
+    if (v.type !== pl.type || v.key == null || v.key !== row.currentValue) return "mismatch";
+    if (!scopeFitsPlace(v.scopes, pl.allowed)) return "scope";
+    return "ok";
+  }
+  function comboOfMatch(u, match) {
+    var _a;
+    if (u.kind !== "set") return (_a = u.variants.selected[0]) != null ? _a : "";
+    const idx = u.properties.map((p) => p.values.findIndex((x) => x.id === match[p.id]));
+    return idx.some((i) => i < 0) ? null : idx.join(".");
+  }
+
+  // src/component/mapping.ts
+  function nodeAt(root, path) {
+    var _a, _b;
+    let n = root;
+    for (const i of path) {
+      n = (_b = ((_a = n == null ? void 0 : n.children) != null ? _a : [])[i]) != null ? _b : null;
+      if (!n) return null;
+    }
+    return n;
+  }
+  var alive = (n) => !!n && !n.removed;
+  async function liveKey(node, field) {
+    var _a, _b;
+    const snap = await snapNode(node, [], false);
+    return (_b = (_a = fieldsOf(snap).find((f) => f.field === field)) == null ? void 0 : _a.key) != null ? _b : null;
+  }
+  async function mappingsStillFit(u, byId) {
+    var _a;
+    for (const r of (_a = u.mappings) != null ? _a : []) {
+      const combo = comboOfMatch(u, r.match);
+      const mem = combo === null ? void 0 : u.variants.members.find((m) => m.combo === combo);
+      if (!mem) return false;
+      const src = await figma.getNodeByIdAsync(mem.nodeId).catch(() => null);
+      const node = alive(src) ? nodeAt(src, r.layerPath) : null;
+      if (!node) return false;
+      let key;
+      try {
+        key = await liveKey(node, r.field);
+      } catch (e) {
+        return false;
+      }
+      if (key === null) return false;
+      const st = statusOf2({ field: r.field, nodeType: node.type, currentValue: key, pick: { on: true, variableId: r.variableId, origin: "user" } }, byId);
+      if (st !== "ok") return false;
+    }
+    return true;
+  }
+  var idsOf = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((a) => a == null ? void 0 : a.id).filter((x) => typeof x === "string");
+  function boundTo(node, field, id) {
+    var _a, _b, _c;
+    const bv = (_a = node.boundVariables) != null ? _a : {};
+    const all = (k) => {
+      const ids = idsOf(bv[k]);
+      return ids.length > 0 && ids.every((x) => x === id);
+    };
+    if (field === "radius") return CORNERS2.every((c) => all(`${c}Radius`));
+    if (field.startsWith("radius.")) return all(`${field.slice(7)}Radius`);
+    if (field === "strokeWeight") return all("strokeWeight") || ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"].every(all);
+    if (field.startsWith("fill.") || field.startsWith("stroke.")) {
+      const [kind, i] = field.split(".");
+      const paints3 = node[kind === "fill" ? "fills" : "strokes"];
+      const p = Array.isArray(paints3) ? paints3[Number(i)] : void 0;
+      return ((_c = (_b = p == null ? void 0 : p.boundVariables) == null ? void 0 : _b.color) == null ? void 0 : _c.id) === id;
+    }
+    return all(field);
+  }
+  async function bindOne(node, field, v) {
+    const n = node;
+    if (field === "radius") {
+      for (const c of CORNERS2) n.setBoundVariable(`${c}Radius`, v);
+      return;
+    }
+    if (field.startsWith("radius.")) {
+      n.setBoundVariable(`${field.slice(7)}Radius`, v);
+      return;
+    }
+    if (field.startsWith("fill.") || field.startsWith("stroke.")) {
+      const [kind, i] = field.split(".");
+      const prop = kind === "fill" ? "fills" : "strokes";
+      const g = node;
+      const list = [...g[prop]];
+      const idx = Number(i);
+      if (!list[idx] || list[idx].type !== "SOLID") throw new Error("mapFail");
+      list[idx] = figma.variables.setBoundVariableForPaint(list[idx], "color", v);
+      g[prop] = list;
+      return;
+    }
+    if (field === "fontSize") {
+      const t2 = node;
+      if (t2.fontName === figma.mixed) await Promise.all(t2.getStyledTextSegments(["fontName"]).map((s) => figma.loadFontAsync(s.fontName)));
+      else await figma.loadFontAsync(t2.fontName);
+    }
+    n.setBoundVariable(field, v);
+  }
+  async function applyMappings(u, comps, rules = ((_a) => (_a = u.mappings) != null ? _a : [])()) {
+    for (const r of rules) {
+      const combo = comboOfMatch(u, r.match);
+      const comp = combo === null ? void 0 : comps.get(combo);
+      const node = comp ? nodeAt(comp, r.layerPath) : null;
+      if (!node) throw new Error("mapFail");
+      try {
+        const v = await figma.variables.getVariableByIdAsync(r.variableId);
+        if (!v) throw new Error("mapFail");
+        const before = await liveKey(node, r.field);
+        await bindOne(node, r.field, v);
+        const after = await liveKey(node, r.field);
+        if (before === null || before !== after || !boundTo(node, r.field, r.variableId)) throw new Error("mapFail");
+      } catch (e) {
+        throw new Error("mapFail");
+      }
+    }
+  }
+
   // src/component/generate.ts
+  async function varsFor(units) {
+    if (!units.some((u) => {
+      var _a;
+      return ((_a = u.mappings) != null ? _a : []).length;
+    })) return /* @__PURE__ */ new Map();
+    return (await readVarInfos()).infoById;
+  }
   var GEN_RUN_KEY = "dsl.cg.genRun";
   var GEN_DONE_KEY = "dsl.cg.genDone";
   var COMPONENTS_PAGE = "Components";
@@ -13973,7 +14210,7 @@
     if (!existing.includes(base)) return base;
     for (let i = 2; ; i++) if (!existing.includes(`${base} (${i})`)) return `${base} (${i})`;
   }
-  function nodeAt(root, path) {
+  function nodeAt2(root, path) {
     var _a, _b;
     let n = root;
     for (const i of path) {
@@ -13990,7 +14227,7 @@
     }
     if ("children" in n) for (const c of n.children) stripCgData(c);
   }
-  var alive = (n) => !!n && !n.removed;
+  var alive2 = (n) => !!n && !n.removed;
   async function componentsPage() {
     const found = figma.root.children.find((p) => p.name === COMPONENTS_PAGE);
     if (found) {
@@ -14006,7 +14243,7 @@
   }
   async function sameAsSnapshot(snap, cand, nodeId) {
     const live = await figma.getNodeByIdAsync(nodeId).catch(() => null);
-    if (!alive(live) || live.type !== "FRAME") return false;
+    if (!alive2(live) || live.type !== "FRAME") return false;
     const key = cand.join(".");
     const me = snap.nodes.find((n) => n.path.join(".") === key);
     if (!me || me.name !== live.name) return false;
@@ -14014,7 +14251,7 @@
     return countLayers(live, under + 1) === under;
   }
   async function runGeneration(args, io) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const store = createGenStore(io.kv, io.now);
     const { plan, names, snapshot, fileName } = args;
     const order = runOrder(plan);
@@ -14025,13 +14262,13 @@
     if (args.resume) {
       rec = args.resume;
       const s = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
-      if (!alive(s)) throw new Error("cg.err.genGone");
+      if (!alive2(s)) throw new Error("cg.err.genGone");
       section = s;
       page = s.parent;
       for (const u of rec.units) {
         if (u.state === "done") {
           const nodes = await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)));
-          if (!nodes.length || nodes.some((n2) => !alive(n2))) {
+          if (!nodes.length || nodes.some((n2) => !alive2(n2))) {
             u.state = "held";
             u.error = "unclear";
           }
@@ -14040,11 +14277,27 @@
         if (u.state === "held") continue;
         for (const id of [...u.nodeIds].reverse()) {
           const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
-          if (alive(n2) && "remove" in n2) n2.remove();
+          if (alive2(n2) && "remove" in n2) n2.remove();
         }
         u.nodeIds = [];
         u.state = "todo";
         delete u.error;
+      }
+      const left = rec.units.filter((u) => u.state === "todo").map((u) => byId.get(u.unitId)).filter((u) => !!u);
+      const vmap = await varsFor(left);
+      const bad = /* @__PURE__ */ new Set();
+      for (const u of left) if (((_a = u.mappings) != null ? _a : []).length && !await mappingsStillFit(u, vmap)) bad.add(u.id);
+      let grow = bad.size > 0;
+      while (grow) {
+        grow = false;
+        for (const u of left) if (!bad.has(u.id) && ((_b = u.dependsOn) != null ? _b : []).some((d) => bad.has(d))) {
+          bad.add(u.id);
+          grow = true;
+        }
+      }
+      for (const u of rec.units) if (bad.has(u.unitId)) {
+        u.state = "held";
+        u.error = "mapChanged";
       }
       rec.state = "running";
     } else {
@@ -14058,15 +14311,25 @@
           }
         }
       }
-      const held = new Set(changed);
-      let grew = true;
-      while (grew) {
-        grew = false;
-        for (const u of order) if (!held.has(u.id) && ((_a = u.dependsOn) != null ? _a : []).some((d) => held.has(d))) {
-          held.add(u.id);
-          grew = true;
+      const vmap = await varsFor(order);
+      const mapBad = /* @__PURE__ */ new Set();
+      for (const u of order) if (!changed.has(u.id) && ((_c = u.mappings) != null ? _c : []).length && !await mappingsStillFit(u, vmap)) mapBad.add(u.id);
+      const close = (seed) => {
+        var _a2;
+        const out = new Set(seed);
+        let grew = true;
+        while (grew) {
+          grew = false;
+          for (const u of order) if (!out.has(u.id) && ((_a2 = u.dependsOn) != null ? _a2 : []).some((d) => out.has(d))) {
+            out.add(u.id);
+            grew = true;
+          }
         }
-      }
+        return out;
+      };
+      const heldChanged = close(changed);
+      const held = /* @__PURE__ */ new Set([...heldChanged, ...close(mapBad)]);
+      const reasonOf = (id) => heldChanged.has(id) ? "changed" : "mapChanged";
       const pg = await componentsPage();
       page = pg.page;
       const startedAt = io.now();
@@ -14092,7 +14355,7 @@
         plan,
         units: order.map((u) => {
           var _a2;
-          return __spreadValues({ unitId: u.id, name: (_a2 = names[u.id]) != null ? _a2 : u.id, state: held.has(u.id) ? "held" : "todo", nodeIds: [] }, held.has(u.id) ? { error: "changed" } : {});
+          return __spreadValues({ unitId: u.id, name: (_a2 = names[u.id]) != null ? _a2 : u.id, state: held.has(u.id) ? "held" : "todo", nodeIds: [] }, held.has(u.id) ? { error: reasonOf(u.id) } : {});
         })
       };
     }
@@ -14109,7 +14372,7 @@
     };
     if (!await save()) {
       const made2 = [section, ...rec.pageCreated ? [page] : []];
-      for (const n2 of made2) if (alive(n2) && !("children" in n2 && n2.children.length)) n2.remove();
+      for (const n2 of made2) if (alive2(n2) && !("children" in n2 && n2.children.length)) n2.remove();
       throw new Error("cg.err.genSave");
     }
     const made = /* @__PURE__ */ new Map();
@@ -14121,10 +14384,10 @@
       for (const id of u.nodeIds) {
         const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
         if ((n2 == null ? void 0 : n2.type) === "COMPONENT_SET") for (const c of n2.children) {
-          const combo = (_b = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)) == null ? void 0 : _b.combo;
+          const combo = (_d = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)) == null ? void 0 : _d.combo;
           if (combo !== void 0 && c.type === "COMPONENT") m.set(combo, c);
         }
-        if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && ((_c = n2.parent) == null ? void 0 : _c.type) !== "COMPONENT_SET") m.set((_d = unit.variants.selected[0]) != null ? _d : "", n2);
+        if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && ((_e = n2.parent) == null ? void 0 : _e.type) !== "COMPONENT_SET") m.set((_f = unit.variants.selected[0]) != null ? _f : "", n2);
       }
       made.set(u.unitId, m);
     }
@@ -14142,7 +14405,7 @@
       if (cancelPoint()) break;
       const unit = byId.get(ur.unitId);
       io.progress({ runId: rec.runId, i: doneCount + 1, n, name: ur.name });
-      const badChild = ((_e = unit.dependsOn) != null ? _e : []).some((d) => {
+      const badChild = ((_g = unit.dependsOn) != null ? _g : []).some((d) => {
         var _a2;
         return ((_a2 = recOf(d)) == null ? void 0 : _a2.state) !== "done";
       });
@@ -14159,14 +14422,14 @@
         for (const mem of unit.variants.members) {
           if (!unit.variants.selected.includes(mem.combo)) continue;
           const src = await figma.getNodeByIdAsync(mem.nodeId);
-          if (!alive(src)) throw new Error("changed");
+          if (!alive2(src)) throw new Error("changed");
           const clone = src.clone();
           section.appendChild(clone);
           ur.nodeIds.push(clone.id);
           stripCgData(clone);
-          for (const ln of ((_f = unit.links) != null ? _f : []).filter((x) => x.combo === mem.combo)) {
-            const target = nodeAt(clone, ln.path);
-            const main = (_g = made.get(ln.unit)) == null ? void 0 : _g.get(ln.childCombo);
+          for (const ln of ((_h = unit.links) != null ? _h : []).filter((x) => x.combo === mem.combo)) {
+            const target = nodeAt2(clone, ln.path);
+            const main = (_i = made.get(ln.unit)) == null ? void 0 : _i.get(ln.childCombo);
             if (!target || !main) throw new Error("childFail");
             const parent = target.parent;
             const idx = parent.children.indexOf(target);
@@ -14215,6 +14478,7 @@
           top = [...comps.values()][0];
           ur.nodeIds = [top.id];
         }
+        if (((_j = unit.mappings) != null ? _j : []).length) await applyMappings(unit, comps);
         top.x = 40;
         top.y = y;
         y += top.height + 80;
@@ -14237,14 +14501,14 @@
         for (const id of [...ur.nodeIds].reverse()) {
           const nd = await figma.getNodeByIdAsync(id).catch(() => null);
           try {
-            if (alive(nd)) nd.remove();
+            if (alive2(nd)) nd.remove();
           } catch (e2) {
             left.push(id);
           }
         }
         ur.nodeIds = left;
         ur.state = "failed";
-        ur.error = code === "changed" ? "changed" : code === "childFail" ? "childFail" : "error";
+        ur.error = code === "changed" ? "changed" : code === "childFail" ? "childFail" : code === "mapFail" ? "mapFail" : "error";
         half = null;
         doneCount++;
         if (!await save()) break;
@@ -14262,7 +14526,7 @@
         const left = await removeRun(rec, page, section);
         if (left.length) {
           rec.state = "canceled";
-          if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+          if (alive2(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
           await save();
         } else await store.remove(fileName, rec.runId).catch(() => void 0);
         return { runId: rec.runId, kind: "rolled", form: "failed", ok: 0, fail: 0, lines: [], deletable: false, left };
@@ -14277,9 +14541,9 @@
     rec.state = canceled ? "canceled" : sum.form === "done" ? "done" : sum.form === "partial" ? "partial" : "failed";
     const hasNodes = rec.units.some((u) => u.nodeIds.length > 0);
     if (!hasNodes) {
-      if (alive(section) && !section.children.length) section.remove();
-      if (rec.pageCreated && alive(page) && !page.children.length && figma.root.children.length > 1) page.remove();
-    } else if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+      if (alive2(section) && !section.children.length) section.remove();
+      if (rec.pageCreated && alive2(page) && !page.children.length && figma.root.children.length > 1) page.remove();
+    } else if (alive2(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
     await save();
     return { runId: rec.runId, kind: "result", form: sum.form, ok: sum.ok, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
   }
@@ -14287,12 +14551,12 @@
     const left = [];
     for (const u of [...rec.units].reverse()) {
       if (!u.nodeIds.length) continue;
-      const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive);
+      const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive2);
       const comps = nodes.filter((x) => x.type === "COMPONENT");
       let used = false;
       for (const c of comps) {
         const inst = await c.getInstancesAsync().catch(() => []);
-        if (inst.some((i) => alive(i))) {
+        if (inst.some((i) => alive2(i))) {
           used = true;
           break;
         }
@@ -14303,7 +14567,7 @@
       }
       let failed = false;
       for (const nd of [...nodes].reverse()) {
-        if (!alive(nd)) continue;
+        if (!alive2(nd)) continue;
         if (nd.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
         try {
           nd.remove();
@@ -14314,8 +14578,8 @@
       if (failed) left.push({ name: u.name, reason: "deleteFail" });
       else u.nodeIds = [];
     }
-    if (alive(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
-    if (rec.pageCreated && alive(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
+    if (alive2(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
+    if (rec.pageCreated && alive2(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
     return left;
   }
   async function clearRun(fileName, runId, kv, now) {
@@ -14324,12 +14588,12 @@
     const rec = await store.get(fileName, runId);
     if (!rec) throw new Error("cg.err.genGone");
     const section = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
-    const page = alive(section) ? section.parent : (_a = figma.root.children.find((p) => p.name === COMPONENTS_PAGE)) != null ? _a : null;
-    const left = await removeRun(rec, page, alive(section) ? section : null);
+    const page = alive2(section) ? section.parent : (_a = figma.root.children.find((p) => p.name === COMPONENTS_PAGE)) != null ? _a : null;
+    const left = await removeRun(rec, page, alive2(section) ? section : null);
     if (!left.length) await store.remove(fileName, runId).catch(() => void 0);
     else {
       rec.state = "canceled";
-      if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+      if (alive2(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
       await store.save(rec).catch(() => void 0);
     }
     return left;
@@ -14362,7 +14626,7 @@
     for (const r of recs) {
       if (r.state !== "running" || sections.some((s2) => s2.getPluginData(GEN_RUN_KEY) === r.runId)) continue;
       const s = await figma.getNodeByIdAsync(r.sectionId).catch(() => null);
-      if (alive(s)) continue;
+      if (alive2(s)) continue;
       r.state = "failed";
       await store.save(r).catch(() => void 0);
     }
@@ -15205,6 +15469,16 @@
             return n && "width" in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
           }).catch(() => null);
           post(__spreadValues(__spreadValues({ type: "CG_LOADED" }, rid(msg)), loaded ? { loaded } : {}));
+          break;
+        }
+        case "CG_MAP_READ": {
+          let vars;
+          try {
+            vars = (await readVarInfos()).infos;
+          } catch (e) {
+            throw new Error("cg.err.mapRead");
+          }
+          post(__spreadProps(__spreadValues({ type: "CG_MAP_VARS" }, rid(msg)), { vars }));
           break;
         }
         case "CG_SAVE_PLAN": {

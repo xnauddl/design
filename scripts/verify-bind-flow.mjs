@@ -7723,7 +7723,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   const pk0 = await lastOf('CG_PEEK');
   check('B.106 줄 → 1단계 · 머리 "컴포넌트 만들기" · CG_PEEK 보냄 · 읽는 중 · [분석] 잠금 · 포커스 [분석]',
     !!pk0 && (await p.textContent('#toolTitle')) === '컴포넌트 만들기' && (await p.textContent('#cgFrameRow')) === '선택을 읽는 중…' && (await p.getAttribute('#btnCgAnalyze', 'aria-disabled')) === 'true' && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgAnalyze');
-  check('B.106 단계 줄 "1 분석 › 2 결과 › 3 검토 › 4 범위 › 7 만들기"(결과 전 2 · 3 · 4 · 7은 버튼 아님 — B.107a · B.108)', (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›7 만들기' && (await p.$$('#cgSteps button')).length === 0);
+  check('B.106 단계 줄 "1 분석 › 2 결과 › 3 검토 › 4 범위 › 5 매핑 › 7 만들기"(결과 전 2 · 3 · 4 · 5 · 7은 버튼 아님 — B.107a · B.108 · B.109)', (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›5 매핑›7 만들기' && (await p.$$('#cgSteps button')).length === 0);
   await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk0.reqId, reason: 'none' });
   await p.waitForTimeout(30);
   check('B.106 막힘 none → "캔버스에서 Frame 하나를 선택하세요" · [분석] 잠금(툴팁 같은 글)', (await p.textContent('#cgFrameRow')) === '캔버스에서 Frame 하나를 선택하세요' && (await p.getAttribute('#btnCgAnalyze', 'title')) === '캔버스에서 Frame 하나를 선택하세요');
@@ -7857,7 +7857,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.107a 3단계 목록 — 안내(아직 아무것도) · Set 후보 · 축을 정하면 · 받을 수 없는 묶음 · 단일 개수 · 포커스 첫 줄 · 아래 줄',
       l3.join('|') === ['묶음마다 Set으로 받을지 정해요. 아직 아무것도 받지 않았어요.', 'Set 후보', 'Button × 3축 Size · Type · 찾은 조합 3 / 전체 4 · 정하지 않음받기받지 않기›', 'Badge × 3축 Size · 찾은 조합 2 / 전체 2 · 정하지 않음받기받지 않기›', '축을 정하면 Set이 되는 묶음', 'PillGroup × 3축 없음 · 차이: 인스턴스 메인 3종 · 정하지 않음›', '받을 수 없는 묶음', 'Tag / Small · Chip / Small충돌 — 단일 Component로만›', '단일 Component', '11개 — 4단계에서 고를 수 있어요'].join('|')
         && (await p.evaluate(() => document.activeElement?.textContent?.startsWith('Button × 3'))) && (await p.textContent('#btnCgBack3')) === '‹ 2 결과' && (await p.textContent('#btnCgNext3')) === '다음 — 범위 →'
-        && (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›7 만들기', JSON.stringify(l3));
+        && (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›5 매핑›7 만들기', JSON.stringify(l3));
     // Set 후보 줄 바로 정하기(2026-12-11 사용자 결정 A) — 축 없음 · 받을 수 없는 줄에는 버튼 없음
     check('B.107a Set 후보 줄에만 [받기] [받지 않기] · 같은 조합이 있으면 [받기] 잠금(툴팁 "같은 조합에서 쓸 멤버를 하나씩 고르세요")',
       (await p.$$('#cgBody3 button.cg-quick')).length === 4 && (await p.getAttribute('#cgBody3 button[data-quick="take:1.0|1.1|1.2"]', 'aria-disabled')) === 'true'
@@ -8111,11 +8111,17 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(30);
   await p.click('#btnCgNext4');
   await p.waitForTimeout(30);
+  const mapReply = async (vars = []) => { const r = await lastOf('CG_MAP_READ'); await recv(p, { type: 'CG_MAP_VARS', reqId: r.reqId, vars }); await p.waitForTimeout(30); };
+  check('B.109 4 [다음 →] → 5단계 · CG_MAP_READ', !(await p.$eval('#cgStep5', (x) => x.hidden)) && !!(await lastOf('CG_MAP_READ')));
+  await mapReply();
+  await p.click('#btnCgNext5');
+  await p.waitForTimeout(30);
+  await mapReply();
   const rows7 = async () => p.$$eval('#cgBody7 .cg-row4', (e) => e.map((x) => { const c = x.querySelector('input'); return `${c ? (c.checked ? 'on' : 'off') : '-'}:${x.textContent}`; }));
   let r7 = await rows7();
-  check('B.108 4 [다음 →] → 7단계 · 고른 Card 켜짐 · 안쪽 Icon 강제 의존 꼬리 "필요 · 하위"(켜짐) · 요약 "만들 단위 2개 · 조합 2개" · [‹ 4 범위] [만들기] · 포커스 첫 체크 칸',
+  check('B.108 4 [다음 →] → 7단계 · 고른 Card 켜짐 · 안쪽 Icon 강제 의존 꼬리 "필요 · 하위"(켜짐) · 요약 "만들 단위 2개 · 조합 2개" · [‹ 5 매핑] [만들기] · 포커스 첫 체크 칸',
     !(await p.$eval('#cgStep7', (x) => x.hidden)) && r7.join('|') === 'on:Card / Main|on:Icon / Close필요 · 하위' && (await p.textContent('#cgBody7')).includes('만들 단위 2개 · 조합 2개')
-      && (await p.textContent('#btnCgBack7')) === '‹ 4 범위' && (await p.textContent('#btnCgNext7')) === '만들기' && (await p.getAttribute('#btnCgNext7', 'aria-disabled')) !== 'true'
+      && (await p.textContent('#btnCgBack7')) === '‹ 5 매핑' && (await p.textContent('#btnCgNext7')) === '만들기' && (await p.getAttribute('#btnCgNext7', 'aria-disabled')) !== 'true'
       && (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'single:0', JSON.stringify(r7));
   await shot('b108-1-approve.png');
   await p.click('#cgBody7 input[data-key="single:0.0"]');
@@ -8191,6 +8197,149 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'ERROR', op: 'CG_GEN_RESUME', reqId: rs.reqId, message: 'cg.err.genGone' });
   await p.waitForTimeout(30);
   check('B.108 이어서 하기 오류 → 7단계 승인 · #cgStatus7 오류', (await p.textContent('#btnCgNext7')) === '만들기' && (await p.textContent('#cgStatus7')).length > 0, await p.textContent('#cgStatus7'));
+  await p.close();
+}
+{
+  // B.109 5단계 변수 매핑(docs/component-system/generator.md §3.4 — CG9-D1–D5 · H1–H3) — 목록 · 하위 표 · 자동 · 이미 연결 · 오류 잠금 · 읽기 실패 · 7단계 요약 · mappings
+  const { analyzeSnapshot, initPlan, takeDraft, toggleSet, cgGroupKey } = await import('../dist/pure.mjs');
+  const p = await open(560, 'select');
+  await p.setViewportSize({ width: 560, height: 760 });
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(40);
+  const lastOf = async (type) => (await sent(p, type)).at(-1);
+  const shot = async (name) => { if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/${name}` }).catch(() => {}); };
+  const n = [];
+  const a = (path, name, type, extra = {}) => n.push({ path, id: 'm' + n.length, name, type, visible: true, size: { w: 100, h: 40 }, bound: {}, insideInstance: false, ...extra });
+  const btn = (h, padX, fs) => ({ exact: { w: 80, h }, sizing: { h: 'HUG', v: 'FIXED' }, autoLayout: { mode: 'HORIZONTAL', padding: [0, padX, 0, padX], gap: 0, align: 'MIN/CENTER', sizing: { h: 'HUG', v: 'FIXED' } }, radius: 6, fills: [{ kind: 'solid', visible: true, hex: '#0c8ce9', alpha: 1, boundVar: 'vPrimary' }], _fs: fs });
+  const label = (fs) => ({ exact: { w: 40, h: 20 }, sizing: { h: 'HUG', v: 'HUG' }, text: { characters: 'Go', mixed: false, fontSize: fs } });
+  a([], 'Screen', 'FRAME');
+  a([0], 'Button / Small', 'FRAME', btn(32, 12)); a([0, 0], 'Label', 'TEXT', label(14));
+  a([1], 'Button / Large', 'FRAME', btn(48, 20)); a([1, 0], 'Label', 'TEXT', label(16));
+  const snap = { rootId: 'r9', takenAt: 4, nodes: n, varNames: { vPrimary: 'color/primary' }, mapFields: 1 };
+  const analysis = analyzeSnapshot(snap);
+  const g = analysis.groups.find((x) => x.status === 'set');
+  check('B.109 시나리오 — Button Set 후보', !!g, JSON.stringify(analysis.groups.map((x) => x.status)));
+  const key = cgGroupKey(g);
+  let plan0 = takeDraft(initPlan(snap, analysis), key);
+  plan0 = toggleSet(plan0, key);
+  const v = (id, name, type, k, scopes, extra = {}) => ({ id, name, type, key: k, scopes, hops: 0, collection: 'user', autoRole: false, manual: false, mirror: false, user: true, colIdx: 0, ...extra });
+  const vars = [
+    v('vSm', 'size/button/sm/height', 'FLOAT', '32', ['WIDTH_HEIGHT']), v('vLg', 'size/button/lg/height', 'FLOAT', '48', ['WIDTH_HEIGHT']),
+    v('vS12', 'spacing/12', 'FLOAT', '12', ['GAP']), v('vS20', 'spacing/20', 'FLOAT', '20', ['GAP']), v('vR', 'radius/sm', 'FLOAT', '6', ['CORNER_RADIUS']),
+    v('vF14', 'font-size/14', 'FLOAT', '14', ['FONT_SIZE']), v('vF16', 'font-size/16', 'FLOAT', '16', ['FONT_SIZE']), v('vFmd', 'font-size/md', 'FLOAT', '16', ['FONT_SIZE'], { hops: 1 }),
+    v('vPrimary', 'color/primary', 'COLOR', '#0c8ce9', ['FRAME_FILL']), v('vBrand', 'brand/blue', 'COLOR', '#0c8ce9', ['ALL_FILLS']),
+  ];
+  await p.click('[data-tool="component"]');
+  await p.waitForTimeout(40);
+  await recv(p, { type: 'CG_GEN_RECOVERY', reqId: (await lastOf('CG_GEN_SCAN')).reqId, rows: [] });
+  await recv(p, { type: 'CG_LOADED', reqId: (await lastOf('CG_LOAD')).reqId, loaded: { snapshot: snap, analysis, analysisVersion: 'r9@4', plan: plan0 } });
+  await p.waitForTimeout(40);
+  check('B.109 단계 줄 — 고른 것이 있으면 "5 매핑" 버튼(7과 같은 조건)', !!(await p.$('#cgSteps button >> text=5 매핑')));
+  await p.click('#cgSteps button >> text=5 매핑');
+  await p.waitForTimeout(30);
+  const rd1 = await lastOf('CG_MAP_READ');
+  check('B.109 5단계 들어오면 CG_MAP_READ · "변수를 읽는 중…" · [다음 →] 잠금(툴팁 "변수를 읽은 뒤에 갈 수 있어요") · [‹ 4 범위]',
+    !!rd1 && (await p.textContent('#cgBody5')).includes('변수를 읽는 중…') && (await p.getAttribute('#btnCgNext5', 'title')) === '변수를 읽은 뒤에 갈 수 있어요' && (await p.textContent('#btnCgBack5')) === '‹ 4 범위');
+  await shot('b109-1b-reading.png');
+  await recv(p, { type: 'CG_MAP_VARS', reqId: rd1.reqId, vars });
+  await p.waitForTimeout(40);
+  const items = async () => p.$$eval('#cgBody5 button.cg-item', (e) => e.map((x) => x.textContent));
+  let it = await items();
+  check('B.109 목록 — "Button × 2" · 꼬리 "연결 10 · 이미 연결 2" · 요약 "변수 연결 10곳" · [다음 →] 풀림 · 포커스 첫 줄',
+    it.join('|') === 'Button × 2연결 10 · 이미 연결 2›' && (await p.textContent('#cgBody5')).includes('변수 연결 10곳') && (await p.getAttribute('#btnCgNext5', 'aria-disabled')) !== 'true'
+      && (await p.evaluate(() => document.activeElement?.classList.contains('cg-item'))), JSON.stringify(it));
+  await shot('b109-1-list.png');
+  await p.click('#cgBody5 button.cg-item');
+  await p.waitForTimeout(30);
+  const trs = async () => p.$$eval('#cgBody5 tbody tr', (e) => e.map((r) => { const c = r.querySelector('input'); const sel = r.querySelector('select'); return `${c.checked ? 'on' : 'off'}|${[...r.querySelectorAll('td')].slice(1).map((td) => (td.querySelector('select') ? sel.options[sel.selectedIndex].text + (sel.classList.contains('cg-mapsel--auto') ? '(자동)' : '') : td.textContent)).join('|')}`; }));
+  let tr = await trs();
+  check('B.109 하위 화면 — "5 매핑 › Button × 2" · 부분 제목 "Size=…" · 기본 표시 · 자동 강조 · 이미 연결 끔 · [‹ 5 매핑]만',
+    (await p.textContent('#cgSteps')) === '5 매핑›Button × 2' && (await p.textContent('#cgBody5 .cg-sec2')).endsWith(' · 기본')
+      && tr[0] === 'on|루트 · 높이|32|size/button/sm/height(자동)|32|연결' && tr.includes('off|루트 · 채움|#0C8CE9|고르지 않음|—|이미 연결 · color/primary')
+      && (await p.textContent('#btnCgBack5')) === '‹ 5 매핑' && (await p.$eval('#btnCgNext5', (b) => b.hidden)), JSON.stringify(tr));
+  check('B.109 하위 표 카드 안 카드 없음', (await nestedCards(p)).length === 0);
+  await shot('b109-2-sub.png');
+  // 이미 연결 줄 — 변수 없이 켜지 않음 · 다른 변수를 고르면 켜짐(사용자)
+  const fillSel = await p.$$('#cgBody5 tbody tr select');
+  const fillIdx = tr.findIndex((x) => x.includes('루트 · 채움'));
+  await (await p.$$('#cgBody5 tbody tr input'))[fillIdx].click();
+  await p.waitForTimeout(20);
+  check('B.109 이미 연결 줄 — 변수 없이 체크해도 켜지지 않음(툴팁 "바꿀 변수를 먼저 고르세요")', (await trs())[fillIdx].startsWith('off|') && (await (await p.$$('#cgBody5 tbody tr td.cg-col-c'))[fillIdx].getAttribute('title')) === '바꿀 변수를 먼저 고르세요');
+  await fillSel[fillIdx].selectOption('vBrand');
+  await p.waitForTimeout(30);
+  tr = await trs();
+  const sv = await lastOf('CG_SAVE_PLAN');
+  check('B.109 다른 변수 고르면 켜짐 · 보통 글자 · 상태 "연결" · 계획 저장(maps · origin user)', tr[fillIdx] === 'on|루트 · 채움|#0C8CE9|brand/blue|#0C8CE9|연결' && Object.values(sv.plan.maps).some((m) => m.variableId === 'vBrand' && m.on && m.origin === 'user'), JSON.stringify(tr[fillIdx]));
+  await shot('b109-2b-sub-existing-change.png');
+  // Large 글자 크기를 font-size/md(16)로 고른 뒤 그 변수 값이 18로 바뀜 → 오류
+  const lgIdx = tr.findLastIndex((x) => x.includes('Label · 글자 크기'));
+  await (await p.$$('#cgBody5 tbody tr select'))[lgIdx].selectOption('vFmd');
+  await p.waitForTimeout(20);
+  await p.click('#btnCgBack5');
+  await p.waitForTimeout(20);
+  check('B.109 하위에서 돌아오면 읽지 않음 · 포커스 그 단위 줄', (await sent(p, 'CG_MAP_READ')).length === 1 && (await p.evaluate(() => document.activeElement?.dataset?.key)) === `set:${key}`);
+  await p.click('#cgSteps button >> text=4 범위');
+  await p.click('#btnCgNext4');
+  await p.waitForTimeout(20);
+  const vars2 = vars.map((x) => (x.id === 'vFmd' ? { ...x, key: '18' } : x));
+  await recv(p, { type: 'CG_MAP_VARS', reqId: (await lastOf('CG_MAP_READ')).reqId, vars: vars2 });
+  await p.waitForTimeout(30);
+  it = await items();
+  check('B.109 다시 읽으면 고른 줄은 그대로 · 값이 달라 오류 — 꼬리 " · 오류 1" · 요약 " · 오류 1곳" · [다음 →] 잠금(툴팁 "맞지 않는 연결을 끄거나 다른 변수를 고르세요")',
+    it[0] === 'Button × 2연결 11 · 이미 연결 1 · 오류 1›' && (await p.textContent('#cgBody5')).includes('변수 연결 11곳 · 오류 1곳') && (await p.getAttribute('#btnCgNext5', 'title')) === '맞지 않는 연결을 끄거나 다른 변수를 고르세요', JSON.stringify(it));
+  await shot('b109-3b-list-error.png');
+  await p.click('#cgBody5 button.cg-item');
+  await p.waitForTimeout(30);
+  tr = await trs();
+  check('B.109 하위 — "값이 달라요"(오류 색) · 표 아래 안내', tr[lgIdx] === 'on|Label · 글자 크기|16|font-size/md|18|값이 달라요' && !!(await p.$('#cgBody5 td.cg-err')) && (await p.textContent('#cgBody5 > .cg-line.cg-err')) === '맞지 않는 연결을 끄거나 다른 변수를 고르세요', JSON.stringify(tr[lgIdx]));
+  await shot('b109-3-sub-error.png');
+  // 단계 줄로 7을 건너뛰어도 [만들기]는 validate로 막힘
+  await p.click('#btnCgBack5');
+  await p.click('#cgSteps button >> text=7 만들기');
+  await p.waitForTimeout(20);
+  check('B.109 7단계 들어오면 다시 읽음 · 요약 " · 변수를 읽는 중…" · [‹ 5 매핑] · [만들기] 잠금(툴팁 "변수를 읽은 뒤에 만들 수 있어요")',
+    (await p.textContent('#cgBody7')).includes('· 변수를 읽는 중…') && (await p.textContent('#btnCgBack7')) === '‹ 5 매핑' && (await p.getAttribute('#btnCgNext7', 'title')) === '변수를 읽은 뒤에 만들 수 있어요');
+  await shot('b109-5b-step7-reading.png');
+  await recv(p, { type: 'CG_MAP_VARS', reqId: (await lastOf('CG_MAP_READ')).reqId, vars: vars2 });
+  await p.waitForTimeout(30);
+  check('B.109 7단계 요약 "만들 단위 1개 · 조합 2개 · 변수 연결 11곳"', (await p.textContent('#cgBody7')).includes('만들 단위 1개 · 조합 2개 · 변수 연결 11곳'), await p.textContent('#cgBody7'));
+  await p.click('#btnCgNext7');
+  await p.waitForTimeout(30);
+  check('B.109 켠 오류 줄 → [만들기]는 오류 상자 "맞지 않는 변수 연결이 있어요" · 실행 안 함', (await p.textContent('#cgStatus7')).includes('맞지 않는 변수 연결이 있어요') && !(await lastOf('CG_GENERATE')), await p.textContent('#cgStatus7'));
+  await shot('b109-5c-step7-maperr.png');
+  // 읽기 실패 → 7단계 오류 상자가 planIssues보다 앞
+  await p.click('#cgSteps button >> text=5 매핑');
+  await p.waitForTimeout(20);
+  await recv(p, { type: 'ERROR', op: 'CG_MAP_READ', reqId: (await lastOf('CG_MAP_READ')).reqId, message: 'cg.err.mapRead' });
+  await p.waitForTimeout(30);
+  const st5 = await p.textContent('#cgStatus5');
+  check('B.109 읽기 실패 — #cgStatus5 "변수를 읽지 못했어요" · "[다시 시도]를 눌러 보세요" · [다음 →] 잠금', st5.includes('변수를 읽지 못했어요') && st5.includes('[다시 시도]를 눌러 보세요') && (await p.getAttribute('#btnCgNext5', 'aria-disabled')) === 'true', st5);
+  await shot('b109-1c-read-failed.png');
+  await p.click('#cgStatus5 button >> text=다시 시도');
+  await p.waitForTimeout(20);
+  await recv(p, { type: 'CG_MAP_VARS', reqId: (await lastOf('CG_MAP_READ')).reqId, vars: vars2 });
+  await p.waitForTimeout(30);
+  check('B.109 [다시 시도] → 다시 읽고 상자 지움', (await p.textContent('#cgStatus5')) === '' && (await items()).length === 1);
+  // 오류 줄 끄고 만들기 → mappings
+  await p.click('#cgBody5 button.cg-item');
+  await p.waitForTimeout(20);
+  await (await p.$$('#cgBody5 tbody tr input'))[lgIdx].click();
+  await p.waitForTimeout(20);
+  await p.click('#btnCgBack5');
+  await p.click('#btnCgNext5');
+  await p.waitForTimeout(20);
+  await recv(p, { type: 'CG_MAP_VARS', reqId: (await lastOf('CG_MAP_READ')).reqId, vars: vars2 });
+  await p.waitForTimeout(30);
+  check('B.109 오류 줄을 끄면 7단계 오류 상자 없음', !(await p.textContent('#cgStatus7')).includes('맞지 않는'));
+  await shot('b109-5-step7.png');
+  await p.click('#btnCgNext7');
+  await p.waitForTimeout(30);
+  const gen = await lastOf('CG_GENERATE');
+  const ms = gen?.plan.units[0].mappings ?? [];
+  check('B.109 [만들기] → units[].mappings = 켠 줄(조합 전체 match · 경로 · 필드 · 변수)',
+    ms.length === 10 && ms[0].field === 'height' && ms[0].variableId === 'vSm' && JSON.stringify(ms[0].match) === '{"p0":"p0v0"}' && ms.some((m) => m.field === 'fill.0' && m.variableId === 'vBrand') && !ms.some((m) => m.variableId === 'vFmd'), JSON.stringify(ms.map((m) => `${m.field}:${m.variableId}`)));
   await p.close();
 }
 await browser.close();

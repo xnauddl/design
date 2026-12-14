@@ -52,7 +52,11 @@ export function isSavedAnalysis(x: unknown): x is CgSavedAnalysis {
 export function isSavedPlan(x: unknown): x is CgSavedPlan {
   if (!isObj(x) || x.v !== 1 || typeof x.analysisVersion !== 'string' || typeof x.planVersion !== 'number') return false;
   const p = x.plan;
-  return isObj(p) && Array.isArray(p.drafts) && isObj(p.pickSets) && Array.isArray(p.pickSingles) && typeof p.version === 'number';
+  if (!(isObj(p) && Array.isArray(p.drafts) && isObj(p.pickSets) && Array.isArray(p.pickSingles) && typeof p.version === 'number')) return false;
+  // B.109 maps — 있으면 객체이고 항목마다 on 불리언 · variableId 문자열|null · origin 둘 중 하나(§4.6)
+  if (p.maps === undefined) return true;
+  if (!isObj(p.maps)) return false;
+  return Object.values(p.maps).every((m) => isObj(m) && typeof m.on === 'boolean' && (m.variableId === null || typeof m.variableId === 'string') && (m.origin === 'suggested' || m.origin === 'user'));
 }
 
 /** 불러오기 전 Frame 대조(CG7b-D6) — FRAME이고 이름 · 반올림한 크기가 스냅샷 루트와 같음. */

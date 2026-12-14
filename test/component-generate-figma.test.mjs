@@ -160,6 +160,17 @@ test('바뀐 원본 — 그 단위와 조상은 보류(changed) · 만들지 않
   assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
 });
 
+test('B.109 매핑 직전 검사 — 켠 매핑의 변수가 없으면 그 단위와 조상은 보류(mapChanged) · 변수는 읽기만', async () => {
+  const { figma, snap, plan, names } = scenario();
+  const reads = [];
+  figma.variables = { async getLocalVariableCollectionsAsync() { reads.push('cols'); return []; }, async getLocalVariablesAsync() { reads.push('vars'); return []; } };
+  const units = plan.units.map((u) => (u.id === 'set:0.0|0.1' ? { ...u, mappings: [{ id: 'k', match: { p0: 'p0v0' }, layerPath: [], field: 'height', variableId: 'gone' }] } : u));
+  const out = await runGeneration({ plan: { ...plan, units }, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'mapChanged' }, { name: 'Bar / Main', reason: 'mapChanged' }]);
+  assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
+  assert.deepEqual(reads, ['cols', 'vars']);
+});
+
 test('취소 → 남기기: 만들던 단위 cancelHalf · 안 한 단위 cancelNone', async () => {
   const { figma, snap, plan, names } = scenario();
   let k = 0;

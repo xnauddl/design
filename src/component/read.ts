@@ -4,6 +4,8 @@
    노드 · 플러그인 데이터 · 선택 · 뷰포트 어느 것도 바꾸지 않는다. 인스턴스 안으로 들어가지 않는다.
    ============================================================ */
 
+import { roundAlpha } from '../lib/tokens';
+import { round2 } from '../lib/sameValue';
 import { CG_LAYER_LIMIT, type CgPeekFrame, type CgPeekReason, type FrameSnapshot, type LayerPath, type PaintSummary, type SnapNode } from './model';
 
 /** 분석 실패 사유 — UI가 i18n 키로 바꾼다(`cg.err.*`). */
@@ -53,7 +55,10 @@ function paintSummary(p: Paint): PaintSummary {
     kind: p.type === 'SOLID' ? 'solid' : p.type === 'IMAGE' ? 'image' : p.type.startsWith('GRADIENT') ? 'gradient' : 'other',
     visible: p.visible !== false,
   };
-  if (p.type === 'SOLID') out.hex = `#${hex2(p.color.r)}${hex2(p.color.g)}${hex2(p.color.b)}`;
+  if (p.type === 'SOLID') {
+    out.hex = `#${hex2(p.color.r)}${hex2(p.color.g)}${hex2(p.color.b)}`;
+    out.alpha = roundAlpha(p.opacity);
+  }
   const bv = (p as { boundVariables?: { color?: VariableAlias } }).boundVariables?.color;
   if (bv?.id) out.boundVar = bv.id;
   return out;
@@ -76,7 +81,7 @@ function boundOf(node: SceneNode): Record<string, string> {
   return out;
 }
 
-async function snapNode(node: SceneNode, path: LayerPath, insideComponent: boolean): Promise<SnapNode> {
+export async function snapNode(node: SceneNode, path: LayerPath, insideComponent: boolean): Promise<SnapNode> {
   const n = node as SceneNode & Record<string, unknown>;
   const s: SnapNode = {
     path,
@@ -88,6 +93,11 @@ async function snapNode(node: SceneNode, path: LayerPath, insideComponent: boole
     bound: boundOf(node),
     insideInstance: false,
   };
+  if ('width' in node) s.exact = { w: round2(node.width), h: round2(node.height) };
+  if ('layoutSizingHorizontal' in node) {
+    const l = node as SceneNode & { layoutSizingHorizontal: string; layoutSizingVertical: string };
+    s.sizing = { h: String(l.layoutSizingHorizontal), v: String(l.layoutSizingVertical) };
+  }
   if ('locked' in node && node.locked) s.locked = true;
   if (insideComponent) s.insideComponent = true;
   if ('layoutMode' in node && node.layoutMode && node.layoutMode !== 'NONE') {
@@ -169,5 +179,5 @@ export async function readFrameSnapshot(nodeId: string): Promise<FrameSnapshot> 
       /* 이름을 못 읽은 변수는 넣지 않는다 */
     }
   }
-  return { rootId: root.id, takenAt: Date.now(), nodes, varNames };
+  return { rootId: root.id, takenAt: Date.now(), nodes, varNames, mapFields: 1 };
 }
