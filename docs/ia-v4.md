@@ -6654,7 +6654,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 초안(generator.md §3.2 ⑥ · ⑧ · §4.1 · §4.6 · §9 · §11 · §12 · 부록 B.7 ANALYSIS-016–021 · 부록 E)
 - [x] 명세 검토(중대 0까지 — 4회, PR 275) · 정밀 시안(불러옴 띠 · 분석 저장 실패 · 계획 저장 실패 `#cgStatus3` · `#cgStatus4` — 2026-12-14 사용자 승인, 문구 확정 · `b107/b107b/`)
 - [x] 구현(`store.ts` · `code.ts` 분석 저장 · 불러오기 · 계획 저장 메시지 `CG_LOAD` · `CG_LOADED` · `CG_SAVE_PLAN` · `CG_PLAN_SAVED` · 화면 `#cgStatus3` · `#cgStatus4`(고정 줄 바로 위에 붙음) · i18n) · 단위 테스트(`test/component-store.test.mjs`) · verify-bind-flow B.107b 흐름 · 4검사 · `dist/`
-- [ ] 실기 확인: 분석 · 받기 뒤 플러그인 닫았다 열면 불러옴 · 다른 Frame 분석 뒤 앞 기록 없음 · 파일 이름 바꾸면 1단계
+- [x] 실기 확인: 분석 · 받기 뒤 플러그인 닫았다 열면 불러옴 · 다른 Frame 분석 뒤 앞 기록 없음 · 파일 이름 바꾸면 1단계 — 2026-12-14 사용자 실기 OK(복구 줄 · 이어서 · 지우기)
 
 ### B.108 Component Generator — 7단계 생성 승인 · 실행 · 결과 · 복구 (2026-12-14 사용자 결정 CG8-D1–D6 · `docs/component-system/generator.md` §3.3 · §5 · §5.3. 파일 쓰기 = 새 노드만 · 원본 불변)
 
