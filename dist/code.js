@@ -644,6 +644,91 @@
     "cg.err.genSave": "\uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "op.cgGenerate": "\uCEF4\uD3EC\uB10C\uD2B8 \uB9CC\uB4E4\uAE30",
     "op.cgClear": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
+    "op.cgApply": "\uC801\uC6A9",
+    "op.cgRevert": "\uC6D0\uBCF8 \uB418\uB3CC\uB9AC\uAE30",
+    // 8단계 적용(generator.md §3.6 — B.111)
+    "cg.stepApply": "\uC801\uC6A9",
+    "cg.toApply": "8 \uC801\uC6A9 \u2192",
+    "cg.backMake": "\u2039 7 \uB9CC\uB4E4\uAE30",
+    "cg.backApply": "\u2039 8 \uC801\uC6A9",
+    "cg.applyHint": "\uC801\uC6A9\uD560 \uB300\uC0C1\uC744 \uACE0\uB974\uC138\uC694. \uC6D0\uBCF8\uC740 \uC228\uAE30\uACE0 Instance\uB97C \uB46C\uC694.",
+    "cg.applyMode": "\uBC29\uC2DD",
+    "cg.applyModeSel": "\uC120\uD0DD",
+    "cg.applyModeMan": "\uC218\uB3D9",
+    "cg.applyHead": "\uC801\uC6A9 \uB300\uC0C1 \xB7 \uCF2C {a} \xB7 \uC81C\uC678 {x}",
+    "cg.applySrc.gen": "\uC0DD\uC131 \uC6D0\uBCF8",
+    "cg.applySrc.selection": "\uC120\uD0DD",
+    "cg.applySrc.manual": "\uC218\uB3D9",
+    "cg.applyExTail": "\uC81C\uC678 \xB7 {reason}",
+    "cg.applyEx.gone": "\uCC3E\uC744 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.applyEx.container": "\uBD84\uC11D\uD55C Frame\uC774\uC5D0\uC694",
+    "cg.applyEx.applied": "\uC774\uBBF8 \uC801\uC6A9\uD588\uC5B4\uC694",
+    "cg.applyEx.isInstance": "\uC774\uBBF8 Instance\uC608\uC694",
+    "cg.applyEx.inComponent": "Component \uC548\uC5D0 \uC788\uC5B4\uC694",
+    "cg.applyEx.inInstance": "Instance \uC548\uC5D0 \uC788\uC5B4\uC694",
+    "cg.applyEx.hidden": "\uC228\uACA8\uC838 \uC788\uC5B4\uC694",
+    "cg.applyEx.locked": "\uC7A0\uACA8 \uC788\uC5B4\uC694",
+    "cg.applyEx.nested": "{name} \uC548\uC774\uB77C \uD568\uAED8 \uBC14\uB00C\uC5B4\uC694",
+    "cg.applyEx.noMatch": "\uB9DE\uB294 Component\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.applyEx.structure": "\uAD6C\uC870\uAC00 \uB2EC\uB77C\uC694",
+    "cg.applyEx.layout": "\uC790\uB9AC\uB97C Instance\uB85C \uC62E\uAE38 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.applyEx.values": "\uAC12\uC744 Instance\uB85C \uC62E\uAE38 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.applyEx.vars": "\uBCC0\uC218 \uC5F0\uACB0\uC744 \uC62E\uAE38 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.applyChecking": "\uB300\uC0C1\uC744 \uD655\uC778\uD558\uB294 \uC911\u2026",
+    "cg.applyEmpty": "\uC801\uC6A9\uD560 \uB300\uC0C1\uC774 \uC5C6\uC5B4\uC694. \uCE94\uBC84\uC2A4\uC5D0\uC11C \uACE0\uB978 \uB4A4 \uB123\uC73C\uC138\uC694.",
+    "cg.applyAddSel": "\uC120\uD0DD\uC5D0\uC11C \uB123\uAE30",
+    "cg.applyAddOne": "\uB300\uC0C1 \uCD94\uAC00",
+    "cg.applyNote": "\uC801\uC6A9\uD55C \uB4A4 \uACB0\uACFC\uC5D0\uC11C [\uC6D0\uBCF8 \uB418\uB3CC\uB9AC\uAE30]\uB85C \uB418\uB3CC\uB9B4 \uC218 \uC788\uC5B4\uC694.",
+    "cg.apply": "\uC801\uC6A9",
+    "cg.applyNone": "\uC801\uC6A9\uD560 \uB300\uC0C1\uC744 \uD558\uB098 \uC774\uC0C1 \uCF1C\uC138\uC694",
+    "cg.applySubAria": "{name} \u2014 Component \uACE0\uB974\uAE30",
+    "cg.applySubHint": "\uC774 \uB300\uC0C1\uC5D0 \uB458 Component\uB97C \uACE0\uB974\uC138\uC694.",
+    "cg.applyOwn": "\uC0DD\uC131 \uC6D0\uBCF8",
+    "cg.applyNoOpt": "\uB9DE\uB294 Component\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.applyPut": "\uB123\uAE30",
+    "cg.applyChange": "\uBC14\uAFB8\uAE30",
+    "cg.applyPickNone": "\uCE94\uBC84\uC2A4\uC5D0\uC11C \uB300\uC0C1\uC744 \uACE0\uB974\uC138\uC694",
+    "cg.applyPickOne": "\uB300\uC0C1\uC744 \uD558\uB098\uB9CC \uACE0\uB974\uC138\uC694",
+    "cg.applyHave": "\uC774\uBBF8 \uBAA9\uB85D\uC5D0 \uC788\uC5B4\uC694",
+    "cg.applying": "{name} \xB7 {i}/{n}",
+    "cg.applyResDone": "\uC801\uC6A9 \uC644\uB8CC",
+    "cg.applyResPartial": "\uC77C\uBD80\uB9CC \uC801\uC6A9\uD588\uC5B4\uC694",
+    "cg.applyResFailed": "\uC801\uC6A9\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.applyReason.ok": "\uC801\uC6A9\uD588\uC5B4\uC694",
+    "cg.applyReason.changed": "\uD655\uC778\uD55C \uB4A4 \uBC14\uB00C\uC5C8\uC5B4\uC694",
+    "cg.applyReason.kept": "\uC801\uC6A9\uD558\uC9C0 \uBABB\uD574 \uC6D0\uB798\uB300\uB85C \uB450\uC5C8\uC5B4\uC694",
+    "cg.applyReason.restored": "\uC801\uC6A9\uD558\uC9C0 \uBABB\uD574 \uC6D0\uBCF8\uC744 \uB2E4\uC2DC \uBCF4\uC774\uAC8C \uD588\uC5B4\uC694",
+    "cg.applyReason.restore": "\uC6D0\uBCF8\uC744 \uB2E4\uC2DC \uBCF4\uC774\uAC8C \uD558\uC9C0 \uBABB\uD588\uC5B4\uC694 \xB7 \uC9C1\uC811 \uD655\uC778\uD574 \uC8FC\uC138\uC694",
+    "cg.applyReason.save": "\uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.applyReason.cancel": "\uCDE8\uC18C\uB85C \uC801\uC6A9\uD558\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "cg.applyReason.error": "\uC801\uC6A9\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.revert": "\uC6D0\uBCF8 \uB418\uB3CC\uB9AC\uAE30",
+    "cg.revertAsk": "\uC774\uBC88\uC5D0 \uC801\uC6A9\uD55C {n}\uAC1C\uB97C \uC6D0\uBCF8\uC73C\uB85C \uB418\uB3CC\uB824\uC694",
+    "cg.revertOk": "\uB418\uB3CC\uB9AC\uAE30",
+    "cg.applyToList": "\uBAA9\uB85D\uC73C\uB85C",
+    "cg.applyToListAsk": "\uBAA9\uB85D\uC73C\uB85C \uAC00\uBA74 \uC774\uBC88 \uC801\uC6A9\uC744 \uC5EC\uAE30\uC11C \uB418\uB3CC\uB9B4 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.applyLeaveAsk": "\uC774 \uD654\uBA74\uC744 \uB5A0\uB098\uBA74 \uC774\uBC88 \uC801\uC6A9\uC744 \uC5EC\uAE30\uC11C \uB418\uB3CC\uB9B4 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.applyLeaveGo": "\uACC4\uC18D",
+    "cg.revertLeft": "{n}\uAC1C\uB294 \uB418\uB3CC\uB9AC\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.revertReason.restore": "\uC6D0\uBCF8\uC744 \uB2E4\uC2DC \uBCF4\uC774\uAC8C \uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.revertReason.mismatch": "\uAE30\uB85D\uC774 \uB9DE\uC9C0 \uC54A\uC544 \uADF8\uB300\uB85C \uB450\uC5C8\uC5B4\uC694",
+    "cg.revertReason.error": "\uB418\uB3CC\uB9AC\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.revertReason.saveOnly": "\uB418\uB3CC\uB838\uC9C0\uB9CC \uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.applyRecOne": "\uB05D\uB098\uC9C0 \uC54A\uC740 \uC801\uC6A9 1\uAC1C \u2014 {name}",
+    "cg.applyRecMany": "\uB05D\uB098\uC9C0 \uC54A\uC740 \uC801\uC6A9 {n}\uAC1C",
+    "cg.applyRecFix": "\uC815\uB9AC",
+    "cg.applyRec.instOnly": "Instance\uB9CC \uC788\uC74C",
+    "cg.applyRec.hiddenUnchecked": "\uC6D0\uBCF8 \uC228\uAE40 \xB7 \uD655\uC778 \uC804",
+    "cg.applyRec.manual": "\uC6D0\uBCF8 \uC228\uAE40 \xB7 \uAE30\uB85D \uC5C6\uC74C \u2014 \uC9C1\uC811 \uD655\uC778\uD574 \uC8FC\uC138\uC694",
+    "cg.applyRecDel": "Instance \uC9C0\uC6B0\uAE30",
+    "cg.applyRecCheck": "\uB2E4\uC2DC \uD655\uC778",
+    "cg.applyRecDelAsk": "{name}\uC758 Instance\uB97C \uC9C0\uC6CC\uC694. \uC6D0\uBCF8\uC740 \uADF8\uB300\uB85C\uC608\uC694.",
+    "cg.applyRecCheckAsk": "{name}\uC744(\uB97C) \uB2E4\uC2DC \uD655\uC778\uD574\uC694. \uB9DE\uC9C0 \uC54A\uC73C\uBA74 \uC6D0\uBCF8\uC744 \uB2E4\uC2DC \uBCF4\uC774\uAC8C \uD574\uC694.",
+    "cg.err.applyCheck": "\uB300\uC0C1\uC744 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.applySave": "\uC801\uC6A9 \uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.errAction.applySave": "[\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
+    "cg.err.applyBusy": "\uB2E4\uB978 \uC791\uC5C5\uC774 \uC9C4\uD589 \uC911\uC774\uC5D0\uC694",
+    "cg.err.applyGone": "\uC774\uBC88 \uC801\uC6A9 \uAE30\uB85D\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.reanalyzeConfirm": "\uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 3 \xB7 4\uB2E8\uACC4\uC5D0\uC11C \uC815\uD55C \uAC83\uC774 \uC9C0\uC6CC\uC838\uC694",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "\uC774\uC804\uC5D0 \uBD84\uC11D\uD55C \uACB0\uACFC\uB97C \uBD88\uB7EC\uC654\uC5B4\uC694",
@@ -9197,9 +9282,9 @@
     try {
       let comp = node;
       if (node.type === "INSTANCE") {
-        const get = node.getMainComponentAsync;
-        if (typeof get !== "function") return null;
-        comp = await get.call(node);
+        const get2 = node.getMainComponentAsync;
+        if (typeof get2 !== "function") return null;
+        comp = await get2.call(node);
       }
       if (!comp) return null;
       if (comp.type === "COMPONENT_SET") return comp.name;
@@ -14779,6 +14864,530 @@
     });
   }
 
+  // src/component/applyplan.ts
+  var hintSig = (members) => members.map((m) => `${m.nodeId}=${m.combo}`).sort().join("|");
+  function applySummary(targets) {
+    var _a;
+    const ok = [];
+    const cancel = [];
+    const fail = [];
+    for (const t2 of targets) {
+      if (t2.state === "done" || t2.state === "reverted") {
+        ok.push({ name: t2.name, kind: "ok" });
+        continue;
+      }
+      if (t2.state === "canceled" || t2.state === "todo") {
+        cancel.push({ name: t2.name, kind: "cancel", reason: "cancel" });
+        continue;
+      }
+      fail.push({ name: t2.name, kind: "fail", reason: (_a = t2.error) != null ? _a : t2.state === "restore" ? "restore" : "error" });
+    }
+    const bad = cancel.length + fail.length;
+    return {
+      form: bad === 0 ? "done" : ok.length === 0 ? "failed" : "partial",
+      ok: ok.length,
+      cancel: cancel.length,
+      fail: fail.length,
+      lines: [...fail, ...cancel, ...ok],
+      revertable: revertTargets(targets).length
+    };
+  }
+  function revertTargets(targets) {
+    return targets.filter((t2) => t2.state !== "reverted" && (t2.state === "done" || t2.state === "restore" || !!t2.hiddenLeft));
+  }
+  var CG_APPLY_PREFIX = "cg.apply/";
+  var cgApplyFilePrefix = (fileName) => `${CG_APPLY_PREFIX}${encodeURIComponent(fileName)}/`;
+  var cgApplyKey = (fileName, applyRunId) => `${cgApplyFilePrefix(fileName)}${applyRunId}`;
+  var APPLY_KEEP_MS = 30 * 24 * 3600 * 1e3;
+  function isApplyRecord(x) {
+    const r = x;
+    return !!r && typeof r === "object" && r.v === 1 && typeof r.applyRunId === "string" && Array.isArray(r.targets);
+  }
+  function createApplyStore(kv, now = () => Date.now()) {
+    return {
+      async save(rec) {
+        await setWithRoom(kv, rec.fileName, cgApplyKey(rec.fileName, rec.applyRunId), __spreadProps(__spreadValues({}, rec), { savedAt: now() }));
+      },
+      async list(fileName) {
+        const out = [];
+        for (const k of await kv.keysAsync()) {
+          if (!k.startsWith(cgApplyFilePrefix(fileName))) continue;
+          const r = await kv.getAsync(k).catch(() => null);
+          if (isApplyRecord(r)) out.push(r);
+        }
+        return out.sort((x, y) => y.startedAt - x.startedAt);
+      },
+      /** 끝난 기록(running 아님)은 30일 뒤 지운다(§8.4 — cg.gen/과 같은 보관). */
+      async prune(fileName) {
+        const t2 = now();
+        for (const r of await this.list(fileName)) if (r.state !== "running" && t2 - r.savedAt > APPLY_KEEP_MS) await kv.deleteAsync(cgApplyKey(fileName, r.applyRunId)).catch(() => void 0);
+      }
+    };
+  }
+  function parseJournal(raw) {
+    if (!raw) return [];
+    try {
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v.filter((e) => !!e && typeof e === "object" && typeof e.originalId === "string") : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  var putJournal = (list, e) => [...list.filter((x) => x.originalId !== e.originalId), e];
+  var dropJournal = (list, originalId) => list.filter((x) => x.originalId !== originalId);
+  function recoveryKind(x) {
+    if (!x.originalAlive) return x.journal ? "drop" : "none";
+    if (x.originalVisible && !x.instanceAlive) return x.journal ? "drop" : "none";
+    if (x.journal === "hidden") return x.instanceAlive ? "hiddenUnchecked" : "manual";
+    if (x.journal) return x.originalVisible ? "instOnly" : "manual";
+    if (x.mutual) return "none";
+    return x.originalVisible ? "instOnly" : "manual";
+  }
+
+  // src/component/apply.ts
+  var JOURNAL_KEY = "dsl.cg.journal";
+  var ORIGINAL_KEY = "dsl.cg.original";
+  var REPLACED_KEY = "dsl.cg.replacedBy";
+  var APPLY_RUN_KEY = "dsl.cg.run";
+  var alive4 = (n) => !!n && !n.removed;
+  var get = async (id) => {
+    if (!id) return null;
+    const n = await figma.getNodeByIdAsync(id).catch(() => null);
+    return alive4(n) ? n : null;
+  };
+  var readJournal = () => parseJournal(figma.root.getPluginData(JOURNAL_KEY));
+  var writeJournal = (list) => figma.root.setPluginData(JOURNAL_KEY, list.length ? JSON.stringify(list) : "");
+  function journalSet(e) {
+    writeJournal(putJournal(readJournal(), e));
+  }
+  function journalDrop(originalId) {
+    writeJournal(dropJournal(readJournal(), originalId));
+  }
+  async function runVariants(rec) {
+    const out = [];
+    const byId = new Map(rec.plan.units.map((u) => [u.id, u]));
+    for (const ur of rec.units) {
+      if (ur.state !== "done") continue;
+      const u = byId.get(ur.unitId);
+      if (!u) continue;
+      const nodes = (await Promise.all(ur.nodeIds.map((id) => get(id)))).filter(Boolean);
+      if (u.kind === "set") {
+        const set = nodes.find((n) => n.type === "COMPONENT_SET");
+        if (!set) continue;
+        for (const m of u.variants.members) {
+          if (!u.variants.selected.includes(m.combo)) continue;
+          const vn = variantName(u, m.combo);
+          const c = set.children.find((x) => x.type === "COMPONENT" && x.name === vn);
+          if (c) out.push({ unitId: u.id, combo: m.combo, node: c, label: `${set.name} \xB7 ${vn}`, isDefault: m.combo === u.variants.defaultCombo, sourceId: m.nodeId });
+        }
+      } else {
+        const c = nodes.find((n) => n.type === "COMPONENT");
+        const m = u.variants.members[0];
+        if (c && m) out.push({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId });
+      }
+    }
+    return out;
+  }
+  function hintFits(u, h) {
+    return !!u && u.kind === "set" && u.variants.selected.includes(h.combo) && hintSig(u.variants.members) === h.sig;
+  }
+  var kindOf = (t2) => t2 === "COMPONENT" || t2 === "COMPONENT_SET" ? "FRAME" : t2;
+  function sameStructure(t2, v, root = true) {
+    var _a, _b;
+    if (v.type === "INSTANCE") return t2.type === "INSTANCE" || t2.type === "FRAME" || root;
+    if (kindOf(t2.type) !== kindOf(v.type)) return false;
+    const lm = (n) => {
+      var _a2;
+      return "layoutMode" in n ? String((_a2 = n.layoutMode) != null ? _a2 : "NONE") : "NONE";
+    };
+    if (lm(t2) !== lm(v)) return false;
+    const a = (_a = t2.children) != null ? _a : [];
+    const b = (_b = v.children) != null ? _b : [];
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!sameStructure(a[i], b[i], false)) return false;
+    return true;
+  }
+  function hasMissingFont(n) {
+    var _a;
+    if (n.type === "TEXT" && n.hasMissingFont) return true;
+    return ((_a = n.children) != null ? _a : []).some((c) => hasMissingFont(c));
+  }
+  var LAYOUT_PARENTS = /* @__PURE__ */ new Set(["PAGE", "FRAME", "SECTION", "GROUP"]);
+  async function excludeOf(n, containerId, v) {
+    if (!n) return "gone";
+    if (n.id === containerId) return "container";
+    if (n.getPluginData(ORIGINAL_KEY)) return "applied";
+    const rb = n.getPluginData(REPLACED_KEY);
+    if (rb && await get(rb)) return "applied";
+    if (n.type === "INSTANCE") return "isInstance";
+    if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") return "inComponent";
+    let hidden = n.visible === false;
+    let lockedUp = n.locked === true;
+    for (let p = n.parent; p && p.type !== "PAGE" && p.type !== "DOCUMENT"; p = p.parent) {
+      if (p.type === "COMPONENT" || p.type === "COMPONENT_SET") return "inComponent";
+      if (p.type === "INSTANCE") return "inInstance";
+      if (p.visible === false) hidden = true;
+      if (p.locked === true) lockedUp = true;
+    }
+    if (hidden) return "hidden";
+    if (lockedUp) return "locked";
+    if (!v) return "noMatch";
+    if (!sameStructure(n, v.node)) return "structure";
+    if (!n.parent || !LAYOUT_PARENTS.has(n.parent.type) || Math.round(("rotation" in n ? n.rotation : 0) || 0) !== 0) return "layout";
+    if (hasMissingFont(n)) return "values";
+    return null;
+  }
+  function ancestors(n) {
+    const out = [];
+    for (let p = n == null ? void 0 : n.parent; p && p.type !== "PAGE" && p.type !== "DOCUMENT"; p = p.parent) out.push(p.id);
+    return out;
+  }
+  function optionsFor(n, vs) {
+    if (!n || !("children" in n)) return [];
+    return vs.filter((v) => sameStructure(n, v.node)).map((v) => ({ unitId: v.unitId, combo: v.combo, label: v.label, isDefault: v.isDefault, own: v.sourceId === n.id }));
+  }
+  async function loadRun(c) {
+    const rec = await createGenStore(c.kv, c.now).get(c.fileName, c.generationRunId);
+    if (!rec) throw new Error("cg.err.genGone");
+    return { rec, vs: await runVariants(rec) };
+  }
+  async function checkOne(c, vs, nodeId, pick) {
+    var _a, _b, _c, _d, _e;
+    const n = await get(nodeId);
+    const v = pick.unitId ? (_a = vs.find((x) => x.unitId === pick.unitId && x.combo === pick.combo)) != null ? _a : null : null;
+    return {
+      nodeId,
+      name: (_b = n == null ? void 0 : n.name) != null ? _b : "",
+      anc: ancestors(n),
+      unitId: (_c = v == null ? void 0 : v.unitId) != null ? _c : null,
+      combo: (_d = v == null ? void 0 : v.combo) != null ? _d : null,
+      label: (_e = v == null ? void 0 : v.label) != null ? _e : "",
+      ex: await excludeOf(n, c.containerId, v),
+      options: optionsFor(n, vs)
+    };
+  }
+  async function checkTargets(c, targets, seed) {
+    const { vs } = await loadRun(c);
+    const seeds = [];
+    if (seed) for (const v of vs) seeds.push(await checkOne(c, vs, v.sourceId, v));
+    const checks = [];
+    for (const t2 of targets) checks.push(await checkOne(c, vs, t2.nodeId, t2));
+    return { seed: seeds, checks };
+  }
+  async function pickTargets(c, one, hints) {
+    var _a, _b, _c;
+    const sel = figma.currentPage.selection;
+    if (!sel.length) return { error: one ? "notOne" : "none", checks: [] };
+    if (one && sel.length !== 1) return { error: "notOne", checks: [] };
+    const { rec, vs } = await loadRun(c);
+    const byId = new Map(rec.plan.units.map((u) => [u.id, u]));
+    const checks = [];
+    for (const s of sel) {
+      const n = s;
+      const opts = optionsFor(n, vs);
+      let pick = { unitId: null, combo: null };
+      if (!one) {
+        const h = hints[n.id];
+        const own = opts.find((o) => o.own);
+        const hinted = h && hintFits(byId.get(h.unitId), h) ? opts.find((o) => o.unitId === h.unitId && o.combo === h.combo) : void 0;
+        const first = (_a = opts[0]) == null ? void 0 : _a.unitId;
+        const auto = (_c = (_b = own != null ? own : hinted) != null ? _b : opts.find((o) => o.unitId === first && o.isDefault)) != null ? _c : opts[0];
+        if (auto) pick = auto;
+      }
+      checks.push(await checkOne(c, vs, n.id, pick));
+    }
+    return { checks };
+  }
+  var lastApply = null;
+  var round3 = (x) => Math.round(x);
+  var sameBox = (a, b) => !!a && !!b && round3(a.x) === round3(b.x) && round3(a.y) === round3(b.y) && round3(a.width) === round3(b.width) && round3(a.height) === round3(b.height);
+  var paintsKey = (n, k) => {
+    try {
+      const v = n[k];
+      return typeof v === "symbol" ? "mixed" : JSON.stringify(v != null ? v : null);
+    } catch (e) {
+      return "";
+    }
+  };
+  async function copyValues(t2, i) {
+    var _a, _b;
+    if (i.visible !== t2.visible) i.visible = t2.visible;
+    if (t2.type === "TEXT" && i.type === "TEXT") {
+      const tt = t2;
+      const it = i;
+      if (tt.characters !== it.characters) {
+        const fonts = it.characters.length ? it.getRangeAllFontNames(0, it.characters.length) : it.fontName === figma.mixed ? [] : [it.fontName];
+        for (const f of fonts) await figma.loadFontAsync(f);
+        it.characters = tt.characters;
+      }
+    }
+    for (const k of ["fills", "strokes"]) {
+      if (!(k in t2) || !(k in i)) continue;
+      const tv = t2[k];
+      if (typeof tv === "symbol") continue;
+      if (paintsKey(t2, k) !== paintsKey(i, k)) i[k] = tv;
+    }
+    const a = (_a = t2.children) != null ? _a : [];
+    const b = (_b = i.children) != null ? _b : [];
+    for (let x = 0; x < Math.min(a.length, b.length); x++) await copyValues(a[x], b[x]);
+  }
+  function verifyBeforeHide(t2, i, root = true) {
+    var _a, _b;
+    if (root) {
+      if (round3(t2.width) !== round3(i.width) || round3(t2.height) !== round3(i.height)) return false;
+      for (const k of ["layoutAlign", "layoutGrow", "layoutPositioning"]) {
+        if (k in t2 && t2[k] !== i[k]) return false;
+      }
+    }
+    if (t2.visible !== i.visible) return false;
+    if (t2.type === "TEXT" && i.type === "TEXT" && t2.characters !== i.characters) return false;
+    for (const k of ["fills", "strokes"]) if (k in t2 && k in i && paintsKey(t2, k) !== paintsKey(i, k)) return false;
+    const a = (_a = t2.children) != null ? _a : [];
+    const b = (_b = i.children) != null ? _b : [];
+    for (let x = 0; x < Math.min(a.length, b.length); x++) if (!verifyBeforeHide(a[x], b[x], false)) return false;
+    return true;
+  }
+  async function restoreAfterHide(orig, inst, originalVisible) {
+    try {
+      orig.visible = originalVisible;
+    } catch (e) {
+    }
+    const again = await get(orig.id);
+    if (!again || again.visible !== originalVisible) return false;
+    if (inst && alive4(inst)) {
+      try {
+        inst.remove();
+      } catch (e) {
+        return false;
+      }
+    }
+    try {
+      orig.setPluginData(REPLACED_KEY, "");
+    } catch (e) {
+    }
+    return true;
+  }
+  async function runApply(c, io) {
+    var _a;
+    const store = createApplyStore(io.kv, io.now);
+    const applyRunId = `a${io.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const rec = {
+      v: 1,
+      applyRunId,
+      generationRunId: c.generationRunId,
+      fileName: c.fileName,
+      startedAt: io.now(),
+      savedAt: io.now(),
+      state: "running",
+      targets: c.targets.map((t2) => ({ originalId: t2.nodeId, instanceId: null, name: t2.name, state: "todo", originalVisible: true }))
+    };
+    const { vs } = await loadRun(c);
+    try {
+      await store.save(rec);
+    } catch (e) {
+      throw new Error("cg.err.applySave");
+    }
+    lastApply = rec;
+    let stopped = false;
+    for (let k = 0; k < c.targets.length; k++) {
+      const t2 = c.targets[k];
+      const tr = rec.targets[k];
+      if (stopped || io.cancelRequested()) {
+        tr.state = "canceled";
+        tr.error = "cancel";
+        continue;
+      }
+      io.progress({ i: k + 1, n: c.targets.length, name: t2.name });
+      const orig = await get(t2.nodeId);
+      const v = (_a = vs.find((x) => x.unitId === t2.unitId && x.combo === t2.combo)) != null ? _a : null;
+      if (!orig || await excludeOf(orig, c.containerId, v) || !v) {
+        tr.state = "failed";
+        tr.error = "changed";
+        continue;
+      }
+      tr.originalVisible = orig.visible;
+      const before = orig.absoluteBoundingBox ? __spreadValues({}, orig.absoluteBoundingBox) : null;
+      const entry = { runId: applyRunId, originalId: orig.id, instanceId: null, state: "started", originalVisible: orig.visible, name: t2.name };
+      let inst = null;
+      let hidden = false;
+      try {
+        journalSet(entry);
+        const parent = orig.parent;
+        const idx = parent.children.indexOf(orig);
+        const made = v.node.createInstance();
+        parent.insertChild(idx + 1, made);
+        made.setPluginData(ORIGINAL_KEY, orig.id);
+        made.setPluginData(APPLY_RUN_KEY, applyRunId);
+        inst = made;
+        tr.instanceId = made.id;
+        journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "placed" }));
+        const o = orig;
+        for (const key of ["layoutAlign", "layoutGrow", "layoutPositioning", "constraints"]) {
+          try {
+            if (key in o) made[key] = o[key];
+          } catch (e) {
+          }
+        }
+        made.x = o.x;
+        made.y = o.y;
+        if (round3(made.width) !== round3(o.width) || round3(made.height) !== round3(o.height)) made.resize(o.width, o.height);
+        await copyValues(orig, inst);
+        if (!verifyBeforeHide(orig, inst)) throw new Error("verify");
+        orig.setPluginData(REPLACED_KEY, made.id);
+        journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "linked" }));
+        orig.visible = false;
+        hidden = true;
+        journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "hidden" }));
+        await io.yieldNow();
+        const o2 = await get(orig.id);
+        const i2 = await get(made.id);
+        if (!o2 || o2.visible !== false || !i2 || !sameBox(before, i2.absoluteBoundingBox)) throw new Error("verify");
+        tr.state = "done";
+        try {
+          await store.save(rec);
+        } catch (e) {
+          tr.state = "failed";
+          tr.error = "save";
+          tr.hiddenLeft = true;
+          stopped = true;
+          continue;
+        }
+        journalDrop(orig.id);
+      } catch (e) {
+        if (!hidden) {
+          try {
+            if (inst && alive4(inst)) inst.remove();
+          } catch (e2) {
+          }
+          try {
+            orig.setPluginData(REPLACED_KEY, "");
+          } catch (e2) {
+          }
+          journalDrop(orig.id);
+          tr.state = "failed";
+          tr.error = "kept";
+          tr.instanceId = null;
+        } else if (await restoreAfterHide(orig, inst, entry.originalVisible)) {
+          journalDrop(orig.id);
+          tr.state = "failed";
+          tr.error = "restored";
+          tr.instanceId = null;
+        } else {
+          tr.state = "restore";
+          tr.error = "restore";
+        }
+      }
+      await io.yieldNow();
+    }
+    const sum = applySummary(rec.targets);
+    rec.state = rec.targets.some((x) => x.state === "canceled") ? "canceled" : sum.form === "done" ? "done" : sum.form === "partial" ? "partial" : "failed";
+    await store.save(rec).catch(() => void 0);
+    return __spreadValues({ applyRunId }, sum);
+  }
+  async function revertApply(applyRunId, kv, now) {
+    const rec = lastApply;
+    if (!rec || rec.applyRunId !== applyRunId) throw new Error("cg.err.applyGone");
+    const store = createApplyStore(kv, now);
+    const left = [];
+    for (const tr of revertTargets(rec.targets)) {
+      const orig = await get(tr.originalId);
+      const inst = await get(tr.instanceId);
+      if (!orig) {
+        left.push({ name: tr.name, reason: "error" });
+        continue;
+      }
+      const rb = orig.getPluginData(REPLACED_KEY);
+      if (inst) {
+        if (rb && rb !== inst.id || inst.getPluginData(ORIGINAL_KEY) !== orig.id) {
+          left.push({ name: tr.name, reason: "mismatch" });
+          continue;
+        }
+        if (!await restoreAfterHide(orig, inst, tr.originalVisible)) {
+          left.push({ name: tr.name, reason: "restore" });
+          continue;
+        }
+      } else if (orig.visible !== tr.originalVisible) {
+        left.push({ name: tr.name, reason: "mismatch" });
+        continue;
+      } else {
+        try {
+          orig.setPluginData(REPLACED_KEY, "");
+        } catch (e) {
+        }
+      }
+      tr.state = "reverted";
+      tr.hiddenLeft = false;
+      try {
+        await store.save(rec);
+        journalDrop(orig.id);
+      } catch (e) {
+        left.push({ name: tr.name, reason: "saveOnly" });
+      }
+    }
+    return { left, summary: applySummary(rec.targets) };
+  }
+  async function scanApplyRecovery(fileName, kv, now) {
+    var _a;
+    await createApplyStore(kv, now).prune(fileName).catch(() => void 0);
+    const rows = [];
+    let journal = readJournal();
+    const seen = /* @__PURE__ */ new Set();
+    for (const e of [...journal]) {
+      const orig = await get(e.originalId);
+      const inst = await get(e.instanceId);
+      seen.add(e.originalId);
+      if (inst) seen.add(inst.id);
+      const k = recoveryKind({ journal: e.state, originalAlive: !!orig, originalVisible: (orig == null ? void 0 : orig.visible) !== false, instanceAlive: !!inst, mutual: !!orig && !!inst && orig.getPluginData(REPLACED_KEY) === inst.id });
+      if (k === "drop") {
+        if (orig && orig.getPluginData(REPLACED_KEY) && !inst) {
+          try {
+            orig.setPluginData(REPLACED_KEY, "");
+          } catch (e2) {
+          }
+        }
+        journal = dropJournal(journal, e.originalId);
+        continue;
+      }
+      if (k !== "none") rows.push({ originalId: e.originalId, instanceId: (_a = inst == null ? void 0 : inst.id) != null ? _a : null, name: e.name, kind: k });
+    }
+    writeJournal(journal);
+    const found = figma.currentPage.findAll((n) => n.type === "INSTANCE" && !!n.getPluginData(ORIGINAL_KEY));
+    for (const inst of found) {
+      if (seen.has(inst.id)) continue;
+      const orig = await get(inst.getPluginData(ORIGINAL_KEY));
+      if (!orig) continue;
+      const k = recoveryKind({ journal: null, originalAlive: true, originalVisible: orig.visible !== false, instanceAlive: true, mutual: orig.getPluginData(REPLACED_KEY) === inst.id });
+      if (k === "instOnly" || k === "manual") rows.push({ originalId: orig.id, instanceId: inst.id, name: orig.name, kind: k });
+    }
+    return rows;
+  }
+  async function fixApplyRow(row) {
+    var _a;
+    const orig = await get(row.originalId);
+    const inst = await get(row.instanceId);
+    const entry = readJournal().find((e) => e.originalId === row.originalId);
+    if (!orig) {
+      journalDrop(row.originalId);
+      return "gone";
+    }
+    if (row.kind === "instOnly") {
+      if (inst) inst.remove();
+      if (orig.getPluginData(REPLACED_KEY) === row.instanceId) orig.setPluginData(REPLACED_KEY, "");
+      journalDrop(row.originalId);
+      return "done";
+    }
+    const ok = !!inst && orig.visible === false && orig.getPluginData(REPLACED_KEY) === inst.id && inst.getPluginData(ORIGINAL_KEY) === orig.id && round3(inst.width) === round3(orig.width) && round3(inst.height) === round3(orig.height);
+    if (ok) {
+      journalDrop(row.originalId);
+      return "done";
+    }
+    if (await restoreAfterHide(orig, inst, (_a = entry == null ? void 0 : entry.originalVisible) != null ? _a : true)) {
+      journalDrop(row.originalId);
+      return "done";
+    }
+    return "restore";
+  }
+
   // src/lib/uiSize.ts
   var UI_WIDTH = 560;
   var UI_WIDTHS = { default: UI_WIDTH, mini: 140, large: 880 };
@@ -15184,7 +15793,7 @@
   function requireTextStyles(reqId) {
     return requirePaid("textStyles", reqId);
   }
-  function kindOf(v) {
+  function kindOf2(v) {
     var _a;
     if (v.resolvedType === "COLOR") return "color";
     const sc = (_a = scopesOf(v)) != null ? _a : [];
@@ -15274,6 +15883,17 @@
         post(__spreadValues({ type: "CG_GEN_STOPPED" }, rid(msg)));
       }),
       progress: (p) => post(__spreadValues(__spreadValues({ type: "CG_GEN_PROGRESS" }, rid(msg)), p))
+    };
+  }
+  var cgApply = null;
+  function cgApplyIo(msg) {
+    const run = cgApply;
+    return {
+      kv: figma.clientStorage,
+      now: () => Date.now(),
+      yieldNow: () => new Promise((resolve) => setTimeout(resolve, 0)),
+      cancelRequested: () => run.cancel,
+      progress: (p) => post(__spreadValues(__spreadValues({ type: "CG_APPLY_PROGRESS" }, rid(msg)), p))
     };
   }
   figma.ui.onmessage = async (msg) => {
@@ -15630,7 +16250,7 @@
           break;
         }
         case "CG_GENERATE": {
-          if (cgGen) throw new Error("cg.err.genBusy");
+          if (cgGen || cgApply) throw new Error("cg.err.genBusy");
           const fileName = figma.root.name;
           const saved = await figma.clientStorage.getAsync(cgAnalysisKey(fileName, msg.rootId)).catch(() => null);
           if (!isSavedAnalysis(saved) || saved.analysisVersion !== msg.plan.analysisVersion) throw new Error("cg.err.planStale");
@@ -15645,7 +16265,7 @@
           break;
         }
         case "CG_GEN_RESUME": {
-          if (cgGen) throw new Error("cg.err.genBusy");
+          if (cgGen || cgApply) throw new Error("cg.err.genBusy");
           const fileName = figma.root.name;
           const rec = await createGenStore(figma.clientStorage).get(fileName, msg.runId);
           if (!rec) throw new Error("cg.err.genGone");
@@ -15673,7 +16293,7 @@
           break;
         }
         case "CG_GEN_CLEAR": {
-          if (cgGen) throw new Error("cg.err.genBusy");
+          if (cgGen || cgApply) throw new Error("cg.err.genBusy");
           const left = await clearRun(figma.root.name, msg.runId, figma.clientStorage, () => Date.now());
           commitUndo(figma);
           post(__spreadProps(__spreadValues({ type: "CG_GEN_CLEARED" }, rid(msg)), { runId: msg.runId, left }));
@@ -15682,6 +16302,53 @@
         case "CG_GEN_SCAN": {
           const rows = await scanRecovery(figma.root.name, figma.clientStorage, () => Date.now());
           post(__spreadProps(__spreadValues({ type: "CG_GEN_RECOVERY" }, rid(msg)), { rows }));
+          break;
+        }
+        case "CG_APPLY_CHECK": {
+          const ctx = { fileName: figma.root.name, generationRunId: msg.generationRunId, containerId: msg.containerId, kv: figma.clientStorage, now: () => Date.now() };
+          const out = await checkTargets(ctx, msg.targets, msg.seed);
+          post(__spreadValues(__spreadValues({ type: "CG_APPLY_CHECKED" }, rid(msg)), out));
+          break;
+        }
+        case "CG_APPLY_PICK": {
+          const ctx = { fileName: figma.root.name, generationRunId: msg.generationRunId, containerId: msg.containerId, kv: figma.clientStorage, now: () => Date.now() };
+          const out = await pickTargets(ctx, msg.one, msg.hints);
+          post(__spreadValues(__spreadProps(__spreadValues({ type: "CG_APPLY_PICKED" }, rid(msg)), { one: msg.one }), out));
+          break;
+        }
+        case "CG_APPLY_RUN": {
+          if (cgApply || cgGen) throw new Error("cg.err.applyBusy");
+          cgApply = { cancel: false };
+          try {
+            const out = await runApply({ fileName: figma.root.name, generationRunId: msg.generationRunId, containerId: msg.containerId, kv: figma.clientStorage, now: () => Date.now(), targets: msg.targets }, cgApplyIo(msg));
+            commitUndo(figma);
+            post(__spreadValues(__spreadValues({ type: "CG_APPLY_RESULT" }, rid(msg)), out));
+          } finally {
+            cgApply = null;
+          }
+          break;
+        }
+        case "CG_APPLY_CANCEL": {
+          if (cgApply) cgApply.cancel = true;
+          break;
+        }
+        case "CG_APPLY_REVERT": {
+          if (cgApply || cgGen) throw new Error("cg.err.applyBusy");
+          const out = await revertApply(msg.applyRunId, figma.clientStorage, () => Date.now());
+          commitUndo(figma);
+          post(__spreadValues(__spreadProps(__spreadValues({ type: "CG_APPLY_REVERTED" }, rid(msg)), { applyRunId: msg.applyRunId }), out));
+          break;
+        }
+        case "CG_APPLY_SCAN": {
+          const rows = await scanApplyRecovery(figma.root.name, figma.clientStorage, () => Date.now());
+          post(__spreadProps(__spreadValues({ type: "CG_APPLY_RECOVERY" }, rid(msg)), { rows }));
+          break;
+        }
+        case "CG_APPLY_FIX": {
+          if (cgApply || cgGen) throw new Error("cg.err.applyBusy");
+          const result = await fixApplyRow({ originalId: msg.originalId, instanceId: msg.instanceId, kind: msg.kind });
+          commitUndo(figma);
+          post(__spreadProps(__spreadValues({ type: "CG_APPLY_FIXED" }, rid(msg)), { originalId: msg.originalId, result }));
           break;
         }
         case "READ_DARK_LIST": {
@@ -15807,7 +16474,7 @@
               if (v.resolvedType === "COLOR" && raw && typeof raw === "object" && "r" in raw) return { value: exportColorHex(raw) };
               return { value: raw };
             };
-            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_g = tiers.get(col.id)) != null ? _g : 0, type: v.resolvedType, kind: kindOf(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
+            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_g = tiers.get(col.id)) != null ? _g : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
             if (v.description) inp.description = v.description;
             const others = col.modes.filter((m) => m.modeId !== col.defaultModeId);
             if (others.length) inp.modeValues = Object.fromEntries(others.map((m) => [m.modeId, read(v.valuesByMode[m.modeId])]));

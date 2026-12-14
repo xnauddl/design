@@ -11,6 +11,8 @@ import type { ExportFormat } from '../lib/exporters';
 import type { CgAnalysis, CgPeekFrame, CgPeekReason, FrameSnapshot } from '../component/model';
 import type { CgPlan, CgGenerationPlan } from '../component/plan';
 import type { GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
+import type { ApplyOutcome, RevertLine } from '../component/apply';
+import type { ApplyCheck, ApplyHint, ApplyRecRow, ApplySummary } from '../component/applyplan';
 import type { CgLoaded } from '../component/store';
 import type { VarInfo as CgVarInfo } from '../lib/sameValue';
 
@@ -299,6 +301,14 @@ export type UiToCode = (
   | { type: 'CG_GEN_CLEAR'; reqId?: number; runId: string }
   | { type: 'CG_GEN_SCAN'; reqId?: number }
   | { type: 'CG_GEN_RESUME'; reqId?: number; runId: string }
+  /** 8단계 적용(generator.md §3.6 — B.111). containerId = 분석 기준 Frame(목록 제외 'container'). */
+  | { type: 'CG_APPLY_CHECK'; reqId?: number; generationRunId: string; containerId: string | null; targets: { nodeId: string; unitId: string | null; combo: string | null }[]; seed: boolean }
+  | { type: 'CG_APPLY_PICK'; reqId?: number; generationRunId: string; containerId: string | null; one: boolean; hints: Record<string, ApplyHint> }
+  | { type: 'CG_APPLY_RUN'; reqId?: number; generationRunId: string; containerId: string | null; targets: { nodeId: string; unitId: string; combo: string; name: string }[] }
+  | { type: 'CG_APPLY_CANCEL'; reqId?: number }
+  | { type: 'CG_APPLY_REVERT'; reqId?: number; applyRunId: string }
+  | { type: 'CG_APPLY_SCAN'; reqId?: number }
+  | { type: 'CG_APPLY_FIX'; reqId?: number; originalId: string; instanceId: string | null; kind: 'instOnly' | 'hiddenUnchecked' }
   // B.109(§3.4 ② · ⑤) — 5 · 7단계 들어올 때 로컬 변수 읽기(읽기만 · 쓰기 잠금 없음).
   | { type: 'CG_MAP_READ'; reqId?: number }
   | { type: 'GET_COLLECTIONS' }
@@ -364,6 +374,13 @@ export type CodeToUi = (
   | ({ type: 'CG_GEN_RESULT'; reqId?: number } & GenOutcome)
   | { type: 'CG_GEN_CLEARED'; reqId?: number; runId: string; left: GenLine[] }
   | { type: 'CG_GEN_RECOVERY'; reqId?: number; rows: GenRecoveryRow[] }
+  | { type: 'CG_APPLY_CHECKED'; reqId?: number; seed: ApplyCheck[]; checks: ApplyCheck[] }
+  | { type: 'CG_APPLY_PICKED'; reqId?: number; one: boolean; error?: 'none' | 'notOne'; checks: ApplyCheck[] }
+  | { type: 'CG_APPLY_PROGRESS'; reqId?: number; i: number; n: number; name: string }
+  | ({ type: 'CG_APPLY_RESULT'; reqId?: number } & ApplyOutcome)
+  | { type: 'CG_APPLY_REVERTED'; reqId?: number; applyRunId: string; left: RevertLine[]; summary: ApplySummary }
+  | { type: 'CG_APPLY_RECOVERY'; reqId?: number; rows: ApplyRecRow[] }
+  | { type: 'CG_APPLY_FIXED'; reqId?: number; originalId: string; result: 'done' | 'restore' | 'gone' }
   | { type: 'CG_MAP_VARS'; reqId?: number; vars: CgVarInfo[] }
   | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)

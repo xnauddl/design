@@ -7723,7 +7723,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   const pk0 = await lastOf('CG_PEEK');
   check('B.106 줄 → 1단계 · 머리 "컴포넌트 만들기" · CG_PEEK 보냄 · 읽는 중 · [분석] 잠금 · 포커스 [분석]',
     !!pk0 && (await p.textContent('#toolTitle')) === '컴포넌트 만들기' && (await p.textContent('#cgFrameRow')) === '선택을 읽는 중…' && (await p.getAttribute('#btnCgAnalyze', 'aria-disabled')) === 'true' && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgAnalyze');
-  check('B.106 단계 줄 "1 분석 › 2 결과 › 3 검토 › 4 범위 › 5 매핑 › 6 속성 › 7 만들기"(결과 전 2 · 3 · 4 · 5 · 6 · 7은 버튼 아님 — B.107a · B.108 · B.109)', (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›5 매핑›6 속성›7 만들기' && (await p.$$('#cgSteps button')).length === 0);
+  check('B.106 단계 줄 "1 분석 › 2 결과 › 3 검토 › 4 범위 › 5 매핑 › 6 속성 › 7 만들기"(결과 전 2 · 3 · 4 · 5 · 6 · 7은 버튼 아님 — B.107a · B.108 · B.109)', (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›5 매핑›6 속성›7 만들기›8 적용' && (await p.$$('#cgSteps button')).length === 0);
   await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk0.reqId, reason: 'none' });
   await p.waitForTimeout(30);
   check('B.106 막힘 none → "캔버스에서 Frame 하나를 선택하세요" · [분석] 잠금(툴팁 같은 글)', (await p.textContent('#cgFrameRow')) === '캔버스에서 Frame 하나를 선택하세요' && (await p.getAttribute('#btnCgAnalyze', 'title')) === '캔버스에서 Frame 하나를 선택하세요');
@@ -7857,7 +7857,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.107a 3단계 목록 — 안내(아직 아무것도) · Set 후보 · 축을 정하면 · 받을 수 없는 묶음 · 단일 개수 · 포커스 첫 줄 · 아래 줄',
       l3.join('|') === ['묶음마다 Set으로 받을지 정해요. 아직 아무것도 받지 않았어요.', 'Set 후보', 'Button × 3축 Size · Type · 찾은 조합 3 / 전체 4 · 정하지 않음받기받지 않기›', 'Badge × 3축 Size · 찾은 조합 2 / 전체 2 · 정하지 않음받기받지 않기›', '축을 정하면 Set이 되는 묶음', 'PillGroup × 3축 없음 · 차이: 인스턴스 메인 3종 · 정하지 않음›', '받을 수 없는 묶음', 'Tag / Small · Chip / Small충돌 — 단일 Component로만›', '단일 Component', '11개 — 4단계에서 고를 수 있어요'].join('|')
         && (await p.evaluate(() => document.activeElement?.textContent?.startsWith('Button × 3'))) && (await p.textContent('#btnCgBack3')) === '‹ 2 결과' && (await p.textContent('#btnCgNext3')) === '다음 — 범위 →'
-        && (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›5 매핑›6 속성›7 만들기', JSON.stringify(l3));
+        && (await p.textContent('#cgSteps')) === '1 분석›2 결과›3 검토›4 범위›5 매핑›6 속성›7 만들기›8 적용', JSON.stringify(l3));
     // Set 후보 줄 바로 정하기(2026-12-11 사용자 결정 A) — 축 없음 · 받을 수 없는 줄에는 버튼 없음
     check('B.107a Set 후보 줄에만 [받기] [받지 않기] · 같은 조합이 있으면 [받기] 잠금(툴팁 "같은 조합에서 쓸 멤버를 하나씩 고르세요")',
       (await p.$$('#cgBody3 button.cg-quick')).length === 4 && (await p.getAttribute('#cgBody3 button[data-quick="take:1.0|1.1|1.2"]', 'aria-disabled')) === 'true'
@@ -8165,10 +8165,120 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.108 [남기기] → CG_GEN_DECIDE{keep: true}', (await lastOf('CG_GEN_DECIDE'))?.keep === true);
   await recv(p, { type: 'CG_GEN_RESULT', reqId: gen.reqId, runId: 'run1', kind: 'result', form: 'partial', ok: 1, cancel: 1, fail: 0, lines: [{ name: 'Card / Main', kind: 'cancel', reason: 'cancelNone' }, { name: 'Icon / Close', kind: 'ok' }], deletable: true, left: [] });
   await p.waitForTimeout(30);
-  check('B.108 · B.114 결과 — "일부만 만들었어요 · 성공 1 · 취소 1"(0 칸 뺌) · 줄 "Card / Main — 취소로 만들지 않았어요" · 성공 줄 "Icon / Close — 만들었어요" · [이번 생성 지우기] [처음으로] · 포커스 [처음으로]',
+  check('B.108 · B.114 · B.111 결과 — "일부만 만들었어요 · 성공 1 · 취소 1"(0 칸 뺌) · 줄 "Card / Main — 취소로 만들지 않았어요" · 성공 줄 "Icon / Close — 만들었어요" · [이번 생성 지우기] [처음으로](보조) [8 적용 →](주) · 포커스 [8 적용 →]',
     (await p.textContent('#cgBody7 .cg-res-h')) === '일부만 만들었어요 · 성공 1 · 취소 1' && (await p.$$eval('#cgBody7 .cg-res-ln', (e) => e.map((x) => x.textContent))).join('|') === 'Card / Main — 취소로 만들지 않았어요|Icon / Close — 만들었어요'
-      && (await p.textContent('#btnCgBack7')) === '이번 생성 지우기' && (await p.textContent('#btnCgNext7')) === '처음으로' && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgNext7');
+      && (await p.textContent('#btnCgBack7')) === '이번 생성 지우기' && (await p.textContent('#btnCgNext7')) === '처음으로' && (await p.$eval('#btnCgNext7', (b) => !b.classList.contains('primary')))
+      && (await p.textContent('#btnCgGo7')) === '8 적용 →' && (await p.$eval('#btnCgGo7', (b) => !b.hidden && b.classList.contains('primary'))) && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgGo7');
   await shot('b108-5-result.png');
+  {
+    // B.111 8단계 적용(docs/component-system/generator.md §3.6 — CG11-D1–D5 · Q1–Q5)
+    check('B.111 단계 줄 — 7단계 결과(성공 ≥ 1)면 "8 적용" 버튼', !!(await p.$('#cgSteps button >> text=8 적용')));
+    await p.click('#btnCgGo7');
+    await p.waitForTimeout(30);
+    const ck0 = await lastOf('CG_APPLY_CHECK');
+    check('B.111 [8 적용 →] → 8단계 · CG_APPLY_CHECK{generationRunId, seed: true} · "대상을 확인하는 중…" · [적용] 잠금 · [‹ 7 만들기]',
+      ck0?.generationRunId === 'run1' && ck0.seed === true && !(await p.$eval('#cgStep8', (x) => x.hidden)) && (await p.textContent('#cgBody8')).includes('대상을 확인하는 중…')
+        && (await p.getAttribute('#btnCgNext8', 'aria-disabled')) === 'true' && (await p.textContent('#btnCgBack8')) === '‹ 7 만들기' && (await p.textContent('#btnCgNext8')) === '적용');
+    const opt = (unitId, label, own = false) => ({ unitId, combo: '', label, isDefault: true, own });
+    await recv(p, { type: 'CG_APPLY_CHECKED', reqId: ck0.reqId, checks: [], seed: [
+      { nodeId: 'n1', name: 'Bar / Main', anc: [], unitId: 'single:0', combo: '', label: 'Bar / Main', ex: null, options: [opt('single:0', 'Bar / Main', true)] },
+      { nodeId: 'n2', name: 'Button / Small', anc: ['n1'], unitId: 'set:b', combo: '0', label: 'Button · Size=Small', ex: null, options: [{ unitId: 'set:b', combo: '0', label: 'Button · Size=Small', isDefault: true, own: true }] },
+      { nodeId: 'n3', name: 'Icon / Star', anc: [], unitId: 'single:1', combo: '', label: 'Icon / Star', ex: 'locked', options: [] },
+    ] });
+    await p.waitForTimeout(30);
+    const rows8 = async () => p.$$eval('#cgBody8 .cg-row4', (e) => e.map((x) => x.textContent));
+    let r8 = await rows8();
+    check('B.111 목록 — 안내 · 방식 선택/수동 · 머리 "켬 1 · 제외 2" · 생성 원본 켬 · 안쪽 "Bar / Main 안이라 함께 바뀌어요" · 제외 줄 "—" · [선택에서 넣기] · 안내 · 포커스 첫 체크',
+      (await p.textContent('#cgBody8 .cg-hint')) === '적용할 대상을 고르세요. 원본은 숨기고 Instance를 둬요.' && (await p.textContent('#cgBody8 .cg-apply-mode')) === '방식선택수동'
+        && (await p.textContent('#cgBody8 .cg-sec')) === '적용 대상 · 켬 1 · 제외 2'
+        && r8.join('|') === 'Bar / Main생성 원본 · Bar / Main›|— Button / Small제외 · Bar / Main 안이라 함께 바뀌어요|— Icon / Star제외 · 잠겨 있어요'
+        && (await p.textContent('#btnCgAdd8')) === '선택에서 넣기' && (await p.textContent('#cgBody8')).includes('적용한 뒤 결과에서 [원본 되돌리기]로 되돌릴 수 있어요.')
+        && (await p.evaluate(() => document.activeElement?.getAttribute('data-key'))) === 'n1' && (await p.getAttribute('#btnCgNext8', 'aria-disabled')) === null, JSON.stringify(r8));
+    await shot('b111-1-list.png');
+    await p.click('#cgBody8 input[data-key="n1"]');
+    await p.waitForTimeout(30);
+    r8 = await rows8();
+    check('B.111 상위를 끄면 안쪽 줄이 켤 수 있는 줄로(켬) · 머리 "켬 1 · 제외 1"', (await p.textContent('#cgBody8 .cg-sec')) === '적용 대상 · 켬 1 · 제외 1' && r8[1] === 'Button / Small생성 원본 · Button · Size=Small›', JSON.stringify(r8));
+    await p.click('#cgBody8 input[data-key="n1"]');
+    await p.waitForTimeout(30);
+    await p.click('#cgBody8 input[name="cgApplyMode"] >> nth=1');
+    await p.waitForTimeout(30);
+    check('B.111 방식 수동 → 넣기 버튼만 [대상 추가] · 목록 그대로', (await p.textContent('#btnCgAdd8')) === '대상 추가' && (await rows8()).length === 3);
+    await p.click('#btnCgAdd8');
+    await p.waitForTimeout(30);
+    const pk = await lastOf('CG_APPLY_PICK');
+    check('B.111 [대상 추가] → CG_APPLY_PICK{one: true}', pk?.one === true);
+    await recv(p, { type: 'CG_APPLY_PICKED', reqId: pk.reqId, one: true, checks: [{ nodeId: 'n4', name: 'Card / Default', anc: [], unitId: null, combo: null, label: '', ex: 'noMatch', options: [opt('single:0', 'Bar / Main'), opt('single:1', 'Icon / Star')] }] });
+    await p.waitForTimeout(30);
+    check('B.111 하위 화면 — 단계 줄 "8 적용 › Card / Default" · 안내 · 라디오 2 · [‹ 8 적용] · [넣기] 잠금',
+      (await p.textContent('#cgSteps')) === '8 적용›Card / Default' && (await p.textContent('#cgBody8 .cg-hint')) === '이 대상에 둘 Component를 고르세요.' && (await p.$$('#cgBody8 input[type="radio"]')).length === 2
+        && (await p.textContent('#btnCgBack8')) === '‹ 8 적용' && (await p.textContent('#btnCgNext8')) === '넣기' && (await p.getAttribute('#btnCgNext8', 'aria-disabled')) === 'true');
+    await p.click('#cgBody8 input[type="radio"] >> nth=0');
+    await p.waitForTimeout(30);
+    await shot('b111-2-sub.png');
+    await p.click('#btnCgNext8');
+    await p.waitForTimeout(30);
+    const ck1 = await lastOf('CG_APPLY_CHECK');
+    r8 = await rows8();
+    check('B.111 [넣기] → 목록 · 줄 "수동 · Bar / Main"(켬 — Q1 A) · 다시 검사(seed 없음)', ck1.reqId !== ck0.reqId && ck1.seed === false && ck1.targets.at(-1).unitId === 'single:0');
+    await recv(p, { type: 'CG_APPLY_CHECKED', reqId: ck1.reqId, seed: [], checks: [{ nodeId: 'n4', name: 'Card / Default', anc: [], unitId: 'single:0', combo: '', label: 'Bar / Main', ex: null, options: [opt('single:0', 'Bar / Main')] }] });
+    await p.waitForTimeout(30);
+    r8 = await rows8();
+    check('B.111 검사 뒤 머리 "켬 2 · 제외 2" · 넣은 줄 꼬리', (await p.textContent('#cgBody8 .cg-sec')) === '적용 대상 · 켬 2 · 제외 2' && r8.at(-1) === 'Card / Default수동 · Bar / Main›', JSON.stringify(r8));
+    await p.click('#btnCgNext8');
+    await p.waitForTimeout(30);
+    const run = await lastOf('CG_APPLY_RUN');
+    check('B.111 [적용] → CG_APPLY_RUN{켠 줄만 · 확인 창 없음}', run?.generationRunId === 'run1' && run.targets.map((x) => x.nodeId).join() === 'n1,n4' && !(await p.$('.modal h3')));
+    await recv(p, { type: 'CG_APPLY_PROGRESS', reqId: run.reqId, i: 1, n: 2, name: 'Bar / Main' });
+    await p.waitForTimeout(30);
+    check('B.111 진행 — "Bar / Main · 1/2" · [취소] · 포커스 [취소] · 단계 줄 잠금',
+      (await p.textContent('#cgBody8 .cg-prog-n')) === 'Bar / Main · 1/2' && (await p.textContent('#btnCgNext8')) === '취소' && (await p.$eval('#btnCgBack8', (b) => b.hidden)) && (await p.$$('#cgSteps button')).length === 0);
+    await shot('b111-3-running.png');
+    await recv(p, { type: 'CG_APPLY_RESULT', reqId: run.reqId, applyRunId: 'a1', form: 'partial', ok: 1, cancel: 0, fail: 1, lines: [{ name: 'Card / Default', kind: 'fail', reason: 'restored' }, { name: 'Bar / Main', kind: 'ok' }], revertable: 1 });
+    await p.waitForTimeout(30);
+    check('B.111 결과 — "일부만 적용했어요 · 성공 1 · 실패 1" · 줄 실패 → 성공 · [원본 되돌리기] [목록으로] [처음으로] · 포커스 [처음으로]',
+      (await p.textContent('#cgBody8 .cg-res-h')) === '일부만 적용했어요 · 성공 1 · 실패 1' && (await p.$$eval('#cgBody8 .cg-res-ln', (e) => e.map((x) => x.textContent))).join('|') === 'Card / Default — 적용하지 못해 원본을 다시 보이게 했어요|Bar / Main — 적용했어요'
+        && (await p.textContent('#btnCgBack8')) === '원본 되돌리기' && (await p.textContent('#btnCgMid8')) === '목록으로' && (await p.textContent('#btnCgNext8')) === '처음으로' && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgNext8');
+    await shot('b111-4-result.png');
+    await p.click('#cgSteps button >> text=7 만들기');
+    await p.waitForTimeout(30);
+    await p.click('#btnCgNext7');
+    await p.waitForTimeout(30);
+    check('B.111 7단계 [처음으로] — 되돌릴 대상이 있으면 확인 "이 화면을 떠나면 이번 적용을 여기서 되돌릴 수 없어요" [취소] [계속]',
+      (await p.textContent('.modal h3')) === '이 화면을 떠나면 이번 적용을 여기서 되돌릴 수 없어요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,계속');
+    await shot('b111-5-leave-ask.png');
+    await p.click('.modal .m-foot button >> text=취소');
+    await p.waitForTimeout(30);
+    await p.click('#btnCgGo7');
+    await p.waitForTimeout(30);
+    check('B.111 다시 8 — 결과 그대로', (await p.textContent('#cgBody8 .cg-res-h')) === '일부만 적용했어요 · 성공 1 · 실패 1');
+    await p.click('#btnCgMid8');
+    await p.waitForTimeout(30);
+    check('B.111 [목록으로] — 확인 "목록으로 가면 이번 적용을 여기서 되돌릴 수 없어요" [취소] [목록으로]',
+      (await p.textContent('.modal h3')) === '목록으로 가면 이번 적용을 여기서 되돌릴 수 없어요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,목록으로');
+    await p.click('.modal .m-foot button >> text=취소');
+    await p.waitForTimeout(30);
+    await p.click('#btnCgBack8');
+    await p.waitForTimeout(30);
+    check('B.111 [원본 되돌리기] — 확인 "이번에 적용한 1개를 원본으로 되돌려요" [취소] [되돌리기]',
+      (await p.textContent('.modal h3')) === '이번에 적용한 1개를 원본으로 되돌려요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,되돌리기');
+    await shot('b111-6-revert-ask.png');
+    await p.click('.modal .m-foot button.primary');
+    await p.waitForTimeout(30);
+    const rv = await lastOf('CG_APPLY_REVERT');
+    check('B.111 확인 → CG_APPLY_REVERT{applyRunId}', rv?.applyRunId === 'a1');
+    await recv(p, { type: 'CG_APPLY_REVERTED', reqId: rv.reqId, applyRunId: 'a1', left: [{ name: 'Bar / Main', reason: 'mismatch' }], summary: { form: 'partial', ok: 1, cancel: 0, fail: 1, lines: [], revertable: 0 } });
+    await p.waitForTimeout(30);
+    const ck2 = await lastOf('CG_APPLY_CHECK');
+    check('B.111 되돌린 뒤 8단계 목록 · 띠 "1개는 되돌리지 못했어요" + "Bar / Main — 기록이 맞지 않아 그대로 두었어요" · 다시 검사',
+      !(await p.$eval('#cgBand8', (x) => x.hidden)) && (await p.textContent('#cgBand8')) === '1개는 되돌리지 못했어요Bar / Main — 기록이 맞지 않아 그대로 두었어요' && ck2.reqId !== ck1.reqId && (await p.textContent('#btnCgNext8')) === '적용');
+    await recv(p, { type: 'CG_APPLY_CHECKED', reqId: ck2.reqId, seed: [], checks: [] });
+    await p.waitForTimeout(30);
+    await shot('b111-7-revert-band.png');
+    await p.click('#btnCgBack8');
+    await p.waitForTimeout(30);
+    check('B.111 [‹ 7 만들기] → 7단계 결과 그대로', !(await p.$eval('#cgStep7', (x) => x.hidden)) && (await p.textContent('#cgBody7 .cg-res-h')) === '일부만 만들었어요 · 성공 1 · 취소 1');
+  }
   await p.click('#btnCgBack7');
   await p.waitForTimeout(30);
   check('B.108 [이번 생성 지우기] → 확인 "이번 실행으로 만든 Component를 지워요" [취소] [지우기]', (await p.textContent('.modal h3')) === '이번 실행으로 만든 Component를 지워요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,지우기');
@@ -8194,6 +8304,26 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(30);
   check('B.108 복구 띠 "끝나지 않은 생성 1개" [이어서 하기] [지우기]', !(await p.$eval('#cgRecover', (x) => x.hidden)) && (await p.textContent('#cgRecover')) === '끝나지 않은 생성 1개이어서 하기지우기');
   await shot('b108-7-recover.png');
+  await recv(p, { type: 'CG_APPLY_RECOVERY', reqId: (await lastOf('CG_APPLY_SCAN')).reqId, rows: [
+    { originalId: 'o1', instanceId: 'i1', name: 'Card / Main', kind: 'instOnly' },
+    { originalId: 'o2', instanceId: 'i2', name: 'Bar / Main', kind: 'hiddenUnchecked' },
+    { originalId: 'o3', instanceId: 'i3', name: 'Icon / Close', kind: 'manual' },
+  ] });
+  await p.waitForTimeout(30);
+  const recRows = await p.$$eval('#cgRecover .cg-rec-row, #cgRecover .cg-rec-head', (e) => e.map((x) => x.textContent));
+  check('B.111 끝나지 않은 적용 — 생성 복구 아래 · 머리 "끝나지 않은 적용 3개" · 상태 말 「Instance만 있음」「원본 숨김 · 확인 전」「원본 숨김 · 기록 없음 — 직접 확인해 주세요」 · 버튼',
+    recRows.slice(1).join('|') === '끝나지 않은 적용 3개|Card / Main · Instance만 있음Instance 지우기|Bar / Main · 원본 숨김 · 확인 전다시 확인|Icon / Close · 원본 숨김 · 기록 없음 — 직접 확인해 주세요', JSON.stringify(recRows));
+  await shot('b111-8-recovery.png');
+  await p.click('#cgRecover button >> text=Instance 지우기');
+  await p.waitForTimeout(30);
+  check('B.111 [Instance 지우기] — 확인 창 "Card / Main의 Instance를 지워요. 원본은 그대로예요."', (await p.textContent('.modal h3')) === 'Card / Main의 Instance를 지워요. 원본은 그대로예요.');
+  await p.click('.modal .m-foot button.primary');
+  await p.waitForTimeout(30);
+  const fx = await lastOf('CG_APPLY_FIX');
+  check('B.111 확인 → CG_APPLY_FIX{originalId, instanceId, kind: instOnly}', fx?.originalId === 'o1' && fx.instanceId === 'i1' && fx.kind === 'instOnly');
+  await recv(p, { type: 'CG_APPLY_FIXED', reqId: fx.reqId, originalId: 'o1', result: 'done' });
+  await recv(p, { type: 'CG_APPLY_RECOVERY', reqId: (await lastOf('CG_APPLY_SCAN')).reqId, rows: [] });
+  await p.waitForTimeout(30);
   await p.click('#cgRecover button >> text=이어서 하기');
   await p.waitForTimeout(30);
   const rs = await lastOf('CG_GEN_RESUME');
