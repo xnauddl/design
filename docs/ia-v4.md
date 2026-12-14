@@ -6674,7 +6674,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 검토 9회차 중대 0(2026-12-14) · 사소 3 반영
 - [x] 구현(2026-12-14): `genplan.ts`(순수 — 승인 계획 · 의존 고정점 · 체크 · 실행 순서 · `CgGenRecord` 저장소) · `generate.ts`(생성 · 취소 · 지우기 · 복구 — figma) · 7단계 화면 · 복구 띠 · clientStorage `cg.gen/` · pluginData `dsl.cg.genRun`/`genDone` · 4검사 · `dist/`
 - [x] 구현 때 정한 문구: 사유 `childFail` "하위 Component를 넣지 못했어요" · `unclear` "기록과 달라 보류했어요" · `deleteFail` · `save` · `error` · 오류 상자 단위 사유 = `validatePlan` 오류 종류별(`cg.planIssue.*`) · 강제 의존 줄 꼬리에서 "부모 후보 … 안"은 뺌(시안 1)
-- [ ] 실기 확인: 기본 Variant 왼쪽 위 · ⌘Z 한 번(문구는 확인 뒤) · Variable 스냅샷 그대로 · 원본 불변
+- [x] 실기 확인(2026-12-14 사용자): 기본 Variant 왼쪽 위 · Variable 스냅샷 그대로 · 원본 불변 OK. ⌘Z는 실행 환경 API 미지원으로 미확인 — 화면 되돌리기 정본은 [이번 생성 지우기](⌘Z 문구 없음 유지)
 
 ### B.113 [다크 만들기] 뒤 Semantic 기본 모드 이름 Light (2026-12-10 사용자 요청 · ia-v3 13.7 "기본 모드 이름 Light(B.113)" ML-D1–ML-D5. 번호는 2026-12-10 사용자 결정 — 처음 B.105로 썼다)
 
