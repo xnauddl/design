@@ -1447,8 +1447,11 @@ export function createGenerator(ctx: CgCtx) {
     next.className = 'primary ds-btn--primary';
     if (mode7 === 'result' && outcome) {
       const o = outcome;
-      box.appendChild(el('div', 'cg-res-h', o.form === 'done' ? t('cg.resDone', { k: o.ok }) : o.form === 'partial' ? t('cg.resPartial', { ok: o.ok, fail: o.fail }) : t('cg.resFailed')));
-      for (const x of o.lines) box.appendChild(el('div', 'cg-res-ln', t('cg.resLine', { name: x.name, reason: t(`cg.genReason.${x.reason}`) })));
+      // B.114 CG14-D2 · D3 — 머리 말 + 성공 · 취소 · 실패(0 뺌) · 줄 실패 → 취소 → 성공(§3.3 ⑤ · ⑨)
+      const head = o.form === 'done' ? t('cg.resDone') : o.form === 'partial' ? t('cg.resPartial') : t('cg.resFailed');
+      const counts = [o.ok ? t('cg.resOkN', { n: o.ok }) : '', o.cancel ? t('cg.resCancelN', { n: o.cancel }) : '', o.fail ? t('cg.resFailN', { n: o.fail }) : ''].filter(Boolean);
+      box.appendChild(el('div', 'cg-res-h', [head, ...counts].join(' · ')));
+      for (const x of o.lines) box.appendChild(el('div', 'cg-res-ln', t('cg.resLine', { name: x.name, reason: x.kind === 'ok' || !x.reason ? t('cg.resMade') : t(`cg.genReason.${x.reason}`) })));
       back.hidden = !o.deletable; // 지울 노드가 0이면 두지 않음(7회차)
       back.textContent = t('cg.clearRun');
       lockBtn(back, clearReq ? t('cg.clearRun') : ctx.writeLockReason());

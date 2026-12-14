@@ -8163,10 +8163,10 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.click('.modal .m-foot button >> text=남기기');
   await p.waitForTimeout(30);
   check('B.108 [남기기] → CG_GEN_DECIDE{keep: true}', (await lastOf('CG_GEN_DECIDE'))?.keep === true);
-  await recv(p, { type: 'CG_GEN_RESULT', reqId: gen.reqId, runId: 'run1', kind: 'result', form: 'partial', ok: 1, fail: 1, lines: [{ name: 'Card / Main', reason: 'cancelNone' }], deletable: true, left: [] });
+  await recv(p, { type: 'CG_GEN_RESULT', reqId: gen.reqId, runId: 'run1', kind: 'result', form: 'partial', ok: 1, cancel: 1, fail: 0, lines: [{ name: 'Card / Main', kind: 'cancel', reason: 'cancelNone' }, { name: 'Icon / Close', kind: 'ok' }], deletable: true, left: [] });
   await p.waitForTimeout(30);
-  check('B.108 결과 — "일부만 만들었어요 · 성공 1 · 실패 1" · 사유 "Card / Main — 취소로 만들지 않았어요" · [이번 생성 지우기] [처음으로] · 포커스 [처음으로]',
-    (await p.textContent('#cgBody7 .cg-res-h')) === '일부만 만들었어요 · 성공 1 · 실패 1' && (await p.textContent('#cgBody7 .cg-res-ln')) === 'Card / Main — 취소로 만들지 않았어요'
+  check('B.108 · B.114 결과 — "일부만 만들었어요 · 성공 1 · 취소 1"(0 칸 뺌) · 줄 "Card / Main — 취소로 만들지 않았어요" · 성공 줄 "Icon / Close — 만들었어요" · [이번 생성 지우기] [처음으로] · 포커스 [처음으로]',
+    (await p.textContent('#cgBody7 .cg-res-h')) === '일부만 만들었어요 · 성공 1 · 취소 1' && (await p.$$eval('#cgBody7 .cg-res-ln', (e) => e.map((x) => x.textContent))).join('|') === 'Card / Main — 취소로 만들지 않았어요|Icon / Close — 만들었어요'
       && (await p.textContent('#btnCgBack7')) === '이번 생성 지우기' && (await p.textContent('#btnCgNext7')) === '처음으로' && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgNext7');
   await shot('b108-5-result.png');
   await p.click('#btnCgBack7');

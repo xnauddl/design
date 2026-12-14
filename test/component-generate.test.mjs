@@ -130,10 +130,26 @@ test('결과 요약 · 복구 줄 i/m(6 · 7회차)', () => {
     { unitId: 'c', name: 'C', state: 'held', nodeIds: [], error: 'changed' },
     { unitId: 'd', name: 'D', state: 'todo', nodeIds: [] },
   ];
-  assert.deepEqual(genResultSummary({ units }), { ok: 1, fail: 3, form: 'partial', lines: [{ name: 'B', reason: 'childFail' }, { name: 'C', reason: 'changed' }, { name: 'D', reason: 'cancelNone' }] });
+  // B.114 CG14-D3 — 사유 없는 todo = 취소(cancelNone) · held = 실패 · 줄 실패 → 취소 → 성공
+  assert.deepEqual(genResultSummary({ units }), { ok: 1, cancel: 1, fail: 2, form: 'partial', lines: [
+    { name: 'B', kind: 'fail', reason: 'childFail' }, { name: 'C', kind: 'fail', reason: 'changed' },
+    { name: 'D', kind: 'cancel', reason: 'cancelNone' }, { name: 'A', kind: 'ok' }] });
   assert.deepEqual(genProgressOf({ units }), { i: 2, m: 3 });
   assert.equal(genResultSummary({ units: [units[0]] }).form, 'done');
   assert.equal(genResultSummary({ units: [units[1]] }).form, 'failed');
+});
+
+test('B.114 결과 세는 법 — 만들다 만 = 취소 · 기록 저장 실패 = 실패 · 모두 성공 · 취소만(CG14-D2 · D3)', () => {
+  const U = (id, state, error) => ({ unitId: id, name: id, state, nodeIds: [], ...(error ? { error } : {}) });
+  const mixed = [U('ok1', 'done'), U('half', 'failed', 'cancelHalf'), U('save', 'failed', 'save'), U('none', 'todo', 'cancelNone'), U('ok2', 'done'), U('map', 'held', 'mapChanged'), U('x', 'failed')];
+  const r = genResultSummary({ units: mixed });
+  assert.deepEqual([r.ok, r.cancel, r.fail, r.form], [2, 2, 3, 'partial']);
+  assert.deepEqual(r.lines.map((l) => `${l.kind}:${l.name}:${l.reason ?? ''}`), [
+    'fail:save:save', 'fail:map:mapChanged', 'fail:x:error', 'cancel:half:cancelHalf', 'cancel:none:cancelNone', 'ok:ok1:', 'ok:ok2:']);
+  const done = genResultSummary({ units: [U('a', 'done'), U('b', 'done')] });
+  assert.deepEqual([done.ok, done.cancel, done.fail, done.form, done.lines.map((l) => l.kind).join()], [2, 0, 0, 'done', 'ok,ok']);
+  const canc = genResultSummary({ units: [U('a', 'failed', 'cancelHalf'), U('b', 'todo', 'cancelNone')] });
+  assert.deepEqual([canc.ok, canc.cancel, canc.fail, canc.form], [0, 2, 0, 'failed']);
 });
 
 function memKv() {

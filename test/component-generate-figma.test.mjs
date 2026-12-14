@@ -106,6 +106,9 @@ function scenario() {
 }
 const comps = (figma) => [...figma._byId.values()].filter((n) => !n.removed && (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET'));
 
+/** 결과 줄 중 성공 아닌 것(실패 → 취소 순) — B.114부터 성공 줄 · kind가 함께 옴. */
+const bad = (out) => out.lines.filter((l) => l.kind !== 'ok').map((l) => ({ name: l.name, reason: l.reason }));
+
 test('Section 이름 — 날짜 · 같은 이름이면 (2)', () => {
   const t = new Date(2026, 11, 14, 9, 5).getTime();
   assert.equal(sectionNameFor(t, []), 'Component Generator · 2026-12-14 09:05');
@@ -147,7 +150,7 @@ test('실패 주입 — 자식 실패면 그 단위 노드만 지우고 부모�
   figma._fail.componentFromName = 'Button / Large';
   const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
   assert.equal(out.form, 'partial');
-  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'error' }, { name: 'Bar / Main', reason: 'childFail' }]);
+  assert.deepEqual(bad(out), [{ name: 'Button', reason: 'error' }, { name: 'Bar / Main', reason: 'childFail' }]);
   assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
   assert.equal(sig(rootNode), before);
 });
@@ -156,7 +159,7 @@ test('바뀐 원본 — 그 단위와 조상은 보류(changed) · 만들지 않
   const { figma, rootNode, snap, plan, names } = scenario();
   rootNode.children[0].children[1].name = 'Renamed';
   const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
-  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'changed' }, { name: 'Bar / Main', reason: 'changed' }]);
+  assert.deepEqual(bad(out), [{ name: 'Button', reason: 'changed' }, { name: 'Bar / Main', reason: 'changed' }]);
   assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
 });
 
@@ -166,7 +169,7 @@ test('B.109 매핑 직전 검사 — 켠 매핑의 변수가 없으면 그 단�
   figma.variables = { async getLocalVariableCollectionsAsync() { reads.push('cols'); return []; }, async getLocalVariablesAsync() { reads.push('vars'); return []; } };
   const units = plan.units.map((u) => (u.id === 'set:0.0|0.1' ? { ...u, mappings: [{ id: 'k', match: { p0: 'p0v0' }, layerPath: [], field: 'height', variableId: 'gone' }] } : u));
   const out = await runGeneration({ plan: { ...plan, units }, names, snapshot: snap, fileName: 'F' }, io(memKv()));
-  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'mapChanged' }, { name: 'Bar / Main', reason: 'mapChanged' }]);
+  assert.deepEqual(bad(out), [{ name: 'Button', reason: 'mapChanged' }, { name: 'Bar / Main', reason: 'mapChanged' }]);
   assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
   assert.deepEqual(reads, ['cols', 'vars']);
 });
@@ -178,7 +181,7 @@ test('B.110 속성 직전 검사 — 켠 속성 자리 값이 바뀌면 그 단�
   const props = [{ kind: 'TEXT', key: 't', name: 'Label', layerPath: [0], defaultText: 'Label', origin: 'suggested' }];
   const units = plan.units.map((u) => (u.id === 'set:0.0|0.1' ? { ...u, props } : u));
   const out = await runGeneration({ plan: { ...plan, units }, names, snapshot: snap, fileName: 'F' }, io(memKv()));
-  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'propChanged' }, { name: 'Bar / Main', reason: 'propChanged' }]);
+  assert.deepEqual(bad(out), [{ name: 'Button', reason: 'propChanged' }, { name: 'Bar / Main', reason: 'propChanged' }]);
   assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
 });
 
@@ -197,8 +200,10 @@ test('취소 → 남기기: 만들던 단위 cancelHalf · 안 한 단위 cancel
   let k = 0;
   const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv(), { yieldNow: async () => { k++; }, cancelRequested: () => k >= 3, askKeep: async () => true }));
   assert.equal(out.kind, 'result');
-  assert.deepEqual(out.lines, [{ name: 'Bar / Main', reason: 'cancelHalf' }, { name: 'Icon / Close', reason: 'cancelNone' }]);
+  assert.deepEqual(bad(out), [{ name: 'Bar / Main', reason: 'cancelHalf' }, { name: 'Icon / Close', reason: 'cancelNone' }]);
   assert.equal(out.ok, 1);
+  // B.114 CG14-D3 — 만들다 만 · 안 한 단위 = 취소(실패 아님) · 성공 줄은 끝에
+  assert.deepEqual([out.cancel, out.fail, out.lines.map((l) => l.kind).join()], [2, 0, 'cancel,cancel,ok']);
   assert.ok(out.deletable);
   assert.ok(comps(figma).some((c) => c.name === 'Button'));
 });

@@ -15,6 +15,7 @@ import {
   type CgGenRecord, type CgGenUnitRec, type GenReason,
 } from './genplan';
 import type { CgKv } from './store';
+import type { GenResLine } from './genplan';
 import { applyMappings, mappingsStillFit } from './mapping';
 import { applyProps, propsStillFit } from './props';
 import { readVarInfos } from '../lib/bind';
@@ -34,6 +35,7 @@ type AnyNode = SceneNode & { children?: readonly SceneNode[] };
 type Parent = BaseNode & ChildrenMixin;
 
 export interface GenLine { name: string; reason: GenReason }
+export type { GenResLine } from './genplan';
 export interface GenIo {
   kv: CgKv;
   now: () => number;
@@ -51,8 +53,11 @@ export interface GenOutcome {
   kind: 'result' | 'rolled';
   form: 'done' | 'partial' | 'failed';
   ok: number;
+  /** 취소로 끝나지 않은 단위 수(B.114 CG14-D3). */
+  cancel: number;
   fail: number;
-  lines: GenLine[];
+  /** 결과 줄 — 실패 → 취소 → 성공(B.114). */
+  lines: GenResLine[];
   /** 지울 노드가 하나라도 있는가 — 없으면 [이번 생성 지우기]를 두지 않음. */
   deletable: boolean;
   /** 되돌리기 · 지우기에서 남은 것(띠 — Q6 A). */
@@ -331,7 +336,7 @@ export async function runGeneration(
       const left = await removeRun(rec, page, section);
       if (left.length) { rec.state = 'canceled'; if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId); await save(); }
       else await store.remove(fileName, rec.runId).catch(() => undefined);
-      return { runId: rec.runId, kind: 'rolled', form: 'failed', ok: 0, fail: 0, lines: [], deletable: false, left };
+      return { runId: rec.runId, kind: 'rolled', form: 'failed', ok: 0, cancel: 0, fail: 0, lines: [], deletable: false, left };
     }
     if (half) { half.state = 'failed'; half.error = 'cancelHalf'; }
     for (const u of rec.units) if (u.state === 'todo') u.error = 'cancelNone';
@@ -345,7 +350,7 @@ export async function runGeneration(
     if (rec.pageCreated && alive(page) && !page.children.length && figma.root.children.length > 1) page.remove();
   } else if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
   await save();
-  return { runId: rec.runId, kind: 'result', form: sum.form, ok: sum.ok, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
+  return { runId: rec.runId, kind: 'result', form: sum.form, ok: sum.ok, cancel: sum.cancel, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
 }
 
 /**
