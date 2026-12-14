@@ -190,6 +190,16 @@ test('축 없음 — 부모 경로 + 속성 차이(근거 2)인데 이름 단계
   assert.deepEqual(a.groups.map((g) => [g.status, g.heldWhy]), [['held', 'noAxis']]);
   assert.deepEqual(a.groups[0].evidence.map((e) => e.verdict), ['none', 'support', 'support']);
 });
+test('단계 수가 다른 멤버는 묶지 않음 — "이름 단계 1"은 모두 단계 1일 때만(generator.md §3.1 ④ · 이름 패턴)', () => {
+  const fill = (hex) => ({ fills: [{ kind: 'solid', visible: true, hex }] });
+  const one = analyzeSnapshot(snap([[0, 'Page', 'FRAME'], [1, 'Panel A', 'FRAME', fill('#111111')], [1, 'Panel B', 'FRAME', fill('#222222')]]));
+  assert.deepEqual(one.groups[0].evidence[0], { kind: 'namePattern', verdict: 'none', detail: 'singleLevel' });
+  for (const pair of [['Panel', 'Panel / Small'], ['Panel / Small', 'Panel'], ['Tag / Small', 'Tag / Small / Primary']]) {
+    const a = analyzeSnapshot(snap([[0, 'Page', 'FRAME'], [1, pair[0], 'FRAME', fill('#111111')], [1, pair[1], 'FRAME', fill('#222222')]]));
+    assert.equal(a.groups.length, 0, pair.join(' + '));
+    assert.equal(a.singles.length, 2, pair.join(' + '));
+  }
+});
 test('근거 하나 이하 — 구조가 같고 같은 부모여도 차이가 없거나 글자만 다르면 묶지 않음', () => {
   const s = snap([[0, 'Page', 'FRAME'], [1, 'Item', 'FRAME'], [2, 'T', 'TEXT', { chars: 'a' }], [1, 'Item', 'FRAME'], [2, 'T', 'TEXT', { chars: 'b' }]]);
   const a = analyzeSnapshot(s);
