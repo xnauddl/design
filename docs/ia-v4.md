@@ -6695,7 +6695,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 코드 대조 검토 3회차 중대 0(2026-12-14 — 1회차 중대 11 · 2회차 1 반영 · 3회차 사소 4도 반영). 추가로 정한 것: Set 줄 = 한 Variant라도 후보 + 모든 Variant에 노드 · 제외 조건 없음 · 잠금이 저장된 결정보다 앞섬 · 자동 이름 다듬기(`=` `,` 빼기 · 비면 종류 이름) · 순번은 표 순서(같은 INSTANCE면 Swap이 " 2") · 자식 자리 Boolean과 순서 5 `visible` 옮김 · 보류 사유 `changed` > `mapChanged` > `propChanged` · Set 안 메인 Swap 선호 = Set key
 - [x] 정밀 시안 확인(2026-12-14 사용자 OK · `/mnt/project-files/b110/v1/` — 단계 줄 · 단위 목록 · 하위 화면 — 잠금 · 경고 · 이름 오류 · 7단계 요약)
 - [x] 구현(`propplan.ts` · `props.ts` · 6단계 화면 · `CgPlan.props` · i18n) · 4검사 · `dist/` — 흐름 검사 B.110 11개 · 실화면 `/mnt/project-files/b110/impl/`
-- [ ] 실기 확인(참조 · Variant 바꿀 때 값 이어짐 · 원본 불변 · 라이브러리 Swap · Variable 스냅샷)
+- [x] 실기 확인(참조 · Variant 바꿀 때 값 이어짐 · 원본 불변 · 라이브러리 Swap · Variable 스냅샷) — 2026-12-14 사용자 OK(8196d2a)
 
 ### B.113 [다크 만들기] 뒤 Semantic 기본 모드 이름 Light (2026-12-10 사용자 요청 · ia-v3 13.7 "기본 모드 이름 Light(B.113)" ML-D1–ML-D5. 번호는 2026-12-10 사용자 결정 — 처음 B.105로 썼다)
 
