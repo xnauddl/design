@@ -29,6 +29,7 @@ import { initPlan } from './component/plan';
 import { createCgStore, cgAnalysisKey, isSavedAnalysis } from './component/store'; // 분석 · 계획 기록(generator.md §3.2 ⑧ — B.107b, clientStorage만)
 import { runGeneration, clearRun, scanRecovery, type GenIo } from './component/generate'; // 7단계 생성(generator.md §3.3 — B.108)
 import { createGenStore } from './component/genplan';
+import { checkTargets, pickTargets, runApply, revertApply, scanApplyRecovery, fixApplyRow, type ApplyIo } from './component/apply'; // 8단계 적용(generator.md §3.6 — B.111)
 import { syncGlobalHiding, scopesOf, isAutoHidden, keepScopes } from './lib/hiddenScopes'; // S-3b Global 패널 숨김(ia-v4 §2.9b)
 import { UI_SIZE_KEY, UI_WIDTH, normalizeUiSize, uiHeight, uiWidth } from './lib/uiSize';
 import type { VarCell, VarCollection, VarRow, VarType, LibraryVar } from './lib/varTable';
@@ -593,6 +594,19 @@ function cgGenIo(msg: { reqId?: number }): GenIo {
   };
 }
 
+/** 8단계 적용 실행 중(B.111 — 하나만, 생성과 겹치지 않음). */
+let cgApply: { cancel: boolean } | null = null;
+function cgApplyIo(msg: { reqId?: number }): ApplyIo {
+  const run = cgApply!;
+  return {
+    kv: figma.clientStorage,
+    now: () => Date.now(),
+    yieldNow: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    cancelRequested: () => run.cancel,
+    progress: (p) => post({ type: 'CG_APPLY_PROGRESS', ...rid(msg), ...p }),
+  };
+}
+
 figma.ui.onmessage = async (msg: UiToCode) => {
   try {
     switch (msg.type) {
@@ -1014,7 +1028,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'CG_GENERATE': {
         // 7단계 [만들기](§3.3 ③) — 최신 분석 기록인지 본 뒤(APPROVAL-007) 승인 단위만 자식 먼저. 원본은 읽기만(GEN-003).
-        if (cgGen) throw new Error('cg.err.genBusy');
+        if (cgGen || cgApply) throw new Error('cg.err.genBusy');
         const fileName = figma.root.name;
         const saved = await figma.clientStorage.getAsync(cgAnalysisKey(fileName, msg.rootId)).catch(() => null);
         if (!isSavedAnalysis(saved) || saved.analysisVersion !== msg.plan.analysisVersion) throw new Error('cg.err.planStale');
@@ -1028,7 +1042,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'CG_GEN_RESUME': {
         // 복구 [이어서 하기](§3.3 ⑥) — 그 실행의 미완료 단위만(GEN-039 · RECOVERY-005–007).
-        if (cgGen) throw new Error('cg.err.genBusy');
+        if (cgGen || cgApply) throw new Error('cg.err.genBusy');
         const fileName = figma.root.name;
         const rec = await createGenStore(figma.clientStorage).get(fileName, msg.runId);
         if (!rec) throw new Error('cg.err.genGone');
@@ -1052,7 +1066,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'CG_GEN_CLEAR': {
         // [이번 생성 지우기] · 복구 [지우기](§5.3) — genRun이 이 runId인 노드만.
-        if (cgGen) throw new Error('cg.err.genBusy');
+        if (cgGen || cgApply) throw new Error('cg.err.genBusy');
         const left = await clearRun(figma.root.name, msg.runId, figma.clientStorage, () => Date.now());
         commitUndo(figma);
         post({ type: 'CG_GEN_CLEARED', ...rid(msg), runId: msg.runId, left });
@@ -1062,6 +1076,55 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // 다시 열 때 — 끝나지 않은 생성 · 고아 결과(읽기 · 30일 지난 끝난 기록만 정리 — §3.3 ⑥).
         const rows = await scanRecovery(figma.root.name, figma.clientStorage, () => Date.now());
         post({ type: 'CG_GEN_RECOVERY', ...rid(msg), rows });
+        break;
+      }
+      case 'CG_APPLY_CHECK': {
+        // 8단계 대상 검사(§3.6 ③ — 읽기만). seed = 생성 원본 줄(CG11-D1).
+        const ctx = { fileName: figma.root.name, generationRunId: msg.generationRunId, containerId: msg.containerId, kv: figma.clientStorage, now: () => Date.now() };
+        const out = await checkTargets(ctx, msg.targets, msg.seed);
+        post({ type: 'CG_APPLY_CHECKED', ...rid(msg), ...out });
+        break;
+      }
+      case 'CG_APPLY_PICK': {
+        // [선택에서 넣기] · [대상 추가](§3.6 ⑤) — 지금 선택을 읽기만.
+        const ctx = { fileName: figma.root.name, generationRunId: msg.generationRunId, containerId: msg.containerId, kv: figma.clientStorage, now: () => Date.now() };
+        const out = await pickTargets(ctx, msg.one, msg.hints);
+        post({ type: 'CG_APPLY_PICKED', ...rid(msg), one: msg.one, ...out });
+        break;
+      }
+      case 'CG_APPLY_RUN': {
+        // [적용](§3.6 ⑥ · §8.3) — 원본 숨김은 Instance 검증 · 상호 기록 뒤(CG-R2).
+        if (cgApply || cgGen) throw new Error('cg.err.applyBusy');
+        cgApply = { cancel: false };
+        try {
+          const out = await runApply({ fileName: figma.root.name, generationRunId: msg.generationRunId, containerId: msg.containerId, kv: figma.clientStorage, now: () => Date.now(), targets: msg.targets }, cgApplyIo(msg));
+          commitUndo(figma);
+          post({ type: 'CG_APPLY_RESULT', ...rid(msg), ...out });
+        } finally { cgApply = null; }
+        break;
+      }
+      case 'CG_APPLY_CANCEL': {
+        if (cgApply) cgApply.cancel = true; // 지금 대상을 끝낸 뒤 멈춤(§3.6 ⑥)
+        break;
+      }
+      case 'CG_APPLY_REVERT': {
+        // [원본 되돌리기](§3.6 ⑧ · §8.5) — 멱등.
+        if (cgApply || cgGen) throw new Error('cg.err.applyBusy');
+        const out = await revertApply(msg.applyRunId, figma.clientStorage, () => Date.now());
+        commitUndo(figma);
+        post({ type: 'CG_APPLY_REVERTED', ...rid(msg), applyRunId: msg.applyRunId, ...out });
+        break;
+      }
+      case 'CG_APPLY_SCAN': {
+        const rows = await scanApplyRecovery(figma.root.name, figma.clientStorage, () => Date.now());
+        post({ type: 'CG_APPLY_RECOVERY', ...rid(msg), rows });
+        break;
+      }
+      case 'CG_APPLY_FIX': {
+        if (cgApply || cgGen) throw new Error('cg.err.applyBusy');
+        const result = await fixApplyRow({ originalId: msg.originalId, instanceId: msg.instanceId, kind: msg.kind });
+        commitUndo(figma);
+        post({ type: 'CG_APPLY_FIXED', ...rid(msg), originalId: msg.originalId, result });
         break;
       }
       case 'READ_DARK_LIST': {

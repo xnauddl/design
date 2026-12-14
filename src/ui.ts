@@ -3847,6 +3847,10 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   CG_GENERATE: { results: ['CG_GEN_RESULT'], label: 'op.cgGenerate', go: () => goTool('component'), write: true },
   CG_GEN_RESUME: { results: ['CG_GEN_RESULT'], label: 'op.cgGenerate', go: () => goTool('component'), write: true },
   CG_GEN_CLEAR: { results: ['CG_GEN_CLEARED'], label: 'op.cgClear', go: () => goTool('component'), write: true },
+  // 8단계 적용(generator.md §3.6 — B.111) — 적용 · 되돌리기 · 끝나지 않은 적용 정리는 쓰기
+  CG_APPLY_RUN: { results: ['CG_APPLY_RESULT'], label: 'op.cgApply', go: () => goTool('component'), write: true },
+  CG_APPLY_REVERT: { results: ['CG_APPLY_REVERTED'], label: 'op.cgRevert', go: () => goTool('component'), write: true },
+  CG_APPLY_FIX: { results: ['CG_APPLY_FIXED'], label: 'op.cgApply', go: () => goTool('component'), write: true },
   UNBIND_DELETED: { results: ['DELETED_UNBOUND'], label: 'op.unbind', go: () => { showTab('select'); showSelSub('home'); }, write: true },
 };
 /** 결과를 기다리는 작업(요청 종류별). 마법사는 단계 요청을 따로 세지 않고 한 작업으로 본다. */

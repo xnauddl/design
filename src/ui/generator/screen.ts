@@ -20,6 +20,11 @@ import { mapTables, mapSummary, mapIssues, mappingsOf, unitCounts, pickVar, togg
 import { propTables, propSummary, propCounts, compPropsOf, toggleProp, renameProp, type PropUnitTable, type PropRow } from '../../component/propplan';
 import type { VarInfo } from '../../lib/sameValue';
 import { variantName } from '../../component/genplan';
+import {
+  addRows, applyCounts, hintSig, mergeChecks, nestedOf, rowExclude, toggleApplyRow,
+  type ApplyExclude, type ApplyHint, type ApplyRecRow, type ApplyRow, type ApplySource, type ApplyCheck,
+} from '../../component/applyplan';
+import type { ApplyOutcome, RevertLine } from '../../component/apply';
 
 export interface CgCtx {
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -44,8 +49,8 @@ export interface CgCtx {
   /** Toast(B.108 자손 끔 — "하위 컴포넌트가 필요해요"). */
   toast: (text: string) => void;
 }
-/** 8은 그 B가 생길 때까지 없음(CG10-D1 — 4 → 5 → 6 → 7). */
-export type CgStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** 8 적용은 7단계 결과(성공 ≥ 1) 뒤에만(B.111 CG11-D3). */
+export type CgStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 type Slot = 'cgStatus' | 'cgStatus2';
 type PlanSlot = 'cgStatus3' | 'cgStatus4' | 'cgStatus5' | 'cgStatus6';
@@ -120,6 +125,29 @@ export function createGenerator(ctx: CgCtx) {
   let warn7: string | null = null;
   let painted7 = '';
   const genBusy = (): boolean => mode7 === 'running' || mode7 === 'stopping';
+  /* 8단계 적용(B.111) — 화면 메모리만(CG11-Q3). gen8 = 목록이 딸린 생성 실행. */
+  let mode8: 'list' | 'running' | 'stopping' | 'result' = 'list';
+  let gen8 = '';
+  let rows8: ApplyRow[] = [];
+  let seeded8 = false;
+  let checkSeed8 = false;
+  let checkReq8 = 0;
+  let pickReq8 = 0;
+  let applyReq8 = 0;
+  let revertReq8 = 0;
+  let applyMode8: 'selection' | 'manual' = 'selection';
+  let sub8: { check: ApplyCheck; adding: boolean; pick: string | null } | null = null;
+  let prog8: { i: number; n: number; name: string } | null = null;
+  let res8: ApplyOutcome | null = null;
+  let band8: RevertLine[] = [];
+  let err8: { raw: string; retry: () => void } | null = null;
+  let painted8 = '';
+  let focusAfter8 = false;
+  let aRec: ApplyRecRow[] = [];
+  let aRecReq = 0;
+  let aFixReq = 0;
+  let aRecLeft: string[] = [];
+  const applyBusy = (): boolean => mode8 === 'running' || mode8 === 'stopping';
   /** 계획이 바뀌었으면 저장을 보낸다 — render · editSub에서 부름. */
   function persist(): void {
     if (!plan || plan === savedPlan || !result || !analysisVersion) return;
@@ -151,6 +179,7 @@ export function createGenerator(ctx: CgCtx) {
 
   /* ---------- 응답 ---------- */
   function takes(msg: CodeToUi): boolean {
+    if (takes8(msg)) return true;
     if (msg.type === 'CG_PEEK_RESULT') {
       if (msg.reqId !== peekReq) return true; // 지난 번호 — 버림
       peek = { ...(msg.frame ? { frame: msg.frame } : {}), ...(msg.reason ? { reason: msg.reason } : {}) };
@@ -170,7 +199,7 @@ export function createGenerator(ctx: CgCtx) {
       plan = initPlan(msg.snapshot, msg.analysis);
       savedPlan = plan; // 빈 계획은 분석과 함께 저장됨(§3.2 ⑧ 2)
       ap = null; checks = null; band7 = []; planIssues = []; sub5 = null;
-      if (!genBusy()) { mode7 = 'approve'; outcome = null; }
+      if (!genBusy()) { mode7 = 'approve'; outcome = null; drop8(); }
       analysisVersion = msg.analysisVersion;
       pendingClear = false;
       if (loadReq > 0) loadReq = -1; // 늦은 불러오기 답은 버림
@@ -238,6 +267,7 @@ export function createGenerator(ctx: CgCtx) {
         outcome = msg;
         band7 = [];
       }
+      drop8(); // 새 7단계 결과 — 지난 적용 목록은 버린다(§3.6 ①)
       if (step === 7 && ctx.visible()) { render(); focus7(); } else render();
       return true;
     }
@@ -246,6 +276,7 @@ export function createGenerator(ctx: CgCtx) {
         clearReq = 0;
         mode7 = 'approve';
         outcome = null;
+        drop8();
         band7 = msg.left;
         render();
         if (step === 7 && ctx.visible()) focus7();
@@ -369,7 +400,7 @@ export function createGenerator(ctx: CgCtx) {
     };
     const item = (n: CgStep, key: string, current: boolean, onClick: () => void = () => goStep(n)): HTMLElement => {
       const label = `${n} ${t(key)}`;
-      const can = !current && !genBusy() && (n === 7 || n === 6 || n === 5 ? canStep7() : n === 1 || (!!result && !(analyzeReq && n > 2)));
+      const can = !current && !genBusy() && !applyBusy() && (n === 8 ? canStep8() : n === 7 ? canStep7() || mode7 === 'result' : n === 6 || n === 5 ? canStep7() : n === 1 || (!!result && !(analyzeReq && n > 2)));
       const el = document.createElement(can ? 'button' : 'span');
       el.className = can ? 'cg-step link ds-btn--link' : 'cg-step';
       el.textContent = label;
@@ -411,7 +442,17 @@ export function createGenerator(ctx: CgCtx) {
       box.append(back, sep(), nm);
       return;
     }
-    box.append(item(1, 'cg.stepAnalyze', step === 1), sep(), item(2, 'cg.stepResult', step === 2), sep(), item(3, 'cg.stepReview', step === 3), sep(), item(4, 'cg.stepScope', step === 4), sep(), item(5, 'cg.stepMap', step === 5), sep(), item(6, 'cg.stepProps', step === 6), sep(), item(7, 'cg.stepMake', step === 7));
+    // 8단계 하위 화면 — "8 적용 › {대상 이름}"(§3.6 ①)
+    if (step === 8 && sub8) {
+      const back = item(8, 'cg.stepApply', false, () => { sub8 = null; render(); focus8(); });
+      const nm = document.createElement('span');
+      nm.className = 'cg-step is-current';
+      nm.setAttribute('aria-current', 'page');
+      nm.textContent = sub8.check.name;
+      box.append(back, sep(), nm);
+      return;
+    }
+    box.append(item(1, 'cg.stepAnalyze', step === 1), sep(), item(2, 'cg.stepResult', step === 2), sep(), item(3, 'cg.stepReview', step === 3), sep(), item(4, 'cg.stepScope', step === 4), sep(), item(5, 'cg.stepMap', step === 5), sep(), item(6, 'cg.stepProps', step === 6), sep(), item(7, 'cg.stepMake', step === 7), sep(), item(8, 'cg.stepApply', step === 8));
   }
   function renderStep1(): void {
     const row = $('cgFrameRow');
@@ -1063,8 +1104,10 @@ export function createGenerator(ctx: CgCtx) {
     $('cgStep5').hidden = step !== 5;
     $('cgStep6').hidden = step !== 6;
     $('cgStep7').hidden = step !== 7;
+    $('cgStep8').hidden = step !== 8;
     renderRecover();
-    if (step === 7) { renderStep7(); paint7(); }
+    if (step === 8) { renderStep8(); paint8(); }
+    else if (step === 7) { renderStep7(); paint7(); }
     else if (step === 5) renderStep5();
     else if (step === 6) renderStep6();
     else if (step === 1) renderStep1();
@@ -1410,7 +1453,7 @@ export function createGenerator(ctx: CgCtx) {
   function focus7(): void {
     if (mode7 === 'approve') ($('cgBody7').querySelector<HTMLElement>('input:not(:disabled)') ?? $('btnCgNext7')).focus({ preventScroll: true });
     else if (mode7 === 'running' || mode7 === 'stopping') $('btnCgNext7').focus({ preventScroll: true });
-    else $('btnCgNext7').focus({ preventScroll: true });
+    else (canStep8() ? $('btnCgGo7') : $('btnCgNext7')).focus({ preventScroll: true }); // 결과 — [8 적용 →](CG11-Q4)
   }
   function renderBand7(): void {
     const b = $('cgBand7');
@@ -1442,9 +1485,13 @@ export function createGenerator(ctx: CgCtx) {
       next.className = 'ds-btn--secondary';
       next.textContent = t('cg.cancel');
       lockBtn(next, mode7 === 'stopping' ? t('cg.stopping') : null);
+      $('btnCgGo7').hidden = true;
       return;
     }
-    next.className = 'primary ds-btn--primary';
+    const go7 = $('btnCgGo7');
+    go7.hidden = !canStep8(); // 결과(성공 ≥ 1)의 주 버튼 [8 적용 →](§3.6 ② · CG11-Q4)
+    lockBtn(go7, clearReq ? t('cg.clearRun') : null);
+    next.className = go7.hidden ? 'primary ds-btn--primary' : 'ds-btn--secondary';
     if (mode7 === 'result' && outcome) {
       const o = outcome;
       // B.114 CG14-D2 · D3 — 머리 말 + 성공 · 취소 · 실패(0 뺌) · 줄 실패 → 취소 → 성공(§3.3 ⑤ · ⑨)
@@ -1560,7 +1607,8 @@ export function createGenerator(ctx: CgCtx) {
   function clearAsk(): void {
     if (!outcome) return;
     const runId = outcome.runId;
-    ctx.confirm(t('cg.clearConfirm'), t('cg.clearOk'), () => { clearRunId = runId; clearRun(); });
+    const text = revertable8() ? `${t('cg.clearConfirm')} ${t('cg.applyLeaveAsk')}` : t('cg.clearConfirm');
+    ctx.confirm(text, t('cg.clearOk'), () => { clearRunId = runId; clearRun(); });
   }
   let clearRunId = '';
   function clearRun(): void {
@@ -1579,9 +1627,13 @@ export function createGenerator(ctx: CgCtx) {
   function renderRecover(): void {
     const box = $('cgRecover');
     box.replaceChildren();
-    const show = step !== 7 && (recRows.length > 0 || recLeft.length > 0);
+    const show = step < 7 && (recRows.length > 0 || recLeft.length > 0 || aRec.length > 0 || aRecLeft.length > 0);
     box.hidden = !show;
     if (!show) return;
+    genRec(box);
+    renderApplyRec(box); // 끝나지 않은 적용은 생성 복구 아래(§3.6 ⑨)
+  }
+  function genRec(box: HTMLElement): void {
     if (recLeft.length) {
       box.appendChild(el('div', '', t('cg.leftBand', { n: recLeft.length })));
       for (const x of recLeft) box.appendChild(el('div', 'cg-band-ln', t('cg.resLine', { name: x.name, reason: t(`cg.genReason.${x.reason}`) })));
@@ -1596,7 +1648,7 @@ export function createGenerator(ctx: CgCtx) {
       del.type = 'button';
       const wl = busy ? t('op.cgGenerate') : ctx.writeLockReason();
       lockBtn(go, wl); lockBtn(del, wl);
-      go.addEventListener('click', (e) => { if (!locked(e)) resume(r.runId); });
+      go.addEventListener('click', (e) => { if (!locked(e)) leave8(() => resume(r.runId)); });
       del.addEventListener('click', (e) => {
         if (locked(e)) return;
         ctx.confirm(t('cg.clearConfirm'), t('cg.clearOk'), () => { recLeft = []; recClearReq = ctx.send({ type: 'CG_GEN_CLEAR', runId: r.runId }, false); render(); });
@@ -1630,13 +1682,408 @@ export function createGenerator(ctx: CgCtx) {
     mode7 = 'running';
     prog = null;
     outcome = null;
+    drop8();
     genReq = ctx.send({ type: 'CG_GEN_RESUME', runId }, false);
     ctx.switchStep(() => { step = 7; sub = null; });
     render();
     focus7();
   }
 
+  /* ---------- 8단계 적용(§3.6 — B.111) ---------- */
+  /** 8단계 목록 · 결과는 7단계 결과(outcome)의 실행에 딸림 — 7단계 결과가 사라지면 함께 버린다(§3.6 ①). */
+  function drop8(): void {
+    gen8 = ''; rows8 = []; seeded8 = false; res8 = null; band8 = []; err8 = null; sub8 = null; painted8 = '';
+    if (!applyBusy()) { mode8 = 'list'; prog8 = null; }
+    checkReq8 = 0; pickReq8 = 0;
+  }
+  const canStep8 = (): boolean => mode7 === 'result' && !!outcome && outcome.ok >= 1;
+  /** 이번 적용에 되돌릴 대상이 남아 있으면 떠나기 전에 묻는다(§3.6 ① · ⑦). */
+  const revertable8 = (): number => (mode8 === 'result' && res8 ? res8.revertable : 0);
+  function leave8(run: () => void): void {
+    if (!revertable8()) { run(); return; }
+    ctx.confirm(t('cg.applyLeaveAsk'), t('cg.applyLeaveGo'), run);
+  }
+  /** ⓑ 힌트 — 화면 계획의 받은 Set 묶음 멤버 → 그 조합(같은 조합의 쓰지 않은 멤버 포함 — VAR-033 · §8.1). */
+  function hints8(): Record<string, ApplyHint> {
+    const out: Record<string, ApplyHint> = {};
+    if (!result || !plan) return out;
+    const nid = (p: LayerPath): string => result!.analysis.candidates.find((c) => pathKey(c.path) === pathKey(p))?.nodeId ?? '';
+    for (const d of plan.drafts) {
+      const tk = d.taken;
+      if (!tk) continue;
+      const g = draftOf(d.key)?.g;
+      if (!g) continue;
+      const sig = hintSig(takenCombos(d).found.map((f) => ({ nodeId: nid(g.members[f.member]), combo: f.combo })));
+      g.members.forEach((m, i) => { const id = nid(m); if (id && tk.byMember[i]) out[id] = { unitId: `set:${d.key}`, combo: comboKey(tk, i), sig }; });
+    }
+    return out;
+  }
+  function check8(): void {
+    if (!outcome) return;
+    if (gen8 !== outcome.runId) { drop8(); gen8 = outcome.runId; }
+    err8 = null;
+    const targets = rows8.map((r) => ({ nodeId: r.nodeId, unitId: r.unitId, combo: r.combo }));
+    checkSeed8 = !seeded8;
+    checkReq8 = ctx.send({ type: 'CG_APPLY_CHECK', generationRunId: outcome.runId, containerId: result?.snapshot.rootId ?? null, targets, seed: checkSeed8 }, true);
+  }
+  function pick8(one: boolean): void {
+    if (!outcome || checkReq8 || pickReq8) return;
+    err8 = null;
+    pickReq8 = ctx.send({ type: 'CG_APPLY_PICK', generationRunId: outcome.runId, containerId: result?.snapshot.rootId ?? null, one, hints: one ? {} : hints8() }, true);
+  }
+  function run8(): void {
+    if (!outcome) return;
+    const wl = ctx.writeLockReason();
+    if (wl) { ctx.setWarn('cgStatus8', wl); painted8 = `w:${wl}`; return; }
+    const { run } = applyCounts(rows8);
+    if (!run.length) return;
+    err8 = null;
+    band8 = [];
+    mode8 = 'running';
+    prog8 = null;
+    applyReq8 = ctx.send({ type: 'CG_APPLY_RUN', generationRunId: outcome.runId, containerId: result?.snapshot.rootId ?? null, targets: run.map((r) => ({ nodeId: r.nodeId, unitId: r.unitId!, combo: r.combo!, name: r.name })) }, false);
+    render();
+    focus8();
+  }
+  function revert8(): void {
+    if (!res8) return;
+    const wl = ctx.writeLockReason();
+    if (wl) { ctx.setWarn('cgStatus8', wl); painted8 = `w:${wl}`; return; }
+    err8 = null;
+    revertReq8 = ctx.send({ type: 'CG_APPLY_REVERT', applyRunId: res8.applyRunId }, false);
+    render();
+  }
+  function srcText(s: ApplySource): string { return t(`cg.applySrc.${s}`); }
+  function exText(r: ApplyRow, ex: ApplyExclude, nested: ReadonlyMap<string, string>): string {
+    return t('cg.applyExTail', { reason: ex === 'nested' ? t('cg.applyEx.nested', { name: nested.get(r.nodeId) ?? '' }) : t(`cg.applyEx.${ex}`) });
+  }
+  function focus8(): void {
+    const body = $('cgBody8');
+    if (mode8 === 'running' || mode8 === 'stopping' || mode8 === 'result') { $('btnCgNext8').focus({ preventScroll: true }); return; }
+    if (sub8) { (body.querySelector<HTMLElement>('input[type="radio"]:checked') ?? body.querySelector<HTMLElement>('input[type="radio"]') ?? $('btnCgBack8')).focus({ preventScroll: true }); return; }
+    (body.querySelector<HTMLElement>('input[type="checkbox"]:not(:disabled)') ?? body.querySelector<HTMLElement>('#btnCgAdd8') ?? $('btnCgNext8')).focus({ preventScroll: true });
+  }
+  function renderBand8(): void {
+    const b = $('cgBand8');
+    b.replaceChildren();
+    b.hidden = !band8.length;
+    if (!band8.length) return;
+    const n = band8.filter((x) => x.reason !== 'saveOnly').length;
+    if (n) b.appendChild(el('div', '', t('cg.revertLeft', { n })));
+    for (const x of band8) b.appendChild(el('div', 'cg-band-ln', t('cg.resLine', { name: x.name, reason: t(`cg.revertReason.${x.reason}`) })));
+  }
+  function renderStep8(): void {
+    const box = $('cgBody8');
+    box.replaceChildren();
+    renderBand8();
+    const back = $('btnCgBack8');
+    const mid = $('btnCgMid8');
+    const next = $('btnCgNext8');
+    mid.hidden = true;
+    if (mode8 === 'running' || mode8 === 'stopping') {
+      const p = prog8 ?? { i: 0, n: 0, name: '' };
+      const w = el('div', 'cg-prog');
+      w.appendChild(el('div', 'cg-prog-n', mode8 === 'stopping' ? t('cg.stopping') : p.n ? t('cg.applying', { name: p.name, i: p.i, n: p.n }) : ''));
+      const bar = el('div', 'cg-prog-bar');
+      const fill = el('i');
+      fill.style.width = `${p.n ? Math.round(((p.i - 1) / p.n) * 100) : 0}%`;
+      bar.appendChild(fill);
+      w.appendChild(bar);
+      box.appendChild(w);
+      back.hidden = true;
+      next.hidden = false;
+      next.className = 'ds-btn--secondary';
+      next.textContent = t('cg.cancel');
+      lockBtn(next, mode8 === 'stopping' ? t('cg.stopping') : null);
+      return;
+    }
+    next.className = 'primary ds-btn--primary';
+    next.hidden = false;
+    if (mode8 === 'result' && res8) {
+      const o = res8;
+      const head = o.form === 'done' ? t('cg.applyResDone') : o.form === 'partial' ? t('cg.applyResPartial') : t('cg.applyResFailed');
+      const counts = [o.ok ? t('cg.resOkN', { n: o.ok }) : '', o.cancel ? t('cg.resCancelN', { n: o.cancel }) : '', o.fail ? t('cg.resFailN', { n: o.fail }) : ''].filter(Boolean);
+      box.appendChild(el('div', 'cg-res-h', [head, ...counts].join(' · ')));
+      for (const x of o.lines) box.appendChild(el('div', 'cg-res-ln', t('cg.resLine', { name: x.name, reason: t(`cg.applyReason.${x.kind === 'ok' ? 'ok' : x.reason ?? 'error'}`) })));
+      back.hidden = !o.revertable;
+      back.textContent = t('cg.revert');
+      lockBtn(back, revertReq8 ? t('cg.revert') : ctx.writeLockReason());
+      mid.hidden = false;
+      mid.textContent = t('cg.applyToList');
+      lockBtn(mid, revertReq8 ? t('cg.revert') : null);
+      next.textContent = t('cg.toStart');
+      lockBtn(next, null);
+      return;
+    }
+    // 하위 화면 — 조합 고르기(§3.6 ④)
+    if (sub8) {
+      const s = sub8;
+      box.appendChild(el('div', 'cg-hint', t('cg.applySubHint')));
+      if (!s.check.options.length) box.appendChild(el('div', 'cg-hint', t('cg.applyNoOpt')));
+      for (const o of s.check.options) {
+        const k = `${o.unitId}|${o.combo}`;
+        const row = el('div', 'cg-row4');
+        const lab = el('label', 'cg-check');
+        const r = el('input');
+        r.type = 'radio';
+        r.name = 'cgApplyOpt';
+        r.checked = s.pick === k;
+        r.dataset.key = k;
+        r.addEventListener('change', () => { s.pick = k; render(); $('cgBody8').querySelector<HTMLElement>(`input[data-key="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); });
+        const main = el('span', 'cg-item-main');
+        const l1 = el('span', 'cg-item-l1', o.label); l1.style.display = 'block';
+        main.appendChild(l1);
+        if (o.own) { const l2 = el('span', 'cg-item-l2', t('cg.applyOwn')); l2.style.display = 'block'; main.appendChild(l2); }
+        lab.append(r, main);
+        row.appendChild(lab);
+        box.appendChild(row);
+      }
+      back.hidden = false;
+      back.textContent = t('cg.backApply');
+      lockBtn(back, null);
+      const cur = s.adding ? null : `${s.check.unitId}|${s.check.combo}`;
+      next.textContent = s.adding ? t('cg.applyPut') : t('cg.applyChange');
+      lockBtn(next, !s.pick ? t('cg.applyNoOpt') : !s.adding && s.pick === cur ? t('cg.applyChange') : null);
+      return;
+    }
+    // 목록(§3.6 ③)
+    box.appendChild(el('div', 'cg-hint', t('cg.applyHint')));
+    const modeRow = el('div', 'cg-apply-mode');
+    modeRow.setAttribute('role', 'radiogroup');
+    modeRow.setAttribute('aria-label', t('cg.applyMode'));
+    modeRow.appendChild(el('span', 'cg-apply-mode-k', t('cg.applyMode')));
+    for (const m of ['selection', 'manual'] as const) {
+      const lab = el('label', 'cg-apply-radio');
+      const r = el('input');
+      r.type = 'radio';
+      r.name = 'cgApplyMode';
+      r.checked = applyMode8 === m;
+      r.addEventListener('change', () => { applyMode8 = m; render(); $('cgBody8').querySelector<HTMLElement>('input[name="cgApplyMode"]:checked')?.focus({ preventScroll: true }); });
+      lab.append(r, document.createTextNode(m === 'selection' ? t('cg.applyModeSel') : t('cg.applyModeMan')));
+      modeRow.appendChild(lab);
+    }
+    box.appendChild(modeRow);
+    const checking = !!checkReq8 && !err8;
+    const cnt = applyCounts(rows8);
+    const nested = nestedOf(rows8);
+    if (checking) box.appendChild(el('div', 'cg-hint cg-apply-wait', t('cg.applyChecking')));
+    else if (!rows8.length) box.appendChild(el('div', 'cg-hint cg-apply-wait', t('cg.applyEmpty')));
+    else {
+      box.appendChild(el('div', 'cg-sec', t('cg.applyHead', { a: cnt.a, x: cnt.x })));
+      for (const r of rows8) {
+        const ex = rowExclude(r, nested);
+        if (ex) {
+          const row = el('div', 'cg-row4 cg-row4--held');
+          const main = el('span', 'cg-item-main');
+          const l1 = el('span', 'cg-item-l1', `— ${r.name}`); l1.style.display = 'block';
+          const l2 = el('span', 'cg-item-l2', exText(r, ex, nested)); l2.style.display = 'block';
+          main.append(l1, l2);
+          row.appendChild(main);
+          box.appendChild(row);
+          continue;
+        }
+        const { row } = checkRow(r.name, `${srcText(r.source)} · ${r.label}`, r.on ? 'on' : 'off', () => {
+          rows8 = toggleApplyRow(rows8, r.nodeId);
+          render();
+          $('cgBody8').querySelector<HTMLElement>(`input[data-key="${CSS.escape(r.nodeId)}"]`)?.focus({ preventScroll: true });
+        }, { key: r.nodeId });
+        const chev = el('button', 'cg-chev', '›');
+        chev.type = 'button';
+        chev.setAttribute('aria-label', t('cg.applySubAria', { name: r.name }));
+        chev.addEventListener('click', () => { sub8 = { check: r, adding: false, pick: `${r.unitId}|${r.combo}` }; render(); focus8(); });
+        row.appendChild(chev);
+        box.appendChild(row);
+      }
+    }
+    const add = el('button', 'ds-btn--secondary cg-apply-add', applyMode8 === 'selection' ? t('cg.applyAddSel') : t('cg.applyAddOne'));
+    add.type = 'button';
+    add.id = 'btnCgAdd8';
+    lockBtn(add, checking || pickReq8 ? t('cg.applyChecking') : null);
+    add.addEventListener('click', (e) => { if (!locked(e)) pick8(applyMode8 === 'manual'); });
+    box.appendChild(add);
+    box.appendChild(el('div', 'cg-hint cg-apply-note', t('cg.applyNote')));
+    back.hidden = false;
+    back.textContent = t('cg.backMake');
+    lockBtn(back, null);
+    next.textContent = t('cg.apply');
+    lockBtn(next, checking ? t('cg.applyChecking') : !cnt.a ? t('cg.applyNone') : ctx.writeLockReason());
+  }
+  /** #cgStatus8 — 오류 상자(검사 · 넣기 · 적용 · 되돌리기). 같은 것이면 다시 그리지 않음. */
+  function paint8(): void {
+    const key = err8 ? `e:${err8.raw}` : '';
+    if (key === painted8) return;
+    if (!key && painted8.startsWith('w:') && ctx.writeLockReason()) return;
+    painted8 = key;
+    if (err8) { const e = err8; ctx.showError('cgStatus8', e.raw, () => e.retry()); return; }
+    ctx.dropError('cgStatus8');
+  }
+  /** 8단계 메시지(§3.6 ⑪). */
+  function takes8(msg: CodeToUi): boolean {
+    if (msg.type === 'CG_APPLY_CHECKED') {
+      if (msg.reqId !== checkReq8) return true;
+      checkReq8 = 0;
+      if (checkSeed8) {
+        const seeds: ApplyRow[] = msg.seed.map((c) => ({ ...c, source: 'gen', on: true }));
+        rows8 = addRows(seeds, rows8).rows;
+        seeded8 = true;
+      }
+      rows8 = mergeChecks(rows8, msg.checks);
+      render();
+      if (step === 8 && ctx.visible() && focusAfter8) { focusAfter8 = false; focus8(); }
+      return true;
+    }
+    if (msg.type === 'CG_APPLY_PICKED') {
+      if (msg.reqId !== pickReq8) return true;
+      pickReq8 = 0;
+      if (msg.error) { ctx.toast(msg.one ? t('cg.applyPickOne') : t('cg.applyPickNone')); render(); return true; }
+      const have = new Set(rows8.map((r) => r.nodeId));
+      if (msg.one) {
+        const c = msg.checks[0];
+        if (!c) { render(); return true; }
+        if (have.has(c.nodeId)) { ctx.toast(t('cg.applyHave')); render(); return true; }
+        sub8 = { check: c, adding: true, pick: null };
+        render();
+        focus8();
+        return true;
+      }
+      const r = addRows(rows8, msg.checks.map((c) => ({ ...c, source: 'selection' as const, on: true })));
+      if (!r.added) ctx.toast(t('cg.applyHave'));
+      rows8 = r.rows;
+      render();
+      return true;
+    }
+    if (msg.type === 'CG_APPLY_PROGRESS') {
+      if (msg.reqId !== applyReq8) return true;
+      prog8 = { i: msg.i, n: msg.n, name: msg.name };
+      if (mode8 !== 'stopping') mode8 = 'running';
+      render();
+      return true;
+    }
+    if (msg.type === 'CG_APPLY_RESULT') {
+      if (msg.reqId !== applyReq8) return true;
+      applyReq8 = 0;
+      prog8 = null;
+      mode8 = 'result';
+      res8 = msg;
+      render();
+      if (step === 8 && ctx.visible()) focus8();
+      return true;
+    }
+    if (msg.type === 'CG_APPLY_REVERTED') {
+      if (msg.reqId !== revertReq8) return true;
+      revertReq8 = 0;
+      band8 = msg.left;
+      res8 = null;
+      mode8 = 'list';
+      focusAfter8 = true;
+      check8();
+      render();
+      return true;
+    }
+    if (msg.type === 'CG_APPLY_RECOVERY') {
+      if (msg.reqId !== aRecReq) return true;
+      aRecReq = 0;
+      aRec = msg.rows;
+      render();
+      return true;
+    }
+    if (msg.type === 'CG_APPLY_FIXED') {
+      if (msg.reqId !== aFixReq) return true;
+      aFixReq = 0;
+      if (msg.result === 'restore') { const r = aRec.find((x) => x.originalId === msg.originalId); if (r) aRecLeft = [...aRecLeft, r.name]; }
+      scanApply();
+      render();
+      return true;
+    }
+    if (msg.type !== 'ERROR') return false;
+    if (msg.op === 'CG_APPLY_CHECK') {
+      if (msg.reqId !== checkReq8) return true;
+      checkReq8 = 0;
+      err8 = { raw: 'cg.err.applyCheck', retry: () => { err8 = null; check8(); render(); } };
+      render();
+      return true;
+    }
+    if (msg.op === 'CG_APPLY_PICK') {
+      if (msg.reqId !== pickReq8) return true;
+      pickReq8 = 0;
+      err8 = { raw: 'cg.err.applyCheck', retry: () => { err8 = null; render(); } };
+      render();
+      return true;
+    }
+    if (msg.op === 'CG_APPLY_RUN') {
+      if (msg.reqId !== applyReq8) return true;
+      applyReq8 = 0;
+      prog8 = null;
+      mode8 = 'list';
+      err8 = { raw: msg.message, retry: () => { err8 = null; run8(); } };
+      render();
+      return true;
+    }
+    if (msg.op === 'CG_APPLY_REVERT') {
+      if (msg.reqId !== revertReq8) return true;
+      revertReq8 = 0;
+      err8 = { raw: msg.message, retry: () => { err8 = null; revert8(); } };
+      render();
+      return true;
+    }
+    if (msg.op === 'CG_APPLY_SCAN') { if (msg.reqId === aRecReq) aRecReq = 0; return true; }
+    if (msg.op === 'CG_APPLY_FIX') { if (msg.reqId === aFixReq) { aFixReq = 0; scanApply(); render(); } return true; }
+    return false;
+  }
+  /* ---------- 끝나지 않은 적용(§3.6 ⑨) ---------- */
+  function scanApply(): void {
+    if (applyBusy() || aRecReq || !ctx.visible()) return;
+    aRecReq = ctx.send({ type: 'CG_APPLY_SCAN' }, true);
+  }
+  function renderApplyRec(box: HTMLElement): void {
+    if (aRecLeft.length) for (const name of aRecLeft) box.appendChild(el('div', 'cg-band-ln', t('cg.resLine', { name, reason: t('cg.applyReason.restore') })));
+    if (!aRec.length) return;
+    const busy = !!aFixReq || applyBusy() || genBusy();
+    const action = (r: ApplyRecRow, row: HTMLElement, label: string | null): void => {
+      if (r.kind === 'manual') return;
+      const b = el('button', 'link ds-btn--link', label ?? (r.kind === 'instOnly' ? t('cg.applyRecDel') : t('cg.applyRecCheck')));
+      b.type = 'button';
+      lockBtn(b, busy ? t('op.cgApply') : ctx.writeLockReason());
+      b.addEventListener('click', (e) => {
+        if (locked(e)) return;
+        const kind = r.kind as 'instOnly' | 'hiddenUnchecked';
+        ctx.confirm(t(kind === 'instOnly' ? 'cg.applyRecDelAsk' : 'cg.applyRecCheckAsk', { name: r.name }), kind === 'instOnly' ? t('cg.applyRecDel') : t('cg.applyRecCheck'), () => {
+          aRecLeft = [];
+          aFixReq = ctx.send({ type: 'CG_APPLY_FIX', originalId: r.originalId, instanceId: r.instanceId, kind }, false);
+          render();
+        });
+      });
+      row.appendChild(b);
+    };
+    if (aRec.length === 1 && aRec[0].kind !== 'manual') {
+      const row = el('div', 'cg-rec-row');
+      row.appendChild(el('span', 'grow', t('cg.applyRecOne', { name: aRec[0].name })));
+      action(aRec[0], row, t('cg.applyRecFix'));
+      box.appendChild(row);
+      return;
+    }
+    box.appendChild(el('div', 'cg-rec-head', t('cg.applyRecMany', { n: aRec.length })));
+    for (const r of aRec) {
+      const row = el('div', 'cg-rec-row');
+      row.appendChild(el('span', 'grow', `${r.name} · ${t(`cg.applyRec.${r.kind}`)}`));
+      action(r, row, null);
+      box.appendChild(row);
+    }
+  }
+
   function goStep(n: CgStep): void {
+    if (n === 8) {
+      if (!canStep8() && !applyBusy() && mode8 !== 'result') return;
+      dropLoadedBand();
+      band7 = []; planIssues = []; err7 = null; warn7 = null; paint7();
+      ctx.switchStep(() => { step = 8; sub = null; sub5 = null; sub6 = null; sub8 = null; });
+      // 8에 들어올 때마다 검사(§3.6 ③) — 목록 모드일 때만
+      if (mode8 === 'list') { focusAfter8 = true; check8(); }
+      render();
+      focus8();
+      return;
+    }
+    band8 = []; sub8 = null;
     if (n >= 2 && n !== 7 && !result) return;
     if (n === 7 && !genBusy() && mode7 !== 'result' && !canStep7()) return;
     if ((n === 5 || n === 6) && !canStep7()) return;
@@ -1655,8 +2102,9 @@ export function createGenerator(ctx: CgCtx) {
   }
   /** 분석 — 3 · 4단계에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
   function guardAnalyze(run: () => void): void {
-    if (!plan || !result || !planTouched(plan)) { run(); return; }
-    ctx.confirm(t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => {
+    const leave = revertable8() > 0;
+    if (!plan || !result || !planTouched(plan)) { if (leave) leave8(run); else run(); return; }
+    ctx.confirm(leave ? `${t('cg.reanalyzeConfirm')} ${t('cg.applyLeaveAsk')}` : t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => {
       if (result) { plan = initPlan(result.snapshot, result.analysis); savedPlan = plan; } // 저장소의 계획은 clearPlan이 지운다(§3.2 ⑧ 2)
       pendingClear = true;
       run();
@@ -1706,7 +2154,44 @@ export function createGenerator(ctx: CgCtx) {
     if (locked(e)) return;
     if (mode7 === 'approve') { make(); return; }
     if (mode7 === 'running') { mode7 = 'stopping'; ctx.send({ type: 'CG_GEN_CANCEL' }, true); render(); return; } // [취소]
-    if (mode7 === 'result') { outcome = null; mode7 = 'approve'; goStep(1); } // [처음으로] — 계획 · 분석은 그대로
+    if (mode7 === 'result') leave8(() => { outcome = null; drop8(); mode7 = 'approve'; goStep(1); }); // [처음으로] — 계획 · 분석은 그대로
+  });
+  $('btnCgGo7').addEventListener('click', (e) => { if (!locked(e)) goStep(8); }); // [8 적용 →]
+  // 8단계 아래 줄 — 목록: [‹ 7 만들기] [적용] · 하위: [‹ 8 적용] [넣기]/[바꾸기] · 실행: [취소] · 결과: [원본 되돌리기] [목록으로] [처음으로]
+  $('btnCgBack8').addEventListener('click', (e) => {
+    if (locked(e)) return;
+    if (mode8 === 'result') {
+      if (!res8) return;
+      ctx.confirm(t('cg.revertAsk', { n: res8.revertable }), t('cg.revertOk'), () => revert8());
+      return;
+    }
+    if (sub8) { sub8 = null; render(); focus8(); return; }
+    goStep(7);
+  });
+  $('btnCgMid8').addEventListener('click', (e) => {
+    if (locked(e) || mode8 !== 'result') return;
+    const go = (): void => { res8 = null; mode8 = 'list'; focusAfter8 = true; check8(); render(); };
+    if (revertable8()) ctx.confirm(t('cg.applyToListAsk'), t('cg.applyToList'), go);
+    else go();
+  });
+  $('btnCgNext8').addEventListener('click', (e) => {
+    if (locked(e)) return;
+    if (mode8 === 'running') { mode8 = 'stopping'; ctx.send({ type: 'CG_APPLY_CANCEL' }, true); render(); return; }
+    if (mode8 === 'result') { goStep(1); return; } // [처음으로] — 7 · 8단계 결과는 그대로
+    if (sub8) {
+      const s = sub8;
+      const o = s.check.options.find((x) => `${x.unitId}|${x.combo}` === s.pick);
+      if (!o) return;
+      const upd = { unitId: o.unitId, combo: o.combo, label: o.label };
+      if (s.adding) rows8 = addRows(rows8, [{ ...s.check, ...upd, source: 'manual', on: true }]).rows;
+      else rows8 = rows8.map((r) => (r.nodeId === s.check.nodeId ? { ...r, ...upd } : r));
+      sub8 = null;
+      focusAfter8 = true;
+      check8();
+      render();
+      return;
+    }
+    run8();
   });
   for (const [id, key] of [['cgTree', 'tree'], ['cgCands', 'cands']] as const) {
     const box = $(id);
@@ -1728,6 +2213,7 @@ export function createGenerator(ctx: CgCtx) {
       render();
       peekNow();
       scanRecovery(); // 끝나지 않은 생성(§3.3 ⑥ — 들어올 때마다 · 조용한 읽기)
+      scanApply(); // 끝나지 않은 적용(§3.6 ⑨)
       if (step === 5 || (step === 7 && mode7 === 'approve')) readMap(); // 변수 읽기(§3.4 ② · ⑤)
       // 다시 열 때 한 번 — 결과가 없고 분석 중이 아닐 때(조용한 읽기 — §3.2 ⑧ 4)
       if (loadReq === 0 && !result && !analyzeReq) loadReq = ctx.send({ type: 'CG_LOAD' }, true);
@@ -1735,7 +2221,8 @@ export function createGenerator(ctx: CgCtx) {
     },
     /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
     enterFocus(): void {
-      if (step === 7) focus7();
+      if (step === 8) focus8();
+      else if (step === 7) focus7();
       else if (step === 1) $('btnCgAnalyze').focus();
       else if (step === 2) $('cgTree').focus();
       else if (step === 5) ($('cgBody5').querySelector<HTMLElement>(sub5 ? 'input' : 'button.cg-item') ?? $(sub5 ? 'btnCgBack5' : 'btnCgNext5')).focus();
