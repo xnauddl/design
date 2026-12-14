@@ -45,3 +45,5 @@ export { applyVariableToNodes, pickWeightStyle, SKIP_REASONS } from './applyVar'
 export type { ApplyVarResult, SkipReason } from './applyVar';
 export { syncGlobalHiding, scopesOf, setScopes, isAutoHidden, keepScopes, ORIG_SCOPES_KEY, SCOPE_KEPT_KEY } from './hiddenScopes';
 export { peekSelection, readFrameSnapshot, countLayers, CgReadError } from '../component/read'; // B.106 분석(읽기만)
+export { runGeneration, removeRun, clearRun, scanRecovery, sectionNameFor, GEN_RUN_KEY, GEN_DONE_KEY, COMPONENTS_PAGE } from '../component/generate'; // B.108 생성
+export type { GenIo, GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';

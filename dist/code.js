@@ -498,7 +498,64 @@
     "cg.tailConflictMember": "\uCDA9\uB3CC \uBB36\uC74C \uBA64\uBC84",
     "cg.tailChangedMember": "\uBD84\uC11D \uC911 \uBC14\uB01C",
     "cg.scopeSummary": "\uB9CC\uB4E4 \uAC83 {n}\uAC1C \xB7 Set {a} \xB7 \uB2E8\uC77C {b}",
-    "cg.laterSteps": "5\uB2E8\uACC4\uBD80\uD130\uB294 \uB2E4\uC74C \uC5C5\uB370\uC774\uD2B8",
+    "cg.stepMake": "\uB9CC\uB4E4\uAE30",
+    "cg.makeHint": "\uB9CC\uB4E4 Set\uACFC \uB2E8\uC77C\uC744 \uD655\uC778\uD558\uC138\uC694. \uCCB4\uD06C\uB97C \uB048 \uAC83\uC740 \uB9CC\uB4E4\uC9C0 \uC54A\uC544\uC694.",
+    "cg.makeSetTail": "\uCC3E\uC740 \uC870\uD569 {m} / \uC804\uCCB4 {p} \xB7 \uB9CC\uB4E4 {s}",
+    "cg.makeForced": "\uD544\uC694 \xB7 \uD558\uC704",
+    "cg.makeCycle": "\uC21C\uD658 \xB7 \uBCF4\uB958",
+    "cg.makeSummary": "\uB9CC\uB4E4 \uB2E8\uC704 {k}\uAC1C \xB7 \uC870\uD569 {n}\uAC1C",
+    "cg.make": "\uB9CC\uB4E4\uAE30",
+    "cg.makeNone": "\uB9CC\uB4E4 \uB2E8\uC704\uB97C \uD558\uB098 \uC774\uC0C1 \uCF1C\uC138\uC694",
+    "cg.needChild": "\uD558\uC704 \uCEF4\uD3EC\uB10C\uD2B8\uAC00 \uD544\uC694\uD574\uC694",
+    "cg.nextNone": "\uB9CC\uB4E4 \uAC83\uC744 \uD558\uB098 \uC774\uC0C1 \uACE0\uB974\uC138\uC694",
+    "cg.planErr": "\uACC4\uD68D\uC5D0 \uACE0\uCE60 \uAC83\uC774 \uC788\uC5B4\uC694",
+    "cg.planIssue.propName": "\uC18D\uC131 \uC774\uB984\uC774 \uBE44\uC5C8\uC5B4\uC694",
+    "cg.planIssue.propBadChar": "\uC774\uB984\uC5D0 = \uC640 , \uB294 \uC4F8 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.propDup": "\uC18D\uC131 \uC774\uB984\uC774 \uACB9\uCCD0\uC694",
+    "cg.planIssue.noValues": "\uAC12\uC774 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.valueName": "\uAC12 \uC774\uB984\uC774 \uBE44\uC5C8\uC5B4\uC694",
+    "cg.planIssue.valueDup": "\uAC12 \uC774\uB984\uC774 \uACB9\uCCD0\uC694",
+    "cg.planIssue.noDefault": "\uAE30\uBCF8 \uAC12\uC774 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.notFound": "\uB9CC\uB4E4 \uC870\uD569\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.planIssue.dupCombo": "\uAC19\uC740 \uC870\uD569\uC774 \uB458 \uC774\uC0C1\uC774\uC5D0\uC694",
+    "cg.planIssue.defaultOutside": "\uAE30\uBCF8 Variant\uAC00 \uB9CC\uB4E4 \uC870\uD569\uC5D0 \uC5C6\uC5B4\uC694",
+    "cg.making": "{name} \uB9CC\uB4DC\uB294 \uC911",
+    "cg.stopping": "\uBA48\uCD94\uB294 \uC911\u2026",
+    "cg.cancel": "\uCDE8\uC18C",
+    "cg.keepAsk": "\uC774\uBC88 \uACB0\uACFC\uB97C \uB0A8\uAE38\uAE4C\uC694?",
+    "cg.keep": "\uB0A8\uAE30\uAE30",
+    "cg.rollback": "\uBAA8\uB450 \uB418\uB3CC\uB9AC\uAE30",
+    "cg.resDone": "\uB9CC\uB4E4\uAE30 \uC644\uB8CC \xB7 \uB2E8\uC704 {k}\uAC1C",
+    "cg.resPartial": "\uC77C\uBD80\uB9CC \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC131\uACF5 {ok} \xB7 \uC2E4\uD328 {fail}",
+    "cg.resFailed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.resLine": "{name} \u2014 {reason}",
+    "cg.genReason.changed": "\uBD84\uC11D \uB4A4 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.genReason.cancelHalf": "\uCDE8\uC18C\uB85C \uB05D\uAE4C\uC9C0 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.cancelNone": "\uCDE8\uC18C\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "cg.genReason.hasInstance": "Instance\uAC00 \uC788\uC5B4 \uB0A8\uACBC\uC5B4\uC694",
+    "cg.genReason.childFail": "\uD558\uC704 Component\uB97C \uB123\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.save": "\uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.error": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.deleteFail": "\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.unclear": "\uAE30\uB85D\uACFC \uB2EC\uB77C \uBCF4\uB958\uD588\uC5B4\uC694",
+    "cg.clearRun": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
+    "cg.toStart": "\uCC98\uC74C\uC73C\uB85C",
+    "cg.clearConfirm": "\uC774\uBC88 \uC2E4\uD589\uC73C\uB85C \uB9CC\uB4E0 Component\uB97C \uC9C0\uC6CC\uC694",
+    "cg.clearOk": "\uC9C0\uC6B0\uAE30",
+    "cg.leftBand": "{n}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.recOne": "\uB05D\uB098\uC9C0 \uC54A\uC740 \uC0DD\uC131 1\uAC1C",
+    "cg.recMany": "\uB05D\uB098\uC9C0 \uC54A\uC740 \uC0DD\uC131 {n}\uAC1C",
+    "cg.recRow": "{name} \xB7 {at} \xB7 {i}/{m} \uB2E8\uC704",
+    "cg.recOrphan": "{name} \xB7 \uAE30\uB85D \uC5C6\uC74C",
+    "cg.resume": "\uC774\uC5B4\uC11C \uD558\uAE30",
+    "cg.discard": "\uC9C0\uC6B0\uAE30",
+    "cg.err.planStale": "\uBD84\uC11D \uAE30\uB85D\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
+    "cg.errAction.planStale": "\uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.err.genBusy": "\uB2E4\uB978 \uC0DD\uC131\uC774 \uC9C4\uD589 \uC911\uC774\uC5D0\uC694",
+    "cg.err.genGone": "\uC774 \uC2E4\uD589\uC758 \uAE30\uB85D\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.genSave": "\uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "op.cgGenerate": "\uCEF4\uD3EC\uB10C\uD2B8 \uB9CC\uB4E4\uAE30",
+    "op.cgClear": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
     "cg.reanalyzeConfirm": "\uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 3 \xB7 4\uB2E8\uACC4\uC5D0\uC11C \uC815\uD55C \uAC83\uC774 \uC9C0\uC6CC\uC838\uC694",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "\uC774\uC804\uC5D0 \uBD84\uC11D\uD55C \uACB0\uACFC\uB97C \uBD88\uB7EC\uC654\uC5B4\uC694",
@@ -13713,6 +13770,44 @@
     if (rest.length !== 3) return null;
     return { file: rest[0], rootId: rest[1], kind: rest[2] };
   }
+  async function setWithRoom(kv, fileName, key, value) {
+    var _a;
+    try {
+      await kv.setAsync(key, value);
+      return;
+    } catch (e) {
+    }
+    const mine = encodeURIComponent(fileName);
+    const keys = await kv.keysAsync();
+    const byFile = /* @__PURE__ */ new Map();
+    for (const k of keys) {
+      const p = parseKey(k);
+      if (!p || p.file === mine) continue;
+      ((_a = byFile.get(p.file)) != null ? _a : byFile.set(p.file, []).get(p.file)).push(k);
+    }
+    const ages = [];
+    for (const [file, ks] of byFile) {
+      let at = 0;
+      for (const k of ks) {
+        if (!k.endsWith("/analysis")) continue;
+        const r = await kv.getAsync(k).catch(() => null);
+        if (isObj(r) && typeof r.savedAt === "number") at = Math.max(at, r.savedAt);
+      }
+      ages.push({ file, at });
+    }
+    ages.sort((a, b) => a.at - b.at);
+    let lastErr = null;
+    for (const { file } of ages) {
+      for (const k of byFile.get(file)) await kv.deleteAsync(k).catch(() => void 0);
+      try {
+        await kv.setAsync(key, value);
+        return;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr != null ? lastErr : new Error("cg.err.save");
+  }
   function createCgStore(kv, now = () => Date.now()) {
     let current = null;
     let line = Promise.resolve();
@@ -13720,44 +13815,6 @@
       const run = line.then(job, job);
       line = run.catch(() => void 0);
       return run;
-    }
-    async function setWithRoom(fileName, key, value) {
-      var _a;
-      try {
-        await kv.setAsync(key, value);
-        return;
-      } catch (e) {
-      }
-      const mine = encodeURIComponent(fileName);
-      const keys = await kv.keysAsync();
-      const byFile = /* @__PURE__ */ new Map();
-      for (const k of keys) {
-        const p = parseKey(k);
-        if (!p || p.file === mine) continue;
-        ((_a = byFile.get(p.file)) != null ? _a : byFile.set(p.file, []).get(p.file)).push(k);
-      }
-      const ages = [];
-      for (const [file, ks] of byFile) {
-        let at = 0;
-        for (const k of ks) {
-          if (!k.endsWith("/analysis")) continue;
-          const r = await kv.getAsync(k).catch(() => null);
-          if (isObj(r) && typeof r.savedAt === "number") at = Math.max(at, r.savedAt);
-        }
-        ages.push({ file, at });
-      }
-      ages.sort((a, b) => a.at - b.at);
-      let lastErr = null;
-      for (const { file } of ages) {
-        for (const k of byFile.get(file)) await kv.deleteAsync(k).catch(() => void 0);
-        try {
-          await kv.setAsync(key, value);
-          return;
-        } catch (e) {
-          lastErr = e;
-        }
-      }
-      throw lastErr != null ? lastErr : new Error("cg.err.save");
     }
     return {
       /** 지금 계획을 쓸 수 있는 분석 버전(없으면 null). */
@@ -13772,8 +13829,8 @@
           const plan = { v: 1, analysisVersion: version, planVersion: emptyPlan.version, plan: emptyPlan };
           const rec = { v: 1, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
           try {
-            await setWithRoom(fileName, cgPlanKey(fileName, snapshot.rootId), plan);
-            await setWithRoom(fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
+            await setWithRoom(kv, fileName, cgPlanKey(fileName, snapshot.rootId), plan);
+            await setWithRoom(kv, fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
           } catch (e) {
             throw new Error("cg.err.save");
           }
@@ -13801,7 +13858,7 @@
           if (analysisVersion !== current) return "stale";
           const rec = { v: 1, analysisVersion, planVersion: plan.version, plan };
           try {
-            await setWithRoom(fileName, cgPlanKey(fileName, rootId), rec);
+            await setWithRoom(kv, fileName, cgPlanKey(fileName, rootId), rec);
           } catch (e) {
             throw new Error("cg.err.planSave");
           }
@@ -13831,6 +13888,488 @@
         });
       }
     };
+  }
+
+  // src/component/genplan.ts
+  function runOrder(plan) {
+    const ok = new Set(plan.approval.filter((x) => x.state === "approved").map((x) => x.unitId));
+    const byId = new Map(plan.units.map((u) => [u.id, u]));
+    const out = [];
+    const done = /* @__PURE__ */ new Set();
+    const visit = (id, path) => {
+      var _a, _b;
+      if (done.has(id) || path.has(id) || !ok.has(id)) return;
+      path.add(id);
+      for (const d of (_b = (_a = byId.get(id)) == null ? void 0 : _a.dependsOn) != null ? _b : []) visit(d, path);
+      path.delete(id);
+      done.add(id);
+      const u = byId.get(id);
+      if (u) out.push(u);
+    };
+    for (const u of plan.units) visit(u.id, /* @__PURE__ */ new Set());
+    return out;
+  }
+  function variantName(u, combo) {
+    const idx = combo.split(".").map(Number);
+    return u.properties.map((p, k) => {
+      var _a, _b;
+      return `${p.name}=${(_b = (_a = p.values[idx[k]]) == null ? void 0 : _a.name) != null ? _b : ""}`;
+    }).join(", ");
+  }
+  var CG_GEN_PREFIX = "cg.gen/";
+  var cgGenFilePrefix = (fileName) => `${CG_GEN_PREFIX}${encodeURIComponent(fileName)}/`;
+  var cgGenKey = (fileName, runId) => `${cgGenFilePrefix(fileName)}${runId}`;
+  var GEN_KEEP_MS = 30 * 24 * 3600 * 1e3;
+  function isGenRecord(x) {
+    const r = x;
+    return !!r && typeof r === "object" && r.v === 1 && typeof r.runId === "string" && typeof r.sectionId === "string" && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units);
+  }
+  function genResultSummary(rec) {
+    const ok = rec.units.filter((u) => u.state === "done").length;
+    const bad = rec.units.filter((u) => u.state !== "done");
+    const form = bad.length === 0 ? "done" : ok === 0 ? "failed" : "partial";
+    return { ok, fail: bad.length, form, lines: bad.map((u) => {
+      var _a;
+      return { name: u.name, reason: (_a = u.error) != null ? _a : u.state === "todo" ? "cancelNone" : "error" };
+    }) };
+  }
+  function createGenStore(kv, now = () => Date.now()) {
+    return {
+      async save(rec) {
+        await setWithRoom(kv, rec.fileName, cgGenKey(rec.fileName, rec.runId), __spreadProps(__spreadValues({}, rec), { savedAt: now() }));
+      },
+      async list(fileName) {
+        const out = [];
+        for (const k of await kv.keysAsync()) {
+          if (!k.startsWith(cgGenFilePrefix(fileName))) continue;
+          const r = await kv.getAsync(k).catch(() => null);
+          if (isGenRecord(r)) out.push(r);
+        }
+        return out.sort((x, y) => y.startedAt - x.startedAt);
+      },
+      async get(fileName, runId) {
+        const r = await kv.getAsync(cgGenKey(fileName, runId)).catch(() => null);
+        return isGenRecord(r) ? r : null;
+      },
+      async remove(fileName, runId) {
+        await kv.deleteAsync(cgGenKey(fileName, runId));
+      },
+      /** 끝난 기록(running 아님)은 30일 뒤 지운다(RECOVERY-015 — 열 때 정리). running은 지우지 않는다(RECOVERY-014). */
+      async prune(fileName) {
+        const t2 = now();
+        for (const r of await this.list(fileName)) if (r.state !== "running" && t2 - r.savedAt > GEN_KEEP_MS) await kv.deleteAsync(cgGenKey(fileName, r.runId)).catch(() => void 0);
+      }
+    };
+  }
+
+  // src/component/generate.ts
+  var GEN_RUN_KEY = "dsl.cg.genRun";
+  var GEN_DONE_KEY = "dsl.cg.genDone";
+  var COMPONENTS_PAGE = "Components";
+  var pad2 = (n) => String(n).padStart(2, "0");
+  function sectionNameFor(t2, existing) {
+    const d = new Date(t2);
+    const base = `Component Generator \xB7 ${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    if (!existing.includes(base)) return base;
+    for (let i = 2; ; i++) if (!existing.includes(`${base} (${i})`)) return `${base} (${i})`;
+  }
+  function nodeAt(root, path) {
+    var _a, _b;
+    let n = root;
+    for (const i of path) {
+      const kids = (_a = n == null ? void 0 : n.children) != null ? _a : [];
+      n = (_b = kids[i]) != null ? _b : null;
+      if (!n) return null;
+    }
+    return n;
+  }
+  function stripCgData(n) {
+    try {
+      for (const k of n.getPluginDataKeys()) if (k.startsWith("dsl.cg.")) n.setPluginData(k, "");
+    } catch (e) {
+    }
+    if ("children" in n) for (const c of n.children) stripCgData(c);
+  }
+  var alive = (n) => !!n && !n.removed;
+  async function componentsPage() {
+    const found = figma.root.children.find((p) => p.name === COMPONENTS_PAGE);
+    if (found) {
+      try {
+        await found.loadAsync();
+      } catch (e) {
+      }
+      return { page: found, created: false };
+    }
+    const page = figma.createPage();
+    page.name = COMPONENTS_PAGE;
+    return { page, created: true };
+  }
+  async function sameAsSnapshot(snap, cand, nodeId) {
+    const live = await figma.getNodeByIdAsync(nodeId).catch(() => null);
+    if (!alive(live) || live.type !== "FRAME") return false;
+    const key = cand.join(".");
+    const me = snap.nodes.find((n) => n.path.join(".") === key);
+    if (!me || me.name !== live.name) return false;
+    const under = snap.nodes.filter((n) => n.path.length > cand.length && n.path.slice(0, cand.length).join(".") === key).length;
+    return countLayers(live, under + 1) === under;
+  }
+  async function runGeneration(args, io) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const store = createGenStore(io.kv, io.now);
+    const { plan, names, snapshot, fileName } = args;
+    const order = runOrder(plan);
+    const byId = new Map(plan.units.map((u) => [u.id, u]));
+    let rec;
+    let section;
+    let page;
+    if (args.resume) {
+      rec = args.resume;
+      const s = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
+      if (!alive(s)) throw new Error("cg.err.genGone");
+      section = s;
+      page = s.parent;
+      for (const u of rec.units) {
+        if (u.state === "done") {
+          const nodes = await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)));
+          if (!nodes.length || nodes.some((n2) => !alive(n2))) {
+            u.state = "held";
+            u.error = "unclear";
+          }
+          continue;
+        }
+        if (u.state === "held") continue;
+        for (const id of [...u.nodeIds].reverse()) {
+          const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
+          if (alive(n2) && "remove" in n2) n2.remove();
+        }
+        u.nodeIds = [];
+        u.state = "todo";
+        delete u.error;
+      }
+      rec.state = "running";
+    } else {
+      const changed = /* @__PURE__ */ new Set();
+      for (const u of order) {
+        for (const m of u.variants.members) {
+          if (!u.variants.selected.includes(m.combo)) continue;
+          if (!await sameAsSnapshot(snapshot, m.candidate, m.nodeId)) {
+            changed.add(u.id);
+            break;
+          }
+        }
+      }
+      const held = new Set(changed);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const u of order) if (!held.has(u.id) && ((_a = u.dependsOn) != null ? _a : []).some((d) => held.has(d))) {
+          held.add(u.id);
+          grew = true;
+        }
+      }
+      const pg = await componentsPage();
+      page = pg.page;
+      const startedAt = io.now();
+      const runId = `r${startedAt.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+      section = figma.createSection();
+      page.appendChild(section);
+      section.name = sectionNameFor(startedAt, page.children.filter((c) => c.type === "SECTION" && c !== section).map((c) => c.name));
+      const right = page.children.filter((c) => c !== section).reduce((mx, c) => Math.max(mx, c.x + c.width), 0);
+      section.x = right > 0 ? right + 200 : 0;
+      section.y = 0;
+      section.setPluginData(GEN_RUN_KEY, runId);
+      if (pg.created) page.setPluginData(GEN_RUN_KEY, runId);
+      rec = {
+        v: 1,
+        runId,
+        fileName,
+        startedAt,
+        savedAt: startedAt,
+        state: "running",
+        sectionId: section.id,
+        sectionName: section.name,
+        pageCreated: pg.created,
+        plan,
+        units: order.map((u) => {
+          var _a2;
+          return __spreadValues({ unitId: u.id, name: (_a2 = names[u.id]) != null ? _a2 : u.id, state: held.has(u.id) ? "held" : "todo", nodeIds: [] }, held.has(u.id) ? { error: "changed" } : {});
+        })
+      };
+    }
+    const recOf = (id) => rec.units.find((u) => u.unitId === id);
+    let saveOk = true;
+    const save = async () => {
+      try {
+        await store.save(rec);
+        return true;
+      } catch (e) {
+        saveOk = false;
+        return false;
+      }
+    };
+    if (!await save()) {
+      const made2 = [section, ...rec.pageCreated ? [page] : []];
+      for (const n2 of made2) if (alive(n2) && !("children" in n2 && n2.children.length)) n2.remove();
+      throw new Error("cg.err.genSave");
+    }
+    const made = /* @__PURE__ */ new Map();
+    for (const u of rec.units) {
+      if (u.state !== "done") continue;
+      const unit = byId.get(u.unitId);
+      if (!unit) continue;
+      const m = /* @__PURE__ */ new Map();
+      for (const id of u.nodeIds) {
+        const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
+        if ((n2 == null ? void 0 : n2.type) === "COMPONENT_SET") for (const c of n2.children) {
+          const combo = (_b = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)) == null ? void 0 : _b.combo;
+          if (combo !== void 0 && c.type === "COMPONENT") m.set(combo, c);
+        }
+        if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && ((_c = n2.parent) == null ? void 0 : _c.type) !== "COMPONENT_SET") m.set((_d = unit.variants.selected[0]) != null ? _d : "", n2);
+      }
+      made.set(u.unitId, m);
+    }
+    const todo = rec.units.filter((u) => u.state === "todo");
+    const n = todo.length;
+    let doneCount = 0;
+    let y = section.children.reduce((mx, c) => Math.max(mx, c.y + c.height), 0) + (section.children.length ? 80 : 40);
+    let canceled = false;
+    let half = null;
+    const cancelPoint = () => {
+      if (io.cancelRequested()) canceled = true;
+      return canceled;
+    };
+    for (const ur of todo) {
+      if (cancelPoint()) break;
+      const unit = byId.get(ur.unitId);
+      io.progress({ runId: rec.runId, i: doneCount + 1, n, name: ur.name });
+      const badChild = ((_e = unit.dependsOn) != null ? _e : []).some((d) => {
+        var _a2;
+        return ((_a2 = recOf(d)) == null ? void 0 : _a2.state) !== "done";
+      });
+      if (badChild) {
+        ur.state = "failed";
+        ur.error = "childFail";
+        doneCount++;
+        if (!await save()) break;
+        continue;
+      }
+      half = ur;
+      const comps = /* @__PURE__ */ new Map();
+      try {
+        for (const mem of unit.variants.members) {
+          if (!unit.variants.selected.includes(mem.combo)) continue;
+          const src = await figma.getNodeByIdAsync(mem.nodeId);
+          if (!alive(src)) throw new Error("changed");
+          const clone = src.clone();
+          section.appendChild(clone);
+          ur.nodeIds.push(clone.id);
+          stripCgData(clone);
+          for (const ln of ((_f = unit.links) != null ? _f : []).filter((x) => x.combo === mem.combo)) {
+            const target = nodeAt(clone, ln.path);
+            const main = (_g = made.get(ln.unit)) == null ? void 0 : _g.get(ln.childCombo);
+            if (!target || !main) throw new Error("childFail");
+            const parent = target.parent;
+            const idx = parent.children.indexOf(target);
+            const inst = main.createInstance();
+            parent.insertChild(idx, inst);
+            inst.x = target.x;
+            inst.y = target.y;
+            try {
+              if (Math.round(inst.width) !== Math.round(target.width) || Math.round(inst.height) !== Math.round(target.height)) inst.resize(target.width, target.height);
+            } catch (e) {
+            }
+            target.remove();
+          }
+          const comp = figma.createComponentFromNode(clone);
+          ur.nodeIds[ur.nodeIds.length - 1] = comp.id;
+          comp.name = unit.kind === "set" ? variantName(unit, mem.combo) : src.name;
+          comp.setPluginData(GEN_RUN_KEY, rec.runId);
+          comps.set(mem.combo, comp);
+          await io.yieldNow();
+          if (cancelPoint()) throw new Error("cancel");
+        }
+        let top;
+        if (unit.kind === "set") {
+          const list = [...comps.entries()].sort((a, b) => a[0] === unit.variants.defaultCombo ? -1 : b[0] === unit.variants.defaultCombo ? 1 : 0).map(([, c]) => c);
+          let x = 0;
+          for (const c of list) {
+            c.x = x;
+            c.y = 0;
+            x += c.width + 24;
+          }
+          const set = figma.combineAsVariants(list, section);
+          set.name = ur.name;
+          let sx = 24;
+          for (const c of list) {
+            c.x = sx;
+            c.y = 24;
+            sx += c.width + 24;
+          }
+          set.resizeWithoutConstraints(Math.max(1, sx), Math.max(1, Math.max(...list.map((c) => c.height)) + 48));
+          set.setPluginData(GEN_RUN_KEY, rec.runId);
+          ur.nodeIds = [...list.map((c) => c.id), set.id];
+          top = set;
+          const names2 = set.children.map((c) => c.name);
+          if (set.children.length !== unit.variants.selected.length || unit.variants.selected.some((c) => !names2.includes(variantName(unit, c)))) throw new Error("error");
+        } else {
+          top = [...comps.values()][0];
+          ur.nodeIds = [top.id];
+        }
+        top.x = 40;
+        top.y = y;
+        y += top.height + 80;
+        made.set(unit.id, comps);
+        ur.state = "done";
+        half = null;
+        doneCount++;
+        if (!await save()) {
+          ur.state = "failed";
+          ur.error = "save";
+          break;
+        }
+      } catch (e) {
+        const code = e instanceof Error ? e.message : "error";
+        if (code === "cancel") {
+          canceled = true;
+          break;
+        }
+        const left = [];
+        for (const id of [...ur.nodeIds].reverse()) {
+          const nd = await figma.getNodeByIdAsync(id).catch(() => null);
+          try {
+            if (alive(nd)) nd.remove();
+          } catch (e2) {
+            left.push(id);
+          }
+        }
+        ur.nodeIds = left;
+        ur.state = "failed";
+        ur.error = code === "changed" ? "changed" : code === "childFail" ? "childFail" : "error";
+        half = null;
+        doneCount++;
+        if (!await save()) break;
+      }
+    }
+    if (!saveOk) {
+      for (const u of rec.units) if (u.state === "todo") {
+        u.state = "failed";
+        u.error = "save";
+      }
+    }
+    if (canceled) {
+      const keep = await io.askKeep();
+      if (!keep) {
+        const left = await removeRun(rec, page, section);
+        if (left.length) {
+          rec.state = "canceled";
+          if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+          await save();
+        } else await store.remove(fileName, rec.runId).catch(() => void 0);
+        return { runId: rec.runId, kind: "rolled", form: "failed", ok: 0, fail: 0, lines: [], deletable: false, left };
+      }
+      if (half) {
+        half.state = "failed";
+        half.error = "cancelHalf";
+      }
+      for (const u of rec.units) if (u.state === "todo") u.error = "cancelNone";
+    }
+    const sum = genResultSummary(rec);
+    rec.state = canceled ? "canceled" : sum.form === "done" ? "done" : sum.form === "partial" ? "partial" : "failed";
+    const hasNodes = rec.units.some((u) => u.nodeIds.length > 0);
+    if (!hasNodes) {
+      if (alive(section) && !section.children.length) section.remove();
+      if (rec.pageCreated && alive(page) && !page.children.length && figma.root.children.length > 1) page.remove();
+    } else if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+    await save();
+    return { runId: rec.runId, kind: "result", form: sum.form, ok: sum.ok, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
+  }
+  async function removeRun(rec, page, section) {
+    const left = [];
+    for (const u of [...rec.units].reverse()) {
+      if (!u.nodeIds.length) continue;
+      const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive);
+      const comps = nodes.filter((x) => x.type === "COMPONENT");
+      let used = false;
+      for (const c of comps) {
+        const inst = await c.getInstancesAsync().catch(() => []);
+        if (inst.some((i) => alive(i))) {
+          used = true;
+          break;
+        }
+      }
+      if (used) {
+        left.push({ name: u.name, reason: "hasInstance" });
+        continue;
+      }
+      let failed = false;
+      for (const nd of [...nodes].reverse()) {
+        if (!alive(nd)) continue;
+        if (nd.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
+        try {
+          nd.remove();
+        } catch (e) {
+          failed = true;
+        }
+      }
+      if (failed) left.push({ name: u.name, reason: "deleteFail" });
+      else u.nodeIds = [];
+    }
+    if (alive(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
+    if (rec.pageCreated && alive(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
+    return left;
+  }
+  async function clearRun(fileName, runId, kv, now) {
+    var _a;
+    const store = createGenStore(kv, now);
+    const rec = await store.get(fileName, runId);
+    if (!rec) throw new Error("cg.err.genGone");
+    const section = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
+    const page = alive(section) ? section.parent : (_a = figma.root.children.find((p) => p.name === COMPONENTS_PAGE)) != null ? _a : null;
+    const left = await removeRun(rec, page, alive(section) ? section : null);
+    if (!left.length) await store.remove(fileName, runId).catch(() => void 0);
+    else {
+      rec.state = "canceled";
+      if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+      await store.save(rec).catch(() => void 0);
+    }
+    return left;
+  }
+  async function scanRecovery(fileName, kv, now) {
+    const store = createGenStore(kv, now);
+    await store.prune(fileName).catch(() => void 0);
+    const recs = await store.list(fileName);
+    const page = figma.root.children.find((p) => p.name === COMPONENTS_PAGE);
+    const sections = [];
+    if (page) {
+      try {
+        await page.loadAsync();
+      } catch (e) {
+      }
+      for (const c of page.children) if (c.type === "SECTION" && c.getPluginData(GEN_RUN_KEY) && !c.getPluginData(GEN_DONE_KEY)) sections.push(c);
+    }
+    const rows = [];
+    for (const s of sections) {
+      const runId = s.getPluginData(GEN_RUN_KEY);
+      const r = recs.find((x) => x.runId === runId);
+      if (!r) {
+        rows.push({ runId, sectionName: s.name, orphan: true });
+        continue;
+      }
+      if (r.state !== "running") continue;
+      const p = r.units.filter((u) => u.state !== "held");
+      rows.push({ runId, sectionName: s.name, startedAt: r.startedAt, i: r.units.filter((u) => u.state === "done" || u.state === "failed").length, m: p.length, orphan: false });
+    }
+    for (const r of recs) {
+      if (r.state !== "running" || sections.some((s2) => s2.getPluginData(GEN_RUN_KEY) === r.runId)) continue;
+      const s = await figma.getNodeByIdAsync(r.sectionId).catch(() => null);
+      if (alive(s)) continue;
+      r.state = "failed";
+      await store.save(r).catch(() => void 0);
+    }
+    return rows.sort((a, b) => {
+      var _a, _b;
+      return ((_a = b.startedAt) != null ? _a : 0) - ((_b = a.startedAt) != null ? _b : 0);
+    });
   }
 
   // src/lib/uiSize.ts
@@ -14315,6 +14854,21 @@
   figma.on("selectionchange", postSelection);
   var rid = (m) => m.reqId != null ? { reqId: m.reqId } : {};
   var cgStore = createCgStore(figma.clientStorage);
+  var cgGen = null;
+  function cgGenIo(msg) {
+    const run = cgGen;
+    return {
+      kv: figma.clientStorage,
+      now: () => Date.now(),
+      yieldNow: () => new Promise((resolve) => setTimeout(resolve, 0)),
+      cancelRequested: () => run.cancel,
+      askKeep: () => new Promise((resolve) => {
+        run.decide = resolve;
+        post(__spreadValues({ type: "CG_GEN_STOPPED" }, rid(msg)));
+      }),
+      progress: (p) => post(__spreadValues(__spreadValues({ type: "CG_GEN_PROGRESS" }, rid(msg)), p))
+    };
+  }
   figma.ui.onmessage = async (msg) => {
     var _a, _b, _c, _d, _e, _f, _g;
     try {
@@ -14656,6 +15210,61 @@
         case "CG_SAVE_PLAN": {
           await cgStore.savePlan(figma.root.name, msg.rootId, msg.analysisVersion, msg.plan);
           post(__spreadValues({ type: "CG_PLAN_SAVED" }, rid(msg)));
+          break;
+        }
+        case "CG_GENERATE": {
+          if (cgGen) throw new Error("cg.err.genBusy");
+          const fileName = figma.root.name;
+          const saved = await figma.clientStorage.getAsync(cgAnalysisKey(fileName, msg.rootId)).catch(() => null);
+          if (!isSavedAnalysis(saved) || saved.analysisVersion !== msg.plan.analysisVersion) throw new Error("cg.err.planStale");
+          cgGen = { cancel: false, decide: null };
+          try {
+            const out = await runGeneration({ plan: msg.plan, names: msg.names, snapshot: saved.snapshot, fileName }, cgGenIo(msg));
+            commitUndo(figma);
+            post(__spreadValues(__spreadValues({ type: "CG_GEN_RESULT" }, rid(msg)), out));
+          } finally {
+            cgGen = null;
+          }
+          break;
+        }
+        case "CG_GEN_RESUME": {
+          if (cgGen) throw new Error("cg.err.genBusy");
+          const fileName = figma.root.name;
+          const rec = await createGenStore(figma.clientStorage).get(fileName, msg.runId);
+          if (!rec) throw new Error("cg.err.genGone");
+          cgGen = { cancel: false, decide: null };
+          try {
+            const names = Object.fromEntries(rec.units.map((u) => [u.unitId, u.name]));
+            const out = await runGeneration({ plan: rec.plan, names, snapshot: { rootId: "", takenAt: 0, nodes: [], varNames: {} }, fileName, resume: rec }, cgGenIo(msg));
+            commitUndo(figma);
+            post(__spreadValues(__spreadValues({ type: "CG_GEN_RESULT" }, rid(msg)), out));
+          } finally {
+            cgGen = null;
+          }
+          break;
+        }
+        case "CG_GEN_CANCEL": {
+          if (cgGen) cgGen.cancel = true;
+          break;
+        }
+        case "CG_GEN_DECIDE": {
+          const d = cgGen == null ? void 0 : cgGen.decide;
+          if (d) {
+            cgGen.decide = null;
+            d(msg.keep);
+          }
+          break;
+        }
+        case "CG_GEN_CLEAR": {
+          if (cgGen) throw new Error("cg.err.genBusy");
+          const left = await clearRun(figma.root.name, msg.runId, figma.clientStorage, () => Date.now());
+          commitUndo(figma);
+          post(__spreadProps(__spreadValues({ type: "CG_GEN_CLEARED" }, rid(msg)), { runId: msg.runId, left }));
+          break;
+        }
+        case "CG_GEN_SCAN": {
+          const rows = await scanRecovery(figma.root.name, figma.clientStorage, () => Date.now());
+          post(__spreadProps(__spreadValues({ type: "CG_GEN_RECOVERY" }, rid(msg)), { rows }));
           break;
         }
         case "READ_DARK_LIST": {

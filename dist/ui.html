@@ -1019,7 +1019,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-page { outline: none; padding-bottom: var(--space-4); }
     /* 불러옴 안내(generator.md §3.2 ⑧ 4 — B.107b): 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님). */
     /* 3 · 4단계 계획 저장 실패 상자(§3.2 ⑧ 3) — 목록이 길어도 아래 고정 줄 바로 위에 보인다. */
-    #cgStatus3:not(:empty), #cgStatus4:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
+    #cgStatus3:not(:empty), #cgStatus4:not(:empty), #cgStatus7:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
     .status.info { background: var(--color-surface-secondary); color: var(--color-text-secondary); padding: var(--space-2) var(--space-3); }
     .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
     .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
@@ -1059,7 +1059,23 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-cmb { font-size: var(--font-size-sm); margin-top: var(--space-3); }
     .cg-cmb--g { color: var(--color-text-secondary); margin-top: var(--space-1); }
     .cg-msg { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-2); }
-    .cg-foot-note { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    /* 7단계 만들기(generator.md §3.3 — B.108). 띠 · 복구 목록은 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님), 줄은 위 1px 선. */
+    .cg-band, .cg-recover { background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: var(--font-size-sm); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+    .cg-band-ln { font-size: var(--font-size-xs); margin-top: var(--space-1); }
+    .cg-rec-head { padding-bottom: var(--space-1); }
+    .cg-rec-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; }
+    .cg-rec-row + .cg-rec-row, .cg-rec-head + .cg-rec-row { border-top: 1px solid var(--color-border-default); }
+    .cg-rec-row .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-row4--held { color: var(--color-text-secondary); padding-left: var(--space-5); }
+    .cg-prog { padding: var(--space-6) 0; }
+    .cg-prog-n { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+    .cg-prog-c { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-1); }
+    .cg-prog-bar { height: 4px; background: var(--color-border-default); border-radius: var(--radius-full); margin-top: var(--space-3); overflow: hidden; }
+    .cg-prog-bar > i { display: block; height: 100%; background: var(--color-primary); }
+    .cg-res-h { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); padding: var(--space-2) 0; }
+    .cg-res-ln { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-2) 0; border-top: 1px solid var(--color-border-default); }
+    .cg-planerr { border: 1px solid var(--color-state-error); border-radius: var(--radius-small); padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); }
+    .cg-planerr-ln { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
     .cg-steps .cg-step + .cg-step-sep + .cg-step--name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     /* 도구 화면(ia-v4 §4.11a S-6c1) — 잠금 안내 · 다크 비교 목록 · 텍스트 스타일 */
     .tool-lock-note { margin-top: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
@@ -1886,6 +1902,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
     <div id="toolComponent" class="tool-panel" hidden>
       <nav class="cg-steps" id="cgSteps" data-i18n-aria-label="cg.stepsAria" aria-label="단계"></nav>
+      <div class="cg-recover" id="cgRecover" hidden></div>
       <div id="cgStep1">
         <div class="cg-label" data-i18n="cg.frameLabel">분석할 Frame</div>
         <div class="cg-frame" id="cgFrameRow"></div>
@@ -1927,9 +1944,19 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div class="cg-page" id="cgBody4" tabindex="-1"></div>
         <div class="status" id="cgStatus4"></div>
         <div class="sub-foot" id="cgFoot4">
-          <span class="grow cg-foot-note" id="cgLater" data-i18n="cg.laterSteps">5단계부터는 다음 업데이트</span>
+          <span class="grow"></span>
           <button id="btnCgBack4" class="ds-btn--secondary" type="button"></button>
           <button id="btnCgNext4" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
+        </div>
+      </div>
+      <div id="cgStep7" hidden>
+        <div class="cg-band" id="cgBand7" hidden></div>
+        <div class="cg-page" id="cgBody7" tabindex="-1"></div>
+        <div class="status" id="cgStatus7"></div>
+        <div class="sub-foot" id="cgFoot7">
+          <span class="grow"></span>
+          <button id="btnCgBack7" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext7" class="primary ds-btn--primary" type="button"></button>
         </div>
       </div>
     </div>
@@ -2520,7 +2547,64 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.tailConflictMember": "\uCDA9\uB3CC \uBB36\uC74C \uBA64\uBC84",
     "cg.tailChangedMember": "\uBD84\uC11D \uC911 \uBC14\uB01C",
     "cg.scopeSummary": "\uB9CC\uB4E4 \uAC83 {n}\uAC1C \xB7 Set {a} \xB7 \uB2E8\uC77C {b}",
-    "cg.laterSteps": "5\uB2E8\uACC4\uBD80\uD130\uB294 \uB2E4\uC74C \uC5C5\uB370\uC774\uD2B8",
+    "cg.stepMake": "\uB9CC\uB4E4\uAE30",
+    "cg.makeHint": "\uB9CC\uB4E4 Set\uACFC \uB2E8\uC77C\uC744 \uD655\uC778\uD558\uC138\uC694. \uCCB4\uD06C\uB97C \uB048 \uAC83\uC740 \uB9CC\uB4E4\uC9C0 \uC54A\uC544\uC694.",
+    "cg.makeSetTail": "\uCC3E\uC740 \uC870\uD569 {m} / \uC804\uCCB4 {p} \xB7 \uB9CC\uB4E4 {s}",
+    "cg.makeForced": "\uD544\uC694 \xB7 \uD558\uC704",
+    "cg.makeCycle": "\uC21C\uD658 \xB7 \uBCF4\uB958",
+    "cg.makeSummary": "\uB9CC\uB4E4 \uB2E8\uC704 {k}\uAC1C \xB7 \uC870\uD569 {n}\uAC1C",
+    "cg.make": "\uB9CC\uB4E4\uAE30",
+    "cg.makeNone": "\uB9CC\uB4E4 \uB2E8\uC704\uB97C \uD558\uB098 \uC774\uC0C1 \uCF1C\uC138\uC694",
+    "cg.needChild": "\uD558\uC704 \uCEF4\uD3EC\uB10C\uD2B8\uAC00 \uD544\uC694\uD574\uC694",
+    "cg.nextNone": "\uB9CC\uB4E4 \uAC83\uC744 \uD558\uB098 \uC774\uC0C1 \uACE0\uB974\uC138\uC694",
+    "cg.planErr": "\uACC4\uD68D\uC5D0 \uACE0\uCE60 \uAC83\uC774 \uC788\uC5B4\uC694",
+    "cg.planIssue.propName": "\uC18D\uC131 \uC774\uB984\uC774 \uBE44\uC5C8\uC5B4\uC694",
+    "cg.planIssue.propBadChar": "\uC774\uB984\uC5D0 = \uC640 , \uB294 \uC4F8 \uC218 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.propDup": "\uC18D\uC131 \uC774\uB984\uC774 \uACB9\uCCD0\uC694",
+    "cg.planIssue.noValues": "\uAC12\uC774 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.valueName": "\uAC12 \uC774\uB984\uC774 \uBE44\uC5C8\uC5B4\uC694",
+    "cg.planIssue.valueDup": "\uAC12 \uC774\uB984\uC774 \uACB9\uCCD0\uC694",
+    "cg.planIssue.noDefault": "\uAE30\uBCF8 \uAC12\uC774 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.notFound": "\uB9CC\uB4E4 \uC870\uD569\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.planIssue.dupCombo": "\uAC19\uC740 \uC870\uD569\uC774 \uB458 \uC774\uC0C1\uC774\uC5D0\uC694",
+    "cg.planIssue.defaultOutside": "\uAE30\uBCF8 Variant\uAC00 \uB9CC\uB4E4 \uC870\uD569\uC5D0 \uC5C6\uC5B4\uC694",
+    "cg.making": "{name} \uB9CC\uB4DC\uB294 \uC911",
+    "cg.stopping": "\uBA48\uCD94\uB294 \uC911\u2026",
+    "cg.cancel": "\uCDE8\uC18C",
+    "cg.keepAsk": "\uC774\uBC88 \uACB0\uACFC\uB97C \uB0A8\uAE38\uAE4C\uC694?",
+    "cg.keep": "\uB0A8\uAE30\uAE30",
+    "cg.rollback": "\uBAA8\uB450 \uB418\uB3CC\uB9AC\uAE30",
+    "cg.resDone": "\uB9CC\uB4E4\uAE30 \uC644\uB8CC \xB7 \uB2E8\uC704 {k}\uAC1C",
+    "cg.resPartial": "\uC77C\uBD80\uB9CC \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC131\uACF5 {ok} \xB7 \uC2E4\uD328 {fail}",
+    "cg.resFailed": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.resLine": "{name} \u2014 {reason}",
+    "cg.genReason.changed": "\uBD84\uC11D \uB4A4 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 \uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.genReason.cancelHalf": "\uCDE8\uC18C\uB85C \uB05D\uAE4C\uC9C0 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.cancelNone": "\uCDE8\uC18C\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC5B4\uC694",
+    "cg.genReason.hasInstance": "Instance\uAC00 \uC788\uC5B4 \uB0A8\uACBC\uC5B4\uC694",
+    "cg.genReason.childFail": "\uD558\uC704 Component\uB97C \uB123\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.save": "\uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.error": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.deleteFail": "\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.unclear": "\uAE30\uB85D\uACFC \uB2EC\uB77C \uBCF4\uB958\uD588\uC5B4\uC694",
+    "cg.clearRun": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
+    "cg.toStart": "\uCC98\uC74C\uC73C\uB85C",
+    "cg.clearConfirm": "\uC774\uBC88 \uC2E4\uD589\uC73C\uB85C \uB9CC\uB4E0 Component\uB97C \uC9C0\uC6CC\uC694",
+    "cg.clearOk": "\uC9C0\uC6B0\uAE30",
+    "cg.leftBand": "{n}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.recOne": "\uB05D\uB098\uC9C0 \uC54A\uC740 \uC0DD\uC131 1\uAC1C",
+    "cg.recMany": "\uB05D\uB098\uC9C0 \uC54A\uC740 \uC0DD\uC131 {n}\uAC1C",
+    "cg.recRow": "{name} \xB7 {at} \xB7 {i}/{m} \uB2E8\uC704",
+    "cg.recOrphan": "{name} \xB7 \uAE30\uB85D \uC5C6\uC74C",
+    "cg.resume": "\uC774\uC5B4\uC11C \uD558\uAE30",
+    "cg.discard": "\uC9C0\uC6B0\uAE30",
+    "cg.err.planStale": "\uBD84\uC11D \uAE30\uB85D\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
+    "cg.errAction.planStale": "\uB2E4\uC2DC \uBD84\uC11D\uD574 \uC8FC\uC138\uC694",
+    "cg.err.genBusy": "\uB2E4\uB978 \uC0DD\uC131\uC774 \uC9C4\uD589 \uC911\uC774\uC5D0\uC694",
+    "cg.err.genGone": "\uC774 \uC2E4\uD589\uC758 \uAE30\uB85D\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.genSave": "\uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "op.cgGenerate": "\uCEF4\uD3EC\uB10C\uD2B8 \uB9CC\uB4E4\uAE30",
+    "op.cgClear": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
     "cg.reanalyzeConfirm": "\uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 3 \xB7 4\uB2E8\uACC4\uC5D0\uC11C \uC815\uD55C \uAC83\uC774 \uC9C0\uC6CC\uC838\uC694",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "\uC774\uC804\uC5D0 \uBD84\uC11D\uD55C \uACB0\uACFC\uB97C \uBD88\uB7EC\uC654\uC5B4\uC694",
@@ -5136,7 +5220,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function paletteTree(cols, vars, colId) {
     const col = cols.find((c) => c.id === colId);
     if (!col) return [];
-    const mk = (path, label, depth, ancestors, first, firstKind) => ({ key: `${col.id}|${path}`, label, path, collectionId: col.id, depth, ancestors, rows: [], children: [], bar: false, first, firstKind, kids: /* @__PURE__ */ new Map() });
+    const mk = (path, label, depth, ancestors2, first, firstKind) => ({ key: `${col.id}|${path}`, label, path, collectionId: col.id, depth, ancestors: ancestors2, rows: [], children: [], bar: false, first, firstKind, kids: /* @__PURE__ */ new Map() });
     let top = null;
     const roots = /* @__PURE__ */ new Map();
     vars.forEach((v, idx) => {
@@ -5750,6 +5834,55 @@ button.ds-tag { border: 0; cursor: pointer; }
     const singles = p.pickSingles.filter((k) => list.has(k)).length;
     return { n: sets + singles, a: sets, b: singles };
   }
+  function makeSetUnit(a, g, d, selected) {
+    const tk = d.taken;
+    if (!tk) return null;
+    const nodeId = (path) => {
+      var _a3, _b;
+      return (_b = (_a3 = a.candidates.find((c) => pathKey(c.path) === pathKey(path))) == null ? void 0 : _a3.nodeId) != null ? _b : "";
+    };
+    const { found, total } = takenCombos(d);
+    const defCombo = comboKey(tk, tk.defaultMember);
+    return {
+      id: `set:${d.key}`,
+      kind: "set",
+      properties: tk.axes.map((ax, k) => {
+        var _a3;
+        return {
+          kind: "VARIANT",
+          id: `p${k}`,
+          name: ax.name,
+          values: ax.values.map((v, j) => ({ id: `p${k}v${j}`, name: v })),
+          defaultValueId: `p${k}v${tk.byMember[tk.defaultMember][k]}`,
+          origin: ((_a3 = d.axes[k]) == null ? void 0 : _a3.name.origin) === "suggested" && d.axes[k].values.every((v) => v.origin === "suggested") ? "suggested" : "user"
+        };
+      }),
+      variants: { members: found.map((f) => ({ candidate: g.members[f.member], nodeId: nodeId(g.members[f.member]), combo: f.combo })), selected, defaultCombo: defCombo, total }
+    };
+  }
+  function makeSingleUnit(c) {
+    var _a3;
+    const key = pathKey(c.path);
+    return { id: `single:${key}`, kind: "single", properties: [], variants: { members: [{ candidate: c.path, nodeId: (_a3 = c.nodeId) != null ? _a3 : "", combo: "" }], selected: [""], defaultCombo: "", total: 1 } };
+  }
+  function buildPlan(a, p, analysisVersion = "memory") {
+    const units = [];
+    a.groups.forEach((g, gi) => {
+      const d = p.drafts[gi];
+      if (!d || d.state !== "yes" || !d.taken) return;
+      const sel = effectiveCombos(p, d);
+      if (!sel.length) return;
+      const u = makeSetUnit(a, g, d, sel);
+      if (u) units.push(u);
+    });
+    const list = new Set(singleList(a, p).map((s) => s.key));
+    for (const c of a.candidates) {
+      const key = pathKey(c.path);
+      if (!list.has(key) || !p.pickSingles.includes(key)) continue;
+      units.push(makeSingleUnit(c));
+    }
+    return { analysisVersion, planVersion: p.version, units, approval: [] };
+  }
 
   // src/component/validate.ts
   var BAD = /[=,]/;
@@ -5771,6 +5904,199 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!(d.defaultMember >= 0 && d.defaultMember < d.byMember.length)) return "noDefault";
     return null;
   }
+  function validatePlan(plan) {
+    const out = [];
+    for (const u of plan.units) {
+      const push = (code) => {
+        if (!out.some((x) => x.unitId === u.id && x.code === code)) out.push({ unitId: u.id, code });
+      };
+      const names = u.properties.map((p) => p.name.trim());
+      for (const p of u.properties) {
+        if (!p.name.trim()) push("propName");
+        if (BAD.test(p.name) || p.values.some((v2) => BAD.test(v2.name))) push("propBadChar");
+        if (!p.values.length) push("noValues");
+        const vs = p.values.map((v2) => v2.name.trim());
+        if (vs.some((v2) => !v2)) push("valueName");
+        if (new Set(vs).size !== vs.length) push("valueDup");
+        if (!p.values.some((v2) => v2.id === p.defaultValueId)) push("noDefault");
+      }
+      if (new Set(names).size !== names.length) push("propDup");
+      const v = u.variants;
+      const found = new Set(v.members.map((m) => m.combo));
+      if (found.size !== v.members.length) push("dupCombo");
+      if (v.selected.some((c) => !found.has(c))) push("notFound");
+      if (!v.selected.includes(v.defaultCombo)) push("defaultOutside");
+    }
+    return out;
+  }
+
+  // src/component/genplan.ts
+  function unitOfCandidates(a, p) {
+    const m = /* @__PURE__ */ new Map();
+    a.groups.forEach((g, gi) => {
+      const d = p.drafts[gi];
+      if (!d || d.state !== "yes" || !d.taken) return;
+      for (const f of takenCombos(d).found) m.set(pathKey(g.members[f.member]), { unit: `set:${d.key}`, combo: f.combo, make: () => makeSetUnit(a, g, d, []) });
+    });
+    const byKey = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
+    for (const s of singleList(a, p)) {
+      const c = byKey.get(s.key);
+      if (c && !m.has(s.key)) m.set(s.key, { unit: `single:${s.key}`, combo: "", make: () => makeSingleUnit(c) });
+    }
+    return m;
+  }
+  function buildApprovePlan(a, p, analysisVersion) {
+    var _a3, _b, _c, _d;
+    const base = buildPlan(a, p, analysisVersion);
+    const units = new Map(base.units.map((u) => [u.id, __spreadProps(__spreadValues({}, u), { variants: __spreadProps(__spreadValues({}, u.variants), { selected: [...u.variants.selected] }) })]));
+    const picked = base.units.map((u) => u.id);
+    const forced = [];
+    const cand = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
+    const unitOf = unitOfCandidates(a, p);
+    let changed = true;
+    let guard = 0;
+    while (changed && guard++ < 1e3) {
+      changed = false;
+      for (const u of [...units.values()]) {
+        const links = [];
+        const deps = /* @__PURE__ */ new Set();
+        for (const mem of u.variants.members) {
+          if (!u.variants.selected.includes(mem.combo)) continue;
+          const root = mem.candidate;
+          const walk = (paths) => {
+            var _a4, _b2;
+            for (const ch of paths) {
+              const k = pathKey(ch);
+              const info = unitOf.get(k);
+              if (info && info.unit === u.id) continue;
+              if (info) {
+                let cu = units.get(info.unit);
+                if (!cu) {
+                  const made = info.make();
+                  if (!made) continue;
+                  cu = made;
+                  units.set(cu.id, cu);
+                  forced.push(cu.id);
+                  if (cu.kind === "set" && !cu.variants.selected.includes(cu.variants.defaultCombo)) cu.variants.selected.push(cu.variants.defaultCombo);
+                  changed = true;
+                }
+                if (cu.kind === "set" && !cu.variants.selected.includes(info.combo)) {
+                  cu.variants.selected.push(info.combo);
+                  changed = true;
+                }
+                deps.add(cu.id);
+                links.push({ combo: mem.combo, path: ch.slice(root.length), unit: cu.id, childCombo: info.combo });
+                continue;
+              }
+              walk((_b2 = (_a4 = cand.get(k)) == null ? void 0 : _a4.children) != null ? _b2 : []);
+            }
+          };
+          walk((_b = (_a3 = cand.get(pathKey(root))) == null ? void 0 : _a3.children) != null ? _b : []);
+        }
+        u.dependsOn = [...deps];
+        u.links = links;
+      }
+    }
+    for (const u of units.values()) {
+      const order = u.variants.members.map((m) => m.combo);
+      u.variants.selected.sort((x, y) => order.indexOf(x) - order.indexOf(y));
+    }
+    const all = [...units.values()];
+    const parents = {};
+    for (const u of all) for (const d of (_c = u.dependsOn) != null ? _c : []) ((_d = parents[d]) != null ? _d : parents[d] = []).push(u.id);
+    const held = cycleHeld(all, parents);
+    return { plan: __spreadProps(__spreadValues({}, base), { units: all }), picked, forced, held, parents };
+  }
+  function cycleHeld(units, parents) {
+    var _a3, _b, _c, _d;
+    const byId = new Map(units.map((u) => [u.id, u]));
+    const inCycle = /* @__PURE__ */ new Set();
+    for (const u of units) {
+      const seen = /* @__PURE__ */ new Set();
+      const stack2 = [...(_a3 = u.dependsOn) != null ? _a3 : []];
+      while (stack2.length) {
+        const x = stack2.pop();
+        if (x === u.id) {
+          inCycle.add(u.id);
+          break;
+        }
+        if (seen.has(x)) continue;
+        seen.add(x);
+        stack2.push(...(_c = (_b = byId.get(x)) == null ? void 0 : _b.dependsOn) != null ? _c : []);
+      }
+    }
+    const held = new Set(inCycle);
+    const stack = [...inCycle];
+    while (stack.length) for (const p of (_d = parents[stack.pop()]) != null ? _d : []) if (!held.has(p)) {
+      held.add(p);
+      stack.push(p);
+    }
+    return units.map((u) => u.id).filter((id) => held.has(id));
+  }
+  function depClosure(ap, id) {
+    var _a3, _b, _c, _d;
+    const byId = new Map(ap.plan.units.map((u) => [u.id, u]));
+    const out = /* @__PURE__ */ new Set();
+    const stack = [...(_b = (_a3 = byId.get(id)) == null ? void 0 : _a3.dependsOn) != null ? _b : []];
+    while (stack.length) {
+      const x = stack.pop();
+      if (out.has(x) || x === id) continue;
+      out.add(x);
+      stack.push(...(_d = (_c = byId.get(x)) == null ? void 0 : _c.dependsOn) != null ? _d : []);
+    }
+    return [...out];
+  }
+  function ancestors(ap, id) {
+    var _a3, _b;
+    const out = /* @__PURE__ */ new Set();
+    const stack = [...(_a3 = ap.parents[id]) != null ? _a3 : []];
+    while (stack.length) {
+      const x = stack.pop();
+      if (out.has(x) || x === id) continue;
+      out.add(x);
+      stack.push(...(_b = ap.parents[x]) != null ? _b : []);
+    }
+    return [...out];
+  }
+  function closeOn(ap, c) {
+    const held = new Set(ap.held);
+    const out = __spreadValues({}, c);
+    for (const u of ap.plan.units) if (out[u.id] && !held.has(u.id)) {
+      for (const d of depClosure(ap, u.id)) if (!held.has(d)) out[d] = true;
+    }
+    return out;
+  }
+  function initChecks(ap, prev) {
+    const held = new Set(ap.held);
+    const picked = new Set(ap.picked);
+    const c = {};
+    for (const u of ap.plan.units) {
+      if (held.has(u.id)) continue;
+      c[u.id] = prev && u.id in prev ? prev[u.id] : picked.has(u.id);
+    }
+    return closeOn(ap, c);
+  }
+  function toggleCheck(ap, c, id) {
+    if (ap.held.includes(id) || !(id in c)) return { checks: c, blocked: false };
+    if (c[id]) {
+      if (ancestors(ap, id).some((x) => c[x])) return { checks: c, blocked: true };
+      return { checks: __spreadProps(__spreadValues({}, c), { [id]: false }), blocked: false };
+    }
+    return { checks: closeOn(ap, __spreadProps(__spreadValues({}, c), { [id]: true })), blocked: false };
+  }
+  function approveSummary(ap, c) {
+    let k = 0, n = 0;
+    for (const u of ap.plan.units) if (c[u.id]) {
+      k++;
+      n += u.kind === "set" ? u.variants.selected.length : 1;
+    }
+    return { k, n };
+  }
+  function finalizeApproval(ap, c, at) {
+    const held = new Set(ap.held);
+    return __spreadProps(__spreadValues({}, ap.plan), { approval: ap.plan.units.filter((u) => !held.has(u.id)).map((u) => ({ unitId: u.id, state: c[u.id] ? "approved" : "rejected", at })) });
+  }
+  var GEN_KEEP_MS = 30 * 24 * 3600 * 1e3;
 
   // src/ui/generator/screen.ts
   var $ = (id) => document.getElementById(id);
@@ -5797,6 +6123,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     let loadedBand = false;
     let planSaveReq = 0;
     let planSaveSlot = "cgStatus3";
+    let ap = null;
+    let checks = null;
+    let mode7 = "approve";
+    let genReq = 0;
+    let prog = null;
+    let outcome = null;
+    let band7 = [];
+    let planIssues = [];
+    let clearReq = 0;
+    let recReq = 0;
+    let recRows = [];
+    let recLeft = [];
+    let recClearReq = 0;
+    const genBusy = () => mode7 === "running" || mode7 === "stopping";
     function persist() {
       if (!plan || plan === savedPlan || !result || !analysisVersion) return;
       savedPlan = plan;
@@ -5847,6 +6187,14 @@ button.ds-tag { border: 0; cursor: pointer; }
         result = { snapshot: msg.snapshot, analysis: msg.analysis };
         plan = initPlan(msg.snapshot, msg.analysis);
         savedPlan = plan;
+        ap = null;
+        checks = null;
+        band7 = [];
+        planIssues = [];
+        if (!genBusy()) {
+          mode7 = "approve";
+          outcome = null;
+        }
         analysisVersion = msg.analysisVersion;
         pendingClear = false;
         if (loadReq > 0) loadReq = -1;
@@ -5886,6 +6234,89 @@ button.ds-tag { border: 0; cursor: pointer; }
         else step = 2;
         render();
         if (shown) $("cgTree").focus({ preventScroll: true });
+        return true;
+      }
+      if (msg.type === "CG_GEN_PROGRESS") {
+        if (msg.reqId !== genReq) return true;
+        prog = { i: msg.i, n: msg.n, name: msg.name };
+        if (mode7 !== "stopping") mode7 = "running";
+        render();
+        return true;
+      }
+      if (msg.type === "CG_GEN_STOPPED") {
+        if (msg.reqId !== genReq) return true;
+        ctx.choose(
+          t2("cg.keepAsk"),
+          t2("cg.rollback"),
+          t2("cg.keep"),
+          () => ctx.send({ type: "CG_GEN_DECIDE", keep: false }, true),
+          () => ctx.send({ type: "CG_GEN_DECIDE", keep: true }, true)
+        );
+        return true;
+      }
+      if (msg.type === "CG_GEN_RESULT") {
+        if (msg.reqId !== genReq) return true;
+        genReq = 0;
+        prog = null;
+        if (msg.kind === "rolled") {
+          mode7 = "approve";
+          outcome = null;
+          band7 = msg.left;
+        } else {
+          mode7 = "result";
+          outcome = msg;
+          band7 = [];
+        }
+        if (step === 7 && ctx.visible()) {
+          render();
+          focus7();
+        } else render();
+        return true;
+      }
+      if (msg.type === "CG_GEN_CLEARED") {
+        if (msg.reqId === clearReq) {
+          clearReq = 0;
+          mode7 = "approve";
+          outcome = null;
+          band7 = msg.left;
+          render();
+          if (step === 7 && ctx.visible()) focus7();
+        } else if (msg.reqId === recClearReq) {
+          recClearReq = 0;
+          recLeft = msg.left;
+          scanRecovery();
+        }
+        return true;
+      }
+      if (msg.type === "CG_GEN_RECOVERY") {
+        if (msg.reqId !== recReq) return true;
+        recReq = 0;
+        recRows = msg.rows;
+        render();
+        return true;
+      }
+      if (msg.type === "ERROR" && (msg.op === "CG_GENERATE" || msg.op === "CG_GEN_RESUME")) {
+        if (msg.reqId !== genReq) return true;
+        genReq = 0;
+        prog = null;
+        mode7 = "approve";
+        ctx.showError("cgStatus7", msg.message, () => ctx.dropError("cgStatus7"));
+        render();
+        return true;
+      }
+      if (msg.type === "ERROR" && msg.op === "CG_GEN_CLEAR") {
+        if (msg.reqId === clearReq) {
+          clearReq = 0;
+          ctx.showError("cgStatus7", msg.message, () => clearRun());
+          render();
+        } else if (msg.reqId === recClearReq) {
+          recClearReq = 0;
+          render();
+        }
+        return true;
+      }
+      if (msg.type === "ERROR" && msg.op === "CG_GEN_SCAN") {
+        if (msg.reqId === recReq) recReq = 0;
         return true;
       }
       if (msg.type === "CG_PLAN_SAVED") {
@@ -5960,7 +6391,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       };
       const item = (n, key, current2, onClick = () => goStep(n)) => {
         const label = `${n} ${t2(key)}`;
-        const can = !current2 && (n === 1 || !!result && !(analyzeReq && n > 2));
+        const can = !current2 && !genBusy() && (n === 7 ? canStep7() : n === 1 || !!result && !(analyzeReq && n > 2));
         const el3 = document.createElement(can ? "button" : "span");
         el3.className = can ? "cg-step link ds-btn--link" : "cg-step";
         el3.textContent = label;
@@ -5984,7 +6415,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         box.append(back, sep(), nm);
         return;
       }
-      box.append(item(1, "cg.stepAnalyze", step === 1), sep(), item(2, "cg.stepResult", step === 2), sep(), item(3, "cg.stepReview", step === 3), sep(), item(4, "cg.stepScope", step === 4));
+      box.append(item(1, "cg.stepAnalyze", step === 1), sep(), item(2, "cg.stepResult", step === 2), sep(), item(3, "cg.stepReview", step === 3), sep(), item(4, "cg.stepScope", step === 4), sep(), item(7, "cg.stepMake", step === 7));
     }
     function renderStep1() {
       var _a3, _b;
@@ -6575,8 +7006,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       const sum = el2("div", "cg-cmb", t2("cg.scopeSummary", scopeSummary(a, plan)));
       box.appendChild(sum);
-      $("cgLater").hidden = false;
-      footButtons($("btnCgBack4"), t2("cg.backReview"), $("btnCgNext4"), t2("cg.next"), t2("cg.laterSteps"));
+      footButtons($("btnCgBack4"), t2("cg.backReview"), $("btnCgNext4"), t2("cg.next"), scopeSummary(a, plan).n ? null : t2("cg.nextNone"));
     }
     function renderStep4Sub(box, key) {
       const x = draftOf(key);
@@ -6593,7 +7023,6 @@ button.ds-tag { border: 0; cursor: pointer; }
         }, __spreadValues({ key: `combo:${f.combo}` }, locked2 ? { disabled: t2("cg.defaultLocked") } : {})).row);
       }
       for (const m of missing) box.appendChild(el2("div", "cg-line cg-line--row", t2("cg.notMade", { combo: m })));
-      $("cgLater").hidden = true;
       footButtons($("btnCgBack4"), t2("cg.backScope"), $("btnCgNext4"), "", null);
     }
     function renderStep34() {
@@ -6672,7 +7101,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       $("cgStep2").hidden = step !== 2;
       $("cgStep3").hidden = step !== 3;
       $("cgStep4").hidden = step !== 4;
-      if (step === 1) renderStep1();
+      $("cgStep7").hidden = step !== 7;
+      renderRecover();
+      if (step === 7) renderStep7();
+      else if (step === 1) renderStep1();
       else if (step >= 3) renderStep34();
       else {
         renderStep2();
@@ -6682,15 +7114,269 @@ button.ds-tag { border: 0; cursor: pointer; }
         $("cgCands").scrollTop = inner.cands;
       }
     }
+    function canStep7() {
+      return !!result && !!plan && scopeSummary(result.analysis, plan).n > 0;
+    }
+    function unitName(id) {
+      if (id.startsWith("set:")) {
+        const x = draftOf(id.slice(4));
+        return x ? groupName(x.g) : id;
+      }
+      const key = id.slice("single:".length);
+      return nodeName(key ? key.split(".").map(Number) : []);
+    }
+    function rebuild7() {
+      if (!result || !plan || !analysisVersion) {
+        ap = null;
+        return;
+      }
+      ap = buildApprovePlan(result.analysis, plan, analysisVersion);
+      checks = initChecks(ap, checks);
+    }
+    function focus7() {
+      var _a3;
+      if (mode7 === "approve") ((_a3 = $("cgBody7").querySelector("input:not(:disabled)")) != null ? _a3 : $("btnCgNext7")).focus({ preventScroll: true });
+      else if (mode7 === "running" || mode7 === "stopping") $("btnCgNext7").focus({ preventScroll: true });
+      else $("btnCgNext7").focus({ preventScroll: true });
+    }
+    function renderBand7() {
+      const b = $("cgBand7");
+      b.replaceChildren();
+      b.hidden = !band7.length;
+      if (!band7.length) return;
+      b.appendChild(el2("div", "", t2("cg.leftBand", { n: band7.length })));
+      for (const x of band7) b.appendChild(el2("div", "cg-band-ln", t2("cg.resLine", { name: x.name, reason: t2(`cg.genReason.${x.reason}`) })));
+    }
+    function renderStep7() {
+      const box = $("cgBody7");
+      box.replaceChildren();
+      renderBand7();
+      const back = $("btnCgBack7");
+      const next = $("btnCgNext7");
+      if (mode7 === "running" || mode7 === "stopping") {
+        const p = prog != null ? prog : { i: 0, n: 0, name: "" };
+        const w = el2("div", "cg-prog");
+        w.appendChild(el2("div", "cg-prog-n", mode7 === "stopping" ? t2("cg.stopping") : t2("cg.making", { name: p.name })));
+        w.appendChild(el2("div", "cg-prog-c", p.n ? `${p.i}/${p.n}` : ""));
+        const bar = el2("div", "cg-prog-bar");
+        const fill = el2("i");
+        fill.style.width = `${p.n ? Math.round((p.i - 1) / p.n * 100) : 0}%`;
+        bar.appendChild(fill);
+        w.appendChild(bar);
+        box.appendChild(w);
+        back.hidden = true;
+        next.hidden = false;
+        next.className = "ds-btn--secondary";
+        next.textContent = t2("cg.cancel");
+        lockBtn(next, mode7 === "stopping" ? t2("cg.stopping") : null);
+        return;
+      }
+      next.className = "primary ds-btn--primary";
+      if (mode7 === "result" && outcome) {
+        const o = outcome;
+        box.appendChild(el2("div", "cg-res-h", o.form === "done" ? t2("cg.resDone", { k: o.ok }) : o.form === "partial" ? t2("cg.resPartial", { ok: o.ok, fail: o.fail }) : t2("cg.resFailed")));
+        for (const x of o.lines) box.appendChild(el2("div", "cg-res-ln", t2("cg.resLine", { name: x.name, reason: t2(`cg.genReason.${x.reason}`) })));
+        back.hidden = !o.deletable;
+        back.textContent = t2("cg.clearRun");
+        lockBtn(back, clearReq ? t2("cg.clearRun") : ctx.writeLockReason());
+        next.hidden = false;
+        next.textContent = t2("cg.toStart");
+        lockBtn(next, null);
+        return;
+      }
+      rebuild7();
+      back.hidden = false;
+      back.textContent = t2("cg.backScope");
+      lockBtn(back, null);
+      next.hidden = false;
+      next.textContent = t2("cg.make");
+      if (!ap || !checks) {
+        lockBtn(next, t2("cg.makeNone"));
+        return;
+      }
+      box.appendChild(el2("div", "cg-hint", t2("cg.makeHint")));
+      const held = new Set(ap.held);
+      const forced = new Set(ap.forced);
+      for (const u of ap.plan.units) {
+        const name = unitName(u.id);
+        const parts = [];
+        if (held.has(u.id)) parts.push(t2("cg.makeCycle"));
+        else if (forced.has(u.id)) parts.push(t2("cg.makeForced"));
+        if (u.kind === "set") parts.push(t2("cg.makeSetTail", { m: u.variants.members.length, p: u.variants.total, s: u.variants.selected.length }));
+        else {
+          const sg = result && plan ? singleList(result.analysis, plan).find((x) => `single:${x.key}` === u.id) : null;
+          if (sg) {
+            const tl = singleTail(forced.has(u.id) ? sg.tags.filter((x) => x.k !== "parent") : sg.tags);
+            if (tl) parts.push(tl);
+          }
+        }
+        if (held.has(u.id)) {
+          const r = el2("div", "cg-row4 cg-row4--held");
+          const main = el2("span", "cg-item-main");
+          const l1 = el2("span", "cg-item-l1", name);
+          l1.style.display = "block";
+          const l2 = el2("span", "cg-item-l2", parts.join(" \xB7 "));
+          l2.style.display = "block";
+          main.append(l1, l2);
+          r.appendChild(main);
+          box.appendChild(r);
+          continue;
+        }
+        const { row } = checkRow(name, parts.join(" \xB7 "), checks[u.id] ? "on" : "off", () => {
+          var _a3;
+          const r = toggleCheck(ap, checks, u.id);
+          if (r.blocked) ctx.toast(t2("cg.needChild"));
+          checks = r.checks;
+          render();
+          (_a3 = $("cgBody7").querySelector(`input[data-key="${CSS.escape(u.id)}"]`)) == null ? void 0 : _a3.focus({ preventScroll: true });
+        }, { key: u.id });
+        box.appendChild(row);
+      }
+      const sm = approveSummary(ap, checks);
+      box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm)));
+      const st = $("cgStatus7");
+      if (planIssues.length) {
+        st.replaceChildren();
+        const pe = el2("div", "cg-planerr");
+        pe.setAttribute("role", "alert");
+        pe.appendChild(el2("div", "", t2("cg.planErr")));
+        for (const x of planIssues) pe.appendChild(el2("div", "cg-planerr-ln", t2("cg.resLine", { name: unitName(x.unitId), reason: t2(`cg.planIssue.${x.code}`) })));
+        st.appendChild(pe);
+      } else if (st.querySelector(".cg-planerr")) st.replaceChildren();
+      lockBtn(next, sm.k ? ctx.writeLockReason() : t2("cg.makeNone"));
+    }
+    function make() {
+      if (!ap || !checks || !result) return;
+      const wl = ctx.writeLockReason();
+      if (wl) {
+        ctx.setWarn("cgStatus7", wl);
+        return;
+      }
+      const gp = finalizeApproval(ap, checks, Date.now());
+      const approved = new Set(gp.approval.filter((x) => x.state === "approved").map((x) => x.unitId));
+      planIssues = validatePlan(__spreadProps(__spreadValues({}, gp), { units: gp.units.filter((u) => approved.has(u.id)) }));
+      if (planIssues.length) {
+        render();
+        return;
+      }
+      ctx.dropError("cgStatus7");
+      band7 = [];
+      const names = Object.fromEntries(gp.units.map((u) => [u.id, unitName(u.id)]));
+      mode7 = "running";
+      prog = null;
+      genReq = ctx.send({ type: "CG_GENERATE", rootId: result.snapshot.rootId, plan: gp, names }, false);
+      render();
+      focus7();
+    }
+    function clearAsk() {
+      if (!outcome) return;
+      const runId = outcome.runId;
+      ctx.confirm(t2("cg.clearConfirm"), t2("cg.clearOk"), () => {
+        clearRunId = runId;
+        clearRun();
+      });
+    }
+    let clearRunId = "";
+    function clearRun() {
+      const wl = ctx.writeLockReason();
+      if (wl) {
+        ctx.setWarn("cgStatus7", wl);
+        return;
+      }
+      ctx.dropError("cgStatus7");
+      clearReq = ctx.send({ type: "CG_GEN_CLEAR", runId: clearRunId }, false);
+      render();
+    }
+    function scanRecovery() {
+      if (genBusy() || recReq || !ctx.visible()) return;
+      recReq = ctx.send({ type: "CG_GEN_SCAN" }, true);
+    }
+    function renderRecover() {
+      var _a3, _b;
+      const box = $("cgRecover");
+      box.replaceChildren();
+      const show = step !== 7 && (recRows.length > 0 || recLeft.length > 0);
+      box.hidden = !show;
+      if (!show) return;
+      if (recLeft.length) {
+        box.appendChild(el2("div", "", t2("cg.leftBand", { n: recLeft.length })));
+        for (const x of recLeft) box.appendChild(el2("div", "cg-band-ln", t2("cg.resLine", { name: x.name, reason: t2(`cg.genReason.${x.reason}`) })));
+      }
+      if (!recRows.length) return;
+      const busy = !!recClearReq || genBusy();
+      const actions = (r, row) => {
+        if (r.orphan) return;
+        const go = el2("button", "link ds-btn--link", t2("cg.resume"));
+        go.type = "button";
+        const del = el2("button", "link ds-btn--link", t2("cg.discard"));
+        del.type = "button";
+        const wl = busy ? t2("op.cgGenerate") : ctx.writeLockReason();
+        lockBtn(go, wl);
+        lockBtn(del, wl);
+        go.addEventListener("click", (e) => {
+          if (!locked(e)) resume(r.runId);
+        });
+        del.addEventListener("click", (e) => {
+          if (locked(e)) return;
+          ctx.confirm(t2("cg.clearConfirm"), t2("cg.clearOk"), () => {
+            recLeft = [];
+            recClearReq = ctx.send({ type: "CG_GEN_CLEAR", runId: r.runId }, false);
+            render();
+          });
+        });
+        row.append(go, del);
+      };
+      const one = recRows.length === 1 && !recRows[0].orphan;
+      if (one) {
+        const row = el2("div", "cg-rec-row");
+        row.appendChild(el2("span", "grow", t2("cg.recOne")));
+        actions(recRows[0], row);
+        box.appendChild(row);
+        return;
+      }
+      box.appendChild(el2("div", "cg-rec-head", t2("cg.recMany", { n: recRows.length })));
+      for (const r of recRows) {
+        const row = el2("div", "cg-rec-row");
+        const at = r.startedAt ? new Date(r.startedAt) : null;
+        const p2 = (x) => String(x).padStart(2, "0");
+        const when = at ? `${p2(at.getMonth() + 1)}-${p2(at.getDate())} ${p2(at.getHours())}:${p2(at.getMinutes())}` : "";
+        row.appendChild(el2("span", "grow", r.orphan ? t2("cg.recOrphan", { name: r.sectionName }) : t2("cg.recRow", { name: r.sectionName, at: when, i: (_a3 = r.i) != null ? _a3 : 0, m: (_b = r.m) != null ? _b : 0 })));
+        actions(r, row);
+        box.appendChild(row);
+      }
+    }
+    function resume(runId) {
+      const wl = ctx.writeLockReason();
+      if (wl) return;
+      recRows = recRows.filter((x) => x.runId !== runId);
+      recLeft = [];
+      mode7 = "running";
+      prog = null;
+      outcome = null;
+      genReq = ctx.send({ type: "CG_GEN_RESUME", runId }, false);
+      ctx.switchStep(() => {
+        step = 7;
+        sub = null;
+      });
+      render();
+      focus7();
+    }
     function goStep(n) {
-      if (n >= 2 && !result) return;
+      if (n >= 2 && n !== 7 && !result) return;
+      if (n === 7 && !genBusy() && mode7 !== "result" && !canStep7()) return;
       if (n !== 2) dropLoadedBand();
+      if (n !== 7) {
+        band7 = [];
+        planIssues = [];
+        ctx.dropError("cgStatus7");
+      }
       ctx.switchStep(() => {
         step = n;
         sub = null;
       });
       render();
-      if (n === 1) {
+      if (n === 7) focus7();
+      else if (n === 1) {
         peekNow();
         $("btnCgAnalyze").focus();
       } else if (n === 2) $("cgTree").focus();
@@ -6748,7 +7434,34 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (sub) closeSub();
       else goStep(3);
     });
-    $("btnCgNext4").addEventListener("click", () => {
+    $("btnCgNext4").addEventListener("click", (e) => {
+      if (!locked(e) && !sub) goStep(7);
+    });
+    $("btnCgBack7").addEventListener("click", (e) => {
+      if (locked(e)) return;
+      if (mode7 === "result") {
+        clearAsk();
+        return;
+      }
+      if (mode7 === "approve") goStep(4);
+    });
+    $("btnCgNext7").addEventListener("click", (e) => {
+      if (locked(e)) return;
+      if (mode7 === "approve") {
+        make();
+        return;
+      }
+      if (mode7 === "running") {
+        mode7 = "stopping";
+        ctx.send({ type: "CG_GEN_CANCEL" }, true);
+        render();
+        return;
+      }
+      if (mode7 === "result") {
+        outcome = null;
+        mode7 = "approve";
+        goStep(1);
+      }
     });
     for (const [id, key] of [["cgTree", "tree"], ["cgCands", "cands"]]) {
       const box = $(id);
@@ -6772,12 +7485,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       enter() {
         render();
         peekNow();
+        scanRecovery();
         if (loadReq === 0 && !result && !analyzeReq) loadReq = ctx.send({ type: "CG_LOAD" }, true);
         else if (loadReq === 0) loadReq = -1;
       },
       /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
       enterFocus() {
-        if (step === 1) $("btnCgAnalyze").focus();
+        if (step === 7) focus7();
+        else if (step === 1) $("btnCgAnalyze").focus();
         else if (step === 2) $("cgTree").focus();
         else if (sub) {
           const b = $(`cgBody${step}`).querySelector("input:not(:disabled)");
@@ -7204,7 +7919,27 @@ button.ds-tag { border: 0; cursor: pointer; }
         onOk();
       }, true);
       openModal(text, document.createElement("div"), [cancel, go], void 0, void 0, { focus: cancel });
-    }
+    },
+    choose: (text, a, b, onA, onB) => {
+      let picked = false;
+      const ba = modalButton(a, () => {
+        picked = true;
+        closeModal();
+        onA();
+      });
+      const bb = modalButton(b, () => {
+        picked = true;
+        closeModal();
+        onB();
+      }, true);
+      openModal(text, document.createElement("div"), [ba, bb], void 0, () => {
+        if (!picked) {
+          picked = true;
+          onB();
+        }
+      }, { focus: bb });
+    },
+    toast: (text) => notify(text, "warning")
   });
   var palP = null;
   var palKey = "";
@@ -10708,6 +11443,10 @@ ${miss}` : head || miss;
     RENAME: { results: ["RENAME_RESULT"], label: "op.rename", go: goLayer("rename"), write: false },
     RENAME_APPLY: { results: ["RENAME_RESULT"], label: "op.rename", go: goLayer("rename"), write: true },
     EXPORT: { results: ["EXPORT_RESULT"], label: "op.export", go: () => showTab("variables"), write: false },
+    // 컴포넌트 만들기 7단계(generator.md §3.3 — B.108) — 생성 · 이어서 하기 · 지우기는 쓰기(다른 쓰기와 함께 돌지 않음)
+    CG_GENERATE: { results: ["CG_GEN_RESULT"], label: "op.cgGenerate", go: () => goTool("component"), write: true },
+    CG_GEN_RESUME: { results: ["CG_GEN_RESULT"], label: "op.cgGenerate", go: () => goTool("component"), write: true },
+    CG_GEN_CLEAR: { results: ["CG_GEN_CLEARED"], label: "op.cgClear", go: () => goTool("component"), write: true },
     UNBIND_DELETED: { results: ["DELETED_UNBOUND"], label: "op.unbind", go: () => {
       showTab("select");
       showSelSub("home");

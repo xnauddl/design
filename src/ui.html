@@ -357,7 +357,7 @@
     .cg-page { outline: none; padding-bottom: var(--space-4); }
     /* 불러옴 안내(generator.md §3.2 ⑧ 4 — B.107b): 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님). */
     /* 3 · 4단계 계획 저장 실패 상자(§3.2 ⑧ 3) — 목록이 길어도 아래 고정 줄 바로 위에 보인다. */
-    #cgStatus3:not(:empty), #cgStatus4:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
+    #cgStatus3:not(:empty), #cgStatus4:not(:empty), #cgStatus7:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
     .status.info { background: var(--color-surface-secondary); color: var(--color-text-secondary); padding: var(--space-2) var(--space-3); }
     .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
     .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
@@ -397,7 +397,23 @@
     .cg-cmb { font-size: var(--font-size-sm); margin-top: var(--space-3); }
     .cg-cmb--g { color: var(--color-text-secondary); margin-top: var(--space-1); }
     .cg-msg { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-2); }
-    .cg-foot-note { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    /* 7단계 만들기(generator.md §3.3 — B.108). 띠 · 복구 목록은 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님), 줄은 위 1px 선. */
+    .cg-band, .cg-recover { background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: var(--font-size-sm); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+    .cg-band-ln { font-size: var(--font-size-xs); margin-top: var(--space-1); }
+    .cg-rec-head { padding-bottom: var(--space-1); }
+    .cg-rec-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; }
+    .cg-rec-row + .cg-rec-row, .cg-rec-head + .cg-rec-row { border-top: 1px solid var(--color-border-default); }
+    .cg-rec-row .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-row4--held { color: var(--color-text-secondary); padding-left: var(--space-5); }
+    .cg-prog { padding: var(--space-6) 0; }
+    .cg-prog-n { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+    .cg-prog-c { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-1); }
+    .cg-prog-bar { height: 4px; background: var(--color-border-default); border-radius: var(--radius-full); margin-top: var(--space-3); overflow: hidden; }
+    .cg-prog-bar > i { display: block; height: 100%; background: var(--color-primary); }
+    .cg-res-h { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); padding: var(--space-2) 0; }
+    .cg-res-ln { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-2) 0; border-top: 1px solid var(--color-border-default); }
+    .cg-planerr { border: 1px solid var(--color-state-error); border-radius: var(--radius-small); padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); }
+    .cg-planerr-ln { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
     .cg-steps .cg-step + .cg-step-sep + .cg-step--name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     /* 도구 화면(ia-v4 §4.11a S-6c1) — 잠금 안내 · 다크 비교 목록 · 텍스트 스타일 */
     .tool-lock-note { margin-top: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
@@ -1224,6 +1240,7 @@
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
     <div id="toolComponent" class="tool-panel" hidden>
       <nav class="cg-steps" id="cgSteps" data-i18n-aria-label="cg.stepsAria" aria-label="단계"></nav>
+      <div class="cg-recover" id="cgRecover" hidden></div>
       <div id="cgStep1">
         <div class="cg-label" data-i18n="cg.frameLabel">분석할 Frame</div>
         <div class="cg-frame" id="cgFrameRow"></div>
@@ -1265,9 +1282,19 @@
         <div class="cg-page" id="cgBody4" tabindex="-1"></div>
         <div class="status" id="cgStatus4"></div>
         <div class="sub-foot" id="cgFoot4">
-          <span class="grow cg-foot-note" id="cgLater" data-i18n="cg.laterSteps">5단계부터는 다음 업데이트</span>
+          <span class="grow"></span>
           <button id="btnCgBack4" class="ds-btn--secondary" type="button"></button>
           <button id="btnCgNext4" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
+        </div>
+      </div>
+      <div id="cgStep7" hidden>
+        <div class="cg-band" id="cgBand7" hidden></div>
+        <div class="cg-page" id="cgBody7" tabindex="-1"></div>
+        <div class="status" id="cgStatus7"></div>
+        <div class="sub-foot" id="cgFoot7">
+          <span class="grow"></span>
+          <button id="btnCgBack7" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext7" class="primary ds-btn--primary" type="button"></button>
         </div>
       </div>
     </div>
