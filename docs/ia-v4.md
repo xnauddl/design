@@ -6609,9 +6609,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 옛 기획 보관: `docs/component-system/brief.md` · `tech-design.md` → `docs/archive/component-system-v1/` + 머리 "대체됨" 표시(타이포그래피 부분은 기록으로만)
 - [x] 새 기준 명세 `docs/component-system/generator.md`(전제 · 결정 · 흐름 · 데이터 모델 · 생성 · 매핑 · 검증 · 적용과 복구 · 모듈 경계 · API 제약 · 테스트 · 단계 · 열린 결정 OD-1)
 - [x] 가리킴 정리: `docs/invariants.md` §7 · `ROADMAP.md`(머리 · §0 S-5b · 나중 후보 두 줄) · `README.md` · `docs/archive/components-v1.md` 머리 · 이 문서 §0 · §4.5 · `CLAUDE.md` 명세 목록
-- [ ] 명세 검토(중대 0까지): 1회차 중대 10 · 사소 11 → 2회차 이전 중대 모두 해결 · 새 중대 1(정의 없는 값의 기본 처리 — `cloned` 기본 · 표시한 값만 "정의 필요"로 통일) · 사소 6 → 3회차 새 중대 1("값이 달라야 함" 표시 정의 — 단위 · 저장 · 화면 · 검증) · 사소 2 → 4회차 새 중대 1(`undefined` 표시와 매핑의 우선순위 — 값 정하기 순서 `resolveValue`) · 사소 3 → 5회차 새 중대 1(같은 단계 안에서만 "더 많이 맞는 규칙" — 주석 · §7.1) · 사소 3 → 6회차 새 중대 1(`undefined` 표시끼리 겹침은 오류 아님) · 사소 1 → 7회차 중대 0 · 사소 0
+- [x] 명세 검토(중대 0까지): 1회차 중대 10 · 사소 11 → 2회차 이전 중대 모두 해결 · 새 중대 1(정의 없는 값의 기본 처리 — `cloned` 기본 · 표시한 값만 "정의 필요"로 통일) · 사소 6 → 3회차 새 중대 1("값이 달라야 함" 표시 정의 — 단위 · 저장 · 화면 · 검증) · 사소 2 → 4회차 새 중대 1(`undefined` 표시와 매핑의 우선순위 — 값 정하기 순서 `resolveValue`) · 사소 3 → 5회차 새 중대 1(같은 단계 안에서만 "더 많이 맞는 규칙" — 주석 · §7.1) · 사소 3 → 6회차 새 중대 1(`undefined` 표시끼리 겹침은 오류 아님) · 사소 1 → 7회차 중대 0 · 사소 0
 - [x] 코드 변경 없음 확인(`git diff --stat`에 `src/` · `test/` · `dist/` 없음)
-- [ ] **개정(2026-12-11 — OD-2 ⓒ · G-1 · Q1–Q5 A)**: generator.md 컨테이너 · 후보 모델(CG-D2 · §2–§10) · 찾은 조합만(§4.3 · §4.4 `cloned`/`undefined` 지움 · §5.1 · §6.3) · 생성/적용 승인 분리(CG-D4 · §3 · §8) · 기록 두 곳(pluginData + clientStorage — §5.3 · §8.4) · 부록 A(정본 ID · 별칭 · CG ID) · B(1–6단위 규칙 전문) · C(STATE) · D(기술 판정 · FT) · E(미결정) · invariants 5 · §7 · README 5 · ROADMAP S-5b — 검토 중대 0까지
+- [x] **개정(2026-12-11 — OD-2 ⓒ · G-1 · Q1–Q5 A)**: generator.md 컨테이너 · 후보 모델(CG-D2 · §2–§10) · 찾은 조합만(§4.3 · §4.4 `cloned`/`undefined` 지움 · §5.1 · §6.3) · 생성/적용 승인 분리(CG-D4 · §3 · §8) · 기록 두 곳(pluginData + clientStorage — §5.3 · §8.4) · 부록 A(정본 ID · 별칭 · CG ID) · B(1–6단위 규칙 전문) · C(STATE) · D(기술 판정 · FT) · E(미결정) · invariants 5 · §7 · README 5 · ROADMAP S-5b — 검토 중대 0까지
 
 ### B.106 Component Generator — 도구 탭 줄 · 분석(1–2단계) (2026-12-10 사용자 결정 CG6-D1–CG6-D7 · `docs/component-system/generator.md` §3.1. 파일 쓰기 없음 — 번호는 B.105 다음)
 
@@ -6626,15 +6626,15 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   - 1단계: 고른 Frame 하나를 **분석 컨테이너**로 읽는다(그 Frame 자체는 Component 후보가 아니고 Variant 축을 뽑지 않음 — SCAN-001). CG6-D4 "기준은 FRAME만" → "분석할 Frame(분석 컨테이너)은 FRAME만". 줄 소제목 "분석할 Frame" · `cg.readOnlyNote` · `tools.componentSub` · `cg.oneFrame` · `cg.err.gone` · `cg.err.tooMany` 문구 개정 · `cg.candHead` "속성 후보" → "분석 결과" · 옛 역할 구분 키(`cg.secAxis` · `cg.secInner` · `cg.fromFrame` 등)는 구현 때 지움
   - 상한(CG6-D6 — 2,000개 그대로): 고른 Frame 아래 **탐색 대상 전체**(모든 깊이 · 인스턴스 자신은 세고 안쪽은 안 셈)를 센다. 2,001번째 레이어를 읽기 전에 멈추고 전체 분석을 거절하며 부분 결과는 없다. 안내 `cg.tooMany` "고른 Frame 안의 레이어가 너무 많아요 — 안쪽 레이어를 모두 합쳐 2,000개까지 분석할 수 있어요". 트리 500줄은 화면 표시 제한으로 따로. 분석 시간 · 화면 단위 선택의 최종 수치는 정하지 않음
   - 2단계 오른쪽(위에서부터): 요약 · 상태("분석 완료" · 보류 수) → **Component Set 후보**(근거 2개 이상 · 근거 줄 · Variant 제안 — 찾은 값만 · "찾은 조합 m / 전체 p" · 빠진 조합은 표시만) → 단일 후보(아이콘 Frame 후보 묶음 따로 — 아이콘 목록 ①) → 기존 Instance → 속성 후보(Text · Boolean — 아이콘 목록 ②, 같은 노드면 서로 연결) → 보류 · 제외. 왼쪽 트리 꼬리에 "후보" · "아이콘" · "잠금" 더함. 카드 안 카드 없음
-- [ ] 개정 명세 검토(중대 0까지) · 정밀 시안(2단계 오른쪽 새 구조) — 구현 전
-- [ ] `src/component/model.ts` · `read.ts` · `scan.ts` · `group.ts` · `analyze.ts` · `src/lib/pure.ts` 다시 내보내기
-- [ ] `src/shared/messages.ts` · `src/code.ts`: `CG_PEEK` · `CG_ANALYZE` 처리(읽기만)
-- [ ] `src/ui.html` · `src/ui.ts` · `src/ui/generator/screen.ts`: 도구 줄 · 단계 줄 · 1·2단계 · Esc · 포커스 · 상태 기억
-- [ ] `scripts/gen-icons.mjs` `component` · `src/ui/icons.json` · `src/lib/i18n.ts`(`tools.component` · `tools.componentSub` · `tools.beta` · `cg.*`)
+- [x] 개정 명세 검토(중대 0까지) · 정밀 시안(2단계 오른쪽 새 구조) — 구현 전
+- [x] `src/component/model.ts` · `read.ts` · `scan.ts` · `group.ts` · `analyze.ts` · `src/lib/pure.ts` 다시 내보내기
+- [x] `src/shared/messages.ts` · `src/code.ts`: `CG_PEEK` · `CG_ANALYZE` 처리(읽기만)
+- [x] `src/ui.html` · `src/ui.ts` · `src/ui/generator/screen.ts`: 도구 줄 · 단계 줄 · 1·2단계 · Esc · 포커스 · 상태 기억
+- [x] `scripts/gen-icons.mjs` `component` · `src/ui/icons.json` · `src/lib/i18n.ts`(`tools.component` · `tools.componentSub` · `tools.beta` · `cg.*`)
 - [ ] `@figma/plugin-typings` 1.143.0
-- [ ] 단위 테스트(2026-12-11 개정): 후보 탐색(컨테이너 제외 · 모든 깊이 · 아이콘 · 숨김/잠금 · 부모·자식 · id 중복) · 구조 지문 · 묶음 근거(2개 · 1개 · 충돌 보류) · Variant(찾은 값만 · 크기만 다름은 축 아님 · 전체/찾은 조합 수 · 빠진 조합 비생성) · 아이콘 두 목록 연결 · 속성 후보(후보 기준) · 인스턴스 묶음 · 같은 메인 판정 · 사례 m0–m6 · Figma 목으로 분석 전후 원본 불변(속성 대입 0) · 2,000개 상한(2,001번째 안 읽음)
-- [ ] verify-bind-flow: 줄 → 1단계 · `CG_PEEK` 막힘 3 · 늦은 답 버림 · [분석] → 2단계 · [다시 분석] · Esc 한 번 → 도구 목록(포커스 그 줄) · 단계 줄 이동 · 오류 뒤 선택 바뀌면 상자 지움 · 쓰기 중 잠금
-- [ ] 4검사 · `dist/` · 스크린샷(정밀 시안 대조)
+- [x] 단위 테스트(2026-12-11 개정): 후보 탐색(컨테이너 제외 · 모든 깊이 · 아이콘 · 숨김/잠금 · 부모·자식 · id 중복) · 구조 지문 · 묶음 근거(2개 · 1개 · 충돌 보류) · Variant(찾은 값만 · 크기만 다름은 축 아님 · 전체/찾은 조합 수 · 빠진 조합 비생성) · 아이콘 두 목록 연결 · 속성 후보(후보 기준) · 인스턴스 묶음 · 같은 메인 판정 · 사례 m0–m6 · Figma 목으로 분석 전후 원본 불변(속성 대입 0) · 2,000개 상한(2,001번째 안 읽음)
+- [x] verify-bind-flow: 줄 → 1단계 · `CG_PEEK` 막힘 3 · 늦은 답 버림 · [분석] → 2단계 · [다시 분석] · Esc 한 번 → 도구 목록(포커스 그 줄) · 단계 줄 이동 · 오류 뒤 선택 바뀌면 상자 지움 · 쓰기 중 잠금
+- [x] 4검사 · `dist/` · 스크린샷(정밀 시안 대조)
 - [ ] 실기 확인: 버튼 Frame 분석 · 2,000개 근처 속도 · 원본 불변
 
 ### B.107a Component Generator — 3단계 검토 · 4단계 범위 (2026-12-11 사용자 결정 CG7-D1–CG7-D9 · `docs/component-system/generator.md` §3.2. 파일 쓰기 없음 · 화면 메모리만 — 저장은 B.107b)
@@ -6643,8 +6643,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 0단계 결정(2026-12-11): Q1–Q5 모두 A — 축 없음 묶음은 축 이름을 주면 Set · 검토와 범위는 두 화면 · 처음엔 아무것도 안 고름 · 충돌 묶음은 단일로만 · 메모리만(B.107a) / 저장(B.107b)
 - [x] 대략 시안 확인(2026-12-11 — 4칸: 2단계 [다음 — 검토 →] · 3단계 목록 · 하위 화면 · 4단계 범위)
 - [x] 명세 초안(generator.md §3.2 · §3 표 · §3.1 ② · ④ · ⓒ · ⓖ · §4.1 · §4.3 · §12 · 부록 E)
-- [ ] 명세 검토(중대 0까지) · 정밀 시안
-- [ ] 구현(`plan.ts` · `validate.ts` · 화면) · 4검사 · 실기 확인
+- [x] 명세 검토(중대 0까지) · 정밀 시안
+- [x] 구현(`plan.ts` · `validate.ts` · 화면) · 4검사 · 실기 확인
 
 ### B.107b Component Generator — 분석 · 계획 저장과 복구 (2026-12-14 사용자 결정 CG7b-D1–CG7b-D8 · `docs/component-system/generator.md` §3.2 ⑧ · §4.6. 파일 쓰기 없음 · clientStorage만)
 
