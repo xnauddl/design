@@ -6686,6 +6686,17 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현(`mapplan.ts` · `mapping.ts` · 5단계 화면 · 스냅샷 확장 · `CgPlan.maps` · i18n) · 4검사 · `dist/` — 남은 사소 2 고침. `maps`에는 사용자 결정만 적음(자동 제안은 읽을 때마다 계산 — §3.4 ④ 바로잡음)
 - [ ] 실기 확인(연결 · 원본 불변 · 글자 크기 · 칠 · Variable 스냅샷)
 
+### B.110 Component Generator — 6단계 속성(Text · Boolean · Instance Swap) (2026-12-14 사용자 결정 CG10-D1–CG10-D9 · `docs/component-system/generator.md` §3.5. 6단계 파일 쓰기 없음 · 속성은 7단계 생성 때 새 Component에만)
+
+화면 · 문구 · 규칙은 generator.md §3.5가 정본이다(이 절은 가리킴과 체크만).
+- [x] 0단계 결정(2026-12-14): Q1 A 단계 4 → 5 → 6 속성 → 7 · Q2 C 분석 속성 후보 전부 기본 켬 · Q3 A Boolean은 경로마다 따로 · Q4 A 가장 가까운 후보 기준(꼬리 "· {이름} 안") · Q5 A 7단계 생성 때 새 Component에만
+- [x] 1회차 결정(2026-12-14, 모두 A): 가장 가까운 후보 = 만들 단위 중 가장 가까운 것 · Variant마다 값이 다른 자리는 끔 · 잠금 "Variant마다 달라요" · 겹치는 자동 이름은 순번 " 2" · 서식 섞인 글자는 끔 + 경고
+- [x] 명세 초안(generator.md §3 표 · §3.1 ⓕ · §3.4 ① · ② · §3.5(새) · §4.2 · §4.5 `CgGenUnit.props` · §4.6 `CgPlan.props` · §5.1 · §7.1 · §7.2 · §9 · §11 · §12 · 부록 E · 이 체크)
+- [x] 코드 대조 검토 3회차 중대 0(2026-12-14 — 1회차 중대 11 · 2회차 1 반영 · 3회차 사소 4도 반영). 추가로 정한 것: Set 줄 = 한 Variant라도 후보 + 모든 Variant에 노드 · 제외 조건 없음 · 잠금이 저장된 결정보다 앞섬 · 자동 이름 다듬기(`=` `,` 빼기 · 비면 종류 이름) · 순번은 표 순서(같은 INSTANCE면 Swap이 " 2") · 자식 자리 Boolean과 순서 5 `visible` 옮김 · 보류 사유 `changed` > `mapChanged` > `propChanged` · Set 안 메인 Swap 선호 = Set key
+- [ ] 정밀 시안 확인(단계 줄 · 단위 목록 · 하위 화면 — 잠금 · 경고 · 이름 오류 · 7단계 요약)
+- [ ] 구현(`propplan.ts` · `props.ts` · 6단계 화면 · `CgPlan.props` · i18n) · 4검사 · `dist/`
+- [ ] 실기 확인(참조 · Variant 바꿀 때 값 이어짐 · 원본 불변 · 라이브러리 Swap · Variable 스냅샷)
+
 ### B.113 [다크 만들기] 뒤 Semantic 기본 모드 이름 Light (2026-12-10 사용자 요청 · ia-v3 13.7 "기본 모드 이름 Light(B.113)" ML-D1–ML-D5. 번호는 2026-12-10 사용자 결정 — 처음 B.105로 썼다)
 
 - [x] 요청(2026-12-10): [다크 만들기] 때 기본 이름이 `Light`가 아니고 다른 모드에 `Light`가 없으면 `renameMode(기본, 'Light')` · 이미 `Light`면 그대로 · 기본이 `Dark`(다른 `Dark` 없음)이면 지금 거절 유지 · 다른 모드에 `Light`가 있으면 바꾸지 않음
