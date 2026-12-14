@@ -999,6 +999,13 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         post({ type: 'CG_LOADED', ...rid(msg), ...(loaded ? { loaded } : {}) });
         break;
       }
+      case 'CG_MAP_READ': {
+        // 5 · 7단계 변수 읽기(§3.4 ② — 로컬 변수 · 기본 모드 값 · 용도, 읽기만). 실패 = ERROR{op: CG_MAP_READ, message: cg.err.mapRead}.
+        let vars;
+        try { vars = (await readVarInfos()).infos; } catch { throw new Error('cg.err.mapRead'); }
+        post({ type: 'CG_MAP_VARS', ...rid(msg), vars });
+        break;
+      }
       case 'CG_SAVE_PLAN': {
         // 3 · 4단계 계획 저장 — 실패는 ERROR{op: CG_SAVE_PLAN, message: cg.err.planSave}(§3.2 ⑧ 3).
         await cgStore.savePlan(figma.root.name, msg.rootId, msg.analysisVersion, msg.plan);

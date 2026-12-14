@@ -32,11 +32,11 @@ export function validateDraft(d: GroupDraft): DraftIssue | null {
   return null;
 }
 
-export type PlanIssueCode = 'propName' | 'propBadChar' | 'propDup' | 'noValues' | 'valueName' | 'valueDup' | 'noDefault' | 'notFound' | 'dupCombo' | 'defaultOutside';
+export type PlanIssueCode = 'propName' | 'propBadChar' | 'propDup' | 'noValues' | 'valueName' | 'valueDup' | 'noDefault' | 'notFound' | 'dupCombo' | 'defaultOutside' | 'mapping';
 export interface PlanIssue { unitId: string; code: PlanIssueCode }
 
-/** §7.1 "속성" · "조합" 줄 — 오류가 없으면 빈 목록. */
-export function validatePlan(plan: CgGenerationPlan): PlanIssue[] {
+/** §7.1 "속성" · "조합" · "매핑" 줄 — 오류가 없으면 빈 목록. mapIssues = 단위 id → 켠 오류 매핑 줄 수(B.109 · 5단계 표 계산). */
+export function validatePlan(plan: CgGenerationPlan, mapIssues: Record<string, number> = {}): PlanIssue[] {
   const out: PlanIssue[] = [];
   for (const u of plan.units) {
     const push = (code: PlanIssueCode): void => { if (!out.some((x) => x.unitId === u.id && x.code === code)) out.push({ unitId: u.id, code }); };
@@ -56,6 +56,7 @@ export function validatePlan(plan: CgGenerationPlan): PlanIssue[] {
     if (found.size !== v.members.length) push('dupCombo');
     if (v.selected.some((c) => !found.has(c))) push('notFound');
     if (!v.selected.includes(v.defaultCombo)) push('defaultOutside');
+    if ((mapIssues[u.id] ?? 0) > 0) push('mapping');
   }
   return out;
 }

@@ -1019,7 +1019,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-page { outline: none; padding-bottom: var(--space-4); }
     /* 불러옴 안내(generator.md §3.2 ⑧ 4 — B.107b): 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님). */
     /* 3 · 4단계 계획 저장 실패 상자(§3.2 ⑧ 3) — 목록이 길어도 아래 고정 줄 바로 위에 보인다. */
-    #cgStatus3:not(:empty), #cgStatus4:not(:empty), #cgStatus7:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
+    #cgStatus3:not(:empty), #cgStatus4:not(:empty), #cgStatus5:not(:empty), #cgStatus7:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
     .status.info { background: var(--color-surface-secondary); color: var(--color-text-secondary); padding: var(--space-2) var(--space-3); }
     .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
     .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
@@ -1074,6 +1074,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-prog-bar > i { display: block; height: 100%; background: var(--color-primary); }
     .cg-res-h { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); padding: var(--space-2) 0; }
     .cg-res-ln { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-2) 0; border-top: 1px solid var(--color-border-default); }
+    /* 5단계 매핑(B.109 — generator.md §3.4) — 표는 .cg-tbl(머리 한 줄 + 줄 위 1px 선, 카드 아님) */
+    .cg-err { color: var(--color-state-error); }
+    .cg-maptbl .cg-col-c { width: 24px; }
+    .cg-maptbl td { white-space: nowrap; }
+    .cg-maptbl td:nth-child(2) { white-space: normal; }
+    .cg-mapsel { max-width: 180px; font-size: var(--font-size-sm); }
+    .cg-mapsel--auto { color: var(--color-text-link); }
+    .cg-mapsel--none { color: var(--color-text-secondary); }
     .cg-planerr { border: 1px solid var(--color-state-error); border-radius: var(--radius-small); padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); }
     .cg-planerr-ln { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
     .cg-steps .cg-step + .cg-step-sep + .cg-step--name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
@@ -1949,6 +1957,15 @@ button.ds-tag { border: 0; cursor: pointer; }
           <button id="btnCgNext4" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
         </div>
       </div>
+      <div id="cgStep5" hidden>
+        <div class="cg-page" id="cgBody5" tabindex="-1"></div>
+        <div class="status" id="cgStatus5"></div>
+        <div class="sub-foot" id="cgFoot5">
+          <span class="grow"></span>
+          <button id="btnCgBack5" class="ds-btn--secondary" type="button"></button>
+          <button id="btnCgNext5" class="primary ds-btn--primary" type="button" data-i18n="cg.next">다음 →</button>
+        </div>
+      </div>
       <div id="cgStep7" hidden>
         <div class="cg-band" id="cgBand7" hidden></div>
         <div class="cg-page" id="cgBody7" tabindex="-1"></div>
@@ -2553,6 +2570,55 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.makeForced": "\uD544\uC694 \xB7 \uD558\uC704",
     "cg.makeCycle": "\uC21C\uD658 \xB7 \uBCF4\uB958",
     "cg.makeSummary": "\uB9CC\uB4E4 \uB2E8\uC704 {k}\uAC1C \xB7 \uC870\uD569 {n}\uAC1C",
+    // B.109 5단계 매핑(generator.md §3.4 — 2026-12-14 정밀 시안 확정 문구)
+    "cg.stepMap": "\uB9E4\uD551",
+    "cg.backMap": "\u2039 5 \uB9E4\uD551",
+    "cg.mapHint": "Variant\uB9C8\uB2E4 \uBD99\uC77C \uBCC0\uC218\uB97C \uD655\uC778\uD558\uC138\uC694. \uAC12\uC774 \uAC19\uC740 \uBCC0\uC218\uB9CC \uC790\uB3D9\uC73C\uB85C \uACE8\uB790\uC5B4\uC694.",
+    "cg.mapOld": "\uC774\uC804 \uBD84\uC11D\uC774\uB77C \uD06C\uAE30 \xB7 \uC0C9 \uC904\uC774 \uC5C6\uC5B4\uC694 \u2014 \uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 \uBCF4\uC5EC\uC694",
+    "cg.mapReading": "\uBCC0\uC218\uB97C \uC77D\uB294 \uC911\u2026",
+    "cg.mapTail": "\uC5F0\uACB0 {a}",
+    "cg.mapTailExisting": " \xB7 \uC774\uBBF8 \uC5F0\uACB0 {e}",
+    "cg.mapTailErr": " \xB7 \uC624\uB958 {x}",
+    "cg.mapNone": "\uBD99\uC77C \uBCC0\uC218 \uC5C6\uC74C",
+    "cg.mapSummary": "\uBCC0\uC218 \uC5F0\uACB0 {r}\uACF3",
+    "cg.mapSummaryErr": " \xB7 \uC624\uB958 {x}\uACF3",
+    "cg.mapLockErr": "\uB9DE\uC9C0 \uC54A\uB294 \uC5F0\uACB0\uC744 \uB044\uAC70\uB098 \uB2E4\uB978 \uBCC0\uC218\uB97C \uACE0\uB974\uC138\uC694",
+    "cg.mapLockRead": "\uBCC0\uC218\uB97C \uC77D\uC740 \uB4A4\uC5D0 \uAC08 \uC218 \uC788\uC5B4\uC694",
+    "cg.mapLockMake": "\uBCC0\uC218\uB97C \uC77D\uC740 \uB4A4\uC5D0 \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694",
+    "cg.mapSubHint": "\uAC12\uC774 \uAC19\uC740 \uBCC0\uC218\uB9CC \uACE0\uB97C \uC218 \uC788\uC5B4\uC694. \uC790\uB3D9\uC73C\uB85C \uACE0\uB978 \uCE78",
+    "cg.mapDefault": " \xB7 \uAE30\uBCF8",
+    "cg.mapColTarget": "\uB300\uC0C1",
+    "cg.mapColCur": "\uD604\uC7AC \uAC12",
+    "cg.mapColVar": "\uBCC0\uC218",
+    "cg.mapColVal": "\uBCC0\uC218 \uAC12",
+    "cg.mapColState": "\uC0C1\uD0DC",
+    "cg.mapRoot": "\uB8E8\uD2B8",
+    "cg.mapPickNone": "\uACE0\uB974\uC9C0 \uC54A\uC74C",
+    "cg.mapNoOther": "\uAC12\uC774 \uAC19\uC740 \uB2E4\uB978 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.mapPickFirst": "\uBC14\uAFC0 \uBCC0\uC218\uB97C \uBA3C\uC800 \uACE0\uB974\uC138\uC694",
+    "cg.mapSt.ok": "\uC5F0\uACB0",
+    "cg.mapSt.existing": "\uC774\uBBF8 \uC5F0\uACB0 \xB7 {name}",
+    "cg.mapSt.mismatch": "\uAC12\uC774 \uB2EC\uB77C\uC694",
+    "cg.mapSt.scope": "\uC6A9\uB3C4\uAC00 \uB9DE\uC9C0 \uC54A\uC544\uC694",
+    "cg.mapSt.missing": "\uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
+    "cg.mapField.width": "\uB108\uBE44",
+    "cg.mapField.height": "\uB192\uC774",
+    "cg.mapField.paddingTop": "\uC704 \uC5EC\uBC31",
+    "cg.mapField.paddingRight": "\uC624\uB978\uCABD \uC5EC\uBC31",
+    "cg.mapField.paddingBottom": "\uC544\uB798 \uC5EC\uBC31",
+    "cg.mapField.paddingLeft": "\uC67C\uCABD \uC5EC\uBC31",
+    "cg.mapField.itemSpacing": "\uAC04\uACA9",
+    "cg.mapField.radius": "\uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.topLeft": "\uC67C\uCABD \uC704 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.topRight": "\uC624\uB978\uCABD \uC704 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.bottomRight": "\uC624\uB978\uCABD \uC544\uB798 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.radius.bottomLeft": "\uC67C\uCABD \uC544\uB798 \uBAA8\uC11C\uB9AC",
+    "cg.mapField.strokeWeight": "\uC120 \uB450\uAED8",
+    "cg.mapField.fill": "\uCC44\uC6C0",
+    "cg.mapField.stroke": "\uC120 \uC0C9",
+    "cg.mapField.fontSize": "\uAE00\uC790 \uD06C\uAE30",
+    "cg.makeMapTail": " \xB7 \uBCC0\uC218 \uC5F0\uACB0 {r}\uACF3",
+    "cg.makeMapReading": " \xB7 \uBCC0\uC218\uB97C \uC77D\uB294 \uC911\u2026",
     "cg.make": "\uB9CC\uB4E4\uAE30",
     "cg.makeNone": "\uB9CC\uB4E4 \uB2E8\uC704\uB97C \uD558\uB098 \uC774\uC0C1 \uCF1C\uC138\uC694",
     "cg.needChild": "\uD558\uC704 \uCEF4\uD3EC\uB10C\uD2B8\uAC00 \uD544\uC694\uD574\uC694",
@@ -2568,6 +2634,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.planIssue.notFound": "\uB9CC\uB4E4 \uC870\uD569\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.planIssue.dupCombo": "\uAC19\uC740 \uC870\uD569\uC774 \uB458 \uC774\uC0C1\uC774\uC5D0\uC694",
     "cg.planIssue.defaultOutside": "\uAE30\uBCF8 Variant\uAC00 \uB9CC\uB4E4 \uC870\uD569\uC5D0 \uC5C6\uC5B4\uC694",
+    "cg.planIssue.mapping": "\uB9DE\uC9C0 \uC54A\uB294 \uBCC0\uC218 \uC5F0\uACB0\uC774 \uC788\uC5B4\uC694",
     "cg.making": "{name} \uB9CC\uB4DC\uB294 \uC911",
     "cg.stopping": "\uBA48\uCD94\uB294 \uC911\u2026",
     "cg.cancel": "\uCDE8\uC18C",
@@ -2587,6 +2654,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.genReason.error": "\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.genReason.deleteFail": "\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.genReason.unclear": "\uAE30\uB85D\uACFC \uB2EC\uB77C \uBCF4\uB958\uD588\uC5B4\uC694",
+    "cg.genReason.mapChanged": "\uBCC0\uC218 \uC5F0\uACB0\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694 \xB7 5 \uB9E4\uD551\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
+    "cg.genReason.mapFail": "\uBCC0\uC218\uB97C \uBD99\uC774\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.clearRun": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
     "cg.toStart": "\uCC98\uC74C\uC73C\uB85C",
     "cg.clearConfirm": "\uC774\uBC88 \uC2E4\uD589\uC73C\uB85C \uB9CC\uB4E0 Component\uB97C \uC9C0\uC6CC\uC694",
@@ -2611,6 +2680,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.err.save": "\uBD84\uC11D \uACB0\uACFC\uB97C \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.errAction.save": "[\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "cg.err.planSave": "\uC815\uD55C \uAC83\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.err.mapRead": "\uBCC0\uC218\uB97C \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.errAction.mapRead": "[\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "cg.errAction.planSave": "\uD50C\uB7EC\uADF8\uC778\uC744 \uB2EB\uC73C\uBA74 \uC0AC\uB77C\uC9C8 \uC218 \uC788\uC5B4\uC694. [\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
@@ -3576,6 +3647,14 @@ button.ds-tag { border: 0; cursor: pointer; }
   var LIGHTER = ["subtle", "subtler", "subtlest"];
   var DARKER = ["strong", "stronger", "strongest"];
   var LADDER_WORDS = [...LIGHTER, ...DARKER];
+  var OLD_LADDER = /^(spacing|radius|size|stroke-width)\/(none|3xs|2xs|xs|sm|md|lg|xl|2xl|3xl|4xl|full|thin|thick)(-\d+)?$/;
+  var OLD_COLOR = /* @__PURE__ */ new Set(["color/background/default", "color/text/default", "color/border/default", "color/background/brand"]);
+  function isOldLadderName(name) {
+    return OLD_LADDER.test(name);
+  }
+  function isOldColorName(name) {
+    return OLD_COLOR.has(name);
+  }
 
   // src/lib/sameValue.ts
   var round2 = (n) => Math.round(n * 100) / 100;
@@ -3586,6 +3665,30 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (kind === "num") return String(round2(Number(value)));
     return String(value);
+  }
+  function scopeFitsPlace(scopes, allowed) {
+    return scopes.includes("ALL_SCOPES") || allowed.some((s) => scopes.includes(s));
+  }
+  var isRole = (v) => v.hops > 0 && (v.autoRole || isOldColorName(v.name));
+  var droppedAlias = (v) => v.hops > 0 && (v.mirror || !v.autoRole && isOldLadderName(v.name));
+  var cmpName = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  var cmpSameName = (a, b) => Number(b.user) - Number(a.user) || a.colIdx - b.colIdx;
+  function candidateOrder(a, b) {
+    return Number(b.hops > 0) - Number(a.hops > 0) || a.hops - b.hops || cmpName(a.name, b.name) || cmpSameName(a, b);
+  }
+  function candidatePool(place, vars) {
+    const aliases = [];
+    const raws = [];
+    const roles = [];
+    for (const v of vars) {
+      if (v.key == null || v.key !== place.key || v.type !== place.type) continue;
+      if (!scopeFitsPlace(v.scopes, place.allowed)) continue;
+      if (v.hops === 0) raws.push(v);
+      else if (droppedAlias(v)) continue;
+      else if (isRole(v)) roles.push(v);
+      else if (!place.textGroup || v.name.startsWith(`${place.textGroup}/`)) aliases.push(v);
+    }
+    return { aliases, raws, roles };
   }
   function tokenable(kind, value) {
     if (kind === "color" || kind === "opacity") return true;
@@ -5904,7 +6007,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!(d.defaultMember >= 0 && d.defaultMember < d.byMember.length)) return "noDefault";
     return null;
   }
-  function validatePlan(plan) {
+  function validatePlan(plan, mapIssues2 = {}) {
+    var _a3;
     const out = [];
     for (const u of plan.units) {
       const push = (code) => {
@@ -5926,6 +6030,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (found.size !== v.members.length) push("dupCombo");
       if (v.selected.some((c) => !found.has(c))) push("notFound");
       if (!v.selected.includes(v.defaultCombo)) push("defaultOutside");
+      if (((_a3 = mapIssues2[u.id]) != null ? _a3 : 0) > 0) push("mapping");
     }
     return out;
   }
@@ -6096,7 +6201,182 @@ button.ds-tag { border: 0; cursor: pointer; }
     const held = new Set(ap.held);
     return __spreadProps(__spreadValues({}, ap.plan), { approval: ap.plan.units.filter((u) => !held.has(u.id)).map((u) => ({ unitId: u.id, state: c[u.id] ? "approved" : "rejected", at })) });
   }
+  function variantName(u, combo) {
+    const idx = combo.split(".").map(Number);
+    return u.properties.map((p, k) => {
+      var _a3, _b;
+      return `${p.name}=${(_b = (_a3 = p.values[idx[k]]) == null ? void 0 : _a3.name) != null ? _b : ""}`;
+    }).join(", ");
+  }
   var GEN_KEEP_MS = 30 * 24 * 3600 * 1e3;
+
+  // src/component/mapplan.ts
+  var MAP_ERRORS = ["mismatch", "scope", "missing", "unsupported"];
+  var CORNERS2 = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
+  var PAD = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"];
+  var STROKE_SIDES2 = ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"];
+  function fieldsOf(n) {
+    var _a3, _b, _c;
+    const out = [];
+    const num = (field, v, existing) => {
+      out.push(__spreadValues({ field, key: valueKeyOf("num", v) }, existing ? { existing } : {}));
+    };
+    if (n.type !== "TEXT" && n.exact && n.sizing) {
+      if (n.sizing.h === "FIXED") num("width", n.exact.w, n.bound.width);
+      if (n.sizing.v === "FIXED") num("height", n.exact.h, n.bound.height);
+    }
+    const al = n.autoLayout;
+    if (al) {
+      PAD.forEach((f, i) => num(f, al.padding[i], n.bound[f]));
+      if ((al.mode === "HORIZONTAL" || al.mode === "VERTICAL") && al.align.split("/")[0] !== "SPACE_BETWEEN") num("itemSpacing", al.gap, n.bound.itemSpacing);
+    }
+    if (typeof n.radius === "number" && n.radius) {
+      num("radius", n.radius, CORNERS2.map((c) => n.bound[`${c}Radius`]).find(Boolean));
+    } else if (Array.isArray(n.radius)) {
+      n.radius.forEach((r, i) => {
+        if (r) num(`radius.${CORNERS2[i]}`, r, n.bound[`${CORNERS2[i]}Radius`]);
+      });
+    }
+    if (typeof n.strokeWeight === "number" && ((_a3 = n.strokes) == null ? void 0 : _a3.some((p) => p.visible))) {
+      num("strokeWeight", n.strokeWeight, (_b = n.bound.strokeWeight) != null ? _b : STROKE_SIDES2.map((k) => n.bound[k]).find(Boolean));
+    }
+    const paint = (list, kind) => {
+      (list != null ? list : []).forEach((p, i) => {
+        if (p.kind !== "solid" || !p.visible || !p.hex || p.alpha === void 0) return;
+        out.push(__spreadValues({ field: `${kind}.${i}`, key: valueKeyOf("color", p.hex, p.alpha) }, p.boundVar ? { existing: p.boundVar } : {}));
+      });
+    };
+    paint(n.fills, "fill");
+    paint(n.strokes, "stroke");
+    if (n.type === "TEXT" && typeof ((_c = n.text) == null ? void 0 : _c.fontSize) === "number") num("fontSize", n.text.fontSize, n.bound.fontSize);
+    return out;
+  }
+  function placeOf(field, nodeType) {
+    if (field.startsWith("fill.")) return { type: "COLOR", allowed: fillScopesFor(nodeType) };
+    if (field.startsWith("stroke.")) return { type: "COLOR", allowed: STROKE_SCOPES };
+    if (field === "radius" || field.startsWith("radius.")) return { type: "FLOAT", allowed: [FIELD_SCOPE.topLeftRadius] };
+    return { type: "FLOAT", allowed: [FIELD_SCOPE[field]] };
+  }
+  function candidatesFor(field, nodeType, key, vars, exclude) {
+    const pl = placeOf(field, nodeType);
+    const pool = candidatePool({ type: pl.type, key, allowed: pl.allowed }, vars);
+    return [...pool.aliases, ...pool.raws, ...pool.roles].sort(candidateOrder).map((v) => v.id).filter((id) => id !== exclude);
+  }
+  function statusOf(row, byId) {
+    if (!row.pick.on) return row.existingVar ? "existing" : "ok";
+    const v = row.pick.variableId ? byId.get(row.pick.variableId) : void 0;
+    if (!v) return "missing";
+    const pl = placeOf(row.field, row.nodeType);
+    if (v.type !== pl.type || v.key == null || v.key !== row.currentValue) return "mismatch";
+    if (!scopeFitsPlace(v.scopes, pl.allowed)) return "scope";
+    return "ok";
+  }
+  var isMapError = (r) => r.pick.on && MAP_ERRORS.includes(r.status);
+  var mapRowKey = (unitId, member, layer, field) => `${unitId}|${pathKey(member)}|${pathKey(layer)}|${field}`;
+  var startsWith = (p, pre) => p.length >= pre.length && pre.every((x, i) => p[i] === x);
+  function unitTable(snap, u, vars, maps) {
+    var _a3;
+    const byId = new Map(vars.map((v) => [v.id, v]));
+    const sections = [];
+    for (const combo of u.variants.selected) {
+      const mem = u.variants.members.find((m) => m.combo === combo);
+      const rows = [];
+      if (mem) {
+        const root = mem.candidate;
+        const skip = ((_a3 = u.links) != null ? _a3 : []).filter((l) => l.combo === combo).map((l) => l.path);
+        for (const n of snap.nodes) {
+          if (!startsWith(n.path, root)) continue;
+          const rel = n.path.slice(root.length);
+          if (n.changed || n.type === "INSTANCE" || n.insideInstance) continue;
+          if (skip.some((s) => startsWith(rel, s))) continue;
+          for (const f of fieldsOf(n)) {
+            const key = mapRowKey(u.id, root, rel, f.field);
+            const cands = candidatesFor(f.field, n.type, f.key, vars, f.existing);
+            const saved = maps[key];
+            const user = (saved == null ? void 0 : saved.origin) === "user" ? saved : void 0;
+            if (!cands.length && !f.existing && !(user && user.variableId)) continue;
+            let pick;
+            if (user) pick = user;
+            else if (f.existing || !cands.length) pick = { on: false, variableId: null, origin: "suggested" };
+            else pick = { on: true, variableId: cands[0], origin: "suggested" };
+            const row = __spreadProps(__spreadValues({
+              key,
+              unitId: u.id,
+              combo,
+              layerPath: rel,
+              layerName: n.name,
+              nodeType: n.type,
+              field: f.field,
+              currentValue: f.key,
+              candidates: cands
+            }, f.existing ? { existingVar: f.existing } : {}), {
+              pick,
+              status: "ok"
+            });
+            row.status = statusOf(row, byId);
+            rows.push(row);
+          }
+        }
+      }
+      sections.push({ combo, isDefault: u.kind === "set" && combo === u.variants.defaultCombo, rows });
+    }
+    return { unitId: u.id, sections };
+  }
+  function mapTables(snap, units, vars, maps) {
+    return units.map((u) => unitTable(snap, u, vars, maps));
+  }
+  var rowsOf = (t2) => t2.sections.flatMap((s) => s.rows);
+  function unitCounts(t2) {
+    const rows = rowsOf(t2);
+    return { a: rows.filter((r) => r.pick.on).length, e: rows.filter((r) => !r.pick.on && r.status === "existing").length, x: rows.filter(isMapError).length, rows: rows.length };
+  }
+  function mapSummary(tables, only) {
+    let r = 0, x = 0;
+    for (const t2 of tables) {
+      if (only && !only.has(t2.unitId)) continue;
+      const c = unitCounts(t2);
+      r += c.a;
+      x += c.x;
+    }
+    return { r, x };
+  }
+  function mapIssues(tables) {
+    const out = {};
+    for (const t2 of tables) {
+      const x = unitCounts(t2).x;
+      if (x) out[t2.unitId] = x;
+    }
+    return out;
+  }
+  function comboMatch(u, combo) {
+    if (u.kind !== "set") return {};
+    const idx = combo.split(".").map(Number);
+    const out = {};
+    u.properties.forEach((p, k) => {
+      const v = p.values[idx[k]];
+      if (v) out[p.id] = v.id;
+    });
+    return out;
+  }
+  function mappingsOf(u, t2) {
+    return rowsOf(t2).filter((r) => r.pick.on && r.pick.variableId).map((r) => ({ id: r.key, match: comboMatch(u, r.combo), layerPath: r.layerPath, field: r.field, variableId: r.pick.variableId }));
+  }
+  function pickVar(maps, row, variableId) {
+    return __spreadProps(__spreadValues({}, maps), { [row.key]: variableId ? { on: true, variableId, origin: "user" } : { on: false, variableId: null, origin: "user" } });
+  }
+  function toggleRow(maps, row) {
+    if (row.pick.on) return { maps: __spreadProps(__spreadValues({}, maps), { [row.key]: { on: false, variableId: row.pick.variableId, origin: "user" } }), blocked: false };
+    if (row.pick.variableId) return { maps: __spreadProps(__spreadValues({}, maps), { [row.key]: { on: true, variableId: row.pick.variableId, origin: "user" } }), blocked: false };
+    if (row.existingVar || !row.candidates.length) return { maps, blocked: true };
+    const next = __spreadValues({}, maps);
+    delete next[row.key];
+    return { maps: next, blocked: false };
+  }
+  function showKey(key) {
+    if (!key.startsWith("#")) return key;
+    const [hex, a] = key.split("@");
+    return a === void 0 ? hex.toUpperCase() : `${hex.toUpperCase()} \xB7 ${Math.round(Number(a) * 100)}%`;
+  }
 
   // src/ui/generator/screen.ts
   var $ = (id) => document.getElementById(id);
@@ -6136,11 +6416,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     let recRows = [];
     let recLeft = [];
     let recClearReq = 0;
+    let mapVars = null;
+    let mapReq = 0;
+    let mapFail = false;
+    let sub5 = null;
+    let focusAfterRead = false;
+    let err7 = null;
+    let warn7 = null;
+    let painted7 = "";
     const genBusy = () => mode7 === "running" || mode7 === "stopping";
     function persist() {
       if (!plan || plan === savedPlan || !result || !analysisVersion) return;
       savedPlan = plan;
-      planSaveSlot = step === 4 ? "cgStatus4" : "cgStatus3";
+      planSaveSlot = step === 5 ? "cgStatus5" : step === 4 ? "cgStatus4" : "cgStatus3";
       planSaveReq = ctx.send({ type: "CG_SAVE_PLAN", rootId: result.snapshot.rootId, analysisVersion, plan }, true);
     }
     function dropLoadedBand() {
@@ -6166,7 +6454,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       render();
     }
     function takes(msg) {
-      var _a3, _b, _c, _d;
+      var _a3, _b, _c, _d, _e, _f;
       if (msg.type === "CG_PEEK_RESULT") {
         if (msg.reqId !== peekReq) return true;
         peek = __spreadValues(__spreadValues({}, msg.frame ? { frame: msg.frame } : {}), msg.reason ? { reason: msg.reason } : {});
@@ -6191,6 +6479,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         checks = null;
         band7 = [];
         planIssues = [];
+        sub5 = null;
         if (!genBusy()) {
           mode7 = "approve";
           outcome = null;
@@ -6224,6 +6513,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         savedPlan = plan;
         analysisVersion = l.analysisVersion;
         sub = null;
+        sub5 = null;
         inner.tree = 0;
         inner.cands = 0;
         loadedBand = true;
@@ -6300,14 +6590,20 @@ button.ds-tag { border: 0; cursor: pointer; }
         genReq = 0;
         prog = null;
         mode7 = "approve";
-        ctx.showError("cgStatus7", msg.message, () => ctx.dropError("cgStatus7"));
+        err7 = { raw: msg.message, retry: () => {
+          err7 = null;
+          render();
+        } };
         render();
         return true;
       }
       if (msg.type === "ERROR" && msg.op === "CG_GEN_CLEAR") {
         if (msg.reqId === clearReq) {
           clearReq = 0;
-          ctx.showError("cgStatus7", msg.message, () => clearRun());
+          err7 = { raw: msg.message, retry: () => {
+            err7 = null;
+            clearRun();
+          } };
           render();
         } else if (msg.reqId === recClearReq) {
           recClearReq = 0;
@@ -6320,7 +6616,39 @@ button.ds-tag { border: 0; cursor: pointer; }
         return true;
       }
       if (msg.type === "CG_PLAN_SAVED") {
-        if (msg.reqId === planSaveReq) for (const s of ["cgStatus3", "cgStatus4"]) ctx.dropError(s);
+        if (msg.reqId === planSaveReq) {
+          for (const s of ["cgStatus3", "cgStatus4"]) ctx.dropError(s);
+          if (!mapFail) ctx.dropError("cgStatus5");
+        }
+        return true;
+      }
+      if (msg.type === "CG_MAP_VARS") {
+        if (msg.reqId !== mapReq) return true;
+        mapReq = 0;
+        if (mapFail) {
+          mapFail = false;
+          ctx.dropError("cgStatus5");
+        }
+        mapVars = msg.vars;
+        const ae = document.activeElement;
+        const body = step === 5 || step === 7 ? $(`cgBody${step}`) : null;
+        const key = body && ae && body.contains(ae) ? ae.dataset.key : void 0;
+        render();
+        if (!body || !ctx.visible()) return true;
+        if (focusAfterRead) {
+          focusAfterRead = false;
+          if (step === 7) focus7();
+          else ((_c = $("cgBody5").querySelector(sub5 ? "input" : "button.cg-item")) != null ? _c : $(sub5 ? "btnCgBack5" : "btnCgNext5")).focus({ preventScroll: true });
+        } else if (key) (_d = body.querySelector(`[data-key="${CSS.escape(key)}"]`)) == null ? void 0 : _d.focus({ preventScroll: true });
+        return true;
+      }
+      if (msg.type === "ERROR" && msg.op === "CG_MAP_READ") {
+        if (msg.reqId !== mapReq) return true;
+        mapReq = 0;
+        mapFail = true;
+        mapVars = null;
+        if (step === 5) ctx.showError("cgStatus5", msg.message, () => readMap());
+        render();
         return true;
       }
       if (msg.type === "ERROR" && msg.op === "CG_SAVE_PLAN") {
@@ -6343,9 +6671,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (msg.reqId !== analyzeReq) return true;
         analyzeReq = 0;
         const slot = analyzeSlot;
-        const target = slot === "cgStatus" ? (_c = frozen != null ? frozen : peek == null ? void 0 : peek.frame) != null ? _c : null : null;
+        const target = slot === "cgStatus" ? (_e = frozen != null ? frozen : peek == null ? void 0 : peek.frame) != null ? _e : null : null;
         frozen = null;
-        if (slot === "cgStatus") errFrameId = (_d = target == null ? void 0 : target.id) != null ? _d : null;
+        if (slot === "cgStatus") errFrameId = (_f = target == null ? void 0 : target.id) != null ? _f : null;
         ctx.showError(slot, msg.message, () => retry(slot));
         render();
         peekNow();
@@ -6391,7 +6719,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       };
       const item = (n, key, current2, onClick = () => goStep(n)) => {
         const label = `${n} ${t2(key)}`;
-        const can = !current2 && !genBusy() && (n === 7 ? canStep7() : n === 1 || !!result && !(analyzeReq && n > 2));
+        const can = !current2 && !genBusy() && (n === 7 || n === 5 ? canStep7() : n === 1 || !!result && !(analyzeReq && n > 2));
         const el3 = document.createElement(can ? "button" : "span");
         el3.className = can ? "cg-step link ds-btn--link" : "cg-step";
         el3.textContent = label;
@@ -6415,7 +6743,16 @@ button.ds-tag { border: 0; cursor: pointer; }
         box.append(back, sep(), nm);
         return;
       }
-      box.append(item(1, "cg.stepAnalyze", step === 1), sep(), item(2, "cg.stepResult", step === 2), sep(), item(3, "cg.stepReview", step === 3), sep(), item(4, "cg.stepScope", step === 4), sep(), item(7, "cg.stepMake", step === 7));
+      if (step === 5 && sub5) {
+        const back = item(5, "cg.stepMap", false, () => closeSub5());
+        const nm = document.createElement("span");
+        nm.className = "cg-step is-current";
+        nm.setAttribute("aria-current", "page");
+        nm.textContent = unitName(sub5);
+        box.append(back, sep(), nm);
+        return;
+      }
+      box.append(item(1, "cg.stepAnalyze", step === 1), sep(), item(2, "cg.stepResult", step === 2), sep(), item(3, "cg.stepReview", step === 3), sep(), item(4, "cg.stepScope", step === 4), sep(), item(5, "cg.stepMap", step === 5), sep(), item(7, "cg.stepMake", step === 7));
     }
     function renderStep1() {
       var _a3, _b;
@@ -7101,9 +7438,13 @@ button.ds-tag { border: 0; cursor: pointer; }
       $("cgStep2").hidden = step !== 2;
       $("cgStep3").hidden = step !== 3;
       $("cgStep4").hidden = step !== 4;
+      $("cgStep5").hidden = step !== 5;
       $("cgStep7").hidden = step !== 7;
       renderRecover();
-      if (step === 7) renderStep7();
+      if (step === 7) {
+        renderStep7();
+        paint7();
+      } else if (step === 5) renderStep5();
       else if (step === 1) renderStep1();
       else if (step >= 3) renderStep34();
       else {
@@ -7113,6 +7454,231 @@ button.ds-tag { border: 0; cursor: pointer; }
         $("cgTree").scrollTop = inner.tree;
         $("cgCands").scrollTop = inner.cands;
       }
+    }
+    function readMap() {
+      mapVars = null;
+      if (mapFail) {
+        mapFail = false;
+        ctx.dropError("cgStatus5");
+      }
+      mapReq = ctx.send({ type: "CG_MAP_READ" }, true);
+      render();
+    }
+    function units5() {
+      if (!result || !plan || !analysisVersion) return null;
+      const ap5 = buildApprovePlan(result.analysis, plan, analysisVersion);
+      const held = new Set(ap5.held);
+      return { ap5, units: ap5.plan.units.filter((u) => !held.has(u.id)) };
+    }
+    function tables(units) {
+      var _a3;
+      if (!result || !plan || !mapVars) return null;
+      return mapTables(result.snapshot, units, mapVars, (_a3 = plan.maps) != null ? _a3 : {});
+    }
+    function editMaps(maps, focusKey2) {
+      var _a3;
+      if (!plan) return;
+      plan = __spreadProps(__spreadValues({}, plan), { maps });
+      render();
+      (_a3 = $("cgBody5").querySelector(`[data-key="${CSS.escape(focusKey2)}"]`)) == null ? void 0 : _a3.focus({ preventScroll: true });
+    }
+    const varName = (id) => {
+      var _a3, _b, _c;
+      return id ? (_c = (_b = (_a3 = mapVars == null ? void 0 : mapVars.find((v) => v.id === id)) == null ? void 0 : _a3.name) != null ? _b : result == null ? void 0 : result.snapshot.varNames[id]) != null ? _c : "" : "";
+    };
+    function fieldText(r) {
+      var _a3;
+      const f = r.field;
+      if (f.startsWith("fill.") || f.startsWith("stroke.")) {
+        const [kind, i] = f.split(".");
+        const node = result == null ? void 0 : result.snapshot.nodes.find((n) => {
+          var _a4, _b;
+          return pathKey(n.path) === pathKey([...(_b = (_a4 = memberOf(r)) == null ? void 0 : _a4.candidate) != null ? _b : [], ...r.layerPath]);
+        });
+        const many = ((_a3 = kind === "fill" ? node == null ? void 0 : node.fills : node == null ? void 0 : node.strokes) != null ? _a3 : []).length > 1;
+        return t2(`cg.mapField.${kind}`) + (many ? ` ${Number(i) + 1}` : "");
+      }
+      return t2(`cg.mapField.${f}`);
+    }
+    function memberOf(r) {
+      var _a3;
+      const u = (_a3 = units5()) == null ? void 0 : _a3.units.find((x) => x.id === r.unitId);
+      return u == null ? void 0 : u.variants.members.find((m) => m.combo === r.combo);
+    }
+    function unitTail5(tb, forced) {
+      const c = unitCounts(tb);
+      let tail = c.rows ? t2("cg.mapTail", { a: c.a }) + (c.e ? t2("cg.mapTailExisting", { e: c.e }) : "") + (c.x ? t2("cg.mapTailErr", { x: c.x }) : "") : t2("cg.mapNone");
+      if (forced) tail = `${t2("cg.makeForced")} \xB7 ${tail}`;
+      return tail;
+    }
+    function renderStep5() {
+      var _a3;
+      const box = $("cgBody5");
+      box.replaceChildren();
+      const back = $("btnCgBack5");
+      const next = $("btnCgNext5");
+      const u5 = units5();
+      if (!u5 || !result) return;
+      if (sub5) {
+        renderStep5Sub(box, (_a3 = u5.units.find((u) => u.id === sub5)) != null ? _a3 : null);
+        return;
+      }
+      if (!result.snapshot.mapFields) box.appendChild(el2("div", "cg-hint", t2("cg.mapOld")));
+      box.appendChild(el2("div", "cg-hint", t2("cg.mapHint")));
+      const tbs = tables(u5.units);
+      const forced = new Set(u5.ap5.forced);
+      if (!tbs) {
+        if (mapReq) box.appendChild(el2("div", "cg-line", t2("cg.mapReading")));
+        footButtons(back, t2("cg.backScope"), next, t2("cg.next"), t2("cg.mapLockRead"));
+        return;
+      }
+      tbs.forEach((tb) => {
+        const b = el2("button", "cg-item");
+        b.type = "button";
+        b.dataset.key = tb.unitId;
+        const main = el2("span", "cg-item-main");
+        const l1 = el2("span", "cg-item-l1", unitName(tb.unitId));
+        l1.style.display = "block";
+        const l2 = el2("span", "cg-item-l2");
+        l2.style.display = "block";
+        const tail = unitTail5(tb, forced.has(tb.unitId));
+        const c = unitCounts(tb);
+        if (c.x) {
+          const errPart = t2("cg.mapTailErr", { x: c.x });
+          l2.append(document.createTextNode(tail.slice(0, tail.length - errPart.length)), el2("span", "cg-err", errPart));
+        } else l2.textContent = tail;
+        main.append(l1, l2);
+        const chev = el2("span", "cg-chev", "\u203A");
+        chev.setAttribute("aria-hidden", "true");
+        b.append(main, chev);
+        b.addEventListener("click", () => openSub5(tb.unitId));
+        box.appendChild(b);
+      });
+      const sm = mapSummary(tbs);
+      const sum = el2("div", "cg-cmb", t2("cg.mapSummary", { r: sm.r }));
+      if (sm.x) sum.appendChild(el2("span", "cg-err", t2("cg.mapSummaryErr", { x: sm.x })));
+      box.appendChild(sum);
+      footButtons(back, t2("cg.backScope"), next, t2("cg.next"), sm.x ? t2("cg.mapLockErr") : null);
+    }
+    function renderStep5Sub(box, u) {
+      var _a3;
+      footButtons($("btnCgBack5"), t2("cg.backMap"), $("btnCgNext5"), "", null);
+      if (!u || !result) return;
+      const hint = el2("div", "cg-hint", t2("cg.mapSubHint"));
+      hint.appendChild(el2("span", "cg-auto", t2("cg.auto")));
+      box.appendChild(hint);
+      const tbs = tables([u]);
+      if (!tbs) {
+        if (mapReq) box.appendChild(el2("div", "cg-line", t2("cg.mapReading")));
+        return;
+      }
+      const tb = tbs[0];
+      const byId = new Map((mapVars != null ? mapVars : []).map((v) => [v.id, v]));
+      let anyErr = false;
+      for (const sec2 of tb.sections) {
+        if (u.kind === "set") {
+          const h = el2("div", "cg-sec2", variantName(u, sec2.combo));
+          if (sec2.isDefault) h.appendChild(el2("span", "cg-g", t2("cg.mapDefault")));
+          box.appendChild(h);
+        }
+        if (!sec2.rows.length) {
+          box.appendChild(el2("div", "cg-line", t2("cg.mapNone")));
+          continue;
+        }
+        const tbl = el2("table", "cg-tbl cg-maptbl");
+        const head = el2("tr");
+        const th = (text, cls = "") => {
+          const c = el2("th", cls, text);
+          c.scope = "col";
+          head.appendChild(c);
+        };
+        th("", "cg-col-c");
+        th(t2("cg.mapColTarget"));
+        th(t2("cg.mapColCur"));
+        th(t2("cg.mapColVar"));
+        th(t2("cg.mapColVal"));
+        th(t2("cg.mapColState"));
+        const thead = el2("thead");
+        thead.appendChild(head);
+        tbl.appendChild(thead);
+        const tbody = el2("tbody");
+        for (const r of sec2.rows) {
+          const tr = el2("tr");
+          const target = `${r.layerPath.length ? r.layerName : t2("cg.mapRoot")} \xB7 ${fieldText(r)}`;
+          const td0 = el2("td", "cg-col-c");
+          const cb = el2("input");
+          cb.type = "checkbox";
+          cb.checked = r.pick.on;
+          cb.dataset.key = `cb:${r.key}`;
+          cb.setAttribute("aria-label", target);
+          if (!r.pick.on && !r.pick.variableId && (r.existingVar || !r.candidates.length)) td0.title = t2("cg.mapPickFirst");
+          cb.addEventListener("change", () => {
+            var _a4;
+            if (!plan) return;
+            const x = toggleRow((_a4 = plan.maps) != null ? _a4 : {}, r);
+            if (x.blocked) {
+              cb.checked = false;
+              return;
+            }
+            editMaps(x.maps, `cb:${r.key}`);
+          });
+          td0.appendChild(cb);
+          const td3 = el2("td");
+          const sel = el2("select", "cg-mapsel");
+          sel.dataset.key = `sel:${r.key}`;
+          sel.setAttribute("aria-label", target);
+          const opt = (value, label) => {
+            const o = el2("option", "", label);
+            o.value = value;
+            sel.appendChild(o);
+          };
+          opt("", t2("cg.mapPickNone"));
+          const ids = [...r.candidates];
+          if (r.pick.variableId && !ids.includes(r.pick.variableId)) ids.unshift(r.pick.variableId);
+          for (const id of ids) opt(id, varName(id) || "\u2014");
+          sel.value = (_a3 = r.pick.variableId) != null ? _a3 : "";
+          if (r.pick.on && r.pick.origin === "suggested") sel.classList.add("cg-mapsel--auto");
+          if (!r.pick.variableId) sel.classList.add("cg-mapsel--none");
+          if (!r.candidates.length && !r.pick.variableId) {
+            sel.disabled = true;
+            td3.title = t2("cg.mapNoOther");
+          }
+          sel.addEventListener("change", () => {
+            var _a4;
+            if (plan) editMaps(pickVar((_a4 = plan.maps) != null ? _a4 : {}, r, sel.value || null), `sel:${r.key}`);
+          });
+          td3.appendChild(sel);
+          const v = r.pick.variableId ? byId.get(r.pick.variableId) : void 0;
+          const err = isMapError(r);
+          if (err) anyErr = true;
+          const stText = r.status === "existing" ? t2("cg.mapSt.existing", { name: varName(r.existingVar) }) : t2(`cg.mapSt.${r.status}`);
+          const stCls = err ? "cg-err" : r.pick.on ? "" : "cg-g";
+          tr.append(td0, el2("td", "", target), el2("td", "", showKey(r.currentValue)), td3, el2("td", "", (v == null ? void 0 : v.key) ? showKey(v.key) : "\u2014"), el2("td", stCls, stText));
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        box.appendChild(tbl);
+      }
+      if (anyErr) box.appendChild(el2("div", "cg-line cg-err", t2("cg.mapLockErr")));
+    }
+    function openSub5(id) {
+      var _a3;
+      ctx.switchStep(() => {
+        sub5 = id;
+      });
+      render();
+      window.scrollTo(0, 0);
+      ((_a3 = $("cgBody5").querySelector("input")) != null ? _a3 : $("btnCgBack5")).focus();
+    }
+    function closeSub5() {
+      var _a3;
+      const id = sub5;
+      ctx.switchStep(() => {
+        sub5 = null;
+      });
+      render();
+      const row = id ? $("cgBody5").querySelector(`button[data-key="${CSS.escape(id)}"]`) : null;
+      ((_a3 = row != null ? row : $("cgBody5").querySelector("button.cg-item")) != null ? _a3 : $("btnCgNext5")).focus();
     }
     function canStep7() {
       return !!result && !!plan && scopeSummary(result.analysis, plan).n > 0;
@@ -7148,6 +7714,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       for (const x of band7) b.appendChild(el2("div", "cg-band-ln", t2("cg.resLine", { name: x.name, reason: t2(`cg.genReason.${x.reason}`) })));
     }
     function renderStep7() {
+      var _a3;
       const box = $("cgBody7");
       box.replaceChildren();
       renderBand7();
@@ -7184,9 +7751,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         lockBtn(next, null);
         return;
       }
+      if (!mapVars && !mapReq && !mapFail) mapReq = ctx.send({ type: "CG_MAP_READ" }, true);
       rebuild7();
       back.hidden = false;
-      back.textContent = t2("cg.backScope");
+      back.textContent = t2("cg.backMap");
       lockBtn(back, null);
       next.hidden = false;
       next.textContent = t2("cg.make");
@@ -7223,43 +7791,74 @@ button.ds-tag { border: 0; cursor: pointer; }
           continue;
         }
         const { row } = checkRow(name, parts.join(" \xB7 "), checks[u.id] ? "on" : "off", () => {
-          var _a3;
+          var _a4;
           const r = toggleCheck(ap, checks, u.id);
           if (r.blocked) ctx.toast(t2("cg.needChild"));
           checks = r.checks;
           render();
-          (_a3 = $("cgBody7").querySelector(`input[data-key="${CSS.escape(u.id)}"]`)) == null ? void 0 : _a3.focus({ preventScroll: true });
+          (_a4 = $("cgBody7").querySelector(`input[data-key="${CSS.escape(u.id)}"]`)) == null ? void 0 : _a4.focus({ preventScroll: true });
         }, { key: u.id });
         box.appendChild(row);
       }
       const sm = approveSummary(ap, checks);
-      box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm)));
-      const st = $("cgStatus7");
-      if (planIssues.length) {
-        st.replaceChildren();
-        const pe = el2("div", "cg-planerr");
-        pe.setAttribute("role", "alert");
-        pe.appendChild(el2("div", "", t2("cg.planErr")));
-        for (const x of planIssues) pe.appendChild(el2("div", "cg-planerr-ln", t2("cg.resLine", { name: unitName(x.unitId), reason: t2(`cg.planIssue.${x.code}`) })));
-        st.appendChild(pe);
-      } else if (st.querySelector(".cg-planerr")) st.replaceChildren();
-      lockBtn(next, sm.k ? ctx.writeLockReason() : t2("cg.makeNone"));
+      const tbs = tables(ap.plan.units.filter((u) => !held.has(u.id)));
+      const on = new Set(Object.keys(checks).filter((id) => checks[id]));
+      const mapTail = tbs ? t2("cg.makeMapTail", { r: mapSummary(tbs, on).r }) : mapReq ? t2("cg.makeMapReading") : "";
+      box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm) + mapTail));
+      lockBtn(next, sm.k ? (_a3 = ctx.writeLockReason()) != null ? _a3 : tbs ? null : t2("cg.mapLockMake") : t2("cg.makeNone"));
+    }
+    function paint7() {
+      const approve = mode7 === "approve";
+      const key = err7 ? `e:${err7.raw}` : mapFail && approve ? "m" : warn7 ? `w:${warn7}` : planIssues.length && approve ? `p:${JSON.stringify(planIssues)}` : "";
+      if (key === painted7) return;
+      painted7 = key;
+      if (err7) {
+        const e = err7;
+        ctx.showError("cgStatus7", e.raw, () => e.retry());
+        return;
+      }
+      if (key === "m") {
+        ctx.showError("cgStatus7", "cg.err.mapRead", () => readMap());
+        return;
+      }
+      if (warn7) {
+        ctx.setWarn("cgStatus7", warn7);
+        return;
+      }
+      ctx.dropError("cgStatus7");
+      if (!key) return;
+      const pe = el2("div", "cg-planerr");
+      pe.setAttribute("role", "alert");
+      pe.appendChild(el2("div", "", t2("cg.planErr")));
+      for (const x of planIssues) pe.appendChild(el2("div", "cg-planerr-ln", t2("cg.resLine", { name: unitName(x.unitId), reason: t2(`cg.planIssue.${x.code}`) })));
+      $("cgStatus7").appendChild(pe);
     }
     function make() {
       if (!ap || !checks || !result) return;
       const wl = ctx.writeLockReason();
       if (wl) {
-        ctx.setWarn("cgStatus7", wl);
-        return;
-      }
-      const gp = finalizeApproval(ap, checks, Date.now());
-      const approved = new Set(gp.approval.filter((x) => x.state === "approved").map((x) => x.unitId));
-      planIssues = validatePlan(__spreadProps(__spreadValues({}, gp), { units: gp.units.filter((u) => approved.has(u.id)) }));
-      if (planIssues.length) {
+        warn7 = wl;
         render();
         return;
       }
-      ctx.dropError("cgStatus7");
+      const gp0 = finalizeApproval(ap, checks, Date.now());
+      const approved = new Set(gp0.approval.filter((x) => x.state === "approved").map((x) => x.unitId));
+      const tbs = tables(gp0.units.filter((u) => approved.has(u.id)));
+      if (!tbs) return;
+      const tbOf = new Map(tbs.map((x) => [x.unitId, x]));
+      const gp = __spreadProps(__spreadValues({}, gp0), { units: gp0.units.map((u) => {
+        const tb = tbOf.get(u.id);
+        return tb ? __spreadProps(__spreadValues({}, u), { mappings: mappingsOf(u, tb) }) : u;
+      }) });
+      planIssues = validatePlan(__spreadProps(__spreadValues({}, gp), { units: gp.units.filter((u) => approved.has(u.id)) }), mapIssues(tbs));
+      if (planIssues.length) {
+        warn7 = null;
+        err7 = null;
+        render();
+        return;
+      }
+      warn7 = null;
+      err7 = null;
       band7 = [];
       const names = Object.fromEntries(gp.units.map((u) => [u.id, unitName(u.id)]));
       mode7 = "running";
@@ -7280,10 +7879,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     function clearRun() {
       const wl = ctx.writeLockReason();
       if (wl) {
-        ctx.setWarn("cgStatus7", wl);
+        warn7 = wl;
+        render();
         return;
       }
-      ctx.dropError("cgStatus7");
+      warn7 = null;
+      err7 = null;
       clearReq = ctx.send({ type: "CG_GEN_CLEAR", runId: clearRunId }, false);
       render();
     }
@@ -7362,20 +7963,29 @@ button.ds-tag { border: 0; cursor: pointer; }
       focus7();
     }
     function goStep(n) {
+      var _a3;
       if (n >= 2 && n !== 7 && !result) return;
       if (n === 7 && !genBusy() && mode7 !== "result" && !canStep7()) return;
+      if (n === 5 && !canStep7()) return;
       if (n !== 2) dropLoadedBand();
       if (n !== 7) {
         band7 = [];
         planIssues = [];
-        ctx.dropError("cgStatus7");
+        err7 = null;
+        warn7 = null;
+        paint7();
       }
       ctx.switchStep(() => {
         step = n;
         sub = null;
+        sub5 = null;
       });
-      render();
+      if (n === 5 || n === 7 && mode7 === "approve") {
+        focusAfterRead = true;
+        readMap();
+      } else render();
       if (n === 7) focus7();
+      else if (n === 5) ((_a3 = $("cgBody5").querySelector("button.cg-item")) != null ? _a3 : $("btnCgNext5")).focus();
       else if (n === 1) {
         peekNow();
         $("btnCgAnalyze").focus();
@@ -7435,7 +8045,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       else goStep(3);
     });
     $("btnCgNext4").addEventListener("click", (e) => {
-      if (!locked(e) && !sub) goStep(7);
+      if (!locked(e) && !sub) goStep(5);
+    });
+    $("btnCgBack5").addEventListener("click", () => {
+      if (sub5) closeSub5();
+      else goStep(4);
+    });
+    $("btnCgNext5").addEventListener("click", (e) => {
+      if (!locked(e) && !sub5) goStep(7);
     });
     $("btnCgBack7").addEventListener("click", (e) => {
       if (locked(e)) return;
@@ -7443,7 +8060,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         clearAsk();
         return;
       }
-      if (mode7 === "approve") goStep(4);
+      if (mode7 === "approve") goStep(5);
     });
     $("btnCgNext7").addEventListener("click", (e) => {
       if (locked(e)) return;
@@ -7486,14 +8103,17 @@ button.ds-tag { border: 0; cursor: pointer; }
         render();
         peekNow();
         scanRecovery();
+        if (step === 5 || step === 7 && mode7 === "approve") readMap();
         if (loadReq === 0 && !result && !analyzeReq) loadReq = ctx.send({ type: "CG_LOAD" }, true);
         else if (loadReq === 0) loadReq = -1;
       },
       /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
       enterFocus() {
+        var _a3;
         if (step === 7) focus7();
         else if (step === 1) $("btnCgAnalyze").focus();
         else if (step === 2) $("cgTree").focus();
+        else if (step === 5) ((_a3 = $("cgBody5").querySelector(sub5 ? "input" : "button.cg-item")) != null ? _a3 : $(sub5 ? "btnCgBack5" : "btnCgNext5")).focus();
         else if (sub) {
           const b = $(`cgBody${step}`).querySelector("input:not(:disabled)");
           (b != null ? b : $(step === 3 ? "btnCgBack3" : "btnCgBack4")).focus();

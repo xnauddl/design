@@ -4,6 +4,7 @@
    계획은 화면 메모리에만 둔다(CG7-D5 — 저장은 B.107b). 모든 함수는 새 값을 돌려주고 받은 값을 바꾸지 않는다.
    ============================================================ */
 
+import type { CgMaps, MappingRule } from './mapplan';
 import type { CgAnalysis, CgCandidate, CgGroup, DiffKind, FrameSnapshot, LayerPath } from './model';
 import { pathKey } from './scan';
 import { diffCells, subtree } from './group';
@@ -55,6 +56,8 @@ export interface CgPlan {
   pickSingles: string[];
   /** 계획 버전(APPROVAL-002 — B.107a는 메모리 번호). */
   version: number;
+  /** 5단계 매핑 결정(B.109 §3.4 ④ — 줄 열쇠 → 고름). 없으면 빈 객체. 버전을 올리지 않는다. */
+  maps?: CgMaps;
 }
 
 export const cgGroupKey = (g: CgGroup): string => g.members.map(pathKey).join('|');
@@ -286,6 +289,8 @@ export interface CgGenUnit {
   dependsOn?: string[];
   /** 자식 자리 — 이 단위의 조합(멤버) 안 경로(멤버 기준) → 그 자리에 둘 자식 단위 · 조합(GEN-024). */
   links?: { combo: string; path: LayerPath; unit: string; childCombo: string }[];
+  /** 변수 매핑(B.109 §4.5 — 켠 단위의 만들 조합에서 계산된 줄 중 켠 것). 없으면 빈 배열. */
+  mappings?: MappingRule[];
 }
 /** 7단계 승인(§4.5 — B.108은 pending을 쓰지 않음 · 체크 = approved · 끔 = rejected). */
 export interface CgApproval { unitId: string; state: 'pending' | 'approved' | 'rejected'; at?: number }

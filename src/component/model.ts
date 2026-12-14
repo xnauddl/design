@@ -16,6 +16,8 @@ export interface PaintSummary {
   kind: 'solid' | 'gradient' | 'image' | 'other';
   visible: boolean;
   hex?: string;
+  /** 단색 칠의 투명도(`roundAlpha(paint.opacity)` — B.109 매핑 색 값 키). B.109 전 스냅샷에는 없음. */
+  alpha?: number;
   /** 칠에 붙은 색 변수 id. */
   boundVar?: string;
 }
@@ -42,6 +44,10 @@ export interface SnapNode {
   /** 자기 잠금(조상 상태는 scan이 따라가 구함 — SCAN-013). */
   locked?: boolean;
   size: { w: number; h: number };
+  /** layoutSizingHorizontal · Vertical(B.109 — 크기 매핑 줄은 그 축이 'FIXED'일 때만). */
+  sizing?: { h: string; v: string };
+  /** 반올림하지 않은 크기를 소수 둘째 자리로(B.109 매핑 값 — size는 Math.round). */
+  exact?: { w: number; h: number };
   autoLayout?: { mode: 'HORIZONTAL' | 'VERTICAL' | 'GRID'; padding: [number, number, number, number]; gap: number; counterGap?: number; align: string; sizing: { h: string; v: string } };
   radius?: number | [number, number, number, number];
   fills?: PaintSummary[];
@@ -66,6 +72,8 @@ export interface FrameSnapshot {
   nodes: SnapNode[];
   /** bound에 나온 변수 id → 이름. 이름을 못 읽은 변수는 넣지 않는다(축 제안에 안 씀 · 요약에는 셈). */
   varNames: Record<string, string>;
+  /** B.109 — sizing · exact · PaintSummary.alpha를 읽은 스냅샷 표시. 없으면 B.109 전 기록(크기 · 색 매핑 줄 없음). */
+  mapFields?: 1;
 }
 
 export type CgAxis = 'Size' | 'State' | 'Type' | 'Direction';
