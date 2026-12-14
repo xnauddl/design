@@ -6631,7 +6631,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/shared/messages.ts` · `src/code.ts`: `CG_PEEK` · `CG_ANALYZE` 처리(읽기만)
 - [x] `src/ui.html` · `src/ui.ts` · `src/ui/generator/screen.ts`: 도구 줄 · 단계 줄 · 1·2단계 · Esc · 포커스 · 상태 기억
 - [x] `scripts/gen-icons.mjs` `component` · `src/ui/icons.json` · `src/lib/i18n.ts`(`tools.component` · `tools.componentSub` · `tools.beta` · `cg.*`)
-- [ ] `@figma/plugin-typings` 1.143.0
+- [x] `@figma/plugin-typings` 1.129.0(`package-lock.json` 설치 버전 — 2026-12-14 사용자 결정, 처음 적은 1.143.0에서 고침)
 - [x] 단위 테스트(2026-12-11 개정): 후보 탐색(컨테이너 제외 · 모든 깊이 · 아이콘 · 숨김/잠금 · 부모·자식 · id 중복) · 구조 지문 · 묶음 근거(2개 · 1개 · 충돌 보류) · Variant(찾은 값만 · 크기만 다름은 축 아님 · 전체/찾은 조합 수 · 빠진 조합 비생성) · 아이콘 두 목록 연결 · 속성 후보(후보 기준) · 인스턴스 묶음 · 같은 메인 판정 · 사례 m0–m6 · Figma 목으로 분석 전후 원본 불변(속성 대입 0) · 2,000개 상한(2,001번째 안 읽음)
 - [x] verify-bind-flow: 줄 → 1단계 · `CG_PEEK` 막힘 3 · 늦은 답 버림 · [분석] → 2단계 · [다시 분석] · Esc 한 번 → 도구 목록(포커스 그 줄) · 단계 줄 이동 · 오류 뒤 선택 바뀌면 상자 지움 · 쓰기 중 잠금
 - [x] 4검사 · `dist/` · 스크린샷(정밀 시안 대조)
