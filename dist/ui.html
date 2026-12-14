@@ -1017,6 +1017,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-sum .link { font-size: inherit; }
     /* 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a). 줄은 위 1px 선으로만 나눈다(카드 안 카드 없음). */
     .cg-page { outline: none; padding-bottom: var(--space-4); }
+    /* 불러옴 안내(generator.md §3.2 ⑧ 4 — B.107b): 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님). */
+    /* 3 · 4단계 계획 저장 실패 상자(§3.2 ⑧ 3) — 목록이 길어도 아래 고정 줄 바로 위에 보인다. */
+    #cgStatus3:not(:empty), #cgStatus4:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
+    .status.info { background: var(--color-surface-secondary); color: var(--color-text-secondary); padding: var(--space-2) var(--space-3); }
     .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
     .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
     .cg-sec2 { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin-top: var(--space-3); padding-bottom: var(--space-1); }
@@ -1912,6 +1916,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
       <div id="cgStep3" hidden>
         <div class="cg-page" id="cgBody3" tabindex="-1"></div>
+        <div class="status" id="cgStatus3"></div>
         <div class="sub-foot" id="cgFoot3">
           <span class="grow"></span>
           <button id="btnCgBack3" class="ds-btn--secondary" type="button"></button>
@@ -1920,6 +1925,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
       <div id="cgStep4" hidden>
         <div class="cg-page" id="cgBody4" tabindex="-1"></div>
+        <div class="status" id="cgStatus4"></div>
         <div class="sub-foot" id="cgFoot4">
           <span class="grow cg-foot-note" id="cgLater" data-i18n="cg.laterSteps">5단계부터는 다음 업데이트</span>
           <button id="btnCgBack4" class="ds-btn--secondary" type="button"></button>
@@ -2516,6 +2522,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.scopeSummary": "\uB9CC\uB4E4 \uAC83 {n}\uAC1C \xB7 Set {a} \xB7 \uB2E8\uC77C {b}",
     "cg.laterSteps": "5\uB2E8\uACC4\uBD80\uD130\uB294 \uB2E4\uC74C \uC5C5\uB370\uC774\uD2B8",
     "cg.reanalyzeConfirm": "\uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 3 \xB7 4\uB2E8\uACC4\uC5D0\uC11C \uC815\uD55C \uAC83\uC774 \uC9C0\uC6CC\uC838\uC694",
+    // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
+    "cg.loaded": "\uC774\uC804\uC5D0 \uBD84\uC11D\uD55C \uACB0\uACFC\uB97C \uBD88\uB7EC\uC654\uC5B4\uC694",
+    "cg.err.save": "\uBD84\uC11D \uACB0\uACFC\uB97C \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.errAction.save": "[\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
+    "cg.err.planSave": "\uC815\uD55C \uAC83\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.errAction.planSave": "\uD50C\uB7EC\uADF8\uC778\uC744 \uB2EB\uC73C\uBA74 \uC0AC\uB77C\uC9C8 \uC218 \uC788\uC5B4\uC694. [\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "Semantic {n}\uAC1C",
@@ -5778,6 +5790,24 @@ button.ds-tag { border: 0; cursor: pointer; }
     let drawn = null;
     let errFrameId = null;
     const inner = { tree: 0, cands: 0 };
+    let analysisVersion = null;
+    let savedPlan = null;
+    let pendingClear = false;
+    let loadReq = 0;
+    let loadedBand = false;
+    let planSaveReq = 0;
+    let planSaveSlot = "cgStatus3";
+    function persist() {
+      if (!plan || plan === savedPlan || !result || !analysisVersion) return;
+      savedPlan = plan;
+      planSaveSlot = step === 4 ? "cgStatus4" : "cgStatus3";
+      planSaveReq = ctx.send({ type: "CG_SAVE_PLAN", rootId: result.snapshot.rootId, analysisVersion, plan }, true);
+    }
+    function dropLoadedBand() {
+      if (!loadedBand) return;
+      loadedBand = false;
+      ctx.dropError("cgStatus2");
+    }
     function peekNow() {
       if (!ctx.visible() || step !== 1 || analyzeReq) return;
       if (ctx.writeLockReason()) {
@@ -5791,11 +5821,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       ctx.dropError(slot);
       analyzeSlot = slot;
       frozen = frame;
-      analyzeReq = ctx.send({ type: "CG_ANALYZE", nodeId }, false);
+      if (slot === "cgStatus2") dropLoadedBand();
+      analyzeReq = ctx.send(__spreadValues({ type: "CG_ANALYZE", nodeId }, pendingClear ? { clearPlan: true } : {}), false);
       render();
     }
     function takes(msg) {
-      var _a3, _b, _c;
+      var _a3, _b, _c, _d;
       if (msg.type === "CG_PEEK_RESULT") {
         if (msg.reqId !== peekReq) return true;
         peek = __spreadValues(__spreadValues({}, msg.frame ? { frame: msg.frame } : {}), msg.reason ? { reason: msg.reason } : {});
@@ -5815,6 +5846,12 @@ button.ds-tag { border: 0; cursor: pointer; }
         ctx.dropError("cgStatus2");
         result = { snapshot: msg.snapshot, analysis: msg.analysis };
         plan = initPlan(msg.snapshot, msg.analysis);
+        savedPlan = plan;
+        analysisVersion = msg.analysisVersion;
+        pendingClear = false;
+        if (loadReq > 0) loadReq = -1;
+        loadedBand = false;
+        for (const s of ["cgStatus3", "cgStatus4"]) ctx.dropError(s);
         sub = null;
         inner.tree = 0;
         inner.cands = 0;
@@ -5829,6 +5866,41 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (shown) $("cgTree").focus({ preventScroll: true });
         return true;
       }
+      if (msg.type === "CG_LOADED") {
+        if (msg.reqId !== loadReq) return true;
+        loadReq = -1;
+        if (!msg.loaded || result || analyzeReq) return true;
+        const l = msg.loaded;
+        result = { snapshot: l.snapshot, analysis: l.analysis };
+        plan = (_b = l.plan) != null ? _b : initPlan(l.snapshot, l.analysis);
+        savedPlan = plan;
+        analysisVersion = l.analysisVersion;
+        sub = null;
+        inner.tree = 0;
+        inner.cands = 0;
+        loadedBand = true;
+        const shown = ctx.visible();
+        if (shown) ctx.switchStep(() => {
+          step = 2;
+        });
+        else step = 2;
+        render();
+        if (shown) $("cgTree").focus({ preventScroll: true });
+        return true;
+      }
+      if (msg.type === "CG_PLAN_SAVED") {
+        if (msg.reqId === planSaveReq) for (const s of ["cgStatus3", "cgStatus4"]) ctx.dropError(s);
+        return true;
+      }
+      if (msg.type === "ERROR" && msg.op === "CG_SAVE_PLAN") {
+        if (msg.reqId !== planSaveReq) return true;
+        const slot = planSaveSlot;
+        ctx.showError(slot, msg.message, () => {
+          savedPlan = null;
+          persist();
+        });
+        return true;
+      }
       if (msg.type === "ERROR" && (msg.op === "CG_ANALYZE" || msg.op === "CG_PEEK")) {
         if (msg.op === "CG_PEEK") {
           if (msg.reqId === peekReq) {
@@ -5840,9 +5912,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (msg.reqId !== analyzeReq) return true;
         analyzeReq = 0;
         const slot = analyzeSlot;
-        const target = slot === "cgStatus" ? (_b = frozen != null ? frozen : peek == null ? void 0 : peek.frame) != null ? _b : null : null;
+        const target = slot === "cgStatus" ? (_c = frozen != null ? frozen : peek == null ? void 0 : peek.frame) != null ? _c : null : null;
         frozen = null;
-        if (slot === "cgStatus") errFrameId = (_c = target == null ? void 0 : target.id) != null ? _c : null;
+        if (slot === "cgStatus") errFrameId = (_d = target == null ? void 0 : target.id) != null ? _d : null;
         ctx.showError(slot, msg.message, () => retry(slot));
         render();
         peekNow();
@@ -6293,6 +6365,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       plan = next;
       if (drawn34) drawn34.plan = next;
       subRefresh == null ? void 0 : subRefresh();
+      persist();
     }
     function renderStep3Sub(box, key) {
       const x = draftOf(key);
@@ -6593,6 +6666,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       lockBtn($("btnCgNext2"), analyzeReq ? t2("cg.analyzing") : null);
     }
     function render() {
+      persist();
       renderSteps();
       $("cgStep1").hidden = step !== 1;
       $("cgStep2").hidden = step !== 2;
@@ -6602,6 +6676,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       else if (step >= 3) renderStep34();
       else {
         renderStep2();
+        if (loadedBand) ctx.setInfo("cgStatus2", t2("cg.loaded"));
         fit();
         $("cgTree").scrollTop = inner.tree;
         $("cgCands").scrollTop = inner.cands;
@@ -6609,6 +6684,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     function goStep(n) {
       if (n >= 2 && !result) return;
+      if (n !== 2) dropLoadedBand();
       ctx.switchStep(() => {
         step = n;
         sub = null;
@@ -6626,7 +6702,11 @@ button.ds-tag { border: 0; cursor: pointer; }
         return;
       }
       ctx.confirm(t2("cg.reanalyzeConfirm"), t2("cg.reanalyze"), () => {
-        if (result) plan = initPlan(result.snapshot, result.analysis);
+        if (result) {
+          plan = initPlan(result.snapshot, result.analysis);
+          savedPlan = plan;
+        }
+        pendingClear = true;
         run();
       });
     }
@@ -6692,6 +6772,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       enter() {
         render();
         peekNow();
+        if (loadReq === 0 && !result && !analyzeReq) loadReq = ctx.send({ type: "CG_LOAD" }, true);
+        else if (loadReq === 0) loadReq = -1;
       },
       /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
       enterFocus() {
@@ -7090,7 +7172,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       dropErrorBox(el2);
       el2.className = "status";
       el2.replaceChildren();
-      const f = raw.startsWith("cg.err.") ? { message: t(`cg.err.${raw.slice("cg.err.".length)}`), action: t("cg.errAction"), retryable: true } : explainError(raw);
+      const ek = raw.slice("cg.err.".length);
+      const f = raw.startsWith("cg.err.") ? { message: t(`cg.err.${ek}`), action: hasString(`cg.errAction.${ek}`) ? t(`cg.errAction.${ek}`) : t("cg.errAction"), retryable: true } : explainError(raw);
       const { box, retry } = errorBox(f, f.retryable ? onRetry : null);
       el2.appendChild(box);
       const card = cardOf(el2);
@@ -7103,6 +7186,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       el2.className = "status";
     },
     setWarn: (slot, text) => setStatus(slot, text, "warn"),
+    setInfo: (slot, text) => setStatus(slot, text, "info"),
     switchStep: (apply) => {
       var _a3;
       const on = activeTab === "tools" && toolScreen === "component";

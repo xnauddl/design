@@ -137,7 +137,9 @@ const cg = createGenerator({
     dropErrorBox(el);
     el.className = 'status';
     el.replaceChildren();
-    const f: FriendlyError = raw.startsWith('cg.err.') ? { message: t(`cg.err.${raw.slice('cg.err.'.length)}`), action: t('cg.errAction'), retryable: true } : explainError(raw);
+    // 다음 할 일은 오류 키마다(`cg.errAction.{키}`가 있으면 그것 — B.107b 저장 실패), 없으면 공통 `cg.errAction`.
+    const ek = raw.slice('cg.err.'.length);
+    const f: FriendlyError = raw.startsWith('cg.err.') ? { message: t(`cg.err.${ek}`), action: hasString(`cg.errAction.${ek}`) ? t(`cg.errAction.${ek}`) : t('cg.errAction'), retryable: true } : explainError(raw);
     const { box, retry } = errorBox(f, f.retryable ? onRetry : null);
     el.appendChild(box);
     const card = cardOf(el);
@@ -150,6 +152,7 @@ const cg = createGenerator({
     el.className = 'status';
   },
   setWarn: (slot, text) => setStatus(slot, text, 'warn'),
+  setInfo: (slot, text) => setStatus(slot, text, 'info'),
   switchStep: (apply) => {
     const on = activeTab === 'tools' && toolScreen === 'component';
     if (on) screenScroll.set(screenKey(), window.scrollY);
@@ -3374,7 +3377,7 @@ function hideApplyProgress(): void {
   if (curSel) renderBindChrome(); // 찾는 중 표시를 거둔다
 }
 
-function setStatus(id: string, text: string, cls: 'ok' | 'warn' | '', tip?: string): void {
+function setStatus(id: string, text: string, cls: 'ok' | 'warn' | 'info' | '', tip?: string): void {
   const el = $(id);
   dropErrorBox(el); // 오류 상자가 사라진다 — C-D14로 뗀 주 버튼을 되돌린다(ia-v4 §4.3a-2 "상자가 사라지는 때")
   el.textContent = text;

@@ -27,6 +27,8 @@ export interface CgCtx {
   dropError: (slotId: string) => void;
   /** 상태 자리에 주황 안내(쓰기 잠금 사유). */
   setWarn: (slotId: string, text: string) => void;
+  /** 상태 자리에 회색 정보 띠(B.107b 불러옴 — 오류 아님). */
+  setInfo: (slotId: string, text: string) => void;
   /** 단계가 바뀔 때 — 창 스크롤을 단계 열쇠로 기억 · 되살림. */
   switchStep: (apply: () => void) => void;
   /** 확인 상자 — [취소] [ok](§3.2 ⑥ 다시 분석 확인). */
@@ -35,6 +37,7 @@ export interface CgCtx {
 export type CgStep = 1 | 2 | 3 | 4;
 
 type Slot = 'cgStatus' | 'cgStatus2';
+type PlanSlot = 'cgStatus3' | 'cgStatus4';
 const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const MARK: Record<TreeMark, string> = { frame: '▢', text: 'T', instance: '◇', image: '▣', other: '·' };
 
@@ -59,6 +62,31 @@ export function createGenerator(ctx: CgCtx) {
   /** 1단계 오류 상자가 가리키는 Frame. */
   let errFrameId: string | null = null;
   const inner = { tree: 0, cands: 0 };
+  /* ---------- 저장 · 복구(B.107b — generator.md §3.2 ⑧) ---------- */
+  /** 지금 결과의 분석 버전(CG_ANALYSIS · 불러오기 답에서). */
+  let analysisVersion: string | null = null;
+  /** 마지막으로 저장을 보낸(또는 받은) 계획 — 다르면 계획이 바뀐 것. */
+  let savedPlan: CgPlan | null = null;
+  /** ⑥ 확인 뒤 — CG_ANALYSIS를 받아들일 때까지 모든 CG_ANALYZE에 clearPlan. */
+  let pendingClear = false;
+  /** 불러오기 — 0 = 아직 안 물음, -1 = 물었고 끝남, 그 밖 = 기다리는 번호. */
+  let loadReq = 0;
+  /** 불러옴 띠를 보일 차례(화면이 안 보일 때 답이 오면 다시 들어올 때 보임). */
+  let loadedBand = false;
+  let planSaveReq = 0;
+  let planSaveSlot: PlanSlot = 'cgStatus3';
+  /** 계획이 바뀌었으면 저장을 보낸다 — render · editSub에서 부름. */
+  function persist(): void {
+    if (!plan || plan === savedPlan || !result || !analysisVersion) return;
+    savedPlan = plan;
+    planSaveSlot = step === 4 ? 'cgStatus4' : 'cgStatus3';
+    planSaveReq = ctx.send({ type: 'CG_SAVE_PLAN', rootId: result.snapshot.rootId, analysisVersion, plan }, true);
+  }
+  function dropLoadedBand(): void {
+    if (!loadedBand) return;
+    loadedBand = false;
+    ctx.dropError('cgStatus2');
+  }
 
   /* ---------- 보내기 ---------- */
   function peekNow(): void {
@@ -71,7 +99,8 @@ export function createGenerator(ctx: CgCtx) {
     ctx.dropError(slot);
     analyzeSlot = slot;
     frozen = frame;
-    analyzeReq = ctx.send({ type: 'CG_ANALYZE', nodeId }, false);
+    if (slot === 'cgStatus2') dropLoadedBand();
+    analyzeReq = ctx.send({ type: 'CG_ANALYZE', nodeId, ...(pendingClear ? { clearPlan: true } : {}) }, false);
     render();
   }
 
@@ -94,6 +123,12 @@ export function createGenerator(ctx: CgCtx) {
       ctx.dropError('cgStatus2');
       result = { snapshot: msg.snapshot, analysis: msg.analysis };
       plan = initPlan(msg.snapshot, msg.analysis);
+      savedPlan = plan; // 빈 계획은 분석과 함께 저장됨(§3.2 ⑧ 2)
+      analysisVersion = msg.analysisVersion;
+      pendingClear = false;
+      if (loadReq > 0) loadReq = -1; // 늦은 불러오기 답은 버림
+      loadedBand = false;
+      for (const s of ['cgStatus3', 'cgStatus4'] as const) ctx.dropError(s);
       sub = null;
       inner.tree = 0;
       inner.cands = 0;
@@ -104,6 +139,36 @@ export function createGenerator(ctx: CgCtx) {
       }
       render();
       if (shown) $('cgTree').focus({ preventScroll: true });
+      return true;
+    }
+    if (msg.type === 'CG_LOADED') {
+      if (msg.reqId !== loadReq) return true;
+      loadReq = -1;
+      if (!msg.loaded || result || analyzeReq) return true; // 없음 · 이미 분석함 — 1단계 그대로
+      const l = msg.loaded;
+      result = { snapshot: l.snapshot, analysis: l.analysis };
+      plan = l.plan ?? initPlan(l.snapshot, l.analysis);
+      savedPlan = plan;
+      analysisVersion = l.analysisVersion;
+      sub = null;
+      inner.tree = 0;
+      inner.cands = 0;
+      loadedBand = true;
+      const shown = ctx.visible();
+      if (shown) ctx.switchStep(() => { step = 2; });
+      else step = 2;
+      render();
+      if (shown) $('cgTree').focus({ preventScroll: true });
+      return true;
+    }
+    if (msg.type === 'CG_PLAN_SAVED') {
+      if (msg.reqId === planSaveReq) for (const s of ['cgStatus3', 'cgStatus4'] as const) ctx.dropError(s);
+      return true;
+    }
+    if (msg.type === 'ERROR' && msg.op === 'CG_SAVE_PLAN') {
+      if (msg.reqId !== planSaveReq) return true; // 더 새 저장을 보냈음
+      const slot = planSaveSlot;
+      ctx.showError(slot, msg.message, () => { savedPlan = null; persist(); });
       return true;
     }
     if (msg.type === 'ERROR' && (msg.op === 'CG_ANALYZE' || msg.op === 'CG_PEEK')) {
@@ -557,6 +622,7 @@ export function createGenerator(ctx: CgCtx) {
     plan = next;
     if (drawn34) drawn34.plan = next;
     subRefresh?.();
+    persist();
   }
   function renderStep3Sub(box: HTMLElement, key: string): void {
     const x = draftOf(key);
@@ -823,6 +889,7 @@ export function createGenerator(ctx: CgCtx) {
     lockBtn($('btnCgNext2'), analyzeReq ? t('cg.analyzing') : null); // 분석 중에는 둘 다 잠금(§3.2 ②)
   }
   function render(): void {
+    persist();
     renderSteps();
     $('cgStep1').hidden = step !== 1;
     $('cgStep2').hidden = step !== 2;
@@ -832,6 +899,7 @@ export function createGenerator(ctx: CgCtx) {
     else if (step >= 3) renderStep34();
     else {
       renderStep2();
+      if (loadedBand) ctx.setInfo('cgStatus2', t('cg.loaded'));
       fit();
       $('cgTree').scrollTop = inner.tree;
       $('cgCands').scrollTop = inner.cands;
@@ -840,6 +908,7 @@ export function createGenerator(ctx: CgCtx) {
 
   function goStep(n: CgStep): void {
     if (n >= 2 && !result) return;
+    if (n !== 2) dropLoadedBand();
     ctx.switchStep(() => { step = n; sub = null; });
     render();
     if (n === 1) { peekNow(); $('btnCgAnalyze').focus(); }
@@ -849,7 +918,11 @@ export function createGenerator(ctx: CgCtx) {
   /** 분석 — 3 · 4단계에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
   function guardAnalyze(run: () => void): void {
     if (!plan || !result || !planTouched(plan)) { run(); return; }
-    ctx.confirm(t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => { if (result) plan = initPlan(result.snapshot, result.analysis); run(); });
+    ctx.confirm(t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => {
+      if (result) { plan = initPlan(result.snapshot, result.analysis); savedPlan = plan; } // 저장소의 계획은 clearPlan이 지운다(§3.2 ⑧ 2)
+      pendingClear = true;
+      run();
+    });
   }
 
   /* ---------- 이벤트 연결(한 번) ---------- */
@@ -898,7 +971,13 @@ export function createGenerator(ctx: CgCtx) {
   return {
     step: (): CgStep => step,
     /** 화면에 들어옴(도구 목록에서 · 다른 도구에서). */
-    enter(): void { render(); peekNow(); },
+    enter(): void {
+      render();
+      peekNow();
+      // 다시 열 때 한 번 — 결과가 없고 분석 중이 아닐 때(조용한 읽기 — §3.2 ⑧ 4)
+      if (loadReq === 0 && !result && !analyzeReq) loadReq = ctx.send({ type: 'CG_LOAD' }, true);
+      else if (loadReq === 0) loadReq = -1;
+    },
     /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
     enterFocus(): void {
       if (step === 1) $('btnCgAnalyze').focus();

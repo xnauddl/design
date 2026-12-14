@@ -500,6 +500,12 @@
     "cg.scopeSummary": "\uB9CC\uB4E4 \uAC83 {n}\uAC1C \xB7 Set {a} \xB7 \uB2E8\uC77C {b}",
     "cg.laterSteps": "5\uB2E8\uACC4\uBD80\uD130\uB294 \uB2E4\uC74C \uC5C5\uB370\uC774\uD2B8",
     "cg.reanalyzeConfirm": "\uB2E4\uC2DC \uBD84\uC11D\uD558\uBA74 3 \xB7 4\uB2E8\uACC4\uC5D0\uC11C \uC815\uD55C \uAC83\uC774 \uC9C0\uC6CC\uC838\uC694",
+    // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
+    "cg.loaded": "\uC774\uC804\uC5D0 \uBD84\uC11D\uD55C \uACB0\uACFC\uB97C \uBD88\uB7EC\uC654\uC5B4\uC694",
+    "cg.err.save": "\uBD84\uC11D \uACB0\uACFC\uB97C \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.errAction.save": "[\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
+    "cg.err.planSave": "\uC815\uD55C \uAC83\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.errAction.planSave": "\uD50C\uB7EC\uADF8\uC778\uC744 \uB2EB\uC73C\uBA74 \uC0AC\uB77C\uC9C8 \uC218 \uC788\uC5B4\uC694. [\uB2E4\uC2DC \uC2DC\uB3C4]\uB97C \uB20C\uB7EC \uBCF4\uC138\uC694",
     "tools.paletteHint": "\uAE30\uC900 \uC0C9\uC73C\uB85C Global \uC0C9 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "Semantic {n}\uAC1C",
@@ -9885,8 +9891,8 @@
   function nameHintRole(name) {
     var _a;
     const segs = name.split(NON_WORD).filter(Boolean);
-    const lastSeg2 = (_a = segs[segs.length - 1]) != null ? _a : "";
-    if (!HANGUL.test(lastSeg2)) {
+    const lastSeg3 = (_a = segs[segs.length - 1]) != null ? _a : "";
+    if (!HANGUL.test(lastSeg3)) {
       const w = kebab(name).split("-").filter(Boolean);
       while (w.length && /^[\d_]+$/.test(w[w.length - 1])) w.pop();
       const last = w[w.length - 1];
@@ -13435,15 +13441,15 @@
             const hits = levels.map((l) => levelAxis(l[i]));
             const axis = (_a = hits[0]) == null ? void 0 : _a[0];
             const ok = !!axis && hits.every((h) => h && h[0] === axis) && !axes.some((a) => a.axis === axis);
-            const distinct = new Set(levels.map((l) => l[i]));
-            if (ok && distinct.size > 1) {
+            const distinct2 = new Set(levels.map((l) => l[i]));
+            if (ok && distinct2.size > 1) {
               const byMember = hits.map((h) => h[1]);
               let values = [...new Set(byMember)];
               if (axis === "Size") values = values.sort((x, y) => SIZE_ORDER.indexOf(x) - SIZE_ORDER.indexOf(y));
               axes.push({ axis, values, byMember });
               parts.push(`{${axis}}`);
               axisPos++;
-            } else parts.push(distinct.size === 1 ? levels[0][i] : "\u2026");
+            } else parts.push(distinct2.size === 1 ? levels[0][i] : "\u2026");
           }
           pattern = parts.join(" / ");
           evidence.push(axisPos ? { kind: "namePattern", verdict: "support", detail: pattern } : { kind: "namePattern", verdict: "none", detail: "noAxisWords" });
@@ -13600,6 +13606,231 @@
     const labels = numberDupes(withVariant);
     const instances = igroups.map((g, i) => __spreadProps(__spreadValues({ label: labels[i] }, g.mainKey ? { mainKey: g.mainKey } : {}), { paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
     return { status: "complete", candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances };
+  }
+
+  // src/component/plan.ts
+  var cgGroupKey = (g) => g.members.map(pathKey).join("|");
+  function draftKind(g) {
+    if (g.status === "set") return "set";
+    return g.heldWhy === "noAxis" ? "noAxis" : "blocked";
+  }
+  var lastSeg2 = (s) => {
+    var _a;
+    const parts = s.split("/").map((x) => x.trim()).filter(Boolean);
+    return (_a = parts[parts.length - 1]) != null ? _a : "";
+  };
+  var distinct = (xs) => xs.every((x) => x !== "") && new Set(xs).size === xs.length;
+  function prefillValues(snap, members) {
+    if (members.length < 2) return null;
+    const trees = members.map((m) => subtree(snap, m));
+    const cells = diffCells(snap, members).filter((c) => c.kinds === members.length);
+    const tryKind = (kind, read) => {
+      for (const c of cells.filter((x) => x.kind === kind)) {
+        const pairs = members.map((_, i) => read(c.rel, i));
+        const values = pairs.map((p) => p[0]);
+        if (distinct(values)) return { values, hints: pairs.map((p) => p[1]) };
+      }
+      return null;
+    };
+    const inst = tryKind("instanceMain", (rel, i) => {
+      var _a, _b;
+      const n = trees[i].get(rel);
+      const full = (_b = (_a = n == null ? void 0 : n.instance) == null ? void 0 : _a.mainName) != null ? _b : "";
+      return [lastSeg2(full), full];
+    });
+    if (inst) return __spreadValues({ from: "instanceMain" }, inst);
+    const fill = tryKind("fill", (rel, i) => {
+      var _a, _b, _c, _d;
+      const hex = (_d = (_c = (_b = (_a = trees[i].get(rel)) == null ? void 0 : _a.fills) == null ? void 0 : _b.find((f) => f.visible && f.kind === "solid" && f.hex)) == null ? void 0 : _c.hex) != null ? _d : "";
+      return [hex, hex];
+    });
+    if (fill) return __spreadValues({ from: "fill" }, fill);
+    return null;
+  }
+  function initDraft(snap, g) {
+    var _a, _b;
+    const kind = draftKind(g);
+    const key = cgGroupKey(g);
+    const n = g.members.length;
+    if (kind === "noAxis") {
+      const pf = prefillValues(snap, g.members);
+      const values = g.members.map((_, i) => pf ? { name: pf.values[i], origin: "suggested" } : { name: "", origin: "user" });
+      return {
+        key,
+        kind,
+        state: "none",
+        axes: [{ name: { name: "", origin: "user" }, values }],
+        byMember: g.members.map((_, i) => [i]),
+        order: g.members.map((_, i) => i),
+        defaultMember: 0,
+        use: {},
+        hints: pf ? pf.hints : g.members.map(() => ""),
+        prefill: (_a = pf == null ? void 0 : pf.from) != null ? _a : null
+      };
+    }
+    const axes = g.axes.map((a) => ({ name: { name: a.axis, origin: "suggested" }, values: a.values.map((v) => ({ name: v, origin: "suggested" })) }));
+    const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => {
+      var _a2;
+      return Math.max(0, a.values.indexOf((_a2 = a.byMember[i]) != null ? _a2 : ""));
+    }));
+    const order = byMember.map((_, i) => i).sort((x, y) => {
+      for (let k = 0; k < g.axes.length; k++) if (byMember[x][k] !== byMember[y][k]) return byMember[x][k] - byMember[y][k];
+      return x - y;
+    });
+    return { key, kind, state: "none", axes, byMember, order, defaultMember: (_b = order[0]) != null ? _b : 0, use: {}, hints: g.members.map(() => ""), prefill: null };
+  }
+  function initPlan(snap, a) {
+    return { drafts: a.groups.map((g) => initDraft(snap, g)), pickSets: {}, pickSingles: [], version: 0 };
+  }
+
+  // src/component/store.ts
+  var CG_SAVED_PREFIX = "cg.saved/";
+  var cgFilePrefix = (fileName) => `${CG_SAVED_PREFIX}${encodeURIComponent(fileName)}/`;
+  var cgAnalysisKey = (fileName, rootId) => `${cgFilePrefix(fileName)}${rootId}/analysis`;
+  var cgPlanKey = (fileName, rootId) => `${cgFilePrefix(fileName)}${rootId}/plan`;
+  var cgAnalysisVersion = (s) => `${s.rootId}@${s.takenAt}`;
+  var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  function isSavedAnalysis(x) {
+    if (!isObj(x) || x.v !== 1 || typeof x.fileName !== "string" || typeof x.analysisVersion !== "string" || typeof x.savedAt !== "number") return false;
+    const s = x.snapshot, a = x.analysis;
+    if (!isObj(s) || typeof s.rootId !== "string" || !Array.isArray(s.nodes) || !s.nodes.length || !isObj(s.nodes[0])) return false;
+    if (!isObj(a) || !Array.isArray(a.candidates) || !Array.isArray(a.groups) || !Array.isArray(a.singles)) return false;
+    return true;
+  }
+  function isSavedPlan(x) {
+    if (!isObj(x) || x.v !== 1 || typeof x.analysisVersion !== "string" || typeof x.planVersion !== "number") return false;
+    const p = x.plan;
+    return isObj(p) && Array.isArray(p.drafts) && isObj(p.pickSets) && Array.isArray(p.pickSingles) && typeof p.version === "number";
+  }
+  function cgFrameMatches(rec, live) {
+    if (!live || live.type !== "FRAME") return false;
+    const root = rec.snapshot.nodes[0];
+    return root.name === live.name && root.size.w === Math.round(live.width) && root.size.h === Math.round(live.height);
+  }
+  function parseKey(key) {
+    if (!key.startsWith(CG_SAVED_PREFIX)) return null;
+    const rest = key.slice(CG_SAVED_PREFIX.length).split("/");
+    if (rest.length !== 3) return null;
+    return { file: rest[0], rootId: rest[1], kind: rest[2] };
+  }
+  function createCgStore(kv, now = () => Date.now()) {
+    let current = null;
+    let line = Promise.resolve();
+    function queued(job) {
+      const run = line.then(job, job);
+      line = run.catch(() => void 0);
+      return run;
+    }
+    async function setWithRoom(fileName, key, value) {
+      var _a;
+      try {
+        await kv.setAsync(key, value);
+        return;
+      } catch (e) {
+      }
+      const mine = encodeURIComponent(fileName);
+      const keys = await kv.keysAsync();
+      const byFile = /* @__PURE__ */ new Map();
+      for (const k of keys) {
+        const p = parseKey(k);
+        if (!p || p.file === mine) continue;
+        ((_a = byFile.get(p.file)) != null ? _a : byFile.set(p.file, []).get(p.file)).push(k);
+      }
+      const ages = [];
+      for (const [file, ks] of byFile) {
+        let at = 0;
+        for (const k of ks) {
+          if (!k.endsWith("/analysis")) continue;
+          const r = await kv.getAsync(k).catch(() => null);
+          if (isObj(r) && typeof r.savedAt === "number") at = Math.max(at, r.savedAt);
+        }
+        ages.push({ file, at });
+      }
+      ages.sort((a, b) => a.at - b.at);
+      let lastErr = null;
+      for (const { file } of ages) {
+        for (const k of byFile.get(file)) await kv.deleteAsync(k).catch(() => void 0);
+        try {
+          await kv.setAsync(key, value);
+          return;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr != null ? lastErr : new Error("cg.err.save");
+    }
+    return {
+      /** 지금 계획을 쓸 수 있는 분석 버전(없으면 null). */
+      current: () => current,
+      /**
+       * 분석 완료 — 빈 계획 → 분석 기록 순서로 저장하고 버전을 돌려준다(§3.2 ⑧ 2). 실패하면 `cg.err.save`로 던진다(current 그대로).
+       * 성공하면 같은 파일 이름의 다른 Frame 기록을 지운다(지우기 실패는 무시).
+       */
+      saveAnalysis(fileName, snapshot, analysis, emptyPlan) {
+        return queued(async () => {
+          const version = cgAnalysisVersion(snapshot);
+          const plan = { v: 1, analysisVersion: version, planVersion: emptyPlan.version, plan: emptyPlan };
+          const rec = { v: 1, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
+          try {
+            await setWithRoom(fileName, cgPlanKey(fileName, snapshot.rootId), plan);
+            await setWithRoom(fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
+          } catch (e) {
+            throw new Error("cg.err.save");
+          }
+          current = version;
+          const keep = `${cgFilePrefix(fileName)}${snapshot.rootId}/`;
+          const keys = await kv.keysAsync().catch(() => []);
+          for (const k of keys) if (k.startsWith(cgFilePrefix(fileName)) && !k.startsWith(keep)) await kv.deleteAsync(k).catch(() => void 0);
+          return version;
+        });
+      },
+      /** 확인 뒤 비움(⑥) — 먼저 받은 계획 쓰기가 끝난 뒤 이 파일 이름의 계획 기록을 모두 지운다. 실패하면 `cg.err.save`. */
+      clearPlans(fileName) {
+        return queued(async () => {
+          try {
+            const keys = await kv.keysAsync();
+            for (const k of keys) if (k.startsWith(cgFilePrefix(fileName)) && k.endsWith("/plan")) await kv.deleteAsync(k);
+          } catch (e) {
+            throw new Error("cg.err.save");
+          }
+        });
+      },
+      /** 계획 변경 — 버전이 다르면 버림('stale'). 쓰기 실패는 `cg.err.planSave`로 던진다. */
+      savePlan(fileName, rootId, analysisVersion, plan) {
+        return queued(async () => {
+          if (analysisVersion !== current) return "stale";
+          const rec = { v: 1, analysisVersion, planVersion: plan.version, plan };
+          try {
+            await setWithRoom(fileName, cgPlanKey(fileName, rootId), rec);
+          } catch (e) {
+            throw new Error("cg.err.planSave");
+          }
+          return "ok";
+        });
+      },
+      /**
+       * 불러오기 — 이 파일 이름의 분석 기록 중 savedAt이 가장 최근인 것. `liveFrame`으로 Frame 대조(같지 않으면 null).
+       * 불러오면 current를 그 기록의 버전으로 맞춘다.
+       */
+      load(fileName, liveFrame) {
+        return queued(async () => {
+          const keys = await kv.keysAsync();
+          let best = null;
+          for (const k of keys) {
+            if (!k.startsWith(cgFilePrefix(fileName)) || !k.endsWith("/analysis")) continue;
+            const r = await kv.getAsync(k).catch(() => null);
+            if (isSavedAnalysis(r) && (!best || r.savedAt > best.savedAt)) best = r;
+          }
+          if (!best) return null;
+          if (!cgFrameMatches(best, await liveFrame(best.snapshot.rootId).catch(() => null))) return null;
+          const p = await kv.getAsync(cgPlanKey(fileName, best.snapshot.rootId)).catch(() => null);
+          current = best.analysisVersion;
+          const out = { snapshot: best.snapshot, analysis: best.analysis, analysisVersion: best.analysisVersion };
+          if (isSavedPlan(p) && p.analysisVersion === best.analysisVersion) out.plan = p.plan;
+          return out;
+        });
+      }
+    };
   }
 
   // src/lib/uiSize.ts
@@ -14083,6 +14314,7 @@
   }
   figma.on("selectionchange", postSelection);
   var rid = (m) => m.reqId != null ? { reqId: m.reqId } : {};
+  var cgStore = createCgStore(figma.clientStorage);
   figma.ui.onmessage = async (msg) => {
     var _a, _b, _c, _d, _e, _f, _g;
     try {
@@ -14405,8 +14637,25 @@
           break;
         }
         case "CG_ANALYZE": {
+          const fileName = figma.root.name;
+          if (msg.clearPlan) await cgStore.clearPlans(fileName);
           const snapshot = await readFrameSnapshot(msg.nodeId);
-          post(__spreadProps(__spreadValues({ type: "CG_ANALYSIS" }, rid(msg)), { snapshot, analysis: analyzeSnapshot(snapshot) }));
+          const analysis = analyzeSnapshot(snapshot);
+          const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, initPlan(snapshot, analysis));
+          post(__spreadProps(__spreadValues({ type: "CG_ANALYSIS" }, rid(msg)), { snapshot, analysis, analysisVersion }));
+          break;
+        }
+        case "CG_LOAD": {
+          const loaded = await cgStore.load(figma.root.name, async (id) => {
+            const n = await figma.getNodeByIdAsync(id);
+            return n && "width" in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
+          }).catch(() => null);
+          post(__spreadValues(__spreadValues({ type: "CG_LOADED" }, rid(msg)), loaded ? { loaded } : {}));
+          break;
+        }
+        case "CG_SAVE_PLAN": {
+          await cgStore.savePlan(figma.root.name, msg.rootId, msg.analysisVersion, msg.plan);
+          post(__spreadValues({ type: "CG_PLAN_SAVED" }, rid(msg)));
           break;
         }
         case "READ_DARK_LIST": {

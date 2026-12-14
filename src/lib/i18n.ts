@@ -486,6 +486,12 @@ export const STRINGS: Record<string, string> = {
   'cg.scopeSummary': '만들 것 {n}개 · Set {a} · 단일 {b}',
   'cg.laterSteps': '5단계부터는 다음 업데이트',
   'cg.reanalyzeConfirm': '다시 분석하면 3 · 4단계에서 정한 것이 지워져요',
+  // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
+  'cg.loaded': '이전에 분석한 결과를 불러왔어요',
+  'cg.err.save': '분석 결과를 저장하지 못했어요',
+  'cg.errAction.save': '[다시 시도]를 눌러 보세요',
+  'cg.err.planSave': '정한 것을 저장하지 못했어요',
+  'cg.errAction.planSave': '플러그인을 닫으면 사라질 수 있어요. [다시 시도]를 눌러 보세요',
   'tools.paletteHint': '기준 색으로 Global 색 변수를 만들어요',
   // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
   'tools.darkListHead': 'Semantic {n}개',

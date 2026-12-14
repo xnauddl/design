@@ -25,6 +25,8 @@ import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
+import { initPlan } from './component/plan';
+import { createCgStore } from './component/store'; // 분석 · 계획 기록(generator.md §3.2 ⑧ — B.107b, clientStorage만)
 import { syncGlobalHiding, scopesOf, isAutoHidden, keepScopes } from './lib/hiddenScopes'; // S-3b Global 패널 숨김(ia-v4 §2.9b)
 import { UI_SIZE_KEY, UI_WIDTH, normalizeUiSize, uiHeight, uiWidth } from './lib/uiSize';
 import type { VarCell, VarCollection, VarRow, VarType, LibraryVar } from './lib/varTable';
@@ -573,6 +575,8 @@ figma.on('selectionchange', postSelection);
 
 /** 그 요청의 reqId를 응답에 싣는다(ia-v4 §4.11a ① — 요청에 답하는 모든 메시지). */
 const rid = (m: { reqId?: number }): { reqId?: number } => (m.reqId != null ? { reqId: m.reqId } : {});
+/** Component Generator 분석 · 계획 기록(B.107b — 쓰기 줄 · 지금 분석 버전을 들고 있음). */
+const cgStore = createCgStore(figma.clientStorage);
 
 figma.ui.onmessage = async (msg: UiToCode) => {
   try {
@@ -962,8 +966,28 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'CG_ANALYZE': {
         // 분석할 Frame(분석 컨테이너) 분석 — 읽기만(노드 · 선택 · 뷰포트를 바꾸지 않음). 실패는 아래 catch가 ERROR{op: CG_ANALYZE}로.
+        // B.107b: 확인 뒤 비움이면 분석 전에 계획 기록을 지우고, 결과는 빈 계획 → 분석 순서로 저장한 뒤에만 보낸다(실패 = cg.err.save — §3.2 ⑧).
+        const fileName = figma.root.name;
+        if (msg.clearPlan) await cgStore.clearPlans(fileName);
         const snapshot = await readFrameSnapshot(msg.nodeId);
-        post({ type: 'CG_ANALYSIS', ...rid(msg), snapshot, analysis: analyzeSnapshot(snapshot) });
+        const analysis = analyzeSnapshot(snapshot);
+        const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, initPlan(snapshot, analysis));
+        post({ type: 'CG_ANALYSIS', ...rid(msg), snapshot, analysis, analysisVersion });
+        break;
+      }
+      case 'CG_LOAD': {
+        // 다시 열 때 — 이 파일 이름의 기록을 Frame 대조 뒤 보낸다(읽기만 — 선택 · 뷰포트를 바꾸지 않음, §3.2 ⑧ 4).
+        const loaded = await cgStore.load(figma.root.name, async (id) => {
+          const n = await figma.getNodeByIdAsync(id);
+          return n && 'width' in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
+        }).catch(() => null);
+        post({ type: 'CG_LOADED', ...rid(msg), ...(loaded ? { loaded } : {}) });
+        break;
+      }
+      case 'CG_SAVE_PLAN': {
+        // 3 · 4단계 계획 저장 — 실패는 ERROR{op: CG_SAVE_PLAN, message: cg.err.planSave}(§3.2 ⑧ 3).
+        await cgStore.savePlan(figma.root.name, msg.rootId, msg.analysisVersion, msg.plan);
+        post({ type: 'CG_PLAN_SAVED', ...rid(msg) });
         break;
       }
       case 'READ_DARK_LIST': {
