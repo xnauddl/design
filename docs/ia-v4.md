@@ -6656,7 +6656,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현(`store.ts` · `code.ts` 분석 저장 · 불러오기 · 계획 저장 메시지 `CG_LOAD` · `CG_LOADED` · `CG_SAVE_PLAN` · `CG_PLAN_SAVED` · 화면 `#cgStatus3` · `#cgStatus4`(고정 줄 바로 위에 붙음) · i18n) · 단위 테스트(`test/component-store.test.mjs`) · verify-bind-flow B.107b 흐름 · 4검사 · `dist/`
 - [ ] 실기 확인: 분석 · 받기 뒤 플러그인 닫았다 열면 불러옴 · 다른 Frame 분석 뒤 앞 기록 없음 · 파일 이름 바꾸면 1단계
 
-### B.108 Component Generator — 7단계 생성 승인 · 실행 · 결과 · 복구 (2026-12-14 사용자 결정 CG8-D1–CG8-D6 · `docs/component-system/generator.md` §3.3 · §5 · §5.3. 파일 쓰기 = 새 노드만 · 원본 불변)
+### B.108 Component Generator — 7단계 생성 승인 · 실행 · 결과 · 복구 (2026-12-14 사용자 결정 CG8-D1–D6 · `docs/component-system/generator.md` §3.3 · §5 · §5.3. 파일 쓰기 = 새 노드만 · 원본 불변)
 
 화면 · 문구 · 규칙은 generator.md §3.3이 정본이다(이 절은 가리킴과 체크만).
 - [x] 0단계 결정(2026-12-14): Q1–Q5 모두 A — 단계 줄 5 · 6 숨김 · 1→2→3→4→7(CG7-D8 잠금 해제) · 7단계 Set/단일 체크(4단계 고른 것 = 기본 켜짐) 뒤 [만들기] · 미완료 복구 · 결과 [이번 생성 지우기] · ⌘Z 문구는 실기 확인 전 없음(버튼만)
