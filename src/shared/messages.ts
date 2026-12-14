@@ -9,7 +9,8 @@ import type { Tier, Feature } from '../lib/entitlements';
 import type { LicenseStatus, VerifyResult } from '../lib/license';
 import type { ExportFormat } from '../lib/exporters';
 import type { CgAnalysis, CgPeekFrame, CgPeekReason, FrameSnapshot } from '../component/model';
-import type { CgPlan } from '../component/plan';
+import type { CgPlan, CgGenerationPlan } from '../component/plan';
+import type { GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
 import type { CgLoaded } from '../component/store';
 
 export interface VarMode {
@@ -290,6 +291,13 @@ export type UiToCode = (
   // B.107b(§3.2 ⑧) — 다시 열 때 불러오기(조용한 읽기) · 3 · 4단계 계획 저장.
   | { type: 'CG_LOAD'; reqId?: number }
   | { type: 'CG_SAVE_PLAN'; reqId?: number; rootId: string; analysisVersion: string; plan: CgPlan }
+  // B.108(§3.3) — 7단계 생성 · 취소 · 취소 뒤 묻기 답 · [이번 생성 지우기] · 복구(읽기 · 이어서 · 지우기).
+  | { type: 'CG_GENERATE'; reqId?: number; rootId: string; plan: CgGenerationPlan; names: Record<string, string> }
+  | { type: 'CG_GEN_CANCEL'; reqId?: number }
+  | { type: 'CG_GEN_DECIDE'; reqId?: number; keep: boolean }
+  | { type: 'CG_GEN_CLEAR'; reqId?: number; runId: string }
+  | { type: 'CG_GEN_SCAN'; reqId?: number }
+  | { type: 'CG_GEN_RESUME'; reqId?: number; runId: string }
   | { type: 'GET_COLLECTIONS' }
   | { type: 'SET_UI_SIZE'; mode: 'default' | 'mini' | 'large' } // 최소화(140×104) / 기본(560×510) / 큰 창(880×720 — V-F2), 저장 안 함
   | { type: 'GET_PREREQ' } // #11: 단계 전제(변수 존재) 상태 요청
@@ -348,6 +356,11 @@ export type CodeToUi = (
   | { type: 'CG_ANALYSIS'; reqId?: number; snapshot: FrameSnapshot; analysis: CgAnalysis; /** 저장한 분석 버전(B.107b). */ analysisVersion: string }
   | { type: 'CG_LOADED'; reqId?: number; loaded?: CgLoaded }
   | { type: 'CG_PLAN_SAVED'; reqId?: number }
+  | { type: 'CG_GEN_PROGRESS'; reqId?: number; runId: string; i: number; n: number; name: string }
+  | { type: 'CG_GEN_STOPPED'; reqId?: number }
+  | ({ type: 'CG_GEN_RESULT'; reqId?: number } & GenOutcome)
+  | { type: 'CG_GEN_CLEARED'; reqId?: number; runId: string; left: GenLine[] }
+  | { type: 'CG_GEN_RECOVERY'; reqId?: number; rows: GenRecoveryRow[] }
   | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }

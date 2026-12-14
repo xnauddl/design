@@ -282,37 +282,54 @@ export interface CgGenUnit {
   kind: 'set' | 'single';
   properties: CgVariantProp[];
   variants: { members: { candidate: LayerPath; nodeId: string; combo: string }[]; selected: string[]; defaultCombo: string; total: number };
+  /** 바로 의존하는 단위 id(B.108 — genplan.ts가 채움 · GEN-011 · 012). */
+  dependsOn?: string[];
+  /** 자식 자리 — 이 단위의 조합(멤버) 안 경로(멤버 기준) → 그 자리에 둘 자식 단위 · 조합(GEN-024). */
+  links?: { combo: string; path: LayerPath; unit: string; childCombo: string }[];
 }
-export interface CgGenerationPlan { analysisVersion: string; planVersion: number; units: CgGenUnit[]; approval: never[] }
+/** 7단계 승인(§4.5 — B.108은 pending을 쓰지 않음 · 체크 = approved · 끔 = rejected). */
+export interface CgApproval { unitId: string; state: 'pending' | 'approved' | 'rejected'; at?: number }
+export interface CgGenerationPlan { analysisVersion: string; planVersion: number; units: CgGenUnit[]; approval: CgApproval[] }
+
+/** 받은 Set 하나의 생성 단위(selected는 그대로 — 비어도 만든다). */
+export function makeSetUnit(a: CgAnalysis, g: CgGroup, d: GroupDraft, selected: string[]): CgGenUnit | null {
+  const tk = d.taken;
+  if (!tk) return null;
+  const nodeId = (path: LayerPath): string => a.candidates.find((c) => pathKey(c.path) === pathKey(path))?.nodeId ?? '';
+  const { found, total } = takenCombos(d);
+  const defCombo = comboKey(tk, tk.defaultMember);
+  return {
+    id: `set:${d.key}`,
+    kind: 'set',
+    properties: tk.axes.map((ax, k) => ({
+      kind: 'VARIANT', id: `p${k}`, name: ax.name,
+      values: ax.values.map((v, j) => ({ id: `p${k}v${j}`, name: v })),
+      defaultValueId: `p${k}v${tk.byMember[tk.defaultMember][k]}`,
+      origin: d.axes[k]?.name.origin === 'suggested' && d.axes[k].values.every((v) => v.origin === 'suggested') ? 'suggested' : 'user',
+    })),
+    variants: { members: found.map((f) => ({ candidate: g.members[f.member], nodeId: nodeId(g.members[f.member]), combo: f.combo })), selected, defaultCombo: defCombo, total },
+  };
+}
+export function makeSingleUnit(c: CgCandidate): CgGenUnit {
+  const key = pathKey(c.path);
+  return { id: `single:${key}`, kind: 'single', properties: [], variants: { members: [{ candidate: c.path, nodeId: c.nodeId ?? '', combo: '' }], selected: [''], defaultCombo: '', total: 1 } };
+}
 
 export function buildPlan(a: CgAnalysis, p: CgPlan, analysisVersion = 'memory'): CgGenerationPlan {
-  const nodeId = (path: LayerPath): string => a.candidates.find((c) => pathKey(c.path) === pathKey(path))?.nodeId ?? '';
   const units: CgGenUnit[] = [];
   a.groups.forEach((g, gi) => {
     const d = p.drafts[gi];
     if (!d || d.state !== 'yes' || !d.taken) return;
     const sel = effectiveCombos(p, d);
     if (!sel.length) return;
-    const tk = d.taken;
-    const { found, total } = takenCombos(d);
-    const defCombo = comboKey(tk, tk.defaultMember);
-    units.push({
-      id: `set:${d.key}`,
-      kind: 'set',
-      properties: tk.axes.map((ax, k) => ({
-        kind: 'VARIANT', id: `p${k}`, name: ax.name,
-        values: ax.values.map((v, j) => ({ id: `p${k}v${j}`, name: v })),
-        defaultValueId: `p${k}v${tk.byMember[tk.defaultMember][k]}`,
-        origin: d.axes[k]?.name.origin === 'suggested' && d.axes[k].values.every((v) => v.origin === 'suggested') ? 'suggested' : 'user',
-      })),
-      variants: { members: found.map((f) => ({ candidate: g.members[f.member], nodeId: nodeId(g.members[f.member]), combo: f.combo })), selected: sel, defaultCombo: defCombo, total },
-    });
+    const u = makeSetUnit(a, g, d, sel);
+    if (u) units.push(u);
   });
   const list = new Set(singleList(a, p).map((s) => s.key));
   for (const c of a.candidates) {
     const key = pathKey(c.path);
     if (!list.has(key) || !p.pickSingles.includes(key)) continue;
-    units.push({ id: `single:${key}`, kind: 'single', properties: [], variants: { members: [{ candidate: c.path, nodeId: c.nodeId ?? '', combo: '' }], selected: [''], defaultCombo: '', total: 1 } });
+    units.push(makeSingleUnit(c));
   }
   return { analysisVersion, planVersion: p.version, units, approval: [] };
 }

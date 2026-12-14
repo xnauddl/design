@@ -1,0 +1,219 @@
+// B.108 생성 실행(figma 목) — docs/component-system/generator.md §3.3 ③–⑥ · §5.1 · §5.3 · §11 회귀.
+// 원본 불변 · 자식 먼저 · 부모 안 자식 자리 → Instance · 기본 Variant 왼쪽 위 · 실패 주입 정리 · 취소(남기기 · 모두 되돌리기)
+// · 기록 기반 지우기(Instance 남김) · 복구 목록(running · 고아) · Variable 스냅샷 그대로.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runGeneration, clearRun, scanRecovery, sectionNameFor, GEN_RUN_KEY, GEN_DONE_KEY } from '../dist/figma-lib.mjs';
+import { analyzeSnapshot, initPlan, takeDraft, buildApprovePlan, initChecks, finalizeApproval, createGenStore } from '../dist/pure.mjs';
+
+/* ---------- 아주 작은 figma 목 ---------- */
+function makeFigma() {
+  let seq = 0;
+  const byId = new Map();
+  const calls = [];
+  const fail = { componentFromName: null };
+  class N {
+    constructor(type, name = '') {
+      this.id = `${++seq}:0`; this.type = type; this.name = name; this.x = 0; this.y = 0; this.width = 100; this.height = 40;
+      this.parent = null; this.removed = false; this.pd = {};
+      if (['FRAME', 'PAGE', 'SECTION', 'COMPONENT', 'COMPONENT_SET', 'DOCUMENT'].includes(type)) this.children = [];
+      byId.set(this.id, this);
+    }
+    appendChild(c) { this.insertChild(this.children.length, c); }
+    insertChild(i, c) { if (c.parent) c.parent.children.splice(c.parent.children.indexOf(c), 1); this.children.splice(i, 0, c); c.parent = this; }
+    remove() { if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1); const kill = (n) => { n.removed = true; (n.children ?? []).forEach(kill); }; kill(this); this.parent = null; }
+    setPluginData(k, v) { if (v === '') delete this.pd[k]; else this.pd[k] = v; }
+    getPluginData(k) { return this.pd[k] ?? ''; }
+    getPluginDataKeys() { return Object.keys(this.pd); }
+    resize(w, h) { this.width = w; this.height = h; }
+    resizeWithoutConstraints(w, h) { this.resize(w, h); }
+    async loadAsync() {}
+    clone() {
+      const c = new N(this.type, this.name);
+      Object.assign(c, { width: this.width, height: this.height, x: this.x, y: this.y, pd: { ...this.pd } });
+      for (const ch of this.children ?? []) c.appendChild(ch.clone());
+      return c;
+    }
+    createInstance() { const i = new N('INSTANCE', this.name); i.main = this; i.width = this.width; i.height = this.height; return i; }
+    async getInstancesAsync() { const out = []; const walk = (n) => { if (n.type === 'INSTANCE' && n.main === this && !n.removed) out.push(n); (n.children ?? []).forEach(walk); }; walk(root); return out; }
+  }
+  const root = new N('DOCUMENT', 'Doc');
+  const page1 = new N('PAGE', 'Page 1');
+  root.appendChild(page1);
+  const variables = Object.freeze({ cols: Object.freeze(['Global', 'Semantic']), vars: Object.freeze(['color/primary=#0c8ce9']) });
+  const figma = {
+    root, _byId: byId, _calls: calls, _fail: fail, _N: N, _variables: variables,
+    variables: new Proxy({}, { get(_, k) { calls.push(`variables.${String(k)}`); return () => { throw new Error('변수 API를 건드림'); }; } }),
+    async getNodeByIdAsync(id) { const n = byId.get(id); return n && !n.removed ? n : null; },
+    createPage() { const p = new N('PAGE'); root.appendChild(p); return p; },
+    createSection() { const s = new N('SECTION'); s.width = 10; s.height = 10; return s; },
+    createComponentFromNode(n) {
+      if (fail.componentFromName && n.name === fail.componentFromName) throw new Error('boom');
+      const c = new N('COMPONENT', n.name);
+      Object.assign(c, { width: n.width, height: n.height, x: n.x, y: n.y });
+      for (const ch of [...n.children]) c.appendChild(ch);
+      const parent = n.parent; const i = parent.children.indexOf(n); parent.insertChild(i, c); n.remove();
+      return c;
+    },
+    combineAsVariants(list, parent) { const s = new N('COMPONENT_SET'); parent.appendChild(s); for (const c of list) s.appendChild(c); return s; },
+  };
+  return figma;
+}
+
+/** 원본 트리 + 스냅샷(같은 경로 · id). spec: [깊이, 이름, 종류]. */
+function build(figma, spec) {
+  const nodes = [];
+  const stack = [];
+  const cc = new Map();
+  let rootNode;
+  for (const [depth, name, type] of spec) {
+    const n = new figma._N(type, name);
+    let path;
+    if (depth === 0) { path = []; figma.root.children[0].appendChild(n); rootNode = n; }
+    else {
+      const parent = stack[depth - 1];
+      const k = parent.path.join('.');
+      const i = cc.get(k) ?? 0;
+      cc.set(k, i + 1);
+      path = [...parent.path, i];
+      parent.node.appendChild(n);
+    }
+    stack[depth] = { path, node: n };
+    stack.length = depth + 1;
+    nodes.push({ path, id: n.id, name, type, visible: true, size: { w: 100, h: 40 }, ...(type === 'TEXT' ? { text: { characters: name, mixed: false } } : {}), bound: {}, insideInstance: false });
+  }
+  return { rootNode, snap: { rootId: rootNode.id, takenAt: 0, nodes, varNames: {} } };
+}
+function memKv() {
+  const m = new Map();
+  return { m, getAsync: async (k) => structuredClone(m.get(k)), setAsync: async (k, v) => { m.set(k, structuredClone(v)); }, deleteAsync: async (k) => { m.delete(k); }, keysAsync: async () => [...m.keys()] };
+}
+const io = (kv, o = {}) => ({ kv, now: () => Date.UTC(2026, 11, 14, 1, 0), yieldNow: async () => {}, cancelRequested: () => false, askKeep: async () => true, progress: () => {}, ...o });
+/** 원본 트리 지문(이름 · 종류 · 자식 · 플러그인 데이터). */
+const sig = (n) => JSON.stringify([n.name, n.type, n.pd, (n.children ?? []).map((c) => JSON.parse(sig(c)))]);
+
+/** Bar(안에 Button Set 후보 Small · Large) + Icon 단일. 3단계에서 Button을 받고 4단계에서 Bar만 고름 → Button 강제 의존. */
+function scenario() {
+  const figma = makeFigma();
+  globalThis.figma = figma;
+  const { rootNode, snap } = build(figma, [[0, 'Screen', 'FRAME'], [1, 'Bar / Main', 'FRAME'], [2, 'Button / Small', 'FRAME'], [3, 'Label', 'TEXT'], [2, 'Button / Large', 'FRAME'], [3, 'Label', 'TEXT'], [1, 'Icon / Close', 'FRAME'], [2, 'Glyph', 'VECTOR']]);
+  const a = analyzeSnapshot(snap);
+  const p = { ...takeDraft(initPlan(snap, a), '0.0|0.1'), pickSingles: ['0', '1'], pickSets: {} };
+  const ap = buildApprovePlan(a, p, 'v1');
+  const plan = finalizeApproval(ap, initChecks(ap, null), 1);
+  const names = { 'single:0': 'Bar / Main', 'single:1': 'Icon / Close', 'set:0.0|0.1': 'Button' };
+  return { figma, rootNode, snap, plan, names };
+}
+const comps = (figma) => [...figma._byId.values()].filter((n) => !n.removed && (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET'));
+
+test('Section 이름 — 날짜 · 같은 이름이면 (2)', () => {
+  const t = new Date(2026, 11, 14, 9, 5).getTime();
+  assert.equal(sectionNameFor(t, []), 'Component Generator · 2026-12-14 09:05');
+  assert.equal(sectionNameFor(t, ['Component Generator · 2026-12-14 09:05']), 'Component Generator · 2026-12-14 09:05 (2)');
+});
+
+test('생성 — 자식 먼저 · 부모 안 자식 자리는 Instance · 기본 Variant 왼쪽 위 · 원본 · 변수 그대로 · genDone · 기록 done', async () => {
+  const { figma, rootNode, snap, plan, names } = scenario();
+  const before = sig(rootNode);
+  const kv = memKv();
+  const prog = [];
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F', }, io(kv, { progress: (x) => prog.push(`${x.i}/${x.n} ${x.name}`) }));
+  assert.equal(out.kind, 'result');
+  assert.equal(out.form, 'done');
+  assert.equal(out.ok, 3);
+  assert.deepEqual(prog, ['1/3 Button', '2/3 Bar / Main', '3/3 Icon / Close']);
+  assert.equal(sig(rootNode), before, '원본 불변(GEN-003)');
+  assert.deepEqual(figma._calls, [], 'Variable API 호출 없음(스냅샷 그대로)');
+  const page = figma.root.children.find((x) => x.name === 'Components');
+  assert.ok(page);
+  const section = page.children[0];
+  assert.equal(section.type, 'SECTION');
+  assert.ok(section.getPluginData(GEN_RUN_KEY) && section.getPluginData(GEN_DONE_KEY) === section.getPluginData(GEN_RUN_KEY));
+  const set = section.children.find((x) => x.type === 'COMPONENT_SET');
+  assert.equal(set.name, 'Button');
+  assert.deepEqual(set.children.map((c) => c.name), ['Size=Small', 'Size=Large']);
+  assert.equal(set.children[0].x, 24, '기본 Variant 왼쪽 위');
+  const bar = section.children.find((x) => x.type === 'COMPONENT' && x.name === 'Bar / Main');
+  assert.deepEqual(bar.children.map((c) => [c.type, c.main?.name]), [['INSTANCE', 'Size=Small'], ['INSTANCE', 'Size=Large']]);
+  const rec = (await createGenStore(kv).list('F'))[0];
+  assert.equal(rec.state, 'done');
+  assert.ok(rec.units.every((u) => u.state === 'done' && u.nodeIds.length));
+  for (const c of comps(figma)) assert.equal(c.getPluginData(GEN_RUN_KEY), rec.runId);
+});
+
+test('실패 주입 — 자식 실패면 그 단위 노드만 지우고 부모는 childFail · 다른 단위는 계속', async () => {
+  const { figma, rootNode, snap, plan, names } = scenario();
+  const before = sig(rootNode);
+  figma._fail.componentFromName = 'Button / Large';
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  assert.equal(out.form, 'partial');
+  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'error' }, { name: 'Bar / Main', reason: 'childFail' }]);
+  assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
+  assert.equal(sig(rootNode), before);
+});
+
+test('바뀐 원본 — 그 단위와 조상은 보류(changed) · 만들지 않음', async () => {
+  const { figma, rootNode, snap, plan, names } = scenario();
+  rootNode.children[0].children[1].name = 'Renamed';
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  assert.deepEqual(out.lines, [{ name: 'Button', reason: 'changed' }, { name: 'Bar / Main', reason: 'changed' }]);
+  assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
+});
+
+test('취소 → 남기기: 만들던 단위 cancelHalf · 안 한 단위 cancelNone', async () => {
+  const { figma, snap, plan, names } = scenario();
+  let k = 0;
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv(), { yieldNow: async () => { k++; }, cancelRequested: () => k >= 3, askKeep: async () => true }));
+  assert.equal(out.kind, 'result');
+  assert.deepEqual(out.lines, [{ name: 'Bar / Main', reason: 'cancelHalf' }, { name: 'Icon / Close', reason: 'cancelNone' }]);
+  assert.equal(out.ok, 1);
+  assert.ok(out.deletable);
+  assert.ok(comps(figma).some((c) => c.name === 'Button'));
+});
+
+test('취소 → 모두 되돌리기: 이번 실행 노드 · Section · 만든 페이지 지움 · 기록 지움', async () => {
+  const { figma, snap, plan, names } = scenario();
+  const kv = memKv();
+  let k = 0;
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(kv, { yieldNow: async () => { k++; }, cancelRequested: () => k >= 3, askKeep: async () => false }));
+  assert.equal(out.kind, 'rolled');
+  assert.deepEqual(out.left, []);
+  assert.deepEqual(comps(figma), []);
+  assert.ok(!figma.root.children.some((x) => x.name === 'Components'));
+  assert.equal(kv.m.size, 0);
+});
+
+test('[이번 생성 지우기] — 밖에 Instance가 있는 Component는 남김(hasInstance) · 기록은 canceled', async () => {
+  const { figma, snap, plan, names } = scenario();
+  const kv = memKv();
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(kv));
+  const icon = comps(figma).find((c) => c.name === 'Icon / Close');
+  figma.root.children[0].appendChild(icon.createInstance()); // 사용자가 쓴 Instance
+  const left = await clearRun('F', out.runId, kv, () => 0);
+  assert.deepEqual(left, [{ name: 'Icon / Close', reason: 'hasInstance' }]);
+  assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
+  const rec = await createGenStore(kv).get('F', out.runId);
+  assert.equal(rec.state, 'canceled');
+  await assert.rejects(() => clearRun('F', 'nope', kv, () => 0), /cg\.err\.genGone/);
+});
+
+test('복구 목록 — running 기록 줄(i/m) · 기록 없는 Section은 고아 줄 · 끝난 Section은 없음', async () => {
+  const { figma, snap, plan, names } = scenario();
+  const kv = memKv();
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(kv));
+  assert.deepEqual(await scanRecovery('F', kv, () => 0), []);
+  const st = createGenStore(kv);
+  const rec = await st.get('F', out.runId);
+  rec.state = 'running';
+  rec.units[2].state = 'todo';
+  await st.save(rec);
+  const section = figma._byId.get(rec.sectionId);
+  section.setPluginData(GEN_DONE_KEY, '');
+  const page = section.parent;
+  const orphan = figma.createSection();
+  page.appendChild(orphan);
+  orphan.name = 'Old';
+  orphan.setPluginData(GEN_RUN_KEY, 'r-old');
+  const rows = await scanRecovery('F', kv, () => 0);
+  assert.deepEqual(rows.map((r) => [r.runId === out.runId ? 'me' : r.runId, r.i, r.m, r.orphan]), [['me', 2, 3, false], ['r-old', undefined, undefined, true]]);
+});

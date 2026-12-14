@@ -164,6 +164,14 @@ const cg = createGenerator({
     const go = modalButton(ok, () => { closeModal(); onOk(); }, true);
     openModal(text, document.createElement('div'), [cancel, go], undefined, undefined, { focus: cancel });
   },
+  choose: (text, a, b, onA, onB) => {
+    // 둘 중 하나(B.108 취소 뒤 묻기) — 닫기(Esc · 바깥)는 b(주 버튼 · 남기기)로 본다: 지우는 쪽을 실수로 고르지 않게.
+    let picked = false;
+    const ba = modalButton(a, () => { picked = true; closeModal(); onA(); });
+    const bb = modalButton(b, () => { picked = true; closeModal(); onB(); }, true);
+    openModal(text, document.createElement('div'), [ba, bb], undefined, () => { if (!picked) { picked = true; onB(); } }, { focus: bb });
+  },
+  toast: (text) => notify(text, 'warning'),
 });
 let palP: PaletteResult | null = null;
 /** 지금 목록을 그린 입력의 키 · 마지막으로 지금 번호 응답을 받은 입력의 키 — 다르면 "세는 중" 잠금. */
@@ -3835,6 +3843,10 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   RENAME: { results: ['RENAME_RESULT'], label: 'op.rename', go: goLayer('rename'), write: false },
   RENAME_APPLY: { results: ['RENAME_RESULT'], label: 'op.rename', go: goLayer('rename'), write: true },
   EXPORT: { results: ['EXPORT_RESULT'], label: 'op.export', go: () => showTab('variables'), write: false },
+  // 컴포넌트 만들기 7단계(generator.md §3.3 — B.108) — 생성 · 이어서 하기 · 지우기는 쓰기(다른 쓰기와 함께 돌지 않음)
+  CG_GENERATE: { results: ['CG_GEN_RESULT'], label: 'op.cgGenerate', go: () => goTool('component'), write: true },
+  CG_GEN_RESUME: { results: ['CG_GEN_RESULT'], label: 'op.cgGenerate', go: () => goTool('component'), write: true },
+  CG_GEN_CLEAR: { results: ['CG_GEN_CLEARED'], label: 'op.cgClear', go: () => goTool('component'), write: true },
   UNBIND_DELETED: { results: ['DELETED_UNBOUND'], label: 'op.unbind', go: () => { showTab('select'); showSelSub('home'); }, write: true },
 };
 /** 결과를 기다리는 작업(요청 종류별). 마법사는 단계 요청을 따로 세지 않고 한 작업으로 본다. */
@@ -4427,7 +4439,7 @@ $('toolList').addEventListener('click', (e) => {
   toolEnterFocus();
 });
 /** OPS [보기] — 도구 탭 그 화면으로(T-D5 — ←는 도구 목록). */
-function goTool(id: 'dark' | 'ts'): void {
+function goTool(id: 'dark' | 'ts' | 'component'): void {
   showTab('tools');
   showToolScreen(id);
   toolEnterFocus();

@@ -6672,7 +6672,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 7회차 검토 반영(2026-12-14): 복구 줄 m = 승인 − held · 취소 뒤 남기기도 성공 0이면 실패 꼴 · 시작 안 한 단위 "{이름} — 취소로 만들지 않았어요" · 빈 Section 기록 state는 결과대로
 - [x] 8회차 검토 반영(2026-12-14): [남기기] 결과 꼴은 ⑤ 규칙 · 기록 `canceled` · 만들다 만 단위 "{이름} — 취소로 끝까지 만들지 못했어요"(fail · 노드 남김)
 - [x] 명세 검토 9회차 중대 0(2026-12-14) · 사소 3 반영
-- [ ] 구현(`generate.ts` · 7단계 화면 · clientStorage `cg.gen/` · pluginData) · 4검사 · 실기 확인
+- [x] 구현(2026-12-14): `genplan.ts`(순수 — 승인 계획 · 의존 고정점 · 체크 · 실행 순서 · `CgGenRecord` 저장소) · `generate.ts`(생성 · 취소 · 지우기 · 복구 — figma) · 7단계 화면 · 복구 띠 · clientStorage `cg.gen/` · pluginData `dsl.cg.genRun`/`genDone` · 4검사 · `dist/`
+- [x] 구현 때 정한 문구: 사유 `childFail` "하위 Component를 넣지 못했어요" · `unclear` "기록과 달라 보류했어요" · `deleteFail` · `save` · `error` · 오류 상자 단위 사유 = `validatePlan` 오류 종류별(`cg.planIssue.*`) · 강제 의존 줄 꼬리에서 "부모 후보 … 안"은 뺌(시안 1)
+- [ ] 실기 확인: 기본 Variant 왼쪽 위 · ⌘Z 한 번(문구는 확인 뒤) · Variable 스냅샷 그대로 · 원본 불변
 
 ### B.113 [다크 만들기] 뒤 Semantic 기본 모드 이름 Light (2026-12-10 사용자 요청 · ia-v3 13.7 "기본 모드 이름 Light(B.113)" ML-D1–ML-D5. 번호는 2026-12-10 사용자 결정 — 처음 B.105로 썼다)
 

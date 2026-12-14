@@ -1,0 +1,285 @@
+/* ============================================================
+   component/genplan.ts — 7단계 생성 승인 계획 · 체크 · 생성 기록(순수 · figma 의존 없음)
+   docs/component-system/generator.md §3.3 ② · §4.5 "의존 계산" · §5.3 `CgGenRecord`(B.108 — CG8-D1–D6 · 1–9회차).
+   - 의존 단위가 될 수 있는 후보 = 4단계 단일 목록 후보 + 3단계에서 받은 Set의 쓸 멤버(Q1 A).
+   - 필요 조합은 자식 Set의 selected에 더하고, 바뀌는 것이 없을 때까지 되풀이(고정점 — 5회차).
+   - 순환에 든 단위와 그 조상(전이)은 보류(체크 없음 · 요약에서 뺌 — Q5 A).
+   ============================================================ */
+
+import type { CgAnalysis, CgCandidate, LayerPath } from './model';
+import { pathKey } from './scan';
+import type { CgGenerationPlan, CgGenUnit, CgPlan } from './plan';
+import { buildPlan, makeSetUnit, makeSingleUnit, singleList, takenCombos } from './plan';
+import type { CgKv } from './store';
+import { setWithRoom } from './store';
+
+/** 7단계 계획 — 단위(4단계 고른 것 + 강제 표시 의존) · 강제 · 보류(순환) · 의존 역방향. */
+export interface ApprovePlan {
+  plan: CgGenerationPlan;
+  /** 4단계에서 고른 단위 id. */
+  picked: string[];
+  /** 강제 표시 의존(4단계에서 안 골랐는데 고른 단위가 기댐). */
+  forced: string[];
+  /** 순환 · 그 조상 — 체크 없음 · 실행 안 함(GEN-015). */
+  held: string[];
+  /** 단위 id → 그 단위에 바로 기대는 단위들. */
+  parents: Record<string, string[]>;
+}
+
+/** 후보 경로 열쇠 → 그 후보가 될 단위 · 조합. */
+function unitOfCandidates(a: CgAnalysis, p: CgPlan): Map<string, { unit: string; combo: string; make: () => CgGenUnit | null }> {
+  const m = new Map<string, { unit: string; combo: string; make: () => CgGenUnit | null }>();
+  a.groups.forEach((g, gi) => {
+    const d = p.drafts[gi];
+    if (!d || d.state !== 'yes' || !d.taken) return; // 받지 않음 · 정하지 않음 Set 멤버는 의존이 아님(Q1 A)
+    for (const f of takenCombos(d).found) m.set(pathKey(g.members[f.member]), { unit: `set:${d.key}`, combo: f.combo, make: () => makeSetUnit(a, g, d, []) });
+  });
+  const byKey = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
+  for (const s of singleList(a, p)) {
+    const c = byKey.get(s.key);
+    if (c && !m.has(s.key)) m.set(s.key, { unit: `single:${s.key}`, combo: '', make: () => makeSingleUnit(c) });
+  }
+  return m;
+}
+
+export function buildApprovePlan(a: CgAnalysis, p: CgPlan, analysisVersion: string): ApprovePlan {
+  const base = buildPlan(a, p, analysisVersion);
+  const units = new Map<string, CgGenUnit>(base.units.map((u) => [u.id, { ...u, variants: { ...u.variants, selected: [...u.variants.selected] } }]));
+  const picked = base.units.map((u) => u.id);
+  const forced: string[] = [];
+  const cand = new Map<string, CgCandidate>(a.candidates.map((c) => [pathKey(c.path), c]));
+  const unitOf = unitOfCandidates(a, p);
+  let changed = true;
+  let guard = 0;
+  while (changed && guard++ < 1000) {
+    changed = false;
+    for (const u of [...units.values()]) {
+      const links: NonNullable<CgGenUnit['links']> = [];
+      const deps = new Set<string>();
+      for (const mem of u.variants.members) {
+        if (!u.variants.selected.includes(mem.combo)) continue;
+        const root = mem.candidate;
+        const walk = (paths: LayerPath[]): void => {
+          for (const ch of paths) {
+            const k = pathKey(ch);
+            const info = unitOf.get(k);
+            if (info && info.unit === u.id) continue; // 같은 Set의 다른 멤버 — 의존에서 뺌
+            if (info) {
+              let cu = units.get(info.unit);
+              if (!cu) {
+                const made = info.make();
+                if (!made) continue;
+                cu = made;
+                units.set(cu.id, cu);
+                forced.push(cu.id);
+                if (cu.kind === 'set' && !cu.variants.selected.includes(cu.variants.defaultCombo)) cu.variants.selected.push(cu.variants.defaultCombo);
+                changed = true;
+              }
+              if (cu.kind === 'set' && !cu.variants.selected.includes(info.combo)) { cu.variants.selected.push(info.combo); changed = true; }
+              deps.add(cu.id);
+              links.push({ combo: mem.combo, path: ch.slice(root.length), unit: cu.id, childCombo: info.combo });
+              continue;
+            }
+            walk(cand.get(k)?.children ?? []);
+          }
+        };
+        walk(cand.get(pathKey(root))?.children ?? []);
+      }
+      u.dependsOn = [...deps];
+      u.links = links;
+    }
+  }
+  // 조합 순서는 찾은 순서로 맞춘다(화면 · 배치가 흔들리지 않게)
+  for (const u of units.values()) {
+    const order = u.variants.members.map((m) => m.combo);
+    u.variants.selected.sort((x, y) => order.indexOf(x) - order.indexOf(y));
+  }
+  const all = [...units.values()];
+  const parents: Record<string, string[]> = {};
+  for (const u of all) for (const d of u.dependsOn ?? []) (parents[d] ??= []).push(u.id);
+  const held = cycleHeld(all, parents);
+  return { plan: { ...base, units: all }, picked, forced, held, parents };
+}
+
+/** 순환에 든 단위(자기 자신에 닿음)와 그 조상(전이)을 찾는다. */
+function cycleHeld(units: CgGenUnit[], parents: Record<string, string[]>): string[] {
+  const byId = new Map(units.map((u) => [u.id, u]));
+  const inCycle = new Set<string>();
+  for (const u of units) {
+    const seen = new Set<string>();
+    const stack = [...(u.dependsOn ?? [])];
+    while (stack.length) {
+      const x = stack.pop()!;
+      if (x === u.id) { inCycle.add(u.id); break; }
+      if (seen.has(x)) continue;
+      seen.add(x);
+      stack.push(...(byId.get(x)?.dependsOn ?? []));
+    }
+  }
+  const held = new Set(inCycle);
+  const stack = [...inCycle];
+  while (stack.length) for (const p of parents[stack.pop()!] ?? []) if (!held.has(p)) { held.add(p); stack.push(p); }
+  return units.map((u) => u.id).filter((id) => held.has(id));
+}
+
+/** 필수 의존(전이 닫힘 — 3회차). */
+export function depClosure(ap: ApprovePlan, id: string): string[] {
+  const byId = new Map(ap.plan.units.map((u) => [u.id, u]));
+  const out = new Set<string>();
+  const stack = [...(byId.get(id)?.dependsOn ?? [])];
+  while (stack.length) {
+    const x = stack.pop()!;
+    if (out.has(x) || x === id) continue;
+    out.add(x);
+    stack.push(...(byId.get(x)?.dependsOn ?? []));
+  }
+  return [...out];
+}
+/** 조상(전이). */
+export function ancestors(ap: ApprovePlan, id: string): string[] {
+  const out = new Set<string>();
+  const stack = [...(ap.parents[id] ?? [])];
+  while (stack.length) {
+    const x = stack.pop()!;
+    if (out.has(x) || x === id) continue;
+    out.add(x);
+    stack.push(...(ap.parents[x] ?? []));
+  }
+  return [...out];
+}
+
+export type Checks = Record<string, boolean>;
+/** 켠 단위의 필수 의존(전이)을 모두 켠다(APPROVAL-010 · 6회차). */
+function closeOn(ap: ApprovePlan, c: Checks): Checks {
+  const held = new Set(ap.held);
+  const out = { ...c };
+  for (const u of ap.plan.units) if (out[u.id] && !held.has(u.id)) for (const d of depClosure(ap, u.id)) if (!held.has(d)) out[d] = true;
+  return out;
+}
+/**
+ * 7단계를 그릴 때마다 — 남은 단위의 체크는 되살리고(Q3 — 화면 메모리만), 새 단위는 처음 값
+ * (고른 단위 = 켜짐 · 강제 의존 = 켠 조상이 있으면 켜짐), 마지막에 켠 단위의 필수 의존을 모두 켠다.
+ */
+export function initChecks(ap: ApprovePlan, prev: Checks | null): Checks {
+  const held = new Set(ap.held);
+  const picked = new Set(ap.picked);
+  const c: Checks = {};
+  for (const u of ap.plan.units) {
+    if (held.has(u.id)) continue;
+    c[u.id] = prev && u.id in prev ? prev[u.id] : picked.has(u.id);
+  }
+  return closeOn(ap, c);
+}
+/** 체크 누름 — 켜면 필수 의존(전이)도 켬. 켠 조상이 있는 자손을 끄면 그대로 두고 blocked(Toast — 2회차). */
+export function toggleCheck(ap: ApprovePlan, c: Checks, id: string): { checks: Checks; blocked: boolean } {
+  if (ap.held.includes(id) || !(id in c)) return { checks: c, blocked: false };
+  if (c[id]) {
+    if (ancestors(ap, id).some((x) => c[x])) return { checks: c, blocked: true };
+    return { checks: { ...c, [id]: false }, blocked: false };
+  }
+  return { checks: closeOn(ap, { ...c, [id]: true }), blocked: false };
+}
+/** 요약 "만들 단위 {k}개 · 조합 {n}개" — 보류는 뺀다. */
+export function approveSummary(ap: ApprovePlan, c: Checks): { k: number; n: number } {
+  let k = 0, n = 0;
+  for (const u of ap.plan.units) if (c[u.id]) { k++; n += u.kind === 'set' ? u.variants.selected.length : 1; }
+  return { k, n };
+}
+/** [만들기] — approval을 체크로 확정(켬 = approved · 끔 = rejected — pending 없음). 보류는 넣지 않는다. */
+export function finalizeApproval(ap: ApprovePlan, c: Checks, at: number): CgGenerationPlan {
+  const held = new Set(ap.held);
+  return { ...ap.plan, approval: ap.plan.units.filter((u) => !held.has(u.id)).map((u) => ({ unitId: u.id, state: c[u.id] ? 'approved' : 'rejected', at })) };
+}
+/** 실행 순서 — 승인된 단위만, 자식 먼저(GEN-011 · 012). */
+export function runOrder(plan: CgGenerationPlan): CgGenUnit[] {
+  const ok = new Set(plan.approval.filter((x) => x.state === 'approved').map((x) => x.unitId));
+  const byId = new Map(plan.units.map((u) => [u.id, u]));
+  const out: CgGenUnit[] = [];
+  const done = new Set<string>();
+  const visit = (id: string, path: Set<string>): void => {
+    if (done.has(id) || path.has(id) || !ok.has(id)) return;
+    path.add(id);
+    for (const d of byId.get(id)?.dependsOn ?? []) visit(d, path);
+    path.delete(id);
+    done.add(id);
+    const u = byId.get(id);
+    if (u) out.push(u);
+  };
+  for (const u of plan.units) visit(u.id, new Set());
+  return out;
+}
+/** Variant 이름 `속성=값, 속성=값`(GEN-019). */
+export function variantName(u: CgGenUnit, combo: string): string {
+  const idx = combo.split('.').map(Number);
+  return u.properties.map((p, k) => `${p.name}=${p.values[idx[k]]?.name ?? ''}`).join(', ');
+}
+
+/* ---------- 생성 기록(§5.3 `CgGenRecord` — clientStorage) ---------- */
+/** 결과 사유 — 화면 문구는 `cg.genReason.{code}`. */
+export type GenReason = 'changed' | 'cancelHalf' | 'cancelNone' | 'hasInstance' | 'childFail' | 'save' | 'error' | 'deleteFail' | 'unclear';
+export interface CgGenUnitRec { unitId: string; name: string; state: 'todo' | 'done' | 'failed' | 'held'; nodeIds: string[]; error?: GenReason }
+export type GenRunState = 'running' | 'done' | 'partial' | 'failed' | 'canceled';
+export interface CgGenRecord {
+  v: 1;
+  runId: string;
+  fileName: string;
+  startedAt: number;
+  savedAt: number;
+  state: GenRunState;
+  sectionId: string;
+  sectionName: string;
+  pageCreated: boolean;
+  plan: CgGenerationPlan;
+  /** 승인 단위만(rejected 없음) · 실행 순서. */
+  units: CgGenUnitRec[];
+}
+export const CG_GEN_PREFIX = 'cg.gen/';
+export const cgGenFilePrefix = (fileName: string): string => `${CG_GEN_PREFIX}${encodeURIComponent(fileName)}/`;
+export const cgGenKey = (fileName: string, runId: string): string => `${cgGenFilePrefix(fileName)}${runId}`;
+export const GEN_KEEP_MS = 30 * 24 * 3600 * 1000;
+
+export function isGenRecord(x: unknown): x is CgGenRecord {
+  const r = x as CgGenRecord;
+  return !!r && typeof r === 'object' && r.v === 1 && typeof r.runId === 'string' && typeof r.sectionId === 'string' && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units);
+}
+/** 결과 요약 — 성공 = done, 실패 = 그 밖(held · 취소로 안 한 todo 포함 — 6 · 7회차). */
+export function genResultSummary(rec: Pick<CgGenRecord, 'units'>): { ok: number; fail: number; form: 'done' | 'partial' | 'failed'; lines: { name: string; reason: GenReason }[] } {
+  const ok = rec.units.filter((u) => u.state === 'done').length;
+  const bad = rec.units.filter((u) => u.state !== 'done');
+  const form = bad.length === 0 ? 'done' : ok === 0 ? 'failed' : 'partial';
+  return { ok, fail: bad.length, form, lines: bad.map((u) => ({ name: u.name, reason: u.error ?? (u.state === 'todo' ? 'cancelNone' : 'error') })) };
+}
+/** 복구 줄 i/m — i = done + failed · m = 승인 − held(7회차). */
+export function genProgressOf(rec: Pick<CgGenRecord, 'units'>): { i: number; m: number } {
+  const m = rec.units.filter((u) => u.state !== 'held').length;
+  const i = rec.units.filter((u) => u.state === 'done' || u.state === 'failed').length;
+  return { i, m };
+}
+
+/** 생성 기록 저장소 — 공간이 부족하면 다른 파일의 `cg.saved/` 분석 기록만 지우고 다시(§5.3 — cg.gen/은 자동으로 지우지 않음). */
+export function createGenStore(kv: CgKv, now: () => number = () => Date.now()) {
+  return {
+    async save(rec: CgGenRecord): Promise<void> {
+      await setWithRoom(kv, rec.fileName, cgGenKey(rec.fileName, rec.runId), { ...rec, savedAt: now() });
+    },
+    async list(fileName: string): Promise<CgGenRecord[]> {
+      const out: CgGenRecord[] = [];
+      for (const k of await kv.keysAsync()) {
+        if (!k.startsWith(cgGenFilePrefix(fileName))) continue;
+        const r = await kv.getAsync(k).catch(() => null);
+        if (isGenRecord(r)) out.push(r);
+      }
+      return out.sort((x, y) => y.startedAt - x.startedAt);
+    },
+    async get(fileName: string, runId: string): Promise<CgGenRecord | null> {
+      const r = await kv.getAsync(cgGenKey(fileName, runId)).catch(() => null);
+      return isGenRecord(r) ? r : null;
+    },
+    async remove(fileName: string, runId: string): Promise<void> { await kv.deleteAsync(cgGenKey(fileName, runId)); },
+    /** 끝난 기록(running 아님)은 30일 뒤 지운다(RECOVERY-015 — 열 때 정리). running은 지우지 않는다(RECOVERY-014). */
+    async prune(fileName: string): Promise<void> {
+      const t = now();
+      for (const r of await this.list(fileName)) if (r.state !== 'running' && t - r.savedAt > GEN_KEEP_MS) await kv.deleteAsync(cgGenKey(fileName, r.runId)).catch(() => undefined);
+    },
+  };
+}

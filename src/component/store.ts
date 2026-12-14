@@ -70,6 +70,37 @@ function parseKey(key: string): { file: string; rootId: string; kind: string } |
   return { file: rest[0], rootId: rest[1], kind: rest[2] };
 }
 
+/** 공간 부족(CG7b-D7) — 실패하면 다른 파일의 cg.saved/ 기록을 지우고 다시(생성 기록 cg.gen/도 같은 길 — B.108 §5.3). 실패하면 다른 파일의 기록을 분석 기록의 savedAt이 오래된 것부터 한 파일씩 지우고 다시. */
+export async function setWithRoom(kv: CgKv, fileName: string, key: string, value: unknown): Promise<void> {
+  try { await kv.setAsync(key, value); return; } catch { /* 아래에서 자리를 만든다 */ }
+  const mine = encodeURIComponent(fileName);
+  const keys = await kv.keysAsync();
+  const byFile = new Map<string, string[]>();
+  for (const k of keys) {
+    const p = parseKey(k);
+    if (!p || p.file === mine) continue;
+    (byFile.get(p.file) ?? byFile.set(p.file, []).get(p.file)!).push(k);
+  }
+  const ages: { file: string; at: number }[] = [];
+  for (const [file, ks] of byFile) {
+    let at = 0;
+    for (const k of ks) {
+      if (!k.endsWith('/analysis')) continue;
+      const r = await kv.getAsync(k).catch(() => null);
+      if (isObj(r) && typeof r.savedAt === 'number') at = Math.max(at, r.savedAt);
+    }
+    ages.push({ file, at });
+  }
+  ages.sort((a, b) => a.at - b.at);
+  let lastErr: unknown = null;
+  for (const { file } of ages) {
+    for (const k of byFile.get(file)!) await kv.deleteAsync(k).catch(() => undefined);
+    try { await kv.setAsync(key, value); return; } catch (e) { lastErr = e; }
+  }
+  throw lastErr ?? new Error('cg.err.save');
+}
+
+
 /**
  * 기록 저장소 — 쓰기는 한 줄로 세운다(앞 쓰기가 끝난 뒤 다음 — §3.2 ⑧ 2).
  * `current`는 마지막으로 저장(또는 불러오기)한 분석의 버전 — 계획은 이 버전일 때만 쓴다.
@@ -81,36 +112,6 @@ export function createCgStore(kv: CgKv, now: () => number = () => Date.now()) {
     const run = line.then(job, job);
     line = run.catch(() => undefined);
     return run;
-  }
-
-  /** 공간 부족(CG7b-D7) — 실패하면 다른 파일의 기록을 분석 기록의 savedAt이 오래된 것부터 한 파일씩 지우고 다시. */
-  async function setWithRoom(fileName: string, key: string, value: unknown): Promise<void> {
-    try { await kv.setAsync(key, value); return; } catch { /* 아래에서 자리를 만든다 */ }
-    const mine = encodeURIComponent(fileName);
-    const keys = await kv.keysAsync();
-    const byFile = new Map<string, string[]>();
-    for (const k of keys) {
-      const p = parseKey(k);
-      if (!p || p.file === mine) continue;
-      (byFile.get(p.file) ?? byFile.set(p.file, []).get(p.file)!).push(k);
-    }
-    const ages: { file: string; at: number }[] = [];
-    for (const [file, ks] of byFile) {
-      let at = 0;
-      for (const k of ks) {
-        if (!k.endsWith('/analysis')) continue;
-        const r = await kv.getAsync(k).catch(() => null);
-        if (isObj(r) && typeof r.savedAt === 'number') at = Math.max(at, r.savedAt);
-      }
-      ages.push({ file, at });
-    }
-    ages.sort((a, b) => a.at - b.at);
-    let lastErr: unknown = null;
-    for (const { file } of ages) {
-      for (const k of byFile.get(file)!) await kv.deleteAsync(k).catch(() => undefined);
-      try { await kv.setAsync(key, value); return; } catch (e) { lastErr = e; }
-    }
-    throw lastErr ?? new Error('cg.err.save');
   }
 
   return {
@@ -126,8 +127,8 @@ export function createCgStore(kv: CgKv, now: () => number = () => Date.now()) {
         const plan: CgSavedPlan = { v: 1, analysisVersion: version, planVersion: emptyPlan.version, plan: emptyPlan };
         const rec: CgSavedAnalysis = { v: 1, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
         try {
-          await setWithRoom(fileName, cgPlanKey(fileName, snapshot.rootId), plan);
-          await setWithRoom(fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
+          await setWithRoom(kv, fileName, cgPlanKey(fileName, snapshot.rootId), plan);
+          await setWithRoom(kv, fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
         } catch {
           throw new Error('cg.err.save');
         }
@@ -154,7 +155,7 @@ export function createCgStore(kv: CgKv, now: () => number = () => Date.now()) {
       return queued(async () => {
         if (analysisVersion !== current) return 'stale' as const;
         const rec: CgSavedPlan = { v: 1, analysisVersion, planVersion: plan.version, plan };
-        try { await setWithRoom(fileName, cgPlanKey(fileName, rootId), rec); } catch { throw new Error('cg.err.planSave'); }
+        try { await setWithRoom(kv, fileName, cgPlanKey(fileName, rootId), rec); } catch { throw new Error('cg.err.planSave'); }
         return 'ok' as const;
       });
     },

@@ -26,7 +26,9 @@ import { commitUndo } from './lib/undo';
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
 import { initPlan } from './component/plan';
-import { createCgStore } from './component/store'; // 분석 · 계획 기록(generator.md §3.2 ⑧ — B.107b, clientStorage만)
+import { createCgStore, cgAnalysisKey, isSavedAnalysis } from './component/store'; // 분석 · 계획 기록(generator.md §3.2 ⑧ — B.107b, clientStorage만)
+import { runGeneration, clearRun, scanRecovery, type GenIo } from './component/generate'; // 7단계 생성(generator.md §3.3 — B.108)
+import { createGenStore } from './component/genplan';
 import { syncGlobalHiding, scopesOf, isAutoHidden, keepScopes } from './lib/hiddenScopes'; // S-3b Global 패널 숨김(ia-v4 §2.9b)
 import { UI_SIZE_KEY, UI_WIDTH, normalizeUiSize, uiHeight, uiWidth } from './lib/uiSize';
 import type { VarCell, VarCollection, VarRow, VarType, LibraryVar } from './lib/varTable';
@@ -577,6 +579,19 @@ figma.on('selectionchange', postSelection);
 const rid = (m: { reqId?: number }): { reqId?: number } => (m.reqId != null ? { reqId: m.reqId } : {});
 /** Component Generator 분석 · 계획 기록(B.107b — 쓰기 줄 · 지금 분석 버전을 들고 있음). */
 const cgStore = createCgStore(figma.clientStorage);
+/** 7단계 생성 실행 중(B.108 — 하나만). cancel = [취소] · decide = 취소 뒤 묻기 답(GEN-037). */
+let cgGen: { cancel: boolean; decide: ((keep: boolean) => void) | null } | null = null;
+function cgGenIo(msg: { reqId?: number }): GenIo {
+  const run = cgGen!;
+  return {
+    kv: figma.clientStorage,
+    now: () => Date.now(),
+    yieldNow: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    cancelRequested: () => run.cancel,
+    askKeep: () => new Promise<boolean>((resolve) => { run.decide = resolve; post({ type: 'CG_GEN_STOPPED', ...rid(msg) }); }),
+    progress: (p) => post({ type: 'CG_GEN_PROGRESS', ...rid(msg), ...p }),
+  };
+}
 
 figma.ui.onmessage = async (msg: UiToCode) => {
   try {
@@ -988,6 +1003,58 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // 3 · 4단계 계획 저장 — 실패는 ERROR{op: CG_SAVE_PLAN, message: cg.err.planSave}(§3.2 ⑧ 3).
         await cgStore.savePlan(figma.root.name, msg.rootId, msg.analysisVersion, msg.plan);
         post({ type: 'CG_PLAN_SAVED', ...rid(msg) });
+        break;
+      }
+      case 'CG_GENERATE': {
+        // 7단계 [만들기](§3.3 ③) — 최신 분석 기록인지 본 뒤(APPROVAL-007) 승인 단위만 자식 먼저. 원본은 읽기만(GEN-003).
+        if (cgGen) throw new Error('cg.err.genBusy');
+        const fileName = figma.root.name;
+        const saved = await figma.clientStorage.getAsync(cgAnalysisKey(fileName, msg.rootId)).catch(() => null);
+        if (!isSavedAnalysis(saved) || saved.analysisVersion !== msg.plan.analysisVersion) throw new Error('cg.err.planStale');
+        cgGen = { cancel: false, decide: null };
+        try {
+          const out = await runGeneration({ plan: msg.plan, names: msg.names, snapshot: saved.snapshot, fileName }, cgGenIo(msg));
+          commitUndo(figma); // 목표: 실행 하나 = ⌘Z 한 번(실기 확인 전에는 화면에 쓰지 않음 — CG8-D5)
+          post({ type: 'CG_GEN_RESULT', ...rid(msg), ...out });
+        } finally { cgGen = null; }
+        break;
+      }
+      case 'CG_GEN_RESUME': {
+        // 복구 [이어서 하기](§3.3 ⑥) — 그 실행의 미완료 단위만(GEN-039 · RECOVERY-005–007).
+        if (cgGen) throw new Error('cg.err.genBusy');
+        const fileName = figma.root.name;
+        const rec = await createGenStore(figma.clientStorage).get(fileName, msg.runId);
+        if (!rec) throw new Error('cg.err.genGone');
+        cgGen = { cancel: false, decide: null };
+        try {
+          const names = Object.fromEntries(rec.units.map((u) => [u.unitId, u.name]));
+          const out = await runGeneration({ plan: rec.plan, names, snapshot: { rootId: '', takenAt: 0, nodes: [], varNames: {} }, fileName, resume: rec }, cgGenIo(msg));
+          commitUndo(figma);
+          post({ type: 'CG_GEN_RESULT', ...rid(msg), ...out });
+        } finally { cgGen = null; }
+        break;
+      }
+      case 'CG_GEN_CANCEL': {
+        if (cgGen) cgGen.cancel = true; // 다음 양보 지점에서 멈춘다(GEN-035 · 036)
+        break;
+      }
+      case 'CG_GEN_DECIDE': {
+        const d = cgGen?.decide;
+        if (d) { cgGen!.decide = null; d(msg.keep); }
+        break;
+      }
+      case 'CG_GEN_CLEAR': {
+        // [이번 생성 지우기] · 복구 [지우기](§5.3) — genRun이 이 runId인 노드만.
+        if (cgGen) throw new Error('cg.err.genBusy');
+        const left = await clearRun(figma.root.name, msg.runId, figma.clientStorage, () => Date.now());
+        commitUndo(figma);
+        post({ type: 'CG_GEN_CLEARED', ...rid(msg), runId: msg.runId, left });
+        break;
+      }
+      case 'CG_GEN_SCAN': {
+        // 다시 열 때 — 끝나지 않은 생성 · 고아 결과(읽기 · 30일 지난 끝난 기록만 정리 — §3.3 ⑥).
+        const rows = await scanRecovery(figma.root.name, figma.clientStorage, () => Date.now());
+        post({ type: 'CG_GEN_RECOVERY', ...rid(msg), rows });
         break;
       }
       case 'READ_DARK_LIST': {
