@@ -295,6 +295,7 @@ export async function runApply(c: ApplyCtx & { targets: { nodeId: string; unitId
       orig.visible = false;
       hidden = true;
       journalSet({ ...entry, instanceId: made.id, state: 'hidden' });
+      await io.yieldNow(); // 오토 레이아웃이 숨긴 원본을 흐름에서 뺀 뒤에 자리를 읽는다
       const o2 = await get(orig.id);
       const i2 = await get(made.id);
       if (!o2 || o2.visible !== false || !i2 || !sameBox(before, i2.absoluteBoundingBox)) throw new Error('verify');

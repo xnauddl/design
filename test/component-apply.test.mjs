@@ -54,13 +54,14 @@ test('자동 조합 — ⓐ 생성 원본 → ⓑ 힌트 → ⓒ 첫 단위 기�
   assert.equal(hintSig([{ nodeId: '2', combo: 'b' }, { nodeId: '1', combo: 'a' }]), '1=a|2=b');
 });
 
-test('결과 — 실패 → 취소 → 성공 · 0 칸 · 꼴 · 되돌릴 대상(성공 + 기록 저장 실패)', () => {
+test('결과 — 실패 → 취소 → 성공 · 0 칸 · 꼴 · 되돌릴 대상(성공 + 기록 저장 실패 + 복구 필요)', () => {
   const t = (name, state, o = {}) => ({ originalId: name, instanceId: 'i', name, state, originalVisible: true, ...o });
   const s = applySummary([t('A', 'done'), t('B', 'canceled', { error: 'cancel' }), t('C', 'failed', { error: 'kept' }), t('D', 'failed', { error: 'save', hiddenLeft: true }), t('E', 'restore', { error: 'restore' })]);
   assert.equal(s.form, 'partial');
   assert.deepEqual([s.ok, s.cancel, s.fail], [1, 1, 3]);
   assert.deepEqual(s.lines.map((l) => `${l.name}:${l.kind}:${l.reason ?? ''}`), ['C:fail:kept', 'D:fail:save', 'E:fail:restore', 'B:cancel:cancel', 'A:ok:']);
-  assert.equal(s.revertable, 2);
+  assert.equal(s.revertable, 3, 'Instance가 남은 대상 — done · save · restore');
+  assert.equal(applySummary([t('E', 'restore', { error: 'restore' })]).revertable, 1, '실패 꼴이어도 되돌릴 대상이 있으면 버튼');
   assert.equal(applySummary([t('A', 'done')]).form, 'done');
   assert.equal(applySummary([t('A', 'failed', { error: 'changed' })]).form, 'failed');
   assert.equal(revertTargets([t('A', 'reverted'), t('D', 'reverted', { hiddenLeft: true })]).length, 0, '이미 되돌린 것은 뺌');

@@ -129,9 +129,12 @@ export function applySummary(targets: readonly ApplyTargetRec[]): ApplySummary {
     revertable: revertTargets(targets).length,
   };
 }
-/** 되돌릴 대상 = 성공 + 기록 저장만 실패(원본 숨김 · Instance 있음) — 이미 되돌린 것은 뺌(§3.6 ⑧). */
+/**
+ * 되돌릴 대상 = 이번 적용으로 Instance가 남은 대상 — 성공 + 기록 저장만 실패(원본 숨김) + 복구 필요(원본 복구 미확인 · Instance 남김)
+ * — 이미 되돌린 것은 뺌(§3.6 ⑧). 결과 꼴(완료 · 부분 · 실패)과 상관없이 하나라도 있으면 [원본 되돌리기]를 둔다.
+ */
 export function revertTargets<T extends ApplyTargetRec>(targets: readonly T[]): T[] {
-  return targets.filter((t) => t.state === 'done' || (t.hiddenLeft && t.state !== 'reverted'));
+  return targets.filter((t) => t.state !== 'reverted' && (t.state === 'done' || t.state === 'restore' || !!t.hiddenLeft));
 }
 
 /* ---------- 적용 기록(§8.4 `CgApplyRecord` — clientStorage) ---------- */

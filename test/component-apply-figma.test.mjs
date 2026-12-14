@@ -238,8 +238,22 @@ test('숨긴 뒤 실패 · 복구 미확인 — Instance 남김 · journal hidde
   const inst = figma._byId.get(icon.getPluginData(REPLACED_KEY));
   assert.ok(inst && !inst.removed, 'Instance를 남김(소실 방지)');
   assert.deepEqual(journal(figma).map((e) => e.state), ['hidden']);
+  assert.equal(out.form, 'failed');
+  assert.equal(out.revertable, 1, '실패 꼴이어도 Instance가 남았으면 [원본 되돌리기] 대상');
   const rows = await scanApplyRecovery('F', kv, NOW);
   assert.deepEqual(rows.map((r) => [r.name, r.kind]), [['Icon / Close', 'hiddenUnchecked']]);
+  // 되돌리기 — 여전히 원본을 보이게 하지 못하면 Instance를 남기고 띠 사유 restore
+  const r1 = await revertApply(out.applyRunId, kv, NOW);
+  assert.deepEqual(r1.left.map((x) => x.reason), ['restore']);
+  assert.ok(!inst.removed);
+  // 원본을 다시 보이게 할 수 있게 되면 되돌리기가 끝남 · 두 번째는 그대로(멱등)
+  Object.defineProperty(icon, 'visible', { configurable: true, get() { return this._visible; }, set(v) { this._visible = v; } });
+  const r2 = await revertApply(out.applyRunId, kv, NOW);
+  assert.deepEqual(r2.left, []);
+  assert.equal(icon.visible, true);
+  assert.ok(inst.removed);
+  assert.equal(r2.summary.revertable, 0);
+  assert.deepEqual((await revertApply(out.applyRunId, kv, NOW)).left, []);
 });
 
 test('기록 저장 실패 — 그 대상은 실패(save) · journal hidden 남김 · 나머지는 취소 · 되돌릴 대상에 듦', async () => {
