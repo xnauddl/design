@@ -38,3 +38,4 @@ export * from '../component/group';
 export * from '../component/analyze';
 export * from '../component/plan'; // 3단계 검토 · 4단계 범위 계획(generator.md §3.2 — B.107a)
 export * from '../component/validate';
+export * from '../component/store'; // 분석 · 계획 기록(generator.md §3.2 ⑧ — B.107b)

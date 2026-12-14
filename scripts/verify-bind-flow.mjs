@@ -7991,6 +7991,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(20);
     const an5 = await lastOf('CG_ANALYZE');
     check('B.107a 확인 → CG_ANALYZE · 분석 중 [다음 — 검토 →] 잠금', (await sent(p, 'CG_ANALYZE')).length === before + 1 && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) === 'true');
+    check('B.107b 확인 뒤 분석 → clearPlan: true(분석 전에 계획 기록 지움 — §3.2 ⑧ 2)', an5.clearPlan === true);
     await recv(p, { type: 'CG_ANALYSIS', reqId: an5.reqId, snapshot: snap2, analysis: analyzeSnapshot(snap2) });
     await p.waitForTimeout(30);
     await p.click('#btnCgNext2');
@@ -8001,6 +8002,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgReanalyze');
     await p.waitForTimeout(20);
     check('B.107a 정한 것이 없으면 확인 없이 바로 분석', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before + 2);
+    check('B.107b CG_ANALYSIS를 받아들인 뒤에는 clearPlan 없음', (await lastOf('CG_ANALYZE')).clearPlan === undefined);
     await recv(p, { type: 'CG_ANALYSIS', reqId: (await lastOf('CG_ANALYZE')).reqId, snapshot: snap2, analysis: analyzeSnapshot(snap2) });
     await p.waitForTimeout(30);
   }
@@ -8009,6 +8011,73 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.106 "1 분석" → 1단계 · 포커스 [분석] · CG_PEEK', !(await p.evaluate(() => document.getElementById('cgStep1').hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnCgAnalyze');
   await p.click('#btnToolBack');
   check('B.106 ‹ → 도구 목록 · 포커스 그 줄', !(await p.evaluate(() => document.getElementById('toolList').hidden)) && (await p.evaluate(() => document.activeElement?.dataset?.tool)) === 'component');
+  await p.close();
+}
+{
+  // B.107b 저장 · 복구(docs/component-system/generator.md §3.2 ⑧) — 불러오기 · 불러옴 띠 · 계획 저장 · 계획 저장 실패
+  const { analyzeSnapshot, initPlan } = await import('../dist/pure.mjs');
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(40);
+  const lastOf = async (type) => (await sent(p, type)).at(-1);
+  const n = [];
+  const a = (path, name, type, w = 100) => n.push({ path, id: 'b' + n.length, name, type, visible: true, size: { w, h: 40 }, ...(type === 'TEXT' ? { text: { characters: name, mixed: false } } : {}), bound: {}, insideInstance: false });
+  a([], 'Components', 'FRAME');
+  a([0], 'Buttons', 'FRAME');
+  [['Button / Small / Primary', 80], ['Button / Small / Secondary', 81], ['Button / Large / Primary', 120]].forEach(([nm, w], i) => { a([0, i], nm, 'FRAME', w); a([0, i, 0], 'Label', 'TEXT'); });
+  const snap = { rootId: 'r9', takenAt: 7, nodes: n, varNames: {} };
+  const analysis = analyzeSnapshot(snap);
+  await p.click('[data-tool="component"]');
+  await p.waitForTimeout(40);
+  const ld = await lastOf('CG_LOAD');
+  check('B.107b 들어오면 CG_LOAD 한 번(조용한 읽기)', !!ld && (await sent(p, 'CG_LOAD')).length === 1);
+  await recv(p, { type: 'CG_LOADED', reqId: ld.reqId, loaded: { snapshot: snap, analysis, analysisVersion: 'r9@7', plan: initPlan(snap, analysis) } });
+  await p.waitForTimeout(40);
+  check('B.107b 불러오면 2단계 · #cgStatus2 회색 띠 "이전에 분석한 결과를 불러왔어요" · 포커스 결과 트리',
+    !(await p.evaluate(() => document.getElementById('cgStep2').hidden)) && (await p.textContent('#cgStatus2')) === '이전에 분석한 결과를 불러왔어요'
+      && (await p.getAttribute('#cgStatus2', 'class')) === 'status info' && (await p.evaluate(() => document.activeElement?.id)) === 'cgTree');
+  await p.click('#btnToolBack');
+  await p.click('[data-tool="component"]');
+  await p.waitForTimeout(30);
+  check('B.107b 다시 들어와도 CG_LOAD를 다시 보내지 않음 · 띠 그대로', (await sent(p, 'CG_LOAD')).length === 1 && (await p.textContent('#cgStatus2')) === '이전에 분석한 결과를 불러왔어요');
+  await p.click('#btnCgNext2');
+  await p.waitForTimeout(30);
+  check('B.107b 다른 단계로 가면 띠를 지움 · 아직 계획 저장 없음', (await p.textContent('#cgStatus2')) === '' && (await sent(p, 'CG_SAVE_PLAN')).length === 0);
+  await p.click('#cgBody3 button[data-quick="take:0.0|0.1|0.2"]');
+  await p.waitForTimeout(30);
+  const sv = await lastOf('CG_SAVE_PLAN');
+  check('B.107b [받기] → CG_SAVE_PLAN{rootId, analysisVersion, plan(받음 · 버전 1)}', !!sv && sv.rootId === 'r9' && sv.analysisVersion === 'r9@7' && sv.plan.version === 1 && sv.plan.drafts[0].state === 'yes');
+  await recv(p, { type: 'ERROR', op: 'CG_SAVE_PLAN', reqId: sv.reqId, message: 'cg.err.planSave' });
+  await p.waitForTimeout(30);
+  const st3 = await p.textContent('#cgStatus3');
+  check('B.107b 계획 저장 실패 → #cgStatus3 "정한 것을 저장하지 못했어요" + 다음 할 일 · [다시 시도]만 주 버튼(C-D14) · 받음 그대로',
+    st3.includes('정한 것을 저장하지 못했어요') && st3.includes('플러그인을 닫으면 사라질 수 있어요. [다시 시도]를 눌러 보세요') && !st3.includes('캔버스에서')
+      && !(await p.$eval('#btnCgNext3', (b) => b.classList.contains('primary'))) && (await p.getAttribute('#cgBody3 button[data-quick="take:0.0|0.1|0.2"]', 'aria-pressed')) === 'true', st3);
+  await p.click('#cgStatus3 button >> text=다시 시도');
+  await p.waitForTimeout(30);
+  const sv2 = await lastOf('CG_SAVE_PLAN');
+  check('B.107b [다시 시도] → 지금 계획을 다시 저장', sv2.reqId !== sv.reqId && sv2.plan.drafts[0].state === 'yes');
+  await recv(p, { type: 'CG_PLAN_SAVED', reqId: sv2.reqId });
+  await p.waitForTimeout(30);
+  check('B.107b 저장 성공 → 오류 상자 지움 · 주 버튼 되돌림', (await p.textContent('#cgStatus3')) === '' && (await p.$eval('#btnCgNext3', (b) => b.classList.contains('primary'))));
+  await p.click('#cgSteps button >> text=2 결과');
+  await p.waitForTimeout(20);
+  await p.click('#btnCgReanalyze');
+  await p.waitForTimeout(20);
+  await p.click('.modal .m-foot button.primary');
+  await p.waitForTimeout(20);
+  const an = await lastOf('CG_ANALYZE');
+  check('B.107b 다시 분석 확인 → clearPlan · 계획 비움은 따로 저장 요청 없음', an.clearPlan === true && (await sent(p, 'CG_SAVE_PLAN')).length === 2);
+  await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: an.reqId, message: 'cg.err.save' });
+  await p.waitForTimeout(30);
+  const st2 = await p.textContent('#cgStatus2');
+  check('B.107b 분석 저장 실패 → 2단계에 남음 · "분석 결과를 저장하지 못했어요" / "[다시 시도]를 눌러 보세요"(Frame 다시 고르기 안내 아님)',
+    !(await p.evaluate(() => document.getElementById('cgStep2').hidden)) && st2.includes('분석 결과를 저장하지 못했어요') && st2.includes('[다시 시도]를 눌러 보세요') && !st2.includes('캔버스에서'), st2);
+  await p.click('#cgStatus2 button >> text=다시 시도');
+  await p.waitForTimeout(20);
+  check('B.107b 지우기 남음 동안 [다시 시도]에도 clearPlan', (await lastOf('CG_ANALYZE')).clearPlan === true);
   await p.close();
 }
 await browser.close();
