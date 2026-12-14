@@ -370,12 +370,12 @@
 - **목록** = 7단계와 같은 단위(§3.3 ② (ㄱ) 4단계 고른 단위 + (ㄴ) 강제 표시 의존 — `buildApprovePlan`, 순서도 7단계와 같음). 순환 · 보류 단위는 줄을 만들지 않는다. 7단계 체크(화면 메모리)와 상관없이 모두 보인다(5단계에는 체크가 없다).
 - 줄(두 줄 — §3.2 ⑤의 Set 줄과 같은 모양 · 위 1px 선으로만, 카드 아님): 1줄째 Set "{이름} × {k}" · 단일 후보 이름 + 끝 ›, 2줄째 회색 꼬리 "연결 {a} · 이미 연결 {e}"(켠 줄 a · `existing`이면서 끈 줄 e) + 오류가 있으면 " · 오류 {x}"(오류 글자 색). 줄이 하나도 없는 단위는 꼬리 "붙일 변수 없음"(›는 두고 하위 화면은 빈 안내). 강제 표시 단위는 꼬리 앞에 "필요 · 하위 · "(§3.3 ② 꼬리와 같은 말).
 - 아래 요약(회색): "변수 연결 {r}곳"(r = 모든 단위에서 켠 줄 수 — 7단계 요약 r과 같은 셈법이지만 7단계는 켠 단위만 셈) + 오류가 있으면 " · 오류 {x}곳".
-- 이전 분석 기록(B.109 전 분석 — 스냅샷에 `sizing` · `PaintSummary.alpha`가 없음, §4.1)을 불러온 경우 목록 위 회색 한 줄 "이전 분석이라 크기 · 색 줄이 없어요 — 다시 분석하면 보여요"(그 필드의 줄은 만들지 않음 — 추정하지 않음. 문구는 정밀 시안에서 확인).
+- 이전 분석 기록(B.109 전 분석 — 스냅샷에 `mapFields` 표시가 없음, §4.1)을 불러온 경우 목록 위 회색 한 줄 "이전 분석이라 크기 · 색 줄이 없어요 — 다시 분석하면 보여요"(그 필드의 줄은 만들지 않음 — 추정하지 않음. 문구는 정밀 시안에서 확인).
 - 아래 고정 줄: [‹ 4 범위](보조 · `cg.backScope`) · [다음 →](주 — 7단계로). 켠 줄 중 오류(`mismatch` · `scope` · `missing`)가 하나라도 있거나 변수를 읽는 중 · 읽기 실패면 잠금(`aria-disabled` + 툴팁 — 오류: "맞지 않는 연결을 끄거나 다른 변수를 고르세요" · 읽는 중/실패: "변수를 읽은 뒤에 갈 수 있어요". 문구는 정밀 시안에서 확인 · CG9-D4). 줄이 0이어도(붙일 변수 없음) 갈 수 있다.
 
 **③ 5단계 하위 화면 — 한 화면에 한 단위**
 - 머리 안내(회색) 한 줄: "값이 같은 변수만 고를 수 있어요. 자동으로 고른 칸 **자동**"(끝 "자동"은 강조 색 글자 — 3단계 하위 화면과 같은 범례 · §4.4 출처 표시).
-- **Variant 부분:** 만들 조합(`variants.selected` — 7단계가 더한 필요 조합 포함, 빠진 조합 없음)마다 부분 제목(굵은 작은 글 한 줄) "{축}={값}, {축}={값}"(Figma Variant 이름과 같은 꼴 — 예 "Size=Small, Type=Primary") · 기본 Variant는 끝에 " · 기본". 단일 단위는 부분 제목 없이 표 하나. 부분 순서 = 7단계 `selected` 순서(기본 조합 먼저). 줄이 없는 부분은 제목 아래 회색 "붙일 변수 없음".
+- **Variant 부분:** 만들 조합(`variants.selected` — 7단계가 더한 필요 조합 포함, 빠진 조합 없음)마다 부분 제목(굵은 작은 글 한 줄) "{축}={값}, {축}={값}"(Figma Variant 이름과 같은 꼴 — 예 "Size=Small, Type=Primary") · 기본 Variant는 끝에 " · 기본". 단일 단위는 부분 제목 없이 표 하나. 부분 순서 = 기본 조합 먼저, 나머지는 `variants.members` 순서(찾은 순서 — `buildApprovePlan`의 `selected` 순서와 같음 · 생성 배치 순서와는 따로). 줄이 없는 부분은 제목 아래 회색 "붙일 변수 없음".
 - **표**(머리 한 줄 + 줄마다 위 1px 선 — 카드 아님 · 카드 안 카드 없음, §2.8):
 
 ```
@@ -398,22 +398,23 @@ Size=Large, Type=Primary
   - 자동으로 고른 변수는 고르기 칸 글자를 강조 색으로 둔다(머리 범례 "자동"). 사용자가 고르면 보통 글자(`origin: 'user'`).
   - 상태 글(정밀 시안에서 확인): `ok` "연결" · `existing`(끔) "이미 연결 · {붙은 변수 이름}" · `mismatch` "값이 달라요" · `scope` "용도가 맞지 않아요" · `missing` "변수가 없어요". 오류 셋(`mismatch` · `scope` · `missing`)은 줄이 **켜져 있을 때만** 오류이고 상태 글을 오류 글자 색으로 둔다(꺼진 줄은 회색 — 진행을 막지 않음).
 - **처음 값(CG9-D2 · CG9-D3):** 후보가 있고 원본에 연결이 없는 필드 = H3 첫 후보 · 켬 · `origin: 'suggested'`. 원본에 이미 연결이 있는 필드(`existing`) = 변수 칸은 "고르지 않음"(상태 글에 붙은 변수 이름) · 끔. `existing` 줄은 후보가 없어도 보인다(H1 ②) — 후보가 없으면 고르기 칸을 잠근다(툴팁 "값이 같은 다른 변수가 없어요").
-- **동작:** 변수를 고르면 그 줄은 켜지고 `origin: 'user'`. "고르지 않음"을 고르면 꺼진다. 체크를 켜는데 고른 변수가 없으면 — `existing`이 아닌 줄은 H3 첫 후보를 다시 고르고(`suggested`), `existing` 줄은 켜지 않는다(툴팁 "바꿀 변수를 먼저 고르세요"). 체크를 끄면 고른 변수는 남는다(다시 켜면 그 변수). `existing` 줄을 켜면 생성 때 복제본(새 Variant)의 그 필드를 고른 변수로 **바꿔 붙인다** — 원본의 연결은 그대로다(§6.3).
+- **동작:** 변수를 고르면 그 줄은 켜지고 `origin: 'user'`. "고르지 않음"을 고르면 꺼진다. 체크를 켜는데 고른 변수가 없으면 — `existing`이 아닌 줄은 H3 첫 후보를 다시 고르고(`suggested`), `existing` 줄은 켜지 않는다(툴팁 "바꿀 변수를 먼저 고르세요"). 체크를 끄면 고른 변수는 남고 `origin: 'user'`가 된다(다시 켜면 그 변수 · 다시 읽어도 꺼진 채 — ④). `existing` 줄을 켜면 생성 때 복제본(새 Variant)의 그 필드를 고른 변수로 **바꿔 붙인다** — 원본의 연결은 그대로다(§6.3).
 - 표 아래 회색 안내(오류가 있을 때만 — CG9-D4): "맞지 않는 연결을 끄거나 다른 변수를 고르세요"(②의 툴팁과 같은 글).
 - 아래 고정 줄: [‹ 5 매핑](하나 — 하위 화면에서는 [다음 →]을 두지 않는다. 돌아오면 포커스는 그 단위 줄).
 - 줄이 많아도 접거나 줄이지 않는다 — 하위 화면이 세로로 스크롤한다(§3.2 ⑤ 단일 목록과 같음).
 
 **④ 계획 · 저장(§4.5 · §4.6 · B.107b ⑧)**
 - 5단계의 결정은 B.107b 계획 기록(`CgPlan`)의 새 필드 `maps`에 모인다(§4.6 — 줄 열쇠 → `{ on, variableId, origin }`). 켠 줄은 자동이든 사용자든 적고, 사용자가 끈 줄도 적는다(다시 읽어도 사용자 결정이 이긴다). 바뀔 때마다 B.107b ⑧ 2 "계획 변경"처럼 저장한다(체크 · 변수 고르기). 계획 버전(`planVersion`)은 올리지 않는다(4단계 체크와 같음 — 승인 대상 단위가 바뀌지 않음). 저장 실패는 B.107b ⑧ 3 계획 저장 실패와 같다(오류 자리 `#cgStatus5`).
-- **다시 읽을 때(②):** `origin: 'suggested'` 줄은 새로 읽은 변수로 다시 제안한다(첫 후보가 바뀌면 바꿈 · 후보가 없어지면 줄을 지움). `origin: 'user'` 줄은 고른 그대로 두고 상태만 다시 계산한다 — 변수가 지워졌으면 `missing`, 값 · 용도가 바뀌었으면 `mismatch` · `scope`(H2). 자동으로 끄지 않는다(CG9-D4 — 사용자가 끄거나 바꿈).
-- **줄 열쇠** = `{단위 id}|{멤버 경로 열쇠}|{레이어 경로 열쇠}|{필드}`(멤버 = 그 조합을 낼 원본 후보 · 경로는 멤버 기준). 3단계에서 쓸 멤버를 바꾸면 열쇠가 달라져 그 조합의 앞 결정은 쓰이지 않고 새로 제안한다. 4단계에서 조합 · 단위를 빼면 그 줄은 표에 없고(저장된 결정은 남음 — 다시 넣으면 쓰임) 생성에도 들지 않는다. 다시 분석은 계획을 전부 비우므로 `maps`도 비운다(CG7b-D1).
+- **다시 읽을 때(②):** `origin: 'suggested'` 줄은 새로 읽은 변수로 다시 제안한다(첫 후보가 바뀌면 바꿈 · 후보가 없어지면 그 결정을 지움 — 원본 연결이 있는 줄은 H1 ②로 `existing` 줄로 남음). `origin: 'user'` 줄은 고른 그대로 두고 상태만 다시 계산한다 — 변수가 지워졌으면 `missing`, 값 · 용도가 바뀌었으면 `mismatch` · `scope`(H2). 자동으로 끄지 않는다(CG9-D4 — 사용자가 끄거나 바꿈).
+- **줄 열쇠** = `{단위 id}|{멤버 경로 열쇠}|{레이어 경로 열쇠}|{필드}`(Set 단위 id 안에 `|`가 있으므로 열쇠는 나누어 읽지 않는다 — `mapplan.ts`가 줄에서 만들어 비교만 함)(멤버 = 그 조합을 낼 원본 후보 · 경로는 멤버 기준). 3단계에서 쓸 멤버를 바꾸면 열쇠가 달라져 그 조합의 앞 결정은 쓰이지 않고 새로 제안한다. 4단계에서 조합 · 단위를 빼면 그 줄은 표에 없고(저장된 결정은 남음 — 다시 넣으면 쓰임) 생성에도 들지 않는다. 다시 분석은 계획을 전부 비우므로 `maps`도 비운다(CG7b-D1).
 - 5단계는 파일을 바꾸지 않는다(CG9-D5). 변수 읽기 외에 노드를 다시 읽지 않는다 — 현재 값은 분석 스냅샷(`CgSavedAnalysis.snapshot`)의 값이다.
 
-**⑤ 7단계에서 바뀌는 것** — 요약 " · 변수 연결 {r}곳"과 [‹ 5 매핑](§3.3 ②). [만들기] 때 `GenUnit.mappings` = 켠 단위의 만들 조합에서 켠 줄(§4.5). 5단계를 한 번도 열지 않았으면(그래서 `maps`가 비면) r = 0이고 연결 없이 만든다 — 자동 제안은 5단계를 열 때 만든다.
+**⑤ 7단계에서 바뀌는 것** — 요약 " · 변수 연결 {r}곳"과 [‹ 5 매핑](§3.3 ②). 7단계에 들어올 때도(어느 길로든 — 단계 줄로 5를 건너뛴 경우 포함) 5단계와 같은 변수 읽기(`CG_MAP_READ`)와 표 계산을 한다 — 저장된 `maps`를 그대로 쓰지 않고 **지금 계획 · 지금 변수로 계산한 줄**을 쓴다(그래서 자식 단위 자리 · 크기 고정 아님 · 빠진 조합 줄은 들지 않고, 5단계를 열지 않았어도 자동 제안이 켜진다 — 5단계를 거친 것과 같은 결과). 읽는 동안 요약 자리에 회색 "변수를 읽는 중…"이고 [만들기]를 잠근다(툴팁 "변수를 읽은 뒤에 갈 수 있어요"). 읽기 실패면 7단계 오류 자리에 ②와 같은 오류 상자(`cg.err.mapRead` · [다시 시도]). [만들기] 때 `GenUnit.mappings` = 켠 단위의 만들 조합에서 계산된 줄 중 켠 것(§4.5). 켠 오류 줄이 있으면 [만들기]는 §3.3 ③ 오류 상자(사유 `mapping`)로 막힌다 — `validatePlan(plan, mapIssues)`의 둘째 인자 = 표 계산이 낸 단위별 켠 오류 줄 수(순수 · §7.1). 그래서 5단계 [다음 →] 잠금을 단계 줄로 건너뛰어도 실행되지 않는다(CG9-D4).
 
 **⑥ 실행 · 결과(§5.1-1 · §5.1-8 · §6.3)**
-- **직전 검사:** 변수를 다시 읽고 승인 단위의 원본 후보에서 매핑 필드 값을 다시 읽어, 켠 줄마다 값 같음 · 용도 · 변수 있음 · 필드 있음(`unsupported` — 예 크기가 고정이 아니게 바뀜)을 확인한다. 하나라도 어긋나면 그 단위와 기대는 조상(전이)만 `held` — 결과 사유 줄 "{이름} — 변수 연결이 맞지 않아요 · 5 매핑에서 확인해 주세요"(문구는 정밀 시안에서 확인). 그 밖의 단위는 실행한다(§3.3 ③ 원본 구조 바뀜과 같은 규칙).
-- **순서 8:** 그 단위의 Variant(새 Component)마다 켠 줄을 경로로 찾아 연결하고 다시 읽어 확인한다(§6.3). 연결 · 확인이 실패하면 그 단위는 실패(§7.2 · §5.3 — 그 단위 노드만 정리) · 사유 줄 "{이름} — 변수를 붙이지 못했어요"(구현 때 i18n `cg.reason.mapFail` · 문구는 정밀 시안에서 확인).
+- **직전 검사:** 변수를 다시 읽고 승인 단위의 원본 후보에서 매핑 필드 값을 다시 읽어, 켠 줄마다 값 같음 · 용도 · 변수 있음 · 필드 있음(`unsupported` — 예 크기가 고정이 아니게 바뀜)을 확인한다. 하나라도 어긋나면 그 단위와 기대는 조상(전이)만 `held` — 결과 사유 줄 "{이름} — 변수 연결이 맞지 않아요 · 5 매핑에서 확인해 주세요"(i18n `cg.genReason.mapChanged` · 문구는 정밀 시안에서 확인). 그 밖의 단위는 실행한다(§3.3 ③ 원본 구조 바뀜과 같은 규칙).
+- **[이어서 하기](§3.3 ⑥):** 남은(끝나지 않은) 단위마다 위 매핑 직전 검사를 하고 순서 8까지 한다 — 어긋나면 그 단위 `held`(같은 사유 줄). 이미 끝난 단위는 다시 붙이지 않는다.
+- **순서 8:** 그 단위의 Variant(새 Component)마다 켠 줄을 경로로 찾아 연결하고 다시 읽어 확인한다(§6.3). 연결 · 확인이 실패하면 그 단위는 실패(§7.2 · §5.3 — 그 단위 노드만 정리) · 사유 줄 "{이름} — 변수를 붙이지 못했어요"(i18n `cg.genReason.mapFail` · 문구는 정밀 시안에서 확인).
 - 결과 요약 문구는 바꾸지 않는다(§3.3 ⑤).
 
 **⑦ 키보드 · 포커스** — 5단계 목록에 들어오면 첫 단위 줄. 하위 화면에 들어가면 첫 줄의 체크(줄이 없으면 [‹ 5 매핑]). 창 스크롤 열쇠 `tools:component:5`. 머리 ‹ · Esc = 도구 목록(§3.3 ⑦과 같음).
@@ -435,14 +436,16 @@ interface FrameSnapshot {
   takenAt: number;                    // 분석 시각 — 실행 직전 다시 읽어 바뀌었으면 막음(§7)
   nodes: SnapNode[];                  // 깊이 우선 순서
   varNames: Record<string, string>;   // bound에 나온 변수 id → 이름(Variant 축 제안 · 표시용). 이름을 못 읽은 변수(지워짐 · 라이브러리 읽기 실패)는 넣지 않는다 — 축 제안에 쓰지 않고, 변수 요약에는 그대로 센다
+  mapFields?: 1;                      // B.109 추가 — 이 스냅샷이 sizing · exact · PaintSummary.alpha를 읽었다는 표시. 없으면 B.109 전 기록 → 크기 · 색 매핑 줄 없음 + 5단계 안내 줄(§3.4 ②)
 }
 interface SnapNode {
   path: LayerPath; id: string; name: string; type: string;
   visible: boolean; locked?: boolean; size: { w: number; h: number };   // locked는 2026-12-11 추가(구현 대상) — 실제 숨김 · 잠금은 조상까지 따라가 구함
-  sizing?: { h: string; v: string };  // B.109 추가 — layoutSizingHorizontal · Vertical(그 속성이 있는 노드만). 크기 매핑 줄은 그 축이 'FIXED'일 때만(§6.2). 없으면(B.109 전 기록) 크기 줄 없음
+  sizing?: { h: string; v: string };  // B.109 추가 — layoutSizingHorizontal · Vertical(그 속성이 있는 노드만). 크기 매핑 줄은 그 축이 'FIXED'일 때만(§6.2)
+  exact?: { w: number; h: number };   // B.109 추가 — 반올림하지 않은 크기를 소수 둘째 자리로(round2). 매핑의 너비 · 높이 값은 이것(size는 Math.round라 Frame 대조 · 표시용 그대로 — 32.5가 33으로 잘못 맞지 않게)
   autoLayout?: { mode: 'HORIZONTAL' | 'VERTICAL' | 'GRID'; padding: [number, number, number, number]; gap: number; counterGap?: number; align: string; sizing: { h: string; v: string } };
   radius?: number | [number, number, number, number];
-  fills?: PaintSummary[]; strokes?: PaintSummary[]; strokeWeight?: number;   // 사진 채움은 PaintSummary.kind = 'image'. B.109: PaintSummary에 alpha(칠의 `opacity` — 소수 둘째 자리 · `bind.ts` `itemAlpha`와 같은 값) 추가 — 없으면(B.109 전 기록) 색 매핑 줄 없음
+  fills?: PaintSummary[]; strokes?: PaintSummary[]; strokeWeight?: number;   // 사진 채움은 PaintSummary.kind = 'image'. B.109: PaintSummary에 alpha(단색 칠의 `opacity`를 `roundAlpha`한 값 — `bind.ts`가 칠 투명도를 읽는 방식과 같음) 추가. `mapFields`가 없는 스냅샷은 색 매핑 줄 없음
   text?: { characters: string; mixed: boolean; styleId?: string; fontSize?: number; lineHeight?: string; letterSpacing?: string };
   instance?: { mainKey?: string; mainName?: string; variantName?: string; mainId?: string; remote: boolean; inSet: boolean };   // getMainComponentAsync()로 읽음. mainKey = 메인 key(같은 메인 판정 — 이름 아님). mainName = Set 소속이면 Set 이름, 아니면 메인 이름. variantName = Set 소속일 때 메인 이름(예 "Type=Primary"). 메인을 못 읽으면 mainKey · mainName · variantName 없음 · remote = false(§3.1 ⓔ)
   bound: Record<string, string>;      // 필드 → 변수 id (지금 붙어 있는 연결)
@@ -568,7 +571,7 @@ interface ApplyPlanDoc { generationRunId: string; apply: ApplyPlan; approval: { 
 
 - 실행은 이 객체만 받고, 승인된 단위만 만든다(APPROVAL-007 · PROP-034). 실행 직전 `validate(plan)`이 오류 0이어야 한다(§7).
 - **의존 계산(B.108 4회차 Q1 A):** **의존 단위가 될 수 있는 후보** = 4단계 단일 목록 후보(`singleList`) + 3단계에서 받은 Set의 쓸 멤버. 받지 않음 · 정하지 않음 Set 후보의 멤버 · `excluded` · `held` 후보는 단위가 될 수 없고, 부모 복제본 안에 보통 레이어로 남는다(의존 아님). 단위 U의 바로 의존 = U의 **만들 멤버**(Set은 `variants.selected` 멤버 · 단일은 그 후보) 각각의 자식 후보(`children`)를 따라 내려가며, 단위가 될 수 있는 후보를 만나면 그 후보가 속한 단위(그 아래로는 더 내려가지 않음), 될 수 없는 후보면 그 후보의 `children`으로 더 내려간다. 자식 후보가 Set 멤버면 그 조합이 "필요 조합"이다(Q2 A — `selected`에 더함). 자기 자신(같은 Set의 다른 멤버)은 의존에서 뺀다. 받은 Set의 멤버라도 같은 조합에서 쓸 멤버로 고르지 않은 멤버(VAR-033)는 단위가 될 수 없는 후보로 본다(보통 레이어 · 그 아래로 더 내려감). 필요 조합을 더하면 그 멤버들로 다시 계산한다(고정점 — §3.3 ②).
-- **B.109 값:** `mappings` = 그 단위의 만들 조합(`variants.selected`)에서 켠 매핑 줄(`CgPlan.maps` — §3.4 ④ · §6.1). `values` = 빈 배열(사용자 값 입력 화면 없음 — 뒤 B), `properties` = VARIANT만(B.110). 7단계 체크로 끈 단위의 매핑은 실행하지 않는다(그 단위를 만들지 않음).
+- **B.109 값:** `mappings` = 그 단위의 만들 조합(`variants.selected`)에서 계산된 줄 중 켠 것(§3.4 ⑤ · §6.1). 코드 `CgGenUnit`(`plan.ts`)에는 지금 `values` · `mappings` 필드가 없다 — B.109에서 `mappings?: MappingRule[]`를 더하고(없으면 빈 배열로 읽음), 생성 기록(`CgGenRecord.plan` — §5.3)에도 실려 [이어서 하기]가 쓴다. `values` = 빈 배열(사용자 값 입력 화면 없음 — 뒤 B), `properties` = VARIANT만(B.110). 7단계 체크로 끈 단위의 매핑은 실행하지 않는다(그 단위를 만들지 않음).
 - **B.108 값:** `values` · `mappings` = 빈 배열(B.109 · B.110), `properties` = VARIANT만. `snapshot`은 `buildPlan`이 받지 않는다 — 실행 메시지에 분석 기록의 `analysisVersion`만 보내고 코드 쪽이 저장된 `CgSavedAnalysis.snapshot`과 비교한다(§5.1-1). `approval`은 7단계 화면 메모리의 체크로 [만들기] 때 채운다(`pending` 안 씀 — §3.3 ② · 4회차 Q3 A).
 - **B.108 필수 의존(2회차 2 A · 3회차 A):** `units` = 4단계 고른 단위 + **그 단위의 `dependsOn`(전이 포함)**. 4단계에서 안 골랐어도 전이 닫힘에 들면 `GenUnit`으로 넣는다. Set이면 `variants.selected` · `defaultCombo`를 §3.3 ② 규칙으로 채운 뒤 승인 화면에 올린다 — 실행 모듈이 단위를 새로 만들지 않는다.
 - 적용 계획(`ApplyPlanDoc`)은 생성 계획에 들지 않는다 — 생성을 승인해도 적용은 따로 승인한다(§8).
@@ -594,7 +597,7 @@ interface CgSavedPlan {               // 열쇠 …/{rootId}/plan
   planVersion: number;                // = CgPlan.version — 받기 · 받지 않기 때 오름(APPROVAL-002 · 003의 "수정" = 승인 대상이 바뀌는 변경. 받기 전 입력 · 4단계 체크는 버전을 올리지 않지만 저장은 함)
   plan: CgPlan;                       // 3 · 4 · 5단계 계획 그대로(Origin 포함 — ANALYSIS-009). B.109: CgPlan.maps 추가(아래)
 }
-// B.109 — CgPlan에 더함(없으면 빈 객체 — B.109 전 기록도 그대로 불러옴 · v는 1 그대로)
+// B.109 — CgPlan에 더함(없으면 빈 객체 — B.109 전 기록도 그대로 불러옴 · v는 1 그대로). 형식 확인(store.ts isSavedPlan)에 더함: maps가 있으면 객체이고 항목마다 on 불리언 · variableId 문자열|null · origin 둘 중 하나 — 어긋나면 그 계획 기록을 불러오지 않음(RECOVERY-009)
 interface CgPlanMapsField {
   maps?: Record<string, {             // 줄 열쇠 `{단위 id}|{멤버 경로 열쇠}|{레이어 경로 열쇠}|{필드}`(§3.4 ④)
     on: boolean;                      // 켬 = 생성 때 붙임
@@ -687,8 +690,8 @@ interface MappingRow {                // 화면 표 한 줄(계산 결과 — �
 - 한 Variant에 줄 여러 개(높이 · 여백 · 간격 · 글자 크기 · 모서리 · 색)를 둔다. 예: Small → `size/button/sm/height`, Large → `size/button/lg/height`.
 - 변수 모드는 쓰지 않는다(`setExplicitVariableModeForCollection` 쓰지 않음 — CG-D5).
 - 표의 열: 대상 · 현재 값 · 변수 · 변수 값 · 상태(§3.4 ③ — 브리프 7-3의 "실패 이유"는 상태 글과 결과 사유 줄이 맡는다).
-- **줄 만들기(H1):** 단위의 만들 조합마다, 그 멤버의 레이어(멤버 루트 포함 · 깊이 우선 순서)와 §6.2 B.109 필드마다 — 스냅샷에 값이 있고(필드 조건 포함) ① 후보가 하나 이상이거나 ② 원본에 연결(`SnapNode.bound` · `PaintSummary.boundVar`)이 있으면 줄 하나. `radius` 줄의 원본 연결 = 네 모서리 열쇠(`topLeftRadius` → `topRightRadius` → `bottomRightRadius` → `bottomLeftRadius`) 중 처음 붙은 것. 빼는 레이어: **자식 단위 자리**(B.108 `links`의 경로와 그 아래 — 생성 때 Instance로 바뀌므로 그 매핑은 자식 단위의 줄이 맡는다) · `changed` · 인스턴스 안쪽(스냅샷에 없음) · 인스턴스 노드 자신(B.109는 빼고 뒤 B에서 다룸).
-- **후보(H2 · H3):** 로컬 변수(`bind.ts` `readVarInfos` — 읽기만) 중 타입이 필드와 같고(`scopes.ts` `fieldResolvedType` — 색 필드는 COLOR · 그 밖 FLOAT) · 값 키가 현재 값과 같고(`sameValue.ts` `valueKeyOf` — S2-P2, 허용오차 없음) · 그 변수 자신의 용도가 필드에 맞는(칠은 `fillScopesFor(레이어 종류)` · 선 `STROKE_SCOPES` · 그 밖 `FIELD_SCOPE` — `ALL_SCOPES`는 맞음) 변수. `candidatePool`의 별칭 · 원시값 · 플러그인 역할을 **가족 판정 없이** 모두 넣고(5단계는 쓰임 이름이 없음) 거울 · 표시 없는 옛 단계 이름 별칭은 뺀다(S2-P4). 순서는 `candidateOrder`. **용도 예외(S2-P3 — 플러그인 Global에 용도를 더해 붙임) · 새 Semantic으로 감싸기(S2-P6) · 라이브러리 변수는 쓰지 않는다** — 매핑은 변수를 만들거나 바꾸지 않는다(§7.2 Variable 스냅샷).
+- **줄 만들기(H1):** 단위의 만들 조합마다, 그 멤버의 레이어(멤버 루트 포함 · 깊이 우선 순서)와 §6.2 B.109 필드마다 — 스냅샷에 값이 있고(필드 조건 포함) ① 후보가 하나 이상이거나 ② 원본에 연결(`SnapNode.bound` · `PaintSummary.boundVar`)이 있으면 줄 하나. `radius` 줄의 원본 연결 = 네 모서리 열쇠(`topLeftRadius` → `topRightRadius` → `bottomRightRadius` → `bottomLeftRadius`) 중 처음 붙은 것. `strokeWeight` 줄의 원본 연결 = `strokeWeight` 또는 방향 열쇠(`strokeTopWeight` → `strokeRightWeight` → `strokeBottomWeight` → `strokeLeftWeight`) 중 처음 붙은 것(Figma가 방향별로 기록 — `bind.ts` `nodeFieldState`). 연결 뒤 확인(§6.3)도 같은 열쇠들로 본다(넷 모두 그 변수). 빼는 레이어: **자식 단위 자리**(B.108 `links`의 경로와 그 아래 — 생성 때 Instance로 바뀌므로 그 매핑은 자식 단위의 줄이 맡는다) · `changed` · 인스턴스 안쪽(스냅샷에 없음) · 인스턴스 노드 자신(B.109는 빼고 뒤 B에서 다룸).
+- **후보(H2 · H3):** (`existing` 줄은 아래 후보에서 이미 붙은 변수 `existingVar`를 뺀다 — 바꿔 붙일 다른 변수만.) 로컬 변수(`bind.ts` `readVarInfos` — 읽기만) 중 타입이 필드와 같고(`scopes.ts` `fieldResolvedType` — 색 필드는 COLOR · 그 밖 FLOAT) · 값 키가 현재 값과 같고(`sameValue.ts` `valueKeyOf` — S2-P2, 허용오차 없음) · 그 변수 자신의 용도가 필드에 맞는(칠은 `fillScopesFor(레이어 종류)` · 선 `STROKE_SCOPES` · 그 밖 `FIELD_SCOPE` — `ALL_SCOPES`는 맞음) 변수. `candidatePool`의 별칭 · 원시값 · 플러그인 역할을 **가족 판정 없이** 모두 넣고(5단계는 쓰임 이름이 없음) 거울 · 표시 없는 옛 단계 이름 별칭은 뺀다(S2-P4). 순서는 `candidateOrder`. **용도 예외(S2-P3 — 플러그인 Global에 용도를 더해 붙임) · 새 Semantic으로 감싸기(S2-P6) · 라이브러리 변수는 쓰지 않는다** — 매핑은 변수를 만들거나 바꾸지 않는다(§7.2 Variable 스냅샷).
 - **상태(켠 줄 기준 — 고른 변수 v):** v가 없어짐 → `missing` · v의 값 키 ≠ 현재 값 → `mismatch` · v의 용도가 필드에 맞지 않음 → `scope` · 그 밖 → `ok`. 꺼진 줄 중 원본 연결이 있으면 `existing`, 아니면 `ok`(꺼짐 — 아무것도 하지 않음). `unsupported`(레이어에 그 필드가 없음)는 화면 줄에는 생기지 않고(H1) 실행 직전 검사에서만 생긴다. 검사 순서는 위 순서 — 하나만 보인다.
 
 ### 6.2 붙일 수 있는 필드 (확인됨)
@@ -707,14 +710,29 @@ interface MappingRow {                // 화면 표 한 줄(계산 결과 — �
 
 | `MapField` | 화면 이름 | 스냅샷 값 · 조건 | 붙이기 |
 |---|---|---|---|
-| `width` · `height` | 너비 · 높이 | `size.w` · `size.h` — 글자 레이어가 아니고 그 축의 `sizing`이 `'FIXED'`일 때만(hug · fill에 붙이면 크기 방식이 바뀜) | `setBoundVariable('width' \| 'height')` |
+| `width` · `height` | 너비 · 높이 | `exact.w` · `exact.h`(`size`가 아님 — 반올림 값) — 글자 레이어가 아니고 그 축의 `sizing`이 `'FIXED'`일 때만(hug · fill에 붙이면 크기 방식이 바뀜) | `setBoundVariable('width' \| 'height')` |
 | `padding*` | 위 · 오른쪽 · 아래 · 왼쪽 여백 | `autoLayout.padding` | `setBoundVariable` |
 | `itemSpacing` | 간격 | `autoLayout.gap` — 방향이 HORIZONTAL · VERTICAL이고 주 정렬이 `SPACE_BETWEEN`이 아닐 때만(`align` 앞 칸 — 사이 간격 자동은 붙이지 않음, `extract.ts` `gapSkip`과 같은 뜻) | `setBoundVariable` |
 | `radius` | 모서리 | `radius`가 숫자(네 모서리 같음 · 0 아님) | 네 모서리(`topLeftRadius` …)에 같은 변수 |
 | `radius.*` | 왼쪽 위 · 오른쪽 위 · 오른쪽 아래 · 왼쪽 아래 모서리 | `radius`가 네 값(0인 모서리는 줄 없음) | 그 모서리 하나 |
-| `strokeWeight` | 선 두께 | `strokeWeight`(선이 있고 네 방향이 같을 때만 스냅샷에 있음) | `setBoundVariable('strokeWeight')` |
+| `strokeWeight` | 선 두께 | `strokeWeight` — 보이는 선(`strokes` 중 `visible`)이 하나 이상이고 네 방향이 같을 때만(스냅샷은 숨긴 선만 있어도 값을 넣으므로 보임을 따로 봄 — `bind.ts`와 같은 기준) | `setBoundVariable('strokeWeight')` — Figma는 방향별 넷(`strokeTopWeight` …)으로 기록한다 |
 | `fill.{i}` · `stroke.{i}` | 채움 · 선 색(칠이 둘 이상이면 " {i+1}") | `fills[i]` · `strokes[i]` 중 `kind === 'solid'` · 보임 · `alpha` 있음 | `setBoundVariableForPaint` 뒤 칠 배열을 다시 씀(다른 칠은 그대로) |
-| `fontSize` | 글자 크기 | `text.fontSize`(혼합 서식 아님) | 글꼴을 불러온 뒤 `setBoundVariable('fontSize')` |
+| `fontSize` | 글자 크기 | `text.fontSize`가 숫자일 때(글자 크기가 섞이지 않음 — 칠 · 글꼴만 섞인 `text.mixed`는 막지 않음) | 글꼴을 불러온 뒤 `setBoundVariable('fontSize')` |
+
+**`MapField` → Figma 필드 · 타입 · 허용 용도(후보 판정 — `scopes.ts` 함수는 Figma 필드 이름으로 부른다):**
+
+| `MapField` | Figma 필드(붙이기 · `boundVariables` 열쇠) | 타입 | 허용 용도(`PlaceInfo.allowed`) |
+|---|---|---|---|
+| `width` · `height` | `width` · `height` | FLOAT | `WIDTH_HEIGHT` |
+| `padding*` · `itemSpacing` | 같은 이름 | FLOAT | `GAP` |
+| `radius` | `topLeftRadius` · `topRightRadius` · `bottomRightRadius` · `bottomLeftRadius` | FLOAT | `CORNER_RADIUS` |
+| `radius.topLeft` … | 그 모서리 하나(`topLeftRadius` …) | FLOAT | `CORNER_RADIUS` |
+| `strokeWeight` | `strokeWeight`(기록은 방향별 넷) | FLOAT | `STROKE_FLOAT` |
+| `fill.{i}` | `fills[i]`(칠의 `boundVariables.color`) | COLOR | `fillScopesFor(레이어 종류)` |
+| `stroke.{i}` | `strokes[i]` | COLOR | `STROKE_SCOPES` |
+| `fontSize` | `fontSize` | FLOAT | `FONT_SIZE` |
+
+`PlaceInfo` = `{ type, key: 현재 값 키, allowed }` — `usage` · `roleOk` · `textGroup` · `tokenName`은 두지 않는다(그래서 플러그인 역할은 `candidatePool`의 `roles`로 받아 가족 판정 없이 후보에 넣고, 글자 크기 자리도 이름 접두사로 거르지 않는다 — 용도 `FONT_SIZE` 또는 `ALL_SCOPES`인 같은 값 변수가 모두 후보. 예: `spacing/14`(용도 `ALL_SCOPES`)도 14px 글자 크기의 후보이고 S2-P5 순서로 줄을 선다).
 
 - 위에 없는 필드(최소 · 최대 크기 · 보조 간격 · 격자 간격 · 선 네 방향 따로 · 투명도 · 줄 높이 · 자간 · 굵기 · 글꼴 · 문단 · 효과)는 B.109에서 줄을 만들지 않는다(스냅샷에 값이 없음 — 뒤 B에서 스냅샷과 함께 넓힘).
 - 줄 높이 · 자간은 **px일 때만**(변수는 단위를 담지 못함 — 기존 규칙과 같음).
@@ -739,7 +757,7 @@ interface MappingRow {                // 화면 표 한 줄(계산 결과 — �
 | 속성 | 이름 빈칸 · 중복 · `=` `,` 포함 · 값 0개 · 값 이름 중복 · 기본 값 없음 | 오류 |
 | 조합 | `selected`에 찾은 조합(`members`)이 아닌 키 — 빠진 조합 포함(G-1) · 한 조합에 멤버 둘 이상(VAR-033) · `defaultCombo`가 `selected` 밖 · 맞지 않음 표시(§4.6) | 오류 |
 | 값 | 같은 레이어 · 필드에 같은 수로 맞는 `user` 값 둘 · 같은 수로 맞는 `MappingRule` 둘 | 오류 |
-| 매핑 | **켠** 줄의 `mismatch` · `scope` · `unsupported` · `missing`(B.109 — CG9-D4. 꺼진 줄 · `existing`은 오류 아님). 순수 `validate`는 5단계 표 계산 결과(마지막 변수 읽기)를 받아 보고(사유 `mapping` — "맞지 않는 변수 연결이 있어요" · 문구는 정밀 시안에서 확인), 실행 직전 검사가 다시 읽어 확인한다(§3.4 ⑥) | 그 줄 오류(줄을 빼면 진행) — 5단계 [다음 →] 잠금 · 7단계 오류 상자 |
+| 매핑 | **켠** 줄의 `mismatch` · `scope` · `unsupported` · `missing`(B.109 — CG9-D4. 꺼진 줄 · `existing`은 오류 아님). 순수 `validate`는 5단계 표 계산 결과(마지막 변수 읽기)를 받아 보고(`validatePlan(plan, mapIssues)` — `mapIssues` = 단위 id → 켠 오류 줄 수, 사유 `PlanIssueCode` `mapping` · i18n `cg.planIssue.mapping` "맞지 않는 변수 연결이 있어요" · 문구는 정밀 시안에서 확인), 실행 직전 검사가 다시 읽어 확인한다(§3.4 ⑥) | 그 줄 오류(줄을 빼면 진행) — 5단계 [다음 →] 잠금 · 7단계 오류 상자 |
 | 속성 레이어 | 경로가 없음 · 인스턴스 안쪽 · 루트(§10 L3) · 혼합 서식 글자 | 오류 / 혼합 서식은 경고 |
 | 규모 | 만들 Variant 수(찾은 조합 중 고른 것) | 경고(수치는 정하지 않음 — 부록 E) |
 | 승인 · 의존 | 승인되지 않은(`rejected`) 단위는 만들지 않음. 켠 단위의 `dependsOn`(전이 포함)은 `units`에 있고 `approved`여야 함(APPROVAL-010 · §3.3 ② · 2·3회차 — 조상이 켠 채 자손 `rejected`면 오류). 보류는 직전 검사 실패 · 순환(GEN-015) 등(APPROVAL-023) | 그 단위 오류(다른 독립 단위는 진행 — APPROVAL-014) |
