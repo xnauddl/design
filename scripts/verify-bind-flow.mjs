@@ -9096,6 +9096,165 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   }
 }
 
+/* ---------- B.16 C 변수 탭 빈 상태 · 삭제 뒤 포커스(ia-v4 §4.6 "빈 상태" · §4.9 "삭제" · B.16 C) ---------- */
+{
+  const CG = { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm', tierWhy: { kind: 'owned' } };
+  const CS = { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l', tierWhy: { kind: 'owned' } };
+  const col = (id, name, hex) => ({ id, name, collectionId: 'g', type: 'COLOR', values: { m: { kind: 'color', hex } }, scopes: [], description: '' });
+  const GV = [col('g0', 'color/gray/0', '#FFFFFF'), col('g5', 'color/gray/500', '#667085'), col('g9', 'color/gray/900', '#111111'), col('b5', 'color/blue/500', '#2E90FA')];
+  const TX = { id: 'tx', name: 'color/text/default', collectionId: 's', type: 'COLOR', values: { l: { kind: 'alias', aliasId: 'g9', aliasName: 'color/gray/900' } }, scopes: [], description: '' };
+  const act = (p) => p.evaluate(() => { const a = document.activeElement; return a?.id || a?.dataset?.key || a?.tagName || ''; });
+  const modalText = (p) => p.evaluate(() => document.querySelector('.modal .ed-plain')?.textContent ?? '');
+  const createLocked = (p) => p.evaluate(() => [...document.querySelectorAll('.modal button')].find((b) => b.textContent.startsWith('만들기'))?.getAttribute('aria-disabled') === 'true');
+  const cancelModal = (p) => p.click('.modal button >> text=취소');
+  /** 행 메뉴 › 삭제 › [삭제] → DELETE_VARIABLE · VARIABLE_DELETED. 표는 부르는 쪽이 보낸다. */
+  async function delVar(p, id) {
+    await rightClick(p, `.vf-n[data-id="${id}"]`);
+    await p.click('.ctx-menu button >> text=삭제');
+    await p.click('.modal button.danger');
+    const d = (await sent(p, 'DELETE_VARIABLE')).at(-1);
+    await recv(p, { type: 'VARIABLE_DELETED', reqId: d.reqId, id });
+    await p.waitForTimeout(30);
+  }
+  {
+    // ① (가) 컬렉션 · 변수 0개 · 선택 없음 → 안내 줄 [＋ 변수 만들기] · (라) 만든 뒤 새 줄 · (마) 열린 채 목록으로 바뀐 뒤 [취소]
+    const p = await open(560, 'variables');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+    await p.waitForTimeout(30);
+    check('B.16 C1 (가) 빈 상태 [＋ 변수 만들기] 보임 · plus 아이콘 · 잠기지 않음 · 머리 줄 · 하단 줄 숨김', (await visible(p, '#btnVarEmptyCreate')) && (await p.$('#btnVarEmptyCreate svg')) !== null && !(await locked(p, '#btnVarEmptyCreate')) && !(await visible(p, '#varSearch')) && !(await visible(p, '#btnCreateVar')));
+    check('B.16 C1 (가) 선택 없음 — [선택에서 변수 만들기]만 잠김', await locked(p, '#btnVarEmptyMake'));
+    await p.click('#btnVarEmptyCreate');
+    await p.waitForTimeout(30);
+    check('B.16 C1 (가) 누르면 새 변수 팝업 · 컬렉션 "Variables (새로 만듦)"', (await modalText(p)).includes('Variables (새로 만듦)'), await modalText(p));
+    await cancelModal(p);
+    await p.waitForTimeout(30);
+    check('B.16 C1 (가) [취소] → 포커스 빈 상태 [＋ 변수 만들기]', (await act(p)) === 'btnVarEmptyCreate', await act(p));
+    // (라)
+    await p.click('#btnVarEmptyCreate');
+    await p.fill('.modal .ed-field input >> nth=0', 'spacing/8');
+    await p.fill('.modal .ed-field input >> nth=1', '8');
+    await p.click('.modal button >> text=만들기');
+    const cv = (await sent(p, 'CREATE_VARIABLE')).at(-1);
+    if (cv) {
+      await recv(p, { type: 'VARIABLE_CREATED', reqId: cv.reqId, id: 'n1' });
+      await recv(p, { type: 'VAR_TABLE', collections: [CG], vars: [{ id: 'n1', name: 'spacing/8', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '8' } }, scopes: [], description: '' }] });
+      await p.waitForTimeout(40);
+    }
+    check('B.16 C1 (라) 만든 뒤 표 → 목록 · 새 줄 이름 칸 포커스', !!cv && (await visible(p, '#varList')) && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'n1', `${JSON.stringify(cv)} ${await act(p)}`);
+    // (마) 빈 상태에서 팝업을 연 채 다른 곳에서 변수가 생김 → 목록 → [취소] → 하단 단추
+    await recv(p, { type: 'VAR_TABLE', collections: [CG], vars: [] });
+    await p.waitForTimeout(30);
+    await p.click('#btnVarEmptyCreate');
+    await p.waitForTimeout(30);
+    await recv(p, { type: 'VAR_TABLE', collections: [CG], vars: [GV[0]] });
+    await p.waitForTimeout(30);
+    await cancelModal(p);
+    await p.waitForTimeout(30);
+    check('B.16 C1 (마) 연 단추가 숨으면 [취소] 뒤 보이는 하단 [＋ 변수 만들기]', (await act(p)) === 'btnCreateVar', await act(p));
+    await p.close();
+  }
+  {
+    // ① (나) 유료 · Global 고른 뒤 마지막 변수 삭제(Semantic도 0) → 빈 상태 단추 포커스 · 새 변수 컬렉션 = Global
+    const p = await open(560, 'variables');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: [CS, CG], vars: [GV[0]] });
+    await p.click('#varSide [data-key="side:col:g"]');
+    await p.fill('#varSearch', 'gray');
+    await p.waitForTimeout(30);
+    await delVar(p, 'g0');
+    await recv(p, { type: 'VAR_TABLE', collections: [CS, CG], vars: [] });
+    await p.waitForTimeout(40);
+    check('B.16 C3 (다) 마지막 변수 삭제 → 빈 상태 [＋ 변수 만들기] 포커스 · 검색어 지움', (await act(p)) === 'btnVarEmptyCreate' && (await p.inputValue('#varSearch')) === '', `${await act(p)} "${await p.inputValue('#varSearch')}"`);
+    await p.click('#btnVarEmptyCreate');
+    await p.waitForTimeout(30);
+    check('B.16 C1 (나) 유료 — 새 변수 컬렉션 = 기억한 고른 컬렉션(Global)', (await modalText(p)).includes('Global') && !(await createLocked(p)), await modalText(p));
+    await p.close();
+  }
+  {
+    // ① (다) 무료 · 플러그인 Semantic + 플러그인 Global만(변수 0) → Global · 잠기지 않음
+    const p = await open(560, 'variables');
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: [CS, CG], vars: [] });
+    await p.waitForTimeout(30);
+    await p.click('#btnVarEmptyCreate');
+    await p.waitForTimeout(30);
+    const mt = await modalText(p);
+    check('B.16 C1 (다) 무료 빈 상태 — 플러그인 Semantic을 피해 Global · [만들기] 잠기지 않음', mt.includes('Global') && !(await createLocked(p)), mt);
+    await p.close();
+  }
+  {
+    // ② C2 · ③ C3 (가)(나)(라)
+    const p = await open(560, 'variables');
+    await recv(p, PREREQ);
+    const T = (vars) => recv(p, { type: 'VAR_TABLE', collections: [CS, CG], vars });
+    await T([TX, ...GV]);
+    await p.click('#varSide [data-key="side:col:g"]');
+    await p.waitForTimeout(30);
+    const grpKey = await p.$eval('#varSide [data-key^="side:grp:g|color"]', (e) => e.dataset.key).catch(() => null);
+    if (grpKey) await p.click(`#varSide [data-key="${grpKey}"]`);
+    await p.fill('#varSearch', 'gray');
+    await p.waitForTimeout(30);
+    const selBefore = await sideAria(p);
+    await delVar(p, 'g5');
+    await T([TX, ...GV].filter((v) => v.id !== 'g5'));
+    await p.waitForTimeout(40);
+    check('B.16 C2 검색 중 삭제 — 검색어 "gray" · 고른 컬렉션 · 그룹 거름 그대로 · 다음 줄(900) 포커스', (await p.inputValue('#varSearch')) === 'gray' && (await sideSelected(p)) === 'side:col:g' && (await sideAria(p)) === selBefore && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'g9', `${await p.inputValue('#varSearch')} ${await sideSelected(p)} ${selBefore}→${await sideAria(p)} ${await act(p)}`);
+    // 다음 · 이전이 같은 그룹이 아님 → 첫 항목
+    await p.fill('#varSearch', '500');
+    await T([TX, ...GV]);
+    await p.waitForTimeout(30);
+    await delVar(p, 'g5');
+    // (라) 지운 id가 남은 표가 먼저 오면 기다림
+    await T([TX, ...GV]);
+    await p.waitForTimeout(30);
+    const pending = await p.evaluate(() => document.activeElement?.dataset?.id);
+    await T([TX, ...GV].filter((v) => v.id !== 'g5'));
+    await p.waitForTimeout(40);
+    const first = await p.evaluate(() => document.querySelector('#varTree [data-key^="v:"]')?.dataset.key);
+    check('B.16 C2 다음 · 이전이 같은 그룹 아님 → 첫 항목 · 검색어 그대로', first === 'v:b5' && (await act(p)) === 'v:b5' && (await p.inputValue('#varSearch')) === '500', `${first} ${await act(p)}`);
+    check('B.16 C3 (라) 지운 id가 남은 표에서는 포커스를 옮기지 않음', pending !== 'b5', String(pending));
+    // ③ (가) 검색 중 마지막 결과 삭제 → 검색 칸
+    await p.fill('#varSearch', 'gray/9');
+    await p.waitForTimeout(30);
+    await delVar(p, 'g9');
+    await T([TX, GV[0], GV[3]]);
+    await p.waitForTimeout(40);
+    check('B.16 C3 (가) 검색 중 마지막 결과 삭제 → 검색 칸', (await act(p)) === 'varSearch' && (await p.inputValue('#varSearch')) === 'gray/9', await act(p));
+    // ③ (나) 고른 컬렉션의 마지막 변수(다른 컬렉션엔 남음) → 사이드바 "모든 변수"(펴 있음)
+    await p.click('#btnSearchClear');
+    await p.click('#varSide [data-key="side:col:s"]');
+    await p.waitForTimeout(30);
+    await delVar(p, 'tx');
+    await T([GV[0], GV[3]]);
+    await p.waitForTimeout(40);
+    check('B.16 C3 (나) 고른 컬렉션만 빔 → 사이드바 side:all:s', (await act(p)) === 'side:all:s', await act(p));
+    // 회귀: 복제 뒤는 검색을 지움(revealVar 그대로)
+    await p.close();
+  }
+  {
+    // ③ (마) [안 쓰는 변수 찾기]로 모두 지워 0개 → 빈 상태 [＋ 변수 만들기]
+    const p = await open(560, 'variables');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: [CG], vars: [GV[0]] });
+    await p.click('#btnVarUnused');
+    await p.waitForTimeout(30);
+    const scan = (await sent(p, 'SCAN_UNUSED_VARS')).at(-1);
+    await recv(p, { type: 'UNUSED_VARS', reqId: scan.reqId, items: [{ id: 'g0', kind: 'none' }], pages: 1, layers: 1 });
+    await p.waitForTimeout(30);
+    await p.click('.modal .unused-tree .tr-row .bv-switch');
+    await p.click('.modal [data-unused="delete"]');
+    await p.waitForTimeout(30);
+    const del = (await sent(p, 'DELETE_VARIABLES')).at(-1);
+    await recv(p, { type: 'VARIABLES_DELETED', reqId: del.reqId, deleted: 1, skipped: 0, failed: 0 });
+    await recv(p, { type: 'VAR_TABLE', collections: [CG], vars: [] });
+    await p.waitForTimeout(40);
+    check('B.16 C3 (마) 안 쓰는 변수로 모두 지워 0개 → 빈 상태 [＋ 변수 만들기] 포커스', (await act(p)) === 'btnVarEmptyCreate', await act(p));
+    await p.close();
+  }
+}
+
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);

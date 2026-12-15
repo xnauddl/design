@@ -847,6 +847,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     .sub-right-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .sub-right-tail { flex: 0 0 auto; white-space: pre; }
     .var-empty { padding: var(--space-10) var(--space-2); text-align: center; }
+    /* B.16 C1 — 빈 상태 [＋ 변수 만들기](ia-v4 §4.6 "빈 상태"): 하단 단추와 같은 plus 아이콘 + 글, 링크 단추 */
+    .var-empty-create { display: inline-flex; align-items: center; gap: var(--space-1); vertical-align: bottom; }
+    .var-empty-create svg { width: 14px; height: 14px; flex: none; }
     /* IA v4 §4.2 연결 화면 */
     .sub-foot { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; background: var(--color-background-primary); border-top: 1px solid var(--color-border-default); }
 
@@ -1737,7 +1740,7 @@ button.ds-tag { border: 0; cursor: pointer; }
 
    <!-- 변수 목록(§4.4) -->
    <!-- 로컬 변수 0개(IA v4 §4.6 빈 상태) -->
-   <div class="vt-empty var-empty" id="varEmpty" style="display:none"><span data-i18n="v4.varEmpty">아직 변수가 없어요</span> · <button class="link link-btn ds-btn--link" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button></div>
+   <div class="vt-empty var-empty" id="varEmpty" style="display:none"><span data-i18n="v4.varEmpty">아직 변수가 없어요</span> · <button class="link link-btn ds-btn--link" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button> · <button class="link link-btn ds-btn--link var-empty-create" id="btnVarEmptyCreate" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">변수 만들기</span></button></div>
 
    <div id="varList" style="display:none">
     <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [안 쓰는 변수 찾기] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰 · S-4 안 쓰는 변수 찾기 단추) -->
@@ -10168,7 +10171,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     unusedWarn.hidden = true;
     const cancel = modalButton(t("common.cancel"), () => requestCloseModal("button"));
     cancel.dataset.unused = "cancel";
-    const box = openModal(unusedTitle, unusedBody, [cancel], () => opener, () => {
+    const box = openModal(unusedTitle, unusedBody, [cancel], () => varScreen() === "empty" ? $2("btnVarEmptyCreate") : opener, () => {
       if (unusedBusy()) send({ type: "CANCEL", op: "unused" });
       unusedState = null;
       unusedTitle = unusedBody = unusedFoot = unusedWarn = null;
@@ -15152,11 +15155,17 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function renderVarScreen() {
     const scr = varScreen();
+    const lostToEmpty = scr === "empty" && $2("varList").style.display !== "none" && $2("varList").contains(document.activeElement);
     $2("varLoading").style.display = scr === "loading" ? "" : "none";
     $2("varEmpty").style.display = scr === "empty" ? "" : "none";
     $2("varList").style.display = scr === "list" ? "" : "none";
+    if (scr === "empty" && query) {
+      query = "";
+      $2("varSearch").value = "";
+    }
     updateVarEmptyLock();
     if (scr === "list") renderVarList();
+    if (lostToEmpty) $2("btnVarEmptyCreate").focus();
     renderSelHome();
     if (currentToast()) judgeToastSpace();
     else syncFootShadow();
@@ -18007,7 +18016,11 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function edAfterClose(e) {
     var _a3, _b;
-    if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $2("btnCreateVar");
+    if (e.create) {
+      const o = e.create.opener;
+      if (o && document.body.contains(o) && o.getClientRects().length > 0) return o;
+      return varScreen() === "empty" ? $2("btnVarEmptyCreate") : $2("btnCreateVar");
+    }
     const { el: target, present } = focusAfterDetail(e.v.id);
     if (e.appliedAny) {
       const name = (_b = (_a3 = vmVars.find((x) => x.id === e.v.id)) == null ? void 0 : _a3.name) != null ? _b : e.v.name;
@@ -18487,9 +18500,37 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function newVarCollection() {
     const sel = currentSel();
-    return sel.kind === "col" ? vmCols.find((c) => c.id === sel.id) : void 0;
+    const col = sel.kind === "col" ? vmCols.find((c) => c.id === sel.id) : void 0;
+    if (isPaid || varScreen() !== "empty" || !isPluginSemantic(col)) return col;
+    return sidebarCollections(vmCols, vmVars, null, /* @__PURE__ */ new Set()).map((x) => x.collection).find((c) => !isPluginSemantic(c));
   }
   var afterTable = null;
+  function focusAfterDelete(next) {
+    var _a3;
+    if (varScreen() === "empty") {
+      $2("btnVarEmptyCreate").focus();
+      return;
+    }
+    if (activeTab !== "variables" || cellEd) return;
+    const items = gridItems();
+    const item = next && items.find((x) => x.dataset.key === next) || items[0];
+    if (item) {
+      items.forEach((x) => x.tabIndex = -1);
+      item.tabIndex = 0;
+      focusKey = (_a3 = item.dataset.key) != null ? _a3 : null;
+      item.scrollIntoView({ block: "nearest" });
+      item.focus({ preventScroll: true });
+      return;
+    }
+    if (query) {
+      $2("varSearch").focus();
+      return;
+    }
+    const sel = currentSel();
+    if (sel.kind !== "col") return;
+    focusSideKey = sideOpen.has(sel.id) ? `side:all:${sel.id}` : `side:col:${sel.id}`;
+    renderSidebar(sel);
+  }
   function runAfterTable() {
     var _a3;
     if (viewVarsPending) {
@@ -18498,6 +18539,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     const job = afterTable;
     if (!job) return;
+    if (job.del) {
+      if (vmVars.some((x) => x.id === job.del.id)) return;
+      afterTable = null;
+      focusAfterDelete(job.del.next);
+      return;
+    }
     if (job.openDetail) {
       const v = vmVars.find((x) => x.id === job.openDetail);
       if (!v) return;
@@ -18693,7 +18740,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       return `${o.collectionId}|${c2 < 0 ? "" : o.name.slice(0, c2)}` === gKey;
     };
     const next = sameGroup(items[i + 1]) ? items[i + 1] : sameGroup(items[i - 1]) ? items[i - 1] : null;
-    const after = (_a3 = next == null ? void 0 : next.dataset.key) != null ? _a3 : `g:${gKey}`;
+    const after = (_a3 = next == null ? void 0 : next.dataset.key) != null ? _a3 : null;
     const title = document.createElement("span");
     title.textContent = t("del.title", { name: v.name });
     const body = document.createElement("div");
@@ -18708,7 +18755,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const cancel = modalButton(t("common.cancel"), () => closeModal());
     const del = modalButton(t("del.confirm"), () => {
       delReq = ++bindReqSeq;
-      afterTable = { focus: after };
+      afterTable = { del: { id: v.id, next: after } };
       send({ type: "DELETE_VARIABLE", reqId: delReq, id: v.id });
       closeModal();
     });
@@ -18793,6 +18840,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     openPopupFrom("exportPopBody", t("export.title"), returnFocus);
   }
   $2("btnCreateVar").addEventListener("click", () => openNewVar($2("btnCreateVar")));
+  $2("btnVarEmptyCreate").addEventListener("click", () => openNewVar($2("btnVarEmptyCreate")));
   $2("btnHeadExport").addEventListener("click", () => openExportPopup($2("btnHeadExport")));
   $2("btnVarUnused").addEventListener("click", () => openUnused($2("btnVarUnused")));
   $2("varSearch").addEventListener("input", () => {
