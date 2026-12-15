@@ -2,7 +2,7 @@
    만들기 화면 실행(IA v4 §4.3)의 단계 계획(planMake) · 다크 대상 · 다 됨 문구(makeDoneText). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAKE_STEP_ORDER, planMake, makeDoneText, makeCreatedText, hasDarkTarget, darkResultText } from '../dist/pure.mjs';
+import { MAKE_STEP_ORDER, planMake, makeDoneText, makeDoneTip, joinTip, userOffSteps, makeCreatedText, hasDarkTarget, darkResultText } from '../dist/pure.mjs';
 
 const BASE = { isPaid: true, globalsOn: 5, stylesOn: 2, link: true, rename: false, dark: false };
 
@@ -128,4 +128,19 @@ test('makeDoneText — Global에서 바꾼 자리는 머리 문장 바로 뒤 ·
     'Global 2개 · Semantic 1개를 만들고 5곳에 연결했어요 · Global 연결 3곳은 Semantic으로 바꿨어요 · 다크 2개',
   );
   assert.equal(makeDoneText({ bound: 4, swapped: 0 }, { isPaid: true, linkOff: false }), makeDoneText({ bound: 4 }, { isPaid: true, linkOff: false }), 'k = 0이면 없음');
+});
+
+test('userOffSteps — "껐음"은 사용자가 끈 단계만(R8-D2 · B.16 B7)', () => {
+  assert.deepEqual(userOffSteps({ isPaid: true, link: false, rename: false, dark: false }), ['dark', 'bind', 'rename']);
+  assert.deepEqual(userOffSteps({ isPaid: false, link: false, rename: true, dark: false }), ['bind']); // 무료는 다크 줄 없음
+  assert.deepEqual(userOffSteps({ isPaid: true, link: true, rename: true, dark: true }), []);
+});
+
+test('joinTip · makeDoneTip — 문단 사이 빈 줄, 빈 문단은 뺌 · 다 됨은 missing → notes(B.16 B4)', () => {
+  assert.equal(joinTip('h', ['a', 'b'], ['n']), 'h\n\na\nb\n\nn');
+  assert.equal(joinTip('', [], ['n']), 'n');
+  assert.equal(joinTip('', [], []), '');
+  assert.equal(makeDoneTip({ styles: { s: 1, a: 0, missing: ['F'], notes: ['a'] } }), 'F\n\na');
+  assert.equal(makeDoneTip({ styles: { s: 1, a: 0, notes: ['a'] } }), 'a');
+  assert.equal(makeDoneTip({}), '');
 });

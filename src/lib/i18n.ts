@@ -916,6 +916,7 @@ export const STRINGS: Record<string, string> = {
   'make.partialStatus': '변수 만들기 일부 실패',
   'make.stepOf': '{i}/{n}단계',
   'make.stepOff': '껐음',
+  'make.stepCancelled': '취소해서 건너뜀', // [취소]로 돌지 않은 켠 단계(ia-v4 §4.3 R9-D2 · B.16 B8)
   'make.run.create': '만드는 중…',
   'make.run.dark': '다크 모드 만드는 중…',
   'make.run.textStyles': '텍스트 스타일 등록하는 중…',
@@ -957,11 +958,12 @@ export const STRINGS: Record<string, string> = {
   'op.aliasFix': '별칭 맞추기',
   'op.textStyles': '텍스트 스타일 만들기',
   'op.bind': '연결',
+  'op.find': '찾기',
   'op.rename': '이름 정리',
   'op.export': '내보내기',
   'op.unbind': '삭제된 변수 연결 풀기',
   'op.updateVar': '고치기',
-  'op.wizard': '한 번에 정리',
+  'op.wizard': '변수 만들기', // 만들기 화면 실행(ia-v4 §2.6 · B.16 B2 — 키 그대로)
   // 변수 탭 하위 화면(PR 1 중간 상태)
   // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
   // 플러그인 설정(#19) — 설정 탭에만

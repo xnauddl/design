@@ -940,6 +940,8 @@
     "make.partialStatus": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30 \uC77C\uBD80 \uC2E4\uD328",
     "make.stepOf": "{i}/{n}\uB2E8\uACC4",
     "make.stepOff": "\uAED0\uC74C",
+    "make.stepCancelled": "\uCDE8\uC18C\uD574\uC11C \uAC74\uB108\uB700",
+    // [취소]로 돌지 않은 켠 단계(ia-v4 §4.3 R9-D2 · B.16 B8)
     "make.run.create": "\uB9CC\uB4DC\uB294 \uC911\u2026",
     "make.run.dark": "\uB2E4\uD06C \uBAA8\uB4DC \uB9CC\uB4DC\uB294 \uC911\u2026",
     "make.run.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB4F1\uB85D\uD558\uB294 \uC911\u2026",
@@ -982,11 +984,13 @@
     "op.aliasFix": "\uBCC4\uCE6D \uB9DE\uCD94\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
+    "op.find": "\uCC3E\uAE30",
     "op.rename": "\uC774\uB984 \uC815\uB9AC",
     "op.export": "\uB0B4\uBCF4\uB0B4\uAE30",
     "op.unbind": "\uC0AD\uC81C\uB41C \uBCC0\uC218 \uC5F0\uACB0 \uD480\uAE30",
     "op.updateVar": "\uACE0\uCE58\uAE30",
-    "op.wizard": "\uD55C \uBC88\uC5D0 \uC815\uB9AC",
+    "op.wizard": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
+    // 만들기 화면 실행(ia-v4 §2.6 · B.16 B2 — 키 그대로)
     // 변수 탭 하위 화면(PR 1 중간 상태)
     // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
     // 플러그인 설정(#19) — 설정 탭에만

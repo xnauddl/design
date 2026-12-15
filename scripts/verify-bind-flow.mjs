@@ -8908,6 +8908,194 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.close();
   }
 }
+/* ---------- B.16 B — 만들기 결과 · 문구(ia-v4 B.16 "B — 만들기 결과 · 문구 PR" ①–⑧) ---------- */
+{
+  console.log('\n— B.16 B 만들기 결과 · 문구(ia-v4 §2.6 · §4.3 · §4.6)');
+  const T1 = [{ name: 'spacing/16', category: 'gap', value: 16, sources: ['itemSpacing'], count: 1 }];
+  const STY1 = [{ name: 'body/medium', fontSize: 14, lineHeight: 20, letterSpacing: 0, family: 'Inter', style: 'Regular', count: 3, nodeIds: ['t1'] }];
+  const DKV = { type: 'VARIABLES', vars: [{ id: 'v1', name: 'spacing/card/gap', owned: 'semantic', resolvedType: 'FLOAT' }], collections: [] };
+  const reply = async (p, type, m) => { await p.waitForTimeout(30); const q = (await sent(p, type)).filter((x) => !x.preview).at(-1); await recv(p, { ...m, reqId: q?.reqId }); };
+  const setOpt = (p, id, v) => p.evaluate(([id, v]) => { const e = document.getElementById(id); if (e.checked !== v) e.click(); }, [id, v]);
+  const resRows = (p) => p.$$eval('#makeResults .mk-res', (e) => e.map((x) => [x.querySelector('.tr-name')?.textContent ?? '', x.querySelector('.tr-cnt')?.textContent ?? '', x.title || x.querySelector('[title]')?.getAttribute('title') || '']));
+  const created = { type: 'CREATE_RESULT', created: 1, updated: 0, summary: '', roles: 1, skippedManual: 0 };
+  const darkWarn = { type: 'DARK_MODE_RESULT', targets: 0, filled: 0 };
+  /** 유료 · 만들기 화면 · 추출 + 후보 + 미리보기까지. styleOn이면 텍스트 스타일 줄을 켠다. */
+  async function bReady(p, { tokens = T1, styles = [], styleOn = false, ids = ['bw1'] } = {}) {
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+    await recv(p, { ...PREREQ, tierVars: 3, otherVars: 0 });
+    await recv(p, { ...sel(1, 0), ids });
+    await goSub(p, 'make');
+    await p.waitForTimeout(30);
+    await recv(p, { type: 'EXTRACT_RESULT', reqId: (await sent(p, 'EXTRACT')).at(-1).reqId, warnings: [], selection: 1, tokens });
+    await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: (await sent(p, 'SCAN_TEXT_STYLES')).at(-1).reqId, warnings: [], existing: [], styles });
+    await p.waitForTimeout(30);
+    if (tokens.length) await recv(p, { type: 'CREATE_RESULT', reqId: (await sent(p, 'CREATE_TOKENS')).at(-1).reqId, preview: true, created: tokens.length, updated: 0, summary: '', roles: 1, skippedManual: 0, tokenStates: Object.fromEntries(tokens.map((tk) => [tk.name, { state: 'new' }])), roleRows: [] });
+    await p.waitForTimeout(30);
+    if (styleOn) {
+      await p.click('#makeTab-ts'); await p.waitForTimeout(20);
+      await p.click('#makeTree [data-tkey^="t:"] .bv-switch'); await p.waitForTimeout(20);
+      if (tokens.length) { await p.click('#makeTab-global'); await p.waitForTimeout(20); }
+    }
+  }
+
+  // ① B1 — 연결 중 카드 3 [연결 풀기] 잠금 사유 = bind.waitLink
+  {
+    const p = await open(560, 'select');
+    await b64Setup(p);
+    await p.click('[data-k="todo-link"]');
+    await p.waitForTimeout(40);
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    const linking = (await sent(p, 'APPLY_SELECTED')).length === 1;
+    await p.click('#btnSubBack');
+    await p.waitForTimeout(40);
+    const msg = await lockMsg(p, '[data-k="unbind"]');
+    check('B.16 B1 연결 중 카드 3 [연결 풀기] — 잠금 · 사유 "연결이 끝나면 다시 해 주세요"', linking && (await locked(p, '[data-k="unbind"]')) && msg === '연결이 끝나면 다시 해 주세요' && (await sent(p, 'UNBIND_DELETED')).length === 0, `${linking} / ${msg}`);
+    await p.close();
+  }
+  // ② B3 — 최소화 중 [읽기] 찾기 실패 → "찾기 실패"
+  {
+    const p = await open(560, 'select');
+    await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, { ...sel(1, 2), scanned: 505, ids: ['b3:1'] });
+    await p.waitForTimeout(450);
+    await p.click('[data-k="read"]');
+    await p.waitForTimeout(30);
+    const ap = (await sent(p, 'APPLY')).at(-1);
+    await p.click('#btnMinimize');
+    await p.waitForTimeout(30);
+    await recv(p, { type: 'ERROR', op: 'APPLY', reqId: ap.reqId, message: 'boom' });
+    await p.waitForTimeout(30);
+    await p.click('#btnExpand');
+    await p.waitForTimeout(60);
+    check('B.16 B3 최소화 중 [읽기] 찾기 실패 → 펼친 뒤 Toast "찾기 실패"(연결 실패 아님)', (await toastText(p)) === '찾기 실패', await toastText(p));
+    await p.close();
+  }
+  // ② B2 — 실행 중 잠금 사유 · 최소화 중 실행 실패 줄 "변수 만들기" / ⑧ B9 — 결과 화면이 있으면 [보기]가 가드 없이
+  {
+    const p = await open(560, 'select');
+    await bReady(p);
+    await setOpt(p, 'makeOptDark', true); await setOpt(p, 'makeOptLink', false); await setOpt(p, 'makeOptRename', false);
+    await p.click('#btnMakeRun');
+    await reply(p, 'CREATE_TOKENS', created);
+    await reply(p, 'GET_VARIABLES', DKV);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(40);
+    const why = await lockMsg(p, '#btnVarUnused');
+    check('B.16 B2 실행 중 다른 쓰기 버튼 잠금 사유 "변수 만들기 작업이 끝나면 다시 해 주세요"', why === '변수 만들기 작업이 끝나면 다시 해 주세요', why);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(30);
+    await p.click('#btnMinimize');
+    await p.waitForTimeout(30);
+    await recv(p, { ...sel(0, 0), count: 0, ids: [] }); // 선택 풀림 — 기준 없음
+    await reply(p, 'GENERATE_DARK_MODE', darkWarn);
+    await p.waitForTimeout(60);
+    await p.click('#btnExpand');
+    await p.waitForTimeout(60);
+    check('B.16 B2 최소화 중 실행 실패 → 펼친 뒤 Toast "변수 만들기 실패"', (await toastText(p)) === '변수 만들기 실패', await toastText(p));
+    await p.evaluate(() => [...document.querySelectorAll('#toastHost button')].find((b) => b.textContent.includes('보기'))?.click());
+    await p.waitForTimeout(60);
+    check('B.16 B9 기준 없음 · 결과 화면 있음 → [보기] = 만들기 결과 화면("선택이 없어요" Toast 없음)', (await visible(p, '#makeResults')) && !(await toastText(p)).includes('선택이 없어요'), await toastText(p));
+    await p.close();
+  }
+  // ③ B4 — (가) 결과 줄 툴팁 = noRow → missing → notes (나) 다 됨 Toast 툴팁 = missing → notes · notes만이면 글에 "알림" 없음
+  {
+    const tsRes = (extra) => ({ type: 'TEXT_STYLES_RESULT', created: 1, updated: 0, bound: 0, applied: 0, applySkipped: 0, ...extra });
+    const p = await open(560, 'select');
+    await bReady(p, { styles: STY1, styleOn: true });
+    await setOpt(p, 'makeOptDark', true); await setOpt(p, 'makeOptLink', false); await setOpt(p, 'makeOptRename', false);
+    await p.click('#btnMakeRun');
+    await reply(p, 'CREATE_TOKENS', created);
+    await reply(p, 'GET_VARIABLES', DKV);
+    await reply(p, 'GENERATE_DARK_MODE', darkWarn);
+    await reply(p, 'CREATE_TEXT_STYLES', tsRes({ noRow: 1, missing: ['F'], notes: ['a'] }));
+    await p.waitForTimeout(80);
+    const tsRow = (await resRows(p)).find((r) => r[0] === '텍스트 스타일');
+    check('B.16 B4 (가) 결과 줄 툴팁 = noRow 줄 · F · a(빈 줄로 나눔)', tsRow?.[2] === 'Global 줄이 없어 값만 넣은 스타일 1개\n\nF\n\na', JSON.stringify(tsRow));
+    await p.close();
+    for (const [extra, tip, hasAlert] of [[{ missing: ['F'], notes: ['a'] }, 'F\n\na', true], [{ missing: [], notes: ['a'] }, 'a', false]]) {
+      const q = await open(560, 'select');
+      await bReady(q, { styles: STY1, styleOn: true });
+      await setOpt(q, 'makeOptDark', false); await setOpt(q, 'makeOptLink', false); await setOpt(q, 'makeOptRename', false);
+      await q.click('#btnMakeRun');
+      await reply(q, 'CREATE_TOKENS', created);
+      await reply(q, 'CREATE_TEXT_STYLES', tsRes({ noRow: 1, ...extra }));
+      await q.waitForTimeout(100);
+      check(`B.16 B4 (나) 다 됨 Toast 툴팁 = ${JSON.stringify(tip)}(noRow 없음) · "알림" ${hasAlert ? '있음' : '없음'}`, (await toastTip(q)) === tip && (await toastText(q)).includes('알림') === hasAlert, `${await toastText(q)} / ${JSON.stringify(await toastTip(q))}`);
+      await q.close();
+    }
+  }
+  // ④ B5 — 트리가 있는 만들기 화면에서 다시 읽기 → 만들 수 비움 · [변수 만들기], 선택 없음도 같음
+  {
+    const p = await open(560, 'select');
+    await bReady(p);
+    const before = [await p.textContent('#makeCount'), await p.textContent('#btnMakeRun')];
+    await recv(p, { ...sel(1, 0), ids: ['bw5'] }); // 기준이 바뀜 → 다시 읽기
+    await p.waitForTimeout(400);
+    const reading = [await p.textContent('#makeCount'), await p.textContent('#btnMakeRun'), await lockMsg(p, '#btnMakeRun')];
+    await recv(p, { ...sel(0, 0), count: 0, ids: [] });
+    await p.waitForTimeout(400);
+    const none = [await p.textContent('#makeCount'), await p.textContent('#btnMakeRun')];
+    check('B.16 B5 다시 읽는 중 — 만들 수 비움 · 버튼 "변수 만들기" · 사유 "선택을 읽는 중…"', before[0] !== '' && before[1] !== '변수 만들기' && reading[0] === '' && reading[1] === '변수 만들기' && reading[2] === '선택을 읽는 중…', JSON.stringify({ before, reading }));
+    check('B.16 B5 선택 없음 — 만들 수 비움 · 버튼 "변수 만들기"', none[0] === '' && none[1] === '변수 만들기', JSON.stringify(none));
+    await p.close();
+  }
+  // ⑤ B6 — 유료 추출 0개 응답이 먼저 → 뼈대 → 후보 0 응답 뒤 make.zero
+  {
+    const p = await open(560, 'select');
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+    await recv(p, { ...PREREQ, tierVars: 3, otherVars: 0 });
+    await recv(p, { ...sel(1, 0), ids: ['bw6'] });
+    await goSub(p, 'make');
+    await p.waitForTimeout(30);
+    await recv(p, { type: 'EXTRACT_RESULT', reqId: (await sent(p, 'EXTRACT')).at(-1).reqId, warnings: [], selection: 1, tokens: [] });
+    await p.waitForTimeout(30);
+    const early = await p.$eval('#makeEmpty', (e) => !e.hidden && e.textContent.includes('찾은 값이 없어요'));
+    await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: (await sent(p, 'SCAN_TEXT_STYLES')).at(-1).reqId, warnings: [], existing: [], styles: [] });
+    await p.waitForTimeout(30);
+    const late = await p.$eval('#makeEmpty', (e) => !e.hidden && e.textContent.includes('이 선택에서 찾은 값이 없어요'));
+    check('B.16 B6 추출 0개가 먼저 와도 후보 응답 전에는 "찾은 값 없음" 아님 → 후보 0 응답 뒤 make.zero', !early && late, JSON.stringify({ early, late }));
+    await p.close();
+  }
+  // ⑥ B7 — "껐음"은 끈 단계만: (가) 켠 Global 0 · 스타일 ≥1 (나) Global ≥1 · 스타일 0, 둘 다 바로 연결 끔 · 다크 ⚠
+  for (const [label, opts, want] of [['(가) 켠 Global 0 · 스타일 1', { tokens: [], styles: STY1, styleOn: true }, '만들기'], ['(나) Global 1 · 켠 스타일 0', { styles: STY1 }, '텍스트 스타일']]) {
+    const p = await open(560, 'select');
+    await bReady(p, opts);
+    await setOpt(p, 'makeOptDark', true); await setOpt(p, 'makeOptLink', false); await setOpt(p, 'makeOptRename', false);
+    await p.click('#btnMakeRun');
+    if (opts.tokens?.length !== 0) await reply(p, 'CREATE_TOKENS', created);
+    await reply(p, 'GET_VARIABLES', DKV);
+    await reply(p, 'GENERATE_DARK_MODE', darkWarn);
+    if (opts.styleOn) await reply(p, 'CREATE_TEXT_STYLES', { type: 'TEXT_STYLES_RESULT', created: 1, updated: 0, bound: 0, missing: [], notes: [], applied: 0, applySkipped: 0 });
+    await p.waitForTimeout(80);
+    const rows = await resRows(p);
+    const names = rows.map((r) => r[0]);
+    check(`B.16 B7 ${label} — 돌지 않은 ${want} 줄 없음 · 연결 · 이름 정리만 "껐음"`, !names.includes(want) && rows.filter((r) => r[1] === '껐음').map((r) => r[0]).join(',') === '연결,이름 정리', JSON.stringify(rows));
+    await p.close();
+  }
+  // ⑦ B8 — GENERATE_DARK_MODE 대기 중 [취소] → ⚠ → 남은 켠 단계 "취소해서 건너뜀" · 취소 경고 줄 없음 / ERROR면 stoppedPrev
+  for (const err of [false, true]) {
+    const p = await open(560, 'select');
+    await bReady(p, { styles: STY1, styleOn: true });
+    await setOpt(p, 'makeOptDark', true); await setOpt(p, 'makeOptLink', true); await setOpt(p, 'makeOptRename', true);
+    await p.click('#btnMakeRun');
+    await reply(p, 'CREATE_TOKENS', created);
+    await reply(p, 'GET_VARIABLES', DKV);
+    await p.waitForTimeout(30);
+    await p.click('#btnMakeCancel');
+    if (err) await recv(p, { type: 'ERROR', op: 'GENERATE_DARK_MODE', reqId: (await sent(p, 'GENERATE_DARK_MODE')).at(-1).reqId, message: 'boom' });
+    else await reply(p, 'GENERATE_DARK_MODE', darkWarn);
+    await p.waitForTimeout(80);
+    const rows = await resRows(p);
+    const rest = rows.filter((r) => ['텍스트 스타일', '연결', '이름 정리'].includes(r[0])).map((r) => r[1]);
+    const want = err ? '이전 단계 중단으로 건너뜀' : '취소해서 건너뜀';
+    check(`B.16 B8 다크 대기 중 [취소] → ${err ? 'ERROR' : '⚠'} → 결과 화면 · 텍스트 스타일 · 연결 · 이름 정리 "${want}" · 취소 경고 줄 없음`, (await visible(p, '#makeResults')) && rest.length === 3 && rest.every((x) => x === want) && !(await visible(p, '#makeWarn')) && (await sent(p, 'CREATE_TEXT_STYLES')).length === 0, JSON.stringify(rows));
+    await p.close();
+  }
+}
+
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);
