@@ -5,7 +5,7 @@ import type { UiToCode, CodeToUi, RenameNode, BindCandidate, BindSkip, VarUpdate
 import { type DraftToken, alphaPct } from './lib/tokens';
 import { t, hasString } from './lib/i18n';
 import { isHexColor } from './lib/bindDisplay';
-import { placeKey, carryRowChecks, groupByVarKind, type RowGroup } from './lib/bindGroups';
+import { placeKey, carryRowChecks, offRowKeys, checksFromOffRows, groupByVarKind, type RowGroup } from './lib/bindGroups';
 import { type StyleCluster, type TextStyleSpec, rampToSpecs, tsSig } from './lib/textStyles';
 import { headState, headToggleTarget, mergeSameNameTokens, buildRenameTree, type RenameTreeItem } from './lib/treeState';
 import { renderTree, focusRow, type TreeItem } from './treeList';
@@ -199,7 +199,6 @@ let bindLinking = 0;
 let bindSelChangedDuringLink = false;
 /** 마지막으로 보낸 연결 자리 — 연결 오류의 [다시 시도]가 쓴다(lastSentMsg는 그 뒤 다른 요청으로 바뀔 수 있다). */
 type LinkJob = { items: Extract<UiToCode, { type: 'APPLY_SELECTED' }>['items']; textStyles: { styleId: string; nodeIds: string[]; mainIds?: (string | null)[] }[] };
-let lastLinkItems: LinkJob | null = null;
 /**
  * SELECT_NODES를 부른 자리의 상태 줄. 레이어 선택은 적용 탭의 스킵 칩만 쓰던 기능이라
  * 결과를 #applyStatus에 고정으로 썼는데, 타이포 단계의 ×N 배지도 같은 메시지를 쓰면서
@@ -653,6 +652,41 @@ function dropTsFailed(): void {
 /** 다른 작업 중이라 미룬 사용자 찾기의 기준 — 그 작업이 끝나면 사용자 찾기로 보낸다(만들기 카드 mcDeferUserFor와 같게). */
 let selFindDeferUserFor: string | null = null;
 let bindTsPending = false;
+/** 끈 줄 기억(ia-v4 §4.2 "끈 줄 기억" — B.16 A1): 결과를 지우지만 끈 줄은 이어받아야 할 때 ⓐ 조용한 찾기 실패 ⓑ 작업 뒤 지움 —
+ *  끈 (변수, 종류) 줄 · 끈 텍스트 스타일 줄을 기준과 함께 남긴다. 같은 기준의 다음 조용한 찾기 성공에 이어받고 지운다.
+ *  사용자 찾기를 누름 · 기준이 바뀜 · 연결 성공이면 지운다. */
+let bindOffMem: { base: string; rows: Set<string>; ts: Set<string> } | null = null;
+function rememberOffRows(): void {
+  if (!bindPreviewSel) return;
+  const base = bindPreviewSel.join(',');
+  const rows = offRowKeys(bindCandRaw, bindChecked);
+  if (bindOffMem && bindOffMem.base === base) {
+    for (const k of rows) bindOffMem.rows.add(k);
+    for (const k of bindTsOff) bindOffMem.ts.add(k);
+  } else bindOffMem = { base, rows, ts: new Set(bindTsOff) };
+}
+/** 작업이 끝날 때 나가 있던 지금 기준의 사용자 찾기(B.16 A3) — 끝까지 받되 결과는 그리지 않고, 두 응답 뒤 조용히 한 번 다시 찾는다. */
+let bindUserWorkReq = 0;
+/** 지금 기준의 사용자 찾기가 나가 있다(두 응답이 다 오기 전) — 이 동안 조용한 찾기는 미룬다(§4.2 "작업 뒤"). */
+function userFindOut(): boolean {
+  return !!selFindUserBase && selFindUserBase === baseKey() && (bindVarPending || bindTsPending);
+}
+/** 작업 직후 다시 읽기 때 이 기준의 연결 화면 결과를 지운다(ia-v4 §4.2 "작업 뒤" — B.16 A3 · A4). 최소화 중에도. */
+function bindWorkClear(): void {
+  if (bindLinking) return; // 연결 중이면 지우지 않는다 — 그 작업이 연결 자신이다
+  if (userFindOut()) { bindUserWorkReq = bindLatest; return; }
+  bindPreviewMini = false; // 작업 전에 보낸 찾기의 것 — 펼칠 때 다시 찾는다
+  if (!bindPreviewed && !bindVarPending && !bindTsPending && !bindCandRaw.length) return;
+  const onBind = !isMini && activeTab === 'select' && selSub === 'bind';
+  const was = onBind ? document.activeElement : null;
+  rememberOffRows(); // 끈 줄 기억 ⓑ
+  bindLatest = ++bindReqSeq; // 나가 있던 조용한 찾기의 옛 응답을 버린다(예약된 자동 조회는 그대로)
+  bindSilentReq = 0;
+  bindTsReq = 0;
+  selFindInFlight = false; // 옛 찾기가 "한 번에 하나" 막음에 걸려 다시 찾기를 막지 않게
+  clearBindPreview();
+  if (was instanceof HTMLElement && was !== document.body && goneEl(was)) $('btnSubBack').focus({ preventScroll: true });
+}
 /** 찾기 실행 — 변수 찾기(APPLY preview) + 텍스트 스타일 미리보기. silent = 조용한 읽기(§7) — 진행률 · 테두리 없이. */
 function runBindPreview(silent = false): void {
   dropTsFailed(); // 실제로 보낼 때 — 보내기 · bindSilentCarry · 기다림 표시 전(B.73)
@@ -661,7 +695,9 @@ function runBindPreview(silent = false): void {
   bindHereSel = false;
   bindLeftSince = false;
   // 찾기 대상 = 목록 기준(IA v4 §2.5) — 플러그인이 만든 선택이어도 기준으로 센다.
-  const base = baseline ?? curSel;
+  if (!baseline) return; // 찾기 대상은 목록 기준만(B.16 A6)
+  const base = baseline;
+  if (!silent) bindOffMem = null; // 사용자 찾기 — 모두 켬(끈 줄 기억 지움)
   // 변수 찾기는 늘 보낸다(ia-v4 §2.9 S2-P9 — 계층으로 쓸 컬렉션이 없는 모습은 없다. 로컬 변수 0개도 찾는다 — 새로 만들 값).
   const doVars = true;
   if (!silent && doVars) {
@@ -672,6 +708,7 @@ function runBindPreview(silent = false): void {
   bindSilentReq = silent ? reqId : 0;
   bindSilentCarry = silent && !!bindPreviewSel && sameIds(bindPreviewSel, base.ids);
   if (!bindSilentCarry) bindTsOff.clear(); // 다른 기준 — 끈 스타일 줄을 이어받지 않는다
+  if (silent && bindOffMem && bindOffMem.base === base.ids.join(',')) for (const k of bindOffMem.ts) bindTsOff.add(k); // 끈 줄 기억(B.16 A1)
   bindVarPending = doVars;
   bindTsPending = true;
   bindTsReq = reqId;
@@ -695,6 +732,20 @@ function runBindPreview(silent = false): void {
 /** 두 응답이 다 왔다 — 결과를 그리고 카드 1을 맞춘다. */
 function bindFindSettle(): void {
   if (bindVarPending || bindTsPending) return;
+  if (bindUserWorkReq && bindUserWorkReq === bindLatest) {
+    // 작업 전에 시작한 사용자 찾기(B.16 A3) — 끝까지 받았으니 읽은 기준은 세우되 결과는 그리지 않고 조용히 다시 찾는다.
+    bindUserWorkReq = 0;
+    selFindInFlight = false;
+    markReadFull(bindPreviewSel && selFindUserBase === bindPreviewSel.join(',') ? selFindUserBase : null);
+    selFindUserBase = null;
+    tsFailedFor = null; // 텍스트 스타일만 실패(B.73)도 다시 찾는다
+    tsFailErr = null;
+    selFindStale = true;
+    clearBindPreview();
+    readSelFind(true); // 선택 탭이 아니거나 최소화 중이면 기억대로 들어올 때 · 펼칠 때
+    renderSelHome();
+    return;
+  }
   bindPreviewed = true;
   selFindFor = bindPreviewSel ? bindPreviewSel.join(',') : null;
   selFindInFlight = false;
@@ -718,16 +769,18 @@ function bindFindSettle(): void {
   if (activeTab === 'select' && selSub === 'make' && !mkRunning && !mkResults && !mkEditSig) renderMakeScreen();
 }
 
-$('btnApplyConfirm').addEventListener('click', () => {
+$('btnApplyConfirm').addEventListener('click', () => linkOnRows(false));
+/** 켠 줄로 연결 — 아래 고정 [{o}곳 연결]과 연결 실패의 [다시 시도](B.16 A2 — 누르는 순간 켠 줄로 모은다. 잠겨 있으면 그 사유). */
+function linkOnRows(retry: boolean): void {
   // #6: 켠 변수의 곳만 직접 연결(WYSIWYG). 플러그인이 각 자리를 다시 확인한다.
   const eff = bindTsOnly() ? [] : effCandidates();
   const items = eff
     .filter((c) => bindChecked.has(candKey(c)))
     .map((c) => ({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId, ...(c.newRole ? { newRole: c.newRole } : {}), ...(c.mainId ? { mainId: c.mainId } : {}), ...(c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), ...(c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), ...(c.fromId ? { fromId: c.fromId } : {}), ...(c.create ? { create: c.create, variableName: c.variableName } : {}), ...(c.range ? { range: c.range } : {}) }));
   const textStyles = bindTsRows.filter((r) => !bindTsOff.has(r.styleId)).map((r) => ({ styleId: r.styleId, nodeIds: r.nodeIds, ...(r.mainIds?.some(Boolean) ? { mainIds: r.mainIds } : {}) }));
-  if (!items.length && !textStyles.length) return;
+  if (!retry && !items.length && !textStyles.length) return;
   startLink({ items, textStyles });
-});
+}
 /** 연결 보내기 — 진행 줄을 열고 "연결 중" 플래그를 세운다(§4.6 "찾기 · 연결의 수"). [다시 시도]도 이 길로. */
 function startLink(job: LinkJob): void {
   if (bindLinking) return;
@@ -737,7 +790,7 @@ function startLink(job: LinkJob): void {
   updateBindApply();
   const confirm = $('btnApplyConfirm');
   if (isLocked(confirm)) { setStatus('applyStatus', confirm.dataset.lockMsg ?? '', 'warn'); return; }
-  lastLinkItems = job;
+  if (!job.items.length && !job.textStyles.length) return;
   bindFinding = false;
   // 첫 진행 메시지 전에는 "연결 중…", 그 뒤로 "연결 중… {done} / {total}".
   // 연결은 중간에 멈추지 않으므로 [취소]를 숨긴다.
@@ -1199,7 +1252,7 @@ window.onmessage = (event: MessageEvent) => {
     }
     case 'PROGRESS':
       if (msg.op === 'unused' || msg.op === 'unused-delete') { onUnusedProgress(msg.op, msg.done, msg.total); break; }
-      if (msg.op === 'bind' && !wizBindPending) updateApplyProgress(msg.done, msg.total); // UX6 — 마법사 연결의 진행은 연결 화면에 띄우지 않는다(§4.3)
+      if (msg.op === 'bind') { if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total); } // UX6 — 사용자 찾기만(조용한 찾기 · 마법사 연결은 띄우지 않는다 — §4.2 · §4.3, B.16 A5)
       else if (msg.op === 'link' && bindLinking) updateLinkProgress(msg.done, msg.total);
       break;
     case 'APPLY_RESULT': {
@@ -1231,6 +1284,7 @@ window.onmessage = (event: MessageEvent) => {
         selFindUserBase = null; // 취소한 읽기는 읽은 기준이 아니다(R11-D2)
         findCancelledFor = sentFor;
         findFailedFor = null;
+        bindUserWorkReq = 0; // 취소가 이긴다 — 그 자리에서 다시 찾지 않는다(B.16 A3)
         tsFailedFor = null; // 취소가 앞선다(B.73)
         tsFailErr = null;
         reentry.cancel(); // 찾는 동안 보류된 창 다시 들어옴 신호가 바로 4′를 끝내지 않게
@@ -1257,6 +1311,12 @@ window.onmessage = (event: MessageEvent) => {
           for (const k of r.checked) bindChecked.add(k);
           const shown = prevShown === prev && bindCands() === bindCandRaw ? r : carryRowChecks(prevShown, prevChecked, bindCands());
           if (bindSilentCarry && !afterWork && (shown.added || shown.removed)) notify(t('bind.candChanged', { a: shown.added, b: shown.removed }), 'info');
+          // 끈 줄 기억(B.16 A1) — 같은 기준이면 그 줄만 꺼서 이어받고 지운다(알림 없음 — 견줄 지난 목록이 없다).
+          if (bindOffMem && bindPreviewSel && bindOffMem.base === bindPreviewSel.join(',')) {
+            bindChecked.clear();
+            for (const k of checksFromOffRows(bindCandRaw, bindOffMem.rows)) bindChecked.add(k);
+            bindOffMem = null;
+          }
         } else {
           bindSkipsOpen = false;
           // 거른 만들 값 후보(라이브러리 같은 값)도 켬으로 — 라이브러리 목록이 줄어 다시 들어오면 켠 줄로 보인다(§2.9c D5).
@@ -1269,6 +1329,7 @@ window.onmessage = (event: MessageEvent) => {
         const n = msg.bound + (msg.textStylesApplied ?? 0);
         const m = msg.skipped + (msg.textStylesSkipped ?? 0);
         rememberMainsBound(msg.mainsBound ?? []); // 상태 줄 글은 그대로 — 메인 수는 카드 1 ✓ 아래 줄만(결정 B)
+        bindOffMem = null; // 연결 성공 — 끈 줄 기억도 지운다(R17-D1)
         clearBindPreview();
         setStatus('applyStatus', '', '');
         if (selSub === 'bind') showSelSub('home'); // 다른 탭에 있어도 하위 화면은 첫 화면으로(탭은 바꾸지 않음 — §4.2)
@@ -1459,6 +1520,10 @@ window.onmessage = (event: MessageEvent) => {
         // 찾기 실패 — "읽는 중"에 멈추지 않게. 연결 화면은 지난 목록을 비우고 오류 줄 + [다시 시도], 카드 1 자리는 "선택을 읽지 못했어요 · [다시 읽기]".
         const sentFor = bindPreviewSel ? bindPreviewSel.join(',') : null;
         failFocusWas = activeTab === 'select' && selSub === 'bind' ? document.activeElement : null;
+        // 끈 줄 기억 ⓐ(B.16 A1) — 조용한 찾기의 실패면 지우기 전에 끈 줄을 남긴다(사용자 찾기는 보낼 때 이미 모두 켬).
+        if (bindSilentReq !== 0 && bindSilentReq === bindLatest) rememberOffRows();
+        bindSilentReq = 0;
+        bindUserWorkReq = 0; // 실패가 이긴다 — 그 자리에서 다시 찾지 않는다(B.16 A3)
         bindTsReq = 0;
         selFindInFlight = false;
         selFindUserBase = null; // 실패한 찾기는 읽은 기준이 아니다(R11-D2) — 텍스트 스타일 미리보기가 나중에 와도 표시하지 않게
@@ -1609,14 +1674,14 @@ function showError(id: string, f: FriendlyError, op?: string): void {
   el.className = 'status';
   el.innerHTML = '';
   if (id === 'licenseStatus') el.removeAttribute('title'); // 이전 알림의 툴팁(noteTip)이 오류 박스에 남지 않게
-  // [다시 시도] — 연결 오류는 마지막 연결 자리(lastLinkItems)로 연결 길을 다시 탄다(§4.6 "연결 중의 다른 일").
+  // [다시 시도] — 연결 오류는 아래 고정 [{o}곳 연결]과 같은 길(지금 켠 줄 — ia-v4 §4.2 "연결 실패" · B.16 A2).
   // 오류의 종류가 마지막 요청과 다르면 무엇을 다시 할지 모르므로 숨긴다.
-  const linkRetry = op === 'APPLY_SELECTED' ? lastLinkItems : null;
+  const linkRetry = op === 'APPLY_SELECTED';
   // 찾기 실패는 마지막 요청이 그 뒤 바뀌었어도 [다시 시도] — [읽기]와 같은 사용자 찾기 길로(§4.2 "찾기 실패").
   const findRetry = op === 'APPLY' || op === 'PREVIEW_TEXT_STYLES'; // 텍스트 스타일 미리보기 실패(B.73)도 사용자 찾기로
   const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
   const onRetry = f.retryable && (linkRetry || findRetry || retry) ? (): void => {
-    if (linkRetry) { startLink(linkRetry); return; }
+    if (linkRetry) { linkOnRows(true); return; }
     if (findRetry) { userFind(); return; }
     if (!retry) return;
     // 쓰기 작업은 다른 쓰기가 진행 중이면 다시 보내지 않는다(ia-v4 §4.11a ⑤ — 미리보기는 쓰기가 아님).
@@ -4020,18 +4085,23 @@ function opWizardEnd(result: 'ok' | 'fail' | 'cancel'): void {
    화면별로 읽는 것: 변수 첫 화면 = 준비 상태 + 변수 표 + 사용 수(300개 규칙),
    변수 › 만들기 = 준비 상태 + 다크 카드용 컬렉션, 레이어 = 준비 상태, 설정 = 없음(계층은 팝업을 열 때 읽는다). */
 type ReadWhy = 'enter' | 'work' | 'reentry' | 'expand';
+/** 최소화 중에 작업이 끝났다 — 펼칠 때 변수 표를 받는다(§7 "펼칠 때" — B.16 A4). */
+let varTableOnExpand = false;
 function readScreen(why: ReadWhy): void {
   // 작업 직후 — 카드 1 찾기 결과가 작업 전 것이라고 기억(ia-v4 §4.1 B.64 · R2-2). 실제로 찾기를 보낼 때 지운다.
   // 최소화 중 · 다른 탭 · 다른 작업 때문에 미뤄도 같은 규칙 — 다음 선택 탭 읽기가 기억대로 다시 찾는다.
   // 만들기 카드도 같은 규칙(B.16 ② — §4.1 "작업 뒤 다시 추출"). 실제로 EXTRACT를 보낼 때 지운다.
   if (why === 'work') { selFindStale = true; mcStale = true; workFindPending = true; mkScreenStale = true; renameStale = true; } // workFindPending — S5-D3 작업 직후 첫 찾기는 "후보가 바뀌었어요" 없음
+  if (why === 'work') bindWorkClear(); // 연결 화면 결과는 작업 전 것 — 어느 탭이든 · 최소화 중이어도 바로 지운다(B.16 A3 · A4)
+  if (why === 'work' && isMini) varTableOnExpand = true; // 펼칠 때 변수 표도 받는다(B.16 A4)
   if (isMini) return; // 최소화 상태에서는 다시 읽지 않는다
   if (activeTab !== 'settings' || why === 'work') requestPrereq();
   if (activeTab === 'variables') {
     send({ type: 'GET_VAR_TABLE' });
     requestManagerUsage(why === 'work' ? 'work' : 'quiet');
   }
-  if (why === 'work' && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
+  if ((why === 'work' || (why === 'expand' && varTableOnExpand)) && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
+  if (why !== 'enter') varTableOnExpand = false;
   if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
   if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
   if (activeTab === 'tools' && toolScreen === 'component') cg.reread(true); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢ · 2 미리보기는 변수 다시 읽기 §3.7 ③)
@@ -4148,7 +4218,7 @@ function showTab(name: TabName): void {
 /** 선택 탭 하위 화면 전환(§2.1). 탭은 바꾸지 않는다(부르는 쪽이 showTab). */
 function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
   // 연결 화면은 기준이 있어야 한다 — 선택이 없으면 첫 화면(선택 없음 안내, §4.2 상태표).
-  if (sub === 'bind' && !(baseline ?? curSel)?.count) sub = 'home';
+  if (sub === 'bind' && !baseline?.count) sub = 'home'; // 목록 기준만(B.16 A6)
   const changed = sub !== selSub;
   if (changed && activeTab === 'select') screenScroll.set(screenKey(), window.scrollY);
   if (changed && selSub === 'bind' && bindPreviewed) bindLeftSince = true;
@@ -5384,7 +5454,7 @@ function setBaseline(b: SelInfo | null): void {
   baseline = b;
   updateVarEmptyLock(); // 빈 화면 [선택에서 변수 만들기] — 기준이 바뀐 뒤에 정한다(ia-v4 §4.6 · B.76)
   const keyChanged = baseKey() !== prevKey;
-  if (keyChanged) { readFullKey = null; clearFindEnd(); tsFailedFor = null; tsFailErr = null; } // 예전에 읽은 레이어로 돌아와도 다시 [읽기](R9-D1) · 취소 · 실패도 A → B → A로 되살아나지 않게
+  if (keyChanged) { readFullKey = null; clearFindEnd(); tsFailedFor = null; tsFailErr = null; bindOffMem = null; bindUserWorkReq = 0; } // 예전에 읽은 레이어로 돌아와도 다시 [읽기](R9-D1) · 취소 · 실패도 A → B → A로 되살아나지 않게
   if (keyChanged && !bindLinking) {
     // 이전 기준의 찾기 · 연결 결과를 버린다(선택이 바뀔 때와 같게 — [기준 바꾸기] 포함). 옛 응답은 reqId로 걸러진다.
     nextBindReq();
@@ -8944,6 +9014,8 @@ function readSelFind(force = true, user = false): void {
   if (selFindDeferUserFor === baseKey()) user = true; // 미룬 사용자 읽기 — 300개 규칙 없이(끝나면 읽은 기준)
   if (!force && !user && selFindFor === baseKey()) return;
   if (!user && bigUnread()) { selRedraw(); return; } // 연결 화면이면 "큰 선택" 모습으로
+  // 지금 기준의 사용자 찾기가 나가 있으면 조용한 찾기는 미룬다 — 두 응답 뒤(작업이 끼었으면 bindFindSettle이 보냄, §4.2 "작업 뒤" · B.16 A3)
+  if (!user && userFindOut()) { selFindDeferred = true; if (selFindStale) selRedraw(); return; }
   if (bindLinking || opBusy() || wizardRunning) {
     selFindDeferred = true;
     if (user) { selFindDeferUserFor = baseKey(); selRedraw(); } // 미룬 동안은 읽는 중 모습
@@ -8963,6 +9035,7 @@ function readSelFind(force = true, user = false): void {
  *  맨 앞에서 취소 · 실패 기준을 지운다(다른 작업 중이라 미루더라도 — §2.6 · §4.1 4′ · §4.2 "끝나는 때"). */
 function userFind(): void {
   clearFindEnd();
+  bindOffMem = null; // 사용자 찾기 — 모두 켬(끈 줄 기억 지움, 미뤄져도 누르는 순간 — B.16 A1)
   // 텍스트 스타일 실패 기억 — 보내거나 미룰 수 있을 때만 누르는 순간 지운다(readSelFind 가드와 같은 조건 — B.73).
   if (baseline && !isMini && activeTab === 'select') dropTsFailed();
   readSelFind(true, true);

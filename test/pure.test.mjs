@@ -2412,6 +2412,24 @@ test('groupByVarKind · carryRowChecks — (변수, 종류) 줄 · 종류 순서
   assert.equal(r.removed, 0);
 });
 
+test('offRowKeys · checksFromOffRows — 끈 줄 기억(ia-v4 §4.2 "끈 줄 기억" · B.16 A1)', async () => {
+  const { offRowKeys, checksFromOffRows, placeKey } = await import('../dist/pure.mjs');
+  const c = (nodeId, field, variableId) => ({ nodeId, field, variableId, variableName: variableId, currentValue: '8' });
+  const cands = [c('a', 'itemSpacing', 'v8'), c('b', 'itemSpacing', 'v8'), c('a', 'topLeftRadius', 'v4'), c('a', 'fills', 'vC')];
+  // radius 줄만 꺼짐, gap 줄은 한 곳이라도 켜져 있으면 켠 줄
+  const checked = new Set([placeKey(cands[0]), placeKey(cands[3])]);
+  const off = offRowKeys(cands, checked);
+  assert.equal(off.size, 1);
+  // 새 결과(지운 뒤) — 끈 줄의 곳만 끄고 새 곳 · 새 줄은 켬
+  const next = [...cands, c('c', 'topLeftRadius', 'v4'), c('c', 'strokeWeight', 'v1')];
+  const on = checksFromOffRows(next, off);
+  assert.ok(!on.has(placeKey(cands[2])));
+  assert.ok(!on.has(placeKey(c('c', 'topLeftRadius', 'v4'))));
+  assert.ok(on.has(placeKey(cands[1])));
+  assert.ok(on.has(placeKey(c('c', 'strokeWeight', 'v1'))));
+  assert.equal(on.size, 4);
+});
+
 test('varKind — 종류 판정 1~5(IA v4 §4.6)', async () => {
   const { varKind } = await import('../dist/pure.mjs');
   const k = (name, type, scopes = []) => varKind({ name, type, scopes });
