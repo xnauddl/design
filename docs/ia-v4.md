@@ -6743,3 +6743,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세(generator.md §3.3 ④ · ⑤ · ⑨(새) · §12 · 이 체크) · 코드 대조 검토 2회 중대 0
 - [x] 구현(`genplan.ts` `genResultSummary` · `GenResLine` · `generate.ts` `GenOutcome.cancel` · `screen.ts` 결과 머리 · 줄 · i18n `cg.resOkN` · `cg.resCancelN` · `cg.resFailN` · `cg.resMade` · 테스트 · 흐름 검사) · 4검사 · `dist/`
 - [x] 실기 확인(2026-12-14 사용자 — 성공 · 취소 나뉨 · 성공 줄)
+
+### B.115 Component Generator — 단계 재편 4칸(1 분석 › 2 미리보기 › 3 만들기 › 4 적용) (2026-12-14 사용자 결정 CG15-D1–CG15-D3 · `docs/component-system/generator.md` §3.7 · §12.1. 파일 쓰기 없음 — 화면 단계 · 문구만)
+
+화면 · 문구 · 규칙은 generator.md §3.7이 정본이다(이 절은 가리킴과 체크만).
+- [x] 0단계 결정(2026-12-14 사용자 — Q1–Q3 모두 A): 목록 줄마다 예고 3줄 · 처음 아무것도 안 켬 · 켜기 하나(받기 + 만들기)
+- [x] 대략 시안 · 이름 표(`/mnt/project-files/b115/rough/`) · 명세 §3.7 코드 대조 검토 3회 중대 0 · 정밀 시안 14장(`b115/v1/`) 확인
+- [x] 구현(`src/component/preview.ts` · `screen.ts` 2 미리보기 목록 · 단위 하위 탭 · 「분석 자세히」 · i18n · 흐름 검사) · 4검사 · `dist/`(2026-12-15)
+- [x] 실기 확인(2026-12-15 사용자 — 4/4 pass)
