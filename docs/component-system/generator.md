@@ -1425,7 +1425,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
   - 사유 순서는 `changed` > `mapChanged` > `propChanged`(§3.5 ⑥과 같음)다.
 - **`sig`가 없는 옛 기록:** B.112 전 실행에는 `sig`가 없다. 이런 기록은 지금처럼 이 검사 없이 이어 간다(옮기지 않음 · 한계로 고정).
 
-**바뀌는 화면 · 문구(정밀 시안 대상 — 이것뿐)**
+**바뀌는 화면 · 문구(정밀 시안 대상 — 이것뿐)** — 정밀 시안 `/mnt/project-files/b112/v1/` 2장(`1-verify-fail` · `2-var-warn`)
 | 자리 | 지금 | B.112 |
 |---|---|---|
 | 3 만들기 결과 실패 줄 | 실패 줄 사유(`changed` · `childFail` · `save` · `error` · `unclear` · `mapChanged` · `mapFail` · `propChanged` · `propFail`) | + 「{이름} — 만든 뒤 확인이 맞지 않아요」(`verify`) |
