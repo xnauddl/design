@@ -764,8 +764,10 @@ function bindFindSettle(): void {
     if (btn && (bindFocusPending || document.activeElement === document.body || (was instanceof HTMLElement && was !== document.body && goneEl(was)))) { bindFocusPending = false; btn.focus({ preventScroll: true }); }
   }
   // 텍스트 스타일만 모습에서 후보가 없으면 첫 화면으로(§4.2 상태표).
-  if (activeTab === 'select' && selSub === 'bind' && bindTsOnly() && !bindTsRows.length && !tsFailedHere()) showSelSub('home');
+  const tsHome = activeTab === 'select' && selSub === 'bind' && bindTsOnly() && !bindTsRows.length && !tsFailedHere();
+  if (tsHome) showSelSub('home');
   renderSelHome();
+  if (tsHome && !isMini) homeFocusFromBind(); // B.16 D2
   // 만들기 화면 버튼의 p에는 지금 기준 찾기 결과의 t가 든다(§2.9 버튼 표) — 찾기가 끝나면 버튼을 다시 그린다.
   if (activeTab === 'select' && selSub === 'make' && !mkRunning && !mkResults && !mkEditSig) renderMakeScreen();
 }
@@ -1333,6 +1335,7 @@ window.onmessage = (event: MessageEvent) => {
         bindOffMem = null; // 연결 성공 — 끈 줄 기억도 지운다(R17-D1)
         clearBindPreview();
         setStatus('applyStatus', '', '');
+        if (selSub === 'bind' && activeTab === 'select' && !isMini) linkHomeFocus = true; // 첫 화면을 다시 그린 뒤 대체 포커스(B.16 D2)
         if (selSub === 'bind') showSelSub('home'); // 다른 탭에 있어도 하위 화면은 첫 화면으로(탭은 바꾸지 않음 — §4.2)
         // Global에서 바꾼 자리(ia-v4 §2.9a — SC-D58): "{n}곳 연결" 바로 뒤 · 건너뜀 앞
         // 만든 변수(ia-v4 §2.9c — B.69): "{n}곳 연결" 바로 뒤 · 건너뜀 앞(무료라 swappedTail과 함께 나오지 않는다)
@@ -1341,6 +1344,7 @@ window.onmessage = (event: MessageEvent) => {
       }
       if (linkEnded) onBindLinkingChanged();
       if (!msg.preview) { selFindInFlight = false; renderSelHome(); }
+      if (linkHomeFocus) { linkHomeFocus = false; homeFocusFromBind(); }
       break;
     }
     case 'DELETED_UNBOUND':
@@ -1671,6 +1675,9 @@ function errorBox(f: FriendlyError, onRetry: (() => void) | null): { box: HTMLEl
 
 function showError(id: string, f: FriendlyError, op?: string): void {
   const el = $(id);
+  // 옛 상자의 [다시 시도]에 포커스가 있었나 — 있었으면 새 상자의 [다시 시도]로(B.16 D1 · §4.2 "연결 실패" · C-D14 따름).
+  const act = document.activeElement;
+  const hadRetryFocus = act instanceof HTMLElement && act.classList.contains(RETRY_CLS) && el.contains(act);
   dropErrorBox(el);
   el.className = 'status';
   el.innerHTML = '';
@@ -1683,7 +1690,7 @@ function showError(id: string, f: FriendlyError, op?: string): void {
   const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
   const onRetry = f.retryable && (linkRetry || findRetry || retry) ? (): void => {
     if (linkRetry) { linkOnRows(true); return; }
-    if (findRetry) { userFind(); return; }
+    if (findRetry) { bindUserFind(); return; }
     if (!retry) return;
     // 쓰기 작업은 다른 쓰기가 진행 중이면 다시 보내지 않는다(ia-v4 §4.11a ⑤ — 미리보기는 쓰기가 아님).
     if (OPS[retry.type]?.write && !(retry.type === 'CREATE_TOKENS' && retry.preview)) {
@@ -1697,6 +1704,7 @@ function showError(id: string, f: FriendlyError, op?: string): void {
   // C-D14 — [다시 시도]가 있는 동안 그 카드의 다른 주 버튼은 보조 모양(잠긴 버튼 포함).
   const card = cardOf(el);
   if (retryBtn && card) holdPrimaries(card, retryBtn);
+  if (hadRetryFocus && retryBtn && !goneEl(retryBtn)) retryBtn.focus({ preventScroll: true }); // 없으면 dropErrorBox가 옮긴 자리(판정 주 버튼 → ←)
 }
 
 /* ---------- 이름 정리(IA v4 §4.4): 소속 트리 + [k개 이름 바꾸기] ---------- */
@@ -1807,12 +1815,42 @@ function renderRenameScreen(): void {
   const rnReading = (renameReading || renameStale) && renameFor !== baseKey();
   setLock(btn, !show ? 'prereq' : !k ? 'prereq' : null, !baseline ? t('status.noSelection') : !show ? (rnBig ? t('list.big') : rnReading ? t('v4.reading') : t('rename.none')) : t('rename.needOn'));
   if (activeTab === 'select' && selSub === 'rename') renderSubHead();
-  if (renameFocusPending && show) {
-    const row = $('renameTree').querySelector<HTMLElement>('[data-tkey][tabindex="0"]');
-    if (row) { renameFocusPending = false; row.focus({ preventScroll: true }); }
+  if (activeTab === 'select' && selSub === 'rename' && !isMini) {
+    // §4.4 "포커스"(B.16 D5 · D6) — 트리 첫 줄, 트리가 없으면 큰 선택 [읽기] · 기준 없음 [← 돌아가기] · 읽는 중 · 0개 ←.
+    const row = show ? $('renameTree').querySelector<HTMLElement>('[data-tkey][tabindex="0"]') : null;
+    const a = document.activeElement;
+    const lost = !renameFocusEnter && !!lastRenameFocus && goneEl(lastRenameFocus) && (!(a instanceof HTMLElement) || a === document.body || goneEl(a));
+    if (renameFocusEnter || lost) {
+      renameFocusEnter = false;
+      const target = show ? row : action ? empty.querySelector<HTMLElement>('button') : $('btnSubBack');
+      if (target && !goneEl(target)) { target.focus({ preventScroll: true }); renameFocusFrom = target; }
+      renameFocusPending = !row;
+    } else if (renameFocusPending && row) {
+      renameFocusPending = false;
+      const moved = a instanceof HTMLElement && a !== document.body && a !== renameFocusFrom && !goneEl(a);
+      if (!moved) row.focus({ preventScroll: true });
+    }
   }
 }
+/** 트리가 생기면 첫 줄로 가는 기다림(§4.4). */
 let renameFocusPending = false;
+/** 이름 정리 화면에 막 들어옴(B.16 D5). */
+let renameFocusEnter = false;
+/** 규칙이 포커스를 둔 요소(B.16 D5 — `mkFocusFrom`과 같은 판정). */
+let renameFocusFrom: Element | null = null;
+/** 만들기 · 이름 정리 화면에서 마지막으로 포커스를 받은 요소 — 다시 그려 지워지거나 숨었는지 가린다(B.16 D6, 연결 화면 `lastBindFocus`와 같게). */
+let lastMkFocus: HTMLElement | null = null;
+let lastRenameFocus: HTMLElement | null = null;
+function trackScreenFocus(root: Element | null, set: (el: HTMLElement | null) => void): void {
+  root?.addEventListener('focusin', (e) => set(e.target instanceof HTMLElement ? e.target : null));
+  // 화면 밖 다른 요소로 옮기면 잊는다(지워져서 빠진 포커스만 되돌린다).
+  root?.addEventListener('focusout', (e) => {
+    const to = (e as FocusEvent).relatedTarget;
+    if (to instanceof Node && !(e.currentTarget as HTMLElement).contains(to)) set(null);
+  });
+}
+trackScreenFocus(document.getElementById('makeScreen'), (el) => { lastMkFocus = el; });
+trackScreenFocus(document.querySelector('[data-apply-step="rename"]'), (el) => { lastRenameFocus = el; });
 
 /** 미리보기 응답(이 화면 reqId) · 바꾸기 응답. */
 function renderRenameResult(msg: Extract<CodeToUi, { type: 'RENAME_RESULT' }>): void {
@@ -1926,6 +1964,10 @@ let mkPreviewFailed = false;
 const mkOwned = new Set<number>();
 let mkReadTimer: ReturnType<typeof setTimeout> | null = null;
 let mkFocusPending = false;
+/** 만들기 화면에 막 들어옴 — 다음 그리기에서 그 모습의 들어올 때 자리에 포커스(B.16 D4). */
+let mkFocusEnter = false;
+/** 규칙이 포커스를 둔 요소 — 트리가 생길 때 사용자가 옮겼는지 가린다(B.16 D4 · §4.3 "트리가 생길 때"). */
+let mkFocusFrom: Element | null = null;
 /** 실행 상태. */
 let mkRunning = false;
 let mkCancelReq = false;
@@ -2524,9 +2566,22 @@ function renderMakeScreen(): void {
   if (showResults) renderMakeResults();
   renderMakeFoot(showResults);
   if (activeTab === 'select' && selSub === 'make') renderSubHead();
-  if (mkFocusPending && activeTab === 'select' && selSub === 'make') {
-    const target = showTree ? (tree.hidden ? null : tree.querySelector<HTMLElement>('[data-tkey][tabindex="0"]')) ?? $(`makeTab-${tab}`) : emptyAction ? empty.querySelector<HTMLElement>('button') : skeleton ? $('makeOptLink') : null;
-    if (target) { mkFocusPending = showTree || !!emptyAction ? false : mkFocusPending; target.focus({ preventScroll: true }); if (showTree) mkFocusPending = false; }
+  if (activeTab === 'select' && selSub === 'make' && !isMini) {
+    // §4.3 "포커스"(B.16 D4 · D6) — 들어올 때 · 화면에 있는 채 포커스 요소가 사라질 때는 그 모습의 들어올 때 자리,
+    // 트리가 생기면 첫 줄(그 사이 사용자가 옮겼으면 그대로).
+    const firstRow = (): HTMLElement | null => (tree.hidden ? null : tree.querySelector<HTMLElement>('[data-tkey][tabindex="0"]')) ?? $(`makeTab-${tab}`);
+    const a = document.activeElement;
+    const lost = !mkFocusEnter && !!lastMkFocus && goneEl(lastMkFocus) && (!(a instanceof HTMLElement) || a === document.body || goneEl(a));
+    if (mkFocusEnter || lost) {
+      mkFocusEnter = false;
+      const target = showResults ? $('btnMakeRun') : showTree ? firstRow() : emptyAction ? empty.querySelector<HTMLElement>('button') : $('makeOptLink'); // 읽는 중 · 추출 0개 = "만든 뒤" 첫 체크
+      if (target && !goneEl(target)) { target.focus({ preventScroll: true }); mkFocusFrom = target; }
+      mkFocusPending = !showTree && !showResults;
+    } else if (mkFocusPending && showTree) {
+      mkFocusPending = false;
+      const moved = a instanceof HTMLElement && a !== document.body && a !== mkFocusFrom && !goneEl(a);
+      if (!moved) firstRow()?.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -3118,8 +3173,8 @@ function renderBindEmpty(): void {
     // 결과 없음(§4.2 상태표) — 찾기 실패는 비움(오류 줄 · [다시 시도]), 취소 · 큰 선택은 목록 자리 글 + 링크 버튼, 그 밖은 찾는 중.
     const st = bindWaitState();
     if (st === 'failed' || bindFinding) text = '';
-    else if (st === 'cancelled') { text = t('v4.readCancelled'); action = [t('v4.reread'), () => userFind()]; }
-    else if (st === 'big') { text = t('list.big'); action = [t('list.read'), () => userFind()]; }
+    else if (st === 'cancelled') { text = t('v4.readCancelled'); action = [t('v4.reread'), () => bindUserFind()]; }
+    else if (st === 'big') { text = t('list.big'); action = [t('list.read'), () => bindUserFind()]; }
     else text = t('v4.reading');
   }
   // 건너뛴 곳 모습 · 모두 연결된 모습(§4.2) — 손볼 곳이 있으면 allLinked, 없으면 카드 1과 같은 allBound
@@ -4253,11 +4308,16 @@ function showSelSub(sub: SelSub, opener?: HTMLElement | null): void {
   // 연결 화면에 들어오면 첫 스위치에 포커스(§4.2) — 목록이 아직 없으면 결과가 그려질 때.
   if (changed && sub === 'bind') { bindFocusPending = true; bindFocusFrom = document.activeElement; bindTreeFresh = true; $('bindTree').dataset.focusKey = ''; if (bindPreviewed) renderBindTree(); }
   if (changed && sub === 'make') {
-    mkFocusPending = true; mkTreeFresh = true; mkTab = null; mkCancelNote = '';
+    mkFocusEnter = true; mkFocusPending = false; mkFocusFrom = null; mkTreeFresh = true; mkTab = null; mkCancelNote = '';
     mkRecalcOffByLib(); // 들어갈 때마다 그때 첫 화면 상태로 기본 끔을 다시 정한다(입구 셋 모두 — §4.1 상태 5 "만들기 화면")
     if (!mkRunning && !mkResults && mkExtractReq === mkReqBefore) readMake(); else renderMakeScreen();
+    if (mkFocusEnter) renderMakeScreen(); // 읽기가 미뤄져 그리지 않았으면 — 들어올 때 포커스(B.16 D4)
   }
-  if (changed && sub === 'rename') { renameFocusPending = true; renameTreeFresh = true; if (renameReq === renameReqBefore) readRename(); else renderRenameScreen(); } // 작업이 끼지 않았으면 지난 트리를 둔 채(R16-D1 · B.77)
+  if (changed && sub === 'rename') {
+    renameFocusEnter = true; renameFocusPending = false; renameFocusFrom = null; renameTreeFresh = true;
+    if (renameReq === renameReqBefore) readRename(); else renderRenameScreen(); // 작업이 끼지 않았으면 지난 트리를 둔 채(R16-D1 · B.77)
+    if (renameFocusEnter) renderRenameScreen(); // 읽기가 미뤄져 그리지 않았으면 — 들어올 때 포커스(B.16 D5)
+  }
   bindFocusFirst();
 }
 /** 연결 화면에 들어온 뒤 첫 스위치에 포커스를 한 번 준다. */
@@ -5484,6 +5544,7 @@ function setBaseline(b: SelInfo | null): void {
   if (vmUsageTimer) { clearTimeout(vmUsageTimer); vmUsageTimer = null; }
   vmUsageReq = 0;
   vmUsageInFlight = false;
+  const homeFromBind = !b && activeTab === 'select' && selSub === 'bind' && !bindLinking && !isMini; // B.16 D2 — 포커스는 첫 화면을 다시 그린 뒤
   if (!b && activeTab === 'select' && selSub === 'bind' && !bindLinking) showSelSub('home');
   if (activeTab === 'select' && selSub === 'rename') { if (b && !bigUnread()) scheduleRename(); else renderRenameScreen(); }
   if (activeTab === 'select' && selSub === 'make' && !mkRunning) { if (b && !bigUnread()) scheduleMake(); else renderMakeScreen(); }
@@ -5493,6 +5554,7 @@ function setBaseline(b: SelInfo | null): void {
     deletedUse = { count: 0, nodeIds: [] };
     vmUsageSig = '';
     renderSelHome();
+    if (homeFromBind) homeFocusFromBind();
     return;
   }
   // 목록은 비우지 않는다 — 응답이 오면 한 번에 바꾼다. 큰 선택·마법사 중이면 자동으로 읽지 않는다.
@@ -9093,6 +9155,16 @@ function userFind(): void {
   if (baseline && !isMini && activeTab === 'select') dropTsFailed();
   readSelFind(true, true);
 }
+/** 연결 화면에서 누른 사용자 찾기(목록 자리 [읽기] · [다시 읽기] · 찾기 실패 [다시 시도] — B.16 D3 · §4.2 "포커스").
+ *  바로 나가면 오류 상자를 걷고 진행 띠 [취소]로. 미뤄졌거나 연결 화면이 아니면 지금처럼. */
+function bindUserFind(): void {
+  const before = bindLatest;
+  userFind();
+  if (activeTab !== 'select' || selSub !== 'bind' || bindLatest === before || !bindFinding) return;
+  setStatus('applyStatus', '', ''); // 찾기 실패 "다시 읽는 동안" — 오류 상자를 걷는다
+  const cancel = $('btnApplyCancel');
+  if (!goneEl(cancel) && $('applyProgress').style.display !== 'none') cancel.focus({ preventScroll: true });
+}
 /** 작업이 끝날 때마다(쓰기든 아니든) 미룬 사용자 읽기를 확인해 보낸다. */
 function flushDeferredUserRead(): void {
   if (!baseline || opBusy() || bindLinking || wizardRunning) return;
@@ -9621,6 +9693,13 @@ function newTsLine(u: number): HTMLElement {
   go.dataset.k = 'newts';
   row.append(aa, tx, go);
   return row;
+}
+/** 연결 성공으로 첫 화면에 돌아옴 — `APPLY_RESULT` 끝에서 대체 포커스(B.16 D2). */
+let linkHomeFocus = false;
+/** 연결 화면에서 첫 화면으로 바뀐 뒤(선택 탭 · 최소화 아님 — 부르는 쪽이 확인) 대체 포커스(B.16 D2 · §4.2 "아래 고정"). */
+function homeFocusFromBind(): void {
+  if (activeTab !== 'select' || selSub !== 'home' || isMini) return;
+  selFallbackFocus().focus({ preventScroll: true });
 }
 /** 대체 포커스(§4.1b "포커스") — 카드 영역 위에서 첫 버튼(머리 [다시 읽기] 제외), 끝 자리는 할 일 줄 첫 칸. */
 function selFallbackFocus(skipCards = false): HTMLElement {
