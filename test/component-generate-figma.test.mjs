@@ -11,7 +11,7 @@ function makeFigma() {
   let seq = 0;
   const byId = new Map();
   const calls = [];
-  const fail = { componentFromName: null };
+  const fail = { componentFromName: null, dropChild: null, scramble: false, propDefault: false };
   class N {
     constructor(type, name = '') {
       this.id = `${++seq}:0`; this.type = type; this.name = name; this.x = 0; this.y = 0; this.width = 100; this.height = 40;
@@ -35,6 +35,9 @@ function makeFigma() {
       return c;
     }
     createInstance() { const i = new N('INSTANCE', this.name); i.main = this; i.width = this.width; i.height = this.height; return i; }
+    async getMainComponentAsync() { return this.main ?? null; }
+    get componentPropertyDefinitions() { return (this._defs ??= {}); }
+    addComponentProperty(name, type, def, opts) { const id = `${name}#${++seq}:0`; this.componentPropertyDefinitions[id] = { type, defaultValue: fail.propDefault ? (type === 'BOOLEAN' ? !def : 'x') : def, ...(opts ?? {}) }; return id; }
     async getInstancesAsync() { const out = []; const walk = (n) => { if (n.type === 'INSTANCE' && n.main === this && !n.removed) out.push(n); (n.children ?? []).forEach(walk); }; walk(root); return out; }
   }
   const root = new N('DOCUMENT', 'Doc');
@@ -43,7 +46,13 @@ function makeFigma() {
   const variables = Object.freeze({ cols: Object.freeze(['Global', 'Semantic']), vars: Object.freeze(['color/primary=#0c8ce9']) });
   const figma = {
     root, _byId: byId, _calls: calls, _fail: fail, _N: N, _variables: variables,
-    variables: new Proxy({}, { get(_, k) { calls.push(`variables.${String(k)}`); return () => { throw new Error('변수 API를 건드림'); }; } }),
+    // B.112 G7 — 읽기 두 개만 허용(스냅샷) · 그 밖의 변수 API는 호출을 적고 던짐
+    _vars: { cols: [{ id: 'c1', name: 'Global', modes: [{ modeId: 'm1', name: 'Value' }] }], vars: [{ id: 'v1', name: 'color/primary', variableCollectionId: 'c1', resolvedType: 'COLOR', scopes: ['ALL_FILLS'], valuesByMode: { m1: { r: 0, g: 0.5, b: 0.9, a: 1 } } }] },
+    variables: new Proxy({}, { get(_, k) {
+      if (k === 'getLocalVariableCollectionsAsync') return async () => structuredClone(figma._vars.cols);
+      if (k === 'getLocalVariablesAsync') return async () => { figma._onVarsRead?.(); return structuredClone(figma._vars.vars); };
+      calls.push(`variables.${String(k)}`); return () => { throw new Error('변수 API를 건드림'); };
+    } }),
     async getNodeByIdAsync(id) { const n = byId.get(id); return n && !n.removed ? n : null; },
     createPage() { const p = new N('PAGE'); root.appendChild(p); return p; },
     createSection() { const s = new N('SECTION'); s.width = 10; s.height = 10; return s; },
@@ -53,9 +62,14 @@ function makeFigma() {
       Object.assign(c, { width: n.width, height: n.height, x: n.x, y: n.y });
       for (const ch of [...n.children]) c.appendChild(ch);
       const parent = n.parent; const i = parent.children.indexOf(n); parent.insertChild(i, c); n.remove();
+      if (fail.dropChild && c.name === fail.dropChild) c.children[c.children.length - 1].remove(); // B.112 G1 주입
       return c;
     },
-    combineAsVariants(list, parent) { const s = new N('COMPONENT_SET'); parent.appendChild(s); for (const c of list) s.appendChild(c); return s; },
+    combineAsVariants(list, parent) {
+      const s = new N('COMPONENT_SET'); parent.appendChild(s); for (const c of list) s.appendChild(c);
+      if (fail.scramble) s.resizeWithoutConstraints = function (w, h) { this.resize(w, h); const [a, b] = this.children; [a.x, b.x] = [b.x, a.x]; }; // B.112 G2 주입
+      return s;
+    },
   };
   return figma;
 }
@@ -126,7 +140,8 @@ test('생성 — 자식 먼저 · 부모 안 자식 자리는 Instance · 기본
   assert.equal(out.ok, 3);
   assert.deepEqual(prog, ['1/3 Button', '2/3 Bar / Main', '3/3 Icon / Close']);
   assert.equal(sig(rootNode), before, '원본 불변(GEN-003)');
-  assert.deepEqual(figma._calls, [], 'Variable API 호출 없음(스냅샷 그대로)');
+  assert.deepEqual(figma._calls, [], 'Variable API는 스냅샷 읽기만(쓰기 호출 없음)');
+  assert.equal(out.varChanged, undefined, '변수 그대로 — 경고 없음(G7)');
   const page = figma.root.children.find((x) => x.name === 'Components');
   assert.ok(page);
   const section = page.children[0];
@@ -171,7 +186,7 @@ test('B.109 매핑 직전 검사 — 켠 매핑의 변수가 없으면 그 단�
   const out = await runGeneration({ plan: { ...plan, units }, names, snapshot: snap, fileName: 'F' }, io(memKv()));
   assert.deepEqual(bad(out), [{ name: 'Button', reason: 'mapChanged' }, { name: 'Bar / Main', reason: 'mapChanged' }]);
   assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
-  assert.deepEqual(reads, ['cols', 'vars']);
+  assert.ok(reads.length && reads.every((r) => r === 'cols' || r === 'vars'), '변수는 읽기만(매핑 직전 검사 · G7 스냅샷)');
 });
 
 test('B.110 속성 직전 검사 — 켠 속성 자리 값이 바뀌면 그 단위와 조상은 보류(propChanged)', async () => {
@@ -253,4 +268,125 @@ test('복구 목록 — running 기록 줄(i/m) · 기록 없는 Section은 고�
   orphan.setPluginData(GEN_RUN_KEY, 'r-old');
   const rows = await scanRecovery('F', kv, () => 0);
   assert.deepEqual(rows.map((r) => [r.runId === out.runId ? 'me' : r.runId, r.i, r.m, r.orphan]), [['me', 2, 3, false], ['r-old', undefined, undefined, true]]);
+});
+
+
+/* ---------- B.112 만든 뒤 확인(§12.2 ⑦ · CG12-D1–D3) ---------- */
+const sectionOf = (figma) => figma.root.children.find((x) => x.name === 'Components').children[0];
+
+test('B.112 G1 — 만든 Variant 구조가 원본과 다르면 그 단위 verify · 노드 정리 · 부모 childFail · 다른 단위는 성공', async () => {
+  const { figma, rootNode, snap, plan, names } = scenario();
+  const before = sig(rootNode);
+  figma._fail.dropChild = 'Button / Large';
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  assert.equal(out.form, 'partial');
+  assert.deepEqual(bad(out), [{ name: 'Button', reason: 'verify' }, { name: 'Bar / Main', reason: 'childFail' }]);
+  assert.deepEqual(comps(figma).map((c) => c.name), ['Icon / Close']);
+  assert.equal(sig(rootNode), before, '원본 불변');
+});
+
+test('B.112 G2 — 기본 Variant가 왼쪽 위가 아니면 verify(수 · 이름 확인도 순서 9)', async () => {
+  const { figma, snap, plan, names } = scenario();
+  figma._fail.scramble = true;
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  assert.deepEqual(bad(out), [{ name: 'Button', reason: 'verify' }, { name: 'Bar / Main', reason: 'childFail' }]);
+});
+
+test('B.112 G3 — 속성 이름 · 기본값이 계획과 같으면 성공 · 기본값이 다르면 verify', async () => {
+  const props = [{ kind: 'BOOLEAN', key: 'b', name: 'Show Label', layerPath: [0], defaultOn: true, origin: 'suggested' }];
+  {
+    const { figma, snap, plan, names } = scenario();
+    const units = plan.units.map((u) => (u.id === 'set:0.0|0.1' ? { ...u, props } : u));
+    const out = await runGeneration({ plan: { ...plan, units }, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+    assert.equal(out.form, 'done');
+    const set = sectionOf(figma).children.find((x) => x.type === 'COMPONENT_SET');
+    assert.deepEqual(Object.entries(set.componentPropertyDefinitions).map(([id, d]) => [id.split('#')[0], d.type, d.defaultValue]), [['Show Label', 'BOOLEAN', true]]);
+  }
+  {
+    const { figma, snap, plan, names } = scenario();
+    figma._fail.propDefault = true;
+    const units = plan.units.map((u) => (u.id === 'set:0.0|0.1' ? { ...u, props } : u));
+    const out = await runGeneration({ plan: { ...plan, units }, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+    assert.deepEqual(bad(out), [{ name: 'Button', reason: 'verify' }, { name: 'Bar / Main', reason: 'childFail' }]);
+  }
+});
+
+test('B.112 G4 — 실행 중 원본 후보(회전 · 잠금 · 보이기 · 크기)나 분석 컨테이너가 바뀌면 그 단위 verify', async () => {
+  const cases = [
+    ['Button', (r) => { r.children[0].children[0].rotation = 15; }, [{ name: 'Button', reason: 'verify' }, { name: 'Bar / Main', reason: 'childFail' }]],
+    ['Button', (r) => { r.children[0].children[1].locked = true; }, [{ name: 'Button', reason: 'verify' }, { name: 'Bar / Main', reason: 'childFail' }]],
+    ['Icon / Close', (r) => { r.children[1].width = 120; }, [{ name: 'Icon / Close', reason: 'verify' }]],
+    ['Icon / Close', (r) => { r.visible = false; }, [{ name: 'Icon / Close', reason: 'verify' }]],
+    ['Icon / Close', (r) => { r.children[1].boundVariables = { width: { type: 'VARIABLE_ALIAS', id: 'v1' } }; }, [{ name: 'Icon / Close', reason: 'verify' }]],
+  ];
+  for (const [at, poke, want] of cases) {
+    const { rootNode, snap, plan, names } = scenario();
+    const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv(), { progress: (x) => { if (x.name === at) poke(rootNode); } }));
+    assert.deepEqual(bad(out), want, at);
+  }
+});
+
+test('B.112 G6 — 단위끼리 겹치면 verify · Section 크기는 자식을 담음(위치 그대로)', async () => {
+  {
+    const { figma, snap, plan, names } = scenario();
+    const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+    assert.equal(out.form, 'done');
+    const s = sectionOf(figma);
+    assert.equal(s.y, 0);
+    for (const c of s.children) assert.ok(c.x + c.width <= s.width && c.y + c.height <= s.height, `${c.name} 안에 있음`);
+  }
+  {
+    const { figma, snap, plan, names } = scenario();
+    const poke = () => { const s = sectionOf(figma); const set = s.children.find((x) => x.type === 'COMPONENT_SET'); set.y += set.height + 80; };
+    const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv(), { progress: (x) => { if (x.name === 'Bar / Main') poke(); } }));
+    assert.deepEqual(bad(out), [{ name: 'Bar / Main', reason: 'verify' }]);
+  }
+});
+
+test('B.112 G7 — 실행 중 변수가 바뀌면 varChanged(단위 상태 · 숫자 그대로) · 읽기 실패면 경고 없음', async () => {
+  {
+    const { figma, snap, plan, names } = scenario();
+    const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv(), { progress: (x) => { if (x.name === 'Icon / Close') figma._vars.vars[0].valuesByMode.m1 = { r: 1, g: 0, b: 0, a: 1 }; } }));
+    assert.equal(out.varChanged, true);
+    assert.equal(out.form, 'done');
+    assert.equal(out.ok, 3);
+  }
+  {
+    const { figma, snap, plan, names } = scenario();
+    const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv(), { progress: (x) => { if (x.name === 'Icon / Close') figma._vars.cols[0].modes[0].name = 'Light'; } }));
+    assert.equal(out.varChanged, true, '모드 이름');
+  }
+  {
+    const { figma, snap, plan, names } = scenario();
+    figma._onVarsRead = () => { throw new Error('read'); };
+    const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+    assert.equal(out.varChanged, undefined);
+    assert.equal(out.ok, 3);
+  }
+});
+
+test('B.112 G8 — [이어서 하기] 전에 원본이 바뀌면 그 단위 보류(changed) · sig 없는 옛 기록은 그대로 이어 감', async () => {
+  const interrupted = async () => {
+    const s = scenario();
+    const kv = memKv();
+    let stop = false;
+    await runGeneration({ plan: s.plan, names: s.names, snapshot: s.snap, fileName: 'F' }, io(kv, { progress: (x) => { if (x.name === 'Bar / Main') stop = true; }, cancelRequested: () => stop, askKeep: async () => true }));
+    const rec = (await createGenStore(kv).list('F'))[0];
+    rec.state = 'running';
+    return { ...s, kv, rec };
+  };
+  {
+    const { rootNode, names, kv, rec } = await interrupted();
+    assert.deepEqual(rec.units.map((u) => [u.name, u.state, !!u.sig]), [['Button', 'done', true], ['Bar / Main', 'failed', true], ['Icon / Close', 'todo', true]]);
+    rootNode.children[1].name = 'Icon / Renamed';
+    const out = await runGeneration({ plan: rec.plan, names, snapshot: { rootId: '', takenAt: 0, nodes: [], varNames: {} }, fileName: 'F', resume: rec }, io(kv));
+    assert.deepEqual(bad(out), [{ name: 'Icon / Close', reason: 'changed' }]);
+  }
+  {
+    const { rootNode, names, kv, rec } = await interrupted();
+    for (const u of rec.units) delete u.sig;
+    rootNode.children[1].name = 'Icon / Renamed';
+    const out = await runGeneration({ plan: rec.plan, names, snapshot: { rootId: '', takenAt: 0, nodes: [], varNames: {} }, fileName: 'F', resume: rec }, io(kv));
+    assert.ok(!bad(out).some((l) => l.reason === 'changed'), '옛 기록은 검사 없이');
+  }
 });

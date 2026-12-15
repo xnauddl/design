@@ -139,6 +139,13 @@ test('결과 요약 · 복구 줄 i/m(6 · 7회차)', () => {
   assert.equal(genResultSummary({ units: [units[1]] }).form, 'failed');
 });
 
+test('B.112 verify — 실패로 셈 · 줄 순서 실패 → 성공(CG12-D2 · CG14-D3)', () => {
+  const units = [{ unitId: 'a', name: 'A', state: 'done', nodeIds: ['1'] }, { unitId: 'b', name: 'B', state: 'failed', nodeIds: [], error: 'verify' }];
+  const r = genResultSummary({ units });
+  assert.deepEqual([r.ok, r.cancel, r.fail, r.form], [1, 0, 1, 'partial']);
+  assert.deepEqual(r.lines.map((l) => [l.name, l.kind, l.reason]), [['B', 'fail', 'verify'], ['A', 'ok', undefined]]);
+});
+
 test('B.114 결과 세는 법 — 만들다 만 = 취소 · 기록 저장 실패 = 실패 · 모두 성공 · 취소만(CG14-D2 · D3)', () => {
   const U = (id, state, error) => ({ unitId: id, name: id, state, nodeIds: [], ...(error ? { error } : {}) });
   const mixed = [U('ok1', 'done'), U('half', 'failed', 'cancelHalf'), U('save', 'failed', 'save'), U('none', 'todo', 'cancelNone'), U('ok2', 'done'), U('map', 'held', 'mapChanged'), U('x', 'failed')];

@@ -192,8 +192,23 @@ type Box = { x: number; y: number; width: number; height: number } | null;
 const sameBox = (a: Box, b: Box): boolean => !!a && !!b && round(a.x) === round(b.x) && round(a.y) === round(b.y) && round(a.width) === round(b.width) && round(a.height) === round(b.height);
 const paintsKey = (n: AnyNode, k: 'fills' | 'strokes'): string => { try { const v = (n as unknown as Record<string, unknown>)[k]; return typeof v === 'symbol' ? 'mixed' : JSON.stringify(v ?? null); } catch { return ''; } };
 
-/** 원본 → Instance 값 옮기기(덮어쓰기 — 보임 · 글자 · 칠 · 선). 같은 구조 순서로 짝지음. */
-async function copyValues(t: AnyNode, i: AnyNode): Promise<void> {
+/** 안쪽 Instance 메인 읽기(B.112 G5) — 못 읽으면 null. */
+async function mainOf(n: AnyNode): Promise<ComponentNode | null> {
+  if (n.type !== 'INSTANCE') return null;
+  try { return await (n as InstanceNode).getMainComponentAsync(); } catch { return null; }
+}
+const mainSig = (m: ComponentNode | null): string | null => (m ? (m.key || m.id) : null);
+
+/** 원본 → Instance 값 옮기기(덮어쓰기 — 보임 · 글자 · 칠 · 선). 같은 구조 순서로 짝지음.
+ *  B.112 G5(CG12-D4): 루트가 아닌 자리에서 둘 다 INSTANCE이고 메인이 다르면 원본 메인으로 바꾼 뒤 값을 옮기고 자식을 다시 읽는다. */
+async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<void> {
+  if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
+    const tm = await mainOf(t);
+    const im = await mainOf(i);
+    if (tm && mainSig(tm) !== mainSig(im)) {
+      try { (i as InstanceNode).swapComponent(tm); } catch { /* 검증이 다르다고 보아 kept */ }
+    }
+  }
   if (i.visible !== t.visible) i.visible = t.visible;
   if (t.type === 'TEXT' && i.type === 'TEXT') {
     const tt = t as TextNode; const it = i as TextNode;
@@ -211,22 +226,26 @@ async function copyValues(t: AnyNode, i: AnyNode): Promise<void> {
   }
   const a = t.children ?? [];
   const b = i.children ?? [];
-  for (let x = 0; x < Math.min(a.length, b.length); x++) await copyValues(a[x] as AnyNode, b[x] as AnyNode);
+  for (let x = 0; x < Math.min(a.length, b.length); x++) await copyValues(a[x] as AnyNode, b[x] as AnyNode, false);
 }
-/** 검증(숨기기 전 — §8.3-4): 크기 · 오토 레이아웃 자식 설정 · 보이는 값. 위치는 보지 않는다. */
-function verifyBeforeHide(t: AnyNode, i: AnyNode, root = true): boolean {
+/** 검증(숨기기 전 — §8.3-4): 크기 · 오토 레이아웃 자식 설정 · 보이는 값 · 안쪽 Instance 메인(B.112 G5). 위치는 보지 않는다. */
+async function verifyBeforeHide(t: AnyNode, i: AnyNode, root = true): Promise<boolean> {
   if (root) {
     if (round(t.width) !== round(i.width) || round(t.height) !== round(i.height)) return false;
     for (const k of ['layoutAlign', 'layoutGrow', 'layoutPositioning'] as const) {
       if (k in t && (t as unknown as Record<string, unknown>)[k] !== (i as unknown as Record<string, unknown>)[k]) return false;
     }
   }
+  if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
+    const tm = mainSig(await mainOf(t));
+    if (!tm || tm !== mainSig(await mainOf(i))) return false;
+  }
   if (t.visible !== i.visible) return false;
   if (t.type === 'TEXT' && i.type === 'TEXT' && (t as TextNode).characters !== (i as TextNode).characters) return false;
   for (const k of ['fills', 'strokes'] as const) if (k in t && k in i && paintsKey(t, k) !== paintsKey(i, k)) return false;
   const a = t.children ?? [];
   const b = i.children ?? [];
-  for (let x = 0; x < Math.min(a.length, b.length); x++) if (!verifyBeforeHide(a[x] as AnyNode, b[x] as AnyNode, false)) return false;
+  for (let x = 0; x < Math.min(a.length, b.length); x++) if (!(await verifyBeforeHide(a[x] as AnyNode, b[x] as AnyNode, false))) return false;
   return true;
 }
 
@@ -287,7 +306,7 @@ export async function runApply(c: ApplyCtx & { targets: { nodeId: string; unitId
       // 3 값 옮기기
       await copyValues(orig, inst);
       // 4 검증(숨기기 전)
-      if (!verifyBeforeHide(orig, inst)) throw new Error('verify');
+      if (!(await verifyBeforeHide(orig, inst))) throw new Error('verify');
       // 5 상호 기록
       orig.setPluginData(REPLACED_KEY, made.id);
       journalSet({ ...entry, instanceId: made.id, state: 'linked' });

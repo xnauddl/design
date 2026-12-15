@@ -216,8 +216,10 @@ export function variantName(u: CgGenUnit, combo: string): string {
 
 /* ---------- 생성 기록(§5.3 `CgGenRecord` — clientStorage) ---------- */
 /** 결과 사유 — 화면 문구는 `cg.genReason.{code}`. */
-export type GenReason = 'changed' | 'cancelHalf' | 'cancelNone' | 'hasInstance' | 'childFail' | 'save' | 'error' | 'deleteFail' | 'unclear' | 'mapChanged' | 'mapFail' | 'propChanged' | 'propFail';
-export interface CgGenUnitRec { unitId: string; name: string; state: 'todo' | 'done' | 'failed' | 'held'; nodeIds: string[]; error?: GenReason }
+export type GenReason = 'changed' | 'cancelHalf' | 'cancelNone' | 'hasInstance' | 'childFail' | 'save' | 'error' | 'deleteFail' | 'unclear' | 'mapChanged' | 'mapFail' | 'propChanged' | 'propFail' | 'verify';
+/** B.112 G8 — 새 실행 시작 때 읽은 원본 후보 서명(이름 · 안쪽 레이어 수 — `sameAsSnapshot`과 같은 기준). */
+export interface CgGenMemberSig { nodeId: string; name: string; layers: number }
+export interface CgGenUnitRec { unitId: string; name: string; state: 'todo' | 'done' | 'failed' | 'held'; nodeIds: string[]; error?: GenReason; /** B.112 G8 — 없으면 B.112 전 기록(검사 없이 이어 감). */ sig?: CgGenMemberSig[] }
 export type GenRunState = 'running' | 'done' | 'partial' | 'failed' | 'canceled';
 export interface CgGenRecord {
   v: 1;

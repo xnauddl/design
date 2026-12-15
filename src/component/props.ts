@@ -59,9 +59,13 @@ const FIELD: Record<CgCompProp['kind'], 'characters' | 'visible' | 'mainComponen
  * 순서 7(§5.1-7) — top(Set 또는 단일 Component)에 켠 속성을 만들고, 각 Variant(조합 → 새 Component)의 같은 경로 레이어에 참조를 붙인 뒤 확인한다.
  * 실패하면 Error('propFail')(그 단위 실패 — 부르는 쪽이 그 단위 노드만 정리).
  */
-export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSetNode, comps: ReadonlyMap<string, ComponentNode>): Promise<void> {
+/** B.112 G3 — 붙인 속성(순서 9에서 이름 · 기본값 다시 읽기). */
+export interface PropMade { id: string; name: string; kind: CgCompProp['kind']; def: string | boolean }
+
+export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSetNode, comps: ReadonlyMap<string, ComponentNode>): Promise<PropMade[]> {
   const list = u.props ?? [];
-  if (!list.length) return;
+  const made: PropMade[] = [];
+  if (!list.length) return made;
   try {
     const defComp = comps.get(u.variants.defaultCombo) ?? [...comps.values()][0];
     for (const p of list) {
@@ -74,15 +78,17 @@ export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSet
       const before = await Promise.all(targets.map((n) => valueOf(n, p)));
       if (before.some((v) => v === null || v !== expected(p))) throw new Error('propFail');
       let id: string;
-      if (p.kind === 'TEXT') id = top.addComponentProperty(p.name, 'TEXT', p.defaultText ?? '');
-      else if (p.kind === 'BOOLEAN') id = top.addComponentProperty(p.name, 'BOOLEAN', p.defaultOn === true);
+      let defVal: string | boolean;
+      if (p.kind === 'TEXT') id = top.addComponentProperty(p.name, 'TEXT', (defVal = p.defaultText ?? ''));
+      else if (p.kind === 'BOOLEAN') id = top.addComponentProperty(p.name, 'BOOLEAN', (defVal = p.defaultOn === true));
       else {
         const inst = defComp ? nodeAt(defComp as AnyNode, p.layerPath) : null;
         const main = inst?.type === 'INSTANCE' ? await (inst as InstanceNode).getMainComponentAsync() : null;
         if (!main) throw new Error('propFail');
         const pref: InstanceSwapPreferredValue = main.parent?.type === 'COMPONENT_SET' ? { type: 'COMPONENT_SET', key: (main.parent as ComponentSetNode).key } : { type: 'COMPONENT', key: main.key };
-        id = top.addComponentProperty(p.name, 'INSTANCE_SWAP', main.id, { preferredValues: [pref] });
+        id = top.addComponentProperty(p.name, 'INSTANCE_SWAP', (defVal = main.id), { preferredValues: [pref] });
       }
+      made.push({ id, name: p.name, kind: p.kind, def: defVal });
       const field = FIELD[p.kind];
       for (const n of targets) {
         if (p.kind === 'TEXT') await loadFonts(n as TextNode);
@@ -94,6 +100,7 @@ export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSet
       const after = await Promise.all(targets.map((n) => valueOf(n, p)));
       if (targets.some((n, i) => n.componentPropertyReferences?.[field] !== id || after[i] !== before[i])) throw new Error('propFail');
     }
+    return made;
   } catch {
     throw new Error('propFail');
   }
