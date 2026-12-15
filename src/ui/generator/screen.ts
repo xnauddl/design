@@ -1,6 +1,7 @@
 /* ============================================================
-   ui/generator/screen.ts — 도구 탭 "컴포넌트 만들기" 1단계 분석 · 2단계 결과(B.106) · 3단계 검토 · 4단계 범위(B.107a)
-   docs/component-system/generator.md §3.1 · §3.2 — 분석 · 제안 · 계획(화면 메모리만 — CG7-D5). 만들기 · 적용은 B.108+.
+   ui/generator/screen.ts — 도구 탭 "컴포넌트 만들기" 1 분석 › 2 미리보기 › 3 만들기 › 4 적용(B.115 — generator.md §3.7)
+   2 미리보기 = 목록(줄마다 Variant · 속성 · 변수 예고 · 켜기 하나) + 단위 하위 화면(탭 구성 · 속성 · 매핑) + 분석 자세히(옛 2 결과).
+   내부 단계 번호는 1 · 2 · 7(만들기) · 8(적용) — 화면에 보이는 번호는 1 · 2 · 3 · 4(visNo).
    상태는 여기서 들고, 공통(보내기 · 오류 상자 · 쓰기 잠금 · 탭 상태)은 ui.ts가 ctx로 넘긴다.
    ============================================================ */
 
@@ -9,11 +10,12 @@ import type { CgAnalysis, CgEvidence, CgGroup, CgPeekFrame, CgPeekReason, FrameS
 import { BOUND_GROUPS, boundSummary, candidateNameHint, summaryCounts, treeRows, type TreeMark, type TreeTail } from '../../component/analyze';
 import { pathKey } from '../../component/scan';
 import {
-  initPlan, planTouched, dupeCombos, comboKey, setAxisName, setValueName, setDefault, setUse, takeDraft, rejectDraft,
-  takenCombos, effectiveCombos, setCheck, toggleSet, toggleCombo, comboLocked, singleList, toggleSingle, scopeSummary,
+  initPlan, planTouched, dupeCombos, comboKey, setAxisName, setValueName, setDefault, setUse, rejectDraft,
+  takenCombos, effectiveCombos, setCheck, comboLocked, singleList, toggleSingle, scopeSummary,
   type CgPlan, type GroupDraft, type SingleTag,
 } from '../../component/plan';
 import { validateDraft, validatePlan, type PlanIssue } from '../../component/validate';
+import { setOn, fixKeys, togglePreviewSet, togglePreviewCombo, syncOnSet, normalizeLoaded, planWithOn, previewSummary } from '../../component/preview';
 import { buildApprovePlan, initChecks, toggleCheck, approveSummary, finalizeApproval, type ApprovePlan, type Checks } from '../../component/genplan';
 import type { GenLine, GenOutcome, GenRecoveryRow } from '../../component/generate';
 import { mapTables, mapSummary, mapIssues, mappingsOf, unitCounts, pickVar, toggleRow, showKey, isMapError, type MapUnitTable, type MappingRow } from '../../component/mapplan';
@@ -49,20 +51,32 @@ export interface CgCtx {
   /** Toast(B.108 자손 끔 — "하위 컴포넌트가 필요해요"). */
   toast: (text: string) => void;
 }
-/** 8 적용은 7단계 결과(성공 ≥ 1) 뒤에만(B.111 CG11-D3). */
-export type CgStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+/** 내부 단계 — 7 = 화면의 3 만들기 · 8 = 4 적용(B.115 §3.7 ①). 8 적용은 7단계 결과(성공 ≥ 1) 뒤에만(B.111 CG11-D3). */
+export type CgStep = 1 | 2 | 7 | 8;
+/** 화면에 보이는 단계 번호(§3.7 ①). */
+const visNo = (n: CgStep): number => (n === 7 ? 3 : n === 8 ? 4 : n);
+/** 2 미리보기 단위 하위 화면의 탭(§3.7 ④). */
+type Tab = 'config' | 'props' | 'map';
 
 type Slot = 'cgStatus' | 'cgStatus2';
-type PlanSlot = 'cgStatus3' | 'cgStatus4' | 'cgStatus5' | 'cgStatus6';
 const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const MARK: Record<TreeMark, string> = { frame: '▢', text: 'T', instance: '◇', image: '▣', other: '·' };
 
 export function createGenerator(ctx: CgCtx) {
   const { t } = ctx;
   let step: CgStep = 1;
-  /** 3 · 4단계 하위 화면의 묶음 열쇠(null = 목록). */
-  let sub: string | null = null;
-  /** 3 · 4단계 계획(화면 메모리 — 분석 결과가 오면 새로 시작). */
+  /** 2 미리보기 — 목록 · 분석 자세히(옛 2 결과) · 단위 하위 화면(§3.7 ③ · ④). */
+  let view2: 'list' | 'detail' | 'unit' = 'list';
+  /** 하위 화면의 단위 id(`set:{묶음 열쇠}` — 받을 수 없는 묶음도 · `single:{경로 열쇠}`). */
+  let unit2: string | null = null;
+  let tab2: Tab = 'config';
+  /** 같은 단위를 다시 열면 마지막 탭(§3.7 ④). */
+  const lastTab = new Map<string, Tab>();
+  /** #cgStatus2 한 자리(§3.7 ③ 우선순위) — 분석 오류(또는 쓰기 잠금 경고) > 계획 저장 실패 > 변수 읽기 실패 > 불러옴 띠. */
+  let anaErr2: { raw: string } | { warn: string } | null = null;
+  let saveErr2: string | null = null;
+  let painted2 = '';
+  /** 2 미리보기 계획(화면 메모리 — 분석 결과가 오면 새로 시작). */
   let plan: CgPlan | null = null;
   let peekReq = 0;
   /** null = 첫 답을 기다리는 중. */
@@ -90,7 +104,6 @@ export function createGenerator(ctx: CgCtx) {
   /** 불러옴 띠를 보일 차례(화면이 안 보일 때 답이 오면 다시 들어올 때 보임). */
   let loadedBand = false;
   let planSaveReq = 0;
-  let planSaveSlot: PlanSlot = 'cgStatus3';
   /* ---------- 7단계 만들기(B.108 — generator.md §3.3) ---------- */
   /** 7단계 계획(그릴 때마다 buildApprovePlan) · 체크(화면 메모리만 — Q3 A). */
   let ap: ApprovePlan | null = null;
@@ -114,11 +127,7 @@ export function createGenerator(ctx: CgCtx) {
   let mapVars: VarInfo[] | null = null;
   let mapReq = 0;
   let mapFail = false;
-  /** 5단계 하위 화면의 단위 id(null = 목록). */
-  let sub5: string | null = null;
-  /** 6단계 하위 화면의 단위 id(null = 목록 — B.110 §3.5). */
-  let sub6: string | null = null;
-  /** 들어온 직후 읽기 — 답이 오면 첫 칸에 포커스(§3.4 ⑦). */
+  /** 들어온 직후 읽기 — 답이 오면 첫 칸에 포커스(§3.4 ⑦ — 3 만들기). */
   let focusAfterRead = false;
   /** #cgStatus7 한 자리(§3.4 ⑤ 우선순위) — 생성 · 지우기 오류 > 변수 읽기 실패 > 쓰기 잠금 경고 > planIssues. */
   let err7: { raw: string; retry: () => void } | null = null;
@@ -152,13 +161,25 @@ export function createGenerator(ctx: CgCtx) {
   function persist(): void {
     if (!plan || plan === savedPlan || !result || !analysisVersion) return;
     savedPlan = plan;
-    planSaveSlot = step === 6 ? 'cgStatus6' : step === 5 ? 'cgStatus5' : step === 4 ? 'cgStatus4' : 'cgStatus3';
     planSaveReq = ctx.send({ type: 'CG_SAVE_PLAN', rootId: result.snapshot.rootId, analysisVersion, plan }, true);
   }
   function dropLoadedBand(): void {
     if (!loadedBand) return;
     loadedBand = false;
-    ctx.dropError('cgStatus2');
+    paint2();
+  }
+  /** #cgStatus2 — 맨 앞 하나만 그린다. 같은 것이면 다시 그리지 않음(§3.7 ③). */
+  function paint2(): void {
+    const a = anaErr2;
+    const key = a ? ('raw' in a ? `a:${a.raw}` : `w:${a.warn}`) : saveErr2 ? `s:${saveErr2}` : mapFail ? 'm' : loadedBand ? 'l' : '';
+    if (key === painted2) return;
+    painted2 = key;
+    if (a && 'raw' in a) ctx.showError('cgStatus2', a.raw, () => retry('cgStatus2'));
+    else if (a) ctx.setWarn('cgStatus2', a.warn);
+    else if (saveErr2) ctx.showError('cgStatus2', saveErr2, () => { savedPlan = null; persist(); });
+    else if (mapFail) ctx.showError('cgStatus2', 'cg.err.mapRead', () => readMap());
+    else if (loadedBand) ctx.setInfo('cgStatus2', t('cg.loaded'));
+    else ctx.dropError('cgStatus2');
   }
 
   /* ---------- 보내기 ---------- */
@@ -169,10 +190,10 @@ export function createGenerator(ctx: CgCtx) {
     peekReq = ctx.send({ type: 'CG_PEEK' }, true);
   }
   function analyze(nodeId: string, slot: Slot, frame: CgPeekFrame | null): void {
-    ctx.dropError(slot);
+    if (slot === 'cgStatus2') { anaErr2 = null; loadedBand = false; paint2(); }
+    else ctx.dropError(slot);
     analyzeSlot = slot;
     frozen = frame;
-    if (slot === 'cgStatus2') dropLoadedBand();
     analyzeReq = ctx.send({ type: 'CG_ANALYZE', nodeId, ...(pendingClear ? { clearPlan: true } : {}) }, false);
     render();
   }
@@ -194,27 +215,26 @@ export function createGenerator(ctx: CgCtx) {
       frozen = null;
       errFrameId = null;
       ctx.dropError('cgStatus');
-      ctx.dropError('cgStatus2');
+      anaErr2 = null; saveErr2 = null;
       result = { snapshot: msg.snapshot, analysis: msg.analysis };
       plan = initPlan(msg.snapshot, msg.analysis);
       savedPlan = plan; // 빈 계획은 분석과 함께 저장됨(§3.2 ⑧ 2)
-      ap = null; checks = null; band7 = []; planIssues = []; sub5 = null;
+      ap = null; checks = null; band7 = []; planIssues = [];
       if (!genBusy()) { mode7 = 'approve'; outcome = null; drop8(); }
       analysisVersion = msg.analysisVersion;
       pendingClear = false;
       if (loadReq > 0) loadReq = -1; // 늦은 불러오기 답은 버림
       loadedBand = false;
-      for (const s of ['cgStatus3', 'cgStatus4'] as const) ctx.dropError(s);
-      sub = null;
       inner.tree = 0;
       inner.cands = 0;
       const shown = ctx.visible();
-      if (step === 1) {
-        if (shown) ctx.switchStep(() => { step = 2; });
-        else step = 2; // 나가 있었음 — 다시 들어올 때 2단계
+      const toList = (): void => { step = 2; view2 = 'list'; unit2 = null; };
+      if (step === 1 || step === 2) {
+        if (shown) ctx.switchStep(toList);
+        else toList(); // 나가 있었음 — 다시 들어올 때 2 미리보기 목록
       }
-      render();
-      if (shown) $('cgTree').focus({ preventScroll: true });
+      readMap(); // 2 미리보기 목록에 들어옴 — 변수 읽기(§3.7 ③)
+      if (shown && step === 2) focusList();
       return true;
     }
     if (msg.type === 'CG_LOADED') {
@@ -223,19 +243,19 @@ export function createGenerator(ctx: CgCtx) {
       if (!msg.loaded || result || analyzeReq) return true; // 없음 · 이미 분석함 — 1단계 그대로
       const l = msg.loaded;
       result = { snapshot: l.snapshot, analysis: l.analysis };
-      plan = l.plan ?? initPlan(l.snapshot, l.analysis);
+      // 받음 · 만들 조합 0 묶음은 메모리에서만 받지 않음으로(§3.7 ③ — 버전 · 저장 그대로)
+      plan = normalizeLoaded(l.plan ?? initPlan(l.snapshot, l.analysis));
       savedPlan = plan;
       analysisVersion = l.analysisVersion;
-      sub = null;
-      sub5 = null;
       inner.tree = 0;
       inner.cands = 0;
       loadedBand = true;
       const shown = ctx.visible();
-      if (shown) ctx.switchStep(() => { step = 2; });
-      else step = 2;
-      render();
-      if (shown) $('cgTree').focus({ preventScroll: true });
+      const toList = (): void => { step = 2; view2 = 'list'; unit2 = null; };
+      if (shown) ctx.switchStep(toList);
+      else toList();
+      readMap();
+      if (shown) focusList();
       return true;
     }
     if (msg.type === 'CG_GEN_PROGRESS') {
@@ -313,24 +333,21 @@ export function createGenerator(ctx: CgCtx) {
       return true;
     }
     if (msg.type === 'CG_PLAN_SAVED') {
-      if (msg.reqId === planSaveReq) {
-        for (const s of ['cgStatus3', 'cgStatus4'] as const) ctx.dropError(s);
-        if (!mapFail) ctx.dropError('cgStatus5');
-      }
+      if (msg.reqId === planSaveReq && saveErr2) { saveErr2 = null; paint2(); }
       return true;
     }
     if (msg.type === 'CG_MAP_VARS') {
       if (msg.reqId !== mapReq) return true; // 더 새 읽기를 보냈음
       mapReq = 0;
-      if (mapFail) { mapFail = false; ctx.dropError('cgStatus5'); }
+      mapFail = false;
       mapVars = msg.vars;
-      // 다시 그려도 포커스는 같은 칸(들어온 직후면 ⑦의 첫 칸)
+      // 다시 그려도 포커스는 같은 칸(3 만들기에 들어온 직후면 ⑦의 첫 칸)
       const ae = document.activeElement as HTMLElement | null;
-      const body = step === 5 || step === 7 ? $(`cgBody${step}`) : null;
+      const body = step === 2 || step === 7 ? $(`cgBody${step}`) : null;
       const key = body && ae && body.contains(ae) ? ae.dataset.key : undefined;
       render();
       if (!body || !ctx.visible()) return true;
-      if (focusAfterRead) { focusAfterRead = false; if (step === 7) focus7(); else ($('cgBody5').querySelector<HTMLElement>(sub5 ? 'input' : 'button.cg-item') ?? $(sub5 ? 'btnCgBack5' : 'btnCgNext5')).focus({ preventScroll: true }); }
+      if (focusAfterRead && step === 7) { focusAfterRead = false; focus7(); }
       else if (key) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
       return true;
     }
@@ -339,14 +356,13 @@ export function createGenerator(ctx: CgCtx) {
       mapReq = 0;
       mapFail = true;
       mapVars = null;
-      if (step === 5) ctx.showError('cgStatus5', msg.message, () => readMap()); // 7단계는 paint7이 같은 상자를 그림
-      render();
+      render(); // 2 미리보기는 paint2 · 3 만들기는 paint7이 오류 상자를 그림
       return true;
     }
     if (msg.type === 'ERROR' && msg.op === 'CG_SAVE_PLAN') {
       if (msg.reqId !== planSaveReq) return true; // 더 새 저장을 보냈음
-      const slot = planSaveSlot;
-      ctx.showError(slot, msg.message, () => { savedPlan = null; persist(); });
+      saveErr2 = msg.message;
+      paint2();
       return true;
     }
     if (msg.type === 'ERROR' && (msg.op === 'CG_ANALYZE' || msg.op === 'CG_PEEK')) {
@@ -359,8 +375,8 @@ export function createGenerator(ctx: CgCtx) {
       const slot = analyzeSlot;
       const target = slot === 'cgStatus' ? (frozen ?? peek?.frame ?? null) : null;
       frozen = null;
-      if (slot === 'cgStatus') errFrameId = target?.id ?? null;
-      ctx.showError(slot, msg.message, () => retry(slot));
+      if (slot === 'cgStatus') { errFrameId = target?.id ?? null; ctx.showError(slot, msg.message, () => retry(slot)); }
+      else anaErr2 = { raw: msg.message };
       render();
       peekNow(); // 분석이 끝났으니 다시 읽는다(1단계면)
       return true;
@@ -370,7 +386,10 @@ export function createGenerator(ctx: CgCtx) {
   /** 오류 상자 [다시 시도] — 1단계는 지금 줄의 Frame, 2단계는 결과의 rootId(특례 — lastSentMsg를 다시 보내지 않음). */
   function retry(slot: Slot): void {
     const wl = ctx.writeLockReason();
-    if (wl) { ctx.setWarn(slot, wl); return; }
+    if (wl) {
+      if (slot === 'cgStatus2') { anaErr2 = { warn: wl }; paint2(); } else ctx.setWarn(slot, wl);
+      return;
+    }
     if (slot === 'cgStatus') {
       const f = peek?.frame;
       if (f) analyze(f.id, 'cgStatus', f);
@@ -399,8 +418,9 @@ export function createGenerator(ctx: CgCtx) {
       return el;
     };
     const item = (n: CgStep, key: string, current: boolean, onClick: () => void = () => goStep(n)): HTMLElement => {
-      const label = `${n} ${t(key)}`;
-      const can = !current && !genBusy() && !applyBusy() && (n === 8 ? canStep8() : n === 7 ? canStep7() || mode7 === 'result' : n === 6 || n === 5 ? canStep7() : n === 1 || (!!result && !(analyzeReq && n > 2)));
+      const label = `${visNo(n)} ${t(key)}`;
+      // 분석 중에는 2 · 3 · 4 칸도 잠근다(§3.7 ①)
+      const can = !current && !genBusy() && !applyBusy() && (n === 1 || (!analyzeReq && (n === 8 ? canStep8() : n === 7 ? canStep7() || mode7 === 'result' : !!result)));
       const el = document.createElement(can ? 'button' : 'span');
       el.className = can ? 'cg-step link ds-btn--link' : 'cg-step';
       el.textContent = label;
@@ -411,48 +431,29 @@ export function createGenerator(ctx: CgCtx) {
       }
       return el;
     };
-    // 하위 화면 — "3 검토 › {묶음 이름}" · "4 범위 › {Set 이름}"(앞 칸이 돌아가기 버튼 — §3.2 ①)
-    const d = sub && plan ? draftOf(sub) : null;
-    if (d && (step === 3 || step === 4)) {
-      const back = item(step, step === 3 ? 'cg.stepReview' : 'cg.stepScope', false, () => closeSub());
+    const subLine = (back: HTMLElement, name: string): void => {
       const nm = document.createElement('span');
       nm.className = 'cg-step is-current';
       nm.setAttribute('aria-current', 'page');
-      nm.textContent = groupName(d.g);
+      nm.textContent = name;
       box.append(back, sep(), nm);
+    };
+    // 2 미리보기 하위 화면 — "2 미리보기 › {단위 이름}" · "2 미리보기 › 분석 자세히"(앞 칸 = 목록으로 · 분석 중에도 누름 — §3.7 ①)
+    if (step === 2 && view2 !== 'list') {
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'cg-step link ds-btn--link';
+      back.textContent = `${visNo(2)} ${t('cg.stepPreview')}`;
+      back.addEventListener('click', () => closeSub2());
+      subLine(back, view2 === 'detail' ? t('cg.detailName') : unitName(unit2 ?? ''));
       return;
     }
-    // 5단계 하위 화면 — "5 매핑 › {단위 이름}"(§3.4 ①)
-    if (step === 5 && sub5) {
-      const back = item(5, 'cg.stepMap', false, () => closeSub5());
-      const nm = document.createElement('span');
-      nm.className = 'cg-step is-current';
-      nm.setAttribute('aria-current', 'page');
-      nm.textContent = unitName(sub5);
-      box.append(back, sep(), nm);
-      return;
-    }
-    // 6단계 하위 화면 — "6 속성 › {단위 이름}"(§3.5 ①)
-    if (step === 6 && sub6) {
-      const back = item(6, 'cg.stepProps', false, () => closeSub6());
-      const nm = document.createElement('span');
-      nm.className = 'cg-step is-current';
-      nm.setAttribute('aria-current', 'page');
-      nm.textContent = unitName(sub6);
-      box.append(back, sep(), nm);
-      return;
-    }
-    // 8단계 하위 화면 — "8 적용 › {대상 이름}"(§3.6 ①)
+    // 4 적용 하위 화면 — "4 적용 › {대상 이름}"(§3.6 ①)
     if (step === 8 && sub8) {
-      const back = item(8, 'cg.stepApply', false, () => { sub8 = null; render(); focus8(); });
-      const nm = document.createElement('span');
-      nm.className = 'cg-step is-current';
-      nm.setAttribute('aria-current', 'page');
-      nm.textContent = sub8.check.name;
-      box.append(back, sep(), nm);
+      subLine(item(8, 'cg.stepApply', false, () => { sub8 = null; render(); focus8(); }), sub8.check.name);
       return;
     }
-    box.append(item(1, 'cg.stepAnalyze', step === 1), sep(), item(2, 'cg.stepResult', step === 2), sep(), item(3, 'cg.stepReview', step === 3), sep(), item(4, 'cg.stepScope', step === 4), sep(), item(5, 'cg.stepMap', step === 5), sep(), item(6, 'cg.stepProps', step === 6), sep(), item(7, 'cg.stepMake', step === 7), sep(), item(8, 'cg.stepApply', step === 8));
+    box.append(item(1, 'cg.stepAnalyze', step === 1), sep(), item(2, 'cg.stepPreview', step === 2), sep(), item(7, 'cg.stepMake', step === 7), sep(), item(8, 'cg.stepApply', step === 8));
   }
   function renderStep1(): void {
     const row = $('cgFrameRow');
@@ -733,119 +734,326 @@ export function createGenerator(ctx: CgCtx) {
     m: new Set(d.byMember.map((_, i) => comboKey(d, i))).size,
     p: d.axes.reduce((s2, a) => s2 * a.values.length, 1),
   });
-  /** 3단계 목록 꼬리(§3.2 ③) — 끝은 상태. 받은 묶음은 받은 이름으로. */
-  function draftTail(d: GroupDraft, g: CgGroup): string {
-    if (d.kind === 'blocked') return t(`cg.blocked.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`);
-    const state = t(`cg.state.${d.state}`);
-    if (d.state === 'yes' && d.taken) {
-      const tk = d.taken;
-      return [t('cg.tailAxes', { axes: tk.axes.map((a) => a.name).join(' · ') }), t('cg.combos', comboCount(d)), state].join(' · ');
-    }
-    if (d.kind === 'noAxis') {
-      const diffs = g.diffs.length ? [t('cg.tailDiffs', { list: g.diffs.map((x) => t(`cg.diff.${x.kind}`, { k: x.kinds })).join(' · ') })] : [];
-      return [t('cg.tailNoAxis'), ...diffs, state].join(' · ');
-    }
-    return [t('cg.tailAxes', { axes: d.axes.map((a) => a.name.name).join(' · ') }), t('cg.combos', comboCount(d)), state].join(' · ');
-  }
-  function itemBtn(name: string, tail: string, key: string, dim: boolean): HTMLButtonElement {
-    const b = el('button', dim ? 'cg-item cg-item--dim' : 'cg-item');
+  /** 목록 줄 버튼(받을 수 없는 묶음 · 분석 자세히) — 이름 · 꼬리 둘째 줄 · ›. */
+  function itemBtn(name: string, tail: string, key: string, onOpen: () => void, cls = ''): HTMLButtonElement {
+    const b = el('button', `cg-item${cls ? ` ${cls}` : ''}`);
     b.type = 'button';
     b.dataset.key = key;
     const main = el('span', 'cg-item-main');
     const l1 = el('span', 'cg-item-l1', name);
     l1.style.display = 'block';
-    const l2 = el('span', 'cg-item-l2', tail);
-    l2.style.display = 'block';
-    main.append(l1, l2);
+    main.appendChild(l1);
+    if (tail) { const l2 = el('span', 'cg-item-l2', tail); l2.style.display = 'block'; main.appendChild(l2); }
     const chev = el('span', 'cg-chev', '›');
     chev.setAttribute('aria-hidden', 'true');
     b.append(main, chev);
-    b.addEventListener('click', () => openSub(key));
+    b.addEventListener('click', onOpen);
     return b;
   }
-  /** Set 후보 줄 — 이름(하위 화면) · [받기] [받지 않기] · ›(§3.2 ③ 바로 정하기 — 2026-12-11 사용자 결정 A). */
-  function setItemRow(d: GroupDraft, g: CgGroup): HTMLElement {
-    const row = el('div', 'cg-itemrow');
-    const open = itemBtn(groupName(g), draftTail(d, g), d.key, false);
-    open.querySelector('.cg-chev')?.remove();
-    const quick = (label: string, which: 'take' | 'reject', pressed: boolean, lock: string | null): HTMLButtonElement => {
-      const b2 = el('button', 'cg-quick ds-btn--secondary', label);
-      b2.type = 'button';
-      b2.dataset.quick = `${which}:${d.key}`;
-      b2.setAttribute('aria-pressed', String(pressed));
-      b2.setAttribute('aria-label', `${groupName(g)} — ${label}`);
-      lockBtn(b2, lock);
-      b2.addEventListener('click', () => {
-        if (b2.getAttribute('aria-disabled') === 'true' || !plan) return;
-        const cur = draftOf(d.key)?.d;
-        if (!cur) return;
-        if (which === 'take') { if (validateDraft(cur)) return; plan = takeDraft(plan, d.key); }
-        else plan = rejectDraft(plan, d.key);
-        render();
-        $('cgBody3').querySelector<HTMLElement>(`button[data-quick="${CSS.escape(`${which}:${d.key}`)}"]`)?.focus();
-      });
-      return b2;
+  function singleTail(tags: SingleTag[]): string {
+    return tags.map((x) => {
+      if (x.k === 'icon') return t('cg.tailIcon');
+      if (x.k === 'hidden') return t('cg.tailHidden');
+      if (x.k === 'locked') return t('cg.tailLocked');
+      if (x.k === 'parent') return t('cg.tailParent', { name: nodeName(x.path) });
+      if (x.k === 'bool') return t('cg.tailBoolLink');
+      if (x.k === 'conflict') return t('cg.tailConflictMember');
+      return t('cg.tailChangedMember');
+    }).join(' · ');
+  }
+  function checkRow(name: string, tail: string, state: 'on' | 'off' | 'mixed', onToggle: () => void, opts: { disabled?: string; key?: string } = {}): { row: HTMLElement; box: HTMLInputElement } {
+    const row = el('div', 'cg-row4');
+    const lab = el('label', 'cg-check');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = state === 'on';
+    cb.indeterminate = state === 'mixed';
+    if (state === 'mixed') cb.setAttribute('aria-checked', 'mixed');
+    if (opts.key) cb.dataset.key = opts.key;
+    if (opts.disabled) { cb.disabled = true; cb.checked = true; lab.title = opts.disabled; }
+    cb.addEventListener('change', onToggle);
+    const main = el('span', 'cg-item-main');
+    const l1 = el('span', 'cg-item-l1', name);
+    l1.style.display = 'block';
+    main.appendChild(l1);
+    if (tail) { const l2 = el('span', 'cg-item-l2', tail); l2.style.display = 'block'; main.appendChild(l2); }
+    lab.append(cb, main);
+    row.appendChild(lab);
+    return { row, box: cb };
+  }
+
+  /* ---------- 2 미리보기 — 예고 계산(§3.7 ③) ---------- */
+  type GenUnitT = ApprovePlan['plan']['units'][number];
+  /**
+   * 단위 하나의 예고 — p = 켠 것으로 친 계획(켜져 있거나 강제 의존이면 지금 계획) · u = 그 계획의 단위(null = 구성을 정해야 켤 수 있음)
+   * · editable = 지금 계획의 단위(켬 · 강제 의존 — 탭에서 고칠 수 있음) · 속성 · 매핑 표(매핑은 변수를 읽은 뒤).
+   */
+  interface Prev { p: CgPlan; u: GenUnitT | null; editable: boolean; forced: boolean; pt: PropUnitTable | null; mt: MapUnitTable | null }
+  let prevMemo: { plan: CgPlan; vars: VarInfo[] | null; cur: ReturnType<typeof units5>; rows: Map<string, Prev> } | null = null;
+  function prevOf(id: string): Prev | null {
+    if (!result || !plan) return null;
+    if (!prevMemo || prevMemo.plan !== plan || prevMemo.vars !== mapVars) prevMemo = { plan, vars: mapVars, cur: units5(), rows: new Map() };
+    const hit = prevMemo.rows.get(id);
+    if (hit) return hit;
+    const cur = prevMemo.cur;
+    let p: CgPlan = plan;
+    let u: GenUnitT | null = cur?.units.find((x) => x.id === id) ?? null;
+    const editable = !!u;
+    if (!u) {
+      const p2 = planWithOn(result.analysis, plan, id);
+      if (p2) {
+        p = p2;
+        const ap2 = buildApprovePlan(result.analysis, p2, analysisVersion ?? '');
+        if (!ap2.held.includes(id)) u = ap2.plan.units.find((x) => x.id === id) ?? null;
+      }
+    }
+    const pt = u ? propTables(result.snapshot, result.analysis, [u], p.props ?? {})[0] ?? null : null;
+    const mt = u && mapVars ? mapTables(result.snapshot, [u], mapVars, p.maps ?? {})[0] ?? null : null;
+    const r: Prev = { p, u, editable, forced: !!cur?.ap5.forced.includes(id), pt, mt };
+    prevMemo.rows.set(id, r);
+    return r;
+  }
+  const ln = (cls = ''): HTMLElement => el('span', `cg-pv-ln${cls ? ` ${cls}` : ''}`);
+  /** "Variant {v}" · 일부만 켰으면 "Variant {s} / {m}"(§3.7 ③ ⓐ). null = 아직 받을 수 없음. */
+  function variantOf(d: GroupDraft, pv: Prev): { text: string; axes: { name: string; n: number; values: string[] }[]; def: string } | null {
+    const dd = pv.p.drafts.find((x) => x.key === d.key);
+    const tk = dd?.taken;
+    if (!dd || !tk || !plan) return null;
+    const { found } = takenCombos(dd);
+    const m = found.length;
+    const s = setOn(plan, d) ? effectiveCombos(plan, d).length : m;
+    return {
+      text: s === m ? t('cg.pvVariant', { v: m }) : t('cg.pvVariantOf', { s, m }),
+      axes: tk.axes.map((a) => ({ name: a.name, n: a.values.length, values: a.values })),
+      def: found.find((f) => f.isDefault)?.label ?? '',
     };
-    const issue = validateDraft(d);
-    const go = el('button', 'cg-chev', '›');
-    go.type = 'button';
-    go.setAttribute('aria-label', groupName(g));
-    go.tabIndex = -1; // 이름 버튼과 같은 동작 — 탭 순서에서는 한 번만
-    go.addEventListener('click', () => openSub(d.key));
-    row.append(open, quick(t('cg.takeShort'), 'take', d.state === 'yes', issue ? t(`cg.issue.${issue}`) : null), quick(t('cg.reject'), 'reject', d.state === 'no', null), go);
+  }
+  /** ⓐ Variant 줄(Set만). */
+  function variantLine(d: GroupDraft, pv: Prev): HTMLElement {
+    const l = ln();
+    const v = variantOf(d, pv);
+    if (!v) { l.textContent = t('cg.offFixNote'); return l; }
+    const dd = pv.p.drafts.find((x) => x.key === d.key)!;
+    const miss = takenCombos(dd).missing.length;
+    l.textContent = `${v.text} · ${v.axes.map((a) => `${a.name} ${a.values.join('·')}`).join(' × ')}${miss ? t('cg.setScopeMissing', { x: miss }) : ''}`;
+    if (plan && fixKeys(plan).includes(d.key)) l.appendChild(el('span', 'cg-warn', t('cg.pvFix')));
+    return l;
+  }
+  const PROP_ORDER = ['TEXT', 'BOOLEAN', 'INSTANCE_SWAP'] as const;
+  const propsOn = (pt: PropUnitTable): PropRow[] => PROP_ORDER.flatMap((k) => pt.rows.filter((r) => r.on && r.kind === k));
+  /** ⓑ 속성 줄 — 켠 속성 앞 셋 + " 외 {n}" · 이름 오류(§3.7 ③). */
+  function propLine(pt: PropUnitTable): HTMLElement {
+    const l = ln();
+    const on = propsOn(pt);
+    if (!pt.rows.length) { l.textContent = t('cg.pvPropNone'); return l; }
+    if (!on.length) { l.textContent = t('cg.propNoneOn'); return l; }
+    l.append(`${t('cg.stepProps')} `);
+    on.slice(0, 3).forEach((r, i) => { if (i) l.append(' · '); l.append(el('span', 'cg-pv-k', t(`cg.pvKind.${r.kind}`)), ` ${r.name}`); });
+    if (on.length > 3) l.append(t('cg.pvMore', { n: on.length - 3 }));
+    const x = propCounts(pt).x;
+    if (x) l.appendChild(el('span', 'cg-warn', t('cg.pvNameErr', { x })));
+    return l;
+  }
+  /** 변수 연결 말 — 읽는 중 · 실패 · "변수 연결 {r}곳" · "붙일 변수 없음" + 오류(§3.7 ③ ⓒ). */
+  function mapPart(mt: MapUnitTable | null, into: HTMLElement): void {
+    if (!mt) { into.append(mapFail ? t('cg.err.mapRead') : t('cg.mapReading')); return; }
+    const c = unitCounts(mt);
+    into.append(c.a ? t('cg.mapSummary', { r: c.a }) : t('cg.mapNone'));
+    if (c.x) into.appendChild(el('span', 'cg-warn', t('cg.mapTailErr', { x: c.x })));
+  }
+  /** 목록 줄 — [체크] + 이름 · 예고 줄 · ›(누르면 하위 화면). 체크 잠금은 aria-disabled + 툴팁(누르면 아무 일 없음). */
+  function previewRow(id: string, name: string, tail: string, state: 'on' | 'off' | 'mixed', lock: string | null, onToggle: () => void, lines: HTMLElement[]): HTMLElement {
+    const row = el('div', 'cg-pv');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = state === 'on';
+    cb.indeterminate = state === 'mixed';
+    if (state === 'mixed') cb.setAttribute('aria-checked', 'mixed');
+    cb.dataset.key = `cb:${id}`;
+    cb.setAttribute('aria-label', name);
+    if (lock) { cb.setAttribute('aria-disabled', 'true'); cb.title = lock; }
+    cb.addEventListener('click', (e) => { if (lock) e.preventDefault(); });
+    cb.addEventListener('change', onToggle);
+    const open = el('button', 'cg-pv-open');
+    open.type = 'button';
+    open.dataset.key = `open:${id}`;
+    const main = el('span', 'cg-item-main');
+    const l1 = el('span', 'cg-pv-l1');
+    l1.appendChild(el('span', 'cg-pv-name', name));
+    if (tail) l1.appendChild(el('span', 'cg-pv-tail', tail));
+    main.append(l1, ...lines);
+    const chev = el('span', 'cg-chev', '›');
+    chev.setAttribute('aria-hidden', 'true');
+    open.append(main, chev);
+    open.addEventListener('click', () => openUnit(id));
+    row.append(cb, open);
     return row;
   }
-  function footButtons(back: HTMLElement, backText: string, next: HTMLElement | null, nextText: string, lock: string | null): void {
-    back.textContent = backText;
-    if (next) {
-      next.hidden = !nextText;
-      next.textContent = nextText;
-      lockBtn(next, lock);
-    }
+  /** 목록에서 켜고 끈 뒤 — 다시 그리고 포커스는 같은 칸. */
+  function redraw2(focusKey: string): void {
+    render();
+    $('cgBody2').querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
   }
-  function renderStep3List(box: HTMLElement): void {
+  function renderList(box: HTMLElement): void {
     if (!plan || !result) return;
     const a = result.analysis;
-    const any = plan.drafts.some((d) => d.state === 'yes');
-    box.appendChild(el('div', 'cg-hint', t('cg.reviewHint') + (any ? '' : t('cg.reviewHintNone'))));
-    const part = (titleKey: string, kinds: GroupDraft['kind'][]): void => {
-      box.appendChild(el('div', 'cg-sec2', t(titleKey)));
-      const rows = plan!.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => kinds.includes(x.d.kind));
-      if (!rows.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
-      for (const { d, g } of rows) box.appendChild(d.kind === 'set' ? setItemRow(d, g) : itemBtn(groupName(g), draftTail(d, g), d.key, d.kind === 'blocked'));
-    };
-    part('cg.secSetCands', ['set']);
-    part('cg.secNoAxis', ['noAxis']);
-    part('cg.secBlocked', ['blocked']);
-    box.appendChild(el('div', 'cg-sec2', t('cg.secSingleComp')));
-    box.appendChild(el('div', 'cg-line', t('cg.singleCount', { n: singleList(a, plan).length }))); // = 4단계 단일 줄 수
-    footButtons($('btnCgBack3'), t('cg.backResult'), $('btnCgNext3'), t('cg.nextScope'), null);
+    const p = plan;
+    const rows = p.drafts.map((d, i) => ({ d, g: a.groups[i] }));
+    const sets = [...rows.filter((x) => x.d.kind === 'set'), ...rows.filter((x) => x.d.kind === 'noAxis')];
+    const blocked = rows.filter((x) => x.d.kind === 'blocked');
+    const singles = singleList(a, p);
+    const forced = new Set(units5()?.ap5.forced ?? []);
+    const setsOn = sets.filter((x) => setOn(p, x.d)).length;
+    const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key)).length;
+    box.appendChild(el('div', 'cg-pv-head', t('cg.pvHead', { name: result.snapshot.nodes[0]?.name ?? '', a: sets.length, b: singles.length })));
+    box.appendChild(el('div', 'cg-hint', t('cg.previewHint') + (setsOn + singlesOn ? '' : t('cg.previewHintNone'))));
+    // 1 Set(Set 후보 · 축 없음 묶음)
+    box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSet', { s: setsOn, a: sets.length })));
+    if (!sets.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    for (const { d, g } of sets) {
+      const id = `set:${d.key}`;
+      const pv = prevOf(id);
+      if (!pv) continue;
+      const on = setOn(p, d);
+      const issue = on ? null : validateDraft(d);
+      const lines = [variantLine(d, pv)];
+      if (pv.u && pv.pt) { lines.push(propLine(pv.pt)); const m = ln(); mapPart(pv.mt, m); lines.push(m); }
+      else { const l = ln(); l.textContent = t('cg.pvAfterConfig'); lines.push(l); }
+      box.appendChild(previewRow(id, groupName(g), '', on ? setCheck(p, d) : 'off', issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
+    }
+    // 2 단일 Component(옛 4단계 단일 목록 — 강제 의존은 끈 채 "필요 · 하위")
+    box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSingle', { s: singlesOn, b: singles.length })));
+    if (!singles.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    for (const sgl of singles) {
+      const id = `single:${sgl.key}`;
+      const pv = prevOf(id);
+      if (!pv) continue;
+      const isF = forced.has(id) && !p.pickSingles.includes(sgl.key);
+      const tail = [isF ? t('cg.makeForced') : '', singleTail(isF ? sgl.tags.filter((x) => x.k !== 'parent') : sgl.tags)].filter(Boolean).join(' · ');
+      const lines: HTMLElement[] = [];
+      if (pv.u && pv.pt) { lines.push(propLine(pv.pt)); const m = ln(); mapPart(pv.mt, m); lines.push(m); }
+      else { const l = ln(); l.textContent = t('cg.pvAfterConfig'); lines.push(l); }
+      box.appendChild(previewRow(id, nodeName(sgl.path), tail, p.pickSingles.includes(sgl.key) ? 'on' : 'off', null, () => { plan = toggleSingle(plan!, sgl.key); redraw2(`cb:${id}`); }, lines));
+    }
+    // 3 Set으로 만들 수 없는 묶음(없으면 부분째 없음)
+    if (blocked.length) {
+      box.appendChild(el('div', 'cg-sec2', t('cg.pvSecBlocked', { c: blocked.length })));
+      for (const { d, g } of blocked) box.appendChild(itemBtn(groupName(g), t(`cg.blocked.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`), `open:set:${d.key}`, () => openUnit(`set:${d.key}`), 'cg-pv-blocked'));
+    }
+    // 4 분석 자세히(옛 2 결과)
+    const detail = el('button', 'cg-pv-detail');
+    detail.type = 'button';
+    detail.dataset.key = 'open:detail';
+    detail.append(t('cg.pvDetail', { i: summaryCounts(a).i, j: a.candidates.filter((c) => c.icon).length }), el('span', 'cg-chev', '›'));
+    detail.addEventListener('click', () => openDetail());
+    box.appendChild(detail);
   }
+
+  /* ---------- 2 미리보기 — 단위 하위 화면(§3.7 ④) ---------- */
   /** 하위 화면에서 바뀌는 곳(입력할 때 다시 짓지 않고 고침 — 포커스 유지). */
   let subRefresh: (() => void) | null = null;
-  /** 3 · 4단계 DOM을 그린 상태(같으면 다시 짓지 않음 — 선택 · 잠금 알림이 와도 입력 포커스 유지). */
-  let drawn34: { step: CgStep; sub: string | null; plan: CgPlan | null } | null = null;
-  /** 하위 화면에서 고침 — DOM은 subRefresh가 맞추므로 그린 상태도 함께 옮긴다. */
+  /** 하위 화면에서 고침 — 켠 Set이면 맞을 때마다 받은 값에 반영(syncOnSet). DOM은 subRefresh가 맞추므로 그린 상태도 옮긴다. */
   function editSub(next: CgPlan): void {
-    plan = next;
-    if (drawn34) drawn34.plan = next;
+    plan = unit2?.startsWith('set:') ? syncOnSet(next, unit2.slice(4)) : next;
+    if (drawn2) drawn2.plan = plan;
     subRefresh?.();
     persist();
   }
-  function renderStep3Sub(box: HTMLElement, key: string): void {
+  function renderBlocked(box: HTMLElement, g: CgGroup): void {
+    box.appendChild(el('div', 'cg-hint', t(`cg.blockedHint.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`)));
+    for (const e of g.evidence) box.appendChild(ind(t(`cg.ev.${e.kind}`), evidenceText(e, true)));
+    box.appendChild(ind(t('cg.membersLabel'), g.members.map(nodeName).join(' · '), true));
+  }
+  /** 예고 띠 + 탭(§3.7 ④) — 고칠 때마다 다시 칠한다. */
+  function paintHead(band: HTMLElement, tabs: HTMLElement, id: string): void {
+    const pv = prevOf(id);
+    band.replaceChildren();
+    tabs.replaceChildren();
+    if (!pv) return;
+    const isSet = id.startsWith('set:');
+    const l1 = el('div');
+    l1.append(el('b', '', t(isSet ? 'cg.pvBandSet' : 'cg.pvBandOne')), ` · ${unitName(id)}`);
+    band.appendChild(l1);
+    if (isSet) {
+      const d = draftOf(id.slice(4))?.d;
+      const v = d ? variantOf(d, pv) : null;
+      band.appendChild(el('div', '', v ? t('cg.pvBandAxes', { axes: v.axes.map((a) => `${a.name}(${a.n})`).join(' × '), variant: v.text, combo: v.def }) : t('cg.offFixNote')));
+    }
+    const l3 = el('div');
+    if (pv.u && pv.pt) {
+      const c = propCounts(pv.pt);
+      const p = c.t + c.b + c.w;
+      l3.append(p ? t('cg.pvBandProps', { p }) : t('cg.pvPropNone'), ' · ');
+      mapPart(pv.mt, l3);
+    } else l3.textContent = t('cg.pvAfterConfig');
+    band.appendChild(l3);
+    // 탭 — Set 「구성」 · 「속성 {p}」 · 「매핑 {r}」(읽는 중 · 실패 · 계산 못 함이면 숫자 없이) · 오류는 " · 오류 {x}"
+    const tabDefs: { k: Tab; label: string; x: number }[] = [];
+    if (isSet) tabDefs.push({ k: 'config', label: t('cg.tabConfig'), x: 0 });
+    const pc = pv.pt ? propCounts(pv.pt) : null;
+    tabDefs.push({ k: 'props', label: pc ? t('cg.tabPropsN', { p: pc.t + pc.b + pc.w }) : t('cg.stepProps'), x: pc?.x ?? 0 });
+    const mc = pv.mt ? unitCounts(pv.mt) : null;
+    tabDefs.push({ k: 'map', label: mc ? t('cg.tabMapN', { r: mc.a }) : t('cg.stepMap'), x: mc?.x ?? 0 });
+    for (const d of tabDefs) {
+      const b = el('button', 'ds-tab');
+      b.type = 'button';
+      b.id = `cgTab-${d.k}`;
+      b.dataset.tab = d.k;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(d.k === tab2));
+      b.setAttribute('aria-controls', 'cgTabPanel');
+      b.tabIndex = d.k === tab2 ? 0 : -1;
+      b.append(d.label);
+      if (d.x) b.appendChild(el('span', 'cg-warn', t('cg.mapTailErr', { x: d.x })));
+      b.addEventListener('click', () => switchTab(d.k));
+      tabs.appendChild(b);
+    }
+  }
+  function switchTab(k: Tab): void {
+    if (!unit2) return;
+    tab2 = k;
+    lastTab.set(unit2, k);
+    render();
+    document.getElementById(`cgTab-${k}`)?.focus({ preventScroll: true });
+  }
+  function renderUnit(box: HTMLElement): void {
+    if (!plan || !result || !unit2) return;
+    const id = unit2;
+    const isSet = id.startsWith('set:');
+    const x = isSet ? draftOf(id.slice(4)) : null;
+    if (isSet && !x) return;
+    if (x && x.d.kind === 'blocked') { renderBlocked(box, x.g); return; }
+    const band = el('div', 'cg-band2');
+    const tabs = el('div', 'ds-tabs cg-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', unitName(id));
+    tabs.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const ks = Array.from(tabs.querySelectorAll<HTMLElement>('[role="tab"]'), (b) => b.dataset.tab as Tab);
+      const i = ks.indexOf(tab2);
+      e.preventDefault();
+      switchTab(ks[(i + (e.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length]);
+    });
+    const panel = el('div', 'cg-tabpanel');
+    panel.id = 'cgTabPanel';
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', `cgTab-${tab2}`);
+    box.append(band, tabs, panel);
+    if (!isSet && tab2 === 'config') tab2 = 'props';
+    paintHead(band, tabs, id);
+    if (tab2 === 'config' && x) { renderConfig(panel, x.d.key, () => paintHead(band, tabs, id)); return; }
+    const pv = prevOf(id);
+    if (!pv) return;
+    if (!pv.u) { panel.appendChild(el('div', 'cg-line', t('cg.pvAfterConfig'))); return; }
+    if (!pv.editable) panel.appendChild(el('div', 'cg-hint', t('cg.previewOffHint')));
+    if (tab2 === 'props') renderPropTab(panel, pv);
+    else renderMapTab(panel, pv);
+  }
+  /** 「구성」 탭 — 옛 3단계 하위 화면(축 · 멤버 표 · 조합 줄) + 켠 동안 "만들 조합"(옛 4단계 하위 — §3.7 ④). */
+  function renderConfig(box: HTMLElement, key: string, onChange: () => void): void {
     const x = draftOf(key);
     if (!x || !result) return;
     const { g } = x;
-    const back = $('btnCgBack3');
-    const next = $('btnCgNext3');
-    if (x.d.kind === 'blocked') {
-      box.appendChild(el('div', 'cg-hint', t(`cg.blockedHint.${g.heldWhy === 'changed' ? 'changed' : 'conflict'}`)));
-      for (const e of g.evidence) box.appendChild(ind(t(`cg.ev.${e.kind}`), evidenceText(e, true)));
-      box.appendChild(ind(t('cg.membersLabel'), g.members.map(nodeName).join(' · '), true));
-      footButtons(back, t('cg.backReview'), next, '', null);
-      subRefresh = null;
-      return;
-    }
     const d0 = x.d;
     const noAxis = d0.kind === 'noAxis';
     const hint = el('div', 'cg-hint');
@@ -929,7 +1137,8 @@ export function createGenerator(ctx: CgCtx) {
     const msg = el('div', 'cg-msg');
     msg.id = 'cgSubMsg';
     box.appendChild(msg);
-    footButtons(back, t('cg.reject'), next, t('cg.take'), null);
+    const combos = el('div', 'cg-combos');
+    box.appendChild(combos);
     subRefresh = (): void => {
       const d = draftOf(key)?.d;
       if (!d) return;
@@ -950,131 +1159,81 @@ export function createGenerator(ctx: CgCtx) {
       const why = issue ? t(`cg.issue.${issue}`) : null;
       msg.hidden = !why;
       msg.textContent = why ?? '';
-      lockBtn(next, why);
+      renderCombos(combos, key);
+      onChange();
+      renderFoot2();
+      renderSteps();
     };
     subRefresh();
   }
-  function singleTail(tags: SingleTag[]): string {
-    return tags.map((x) => {
-      if (x.k === 'icon') return t('cg.tailIcon');
-      if (x.k === 'hidden') return t('cg.tailHidden');
-      if (x.k === 'locked') return t('cg.tailLocked');
-      if (x.k === 'parent') return t('cg.tailParent', { name: nodeName(x.path) });
-      if (x.k === 'bool') return t('cg.tailBoolLink');
-      if (x.k === 'conflict') return t('cg.tailConflictMember');
-      return t('cg.tailChangedMember');
-    }).join(' · ');
-  }
-  function checkRow(name: string, tail: string, state: 'on' | 'off' | 'mixed', onToggle: () => void, opts: { disabled?: string; key?: string } = {}): { row: HTMLElement; box: HTMLInputElement } {
-    const row = el('div', 'cg-row4');
-    const lab = el('label', 'cg-check');
-    const cb = el('input');
-    cb.type = 'checkbox';
-    cb.checked = state === 'on';
-    cb.indeterminate = state === 'mixed';
-    if (state === 'mixed') cb.setAttribute('aria-checked', 'mixed');
-    if (opts.key) cb.dataset.key = opts.key;
-    if (opts.disabled) { cb.disabled = true; cb.checked = true; lab.title = opts.disabled; }
-    cb.addEventListener('change', onToggle);
-    const main = el('span', 'cg-item-main');
-    const l1 = el('span', 'cg-item-l1', name);
-    l1.style.display = 'block';
-    main.appendChild(l1);
-    if (tail) { const l2 = el('span', 'cg-item-l2', tail); l2.style.display = 'block'; main.appendChild(l2); }
-    lab.append(cb, main);
-    row.appendChild(lab);
-    return { row, box: cb };
-  }
-  /** 4단계에서 고른 뒤 다시 그리고 포커스를 같은 칸에 둔다. */
-  function redraw4(focusKey: string): void {
-    render();
-    const target = $('cgBody4').querySelector<HTMLElement>(`input[data-key="${CSS.escape(focusKey)}"]`);
-    target?.focus({ preventScroll: true });
-  }
-  function renderStep4List(box: HTMLElement): void {
-    if (!plan || !result) return;
-    const a = result.analysis;
-    box.appendChild(el('div', 'cg-hint', t('cg.scopeHint')));
-    box.appendChild(el('div', 'cg-sec2', t('cg.secTakenSets')));
-    const taken = plan.drafts.map((d, i) => ({ d, g: a.groups[i] })).filter((x) => x.d.state === 'yes' && x.d.taken);
-    if (!taken.length) box.appendChild(el('div', 'cg-line', t('cg.noTakenSets')));
-    for (const { d, g } of taken) {
-      const { found, missing } = takenCombos(d);
-      const s = effectiveCombos(plan, d).length;
-      const tail = t('cg.setScopeTail', { m: found.length, s }) + (missing.length ? t('cg.setScopeMissing', { x: missing.length }) : '');
-      const { row } = checkRow(groupName(g), tail, setCheck(plan, d), () => { plan = toggleSet(plan!, d.key); redraw4(`set:${d.key}`); }, { key: `set:${d.key}` });
-      const go = el('button', 'cg-chev', '›');
-      go.type = 'button';
-      go.setAttribute('aria-label', t('cg.openCombos', { name: groupName(g) }));
-      go.addEventListener('click', () => openSub(d.key));
-      row.appendChild(go);
-      box.appendChild(row);
-    }
-    box.appendChild(el('div', 'cg-sec2', t('cg.secSingleComp')));
-    const list = singleList(a, plan);
-    if (!list.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
-    for (const sgl of list) {
-      const on = plan.pickSingles.includes(sgl.key);
-      box.appendChild(checkRow(nodeName(sgl.path), singleTail(sgl.tags), on ? 'on' : 'off', () => { plan = toggleSingle(plan!, sgl.key); redraw4(`single:${sgl.key}`); }, { key: `single:${sgl.key}` }).row);
-    }
-    const sum = el('div', 'cg-cmb', t('cg.scopeSummary', scopeSummary(a, plan)));
-    box.appendChild(sum);
-    footButtons($('btnCgBack4'), t('cg.backReview'), $('btnCgNext4'), t('cg.next'), scopeSummary(a, plan).n ? null : t('cg.nextNone'));
-  }
-  function renderStep4Sub(box: HTMLElement, key: string): void {
+  /** "만들 조합 · {s} / {m}"(켠 동안) · 꺼져 있으면 "켜면 찾은 조합을 모두 만들어요". */
+  function renderCombos(box: HTMLElement, key: string): void {
+    box.replaceChildren();
     const x = draftOf(key);
-    if (!x || !plan || !x.d.taken) return;
+    if (!x || !plan) return;
     const { d, g } = x;
+    if (!setOn(plan, d)) { box.appendChild(el('div', 'cg-line cg-combos-off', t('cg.pvCombosOff'))); return; }
     const { found, missing } = takenCombos(d);
     const sel = new Set(effectiveCombos(plan, d));
+    box.appendChild(el('div', 'cg-sec2', t('cg.pvCombosHead', { s: sel.size, m: found.length })));
     for (const f of found) {
       const member = nodeName(g.members[f.member]);
       const locked = comboLocked(plan, d, f.combo);
-      box.appendChild(checkRow(f.label, f.isDefault ? t('cg.defaultTail', { name: member }) : member, sel.has(f.combo) ? 'on' : 'off', () => { plan = toggleCombo(plan!, key, f.combo); redraw4(`combo:${f.combo}`); }, { key: `combo:${f.combo}`, ...(locked ? { disabled: t('cg.defaultLocked') } : {}) }).row);
+      box.appendChild(checkRow(f.label, f.isDefault ? t('cg.defaultTail', { name: member }) : member, sel.has(f.combo) ? 'on' : 'off', () => toggleCombo2(key, f.combo), { key: `combo:${f.combo}`, ...(locked ? { disabled: t('cg.defaultLocked') } : {}) }).row);
     }
     for (const m of missing) box.appendChild(el('div', 'cg-line cg-line--row', t('cg.notMade', { combo: m })));
-    footButtons($('btnCgBack4'), t('cg.backScope'), $('btnCgNext4'), '', null);
   }
-  function renderStep34(): void {
-    if (drawn34 && drawn34.step === step && drawn34.sub === sub && drawn34.plan === plan) return;
-    drawn34 = { step, sub, plan };
-    const n = step === 3 ? 3 : 4;
-    const box = $(`cgBody${n}`);
-    box.replaceChildren();
-    subRefresh = null;
-    if (n === 3) { if (sub) renderStep3Sub(box, sub); else renderStep3List(box); }
-    else if (sub) renderStep4Sub(box, sub);
-    else renderStep4List(box);
+  /** 만들 조합 체크 — 마지막 조합을 끄면 받지 않음 · 포커스는 [Set으로 만들기](§3.7 ④). */
+  function toggleCombo2(key: string, combo: string): void {
+    if (!plan) return;
+    plan = togglePreviewCombo(plan, key, combo);
+    if (drawn2) drawn2.plan = plan;
+    subRefresh?.();
+    persist();
+    const x = draftOf(key);
+    const target = x && setOn(plan, x.d) ? $('cgBody2').querySelector<HTMLElement>(`input[data-key="${CSS.escape(`combo:${combo}`)}"]`) : $('btnCgSetOn');
+    target?.focus({ preventScroll: true });
   }
-  /** 하위 화면 들어가기 — 3단계는 첫 입력 칸(받을 수 없는 묶음은 [‹ 3 검토]), 4단계는 첫 체크 칸. */
-  function openSub(key: string): void {
-    ctx.switchStep(() => { sub = key; });
-    render();
-    window.scrollTo(0, 0);
-    if (step === 3) {
-      const first = $('cgBody3').querySelector<HTMLElement>('input');
-      (first ?? $('btnCgBack3')).focus();
-    } else $('cgBody4').querySelector<HTMLElement>('input:not(:disabled)')?.focus();
+
+  /* ---------- 2 미리보기 — 그리기 · 이동 ---------- */
+  /** 2 미리보기 DOM을 그린 상태(같으면 다시 짓지 않음 — 선택 · 잠금 알림이 와도 입력 포커스 유지). */
+  let drawn2: { view: string; unit: string | null; tab: Tab; plan: CgPlan | null; vars: VarInfo[] | null; reading: boolean; fail: boolean; result: unknown } | null = null;
+  /** 하위 화면 스크롤 열쇠 — 열 때마다 새로(위에서 시작 · 2의 목록 열쇠를 덮어쓰지 않음 — §3.7 ⑦). */
+  let subSeq = 0;
+  /** [3 만들기 →] 잠금(앞의 것 하나 — §3.7 ③). */
+  function nextLock2(): string | null {
+    if (!result || !plan || !scopeSummary(result.analysis, plan).n) return t('cg.nextNone');
+    if (fixKeys(plan).length) return t('cg.pvLockFix');
+    const cur = units5();
+    if (!cur) return null;
+    if (propSummary(ptables(cur.units) ?? []).x) return t('cg.propLockName');
+    const tbs = tables(cur.units);
+    if (tbs && mapSummary(tbs).x) return t('cg.mapLockErr');
+    return null;
   }
-  /** 하위 화면에서 목록으로 — 포커스는 그 줄. */
-  function closeSub(): void {
-    const key = sub;
-    ctx.switchStep(() => { sub = null; });
-    render();
-    focusRow(key);
+  /** 아래 고정 줄 — 목록: 요약 · [다시 분석] · [3 만들기 →] / 하위: [‹ 목록으로](+ 「구성」 탭 [Set으로 만들기] · [Set으로 만들지 않기]). */
+  function renderFoot2(): void {
+    const list = view2 === 'list';
+    const re = $('btnCgReanalyze');
+    const next = $('btnCgNext2');
+    $('btnCgBack2').hidden = list;
+    re.hidden = !list;
+    next.hidden = !list;
+    $('cgSum2').textContent = list && result && plan ? t('cg.pvSummary', previewSummary(result.analysis, plan)) : '';
+    if (analyzeReq && analyzeSlot === 'cgStatus2') { re.textContent = t('cg.analyzing'); lockBtn(re, t('cg.analyzing')); }
+    else { re.textContent = t('cg.reanalyze'); lockBtn(re, ctx.writeLockReason()); }
+    lockBtn(next, analyzeReq ? t('cg.analyzing') : nextLock2()); // 분석 중에는 둘 다 잠금
+    const x = view2 === 'unit' && tab2 === 'config' && unit2?.startsWith('set:') ? draftOf(unit2.slice(4)) : null;
+    const cfg = !!x && x.d.kind !== 'blocked' && !!plan;
+    const on = cfg && setOn(plan!, x!.d);
+    const bOn = $('btnCgSetOn');
+    bOn.hidden = !cfg || on;
+    $('btnCgSetOff').hidden = !cfg || !on;
+    if (cfg && !on) { const iss = validateDraft(x!.d); lockBtn(bOn, iss ? t(`cg.issue.${iss}`) : null); }
   }
-  function focusRow(key: string | null): void {
-    if (step === 3) {
-      const row = key ? $('cgBody3').querySelector<HTMLElement>(`button[data-key="${CSS.escape(key)}"]`) : null;
-      (row ?? $('cgBody3').querySelector<HTMLElement>('button.cg-item') ?? $('cgBody3')).focus();
-    } else {
-      const cb = key ? $('cgBody4').querySelector<HTMLElement>(`input[data-key="${CSS.escape(`set:${key}`)}"]`) : null;
-      (cb ?? $('cgBody4').querySelector<HTMLElement>('input:not(:disabled)') ?? $('cgBody4')).focus();
-    }
-  }
-  /** 두 칸 상자가 남은 높이를 채운다. */
+  /** 두 칸 상자가 남은 높이를 채운다(분석 자세히). */
   function fit(): void {
-    if ($('cgStep2').hidden) return;
+    if ($('cgStep2').hidden || view2 !== 'detail') return;
     const foot = $('cgFoot2').getBoundingClientRect().height || 52;
     const status = $('cgStatus2').getBoundingClientRect().height;
     for (const id of ['cgTree', 'cgCands']) {
@@ -1084,55 +1243,93 @@ export function createGenerator(ctx: CgCtx) {
     }
   }
   function renderStep2(): void {
-    if (result && drawn !== result) {
-      buildTree(result.snapshot, result.analysis);
-      buildCands(result.snapshot, result.analysis);
-      drawn = result;
+    const detail = view2 === 'detail';
+    $('cgBody2').hidden = detail;
+    $('cgDetail').hidden = !detail;
+    if (detail) {
+      if (result && drawn !== result) {
+        buildTree(result.snapshot, result.analysis);
+        buildCands(result.snapshot, result.analysis);
+        drawn = result;
+      }
+    } else {
+      const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result };
+      const same = !!drawn2 && (Object.keys(k) as (keyof typeof k)[]).every((x) => drawn2![x] === k[x]);
+      if (!same) {
+        drawn2 = k;
+        const box = $('cgBody2');
+        box.replaceChildren();
+        subRefresh = null;
+        if (view2 === 'unit') renderUnit(box);
+        else renderList(box);
+      }
     }
-    const btn = $('btnCgReanalyze');
-    if (analyzeReq && analyzeSlot === 'cgStatus2') { btn.textContent = t('cg.analyzing'); lockBtn(btn, t('cg.analyzing')); }
-    else { btn.textContent = t('cg.reanalyze'); lockBtn(btn, ctx.writeLockReason()); }
-    lockBtn($('btnCgNext2'), analyzeReq ? t('cg.analyzing') : null); // 분석 중에는 둘 다 잠금(§3.2 ②)
+    renderFoot2();
+  }
+  function focusList(): void {
+    ($('cgBody2').querySelector<HTMLElement>('input[type="checkbox"]') ?? $('btnCgReanalyze')).focus({ preventScroll: true });
+  }
+  /** 하위 화면 열기 — 위에서 시작 · 포커스는 지금 탭(받을 수 없는 묶음은 [‹ 목록으로]). 불러옴 띠는 지운다. */
+  function openUnit(id: string): void {
+    dropLoadedBand();
+    subSeq++;
+    ctx.switchStep(() => { view2 = 'unit'; unit2 = id; tab2 = lastTab.get(id) ?? (id.startsWith('set:') ? 'config' : 'props'); });
+    render();
+    window.scrollTo(0, 0);
+    ($('cgBody2').querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? $('btnCgBack2')).focus();
+  }
+  function openDetail(): void {
+    dropLoadedBand();
+    subSeq++;
+    ctx.switchStep(() => { view2 = 'detail'; unit2 = null; });
+    render();
+    window.scrollTo(0, 0);
+    $('cgTree').focus();
+  }
+  /** 하위 화면에서 목록으로 — 포커스는 그 줄의 체크 칸(받을 수 없는 묶음 · 분석 자세히는 그 줄). */
+  function closeSub2(): void {
+    const id = view2 === 'detail' ? 'detail' : unit2;
+    ctx.switchStep(() => { view2 = 'list'; unit2 = null; });
+    render();
+    const body = $('cgBody2');
+    const q = (k: string): HTMLElement | null => body.querySelector<HTMLElement>(`[data-key="${CSS.escape(k)}"]`);
+    const target = id ? q(`cb:${id}`) ?? q(`open:${id}`) : null;
+    if (target) target.focus(); else focusList();
   }
   function render(): void {
     persist();
     renderSteps();
     $('cgStep1').hidden = step !== 1;
     $('cgStep2').hidden = step !== 2;
-    $('cgStep3').hidden = step !== 3;
-    $('cgStep4').hidden = step !== 4;
-    $('cgStep5').hidden = step !== 5;
-    $('cgStep6').hidden = step !== 6;
     $('cgStep7').hidden = step !== 7;
     $('cgStep8').hidden = step !== 8;
     renderRecover();
     if (step === 8) { renderStep8(); paint8(); }
     else if (step === 7) { renderStep7(); paint7(); }
-    else if (step === 5) renderStep5();
-    else if (step === 6) renderStep6();
     else if (step === 1) renderStep1();
-    else if (step >= 3) renderStep34();
     else {
       renderStep2();
-      if (loadedBand) ctx.setInfo('cgStatus2', t('cg.loaded'));
-      fit();
-      $('cgTree').scrollTop = inner.tree;
-      $('cgCands').scrollTop = inner.cands;
+      if (view2 === 'detail') {
+        fit();
+        $('cgTree').scrollTop = inner.tree;
+        $('cgCands').scrollTop = inner.cands;
+      }
     }
+    paint2();
   }
 
-  /* ---------- 5단계 매핑(§3.4) ---------- */
-  /** 변수 읽기(§3.4 ② — 5 · 7단계에 들어올 때 · [다시 시도]). 읽는 동안 목록 · [다음 →] · [만들기]를 잠근다. */
+  /* ---------- 변수 읽기 · 매핑 탭(§3.4 — 자리는 2 미리보기 「매핑」 탭 · §3.7 ④) ---------- */
+  /** 변수 읽기(§3.7 ③ — 2 미리보기 목록 · 3 만들기에 들어올 때 · [다시 시도]). */
   function readMap(): void {
     mapVars = null;
-    if (mapFail) { mapFail = false; ctx.dropError('cgStatus5'); }
+    mapFail = false;
     mapReq = ctx.send({ type: 'CG_MAP_READ' }, true);
     render();
   }
-  /** 5단계 단위(= 7단계와 같은 단위 · 순서, 순환 보류 제외) · 강제 표시. */
+  /** 지금 계획의 만들 단위(= 3 만들기와 같은 단위 · 순서, 순환 보류 제외) · 강제 표시. */
   function units5(): { ap5: ApprovePlan; units: ApprovePlan['plan']['units'] } | null {
-    if (!result || !plan || !analysisVersion) return null;
-    const ap5 = buildApprovePlan(result.analysis, plan, analysisVersion);
+    if (!result || !plan) return null;
+    const ap5 = buildApprovePlan(result.analysis, plan, analysisVersion ?? '');
     const held = new Set(ap5.held);
     return { ap5, units: ap5.plan.units.filter((u) => !held.has(u.id)) };
   }
@@ -1145,81 +1342,32 @@ export function createGenerator(ctx: CgCtx) {
     if (!plan) return;
     plan = { ...plan, maps };
     render();
-    $('cgBody5').querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+    $('cgBody2').querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
   }
   const varName = (id: string | null | undefined): string => (id ? mapVars?.find((v) => v.id === id)?.name ?? result?.snapshot.varNames[id] ?? '' : '');
-  function fieldText(r: MappingRow): string {
+  function fieldText(r: MappingRow, u: GenUnitT): string {
     const f = r.field;
     if (f.startsWith('fill.') || f.startsWith('stroke.')) {
       const [kind, i] = f.split('.');
-      const node = result?.snapshot.nodes.find((n) => pathKey(n.path) === pathKey([...(memberOf(r)?.candidate ?? []), ...r.layerPath]));
+      const m = u.variants.members.find((x) => x.combo === r.combo);
+      const node = result?.snapshot.nodes.find((n) => pathKey(n.path) === pathKey([...(m?.candidate ?? []), ...r.layerPath]));
       const many = ((kind === 'fill' ? node?.fills : node?.strokes) ?? []).length > 1;
       return t(`cg.mapField.${kind}`) + (many ? ` ${Number(i) + 1}` : '');
     }
     return t(`cg.mapField.${f}`);
   }
-  function memberOf(r: MappingRow): { candidate: LayerPath } | undefined {
-    const u = units5()?.units.find((x) => x.id === r.unitId);
-    return u?.variants.members.find((m) => m.combo === r.combo);
-  }
-  function unitTail5(tb: MapUnitTable, forced: boolean): string {
-    const c = unitCounts(tb);
-    let tail = c.rows ? t('cg.mapTail', { a: c.a }) + (c.e ? t('cg.mapTailExisting', { e: c.e }) : '') + (c.x ? t('cg.mapTailErr', { x: c.x }) : '') : t('cg.mapNone');
-    if (forced) tail = `${t('cg.makeForced')} · ${tail}`;
-    return tail;
-  }
-  function renderStep5(): void {
-    const box = $('cgBody5');
-    box.replaceChildren();
-    const back = $('btnCgBack5');
-    const next = $('btnCgNext5');
-    const u5 = units5();
-    if (!u5 || !result) return;
-    if (sub5) { renderStep5Sub(box, u5.units.find((u) => u.id === sub5) ?? null); return; }
-    if (!result.snapshot.mapFields) box.appendChild(el('div', 'cg-hint', t('cg.mapOld')));
-    box.appendChild(el('div', 'cg-hint', t('cg.mapHint')));
-    const tbs = tables(u5.units);
-    const forced = new Set(u5.ap5.forced);
-    if (!tbs) {
-      if (mapReq) box.appendChild(el('div', 'cg-line', t('cg.mapReading')));
-      footButtons(back, t('cg.backScope'), next, t('cg.next'), t('cg.mapLockRead'));
-      return;
-    }
-    tbs.forEach((tb) => {
-      const b = el('button', 'cg-item');
-      b.type = 'button';
-      b.dataset.key = tb.unitId;
-      const main = el('span', 'cg-item-main');
-      const l1 = el('span', 'cg-item-l1', unitName(tb.unitId)); l1.style.display = 'block';
-      const l2 = el('span', 'cg-item-l2'); l2.style.display = 'block';
-      const tail = unitTail5(tb, forced.has(tb.unitId));
-      const c = unitCounts(tb);
-      if (c.x) {
-        const errPart = t('cg.mapTailErr', { x: c.x });
-        l2.append(document.createTextNode(tail.slice(0, tail.length - errPart.length)), el('span', 'cg-err', errPart));
-      } else l2.textContent = tail;
-      main.append(l1, l2);
-      const chev = el('span', 'cg-chev', '›'); chev.setAttribute('aria-hidden', 'true');
-      b.append(main, chev);
-      b.addEventListener('click', () => openSub5(tb.unitId));
-      box.appendChild(b);
-    });
-    const sm = mapSummary(tbs);
-    const sum = el('div', 'cg-cmb', t('cg.mapSummary', { r: sm.r }));
-    if (sm.x) sum.appendChild(el('span', 'cg-err', t('cg.mapSummaryErr', { x: sm.x })));
-    box.appendChild(sum);
-    footButtons(back, t('cg.backScope'), next, t('cg.next'), sm.x ? t('cg.mapLockErr') : null);
-  }
-  function renderStep5Sub(box: HTMLElement, u: ApprovePlan['plan']['units'][number] | null): void {
-    footButtons($('btnCgBack5'), t('cg.backMap'), $('btnCgNext5'), '', null);
+  /** 「매핑」 탭 = 옛 5단계 하위 화면(§3.4 ③). 꺼진 단위는 예고만(고르기 · 체크 잠금 — §3.7 ④). */
+  function renderMapTab(box: HTMLElement, pv: Prev): void {
+    const u = pv.u;
     if (!u || !result) return;
+    if (!result.snapshot.mapFields) box.appendChild(el('div', 'cg-hint', t('cg.mapOld')));
     const hint = el('div', 'cg-hint', t('cg.mapSubHint'));
     hint.appendChild(el('span', 'cg-auto', t('cg.auto')));
     box.appendChild(hint);
-    const tbs = tables([u]);
-    if (!tbs) { if (mapReq) box.appendChild(el('div', 'cg-line', t('cg.mapReading'))); return; }
-    const tb = tbs[0];
+    const tb = pv.mt;
+    if (!tb) { if (mapReq) box.appendChild(el('div', 'cg-line', t('cg.mapReading'))); return; }
     const byId = new Map((mapVars ?? []).map((v) => [v.id, v]));
+    const lock = !pv.editable;
     let anyErr = false;
     for (const sec of tb.sections) {
       if (u.kind === 'set') {
@@ -1236,15 +1384,17 @@ export function createGenerator(ctx: CgCtx) {
       const tbody = el('tbody');
       for (const r of sec.rows) {
         const tr = el('tr');
-        const target = `${r.layerPath.length ? r.layerName : t('cg.mapRoot')} · ${fieldText(r)}`;
+        const target = `${r.layerPath.length ? r.layerName : t('cg.mapRoot')} · ${fieldText(r, u)}`;
         // 체크
         const td0 = el('td', 'cg-col-c');
         const cb = el('input');
         cb.type = 'checkbox';
         cb.checked = r.pick.on;
+        cb.disabled = lock;
         cb.dataset.key = `cb:${r.key}`;
         cb.setAttribute('aria-label', target);
-        if (!r.pick.on && !r.pick.variableId && (r.existingVar || !r.candidates.length)) td0.title = t('cg.mapPickFirst');
+        if (lock) td0.title = t('cg.previewOffHint');
+        else if (!r.pick.on && !r.pick.variableId && (r.existingVar || !r.candidates.length)) td0.title = t('cg.mapPickFirst');
         cb.addEventListener('change', () => {
           if (!plan) return;
           const x = toggleRow(plan.maps ?? {}, r);
@@ -1265,7 +1415,8 @@ export function createGenerator(ctx: CgCtx) {
         sel.value = r.pick.variableId ?? '';
         if (r.pick.on && r.pick.origin === 'suggested') sel.classList.add('cg-mapsel--auto');
         if (!r.pick.variableId) sel.classList.add('cg-mapsel--none');
-        if (!r.candidates.length && !r.pick.variableId) { sel.disabled = true; td3.title = t('cg.mapNoOther'); }
+        if (lock) { sel.disabled = true; td3.title = t('cg.previewOffHint'); }
+        else if (!r.candidates.length && !r.pick.variableId) { sel.disabled = true; td3.title = t('cg.mapNoOther'); }
         sel.addEventListener('change', () => { if (plan) editMaps(pickVar(plan.maps ?? {}, r, sel.value || null), `sel:${r.key}`); });
         td3.appendChild(sel);
         // 값 · 상태
@@ -1280,24 +1431,11 @@ export function createGenerator(ctx: CgCtx) {
       tbl.appendChild(tbody);
       box.appendChild(tbl);
     }
-    if (anyErr) box.appendChild(el('div', 'cg-line cg-err', t('cg.mapLockErr')));
-  }
-  function openSub5(id: string): void {
-    ctx.switchStep(() => { sub5 = id; });
-    render();
-    window.scrollTo(0, 0);
-    ($('cgBody5').querySelector<HTMLElement>('input') ?? $('btnCgBack5')).focus();
-  }
-  function closeSub5(): void {
-    const id = sub5;
-    ctx.switchStep(() => { sub5 = null; });
-    render();
-    const row = id ? $('cgBody5').querySelector<HTMLElement>(`button[data-key="${CSS.escape(id)}"]`) : null;
-    (row ?? $('cgBody5').querySelector<HTMLElement>('button.cg-item') ?? $('btnCgNext5')).focus();
+    if (anyErr && !lock) box.appendChild(el('div', 'cg-line cg-err', t('cg.mapLockErr')));
   }
 
-  /* ---------- 6단계 속성(§3.5 — B.110) ---------- */
-  /** 지금 계획으로 계산한 속성 표(6 · 7단계 — 노드 · 변수 읽기 없음, 분석 스냅샷만). */
+  /* ---------- 속성 탭(§3.5 — 자리는 2 미리보기 「속성」 탭 · §3.7 ④) ---------- */
+  /** 지금 계획으로 계산한 속성 표(노드 · 변수 읽기 없음, 분석 스냅샷만). */
   function ptables(units: ApprovePlan['plan']['units']): PropUnitTable[] | null {
     if (!result || !plan) return null;
     return propTables(result.snapshot, result.analysis, units, plan.props ?? {});
@@ -1306,50 +1444,7 @@ export function createGenerator(ctx: CgCtx) {
     if (!plan) return;
     plan = { ...plan, props };
     render();
-    if (focusKey) $('cgBody6').querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
-  }
-  function propTail(tb: PropUnitTable, forced: boolean): { text: string; err: string } {
-    const c = propCounts(tb);
-    const parts: string[] = [];
-    if (c.t) parts.push(t('cg.propTailText', { n: c.t }));
-    if (c.b) parts.push(t('cg.propTailBool', { n: c.b }));
-    if (c.w) parts.push(t('cg.propTailSwap', { n: c.w }));
-    let text = !c.rows ? t('cg.propNone') : parts.length ? parts.join(' · ') : t('cg.propNoneOn');
-    if (forced) text = `${t('cg.makeForced')} · ${text}`;
-    return { text, err: c.x ? t('cg.propTailErr', { x: c.x }) : '' };
-  }
-  function renderStep6(): void {
-    const box = $('cgBody6');
-    box.replaceChildren();
-    const back = $('btnCgBack6');
-    const next = $('btnCgNext6');
-    const u5 = units5();
-    if (!u5 || !result) return;
-    if (sub6) { renderStep6Sub(box, u5.units.find((u) => u.id === sub6) ?? null); return; }
-    box.appendChild(el('div', 'cg-hint', t('cg.propHint')));
-    const tbs = ptables(u5.units) ?? [];
-    const forced = new Set(u5.ap5.forced);
-    tbs.forEach((tb) => {
-      const b = el('button', 'cg-item');
-      b.type = 'button';
-      b.dataset.key = tb.unitId;
-      const main = el('span', 'cg-item-main');
-      const l1 = el('span', 'cg-item-l1', unitName(tb.unitId)); l1.style.display = 'block';
-      const l2 = el('span', 'cg-item-l2'); l2.style.display = 'block';
-      const tl = propTail(tb, forced.has(tb.unitId));
-      l2.textContent = tl.text;
-      if (tl.err) l2.appendChild(el('span', 'cg-err', tl.err));
-      main.append(l1, l2);
-      const chev = el('span', 'cg-chev', '›'); chev.setAttribute('aria-hidden', 'true');
-      b.append(main, chev);
-      b.addEventListener('click', () => openSub6(tb.unitId));
-      box.appendChild(b);
-    });
-    const sm = propSummary(tbs);
-    const sum = el('div', 'cg-cmb', t('cg.propSummary', { p: sm.p }));
-    if (sm.x) sum.appendChild(el('span', 'cg-err', t('cg.propSummaryErr', { x: sm.x })));
-    box.appendChild(sum);
-    footButtons(back, t('cg.backMap'), next, t('cg.next'), sm.x ? t('cg.propLockName') : null);
+    if (focusKey) $('cgBody2').querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
   }
   /** 레이어 칸 — "{레이어} · {가장 가까운 후보} 안"(멤버면 단위 이름). */
   function propLayerText(r: PropRow): string {
@@ -1362,15 +1457,15 @@ export function createGenerator(ctx: CgCtx) {
     else s = `${r.mainName ?? ''}${r.variantName ? ` · ${r.variantName}` : ''}${r.remote ? t('cg.propLibrary') : ''}`;
     return r.state === 'differs' ? `${s} …` : s;
   }
-  function renderStep6Sub(box: HTMLElement, u: ApprovePlan['plan']['units'][number] | null): void {
-    footButtons($('btnCgBack6'), t('cg.backProps'), $('btnCgNext6'), '', null);
-    if (!u || !result) return;
+  /** 「속성」 탭 = 옛 6단계 하위 화면(§3.5 ③). 꺼진 단위는 예고만(체크 · 이름 잠금 — §3.7 ④). */
+  function renderPropTab(box: HTMLElement, pv: Prev): void {
     const hint = el('div', 'cg-hint', t('cg.propSubHint'));
     hint.appendChild(el('span', 'cg-auto', t('cg.auto')));
     box.appendChild(hint);
-    const tb = (ptables([u]) ?? [])[0];
+    const tb = pv.pt;
     if (!tb || !tb.rows.length) { box.appendChild(el('div', 'cg-line', t('cg.propNone'))); return; }
-    for (const kind of ['TEXT', 'BOOLEAN', 'INSTANCE_SWAP'] as const) {
+    const lock = !pv.editable;
+    for (const kind of PROP_ORDER) {
       const rows = tb.rows.filter((r) => r.kind === kind);
       if (!rows.length) continue;
       box.appendChild(el('div', 'cg-sec2', t(`cg.propKind.${kind}`)));
@@ -1387,22 +1482,24 @@ export function createGenerator(ctx: CgCtx) {
         const cb = el('input');
         cb.type = 'checkbox';
         cb.checked = r.on;
-        cb.disabled = r.locked;
+        cb.disabled = r.locked || lock;
         cb.dataset.key = `cb:${r.key}`;
         cb.setAttribute('aria-label', layer);
         if (r.locked) td0.title = t('cg.propDiffersTip');
+        else if (lock) td0.title = t('cg.previewOffHint');
         cb.addEventListener('change', () => { if (plan) editProps(toggleProp(plan.props ?? {}, r), `cb:${r.key}`); });
         td0.appendChild(cb);
         const td1 = el('td');
         const inp = el('input', 'cg-propname');
         inp.type = 'text';
         inp.value = r.name;
-        inp.disabled = r.locked;
+        inp.disabled = r.locked || lock;
         inp.dataset.key = `nm:${r.key}`;
         inp.setAttribute('aria-label', layer);
         if (r.origin === 'suggested') inp.classList.add('cg-propname--auto');
         if (r.nameIssue) inp.classList.add('cg-propname--bad');
         if (r.locked) td1.title = t('cg.propDiffersTip');
+        else if (lock) td1.title = t('cg.previewOffHint');
         inp.addEventListener('change', () => { if (plan) editProps(renameProp(plan.props ?? {}, r, inp.value), null); });
         td1.appendChild(inp);
         const st = r.nameIssue ? t(`cg.planIssue.${r.nameIssue}`) : r.state === 'differs' ? t('cg.propSt.differs') : r.state === 'mixed' ? t('cg.propSt.mixed') : '';
@@ -1420,23 +1517,11 @@ export function createGenerator(ctx: CgCtx) {
       box.appendChild(tbl);
     }
   }
-  function openSub6(id: string): void {
-    ctx.switchStep(() => { sub6 = id; });
-    render();
-    window.scrollTo(0, 0);
-    ($('cgBody6').querySelector<HTMLElement>('input[type="checkbox"]:not(:disabled)') ?? $('btnCgBack6')).focus();
-  }
-  function closeSub6(): void {
-    const id = sub6;
-    ctx.switchStep(() => { sub6 = null; });
-    render();
-    const row = id ? $('cgBody6').querySelector<HTMLElement>(`button[data-key="${CSS.escape(id)}"]`) : null;
-    (row ?? $('cgBody6').querySelector<HTMLElement>('button.cg-item') ?? $('btnCgNext6')).focus();
-  }
 
   /* ---------- 7단계 만들기(§3.3 ②–⑤) ---------- */
+  /** 3 만들기로 갈 수 있나 — 켠 것 1개 이상 · 켠 Set 중 구성에서 고칠 것 없음(§3.7 ①). */
   function canStep7(): boolean {
-    return !!result && !!plan && scopeSummary(result.analysis, plan).n > 0;
+    return !!result && !!plan && scopeSummary(result.analysis, plan).n > 0 && !fixKeys(plan).length;
   }
   /** 단위 이름 — Set = 묶음 이름, 단일 = 후보 이름. */
   function unitName(id: string): string {
@@ -1511,7 +1596,7 @@ export function createGenerator(ctx: CgCtx) {
     if (!mapVars && !mapReq && !mapFail) mapReq = ctx.send({ type: 'CG_MAP_READ' }, true);
     rebuild7();
     back.hidden = false;
-    back.textContent = t('cg.backProps');
+    back.textContent = t('cg.backPreview');
     lockBtn(back, null);
     next.hidden = false;
     next.textContent = t('cg.make');
@@ -1684,7 +1769,7 @@ export function createGenerator(ctx: CgCtx) {
     outcome = null;
     drop8();
     genReq = ctx.send({ type: 'CG_GEN_RESUME', runId }, false);
-    ctx.switchStep(() => { step = 7; sub = null; });
+    ctx.switchStep(() => { step = 7; view2 = 'list'; unit2 = null; });
     render();
     focus7();
   }
@@ -2076,7 +2161,7 @@ export function createGenerator(ctx: CgCtx) {
       if (!canStep8() && !applyBusy() && mode8 !== 'result') return;
       dropLoadedBand();
       band7 = []; planIssues = []; err7 = null; warn7 = null; paint7();
-      ctx.switchStep(() => { step = 8; sub = null; sub5 = null; sub6 = null; sub8 = null; });
+      ctx.switchStep(() => { step = 8; view2 = 'list'; unit2 = null; sub8 = null; });
       // 8에 들어올 때마다 검사(§3.6 ③) — 목록 모드일 때만
       if (mode8 === 'list') { focusAfter8 = true; check8(); }
       render();
@@ -2084,23 +2169,19 @@ export function createGenerator(ctx: CgCtx) {
       return;
     }
     band8 = []; sub8 = null;
-    if (n >= 2 && n !== 7 && !result) return;
+    if (n === 2 && !result) return;
     if (n === 7 && !genBusy() && mode7 !== 'result' && !canStep7()) return;
-    if ((n === 5 || n === 6) && !canStep7()) return;
     if (n !== 2) dropLoadedBand();
     if (n !== 7) { band7 = []; planIssues = []; err7 = null; warn7 = null; paint7(); }
-    ctx.switchStep(() => { step = n; sub = null; sub5 = null; sub6 = null; });
-    // 5 · 7단계에 들어올 때마다 변수를 읽는다(§3.4 ② · ⑤ — 하위 화면에서 돌아올 때는 빼고)
-    if (n === 5 || (n === 7 && mode7 === 'approve')) { focusAfterRead = true; readMap(); }
+    ctx.switchStep(() => { step = n; view2 = 'list'; unit2 = null; });
+    // 2 미리보기 목록 · 3 만들기에 들어올 때마다 변수를 읽는다(§3.7 ③ · §3.4 ⑤)
+    if (n === 2 || (n === 7 && mode7 === 'approve')) { focusAfterRead = n === 7; readMap(); }
     else render();
     if (n === 7) focus7();
-    else if (n === 5) ($('cgBody5').querySelector<HTMLElement>('button.cg-item') ?? $('btnCgNext5')).focus();
-    else if (n === 6) ($('cgBody6').querySelector<HTMLElement>('button.cg-item') ?? $('btnCgNext6')).focus();
     else if (n === 1) { peekNow(); $('btnCgAnalyze').focus(); }
-    else if (n === 2) $('cgTree').focus();
-    else focusRow(null);
+    else focusList();
   }
-  /** 분석 — 3 · 4단계에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
+  /** 분석 — 2 미리보기에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
   function guardAnalyze(run: () => void): void {
     const leave = revertable8() > 0;
     if (!plan || !result || !planTouched(plan)) { if (leave) leave8(run); else run(); return; }
@@ -2123,32 +2204,26 @@ export function createGenerator(ctx: CgCtx) {
     guardAnalyze(() => analyze(id, 'cgStatus2', null));
   });
   const locked = (e: Event): boolean => (e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true';
-  $('btnCgNext2').addEventListener('click', (e) => { if (!locked(e)) goStep(3); });
-  // 3단계 아래 줄 — 목록: [‹ 2 결과] [다음 — 범위 →] · 하위: [받지 않기] [Set으로 받기] · 받을 수 없는 묶음: [‹ 3 검토]
-  $('btnCgBack3').addEventListener('click', () => {
-    if (!sub) { goStep(2); return; }
-    const x = draftOf(sub);
-    if (x && x.d.kind !== 'blocked') plan = rejectDraft(plan!, sub);
-    closeSub();
-  });
-  $('btnCgNext3').addEventListener('click', (e) => {
-    if (locked(e)) return;
-    if (!sub) { goStep(4); return; }
-    const x = draftOf(sub);
+  $('btnCgNext2').addEventListener('click', (e) => { if (!locked(e)) goStep(7); }); // [3 만들기 →]
+  // 2 미리보기 하위 화면 아래 줄 — [‹ 목록으로] · 「구성」 탭 [Set으로 만들기] / [Set으로 만들지 않기](§3.7 ④)
+  $('btnCgBack2').addEventListener('click', () => closeSub2());
+  $('btnCgSetOn').addEventListener('click', (e) => {
+    if (locked(e) || !plan || !unit2) return;
+    const key = unit2.slice(4);
+    const x = draftOf(key);
     if (!x || validateDraft(x.d)) return;
-    plan = takeDraft(plan!, sub);
-    closeSub();
+    plan = togglePreviewSet(plan, key);
+    closeSub2();
   });
-  $('btnCgBack4').addEventListener('click', () => { if (sub) closeSub(); else goStep(3); });
-  $('btnCgNext4').addEventListener('click', (e) => { if (!locked(e) && !sub) goStep(5); }); // CG9-D1 — 4 → 5
-  $('btnCgBack5').addEventListener('click', () => { if (sub5) closeSub5(); else goStep(4); });
-  $('btnCgNext5').addEventListener('click', (e) => { if (!locked(e) && !sub5) goStep(6); }); // CG10-D1 — 5 → 6
-  $('btnCgBack6').addEventListener('click', () => { if (sub6) closeSub6(); else goStep(5); });
-  $('btnCgNext6').addEventListener('click', (e) => { if (!locked(e) && !sub6) goStep(7); }); // 6 → 7
+  $('btnCgSetOff').addEventListener('click', () => {
+    if (!plan || !unit2) return;
+    plan = rejectDraft(plan, unit2.slice(4));
+    closeSub2();
+  });
   $('btnCgBack7').addEventListener('click', (e) => {
     if (locked(e)) return;
     if (mode7 === 'result') { clearAsk(); return; } // [이번 생성 지우기]
-    if (mode7 === 'approve') goStep(6); // [‹ 6 속성]
+    if (mode7 === 'approve') goStep(2); // [‹ 2 미리보기]
   });
   $('btnCgNext7').addEventListener('click', (e) => {
     if (locked(e)) return;
@@ -2156,8 +2231,8 @@ export function createGenerator(ctx: CgCtx) {
     if (mode7 === 'running') { mode7 = 'stopping'; ctx.send({ type: 'CG_GEN_CANCEL' }, true); render(); return; } // [취소]
     if (mode7 === 'result') leave8(() => { outcome = null; drop8(); mode7 = 'approve'; goStep(1); }); // [처음으로] — 계획 · 분석은 그대로
   });
-  $('btnCgGo7').addEventListener('click', (e) => { if (!locked(e)) goStep(8); }); // [8 적용 →]
-  // 8단계 아래 줄 — 목록: [‹ 7 만들기] [적용] · 하위: [‹ 8 적용] [넣기]/[바꾸기] · 실행: [취소] · 결과: [원본 되돌리기] [목록으로] [처음으로]
+  $('btnCgGo7').addEventListener('click', (e) => { if (!locked(e)) goStep(8); }); // [4 적용 →]
+  // 4 적용 아래 줄 — 목록: [‹ 3 만들기] [적용] · 하위: [‹ 4 적용] [넣기]/[바꾸기] · 실행: [취소] · 결과: [원본 되돌리기] [목록으로] [처음으로]
   $('btnCgBack8').addEventListener('click', (e) => {
     if (locked(e)) return;
     if (mode8 === 'result') {
@@ -2204,34 +2279,38 @@ export function createGenerator(ctx: CgCtx) {
       box.scrollTop += d;
     });
   }
-  window.addEventListener('resize', () => { if (ctx.visible() && step === 2) fit(); });
+  window.addEventListener('resize', () => { if (ctx.visible() && step === 2 && view2 === 'detail') fit(); });
 
   return {
     step: (): CgStep => step,
+    /** 창 스크롤 열쇠 — 화면에 보이는 단계마다 하나(1 · 2 · 3 · 4), 2의 하위 화면은 열 때마다 새로(§3.7 ⑦). */
+    scrollKey: (): string => (step === 2 && view2 !== 'list' ? `2s:${subSeq}` : String(visNo(step))),
     /** 화면에 들어옴(도구 목록에서 · 다른 도구에서). */
     enter(): void {
       render();
       peekNow();
       scanRecovery(); // 끝나지 않은 생성(§3.3 ⑥ — 들어올 때마다 · 조용한 읽기)
       scanApply(); // 끝나지 않은 적용(§3.6 ⑨)
-      if (step === 5 || (step === 7 && mode7 === 'approve')) readMap(); // 변수 읽기(§3.4 ② · ⑤)
+      if ((step === 2 && view2 === 'list' && result) || (step === 7 && mode7 === 'approve')) readMap(); // 변수 읽기(§3.7 ③ · §3.4 ⑤)
       // 다시 열 때 한 번 — 결과가 없고 분석 중이 아닐 때(조용한 읽기 — §3.2 ⑧ 4)
       if (loadReq === 0 && !result && !analyzeReq) loadReq = ctx.send({ type: 'CG_LOAD' }, true);
       else if (loadReq === 0) loadReq = -1;
     },
-    /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2단계 "레이어 구조" 칸. */
+    /** 들어올 때 포커스 — 1단계 [분석](잠겨 있어도 aria-disabled라 받음), 2 미리보기 목록 첫 체크 칸 · 하위 화면 지금 탭.  */
     enterFocus(): void {
       if (step === 8) focus8();
       else if (step === 7) focus7();
       else if (step === 1) $('btnCgAnalyze').focus();
-      else if (step === 2) $('cgTree').focus();
-      else if (step === 5) ($('cgBody5').querySelector<HTMLElement>(sub5 ? 'input' : 'button.cg-item') ?? $(sub5 ? 'btnCgBack5' : 'btnCgNext5')).focus();
-      else if (step === 6) ($('cgBody6').querySelector<HTMLElement>(sub6 ? 'input[type="checkbox"]:not(:disabled)' : 'button.cg-item') ?? $(sub6 ? 'btnCgBack6' : 'btnCgNext6')).focus();
-      else if (sub) { const b = $(`cgBody${step}`).querySelector<HTMLElement>('input:not(:disabled)'); (b ?? $(step === 3 ? 'btnCgBack3' : 'btnCgBack4')).focus(); }
-      else focusRow(null);
+      else if (view2 === 'detail') $('cgTree').focus();
+      else if (view2 === 'unit') ($('cgBody2').querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? $('btnCgBack2')).focus();
+      else focusList();
     },
-    /** SELECTION_STATE · 탭 · 최소화에서 돌아옴 · 작업 뒤 다시 읽기. */
-    reread(): void { if (ctx.visible()) { render(); peekNow(); } },
+    /** SELECTION_STATE · 탭 · 최소화에서 돌아옴(back) · 작업 뒤 다시 읽기. 2 미리보기 목록으로 돌아오면 변수를 다시 읽는다(§3.7 ③). */
+    reread(back = false): void {
+      if (!ctx.visible()) return;
+      if (back && step === 2 && view2 === 'list' && result) readMap(); else render();
+      peekNow();
+    },
     /** 쓰기 잠금이 바뀜 — 버튼 잠금 · 미룬 읽기 한 번. */
     onLocks(): void {
       if (!ctx.visible()) return;

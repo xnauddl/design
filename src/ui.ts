@@ -4034,7 +4034,7 @@ function readScreen(why: ReadWhy): void {
   if (why === 'work' && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
   if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
   if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
-  if (activeTab === 'tools' && toolScreen === 'component') cg.reread(); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢)
+  if (activeTab === 'tools' && toolScreen === 'component') cg.reread(true); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢ · 2 미리보기는 변수 다시 읽기 §3.7 ③)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
     // B.77 — 작업 뒤 기억이 있으면 들어올 때도 다시 읽고, 만들기는 펼칠 때도 다시 추출한다(§4.3 · §4.4 · §7).
@@ -4113,7 +4113,7 @@ let settingsReturn: SegTab = 'select';
 let subOpener: HTMLElement | null = null;
 /** 플러그인이 열려 있는 동안 기억(§2.6) — 탭·하위 화면별 스크롤. 다시 열면 처음 상태. */
 const screenScroll = new Map<string, number>();
-const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab === 'tools' ? (toolScreen === 'component' ? `tools:component:${cg.step()}` : `tools:${toolScreen}`) : activeTab);
+const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab === 'tools' ? (toolScreen === 'component' ? `tools:component:${cg.scrollKey()}` : `tools:${toolScreen}`) : activeTab);
 
 function showTab(name: TabName): void {
   const changed = name !== activeTab;
