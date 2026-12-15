@@ -5809,6 +5809,8 @@ function renderVarList(): void {
   const main = varMain();
   const prevScroll = main.scrollTop; // 표 상자 세로 자리(B.98 VB-D5 — 페이지는 스크롤하지 않음)
   const hadFocus = tree.contains(document.activeElement);
+  // B.41 VO-D4: 저장으로 줄이 옮겨 갔는지 — 포커스 칸의 표 상자 안 세로 자리를 그리기 전후로 견준다
+  const prevFocusTop = hadFocus ? (document.activeElement as HTMLElement).getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop : null;
   clearMount(tree);
   const searching = !!query.trim();
   $('varSide').classList.toggle('dim', searching);
@@ -5874,6 +5876,12 @@ function renderVarList(): void {
   target?.setAttribute('tabindex', '0');
   if (target && hadFocus) target.focus({ preventScroll: true });
   if (Math.abs(main.scrollTop - prevScroll) > 1) main.scrollTop = prevScroll;
+  // VO-D4(ia-v4 §4.6 "저장 뒤 줄이 옮겨 갈 때"): 포커스가 있던 줄이 다른 자리로 옮겨 갔으면, 되돌린 스크롤 뒤에
+  // 그 칸이 보이는 데까지만 스크롤한다(이미 보이면 그대로 — scroll-padding이 sticky 열 머리 · Toast를 비킨다).
+  if (target && hadFocus && prevFocusTop !== null) {
+    const nowTop = target.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+    if (Math.abs(nowTop - prevFocusTop) > 1) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   syncFootShadow();
 }
 /** 표 하나(grid) — 열 머리(표 상자 위에 붙음) + 몸통(경로 머리 · 줄). 위아래 · 좌우 스크롤은 표 상자(.vl-main)가 맡는다(B.98 VB-D5 · VB-D7). */

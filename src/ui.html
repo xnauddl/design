@@ -886,7 +886,7 @@
     .vs-sep { height: 1px; background: var(--color-border-default); margin: var(--space-1) var(--space-1); }
     /* 표 상자(VB-D5 · VB-D7) — 위아래 · 좌우 스크롤을 혼자 맡는다. 아래 끝 = 하단 줄 위 끝 + 1(두 겹 선 없음 — 하단 줄이 위에 그려짐).
        Toast가 떠 있으면 안쪽 아래 여백 h(--toast-space-main — VB-D4). 가로 막대는 이 상자 바닥. */
-    .vl-main { flex: 1 1 auto; min-width: 0; align-self: flex-start; height: calc(100vh - var(--vl-top, 92px) - 40px + 1px); overflow: auto; padding-bottom: var(--toast-space-main, 0px); }
+    .vl-main { flex: 1 1 auto; min-width: 0; align-self: flex-start; height: calc(100vh - var(--vl-top, 92px) - 40px + 1px); overflow: auto; padding-bottom: var(--toast-space-main, 0px); scroll-padding: 32px 0 var(--toast-space-main, 0px); } /* scroll-padding: sticky 열 머리 .vf-head 32 · Toast(B.41 VO-D4) */
     .vl-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-1) 0 var(--space-2); background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); }
     .vl-title { font-weight: var(--font-weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; outline: none; }
     .vl-head .search-box:not([hidden]) { position: absolute; inset: 3px 4px; display: flex; gap: var(--space-1); align-items: center; background: var(--color-surface-primary); }
