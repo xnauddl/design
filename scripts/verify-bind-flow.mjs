@@ -9255,6 +9255,295 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   }
 }
 
+
+/* ---------- B.16 D 포커스(ia-v4 B.16 D · §4.2 · §4.3 · §4.4 "포커스") ---------- */
+{
+  console.log('\n— B.16 D 포커스(ia-v4 §4.2 · §4.3 · §4.4)');
+  const foc = (p) => p.evaluate(() => {
+    const a = document.activeElement;
+    if (!a || a === document.body) return 'BODY';
+    if (a.classList.contains('retry-btn')) return 'retry:' + (a.closest('[id]')?.id ?? '');
+    if (a.closest('#renameEmpty')) return 'renameEmpty:' + a.textContent.trim();
+    if (a.closest('#makeEmpty')) return 'makeEmpty:' + a.textContent.trim();
+    if (a.closest('#bindEmpty')) return 'bindEmpty:' + a.textContent.trim();
+    const row = a.closest('[data-tkey]');
+    if (row && a.closest('.tr')) return 'row:' + row.closest('[id]').id;
+    return a.id || a.dataset?.k || a.className || a.tagName;
+  });
+  const D_CANDS = [cand('n1', 'itemSpacing', 'sp8', 'spacing/8'), cand('n1', 'paddingLeft', 'sp8', 'spacing/8')];
+  const dAnswer = async (p, cands = D_CANDS, rows = []) => {
+    const id = await lastReq(p, 'APPLY');
+    await recv(p, { type: 'APPLY_RESULT', preview: true, bound: 0, skipped: 0, reasons: {}, candidates: cands, nodes, skips: [], reqId: id });
+    await recv(p, tsPrev(id, rows));
+    await p.waitForTimeout(60);
+  };
+  const dBind = async () => {
+    const p = await open(560, 'select');
+    await openSel(p);
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    await dAnswer(p);
+    return p;
+  };
+  // ① D1 — 연결 실패 [다시 시도] → 다시 실패 → 새 [다시 시도]
+  {
+    const p = await dBind();
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY_SELECTED' });
+    await p.waitForTimeout(40);
+    await p.focus('#applyStatus .retry-btn');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY_SELECTED' });
+    await p.waitForTimeout(40);
+    check('B.16 D1 [다시 시도] 뒤 다시 연결 실패 → 포커스 새 [다시 시도]', (await foc(p)) === 'retry:applyStatus', await foc(p));
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'ERROR', message: 'read-only', op: 'APPLY_SELECTED' });
+    await p.waitForTimeout(40);
+    check('B.16 D1 다시 할 수 없는 오류 → 판정 주 버튼 [{o}곳 연결]', (await p.$('#applyStatus .retry-btn')) === null && (await foc(p)) === 'btnApplyConfirm', await foc(p));
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY_SELECTED' });
+    await p.waitForTimeout(40);
+    await p.focus('#bindTree [data-tkey][tabindex="0"]');
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY_SELECTED' });
+    await p.waitForTimeout(40);
+    check('B.16 D1 포커스가 상자 밖(트리 줄)이면 그대로', (await foc(p)) === 'row:bindTree', await foc(p));
+    await p.close();
+  }
+  // ② D2 — 연결 화면 → 첫 화면 대체 포커스
+  {
+    const p = await dBind();
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    const as = (await sent(p, 'APPLY_SELECTED')).at(-1);
+    await recv(p, { type: 'APPLY_RESULT', bound: 2, skipped: 0, reasons: {}, reqId: as.reqId });
+    await p.waitForTimeout(60);
+    const f = await foc(p);
+    const inHome = await p.evaluate(() => !!document.activeElement?.closest('#selHome'));
+    check('B.16 D2 (가) 연결 성공 → 첫 화면 · 포커스 첫 화면 버튼(body 아님)', (await visible(p, '#selHome')) && f !== 'BODY' && inHome, f);
+    await p.close();
+  }
+  {
+    const p = await dBind();
+    await p.focus('#bindTree [data-tkey][tabindex="0"]');
+    await recv(p, { ...sel(0, 0), count: 0, ids: [] });
+    await p.waitForTimeout(60);
+    check('B.16 D2 (나) 연결 화면에서 선택 풀림 → [변수 만들기]', (await visible(p, '#selHome')) && (await foc(p)) === 'btnGoMake', await foc(p));
+    await p.close();
+  }
+  {
+    const p = await open(560, 'select');
+    await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+    await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+    await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
+    await p.waitForTimeout(450);
+    await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, {}));
+    await goSub(p, 'bind');
+    await p.waitForTimeout(40);
+    await found(p, { candidates: [], bound: 0 }, []);
+    await p.waitForTimeout(60);
+    check('B.16 D2 (다) 로컬 변수 0개 · 텍스트 스타일만 후보 0 → 첫 화면 대체 포커스', (await visible(p, '#selHome')) && (await p.evaluate(() => !!document.activeElement?.closest('#selHome'))), await foc(p));
+    await p.close();
+  }
+  {
+    const p = await dBind();
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    const as = (await sent(p, 'APPLY_SELECTED')).at(-1);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(40);
+    await p.focus('#tabbtn-variables');
+    await recv(p, { type: 'APPLY_RESULT', bound: 2, skipped: 0, reasons: {}, reqId: as.reqId });
+    await p.waitForTimeout(60);
+    check('B.16 D2 (라) 변수 탭에 있는 동안 연결 성공 → 포커스 옮기지 않음', (await foc(p)) === 'tabbtn-variables', await foc(p));
+    await p.close();
+  }
+  // ③ D3 — 연결 화면 사용자 찾기 → [취소]
+  {
+    const p = await open(560, 'select');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, { ...sel(1, 0), scanned: 400 });
+    await p.waitForTimeout(450);
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    check('B.16 D3 (준비) 큰 선택 — 포커스 목록 자리 [읽기]', (await foc(p)) === 'bindEmpty:읽기', await foc(p));
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+    check('B.16 D3 큰 선택 [읽기] → 포커스 [취소]', (await foc(p)) === 'btnApplyCancel', await foc(p));
+    const ap = (await sent(p, 'APPLY')).at(-1);
+    await recv(p, { ...preview(ap.reqId), cancelled: true });
+    await recv(p, tsPrev(ap.reqId));
+    await p.waitForTimeout(60);
+    await p.focus('#bindEmpty button');
+    check('B.16 D3 (준비) 취소된 모습 [다시 읽기]', (await foc(p)) === 'bindEmpty:다시 읽기', await foc(p));
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+    check('B.16 D3 취소된 모습 [다시 읽기] → [취소]', (await foc(p)) === 'btnApplyCancel', await foc(p));
+    const ap2 = (await sent(p, 'APPLY')).at(-1);
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY', reqId: ap2.reqId });
+    await p.waitForTimeout(60);
+    await p.focus('#applyStatus .retry-btn');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+    check('B.16 D3 찾기 실패 [다시 시도] → 오류 상자 걷힘 · [취소]', (await p.$('#applyStatus .ux.danger')) === null && (await foc(p)) === 'btnApplyCancel', await foc(p));
+    await p.close();
+  }
+  {
+    // 텍스트 스타일만 실패 [다시 시도] → [취소]
+    const p = await open(560, 'select');
+    await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+    await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+    await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
+    await p.waitForTimeout(450);
+    await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, {}));
+    await goSub(p, 'bind');
+    await p.waitForTimeout(40);
+    const id = await lastReq(p, 'APPLY');
+    await recv(p, { type: 'ERROR', op: 'PREVIEW_TEXT_STYLES', reqId: id, message: 'boom' });
+    await recv(p, { ...preview(id), candidates: [], bound: 0 });
+    await p.waitForTimeout(60);
+    const had = (await foc(p)) === 'retry:applyStatus';
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+    check('B.16 D3 텍스트 스타일만 실패 [다시 시도] → [취소]', had && (await foc(p)) === 'btnApplyCancel' && (await p.$('#applyStatus .ux.danger')) === null, await foc(p));
+    await p.close();
+  }
+  {
+    // 다른 쓰기 중 [읽기] → 미뤄짐 → [취소] 아님
+    const p = await open(560, 'select');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, { ...sel(1, 0), scanned: 400 });
+    await p.waitForTimeout(450);
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    await b16StartExport(p);
+    await p.waitForTimeout(40);
+    await p.focus('#bindEmpty button').catch(() => {});
+    const n0 = (await sent(p, 'APPLY')).length;
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(40);
+    check('B.16 D3 다른 작업 중 [읽기] → 미뤄짐(찾기 안 보냄) · [취소] 아님', (await sent(p, 'APPLY')).length === n0 && (await foc(p)) !== 'btnApplyCancel', await foc(p));
+    await p.close();
+  }
+  // ④ D4 — 만들기 결과 화면 다시 들어옴 [닫기] · 옮긴 포커스 유지
+  const T1 = [{ name: 'spacing/16', category: 'gap', value: 16, sources: ['itemSpacing'], count: 1 }];
+  const mkOpen = async (ids = ['d4']) => {
+    const p = await open(560, 'select');
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+    await recv(p, { ...PREREQ, tierVars: 3, otherVars: 0 });
+    await recv(p, { ...sel(1, 0), ids });
+    await goSub(p, 'make');
+    await p.waitForTimeout(30);
+    return p;
+  };
+  const mkAnswer = async (p) => {
+    await recv(p, { type: 'EXTRACT_RESULT', reqId: (await sent(p, 'EXTRACT')).at(-1).reqId, warnings: [], selection: 1, tokens: T1 });
+    await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: (await sent(p, 'SCAN_TEXT_STYLES')).at(-1).reqId, warnings: [], existing: [], styles: [] });
+    await p.waitForTimeout(30);
+    await recv(p, { type: 'CREATE_RESULT', reqId: (await sent(p, 'CREATE_TOKENS')).at(-1).reqId, preview: true, created: 1, updated: 0, summary: '', roles: 0, skippedManual: 0, tokenStates: { 'spacing/16': { state: 'new' } }, roleRows: [] });
+    await p.waitForTimeout(40);
+  };
+  {
+    const p = await mkOpen();
+    await mkAnswer(p);
+    await p.click('#btnMakeRun');
+    await p.waitForTimeout(30);
+    await recv(p, { type: 'CREATE_RESULT', reqId: (await sent(p, 'CREATE_TOKENS')).filter((m) => !m.preview).at(-1).reqId, created: 1, updated: 0, summary: '', roles: 0, skippedManual: 0 });
+    await p.waitForTimeout(60);
+    const ap = (await sent(p, 'APPLY')).filter((m) => m.preview === false).at(-1);
+    await recv(p, { type: 'APPLY_RESULT', bound: 0, skipped: 0, reasons: { 'no-match': 2 }, preview: false, reqId: ap.reqId });
+    await wizTs(p, ap.reqId);
+    await p.waitForTimeout(80);
+    const res = (await visible(p, '#makeResults')) && (await p.textContent('#btnMakeRun')) === '닫기';
+    await p.click('#btnSubBack');
+    await p.waitForTimeout(40);
+    await p.click('#btnGoMake');
+    await p.waitForTimeout(60);
+    check('B.16 D4 일부 실패 결과 화면 — ←로 나갔다 다시 들어옴 → [닫기]', res && (await visible(p, '#makeResults')) && (await foc(p)) === 'btnMakeRun', await foc(p));
+    await p.close();
+  }
+  {
+    const p = await mkOpen();
+    check('B.16 D4 (준비) 읽는 중에 들어옴 → "만든 뒤" 첫 체크', (await foc(p)) === 'makeOptLink', await foc(p));
+    await p.focus('#makeOptRename');
+    await mkAnswer(p);
+    check('B.16 D4 둘째 체크로 옮긴 뒤 추출 결과 → 그대로', (await foc(p)) === 'makeOptRename', await foc(p));
+    await p.close();
+  }
+  {
+    const p = await mkOpen();
+    await mkAnswer(p);
+    check('B.16 D4 첫 체크에 두었으면 결과 → 트리 첫 줄', (await foc(p)) === 'row:makeTree', await foc(p));
+    // ⑥ D6 — 트리 줄에 포커스 · 다른 기준으로 다시 읽기(뼈대) → "만든 뒤" 첫 체크 → 결과 → 트리 첫 줄
+    await recv(p, { ...sel(1, 0), ids: ['d6'] });
+    await p.waitForTimeout(400);
+    check('B.16 D6 만들기 트리 줄 → 다시 읽는 중 → "만든 뒤" 첫 체크', (await foc(p)) === 'makeOptLink', await foc(p));
+    await mkAnswer(p);
+    check('B.16 D6 만들기 결과 → 트리 첫 줄(규칙이 옮긴 것은 "사용자가 옮김" 아님)', (await foc(p)) === 'row:makeTree', await foc(p));
+    await p.focus('#btnMakeRun');
+    await recv(p, { ...sel(1, 0), ids: ['d6b'] });
+    await p.waitForTimeout(400);
+    check('B.16 D6 실행 버튼에 있으면 다시 읽어도 그대로', (await foc(p)) === 'btnMakeRun', await foc(p));
+    await p.close();
+  }
+  // ⑤ D5 — 이름 정리 트리 없는 모습 · 옮긴 포커스 유지
+  const RN_NODES = [
+    { id: 'r0', name: 'Product card', type: 'FRAME', depth: 0, parentId: null, keep: 'root' },
+    { id: 'a', name: 'Frame 12', type: 'FRAME', depth: 1, parentId: 'r0', after: 'card-header', role: 'card-header' },
+  ];
+  const rnOpen = async (scanned = 40) => {
+    const p = await open(560, 'select');
+    await recv(p, PREREQ);
+    await recv(p, { ...sel(1, 0), ids: ['r0'], scanned, firstName: 'Product card' });
+    await p.waitForTimeout(scanned > 300 ? 450 : 0);
+    await goSub(p, 'rename');
+    await p.waitForTimeout(40);
+    return p;
+  };
+  const rnAnswer = async (p, nodesR = RN_NODES) => {
+    const rq = (await sent(p, 'RENAME')).at(-1);
+    await recv(p, { type: 'RENAME_RESULT', reqId: rq.reqId, applied: false, changes: [], nodes: nodesR });
+    await p.waitForTimeout(40);
+  };
+  {
+    const p = await rnOpen(400);
+    check('B.16 D5 큰 선택으로 들어옴 → [읽기]', (await foc(p)) === 'renameEmpty:읽기', await foc(p));
+    await p.close();
+  }
+  {
+    const p = await rnOpen();
+    check('B.16 D5 읽는 중에 들어옴 → ←', (await foc(p)) === 'btnSubBack', await foc(p));
+    await rnAnswer(p, [RN_NODES[0]]);
+    check('B.16 D5 바꿀 이름 0개 → ← 그대로', (await foc(p)) === 'btnSubBack', await foc(p));
+    await p.close();
+  }
+  {
+    const p = await rnOpen();
+    await p.focus('#btnRename');
+    await rnAnswer(p);
+    check('B.16 D5 ←에서 [이름 바꾸기](잠김)로 옮긴 뒤 결과 → 그대로', (await foc(p)) === 'btnRename', await foc(p));
+    await p.close();
+  }
+  {
+    const p = await rnOpen();
+    await rnAnswer(p);
+    check('B.16 D5 ←에 두었으면 결과 → 트리 첫 줄', (await foc(p)) === 'row:renameTree', await foc(p));
+    await recv(p, { ...sel(0, 0), count: 0, ids: [] });
+    await p.waitForTimeout(60);
+    check('B.16 D6 이름 정리 트리 줄 → 선택이 풀림 → [← 돌아가기]', (await foc(p)) === 'renameEmpty:← 돌아가기', await foc(p));
+    await recv(p, { ...sel(0, 0), count: 0, ids: [] });
+    await p.waitForTimeout(60);
+    check('B.16 D6 같은 모습을 다시 그려 버튼이 새로 만들어져도 새 [← 돌아가기]', (await foc(p)) === 'renameEmpty:← 돌아가기', await foc(p));
+    await p.close();
+  }
+}
+
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);

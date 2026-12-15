@@ -10590,8 +10590,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         btn.focus({ preventScroll: true });
       }
     }
-    if (activeTab === "select" && selSub === "bind" && bindTsOnly() && !bindTsRows.length && !tsFailedHere()) showSelSub("home");
+    const tsHome = activeTab === "select" && selSub === "bind" && bindTsOnly() && !bindTsRows.length && !tsFailedHere();
+    if (tsHome) showSelSub("home");
     renderSelHome();
+    if (tsHome && !isMini) homeFocusFromBind();
     if (activeTab === "select" && selSub === "make" && !mkRunning && !mkResults && !mkEditSig) renderMakeScreen();
   }
   $2("btnApplyConfirm").addEventListener("click", () => linkOnRows(false));
@@ -11044,6 +11046,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           bindOffMem = null;
           clearBindPreview();
           setStatus("applyStatus", "", "");
+          if (selSub === "bind" && activeTab === "select" && !isMini) linkHomeFocus = true;
           if (selSub === "bind") showSelSub("home");
           notify(t("v4.linked", { n }) + (msg.created ? t("bind.createdTail", { k: msg.created }) : "") + (msg.swapped ? t("bind.swappedTail", { k: msg.swapped }) : "") + (m ? t("v4.linkedSkipped", { m }) : ""), "success");
           selFindFor = null;
@@ -11052,6 +11055,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (!msg.preview) {
           selFindInFlight = false;
           renderSelHome();
+        }
+        if (linkHomeFocus) {
+          linkHomeFocus = false;
+          homeFocusFromBind();
         }
         break;
       }
@@ -11350,6 +11357,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function showError(id, f, op) {
     const el2 = $2(id);
+    const act = document.activeElement;
+    const hadRetryFocus = act instanceof HTMLElement && act.classList.contains(RETRY_CLS) && el2.contains(act);
     dropErrorBox(el2);
     el2.className = "status";
     el2.innerHTML = "";
@@ -11364,7 +11373,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         return;
       }
       if (findRetry) {
-        userFind();
+        bindUserFind();
         return;
       }
       if (!retry) return;
@@ -11381,6 +11390,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     el2.appendChild(box);
     const card = cardOf(el2);
     if (retryBtn && card) holdPrimaries(card, retryBtn);
+    if (hadRetryFocus && retryBtn && !goneEl(retryBtn)) retryBtn.focus({ preventScroll: true });
   }
   var renameNodes = [];
   var renameOff = /* @__PURE__ */ new Set();
@@ -11524,15 +11534,43 @@ button.ds-tag { border: 0; cursor: pointer; }
     const rnReading = (renameReading || renameStale) && renameFor !== baseKey();
     setLock(btn, !show ? "prereq" : !k ? "prereq" : null, !baseline ? t("status.noSelection") : !show ? rnBig ? t("list.big") : rnReading ? t("v4.reading") : t("rename.none") : t("rename.needOn"));
     if (activeTab === "select" && selSub === "rename") renderSubHead();
-    if (renameFocusPending && show) {
-      const row = $2("renameTree").querySelector('[data-tkey][tabindex="0"]');
-      if (row) {
+    if (activeTab === "select" && selSub === "rename" && !isMini) {
+      const row = show ? $2("renameTree").querySelector('[data-tkey][tabindex="0"]') : null;
+      const a = document.activeElement;
+      const lost = !renameFocusEnter && !!lastRenameFocus && goneEl(lastRenameFocus) && (!(a instanceof HTMLElement) || a === document.body || goneEl(a));
+      if (renameFocusEnter || lost) {
+        renameFocusEnter = false;
+        const target = show ? row : action ? empty.querySelector("button") : $2("btnSubBack");
+        if (target && !goneEl(target)) {
+          target.focus({ preventScroll: true });
+          renameFocusFrom = target;
+        }
+        renameFocusPending = !row;
+      } else if (renameFocusPending && row) {
         renameFocusPending = false;
-        row.focus({ preventScroll: true });
+        const moved = a instanceof HTMLElement && a !== document.body && a !== renameFocusFrom && !goneEl(a);
+        if (!moved) row.focus({ preventScroll: true });
       }
     }
   }
   var renameFocusPending = false;
+  var renameFocusEnter = false;
+  var renameFocusFrom = null;
+  var lastMkFocus = null;
+  var lastRenameFocus = null;
+  function trackScreenFocus(root, set) {
+    root == null ? void 0 : root.addEventListener("focusin", (e) => set(e.target instanceof HTMLElement ? e.target : null));
+    root == null ? void 0 : root.addEventListener("focusout", (e) => {
+      const to = e.relatedTarget;
+      if (to instanceof Node && !e.currentTarget.contains(to)) set(null);
+    });
+  }
+  trackScreenFocus(document.getElementById("makeScreen"), (el2) => {
+    lastMkFocus = el2;
+  });
+  trackScreenFocus(document.querySelector('[data-apply-step="rename"]'), (el2) => {
+    lastRenameFocus = el2;
+  });
   function renderRenameResult(msg) {
     if (msg.reqId != null && msg.reqId === renameApplyReq && msg.applied) {
       renameApplyReq = 0;
@@ -11633,6 +11671,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mkOwned = /* @__PURE__ */ new Set();
   var mkReadTimer = null;
   var mkFocusPending = false;
+  var mkFocusEnter = false;
+  var mkFocusFrom = null;
   var mkRunning = false;
   var mkCancelReq = false;
   var mkProg = null;
@@ -12310,12 +12350,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (showResults) renderMakeResults();
     renderMakeFoot(showResults);
     if (activeTab === "select" && selSub === "make") renderSubHead();
-    if (mkFocusPending && activeTab === "select" && selSub === "make") {
-      const target = showTree ? (_b = tree.hidden ? null : tree.querySelector('[data-tkey][tabindex="0"]')) != null ? _b : $2(`makeTab-${tab}`) : emptyAction ? empty.querySelector("button") : skeleton ? $2("makeOptLink") : null;
-      if (target) {
-        mkFocusPending = showTree || !!emptyAction ? false : mkFocusPending;
-        target.focus({ preventScroll: true });
-        if (showTree) mkFocusPending = false;
+    if (activeTab === "select" && selSub === "make" && !isMini) {
+      const firstRow = () => {
+        var _a4;
+        return (_a4 = tree.hidden ? null : tree.querySelector('[data-tkey][tabindex="0"]')) != null ? _a4 : $2(`makeTab-${tab}`);
+      };
+      const a = document.activeElement;
+      const lost = !mkFocusEnter && !!lastMkFocus && goneEl(lastMkFocus) && (!(a instanceof HTMLElement) || a === document.body || goneEl(a));
+      if (mkFocusEnter || lost) {
+        mkFocusEnter = false;
+        const target = showResults ? $2("btnMakeRun") : showTree ? firstRow() : emptyAction ? empty.querySelector("button") : $2("makeOptLink");
+        if (target && !goneEl(target)) {
+          target.focus({ preventScroll: true });
+          mkFocusFrom = target;
+        }
+        mkFocusPending = !showTree && !showResults;
+      } else if (mkFocusPending && showTree) {
+        mkFocusPending = false;
+        const moved = a instanceof HTMLElement && a !== document.body && a !== mkFocusFrom && !goneEl(a);
+        if (!moved) (_b = firstRow()) == null ? void 0 : _b.focus({ preventScroll: true });
       }
     }
   }
@@ -12862,10 +12915,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (st === "failed" || bindFinding) text = "";
       else if (st === "cancelled") {
         text = t("v4.readCancelled");
-        action = [t("v4.reread"), () => userFind()];
+        action = [t("v4.reread"), () => bindUserFind()];
       } else if (st === "big") {
         text = t("list.big");
-        action = [t("list.read"), () => userFind()];
+        action = [t("list.read"), () => bindUserFind()];
       } else text = t("v4.reading");
     } else if (tsFailedHere()) text = "";
     else if (zero) text = bindSkipMode() ? t("v4.allLinked") : t("v4.allBound");
@@ -13924,19 +13977,25 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (bindPreviewed) renderBindTree();
     }
     if (changed && sub === "make") {
-      mkFocusPending = true;
+      mkFocusEnter = true;
+      mkFocusPending = false;
+      mkFocusFrom = null;
       mkTreeFresh = true;
       mkTab = null;
       mkCancelNote = "";
       mkRecalcOffByLib();
       if (!mkRunning && !mkResults && mkExtractReq === mkReqBefore) readMake();
       else renderMakeScreen();
+      if (mkFocusEnter) renderMakeScreen();
     }
     if (changed && sub === "rename") {
-      renameFocusPending = true;
+      renameFocusEnter = true;
+      renameFocusPending = false;
+      renameFocusFrom = null;
       renameTreeFresh = true;
       if (renameReq === renameReqBefore) readRename();
       else renderRenameScreen();
+      if (renameFocusEnter) renderRenameScreen();
     }
     bindFocusFirst();
   }
@@ -15241,6 +15300,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     vmUsageReq = 0;
     vmUsageInFlight = false;
+    const homeFromBind = !b && activeTab === "select" && selSub === "bind" && !bindLinking && !isMini;
     if (!b && activeTab === "select" && selSub === "bind" && !bindLinking) showSelSub("home");
     if (activeTab === "select" && selSub === "rename") {
       if (b && !bigUnread()) scheduleRename();
@@ -15256,6 +15316,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       deletedUse = { count: 0, nodeIds: [] };
       vmUsageSig = "";
       renderSelHome();
+      if (homeFromBind) homeFocusFromBind();
       return;
     }
     if (bigUnread() || wizardRunning) {
@@ -18958,6 +19019,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (baseline && !isMini && activeTab === "select") dropTsFailed();
     readSelFind(true, true);
   }
+  function bindUserFind() {
+    const before = bindLatest;
+    userFind();
+    if (activeTab !== "select" || selSub !== "bind" || bindLatest === before || !bindFinding) return;
+    setStatus("applyStatus", "", "");
+    const cancel = $2("btnApplyCancel");
+    if (!goneEl(cancel) && $2("applyProgress").style.display !== "none") cancel.focus({ preventScroll: true });
+  }
   function flushDeferredUserRead() {
     if (!baseline || opBusy() || bindLinking || wizardRunning) return;
     if (selFindDeferUserFor === baseKey()) readSelFind(true, true);
@@ -19503,6 +19572,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     go.dataset.k = "newts";
     row.append(aa, tx, go);
     return row;
+  }
+  var linkHomeFocus = false;
+  function homeFocusFromBind() {
+    if (activeTab !== "select" || selSub !== "home" || isMini) return;
+    selFallbackFocus().focus({ preventScroll: true });
   }
   function selFallbackFocus(skipCards = false) {
     var _a3, _b;
