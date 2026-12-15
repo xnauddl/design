@@ -27,7 +27,7 @@ import { generatePalette, paletteToDraftTokens, type Harmony, type PaletteResult
 import { nameColorsByHue } from './lib/colorName';
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
-import { planMake, makeDoneText, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
+import { planMake, makeDoneText, makeDoneTip, joinTip, userOffSteps, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
 import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, withoutLibSameCreates, SEL_KINDS, FIX_SKIP_REASONS, instanceSkipCount, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
@@ -2190,11 +2190,9 @@ const tokenFree = (tk: DraftToken): number => (tk.freeBy ? Object.values(tk.free
 /** 왼쪽 글 "{n}곳" — Global 탭 줄(그 값의 빈 자리 수). */
 // 굵기 줄은 레이어에 붙이지 않으므로 곳 수 대신 "스타일만"(ia-v4 §4.3 "굵기 줄" — B.100 TY-D3)
 const mkPlaces = (tk: DraftToken): HTMLElement => trLeft(tk.category === 'fontWeight' ? t('make.styleOnly') : t('tree.places', { n: tokenFree(tk) }));
-/** 만들기 실행 텍스트 스타일 결과 줄 tip — "Global 줄이 없어 값만 넣은 스타일 {n}개"가 missing 목록 앞, 둘 다면 빈 줄로 나눔(ia-v4 §4.3 B.100). */
-function tsTip(r: { missing: string[]; noRow?: number }): string {
-  const head = r.noRow ? t('wizard.seq.textStylesNoRow', { n: r.noRow }) : '';
-  const miss = r.missing.join('\n');
-  return head && miss ? `${head}\n\n${miss}` : head || miss;
+/** 만들기 실행 텍스트 스타일 결과 줄 tip — noRow 줄 → missing 목록 → notes 목록, 문단 사이 빈 줄(ia-v4 §4.3 B.100 · "알림 글" R4-D2 · B.16 B4). */
+function tsTip(r: { missing: string[]; notes?: string[]; noRow?: number }): string {
+  return joinTip(r.noRow ? t('wizard.seq.textStylesNoRow', { n: r.noRow }) : '', r.missing, r.notes ?? []);
 }
 /** 실행이 붙일 그 토큰의 자리 수 — 빈 자리에서 라이브러리 같은 값 묶음을 뺀다(B.35 ② — 연결 단계의 거름 `onlyItems`와 같은 판정). */
 function tokenLinkPlaces(tk: DraftToken, libs: readonly LibraryVar[]): number {
@@ -2397,7 +2395,11 @@ function renderMakeScreen(): void {
     if (!baseline && !mkRunning) { emptyText = t('v4.noSel'); emptyAction = [t('v4.backHome'), subBack]; }
     else if (!mkRunning && mkFor !== baseKey() && !mkReading && baseline && bigUnread()) { emptyText = t('list.big'); emptyAction = [t('list.read'), () => readMake(true)]; }
     else if (!mkRunning && (mkFor !== baseKey() || mkReading || (mkScreenStale && !bigUnread()))) skeleton = true; // 작업 뒤 미룬 동안도 뼈대(B.77)
-    else if (!mkTokens.length && !mkTs.length && !(isPaid && mkTsDecimal.length)) emptyText = t('make.zero');
+    else if (!mkTokens.length && !mkTs.length && !(isPaid && mkTsDecimal.length)) {
+      // 유료는 후보 응답까지 받은 뒤에 "찾은 값 없음" — 그 전에는 읽는 중 뼈대(§4.3 "추출 0개" · B.16 B6)
+      if (!mkRunning && !mkReady()) skeleton = true;
+      else emptyText = t('make.zero');
+    }
   }
   empty.hidden = !emptyText;
   if (emptyText) {
@@ -2592,7 +2594,9 @@ function renderMakeFoot(showResults: boolean): void {
   let count = '';
   // 무료 만들 수는 "Global {g}개"(Semantic은 만들지 않아 세지 않는다 — F4).
   if (gOn) count = mkPreview ? (isPaid ? t('make.countGR', { g: mkPreview.g, r: mkPreview.r }) : t('make.globalN', { g: mkPreview.g })) + (mkPreview.m ? t('create.sumManual', { n: mkPreview.m }) : '') : t(mkPreviewFailed ? 'make.countFail' : 'make.counting');
-  $('makeCount').textContent = count ? count + tsTail : tsTail.replace(/^ · /, '');
+  // 읽는 중 · 큰 선택 안 읽음 · 선택 없음(!mkReady())이면 지난 만들 수 · 버튼 글을 쓰지 않는다(§4.3 "읽는 중" · B.16 B5).
+  const ready = mkReady();
+  $('makeCount').textContent = !ready ? '' : count ? count + tsTail : tsTail.replace(/^ · /, '');
   $('makeCount').title = $('makeCount').textContent ?? '';
   // 버튼 표(ia-v4 §2.9 "만들기 화면 버튼" 2–10 — 위에서부터 먼저 맞는 줄). g = 미리보기 created + updated, p = 켠 줄의 빈 자리 수 합 + t.
   const linkOn = ($('makeOptLink') as HTMLInputElement).checked;
@@ -2606,7 +2610,7 @@ function renderMakeFoot(showResults: boolean): void {
   else if (linkOn && p >= 1) label = t('bind.linkN', { n: p }); // 8
   else if (tsOn) label = t('make.runStyles', { t: tsOn }); // 9 · 10 — 켠 스타일이 있으면 3번
   else nothing = linkOn ? t('make.nothing') : t('make.needLink'); // 9 · 10
-  run.textContent = label;
+  run.textContent = ready ? label : t('make.run');
   const conflict = mkTsOnList().map(mkTsConflict).find(Boolean);
   // 텍스트 스타일 이름 겹침 · 기준 없음 · 읽는 중 잠금은 이 표보다 먼저다.
   const mkBig = !mkRunning && mkFor !== baseKey() && !mkReading && bigUnread(); // 큰 선택 모습(renderMakeScreen 빈 상태와 같은 조건)
@@ -2624,7 +2628,8 @@ async function runMake(): Promise<void> {
   const mkBase = baseline ? baseKey() : null; // 연결 뒤 메인 기억의 목록 기준(§4.1 결정 B)
   const mkMainsDone: string[] = []; // 연결 단계 mainsBound ∪ 텍스트 스타일 단계 mainsApplied
   const link = ($('makeOptLink') as HTMLInputElement).checked;
-  const steps = planMake({ isPaid, globalsOn: mkGlobalsOn().length, stylesOn: mkTsOnList().length, link, rename: ($('makeOptRename') as HTMLInputElement).checked, dark: isPaid && ($('makeOptDark') as HTMLInputElement).checked });
+  const plan = { isPaid, globalsOn: mkGlobalsOn().length, stylesOn: mkTsOnList().length, link, rename: ($('makeOptRename') as HTMLInputElement).checked, dark: isPaid && ($('makeOptDark') as HTMLInputElement).checked };
+  const steps = planMake(plan);
   if (!steps.length || !baseline) return;
   const ids = baseline.ids.slice();
   const toks = mkSendTokens();
@@ -2651,9 +2656,10 @@ async function runMake(): Promise<void> {
   const results: { id: MakeStepId; mark: 'ok' | 'warn' | 'off'; text: string; tip?: string }[] = [];
   let stay = false;
   let stopped = false;
+  let cancelAt = -1; // [취소]로 멈춘 자리 — 이 단계부터 돌지 않음(R9-D2 · B.16 B8)
   for (let i = 0; i < steps.length; i++) {
     const id = steps[i];
-    if (mkCancelReq) { stopped = true; break; }
+    if (mkCancelReq) { stopped = true; cancelAt = i; break; }
     mkProg = { steps, i, done: mkProg.done };
     renderMakeScreen();
     try {
@@ -2688,7 +2694,7 @@ async function runMake(): Promise<void> {
           ? { varTokens: mkGlobalsOn().filter((tk) => mkKind(tk) === 'text').map((tk) => tk.name), rowTokens: mkTokens.filter((tk) => mkKind(tk) === 'text').map((tk) => tk.name) }
           : { noVars: true as const };
         const r = await wizardRequest({ type: 'CREATE_TEXT_STYLES', styles, reqId: rid, ...(link ? { applyTo: ids } : {}), ...vars }, ['TEXT_STYLES_RESULT'], rid);
-        totals.styles = { s: r.created + r.updated, a: r.applied ?? 0, ...(r.missing.length ? { missing: r.missing } : {}) };
+        totals.styles = { s: r.created + r.updated, a: r.applied ?? 0, ...(r.missing.length ? { missing: r.missing } : {}), ...(r.notes?.length ? { notes: r.notes } : {}) };
         mkMainsDone.push(...(r.mainsApplied ?? []));
         results.push({ id, mark: 'ok', text: t('wizard.seq.textStyles', { created: r.created, updated: r.updated }) + (r.applied ? t('wizard.seq.textStylesLinked', { a: r.applied }) : '') + (r.missing.length ? t('wizard.seq.textStylesMissing', { k: r.missing.length }) : ''), ...(tsTip(r) ? { tip: tsTip(r) } : {}) });
       } else if (id === 'bind') {
@@ -2784,7 +2790,9 @@ async function runMake(): Promise<void> {
     return;
   }
   if (stay) {
-    for (const sid of MAKE_STEP_ORDER) if (!steps.includes(sid) && (isPaid || sid === 'bind' || sid === 'rename')) results.push({ id: sid, mark: 'off', text: t('make.stepOff') });
+    // 끈 단계만 "껐음"(R8-D2 · B.16 B7), [취소]로 돌지 않은 켠 단계는 "취소해서 건너뜀"(R9-D2 · B.16 B8 — 결과 화면이 이김).
+    for (const sid of userOffSteps(plan)) results.push({ id: sid, mark: 'off', text: t('make.stepOff') });
+    if (cancelAt >= 0) for (const rest of steps.slice(cancelAt)) results.push({ id: rest, mark: 'off', text: t('make.stepCancelled') });
     results.sort((a, b) => MAKE_STEP_ORDER.indexOf(a.id) - MAKE_STEP_ORDER.indexOf(b.id));
     mkResults = results;
     mkResultsCreated = !!totals.created;
@@ -2797,7 +2805,7 @@ async function runMake(): Promise<void> {
   const linkOff = !link;
   // 포커스는 할 일 줄 첫 칸(§4.1b — 다시 읽어 ✓가 되면 같은 칸의 [변수 보기], 키 todo-make로 남음)
   if (selSub === 'make') { showSelSub('home'); if (activeTab === 'select') selFallbackFocus(true).focus(); }
-  const doneTip = totals.styles?.missing?.join('\n'); // 텍스트 스타일 알림 목록(§4.3 "글꼴")
+  const doneTip = makeDoneTip(totals); // missing → notes(§4.3 "알림 글" · B.16 B4)
   notify(makeDoneText(totals, { isPaid, linkOff }), 'success', { ...(doneTip ? { tip: doneTip } : {}), ...(linkOff ? { action: { label: t('wizard.toBind'), run: () => { showTab('select'); showSelSub('bind'); } } } : {}) });
 }
 $('btnMakeRun').addEventListener('click', () => void runMake());
@@ -3896,7 +3904,7 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
   FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
-  APPLY: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: false },
+  APPLY: { results: ['APPLY_RESULT'], label: 'op.find', go: goLayer('bind'), write: false }, // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
   APPLY_SELECTED: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: true },
   // IA v4 §4.6 쓰기 잠금 — 클릭 연결 · 새 변수 · 복제 · 삭제
   APPLY_VARIABLE: { results: ['VARIABLE_APPLIED'], label: 'op.applyVar', go: () => showTab('variables'), write: true },
@@ -4074,7 +4082,8 @@ function opWizardEnd(result: 'ok' | 'fail' | 'cancel'): void {
   opWizard = false;
   opProg = null;
   renderWaitLocks();
-  if (result !== 'cancel') opFinished(result === 'ok', { results: [], label: 'op.wizard', go: () => showMakeScreen(), write: true });
+  // [보기]를 누를 때 결과 화면이 떠 있으면 가드 없이 그 화면(일부 실패 Toast [보기]와 같은 길 — ia-v4 §2.6 · §4.3 "선택" · B.16 B9).
+  if (result !== 'cancel') opFinished(result === 'ok', { results: [], label: 'op.wizard', go: () => { if (mkResults) { showTab('select'); showSelSub('make'); } else showMakeScreen(); }, write: true });
   else if (isMini) renderMiniMark();
   readScreen('work');
   reentry.release();
@@ -9707,8 +9716,10 @@ function renderDeletedCard(put: (el: HTMLElement) => void): void {
   const un = selBtn(t('v4.unbind'), () => unbindDeleted());
   un.id = 'btnUnbindDeleted';
   un.dataset.k = 'unbind';
-  const other = otherWriteOp() ?? (bindLinking ? t('op.bind') : null);
+  // 다른 쓰기 중이면 그 작업 이름, 연결 중이면 연결 잠금 글(ia-v4 §4.6 "쓰기 잠금" 카드 3 · B.16 B1).
+  const other = otherWriteOp();
   if (other) setWait(un, t('bind.waitOp', { op: other }));
+  else if (bindLinking) setWait(un, t('bind.waitLink'));
   put(selCard({ title: t('v4.deletedN', { n: deletedUse.count }), cls: 'warn', actions: [sel, un] }));
 }
 /** [연결 풀기] — 기준 안 삭제된 변수 연결만 뗀다(§2.3-5). */

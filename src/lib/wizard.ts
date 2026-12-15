@@ -37,6 +37,18 @@ export function planMake(i: MakePlanInput): MakeStepId[] {
 }
 
 /**
+ * 결과 화면의 "— {단계} 껐음" 줄(ia-v4 §4.3 "일부 실패 · 건너뜀" R8-D2 · B.16 B7) — 사용자가 "만든 뒤"에서 끈 단계만:
+ * 바로 연결 · 이름 정리 · 다크(유료만). 만들 것이 없어 돌지 않은 만들기(켠 Global 0) · 텍스트 스타일(켠 스타일 0)은 넣지 않는다.
+ */
+export function userOffSteps(i: Pick<MakePlanInput, 'isPaid' | 'link' | 'rename' | 'dark'>): MakeStepId[] {
+  const out: MakeStepId[] = [];
+  if (i.isPaid && !i.dark) out.push('dark');
+  if (!i.link) out.push('bind');
+  if (!i.rename) out.push('rename');
+  return out;
+}
+
+/**
  * 다크 단계를 돌릴 수 있나(순수) — 플러그인 Semantic 변수가 있으면 참(ia-v3 13.7 D-T2). 모드는 고르지 않는다 —
  * 플러그인이 Semantic 기본 모드 → `Dark`(없으면 만듦)로 정한다(`GENERATE_DARK_MODE{}`). 대상 역할 0은 플러그인 답(targets: 0).
  */
@@ -50,13 +62,23 @@ export interface MakeTotals {
   created?: { g: number; r: number; m: number };
   darkFilled?: number;
   /** 텍스트 스타일: s = created + updated, a = 붙인 글자 수, missing = 알림 목록(§4.3 "글꼴"). */
-  styles?: { s: number; a: number; missing?: string[] };
+  styles?: { s: number; a: number; missing?: string[]; notes?: string[] };
   bound?: number;
   /** 연결 단계에서 Global에서 바꾼 자리 수(ia-v4 §2.9a — APPLY_RESULT.swapped). */
   swapped?: number;
   /** 연결 단계가 붙인 기존 텍스트 스타일 글자 수(ia-v4 §4.3 B.35 ④). */
   tsBound?: number;
   renamed?: number;
+}
+
+/** 툴팁 문단을 빈 줄로 잇는다 — 빈 문단은 빼고 빈 줄도 겹치지 않는다(ia-v4 §4.3 "알림 글" R4-D2 · B.16 B4). */
+export function joinTip(...blocks: readonly (readonly string[] | string)[]): string {
+  return blocks.map((b) => (typeof b === 'string' ? b : b.join('\n'))).filter((b) => b).join('\n\n');
+}
+
+/** 다 됨 Toast 툴팁 — missing → notes(noRow는 결과 줄 툴팁에만 — B.100 · B.16 B4). 둘 다 없으면 ''. */
+export function makeDoneTip(totals: MakeTotals): string {
+  return joinTip(totals.styles?.missing ?? [], totals.styles?.notes ?? []);
 }
 
 /**

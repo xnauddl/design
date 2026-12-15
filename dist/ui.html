@@ -3038,6 +3038,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.partialStatus": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30 \uC77C\uBD80 \uC2E4\uD328",
     "make.stepOf": "{i}/{n}\uB2E8\uACC4",
     "make.stepOff": "\uAED0\uC74C",
+    "make.stepCancelled": "\uCDE8\uC18C\uD574\uC11C \uAC74\uB108\uB700",
+    // [취소]로 돌지 않은 켠 단계(ia-v4 §4.3 R9-D2 · B.16 B8)
     "make.run.create": "\uB9CC\uB4DC\uB294 \uC911\u2026",
     "make.run.dark": "\uB2E4\uD06C \uBAA8\uB4DC \uB9CC\uB4DC\uB294 \uC911\u2026",
     "make.run.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB4F1\uB85D\uD558\uB294 \uC911\u2026",
@@ -3080,11 +3082,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     "op.aliasFix": "\uBCC4\uCE6D \uB9DE\uCD94\uAE30",
     "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
     "op.bind": "\uC5F0\uACB0",
+    "op.find": "\uCC3E\uAE30",
     "op.rename": "\uC774\uB984 \uC815\uB9AC",
     "op.export": "\uB0B4\uBCF4\uB0B4\uAE30",
     "op.unbind": "\uC0AD\uC81C\uB41C \uBCC0\uC218 \uC5F0\uACB0 \uD480\uAE30",
     "op.updateVar": "\uACE0\uCE58\uAE30",
-    "op.wizard": "\uD55C \uBC88\uC5D0 \uC815\uB9AC",
+    "op.wizard": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
+    // 만들기 화면 실행(ia-v4 §2.6 · B.16 B2 — 키 그대로)
     // 변수 탭 하위 화면(PR 1 중간 상태)
     // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
     // 플러그인 설정(#19) — 설정 탭에만
@@ -9829,8 +9833,22 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (i.rename) out.push("rename");
     return out;
   }
+  function userOffSteps(i) {
+    const out = [];
+    if (i.isPaid && !i.dark) out.push("dark");
+    if (!i.link) out.push("bind");
+    if (!i.rename) out.push("rename");
+    return out;
+  }
   function hasDarkTarget(vars) {
     return vars.some((v) => v.owned === "semantic");
+  }
+  function joinTip(...blocks) {
+    return blocks.map((b) => typeof b === "string" ? b : b.join("\n")).filter((b) => b).join("\n\n");
+  }
+  function makeDoneTip(totals) {
+    var _a3, _b, _c, _d;
+    return joinTip((_b = (_a3 = totals.styles) == null ? void 0 : _a3.missing) != null ? _b : [], (_d = (_c = totals.styles) == null ? void 0 : _c.notes) != null ? _d : []);
   }
   function makeDoneText(totals, opts) {
     var _a3, _b, _c, _d;
@@ -11910,11 +11928,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   };
   var mkPlaces = (tk) => trLeft(tk.category === "fontWeight" ? t("make.styleOnly") : t("tree.places", { n: tokenFree(tk) }));
   function tsTip(r) {
-    const head = r.noRow ? t("wizard.seq.textStylesNoRow", { n: r.noRow }) : "";
-    const miss = r.missing.join("\n");
-    return head && miss ? `${head}
-
-${miss}` : head || miss;
+    var _a3;
+    return joinTip(r.noRow ? t("wizard.seq.textStylesNoRow", { n: r.noRow }) : "", r.missing, (_a3 = r.notes) != null ? _a3 : []);
   }
   function tokenLinkPlaces(tk, libs) {
     if (!tk.freeBy) return 0;
@@ -12160,7 +12175,10 @@ ${miss}` : head || miss;
         emptyText = t("list.big");
         emptyAction = [t("list.read"), () => readMake(true)];
       } else if (!mkRunning && (mkFor !== baseKey() || mkReading || mkScreenStale && !bigUnread())) skeleton = true;
-      else if (!mkTokens.length && !mkTs.length && !(isPaid && mkTsDecimal.length)) emptyText = t("make.zero");
+      else if (!mkTokens.length && !mkTs.length && !(isPaid && mkTsDecimal.length)) {
+        if (!mkRunning && !mkReady()) skeleton = true;
+        else emptyText = t("make.zero");
+      }
     }
     empty.hidden = !emptyText;
     if (emptyText) {
@@ -12365,7 +12383,8 @@ ${miss}` : head || miss;
     const tsTail = tsOn ? t("make.countStyles", { t: tsOn }) : "";
     let count = "";
     if (gOn) count = mkPreview ? (isPaid ? t("make.countGR", { g: mkPreview.g, r: mkPreview.r }) : t("make.globalN", { g: mkPreview.g })) + (mkPreview.m ? t("create.sumManual", { n: mkPreview.m }) : "") : t(mkPreviewFailed ? "make.countFail" : "make.counting");
-    $2("makeCount").textContent = count ? count + tsTail : tsTail.replace(/^ · /, "");
+    const ready = mkReady();
+    $2("makeCount").textContent = !ready ? "" : count ? count + tsTail : tsTail.replace(/^ · /, "");
     $2("makeCount").title = (_a3 = $2("makeCount").textContent) != null ? _a3 : "";
     const linkOn = $2("makeOptLink").checked;
     const g = (_b = mkPreview == null ? void 0 : mkPreview.g) != null ? _b : 0;
@@ -12378,14 +12397,14 @@ ${miss}` : head || miss;
     else if (linkOn && p >= 1) label = t("bind.linkN", { n: p });
     else if (tsOn) label = t("make.runStyles", { t: tsOn });
     else nothing = linkOn ? t("make.nothing") : t("make.needLink");
-    run.textContent = label;
+    run.textContent = ready ? label : t("make.run");
     const conflict = mkTsOnList().map(mkTsConflict).find(Boolean);
     const mkBig = !mkRunning && mkFor !== baseKey() && !mkReading && bigUnread();
     const reason = !baseline ? t("status.noSelection") : !mkReady() ? mkBig ? t("list.big") : t("v4.reading") : !gOn && !tsOn ? t("make.needOn") : conflict === "dup" ? t("make.tsDup") : conflict === "exists" ? t("make.tsExists") : nothing;
     setLock(run, reason ? "prereq" : null, reason);
   }
   async function runMake() {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     if (mkRunning || wizardRunning) return;
     mkCommitEdit();
     renderMakeScreen();
@@ -12398,7 +12417,8 @@ ${miss}` : head || miss;
     const mkBase = baseline ? baseKey() : null;
     const mkMainsDone = [];
     const link = $2("makeOptLink").checked;
-    const steps = planMake({ isPaid, globalsOn: mkGlobalsOn().length, stylesOn: mkTsOnList().length, link, rename: $2("makeOptRename").checked, dark: isPaid && $2("makeOptDark").checked });
+    const plan = { isPaid, globalsOn: mkGlobalsOn().length, stylesOn: mkTsOnList().length, link, rename: $2("makeOptRename").checked, dark: isPaid && $2("makeOptDark").checked };
+    const steps = planMake(plan);
     if (!steps.length || !baseline) return;
     const ids = baseline.ids.slice();
     const toks = mkSendTokens();
@@ -12423,10 +12443,12 @@ ${miss}` : head || miss;
     const results = [];
     let stay = false;
     let stopped = false;
+    let cancelAt = -1;
     for (let i = 0; i < steps.length; i++) {
       const id = steps[i];
       if (mkCancelReq) {
         stopped = true;
+        cancelAt = i;
         break;
       }
       mkProg = { steps, i, done: mkProg.done };
@@ -12463,8 +12485,8 @@ ${miss}` : head || miss;
           const rid = mkNextReq();
           const vars = mkTypoOn() ? { varTokens: mkGlobalsOn().filter((tk) => mkKind(tk) === "text").map((tk) => tk.name), rowTokens: mkTokens.filter((tk) => mkKind(tk) === "text").map((tk) => tk.name) } : { noVars: true };
           const r = await wizardRequest(__spreadValues(__spreadValues({ type: "CREATE_TEXT_STYLES", styles, reqId: rid }, link ? { applyTo: ids } : {}), vars), ["TEXT_STYLES_RESULT"], rid);
-          totals.styles = __spreadValues({ s: r.created + r.updated, a: (_c = r.applied) != null ? _c : 0 }, r.missing.length ? { missing: r.missing } : {});
-          mkMainsDone.push(...(_d = r.mainsApplied) != null ? _d : []);
+          totals.styles = __spreadValues(__spreadValues({ s: r.created + r.updated, a: (_c = r.applied) != null ? _c : 0 }, r.missing.length ? { missing: r.missing } : {}), ((_d = r.notes) == null ? void 0 : _d.length) ? { notes: r.notes } : {});
+          mkMainsDone.push(...(_e = r.mainsApplied) != null ? _e : []);
           results.push(__spreadValues({ id, mark: "ok", text: t("wizard.seq.textStyles", { created: r.created, updated: r.updated }) + (r.applied ? t("wizard.seq.textStylesLinked", { a: r.applied }) : "") + (r.missing.length ? t("wizard.seq.textStylesMissing", { k: r.missing.length }) : "") }, tsTip(r) ? { tip: tsTip(r) } : {}));
         } else if (id === "bind") {
           wizBindReq = ++bindReqSeq;
@@ -12475,11 +12497,11 @@ ${miss}` : head || miss;
             const off = onlyItems(mkTokens.filter((tk) => !sendToks.includes(tk)), []);
             const sent = only.length || isPaid ? await wizardRequest(__spreadValues({ type: "APPLY", preview: false, nodeIds: ids, reqId: wizBindReq, skipTextStyleNodes: true, only }, off.length ? { off } : {}), ["APPLY_RESULT"], wizBindReq) : null;
             const r = sent && (only.length || sent.bound > 0) ? sent : null;
-            const n = (_e = r == null ? void 0 : r.bound) != null ? _e : 0;
+            const n = (_f = r == null ? void 0 : r.bound) != null ? _f : 0;
             if (r) {
               totals.bound = r.bound;
               if (r.swapped) totals.swapped = r.swapped;
-              mkMainsDone.push(...(_f = r.mainsBound) != null ? _f : []);
+              mkMainsDone.push(...(_g = r.mainsBound) != null ? _g : []);
             }
             let ts = 0;
             let tsFail = false;
@@ -12491,21 +12513,21 @@ ${miss}` : head || miss;
                   return __spreadValues({ styleId: row.styleId, nodeIds: row.nodeIds }, ((_a4 = row.mainIds) == null ? void 0 : _a4.some(Boolean)) ? { mainIds: row.mainIds } : {});
                 });
                 const ar = await wizardRequest({ type: "APPLY_SELECTED", items: [], textStyles, reqId: wizBindReq }, ["APPLY_RESULT"], wizBindReq);
-                ts = (_g = ar.textStylesApplied) != null ? _g : 0;
-                mkMainsDone.push(...(_h = ar.mainsBound) != null ? _h : []);
+                ts = (_h = ar.textStylesApplied) != null ? _h : 0;
+                mkMainsDone.push(...(_i = ar.mainsBound) != null ? _i : []);
               }
             } catch (e) {
               tsFail = true;
             }
             if (ts) totals.tsBound = ts;
-            const reasons = (_i = r == null ? void 0 : r.reasons) != null ? _i : {};
+            const reasons = (_j = r == null ? void 0 : r.reasons) != null ? _j : {};
             const tsTail = (ts ? t("wizard.seq.bindTs", { t: ts }) : "") + (tsFail ? t("wizard.seq.bindTsFail") : "");
             if (n) results.push({ id, mark: tsFail ? "warn" : "ok", text: t("wizard.seq.bindDone", { n }) + ((r == null ? void 0 : r.newRoles) ? t("wizard.seq.bindRoles", { k: r.newRoles }) : "") + tsTail });
             else if (ts) results.push({ id, mark: tsFail ? "warn" : "ok", text: t("wizard.seq.bindTsOnly", { t: ts }) + (tsFail ? t("wizard.seq.bindTsFail") : "") });
             else if (!r) results.push({ id, mark: tsFail ? "warn" : "ok", text: t("wizard.seq.bindNoneOn") + (tsFail ? t("wizard.seq.bindTsFail") : "") });
             else {
-              const noMatch = (_j = reasons["no-match"]) != null ? _j : 0;
-              const zero = !noMatch && ((_k = reasons["make-off"]) != null ? _k : 0) > 0 ? "wizard.seq.bindAllOff" : ((_l = reasons["already-bound"]) != null ? _l : 0) > 0 && !noMatch ? "wizard.seq.bindAllBound" : "wizard.seq.bindNone";
+              const noMatch = (_k = reasons["no-match"]) != null ? _k : 0;
+              const zero = !noMatch && ((_l = reasons["make-off"]) != null ? _l : 0) > 0 ? "wizard.seq.bindAllOff" : ((_m = reasons["already-bound"]) != null ? _m : 0) > 0 && !noMatch ? "wizard.seq.bindAllBound" : "wizard.seq.bindNone";
               if ((zero === "wizard.seq.bindAllBound" || zero === "wizard.seq.bindAllOff") && !tsFail) results.push({ id, mark: "ok", text: t(zero) });
               else {
                 results.push({ id, mark: "warn", text: t(zero) + (tsFail ? t("wizard.seq.bindTsFail") : "") });
@@ -12532,7 +12554,7 @@ ${miss}` : head || miss;
         break;
       }
     }
-    const finishedSteps = (_m = mkProg == null ? void 0 : mkProg.done) != null ? _m : [];
+    const finishedSteps = (_n = mkProg == null ? void 0 : mkProg.done) != null ? _n : [];
     rememberMainsBound(mkMainsDone, mkBase);
     mkRunning = false;
     updateTodoLock();
@@ -12549,7 +12571,8 @@ ${miss}` : head || miss;
       return;
     }
     if (stay) {
-      for (const sid of MAKE_STEP_ORDER) if (!steps.includes(sid) && (isPaid || sid === "bind" || sid === "rename")) results.push({ id: sid, mark: "off", text: t("make.stepOff") });
+      for (const sid of userOffSteps(plan)) results.push({ id: sid, mark: "off", text: t("make.stepOff") });
+      if (cancelAt >= 0) for (const rest of steps.slice(cancelAt)) results.push({ id: rest, mark: "off", text: t("make.stepCancelled") });
       results.sort((a, b) => MAKE_STEP_ORDER.indexOf(a.id) - MAKE_STEP_ORDER.indexOf(b.id));
       mkResults = results;
       mkResultsCreated = !!totals.created;
@@ -12566,7 +12589,7 @@ ${miss}` : head || miss;
       showSelSub("home");
       if (activeTab === "select") selFallbackFocus(true).focus();
     }
-    const doneTip = (_o = (_n = totals.styles) == null ? void 0 : _n.missing) == null ? void 0 : _o.join("\n");
+    const doneTip = makeDoneTip(totals);
     notify(makeDoneText(totals, { isPaid, linkOff }), "success", __spreadValues(__spreadValues({}, doneTip ? { tip: doneTip } : {}), linkOff ? { action: { label: t("wizard.toBind"), run: () => {
       showTab("select");
       showSelSub("bind");
@@ -13563,7 +13586,8 @@ ${miss}` : head || miss;
     // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
     FIX_USER_ALIASES: { results: ["USER_ALIAS_RESULT"], label: "op.aliasFix", go: () => showTab("variables"), write: true, rereadOnError: true },
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
-    APPLY: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: false },
+    APPLY: { results: ["APPLY_RESULT"], label: "op.find", go: goLayer("bind"), write: false },
+    // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
     APPLY_SELECTED: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: true },
     // IA v4 §4.6 쓰기 잠금 — 클릭 연결 · 새 변수 · 복제 · 삭제
     APPLY_VARIABLE: { results: ["VARIABLE_APPLIED"], label: "op.applyVar", go: () => showTab("variables"), write: true },
@@ -13738,7 +13762,12 @@ ${miss}` : head || miss;
     opWizard = false;
     opProg = null;
     renderWaitLocks();
-    if (result !== "cancel") opFinished(result === "ok", { results: [], label: "op.wizard", go: () => showMakeScreen(), write: true });
+    if (result !== "cancel") opFinished(result === "ok", { results: [], label: "op.wizard", go: () => {
+      if (mkResults) {
+        showTab("select");
+        showSelSub("make");
+      } else showMakeScreen();
+    }, write: true });
     else if (isMini) renderMiniMark();
     readScreen("work");
     reentry.release();
@@ -19563,7 +19592,6 @@ ${miss}` : head || miss;
     put(card);
   }
   function renderDeletedCard(put) {
-    var _a3;
     if (!usageMap || !deletedUse.count) return;
     const sel = selBtn(t("v4.select"), () => {
       selectStatusTarget = "list";
@@ -19573,8 +19601,9 @@ ${miss}` : head || miss;
     const un = selBtn(t("v4.unbind"), () => unbindDeleted());
     un.id = "btnUnbindDeleted";
     un.dataset.k = "unbind";
-    const other = (_a3 = otherWriteOp()) != null ? _a3 : bindLinking ? t("op.bind") : null;
+    const other = otherWriteOp();
     if (other) setWait(un, t("bind.waitOp", { op: other }));
+    else if (bindLinking) setWait(un, t("bind.waitLink"));
     put(selCard({ title: t("v4.deletedN", { n: deletedUse.count }), cls: "warn", actions: [sel, un] }));
   }
   function unbindDeleted() {
