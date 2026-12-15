@@ -3592,3 +3592,25 @@ test('B.100 연결 단계 — 굵기 토큰은 묶음이 없어 only에 들지 �
   assert.deepEqual(tokenGroups(fw), []);
   assert.deepEqual(onlyItems([fw, { name: 'font-size/16', category: 'fontSize', value: 16, sources: ['fontSize'], count: 2 }], []), [{ value: 16, groups: ['FONT_SIZE'] }]);
 });
+
+test('floatOrder — Global 그룹 안 FLOAT 자리만 기본 모드 값 작은 순 · 별칭 끝 · 다른 줄 제자리(B.41 VO-D1 — ia-v4 §4.6 "순서 — V-F1 뒤 적용 범위")', async () => {
+  const { floatOrder, paletteTree, paletteGroups, flattenPaletteTree } = await import('../dist/pure.mjs');
+  const G = { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'a', name: 'A' }, { modeId: 'm', name: 'M' }], defaultModeId: 'm' };
+  const S = { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'L' }], defaultModeId: 'l' };
+  const f = (id, name, cell, col = 'g', mode = 'm') => ({ id, name, type: 'FLOAT', collectionId: col, values: cell ? { [mode]: cell, a: { kind: 'number', text: '0' } } : {}, scopes: [], description: '' });
+  const n = (t) => ({ kind: 'number', text: t });
+  const al = { kind: 'alias', aliasId: 'x', aliasName: 'x' };
+  const str = { id: 'u', name: 'spacing/unit', type: 'STRING', collectionId: 'g', values: { m: { kind: 'string', text: 'px' } }, scopes: [], description: '' };
+  const rows = [f('16', 'spacing/16', n('16')), f('4', 'spacing/4', n('4')), str, f('8', 'spacing/8', n('8')), f('al', 'spacing/gutter', al), f('none', 'spacing/none', null), f('2', 'spacing/2', n('2')), f('8b', 'spacing/8b', n('8'))];
+  const ids = (rs) => rs.map((r) => r.id);
+  assert.deepEqual(ids(floatOrder(rows, G)), ['2', '4', 'u', '8', '8b', '16', 'none', 'al'], '숫자 작은 순(같은 값은 피그마 순) → 값 없음 → 별칭, STRING 제자리');
+  assert.deepEqual(ids(floatOrder(rows, S)), ids(rows), 'Semantic은 그대로');
+  assert.deepEqual(ids(floatOrder(rows, { ...G, defaultModeId: undefined, modes: [{ modeId: 'm', name: 'M' }] })), ['2', '4', 'u', '8', '8b', '16', 'none', 'al'], '기본 모드 없으면 첫 모드');
+  assert.deepEqual(ids(floatOrder([f('x', 'r/x', n('abc')), f('1', 'r/1', n('1'))], G)), ['1', 'x'], '숫자로 읽히지 않는 값은 숫자 뒤');
+  // 표(paletteTree) · 검색(paletteGroups) 모두 적용 — 머리 없는 맨 위 줄도
+  const vars = [...rows, f('t9', 'top9', n('9')), f('t3', 'top3', n('3'))];
+  const flat = flattenPaletteTree(paletteTree([G], vars, 'g'));
+  assert.deepEqual(ids(flat.find((x) => x.path === 'spacing').rows), ['2', '4', 'u', '8', '8b', '16', 'none', 'al']);
+  assert.deepEqual(ids(flat.find((x) => x.depth === 0).rows), ['t3', 't9'], '머리 없는 맨 위도 한 그룹');
+  assert.deepEqual(ids(paletteGroups([G], vars, null, 'spacing').find((g) => g.collectionId === 'g').rows), ['2', '4', 'u', '8', '8b', '16', 'none', 'al'], '검색 표도 같은 순서');
+});

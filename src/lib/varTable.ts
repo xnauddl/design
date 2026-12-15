@@ -536,6 +536,34 @@ export interface PaletteGroup {
   rows: VarRow[];
 }
 /**
+ * B.41 VO-D1(V-F1 뒤 — ia-v4 §4.6 Global 계층 컬렉션 "순서 — V-F1 뒤 적용 범위"): Global(tier 1) 한 그룹의 줄 순서.
+ * FLOAT가 아닌 줄은 제자리, FLOAT 줄이 있던 자리끼리만 기본 모드 값(defaultModeId — 없으면 첫 모드)으로 채운다:
+ * 유한한 숫자(작은 순) → 그 밖(값 없음 · 숫자로 읽히지 않음) → 별칭. 각 묶음 안은 들어온(피그마) 순서. 다른 계층은 그대로.
+ */
+export function floatOrder<T extends Pick<VarRow, 'type' | 'values'>>(rows: readonly T[], col: Pick<VarCollection, 'tier' | 'defaultModeId' | 'modes'> | undefined): T[] {
+  if (!col || col.tier !== 1) return [...rows];
+  const mode = col.defaultModeId ?? col.modes[0]?.modeId ?? '';
+  const slots: number[] = [];
+  const nums: { v: T; n: number }[] = [];
+  const other: T[] = [];
+  const alias: T[] = [];
+  rows.forEach((v, i) => {
+    if (v.type !== 'FLOAT') return;
+    slots.push(i);
+    const c = v.values[mode];
+    if (c?.kind === 'alias') { alias.push(v); return; }
+    const n = c?.kind === 'number' ? Number(c.text) : NaN;
+    if (Number.isFinite(n)) nums.push({ v, n }); else other.push(v);
+  });
+  if (!slots.length) return [...rows];
+  nums.sort((a, b) => a.n - b.n); // 안정 정렬 — 같은 값은 피그마 순서
+  const order = [...nums.map((x) => x.v), ...other, ...alias];
+  const out = [...rows];
+  slots.forEach((at, k) => { out[at] = order[k]; });
+  return out;
+}
+
+/**
  * 오른쪽 목록 그룹(§4.6) — colId 하나(검색이면 모든 로컬 컬렉션, 사이드바 순서).
  * 그룹 = 이름의 마지막 "/" 앞 경로. 그룹 순서는 종류 순서(그룹 첫 변수의 종류), 같은 종류 안은 피그마 순서(첫 등장). "/" 없는 변수는 맨 위.
  */
@@ -561,7 +589,7 @@ export function paletteGroups(cols: readonly VarCollection[], vars: readonly Var
     const badge = tierBadge(col);
     for (const g of groups) {
       const label = q ? `${badge} ${col.name}${g.path ? ` › ${g.path}` : ''}` : g.path;
-      out.push({ key: `${col.id}|${g.path}`, label, collectionId: col.id, head: q ? true : g.path !== '', kind: g.kind, rows: g.rs });
+      out.push({ key: `${col.id}|${g.path}`, label, collectionId: col.id, head: q ? true : g.path !== '', kind: g.kind, rows: floatOrder(g.rs, col) });
     }
   }
   return out;
@@ -580,7 +608,7 @@ export interface PaletteNode {
   depth: number;
   /** 윗단 머리 키들(바깥 → 안). */
   ancestors: string[];
-  /** 그 경로에 바로 든 변수(피그마 순서). */
+  /** 그 경로에 바로 든 변수(피그마 순서 — Global이면 FLOAT 줄만 floatOrder, B.41). */
   rows: VarRow[];
   /** 아래 단(V-P7 순서). */
   children: PaletteNode[];
@@ -624,7 +652,7 @@ export function paletteTree(cols: readonly VarCollection[], vars: readonly VarRo
     (VAR_KIND_ORDER.indexOf(a.firstKind) - VAR_KIND_ORDER.indexOf(b.firstKind)) || a.first - b.first);
   const finish = (n: Work, bar: boolean): PaletteNode => {
     const children = sortKids(n.kids).map((k) => finish(k, bar));
-    return { key: n.key, label: n.label, path: n.path, collectionId: n.collectionId, depth: n.depth, ancestors: n.ancestors, rows: n.rows, children, bar };
+    return { key: n.key, label: n.label, path: n.path, collectionId: n.collectionId, depth: n.depth, ancestors: n.ancestors, rows: floatOrder(n.rows, col), children, bar };
   };
   const out: PaletteNode[] = [];
   if (top) out.push(finish(top, false));

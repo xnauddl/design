@@ -37,6 +37,7 @@ export * from '../component/scan';
 export * from '../component/group';
 export * from '../component/analyze';
 export * from '../component/plan'; // 3단계 검토 · 4단계 범위 계획(generator.md §3.2 — B.107a)
+export * from '../component/preview'; // 2 미리보기 줄 켜기 · 정리(generator.md §3.7 — B.115)
 export * from '../component/validate';
 export * from '../component/store'; // 분석 · 계획 기록(generator.md §3.2 ⑧ — B.107b)
 export * from '../component/genplan'; // 7단계 생성 승인 · 생성 기록(generator.md §3.3 · §5.3 — B.108)

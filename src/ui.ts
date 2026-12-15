@@ -4034,7 +4034,7 @@ function readScreen(why: ReadWhy): void {
   if (why === 'work' && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
   if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
   if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
-  if (activeTab === 'tools' && toolScreen === 'component') cg.reread(); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢)
+  if (activeTab === 'tools' && toolScreen === 'component') cg.reread(true); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢ · 2 미리보기는 변수 다시 읽기 §3.7 ③)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
     // B.77 — 작업 뒤 기억이 있으면 들어올 때도 다시 읽고, 만들기는 펼칠 때도 다시 추출한다(§4.3 · §4.4 · §7).
@@ -4113,7 +4113,7 @@ let settingsReturn: SegTab = 'select';
 let subOpener: HTMLElement | null = null;
 /** 플러그인이 열려 있는 동안 기억(§2.6) — 탭·하위 화면별 스크롤. 다시 열면 처음 상태. */
 const screenScroll = new Map<string, number>();
-const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab === 'tools' ? (toolScreen === 'component' ? `tools:component:${cg.step()}` : `tools:${toolScreen}`) : activeTab);
+const screenKey = (): string => (activeTab === 'select' ? `select:${selSub}` : activeTab === 'tools' ? (toolScreen === 'component' ? `tools:component:${cg.scrollKey()}` : `tools:${toolScreen}`) : activeTab);
 
 function showTab(name: TabName): void {
   const changed = name !== activeTab;
@@ -5809,6 +5809,8 @@ function renderVarList(): void {
   const main = varMain();
   const prevScroll = main.scrollTop; // 표 상자 세로 자리(B.98 VB-D5 — 페이지는 스크롤하지 않음)
   const hadFocus = tree.contains(document.activeElement);
+  // B.41 VO-D4: 저장으로 줄이 옮겨 갔는지 — 포커스 칸의 표 상자 안 세로 자리를 그리기 전후로 견준다
+  const prevFocusTop = hadFocus ? (document.activeElement as HTMLElement).getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop : null;
   clearMount(tree);
   const searching = !!query.trim();
   $('varSide').classList.toggle('dim', searching);
@@ -5874,6 +5876,12 @@ function renderVarList(): void {
   target?.setAttribute('tabindex', '0');
   if (target && hadFocus) target.focus({ preventScroll: true });
   if (Math.abs(main.scrollTop - prevScroll) > 1) main.scrollTop = prevScroll;
+  // VO-D4(ia-v4 §4.6 "저장 뒤 줄이 옮겨 갈 때"): 포커스가 있던 줄이 다른 자리로 옮겨 갔으면, 되돌린 스크롤 뒤에
+  // 그 칸이 보이는 데까지만 스크롤한다(이미 보이면 그대로 — scroll-padding이 sticky 열 머리 · Toast를 비킨다).
+  if (target && hadFocus && prevFocusTop !== null) {
+    const nowTop = target.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+    if (Math.abs(nowTop - prevFocusTop) > 1) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   syncFootShadow();
 }
 /** 표 하나(grid) — 열 머리(표 상자 위에 붙음) + 몸통(경로 머리 · 줄). 위아래 · 좌우 스크롤은 표 상자(.vl-main)가 맡는다(B.98 VB-D5 · VB-D7). */
