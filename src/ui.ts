@@ -365,7 +365,8 @@ function openUnused(opener: HTMLElement): void {
   unusedWarn.hidden = true;
   const cancel = modalButton(t('common.cancel'), () => requestCloseModal('button'));
   cancel.dataset.unused = 'cancel';
-  const box = openModal(unusedTitle, unusedBody, [cancel], () => opener, () => {
+  // 닫은 뒤 포커스 = 연 단추, 지워서 로컬 변수가 0개면(빈 상태 — 머리 줄 없음) 빈 상태 [＋ 변수 만들기](unused-vars.md §3 · B.16 C3).
+  const box = openModal(unusedTitle, unusedBody, [cancel], () => (varScreen() === 'empty' ? $('btnVarEmptyCreate') : opener), () => {
     if (unusedBusy()) send({ type: 'CANCEL', op: 'unused' }); // ①②④에서 닫힘 = 취소(Esc · 바깥 · 최소화 포함)
     unusedState = null;
     unusedTitle = unusedBody = unusedFoot = unusedWarn = null;
@@ -5408,11 +5409,16 @@ function varScreen(): VarScreen {
 }
 function renderVarScreen(): void {
   const scr = varScreen();
+  // 목록 안(머리 줄 [안 쓰는 변수 찾기] 등)에 있던 포커스가 빈 상태로 바뀌어 숨으면 빈 상태 [＋ 변수 만들기]로(unused-vars.md §3 · B.16 C3).
+  const lostToEmpty = scr === 'empty' && $('varList').style.display !== 'none' && $('varList').contains(document.activeElement);
   $('varLoading').style.display = scr === 'loading' ? '' : 'none';
   $('varEmpty').style.display = scr === 'empty' ? '' : 'none';
   $('varList').style.display = scr === 'list' ? '' : 'none';
+  // 빈 상태에는 검색 칸이 없다 — 거름이 남아 목록이 돌아왔을 때 일부만 보이지 않게 지운다(§4.6 "빈 상태" · B.16 C1).
+  if (scr === 'empty' && query) { query = ''; ($('varSearch') as HTMLInputElement).value = ''; }
   updateVarEmptyLock();
   if (scr === 'list') renderVarList();
+  if (lostToEmpty) $('btnVarEmptyCreate').focus();
   renderSelHome();
   // 하단 줄 · 표 상자가 새로 보이거나 숨으면(불러오는 중 → 목록 등) Toast 자리 · 그림자를 다시 정한다(B.98 VB-D4 · VB-D5).
   if (currentToast()) judgeToastSpace();
@@ -8195,7 +8201,12 @@ function edCleanup(e: Editor): void {
 }
 /** 닫은 뒤 — 변수 id로 행을 다시 찾아 포커스, 바뀐 응답이 있었으면 상태 줄(§4.4 고치기 "닫을 때 상태 줄"). */
 function edAfterClose(e: Editor): HTMLElement {
-  if (e.create) return e.create.opener && document.body.contains(e.create.opener) ? e.create.opener : $('btnCreateVar');
+  if (e.create) {
+    // 연 단추가 화면이 바뀌어(빈 상태 ↔ 목록) 숨었으면 지금 보이는 쪽 단추(§4.9 "삭제" · B.16 C1) — DOM에 남아도 숨은 단추로 보내지 않는다.
+    const o = e.create.opener;
+    if (o && document.body.contains(o) && o.getClientRects().length > 0) return o;
+    return varScreen() === 'empty' ? $('btnVarEmptyCreate') : $('btnCreateVar');
+  }
   const { el: target, present } = focusAfterDetail(e.v.id);
   if (e.appliedAny) {
     const name = vmVars.find((x) => x.id === e.v.id)?.name ?? e.v.name;
@@ -8646,18 +8657,50 @@ function dupPaidReason(v: VarRow): string | null {
  * 새 변수 팝업의 컬렉션(§4.9 "기본 컬렉션"). 유료는 지금 `currentSel`. 무료는 ① 사이드바에서 직접 고른 컬렉션(아직 있을 때 ·
  * 빈 상태 제외) ② 플러그인 Semantic 컬렉션이 아닌 첫 컬렉션(사이드바 순서) ③ 없으면 undefined(`Variables`를 새로 만듦).
  */
-/** 새 변수 컬렉션(V-F2 VF-D23) — 등급과 상관없이 지금 보고 있는(사이드바에서 고른) 컬렉션. 무료 플러그인 Semantic이면 팝업이 F2 잠금. */
+/** 새 변수 컬렉션(V-F2 VF-D23) — 등급과 상관없이 지금 보고 있는(사이드바에서 고른) 컬렉션. 무료 플러그인 Semantic이면 팝업이 F2 잠금.
+ *  단 빈 상태(사이드바 없음)의 무료는 다른 컬렉션을 고를 길이 없으므로 플러그인 Semantic이 아닌 첫 컬렉션(사이드바 순서), 없으면
+ *  undefined(`Variables`를 새로 만듦) — 옛 F9 ② · ③을 빈 상태에만(§4.6 "빈 상태" · B.16 C1). */
 function newVarCollection(): VarCollection | undefined {
   const sel = currentSel();
-  return sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
+  const col = sel.kind === 'col' ? vmCols.find((c) => c.id === sel.id) : undefined;
+  if (isPaid || varScreen() !== 'empty' || !isPluginSemantic(col)) return col;
+  return sidebarCollections(vmCols, vmVars, null, new Set()).map((x) => x.collection).find((c) => !isPluginSemantic(c));
 }
 
-/** 표가 온 뒤 할 일(새 변수 · 복제 · 삭제 뒤) — 그 항목으로 포커스 · 상세 열기. pick = 그 컬렉션을 직접 고름으로(새 변수 · 복제 — §4.9 F9). */
-let afterTable: { focus?: string; openDetail?: string } | null = null;
+/** 표가 온 뒤 할 일(새 변수 · 복제 · 삭제 뒤) — 그 항목으로 포커스 · 상세 열기. pick = 그 컬렉션을 직접 고름으로(새 변수 · 복제 — §4.9 F9).
+ *  del = 삭제 뒤(§4.9 "삭제" · B.16 C2 · C3) — 지운 id, 같은 그룹의 다음(없으면 이전) 키. */
+let afterTable: { focus?: string; openDetail?: string; del?: { id: string; next: string | null } } | null = null;
+/** 삭제 뒤 포커스(§4.9 "삭제" · B.16 C2 · C3) — `revealVar`를 거치지 않는다(검색어 · 고른 컬렉션 · 그룹 거름 그대로).
+ *  다음 → 이전 → 오른쪽 첫 항목 → 변수 0개면 빈 상태 [＋ 변수 만들기] → 검색 중이면 검색 칸 → 사이드바의 고른 컬렉션 줄. */
+function focusAfterDelete(next: string | null): void {
+  if (varScreen() === 'empty') { $('btnVarEmptyCreate').focus(); return; }
+  if (activeTab !== 'variables' || cellEd) return;
+  const items = gridItems();
+  const item = (next && items.find((x) => x.dataset.key === next)) || items[0];
+  if (item) {
+    items.forEach((x) => (x.tabIndex = -1));
+    item.tabIndex = 0;
+    focusKey = item.dataset.key ?? null;
+    item.scrollIntoView({ block: 'nearest' });
+    item.focus({ preventScroll: true });
+    return;
+  }
+  if (query) { ($('varSearch') as HTMLElement).focus(); return; }
+  const sel = currentSel();
+  if (sel.kind !== 'col') return;
+  focusSideKey = sideOpen.has(sel.id) ? `side:all:${sel.id}` : `side:col:${sel.id}`;
+  renderSidebar(sel);
+}
 function runAfterTable(): void {
   if (viewVarsPending) { viewSelVars(); return; } // [변수 보기]를 누른 뒤 온 첫 표(§4.1b)
   const job = afterTable;
   if (!job) return;
+  if (job.del) {
+    if (vmVars.some((x) => x.id === job.del!.id)) return; // 지운 id가 아직 있는 표 — 다음 표를 기다린다
+    afterTable = null;
+    focusAfterDelete(job.del.next);
+    return;
+  }
   if (job.openDetail) {
     const v = vmVars.find((x) => x.id === job.openDetail);
     if (!v) return; // 아직 이 표에 없음 — 다음 표를 기다린다
@@ -8812,7 +8855,7 @@ function confirmDeleteVar(v: VarRow, el: HTMLElement): void {
   if (lock) { notify(lock, 'warning'); return; }
   // {m} — 이 변수를 가리키는 로컬 변수(모든 모드의 별칭 대상).
   const m = vmVars.filter((x) => x.id !== v.id && Object.values(x.values).some((c) => c?.kind === 'alias' && c.aliasId === v.id)).length;
-  // 지운 뒤 포커스 — 같은 그룹의 다음 항목, 없으면 이전, 그것도 없으면 그룹 머리.
+  // 지운 뒤 포커스 — 같은 그룹의 다음 항목, 없으면 이전, 그것도 없으면 오른쪽 첫 항목(focusAfterDelete — B.16 C2 · C3).
   const cut = v.name.lastIndexOf('/');
   const gKey = `${v.collectionId}|${cut < 0 ? '' : v.name.slice(0, cut)}`;
   const items = gridItems().filter((x) => x.dataset.key?.startsWith('v:')); // 줄마다 이름 칸 하나(V-F1 표)
@@ -8825,7 +8868,7 @@ function confirmDeleteVar(v: VarRow, el: HTMLElement): void {
     return `${o.collectionId}|${c2 < 0 ? '' : o.name.slice(0, c2)}` === gKey;
   };
   const next = sameGroup(items[i + 1]) ? items[i + 1] : sameGroup(items[i - 1]) ? items[i - 1] : null;
-  const after = next?.dataset.key ?? `g:${gKey}`;
+  const after = next?.dataset.key ?? null;
   const title = document.createElement('span');
   title.textContent = t('del.title', { name: v.name });
   const body = document.createElement('div');
@@ -8836,7 +8879,7 @@ function confirmDeleteVar(v: VarRow, el: HTMLElement): void {
   const cancel = modalButton(t('common.cancel'), () => closeModal());
   const del = modalButton(t('del.confirm'), () => {
     delReq = ++bindReqSeq;
-    afterTable = { focus: after };
+    afterTable = { del: { id: v.id, next: after } };
     send({ type: 'DELETE_VARIABLE', reqId: delReq, id: v.id });
     closeModal();
   });
@@ -8917,6 +8960,7 @@ function openExportPopup(returnFocus: HTMLElement): void {
 /* ---------- 리스너 ---------- */
 // 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
 $('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
+$('btnVarEmptyCreate').addEventListener('click', () => openNewVar($('btnVarEmptyCreate'))); // 빈 상태 새 변수 입구 — 잠그지 않음(§4.6 "빈 상태" · B.16 C1)
 // 탭 줄 [내보내기](DK-D12) — 변수 탭 머리 줄 [⋯](항목이 내보내기 하나뿐이던 메뉴)를 대신한다.
 $('btnHeadExport').addEventListener('click', () => openExportPopup($('btnHeadExport')));
 // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료. 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
