@@ -605,6 +605,8 @@ export const STRINGS: Record<string, string> = {
   'cg.genReason.mapFail': '변수를 붙이지 못했어요',
   'cg.genReason.propChanged': '속성 자리가 바뀌었어요 · 2 미리보기에서 확인해 주세요',
   'cg.genReason.propFail': '속성을 만들지 못했어요',
+  'cg.genReason.verify': '만든 뒤 확인이 맞지 않아요',
+  'cg.resVarChanged': '실행 중 변수가 바뀌었어요',
   'cg.clearRun': '이번 생성 지우기',
   'cg.toStart': '처음으로',
   'cg.clearConfirm': '이번 실행으로 만든 Component를 지워요',

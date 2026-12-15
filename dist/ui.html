@@ -1103,6 +1103,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-apply-wait { padding: var(--space-2) 0; border-top: 1px solid var(--color-border-default); }
     .cg-apply-add { margin-top: var(--space-3); }
     .cg-apply-note { margin-top: var(--space-2); margin-bottom: 0; }
+    .cg-res-warn { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: 0 0 var(--space-2); }
     .cg-res-ln { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-2) 0; border-top: 1px solid var(--color-border-default); }
     /* 5단계 매핑(B.109 — generator.md §3.4) — 표는 .cg-tbl(머리 한 줄 + 줄 위 1px 선, 카드 아님) */
     .cg-err { color: var(--color-state-error); }
@@ -2716,6 +2717,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.genReason.mapFail": "\uBCC0\uC218\uB97C \uBD99\uC774\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.genReason.propChanged": "\uC18D\uC131 \uC790\uB9AC\uAC00 \uBC14\uB00C\uC5C8\uC5B4\uC694 \xB7 2 \uBBF8\uB9AC\uBCF4\uAE30\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
     "cg.genReason.propFail": "\uC18D\uC131\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC5B4\uC694",
+    "cg.genReason.verify": "\uB9CC\uB4E0 \uB4A4 \uD655\uC778\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694",
+    "cg.resVarChanged": "\uC2E4\uD589 \uC911 \uBCC0\uC218\uAC00 \uBC14\uB00C\uC5C8\uC5B4\uC694",
     "cg.clearRun": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
     "cg.toStart": "\uCC98\uC74C\uC73C\uB85C",
     "cg.clearConfirm": "\uC774\uBC88 \uC2E4\uD589\uC73C\uB85C \uB9CC\uB4E0 Component\uB97C \uC9C0\uC6CC\uC694",
@@ -8616,6 +8619,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         const head = o.form === "done" ? t2("cg.resDone") : o.form === "partial" ? t2("cg.resPartial") : t2("cg.resFailed");
         const counts = [o.ok ? t2("cg.resOkN", { n: o.ok }) : "", o.cancel ? t2("cg.resCancelN", { n: o.cancel }) : "", o.fail ? t2("cg.resFailN", { n: o.fail }) : ""].filter(Boolean);
         box.appendChild(el2("div", "cg-res-h", [head, ...counts].join(" \xB7 ")));
+        if (o.varChanged) box.appendChild(el2("div", "cg-res-warn", t2("cg.resVarChanged")));
         for (const x of o.lines) box.appendChild(el2("div", "cg-res-ln", t2("cg.resLine", { name: x.name, reason: x.kind === "ok" || !x.reason ? t2("cg.resMade") : t2(`cg.genReason.${x.reason}`) })));
         back.hidden = !o.deletable;
         back.textContent = t2("cg.clearRun");

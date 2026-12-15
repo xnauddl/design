@@ -44,6 +44,7 @@ function makeFigma() {
       for (const ch of this.children ?? []) { const cc = ch.clone(); cc.pd = {}; i.appendChild(cc); }
       return i;
     }
+    async getMainComponentAsync() { return this.main ?? null; }
     async getInstancesAsync() { const out = []; const walk = (n) => { if (n.type === 'INSTANCE' && n.main === this && !n.removed) out.push(n); (n.children ?? []).forEach(walk); }; walk(root); return out; }
   }
   const root = new N('DOCUMENT', 'Doc');
