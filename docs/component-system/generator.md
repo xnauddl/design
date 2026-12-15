@@ -179,7 +179,7 @@
 
 **접근성:** 도구 줄의 접근성 이름은 "컴포넌트 만들기 · {설명} · 베타 · 무료"(`.tool-end`가 `aria-hidden`이므로 버튼 `aria-label`로).
 
-**메시지 · 파일:** `src/shared/messages.ts` `CG_PEEK` · `CG_PEEK_RESULT` · `CG_ANALYZE` · `CG_ANALYSIS`. 후보 탐색 · 중복 제거 · 포함 관계는 `src/component/scan.ts`, 구조 지문 · 묶음 근거 · Variant 제안은 `src/component/group.ts`(둘 다 순수 — 2026-12-11 추가). 코드 쪽 읽기는 `src/component/read.ts`(figma 의존 — `FrameSnapshot`을 만듦), 후보 계산은 `src/component/analyze.ts`(순수 — `src/lib/pure.ts`에서 다시 내보내 `node --test`), 타입은 `src/component/model.ts`(`PaintSummary = { kind: 'solid' | 'gradient' | 'image' | 'other'; visible: boolean }` 포함). Figma 목 테스트를 위해 `read.ts`를 `src/lib/figma-lib.ts`에서 다시 내보낸다. `ui.ts`의 `ToolId` · `ToolScreen` · `TOOL_TITLE`에 `component`를 더한다. 화면은 `src/ui/generator/screen.ts`(`ui.ts`는 줄 클릭 · `showToolScreen` · Esc 연결만), 마크업은 `src/ui.html` `#toolComponent`. 화면 글은 `src/lib/i18n.ts`(한 · 영). `@figma/plugin-typings`를 1.143.0으로 올린다.
+**메시지 · 파일:** `src/shared/messages.ts` `CG_PEEK` · `CG_PEEK_RESULT` · `CG_ANALYZE` · `CG_ANALYSIS`. 후보 탐색 · 중복 제거 · 포함 관계는 `src/component/scan.ts`, 구조 지문 · 묶음 근거 · Variant 제안은 `src/component/group.ts`(둘 다 순수 — 2026-12-11 추가). 코드 쪽 읽기는 `src/component/read.ts`(figma 의존 — `FrameSnapshot`을 만듦), 후보 계산은 `src/component/analyze.ts`(순수 — `src/lib/pure.ts`에서 다시 내보내 `node --test`), 타입은 `src/component/model.ts`(`PaintSummary = { kind: 'solid' | 'gradient' | 'image' | 'other'; visible: boolean }` 포함). Figma 목 테스트를 위해 `read.ts`를 `src/lib/figma-lib.ts`에서 다시 내보낸다. `ui.ts`의 `ToolId` · `ToolScreen` · `TOOL_TITLE`에 `component`를 더한다. 화면은 `src/ui/generator/screen.ts`(`ui.ts`는 줄 클릭 · `showToolScreen` · Esc 연결만), 마크업은 `src/ui.html` `#toolComponent`. 화면 글은 `src/lib/i18n.ts`(한 · 영). `@figma/plugin-typings`는 1.129.0(저장소 잠금) 그대로 쓴다.
 
 ### 3.2 B.107 화면 — 2단계 이동 · 3단계 검토 · 4단계 범위 (2026-12-11 사용자 결정 CG7-D1–CG7-D9 · 대략 시안 ①–④)
 
@@ -1118,7 +1118,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 | B | 범위 | 파일 쓰기 | 완료 조건 |
 |---|---|---|---|
 | B.105 | 이 문서 · 옛 기획 보관과 대체 표시 · 가리킴 정리 | 문서만 | 기준 문서 하나 · 검토 중대 결함 0 |
-| B.106 | 도구 탭 줄 · 단계 1–2(분석 — 컨테이너 · 후보 · 묶음과 근거 · Variant 제안 · 전체/찾은 조합 수 · 기존 Instance · 아이콘 두 목록 · 상태) · `model.ts` · `read.ts` · `scan.ts` · `group.ts` · `analyze.ts` · `@figma/plugin-typings` 1.143.0으로 올림 | 없음 | 분석 전후 원본 불변 테스트 · 실기 분석 확인 |
+| B.106 | 도구 탭 줄 · 단계 1–2(분석 — 컨테이너 · 후보 · 묶음과 근거 · Variant 제안 · 전체/찾은 조합 수 · 기존 Instance · 아이콘 두 목록 · 상태) · `model.ts` · `read.ts` · `scan.ts` · `group.ts` · `analyze.ts` · `@figma/plugin-typings` 1.129.0(저장소 잠금) 그대로 | 없음 | 분석 전후 원본 불변 테스트 · 실기 분석 확인 |
 | B.107a | 단계 3–4 화면(§3.2 — 검토 · 하위 화면 · 범위 — 찾은 조합 안에서) · 화면 메모리의 계획 · `plan.ts`(메모리 계획 → `GenerationPlan`) · `validate.ts`(§7.1 속성 · 조합 줄) | 없음 | 순수 테스트(받기 조건 · 미리 채운 값 · 단일 목록 · 조합 고르기) · 찾은/전체 조합 수 표시 |
 | B.107b | 분석 스냅샷 · 분석 버전 · 3 · 4단계 계획(계획 버전) 저장과 다시 열 때 불러오기(clientStorage — §3.2 ⑧ · ANALYSIS-014–016 · APPROVAL-002 · 003) · `store.ts` · 분석 저장 실패 = 분석 완료 아님 · 다시 분석은 확인 뒤 전부 비움(CG7b-D1 — 이어 쓰기 없음). 생성 복구 화면은 B.108 | 없음(clientStorage만) | 저장 · 복구 테스트 · 실기(닫았다 열어 불러옴 · 다른 Frame 분석 뒤 앞 기록 없음) |
 | B.108 | 단계 7 생성 승인 · 실행 · 결과 · 미완료 복구(§3.3 — CG8-D1–D6 · 1–5회차) · 4→7 잠금 해제 · 5 · 6 숨김 · 의존 자동 포함 · `generate.ts` · pluginData `dsl.cg.genRun`/`genDone` · clientStorage `cg.gen/` · [이번 생성 지우기]. 매핑 · 속성 · 적용 UI 없음 | 있음(새 노드만) | 실패 주입 정리 · 기록 기반 지우기 · 복구 목록 · Variable 스냅샷 · 실기(기본 Variant · ⌘Z 한 번 — 문구는 확인 후) |
