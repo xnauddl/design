@@ -447,7 +447,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.click('#varSide [data-key="side:col:g"]');
   await p.waitForTimeout(30);
   const ids = await p.$$eval('#varTree .vf-n', (e) => e.map((x) => x.dataset.id).filter((x) => /^s\d/.test(x)));
-  check('V-F1 Global 숫자 줄 — 피그마 순서 그대로(VF-P3 — 알약 숫자 순 없음)', JSON.stringify(ids) === JSON.stringify(['s14', 's2', 's100', 's4', 's10']), JSON.stringify(ids));
+  check('V-F1 Global 숫자 줄 — 기본 모드 값 작은 순(B.41 VO-D1 — VF-P3를 바꿈, 2026-12-14)', JSON.stringify(ids) === JSON.stringify(['s2', 's4', 's10', 's14', 's100']), JSON.stringify(ids));
   const line = await p.evaluate(() => {
     const side = document.querySelector('.vl-side'); const bf = getComputedStyle(document.querySelector('#varList'), '::before');
     const sideR = side.getBoundingClientRect(); const split = document.querySelector('.vl-split').getBoundingClientRect();
@@ -8610,6 +8610,59 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.110 [만들기] → units[].props = 켠 · 안 잠긴 줄만(Hint · Note 빠짐) · Swap mainKey · Boolean defaultOn',
     ps.some((x) => x.kind === 'TEXT' && x.name === 'Label' && x.defaultText === 'Go') && !ps.some((x) => x.name === 'Hint' || x.name === 'Note')
       && ps.some((x) => x.kind === 'INSTANCE_SWAP' && x.mainKey === 'kStar' && x.name === 'Icon 2') && ps.some((x) => x.kind === 'BOOLEAN' && x.name === 'Badge' && x.defaultOn === false), JSON.stringify(ps.map((x) => `${x.kind}:${x.name}`)));
+  await p.close();
+}
+{
+  // B.41 VO-D1 · VO-D4(ia-v4 §4.6 Global 계층 컬렉션 "순서 — V-F1 뒤 적용 범위"): Global 그룹 안 FLOAT 줄 = 기본 모드 값 작은 순 ·
+  // FLOAT 아닌 줄 제자리 · 별칭 끝 · Semantic 피그마 순 · 저장으로 줄이 옮겨 가면 포커스가 따라가고 보이는 데까지만 스크롤.
+  console.log('\n— B.41 변수 탭 표 FLOAT 순서 · 저장 뒤 포커스');
+  const p = await open(560, 'variables');
+  const G = { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm' };
+  const S = { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l' };
+  const f = (id, name, cell, col = 'g', mode = 'm') => ({ id, name, collectionId: col, type: 'FLOAT', values: { [mode]: cell }, scopes: [], description: '' });
+  const n = (t) => ({ kind: 'number', text: t });
+  const base = [
+    f('s16', 'spacing/16', n('16')), f('s4', 'spacing/4', n('4')),
+    { id: 'su', name: 'spacing/unit', collectionId: 'g', type: 'STRING', values: { m: { kind: 'string', text: 'px' } }, scopes: [], description: '' },
+    f('s8', 'spacing/8', n('8')), f('sal', 'spacing/gutter', { kind: 'alias', aliasId: 's16', aliasName: 'spacing/16' }), f('s2', 'spacing/2', n('2')),
+    ...Array.from({ length: 14 }, (_, i) => f(`sx${i}`, `spacing/x${i}`, n(String(20 + i)))),
+    f('t9', 'sem/9', n('9'), 's', 'l'), f('t3', 'sem/3', n('3'), 's', 'l'),
+  ];
+  await recv(p, { type: 'VAR_TABLE', collections: [G, S], vars: base });
+  await p.waitForTimeout(80);
+  await p.evaluate(() => [...document.querySelectorAll('.vs-name')].find((e) => e.textContent.trim() === 'Global')?.click());
+  await p.waitForTimeout(80);
+  const names = () => p.$$eval('#varTree .vf-r > .vf-n', (e) => e.map((x) => x.textContent.trim()));
+  const nm = await names();
+  check('B.41 Global spacing = 2 · 4 · unit · 8 · 16 · x0… · gutter(숫자 작은 순 · STRING 제자리 · 별칭 끝)',
+    nm.slice(0, 5).join(',') === '2,4,unit,8,16' && nm[nm.length - 1] === 'gutter', nm.join(','));
+  await p.evaluate(() => [...document.querySelectorAll('.vs-name')].find((e) => e.textContent.trim() === 'Semantic')?.click());
+  await p.waitForTimeout(80);
+  check('B.41 Semantic은 피그마 순(9 · 3)', (await names()).join(',') === '9,3', (await names()).join(','));
+  await p.evaluate(() => [...document.querySelectorAll('.vs-name')].find((e) => e.textContent.trim() === 'Global')?.click());
+  await p.waitForTimeout(80);
+  // 맨 위 줄(2)의 값 칸에 포커스 → 값이 50으로 바뀐 표가 오면(저장 뒤 다시 읽기) 그 줄은 끝 쪽(화면 밖)으로 옮겨 간다
+  // 키보드로 값 칸에 간다(이름 칸 → →) — 실제 저장(closeCellEd)처럼 focusKey가 그 칸이 된다
+  const goValue = async (id) => { await p.evaluate((id) => document.querySelector(`#varTree [data-key="v:${id}"]`).focus({ preventScroll: true }), id); await p.keyboard.press('ArrowRight'); };
+  const keys = ['m:m|s2'];
+  await goValue('s2');
+  const before = await p.evaluate(() => document.querySelector('.vl-main').scrollTop);
+  await recv(p, { type: 'VAR_TABLE', collections: [G, S], vars: base.map((v) => (v.id === 's2' ? f('s2', 'spacing/2', n('50')) : v)) });
+  await p.waitForTimeout(120);
+  const st = await p.evaluate(() => {
+    const a = document.activeElement, m = document.querySelector('.vl-main');
+    const r = a.getBoundingClientRect(), b = m.getBoundingClientRect();
+    return { key: a.dataset.key ?? '', top: r.top - b.top, bottom: b.bottom - r.bottom, scroll: m.scrollTop };
+  });
+  check('B.41 VO-D4 저장으로 옮겨 간 줄에 포커스가 따라감', st.key === keys[0], JSON.stringify(st));
+  check('B.41 VO-D4 그 줄이 표 상자 안에 보임(열 머리 32 아래 · 바닥 위) · 스크롤됨', st.top >= 32 - 1 && st.bottom >= -1 && st.scroll > before, JSON.stringify(st));
+  // 줄이 옮겨 가지 않는 다시 그리기는 스크롤을 바꾸지 않는다
+  await p.evaluate(() => { document.querySelector('.vl-main').scrollTop = 0; });
+  await goValue('s4');
+  await p.evaluate(() => { document.querySelector('.vl-main').scrollTop = 200; });
+  await recv(p, { type: 'VAR_TABLE', collections: [G, S], vars: base.map((v) => (v.id === 's2' ? f('s2', 'spacing/2', n('50')) : v)) });
+  await p.waitForTimeout(120);
+  check('B.41 VO-D4 줄이 그대로면 스크롤 그대로(화면 밖 포커스 줄로 끌어오지 않음)', await p.evaluate(() => Math.abs(document.querySelector('.vl-main').scrollTop - 200) <= 1));
   await p.close();
 }
 await browser.close();

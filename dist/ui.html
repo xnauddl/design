@@ -1571,7 +1571,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vs-sep { height: 1px; background: var(--color-border-default); margin: var(--space-1) var(--space-1); }
     /* 표 상자(VB-D5 · VB-D7) — 위아래 · 좌우 스크롤을 혼자 맡는다. 아래 끝 = 하단 줄 위 끝 + 1(두 겹 선 없음 — 하단 줄이 위에 그려짐).
        Toast가 떠 있으면 안쪽 아래 여백 h(--toast-space-main — VB-D4). 가로 막대는 이 상자 바닥. */
-    .vl-main { flex: 1 1 auto; min-width: 0; align-self: flex-start; height: calc(100vh - var(--vl-top, 92px) - 40px + 1px); overflow: auto; padding-bottom: var(--toast-space-main, 0px); }
+    .vl-main { flex: 1 1 auto; min-width: 0; align-self: flex-start; height: calc(100vh - var(--vl-top, 92px) - 40px + 1px); overflow: auto; padding-bottom: var(--toast-space-main, 0px); scroll-padding: 32px 0 var(--toast-space-main, 0px); } /* scroll-padding: sticky 열 머리 .vf-head 32 · Toast(B.41 VO-D4) */
     .vl-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-1) 0 var(--space-2); background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); }
     .vl-title { font-weight: var(--font-weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; outline: none; }
     .vl-head .search-box:not([hidden]) { position: absolute; inset: 3px 4px; display: flex; gap: var(--space-1); align-items: center; background: var(--color-surface-primary); }
@@ -5449,6 +5449,35 @@ button.ds-tag { border: 0; cursor: pointer; }
     groups.sort((a, b) => rank(a) - rank(b));
     return { global: tier === 1, groups };
   }
+  function floatOrder(rows, col) {
+    var _a3, _b, _c;
+    if (!col || col.tier !== 1) return [...rows];
+    const mode = (_c = (_b = col.defaultModeId) != null ? _b : (_a3 = col.modes[0]) == null ? void 0 : _a3.modeId) != null ? _c : "";
+    const slots = [];
+    const nums = [];
+    const other = [];
+    const alias = [];
+    rows.forEach((v, i) => {
+      if (v.type !== "FLOAT") return;
+      slots.push(i);
+      const c = v.values[mode];
+      if ((c == null ? void 0 : c.kind) === "alias") {
+        alias.push(v);
+        return;
+      }
+      const n = (c == null ? void 0 : c.kind) === "number" ? Number(c.text) : NaN;
+      if (Number.isFinite(n)) nums.push({ v, n });
+      else other.push(v);
+    });
+    if (!slots.length) return [...rows];
+    nums.sort((a, b) => a.n - b.n);
+    const order = [...nums.map((x) => x.v), ...other, ...alias];
+    const out = [...rows];
+    slots.forEach((at, k) => {
+      out[at] = order[k];
+    });
+    return out;
+  }
   function paletteGroups(cols, vars, colId, query2 = "") {
     const q = query2.trim();
     const order = q ? sidebarCollections(cols, vars, null, /* @__PURE__ */ new Set()).map((s) => s.collection) : cols.filter((c) => c.id === colId);
@@ -5472,7 +5501,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const badge = tierBadge(col);
       for (const g of groups) {
         const label = q ? `${badge} ${col.name}${g.path ? ` \u203A ${g.path}` : ""}` : g.path;
-        out.push({ key: `${col.id}|${g.path}`, label, collectionId: col.id, head: q ? true : g.path !== "", kind: g.kind, rows: g.rs });
+        out.push({ key: `${col.id}|${g.path}`, label, collectionId: col.id, head: q ? true : g.path !== "", kind: g.kind, rows: floatOrder(g.rs, col) });
       }
     }
     return out;
@@ -5512,7 +5541,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const sortKids = (m) => [...m.values()].sort((a, b) => VAR_KIND_ORDER.indexOf(a.firstKind) - VAR_KIND_ORDER.indexOf(b.firstKind) || a.first - b.first);
     const finish = (n, bar) => {
       const children = sortKids(n.kids).map((k) => finish(k, bar));
-      return { key: n.key, label: n.label, path: n.path, collectionId: n.collectionId, depth: n.depth, ancestors: n.ancestors, rows: n.rows, children, bar };
+      return { key: n.key, label: n.label, path: n.path, collectionId: n.collectionId, depth: n.depth, ancestors: n.ancestors, rows: floatOrder(n.rows, col), children, bar };
     };
     const out = [];
     if (top) out.push(finish(top, false));
@@ -15499,6 +15528,7 @@ ${miss}` : head || miss;
     const main = varMain();
     const prevScroll = main.scrollTop;
     const hadFocus = tree.contains(document.activeElement);
+    const prevFocusTop = hadFocus ? document.activeElement.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop : null;
     clearMount(tree);
     const searching = !!query.trim();
     $2("varSide").classList.toggle("dim", searching);
@@ -15565,6 +15595,10 @@ ${miss}` : head || miss;
     target == null ? void 0 : target.setAttribute("tabindex", "0");
     if (target && hadFocus) target.focus({ preventScroll: true });
     if (Math.abs(main.scrollTop - prevScroll) > 1) main.scrollTop = prevScroll;
+    if (target && hadFocus && prevFocusTop !== null) {
+      const nowTop = target.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      if (Math.abs(nowTop - prevFocusTop) > 1) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
     syncFootShadow();
   }
   function varTableEl(col, groups, label) {

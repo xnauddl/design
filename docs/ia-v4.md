@@ -5596,6 +5596,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [ ] 구현(다음 PR): Global 그룹 안 FLOAT 줄 순서(`paletteTree` · `paletteGroups` — FLOAT 자리끼리 기본 모드 값 작은 순) · 단위 테스트 · verify-bind-flow 표 순서 · 4검사 · `dist/`
 
+> 메모(2026-12-14 실기 fail — 위 B.41 실기 [ ]): 알약이 작은 순이 아니라 피그마 순으로 보임(V-F1 — 알약 묶음이 없어지고 표 줄은 피그마 순). 피그마 변수 패널의 새 숫자 변수 순(VO-D3)은 같은 실기 줄에 묶어 둔다. 명세는 §4.6 Global 계층 컬렉션 "순서 — V-F1 뒤 적용 범위"로 VO-D1을 표의 Global FLOAT 줄(기본 모드 값 작은 순)에 옮겼다 — 구현 · `dist/`는 다음 PR.
+
+- [x] 구현(2026-12-15): `varTable.ts` 새 순수 함수 `floatOrder(rows, col)`(Global만 · FLOAT 자리끼리 기본 모드 값 작은 순 → 그 밖 → 별칭)를 `paletteTree` · `paletteGroups` 줄에 · VO-D4 `renderVarList`(포커스 칸의 자리가 바뀌면 `prevScroll` 되돌린 뒤 `scrollIntoView({ block: 'nearest' })`) · `.vl-main` `scroll-padding` 32 / Toast · 단위 테스트 `floatOrder` · verify-bind-flow B.41 5개(옛 "V-F1 Global 숫자 줄 — 피그마 순서" 검사는 작은 순으로 바꿈) · 4검사 · `dist/`
+- [x] 정밀 시안(b41/v1) 확인(사용자 2026-12-15) · 실화면 b41/impl 대조
+
 ### B.42 선택 탭 · 만들기 흐름 PR — DS-3a (2026-11-26 사용자 결정 S3-D1–S3-D6 · S3-D9–S3-D13 · §0 "선택 탭 · 만들기 흐름 리디자인" · §4.1b)
 
 계기: DS-2 정밀 시안을 보던 중 "할 일들의 위치와 크기가 고민" → Figma 비교(A · B · B3 · B4) 뒤 B4로 정함. DS-2(컴포넌트 · `ds-` 클래스) 위에 쌓는다.
