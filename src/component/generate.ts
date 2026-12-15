@@ -12,12 +12,12 @@ import type { CgGenerationPlan, CgGenUnit } from './plan';
 import { countLayers } from './read';
 import {
   createGenStore, genResultSummary, runOrder, variantName,
-  type CgGenRecord, type CgGenUnitRec, type GenReason,
+  type CgGenMemberSig, type CgGenRecord, type CgGenUnitRec, type GenReason,
 } from './genplan';
 import type { CgKv } from './store';
 import type { GenResLine } from './genplan';
 import { applyMappings, mappingsStillFit } from './mapping';
-import { applyProps, propsStillFit } from './props';
+import { applyProps, propsStillFit, type PropMade } from './props';
 import { readVarInfos } from '../lib/bind';
 import type { VarInfo } from '../lib/sameValue';
 
@@ -62,6 +62,8 @@ export interface GenOutcome {
   deletable: boolean;
   /** 되돌리기 · 지우기에서 남은 것(띠 — Q6 A). */
   left: GenLine[];
+  /** B.112 G7 · CG12-D3 — 실행 전후 Variable 스냅샷이 다름(결과에 경고 줄만 · 기록에는 적지 않음). */
+  varChanged?: true;
 }
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -95,6 +97,112 @@ async function componentsPage(): Promise<{ page: PageNode; created: boolean }> {
   const page = figma.createPage(); // LAYOUT-002 — 실패하면 위로 던짐(LAYOUT-003)
   page.name = COMPONENTS_PAGE;
   return { page, created: true };
+}
+
+/* ---------- B.112 — 만든 뒤 확인(§12.2 ⑦ · CG12-D1–D3) ---------- */
+
+/** G1 — 구조 서명: (경로, type) 열. 루트는 COMPONENT · 자식 단위 자리는 INSTANCE 한 줄(안쪽 세지 않음) · 다른 INSTANCE 안쪽은 내려가지 않음. */
+function structSig(root: AnyNode, links: readonly LayerPath[]): string {
+  const at = new Set(links.map((p) => p.join('.')));
+  const out: string[] = [];
+  const walk = (n: AnyNode, path: number[]): void => {
+    const k = path.join('.');
+    if (path.length && at.has(k)) { out.push(`${k}:INSTANCE`); return; }
+    out.push(`${k}:${path.length ? n.type : 'COMPONENT'}`);
+    if (n.type === 'INSTANCE') return;
+    (n.children ?? []).forEach((c, i) => walk(c as AnyNode, [...path, i]));
+  };
+  walk(root, []);
+  return out.join('|');
+}
+
+/** 키를 정렬한 JSON(boundVariables · valuesByMode 비교용). */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`;
+  return JSON.stringify(v ?? null);
+}
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** G4 — 보호 서명(자기 값만): boundVariables · 크기 · 자식 수 · 보이기 · 잠금 · 회전. 노드가 없으면 null. */
+async function guardSig(id: string): Promise<string | null> {
+  const n = (await figma.getNodeByIdAsync(id).catch(() => null)) as (AnyNode & { boundVariables?: unknown; locked?: boolean; rotation?: number }) | null;
+  if (!alive(n)) return null;
+  return stable([n.boundVariables ?? {}, r2(n.width), r2(n.height), (n.children ?? []).length, n.visible, n.locked === true, r2(n.rotation ?? 0)]);
+}
+
+/** G7 — 로컬 Variable 스냅샷(컬렉션 · 모드 · 변수 이름 · 타입 · 용도 · 값). 읽지 못하면 null(비교 안 함). */
+async function varSnapshot(): Promise<string | null> {
+  try {
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const vars = await figma.variables.getLocalVariablesAsync();
+    const c = cols.map((x) => [x.id, x.name, x.modes.map((m) => [m.modeId, m.name])]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    const v = vars.map((x) => [x.id, x.name, x.variableCollectionId, x.resolvedType, [...x.scopes].sort(), x.valuesByMode]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    return stable([c, v]);
+  } catch {
+    return null;
+  }
+}
+
+/** G8 — 원본 후보 서명(이름 · 안쪽 레이어 수). */
+async function memberSig(nodeId: string): Promise<CgGenMemberSig | null> {
+  const live = (await figma.getNodeByIdAsync(nodeId).catch(() => null)) as AnyNode | null;
+  if (!alive(live) || live.type !== 'FRAME') return null;
+  return { nodeId, name: live.name, layers: countLayers(live) };
+}
+async function sigStillFits(s: CgGenMemberSig): Promise<boolean> {
+  const live = (await figma.getNodeByIdAsync(s.nodeId).catch(() => null)) as AnyNode | null;
+  if (!alive(live) || live.type !== 'FRAME' || live.name !== s.name) return false;
+  return countLayers(live, s.layers + 1) === s.layers;
+}
+
+const overlaps = (a: SceneNode, b: SceneNode): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/**
+ * 순서 9(§5.1-9 · §7.2 · §12.2 ⑦) — 단위 하나를 만든 뒤 확인. 어긋나면 Error('verify')(그 단위 실패 · 정리 — CG12-D2).
+ * G1 Component 다시 읽기 · G2 기본 Variant 자리 + 수 · 이름 · G3 속성 이름 · 기본값 · G4 원본 보호 · G6-ⓐ 단위끼리 겹침.
+ */
+async function verifyUnit(a: {
+  unit: CgGenUnit; top: SceneNode; comps: ReadonlyMap<string, ComponentNode>; base: ReadonlyMap<string, string>;
+  made: ReadonlyMap<string, ReadonlyMap<string, ComponentNode>>; props: readonly PropMade[]; section: SectionNode;
+  guard: ReadonlyMap<string, string | null>; guardIds: readonly string[]; doneTops: readonly SceneNode[];
+}): Promise<void> {
+  const { unit, top, comps } = a;
+  const bad = (): never => { throw new Error('verify'); };
+  // G1
+  for (const [combo, c] of comps) {
+    if (!alive(c) || c.type !== 'COMPONENT') bad();
+    if (unit.kind === 'set' ? c.parent !== top : c.parent !== a.section) bad();
+    const links = (unit.links ?? []).filter((x) => x.combo === combo);
+    if (structSig(c as AnyNode, links.map((x) => x.path)) !== a.base.get(combo)) bad();
+    for (const ln of links) {
+      const spot = nodeAt(c as AnyNode, ln.path);
+      if (!spot || spot.type !== 'INSTANCE') bad();
+      const main = await (spot as InstanceNode).getMainComponentAsync().catch(() => null);
+      if (!main || main.id !== a.made.get(ln.unit)?.get(ln.childCombo)?.id) bad();
+    }
+  }
+  // G2 — 수 · 이름(VERIFY-002 · 003) · 왼쪽 위 = 기본
+  if (unit.kind === 'set') {
+    const set = top as ComponentSetNode;
+    const names = set.children.map((c) => c.name);
+    if (set.children.length !== unit.variants.selected.length || unit.variants.selected.some((c) => !names.includes(variantName(unit, c)))) bad();
+    const first = [...set.children].sort((p, q) => p.y - q.y || p.x - q.x)[0];
+    if (!first || first.name !== variantName(unit, unit.variants.defaultCombo)) bad();
+  }
+  // G3
+  if (a.props.length) {
+    const defs = (top as ComponentNode | ComponentSetNode).componentPropertyDefinitions;
+    if (Object.values(defs).filter((d) => d.type !== 'VARIANT').length !== a.props.length) bad();
+    for (const p of a.props) {
+      const d = defs[p.id];
+      if (!d || d.type !== p.kind || p.id.split('#')[0] !== p.name || d.defaultValue !== p.def) bad();
+    }
+  }
+  // G4
+  for (const id of a.guardIds) if (!a.guard.has(id) || (await guardSig(id)) !== a.guard.get(id)) bad();
+  // G6-ⓐ
+  for (const o of a.doneTops) if (alive(o) && o !== top && overlaps(top, o)) bad();
 }
 
 /** 원본 후보가 분석 때와 같은 구조인가(§5.1-1 · APPROVAL-023 — 이름 · FRAME · 안쪽 레이어 수). */
@@ -139,21 +247,31 @@ export async function runGeneration(
       u.state = 'todo';
       delete u.error;
     }
-    // 매핑 직전 검사(§3.4 ⑥ — 남은 단위만 · 어긋나면 그 단위와 기대는 남은 조상도 보류)
     const left = rec.units.filter((u) => u.state === 'todo').map((u) => byId.get(u.unitId)).filter((u): u is CgGenUnit => !!u);
+    // B.112 G8 — 원본 구조 직전 검사(기록의 sig · 없으면 옛 기록이라 건너뜀 · 사유 순서 changed > mapChanged > propChanged)
+    const cbad = new Set<string>();
+    for (const ur of rec.units) {
+      if (ur.state !== 'todo' || !ur.sig) continue;
+      for (const g of ur.sig) if (!(await sigStillFits(g))) { cbad.add(ur.unitId); break; }
+    }
+    // 매핑 직전 검사(§3.4 ⑥ — 남은 단위만 · 어긋나면 그 단위와 기대는 남은 조상도 보류)
     const vmap = await varsFor(left);
     const bad = new Set<string>();
-    for (const u of left) if ((u.mappings ?? []).length && !(await mappingsStillFit(u, vmap))) bad.add(u.id);
+    for (const u of left) if (!cbad.has(u.id) && (u.mappings ?? []).length && !(await mappingsStillFit(u, vmap))) bad.add(u.id);
     // 속성 직전 검사(§3.5 ⑥ — 매핑과 같은 범위 · 사유 순서 mapChanged > propChanged)
     const pbad = new Set<string>();
-    for (const u of left) if (!bad.has(u.id) && (u.props ?? []).length && !(await propsStillFit(u))) pbad.add(u.id);
+    for (const u of left) if (!cbad.has(u.id) && !bad.has(u.id) && (u.props ?? []).length && !(await propsStillFit(u))) pbad.add(u.id);
     const grow = (s: Set<string>): void => {
       let g = s.size > 0;
       while (g) { g = false; for (const u of left) if (!s.has(u.id) && (u.dependsOn ?? []).some((d) => s.has(d))) { s.add(u.id); g = true; } }
     };
+    grow(cbad);
     grow(bad);
     grow(pbad);
-    for (const u of rec.units) if (bad.has(u.unitId)) { u.state = 'held'; u.error = 'mapChanged'; } else if (pbad.has(u.unitId)) { u.state = 'held'; u.error = 'propChanged'; }
+    for (const u of rec.units) {
+      if (u.state !== 'todo') continue;
+      if (cbad.has(u.unitId)) { u.state = 'held'; u.error = 'changed'; } else if (bad.has(u.unitId)) { u.state = 'held'; u.error = 'mapChanged'; } else if (pbad.has(u.unitId)) { u.state = 'held'; u.error = 'propChanged'; }
+    }
     rec.state = 'running';
   } else {
     // 직전 검사(§5.1-1) — 구조가 바뀐 단위와 그 조상(전이)은 보류(APPROVAL-023 · 5회차)
@@ -182,6 +300,18 @@ export async function runGeneration(
     const held = new Set([...heldChanged, ...heldMap, ...close(propBad)]);
     // 사유 순서 changed > mapChanged > propChanged(§3.5 ⑥)
     const reasonOf = (id: string): GenReason => (heldChanged.has(id) ? 'changed' : heldMap.has(id) ? 'mapChanged' : 'propChanged');
+    // B.112 G8 — [이어서 하기]의 직전 검사용 원본 후보 서명(만들 단위만)
+    const sigs = new Map<string, CgGenMemberSig[]>();
+    for (const u of order) {
+      if (held.has(u.id)) continue;
+      const list: CgGenMemberSig[] = [];
+      for (const m of u.variants.members) {
+        if (!u.variants.selected.includes(m.combo)) continue;
+        const g = await memberSig(m.nodeId);
+        if (g) list.push(g);
+      }
+      sigs.set(u.id, list);
+    }
     const pg = await componentsPage();
     page = pg.page;
     const startedAt = io.now();
@@ -196,10 +326,19 @@ export async function runGeneration(
     if (pg.created) page.setPluginData(GEN_RUN_KEY, runId);
     rec = {
       v: 1, runId, fileName, startedAt, savedAt: startedAt, state: 'running', sectionId: section.id, sectionName: section.name, pageCreated: pg.created, plan,
-      units: order.map((u) => ({ unitId: u.id, name: names[u.id] ?? u.id, state: held.has(u.id) ? 'held' : 'todo', nodeIds: [], ...(held.has(u.id) ? { error: reasonOf(u.id) } : {}) })),
+      units: order.map((u) => ({ unitId: u.id, name: names[u.id] ?? u.id, state: held.has(u.id) ? 'held' : 'todo', nodeIds: [], ...(held.has(u.id) ? { error: reasonOf(u.id) } : { sig: sigs.get(u.id) ?? [] }) })),
     };
   }
   const recOf = (id: string): CgGenUnitRec | undefined => rec.units.find((u) => u.unitId === id);
+  // B.112 G4 · G7 기준 — 노드를 쓰기 전(새 실행은 Section · 페이지만 만든 뒤 · 원본은 아직 손대지 않음)
+  const containerId = args.resume ? rec.plan.analysisVersion.split('@')[0] : snapshot.rootId;
+  const guardIdsOf = (u: CgGenUnit): string[] => [...(containerId ? [containerId] : []), ...u.variants.members.filter((m) => u.variants.selected.includes(m.combo)).map((m) => m.nodeId)];
+  const guard = new Map<string, string | null>();
+  for (const ur of rec.units) {
+    const u = ur.state === 'todo' ? byId.get(ur.unitId) : undefined;
+    if (u) for (const id of guardIdsOf(u)) if (!guard.has(id)) guard.set(id, await guardSig(id));
+  }
+  const varsBefore = await varSnapshot();
   let saveOk = true;
   const save = async (): Promise<boolean> => { try { await store.save(rec); return true; } catch { saveOk = false; return false; } };
   if (!(await save())) {
@@ -243,11 +382,13 @@ export async function runGeneration(
     if (badChild) { ur.state = 'failed'; ur.error = 'childFail'; doneCount++; if (!(await save())) break; continue; }
     half = ur;
     const comps = new Map<string, ComponentNode>();
+    const base = new Map<string, string>(); // G1 기준 서명(조합 → 원본 후보에서 읽음)
     try {
       for (const mem of unit.variants.members) {
         if (!unit.variants.selected.includes(mem.combo)) continue;
         const src = (await figma.getNodeByIdAsync(mem.nodeId)) as FrameNode | null;
         if (!alive(src)) throw new Error('changed');
+        base.set(mem.combo, structSig(src as AnyNode, (unit.links ?? []).filter((x) => x.combo === mem.combo).map((x) => x.path)));
         const clone = src.clone(); // 원본은 읽기만(GEN-003)
         section.appendChild(clone);
         ur.nodeIds.push(clone.id);
@@ -289,20 +430,25 @@ export async function runGeneration(
         set.setPluginData(GEN_RUN_KEY, rec.runId);
         ur.nodeIds = [...list.map((c) => c.id), set.id];
         top = set;
-        // 검증(§5.1-9 — B.108 범위: Variant 수 · 이름)
-        const names2 = set.children.map((c) => c.name);
-        if (set.children.length !== unit.variants.selected.length || unit.variants.selected.some((c) => !names2.includes(variantName(unit, c)))) throw new Error('error');
       } else {
         top = [...comps.values()][0];
         ur.nodeIds = [top.id];
       }
       // 순서 7 — 속성(§5.1-7 · B.110): 새 Set · 단일 Component에만 · 붙인 뒤 값 불변 확인
-      if ((unit.props ?? []).length) await applyProps(unit, top as ComponentNode | ComponentSetNode, comps);
+      const propsMade = (unit.props ?? []).length ? await applyProps(unit, top as ComponentNode | ComponentSetNode, comps) : [];
       // 순서 8 — 변수 매핑(§5.1-8 · B.109): 새 Variant에만 · 붙인 뒤 다시 읽어 확인
       if ((unit.mappings ?? []).length) await applyMappings(unit, comps);
       top.x = 40;
       top.y = y;
       y += top.height + 80;
+      // 순서 9 — 만든 뒤 확인(B.112 §12.2 ⑦ — 수 · 이름도 여기서 · 어긋나면 verify)
+      const doneTops: SceneNode[] = [];
+      for (const d of rec.units) {
+        if (d.state !== 'done' || !d.nodeIds.length) continue;
+        const t = await figma.getNodeByIdAsync(d.nodeIds[d.nodeIds.length - 1]).catch(() => null);
+        if (alive(t) && (t as SceneNode).parent === section) doneTops.push(t as SceneNode);
+      }
+      await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops });
       made.set(unit.id, comps);
       ur.state = 'done';
       half = null;
@@ -319,7 +465,7 @@ export async function runGeneration(
       }
       ur.nodeIds = left;
       ur.state = 'failed';
-      ur.error = code === 'changed' ? 'changed' : code === 'childFail' ? 'childFail' : code === 'mapFail' ? 'mapFail' : code === 'propFail' ? 'propFail' : 'error';
+      ur.error = code === 'changed' ? 'changed' : code === 'childFail' ? 'childFail' : code === 'mapFail' ? 'mapFail' : code === 'propFail' ? 'propFail' : code === 'verify' ? 'verify' : 'error';
       half = null;
       doneCount++;
       if (!(await save())) break;
@@ -348,9 +494,20 @@ export async function runGeneration(
     // 만든 것이 없으면 빈 Section(과 이번에 만든 빈 페이지)을 지운다(6회차)
     if (alive(section) && !section.children.length) section.remove();
     if (rec.pageCreated && alive(page) && !page.children.length && figma.root.children.length > 1) page.remove();
-  } else if (alive(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+  } else if (alive(section)) {
+    // G6-ⓑ — Section 크기를 자식에 맞춤(위치는 그대로 · LAYOUT-027 · 028)
+    if (section.children.length) {
+      const w = Math.max(...section.children.map((c) => c.x + c.width)) + 40;
+      const h = Math.max(...section.children.map((c) => c.y + c.height)) + 40;
+      try { section.resizeWithoutConstraints(Math.max(1, w), Math.max(1, h)); } catch { /* 크기 못 맞춤 — 단위는 실패시키지 않음 */ }
+    }
+    section.setPluginData(GEN_DONE_KEY, rec.runId);
+  }
   await save();
-  return { runId: rec.runId, kind: 'result', form: sum.form, ok: sum.ok, cancel: sum.cancel, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] };
+  // G7 — 실행 전후 Variable 스냅샷(다르면 경고 줄만 · CG12-D3)
+  const varsAfter = varsBefore === null ? null : await varSnapshot();
+  const varChanged = varsBefore !== null && varsAfter !== null && varsBefore !== varsAfter;
+  return { runId: rec.runId, kind: 'result', form: sum.form, ok: sum.ok, cancel: sum.cancel, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [], ...(varChanged ? { varChanged: true as const } : {}) };
 }
 
 /**

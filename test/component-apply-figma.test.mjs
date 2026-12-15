@@ -8,6 +8,7 @@ import { analyzeSnapshot, initPlan, takeDraft, buildApprovePlan, initChecks, fin
 
 function makeFigma() {
   let seq = 0;
+  const swaps = []; const failSwap = { on: false };
   const byId = new Map();
   class N {
     constructor(type, name = '') {
@@ -36,6 +37,7 @@ function makeFigma() {
     clone() {
       const c = new N(this.type, this.name);
       Object.assign(c, { width: this.width, height: this.height, x: this.x, y: this.y, _visible: this._visible, pd: { ...this.pd } });
+      if (this.main) c.main = this.main;
       for (const ch of this.children ?? []) c.appendChild(ch.clone());
       return c;
     }
@@ -44,6 +46,8 @@ function makeFigma() {
       for (const ch of this.children ?? []) { const cc = ch.clone(); cc.pd = {}; i.appendChild(cc); }
       return i;
     }
+    async getMainComponentAsync() { return this.main ?? null; }
+    swapComponent(m) { swaps.push(this.id); if (failSwap.on) throw new Error('swap boom'); this.main = m; }
     async getInstancesAsync() { const out = []; const walk = (n) => { if (n.type === 'INSTANCE' && n.main === this && !n.removed) out.push(n); (n.children ?? []).forEach(walk); }; walk(root); return out; }
   }
   const root = new N('DOCUMENT', 'Doc');
@@ -51,7 +55,7 @@ function makeFigma() {
   page1.selection = [];
   root.appendChild(page1);
   return {
-    root, currentPage: page1, _byId: byId, _N: N,
+    root, currentPage: page1, _byId: byId, _N: N, _swaps: swaps, _failSwap: failSwap,
     variables: {},
     async loadFontAsync() {},
     async getNodeByIdAsync(id) { const n = byId.get(id); return n && !n.removed ? n : null; },
@@ -361,4 +365,58 @@ test('선택 읽기 — 없음 · 하나만 · 생성 원본은 자기 Variant(�
   const one = await pickTargets(ctx, true, {});
   assert.equal(one.checks[0].unitId, null, '수동은 자동으로 정하지 않음');
   assert.ok(one.checks[0].options.length >= 2);
+});
+
+// B.112 G5(CG12-D4) — 안쪽 Instance 메인을 원본에 맞춤. §12.2 ⑦ G5 · §8.3-3 · 4.
+/** Icon / Close 원본과 그 Component의 Glyph 자리를 INSTANCE로 바꾼다(원본 = mOrig · Component = mComp). */
+async function nested(sameMain = false) {
+  const g = await generated();
+  const { figma, node } = g;
+  const mk = (key) => { const m = new figma._N('COMPONENT', `Glyph ${key}`); m.key = key; return m; };
+  const mOrig = mk('kOrig'); const mComp = sameMain ? mOrig : mk('kComp');
+  const icon = node('Icon / Close');
+  const comp = [...figma._byId.values()].find((n) => !n.removed && n.type === 'COMPONENT' && n.name === 'Icon / Close');
+  const put = (parent, m) => { const old = parent.children[0]; const i = new figma._N('INSTANCE', old.name); i.main = m; parent.insertChild(0, i); old.remove(); };
+  put(icon, mOrig); put(comp, mComp);
+  const seed = (await checkTargets(g.ctx, [], true)).seed;
+  const s = seed.find((c) => c.nodeId === icon.id);
+  assert.ok(s, 'Icon / Close가 대상 후보');
+  return { ...g, icon, mOrig, mComp, target: { nodeId: icon.id, unitId: s.unitId, combo: s.combo, name: icon.name } };
+}
+
+test('B.112 G5 — 안쪽 메인이 다르면 원본 메인으로 바꾸고 적용 성공', async () => {
+  const { ctx, kv, figma, icon, mOrig, target } = await nested();
+  const out = await runApply({ ...ctx, targets: [target] }, aio(kv));
+  assert.equal(out.ok, 1);
+  assert.equal(icon.visible, false, '원본 숨김');
+  const inst = figma._byId.get(icon.getPluginData(REPLACED_KEY));
+  assert.equal(inst.children[0].main, mOrig, 'Instance 안 메인 = 원본 메인');
+  assert.equal(figma._swaps.length, 1);
+});
+
+test('B.112 G5 — swapComponent 실패면 kept · 원본 그대로 · Instance 없음', async () => {
+  const { ctx, kv, figma, icon, target } = await nested();
+  figma._failSwap.on = true;
+  const out = await runApply({ ...ctx, targets: [target] }, aio(kv));
+  assert.equal(out.form, 'failed');
+  assert.equal(out.lines[0].reason, 'kept');
+  assert.equal(icon.visible, true);
+  assert.equal(icon.getPluginData(REPLACED_KEY), '');
+  assert.equal(figma.currentPage.findAll((n) => n.type === 'INSTANCE' && !!n.getPluginData(ORIGINAL_KEY)).length, 0);
+});
+
+test('B.112 G5 — 원본 쪽 메인을 읽지 못하면 바꾸지 않고 kept', async () => {
+  const { ctx, kv, figma, icon, target } = await nested();
+  icon.children[0].main = null;
+  const out = await runApply({ ...ctx, targets: [target] }, aio(kv));
+  assert.equal(out.lines[0].reason, 'kept');
+  assert.equal(figma._swaps.length, 0);
+  assert.equal(icon.visible, true);
+});
+
+test('B.112 G5 — 메인이 같으면 바꾸기 호출 없음 · 적용 성공', async () => {
+  const { ctx, kv, figma, target } = await nested(true);
+  const out = await runApply({ ...ctx, targets: [target] }, aio(kv));
+  assert.equal(out.ok, 1);
+  assert.equal(figma._swaps.length, 0);
 });

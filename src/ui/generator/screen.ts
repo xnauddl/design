@@ -1583,6 +1583,7 @@ export function createGenerator(ctx: CgCtx) {
       const head = o.form === 'done' ? t('cg.resDone') : o.form === 'partial' ? t('cg.resPartial') : t('cg.resFailed');
       const counts = [o.ok ? t('cg.resOkN', { n: o.ok }) : '', o.cancel ? t('cg.resCancelN', { n: o.cancel }) : '', o.fail ? t('cg.resFailN', { n: o.fail }) : ''].filter(Boolean);
       box.appendChild(el('div', 'cg-res-h', [head, ...counts].join(' · ')));
+      if (o.varChanged) box.appendChild(el('div', 'cg-res-warn', t('cg.resVarChanged'))); // B.112 CG12-D3 — 머리 줄 아래 · 결과 줄 위(§12.2 ⑦ G7)
       for (const x of o.lines) box.appendChild(el('div', 'cg-res-ln', t('cg.resLine', { name: x.name, reason: x.kind === 'ok' || !x.reason ? t('cg.resMade') : t(`cg.genReason.${x.reason}`) })));
       back.hidden = !o.deletable; // 지울 노드가 0이면 두지 않음(7회차)
       back.textContent = t('cg.clearRun');
