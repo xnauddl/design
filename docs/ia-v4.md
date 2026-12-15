@@ -6769,4 +6769,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현(G1–G4 · G6–G8 — `generate.ts` 순서 9 `verifyUnit` · 사유 `verify` · `varChanged` 경고 줄 · `CgGenUnitRec.sig`) · 테스트(B.112 7개 · 흐름 경고 줄) · 4검사 · `dist/`(2026-12-15) — G5는 FT-009 실기 뒤 따로
 - [x] 보고 `docs/component-system/b112-verify-report.md` — 자동 14항 표(13 pass · 6 일부)
 - [x] 실기 FT-001–016(2026-12-15 사용자 — pass 10 · 부분 1 FT-009(안쪽 아이콘 불일치 → G5 필요) · skip 2 · 재현 못 함 4 FT-012 · 015 · 016 · G7) — 보고 실기 표
-- [ ] G5(적용 중첩 Override) 방향 사용자 결정 — FT-009 ② 불일치
+- [x] G5(적용 중첩 Override) 방향 사용자 결정 — FT-009 ② 불일치 → A(2026-12-15)
+- [ ] G5 = CG12-D4 원본 아이콘으로 맞춤(2026-12-15 사용자 A — FT-009 ② 불일치 뒤) · §12.2 ⑦ G5 · §8.3-3 · 4 명세(검토 중대 0) · 구현
