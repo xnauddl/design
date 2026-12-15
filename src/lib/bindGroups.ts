@@ -170,6 +170,28 @@ export function groupByVarKind(cands: readonly GroupCand[]): RowGroup[] {
 }
 
 /**
+ * 끈 (변수, 종류) 줄 — 그 줄의 곳이 하나도 켜져 있지 않은 줄(§4.2 "끈 줄 기억" — B.16 A1).
+ * 결과를 지우기 전에 이것만 따로 남긴다.
+ */
+export function offRowKeys(cands: readonly GroupCand[], checked: ReadonlySet<string>): Set<string> {
+  const on = new Map<string, boolean>();
+  for (const c of cands) {
+    const rk = rowKeyOf(c.variableId, fieldKind(c.field));
+    on.set(rk, (on.get(rk) ?? false) || checked.has(placeKey(c)));
+  }
+  const off = new Set<string>();
+  for (const [rk, v] of on) if (!v) off.add(rk);
+  return off;
+}
+
+/** 기억한 끈 줄을 새 결과에 — 그 줄의 곳만 끄고 나머지(새 줄 포함)는 켠다(§4.2 "끈 줄 기억"). */
+export function checksFromOffRows(next: readonly GroupCand[], off: ReadonlySet<string>): Set<string> {
+  const checked = new Set<string>();
+  for (const c of next) if (!off.has(rowKeyOf(c.variableId, fieldKind(c.field)))) checked.add(placeKey(c));
+  return checked;
+}
+
+/**
  * 다시 찾은 뒤 스위치 이어받기(§4.2 — 같은 (변수, 종류) 줄이면 꺼진 채). 새 줄은 켬.
  * 추가 · 제외는 곳 단위로 센다.
  */

@@ -8668,6 +8668,246 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.41 VO-D4 줄이 그대로면 스크롤 그대로(화면 밖 포커스 줄로 끌어오지 않음)', await p.evaluate(() => Math.abs(document.querySelector('.vl-main').scrollTop - 200) <= 1));
   await p.close();
 }
+{
+  const t_candChanged = '후보가 바뀌었어요';
+  const t_reading = '선택을 읽는 중…';
+  console.log('\n— B.16 A 연결 화면 정확성(ia-v4 §4.2 "끈 줄 기억" · "작업 뒤" · 상태표 "연결 실패")');
+  const A_CANDS = [
+    cand('n1', 'itemSpacing', 'sp8', 'spacing/8'),
+    cand('n1', 'paddingLeft', 'sp8', 'spacing/8'),
+    cand('n2', 'topLeftRadius', 'r4', 'radius/4', '4'),
+    cand('n3', 'fills', 'g9', 'color/gray/900', '#111111', { index: 0 }),
+  ];
+  const A_TS = [{ styleId: 'S:body', name: 'body/medium', nodeIds: ['t1'] }];
+  const aNodes = [{ id: 'n1', name: 'card', type: 'FRAME', depth: 0, parentId: null }, { id: 'n2', name: 'thumb', type: 'FRAME', depth: 1, parentId: 'n1' }, { id: 'n3', name: 'title', type: 'TEXT', depth: 1, parentId: 'n1' }];
+  const aAnswer = async (p, cands = A_CANDS, rows = A_TS) => {
+    const id = await lastReq(p, 'APPLY');
+    await recv(p, { type: 'APPLY_RESULT', preview: true, bound: 0, skipped: 0, reasons: {}, candidates: cands, nodes: aNodes, skips: [], reqId: id });
+    await recv(p, tsPrev(id, rows));
+    await p.waitForTimeout(60);
+  };
+  const aOpen = async () => {
+    const p = await open(560, 'select');
+    await openSel(p);
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    return p;
+  };
+  const aOff = async (p, name) => {
+    await p.evaluate((name) => { const r = [...document.querySelectorAll('#bindTree .tr')].find((x) => !x.classList.contains('tr-head') && x.textContent.includes(name)); r?.querySelector('.bv-switch')?.click(); }, name);
+    await p.waitForTimeout(40);
+  };
+  /** 줄 켬 — 변수 줄은 변수 이름, 머리는 "H:{이름}"(끈 줄만인 묶음은 처음에 접혀 줄이 숨는다). */
+  const aOn = (p) => p.$$eval('#bindTree .tr', (e) => Object.fromEntries(e.map((x) => [x.classList.contains('tr-head') ? 'H:' + x.querySelector('.tr-name')?.textContent.trim() : (x.querySelector('.vchip .al')?.textContent.replace(/^→ /, '') ?? x.querySelector('.tr-name')?.textContent.trim()), x.querySelector('.bv-switch')?.getAttribute('aria-checked') === 'true'])));
+  const aOffR = (on) => on['radius/4'] === false || (on['radius/4'] === undefined && on['H:Radius'] === false);
+  const aOffTs = (on) => on['body/medium'] === false || (on['body/medium'] === undefined && Object.entries(on).some(([k, v]) => k.startsWith('H:') && /text|스타일/i.test(k) && v === false));
+  const aReenter = async (p) => { await p.click('#btnSubBack'); await p.waitForTimeout(40); await goSub(p, 'bind'); await p.waitForTimeout(60); };
+  const nApply = async (p) => (await sent(p, 'APPLY')).length;
+  const aRetry = (p) => p.$('#applyStatus button');
+  {
+    // ① A1 — 조용한 찾기 실패 뒤 끈 줄 기억
+    const p = await aOpen();
+    await aAnswer(p);
+    await aOff(p, 'radius/4');
+    await aOff(p, 'body/medium');
+    let on = await aOn(p);
+    check('B.16 A1 준비 — radius · 스타일 줄 끔', aOffR(on) && aOffTs(on) && on['spacing/8'] === true, JSON.stringify(on));
+    let n0 = await nApply(p);
+    await aReenter(p);
+    check('B.16 A1 다시 들어옴 — 조용한 찾기 1개', (await nApply(p)) === n0 + 1 && (await sent(p, 'APPLY')).at(-1).preview);
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY', reqId: await lastReq(p, 'APPLY') });
+    await p.waitForTimeout(60);
+    check('B.16 A1 조용한 찾기 실패 — 목록 지움 · [다시 시도]', (await p.$$eval('#bindTree .tr', (e) => e.length)) === 0 && !!(await aRetry(p)));
+    n0 = await nApply(p);
+    await aReenter(p);
+    check('B.16 A1 실패 뒤 다시 들어옴 — 조용한 찾기 1개', (await nApply(p)) === n0 + 1);
+    await aAnswer(p);
+    on = await aOn(p);
+    check('B.16 A1 같은 기준 조용한 찾기 성공 — 끈 줄 · 끈 스타일 줄 그대로 꺼짐, 나머지 켬', aOffR(on) && aOffTs(on) && on['spacing/8'] === true && on['color/gray/900'] !== false, JSON.stringify(on));
+    check('B.16 A1 — 「후보가 바뀌었어요」 알림 없음', !(await toastText(p)).includes(t_candChanged));
+    // 기억은 한 번 쓰면 지움 — 다시 실패 뒤 [다시 시도](사용자 찾기)는 모두 켬
+    await aReenter(p);
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY', reqId: await lastReq(p, 'APPLY') });
+    await p.waitForTimeout(60);
+    await (await aRetry(p)).click();
+    await p.waitForTimeout(60);
+    check('B.16 A1 [다시 시도] = 사용자 찾기(진행 띠)', await visible(p, '#applyProgress'));
+    await aAnswer(p);
+    on = await aOn(p);
+    check('B.16 A1 [다시 시도] 뒤 — 모두 켬(끈 줄 기억 지움)', Object.values(on).every(Boolean), JSON.stringify(on));
+    await p.close();
+  }
+  {
+    // ② A2 — 연결 실패 [다시 시도] = 지금 켠 줄
+    const p = await aOpen();
+    await aAnswer(p, A_CANDS, []);
+    await aOff(p, 'radius/4');
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    const first = (await sent(p, 'APPLY_SELECTED')).at(-1);
+    check('B.16 A2 준비 — 첫 연결 3곳', first.items.length === 3, `${first.items.length}`);
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY_SELECTED' });
+    await p.waitForTimeout(60);
+    await aOff(p, 'color/gray/900');
+    const btn = await aRetry(p);
+    check('B.16 A2 연결 실패 — [다시 시도] 있음', !!btn);
+    await btn.click();
+    await p.waitForTimeout(40);
+    const again = (await sent(p, 'APPLY_SELECTED')).at(-1);
+    check('B.16 A2 [다시 시도] — 지금 켠 줄만(spacing 2곳, 끈 color · radius 없음)', again !== first && again.items.length === 2 && again.items.every((x) => x.variableId === 'sp8'), JSON.stringify(again.items.map((x) => x.variableId)));
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY_SELECTED' });
+    await p.waitForTimeout(60);
+    await p.click('#bindAllOff');
+    await p.waitForTimeout(40);
+    const on = await aOn(p);
+    const allOff = Object.values(on).every((v) => !v);
+    const nSel = (await sent(p, 'APPLY_SELECTED')).length;
+    await (await aRetry(p)).click();
+    await p.waitForTimeout(40);
+    check('B.16 A2 모두 끈 뒤 [다시 시도] — 보내지 않음 · 잠금 사유', allOff && (await sent(p, 'APPLY_SELECTED')).length === nSel && (await p.$eval('#applyStatus', (e) => e.textContent)).length > 0, JSON.stringify(on));
+    await p.close();
+  }
+  {
+    // ③ A3 — 다른 탭에서 작업 뒤 돌아옴
+    const p = await aOpen();
+    await aAnswer(p);
+    await aOff(p, 'radius/4');
+    await b77Work(p);
+    const n0 = await nApply(p);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(80);
+    check('B.16 A3 작업 뒤 돌아옴 — 목록 지움 · "선택을 읽는 중…" · 진행 띠 없음', (await p.$$eval('#bindTree .tr', (e) => e.length)) === 0 && (await emptyText(p)) === t_reading && !(await visible(p, '#applyProgress')), `${await emptyText(p)}`);
+    check('B.16 A3 — [연결] 잠김', await locked(p, '#btnApplyConfirm'));
+    check('B.16 A3 — 조용한 찾기 1개', (await nApply(p)) === n0 + 1 && (await sent(p, 'APPLY')).at(-1).preview, `${(await nApply(p)) - n0}`);
+    await recv(p, { type: 'PROGRESS', op: 'bind', done: 10, total: 100 });
+    await p.waitForTimeout(30);
+    check('B.16 A5 조용한 찾기 진행 — 진행 띠 숨김', !(await visible(p, '#applyProgress')));
+    await aAnswer(p);
+    const on = await aOn(p);
+    check('B.16 A3 응답 뒤 — 끈 줄 이어받음 · 알림 없음', aOffR(on) && on['spacing/8'] === true && !(await toastText(p)).includes(t_candChanged), JSON.stringify(on));
+    // 연결 성공 → 첫 화면 → 다시 들어가면 모두 켬
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    const ls = (await sent(p, 'APPLY_SELECTED')).at(-1);
+    await recv(p, { type: 'APPLY_RESULT', bound: ls.items.length, skipped: 0, reasons: {}, reqId: ls.reqId });
+    await p.waitForTimeout(60);
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    await aAnswer(p);
+    const on2 = await aOn(p);
+    check('B.16 A3 연결 성공 뒤 다시 들어옴 — 모두 켬', Object.values(on2).every(Boolean), JSON.stringify(on2));
+    await p.close();
+  }
+  {
+    // ③ A3 — 연결 화면에 있는 채 작업이 끝남 · 포커스 → ←
+    const p = await aOpen();
+    await aAnswer(p);
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(40);
+    await p.click('#varSide [data-key="side:col:g"]');
+    await p.waitForTimeout(30);
+    await p.click('.vf-n[data-id="sp8"]');
+    const av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(60);
+    // 같은 기준 · 결과 있음 — 돌아와 조용히 다시 찾은 것에 답해 트리를 둔다
+    if ((await p.$$eval('#bindTree .tr', (e) => e.length)) === 0) await aAnswer(p);
+    await p.evaluate(() => document.querySelector('#bindTree [data-tkey][tabindex="0"]')?.focus());
+    const before = await p.evaluate(() => !!document.activeElement?.closest('#bindTree'));
+    const n0 = await nApply(p);
+    await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+    await p.waitForTimeout(60);
+    check('B.16 A3 연결 화면에서 작업 끝 — 바로 지움 · 조용한 찾기 1개', (await p.$$eval('#bindTree .tr', (e) => e.length)) === 0 && (await nApply(p)) === n0 + 1, `${(await nApply(p)) - n0}`);
+    check('B.16 A3 트리 줄 포커스 → ←', before && (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack');
+    await aAnswer(p);
+    check('B.16 A3 응답 뒤에도 포커스 ←', (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack');
+    await p.close();
+  }
+  {
+    // ③ A3 — [읽기](사용자 찾기) 진행 중에 작업이 끝남 → 끝까지 받고 그리지 않음 → 두 응답 뒤 조용히 1번
+    const p = await aOpen();
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY', reqId: await lastReq(p, 'APPLY') });
+    await p.waitForTimeout(40);
+    await (await aRetry(p)).click(); // 사용자 찾기 — 나가 있음
+    await p.waitForTimeout(40);
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(40);
+    await p.click('#varSide [data-key="side:col:g"]');
+    await p.waitForTimeout(30);
+    await p.click('.vf-n[data-id="sp8"]');
+    await p.waitForTimeout(30);
+    const av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(40);
+    const userReq = await lastReq(p, 'APPLY');
+    const n0 = await nApply(p);
+    await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+    await p.waitForTimeout(60);
+    check('B.16 A3 사용자 찾기 중 작업 끝 — 그 찾기 그대로(진행 띠 · APPLY 추가 없음)', (await nApply(p)) === n0 && await visible(p, '#applyProgress'), `${(await nApply(p)) - n0}`);
+    await recv(p, { type: 'APPLY_RESULT', preview: true, bound: 0, skipped: 0, reasons: {}, candidates: A_CANDS, nodes: aNodes, skips: [], reqId: userReq });
+    await p.waitForTimeout(40);
+    check('B.16 A3 변수 응답 뒤 · 스타일 응답 전 — APPLY 추가 없음', (await nApply(p)) === n0, `${(await nApply(p)) - n0}`);
+    await recv(p, tsPrev(userReq, []));
+    await p.waitForTimeout(60);
+    check('B.16 A3 두 응답 뒤 — 그리지 않음 · 조용한 APPLY 1개', (await p.$$eval('#bindTree .tr', (e) => e.length)) === 0 && (await nApply(p)) === n0 + 1 && (await sent(p, 'APPLY')).at(-1).reqId !== userReq, `${(await nApply(p)) - n0}`);
+    await p.close();
+  }
+  {
+    // ④ A4 — 최소화 중 작업 끝 → 펼침
+    const p = await aOpen();
+    await aAnswer(p);
+    await aOff(p, 'radius/4');
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(40);
+    await p.click('#varSide [data-key="side:col:g"]');
+    await p.waitForTimeout(30);
+    await p.click('.vf-n[data-id="sp8"]');
+    const av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(60);
+    if ((await p.$$eval('#bindTree .tr', (e) => e.length)) === 0) await aAnswer(p);
+    await p.click('#btnMinimize');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+    await p.waitForTimeout(40);
+    const n0 = await nApply(p);
+    const v0 = (await sent(p, 'GET_VAR_TABLE')).length;
+    await p.click('#btnExpand');
+    await p.waitForTimeout(80);
+    check('B.16 A4 펼침 — 목록 지움 · 조용한 찾기 1개 · 진행 띠 없음', (await p.$$eval('#bindTree .tr', (e) => e.length)) === 0 && (await nApply(p)) === n0 + 1 && !(await visible(p, '#applyProgress')), `${(await nApply(p)) - n0}`);
+    check('B.16 A4 펼침 — GET_VAR_TABLE 1개', (await sent(p, 'GET_VAR_TABLE')).length === v0 + 1, `${(await sent(p, 'GET_VAR_TABLE')).length - v0}`);
+    await aAnswer(p);
+    const on = await aOn(p);
+    check('B.16 A4 응답 뒤 — 끈 줄 이어받음', aOffR(on) && on['spacing/8'] === true, JSON.stringify(on));
+    await p.close();
+  }
+  {
+    // ⑥ A6 — 목록 기준이 없으면(플러그인이 만든 선택만) 연결 화면에 들어가지 않고 찾지 않는다
+    const p = await open(560, 'select');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, { ...sel(1, 0), selfSelect: true });
+    await p.waitForTimeout(450);
+    const base = await p.evaluate(() => document.querySelector('#selBase')?.textContent ?? '');
+    const n0 = (await sent(p, 'APPLY')).length;
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    check('B.16 A6 기준 없음 + 선택 있음 → 첫 화면 · APPLY 없음', (await visible(p, '#selHome')) && (await sent(p, 'APPLY')).length === n0, `base=${base} apply=${(await sent(p, 'APPLY')).length - n0}`);
+    await p.close();
+  }
+  {
+    // ⑤ A5 — 사용자 찾기면 진행 띠 보임
+    const p = await aOpen();
+    await recv(p, { type: 'ERROR', message: 'timeout', op: 'APPLY', reqId: await lastReq(p, 'APPLY') });
+    await p.waitForTimeout(40);
+    await (await aRetry(p)).click();
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'PROGRESS', op: 'bind', done: 10, total: 100 });
+    await p.waitForTimeout(30);
+    check('B.16 A5 사용자 찾기 진행 — 진행 띠 · 진행 글', (await visible(p, '#applyProgress')) && (await p.$eval('#applyProgressText', (e) => e.textContent)).includes('10'));
+    await p.close();
+  }
+}
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);

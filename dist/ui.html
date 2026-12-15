@@ -4181,6 +4181,22 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     return out;
   }
+  function offRowKeys(cands, checked) {
+    var _a3;
+    const on = /* @__PURE__ */ new Map();
+    for (const c of cands) {
+      const rk = rowKeyOf(c.variableId, fieldKind(c.field));
+      on.set(rk, ((_a3 = on.get(rk)) != null ? _a3 : false) || checked.has(placeKey(c)));
+    }
+    const off = /* @__PURE__ */ new Set();
+    for (const [rk, v] of on) if (!v) off.add(rk);
+    return off;
+  }
+  function checksFromOffRows(next, off) {
+    const checked = /* @__PURE__ */ new Set();
+    for (const c of next) if (!off.has(rowKeyOf(c.variableId, fieldKind(c.field)))) checked.add(placeKey(c));
+    return checked;
+  }
   function carryRowChecks(prev, prevChecked, next) {
     var _a3, _b;
     const prevKeys = new Set(prev.map(placeKey));
@@ -10012,7 +10028,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   var palMakeMsg = null;
   var bindLinking = 0;
   var bindSelChangedDuringLink = false;
-  var lastLinkItems = null;
   var selectStatusTarget = "applyStatus";
   function selectNodes(ids, statusId) {
     selectStatusTarget = statusId;
@@ -10450,6 +10465,38 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var selFindDeferUserFor = null;
   var bindTsPending = false;
+  var bindOffMem = null;
+  function rememberOffRows() {
+    if (!bindPreviewSel) return;
+    const base = bindPreviewSel.join(",");
+    const rows = offRowKeys(bindCandRaw, bindChecked);
+    if (bindOffMem && bindOffMem.base === base) {
+      for (const k of rows) bindOffMem.rows.add(k);
+      for (const k of bindTsOff) bindOffMem.ts.add(k);
+    } else bindOffMem = { base, rows, ts: new Set(bindTsOff) };
+  }
+  var bindUserWorkReq = 0;
+  function userFindOut() {
+    return !!selFindUserBase && selFindUserBase === baseKey() && (bindVarPending || bindTsPending);
+  }
+  function bindWorkClear() {
+    if (bindLinking) return;
+    if (userFindOut()) {
+      bindUserWorkReq = bindLatest;
+      return;
+    }
+    bindPreviewMini = false;
+    if (!bindPreviewed && !bindVarPending && !bindTsPending && !bindCandRaw.length) return;
+    const onBind = !isMini && activeTab === "select" && selSub === "bind";
+    const was = onBind ? document.activeElement : null;
+    rememberOffRows();
+    bindLatest = ++bindReqSeq;
+    bindSilentReq = 0;
+    bindTsReq = 0;
+    selFindInFlight = false;
+    clearBindPreview();
+    if (was instanceof HTMLElement && was !== document.body && goneEl(was)) $2("btnSubBack").focus({ preventScroll: true });
+  }
   function runBindPreview(silent = false) {
     dropTsFailed();
     if (workFindPending) {
@@ -10458,7 +10505,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     bindHereSel = false;
     bindLeftSince = false;
-    const base = baseline != null ? baseline : curSel;
+    if (!baseline) return;
+    const base = baseline;
+    if (!silent) bindOffMem = null;
     const doVars = true;
     if (!silent && doVars) {
       bindFinding = true;
@@ -10468,6 +10517,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     bindSilentReq = silent ? reqId : 0;
     bindSilentCarry = silent && !!bindPreviewSel && sameIds(bindPreviewSel, base.ids);
     if (!bindSilentCarry) bindTsOff.clear();
+    if (silent && bindOffMem && bindOffMem.base === base.ids.join(",")) for (const k of bindOffMem.ts) bindTsOff.add(k);
     bindVarPending = doVars;
     bindTsPending = true;
     bindTsReq = reqId;
@@ -10489,6 +10539,19 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function bindFindSettle() {
     if (bindVarPending || bindTsPending) return;
+    if (bindUserWorkReq && bindUserWorkReq === bindLatest) {
+      bindUserWorkReq = 0;
+      selFindInFlight = false;
+      markReadFull(bindPreviewSel && selFindUserBase === bindPreviewSel.join(",") ? selFindUserBase : null);
+      selFindUserBase = null;
+      tsFailedFor = null;
+      tsFailErr = null;
+      selFindStale = true;
+      clearBindPreview();
+      readSelFind(true);
+      renderSelHome();
+      return;
+    }
     bindPreviewed = true;
     selFindFor = bindPreviewSel ? bindPreviewSel.join(",") : null;
     selFindInFlight = false;
@@ -10510,16 +10573,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     renderSelHome();
     if (activeTab === "select" && selSub === "make" && !mkRunning && !mkResults && !mkEditSig) renderMakeScreen();
   }
-  $2("btnApplyConfirm").addEventListener("click", () => {
+  $2("btnApplyConfirm").addEventListener("click", () => linkOnRows(false));
+  function linkOnRows(retry) {
     const eff = bindTsOnly() ? [] : effCandidates();
     const items = eff.filter((c) => bindChecked.has(candKey(c))).map((c) => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ nodeId: c.nodeId, field: c.field, index: c.index, variableId: c.variableId }, c.newRole ? { newRole: c.newRole } : {}), c.mainId ? { mainId: c.mainId } : {}), c.pillFrom != null ? { pillFrom: c.pillFrom } : {}), c.scopeAdd ? { scopeAdd: c.scopeAdd } : {}), c.fromId ? { fromId: c.fromId } : {}), c.create ? { create: c.create, variableName: c.variableName } : {}), c.range ? { range: c.range } : {}));
     const textStyles = bindTsRows.filter((r) => !bindTsOff.has(r.styleId)).map((r) => {
       var _a3;
       return __spreadValues({ styleId: r.styleId, nodeIds: r.nodeIds }, ((_a3 = r.mainIds) == null ? void 0 : _a3.some(Boolean)) ? { mainIds: r.mainIds } : {});
     });
-    if (!items.length && !textStyles.length) return;
+    if (!retry && !items.length && !textStyles.length) return;
     startLink({ items, textStyles });
-  });
+  }
   function startLink(job) {
     var _a3;
     if (bindLinking) return;
@@ -10534,7 +10598,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       setStatus("applyStatus", (_a3 = confirm.dataset.lockMsg) != null ? _a3 : "", "warn");
       return;
     }
-    lastLinkItems = job;
+    if (!job.items.length && !job.textStyles.length) return;
     bindFinding = false;
     showApplyProgress(t("bind.linking"), false);
     const reqId = nextBindReq();
@@ -10886,8 +10950,9 @@ button.ds-tag { border: 0; cursor: pointer; }
           onUnusedProgress(msg.op, msg.done, msg.total);
           break;
         }
-        if (msg.op === "bind" && !wizBindPending) updateApplyProgress(msg.done, msg.total);
-        else if (msg.op === "link" && bindLinking) updateLinkProgress(msg.done, msg.total);
+        if (msg.op === "bind") {
+          if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total);
+        } else if (msg.op === "link" && bindLinking) updateLinkProgress(msg.done, msg.total);
         break;
       case "APPLY_RESULT": {
         const linkEnded = bindLinking !== 0 && msg.reqId === bindLinking;
@@ -10916,6 +10981,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           selFindUserBase = null;
           findCancelledFor = sentFor;
           findFailedFor = null;
+          bindUserWorkReq = 0;
           tsFailedFor = null;
           tsFailErr = null;
           reentry.cancel();
@@ -10939,6 +11005,11 @@ button.ds-tag { border: 0; cursor: pointer; }
             for (const k of r.checked) bindChecked.add(k);
             const shown = prevShown === prev && bindCands() === bindCandRaw ? r : carryRowChecks(prevShown, prevChecked, bindCands());
             if (bindSilentCarry && !afterWork && (shown.added || shown.removed)) notify(t("bind.candChanged", { a: shown.added, b: shown.removed }), "info");
+            if (bindOffMem && bindPreviewSel && bindOffMem.base === bindPreviewSel.join(",")) {
+              bindChecked.clear();
+              for (const k of checksFromOffRows(bindCandRaw, bindOffMem.rows)) bindChecked.add(k);
+              bindOffMem = null;
+            }
           } else {
             bindSkipsOpen = false;
             for (const c of bindCandRaw) bindChecked.add(candKey(c));
@@ -10949,6 +11020,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           const n = msg.bound + ((_h = msg.textStylesApplied) != null ? _h : 0);
           const m = msg.skipped + ((_i = msg.textStylesSkipped) != null ? _i : 0);
           rememberMainsBound((_j = msg.mainsBound) != null ? _j : []);
+          bindOffMem = null;
           clearBindPreview();
           setStatus("applyStatus", "", "");
           if (selSub === "bind") showSelSub("home");
@@ -11121,6 +11193,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (msg.op === "APPLY" && bindVarPending) {
           const sentFor = bindPreviewSel ? bindPreviewSel.join(",") : null;
           failFocusWas = activeTab === "select" && selSub === "bind" ? document.activeElement : null;
+          if (bindSilentReq !== 0 && bindSilentReq === bindLatest) rememberOffRows();
+          bindSilentReq = 0;
+          bindUserWorkReq = 0;
           bindTsReq = 0;
           selFindInFlight = false;
           selFindUserBase = null;
@@ -11258,13 +11333,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     el2.className = "status";
     el2.innerHTML = "";
     if (id === "licenseStatus") el2.removeAttribute("title");
-    const linkRetry = op === "APPLY_SELECTED" ? lastLinkItems : null;
+    const linkRetry = op === "APPLY_SELECTED";
     const findRetry = op === "APPLY" || op === "PREVIEW_TEXT_STYLES";
     const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
     const onRetry = f.retryable && (linkRetry || findRetry || retry) ? () => {
       var _a3;
       if (linkRetry) {
-        startLink(linkRetry);
+        linkOnRows(true);
         return;
       }
       if (findRetry) {
@@ -13668,6 +13743,7 @@ ${miss}` : head || miss;
     readScreen("work");
     reentry.release();
   }
+  var varTableOnExpand = false;
   function readScreen(why) {
     if (why === "work") {
       selFindStale = true;
@@ -13676,13 +13752,16 @@ ${miss}` : head || miss;
       mkScreenStale = true;
       renameStale = true;
     }
+    if (why === "work") bindWorkClear();
+    if (why === "work" && isMini) varTableOnExpand = true;
     if (isMini) return;
     if (activeTab !== "settings" || why === "work") requestPrereq();
     if (activeTab === "variables") {
       send({ type: "GET_VAR_TABLE" });
       requestManagerUsage(why === "work" ? "work" : "quiet");
     }
-    if (why === "work" && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
+    if ((why === "work" || why === "expand" && varTableOnExpand) && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
+    if (why !== "enter") varTableOnExpand = false;
     if (activeTab === "tools" && toolScreen === "palette") palRequestCount();
     if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts")) toolRead();
     if (activeTab === "tools" && toolScreen === "component") cg.reread(true);
@@ -13782,8 +13861,8 @@ ${miss}` : head || miss;
     if (currentToast()) judgeToastSpace();
   }
   function showSelSub(sub, opener) {
-    var _a3, _b;
-    if (sub === "bind" && !((_a3 = baseline != null ? baseline : curSel) == null ? void 0 : _a3.count)) sub = "home";
+    var _a3;
+    if (sub === "bind" && !(baseline == null ? void 0 : baseline.count)) sub = "home";
     const changed = sub !== selSub;
     if (changed && activeTab === "select") screenScroll.set(screenKey(), window.scrollY);
     if (changed && selSub === "bind" && bindPreviewed) bindLeftSince = true;
@@ -13800,7 +13879,7 @@ ${miss}` : head || miss;
     renderSubHead();
     syncStickyOffsets();
     if (changed && activeTab === "select") {
-      const y = (_b = screenScroll.get(screenKey())) != null ? _b : 0;
+      const y = (_a3 = screenScroll.get(screenKey())) != null ? _a3 : 0;
       requestAnimationFrame(() => window.scrollTo(0, y));
       readScreen("enter");
     }
@@ -15105,6 +15184,8 @@ ${miss}` : head || miss;
       clearFindEnd();
       tsFailedFor = null;
       tsFailErr = null;
+      bindOffMem = null;
+      bindUserWorkReq = 0;
     }
     if (keyChanged && !bindLinking) {
       nextBindReq();
@@ -18772,6 +18853,11 @@ ${miss}` : head || miss;
       selRedraw();
       return;
     }
+    if (!user && userFindOut()) {
+      selFindDeferred = true;
+      if (selFindStale) selRedraw();
+      return;
+    }
     if (bindLinking || opBusy() || wizardRunning) {
       selFindDeferred = true;
       if (user) {
@@ -18791,6 +18877,7 @@ ${miss}` : head || miss;
   }
   function userFind() {
     clearFindEnd();
+    bindOffMem = null;
     if (baseline && !isMini && activeTab === "select") dropTsFailed();
     readSelFind(true, true);
   }
