@@ -15250,8 +15250,27 @@
       return "";
     }
   };
-  async function copyValues(t2, i) {
+  async function mainOf(n) {
+    if (n.type !== "INSTANCE") return null;
+    try {
+      return await n.getMainComponentAsync();
+    } catch (e) {
+      return null;
+    }
+  }
+  var mainSig = (m) => m ? m.key || m.id : null;
+  async function copyValues(t2, i, root = true) {
     var _a, _b;
+    if (!root && t2.type === "INSTANCE" && i.type === "INSTANCE") {
+      const tm = await mainOf(t2);
+      const im = await mainOf(i);
+      if (tm && mainSig(tm) !== mainSig(im)) {
+        try {
+          i.swapComponent(tm);
+        } catch (e) {
+        }
+      }
+    }
     if (i.visible !== t2.visible) i.visible = t2.visible;
     if (t2.type === "TEXT" && i.type === "TEXT") {
       const tt = t2;
@@ -15270,9 +15289,9 @@
     }
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];
-    for (let x = 0; x < Math.min(a.length, b.length); x++) await copyValues(a[x], b[x]);
+    for (let x = 0; x < Math.min(a.length, b.length); x++) await copyValues(a[x], b[x], false);
   }
-  function verifyBeforeHide(t2, i, root = true) {
+  async function verifyBeforeHide(t2, i, root = true) {
     var _a, _b;
     if (root) {
       if (round3(t2.width) !== round3(i.width) || round3(t2.height) !== round3(i.height)) return false;
@@ -15280,12 +15299,16 @@
         if (k in t2 && t2[k] !== i[k]) return false;
       }
     }
+    if (!root && t2.type === "INSTANCE" && i.type === "INSTANCE") {
+      const tm = mainSig(await mainOf(t2));
+      if (!tm || tm !== mainSig(await mainOf(i))) return false;
+    }
     if (t2.visible !== i.visible) return false;
     if (t2.type === "TEXT" && i.type === "TEXT" && t2.characters !== i.characters) return false;
     for (const k of ["fills", "strokes"]) if (k in t2 && k in i && paintsKey(t2, k) !== paintsKey(i, k)) return false;
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];
-    for (let x = 0; x < Math.min(a.length, b.length); x++) if (!verifyBeforeHide(a[x], b[x], false)) return false;
+    for (let x = 0; x < Math.min(a.length, b.length); x++) if (!await verifyBeforeHide(a[x], b[x], false)) return false;
     return true;
   }
   async function restoreAfterHide(orig, inst, originalVisible) {
@@ -15373,7 +15396,7 @@
         made.y = o.y;
         if (round3(made.width) !== round3(o.width) || round3(made.height) !== round3(o.height)) made.resize(o.width, o.height);
         await copyValues(orig, inst);
-        if (!verifyBeforeHide(orig, inst)) throw new Error("verify");
+        if (!await verifyBeforeHide(orig, inst)) throw new Error("verify");
         orig.setPluginData(REPLACED_KEY, made.id);
         journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "linked" }));
         orig.visible = false;
