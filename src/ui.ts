@@ -3,7 +3,7 @@
    ============================================================ */
 import type { UiToCode, CodeToUi, RenameNode, BindCandidate, BindSkip, VarUpdateError, TokenState, RoleRow, ExistingStyleSig, MainUnitInfo, DarkListRow } from './shared/messages';
 import { type DraftToken, alphaPct } from './lib/tokens';
-import { t, hasString } from './lib/i18n';
+import { t, setUndoKey, hasString } from './lib/i18n';
 import { isHexColor } from './lib/bindDisplay';
 import { placeKey, carryRowChecks, offRowKeys, checksFromOffRows, groupByVarKind, type RowGroup } from './lib/bindGroups';
 import { type StyleCluster, type TextStyleSpec, rampToSpecs, tsSig } from './lib/textStyles';
@@ -13,7 +13,7 @@ import { type Tier } from './lib/entitlements';
 import { extractSignedToken, pickInstanceId, type VerifyResult } from './lib/license';
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
 import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
-import { exportHasTokens, exportStatusTail, cssVarName, type ExportFormat } from './lib/exporters';
+import { exportHasTokens, cssVarName, type ExportFormat } from './lib/exporters';
 import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
@@ -1339,7 +1339,7 @@ window.onmessage = (event: MessageEvent) => {
         if (selSub === 'bind') showSelSub('home'); // 다른 탭에 있어도 하위 화면은 첫 화면으로(탭은 바꾸지 않음 — §4.2)
         // Global에서 바꾼 자리(ia-v4 §2.9a — SC-D58): "{n}곳 연결" 바로 뒤 · 건너뜀 앞
         // 만든 변수(ia-v4 §2.9c — B.69): "{n}곳 연결" 바로 뒤 · 건너뜀 앞(무료라 swappedTail과 함께 나오지 않는다)
-        notify(t('v4.linked', { n }) + (msg.created ? t('bind.createdTail', { k: msg.created }) : '') + (msg.swapped ? t('bind.swappedTail', { k: msg.swapped }) : '') + (m ? t('v4.linkedSkipped', { m }) : ''), 'success');
+        notify(t('v4.linked', { n }) + (msg.created ? t('bind.createdTail', { k: msg.created }) : '') + (msg.swapped ? t('bind.swappedTail', { k: msg.swapped }) : '') + (m ? t('v4.linkedSkipped', { m }) : '') + t('apply.undo'), 'success');
         selFindFor = null;
       }
       if (linkEnded) onBindLinkingChanged();
@@ -1451,7 +1451,6 @@ window.onmessage = (event: MessageEvent) => {
       break;
     }
     case 'EXPORT_RESULT': {
-      const label = msg.format === 'css' ? 'CSS' : 'W3C JSON';
       // 변수가 없으면 껍데기만 남는다('{}' / ':root {}'). 빈 파일을 조용히 떨어뜨리면
       // 저장된 줄 알고 넘어가니, 파일 대신 이유를 말한다.
       if (!exportHasTokens(msg.content, msg.format)) {
@@ -1459,10 +1458,8 @@ window.onmessage = (event: MessageEvent) => {
         break;
       }
       saveExportFile(msg.content, msg.format);
-      const saved = t('export.saved', { format: label, file: msg.format === 'css' ? 'tokens.css' : 'tokens.json' });
-      // 같은 이름 Semantic을 Global 값만 냈거나 Global끼리 앞의 것만 냈으면 꼬리를 붙이고 경고색(ia-v3 §4.4)
-      const tail = exportStatusTail(msg.clashes ?? [], msg.globalDupes ?? [], msg.globalDupesFrom);
-      setStatus('exportStatus', tail ? `${saved} ${tail}` : saved, tail ? 'warn' : 'ok');
+      // 저장 글만 보인다 — 겹친 이름 꼬리는 보이지 않는다(B20-D7, 2026-12-16 — ia-v3 §4.4 A.26 알림을 바꿈)
+      setStatus('exportStatus', t('export.saved'), 'ok');
       break;
     }
     case 'UI_SIZE': {
@@ -3403,7 +3400,7 @@ function updateBindApply(): void {
     else box.replaceChildren();
   }
   if (!curSel.count && !baseline) setLock(confirm, 'prereq', t('status.noSelection'));
-  else if (!bindPreviewed) { const st = bindWaitState(); setLock(confirm, 'prereq', st === 'big' ? t('list.big') : st === 'cancelled' ? t('v4.readCancelled') : t('v4.reading')); }
+  else if (!bindPreviewed) { const st = bindWaitState(); setLock(confirm, 'prereq', st === 'big' ? t('list.big') : st === 'cancelled' ? t('v4.readCancelled') : st === 'failed' ? t('bind.findFailedLock') : t('v4.reading')); }
   else if (tsFailedHere()) setLock(confirm, 'prereq', t('mkc.readFailed')); // B.73
   else if (!hasBindPreview()) setLock(confirm, 'prereq', t('bind.nothing'));
   else if (!n) setLock(confirm, 'prereq', t('bind.needOn'));
@@ -4228,6 +4225,7 @@ document.addEventListener('pointerup', () => { pointerDown = false; reentry.rele
 document.addEventListener('pointercancel', () => { pointerDown = false; reentry.release(); setTimeout(releaseLibRedraw, 0); }, true);
 
 // 초기: 컬렉션·전제·라이선스 조회. 유료 카드는 Paid 확인 전까지, 전제 카드는 변수 생성 전까지 잠금.
+setUndoKey();
 applyStaticI18n(); // 정적 라벨 외부화(캐논 변형 전에 원본 요소에 적용)
 applyCardChrome(); // 캐논: 카드 접기 + 버튼 타이틀 이동
 applyButtonTips(); // 커스텀 툴팁(data-tip)

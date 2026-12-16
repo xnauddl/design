@@ -23,7 +23,7 @@ import ts from 'typescript';
 import { STRINGS } from '../dist/pure.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BANNED = /바인딩|스킵|\bPaid\b|\bFree\b|적용 탭|붙이기/;
+const BANNED = /바인딩|스킵|\bPaid\b|\bFree\b|적용 탭|붙이기|붙이|붙임|붙일|붙여|붙어요|붙은|붙인|시맨틱|스코프|발행|마스터|컴포넌트화|원시|폰트|행간|스캔|KRDS/;
 const HANGUL = /[가-힣]/;
 
 const show = (list) => '\n' + list.map((x) => `  ${x}`).join('\n');

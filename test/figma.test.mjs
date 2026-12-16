@@ -8086,11 +8086,11 @@ test('createSemanticTextStyles — 다시 실행(앵커)은 지금 글꼴을 불
   assert.equal(r.updated, 1, '앵커 body는 글꼴을 불러와 갱신 — 전에는 여기서 던져 단계가 멈췄다');
   assert.ok(loaded.has('Inter/Regular'));
   assert.ok(r.styleIds.includes(st.id) && !r.styleIds.includes(gone.id) && !r.styleIds.includes(gone2.id), '글꼴을 못 불러온 앵커는 styleIds에 없음');
-  assert.ok(r.missing.includes("title: 글꼴 'Gone Bold'을 불러오지 못해 값 · 변수 연결을 건너뛰었어요"), r.missing.join(' | '));
-  assert.ok(r.missing.includes("caption: 글꼴 'Gone Light'을 불러오지 못해 값 · 변수 연결을 건너뛰었어요"), r.missing.join(' | '));
+  assert.ok(r.missing.includes('title: 글꼴을 불러오지 못해 값 · 변수 연결을 건너뛰었어요 — ‘Gone Bold’'), r.missing.join(' | '));
+  assert.ok(r.missing.includes('caption: 글꼴을 불러오지 못해 값 · 변수 연결을 건너뛰었어요 — ‘Gone Light’'), r.missing.join(' | '));
   assert.equal(gone2.name, 'caption', '이름이 다르면 이름만 바꿈');
   assert.deepEqual(gone.boundVariables, {}, '값 · 연결은 건너뜀');
-  assert.ok(r.missing.includes("display: 폰트 'Nope' 없음"));
+  assert.ok(r.missing.includes('display: 글꼴 없음 — ‘Nope’'));
   assert.equal(figma._state.textStyles.some((s) => s.name === 'display'), false, '없는 글꼴의 새 스타일은 생기지 않음');
 });
 

@@ -154,7 +154,7 @@ test('statusScales — success/warning/error/info', () => {
 test('generatePalette — 무채색 브랜드는 경고', () => {
   const p = generatePalette({ brand: { primary: '#808080' } });
   assert.ok(p.warnings.length >= 1);
-  assert.match(p.warnings[0], /채도/);
+  assert.match(p.warnings[0], /회색/);
 });
 
 test('generatePalette + paletteToDraftTokens — DraftToken 형식', () => {
