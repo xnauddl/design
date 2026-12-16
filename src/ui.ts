@@ -1688,7 +1688,8 @@ function showError(id: string, f: FriendlyError, op?: string): void {
   // 찾기 실패는 마지막 요청이 그 뒤 바뀌었어도 [다시 시도] — [읽기]와 같은 사용자 찾기 길로(§4.2 "찾기 실패").
   const findRetry = op === 'APPLY' || op === 'PREVIEW_TEXT_STYLES'; // 텍스트 스타일 미리보기 실패(B.73)도 사용자 찾기로
   const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
-  const onRetry = f.retryable && (linkRetry || findRetry || retry) ? (): void => {
+  const onRetry = findRetry || (f.retryable && (linkRetry || retry)) ? // 찾기 실패는 늘 — ←밖에 길이 없지 않게(§4.2 "찾기 실패" · B.16 E4)
+     (): void => {
     if (linkRetry) { linkOnRows(true); return; }
     if (findRetry) { bindUserFind(); return; }
     if (!retry) return;
@@ -3948,6 +3949,8 @@ $('btnExpand').addEventListener('click', () => setMini(false));
 type OpGo = () => void;
 interface OpDef { results: CodeToUi['type'][]; label: string; go: OpGo; write: boolean; /** 보낸 요청의 reqId — 응답을 이것으로 맞춘다(ia-v4 §4.11a ③) */ reqId?: number; /** 쓰는 중 오류(ERROR)에도 작업 직후 다시 읽기(B.104 — 일부를 썼을 수 있음) */ rereadOnError?: boolean }
 const goLayer = (step: ApplyStep): OpGo => () => { showTab('select'); showApplyStep(step); };
+/** 선택 탭 첫 화면 — 첫 화면에서 누른 찾기의 실패 [보기](B.16 E6). */
+const goSelHome: OpGo = () => { showTab('select'); showSelSub('home'); };
 const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   // 추출 — 보내는 곳(만들기 화면 · 선택 탭 카드)이 모두 조용한 읽기라 실제로 뜨지 않는다. 도착은 만들기 화면(ia-v4 §4.11a "S-6c2" T-D21).
   EXTRACT: { results: ['EXTRACT_RESULT'], label: 'op.extract', go: () => showMakeScreen(), write: false },
@@ -4071,6 +4074,8 @@ function opSent(msg: UiToCode): void {
     if (opPending.get('CREATE_TOKENS')?.write) return;
     def = { ...def, write: false };
   }
+  // 찾기 실패 [보기] — 그 찾기를 누른 화면으로(§2.6 · B.16 E6). 보낼 때 값을 잡아 뒤 찾기가 바꾸지 않게.
+  if (msg.type === 'APPLY') def = { ...def, go: userFindFrom === 'bind' ? goLayer('bind') : goSelHome };
   opPending.set(msg.type, { ...def, reqId: msg.reqId });
   if (msg.type === 'APPLY_SELECTED' || msg.type === 'APPLY') opProg = null;
   if (isMini) renderMiniMark();
@@ -4159,11 +4164,13 @@ function readScreen(why: ReadWhy): void {
   if (why === 'work') { selFindStale = true; mcStale = true; workFindPending = true; mkScreenStale = true; renameStale = true; } // workFindPending — S5-D3 작업 직후 첫 찾기는 "후보가 바뀌었어요" 없음
   if (why === 'work') bindWorkClear(); // 연결 화면 결과는 작업 전 것 — 어느 탭이든 · 최소화 중이어도 바로 지운다(B.16 A3 · A4)
   if (why === 'work' && isMini) varTableOnExpand = true; // 펼칠 때 변수 표도 받는다(B.16 A4)
-  if (isMini) return; // 최소화 상태에서는 다시 읽지 않는다
+  if (isMini) return;
+  // 최소화 중 끝난 작업이 있으면 펼칠 때 쓰는 변수 읽기도 작업 뒤처럼(§7 "펼칠 때" · B.16 E5) — 아래에서 기억을 지우기 전에 잡는다.
+  const usageWhy: 'work' | 'quiet' = why === 'work' || (why === 'expand' && varTableOnExpand) ? 'work' : 'quiet'; // 최소화 상태에서는 다시 읽지 않는다
   if (activeTab !== 'settings' || why === 'work') requestPrereq();
   if (activeTab === 'variables') {
     send({ type: 'GET_VAR_TABLE' });
-    requestManagerUsage(why === 'work' ? 'work' : 'quiet');
+    requestManagerUsage(usageWhy);
   }
   if ((why === 'work' || (why === 'expand' && varTableOnExpand)) && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
   if (why !== 'enter') varTableOnExpand = false;
@@ -4178,7 +4185,7 @@ function readScreen(why: ReadWhy): void {
     // 선택 탭 데이터(IA v4 §7): 찾기 + 쓰는 변수 + 삭제된 변수(300개 규칙, 조용히).
     // 연결 하위 화면의 복귀는 bindOnReturn이 조용히 다시 찾는다(§4.2) — 찾기를 두 번 보내지 않는다.
     const bindReturn = why !== 'work' && selSub === 'bind';
-    readSelData(why, !bindReturn);
+    readSelData(why, !bindReturn, usageWhy);
     readLayerLibUse();
     if (bindReturn) bindOnReturn();
   }
@@ -9116,9 +9123,9 @@ function usageVisible(): boolean {
   return vmOpen || activeTab === 'select';
 }
 /** 선택 탭 데이터 읽기(§7) — 찾기 + 쓰는 변수 · 삭제된 변수. */
-function readSelData(why: ReadWhy, find = true): void {
+function readSelData(why: ReadWhy, find = true, usageWhy: 'work' | 'quiet' = why === 'work' ? 'work' : 'quiet'): void {
   if (!baseline) return;
-  requestManagerUsage(why === 'work' ? 'work' : 'quiet');
+  requestManagerUsage(usageWhy);
   if (find) readSelFind(why === 'work' || why === 'reentry' || selFindDeferred || selFindStale || selFindFor !== baseKey() || tsFailedHere()); // 텍스트 스타일 실패면 다시(B.73)
   // 만들기 카드(§4.1 "읽기") — 카드 1 찾기와 같은 때. 추출 · 미리보기가 실패한 카드 자리면 들어올 때마다 다시(F-D4).
   if (why === 'work' || why === 'reentry' || why === 'expand' || mcDeferred || mcStale || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
@@ -9149,12 +9156,15 @@ function readSelFind(force = true, user = false): void {
 /** 사용자 찾기 공용 길 — 카드 · 목록 자리의 [읽기] · [다시 읽기], 알림의 [다시 읽기], 찾기 실패 [다시 시도].
  *  맨 앞에서 취소 · 실패 기준을 지운다(다른 작업 중이라 미루더라도 — §2.6 · §4.1 4′ · §4.2 "끝나는 때"). */
 function userFind(): void {
+  userFindFrom = activeTab === 'select' && selSub === 'bind' ? 'bind' : 'home'; // 실패 [보기] 도착 — 누른 때 화면(미뤄져도 · §2.6 · B.16 E6)
   clearFindEnd();
   bindOffMem = null; // 사용자 찾기 — 모두 켬(끈 줄 기억 지움, 미뤄져도 누르는 순간 — B.16 A1)
   // 텍스트 스타일 실패 기억 — 보내거나 미룰 수 있을 때만 누르는 순간 지운다(readSelFind 가드와 같은 조건 — B.73).
   if (baseline && !isMini && activeTab === 'select') dropTsFailed();
   readSelFind(true, true);
 }
+/** 사용자 찾기를 누른 화면 — 연결 화면이면 'bind', 그 밖은 선택 탭 첫 화면(B.16 E6). 보낼 때 그 찾기의 [보기]로 옮긴다(`opSent`). */
+let userFindFrom: 'bind' | 'home' = 'bind';
 /** 연결 화면에서 누른 사용자 찾기(목록 자리 [읽기] · [다시 읽기] · 찾기 실패 [다시 시도] — B.16 D3 · §4.2 "포커스").
  *  바로 나가면 오류 상자를 걷고 진행 띠 [취소]로. 미뤄졌거나 연결 화면이 아니면 지금처럼. */
 function bindUserFind(): void {
@@ -9727,6 +9737,7 @@ function mcKick(): void {
 /** 텍스트 스타일만 연결하기(§4.1) — 상태 5 안내 카드 안에 "Text Style {t}곳", [{t}곳 연결]은 할 일 줄 첫 칸(§4.1b S3-D2). */
 function tsOnlyExtra(subs: (string | Node)[]): void {
   if (bindPreviewed && selFindFor === baseKey() && tsFailedHere()) { subs.push(...tsFailNodes()); return; } // B.73 실패 줄
+  if (findPending()) return; // 찾기가 나가 있는 동안은 뺀다 — ④ 카드 줄 · 할 일과 같게(§4.1 상태표 4 · B.16 E3)
   const n = bindPreviewed && selFindFor === baseKey() ? tsAllNodes().size : 0;
   if (!n) return;
   subs.push(t('v4.tsPlaces', { t: n }));

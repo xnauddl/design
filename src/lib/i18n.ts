@@ -65,7 +65,7 @@ export const STRINGS: Record<string, string> = {
   'reason.deleted-var': '삭제된 변수에 연결됨',
   'reason.changed': '그 사이 바뀜',
   'reason.error': '연결 실패',
-  'reason.size-fraction': '소수 크기(정확 일치만)',
+  'reason.size-fraction': '소수 크기(정수만)',
   'reason.fraction': '소수 값(정수만)',
 
   // 마법사 시퀀서 단계 결과

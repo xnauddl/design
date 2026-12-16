@@ -2181,7 +2181,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "reason.deleted-var": "\uC0AD\uC81C\uB41C \uBCC0\uC218\uC5D0 \uC5F0\uACB0\uB428",
     "reason.changed": "\uADF8 \uC0AC\uC774 \uBC14\uB01C",
     "reason.error": "\uC5F0\uACB0 \uC2E4\uD328",
-    "reason.size-fraction": "\uC18C\uC218 \uD06C\uAE30(\uC815\uD655 \uC77C\uCE58\uB9CC)",
+    "reason.size-fraction": "\uC18C\uC218 \uD06C\uAE30(\uC815\uC218\uB9CC)",
     "reason.fraction": "\uC18C\uC218 \uAC12(\uC815\uC218\uB9CC)",
     // 마법사 시퀀서 단계 결과
     "wizard.seq.stoppedPrev": "\uC774\uC804 \uB2E8\uACC4 \uC911\uB2E8\uC73C\uB85C \uAC74\uB108\uB700",
@@ -11366,26 +11366,29 @@ button.ds-tag { border: 0; cursor: pointer; }
     const linkRetry = op === "APPLY_SELECTED";
     const findRetry = op === "APPLY" || op === "PREVIEW_TEXT_STYLES";
     const retry = linkRetry || findRetry ? null : op && lastSentMsg && op !== lastSentMsg.type ? null : lastSentMsg;
-    const onRetry = f.retryable && (linkRetry || findRetry || retry) ? () => {
-      var _a3;
-      if (linkRetry) {
-        linkOnRows(true);
-        return;
-      }
-      if (findRetry) {
-        bindUserFind();
-        return;
-      }
-      if (!retry) return;
-      if (((_a3 = OPS[retry.type]) == null ? void 0 : _a3.write) && !(retry.type === "CREATE_TOKENS" && retry.preview)) {
-        const wl = writeLockReason();
-        if (wl) {
-          setStatus(id, wl, "warn");
+    const onRetry = findRetry || f.retryable && (linkRetry || retry) ? (
+      // 찾기 실패는 늘 — ←밖에 길이 없지 않게(§4.2 "찾기 실패" · B.16 E4)
+      () => {
+        var _a3;
+        if (linkRetry) {
+          linkOnRows(true);
           return;
         }
+        if (findRetry) {
+          bindUserFind();
+          return;
+        }
+        if (!retry) return;
+        if (((_a3 = OPS[retry.type]) == null ? void 0 : _a3.write) && !(retry.type === "CREATE_TOKENS" && retry.preview)) {
+          const wl = writeLockReason();
+          if (wl) {
+            setStatus(id, wl, "warn");
+            return;
+          }
+        }
+        send(retry);
       }
-      send(retry);
-    } : null;
+    ) : null;
     const { box, retry: retryBtn } = errorBox(f, onRetry);
     el2.appendChild(box);
     const card = cardOf(el2);
@@ -13630,6 +13633,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     showTab("select");
     showApplyStep(step);
   };
+  var goSelHome = () => {
+    showTab("select");
+    showSelSub("home");
+  };
   var OPS = {
     // 추출 — 보내는 곳(만들기 화면 · 선택 탭 카드)이 모두 조용한 읽기라 실제로 뜨지 않는다. 도착은 만들기 화면(ia-v4 §4.11a "S-6c2" T-D21).
     EXTRACT: { results: ["EXTRACT_RESULT"], label: "op.extract", go: () => showMakeScreen(), write: false },
@@ -13747,6 +13754,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       if ((_a3 = opPending.get("CREATE_TOKENS")) == null ? void 0 : _a3.write) return;
       def = __spreadProps(__spreadValues({}, def), { write: false });
     }
+    if (msg.type === "APPLY") def = __spreadProps(__spreadValues({}, def), { go: userFindFrom === "bind" ? goLayer("bind") : goSelHome });
     opPending.set(msg.type, __spreadProps(__spreadValues({}, def), { reqId: msg.reqId }));
     if (msg.type === "APPLY_SELECTED" || msg.type === "APPLY") opProg = null;
     if (isMini) renderMiniMark();
@@ -13840,10 +13848,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (why === "work") bindWorkClear();
     if (why === "work" && isMini) varTableOnExpand = true;
     if (isMini) return;
+    const usageWhy = why === "work" || why === "expand" && varTableOnExpand ? "work" : "quiet";
     if (activeTab !== "settings" || why === "work") requestPrereq();
     if (activeTab === "variables") {
       send({ type: "GET_VAR_TABLE" });
-      requestManagerUsage(why === "work" ? "work" : "quiet");
+      requestManagerUsage(usageWhy);
     }
     if ((why === "work" || why === "expand" && varTableOnExpand) && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
     if (why !== "enter") varTableOnExpand = false;
@@ -13855,7 +13864,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (selSub === "rename" && (why !== "enter" || renameStale || renameFor !== baseKey() && !renameReading)) readRename();
       if (selSub === "make" && !mkResults && (why !== "enter" || mkScreenStale || mkFor !== baseKey() && !mkReading)) readMake();
       const bindReturn = why !== "work" && selSub === "bind";
-      readSelData(why, !bindReturn);
+      readSelData(why, !bindReturn, usageWhy);
       readLayerLibUse();
       if (bindReturn) bindOnReturn();
     }
@@ -18977,9 +18986,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   function usageVisible() {
     return vmOpen || activeTab === "select";
   }
-  function readSelData(why, find = true) {
+  function readSelData(why, find = true, usageWhy = why === "work" ? "work" : "quiet") {
     if (!baseline) return;
-    requestManagerUsage(why === "work" ? "work" : "quiet");
+    requestManagerUsage(usageWhy);
     if (find) readSelFind(why === "work" || why === "reentry" || selFindDeferred || selFindStale || selFindFor !== baseKey() || tsFailedHere());
     if (why === "work" || why === "reentry" || why === "expand" || mcDeferred || mcStale || mcFor !== baseKey() || mcFailedFor === baseKey()) mcRead();
   }
@@ -19014,11 +19023,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     renderSelHome();
   }
   function userFind() {
+    userFindFrom = activeTab === "select" && selSub === "bind" ? "bind" : "home";
     clearFindEnd();
     bindOffMem = null;
     if (baseline && !isMini && activeTab === "select") dropTsFailed();
     readSelFind(true, true);
   }
+  var userFindFrom = "bind";
   function bindUserFind() {
     const before = bindLatest;
     userFind();
@@ -19611,6 +19622,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       subs.push(...tsFailNodes());
       return;
     }
+    if (findPending()) return;
     const n = bindPreviewed && selFindFor === baseKey() ? tsAllNodes().size : 0;
     if (!n) return;
     subs.push(t("v4.tsPlaces", { t: n }));
