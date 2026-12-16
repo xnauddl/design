@@ -1375,9 +1375,9 @@
       <div class="hint" data-i18n="license.hint">유료를 쓰면 🔒 잠긴 기능이 풀려요</div>
       <div class="row">
         <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="라이선스 키 입력" spellcheck="false" style="flex:1; min-width:140px;" />
-        <button id="btnVerify" data-i18n="license.verify">검증</button>
+        <button id="btnVerify" data-i18n="license.verify">키 확인</button>
         <!-- 와이어엔 없지만 남긴다: 기기 1대 한도라 이 버튼 없이는 기기를 옮길 방법이 없다. -->
-        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 검증하면 돼요." data-i18n="license.clear">해제</button>
+        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 확인하면 돼요." data-i18n="license.clear">이 기기에서 해제</button>
       </div>
       <div class="muted" id="licenseInfo"></div>
       <!-- 결제·구독 관리는 LemonSqueezy 위임. 아이프레임에서 외부 링크를 못 열어 code의 openExternal 경유.
@@ -1387,8 +1387,8 @@
       <div class="row" id="licenseLinkRow">
         <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="결제 페이지를 열어요" data-i18n="license.buy">유료 구매하기 ↗</button>
       </div>
-      <div class="hint" id="licenseLinkHint" data-i18n="license.priceHint">무료 · 유료 연 $39 · 기기 1대</div>
-      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">배포 전이라 키 검증·구독 링크는 아직 동작하지 않아요</div>
+      <div class="hint" id="licenseLinkHint" data-i18n="license.priceHint">유료 연 $39 · 기기 1대</div>
+      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">배포 전이라 키 확인 · 구독 링크는 아직 동작하지 않아요</div>
       <!-- 개발용 강제 티어: 사용자 화면 비노출(개발 시 display 해제). #tier id는 ui.ts가 참조하므로 DOM 유지. -->
       <div class="row" id="devTierRow" style="display:none;">
         <label class="inline"><span data-i18n="license.devTier">개발용 강제 티어</span>
@@ -1426,7 +1426,7 @@
           <option value="css" data-i18n="export.fmtCss">CSS 변수</option>
         </select>
         <!-- px·rem은 단위 기호 그대로라 번역 대상이 아니다(Free·Paid 티어 이름도 같다). -->
-        <select id="exportFontUnit" data-i18n-title="export.fontUnitTip" title="폰트 크기 단위 — rem은 기준 크기로 나눠요">
+        <select id="exportFontUnit" data-i18n-title="export.fontUnitTip" title="글꼴 크기 단위 — rem은 기준 크기로 나눠요">
           <option value="px">px</option>
           <option value="rem">rem</option>
         </select>
