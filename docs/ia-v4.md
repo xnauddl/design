@@ -5336,10 +5336,12 @@ B.8을 되돌린다(카드 2 펼침 목록은 되살리지 않는다). 줄 번�
 - `textStyle.missFontKeep`: `test/figma.test.mjs` 8089–8090. `textStyle.missFamily`: `test/figma.test.mjs` 8093
 - `bind.newRoleTip`: verify 2613 · 5277("color/blue/600을 가리켜요" → "가리키는 변수: color/blue/600")
 - 연결 결과(#11): verify 1899 · 6571(B.47) · 6624(B.69) — 새 순서 "{n}곳 연결{만든/바꾼 꼬리} · 건너뜀 {m}곳 · ⌘Z로 되돌리기"로 기대 글을 맞춘다
-- `make.countStyles` · `make.runStyles`: verify 2776 · 5784 · 5787 · 5830(`endsWith(' · 텍스트 스타일 N개')`) · 5812("텍스트 스타일 1개 만들기")
-- `export.saved`: verify 6010–6013. 꼬리를 잇는 말은 " · "로 바꾼다(`ui.ts` 1465 `${saved} · ${tail}` — 끝 마침표가 없어져 "… — tokens.css Global끼리…"로 붙지 않게). 예 "CSS 파일을 저장했어요 — tokens.css · Global끼리 이름이 같은 2개는 …"
+- `make.tsTop`: verify 2772. `make.countStyles` · `make.runStyles`: verify 2776 · 2781(`#makeCount` 전체) · 5784 · 5787 · 5830(`endsWith(' · 텍스트 스타일 N개')`) · 5812("텍스트 스타일 1개 만들기")
+- `export.saved`: verify 6010–6013. 꼬리를 잇는 말은 " · "로 바꾼다(`ui.ts` 1465 `${saved} · ${tail}` — 끝 마침표가 없어져 "… — tokens.css Global끼리…"로 붙지 않게). 예 "CSS 파일을 저장했어요 — tokens.css · Global끼리 이름이 같은 2개는 …". 꼬리 둘끼리도 " · "로 잇는다(`exporters.ts` `exportStatusTail` — 지금 ' '라 "…: color/primary Global끼리…"로 붙음). ia-v3 §4.4 상태 줄 인용은 B20-P1대로 구현 커밋에서
 - #28 · #31: `test/wizard.test.mjs` 59 · 75 · 106("알림 1개" · "건너뜀 2") · 122("건너뜀 1"), verify 2828("알림 1개") · 7053(`create.sumManual`)
-- `v4.noSel`: verify 468 · 1419 · 1421(`#renameEmpty`) · 6283
+- `v4.noSel`: verify 468 · 1419 · 1421(`#renameEmpty`) · 6283. `status.noSelection`: verify 469 · 7291
+- `edit.pickAria`: verify의 "별칭 고르기" 15곳 — Light · Dark 말고도 `$="별칭 고르기"` 끝 맞춤(1704 · 1706) · "Mode 1 별칭 고르기"(2406 · 2415) → "가리킬 변수 고르기"
+- 그 밖의 옛 줄 번호 → 지금: `bind.needOn` 1852 · `list.noMatch` 336 · `edit.nameEmptySeg` 2335 · `del.aliases` 382 · `export.saved` pure 1194 · `tierWhyText` pure 2091–2095. 통과는 그대로지만 옛 글이 남는 가짜 글 verify 6383 · 2819도 새 글로
 - `{undo}`: `navigator.platform` 고정(addInitScript)은 verify의 newPage 세 곳(54 `open()` · 2292 · 3325) 모두에
 - 그 밖의 표 줄(ui.ts 3922 → 3406 `updateBindApply`, pure 1814 → 1193 · 1658 → 1064 등)은 구현 때 `grep`으로 찾는다
 
