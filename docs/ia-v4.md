@@ -6938,4 +6938,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정밀 시안(v1 `s5/v1/` — A · C 그대로, B는 v2 `s5/v2/` 「유료 기능이에요」 + [라이선스 →]) — 2026-12-16 사용자 「구현 시작」
 - [x] 구현: `ui.ts` 만들기 아래 줄 `#makeTextOff`(+ `syncFootShadow` · `placeToast`) · i18n `make.textOffNote` 새 키 · `status.paid` · `lock.tipSuffix` 값 바꿈 · `mcRows` 정렬 · `verify-bind-flow` B.116 블록(A 보임 · 숨김 조건 · 잠긴 글자 줄 · `--foot-h`, B 잠금 글 · 툴팁 꼬리 새 검사 · `ui.html` 폴백 세 곳, C 순서 · 4줄 고르기)
 - [x] 4검사 · `dist/` · 실화면(`/mnt/project-files/s5/impl/` — tsc · test 1074 · i18n · bind-flow B.116 13개 통과)
-- [ ] 실기(사용자): 배포 빌드 무료 — 만들기 화면 글자 줄 안내 · 도구 다크 잠금 · 만들기 Semantic 탭 · 첫 화면 카드 순서
+- [x] 실기(사용자 2026-12-16 — A · B · C pass, `b74e5db`): 무료 — 만들기 화면 글자 줄 안내 · 도구 다크 잠금 · 잠금 Toast · 첫 화면 카드 순서
