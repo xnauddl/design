@@ -828,6 +828,7 @@
     .make-act { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); min-height: 36px; }
     .make-act .grow { flex: 1 1 auto; }
     .make-act > button { flex: 0 0 auto; }
+    .make-textoff { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .make-count { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: normal; word-break: keep-all; min-width: 0; flex: 0 1 auto; }
     .make-prog { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 auto; min-width: 0; font-size: var(--font-size-sm); }
     .make-prog .bar { height: 4px; display: block; }
@@ -1192,6 +1193,8 @@
           <button id="btnMakeCancel" type="button" hidden data-i18n="common.cancel">취소</button>
           <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">변수 만들기</button>
         </div>
+        <!-- 글자 꺼짐 안내(ia-v4 §4.3 B.116 S5-D6) — .make-act 아래 새 줄(카드 아님) -->
+        <div class="muted make-textoff" id="makeTextOff" hidden data-i18n="make.textOffNote">글자 줄은 꺼져 있어 이번에 만들지 않아요</div>
       </div>
    </div>
   </section>
@@ -1201,8 +1204,8 @@
     <div id="toolList">
       <div class="tools-intro" data-i18n="tools.intro">레이어를 선택하지 않아도 파일에 바로 만들어요</div>
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="palette"></i></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
-      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
-      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능이에요"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능이에요"></span><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="component"></i></span><span class="tool-tx"><b data-i18n="tools.component">컴포넌트 만들기</b><small data-i18n="tools.componentSub">고른 Frame 안의 Frame들로 Component와 Variant를 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">베타 · 무료</span><i data-ds-icon="chevron-right"></i></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
@@ -1213,7 +1216,7 @@
     <!-- 무료 잠금 안내(§4.11a S-6c1 ②) — 다크 · 텍스트 스타일 화면이 함께 쓴다. 점선 빈 자리(카드 아님 — §2.8). -->
     <div class="bind-empty tool-lock-note" id="toolLock" hidden>
       <span class="tl-desc" id="toolLockDesc"></span>
-      <span class="tl-note"><span aria-hidden="true">🔒</span> <span data-i18n="status.paid">유료 기능이에요 · 설정 › 라이선스에서 풀 수 있어요</span></span>
+      <span class="tl-note"><span aria-hidden="true">🔒</span> <span data-i18n="status.paid">유료 기능이에요</span></span>
       <button class="link ds-btn--link" id="btnToolLicense" type="button" data-i18n="status.paidAction">라이선스 →</button>
     </div>
     <div id="toolPalette" hidden>

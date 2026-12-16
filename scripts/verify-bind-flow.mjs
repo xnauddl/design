@@ -33,6 +33,7 @@
        READ_TEXT_STYLES · 6줄 · "있음" · noVars · 무료 잠금 안내 · 유료 ↔ 무료 · 값을 직접 고르기 단계 줄 · 토큰 · 다크 · 타이포 카드 없음
   B.106 도구 탭 컴포넌트 만들기(generator.md §3.1): 줄 → 1단계 · CG_PEEK 막힘 · 늦은 답 버림 · [분석] → 2단계 · 분석 중 나가도 결과 유지 ·
        실패 뒤 다른 선택이면 오류 지움 · [다시 분석] · 2단계 [다시 시도] 대상 rootId · Esc · ‹ → 도구 목록(포커스 그 줄) · 단계 줄 · 카드 안 카드 없음
+  B.116 S-5 남은 버그(ia-v4 B.116): 만들기 아래 줄 글자 꺼짐 안내(보임 · 숨김 · 잠긴 글자 줄 · --foot-h) · 잠금 글 「유료 기능이에요」 + [라이선스 →] · 만들기 카드 줄 "곳" 많은 순
    사용: npm run verify:bind  (Chromium 경로가 다르면 CHROMIUM_PATH로 지정)
    ============================================================ */
 import { chromium } from 'playwright';
@@ -3478,7 +3479,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   const p = await openZero('paid');
   await cardAnswer(p);
   check('24 유료 — 둘째 줄 · 카드 본문 버튼 0 · 할 일 첫 칸 [5개 만들고 124곳 연결 →] 주(S3-D13 · S-2 같은 글) · 🔒 줄 없음', (await cardText(p)).includes('찾은 값으로 Global · Semantic 변수를 만들고 연결해요') && (await p.$$('#selCards .sel-card.mk .sel-body button')).length === 0 && (await p.textContent('[data-k="todo-make"]')) === '5개 만들고 124곳 연결 →' && (await p.$('.mk-lock')) === null && (await p.$eval('#btnGoMake', (b) => b.classList.contains('primary'))), await cardText(p));
-  check('24 유료 카드 값 줄 — "{n}곳"(빈 자리 수)', (await cardRows(p))[0].includes('40곳') && (await cardRows(p))[1].includes('24곳'), JSON.stringify(await cardRows(p)));
+  check('24 · B.116 C 유료 카드 값 줄 — "{n}곳"(빈 자리 수) 많은 순', JSON.stringify((await cardRows(p)).map((r) => r.match(/(\d+)곳/)?.[1])) === JSON.stringify(['40', '30', '24', '18']), JSON.stringify(await cardRows(p)));
   await p.close();
   // SC-D42 — 빈 자리 0인 값(색 스타일만 붙은 칠 등)은 카드에서도 숨기고 n · p에 세지 않는다(만들기 화면 처음 모습과 같은 판정)
   const p4 = await openZero('paid');
@@ -9669,6 +9670,85 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   };
   { const r = await e6(false); check('B.16 E6 첫 화면 [읽기] → 최소화 중 실패 → [보기] → 첫 화면', r.act === '보기' && r.where === 'home', JSON.stringify(r)); }
   { const r = await e6(true); check('B.16 E6 연결 화면 [읽기]로 시작 → [보기] → 연결 화면', r.act === '보기' && r.where.startsWith('sub:'), JSON.stringify(r)); }
+}
+
+/* ---------- B.116 S-5 남은 버그(ia-v4 B.116) — A 글자 꺼짐 안내 · B 잠금 글 「유료 기능이에요」 · C 카드 줄 순서 ---------- */
+{
+  // C — 4줄 고르기도 "곳" 기준: count는 작아도 곳이 많은 토큰이 들어온다
+  {
+    const p = await openZero('free');
+    const toks = [...MC_TOKENS, { name: 'spacing/2', category: 'gap', value: 2, sources: ['itemSpacing'], count: 1, freeBy: { GAP: 35 } }];
+    await cardAnswer(p, toks);
+    const rows = await cardRows(p);
+    check('B.116 C 카드 4줄 = 곳 많은 순(40 · 35 · 30 · 24) — count 1이어도 곳 35면 들어옴', JSON.stringify(rows.map((r) => r.match(/(\d+)곳/)?.[1])) === JSON.stringify(['40', '35', '30', '24']), JSON.stringify(rows));
+    await p.close();
+  }
+  // A — 만들기 화면 아래 줄
+  const openMake = async (states = null) => {
+    const p = await openZero('free');
+    await cardAnswer(p);
+    await goSub(p, 'make');
+    await p.waitForTimeout(60);
+    const ex = (await sent(p, 'EXTRACT')).at(-1);
+    await recv(p, { type: 'EXTRACT_RESULT', reqId: ex.reqId, warnings: [], selection: 1, tokens: MC_TOKENS });
+    await p.waitForTimeout(40);
+    const pv = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
+    const st = { ...Object.fromEntries(pv.tokens.map((tk) => [tk.name, { state: 'new' }])), ...(states ?? {}) };
+    await recv(p, { type: 'CREATE_RESULT', reqId: pv.reqId, preview: true, created: pv.tokens.length, updated: 0, summary: '', roles: 0, skippedManual: 0, tokenStates: st, roleRows: [] });
+    const sc = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
+    if (sc) await recv(p, { type: 'TEXT_STYLE_CANDIDATES', reqId: sc.reqId, warnings: [], existing: [], styles: [] });
+    await p.waitForTimeout(80);
+    return p;
+  };
+  {
+    const p = await openMake();
+    const footH = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--foot-h'));
+    const realH = () => p.evaluate(() => `${Math.round(document.querySelector('#makeFoot').getBoundingClientRect().height)}px`);
+    check('B.116 A 글자 줄 모두 꺼짐 → 만들 수 아래 "글자 줄은 꺼져 있어 이번에 만들지 않아요"', (await visible(p, '#makeTextOff')) && (await p.textContent('#makeTextOff')) === '글자 줄은 꺼져 있어 이번에 만들지 않아요');
+    check('B.116 A 안내 줄은 .make-act 아래 형제 줄', await p.evaluate(() => document.querySelector('#makeTextOff').previousElementSibling?.classList.contains('make-act')));
+    check('B.116 A --foot-h = 아래 고정 줄 실제 높이(안내 줄 포함)', (await footH()) === (await realH()), `${await footH()} vs ${await realH()}`);
+    const h1 = await footH();
+    await p.click('#makeTree [data-tkey="gk:text"] .bv-switch');
+    await p.waitForTimeout(60);
+    check('B.116 A 글자 줄을 켜면 안내 없음 · --foot-h 다시 잼', !(await visible(p, '#makeTextOff')) && (await footH()) === (await realH()) && (await footH()) !== h1, `${h1} → ${await footH()} (${await realH()})`);
+    await p.click('#makeTab-semantic');
+    await p.waitForTimeout(40);
+    await p.click('#makeTab-global');
+    await p.click('#makeTree [data-tkey="gk:text"] .bv-switch');
+    await p.waitForTimeout(60);
+    await p.click('#makeTab-semantic');
+    await p.waitForTimeout(40);
+    check('B.116 A 다른 탭(Semantic)에서도 보임(아래 줄은 탭 공통)', await visible(p, '#makeTextOff'));
+    check('B.116 A 카드 안 카드 없음', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
+    await p.close();
+  }
+  {
+    const p = await openMake({ 'font-size/16': { state: 'manual' } });
+    check('B.116 A 글자 줄이 모두 잠김(직접 만든 변수) → 안내 없음', !(await visible(p, '#makeTextOff')));
+    await p.close();
+  }
+  // B — 잠금 글
+  {
+    const p = await openZero('free');
+    await p.click('#tabbtn-tools');
+    await p.waitForTimeout(40);
+    const tip = await p.getAttribute('.tool-row[data-tool="dark"] .tool-lock', 'title');
+    check('B.116 B 도구 줄 🔒 툴팁 "유료 기능이에요"', tip === '유료 기능이에요', tip);
+    await p.click('.tool-row[data-tool="dark"]');
+    await p.waitForTimeout(60);
+    check('B.116 B 도구 잠금 안내 "유료 기능이에요" + [라이선스 →] 보임', (await p.textContent('#toolLock .tl-note')).trim() === '🔒 유료 기능이에요' && (await visible(p, '#btnToolLicense')), await p.textContent('#toolLock .tl-note'));
+    await p.close();
+  }
+  {
+    const p = await openMake();
+    const t0 = await p.getAttribute('#btnGenDark', 'title'); // PAID_FIELDS — setLockTitle
+    check('B.116 B 잠긴 버튼 툴팁 꼬리 " · 유료 기능이에요"(또는 그 글 하나)', !!t0 && (t0 === '유료 기능이에요' || t0.endsWith(' · 유료 기능이에요')) && !t0.includes('설정 › 라이선스'), t0);
+    await p.locator('#makeOptDark').dispatchEvent('click');
+    await p.waitForTimeout(60);
+    const txt = await p.evaluate(() => document.querySelector('#toastHost .ds-toast__text')?.textContent ?? '');
+    check('B.116 B 유료 잠금 Toast "유료 기능이에요" + [라이선스 →]', txt === '유료 기능이에요' && (await toastAct(p)) === '라이선스 →', `${txt} | ${await toastAct(p)}`);
+    await p.close();
+  }
 }
 
 await browser.close();

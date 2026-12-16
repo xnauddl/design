@@ -1013,7 +1013,7 @@ const baseLocked = (el: HTMLElement): boolean => !!el.dataset.baseLock;
 function setLockTitle(el: HTMLElement, locked: boolean): void {
   if (el.dataset.baseTip === undefined) el.dataset.baseTip = el.getAttribute('title') ?? '';
   const base = el.dataset.baseTip;
-  // 툴팁은 기존 설명 뒤에 " · 유료 기능 · 설정 › 라이선스"를 붙인다(IA v3 §2.3).
+  // 툴팁은 기존 설명 뒤에 " · 유료 기능이에요"를 붙인다(IA v3 §2.3 · ia-v4 B.116).
   const note = t('lock.tipSuffix');
   el.setAttribute('title', locked ? (base ? `${base} · ${note}` : note) : base);
   reapplyWaitTip(el);
@@ -2016,6 +2016,19 @@ const mkStatusOpt = (): { brandPick?: string; boundUses: Record<string, Record<s
 const mkTsName = (s: TextStyleSpec): string => mkTsNames.get(tsSig(s)) ?? s.name;
 /** ① Global 동기화 — 켠 Global 글자(Typography) 줄이 하나라도 있나. 저장하지 않고 늘 지금 Global 탭 상태로 계산한다. */
 const mkTypoOn = (): boolean => mkGlobalsOn().some((tk) => mkKind(tk) === 'text');
+/**
+ * 글자 꺼짐 안내(ia-v4 §4.3 "글자 꺼짐 안내" · B.116 S5-D6) — 결과 · 실행 중이 아니고 읽을 준비가 됐고, 잠기지 않은 글자 줄이 있고 모두 꺼졌을 때만.
+ * 보임이 바뀌면 아래 고정 줄 높이가 바뀌므로 --foot-h · Toast 자리를 다시 잰다(고정 줄은 body 크기를 바꾸지 않는다).
+ */
+function syncTextOffNote(showResults: boolean): void {
+  const el = $('makeTextOff');
+  const show = !showResults && !mkRunning && mkReady() && mkTokens.some((tk) => mkKind(tk) === 'text' && !mkLocked(tk)) && !mkTypoOn();
+  if (el.hidden === !show) return;
+  el.hidden = !show;
+  if (show) el.title = el.textContent ?? '';
+  syncFootShadow();
+  placeToast();
+}
 /** 텍스트 스타일 줄이 켜졌나 — ② 개별 선택이 있으면 그 값, 없으면 ①. ③ 무료 제한은 `mkTsOnList` · 줄 그리기가 지킨다. */
 const mkTsIsOn = (sig: string): boolean => mkTsUser.get(sig) ?? mkTypoOn();
 const mkTsOnList = (): TextStyleSpec[] => (isPaid ? mkTs.filter((s) => mkTsIsOn(tsSig(s))) : []);
@@ -2632,6 +2645,7 @@ function renderMakeFoot(showResults: boolean): void {
   $('makeProg').hidden = !mkRunning;
   $('makeCount').hidden = mkRunning;
   run.hidden = mkRunning;
+  syncTextOffNote(showResults);
   if (showResults) {
     run.textContent = t('common.close');
     setLock(run, null);
@@ -9420,7 +9434,8 @@ function onMcPreview(msg: Extract<CodeToUi, { type: 'CREATE_RESULT' }>): void {
 }
 /** 보이는 값 줄 — 보여 줄 토큰(거르면 남은 값)을 레이어 수 많은 순(같으면 추출 순서)으로 최대 4개. */
 function mcRows(): DraftToken[] {
-  return mcShown().map((tk, i) => ({ tk, i })).sort((a, b) => (b.tk.count ?? 0) - (a.tk.count ?? 0) || a.i - b.i).slice(0, 4).map((x) => x.tk);
+  // B.116 S5-D8 — 줄에 보이는 "{n}곳"(tokenFree) 많은 순 → count 많은 순 → 추출 순서(ia-v4 §4.1 "만들기 카드 줄 순서")
+  return mcShown().map((tk, i) => ({ tk, i })).sort((a, b) => tokenFree(b.tk) - tokenFree(a.tk) || (b.tk.count ?? 0) - (a.tk.count ?? 0) || a.i - b.i).slice(0, 4).map((x) => x.tk);
 }
 /**
  * 만들기 카드 — 상태 6 · 상태 5(lib — 안내 카드 아래, 제목 "변수가 안 붙은 값 {n}곳", 텍스트 스타일 줄은 안내 카드에).
