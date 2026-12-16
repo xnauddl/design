@@ -1490,6 +1490,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .make-act { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); min-height: 36px; }
     .make-act .grow { flex: 1 1 auto; }
     .make-act > button { flex: 0 0 auto; }
+    .make-textoff { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .make-count { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: normal; word-break: keep-all; min-width: 0; flex: 0 1 auto; }
     .make-prog { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 auto; min-width: 0; font-size: var(--font-size-sm); }
     .make-prog .bar { height: 4px; display: block; }
@@ -1854,6 +1855,8 @@ button.ds-tag { border: 0; cursor: pointer; }
           <button id="btnMakeCancel" type="button" hidden data-i18n="common.cancel">취소</button>
           <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">변수 만들기</button>
         </div>
+        <!-- 글자 꺼짐 안내(ia-v4 §4.3 B.116 S5-D6) — .make-act 아래 새 줄(카드 아님) -->
+        <div class="muted make-textoff" id="makeTextOff" hidden data-i18n="make.textOffNote">글자 줄은 꺼져 있어 이번에 만들지 않아요</div>
       </div>
    </div>
   </section>
@@ -1863,8 +1866,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div id="toolList">
       <div class="tools-intro" data-i18n="tools.intro">레이어를 선택하지 않아도 파일에 바로 만들어요</div>
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능 · 설정 › 라이선스"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능이에요"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능이에요"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">컴포넌트 만들기</b><small data-i18n="tools.componentSub">고른 Frame 안의 Frame들로 Component와 Variant를 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">베타 · 무료</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
@@ -1875,7 +1878,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <!-- 무료 잠금 안내(§4.11a S-6c1 ②) — 다크 · 텍스트 스타일 화면이 함께 쓴다. 점선 빈 자리(카드 아님 — §2.8). -->
     <div class="bind-empty tool-lock-note" id="toolLock" hidden>
       <span class="tl-desc" id="toolLockDesc"></span>
-      <span class="tl-note"><span aria-hidden="true">🔒</span> <span data-i18n="status.paid">유료 기능이에요 · 설정 › 라이선스에서 풀 수 있어요</span></span>
+      <span class="tl-note"><span aria-hidden="true">🔒</span> <span data-i18n="status.paid">유료 기능이에요</span></span>
       <button class="link ds-btn--link" id="btnToolLicense" type="button" data-i18n="status.paidAction">라이선스 →</button>
     </div>
     <div id="toolPalette" hidden>
@@ -3018,6 +3021,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
     "make.countGR": "Global {g}\uAC1C \xB7 Semantic {r}\uAC1C",
     "make.countStyles": " \xB7 \uC2A4\uD0C0\uC77C {t}\uAC1C",
+    "make.textOffNote": "\uAE00\uC790 \uC904\uC740 \uAEBC\uC838 \uC788\uC5B4 \uC774\uBC88\uC5D0 \uB9CC\uB4E4\uC9C0 \uC54A\uC544\uC694",
+    // B.116 S5-D6 — 만들기 아래 줄
     "make.tagHas": "\uC788\uC74C",
     "make.tagHasTip": "\uAC19\uC740 \uC774\uB984 \uBCC0\uC218\uAC00 \uC788\uC5B4 \uAC12\uB9CC \uB9DE\uCDB0\uC694",
     "make.tagReuse": "\uC788\uB294 \uBCC0\uC218",
@@ -3072,9 +3077,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.done.sentBind": "{b}\uC5D0 \uC5F0\uACB0\uD588\uC5B4\uC694",
     "common.view": "\uBCF4\uAE30",
     // 공통 상태 줄(§4.1·§2.3)
-    "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694 \xB7 \uC124\uC815 \u203A \uB77C\uC774\uC120\uC2A4\uC5D0\uC11C \uD480 \uC218 \uC788\uC5B4\uC694",
+    "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694",
+    // B.116 S5-D7 — 한 줄, [라이선스 →]는 그대로
     "status.paidAction": "\uB77C\uC774\uC120\uC2A4 \u2192",
-    "lock.tipSuffix": "\uC720\uB8CC \uAE30\uB2A5 \xB7 \uC124\uC815 \u203A \uB77C\uC774\uC120\uC2A4",
+    "lock.tipSuffix": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694",
+    // B.116 S5-D7
     "status.noSelection": "\uC120\uD0DD\uC774 \uC5C6\uC5B4\uC694 \u2014 \uCE94\uBC84\uC2A4\uC5D0\uC11C \uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC138\uC694",
     "status.failed": "{op} \uC2E4\uD328",
     "status.view": "\uBCF4\uAE30",
@@ -11726,6 +11733,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     return (_a3 = mkTsNames.get(tsSig(s))) != null ? _a3 : s.name;
   };
   var mkTypoOn = () => mkGlobalsOn().some((tk) => mkKind(tk) === "text");
+  function syncTextOffNote(showResults) {
+    var _a3;
+    const el2 = $2("makeTextOff");
+    const show = !showResults && !mkRunning && mkReady() && mkTokens.some((tk) => mkKind(tk) === "text" && !mkLocked(tk)) && !mkTypoOn();
+    if (el2.hidden === !show) return;
+    el2.hidden = !show;
+    if (show) el2.title = (_a3 = el2.textContent) != null ? _a3 : "";
+    syncFootShadow();
+    placeToast();
+  }
   var mkTsIsOn = (sig) => {
     var _a3;
     return (_a3 = mkTsUser.get(sig)) != null ? _a3 : mkTypoOn();
@@ -12424,6 +12441,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     $2("makeProg").hidden = !mkRunning;
     $2("makeCount").hidden = mkRunning;
     run.hidden = mkRunning;
+    syncTextOffNote(showResults);
     if (showResults) {
       run.textContent = t("common.close");
       setLock(run, null);
@@ -19271,7 +19289,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function mcRows() {
     return mcShown().map((tk, i) => ({ tk, i })).sort((a, b) => {
       var _a3, _b;
-      return ((_a3 = b.tk.count) != null ? _a3 : 0) - ((_b = a.tk.count) != null ? _b : 0) || a.i - b.i;
+      return tokenFree(b.tk) - tokenFree(a.tk) || ((_a3 = b.tk.count) != null ? _a3 : 0) - ((_b = a.tk.count) != null ? _b : 0) || a.i - b.i;
     }).slice(0, 4).map((x) => x.tk);
   }
   function renderMakeCard(put, lib) {

@@ -917,6 +917,8 @@
     // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
     "make.countGR": "Global {g}\uAC1C \xB7 Semantic {r}\uAC1C",
     "make.countStyles": " \xB7 \uC2A4\uD0C0\uC77C {t}\uAC1C",
+    "make.textOffNote": "\uAE00\uC790 \uC904\uC740 \uAEBC\uC838 \uC788\uC5B4 \uC774\uBC88\uC5D0 \uB9CC\uB4E4\uC9C0 \uC54A\uC544\uC694",
+    // B.116 S5-D6 — 만들기 아래 줄
     "make.tagHas": "\uC788\uC74C",
     "make.tagHasTip": "\uAC19\uC740 \uC774\uB984 \uBCC0\uC218\uAC00 \uC788\uC5B4 \uAC12\uB9CC \uB9DE\uCDB0\uC694",
     "make.tagReuse": "\uC788\uB294 \uBCC0\uC218",
@@ -971,9 +973,11 @@
     "make.done.sentBind": "{b}\uC5D0 \uC5F0\uACB0\uD588\uC5B4\uC694",
     "common.view": "\uBCF4\uAE30",
     // 공통 상태 줄(§4.1·§2.3)
-    "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694 \xB7 \uC124\uC815 \u203A \uB77C\uC774\uC120\uC2A4\uC5D0\uC11C \uD480 \uC218 \uC788\uC5B4\uC694",
+    "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694",
+    // B.116 S5-D7 — 한 줄, [라이선스 →]는 그대로
     "status.paidAction": "\uB77C\uC774\uC120\uC2A4 \u2192",
-    "lock.tipSuffix": "\uC720\uB8CC \uAE30\uB2A5 \xB7 \uC124\uC815 \u203A \uB77C\uC774\uC120\uC2A4",
+    "lock.tipSuffix": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694",
+    // B.116 S5-D7
     "status.noSelection": "\uC120\uD0DD\uC774 \uC5C6\uC5B4\uC694 \u2014 \uCE94\uBC84\uC2A4\uC5D0\uC11C \uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC138\uC694",
     "status.failed": "{op} \uC2E4\uD328",
     "status.view": "\uBCF4\uAE30",

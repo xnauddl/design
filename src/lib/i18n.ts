@@ -894,6 +894,7 @@ export const STRINGS: Record<string, string> = {
   'make.countFail': '세지 못했어요', // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
   'make.countGR': 'Global {g}개 · Semantic {r}개',
   'make.countStyles': ' · 스타일 {t}개',
+  'make.textOffNote': '글자 줄은 꺼져 있어 이번에 만들지 않아요', // B.116 S5-D6 — 만들기 아래 줄
   'make.tagHas': '있음',
   'make.tagHasTip': '같은 이름 변수가 있어 값만 맞춰요',
   'make.tagReuse': '있는 변수',
@@ -945,9 +946,9 @@ export const STRINGS: Record<string, string> = {
   'make.done.sentBind': '{b}에 연결했어요',
   'common.view': '보기',
   // 공통 상태 줄(§4.1·§2.3)
-  'status.paid': '유료 기능이에요 · 설정 › 라이선스에서 풀 수 있어요',
+  'status.paid': '유료 기능이에요', // B.116 S5-D7 — 한 줄, [라이선스 →]는 그대로
   'status.paidAction': '라이선스 →',
-  'lock.tipSuffix': '유료 기능 · 설정 › 라이선스',
+  'lock.tipSuffix': '유료 기능이에요', // B.116 S5-D7
   'status.noSelection': '선택이 없어요 — 캔버스에서 레이어를 선택하세요',
   'status.failed': '{op} 실패',
   'status.view': '보기',
