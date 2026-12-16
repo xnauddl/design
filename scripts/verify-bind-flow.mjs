@@ -9544,6 +9544,133 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   }
 }
 
+/* ---------- B.16 E 남은 작은 차이(ia-v4 B.16 E · §4.1 · §4.2 · §7 · §2.6) ---------- */
+{
+  console.log('\n— B.16 E 남은 작은 차이(ia-v4 B.16 E)');
+  const selText = (p) => p.$eval('#selCards', (e) => e.textContent);
+  // ① E1 — 소수 크기 건너뜀 글
+  {
+    const p = await open(560, 'select');
+    await openSel(p);
+    await found(p, { candidates: [cand('n1', 'itemSpacing', 'sp8', 'spacing/8')], bound: 1, skipped: 1, reasons: { 'size-fraction': 1 } });
+    await p.waitForTimeout(60);
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    if (await visible(p, '#bindSkipToggle')) await p.click('#bindSkipToggle');
+    await p.waitForTimeout(40);
+    const names = await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent));
+    check('B.16 E1 소수 크기 건너뜀 → "소수 크기(정수만)"', names.includes('소수 크기(정수만)') && !names.some((n) => n.includes('정확 일치만')), JSON.stringify(names));
+    await p.close();
+  }
+  // ② E3 — 상태 5 · 조용히 다시 읽는 동안 "Text Style {t}곳" 뺌
+  {
+    const p = await open(560, 'select');
+    await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+    await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+    await recv(p, { ...sel(1, 1), scanned: 40, ids: ['1:2'] });
+    await p.waitForTimeout(450);
+    const lib = { libraryVars: [{ id: 'L1', name: 'core/blue/500', collection: 'Core', type: 'COLOR', value: { kind: 'color', hex: '#3366FF' }, aliasTargets: [] }] };
+    await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { L1: { places: 2, layers: 1 } }, lib));
+    await found(p, { candidates: [], bound: 0 }, B2_TS, { hasStyle: 1 });
+    const ex = (await sent(p, 'EXTRACT')).at(-1);
+    if (ex) await recv(p, { type: 'EXTRACT_RESULT', tokens: [], warnings: [], selection: 1, reqId: ex.reqId });
+    await p.waitForTimeout(80);
+    check('B.16 E3 상태 5 결과 — "Text Style 2곳" 보임', (await selText(p)).includes('Text Style 2곳'), await selText(p));
+    const n0 = (await sent(p, 'APPLY')).length;
+    await reenter(p);
+    await p.waitForTimeout(600);
+    const during = await selText(p);
+    check('B.16 E3 창 다시 들어옴(조용한 찾기 나감) 동안 — "Text Style" 줄 없음', (await sent(p, 'APPLY')).length === n0 + 1 && !during.includes('Text Style'), `${(await sent(p, 'APPLY')).length - n0} ${during}`);
+    await found(p, { candidates: [], bound: 0 }, B2_TS, { hasStyle: 1 });
+    await p.waitForTimeout(80);
+    check('B.16 E3 응답 뒤 — 다시 보임', (await selText(p)).includes('Text Style 2곳'), await selText(p));
+    await p.close();
+  }
+  // ③ E4 — 찾기 실패는 늘 [다시 시도] · 연결 실패는 그대로
+  {
+    const p = await open(560, 'select');
+    await openSel(p);
+    await goSub(p, 'bind');
+    await p.waitForTimeout(60);
+    await recv(p, { type: 'ERROR', op: 'APPLY', reqId: await lastReq(p, 'APPLY'), message: 'read-only' });
+    await p.waitForTimeout(40);
+    check('B.16 E4 찾기 실패(read-only) → [다시 시도] 있음', (await p.$('#applyStatus .retry-btn')) !== null);
+    const n0 = (await sent(p, 'APPLY')).length;
+    await p.click('#applyStatus .retry-btn');
+    await p.waitForTimeout(40);
+    check('B.16 E4 [다시 시도] → 사용자 찾기(APPLY 1개 · 진행 띠)', (await sent(p, 'APPLY')).length === n0 + 1 && await visible(p, '#applyProgress'), `${(await sent(p, 'APPLY')).length - n0}`);
+    await found(p, { candidates: [cand('n1', 'itemSpacing', 'sp8', 'spacing/8')], bound: 0 });
+    await p.waitForTimeout(60);
+    await p.click('#btnApplyConfirm');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'ERROR', op: 'APPLY_SELECTED', reqId: await lastReq(p, 'APPLY_SELECTED'), message: 'read-only' });
+    await p.waitForTimeout(40);
+    check('B.16 E4 연결 실패(read-only) → [다시 시도] 없음(그대로)', (await p.$('#applyStatus .retry-btn')) === null && (await p.$('#applyStatus .ux.danger, #applyStatus .danger')) !== null);
+    await p.close();
+  }
+  // ④ E5 — 최소화 중 작업 뒤 펼침 → 쓰는 변수 실패 기억이 있어도 SCAN_USAGE
+  const e5 = async (work) => {
+    const p = await open(560, 'select');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, sel(1, 0));
+    await p.waitForTimeout(450);
+    await recv(p, { type: 'ERROR', op: 'SCAN_USAGE', reqId: await lastReq(p, 'SCAN_USAGE'), message: 'boom' });
+    await found(p);
+    await p.waitForTimeout(60);
+    let av = null;
+    if (work) {
+      await p.click('#tabbtn-variables');
+      await p.waitForTimeout(40);
+      await p.click('#varSide [data-key="side:col:g"]');
+      await p.waitForTimeout(30);
+      await p.click('.vf-n[data-id="sp8"]');
+      av = (await sent(p, 'APPLY_VARIABLE')).at(-1);
+      await p.click('#tabbtn-select');
+      await p.waitForTimeout(60);
+    }
+    await p.click('#btnMinimize');
+    await p.waitForTimeout(40);
+    if (av) await recv(p, { type: 'VARIABLE_APPLIED', reqId: av.reqId, applied: 1, skipped: 0, skipReasons: {}, name: 'spacing/8' });
+    await p.waitForTimeout(40);
+    const u0 = (await sent(p, 'SCAN_USAGE')).length;
+    await p.click('#btnExpand');
+    await p.waitForTimeout(80);
+    const d = (await sent(p, 'SCAN_USAGE')).length - u0;
+    await p.close();
+    return d;
+  };
+  { const d = await e5(true); check('B.16 E5 최소화 중 작업 → 펼침 — 실패 기억이 있어도 SCAN_USAGE 1개', d === 1, String(d)); }
+  { const d = await e5(false); check('B.16 E5 작업 없이 펼침 — 실패 기억이면 보내지 않음(그대로)', d === 0, String(d)); }
+  // ⑤ E6 — 최소화 중 찾기 실패 [보기] → 누른 화면
+  const e6 = async (onBind) => {
+    const p = await open(560, 'select');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, { ...sel(1, 0), scanned: 400 });
+    await p.waitForTimeout(450);
+    if (onBind) { await goSub(p, 'bind'); await p.waitForTimeout(60); }
+    await p.click(onBind ? '#bindEmpty button' : '#selCards [data-k="read"]');
+    await p.waitForTimeout(40);
+    const ap = (await sent(p, 'APPLY')).at(-1);
+    await p.click('#btnMinimize');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'ERROR', op: 'APPLY', reqId: ap.reqId, message: 'boom' });
+    await p.waitForTimeout(40);
+    await p.click('#btnExpand');
+    await p.waitForTimeout(100);
+    if (!onBind) { await goSub(p, 'bind'); await p.waitForTimeout(60); } // 다른 화면에 있다가(탭 · ←는 알림을 걷음)
+    const act = await toastAct(p);
+    await p.click('#toastHost .ds-toast__action');
+    await p.waitForTimeout(80);
+    const where = await p.evaluate(() => (document.querySelector('#subTitle')?.offsetParent ? 'sub:' + document.querySelector('#subTitle').textContent : 'home'));
+    await p.close();
+    return { act, where };
+  };
+  { const r = await e6(false); check('B.16 E6 첫 화면 [읽기] → 최소화 중 실패 → [보기] → 첫 화면', r.act === '보기' && r.where === 'home', JSON.stringify(r)); }
+  { const r = await e6(true); check('B.16 E6 연결 화면 [읽기]로 시작 → [보기] → 연결 화면', r.act === '보기' && r.where.startsWith('sub:'), JSON.stringify(r)); }
+}
+
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);

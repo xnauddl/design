@@ -80,7 +80,7 @@
     "reason.deleted-var": "\uC0AD\uC81C\uB41C \uBCC0\uC218\uC5D0 \uC5F0\uACB0\uB428",
     "reason.changed": "\uADF8 \uC0AC\uC774 \uBC14\uB01C",
     "reason.error": "\uC5F0\uACB0 \uC2E4\uD328",
-    "reason.size-fraction": "\uC18C\uC218 \uD06C\uAE30(\uC815\uD655 \uC77C\uCE58\uB9CC)",
+    "reason.size-fraction": "\uC18C\uC218 \uD06C\uAE30(\uC815\uC218\uB9CC)",
     "reason.fraction": "\uC18C\uC218 \uAC12(\uC815\uC218\uB9CC)",
     // 마법사 시퀀서 단계 결과
     "wizard.seq.stoppedPrev": "\uC774\uC804 \uB2E8\uACC4 \uC911\uB2E8\uC73C\uB85C \uAC74\uB108\uB700",
