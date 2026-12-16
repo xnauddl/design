@@ -6934,7 +6934,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | 7-11 내보내기 미리 보기 | 닫음 — #170(ia-v3 A.26) Global끼리 같은 이름 알림 `export.dupGlobal` · ②′. 저장 전 컬렉션 보이기는 비목표(#37) 유지 | 문서만 |
 
 - [x] 0단계 · 대략 시안 1장(`/mnt/project-files/s5/rough/s5-rough.png` — 2026-12-16 사용자 OK, D 뺌)
-- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(3회: 중대 7 · 사소 8 → 1 · 4 → 0 · 2, 사소도 고침)
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(3회: 중대 7 · 사소 8 → 1 · 4 → 0 · 2. 잠금 글 바꾼 뒤 2회: 중대 1 · 사소 4 → 0 · 3 — 남은 사소(ia-v3 §3 말줄임 예 · 부록 B 옛 키 줄)는 구현 때)
 - [ ] 정밀 시안(v1 `s5/v1/` — A · C 그대로, B는 v2 `s5/v2/` 「유료 기능이에요」 + [라이선스 →])
 - [ ] 구현: `ui.ts` 만들기 아래 줄 `#makeTextOff`(+ `syncFootShadow` · `placeToast`) · i18n `make.textOffNote` 새 키 · `status.paid` · `lock.tipSuffix` 값 바꿈 · `mcRows` 정렬 · `verify-bind-flow` B.116 블록(A 보임 · 숨김 조건 · 잠긴 글자 줄 · `--foot-h`, B 잠금 글 · 툴팁 꼬리 새 검사 · `ui.html` 폴백 세 곳, C 순서 · 4줄 고르기)
 - [ ] 4검사 · `dist/` · 실화면
