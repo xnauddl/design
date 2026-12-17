@@ -859,6 +859,10 @@
     "v4.backHome": "\u2190 \uB3CC\uC544\uAC00\uAE30",
     "v4.subBind": "\uC5F0\uACB0",
     "v4.varEmpty": "\uC544\uC9C1 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
+    "v4.varEmptyDescPaid": "\uC120\uD0DD\uD55C \uB808\uC774\uC5B4\uC758 \uAC12\uC73C\uB85C Global \xB7 Semantic\uC744 \uD55C \uBC88\uC5D0 \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694",
+    // B.120 VE-D1 — 빈 상태 설명(유료)
+    "v4.varEmptyDescFree": "\uC120\uD0DD\uD55C \uB808\uC774\uC5B4\uC758 \uAC12\uC73C\uB85C Global \uBCC0\uC218\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694",
+    // B.120 VE-D1 — 빈 상태 설명(무료 — 만들기는 Global만)
     "v4.makeFromSel": "\uC120\uD0DD\uC5D0\uC11C \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "tab.settings": "\uC124\uC815",
     // 최소화(IA v3 §4.9)

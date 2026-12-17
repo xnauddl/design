@@ -191,10 +191,14 @@
     .sub-right { display: flex; min-width: 0; font-size: var(--font-size-sm); white-space: nowrap; }
     .sub-right-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .sub-right-tail { flex: 0 0 auto; white-space: pre; }
-    .var-empty { padding: var(--space-10) var(--space-2); text-align: center; }
-    /* B.16 C1 — 빈 상태 [＋ 변수 만들기](ia-v4 §4.6 "빈 상태"): 하단 단추와 같은 plus 아이콘 + 글, 링크 단추 */
-    .var-empty-create { display: inline-flex; align-items: center; gap: var(--space-1); vertical-align: bottom; }
-    .var-empty-create svg { width: 14px; height: 14px; flex: none; }
+    /* B.120 VE-D1 — 빈 상태 가운데 묶음(제목 · 설명 · 주 버튼 · 안내 글). 카드 아님(§2.8). .vt-empty(뒤에 옴)의 위 16을 덮어 40. */
+    .vt-empty.var-empty { display: flex; padding: var(--space-10) var(--space-2) 0; text-align: center; flex-direction: column; align-items: center; } /* 숨김은 인라인 display:none이 앞섬 */
+    .ve-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+    .ve-desc { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: var(--space-1) 0 var(--space-4); }
+    .ve-hint { font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin-top: var(--space-2); }
+    /* B.120 VE-D3 — 빈 상태 아래 고정 줄: 창 전체 폭(사이드바 없음) · 아이콘 x 12 · 큰 창은 최대 560 가운데 */
+    #varEmptyFoot { left: 0; padding-left: var(--space-2); }
+    body.is-large #varEmptyFoot { max-width: 560px; margin-inline: auto; }
     /* IA v4 §4.2 연결 화면 */
     .sub-foot { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; background: var(--color-background-primary); border-top: 1px solid var(--color-border-default); }
 
@@ -1086,7 +1090,14 @@
 
    <!-- 변수 목록(§4.4) -->
    <!-- 로컬 변수 0개(IA v4 §4.6 빈 상태) -->
-   <div class="vt-empty var-empty" id="varEmpty" style="display:none"><span data-i18n="v4.varEmpty">아직 변수가 없어요</span> · <button class="link link-btn ds-btn--link" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button> · <button class="link link-btn ds-btn--link var-empty-create" id="btnVarEmptyCreate" type="button"><i data-ds-icon="plus"></i><span data-i18n="list.createVar">변수 만들기</span></button></div>
+   <!-- B.120 VE-D1–VE-D4(ia-v4 §2.14): 제목 · 등급별 설명(ui.ts가 채움) · 주 버튼 · 기준 없을 때 안내 글 · 아래 고정 줄 [＋ 변수 만들기] -->
+   <div class="vt-empty var-empty" id="varEmpty" style="display:none">
+    <div class="ve-title" data-i18n="v4.varEmpty">아직 변수가 없어요</div>
+    <div class="ve-desc" id="varEmptyDesc"></div>
+    <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button>
+    <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>선택이 없어요 — 캔버스에서 레이어를 선택해 주세요</div>
+    <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><i data-ds-icon="plus"></i><span data-i18n="list.createVar">변수 만들기</span></button></div>
+   </div>
 
    <div id="varList" style="display:none">
     <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [안 쓰는 변수 찾기] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰 · S-4 안 쓰는 변수 찾기 단추) -->
