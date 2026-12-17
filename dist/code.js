@@ -5397,7 +5397,39 @@
     effectFloat: "Other",
     other: "Other"
   };
-  var byName2 = (a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+  var isDigit = (c) => c >= 48 && c <= 57;
+  function compareNameNum(a, b) {
+    let i = 0;
+    let j = 0;
+    while (i < a.length && j < b.length) {
+      const ca = a.charCodeAt(i);
+      const cb = b.charCodeAt(j);
+      if (isDigit(ca) && isDigit(cb)) {
+        let ie = i;
+        while (ie < a.length && isDigit(a.charCodeAt(ie))) ie++;
+        let je = j;
+        while (je < b.length && isDigit(b.charCodeAt(je))) je++;
+        let is = i;
+        while (is < ie - 1 && a.charCodeAt(is) === 48) is++;
+        let js = j;
+        while (js < je - 1 && b.charCodeAt(js) === 48) js++;
+        const na = a.slice(is, ie);
+        const nb = b.slice(js, je);
+        if (na.length !== nb.length) return na.length - nb.length;
+        if (na !== nb) return na < nb ? -1 : 1;
+        i = ie;
+        j = je;
+        continue;
+      }
+      if (ca !== cb) return ca - cb;
+      i++;
+      j++;
+    }
+    if (i < a.length) return 1;
+    if (j < b.length) return -1;
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+  var byName2 = (a, b) => compareNameNum(a.name, b.name);
   function groupBody(mine, opts) {
     const body = [];
     for (const g of CSS_GROUP_ORDER) {
@@ -5418,16 +5450,20 @@
     return [...cssBlockHead(CSS_HEAD[tier]), ":root {", ...groupBody(mine, opts), "}"];
   }
   var TIER_UPPER = { Global: "GLOBAL", Semantic: "SEMANTIC" };
-  var cssAttr = (v) => v.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  function modeBlock(base, mode, tier, opts) {
+  function modeChanged(base, mode, tier, sig) {
     const byId = new Map(mode.tokens.filter((t2) => t2.id !== void 0).map((t2) => [t2.id, t2]));
     const changed = [];
     for (const b of base) {
       if (b.collection !== tier || b.id === void 0) continue;
       const m = byId.get(b.id);
       if (!m) continue;
-      if (tokenCssLines(m, opts).join("\n") !== tokenCssLines(b, opts).join("\n")) changed.push(m);
+      if (sig(m) !== sig(b)) changed.push(m);
     }
+    return changed;
+  }
+  var cssAttr = (v) => v.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  function modeBlock(base, mode, tier, opts) {
+    const changed = modeChanged(base, mode, tier, (t2) => tokenCssLines(t2, opts).join("\n"));
     if (!changed.length) return null;
     const title = `${TIER_UPPER[tier]} \u2014 ${mode.titles[tier].replace(/\*\//g, "*\\/")} mode (only values that differ)`;
     return [...cssBlockHead(title), `[data-theme="${cssAttr(mode.key)}"] {`, ...groupBody(changed, opts), "}"];
@@ -5492,7 +5528,14 @@
         return (_b = token.value) != null ? _b : "";
     }
   }
-  function toW3C(tokens, opts) {
+  function w3cLeaves(t2, opts) {
+    const leaf = { $value: w3cValue(t2, opts) };
+    const ty = W3C_TYPE[t2.kind];
+    if (ty) leaf.$type = ty;
+    const italic = !t2.aliasOf && t2.kind === "fontWeight" && splitWeightStyle(t2.value).italic;
+    return italic ? { leaf, style: { $type: "fontStyle", $value: "italic" } } : { leaf };
+  }
+  function w3cTree(tokens, opts) {
     var _a;
     const root = {};
     for (const t2 of tokens) {
@@ -5503,14 +5546,30 @@
         if (!node[key] || "$value" in node[key]) node[key] = (_a = node[key]) != null ? _a : {};
         node = node[key];
       }
-      const leaf = { $value: w3cValue(t2, opts) };
-      const ty = W3C_TYPE[t2.kind];
-      if (ty) leaf.$type = ty;
+      const { leaf, style } = w3cLeaves(t2, opts);
       node[segs[segs.length - 1]] = leaf;
-      if (!t2.aliasOf && t2.kind === "fontWeight" && splitWeightStyle(t2.value).italic) {
-        node[`${segs[segs.length - 1]}-style`] = { $type: "fontStyle", $value: "italic" };
-      }
+      if (style) node[`${segs[segs.length - 1]}-style`] = style;
     }
+    return root;
+  }
+  function toW3C(tokens, opts, textStyles, modes) {
+    const root = {};
+    const order = [];
+    const put = (name, node) => {
+      if (!Object.keys(node).length) return;
+      root[name] = node;
+      order.push(name);
+    };
+    const TIERS = [["Global", "global"], ["Semantic", "semantic"]];
+    for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t2) => t2.collection === tier), opts));
+    const typo = {};
+    textStylesToW3C([...textStyles].sort(byName2), opts, typo);
+    put("typography", typo);
+    const sig = (t2) => JSON.stringify(w3cLeaves(t2, opts));
+    for (const m of modes) {
+      for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts));
+    }
+    if (order.length) root.$metadata = { tokenSetOrder: order };
     return JSON.stringify(root, null, 2);
   }
   function dedupeByName(tokens) {
@@ -5729,9 +5788,7 @@
   function exportTokens(tokens, opts, textStyles = [], modes = []) {
     const list = dedupeByName(tokens);
     if (opts.format === "css") return toCss(list, opts, textStyles, modes);
-    const root = JSON.parse(toW3C(list, opts));
-    textStylesToW3C(textStyles, opts, root);
-    return JSON.stringify(root, null, 2);
+    return toW3C(list, opts, textStyles, modes);
   }
 
   // src/lib/krdsType.ts
@@ -16658,7 +16715,7 @@
             return { id: c.id, tier: (_a2 = tiers.get(c.id)) != null ? _a2 : 0, defaultModeId: c.defaultModeId, modes: c.modes };
           });
           const modes = resolveExportModes(inputs, modeCols);
-          tokens.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+          tokens.sort((a, b) => compareNameNum(a.name, b.name));
           const styles = (await figma.getLocalTextStylesAsync()).map((st) => ({
             name: st.name,
             fontFamily: st.fontName.family,
@@ -16667,7 +16724,7 @@
             lineHeight: st.lineHeight.unit === "AUTO" ? { unit: "auto", value: 0 } : { unit: st.lineHeight.unit === "PERCENT" ? "percent" : "px", value: st.lineHeight.value },
             letterSpacing: { unit: st.letterSpacing.unit === "PERCENT" ? "percent" : "px", value: st.letterSpacing.value }
           }));
-          styles.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+          styles.sort((a, b) => compareNameNum(a.name, b.name));
           const content = exportTokens(tokens, {
             format: msg.format,
             fontSizeUnit: msg.fontSizeUnit,

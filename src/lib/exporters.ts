@@ -162,7 +162,7 @@ function tokenCssLines(t: ExportToken, opts: ExportOptions): string[] {
 /*
  * CSS 파일 모양(ia-v3 §4.4 "CSS 파일 모양" — 2026-11-20 사용자 결정):
  * 계층 먼저(GLOBAL → SEMANTIC → TEXT STYLES 블록마다 `:root`), 블록 안은 종류 묶음,
- * 묶음 안은 Figma 이름 코드 단위 비교 순. 빈 묶음 · 빈 블록은 주석까지 생략.
+ * 묶음 안은 Figma 이름 숫자 비교 순(`compareNameNum` — B.118 WJ-D5). 빈 묶음 · 빈 블록은 주석까지 생략.
  * 머리 주석은 코드 상수(번역하지 않음 — 내보낸 파일은 코드).
  */
 const CSS_RULE = '='.repeat(74);
@@ -194,8 +194,47 @@ const CSS_GROUP_OF: Record<TokenKind, CssGroup> = {
   other: 'Other',
 };
 
-/** 이름순 — 코드 단위 비교(실행 환경의 언어 설정과 무관하게 늘 같은 순서). */
-const byName = <T extends { name: string }>(a: T, b: T): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+/**
+ * 이름 비교 — 이름 안 숫자를 값으로 본다(ia-v4 §2.12 WJ-D5). 앞에서부터 한 글자씩 견주고,
+ * 두 쪽 모두 그 자리가 ASCII 숫자면 이어진 숫자 덩어리를 값으로(앞의 0을 뗀 길이 → 코드 단위),
+ * 그 밖은 그 글자를 코드 단위로 견준다. 한쪽이 먼저 끝나면 작다. 끝까지 같고 글이 다르면(`01` · `1`)
+ * 전체 글의 코드 단위로 — 0은 같은 글일 때만. 언어 설정과 무관(`localeCompare`를 쓰지 않는다).
+ */
+const isDigit = (c: number): boolean => c >= 48 && c <= 57;
+export function compareNameNum(a: string, b: string): number {
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const ca = a.charCodeAt(i);
+    const cb = b.charCodeAt(j);
+    if (isDigit(ca) && isDigit(cb)) {
+      let ie = i;
+      while (ie < a.length && isDigit(a.charCodeAt(ie))) ie++;
+      let je = j;
+      while (je < b.length && isDigit(b.charCodeAt(je))) je++;
+      let is = i;
+      while (is < ie - 1 && a.charCodeAt(is) === 48) is++;
+      let js = j;
+      while (js < je - 1 && b.charCodeAt(js) === 48) js++;
+      const na = a.slice(is, ie);
+      const nb = b.slice(js, je);
+      if (na.length !== nb.length) return na.length - nb.length;
+      if (na !== nb) return na < nb ? -1 : 1;
+      i = ie;
+      j = je;
+      continue;
+    }
+    if (ca !== cb) return ca - cb;
+    i++;
+    j++;
+  }
+  if (i < a.length) return 1;
+  if (j < b.length) return -1;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** 이름순 — `compareNameNum`(B.118 WJ-D5). */
+const byName = <T extends { name: string }>(a: T, b: T): number => compareNameNum(a.name, b.name);
 
 /** 한 계층의 블록 — 변수가 없으면 null. */
 /** 종류 묶음으로 나눈 블록 몸통(`/* Color *\/` 묶음 · 묶음 안 이름순 · 묶음 사이 빈 줄). */
@@ -219,6 +258,23 @@ function tierBlock(tokens: readonly ExportToken[], tier: 'Global' | 'Semantic', 
 }
 
 const TIER_UPPER = { Global: 'GLOBAL', Semantic: 'SEMANTIC' } as const;
+
+/**
+ * 모드에서 바뀐 토큰 — 기본 모드의 남는 변수(`base`, dedupe 뒤 · 이름순)마다 그 모드로 푼 토큰을 `id`로 짝짓고,
+ * 출력 글(`sig` — CSS 줄 · W3C 잎)이 기본과 다를 때만. 짝이 없으면(③) 뺀다. 순서는 `base` 순서.
+ * CSS 모드 블록(ia-v3 §4.4)과 W3C 모드 세트(ia-v4 §2.12 WJ-D3)가 함께 쓴다.
+ */
+function modeChanged(base: readonly ExportToken[], mode: ExportModeSet, tier: 'Global' | 'Semantic', sig: (t: ExportToken) => string): ExportToken[] {
+  const byId = new Map(mode.tokens.filter((t) => t.id !== undefined).map((t) => [t.id as string, t]));
+  const changed: ExportToken[] = [];
+  for (const b of base) {
+    if (b.collection !== tier || b.id === undefined) continue;
+    const m = byId.get(b.id);
+    if (!m) continue; // ③ — 이 모드에서는 끝까지 풀리지 않음: 여기서만 뺀다
+    if (sig(m) !== sig(b)) changed.push(m);
+  }
+  return changed;
+}
 const cssAttr = (v: string): string => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
 /**
@@ -226,14 +282,7 @@ const cssAttr = (v: string): string => v.replace(/\\/g, '\\\\').replace(/"/g, '\
  * 그 모드의 줄이 기본 줄과 다를 때만. 넣을 것이 없으면 null.
  */
 function modeBlock(base: readonly ExportToken[], mode: ExportModeSet, tier: 'Global' | 'Semantic', opts: ExportOptions): string[] | null {
-  const byId = new Map(mode.tokens.filter((t) => t.id !== undefined).map((t) => [t.id as string, t]));
-  const changed: ExportToken[] = [];
-  for (const b of base) {
-    if (b.collection !== tier || b.id === undefined) continue;
-    const m = byId.get(b.id);
-    if (!m) continue; // ③ — 이 모드에서는 끝까지 풀리지 않음: 이 블록에서만 뺀다
-    if (tokenCssLines(m, opts).join('\n') !== tokenCssLines(b, opts).join('\n')) changed.push(m);
-  }
+  const changed = modeChanged(base, mode, tier, (t) => tokenCssLines(t, opts).join('\n'));
   if (!changed.length) return null;
   const title = `${TIER_UPPER[tier]} — ${mode.titles[tier].replace(/\*\//g, '*\\/')} mode (only values that differ)`;
   return [...cssBlockHead(title), `[data-theme="${cssAttr(mode.key)}"] {`, ...groupBody(changed, opts), '}'];
@@ -308,7 +357,17 @@ interface W3CLeaf {
 }
 type W3CNode = { [key: string]: W3CNode | W3CLeaf };
 
-function toW3C(tokens: ExportToken[], opts: ExportOptions): string {
+/** 한 토큰의 W3C 잎(+ italic 짝 잎 — 비표준 fontStyle). */
+function w3cLeaves(t: ExportToken, opts: ExportOptions): { leaf: W3CLeaf; style?: W3CLeaf } {
+  const leaf: W3CLeaf = { $value: w3cValue(t, opts) };
+  const ty = W3C_TYPE[t.kind];
+  if (ty) leaf.$type = ty;
+  const italic = !t.aliasOf && t.kind === 'fontWeight' && splitWeightStyle(t.value as string | number).italic;
+  return italic ? { leaf, style: { $type: 'fontStyle', $value: 'italic' } } : { leaf };
+}
+
+/** 토큰들 → 이름 경로 나무(세트 하나의 몸통 — ia-v4 §2.12 WJ-D2). 넣는 순서 = 받은 순서. */
+function w3cTree(tokens: readonly ExportToken[], opts: ExportOptions): W3CNode {
   const root: W3CNode = {};
   for (const t of tokens) {
     const segs = t.name.split('/').filter(Boolean);
@@ -318,16 +377,35 @@ function toW3C(tokens: ExportToken[], opts: ExportOptions): string {
       if (!node[key] || '$value' in node[key]) node[key] = (node[key] as W3CNode) ?? {};
       node = node[key] as W3CNode;
     }
-    const leaf: W3CLeaf = { $value: w3cValue(t, opts) };
-    const ty = W3C_TYPE[t.kind];
-    if (ty) leaf.$type = ty;
+    const { leaf, style } = w3cLeaves(t, opts);
     node[segs[segs.length - 1]] = leaf;
-
-    // italic 동반 토큰(비표준 fontStyle)
-    if (!t.aliasOf && t.kind === 'fontWeight' && splitWeightStyle(t.value as string | number).italic) {
-      node[`${segs[segs.length - 1]}-style`] = { $type: 'fontStyle', $value: 'italic' };
-    }
+    if (style) node[`${segs[segs.length - 1]}-style`] = style;
   }
+  return root;
+}
+
+/**
+ * W3C 파일 — 맨 위 = 세트(ia-v4 §2.12 WJ-D1): global · semantic · typography · 블록 키마다 global-{키} · semantic-{키},
+ * 빈 세트는 뺀다. 마지막에 `$metadata.tokenSetOrder`(낸 세트 순서). 모두 비면 `{}`.
+ */
+function toW3C(tokens: readonly ExportToken[], opts: ExportOptions, textStyles: readonly ExportTextStyle[], modes: readonly ExportModeSet[]): string {
+  const root: Record<string, unknown> = {};
+  const order: string[] = [];
+  const put = (name: string, node: W3CNode): void => {
+    if (!Object.keys(node).length) return;
+    root[name] = node;
+    order.push(name);
+  };
+  const TIERS = [['Global', 'global'], ['Semantic', 'semantic']] as const;
+  for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t) => t.collection === tier), opts));
+  const typo: W3CNode = {};
+  textStylesToW3C([...textStyles].sort(byName), opts, typo);
+  put('typography', typo);
+  const sig = (t: ExportToken): string => JSON.stringify(w3cLeaves(t, opts));
+  for (const m of modes) {
+    for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts));
+  }
+  if (order.length) root.$metadata = { tokenSetOrder: order };
   return JSON.stringify(root, null, 2);
 }
 
@@ -651,10 +729,8 @@ export function exportTokens(
   modes: readonly ExportModeSet[] = [],
 ): string {
   const list = dedupeByName(tokens);
-  if (opts.format === 'css') return toCss(list, opts, textStyles, modes); // 모드 블록은 CSS만(W3C는 기본 모드만 — A.24)
-  const root = JSON.parse(toW3C(list, opts)) as W3CNode;
-  textStylesToW3C(textStyles, opts, root);
-  return JSON.stringify(root, null, 2);
+  if (opts.format === 'css') return toCss(list, opts, textStyles, modes);
+  return toW3C(list, opts, textStyles, modes); // 세트 · 모드 세트(ia-v4 §2.12 — B.118)
 }
 
 /**
