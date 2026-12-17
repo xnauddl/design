@@ -1448,6 +1448,7 @@ window.onmessage = (event: MessageEvent) => {
       updateGates();
       if (tierChanged) onMakeTierChange();
       renderLicenseLink(); // 티어가 바뀌면 구매 버튼 글 · 툴팁도(B.21)
+      renderVarEmptyDesc(); // B.120 VE-D1 — 빈 상태 설명도 등급별
       break;
     }
     case 'EXPORT_RESULT': {
@@ -3690,7 +3691,7 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
   });
 }
 /** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
-const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'paletteFoot', 'darkFoot', 'tsFoot'];
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot'];
 /** 지금 화면의 보이는 아래 고정 줄. */
 function visibleFoot(): HTMLElement | null {
   for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
@@ -5506,6 +5507,7 @@ function renderVarScreen(): void {
   // 빈 상태에는 검색 칸이 없다 — 거름이 남아 목록이 돌아왔을 때 일부만 보이지 않게 지운다(§4.6 "빈 상태" · B.16 C1).
   if (scr === 'empty' && query) { query = ''; ($('varSearch') as HTMLInputElement).value = ''; }
   updateVarEmptyLock();
+  if (scr === 'empty') renderVarEmptyDesc();
   if (scr === 'list') renderVarList();
   if (lostToEmpty) $('btnVarEmptyCreate').focus();
   renderSelHome();
@@ -5516,6 +5518,14 @@ function renderVarScreen(): void {
 /** 빈 화면 [선택에서 변수 만들기] 잠금 — 선택이 바뀔 때도 따로 정한다(쓰는 변수 결과로 변수 탭을 다시 그리지 않으므로). */
 function updateVarEmptyLock(): void {
   setLock($('btnVarEmptyMake'), baseline ? null : 'prereq', t('status.noSelection'));
+  // B.120 VE-D2 — 잠겼을 때만 버튼 아래 안내 글 · aria-describedby
+  $('varEmptyHint').hidden = !!baseline;
+  if (baseline) $('btnVarEmptyMake').removeAttribute('aria-describedby');
+  else $('btnVarEmptyMake').setAttribute('aria-describedby', 'varEmptyHint');
+}
+/** B.120 VE-D1 — 빈 상태 설명은 등급별(무료 만들기는 Global만). 그릴 때 · 등급이 바뀔 때 다시 정한다. */
+function renderVarEmptyDesc(): void {
+  $('varEmptyDesc').textContent = t(isPaid ? 'v4.varEmptyDescPaid' : 'v4.varEmptyDescFree');
 }
 
 /** 할 일 잠금(ia-v4 §4.1 "할 일" · R5-D2 · B.76) — 목록 기준이 없으면 둘 다 잠근다. [변수 만들기]는 만들기 실행 중이면 열어 둔다(진행 화면으로 돌아오는 길). */

@@ -3920,6 +3920,72 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.close();
 }
 
+/* ---------- B.120 변수 탭 빈 상태 — 주 버튼 하나 + 아래 고정 줄(ia-v4 §2.14 VE-D1–VE-D5) ---------- */
+for (const tier of ['paid', 'free']) {
+  const p = await open(560, 'variables');
+  await recv(p, { type: 'LICENSE_STATUS', tier, unlimited: tier === 'paid', source: 'dev' });
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await p.waitForTimeout(60);
+  const g = await p.evaluate(() => {
+    const px = (e) => e.getBoundingClientRect();
+    const ve = document.getElementById('varEmpty');
+    const make = document.getElementById('btnVarEmptyMake');
+    const foot = document.getElementById('varEmptyFoot');
+    const cr = document.getElementById('btnVarEmptyCreate');
+    const fr = px(foot);
+    return {
+      title: ve.querySelector('.ve-title')?.textContent, titleFs: getComputedStyle(ve.querySelector('.ve-title')).fontSize,
+      desc: document.getElementById('varEmptyDesc').textContent, padTop: getComputedStyle(ve).paddingTop,
+      primary: make.classList.contains('primary') && make.classList.contains('ds-btn--primary'), makeH: Math.round(px(make).height),
+      dot: [...ve.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes('·')), card: ['border-top-width', 'border-radius'].some((k) => parseFloat(getComputedStyle(ve)[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]) > 0),
+      footIn: ve.contains(foot) && foot.contains(cr), footCls: foot.classList.contains('vf-create'), footL: Math.round(fr.left), footR: Math.round(fr.right), footB: Math.round(fr.bottom), footH: Math.round(fr.height), winW: innerWidth, winH: innerHeight,
+      iconX: Math.round(px(cr.querySelector('svg')).left), crCls: cr.classList.contains('ds-btn--ghost') && !cr.classList.contains('link'), crText: cr.textContent.trim(),
+    };
+  });
+  const wantDesc = tier === 'paid' ? '선택한 레이어의 값으로 Global · Semantic을 한 번에 만들 수 있어요' : '선택한 레이어의 값으로 Global 변수를 만들 수 있어요';
+  check(`B.120 VE-D1 ${tier} — 제목 13 · 등급별 설명 · 위 여백 40 · 주 버튼 28 · 구분점 없음 · 카드 아님`, g.title === '아직 변수가 없어요' && g.titleFs === '13px' && g.desc === wantDesc && g.padTop === '40px' && g.primary && g.makeH === 28 && !g.dot && !g.card, JSON.stringify(g));
+  check(`B.120 VE-D3 ${tier} — 아래 고정 줄(.vf-create) 안 [＋ 변수 만들기] · 창 전체 폭 · 바닥 · 높이 40 · 아이콘 x 12(단추 테두리 1 — ±1) · ghost 단추`, g.footIn && g.footCls && g.footL === 0 && g.footR === g.winW && g.footB === g.winH && g.footH === 40 && Math.abs(g.iconX - 12) <= 1 && g.crCls && g.crText === '변수 만들기', JSON.stringify(g));
+  if (tier === 'paid') {
+    // VE-D2 — 기준 없음: 잠김 + 안내 글 · aria-describedby / 기준 있음: 풀림 · 안내 글 숨김
+    const hint = () => p.evaluate(() => ({ shown: !document.getElementById('varEmptyHint').hidden && document.getElementById('varEmptyHint').getClientRects().length > 0, text: document.getElementById('varEmptyHint').textContent, desc: document.getElementById('btnVarEmptyMake').getAttribute('aria-describedby') }));
+    const h0 = await hint();
+    check('B.120 VE-D2 기준 없음 — 주 버튼 잠김 · 안내 글 「선택이 없어요 — …」 · aria-describedby', (await locked(p, '#btnVarEmptyMake')) && h0.shown && h0.text === '선택이 없어요 — 캔버스에서 레이어를 선택해 주세요' && h0.desc === 'varEmptyHint', JSON.stringify(h0));
+    // VE-D4 — Toast는 아래 줄 위 + 12(52)
+    await p.evaluate(() => document.getElementById('btnVarEmptyMake').click()); // aria-disabled는 Playwright가 누르지 않음
+    await p.waitForTimeout(80);
+    const tb = await p.evaluate(() => document.documentElement.style.getPropertyValue('--toast-bottom'));
+    check('B.120 VE-D4 잠긴 주 버튼 누름 → warning Toast · 아래 고정 줄 위 + 12(--toast-bottom 52px)', (await toastTone(p)) === 'warning' && tb === '52px', tb);
+    await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
+    await p.waitForTimeout(40);
+    const h1 = await hint();
+    check('B.120 VE-D2 기준 생김 — 풀림 · 안내 글 숨김 · aria-describedby 없음', !(await locked(p, '#btnVarEmptyMake')) && !h1.shown && h1.desc === null, JSON.stringify(h1));
+    // VE-D4 — 포커스 순서: 탭 패널 → 주 버튼 → [＋ 변수 만들기]
+    await p.focus('#tab-variables');
+    await p.keyboard.press('Tab');
+    const f1 = await p.evaluate(() => document.activeElement?.id);
+    await p.keyboard.press('Tab');
+    const f2 = await p.evaluate(() => document.activeElement?.id);
+    check('B.120 VE-D4 포커스 순서 — 탭 패널 → [선택에서 변수 만들기] → [＋ 변수 만들기]', f1 === 'btnVarEmptyMake' && f2 === 'btnVarEmptyCreate', JSON.stringify([f1, f2]));
+    // 등급이 바뀌면 설명도
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+    await p.waitForTimeout(30);
+    check('B.120 VE-D1 LICENSE_STATUS로 무료가 되면 설명도 무료 글', (await p.textContent('#varEmptyDesc')) === '선택한 레이어의 값으로 Global 변수를 만들 수 있어요', await p.textContent('#varEmptyDesc'));
+  }
+  await p.close();
+}
+{
+  // VE-D3 큰 창(880) — 아래 줄은 최대 560 가운데
+  const p = await open(880, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await p.evaluate(() => document.body.classList.add('is-large'));
+  await p.waitForTimeout(60);
+  const r = await p.evaluate(() => { const b = document.getElementById('varEmptyFoot').getBoundingClientRect(); return { l: Math.round(b.left), w: Math.round(b.width), win: innerWidth }; });
+  check('B.120 VE-D3 큰 창 — 빈 상태 아래 줄 최대 560 · 가운데', r.w === 560 && Math.abs(r.l - (r.win - 560) / 2) <= 1, JSON.stringify(r));
+  await p.close();
+}
+
 /* ---------- S-4 변수 탭 머리 줄 아이콘 · 지정 결과 문장(IA v4 §4.6 "변수 탭 머리 줄 — S-4" · §4.7 "지정 결과 문장 — S-4" · B.58) ---------- */
 {
   const p = await open(560, 'variables');

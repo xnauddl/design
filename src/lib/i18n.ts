@@ -838,6 +838,8 @@ export const STRINGS: Record<string, string> = {
   'v4.backHome': '← 돌아가기',
   'v4.subBind': '연결',
   'v4.varEmpty': '아직 변수가 없어요',
+  'v4.varEmptyDescPaid': '선택한 레이어의 값으로 Global · Semantic을 한 번에 만들 수 있어요', // B.120 VE-D1 — 빈 상태 설명(유료)
+  'v4.varEmptyDescFree': '선택한 레이어의 값으로 Global 변수를 만들 수 있어요', // B.120 VE-D1 — 빈 상태 설명(무료 — 만들기는 Global만)
   'v4.makeFromSel': '선택에서 변수 만들기',
   'tab.settings': '설정',
   // 최소화(IA v3 §4.9)
