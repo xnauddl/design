@@ -496,7 +496,7 @@
     .tl-reading[hidden], .tl-fail[hidden] { display: none; }
     .tl-fail { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); color: var(--color-state-error); background: var(--color-state-error-subtle); }
     .ts-vars-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-    #tsTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
+    #tsTree .vchip .vl, #makeTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
     #tsFamily { width: 180px; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
@@ -1156,7 +1156,7 @@
       <div id="renameTree" class="tree" role="treegrid" data-i18n-aria-label="rename.treeAria" aria-label="바꿀 이름"></div>
       <div class="status" id="renameStatus"></div>
       <div class="sub-foot" id="renameFoot">
-        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">레이어 이름만 바뀌어요 · ⌘Z로 되돌릴 수 있어요</span>
+        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">레이어 이름만 바뀌어요 · {undo}로 되돌릴 수 있어요</span>
         <span class="grow"></span>
         <button id="btnRename" class="primary ds-btn--primary" type="button" data-i18n="rename.applyBtn">이름 바꾸기</button>
       </div>
@@ -1174,7 +1174,7 @@
       <div id="makePanel">
         <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">켠 값만 만들거나 있는 변수에 연결해요</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>라이선스 →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">모두 켜기</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">모두 끄기</button></span></div>
         <div class="bind-empty" id="makeEmpty" hidden></div>
-        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Global 탭에서 Typography를 켜면 스타일에 변수가 붙어요</div>
+        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Global 탭에서 Typography를 켜면 스타일에 변수가 연결돼요</div>
         <div class="make-tabnote" id="makeTabNote" hidden></div>
         <div id="makeTree" class="tree" role="treegrid" aria-label="Global"></div>
       </div>

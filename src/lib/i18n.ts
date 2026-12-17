@@ -20,8 +20,8 @@ export const STRINGS: Record<string, string> = {
   'common.running': '실행 중…',
 
   // 팔레트
-  'palette.invalidHex': '브랜드색을 #RRGGBB 형식으로 입력하세요.',
-  'palette.invalidHex2': '보조색을 #RRGGBB 형식으로 입력하세요.',
+  'palette.invalidHex': '기준 색을 #RRGGBB 형식으로 입력해 주세요',
+  'palette.invalidHex2': '보조색을 #RRGGBB 형식으로 입력해 주세요',
 
   // 추출 / 토큰 생성
 
@@ -40,11 +40,8 @@ export const STRINGS: Record<string, string> = {
   'dark.hintTip': 'Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 글자는 기본 배경과 대비 4.5 : 1, 아이콘은 3 : 1 이상이 되게 맞춰요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.',
   'dark.genBtn': '다크 만들기',
   // 내보내기
-  'export.saved': '{format} — {file}로 저장했어요.',
+  'export.saved': '파일을 저장했어요',
   'export.empty': '내보낼 변수가 없어요 — 먼저 변수를 만들어 주세요',
-  'export.clash': 'Global과 이름이 같은 Semantic {n}개는 Global 값만 냈어요: {names}',
-  'export.dupGlobal': 'Global끼리 이름이 같은 {n}개는 "{col}" 것만 냈어요: {names}',
-  'export.dupGlobalMixed': 'Global끼리 이름이 같은 {n}개는 앞 컬렉션 것만 냈어요: {names}',
 
   // 라이선스
   'license.needKey': '라이선스 키를 입력해 주세요',
@@ -81,7 +78,7 @@ export const STRINGS: Record<string, string> = {
   'wizard.seq.darkNothing': '연결할 Semantic이 없음 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요',
   'wizard.seq.textStyles': '텍스트 스타일 새로 {created} · 바뀜 {updated}',
   'wizard.seq.textStylesLinked': ' · 글자 {a}개에 연결',
-  'wizard.seq.textStylesMissing': ' · 알림 {k}개',
+  'wizard.seq.textStylesMissing': ' · 확인할 것 {k}개',
   'wizard.seq.textStylesNoRow': 'Global 줄이 없어 값만 넣은 스타일 {n}개', // 결과 줄 tip 첫 줄(B.100)
   'wizard.seq.renameDone': '이름 {count}개 정리',
   'wizard.seq.bindDone': '{n}곳 연결',
@@ -103,9 +100,9 @@ export const STRINGS: Record<string, string> = {
   'apply.changedColor': ' · 색이 바뀌었어요',
   'apply.changedValue': ' · 값이 바뀌었어요',
   'apply.skipped': ' · {m}개는 맞지 않아 건너뜀',
-  'apply.undo': ' · ⌘Z로 되돌리기',
-  'apply.none': '선택한 레이어에 {name}을 붙일 곳이 없어요',
-  'apply.otherKind': '이 변수는 붙일 속성을 정할 수 없어요',
+  'apply.undo': ' · {undo}로 되돌리기',
+  'apply.none': '선택한 레이어에 연결할 곳이 없어요: {name}',
+  'apply.otherKind': '이 변수는 연결할 속성을 정할 수 없어요',
   'apply.failed': '연결하지 못했어요 — 다시 시도해 주세요',
   'apply.elsewhere': '다른 곳에 연결',
   'apply.notInScope': '이 변수의 용도에 없어요',
@@ -131,7 +128,7 @@ export const STRINGS: Record<string, string> = {
   'apply.reason.no-shadow': '그림자 없음',
   'apply.reason.font': '글꼴을 불러오지 못함',
   'apply.reason.empty-text': '빈 글자',
-  'apply.reason.other-kind': '붙일 속성을 정할 수 없음',
+  'apply.reason.other-kind': '연결할 속성을 정할 수 없음',
   'apply.reason.error': '피그마가 거절함',
   'vm.duplicate': '복제',
   'vm.delete': '삭제',
@@ -146,15 +143,15 @@ export const STRINGS: Record<string, string> = {
   'newVar.create': '만들기',
   'newVar.creating': '만드는 중…',
   'newVar.busy': '만드는 중이에요',
-  'newVar.created': '변수를 만들었어요 · ⌘Z로 되돌리기',
+  'newVar.created': '변수를 만들었어요 · {undo}로 되돌리기',
   'newVar.failed': '만들지 못했어요 — 다시 시도해 주세요',
   'newVar.dupFailed': '복제하지 못했어요 — 다시 시도해 주세요',
   'newVar.newCollection': 'Variables (새로 만듦)',
   'del.title': '{name} 변수를 지울까요?',
-  'del.aliases': "이 변수를 가리키는 변수 {m}개는 '삭제된 변수'를 가리키게 돼요",
-  'del.layers': "연결된 레이어 · 스타일은 '삭제된 변수'가 돼요",
+  'del.aliases': '이 변수를 가리키는 변수 {m}개는 ‘삭제된 변수’를 가리키게 돼요',
+  'del.layers': '연결된 레이어 · 스타일은 ‘삭제된 변수’가 돼요',
   'del.confirm': '삭제',
-  'del.done': '변수를 지웠어요 · ⌘Z로 되돌리기',
+  'del.done': '변수를 지웠어요 · {undo}로 되돌리기',
   'del.failed': '지우지 못했어요 — 다시 시도해 주세요',
   'detail.selectAll': '모두 선택',
   'detail.usesNoSel': '레이어를 선택하면 그 안에서 찾아요',
@@ -166,7 +163,7 @@ export const STRINGS: Record<string, string> = {
   'op.createVar': '새 변수',
   'op.dupVar': '복제',
   'op.delVar': '삭제',
-  'create.sumManual': ' · 직접 만든 변수라 건너뜀 {n}',
+  'create.sumManual': ' · 직접 만든 변수라 건너뜀 {n}개',
   'common.close': '닫기',
   // 변수 관리(넓은 화면)
   'vm.search': '변수 검색',
@@ -186,9 +183,9 @@ export const STRINGS: Record<string, string> = {
   'edit.conflict': '다른 곳에서 바뀌었어요 · 닫고 다시 열어 주세요',
   'edit.maybeSaved': '저장됐을 수 있어요 · 닫고 다시 열어 주세요',
   'edit.partial': '일부만 저장됐어요',
-  'edit.closedMissing': '{name}은 지금 목록에 보이지 않아요',
-  'edit.closedPartialMissing': '일부만 저장됐어요 · {name}은 지금 목록에 보이지 않아요',
-  'edit.nameEmptySeg': "이름의 '/' 사이가 비어 있어요",
+  'edit.closedMissing': '지금 목록에 보이지 않아요: {name}',
+  'edit.closedPartialMissing': '일부만 저장됐어요 · 지금 목록에 보이지 않아요: {name}',
+  'edit.nameEmptySeg': '이름의 ‘/’ 사이가 비어 있어요',
   'edit.nameDup': '이 컬렉션에 같은 이름이 있어요',
   'edit.nameRejected': '피그마가 이 이름을 받지 않아요',
   'edit.valueRejected': '피그마가 이 값을 받지 않아요',
@@ -206,8 +203,8 @@ export const STRINGS: Record<string, string> = {
   'edit.newGroup': '(새 그룹)',
   'edit.groupEmptied': '· {group} 그룹은 비어서 사라져요',
   'edit.cssLabel': 'CSS:',
-  'edit.cssClash': '· {name}과 CSS 이름이 같아져요',
-  'edit.pickAria': '{mode} 별칭 고르기',
+  'edit.cssClash': '· CSS 이름이 같아져요: {name}',
+  'edit.pickAria': '{mode} 가리킬 변수 고르기',
   'edit.pickSearch': '변수 이름으로 찾기',
   'edit.writeValue': '값으로 적기',
   'edit.pickOutOfRules': '지금 대상은 규칙 밖이라 다시 고를 수 없어요 · 그대로 두면 바뀌지 않아요',
@@ -215,12 +212,12 @@ export const STRINGS: Record<string, string> = {
   'edit.confirm': '고친 내용을 버릴까요?',
   'edit.discard': '버리기',
   'edit.keep': '계속 고치기',
-  'vm.noTier': '계층 아님',
+  'vm.noTier': '계층 없음',
   'vm.tierWhyOwned': '플러그인 컬렉션',
-  'vm.tierWhyEmpty': '판단할 변수 없음 · 계층 아님',
-  'vm.tierWhyName': '이름 · Component',
-  'vm.tierWhyAlias': '별칭 {a}/{n} · {tier}',
-  'vm.tierWhyDirect': '직접 값 {d}/{n} · Global',
+  'vm.tierWhyEmpty': '판단할 변수가 없어 계층 없음',
+  'vm.tierWhyName': '이름에 Component가 있어서 Component',
+  'vm.tierWhyAlias': '변수 {n}개 중 {a}개가 다른 변수를 가리켜서 {tier}',
+  'vm.tierWhyDirect': '변수 {n}개 중 {d}개가 값을 직접 가져서 Global',
   'vm.dCollection': '컬렉션',
   'vm.dScopes': '용도',
   // 상세 팝업 용도 고르기(ia-v4 §4.8 V-F4) — 피그마 용도 23개의 한글 이름(층 목록). 채움 하위는 요약에서 scope.sum.*.
@@ -262,7 +259,8 @@ export const STRINGS: Record<string, string> = {
   'bind.link': '연결',
   'bind.linkN': '{n}곳 연결',
   'bind.finding': '찾는 중…',
-  'bind.needOn': '연결할 변수를 켜세요',
+  'bind.findFailedLock': '선택을 읽지 못했어요 — ‘다시 시도’를 눌러 주세요',
+  'bind.needOn': '연결할 변수를 켜 주세요',
   // 빈 상태(목록 자리)
   // 배지 줄
   // 트리 목록(IA v4 §2.7)
@@ -289,7 +287,7 @@ export const STRINGS: Record<string, string> = {
   'list.sideColAria': '{name}, 계층 {badge}, {num}',
   'list.noGroup': '(그룹 없음)',
   'list.rebase': '다시 읽기',
-  'list.noMatch': "'{q}'와 맞는 변수가 없어요",
+  'list.noMatch': '맞는 변수가 없어요: ‘{q}’',
   'list.searchClear': '검색 지우기',
   'list.libVar': '라이브러리 변수예요 · 원본 파일에서 관리해요',
   'select.capped': '레이어 {found}개만 선택했어요(전체 {requested}개)',
@@ -440,8 +438,8 @@ export const STRINGS: Record<string, string> = {
   'cg.tailHiddenNow': '지금 숨김',
   'cg.tailIcon': '아이콘',
   'cg.moreRows': '그 밖 {n}줄',
-  'cg.boundSummary': '변수가 붙은 자리 {n}곳 — {groupsPart}',
-  'cg.boundNone': '변수가 붙은 자리가 없어요',
+  'cg.boundSummary': '변수가 연결된 자리 {n}곳 — {groupsPart}',
+  'cg.boundNone': '변수가 연결된 자리가 없어요',
   'cg.bound.fill': '칠 {n}',
   'cg.bound.stroke': '선 {n}',
   'cg.bound.space': '여백 · 간격 {n}',
@@ -502,7 +500,7 @@ export const STRINGS: Record<string, string> = {
   'cg.mapOld': '이전 분석이라 크기 · 색 줄이 없어요 — 다시 분석하면 보여요',
   'cg.mapReading': '변수를 읽는 중…',
   'cg.mapTailErr': ' · 오류 {x}',
-  'cg.mapNone': '붙일 변수 없음',
+  'cg.mapNone': '연결할 변수 없음',
   'cg.mapSummary': '변수 연결 {r}곳',
   'cg.mapLockErr': '맞지 않는 연결을 끄거나 다른 변수를 고르세요',
   'cg.mapLockMake': '변수를 읽은 뒤에 만들 수 있어요',
@@ -540,7 +538,7 @@ export const STRINGS: Record<string, string> = {
   'cg.mapField.fontSize': '글자 크기',
   // B.110 6단계 속성(generator.md §3.5 — 2026-12-14 정밀 시안 b110/v1 확정 문구)
   'cg.stepProps': '속성',
-  'cg.propSubHint': '켠 속성만 만들어요. 자동으로 붙인 이름',
+  'cg.propSubHint': '켠 속성만 만들어요 · 자동으로 지은 이름',
   'cg.propNone': '만들 속성 없음',
   'cg.propNoneOn': '켠 속성 없음',
   'cg.propLockName': '속성 이름을 고치세요',
@@ -602,7 +600,7 @@ export const STRINGS: Record<string, string> = {
   'cg.genReason.deleteFail': '지우지 못했어요',
   'cg.genReason.unclear': '기록과 달라 보류했어요',
   'cg.genReason.mapChanged': '변수 연결이 맞지 않아요 · 2 미리보기에서 확인해 주세요',
-  'cg.genReason.mapFail': '변수를 붙이지 못했어요',
+  'cg.genReason.mapFail': '변수를 연결하지 못했어요',
   'cg.genReason.propChanged': '속성 자리가 바뀌었어요 · 2 미리보기에서 확인해 주세요',
   'cg.genReason.propFail': '속성을 만들지 못했어요',
   'cg.genReason.verify': '만든 뒤 확인이 맞지 않아요',
@@ -784,7 +782,7 @@ export const STRINGS: Record<string, string> = {
   'v4.loading': '불러오는 중…',
   'v4.rebaseTip': '지금 캔버스 선택으로 다시 읽기',
   'v4.rebaseTipEmpty': '캔버스에 선택이 없어요 — 누르면 선택 안내로 바뀌어요',
-  'v4.noSel': '디자인에서 레이어를 선택하세요',
+  'v4.noSel': '캔버스에서 레이어를 선택하세요',
   'v4.noVarsFile': '이 파일엔 아직 변수가 없어요',
   'v4.reading': '선택을 읽는 중…',
   'v4.libOnly': '라이브러리 변수만 써요 · 연결은 피그마 오른쪽 패널에서 해요',
@@ -809,15 +807,15 @@ export const STRINGS: Record<string, string> = {
   'v4.viewVars': '변수 보기',
   'v4.nothingToLink': '연결할 수 있는 값이 없어요',
   'v4.fixPlacesChip': '손볼 곳 {s}곳',
-  'v4.skipFixHead': '손볼 수 있는 곳',
+  'v4.skipFixHead': '손볼 곳',
   'v4.skippedTitle': '건너뛴 곳',
   'reasonHelp.fraction': '정수로 맞추면 다음에 연결돼요',
   'reasonHelp.size-fraction': '크기를 정수로 맞추면 연결돼요',
-  'reasonHelp.deleted-var': '첫 화면 [연결 풀기]로 정리해요',
-  'bind.skipSelectBtn': '선택 ›',
+  'reasonHelp.deleted-var': '첫 화면 ‘연결 풀기’로 정리해요',
+  'bind.skipSelectBtn': '레이어 선택',
   'v4.bindListAria': '연결할 변수',
-  'v4.linked': '{n}곳 연결 · ⌘Z로 되돌리기',
-  'v4.linkedSkipped': ' · 건너뜀 {m}',
+  'v4.linked': '{n}곳 연결',
+  'v4.linkedSkipped': ' · 건너뜀 {m}곳',
   'bind.swappedTail': ' · Global 연결 {k}곳은 Semantic으로 바꿨어요', // ia-v4 §2.9a(SC-D58)
   'bind.createdTail': ' · 변수 {k}개 만듦', // ia-v4 §2.9c(B.69) — 무료 연결이 만든 변수 수(재사용은 세지 않음)
   'v4.tsPlaces': 'Text Style {t}곳',
@@ -831,7 +829,7 @@ export const STRINGS: Record<string, string> = {
   'v4.deletedN': '삭제된 변수 {n}곳',
   'v4.select': '선택',
   'v4.unbind': '연결 풀기',
-  'v4.unbound': '삭제된 변수 연결 {k}곳을 풀었어요 · ⌘Z로 되돌리기',
+  'v4.unbound': '삭제된 변수 연결 {k}곳을 풀었어요 · {undo}로 되돌리기',
   'v4.unboundFailed': ' · {m}곳은 풀지 못했어요',
   'v4.unbindFail.font': '글꼴을 불러오지 못함',
   'v4.unbindFail.error': '피그마 오류',
@@ -868,14 +866,14 @@ export const STRINGS: Record<string, string> = {
   'mkc.subPaid': '찾은 값으로 Global · Semantic 변수를 만들고 연결해요',
   'mkc.link': '{o}곳 연결 →',
   'mkc.label': '{name}에서 많이 쓴 값',
-  'mkc.titleLib': '변수가 안 붙은 값 {n}곳', // 문구 임시 — UX 라이팅 단계에서 확정(2026-11-19 사용자, IA v4 §4.1 상태 5)
+  'mkc.titleLib': '변수가 연결되지 않은 값 {n}곳', // 문구 임시 — UX 라이팅 단계에서 확정(2026-11-19 사용자, IA v4 §4.1 상태 5)
   'mkc.noDefault': '기본으로 만들 값이 없어요 — 만들기 화면에서 골라요',
   'mkc.moreNote': '외 {k}개 — 만들기 화면에서 모두 보고 골라요',
   'mkc.readFailed': '선택을 읽지 못했어요',
   'make.license': '라이선스 →',
   'make.tabsAria': '만들 것',
   'make.semTop': '켠 Global을 따라 함께 만들어요',
-  'make.tsTop': '켠 스타일만 등록해요',
+  'make.tsTop': '켠 스타일만 만들어요',
   'make.semNone': '켠 Global이 없어 만들 Semantic이 없어요',
   'make.semZero': '만들 Semantic이 없어요',
   'make.after': '만든 뒤',
@@ -888,12 +886,12 @@ export const STRINGS: Record<string, string> = {
   'make.runLinkN': '{g}개 만들고 {p}곳 연결',
   'make.needLink': '만들 변수가 없어요 — 바로 연결을 켜 주세요',
   'make.nothing': '만들 변수도 연결할 곳도 없어요',
-  'make.runStyles': '스타일 {t}개 만들기',
+  'make.runStyles': '텍스트 스타일 {t}개 만들기',
   'make.needOn': '만들 값을 켜 주세요',
   'make.counting': '세는 중…',
   'make.countFail': '세지 못했어요', // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
   'make.countGR': 'Global {g}개 · Semantic {r}개',
-  'make.countStyles': ' · 스타일 {t}개',
+  'make.countStyles': ' · 텍스트 스타일 {t}개',
   'make.textOffNote': '글자 줄은 꺼져 있어 이번에 만들지 않아요', // B.116 S5-D6 — 만들기 아래 줄
   'make.tagHas': '있음',
   'make.tagHasTip': '같은 이름 변수가 있어 값만 맞춰요',
@@ -904,8 +902,8 @@ export const STRINGS: Record<string, string> = {
   'make.tagManualTip': '직접 만든 변수라 덮어쓰지 않아요',
   'make.rowAria': '{name} 만들기',
   'make.semNote': '레이어에는 Semantic이 연결돼요 · Global을 끄면 그 Semantic도 빠져요',
-  'make.tsNote': '이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 붙어요',
-  'make.tsVarHint': 'Global 탭에서 Typography를 켜면 스타일에 변수가 붙어요',
+  'make.tsNote': '이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 연결돼요',
+  'make.tsVarHint': 'Global 탭에서 Typography를 켜면 스타일에 변수가 연결돼요',
   'make.tsDup': '스타일 이름이 겹쳐요',
   'make.tsExists': '이미 있는 스타일 이름이에요',
   'make.tsHasTip': '같은 값의 스타일이 있어 이름만 맞춰요',
@@ -920,7 +918,7 @@ export const STRINGS: Record<string, string> = {
   'make.stepCancelled': '취소해서 건너뜀', // [취소]로 돌지 않은 켠 단계(ia-v4 §4.3 R9-D2 · B.16 B8)
   'make.run.create': '만드는 중…',
   'make.run.dark': '다크 모드 만드는 중…',
-  'make.run.textStyles': '텍스트 스타일 등록하는 중…',
+  'make.run.textStyles': '텍스트 스타일 만드는 중…',
   'make.run.bind': '연결하는 중…',
   'make.run.rename': '이름 바꾸는 중…',
   'make.cancelled': '취소했어요',
@@ -930,10 +928,10 @@ export const STRINGS: Record<string, string> = {
   'make.done.swapped': 'Global 연결 {k}곳은 Semantic으로 바꿨어요', // ia-v4 §2.9a(SC-D58) — 다 됨 글 나머지 맨 앞
   'make.done.dark': '다크 {k}개',
   'make.done.styles': '텍스트 스타일 {s}개',
-  'make.done.missing': '알림 {k}개',
+  'make.done.missing': '확인할 것 {k}개',
   'make.done.stylesLinked': '텍스트 스타일 {s}개(글자 {a}개)',
   'make.done.rename': '이름 {c}개 정리',
-  'make.done.manual': '직접 만든 변수라 건너뜀 {m}',
+  'make.done.manual': '직접 만든 변수라 건너뜀 {m}개',
   'make.done.notLinked': '연결은 아직 안 했어요',
   'make.done.madeG': 'Global 변수 {g}개',
   'make.done.madeR': 'Semantic 변수 {r}개',
@@ -949,7 +947,7 @@ export const STRINGS: Record<string, string> = {
   'status.paid': '유료 기능이에요', // B.116 S5-D7 — 한 줄, [라이선스 →]는 그대로
   'status.paidAction': '라이선스 →',
   'lock.tipSuffix': '유료 기능이에요', // B.116 S5-D7
-  'status.noSelection': '선택이 없어요 — 캔버스에서 레이어를 선택하세요',
+  'status.noSelection': '선택이 없어요 — 캔버스에서 레이어를 선택해 주세요',
   'status.failed': '{op} 실패',
   'status.view': '보기',
   // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
@@ -1011,12 +1009,12 @@ export const STRINGS: Record<string, string> = {
   // 이름 정리 화면(IA v4 §4.4)
   'rename.top': '켠 이름만 바꿔요',
   'rename.treeAria': '바꿀 이름',
-  'rename.footNote': '레이어 이름만 바뀌어요 · ⌘Z로 되돌릴 수 있어요',
+  'rename.footNote': '레이어 이름만 바뀌어요 · {undo}로 되돌릴 수 있어요',
   'rename.applyBtn': '이름 바꾸기',
   'rename.applyN': '{k}개 이름 바꾸기',
   'rename.switchAria': '{name}(으)로 바꾸기',
   'rename.needOn': '바꿀 이름을 켜 주세요',
-  'rename.doneStatus': '이름 {k}개 바꿈 · ⌘Z로 되돌리기',
+  'rename.doneStatus': '이름 {k}개 바꿈 · {undo}로 되돌리기',
   'rename.subRight': '바꿀 이름 {n}개',
   // 이름을 지키는 사유(#7b) — 미리보기의 흐린 행에 붙는다. 키는 KeepReason과 1:1.
   // 내보내기
@@ -1076,7 +1074,7 @@ export const STRINGS: Record<string, string> = {
   // 새 역할(§2.12, §4.6)
   'bind.newRole': 'N',
   'bind.newRoleAria': '새 Semantic',
-  'bind.newRoleTip': '{global}을 가리켜요',
+  'bind.newRoleTip': '가리키는 변수: {global}',
   'bind.newNote': '있는 Global을 가리키는 새 Semantic을 만들어 연결해요', // N 안내 줄(ia-v4 §4.2 B.79)
   'bind.linkingOf': '연결 중… {done} / {total}',
   'bind.waitLink': '연결이 끝나면 다시 해 주세요',
@@ -1086,20 +1084,20 @@ export const STRINGS: Record<string, string> = {
   // 만들기 › 색 · 토큰
   // 만들기 결과 · 미리보기 꼬리 — 새로 만든(만들) 쓰임 역할 수(§2.12 12.10).
   'create.sumRoles': ' · Semantic {n}개',
-  'palette.lowChroma': '브랜드색의 채도가 너무 낮아 hue가 흔들려요 — 중립(neutral) 스케일을 권해요',
+  'palette.lowChroma': '기준 색이 회색에 가까워요 — 중립색으로 쓰기를 권해요',
   'create.sumGlobals': 'Global {n}개(새로 {c} · 바뀜 {u})',
   'create.sumPruned': ' · 이전 색 {n}개 정리',
   'create.sumBase': ' · 기준 크기 {base}px로 바꾼 값 {n}개({examples}{morePart})',
   'create.sumBaseMore': ' 외',
   'extract.skipHidden': '숨긴 레이어는 건너뛰었어요 — 보이게 한 뒤 다시 읽어 주세요',
-  'extract.skipInstance': '인스턴스 안쪽은 마스터 복사본이라 건너뛰었어요 — 값이 필요하면 컴포넌트를 선택해 추출하세요.',
+  'extract.skipInstance': '인스턴스 안쪽은 건너뛰었어요 — 메인 컴포넌트를 선택해 주세요',
   'extract.skipGradient': '그라디언트 · 이미지 채움은 변수로 만들 수 없어 건너뛰었어요',
   'extract.skipFraction': '소수 값(26.67px 등)은 단계 값이 아니라서 변수에서 뺐어요',
   // 만들기 › 테마(역할 매핑 · 다크)
   'dark.prereqLoading': '변수 목록을 불러오는 중…',
   'dark.prereqNoVars': '플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요',
   'dark.gotoSelect': '선택 탭으로 →',
-  'dark.modeAddedShort': '다크 모드 추가 · ',
+  'dark.modeAddedShort': '다크 모드를 추가했어요 · ',
   // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
   'dark.doneFill': '{modePart}Semantic {n}개의 Dark를 연결했어요{scalePart}{keptPart}',
   'dark.scalePart': ' · Global 스텝 {g}개를 만들었어요',
@@ -1112,7 +1110,7 @@ export const STRINGS: Record<string, string> = {
   'dark.migrateBody': 'Global은 모드 없는 팔레트로 두고, Dark는 Semantic 모드에서 Global 스텝을 가리키게 옮겨요. 직접 고친 Dark 색은 같은 값의 스텝을 가리키고(없으면 스텝을 만들어요), Global의 Dark 모드는 지워요.',
   'dark.migrateLayers': ' Global에 바로 연결된 레이어는 Dark에서 바뀌지 않게 돼요(유료 [연결]로 Semantic으로 바꿀 수 있어요).',
   'dark.migrateLost': ' 옮길 Semantic이 없는 Global의 직접 고친 Dark 값 {x}개는 지워져요.',
-  'dark.migrateUndo': ' ⌘Z 한 번으로 되돌릴 수 있어요.',
+  'dark.migrateUndo': ' {undo} 한 번으로 되돌릴 수 있어요.',
   'dark.migrateGo': '옮기고 다크 만들기',
   'dark.migrated': '다크 구조를 옮겼어요(옮긴 Semantic {a}개{addedPart}) · ',
   'dark.migratedAdded': ' · 만든 스텝 {g}개',
@@ -1156,7 +1154,7 @@ export const STRINGS: Record<string, string> = {
   'unused.deleteBtn': '선택한 {k}개 지우기',
   'unused.deleteNeed': '지울 변수를 켜 주세요',
   'unused.readFail': '파일을 읽지 못했어요',
-  'unused.deleted': '변수 {d}개를 지웠어요 · ⌘Z로 되돌리기',
+  'unused.deleted': '변수 {d}개를 지웠어요 · {undo}로 되돌리기',
   'unused.deletedNone': '지운 변수가 없어요',
   'unused.skippedTail': ' · 건너뜀 {s}',
   'unused.skippedTip': '읽은 뒤 쓰이기 시작했거나(쓰는 변수가 가리키는 경우 포함) 이미 지워졌어요',
@@ -1164,16 +1162,16 @@ export const STRINGS: Record<string, string> = {
   'unused.deleteFail': '안 쓰는 변수를 지우지 못했어요',
   'op.deleteUnused': '안 쓰는 변수 지우기',
   'textStyle.missRoleStuck': '{name}: Semantic 변수 이름을 되돌리지 못했어요 — {vars}',
-  'textStyle.missingN': ' · 알림 {k}개',
+  'textStyle.missingN': ' · 확인할 것 {k}개',
   'textStyle.warnMixed': '부분 서식(혼합) 글자는 건너뛰었어요',
-  'textStyle.missRename': '이름 충돌 \'{from}\'→\'{to}\' — 같은 이름 스타일이 있어 이름을 바꾸지 않았어요',
+  'textStyle.missRename': '이름 충돌 ‘{from}’ → ‘{to}’ — 같은 이름 스타일이 있어 이름을 바꾸지 않았어요',
   'textStyle.noteLhPx': '{name}: 역할마다 줄 높이 원본이 달라 px로 적었어요',
   'textStyle.noteLsPx': '{name}: 역할마다 자간 원본이 달라 px로 적었어요',
-  'textStyle.missStyle': '{name}: 폰트 {style}→Regular',
-  'textStyle.missFamily': '{name}: 폰트 \'{family}\' 없음',
-  'textStyle.missFontKeep': '{name}: 글꼴 \'{font}\'을 불러오지 못해 값 · 변수 연결을 건너뛰었어요',
+  'textStyle.missStyle': '{name}: 글꼴 스타일 {style} → Regular',
+  'textStyle.missFamily': '{name}: 글꼴 없음 — ‘{family}’',
+  'textStyle.missFontKeep': '{name}: 글꼴을 불러오지 못해 값 · 변수 연결을 건너뛰었어요 — ‘{font}’',
   'textStyle.missError': '{name}: 끝까지 만들지 못했어요(일부 값만 들어갔을 수 있어요) — {error}',
-  'textStyle.missVar': '{name}: 변수 \'{var}\'이 없어 연결하지 않았어요',
+  'textStyle.missVar': '{name}: 변수가 없어 연결하지 않았어요 — ‘{var}’',
   'textStyle.missDecimal': '{name}: 글자 크기가 소수라 만들지 않았어요({size}px)',
   'textStyle.decimalRow': '글자 크기가 소수라 만들지 않아요',
   'textStyle.noteKeepLh': '{name}: 줄 높이 변수 연결을 지켰어요 — {n}%로 고치지 않았어요',
@@ -1222,7 +1220,7 @@ export const STRINGS: Record<string, string> = {
   // 오류 설명(errors.ts explainError) — 설명 · 할 일
   'err.font': '글꼴을 불러오지 못했어요',
   'err.fontAction': '그 글꼴을 설치하거나 켠 뒤 다시 시도해 주세요',
-  'err.scope': '변수 스코프가 맞지 않아요.',
+  'err.scope': '변수의 용도가 맞지 않아요',
   'err.scopeAction': '‘변수 만들기’를 다시 실행해 용도를 고쳐 주세요',
   'err.prop': '속성 값이 맞지 않아요(예: 게시하지 않은 컴포넌트)',
   'err.propAction': '컴포넌트를 게시하거나 대상 레이어를 확인해 주세요',
@@ -1243,9 +1241,13 @@ export function hasString(key: string): boolean {
   return Object.prototype.hasOwnProperty.call(STRINGS, key);
 }
 
+let undoKey = '⌘Z';
+export function setUndoKey(p?: string): void { const x = p ?? (typeof navigator !== 'undefined' ? navigator.platform : ''); undoKey = !x || /Mac|iPhone|iPad|iPod/i.test(x) ? '⌘Z' : 'Ctrl+Z'; }
+
 /** key → 문자열. `{var}` 자리표시자를 vars로 치환. 누락 키는 key 그대로(폴백). */
 export function t(key: string, vars?: StringVars): string {
   const tpl = STRINGS[key] ?? key;
-  if (!vars) return tpl;
-  return tpl.replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? String(vars[k]) : `{${k}}`));
+  if (!vars && !tpl.includes('{undo}')) return tpl;
+  const v: StringVars = vars ?? {};
+  return tpl.replace(/\{(\w+)\}/g, (_, k: string) => (k in v ? String(v[k]) : k === 'undo' ? undoKey : `{${k}}`));
 }

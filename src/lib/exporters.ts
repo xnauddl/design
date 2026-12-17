@@ -5,7 +5,6 @@
    ============================================================ */
 import { ResolvedType } from './tokens';
 import { kebab } from './naming';
-import { t } from './i18n';
 
 export type ExportFormat = 'w3c' | 'css';
 
@@ -572,25 +571,6 @@ export function exportGlobalDupes(vars: readonly ExportVarInput[]): { names: str
   return only ? { names, from: only } : { names };
 }
 
-/** 이름 목록 — 이름순 앞 3개, 넘치면 `list.usesMore`. */
-function shortNames(names: readonly string[]): string {
-  const shown = names.slice(0, 3).join(', ');
-  const rest = names.length - 3;
-  return rest > 0 ? `${shown} ${t('list.usesMore', { n: rest })}` : shown;
-}
-
-/** 같은 이름 Global끼리의 알림 꼬리(`export.dupGlobal` · `export.dupGlobalMixed`). 없으면 ''. */
-export function exportDupNotice(dupes: readonly string[], from?: string): string {
-  if (!dupes.length) return '';
-  const names = shortNames(dupes);
-  return from ? t('export.dupGlobal', { n: dupes.length, col: from, names }) : t('export.dupGlobalMixed', { n: dupes.length, names });
-}
-
-/** 내보내기 상태 줄 꼬리 — 겹침 알림 + 한 칸 + Global끼리 알림(빈 쪽은 뺌). 둘 다 없으면 ''. */
-export function exportStatusTail(clashes: readonly string[], dupes: readonly string[], from?: string): string {
-  return [exportClashNotice(clashes), exportDupNotice(dupes, from)].filter(Boolean).join(' ');
-}
-
 /**
  * Global과 이름이 같은데 거울이 아닌 Semantic이 있는 이름(중복 없음 · 코드 단위 이름순).
  * 거울: ⓐ 자기 이름을 가리키는 별칭 ⓑ 둘 다 별칭이면 같은 대상, 둘 다 값이면 값 · 설명 · 종류가 같음.
@@ -614,12 +594,6 @@ export function exportClashes(tokens: readonly ExportToken[], modes: readonly Ex
     if (!mirror) out.add(s.name);
   }
   return [...out].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-}
-
-/** 내보내기 팝업 상태 줄의 겹침 꼬리(`export.clash`) — 이름은 앞 3개, 넘치면 `list.usesMore`. 겹침이 없으면 ''. */
-export function exportClashNotice(clashes: readonly string[]): string {
-  if (!clashes.length) return '';
-  return t('export.clash', { n: clashes.length, names: shortNames(clashes) });
 }
 
 /* ---------- 텍스트 스타일(typography) ---------- */

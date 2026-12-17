@@ -40,7 +40,7 @@ test('hasDarkTarget — 플러그인 Semantic이 있으면 참(ia-v3 13.7 D-T2)'
 
 test('darkResultText — 연결 · 스텝 · 그대로 둠 · 이미 연결 · 대상 없음 (D-T2)', () => {
   assert.deepEqual(darkResultText({ filled: 32, kept: 3, targets: 40, scaleAdded: 18 }), { text: 'Semantic 32개의 Dark를 연결했어요 · Global 스텝 18개를 만들었어요 · 직접 고친 Semantic 3개는 그대로 뒀어요', cls: 'ok' });
-  assert.deepEqual(darkResultText({ filled: 5, kept: 0, targets: 5, modeCreated: true }), { text: '다크 모드 추가 · Semantic 5개의 Dark를 연결했어요', cls: 'ok' });
+  assert.deepEqual(darkResultText({ filled: 5, kept: 0, targets: 5, modeCreated: true }), { text: '다크 모드를 추가했어요 · Semantic 5개의 Dark를 연결했어요', cls: 'ok' });
   assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 5 }), { text: 'Dark 연결이 모두 되어 있어요', cls: 'ok' });
   assert.deepEqual(darkResultText({ filled: 0, kept: 2, targets: 5 }), { text: 'Dark 연결이 모두 되어 있어요 · 직접 고친 Semantic 2개는 그대로 뒀어요', cls: 'ok' });
   assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 0 }), { text: '연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요', cls: 'warn' });
@@ -48,7 +48,7 @@ test('darkResultText — 연결 · 스텝 · 그대로 둠 · 이미 연결 · �
 
 test('darkResultText — 옮기기 줄(만든 스텝 0이면 생략) · 툴팁 없음 · 늘 앞에', () => {
   const r = darkResultText({ filled: 14, kept: 0, targets: 32, modeCreated: true, migrated: { moved: 18, added: 2 } });
-  assert.deepEqual(r, { text: '다크 구조를 옮겼어요(옮긴 Semantic 18개 · 만든 스텝 2개) · 다크 모드 추가 · Semantic 14개의 Dark를 연결했어요', cls: 'ok' });
+  assert.deepEqual(r, { text: '다크 구조를 옮겼어요(옮긴 Semantic 18개 · 만든 스텝 2개) · 다크 모드를 추가했어요 · Semantic 14개의 Dark를 연결했어요', cls: 'ok' });
   assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 4, migrated: { moved: 4, added: 0 } }), { text: '다크 구조를 옮겼어요(옮긴 Semantic 4개) · Dark 연결이 모두 되어 있어요', cls: 'ok' });
 });
 
@@ -56,7 +56,7 @@ test('makeDoneText — 한 단계씩 이어 붙이고, 하지 않은 부분은 �
   assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 0 }, bound: 97 }, { isPaid: true, linkOff: false }), 'Global 24개 · Semantic 18개를 만들고 97곳에 연결했어요');
   assert.equal(
     makeDoneText({ created: { g: 24, r: 18, m: 2 }, darkFilled: 5, styles: { s: 3, a: 18 }, bound: 0, renamed: 6 }, { isPaid: true, linkOff: false }),
-    'Global 24개 · Semantic 18개를 만들었어요 · 다크 5개 · 텍스트 스타일 3개(글자 18개) · 변수를 연결한 곳은 없어요 · 이름 6개 정리 · 직접 만든 변수라 건너뜀 2',
+    'Global 24개 · Semantic 18개를 만들었어요 · 다크 5개 · 텍스트 스타일 3개(글자 18개) · 변수를 연결한 곳은 없어요 · 이름 6개 정리 · 직접 만든 변수라 건너뜀 2개',
   );
   assert.equal(makeDoneText({ styles: { s: 3, a: 0 } }, { isPaid: true, linkOff: true }), '텍스트 스타일 3개 · 연결은 아직 안 했어요');
 });
@@ -72,7 +72,7 @@ test('makeDoneText — 무료는 만들기 부분 "Global {g}개" · 무료 꼬�
 test('makeDoneText — 텍스트 스타일 알림은 "텍스트 스타일 {s}개" 바로 뒤 "알림 {k}개" (IA v4 §4.3 "글꼴")', () => {
   assert.equal(
     makeDoneText({ styles: { s: 2, a: 0, missing: ['a', 'b'] }, bound: 3 }, { isPaid: true, linkOff: false }),
-    '3곳에 연결했어요 · 텍스트 스타일 2개 · 알림 2개',
+    '3곳에 연결했어요 · 텍스트 스타일 2개 · 확인할 것 2개',
   );
   assert.equal(makeDoneText({ styles: { s: 1, a: 0, missing: [] } }, { isPaid: true, linkOff: false }), '텍스트 스타일 1개');
 });
@@ -103,7 +103,7 @@ test('DS-3b S3-D16 makeDoneText — 문장형 예 표(ia-v4 §4.1b) 10줄', () =
   assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0 }, P), 'Global 1개 · Semantic 1개를 만들었어요 · 변수를 연결한 곳은 없어요');
   assert.equal(makeDoneText({ created: { g: 5, r: 0, m: 0 } }, { isPaid: false, linkOff: true }), 'Global 변수 5개를 만들었어요 · 연결은 아직 안 했어요');
   assert.equal(makeDoneText({ bound: 4, renamed: 2 }, F), '4곳에 연결했어요 · 이름 2개 정리');
-  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 2 }, darkFilled: 5, styles: { s: 3, a: 18, missing: ['x'] }, bound: 0, renamed: 6 }, P), 'Global 24개 · Semantic 18개를 만들었어요 · 다크 5개 · 텍스트 스타일 3개(글자 18개) · 알림 1개 · 변수를 연결한 곳은 없어요 · 이름 6개 정리 · 직접 만든 변수라 건너뜀 2');
+  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 2 }, darkFilled: 5, styles: { s: 3, a: 18, missing: ['x'] }, bound: 0, renamed: 6 }, P), 'Global 24개 · Semantic 18개를 만들었어요 · 다크 5개 · 텍스트 스타일 3개(글자 18개) · 확인할 것 1개 · 변수를 연결한 곳은 없어요 · 이름 6개 정리 · 직접 만든 변수라 건너뜀 2개');
   assert.equal(makeDoneText({ styles: { s: 3, a: 0 } }, { isPaid: true, linkOff: true }), '텍스트 스타일 3개 · 연결은 아직 안 했어요');
 });
 
@@ -119,7 +119,7 @@ test('S-2 makeDoneText · makeCreatedText — g = 0이면 만들기 부분을 �
   assert.equal(makeCreatedText({ g: 0, r: 3 }, true), 'Semantic 3개');
   assert.equal(makeCreatedText({ g: 0, r: 3 }, false), '');
   // 직접 만든 변수라 건너뛴 수는 만들기 부분이 빠져도 남는다
-  assert.equal(makeDoneText({ created: { g: 0, r: 0, m: 1 }, bound: 1 }, paid), '1곳에 연결했어요 · 직접 만든 변수라 건너뜀 1');
+  assert.equal(makeDoneText({ created: { g: 0, r: 0, m: 1 }, bound: 1 }, paid), '1곳에 연결했어요 · 직접 만든 변수라 건너뜀 1개');
 });
 
 test('makeDoneText — Global에서 바꾼 자리는 머리 문장 바로 뒤 · 나머지 부분 맨 앞(다크 앞) "Global 연결 {k}곳은 Semantic으로 바꿨어요" (ia-v4 §2.9a — SC-D58)', () => {
