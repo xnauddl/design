@@ -60,6 +60,7 @@ import {
   exportGlobalDupes,
   resolveExportModes,
   exportModeKey,
+  compareNameNum,
   splitWeightStyle,
   nameKeyFor,
   clusterTextStyles,
@@ -523,11 +524,13 @@ test('exportTokens — 텍스트 스타일은 typography로, 행간·자간 %는
 
   const W3C = { ...OPTS, format: 'w3c' };
   const json = JSON.parse(exportTokens(tokens, W3C, styles));
-  assert.equal(json.typography.body.$type, 'typography');
-  assert.deepEqual(json.typography.body.$value, { fontFamily: 'Inter', fontSize: '16px', fontWeight: 400, lineHeight: '150%', letterSpacing: '-2%' });
-  assert.equal(json.typography.heading.h1.$value.fontStyle, 'italic');
-  assert.equal(json.typography.heading.h1.$value.lineHeight, '40px');
-  assert.equal(json['font-size']['16'].$value, '16px');
+  // B.118 WJ-D4: typography 세트 안 경로는 지금처럼 typography/{스타일 이름}
+  assert.equal(json.typography.typography.body.$type, 'typography');
+  assert.deepEqual(json.typography.typography.body.$value, { fontFamily: 'Inter', fontSize: '16px', fontWeight: 400, lineHeight: '150%', letterSpacing: '-2%' });
+  assert.equal(json.typography.typography.heading.h1.$value.fontStyle, 'italic');
+  assert.equal(json.typography.typography.heading.h1.$value.lineHeight, '40px');
+  assert.equal(json.global['font-size']['16'].$value, '16px');
+  assert.deepEqual(json.$metadata.tokenSetOrder, ['global', 'typography']);
   // 스타일 없이 호출하면 예전과 동일
   assert.equal(exportTokens(tokens, OPTS), exportTokens(tokens, OPTS, []));
   assert.equal(exportTokens(tokens, W3C), exportTokens(tokens, W3C, []));
@@ -574,9 +577,9 @@ test('exportTokens W3C — 중첩·$type·별칭 참조', () => {
     { name: 'spacing/16', collection: 'Global', type: 'FLOAT', kind: 'spacing', value: 16 },
   ];
   const json = JSON.parse(exportTokens(tokens, { ...OPTS, format: 'w3c' }));
-  assert.deepEqual(json.color.primary['500'], { $type: 'color', $value: '#2563eb' });
-  assert.equal(json.primary.$value, '{color.primary.500}'); // 별칭 참조
-  assert.deepEqual(json.spacing['16'], { $type: 'dimension', $value: '16px' });
+  assert.deepEqual(json.global.color.primary['500'], { $type: 'color', $value: '#2563eb' });
+  assert.equal(json.semantic.primary.$value, '{color.primary.500}'); // 별칭 참조 — 세트 이름 없이 경로만(WJ-D2)
+  assert.deepEqual(json.global.spacing['16'], { $type: 'dimension', $value: '16px' });
 });
 
 test('exportTokens — 동일 이름 Semantic 미러 제거(Global 우선)', () => {
@@ -593,8 +596,9 @@ test('exportTokens — 동일 이름 Semantic 미러 제거(Global 우선)', () 
   assert.match(css, /--primary: var\(--color-primary-500\);/); // 고유 역할은 유지
 
   const j = JSON.parse(exportTokens(tokens, { ...OPTS, format: 'w3c' }));
-  assert.equal(j.color.primary['500'].$value, '#2563eb'); // 자기참조 아님
-  assert.equal(j.primary.$value, '{color.primary.500}');
+  assert.equal(j.global.color.primary['500'].$value, '#2563eb'); // 자기참조 아님
+  assert.equal(j.semantic.primary.$value, '{color.primary.500}');
+  assert.equal(j.semantic.color, undefined); // 같은 이름 Semantic은 semantic 세트에 없음
 });
 
 test('exportTokens — 빈 입력', () => {
@@ -698,7 +702,7 @@ test('exportTokens CSS — 종류 묶음 순서 · Other · italic 짝 줄 · �
   assert.doesNotMatch(css, /SEMANTIC/); // 같은 이름 Semantic 미러는 dedupe로 빠져 블록이 없다
 });
 
-test('exportTokens CSS — 묶음 안 이름순은 코드 단위 비교(언어 설정과 무관 · #162 리뷰)', () => {
+test('exportTokens CSS — 묶음 안 이름순은 숫자 비교(글자는 코드 단위 — 언어 설정과 무관 · #162 리뷰 · B.118 WJ-D5)', () => {
   // 정렬은 CSS 이름이 아니라 Figma 이름 기준 — 순서는 값으로 확인한다
   const tokens = [
     { name: 'color/b', collection: 'Global', type: 'COLOR', kind: 'color', value: '#000003' },
@@ -973,7 +977,7 @@ test('모드 블록 — 키(대소문자 · 공백 · 한글 · 따옴표) · �
   assert.ok(css.indexOf('[data-theme="dark"]') < css.indexOf('[data-theme="say'));
 });
 
-test('모드 블록 — 자기 기본 모드와 같은 키는 기본으로 읽음 · ③은 그 블록에서만 빠짐 · W3C는 그대로', () => {
+test('모드 블록 — 자기 기본 모드와 같은 키는 기본으로 읽음 · ③은 그 블록에서만 빠짐 · W3C도 모드 세트 없음', () => {
   const vars = [
     MV('a', 'color/a', 1, 'G', { value: '#000000' }, { gx: { value: '#ffffff' } }),
     MV('s', 'color/s', 2, 'S', { alias: 'a' }, { sd: { alias: 'nope' } }), // Dark에서는 끊김
@@ -3614,3 +3618,70 @@ test('floatOrder — Global 그룹 안 FLOAT 자리만 기본 모드 값 작은 
   assert.deepEqual(ids(flat.find((x) => x.depth === 0).rows), ['t3', 't9'], '머리 없는 맨 위도 한 그룹');
   assert.deepEqual(ids(paletteGroups([G], vars, null, 'spacing').find((g) => g.collectionId === 'g').rows), ['2', '4', 'u', '8', '8b', '16', 'none', 'al'], '검색 표도 같은 순서');
 });
+
+/* ---- B.118 W3C 세트 · 이름 안 숫자 정렬 (ia-v4 §2.12 WJ-D1–WJ-D6) ---- */
+test('B.118 compareNameNum — 숫자 덩어리는 값으로, 그 밖은 코드 단위', () => {
+  const sort = (xs) => [...xs].sort(compareNameNum);
+  assert.deepEqual(sort(['spacing/14', 'spacing/15', 'spacing/16', 'spacing/2', 'spacing/24']), ['spacing/2', 'spacing/14', 'spacing/15', 'spacing/16', 'spacing/24']);
+  assert.deepEqual(sort(['gray/0', 'gray/100', 'gray/1000', 'gray/50', 'gray/75']), ['gray/0', 'gray/50', 'gray/75', 'gray/100', 'gray/1000']);
+  assert.deepEqual(sort(['text/10xl', 'text/2xl']), ['text/2xl', 'text/10xl']);
+  assert.deepEqual(sort(['font/h1', 'font/h-display']), ['font/h-display', 'font/h1']); // `-` < `1` — 지금과 같음
+  assert.deepEqual(sort(['size/08', 'size/1']), ['size/1', 'size/08']);
+  assert.ok(compareNameNum('01', '1') < 0); // 값이 같으면 전체 글 코드 단위
+  assert.equal(compareNameNum('a/1', 'a/1'), 0);
+  assert.ok(compareNameNum('n/99999999999999999999', 'n/100000000000000000000') < 0); // 큰 수도 넘치지 않음
+  assert.ok(compareNameNum('a', 'a/1') < 0); // 먼저 끝나면 작음
+  assert.deepEqual(sort(['Z', 'a', 'b']), ['Z', 'a', 'b']); // 글자는 코드 단위
+});
+
+test('B.118 CSS — 묶음 안 · TEXT STYLES 숫자 순', () => {
+  const t = (n, v) => ({ name: `spacing/${n}`, collection: 'Global', type: 'FLOAT', kind: 'spacing', value: v });
+  const css = exportTokens([t('14', 14), t('2', 2), t('24', 24), t('4', 4)], OPTS, [
+    { name: 'heading/h10', fontFamily: 'Inter', fontStyle: 'Regular', fontSize: 10, lineHeight: { unit: 'auto', value: 0 }, letterSpacing: { unit: 'px', value: 0 } },
+    { name: 'heading/h2', fontFamily: 'Inter', fontStyle: 'Regular', fontSize: 2, lineHeight: { unit: 'auto', value: 0 }, letterSpacing: { unit: 'px', value: 0 } },
+  ]);
+  assert.deepEqual([...css.matchAll(/--spacing-(\d+):/g)].map((m) => m[1]), ['2', '4', '14', '24']);
+  assert.ok(css.indexOf('--typography-heading-h2-font-family') < css.indexOf('--typography-heading-h10-font-family'));
+});
+
+test('B.118 W3C — 세트 순서 · tokenSetOrder · 모드 세트는 다른 값만 · 빈 세트 생략', () => {
+  const vars = [
+    MV('g0', 'color/gray/0', 1, 'G', { value: '#ffffff' }, { gd: { value: '#000000' } }),
+    MV('g9', 'color/gray/900', 1, 'G', { value: '#111111' }, { gd: { value: '#111111' } }), // Dark에서 같음 → 없음
+    MV('s1', 'color/bg/default', 2, 'S', { alias: 'g0' }, { sd: { alias: 'g9' } }),
+    MV('s2', 'color/text/primary', 2, 'S', { alias: 'g9' }, { sd: { alias: 'g9' } }), // 같음 → 없음
+    MV('sb', 'color/border', 2, 'S', { alias: 'g9' }, { sd: { alias: 'nope' } }), // ③ → 모드 세트에서만 빠짐
+  ];
+  const cols = [COL('G', 1, [['gl', 'Light'], ['gd', 'Dark']]), COL('S', 2, [['sl', 'Light'], ['sd', 'Dark']])];
+  const toks = resolveExportTokens(vars);
+  const modes = resolveExportModes(vars, cols);
+  const styles = [{ name: 'body', fontFamily: 'Inter', fontStyle: 'Regular', fontSize: 16, lineHeight: { unit: 'auto', value: 0 }, letterSpacing: { unit: 'px', value: 0 } }];
+  const W = { ...OPTS, format: 'w3c' };
+  const j = JSON.parse(exportTokens(toks, W, styles, modes));
+  assert.deepEqual(Object.keys(j), ['global', 'semantic', 'typography', 'global-dark', 'semantic-dark', '$metadata']);
+  assert.deepEqual(j.$metadata, { tokenSetOrder: ['global', 'semantic', 'typography', 'global-dark', 'semantic-dark'] });
+  assert.deepEqual(j['global-dark'], { color: { gray: { 0: { $value: '#000000', $type: 'color' } } } });
+  assert.deepEqual(j['semantic-dark'], { color: { bg: { default: { $value: '{color.gray.900}', $type: 'color' } } } });
+  assert.equal(j.semantic.color.border.$value, '{color.gray.900}'); // 기본 세트에는 그대로
+  // 같은 Dark 값뿐이면 global-dark 없음(B.113 구조처럼) · 텍스트 스타일 없으면 typography 없음
+  const vars2 = vars.map((v) => (v.id === 'g0' ? { ...v, modeValues: { gd: { value: '#ffffff' } } } : v));
+  const j2 = JSON.parse(exportTokens(resolveExportTokens(vars2), W, [], resolveExportModes(vars2, cols)));
+  assert.deepEqual(j2.$metadata.tokenSetOrder, ['global', 'semantic', 'semantic-dark']);
+  assert.equal(j2['global-dark'], undefined);
+  assert.equal(j2.typography, undefined);
+  // 모두 비면 {}(metadata 없음) · 저장 거름
+  assert.equal(exportTokens([], W, [], modes), '{}');
+});
+
+test('B.118 W3C — 모드 키 high-contrast · 한글 · 키 순서 · italic 짝 잎', () => {
+  const vars = [
+    MV('a', 'color/a', 1, 'G', { value: '#000000' }, { gh: { value: '#111111' }, gk: { value: '#222222' }, gd: { value: '#333333' } }),
+    { id: 'w', name: 'weight/h', tier: 1, type: 'STRING', kind: 'fontWeight', collectionId: 'G', value: 'Bold', modeValues: { gd: { value: 'Bold Italic' } } },
+  ];
+  const cols = [COL('G', 1, [['gl', 'Light'], ['gh', 'High contrast'], ['gk', '다크'], ['gd', 'Dark']])];
+  const j = JSON.parse(exportTokens(resolveExportTokens(vars), { ...OPTS, format: 'w3c' }, [], resolveExportModes(vars, cols)));
+  assert.deepEqual(j.$metadata.tokenSetOrder, ['global', 'global-dark', 'global-high-contrast', 'global-다크']); // 키 코드 단위 순
+  assert.deepEqual(j['global-dark'].weight, { h: { $value: 700, $type: 'fontWeight' }, 'h-style': { $type: 'fontStyle', $value: 'italic' } }); // 짝 잎만 달라도 넣음
+  assert.equal(j['global-high-contrast'].weight, undefined);
+});
+

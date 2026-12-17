@@ -70,6 +70,7 @@
 | 이름 짓기 — 가로 필드 · 글자 꺾쇠 Select LR-D70 · LR-D71(결정 2026-12-08 — 명세 §4.4 "가로 필드 · 글자 꺾쇠" · 체크 B.96) | 2026-12-08 사용자 결정 IF-D1–IF-D6. Layer Renamer만. 한 줄에 [짧은 라벨 글자 + 입력 상자]만 있는 가로 오토레이아웃 묶음은 `Field`, 그 안 상자는 `Input`(꺾쇠가 있으면 `Select`), 라벨은 `Label`(`Field`에 번호 없음). Field 안 상자 오른쪽 끝의 꺾쇠 **글자**(▾ ▼ ⌄ ∨)도 Select 펼침 표시로 센다(Field 밖은 그대로). 라벨 없는 감싸개 안 상자는 곁에 가로 `Field`가 있으면 `Input`(감싸개는 그대로). 화면 변화는 트리 이름(`Row N` · `Chip` · `Button` → `Field` · `Input` · `Select` · `Label`)과, 정리를 적용한 뒤 텍스트 스타일 label 표본에 라벨 · 상자 글자가 드는 것 |
 | 이름 짓기 — 미리보기 줄 순서: 오토레이아웃은 배열 순서 LR-D53 고침(결정 2026-12-08 — 명세 §4.4 "레이어 패널 순서 · 헤더 가로 메뉴" → "오토레이아웃 패널 순서" · 체크 B.97) | 2026-12-08 사용자 결정 PO-D1 · PO-D2. Layer Renamer만. 이름 정리 미리보기 트리에서 부모가 오토레이아웃(가로 · 세로 · 격자)인 형제 줄은 **자식 배열 순서 그대로**(실제 Figma 패널 — Hero · Screen · `blk-process`에서 확인), 자유 배치 프레임 · 그룹 · 섹션 · 페이지는 지금처럼 배열 역순. 번호 · 판정 · 이름은 그대로이고, 트리에서 줄 자리만 바뀐다 |
 | 보이는 모양 VM-D1–VM-D8 (결정 2026-12-17 — 명세 §2.11 · 체크 B.117. 구현됨 — PR #316, 실기 pass 2026-12-17) | 2026-12-17 사용자 결정 Q1 A · Q2 B · Q3 A · V1–V3(ROADMAP §0 9-1 · `docs/qa/2026-11-24-screen-review.md` 「보이는 모양」). **VM-D1** 기준 없을 때도 할 일 줄 = VM-D6 오른쪽 한 쌍(잠김 — 2026-12-17 정밀 시안 뒤 사용자 결정 A: 줄 목록 · 「할 일」 머리 없앰) · **VM-D2** 맨 위 카드 값 줄 32(DK-S4 바꿈 — 트리 줄 높이, 결정 글의 "30"은 32로 바로잡음) · **VM-D3** 글자 3단 — 머리 있는 맨 위 카드는 선택 이름을 제목 줄 오른쪽 11 회색으로, 제목 13(HS-D3 바꿈) · **VM-D4** 강조색 역할 표(강조 띠 · 배지는 토큰 넷, 오류 · 안내 · 고름은 지금 그대로) · **VM-D5** 숫자 견본 2글자 이하면 값(S3-D11 · DK-S7 바꿈, 변수 탭 종류 상자는 그대로) · **VM-D6** 할 일 줄 오른쪽 한 쌍 · 보조 → 주(S3-D1 · S3-D2 "같은 폭 · 첫 칸" 바꿈) · **VM-D7** 설정 기본값 한 줄에 칸 하나 · **VM-D8** 내보내기 [닫기][내보내기] 아래 줄. 원문 항목 가운데 닫힌 것(Toast · SC-D13 · VF-D2d · TR-D5)은 §2.11 대조표 |
+| W3C JSON 세트 · 이름 안 숫자 정렬 WJ-D1–WJ-D6 (결정 2026-12-17 — 명세 §2.12 · 체크 B.118. 구현됨 — PR #317, 실기 pass 2026-12-17) | 2026-12-17 사용자 결정 Q1 A · Q2 A · Q3 A · Q4 A · 제안 1–4(ROADMAP 7-6). **WJ-D1** W3C 맨 위 = 세트 `global` · `semantic` · `typography` · 모드 세트 `{계층}-{모드 키}` + 마지막 `$metadata.tokenSetOrder`(기본 → typography → 모드), 빈 세트 생략, `$themes` 없음 · **WJ-D2** 세트 안은 지금 나무 그대로, 별칭 `{…}` 그대로 · **WJ-D3** 모드 세트는 W3C 잎이 기본과 다른 변수만 · **WJ-D4** `typography` 세트 안 경로 `typography/…` 유지 · **WJ-D5** CSS · JSON 이름순을 숫자 비교로 · **WJ-D6** 팝업 · 메시지 · 파일 이름 그대로 |
 
 ## 1. 왜 바꾸나
 
@@ -738,6 +739,57 @@ ROADMAP §0 9-1 · `docs/qa/2026-11-24-screen-review.md` 「보이는 모양」�
   - 탭 순서는 보이는 순서(DOM 순서 = 보이는 순서 — `row-reverse`를 쓰지 않는다). 기준이 없을 때(VM-D1)도 같은 모양이고, 주 버튼이 없어 순서가 지금과 같다.
 - **VM-D7 설정 기본값 줄 정렬(V2 · V3).** 기본값 상자(`#pluginSettingsCard` — `.step` 그대로, V2)의 두 칸은 **한 줄에 하나**: 격자 [이름 110 · 입력 64 · 단위 24](`column-gap` `space-1`, 줄 사이 `space-1`) — 이름 `color-text-secondary` 왼쪽 · 입력은 열 폭 64를 채운다(지금 숫자 입력 폭 56을 이 두 칸만 64로) · 높이 `size-control-md`(28) 그대로 · 단위 칸은 기준 크기 "px"(`color-text-tertiary` — 지금 글 그대로), 이름 정리 깊이는 **빈 칸**(V3 — 글 없음, 칸은 둔다 — 두 입력의 오른쪽 끝을 맞춤). 줄 높이 = 입력 28(위아래 안쪽 없음). 라이선스 상자는 그대로.
 - **VM-D8 내보내기 팝업 버튼 줄.** [내보내기](`#btnExport`)를 본문 고르기 줄에서 **팝업 아래 버튼 줄**로 옮긴다 — 아래 줄 = [닫기](보조) [내보내기](주 — 맨 오른쪽), 오른쪽 정렬. 본문은 안내 글 → 고르기 줄([형식] [단위], 왼쪽 · `space-2`) → 상태 글(`#exportStatus` — 지금 자리 · 오류 상자 C-D14 그대로)이다. 오류 상자에 [다시 시도]가 있는 동안 [내보내기]는 `primary`를 뗀다(C-D14 — 자리만 바뀜). 팝업을 닫을 때 [내보내기]는 **먼저** 본문(`#exportPopBody`의 고르기 줄 끝 자리)으로 돌려놓고, 그 뒤 지금 닫기 처리(오류 상자 지움 → `releasePrimaries(content)` → 몸체를 `#popupStore`로)를 한다 — 몸체를 `#popupStore`로 돌리기 전에 [내보내기]를 제자리에 둔다(다음에 열 때 본문에 있어야 하므로. `primary` 풀기는 닫기 콜백이 `.modal`이 붙어 있을 때 `cardOf` = `.modal` 기준으로 하므로 순서와 상관없다). 팝업이 열려 있는 동안 주 버튼 판정 · 잡기(`holdPrimaries`)는 `.modal` 기준이라 자리를 옮겨도 그대로다. 다른 팝업(`openModal` 버튼 줄)은 그대로.
+
+### 2.12 W3C 토큰 JSON 세트 · 이름 안 숫자 정렬 (7-6 — B.118, 2026-12-17 사용자 결정)
+
+ROADMAP 7-6을 내보내기 결과 규칙으로 옮긴다. 결정: **Q1 A**(모드 세트 이름 `{계층}-{모드 키}`) · **Q2 A**(모드 세트에는 기본 모드와 다른 값만) · **Q3 A**(CSS · JSON의 이름 안 숫자 정렬을 같은 PR에서) · **Q4 A**(바뀌는 것은 내보낸 파일 내용만 — 팝업 UI 그대로) · 명세 제안 1–4 채택(typography 세트 안 경로 유지 · 빈 세트 생략 · `tokenSetOrder` = 기본 → typography → 모드 · `$themes` 없음). 대략 시안 `/mnt/project-files/b118/rough/b118-rough.png`(2026-12-17 사용자 OK — 전 = main `bc3de68` 코드). ROADMAP 결정(2026-11-23): 맨 위 `global` · `semantic` 묶음 + `$metadata.tokenSetOrder`(Tokens Studio 세트 형식) · 별칭 `{…}` 그대로 · 모드 값은 세트를 더 만듦 · 텍스트 스타일은 따로 세트. 이 절이 ia-v3 §4.4 "W3C 토큰 JSON은 바꾸지 않는다" · 모드 블록의 "W3C JSON은 … 기본 모드만" · "묶음 안은 이름순(코드 단위 비교)"을 바꾼다.
+
+**지금(main `bc3de68`):** `exportTokens`(`exporters.ts`)가 W3C면 dedupe 뒤 토큰 전부를 **한 나무**(`toW3C` — 이름을 `/`로 나눈 경로, 잎 `{ $value, $type }`)에 넣고, 텍스트 스타일을 같은 나무의 `typography` 아래에 붙인다(`textStylesToW3C`). 모드는 CSS만 내고 W3C는 기본 모드만(`modes` 인자를 쓰지 않음). 키 순서는 `code.ts` EXPORT의 이름 정렬(코드 단위 `<`)이 정하는 넣는 순서이고, 정수 모양 키(`"0"` · `"14"`)는 JS 객체 규칙으로 늘 앞에 숫자 순으로 온다.
+
+- **WJ-D1 맨 위 = 세트(Q1 A · 제안 2 · 3).** W3C 파일의 맨 위 키는 **세트 이름**과 마지막 `$metadata` 하나다. 세트와 순서:
+  1. `global` — Global 계층(13.4 계층 1)의 남는 변수(dedupe 뒤 — CSS GLOBAL 블록과 같은 집합), 기본 모드 값.
+  2. `semantic` — Semantic 계층(계층 2)의 남는 변수, 기본 모드 값.
+  3. `typography` — 로컬 텍스트 스타일(WJ-D4).
+  4. 모드 세트 — 블록 키(ia-v3 §4.4 "모드 블록 · 블록 키" — `resolveExportModes`가 정하는 키 목록 · 순서(코드 단위 비교) 그대로)마다 `global-{키}` 다음 `semantic-{키}`. 예: 키가 `dark` · `high-contrast`면 `global-dark` · `semantic-dark` · `global-high-contrast` · `semantic-high-contrast`.
+  - **세트 이름:** 계층 이름은 소문자 고정 `global` · `semantic`(컬렉션 실제 이름과 무관 — CSS 블록과 같은 계층 판정). 모드 키는 CSS 선택자와 같은 `exportModeKey`(앞뒤 공백 뗌 · 소문자 · 공백 묶음 → `-`, 한글 등은 그대로 — `global-다크`). JSON 문자열이므로 CSS의 `"` · `\` 앞 `\`는 붙이지 않는다(JSON이 알아서 이스케이프). 키가 빈 문자열인 모드는 CSS처럼 세트를 만들지 않는다. 모드 이름에 `/`가 있으면(`global-dark/hc`) Tokens Studio가 세트 이름을 폴더로 읽는다 — 받아들임(키 규칙은 CSS와 같게 둔다).
+  - **빈 세트는 내지 않는다(제안 2):** 토큰이 하나도 없는 `global` · `semantic`, 텍스트 스타일이 없는 `typography`, 넣을 값이 없는 모드 세트(WJ-D3)는 키도 `tokenSetOrder` 줄도 없다.
+  - **`$metadata`(제안 3):** 맨 마지막 키 `"$metadata": { "tokenSetOrder": [...] }` — 낸 세트 이름을 위 순서 그대로(기본 → typography → 모드). 뒤 세트가 앞 세트의 같은 경로를 덮는 Tokens Studio 규칙이라 모드 세트가 맨 뒤다.
+  - **모두 비면** 지금처럼 `{}`만 낸다(`$metadata`도 없음) — 저장 전에 `exportHasTokens`가 거른다(지금 그대로 "맨 위 키가 하나라도 있나"로 맞다 — `$metadata`는 세트가 하나라도 있을 때만 생기므로).
+  - **`$themes`는 내지 않는다(제안 4).** Tokens Studio 테마(어느 세트를 켤지)는 사용자가 만든다. Style Dictionary 같은 순수 W3C 도구는 세트 형식을 풀어 주는 변환(sd-transforms 등)이 필요하다 — 받아들임(ROADMAP 7-6).
+- **WJ-D2 세트 안 모양 = 지금 한 나무 모양 그대로.** 각 세트 안은 지금 `toW3C`가 만드는 나무와 같다 — 이름을 `/`로 나눈 경로, 잎 `{ "$value", "$type" }`(종류 → `$type` 표 `W3C_TYPE` 그대로), 굵기 italic 짝 잎 `{이름}-style`(`$type: fontStyle`) 그대로, 폰트 단위(px · rem) 그대로. **별칭은 `{a.b.c}` 그대로**(세트 이름을 앞에 붙이지 않는다 — 대상이 다른 세트에 있어도 경로만. Tokens Studio는 켠 세트를 합쳐 경로로 찾는다). 별칭을 푸는 규칙(ia-v3 §4.4 ⓪ · ① · ② · ②′ · ③ · 고리 되돌림)과 dedupe(같은 이름이면 Global 하나 · 같은 계층 안은 13.5 순서 첫 것)는 그대로 — 같은 이름 Semantic은 `semantic` 세트에 나오지 않는다(지금처럼 하나만 낸다).
+- **WJ-D3 모드 세트 = 기본과 다른 값만(Q2 A).** 블록 키 M · 계층 T마다 CSS 모드 블록(`modeBlock`)과 같은 짝 맞추기를 한다 — 계층 T의 남는 변수(기본 모드 dedupe 뒤 — `id`로 짝)마다 M으로 푼 토큰을 찾고, 없으면(M에서 ③) 그 세트에서만 뺀다. 넣는 순서는 기본 목록(dedupe 뒤 — 이미 WJ-D5로 정렬된) 순서다(`modeBlock`처럼 기본 목록을 돌며 넣는다). **넣는 기준은 W3C 출력:** 그 변수의 W3C 잎(italic 짝 잎 포함 — `$value` · `$type`)이 기본 모드 잎과 **다를 때만** 넣는다(CSS가 CSS 줄을 견주는 것과 같은 방식, 견줄 글만 W3C — 형식마다 자기 출력으로 견준다). 모드 세트 안 모양은 WJ-D2와 같다(예: `semantic-dark`의 `color.bg.default`가 `{color.gray.900}`). 모드 세트에는 모드 이름(머리)이 없다 — 이름이 키만으로 정해지므로 CSS 머리의 "첫 컬렉션 모드 이름" 규칙은 W3C에 쓰지 않는다.
+- **WJ-D4 `typography` 세트(제안 1).** 로컬 텍스트 스타일 전부를 지금 `textStylesToW3C`와 같은 모양으로 — 세트 안 경로는 **지금처럼 `typography/{스타일 이름}`**(예: `"typography": { "typography": { "heading": { "h1": { "$type": "typography", "$value": {…} } } } }`). CSS 이름 `--typography-…`과 같은 경로라 별칭 · 이름이 바뀌지 않는다. 텍스트 스타일은 모드가 없어 모드 세트를 만들지 않는다. (지금은 변수 이름이 `typography/…`로 시작하면 같은 나무에서 텍스트 스타일이 그 자리를 덮어쓸 수 있다 — 세트가 갈려 파일에서는 둘 다 남는다. Tokens Studio에서 함께 켜면 `tokenSetOrder` 뒤쪽인 `typography`가 같은 경로를 덮는다 — 받아들임.)
+- **WJ-D5 이름 안 숫자 정렬(Q3 A — CSS · JSON).** 내보내기의 이름순 비교를 코드 단위 `<`에서 **숫자 비교**로 바꾼다 — 새 순수 함수(`exporters.ts`, 이름은 구현 때 — 예 `compareNameNum`).
+  - **비교:** 두 이름을 앞에서부터 한 글자씩 견준다. **두 쪽 모두 그 자리가 숫자(ASCII `0`–`9`)면** 거기서 이어진 숫자 덩어리 둘을 값으로 견준다 — 앞의 0을 뗀 글끼리 길이가 짧은 쪽이 작고, 길이가 같으면 앞의 0을 뗀 글끼리 코드 단위(큰 수도 넘치지 않음). 값이 같으면 두 덩어리 뒤로 넘어가 계속 견준다. **그 밖**(한쪽만 숫자이거나 둘 다 숫자가 아님)은 그 한 글자를 코드 단위로 견준다(지금 `<`와 같은 결과). 한쪽 글이 먼저 끝나면 그쪽이 작다. 끝까지 같고 글이 다르면(예 `01` · `1`) 전체 글의 코드 단위로 정한다 — 그래서 0은 같은 이름일 때만이고, 안정 정렬이라 같은 이름끼리는 지금처럼 13.5 순서가 남는다(dedupe가 그 첫 것을 쓴다). 언어 설정과 무관(`localeCompare` · `Intl.Collator`는 쓰지 않는다 — #162 리뷰 그대로).
+  - **예:** `spacing/14, spacing/15, spacing/16, spacing/2, spacing/24` → `spacing/2, spacing/14, spacing/15, spacing/16, spacing/24` · `gray/0, gray/100, gray/1000, gray/50, gray/75` → `gray/0, gray/50, gray/75, gray/100, gray/1000` · `text/2xl, text/10xl` → `text/2xl, text/10xl` · `font/h1, font/h-display` → `font/h-display, font/h1`(숫자가 아닌 `-`와 `1`은 코드 단위 — 지금과 같음) · `size/08, size/1` → `size/1, size/08`.
+  - **쓰는 곳:** CSS 계층 블록 · 모드 블록의 묶음 안 정렬(`groupBody`의 `byName`) · TEXT STYLES 블록(`toCss`의 `byName`) · `code.ts` EXPORT의 변수 이름 정렬(W3C 넣는 순서)과 텍스트 스타일 정렬. 비교하는 글은 지금처럼 **Figma 이름**(슬래시 이름 — CSS 이름 아님).
+  - **JSON 키:** 넣는 순서가 위 비교를 따른다. 단 정수 모양 키(`"0"` · `"14"` — 앞에 0이 없는 0 이상 정수, 정확히는 2³²−2 이하 배열 인덱스 모양)는 JS 객체 규칙으로 한 단계 안에서 **늘 다른 키보다 앞에 숫자 순**이다(`{ "md", "2" }`는 `"2"`가 앞) — 받아들임(지금도 같음).
+  - **바꾸지 않는 순서:** 모드 블록 · 모드 세트의 키 순서(코드 단위 — `resolveExportModes`), 알림용 이름 목록(`exportClashes` · `exportGlobalDupes` — 화면에 보이지 않음, B20-D7), 변수 탭 표(B.41 — 값 순 · 피그마 순 그대로). B.41은 값 순이라 이 비교와 다른 함수다 — 대략 시안 아래 줄의 "변수 탭 B.41과 같은 비교" · ROADMAP 7-4의 "같은 비교 함수"는 이 결정으로 바로잡는다(이름 비교는 내보내기에만).
+- **WJ-D6 팝업 · 메시지 그대로(Q4 A).** 내보내기 팝업(형식 W3C/CSS · 단위 · 버튼 줄 VM-D8) · 파일 이름 `tokens.json` · `tokens.css` · 상태 줄("파일을 저장했어요" — B20-D7) · `export.empty` · `EXPORT`/`EXPORT_RESULT` 필드 · i18n 키는 바꾸지 않는다. CSS 파일은 정렬(WJ-D5)만 바뀌고 블록 · 머리 · 모드 블록 모양은 그대로.
+
+```json
+{
+  "global": {
+    "color": { "gray": { "0": { "$value": "#ffffff", "$type": "color" }, "900": { "$value": "#18181b", "$type": "color" } } },
+    "spacing": { "2": { "$value": "2px", "$type": "dimension" }, "14": { "$value": "14px", "$type": "dimension" } }
+  },
+  "semantic": {
+    "color": { "bg": { "default": { "$value": "{color.gray.0}", "$type": "color" } } }
+  },
+  "typography": {
+    "typography": { "heading": { "h1": { "$type": "typography", "$value": { "fontFamily": "Pretendard", "fontSize": "32px", "fontWeight": 700, "lineHeight": "130%", "letterSpacing": "0px" } } } }
+  },
+  "global-dark": {
+    "color": { "gray": { "0": { "$value": "#09090b", "$type": "color" } } }
+  },
+  "semantic-dark": {
+    "color": { "bg": { "default": { "$value": "{color.gray.900}", "$type": "color" } } }
+  },
+  "$metadata": { "tokenSetOrder": ["global", "semantic", "typography", "global-dark", "semantic-dark"] }
+}
+```
+
+(예시는 모양만 — 값은 그림용. `global-dark`에 `gray.900`이 없는 것은 Dark에서 값이 같아서다.)
 
 ## 3. 구조
 
@@ -7068,3 +7120,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 강조색 검사: `ui.html` · `src/ui/components/*.css`에 hex · `rgb(` 새 줄 없음(VM-D4 — `#brand` 기본 값 등 데이터 제외) — 구현 diff에 hex · rgb( 0
 - [x] 4검사 · `dist/` · 실화면 스크린샷을 정밀 시안과 대조(tsc · test 1072 · i18n · 흐름 1512 통과)
 - [x] 실기(사용자): 선택 없음 첫 화면 · 프레임 고른 첫 화면(만들기 카드 · ✓ 카드) · 연결 · 만들기 트리 숫자 줄 · 설정 · 내보내기 — 2026-12-17 실기 1–6 pass(c272ad4, 사용자 headless UI 기준)
+
+### B.118 W3C 토큰 JSON 세트 · 이름 안 숫자 정렬 (2026-12-17 사용자 결정 Q1 A · Q2 A · Q3 A · Q4 A · 제안 1–4 · ROADMAP 7-6 · §2.12 WJ-D1–WJ-D6. 번호는 B.117 다음)
+
+- [x] 0단계 · 대략 시안 1장(`/mnt/project-files/b118/rough/b118-rough.png` — 2026-12-17 사용자 OK)
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 2 · 사소 6 → 0 · 2. 남은 사소 2(테스트 줄 번호 · ROADMAP 7-4 문장)는 3회차 커밋에서 고침)
+- [x] 정밀 시안(바뀌는 결과: W3C 파일 세트 · 모드 세트 있음 / 없음 · 텍스트 스타일 없음 · CSS 정렬 전후) → 사용자 확인 — `/mnt/project-files/b118/v1/` 4장, 2026-12-17 사용자 「시안 OK」
+- [x] 구현: `exporters.ts`(W3C 세트로 나눔 — `exportTokens`가 W3C에서도 `modes`를 씀 · 계층별 `toW3C` · 모드 세트는 `modeBlock`과 같은 짝 맞추기 + W3C 잎 견줌 · `textStylesToW3C`를 `typography` 세트로 · `$metadata` · 숫자 비교 함수로 `byName` 바꿈) · `code.ts` EXPORT 두 정렬(변수 · 텍스트 스타일)을 같은 함수로 · 주석 고침(`exporters.ts` `exportTokens`의 "W3C는 기본 모드만 — A.24" · "코드 단위" 주석 165 · 197 · `code.ts` 1281 · 1296). 팝업 · i18n · 메시지 그대로(WJ-D6) — 구현 PR #317(`compareNameNum` · `modeChanged`(CSS 모드 블록과 W3C 모드 세트가 함께 씀) · `w3cLeaves` · `w3cTree`)
+- [x] 테스트: `test/pure.test.mjs` W3C 테스트(524 · 576 · 595 · 602 · 986 — 975 "W3C는 그대로"는 모드 세트 검사로 바꿈 · 996 `exportHasTokens` · 701 "코드 단위 비교" 정렬 테스트는 숫자 비교로)와 `test/figma.test.mjs` 8049 EXPORT W3C를 새 모양으로. 새 검사: 세트 순서 · `tokenSetOrder` · 빈 세트 생략 · 모두 비면 `{}` · 모드 세트 다른 값만(같은 값 · ③ 빠짐) · 키 `high-contrast` · 한글 키 · 별칭 `{…}` 경로 · 같은 이름 Semantic 없음 · typography 경로 · 숫자 비교(위 예 다섯 · `01`/`1` · 큰 수 · 안정 정렬) · CSS 묶음 · TEXT STYLES 숫자 순 — B.118 새 테스트 4개 + 옛 W3C 테스트 5개 고침(test 1076 통과)
+- [x] ia-v3 §4.4 "W3C 토큰 JSON은 바꾸지 않는다" · 모드 블록 "(W3C JSON은 … 기본 모드만)" · "묶음 안은 이름순(코드 단위 비교)" 문장을 §2.12 가리킴으로 고침(invariants §8 "철회된 문장은 그 PR에서 지운다") — 명세 PR #317
+- [x] 4검사 · `dist/` · 실제 내보낸 파일(W3C · CSS)을 정밀 시안과 대조 — tsc · test 1076 · i18n · 흐름 통과. 시안 ① 데이터로 `exportTokens`를 돌린 결과 = 시안 파일 `b118/v1/src/f01.json`(세트 · 키 순서까지 같음)
+- [x] 실기(사용자): Dark 모드 있는 파일에서 W3C 내보내기 → Tokens Studio에 넣어 세트 · 별칭 확인 · CSS 숫자 순 — 2026-12-17 실기 6 pass · 0 fail · 1 skip(Tokens Studio)(3a6a4e5, 사용자 headless · 순수 export 기준)

@@ -17,7 +17,7 @@ import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept,
 // ResolvedType·ScopeName은 변수 편집기(toValueCell)와 함께 걷혔다 — origin/main은 그 자리를
 // 건드리지 않았으므로 import만 이쪽(삭제본)을 따른다.
 import { rgbToHex, exportColorHex } from './lib/tokens';
-import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TokenKind, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens } from './lib/exporters';
+import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TokenKind, compareNameNum, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens } from './lib/exporters';
 import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
@@ -1278,9 +1278,9 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           .sort((a, b) => rank(a.id) - rank(b.id)) // 13.5 순서 — 모드 블록 머리 이름의 "첫 컬렉션"
           .map((c) => ({ id: c.id, tier: tiers.get(c.id) ?? 0, defaultModeId: c.defaultModeId, modes: c.modes }));
         const modes = resolveExportModes(inputs, modeCols);
-        // 이름순은 코드 단위 비교(언어 설정 무관 — exporters.ts와 같은 기준). W3C 키 순서를 정하고, CSS는 exporters가 묶음마다 다시 정렬한다.
+        // 이름순은 숫자 비교(compareNameNum — ia-v4 §2.12 WJ-D5, 언어 설정 무관 · exporters.ts와 같은 기준). W3C 넣는 순서를 정하고, CSS는 exporters가 묶음마다 다시 정렬한다.
         // 같은 이름끼리는 안정 정렬이라 13.5 순서(위 rank)가 남는다 — dedupe가 그 첫 것을 쓴다.
-        tokens.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+        tokens.sort((a, b) => compareNameNum(a.name, b.name));
         // 텍스트 스타일도 함께 — 행간·자간 %는 변수가 아니라 스타일에 있다(A안). %는 그대로 낸다.
         const styles: ExportTextStyle[] = (await figma.getLocalTextStylesAsync()).map((st) => ({
           name: st.name,
@@ -1293,7 +1293,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
               : { unit: st.lineHeight.unit === 'PERCENT' ? 'percent' : 'px', value: st.lineHeight.value },
           letterSpacing: { unit: st.letterSpacing.unit === 'PERCENT' ? 'percent' : 'px', value: st.letterSpacing.value },
         }));
-        styles.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); // 코드 단위 비교(위와 같은 기준)
+        styles.sort((a, b) => compareNameNum(a.name, b.name)); // 위와 같은 숫자 비교
         const content = exportTokens(tokens, {
           format: msg.format,
           fontSizeUnit: msg.fontSizeUnit,
