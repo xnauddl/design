@@ -7124,10 +7124,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.118 W3C 토큰 JSON 세트 · 이름 안 숫자 정렬 (2026-12-17 사용자 결정 Q1 A · Q2 A · Q3 A · Q4 A · 제안 1–4 · ROADMAP 7-6 · §2.12 WJ-D1–WJ-D6. 번호는 B.117 다음)
 
 - [x] 0단계 · 대략 시안 1장(`/mnt/project-files/b118/rough/b118-rough.png` — 2026-12-17 사용자 OK)
-- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 2 · 사소 6 → 0 · 2. 남은 사소 2(테스트 줄 번호 · ROADMAP 7-4 문장)는 3회차 커밋에서 고침)
 - [ ] 정밀 시안(바뀌는 결과: W3C 파일 세트 · 모드 세트 있음 / 없음 · 텍스트 스타일 없음 · CSS 정렬 전후) → 사용자 확인
 - [ ] 구현: `exporters.ts`(W3C 세트로 나눔 — `exportTokens`가 W3C에서도 `modes`를 씀 · 계층별 `toW3C` · 모드 세트는 `modeBlock`과 같은 짝 맞추기 + W3C 잎 견줌 · `textStylesToW3C`를 `typography` 세트로 · `$metadata` · 숫자 비교 함수로 `byName` 바꿈) · `code.ts` EXPORT 두 정렬(변수 · 텍스트 스타일)을 같은 함수로 · 주석 고침(`exporters.ts` `exportTokens`의 "W3C는 기본 모드만 — A.24" · "코드 단위" 주석 165 · 197 · `code.ts` 1281 · 1296). 팝업 · i18n · 메시지 그대로(WJ-D6)
-- [ ] 테스트: `test/pure.test.mjs` W3C 테스트(524 · 576 · 595 · 602 · 986 — 986 "W3C는 그대로"는 모드 세트 검사로 바꿈 · 996 `exportHasTokens` · 701 "코드 단위 비교" 정렬 테스트는 숫자 비교로)와 `test/figma.test.mjs` 8049 EXPORT W3C를 새 모양으로. 새 검사: 세트 순서 · `tokenSetOrder` · 빈 세트 생략 · 모두 비면 `{}` · 모드 세트 다른 값만(같은 값 · ③ 빠짐) · 키 `high-contrast` · 한글 키 · 별칭 `{…}` 경로 · 같은 이름 Semantic 없음 · typography 경로 · 숫자 비교(위 예 다섯 · `01`/`1` · 큰 수 · 안정 정렬) · CSS 묶음 · TEXT STYLES 숫자 순
+- [ ] 테스트: `test/pure.test.mjs` W3C 테스트(524 · 576 · 595 · 602 · 986 — 975 "W3C는 그대로"는 모드 세트 검사로 바꿈 · 996 `exportHasTokens` · 701 "코드 단위 비교" 정렬 테스트는 숫자 비교로)와 `test/figma.test.mjs` 8049 EXPORT W3C를 새 모양으로. 새 검사: 세트 순서 · `tokenSetOrder` · 빈 세트 생략 · 모두 비면 `{}` · 모드 세트 다른 값만(같은 값 · ③ 빠짐) · 키 `high-contrast` · 한글 키 · 별칭 `{…}` 경로 · 같은 이름 Semantic 없음 · typography 경로 · 숫자 비교(위 예 다섯 · `01`/`1` · 큰 수 · 안정 정렬) · CSS 묶음 · TEXT STYLES 숫자 순
 - [x] ia-v3 §4.4 "W3C 토큰 JSON은 바꾸지 않는다" · 모드 블록 "(W3C JSON은 … 기본 모드만)" · "묶음 안은 이름순(코드 단위 비교)" 문장을 §2.12 가리킴으로 고침(invariants §8 "철회된 문장은 그 PR에서 지운다") — 명세 PR #317
 - [ ] 4검사 · `dist/` · 실제 내보낸 파일(W3C · CSS)을 정밀 시안과 대조
 - [ ] 실기(사용자): Dark 모드 있는 파일에서 W3C 내보내기 → Tokens Studio에 넣어 세트 · 별칭 확인 · CSS 숫자 순
