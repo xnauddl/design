@@ -9029,7 +9029,7 @@ document.addEventListener('focusout', (ev) => {
 });
 
 /* ---------- 계층 팝업 · 내보내기 팝업(⋯) ---------- */
-function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement, footMove?: HTMLElement): void {
+function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement | (() => HTMLElement | null | undefined), footMove?: HTMLElement): void {
   const content = $(storeId);
   const body = document.createElement('div');
   body.appendChild(content);
@@ -9050,15 +9050,15 @@ function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement,
     $('popupStore').appendChild(content); // 팝업이 지워지기 전에 원래 자리로
   });
 }
-function openExportPopup(returnFocus: HTMLElement): void {
+function openExportPopup(returnFocus: HTMLElement | (() => HTMLElement | null | undefined)): void {
   openPopupFrom('exportPopBody', t('export.title'), returnFocus, $('btnExport')); // B.117 VM-D8 — [닫기][내보내기] 아래 줄
 }
 /* ---------- 리스너 ---------- */
 // 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
 $('btnCreateVar').addEventListener('click', () => openNewVar($('btnCreateVar')));
 $('btnVarEmptyCreate').addEventListener('click', () => openNewVar($('btnVarEmptyCreate'))); // 빈 상태 새 변수 입구 — 잠그지 않음(§4.6 "빈 상태" · B.16 C1)
-// 탭 줄 [내보내기](DK-D12) — 변수 탭 머리 줄 [⋯](항목이 내보내기 하나뿐이던 메뉴)를 대신한다.
-$('btnHeadExport').addEventListener('click', () => openExportPopup($('btnHeadExport')));
+// 변수 탭 머리 줄 [내보내기](B.119 EX-D1–EX-D3 — 탭 줄에서 옮김). 닫을 때 빈 상태가 됐으면 빈 상태 [＋ 변수 만들기]로(openUnused와 같음).
+$('btnHeadExport').addEventListener('click', () => openExportPopup(() => (varScreen() === 'empty' ? $('btnVarEmptyCreate') : $('btnHeadExport'))));
 // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료. 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
 $('btnVarUnused').addEventListener('click', () => openUnused($('btnVarUnused')));
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });

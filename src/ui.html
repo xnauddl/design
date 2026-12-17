@@ -1074,8 +1074,6 @@
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><i data-ds-icon="maximize-2"></i></button>
     <!-- ⚙ 설정 — 탭 밖 화면(IA v4 §2.1). -->
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정" aria-pressed="false"><i data-ds-icon="sliders-horizontal"></i></button>
-    <!-- 코드로 내보내기(DK-D12 — Figma Icon/external) — 변수 탭 ⋯ 메뉴와 같은 팝업. -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="코드로 내보내기" data-i18n-aria-label="ui.export" aria-label="코드로 내보내기"><i data-ds-icon="external-link"></i></button>
     <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><i data-ds-icon="minus"></i></button>
   </div>
 
@@ -1089,10 +1087,12 @@
    <div class="vt-empty var-empty" id="varEmpty" style="display:none"><span data-i18n="v4.varEmpty">아직 변수가 없어요</span> · <button class="link link-btn ds-btn--link" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button> · <button class="link link-btn ds-btn--link var-empty-create" id="btnVarEmptyCreate" type="button"><i data-ds-icon="plus"></i><span data-i18n="list.createVar">변수 만들기</span></button></div>
 
    <div id="varList" style="display:none">
-    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [안 쓰는 변수 찾기] · [⋯] (V-F1 모드 고르개 · V-F2 [＋] 없앰 · S-4 안 쓰는 변수 찾기 단추) -->
+    <!-- IA v4 §4.6 머리 줄(고정): [🔍 변수 검색] · [내보내기](B.119) · [안 쓰는 변수 찾기] (V-F1 모드 고르개 · V-F2 [＋] 없앰 · S-4 안 쓰는 변수 찾기 단추) -->
     <div class="list-head" id="listHead">
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><i data-ds-icon="x"></i></button></span>
+      <!-- 코드로 내보내기(B.119 EX-D1 · EX-D2 — 탭 줄에서 옮김, ia-v4 §2.13) — 검색 뒤 · [안 쓰는 변수 찾기] 앞. -->
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="코드로 내보내기" data-i18n-aria-label="ui.export" aria-label="코드로 내보내기"><i data-ds-icon="download"></i></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="안 쓰는 변수 찾기" data-i18n-aria-label="unused.title" aria-label="안 쓰는 변수 찾기"><i data-ds-icon="brush-cleaning"></i></button>
      </div>
     </div>
