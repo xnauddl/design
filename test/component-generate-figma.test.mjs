@@ -390,3 +390,77 @@ test('B.112 G8 — [이어서 하기] 전에 원본이 바뀌면 그 단위 보�
     assert.ok(!bad(out).some((l) => l.reason === 'changed'), '옛 기록은 검사 없이');
   }
 });
+
+/* ---------- B.121 — 꺼진 실행의 남은 조각(generator.md §5.3 B.121) ---------- */
+/** 다 만든 실행을 "Bar를 만들던 중 꺼짐"으로 바꾼다 — Bar 기록은 todo · nodeIds [] 인데 노드는 Section에 표시와 함께 남음. */
+async function crashedMidBar() {
+  const s = scenario();
+  const kv = memKv();
+  const out = await runGeneration({ plan: s.plan, names: s.names, snapshot: s.snap, fileName: 'F' }, io(kv));
+  const rec = await createGenStore(kv).get('F', out.runId);
+  rec.state = 'running';
+  const bar = rec.units.find((u) => u.name === 'Bar / Main');
+  const barNode = s.figma._byId.get(bar.nodeIds[0]);
+  bar.state = 'todo'; bar.nodeIds = []; delete bar.error;
+  await createGenStore(kv).save(rec);
+  return { ...s, kv, rec, barNode };
+}
+const named = (figma, name) => comps(figma).filter((c) => c.name === name);
+
+test('B.121 — 만든 복제본 · Component · Set에 genRun · genUnit 표시', async () => {
+  const { figma, snap, plan, names } = scenario();
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(memKv()));
+  for (const c of comps(figma).filter((c) => c.parent?.type === 'SECTION')) {
+    assert.equal(c.getPluginData(GEN_RUN_KEY), out.runId);
+    assert.ok(c.getPluginData('dsl.cg.genUnit'), `${c.name} 단위 표시`);
+  }
+});
+
+test('B.121 — [이어서 하기]는 남은 조각을 먼저 지움 · 중복 없음', async () => {
+  const { figma, names, kv, rec, barNode } = await crashedMidBar();
+  assert.equal(named(figma, 'Bar / Main').length, 1);
+  const out = await runGeneration({ plan: rec.plan, names, snapshot: { rootId: '', takenAt: 0, nodes: [], varNames: {} }, fileName: 'F', resume: rec }, io(kv));
+  assert.ok(barNode.removed, '옛 조각은 지움');
+  assert.equal(named(figma, 'Bar / Main').length, 1, '한 벌만');
+  assert.deepEqual(bad(out), []);
+});
+
+test('B.121 — [지우기]는 남은 조각도 지움(기록 노드보다 먼저) · Section까지 비움', async () => {
+  const { figma, kv, rec, barNode } = await crashedMidBar();
+  const left = await clearRun('F', rec.runId, kv, () => 0);
+  assert.deepEqual(left, []);
+  assert.ok(barNode.removed);
+  assert.deepEqual(comps(figma), [], '부모 조각 안의 자식 Instance가 자식 Component를 붙잡지 않음');
+});
+
+test('B.121 — Instance가 있는 조각 · 끝난 단위의 사용자 사본 · 다른 runId는 남김', async () => {
+  {
+    const { figma, kv, rec, barNode } = await crashedMidBar();
+    figma.root.children[0].appendChild(barNode.createInstance());
+    const left = await clearRun('F', rec.runId, kv, () => 0);
+    // 남긴 Bar 조각 안의 Button Instance가 Button도 붙잡는다(지금 규칙 그대로)
+    assert.deepEqual(left, [{ name: 'Bar / Main', reason: 'hasInstance' }, { name: 'Button', reason: 'hasInstance' }]);
+    assert.ok(!barNode.removed);
+  }
+  {
+    const { figma, names, kv, rec, barNode } = await crashedMidBar();
+    const set = named(figma, 'Button')[0];
+    const copy = set.clone(); set.parent.appendChild(copy); // 사용자가 Section 안에서 복제(표시도 복사됨)
+    const other = barNode.clone(); barNode.parent.appendChild(other); other.setPluginData(GEN_RUN_KEY, 'r-other');
+    await runGeneration({ plan: rec.plan, names, snapshot: { rootId: '', takenAt: 0, nodes: [], varNames: {} }, fileName: 'F', resume: rec }, io(kv));
+    assert.ok(!copy.removed, 'done 단위 표시 사본은 남김');
+    assert.ok(!other.removed, '다른 runId는 남김');
+  }
+});
+
+test('B.121 — [이어서 하기]에서 미완료 기록 노드를 못 지우면 그 단위 held · unclear · nodeIds 유지', async () => {
+  const { figma, names, kv, rec, barNode } = await crashedMidBar();
+  const bar = rec.units.find((u) => u.name === 'Bar / Main');
+  bar.state = 'failed'; bar.error = 'error'; bar.nodeIds = [barNode.id];
+  barNode.remove = () => { throw new Error('locked'); };
+  const out = await runGeneration({ plan: rec.plan, names, snapshot: { rootId: '', takenAt: 0, nodes: [], varNames: {} }, fileName: 'F', resume: rec }, io(kv));
+  assert.deepEqual(bad(out), [{ name: 'Bar / Main', reason: 'unclear' }]);
+  assert.equal(named(figma, 'Bar / Main').length, 1, '다시 만들지 않음');
+  const saved = await createGenStore(kv).get('F', rec.runId);
+  assert.deepEqual(saved.units.find((u) => u.name === 'Bar / Main').nodeIds, [barNode.id]);
+});

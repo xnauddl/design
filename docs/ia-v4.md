@@ -7194,7 +7194,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **정밀 시안 생략 근거:** 새 화면 · 새 문구가 없다. ②의 띠 줄은 이미 있는 꼴("{이름} — {사유}" · `cg.genReason.deleteFail`)을 쓴다.
 - [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(3회: 중대 6 · 사소 6 → 3 · 3 → 0 · 1, 사소도 고침)
 - [x] generator.md §6.1 후보 타입 근거를 `mapplan.ts` `placeOf`로(1회차 — 지울 `fieldResolvedType`를 가리키던 줄)
-- [ ] 구현: `generate.ts` 복제본 · Component · Set에 `genRun` · `genUnit` 표시 · 남은 조각 지우기([이어서 하기] — Instance 검사 · `removeRun` — 기록 노드보다 먼저) · 미완료 기록 노드 지우기를 노드마다 try · runId 확인 / `apply.ts` `fixApplyRow` 지우기 실패 → 결과 `deleteFail`(messages 형 포함) · `scanApplyRecovery` `findAllWithCriteria` / `screen.ts` `aRecLeft` {이름 · 사유} / 죽은 코드 지우기 · ROADMAP "옛 코드 정리" 칸에서 `suggestSemanticMap` 지움
-- [ ] 테스트: 단위 중간에 꺼진 기록(`nodeIds` 빈 `todo` + Section에 표시 있는 조각) → [이어서 하기] 뒤 조각 없음 · 중복 없음 / 지우지 못한 미완료 기록 노드 → 그 단위 `held` · `unclear` · `nodeIds` 유지 / `failed` 단위의 사본은 남은 조각 아님 / [지우기] 뒤 조각 없음 · Instance 있는 조각은 남김 / 다른 runId · 표시 없는 노드는 그대로 / [Instance 지우기] 실패 → `deleteFail` · 기록 남음 / Section 안 사용자 사본(`done` 단위 표시)은 그대로 / 페이지 목에 `findAllWithCriteria`(test/component-apply-figma.test.mjs)
-- [ ] 4검사 · `dist/`
+- [x] 구현: `generate.ts` 복제본 · Component · Set에 `genRun` · `genUnit` 표시 · 남은 조각 지우기([이어서 하기] — Instance 검사 · `removeRun` — 기록 노드보다 먼저) · 미완료 기록 노드 지우기를 노드마다 try · runId 확인 / `apply.ts` `fixApplyRow` 지우기 실패 → 결과 `deleteFail`(messages 형 포함) · `scanApplyRecovery` `findAllWithCriteria` / `screen.ts` `aRecLeft` {이름 · 사유} / 죽은 코드 지우기 · ROADMAP "옛 코드 정리" 칸에서 `suggestSemanticMap` 지움
+- [x] 테스트(test 1076 → 1081 — 생성 5 · 적용 1 더함, `suggestSemanticMap` 1 뺌): 단위 중간에 꺼진 기록(`nodeIds` 빈 `todo` + Section에 표시 있는 조각) → [이어서 하기] 뒤 조각 없음 · 중복 없음 / 지우지 못한 미완료 기록 노드 → 그 단위 `held` · `unclear` · `nodeIds` 유지 / `failed` 단위의 사본은 남은 조각 아님 / [지우기] 뒤 조각 없음 · Instance 있는 조각은 남김 / 다른 runId · 표시 없는 노드는 그대로 / [Instance 지우기] 실패 → `deleteFail` · 기록 남음 / Section 안 사용자 사본(`done` 단위 표시)은 그대로 / 페이지 목에 `findAllWithCriteria`(test/component-apply-figma.test.mjs)
+- [x] 4검사 · `dist/`(tsc 0 · test 1081 통과 · i18n 누락 0 · verify-bind-flow 통과)
 - [ ] 실기(사용자): 컴포넌트 만들기 → 만들기 → 적용 한 번씩(회귀 확인 — 동작 변화 없음)

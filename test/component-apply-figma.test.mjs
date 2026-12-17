@@ -34,6 +34,8 @@ function makeFigma() {
     resizeWithoutConstraints(w, h) { this.resize(w, h); }
     async loadAsync() {}
     findAll(fn) { const out = []; const walk = (n) => { for (const c of n.children ?? []) { if (fn(c)) out.push(c); walk(c); } }; walk(this); return out; }
+    // B.121 — 적용 복구는 findAllWithCriteria(INSTANCE · dsl.cg.original 키)로 찾는다
+    findAllWithCriteria({ types, pluginData }) { return this.findAll((n) => (!types || types.includes(n.type)) && (!pluginData?.keys || pluginData.keys.some((k) => n.pd[k] !== undefined))); }
     clone() {
       const c = new N(this.type, this.name);
       Object.assign(c, { width: this.width, height: this.height, x: this.x, y: this.y, _visible: this._visible, pd: { ...this.pd } });
@@ -327,6 +329,23 @@ test('끝나지 않은 적용 — placed는 "Instance만 있음" → [Instance �
   assert.equal(icon.visible, true);
   assert.deepEqual(journal(figma), []);
   assert.deepEqual(await scanApplyRecovery('F', kv, NOW), []);
+});
+
+test('B.121 — [Instance 지우기]가 실패하면 deleteFail · 기록 · replacedBy 그대로 · 줄이 다시 보임', async () => {
+  const { figma, node, kv } = await generated();
+  const icon = node('Icon / Close');
+  const inst = new figma._N('INSTANCE', 'Icon / Close');
+  icon.parent.insertChild(icon.parent.children.indexOf(icon) + 1, inst);
+  inst.setPluginData(ORIGINAL_KEY, icon.id);
+  icon.setPluginData(REPLACED_KEY, inst.id);
+  const j = [{ runId: 'a1', originalId: icon.id, instanceId: inst.id, state: 'placed', originalVisible: true, name: icon.name }];
+  figma.root.setPluginData(JOURNAL_KEY, JSON.stringify(j));
+  inst.remove = () => { throw new Error('locked'); };
+  assert.equal(await fixApplyRow({ originalId: icon.id, instanceId: inst.id, kind: 'instOnly' }), 'deleteFail');
+  assert.equal(inst.removed, false);
+  assert.equal(icon.getPluginData(REPLACED_KEY), inst.id);
+  assert.equal(journal(figma).length, 1);
+  assert.equal((await scanApplyRecovery('F', kv, NOW)).length, 1);
 });
 
 test('끝나지 않은 적용 — 노드가 없거나 되돌린 뒤 기록만 남으면 기록만 지움(목록에 없음)', async () => {

@@ -68,12 +68,6 @@ export function fieldScopes(field: string): readonly VariableScope[] | null {
   return s ? [s] : null;
 }
 
-/** 필드가 요구하는 변수 타입. 규칙이 없는 필드는 null(원래 변수의 타입을 따른다). */
-export function fieldResolvedType(field: string): VariableResolvedDataType | null {
-  if (field === 'fills' || field === 'strokes' || field === 'effects') return 'COLOR';
-  if (field === 'fontFamily') return 'STRING';
-  return FIELD_SCOPE[field] ? 'FLOAT' : null;
-}
 
 /** 변수 scopes가 이 필드에 쓰일 수 있는가. 규칙이 없는 필드는 스코프를 따지지 않는다. */
 export function scopeFitsField(field: string, scopes: readonly VariableScope[]): boolean {

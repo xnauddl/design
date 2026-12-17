@@ -9273,9 +9273,9 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (msg.type === "CG_APPLY_FIXED") {
         if (msg.reqId !== aFixReq) return true;
         aFixReq = 0;
-        if (msg.result === "restore") {
+        if (msg.result === "restore" || msg.result === "deleteFail") {
           const r = aRec.find((x) => x.originalId === msg.originalId);
-          if (r) aRecLeft = [...aRecLeft, r.name];
+          if (r) aRecLeft = [...aRecLeft, { name: r.name, reason: msg.result === "restore" ? "cg.applyReason.restore" : "cg.genReason.deleteFail" }];
         }
         scanApply();
         render();
@@ -9344,7 +9344,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       aRecReq = ctx.send({ type: "CG_APPLY_SCAN" }, true);
     }
     function renderApplyRec(box) {
-      if (aRecLeft.length) for (const name of aRecLeft) box.appendChild(el2("div", "cg-band-ln", t2("cg.resLine", { name, reason: t2("cg.applyReason.restore") })));
+      if (aRecLeft.length) for (const x of aRecLeft) box.appendChild(el2("div", "cg-band-ln", t2("cg.resLine", { name: x.name, reason: t2(x.reason) })));
       if (!aRec.length) return;
       const busy = !!aFixReq || applyBusy() || genBusy();
       const action = (r, row, label) => {

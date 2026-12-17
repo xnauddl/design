@@ -189,4 +189,3 @@ export function createCgStore(kv: CgKv, now: () => number = () => Date.now()) {
     },
   };
 }
-export type CgStore = ReturnType<typeof createCgStore>;
