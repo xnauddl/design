@@ -6141,6 +6141,32 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.close();
 }
 
+// B.122 SC-D1–SC-D3 — 상태 줄 색: 경고 = warning · 성공 = success · 보통 = text-secondary(계산된 색 · ia-v4 §2.15)
+{
+  const p = await open(560, 'variables');
+  const tok = (name) => p.evaluate((n) => { const e = document.createElement('span'); e.style.color = `var(${n})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }, name);
+  const col = (sel) => p.$eval(sel, (e) => [e.className, getComputedStyle(e).color]);
+  const [warn, ok, plain] = [await tok('--color-state-warning'), await tok('--color-state-success'), await tok('--color-text-secondary')];
+  await recv(p, { type: 'EXPORT_RESULT', format: 'css', content: ':root {\n  --color-gray-0: #ffffff;\n}\n', clashes: [], globalDupes: [] });
+  await p.waitForTimeout(20);
+  const okLine = await col('#exportStatus');
+  await goTab(p, 'settings');
+  await p.waitForTimeout(40);
+  await p.fill('#licenseKey', '');
+  await p.click('#btnVerify');
+  await p.waitForTimeout(20);
+  const warnLine = await col('#licenseStatus');
+  await p.fill('#licenseKey', 'KEY-1');
+  await p.click('#btnVerify');
+  await p.waitForTimeout(20);
+  const plainLine = await col('#licenseStatus');
+  const makeWarn = await col('#makeWarn');
+  check('B.122 상태 줄 색 — 경고 주황 · 성공 초록 · 보통 회색(#makeWarn도 주황)',
+    warnLine[0] === 'status warn' && warnLine[1] === warn && okLine[0] === 'status ok' && okLine[1] === ok && plainLine[1] === plain && makeWarn[1] === warn && warn !== plain && ok !== plain,
+    JSON.stringify({ warn, ok, plain, warnLine, okLine, plainLine, makeWarn }));
+  await p.close();
+}
+
 // S-2(ia-v4 §2.9 · B.39) — 용도 예외는 연결할 곳이다: "용도 맞출 값"(u) · 사유 scope-add · 태그 "있는 변수 · 용도 더함"은 없다(B.33을 대신함)
 // 카드 1 세 모습 · 연결 화면 머리 · 만들기 화면 버튼 표 · 결과 문장(g = 0). SHOT_DIR이 있으면 정밀 시안과 대조할 화면을 찍는다(s2-*.png).
 const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };

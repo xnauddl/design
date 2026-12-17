@@ -751,6 +751,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     .set-grid > .u { color: var(--color-text-tertiary); }
     label.inline { display: inline-flex; gap: var(--space-1); align-items: center; color: var(--color-text-secondary); }
     .status { margin-top: var(--space-1); min-height: 15px; color: var(--color-text-secondary); }
+    /* B.122 SC-D1 · SC-D2 — .status가 전역 .warn · .ok를 덮지 않게(ia-v4 §2.15) */
+    .status.warn { color: var(--color-state-warning); }
+    .status.ok { color: var(--color-state-success); }
 
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
