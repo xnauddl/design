@@ -7217,4 +7217,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: `ui.html` `.status.warn` · `.status.ok` 두 줄(`.status` 뒤) · ROADMAP 나중 후보 "상태 줄 색" 닫기
 - [x] verify: 경고 · 성공 · 보통 줄의 계산된 색(`getComputedStyle`)이 각각 warning · success · text-secondary 토큰 값
 - [x] 4검사 · `dist/` · 실제 화면과 정밀 시안 대조(`/mnt/project-files/b122/impl/`)
-- [ ] 실기(사용자): 연결 화면 다른 작업 중 · 내보내기 저장 · 만들기 취소 안내 · 설정 키 확인
+- [x] 실기(사용자): 설정 빈 키 · 내보내기 저장 · [레이어 선택] partial/none · 만들기·작업 중 취소 · 보통 줄 회색 — 5/5 pass(2026-12-17, fe86a37)
