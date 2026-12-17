@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 export const ICON_NAMES = [
   'chevron-down', 'chevron-right', 'arrow-left', 'arrow-right', 'x', 'check', 'plus', 'minus', 'settings', 'ellipsis',
   'search', 'info', 'circle-alert', 'triangle-alert', 'circle-check', 'circle-help', 'copy', 'trash-2', 'refresh-cw',
-  'lock', 'external-link', 'loader-circle', 'eye', 'eye-off',
+  'lock', 'loader-circle', 'eye', 'eye-off',
   // V-F1(ia-v4 §4.6 "변수 탭 표" — B.49): 이름 칸 연결 아이콘 · 종류 상자 아이콘
   'link', 'contrast', 'type', 'toggle-right',
   // V-F2(ia-v4 §4.6 "변수 탭 — V-F2" — B.50): 탭 줄 창 크게 / 작게
@@ -21,6 +21,8 @@ export const ICON_NAMES = [
   'sliders-horizontal',
   // DK-UI 2(ia-v4 §2.10 DK-S8): 하위 화면 돌아가기 — Figma Icon/chevron-left
   'chevron-left',
+  // B.119(ia-v4 §2.13 EX-D2): 변수 탭 머리 줄 [내보내기] — 탭 줄 external-link를 대신함
+  'download',
 ];
 
 // 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.

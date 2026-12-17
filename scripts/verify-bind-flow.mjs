@@ -343,7 +343,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   // DK-D12 — 변수 탭 [⋯] 없음(항목이 내보내기 하나였음 — 탭 줄 [내보내기]가 맡음) · 옛 준비 현황 · 이름 다시 짓기 없음
   check('9 DK-D12 변수 탭 [⋯](#btnVarMore) 없음 · #readinessPop · #btnTsRename 없음', (await p.$('#btnVarMore')) === null && (await p.$('#readinessPop')) === null && (await p.$('#btnTsRename')) === null);
   // V-F2 — 머리 줄 [＋] 없음(VF-D18) · 하단 [＋ 변수 만들기](VF-D9 · VF-D17)
-  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [안 쓰는 변수 찾기] 하나(S-4 · DK-D12 [⋯] 없앰)', (await p.$('#btnAddVar')) === null && JSON.stringify(await p.$$eval('#listHead .lh-row > button', (e) => e.map((x) => x.id))) === JSON.stringify(['btnVarUnused']));
+  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [내보내기] · [안 쓰는 변수 찾기](S-4 · DK-D12 [⋯] 없앰 · B.119 EX-D2)', (await p.$('#btnAddVar')) === null && JSON.stringify(await p.$$eval('#listHead .lh-row > button', (e) => e.map((x) => x.id))) === JSON.stringify(['btnHeadExport', 'btnVarUnused']));
   const cf = await p.evaluate(() => {
     const f = document.getElementById('varCreateFoot').getBoundingClientRect();
     const side = document.getElementById('varSide').getBoundingClientRect();
@@ -958,7 +958,7 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
   const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
   await p.click('#tabbtn-variables');
   await p.waitForTimeout(60);
-  await p.click('#btnHeadExport'); // DK-D12 — 탭 줄 [내보내기]
+  await p.evaluate(() => document.getElementById('btnHeadExport').click()); // B.119 — 빈 상태에서는 머리 줄이 숨어 처리기를 직접 부른다(검사용 — EX-D4)
   await p.waitForTimeout(40);
   await p.click('#btnExport');
   const nExp = (await sent(p, 'EXPORT')).length;
@@ -985,7 +985,7 @@ const todoLink = async (p) => (await p.$('[data-k="todo-link"]')) !== null;
 async function b16StartExport(p) {
   await p.click('#tabbtn-variables');
   await p.waitForTimeout(60);
-  await p.click('#btnHeadExport'); // DK-D12 — 탭 줄 [내보내기]
+  await p.evaluate(() => document.getElementById('btnHeadExport').click()); // B.119 — 빈 상태에서는 머리 줄이 숨어 처리기를 직접 부른다(검사용 — EX-D4)
   await p.waitForTimeout(40);
   await p.click('#btnExport');
   await p.keyboard.press('Escape');
@@ -1140,7 +1140,7 @@ async function b16WorkDuringExport(p) {
   const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
   await p.click('#tabbtn-variables');
   await p.waitForTimeout(60);
-  await p.click('#btnHeadExport'); // DK-D12 — 탭 줄 [내보내기]
+  await p.evaluate(() => document.getElementById('btnHeadExport').click()); // B.119 — 빈 상태에서는 머리 줄이 숨어 처리기를 직접 부른다(검사용 — EX-D4)
   await p.waitForTimeout(40);
   await p.click('#btnExport');
   await p.keyboard.press('Escape');
@@ -1559,7 +1559,7 @@ const reenter = (p) => p.evaluate(() => {
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   await p.waitForTimeout(60);
   const order = await p.$$eval('#tabBar > button', (e) => e.map((x) => x.id));
-  check('V-F2 · DK-D12 탭 줄 차례 [확대] · [설정] · [내보내기] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnHeadExport', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기' && (await p.getAttribute('#btnUiSize', 'title')) === '창 크게 보기', JSON.stringify(order));
+  check('V-F2 · DK-D12 · B.119 탭 줄 차례 [확대] · [설정] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기' && (await p.getAttribute('#btnUiSize', 'title')) === '창 크게 보기', JSON.stringify(order));
   check('V-F2 작은 창 사이드바 144', (await p.$eval('#varSide', (e) => Math.round(e.getBoundingClientRect().width))) === 144);
   await p.click('#btnUiSize');
   await p.setViewportSize({ width: 880, height: 720 }); // 플러그인이 창을 키운 것처럼
@@ -3878,6 +3878,48 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.close();
 }
 
+/* ---------- B.119 내보내기 단추 자리 — 변수 탭 머리 줄(ia-v4 §2.13 EX-D1–EX-D5) ---------- */
+{
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(60);
+  const shown = () => p.$eval('#btnHeadExport', (e) => e.getClientRects().length > 0);
+  const ex = await p.$eval('#btnHeadExport', (e) => {
+    const r = e.getBoundingClientRect();
+    return { inHead: !!e.closest('#listHead .lh-row'), inTabBar: !!e.closest('#tabBar'), prev: e.previousElementSibling?.id, next: e.nextElementSibling?.id, w: Math.round(r.width), h: Math.round(r.height), title: e.title, label: e.getAttribute('aria-label'), cls: ['icon-btn', 'ds-btn', 'ds-icbtn', 'ds-btn--ghost', 'ds-btn--sm'].every((c) => e.classList.contains(c)) };
+  });
+  check('B.119 EX-D1 · EX-D2 [내보내기] — 머리 줄 검색 뒤 · [안 쓰는 변수 찾기] 앞 · 탭 줄에 없음 · 아이콘 단추 클래스 · 24×24 · 툴팁 · 이름 "코드로 내보내기"', ex.inHead && !ex.inTabBar && ex.prev === 'searchBox' && ex.next === 'btnVarUnused' && ex.cls && ex.w === 24 && ex.h === 24 && ex.title === '코드로 내보내기' && ex.label === '코드로 내보내기', JSON.stringify(ex));
+  const svg = await p.$eval('#btnHeadExport svg', (e) => e.innerHTML);
+  check('B.119 EX-D2 아이콘 download(Lucide — 아래 화살표 + 받침)', /M12 15V3/.test(svg) && !/M15 3h6v6/.test(svg), svg);
+  // EX-D3 — 같은 팝업 · 닫으면 포커스 이 단추
+  await p.click('#btnHeadExport');
+  await p.waitForTimeout(60);
+  check('B.119 EX-D3 누름 → 내보내기 팝업', (await p.$$('.modal')).length === 1 && (await p.$('.modal #btnExport')) !== null);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(60);
+  check('B.119 EX-D3 팝업 닫힘 → 포커스 [내보내기]', (await p.$$('.modal')).length === 0 && (await p.evaluate(() => document.activeElement?.id)) === 'btnHeadExport', await p.evaluate(() => document.activeElement?.id));
+  // EX-D3 — 팝업을 연 채 변수 0개가 되면 닫을 때 빈 상태 [＋ 변수 만들기]
+  await p.click('#btnHeadExport');
+  await p.waitForTimeout(60);
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await p.waitForTimeout(60);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(60);
+  check('B.119 EX-D3 팝업 연 채 빈 상태 → 닫으면 포커스 #btnVarEmptyCreate', (await p.$$('.modal')).length === 0 && (await p.evaluate(() => document.activeElement?.id)) === 'btnVarEmptyCreate', await p.evaluate(() => document.activeElement?.id));
+  // EX-D4 — 빈 상태 · 다른 탭 · 설정에서는 입구 없음
+  check('B.119 EX-D4 빈 상태 — [내보내기] 안 보임', !(await shown()));
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(60);
+  const where = {};
+  where.variables = await shown();
+  await p.click('#tabbtn-select'); await p.waitForTimeout(40); where.select = await shown();
+  await p.click('#tabbtn-tools'); await p.waitForTimeout(40); where.tools = await shown();
+  await p.click('#btnSettings'); await p.waitForTimeout(40); where.settings = await shown();
+  check('B.119 EX-D4 [내보내기]는 변수 탭 목록에서만 보임(선택 · 도구 · 설정 없음)', where.variables && !where.select && !where.tools && !where.settings, JSON.stringify(where));
+  await p.close();
+}
+
 /* ---------- S-4 변수 탭 머리 줄 아이콘 · 지정 결과 문장(IA v4 §4.6 "변수 탭 머리 줄 — S-4" · §4.7 "지정 결과 문장 — S-4" · B.58) ---------- */
 {
   const p = await open(560, 'variables');
@@ -3886,7 +3928,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   const head = await p.evaluate(() => {
     const u = document.getElementById('btnVarUnused');
-    const m = document.getElementById('btnHeadExport'); // 같은 모양 비교 대상 — DK-D12 뒤 [⋯] 대신 탭 줄 아이콘 단추(크기만 다름은 아래에서 보지 않음)
+    const m = document.getElementById('btnHeadExport'); // 같은 모양 비교 대상 — B.119 EX-D2 뒤 같은 머리 줄 [내보내기]
     const r = u.getBoundingClientRect();
     const cls = (e) => [...e.classList].sort().join(' ');
     return {
@@ -3895,14 +3937,16 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
       svg: u.querySelectorAll('svg').length, w: Math.round(r.width), h: Math.round(r.height), next: u.nextElementSibling?.id,
     };
   });
-  check('S-4 머리 줄 — 검색 · [안 쓰는 변수 찾기] 순서 · 그 뒤 없음(DK-D12 [⋯] 없앰)', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnVarUnused']) && head.next === undefined, JSON.stringify(head));
+  check('S-4 · B.119 머리 줄 — 검색 · [내보내기] · [안 쓰는 변수 찾기] 순서 · 그 뒤 없음(DK-D12 [⋯] 없앰)', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnHeadExport', 'btnVarUnused']) && head.next === undefined, JSON.stringify(head));
   check('S-4 새 단추 — 아이콘 단추 클래스(ds-btn ds-icbtn ghost sm) · 글자 없음 · 아이콘 하나 · 24×24 이상 · 툴팁 · 접근성 이름 "안 쓰는 변수 찾기"', head.sameClass && head.text === '' && head.svg === 1 && head.w >= 24 && head.h >= 24 && head.title === '안 쓰는 변수 찾기' && head.label === '안 쓰는 변수 찾기', JSON.stringify(head));
   await shot('s4-head.png');
-  // 포커스 순서 — 검색 → [안 쓰는 변수 찾기](검색어가 없어 [✕]는 숨음 · DK-D12 뒤 [⋯] 없음)
+  // 포커스 순서 — 검색 → [내보내기](B.119) → [안 쓰는 변수 찾기](검색어가 없어 [✕]는 숨음 · DK-D12 뒤 [⋯] 없음)
   await p.focus('#varSearch');
   await p.keyboard.press('Tab');
+  const f0 = await p.evaluate(() => document.activeElement?.id);
+  await p.keyboard.press('Tab');
   const f1 = await p.evaluate(() => document.activeElement?.id);
-  check('S-4 포커스 순서 — 검색 → [안 쓰는 변수 찾기]', f1 === 'btnVarUnused', f1);
+  check('S-4 · B.119 포커스 순서 — 검색 → [내보내기] → [안 쓰는 변수 찾기]', f0 === 'btnHeadExport' && f1 === 'btnVarUnused', JSON.stringify([f0, f1]));
   // 누름 → 팝업 · 닫으면 포커스는 그 단추로
   await p.click('#btnVarUnused');
   await p.waitForTimeout(40);
