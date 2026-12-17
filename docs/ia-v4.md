@@ -822,6 +822,16 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **VE-D5 바꾸지 않는 것.** 빈 상태가 되는 조건(로컬 변수 0개 — 컬렉션이 있어도) · 머리 줄 · 사이드바 숨김 · 새 변수 컬렉션 규칙(유료 VF-D23 `currentSel` · 무료 Semantic 피함) · 빈 상태가 되면 검색어 지움 · 불러오는 중 모습 · 고른 컬렉션만 빈 "이 컬렉션엔 변수가 없어요"(목록 안 — 이 PR 밖) · 내보내기 입구 없음(B.119 EX-D4).
 
 
+### 2.15 상태 줄 색 — 경고 주황 · 성공 초록 (B.122, 2026-12-17 사용자 결정)
+
+계기: 2026-12-17 전체 코드 검토 — `ui.html`의 `.status { color: var(--color-text-secondary) }`가 `.warn` · `.ok`(같은 구체성 · 앞에 있음)를 덮어, `setStatus(…, 'warn' | 'ok')`와 `#makeWarn`(`class="status warn"`)이 모두 회색으로 보인다(ROADMAP "나중 후보" 상태 줄 색 — 2026-11-20 "별도 PR로 전체 고침"). 대략 시안 `/mnt/project-files/b122/rough/b122-rough.png`. Q1 · Q2 사용자 "전부 추천"(A).
+
+- **SC-D1(Q1 A) 경고 줄 = 글자 색 `color-state-warning`.** `.status.warn { color: var(--color-state-warning) }`. 모양 · 여백 · 글자 크기 · 아이콘 없음은 그대로(글자 색만).
+- **SC-D2(Q2 A) 성공 줄 = 글자 색 `color-state-success`.** `.status.ok { color: var(--color-state-success) }`.
+- **SC-D3 바꾸지 않는 것.** 보통 줄(`cls = ''` — 회색 `color-text-secondary`) · 안내 띠 `.status.info`(옅은 배경 띠) · 상태 줄 안 오류 상자(`.ux.danger`) · Toast · 문구 · 줄 자리 · `setStatus`를 부르는 곳과 고르는 `cls`. 전역 `.warn` · `.ok`(38–39)는 다른 곳(카드 · 알약)에서 쓰므로 남긴다.
+- **SC-D4 걸리는 줄(지금 코드 그대로의 `cls`).** 경고: 연결 화면 `applyStatus`(다른 작업 중 `bind.waitOp` · 잠금 사유 · [취소] 요청 `apply.cancelRequested` · [레이어 선택] 결과 — 상한 `select.capped` · 일부 · 전부 못 찾음 `select.partial` · `select.none` · 연결 카드 버튼 기다림 사유) · 설정 `licenseStatus`(`license.needKey` · 서버 사유 `noteKind = 'warn'`) · 내보내기 `exportStatus`(`export.empty`) · 오류 상자 [다시 시도]를 다른 쓰기 중에 누름(`writeLockReason` — 그 상자의 상태 줄) · 만들기 화면 `#makeWarn`(취소 안내) · 컴포넌트 만들기 `cgStatus2` · `cgStatus7` · `cgStatus8`(`ctx.setWarn`). 성공: 설정 `licenseStatus`(확인 결과 — `noteKind` 없으면 `ok`) · 내보내기 `exportStatus`(`export.saved`).
+- **대비(어두운 테마 · 배경 `#2C2C2C`):** 주황 `#E5A73B` ≈ 6.6 : 1 · 초록 `#4CC38A` ≈ 6.3 : 1 — 둘 다 WCAG AA(4.5 : 1) 넘음. 색만으로 뜻을 전하지 않는다 — 문구가 이미 뜻을 말한다(지금과 같음).
+
 ## 3. 구조
 
 ```
@@ -7198,3 +7208,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 테스트(test 1076 → 1081 — 생성 5 · 적용 1 더함, `suggestSemanticMap` 1 뺌): 단위 중간에 꺼진 기록(`nodeIds` 빈 `todo` + Section에 표시 있는 조각) → [이어서 하기] 뒤 조각 없음 · 중복 없음 / 지우지 못한 미완료 기록 노드 → 그 단위 `held` · `unclear` · `nodeIds` 유지 / `failed` 단위의 사본은 남은 조각 아님 / [지우기] 뒤 조각 없음 · Instance 있는 조각은 남김 / 다른 runId · 표시 없는 노드는 그대로 / [Instance 지우기] 실패 → `deleteFail` · 기록 남음 / Section 안 사용자 사본(`done` 단위 표시)은 그대로 / 페이지 목에 `findAllWithCriteria`(test/component-apply-figma.test.mjs)
 - [x] 4검사 · `dist/`(tsc 0 · test 1081 통과 · i18n 누락 0 · verify-bind-flow 통과)
 - [x] 실기(사용자): 컴포넌트 만들기 → 만들기 → 적용 · [원본 되돌리기] · [이번 생성 지우기] · 꺼진 뒤 [이어서 하기](2026-12-17 1–3 pass — 5c1078e)
+
+### B.122 상태 줄 색 — 경고 주황 · 성공 초록 (2026-12-17 사용자 결정 Q1 A · Q2 A · §2.15 SC-D1–SC-D4. 번호는 B.121 다음)
+
+- [x] 대략 시안(`/mnt/project-files/b122/rough/b122-rough.png`) — 2026-12-17 사용자 "전부 추천"
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 1 · 사소 3 → 0 · 1, 사소도 고침)
+- [x] 정밀 시안(바뀌는 줄만 — 연결 화면 경고 · 내보내기 성공 · 내보내기 경고 · 만들기 취소 안내 · 컴포넌트 만들기 경고 · 설정 경고(`license.needKey`) · 설정 확인 결과) → 사용자 확인(`/mnt/project-files/b122/v1/` — 2026-12-17 「시안 OK」)
+- [x] 구현: `ui.html` `.status.warn` · `.status.ok` 두 줄(`.status` 뒤) · ROADMAP 나중 후보 "상태 줄 색" 닫기
+- [x] verify: 경고 · 성공 · 보통 줄의 계산된 색(`getComputedStyle`)이 각각 warning · success · text-secondary 토큰 값
+- [x] 4검사 · `dist/` · 실제 화면과 정밀 시안 대조(`/mnt/project-files/b122/impl/`)
+- [x] 실기(사용자): 설정 빈 키 · 내보내기 저장 · [레이어 선택] partial/none · 만들기·작업 중 취소 · 보통 줄 회색 — 5/5 pass(2026-12-17, fe86a37)
