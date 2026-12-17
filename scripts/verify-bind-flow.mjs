@@ -488,7 +488,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   // S-2(§2.9): 제목 "연결할 곳 {m}곳 · 새로 만들 값 {n}개"(n = 값 단위 — 2곳이 한 값) · 둘째 줄은 종류별 연결할 곳만 · 버튼은 [{n}개 만들고 {p}곳 연결 →] 하나([{m}곳 연결] 없음)
   check('9 카드 1 — "연결할 곳 2곳 · 새로 만들 값 1개" · "Spacing 2" · [1개 만들고 4곳 연결 →](주 버튼) · [2곳 연결] 없음', (await p.textContent('#selCards .sel-card .t')) === '연결할 곳 2곳 · 새로 만들 값 1개' && txt.includes('Spacing 2') && !txt.includes('새로 만들 값 2곳') && !txt.includes('변수 없는 값') && (await p.textContent('[data-k="todo-make"]')) === '1개 만들고 4곳 연결 →' && (await p.$eval('[data-k="todo-make"]', (b) => b.classList.contains('primary'))) && (await p.$('#selCards [data-k="todo-link"]')) === null, txt);
   check('9 카드 1 제목 툴팁 그대로', (await p.getAttribute('#selCards .sel-card .t', 'title')) === '인스턴스 안쪽 · 숨긴 레이어 제외 — 인스턴스의 메인 컴포넌트는 포함');
-  check('9 머리 — 맨 위 카드 첫 줄 · 이름만("레이어 n개" 없음) · 카드 밖 머리 줄 없음(S3-D3)', (await p.$eval('#selCards > .sel-card.top > :first-child', (e) => e.classList.contains('sel-card-head'))) && !(await p.textContent('.sel-card-head')).includes('레이어') && (await p.$('#selHead')) === null, await p.textContent('.sel-card-head'));
+  check('9 B.117 VM-D3 선택 이름 — 제목 줄(.sel-tline) 안 · 이름만("레이어 n개" 없음) · 머리 줄 · 카드 밖 머리 없음', (await p.$('.sel-card-head')) === null && !!(await p.$('#selCards > .sel-card.top > .sel-body .sel-tline > b')) && !(await p.textContent('.sel-tline > b')).includes('레이어') && (await p.$('#selHead')) === null, await p.textContent('#selCards .sel-card.top'));
   check('9 카드 2 없음(S3-D5) — "쓰는 변수" 카드 없음', !txt.includes('쓰는 변수'), txt);
   check('9 카드 3 — 삭제된 변수 3곳 · [선택] · [연결 풀기]', txt.includes('삭제된 변수 3곳') && (await p.$('[data-k="delsel"]')) !== null && (await p.$('[data-k="unbind"]')) !== null);
   // 카드 1 완료 문구(§4.1, 사용자 결정 A) — n = 0 · s > 0이면 "✓ 연결할 곳은 모두 연결됐어요", styled는 s에 안 더함
@@ -2700,8 +2700,8 @@ async function saveAndGet(p) {
   const todo = await p.$$eval('#selTools button', (e) => e.map((b) => b.id));
   check('14 할 일 버튼 둘 — [변수 만들기] · [이름 정리]', JSON.stringify(todo) === '["btnGoMake","btnGoRename"]' && (await visible(p, '#btnGoMake')) && (await visible(p, '#btnGoRename')) && !(await p.textContent('#selTools')).includes('할 일'), JSON.stringify(todo));
   // DS-3a S3-D1 — 할 일 줄은 맨 위 카드 안 마지막 줄 · 아래 고정 아님 · 버튼 lg 32 · 같은 폭(±1)
-  const tl = await p.$eval('#selTools', (e) => { const bs = Array.from(e.querySelectorAll('button')).map((b) => b.getBoundingClientRect()); return { inTop: !!e.closest('#selCards > .sel-card.top') && e.parentElement.lastElementChild === e, pos: getComputedStyle(e).position, h: bs.map((r) => Math.round(r.height)), w: bs.map((r) => r.width) }; });
-  check('14 할 일 줄 — 맨 위 카드 마지막 줄 · position ≠ sticky · 높이 32 · 같은 폭', tl.inTop && tl.pos !== 'sticky' && tl.h.every((h) => h === 32) && Math.max(...tl.w) - Math.min(...tl.w) <= 1, JSON.stringify(tl));
+  const tl = await p.$eval('#selTools', (e) => { const bs = Array.from(e.querySelectorAll('button')).map((b) => b.getBoundingClientRect()); return { inTop: !!e.closest('#selCards > .sel-card.top') && e.parentElement.lastElementChild === e, pos: getComputedStyle(e).position, h: bs.map((r) => Math.round(r.height)), w: bs.map((r) => r.width), right: Math.round(bs.at(-1).right), boxRight: Math.round(e.getBoundingClientRect().right) }; });
+  check('14 할 일 줄 — 맨 위 카드 마지막 줄 · position ≠ sticky · 높이 32 · B.117 VM-D1 오른쪽 정렬 · 글자만큼 폭', tl.inTop && tl.pos !== 'sticky' && tl.h.every((h) => h === 32) && tl.w.every((w) => w < 200) && Math.abs(tl.right - tl.boxRight) <= 1, JSON.stringify(tl));
   check('14 #btnGoComponents · #structureCard · .beta-badge가 문서에 없다', (await p.$('#btnGoComponents')) === null && (await p.$('#structureCard')) === null && (await p.$$('.beta-badge')).length === 0);
   check('14 설정에 켜기 체크박스 없음', (await p.$('#componentsBeta')) === null);
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/s1b-home-nosel.png` : '/dev/null' }).catch(() => {});
@@ -2763,7 +2763,7 @@ async function saveAndGet(p) {
   await p.keyboard.press('ArrowRight');
   await p.waitForTimeout(20);
   check('17 → 키로 Semantic 탭 — 포커스 · 고름 · 도구 줄 ⓘ · 링크 없음', (await p.evaluate(() => document.activeElement?.id)) === 'makeTab-semantic' && (await p.getAttribute('#makeTab-semantic', 'aria-selected')) === 'true' && (await p.textContent('#makeTopText')) === '켠 Global을 따라 함께 만들어요' && (await visible(p, '#makeInfo')) && !(await visible(p, '#makeAllOn')) && (await p.getAttribute('#makePanel', 'aria-labelledby')) === 'makeTab-semantic');
-  check('17 Semantic 탭 — 종류 머리 › Semantic 줄(왼쪽 종류 표시 hash 아이콘 · 옅은 칸 "→ spacing/16" · "= …" 글 · .bv-mark 없음 — TR-D10)', (await p.textContent('#makeTree .tr-row .tr-lt')) === 'spacing/card/gap' && (await p.textContent('#makeTree .tr-row .vchip .al')) === '→ spacing/16' && (await p.$eval('#makeTree .tr-row .tr-lead', (e) => e.dataset.mk === 'hash' && !!e.querySelector('svg.ds-ic') && e.textContent === '')) && !(await p.textContent('#makeTree')).includes('= spacing/16') && (await p.$$eval('#makeTree .bv-mark', (e) => e.length)) === 0);
+  check('17 Semantic 탭 — 종류 머리 › Semantic 줄(왼쪽 숫자 견본 값 "16" — B.117 VM-D5 · 옅은 칸 "→ spacing/16" · "= …" 글 · .bv-mark 없음 — TR-D10)', (await p.textContent('#makeTree .tr-row .tr-lt')) === 'spacing/card/gap' && (await p.textContent('#makeTree .tr-row .vchip .al')) === '→ spacing/16' && (await p.$eval('#makeTree .tr-row .tr-lead', (e) => e.classList.contains('val') && e.textContent === '16' && !e.querySelector('svg'))) && !(await p.textContent('#makeTree')).includes('= spacing/16') && (await p.$$eval('#makeTree .bv-mark', (e) => e.length)) === 0);
   await p.focus('#makeInfo');
   await p.waitForTimeout(20);
   const tipUp = () => p.$eval('#uiTip', (e) => !e.hidden && e.classList.contains('show'));
@@ -3079,7 +3079,7 @@ async function saveAndGet(p) {
   await p.waitForTimeout(80);
   const first = '#selCards .sel-card >> nth=0';
   // S-2(§2.9): m = 0 · n > 0 — 제목 "새로 만들 값 {n}개"(둘째 줄 없음) · 카드 안 주 버튼 [{n}개 만들고 {p}곳 연결 →] 하나 · "변수 만들기 →" 글은 없음
-  check('20 (a) m = 0 · n > 0 카드 — "새로 만들 값 2개" · 둘째 줄 없음 · 카드 본문 버튼 0 · 할 일 줄 [2개 만들고 5곳 연결 →] · [이름 정리]([변수 만들기] 없음 — S3-D13)', (await p.locator(first).locator('.t').textContent()) === '새로 만들 값 2개' && (await p.locator(first).locator('.s').count()) === 0 && (await p.locator(first).locator('.sel-body button').count()) === 0 && (await p.textContent('[data-k="todo-make"]')) === '2개 만들고 5곳 연결 →' && JSON.stringify(await p.$$eval('#selTools button', (e) => e.map((b) => b.dataset.k))) === '["todo-make","todo-rename"]' && !(await p.textContent('#selCards')).includes('변수 만들기 →'), await p.textContent(first));
+  check('20 (a) m = 0 · n > 0 카드 — "새로 만들 값 2개" · 둘째 줄 없음 · 카드 본문 버튼 0 · 할 일 줄 [2개 만들고 5곳 연결 →] · [이름 정리]([변수 만들기] 없음 — S3-D13)', (await p.locator(first).locator('.t').textContent()) === '새로 만들 값 2개' && (await p.locator(first).locator('.s').count()) === 0 && (await p.locator(first).locator('.sel-body button').count()) === 0 && (await p.textContent('[data-k="todo-make"]')) === '2개 만들고 5곳 연결 →' && JSON.stringify(await p.$$eval('#selTools button', (e) => e.map((b) => b.dataset.k))) === '["todo-rename","todo-make"]' && !(await p.textContent('#selCards')).includes('변수 만들기 →'), await p.textContent(first));
   check('20 (e) 포커스한 [n곳 연결]이 없어짐 → 카드 영역 첫 버튼([{n}개 만들고 {p}곳 연결 →])', (await p.evaluate(() => document.activeElement?.dataset?.k)) === 'todo-make', await p.evaluate(() => document.activeElement?.dataset?.k ?? document.activeElement?.id ?? ''));
   await p.click('[data-k="todo-make"]');
   await p.waitForTimeout(30);
@@ -3160,7 +3160,7 @@ const primaries = (p) => p.evaluate(() => document.querySelectorAll('#selCards b
   if (pt) {
     await recv(p, tsPrev(pt.reqId, B2_TS, { hasStyle: 1 }));
     await p.waitForTimeout(80);
-    check('21 상태 6 + 텍스트 스타일 + 보여 줄 토큰 → 첫 칸 [{n}개 만들고 {p}곳 연결 →](p에 t 포함) 주 · [{t}곳 연결] 없음(S3-D13)', (await makeHot(p)) && (await primaries(p)) === 1 && (await p.$('[data-k="todo-link"]')) === null && (await p.$eval('#selTools button', (b) => b.dataset.k === 'todo-make' && /개 만들고 \d+곳 연결 →$/.test(b.textContent))));
+    check('21 상태 6 + 텍스트 스타일 + 보여 줄 토큰 → 주 칸(마지막 — B.117 VM-D6) [{n}개 만들고 {p}곳 연결 →](p에 t 포함) 주 · [{t}곳 연결] 없음(S3-D13)', (await makeHot(p)) && (await primaries(p)) === 1 && (await p.$('[data-k="todo-link"]')) === null && (await p.$eval('#selTools > button:last-of-type', (b) => b.dataset.k === 'todo-make' && /개 만들고 \d+곳 연결 →$/.test(b.textContent))));
     await recv(p, tsPrev(pt.reqId));
     await p.waitForTimeout(60);
   }
@@ -3320,8 +3320,10 @@ async function openZero(tier = 'free', { table = { collections: [], vars: [] }, 
   await p.waitForTimeout(40);
   return p;
 }
-const cardRows = (p) => p.$$eval('#selCards .mk-row', (e) => e.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
-const cardText = (p) => p.$eval('#selCards .sel-card', (e) => (e.querySelector(':scope > .sel-body') ?? e).innerText.replace(/\s+/g, ' ').trim()); // 본문만(머리 · 할 일 줄 제외)
+// 값 줄 글 — 앞 견본 칸(.sw — B.117 VM-D5 값 글자는 aria-hidden 표시)은 뺀다
+const cardRows = (p) => p.$$eval('#selCards .mk-row', (e) => e.map((r) => Array.from(r.children).filter((c) => !c.classList.contains('sw')).map((c) => c.innerText).join(' ').replace(/\s+/g, ' ').trim()));
+// 본문만(할 일 줄 제외) — 제목 줄의 선택 이름 · [다시 읽기](B.117 VM-D3 — 옛 머리 줄 자리)도 뺀다
+const cardText = (p) => p.$eval('#selCards .sel-card', (e) => { const b = (e.querySelector(':scope > .sel-body') ?? e).cloneNode(true); b.querySelectorAll('.sel-tline > b, .sel-tline > [data-k="rebase"]').forEach((x) => x.remove()); document.body.appendChild(b); const t = b.innerText.replace(/\s+/g, ' ').trim(); b.remove(); return t; });
 // B.74 S-5 — 로컬 변수 0개 · 쓰는 변수 읽기 실패(ERROR) · 15초 늦음 → "선택을 읽지 못했어요 · [다시 읽기]"(ia-v4 §4.1 "S-5 로컬 변수 0개")
 async function zeroUntilUsage(clock = false, selMsg = null) {
   let p;
@@ -3452,7 +3454,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   const bad = await nestedCards(p);
   check('24 카드 안 카드 0 — 만들기 카드', bad.length === 0, bad.join(' · '));
   if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'dk-select-home.png') }); // DK-UI 시안 대조(Figma 174:8452)
-  check('24 숫자 줄 종류 표시 — hash 아이콘 12(S3-D11)', await p.$eval('.mk-row .sw.n', (e) => e.dataset.mk === 'hash' && Math.round(e.querySelector('svg.ds-ic').getBoundingClientRect().width) === 12));
+  check('24 숫자 줄 견본 — 값 "8"(2글자 이하 · 10 굵게 — B.117 VM-D5, S3-D11 바꿈)', await p.$eval('.mk-row .sw.n', (e) => e.classList.contains('val') && e.textContent === '8' && !e.querySelector('svg') && getComputedStyle(e).fontSize === '10px'));
   // 입구는 할 일 [변수 만들기] 하나 — 만들기 화면으로 이동만(만들지 않음)
   await p.click('#btnGoMake');
   await p.waitForTimeout(30);
@@ -4547,7 +4549,7 @@ async function backHome30(p, libs) {
   check('30 ① 값 줄 — 남은 값 4줄(라이브러리와 같은 값 없음) · [외 1개 보기] · [Global 5개 모두 만들기]', rows.length === 4 && !rows.some((r) => r.includes('spacing/8 ') || r.startsWith('#3366FF')) && (await p.textContent('.mk-more')) === '외 1개 — 만들기 화면에서 모두 보고 골라요' && (await p.$('[data-k="mkAll"]')) === null, JSON.stringify(rows));
   check('30 ① 주 버튼 하나 — 할 일 [변수 만들기](보여 줄 토큰 ≥ 1 · §4.1b 표)', (await primaries(p)) === 1 && (await makeHot(p)));
   check('30 ① 카드 안 카드 0', (await nestedCards(p)).length === 0, (await nestedCards(p)).join(' · '));
-  check('30 ① 포커스 대체 = 카드 영역 첫 버튼(머리 [다시 읽기] 제외) = 할 일 줄 첫 칸', await p.evaluate(() => document.querySelector('#selCards button:not([data-k="rebase"])')?.id === 'btnGoMake'));
+  check('30 ① 포커스 대체 = 카드 영역 첫 버튼(할 일 줄 · [다시 읽기] 제외) → 없으면 할 일 줄 주 칸(B.117 VM-D6)', await p.evaluate(() => { const t = document.getElementById('selTools'); const c = Array.from(document.querySelectorAll('#selCards button:not([data-k="rebase"]):not([data-k="newts"])')).find((b) => !t.contains(b)); return (c ?? t.querySelector(':scope > button.primary') ?? t.querySelector('button'))?.id === 'btnGoMake'; }));
   if (process.env.STATE5_SHOT) {
     // 화면 시안 대조용(로컬에서만) — 할 일 줄이 화면 아래에 붙어 있어 전체 높이 창으로 찍는다
     await p.setViewportSize({ width: 560, height: 720 });
@@ -4561,7 +4563,7 @@ async function backHome30(p, libs) {
   await recv(p, tsPrev(pt.reqId, B2_TS, { hasStyle: 1 }));
   await p.waitForTimeout(60);
   const g5 = await guideSubs30(p);
-  check('30 ⑤ 상태 5 + 텍스트 스타일 + 만들기 카드 → 안내 카드 할 일 줄 첫 칸 [{n}개 만들고 {p}곳 연결 →] 주(S3-D13 — 보여 줄 토큰이 있으면 만들기가 앞섬) · "Text Style 2곳"은 같은 값 줄 아래 · 만들기 카드에는 없음', (await p.$eval('#selCards .sel-card >> nth=0', (c) => c.querySelector('#selTools button')?.dataset.k === 'todo-make')) && (await makeHot(p)) && (await primaries(p)) === 1 && (await p.$('[data-k="todo-link"]')) === null && g5[0].startsWith('라이브러리에 같은 값') && g5[1] === 'Text Style 2곳', JSON.stringify(g5));
+  check('30 ⑤ 상태 5 + 텍스트 스타일 + 만들기 카드 → 안내 카드 할 일 줄 첫 칸 [{n}개 만들고 {p}곳 연결 →] 주(S3-D13 — 보여 줄 토큰이 있으면 만들기가 앞섬) · "Text Style 2곳"은 같은 값 줄 아래 · 만들기 카드에는 없음', (await p.$eval('#selCards .sel-card >> nth=0', (c) => c.querySelector('#selTools > button:last-of-type.primary')?.dataset.k === 'todo-make')) && (await makeHot(p)) && (await primaries(p)) === 1 && (await p.$('[data-k="todo-link"]')) === null && g5[0].startsWith('라이브러리에 같은 값') && g5[1] === 'Text Style 2곳', JSON.stringify(g5));
   await recv(p, tsPrev(pt.reqId));
   await p.waitForTimeout(40);
   // ⑩ 상태 5에서 [외 1개 보기]로 만들기 화면 → 남은 값이 아닌 줄(라이브러리와 같은 값 · free 0)은 기본 끔
@@ -4943,8 +4945,8 @@ async function backHome30(p, libs) {
   await p.waitForTimeout(450);
   await recv(p, { ...sel(1, 0), ids: ['h2'], firstName: 'Footer', selfSelect: true });
   await p.waitForTimeout(60);
-  const hd = await p.$eval('.sel-card-head', (h) => { const b = h.querySelector('b'); const d = h.querySelector('[data-k="rebase"]'); const R = (e) => e.getBoundingClientRect(); return { h: Math.round(R(h).height), inTop: h.parentElement?.classList.contains('top') && h.parentElement.firstElementChild === h, clipped: b.scrollWidth > b.clientWidth, nameW: Math.round(R(b).width), rb: d?.textContent ?? null, aria: d?.getAttribute('aria-label') ?? null, title: d?.title ?? null, rbH: d ? Math.round(R(d).height) : 0, rbRight: d ? Math.round(R(d).right) : 0, headRight: Math.round(R(h).right), txt: h.textContent }; });
-  check('9v 머리(맨 위 카드 첫 줄) — 긴 이름 + 기준 다름: 한 줄 · 이름 말줄임(200 넘게 씀) · 오른쪽 끝 [다시 읽기] · "지금 선택과 달라요" 없음(S3-D4)', hd.inTop && hd.h <= 24 && hd.clipped && hd.nameW > 200 && hd.rb === '다시 읽기' && hd.rbH <= 24 && hd.rbRight === hd.headRight && !hd.txt.includes('지금 선택과 달라요'), JSON.stringify(hd));
+  const hd = await p.$eval('#selCards .sel-card.top .sel-tline', (h) => { const b = h.querySelector(':scope > b'); const d = h.querySelector('[data-k="rebase"]'); const R = (e) => e.getBoundingClientRect(); return { h: Math.round(R(b).height), inTop: !!h.closest('.sel-card.top > .sel-body') && h.parentElement.firstElementChild === h && h.firstElementChild.classList.contains('t'), clipped: b.scrollWidth > b.clientWidth, nameW: Math.round(R(b).width), nameTip: b.title, nameFs: getComputedStyle(b).fontSize, rb: d?.textContent ?? null, aria: d?.getAttribute('aria-label') ?? null, title: d?.title ?? null, rbH: d ? Math.round(R(d).height) : 0, rbRight: d ? Math.round(R(d).right) : 0, headRight: Math.round(R(h).right), txt: h.textContent }; });
+  check('9v B.117 VM-D3 제목 줄 — 긴 이름 + 기준 다름: [제목][이름 11 · 최대 160 말줄임 + title][다시 읽기 오른쪽 끝] · "지금 선택과 달라요" 없음(S3-D4)', hd.inTop && hd.h <= 24 && hd.clipped && hd.nameW <= 160 && hd.nameW > 100 && hd.nameTip.startsWith('Flightin website — 홈 화면') && hd.nameFs === '11px' && hd.rb === '다시 읽기' && hd.rbH <= 24 && hd.rbRight === hd.headRight && !hd.txt.includes('지금 선택과 달라요'), JSON.stringify(hd));
   check('9v 머리 [다시 읽기] — aria-label · title "지금 캔버스 선택으로 다시 읽기"(S3-P3)', hd.aria === '지금 캔버스 선택으로 다시 읽기' && hd.title === hd.aria, JSON.stringify(hd));
   await recv(p, { ...sel(0, 0), ids: [], selfSelect: true });
   await p.waitForTimeout(60);
@@ -5287,7 +5289,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('32 긴 이름 — 옅은 칸 최대 230 · 말줄임 · title = 전체 이름(→ 뺌)', lg.alW <= 230 && lg.alCut && lg.alTitle === 'spacing/a-very-long-semantic-variable-name/for-truncation-check/inset', JSON.stringify([lg.alW, lg.alCut, lg.alTitle]));
   const typeRows = Object.values(R).filter((x) => x.ld);
   const byName = (n) => typeRows.find((x) => x.al === `→ ${n}`);
-  check('32 종류 표시 — FLOAT hash 아이콘 · STRING "Aa" · BOOLEAN "✓" · COLOR 동그라미 16 · 테두리 1px --swatch-line', byName('spacing/card/inset')?.ld.t === '#svg' && byName('opacity/label')?.ld.t === 'Aa' && byName('flag/visible')?.ld.t === '✓' && bd.ld.sw && bd.ld.w === 16 && bd.ld.bw === '1px' && bd.ld.bc === g.line && bd.ld.x === 16, JSON.stringify(typeRows.map((x) => [x.al, x.ld])));
+  check('32 종류 표시 — FLOAT 값 "8"(B.117 VM-D5) · STRING "Aa" · BOOLEAN "✓" · COLOR 동그라미 16 · 테두리 1px --swatch-line', byName('spacing/card/inset')?.ld.t === '8' && byName('opacity/label')?.ld.t === 'Aa' && byName('flag/visible')?.ld.t === '✓' && bd.ld.sw && bd.ld.w === 16 && bd.ld.bw === '1px' && bd.ld.bc === g.line && bd.ld.x === 16, JSON.stringify(typeRows.map((x) => [x.al, x.ld])));
   check('32 투명 색 동그라미 — 바둑판(.ck — TR-P4)', R['trn|color'].ld.ck === true);
   const off = R['cg|gap'];
   check('32 끈 줄 — 옅은 칸 · 왼쪽 글 --text-2 · 짙은 칸 배경 --surface-2 · 글 --text-2 · opacity 1(TR-D6)', off.off && off.alC === g.text2 && off.ltC === g.text2 && off.vlBg === 'rgb(56, 56, 56)' && off.vlC === g.text2 && off.ld.o === '1', JSON.stringify(off));
@@ -5297,7 +5299,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.click('#bindTree [data-tkey="bgd|color"] > .bv-switch');
   const ts = R['ts:S:h2'];
   check('32 Text Style 줄 — [Aa] "2곳" · 옅은 칸만 "→ Heading/H2"(짙은 칸 없음 — TR-D14)', ts.ld.t === 'Aa' && ts.ltText === '2곳' && ts.al === '→ Heading/H2' && ts.vl === null && ts.chX === 88);
-  check('32 줄 읽는 순서 — "2곳" → 이름 → 값(TR-P9 — 종류 표시는 hash 아이콘이라 글자 없음) · 스위치 aria-label 그대로', R['ci|gap'].txt.startsWith('2곳→ spacing/card/inset8') && R['ci|gap'].swAria === 'spacing/card/inset 연결', JSON.stringify(R['ci|gap'].txt));
+  check('32 줄 읽는 순서 — 견본 값 "8"(aria-hidden — B.117 VM-D5) → "2곳" → 이름 → 값(TR-P9) · 스위치 aria-label 그대로', R['ci|gap'].txt.startsWith('82곳→ spacing/card/inset8') && R['ci|gap'].swAria === 'spacing/card/inset 연결', JSON.stringify(R['ci|gap'].txt));
   check('32 세로 선 0(연결 — 한 단) · 가로 스크롤 0', g.rows.every((x) => !x.bgPos) && !g.hscroll);
   // 건너뛴 곳 묶음 머리(TR-D13 · TR-P14 · TR-P23)
   await p.click('#bindSkipToggle');
@@ -5347,7 +5349,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   const lp = R[`g:${purple}`];
   check('32 만들기 "1234567곳"(S-2 — 줄 숫자는 빈 자리 수) — 말줄임 · title · 줄 글에 전체(TR-D11)', lp.ltCut && lp.ltTitle === '1234567곳' && lp.txt.includes('1234567곳'), JSON.stringify(lp));
   check('32 만들기 태그 — 칩 끝 + 4(TR-D9) · 태그 · 스위치 줄지 않음 · 좁으면 옅은 칸 먼저 말줄임(TR-P11)', rows.filter((x) => x.tagX != null).every((x) => x.tagX === x.chR + 4 && x.swX - x.tagR >= 8) && lp.alCut && !lp.vl.endsWith('…') && lp.vl === '#7F56D9 50%', JSON.stringify(rows.map((x) => [x.k, x.chR, x.tagX, x.tagR, x.swX, x.alCut])));
-  check('32 만들기 동그라미 — 색 · 투명 바둑판 · 숫자 "#"', R['g:color/gray/50'].ld.sw && lp.ld.ck && R['g:spacing/16'].ld.t === '#svg');
+  check('32 만들기 동그라미 — 색 · 투명 바둑판 · 숫자 값 "16"(B.117 VM-D5)', R['g:color/gray/50'].ld.sw && lp.ld.ck && R['g:spacing/16'].ld.t === '16');
   check('32 만들기 머리 스위치 x = 줄 스위치 x · 가로 스크롤 0', new Set(g.rows.map((x) => x.swR).filter((x) => x != null)).size === 1 && !g.hscroll);
   await p.click('#makeTab-semantic');
   await p.waitForTimeout(30);
@@ -6302,7 +6304,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, tsPrev(ap.reqId));
   await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { g0: { places: 2, layers: 1 }, g9: { places: 1, layers: 1 }, sp8: { places: 1, layers: 1 } }));
   await p.waitForTimeout(60);
-  check('33 m > 0 — 할 일 줄 첫 칸 [{m}곳 연결] 주 · 주 버튼 1개', await p.$eval('#selTools button', (b) => b.dataset.k === 'todo-link' && b.classList.contains('primary')) && (await primaries(p)) === 1);
+  check('33 m > 0 — 할 일 줄 마지막 칸 [{m}곳 연결] 주(B.117 VM-D6) · 주 버튼 1개', await p.$eval('#selTools > button:last-of-type', (b) => b.dataset.k === 'todo-link' && b.classList.contains('primary')) && (await primaries(p)) === 1);
   const lay = await p.evaluate(() => ({ sx: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
   check('33 560에서 가로 스크롤 0 · 첫 화면 카드 안 카드 0', lay.sx <= 0 && (await nestedCards(p)).length === 0, JSON.stringify(lay));
   // 하위 화면 아래 고정 줄 — 내용이 넘칠 때만 data-overlapped(elevation-sticky)
@@ -6322,7 +6324,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, { ...preview(ap.reqId), candidates: [], bound: 4, counts: {} });
   await recv(p, tsPrev(ap.reqId));
   await p.waitForTimeout(60);
-  check('33 ✓ 모습 — 할 일 줄 첫 칸 [변수 보기] 주 · 카드 바탕은 보통 카드', (await p.textContent('#selTools button')) === '변수 보기' && (await p.$eval('#selTools button', (b) => b.classList.contains('primary'))) && (await p.$eval('#selCards .sel-card', (c) => getComputedStyle(c).backgroundColor === getComputedStyle(document.querySelector('.sel-card') ?? c).backgroundColor && !c.style.background)));
+  check('33 ✓ 모습 — 할 일 줄 마지막 칸 [변수 보기] 주(B.117 VM-D6) · 카드 바탕은 보통 카드', (await p.textContent('#selTools > button:last-of-type')) === '변수 보기' && (await p.$eval('#selTools > button:last-of-type', (b) => b.classList.contains('primary'))) && (await p.$eval('#selCards .sel-card', (c) => getComputedStyle(c).backgroundColor === getComputedStyle(document.querySelector('.sel-card') ?? c).backgroundColor && !c.style.background)));
   await p.click('#btnGoMake');
   await p.waitForTimeout(60);
   const vv = await p.evaluate(() => ({ tab: document.querySelector('#tabbtn-variables')?.getAttribute('aria-selected'), focus: document.activeElement?.dataset?.key ?? null, firstDom: [...document.querySelectorAll('#varTree [data-key^="v:"]')].map((e) => e.dataset.key).find((k) => ['v:g0', 'v:g9', 'v:sp8'].includes(k)), hl: [...document.querySelectorAll('#varTree .hl-flash')].map((e) => `v:${e.dataset.row}`).sort(), anim: getComputedStyle(document.querySelector('#varTree .hl-flash') ?? document.body).animationName }));
@@ -7572,8 +7574,8 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   });
   const look = (p) => p.evaluate(() => {
     const top = document.querySelector('#selCards .sel-card.top');
-    const hb = top.querySelector(':scope > .sel-card-head b');
-    const tt = top.querySelector(':scope > .sel-body .t');
+    const hb = top.querySelector(':scope > .sel-body .sel-tline > b');
+    const tt = top.querySelector(':scope > .sel-body .sel-tline > .t') ?? top.querySelector(':scope > .sel-body .t');
     const ok = tt.querySelector('.ok');
     const cs = (e) => (e ? `${getComputedStyle(e).fontSize}/${getComputedStyle(e).fontWeight}` : '');
     return { head: cs(hb), title: cs(tt), text: tt.textContent, ok: ok ? `${ok.textContent}/${getComputedStyle(ok).fontWeight}` : '' };
@@ -7584,7 +7586,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   let lk = await look(p);
   check('B.101 ① ✓ 모습 + u = 1 → "Aa 새 Text Style 1개" · [Text Style 만들기 →](newts · 밑줄 · 굵게 · 높이 24)', !!ln && ln.text === '새 Text Style 1개' && ln.aa === 'true' && ln.link === 'Text Style 만들기 →' && ln.k === 'newts' && ln.underline === 'underline' && ln.linkW === '700' && ln.h === 24, JSON.stringify(ln));
   check('B.101 ① 줄 자리 — 맨 위 카드 직접 자식 · .sel-body 다음 · #selTools 앞(할 일 줄은 마지막) · 본문 버튼 0 · 위 선 1px · 위 안쪽 12', !!ln && ln.afterBody && ln.beforeTools && ln.toolsLast && ln.bodyBtns === 0 && ln.border === '1px' && ln.padTop === '12px', JSON.stringify(ln));
-  check('B.101 ① HS-D3 머리 13 굵게 · ✓ 제목 12 보통(글 그대로) · ✓만 굵게', lk.head === '13px/700' && lk.title === '12px/400' && lk.text === '✓ 찾은 값은 모두 연결돼 있어요' && lk.ok === '✓/700', JSON.stringify(lk));
+  check('B.101 ① B.117 VM-D3 선택 이름 11 보통(제목 줄 오른쪽) · ✓ 제목 12 보통(글 그대로) · ✓만 굵게', lk.head === '11px/400' && lk.title === '12px/400' && lk.text === '✓ 찾은 값은 모두 연결돼 있어요' && lk.ok === '✓/700', JSON.stringify(lk));
   check('B.101 ① 할 일 줄 [변수 보기](주) · [이름 정리] 그대로', (await p.textContent('#btnGoMake')) === '변수 보기' && (await p.getAttribute('#btnGoMake', 'class')).includes('primary'));
   // ② 링크 → 만들기 화면 · 추출이 먼저 와도 후보가 오면 Text Style 탭 · 줄 모두 켬
   await p.click('#selCards [data-k="newts"]');
@@ -7613,7 +7615,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   ({ p } = await b101('paid', 2, {}));
   ln = await line(p);
   lk = await look(p);
-  check('B.101 ④ 할 일 모습 + u = 2 → 줄 "새 Text Style 2개" · 제목 "연결할 곳 2곳" 그대로 · 12 굵게', ln?.text === '새 Text Style 2개' && lk.text === '연결할 곳 2곳' && lk.title === '12px/700' && lk.head === '13px/700', JSON.stringify([ln, lk]));
+  check('B.101 ④ 할 일 모습 + u = 2 → 줄 "새 Text Style 2개" · 제목 "연결할 곳 2곳" 그대로 · 13 굵게 · 선택 이름 11 보통(B.117 VM-D3)', ln?.text === '새 Text Style 2개' && lk.text === '연결할 곳 2곳' && lk.title === '13px/700' && lk.head === '11px/400', JSON.stringify([ln, lk]));
   await p.close();
   // ⑤ 무료 → 줄 없음(머리 · 제목 모양은 같음)
   ({ p } = await b101('free', 1));
@@ -9761,6 +9763,92 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(60);
     const txt = await p.evaluate(() => document.querySelector('#toastHost .ds-toast__text')?.textContent ?? '');
     check('B.116 B 유료 잠금 Toast "유료 기능이에요" + [라이선스 →]', txt === '유료 기능이에요' && (await toastAct(p)) === '라이선스 →', `${txt} | ${await toastAct(p)}`);
+    await p.close();
+  }
+}
+
+/* ---------- B.117 보이는 모양(ia-v4 §2.11 VM-D1–VM-D8) — 할 일 줄 오른쪽 한 쌍 · 제목 줄 · 값 줄 32 · 숫자 견본 값 · 설정 격자 · 내보내기 아래 줄 ---------- */
+{
+  const tools = (p) => p.$eval('#selTools', (e) => { const bs = Array.from(e.querySelectorAll(':scope > button')); const R = (x) => x.getBoundingClientRect(); return { k: bs.map((b) => b.dataset.k), prim: bs.map((b) => b.classList.contains('primary')), lock: bs.map((b) => b.getAttribute('aria-disabled') === 'true'), h: bs.map((b) => Math.round(R(b).height)), w: bs.map((b) => Math.round(R(b).width)), right: Math.round(R(bs.at(-1)).right), boxRight: Math.round(R(e).right), txt: e.textContent }; });
+  // VM-D1 — 기준 없음(상태 2): 오른쪽 한 쌍 · [변수 만들기][이름 정리] · 잠김 · 「할 일」 글 없음
+  {
+    const p = await open(560, 'select');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await recv(p, { ...sel(0, 0), ids: [] });
+    await p.waitForTimeout(60);
+    const a = await tools(p);
+    check('B.117 VM-D1 기준 없음 — 오른쪽 정렬 · 글자만큼 폭 · lg 32 · [변수 만들기][이름 정리] · 둘 다 잠김 · 「할 일」 글 · 줄 목록 없음', JSON.stringify(a.k) === '["todo-make","todo-rename"]' && a.lock.every(Boolean) && a.h.every((h) => h === 32) && a.w.every((w) => w < 160) && Math.abs(a.right - a.boxRight) <= 1 && !a.txt.includes('할 일') && (await p.$('#selToolsHead, .sel-tools.rows')) === null, JSON.stringify(a));
+    await p.close();
+  }
+  // VM-D2 · VM-D3 · VM-D5 · VM-D6 — 상태 6 만들기 카드
+  {
+    const p = await openZero('free');
+    await cardAnswer(p, [...MC_TOKENS.slice(0, 3), { name: 'size/120', category: 'gap', value: 120, sources: ['itemSpacing'], count: 40, freeBy: { GAP: 40 } }, { name: 'opacity/50', category: 'opacity', value: 50, unit: 'percent', sources: ['opacity'], count: 35, freeBy: { OPACITY: 35 } }]);
+    const mk = await p.evaluate(() => {
+      const top = document.querySelector('#selCards .sel-card.top');
+      const line = top.querySelector(':scope > .sel-body > .sel-tline');
+      const R = (x) => x.getBoundingClientRect();
+      const rows = Array.from(top.querySelectorAll('.mk-row')).map((r) => { const sw = r.querySelector('.sw'); return { v: r.querySelector('.v').textContent, h: Math.round(R(r).height), mark: sw.classList.contains('n') ? (sw.querySelector('svg') ? '#' : sw.textContent) : 'color' }; });
+      const b = line?.querySelector(':scope > b');
+      return { head: !!top.querySelector('.sel-card-head'), first: line?.firstElementChild?.className, tFont: line ? `${getComputedStyle(line.firstElementChild).fontSize}/${getComputedStyle(line.firstElementChild).fontWeight}` : '', name: b?.textContent, nameColor: b ? getComputedStyle(b).color : '', rows };
+    });
+    const tert = await p.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--color-text-tertiary)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    check('B.117 VM-D3 만들기 카드 — 머리 줄 없음 · 제목 줄 [제목 13 굵게][선택 이름 tertiary]', !mk.head && mk.first === 't' && mk.tFont === '13px/700' && mk.name === 'Flightin website' && mk.nameColor === tert, JSON.stringify(mk));
+    check('B.117 VM-D2 값 줄 높이 32', mk.rows.length >= 4 && mk.rows.every((r) => r.h === 32), JSON.stringify(mk.rows));
+    const byV = Object.fromEntries(mk.rows.map((r) => [r.v, r.mark]));
+    check('B.117 VM-D5 만들기 카드 견본 — "8" 값 · "120" · "50%"는 hash · 색은 동그라미', byV['8'] === '8' && byV['120'] === '#' && byV['50%'] === '#' && byV['#101828'] === 'color', JSON.stringify(byV));
+    const a = await tools(p);
+    check('B.117 VM-D6 기준 있음 — [이름 정리][{n}개 만들고 …](주 맨 끝) · 오른쪽 정렬', JSON.stringify(a.k) === '["todo-rename","todo-make"]' && JSON.stringify(a.prim) === '[false,true]' && Math.abs(a.right - a.boxRight) <= 1, JSON.stringify(a));
+    // 대체 포커스 — 카드에 다른 버튼이 없으면 할 일 줄 주 칸(보조 칸 [이름 정리]를 먼저 잡지 않는다)
+    await p.click('#tabbtn-variables');
+    await p.waitForTimeout(30);
+    await p.click('#tabbtn-select');
+    await p.waitForTimeout(30);
+    await p.evaluate(() => document.activeElement?.blur?.());
+    await p.click('#btnGoRename');
+    await p.waitForTimeout(60);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(60);
+    check('B.117 ← 돌아옴 — 연 버튼([이름 정리])으로', (await p.evaluate(() => document.activeElement?.id)) === 'btnGoRename', await p.evaluate(() => document.activeElement?.id));
+    // 만들기 트리 — 3글자 이상은 hash, 2글자 이하는 값(퍼센트 "50%"는 hash)
+    await p.click('[data-k="todo-make"]');
+    await p.waitForTimeout(80);
+    await cardAnswer(p, [...MC_TOKENS.slice(0, 3), { name: 'size/120', category: 'gap', value: 120, sources: ['itemSpacing'], count: 40, freeBy: { GAP: 40 } }, { name: 'opacity/50', category: 'opacity', value: 50, unit: 'percent', sources: ['opacity'], count: 35, freeBy: { OPACITY: 35 } }]);
+    await p.waitForTimeout(80);
+    const tr = await p.$$eval('#makeTree .tr-row', (e) => Object.fromEntries(e.map((r) => { const l = r.querySelector('.tr-lead'); return [r.querySelector('.vchip .vl')?.textContent ?? '', l?.querySelector('svg') ? '#' : l?.classList.contains('vr-sw') ? 'color' : l?.textContent]; })));
+    check('B.117 VM-D5 만들기 트리 — "8" 값 · "120" · "50%" hash · 색 동그라미', tr['8'] === '8' && tr['120'] === '#' && tr['50%'] === '#' && tr['#101828'] === 'color', JSON.stringify(tr));
+    await p.close();
+  }
+  // VM-D7 설정 — 두 줄 격자(이름 110 · 입력 64 · 단위 24)
+  {
+    const p = await open(560, 'settings');
+    await p.waitForTimeout(60);
+    const g = await p.evaluate(() => { const R = (x) => x.getBoundingClientRect(); const b = document.getElementById('base'); const d = document.getElementById('depth'); const u = document.querySelectorAll('#pluginSettingsCard .set-grid > .u'); return { bw: Math.round(R(b).width), dw: Math.round(R(d).width), bh: Math.round(R(b).height), sameX: Math.round(R(b).left) === Math.round(R(d).left), rows: R(d).top > R(b).bottom - 1, u: Array.from(u).map((x) => x.textContent) }; });
+    check('B.117 VM-D7 설정 — 한 줄에 칸 하나 · 입력 64 · 높이 28 · 입력 왼쪽 끝 같음 · 단위 ["px",""]', g.bw === 64 && g.dw === 64 && g.bh === 28 && g.sameX && g.rows && JSON.stringify(g.u) === '["px",""]', JSON.stringify(g));
+    await p.close();
+  }
+  // VM-D8 내보내기 — [닫기][내보내기](주 맨 끝) 아래 줄 · 오류 상자 때 primary 없음 · 닫으면 본문 자리로
+  {
+    const p = await open(560, 'variables');
+    await recv(p, PREREQ);
+    await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+    await p.click('#btnHeadExport');
+    await p.waitForTimeout(60);
+    const foot = await p.$$eval('.modal .m-foot > button', (e) => e.map((b) => `${b.id || b.textContent}${b.classList.contains('primary') ? '*' : ''}`));
+    check('B.117 VM-D8 아래 줄 [닫기][내보내기*]', JSON.stringify(foot) === '["닫기","btnExport*"]', JSON.stringify(foot));
+    await p.click('#btnExport');
+    await p.waitForTimeout(30);
+    const ex = (await sent(p, 'EXPORT')).at(-1);
+    await recv(p, { type: 'ERROR', op: 'EXPORT', reqId: ex?.reqId, message: 'boom' });
+    await p.waitForTimeout(60);
+    check('B.117 VM-D8 오류 상자 — [내보내기] primary 뗌(C-D14) · 자리는 아래 줄', (await p.$eval('#btnExport', (b) => !b.classList.contains('primary') && !!b.closest('.m-foot'))) && (await p.$$eval('.modal button.primary', (e) => e.length)) === 1);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(60);
+    check('B.117 VM-D8 닫은 뒤 — [내보내기]는 본문 고르기 줄로 돌아감 · primary 풀림', await p.$eval('#btnExport', (b) => b.closest('#exportPopBody .row') !== null && b.parentElement.lastElementChild === b));
+    await p.click('#btnHeadExport');
+    await p.waitForTimeout(60);
+    check('B.117 VM-D8 다시 열면 — 아래 줄 [내보내기*] · 오류 상자 없음', (await p.$eval('#btnExport', (b) => !!b.closest('.m-foot') && b.classList.contains('primary'))) && (await p.$$('.modal .ux.danger')).length === 0);
     await p.close();
   }
 }
