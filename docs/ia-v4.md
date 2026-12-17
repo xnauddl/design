@@ -7193,7 +7193,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **밖:** 상태 줄 색(B.122 후보) · CSS 이름 충돌(B.123 후보 — Q2 미정) · 배포 자리표시(ROADMAP 10) · §7 · B.16 줄 번호 정리(B.64 칸 — ⓔ′와 함께 미룸).
 - **정밀 시안 생략 근거:** 새 화면 · 새 문구가 없다. ②의 띠 줄은 이미 있는 꼴("{이름} — {사유}" · `cg.genReason.deleteFail`)을 쓴다.
 - [ ] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0
-- [ ] 구현: `generate.ts` 복제본 표시 · 남은 조각 지우기([이어서 하기] · `removeRun`) · 지우기 전 runId 확인 / `apply.ts` `fixApplyRow` 지우기 실패 → 결과 `deleteFail` · `scanApplyRecovery` `findAllWithCriteria` / `screen.ts` 띠 줄 사유 / 죽은 코드 지우기
-- [ ] 테스트: 단위 중간에 꺼진 기록(`nodeIds` 빈 `todo` + Section에 표시 있는 조각) → [이어서 하기] 뒤 조각 없음 · 중복 없음 / [지우기] 뒤 조각 없음 · Instance 있는 조각은 남김 / 다른 runId · 표시 없는 노드는 그대로 / [Instance 지우기] 실패 → `deleteFail` · 기록 남음
+- [ ] 구현: `generate.ts` 복제본 · Component · Set에 `genRun` · `genUnit` 표시 · 남은 조각 지우기([이어서 하기] — Instance 검사 · `removeRun` — 기록 노드보다 먼저) · 미완료 기록 노드 지우기를 노드마다 try · runId 확인 / `apply.ts` `fixApplyRow` 지우기 실패 → 결과 `deleteFail`(messages 형 포함) · `scanApplyRecovery` `findAllWithCriteria` / `screen.ts` `aRecLeft` {이름 · 사유} / 죽은 코드 지우기 · generator.md §6.1 후보 타입 근거를 `mapplan.ts` `placeOf`로(명세 · 이 PR) · ROADMAP "옛 코드 정리" 칸에서 `suggestSemanticMap` 지움
+- [ ] 테스트: 단위 중간에 꺼진 기록(`nodeIds` 빈 `todo` + Section에 표시 있는 조각) → [이어서 하기] 뒤 조각 없음 · 중복 없음 / [지우기] 뒤 조각 없음 · Instance 있는 조각은 남김 / 다른 runId · 표시 없는 노드는 그대로 / [Instance 지우기] 실패 → `deleteFail` · 기록 남음 / Section 안 사용자 사본(`done` 단위 표시)은 그대로 / 페이지 목에 `findAllWithCriteria`(test/component-apply-figma.test.mjs)
 - [ ] 4검사 · `dist/`
 - [ ] 실기(사용자): 컴포넌트 만들기 → 만들기 → 적용 한 번씩(회귀 확인 — 동작 변화 없음)
