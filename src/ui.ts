@@ -2227,7 +2227,8 @@ function mkValueText(tk: DraftToken): string {
 /** 만들기 줄 앞 표시(TR-D3) — 색 · effectColor 동그라미, fontFamily "Aa", 나머지 숫자 "#". */
 function mkLead(tk: DraftToken): HTMLElement {
   const color = (tk.category === 'color' || tk.category === 'effectColor') && isHexColor(String(tk.value));
-  return trLead(color ? 'COLOR' : tk.category === 'fontFamily' ? 'STRING' : 'FLOAT', String(tk.value), tk.alpha);
+  const type: TrType = color ? 'COLOR' : tk.category === 'fontFamily' ? 'STRING' : 'FLOAT';
+  return trLead(type, String(tk.value), tk.alpha, type === 'FLOAT' ? mkValueText(tk) : undefined); // B.117 VM-D5 — 값 칸 글(퍼센트면 "50%")
 }
 function mkTag(text: string, tip: string, warn = false): HTMLElement {
   const s = document.createElement('span');
@@ -2871,8 +2872,8 @@ async function runMake(): Promise<void> {
   }
   // 다 됨 — 하위 화면을 첫 화면으로(탭은 바꾸지 않음) + 결과 Toast.
   const linkOff = !link;
-  // 포커스는 할 일 줄 첫 칸(§4.1b — 다시 읽어 ✓가 되면 같은 칸의 [변수 보기], 키 todo-make로 남음)
-  if (selSub === 'make') { showSelSub('home'); if (activeTab === 'select') selFallbackFocus(true).focus(); }
+  // 포커스는 todo-make 키의 버튼(§4.1b · B.117 VM-D6 — 다시 읽어 ✓가 되면 같은 버튼이 [변수 보기], 키 todo-make로 남음)
+  if (selSub === 'make') { showSelSub('home'); if (activeTab === 'select') $('btnGoMake').focus(); }
   const doneTip = makeDoneTip(totals); // missing → notes(§4.3 "알림 글" · B.16 B4)
   notify(makeDoneText(totals, { isPaid, linkOff }), 'success', { ...(doneTip ? { tip: doneTip } : {}), ...(linkOff ? { action: { label: t('wizard.toBind'), run: () => { showTab('select'); showSelSub('bind'); } } } : {}) });
 }
@@ -3103,8 +3104,9 @@ function varChip(name: string, value: string): HTMLElement {
 
 /* ---------- 트리 3화면 줄 부품(ia-v4 §2.7 "변수 목록 모양 — TR 뒤" · TR-D3–TR-D6) ---------- */
 type TrType = 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN';
-/** 줄 앞 16 칸 — 색이면 동그라미(투명도가 100%가 아니면 바둑판 위 — TR-P4, 변수 탭 vr-sw와 같음), 아니면 종류 표시(V-D1). */
-function trLead(type: TrType, hex?: string, alpha?: number): HTMLElement {
+/** 줄 앞 16 칸 — 색이면 동그라미(투명도가 100%가 아니면 바둑판 위 — TR-P4, 변수 탭 vr-sw와 같음), 아니면 종류 표시(V-D1).
+ *  숫자 줄은 값 글(valueText)이 2글자 이하면 그 글(B.117 VM-D5), 아니면 hash. */
+function trLead(type: TrType, hex?: string, alpha?: number, valueText?: string): HTMLElement {
   const l = document.createElement('span');
   l.setAttribute('aria-hidden', 'true');
   if (type === 'COLOR' && hex) {
@@ -3112,6 +3114,7 @@ function trLead(type: TrType, hex?: string, alpha?: number): HTMLElement {
     paintSwatch(l, { kind: 'color', hex, ...(alpha != null && alpha < 1 ? { alpha } : {}) });
   } else {
     l.className = 'tr-lead vr-mk';
+    if ((type === 'FLOAT' || type === 'COLOR') && valueMark(l, valueText)) return l;
     putTypeMark(l, type === 'COLOR' ? 'FLOAT' : type);
   }
   return l;
@@ -3120,6 +3123,13 @@ function trLead(type: TrType, hex?: string, alpha?: number): HTMLElement {
 function putTypeMark(el: HTMLElement, type: 'FLOAT' | 'STRING' | 'BOOLEAN', size: 'sm' | 'md' = 'md'): void {
   if (type === 'FLOAT') { el.textContent = ''; el.dataset.mk = 'hash'; el.appendChild(icon('hash', size)); }
   else el.textContent = varTypeMark(type);
+}
+/** 숫자 견본 값 글(B.117 VM-D5) — 2글자 이하면 칸에 그 글을 넣고(.val) true, 아니면 false(부르는 쪽이 hash). */
+function valueMark(el: HTMLElement, text?: string): boolean {
+  if (text == null || text === '' || text.length > 2) return false;
+  el.textContent = text;
+  el.classList.add('val');
+  return true;
 }
 /** 텍스트 스타일 줄 앞 "Aa"(.ts-aa — 칸 폭 16 그대로). */
 function trLeadAa(): HTMLElement {
@@ -3268,7 +3278,7 @@ function renderBindTree(): void {
       const children: TreeItem[] = list.map((g) => {
         const on = rowOn(g);
         // [동그라미 · 종류 표시] "{e}곳" … [→ 변수 이름 | 값] [N 배지] … 스위치(ia-v4 §4.2 TR 뒤 — 종류는 붙을 변수 타입, TR-P19)
-        const cells: HTMLElement[] = [trLead(g.resolvedType ?? typeOfValue(g.variableValue), g.variableValue, g.variableAlpha), trLeft(t('bind.count', { k: g.count })), trChip(g.variableName, trValueText(g.variableValue, g.variableAlpha))];
+        const cells: HTMLElement[] = [trLead(g.resolvedType ?? typeOfValue(g.variableValue), g.variableValue, g.variableAlpha, trValueText(g.variableValue, g.variableAlpha)), trLeft(t('bind.count', { k: g.count })), trChip(g.variableName, trValueText(g.variableValue, g.variableAlpha))];
         if (g.newRoleOf != null) {
           // 새 역할(§2.12) — 연결할 때 Semantic에 만든다. 배지는 칩 뒤(TR-D9), 툴팁도 배지에(TR-P12).
           const badge = document.createElement('span');
@@ -9019,13 +9029,18 @@ document.addEventListener('focusout', (ev) => {
 });
 
 /* ---------- 계층 팝업 · 내보내기 팝업(⋯) ---------- */
-function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement): void {
+function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement, footMove?: HTMLElement): void {
   const content = $(storeId);
   const body = document.createElement('div');
   body.appendChild(content);
   content.hidden = false;
-  // [닫기]는 보조 — 팝업의 주 버튼은 본문의 [내보내기] 하나(ia-v4 §4.3a-2 "팝업의 주 버튼은 하나" — C-D14 따름 원칙).
-  openModal(title, body, [modalButton(t('common.close'), closeModal)], returnFocus, () => {
+  // footMove(B.117 VM-D8) — 본문 버튼을 아래 줄 맨 오른쪽으로 옮기고, 닫을 때 몸체를 #popupStore로 돌리기 전에 제자리로 돌려놓는다.
+  const home = footMove ? { parent: footMove.parentElement, next: footMove.nextSibling } : null;
+  // [닫기]는 보조 — 팝업의 주 버튼은 [내보내기] 하나(ia-v4 §4.3a-2 "팝업의 주 버튼은 하나" — C-D14 따름 원칙).
+  const foot: HTMLElement[] = [modalButton(t('common.close'), closeModal)];
+  if (footMove) foot.push(footMove);
+  openModal(title, body, foot, returnFocus, () => {
+    if (footMove && home?.parent) home.parent.insertBefore(footMove, home.next);
     // 팝업을 닫으면 오류 상자를 지운다 — 다시 열면 상자 없이 [내보내기]가 주 버튼(§4.3a-2 "상자가 사라지는 때" ③).
     for (const st of Array.from(content.querySelectorAll<HTMLElement>('.status'))) {
       if (st.querySelector('.ux.danger')) setStatus(st.id, '', '');
@@ -9036,7 +9051,7 @@ function openPopupFrom(storeId: string, title: string, returnFocus: HTMLElement)
   });
 }
 function openExportPopup(returnFocus: HTMLElement): void {
-  openPopupFrom('exportPopBody', t('export.title'), returnFocus);
+  openPopupFrom('exportPopBody', t('export.title'), returnFocus, $('btnExport')); // B.117 VM-D8 — [닫기][내보내기] 아래 줄
 }
 /* ---------- 리스너 ---------- */
 // 하단 [＋ 변수 만들기](V-F2 VF-D17) — 고른 컬렉션에 새 변수(지금 새 변수와 같음). 잠그지 않는다(§4.9 F2 — 잠금은 팝업이).
@@ -9504,11 +9519,12 @@ function renderMakeCard(put: (el: HTMLElement) => void, lib?: { n: number | null
     const sw = document.createElement('span');
     sw.className = isColor ? 'sw' : 'sw n';
     if (isColor) { sw.style.background = tk.value as string; if (tk.alpha != null && tk.alpha < 1) sw.style.opacity = String(tk.alpha); }
-    else putTypeMark(sw, 'FLOAT', 'sm');
     sw.setAttribute('aria-hidden', 'true');
     const v = document.createElement('span');
     v.className = 'v';
     v.textContent = isColor ? (tk.value as string).toUpperCase() + alphaTail(tk.alpha) : typeof tk.value === 'number' && tk.unit === 'percent' ? `${tk.value}%` : String(tk.value);
+    // B.117 VM-D5 — 숫자 값은 2글자 이하면 칸에 그 값(그 줄 .v 글), 그 밖(3글자 이상 · 숫자 아닌 비색 값)은 hash
+    if (!isColor && !(typeof tk.value === 'number' && valueMark(sw, v.textContent))) putTypeMark(sw, 'FLOAT', 'sm');
     const st = mcStates[tk.name];
     const name = st?.varName ?? tk.name;
     const nm = document.createElement('span');
@@ -9547,7 +9563,7 @@ function renderMakeCard(put: (el: HTMLElement) => void, lib?: { n: number | null
  *  link = [{n}곳 연결]의 n(카드 1 m · 텍스트 스타일 t — 0이면 없음) · makeGo = 첫 칸 만들기 입구의 글([{n}개 만들고 {p}곳 연결 →] — 있으면 [변수 만들기] 대신, S3-D13) · view = ✓ 모습([변수 보기]) ·
  *  wait = 상태 5 · 6(찾기 + 만들기 카드의 추출 · 미리보기가 모두 온 뒤 정함) · mcDone = 만들기 카드 결과(실패 · 미리보기 없음 포함)가 옴. */
 const selTodo: { link: number; makeGo: string | null; view: boolean; wait: boolean; mcDone: boolean; newTs: number } = { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 };
-/** 맨 위 카드 머리(선택 이름 · [다시 읽기]) — renderSelHome이 만들고 finishSelFocus가 맨 위 카드 첫 줄로 넣는다. */
+/** 맨 위 카드 선택 이름 · [다시 읽기] — renderSelHome이 만들고 buildSelTop이 제목 줄 오른쪽으로 넣는다(B.117 VM-D3 — HS-D3 머리 줄 없앰). */
 let selHeadEl: HTMLElement | null = null;
 const SEL_TOOLS = $('selTools');
 
@@ -9558,6 +9574,7 @@ function renderSelHome(): void {
   const act = document.activeElement as HTMLElement | null;
   const hadFocus = act && cards.contains(act) ? act.dataset.k ?? '' : null;
   const slot = act && SEL_TOOLS.contains(act) ? Array.from(SEL_TOOLS.querySelectorAll('button')).indexOf(act as HTMLButtonElement) : -1;
+  const wasPrimary = slot >= 0 && !!act?.classList.contains('primary');
   $('selHome').appendChild(SEL_TOOLS); // 카드를 지우기 전에 할 일 줄을 빼 둔다(늘 있는 요소 — 맨 위 카드로 다시 옮긴다)
   clearMount(cards);
   Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 });
@@ -9566,8 +9583,7 @@ function renderSelHome(): void {
   // 머리(S3-D3) — 선택 이름 · 기준이 지금 선택과 다르면 [다시 읽기](S3-D4)
   selHeadEl = null;
   if (baseline) {
-    const h = document.createElement('div');
-    h.className = 'sel-card-head';
+    const h = document.createElement('div'); // 담는 그릇만 — 자식(선택 이름 · [다시 읽기])을 buildSelTop이 제목 줄 .sel-tline로 옮긴다(B.117 VM-D3)
     const b = document.createElement('b');
     b.textContent = baseLabel();
     b.title = baseLabel();
@@ -9583,7 +9599,7 @@ function renderSelHome(): void {
     selHeadEl = h;
   }
   const put = (el: HTMLElement): void => { cards.appendChild(el); };
-  const done = (): void => finishSelFocus(hadFocus, slot);
+  const done = (): void => finishSelFocus(hadFocus, slot, wasPrimary);
   const localZero = localVarsZero();
   // 1 첫 정보 전
   if (!vmTableKnown && !prereqKnown) { put(selCard({ title: t('v4.loading') })); return done(); }
@@ -9656,7 +9672,7 @@ function renderSelHome(): void {
   renderDeletedCard(put);
   done();
 }
-/** 할 일 줄을 맨 위 카드 마지막 줄로(§4.1b) — 첫 칸이 늘 주 버튼 자리(S3-D2). 머리는 맨 위 카드 첫 줄로(S3-D3). */
+/** 할 일 줄을 맨 위 카드 마지막 줄로(§4.1b) — 오른쪽 한 쌍 · 주 버튼은 마지막 칸(B.117 VM-D6). 선택 이름은 제목 줄 오른쪽(VM-D3). */
 function buildSelTop(): void {
   const top = $('selCards').querySelector<HTMLElement>(':scope > .sel-card');
   const make = $('btnGoMake') as HTMLButtonElement;
@@ -9674,17 +9690,17 @@ function buildSelTop(): void {
   make.dataset.mode = view ? 'view' : 'make';
   rename.title = rename.textContent ?? '';
   let primary: HTMLButtonElement | null = null;
+  SEL_TOOLS.append(make, rename); // 기본 순서 [변수 만들기][이름 정리] — 주 버튼이 있으면 맨 끝으로(B.117 VM-D6, row-reverse 없이 DOM 순서 = 보이는 순서)
   if (makeGo) {
-    SEL_TOOLS.insertBefore(make, SEL_TOOLS.firstChild);
     primary = make;
   } else if (linkN > 0) {
     const go = selBtn(t('v4.linkN', { n: linkN }), (el) => { showSelSub('bind', el); }, true);
     go.dataset.k = 'todo-link';
     go.classList.add('ds-btn--lg');
     go.title = go.textContent ?? '';
-    SEL_TOOLS.insertBefore(go, make);
     primary = go;
   } else if (view) primary = make;
+  if (primary) SEL_TOOLS.appendChild(primary);
   for (const b of [make, rename]) { const on = b === primary; b.classList.toggle('primary', on); b.classList.toggle('ds-btn--primary', on); }
   if (!top) return;
   top.classList.add('top');
@@ -9693,7 +9709,15 @@ function buildSelTop(): void {
   body.className = 'sel-body';
   body.append(...Array.from(top.childNodes));
   top.append(body);
-  if (selHeadEl) top.prepend(selHeadEl);
+  if (selHeadEl) {
+    // B.117 VM-D3 — 제목 줄 = [제목 .t][선택 이름][다시 읽기]. .acts 카드는 .grow 안 .t만 감싼다.
+    const host = body.querySelector<HTMLElement>(':scope > .grow') ?? body;
+    const title = host.querySelector<HTMLElement>(':scope > .t');
+    const line = document.createElement('div');
+    line.className = 'sel-tline';
+    if (title) { title.before(line); line.appendChild(title); } else body.prepend(line);
+    line.append(...Array.from(selHeadEl.childNodes));
+  }
   if (selTodo.newTs > 0) top.appendChild(newTsLine(selTodo.newTs)); // B.101 HS-D2 — 본문 다음 · 할 일 줄 앞
   top.appendChild(SEL_TOOLS);
 }
@@ -9724,20 +9748,27 @@ function homeFocusFromBind(): void {
   if (activeTab !== 'select' || selSub !== 'home' || isMini) return;
   selFallbackFocus().focus({ preventScroll: true });
 }
-/** 대체 포커스(§4.1b "포커스") — 카드 영역 위에서 첫 버튼(머리 [다시 읽기] 제외), 끝 자리는 할 일 줄 첫 칸. */
+/** 할 일 줄 주 칸(B.117 VM-D6) — 주 버튼이 있으면 그 버튼(마지막 칸), 없으면 첫 칸. */
+function selPrimarySlot(): HTMLElement {
+  return SEL_TOOLS.querySelector<HTMLElement>(':scope > button.primary') ?? SEL_TOOLS.querySelector<HTMLElement>('button') ?? $('btnGoMake');
+}
+/** 대체 포커스(§4.1b "포커스") — 카드 영역 위에서 첫 버튼(제목 줄 [다시 읽기] · 할 일 줄 제외), 끝 자리는 할 일 줄 주 칸(B.117 VM-D6). */
 function selFallbackFocus(skipCards = false): HTMLElement {
-  const first = SEL_TOOLS.querySelector<HTMLElement>('button') ?? $('btnGoMake');
-  if (skipCards) return first;
-  return $('selCards').querySelector<HTMLElement>('button:not([data-k="rebase"]):not([data-k="newts"])') ?? first; // 새 Text Style 링크도 넣지 않는다(B.101 HS-D2)
+  const slot = selPrimarySlot();
+  if (skipCards) return slot;
+  const inCards = Array.from($('selCards').querySelectorAll<HTMLElement>('button:not([data-k="rebase"]):not([data-k="newts"])')).find((b) => !SEL_TOOLS.contains(b)); // 새 Text Style 링크도 넣지 않는다(B.101 HS-D2)
+  return inCards ?? slot;
 }
 /** 다시 그린 뒤 포커스(§4.1b) — 같은 data-k(할 일 줄은 동작 키 todo-link · todo-make · todo-rename), 할 일 줄에서 같은 키가 없으면
  *  같은 칸 번호(줄었으면 마지막 칸), 그 밖에는 대체 포커스. 없어진 것이 [연결 풀기]면 바로 할 일 줄 첫 칸. */
-function finishSelFocus(key: string | null, slot = -1): void {
+function finishSelFocus(key: string | null, slot = -1, wasPrimary = false): void {
   buildSelTop();
   if (key === null) return;
   const cards = $('selCards');
   const same = key ? cards.querySelector<HTMLElement>(`[data-k="${CSS.escape(key)}"]`) : null;
   let target = same;
+  // B.117 VM-D6 — 사라진 것이 주 칸이었으면 새 주 칸(마지막 칸 주 버튼이 사라져 보조 칸으로 떨어지지 않게), 그 밖에는 같은 칸 번호 → 마지막 칸
+  if (!target && slot >= 0 && wasPrimary) target = selPrimarySlot();
   if (!target && slot >= 0) { const bs = Array.from(SEL_TOOLS.querySelectorAll<HTMLElement>('button')); target = bs[Math.min(slot, bs.length - 1)] ?? null; }
   (target ?? selFallbackFocus(key === 'unbind')).focus({ preventScroll: true });
 }

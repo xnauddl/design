@@ -744,6 +744,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
 
     .row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+    /* 설정 기본값(B.117 VM-D7) — 격자 [이름 110 · 입력 64 · 단위 24] */
+    .set-grid { display: grid; grid-template-columns: 110px 64px 24px; column-gap: var(--space-1); row-gap: var(--space-1); align-items: center; }
+    .set-grid > label { color: var(--color-text-secondary); }
+    .set-grid > input[type="number"] { width: 64px; height: var(--size-control-md); }
+    .set-grid > .u { color: var(--color-text-tertiary); }
     label.inline { display: inline-flex; gap: var(--space-1); align-items: center; color: var(--color-text-secondary); }
     .status { margin-top: var(--space-1); min-height: 15px; color: var(--color-text-secondary); }
 
@@ -790,25 +795,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     .sel-card .grow { flex: 1 1 auto; min-width: 0; }
     .sel-card .t { font: var(--text-heading); }
     .sel-card .s { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-0-5); }
-    .sel-card .t + .s { margin-top: var(--space-2); }
+    .sel-card .t + .s, .sel-card .sel-tline + .s { margin-top: var(--space-2); } /* B.117 VM-D3 — 제목 줄로 감싸도 같은 간격 */
     .sel-card .s + .s { margin-top: var(--space-2); }
     .sel-card .s button.link-btn { font-size: var(--font-size-sm); min-height: 20px; }
-    /* 맨 위 카드 — 머리(선택 이름 · [다시 읽기]) · 본문 · 할 일 줄(S3-D1 · S3-D3). 제목만 text-display */
+    /* 맨 위 카드 — 본문(제목 줄 · 둘째 줄 · 상태 버튼) · 할 일 줄(S3-D1). 머리 줄은 없다(B.117 VM-D3 — HS-D3 바꿈) */
     .sel-card.top { flex-direction: column; align-items: stretch; gap: var(--space-4); }
     .sel-card.top > .sel-body { display: flex; align-items: center; gap: var(--space-2); }
     .sel-card.mk.top { display: flex; }
     .sel-card.mk.top > .sel-body { display: block; }
     .sel-card.top > .sel-body .t { font: var(--text-heading); } /* DK-S2 — 카드 제목은 모두 13 */
-    .sel-card-head { display: flex; align-items: center; gap: var(--space-2); }
-    .sel-card-head b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); } /* DK-S1 */
-    .sel-card-head button { flex: none; margin-left: auto; }
-    /* B.101 HS-D3 — 머리가 있는 맨 위 카드: 머리 13 굵게(카드 제목 자리) · 제목 12(✓ 모습은 보통 · 회색 + ✓만 초록 굵게) */
-    .sel-card.top:has(> .sel-card-head) > .sel-card-head b { font: var(--text-heading); color: var(--color-text-primary); }
-    .sel-card.top:has(> .sel-card-head) > .sel-body .t { font: var(--text-heading-sm); color: var(--color-text-primary); }
-    .sel-card.top.done:has(> .sel-card-head) > .sel-body .t { font-size: var(--font-size-md); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+    /* B.117 VM-D3 — 제목 줄: [제목(줄바꿈 허용)][선택 이름 11 · tertiary · 최대 160 말줄임][다시 읽기] */
+    .sel-tline { display: flex; align-items: flex-start; gap: var(--space-2); }
+    .sel-tline > .t { flex: 1 1 auto; min-width: 0; color: var(--color-text-primary); }
+    .sel-tline > b { flex: 0 1 auto; min-width: 0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); }
+    .sel-tline > button { flex: none; }
+    /* ✓ 모습(HS-D3 그대로) — 제목은 보통 · 회색 + ✓만 초록 굵게 */
+    .sel-card.top.done .sel-tline > .t { font-size: var(--font-size-md); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
     .sel-card .t .ok { color: var(--color-state-success); font-weight: var(--font-weight-semibold); }
     /* B.101 HS-D2 — 새 Text Style 줄: 맨 위 카드 직접 자식(본문과 할 일 줄 사이) · 위 1px 선 · 카드 안 묶음(카드 아님) */
-    .sel-newts { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border-default); font-size: var(--font-size-md); color: var(--color-text-primary); }
+    .sel-newts { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-3); min-height: calc(var(--space-3) + 32px); /* B.117 VM-D2 — 선 · 위 여백 아래 내용 줄 32 */ border-top: 1px solid var(--color-border-default); font-size: var(--font-size-md); color: var(--color-text-primary); }
     .sel-newts .aa { flex: none; width: 16px; text-align: center; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
     .sel-newts .tx { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sel-newts button.link-btn { flex: none; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
@@ -822,18 +827,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     .sel-card.mk { display: block; }
     .mk .s { line-height: var(--line-height-snug); }
     .mk-lab { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: var(--space-3) 0 var(--space-0-5); padding-top: var(--space-2); border-top: 1px solid var(--color-border-default); } /* DK-S3 */
-    .mk-row { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: var(--space-1) 0; font-size: var(--font-size-md); } /* DK-S4 — 구분선 없이 여백 */
+    .mk-row { display: flex; align-items: center; gap: var(--space-2); height: 32px; padding: 0; font-size: var(--font-size-md); } /* B.117 VM-D2 — 줄 32(트리 줄 높이) · 구분선 없음(DK-S4 바꿈) */
     .mk-row .sw { width: 14px; height: 14px; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--swatch-outline); flex: 0 0 auto; }
     .mk-row .sw.n { width: 16px; height: 16px; border-radius: var(--radius-xs); background: var(--mk-mark-bg); box-shadow: none; display: flex; align-items: center; justify-content: center; color: var(--color-text-primary); } /* DK-S7 */
+    .mk-row .sw.n.val, .tr-lead.val { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); line-height: var(--line-height-none); display: flex; align-items: center; justify-content: center; } /* B.117 VM-D5 — 숫자 견본 = 값(2글자 이하) */
+    .tr-lead.val { color: var(--color-text-secondary); }
     .mk-row .v { font-size: var(--font-size-md); color: var(--color-text-primary); flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* DK-S5 — sans · 폭은 글자만큼 */
     .mk-row .nm { flex: 1 1 auto; min-width: 0; color: var(--color-text-secondary); font-size: var(--font-size-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mk-row .c { color: var(--color-text-secondary); font-size: var(--font-size-md); flex: 0 0 auto; text-align: right; min-width: 52px; }
     .mk-row .st { width: 72px; flex: 0 0 auto; text-align: center; font-size: var(--font-size-sm); }
     .mk-more { margin-top: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-    .mk-ts { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border-default); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-    /* 할 일 줄 — 맨 위 카드 마지막 줄, 같은 폭 · lg 32(S3-D1 · S3-D2). 아래 고정 줄이 아니다 */
-    .sel-tools { display: flex; gap: var(--space-2); }
-    .sel-tools > button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mk-ts { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); min-height: calc(var(--space-2) + 32px); /* B.117 VM-D2 */ border-top: 1px solid var(--color-border-default); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    /* 할 일 줄 — 맨 위 카드 마지막 줄, 오른쪽 한 쌍 · 글자만큼 폭 · lg 32 · 주 버튼은 마지막 칸(B.117 VM-D6 · VM-D1 — 기준 유무 같음). 아래 고정 줄이 아니다 */
+    .sel-tools { display: flex; justify-content: flex-end; gap: var(--space-2); }
+    .sel-tools > button { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* [변수 보기] 도착 줄 — 잠깐 강조 뒤 원래 바탕(S3-D9). to 프레임 없음 = 원래 바탕으로 */
     @keyframes hl-flash { from { background-color: var(--color-state-success-subtle); } }
     .hl-flash { animation: hl-flash var(--motion-duration-highlight) ease-out; }
@@ -2026,9 +2033,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="step" id="pluginSettingsCard">
       <h2 data-i18n="settings.title">기본값</h2>
       <div class="hint" data-i18n="settings.hint">만들기 · 연결 · 이름 정리에 쓰는 값이에요</div>
-      <div class="row">
-        <label class="inline"><span data-i18n="settings.base">기준 크기</span> <input id="base" type="number" value="16" min="1" />px</label>
-        <label class="inline"><span data-i18n="settings.depth">이름 정리 깊이</span> <input id="depth" type="number" value="8" min="1" /></label>
+      <!-- B.117 VM-D7 — 한 줄에 칸 하나: [이름 110 · 입력 64 · 단위 24]. 깊이는 단위 칸이 빈 칸(V3) -->
+      <div class="set-grid">
+        <label for="base" data-i18n="settings.base">기준 크기</label><input id="base" type="number" value="16" min="1" /><span class="u">px</span>
+        <label for="depth" data-i18n="settings.depth">이름 정리 깊이</label><input id="depth" type="number" value="8" min="1" /><span class="u"></span>
       </div>
     </div>
 
@@ -11959,7 +11967,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function mkLead(tk) {
     const color = (tk.category === "color" || tk.category === "effectColor") && isHexColor(String(tk.value));
-    return trLead(color ? "COLOR" : tk.category === "fontFamily" ? "STRING" : "FLOAT", String(tk.value), tk.alpha);
+    const type = color ? "COLOR" : tk.category === "fontFamily" ? "STRING" : "FLOAT";
+    return trLead(type, String(tk.value), tk.alpha, type === "FLOAT" ? mkValueText(tk) : void 0);
   }
   function mkTag(text, tip, warn = false) {
     const s = document.createElement("span");
@@ -12648,7 +12657,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const linkOff = !link;
     if (selSub === "make") {
       showSelSub("home");
-      if (activeTab === "select") selFallbackFocus(true).focus();
+      if (activeTab === "select") $2("btnGoMake").focus();
     }
     const doneTip = makeDoneTip(totals);
     notify(makeDoneText(totals, { isPaid, linkOff }), "success", __spreadValues(__spreadValues({}, doneTip ? { tip: doneTip } : {}), linkOff ? { action: { label: t("wizard.toBind"), run: () => {
@@ -12843,7 +12852,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     chip.append(mk, nm);
     return chip;
   }
-  function trLead(type, hex, alpha) {
+  function trLead(type, hex, alpha, valueText) {
     const l = document.createElement("span");
     l.setAttribute("aria-hidden", "true");
     if (type === "COLOR" && hex) {
@@ -12851,6 +12860,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       paintSwatch(l, __spreadValues({ kind: "color", hex }, alpha != null && alpha < 1 ? { alpha } : {}));
     } else {
       l.className = "tr-lead vr-mk";
+      if ((type === "FLOAT" || type === "COLOR") && valueMark(l, valueText)) return l;
       putTypeMark(l, type === "COLOR" ? "FLOAT" : type);
     }
     return l;
@@ -12861,6 +12871,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       el2.dataset.mk = "hash";
       el2.appendChild(icon("hash", size));
     } else el2.textContent = varTypeMark(type);
+  }
+  function valueMark(el2, text) {
+    if (text == null || text === "" || text.length > 2) return false;
+    el2.textContent = text;
+    el2.classList.add("val");
+    return true;
   }
   function trLeadAa() {
     const aa = document.createElement("span");
@@ -12995,7 +13011,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         const children = list.map((g) => {
           var _a4;
           const on = rowOn(g);
-          const cells = [trLead((_a4 = g.resolvedType) != null ? _a4 : typeOfValue(g.variableValue), g.variableValue, g.variableAlpha), trLeft(t("bind.count", { k: g.count })), trChip(g.variableName, trValueText(g.variableValue, g.variableAlpha))];
+          const cells = [trLead((_a4 = g.resolvedType) != null ? _a4 : typeOfValue(g.variableValue), g.variableValue, g.variableAlpha, trValueText(g.variableValue, g.variableAlpha)), trLeft(t("bind.count", { k: g.count })), trChip(g.variableName, trValueText(g.variableValue, g.variableAlpha))];
           if (g.newRoleOf != null) {
             const badge = document.createElement("span");
             badge.className = "bv-new ds-badge ds-badge--solid";
@@ -18895,12 +18911,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!f || !to || !f.dd.contains(ev.target)) return;
     if (!f.dd.contains(to)) edClosePicker(false);
   });
-  function openPopupFrom(storeId, title, returnFocus) {
+  function openPopupFrom(storeId, title, returnFocus, footMove) {
     const content = $2(storeId);
     const body = document.createElement("div");
     body.appendChild(content);
     content.hidden = false;
-    openModal(title, body, [modalButton(t("common.close"), closeModal)], returnFocus, () => {
+    const home = footMove ? { parent: footMove.parentElement, next: footMove.nextSibling } : null;
+    const foot = [modalButton(t("common.close"), closeModal)];
+    if (footMove) foot.push(footMove);
+    openModal(title, body, foot, returnFocus, () => {
+      if (footMove && (home == null ? void 0 : home.parent)) home.parent.insertBefore(footMove, home.next);
       for (const st of Array.from(content.querySelectorAll(".status"))) {
         if (st.querySelector(".ux.danger")) setStatus(st.id, "", "");
       }
@@ -18910,7 +18930,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     });
   }
   function openExportPopup(returnFocus) {
-    openPopupFrom("exportPopBody", t("export.title"), returnFocus);
+    openPopupFrom("exportPopBody", t("export.title"), returnFocus, $2("btnExport"));
   }
   $2("btnCreateVar").addEventListener("click", () => openNewVar($2("btnCreateVar")));
   $2("btnVarEmptyCreate").addEventListener("click", () => openNewVar($2("btnVarEmptyCreate")));
@@ -19373,11 +19393,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (isColor) {
         sw.style.background = tk.value;
         if (tk.alpha != null && tk.alpha < 1) sw.style.opacity = String(tk.alpha);
-      } else putTypeMark(sw, "FLOAT", "sm");
+      }
       sw.setAttribute("aria-hidden", "true");
       const v = document.createElement("span");
       v.className = "v";
       v.textContent = isColor ? tk.value.toUpperCase() + alphaTail(tk.alpha) : typeof tk.value === "number" && tk.unit === "percent" ? `${tk.value}%` : String(tk.value);
+      if (!isColor && !(typeof tk.value === "number" && valueMark(sw, v.textContent))) putTypeMark(sw, "FLOAT", "sm");
       const st = mcStates[tk.name];
       const name = (_a3 = st == null ? void 0 : st.varName) != null ? _a3 : tk.name;
       const nm = document.createElement("span");
@@ -19423,6 +19444,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const act = document.activeElement;
     const hadFocus = act && cards.contains(act) ? (_a3 = act.dataset.k) != null ? _a3 : "" : null;
     const slot = act && SEL_TOOLS.contains(act) ? Array.from(SEL_TOOLS.querySelectorAll("button")).indexOf(act) : -1;
+    const wasPrimary = slot >= 0 && !!(act == null ? void 0 : act.classList.contains("primary"));
     $2("selHome").appendChild(SEL_TOOLS);
     clearMount(cards);
     Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 });
@@ -19431,7 +19453,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     selHeadEl = null;
     if (baseline) {
       const h = document.createElement("div");
-      h.className = "sel-card-head";
       const b = document.createElement("b");
       b.textContent = baseLabel();
       b.title = baseLabel();
@@ -19449,7 +19470,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const put = (el2) => {
       cards.appendChild(el2);
     };
-    const done = () => finishSelFocus(hadFocus, slot);
+    const done = () => finishSelFocus(hadFocus, slot, wasPrimary);
     const localZero = localVarsZero();
     if (!vmTableKnown && !prereqKnown) {
       put(selCard({ title: t("v4.loading") }));
@@ -19525,7 +19546,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     done();
   }
   function buildSelTop() {
-    var _a3, _b, _c;
+    var _a3, _b, _c, _d;
     const top = $2("selCards").querySelector(":scope > .sel-card");
     const make = $2("btnGoMake");
     const rename = $2("btnGoRename");
@@ -19540,8 +19561,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     make.dataset.mode = view ? "view" : "make";
     rename.title = (_b = rename.textContent) != null ? _b : "";
     let primary = null;
+    SEL_TOOLS.append(make, rename);
     if (makeGo) {
-      SEL_TOOLS.insertBefore(make, SEL_TOOLS.firstChild);
       primary = make;
     } else if (linkN > 0) {
       const go = selBtn(t("v4.linkN", { n: linkN }), (el2) => {
@@ -19550,9 +19571,9 @@ button.ds-tag { border: 0; cursor: pointer; }
       go.dataset.k = "todo-link";
       go.classList.add("ds-btn--lg");
       go.title = (_c = go.textContent) != null ? _c : "";
-      SEL_TOOLS.insertBefore(go, make);
       primary = go;
     } else if (view) primary = make;
+    if (primary) SEL_TOOLS.appendChild(primary);
     for (const b of [make, rename]) {
       const on = b === primary;
       b.classList.toggle("primary", on);
@@ -19564,7 +19585,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     body.className = "sel-body";
     body.append(...Array.from(top.childNodes));
     top.append(body);
-    if (selHeadEl) top.prepend(selHeadEl);
+    if (selHeadEl) {
+      const host = (_d = body.querySelector(":scope > .grow")) != null ? _d : body;
+      const title = host.querySelector(":scope > .t");
+      const line = document.createElement("div");
+      line.className = "sel-tline";
+      if (title) {
+        title.before(line);
+        line.appendChild(title);
+      } else body.prepend(line);
+      line.append(...Array.from(selHeadEl.childNodes));
+    }
     if (selTodo.newTs > 0) top.appendChild(newTsLine(selTodo.newTs));
     top.appendChild(SEL_TOOLS);
   }
@@ -19592,19 +19623,24 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (activeTab !== "select" || selSub !== "home" || isMini) return;
     selFallbackFocus().focus({ preventScroll: true });
   }
-  function selFallbackFocus(skipCards = false) {
+  function selPrimarySlot() {
     var _a3, _b;
-    const first = (_a3 = SEL_TOOLS.querySelector("button")) != null ? _a3 : $2("btnGoMake");
-    if (skipCards) return first;
-    return (_b = $2("selCards").querySelector('button:not([data-k="rebase"]):not([data-k="newts"])')) != null ? _b : first;
+    return (_b = (_a3 = SEL_TOOLS.querySelector(":scope > button.primary")) != null ? _a3 : SEL_TOOLS.querySelector("button")) != null ? _b : $2("btnGoMake");
   }
-  function finishSelFocus(key, slot = -1) {
+  function selFallbackFocus(skipCards = false) {
+    const slot = selPrimarySlot();
+    if (skipCards) return slot;
+    const inCards = Array.from($2("selCards").querySelectorAll('button:not([data-k="rebase"]):not([data-k="newts"])')).find((b) => !SEL_TOOLS.contains(b));
+    return inCards != null ? inCards : slot;
+  }
+  function finishSelFocus(key, slot = -1, wasPrimary = false) {
     var _a3;
     buildSelTop();
     if (key === null) return;
     const cards = $2("selCards");
     const same = key ? cards.querySelector(`[data-k="${CSS.escape(key)}"]`) : null;
     let target = same;
+    if (!target && slot >= 0 && wasPrimary) target = selPrimarySlot();
     if (!target && slot >= 0) {
       const bs = Array.from(SEL_TOOLS.querySelectorAll("button"));
       target = (_a3 = bs[Math.min(slot, bs.length - 1)]) != null ? _a3 : null;
