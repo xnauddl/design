@@ -14483,6 +14483,7 @@
   }
   var GEN_RUN_KEY = "dsl.cg.genRun";
   var GEN_DONE_KEY = "dsl.cg.genDone";
+  var GEN_UNIT_KEY = "dsl.cg.genUnit";
   var COMPONENTS_PAGE = "Components";
   var pad2 = (n) => String(n).padStart(2, "0");
   function sectionNameFor(t2, existing) {
@@ -14633,6 +14634,7 @@
       if (!alive3(s)) throw new Error("cg.err.genGone");
       section = s;
       page = s.parent;
+      const loadedTodo = new Set(rec.units.filter((u) => u.state === "todo").map((u) => u.unitId));
       for (const u of rec.units) {
         if (u.state === "done") {
           const nodes = await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)));
@@ -14643,14 +14645,33 @@
           continue;
         }
         if (u.state === "held") continue;
+        const keep = [];
+        let stuck = false;
         for (const id of [...u.nodeIds].reverse()) {
           const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
-          if (alive3(n2) && "remove" in n2) n2.remove();
+          if (!alive3(n2)) {
+            keep.unshift(id);
+            continue;
+          }
+          if (n2.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
+          keep.unshift(id);
+          try {
+            n2.remove();
+          } catch (e) {
+            stuck = true;
+          }
+        }
+        if (stuck) {
+          u.nodeIds = keep;
+          u.state = "held";
+          u.error = "unclear";
+          continue;
         }
         u.nodeIds = [];
         u.state = "todo";
         delete u.error;
       }
+      await sweepLeftovers(rec, section, loadedTodo);
       const left = rec.units.filter((u) => u.state === "todo").map((u) => byId.get(u.unitId)).filter((u) => !!u);
       const cbad = /* @__PURE__ */ new Set();
       for (const ur of rec.units) {
@@ -14846,6 +14867,8 @@
           section.appendChild(clone);
           ur.nodeIds.push(clone.id);
           stripCgData(clone);
+          clone.setPluginData(GEN_RUN_KEY, rec.runId);
+          clone.setPluginData(GEN_UNIT_KEY, unit.id);
           for (const ln of ((_j = unit.links) != null ? _j : []).filter((x) => x.combo === mem.combo)) {
             const target = nodeAt3(clone, ln.path);
             const main = (_k = made.get(ln.unit)) == null ? void 0 : _k.get(ln.childCombo);
@@ -14867,6 +14890,7 @@
           ur.nodeIds[ur.nodeIds.length - 1] = comp.id;
           comp.name = unit.kind === "set" ? variantName(unit, mem.combo) : src.name;
           comp.setPluginData(GEN_RUN_KEY, rec.runId);
+          comp.setPluginData(GEN_UNIT_KEY, unit.id);
           comps.set(mem.combo, comp);
           await io.yieldNow();
           if (cancelPoint()) throw new Error("cancel");
@@ -14890,6 +14914,7 @@
           }
           set.resizeWithoutConstraints(Math.max(1, sx), Math.max(1, Math.max(...list.map((c) => c.height)) + 48));
           set.setPluginData(GEN_RUN_KEY, rec.runId);
+          set.setPluginData(GEN_UNIT_KEY, unit.id);
           ur.nodeIds = [...list.map((c) => c.id), set.id];
           top = set;
         } else {
@@ -14986,7 +15011,7 @@
     return __spreadValues({ runId: rec.runId, kind: "result", form: sum.form, ok: sum.ok, cancel: sum.cancel, fail: sum.fail, lines: sum.lines, deletable: hasNodes, left: [] }, varChanged ? { varChanged: true } : {});
   }
   async function removeRun(rec, page, section) {
-    const left = [];
+    const left = section ? await sweepLeftovers(rec, section, new Set(rec.units.filter((u) => u.state === "todo").map((u) => u.unitId))) : [];
     for (const u of [...rec.units].reverse()) {
       if (!u.nodeIds.length) continue;
       const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive3);
@@ -15018,6 +15043,37 @@
     }
     if (alive3(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
     if (rec.pageCreated && alive3(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
+    return left;
+  }
+  async function hasInstances(n) {
+    const comps = n.type === "COMPONENT" ? [n] : n.type === "COMPONENT_SET" ? n.children.filter((c) => c.type === "COMPONENT") : [];
+    for (const c of comps) {
+      const inst = await c.getInstancesAsync().catch(() => []);
+      if (inst.some((i) => alive3(i))) return true;
+    }
+    return false;
+  }
+  async function sweepLeftovers(rec, section, todo) {
+    var _a;
+    const left = [];
+    if (!alive3(section) || !todo.size) return left;
+    const tracked = new Set(rec.units.flatMap((u) => u.nodeIds));
+    const nameOf = new Map(rec.units.map((u) => [u.unitId, u.name]));
+    for (const c of [...section.children]) {
+      if (!alive3(c) || tracked.has(c.id) || c.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
+      const unitId = c.getPluginData(GEN_UNIT_KEY);
+      if (!unitId || !todo.has(unitId)) continue;
+      const name = (_a = nameOf.get(unitId)) != null ? _a : c.name;
+      if (await hasInstances(c)) {
+        left.push({ name, reason: "hasInstance" });
+        continue;
+      }
+      try {
+        c.remove();
+      } catch (e) {
+        left.push({ name, reason: "deleteFail" });
+      }
+    }
     return left;
   }
   async function clearRun(fileName, runId, kv, now) {
@@ -15584,7 +15640,7 @@
       if (k !== "none") rows.push({ originalId: e.originalId, instanceId: (_a = inst == null ? void 0 : inst.id) != null ? _a : null, name: e.name, kind: k });
     }
     writeJournal(journal);
-    const found = figma.currentPage.findAll((n) => n.type === "INSTANCE" && !!n.getPluginData(ORIGINAL_KEY));
+    const found = figma.currentPage.findAllWithCriteria({ types: ["INSTANCE"], pluginData: { keys: [ORIGINAL_KEY] } }).filter((n) => !!n.getPluginData(ORIGINAL_KEY));
     for (const inst of found) {
       if (seen.has(inst.id)) continue;
       const orig = await get(inst.getPluginData(ORIGINAL_KEY));
@@ -15604,7 +15660,13 @@
       return "gone";
     }
     if (row.kind === "instOnly") {
-      if (inst) inst.remove();
+      if (inst) {
+        try {
+          inst.remove();
+        } catch (e) {
+          return "deleteFail";
+        }
+      }
       if (orig.getPluginData(REPLACED_KEY) === row.instanceId) orig.setPluginData(REPLACED_KEY, "");
       journalDrop(row.originalId);
       return "done";

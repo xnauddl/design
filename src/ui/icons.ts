@@ -50,10 +50,6 @@ export type IconName = keyof typeof data.icons;
 export type IconSize = 'sm' | 'md' | 'lg';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** 아이콘 안쪽 마크업(빌드 · 테스트용). 없는 이름이면 undefined. */
-export function iconInner(name: string): string | undefined {
-  return (data.icons as Record<string, string>)[name];
-}
 
 /** 아이콘 SVG 문자열 — 정적 HTML 바꾸기(build.mjs)와 같은 모양. */
 export function iconSvg(name: IconName, size: IconSize = 'md'): string {

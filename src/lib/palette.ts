@@ -244,25 +244,6 @@ export function paletteSemanticMap(p: PaletteResult): Record<string, string> {
   return map;
 }
 
-/**
- * #10: 임의 색 목록(추출·기존 Global)에서 시맨틱 역할 → **실제 변수 이름** 추천(휴리스틱).
- * 색 소스(생성/추출/기존)와 무관하게 매핑 가능. 무채색 → surface/text/border(밝기 순),
- * 채도 최고 유채색 → primary. 이름은 입력의 실제 이름을 그대로 가리킨다.
- */
-export function suggestSemanticMap(colors: ReadonlyArray<{ name: string; hex: string }>): Record<string, string> {
-  const classed = colors.map((c) => ({ name: c.name, o: hexToOklch(c.hex), achromatic: hexToOklch(c.hex).c < LOW_CHROMA }));
-  const map: Record<string, string> = {};
-
-  const neutrals = classed.filter((c) => c.achromatic).sort((a, b) => b.o.l - a.o.l); // 밝은→어두운
-  if (neutrals.length) {
-    map['color/background/default'] = neutrals[0].name;
-    map['color/text/default'] = neutrals[neutrals.length - 1].name;
-    if (neutrals.length >= 3) map['color/border/default'] = neutrals[Math.floor(neutrals.length / 2)].name;
-  }
-  const chroma = classed.filter((c) => !c.achromatic).sort((a, b) => b.o.c - a.o.c); // 채도 높은 순
-  if (chroma.length) map['color/background/brand'] = chroma[0].name;
-  return map;
-}
 
 /** 팔레트 → DraftToken[]. 이름 `color/{family}/{step}`, 카테고리 color, scope는 채움(fill). */
 export function paletteToDraftTokens(p: PaletteResult): DraftToken[] {

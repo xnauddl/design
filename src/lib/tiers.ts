@@ -10,7 +10,6 @@ export type TierRole = 'global' | 'semantic' | 'component';
 /** 플러그인 컬렉션 역할 — Component 역할의 플러그인 컬렉션은 없다(13.1). */
 export type OwnedRole = 'global' | 'semantic';
 
-export const TIER_ROLES: readonly TierRole[] = ['global', 'semantic', 'component'];
 export const TIER_NUM: Record<TierRole, number> = { global: 1, semantic: 2, component: 3 };
 /** 플러그인 컬렉션 이름(이어받기 · 새로 만들 때). */
 export const CANONICAL_NAME: Record<OwnedRole, string> = { global: 'Global', semantic: 'Semantic' };

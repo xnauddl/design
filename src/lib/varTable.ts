@@ -248,8 +248,6 @@ export type SideSel =
   | { kind: 'lib' }
   | { kind: 'deleted' };
 
-export const sideSelKey = (s: SideSel): string =>
-  s.kind === 'col' ? `col:${s.id}` : s.kind === 'grp' ? `grp:${s.key}` : s.kind;
 
 export interface SideCount {
   used: number;
@@ -310,34 +308,10 @@ export function sidebarCollections(
   });
 }
 
-/** ★ Inspect 숫자 — 쓰는 로컬 변수 수(라이브러리 제외). */
-export function inspectCount(vars: readonly VarRow[], direct: ReadonlyMap<string, number> | null, indirect: ReadonlySet<string>): number {
-  return countOf(vars, direct, indirect).used;
-}
-
-export type RightEntry = { kind: 'path'; label: string; collectionId: string } | { kind: 'row'; v: VarRow; state: RowState };
 
 
 
-/** 고른 항목이 사라졌으면 대체 항목(§4.4). 그룹 → 같은 컬렉션 → 처음 규칙. */
-export function validSideSel(
-  sel: SideSel,
-  cols: readonly VarCollection[],
-  vars: readonly VarRow[],
-  hasLib: boolean,
-  hasDeleted: boolean,
-  initial: () => SideSel,
-): SideSel {
-  if (sel.kind === 'inspect') return sel;
-  if (sel.kind === 'col') return cols.some((c) => c.id === sel.id) ? sel : initial();
-  if (sel.kind === 'grp') {
-    if (vars.some((v) => groupKey(v.collectionId, v.name) === sel.key)) return sel;
-    const colId = sel.key.slice(0, sel.key.indexOf('|'));
-    return cols.some((c) => c.id === colId) ? { kind: 'col', id: colId } : initial();
-  }
-  if (sel.kind === 'lib') return hasLib ? sel : initial();
-  return hasDeleted ? sel : initial();
-}
+
 
 /* ============================================================
    변수 고치기(PR 3.5, §4.4 고치기) — 이름 검사 · 바뀌는 것 줄 재료 · 별칭 후보 · 값으로 적기 · 입력 검사
@@ -368,8 +342,6 @@ export function nameError(name: string, self: Pick<VarRow, 'id' | 'collectionId'
   return null;
 }
 
-/** 그룹 표시 이름 — 마지막 "/" 앞 경로, 없으면 "(그룹 없음)". */
-export const groupLabel = (name: string): string => groupPath(name) || NO_GROUP;
 
 /** 같은 컬렉션의 다른 변수 중 그룹 g(경로)에 드는 것이 있나 — 이름이 `{g}/`로 시작(그룹 없음이면 "/"가 없는 이름). */
 function groupHasOthers(g: string, self: Pick<VarRow, 'id' | 'collectionId'>, vars: readonly Pick<VarRow, 'id' | 'name' | 'collectionId'>[]): boolean {

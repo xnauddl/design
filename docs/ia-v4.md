@@ -7186,3 +7186,15 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify: 빈 상태 검사(모양 · 잠금 · 안내 글 · 등급별 설명 · 포커스 순서 · 아래 줄 자리(고정 줄은 `offsetParent`가 늘 null이라 크기 · `getClientRects`로 판정) · Toast `--toast-bottom` 52). 지금 빈 상태 검사(255–261 · 1312 · 9142–9270 근처)는 id만 보아 그대로 통과
 - [x] 4검사 · `dist/` · 실제 화면과 정밀 시안 대조(`/mnt/project-files/b120/impl/` — 6장 중 5장 픽셀 같음, 4-focus는 포커스 고리 안티에일리어싱 차이뿐. 사소: 아래 줄 아이콘 x는 단추 테두리 1px로 실제 13 — 목록 하단 줄과 같은 어긋남, 시안도 같음)
 - [x] 실기(사용자): 변수 0개 파일 — 선택 있음 / 없음 · [＋ 변수 만들기](2026-12-17 5–7 pass — 27d7045, headless UI)
+
+### B.121 코드 검토 묶음 1 — 생성 복구의 남은 조각 · 적용 [정리] 실패 · 죽은 코드 (2026-12-17 사용자 — 전체 코드 검토(main 471d706) 뒤 "B.121부터". 번호는 B.120 다음. 화면 · 문구 변화 없음 — 정밀 시안 생략)
+
+- **범위:** ① 생성 복구 — 꺼진 실행의 남은 조각(`docs/component-system/generator.md` §5.3 "꺼진 실행의 남은 조각") ② 적용 복구 [Instance 지우기] 실패 안내 · 기록 없는 Instance 찾는 법(같은 문서 §8.4) ③ 죽은 코드 — 아무 데서도 안 쓰는 export 11개(`icons.ts` `iconInner` · `group.ts` `memberDiffs` · `store.ts` `CgStore` · `tiers.ts` `TIER_ROLES` · `varTable.ts` `sideSelKey` · `inspectCount` · `RightEntry` · `validSideSel` · `groupLabel` · `scopes.ts` `fieldResolvedType` · `selCards.ts` `NO_VAR_REASONS`) + 테스트만 쓰는 `palette.ts` `suggestSemanticMap`(ROADMAP "옛 코드 정리"의 한 칸)과 그 테스트.
+- **밖:** 상태 줄 색(B.122 후보) · CSS 이름 충돌(B.123 후보 — Q2 미정) · 배포 자리표시(ROADMAP 10) · §7 · B.16 줄 번호 정리(B.64 칸 — ⓔ′와 함께 미룸).
+- **정밀 시안 생략 근거:** 새 화면 · 새 문구가 없다. ②의 띠 줄은 이미 있는 꼴("{이름} — {사유}" · `cg.genReason.deleteFail`)을 쓴다.
+- [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(3회: 중대 6 · 사소 6 → 3 · 3 → 0 · 1, 사소도 고침)
+- [x] generator.md §6.1 후보 타입 근거를 `mapplan.ts` `placeOf`로(1회차 — 지울 `fieldResolvedType`를 가리키던 줄)
+- [x] 구현: `generate.ts` 복제본 · Component · Set에 `genRun` · `genUnit` 표시 · 남은 조각 지우기([이어서 하기] — Instance 검사 · `removeRun` — 기록 노드보다 먼저) · 미완료 기록 노드 지우기를 노드마다 try · runId 확인 / `apply.ts` `fixApplyRow` 지우기 실패 → 결과 `deleteFail`(messages 형 포함) · `scanApplyRecovery` `findAllWithCriteria` / `screen.ts` `aRecLeft` {이름 · 사유} / 죽은 코드 지우기 · ROADMAP "옛 코드 정리" 칸에서 `suggestSemanticMap` 지움
+- [x] 테스트(test 1076 → 1081 — 생성 5 · 적용 1 더함, `suggestSemanticMap` 1 뺌): 단위 중간에 꺼진 기록(`nodeIds` 빈 `todo` + Section에 표시 있는 조각) → [이어서 하기] 뒤 조각 없음 · 중복 없음 / 지우지 못한 미완료 기록 노드 → 그 단위 `held` · `unclear` · `nodeIds` 유지 / `failed` 단위의 사본은 남은 조각 아님 / [지우기] 뒤 조각 없음 · Instance 있는 조각은 남김 / 다른 runId · 표시 없는 노드는 그대로 / [Instance 지우기] 실패 → `deleteFail` · 기록 남음 / Section 안 사용자 사본(`done` 단위 표시)은 그대로 / 페이지 목에 `findAllWithCriteria`(test/component-apply-figma.test.mjs)
+- [x] 4검사 · `dist/`(tsc 0 · test 1081 통과 · i18n 누락 0 · verify-bind-flow 통과)
+- [x] 실기(사용자): 컴포넌트 만들기 → 만들기 → 적용 · [원본 되돌리기] · [이번 생성 지우기] · 꺼진 뒤 [이어서 하기](2026-12-17 1–3 pass — 5c1078e)

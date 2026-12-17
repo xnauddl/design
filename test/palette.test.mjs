@@ -24,7 +24,6 @@ import {
   generatePalette,
   paletteToDraftTokens,
   paletteSemanticMap,
-  suggestSemanticMap,
   isPaletteColorName,
   mod360,
   scopeForSemanticRole,
@@ -200,19 +199,6 @@ test('paletteSemanticMap(#3) — Global=hue, 역할은 Semantic, 동일 hue 충�
   assert.equal(map2['color/background/default'], undefined);
   assert.equal(map2['color/background/success'], undefined);
   assert.equal(map2['color/background/brand'], `color/${pf}/500`);
-});
-
-test('suggestSemanticMap(#10) — 임의 색에서 역할 추천(실제 이름 지시)', () => {
-  const map = suggestSemanticMap([
-    { name: 'color/0066ff', hex: '#0066ff' }, // 유채(채도 최고) → primary
-    { name: 'color/f8f8f8', hex: '#f8f8f8' }, // 무채 밝음 → surface
-    { name: 'color/111111', hex: '#111111' }, // 무채 어둠 → text
-    { name: 'color/888888', hex: '#888888' }, // 무채 중간 → border
-  ]);
-  assert.equal(map['color/background/brand'], 'color/0066ff');
-  assert.equal(map['color/background/default'], 'color/f8f8f8');
-  assert.equal(map['color/text/default'], 'color/111111');
-  assert.equal(map['color/border/default'], 'color/888888');
 });
 
 test('nameColorsByHue(#3) — hue-Global 이름 + 같은 (hue,step)은 반 단계(ia-v3 §2.12 12.11)', () => {

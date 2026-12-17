@@ -29,8 +29,6 @@ export function fieldKind(field: string | undefined): SelKind {
   return 'other';
 }
 
-/** 후보가 없고 만들 수 있는 값의 사유(§2.9 S2-P7 — 카드의 n · q는 `make` 목록에서 낸다. 이 사유 수에는 글자 자리도 든다). */
-export const NO_VAR_REASONS: readonly string[] = ['no-match'];
 /** s = 손볼 곳(§4.1) — 디자인을 고치면 연결할 수 있게 되는 자리 단위 사유만. */
 export const FIX_SKIP_REASONS: readonly string[] = ['fraction', 'size-fraction', 'deleted-var'];
 // 그 밖의 사유(그대로 둬도 되는 곳 — styled · space-between · hug-fill · empty-text, 레이어 단위 instance-children · hidden ·

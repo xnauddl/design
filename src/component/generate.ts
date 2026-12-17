@@ -29,6 +29,8 @@ async function varsFor(units: readonly CgGenUnit[]): Promise<ReadonlyMap<string,
 
 export const GEN_RUN_KEY = 'dsl.cg.genRun';
 export const GEN_DONE_KEY = 'dsl.cg.genDone';
+/** B.121 — 복제본 · Component · Set의 단위 표시(꺼진 실행의 남은 조각 판정 — generator.md §5.3). */
+export const GEN_UNIT_KEY = 'dsl.cg.genUnit';
 export const COMPONENTS_PAGE = 'Components';
 
 type AnyNode = SceneNode & { children?: readonly SceneNode[] };
@@ -234,6 +236,8 @@ export async function runGeneration(
     if (!alive(s)) throw new Error('cg.err.genGone');
     section = s;
     page = s.parent as PageNode;
+    // B.121 — 남은 조각 판정은 불러온 기록 그대로의 todo(대조 · 되돌리기 전 — §5.3 B.121-2)
+    const loadedTodo = new Set(rec.units.filter((u) => u.state === 'todo').map((u) => u.unitId));
     // 기록과 실제 노드 대조 — done인데 노드가 없으면 보류(RECOVERY-007 · 010). 미완료의 남은 노드는 지우고 다시.
     for (const u of rec.units) {
       if (u.state === 'done') {
@@ -242,11 +246,22 @@ export async function runGeneration(
         continue;
       }
       if (u.state === 'held') continue;
-      for (const id of [...u.nodeIds].reverse()) { const n = await figma.getNodeByIdAsync(id).catch(() => null); if (alive(n) && 'remove' in n) (n as SceneNode).remove(); }
+      // B.121-4 — 노드마다 따로: 다른 runId는 목록에서 뺌 · 못 지우면 그 단위는 보류(다시 만들면 옛 id를 덮어 중복이 됨)
+      const keep: string[] = [];
+      let stuck = false;
+      for (const id of [...u.nodeIds].reverse()) {
+        const n = await figma.getNodeByIdAsync(id).catch(() => null);
+        if (!alive(n)) { keep.unshift(id); continue; }
+        if (n.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
+        keep.unshift(id);
+        try { (n as SceneNode).remove(); } catch { stuck = true; }
+      }
+      if (stuck) { u.nodeIds = keep; u.state = 'held'; u.error = 'unclear'; continue; }
       u.nodeIds = [];
       u.state = 'todo';
       delete u.error;
     }
+    await sweepLeftovers(rec, section, loadedTodo); // B.121-4 — 다시 만들기 전 · 남긴 조각은 조용히 둠
     const left = rec.units.filter((u) => u.state === 'todo').map((u) => byId.get(u.unitId)).filter((u): u is CgGenUnit => !!u);
     // B.112 G8 — 원본 구조 직전 검사(기록의 sig · 없으면 옛 기록이라 건너뜀 · 사유 순서 changed > mapChanged > propChanged)
     const cbad = new Set<string>();
@@ -393,6 +408,8 @@ export async function runGeneration(
         section.appendChild(clone);
         ur.nodeIds.push(clone.id);
         stripCgData(clone);
+        clone.setPluginData(GEN_RUN_KEY, rec.runId); // B.121-1 — 넣자마자 표시(꺼져도 남은 조각으로 찾음)
+        clone.setPluginData(GEN_UNIT_KEY, unit.id);
         // 자식 자리 → 그 자식 Component의 Instance(GEN-024 — 작업용 복제본 안에서만)
         for (const ln of (unit.links ?? []).filter((x) => x.combo === mem.combo)) {
           const target = nodeAt(clone as AnyNode, ln.path);
@@ -412,6 +429,7 @@ export async function runGeneration(
         ur.nodeIds[ur.nodeIds.length - 1] = comp.id;
         comp.name = unit.kind === 'set' ? variantName(unit, mem.combo) : src.name;
         comp.setPluginData(GEN_RUN_KEY, rec.runId);
+        comp.setPluginData(GEN_UNIT_KEY, unit.id);
         comps.set(mem.combo, comp);
         await io.yieldNow();
         if (cancelPoint()) throw new Error('cancel');
@@ -428,6 +446,7 @@ export async function runGeneration(
         for (const c of list) { c.x = sx; c.y = 24; sx += c.width + 24; }
         set.resizeWithoutConstraints(Math.max(1, sx), Math.max(1, Math.max(...list.map((c) => c.height)) + 48));
         set.setPluginData(GEN_RUN_KEY, rec.runId);
+        set.setPluginData(GEN_UNIT_KEY, unit.id);
         ur.nodeIds = [...list.map((c) => c.id), set.id];
         top = set;
       } else {
@@ -515,7 +534,8 @@ export async function runGeneration(
  * 부모 단위부터 지우므로 자식 Component의 Instance가 이번 실행 밖에 남아 있을 때만 그 Component를 남긴다(Q6 A — 사유 hasInstance).
  */
 export async function removeRun(rec: CgGenRecord, page: PageNode | null, section: SectionNode | null): Promise<GenLine[]> {
-  const left: GenLine[] = [];
+  // B.121-5 — 남은 조각을 기록 노드보다 먼저(부모 조각 안의 자식 Instance가 자식 Component를 붙잡지 않게)
+  const left: GenLine[] = section ? await sweepLeftovers(rec, section, new Set(rec.units.filter((u) => u.state === 'todo').map((u) => u.unitId))) : [];
   for (const u of [...rec.units].reverse()) {
     if (!u.nodeIds.length) continue;
     const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive) as SceneNode[];
@@ -537,6 +557,36 @@ export async function removeRun(rec: CgGenRecord, page: PageNode | null, section
   }
   if (alive(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
   if (rec.pageCreated && alive(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
+  return left;
+}
+
+/** Component(Set이면 그 안 Variant)에 살아 있는 Instance가 있는가. */
+async function hasInstances(n: SceneNode): Promise<boolean> {
+  const comps = n.type === 'COMPONENT' ? [n] : n.type === 'COMPONENT_SET' ? n.children.filter((c): c is ComponentNode => c.type === 'COMPONENT') : [];
+  for (const c of comps) {
+    const inst = await c.getInstancesAsync().catch(() => [] as InstanceNode[]);
+    if (inst.some((i) => alive(i))) return true;
+  }
+  return false;
+}
+
+/**
+ * B.121 — 꺼진 실행의 남은 조각(generator.md §5.3): Section 바로 아래 자식 중 이번 runId 표시 · 단위 표시가 todo 단위 ·
+ * 기록 어느 nodeIds에도 없는 노드를 지운다. Instance가 있으면 남긴다. 남긴 · 못 지운 줄을 돌려준다(이름 = 단위 이름).
+ */
+async function sweepLeftovers(rec: CgGenRecord, section: SectionNode, todo: ReadonlySet<string>): Promise<GenLine[]> {
+  const left: GenLine[] = [];
+  if (!alive(section) || !todo.size) return left;
+  const tracked = new Set(rec.units.flatMap((u) => u.nodeIds));
+  const nameOf = new Map(rec.units.map((u) => [u.unitId, u.name]));
+  for (const c of [...section.children]) {
+    if (!alive(c) || tracked.has(c.id) || c.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
+    const unitId = c.getPluginData(GEN_UNIT_KEY);
+    if (!unitId || !todo.has(unitId)) continue;
+    const name = nameOf.get(unitId) ?? c.name;
+    if (await hasInstances(c)) { left.push({ name, reason: 'hasInstance' }); continue; }
+    try { c.remove(); } catch { left.push({ name, reason: 'deleteFail' }); }
+  }
   return left;
 }
 

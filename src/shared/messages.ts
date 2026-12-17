@@ -380,7 +380,7 @@ export type CodeToUi = (
   | ({ type: 'CG_APPLY_RESULT'; reqId?: number } & ApplyOutcome)
   | { type: 'CG_APPLY_REVERTED'; reqId?: number; applyRunId: string; left: RevertLine[]; summary: ApplySummary }
   | { type: 'CG_APPLY_RECOVERY'; reqId?: number; rows: ApplyRecRow[] }
-  | { type: 'CG_APPLY_FIXED'; reqId?: number; originalId: string; result: 'done' | 'restore' | 'gone' }
+  | { type: 'CG_APPLY_FIXED'; reqId?: number; originalId: string; result: 'done' | 'restore' | 'gone' | 'deleteFail' }
   | { type: 'CG_MAP_VARS'; reqId?: number; vars: CgVarInfo[] }
   | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)

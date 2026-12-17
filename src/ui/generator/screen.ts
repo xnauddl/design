@@ -155,7 +155,7 @@ export function createGenerator(ctx: CgCtx) {
   let aRec: ApplyRecRow[] = [];
   let aRecReq = 0;
   let aFixReq = 0;
-  let aRecLeft: string[] = [];
+  let aRecLeft: { name: string; reason: string }[] = []; // B.121 — 사유는 줄마다(복구 못함 · 지우지 못함)
   const applyBusy = (): boolean => mode8 === 'running' || mode8 === 'stopping';
   /** 계획이 바뀌었으면 저장을 보낸다 — render · editSub에서 부름. */
   function persist(): void {
@@ -2076,7 +2076,10 @@ export function createGenerator(ctx: CgCtx) {
     if (msg.type === 'CG_APPLY_FIXED') {
       if (msg.reqId !== aFixReq) return true;
       aFixReq = 0;
-      if (msg.result === 'restore') { const r = aRec.find((x) => x.originalId === msg.originalId); if (r) aRecLeft = [...aRecLeft, r.name]; }
+      if (msg.result === 'restore' || msg.result === 'deleteFail') {
+        const r = aRec.find((x) => x.originalId === msg.originalId);
+        if (r) aRecLeft = [...aRecLeft, { name: r.name, reason: msg.result === 'restore' ? 'cg.applyReason.restore' : 'cg.genReason.deleteFail' }];
+      }
       scanApply();
       render();
       return true;
@@ -2122,7 +2125,7 @@ export function createGenerator(ctx: CgCtx) {
     aRecReq = ctx.send({ type: 'CG_APPLY_SCAN' }, true);
   }
   function renderApplyRec(box: HTMLElement): void {
-    if (aRecLeft.length) for (const name of aRecLeft) box.appendChild(el('div', 'cg-band-ln', t('cg.resLine', { name, reason: t('cg.applyReason.restore') })));
+    if (aRecLeft.length) for (const x of aRecLeft) box.appendChild(el('div', 'cg-band-ln', t('cg.resLine', { name: x.name, reason: t(x.reason) })));
     if (!aRec.length) return;
     const busy = !!aFixReq || applyBusy() || genBusy();
     const action = (r: ApplyRecRow, row: HTMLElement, label: string | null): void => {

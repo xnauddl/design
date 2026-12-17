@@ -401,7 +401,8 @@ export async function scanApplyRecovery(fileName: string, kv: CgKv, now: () => n
   }
   writeJournal(journal);
   // 기록 없는 적용 Instance(지금 페이지만 — §8.4)
-  const found = figma.currentPage.findAll((n) => n.type === 'INSTANCE' && !!n.getPluginData(ORIGINAL_KEY)) as InstanceNode[];
+  // B.121 — 키가 있는 INSTANCE만 찾는다(모든 노드를 함수로 훑지 않음 — 범위 · 결과는 같음)
+  const found = figma.currentPage.findAllWithCriteria({ types: ['INSTANCE'], pluginData: { keys: [ORIGINAL_KEY] } }).filter((n) => !!n.getPluginData(ORIGINAL_KEY));
   for (const inst of found) {
     if (seen.has(inst.id)) continue;
     const orig = await get(inst.getPluginData(ORIGINAL_KEY));
@@ -412,13 +413,14 @@ export async function scanApplyRecovery(fileName: string, kv: CgKv, now: () => n
   return rows;
 }
 /** 줄 정리 — instOnly = 그 Instance만 지움(원본 그대로) · hiddenUnchecked = 다시 확인(맞으면 완료, 아니면 원본 먼저 복구). */
-export async function fixApplyRow(row: { originalId: string; instanceId: string | null; kind: 'instOnly' | 'hiddenUnchecked' }): Promise<'done' | 'restore' | 'gone'> {
+export async function fixApplyRow(row: { originalId: string; instanceId: string | null; kind: 'instOnly' | 'hiddenUnchecked' }): Promise<'done' | 'restore' | 'gone' | 'deleteFail'> {
   const orig = await get(row.originalId);
   const inst = await get(row.instanceId);
   const entry = readJournal().find((e) => e.originalId === row.originalId);
   if (!orig) { journalDrop(row.originalId); return 'gone'; }
   if (row.kind === 'instOnly') {
-    if (inst) inst.remove();
+    // B.121 — 지우지 못하면 기록 · replacedBy는 그대로(§8.4) · 화면은 「지우지 못했어요」
+    if (inst) { try { inst.remove(); } catch { return 'deleteFail'; } }
     if (orig.getPluginData(REPLACED_KEY) === row.instanceId) orig.setPluginData(REPLACED_KEY, '');
     journalDrop(row.originalId);
     return 'done';

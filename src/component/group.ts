@@ -79,10 +79,6 @@ function cellsToDiffs(cells: DiffCell[]): { kind: DiffKind; kinds: number }[] {
   }
   return out;
 }
-/** 멤버 사이 차이 — 필드마다 값 종류 수(2 이상만). 같은 지문이므로 상대 경로가 모두 있다. */
-export function memberDiffs(snap: FrameSnapshot, members: LayerPath[]): { kind: DiffKind; kinds: number }[] {
-  return cellsToDiffs(diffCells(snap, members));
-}
 /** a가 b를 나누거나 같음 — a에서 같은 번호인 멤버는 b에서도 같은 번호. */
 const refines = (a: number[], b: number[]): boolean => {
   const m = new Map<number, number>();
