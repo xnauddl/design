@@ -55,7 +55,7 @@
 │ ▾ New 96                                               │  묶음 머리(위 1px 선)
 │ [●] ● color/primary/500        #3B82F6        Global   │
 │ [●]   space/4                  16             Global   │
-│ [●]   font-size/32   32 · from “heading/h1”    Global   │
+│ [●]   font-size/32   32 · from “heading/h1”   Global   │
 │ [●]   bg/default               → color/gray/50  Semantic │
 │ [●]   bg/default · Dark        → color/gray/900 Dark     │
 │ ▾ Different 12                                         │
@@ -135,9 +135,9 @@
 - 읽은 칸은 **칸 항목** `{style, field, value, name}` 하나 — `name`은 플러그인 추출 이름 규칙: `font-family/{글꼴}` · `numberTokenName('font-size' | 'font-weight' | 'line-height' | 'letter-spacing', 값)`(`tokens.ts` — 예 `font-size/32` · 소수는 `_`). 굵기 이름 글은 `readWeightStyle` 숫자. 같은 `field` · 같은 값 칸 항목은 하나로 합친다(처음 묶음 이름을 `style`로).
 
 **받을 변수 찾기(견주기 — `classifyImport`, 넣을 곳은 늘 플러그인 Global):** 칸 항목마다 차례로
-1. **파일의 다른 잎:** 넣을 곳이 Global이고 기본 세트의 **값** 잎(별칭 · 모드 세트 · Can't import 줄 제외) 가운데 글자 종류가 같고 값이 같은 것. 글자 종류 = §3.5 종류(`fontSize` 등) 또는 그 잎 이름의 `textFieldOf(이름, [])`(`varKind.ts` — DTCG가 글자 크기를 `$type: dimension`으로 적어도 이름 `font/size/lg`로 알아봄). 찾으면 칸 항목은 그 줄을 따른다 — 새 줄 없음, 그 줄을 사용자가 끄면 이 칸도 들어오지 않는다.
+1. **파일의 다른 잎:** 넣을 곳이 Global이고 기본 세트의 **값** 잎(별칭 · 모드 세트 · Can't import 줄 제외) 가운데 글자 종류가 같고 값이 같은 것. 글자 종류 = §3.5 종류(`fontSize` 등)가 있으면 그것, 없으면(`dimension` · `number` 등) **이름 규칙**(새 순수 함수 `fontFieldOfPath` — `importers.ts`): 경로 마디를 camelCase · `-` · `_`로 더 쪼개 소문자 낱말 줄로 만들고, 이웃한 두 낱말이 `font`+`size(s)` → 글자 크기 · `font`+`weight(s)` → 굵기 · `font`+`family`/`families` → 글꼴 · `line`+`height(s)` → 줄 높이 · `letter`+`spacing` → 자간이면 그 종류(예 `font/size/lg` · `fontSizes.lg` · `line-height/24`). 그래도 없으면 `textFieldOf(이름, [])`(`varKind.ts` — 플러그인 이름 꼴). 찾으면 칸 항목은 그 줄을 따른다 — 새 줄 없음, 그 줄이 꺼져 있으면(사용자가 끔 · **Different 묶음이라 처음 꺼짐**(JI-D4)) 이 칸도 들어오지 않는다.
 2. **지금 플러그인 Global 변수:** 기본 모드 값이 별칭이 아닌 값이고 글자 종류(`textFieldOf(이름, 용도)`)가 같고 값이 같은 것(굵기 글 변수는 `readWeightStyle` 숫자로 견줌). 여럿이면 이름 순(`compareNameNum`) 첫 것. 찾으면 **Same** 묶음에 그 변수 이름으로 한 줄(같은 변수는 한 번만, 꼬리 `import.fromStyle`) — 새로 만들지 않는다.
-3. **없으면 새 줄**(New · Global, 이름 = 칸 항목 `name`, 꼬리 `import.fromStyle` "from “{style}”", 켬 · 끌 수 있음). 그 이름이 **파일의 다른 잎**이나 **지금 플러그인 Global**에 이미 있으면: 값이 같으면(종류 판정만 달라 1 · 2에서 못 찾은 경우) 그 줄 · 변수를 따른다(2와 같게 Same), 값이 다르면 덮지 않고 Can't import `import.rsTaken` "“{name}” already holds another value".
+3. **없으면 새 줄**(New · Global, 이름 = 칸 항목 `name`, 꼬리 `import.fromStyle` "from “{style}”", 켬 · 끌 수 있음). 그 이름이 **파일의 다른 잎**이나 **지금 플러그인 Global**에 이미 있으면: 값이 같으면(종류 판정만 달라 1 · 2에서 못 찾은 경우) 파일 잎이면 1처럼 그 줄을 따르고, 지금 변수면 2처럼 Same 한 줄, 값이 다르면 덮지 않고 Can't import `import.rsTaken` "“{name}” already holds another value".
 
 ## 4. 견주기 · 묶음(플러그인 — `IMPORT_PREVIEW`)
 
