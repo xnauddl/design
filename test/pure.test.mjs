@@ -1175,11 +1175,11 @@ test('mergeTokenRoles — 부분 맵을 덮어쓰되 빠진 카테고리는 자�
 
 /* ================= i18n.ts (런타임 문자열 외부화) ================= */
 test('t — 키 조회·보간·폴백', () => {
-  assert.equal(t('rename.none'), '바꿀 이름이 없어요');
-  assert.equal(t('rename.doneStatus', { k: 3 }), '이름 3개 바꿈 · ⌘Z로 되돌리기');
-  assert.equal(t('export.saved'), '파일을 저장했어요');
+  assert.equal(t('rename.none'), 'No names to change');
+  assert.equal(t('rename.doneStatus', { k: 3 }), 'Renamed 3 layers · ⌘Z to undo');
+  assert.equal(t('export.saved'), 'File saved');
   // 누락 변수는 자리표시자 유지
-  assert.equal(t('rename.doneStatus', {}), '이름 {k}개 바꿈 · ⌘Z로 되돌리기');
+  assert.equal(t('rename.doneStatus', {}), 'Renamed {k} {k#layer|layers} · ⌘Z to undo');
   // 누락 키는 key 그대로 폴백
   assert.equal(t('no.such.key'), 'no.such.key');
   assert.equal(t('no.such.key', { a: 1 }), 'no.such.key');
@@ -2085,12 +2085,12 @@ test('orderCollections · tierBadge — C → S → G → 계층 없음(피그�
 });
 test('tierWhyText — 배지 툴팁 다섯 문구(§4.4), 근거 없으면 undefined', async () => {
   const { tierWhyText } = await import('../dist/pure.mjs');
-  assert.equal(tierWhyText({ tier: 1, tierWhy: { kind: 'owned' } }), '플러그인 컬렉션');
-  assert.equal(tierWhyText({ tier: 0, tierWhy: { kind: 'empty', alias: 0, counted: 0 } }), '판단할 변수가 없어 계층 없음');
-  assert.equal(tierWhyText({ tier: 3, tierWhy: { kind: 'name', alias: 0, counted: 4 } }), '이름에 Component가 있어서 Component');
-  assert.equal(tierWhyText({ tier: 2, tierWhy: { kind: 'ratio', alias: 45, counted: 48 } }), '변수 48개 중 45개가 다른 변수를 가리켜서 Semantic');
-  assert.equal(tierWhyText({ tier: 0, tierWhy: { kind: 'ratio', alias: 5, counted: 10 } }), '변수 10개 중 5개가 다른 변수를 가리켜서 계층 없음');
-  assert.equal(tierWhyText({ tier: 1, tierWhy: { kind: 'ratio', alias: 0, counted: 40 } }), '변수 40개 중 40개가 값을 직접 가져서 Global');
+  assert.equal(tierWhyText({ tier: 1, tierWhy: { kind: 'owned' } }), 'Plugin collection');
+  assert.equal(tierWhyText({ tier: 0, tierWhy: { kind: 'empty', alias: 0, counted: 0 } }), 'No variables to judge, so None');
+  assert.equal(tierWhyText({ tier: 3, tierWhy: { kind: 'name', alias: 0, counted: 4 } }), 'Name has Component, so Component');
+  assert.equal(tierWhyText({ tier: 2, tierWhy: { kind: 'ratio', alias: 45, counted: 48 } }), '45 of 48 point to others, so Semantic');
+  assert.equal(tierWhyText({ tier: 0, tierWhy: { kind: 'ratio', alias: 5, counted: 10 } }), '5 of 10 point to others, so None');
+  assert.equal(tierWhyText({ tier: 1, tierWhy: { kind: 'ratio', alias: 0, counted: 40 } }), '40 of 40 have direct values, so Global');
   assert.equal(tierWhyText({ tier: 1 }), undefined);
 });
 test('groupKey · matchesQuery — 키는 컬렉션+경로, 검색은 전체 경로 부분 일치·대소문자 무시', async () => {
@@ -2242,7 +2242,7 @@ test('groupMove · cssRename — 그룹 이동(새 그룹 · 비는 그룹), CSS
   assert.deepEqual(groupMove(self.name, 'color/fg/default', self, edVars), { from: 'color/text', to: 'color/fg', newGroup: true, emptied: false });
   const lone = edVars[4];
   assert.deepEqual(groupMove(lone.name, 'color/fg/muted', lone, edVars.filter((v) => v.id !== 'tx')), { from: 'color/text', to: 'color/fg', newGroup: true, emptied: true });
-  assert.deepEqual(groupMove(self.name, 'default', self, edVars), { from: 'color/text', to: '(그룹 없음)', newGroup: true, emptied: false });
+  assert.deepEqual(groupMove(self.name, 'default', self, edVars), { from: 'color/text', to: '(no group)', newGroup: true, emptied: false });
   assert.equal(groupMove(self.name, 'color/text/x', self, edVars), null);
   assert.equal(cssRename('a/b', 'a/b', 'z', edVars, cssVarName), null);
   assert.deepEqual(cssRename(self.name, 'color/fg/default', 'tx', edVars, cssVarName), { from: '--color-text-default', to: '--color-fg-default' });
