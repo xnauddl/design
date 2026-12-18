@@ -7494,7 +7494,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.129 컴포넌트 만들기 베타 끝 · 유료 전환 (2026-12-18 사용자 결정 D안 · Q1–Q8 A = CG29-D1–CG29-D8 · D9 확인 대기. 번호는 B.126 다음 — B.127 · B.128은 다른 기획이 잡음. 규칙 정본은 `docs/component-system/generator.md` §3.8)
 
 - 계기: 2026-12-18 가격 검토 — Pro 값을 올릴 방법 3(컴포넌트 만들기를 베타 뒤 Pro로). 대략 시안 `/mnt/project-files/b129/rough/b129-rough.png`(4장 — 베타 · 공지 · 전환 뒤 무료 · 전환 뒤 Pro).
-- 결정: 기간 최소 60 · 최대 120일(D1) · 조건 최근 30일 치명 버그 0건(D2) · 무료 = 분석 · 미리보기 · 3 만들기 보기 · 정리 길, Pro = 새 [만들기] · [적용](D3) · 첫 결제 30% 코드는 베타 중 만든 기기만(D4) · 줄 끝 "Free during beta"(D5) · 날짜는 업데이트에 넣고 기기 시계로(D6) · 코드 하나(D7) · 공지 띠는 무료만(D8).
+- 결정: 기간 최소 60 · 최대 120일(D1) · 조건 최근 30일 치명 버그 0건(D2) · 무료 = 1 분석 · 2 미리보기 · 정리 길, Pro = 3 만들기 · 4 적용(잠금은 2의 [3 만들기 →] — D3) · 첫 결제 30% 코드는 베타 중 만든 기기만(D4) · 줄 끝 "Free during beta"(D5) · 날짜는 업데이트에 넣고 기기 지역 날짜로(D6) · 코드 하나(D7) · 공지 띠는 무료만(D8) · 전환 뒤 30일 코드 줄(D9 — 확인 대기).
 - 대략 시안과 다르게 적은 것: 공지 띠 1줄 문구 "From {date}, making and applying components needs Pro. Analyze and Preview stay free."(시안 "Make components becomes a Pro feature…"는 전부 잠기는 것으로 읽힘 — D3). 명세 1회차에서 더한 CG29-D9(전환 뒤 30일 동안 베타 기기에 코드 줄)는 사용자 확인 대기.
 - 겹침: `tools.beta` 값은 B.125 PR 4(#328)도 바꾼다 — 나중에 병합하는 쪽이 "Free during beta"로 맞춘다. 화면 이름 "Make components"는 B.125 PR 4의 `tools.component` 영어 값을 따른다.
 - [x] 0단계 질문 Q1–Q5 · 대략 시안 · Q6–Q8 (2026-12-18)
