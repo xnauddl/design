@@ -11,7 +11,8 @@ node scripts/gen-license-keys.mjs
 - 출력된 **private JWK** → 아래 Worker secret으로 주입(절대 커밋 금지).
 
 ## 2. LemonSqueezy
-- 스토어 생성 → **구독(연) 제품** 추가 → **License keys 활성화**, **Activation limit = 1**.
+- 스토어 생성 → **구독(연) 제품** 추가 → **License keys 활성화**, **Activation limit 비움(무제한)** — B.126: 키 1개 = Figma 계정 1개는 이 Worker가 KV로 묶는다.
+- **API 키**(Settings › API) → `npx wrangler secret put LS_API_KEY` — 확인할 때마다 그 키의 주문이 환불됐는지 본다(B.126 LA-D7).
 - 결제 페이지(체크아웃) URL → `licenseConfig.ts`의 `PURCHASE_URL`.
 - Customer Portal URL → `PORTAL_URL`.
 - **스토어 id · 상품 id** → `wrangler.toml` `[vars]`의 `LS_STORE_ID` · `LS_PRODUCT_ID`. Worker는 LS 응답의 `meta.store_id` · `meta.product_id`가 이 값과 같은 키만 받는다 — 다른 판매자 · 다른 상품의 LemonSqueezy 키로 유료가 풀리지 않게. **비워 두면 모든 키를 거부한다**(관리자 키만 동작).
@@ -19,7 +20,9 @@ node scripts/gen-license-keys.mjs
 ## 3. 배포
 ```
 cd workers/verify
+npx wrangler kv namespace create BINDINGS     # B.126 — 나온 id를 wrangler.toml [[kv_namespaces]]에
 npx wrangler secret put LICENSE_PRIVATE_JWK   # 1)의 private JWK(JSON 한 줄)
+npx wrangler secret put LS_API_KEY            # B.126 — 환불 확인용
 npx wrangler secret put ADMIN_KEYS            # (선택) 오너 관리자 키, 쉼표 구분
 npx wrangler deploy
 ```
@@ -50,3 +53,25 @@ npx wrangler deploy
 - 모든 응답에 CORS 헤더(`Access-Control-Allow-Origin: *`)를 부여하고 `OPTIONS` 프리플라이트를 처리한다 — 플러그인 UI iframe에서 호출 가능.
 
 > ⚠️ 기기 1대(activation limit=1): instance 없는 validate로 폴백하지 않으므로 한도가 실제로 적용된다. 「해제」가 LS 슬롯을 반납하므로 기기 교체도 플러그인 내에서 처리(포털 수동 해제는 폴백).
+
+## B.126 — 키 1개 = Figma 계정 1개 (명세: `docs/ia-v4.md` §4.10 "라이선스 키 = Figma 계정 1개")
+> 아래 "API" 절은 B.126 구현 PR에서 이 내용으로 바꾼다(지금 코드는 아직 기기 방식).
+
+`POST /verify { key, user, confirm? }` — `user` = `SHA-256("design-system-linker:{figma.currentUser.id}")` base64url.
+1. 관리자 키 → 토큰(묶지 않음)
+2. LS `validate`(instance 없이) → 무효 `invalid` · 만료 `expired` · 다른 상품 `invalid`
+3. LS API `GET /v1/orders/{meta.order_id}` → 환불이면 `refunded`
+4. KV `BINDINGS`[SHA-256(key)] = `{ user, boundAt, resets: [ISO 날짜…] }`
+   - 없음 + `confirm` 없음 → `{ valid:false, code:'confirm' }`(플러그인이 묶기 확인 띠를 연다)
+   - 없음 + `confirm: true` → 적고 토큰
+   - 같은 user → 토큰 · 다른 user → `{ valid:false, code:'taken' }`
+5. 토큰 클레임에 `sub: user`. `action: 'deactivate'` · activate는 없다.
+
+### 계정 옮기기(판매자 · 1년에 1번 — LA-D4)
+```
+cd workers/verify
+node -e "crypto.subtle.digest('SHA-256',new TextEncoder().encode(process.argv[1])).then(b=>console.log(Buffer.from(b).toString('base64url')))" "<구매자 키>"
+npx wrangler kv key get --binding BINDINGS "<위 해시>"      # resets에 1년 안 날짜가 있으면 거절
+npx wrangler kv key put --binding BINDINGS "<위 해시>" '{"user":null,"boundAt":null,"resets":["<오늘 ISO 날짜>", …이전 날짜]}'
+```
+`user`가 null이면 "없음"과 같이 다룬다 → 구매자가 새 계정에서 키를 넣으면 묶기 확인 띠가 다시 뜬다.
