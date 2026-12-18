@@ -17,6 +17,8 @@ export interface LicenseCache {
   lastVerified: number;
   /** 묶인 Figma 사용자 id(원래 값 — 이 기기에만 있고 서버로 보내지 않는다. B.126 LA-D6). 지금 사용자와 다르면 쓰지 않는다. */
   userId: string;
+  /** 키(구독)의 진짜 만료(ms) — 키 줄 날짜(B.126 LA-D8). 없으면 날짜 글 없음. 유료 판정에는 쓰지 않는다. */
+  licenseExpiresAt?: number;
 }
 
 /** 이 주기보다 오래되면 온라인 시 재검증 권장. */
@@ -56,6 +58,8 @@ export interface VerifyOk {
   ok: true;
   tier: Tier;
   expiresAt: number;
+  /** 키(구독)의 진짜 만료(ms) — 토큰 lexp(B.126 LA-D8 Q2). 평생 · 모름이면 없음. */
+  licenseExpiresAt?: number;
 }
 /** 서버가 붙여 보내는 거부 사유(workers/verify) — 화면 줄 문구 license.err.server.{code}를 고른다. */
 /** B.126: taken = 다른 Figma 계정에 묶인 키 · refunded = 환불 · confirm = 처음 묶기 전 확인(오류 아님 — 글 없음). limit 없앰. */
@@ -117,7 +121,7 @@ export function extractSignedToken(
 
 /** 성공 응답 + 키 + 현재시각 + 지금 Figma 사용자 id → 저장할 캐시(B.126). */
 export function cacheFromVerify(key: string, v: VerifyOk, now: number, userId: string): LicenseCache {
-  return { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId };
+  return { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId, ...(v.licenseExpiresAt ? { licenseExpiresAt: v.licenseExpiresAt } : {}) };
 }
 
 /**
@@ -133,5 +137,6 @@ export function normalizeLicenseCache(raw: unknown): LicenseCache | null {
   if (typeof o.expiresAt !== 'number' || typeof o.lastVerified !== 'number') return null;
   // B.126: 사용자 id가 없는 캐시(옛 기기 방식)는 버린다 — 출시 전이라 실제 사용자는 없다.
   if (typeof o.userId !== 'string' || !o.userId) return null;
-  return { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId };
+  const lic = typeof o.licenseExpiresAt === 'number' && o.licenseExpiresAt > 0 ? { licenseExpiresAt: o.licenseExpiresAt } : {};
+  return { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId, ...lic };
 }

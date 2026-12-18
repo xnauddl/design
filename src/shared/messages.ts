@@ -409,8 +409,10 @@ export type CodeToUi = (
       source: 'key' | 'dev' | 'none';
       /** 키 기반일 때의 캐시 평가 상태. */
       status?: LicenseStatus;
-      /** 구독 만료(ms epoch). */
+      /** 토큰 만료(ms epoch) — 유료 판정용. 화면에 보이지 않는다(B.126 LA-D8). */
       expiresAt?: number;
+      /** 키(구독)의 진짜 만료(ms) — 키 줄 날짜(B.126 LA-D8 Q2). 평생 · 모름이면 없음. */
+      licenseExpiresAt?: number;
       /** 마지막 작업 관련 메시지(검증 실패·오프라인 안내 등) — 이미 t()로 만든 화면 문구. */
       note?: string;
       /** note의 색: ok(적용·제거) / warn(오프라인·검증 실패). 문구를 보고 정하지 않는다. */

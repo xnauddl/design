@@ -329,6 +329,7 @@ test('B.126 LA-D8 연 구독 + 평생 상품 — 둘 중 하나면 받고, 평�
   handlers.validate = { ...OK(), license_key: { ...OK().license_key, expires_at: null }, meta: { store_id: 11, product_id: 33, order_id: 7 } };
   const json = await (await worker.fetch(req({ key: 'LIFE', user: U1, confirm: true }), env2)).json();
   assert.ok(json.token, '평생 키도 토큰');
+  assert.equal('lexp' in decodePayload(json.token), false, '평생 키 토큰엔 lexp 없음 — 키 줄 날짜 글 없음(LA-D8 Q2)');
   handlers.validate = { ...OK(), meta: { store_id: 11, product_id: 44, order_id: 7 } };
   const bad = await (await worker.fetch(req({ key: 'OTHER', user: U1, confirm: true }), env2)).json();
   assert.equal(bad.code, 'invalid');
@@ -354,4 +355,13 @@ test('LS_STORE_ID · LS_PRODUCT_ID가 없으면 LS를 부르지 않고 거부(50
 test('ADMIN_KEYS는 스토어 설정과 상관없이 동작(오너 스모크 테스트)', async () => {
   const json = await (await worker.fetch(req({ key: 'OWNER', user: U1 }), { ...env, ADMIN_KEYS: 'OWNER', LS_STORE_ID: '' })).json();
   assert.ok(json.token);
+});
+
+test('B.126 LA-D8 Q2 연 구독 키 토큰엔 lexp = 키 만료(초) · 관리자 키엔 없음', async () => {
+  handlers.validate = OK(200);
+  const json = await (await worker.fetch(req({ key: 'K', user: U1, confirm: true }), env)).json();
+  const pl = decodePayload(json.token);
+  assert.ok(pl.lexp > pl.exp, '키 만료(200일)는 토큰 만료(30일)보다 뒤');
+  const adm = await (await worker.fetch(req({ key: 'OWNER', user: U1 }), { ...env, ADMIN_KEYS: 'OWNER' })).json();
+  assert.equal('lexp' in decodePayload(adm.token), false);
 });

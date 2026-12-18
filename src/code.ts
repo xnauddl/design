@@ -77,11 +77,12 @@ function effective(): {
   source: 'key' | 'dev' | 'none';
   status?: LicenseStatus;
   expiresAt?: number;
+  licenseExpiresAt?: number;
 } {
   // B.126: 캐시는 묶인 사용자가 지금 로그인한 사용자일 때만 쓴다(로그인 없음 · 다른 계정이면 무료).
   if (cache && cache.userId === currentUserId()) {
     const ev = evaluateLicense(cache, Date.now());
-    return { tier: ev.tier, source: 'key', status: ev.status, expiresAt: cache.expiresAt };
+    return { tier: ev.tier, source: 'key', status: ev.status, expiresAt: cache.expiresAt, licenseExpiresAt: cache.licenseExpiresAt };
   }
   if (devTier !== 'free') return { tier: devTier, source: 'dev' };
   // 개발 빌드에선 강제 티어 토글이 활성 출처(free 포함) — UI가 토글 상태를 숨기지 않도록.
@@ -181,6 +182,7 @@ function postLicense(note?: LicenseNote, reqId?: number): void {
     source: e.source,
     status: e.status,
     expiresAt: e.expiresAt,
+    licenseExpiresAt: e.licenseExpiresAt,
     note: note?.text,
     noteKind: note?.kind,
     noteTip: note?.tip,

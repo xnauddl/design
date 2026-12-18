@@ -7579,7 +7579,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] (명세) §4.10 B.126 블록 · ROADMAP B.126 · "요금 · 출시" · 배포 2c · 3 · 6 · 7 · 8 · 10 · 프라이버시 · `workers/verify/README.md` — 코드 대조 검토 중대 0(4회 — PR #329)
 - [x] LA-D5 [Remove key] 없앰(2026-12-18 사용자) · LA-D8 가격 $49 + 평생 $129 — 설정값 · 서버 상품 여러 개 · ROADMAP 배포 3
 - [x] LA-D8 화면 글 답(2026-12-18 Q1 B · Q2 A · Q3 A) → 명세
-- [ ] LA-D8 Q2 시안 확인 · 구현(`lexp` — 평생은 날짜 글 없음)
+- [x] LA-D8 Q2 시안 확인(2026-12-18 OK) · 구현(`lexp` — 평생은 날짜 글 없음 · 테스트 3 · 흐름 2)
 - [x] LA-D8 Q3 A [Manage subscription] 그대로(2026-12-18)
 - [x] 정밀 시안(①–④ + 띠 포커스 · `taken` · `refunded` · 로그인 없음) 사용자 확인(2026-12-18 OK — `/mnt/project-files/b126/v1/` 9장)
 - [x] 구현(명세와 같은 PR #329): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(`btnClearLicense` · `CLEAR_LICENSE` 없앰 · 해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 2 · 없앰 4) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석

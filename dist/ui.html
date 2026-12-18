@@ -4994,7 +4994,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (opts.audience && payload.aud !== opts.audience) return { ok: false, error: t("license.err.aud") };
     if (opts.subject && payload.sub !== opts.subject) return { ok: false, error: t("license.err.sub") };
     if (!isTier(payload.tier)) return { ok: false, error: t("license.err.tier") };
-    return { ok: true, tier: payload.tier, expiresAt };
+    const lexp = typeof payload.lexp === "number" && payload.lexp > 0 ? { licenseExpiresAt: payload.lexp * 1e3 } : {};
+    return __spreadValues({ ok: true, tier: payload.tier, expiresAt }, lexp);
   }
   async function verifyLicenseToken(token, now, opts, verifySig) {
     let jwt;
@@ -10720,7 +10721,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         return;
       }
       const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: user }, subtleVerify);
-      result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt } : { ok: false, error: parsed.error };
+      result = parsed.ok ? __spreadValues({ ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt }, parsed.licenseExpiresAt ? { licenseExpiresAt: parsed.licenseExpiresAt } : {}) : { ok: false, error: parsed.error };
     } catch (e) {
       result = { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
@@ -11111,7 +11112,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       case "LICENSE_STATUS": {
         const statusPart = msg.status ? t("license.srcKeyStatus", { status: t(`license.status.${msg.status}`) }) : "";
         const source = msg.source === "key" ? t("license.srcKey", { statusPart }) : msg.source === "dev" ? t("license.srcDev") : t("license.srcNone");
-        const expPart = msg.expiresAt ? t("license.expires", { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : "";
+        const expPart = msg.licenseExpiresAt ? t("license.expires", { date: new Date(msg.licenseExpiresAt).toISOString().slice(0, 10) }) : "";
         $2("licenseInfo").textContent = t("license.current", { tier: msg.tier === "paid" ? "PRO" : msg.tier.toUpperCase(), source, expPart });
         licUserId = (_n = msg.userId) != null ? _n : null;
         licUserName = (_o = msg.userName) != null ? _o : "";

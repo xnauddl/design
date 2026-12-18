@@ -61,7 +61,8 @@ async function signJwt(payload, privateJwk) {
 /** 토큰 발급: tier=paid, exp=min(라이선스 만료, now+TTL).
  *  licenseExpiryMs: 0/유한하지 않음 = 만료 없음(평생 라이선스) → TTL만 적용.
  *  과거 시각이면 그대로 캡 → 토큰이 즉시 만료되어 플러그인이 거부(만료 구독 방어). */
-async function issueToken(env, licenseExpiryMs, user) {
+/** keyExpiryMs > 0이면 토큰에 lexp(키 만료, 초)를 담는다 — 플러그인 키 줄 날짜(B.126 LA-D8 Q2). 평생 · 관리자 키는 넣지 않음. */
+async function issueToken(env, licenseExpiryMs, user, keyExpiryMs = 0) {
   const ttlDays = Number(env.TOKEN_TTL_DAYS || 30);
   const now = Date.now();
   let exp = now + ttlDays * DAY_MS;
@@ -74,6 +75,7 @@ async function issueToken(env, licenseExpiryMs, user) {
     exp: Math.floor(exp / 1000),
     sub: user,
   };
+  if (Number.isFinite(keyExpiryMs) && keyExpiryMs > 0) payload.lexp = Math.floor(keyExpiryMs / 1000);
   return signJwt(payload, JSON.parse(env.LICENSE_PRIVATE_JWK));
 }
 
@@ -179,7 +181,7 @@ export default {
       // 라이선스 만료(구독 종료일). 형식 불량(NaN)은 0(만료 없음)으로 처리해 토큰 시각이 오염되지 않게 한다.
       const parsedExpiry = lk.expires_at ? Date.parse(lk.expires_at) : 0;
       const expiryMs = Number.isNaN(parsedExpiry) ? 0 : parsedExpiry;
-      const token = await issueToken(env, expiryMs, user);
+      const token = await issueToken(env, expiryMs, user, expiryMs);
       return json({ token });
     } catch (e) {
       return json({ valid: false, error: `검증 서버 오류: ${e && e.message ? e.message : e}`, code: 'server' }, 502);

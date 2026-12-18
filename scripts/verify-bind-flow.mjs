@@ -3916,6 +3916,16 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.waitForTimeout(30);
   check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $49/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
   check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
+  {
+    const PAID = { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active', expiresAt: Date.UTC(2027, 0, 17) };
+    await recv(p, { ...PAID, licenseExpiresAt: Date.UTC(2027, 11, 18) }); await p.waitForTimeout(20);
+    const yr = await p.textContent('#licenseInfo');
+    check('B.126 LA-D8 Q2 연 구독 — 키 줄 날짜 = 키 만료(토큰 날짜 아님)', yr.endsWith(' · expires 2027-12-18') && !yr.includes('2027-01-17'), yr);
+    await recv(p, PAID); await p.waitForTimeout(20);
+    const life = await p.textContent('#licenseInfo');
+    check('B.126 LA-D8 Q2 평생 · 모름 — 날짜 글 없음 · lifetime 글 없음', !/expires|lifetime/i.test(life), life);
+    await recv(p, ME); await p.waitForTimeout(20);
+  }
   check('B.126 띠는 처음에 숨김', await p.$eval('#licenseTieBand', (e) => e.hidden && e.getClientRects().length === 0));
   await p.fill('#licenseKey', 'KEY-ABC');
   await p.click('#btnVerify');

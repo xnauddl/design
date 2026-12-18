@@ -13366,7 +13366,7 @@
     return typeof v === "string" && VERIFY_ERR_CODES.includes(v);
   }
   function cacheFromVerify(key, v, now, userId) {
-    return { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId };
+    return __spreadValues({ key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId }, v.licenseExpiresAt ? { licenseExpiresAt: v.licenseExpiresAt } : {});
   }
   function normalizeLicenseCache(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -13376,7 +13376,8 @@
     if (!tier) return null;
     if (typeof o.expiresAt !== "number" || typeof o.lastVerified !== "number") return null;
     if (typeof o.userId !== "string" || !o.userId) return null;
-    return { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId };
+    const lic = typeof o.licenseExpiresAt === "number" && o.licenseExpiresAt > 0 ? { licenseExpiresAt: o.licenseExpiresAt } : {};
+    return __spreadValues({ key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId }, lic);
   }
 
   // src/lib/licenseConfig.ts
@@ -15802,7 +15803,7 @@
   function effective() {
     if (cache && cache.userId === currentUserId()) {
       const ev = evaluateLicense(cache, Date.now());
-      return { tier: ev.tier, source: "key", status: ev.status, expiresAt: cache.expiresAt };
+      return { tier: ev.tier, source: "key", status: ev.status, expiresAt: cache.expiresAt, licenseExpiresAt: cache.licenseExpiresAt };
     }
     if (devTier !== "free") return { tier: devTier, source: "dev" };
     if (false) return { tier: "free", source: "dev" };
@@ -15886,6 +15887,7 @@
       source: e.source,
       status: e.status,
       expiresAt: e.expiresAt,
+      licenseExpiresAt: e.licenseExpiresAt,
       note: note2 == null ? void 0 : note2.text,
       noteKind: note2 == null ? void 0 : note2.kind,
       noteTip: note2 == null ? void 0 : note2.tip,

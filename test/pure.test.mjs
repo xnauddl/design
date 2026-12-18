@@ -3780,3 +3780,17 @@ test('B.118 W3C — 모드 키 high-contrast · 한글 · 키 순서 · italic �
     assert.equal(cssVarName('color/brand'), '--color-brand');
   });
 }
+
+test('B.126 LA-D8 Q2 — lexp(키 만료)는 licenseExpiresAt으로 · 캐시 · 정규화까지 · 없으면 없음', () => {
+  const now = 1_000_000;
+  const exp = (now + 60_000) / 1000;
+  const r = validateLicenseClaims({ tier: 'paid', exp, lexp: 2_000_000 }, now);
+  assert.equal(r.ok && r.licenseExpiresAt, 2_000_000_000);
+  const none = validateLicenseClaims({ tier: 'paid', exp }, now);
+  assert.equal(none.ok && 'licenseExpiresAt' in none, false, '평생 · 옛 토큰은 없음');
+  assert.equal(validateLicenseClaims({ tier: 'paid', exp, lexp: 0 }, now).licenseExpiresAt, undefined);
+  const c = cacheFromVerify('K', { ok: true, tier: 'paid', expiresAt: 9, licenseExpiresAt: 77 }, 5, 'u1');
+  assert.equal(c.licenseExpiresAt, 77);
+  assert.equal(normalizeLicenseCache(c).licenseExpiresAt, 77);
+  assert.equal('licenseExpiresAt' in normalizeLicenseCache({ ...c, licenseExpiresAt: 'x' }), false);
+});

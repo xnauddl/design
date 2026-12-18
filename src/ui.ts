@@ -1012,7 +1012,7 @@ async function verifyAndReport(key: string, opts: { background?: boolean; confir
       return;
     }
     const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: user }, subtleVerify);
-    result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt } : { ok: false, error: parsed.error };
+    result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, ...(parsed.licenseExpiresAt ? { licenseExpiresAt: parsed.licenseExpiresAt } : {}) } : { ok: false, error: parsed.error };
   } catch (e) {
     // 서명·클레임·응답 형식 오류 → offline 아님(검증 실패로 확정 처리).
     result = { ok: false, error: e instanceof Error ? e.message : String(e) };
@@ -1481,7 +1481,8 @@ window.onmessage = (event: MessageEvent) => {
       const statusPart = msg.status ? t('license.srcKeyStatus', { status: t(`license.status.${msg.status}`) }) : '';
       const source =
         msg.source === 'key' ? t('license.srcKey', { statusPart }) : msg.source === 'dev' ? t('license.srcDev') : t('license.srcNone');
-      const expPart = msg.expiresAt ? t('license.expires', { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : '';
+      // B.126 LA-D8 Q2: 키(구독)의 진짜 만료일만 — 토큰 날짜(≤30일)는 보이지 않는다. 평생 · 모름이면 날짜 글 없음.
+      const expPart = msg.licenseExpiresAt ? t('license.expires', { date: new Date(msg.licenseExpiresAt).toISOString().slice(0, 10) }) : '';
       $('licenseInfo').textContent = t('license.current', { tier: msg.tier === 'paid' ? 'PRO' : msg.tier.toUpperCase(), source, expPart });
       // B.126: 지금 사용자 · "Tied to {name}'s Figma account"(유료 · 키에서 온 라이선스 · 이름 있을 때만). 확인 띠는 건드리지 않는다.
       licUserId = msg.userId ?? null;
