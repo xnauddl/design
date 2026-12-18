@@ -4079,7 +4079,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - **로그인 없음:** `currentUser`가 null이거나 id가 null이면 — 캐시는 지우지 않고 남기되 `effective()`는 무료로 본다 · 백그라운드 확인을 보내지 않는다 · `#licenseInfo`는 지금처럼 "Current: FREE (No key)" · [Check key]를 누르면 서버에 보내지 않고 상태 줄 경고 `license.signIn` "Sign in to Figma to check the key". Figma 문서는 로그인 안 한 사용자의 id가 "자동 생성"일 수도 있다고 하는데, 그것을 가려낼 방법은 API에 없다 — 그 경우는 그 id에 묶인다(설계 파일에서 플러그인을 쓰려면 로그인이 필요해 드물다고 본다 — 추정).
 - **LA-D2 키 하나 = 계정 하나**(Q2 A). 같은 키를 다른 계정에서 확인하면 서버가 `code: 'taken'` → 상태 줄 경고 `license.err.server.taken` "This key is tied to another Figma account — contact us to move it".
 - **LA-D3 처음 묶을 때 확인한다**(Q4 A). 아직 묶이지 않은 키를 확인하면 서버가 `{ valid:false, code:'confirm', error:'confirm' }`으로 답한다(토큰 없음 · 아무것도 적지 않음).
-  - UI는 `confirm`을 받으면 **`LICENSE_VERIFIED`를 보내지 않고** 확인 띠를 연다(사용자가 누른 확인일 때만 — 백그라운드는 LA-D6. `verifyAndReport`에 "백그라운드" 인자를 더해 `REQUEST_VERIFY`에서 온 확인을 가른다). 상태 줄은 비운다. 그 키가 지금 캐시의 키이면(판매자가 비운 뒤 직접 누름) 띠를 열기 전에 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 먼저 보내 캐시를 지운다 — [Cancel]해도 유료가 남지 않게(백그라운드와 같은 결과).
+  - UI는 `confirm`을 받으면 확인 띠를 연다(토큰이 없으므로 묶인 결과는 아직 없다)(사용자가 누른 확인일 때만 — 백그라운드는 LA-D6. `verifyAndReport`에 "백그라운드" 인자를 더해 `REQUEST_VERIFY`에서 온 확인을 가른다). 상태 줄은 비운다. 띠를 열기 전에 **늘** `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 — 캐시를 지울지는 code가 LA-D6과 같은 조건으로 가린다(UI는 캐시 키를 모른다). 그래서 판매자가 비운 키를 직접 확인한 뒤 [Cancel]해도 유료가 남지 않는다(백그라운드와 같은 결과). 이 `confirm`에는 상태 줄 글이 없다.
   - {name}이 비면(이름 없는 계정) 글은 "Tie this key to your Figma account? To move it later, contact us."(`license.tieAskNoName`).
   - **띠 자리 · 모양:** 키 줄(`.row` — 키 칸 · [Check key] · [Remove key]) 바로 아래, `#licenseInfo` 위. 위 · 아래 1px 구분선 + 옅은 배경 띠, **둥근 모서리 · 옆 테두리 · 그림자 없음** — 카드 안 카드가 아니다(CLAUDE.md UI 규칙 · §2.8).
   - 글 `license.tieAsk` "Tie this key to {name}'s Figma account? To move it later, contact us." ({name} = `currentUser.name`) · 버튼 [Tie key](`license.tie` — 주 버튼) · [Cancel](`common.cancel`).
@@ -4090,7 +4090,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **LA-D5 [Remove key] = 이 기기에서만 지움.** 버튼 글 `license.clear` "Remove key", 툴팁 `license.clearTip` "Removes the key from this device only. It stays tied to your Figma account." 서버에 아무것도 보내지 않는다(`REQUEST_DEACTIVATE` · `deactivateInstance` · 서버 `action: 'deactivate'` 없앰). 상태 줄 `license.noteCleared` 그대로.
 - **LA-D6 서버가 거절하면 저장해 둔 라이선스를 지운다**(새로 찾은 빈틈 — 지금 `code.ts` `LICENSE_VERIFIED`는 거절에도 캐시를 남겨, 환불 · 만료된 키가 토큰 만료(최대 30일)까지 유료로 남는다).
   - 사유가 `invalid` · `expired` · `refunded` · `taken`이고 **그 키가 지금 캐시의 키이며 캐시 `userId` = 지금 사용자**이면(다른 계정이 같은 컴퓨터에서 남의 키를 확인해도 주인의 캐시는 지우지 않는다) 캐시를 지우고 무료로. 상태 줄은 그 사유 글.
-  - **백그라운드 확인이 `confirm`을 받으면**(판매자가 옮기기로 비운 키): UI는 띠를 열지 않고 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 → code는 그 키가 캐시 키면 지우고 무료, 상태 줄 글 없음.
+  - **백그라운드 확인이 `confirm`을 받으면**(판매자가 옮기기로 비운 키): UI는 띠를 열지 않고 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 → code는 위 조건(캐시 키 · 캐시 `userId` = 지금 사용자)이면 캐시를 지우고(메모리와 `clientStorage` 둘 다) 무료, 상태 줄 글 없음.
   - `server`(서버 문제) · 오프라인은 지금처럼 캐시 유지(14일 grace).
   - 다시 확인은 지금처럼 24시간이 지나면 연다(`REVERIFY_MS`) → 환불 뒤 늦어도 약 24시간(플러그인을 연 때) 안에 무료.
   - **캐시 모양:** `LicenseCache`에서 `instanceId`를 없애고 `userId`(원래 id)를 넣는다. `normalizeLicenseCache`는 `userId`가 없는 캐시(옛 기기 방식 — 출시 전이라 실제 사용자는 없음)를 null로 버린다. 불러올 때 `userId`가 지금 `figma.currentUser.id`와 다르면 쓰지 않는다(같은 컴퓨터에서 다른 Figma 계정 — 저장소가 계정마다 따로인지 확인 못 함). 저장할 때 `userId`는 code가 그때의 `figma.currentUser.id`로 채운다(`LICENSE_VERIFIED`에 싣지 않는다).
