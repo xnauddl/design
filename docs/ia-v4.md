@@ -4980,7 +4980,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   | **Reuse**(`stv.tagReuse`) | 붙일 변수가 모두 이미 있다(Global · Semantic 다시 씀) | 켬 |
   | **Connected**(`stv.tagConnected`) | 다룰 칸이 모두 이미 변수에 붙어 있다 — 만들 칸 글 "Already connected"(`stv.whyConnected`) | 끔 · 잠김 |
   | **Hold**(`stv.tagHold`) | 할 수 없다 — 만들 칸 자리에 이유: "Not a solid color"(`stv.whyPaint` — 그러데이션 · 이미지 · 동영상) · "No shadow color"(`stv.whyNoShadow` — 효과 스타일에 보이는 그림자가 없음) · "Nothing to connect"(`stv.whyNothing` — 글자 스타일의 네 속성이 모두 아래 "글자" 규칙으로 빠짐) | 끔 · 잠김 |
-- 체크는 줄마다 끌 수 있다(기본 켬). 잠긴 줄은 흐림(지금 잠긴 줄 모양) · Tab 정지점 없음.
+- 줄 오른쪽 **스위치**(만들기 화면 트리 줄과 같은 `bv-switch` — 표의 "체크"는 이 스위치)로 줄마다 끌 수 있다(기본 켬). 머리 줄에는 스위치를 두지 않는다. 잠긴 줄은 흐림(지금 잠긴 줄 모양) · Tab 정지점 없음. 만들 칸은 붙은 칩(TR-D3 — 옅은 칸 "→ {Semantic}" · 짙은 칸 {Global}), 글자 줄은 첫 속성 칩 + 나머지 속성 이름(회색). [Read again]은 읽는 동안 숨긴다. 정밀 시안 `/mnt/project-files/b127/v1/`.
 - **아래 고정 줄:** 왼쪽 요약 "{c} new · {r} reused"(+ " · {h} Hold" — h > 0일 때, `stv.sum` · `stv.sumHold`). c · r는 켠 줄만 센다 — c = 새로 만들 변수 수(Global + Semantic), r = 다시 쓸 변수 수. h = Hold 줄 수(Hold 줄은 늘 꺼져 있으므로 켬과 상관없이 센다). 오른쪽 주 버튼:
   - 주 버튼 **[Connect {s} {s#style|styles}]**(`stv.run` — s = 켠 줄 수, 무료 · Pro 같음). s = 0이면 잠김.
 - **빈 상태:** 로컬 스타일이 색 · 글자 · 효과 모두 0이면 목록 대신 점선 빈 자리 "No local color, text or effect styles"(`stv.empty`) · 아래 줄 없음.
