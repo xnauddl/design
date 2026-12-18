@@ -683,7 +683,7 @@ Instance Swap
 
 **⑧ 테스트(구현 때)** — 순수: 켜기 합침(끔 → 받기+전체 · 켬 → 받지 않음 · 섞임 → 전체 · 검사 실패 잠금) · 켠 동안 고치기 반영(맞을 때만 · 고른 조합 유지) · 예고 계산(켠 것으로 친 계획 · 강제 의존 포함 · 다른 줄 켜면 속성 줄 수 바뀜) · 요약 k · n. 흐름 검사: 단계 줄 4칸 · [3 만들기 →] 잠금 툴팁 순서 · 탭 이동 · [‹ 2 미리보기] · [4 적용 →] · 옛 계획 불러오기(받았지만 고르지 않은 묶음 = 끔).
 
-### 3.8 B.129 — 베타 끝 · 유료 전환 (2026-12-18 사용자 결정 CG29-D1–CG29-D8 · OD-1 마무리)
+### 3.8 B.129 — 베타 끝 · 유료 전환 (2026-12-18 사용자 결정 CG29-D1–CG29-D8 · D9 확인 대기 · OD-1 마무리)
 
 **범위:** 컴포넌트 만들기를 "베타 동안 전부 무료"(CG6-D1)에서 "베타가 끝나면 만들기 · 적용은 Pro"로 바꾸는 규칙 · 화면 · 문구. 분석 · 미리보기 · 생성 · 적용의 동작(§3.1–§3.7 · §5 · §8)은 바꾸지 않는다 — 언제 잠그고 무엇을 보이는지만 정한다. 가격(연 $39 등)은 이 절의 범위가 아니다(ROADMAP "요금 · 출시 › 가격").
 
@@ -693,18 +693,19 @@ Instance Swap
 |---|---|
 | CG29-D1 (Q1 A) | 베타 기간은 공개 출시일부터 **최소 60일 · 최대 120일** |
 | CG29-D2 (Q2 A) | 전환 조건 = 최소 기간이 지났고 **최근 30일 동안 치명 버그 신고 0건**(치명 = 원본 손상 · [이번 생성 지우기] · [원본 되돌리기] 실패). 생성 성공률 같은 사용 기록은 모으지 않는다(네트워크 · 개인정보 안내가 늘어서). 120일이 되도록 조건을 채우지 못하면 그때 사용자에게 묻는다 |
-| CG29-D3 (Q3 A) | 전환 뒤 무료 = 1 분석 · 2 미리보기(목록 · 하위 화면 탭에서 고치기 포함) · 3 만들기 화면 보기(승인 목록 · 요약). **Pro = 새 생성 [만들기] · 새 적용 [적용]**. 지난 작업을 정리하는 일(미완료 생성 이어 하기 · 결정 · [이번 생성 지우기] · 적용 복구 · [원본 되돌리기])은 무료로 둔다 — 기존 자산을 다루는 일은 무료(ROADMAP 티어 경계)이고 정리 길을 막으면 원본이 숨은 채 남을 수 있다 |
+| CG29-D3 (Q3 A) | 전환 뒤 무료 = 1 분석 · 2 미리보기(목록 · 하위 화면 탭에서 고치기 포함). **Pro = 3 만들기(새 생성) · 4 적용(새 적용)** — 잠금은 2의 [3 만들기 →]에 건다(대략 시안 ③). 지난 작업을 정리하는 일(미완료 생성 이어 하기 · 결정 · [이번 생성 지우기] · 적용 복구 · [원본 되돌리기])은 무료로 둔다 — 기존 자산을 다루는 일은 무료(ROADMAP 티어 경계)이고 정리 길을 막으면 원본이 숨은 채 남을 수 있다 |
 | CG29-D4 (Q4 A) | 베타 감사 할인 = **Pro 첫 결제 30%**(Lemon Squeezy 할인 코드 — 기간 "한 번"). 코드는 **베타 중 생성을 1번 이상 성공한 기기**에만 보인다 |
 | CG29-D5 (Q5 A) | 베타 동안 도구 줄 끝 글 = **"Free during beta"**(`tools.beta` 값 바꿈 — 옛 "베타 · 무료" / "Beta · Free") |
-| CG29-D6 (Q6 A) | 전환 날짜는 **업데이트에 넣는다**. 조건을 채우면 날짜(공지일 + 30일)를 넣은 업데이트를 배포하고, 플러그인은 기기 시계로 공지 · 잠금을 정한다. 서버에 묻지 않는다(네트워크 없음 — 무료 사용자는 서버에 접속하지 않는다). 기기 시계를 되돌리면 잠금을 피할 수 있다 — 다른 유료 기능도 기기 캐시로 판단하므로 같은 수준으로 받아들인다 |
+| CG29-D6 (Q6 A) | 전환 날짜는 **업데이트에 넣는다**. 조건을 채우면 날짜(공지일 + 30일)를 넣은 업데이트를 배포하고, 플러그인은 기기 시계(그 기기의 지역 날짜)로 공지 · 잠금을 정한다. 서버에 묻지 않는다(네트워크 없음 — 무료 사용자는 서버에 접속하지 않는다). 기기 시계를 되돌리면 잠금을 피할 수 있다 — 다른 유료 기능도 기기 캐시로 판단하므로 같은 수준으로 받아들인다 |
 | CG29-D7 (Q7 A) | 할인 코드는 **모두 같은 코드 하나**(자리표시 `BETA30` — 실제 코드는 공지 업데이트 때 LS에서 만들고 그 값을 넣는다). 밖으로 퍼질 수 있음을 받아들인다 |
 | CG29-D8 (Q8 A) | 공지 띠는 **무료일 때만** 보인다(Pro는 상관없는 공지) |
+| CG29-D9 (명세 1회차 — 사용자 확인 대기, 추천안으로 적음) | 베타 생성 표시가 있는 기기는 전환 날짜 뒤 **30일 동안** 2 미리보기의 잠금 줄 아래에도 할인 코드 줄을 보인다(공지 기간에 열지 않은 베타 사용자를 위해). 31일째부터는 보이지 않는다(LS 코드도 그날까지) |
 
 **① 단계(phase) — 순수 함수**
 - 상수 `CG_PRO_DATE: string | null`(형식 `YYYY-MM-DD`, 베타 동안 `null`) · `CG_BETA_CODE: string`. 순수 `cgPhase(now, CG_PRO_DATE)`:
   - `null` → **beta**
-  - 날짜가 있고 `now` < 그날 00:00 UTC → **notice**(공지 — 아직 무료)
-  - `now` ≥ 그날 00:00 UTC → **pro**(전환 뒤)
+  - 날짜가 있고 `now` < 그날 0시(기기 지역 시각 — `new Date(y, m - 1, d)`) → **notice**(공지 — 아직 무료)
+  - `now` ≥ 그날 0시(지역) → **pro**(전환 뒤). 그래서 띠에 보인 날짜와 잠기는 날이 그 기기에서 늘 같다(UI와 플러그인은 같은 기기 · 같은 시계).
 - 접근 판정 `cgLocked(phase, tier)` = phase가 pro이고 tier가 free일 때만 참. beta · notice에는 누구나 무료(지금과 같음).
 - UI와 플러그인(code)이 같은 함수 · 같은 상수를 쓴다. 날짜 글은 영어 고정 형식 "{Mon} {d}"(예 "Mar 2" — 공지 날짜의 해가 지금 해와 다르면 "Mar 2, 2027"). 브라우저 지역 설정을 따르지 않는다(화면 글은 영어만 — B.125).
 
@@ -713,30 +714,31 @@ Instance Swap
 | phase · tier | 줄 끝(`.tool-end`) | 접근성 이름 꼬리 |
 |---|---|---|
 | beta · notice (무료 · Pro 모두) | 회색 "Free during beta" + › | " · Free during beta" |
-| pro · 무료 | 🔒 + ›(다크 · 텍스트 스타일 줄과 같은 `PAID_LOCK` · 툴팁 `lock.tipSuffix` "Pro feature") — 줄은 잠그지 않는다(누르면 들어감) | " · Pro"(`common.paidTag` — 다크 · 텍스트 스타일 줄과 같음) |
+| pro · 무료 | 🔒 + ›(다크 · 텍스트 스타일 줄과 같은 `PAID_LOCK` · 툴팁 `lock.tipSuffix` "Pro feature") — 줄은 잠그지 않는다(누르면 들어감). ui.html component 줄에 `.tool-lock` 자리를 더하고 `renderToolRows`가 이 줄도 phase로 그린다 | " · Pro"(`common.paidTag` — 다크 · 텍스트 스타일 줄과 같음) |
 | pro · Pro | › 만 (베타 글 없음 — 정식) | 없음 |
 
 **③ 공지 띠(notice · 무료일 때만 — CG29-D8 · 대략 시안 ②)**
 - 자리: 도구 목록 `#toolList`의 안내 줄 위(목록 맨 위). 옅은 경고 배경 **띠**(위아래 1px 선 · 테두리 상자 · 둥근 모서리 없음 — 카드 아님, 카드 안 카드 금지 규칙). 닫기 단추 없음(공지 기간 동안 늘 보임).
-- 1줄: "Make components becomes a Pro feature on {date}. It's free until then."(새 키 `tools.cgNotice` — {date} = ① 형식)
+- 1줄: "From {date}, making and applying components needs Pro. Analyze and Preview stay free."(새 키 `tools.cgNotice` — {date} = ① 형식. 대략 시안의 "Make components becomes a Pro feature…"는 기능 전체가 잠기는 것으로 읽혀 바꿈 — D3. "Analyze" · "Preview"는 B.125 PR 4의 단계 이름 영어 값을 따른다)
 - 2줄(이 기기가 베타 중 생성을 성공한 적이 있을 때만 — ⑤): "Thanks for trying the beta — 30% off your first year: {code}" + [Copy](링크 모양 작은 단추 · 새 키 `tools.cgThanks` · `tools.cgCopy`). 누르면 코드를 클립보드에 넣고(`copyText` — 기존 도우미) Toast "Copied"(`tools.cgCopied`) · 실패면 "Couldn't copy"(`tools.cgCopyFail`). 코드 글자는 고를 수 있게 둔다(복사 실패 때 손으로).
 - 컴포넌트 만들기 화면 안에는 띠를 두지 않는다(들어가는 길이 도구 목록뿐이라).
 - 화면 이름 "Make components"는 자리표시 — B.125 PR 4가 정하는 `tools.component` 영어 값을 그대로 넣는다(문장 안에서 그 값을 쓴다).
 
 **④ 전환 뒤 무료 잠금(pro · 무료 — CG29-D3 · 대략 시안 ③)**
-- 1 분석 · 2 미리보기: 지금과 같음(잠금 없음).
-- 단계 줄: "3 만들기" · "4 적용" 칸 뒤에 🔒(`PAID_LOCK`). 칸은 잠그지 않는다 — 갈 수 있는 조건은 §3.7 ① 그대로. 칸 접근성 이름 꼬리 " · Pro feature".
-- 3 만들기(승인 모드): 승인 목록 · 요약 · 강제 의존 · 체크는 그대로 보이고 고칠 수 있다. **[만들기]**(`btnCgNext7` 승인 모드)는 `aria-disabled` + 툴팁 "Pro feature"(`lock.tipSuffix`) — 다른 잠금(쓰기 잠금 · 검증 상자 · 변수 읽는 중)보다 먼저 판단한다. 아래 고정 줄 위 상태 자리 `#cgStatus7`에 잠금 줄 "🔒 Pro feature [License →]"(`status.paid` + `status.paidAction` — 다크 · 텍스트 스타일 잠금 안내와 같은 글, 누르면 설정 › 라이선스 — `btnToolLicense`와 같은 동작). `#cgStatus7`의 다른 상자(오류 · 경고)가 있으면 그것이 먼저(§3.7 ③ 우선순위와 같은 방식 — 잠금 줄은 맨 뒤).
-  - 대략 시안 ③은 2의 [다음 →]을 잠갔으나, 미완료 생성 복구 · [이번 생성 지우기]가 3 만들기 화면에 있어 그 길을 막지 않으려고 **잠금을 [만들기] 실행 단추로 옮긴다**(2의 [3 만들기 →]는 지금 규칙 그대로).
-- 3 만들기 결과 · 미완료 복구 · [이번 생성 지우기] · 결정 단추: 잠그지 않는다.
-- 4 적용: 목록의 **[적용]**(새 적용 실행)만 같은 방식으로 잠근다(`aria-disabled` + 툴팁 · `#cgStatus8` 잠금 줄). 넣기 · 바꾸기 하위 화면에서 대상 고르기는 무료, 결과의 [원본 되돌리기] · 적용 복구(`CG_APPLY_FIX`)는 무료. (4 적용 입구는 같은 세션의 생성 결과 뒤에만 열리므로 무료 사용자가 여기 오는 일은 전환 순간에 열려 있던 창뿐이다.)
-- 플러그인(code) 쪽 이중 확인: `CG_GENERATE` · `CG_APPLY_RUN`을 받으면 `cgLocked(cgPhase(Date.now()), tier)`이면 거절하고 `PREMIUM_REQUIRED`(새 Feature `components`)를 보낸다(그 요청의 reqId). UI는 그 응답을 지금 생성 · 적용 오류 자리에 "Pro feature" + [License →]로 그린다(UI가 Pro로 알고 플러그인이 무료로 볼 때의 어긋남 — 만들기 화면의 `PREMIUM_REQUIRED`와 같은 처리). `CG_GEN_RESUME` · `CG_GEN_DECIDE` · `CG_GEN_CLEAR` · `CG_APPLY_REVERT` · `CG_APPLY_FIX`는 확인하지 않는다(CG29-D3 정리 길).
-- 전환 순간(창을 연 채 날짜가 바뀜): 다음 화면 그리기 때 ① 판정을 다시 한다 — 도구 목록 · 단계 줄 · [만들기] · [적용]을 그릴 때마다 `Date.now()`로 판정(타이머 없음). 이미 실행 중인 생성 · 적용은 끝까지 간다.
+- 1 분석 · 2 미리보기: 지금과 같음(잠금 없음 — 계획 고치기 · 저장 포함).
+- **2 미리보기 [3 만들기 →]**: `aria-disabled` + 툴팁 "Pro feature"(`lock.tipSuffix`). 잠금 판단 순서 = **Pro → 분석 중 → 켠 것 0 → Set 구성 → 속성 이름 오류 → 매핑 오류**(Pro 말고는 §3.7 ③ 그대로). 상태 자리 `#cgStatus2`에 잠금 줄 "🔒 Pro feature [License →]"(`status.paid` + `status.paidAction` — 다크 · 텍스트 스타일 잠금 안내와 같은 글. 누르면 설정 › 라이선스 — `btnToolLicense`와 같은 동작이며 `screen.ts`의 `ctx`에 그 도우미를 더한다). 우선순위는 §3.7 ③의 넷 뒤 맨 끝(다른 상자가 있으면 그리지 않음). CG29-D9 기간이면 그 아래 할인 코드 줄(③ 2줄과 같은 글 · [Copy]).
+- **단계 줄**: "3 만들기" · "4 적용" 칸 뒤에 🔒(`PAID_LOCK` · 툴팁 "Pro feature"). 3 칸은 만들기 결과가 있을 때(`mode7 === 'result'` — 이어 하기 결과)만 갈 수 있고 승인 모드로는 갈 수 없다. 4 칸은 §3.6 그대로(`canStep8`).
+- **3 만들기 [만들기]**(승인 모드 — 단계 줄로 막혀 보통 오지 않지만 창을 연 채 날짜가 바뀐 경우): 잠금 판단 순서 = **Pro → 단위 0(`cg.makeNone`) → 쓰기 잠금 → 변수 읽는 중 · 실패**. `#cgStatus7`에 같은 잠금 줄. 검증(`validatePlan`)은 지금처럼 누를 때만.
+- **4 적용 [적용]**: 잠금 판단 순서 = **Pro → 검사 중 → 대상 0 → 쓰기 잠금**. `#cgStatus8`에 같은 잠금 줄. 무료 사용자가 4에 오는 길은 둘 — 창을 연 채 날짜가 바뀜 · 베타 때 시작한 미완료 생성을 이어 한 결과(아래).
+- **무료로 남는 정리 길**: `#cgRecover`(1 · 2단계에만 보임)의 미완료 생성 [이어 하기] · 결정 · 적용 복구(`CG_APPLY_FIX`), 3 결과의 [이번 생성 지우기], 4 결과의 [원본 되돌리기]. **이어 하기(`CG_GEN_RESUME`)는 새 Component를 만든다** — 베타 · 공지 때 시작했다 멈춘 실행을 전환 뒤 무료로 마칠 수 있음을 받아들인다(원본이 숨겨진 채 남지 않게 하는 쪽이 낫다).
+- **플러그인(code) 쪽 이중 확인**: `CG_GENERATE` · `CG_APPLY_RUN`을 받으면 `cgLocked(cgPhase(Date.now()), tier)`이면 아무것도 만들지 않고 `PREMIUM_REQUIRED`(새 Feature `components` · 그 요청의 reqId)를 보낸다. `CG_GEN_RESUME` · `CG_GEN_DECIDE` · `CG_GEN_CLEAR` · `CG_APPLY_REVERT` · `CG_APPLY_FIX`는 확인하지 않는다.
+- **UI가 그 거절을 받을 때**(UI는 Pro로 알고 플러그인은 무료로 봄 — 라이선스 어긋남): `screen.ts`가 `genReq` · `applyReq8`의 reqId로 `PREMIUM_REQUIRED`를 골라 `mode7 = 'approve'` · `mode8 = 'list'`로 되돌리고 그 상태 자리에 잠금 줄을 그린다([다시 시도] 없음). 이 reqId의 `PREMIUM_REQUIRED`에는 메인 처리기(`ui.ts` `showPaidReason` Toast)를 내지 않는다(두 번 보이지 않게). 지금 `screen.ts`는 `ERROR`만 `op`로 고르므로 이 처리를 더한다.
+- **전환 순간**(창을 연 채 날짜가 바뀜): 도구 목록 · 단계 줄 · [3 만들기 →] · [만들기] · [적용]을 그릴 때마다 `Date.now()`로 판정한다(타이머 없음). 이미 실행 중인 생성 · 적용은 끝까지 간다.
 - 이미 만든 Component · Instance · 기록은 그대로다. 아무것도 지우거나 숨기지 않는다.
 
 **⑤ 베타 생성 표시(CG29-D4)**
 - clientStorage 열쇠 `cg.betaMade`(`true`). 플러그인이 생성 결과(`CG_GENERATE` · `CG_GEN_RESUME`의 끝)에서 성공 단위 ≥ 1이고 그때 phase가 beta 또는 notice이면 적는다(이미 있으면 그대로). pro 뒤에는 새로 적지 않는다.
-- 플러그인이 열릴 때 읽어 UI에 알린다(기존 시작 메시지에 실음 — 메시지 이름은 구현 때). 세션 중 처음 적으면 그때도 알린다(띠 2줄이 바로 보이게).
+- 알리는 법: 플러그인이 열릴 때 새 밀어 보내는 메시지 하나(예 `CG_BETA_STATE { made }` — reqId 없음. 지금 시작 때 보내는 `LICENSE_STATUS`에는 싣지 않는다)로 알리고, 생성 결과 메시지(`CG_GEN_RESULT`)에 그 실행으로 표시를 새로 적었으면 `betaMade: true`를 실어 띠 2줄이 바로 보이게 한다.
 - 기기 · Figma 앱마다 따로다(clientStorage). 다른 기기에서 만든 사람은 그 기기에서만 보인다 — 받아들임.
 
 **⑥ 문구(i18n — 정밀 시안에서 확인)**
@@ -744,18 +746,20 @@ Instance Swap
 | 키 | 지금 | B.129 |
 |---|---|---|
 | `tools.beta` | "베타 · 무료"(B.125 PR 4 뒤 영어) | "Free during beta" |
-| `tools.cgNotice` (새) | — | "Make components becomes a Pro feature on {date}. It's free until then." |
-| `tools.cgThanks` (새) | — | "Thanks for trying the beta — 30% off your first year: {code}" |
+| `tools.cgNotice` (새) | — | "From {date}, making and applying components needs Pro. Analyze and Preview stay free." |
+| `tools.cgThanks` (새) | — | "Thanks for trying the beta — 30% off your first year: {code}"("first year"는 지금 결제가 연 결제 하나라서 맞다. 월 결제를 더하면 D4 "첫 결제 30%"에 맞춰 문구를 다시 본다) |
 | `tools.cgCopy` · `tools.cgCopied` · `tools.cgCopyFail` (새) | — | "Copy" · "Copied" · "Couldn't copy" |
-| 잠금 글 | — | 기존 `status.paid` "Pro feature" · `status.paidAction` "License →" · `lock.tipSuffix` · `common.paidTag` 다시 씀 |
+| 잠금 글 | — | 기존 `status.paid` "Pro feature" · `status.paidAction` "License →" · `lock.tipSuffix` · `common.paidTag` 다시 씀(도구 줄 · 단계 칸의 접근성 꼬리는 둘 다 " · Pro" — `common.paidTag`) |
+
+- ui.html의 `tools.beta` 기본 글도 함께 바꾼다(`verify:i18n`).
 
 **⑦ 운영(코드 밖 — 전환 절차)**
 1. 공개 출시일을 ROADMAP "요금 · 출시"에 적는다(60 · 120일 셈의 기준).
-2. 60일이 지나고 최근 30일 치명 버그 신고 0건이면 → LS에 할인 코드(30% · 한 번)를 만들고, `CG_PRO_DATE` = 그날 + 30일 · `CG_BETA_CODE` = 그 코드로 업데이트를 배포한다. 스토어 소개(`store/figma-listing.md`)에 "Make components is free during beta and becomes a Pro feature on {date}." 한 줄을 더한다.
+2. 60일이 지나고 최근 30일 치명 버그 신고 0건이면 → LS에 할인 코드(30% · 한 번)를 만들고, `CG_PRO_DATE` = 그날 + 30일 · `CG_BETA_CODE` = 그 코드로 업데이트를 배포한다. 스토어 소개(`store/figma-listing.md`)에 "From {date}, making and applying components needs Pro. Analyze and Preview stay free." 한 줄을 더한다.
 3. 120일이 되도록 2를 못 하면 사용자에게 묻는다(CG29-D2).
 4. 전환 날짜가 지나면 다음 업데이트에서 공지 문구를 정리할 수 있다(코드는 pro 판정으로 띠를 이미 숨김). 출시 때 스토어 소개에는 "Make components is free during beta." 를 넣는다.
 
-**⑧ 테스트(구현 때)** — 순수: `cgPhase`(null · 전날 · 당일 0시 UTC 경계 · 지난날) · `cgLocked` 넷 조합 · 날짜 글 형식(같은 해 · 다른 해). 목: `CG_GENERATE` · `CG_APPLY_RUN` 거절(pro · 무료)과 통과(beta · notice · Pro) · `CG_GEN_CLEAR` · `CG_APPLY_REVERT`는 pro · 무료에서도 통과 · `cg.betaMade` 적기(성공 ≥ 1 · beta/notice만). 흐름 검사(`verify-bind-flow`, 상수를 바꿔 끼우는 방법은 구현 때): 도구 줄 끝 글 셋 · 공지 띠(무료만 · 2줄은 표시 있을 때만 · Copy Toast) · 3 [만들기] 잠금 툴팁 · 잠금 줄 · [License →] · 단계 줄 🔒.
+**⑧ 테스트(구현 때)** — 순수: `cgPhase`(null · 전날 · 당일 0시(지역) 경계 · 지난날) · CG29-D9 기간(30일 경계) · `cgLocked` 넷 조합 · 날짜 글 형식(같은 해 · 다른 해). 목: `CG_GENERATE` · `CG_APPLY_RUN` 거절(pro · 무료)과 통과(beta · notice · Pro) · `CG_GEN_CLEAR` · `CG_APPLY_REVERT`는 pro · 무료에서도 통과 · `cg.betaMade` 적기(성공 ≥ 1 · beta/notice만). 흐름 검사(`verify-bind-flow`, 상수를 바꿔 끼우는 방법은 구현 때): 도구 줄 끝 글 셋 · 공지 띠(무료만 · 2줄은 표시 있을 때만 · Copy Toast) · 2 [3 만들기 →] 잠금 툴팁 · `#cgStatus2` 잠금 줄과 코드 줄 · [License →] · 단계 줄 🔒 · 3 칸 승인 모드 못 감 · 거절 응답에 Toast 없이 잠금 줄.
 
 ## 4. 데이터 모델
 
@@ -1302,7 +1306,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 | B.112 | VERIFY 갭 보강 + FT 실기(§12.2 — 14항 = VERIFY-001–013 + Variable 스냅샷, L1–L14 대조 · 갭 G1–G8 · FT-010 · 014 skip). 이 초안 PR은 문서만 | 있음(구현 PR — 검증 읽기 · 실패 처리) | 자동 · 실기를 나눈 보고(`b112-verify-report.md`) · 14항 갭 0 또는 사유 |
 | B.114 | 결과 숫자 "성공 · 취소 · 실패"(0 뺌) · 성공 줄(§3.3 ⑨ — CG14-D2 · D3, 디자인 비평 2). 단계 줄 회색 6(CG14-D1)은 B.110이 먼저 들어가 쓰지 않음 | 없음(화면 문구 · 요약 계산만) | 순수 테스트(`genResultSummary` 세는 법 · 줄 순서) · 흐름 검사(결과 머리 · 줄) |
 | B.115 | 화면 단계 재편 4칸(1 분석 · 2 미리보기 · 3 만들기 · 4 적용 — §12.1). 옛 2–6을 「2 미리보기」 목록 + 단위 하위 화면 탭(구성 · 속성 · 매핑)으로. 규칙 · 승인 · 계획 모델 그대로 | 없음(화면 단계 · 문구만) | 대략 시안 · 이름 표 확인 → 명세 검토 중대 0 → 정밀 시안 → 흐름 검사(단계 줄 · CTA) |
-| B.129 | 베타 끝 · 유료 전환(§3.8 — CG29-D1–D8): `cgPhase` · `cgLocked`(순수) · 도구 줄 끝 글 · 공지 띠 · 3 [만들기] · 4 [적용] 잠금 · 플러그인 쪽 `PREMIUM_REQUIRED`(Feature `components`) · clientStorage `cg.betaMade` | 없음(clientStorage 표시만) | 명세 검토 중대 0 → 정밀 시안 → 순수 · 목 · 흐름 검사 · 실기(상수를 바꾼 빌드로 세 phase) |
+| B.129 | 베타 끝 · 유료 전환(§3.8 — CG29-D1–D9): `cgPhase` · `cgLocked`(순수) · 도구 줄 끝 글 · 공지 띠 · 2 [3 만들기 →] · 3 [만들기] · 4 [적용] 잠금 · 플러그인 쪽 `PREMIUM_REQUIRED`(Feature `components`) · clientStorage `cg.betaMade` | 없음(clientStorage 표시만) | 명세 검토 중대 0 → 정밀 시안 → 순수 · 목 · 흐름 검사 · 실기(상수를 바꾼 빌드로 세 phase) |
 
 ### 12.1 B.115 — 단계 재편 4칸 (2026-12-14 · Q1–Q3 A 확정, 대략 수준)
 
@@ -1549,7 +1553,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 
 ## 13. 열린 결정
 
-- **OD-1 유료 범위** — 2026-12-10 C로 정함: 베타 동안 전부 무료(CG6-D1). 도구 줄에 회색 글자 "베타 · 무료"를 보인다(2026-12-10 사용자 확정). 베타가 끝날 때의 잠금 범위는 2026-12-18 B.129로 정함(§3.8 CG29-D1–D8 — 출시 뒤 60–120일 · 조건 충족 때 전환 · 분석 · 미리보기 무료, 만들기 · 적용 Pro · 줄 끝 글 "Free during beta").
+- **OD-1 유료 범위** — 2026-12-10 C로 정함: 베타 동안 전부 무료(CG6-D1). 도구 줄에 회색 글자 "베타 · 무료"를 보인다(2026-12-10 사용자 확정). 베타가 끝날 때의 잠금 범위는 2026-12-18 B.129로 정함(§3.8 CG29-D1–D9 — 출시 뒤 60–120일 · 조건 충족 때 전환 · 분석 · 미리보기 무료, 만들기 · 적용 Pro · 줄 끝 글 "Free during beta").
 - **OD-2 안쪽 후보를 생성에 쓰는가** — 2026-12-11 ⓒ로 정함: 선택한 Frame 안의 여러 후보를 각자 Variant로 묶어 Set을 만든다(이 개정의 바탕).
 - **2026-12-11 확정(이 개정에 반영):** G-1 찾은 조합만 생성 · Q1 생성과 적용 분리(B.111 별도 승인) · Q2 pluginData = 공유 노드 표시, clientStorage = 로컬 진행 · 복구 · Q3 정본 ID 유지 + STATE 추가(CANCEL · STORAGE 만들지 않음) · Q4 독립 근거 2개 이상 · 충돌 시 보류 · Q5 아이콘 두 목록 유지 · 연결 · TEST는 FT 별칭 · CG-D4 · D5 · R2 · R3는 긴 ID 없이 정본 · RECOVERY-014 무기한 보존 + 한도 근접 시 정리 요청 · 2,000 상한 유지(재귀 전체 · 초과 시 거절).
 - 남은 미결정은 부록 E.
