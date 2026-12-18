@@ -930,7 +930,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
   2. **풀린 값:** 파일 안에서 참조를 끝까지 따라간 값이 스타일 칸의 지금 출력과 **같다**(수는 수, 글은 글 — 반올림도 각자 지금 규칙대로라, 소수 px 찌꺼기로 달라지면 값 — 받아들임). 따라가는 길 = 내보낸 토큰(dedupe 뒤, 기본 모드)의 `aliasOf`를 값 토큰에 닿을 때까지 — 그 값 토큰의 출력(W3C는 `w3cValue`, CSS는 `cssLiteral`)을 스타일 칸 출력(W3C `textStylesToW3C` · CSS `textStylesToCss`의 그 칸 값)과 형식마다 견준다. 까닭: 줄 높이 · 자간 변수에는 원본 단위 글(`description` "150%" — #16, 한 글자 크기에서 잰 %)이 붙을 수 있어, 글자 크기가 다른 스타일이 그 변수에 연결돼 있으면 참조가 다른 값(30px)으로 풀린다 — 그런 칸은 값(24px)으로 둔다. 글자 크기 rem은 값 토큰이 `fontSize` 종류면 두 쪽이 같은 규칙(`dimension` · `fontSizeStr`)이라 같다(별칭 끝이 `size` 종류 등이면 rem이 안 걸려 달라지고 값). 굵기는 두 쪽 모두 숫자 굵기(`splitWeightStyle`)로 견준다.
 - **TV-P3 모드.** `typography` 세트 · TEXT STYLES 블록은 지금처럼 모드 세트 · 모드 블록이 없다. 참조는 이름만 가리키므로, 가리킨 변수가 Dark 등에서 다른 값이면 받는 쪽이 그 값으로 푼다 — Tokens Studio는 세트를 합칠 때, CSS는 `[data-theme]`이 뿌리 요소(`:root`)에 있을 때(`:root`에서 계산된 `var()`가 상속되므로 — 지금 Semantic 별칭 줄과 같은 한계). 찾기(TV-D2)는 기본 모드 값으로만 한다.
 - **TV-P4 바꾸지 않는 것.** 내보내기 팝업 · 파일 이름 · 상태 줄 · `EXPORT`/`EXPORT_RESULT` 필드 · i18n 키(WJ-D6 그대로) · 세트 순서 · 경로 `typography/…`(WJ-D4) · CSS 줄 이름 · 꼬리(CN-D3 — 참조 줄도 같은 줄 이름) · 정렬(WJ-D5) · `exportHasTokens` · 변수 줄. 화면이 바뀌지 않으므로 정밀 시안 = 파일 내용 예(아래 표 · 대략 시안).
-- **TV-P5 코드 자리(구현).** `ExportTextStyle`에 선택 필드 `refs?: { fontFamily?: string; fontSize?: string; fontWeight?: string; lineHeight?: string; letterSpacing?: string }`(칸 → 연결 변수 **id**)를 더한다 — `code.ts` EXPORT가 `st.boundVariables`에서 채운다(TV-P1). `exporters.ts`가 `exportTokens` 안에서 남는 변수 · 별칭 · 종류로 TV-D2 · TV-P2를 풀어 칸마다 대상 이름 또는 값을 정한다(입력 `ExportVarInput[]`가 필요하므로 `exportTokens`에 선택 인자 `vars`를 더하거나, 순수 함수 `textStyleRefNames(styles, inputs)`로 미리 이름을 정해 넘긴다 — 구현 때 정함). B.128 가져오기(병합 전 명세 PR — `docs/json-import.md` JI-D8 `import.rsTypo`)는 `typography` 묶음 토큰을 늘 건너뛰므로 영향 없다.
+- **TV-P5 코드 자리(구현).** `ExportTextStyle`에 선택 필드 `refs?: { fontFamily?: string; fontSize?: string; fontWeight?: string; lineHeight?: string; letterSpacing?: string }`(칸 → 연결 변수 **id**)를 더한다 — `code.ts` EXPORT가 `st.boundVariables`에서 채운다(TV-P1). `exporters.ts`가 `exportTokens` 안에서 남는 변수 · 별칭 · 종류로 TV-D2 · TV-P2를 풀어 칸마다 대상 이름 또는 값을 정한다(구현: `code.ts`가 순수 함수 `resolveTextStyleRefs(styles, inputs)`로 TV-D2를 먼저 풀어 칸 → 남는 변수 이름 `refNames`를 채워 넘기고, `exportTokens` 출력 때 dedupe 뒤 토큰으로 TV-P2를 본다). B.128 가져오기(병합 전 명세 PR — `docs/json-import.md` JI-D8 `import.rsTypo`)는 `typography` 묶음 토큰을 늘 건너뛰므로 영향 없다.
 
 | 스타일 칸 | Figma 연결 | W3C | CSS |
 |---|---|---|---|
@@ -8516,8 +8516,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] 0단계 질문 · 대략 시안(`b131/rough/`) — 2026-12-18 사용자 "모두 A"
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 2 · 사소 8 → 0 · 4, 사소도 고침)
-- [ ] 구현: `code.ts` EXPORT `refs`(TV-P1) · `exporters.ts` 참조 풀기(TV-D2 · TV-P2) · `textStylesToW3C` · `textStylesToCss`
-- [ ] 단위 테스트: §2.17 표 열 줄 · 연결 없는 스타일은 출력이 바뀌지 않음 · 고리 · 지워진 변수 id
+- [x] 구현: `code.ts` EXPORT `tsRefsOf`(TV-P1) · `exporters.ts` `resolveTextStyleRefs`(TV-D2) · `styleRef`(TV-P2) · `textStylesToW3C` · `textStylesToCss`
+- [x] 단위 테스트: §2.17 표 줄 · 연결 없는 스타일은 출력이 바뀌지 않음 · 고리 · 지워진 변수 id · rem · CSS 꼬리(`test/pure.test.mjs` B.131 4개) + `test/figma.test.mjs` EXPORT 텍스트 스타일 도구 왕복 1개
 - [x] ia-v3 §4.4 "나중 후보" 한 곳 + A.23 앞 목록 한 곳 → §2.17 포인터(명세 PR)
-- [ ] 4검사 · `dist/`
+- [x] 4검사 · `dist/`(test 1095 · i18n · 흐름 통과)
 - [ ] 실기(사용자): 텍스트 스타일 도구로 만든 스타일이 있는 파일을 W3C · CSS로 내보내 참조 · 값 확인 · italic 스타일(예 Bold Italic)에 굵기 변수가 붙어 있을 때 `fontStyle: "italic"`이 남는지

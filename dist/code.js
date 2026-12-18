@@ -5305,6 +5305,7 @@
   }
 
   // src/lib/exporters.ts
+  var TS_FIELDS = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing"];
   var WEIGHT_NAMES = {
     thin: 100,
     hairline: 100,
@@ -5535,7 +5536,7 @@
       }
     }
     if (sorted.length) {
-      blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ":root {", ...textStylesToCss(sorted, opts, names.styles), "}"]);
+      blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ":root {", ...textStylesToCss(sorted, opts, names, tokens), "}"]);
     }
     if (!blocks.length) return ":root {\n}";
     return blocks.map((b) => b.join("\n")).join("\n\n");
@@ -5617,7 +5618,7 @@
     const TIERS = [["Global", "global"], ["Semantic", "semantic"]];
     for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t2) => t2.collection === tier), opts));
     const typo = {};
-    textStylesToW3C([...textStyles].sort(byName2), opts, typo);
+    textStylesToW3C([...textStyles].sort(byName2), opts, typo, tokens);
     put("typography", typo);
     const sig = (t2) => JSON.stringify(w3cLeaves(t2, opts));
     for (const m of modes) {
@@ -5797,28 +5798,87 @@
     }
     return [...out].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   }
+  function resolveTextStyleRefs(styles, vars) {
+    const byId = new Map(vars.map((v) => [v.id, v]));
+    const survivors = new Set([...winnersOf(passing(vars, byId)).values()].map((v) => v.id));
+    const walk3 = (id) => {
+      const seen = /* @__PURE__ */ new Set();
+      let cur = byId.get(id);
+      for (let reads = 1; cur; reads++) {
+        if (reads > ALIAS_READ_LIMIT || seen.has(cur.id)) return void 0;
+        seen.add(cur.id);
+        if (survivors.has(cur.id)) return cur.name;
+        if (cur.alias === void 0) return void 0;
+        cur = byId.get(cur.alias);
+      }
+      return void 0;
+    };
+    return styles.map((st) => {
+      if (!st.refs) return st;
+      const refNames = {};
+      for (const f of TS_FIELDS) {
+        const id = st.refs[f];
+        const name = id === void 0 ? void 0 : walk3(id);
+        if (name !== void 0) refNames[f] = name;
+      }
+      return Object.keys(refNames).length ? __spreadProps(__spreadValues({}, st), { refNames }) : st;
+    });
+  }
+  function styleRef(st, f, own, byTok, lit) {
+    var _a;
+    const name = (_a = st.refNames) == null ? void 0 : _a[f];
+    if (name === void 0) return void 0;
+    const t2 = byTok.get(name);
+    if (!t2 || t2.kind !== f) return void 0;
+    let cur = t2;
+    const seen = /* @__PURE__ */ new Set();
+    while (cur && cur.aliasOf !== void 0 && !seen.has(cur)) {
+      seen.add(cur);
+      cur = byTok.get(cur.aliasOf);
+    }
+    if (!cur || cur.aliasOf !== void 0) return void 0;
+    return lit(cur) === own ? name : void 0;
+  }
   var TYPO_PREFIX = "typography";
   var pct = (n) => `${Number(n.toFixed(2))}%`;
   var lineHeightStr = (lh) => lh.unit === "auto" ? "normal" : lh.unit === "percent" ? pct(lh.value) : `${Number(lh.value.toFixed(2))}px`;
   var letterSpacingStr = (ls) => ls.unit === "percent" ? pct(ls.value) : `${Number(ls.value.toFixed(2))}px`;
   var fontSizeStr = (px, opts) => opts.fontSizeUnit === "rem" ? `${Number((px / opts.base).toFixed(4))}rem` : `${px}px`;
-  function textStylesToCss(styles, opts, bases) {
+  function styleOwn(st, opts) {
+    const { weight, italic } = splitWeightStyle(st.fontStyle);
+    return {
+      fontFamily: st.fontFamily,
+      fontSize: fontSizeStr(st.fontSize, opts),
+      fontWeight: String(weight),
+      lineHeight: lineHeightStr(st.lineHeight),
+      letterSpacing: letterSpacingStr(st.letterSpacing),
+      weightNum: weight,
+      italic
+    };
+  }
+  function textStylesToCss(styles, opts, names, tokens) {
     var _a;
     const lines = [];
+    const byTok = new Map(tokens.map((t2) => [t2.name, t2]));
     for (const [i, st] of styles.entries()) {
-      const base = (_a = bases[i]) != null ? _a : cssVar(`${TYPO_PREFIX}/${st.name}`);
-      const { weight, italic } = splitWeightStyle(st.fontStyle);
-      lines.push(`  ${base}-font-family: ${st.fontFamily};`);
-      lines.push(`  ${base}-font-size: ${fontSizeStr(st.fontSize, opts)};`);
-      lines.push(`  ${base}-font-weight: ${weight};`);
-      if (italic) lines.push(`  ${base}-font-style: italic;`);
-      lines.push(`  ${base}-line-height: ${lineHeightStr(st.lineHeight)};`);
-      lines.push(`  ${base}-letter-spacing: ${letterSpacingStr(st.letterSpacing)};`);
+      const base = (_a = names.styles[i]) != null ? _a : cssVar(`${TYPO_PREFIX}/${st.name}`);
+      const own = styleOwn(st, opts);
+      const v = (f) => {
+        const ref = styleRef(st, f, own[f], byTok, (t2) => cssLiteral(t2, opts));
+        return ref === void 0 ? own[f] : `var(${varCss(names, ref)})`;
+      };
+      lines.push(`  ${base}-font-family: ${v("fontFamily")};`);
+      lines.push(`  ${base}-font-size: ${v("fontSize")};`);
+      lines.push(`  ${base}-font-weight: ${v("fontWeight")};`);
+      if (own.italic) lines.push(`  ${base}-font-style: italic;`);
+      lines.push(`  ${base}-line-height: ${v("lineHeight")};`);
+      lines.push(`  ${base}-letter-spacing: ${v("letterSpacing")};`);
     }
     return lines;
   }
-  function textStylesToW3C(styles, opts, root) {
+  function textStylesToW3C(styles, opts, root, tokens) {
     var _a;
+    const byTok = new Map(tokens.map((t2) => [t2.name, t2]));
     for (const st of styles) {
       const segs = [TYPO_PREFIX, ...st.name.split("/").filter(Boolean)];
       let node = root;
@@ -5827,16 +5887,21 @@
         if (!node[key] || "$value" in node[key]) node[key] = (_a = node[key]) != null ? _a : {};
         node = node[key];
       }
-      const { weight, italic } = splitWeightStyle(st.fontStyle);
-      const value = {
-        fontFamily: st.fontFamily,
-        fontSize: fontSizeStr(st.fontSize, opts),
-        fontWeight: weight,
-        lineHeight: lineHeightStr(st.lineHeight),
-        // DTCG는 number(배율)를 권하지만 원본 %를 그대로 보존(2026-10-28 결정)
-        letterSpacing: letterSpacingStr(st.letterSpacing)
+      const own = styleOwn(st, opts);
+      const v = (f) => {
+        const mine = f === "fontWeight" ? own.weightNum : own[f];
+        const ref = styleRef(st, f, mine, byTok, (t2) => w3cValue(t2, opts));
+        return ref === void 0 ? mine : w3cRef(ref);
       };
-      if (italic) value.fontStyle = "italic";
+      const value = {
+        fontFamily: v("fontFamily"),
+        fontSize: v("fontSize"),
+        fontWeight: v("fontWeight"),
+        lineHeight: v("lineHeight"),
+        // DTCG는 number(배율)를 권하지만 원본 %를 그대로 보존(2026-10-28 결정)
+        letterSpacing: v("letterSpacing")
+      };
+      if (own.italic) value.fontStyle = "italic";
       node[segs[segs.length - 1]] = { $type: "typography", $value: value };
     }
   }
@@ -16139,6 +16204,18 @@
   function requireTextStyles(reqId) {
     return requirePaid("textStyles", reqId);
   }
+  function tsRefsOf(st) {
+    var _a, _b;
+    const bv = (_a = st.boundVariables) != null ? _a : {};
+    const refs = {};
+    if (bv.fontFamily) refs.fontFamily = bv.fontFamily.id;
+    if (bv.fontSize) refs.fontSize = bv.fontSize.id;
+    const w = (_b = bv.fontWeight) != null ? _b : bv.fontStyle;
+    if (w) refs.fontWeight = w.id;
+    if (bv.lineHeight) refs.lineHeight = bv.lineHeight.id;
+    if (bv.letterSpacing) refs.letterSpacing = bv.letterSpacing.id;
+    return Object.keys(refs).length ? { refs } : {};
+  }
   function kindOf2(v) {
     var _a;
     if (v.resolvedType === "COLOR") return "color";
@@ -16833,20 +16910,20 @@
           });
           const modes = resolveExportModes(inputs, modeCols);
           tokens.sort((a, b) => compareNameNum(a.name, b.name));
-          const styles = (await figma.getLocalTextStylesAsync()).map((st) => ({
+          const styles = (await figma.getLocalTextStylesAsync()).map((st) => __spreadValues({
             name: st.name,
             fontFamily: st.fontName.family,
             fontStyle: st.fontName.style,
             fontSize: st.fontSize,
             lineHeight: st.lineHeight.unit === "AUTO" ? { unit: "auto", value: 0 } : { unit: st.lineHeight.unit === "PERCENT" ? "percent" : "px", value: st.lineHeight.value },
             letterSpacing: { unit: st.letterSpacing.unit === "PERCENT" ? "percent" : "px", value: st.letterSpacing.value }
-          }));
+          }, tsRefsOf(st)));
           styles.sort((a, b) => compareNameNum(a.name, b.name));
           const content = exportTokens(tokens, {
             format: msg.format,
             fontSizeUnit: msg.fontSizeUnit,
             base: msg.base
-          }, styles, modes);
+          }, resolveTextStyleRefs(styles, inputs), modes);
           const dupes = exportGlobalDupes(inputs);
           post(__spreadValues(__spreadProps(__spreadValues({ type: "EXPORT_RESULT" }, rid(msg)), { format: msg.format, content, clashes: exportClashes(tokens, modes), globalDupes: dupes.names }), dupes.from !== void 0 ? { globalDupesFrom: dupes.from } : {}));
           break;
