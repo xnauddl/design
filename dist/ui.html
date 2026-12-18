@@ -4263,111 +4263,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     return { checked, added, removed };
   }
 
-  // src/lib/naming.ts
-  var EMITTED_ROLES = [
-    // 구조 폴백(역할을 못 정했을 때)
-    "container",
-    "wrapper",
-    "stack-x",
-    // 가로 오토레이아웃 묶음(ia-v3 §2.12 12.12 N-D6) — container처럼 맥락 없음 · 맥락 통과
-    "stack-y",
-    // 세로 오토레이아웃 묶음
-    "shape",
-    // HTML 랜드마크
-    "header",
-    "footer",
-    "main",
-    "aside",
-    "nav",
-    "section",
-    "hero",
-    // 본문 첫 블록(큰 제목 + 이미지) — section보다 구체적
-    "logo",
-    // 헤더 첫 자리의 작은 묶음(마크·워드마크)
-    "actions",
-    // 헤더 끝의 링크/버튼 2~3개(Sign in · Sign up)
-    "article",
-    "figure",
-    // 역할 세분화 1차(ia-v4 §4.4 B1–B3) — 폴백 자리에서만, 자식에게는 맥락을 통과시킨다
-    "row",
-    // 이름표 글자 + 값 한 줄
-    "text-group",
-    // 글자만 2개 이상
-    "media",
-    // 사진(+ 작은 아이콘)만 담은 상자
-    // 이름 힌트로만 붙는 역할(ia-v4 §4.4 "이름 힌트" · B.28) — 구조 판정은 없다
-    "breadcrumb",
-    // 이름 힌트 + Layer Renamer 구조 판정(ia-v4 §4.4 LR-D11 · LR-D12 · B.81)
-    "tabs",
-    "tab",
-    "button-group",
-    // 버튼 묶음 — Layer Renamer 구조 판정만(LR-D13)
-    // 폼 컨트롤 — 이름 힌트 + Layer Renamer 구조 판정(ia-v4 §4.4 "폼 컨트롤" LR-D22 · LR-D28 · B.84)
-    "checkbox",
-    "radio",
-    "toggle",
-    "search-bar",
-    "select",
-    "textarea",
-    "slider",
-    "label",
-    // 라벨 글자 — 인식 전용에서 옮김(LR-D25)
-    // 탐색 역할 — 이름 힌트 + Layer Renamer 구조 판정(ia-v4 §4.4 "탐색 역할" LR-D30 · B.85). 부품 ellipsis · prev · next는 넣지 않는다.
-    "pagination",
-    "links",
-    "icon-group",
-    "menu",
-    // 탐색 역할 2(ia-v4 §4.4 "탐색 역할 2" LR-D38 · B.86) — segment는 텍스트 스타일 label 판정이 읽는다. 부품 step · connector는 넣지 않는다.
-    "segmented-control",
-    "stepper",
-    "segment",
-    // 데이터 표시 역할(ia-v4 §4.4 "데이터 표시 역할" LR-D59 · B.88) — table은 아래 컴포넌트에 있음. 부품은 넣지 않는다.
-    "accordion",
-    "carousel",
-    // 컴포넌트
-    "button",
-    "chip",
-    "card",
-    "table",
-    "list",
-    "item",
-    "field",
-    "input",
-    "modal",
-    "overlay",
-    "progress",
-    "indicator",
-    // 요소
-    "icon",
-    "image",
-    "thumbnail",
-    "background",
-    "swatch",
-    "border",
-    "divider",
-    "badge",
-    "status",
-    "avatar"
-  ];
-  var RECOGNIZED_ROLES = [
-    "content",
-    "group",
-    "body",
-    "leading",
-    "trailing",
-    "sidebar",
-    "sheet",
-    "drawer",
-    "dialog",
-    "popup",
-    "title"
-  ];
-  var ROLE_VOCAB = [...EMITTED_ROLES, ...RECOGNIZED_ROLES];
-  var ROLE_SET = new Set(ROLE_VOCAB);
-  function kebab(input) {
-    return input.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[\s/]+/g, "-").replace(/_/g, (_m, i, s) => /\d/.test(s[i - 1] || "") && /\d/.test(s[i + 1] || "") ? "_" : "-").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
-  }
-
   // src/lib/exporters.ts
   var WEIGHT_NAMES = {
     thin: 100,
@@ -4395,13 +4290,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     const weight = (_a3 = WEIGHT_NAMES[cleaned]) != null ? _a3 : Number(cleaned) || 400;
     return { weight, italic };
   }
-  var cssVar = (name) => `--${kebab(name)}`;
+  function cssKebab(input) {
+    return input.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[\s/]+/g, "-").replace(/_/g, (_m, i, s) => /\d/.test(s[i - 1] || "") && /\d/.test(s[i + 1] || "") ? "_" : "-").replace(/[\x00-\x2c\x2e\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  }
+  var cssVar = (name) => `--${cssKebab(name)}`;
   function cssVarName(name) {
     return cssVar(name);
   }
   var CSS_RULE = "=".repeat(74);
   function exportHasTokens(content, format) {
-    if (format === "css") return /--[\w-]+\s*:/.test(content);
+    if (format === "css") return /--[^\s:;{}()]+\s*:/.test(content);
     try {
       const root = JSON.parse(content);
       return !!root && typeof root === "object" && Object.keys(root).length > 0;
