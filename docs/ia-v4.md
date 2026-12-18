@@ -832,6 +832,36 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **SC-D4 걸리는 줄(지금 코드 그대로의 `cls`).** 경고: 연결 화면 `applyStatus`(다른 작업 중 `bind.waitOp` · 잠금 사유 · [취소] 요청 `apply.cancelRequested` · [레이어 선택] 결과 — 상한 `select.capped` · 일부 · 전부 못 찾음 `select.partial` · `select.none` · 연결 카드 버튼 기다림 사유) · 설정 `licenseStatus`(`license.needKey` · 서버 사유 `noteKind = 'warn'`) · 내보내기 `exportStatus`(`export.empty`) · 오류 상자 [다시 시도]를 다른 쓰기 중에 누름(`writeLockReason` — 그 상자의 상태 줄) · 만들기 화면 `#makeWarn`(취소 안내) · 컴포넌트 만들기 `cgStatus2` · `cgStatus7` · `cgStatus8`(`ctx.setWarn`). 성공: 설정 `licenseStatus`(확인 결과 — `noteKind` 없으면 `ok`) · 내보내기 `exportStatus`(`export.saved`).
 - **대비(어두운 테마 · 배경 `#2C2C2C`):** 주황 `#E5A73B` ≈ 6.6 : 1 · 초록 `#4CC38A` ≈ 6.3 : 1 — 둘 다 WCAG AA(4.5 : 1) 넘음. 색만으로 뜻을 전하지 않는다 — 문구가 이미 뜻을 말한다(지금과 같음).
 
+### 2.16 CSS 이름 — 한글 그대로 · 겹치면 `-2` (B.123, 2026-12-18 사용자 결정)
+
+계기: 2026-12-17 전체 코드 검토 · ROADMAP 239 "CSS 이름 충돌". 내보낸 CSS에서 서로 다른 것이 같은 CSS 이름이 되어 뒤 줄이 앞 줄을 조용히 덮는다 — ① `naming.ts` `kebab`이 ASCII 밖 글자(한글 등)를 지우고 대소문자 · camelCase를 하나로 만든다(`color/가` · `color/나` → 둘 다 `--color`, `color/Brand` · `color/brand` → 둘 다 `--color-brand`) ② 텍스트 스타일 줄 `--typography-{스타일}-font-size` 등이 같은 CSS 이름의 변수(`typography/body/font-size`)와 겹친다 ③ 이름이 같은 로컬 텍스트 스타일 둘은 같은 줄이 두 번 나온다. 0단계 Q1–Q4 사용자 "전부 추천"(A). 대략 시안 = 이름 표(아래 CN-D7 예).
+
+- **CN-D1(Q1 A) 범위 = ①②③ 모두.** CSS 내보내기 파일(`exportTokens` · `format: 'css'`)의 모든 변수 줄 이름에 아래 CN-D2–CN-D5를 쓴다. W3C 토큰 JSON(키 = Figma 이름 토막) · 레이어 이름 정리 · 모드 선택자 `[data-theme="…"]`(ia-v3 §4.4 "모드 블록" — 이미 한글 그대로)는 바꾸지 않는다.
+- **CN-D2 바탕 이름(한글 그대로) — CSS 전용 함수.** `exporters.ts`에 새 함수 `cssKebab(name)`을 둔다(레이어 이름 정리가 쓰는 `naming.ts` `kebab`은 그대로). 규칙은 `kebab`과 같고 **"기타 문자" 단계만 다르다**: camelCase 경계(`[a-z0-9]` 뒤 `[A-Z]`)에 `-` → 공백(유니코드 공백 포함 — JS `\s`) · `/` 묶음을 `-` → `_`는 숫자 사이만 두고 나머지는 `-` → **ASCII(U+0000–U+007F) 안에서** `[a-zA-Z0-9_-]` 밖 글자 묶음만 `-`로(ASCII 밖 글자 — 한글 · 한자 · 이모지 · 악센트 글자 등 — 는 그대로) → `-` 묶음을 하나로 → 양끝 `-` 떼기 → 소문자(`toLowerCase` — ASCII 밖 대문자도 소문자, `Ä` → `ä`). 바탕 이름 = `--` + `cssKebab(이름)`. 예: `color/가` → `--color-가`, `color/브랜드 기본` → `--color-브랜드-기본`, `font/본문Bold` → `--font-본문bold`(한글 뒤 대문자는 camelCase 경계가 아님), `color/Brand` → `--color-brand`(지금 그대로). **영문 · 숫자 · 기호만 쓴 이름의 바탕 이름은 지금과 같다.** 바탕 이름이 `--`만 남는 이름(기호뿐)은 지금 그대로 둔다(아래 "하지 않음").
+- **CN-D3 묶음 — 꼬리는 묶음째(Q3 A).** 이름을 정하는 단위 = **묶음**: 변수 하나(dedupe 뒤 남은 변수 — 이름이 서로 다르다) 또는 텍스트 스타일 하나. 묶음의 줄 이름 = 바탕 이름 + 줄 꼬리:
+  - 변수: 바탕 이름 그대로 한 줄. 종류가 `fontWeight`면 짝 줄 `{바탕}-style`도 묶음 줄로 본다(기본 모드에서 italic이 아니어도 — 모드 블록에서만 italic일 수 있어서).
+  - 텍스트 스타일: 바탕 이름 = `--` + `cssKebab("typography/" + 스타일 이름)`. 줄 = `{바탕}-font-family` · `-font-size` · `-font-weight` · `-font-style`(italic이 아니어도 묶음 줄로 본다) · `-line-height` · `-letter-spacing`.
+  - 꼬리 `-n`은 **바탕 이름 끝**에 붙고 묶음의 모든 줄이 같은 꼬리를 받는다 — `--typography-body-2-font-size`(줄 끝 `--typography-body-font-size-2`가 아님).
+- **CN-D4 순서 — 뒤에 나오는 쪽이 `-2`(Q2 A).** 묶음을 **파일에 나오는 순서**로 본다 — GLOBAL 블록(종류 묶음 순 `CSS_GROUP_ORDER` · 묶음 안 이름순 `byName`) → SEMANTIC 블록(같은 순) → TEXT STYLES(이름순 — 같은 이름은 받은 순서, 지금 안정 정렬 그대로). 모드 블록은 새 묶음이 아니다(같은 변수는 같은 이름).
+  1. **먼저 모든 묶음의 본래 줄 이름**(꼬리 없는 것)을 모은다(`natural`).
+  2. 순서대로 묶음마다: 본래 줄 이름이 **앞 묶음이 이미 가진 줄 이름(`taken`)과 하나도 겹치지 않으면** 본래 이름 그대로. 하나라도 겹치면 n = 2, 3, …에서 처음으로 "줄 이름이 모두 `taken`에도 `natural`에도 없는" 꼬리 `-n`을 붙인다. 정한 줄 이름을 `taken`에 넣는다.
+  - 그래서 Figma 이름이 정말 `color/a-2`인 변수는 늘 `--color-a-2`를 지키고, 겹친 쪽(`color/A`)은 `--color-a-3`이 된다(1번에서 `--color-a-2`가 `natural`이라).
+  - 겹침은 **CSS 줄 이름 글이 같을 때**만(코드 단위 비교). 다른 계층 · 다른 종류 · 변수와 텍스트 스타일 사이도 모두 센다.
+- **CN-D5 가리키는 곳도 같은 이름.** 이름표 하나(Figma 변수 이름 → 정한 바탕 이름 · 텍스트 스타일은 순서 자리 → 바탕 이름)를 `toCss`가 처음 한 번 만들고, 계층 블록 · 모드 블록의 줄 이름과 별칭 `var(…)`(대상 = `aliasOf` Figma 이름)이 모두 그 이름표를 쓴다. 이름표에 없는 대상(지금 규칙상 생기지 않음 — ia-v3 §4.4 ④ 별칭은 남는 변수만 가리킴)은 그 이름의 바탕 이름(CN-D2)으로 쓴다.
+- **CN-D6 저장 전 검사.** `exportHasTokens`(CSS)는 지금 `/--[\w-]+\s*:/`라 한글 이름 줄만 있는 파일을 "토큰 없음"으로 거른다 → `/--[^\s:;{}()]+\s*:/`로 바꾼다(`--` 뒤 공백 · `:` · `;` · 괄호 · 중괄호가 아닌 글자 하나 이상 + `:`). 머리 주석(`/* ===… */`)과 `var(--…)` 안은 `:`가 바로 뒤에 오지 않아 걸리지 않는다(지금과 같음). 빈 껍데기 `:root {\n}`는 지금처럼 거른다.
+- **CN-D7 변수 탭은 꼬리를 계산하지 않는다(Q4 A).** 상세 팝업 [CSS 변수명 복사](`cssVarName`)와 이름 칸 "바뀌는 것" 줄 "CSS: {이전} → {새}"(`cssRename` — ia-v3 §4.4 "변수 고치기")는 **바탕 이름(CN-D2)**을 쓴다 — 한글은 살고, `-2`는 붙지 않는다. 다른 로컬 변수와 바탕 이름이 같아지면 지금 경고 `edit.cssClash` "· CSS 이름이 같아져요: {name}"이 그대로 알린다. 문구 · 화면 · 키 변화 없음 → 정밀 시안 생략.
+
+| Figma 쪽 | 지금 CSS | B.123 뒤 |
+|---|---|---|
+| `color/가` · `color/나`(Global) | `--color` 둘(뒤가 앞을 덮음) | `--color-가` · `--color-나` |
+| `color/Brand` · `color/brand`(Global) | `--color-brand` 둘 | `--color-brand`(`color/Brand` — 이름순 앞) · `--color-brand-2` |
+| `color/A` · `color/a` · `color/a-2` | `--color-a` 둘 · `--color-a-2` | `--color-a` · `--color-a-3` · `--color-a-2` |
+| 변수 `typography/body/font-size` + 텍스트 스타일 `body` | `--typography-body-font-size` 둘 | 변수 그대로 · 스타일 6줄 `--typography-body-2-…` |
+| 이름이 같은 텍스트 스타일 `body` 둘 | 같은 6줄이 두 번 | `--typography-body-…` · `--typography-body-2-…` |
+| 별칭 Semantic `bg` → Global `color/brand`(꼬리 받음) | `var(--color-brand)` | `var(--color-brand-2)` |
+
+- **하지 않음:** 바탕 이름이 `--`만 남는 이름(기호뿐 — 지금도 `--`) 고치기 · CSS 이름 대소문자 살리기(CSS 사용자 정의 속성은 대소문자를 가리지만 지금 소문자 규칙 유지) · 꼬리가 붙었다는 알림(상태 줄은 B20-D7로 늘 "파일을 저장했어요") · W3C JSON.
+
 ## 3. 구조
 
 ```
@@ -7218,3 +7248,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify: 경고 · 성공 · 보통 줄의 계산된 색(`getComputedStyle`)이 각각 warning · success · text-secondary 토큰 값
 - [x] 4검사 · `dist/` · 실제 화면과 정밀 시안 대조(`/mnt/project-files/b122/impl/`)
 - [x] 실기(사용자): 설정 빈 키 · 내보내기 저장 · [레이어 선택] partial/none · 만들기·작업 중 취소 · 보통 줄 회색 — 5/5 pass(2026-12-17, fe86a37)
+
+### B.123 CSS 이름 — 한글 그대로 · 겹치면 `-2` (2026-12-18 사용자 결정 Q1–Q4 A · §2.16 CN-D1–CN-D7 · ROADMAP 239. 번호는 B.122 다음. 화면 · 문구 변화 없음 — 정밀 시안 생략)
+
+- [x] 0단계 질문 · 대략 시안(이름 표 — 스레드) — 2026-12-18 사용자 "전부 추천"
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [ ] 구현: `exporters.ts` `cssKebab` · 이름표(`toCss` — 계층 · 모드 블록 · 별칭 · TEXT STYLES) · `cssVarName`은 `cssKebab` · `exportHasTokens` 정규식. `naming.ts` `kebab` 그대로
+- [ ] 단위 테스트: CN-D7 표 여섯 줄 · 영문 이름 파일 출력이 바뀌지 않음 · `fontWeight` 짝 줄 겹침 · 모드 블록 · `exportHasTokens` 한글만 · `cssVarName('color/가')` · 레이어 이름 정리 `kebab` 그대로(한글 지움)
+- [ ] ROADMAP 239 닫기 · ia-v3 §4.4 "이번에 하지 않음" 한글 줄 바로잡기
+- [ ] 4검사 · `dist/`
+- [ ] 실기(사용자): 한글 · 대소문자 · 텍스트 스타일 겹침 파일을 CSS로 내보내 줄 이름 확인

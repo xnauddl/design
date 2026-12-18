@@ -1469,7 +1469,7 @@
   - 그룹이 바뀌면: "그룹 이동: {이전 그룹} → {새 그룹}".
     - 같은 컬렉션에 이름이 `{새 그룹}/`로 시작하는 다른 변수가 없으면 "(새 그룹)"을 붙인다.
     - 같은 컬렉션에 이름이 `{이전 그룹}/`로 시작하는 다른 변수가 없으면 "· {이전 그룹} 그룹은 비어서 사라져요"를 붙인다.
-  - CSS 이름(코드 내보내기와 같은 규칙)이 **다를 때만**: "CSS: {이전} → {새}". 다른 로컬 변수(모든 컬렉션 — CSS 내보내기는 컬렉션을 나누지 않는다)와 CSS 이름이 같아지면 "· CSS 이름이 같아져요: {그 변수 이름}"를 붙인다(경고만, 저장은 된다).
+  - CSS 이름(코드 내보내기와 같은 바탕 이름 규칙 — 한글 그대로 · 겹칠 때 붙는 `-2`는 계산하지 않음, ia-v4 §2.16 CN-D7)이 **다를 때만**: "CSS: {이전} → {새}". 다른 로컬 변수(모든 컬렉션 — CSS 내보내기는 컬렉션을 나누지 않는다)와 CSS 이름이 같아지면 "· CSS 이름이 같아져요: {그 변수 이름}"를 붙인다(경고만, 저장은 된다).
 
 **값 칸** (컬렉션의 모든 모드, 한 줄씩)
 - **값일 때** 타입별 입력
@@ -1661,7 +1661,7 @@
     - **글(2026-12-16 B20-D7로 키와 함께 없어짐 — 아래는 그 전 기록):** 새 키 `export.dupGlobal` — 실제 글 `Global끼리 이름이 같은 {n}개는 "{col}" 것만 냈어요: {names}`(col = 남은 변수의 컬렉션 이름 — 겹친 이름마다 남은 변수의 `collectionName`이 모두 있고 모두 같을 때. 이름이 같은 다른 컬렉션은 하나로 보인다 — 받아들임). 그 밖(하나라도 없거나 섞임)은 새 키 `export.dupGlobalMixed` — 실제 글 `Global끼리 이름이 같은 {n}개는 앞 컬렉션 것만 냈어요: {names}`. names는 `export.clash`와 같은 규칙(이름순 앞 3개 + `list.usesMore`). 예: `CSS — tokens.css로 저장했어요. Global끼리 이름이 같은 2개는 "DSL UI 재확인" 것만 냈어요: color/blue/500, color/gray/0`.
     - **자리 · 종류:** 저장 성공 글 뒤에 한 칸 띄고 붙인다. `export.clash`도 있으면 `export.clash` 다음에 한 칸 띄고 이어 붙인다. 둘 중 하나라도 있으면 `warn`. 같은 이름이 두 알림에 모두 나올 수 있다(Global끼리 겹치고 거울 아닌 Semantic도 있을 때 — 받아들임). CSS · W3C 둘 다 같다(W3C도 같은 이름은 하나만 낸다 — `exportTokens`가 형식과 무관하게 `dedupeByName`을 먼저 한다).
     - **메시지 · 함수:** `EXPORT_RESULT`에 새 필드 `globalDupes: string[]`(이름, 중복 없이 이름순) · `globalDupesFrom?: string`(위 col — 하나로 같을 때만). `exporters.ts` 새 함수 `exportGlobalDupes(vars): { names, from? }`가 세고(입력 `ExportVarInput`에 새 필드 `collectionName?` — `code.ts` EXPORT가 그 컬렉션의 `name`을 넣는다), `code.ts` EXPORT가 실어 보낸다. 상태 줄 꼬리는 `exporters.ts`의 순수 함수 `exportStatusTail(clashes, dupes, from)`(= `exportClashNotice` + 한 칸 + 새 `exportDupNotice(dupes, from)`, 빈 쪽은 뺌)가 만들고 `ui.ts`는 `saved + " " + 꼬리`로 잇는다(꼬리가 비면 `saved`만).
-  - **이번에 하지 않음:** CSS 이름에서 한글 같은 글자가 지워지는 문제(`kebab` — `color/가`의 한글이 사라져 다른 이름과 겹칠 수 있음) — ROADMAP 나중 후보.
+  - **CSS 이름(2026-12-18 B.123 — ia-v4 §2.16 CN-D1–CN-D7이 정본):** 줄 이름은 CSS 전용 `cssKebab`(한글 등 ASCII 밖 글자는 그대로)로 만들고, 서로 다른 변수 · 텍스트 스타일이 같은 CSS 이름이 되면 파일에서 뒤에 나오는 묶음의 바탕 이름 끝에 `-2`(이어서 `-3`…)를 붙인다. 별칭 `var(…)` · 모드 블록도 같은 이름. (예전 문장 "이번에 하지 않음: 한글이 지워지는 문제"는 B.123으로 철회.)
 
 ### 4.5 변수 탭 — 만들기
 
