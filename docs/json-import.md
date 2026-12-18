@@ -11,7 +11,7 @@
 
 | ID | 결정(2026-12-18 사용자 「모두 추천」) |
 |---|---|
-| **JI-D1** 무료 · Pro (2026-12-18 사용자 결정 카드 「무료도 전부 가져오기」 — Q1 A를 바꿈) | **가져오기 전부 무료** — 읽기 · 미리보기 · Global · Semantic 변수 만들기 · 값 바꾸기 · 모드 만들기 · 텍스트 스타일 만들기 · 바꾸기 모두. 가져온 것은 끝나자마자 변수 탭 목록에 나오고 바로 쓴다(§6.2 다시 읽기). F1 · §6의 "Semantic · 텍스트 스타일 · 모드 만들기는 유료"에 대한 **예외**(브랜드 팔레트 무료 예외와 같은 꼴 — 파일에서 옮겨 오는 일이므로). 처음 Q1 A(새 Semantic · 새 모드 · 텍스트 스타일 Pro)는 사용자 "가져왔으면 사용은 할 수 있어야지"로 뒤집힘 |
+| **JI-D1** 무료 · Pro (2026-12-18 사용자 결정 카드 「무료도 전부 가져오기」 — Q1 A를 바꿈) | **가져오기 전부 무료** — 읽기 · 미리보기 · Global · Semantic 변수 만들기 · 값 바꾸기 · 모드 만들기 · 텍스트 스타일 만들기 · 바꾸기 모두. 가져온 **변수 · 모드는 끝나자마자 변수 탭 목록에 나오고** 바로 쓴다(§6.2 다시 읽기). 텍스트 스타일은 변수가 아니라 변수 탭에는 없고 Figma 스타일 패널에 나오며, 선택 탭 연결의 기존 텍스트 스타일 연결(무료)로 쓴다(도구 탭 텍스트 스타일 화면은 지금처럼 유료 — §5). F1 · §6의 "Semantic · 텍스트 스타일 · 모드 만들기는 유료"에 대한 **예외**(브랜드 팔레트 무료 예외와 같은 꼴 — 파일에서 옮겨 오는 일이므로). 처음 Q1 A(새 Semantic · 새 모드 · 텍스트 스타일 Pro)는 사용자 "가져왔으면 사용은 할 수 있어야지"로 뒤집힘 |
 | **JI-D2** 받는 형식 (Q2 A) | DTCG(`$value` · `$type`)와 옛 형식(`value` · `type` — Tokens Studio · Style Dictionary) 둘 다, 한 파일에 세트 여러 개(우리 내보내기 WJ-D1 · Tokens Studio)와 세트 없는 나무 하나 모두. Figma 자체 내보내기(`$extensions.com.figma`)도 받는다(§3) |
 | **JI-D3** 어느 컬렉션 (Q3 A) | 세트 이름을 먼저 본다(`global…` → Global, `semantic…` → Semantic). 이름으로 못 정하면 값이면 Global · 별칭이면 Semantic(§3.4). 넣는 곳은 늘 **플러그인 컬렉션**(`ensureOwnedCollection` — ia-v4 §2.13 "플러그인 컬렉션에만") |
 | **JI-D4** 이름 겹침 (Q4 A) | 넣을 컬렉션에 같은 이름이 있고 값이 다르면 그 줄은 **꺼진 채**(켜야 덮어씀) · 켠 채 [가져오기]를 누르면 확인 한 번. 종류가 다르면 못 받음 |
@@ -144,7 +144,8 @@
 ## 5. 무료 · Pro (JI-D1)
 
 - 가져오기에는 요금제 잠금이 없다 — 무료 · Pro 모두 모든 줄을 켜고 가져온다(🔒 · 안내 줄 · `showPaidReason` 없음). 등급이 바뀌어도(`LICENSE_STATUS`) ③을 다시 그리지 않는다.
-- 가져온 Semantic 변수 · 모드 · 텍스트 스타일은 다른 기존 변수와 같다 — 무료도 변수 탭에서 보기 · 고치기 · 지우기 · 연결(F7). 단 가져온 뒤 **무료가 플러그인 Semantic 컬렉션에 새 변수 · 복제**를 만드는 일은 지금처럼 유료(§6 — 이 예외는 가져오기 팝업 안에서만).
+- 가져온 Semantic 변수 · 모드는 다른 기존 변수와 같다 — 무료도 변수 탭에서 보기 · 고치기 · 지우기 · 연결(F7). 가져온 텍스트 스타일은 Figma 스타일 패널 · 선택 탭 기존 텍스트 스타일 연결(무료)로 쓴다. 도구 탭 텍스트 스타일 화면(`READ_TEXT_STYLES` · `SCAN_TEXT_STYLES` — `requirePaid('textStyles')`)은 그대로 유료.
+- **코드 길:** `IMPORT_APPLY`는 Figma API(`createVariable` · `addMode` · `createTextStyle`)를 직접 부른다. 유료 검사가 든 기존 메시지 처리(`CREATE_VARIABLE` · `DUPLICATE` 의 `paidSemanticTarget` · `GENERATE_DARK_MODE` · 텍스트 스타일 메시지의 `requirePaid`)를 다시 쓰지 않는다. 단 가져온 뒤 **무료가 플러그인 Semantic 컬렉션에 새 변수 · 복제**를 만드는 일은 지금처럼 유료(§6 — 이 예외는 가져오기 팝업 안에서만).
 
 ## 6. 가져오기
 
@@ -159,7 +160,7 @@
 5. **텍스트 스타일**: 글꼴 스타일 글을 정한다 — `listAvailableFontsAsync`에서 그 글꼴 이름(`fontFamily`)의 스타일 가운데 `readWeightStyle(style)`이 같은 굵기 · 같은 기울임인 첫 것(예 600 → "Semi Bold" 또는 "SemiBold" — 글꼴마다 다른 글을 그대로). 없으면 그 줄 실패 `import.failFont` "Font not available: {font}"({font} = "글꼴 굵기[ italic]"). 정했으면 `loadFontAsync` 뒤 만들기 / 바꾸기(실패도 같은 사유). 글꼴 목록은 실행마다 한 번 읽는다.
 - 새로 만든 변수에 `dsl.manual = 1`을 단다(ia-v4 §4.9 "직접 만든 변수 지키기" — 자동 만들기가 덮어쓰거나 지우지 않게). 바꾼 기존 변수의 표시는 건드리지 않는다.
 - 줄 하나가 실패해도 나머지는 한다. 진행은 `PROGRESS{op:'import', done, total}`(줄 단위).
-- 끝나면 하나라도 썼으면 `commitUndo` 한 번(다른 변수 쓰기와 같은 — ⌘Z 묶음은 Figma가 정함) → 변수 다시 읽기(§7 "플러그인 작업 직후").
+- 끝나면 하나라도 썼으면 다른 변수 쓰기와 같은 길로 `syncHiding()`(S-3b — 무료도 Semantic 별칭을 만들므로 숨김 맞춤이 생김) 뒤 `commitUndo` 한 번(다른 변수 쓰기와 같은 — ⌘Z 묶음은 Figma가 정함) → 변수 다시 읽기(§7 "플러그인 작업 직후").
 
 ### 6.3 결과
 - 팝업을 닫고 Toast(`notify` — 안 쓰는 변수 지우기 결과와 같은 길)에 `import.done` "{c} new · {u} updated"(EN-P1 결과 꼴) + 꼬리 `import.skippedPart` " · {s} skipped"(Same + Can't import + 끈 줄 + 잠긴 줄) · `import.failedPart` " · {f} failed" · `import.canceledPart` " · {x} canceled"(꼬리는 0이면 없음) + 맨 끝 `import.undoPart` " · {undo} to undo"(`{undo}` UW-D2 — 쓴 것이 1개 이상일 때만. 다른 `{undo}` 글처럼 끝에. 쓴 것 0이면 `import.done` 대신 `import.doneNone` "Nothing imported"). tone: 실패 0 — 쓴 것 > 0 success · 0 info / 실패 > 0 — 쓴 것 > 0 warning · 0 error(unused 규칙과 같음). 실패 이름 목록은 Toast `tip`(처음 5개 "이름 — 사유" + "…").
@@ -168,7 +169,7 @@
 
 ## 7. 코드 자리 · 메시지
 
-- **순수 `src/lib/importers.ts`**(새): `parseImport(text, base) → { items: ImportItem[]; sets: string[]; overridden: number; error?: ImportReadError }`(§3.1–§3.3 · §3.5 · §3.7 이름 짝까지, 별칭 대상은 이름만) · `classifyImport(items, existing, tier) → ImportRow[]`(§4 · §5 — 플러그인이 부르되 figma 없이 시험). `readWeightStyle` · `exportModeKey`는 `exporters.ts`에서 가져다 쓴다(둘 다 이미 export).
+- **순수 `src/lib/importers.ts`**(새): `parseImport(text, base) → { items: ImportItem[]; sets: string[]; overridden: number; error?: ImportReadError }`(§3.1–§3.3 · §3.5 · §3.7 이름 짝까지, 별칭 대상은 이름만) · `classifyImport(items, existing) → ImportRow[]`(§4 — 플러그인이 부르되 figma 없이 시험). `readWeightStyle` · `exportModeKey`는 `exporters.ts`에서 가져다 쓴다(둘 다 이미 export).
 - **메시지(`shared/messages.ts`):** UI → 플러그인 `IMPORT_PREVIEW{reqId, items}` · `IMPORT_APPLY{reqId, items, on: string[]}`(켠 줄 id) · `CANCEL{op:'import'}`. 플러그인 → UI `IMPORT_PREVIEW_RESULT{reqId, rows}` · `PROGRESS{op:'import'}` · `IMPORT_RESULT{reqId, created, updated, skipped, failed: {name, reason}[], canceled}` · `ERROR{op:'IMPORT_APPLY'}`.
 - 플러그인은 `IMPORT_APPLY` 때 `classifyImport`를 **다시** 돌려 미리보기 뒤 바뀐 것(그새 누가 변수를 바꿈)을 막는다 — 켠 줄이 이제 Same이면 건너뜀, 이제 Can't import면 실패(사유 그대로), New였는데 같은 이름이 생겼으면 Different로 보고 확인 없이 바꾸지 않고 실패 `import.failChanged` "Changed since preview — read again".
 - 쓰기 잠금 · 작업 이름: `ui.ts` `OPS` 표에 `IMPORT_APPLY: { results: ['IMPORT_RESULT'], label: 'op.import', go: () => showTab('variables'), write: true, rereadOnError: true }`(다른 쓰기와 같은 줄 서기 — 잠금 사유는 `bind.waitOp`의 `{op}` 자리에 `op.import` "Import from JSON"). 오류는 `case 'ERROR'`에서 `onUnusedError`처럼 먼저 도는 새 `onImportError`가 `ERROR{op:'IMPORT_APPLY'}`를 가로챈다(`OP_STATUS`는 쓰지 않음): ⓐ 팝업이 열려 있으면 ⑤ ⓑ 닫혔고 최소화가 아니면 error Toast `import.errApply` "Couldn't import"(`explainError` 한 줄은 `tip`) ⓒ 최소화 중이면 다른 쓰기 작업의 최소화 오류 규칙(OPS). 진행은 `case 'PROGRESS'`에서 `op === 'import'`를 팝업 띠로(unused `onUnusedProgress`와 같은 길). 읽기 왕복 `IMPORT_PREVIEW`는 쓰지 않으므로 `OPS`가 아니다(unused 읽기와 같음).
