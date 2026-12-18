@@ -7763,6 +7763,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   ⑥ 이어 붙는 조각(앞 " · " · " — " · 공백)은 지금처럼 키 안에 둔다(EN-P12 — `create.sum*` · `dark.*Part` · `cg.*Tail` · `dark.migrate*`).
   ⑦ 문장 속 버튼 이름은 “ ”(EN-P10): “Create Dark” · “Create Light” · “Read” · “Try again” · “Connect” · “Restore originals”.
   ⑨ (검토 1회차) `tools.tsReadFrom`은 `ui.html`이 이름 뒤에 그대로 붙이므로(`#tsReadName` + 이 키, title도 같은 순서) 앞 구분자를 둔 꼬리 " · text source"로 쓴다(코드 고침 없음). `cg.pvVariant` · `cg.pvVariantOf`의 {v} · {m}은 조합 **개수**라 "{v} combinations" · "{s} of {m} combinations". 상태 열 · 꼬리의 보류는 "Hold"(EN-D7 — "on hold" 안 씀). "target"은 두 뜻을 받아들인다 — 가리키는 변수(`edit.goTarget` · `edit.targetDeleted` · `edit.pickAria`)와 적용 대상(`cg.apply*`) — 레이어 속성 자리는 "spot"(`cg.mapColTarget` "Spot"). 켬 · 끔은 "on" · "turn on"으로 맞춘다("checked" 안 씀).
+  ⑩ (검토 2회차) `cg.genReason.*` · `cg.applyReason.*`는 `cg.resLine` "{name} — {reason}" 안에 들어가므로 안쪽 구분은 " · "(" — "를 두 번 쓰지 않음). `cg.summary` 줄은 라벨 앞 · 숫자 뒤("Candidates 5 · sets 2 · singles 3 · instances 0"), 이어 붙는 보류 칩은 결과 상태 이름이라 대문자 "Hold {h}"(EN-D7).
   ⑧ 이 PR 뒤 화면 글에 한글이 없다 → `test/terms.test.mjs`에 "STRINGS 값 · `ui.html` 보이는 폴백에 한글 없음" 검사를 더하고 한국어 `BANNED` 검사(1 · 3 · 4)를 지운다(`src/gallery/`는 terms 5b처럼 뺀다).
 
 | 키 | 지금 한국어 | 영어 |
@@ -7839,11 +7840,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `edit.groupMove` | 그룹 이동: {from} → {to} | Group move: {from} → {to} |
 | `edit.newGroup` | (새 그룹) | (new group) |
 | `edit.groupEmptied` | · {group} 그룹은 비어서 사라져요 | · group “{group}” becomes empty and is removed |
-| `edit.cssClash` | · CSS 이름이 같아져요: {name} | · same CSS name as {name} |
+| `edit.cssClash` | · CSS 이름이 같아져요: {name} | · same CSS name as “{name}” |
 | `edit.pickAria` | {mode} 가리킬 변수 고르기 | Choose a target for {mode} |
 | `edit.pickSearch` | 변수 이름으로 찾기 | Search by variable name |
 | `edit.writeValue` | 값으로 적기 | Use value |
-| `edit.pickOutOfRules` | 지금 대상은 규칙 밖이라 다시 고를 수 없어요 · 그대로 두면 바뀌지 않아요 | Target is outside the rules — stays unchanged |
+| `edit.pickOutOfRules` | 지금 대상은 규칙 밖이라 다시 고를 수 없어요 · 그대로 두면 바뀌지 않아요 | Target is outside the rules — can't re-pick |
 | `edit.pickNoMatch` | 맞는 변수가 없어요 | No matching variables |
 | `edit.confirm` | 고친 내용을 버릴까요? | Discard your changes? |
 | `edit.discard` | 버리기 | Discard |
@@ -7928,7 +7929,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.pvDetail` | 분석 자세히 · 기존 Instance {i} · 아이콘 {j} | Analysis details · {i} existing {i#instance\|instances} · {j} {j#icon\|icons} |
 | `cg.detailName` | 분석 자세히 | Analysis details |
 | `cg.pvVariant` | Variant {v} | {v} {v#combination\|combinations} |
-| `cg.pvVariantOf` | Variant {s} / {m} | {s} of {m} combinations |
+| `cg.pvVariantOf` | Variant {s} / {m} | {s} of {m} {m#combination\|combinations} |
 | `cg.offFixNote` | 구성을 정하면 켤 수 있어요 | Set it up to turn it on |
 | `cg.pvAfterConfig` | 속성 · 변수는 구성에서 정한 뒤에 보여요 | Properties and variables show after setup |
 | `cg.pvFix` |  · 구성에서 고칠 것이 있어요 |  · fix the setup |
@@ -7964,7 +7965,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.candHead` | 분석 결과 | Analysis result |
 | `cg.candSub` | (제안 — 아직 고르지 않았어요) | (suggestions — nothing chosen yet) |
 | `cg.secSummary` | 요약 | Summary |
-| `cg.summary` | 후보 {n} · Set 후보 {g} · 단일 {s} · 기존 Instance {i} | {n} {n#candidate\|candidates} · sets {g} · singles {s} · instances {i} |
+| `cg.summary` | 후보 {n} · Set 후보 {g} · 단일 {s} · 기존 Instance {i} | Candidates {n} · sets {g} · singles {s} · instances {i} |
 | `cg.summaryHeld` | 보류 {h} | Hold {h} |
 | `cg.statusDone` | 분석 완료 | Analysis done |
 | `cg.secSets` | Component Set 후보 | Component set candidates |
@@ -8175,7 +8176,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.resFailN` | 실패 {n} | {n} failed |
 | `cg.resMade` | 만들었어요 | Created |
 | `cg.resFailed` | 만들지 못했어요 | Couldn't create |
-| `cg.genReason.changed` | 분석 뒤 바뀌었어요 · 다시 분석해 주세요 | Changed after analysis — analyze again |
+| `cg.genReason.changed` | 분석 뒤 바뀌었어요 · 다시 분석해 주세요 | Changed after analysis · analyze again |
 | `cg.genReason.cancelHalf` | 취소로 끝까지 만들지 못했어요 | Canceled before finishing |
 | `cg.genReason.cancelNone` | 취소로 만들지 않았어요 | Canceled, not created |
 | `cg.genReason.hasInstance` | Instance가 있어 남겼어요 | Kept because it has instances |
@@ -8183,10 +8184,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.genReason.save` | 기록을 저장하지 못했어요 | Couldn't save the record |
 | `cg.genReason.error` | 만들지 못했어요 | Couldn't create |
 | `cg.genReason.deleteFail` | 지우지 못했어요 | Couldn't delete |
-| `cg.genReason.unclear` | 기록과 달라 보류했어요 | Doesn't match the record — Hold |
-| `cg.genReason.mapChanged` | 변수 연결이 맞지 않아요 · 2 미리보기에서 확인해 주세요 | Variable connections don't match — check in 2 Preview |
+| `cg.genReason.unclear` | 기록과 달라 보류했어요 | Doesn't match the record · Hold |
+| `cg.genReason.mapChanged` | 변수 연결이 맞지 않아요 · 2 미리보기에서 확인해 주세요 | Variable connections don't match · check in 2 Preview |
 | `cg.genReason.mapFail` | 변수를 연결하지 못했어요 | Couldn't connect variables |
-| `cg.genReason.propChanged` | 속성 자리가 바뀌었어요 · 2 미리보기에서 확인해 주세요 | Property spots changed — check in 2 Preview |
+| `cg.genReason.propChanged` | 속성 자리가 바뀌었어요 · 2 미리보기에서 확인해 주세요 | Property spots changed · check in 2 Preview |
 | `cg.genReason.propFail` | 속성을 만들지 못했어요 | Couldn't create properties |
 | `cg.genReason.verify` | 만든 뒤 확인이 맞지 않아요 | Check after creating didn't match |
 | `cg.resVarChanged` | 실행 중 변수가 바뀌었어요 | Variables changed during the run |
@@ -8256,7 +8257,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.applyReason.changed` | 확인한 뒤 바뀌었어요 | Changed after checking |
 | `cg.applyReason.kept` | 적용하지 못해 원래대로 두었어요 | Couldn't apply, left as is |
 | `cg.applyReason.restored` | 적용하지 못해 원본을 다시 보이게 했어요 | Couldn't apply, original shown again |
-| `cg.applyReason.restore` | 원본을 다시 보이게 하지 못했어요 · 직접 확인해 주세요 | Couldn't show the original again — check it |
+| `cg.applyReason.restore` | 원본을 다시 보이게 하지 못했어요 · 직접 확인해 주세요 | Couldn't show the original again · check it |
 | `cg.applyReason.save` | 기록을 저장하지 못했어요 | Couldn't save the record |
 | `cg.applyReason.cancel` | 취소로 적용하지 않았어요 | Canceled, not applied |
 | `cg.applyReason.error` | 적용하지 못했어요 | Couldn't apply |
@@ -8299,7 +8300,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `tools.darkListHead` | Semantic {n}개 | {n} Semantic |
 | `tools.darkCalc` | 연결됨 | Connected |
 | `tools.darkUser` | 직접 | Custom |
-| `tools.darkUserTip` | 직접 고친 Dark 연결이라 [다크 만들기]가 그대로 둬요 | “Create Dark” leaves Dark connections you edited |
+| `tools.darkUserTip` | 직접 고친 Dark 연결이라 [다크 만들기]가 그대로 둬요 | “Create Dark” keeps Dark connections you edited |
 | `tools.darkNone` | 없음 | None |
 | `tools.darkNoneTip` | [다크 만들기]로 연결해요 | “Create Dark” connects it |
 | `tools.darkStaleTip` | Light가 바뀌어 다시 연결해요 | Light changed, so it connects again |
