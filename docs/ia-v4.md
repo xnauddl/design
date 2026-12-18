@@ -74,7 +74,7 @@
 | W3C JSON 세트 · 이름 안 숫자 정렬 WJ-D1–WJ-D6 (결정 2026-12-17 — 명세 §2.12 · 체크 B.118. 구현됨 — PR #317, 실기 pass 2026-12-17) | 2026-12-17 사용자 결정 Q1 A · Q2 A · Q3 A · Q4 A · 제안 1–4(ROADMAP 7-6). **WJ-D1** W3C 맨 위 = 세트 `global` · `semantic` · `typography` · 모드 세트 `{계층}-{모드 키}` + 마지막 `$metadata.tokenSetOrder`(기본 → typography → 모드), 빈 세트 생략, `$themes` 없음 · **WJ-D2** 세트 안은 지금 나무 그대로, 별칭 `{…}` 그대로 · **WJ-D3** 모드 세트는 W3C 잎이 기본과 다른 변수만 · **WJ-D4** `typography` 세트 안 경로 `typography/…` 유지 · **WJ-D5** CSS · JSON 이름순을 숫자 비교로 · **WJ-D6** 팝업 · 메시지 · 파일 이름 그대로 |
 | 내보내기 단추 자리 EX-D1–EX-D5 (결정 2026-12-17 — 명세 §2.13 · 체크 B.119. 구현 · 실기 확인 끝 2026-12-17 — #318) | 2026-12-17 사용자 결정(ROADMAP 7-4 다시 열기 — 대략 시안 `b119/rough/` v3 「시안 OK」 · 코멘트 "검색 옆으로 옮기면 여기(탭 줄) 버튼은 삭제" · "좌측 판넬은 이 UI 그대로"). **EX-D1** 탭 줄 [내보내기](`#btnHeadExport`)를 없애고 변수 탭 머리 줄로 옮김(입구는 하나) · **EX-D2** 자리 = 검색 칸 바로 뒤 · [안 쓰는 변수 찾기] 앞, 아이콘 Lucide `download`, 툴팁 · 이름 "코드로 내보내기" 그대로 · **EX-D3** 누르면 지금 팝업 그대로(`openExportPopup` — 닫으면 포커스 이 단추, 그사이 빈 상태가 되면 빈 상태 [＋ 변수 만들기]) · 잠금 없음 그대로 · **EX-D4** 머리 줄이 안 보일 때(불러오는 중 · 변수 0개 빈 상태 · 다른 탭 · 설정)는 내보내기 입구가 없다 — 받아들임(2026-12-17 사용자 — 빈 상태 줄 단추 안 B를 시안에서 보고 "삭제하자") · **EX-D5** 바꾸지 않음: 왼쪽 트리(컬렉션 ▾ · 모든 변수 · 그룹) · 오른쪽 표(모드마다 열 — VF-D1) · 목록 순서(B.41) · 팝업 · 설정. 7-4 옛 잠금의 사이드바 모드 트리 · WJ-D5 재사용 · ⋯ 항목 빼기는 하지 않는다 |
 | 변수 탭 빈 상태 VE-D1–VE-D5 (결정 2026-12-17 — 명세 §2.14 · 체크 B.120. 구현 · 실기 확인 끝 2026-12-17 — #319) | 2026-12-17 사용자 결정(정밀 시안 코멘트 "선택에서 변수 만들기 · 변수 만들기가 같은 규모로 같은 줄 — 혼란" → 대략 시안 3안 `b119/empty-rough/` 가운데 **안 1**). **VE-D1** 가운데 묶음 = 제목 「아직 변수가 없어요」 · 설명 1줄(등급별 새 키 둘) · 주 버튼 [선택에서 변수 만들기] · **VE-D2** 기준이 없으면 주 버튼 잠김 + 아래 안내 `status.noSelection` · **VE-D3** [＋ 변수 만들기]는 목록 화면과 같은 **아래 고정 줄**(빈 상태는 창 전체 폭) · **VE-D4** 포커스 · Toast 자리 · **VE-D5** 바꾸지 않음(컬렉션 규칙 · 검색어 지움 · 머리 줄 · 사이드바 숨김) |
-| 스타일 → 변수 ST-D1–ST-D5 (결정 2026-12-18 — 명세 §4.11b · 체크 B.127. 아직 구현 전) | 2026-12-18 사용자 「모두 추천」(Q1–Q5 A). 도구 탭 새 줄 "Styles to variables" — 이 파일의 로컬 색 · 글자 · 효과(그림자 색) 스타일 값으로 Global을 만들거나 다시 쓰고, 스타일 이름으로 Semantic을 만들어 **스타일 안에 붙인다**(스타일 · 레이어는 그대로). 무료 = 미리보기 · Global 만들기, Pro = Semantic · 스타일에 붙이기(F1 그대로 — B.128과 같은 선). 그러데이션 · 이미지 칠은 Hold, 이미 붙은 칸은 그대로 |
+| 스타일 → 변수 ST-D1–ST-D6 (결정 2026-12-18 — 명세 §4.11b · 체크 B.127. 아직 구현 전) | 2026-12-18 사용자 「모두 추천」(Q1–Q5 A). 도구 탭 새 줄 "Styles to variables" — 이 파일의 로컬 색 · 글자 · 효과(그림자 색) 스타일 값으로 Global을 만들거나 다시 쓰고, 스타일 이름으로 Semantic을 만들어 **스타일 안에 붙인다**(스타일 · 레이어는 그대로). 전부 무료(ST-D6 — F1 · F2 예외, B.128 JSON 가져오기와 같은 선. 처음 ST-D1 "F1 그대로"를 바꿈). 그러데이션 · 이미지 칠은 Hold, 이미 붙은 칸은 그대로 |
 
 ## 1. 왜 바꾸나
 
@@ -4927,12 +4927,12 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - 브랜드 팔레트 한 번에 Global 66–110개가 무료로 생긴다(Q4 · R4-D1).
 - 텍스트 스타일 도구는 줄마다 값을 고치지 못한다(T-D4 — 기본 단계만 만드는 도구, Q2-1).
 
-### 4.11b 도구 탭 — 스타일 → 변수 (B.127, 2026-12-18 사용자 결정 ST-D1–ST-D5)
+### 4.11b 도구 탭 — 스타일 → 변수 (B.127, 2026-12-18 사용자 결정 ST-D1–ST-D6)
 
-이 파일의 **로컬 스타일**(색 · 글자 · 효과) 값으로 변수를 만들고(같은 값 변수가 있으면 다시 쓴다) **스타일 안에 변수를 붙인다.** 스타일 · 레이어는 그대로 남는다 — 레이어는 스타일을 통해 변수를 쓴다. ROADMAP "색·효과 스타일 → 변수" · Pro 가격 근거("옮기기 묶음"). 대략 시안 `/mnt/project-files/b127/rough/b127-rough.png`(명세 PR에 넣지 않음 — 이 절과 다르면 이 절이 맞다: 시안의 `color/black/a20` → 아래 이름 규칙의 `color/gray/950-a20` 꼴, "link" → "connect").
+이 파일의 **로컬 스타일**(색 · 글자 · 효과) 값으로 변수를 만들고(같은 값 변수가 있으면 다시 쓴다) **스타일 안에 변수를 붙인다.** 스타일 · 레이어는 그대로 남는다 — 레이어는 스타일을 통해 변수를 쓴다. ROADMAP "색·효과 스타일 → 변수"(처음 Pro 가격 근거 "옮기기 묶음"으로 잡았으나 ST-D6으로 전부 무료). 대략 시안 `/mnt/project-files/b127/rough/b127-rough.png`(명세 PR에 넣지 않음 — 이 절과 다르면 이 절이 맞다: 시안의 `color/black/a20` → 아래 이름 규칙의 `color/gray/950-a20` 꼴, "link" → "connect").
 
 **결정(2026-12-18 사용자 「모두 추천」 = Q1–Q5 모두 A)**
-- **ST-D1(Q1 A) 무료선 = F1 그대로:** 미리보기(읽기) · **Global 변수 만들기는 무료**, **스타일에 변수 붙이기 · Semantic 만들기는 Pro.** B.128(JSON 가져오기)과 같은 선(값 → Global 무료, 별칭 · 붙이기 Pro). F1에 예외를 만들지 않는다.
+- ~~**ST-D1(Q1 A) 무료선 = F1 그대로:** 미리보기 · Global 만들기 무료, 스타일에 붙이기 · Semantic Pro~~ → **ST-D6(2026-12-18 사용자 결정 카드 「전부 무료」 — B.128 JSON 가져오기가 전부 무료가 된 뒤 같은 논리) 이 도구는 전부 무료:** 미리보기 · Global · Semantic 만들기 · 스타일에 붙이기 모두 무료. F1("Semantic 변수는 유료") · F2의 **예외**다(§6 줄 · B.128 JI-D1과 같은 꼴). 무료 화면 · 잠금 줄 · 무료 버튼은 없다 — 무료와 Pro가 같은 화면이다.
 - **ST-D2(Q2 A) 범위 = 색 + 글자 + 효과(그림자 색만):** 칠 스타일(PaintStyle)의 단색 칠 · 텍스트 스타일(TextStyle)의 글자 크기 · 줄 높이 · 자간 · 글꼴 · 효과 스타일(EffectStyle)의 그림자(DROP_SHADOW · INNER_SHADOW) 색. 격자 스타일(GridStyle) · 그림자 크기(radius · spread · offset) · 흐림 효과는 하지 않는다(나중 후보).
 - **ST-D3(Q3 A) 이름 = 값은 Global, 스타일 이름은 Semantic, 스타일에는 Semantic을 붙인다:** "역할은 Semantic 별칭으로만"(`colorName.ts` 머리 주석 원칙 #3) · 텍스트 스타일 도구가 이미 하는 꼴(`font-size/{스타일 이름}` Semantic → Global — §4.3 Text Style 탭 "켠 속성만")과 같은 구조다.
 
@@ -4945,7 +4945,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 **도구 목록 줄(ST-D4)**
 - 자리: [Text styles] 줄 아래, [Create components] 줄 위(`ui.html` `#toolList` — `data-tool="stv"`). 아이콘 Lucide `arrow-left-right`. 이름 `tools.stv` "Styles to variables" · 설명 `tools.stvSub` "Connect variables to local styles".
-- **🔒 없음** — 무료도 들어가 미리보기 · Global 만들기를 할 수 있다(브랜드 팔레트 줄과 같음, T-D2의 🔒은 들어가도 아무것도 못 하는 도구만). 접근성 이름 "{이름} · {설명}"(`renderToolRows` 꼴 — 유료 꼬리 없음).
+- **🔒 없음** — 전부 무료(ST-D6, 브랜드 팔레트 줄과 같음). 접근성 이름 "{이름} · {설명}"(`renderToolRows` 꼴 — 유료 꼬리 없음).
 - `ToolId` · `ToolScreen`에 `'stv'`, `TOOL_TITLE.stv = 'tools.stv'`. 세션 기억 · 스크롤 열쇠 `tools:stv`(T-P3 그대로).
 
 **화면 — 읽기(미리보기, 쓰기 없음)**
@@ -4971,7 +4971,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **읽기 때:** 화면에 들어올 때마다 · [Read again](머리 오른쪽 링크 — 읽은 뒤) · 실행 결과에서 [Done]을 누를 때 읽는다. 읽는 동안 "Reading styles…"(`stv.reading`). 읽기는 쓰지 않는다. **ST-P1 이 화면은 무료도 읽는다** — 지금 `toolRead()`(`ui.ts` 4580)의 `!isPaid`면 읽지 않음은 다크 · 텍스트 스타일 화면에만 남긴다. 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로).
+- **읽기 때:** 화면에 들어올 때마다 · [Read again](머리 오른쪽 링크 — 읽은 뒤) · 실행 결과에서 [Done]을 누를 때 읽는다. 읽는 동안 "Reading styles…"(`stv.reading`). 읽기는 쓰지 않는다. **ST-P1 이 화면은 무료도 읽는다(ST-D6)** — 지금 `toolRead()`(`ui.ts` 4580)의 `!isPaid`면 읽지 않음은 다크 · 텍스트 스타일 화면에만 남긴다. 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로).
 - **목록:** 종류 머리 줄 Color · Text · Effect(스타일 0개인 종류는 머리 줄도 없음) + 스타일 줄. 순서는 `getLocal*StylesAsync`가 주는 순서(Figma 스타일 패널 순서). 머리 줄 글 "{종류}  {n} {n#style|styles}". 줄은 트리 3화면 줄 모양(§2.8 — 카드 안 카드 없음, 줄 사이 선 · 배경 · 테두리 없음), 높이 32.
 - **줄 칸:** 체크 · 견본(색 = 그 칠 · 그림자의 색 네모 14, 여러 칠이면 첫 칠 · 글자 = "Aa") · 스타일 이름(가운데 말줄임) · **만들 변수**(회색 — "{Global} + {Semantic}", 글자는 속성 " · "로 잇고 넘치면 말줄임 · 툴팁에 전체) · **상태 꼬리**(오른쪽):
   | 꼬리(키) | 뜻 | 체크 |
@@ -4981,9 +4981,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   | **Connected**(`stv.tagConnected`) | 다룰 칸이 모두 이미 변수에 붙어 있다 — 만들 칸 글 "Already connected"(`stv.whyConnected`) | 끔 · 잠김 |
   | **Hold**(`stv.tagHold`) | 할 수 없다 — 만들 칸 자리에 이유: "Not a solid color"(`stv.whyPaint` — 그러데이션 · 이미지 · 동영상) · "No shadow color"(`stv.whyNoShadow` — 효과 스타일에 보이는 그림자가 없음) · "Nothing to connect"(`stv.whyNothing` — 글자 스타일의 네 속성이 모두 아래 "글자" 규칙으로 빠짐) | 끔 · 잠김 |
 - 체크는 줄마다 끌 수 있다(기본 켬). 잠긴 줄은 흐림(지금 잠긴 줄 모양) · Tab 정지점 없음.
-- **아래 고정 줄:** 왼쪽 요약 "{c} new · {r} reused"(+ " · {h} Hold" — h > 0일 때, `stv.sum` · `stv.sumHold`). c · r는 켠 줄만 센다 — c = 새로 만들 변수 수(Pro = Global + Semantic, **무료 = Global만** — 무료 버튼 g와 같은 수), r = 다시 쓸 변수 수. h = Hold 줄 수(Hold 줄은 늘 꺼져 있으므로 켬과 상관없이 센다). 오른쪽 주 버튼:
-  - Pro: **[Connect {s} {s#style|styles}]**(`stv.run` — s = 켠 줄 수). s = 0이면 잠김.
-  - 무료: **[Create {g} {g#variable|variables}]**(`stv.runFree` — g = 켠 줄이 새로 만들 **Global** 수). g = 0이면 잠김. 아래 고정 줄 바로 위에 **잠금 줄 하나**(새 요소 `#stvLock` — 회색 11px 글 한 줄, 점선 · 카드 아님): "🔒 {잠긴 것} · [License →]"(EN-P10 · UW-P20 꼴) — 글 `stv.lockWhat` "🔒 Connecting styles · Semantic" + 링크 단추 `status.paidAction`(License →, 누르면 지금 `btnToolLicense`와 같이 ⚙ 설정 › 라이선스). 다크 · 텍스트 스타일 화면의 `#toolLock`(몸통을 대신하는 점선 상자 — `renderToolLock`은 dark · ts만)은 쓰지 않는다. 무료 화면의 줄 · 꼬리는 Pro와 같다(무엇이 생기는지 보여 준다).
+- **아래 고정 줄:** 왼쪽 요약 "{c} new · {r} reused"(+ " · {h} Hold" — h > 0일 때, `stv.sum` · `stv.sumHold`). c · r는 켠 줄만 센다 — c = 새로 만들 변수 수(Global + Semantic), r = 다시 쓸 변수 수. h = Hold 줄 수(Hold 줄은 늘 꺼져 있으므로 켬과 상관없이 센다). 오른쪽 주 버튼:
+  - 주 버튼 **[Connect {s} {s#style|styles}]**(`stv.run` — s = 켠 줄 수, 무료 · Pro 같음). s = 0이면 잠김.
 - **빈 상태:** 로컬 스타일이 색 · 글자 · 효과 모두 0이면 목록 대신 점선 빈 자리 "No local color, text or effect styles"(`stv.empty`) · 아래 줄 없음.
 
 **만들 변수 — 이름 · 다시 쓰기(ST-D3)**
@@ -4994,7 +4993,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - 값: 모든 모드에서 그 Global을 가리키는 별칭(지금 Semantic 만들기와 같음 — `variables.ts` 713 · 833). 용도(ST-P6): 지금 Semantic 만들기의 식 `scopeForSemanticRole(name) ?? (가리킬 Global의 용도)`(`variables.ts` 714)에 **칸 종류의 용도를 합치고 `mergeScopes`(`bind.ts` 929 — `ALL_SCOPES`면 그대로, `ALL_FILLS`가 있으면 개별 칠 용도를 뺌 · 타입에 맞지 않는 것은 버림)로 정리한다**(Figma는 `ALL_SCOPES` · `ALL_FILLS`를 다른 용도와 함께 받지 않는다 — 예 `color/Surface/Muted` 역할 용도 `FRAME_FILL` · `SHAPE_FILL` + 칠 → `ALL_FILLS` · `STROKE_COLOR`, 역할 말이 없고 Global이 `ALL_SCOPES`면 `ALL_SCOPES`) — 칠 = `ALL_FILLS` + `STROKE_COLOR`, 그림자 = `EFFECT_COLOR`, 글자 = 그 속성 용도(칠 · 그림자 스타일 이름에 역할 말(`Text` · `Shadow` 등)이 있어 — 글자는 앞말이 `font-size/` 등이라 역할 용도가 나오지 않는다 — 한 용도만 나오거나, 역할 말이 없어 Global 용도를 물려받아도 그 스타일 칸의 고르개에 나타나게). `scopeAdd`는 지금처럼 칸 `allowed[0]` 하나(칠 = `ALL_FILLS`)를 더한다. 새로 만드는 Global의 용도는 다음과 같고 같은 정리를 거친다(칠 = `ALL_FILLS` + `STROKE_COLOR` · 그림자 = `EFFECT_COLOR` · 글자 = 속성 용도 · 글꼴 = `FONT_FAMILY`). 용도를 읽고 쓸 때는 숨긴 용도 규칙(S-3b — `hiddenScopes.ts` `scopesOf` · `setScopes`, 원래 용도로)을 거친다.
   - **표시(ST-P4):** 플러그인 쓰임 역할 표시 `dsl.autoRole`(`AUTO_ROLE_KEY`)는 **달지 않는다** — 스타일 이름에서 온 역할이라 이름 정리 · 쓰임 역할 다시 만들기가 이름을 바꾸면 안 된다. 그래서 이 Semantic은 사용자 별칭처럼 연결 · 만들기 후보에 든다(§2.9 "별칭 먼저"). `candidateOrder`는 이름을 코드 단위 순으로 견주므로 대문자로 시작하는 `color/Primary/…`는 같은 값의 소문자 역할(`color/background/…`)보다 **늘 먼저** 뽑힌다. 스타일 이름 = 역할이라는 이 기능의 뜻과 같으므로 받아들인다.
   - **글꼴 — ST-P5(지금 규칙을 넓힘):** Semantic 없이 스타일 `fontFamily`에 Global STRING을 바로 붙인다. 고르는 법은 지금 "스타일의 글꼴 변수"(§4.3 — 계층 Global 컬렉션의 같은 값 STRING, 플러그인 Global 먼저 → 이름 순)와 같고, **없으면 `font-family/{글꼴}` Global을 새로 만든다**(지금 규칙은 만들지 않는다 — 이 도구에서만 새 규칙).
-- **무료(ST-D1):** Global만 만든다(같은 값이 있으면 만들지 않음). Semantic을 만들지 않고 스타일에 아무것도 붙이지 않는다 — 실행 뒤 무료 사용자는 변수 탭 · 연결로 Global을 쓸 수 있다.
+- **무료(ST-D6):** Pro와 같다 — Semantic 만들기 · 스타일에 붙이기도 한다. 실행 메시지는 유료 검사(`code.ts` `requirePaid`)를 거치지 않는 새 메시지 `STV_RUN`이다(Semantic을 만드는 지금 메시지들의 유료 검사는 그대로).
 
 **말(EN-P1 메모):** 스타일 칸에 변수를 붙이는 일도 "connect"로 쓴다(레이어 곳에 붙이는 일과 같은 뜻 — Figma 화면도 스타일 칸에 "Apply variable"). 스타일 수는 "style(s)", 레이어 곳 "spot"은 쓰지 않는다.
 
@@ -5006,14 +5005,13 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 **실행**
 - 작업 이름 `op.stv` "Styles to variables"(쓰기 잠금 "Wait for {op} to finish" · 실패 Toast "{op} failed" · OPS 목록 — `goTool` 타입에 `'stv'`도). 쓰기 중에는 다른 쓰기가 잠긴다(지금 도구와 같음).
-- 메시지: UI → `STV_READ` → 플러그인 `STV_PLAN{groups, sum}`(읽기) · UI → `STV_RUN{styleIds, free}` → `STV_RESULT`. 계획 계산은 순수 함수(새 `src/lib/styleVars.ts` — 테스트 대상), 읽기 · 쓰기는 `code.ts`.
+- 메시지: UI → `STV_READ` → 플러그인 `STV_PLAN{groups, sum}`(읽기) · UI → `STV_RUN{styleIds}` → `STV_RESULT`. 계획 계산은 순수 함수(새 `src/lib/styleVars.ts` — 테스트 대상), 읽기 · 쓰기는 `code.ts`.
 - **쓰기 직전 다시 확인:** 켠 스타일마다 지금 값을 다시 읽어 읽기 때와 다르면(값 · 칠 종류 · 붙은 칸 · 이름) 그 스타일은 쓰지 않고 결과에 Hold "Changed since read"(`stv.whyChanged`)로 센다. 지워진 스타일도 같다.
-- 순서: Global 만들기(다시 쓰기 확인 포함) → (Pro) Semantic 만들기 → (Pro) 스타일마다 칸 붙이기. 묶음마다 양보한다(`bind.ts` 연결 묶음 크기와 같은 값). 중간 취소 없음(다른 도구와 같음 — 진행 글 "Connecting styles…"(`stv.running`)).
+- 순서: Global 만들기(다시 쓰기 확인 포함) → Semantic 만들기 → 스타일마다 칸 붙이기. 묶음마다 양보한다(`bind.ts` 연결 묶음 크기와 같은 값). 중간 취소 없음(다른 도구와 같음 — 진행 글 "Connecting styles…"(`stv.running`)).
 - 스타일 하나에서 붙이기가 실패하면 그 스타일만 Failed로 세고 다음으로 간다(이미 만든 변수는 남김 — 다른 스타일이 쓸 수 있다). 하나라도 바꿨으면 끝에 `commitUndo` 한 번.
 
 **결과 — 같은 화면, 목록 자리에**
-- Pro: 첫 줄(초록 — B.122 `.ok`) "✓ {s} {s#style|styles} connected · {c} new {c#variable|variables}"(`stv.done` — "✓ "까지 키 글에 든다), 다음 줄 "{r} reused"(r > 0) · 주황(`.warn`) "{h} Hold"(h > 0 — 뒤에 이유별 " · {이름}" 처음 3개) · "{f} failed"(f > 0 — 툴팁 Figma 원문 오류). 안내 한 줄(회색) "Layers using these styles now use the variables"(`stv.doneHint`).
-- 무료: "✓ {g} Global {g#variable|variables} created"(`stv.doneFree`) + 잠금 줄(위와 같음).
+- 첫 줄(초록 — B.122 `.ok`) "✓ {s} {s#style|styles} connected · {c} new {c#variable|variables}"(`stv.done` — "✓ "까지 키 글에 든다), 다음 줄 "{r} reused"(r > 0) · 주황(`.warn`) "{h} Hold"(h > 0 — 뒤에 이유별 " · {이름}" 처음 3개) · "{f} failed"(f > 0 — 툴팁 Figma 원문 오류). 안내 한 줄(회색) "Layers using these styles now use the variables"(`stv.doneHint`).
 - 아래 줄 단추: [View variables](`stv.view` — 변수 탭 · 플러그인 Global 컬렉션으로) · [Done](주 — 목록을 다시 읽는다).
 - 실행 뒤 다시 읽으면 붙인 스타일은 Connected로 보인다(두 번 실행해도 같은 것을 다시 만들지 않는다).
 
@@ -5047,7 +5045,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 만들기 화면 | 들어가기 · 추출 · 미리보기(Text Style 탭은 유료만 — §4.3) · Global 만들기 + 연결 · 이름 정리(아래 "무료 규칙" 줄) | [변수 만들기](변수 만들기 · 다크 포함) · Text Style 탭(후보 읽기 · 스타일 만들기)(Semantic · 다크 · 텍스트 스타일 부분만 유료, Global은 무료 — 아래 "무료 규칙" 줄) |
 | 값을 직접 고르기 (S-6c2(#215)로 화면 삭제 — 기록) | v3 만들기와 같음(색 추출 무료. 무료 규칙 PR(#148)부터 [색 변수 만들기] · 토큰 [미리보기] · [적용]도 무료 — 🔒 표시 포함(색 카드 제목의 🔒도 — F-D9), Global만 만든다, F8 · §4.3a. QA 5 버그 고침 PR(ia-v3 A.18)부터 브랜드 팔레트 [팔레트 생성] · [팔레트 만들기]도 무료 — Global만, 다시 적용의 정리는 Global 컬렉션 안에서만, §4.3a "브랜드 팔레트 무료") | v3 만들기와 같음(무료 규칙 PR(#148)부터 Semantic 매핑 `btnSemantics` · 줄의 Semantic 고르개([주색 면 ▾] · [글자 ▾] — F-D15, 도구 탭 PR에서 없앰) · 다크 · 타이포만 — F8. 팔레트는 A.18 전까지 유료) + 타이포 [이름 다시 짓기](지금 — 도구 탭 PR에서 화면과 함께 없어지고 변수 탭 ⋯만 남는다) |
 | 도구 탭 (구현됨 — S-6a–S-6e, §4.11) | 브랜드 팔레트 전부(미리보기 · 변수로 만들기, 개수 제한 없음 · 무료 누적 한도 없음(F1 — #148) — 2026-11-12 사용자 결정 · D3, "새로 만드는 일은 유료"의 예외) | 다크 모드 · 텍스트 스타일(선택 없이 기본 단계만 — Q2-1(이름 채우기는 D1로 없앰). 미리보기까지 🔒 — 지금 규칙 그대로. 도구 목록에서 두 줄에 🔒, 들어가면 잠금 안내 — 2026-11-16 사용자 결정 T-D2) |
-| 도구 탭 › 스타일 → 변수 (B.127 — §4.11b, 아직 구현 전) | 목록 줄(🔒 없음) · 읽기(미리보기) · Global 만들기(같은 값이 있으면 다시 씀, 개수 제한 없음 — F1) | Semantic 만들기 · 스타일에 변수 붙이기(ST-D1) — 화면 안 잠금 줄 |
+| 도구 탭 › 스타일 → 변수 (B.127 — §4.11b, 아직 구현 전) | 전부 — 읽기 · Global · Semantic 만들기 · 스타일에 붙이기(ST-D6 — F1 · F2 예외, "새로 만드는 일은 유료"의 예외. B.128과 같음) | — |
 | 이름 정리 | 전부 | — |
 | 변수 탭 | 보기 · 검색 · 클릭 연결 · 다른 곳에 연결 · 상세 · 고치기 · 삭제 · 내보내기(Semantic 변수도 — F7) · 머리 줄 [안 쓰는 변수 찾기] · 지우기(docs/unused-vars.md — S-4 전에는 ⋯ 메뉴 항목), 새 변수 · 복제(제한 없음, 플러그인 Semantic 컬렉션은 빼고 — F2. 기본 컬렉션은 등급과 상관없이 고른 컬렉션 — VF-D23, §4.9) | 플러그인 Semantic 컬렉션의 새 변수 · 복제 |
 | 무료 규칙 (결정 · 무료 규칙 PR(#148)에서 구현 — 2026-11-13 사용자 결정 F1–F4 · F6–F10, 위 줄들은 이미 이 규칙대로 — B.18 "명세 정리(병합 뒤)") | Global 변수 만들기 전부, 개수 제한 없음 — 만들기 화면 Global 탭(Semantic 탭은 보기만) · 선택 탭 만들기 카드(미리보기 → 만들기 화면, §4.1b) · 새 변수 · 복제(플러그인 Semantic 컬렉션 제외 — 기본 컬렉션은 등급과 상관없이 고른 컬렉션, VF-D23 — F9 규칙 없앰, §4.9) · 값을 직접 고르기 › 색 · 토큰(F8) · 브랜드 팔레트(QA 5 버그 고침 PR(ia-v3 A.18)부터 — 지금 화면은 값을 직접 고르기 › 색, 도구 탭 PR 뒤에는 도구 탭. Q4 · 2026-11-18 사용자 지시 — §4.3a "브랜드 팔레트 무료"). 연결(맞는 Semantic(보는 순서 1 → 3 → 2)이 없으면 Global에 — 그런 Global도 없으면 건너뜀, 새 Semantic은 만들지 않음, F6) · 이름 정리. 이미 있는 변수(Semantic 포함) 고치기 · 지우기(F7) | Semantic 변수 만들기(만들기 화면 Semantic 탭의 Semantic · 플러그인 Semantic 컬렉션의 새 변수 · 복제 · 연결이 새 Semantic을 만드는 것 · 값을 직접 고르기 Semantic 매핑) · 텍스트 스타일 · 다크 모드 |
@@ -7584,7 +7582,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] PR 6 컴포넌트 394 + 한글 없음 검사
 - [ ] 실기: 영역 PR마다(Figma에서 그 영역 화면 · 버튼 넘침 · Figma 용어)
 
-### B.127 스타일 → 변수 (2026-12-18 사용자 결정 ST-D1–ST-D5 = Q1–Q5 A · §4.11b · ROADMAP "색·효과 스타일 → 변수". 번호는 B.126 다음 — B.126 라이선스 · B.128 JSON 가져오기는 다른 스레드)
+### B.127 스타일 → 변수 (2026-12-18 사용자 결정 ST-D1–ST-D5 = Q1–Q5 A · ST-D6 전부 무료(ST-D1 바꿈) · §4.11b · ROADMAP "색·효과 스타일 → 변수". 번호는 B.126 다음 — B.126 라이선스 · B.128 JSON 가져오기는 다른 스레드)
 
 새 화면 글은 영어(§2.4 "영어 화면 글 — B.125" — 도구 영역 PR 5 전이라도 새 키는 처음부터 영어, EN-P11 섞임 받아들임). 키 → 영어(정본 — 구현 뒤 `i18n.ts`와 같다):
 
@@ -7610,12 +7608,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `stv.pctKept` | {n}% kept |
 | `stv.sum` · `stv.sumHold` | {c} new · {r} reused · `stv.sumHold` " · {h} Hold" |
 | `stv.run` | Connect {s} {s#style\|styles} |
-| `stv.runFree` | Create {g} {g#variable\|variables} |
-| `stv.lockWhat` | 🔒 Connecting styles · Semantic |
 | `stv.empty` | No local color, text or effect styles |
 | `stv.running` | Connecting styles… |
 | `stv.done` | ✓ {s} {s#style\|styles} connected · {c} new {c#variable\|variables} |
-| `stv.doneFree` | ✓ {g} Global {g#variable\|variables} created |
 | `stv.reused` | {r} reused |
 | `stv.held` | {h} Hold |
 | `stv.failed` | {f} failed |
@@ -7626,7 +7621,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 #### 체크
 - [x] 0단계 질문 Q1–Q5 · 대략 시안(`/mnt/project-files/b127/rough/`) — 2026-12-18 사용자 「모두 추천」
 - [x] 명세(이 절 · §4.11b · §0 줄 · §6 줄 · ROADMAP 줄) 코드 대조 검토 중대 0 — 4회(중대 11 → 4 → 1 → 0). 남은 사소: 용도 문장 순서(읽기) · 줄 번호는 구현 때
-- [ ] 정밀 시안(목록 줄 · 읽기 Pro · 읽기 무료 · Hold/Connected 줄 · 빈 상태 · 결과 Pro · 결과 무료) 사용자 확인
-- [ ] 구현: `src/lib/styleVars.ts`(순수 계획 — 이름 · 다시 쓰기 · Hold 판정) · `code.ts` `STV_READ` · `STV_RUN` · `ui.ts`/`ui.html` 도구 줄 · 화면 · `i18n.ts` 위 키 · 테스트(이름 규칙 · 같은 이름 다른 값 `-2` · 용도 정리(Surface 이름 → `ALL_FILLS` + `STROKE_COLOR` · 역할 말 없음 + Global `ALL_SCOPES` → `ALL_SCOPES`) · 그러데이션 Hold · % 줄 높이 · 무료는 Global만 · 다시 확인 Hold) · `verify-bind-flow`에 도구 화면 흐름
+- [ ] 정밀 시안(목록 줄 · 읽기 · Hold/Connected 줄 · 빈 상태 · 결과) 사용자 확인
+- [ ] 구현: `src/lib/styleVars.ts`(순수 계획 — 이름 · 다시 쓰기 · Hold 판정) · `code.ts` `STV_READ` · `STV_RUN` · `ui.ts`/`ui.html` 도구 줄 · 화면 · `i18n.ts` 위 키 · 테스트(이름 규칙 · 같은 이름 다른 값 `-2` · 용도 정리(Surface 이름 → `ALL_FILLS` + `STROKE_COLOR` · 역할 말 없음 + Global `ALL_SCOPES` → `ALL_SCOPES`) · 그러데이션 Hold · % 줄 높이 · 무료도 Semantic · 붙이기 · 다시 확인 Hold) · `verify-bind-flow`에 도구 화면 흐름
 - [ ] 검사 4종 통과 · 실화면 = 시안
-- [ ] 실기: ① 칠 스타일에 붙인 변수가 그 스타일을 쓰는 레이어 칠에 보인다 ② 그림자 색 ③ 글자 크기 · 줄 높이 px · 글꼴 ④ % 줄 높이는 그대로 ⑤ 같은 값 Global 다시 씀(새로 안 만듦) ⑥ 무료 = Global만 · 스타일 그대로 ⑦ ⌘Z 한 번으로 되돌아감(추정 확인) ⑧ 두 번 실행해도 같은 변수를 다시 만들지 않음 ⑨ 칠이 여럿인 스타일의 `/1` · `/2` 이름이 변수 탭 그룹 트리 · Figma 변수 창에서 제대로 보임
+- [ ] 실기: ① 칠 스타일에 붙인 변수가 그 스타일을 쓰는 레이어 칠에 보인다 ② 그림자 색 ③ 글자 크기 · 줄 높이 px · 글꼴 ④ % 줄 높이는 그대로 ⑤ 같은 값 Global 다시 씀(새로 안 만듦) ⑥ 무료 라이선스에서도 끝까지 됨(잠금 없음) ⑦ ⌘Z 한 번으로 되돌아감(추정 확인) ⑧ 두 번 실행해도 같은 변수를 다시 만들지 않음 ⑨ 칠이 여럿인 스타일의 `/1` · `/2` 이름이 변수 탭 그룹 트리 · Figma 변수 창에서 제대로 보임
