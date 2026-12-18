@@ -161,7 +161,7 @@
 ##### 영어 문장 규칙 (EN-P3–EN-P12 — 한국어 UW-P4–UW-P20을 바꿈)
 - **EN-P3 대소문자(EN-D5):** sentence case — 첫 글자만 대문자. 고유 이름(Figma · Global · Semantic · 종류 이름 · 모드 이름 Light · Dark)만 문장 안에서도 대문자. Title Case 버튼("Create Variable") 안 됨.
 - **EN-P4 끝 마침표(UW-P4를 그대로 옮김):** 한 줄 자리(상태 줄 · 잠금 사유 · 안내 줄 · 카드 둘째 줄 · 빈 자리 글 · 버튼 · 라벨 · 사유 이름)에는 마침표를 찍지 않는다. 한 줄에 두 절이 필요하면 "원인 — 할 일"은 " — "로, 나란한 두 사실은 " · "로 잇는다(예 "No variables to export — create some first"). 여러 문장 툴팁은 문장마다 마침표, 한 문장 툴팁은 없음. `{message} — {action}`처럼 이어 붙는 조각도 마침표 없음.
-- **EN-P5 길이:** 버튼은 동사 + 대상 **3단어 이하**(숫자 · 화살표 · 🔒 빼고 — "Connect 12 spots" · "Create 8 variables" · "License →"). 뜻이 분명한 한 단어 버튼(Delete · Save · Duplicate · Select · View · Find · Read · Close · Cancel)은 된다. 한 줄 자리 글은 **8단어 이하**, 툴팁 · 도움말은 **문장 2개 이하 · 문장마다 12단어 이하**(넘으면 둘로 나누거나 뺀다 — 지금 긴 툴팁 48개는 영역 PR에서 줄인다).
+- **EN-P5 길이:** 버튼은 동사 + 대상 **3단어 이하**(숫자 · 화살표 · 🔒 빼고 — "Connect 12 spots" · "Create 8 variables" · "License →"). 뜻이 분명한 한 단어 버튼(Delete · Save · Duplicate · Select · View · Find · Read · Close · Cancel)은 된다. 한 줄 자리 글은 **8단어 이하**(숫자 · 자리표시자도 한 단어로 센다), 툴팁 · 도움말은 **문장 2개 이하 · 문장마다 12단어 이하**(넘으면 둘로 나누거나 뺀다 — 지금 긴 툴팁 48개는 영역 PR에서 줄인다).
 - **EN-P6 폭(UW-P11을 바꿈 — 창 560 · 글자 12px):** 한 줄 자리 글은 공백 포함 **60자 이하**, 버튼 글은 **24자 이하**(어림 — 라틴 글자 평균 폭 약 6.5px, 카드 안쪽 약 510px). 정밀 시안(실제 빌드 캡처)에서 넘침을 보고 이 숫자를 고친다. 넘치면 말을 줄이고, 줄일 수 없으면 앞 절만 남기고 나머지는 툴팁으로.
 - **EN-P7 오류 글(UW-P15):** "Couldn't {동사} {대상}" + 할 일 — 한 줄이면 "Couldn't read the selection — try again", 버튼 · 링크가 바로 옆에 있으면 할 일 생략. Figma 원문 오류는 툴팁. "Failed to …" · "Error:" 머리 안 됨.
 - **EN-P8 말투(UW-P17 · UW-D1 · UW-P19를 바꿈):** "you"에게 쉬운 평서문 · 명령문. 줄임말(can't · couldn't · don't · isn't · you're) 쓴다. 요청은 명령형 하나("Select a frame" · "Turn on a variable") — 한국어 "~하세요 / ~해 주세요" 구분은 영어에서 없어진다(두 곳에 쓰이는 글도 같은 글). 라벨 · 사유 이름 · 결과 꼬리는 명사구("Empty text" · " · {m} skipped").
@@ -7346,7 +7346,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 #### PR 2 키 → 영어 표 — 공통 · 설정 · 라이선스 (130키, 2026-12-18)
 
-- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). 다시 하기 버튼이 옆에 있는 Action은 "try again"을 뺀다(EN-P7). ③ `op.*`는 작업 이름 — "{op} failed"(`status.failed`) · 잠금 사유 `bind.waitOp`의 {op}에 따옴표 없이 들어가므로 대문자로 시작하는 동사구(Create variable · Delete) 또는 도구 이름(Brand palette). `status.failed` "{op} failed"는 Toast 라벨이라 EN-P7 "Couldn't …"의 예외다. PR 3에서 `bind.waitOp`를 "Wait for {op} to finish" 꼴로 맞춘다. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2). ⑦ 버튼 3단어 예외: `license.clear` "Remove from this device"(용어표 정본). ⑧ **코드 고침(PR 2):** 잠금 툴팁 `setLockTitle`(`ui.ts`)은 `${base} · ${note}`로 잇는다 — base가 "."로 끝나면(여러 문장 툴팁) "{base} Pro feature."로, 아니면 지금처럼 " · ". ⑨ `license.linkPending`은 `${tip} — ${linkPending}`로만 이어 쓰이므로 소문자로 시작한다(구매 · 구독 버튼 모두). ⑩ 다른 PR 키와 같은 말: `op.cgClear` = `cg.clearRun` · `op.cgRevert` = `cg.revert` · `op.aliasFix` = `list.aliasFix` · `op.palette` = `tools.palette` · `op.wizard` · `err.scopeAction`의 “Create variables” = `make.run` · `reasonHelp.deleted-var`의 “Disconnect” = `v4.unbind`(PR 3에서 그 말로 고정). ⑪ `reason.*`는 사유 이름(명사구 — EN-P8) · `license.srcNone` "No key"(EN-D7 "None"과 겹치지 않게).
+- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). 다시 하기 버튼이 옆에 있는 Action은 "try again"을 뺀다(EN-P7). ③ `op.*`는 작업 이름 — "{op} failed"(`status.failed`) · 잠금 사유 `bind.waitOp`의 {op}에 따옴표 없이 들어가므로 대문자로 시작하는 동사구(Create variable · Delete) 또는 도구 이름(Brand palette). `status.failed` "{op} failed"는 Toast 라벨이라 EN-P7 "Couldn't …"의 예외다. PR 3에서 `bind.waitOp`를 "Wait for {op} to finish" 꼴로 맞춘다. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2). ⑦ 버튼 3단어 예외: `license.clear` "Remove from this device"(용어표 정본). ⑧ **코드 고침(PR 2):** 잠금 툴팁 `setLockTitle`(`ui.ts`)은 `${base} · ${note}`로 잇는다 — base가 "."로 끝나면(여러 문장 툴팁) "{base} Pro feature."로(끝 "."은 코드가 붙인다 — 키 `lock.tipSuffix`는 마침표 없는 "Pro feature"), 아니면 지금처럼 " · ". ⑨ `license.linkPending`은 툴팁 `${tip} — ${linkPending}`으로도, 잠금 사유(누르면 Toast에 혼자)로도 쓰이므로 대문자로 시작한다 — 툴팁의 " — " 뒤 대문자는 ②처럼 받아들인다(구매 · 구독 버튼 모두). ⑩ 다른 PR 키와 같은 말: `op.cgClear` = `cg.clearRun` · `op.cgRevert` = `cg.revert` · `op.aliasFix` = `list.aliasFix` · `op.palette` = `tools.palette` · `op.wizard` · `err.scopeAction`의 “Create variables” = `make.run` · `reasonHelp.deleted-var`의 “Disconnect” = `v4.unbind`(PR 3에서 그 말로 고정). ⑪ `reason.*`는 사유 이름(명사구 — EN-P8) · `license.srcNone` "No key"(EN-D7 "None"과 겹치지 않게).
 
 | 키 | 지금 한국어 | 영어 |
 |---|---|---|
@@ -7358,7 +7358,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `reason.already-bound` | 이미 연결됨 | Already connected |
 | `reason.deleted-var` | 삭제된 변수에 연결됨 | Connected to a deleted variable |
 | `reason.changed` | 그 사이 바뀜 | Changed in the meantime |
-| `reason.error` | 연결 실패 | Connect failed |
+| `reason.error` | 연결 실패 | Connection failed |
 | `reason.size-fraction` | 소수 크기(정수만) | Fractional size (whole numbers only) |
 | `reason.fraction` | 소수 값(정수만) | Fractional value (whole numbers only) |
 | `common.cancel` | 취소 | Cancel |
@@ -7369,7 +7369,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `common.close` | 닫기 | Close |
 | `select.capped` | 레이어 {found}개만 선택했어요(전체 {requested}개) | Selected only {found} of {requested} {requested#layer\|layers} |
 | `select.none` | 선택할 레이어를 찾지 못했어요 — 삭제됐거나 다른 페이지예요 | Layers not found — deleted or on another page |
-| `select.partial` | 레이어 {found}개 선택 — {missing}개는 삭제됐거나 다른 페이지예요 | Selected {found} {found#layer\|layers} — {missing} deleted or on another page |
+| `select.partial` | 레이어 {found}개 선택 — {missing}개는 삭제됐거나 다른 페이지예요 | Selected {found} {found#layer\|layers} — {missing} not found |
 | `tab.variables` | 변수 | Variables |
 | `tab.select` | 선택 | Selection |
 | `tab.tools` | 도구 | Tools |
@@ -7425,7 +7425,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `license.manageTip` | 결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 | Opens the page for payment and devices |
 | `license.buy` | 유료 구매하기 ↗ | Buy Pro ↗ |
 | `license.buyTip` | 결제 페이지를 열어요 | Opens the checkout page |
-| `license.linkPending` | 구독 관리 페이지는 아직 준비 중이에요 | payment pages aren't ready yet |
+| `license.linkPending` | 구독 관리 페이지는 아직 준비 중이에요 | Payment pages aren't ready yet |
 | `license.devTier` | 개발용 강제 티어 | Dev: force tier |
 | `license.devTierNote` | (검증된 키가 없을 때만 적용) | (only when no key is checked) |
 | `tab.listAria` | 작업 탭 | Task tabs |
