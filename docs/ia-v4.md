@@ -130,7 +130,7 @@
 
 | 개념(한국어 용어표의 말) | 화면 영어 | 쓰지 않는 말 | 메모 |
 |---|---|---|---|
-| 레이어에 변수를 붙이는 일 — 연결 · 연결 풀기 | **connect** · **disconnect** | bind · binding · link · attach · apply(이 뜻) | **EN-D2**(Q2 A). Figma 화면은 "Apply variable"이지만 컴포넌트 만들기 "4 Apply"와 겹치지 않게. 개수 버튼 "Connect {n} spots" |
+| 레이어에 변수를 붙이는 일 — 연결 · 연결 풀기 | **connect** · **disconnect** | bind · binding · link · attach · apply(이 뜻) | **EN-D2**(Q2 A). Figma 화면은 "Apply variable"이지만 컴포넌트 만들기 "4 Apply"와 겹치지 않게. 개수 버튼 글은 "Connect {o} {o#spot|spots}"(EN-P9 — 화면 예 "Connect 12 spots") |
 | 새로 만드는 일 — 만들기 | **create** | make · generate · add(새 것) · register | **EN-D3**(Q3 A — Figma "Create variable"과 같은 말). 결과 "{c} new · {u} updated" |
 | 레이어 속성 자리 하나 — 곳 | **spot**(1 spot · 2 spots) | target · binding · place · property(이 뜻) | **EN-D4**(Q4 A). "property"는 컴포넌트 속성 · 레이어 속성 이름에만 |
 | 선택을 읽는 일 — 찾기 · 읽기 | **find**(연결할 곳 — 작업 이름 "Find") · **read**("Reading selection…" · [Read] · [Read again]) | scan · extract · preview(연결 쪽) | |
@@ -139,10 +139,12 @@
 | 내보내기 | **export** | | 형식 이름 "W3C Design Tokens JSON"은 이름이라 예외(아래 금지어) |
 | 다시 하기 | **Try again**(오류 옆) · **Read again**(읽기) | retry | |
 | 결과 상태 | **On hold** · **Skipped** · **Failed** · **Canceled** · **Done** | | 미국 철자 canceled |
-| 요금제 | **Free** · **Pro**(라이선스 "현재" 줄은 FREE · PRO), 잠금 글 "Pro feature" | paid · premium · tier | 한국어 금지어 Paid · Free 규칙은 영어에서 끝난다 |
+| 요금제 | **Free** · **Pro**(라이선스 "현재" 줄은 FREE · PRO — 코드가 넘기는 `{tier}` 값을 PR 2에서 바꿈, 부록 B.125), 잠금 글 "Pro feature" | paid · premium · tier | 한국어 금지어 Paid · Free 규칙은 영어에서 끝난다 |
 | 라이선스 키 | **license key** · [Check key] · [Remove from this device] | verify · deactivate | |
 | 컴포넌트 만들기 단계 | **Analyze** · **Preview** · **Create** · **Apply** | | 단계 이름 4칸(B.115). 후보 = **candidate** |
-| 계층 | **Global · Semantic · Component** · 라벨 "No tier" → **"Unsorted"** | primitive · alias tier · tier | |
+| 계층 | 이름 **Global · Semantic · Component** · 일반 명사 "계층" = **level**(예 `list.sideColAria` "Level {badge}") · 라벨 "계층 없음" = **"Unsorted"** | primitive · alias tier · tier · layer(이 뜻 — 레이어와 헷갈림) | |
+| 컴포넌트 축 | **variant property**(Figma 용어 — `cg.axisLabel` "Variant property:" · 꼴이 길면 "Property:") | axis · dimension | |
+| 보류(컴포넌트 · 연결 결과 모두) | **On hold** — 위 결과 상태와 같은 말 | held · pending · deferred | |
 | Global 색 단계 · 다크 | **step**(500 step) · **Dark**(모드 이름) · [Create Dark] | shade · token | |
 | 캔버스에서 고르는 일 | **select** · **canvas** | pick(레이어) | 고르개 값은 "choose" |
 | 팔레트 입력 색 | **base color** · 도구 이름 "Brand palette" | brand color | |
@@ -152,8 +154,9 @@
 **Figma 용어(EN-Q2 A · EN-D5) — Figma 영어판 말 그대로, 문장 안은 소문자:** variable · collection · mode · component · main component · variant · variant property · instance · property · text style · alias · scope(Figma "Scope a variable" — 한국어 "용도") · library · publish · auto layout · Hug · Fill · font · line height · letter spacing · font weight · page · frame · layer. 문장 첫머리 · 버튼 첫 글자 · 탭 이름만 대문자("Variables" 탭 · "3 variables" · "Create variable"). 변수 타입 COLOR · FLOAT · STRING · BOOLEAN과 종류 이름(§2.7 Color · Spacing · Radius · Size · Stroke · Opacity · Typography · Other · Text Style)은 지금 영어 그대로다(종류 이름은 이름이라 대문자 — UW-P2의 영어 부분은 그대로 산다).
 
 ##### 영어 금지어 (EN-P2)
-- 화면 글에 쓰지 않는다: bind · binding · token(형식 이름 "W3C Design Tokens JSON" 빼고 — 라이선스 진단 글은 "license" · "key"로 쓴다) · instantiate · leverage · utilize · successfully · primitive · tier · scan · please · sorry · oops · invalid(→ "isn't a valid …"는 됨, 단독 라벨 "Invalid" 안 됨) · error(단독 제목 — 무슨 일이 났는지를 쓴다).
-- 검사: `test/terms.test.mjs`에 영어 금지어 정규식(대소문자 무시 · 단어 경계)을 더한다(PR 2). 형식 이름 예외는 키 목록으로 둔다. PR 6이 병합되면 "STRINGS 값 · `ui.html` 폴백에 한글 없음" 검사를 더하고 한국어 `BANNED`를 지운다.
+- 화면 글에 쓰지 않는다: bind · binding · token · tokens(형식 이름 `export.fmtW3c` "W3C Design Tokens JSON" 빼고 — 지금 "W3C 토큰 JSON"을 PR 4에서 이 이름으로. 라이선스 진단 글은 "license" · "key"로 쓴다) · instantiate · leverage · utilize · successfully · primitive · tier · scan · please · sorry · oops · invalid(→ "isn't a valid …"는 됨, 단독 라벨 "Invalid" 안 됨) · error(단독 제목 — 무슨 일이 났는지를 쓴다).
+- 검사(PR 2): `test/terms.test.mjs`에 영어 금지어 정규식 `\b(bind|binding|tokens?|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b`(대소문자 무시)를 더한다. **대상은 STRINGS 값과 `ui.html`의 보이는 폴백(글자 · title · placeholder · aria-label · data-tip)뿐**이고, 보기 전에 자리표시자 `{…}`와 복수 조각 `{x#…|…}`를 지운다(`{tier}` · `{error}` 같은 이름이 걸리지 않게). TS 리터럴 · 키 이름은 보지 않는다(코드 말 `'error'` 등). 예외 키: `export.fmtW3c`(형식 이름) · `license.devTier`(개발용 줄 — 화면에 안 나옴). "Invalid" · "Error"는 값 전체가 그 한 단어일 때만 잡는다(`/^(invalid|error)$/i`).
+- 한국어 `BANNED`(지금 `test/terms.test.mjs`): PR 2에서 `\bPaid\b` · `\bFree\b`를 뺀다(영어 요금제 이름 "Free" — PR 2 license · lock, PR 3 `make.freeBox`, PR 5 `tools.beta`). 나머지 한글 금지어는 영어 글에 걸리지 않으므로 PR 6까지 두고, PR 6이 병합되면 지운다. PR 6은 "STRINGS 값 · `ui.html` 폴백에 한글 없음" 검사를 더한다(`src/gallery/` 개발용 모음 화면은 지금 terms 5b처럼 뺀다). terms 2(`bind.*` · `apply.*` · `list.findUnboundTip`에 "미리보기" 없음)는 PR 3에서 영어 `\bpreview\b` 검사로 바꾼다.
 
 ##### 영어 문장 규칙 (EN-P3–EN-P12 — 한국어 UW-P4–UW-P20을 바꿈)
 - **EN-P3 대소문자(EN-D5):** sentence case — 첫 글자만 대문자. 고유 이름(Figma · Global · Semantic · 종류 이름 · 모드 이름 Light · Dark)만 문장 안에서도 대문자. Title Case 버튼("Create Variable") 안 됨.
@@ -162,7 +165,7 @@
 - **EN-P6 폭(UW-P11을 바꿈 — 창 560 · 글자 12px):** 한 줄 자리 글은 공백 포함 **60자 이하**, 버튼 글은 **24자 이하**(어림 — 라틴 글자 평균 폭 약 6.5px, 카드 안쪽 약 510px). 정밀 시안(실제 빌드 캡처)에서 넘침을 보고 이 숫자를 고친다. 넘치면 말을 줄이고, 줄일 수 없으면 앞 절만 남기고 나머지는 툴팁으로.
 - **EN-P7 오류 글(UW-P15):** "Couldn't {동사} {대상}" + 할 일 — 한 줄이면 "Couldn't read the selection — try again", 버튼 · 링크가 바로 옆에 있으면 할 일 생략. Figma 원문 오류는 툴팁. "Failed to …" · "Error:" 머리 안 됨.
 - **EN-P8 말투(UW-P17 · UW-D1 · UW-P19를 바꿈):** "you"에게 쉬운 평서문 · 명령문. 줄임말(can't · couldn't · don't · isn't · you're) 쓴다. 요청은 명령형 하나("Select a frame" · "Turn on a variable") — 한국어 "~하세요 / ~해 주세요" 구분은 영어에서 없어진다(두 곳에 쓰이는 글도 같은 글). 라벨 · 사유 이름 · 결과 꼬리는 명사구("Empty text" · " · {m} skipped").
-- **EN-P9 숫자 · 복수형(EN-D6, UW-P9를 바꿈):** 개수 뒤 말은 단수 · 복수를 맞춘다 — "1 variable" · "2 variables" · "0 spots". 글에 `{n}` 다음 복수 조각 `{n#spot|spots}`를 둔다(`t()`가 `vars.n`이 숫자 1이면 앞말, 그 밖(0 포함)이면 뒷말을 넣는다 — 숫자 자체는 `{n}`이 넣는다: "Connect {n} {n#spot|spots}"). 이 문법은 PR 2에서 `t()`에 더하고 순수 테스트를 단다. 숫자를 모르는 동안은 숫자를 쓰지 않는다(UW-P12 그대로). 진행 비율 "{a}/{n}" · "{p}%" · 라벨 "Layer {n}"(UW-D5) · 칩 "To fix {s}"는 복수 조각 없이 숫자만.
+- **EN-P9 숫자 · 복수형(EN-D6, UW-P9를 바꿈):** 개수 뒤 말은 단수 · 복수를 맞춘다 — "1 variable" · "2 variables" · "0 spots". 글에 개수 자리표시자 다음 복수 조각 **`{이름#단수|복수}`**를 둔다(이름은 `\w+` — `{n}` · `{k}` · `{m}` · `{c}` · `{o}` 등 어느 개수 자리든. 숫자 자체는 `{이름}`이 넣는다: "Connect {o} {o#spot|spots}" · " · {m} skipped"). `t()` 규칙(PR 2에서 더하고 순수 테스트를 단다): ① 조각을 `{\w+}` 바꾸기보다 **먼저** 처리한다 ② 그 값을 `Number(String(값).replace(/,/g, ''))`로 읽어 1이면 단수, 그 밖(0 · 숫자 아님 포함)이면 복수 — `toLocaleString`으로 넘기는 값("1,234")도 맞게 ③ `vars`가 없거나 그 이름이 없으면 조각을 그대로 둔다(지금 없는 `{k}`를 그대로 두는 것과 같다 — `!vars`면 일찍 돌려주는 길 포함) ④ 정적 `data-i18n` 키(변수 없이 읽음)에는 조각을 쓰지 않는다. 숫자를 모르는 동안은 숫자를 쓰지 않는다(UW-P12 그대로). 진행 비율 "{a}/{n}" · "{p}%" · 라벨 "Layer {n}"(UW-D5) · 칩 "To fix {s}"는 복수 조각 없이 숫자만.
 - **EN-P10 기호(UW-P5 · UW-P7 · UW-P8 · UW-P16 · UW-P20을 옮김):** 진행 중 · 창이 열리는 메뉴 끝 "…", 화면 이동 " →" · 밖 링크 " ↗" · 펼침 "▸ / ▾" · 경로 "Settings › License"는 그대로. 가운뎃점 " · " 앞뒤 한 칸 그대로. 문장 속 버튼 · 화면 이름 · 사용자가 넣은 값은 둥근 큰따옴표 **“ ”**(예 Press “Try again” · Name “{q}” is taken) — 곧은 따옴표 ' " · 홑낫표 ‘ ’ 안 됨. 이모지는 🔒 · ✓ · ⚠만. 🔒 줄은 "🔒 {잠긴 것} · [License →]"(UW-P20 · UW-D6 모양 그대로 — 무료 상자 첫 줄 "Free: Global variables only").
 - **EN-P11 옮기는 동안:** 영역 PR 하나는 그 영역 키 · `ui.html` 폴백 · 그 글을 기대하는 테스트(`test/*.mjs` · `verify-bind-flow`)를 함께 바꾼다. 테스트는 글을 직접 적지 말고 가능하면 `t(key)`나 키로 기대값을 만든다(다음 글 고침 때 다시 고치지 않게). 키 이름 · 키 개수는 바꾸지 않는다(뜻이 같은 키를 합치는 일은 하지 않음 — 키 이름은 `verify:i18n` · 명세 인용의 닻).
 - **EN-P12 조각 · 자리표시자(UW-P10을 바꿈):** `{…Part}` 조각은 앞 구분자(" · " · " — ")와 공백을 조각 안에 둔다(지금과 같다). 이름 자리 `{name}` 앞에 a/an을 두지 않는다 — 이름은 따옴표 안("Variable “{name}” …")이나 콜론 뒤("Couldn't create: {name}")에.
@@ -7326,15 +7329,15 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - 계기: SC-D28(화면 글 영어)이 DS-3 · S-5c에서 B.125로 옮겨짐(B.124). 출시(ROADMAP 배포 11) 전에 끝낸다.
 - 결정: EN-Q1 A 영어만 · EN-Q2 A Figma 용어 그대로 + 쉬운 말. 2026-12-18 대략 시안(`/mnt/project-files/b125/rough/b125-glossary-rough.png` — 용어표 · 문장 규칙 · 폭 560 예) 뒤 Q1–Q6 모두 A: EN-D1 명세 한국어 인용은 두고 키 → 영어 표는 이 부록 · EN-D2 연결 = connect · disconnect · EN-D3 만들기 = create · EN-D4 곳 = spot(s) · EN-D5 Figma 용어는 문장 안 소문자 · EN-D6 `t()` 복수형 조각 `{n#one|other}`.
-- 규모(main `8b1eb12`): `i18n.ts` 키 1,105개 + `ui.html` 폴백. 영역은 키 앞말로 나눈다(아래 표 — 합 1,105). 코드의 한글은 주석뿐이다(`test/terms.test.mjs` 5가 리터럴의 한글을 이미 막는다). 테스트의 한국어 기대 글이 많다(`verify-bind-flow` 약 2,555줄 · `test/figma.test.mjs` 약 2,600줄 — 한글이 든 줄 수).
+- 규모(main `8b1eb12`): `i18n.ts` 키 1,107개 + `ui.html` 폴백. 영역은 키 앞말로 나눈다(아래 표 — 합 1,107). 코드의 한글은 주석과 개발용 모음 화면 `src/gallery/`뿐이다(`test/terms.test.mjs` 5가 그 밖 리터럴의 한글을 이미 막는다 — gallery는 terms 5b가 뺌). 테스트의 한국어 기대 글이 많다(`verify-bind-flow` 약 2,555줄 · `test/figma.test.mjs` 약 2,600줄 — 한글이 든 줄 수).
 - 바꾸지 않는 것: 키 이름 · 키 개수 · 화면 틀 · 동작 · 사용자가 만든 이름(레이어 · 변수 · 컬렉션 이름 — B.123 한글 CSS 이름 포함) · 플러그인이 만드는 영어 이름(Global · Semantic · Components 페이지 등).
 
 | PR | 영역 | 키 앞말 | 키 수 | 그 밖 |
 |---|---|---|---|---|
 | 1 | 명세(이 PR) | — | — | §2.4 EN 규칙 · 이 절 · ROADMAP B.125 줄 |
-| 2 | 공통 · 설정 · 라이선스 | `common` `op` `status` `err` `reason` `reasonHelp` `tab` `settings` `license` `paid` `lock` `ui` `select` `sel` | 130 | `t()` 복수형 조각(EN-D6) + 순수 테스트 · 영어 금지어 검사(EN-P2) |
-| 3 | 선택 탭(연결 · 만들기 · 이름 정리) | `bind` `apply` `make` `mkc` `wizard` `v4` `rename` `tree` | 254 | |
-| 4 | 변수 탭 | `list` `edit` `newVar` `vm` `del` `unused` `export` `scope` `detail` `var` `create` | 191 | |
+| 2 | 공통 · 설정 · 라이선스 | `common` `op` `status` `err` `reason` `reasonHelp` `tab` `settings` `license` `paid` `lock` `ui` `select` `sel` | 130 | `t()` 복수형 조각(EN-D6) + 순수 테스트 · 영어 금지어 검사 · 한국어 `BANNED`에서 Paid · Free 뺌(EN-P2) · 라이선스 "현재" 줄 `{tier}` 표시값(코드 — 지금 `ui.ts` `t('license.current', { tier: msg.tier.toUpperCase() })`라 paid → "PAID". free → "FREE" · paid → "PRO"로 넘긴다 — UW-P2의 "FREE · PAID"를 바꿈) |
+| 3 | 선택 탭(연결 · 만들기 · 이름 정리) | `bind` `apply` `make` `mkc` `wizard` `v4` `rename` `tree` | 254 | terms 2를 영어 `preview` 검사로(EN-P2) |
+| 4 | 변수 탭 | `list` `edit` `newVar` `vm` `del` `unused` `export` `scope` `detail` `var` `create` | 193 | `export.fmtW3c` → "W3C Design Tokens JSON"(EN-P2) |
 | 5 | 도구 탭 | `tools` `dark` `palette` `textStyle` `harmony` `extract` | 136 | |
 | 6 | 컴포넌트 만들기 | `cg` | 394 | 한글 없음 검사 · 한국어 `BANNED` 지움(EN-P2) — 크면 6a(분석 · 미리보기) · 6b(만들기 · 적용)로 나눈다 |
 
@@ -7345,7 +7348,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] PR 1 명세: §2.4 EN 규칙 · 이 절 · ROADMAP 줄 — 코드 대조 검토 중대 0
 - [ ] PR 2 공통 130 + `t()` 복수형 + 영어 금지어 검사
 - [ ] PR 3 선택 탭 254
-- [ ] PR 4 변수 탭 191
+- [ ] PR 4 변수 탭 193
 - [ ] PR 5 도구 136
 - [ ] PR 6 컴포넌트 394 + 한글 없음 검사
 - [ ] 실기: 영역 PR마다(Figma에서 그 영역 화면 · 버튼 넘침 · Figma 용어)
