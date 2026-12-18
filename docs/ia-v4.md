@@ -7231,7 +7231,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.121 코드 검토 묶음 1 — 생성 복구의 남은 조각 · 적용 [정리] 실패 · 죽은 코드 (2026-12-17 사용자 — 전체 코드 검토(main 471d706) 뒤 "B.121부터". 번호는 B.120 다음. 화면 · 문구 변화 없음 — 정밀 시안 생략)
 
 - **범위:** ① 생성 복구 — 꺼진 실행의 남은 조각(`docs/component-system/generator.md` §5.3 "꺼진 실행의 남은 조각") ② 적용 복구 [Instance 지우기] 실패 안내 · 기록 없는 Instance 찾는 법(같은 문서 §8.4) ③ 죽은 코드 — 아무 데서도 안 쓰는 export 11개(`icons.ts` `iconInner` · `group.ts` `memberDiffs` · `store.ts` `CgStore` · `tiers.ts` `TIER_ROLES` · `varTable.ts` `sideSelKey` · `inspectCount` · `RightEntry` · `validSideSel` · `groupLabel` · `scopes.ts` `fieldResolvedType` · `selCards.ts` `NO_VAR_REASONS`) + 테스트만 쓰는 `palette.ts` `suggestSemanticMap`(ROADMAP "옛 코드 정리"의 한 칸)과 그 테스트.
-- **밖:** 상태 줄 색(B.122 후보) · CSS 이름 충돌(B.123 후보 — Q2 미정) · 배포 자리표시(ROADMAP 10) · §7 · B.16 줄 번호 정리(B.64 칸 — ⓔ′와 함께 미룸).
+- **밖:** 상태 줄 색(B.122 후보) · CSS 이름 충돌(B.123 후보 — Q2 미정) · 배포 자리표시(ROADMAP 10) · §7 · B.16 줄 번호 정리(B.64 칸 — ⓔ′와 함께 미룸 → 2026-12-18 B.124로 끝남).
 - **정밀 시안 생략 근거:** 새 화면 · 새 문구가 없다. ②의 띠 줄은 이미 있는 꼴("{이름} — {사유}" · `cg.genReason.deleteFail`)을 쓴다.
 - [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(3회: 중대 6 · 사소 6 → 3 · 3 → 0 · 1, 사소도 고침)
 - [x] generator.md §6.1 후보 타입 근거를 `mapplan.ts` `placeOf`로(1회차 — 지울 `fieldResolvedType`를 가리키던 줄)
@@ -7271,5 +7271,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] ia-v4: 문서 머리 "코드 줄 번호" 한 줄 · §7 줄 번호 넷 → 함수 이름(`readSelData` · `showTab` · `showSelSub` · `readSelFind`) · §7 "B.64 전 코드" 문장을 지난 일로 · B.64 남은 두 칸 닫기
 - [x] 주석(동작 변화 없음): `entitlements.ts` 머리 · `ui.ts` "유료(Paid) 기능 게이트"(ROADMAP 옛 906–909 자리)의 옛 Free/Paid 목록 → 지금 경계(§6) · `ui.ts` `selectStatusTarget` 주석의 ×N 배지 → 지금 쓰는 네 곳(`selectNodes` 둘 · 카드 3 [선택] · `selectVarUsers`, 'list'는 Toast) · 다시 읽기 머리 주석(↻ · 옛 화면 이름 → §7을 가리킴) · `BIG_SELECTION` · `requestManagerUsage` 주석의 "↻" · `i18n.ts` ×N 배지 주석 지움 · `variables.ts` ×N 배지 → "(옛)" · `ui.html` "창 리사이즈 핸들" 주석 지움(핸들 없음) · `ui.html` 설정 주석의 "맥락 깊이 · 허용오차" → "이름 정리 깊이". ROADMAP 옛 코드 정리의 줄 번호만 적힌 곳 가운데 `ui.ts` 105–107 · `variables.ts` 686은 무엇을 가리켰는지 지금 알 수 없어(2026-12-14 확인 때도 "줄 번호는 낡음") 닫음
 - [x] 검사 `verify-bind-flow` B.64 ⓔ′: 카드 1 숫자 → 내보내기 시작(다른 작업) → [연결 풀기] → 최소화 → 결과 → 펼침 → 찾기를 보내지 않음(미룸) · 카드 1 "선택을 읽는 중…"(최소화 전 카드 1 글이 남지 않음) → 내보내기 끝 → 자동 찾기 1개 · 응답 뒤 새 결과. 이 검사는 펼친 뒤의 모습을 본다 — R5-3의 다시 그리기 한 줄만 빼도 다른 그리기 길이 같은 모습을 만들어 단독으로는 잡지 못한다(검토 1회차)
-- [ ] 명세 코드 대조 검토 — 중대 0(1회차 중대 4 · 사소 8 — ⓔ′ 준비를 카드 1 숫자 + 내보내기로 · B.64 검사 줄 꼬리 모순 · ia-v3 A.10 결과 파일 칸 남김 · `ui.ts` 유료 게이트 주석, 사소도 고침)
-- [ ] 4검사 · `dist/`
+- [x] 명세 코드 대조 검토 — 중대 0(2회차 중대 0 · 사소 2, 사소도 고침. 1회차 중대 4 · 사소 8 — ⓔ′ 준비를 카드 1 숫자 + 내보내기로 · B.64 검사 줄 꼬리 모순 · ia-v3 A.10 결과 파일 칸 남김 · `ui.ts` 유료 게이트 주석, 사소도 고침)
+- [x] 4검사 · `dist/`(tsc 0 · test 1088 · i18n 누락 0 · verify-bind-flow 1,534 통과 — ⓔ′ 넷 포함)

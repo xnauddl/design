@@ -2043,7 +2043,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <!-- ← 없음(DK-D13 — 설정은 탭 밖 화면이라 앞 화면이 없다. 나가기 = 탭 · Esc · [설정] 다시 누름) -->
       <b class="sub-title" data-i18n="tab.settings">설정</b>
     </div>
-    <!-- #19: 기준 크기·맥락 깊이·허용오차는 여기서만. 만들기/적용 단계에는 노출하지 않는다. -->
+    <!-- #19: 기준 크기·이름 정리 깊이는 여기서만. 만들기 · 연결 화면에는 노출하지 않는다. -->
     <div class="step" id="pluginSettingsCard">
       <h2 data-i18n="settings.title">기본값</h2>
       <div class="hint" data-i18n="settings.hint">만들기 · 연결 · 이름 정리에 쓰는 값이에요</div>
@@ -2088,7 +2088,6 @@ button.ds-tag { border: 0; cursor: pointer; }
 
   </section>
 
-  <!-- 창 리사이즈 핸들(우하단) -->
   <div id="uiTip" role="tooltip" hidden></div>
 
   <!-- 최소화 상태(§4.9) — 창 140×104, 가운데 펼치기 버튼(↙↗)만. 누르면 펼친다. -->
@@ -3158,7 +3157,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 스캔의 옵션이 아니라 스캔 뒤에 누르는 동작(결정 2026-08-06) — 라벨도 「~으로」가 아니라 「~ 채우기」로,
     // 지금 무슨 일이 일어나는지를 적는다.
     // 스타일 행의 이름 칸 — 파랑(등록됨) / 앰버(신규)로 갈리는 뜻을 툴팁이 말한다.
-    // ×N 배지 — 1개면 그 글자로 이동, 여럿이면 전부 선택.
     // 적용(바인딩)
     "bind.nothing": "\uC5F0\uACB0\uD560 \uACF3\uC774 \uC5C6\uC5B4\uC694",
     "bind.skipCappedTip": " \xB7 \uBAA9\uB85D\uC740 {shown}\uAC1C\uAE4C\uC9C0",

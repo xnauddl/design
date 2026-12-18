@@ -925,7 +925,7 @@ function measureLetterSpacing(fontSize: number, ls: LetterSpacing | typeof figma
  * 있어 노드 필드를 읽는다.
  *
  * 부분 서식(mixed)은 null — 가장 긴 세그먼트로 대표시켜 세어 보기도 했으나, 두 적용 경로가
- * 모두 mixed 노드를 건너뛴다(스타일을 붙이면 구간 서식이 뭉개진다). 세기만 하면 ×N 배지와
+ * 모두 mixed 노드를 건너뛴다(스타일을 붙이면 구간 서식이 뭉개진다). 세기만 하면 (옛) ×N 배지와
  * '레이어 선택'이 손댈 수 없는 레이어를 가리키게 되므로 스캔도 같이 뺀다.
  */
 function readNodeTypography(t: TextNode): {
