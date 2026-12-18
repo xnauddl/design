@@ -64,7 +64,7 @@
 │       shadow/md   Not supported: shadow                │
 │       typography/heading/h1  Text style — only variables are imported│
 ├─────────────────────────────────────────────────────── ┤
-│                                  [Back] [Import 95]    │
+│                                  [Back] [Import 96]    │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -98,7 +98,7 @@
 | `color` | 색 | `#RGB` · `#RRGGBB` · `#RRGGBBAA` 글, 또는 DTCG 객체 `{colorSpace, components, alpha?, hex?}` 중 `colorSpace` `srgb` · `hsl` | 다른 색 공간 · `rgb()` 같은 CSS 글 → `import.rsValue` "Value isn't supported: {value}" |
 | `dimension` · `fontSize`(DTCG 밖 — 우리 · Tokens Studio가 씀) · 옛 `spacing` · `sizing` · `borderRadius` · `borderWidth` · `fontSizes` | 숫자 | `"16px"` · `16` · `{value, unit}`. 단위 `px` 그대로, `rem` · `em`은 × 설정 기준 크기(`#base`, 기본 16 — 우리 내보내기 rem과 같은 기준) | `%` · `vw` 등 → rsValue |
 | `number` · `opacity` · 옛 `number` · `opacity` | 숫자 | 숫자 또는 숫자 글. 옛 `opacity`의 `"50%"`는 0.5 | |
-| `fontWeight` · 옛 `fontWeights` | 숫자(같은 이름 지금 변수가 **글**이면 글) | 새로 만들 때는 숫자 — 숫자 그대로, 이름(`Bold` · `Semi Bold Italic` 등)은 `exporters.ts` `readWeightStyle`로 숫자(기울임은 버림 — §9 받아들임). 같은 이름 지금 변수가 글(예 "Semi Bold")이면 견주기 · 바꾸기를 글로 — 숫자는 `fontStyleForWeight`(`textStyles.ts`)로 이름 글, 같은 경로 짝 잎 `{이름}-style`이 `italic`이면 기울임을 붙여 합친다(우리 내보내기 왕복) | `readWeightStyle`이 null(모르는 이름) → rsValue |
+| `fontWeight` · 옛 `fontWeights` | 숫자(같은 이름 지금 변수가 **글**이면 글) | 새로 만들 때는 숫자 — 숫자 그대로, 이름(`Bold` · `Semi Bold Italic` 등)은 `exporters.ts` `readWeightStyle`로 숫자(기울임은 버림 — §9 받아들임). 같은 이름 지금 변수가 글(예 "Semi Bold")이면 **견주기는 양쪽을 `readWeightStyle`로 (굵기, 기울임)으로 바꿔** 같으면 Same(글 모양 "Semi Bold" · "SemiBold" 차이는 같음 — 사용자 글을 덮지 않음), 다르면 Different이고 바꿀 때만 글로 쓴다 — `fontStyleForWeight`(`textStyles.ts`)로 이름 글. 같은 경로 짝 잎 `{이름}-style`이 `italic`이면 기울임으로 합친다(우리 내보내기 왕복) | `readWeightStyle`이 null(모르는 이름) → rsValue |
 | `fontFamily` · 옛 `fontFamilies` | 글 | 글, 배열이면 첫 글 | |
 | `boolean` · 옛 `boolean` | 참거짓 | `true` · `false` | |
 | `string` · 옛 `text` · `other`(글 값) | 글 | 글 | |
@@ -132,8 +132,8 @@
 | 묶음 | 조건 | 처음 | 줄 오른쪽 |
 |---|---|---|---|
 | **New** `import.grpNew` | 견줄 곳에 같은 이름 없음 | 켬 | 값 · 넣을 곳(`Global` · `Semantic` · 모드 이름) |
-| **Different** `import.grpDiff` | 같은 이름 · 같은 종류 · 값 다름(별칭이면 대상 이름이 다름 · 값과 별칭 사이 바뀜도 다름) | **끔**(JI-D4) | `지금 → 파일` 값 · 넣을 곳 |
-| **Same** `import.grpSame` | 같은 이름 · 같은 종류 · 같은 값(색은 8비트 반올림 뒤 같음, 숫자는 소수 4자리) | 스위치 없음 · 묶음 접힘 | 값 |
+| **Different** `import.grpDiff` | 같은 이름 · 같은 종류(굵기의 숫자 ↔ 글은 같은 종류로 봄 — §3.5) · 값 다름(별칭이면 대상 이름이 다름 · 값과 별칭 사이 바뀜도 다름) | **끔**(JI-D4) | `지금 → 파일` 값 · 넣을 곳 |
+| **Same** `import.grpSame` | 같은 이름 · 같은 종류 · 같은 값(굵기는 (굵기, 기울임) — §3.5 · 색은 8비트 반올림 뒤 같음, 숫자는 소수 4자리) | 스위치 없음 · 묶음 접힘 | 값 |
 | **Can't import** `import.grpBad` | §3의 rs… 사유 · 종류 다름 `import.rsKind` "Type differs — {file} in file, {now} now" | 스위치 없음 | 사유(빨강 글) |
 
 - 줄 모양은 §2.7 트리 줄과 같다(카드 아님 — 높이 · 들여쓰기로만, 묶음 머리 위 1px 선, 머리 ▾/▸로 접기). 이름은 고정폭, 색은 동그라미 견본.
@@ -145,7 +145,7 @@
 ## 5. 무료 · Pro (JI-D1)
 
 - 가져오기에는 요금제 잠금이 없다 — 무료 · Pro 모두 모든 줄을 켜고 가져온다(🔒 · 안내 줄 · `showPaidReason` 없음). 등급이 바뀌어도(`LICENSE_STATUS`) ③을 다시 그리지 않는다.
-- 가져온 Semantic 변수 · 모드는 다른 기존 변수와 같다 — 무료도 변수 탭에서 보기 · 고치기 · 지우기 · 연결(F7). 글자 값 변수(글꼴 · 글자 크기 · 굵기 · 줄 높이 · 자간)도 변수 탭에 나오고, 용도를 종류로 받아(§6.2) Figma 변수 고르개 · 플러그인 별칭 고르개의 글자 칸에 나온다. 단 플러그인 **자동 연결 후보**는 지금 규칙(이름으로 글자 자리를 정함 — `varKind.ts` `textFieldOf`)을 따르므로 이름에 글자 말(`font-size` · `font-weight` 등)이 없으면(예 `fontSizes/body`) 자동 후보가 되지 않을 수 있다 — 받아들임(§9).
+- 가져온 Semantic 변수 · 모드는 다른 기존 변수와 같다 — 무료도 변수 탭에서 보기 · 고치기 · 지우기 · 연결(F7). 글자 값 변수(글꼴 · 글자 크기 · 굵기 · 줄 높이 · 자간)도 변수 탭에 나오고, 용도를 종류로 받아(§6.2) Figma 변수 고르개 · 플러그인 별칭 고르개의 글자 칸과 플러그인 자동 연결 후보에 나온다(`varKind` · `textFieldOf`가 이름 다음에 용도 하나를 보므로 이름이 `fontSizes/body`여도 글자 크기로 판정).
 - **코드 길:** `IMPORT_APPLY`는 Figma API(`createVariable` · `addMode`)를 직접 부른다. 유료 검사가 든 기존 메시지 처리(`CREATE_VARIABLE` · `DUPLICATE`의 `paidSemanticTarget` · `GENERATE_DARK_MODE`)를 다시 쓰지 않는다. 단 가져온 뒤 **무료가 플러그인 Semantic 컬렉션에 새 변수 · 복제**를 만드는 일은 지금처럼 유료(§6 — 이 예외는 가져오기 팝업 안에서만).
 
 ## 6. 가져오기
@@ -229,6 +229,6 @@
 ## 9. 범위 밖 · 받아들임 · 시험
 
 - **하지 않는 것:** 텍스트 스타일 만들기 · 바꾸기(JI-D8) · CSS · SCSS · JS 가져오기 · URL · GitHub에서 받기(네트워크 — 뒤의 Git 동기화 몫) · 파일 여러 개 한 번에(JI-D5) · 그림자 · 그라디언트 같은 복합 토큰 · 파일에 없는 변수 지우기 · 사용자 컬렉션에 넣기 · `$themes` · 다른 파일 변수 id(Figma `aliasData`의 id) · 용도(scopes)를 파일에서 읽기(`$extensions.com.figma.scopes`가 있어도 §6.2 규칙 — 글자 종류는 종류로, 그 밖은 `scopesForNew`).
-- **받아들임:** 이름에 글자 말이 없는 글자 변수는 플러그인 자동 연결 후보가 아닐 수 있음(§5) · 새로 만드는 굵기 변수는 숫자라 이름의 기울임(italic)이 빠짐(§3.5) · 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · Tokens Studio 세트 `light` · `dark`처럼 모드를 뜻하는 이름은 모드로 읽지 않는다(값/별칭으로 계층만) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만.
+- **받아들임:** 새로 만드는 굵기 변수는 숫자라 이름의 기울임(italic)이 빠짐(§3.5) · 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · Tokens Studio 세트 `light` · `dark`처럼 모드를 뜻하는 이름은 모드로 읽지 않는다(값/별칭으로 계층만) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만.
 - **시험(구현 PR):** `test/importers.test.mjs` — 우리 내보내기 왕복(세트 · 모드 · rem, `typography` 세트는 rsTypo) · Tokens Studio 옛 형식(`fontSizes` · `fontWeights` · `fontFamilies` 변수) · Figma 내보내기(`aliasData`) · 세트 덮기 · 종류 표 각 줄 · 별칭 못 찾음/고리 · 한도 2. `verify-bind-flow`에 팝업 ①→③→④ 흐름 · 무료 등급에서도 Semantic · 모드 줄이 켜짐(잠금 없음) · ③c 확인 · 빈 상태 입구.
 - **PR 나누기(추정 — B 3개):** PR 1 이 명세 · PR 2 `importers.ts`(읽기 · 견주기 순수 + 시험) + 팝업 ①–③ · PR 3 가져오기(§6 — 변수 · 모드) + 입구 단추.
