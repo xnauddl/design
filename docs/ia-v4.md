@@ -7491,8 +7491,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   ⑤ `make.done.*` 부분은 `parts.join(' · ')`로 이어지고 첫 부분이 될 수 있어 모두 대문자로 시작(PR 2 메모 ②와 같음). `make.done.placesTs`는 `make.done.sentCreateBind`의 {b}에 들어가 "… and connected 12 spots and 3 text style spots"처럼 and가 두 번 나올 수 있다 — 받아들인다.
   ⑥ `apply.t.*`는 한국어와 같이 짧은 이름(여백 하위 칸 "Top" 등).
   ⑦ `make.tagHas` "Exists" · `make.tagReuse` "Reused" · `make.tagManual` "Your own" — 세 태그가 서로 다른 말.
-  ⑨ 개수 두 개 버튼(`v4.makeLinkN` "Create {n}, connect {p} →" · `make.runLinkN`)은 24자 안에 들게 "spots"를 뺀다 — 무엇을 연결하는지는 같은 카드 · 화면의 "spots" 글이 말한다. `make.done.create`가 `make.done.sentCreateBind` 안에서 " · "를 품는 것은 받아들인다(EN-P11 — 키를 나누지 않음).
   ⑧ 검사: terms 2를 "미리보기 또는 `\bpreview\b`"로(EN-P2). 테스트 기대 글은 이 표 값으로.
+  ⑨ 개수 두 개 버튼(`v4.makeLinkN` "Create {n}, connect {p} →" · `make.runLinkN` "Create {g}, connect {p}")은 24자 안에 들게 "spots"를 뺀다 — 같은 자리에 번갈아 나오는 `mkc.link` "Connect {o} spots →"만 spots를 단다(받아들임). `make.done.create`가 `make.done.sentCreateBind` 안에서 " · "를 품는 것은 받아들인다(EN-P11 — 키를 나누지 않음). 길이 규칙(EN-P5 · EN-P6)은 키 하나에 적용한다 — 코드가 조각을 이어 붙여 길어지는 줄(예 `v4.unbound` + `v4.unboundFailed`)은 정밀 시안에서 넘침만 본다.
 
 | 키 | 지금 한국어 | 영어 |
 |---|---|---|
@@ -7513,7 +7513,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `wizard.seq.darkUpToDate` | Dark 연결이 모두 되어 있음 | All Dark values already filled |
 | `wizard.seq.darkMigrate` | 다크 구조를 옮겨야 해요 — 테마 화면에서 [다크 만들기]를 눌러 주세요 | Dark needs updating — press “Create Dark” in Tools |
 | `wizard.seq.darkNoTarget` | 플러그인 Semantic이 없어 건너뜀 — 먼저 변수를 만들어 주세요 | Skipped — create Semantic variables first |
-| `wizard.seq.darkNothing` | 연결할 Semantic이 없음 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | Nothing to fill — no Semantic color points to a Global |
+| `wizard.seq.darkNothing` | 연결할 Semantic이 없음 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | No Semantic color points to a Global |
 | `wizard.seq.textStyles` | 텍스트 스타일 새로 {created} · 바뀜 {updated} | {created} new · {updated} updated |
 | `wizard.seq.textStylesLinked` |  · 글자 {a}개에 연결 |  · connected to {a} text {a#layer\|layers} |
 | `wizard.seq.textStylesMissing` |  · 확인할 것 {k}개 |  · {k} to check |
@@ -7588,7 +7588,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `v4.noVarsFile` | 이 파일엔 아직 변수가 없어요 | No variables in this file yet |
 | `v4.reading` | 선택을 읽는 중… | Reading selection… |
 | `v4.libOnly` | 라이브러리 변수만 써요 · 연결은 피그마 오른쪽 패널에서 해요 | Library variables only · connect in Figma's right panel |
-| `v4.libSame` | 라이브러리에 같은 값 {k}곳 — 오른쪽 패널에서 연결해요 | {k} {k#spot\|spots} match library values — see right panel |
+| `v4.libSame` | 라이브러리에 같은 값 {k}곳 — 오른쪽 패널에서 연결해요 | {k} {k#spot\|spots} match the library — connect in Figma |
 | `v4.makeArrow` | 변수 만들기 → | Create variables → |
 | `v4.find0` | 연결할 곳 | Spots to connect |
 | `v4.linkPlaces` | 연결할 곳 {m}곳 | {m} {m#spot\|spots} to connect |
