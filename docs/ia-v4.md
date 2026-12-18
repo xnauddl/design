@@ -143,7 +143,7 @@
 | 라이선스 키 | **license key** · [Check key] · [Remove from this device] | verify · deactivate | |
 | 컴포넌트 만들기 단계 | **Analyze** · **Preview** · **Create** · **Apply** | | 단계 이름 4칸(B.115). 후보 = **candidate** |
 | 계층 | 이름 **Global · Semantic · Component** · 일반 명사 "계층" = **level**(예 `list.sideColAria` "Level {badge}") · 라벨 "계층 없음" = **"None"**(2026-12-18 사용자 EN-D7) | primitive · alias tier · tier · layer(이 뜻 — 레이어와 헷갈림) | |
-| 컴포넌트 축 | **Variant**(2026-12-18 사용자 EN-D7 — `cg.axisLabel` "Variant:" · 축 이름 `cg.axisName` "Variant name" · 값은 "value") | axis · dimension · variant property | Figma "Variant"(Set의 멤버 하나)와 같은 말이 되므로, 한 글에 둘이 함께 나오면 멤버 쪽을 "default variant" · "combination"처럼 다른 말로 쓴다(예 `cg.subHintSet`의 "기본 Variant" → "default combination"). 영역 PR 6 키 표에서 하나씩 정한다 |
+| 컴포넌트 축 | **Variant**(2026-12-18 사용자 EN-D7 — `cg.axisLabel` "Variant:" · 축 이름 `cg.axisName` "Variant name" · 값은 "value") | axis · dimension · variant property | Figma "Variant"(Set의 멤버 하나)와 조합은 Figma 말 그대로 소문자 "variant"(2026-12-18 사용자 EN-D9 — "기본 Variant" = "default variant", 부록 B.125 PR 4 메모 ①) |
 | 보류(컴포넌트 · 연결 결과 모두) | **Hold**(2026-12-18 사용자 EN-D7) — 결과 상태 표시도 "Hold" | on hold · held · pending · deferred | |
 | Global 색 단계 · 다크 | **step**(500 step) · **Dark**(모드 이름) · [Create Dark] | shade · token | |
 | 캔버스에서 고르는 일 | **select** · **canvas** | pick(레이어) | 고르개 값은 "choose" |
@@ -7762,7 +7762,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   ⑤ 긴 툴팁 · 본문은 EN-P5(문장 2개 이하 · 문장마다 12단어 이하 — 확인 창 본문은 문장마다 12단어)에 맞춰 줄였다: `dark.hintTip` · `tools.tsVarsTip` · `dark.migrateBody` · `cg.readOnlyNote` · `list.aliasFixTip` · `unused.chainTip`. 줄여 빠진 설명은 명세 본문(ia-v3 13.7 · §4.11)에 남아 있다.
   ⑥ 이어 붙는 조각(앞 " · " · " — " · 공백)은 지금처럼 키 안에 둔다(EN-P12 — `create.sum*` · `dark.*Part` · `cg.*Tail` · `dark.migrate*`).
   ⑦ 문장 속 버튼 이름은 “ ”(EN-P10): “Create Dark” · “Create Light” · “Read” · “Try again” · “Connect” · “Restore originals”.
-  ⑨ (검토 1회차) `tools.tsReadFrom`은 `ui.html`이 이름 뒤에 그대로 붙이므로(`#tsReadName` + 이 키, title도 같은 순서) 앞 구분자를 둔 꼬리 " · text source"로 쓴다(코드 고침 없음). `cg.pvVariant` · `cg.pvVariantOf`의 {v} · {m}은 조합 **개수**라 "{v} combinations" · "{s} of {m} combinations". 상태 열 · 꼬리의 보류는 "Hold"(EN-D7 — "on hold" 안 씀). "target"은 두 뜻을 받아들인다 — 가리키는 변수(`edit.goTarget` · `edit.targetDeleted` · `edit.pickAria`)와 적용 대상(`cg.apply*`) — 레이어 속성 자리는 "spot"(`cg.mapColTarget` "Spot"). 켬 · 끔은 "on" · "turn on"으로 맞춘다("checked" 안 씀).
+  ⑨ (검토 1회차) `tools.tsReadFrom`은 `ui.html`이 이름 뒤에 그대로 붙이므로(`#tsReadName` + 이 키, title도 같은 순서) 앞 구분자를 둔 꼬리 " · text source"로 쓴다(코드 고침 없음). `cg.pvVariant` · `cg.pvVariantOf`의 {v} · {m}은 조합 **개수**라 "{v} variants" · "{s} of {m} variants"(EN-D9). 상태 열 · 꼬리의 보류는 "Hold"(EN-D7 — "on hold" 안 씀). "target"은 두 뜻을 받아들인다 — 가리키는 변수(`edit.goTarget` · `edit.targetDeleted` · `edit.pickAria`)와 적용 대상(`cg.apply*`) — 레이어 속성 자리는 "spot"(`cg.mapColTarget` "Spot"). 켬 · 끔은 "on" · "turn on"으로 맞춘다("checked" 안 씀).
   ⑩ (검토 2회차) `cg.genReason.*` · `cg.applyReason.*`는 `cg.resLine` "{name} — {reason}" 안에 들어가므로 안쪽 구분은 " · "(" — "를 두 번 쓰지 않음). `cg.summary` 줄은 라벨 앞 · 숫자 뒤("Candidates 5 · sets 2 · singles 3 · instances 0"), 이어 붙는 보류 칩은 결과 상태 이름이라 대문자 "Hold {h}"(EN-D7).
   ⑧ 이 PR 뒤 화면 글에 한글이 없다 → `test/terms.test.mjs`에 "STRINGS 값 · `ui.html` 보이는 폴백에 한글 없음" 검사를 더하고 한국어 `BANNED` 검사(1 · 3 · 4)를 지운다(`src/gallery/`는 terms 5b처럼 뺀다).
 
