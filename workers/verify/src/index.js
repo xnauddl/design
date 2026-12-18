@@ -18,7 +18,7 @@
      TOKEN_TTL_DAYS       (var, 선택) 토큰 수명(기본 30). 플러그인이 주기적으로 재검증.
      LS_STORE_ID          (var)    우리 LemonSqueezy 스토어 id. 이 스토어의 키만 받는다.
      LS_PRODUCT_ID        (var)    우리 상품 id(연 구독). 이 상품의 키만 받는다(다른 판매자 · 다른 상품의 LS 키 거부).
-     LS_LIFETIME_PRODUCT_ID (var, 선택) 평생 상품 id(B.126 LA-D8). 이 상품의 키도 받고, 토큰 lexp = 0(평생).
+     LS_LIFETIME_PRODUCT_ID (var, 선택) 평생 상품 id(B.126 LA-D8). 이 상품의 키도 받는다.
                                    둘 중 하나라도 비어 있으면 모든 키 검증을 거부한다(설정 누락 — 실패 쪽으로 닫음).
      LS_API_KEY           (secret) LemonSqueezy API 키 — 주문 환불 확인(B.126 LA-D7). 없으면 code server.
      BINDINGS             (KV)     키 해시 → 계정 묶음(B.126 LA-D2). 옮기기는 README "계정 옮기기".

@@ -43,7 +43,7 @@ npx wrangler deploy
 → 성공 `{ "token": "<JWT>" }`(클레임 `sub` = user) · 실패 `{ "valid": false, "error": "...", "code": "expired" | "invalid" | "refunded" | "confirm" | "taken" | "server" }`
 - `user` 없음 → 400 `{ valid:false, error }`(code 없음 — 옛 플러그인).
 - `confirm` = 처음 묶기 전 확인 요청(플러그인이 띠를 연다). `confirm: true`로 다시 보내면 묶는다.
-- **우리 키만:** 응답 `meta.store_id` · `meta.product_id`가 `LS_STORE_ID` · `LS_PRODUCT_ID` · `LS_LIFETIME_PRODUCT_ID` 어느 쪽과도 다르면 `invalid`. 토큰 클레임 `lexp` = 키 만료(초) — 평생 상품 · 관리자 키는 0, LS `expires_at`이 없으면 넣지 않음(B.126 LA-D8 Q2). 평생 키도 토큰은 30일마다 다시 받는다(환불 · 묶음 확인은 같음). 두 설정이 비어 있으면 LS를 부르지 않고 `500 code server`. `BINDINGS`가 없어도 `500 code server`.
+- **우리 키만:** 응답 `meta.store_id` · `meta.product_id`가 `LS_STORE_ID` · `LS_PRODUCT_ID` · `LS_LIFETIME_PRODUCT_ID` 어느 쪽과도 다르면 `invalid`. 토큰 클레임 `lexp` = 키 만료(초) — LS `expires_at`이 있을 때만(평생 · 관리자 키는 없음)(B.126 LA-D8 Q2). 평생 키도 토큰은 30일마다 다시 받는다(환불 · 묶음 확인은 같음). 두 설정이 비어 있으면 LS를 부르지 않고 `500 code server`. `BINDINGS`가 없어도 `500 code server`.
 - 모든 응답에 CORS 헤더(`Access-Control-Allow-Origin: *`)를 부여하고 `OPTIONS` 프리플라이트를 처리한다 — 플러그인 UI iframe에서 호출 가능.
 - 기기 수는 세지 않는다(같은 계정이면 몇 대든). 해제(deactivate) 요청도, 플러그인의 키 지우기 버튼도 없다(B.126 LA-D5 — 계정 단위).
 
