@@ -119,7 +119,7 @@
 - **UX 라이팅 명세(2026-11-16 — ROADMAP §0 2번):** 아래 용어표 · 영어 · 한글 이름 · 금지어 · 문장 규칙이 화면 글(i18n `STRINGS` · `ui.html` 기본 글 · 플러그인이 보내는 글 · 툴팁 · 접근성 이름)의 기준이다. 근거와 48건 + 새로 찾은 14건(모두 62건 — 2026-11-16 다시 대조)는 `docs/qa/2026-11-11-ux-writing-audit.md`, 키마다 바꿀 글과 PR 2개는 부록 B.20이다. **UW-P{n}(원칙)**은 명세를 쓰며 정한 것이고(바꾸려면 사용자에게 묻는다), **UW-D{n}**은 사용자 결정이다(아래 "사용자 결정" — 2026-11-16, 처음에는 열린 질문 UW-Q1–UW-Q6으로 적었고 사용자가 답함). 명세 본문(개념 설명 · 코드 이름)은 이 규칙 밖이고, 따옴표로 적은 화면 글만 따른다(위 "역할" 규칙과 같다). 앞으로 쓰는 새 화면 글(무료 규칙 PR · Components 정리 PR · 도구 탭 PR의 새 키 포함)도 처음부터 이 규칙으로 쓴다.
   - **B20-D6(2026-12-16 사용자 결정 — B20-P1을 바꿈) 옛 글 인용:** B.20 PR 2 표(부록 B.20)의 열린 줄에 있는 키는 그 표의 새 글이 정본이다("B20 닫음" 줄 · 지금 글을 두기로 한 키(B20-D2 · B20-D4)는 빼고). 이 문서 본문 §0–§9 · ia-v3 본문 · `docs/component-system/generator.md` 본문이 따옴표로 인용한 그 키의 옛 글은 **명세에서 먼저**(구현 전, 2026-12-16 PR 2 명세 커밋) 새 글로 고쳤다 — 그때 대조 약 240곳 가운데 화면 글 인용 약 170곳. PR 2가 병합될 때까지 이 인용은 새 글(코드는 아직 옛 글)을 뜻한다. 결정 기록(부록 · §9 · ia-v4 · ia-v3 맨 앞 결정 표의 원문)과 화면 글이 아닌 설명 말("붙인 곳" 같은 서술)은 고치지 않는다. Mac 글 "⌘Z"는 `{undo}`의 Mac 값이라 그대로 둔다(UW-D2).
 
-#### 영어 화면 글 — B.125 (2026-12-18 사용자 결정 EN-Q1 A · EN-Q2 A · EN-D1–EN-D6, SC-D28)
+#### 영어 화면 글 — B.125 (2026-12-18 사용자 결정 EN-Q1 A · EN-Q2 A · EN-D1–EN-D7, SC-D28)
 
 > **이 절이 화면 글의 새 기준이다.** 화면 글은 영어 하나다(EN-Q1 A — 한국어 · 언어 바꾸기 없음). 영역 PR(부록 B.125 PR 2–6)이 병합된 영역의 키는 이 절을 따르고, 아래 한국어 용어표 · UW-P1–UW-P20 · UW-D1–UW-D6은 **명세 본문의 한국어 글을 읽는 기준**으로만 남는다(EN-D1). 아직 옮기지 않은 영역의 키는 옮길 때까지 한국어 규칙 그대로다 — 출시 전이라 PR 사이에 화면에 두 말이 섞이는 것은 받아들인다(EN-P11). 출시(ROADMAP 배포 11 스토어 소개)는 PR 6 병합 뒤다.
 
@@ -138,13 +138,13 @@
 | 되돌리기 | **undo** — 키 `{undo}`(UW-D2 그대로 — ⌘Z / Ctrl+Z) | revert · rollback | 컴포넌트 "원본 되돌리기"는 "Restore originals" |
 | 내보내기 | **export** | | 형식 이름 "W3C Design Tokens JSON"은 이름이라 예외(아래 금지어) |
 | 다시 하기 | **Try again**(오류 옆) · **Read again**(읽기) | retry | |
-| 결과 상태 | **On hold** · **Skipped** · **Failed** · **Canceled** · **Done** | | 미국 철자 canceled |
+| 결과 상태 | **Hold** · **Skipped** · **Failed** · **Canceled** · **Done** | | 미국 철자 canceled |
 | 요금제 | **Free** · **Pro**(라이선스 "현재" 줄은 FREE · PRO — 코드가 넘기는 `{tier}` 값을 PR 2에서 바꿈, 부록 B.125), 잠금 글 "Pro feature" | paid · premium · tier | 한국어 금지어 Paid · Free 규칙은 영어에서 끝난다 |
 | 라이선스 키 | **license key** · [Check key] · [Remove from this device] | verify · deactivate | |
 | 컴포넌트 만들기 단계 | **Analyze** · **Preview** · **Create** · **Apply** | | 단계 이름 4칸(B.115). 후보 = **candidate** |
-| 계층 | 이름 **Global · Semantic · Component** · 일반 명사 "계층" = **level**(예 `list.sideColAria` "Level {badge}") · 라벨 "계층 없음" = **"Unsorted"** | primitive · alias tier · tier · layer(이 뜻 — 레이어와 헷갈림) | |
-| 컴포넌트 축 | **variant property**(Figma 용어 — `cg.axisLabel` "Variant property:" · 꼴이 길면 "Property:") | axis · dimension | |
-| 보류(컴포넌트 · 연결 결과 모두) | **On hold** — 위 결과 상태와 같은 말 | held · pending · deferred | |
+| 계층 | 이름 **Global · Semantic · Component** · 일반 명사 "계층" = **level**(예 `list.sideColAria` "Level {badge}") · 라벨 "계층 없음" = **"None"**(2026-12-18 사용자 EN-D7) | primitive · alias tier · tier · layer(이 뜻 — 레이어와 헷갈림) | |
+| 컴포넌트 축 | **Variant**(2026-12-18 사용자 EN-D7 — `cg.axisLabel` "Variant:" · 축 이름 `cg.axisName` "Variant name" · 값은 "value") | axis · dimension · variant property | Figma "Variant"(Set의 멤버 하나)와 같은 말이 되므로, 한 글에 둘이 함께 나오면 멤버 쪽을 "default variant" · "combination"처럼 다른 말로 쓴다(예 `cg.subHintSet`의 "기본 Variant" → "default combination"). 영역 PR 6 키 표에서 하나씩 정한다 |
+| 보류(컴포넌트 · 연결 결과 모두) | **Hold**(2026-12-18 사용자 EN-D7) — 결과 상태 표시도 "Hold" | on hold · held · pending · deferred | |
 | Global 색 단계 · 다크 | **step**(500 step) · **Dark**(모드 이름) · [Create Dark] | shade · token | |
 | 캔버스에서 고르는 일 | **select** · **canvas** | pick(레이어) | 고르개 값은 "choose" |
 | 팔레트 입력 색 | **base color** · 도구 이름 "Brand palette" | brand color | |
@@ -7328,7 +7328,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.125 화면 글 영어 전환 (2026-12-18 사용자 결정 EN-Q1 A · EN-Q2 A · Q1–Q6 A = EN-D1–EN-D6 · SC-D28 · ROADMAP B.125. 번호는 B.124 다음. 규칙은 §2.4 "영어 화면 글 — B.125")
 
 - 계기: SC-D28(화면 글 영어)이 DS-3 · S-5c에서 B.125로 옮겨짐(B.124). 출시(ROADMAP 배포 11) 전에 끝낸다.
-- 결정: EN-Q1 A 영어만 · EN-Q2 A Figma 용어 그대로 + 쉬운 말. 2026-12-18 대략 시안(`/mnt/project-files/b125/rough/b125-glossary-rough.png` — 용어표 · 문장 규칙 · 폭 560 예) 뒤 Q1–Q6 모두 A: EN-D1 명세 한국어 인용은 두고 키 → 영어 표는 이 부록 · EN-D2 연결 = connect · disconnect · EN-D3 만들기 = create · EN-D4 곳 = spot(s) · EN-D5 Figma 용어는 문장 안 소문자 · EN-D6 `t()` 복수형 조각 `{이름#단수|복수}`(EN-P9).
+- 결정: EN-Q1 A 영어만 · EN-Q2 A Figma 용어 그대로 + 쉬운 말. 2026-12-18 대략 시안(`/mnt/project-files/b125/rough/b125-glossary-rough.png` — 용어표 · 문장 규칙 · 폭 560 예) 뒤 Q1–Q6 모두 A: EN-D1 명세 한국어 인용은 두고 키 → 영어 표는 이 부록 · EN-D2 연결 = connect · disconnect · EN-D3 만들기 = create · EN-D4 곳 = spot(s) · EN-D5 Figma 용어는 문장 안 소문자 · EN-D6 `t()` 복수형 조각 `{이름#단수|복수}`(EN-P9). 같은 날 사용자 EN-D7: 계층 없음 = None · 축 = Variant · 보류 = Hold(명세 첫 안 Unsorted · variant property · On hold를 바꿈).
 - 규모(main `8b1eb12`): `i18n.ts` 키 1,107개 + `ui.html` 폴백. 영역은 키 앞말로 나눈다(아래 표 — 합 1,107). 코드의 한글은 주석과 개발용 모음 화면 `src/gallery/`뿐이다(`test/terms.test.mjs` 5가 그 밖 리터럴의 한글을 이미 막는다 — gallery는 terms 5b가 뺌). 테스트의 한국어 기대 글이 많다(`verify-bind-flow` 약 2,555줄 · `test/figma.test.mjs` 약 2,600줄 — 한글이 든 줄 수).
 - 바꾸지 않는 것: 키 이름 · 키 개수 · 화면 틀 · 동작 · 사용자가 만든 이름(레이어 · 변수 · 컬렉션 이름 — B.123 한글 CSS 이름 포함) · 플러그인이 만드는 영어 이름(Global · Semantic · Components 페이지 등).
 
