@@ -1257,17 +1257,6 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         }
         break;
       }
-      case 'CLEAR_LICENSE': {
-        // B.126 LA-D5: 이 기기에서만 지운다(서버 · 계정 묶음은 그대로).
-        cache = null;
-        try {
-          await figma.clientStorage.deleteAsync(CACHE_KEY);
-        } catch {
-          /* 무시 */
-        }
-        postLicense({ text: t('license.noteCleared'), kind: 'ok' }, msg.reqId);
-        break;
-      }
       case 'OPEN_LICENSE_LINK': {
         // URL은 여기서만 해석 — UI가 임의 주소를 넘길 수 없게 한다.
         figma.openExternal(msg.target === 'purchase' ? PURCHASE_URL : PORTAL_URL);

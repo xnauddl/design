@@ -2064,8 +2064,6 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="row">
         <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="Enter license key" spellcheck="false" style="flex:1; min-width:140px;" />
         <button id="btnVerify" data-i18n="license.verify">Check key</button>
-        <!-- B.126 LA-D5: 이 기기에서만 지운다(서버 · 계정 묶음은 그대로). -->
-        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="Removes the key from this device only. It stays tied to your Figma account." data-i18n="license.clear">Remove key</button>
       </div>
       <!-- B.126 LA-D3 처음 묶기 확인 띠 — 카드 아님(위 · 아래 1px 선 + 옅은 배경, 둥근 모서리 · 옆 테두리 없음). 글은 ui.ts가 {name}을 넣어 그린다. -->
       <div class="lic-band" id="licenseTieBand" hidden>
@@ -3201,8 +3199,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.title": "License",
     "license.keyPlaceholder": "Enter license key",
     "license.verify": "Check key",
-    "license.clear": "Remove key",
-    "license.clearTip": "Removes the key from this device only. It stays tied to your Figma account.",
     // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
     "license.tieAsk": "Tie this key to {name}'s Figma account? To move it later, contact us.",
     "license.tieAskNoName": "Tie this key to your Figma account? To move it later, contact us.",
@@ -3374,7 +3370,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.noteGrace": "You're offline \u2014 using this device's saved license",
     "license.noteOffline": "You're offline \u2014 can't check the key",
     "license.verifyFailed": "Couldn't check the key \u2014 make sure it's correct",
-    "license.noteCleared": "License key removed",
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
@@ -10904,11 +10899,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     a.remove();
     URL.revokeObjectURL(url);
   }
-  $2("btnClearLicense").addEventListener("click", () => {
-    $2("licenseKey").value = "";
-    if (!$2("licenseTieBand").hidden) closeTieBand();
-    send({ type: "CLEAR_LICENSE" });
-  });
   $2("btnLicenseLink").addEventListener(
     "click",
     () => send({ type: "OPEN_LICENSE_LINK", target: isPaid ? "portal" : "purchase" })
@@ -11266,7 +11256,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     OPEN_LICENSE_LINK: "licenseStatus",
     SET_LICENSE: "licenseStatus",
     LICENSE_VERIFIED: "licenseStatus",
-    CLEAR_LICENSE: "licenseStatus",
     GET_LICENSE: "licenseStatus"
   };
   var RETRY_CLS = "retry-btn";

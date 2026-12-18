@@ -140,7 +140,7 @@
 | 다시 하기 | **Try again**(오류 옆) · **Read again**(읽기) | retry | |
 | 결과 상태 | **Hold** · **Skipped** · **Failed** · **Canceled** · **Done** | | 미국 철자 canceled |
 | 요금제 | **Free** · **Pro**(라이선스 "현재" 줄은 FREE · PRO — 코드가 넘기는 `{tier}` 값을 PR 2에서 바꿈, 부록 B.125), 잠금 글 "Pro feature" | paid · premium · tier | 한국어 금지어 Paid · Free 규칙은 영어에서 끝난다 |
-| 라이선스 키 | **license key** · [Check key] · [Remove key](B.126 — 옛 [Remove from this device]) · [Tie key] | verify · deactivate | |
+| 라이선스 키 | **license key** · [Check key] · [Tie key](B.126 — 옛 [Remove from this device]는 없앰) | verify · deactivate | |
 | 컴포넌트 만들기 단계 | **Analyze** · **Preview** · **Create** · **Apply** | | 단계 이름 4칸(B.115). 후보 = **candidate** |
 | 계층 | 이름 **Global · Semantic · Component** · 일반 명사 "계층" = **level**(예 `list.sideColAria` "Level {badge}") · 라벨 "계층 없음" = **"None"**(2026-12-18 사용자 EN-D7) | primitive · alias tier · tier · layer(이 뜻 — 레이어와 헷갈림) | |
 | 컴포넌트 축 | **Variant**(2026-12-18 사용자 EN-D7 — `cg.axisLabel` "Variant:" · 축 이름 `cg.axisName` "Variant name" · 값은 "value") | axis · dimension · variant property | Figma "Variant"(Set의 멤버 하나)와 같은 말이 되므로, 한 글에 둘이 함께 나오면 멤버 쪽을 "default variant" · "combination"처럼 다른 말로 쓴다(예 `cg.subHintSet`의 "기본 Variant" → "default combination"). 영역 PR 6 키 표에서 하나씩 정한다 |
@@ -196,7 +196,7 @@
 | 제품 이름 | **피그마** | Figma(문장 속) | |
 | 라이브러리에 올림 | **게시** | 발행 | |
 | 요금제 | **무료 · 유료**(라이선스 "현재" 줄만 FREE · PAID) | Free · Paid | v3 §2.9 |
-| 라이선스 키 | **키 확인** · 이 기기에서 해제(→ B.126 영어 [Remove key] — 이 기기에서만 지움) | 검증(버튼 · 진행 글) · 해제(혼자 쓰는 버튼) | |
+| 라이선스 키 | **키 확인** · 이 기기에서 해제(→ B.126에서 버튼째 없앰) | 검증(버튼 · 진행 글) · 해제(혼자 쓰는 버튼) | |
 | 레이어를 고르는 곳 · 일 | **캔버스**에서 **선택** | 디자인에서 · (레이어를) 고르기 | 고르개 · 라디오의 값은 "고르기" |
 | 팔레트 입력 색 | **기준 색** | 브랜드색 | 도구 이름 "브랜드 팔레트"는 그대로 |
 | 색 묶음 | 색 계열 | hue · 패밀리 | |
@@ -218,7 +218,7 @@
 #### 문장 규칙
 - **UW-P4(원칙) 끝 마침표:** 한 줄 자리(상태 줄 · 잠금 사유 · 안내 줄 · 카드 둘째 줄 · 빈 자리 글 · 버튼 · 라벨 · 사유 이름)에는 마침표를 찍지 않는다. 한 줄 자리에 두 문장이 필요하면 "원인 — 할 일"은 " — "로, 나란한 두 사실은 " · "로 잇는다(예 "내보낼 변수가 없어요 — 먼저 변수를 만들어 주세요"). 여러 문장 툴팁은 모든 문장 끝에 마침표, 한 문장 툴팁은 마침표 없음. 두 키를 이어 붙이는 자리(예 만들기 화면 결과의 `{message} — {action}`)에 들어가는 글은 마침표 없이 쓴다.
 - **UW-P5(원칙) 줄임표 "…":** 진행 중 글 끝("읽는 중…" · "만드는 중…")과, 누르면 창(팝업 · 확인 창)이 열리는 메뉴 항목 · 버튼 끝에만 쓴다(예 ＋ "새 변수…" · ⋯ "텍스트 스타일 이름 다시 짓기…"). 다른 화면 · 탭으로 가는 항목은 " →"(위 용어표 "이동 표시"). 마침표 세 개 "..."는 쓰지 않는다.
-- **UW-P6(원칙) 버튼 글:** "무엇을 하는지"가 보이게 쓴다 — 동사 꼴("{대상} {동사}" — [변수 {g}개 만들기] · [키 확인] · [레이어 선택] · [이 기기에서 해제](→ B.126 [Remove key]))과 뜻이 분명한 동작 명사(지금 쓰는 [삭제] · [저장] · [복제] · [선택] · [보기] · [찾기] · [읽기] · [닫기] · [취소])는 둘 다 된다. 쓰지 않는 것은 개발 말 · 모호한 명사(검증 · 해제(혼자) · 적용 · 스캔)와 버튼 글 속 기호(› · 앞에 붙는 ←). 링크 버튼은 가는 곳 + " →"(예 [라이선스 →]).
+- **UW-P6(원칙) 버튼 글:** "무엇을 하는지"가 보이게 쓴다 — 동사 꼴("{대상} {동사}" — [변수 {g}개 만들기] · [키 확인] · [레이어 선택] · [이 기기에서 해제](→ B.126에서 없앰))과 뜻이 분명한 동작 명사(지금 쓰는 [삭제] · [저장] · [복제] · [선택] · [보기] · [찾기] · [읽기] · [닫기] · [취소])는 둘 다 된다. 쓰지 않는 것은 개발 말 · 모호한 명사(검증 · 해제(혼자) · 적용 · 스캔)와 버튼 글 속 기호(› · 앞에 붙는 ←). 링크 버튼은 가는 곳 + " →"(예 [라이선스 →]).
 - **UW-P7(원칙) 따옴표:** 화면 글의 따옴표는 홑낫표 모양 ‘ ’ 하나다 — 문장 속 버튼 · 화면 이름(예 "먼저 ‘닮은 프레임 찾기’를 눌러 주세요" — 버튼 글의 개수 · 화살표는 뺌), 사용자가 넣은 값 · 이름(‘{q}’ · ‘/’). '…' · “…” · 문장 속 [버튼]은 쓰지 않는다([ ]는 명세 와이어의 버튼 표기일 뿐이다).
 - **UW-P8(원칙) 가운뎃점 " · ":** 앞뒤를 한 칸씩 띄운다("간격 · 크기" — "간격·크기" 아님). 한 줄에 나열의 " · "와 절 구분이 함께 있으면 절은 " — "로 끊는다(예 "연결하지 않은 곳이 있어요 — 빈 글자 · 숨긴 레이어 · 인스턴스 안쪽"). 무료 안내 상자는 두 절을 아예 줄로 나눈다(UW-D6).
 - **UW-P9(원칙) 숫자 뒤 단위:** 레이어 속성 자리 = "{n}곳"(§4.2 · §4.7), 레이어 수 = "레이어 {n}개", 그 밖 = "{n}개". 결과 꼬리 · 결과 괄호의 숫자도 단위를 붙인다(" · 건너뜀 {m}곳" · "새로 {c}개 · 바뀜 {u}개"). **예외(단위 없이 숫자):** ① 이름이 단위를 겸하는 라벨 "{이름} {n}" — "Layer {n}"(UW-D5) · 칩 "손볼 곳 {s}"(UW-D3) · 트리 머리 "{n}개" · "{n}곳"(§2.7은 이미 단위) ② 단위가 뒤에 붙는 수 "{f}계열 · {k}색" · "{p}%" ③ **진행 · 채움 비율 "{a}/{n}"** — `make.stepOf` "{i}/{n}단계" · `list.readiness` "준비 현황 {n}/{total}" · `bind.progressOf` "{done} / {total} 처리 중… ({pct}%)" · `similar.metaText` "텍스트 {filled}/{total}"(지금 그대로 둔다). "{a}/{n}"을 **판단 근거 문장**에 쓰는 것(계층 배지 툴팁 `vm.tierWhy*` "별칭 {a}/{n}")은 쓰지 않는다 — "변수 {n}개 중 {a}개가 다른 변수를 가리켜서" 꼴로. "건(件)"은 쓰지 않는다.
@@ -4081,13 +4081,13 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **LA-D3 처음 묶을 때 확인한다**(Q4 A). 아직 묶이지 않은 키를 확인하면 서버가 `{ valid:false, code:'confirm', error:'confirm' }`으로 답한다(토큰 없음 · 아무것도 적지 않음).
   - UI는 `confirm`을 받으면 확인 띠를 연다(토큰이 없으므로 묶인 결과는 아직 없다)(사용자가 누른 확인일 때만 — 백그라운드는 LA-D6. `verifyAndReport`에 "백그라운드" 인자를 더해 `REQUEST_VERIFY`에서 온 확인을 가른다). 상태 줄은 비운다. 띠를 열기 전에 **늘** `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 — 캐시를 지울지는 code가 LA-D6과 같은 조건으로 가린다(UI는 캐시 키를 모른다). 그래서 판매자가 비운 키를 직접 확인한 뒤 [Cancel]해도 유료가 남지 않는다(백그라운드와 같은 결과). 이 `confirm`에는 상태 줄 글이 없다.
   - {name}이 비면(이름 없는 계정) 글은 "Tie this key to your Figma account? To move it later, contact us."(`license.tieAskNoName`).
-  - **띠 자리 · 모양:** 키 줄(`.row` — 키 칸 · [Check key] · [Remove key]) 바로 아래, `#licenseInfo` 위. 위 · 아래 1px 구분선 + 옅은 배경 띠, **둥근 모서리 · 옆 테두리 · 그림자 없음** — 카드 안 카드가 아니다(CLAUDE.md UI 규칙 · §2.8).
+  - **띠 자리 · 모양:** 키 줄(`.row` — 키 칸 · [Check key]) 바로 아래, `#licenseInfo` 위. 위 · 아래 1px 구분선 + 옅은 배경 띠, **둥근 모서리 · 옆 테두리 · 그림자 없음** — 카드 안 카드가 아니다(CLAUDE.md UI 규칙 · §2.8).
   - 글 `license.tieAsk` "Tie this key to {name}'s Figma account? To move it later, contact us." ({name} = `currentUser.name`) · 버튼 [Tie key](`license.tie` — 주 버튼) · [Cancel](`common.cancel`).
   - **[Tie key]:** 띠를 닫고, 같은 키 · 같은 `user`에 `confirm: true`를 실어 다시 보낸다 — 확인 중 모습은 [Check key]와 같다(상태 줄 `common.verifying` · 지금 `btnVerify` 처리 그대로). 결과는 보통 확인과 같은 길(`LICENSE_VERIFIED`). 띠가 닫히므로 포커스는 [Check key]로 옮긴다.
   - **[Cancel] · Esc(띠 안에 포커스가 있을 때):** 띠를 닫는다(아무것도 바뀌지 않음 · 상태 줄 비움) → 포커스는 [Check key].
   - 띠가 열리면 포커스는 [Tie key]. 키 칸을 고치거나 [Check key]를 다시 누르면 띠를 닫는다.
 - **LA-D4 옮기기는 판매자가 손으로, 1년에 1번**(Q3 B). 화면에 옮기기 · 반납 버튼은 없다. 구매자가 연락하면 판매자가 서버 기록의 `user`를 null로 비운다(`workers/verify/README.md` "계정 옮기기"). 1년 1번은 기록의 `resets`(날짜 목록)를 보고 판매자가 지킨다 — 코드가 막지 않는다. 비운 뒤 먼저 [Check key] → [Tie key]를 누른 계정에 묶인다(옛 계정의 기기는 LA-D6으로 무료가 되므로 옛 계정이 다시 묶으려면 사람이 직접 눌러야 한다 — 막지 않음).
-- **LA-D5 [Remove key] = 이 기기에서만 지움.** 버튼 글 `license.clear` "Remove key", 툴팁 `license.clearTip` "Removes the key from this device only. It stays tied to your Figma account." 서버에 아무것도 보내지 않는다(`REQUEST_DEACTIVATE` · `deactivateInstance` · 서버 `action: 'deactivate'` 없앰). 상태 줄 `license.noteCleared` 그대로.
+- **LA-D5 [Remove key]는 없앤다**(2026-12-18 사용자 — "피그마를 실행한 아이디로 관리하는 것"이라 기기에서 키를 지울 일이 없다. 처음 안 "이 기기에서만 지움"을 바꿈). 옛 [Remove from this device](`btnClearLicense`) · 메시지 `CLEAR_LICENSE` · 키 `license.clear` · `license.clearTip` · `license.noteCleared`를 지운다. 서버 반납(`REQUEST_DEACTIVATE` · `action: 'deactivate'`)도 없다. 다른 키로 바꾸려면 새 키를 넣고 [Check key] — 성공하면 캐시를 덮어쓴다.
 - **LA-D6 서버가 거절하면 저장해 둔 라이선스를 지운다**(새로 찾은 빈틈 — 지금 `code.ts` `LICENSE_VERIFIED`는 거절에도 캐시를 남겨, 환불 · 만료된 키가 토큰 만료(최대 30일)까지 유료로 남는다).
   - 사유가 `invalid` · `expired` · `refunded` · `taken`이고 **그 키가 지금 캐시의 키이며 캐시 `userId` = 지금 사용자**이면(다른 계정이 같은 컴퓨터에서 남의 키를 확인해도 주인의 캐시는 지우지 않는다) 캐시를 지우고 무료로. 상태 줄은 그 사유 글.
   - **백그라운드 확인이 `confirm`을 받으면**(판매자가 옮기기로 비운 키): UI는 띠를 열지 않고 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 → code는 위 조건(캐시 키 · 캐시 `userId` = 지금 사용자)이면 캐시를 지우고(메모리와 `clientStorage` 둘 다) 무료, 상태 줄 글 없음.
@@ -4110,8 +4110,9 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 키 | 지금 | B.126 뒤 |
 |---|---|---|
 | `license.priceHint` | Pro $39/year · 1 device | Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$39"). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
-| `license.clear` | Remove from this device | Remove key |
-| `license.clearTip` | Frees this device's activation. Check the same key on your new device. | Removes the key from this device only. It stays tied to your Figma account. |
+| `license.clear` | Remove from this device | 없앰(버튼째 — LA-D5) |
+| `license.clearTip` | Frees this device's activation. Check the same key on your new device. | 없앰 |
+| `license.noteCleared` | License key removed | 없앰 |
 | `license.manageTip` | Opens the page for payment and devices | Opens the page for payment and subscription |
 | `license.err.server.limit` | Device limit reached — remove another device first | 없앰 → `license.err.server.taken` "This key is tied to another Figma account — contact us to move it" |
 | 새 `license.err.server.refunded` | — | This key was refunded |
@@ -4129,7 +4130,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   ② 처음 묶기(무료)                         ③ 유료 · 묶임
   ┌ License ───────────────────────────┐   ┌ License ───────────────────────────────┐
   │ Go Pro to unlock 🔒 features       │   │ Go Pro to unlock 🔒 features           │
-  │ [ A1B2-… ] [Check key] [Remove key]│   │ [ A1B2-…  ] [Check key] [Remove key]   │
+  │ [ A1B2-…             ] [Check key] │   │ [ A1B2-…                ] [Check key]  │
   │ ────────────────────────────────── │   │ Current: PRO (License key · Active) …  │
   │ Tie this key to 투명군's Figma      │   │ Tied to 투명군's Figma account          │
   │ account? To move it later, contact │   │ [Manage subscription ↗]                │
@@ -4140,7 +4141,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   │ Pro $39/year · 1 Figma account     │
   └────────────────────────────────────┘
   ```
-- 포커스 순서: 키 칸 → [Check key] → [Remove key] → (띠가 열렸으면 [Tie key] → [Cancel]) → 구매 버튼.
+- 포커스 순서: 키 칸 → [Check key] → (띠가 열렸으면 [Tie key] → [Cancel]) → 구매 버튼.
 
 **서버(`workers/verify`) — B.126**
 - 요청 `POST /verify { key, user, pluginId?, confirm? }`(`pluginId`는 지금처럼 실어 보내되 서버는 읽지 않는다 · `user` 없으면 400 `{ valid:false, error }` — code 없음, 옛 플러그인의 요청). `instanceName` · `instanceId` · `action: 'deactivate'`는 없앤다.
@@ -7425,7 +7426,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 #### PR 2 키 → 영어 표 — 공통 · 설정 · 라이선스 (130키, 2026-12-18)
 
-- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). 다시 하기 버튼이 옆에 있는 Action은 "try again"을 뺀다(EN-P7). ③ `op.*`는 작업 이름 — "{op} failed"(`status.failed`) · 잠금 사유 `bind.waitOp`의 {op}에 따옴표 없이 들어가므로 대문자로 시작하는 동사구(Create variable · Delete) 또는 도구 이름(Brand palette). `status.failed` "{op} failed"는 Toast 라벨이라 EN-P7 "Couldn't …"의 예외다. PR 3에서 `bind.waitOp`를 "Wait for {op} to finish" 꼴로 맞춘다. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2). ⑦ ~~버튼 3단어 예외: `license.clear` "Remove from this device"(용어표 정본)~~ → B.126에서 "Remove key"(2단어 — 예외 없어짐). ⑧ **코드 고침(PR 2):** 잠금 툴팁 `setLockTitle`(`ui.ts`)은 `${base} · ${note}`로 잇는다 — base가 "."로 끝나면(여러 문장 툴팁) "{base} Pro feature."로(끝 "."은 코드가 붙인다 — 키 `lock.tipSuffix`는 마침표 없는 "Pro feature"), 아니면 지금처럼 " · ". ⑨ `license.linkPending`은 툴팁 `${tip} — ${linkPending}`으로도, 잠금 사유(누르면 Toast에 혼자)로도 쓰이므로 대문자로 시작한다 — 툴팁의 " — " 뒤 대문자는 ②처럼 받아들인다(구매 · 구독 버튼 모두). ⑩ 다른 PR 키와 같은 말: `op.cgClear` = `cg.clearRun` · `op.cgRevert` = `cg.revert` · `op.aliasFix` = `list.aliasFix` · `op.palette` = `tools.palette` · `op.wizard` · `err.scopeAction`의 “Create variables” = `make.run` · `reasonHelp.deleted-var`의 “Disconnect” = `v4.unbind`(PR 3에서 그 말로 고정). ⑪ `reason.*`는 사유 이름(명사구 — EN-P8) · `license.srcNone` "No key"(EN-D7 "None"과 겹치지 않게).
+- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). 다시 하기 버튼이 옆에 있는 Action은 "try again"을 뺀다(EN-P7). ③ `op.*`는 작업 이름 — "{op} failed"(`status.failed`) · 잠금 사유 `bind.waitOp`의 {op}에 따옴표 없이 들어가므로 대문자로 시작하는 동사구(Create variable · Delete) 또는 도구 이름(Brand palette). `status.failed` "{op} failed"는 Toast 라벨이라 EN-P7 "Couldn't …"의 예외다. PR 3에서 `bind.waitOp`를 "Wait for {op} to finish" 꼴로 맞춘다. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2). ⑦ ~~버튼 3단어 예외: `license.clear` "Remove from this device"(용어표 정본)~~ → B.126에서 버튼째 없앰(예외 없어짐). ⑧ **코드 고침(PR 2):** 잠금 툴팁 `setLockTitle`(`ui.ts`)은 `${base} · ${note}`로 잇는다 — base가 "."로 끝나면(여러 문장 툴팁) "{base} Pro feature."로(끝 "."은 코드가 붙인다 — 키 `lock.tipSuffix`는 마침표 없는 "Pro feature"), 아니면 지금처럼 " · ". ⑨ `license.linkPending`은 툴팁 `${tip} — ${linkPending}`으로도, 잠금 사유(누르면 Toast에 혼자)로도 쓰이므로 대문자로 시작한다 — 툴팁의 " — " 뒤 대문자는 ②처럼 받아들인다(구매 · 구독 버튼 모두). ⑩ 다른 PR 키와 같은 말: `op.cgClear` = `cg.clearRun` · `op.cgRevert` = `cg.revert` · `op.aliasFix` = `list.aliasFix` · `op.palette` = `tools.palette` · `op.wizard` · `err.scopeAction`의 “Create variables” = `make.run` · `reasonHelp.deleted-var`의 “Disconnect” = `v4.unbind`(PR 3에서 그 말로 고정). ⑪ `reason.*`는 사유 이름(명사구 — EN-P8) · `license.srcNone` "No key"(EN-D7 "None"과 겹치지 않게).
 
 | 키 | 지금 한국어 | 영어 |
 |---|---|---|
@@ -7497,7 +7498,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `license.title` | 라이선스 | License |
 | `license.keyPlaceholder` | 라이선스 키 입력 | Enter license key |
 | `license.verify` | 키 확인 | Check key |
-| `license.clear` | 이 기기에서 해제 | Remove from this device (→ B.126 Remove key) |
+| `license.clear` | 이 기기에서 해제 | Remove from this device (→ B.126 없앰) |
 | `license.clearTip` | 이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 확인하면 돼요. | Frees this device's activation. Check the same key on your new device. |
 | `license.hint` | 유료를 쓰면 🔒 잠긴 기능이 풀려요 | Go Pro to unlock 🔒 features |
 | `license.manage` | 구독 관리 ↗ | Manage subscription ↗ |
@@ -7573,7 +7574,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] (명세) §4.10 B.126 블록 · ROADMAP B.126 · "요금 · 출시" · 배포 2c · 3 · 6 · 7 · 8 · 10 · 프라이버시 · `workers/verify/README.md` — 코드 대조 검토 중대 0(4회 — PR #329)
 - [x] 정밀 시안(①–④ + 띠 포커스 · `taken` · `refunded` · 로그인 없음) 사용자 확인(2026-12-18 OK — `/mnt/project-files/b126/v1/` 9장)
-- [x] 구현(명세와 같은 PR #329): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 4 · 없앰 1) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석
+- [x] 구현(명세와 같은 PR #329): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(`btnClearLicense` · `CLEAR_LICENSE` 없앰 · 해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 2 · 없앰 4) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석
 - [x] 테스트: `test/pure.test.mjs` 라이선스 부분(`pickInstanceId` · `instanceId` · `code:'limit'` 단언) 다시 씀 · `test/verify.test.mjs`(activate · deactivate · limit) → 새 흐름(가짜 LS · KV: 처음 → `confirm` → 묶임 → 같은 user 통과 → 다른 user `taken` → 환불 `refunded` · 주문 API 실패 `server` · 관리자 `sub`) · 캐시 정규화(`userId` 없으면 null) · 거절 시 지울지 판정 · `verify-bind-flow`(띠 열고 닫기 · Esc · 포커스 · 글 · `LICENSE_STATUS`에 `userId`)
 - [x] 검사 4종 · `dist/`
 - [ ] 실기(⚙ › License 화면 — 서버는 배포 전이라 관리자 키 · 가짜 응답으로)

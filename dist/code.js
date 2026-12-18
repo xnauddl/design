@@ -1063,8 +1063,6 @@
     "license.title": "License",
     "license.keyPlaceholder": "Enter license key",
     "license.verify": "Check key",
-    "license.clear": "Remove key",
-    "license.clearTip": "Removes the key from this device only. It stays tied to your Figma account.",
     // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
     "license.tieAsk": "Tie this key to {name}'s Figma account? To move it later, contact us.",
     "license.tieAskNoName": "Tie this key to your Figma account? To move it later, contact us.",
@@ -1236,7 +1234,6 @@
     "license.noteGrace": "You're offline \u2014 using this device's saved license",
     "license.noteOffline": "You're offline \u2014 can't check the key",
     "license.verifyFailed": "Couldn't check the key \u2014 make sure it's correct",
-    "license.noteCleared": "License key removed",
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
@@ -16819,15 +16816,6 @@
               tip: error || void 0
             }, msg.reqId);
           }
-          break;
-        }
-        case "CLEAR_LICENSE": {
-          cache = null;
-          try {
-            await figma.clientStorage.deleteAsync(CACHE_KEY);
-          } catch (e) {
-          }
-          postLicense({ text: t("license.noteCleared"), kind: "ok" }, msg.reqId);
           break;
         }
         case "OPEN_LICENSE_LINK": {

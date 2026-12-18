@@ -45,7 +45,7 @@ npx wrangler deploy
 - `confirm` = 처음 묶기 전 확인 요청(플러그인이 띠를 연다). `confirm: true`로 다시 보내면 묶는다.
 - **우리 키만:** 응답 `meta.store_id` · `meta.product_id`가 `LS_STORE_ID` · `LS_PRODUCT_ID`와 다르면 `invalid`. 두 설정이 비어 있으면 LS를 부르지 않고 `500 code server`. `BINDINGS`가 없어도 `500 code server`.
 - 모든 응답에 CORS 헤더(`Access-Control-Allow-Origin: *`)를 부여하고 `OPTIONS` 프리플라이트를 처리한다 — 플러그인 UI iframe에서 호출 가능.
-- 기기 수는 세지 않는다(같은 계정이면 몇 대든). 해제(deactivate) 요청은 없다 — 플러그인 [Remove key]는 그 기기에서만 지운다.
+- 기기 수는 세지 않는다(같은 계정이면 몇 대든). 해제(deactivate) 요청도, 플러그인의 키 지우기 버튼도 없다(B.126 LA-D5 — 계정 단위).
 
 ## B.126 — 키 1개 = Figma 계정 1개 (명세: `docs/ia-v4.md` §4.10 "라이선스 키 = Figma 계정 1개")
 

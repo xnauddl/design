@@ -1241,11 +1241,6 @@ function saveExportFile(content: string, format: ExportFormat): void {
   URL.revokeObjectURL(url);
 }
 
-$('btnClearLicense').addEventListener('click', () => {
-  ($('licenseKey') as HTMLInputElement).value = '';
-  if (!$('licenseTieBand').hidden) closeTieBand();
-  send({ type: 'CLEAR_LICENSE' }); // 이 기기에서만 지운다(B.126 LA-D5)
-});
 
 // 결제·구독 관리는 LemonSqueezy 위임 — URL은 code가 licenseConfig에서 해석해 openExternal로 연다.
 // 목적지는 티어가 정한다: Free면 결제, Paid면 포털. 버튼이 하나라 클릭 시점의 isPaid를 읽는다
@@ -1642,7 +1637,6 @@ const OP_STATUS: Record<string, string> = {
   OPEN_LICENSE_LINK: 'licenseStatus',
   SET_LICENSE: 'licenseStatus',
   LICENSE_VERIFIED: 'licenseStatus',
-  CLEAR_LICENSE: 'licenseStatus',
   GET_LICENSE: 'licenseStatus',
 };
 

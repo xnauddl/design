@@ -1031,8 +1031,6 @@ export const STRINGS: Record<string, string> = {
   'license.title': 'License',
   'license.keyPlaceholder': 'Enter license key',
   'license.verify': 'Check key',
-  'license.clear': 'Remove key',
-  'license.clearTip': 'Removes the key from this device only. It stays tied to your Figma account.',
   // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
   'license.tieAsk': 'Tie this key to {name}\'s Figma account? To move it later, contact us.',
   'license.tieAskNoName': 'Tie this key to your Figma account? To move it later, contact us.',
@@ -1203,7 +1201,6 @@ export const STRINGS: Record<string, string> = {
   'license.noteGrace': 'You\'re offline — using this device\'s saved license',
   'license.noteOffline': 'You\'re offline — can\'t check the key',
   'license.verifyFailed': 'Couldn\'t check the key — make sure it\'s correct',
-  'license.noteCleared': 'License key removed',
   // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
   'license.err.server.expired': 'Subscription ended — renew it to continue',
   'license.err.server.invalid': 'That key isn\'t valid — check it',
