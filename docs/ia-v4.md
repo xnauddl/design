@@ -74,7 +74,7 @@
 | W3C JSON 세트 · 이름 안 숫자 정렬 WJ-D1–WJ-D6 (결정 2026-12-17 — 명세 §2.12 · 체크 B.118. 구현됨 — PR #317, 실기 pass 2026-12-17) | 2026-12-17 사용자 결정 Q1 A · Q2 A · Q3 A · Q4 A · 제안 1–4(ROADMAP 7-6). **WJ-D1** W3C 맨 위 = 세트 `global` · `semantic` · `typography` · 모드 세트 `{계층}-{모드 키}` + 마지막 `$metadata.tokenSetOrder`(기본 → typography → 모드), 빈 세트 생략, `$themes` 없음 · **WJ-D2** 세트 안은 지금 나무 그대로, 별칭 `{…}` 그대로 · **WJ-D3** 모드 세트는 W3C 잎이 기본과 다른 변수만 · **WJ-D4** `typography` 세트 안 경로 `typography/…` 유지 · **WJ-D5** CSS · JSON 이름순을 숫자 비교로 · **WJ-D6** 팝업 · 메시지 · 파일 이름 그대로 |
 | 내보내기 단추 자리 EX-D1–EX-D5 (결정 2026-12-17 — 명세 §2.13 · 체크 B.119. 구현 · 실기 확인 끝 2026-12-17 — #318) | 2026-12-17 사용자 결정(ROADMAP 7-4 다시 열기 — 대략 시안 `b119/rough/` v3 「시안 OK」 · 코멘트 "검색 옆으로 옮기면 여기(탭 줄) 버튼은 삭제" · "좌측 판넬은 이 UI 그대로"). **EX-D1** 탭 줄 [내보내기](`#btnHeadExport`)를 없애고 변수 탭 머리 줄로 옮김(입구는 하나) · **EX-D2** 자리 = 검색 칸 바로 뒤 · [안 쓰는 변수 찾기] 앞, 아이콘 Lucide `download`, 툴팁 · 이름 "코드로 내보내기" 그대로 · **EX-D3** 누르면 지금 팝업 그대로(`openExportPopup` — 닫으면 포커스 이 단추, 그사이 빈 상태가 되면 빈 상태 [＋ 변수 만들기]) · 잠금 없음 그대로 · **EX-D4** 머리 줄이 안 보일 때(불러오는 중 · 변수 0개 빈 상태 · 다른 탭 · 설정)는 내보내기 입구가 없다 — 받아들임(2026-12-17 사용자 — 빈 상태 줄 단추 안 B를 시안에서 보고 "삭제하자") · **EX-D5** 바꾸지 않음: 왼쪽 트리(컬렉션 ▾ · 모든 변수 · 그룹) · 오른쪽 표(모드마다 열 — VF-D1) · 목록 순서(B.41) · 팝업 · 설정. 7-4 옛 잠금의 사이드바 모드 트리 · WJ-D5 재사용 · ⋯ 항목 빼기는 하지 않는다 |
 | 변수 탭 빈 상태 VE-D1–VE-D5 (결정 2026-12-17 — 명세 §2.14 · 체크 B.120. 구현 · 실기 확인 끝 2026-12-17 — #319) | 2026-12-17 사용자 결정(정밀 시안 코멘트 "선택에서 변수 만들기 · 변수 만들기가 같은 규모로 같은 줄 — 혼란" → 대략 시안 3안 `b119/empty-rough/` 가운데 **안 1**). **VE-D1** 가운데 묶음 = 제목 「아직 변수가 없어요」 · 설명 1줄(등급별 새 키 둘) · 주 버튼 [선택에서 변수 만들기] · **VE-D2** 기준이 없으면 주 버튼 잠김 + 아래 안내 `status.noSelection` · **VE-D3** [＋ 변수 만들기]는 목록 화면과 같은 **아래 고정 줄**(빈 상태는 창 전체 폭) · **VE-D4** 포커스 · Toast 자리 · **VE-D5** 바꾸지 않음(컬렉션 규칙 · 검색어 지움 · 머리 줄 · 사이드바 숨김) |
-| 스타일 → 변수 ST-D1–ST-D8 (결정 2026-12-18 — 명세 §4.11b · 체크 B.127. 아직 구현 전) | 2026-12-18 사용자 「모두 추천」(Q1–Q5 A). 도구 탭 새 줄 "Styles to variables" — 이 파일의 로컬 색 · 글자 · 효과(그림자 색) 스타일 값으로 Global을 만들거나 다시 쓰고, 스타일 이름으로 Semantic을 만들어 **스타일 안에 붙인다**(스타일 · 레이어는 그대로). 전부 무료(ST-D6 — F1 · F2 예외, B.128 JSON 가져오기와 같은 선. 처음 ST-D1 "F1 그대로"를 바꿈). 그러데이션 · 이미지 칠은 Hold, 이미 붙은 칸은 그대로 |
+| 스타일 → 변수 ST-D1–ST-D9 (결정 2026-12-18 — 명세 §4.11b · 체크 B.127. 아직 구현 전) | 2026-12-18 사용자 「모두 추천」(Q1–Q5 A). 도구 탭 새 줄 "Styles to variables" — 이 파일의 로컬 색 · 글자 · 효과(그림자 색) 스타일 값으로 Global을 만들거나 다시 쓰고, 스타일 이름으로 Semantic을 만들어 **스타일 안에 붙인다**(스타일 · 레이어는 그대로). 전부 무료(ST-D6 — F1 · F2 예외, B.128 JSON 가져오기와 같은 선. 처음 ST-D1 "F1 그대로"를 바꿈). 그러데이션 · 이미지 칠은 Hold, 이미 붙은 칸은 그대로 |
 
 ## 1. 왜 바꾸나
 
@@ -4927,13 +4927,13 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - 브랜드 팔레트 한 번에 Global 66–110개가 무료로 생긴다(Q4 · R4-D1).
 - 텍스트 스타일 도구는 줄마다 값을 고치지 못한다(T-D4 — 기본 단계만 만드는 도구, Q2-1).
 
-### 4.11b 도구 탭 — 스타일 → 변수 (B.127, 2026-12-18 사용자 결정 ST-D1–ST-D8)
+### 4.11b 도구 탭 — 스타일 → 변수 (B.127, 2026-12-18 사용자 결정 ST-D1–ST-D9)
 
 이 파일의 **로컬 스타일**(색 · 글자 · 효과) 값으로 변수를 만들고(같은 값 변수가 있으면 다시 쓴다) **스타일 안에 변수를 붙인다.** 스타일 · 레이어는 그대로 남는다 — 레이어는 스타일을 통해 변수를 쓴다. ROADMAP "색·효과 스타일 → 변수"(처음 Pro 가격 근거 "옮기기 묶음"으로 잡았으나 ST-D6으로 전부 무료). 대략 시안 `/mnt/project-files/b127/rough/b127-rough.png`(명세 PR에 넣지 않음 — 이 절과 다르면 이 절이 맞다: 시안의 `color/black/a20` → 아래 이름 규칙의 `color/gray/950-a20` 꼴, "link" → "connect").
 
 **결정(2026-12-18 사용자 「모두 추천」 = Q1–Q5 모두 A)**
 - ~~**ST-D1(Q1 A) 무료선 = F1 그대로:** 미리보기 · Global 만들기 무료, 스타일에 붙이기 · Semantic Pro~~ → **ST-D6(2026-12-18 사용자 결정 카드 「전부 무료」 — B.128 JSON 가져오기가 전부 무료가 된 뒤 같은 논리 — B.128 JI-D1은 다른 PR(#332, 병합 전)) 이 도구는 전부 무료:** 미리보기 · Global · Semantic 만들기 · 스타일에 붙이기 모두 무료. F1("Semantic 변수는 유료") · F2의 **예외**다(§6 줄 · B.128 JI-D1과 같은 꼴). 무료 화면 · 잠금 줄 · 무료 버튼은 없다 — 무료와 Pro가 같은 화면이다.
-- **ST-D7(2026-12-18 사용자 결정 카드 — 정밀 시안 v1을 보고 "명칭은 많은데 기능을 모르겠어") 상태 꼬리 없앰:** 줄 오른쪽 Reuse · New n · Hold · Connected를 빼고, 새로 만드는 변수 이름 앞에 초록 "+"(아래 "줄 칸"). 할 수 없는 줄은 이유 글만, 결과 · 요약의 "Hold"는 "skipped"(EN-P1 결과 상태 Skipped).
+- **ST-D7(2026-12-18 사용자 결정 카드 — 정밀 시안 v1을 보고 "명칭은 많은데 기능을 모르겠어") 상태 꼬리 없앰:** 줄 오른쪽 Reuse · New n · Hold · Connected를 뺀다(아래 "줄 칸"). ~~새로 만드는 변수 이름 앞에 초록 "+"~~ → **ST-D9(같은 날 사용자 「'+' 표시는 삭제하자」) + 표시도 없음** — 줄은 붙을 변수만 보이고, 새로 만드는 수는 아래 요약 "{c} new variables"만 알려 준다. 할 수 없는 줄은 이유 글만, 결과 · 요약의 "Hold"는 "skipped"(EN-P1 결과 상태 Skipped).
 - **ST-D8(2026-12-18 사용자 결정 카드 — 시안의 "· line height · …"를 보고 "이건 뭔데?") 글자 스타일은 속성마다 아래 줄:** 스타일 줄(견본 Aa · 이름 · 스위치) 아래에 붙일 속성마다 들여쓴 줄 하나(Font size · Line height · Letter spacing · Font)와 그 칩. 스위치는 스타일 줄에만(속성 줄은 끌 수 없음).
 - **ST-D2(Q2 A) 범위 = 색 + 글자 + 효과(그림자 색만):** 칠 스타일(PaintStyle)의 단색 칠 · 텍스트 스타일(TextStyle)의 글자 크기 · 줄 높이 · 자간 · 글꼴 · 효과 스타일(EffectStyle)의 그림자(DROP_SHADOW · INNER_SHADOW) 색. 격자 스타일(GridStyle) · 그림자 크기(radius · spread · offset) · 흐림 효과는 하지 않는다(나중 후보).
 - **ST-D3(Q3 A) 이름 = 값은 Global, 스타일 이름은 Semantic, 스타일에는 Semantic을 붙인다:** "역할은 Semantic 별칭으로만"(`colorName.ts` 머리 주석 원칙 #3) · 텍스트 스타일 도구가 이미 하는 꼴(`font-size/{스타일 이름}` Semantic → Global — §4.3 Text Style 탭 "켠 속성만")과 같은 구조다.
@@ -4959,18 +4959,18 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 │ ──────────────────────────────────────────────────────── │ 머리 줄: 배경 없음 · 위 1px 선(§2.8 트리 3화면 줄)
 │ Color  4 styles                                          │
 │ ● Primary/Default   → color/Primary/Default │ color/blue/500       (on) │ 줄 32(§2.11) · 구분선 · 테두리 없음 · 줄 오른쪽 스위치
-│ ● Primary/Pressed   → + color/Primary/Pressed │ + color/blue/700   (on) │ + = 새로 만드는 변수(초록)
+│ ● Primary/Pressed   → color/Primary/Pressed │ color/blue/700   (on) │ = 새로 만드는 변수(초록)
 │ ▧ Hero/Gradient     Not a solid color                         (off) │ 끔 · 잠김 · 흐림
 │ ● Surface/Muted     Already connected                         (off) │ 끔 · 잠김 · 흐림
 │ ──────────────────────────────────────────────────────── │
 │ Text  1 style                                            │
 │ Aa Body/Medium                                                (on) │ 스타일 줄 — 칩 없음
-│      Font size      → + font-size/Body/Medium │ + font-size/16      │ 속성 줄(ST-D8) — 들여쓰기 · 스위치 없음
-│      Line height    → + line-height/Body/Medium │ + line-height/24  │
+│      Font size      → font-size/Body/Medium │ font-size/16      │ 속성 줄(ST-D8) — 들여쓰기 · 스위치 없음
+│      Line height    → line-height/Body/Medium │ line-height/24  │
 │      Font           → font-family/Inter                             │
 │ ──────────────────────────────────────────────────────── │
 │ Effect  1 style                                          │
-│ ● Shadow/Card       → + color/Shadow/Card │ + color/gray/950-a20 (on) │
+│ ● Shadow/Card       → color/Shadow/Card │ color/gray/950-a20 (on) │
 ├──────────────────────────────────────────────────────────┤
 │ 8 new variables · 1 skipped           [ Connect 4 styles ] │ 아래 고정 줄(S3-D10 모양)
 └──────────────────────────────────────────────────────────┘
@@ -4979,10 +4979,10 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **읽기 때:** 화면에 들어올 때마다 · [Read again](머리 오른쪽 링크 — 읽은 뒤) · 실행 결과에서 [Done]을 누를 때 읽는다. 읽는 동안 "Reading styles…"(`stv.reading`). 읽기는 쓰지 않는다. **ST-P1 이 화면은 무료도 읽는다(ST-D6)** — 지금 `toolRead()`(`ui.ts` 4580)의 `!isPaid`면 읽지 않음은 다크 · 텍스트 스타일 화면에만 남긴다. 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로).
 - **목록:** 종류 머리 줄 Color · Text · Effect(스타일 0개인 종류는 머리 줄도 없음) + 스타일 줄. 순서는 `getLocal*StylesAsync`가 주는 순서(Figma 스타일 패널 순서). 머리 줄 글 "{종류}  {n} {n#style|styles}". 줄은 트리 3화면 줄 모양(§2.8 — 카드 안 카드 없음, 줄 사이 선 · 배경 · 테두리 없음), 높이 32.
 - **줄 칸(2026-12-18 사용자 결정 ST-D7 — 상태 꼬리 Reuse · New n · Hold · Connected는 뜻이 안 읽혀 없앰, 대신 새 변수에 + 표시):** 견본(색 = 그 칠 · 그림자의 색 동그라미 16, 여러 칠이면 첫 칠 · 글자 = "Aa") · 스타일 이름(말줄임) · **붙을 변수 칩**(TR-D3 — 옅은 칸 "→ {Semantic}" · 짙은 칸 {Global}, 넘치면 말줄임 · 툴팁에 전체) · 스위치. **글자 스타일(ST-D8):** 스타일 줄에는 칩이 없고, 아래에 속성 줄이 붙일 순서(Font size → Line height → Letter spacing → Font)로 선다 — 줄 높이 32 · 들여쓰기 12 · 이름 회색(`stv.propSize` "Font size" · `stv.propLh` "Line height" · `stv.propLs` "Letter spacing" · `stv.propFont` "Font" — Figma 말) · 그 속성 칩(글꼴은 Semantic 없이 옅은 칸 "→ font-family/{글꼴}"만). 붙이지 않는 속성 중 %인 줄 높이 · 자간만 줄을 남기고 칩 자리에 "{n}% kept"(회색, `stv.pctKept`), 나머지(0 · Auto · 소수 · 이미 붙음)는 줄을 내지 않는다. 속성 줄은 스위치 · Tab 정지점이 없다(스타일 줄 접근성 이름에 속성 줄 글을 잇는다).
-  - **새로 만드는 변수는 이름 앞에 초록 "+ "**(`--color-state-success`, 접근성 이름에는 " (new)" — `stv.newAria`). 이미 있어 다시 쓰는 변수는 표시 없음. 그래서 "+"가 하나도 없는 줄 = 붙이기만, 있는 줄 = 만들고 붙임.
+  - 새로 만드는 변수와 다시 쓰는 변수를 줄에서 구별하지 않는다(ST-D9 — + 표시 없음). 칩은 "이 스타일에 붙을 변수"이고, 몇 개를 새로 만드는지는 아래 요약의 c다.
   - **할 수 없는 줄 · 이미 된 줄**은 칩 자리에 이유 글(회색)만 보이고 스위치는 꺼짐 · 잠김: "Already connected"(`stv.whyConnected` — 다룰 칸이 모두 이미 변수에 붙음) · "Not a solid color"(`stv.whyPaint` — 그러데이션 · 이미지 · 동영상) · "No shadow color"(`stv.whyNoShadow` — 보이는 그림자 없음) · "Nothing to connect"(`stv.whyNothing` — 글자 네 속성이 모두 아래 "글자" 규칙으로 빠짐). "Already connected"는 건너뜀 수에 들지 않고, 나머지 셋은 **건너뜀(skipped)**으로 센다.
-- 줄 오른쪽 **스위치**(만들기 화면 트리 줄과 같은 `bv-switch` — 표의 "체크"는 이 스위치)로 줄마다 끌 수 있다(기본 켬). 머리 줄에는 스위치를 두지 않는다. 잠긴 줄은 흐림(지금 잠긴 줄 모양) · Tab 정지점 없음. 만들 칸은 붙은 칩(TR-D3 — 옅은 칸 "→ {Semantic}" · 짙은 칸 {Global}), 글자 줄은 첫 속성 칩 + 나머지 속성 이름(회색). [Read again]은 읽는 동안 숨긴다. 정밀 시안 `/mnt/project-files/b127/v3/`(ST-D7 · ST-D8 뒤).
-- **아래 고정 줄:** 왼쪽 요약 "{c} new {c#variable|variables}"(+ " · {h} skipped" — h > 0일 때, `stv.sum` · `stv.sumSkip`). c = 켠 줄이 새로 만들 변수 수(Global + Semantic — 화면의 "+" 수와 같음), h = 건너뜀 줄 수(늘 꺼져 있으므로 켬과 상관없이 센다). c = 0이면 "No new variables"(`stv.sumNone`). 오른쪽 주 버튼:
+- 줄 오른쪽 **스위치**(만들기 화면 트리 줄과 같은 `bv-switch` — 표의 "체크"는 이 스위치)로 줄마다 끌 수 있다(기본 켬). 머리 줄에는 스위치를 두지 않는다. 잠긴 줄은 흐림(지금 잠긴 줄 모양) · Tab 정지점 없음. 만들 칸은 붙은 칩(TR-D3 — 옅은 칸 "→ {Semantic}" · 짙은 칸 {Global}), 글자 줄은 첫 속성 칩 + 나머지 속성 이름(회색). [Read again]은 읽는 동안 숨긴다. 정밀 시안 `/mnt/project-files/b127/v3/`(ST-D7–ST-D9 뒤).
+- **아래 고정 줄:** 왼쪽 요약 "{c} new {c#variable|variables}"(+ " · {h} skipped" — h > 0일 때, `stv.sum` · `stv.sumSkip`). c = 켠 줄이 새로 만들 변수 수(Global + Semantic), h = 건너뜀 줄 수(늘 꺼져 있으므로 켬과 상관없이 센다). c = 0이면 "No new variables"(`stv.sumNone`). 오른쪽 주 버튼:
   - 주 버튼 **[Connect {s} {s#style|styles}]**(`stv.run` — s = 켠 줄 수, 무료 · Pro 같음). s = 0이면 잠김.
 - **빈 상태:** 로컬 스타일이 색 · 글자 · 효과 모두 0이면 목록 대신 점선 빈 자리 "No local color, text or effect styles"(`stv.empty`) · 아래 줄 없음.
 
@@ -7597,7 +7597,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `stv.readAgain` | Read again |
 | `stv.grpColor` · `stv.grpText` · `stv.grpEffect` | Color · Text · Effect |
 | `stv.grpCount` | {n} {n#style\|styles} |
-| `stv.newAria` |  (new) |
 | `stv.whyConnected` | Already connected |
 | `stv.whyPaint` | Not a solid color |
 | `stv.whyNoShadow` | No shadow color |
@@ -7620,7 +7619,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 #### 체크
 - [x] 0단계 질문 Q1–Q5 · 대략 시안(`/mnt/project-files/b127/rough/`) — 2026-12-18 사용자 「모두 추천」
 - [x] 명세(이 절 · §4.11b · §0 줄 · §6 줄 · ROADMAP 줄) 코드 대조 검토 중대 0 — 4회(중대 11 → 4 → 1 → 0). 남은 사소: 용도 문장 순서(읽기) · 줄 번호는 구현 때
-- [ ] 정밀 시안(목록 줄 · 읽기 · 건너뜀/이미 된 줄 · 빈 상태 · 결과) 사용자 확인 — v1 → ST-D7 → v2 → ST-D8 → v3(`/mnt/project-files/b127/v3/`)
+- [ ] 정밀 시안(목록 줄 · 읽기 · 건너뜀/이미 된 줄 · 빈 상태 · 결과) 사용자 확인 — v1 → ST-D7 → v2 → ST-D8 · ST-D9 → v3(`/mnt/project-files/b127/v3/`)
 - [ ] 구현: `src/lib/styleVars.ts`(순수 계획 — 이름 · 다시 쓰기 · 건너뜀 판정) · `code.ts` `STV_READ` · `STV_RUN` · `ui.ts`/`ui.html` 도구 줄 · 화면 · `i18n.ts` 위 키 · 테스트(이름 규칙 · 같은 이름 다른 값 `-2` · 용도 정리(Surface 이름 → `ALL_FILLS` + `STROKE_COLOR` · 역할 말 없음 + Global `ALL_SCOPES` → `ALL_SCOPES`) · 그러데이션 건너뜀 · % 줄 높이 · 무료도 Semantic · 붙이기 · 다시 확인 건너뜀) · `verify-bind-flow`에 도구 화면 흐름
 - [ ] 검사 4종 통과 · 실화면 = 시안
 - [ ] 실기: ① 칠 스타일에 붙인 변수가 그 스타일을 쓰는 레이어 칠에 보인다 ② 그림자 색 ③ 글자 크기 · 줄 높이 px · 글꼴 ④ % 줄 높이는 그대로 ⑤ 같은 값 Global 다시 씀(새로 안 만듦) ⑥ 무료 라이선스에서도 끝까지 됨(잠금 없음) ⑦ ⌘Z 한 번으로 되돌아감(추정 확인) ⑧ 두 번 실행해도 같은 변수를 다시 만들지 않음 ⑨ 칠이 여럿인 스타일의 `/1` · `/2` 이름이 변수 탭 그룹 트리 · Figma 변수 창에서 제대로 보임
