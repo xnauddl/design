@@ -7762,13 +7762,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   ⑤ 긴 툴팁 · 본문은 EN-P5(문장 2개 이하 · 문장마다 12단어 이하 — 확인 창 본문은 문장마다 12단어)에 맞춰 줄였다: `dark.hintTip` · `tools.tsVarsTip` · `dark.migrateBody` · `cg.readOnlyNote` · `list.aliasFixTip` · `unused.chainTip`. 줄여 빠진 설명은 명세 본문(ia-v3 13.7 · §4.11)에 남아 있다.
   ⑥ 이어 붙는 조각(앞 " · " · " — " · 공백)은 지금처럼 키 안에 둔다(EN-P12 — `create.sum*` · `dark.*Part` · `cg.*Tail` · `dark.migrate*`).
   ⑦ 문장 속 버튼 이름은 “ ”(EN-P10): “Create Dark” · “Create Light” · “Read” · “Try again” · “Connect” · “Restore originals”.
+  ⑨ (검토 1회차) `tools.tsReadFrom`은 `ui.html`이 이름 뒤에 그대로 붙이므로(`#tsReadName` + 이 키, title도 같은 순서) 앞 구분자를 둔 꼬리 " · text source"로 쓴다(코드 고침 없음). `cg.pvVariant` · `cg.pvVariantOf`의 {v} · {m}은 조합 **개수**라 "{v} combinations" · "{s} of {m} combinations". 상태 열 · 꼬리의 보류는 "Hold"(EN-D7 — "on hold" 안 씀). "target"은 두 뜻을 받아들인다 — 가리키는 변수(`edit.goTarget` · `edit.targetDeleted` · `edit.pickAria`)와 적용 대상(`cg.apply*`) — 레이어 속성 자리는 "spot"(`cg.mapColTarget` "Spot"). 켬 · 끔은 "on" · "turn on"으로 맞춘다("checked" 안 씀).
   ⑧ 이 PR 뒤 화면 글에 한글이 없다 → `test/terms.test.mjs`에 "STRINGS 값 · `ui.html` 보이는 폴백에 한글 없음" 검사를 더하고 한국어 `BANNED` 검사(1 · 3 · 4)를 지운다(`src/gallery/`는 terms 5b처럼 뺀다).
 
 | 키 | 지금 한국어 | 영어 |
 |---|---|---|
 | `palette.invalidHex` | 기준 색을 #RRGGBB 형식으로 입력해 주세요 | Enter the base color as #RRGGBB |
 | `palette.invalidHex2` | 보조색을 #RRGGBB 형식으로 입력해 주세요 | Enter the second color as #RRGGBB |
-| `dark.hint` | Semantic마다 Dark에서 쓸 Global 스텝을 연결해요 | Connects each Semantic to a Global step |
+| `dark.hint` | Semantic마다 Dark에서 쓸 Global 스텝을 연결해요 | Connects Semantic to Global steps for Dark |
 | `dark.hintTip` | Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 글자는 기본 배경과 대비 4.5 : 1, 아이콘은 3 : 1 이상이 되게 맞춰요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요. | Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay. |
 | `dark.genBtn` | 다크 만들기 | Create Dark |
 | `export.saved` | 파일을 저장했어요 | File saved |
@@ -7816,8 +7817,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `edit.noChange` | 고친 것이 없어요 | Nothing changed |
 | `edit.checkInput` | 입력을 확인해 주세요 | Check your input |
 | `edit.deleted` | 변수가 삭제됐어요 | This variable was deleted |
-| `edit.conflict` | 다른 곳에서 바뀌었어요 · 닫고 다시 열어 주세요 | Changed elsewhere · close and open again |
-| `edit.maybeSaved` | 저장됐을 수 있어요 · 닫고 다시 열어 주세요 | May have saved · close and open again |
+| `edit.conflict` | 다른 곳에서 바뀌었어요 · 닫고 다시 열어 주세요 | Changed elsewhere — close and open again |
+| `edit.maybeSaved` | 저장됐을 수 있어요 · 닫고 다시 열어 주세요 | May have saved — close and open again |
 | `edit.partial` | 일부만 저장됐어요 | Only part was saved |
 | `edit.closedMissing` | 지금 목록에 보이지 않아요: {name} | Not in the list now: {name} |
 | `edit.closedPartialMissing` | 일부만 저장됐어요 · 지금 목록에 보이지 않아요: {name} | Partly saved · not in the list: {name} |
@@ -7837,12 +7838,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `edit.changesHead` | 저장하면 바뀌는 것 | What changes on save |
 | `edit.groupMove` | 그룹 이동: {from} → {to} | Group move: {from} → {to} |
 | `edit.newGroup` | (새 그룹) | (new group) |
-| `edit.groupEmptied` | · {group} 그룹은 비어서 사라져요 | · Group {group} becomes empty and goes away |
-| `edit.cssClash` | · CSS 이름이 같아져요: {name} | · Same CSS name as: {name} |
+| `edit.groupEmptied` | · {group} 그룹은 비어서 사라져요 | · group “{group}” becomes empty and is removed |
+| `edit.cssClash` | · CSS 이름이 같아져요: {name} | · same CSS name as {name} |
 | `edit.pickAria` | {mode} 가리킬 변수 고르기 | Choose a target for {mode} |
 | `edit.pickSearch` | 변수 이름으로 찾기 | Search by variable name |
-| `edit.writeValue` | 값으로 적기 | Enter a value |
-| `edit.pickOutOfRules` | 지금 대상은 규칙 밖이라 다시 고를 수 없어요 · 그대로 두면 바뀌지 않아요 | Outside the rules — can't re-pick · leave as is |
+| `edit.writeValue` | 값으로 적기 | Use value |
+| `edit.pickOutOfRules` | 지금 대상은 규칙 밖이라 다시 고를 수 없어요 · 그대로 두면 바뀌지 않아요 | Target is outside the rules — stays unchanged |
 | `edit.pickNoMatch` | 맞는 변수가 없어요 | No matching variables |
 | `edit.confirm` | 고친 내용을 버릴까요? | Discard your changes? |
 | `edit.discard` | 버리기 | Discard |
@@ -7910,7 +7911,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `tools.textStyles` | 텍스트 스타일 | Text styles |
 | `tools.textStylesSub` | 기본 단계나 선택한 글자를 텍스트 스타일로 만들어요 | Default steps or selected text as text styles |
 | `tools.component` | 컴포넌트 만들기 | Create components |
-| `tools.componentSub` | 고른 Frame 안의 Frame들로 Component와 Variant를 만들어요 | Components and variants from frames inside a frame |
+| `tools.componentSub` | 고른 Frame 안의 Frame들로 Component와 Variant를 만들어요 | Components and sets from frames inside a frame |
 | `tools.beta` | 베타 · 무료 | Beta · Free |
 | `cg.stepsAria` | 단계 | Steps |
 | `cg.stepAnalyze` | 분석 | Analyze |
@@ -7926,8 +7927,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.pvSecBlocked` | Set으로 만들 수 없는 묶음 · {c} | Groups that can't be sets · {c} |
 | `cg.pvDetail` | 분석 자세히 · 기존 Instance {i} · 아이콘 {j} | Analysis details · {i} existing {i#instance\|instances} · {j} {j#icon\|icons} |
 | `cg.detailName` | 분석 자세히 | Analysis details |
-| `cg.pvVariant` | Variant {v} | Combination {v} |
-| `cg.pvVariantOf` | Variant {s} / {m} | Combination {s} / {m} |
+| `cg.pvVariant` | Variant {v} | {v} {v#combination\|combinations} |
+| `cg.pvVariantOf` | Variant {s} / {m} | {s} of {m} combinations |
 | `cg.offFixNote` | 구성을 정하면 켤 수 있어요 | Set it up to turn it on |
 | `cg.pvAfterConfig` | 속성 · 변수는 구성에서 정한 뒤에 보여요 | Properties and variables show after setup |
 | `cg.pvFix` |  · 구성에서 고칠 것이 있어요 |  · fix the setup |
@@ -7963,8 +7964,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.candHead` | 분석 결과 | Analysis result |
 | `cg.candSub` | (제안 — 아직 고르지 않았어요) | (suggestions — nothing chosen yet) |
 | `cg.secSummary` | 요약 | Summary |
-| `cg.summary` | 후보 {n} · Set 후보 {g} · 단일 {s} · 기존 Instance {i} | {n} {n#candidate\|candidates} · {g} set · {s} single · {i} existing {i#instance\|instances} |
-| `cg.summaryHeld` | 보류 {h} | {h} on hold |
+| `cg.summary` | 후보 {n} · Set 후보 {g} · 단일 {s} · 기존 Instance {i} | {n} {n#candidate\|candidates} · sets {g} · singles {s} · instances {i} |
+| `cg.summaryHeld` | 보류 {h} | Hold {h} |
 | `cg.statusDone` | 분석 완료 | Analysis done |
 | `cg.secSets` | Component Set 후보 | Component set candidates |
 | `cg.evCount` | 근거 {e}개 | {e} {e#reason\|reasons} |
@@ -7975,20 +7976,20 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.evConflictName` | 충돌 — 기본 이름 {names} | Conflict — base names {names} |
 | `cg.evConflictDiff` | 충돌 — 멤버마다 다른 곳에 흩어진 차이: {d} | Conflict — differences scattered across members: {d} |
 | `cg.evSupport` | 지지 — {d} | Supports — {d} |
-| `cg.evNone.singleLevel` | 해당 없음 — 이름 단계 1 | Not used — one name level |
-| `cg.evNone.noAxisWords` | 해당 없음 — 축 낱말 없음 | Not used — no Variant words |
-| `cg.evNone.parent` | 해당 없음 — 부모가 다름 | Not used — different parents |
-| `cg.evNone.same` | 해당 없음 — 차이 없음 | Not used — no differences |
-| `cg.evNone.textOnly` | 해당 없음 — 글자만 다름 | Not used — only text differs |
+| `cg.evNone.singleLevel` | 해당 없음 — 이름 단계 1 | Doesn't apply — one name level |
+| `cg.evNone.noAxisWords` | 해당 없음 — 축 낱말 없음 | Doesn't apply — no Variant words |
+| `cg.evNone.parent` | 해당 없음 — 부모가 다름 | Doesn't apply — different parents |
+| `cg.evNone.same` | 해당 없음 — 차이 없음 | Doesn't apply — no differences |
+| `cg.evNone.textOnly` | 해당 없음 — 글자만 다름 | Doesn't apply — only text differs |
 | `cg.diff.size` | 크기 {k}종 | {k} {k#size\|sizes} |
 | `cg.diff.fill` | 채움 {k}종 | {k} {k#fill\|fills} |
 | `cg.diff.stroke` | 선 {k}종 | {k} {k#stroke\|strokes} |
 | `cg.diff.visible` | 보이기 {k}종 | {k} visibility {k#state\|states} |
-| `cg.diff.instanceMain` | 인스턴스 메인 {k}종 | {k} instance {k#main\|mains} |
+| `cg.diff.instanceMain` | 인스턴스 메인 {k}종 | {k} main {k#component\|components} |
 | `cg.diff.text` | 글자 {k}종 | {k} {k#text\|texts} |
 | `cg.axisLabel` | 축: | Variant: |
 | `cg.diffLabel` | 차이: | Differences: |
-| `cg.combos` | 찾은 조합 {m} / 전체 {p} | {m} of {p} combinations found |
+| `cg.combos` | 찾은 조합 {m} / 전체 {p} | {m} of {p} {p#combination\|combinations} found |
 | `cg.missingLabel` | 빠진 조합: | Missing combinations: |
 | `cg.missingTail` | {list} — 만들지 않음 | {list} — won't create |
 | `cg.dupes` | 같은 조합 {k}개 — 하나만 쓸 수 있음 | {k} identical combinations — only one can be used |
@@ -8026,7 +8027,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.tailHiddenOf` | 숨김 {k}/{n} | Hidden {k}/{n} |
 | `cg.tailSwap` | 교체 | Swap |
 | `cg.tailLibrary` | 라이브러리 | Library |
-| `cg.tailNoMain` | 메인을 읽지 못함 | Couldn't read main |
+| `cg.tailNoMain` | 메인을 읽지 못함 | Couldn't read main component |
 | `cg.tailHiddenNow` | 지금 숨김 | Hidden now |
 | `cg.tailIcon` | 아이콘 | Icon |
 | `cg.moreRows` | 그 밖 {n}줄 | {n} more {n#row\|rows} |
@@ -8047,10 +8048,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.blocked.conflict` | 충돌 — 단일 Component로만 | Conflict — single components only |
 | `cg.blocked.changed` | 분석 중 바뀜 — 다시 분석해 주세요 | Changed while analyzing — analyze again |
 | `cg.subHintSet` | 축 이름과 값 이름을 고칠 수 있어요. 기본 Variant는 찾은 조합 중에서 골라요. 분석이 채운 칸 | Edit Variant names and values. Pick the default combination from found ones. Filled by analysis |
-| `cg.subHintNoAxis` | 축 이름과 값을 정하면 Set으로 받아요. 값은 차이({from})에서 미리 채웠어요 | Name a Variant and values to make a set. Values come from {from}. |
+| `cg.subHintNoAxis` | 축 이름과 값을 정하면 Set으로 받아요. 값은 차이({from})에서 미리 채웠어요 | Name a Variant and values to make a set. Values come from the {from}. |
 | `cg.subHintNoAxisPlain` | 축 이름과 값을 정하면 Set으로 받아요. | Name a Variant and values to make a set. |
-| `cg.prefill.instanceMain` | 인스턴스 메인 이름 | Instance main name |
-| `cg.prefill.fill` | 채움 색 | Fill color |
+| `cg.prefill.instanceMain` | 인스턴스 메인 이름 | main component name |
+| `cg.prefill.fill` | 채움 색 | fill color |
 | `cg.auto` | 자동 | Auto |
 | `cg.axisName` | 축 이름 | Variant name |
 | `cg.axisValues` | 값 | Values |
@@ -8081,7 +8082,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.tailConflictMember` | 충돌 묶음 멤버 | Member of a conflict group |
 | `cg.tailChangedMember` | 분석 중 바뀜 | Changed while analyzing |
 | `cg.stepMake` | 만들기 | Create |
-| `cg.makeHint` | 만들 Set과 단일을 확인하세요. 체크를 끈 것은 만들지 않아요. | Check the sets and singles to create. Unchecked ones won't be created. |
+| `cg.makeHint` | 만들 Set과 단일을 확인하세요. 체크를 끈 것은 만들지 않아요. | Check the sets and singles to create. Ones turned off won't be created. |
 | `cg.makeSetTail` | 찾은 조합 {m} / 전체 {p} · 만들 {s} | {m} of {p} found · {s} to create |
 | `cg.makeForced` | 필요 · 하위 | Required · child |
 | `cg.makeCycle` | 순환 · 보류 | Loop · Hold |
@@ -8096,7 +8097,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.mapLockMake` | 변수를 읽은 뒤에 만들 수 있어요 | Can create after variables are read |
 | `cg.mapSubHint` | 값이 같은 변수만 고를 수 있어요. 자동으로 고른 칸 | Only variables with the same value. Chosen automatically |
 | `cg.mapDefault` |  · 기본 |  · default |
-| `cg.mapColTarget` | 대상 | Target |
+| `cg.mapColTarget` | 대상 | Spot |
 | `cg.mapColCur` | 현재 값 | Current value |
 | `cg.mapColVar` | 변수 | Variable |
 | `cg.mapColVal` | 변수 값 | Variable value |
@@ -8105,7 +8106,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.mapPickNone` | 고르지 않음 | None |
 | `cg.mapNoOther` | 값이 같은 다른 변수가 없어요 | No other variables with the same value |
 | `cg.mapPickFirst` | 바꿀 변수를 먼저 고르세요 | Choose a variable first |
-| `cg.mapSt.ok` | 연결 | Connect |
+| `cg.mapSt.ok` | 연결 | To connect |
 | `cg.mapSt.existing` | 이미 연결 · {name} | Already connected · {name} |
 | `cg.mapSt.mismatch` | 값이 달라요 | Value differs |
 | `cg.mapSt.scope` | 용도가 맞지 않아요 | Scope doesn't fit |
@@ -8127,7 +8128,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.mapField.stroke` | 선 색 | Stroke color |
 | `cg.mapField.fontSize` | 글자 크기 | Font size |
 | `cg.stepProps` | 속성 | Properties |
-| `cg.propSubHint` | 켠 속성만 만들어요 · 자동으로 지은 이름 | Only checked properties are created · auto-named |
+| `cg.propSubHint` | 켠 속성만 만들어요 · 자동으로 지은 이름 | Only properties turned on are created · auto-named |
 | `cg.propNone` | 만들 속성 없음 | No properties to create |
 | `cg.propNoneOn` | 켠 속성 없음 | No properties on |
 | `cg.propLockName` | 속성 이름을 고치세요 | Fix the property names |
@@ -8174,7 +8175,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.resFailN` | 실패 {n} | {n} failed |
 | `cg.resMade` | 만들었어요 | Created |
 | `cg.resFailed` | 만들지 못했어요 | Couldn't create |
-| `cg.genReason.changed` | 분석 뒤 바뀌었어요 · 다시 분석해 주세요 | Changed after analysis · analyze again |
+| `cg.genReason.changed` | 분석 뒤 바뀌었어요 · 다시 분석해 주세요 | Changed after analysis — analyze again |
 | `cg.genReason.cancelHalf` | 취소로 끝까지 만들지 못했어요 | Canceled before finishing |
 | `cg.genReason.cancelNone` | 취소로 만들지 않았어요 | Canceled, not created |
 | `cg.genReason.hasInstance` | Instance가 있어 남겼어요 | Kept because it has instances |
@@ -8182,10 +8183,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.genReason.save` | 기록을 저장하지 못했어요 | Couldn't save the record |
 | `cg.genReason.error` | 만들지 못했어요 | Couldn't create |
 | `cg.genReason.deleteFail` | 지우지 못했어요 | Couldn't delete |
-| `cg.genReason.unclear` | 기록과 달라 보류했어요 | Doesn't match the record, on hold |
-| `cg.genReason.mapChanged` | 변수 연결이 맞지 않아요 · 2 미리보기에서 확인해 주세요 | Variable connections changed · check in 2 Preview |
+| `cg.genReason.unclear` | 기록과 달라 보류했어요 | Doesn't match the record — Hold |
+| `cg.genReason.mapChanged` | 변수 연결이 맞지 않아요 · 2 미리보기에서 확인해 주세요 | Variable connections don't match — check in 2 Preview |
 | `cg.genReason.mapFail` | 변수를 연결하지 못했어요 | Couldn't connect variables |
-| `cg.genReason.propChanged` | 속성 자리가 바뀌었어요 · 2 미리보기에서 확인해 주세요 | Property spots changed · check in 2 Preview |
+| `cg.genReason.propChanged` | 속성 자리가 바뀌었어요 · 2 미리보기에서 확인해 주세요 | Property spots changed — check in 2 Preview |
 | `cg.genReason.propFail` | 속성을 만들지 못했어요 | Couldn't create properties |
 | `cg.genReason.verify` | 만든 뒤 확인이 맞지 않아요 | Check after creating didn't match |
 | `cg.resVarChanged` | 실행 중 변수가 바뀌었어요 | Variables changed during the run |
@@ -8233,14 +8234,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.applyEx.values` | 값을 Instance로 옮길 수 없어요 | Can't move values to an instance |
 | `cg.applyEx.vars` | 변수 연결을 옮길 수 없어요 | Can't move variable connections |
 | `cg.applyChecking` | 대상을 확인하는 중… | Checking targets… |
-| `cg.applyEmpty` | 적용할 대상이 없어요. 캔버스에서 고른 뒤 넣으세요. | No targets. Select on the canvas, then add. |
+| `cg.applyEmpty` | 적용할 대상이 없어요. 캔버스에서 고른 뒤 넣으세요. | No targets — select on the canvas, then add |
 | `cg.applyAddSel` | 선택에서 넣기 | Add selection |
 | `cg.applyAddOne` | 대상 추가 | Add target |
-| `cg.applyNote` | 적용한 뒤 결과에서 [원본 되돌리기]로 되돌릴 수 있어요. | After applying, “Restore originals” in the result undoes it. |
+| `cg.applyNote` | 적용한 뒤 결과에서 [원본 되돌리기]로 되돌릴 수 있어요. | After applying, “Restore originals” in the result undoes it |
 | `cg.apply` | 적용 | Apply |
 | `cg.applyNone` | 적용할 대상을 하나 이상 켜세요 | Turn on at least one target |
 | `cg.applySubAria` | {name} — Component 고르기 | {name} — choose a component |
-| `cg.applySubHint` | 이 대상에 둘 Component를 고르세요. | Choose the component for this target. |
+| `cg.applySubHint` | 이 대상에 둘 Component를 고르세요. | Choose the component for this target |
 | `cg.applyOwn` | 생성 원본 | Created from |
 | `cg.applyNoOpt` | 맞는 Component가 없어요 | No matching component |
 | `cg.applyPut` | 넣기 | Add |
@@ -8255,7 +8256,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.applyReason.changed` | 확인한 뒤 바뀌었어요 | Changed after checking |
 | `cg.applyReason.kept` | 적용하지 못해 원래대로 두었어요 | Couldn't apply, left as is |
 | `cg.applyReason.restored` | 적용하지 못해 원본을 다시 보이게 했어요 | Couldn't apply, original shown again |
-| `cg.applyReason.restore` | 원본을 다시 보이게 하지 못했어요 · 직접 확인해 주세요 | Couldn't show the original again · check it |
+| `cg.applyReason.restore` | 원본을 다시 보이게 하지 못했어요 · 직접 확인해 주세요 | Couldn't show the original again — check it |
 | `cg.applyReason.save` | 기록을 저장하지 못했어요 | Couldn't save the record |
 | `cg.applyReason.cancel` | 취소로 적용하지 않았어요 | Canceled, not applied |
 | `cg.applyReason.error` | 적용하지 못했어요 | Couldn't apply |
@@ -8263,7 +8264,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.revertAsk` | 이번에 적용한 {n}개를 원본으로 되돌려요 | Restores the {n} applied {n#target\|targets} to originals |
 | `cg.revertOk` | 되돌리기 | Restore |
 | `cg.applyToList` | 목록으로 | Back to list |
-| `cg.applyToListAsk` | 목록으로 가면 이번 적용을 여기서 되돌릴 수 없어요 | In the list, you can't restore this anymore |
+| `cg.applyToListAsk` | 목록으로 가면 이번 적용을 여기서 되돌릴 수 없어요 | Once in the list, you can't restore here |
 | `cg.applyLeaveAsk` | 이 화면을 떠나면 이번 적용을 여기서 되돌릴 수 없어요 | After leaving, you can't restore this here |
 | `cg.applyLeaveGo` | 계속 | Continue |
 | `cg.revertLeft` | {n}개는 되돌리지 못했어요 | {n} couldn't be restored |
@@ -8293,18 +8294,18 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.err.planSave` | 정한 것을 저장하지 못했어요 | Couldn't save your choices |
 | `cg.err.mapRead` | 변수를 읽지 못했어요 | Couldn't read variables |
 | `cg.errAction.mapRead` | [다시 시도]를 눌러 보세요 | Press “Try again” |
-| `cg.errAction.planSave` | 플러그인을 닫으면 사라질 수 있어요. [다시 시도]를 눌러 보세요 | They may be lost when the plugin closes. Press “Try again”. |
+| `cg.errAction.planSave` | 플러그인을 닫으면 사라질 수 있어요. [다시 시도]를 눌러 보세요 | May be lost when the plugin closes — press “Try again” |
 | `tools.paletteHint` | 기준 색으로 Global 색 변수를 만들어요 | Creates Global color variables from a base color |
 | `tools.darkListHead` | Semantic {n}개 | {n} Semantic |
 | `tools.darkCalc` | 연결됨 | Connected |
 | `tools.darkUser` | 직접 | Custom |
-| `tools.darkUserTip` | 직접 고친 Dark 연결이라 [다크 만들기]가 그대로 둬요 | “Create Dark” leaves Dark links you edited |
+| `tools.darkUserTip` | 직접 고친 Dark 연결이라 [다크 만들기]가 그대로 둬요 | “Create Dark” leaves Dark connections you edited |
 | `tools.darkNone` | 없음 | None |
 | `tools.darkNoneTip` | [다크 만들기]로 연결해요 | “Create Dark” connects it |
 | `tools.darkStaleTip` | Light가 바뀌어 다시 연결해요 | Light changed, so it connects again |
-| `tools.darkNoLink` | Dark 연결 없음 | No Dark link |
-| `tools.darkReadFail` | Dark 연결 목록을 읽지 못했어요 | Couldn't read Dark links |
-| `tools.darkRefreshFail` | Dark 연결 목록을 다시 읽지 못했어요 | Couldn't refresh Dark links |
+| `tools.darkNoLink` | Dark 연결 없음 | No Dark connection |
+| `tools.darkReadFail` | Dark 연결 목록을 읽지 못했어요 | Couldn't read Dark connections |
+| `tools.darkRefreshFail` | Dark 연결 목록을 다시 읽지 못했어요 | Couldn't refresh Dark connections |
 | `tools.tsHint` | 기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요 | Default text steps · double-click a name to edit |
 | `tools.tsFamily` | 글꼴 | Font |
 | `tools.tsVars` | 글자 변수도 만들어 연결하기 | Also create and connect text variables |
@@ -8315,12 +8316,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `tools.tsNeedOn` | 만들 스타일을 켜 주세요 | Turn on styles to create |
 | `tools.tsReading` | 스타일을 읽는 중… | Reading styles… |
 | `tools.tsReadFail` | 기존 스타일을 읽지 못했어요 | Couldn't read existing styles |
-| `tools.tsRefreshFail` | 기존 스타일을 다시 읽지 못했어요 · 이름 겹침은 예전 목록으로 봐요 | Couldn't refresh styles · using the old list |
+| `tools.tsRefreshFail` | 기존 스타일을 다시 읽지 못했어요 · 이름 겹침은 예전 목록으로 봐요 | Couldn't refresh styles — using the old list |
 | `tools.tsDone` | 텍스트 스타일을 만들었어요 · 새로 {c}개 · 갱신 {u}개 | Text styles created · {c} new · {u} updated |
 | `tools.tsDoneBound` |  · 변수 연결 {b}개 |  · {b} {b#variable\|variables} connected |
 | `tools.tsHintSel` | 읽은 글자로 스타일을 만들고 그 글자에 바로 연결해요 · 이름을 더블클릭하면 고칠 수 있어요 | Styles from read text, connected · double-click to rename |
 | `tools.tsReadNote` | 선택한 글자로 만들려면 | To create from selected text |
-| `tools.tsReadFrom` | 에서 읽은 글자 | text read from |
+| `tools.tsReadFrom` | 에서 읽은 글자 |  · text source |
 | `tools.tsMakeLink` | 텍스트 스타일 {k}개 만들고 연결하기 | Create & connect {k} |
 | `tools.tsSelZero` | 읽은 선택에 만들 글자가 없어요 | No text to use in the selection |
 | `tools.tsSelZeroHint` | 다른 레이어를 고르고 [읽기]를 다시 누르거나, 도구 목록에서 다시 들어오면 기본 단계를 만들 수 있어요 | Select other layers and “Read” again |
@@ -8380,7 +8381,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `list.cpSvText` | 채도 {s}% · 밝기 {v}% | Saturation {s}% · brightness {v}% |
 | `list.cpHue` | 색상 | Hue |
 | `list.cpAlpha` | 투명도 | Opacity |
-| `list.cellMaybe` | {name} · {mode} — 저장됐는지 알 수 없어요 · 표를 확인해 주세요 | {name} · {mode} — may not have saved · check it |
+| `list.cellMaybe` | {name} · {mode} — 저장됐는지 알 수 없어요 · 표를 확인해 주세요 | {name} · {mode} — may not have saved, check it |
 | `create.sumRoles` |  · Semantic {n}개 |  · {n} Semantic |
 | `palette.lowChroma` | 기준 색이 회색에 가까워요 — 중립색으로 쓰기를 권해요 | Base color is nearly gray — use as neutral |
 | `create.sumGlobals` | Global {n}개(새로 {c} · 바뀜 {u}) | {n} Global ({c} new · {u} updated) |
@@ -8392,19 +8393,19 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `extract.skipGradient` | 그라디언트 · 이미지 채움은 변수로 만들 수 없어 건너뛰었어요 | Skipped gradient and image fills — can't be variables |
 | `extract.skipFraction` | 소수 값(26.67px 등)은 단계 값이 아니라서 변수에서 뺐어요 | Left out fractions like 26.67px — not step values |
 | `dark.prereqLoading` | 변수 목록을 불러오는 중… | Loading variables… |
-| `dark.prereqNoVars` | 플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요 | No plugin Semantic — create some in Selection first |
+| `dark.prereqNoVars` | 플러그인 Semantic이 없어요 — 선택 탭에서 레이어를 골라 변수를 먼저 만들어 주세요 | No plugin Semantic — create some in “Selection” first |
 | `dark.gotoSelect` | 선택 탭으로 → | Selection tab → |
 | `dark.modeAddedShort` | 다크 모드를 추가했어요 ·  | Dark mode added ·  |
 | `dark.doneFill` | {modePart}Semantic {n}개의 Dark를 연결했어요{scalePart}{keptPart} | {modePart}Dark connected for {n} Semantic{scalePart}{keptPart} |
 | `dark.scalePart` |  · Global 스텝 {g}개를 만들었어요 |  · {g} Global {g#step\|steps} created |
 | `dark.keptPart` |  · 직접 고친 Semantic {k}개는 그대로 뒀어요 |  · {k} edited Semantic kept |
 | `dark.upToDate` | Dark 연결이 모두 되어 있어요{scalePart}{keptPart} | Dark is all connected{scalePart}{keptPart} |
-| `dark.nothing` | 연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | No Semantic to connect — needs Semantic on Global |
+| `dark.nothing` | 연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | No Semantic to connect — none point to Global |
 | `dark.unfilled` | Dark 연결이 없는 Semantic {n}개 — [다크 만들기]로 연결해요 | {n} Semantic without Dark — press “Create Dark” |
 | `dark.needMigrate` | Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요 | Dark sits in Global — “Create Dark” moves it |
 | `dark.migrateTitle` | 다크 구조를 옮길까요? | Move the dark setup? |
 | `dark.migrateBody` | Global은 모드 없는 팔레트로 두고, Dark는 Semantic 모드에서 Global 스텝을 가리키게 옮겨요. 직접 고친 Dark 색은 같은 값의 스텝을 가리키고(없으면 스텝을 만들어요), Global의 Dark 모드는 지워요. | Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed. |
-| `dark.migrateLayers` |  Global에 바로 연결된 레이어는 Dark에서 바뀌지 않게 돼요(유료 [연결]로 Semantic으로 바꿀 수 있어요). |  Layers connected straight to Global won't change in Dark. Pro “Connect” can switch them. |
+| `dark.migrateLayers` |  Global에 바로 연결된 레이어는 Dark에서 바뀌지 않게 돼요(유료 [연결]로 Semantic으로 바꿀 수 있어요). |  Layers connected straight to Global won't change in Dark. “Connect” (Pro) can switch them. |
 | `dark.migrateLost` |  옮길 Semantic이 없는 Global의 직접 고친 Dark 값 {x}개는 지워져요. |  {x} Dark {x#edit\|edits} in Global with nowhere to move will be removed. |
 | `dark.migrateUndo` |  {undo} 한 번으로 되돌릴 수 있어요. |  One {undo} undoes it. |
 | `dark.migrateGo` | 옮기고 다크 만들기 | Move and create |
@@ -8440,7 +8441,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `unused.summary` | 페이지 {p}개 · 레이어 {l}개를 읽었어요 | Read {p} {p#page\|pages} · {l} {l#layer\|layers} |
 | `unused.libNote` | 다른 파일에서 쓰는 변수는 확인하지 못해요 | Can't check use in other files |
 | `unused.none` | 안 쓰는 변수가 없어요 | No unused variables |
-| `unused.top` | 켠 변수만 지워요 | Only checked variables are deleted |
+| `unused.top` | 켠 변수만 지워요 | Only variables turned on are deleted |
 | `unused.chainTag` | 안 쓰는 변수만 가리킴 | Points only to unused |
 | `unused.chainTip` | 이것을 가리키는 변수 {m}개도 안 쓰여요 — 그 변수를 남기고 이것만 지우면 그 변수는 '삭제된 변수'를 가리켜요 | {m} unused {m#variable\|variables} point to this. Deleting only this leaves them pointing to a deleted variable. |
 | `unused.keepWarn` | 남기는 변수 {m}개가 '삭제된 변수'를 가리키게 돼요 | {m} kept {m#variable\|variables} will point to a deleted variable |
