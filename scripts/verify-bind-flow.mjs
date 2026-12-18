@@ -3914,7 +3914,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const ME = { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' };
   await recv(p, ME);
   await p.waitForTimeout(30);
-  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $39/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
+  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $49/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
   check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
   check('B.126 띠는 처음에 숨김', await p.$eval('#licenseTieBand', (e) => e.hidden && e.getClientRects().length === 0));
   await p.fill('#licenseKey', 'KEY-ABC');

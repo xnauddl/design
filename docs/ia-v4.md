@@ -4069,7 +4069,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   구매 버튼 툴팁: "결제 페이지를 열어요 — 구독 관리 페이지는 아직 준비 중이에요". 유료면 버튼 글 [구독 관리 ↗] · 툴팁 "결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 — 구독 관리 페이지는 아직 준비 중이에요". 링크가 실제 값이면 흐림 · 툴팁 꼬리가 없고 누르면 밖 페이지가 열린다.
 - 포커스 순서: 키 칸 → [검증] → [해제] → 구매 버튼(잠겨도 포커스를 받는다 — 지금 DOM 순서).
 
-**라이선스 키 = Figma 계정 1개 (B.126 — 2026-12-18 사용자 결정 LA-D1–LA-D7 · 체크 B.126 · ROADMAP B.126)**
+**라이선스 키 = Figma 계정 1개 (B.126 — 2026-12-18 사용자 결정 LA-D1–LA-D8 · 체크 B.126 · ROADMAP B.126)**
 
 기기 한도(Lemon Squeezy activation limit 1 · `REQUEST_DEACTIVATE`)를 없애고, 키 하나를 **Figma 계정 하나**에 묶는다. 같은 계정이면 기기 · 앱 · 브라우저 수와 상관없이 쓴다(새 기기에서는 키를 한 번 넣는다 — 저장소 `figma.clientStorage`가 그 기기 · 그 앱마다 따로라서). 이 블록이 위 B.21 블록 · 부록 B.125 표의 라이선스 글(기기 말)보다 앞선다.
 
@@ -4097,6 +4097,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - **토큰:** 클레임에 `sub` = 사용자 해시(관리자 키 토큰도 — 묶지는 않음). UI 토큰 검사(`licenseToken.ts`)가 `sub` = 지금 사용자 해시인지 본다(다르면 새 사유 글 없이 `license.err.sub` "License is for another account" — 개발 말 진단 줄 `license.err.*`와 같은 묶음).
   - 백그라운드 다시 확인은 `cache.instanceId` 조건을 빼고, 로그인돼 있고 캐시가 오래됐으면 보낸다(`code.ts` `loadLicense` 뒤).
 - **LA-D7 환불**(Q5 A · Q6 A): 환불 기간은 구매 뒤 14일, 이유 묻지 않음(상품 페이지 · 스토어 소개에 적음 — ROADMAP 배포 2c · 11). 서버는 확인할 때마다 그 키의 **첫 주문**(`meta.order_id`)이 환불됐는지 Lemon Squeezy API로 본다 → 환불(`attributes.status === 'refunded'` — `refunded` 불린은 부분 환불에서도 참일 수 있어 보지 않는다, 추정)이면 `code: 'refunded'` → 상태 줄 `license.err.server.refunded` "This key was refunded". 부분 환불(`partial_refund`)은 통과. 주문 API 실패(401 · 5xx · 네트워크)는 `code: 'server'`(캐시 유지). 갱신 결제의 환불은 첫 주문으로는 잡히지 않는다 — 구독이 끝나면 `expired`로 잡힌다(추정). Lemon Squeezy가 환불하면 키를 저절로 끄는지는 문서로 확인하지 못했다 — 그래서 서버가 직접 본다. 다시 사면 새 키가 같은 계정에 새로 묶인다.
+- **LA-D8 가격 · 평생 키**(2026-12-18 사용자 결정 — Pro 연 $49 + 평생 $129, 옛 연 $39 단일을 바꿈): 설정값 `PRICE_LABEL` "$49" · 새 `LIFETIME_PRICE_LABEL` "$129"(`licenseConfig.ts`). Lemon Squeezy 상품 2개(① 연 구독 ② 한 번 결제 — 평생). 서버 `LS_PRODUCT_ID`는 쉼표로 여러 개를 받는다(목록 중 하나면 우리 키). 평생 키는 LS `expires_at`이 null → 만료 없음 · 그래도 토큰은 30일마다 다시 받는다(환불 LA-D7 · 묶음 LA-D2 · 옮기기 LA-D4 그대로). [Buy Pro ↗](`PURCHASE_URL`)는 두 상품이 함께 보이는 스토어 페이지를 가리킨다(배포 7). **화면 글 3곳은 답 대기(2026-12-18 질문 — 추천 모두 A · A · B):** Q1 가격 글 A `Pro {price}/year or {lifetime} once · 1 Figma account` / B `Pro {price}/year · 1 Figma account`(평생은 구매 페이지에만) · Q2 키 줄 `· expires {date}` — 지금은 키가 아니라 **토큰(≤30일)** 만료일을 보여 평생 키에 틀린 날짜가 나옴: A 서버가 토큰에 키 만료(`lexp`, 평생 = 0)를 담아 연 구독은 구독 끝나는 날 · 평생은 ` · lifetime` / B 날짜 글을 뺌 · Q3 [Manage subscription ↗] A 그대로 / B 모두 [Manage purchase ↗]. 답이 오기 전까지 화면 글은 B.126 그대로(가격 값만 $49).
 
 **메시지(`messages.ts`)**
 - `LICENSE_STATUS`에 더함: `userId: string | null`(로그인 없으면 null) · `userName?: string`. UI는 이 값으로 해시를 만들고 띠 · `tiedTo` 줄의 {name}을 채운다.
@@ -4109,7 +4110,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 | 키 | 지금 | B.126 뒤 |
 |---|---|---|
-| `license.priceHint` | Pro $39/year · 1 device | Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$39"). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
+| `license.priceHint` | Pro $39/year · 1 device | Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$49" — LA-D8). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
 | `license.clear` | Remove from this device | 없앰(버튼째 — LA-D5) |
 | `license.clearTip` | Frees this device's activation. Check the same key on your new device. | 없앰 |
 | `license.noteCleared` | License key removed | 없앰 |
@@ -4134,11 +4135,11 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   │ ────────────────────────────────── │   │ Current: PRO (License key · Active) …  │
   │ Tie this key to 투명군's Figma      │   │ Tied to 투명군's Figma account          │
   │ account? To move it later, contact │   │ [Manage subscription ↗]                │
-  │ us.            [Tie key] [Cancel]  │   │ Pro $39/year · 1 Figma account         │
+  │ us.            [Tie key] [Cancel]  │   │ Pro $49/year · 1 Figma account         │
   │ ────────────────────────────────── │   │ (상태 줄)                               │
   │ Current: FREE (No key)             │   └────────────────────────────────────────┘
   │ [Buy Pro ↗]                        │
-  │ Pro $39/year · 1 Figma account     │
+  │ Pro $49/year · 1 Figma account     │
   └────────────────────────────────────┘
   ```
 - 포커스 순서: 키 칸 → [Check key] → (띠가 열렸으면 [Tie key] → [Cancel]) → 구매 버튼.
@@ -7573,6 +7574,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.126 라이선스 키 = Figma 계정 1개 (2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 B · Q4 A · Q5 A · Q6 A = LA-D1–LA-D7 · §4.10 "라이선스 키 = Figma 계정 1개" · ROADMAP B.126. 번호는 B.125 다음)
 
 - [x] (명세) §4.10 B.126 블록 · ROADMAP B.126 · "요금 · 출시" · 배포 2c · 3 · 6 · 7 · 8 · 10 · 프라이버시 · `workers/verify/README.md` — 코드 대조 검토 중대 0(4회 — PR #329)
+- [x] LA-D5 [Remove key] 없앰(2026-12-18 사용자) · LA-D8 가격 $49 + 평생 $129 — 설정값 · 서버 상품 여러 개 · ROADMAP 배포 3
+- [ ] LA-D8 화면 글 Q1–Q3(가격 글 · 키 만료 날짜 · [Manage subscription]) 답 → 명세 · 시안 · 구현
 - [x] 정밀 시안(①–④ + 띠 포커스 · `taken` · `refunded` · 로그인 없음) 사용자 확인(2026-12-18 OK — `/mnt/project-files/b126/v1/` 9장)
 - [x] 구현(명세와 같은 PR #329): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(`btnClearLicense` · `CLEAR_LICENSE` 없앰 · 해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 2 · 없앰 4) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석
 - [x] 테스트: `test/pure.test.mjs` 라이선스 부분(`pickInstanceId` · `instanceId` · `code:'limit'` 단언) 다시 씀 · `test/verify.test.mjs`(activate · deactivate · limit) → 새 흐름(가짜 LS · KV: 처음 → `confirm` → 묶임 → 같은 user 통과 → 다른 user `taken` → 환불 `refunded` · 주문 API 실패 `server` · 관리자 `sub`) · 캐시 정규화(`userId` 없으면 null) · 거절 시 지울지 판정 · `verify-bind-flow`(띠 열고 닫기 · Esc · 포커스 · 글 · `LICENSE_STATUS`에 `userId`)
