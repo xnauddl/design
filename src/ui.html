@@ -92,6 +92,10 @@
     /* B.122 SC-D1 · SC-D2 — .status가 전역 .warn · .ok를 덮지 않게(ia-v4 §2.15) */
     .status.warn { color: var(--color-state-warning); }
     .status.ok { color: var(--color-state-success); }
+    /* B.126 처음 묶기 확인 띠 — 카드 안 카드 금지(CLAUDE.md): 위 · 아래 선 + 옅은 배경 띠만 */
+    .lic-band { border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); background: var(--color-surface-secondary); padding: var(--space-2) var(--space-2); margin: var(--space-2) 0; border-radius: 0; }
+    .lic-band[hidden] { display: none; }
+    .lic-band .row { margin: var(--space-2) 0 0; }
 
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
@@ -1430,10 +1434,17 @@
       <div class="row">
         <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="Enter license key" spellcheck="false" style="flex:1; min-width:140px;" />
         <button id="btnVerify" data-i18n="license.verify">Check key</button>
-        <!-- 와이어엔 없지만 남긴다: 기기 1대 한도라 이 버튼 없이는 기기를 옮길 방법이 없다. -->
-        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="Frees this device's activation. Check the same key on your new device." data-i18n="license.clear">Remove from this device</button>
+      </div>
+      <!-- B.126 LA-D3 처음 묶기 확인 띠 — 카드 아님(위 · 아래 1px 선 + 옅은 배경, 둥근 모서리 · 옆 테두리 없음). 글은 ui.ts가 {name}을 넣어 그린다. -->
+      <div class="lic-band" id="licenseTieBand" hidden>
+        <div id="licenseTieAsk"></div>
+        <div class="row">
+          <button id="btnTie" class="primary ds-btn--primary" type="button" data-i18n="license.tie">Tie key</button>
+          <button id="btnTieCancel" type="button" data-i18n="common.cancel">Cancel</button>
+        </div>
       </div>
       <div class="muted" id="licenseInfo"></div>
+      <div class="muted" id="licenseTied" hidden></div>
       <!-- 결제·구독 관리는 LemonSqueezy 위임. 아이프레임에서 외부 링크를 못 열어 code의 openExternal 경유.
            licenseConfig가 아직 자리표시자면 ui.ts가 이 버튼을 숨기지 않고 잠근다(ia-v4 §4.10 · B.21 — 없는 페이지로 보내지 않고 사유를 보인다). -->
       <!-- 「구독」+「관리」 이원화 폐기(결정 2026-08-06) — 한 버튼이 티어에 따라 갈린다:
@@ -1441,7 +1452,7 @@
       <div class="row" id="licenseLinkRow">
         <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Buy Pro ↗</button>
       </div>
-      <div class="hint" id="licenseLinkHint" data-i18n="license.priceHint">Pro $39/year · 1 device</div>
+      <div class="hint" id="licenseLinkHint"></div><!-- 가격 글은 renderLicenseLink가 PRICE_LABEL로 그린다(B.126) -->
       <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Pre-release — key check and links don't work yet</div>
       <!-- 개발용 강제 티어: 사용자 화면 비노출(개발 시 display 해제). #tier id는 ui.ts가 참조하므로 DOM 유지. -->
       <div class="row" id="devTierRow" style="display:none;">

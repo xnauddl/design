@@ -11,9 +11,9 @@ import { stvNewCount, type StvGroup, type StvRow, type StvWhy } from './lib/styl
 import { headState, headToggleTarget, mergeSameNameTokens, buildRenameTree, type RenameTreeItem } from './lib/treeState';
 import { renderTree, focusRow, type TreeItem } from './treeList';
 import { type Tier } from './lib/entitlements';
-import { extractSignedToken, pickInstanceId, type VerifyResult } from './lib/license';
+import { extractSignedToken, type VerifyResult } from './lib/license';
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
-import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
+import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, PRICE_LABEL, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
 import { exportHasTokens, cssVarName, type ExportFormat } from './lib/exporters';
 import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
@@ -905,14 +905,69 @@ if (__DEV__) {
   $('devTierRow').style.display = 'none';
 }
 
+/* ---------- B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7) ---------- */
+/** 마지막 LICENSE_STATUS의 지금 사용자(로그인 없으면 null) · 이름. */
+let licUserId: string | null = null;
+let licUserName = '';
+/** 확인 띠가 기다리는 키(띠가 닫혀 있으면 ''). */
+let tiePendingKey = '';
+
+/** 서버에 보낼 사용자 해시 — SHA-256("{PLUGIN_ID}:{id}") base64url(원래 id는 보내지 않는다 — LA-D1). */
+async function userHash(id: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${PLUGIN_ID}:${id}`)));
+  let bin = '';
+  for (const b of d) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function openTieBand(key: string): void {
+  tiePendingKey = key;
+  $('licenseTieAsk').textContent = licUserName ? t('license.tieAsk', { name: licUserName }) : t('license.tieAskNoName');
+  $('licenseTieBand').hidden = false;
+  ($('btnTie') as HTMLButtonElement).focus({ preventScroll: true });
+}
+/** 띠를 닫는다. focusCheck: 띠 안에 포커스가 있었으면 [Check key]로(포커스가 body로 빠지지 않게). */
+function closeTieBand(focusCheck = false): void {
+  const had = $('licenseTieBand').contains(document.activeElement);
+  tiePendingKey = '';
+  $('licenseTieBand').hidden = true;
+  if (focusCheck || had) ($('btnVerify') as HTMLButtonElement).focus({ preventScroll: true });
+}
+
 $('btnVerify').addEventListener('click', () => {
   const key = ($('licenseKey') as HTMLInputElement).value.trim();
+  if (!$('licenseTieBand').hidden) closeTieBand();
   if (!key) {
     setStatus('licenseStatus', t('license.needKey'), 'warn');
     return;
   }
+  if (!licUserId) {
+    setStatus('licenseStatus', t('license.signIn'), 'warn'); // 로그인 없음 — 서버에 보내지 않는다(LA-D1)
+    return;
+  }
   setStatus('licenseStatus', t('common.verifying'), '');
   void verifyAndReport(key);
+});
+$('btnTie').addEventListener('click', () => {
+  const key = tiePendingKey;
+  closeTieBand(true);
+  if (!key || !licUserId) return;
+  setStatus('licenseStatus', t('common.verifying'), '');
+  void verifyAndReport(key, { confirm: true });
+});
+$('btnTieCancel').addEventListener('click', () => {
+  closeTieBand(true);
+  setStatus('licenseStatus', '', '');
+});
+$('licenseTieBand').addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  closeTieBand(true);
+  setStatus('licenseStatus', '', '');
+});
+$('licenseKey').addEventListener('input', () => {
+  if (!$('licenseTieBand').hidden) closeTieBand();
 });
 
 /* ---------- 라이선스 검증 (UI에서 수행 — WebCrypto·fetch 가용) ---------- */
@@ -938,14 +993,17 @@ async function subtleVerify(signingInput: string, signatureB64: string, alg: str
 }
 
 /** 검증 서버 호출 + 서명/클레임 검증 → 결과를 code로 보고(code가 캐시·적용).
- *  instanceId: 이전 활성화에서 받아 캐시에 보관한 기기 식별자(있으면 같은 기기로 validate). */
-async function verifyAndReport(key: string, instanceId?: string): Promise<void> {
+ *  background: code가 보낸 다시 확인(REQUEST_VERIFY) — confirm을 받아도 띠를 열지 않는다(LA-D6).
+ *  confirm: 확인 띠의 [Tie key] — 처음 묶기를 허락한다(LA-D3). */
+async function verifyAndReport(key: string, opts: { background?: boolean; confirm?: boolean } = {}): Promise<void> {
+  if (!licUserId) return; // 로그인 없음 — 보내지 않는다(LA-D1)
+  const user = await userHash(licUserId);
   let json: unknown;
   try {
     const resp = await fetch(VERIFY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key, pluginId: PLUGIN_ID, instanceId }),
+      body: JSON.stringify(opts.confirm ? { key, user, pluginId: PLUGIN_ID, confirm: true } : { key, user, pluginId: PLUGIN_ID }),
     });
     // 네트워크 도달 이후의 실패는 '오프라인'이 아니다 — grace 유지로 페일오픈되지 않게 여기서부터 분리한다.
     json = await resp.json().catch(() => null);
@@ -962,13 +1020,16 @@ async function verifyAndReport(key: string, instanceId?: string): Promise<void> 
     const ext = extractSignedToken(json);
     if (!ext.ok) {
       // 서버 거부 사유(code)는 그대로 넘긴다. 머리말("검증 실패:")은 붙이지 않는다 — 화면 줄은 code가 고른다.
+      // confirm도 늘 보낸다 — 캐시를 지울지는 code가 가린다(LA-D3 · LA-D6. UI는 캐시 키를 모른다).
       send({ type: 'LICENSE_VERIFIED', key, result: ext.code ? { ok: false, error: ext.error, code: ext.code } : { ok: false, error: ext.error } });
+      if (ext.code === 'confirm' && !opts.background) {
+        setStatus('licenseStatus', '', ''); // 확인 중 글을 지운다(LA-D3 — 띠가 대신 말한다)
+        openTieBand(key);
+      }
       return;
     }
-    const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD }, subtleVerify);
-    result = parsed.ok
-      ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, instanceId: pickInstanceId(json, instanceId) }
-      : { ok: false, error: parsed.error };
+    const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: user }, subtleVerify);
+    result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, ...(parsed.licenseExpiresAt ? { licenseExpiresAt: parsed.licenseExpiresAt } : {}) } : { ok: false, error: parsed.error };
   } catch (e) {
     // 서명·클레임·응답 형식 오류 → offline 아님(검증 실패로 확정 처리).
     result = { ok: false, error: e instanceof Error ? e.message : String(e) };
@@ -976,18 +1037,6 @@ async function verifyAndReport(key: string, instanceId?: string): Promise<void> 
   send({ type: 'LICENSE_VERIFIED', key, result });
 }
 
-/** 라이선스 키 제거 시 이 기기의 LS 활성화 슬롯을 반납(best-effort). 실패해도 로컬 제거는 진행됨. */
-async function deactivateInstance(key: string, instanceId: string): Promise<void> {
-  try {
-    await fetch(VERIFY_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'deactivate', key, instanceId, pluginId: PLUGIN_ID }),
-    });
-  } catch {
-    /* 오프라인 등 실패는 무시 — 슬롯은 만료/재활성화로 회수됨. */
-  }
-}
 
 /* ---------- 유료(Paid) 기능 게이트 ----------
    Free/Paid 2티어. Paid에서 해금: Semantic 변수·다크 모드·텍스트 스타일.
@@ -1209,10 +1258,6 @@ function saveExportFile(content: string, format: ExportFormat): void {
   URL.revokeObjectURL(url);
 }
 
-$('btnClearLicense').addEventListener('click', () => {
-  ($('licenseKey') as HTMLInputElement).value = '';
-  send({ type: 'CLEAR_LICENSE' });
-});
 
 // 결제·구독 관리는 LemonSqueezy 위임 — URL은 code가 licenseConfig에서 해석해 openExternal로 연다.
 // 목적지는 티어가 정한다: Free면 결제, Paid면 포털. 버튼이 하나라 클릭 시점의 isPaid를 읽는다
@@ -1232,6 +1277,7 @@ function renderLicenseLink(): void {
   const ready = licenseLinksConfigured();
   btn.title = ready ? tip : `${tip} — ${t('license.linkPending')}`;
   setLock(btn, ready ? null : 'prereq', t('license.linkPending'));
+  $('licenseLinkHint').textContent = t('license.priceHint', { price: PRICE_LABEL }); // 가격은 설정값(B.126)
 }
 // 검증 서버·공개키가 미설정이면 키를 넣어도 반드시 '서명 검증 실패'가 난다. 그 이유를 미리 밝힌다.
 if (!licenseVerifyConfigured()) $('licenseSetupHint').style.display = '';
@@ -1452,8 +1498,15 @@ window.onmessage = (event: MessageEvent) => {
       const statusPart = msg.status ? t('license.srcKeyStatus', { status: t(`license.status.${msg.status}`) }) : '';
       const source =
         msg.source === 'key' ? t('license.srcKey', { statusPart }) : msg.source === 'dev' ? t('license.srcDev') : t('license.srcNone');
-      const expPart = msg.expiresAt ? t('license.expires', { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : '';
+      // B.126 LA-D8 Q2: 키(구독)의 진짜 만료일만 — 토큰 날짜(≤30일)는 보이지 않는다. 평생 · 모름이면 날짜 글 없음.
+      const expPart = msg.licenseExpiresAt ? t('license.expires', { date: new Date(msg.licenseExpiresAt).toISOString().slice(0, 10) }) : '';
       $('licenseInfo').textContent = t('license.current', { tier: msg.tier === 'paid' ? 'PRO' : msg.tier.toUpperCase(), source, expPart });
+      // B.126: 지금 사용자 · "Tied to {name}'s Figma account"(유료 · 키에서 온 라이선스 · 이름 있을 때만). 확인 띠는 건드리지 않는다.
+      licUserId = msg.userId ?? null;
+      licUserName = msg.userName ?? '';
+      const tied = msg.tier === 'paid' && msg.source === 'key' && !!licUserName;
+      $('licenseTied').hidden = !tied;
+      $('licenseTied').textContent = tied ? t('license.tiedTo', { name: licUserName }) : '';
       // 개발용 토글은 검증 키가 없을 때만 의미가 있으므로, 키가 적용 중이면 표시만 동기화
       if (__DEV__ && msg.source !== 'key') ($('tier') as HTMLSelectElement).value = msg.tier;
       if (msg.note) {
@@ -1500,12 +1553,8 @@ window.onmessage = (event: MessageEvent) => {
       break;
     }
     case 'REQUEST_VERIFY':
-      // code가 캐시된 키의 (재)검증을 요청 — 보관된 instanceId로 같은 기기에 validate 후 보고.
-      void verifyAndReport(msg.key, msg.instanceId);
-      break;
-    case 'REQUEST_DEACTIVATE':
-      // 키 제거 시 이 기기의 LS 활성화 슬롯 반납(best-effort).
-      void deactivateInstance(msg.key, msg.instanceId);
+      // code가 캐시된 키의 백그라운드 (재)검증을 요청 — confirm을 받아도 띠는 열지 않는다(B.126 LA-D6).
+      void verifyAndReport(msg.key, { background: true });
       break;
     case 'ERROR': {
       /** 찾기 실패 때 연결 화면에서 포커스가 있던 요소(undefined = 찾기 실패 아님) — showError 뒤 [다시 시도]로 옮길지 가린다. */
@@ -1606,7 +1655,6 @@ const OP_STATUS: Record<string, string> = {
   OPEN_LICENSE_LINK: 'licenseStatus',
   SET_LICENSE: 'licenseStatus',
   LICENSE_VERIFIED: 'licenseStatus',
-  CLEAR_LICENSE: 'licenseStatus',
   GET_LICENSE: 'licenseStatus',
 };
 
