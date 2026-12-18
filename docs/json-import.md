@@ -62,9 +62,9 @@
 │ ▾ Can't import 4                                       │
 │       radius/sm   Type differs — number in file, color now│
 │       shadow/md   Not supported: shadow                │
-│       heading/h1  Text style — only variables are imported│
+│       typography/heading/h1  Text style — only variables are imported│
 ├─────────────────────────────────────────────────────── ┤
-│                                  [Back] [Import 96]    │
+│                                  [Back] [Import 95]    │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -86,7 +86,7 @@
 - 이름 조각이 빈 글이거나 Figma가 받지 않는 글자(`.` · `{` · `}` — 조각 안에 남을 때)를 담으면 Can't import `import.rsName` "Name isn't valid in Figma".
 
 ### 3.4 계층(넣을 컬렉션 — JI-D3)
-0. `$type: typography` 잎(묶음 글자 토큰)은 어느 세트든 Can't import `import.rsTypo`(JI-D8 — 텍스트 스타일을 만들지 않음). 아래 1 · 2는 그 밖 잎만 본다.
+0. 종류가 `typography`인 잎(`$type` · 옛 `type` · 그룹 `$type` 상속 모두)(묶음 글자 토큰)은 어느 세트든 Can't import `import.rsTypo`(JI-D8 — 텍스트 스타일을 만들지 않음). 아래 1 · 2는 그 밖 잎만 본다.
 1. 세트 이름이 `global`이거나 `global-`로 시작 → Global(별칭 잎도 Global — Global 변수가 다른 변수를 가리키는 꼴). `semantic` · `semantic-…` → Semantic.
 2. 그 밖(이름 없는 세트 · `typography` 세트 안 다른 잎(Tokens Studio `fontSizes` 등) · Tokens Studio의 `core` · `light` 같은 이름): 잎 값이 별칭이면 Semantic, 값이면 Global.
 - 모드 세트(`{global|semantic}-{키}`, 키 = 하이픈 뒤 전부)는 §3.7.
@@ -96,18 +96,19 @@
 | 받는 종류 | Figma | 값 읽기 | 못 받는 것 |
 |---|---|---|---|
 | `color` | 색 | `#RGB` · `#RRGGBB` · `#RRGGBBAA` 글, 또는 DTCG 객체 `{colorSpace, components, alpha?, hex?}` 중 `colorSpace` `srgb` · `hsl` | 다른 색 공간 · `rgb()` 같은 CSS 글 → `import.rsValue` "Value isn't supported: {value}" |
-| `dimension` · 옛 `spacing` · `sizing` · `borderRadius` · `borderWidth` · `fontSizes` | 숫자 | `"16px"` · `16` · `{value, unit}`. 단위 `px` 그대로, `rem` · `em`은 × 설정 기준 크기(`#base`, 기본 16 — 우리 내보내기 rem과 같은 기준) | `%` · `vw` 등 → rsValue |
+| `dimension` · `fontSize`(DTCG 밖 — 우리 · Tokens Studio가 씀) · 옛 `spacing` · `sizing` · `borderRadius` · `borderWidth` · `fontSizes` | 숫자 | `"16px"` · `16` · `{value, unit}`. 단위 `px` 그대로, `rem` · `em`은 × 설정 기준 크기(`#base`, 기본 16 — 우리 내보내기 rem과 같은 기준) | `%` · `vw` 등 → rsValue |
 | `number` · `opacity` · 옛 `number` · `opacity` | 숫자 | 숫자 또는 숫자 글. 옛 `opacity`의 `"50%"`는 0.5 | |
-| `fontWeight` · 옛 `fontWeights` | 숫자 | 숫자, 또는 이름(`Bold` · `Semi Bold Italic` 등 — `exporters.ts` `readWeightStyle`로 숫자, italic은 버림) | `readWeightStyle`이 null(모르는 이름) → rsValue |
+| `fontWeight` · 옛 `fontWeights` | 숫자(같은 이름 지금 변수가 **글**이면 글) | 새로 만들 때는 숫자 — 숫자 그대로, 이름(`Bold` · `Semi Bold Italic` 등)은 `exporters.ts` `readWeightStyle`로 숫자(기울임은 버림 — §9 받아들임). 같은 이름 지금 변수가 글(예 "Semi Bold")이면 견주기 · 바꾸기를 글로 — 숫자는 `fontStyleForWeight`(`textStyles.ts`)로 이름 글, 같은 경로 짝 잎 `{이름}-style`이 `italic`이면 기울임을 붙여 합친다(우리 내보내기 왕복) | `readWeightStyle`이 null(모르는 이름) → rsValue |
 | `fontFamily` · 옛 `fontFamilies` | 글 | 글, 배열이면 첫 글 | |
 | `boolean` · 옛 `boolean` | 참거짓 | `true` · `false` | |
 | `string` · 옛 `text` · `other`(글 값) | 글 | 글 | |
-| `lineHeight` · `letterSpacing`(우리 비표준) · 옛 `lineHeights` · `letterSpacing` | 숫자 | px 값만 | `%` · 배율 · `normal` → `import.rsPercent` "Percent needs a font size — skipped" |
+| `lineHeight` · `letterSpacing`(우리 비표준) · 옛 `lineHeights` · `letterSpacing` | 숫자 | px 값 · 단위 없는 숫자(px로 봄) | `%` · 배율 · `normal` → `import.rsPercent` "Percent needs a font size — skipped" |
 | `typography`(복합) | — | — | 늘 rsTypo(JI-D8). 글자 값은 따로 쓴 `fontFamily` · `fontSize` · `fontWeight` · `lineHeight` · `letterSpacing` 잎(위 줄들)으로 받는다 |
 | `shadow` · `gradient` · `border` · `transition` · `cubicBezier` · `strokeStyle` · `duration` · 옛 `boxShadow` · `composition` 등 | — | — | `import.rsType` "Not supported: {type}" |
 | 종류 없음(`$type`도 상속도 없음) | 값으로 짐작 | `#…` 글 → 색 · 숫자/`px` 글 → 숫자 · 참거짓 → 참거짓 · 그 밖 글 → 글 | |
+| 위 표에 없는 종류(`paragraphSpacing` · `textCase` · `textDecoration` · `asset` 등 — 이름이 무엇이든) | — | — | rsType "Not supported: {type}" |
 
-- 우리 내보내기의 굵기 italic 짝 잎(`{이름}-style` — `$type: fontStyle`)은 변수로 받지 않는다(Can't import rsType "Not supported: fontStyle").
+- 우리 내보내기의 굵기 italic 짝 잎(`{이름}-style` — `$type: fontStyle`)은 따로 변수로 받지 않는다(Can't import rsType "Not supported: fontStyle").
 - `$description`(옛 `description`)이 **파일에 있을 때만** 새 변수 설명으로 넣는다(바꿀 때도 그때만 덮고, 없으면 지금 설명을 둔다 — 우리 내보내기는 설명을 내지 않으므로 왕복해도 단위 메모(#16)가 지워지지 않는다).
 
 ### 3.6 별칭 · 읽기 오류
@@ -144,7 +145,7 @@
 ## 5. 무료 · Pro (JI-D1)
 
 - 가져오기에는 요금제 잠금이 없다 — 무료 · Pro 모두 모든 줄을 켜고 가져온다(🔒 · 안내 줄 · `showPaidReason` 없음). 등급이 바뀌어도(`LICENSE_STATUS`) ③을 다시 그리지 않는다.
-- 가져온 Semantic 변수 · 모드는 다른 기존 변수와 같다 — 무료도 변수 탭에서 보기 · 고치기 · 지우기 · 연결(F7). 글자 값 변수(글꼴 · 글자 크기 · 굵기 · 줄 높이 · 자간)도 변수 탭에 나오고, 다른 변수처럼 연결 후보가 된다.
+- 가져온 Semantic 변수 · 모드는 다른 기존 변수와 같다 — 무료도 변수 탭에서 보기 · 고치기 · 지우기 · 연결(F7). 글자 값 변수(글꼴 · 글자 크기 · 굵기 · 줄 높이 · 자간)도 변수 탭에 나오고, 용도를 종류로 받아(§6.2) Figma 변수 고르개 · 플러그인 별칭 고르개의 글자 칸에 나온다. 단 플러그인 **자동 연결 후보**는 지금 규칙(이름으로 글자 자리를 정함 — `varKind.ts` `textFieldOf`)을 따르므로 이름에 글자 말(`font-size` · `font-weight` 등)이 없으면(예 `fontSizes/body`) 자동 후보가 되지 않을 수 있다 — 받아들임(§9).
 - **코드 길:** `IMPORT_APPLY`는 Figma API(`createVariable` · `addMode`)를 직접 부른다. 유료 검사가 든 기존 메시지 처리(`CREATE_VARIABLE` · `DUPLICATE`의 `paidSemanticTarget` · `GENERATE_DARK_MODE`)를 다시 쓰지 않는다. 단 가져온 뒤 **무료가 플러그인 Semantic 컬렉션에 새 변수 · 복제**를 만드는 일은 지금처럼 유료(§6 — 이 예외는 가져오기 팝업 안에서만).
 
 ## 6. 가져오기
@@ -154,7 +155,7 @@
 
 ### 6.2 순서(플러그인 `IMPORT_APPLY`)
 1. 넣을 컬렉션을 `ensureOwnedCollection`으로 얻는다(Global 줄이 있으면 Global, Semantic · 모드 줄이 있으면 Semantic — 필요한 것만).
-2. **Global**: 새 변수 만들기(`scopesForNew(이름, 종류)` 용도 · 설명) / Different는 기본 모드 값 바꾸기.
+2. **Global**: 새 변수 만들기(용도 · 설명 — 용도는 글자 종류면 **종류로**: `fontSize` · 옛 `fontSizes` → `FONT_SIZE` · `fontFamily` → `FONT_FAMILY` · `fontWeight` → `FONT_WEIGHT` · `lineHeight` → `LINE_HEIGHT` · `letterSpacing` → `LETTER_SPACING`. 그 밖은 `scopesForNew(이름, 종류)`) / Different는 기본 모드 값 바꾸기.
 3. **Semantic**: 같은 방식. 별칭은 §3.6 대상(1에서 만든 것 포함)을 가리킨다.
 4. **모드**: 필요한 모드를 만든 뒤(§3.7) 값 넣기. 모드 수 한도(Figma 요금제)로 만들지 못하면 그 모드의 줄 모두 실패 `import.failMode` "Couldn't add mode “{mode}” — Figma plan limit"(Figma 원문은 툴팁).
 - 새로 만든 변수에 `dsl.manual = 1`을 단다(ia-v4 §4.9 "직접 만든 변수 지키기" — 자동 만들기가 덮어쓰거나 지우지 않게). 바꾼 기존 변수의 표시는 건드리지 않는다.
@@ -227,7 +228,7 @@
 
 ## 9. 범위 밖 · 받아들임 · 시험
 
-- **하지 않는 것:** 텍스트 스타일 만들기 · 바꾸기(JI-D8) · CSS · SCSS · JS 가져오기 · URL · GitHub에서 받기(네트워크 — 뒤의 Git 동기화 몫) · 파일 여러 개 한 번에(JI-D5) · 그림자 · 그라디언트 같은 복합 토큰 · 파일에 없는 변수 지우기 · 사용자 컬렉션에 넣기 · `$themes` · 다른 파일 변수 id(Figma `aliasData`의 id) · 용도(scopes)를 파일에서 읽기(`$extensions.com.figma.scopes`가 있어도 `scopesForNew`).
-- **받아들임:** 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · Tokens Studio 세트 `light` · `dark`처럼 모드를 뜻하는 이름은 모드로 읽지 않는다(값/별칭으로 계층만) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만.
+- **하지 않는 것:** 텍스트 스타일 만들기 · 바꾸기(JI-D8) · CSS · SCSS · JS 가져오기 · URL · GitHub에서 받기(네트워크 — 뒤의 Git 동기화 몫) · 파일 여러 개 한 번에(JI-D5) · 그림자 · 그라디언트 같은 복합 토큰 · 파일에 없는 변수 지우기 · 사용자 컬렉션에 넣기 · `$themes` · 다른 파일 변수 id(Figma `aliasData`의 id) · 용도(scopes)를 파일에서 읽기(`$extensions.com.figma.scopes`가 있어도 §6.2 규칙 — 글자 종류는 종류로, 그 밖은 `scopesForNew`).
+- **받아들임:** 이름에 글자 말이 없는 글자 변수는 플러그인 자동 연결 후보가 아닐 수 있음(§5) · 새로 만드는 굵기 변수는 숫자라 이름의 기울임(italic)이 빠짐(§3.5) · 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · Tokens Studio 세트 `light` · `dark`처럼 모드를 뜻하는 이름은 모드로 읽지 않는다(값/별칭으로 계층만) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만.
 - **시험(구현 PR):** `test/importers.test.mjs` — 우리 내보내기 왕복(세트 · 모드 · rem, `typography` 세트는 rsTypo) · Tokens Studio 옛 형식(`fontSizes` · `fontWeights` · `fontFamilies` 변수) · Figma 내보내기(`aliasData`) · 세트 덮기 · 종류 표 각 줄 · 별칭 못 찾음/고리 · 한도 2. `verify-bind-flow`에 팝업 ①→③→④ 흐름 · 무료 등급에서도 Semantic · 모드 줄이 켜짐(잠금 없음) · ③c 확인 · 빈 상태 입구.
 - **PR 나누기(추정 — B 3개):** PR 1 이 명세 · PR 2 `importers.ts`(읽기 · 견주기 순수 + 시험) + 팝업 ①–③ · PR 3 가져오기(§6 — 변수 · 모드) + 입구 단추.

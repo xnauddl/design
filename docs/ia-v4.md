@@ -7497,7 +7497,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 명세 기준: `docs/json-import.md` 본문 §0–§9 중대 0. 이 절의 다른 곳 고침: §0 결정 줄 · §2.4 EN-P1 용어표 import 줄 · EN-P2 예외 `import.formats` · §6 유료 잠금 변수 탭 줄(무료 · 유료 칸) · §2.13 EX-D4와 §2.14 VE-D3 · VE-D4는 그대로 두고 빈 상태 아래 줄에 단추 하나만 더한다(`json-import.md` §1).
 
 #### 체크
-- [ ] PR 1 명세: `docs/json-import.md` · §0 · §6 · ROADMAP 줄 — 코드 대조 검토 중대 0(4회: 15 → 3 → 1 → 0)
+- [ ] PR 1 명세: `docs/json-import.md` · §0 · §6 · ROADMAP 줄 — 코드 대조 검토 중대 0(15 → 3 → 1 → 0 · JI-D1 바뀜 1 → 0 · JI-D8 3 → 확인 중)
 - [ ] PR 2 `src/lib/importers.ts`(읽기 §3 · 견주기 §4 순수) + `test/importers.test.mjs` + 팝업 ①–③(넣기 · 읽기 · 미리보기) — 정밀 시안 먼저
 - [ ] PR 3 가져오기 §6(변수 · 모드 · `dsl.manual` · ③c 확인 · 결과 Toast · 취소 · `OPS.IMPORT_APPLY`) + 입구 단추 둘(`#btnHeadImport` · `#btnVarEmptyImport`, 아이콘 `upload` — `gen-icons.mjs` · design-system §6.6) + 가져오기 뒤 포커스 · `EN_EXEMPT`에 `import.formats` + `verify-bind-flow` 흐름
 - [ ] 실기: 우리 내보내기 왕복 · Tokens Studio 파일 · Figma 자체 내보내기 파일 · 무료 등급에서 Semantic · 모드까지 가져와 변수 탭에 보임 · 글자 값 변수(글꼴 · 크기 · 굵기)가 목록 · 연결 후보에 나옴 · `typography` 묶음은 Can't import · 같은 이름 덮어쓰기 확인 · ⌘Z
