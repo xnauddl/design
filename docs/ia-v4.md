@@ -7517,7 +7517,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `wizard.seq.textStyles` | 텍스트 스타일 새로 {created} · 바뀜 {updated} | {created} new · {updated} updated |
 | `wizard.seq.textStylesLinked` |  · 글자 {a}개에 연결 |  · connected to {a} text {a#layer\|layers} |
 | `wizard.seq.textStylesMissing` |  · 확인할 것 {k}개 |  · {k} to check |
-| `wizard.seq.textStylesNoRow` | Global 줄이 없어 값만 넣은 스타일 {n}개 | {n} text {n#style\|styles} use plain values — no Global row |
+| `wizard.seq.textStylesNoRow` | Global 줄이 없어 값만 넣은 스타일 {n}개 | {n} text {n#style uses\|styles use} plain values — no Global row |
 | `wizard.seq.renameDone` | 이름 {count}개 정리 | Renamed {count} {count#layer\|layers} |
 | `wizard.seq.bindDone` | {n}곳 연결 | Connected {n} {n#spot\|spots} |
 | `wizard.seq.bindRoles` |  · 새 Semantic {k}개 |  · {k} new Semantic |
@@ -7682,7 +7682,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `make.tagReuse` | 있는 변수 | Reused |
 | `make.tagReuseTip` | 값이 같은 변수가 있어 새로 만들지 않고 그것을 써요 | A variable with the same value exists — it's used instead |
 | `make.tagManual` | 직접 만든 변수 | Your own |
-| `make.styleOnly` | 스타일만 | Text style only |
+| `make.styleOnly` | 스타일만 | Styles |
 | `make.tagManualTip` | 직접 만든 변수라 덮어쓰지 않아요 | You created this variable — it won't be overwritten |
 | `make.rowAria` | {name} 만들기 | Create {name} |
 | `make.semNote` | 레이어에는 Semantic이 연결돼요 · Global을 끄면 그 Semantic도 빠져요 | Layers get connected to Semantic. Turning off a Global drops its Semantic. |

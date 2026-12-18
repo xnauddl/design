@@ -1175,11 +1175,11 @@ test('mergeTokenRoles — 부분 맵을 덮어쓰되 빠진 카테고리는 자�
 
 /* ================= i18n.ts (런타임 문자열 외부화) ================= */
 test('t — 키 조회·보간·폴백', () => {
-  assert.equal(t('rename.none'), '바꿀 이름이 없어요');
-  assert.equal(t('rename.doneStatus', { k: 3 }), '이름 3개 바꿈 · ⌘Z로 되돌리기');
+  assert.equal(t('rename.none'), 'No names to change');
+  assert.equal(t('rename.doneStatus', { k: 3 }), 'Renamed 3 layers · ⌘Z to undo');
   assert.equal(t('export.saved'), '파일을 저장했어요');
   // 누락 변수는 자리표시자 유지
-  assert.equal(t('rename.doneStatus', {}), '이름 {k}개 바꿈 · ⌘Z로 되돌리기');
+  assert.equal(t('rename.doneStatus', {}), 'Renamed {k} {k#layer|layers} · ⌘Z to undo');
   // 누락 키는 key 그대로 폴백
   assert.equal(t('no.such.key'), 'no.such.key');
   assert.equal(t('no.such.key', { a: 1 }), 'no.such.key');

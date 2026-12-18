@@ -53,28 +53,28 @@ test('darkResultText — 옮기기 줄(만든 스텝 0이면 생략) · 툴팁 �
 });
 
 test('makeDoneText — 한 단계씩 이어 붙이고, 하지 않은 부분은 뺀다', () => {
-  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 0 }, bound: 97 }, { isPaid: true, linkOff: false }), 'Global 24개 · Semantic 18개를 만들고 97곳에 연결했어요');
+  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 0 }, bound: 97 }, { isPaid: true, linkOff: false }), 'Created 24 Global · 18 Semantic and connected 97 spots');
   assert.equal(
     makeDoneText({ created: { g: 24, r: 18, m: 2 }, darkFilled: 5, styles: { s: 3, a: 18 }, bound: 0, renamed: 6 }, { isPaid: true, linkOff: false }),
-    'Global 24개 · Semantic 18개를 만들었어요 · 다크 5개 · 텍스트 스타일 3개(글자 18개) · 변수를 연결한 곳은 없어요 · 이름 6개 정리 · 직접 만든 변수라 건너뜀 2개',
+    'Created 24 Global · 18 Semantic · 5 Dark values · 3 text styles (18 text layers) · No spots connected · Renamed 6 layers · Skipped 2 of your own variables',
   );
-  assert.equal(makeDoneText({ styles: { s: 3, a: 0 } }, { isPaid: true, linkOff: true }), '텍스트 스타일 3개 · 연결은 아직 안 했어요');
+  assert.equal(makeDoneText({ styles: { s: 3, a: 0 } }, { isPaid: true, linkOff: true }), '3 text styles · Not connected yet');
 });
 
 test('makeDoneText — 무료는 만들기 부분 "Global {g}개" · 무료 꼬리 없음 (무료 규칙 F4)', () => {
-  assert.equal(makeDoneText({ created: { g: 12, r: 4, m: 0 }, bound: 85 }, { isPaid: false, linkOff: false }), 'Global 변수 12개를 만들고 85곳에 연결했어요');
-  assert.equal(makeDoneText({ bound: 4, renamed: 2 }, { isPaid: false, linkOff: false }), '4곳에 연결했어요 · 이름 2개 정리');
-  assert.equal(makeDoneText({ renamed: 2 }, { isPaid: false, linkOff: true }), '이름 2개 정리 · 연결은 아직 안 했어요');
-  assert.equal(makeCreatedText({ g: 3, r: 1 }, false), 'Global 3개');
-  assert.equal(makeCreatedText({ g: 3, r: 1 }, true), 'Global 3개 · Semantic 1개');
+  assert.equal(makeDoneText({ created: { g: 12, r: 4, m: 0 }, bound: 85 }, { isPaid: false, linkOff: false }), 'Created 12 Global variables and connected 85 spots');
+  assert.equal(makeDoneText({ bound: 4, renamed: 2 }, { isPaid: false, linkOff: false }), 'Connected 4 spots · Renamed 2 layers');
+  assert.equal(makeDoneText({ renamed: 2 }, { isPaid: false, linkOff: true }), 'Renamed 2 layers · Not connected yet');
+  assert.equal(makeCreatedText({ g: 3, r: 1 }, false), '3 Global');
+  assert.equal(makeCreatedText({ g: 3, r: 1 }, true), '3 Global · 1 Semantic');
 });
 
 test('makeDoneText — 텍스트 스타일 알림은 "텍스트 스타일 {s}개" 바로 뒤 "알림 {k}개" (IA v4 §4.3 "글꼴")', () => {
   assert.equal(
     makeDoneText({ styles: { s: 2, a: 0, missing: ['a', 'b'] }, bound: 3 }, { isPaid: true, linkOff: false }),
-    '3곳에 연결했어요 · 텍스트 스타일 2개 · 확인할 것 2개',
+    'Connected 3 spots · 2 text styles · 2 to check',
   );
-  assert.equal(makeDoneText({ styles: { s: 1, a: 0, missing: [] } }, { isPaid: true, linkOff: false }), '텍스트 스타일 1개');
+  assert.equal(makeDoneText({ styles: { s: 1, a: 0, missing: [] } }, { isPaid: true, linkOff: false }), '1 text style');
 });
 
 test('A.18 결정 B — makeDoneText에 메인 컴포넌트 부분이 없다(메인 수는 카드 1 ✓ 아래 줄만)', () => {
@@ -84,48 +84,48 @@ test('A.18 결정 B — makeDoneText에 메인 컴포넌트 부분이 없다(메
 
 test('makeDoneText — B.35 연결 부분: n > 0 꼬리 · n = 0 · t > 0 독립 · 건너뜀 · 돌린 0 · 0은 "0곳 연결"', () => {
   const o = { isPaid: true, linkOff: false };
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 15, tsBound: 9 }, o), 'Global 1개 · Semantic 1개를 만들고 15곳 · Text Style 9곳에 연결했어요');
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0, tsBound: 9 }, o), 'Global 1개 · Semantic 1개를 만들고 Text Style 9곳에 연결했어요');
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, tsBound: 9 }, o), 'Global 1개 · Semantic 1개를 만들고 Text Style 9곳에 연결했어요'); // 변수 연결 건너뜀
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0 }, o), 'Global 1개 · Semantic 1개를 만들었어요 · 변수를 연결한 곳은 없어요');
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 } }, o), 'Global 1개 · Semantic 1개를 만들었어요'); // 건너뜀 · 스타일 0
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 15, tsBound: 9 }, o), 'Created 1 Global · 1 Semantic and connected 15 spots and 9 text style spots');
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0, tsBound: 9 }, o), 'Created 1 Global · 1 Semantic and connected 9 text style spots');
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, tsBound: 9 }, o), 'Created 1 Global · 1 Semantic and connected 9 text style spots'); // 변수 연결 건너뜀
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0 }, o), 'Created 1 Global · 1 Semantic · No spots connected');
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 } }, o), 'Created 1 Global · 1 Semantic'); // 건너뜀 · 스타일 0
 });
 
 // S-2(ia-v4 §2.9 "결과 문장") — 만든 것이 없으면 만들기 부분을 뺀다: g = 0 · r = 0이면 빼고, g = 0 · r > 0이면 "Semantic {r}개", 무료 g = 0이면 뺀다.
 test('DS-3b S3-D16 makeDoneText — 문장형 예 표(ia-v4 §4.1b) 10줄', () => {
   const P = { isPaid: true, linkOff: false };
   const F = { isPaid: false, linkOff: false };
-  assert.equal(makeDoneText({ created: { g: 5, r: 0, m: 0 }, bound: 97 }, F), 'Global 변수 5개를 만들고 97곳에 연결했어요');
-  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 0 }, bound: 97, styles: { s: 2, a: 0 }, renamed: 3 }, P), 'Global 24개 · Semantic 18개를 만들고 97곳에 연결했어요 · 텍스트 스타일 2개 · 이름 3개 정리');
-  assert.equal(makeDoneText({ created: { g: 0, r: 4, m: 0 }, bound: 12 }, P), 'Semantic 변수 4개를 만들고 12곳에 연결했어요');
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 15, tsBound: 9 }, P), 'Global 1개 · Semantic 1개를 만들고 15곳 · Text Style 9곳에 연결했어요');
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0, tsBound: 9 }, P), 'Global 1개 · Semantic 1개를 만들고 Text Style 9곳에 연결했어요');
-  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0 }, P), 'Global 1개 · Semantic 1개를 만들었어요 · 변수를 연결한 곳은 없어요');
-  assert.equal(makeDoneText({ created: { g: 5, r: 0, m: 0 } }, { isPaid: false, linkOff: true }), 'Global 변수 5개를 만들었어요 · 연결은 아직 안 했어요');
-  assert.equal(makeDoneText({ bound: 4, renamed: 2 }, F), '4곳에 연결했어요 · 이름 2개 정리');
-  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 2 }, darkFilled: 5, styles: { s: 3, a: 18, missing: ['x'] }, bound: 0, renamed: 6 }, P), 'Global 24개 · Semantic 18개를 만들었어요 · 다크 5개 · 텍스트 스타일 3개(글자 18개) · 확인할 것 1개 · 변수를 연결한 곳은 없어요 · 이름 6개 정리 · 직접 만든 변수라 건너뜀 2개');
-  assert.equal(makeDoneText({ styles: { s: 3, a: 0 } }, { isPaid: true, linkOff: true }), '텍스트 스타일 3개 · 연결은 아직 안 했어요');
+  assert.equal(makeDoneText({ created: { g: 5, r: 0, m: 0 }, bound: 97 }, F), 'Created 5 Global variables and connected 97 spots');
+  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 0 }, bound: 97, styles: { s: 2, a: 0 }, renamed: 3 }, P), 'Created 24 Global · 18 Semantic and connected 97 spots · 2 text styles · Renamed 3 layers');
+  assert.equal(makeDoneText({ created: { g: 0, r: 4, m: 0 }, bound: 12 }, P), 'Created 4 Semantic variables and connected 12 spots');
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 15, tsBound: 9 }, P), 'Created 1 Global · 1 Semantic and connected 15 spots and 9 text style spots');
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0, tsBound: 9 }, P), 'Created 1 Global · 1 Semantic and connected 9 text style spots');
+  assert.equal(makeDoneText({ created: { g: 1, r: 1, m: 0 }, bound: 0 }, P), 'Created 1 Global · 1 Semantic · No spots connected');
+  assert.equal(makeDoneText({ created: { g: 5, r: 0, m: 0 } }, { isPaid: false, linkOff: true }), 'Created 5 Global variables · Not connected yet');
+  assert.equal(makeDoneText({ bound: 4, renamed: 2 }, F), 'Connected 4 spots · Renamed 2 layers');
+  assert.equal(makeDoneText({ created: { g: 24, r: 18, m: 2 }, darkFilled: 5, styles: { s: 3, a: 18, missing: ['x'] }, bound: 0, renamed: 6 }, P), 'Created 24 Global · 18 Semantic · 5 Dark values · 3 text styles (18 text layers) · 1 to check · No spots connected · Renamed 6 layers · Skipped 2 of your own variables');
+  assert.equal(makeDoneText({ styles: { s: 3, a: 0 } }, { isPaid: true, linkOff: true }), '3 text styles · Not connected yet');
 });
 
 test('S-2 makeDoneText · makeCreatedText — g = 0이면 만들기 부분을 빼거나 "Semantic {r}개"만', () => {
   const paid = { isPaid: true, linkOff: false };
   const free = { isPaid: false, linkOff: false };
-  assert.equal(makeDoneText({ created: { g: 0, r: 1, m: 0 }, bound: 3 }, paid), 'Semantic 변수 1개를 만들고 3곳에 연결했어요'); // 예 (나) 유료
-  assert.equal(makeDoneText({ created: { g: 0, r: 1, m: 0 }, bound: 3 }, free), '3곳에 연결했어요'); // 예 (나) 무료
-  assert.equal(makeDoneText({ created: { g: 0, r: 0, m: 0 }, bound: 2 }, paid), '2곳에 연결했어요'); // 예 (다)
-  assert.equal(makeDoneText({ created: { g: 2, r: 2, m: 0 }, bound: 5 }, paid), 'Global 2개 · Semantic 2개를 만들고 5곳에 연결했어요'); // 예 (가)
-  assert.equal(makeDoneText({ created: { g: 2, r: 0, m: 0 }, bound: 5 }, paid), 'Global 변수 2개를 만들고 5곳에 연결했어요'); // 유료 r = 0은 무료와 같은 글(S3-D16)
+  assert.equal(makeDoneText({ created: { g: 0, r: 1, m: 0 }, bound: 3 }, paid), 'Created 1 Semantic variable and connected 3 spots'); // 예 (나) 유료
+  assert.equal(makeDoneText({ created: { g: 0, r: 1, m: 0 }, bound: 3 }, free), 'Connected 3 spots'); // 예 (나) 무료
+  assert.equal(makeDoneText({ created: { g: 0, r: 0, m: 0 }, bound: 2 }, paid), 'Connected 2 spots'); // 예 (다)
+  assert.equal(makeDoneText({ created: { g: 2, r: 2, m: 0 }, bound: 5 }, paid), 'Created 2 Global · 2 Semantic and connected 5 spots'); // 예 (가)
+  assert.equal(makeDoneText({ created: { g: 2, r: 0, m: 0 }, bound: 5 }, paid), 'Created 2 Global variables and connected 5 spots'); // 유료 r = 0은 무료와 같은 글(S3-D16)
   assert.equal(makeCreatedText({ g: 0, r: 0 }, true), '');
-  assert.equal(makeCreatedText({ g: 0, r: 3 }, true), 'Semantic 3개');
+  assert.equal(makeCreatedText({ g: 0, r: 3 }, true), '3 Semantic');
   assert.equal(makeCreatedText({ g: 0, r: 3 }, false), '');
   // 직접 만든 변수라 건너뛴 수는 만들기 부분이 빠져도 남는다
-  assert.equal(makeDoneText({ created: { g: 0, r: 0, m: 1 }, bound: 1 }, paid), '1곳에 연결했어요 · 직접 만든 변수라 건너뜀 1개');
+  assert.equal(makeDoneText({ created: { g: 0, r: 0, m: 1 }, bound: 1 }, paid), 'Connected 1 spot · Skipped 1 of your own variable');
 });
 
 test('makeDoneText — Global에서 바꾼 자리는 머리 문장 바로 뒤 · 나머지 부분 맨 앞(다크 앞) "Global 연결 {k}곳은 Semantic으로 바꿨어요" (ia-v4 §2.9a — SC-D58)', () => {
   assert.equal(
     makeDoneText({ created: { g: 2, r: 1, m: 0 }, bound: 5, swapped: 3, darkFilled: 2 }, { isPaid: true, linkOff: false }),
-    'Global 2개 · Semantic 1개를 만들고 5곳에 연결했어요 · Global 연결 3곳은 Semantic으로 바꿨어요 · 다크 2개',
+    'Created 2 Global · 1 Semantic and connected 5 spots · Switched 3 Global spots to Semantic · 2 Dark values',
   );
   assert.equal(makeDoneText({ bound: 4, swapped: 0 }, { isPaid: true, linkOff: false }), makeDoneText({ bound: 4 }, { isPaid: true, linkOff: false }), 'k = 0이면 없음');
 });
