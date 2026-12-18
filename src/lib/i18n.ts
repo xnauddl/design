@@ -15,9 +15,9 @@ export type StringVars = Record<string, string | number>;
 /** 런타임 UI 문자열(ko). 키는 영역.용도 점 표기. `{var}`는 보간 자리표시자. */
 export const STRINGS: Record<string, string> = {
   // 공통 진행/상태
-  'common.exporting': '내보내는 중…',
-  'common.verifying': '키를 확인하는 중…',
-  'common.running': '실행 중…',
+  'common.exporting': 'Exporting…',
+  'common.verifying': 'Checking key…',
+  'common.running': 'Running…',
 
   // 팔레트
   'palette.invalidHex': '기준 색을 #RRGGBB 형식으로 입력해 주세요',
@@ -44,7 +44,7 @@ export const STRINGS: Record<string, string> = {
   'export.empty': '내보낼 변수가 없어요 — 먼저 변수를 만들어 주세요',
 
   // 라이선스
-  'license.needKey': '라이선스 키를 입력해 주세요',
+  'license.needKey': 'Enter a license key',
 
   // 유료 게이팅
 
@@ -57,13 +57,13 @@ export const STRINGS: Record<string, string> = {
   // 역할 매핑 단계 — 쓰임 역할은 만들기 단계가 이미 만들었을 때(§2.12 12.10).
 
   // 바인딩 스킵 사유(라벨 맵)
-  'reason.no-match': '매칭 없음',
-  'reason.already-bound': '이미 연결됨',
-  'reason.deleted-var': '삭제된 변수에 연결됨',
-  'reason.changed': '그 사이 바뀜',
-  'reason.error': '연결 실패',
-  'reason.size-fraction': '소수 크기(정수만)',
-  'reason.fraction': '소수 값(정수만)',
+  'reason.no-match': 'No match',
+  'reason.already-bound': 'Already connected',
+  'reason.deleted-var': 'Connected to a deleted variable',
+  'reason.changed': 'Changed in the meantime',
+  'reason.error': 'Connection failed',
+  'reason.size-fraction': 'Fractional size (whole numbers only)',
+  'reason.fraction': 'Fractional value (whole numbers only)',
 
   // 마법사 시퀀서 단계 결과
   'wizard.seq.stoppedPrev': '이전 단계 중단으로 건너뜀',
@@ -94,7 +94,7 @@ export const STRINGS: Record<string, string> = {
   // 마법사 완료 요약(summarize, wizard.ts)
 
   /* ---------- 정적 HTML 라벨(ui.html, data-i18n[-html]) ---------- */
-  'common.cancel': '취소',
+  'common.cancel': 'Cancel',
   'v4.colEmpty': '이 컬렉션엔 변수가 없어요',
   'apply.done': '레이어 {n}개에 {name} 연결',
   'apply.changedColor': ' · 색이 바뀌었어요',
@@ -159,12 +159,12 @@ export const STRINGS: Record<string, string> = {
   'edit.pickFilterFit': '같은 속성 변수',
   'edit.pickFilterAll': '모두 보기',
   'edit.pickFilterAria': '후보 거르기',
-  'op.applyVar': '클릭 연결',
-  'op.createVar': '새 변수',
-  'op.dupVar': '복제',
-  'op.delVar': '삭제',
+  'op.applyVar': 'Connect variable',
+  'op.createVar': 'Create variable',
+  'op.dupVar': 'Duplicate',
+  'op.delVar': 'Delete',
   'create.sumManual': ' · 직접 만든 변수라 건너뜀 {n}개',
-  'common.close': '닫기',
+  'common.close': 'Close',
   // 변수 관리(넓은 화면)
   'vm.search': '변수 검색',
   'vm.copyName': '이름 복사',
@@ -290,16 +290,16 @@ export const STRINGS: Record<string, string> = {
   'list.noMatch': '맞는 변수가 없어요: ‘{q}’',
   'list.searchClear': '검색 지우기',
   'list.libVar': '라이브러리 변수예요 · 원본 파일에서 관리해요',
-  'select.capped': '레이어 {found}개만 선택했어요(전체 {requested}개)',
-  'select.none': '선택할 레이어를 찾지 못했어요 — 삭제됐거나 다른 페이지예요',
-  'select.partial': '레이어 {found}개 선택 — {missing}개는 삭제됐거나 다른 페이지예요',
+  'select.capped': 'Selected only {found} of {requested} {requested#layer|layers}',
+  'select.none': 'Layers not found — deleted or on another page',
+  'select.partial': 'Selected {found} {found#layer|layers} — {missing} not found',
   'list.dUses': '쓰인 곳',
   'list.detailBig': '선택이 커서 자동으로 찾지 않아요',
   'list.find': '찾기',
   'list.usesMore': '외 {n}개',
-  'tab.variables': '변수',
-  'tab.select': '선택',
-  'tab.tools': '도구',
+  'tab.variables': 'Variables',
+  'tab.select': 'Selection',
+  'tab.tools': 'Tools',
   // 도구 탭(ia-v4 §4.11a "S-6b" — B.56)
   'tools.intro': '레이어를 선택하지 않아도 파일에 바로 만들어요',
   'tools.palette': '브랜드 팔레트',
@@ -621,10 +621,10 @@ export const STRINGS: Record<string, string> = {
   'cg.err.genBusy': '다른 생성이 진행 중이에요',
   'cg.err.genGone': '이 실행의 기록을 찾지 못했어요',
   'cg.err.genSave': '기록을 저장하지 못했어요',
-  'op.cgGenerate': '컴포넌트 만들기',
-  'op.cgClear': '이번 생성 지우기',
-  'op.cgApply': '적용',
-  'op.cgRevert': '원본 되돌리기',
+  'op.cgGenerate': 'Create components',
+  'op.cgClear': 'Delete this run',
+  'op.cgApply': 'Apply',
+  'op.cgRevert': 'Restore originals',
   // 8단계 적용(generator.md §3.6 — B.111)
   'cg.stepApply': '적용',
   'cg.toApply': '4 적용 →',
@@ -776,7 +776,7 @@ export const STRINGS: Record<string, string> = {
   'palette.overwriteMore': ' 외 {m}개',
   'palette.countFail': '바뀌는 변수를 세지 못했어요',
   'palette.done': '브랜드 팔레트를 만들었어요 · 새로 {c}개 · 값 바뀜 {u}개',
-  'op.palette': '브랜드 팔레트',
+  'op.palette': 'Brand palette',
   // IA v4 선택 탭(§4.1)
   'v4.selMany': '{name} 외 {k}개',
   'v4.loading': '불러오는 중…',
@@ -809,9 +809,9 @@ export const STRINGS: Record<string, string> = {
   'v4.fixPlacesChip': '손볼 곳 {s}곳',
   'v4.skipFixHead': '손볼 곳',
   'v4.skippedTitle': '건너뛴 곳',
-  'reasonHelp.fraction': '정수로 맞추면 다음에 연결돼요',
-  'reasonHelp.size-fraction': '크기를 정수로 맞추면 연결돼요',
-  'reasonHelp.deleted-var': '첫 화면 ‘연결 풀기’로 정리해요',
+  'reasonHelp.fraction': 'Round to a whole number to connect',
+  'reasonHelp.size-fraction': 'Use a whole-number size to connect',
+  'reasonHelp.deleted-var': 'Use “Disconnect” on the Selection tab',
   'bind.skipSelectBtn': '레이어 선택',
   'v4.bindListAria': '연결할 변수',
   'v4.linked': '{n}곳 연결',
@@ -841,17 +841,17 @@ export const STRINGS: Record<string, string> = {
   'v4.varEmptyDescPaid': '선택한 레이어의 값으로 Global · Semantic을 한 번에 만들 수 있어요', // B.120 VE-D1 — 빈 상태 설명(유료)
   'v4.varEmptyDescFree': '선택한 레이어의 값으로 Global 변수를 만들 수 있어요', // B.120 VE-D1 — 빈 상태 설명(무료 — 만들기는 Global만)
   'v4.makeFromSel': '선택에서 변수 만들기',
-  'tab.settings': '설정',
+  'tab.settings': 'Settings',
   // 최소화(IA v3 §4.9)
-  'ui.minimize': '최소화',
-  'ui.export': '코드로 내보내기',
-  'ui.enlarge': '창 크게 보기',
-  'ui.shrink': '창 작게 보기',
-  'ui.expand': '펼치기',
-  'ui.expandBusy': '펼치기 · 작업 중',
-  'ui.expandFail': '펼치기 · 실패한 작업 있음',
+  'ui.minimize': 'Minimize',
+  'ui.export': 'Export as code',
+  'ui.enlarge': 'Larger window',
+  'ui.shrink': 'Smaller window',
+  'ui.expand': 'Expand',
+  'ui.expandBusy': 'Expand · working',
+  'ui.expandFail': 'Expand · a task failed',
   // 선택 표시줄(§4.1)
-  'sel.unnamed': '(이름 없음)',
+  'sel.unnamed': '(Unnamed)',
   // 변수 만들기 화면(IA v4 §4.3)
   'make.title': '변수 만들기',
   'make.noSelTip': '선택이 없어요 — 새 변수는 변수 탭에서 만들어요',
@@ -862,7 +862,7 @@ export const STRINGS: Record<string, string> = {
   'make.freeSemTop': '🔒 Semantic은 유료예요',
   'make.globalN': 'Global {g}개',
   // 무료 규칙(IA v4 §4.9 F2 · §4.3a F8)
-  'paid.semantic': 'Semantic 변수는 유료예요',
+  'paid.semantic': 'Semantic variables are Pro',
   // 선택 탭 만들기 카드(IA v4 §4.1 "만들기 카드" — 상태 6)
   'mkc.subFree': '찾은 값으로 Global 변수를 만들어요 · 개수 제한은 없어요',
   'mkc.subPaid': '찾은 값으로 Global · Semantic 변수를 만들고 연결해요',
@@ -882,7 +882,7 @@ export const STRINGS: Record<string, string> = {
   'make.optLink': '바로 연결',
   'make.optRename': '이름 정리',
   'make.optDark': '다크 모드',
-  'common.paidTag': '유료',
+  'common.paidTag': 'Pro',
   'make.run': '변수 만들기',
   'make.runN': '변수 {g}개 만들기',
   'make.runLinkN': '{g}개 만들고 {p}곳 연결',
@@ -944,34 +944,34 @@ export const STRINGS: Record<string, string> = {
   'make.done.sentCreateBind': '{c}를 만들고 {b}에 연결했어요',
   'make.done.sentCreate': '{c}를 만들었어요',
   'make.done.sentBind': '{b}에 연결했어요',
-  'common.view': '보기',
+  'common.view': 'View',
   // 공통 상태 줄(§4.1·§2.3)
-  'status.paid': '유료 기능이에요', // B.116 S5-D7 — 한 줄, [라이선스 →]는 그대로
-  'status.paidAction': '라이선스 →',
-  'lock.tipSuffix': '유료 기능이에요', // B.116 S5-D7
-  'status.noSelection': '선택이 없어요 — 캔버스에서 레이어를 선택해 주세요',
-  'status.failed': '{op} 실패',
-  'status.view': '보기',
+  'status.paid': 'Pro feature', // B.116 S5-D7 — 한 줄, [라이선스 →]는 그대로
+  'status.paidAction': 'License →',
+  'lock.tipSuffix': 'Pro feature', // B.116 S5-D7
+  'status.noSelection': 'Nothing selected — select layers on the canvas',
+  'status.failed': '{op} failed',
+  'status.view': 'View',
   // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
-  'op.extract': '값 읽기',
-  'op.dark': '다크 만들기',
-  'op.light': 'Light 만들기',
-  'op.aliasFix': '별칭 맞추기',
-  'op.textStyles': '텍스트 스타일 만들기',
-  'op.bind': '연결',
-  'op.find': '찾기',
-  'op.rename': '이름 정리',
-  'op.export': '내보내기',
-  'op.unbind': '삭제된 변수 연결 풀기',
-  'op.updateVar': '고치기',
-  'op.wizard': '변수 만들기', // 만들기 화면 실행(ia-v4 §2.6 · B.16 B2 — 키 그대로)
+  'op.extract': 'Read values',
+  'op.dark': 'Create Dark',
+  'op.light': 'Create Light',
+  'op.aliasFix': 'Match aliases',
+  'op.textStyles': 'Create text styles',
+  'op.bind': 'Connect',
+  'op.find': 'Find',
+  'op.rename': 'Rename layers',
+  'op.export': 'Export',
+  'op.unbind': 'Disconnect deleted variables',
+  'op.updateVar': 'Edit',
+  'op.wizard': 'Create variables', // 만들기 화면 실행(ia-v4 §2.6 · B.16 B2 — 키 그대로)
   // 변수 탭 하위 화면(PR 1 중간 상태)
   // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
   // 플러그인 설정(#19) — 설정 탭에만
-  'settings.title': '기본값',
-  'settings.hint': '만들기 · 연결 · 이름 정리에 쓰는 값이에요',
-  'settings.base': '기준 크기',
-  'settings.depth': '이름 정리 깊이',
+  'settings.title': 'Defaults',
+  'settings.hint': 'Used when creating, connecting, and renaming layers',
+  'settings.base': 'Base size',
+  'settings.depth': 'Rename depth',
   // 수동·폴백 행의 값 입력 칸 툴팁(칸이 좁아 라벨 대신 툴팁으로 설명한다).
   // 격자로 옮긴 값이 허용오차 밖이면 스냅은 되고 연결만 실패한다 — 실제로 옮겼을 때만 붙이는 꼬리.
   // 격자는 설정에서 고르는 값이라 스냅은 정책이 아니라 선택이다 — 색 정리와 같은 되돌리기.
@@ -1028,23 +1028,23 @@ export const STRINGS: Record<string, string> = {
   'export.fmtCss': 'CSS 변수',
   'export.fontUnitTip': '글꼴 크기 단위 — rem은 기준 크기로 나눠요',
   // 요금제 / 라이선스
-  'license.title': '라이선스',
-  'license.keyPlaceholder': '라이선스 키 입력',
-  'license.verify': '키 확인',
-  'license.clear': '이 기기에서 해제',
-  'license.clearTip': '이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 확인하면 돼요.',
-  'license.hint': '유료를 쓰면 🔒 잠긴 기능이 풀려요',
+  'license.title': 'License',
+  'license.keyPlaceholder': 'Enter license key',
+  'license.verify': 'Check key',
+  'license.clear': 'Remove from this device',
+  'license.clearTip': 'Frees this device\'s activation. Check the same key on your new device.',
+  'license.hint': 'Go Pro to unlock 🔒 features',
   // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
-  'license.manage': '구독 관리 ↗',
-  'license.manageTip': '결제 수단 · 기기 활성화를 관리하는 페이지를 열어요',
-  'license.buy': '유료 구매하기 ↗',
-  'license.buyTip': '결제 페이지를 열어요',
-  'license.linkPending': '구독 관리 페이지는 아직 준비 중이에요',
-  'license.devTier': '개발용 강제 티어',
-  'license.devTierNote': '(검증된 키가 없을 때만 적용)',
+  'license.manage': 'Manage subscription ↗',
+  'license.manageTip': 'Opens the page for payment and devices',
+  'license.buy': 'Buy Pro ↗',
+  'license.buyTip': 'Opens the checkout page',
+  'license.linkPending': 'Payment pages aren\'t ready yet',
+  'license.devTier': 'Dev: force tier',
+  'license.devTierNote': '(only when no key is checked)',
   // PR 4 — 코드에 직접 쓰던 문구를 옮김(docs/pr4-copy-table.md). 조각을 받는 자리는 {…Part}
   // 공통 · 접근성 이름
-  'tab.listAria': '작업 탭',
+  'tab.listAria': 'Task tabs',
   'list.sideAria': '변수 컬렉션 · 그룹',
   'list.gridAria': '변수 목록',
   // 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1")
@@ -1066,7 +1066,7 @@ export const STRINGS: Record<string, string> = {
   'list.cpHue': '색상',
   'list.cpAlpha': '투명도',
   'list.cellMaybe': '{name} · {mode} — 저장됐는지 알 수 없어요 · 표를 확인해 주세요',
-  'common.retry': '다시 시도',
+  'common.retry': 'Try again',
   // 레이어 › 연결
   'bind.linking': '연결 중…',
   'bind.progressOf': '{done} / {total} 처리 중… ({pct}%)',
@@ -1161,7 +1161,7 @@ export const STRINGS: Record<string, string> = {
   'unused.skippedTip': '읽은 뒤 쓰이기 시작했거나(쓰는 변수가 가리키는 경우 포함) 이미 지워졌어요',
   'unused.failedTail': ' · 못 지움 {f}',
   'unused.deleteFail': '안 쓰는 변수를 지우지 못했어요',
-  'op.deleteUnused': '안 쓰는 변수 지우기',
+  'op.deleteUnused': 'Delete unused variables',
   'textStyle.missRoleStuck': '{name}: Semantic 변수 이름을 되돌리지 못했어요 — {vars}',
   'textStyle.missingN': ' · 확인할 것 {k}개',
   'textStyle.warnMixed': '부분 서식(혼합) 글자는 건너뛰었어요',
@@ -1180,60 +1180,60 @@ export const STRINGS: Record<string, string> = {
   'textStyle.noteLhPct': '{role}: 줄 높이 {n}% 유지 — 변수 연결 안 함',
   'textStyle.noteLsPct': '{role}: 자간 {n}% 유지 — 변수 연결 안 함',
   // 설정 › 라이선스
-  'license.priceHint': '유료 연 $39 · 기기 1대',
-  'license.setupHint': '배포 전이라 키 확인 · 구독 링크는 아직 동작하지 않아요',
+  'license.priceHint': 'Pro $39/year · 1 device',
+  'license.setupHint': 'Pre-release — key check and links don\'t work yet',
   // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
-  'license.current': '현재: {tier} ({source}){expPart}',
-  'license.srcKey': '라이선스 키{statusPart}',
+  'license.current': 'Current: {tier} ({source}){expPart}',
+  'license.srcKey': 'License key{statusPart}',
   'license.srcKeyStatus': ' · {status}',
-  'license.status.active': '사용 중',
-  'license.status.grace': '유예 기간',
-  'license.status.expired': '만료',
-  'license.srcDev': '개발용 강제',
-  'license.srcNone': '없음',
-  'license.expires': ' · 만료 {date}',
+  'license.status.active': 'Active',
+  'license.status.grace': 'Grace period',
+  'license.status.expired': 'Expired',
+  'license.srcDev': 'Dev override',
+  'license.srcNone': 'No key',
+  'license.expires': ' · expires {date}',
   // 알림(code.ts postLicense) — 상태 줄
-  'license.noteApplied': '라이선스 키를 확인했어요',
-  'license.noteGrace': '오프라인이에요 — 이 기기에 저장된 라이선스로 계속 써요',
-  'license.noteOffline': '오프라인이에요 — 키를 확인할 수 없어요',
-  'license.verifyFailed': '키를 확인하지 못했어요 — 키를 다시 확인해 주세요',
-  'license.noteCleared': '라이선스 키를 지웠어요',
+  'license.noteApplied': 'License key checked',
+  'license.noteGrace': 'You\'re offline — using this device\'s saved license',
+  'license.noteOffline': 'You\'re offline — can\'t check the key',
+  'license.verifyFailed': 'Couldn\'t check the key — make sure it\'s correct',
+  'license.noteCleared': 'License key removed',
   // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
-  'license.err.server.expired': '구독이 끝났어요 — 구독을 다시 시작해 주세요',
-  'license.err.server.invalid': '키가 맞지 않아요 — 키를 다시 확인해 주세요',
-  'license.err.server.limit': '기기 한도를 넘었어요 — 다른 기기에서 해제한 뒤 다시 확인해 주세요',
-  'license.err.server.server': '키 확인 서버에 문제가 있어요 — 잠시 뒤 다시 시도해 주세요',
+  'license.err.server.expired': 'Subscription ended — renew it to continue',
+  'license.err.server.invalid': 'That key isn\'t valid — check it',
+  'license.err.server.limit': 'Device limit reached — remove another device first',
+  'license.err.server.server': 'The key server isn\'t working — try again later',
   // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
-  'license.err.badBody': '응답 본문을 해석할 수 없어요',
-  'license.err.noToken': '서명 토큰이 없는 응답',
-  'license.err.b64Len': '잘못된 base64url 길이',
-  'license.err.b64Char': '잘못된 base64url 문자',
-  'license.err.notJwt': 'JWT 형식 아님(점 3분할 필요)',
-  'license.err.noExp': 'exp 클레임 없음',
-  'license.err.expired': '토큰 만료됨',
-  'license.err.notYet': '아직 유효하지 않은 토큰(nbf)',
-  'license.err.iss': '발급자(iss) 불일치',
-  'license.err.aud': '대상(aud) 불일치',
-  'license.err.tier': '알 수 없는 티어',
-  'license.err.decode': '토큰 디코드 실패',
-  'license.err.alg': '서명 알고리즘 없음(alg=none 거부)',
-  'license.err.sig': '서명 검증 실패',
+  'license.err.badBody': 'Couldn\'t read the server response',
+  'license.err.noToken': 'Response has no signed license',
+  'license.err.b64Len': 'Bad base64url length',
+  'license.err.b64Char': 'Bad base64url character',
+  'license.err.notJwt': 'Not a JWT (needs 3 dot-separated parts)',
+  'license.err.noExp': 'Missing exp claim',
+  'license.err.expired': 'License expired',
+  'license.err.notYet': 'License not valid yet (nbf)',
+  'license.err.iss': 'Issuer (iss) mismatch',
+  'license.err.aud': 'Audience (aud) mismatch',
+  'license.err.tier': 'Unknown plan',
+  'license.err.decode': 'Couldn\'t decode the license',
+  'license.err.alg': 'No signature algorithm (alg=none rejected)',
+  'license.err.sig': 'Signature check failed',
   // 오류 설명(errors.ts explainError) — 설명 · 할 일
-  'err.font': '글꼴을 불러오지 못했어요',
-  'err.fontAction': '그 글꼴을 설치하거나 켠 뒤 다시 시도해 주세요',
-  'err.scope': '변수의 용도가 맞지 않아요',
-  'err.scopeAction': '‘변수 만들기’를 다시 실행해 용도를 고쳐 주세요',
-  'err.prop': '속성 값이 맞지 않아요(예: 게시하지 않은 컴포넌트)',
-  'err.propAction': '컴포넌트를 게시하거나 대상 레이어를 확인해 주세요',
-  'err.readonly': '편집 권한이 없거나 읽기 전용 파일이에요',
-  'err.readonlyAction': '편집할 수 있는 파일에서 다시 시도해 주세요',
-  'err.network': '네트워크 오류가 났어요',
-  'err.networkAction': '인터넷 상태를 확인하고 다시 시도해 주세요',
-  'err.storage': '이 기기에 설정을 저장하지 못했어요',
-  'err.storageAction': '잠시 뒤 다시 시도해 주세요',
-  'err.unknown': '알 수 없는 오류',
-  'err.unknownAction': '선택을 확인하고 다시 시도해 주세요',
-  'err.badHex': '색 코드가 맞지 않아요: {value}',
+  'err.font': 'Couldn\'t load the font',
+  'err.fontAction': 'Turn on or install the font first',
+  'err.scope': 'The variable\'s scope doesn\'t allow this property',
+  'err.scopeAction': 'Run “Create variables” again to fix the scope',
+  'err.prop': 'Couldn\'t set the property (e.g., unpublished component)',
+  'err.propAction': 'Publish the component or check the target layer',
+  'err.readonly': 'No edit access, or the file is read-only',
+  'err.readonlyAction': 'Try again in a file you can edit',
+  'err.network': 'Couldn\'t reach the network',
+  'err.networkAction': 'Check your internet connection and try again',
+  'err.storage': 'Couldn\'t save settings on this device',
+  'err.storageAction': 'Try again in a moment',
+  'err.unknown': 'Something went wrong',
+  'err.unknownAction': 'Check the selection and try again',
+  'err.badHex': 'Not a valid color code: {value}',
   // 접근성 · 국제화
 };
 
@@ -1250,5 +1250,8 @@ export function t(key: string, vars?: StringVars): string {
   const tpl = STRINGS[key] ?? key;
   if (!vars && !tpl.includes('{undo}')) return tpl;
   const v: StringVars = vars ?? {};
-  return tpl.replace(/\{(\w+)\}/g, (_, k: string) => (k in v ? String(v[k]) : k === 'undo' ? undoKey : `{${k}}`));
+  // 복수 조각 {이름#단수|복수} — {이름} 바꾸기보다 먼저(ia-v4 §2.4 EN-P9). 값이 없으면 그대로 둔다.
+  return tpl.replace(/\{(\w+)#([^|{}]*)\|([^{}]*)\}/g, (all, k: string, one: string, other: string) =>
+    k in v ? (Number(String(v[k]).replace(/,/g, '')) === 1 ? one : other) : all,
+  ).replace(/\{(\w+)\}/g, (_, k: string) => (k in v ? String(v[k]) : k === 'undo' ? undoKey : `{${k}}`));
 }

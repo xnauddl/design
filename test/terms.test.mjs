@@ -23,8 +23,14 @@ import ts from 'typescript';
 import { STRINGS } from '../dist/pure.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BANNED = /바인딩|스킵|\bPaid\b|\bFree\b|적용 탭|붙이기|붙이|붙임|붙일|붙여|붙어요|붙은|붙인|시맨틱|스코프|발행|마스터|컴포넌트화|원시|폰트|행간|스캔|KRDS/;
+const BANNED = /바인딩|스킵|적용 탭|붙이기|붙이|붙임|붙일|붙여|붙어요|붙은|붙인|시맨틱|스코프|발행|마스터|컴포넌트화|원시|폰트|행간|스캔|KRDS/;
 const HANGUL = /[가-힣]/;
+/** 영어 금지어(ia-v4 §2.4 EN-P2 — B.125). 자리표시자 · 복수 조각을 지운 뒤 본다. */
+const EN_BANNED = /\b(bind|binding|tokens?|paid|premium|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b/i;
+const EN_ALONE = /^(invalid|error)$/i;
+const EN_EXEMPT = new Set(['export.fmtW3c', 'license.devTier']);
+const stripVars = (v) => v.replace(/\{\w+#[^{}]*\}/g, ' ').replace(/\{\w+\}/g, ' ');
+const enBad = (v) => EN_BANNED.test(stripVars(v)) || EN_ALONE.test(v.trim());
 
 const show = (list) => '\n' + list.map((x) => `  ${x}`).join('\n');
 
@@ -113,7 +119,8 @@ function htmlPieces() {
     const text = html.slice(i, textEnd);
     if (text.trim()) {
       const inI18n = stack.some((e) => e.i18n);
-      pieces.push({ kind: 'text', line: lineAt(i + text.search(/\S/)), text: decode(text.trim()), allowed: inI18n, where: stack.at(-1)?.name ?? '' });
+      const key = [...stack].reverse().find((e) => e.key)?.key ?? '';
+      pieces.push({ kind: 'text', line: lineAt(i + text.search(/\S/)), text: decode(text.trim()), allowed: inI18n, where: stack.at(-1)?.name ?? '', key });
     }
     if (lt < 0) break;
     if (html[lt + 1] === '/') {
@@ -138,7 +145,7 @@ function htmlPieces() {
     for (const m of tag.matchAll(/\s([\w:-]+)(?:="([^"]*)"|='([^']*)')?/g)) attrs[m[1]] = m[2] ?? m[3] ?? '';
     for (const [attr, val] of Object.entries(attrs)) {
       if (attr.startsWith('data-i18n')) continue; // 키(ASCII)
-      if (!BANNED.test(val) && !HANGUL.test(val)) continue;
+      if (!BANNED.test(val) && !HANGUL.test(val) && !enBad(val)) continue;
       const shown = attr in SHOWN_ATTRS;
       pieces.push({
         kind: 'attr',
@@ -147,14 +154,29 @@ function htmlPieces() {
         text: decode(val),
         allowed: shown && SHOWN_ATTRS[attr] in attrs,
         where: `<${name}${attrs.id ? `#${attrs.id}` : ''}> ${attr}`,
+        key: shown ? attrs[SHOWN_ATTRS[attr]] ?? '' : '',
       });
     }
     const selfClose = tag.endsWith('/>') || VOID.has(name);
-    if (!selfClose) stack.push({ name, i18n: 'data-i18n' in attrs || 'data-i18n-html' in attrs });
+    if (!selfClose) stack.push({ name, i18n: 'data-i18n' in attrs || 'data-i18n-html' in attrs, key: attrs['data-i18n'] ?? attrs['data-i18n-html'] ?? '' });
     i = end + 1;
   }
   return pieces;
 }
+
+test('terms 1en — STRINGS 값에 영어 금지어가 없다(EN-P2 — 자리표시자는 빼고 봄)', () => {
+  const bad = Object.entries(STRINGS)
+    .filter(([k, v]) => !EN_EXEMPT.has(k) && enBad(v))
+    .map(([k, v]) => `src/lib/i18n.ts ${k}: ${v}`);
+  assert.deepEqual(bad, [], `영어 금지어 ${bad.length}건:${show(bad)}`);
+});
+
+test('terms 3en — ui.html 보이는 폴백에 영어 금지어가 없다(EN-P2)', () => {
+  const bad = htmlPieces()
+    .filter((p) => (p.kind === 'text' || p.shown) && !EN_EXEMPT.has(p.key) && enBad(p.text))
+    .map((p) => `src/ui.html:${p.line} ${p.where}: ${p.text}`);
+  assert.deepEqual(bad, [], `영어 금지어 ${bad.length}건:${show(bad)}`);
+});
 
 test('terms 3 — ui.html 글자 · title · placeholder · aria-label · data-tip에 금지 용어가 없다', () => {
   const bad = htmlPieces()

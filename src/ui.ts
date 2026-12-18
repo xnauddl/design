@@ -1015,7 +1015,9 @@ function setLockTitle(el: HTMLElement, locked: boolean): void {
   const base = el.dataset.baseTip;
   // 툴팁은 기존 설명 뒤에 " · 유료 기능이에요"를 붙인다(IA v3 §2.3 · ia-v4 B.116).
   const note = t('lock.tipSuffix');
-  el.setAttribute('title', locked ? (base ? `${base} · ${note}` : note) : base);
+  // 여러 문장 툴팁(끝이 ".")이면 문장으로 잇는다(ia-v4 부록 B.125 PR 2 메모 ⑧).
+  const joined = base.endsWith('.') ? `${base} ${note}.` : `${base} · ${note}`;
+  el.setAttribute('title', locked ? (base ? joined : note) : base);
   reapplyWaitTip(el);
 }
 /** 툴팁을 새로 쓴 뒤 — 연결 중 대기 꼬리가 있었으면 다시 붙인다(§4.6 "연결 중의 다른 일"). */
@@ -1434,7 +1436,7 @@ window.onmessage = (event: MessageEvent) => {
       const source =
         msg.source === 'key' ? t('license.srcKey', { statusPart }) : msg.source === 'dev' ? t('license.srcDev') : t('license.srcNone');
       const expPart = msg.expiresAt ? t('license.expires', { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : '';
-      $('licenseInfo').textContent = t('license.current', { tier: msg.tier.toUpperCase(), source, expPart });
+      $('licenseInfo').textContent = t('license.current', { tier: msg.tier === 'paid' ? 'PRO' : msg.tier.toUpperCase(), source, expPart });
       // 개발용 토글은 검증 키가 없을 때만 의미가 있으므로, 키가 적용 중이면 표시만 동기화
       if (__DEV__ && msg.source !== 'key') ($('tier') as HTMLSelectElement).value = msg.tier;
       if (msg.note) {
