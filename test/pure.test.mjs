@@ -1043,11 +1043,11 @@ test('commitUndo — 지원 시 호출, 미지원 시 무시', () => {
 /* ================= errors.ts (UX7) ================= */
 test('explainError — 패턴별 친절 메시지 + 재시도 가능 여부', () => {
   const font = explainError('in loadFontAsync: font has not been loaded');
-  assert.match(font.message, /글꼴/);
+  assert.equal(font.message, t('err.font'));
   assert.equal(font.retryable, true);
 
   const scope = explainError('Invalid scope for this variable type');
-  assert.match(scope.message, /용도/);
+  assert.equal(scope.message, t('err.scope'));
   assert.equal(scope.retryable, true);
 
   // 권한/읽기전용·미발행 호환 오류는 재시도로 해결 불가
@@ -1183,6 +1183,18 @@ test('t — 키 조회·보간·폴백', () => {
   // 누락 키는 key 그대로 폴백
   assert.equal(t('no.such.key'), 'no.such.key');
   assert.equal(t('no.such.key', { a: 1 }), 'no.such.key');
+});
+
+test('t — 복수 조각 {이름#단수|복수}(ia-v4 §2.4 EN-P9 · B.125)', () => {
+  assert.equal(t('select.partial', { found: 1, missing: 2 }), 'Selected 1 layer — 2 not found');
+  assert.equal(t('select.partial', { found: 0, missing: 1 }), 'Selected 0 layers — 1 not found');
+  assert.equal(t('select.partial', { found: 3, missing: 1 }), 'Selected 3 layers — 1 not found');
+  // 쉼표 숫자 문자열도 숫자로 읽는다
+  assert.equal(t('select.capped', { found: '1,000', requested: '1,234' }), 'Selected only 1,000 of 1,234 layers');
+  assert.equal(t('select.capped', { found: 1, requested: '1' }), 'Selected only 1 of 1 layer');
+  // 값이 없으면 조각을 그대로 둔다
+  assert.equal(t('select.partial', { missing: 1 }), 'Selected {found} {found#layer|layers} — 1 not found');
+  assert.equal(t('select.partial'), 'Selected {found} {found#layer|layers} — {missing} not found');
 });
 
 /* ================= textStyles.ts (Phase C) ================= */

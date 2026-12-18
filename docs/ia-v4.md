@@ -161,7 +161,7 @@
 ##### 영어 문장 규칙 (EN-P3–EN-P12 — 한국어 UW-P4–UW-P20을 바꿈)
 - **EN-P3 대소문자(EN-D5):** sentence case — 첫 글자만 대문자. 고유 이름(Figma · Global · Semantic · 종류 이름 · 모드 이름 Light · Dark)만 문장 안에서도 대문자. Title Case 버튼("Create Variable") 안 됨.
 - **EN-P4 끝 마침표(UW-P4를 그대로 옮김):** 한 줄 자리(상태 줄 · 잠금 사유 · 안내 줄 · 카드 둘째 줄 · 빈 자리 글 · 버튼 · 라벨 · 사유 이름)에는 마침표를 찍지 않는다. 한 줄에 두 절이 필요하면 "원인 — 할 일"은 " — "로, 나란한 두 사실은 " · "로 잇는다(예 "No variables to export — create some first"). 여러 문장 툴팁은 문장마다 마침표, 한 문장 툴팁은 없음. `{message} — {action}`처럼 이어 붙는 조각도 마침표 없음.
-- **EN-P5 길이:** 버튼은 동사 + 대상 **3단어 이하**(숫자 · 화살표 · 🔒 빼고 — "Connect 12 spots" · "Create 8 variables" · "License →"). 뜻이 분명한 한 단어 버튼(Delete · Save · Duplicate · Select · View · Find · Read · Close · Cancel)은 된다. 한 줄 자리 글은 **8단어 이하**, 툴팁 · 도움말은 **문장 2개 이하 · 문장마다 12단어 이하**(넘으면 둘로 나누거나 뺀다 — 지금 긴 툴팁 48개는 영역 PR에서 줄인다).
+- **EN-P5 길이:** 버튼은 동사 + 대상 **3단어 이하**(숫자 · 화살표 · 🔒 빼고 — "Connect 12 spots" · "Create 8 variables" · "License →"). 뜻이 분명한 한 단어 버튼(Delete · Save · Duplicate · Select · View · Find · Read · Close · Cancel)은 된다. 한 줄 자리 글은 **8단어 이하**(숫자 · 자리표시자도 한 단어로 센다), 툴팁 · 도움말은 **문장 2개 이하 · 문장마다 12단어 이하**(넘으면 둘로 나누거나 뺀다 — 지금 긴 툴팁 48개는 영역 PR에서 줄인다).
 - **EN-P6 폭(UW-P11을 바꿈 — 창 560 · 글자 12px):** 한 줄 자리 글은 공백 포함 **60자 이하**, 버튼 글은 **24자 이하**(어림 — 라틴 글자 평균 폭 약 6.5px, 카드 안쪽 약 510px). 정밀 시안(실제 빌드 캡처)에서 넘침을 보고 이 숫자를 고친다. 넘치면 말을 줄이고, 줄일 수 없으면 앞 절만 남기고 나머지는 툴팁으로.
 - **EN-P7 오류 글(UW-P15):** "Couldn't {동사} {대상}" + 할 일 — 한 줄이면 "Couldn't read the selection — try again", 버튼 · 링크가 바로 옆에 있으면 할 일 생략. Figma 원문 오류는 툴팁. "Failed to …" · "Error:" 머리 안 됨.
 - **EN-P8 말투(UW-P17 · UW-D1 · UW-P19를 바꿈):** "you"에게 쉬운 평서문 · 명령문. 줄임말(can't · couldn't · don't · isn't · you're) 쓴다. 요청은 명령형 하나("Select a frame" · "Turn on a variable") — 한국어 "~하세요 / ~해 주세요" 구분은 영어에서 없어진다(두 곳에 쓰이는 글도 같은 글). 라벨 · 사유 이름 · 결과 꼬리는 명사구("Empty text" · " · {m} skipped").
@@ -7344,9 +7344,146 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - 영역 PR마다 같은 순서(CLAUDE.md): ① 이 절에 그 PR의 **키 → 영어 표**(키 · 지금 한국어 · 영어 · 규칙 메모)를 먼저 적는다 ② 코드 대조 검토 중대 0 ③ 정밀 시안(실제 빌드 캡처 — 폭 560 넘침 확인, EN-P6) ④ 구현 · 4검사 ⑤ 실기(Figma).
 - 키가 앞말과 다른 화면에서 쓰여도 앞말로 PR을 정한다(한 키는 한 PR에서만 바뀐다). `ui.html` 폴백은 그 키의 PR에서 함께.
 
+#### PR 2 키 → 영어 표 — 공통 · 설정 · 라이선스 (130키, 2026-12-18)
+
+- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). 다시 하기 버튼이 옆에 있는 Action은 "try again"을 뺀다(EN-P7). ③ `op.*`는 작업 이름 — "{op} failed"(`status.failed`) · 잠금 사유 `bind.waitOp`의 {op}에 따옴표 없이 들어가므로 대문자로 시작하는 동사구(Create variable · Delete) 또는 도구 이름(Brand palette). `status.failed` "{op} failed"는 Toast 라벨이라 EN-P7 "Couldn't …"의 예외다. PR 3에서 `bind.waitOp`를 "Wait for {op} to finish" 꼴로 맞춘다. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2). ⑦ 버튼 3단어 예외: `license.clear` "Remove from this device"(용어표 정본). ⑧ **코드 고침(PR 2):** 잠금 툴팁 `setLockTitle`(`ui.ts`)은 `${base} · ${note}`로 잇는다 — base가 "."로 끝나면(여러 문장 툴팁) "{base} Pro feature."로(끝 "."은 코드가 붙인다 — 키 `lock.tipSuffix`는 마침표 없는 "Pro feature"), 아니면 지금처럼 " · ". ⑨ `license.linkPending`은 툴팁 `${tip} — ${linkPending}`으로도, 잠금 사유(누르면 Toast에 혼자)로도 쓰이므로 대문자로 시작한다 — 툴팁의 " — " 뒤 대문자는 ②처럼 받아들인다(구매 · 구독 버튼 모두). ⑩ 다른 PR 키와 같은 말: `op.cgClear` = `cg.clearRun` · `op.cgRevert` = `cg.revert` · `op.aliasFix` = `list.aliasFix` · `op.palette` = `tools.palette` · `op.wizard` · `err.scopeAction`의 “Create variables” = `make.run` · `reasonHelp.deleted-var`의 “Disconnect” = `v4.unbind`(PR 3에서 그 말로 고정). ⑪ `reason.*`는 사유 이름(명사구 — EN-P8) · `license.srcNone` "No key"(EN-D7 "None"과 겹치지 않게).
+
+| 키 | 지금 한국어 | 영어 |
+|---|---|---|
+| `common.exporting` | 내보내는 중… | Exporting… |
+| `common.verifying` | 키를 확인하는 중… | Checking key… |
+| `common.running` | 실행 중… | Running… |
+| `license.needKey` | 라이선스 키를 입력해 주세요 | Enter a license key |
+| `reason.no-match` | 매칭 없음 | No match |
+| `reason.already-bound` | 이미 연결됨 | Already connected |
+| `reason.deleted-var` | 삭제된 변수에 연결됨 | Connected to a deleted variable |
+| `reason.changed` | 그 사이 바뀜 | Changed in the meantime |
+| `reason.error` | 연결 실패 | Connection failed |
+| `reason.size-fraction` | 소수 크기(정수만) | Fractional size (whole numbers only) |
+| `reason.fraction` | 소수 값(정수만) | Fractional value (whole numbers only) |
+| `common.cancel` | 취소 | Cancel |
+| `op.applyVar` | 클릭 연결 | Connect variable |
+| `op.createVar` | 새 변수 | Create variable |
+| `op.dupVar` | 복제 | Duplicate |
+| `op.delVar` | 삭제 | Delete |
+| `common.close` | 닫기 | Close |
+| `select.capped` | 레이어 {found}개만 선택했어요(전체 {requested}개) | Selected only {found} of {requested} {requested#layer\|layers} |
+| `select.none` | 선택할 레이어를 찾지 못했어요 — 삭제됐거나 다른 페이지예요 | Layers not found — deleted or on another page |
+| `select.partial` | 레이어 {found}개 선택 — {missing}개는 삭제됐거나 다른 페이지예요 | Selected {found} {found#layer\|layers} — {missing} not found |
+| `tab.variables` | 변수 | Variables |
+| `tab.select` | 선택 | Selection |
+| `tab.tools` | 도구 | Tools |
+| `op.cgGenerate` | 컴포넌트 만들기 | Create components |
+| `op.cgClear` | 이번 생성 지우기 | Delete this run |
+| `op.cgApply` | 적용 | Apply |
+| `op.cgRevert` | 원본 되돌리기 | Restore originals |
+| `op.palette` | 브랜드 팔레트 | Brand palette |
+| `reasonHelp.fraction` | 정수로 맞추면 다음에 연결돼요 | Round to a whole number to connect |
+| `reasonHelp.size-fraction` | 크기를 정수로 맞추면 연결돼요 | Use a whole-number size to connect |
+| `reasonHelp.deleted-var` | 첫 화면 ‘연결 풀기’로 정리해요 | Use “Disconnect” on the Selection tab |
+| `tab.settings` | 설정 | Settings |
+| `ui.minimize` | 최소화 | Minimize |
+| `ui.export` | 코드로 내보내기 | Export as code |
+| `ui.enlarge` | 창 크게 보기 | Larger window |
+| `ui.shrink` | 창 작게 보기 | Smaller window |
+| `ui.expand` | 펼치기 | Expand |
+| `ui.expandBusy` | 펼치기 · 작업 중 | Expand · working |
+| `ui.expandFail` | 펼치기 · 실패한 작업 있음 | Expand · a task failed |
+| `sel.unnamed` | (이름 없음) | (Unnamed) |
+| `paid.semantic` | Semantic 변수는 유료예요 | Semantic variables are Pro |
+| `common.paidTag` | 유료 | Pro |
+| `common.view` | 보기 | View |
+| `status.paid` | 유료 기능이에요 | Pro feature |
+| `status.paidAction` | 라이선스 → | License → |
+| `lock.tipSuffix` | 유료 기능이에요 | Pro feature |
+| `status.noSelection` | 선택이 없어요 — 캔버스에서 레이어를 선택해 주세요 | Nothing selected — select layers on the canvas |
+| `status.failed` | {op} 실패 | {op} failed |
+| `status.view` | 보기 | View |
+| `op.extract` | 값 읽기 | Read values |
+| `op.dark` | 다크 만들기 | Create Dark |
+| `op.light` | Light 만들기 | Create Light |
+| `op.aliasFix` | 별칭 맞추기 | Match aliases |
+| `op.textStyles` | 텍스트 스타일 만들기 | Create text styles |
+| `op.bind` | 연결 | Connect |
+| `op.find` | 찾기 | Find |
+| `op.rename` | 이름 정리 | Rename layers |
+| `op.export` | 내보내기 | Export |
+| `op.unbind` | 삭제된 변수 연결 풀기 | Disconnect deleted variables |
+| `op.updateVar` | 고치기 | Edit |
+| `op.wizard` | 변수 만들기 | Create variables |
+| `settings.title` | 기본값 | Defaults |
+| `settings.hint` | 만들기 · 연결 · 이름 정리에 쓰는 값이에요 | Used when creating, connecting, and renaming layers |
+| `settings.base` | 기준 크기 | Base size |
+| `settings.depth` | 이름 정리 깊이 | Rename depth |
+| `license.title` | 라이선스 | License |
+| `license.keyPlaceholder` | 라이선스 키 입력 | Enter license key |
+| `license.verify` | 키 확인 | Check key |
+| `license.clear` | 이 기기에서 해제 | Remove from this device |
+| `license.clearTip` | 이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 확인하면 돼요. | Frees this device's activation. Check the same key on your new device. |
+| `license.hint` | 유료를 쓰면 🔒 잠긴 기능이 풀려요 | Go Pro to unlock 🔒 features |
+| `license.manage` | 구독 관리 ↗ | Manage subscription ↗ |
+| `license.manageTip` | 결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 | Opens the page for payment and devices |
+| `license.buy` | 유료 구매하기 ↗ | Buy Pro ↗ |
+| `license.buyTip` | 결제 페이지를 열어요 | Opens the checkout page |
+| `license.linkPending` | 구독 관리 페이지는 아직 준비 중이에요 | Payment pages aren't ready yet |
+| `license.devTier` | 개발용 강제 티어 | Dev: force tier |
+| `license.devTierNote` | (검증된 키가 없을 때만 적용) | (only when no key is checked) |
+| `tab.listAria` | 작업 탭 | Task tabs |
+| `common.retry` | 다시 시도 | Try again |
+| `op.deleteUnused` | 안 쓰는 변수 지우기 | Delete unused variables |
+| `license.priceHint` | 유료 연 $39 · 기기 1대 | Pro $39/year · 1 device |
+| `license.setupHint` | 배포 전이라 키 확인 · 구독 링크는 아직 동작하지 않아요 | Pre-release — key check and links don't work yet |
+| `license.current` | 현재: {tier} ({source}){expPart} | Current: {tier} ({source}){expPart} |
+| `license.srcKey` | 라이선스 키{statusPart} | License key{statusPart} |
+| `license.srcKeyStatus` |  · {status} |  · {status} |
+| `license.status.active` | 사용 중 | Active |
+| `license.status.grace` | 유예 기간 | Grace period |
+| `license.status.expired` | 만료 | Expired |
+| `license.srcDev` | 개발용 강제 | Dev override |
+| `license.srcNone` | 없음 | No key |
+| `license.expires` |  · 만료 {date} |  · expires {date} |
+| `license.noteApplied` | 라이선스 키를 확인했어요 | License key checked |
+| `license.noteGrace` | 오프라인이에요 — 이 기기에 저장된 라이선스로 계속 써요 | You're offline — using this device's saved license |
+| `license.noteOffline` | 오프라인이에요 — 키를 확인할 수 없어요 | You're offline — can't check the key |
+| `license.verifyFailed` | 키를 확인하지 못했어요 — 키를 다시 확인해 주세요 | Couldn't check the key — make sure it's correct |
+| `license.noteCleared` | 라이선스 키를 지웠어요 | License key removed |
+| `license.err.server.expired` | 구독이 끝났어요 — 구독을 다시 시작해 주세요 | Subscription ended — renew it to continue |
+| `license.err.server.invalid` | 키가 맞지 않아요 — 키를 다시 확인해 주세요 | That key isn't valid — check it |
+| `license.err.server.limit` | 기기 한도를 넘었어요 — 다른 기기에서 해제한 뒤 다시 확인해 주세요 | Device limit reached — remove another device first |
+| `license.err.server.server` | 키 확인 서버에 문제가 있어요 — 잠시 뒤 다시 시도해 주세요 | The key server isn't working — try again later |
+| `license.err.badBody` | 응답 본문을 해석할 수 없어요 | Couldn't read the server response |
+| `license.err.noToken` | 서명 토큰이 없는 응답 | Response has no signed license |
+| `license.err.b64Len` | 잘못된 base64url 길이 | Bad base64url length |
+| `license.err.b64Char` | 잘못된 base64url 문자 | Bad base64url character |
+| `license.err.notJwt` | JWT 형식 아님(점 3분할 필요) | Not a JWT (needs 3 dot-separated parts) |
+| `license.err.noExp` | exp 클레임 없음 | Missing exp claim |
+| `license.err.expired` | 토큰 만료됨 | License expired |
+| `license.err.notYet` | 아직 유효하지 않은 토큰(nbf) | License not valid yet (nbf) |
+| `license.err.iss` | 발급자(iss) 불일치 | Issuer (iss) mismatch |
+| `license.err.aud` | 대상(aud) 불일치 | Audience (aud) mismatch |
+| `license.err.tier` | 알 수 없는 티어 | Unknown plan |
+| `license.err.decode` | 토큰 디코드 실패 | Couldn't decode the license |
+| `license.err.alg` | 서명 알고리즘 없음(alg=none 거부) | No signature algorithm (alg=none rejected) |
+| `license.err.sig` | 서명 검증 실패 | Signature check failed |
+| `err.font` | 글꼴을 불러오지 못했어요 | Couldn't load the font |
+| `err.fontAction` | 그 글꼴을 설치하거나 켠 뒤 다시 시도해 주세요 | Turn on or install the font first |
+| `err.scope` | 변수의 용도가 맞지 않아요 | The variable's scope doesn't allow this property |
+| `err.scopeAction` | ‘변수 만들기’를 다시 실행해 용도를 고쳐 주세요 | Run “Create variables” again to fix the scope |
+| `err.prop` | 속성 값이 맞지 않아요(예: 게시하지 않은 컴포넌트) | Couldn't set the property (e.g., unpublished component) |
+| `err.propAction` | 컴포넌트를 게시하거나 대상 레이어를 확인해 주세요 | Publish the component or check the target layer |
+| `err.readonly` | 편집 권한이 없거나 읽기 전용 파일이에요 | No edit access, or the file is read-only |
+| `err.readonlyAction` | 편집할 수 있는 파일에서 다시 시도해 주세요 | Try again in a file you can edit |
+| `err.network` | 네트워크 오류가 났어요 | Couldn't reach the network |
+| `err.networkAction` | 인터넷 상태를 확인하고 다시 시도해 주세요 | Check your internet connection and try again |
+| `err.storage` | 이 기기에 설정을 저장하지 못했어요 | Couldn't save settings on this device |
+| `err.storageAction` | 잠시 뒤 다시 시도해 주세요 | Try again in a moment |
+| `err.unknown` | 알 수 없는 오류 | Something went wrong |
+| `err.unknownAction` | 선택을 확인하고 다시 시도해 주세요 | Check the selection and try again |
+| `err.badHex` | 색 코드가 맞지 않아요: {value} | Not a valid color code: {value} |
+
 #### 체크
-- [ ] PR 1 명세: §2.4 EN 규칙 · 이 절 · ROADMAP 줄 — 코드 대조 검토 중대 0
-- [ ] PR 2 공통 130 + `t()` 복수형 + 영어 금지어 검사
+- [x] PR 1 명세: §2.4 EN 규칙 · 이 절 · ROADMAP 줄 — 코드 대조 검토 중대 0(#325)
+- [x] PR 2 공통 130 + `t()` 복수형 + 영어 금지어 검사(#326 — 실기 2026-12-18 사용자 확인: 탭 · 설정 영어)
 - [ ] PR 3 선택 탭 254
 - [ ] PR 4 변수 탭 193
 - [ ] PR 5 도구 136

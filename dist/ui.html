@@ -1734,16 +1734,16 @@ button.ds-tag { border: 0; cursor: pointer; }
 <body>
   <!-- 탭 바 — 다루는 대상별 3탭(IA v3) + 오른쪽 끝 최소화. [—]는 탭이 아니라 창 조작이라 tablist 밖에 둔다. -->
   <div class="tabs" id="tabBar">
-    <div class="tab-list" role="tablist" data-i18n-aria-label="tab.listAria" aria-label="작업 탭">
-      <button class="tab-btn" id="tabbtn-select" role="tab" aria-controls="tab-select" data-i18n="tab.select">선택</button>
-      <button class="tab-btn" id="tabbtn-variables" role="tab" aria-controls="tab-variables" data-i18n="tab.variables">변수</button>
-      <button class="tab-btn" id="tabbtn-tools" role="tab" aria-controls="tab-tools" data-i18n="tab.tools">도구</button>
+    <div class="tab-list" role="tablist" data-i18n-aria-label="tab.listAria" aria-label="Task tabs">
+      <button class="tab-btn" id="tabbtn-select" role="tab" aria-controls="tab-select" data-i18n="tab.select">Selection</button>
+      <button class="tab-btn" id="tabbtn-variables" role="tab" aria-controls="tab-variables" data-i18n="tab.variables">Variables</button>
+      <button class="tab-btn" id="tabbtn-tools" role="tab" aria-controls="tab-tools" data-i18n="tab.tools">Tools</button>
     </div>
     <!-- 창 크게 / 작게(V-F2 — ia-v4 §4.6 "변수 탭 — V-F2" VF-D16). 창 전체 크기라 탭 밖 · [⚙] 앞. 이름 · 아이콘은 ui.ts가 바꾼다. -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="창 크게 보기" data-i18n-aria-label="ui.enlarge" aria-label="창 크게 보기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnUiSize" type="button" data-i18n-title="ui.enlarge" title="Larger window" data-i18n-aria-label="ui.enlarge" aria-label="Larger window"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
     <!-- ⚙ 설정 — 탭 밖 화면(IA v4 §2.1). -->
-    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="설정" data-i18n-aria-label="tab.settings" aria-label="설정" aria-pressed="false"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></button>
-    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="최소화" data-i18n-aria-label="ui.minimize" aria-label="최소화"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnSettings" type="button" data-i18n-title="tab.settings" title="Settings" data-i18n-aria-label="tab.settings" aria-label="Settings" aria-pressed="false"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></button>
+    <button class="tab-min ds-btn ds-icbtn ds-btn--sm ds-btn--ghost" id="btnMinimize" type="button" data-i18n-title="ui.minimize" title="Minimize" data-i18n-aria-label="ui.minimize" aria-label="Minimize"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   </div>
 
 
@@ -1758,7 +1758,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="ve-title" data-i18n="v4.varEmpty">아직 변수가 없어요</div>
     <div class="ve-desc" id="varEmptyDesc"></div>
     <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button>
-    <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>선택이 없어요 — 캔버스에서 레이어를 선택해 주세요</div>
+    <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers on the canvas</div>
     <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">변수 만들기</span></button></div>
    </div>
 
@@ -1768,7 +1768,7 @@ button.ds-tag { border: 0; cursor: pointer; }
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="변수 검색" data-i18n-aria-label="vm.search" aria-label="변수 검색" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="검색 지우기" data-i18n-title="list.searchClear" title="검색 지우기" hidden><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
       <!-- 코드로 내보내기(B.119 EX-D1 · EX-D2 — 탭 줄에서 옮김, ia-v4 §2.13) — 검색 뒤 · [안 쓰는 변수 찾기] 앞. -->
-      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="코드로 내보내기" data-i18n-aria-label="ui.export" aria-label="코드로 내보내기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="Export as code" data-i18n-aria-label="ui.export" aria-label="Export as code"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="안 쓰는 변수 찾기" data-i18n-aria-label="unused.title" aria-label="안 쓰는 변수 찾기"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/></svg></button>
      </div>
     </div>
@@ -1811,7 +1811,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div class="bar"><div class="bar-fill" id="applyBarFill"></div></div>
         <div class="row">
           <span class="muted" id="applyProgressText"></span>
-          <button id="btnApplyCancel" data-i18n="common.cancel">취소</button>
+          <button id="btnApplyCancel" data-i18n="common.cancel">Cancel</button>
         </div>
       </div>
       <div class="bind-empty" id="bindEmpty" hidden></div>
@@ -1867,13 +1867,13 @@ button.ds-tag { border: 0; cursor: pointer; }
           <span class="lab" data-i18n="make.after">만든 뒤</span>
           <label class="inline"><input type="checkbox" id="makeOptLink" checked /> <span data-i18n="make.optLink">바로 연결</span></label>
           <label class="inline"><input type="checkbox" id="makeOptRename" /> <span data-i18n="make.optRename">이름 정리</span></label>
-          <label class="inline"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">다크 모드</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">유료</span></label>
+          <label class="inline"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">다크 모드</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
         </div>
         <div class="make-act">
           <span class="muted make-count" id="makeCount"></span>
           <span class="make-prog" id="makeProg" hidden><span class="make-prog-text" id="makeProgText"></span><span class="bar"><span class="bar-fill" id="makeProgFill"></span></span></span>
           <span class="grow"></span>
-          <button id="btnMakeCancel" type="button" hidden data-i18n="common.cancel">취소</button>
+          <button id="btnMakeCancel" type="button" hidden data-i18n="common.cancel">Cancel</button>
           <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">변수 만들기</button>
         </div>
         <!-- 글자 꺼짐 안내(ia-v4 §4.3 B.116 S5-D6) — .make-act 아래 새 줄(카드 아님) -->
@@ -1887,8 +1887,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div id="toolList">
       <div class="tools-intro" data-i18n="tools.intro">레이어를 선택하지 않아도 파일에 바로 만들어요</div>
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">브랜드 팔레트</b><small data-i18n="tools.paletteSub">기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능이에요"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="유료 기능이에요"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">다크 모드</b><small data-i18n="tools.darkSub">라이트 색을 뒤집어 다크 모드 값을 채워요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">텍스트 스타일</b><small data-i18n="tools.textStylesSub">기본 단계나 선택한 글자를 텍스트 스타일로 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">컴포넌트 만들기</b><small data-i18n="tools.componentSub">고른 Frame 안의 Frame들로 Component와 Variant를 만들어요</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">베타 · 무료</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
@@ -1899,8 +1899,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     <!-- 무료 잠금 안내(§4.11a S-6c1 ②) — 다크 · 텍스트 스타일 화면이 함께 쓴다. 점선 빈 자리(카드 아님 — §2.8). -->
     <div class="bind-empty tool-lock-note" id="toolLock" hidden>
       <span class="tl-desc" id="toolLockDesc"></span>
-      <span class="tl-note"><span aria-hidden="true">🔒</span> <span data-i18n="status.paid">유료 기능이에요</span></span>
-      <button class="link ds-btn--link" id="btnToolLicense" type="button" data-i18n="status.paidAction">라이선스 →</button>
+      <span class="tl-note"><span aria-hidden="true">🔒</span> <span data-i18n="status.paid">Pro feature</span></span>
+      <button class="link ds-btn--link" id="btnToolLicense" type="button" data-i18n="status.paidAction">License →</button>
     </div>
     <div id="toolPalette" hidden>
       <div class="pal-hint" data-i18n="tools.paletteHint">기준 색으로 Global 색 변수를 만들어요</div>
@@ -1938,7 +1938,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Global은 모드 없는 팔레트 하나예요. Dark에서 밝은 배경은 어두운 서피스, 짙은 배경은 비슷한 밝기의 짙은 색, 글자 · 테두리는 밝기를 뒤집은 색(강조색은 조금 밝게)을 가리키고(강조 배경 · inverse 글자 · 테두리는 그대로), 필요한 계열은 50–950 스텝을 채워요. 글자는 기본 배경과 대비 4.5 : 1, 아이콘은 3 : 1 이상이 되게 맞춰요. 플러그인 Semantic만 연결하고, 직접 만든 변수 · 직접 고친 Dark 연결은 그대로 둬요.">Semantic마다 Dark에서 쓸 Global 스텝을 연결해요</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
-      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoSelect">선택 탭으로 →</button><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">다시 시도</button></div>
+      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoSelect">선택 탭으로 →</button><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
       <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요</div>
@@ -1965,7 +1965,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         <small class="ts-vars-hint" data-i18n="tools.tsVarsHint">끄면 스타일에 값만 넣어요</small>
       </div>
       <div class="tl-reading" id="tsReading" hidden data-i18n="tools.tsReading">스타일을 읽는 중…</div>
-      <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">기존 스타일을 읽지 못했어요</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">다시 시도</button></div>
+      <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">기존 스타일을 읽지 못했어요</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">Try again</button></div>
       <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">읽은 선택에 만들 글자가 없어요</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">다른 레이어를 고르고 [읽기]를 다시 누르거나, 도구 목록에서 다시 들어오면 기본 단계를 만들 수 있어요</div></div>
       <div id="tsTree" class="tree" role="treegrid" data-i18n-aria-label="tools.textStyles" aria-label="텍스트 스타일"></div>
       <div class="sub-foot" id="tsFoot">
@@ -2038,30 +2038,30 @@ button.ds-tag { border: 0; cursor: pointer; }
     </div>
   </section>
 
-  <section class="tab-section" id="tab-settings" role="region" data-i18n-aria-label="tab.settings" aria-label="설정" tabindex="-1">
+  <section class="tab-section" id="tab-settings" role="region" data-i18n-aria-label="tab.settings" aria-label="Settings" tabindex="-1">
     <div class="sub-head">
       <!-- ← 없음(DK-D13 — 설정은 탭 밖 화면이라 앞 화면이 없다. 나가기 = 탭 · Esc · [설정] 다시 누름) -->
-      <b class="sub-title" data-i18n="tab.settings">설정</b>
+      <b class="sub-title" data-i18n="tab.settings">Settings</b>
     </div>
     <!-- #19: 기준 크기·이름 정리 깊이는 여기서만. 만들기 · 연결 화면에는 노출하지 않는다. -->
     <div class="step" id="pluginSettingsCard">
-      <h2 data-i18n="settings.title">기본값</h2>
-      <div class="hint" data-i18n="settings.hint">만들기 · 연결 · 이름 정리에 쓰는 값이에요</div>
+      <h2 data-i18n="settings.title">Defaults</h2>
+      <div class="hint" data-i18n="settings.hint">Used when creating, connecting, and renaming layers</div>
       <!-- B.117 VM-D7 — 한 줄에 칸 하나: [이름 110 · 입력 64 · 단위 24]. 깊이는 단위 칸이 빈 칸(V3) -->
       <div class="set-grid">
-        <label for="base" data-i18n="settings.base">기준 크기</label><input id="base" type="number" value="16" min="1" /><span class="u">px</span>
-        <label for="depth" data-i18n="settings.depth">이름 정리 깊이</label><input id="depth" type="number" value="8" min="1" /><span class="u"></span>
+        <label for="base" data-i18n="settings.base">Base size</label><input id="base" type="number" value="16" min="1" /><span class="u">px</span>
+        <label for="depth" data-i18n="settings.depth">Rename depth</label><input id="depth" type="number" value="8" min="1" /><span class="u"></span>
       </div>
     </div>
 
     <div class="step">
-      <h2 data-i18n="license.title">라이선스</h2>
-      <div class="hint" data-i18n="license.hint">유료를 쓰면 🔒 잠긴 기능이 풀려요</div>
+      <h2 data-i18n="license.title">License</h2>
+      <div class="hint" data-i18n="license.hint">Go Pro to unlock 🔒 features</div>
       <div class="row">
-        <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="라이선스 키 입력" spellcheck="false" style="flex:1; min-width:140px;" />
-        <button id="btnVerify" data-i18n="license.verify">키 확인</button>
+        <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="Enter license key" spellcheck="false" style="flex:1; min-width:140px;" />
+        <button id="btnVerify" data-i18n="license.verify">Check key</button>
         <!-- 와이어엔 없지만 남긴다: 기기 1대 한도라 이 버튼 없이는 기기를 옮길 방법이 없다. -->
-        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 확인하면 돼요." data-i18n="license.clear">이 기기에서 해제</button>
+        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="Frees this device's activation. Check the same key on your new device." data-i18n="license.clear">Remove from this device</button>
       </div>
       <div class="muted" id="licenseInfo"></div>
       <!-- 결제·구독 관리는 LemonSqueezy 위임. 아이프레임에서 외부 링크를 못 열어 code의 openExternal 경유.
@@ -2069,19 +2069,19 @@ button.ds-tag { border: 0; cursor: pointer; }
       <!-- 「구독」+「관리」 이원화 폐기(결정 2026-08-06) — 한 버튼이 티어에 따라 갈린다:
            Free면 결제 페이지, Paid면 고객 포털. 사용자가 자기 상태를 알고 버튼을 고를 일이 아니다. -->
       <div class="row" id="licenseLinkRow">
-        <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="결제 페이지를 열어요" data-i18n="license.buy">유료 구매하기 ↗</button>
+        <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Buy Pro ↗</button>
       </div>
-      <div class="hint" id="licenseLinkHint" data-i18n="license.priceHint">유료 연 $39 · 기기 1대</div>
-      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">배포 전이라 키 확인 · 구독 링크는 아직 동작하지 않아요</div>
+      <div class="hint" id="licenseLinkHint" data-i18n="license.priceHint">Pro $39/year · 1 device</div>
+      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Pre-release — key check and links don't work yet</div>
       <!-- 개발용 강제 티어: 사용자 화면 비노출(개발 시 display 해제). #tier id는 ui.ts가 참조하므로 DOM 유지. -->
       <div class="row" id="devTierRow" style="display:none;">
-        <label class="inline"><span data-i18n="license.devTier">개발용 강제 티어</span>
+        <label class="inline"><span data-i18n="license.devTier">Dev: force tier</span>
           <select id="tier">
             <option value="free">Free</option>
             <option value="paid">Paid</option>
           </select>
         </label>
-        <span class="muted" data-i18n="license.devTierNote">(검증된 키가 없을 때만 적용)</span>
+        <span class="muted" data-i18n="license.devTierNote">(only when no key is checked)</span>
       </div>
       <div class="status" id="licenseStatus"></div>
     </div>
@@ -2092,7 +2092,7 @@ button.ds-tag { border: 0; cursor: pointer; }
 
   <!-- 최소화 상태(§4.9) — 창 140×104, 가운데 펼치기 버튼(↙↗)만. 누르면 펼친다. -->
   <div class="mini" id="miniView" hidden>
-    <button class="mini-mark" id="btnExpand" type="button" data-i18n-aria-label="ui.expand" aria-label="펼치기">
+    <button class="mini-mark" id="btnExpand" type="button" data-i18n-aria-label="ui.expand" aria-label="Expand">
       <svg width="16" height="16" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3h6v6M19 3l-7 7M9 19H3v-6M3 19l7-7"/></svg>
       <span class="mini-badge ds-badge ds-badge--dot" id="miniBadge" hidden></span>
     </button>
@@ -2165,9 +2165,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/i18n.ts
   var STRINGS = {
     // 공통 진행/상태
-    "common.exporting": "\uB0B4\uBCF4\uB0B4\uB294 \uC911\u2026",
-    "common.verifying": "\uD0A4\uB97C \uD655\uC778\uD558\uB294 \uC911\u2026",
-    "common.running": "\uC2E4\uD589 \uC911\u2026",
+    "common.exporting": "Exporting\u2026",
+    "common.verifying": "Checking key\u2026",
+    "common.running": "Running\u2026",
     // 팔레트
     "palette.invalidHex": "\uAE30\uC900 \uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD574 \uC8FC\uC138\uC694",
     "palette.invalidHex2": "\uBCF4\uC870\uC0C9\uC744 #RRGGBB \uD615\uC2DD\uC73C\uB85C \uC785\uB825\uD574 \uC8FC\uC138\uC694",
@@ -2187,7 +2187,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "export.saved": "\uD30C\uC77C\uC744 \uC800\uC7A5\uD588\uC5B4\uC694",
     "export.empty": "\uB0B4\uBCF4\uB0BC \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694 \u2014 \uBA3C\uC800 \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694",
     // 라이선스
-    "license.needKey": "\uB77C\uC774\uC120\uC2A4 \uD0A4\uB97C \uC785\uB825\uD574 \uC8FC\uC138\uC694",
+    "license.needKey": "Enter a license key",
     // 유료 게이팅
     // 마법사 단계 라벨(WIZARD_STEPS id 기준) + 건너뜀 사유
     "wizard.step.create": "\uB9CC\uB4E4\uAE30",
@@ -2197,13 +2197,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     "wizard.step.rename": "\uC774\uB984 \uC815\uB9AC",
     // 역할 매핑 단계 — 쓰임 역할은 만들기 단계가 이미 만들었을 때(§2.12 12.10).
     // 바인딩 스킵 사유(라벨 맵)
-    "reason.no-match": "\uB9E4\uCE6D \uC5C6\uC74C",
-    "reason.already-bound": "\uC774\uBBF8 \uC5F0\uACB0\uB428",
-    "reason.deleted-var": "\uC0AD\uC81C\uB41C \uBCC0\uC218\uC5D0 \uC5F0\uACB0\uB428",
-    "reason.changed": "\uADF8 \uC0AC\uC774 \uBC14\uB01C",
-    "reason.error": "\uC5F0\uACB0 \uC2E4\uD328",
-    "reason.size-fraction": "\uC18C\uC218 \uD06C\uAE30(\uC815\uC218\uB9CC)",
-    "reason.fraction": "\uC18C\uC218 \uAC12(\uC815\uC218\uB9CC)",
+    "reason.no-match": "No match",
+    "reason.already-bound": "Already connected",
+    "reason.deleted-var": "Connected to a deleted variable",
+    "reason.changed": "Changed in the meantime",
+    "reason.error": "Connection failed",
+    "reason.size-fraction": "Fractional size (whole numbers only)",
+    "reason.fraction": "Fractional value (whole numbers only)",
     // 마법사 시퀀서 단계 결과
     "wizard.seq.stoppedPrev": "\uC774\uC804 \uB2E8\uACC4 \uC911\uB2E8\uC73C\uB85C \uAC74\uB108\uB700",
     "wizard.seq.createDone": "\uC0C8\uB85C {created} \xB7 \uBC14\uB01C {updated}",
@@ -2232,7 +2232,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "wizard.seq.bindAllOff": "\uC5F0\uACB0 0\uACF3 \u2014 \uB0A8\uC740 \uACF3\uC740 \uB048 \uAC12\uC774\uC5D0\uC694",
     // 마법사 완료 요약(summarize, wizard.ts)
     /* ---------- 정적 HTML 라벨(ui.html, data-i18n[-html]) ---------- */
-    "common.cancel": "\uCDE8\uC18C",
+    "common.cancel": "Cancel",
     "v4.colEmpty": "\uC774 \uCEEC\uB809\uC158\uC5D4 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694",
     "apply.done": "\uB808\uC774\uC5B4 {n}\uAC1C\uC5D0 {name} \uC5F0\uACB0",
     "apply.changedColor": " \xB7 \uC0C9\uC774 \uBC14\uB00C\uC5C8\uC5B4\uC694",
@@ -2297,12 +2297,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.pickFilterFit": "\uAC19\uC740 \uC18D\uC131 \uBCC0\uC218",
     "edit.pickFilterAll": "\uBAA8\uB450 \uBCF4\uAE30",
     "edit.pickFilterAria": "\uD6C4\uBCF4 \uAC70\uB974\uAE30",
-    "op.applyVar": "\uD074\uB9AD \uC5F0\uACB0",
-    "op.createVar": "\uC0C8 \uBCC0\uC218",
-    "op.dupVar": "\uBCF5\uC81C",
-    "op.delVar": "\uC0AD\uC81C",
+    "op.applyVar": "Connect variable",
+    "op.createVar": "Create variable",
+    "op.dupVar": "Duplicate",
+    "op.delVar": "Delete",
     "create.sumManual": " \xB7 \uC9C1\uC811 \uB9CC\uB4E0 \uBCC0\uC218\uB77C \uAC74\uB108\uB700 {n}\uAC1C",
-    "common.close": "\uB2EB\uAE30",
+    "common.close": "Close",
     // 변수 관리(넓은 화면)
     "vm.search": "\uBCC0\uC218 \uAC80\uC0C9",
     "vm.copyName": "\uC774\uB984 \uBCF5\uC0AC",
@@ -2429,16 +2429,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.noMatch": "\uB9DE\uB294 \uBCC0\uC218\uAC00 \uC5C6\uC5B4\uC694: \u2018{q}\u2019",
     "list.searchClear": "\uAC80\uC0C9 \uC9C0\uC6B0\uAE30",
     "list.libVar": "\uB77C\uC774\uBE0C\uB7EC\uB9AC \uBCC0\uC218\uC608\uC694 \xB7 \uC6D0\uBCF8 \uD30C\uC77C\uC5D0\uC11C \uAD00\uB9AC\uD574\uC694",
-    "select.capped": "\uB808\uC774\uC5B4 {found}\uAC1C\uB9CC \uC120\uD0DD\uD588\uC5B4\uC694(\uC804\uCCB4 {requested}\uAC1C)",
-    "select.none": "\uC120\uD0DD\uD560 \uB808\uC774\uC5B4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
-    "select.partial": "\uB808\uC774\uC5B4 {found}\uAC1C \uC120\uD0DD \u2014 {missing}\uAC1C\uB294 \uC0AD\uC81C\uB410\uAC70\uB098 \uB2E4\uB978 \uD398\uC774\uC9C0\uC608\uC694",
+    "select.capped": "Selected only {found} of {requested} {requested#layer|layers}",
+    "select.none": "Layers not found \u2014 deleted or on another page",
+    "select.partial": "Selected {found} {found#layer|layers} \u2014 {missing} not found",
     "list.dUses": "\uC4F0\uC778 \uACF3",
     "list.detailBig": "\uC120\uD0DD\uC774 \uCEE4\uC11C \uC790\uB3D9\uC73C\uB85C \uCC3E\uC9C0 \uC54A\uC544\uC694",
     "list.find": "\uCC3E\uAE30",
     "list.usesMore": "\uC678 {n}\uAC1C",
-    "tab.variables": "\uBCC0\uC218",
-    "tab.select": "\uC120\uD0DD",
-    "tab.tools": "\uB3C4\uAD6C",
+    "tab.variables": "Variables",
+    "tab.select": "Selection",
+    "tab.tools": "Tools",
     // 도구 탭(ia-v4 §4.11a "S-6b" — B.56)
     "tools.intro": "\uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD558\uC9C0 \uC54A\uC544\uB3C4 \uD30C\uC77C\uC5D0 \uBC14\uB85C \uB9CC\uB4E4\uC5B4\uC694",
     "tools.palette": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8",
@@ -2760,10 +2760,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.err.genBusy": "\uB2E4\uB978 \uC0DD\uC131\uC774 \uC9C4\uD589 \uC911\uC774\uC5D0\uC694",
     "cg.err.genGone": "\uC774 \uC2E4\uD589\uC758 \uAE30\uB85D\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "cg.err.genSave": "\uAE30\uB85D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
-    "op.cgGenerate": "\uCEF4\uD3EC\uB10C\uD2B8 \uB9CC\uB4E4\uAE30",
-    "op.cgClear": "\uC774\uBC88 \uC0DD\uC131 \uC9C0\uC6B0\uAE30",
-    "op.cgApply": "\uC801\uC6A9",
-    "op.cgRevert": "\uC6D0\uBCF8 \uB418\uB3CC\uB9AC\uAE30",
+    "op.cgGenerate": "Create components",
+    "op.cgClear": "Delete this run",
+    "op.cgApply": "Apply",
+    "op.cgRevert": "Restore originals",
     // 8단계 적용(generator.md §3.6 — B.111)
     "cg.stepApply": "\uC801\uC6A9",
     "cg.toApply": "4 \uC801\uC6A9 \u2192",
@@ -2915,7 +2915,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "palette.overwriteMore": " \uC678 {m}\uAC1C",
     "palette.countFail": "\uBC14\uB00C\uB294 \uBCC0\uC218\uB97C \uC138\uC9C0 \uBABB\uD588\uC5B4\uC694",
     "palette.done": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694 \xB7 \uC0C8\uB85C {c}\uAC1C \xB7 \uAC12 \uBC14\uB01C {u}\uAC1C",
-    "op.palette": "\uBE0C\uB79C\uB4DC \uD314\uB808\uD2B8",
+    "op.palette": "Brand palette",
     // IA v4 선택 탭(§4.1)
     "v4.selMany": "{name} \uC678 {k}\uAC1C",
     "v4.loading": "\uBD88\uB7EC\uC624\uB294 \uC911\u2026",
@@ -2952,9 +2952,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.fixPlacesChip": "\uC190\uBCFC \uACF3 {s}\uACF3",
     "v4.skipFixHead": "\uC190\uBCFC \uACF3",
     "v4.skippedTitle": "\uAC74\uB108\uB6F4 \uACF3",
-    "reasonHelp.fraction": "\uC815\uC218\uB85C \uB9DE\uCD94\uBA74 \uB2E4\uC74C\uC5D0 \uC5F0\uACB0\uB3FC\uC694",
-    "reasonHelp.size-fraction": "\uD06C\uAE30\uB97C \uC815\uC218\uB85C \uB9DE\uCD94\uBA74 \uC5F0\uACB0\uB3FC\uC694",
-    "reasonHelp.deleted-var": "\uCCAB \uD654\uBA74 \u2018\uC5F0\uACB0 \uD480\uAE30\u2019\uB85C \uC815\uB9AC\uD574\uC694",
+    "reasonHelp.fraction": "Round to a whole number to connect",
+    "reasonHelp.size-fraction": "Use a whole-number size to connect",
+    "reasonHelp.deleted-var": "Use \u201CDisconnect\u201D on the Selection tab",
     "bind.skipSelectBtn": "\uB808\uC774\uC5B4 \uC120\uD0DD",
     "v4.bindListAria": "\uC5F0\uACB0\uD560 \uBCC0\uC218",
     "v4.linked": "{n}\uACF3 \uC5F0\uACB0",
@@ -2989,17 +2989,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.varEmptyDescFree": "\uC120\uD0DD\uD55C \uB808\uC774\uC5B4\uC758 \uAC12\uC73C\uB85C Global \uBCC0\uC218\uB97C \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694",
     // B.120 VE-D1 — 빈 상태 설명(무료 — 만들기는 Global만)
     "v4.makeFromSel": "\uC120\uD0DD\uC5D0\uC11C \uBCC0\uC218 \uB9CC\uB4E4\uAE30",
-    "tab.settings": "\uC124\uC815",
+    "tab.settings": "Settings",
     // 최소화(IA v3 §4.9)
-    "ui.minimize": "\uCD5C\uC18C\uD654",
-    "ui.export": "\uCF54\uB4DC\uB85C \uB0B4\uBCF4\uB0B4\uAE30",
-    "ui.enlarge": "\uCC3D \uD06C\uAC8C \uBCF4\uAE30",
-    "ui.shrink": "\uCC3D \uC791\uAC8C \uBCF4\uAE30",
-    "ui.expand": "\uD3BC\uCE58\uAE30",
-    "ui.expandBusy": "\uD3BC\uCE58\uAE30 \xB7 \uC791\uC5C5 \uC911",
-    "ui.expandFail": "\uD3BC\uCE58\uAE30 \xB7 \uC2E4\uD328\uD55C \uC791\uC5C5 \uC788\uC74C",
+    "ui.minimize": "Minimize",
+    "ui.export": "Export as code",
+    "ui.enlarge": "Larger window",
+    "ui.shrink": "Smaller window",
+    "ui.expand": "Expand",
+    "ui.expandBusy": "Expand \xB7 working",
+    "ui.expandFail": "Expand \xB7 a task failed",
     // 선택 표시줄(§4.1)
-    "sel.unnamed": "(\uC774\uB984 \uC5C6\uC74C)",
+    "sel.unnamed": "(Unnamed)",
     // 변수 만들기 화면(IA v4 §4.3)
     "make.title": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "make.noSelTip": "\uC120\uD0DD\uC774 \uC5C6\uC5B4\uC694 \u2014 \uC0C8 \uBCC0\uC218\uB294 \uBCC0\uC218 \uD0ED\uC5D0\uC11C \uB9CC\uB4E4\uC5B4\uC694",
@@ -3010,7 +3010,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.freeSemTop": "\u{1F512} Semantic\uC740 \uC720\uB8CC\uC608\uC694",
     "make.globalN": "Global {g}\uAC1C",
     // 무료 규칙(IA v4 §4.9 F2 · §4.3a F8)
-    "paid.semantic": "Semantic \uBCC0\uC218\uB294 \uC720\uB8CC\uC608\uC694",
+    "paid.semantic": "Semantic variables are Pro",
     // 선택 탭 만들기 카드(IA v4 §4.1 "만들기 카드" — 상태 6)
     "mkc.subFree": "\uCC3E\uC740 \uAC12\uC73C\uB85C Global \uBCC0\uC218\uB97C \uB9CC\uB4E4\uC5B4\uC694 \xB7 \uAC1C\uC218 \uC81C\uD55C\uC740 \uC5C6\uC5B4\uC694",
     "mkc.subPaid": "\uCC3E\uC740 \uAC12\uC73C\uB85C Global \xB7 Semantic \uBCC0\uC218\uB97C \uB9CC\uB4E4\uACE0 \uC5F0\uACB0\uD574\uC694",
@@ -3031,7 +3031,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.optLink": "\uBC14\uB85C \uC5F0\uACB0",
     "make.optRename": "\uC774\uB984 \uC815\uB9AC",
     "make.optDark": "\uB2E4\uD06C \uBAA8\uB4DC",
-    "common.paidTag": "\uC720\uB8CC",
+    "common.paidTag": "Pro",
     "make.run": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
     "make.runN": "\uBCC0\uC218 {g}\uAC1C \uB9CC\uB4E4\uAE30",
     "make.runLinkN": "{g}\uAC1C \uB9CC\uB4E4\uACE0 {p}\uACF3 \uC5F0\uACB0",
@@ -3098,37 +3098,37 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.done.sentCreateBind": "{c}\uB97C \uB9CC\uB4E4\uACE0 {b}\uC5D0 \uC5F0\uACB0\uD588\uC5B4\uC694",
     "make.done.sentCreate": "{c}\uB97C \uB9CC\uB4E4\uC5C8\uC5B4\uC694",
     "make.done.sentBind": "{b}\uC5D0 \uC5F0\uACB0\uD588\uC5B4\uC694",
-    "common.view": "\uBCF4\uAE30",
+    "common.view": "View",
     // 공통 상태 줄(§4.1·§2.3)
-    "status.paid": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694",
+    "status.paid": "Pro feature",
     // B.116 S5-D7 — 한 줄, [라이선스 →]는 그대로
-    "status.paidAction": "\uB77C\uC774\uC120\uC2A4 \u2192",
-    "lock.tipSuffix": "\uC720\uB8CC \uAE30\uB2A5\uC774\uC5D0\uC694",
+    "status.paidAction": "License \u2192",
+    "lock.tipSuffix": "Pro feature",
     // B.116 S5-D7
-    "status.noSelection": "\uC120\uD0DD\uC774 \uC5C6\uC5B4\uC694 \u2014 \uCE94\uBC84\uC2A4\uC5D0\uC11C \uB808\uC774\uC5B4\uB97C \uC120\uD0DD\uD574 \uC8FC\uC138\uC694",
-    "status.failed": "{op} \uC2E4\uD328",
-    "status.view": "\uBCF4\uAE30",
+    "status.noSelection": "Nothing selected \u2014 select layers on the canvas",
+    "status.failed": "{op} failed",
+    "status.view": "View",
     // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
-    "op.extract": "\uAC12 \uC77D\uAE30",
-    "op.dark": "\uB2E4\uD06C \uB9CC\uB4E4\uAE30",
-    "op.light": "Light \uB9CC\uB4E4\uAE30",
-    "op.aliasFix": "\uBCC4\uCE6D \uB9DE\uCD94\uAE30",
-    "op.textStyles": "\uD14D\uC2A4\uD2B8 \uC2A4\uD0C0\uC77C \uB9CC\uB4E4\uAE30",
-    "op.bind": "\uC5F0\uACB0",
-    "op.find": "\uCC3E\uAE30",
-    "op.rename": "\uC774\uB984 \uC815\uB9AC",
-    "op.export": "\uB0B4\uBCF4\uB0B4\uAE30",
-    "op.unbind": "\uC0AD\uC81C\uB41C \uBCC0\uC218 \uC5F0\uACB0 \uD480\uAE30",
-    "op.updateVar": "\uACE0\uCE58\uAE30",
-    "op.wizard": "\uBCC0\uC218 \uB9CC\uB4E4\uAE30",
+    "op.extract": "Read values",
+    "op.dark": "Create Dark",
+    "op.light": "Create Light",
+    "op.aliasFix": "Match aliases",
+    "op.textStyles": "Create text styles",
+    "op.bind": "Connect",
+    "op.find": "Find",
+    "op.rename": "Rename layers",
+    "op.export": "Export",
+    "op.unbind": "Disconnect deleted variables",
+    "op.updateVar": "Edit",
+    "op.wizard": "Create variables",
     // 만들기 화면 실행(ia-v4 §2.6 · B.16 B2 — 키 그대로)
     // 변수 탭 하위 화면(PR 1 중간 상태)
     // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
     // 플러그인 설정(#19) — 설정 탭에만
-    "settings.title": "\uAE30\uBCF8\uAC12",
-    "settings.hint": "\uB9CC\uB4E4\uAE30 \xB7 \uC5F0\uACB0 \xB7 \uC774\uB984 \uC815\uB9AC\uC5D0 \uC4F0\uB294 \uAC12\uC774\uC5D0\uC694",
-    "settings.base": "\uAE30\uC900 \uD06C\uAE30",
-    "settings.depth": "\uC774\uB984 \uC815\uB9AC \uAE4A\uC774",
+    "settings.title": "Defaults",
+    "settings.hint": "Used when creating, connecting, and renaming layers",
+    "settings.base": "Base size",
+    "settings.depth": "Rename depth",
     // 수동·폴백 행의 값 입력 칸 툴팁(칸이 좁아 라벨 대신 툴팁으로 설명한다).
     // 격자로 옮긴 값이 허용오차 밖이면 스냅은 되고 연결만 실패한다 — 실제로 옮겼을 때만 붙이는 꼬리.
     // 격자는 설정에서 고르는 값이라 스냅은 정책이 아니라 선택이다 — 색 정리와 같은 되돌리기.
@@ -3185,23 +3185,23 @@ button.ds-tag { border: 0; cursor: pointer; }
     "export.fmtCss": "CSS \uBCC0\uC218",
     "export.fontUnitTip": "\uAE00\uAF34 \uD06C\uAE30 \uB2E8\uC704 \u2014 rem\uC740 \uAE30\uC900 \uD06C\uAE30\uB85C \uB098\uB220\uC694",
     // 요금제 / 라이선스
-    "license.title": "\uB77C\uC774\uC120\uC2A4",
-    "license.keyPlaceholder": "\uB77C\uC774\uC120\uC2A4 \uD0A4 \uC785\uB825",
-    "license.verify": "\uD0A4 \uD655\uC778",
-    "license.clear": "\uC774 \uAE30\uAE30\uC5D0\uC11C \uD574\uC81C",
-    "license.clearTip": "\uC774 \uAE30\uAE30\uC758 \uD65C\uC131\uD654\uB97C \uBC18\uB0A9\uD574\uC694. \uC0C8 \uAE30\uAE30\uC5D0\uC11C \uAC19\uC740 \uD0A4\uB97C \uB2E4\uC2DC \uD655\uC778\uD558\uBA74 \uB3FC\uC694.",
-    "license.hint": "\uC720\uB8CC\uB97C \uC4F0\uBA74 \u{1F512} \uC7A0\uAE34 \uAE30\uB2A5\uC774 \uD480\uB824\uC694",
+    "license.title": "License",
+    "license.keyPlaceholder": "Enter license key",
+    "license.verify": "Check key",
+    "license.clear": "Remove from this device",
+    "license.clearTip": "Frees this device's activation. Check the same key on your new device.",
+    "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
-    "license.manage": "\uAD6C\uB3C5 \uAD00\uB9AC \u2197",
-    "license.manageTip": "\uACB0\uC81C \uC218\uB2E8 \xB7 \uAE30\uAE30 \uD65C\uC131\uD654\uB97C \uAD00\uB9AC\uD558\uB294 \uD398\uC774\uC9C0\uB97C \uC5F4\uC5B4\uC694",
-    "license.buy": "\uC720\uB8CC \uAD6C\uB9E4\uD558\uAE30 \u2197",
-    "license.buyTip": "\uACB0\uC81C \uD398\uC774\uC9C0\uB97C \uC5F4\uC5B4\uC694",
-    "license.linkPending": "\uAD6C\uB3C5 \uAD00\uB9AC \uD398\uC774\uC9C0\uB294 \uC544\uC9C1 \uC900\uBE44 \uC911\uC774\uC5D0\uC694",
-    "license.devTier": "\uAC1C\uBC1C\uC6A9 \uAC15\uC81C \uD2F0\uC5B4",
-    "license.devTierNote": "(\uAC80\uC99D\uB41C \uD0A4\uAC00 \uC5C6\uC744 \uB54C\uB9CC \uC801\uC6A9)",
+    "license.manage": "Manage subscription \u2197",
+    "license.manageTip": "Opens the page for payment and devices",
+    "license.buy": "Buy Pro \u2197",
+    "license.buyTip": "Opens the checkout page",
+    "license.linkPending": "Payment pages aren't ready yet",
+    "license.devTier": "Dev: force tier",
+    "license.devTierNote": "(only when no key is checked)",
     // PR 4 — 코드에 직접 쓰던 문구를 옮김(docs/pr4-copy-table.md). 조각을 받는 자리는 {…Part}
     // 공통 · 접근성 이름
-    "tab.listAria": "\uC791\uC5C5 \uD0ED",
+    "tab.listAria": "Task tabs",
     "list.sideAria": "\uBCC0\uC218 \uCEEC\uB809\uC158 \xB7 \uADF8\uB8F9",
     "list.gridAria": "\uBCC0\uC218 \uBAA9\uB85D",
     // 변수 탭 표(ia-v4 §4.6 "변수 탭 표 — V-F1")
@@ -3223,7 +3223,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.cpHue": "\uC0C9\uC0C1",
     "list.cpAlpha": "\uD22C\uBA85\uB3C4",
     "list.cellMaybe": "{name} \xB7 {mode} \u2014 \uC800\uC7A5\uB410\uB294\uC9C0 \uC54C \uC218 \uC5C6\uC5B4\uC694 \xB7 \uD45C\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
-    "common.retry": "\uB2E4\uC2DC \uC2DC\uB3C4",
+    "common.retry": "Try again",
     // 레이어 › 연결
     "bind.linking": "\uC5F0\uACB0 \uC911\u2026",
     "bind.progressOf": "{done} / {total} \uCC98\uB9AC \uC911\u2026 ({pct}%)",
@@ -3319,7 +3319,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "unused.skippedTip": "\uC77D\uC740 \uB4A4 \uC4F0\uC774\uAE30 \uC2DC\uC791\uD588\uAC70\uB098(\uC4F0\uB294 \uBCC0\uC218\uAC00 \uAC00\uB9AC\uD0A4\uB294 \uACBD\uC6B0 \uD3EC\uD568) \uC774\uBBF8 \uC9C0\uC6CC\uC84C\uC5B4\uC694",
     "unused.failedTail": " \xB7 \uBABB \uC9C0\uC6C0 {f}",
     "unused.deleteFail": "\uC548 \uC4F0\uB294 \uBCC0\uC218\uB97C \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC5B4\uC694",
-    "op.deleteUnused": "\uC548 \uC4F0\uB294 \uBCC0\uC218 \uC9C0\uC6B0\uAE30",
+    "op.deleteUnused": "Delete unused variables",
     "textStyle.missRoleStuck": "{name}: Semantic \uBCC0\uC218 \uC774\uB984\uC744 \uB418\uB3CC\uB9AC\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 {vars}",
     "textStyle.missingN": " \xB7 \uD655\uC778\uD560 \uAC83 {k}\uAC1C",
     "textStyle.warnMixed": "\uBD80\uBD84 \uC11C\uC2DD(\uD63C\uD569) \uAE00\uC790\uB294 \uAC74\uB108\uB6F0\uC5C8\uC5B4\uC694",
@@ -3338,60 +3338,60 @@ button.ds-tag { border: 0; cursor: pointer; }
     "textStyle.noteLhPct": "{role}: \uC904 \uB192\uC774 {n}% \uC720\uC9C0 \u2014 \uBCC0\uC218 \uC5F0\uACB0 \uC548 \uD568",
     "textStyle.noteLsPct": "{role}: \uC790\uAC04 {n}% \uC720\uC9C0 \u2014 \uBCC0\uC218 \uC5F0\uACB0 \uC548 \uD568",
     // 설정 › 라이선스
-    "license.priceHint": "\uC720\uB8CC \uC5F0 $39 \xB7 \uAE30\uAE30 1\uB300",
-    "license.setupHint": "\uBC30\uD3EC \uC804\uC774\uB77C \uD0A4 \uD655\uC778 \xB7 \uAD6C\uB3C5 \uB9C1\uD06C\uB294 \uC544\uC9C1 \uB3D9\uC791\uD558\uC9C0 \uC54A\uC544\uC694",
+    "license.priceHint": "Pro $39/year \xB7 1 device",
+    "license.setupHint": "Pre-release \u2014 key check and links don't work yet",
     // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
-    "license.current": "\uD604\uC7AC: {tier} ({source}){expPart}",
-    "license.srcKey": "\uB77C\uC774\uC120\uC2A4 \uD0A4{statusPart}",
+    "license.current": "Current: {tier} ({source}){expPart}",
+    "license.srcKey": "License key{statusPart}",
     "license.srcKeyStatus": " \xB7 {status}",
-    "license.status.active": "\uC0AC\uC6A9 \uC911",
-    "license.status.grace": "\uC720\uC608 \uAE30\uAC04",
-    "license.status.expired": "\uB9CC\uB8CC",
-    "license.srcDev": "\uAC1C\uBC1C\uC6A9 \uAC15\uC81C",
-    "license.srcNone": "\uC5C6\uC74C",
-    "license.expires": " \xB7 \uB9CC\uB8CC {date}",
+    "license.status.active": "Active",
+    "license.status.grace": "Grace period",
+    "license.status.expired": "Expired",
+    "license.srcDev": "Dev override",
+    "license.srcNone": "No key",
+    "license.expires": " \xB7 expires {date}",
     // 알림(code.ts postLicense) — 상태 줄
-    "license.noteApplied": "\uB77C\uC774\uC120\uC2A4 \uD0A4\uB97C \uD655\uC778\uD588\uC5B4\uC694",
-    "license.noteGrace": "\uC624\uD504\uB77C\uC778\uC774\uC5D0\uC694 \u2014 \uC774 \uAE30\uAE30\uC5D0 \uC800\uC7A5\uB41C \uB77C\uC774\uC120\uC2A4\uB85C \uACC4\uC18D \uC368\uC694",
-    "license.noteOffline": "\uC624\uD504\uB77C\uC778\uC774\uC5D0\uC694 \u2014 \uD0A4\uB97C \uD655\uC778\uD560 \uC218 \uC5C6\uC5B4\uC694",
-    "license.verifyFailed": "\uD0A4\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694 \u2014 \uD0A4\uB97C \uB2E4\uC2DC \uD655\uC778\uD574 \uC8FC\uC138\uC694",
-    "license.noteCleared": "\uB77C\uC774\uC120\uC2A4 \uD0A4\uB97C \uC9C0\uC6E0\uC5B4\uC694",
+    "license.noteApplied": "License key checked",
+    "license.noteGrace": "You're offline \u2014 using this device's saved license",
+    "license.noteOffline": "You're offline \u2014 can't check the key",
+    "license.verifyFailed": "Couldn't check the key \u2014 make sure it's correct",
+    "license.noteCleared": "License key removed",
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
-    "license.err.server.expired": "\uAD6C\uB3C5\uC774 \uB05D\uB0AC\uC5B4\uC694 \u2014 \uAD6C\uB3C5\uC744 \uB2E4\uC2DC \uC2DC\uC791\uD574 \uC8FC\uC138\uC694",
-    "license.err.server.invalid": "\uD0A4\uAC00 \uB9DE\uC9C0 \uC54A\uC544\uC694 \u2014 \uD0A4\uB97C \uB2E4\uC2DC \uD655\uC778\uD574 \uC8FC\uC138\uC694",
-    "license.err.server.limit": "\uAE30\uAE30 \uD55C\uB3C4\uB97C \uB118\uC5C8\uC5B4\uC694 \u2014 \uB2E4\uB978 \uAE30\uAE30\uC5D0\uC11C \uD574\uC81C\uD55C \uB4A4 \uB2E4\uC2DC \uD655\uC778\uD574 \uC8FC\uC138\uC694",
-    "license.err.server.server": "\uD0A4 \uD655\uC778 \uC11C\uBC84\uC5D0 \uBB38\uC81C\uAC00 \uC788\uC5B4\uC694 \u2014 \uC7A0\uC2DC \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694",
+    "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
+    "license.err.server.invalid": "That key isn't valid \u2014 check it",
+    "license.err.server.limit": "Device limit reached \u2014 remove another device first",
+    "license.err.server.server": "The key server isn't working \u2014 try again later",
     // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
-    "license.err.badBody": "\uC751\uB2F5 \uBCF8\uBB38\uC744 \uD574\uC11D\uD560 \uC218 \uC5C6\uC5B4\uC694",
-    "license.err.noToken": "\uC11C\uBA85 \uD1A0\uD070\uC774 \uC5C6\uB294 \uC751\uB2F5",
-    "license.err.b64Len": "\uC798\uBABB\uB41C base64url \uAE38\uC774",
-    "license.err.b64Char": "\uC798\uBABB\uB41C base64url \uBB38\uC790",
-    "license.err.notJwt": "JWT \uD615\uC2DD \uC544\uB2D8(\uC810 3\uBD84\uD560 \uD544\uC694)",
-    "license.err.noExp": "exp \uD074\uB808\uC784 \uC5C6\uC74C",
-    "license.err.expired": "\uD1A0\uD070 \uB9CC\uB8CC\uB428",
-    "license.err.notYet": "\uC544\uC9C1 \uC720\uD6A8\uD558\uC9C0 \uC54A\uC740 \uD1A0\uD070(nbf)",
-    "license.err.iss": "\uBC1C\uAE09\uC790(iss) \uBD88\uC77C\uCE58",
-    "license.err.aud": "\uB300\uC0C1(aud) \uBD88\uC77C\uCE58",
-    "license.err.tier": "\uC54C \uC218 \uC5C6\uB294 \uD2F0\uC5B4",
-    "license.err.decode": "\uD1A0\uD070 \uB514\uCF54\uB4DC \uC2E4\uD328",
-    "license.err.alg": "\uC11C\uBA85 \uC54C\uACE0\uB9AC\uC998 \uC5C6\uC74C(alg=none \uAC70\uBD80)",
-    "license.err.sig": "\uC11C\uBA85 \uAC80\uC99D \uC2E4\uD328",
+    "license.err.badBody": "Couldn't read the server response",
+    "license.err.noToken": "Response has no signed license",
+    "license.err.b64Len": "Bad base64url length",
+    "license.err.b64Char": "Bad base64url character",
+    "license.err.notJwt": "Not a JWT (needs 3 dot-separated parts)",
+    "license.err.noExp": "Missing exp claim",
+    "license.err.expired": "License expired",
+    "license.err.notYet": "License not valid yet (nbf)",
+    "license.err.iss": "Issuer (iss) mismatch",
+    "license.err.aud": "Audience (aud) mismatch",
+    "license.err.tier": "Unknown plan",
+    "license.err.decode": "Couldn't decode the license",
+    "license.err.alg": "No signature algorithm (alg=none rejected)",
+    "license.err.sig": "Signature check failed",
     // 오류 설명(errors.ts explainError) — 설명 · 할 일
-    "err.font": "\uAE00\uAF34\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694",
-    "err.fontAction": "\uADF8 \uAE00\uAF34\uC744 \uC124\uCE58\uD558\uAC70\uB098 \uCF20 \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694",
-    "err.scope": "\uBCC0\uC218\uC758 \uC6A9\uB3C4\uAC00 \uB9DE\uC9C0 \uC54A\uC544\uC694",
-    "err.scopeAction": "\u2018\uBCC0\uC218 \uB9CC\uB4E4\uAE30\u2019\uB97C \uB2E4\uC2DC \uC2E4\uD589\uD574 \uC6A9\uB3C4\uB97C \uACE0\uCCD0 \uC8FC\uC138\uC694",
-    "err.prop": "\uC18D\uC131 \uAC12\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694(\uC608: \uAC8C\uC2DC\uD558\uC9C0 \uC54A\uC740 \uCEF4\uD3EC\uB10C\uD2B8)",
-    "err.propAction": "\uCEF4\uD3EC\uB10C\uD2B8\uB97C \uAC8C\uC2DC\uD558\uAC70\uB098 \uB300\uC0C1 \uB808\uC774\uC5B4\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694",
-    "err.readonly": "\uD3B8\uC9D1 \uAD8C\uD55C\uC774 \uC5C6\uAC70\uB098 \uC77D\uAE30 \uC804\uC6A9 \uD30C\uC77C\uC774\uC5D0\uC694",
-    "err.readonlyAction": "\uD3B8\uC9D1\uD560 \uC218 \uC788\uB294 \uD30C\uC77C\uC5D0\uC11C \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694",
-    "err.network": "\uB124\uD2B8\uC6CC\uD06C \uC624\uB958\uAC00 \uB0AC\uC5B4\uC694",
-    "err.networkAction": "\uC778\uD130\uB137 \uC0C1\uD0DC\uB97C \uD655\uC778\uD558\uACE0 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694",
-    "err.storage": "\uC774 \uAE30\uAE30\uC5D0 \uC124\uC815\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694",
-    "err.storageAction": "\uC7A0\uC2DC \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694",
-    "err.unknown": "\uC54C \uC218 \uC5C6\uB294 \uC624\uB958",
-    "err.unknownAction": "\uC120\uD0DD\uC744 \uD655\uC778\uD558\uACE0 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694",
-    "err.badHex": "\uC0C9 \uCF54\uB4DC\uAC00 \uB9DE\uC9C0 \uC54A\uC544\uC694: {value}"
+    "err.font": "Couldn't load the font",
+    "err.fontAction": "Turn on or install the font first",
+    "err.scope": "The variable's scope doesn't allow this property",
+    "err.scopeAction": "Run \u201CCreate variables\u201D again to fix the scope",
+    "err.prop": "Couldn't set the property (e.g., unpublished component)",
+    "err.propAction": "Publish the component or check the target layer",
+    "err.readonly": "No edit access, or the file is read-only",
+    "err.readonlyAction": "Try again in a file you can edit",
+    "err.network": "Couldn't reach the network",
+    "err.networkAction": "Check your internet connection and try again",
+    "err.storage": "Couldn't save settings on this device",
+    "err.storageAction": "Try again in a moment",
+    "err.unknown": "Something went wrong",
+    "err.unknownAction": "Check the selection and try again",
+    "err.badHex": "Not a valid color code: {value}"
     // 접근성 · 국제화
   };
   function hasString(key) {
@@ -3407,7 +3407,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     const tpl = (_a3 = STRINGS[key]) != null ? _a3 : key;
     if (!vars && !tpl.includes("{undo}")) return tpl;
     const v = vars != null ? vars : {};
-    return tpl.replace(/\{(\w+)\}/g, (_, k) => k in v ? String(v[k]) : k === "undo" ? undoKey : `{${k}}`);
+    return tpl.replace(
+      /\{(\w+)#([^|{}]*)\|([^{}]*)\}/g,
+      (all, k, one, other) => k in v ? Number(String(v[k]).replace(/,/g, "")) === 1 ? one : other : all
+    ).replace(/\{(\w+)\}/g, (_, k) => k in v ? String(v[k]) : k === "undo" ? undoKey : `{${k}}`);
   }
 
   // src/lib/tokens.ts
@@ -10691,7 +10694,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (el2.dataset.baseTip === void 0) el2.dataset.baseTip = (_a3 = el2.getAttribute("title")) != null ? _a3 : "";
     const base = el2.dataset.baseTip;
     const note = t("lock.tipSuffix");
-    el2.setAttribute("title", locked ? base ? `${base} \xB7 ${note}` : note : base);
+    const joined = base.endsWith(".") ? `${base} ${note}.` : `${base} \xB7 ${note}`;
+    el2.setAttribute("title", locked ? base ? joined : note : base);
     reapplyWaitTip(el2);
   }
   function reapplyWaitTip(el2) {
@@ -11055,7 +11059,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         const statusPart = msg.status ? t("license.srcKeyStatus", { status: t(`license.status.${msg.status}`) }) : "";
         const source = msg.source === "key" ? t("license.srcKey", { statusPart }) : msg.source === "dev" ? t("license.srcDev") : t("license.srcNone");
         const expPart = msg.expiresAt ? t("license.expires", { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : "";
-        $2("licenseInfo").textContent = t("license.current", { tier: msg.tier.toUpperCase(), source, expPart });
+        $2("licenseInfo").textContent = t("license.current", { tier: msg.tier === "paid" ? "PRO" : msg.tier.toUpperCase(), source, expPart });
         if (false) $2("tier").value = msg.tier;
         if (msg.note) {
           setStatus("licenseStatus", msg.note, (_n = msg.noteKind) != null ? _n : "ok");

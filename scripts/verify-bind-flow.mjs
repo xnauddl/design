@@ -285,7 +285,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   check('9 "모든 변수" → 다시 전체', (await treeShape(p)).length === 7);
   // 클릭 = 연결 — 선택 없음이면 보내지 않고 사유
   await p.click('.vf-n[data-id="sp8"]');
-  check('9 선택 없음에서 클릭 → 연결 안 함 · "선택이 없어요"', (await sent(p, 'APPLY_VARIABLE')).length === 0 && (await toastText(p)).includes('선택이 없어요'));
+  check('9 선택 없음에서 클릭 → 연결 안 함 · "선택이 없어요"', (await sent(p, 'APPLY_VARIABLE')).length === 0 && (await toastText(p)).includes('Nothing selected'));
   await recv(p, { ...sel(1, 2), scanned: 40, firstName: 'Card', ids: ['1:2'] });
   await p.waitForTimeout(450);
   await p.dblclick('.vf-n[data-id="sp8"]');
@@ -382,7 +382,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await rightClick(p, '.vf-n[data-id="g9"]');
   await p.click('.ctx-menu button >> text=삭제');
   const mt = await p.textContent('.modal');
-  check('9 삭제 확인 — 제목 · 가리키는 변수 1개 · 레이어 안내 · 포커스 [취소]', mt.includes('color/gray/900 변수를 지울까요?') && mt.includes('가리키는 변수 1개') && mt.includes("‘삭제된 변수’가 돼요") && (await p.evaluate(() => document.activeElement?.textContent)) === '취소', mt);
+  check('9 삭제 확인 — 제목 · 가리키는 변수 1개 · 레이어 안내 · 포커스 [취소]', mt.includes('color/gray/900 변수를 지울까요?') && mt.includes('가리키는 변수 1개') && mt.includes("‘삭제된 변수’가 돼요") && (await p.evaluate(() => document.activeElement?.textContent)) === 'Cancel', mt);
   await p.click('.modal button.danger');
   const del = (await sent(p, 'DELETE_VARIABLE')).at(-1);
   check('9 [삭제] → DELETE_VARIABLE', del?.id === 'g9');
@@ -469,7 +469,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   check('9 선택 없음 → "캔버스에서 레이어를 선택하세요" · 할 일 두 버튼 잠금', (await p.textContent('#selCards')).includes('캔버스에서 레이어를 선택하세요') && (await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
-  check('B.76 선택 없음 [변수 만들기] 사유 "새 변수는 변수 탭에서 만들어요" · [이름 정리] 사유 그대로', (await lockMsg(p, '#btnGoMake')) === '선택이 없어요 — 새 변수는 변수 탭에서 만들어요' && (await lockMsg(p, '#btnGoRename')) === '선택이 없어요 — 캔버스에서 레이어를 선택해 주세요', await lockMsg(p, '#btnGoMake'));
+  check('B.76 선택 없음 [변수 만들기] 사유 "새 변수는 변수 탭에서 만들어요" · [이름 정리] 사유 그대로', (await lockMsg(p, '#btnGoMake')) === '선택이 없어요 — 새 변수는 변수 탭에서 만들어요' && (await lockMsg(p, '#btnGoRename')) === 'Nothing selected — select layers on the canvas', await lockMsg(p, '#btnGoMake'));
   await p.click('#btnGoMake', { force: true });
   await p.waitForTimeout(30);
   check('B.76 잠긴 [변수 만들기] 누름 → 만들기 화면 안 열림 · 사유 Toast', (await visible(p, '#selHome')) && !(await visible(p, '#makeScreen')) && (await toastText(p)).includes('새 변수는 변수 탭에서 만들어요'), await toastText(p));
@@ -501,7 +501,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.click('[data-k="skips"]');
   await p.waitForTimeout(40);
   const heads9 = await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent));
-  check('SK-1 9 건너뛴 곳 모습 — 제목 "건너뛴 곳" · "✓ 연결할 곳은 모두 연결됐어요" · 손볼 곳 묶음 하나(그대로 둬도 되는 곳 없음 — 스타일 사용 중 줄 없음) · [연결] 없음', (await p.textContent('#subTitle')) === '건너뛴 곳' && (await p.textContent('#bindEmpty')).includes('✓ 연결할 곳은 모두 연결됐어요') && JSON.stringify(heads9) === JSON.stringify(['손볼 곳']) && JSON.stringify(await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent))) === JSON.stringify(['소수 값(정수만)']) && !(await visible(p, '#bindFoot')) && !(await visible(p, '#bindSkipToggle')), JSON.stringify(heads9));
+  check('SK-1 9 건너뛴 곳 모습 — 제목 "건너뛴 곳" · "✓ 연결할 곳은 모두 연결됐어요" · 손볼 곳 묶음 하나(그대로 둬도 되는 곳 없음 — 스타일 사용 중 줄 없음) · [연결] 없음', (await p.textContent('#subTitle')) === '건너뛴 곳' && (await p.textContent('#bindEmpty')).includes('✓ 연결할 곳은 모두 연결됐어요') && JSON.stringify(heads9) === JSON.stringify(['손볼 곳']) && JSON.stringify(await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent))) === JSON.stringify(['Fractional value (whole numbers only)']) && !(await visible(p, '#bindFoot')) && !(await visible(p, '#bindSkipToggle')), JSON.stringify(heads9));
   check('SK-1 9 머리 오른쪽 "Card · 손볼 곳 2곳"', (await p.textContent('#subRight')).endsWith('손볼 곳 2곳'), await p.textContent('#subRight'));
   // 다시 그려도 포커스는 같은 사유의 [선택 ›](§4.2 "목록을 다시 그릴 때의 포커스")
   // [선택 ›]은 손볼 곳 줄에만(결정 A 확장) — 그래서 손볼 곳 사유(fraction)로 본다
@@ -1440,7 +1440,7 @@ const reenter = (p) => p.evaluate(() => {
 {
   const p = await open(560, null);
   check('10 처음 열면 선택 탭(v4 §2.1)', (await p.$eval('.tab-btn.active', (e) => e.id)) === 'tabbtn-select');
-  check('10 머리 = [선택 | 변수 | 도구] + ⚙ + —', JSON.stringify(await p.$$eval('#tabBar .tab-btn', (e) => e.map((x) => x.textContent))) === JSON.stringify(['선택', '변수', '도구']) && (await visible(p, '#btnSettings')) && (await visible(p, '#btnMinimize')));
+  check('10 머리 = [선택 | 변수 | 도구] + ⚙ + —', JSON.stringify(await p.$$eval('#tabBar .tab-btn', (e) => e.map((x) => x.textContent))) === JSON.stringify(['Selection', 'Variables', 'Tools']) && (await visible(p, '#btnSettings')) && (await visible(p, '#btnMinimize')));
   check('10 선택 표시줄 없음(탭 바 바로 아래가 탭 내용)', (await p.$('#selBarWrap')) === null);
   await recv(p, PREREQ);
   await recv(p, sel(0, 0));
@@ -1519,7 +1519,7 @@ const reenter = (p) => p.evaluate(() => {
   check('10 최소화 → SET_UI_SIZE mini', mini?.mode === 'mini');
   check('10 최소화: 마크만 보임', (await visible(p, '#btnExpand')) && !(await visible(p, '#tabBar')) && !(await toastShown(p)));
   check('10 최소화: 진행 테두리(작업 중)', await p.$eval('#btnExpand', (e) => e.classList.contains('busy')));
-  check('10 최소화: 접근성 이름 "펼치기 · 작업 중"', (await p.getAttribute('#btnExpand', 'aria-label')) === '펼치기 · 작업 중');
+  check('10 최소화: 접근성 이름 "펼치기 · 작업 중"', (await p.getAttribute('#btnExpand', 'aria-label')) === 'Expand · working');
   const markBox = await p.$eval('#btnExpand', (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
   check('10 마크 24×24 이상', markBox.w >= 24 && markBox.h >= 24);
   const before = await count(p, 'GET_PREREQ');
@@ -1535,7 +1535,7 @@ const reenter = (p) => p.evaluate(() => {
   check('10 펼치기 → SET_UI_SIZE default', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default');
   check('10 펼치면 [—]에 포커스', (await p.evaluate(() => document.activeElement?.id)) === 'btnMinimize');
   check('10 펼치면 다시 읽기 1번', (await count(p, 'GET_PREREQ')) === before + 1, `${(await count(p, 'GET_PREREQ')) - before}번`);
-  check('10 펼치면 "실패 · [보기]"', (await toastText(p)).includes('실패') && (await toastActShown(p)));
+  check('10 펼치면 "실패 · [보기]"', (await toastText(p)).includes('failed') && (await toastActShown(p)));
   // 팝업은 최소화할 때 닫힌다
   await p.click('#tabbtn-variables');
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
@@ -1560,7 +1560,7 @@ const reenter = (p) => p.evaluate(() => {
   check('10 무료 다크 화면 — 잠금 안내 #toolLock · 몸통 숨김 · 읽기 안 보냄', (await visible(p, '#toolLock')) && !(await visible(p, '#toolDark')) && (await count(p, 'READ_DARK_LIST')) === 0);
   check('10 잠금 안내의 [라이선스 →]에 포커스', (await p.evaluate(() => document.activeElement?.id)) === 'btnToolLicense');
   await recv(p, { type: 'PREMIUM_REQUIRED' }); // 유료 거절(번호 없음) — 공통 Toast
-  check('10 유료 거절 → Toast에 유료 사유 + [라이선스 →]', (await toastText(p)).includes('유료 기능이에요') && (await toastAct(p)) === '라이선스 →');
+  check('10 유료 거절 → Toast에 유료 사유 + [라이선스 →]', (await toastText(p)).includes('Pro feature') && (await toastAct(p)) === 'License →');
   await p.keyboard.press('Tab'); // 포커스 이동은 메시지를 지우지 않는다
   check('10 포커스 이동은 상태 줄 메시지를 지우지 않음', await toastActShown(p));
   await p.click('#toastHost .ds-toast__action');
@@ -1586,12 +1586,12 @@ const reenter = (p) => p.evaluate(() => {
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   await p.waitForTimeout(60);
   const order = await p.$$eval('#tabBar > button', (e) => e.map((x) => x.id));
-  check('V-F2 · DK-D12 · B.119 탭 줄 차례 [확대] · [설정] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기' && (await p.getAttribute('#btnUiSize', 'title')) === '창 크게 보기', JSON.stringify(order));
+  check('V-F2 · DK-D12 · B.119 탭 줄 차례 [확대] · [설정] · [—] · 이름 "창 크게 보기"', JSON.stringify(order) === JSON.stringify(['btnUiSize', 'btnSettings', 'btnMinimize']) && (await p.getAttribute('#btnUiSize', 'aria-label')) === 'Larger window' && (await p.getAttribute('#btnUiSize', 'title')) === 'Larger window', JSON.stringify(order));
   check('V-F2 작은 창 사이드바 144', (await p.$eval('#varSide', (e) => Math.round(e.getBoundingClientRect().width))) === 144);
   await p.click('#btnUiSize');
   await p.setViewportSize({ width: 880, height: 720 }); // 플러그인이 창을 키운 것처럼
   await p.waitForTimeout(80);
-  check('V-F2 [확대] → SET_UI_SIZE large · body.is-large · 이름 "창 작게 보기" · 포커스 그대로', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'large' && (await p.evaluate(() => document.body.classList.contains('is-large'))) && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 작게 보기' && (await p.evaluate(() => document.activeElement?.id)) === 'btnUiSize');
+  check('V-F2 [확대] → SET_UI_SIZE large · body.is-large · 이름 "창 작게 보기" · 포커스 그대로', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'large' && (await p.evaluate(() => document.body.classList.contains('is-large'))) && (await p.getAttribute('#btnUiSize', 'aria-label')) === 'Smaller window' && (await p.evaluate(() => document.activeElement?.id)) === 'btnUiSize');
   const big = await p.evaluate(() => {
     const side = document.getElementById('varSide').getBoundingClientRect();
     const main = document.querySelector('.vl-main').getBoundingClientRect();
@@ -1614,7 +1614,7 @@ const reenter = (p) => p.evaluate(() => {
   check('V-F2 큰 창에서 최소화 → SET_UI_SIZE mini · is-large 풀림', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'mini' && !(await p.evaluate(() => document.body.classList.contains('is-large'))));
   await p.click('#btnExpand');
   await p.setViewportSize({ width: 560, height: 510 });
-  check('V-F2 펼치면 560(default) · 이름 "창 크게 보기"', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default' && (await p.getAttribute('#btnUiSize', 'aria-label')) === '창 크게 보기');
+  check('V-F2 펼치면 560(default) · 이름 "창 크게 보기"', (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default' && (await p.getAttribute('#btnUiSize', 'aria-label')) === 'Larger window');
   // 플러그인 쪽 크기와 다르면 따른다
   await recv(p, { type: 'UI_SIZE', mode: 'large' });
   check('V-F2 UI_SIZE large(경합) → 화면도 큰 창 · 다시 보내지 않음', (await p.evaluate(() => document.body.classList.contains('is-large'))) && (await sent(p, 'SET_UI_SIZE')).at(-1)?.mode === 'default');
@@ -2354,7 +2354,7 @@ async function saveAndGet(p) {
   const p = await openEditList();
   // 열 때 포커스 — 상세(Enter) → [닫기]
   await openDetailOf(p, 'tx');
-  check('12 상세로 열면 [닫기]에 포커스 · [저장] 잠김', (await activeText(p)) === '닫기' && (await edSaveLocked(p)) && (await edCloseText(p)) === '닫기');
+  check('12 상세로 열면 [닫기]에 포커스 · [저장] 잠김', (await activeText(p)) === 'Close' && (await edSaveLocked(p)) && (await edCloseText(p)) === 'Close');
   check('12 이름 칸 · 모드마다 값 칸(별칭은 알약) · [▾]', (await p.inputValue(NAME)) === 'color/text/default' && (await p.$$('.modal .ed-pillbtn')).length === 2 && (await p.$$('.modal button.ed-dd')).length === 2);
   await p.click('.modal .m-foot button.primary', { force: true });
   check('12 고친 것 없이 [저장] → 알림 줄 "고친 것이 없어요"(상태 줄 아님)', (await edAlert(p)) === '고친 것이 없어요');
@@ -2363,7 +2363,7 @@ async function saveAndGet(p) {
   // 고치기… → 이름 칸
   await menuEdit(p, 'tx');
   await p.fill(NAME, 'color//default');
-  check('12 빈 토막 → "이름의 \'/\' 사이가 비어 있어요" · [취소] · [저장] 잠김', (await p.textContent('.modal .ed-ferr')) === "이름의 ‘/’ 사이가 비어 있어요" && (await edCloseText(p)) === '취소' && (await edSaveLocked(p)));
+  check('12 빈 토막 → "이름의 \'/\' 사이가 비어 있어요" · [취소] · [저장] 잠김', (await p.textContent('.modal .ed-ferr')) === "이름의 ‘/’ 사이가 비어 있어요" && (await edCloseText(p)) === 'Cancel' && (await edSaveLocked(p)));
   await p.fill(NAME, 'color/text/muted');
   check('12 같은 이름 → "이 컬렉션에 같은 이름이 있어요"', (await p.textContent('.modal .ed-ferr')) === '이 컬렉션에 같은 이름이 있어요');
   await p.click('.modal .m-foot button.primary', { force: true });
@@ -2413,7 +2413,7 @@ async function saveAndGet(p) {
   check('12 바뀐 응답 → 다시 읽기(GET_VAR_TABLE) · 표가 올 때까지 저장 중 유지', (await sent(p, 'GET_VAR_TABLE')).length === tables0 + 1 && (await edSaveText(p)) === '저장 중…');
   const V2 = EVARS.map((v) => (v.id === 'tx' ? { ...v, name: 'color/fg/default', values: { ...v.values, d: { kind: 'color', hex: '#FFFFFF', alpha: 128 / 255 } } } : v));
   await recv(p, { type: 'VAR_TABLE', collections: ECOLS, vars: V2 });
-  check('12 성공 → 문구 없음 · [닫기] 포커스 · [저장] 잠김 · 칸이 새 값', (await edAlert(p)) === '' && (await activeText(p)) === '닫기' && (await edSaveLocked(p)) && (await edSaveText(p)) === '저장' && (await p.inputValue(NAME)) === 'color/fg/default' && (await p.inputValue('.modal input[aria-label="Dark 값"]')) === '#FFFFFF80' && (await p.textContent('.modal h3')).includes('color/fg/default'));
+  check('12 성공 → 문구 없음 · [닫기] 포커스 · [저장] 잠김 · 칸이 새 값', (await edAlert(p)) === '' && (await activeText(p)) === 'Close' && (await edSaveLocked(p)) && (await edSaveText(p)) === '저장' && (await p.inputValue(NAME)) === 'color/fg/default' && (await p.inputValue('.modal input[aria-label="Dark 값"]')) === '#FFFFFF80' && (await p.textContent('.modal h3')).includes('color/fg/default'));
   check('12 성공 뒤 고친 표시 없음', (await p.$$('.modal .ed-field.changed')).length === 0);
   await p.keyboard.press('Escape');
   check('12 닫은 뒤 변수 id로 행 다시 찾아 포커스 · 상태 줄 문구 없음', (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tx' && !(await toastText(p)).includes('행은'));
@@ -2519,7 +2519,7 @@ async function saveAndGet(p) {
   const t0 = (await sent(p, 'GET_VAR_TABLE')).length;
   await recv(p, { type: 'VARIABLE_UPDATED', reqId: u.reqId, ok: true, applied: ['name'] });
   await recv(p, { type: 'VAR_TABLE', collections: ECOLS, vars: EVARS.map((v) => (v.id === 'tx' ? { ...v, name: 'color/text/main' } : v)) });
-  check('12 늦은 바뀐 응답 → 목록만 다시 읽음 · 팝업은 다시 그리지 않음', (await sent(p, 'GET_VAR_TABLE')).length === t0 + 1 && (await edAlert(p)) === '저장됐을 수 있어요 · 닫고 다시 열어 주세요' && (await edCloseText(p)) === '취소' && (await p.textContent('.modal h3')).includes('color/text/default'));
+  check('12 늦은 바뀐 응답 → 목록만 다시 읽음 · 팝업은 다시 그리지 않음', (await sent(p, 'GET_VAR_TABLE')).length === t0 + 1 && (await edAlert(p)) === '저장됐을 수 있어요 · 닫고 다시 열어 주세요' && (await edCloseText(p)) === 'Cancel' && (await p.textContent('.modal h3')).includes('color/text/default'));
   await p.keyboard.press('Escape');
   await p.click('.modal .ed-confirm button >> text=버리기');
   check('12 늦은 응답도 닫을 때 판정에 넣음(행 있음 → 문구 없음) · 닫기는 다시 됨', (await p.$('.modal')) === null && (await p.evaluate(() => document.activeElement?.dataset?.id)) === 'tx');
@@ -2889,7 +2889,7 @@ async function saveAndGet(p) {
   await wizTs(p, ap.reqId);
   await p.waitForTimeout(80);
   const res = await p.$$eval('#makeResults .tr-head', (e) => e.map((x) => x.textContent));
-  check('17 일부 실패 — 화면에 남고 단계별 결과 · 끈 단계는 "껐음" · [닫기] 하나', (await visible(p, '#makeResults')) && res.some((x) => x.includes('연결') && x.includes('같은 곳이 없어요')) && res.some((x) => x.includes('껐음')) && (await p.textContent('#btnMakeRun')) === '닫기' && !(await visible(p, '#makeOpts')), JSON.stringify(res));
+  check('17 일부 실패 — 화면에 남고 단계별 결과 · 끈 단계는 "껐음" · [닫기] 하나', (await visible(p, '#makeResults')) && res.some((x) => x.includes('연결') && x.includes('같은 곳이 없어요')) && res.some((x) => x.includes('껐음')) && (await p.textContent('#btnMakeRun')) === 'Close' && !(await visible(p, '#makeOpts')), JSON.stringify(res));
   await p.click('#btnMakeRun');
   check('17 [닫기] → 첫 화면', await visible(p, '#selHome'));
   await p.close();
@@ -3563,7 +3563,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   await p.keyboard.press('Escape');
   check('24 V-F2 고친 것이 있으면 Esc → 확인 줄', await p.$eval('.modal .ed-confirm', (e) => !e.hidden));
   await p.click('.modal .ed-confirm button >> text=계속 고치기');
-  await p.click('.modal button >> text=취소');
+  await p.click('.modal button >> text=Cancel');
   check('24 V-F2 고친 것이 있어도 [취소] → 바로 닫힘 · 포커스 하단 단추', (await p.$('.modal')) === null && (await p.evaluate(() => document.activeElement?.id)) === 'btnCreateVar');
   await p.click('#varSide [data-key="side:col:g"]');
   await openNew(p);
@@ -3572,7 +3572,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   await p.click('#varSide [data-key="side:col:s"]');
   await openNew(p);
   const saveSel = '.modal button:has-text("만들기")';
-  check('24 Semantic을 직접 고른 뒤 — 팝업 안 알림 줄 "Semantic 변수는 유료예요 · 라이선스 →" · [만들기 🔒] 유료 잠금 · 포커스 이름 칸', (await p.textContent('.modal .ed-alert.paid')).replace(/\s+/g, ' ').trim() === 'Semantic 변수는 유료예요 · 라이선스 →' && (await p.textContent(saveSel)) === '만들기 🔒' && (await locked(p, saveSel)) && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === '이름(전체 경로)', await p.textContent('.modal .ed-alert.paid'));
+  check('24 Semantic을 직접 고른 뒤 — 팝업 안 알림 줄 "Semantic 변수는 유료예요 · 라이선스 →" · [만들기 🔒] 유료 잠금 · 포커스 이름 칸', (await p.textContent('.modal .ed-alert.paid')).replace(/\s+/g, ' ').trim() === 'Semantic variables are Pro · License →' && (await p.textContent(saveSel)) === '만들기 🔒' && (await locked(p, saveSel)) && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === '이름(전체 경로)', await p.textContent('.modal .ed-alert.paid'));
   await p.fill('.modal .ed-field input >> nth=0', 'color/x');
   check('24 칸을 고쳐도 사유 줄은 그대로', await visible(p, '.modal .ed-alert.paid'));
   await p.click(saveSel, { force: true });
@@ -3585,7 +3585,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   await p.waitForTimeout(30);
   await rightClick(p, '.vf-n[data-id="tx"]');
   const dupItem = await p.$eval('.ctx-menu', (m) => { const b = [...m.querySelectorAll('button')].find((x) => x.childNodes[0].textContent === '복제'); return { dis: b.getAttribute('aria-disabled') === 'true' || b.disabled, txt: b.textContent }; });
-  check('24 우클릭 › 복제(플러그인 Semantic 변수) — 잠금 + 사유 "Semantic 변수는 유료예요"', dupItem.dis && dupItem.txt.includes('Semantic 변수는 유료예요'), JSON.stringify(dupItem));
+  check('24 우클릭 › 복제(플러그인 Semantic 변수) — 잠금 + 사유 "Semantic 변수는 유료예요"', dupItem.dis && dupItem.txt.includes('Semantic variables are Pro'), JSON.stringify(dupItem));
   await p.keyboard.press('Escape');
   // 플러그인이 거절(ERROR code 'paid') — 새 변수는 팝업 안 사유 줄
   await p.click('#varSide [data-key="side:col:g"]');
@@ -3612,7 +3612,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   await pBusy.fill('.modal .ed-field input >> nth=1', '4');
   await pBusy.click(saveSel);
   const cvBusy = (await sent(pBusy, 'CREATE_VARIABLE')).at(-1);
-  await pBusy.click('.modal button >> text=취소');
+  await pBusy.click('.modal button >> text=Cancel');
   await pBusy.keyboard.press('Escape');
   check('24 V-F2 만드는 중 [취소] · Esc → 닫지 않음 · "만드는 중이에요"', !!cvBusy && (await pBusy.$('.modal')) !== null && (await pBusy.textContent('.modal')).includes('만드는 중이에요'));
   await recv(pBusy, { type: 'VARIABLE_CREATED', reqId: cvBusy.reqId, id: 'sp4' });
@@ -3890,18 +3890,18 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const f = await lk();
   const col = await p.evaluate(() => { const cs = getComputedStyle(document.getElementById('btnLicenseLink')); return { c: cs.color, b: cs.backgroundColor }; });
   check('26 잠긴 주 버튼 모양(B.23) — 글자 --muted · 바탕 color-disabled-bg(DK-D6)', col.c === 'rgb(137, 137, 137)' && col.b === 'rgb(57, 67, 96)', JSON.stringify(col));
-  check('26 무료 · 자리표시자 → [유료 구매하기 ↗] 보임 · 잠김 · 툴팁 꼬리', f.shown && f.text === '유료 구매하기 ↗' && f.dis === 'true' && f.title === '결제 페이지를 열어요 — 구독 관리 페이지는 아직 준비 중이에요', JSON.stringify(f));
+  check('26 무료 · 자리표시자 → [유료 구매하기 ↗] 보임 · 잠김 · 툴팁 꼬리', f.shown && f.text === 'Buy Pro ↗' && f.dis === 'true' && f.title === "Opens the checkout page — Payment pages aren't ready yet", JSON.stringify(f));
   await p.evaluate(() => { window.__sent.length = 0; });
   await p.click('#btnLicenseLink', { force: true });
   await p.waitForTimeout(30);
-  check('26 잠긴 구매 버튼 누름 → 상태 줄 사유 · OPEN_LICENSE_LINK 안 보냄', (await toastText(p)) === '구독 관리 페이지는 아직 준비 중이에요' && (await sent(p, 'OPEN_LICENSE_LINK')).length === 0, await toastText(p));
+  check('26 잠긴 구매 버튼 누름 → 상태 줄 사유 · OPEN_LICENSE_LINK 안 보냄', (await toastText(p)) === "Payment pages aren't ready yet" && (await sent(p, 'OPEN_LICENSE_LINK')).length === 0, await toastText(p));
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
   const pd = await lk();
-  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === '구독 관리 ↗' && pd.dis === 'true' && pd.title === '결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 — 구독 관리 페이지는 아직 준비 중이에요', JSON.stringify(pd));
+  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === 'Manage subscription ↗' && pd.dis === 'true' && pd.title === "Opens the page for payment and devices — Payment pages aren't ready yet", JSON.stringify(pd));
   await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none' });
   await p.waitForTimeout(30);
-  check('26 다시 무료 → [유료 구매하기 ↗]', (await lk()).text === '유료 구매하기 ↗');
+  check('26 다시 무료 → [유료 구매하기 ↗]', (await lk()).text === 'Buy Pro ↗');
   await p.close();
 }
 
@@ -3916,7 +3916,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     const r = e.getBoundingClientRect();
     return { inHead: !!e.closest('#listHead .lh-row'), inTabBar: !!e.closest('#tabBar'), prev: e.previousElementSibling?.id, next: e.nextElementSibling?.id, w: Math.round(r.width), h: Math.round(r.height), title: e.title, label: e.getAttribute('aria-label'), cls: ['icon-btn', 'ds-btn', 'ds-icbtn', 'ds-btn--ghost', 'ds-btn--sm'].every((c) => e.classList.contains(c)) };
   });
-  check('B.119 EX-D1 · EX-D2 [내보내기] — 머리 줄 검색 뒤 · [안 쓰는 변수 찾기] 앞 · 탭 줄에 없음 · 아이콘 단추 클래스 · 24×24 · 툴팁 · 이름 "코드로 내보내기"', ex.inHead && !ex.inTabBar && ex.prev === 'searchBox' && ex.next === 'btnVarUnused' && ex.cls && ex.w === 24 && ex.h === 24 && ex.title === '코드로 내보내기' && ex.label === '코드로 내보내기', JSON.stringify(ex));
+  check('B.119 EX-D1 · EX-D2 [내보내기] — 머리 줄 검색 뒤 · [안 쓰는 변수 찾기] 앞 · 탭 줄에 없음 · 아이콘 단추 클래스 · 24×24 · 툴팁 · 이름 "코드로 내보내기"', ex.inHead && !ex.inTabBar && ex.prev === 'searchBox' && ex.next === 'btnVarUnused' && ex.cls && ex.w === 24 && ex.h === 24 && ex.title === 'Export as code' && ex.label === 'Export as code', JSON.stringify(ex));
   const svg = await p.$eval('#btnHeadExport svg', (e) => e.innerHTML);
   check('B.119 EX-D2 아이콘 download(Lucide — 아래 화살표 + 받침)', /M12 15V3/.test(svg) && !/M15 3h6v6/.test(svg), svg);
   // EX-D3 — 같은 팝업 · 닫으면 포커스 이 단추
@@ -3977,7 +3977,7 @@ for (const tier of ['paid', 'free']) {
     // VE-D2 — 기준 없음: 잠김 + 안내 글 · aria-describedby / 기준 있음: 풀림 · 안내 글 숨김
     const hint = () => p.evaluate(() => ({ shown: !document.getElementById('varEmptyHint').hidden && document.getElementById('varEmptyHint').getClientRects().length > 0, text: document.getElementById('varEmptyHint').textContent, desc: document.getElementById('btnVarEmptyMake').getAttribute('aria-describedby') }));
     const h0 = await hint();
-    check('B.120 VE-D2 기준 없음 — 주 버튼 잠김 · 안내 글 「선택이 없어요 — …」 · aria-describedby', (await locked(p, '#btnVarEmptyMake')) && h0.shown && h0.text === '선택이 없어요 — 캔버스에서 레이어를 선택해 주세요' && h0.desc === 'varEmptyHint', JSON.stringify(h0));
+    check('B.120 VE-D2 기준 없음 — 주 버튼 잠김 · 안내 글 「선택이 없어요 — …」 · aria-describedby', (await locked(p, '#btnVarEmptyMake')) && h0.shown && h0.text === 'Nothing selected — select layers on the canvas' && h0.desc === 'varEmptyHint', JSON.stringify(h0));
     // VE-D4 — Toast는 아래 줄 위 + 12(52)
     await p.evaluate(() => document.getElementById('btnVarEmptyMake').click()); // aria-disabled는 Playwright가 누르지 않음
     await p.waitForTimeout(80);
@@ -4054,7 +4054,7 @@ for (const tier of ['paid', 'free']) {
   await p.waitForTimeout(450);
   await p.click('.vf-n[data-id="g0"]');
   const a1 = (await sent(p, 'APPLY_VARIABLE')).at(-1);
-  const why = '클릭 연결 작업이 끝나면 다시 해 주세요';
+  const why = 'Connect variable 작업이 끝나면 다시 해 주세요';
   const lk = await p.$eval('#btnVarUnused', (e) => ({ dis: e.getAttribute('aria-disabled'), title: e.title, label: e.getAttribute('aria-label'), tab: e.tabIndex, disabled: e.disabled }));
   check('S-4 쓰기 잠금 — aria-disabled · 툴팁 "안 쓰는 변수 찾기 · {이유}" · 접근성 이름 그대로 · 포커스는 받음', a1?.id === 'g0' && lk.dis === 'true' && lk.title === `안 쓰는 변수 찾기 · ${why}` && lk.label === '안 쓰는 변수 찾기' && lk.tab === 0 && !lk.disabled, JSON.stringify(lk));
   const scans = (await sent(p, 'SCAN_UNUSED_VARS')).length;
@@ -4105,7 +4105,7 @@ for (const tier of ['paid', 'free']) {
   await item.click();
   await p.waitForTimeout(40);
   const scan = (await sent(p, 'SCAN_UNUSED_VARS')).at(-1);
-  check('27 누르면 SCAN_UNUSED_VARS(reqId) · 팝업 · 처음 포커스 [취소]', typeof scan?.reqId === 'number' && (await p.$$('.modal')).length === 1 && (await p.evaluate(() => document.activeElement?.textContent)) === '취소');
+  check('27 누르면 SCAN_UNUSED_VARS(reqId) · 팝업 · 처음 포커스 [취소]', typeof scan?.reqId === 'number' && (await p.$$('.modal')).length === 1 && (await p.evaluate(() => document.activeElement?.textContent)) === 'Cancel');
   await recv(p, { type: 'PROGRESS', op: 'unused', done: 0, total: 0 });
   check('27 불러오는 중 띠(role=status)', (await p.textContent('.modal .unused-prog')).includes('페이지를 불러오는 중') && (await p.getAttribute('.modal .unused-prog', 'role')) === 'status');
   await recv(p, { type: 'PROGRESS', op: 'unused', done: 3, total: 12 });
@@ -4217,10 +4217,10 @@ for (const tier of ['paid', 'free']) {
   await p.waitForTimeout(30);
   await p.click('#btnExpand');
   await p.waitForTimeout(60);
-  check('S-6c2 펼치면 "브랜드 팔레트 실패 · [보기]"', (await toastText(p)).includes('브랜드 팔레트 실패') && (await toastAct(p)) === '보기', await toastText(p));
+  check('S-6c2 펼치면 "브랜드 팔레트 실패 · [보기]"', (await toastText(p)).includes('Brand palette failed') && (await toastAct(p)) === 'View', await toastText(p));
   await p.evaluate(() => document.querySelector('#toolHead button')?.click()); // ← 도구 목록으로 옮긴 뒤 [보기]
   await p.waitForTimeout(40);
-  check('S-6c2 (준비) 도구 목록으로 돌아옴 · 알림 그대로', (await visible(p, '#toolList')) && (await toastAct(p)) === '보기');
+  check('S-6c2 (준비) 도구 목록으로 돌아옴 · 알림 그대로', (await visible(p, '#toolList')) && (await toastAct(p)) === 'View');
   await p.click('#toastHost .ds-toast__action');
   await p.waitForTimeout(60);
   check('S-6c2 [보기] → 도구 탭 › 브랜드 팔레트 화면', (await p.$eval('.tab-btn.active', (e) => e.id)) === 'tabbtn-tools' && (await visible(p, '#toolPalette')));
@@ -4462,9 +4462,9 @@ for (const tier of ['paid', 'free']) {
       card: cs.borderTopWidth !== '0px' || cs.borderTopLeftRadius !== '0px' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)',
     };
   }));
-  check('SK-1 28d 목록은 손볼 곳 줄만(소수 값 · 삭제된 변수) — 숨긴 레이어 · 라이브러리 컴포넌트 · 같은 스타일 없음 줄 없음 · 머리 하나', JSON.stringify(rows.map((r) => r.name)) === JSON.stringify(['소수 값(정수만)', '삭제된 변수에 연결됨']) && JSON.stringify(await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent))) === JSON.stringify(['손볼 곳']), JSON.stringify(rows.map((r) => r.name)));
+  check('SK-1 28d 목록은 손볼 곳 줄만(소수 값 · 삭제된 변수) — 숨긴 레이어 · 라이브러리 컴포넌트 · 같은 스타일 없음 줄 없음 · 머리 하나', JSON.stringify(rows.map((r) => r.name)) === JSON.stringify(['Fractional value (whole numbers only)', 'Connected to a deleted variable']) && JSON.stringify(await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent))) === JSON.stringify(['손볼 곳']), JSON.stringify(rows.map((r) => r.name)));
   check('SK-1 28d 칩 "손볼 곳 3곳 ▾"', (await p.textContent('#bindSkipToggle')) === '손볼 곳 3곳 ▾', await p.textContent('#bindSkipToggle'));
-  check('28d 줄은 모두 두 줄(설명이 첫 줄 아래) · 설명 글', rows.every((r) => r.help && r.twoLine) && rows[0].help === '정수로 맞추면 다음에 연결돼요' && rows[1].help === '첫 화면 ‘연결 풀기’로 정리해요', JSON.stringify(rows));
+  check('28d 줄은 모두 두 줄(설명이 첫 줄 아래) · 설명 글', rows.every((r) => r.help && r.twoLine) && rows[0].help === 'Round to a whole number to connect' && rows[1].help === 'Use “Disconnect” on the Selection tab', JSON.stringify(rows));
   check('28d 손볼 곳 줄마다 [선택 ›] 1개 — 첫 줄 오른쪽', rows.every((r) => r.sel === 1 && r.selOk), JSON.stringify(rows));
   check('28d 560px — 이름 줄바꿈 없음 · 설명 잘림 없음', rows.every((r) => r.nameOneLine && r.noClip), JSON.stringify(rows));
   check('28d 줄에 테두리 · 둥근 모서리 · 따로 바탕 없음(§2.8)', rows.every((r) => !r.card));
@@ -4994,7 +4994,7 @@ async function backHome30(p, libs) {
   await usage();
   await p.click('.ctx-menu button >> text=삭제');
   await p.waitForTimeout(30);
-  await p.click('.modal button >> text=취소');
+  await p.click('.modal button >> text=Cancel');
   await p.waitForTimeout(30);
   check('9v 메뉴 열린 채 USAGE_RESULT → 삭제 → [취소] — 다시 그림 · 포커스 같은 줄', (await vlOf('vlp')) === 'color/primary|#7F56D9' && (await focusedId()) === 'vbg', JSON.stringify([await vlOf('vlp'), await focusedId()]));
   // 메뉴 → 삭제 → [삭제] → 다음 줄
@@ -5027,7 +5027,7 @@ async function backHome30(p, libs) {
   await p.keyboard.press('Escape').catch(() => {});
   await rightClick(p, '.vf-n[data-id="vscr"]');
   await p.click('.ctx-menu button >> text=삭제');
-  await p.click('.modal button >> text=취소');
+  await p.click('.modal button >> text=Cancel');
   await p.waitForTimeout(30);
   const f3 = await focusedId();
   check('9v USAGE_RESULT 뒤 우클릭 → Esc · 복제 · 삭제 → [취소] 각각 포커스 같은 줄', f1 === 'vscr' && f2 === 'vscr' && f3 === 'vscr', JSON.stringify([f1, f2, f3]));
@@ -5636,7 +5636,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.waitForTimeout(30);
   const modalBtns = await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent));
   const MB = 'Global은 모드 없는 팔레트로 두고, Dark는 Semantic 모드에서 Global 스텝을 가리키게 옮겨요. 직접 고친 Dark 색은 같은 값의 스텝을 가리키고(없으면 스텝을 만들어요), Global의 Dark 모드는 지워요. Global에 바로 연결된 레이어는 Dark에서 바뀌지 않게 돼요(유료 [연결]로 Semantic으로 바꿀 수 있어요).';
-  check('40 needMigrate → 팝업 제목 · 본문(lost 0 → 레이어 알림 · ⌘Z만) · [취소] [옮기고 다크 만들기] · 처음 포커스 [취소]', (await p.textContent('.modal h3')) === '다크 구조를 옮길까요?' && (await p.textContent('.modal .m-scroll p')) === MB + ' ⌘Z 한 번으로 되돌릴 수 있어요.' && JSON.stringify(modalBtns) === JSON.stringify(['취소', '옮기고 다크 만들기']) && (await activeText(p)) === '취소', JSON.stringify(modalBtns));
+  check('40 needMigrate → 팝업 제목 · 본문(lost 0 → 레이어 알림 · ⌘Z만) · [취소] [옮기고 다크 만들기] · 처음 포커스 [취소]', (await p.textContent('.modal h3')) === '다크 구조를 옮길까요?' && (await p.textContent('.modal .m-scroll p')) === MB + ' ⌘Z 한 번으로 되돌릴 수 있어요.' && JSON.stringify(modalBtns) === JSON.stringify(['Cancel', '옮기고 다크 만들기']) && (await activeText(p)) === 'Cancel', JSON.stringify(modalBtns));
   check('40 needMigrate는 결과로 치지 않음 — 다시 읽기 없음(GET_PREREQ · READ_DARK_LIST 그대로)', (await count(p, 'GET_PREREQ')) === pre0 && (await count(p, 'READ_DARK_LIST')) === rd0);
   await p.keyboard.press('Escape');
   check('40 Esc = 취소 → 팝업 닫힘 · [다크 만들기] 포커스 · 다크 화면 그대로', (await p.$('.modal')) === null && (await p.evaluate(() => document.activeElement?.id)) === 'btnGenDark' && (await visible(p, '#toolDark')));
@@ -5649,7 +5649,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('40 작은 창 — 팝업은 펼칠 때까지 띄우지 않음', (await p.$('.modal')) === null);
   await p.click('#btnExpand');
   await p.waitForTimeout(30);
-  check('40 펼치면 팝업 · 처음 포커스 [취소]', (await p.$('.modal')) !== null && (await activeText(p)) === '취소');
+  check('40 펼치면 팝업 · 처음 포커스 [취소]', (await p.$('.modal')) !== null && (await activeText(p)) === 'Cancel');
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dk2-popup.png` : '/dev/null' }).catch(() => {});
   check('40 본문 — 잃는 값 수(lost > 0) · ⌘Z는 맨 끝', (await p.textContent('.modal .m-scroll p')) === MB + ' 옮길 Semantic이 없는 Global의 직접 고친 Dark 값 4개는 지워져요. ⌘Z 한 번으로 되돌릴 수 있어요.');
   await p.click('.modal button.primary');
@@ -5692,7 +5692,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   const rd1 = await count(p, 'READ_DARK_LIST');
   await recv(p, { type: 'ERROR', op: 'GENERATE_DARK_MODE', message: 'network timeout', reqId: ge.reqId });
   await p.waitForTimeout(30);
-  check('40 실행 ERROR → 오류 Toast · [다시 시도] · 목록 다시 읽기', (await toastTone(p)) === 'error' && (await toastAct(p)) === '다시 시도' && (await count(p, 'READ_DARK_LIST')) === rd1 + 1, `${await toastTone(p)} / ${await toastAct(p)}`);
+  check('40 실행 ERROR → 오류 Toast · [다시 시도] · 목록 다시 읽기', (await toastTone(p)) === 'error' && (await toastAct(p)) === 'Try again' && (await count(p, 'READ_DARK_LIST')) === rd1 + 1, `${await toastTone(p)} / ${await toastAct(p)}`);
   await p.click('#toastHost .ds-toast__action');
   const gr = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
   check('40 [다시 시도] → 같은 실행을 새 reqId로', gr.reqId !== ge.reqId && !('migrate' in gr));
@@ -6530,7 +6530,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
     return { n: document.querySelectorAll('#toastHost .ds-toast').length, h: Math.round(r.height), w: Math.round(r.width), bottom: Math.round(innerHeight - r.bottom), radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, shadow: cs.boxShadow !== 'none', color: tx.color, size: tx.fontSize, lh: tx.lineHeight, closeLabel: close?.getAttribute('aria-label'), closeColor: getComputedStyle(close).color, live: document.getElementById('toastHost').getAttribute('aria-live') };
   });
   const prim = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim());
-  check('DS-3b warning Toast 모양 — 한 줄 32 · 너비 536 · 창 아래 12 · radius 6 · 테두리 0 · 그림자 · 글 12/16 · 닫기 "닫기" · polite', look.n === 1 && look.h === 32 && look.w === 536 && look.bottom === 12 && look.radius === '6px' && look.border === '0px' && look.shadow && look.size === '12px' && look.lh === '16px' && look.closeLabel === '닫기' && look.live === 'polite' && (await toastTone(p)) === 'warning' && (await toastAct(p)) === '라이선스 →', JSON.stringify({ ...look, prim }));
+  check('DS-3b warning Toast 모양 — 한 줄 32 · 너비 536 · 창 아래 12 · radius 6 · 테두리 0 · 그림자 · 글 12/16 · 닫기 "닫기" · polite', look.n === 1 && look.h === 32 && look.w === 536 && look.bottom === 12 && look.radius === '6px' && look.border === '0px' && look.shadow && look.size === '12px' && look.lh === '16px' && look.closeLabel === 'Close' && look.live === 'polite' && (await toastTone(p)) === 'warning' && (await toastAct(p)) === 'License →', JSON.stringify({ ...look, prim }));
   check('DS-3b 첫 화면(아래 고정 줄 없음) — 떠 있는 동안 본문 아래 여백 = 12 + Toast 높이 + 12', (await p.evaluate(() => getComputedStyle(document.body).paddingBottom)) === `${12 + look.h + 12}px`);
   await p.click('#toastHost .ds-toast__text');
   await p.waitForTimeout(30);
@@ -6618,12 +6618,12 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.fill(NAME, 'color/text/main2');
   const u = await saveAndGet(p);
   const waitOf = () => p.$eval('#btnRename', (b) => b.dataset.wait ?? '');
-  check('S-6a ⑤ 저장 중 — 다른 쓰기 버튼(이름 바꾸기)이 "고치기 작업이 끝나면" 잠김', (await waitOf()).includes('고치기'), await waitOf());
+  check('S-6a ⑤ 저장 중 — 다른 쓰기 버튼(이름 바꾸기)이 "고치기 작업이 끝나면" 잠김', (await waitOf()).includes('Edit 작업이'), await waitOf());
   await p.evaluate(() => document.getElementById('btnMinimize').click()); // 팝업 뒤라 포인터로는 못 누름 — 최소화 경로만 본다
   await p.waitForTimeout(30);
   await p.click('#btnExpand');
   await p.waitForTimeout(60);
-  check('S-6a ⑤ 저장 중 최소화로 팝업이 닫혀도 잠금 유지', (await p.$('.modal')) === null && (await waitOf()).includes('고치기'), await waitOf());
+  check('S-6a ⑤ 저장 중 최소화로 팝업이 닫혀도 잠금 유지', (await p.$('.modal')) === null && (await waitOf()).includes('Edit 작업이'), await waitOf());
   await recv(p, { type: 'VARIABLE_UPDATED', reqId: u.reqId, ok: true, applied: ['name'] });
   await p.waitForTimeout(30);
   check('S-6a ⑤ 저장 응답(팝업 없음)에서 잠금 풀림', (await waitOf()) === '', await waitOf());
@@ -6854,7 +6854,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, { type: 'EXTRACT_RESULT', reqId: (await sent(p, 'EXTRACT')).at(-1).reqId, warnings: [], selection: 1, tokens: MK });
   await p.waitForTimeout(40);
   let st = await semTab(p);
-  check('DS-3c 무료 Semantic 탭 — 미리보기 응답 전에도 🔒 · 접근성 이름 "Semantic · 유료" · title make.freeSemTop · 🔒 aria-hidden', st.txt === 'Semantic🔒' && st.aria === 'Semantic · 유료' && st.title === '🔒 Semantic은 유료예요' && st.hid === 'true', JSON.stringify(st));
+  check('DS-3c 무료 Semantic 탭 — 미리보기 응답 전에도 🔒 · 접근성 이름 "Semantic · 유료" · title make.freeSemTop · 🔒 aria-hidden', st.txt === 'Semantic🔒' && st.aria === 'Semantic · Pro' && st.title === '🔒 Semantic은 유료예요' && st.hid === 'true', JSON.stringify(st));
   const pv0 = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
   await recv(p, { type: 'CREATE_RESULT', reqId: pv0.reqId, preview: true, created: 2, updated: 0, summary: '', roles: 1, skippedManual: 0, tokenStates: {}, roleRows: ROLE });
   await p.waitForTimeout(40);
@@ -7105,7 +7105,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, PREREQ);
   await p.waitForTimeout(40);
   const tabs = await p.$$eval('.tab-list [role="tab"]', (e) => e.map((x) => x.textContent));
-  check('S-6b 탭 줄 [선택 | 변수 | 도구]', JSON.stringify(tabs) === JSON.stringify(['선택', '변수', '도구']), JSON.stringify(tabs));
+  check('S-6b 탭 줄 [선택 | 변수 | 도구]', JSON.stringify(tabs) === JSON.stringify(['Selection', 'Variables', 'Tools']), JSON.stringify(tabs));
   await p.focus('#tabbtn-variables');
   await p.keyboard.press('ArrowRight');
   check('S-6b → 키로 도구 탭 · 고름 · 포커스', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await p.evaluate(() => document.activeElement?.id)) === 'tabbtn-tools' && (await visible(p, '#tab-tools')));
@@ -7114,7 +7114,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('#tabbtn-tools');
   const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
   check('S-6b 목록 네 줄(B.106 컴포넌트 만들기 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
-    rows.length === 4 && rows[3].t === 'component' && rows[3].lock === '' && rows[3].a === '컴포넌트 만들기 · 고른 Frame 안의 Frame들로 Component와 Variant를 만들어요 · 베타 · 무료' && rows[0].a === '브랜드 팔레트 · 기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요' && rows[1].a === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요 · 유료' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
+    rows.length === 4 && rows[3].t === 'component' && rows[3].lock === '' && rows[3].a === '컴포넌트 만들기 · 고른 Frame 안의 Frame들로 Component와 Variant를 만들어요 · 베타 · 무료' && rows[0].a === '브랜드 팔레트 · 기준 색으로 톤 단계 · 어울리는 색 · 중립색을 만들어요' && rows[1].a === '다크 모드 · 라이트 색을 뒤집어 다크 모드 값을 채워요 · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
   check('S-6b 안내 글 · 임시 알림 없음(S-6c1)', (await p.textContent('#toolList .tools-intro')) === '레이어를 선택하지 않아도 파일에 바로 만들어요' && (await p.$('#toolList .tools-temp')) === null);
   const badList = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
@@ -7211,7 +7211,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('#btnPaletteMake');
   const mk = (await sent(p, 'CREATE_TOKENS')).at(-1);
   check('S-6b 만들기 → CREATE_TOKENS{replacePalette · globalOnly}(미리보기 아님)', mk.replacePalette === true && mk.globalOnly === true && !mk.preview && mk.tokens.length === 66);
-  check('S-6b 만드는 중 — 실행 버튼 쓰기 잠금 "브랜드 팔레트 작업이 끝나면 다시 해 주세요" · 주 버튼 그대로', (await lockMsg(p, '#btnPaletteMake')) === '브랜드 팔레트 작업이 끝나면 다시 해 주세요' && (await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))));
+  check('S-6b 만드는 중 — 실행 버튼 쓰기 잠금 "브랜드 팔레트 작업이 끝나면 다시 해 주세요" · 주 버튼 그대로', (await lockMsg(p, '#btnPaletteMake')) === 'Brand palette 작업이 끝나면 다시 해 주세요' && (await p.$eval('#btnPaletteMake', (b) => b.classList.contains('primary'))));
   const nMid = (await sent(p, 'CREATE_TOKENS')).length;
   await p.click('#incStatus');
   await p.waitForTimeout(450);
@@ -7418,7 +7418,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.click('#tabbtn-tools');
   await p.click('#toolList [data-tool="dark"]');
   await p.waitForTimeout(30);
-  check('S-6c1 무료 다크 → #toolLock(설명 tools.darkSub · 🔒 글 · [라이선스 →]) · #toolDark 숨김 · READ_DARK_LIST 0 · 포커스 [라이선스 →]', (await visible(p, '#toolLock')) && !(await visible(p, '#toolDark')) && (await p.textContent('#toolLockDesc')) === '라이트 색을 뒤집어 다크 모드 값을 채워요' && (await p.textContent('#btnToolLicense')) === '라이선스 →' && (await sent(p, 'READ_DARK_LIST')).length === 0 && (await p.evaluate(() => document.activeElement?.id)) === 'btnToolLicense');
+  check('S-6c1 무료 다크 → #toolLock(설명 tools.darkSub · 🔒 글 · [라이선스 →]) · #toolDark 숨김 · READ_DARK_LIST 0 · 포커스 [라이선스 →]', (await visible(p, '#toolLock')) && !(await visible(p, '#toolDark')) && (await p.textContent('#toolLockDesc')) === '라이트 색을 뒤집어 다크 모드 값을 채워요' && (await p.textContent('#btnToolLicense')) === 'License →' && (await sent(p, 'READ_DARK_LIST')).length === 0 && (await p.evaluate(() => document.activeElement?.id)) === 'btnToolLicense');
   await p.click('#btnToolBack');
   await p.click('#toolList [data-tool="ts"]');
   await p.waitForTimeout(30);
@@ -7467,7 +7467,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.waitForTimeout(40);
   const rowsN = () => p.$$eval('#tsTree .tr-row', (e) => e.length);
   check('TS-S 선택 없음 — 6줄 · 읽기 줄 "선택한 글자로 만들려면" + [읽기] 잠금(사유 status.noSelection) · 다른 버튼 없음', (await rowsN()) === 6 && (await p.textContent('#tsReadNote')) === '선택한 글자로 만들려면' && (await p.textContent('#btnTsRead')) === '읽기' && (await locked(p, '#btnTsRead')) && (await p.$$eval('#tsReadRow button', (e) => e.length)) === 1);
-  check('TS-S 선택 없음 [읽기] → 사유 Toast "선택이 없어요…" · SCAN 0', (await lockMsg(p, '#btnTsRead')) === '선택이 없어요 — 캔버스에서 레이어를 선택해 주세요' && (await sent(p, 'SCAN_TEXT_STYLES')).length === 0);
+  check('TS-S 선택 없음 [읽기] → 사유 Toast "선택이 없어요…" · SCAN 0', (await lockMsg(p, '#btnTsRead')) === 'Nothing selected — select layers on the canvas' && (await sent(p, 'SCAN_TEXT_STYLES')).length === 0);
   // 선택이 생김 — [읽기] 잠금만 풀림 · 6줄 그대로 · SCAN 0(자동 읽기 없음 — T-D25)
   await recv(p, sel(2, 0));
   await p.waitForTimeout(400);
@@ -7530,7 +7530,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, sel(2, 0));
   await recv(p, { type: 'ERROR', reqId: sc2.reqId, message: 'boom' });
   await p.waitForTimeout(40);
-  check('TS-S 오류 → 예전 읽은 목록 그대로(체크 줄 보임 · 글꼴 숨김) · error Toast "선택한 글자를 읽지 못했어요" + [다시 시도]', (await rowsN()) === 4 && (await visible(p, '#tsVarsRow')) && !(await visible(p, '#tsFamilyRow')) && (await toastText(p)) === '선택한 글자를 읽지 못했어요' && (await toastTone(p)) === 'error' && (await toastAct(p)) === '다시 시도', await toastText(p));
+  check('TS-S 오류 → 예전 읽은 목록 그대로(체크 줄 보임 · 글꼴 숨김) · error Toast "선택한 글자를 읽지 못했어요" + [다시 시도]', (await rowsN()) === 4 && (await visible(p, '#tsVarsRow')) && !(await visible(p, '#tsFamilyRow')) && (await toastText(p)) === '선택한 글자를 읽지 못했어요' && (await toastTone(p)) === 'error' && (await toastAct(p)) === 'Try again', await toastText(p));
   await p.click('#toastHost .ds-toast__action');
   await p.waitForTimeout(30);
   const sc3 = (await sent(p, 'SCAN_TEXT_STYLES')).at(-1);
@@ -8222,8 +8222,8 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgReanalyze');
     await p.waitForTimeout(30);
     check('B.115 정한 것이 있으면 [다시 분석] 전에 확인 "다시 분석하면 미리보기에서 정한 것이 지워져요" [취소] [다시 분석] · 아직 안 보냄',
-      (await p.textContent('.modal h3')) === '다시 분석하면 미리보기에서 정한 것이 지워져요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,다시 분석' && (await sent(p, 'CG_ANALYZE')).length === before);
-    await p.click('.modal .m-foot button >> text=취소');
+      (await p.textContent('.modal h3')) === '다시 분석하면 미리보기에서 정한 것이 지워져요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,다시 분석' && (await sent(p, 'CG_ANALYZE')).length === before);
+    await p.click('.modal .m-foot button >> text=Cancel');
     await p.waitForTimeout(20);
     check('B.107a [취소] → 보내지 않음', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before);
     await p.click('#btnCgReanalyze');
@@ -8298,7 +8298,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.107b 계획 저장 실패 → #cgStatus2 "정한 것을 저장하지 못했어요" + 다음 할 일 · [다시 시도]만 주 버튼(C-D14) · 켬 그대로',
     st3.includes('정한 것을 저장하지 못했어요') && st3.includes('플러그인을 닫으면 사라질 수 있어요. [다시 시도]를 눌러 보세요') && !st3.includes('캔버스에서')
       && !(await p.$eval('#btnCgNext2', (b) => b.classList.contains('primary'))) && (await p.$eval('#cgBody2 input[data-key="cb:set:0.0|0.1|0.2"]', (c) => c.checked)), st3);
-  await p.click('#cgStatus2 button >> text=다시 시도');
+  await p.click('#cgStatus2 button >> text=Try again');
   await p.waitForTimeout(30);
   const sv2 = await lastOf('CG_SAVE_PLAN');
   check('B.107b [다시 시도] → 지금 계획을 다시 저장', sv2.reqId !== sv.reqId && sv2.plan.drafts[0].state === 'yes');
@@ -8316,7 +8316,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   const st2 = await p.textContent('#cgStatus2');
   check('B.107b 분석 저장 실패 → 2단계에 남음 · "분석 결과를 저장하지 못했어요" / "[다시 시도]를 눌러 보세요"(Frame 다시 고르기 안내 아님)',
     !(await p.evaluate(() => document.getElementById('cgStep2').hidden)) && st2.includes('분석 결과를 저장하지 못했어요') && st2.includes('[다시 시도]를 눌러 보세요') && !st2.includes('캔버스에서'), st2);
-  await p.click('#cgStatus2 button >> text=다시 시도');
+  await p.click('#cgStatus2 button >> text=Try again');
   await p.waitForTimeout(20);
   check('B.107b 지우기 남음 동안 [다시 시도]에도 clearPlan', (await lastOf('CG_ANALYZE')).clearPlan === true);
   await p.close();
@@ -8483,9 +8483,9 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgNext7');
     await p.waitForTimeout(30);
     check('B.111 7단계 [처음으로] — 되돌릴 대상이 있으면 확인 "이 화면을 떠나면 이번 적용을 여기서 되돌릴 수 없어요" [취소] [계속]',
-      (await p.textContent('.modal h3')) === '이 화면을 떠나면 이번 적용을 여기서 되돌릴 수 없어요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,계속');
+      (await p.textContent('.modal h3')) === '이 화면을 떠나면 이번 적용을 여기서 되돌릴 수 없어요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,계속');
     await shot('b111-5-leave-ask.png');
-    await p.click('.modal .m-foot button >> text=취소');
+    await p.click('.modal .m-foot button >> text=Cancel');
     await p.waitForTimeout(30);
     await p.click('#btnCgGo7');
     await p.waitForTimeout(30);
@@ -8493,13 +8493,13 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgMid8');
     await p.waitForTimeout(30);
     check('B.111 [목록으로] — 확인 "목록으로 가면 이번 적용을 여기서 되돌릴 수 없어요" [취소] [목록으로]',
-      (await p.textContent('.modal h3')) === '목록으로 가면 이번 적용을 여기서 되돌릴 수 없어요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,목록으로');
-    await p.click('.modal .m-foot button >> text=취소');
+      (await p.textContent('.modal h3')) === '목록으로 가면 이번 적용을 여기서 되돌릴 수 없어요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,목록으로');
+    await p.click('.modal .m-foot button >> text=Cancel');
     await p.waitForTimeout(30);
     await p.click('#btnCgBack8');
     await p.waitForTimeout(30);
     check('B.111 [원본 되돌리기] — 확인 "이번에 적용한 1개를 원본으로 되돌려요" [취소] [되돌리기]',
-      (await p.textContent('.modal h3')) === '이번에 적용한 1개를 원본으로 되돌려요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,되돌리기');
+      (await p.textContent('.modal h3')) === '이번에 적용한 1개를 원본으로 되돌려요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,되돌리기');
     await shot('b111-6-revert-ask.png');
     await p.click('.modal .m-foot button.primary');
     await p.waitForTimeout(30);
@@ -8519,7 +8519,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   }
   await p.click('#btnCgBack7');
   await p.waitForTimeout(30);
-  check('B.108 [이번 생성 지우기] → 확인 "이번 실행으로 만든 Component를 지워요" [취소] [지우기]', (await p.textContent('.modal h3')) === '이번 실행으로 만든 Component를 지워요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === '취소,지우기');
+  check('B.108 [이번 생성 지우기] → 확인 "이번 실행으로 만든 Component를 지워요" [취소] [지우기]', (await p.textContent('.modal h3')) === '이번 실행으로 만든 Component를 지워요' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,지우기');
   await p.click('.modal .m-foot button.primary');
   await p.waitForTimeout(30);
   const clr = await lastOf('CG_GEN_CLEAR');
@@ -8684,7 +8684,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   const st2 = await p.textContent('#cgStatus2');
   check('B.109 읽기 실패 — #cgStatus2 "변수를 읽지 못했어요" · "[다시 시도]를 눌러 보세요" · 줄 예고도 실패', st2.includes('변수를 읽지 못했어요') && st2.includes('[다시 시도]를 눌러 보세요') && (await p.textContent(rowSel)).includes('변수를 읽지 못했어요'), st2);
   await shot('b109-1c-read-failed.png');
-  await p.click('#cgStatus2 button >> text=다시 시도');
+  await p.click('#cgStatus2 button >> text=Try again');
   await p.waitForTimeout(20);
   await recv(p, { type: 'CG_MAP_VARS', reqId: (await lastOf('CG_MAP_READ')).reqId, vars: vars2 });
   await p.waitForTimeout(30);
@@ -9149,7 +9149,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(30);
     await p.click('#btnExpand');
     await p.waitForTimeout(60);
-    check('B.16 B3 최소화 중 [읽기] 찾기 실패 → 펼친 뒤 Toast "찾기 실패"(연결 실패 아님)', (await toastText(p)) === '찾기 실패', await toastText(p));
+    check('B.16 B3 최소화 중 [읽기] 찾기 실패 → 펼친 뒤 Toast "찾기 실패"(연결 실패 아님)', (await toastText(p)) === 'Find failed', await toastText(p));
     await p.close();
   }
   // ② B2 — 실행 중 잠금 사유 · 최소화 중 실행 실패 줄 "변수 만들기" / ⑧ B9 — 결과 화면이 있으면 [보기]가 가드 없이
@@ -9164,7 +9164,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#tabbtn-variables');
     await p.waitForTimeout(40);
     const why = await lockMsg(p, '#btnVarUnused');
-    check('B.16 B2 실행 중 다른 쓰기 버튼 잠금 사유 "변수 만들기 작업이 끝나면 다시 해 주세요"', why === '변수 만들기 작업이 끝나면 다시 해 주세요', why);
+    check('B.16 B2 실행 중 다른 쓰기 버튼 잠금 사유 "변수 만들기 작업이 끝나면 다시 해 주세요"', why === 'Create variables 작업이 끝나면 다시 해 주세요', why);
     await p.click('#tabbtn-select');
     await p.waitForTimeout(30);
     await p.click('#btnMinimize');
@@ -9174,10 +9174,10 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(60);
     await p.click('#btnExpand');
     await p.waitForTimeout(60);
-    check('B.16 B2 최소화 중 실행 실패 → 펼친 뒤 Toast "변수 만들기 실패"', (await toastText(p)) === '변수 만들기 실패', await toastText(p));
-    await p.evaluate(() => [...document.querySelectorAll('#toastHost button')].find((b) => b.textContent.includes('보기'))?.click());
+    check('B.16 B2 최소화 중 실행 실패 → 펼친 뒤 Toast "변수 만들기 실패"', (await toastText(p)) === 'Create variables failed', await toastText(p));
+    await p.evaluate(() => [...document.querySelectorAll('#toastHost button')].find((b) => b.textContent.includes('View'))?.click());
     await p.waitForTimeout(60);
-    check('B.16 B9 기준 없음 · 결과 화면 있음 → [보기] = 만들기 결과 화면("선택이 없어요" Toast 없음)', (await visible(p, '#makeResults')) && !(await toastText(p)).includes('선택이 없어요'), await toastText(p));
+    check('B.16 B9 기준 없음 · 결과 화면 있음 → [보기] = 만들기 결과 화면("선택이 없어요" Toast 없음)', (await visible(p, '#makeResults')) && !(await toastText(p)).includes('Nothing selected'), await toastText(p));
     await p.close();
   }
   // ③ B4 — (가) 결과 줄 툴팁 = noRow → missing → notes (나) 다 됨 Toast 툴팁 = missing → notes · notes만이면 글에 "알림" 없음
@@ -9286,7 +9286,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   const act = (p) => p.evaluate(() => { const a = document.activeElement; return a?.id || a?.dataset?.key || a?.tagName || ''; });
   const modalText = (p) => p.evaluate(() => document.querySelector('.modal .ed-plain')?.textContent ?? '');
   const createLocked = (p) => p.evaluate(() => [...document.querySelectorAll('.modal button')].find((b) => b.textContent.startsWith('만들기'))?.getAttribute('aria-disabled') === 'true');
-  const cancelModal = (p) => p.click('.modal button >> text=취소');
+  const cancelModal = (p) => p.click('.modal button >> text=Cancel');
   /** 행 메뉴 › 삭제 › [삭제] → DELETE_VARIABLE · VARIABLE_DELETED. 표는 부르는 쪽이 보낸다. */
   async function delVar(p, id) {
     await rightClick(p, `.vf-n[data-id="${id}"]`);
@@ -9640,7 +9640,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await recv(p, { type: 'APPLY_RESULT', bound: 0, skipped: 0, reasons: { 'no-match': 2 }, preview: false, reqId: ap.reqId });
     await wizTs(p, ap.reqId);
     await p.waitForTimeout(80);
-    const res = (await visible(p, '#makeResults')) && (await p.textContent('#btnMakeRun')) === '닫기';
+    const res = (await visible(p, '#makeResults')) && (await p.textContent('#btnMakeRun')) === 'Close';
     await p.click('#btnSubBack');
     await p.waitForTimeout(40);
     await p.click('#btnGoMake');
@@ -9739,7 +9739,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     if (await visible(p, '#bindSkipToggle')) await p.click('#bindSkipToggle');
     await p.waitForTimeout(40);
     const names = await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent));
-    check('B.16 E1 소수 크기 건너뜀 → "소수 크기(정수만)"', names.includes('소수 크기(정수만)') && !names.some((n) => n.includes('정확 일치만')), JSON.stringify(names));
+    check('B.16 E1 소수 크기 건너뜀 → "소수 크기(정수만)"', names.includes('Fractional size (whole numbers only)') && !names.some((n) => n.includes('정확 일치만')), JSON.stringify(names));
     await p.close();
   }
   // ② E3 — 상태 5 · 조용히 다시 읽는 동안 "Text Style {t}곳" 뺌
@@ -9847,8 +9847,8 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.close();
     return { act, where };
   };
-  { const r = await e6(false); check('B.16 E6 첫 화면 [읽기] → 최소화 중 실패 → [보기] → 첫 화면', r.act === '보기' && r.where === 'home', JSON.stringify(r)); }
-  { const r = await e6(true); check('B.16 E6 연결 화면 [읽기]로 시작 → [보기] → 연결 화면', r.act === '보기' && r.where.startsWith('sub:'), JSON.stringify(r)); }
+  { const r = await e6(false); check('B.16 E6 첫 화면 [읽기] → 최소화 중 실패 → [보기] → 첫 화면', r.act === 'View' && r.where === 'home', JSON.stringify(r)); }
+  { const r = await e6(true); check('B.16 E6 연결 화면 [읽기]로 시작 → [보기] → 연결 화면', r.act === 'View' && r.where.startsWith('sub:'), JSON.stringify(r)); }
 }
 
 /* ---------- B.116 S-5 남은 버그(ia-v4 B.116) — A 글자 꺼짐 안내 · B 잠금 글 「유료 기능이에요」 · C 카드 줄 순서 ---------- */
@@ -9912,20 +9912,20 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#tabbtn-tools');
     await p.waitForTimeout(40);
     const tip = await p.getAttribute('.tool-row[data-tool="dark"] .tool-lock', 'title');
-    check('B.116 B 도구 줄 🔒 툴팁 "유료 기능이에요"', tip === '유료 기능이에요', tip);
+    check('B.116 B 도구 줄 🔒 툴팁 "유료 기능이에요"', tip === 'Pro feature', tip);
     await p.click('.tool-row[data-tool="dark"]');
     await p.waitForTimeout(60);
-    check('B.116 B 도구 잠금 안내 "유료 기능이에요" + [라이선스 →] 보임', (await p.textContent('#toolLock .tl-note')).trim() === '🔒 유료 기능이에요' && (await visible(p, '#btnToolLicense')), await p.textContent('#toolLock .tl-note'));
+    check('B.116 B 도구 잠금 안내 "유료 기능이에요" + [라이선스 →] 보임', (await p.textContent('#toolLock .tl-note')).trim() === '🔒 Pro feature' && (await visible(p, '#btnToolLicense')), await p.textContent('#toolLock .tl-note'));
     await p.close();
   }
   {
     const p = await openMake();
     const t0 = await p.getAttribute('#btnGenDark', 'title'); // PAID_FIELDS — setLockTitle
-    check('B.116 B 잠긴 버튼 툴팁 꼬리 " · 유료 기능이에요"(또는 그 글 하나)', !!t0 && (t0 === '유료 기능이에요' || t0.endsWith(' · 유료 기능이에요')) && !t0.includes('설정 › 라이선스'), t0);
+    check('B.116 B 잠긴 버튼 툴팁 꼬리 " · 유료 기능이에요"(또는 그 글 하나)', !!t0 && (t0 === 'Pro feature' || t0.endsWith(' · Pro feature') || t0.endsWith('. Pro feature.')) && !t0.includes('설정 › 라이선스'), t0);
     await p.locator('#makeOptDark').dispatchEvent('click');
     await p.waitForTimeout(60);
     const txt = await p.evaluate(() => document.querySelector('#toastHost .ds-toast__text')?.textContent ?? '');
-    check('B.116 B 유료 잠금 Toast "유료 기능이에요" + [라이선스 →]', txt === '유료 기능이에요' && (await toastAct(p)) === '라이선스 →', `${txt} | ${await toastAct(p)}`);
+    check('B.116 B 유료 잠금 Toast "유료 기능이에요" + [라이선스 →]', txt === 'Pro feature' && (await toastAct(p)) === 'License →', `${txt} | ${await toastAct(p)}`);
     await p.close();
   }
 }
@@ -9999,7 +9999,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnHeadExport');
     await p.waitForTimeout(60);
     const foot = await p.$$eval('.modal .m-foot > button', (e) => e.map((b) => `${b.id || b.textContent}${b.classList.contains('primary') ? '*' : ''}`));
-    check('B.117 VM-D8 아래 줄 [닫기][내보내기*]', JSON.stringify(foot) === '["닫기","btnExport*"]', JSON.stringify(foot));
+    check('B.117 VM-D8 아래 줄 [닫기][내보내기*]', JSON.stringify(foot) === '["Close","btnExport*"]', JSON.stringify(foot));
     await p.click('#btnExport');
     await p.waitForTimeout(30);
     const ex = (await sent(p, 'EXPORT')).at(-1);
