@@ -7344,6 +7344,143 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - 영역 PR마다 같은 순서(CLAUDE.md): ① 이 절에 그 PR의 **키 → 영어 표**(키 · 지금 한국어 · 영어 · 규칙 메모)를 먼저 적는다 ② 코드 대조 검토 중대 0 ③ 정밀 시안(실제 빌드 캡처 — 폭 560 넘침 확인, EN-P6) ④ 구현 · 4검사 ⑤ 실기(Figma).
 - 키가 앞말과 다른 화면에서 쓰여도 앞말로 PR을 정한다(한 키는 한 PR에서만 바뀐다). `ui.html` 폴백은 그 키의 PR에서 함께.
 
+#### PR 2 키 → 영어 표 — 공통 · 설정 · 라이선스 (130키, 2026-12-18)
+
+- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). ③ `op.*`는 "{op} failed" · 잠금 사유 `bind.waitOp`의 {op}로도 들어가므로 명사구 · 대문자 시작. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2).
+
+| 키 | 지금 한국어 | 영어 |
+|---|---|---|
+| `common.exporting` | 내보내는 중… | Exporting… |
+| `common.verifying` | 키를 확인하는 중… | Checking key… |
+| `common.running` | 실행 중… | Running… |
+| `license.needKey` | 라이선스 키를 입력해 주세요 | Enter a license key |
+| `reason.no-match` | 매칭 없음 | No match |
+| `reason.already-bound` | 이미 연결됨 | Already connected |
+| `reason.deleted-var` | 삭제된 변수에 연결됨 | Connected to a deleted variable |
+| `reason.changed` | 그 사이 바뀜 | Changed in the meantime |
+| `reason.error` | 연결 실패 | Couldn't connect |
+| `reason.size-fraction` | 소수 크기(정수만) | Fractional size (whole numbers only) |
+| `reason.fraction` | 소수 값(정수만) | Fractional value (whole numbers only) |
+| `common.cancel` | 취소 | Cancel |
+| `op.applyVar` | 클릭 연결 | Connect variable |
+| `op.createVar` | 새 변수 | New variable |
+| `op.dupVar` | 복제 | Duplicate |
+| `op.delVar` | 삭제 | Delete |
+| `common.close` | 닫기 | Close |
+| `select.capped` | 레이어 {found}개만 선택했어요(전체 {requested}개) | Selected {found} {found#layer\|layers} (of {requested}) |
+| `select.none` | 선택할 레이어를 찾지 못했어요 — 삭제됐거나 다른 페이지예요 | Couldn't find the layers — deleted or on another page |
+| `select.partial` | 레이어 {found}개 선택 — {missing}개는 삭제됐거나 다른 페이지예요 | Selected {found} {found#layer\|layers} — {missing} deleted or on another page |
+| `tab.variables` | 변수 | Variables |
+| `tab.select` | 선택 | Selection |
+| `tab.tools` | 도구 | Tools |
+| `op.cgGenerate` | 컴포넌트 만들기 | Create components |
+| `op.cgClear` | 이번 생성 지우기 | Delete this run |
+| `op.cgApply` | 적용 | Apply |
+| `op.cgRevert` | 원본 되돌리기 | Restore originals |
+| `op.palette` | 브랜드 팔레트 | Brand palette |
+| `reasonHelp.fraction` | 정수로 맞추면 다음에 연결돼요 | Round to a whole number to connect next time |
+| `reasonHelp.size-fraction` | 크기를 정수로 맞추면 연결돼요 | Round the size to a whole number to connect |
+| `reasonHelp.deleted-var` | 첫 화면 ‘연결 풀기’로 정리해요 | Clean up with “Disconnect” on the home screen |
+| `tab.settings` | 설정 | Settings |
+| `ui.minimize` | 최소화 | Minimize |
+| `ui.export` | 코드로 내보내기 | Export as code |
+| `ui.enlarge` | 창 크게 보기 | Larger window |
+| `ui.shrink` | 창 작게 보기 | Smaller window |
+| `ui.expand` | 펼치기 | Expand |
+| `ui.expandBusy` | 펼치기 · 작업 중 | Expand · working |
+| `ui.expandFail` | 펼치기 · 실패한 작업 있음 | Expand · a task failed |
+| `sel.unnamed` | (이름 없음) | (Unnamed) |
+| `paid.semantic` | Semantic 변수는 유료예요 | Semantic variables are Pro |
+| `common.paidTag` | 유료 | Pro |
+| `common.view` | 보기 | View |
+| `status.paid` | 유료 기능이에요 | Pro feature |
+| `status.paidAction` | 라이선스 → | License → |
+| `lock.tipSuffix` | 유료 기능이에요 | Pro feature |
+| `status.noSelection` | 선택이 없어요 — 캔버스에서 레이어를 선택해 주세요 | Nothing selected — select layers on the canvas |
+| `status.failed` | {op} 실패 | {op} failed |
+| `status.view` | 보기 | View |
+| `op.extract` | 값 읽기 | Read values |
+| `op.dark` | 다크 만들기 | Create Dark |
+| `op.light` | Light 만들기 | Create Light |
+| `op.aliasFix` | 별칭 맞추기 | Match aliases |
+| `op.textStyles` | 텍스트 스타일 만들기 | Create text styles |
+| `op.bind` | 연결 | Connect |
+| `op.find` | 찾기 | Find |
+| `op.rename` | 이름 정리 | Rename layers |
+| `op.export` | 내보내기 | Export |
+| `op.unbind` | 삭제된 변수 연결 풀기 | Disconnect deleted variables |
+| `op.updateVar` | 고치기 | Edit |
+| `op.wizard` | 변수 만들기 | Create variables |
+| `settings.title` | 기본값 | Defaults |
+| `settings.hint` | 만들기 · 연결 · 이름 정리에 쓰는 값이에요 | Used by Create, Connect, and Rename layers |
+| `settings.base` | 기준 크기 | Base size |
+| `settings.depth` | 이름 정리 깊이 | Rename depth |
+| `license.title` | 라이선스 | License |
+| `license.keyPlaceholder` | 라이선스 키 입력 | Enter license key |
+| `license.verify` | 키 확인 | Check key |
+| `license.clear` | 이 기기에서 해제 | Remove from this device |
+| `license.clearTip` | 이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 확인하면 돼요. | Frees this device's activation. Check the same key on your new device. |
+| `license.hint` | 유료를 쓰면 🔒 잠긴 기능이 풀려요 | Go Pro to unlock 🔒 features |
+| `license.manage` | 구독 관리 ↗ | Manage subscription ↗ |
+| `license.manageTip` | 결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 | Opens the page for payment and devices |
+| `license.buy` | 유료 구매하기 ↗ | Buy Pro ↗ |
+| `license.buyTip` | 결제 페이지를 열어요 | Opens the checkout page |
+| `license.linkPending` | 구독 관리 페이지는 아직 준비 중이에요 | The subscription page isn't ready yet |
+| `license.devTier` | 개발용 강제 티어 | Dev: force tier |
+| `license.devTierNote` | (검증된 키가 없을 때만 적용) | (only when no key is checked) |
+| `tab.listAria` | 작업 탭 | Task tabs |
+| `common.retry` | 다시 시도 | Try again |
+| `op.deleteUnused` | 안 쓰는 변수 지우기 | Delete unused variables |
+| `license.priceHint` | 유료 연 $39 · 기기 1대 | Pro $39/year · 1 device |
+| `license.setupHint` | 배포 전이라 키 확인 · 구독 링크는 아직 동작하지 않아요 | Not released yet — key check and links don't work |
+| `license.current` | 현재: {tier} ({source}){expPart} | Current: {tier} ({source}){expPart} |
+| `license.srcKey` | 라이선스 키{statusPart} | License key{statusPart} |
+| `license.srcKeyStatus` |  · {status} |  · {status} |
+| `license.status.active` | 사용 중 | Active |
+| `license.status.grace` | 유예 기간 | Grace period |
+| `license.status.expired` | 만료 | Expired |
+| `license.srcDev` | 개발용 강제 | Dev override |
+| `license.srcNone` | 없음 | None |
+| `license.expires` |  · 만료 {date} |  · expires {date} |
+| `license.noteApplied` | 라이선스 키를 확인했어요 | License key checked |
+| `license.noteGrace` | 오프라인이에요 — 이 기기에 저장된 라이선스로 계속 써요 | You're offline — using the license saved on this device |
+| `license.noteOffline` | 오프라인이에요 — 키를 확인할 수 없어요 | You're offline — can't check the key |
+| `license.verifyFailed` | 키를 확인하지 못했어요 — 키를 다시 확인해 주세요 | Couldn't check the key — check it and try again |
+| `license.noteCleared` | 라이선스 키를 지웠어요 | License key removed |
+| `license.err.server.expired` | 구독이 끝났어요 — 구독을 다시 시작해 주세요 | Subscription ended — renew it to continue |
+| `license.err.server.invalid` | 키가 맞지 않아요 — 키를 다시 확인해 주세요 | Key doesn't match — check the key |
+| `license.err.server.limit` | 기기 한도를 넘었어요 — 다른 기기에서 해제한 뒤 다시 확인해 주세요 | Device limit reached — remove another device, then try again |
+| `license.err.server.server` | 키 확인 서버에 문제가 있어요 — 잠시 뒤 다시 시도해 주세요 | The key server has a problem — try again later |
+| `license.err.badBody` | 응답 본문을 해석할 수 없어요 | Couldn't read the server response |
+| `license.err.noToken` | 서명 토큰이 없는 응답 | Response has no signed license |
+| `license.err.b64Len` | 잘못된 base64url 길이 | Bad base64url length |
+| `license.err.b64Char` | 잘못된 base64url 문자 | Bad base64url character |
+| `license.err.notJwt` | JWT 형식 아님(점 3분할 필요) | Not a JWT (needs 3 dot-separated parts) |
+| `license.err.noExp` | exp 클레임 없음 | Missing exp claim |
+| `license.err.expired` | 토큰 만료됨 | License expired |
+| `license.err.notYet` | 아직 유효하지 않은 토큰(nbf) | License not valid yet (nbf) |
+| `license.err.iss` | 발급자(iss) 불일치 | Issuer (iss) mismatch |
+| `license.err.aud` | 대상(aud) 불일치 | Audience (aud) mismatch |
+| `license.err.tier` | 알 수 없는 티어 | Unknown plan |
+| `license.err.decode` | 토큰 디코드 실패 | Couldn't decode the license |
+| `license.err.alg` | 서명 알고리즘 없음(alg=none 거부) | No signature algorithm (alg=none rejected) |
+| `license.err.sig` | 서명 검증 실패 | Signature check failed |
+| `err.font` | 글꼴을 불러오지 못했어요 | Couldn't load the font |
+| `err.fontAction` | 그 글꼴을 설치하거나 켠 뒤 다시 시도해 주세요 | Install or turn on the font, then try again |
+| `err.scope` | 변수의 용도가 맞지 않아요 | The variable's scope doesn't fit |
+| `err.scopeAction` | ‘변수 만들기’를 다시 실행해 용도를 고쳐 주세요 | Run “Create variables” again to fix the scope |
+| `err.prop` | 속성 값이 맞지 않아요(예: 게시하지 않은 컴포넌트) | The property value doesn't fit (e.g. unpublished component) |
+| `err.propAction` | 컴포넌트를 게시하거나 대상 레이어를 확인해 주세요 | Publish the component or check the target layer |
+| `err.readonly` | 편집 권한이 없거나 읽기 전용 파일이에요 | No edit access, or the file is read-only |
+| `err.readonlyAction` | 편집할 수 있는 파일에서 다시 시도해 주세요 | Try again in a file you can edit |
+| `err.network` | 네트워크 오류가 났어요 | Couldn't reach the network |
+| `err.networkAction` | 인터넷 상태를 확인하고 다시 시도해 주세요 | Check your internet connection and try again |
+| `err.storage` | 이 기기에 설정을 저장하지 못했어요 | Couldn't save settings on this device |
+| `err.storageAction` | 잠시 뒤 다시 시도해 주세요 | Try again in a moment |
+| `err.unknown` | 알 수 없는 오류 | Something went wrong |
+| `err.unknownAction` | 선택을 확인하고 다시 시도해 주세요 | Check the selection and try again |
+| `err.badHex` | 색 코드가 맞지 않아요: {value} | Not a valid color code: {value} |
+
 #### 체크
 - [ ] PR 1 명세: §2.4 EN 규칙 · 이 절 · ROADMAP 줄 — 코드 대조 검토 중대 0
 - [ ] PR 2 공통 130 + `t()` 복수형 + 영어 금지어 검사
