@@ -24,7 +24,7 @@
 - **머리 줄 단추 `#btnHeadImport`:** 변수 탭 머리 줄에서 [코드로 내보내기](`#btnHeadExport`) 바로 뒤 · [안 쓰는 변수 찾기](`#btnVarUnused`) 앞. 모양은 이웃 단추와 같다(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 아이콘 Lucide **`upload`**(`download`의 짝 — 세트 `src/ui/icons.json`은 손으로 고치지 않고 `scripts/gen-icons.mjs`로 다시 만들며, `docs/design-system.md` §6.6의 세트 · 개수 · 고지 목록도 함께 고친다 — B.119 EX-D2 선례). 툴팁 · 접근성 이름 `import.title` "Import from JSON".
 - **빈 상태 단추 `#btnVarEmptyImport`:** 빈 상태 아래 줄 `#varEmptyFoot`(VE-D3) 안 [＋ 변수 만들기](`#btnVarEmptyCreate`) 바로 뒤에 같은 모양(`ds-btn ds-btn--ghost` · 아이콘 `upload` · 글 `import.emptyBtn` "Import JSON"). 줄 높이 · 폭 · 큰 창 규칙은 VE-D3 그대로. 키보드 순서: [선택에서 변수 만들기] → [＋ 변수 만들기] → [Import JSON](VE-D4에 하나 더함).
 - **잠금:** 두 단추 모두 다른 쓰기 작업 중이면 잠근다 — [안 쓰는 변수 찾기]와 같은 길(`writeLockReason` · `WAIT_LINK_IDS` · `setWait`, 툴팁 "Import from JSON · {이유}", 누르면 그 이유를 warning Toast). 요금제로는 잠그지 않는다(무료도 들어감 — JI-D1).
-- **닫은 뒤 포커스:** 가져오기 없이 닫으면 연 단추. **가져오기 뒤에는** 팝업을 닫는 순간 아직 변수를 다시 읽기 전이므로(빈 상태 → 목록 바뀜이 뒤에 옴) 포커스를 바로 정하지 않고 새 표시 `importFocusPending`을 둔다 — 결과를 받은 뒤 첫 `renderVarScreen`(다시 읽기 뒤)에서 화면이 목록이면 `#btnHeadImport`, 빈 상태면 `#btnVarEmptyImport`로 옮기고 표시를 지운다(지금 `renderVarScreen`에는 목록 → 빈 상태 `lostToEmpty`만 있고 반대 방향 규칙이 없어 새로 둔다). 그 사이 사용자가 다른 곳에 포커스를 옮겼으면(포커스가 `body`가 아니면) 옮기지 않는다.
+- **닫은 뒤 포커스:** 가져오기 없이 닫으면 연 단추. **가져오기 뒤에는** 팝업을 닫는 순간 아직 변수를 다시 읽기 전이므로(빈 상태 → 목록 바뀜이 뒤에 옴) 포커스를 바로 정하지 않고 새 표시 `importFocusPending`을 둔다 — 결과를 받은 뒤 첫 `renderVarScreen`(다시 읽기 뒤)에서 화면이 목록이면 `#btnHeadImport`, 빈 상태면 `#btnVarEmptyImport`로 옮기고 표시를 지운다(지금 `renderVarScreen`에는 목록 → 빈 상태 `lostToEmpty`만 있고 반대 방향 규칙이 없어 새로 둔다). 옮기는 조건은 숨기기 **전에** 잰다 — 포커스가 `body`이거나, 숨는 `#varEmpty` 안이거나, 연 단추에 있을 때만(`closeModal`이 연 단추로 포커스를 돌려주므로 빈 상태에서 열었으면 `#btnVarEmptyImport`에 있다). 그 밖(사용자가 다른 곳으로 옮김)이면 옮기지 않는다.
 
 ## 2. 팝업 — 상태와 흐름
 
@@ -44,7 +44,7 @@
 - **읽기는 UI에서(순수 함수 — §7):** 글을 JSON으로 풀고 항목 목록을 만든다. 그다음 목록을 플러그인에 보내 지금 변수 · 텍스트 스타일과 견준 줄(§4)을 받는다 — ②는 이 왕복 동안이다.
 - **[Back]:** ③ · ③′ · ⑤ → ①(칸의 글은 그대로 둔다).
 - **[Import {k}]:** Different 줄이 하나라도 켜져 있으면 같은 팝업 안에서 ③c로 간다(§6.1 — 따로 확인 팝업을 띄우지 않는다: `openModal`은 팝업 하나만 두고 새로 열면 앞 팝업을 닫으므로 · 안 쓰는 변수 찾기도 같은 이유로 팝업 안에서 확인한다). 없으면 바로 ④.
-- **닫힘:** ① · ③ · ③′ · ③c · ⑤는 그냥 닫는다(아무것도 쓰지 않음). ②에서 닫으면 결과를 버린다. **④에서 닫힘(✕ · Esc · 바깥 · [Cancel] · 최소화) = 취소 요청** — 이미 만든 것은 남기고 남은 줄은 하지 않는다(결과 줄에 "{c} canceled" — §6.3). 취소가 닿기 전에 끝나면 끝난 결과 그대로.
+- **닫힘:** ① · ③ · ③′ · ⑤는 그냥 닫는다(아무것도 쓰지 않음). ③c는 ✕ · 바깥 누름이면 닫고, **Esc만** ③으로 돌아간다(`openModal`의 `beforeClose`로 Esc를 가로챔 — §6.1). ②에서 닫으면 결과를 버린다. **④에서 닫힘(✕ · Esc · 바깥 · [Cancel] · 최소화) = 취소 요청** — 이미 만든 것은 남기고 남은 줄은 하지 않는다(결과 줄에 "{c} canceled" — §6.3). 취소가 닿기 전에 끝나면 끝난 결과 그대로.
 
 ```
 ┌ Import from JSON ────────────────────────────────── ✕ ┐
@@ -166,16 +166,16 @@
 - 끝나면 하나라도 썼으면 `commitUndo` 한 번(다른 변수 쓰기와 같은 — ⌘Z 묶음은 Figma가 정함) → 변수 다시 읽기(§7 "플러그인 작업 직후").
 
 ### 6.3 결과
-- 팝업을 닫고 Toast(`notify` — 안 쓰는 변수 지우기 결과와 같은 길)에 `import.done` "{c} new · {u} updated · {undo} to undo"(EN-P1 결과 꼴 · `{undo}` UW-D2) + 꼬리 `import.skippedPart` " · {s} skipped"(Same + Can't import + 끈 줄 + 잠긴 줄) · `import.failedPart` " · {f} failed" · `import.canceledPart` " · {x} canceled"(꼬리는 0이면 없음 · `{undo}` 조각은 쓴 것이 1개 이상일 때만 — 0이면 `import.doneNone` "Nothing imported"). tone: 실패 0 — 쓴 것 > 0 success · 0 info / 실패 > 0 — 쓴 것 > 0 warning · 0 error(unused 규칙과 같음). 실패 이름 목록은 Toast `tip`(처음 5개 "이름 — 사유" + "…").
+- 팝업을 닫고 Toast(`notify` — 안 쓰는 변수 지우기 결과와 같은 길)에 `import.done` "{c} new · {u} updated"(EN-P1 결과 꼴) + 꼬리 `import.skippedPart` " · {s} skipped"(Same + Can't import + 끈 줄 + 잠긴 줄) · `import.failedPart` " · {f} failed" · `import.canceledPart` " · {x} canceled"(꼬리는 0이면 없음) + 맨 끝 `import.undoPart` " · {undo} to undo"(`{undo}` UW-D2 — 쓴 것이 1개 이상일 때만. 다른 `{undo}` 글처럼 끝에. 쓴 것 0이면 `import.done` 대신 `import.doneNone` "Nothing imported"). tone: 실패 0 — 쓴 것 > 0 success · 0 info / 실패 > 0 — 쓴 것 > 0 warning · 0 error(unused 규칙과 같음). 실패 이름 목록은 Toast `tip`(처음 5개 "이름 — 사유" + "…").
 - 쓴 것이 0이고 실패만 있으면 팝업을 닫지 않고 ⑤(오류 띠 `import.errAll` "Couldn't import anything" + 첫 실패 사유).
-- 최소화 중에 끝나면 다른 쓰기 작업과 같은 최소화 결과 규칙(ia-v4 §2.6 — `OPS` 결과 줄)을 따른다.
+- 최소화 중에 끝나면 다른 쓰기 작업과 같은 최소화 결과 규칙(ia-v4 §2.6 — `OPS` 결과 줄)을 따르되, `opReceived`의 `IMPORT_RESULT` 판정을 따로 둔다(unused `VARIABLES_DELETED`처럼): `canceled > 0`이면 취소 꼴(표시 없음), `failed.length > 0`이면 ⚠(실패), 그 밖 ✓. 다시 읽기는 `created + updated > 0`일 때.
 
 ## 7. 코드 자리 · 메시지
 
 - **순수 `src/lib/importers.ts`**(새): `parseImport(text, base) → { items: ImportItem[]; sets: string[]; overridden: number; error?: ImportReadError }`(§3.1–§3.3 · §3.5 · §3.7 이름 짝까지, 별칭 대상은 이름만) · `classifyImport(items, existing, tier) → ImportRow[]`(§4 · §5 — 플러그인이 부르되 figma 없이 시험). `readWeightStyle` · `exportModeKey`는 `exporters.ts`에서 가져다 쓴다(둘 다 이미 export).
 - **메시지(`shared/messages.ts`):** UI → 플러그인 `IMPORT_PREVIEW{reqId, items}` · `IMPORT_APPLY{reqId, items, on: string[]}`(켠 줄 id) · `CANCEL{op:'import'}`. 플러그인 → UI `IMPORT_PREVIEW_RESULT{reqId, rows}` · `PROGRESS{op:'import'}` · `IMPORT_RESULT{reqId, created, updated, skipped, failed: {name, reason}[], canceled}` · `ERROR{op:'IMPORT_APPLY'}`.
 - 플러그인은 `IMPORT_APPLY` 때 `classifyImport`를 **다시** 돌려 미리보기 뒤 바뀐 것(그새 누가 변수를 바꿈)을 막는다 — 켠 줄이 이제 Same이면 건너뜀, 이제 Can't import면 실패(사유 그대로), New였는데 같은 이름이 생겼으면 Different로 보고 확인 없이 바꾸지 않고 실패 `import.failChanged` "Changed since preview — read again".
-- 쓰기 잠금 · 작업 이름: `ui.ts` `OPS` 표에 `IMPORT_APPLY: { results: ['IMPORT_RESULT'], label: 'op.import', go: () => showTab('variables'), write: true, rereadOnError: true }`(다른 쓰기와 같은 줄 서기 — 잠금 사유는 `bind.waitOp`의 `{op}` 자리에 `op.import` "Import from JSON"). 오류 자리 표 `OP_STATUS`에도 `IMPORT_APPLY`를 더해 팝업이 열려 있으면 ⑤로 보낸다(unused `onUnusedError`와 같은 길). 진행은 `case 'PROGRESS'`에서 `op === 'import'`를 팝업 띠로(unused `onUnusedProgress`와 같은 길). 읽기 왕복 `IMPORT_PREVIEW`는 쓰지 않으므로 `OPS`가 아니다(unused 읽기와 같음).
+- 쓰기 잠금 · 작업 이름: `ui.ts` `OPS` 표에 `IMPORT_APPLY: { results: ['IMPORT_RESULT'], label: 'op.import', go: () => showTab('variables'), write: true, rereadOnError: true }`(다른 쓰기와 같은 줄 서기 — 잠금 사유는 `bind.waitOp`의 `{op}` 자리에 `op.import` "Import from JSON"). 오류는 `case 'ERROR'`에서 `onUnusedError`처럼 먼저 도는 새 `onImportError`가 `ERROR{op:'IMPORT_APPLY'}`를 가로챈다(`OP_STATUS`는 쓰지 않음): ⓐ 팝업이 열려 있으면 ⑤ ⓑ 닫혔고 최소화가 아니면 error Toast `import.errApply` "Couldn't import"(`explainError` 한 줄은 `tip`) ⓒ 최소화 중이면 다른 쓰기 작업의 최소화 오류 규칙(OPS). 진행은 `case 'PROGRESS'`에서 `op === 'import'`를 팝업 띠로(unused `onUnusedProgress`와 같은 길). 읽기 왕복 `IMPORT_PREVIEW`는 쓰지 않으므로 `OPS`가 아니다(unused 읽기와 같음).
 
 ## 8. 문구(새 키 — 영어, EN-P1–EN-P12)
 
@@ -217,7 +217,9 @@
 | `import.confirmBody` | Layers using them will change |
 | `import.confirmOk` | Update |
 | `import.applying` | Importing… {done} / {total} |
-| `import.done` | {c} new · {u} updated · {undo} to undo |
+| `import.done` | {c} new · {u} updated |
+| `import.undoPart` | ` · {undo} to undo` |
+| `import.errApply` | Couldn't import |
 | `import.doneNone` | Nothing imported |
 | `import.skippedPart` · `failedPart` · `canceledPart` | ` · {s} skipped` · ` · {f} failed` · ` · {x} canceled` |
 | `import.failMode` | Couldn't add mode “{mode}” — Figma plan limit |
