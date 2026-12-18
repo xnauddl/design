@@ -7,6 +7,7 @@ import { t, setUndoKey, hasString } from './lib/i18n';
 import { isHexColor } from './lib/bindDisplay';
 import { placeKey, carryRowChecks, offRowKeys, checksFromOffRows, groupByVarKind, type RowGroup } from './lib/bindGroups';
 import { type StyleCluster, type TextStyleSpec, rampToSpecs, tsSig } from './lib/textStyles';
+import { stvNewCount, type StvGroup, type StvRow, type StvWhy } from './lib/styleVars';
 import { headState, headToggleTarget, mergeSameNameTokens, buildRenameTree, type RenameTreeItem } from './lib/treeState';
 import { renderTree, focusRow, type TreeItem } from './treeList';
 import { type Tier } from './lib/entitlements';
@@ -67,8 +68,8 @@ function requestPrereq(): void {
   setTimeout(() => { prereqInFlight = false; }, 3000);
 }
 /* 도구 탭 상태(ia-v4 §4.11a "S-6b") — 시작 때 부르는 updateGates · renderWaitLocks · readScreen이 읽으므로 맨 위에 둔다. */
-type ToolId = 'palette' | 'dark' | 'ts' | 'component';
-type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'component';
+type ToolId = 'palette' | 'dark' | 'ts' | 'stv' | 'component';
+type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'stv' | 'component';
 let toolScreen: ToolScreen = 'list';
 /** 다크 · 텍스트 스타일 화면의 조용한 읽기를 쓰기 중에 미뤘는가(ia-v4 §4.11a S-6c1 ①). */
 let toolDeferred = false;
@@ -118,6 +119,22 @@ let tsSelSent: TsSelBase | null = null;
 const tsSelOwned = new Set<number>();
 /** 실행을 보낸 읽은 기준(rememberMainsBound) — 기본 모습 실행이면 null. */
 let tsMakeBase: string | null = null;
+/* 스타일 → 변수(ia-v4 §4.11b — B.127) — 읽은 계획 · 끈 줄 · 실행 · 결과. 전부 무료(ST-D6). */
+let stvGroups: StvGroup[] | null = null;
+let stvSkipped = 0;
+let stvReadReq = 0;
+const stvReadOwned = new Set<number>();
+let stvReading = false;
+let stvReadFailed = false;
+/** 끈 스타일 id(기본 켬 — 다시 읽어도 남음). */
+const stvOff = new Set<string>();
+let stvRunReq = 0;
+let stvRunMsg: Extract<UiToCode, { type: 'STV_RUN' }> | null = null;
+let stvRunning = false;
+type StvResultMsg = Extract<CodeToUi, { type: 'STV_RESULT' }>;
+let stvResult: StvResultMsg | null = null;
+const stvCollapsed = new Set<string>();
+let stvFocusPending = false;
 function toolRow(id: ToolId): HTMLElement { return $('toolList').querySelector<HTMLElement>(`[data-tool="${id}"]`)!; }
 /* 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106) — 1단계 분석 · 2단계 결과. 상태는 screen.ts가 든다. */
 const cg = createGenerator({
@@ -3741,7 +3758,7 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
   });
 }
 /** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
-const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot'];
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot', 'stvFoot'];
 /** 지금 화면의 보이는 아래 고정 줄. */
 function visibleFoot(): HTMLElement | null {
   for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
@@ -4035,6 +4052,7 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
   FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
+  STV_RUN: { results: ['STV_RESULT'], label: 'op.stv', go: () => goTool('stv'), write: true }, // 스타일 → 변수(§4.11b — B.127)
   APPLY: { results: ['APPLY_RESULT'], label: 'op.find', go: goLayer('bind'), write: false }, // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
   APPLY_SELECTED: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: true },
   // IA v4 §4.6 쓰기 잠금 — 클릭 연결 · 새 변수 · 복제 · 삭제
@@ -4069,6 +4087,7 @@ const WAIT_LINK_IDS = [
   'btnGenDark', // GENERATE_DARK_MODE — 도구 탭 다크
   'btnTsMake', // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
   'btnTsRead', // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
+  'btnStvRun', // STV_RUN — 도구 탭 스타일 → 변수(§4.11b — B.127)
   'btnRename', // RENAME_APPLY
   'btnMakeRun', // 만들기 화면 실행(§4.3)
   'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
@@ -4117,7 +4136,7 @@ function renderWaitLocks(): void {
   // 쓰기 중에 미룬 팔레트 미리보기 — 잠금이 풀렸고 그 화면이 보일 때만 1번(ia-v4 §4.11a "S-6b" T-P24 ①)
   if (palDeferred && !writeLockReason() && activeTab === 'tools' && toolScreen === 'palette' && !isMini) palRequestCount();
   // 다크 · 텍스트 스타일 화면의 미룬 읽기도 같은 때 1번(§4.11a S-6c1 ①)
-  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts') && !isMini && isPaid) toolRead();
+  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (((toolScreen === 'dark' || toolScreen === 'ts') && isPaid) || toolScreen === 'stv') && !isMini) toolRead();
   cg.onLocks(); // 컴포넌트 만들기 — [분석] 잠금 · 미룬 선택 읽기
 }
 /** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다.
@@ -4246,7 +4265,7 @@ function readScreen(why: ReadWhy): void {
   if ((why === 'work' || (why === 'expand' && varTableOnExpand)) && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
   if (why !== 'enter') varTableOnExpand = false;
   if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
-  if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
+  if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts' || toolScreen === 'stv')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
   if (activeTab === 'tools' && toolScreen === 'component') cg.reread(true); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢ · 2 미리보기는 변수 다시 읽기 §3.7 ③)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
@@ -4548,7 +4567,7 @@ $('btnVarEmptyMake').addEventListener('click', (e) => { if (!baseline) return; s
 /* ---------- 도구 탭(ia-v4 §4.11a "S-6b" — B.56) — 도구 목록 · 브랜드 팔레트 ---------- */
 /** 도구 목록 줄 — 🔒(무료 · 다크 · 텍스트 스타일만, T-D2) · 접근성 이름 "{이름} · {설명}"(+ " · 유료"). */
 function renderToolRows(): void {
-  const rows: [ToolId, string, string, boolean][] = [['palette', 'tools.palette', 'tools.paletteSub', false], ['dark', 'tools.dark', 'tools.darkSub', true], ['ts', 'tools.textStyles', 'tools.textStylesSub', true]];
+  const rows: [ToolId, string, string, boolean][] = [['palette', 'tools.palette', 'tools.paletteSub', false], ['dark', 'tools.dark', 'tools.darkSub', true], ['ts', 'tools.textStyles', 'tools.textStylesSub', true], ['stv', 'tools.stv', 'tools.stvSub', false]];
   for (const [id, nm, sub, paid] of rows) {
     const row = toolRow(id);
     const locked = paid && !isPaid;
@@ -4559,7 +4578,7 @@ function renderToolRows(): void {
   // 컴포넌트 만들기 — 베타 동안 전부 무료(CG6-D1 · 🔒 없음). .tool-end가 aria-hidden이라 버튼 이름에 싣는다.
   toolRow('component').setAttribute('aria-label', `${t('tools.component')} · ${t('tools.componentSub')} · ${t('tools.beta')}`);
 }
-const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', component: 'tools.component' };
+const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', stv: 'tools.stv', component: 'tools.component' };
 /** 도구 탭 안 화면 바꾸기 — 목록 · 팔레트 · 다크 · 텍스트 스타일. 머리 하나를 함께 쓴다(§4.11a S-6c1 ①). 스크롤은 화면 열쇠 `tools:*`로 기억(T-P3). */
 function showToolScreen(sc: ToolScreen): void {
   const prev = toolScreen;
@@ -4574,6 +4593,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (sc !== 'list') $('toolTitle').textContent = t(TOOL_TITLE[sc]);
   $('toolPalette').hidden = sc !== 'palette';
   $('toolComponent').hidden = sc !== 'component';
+  $('toolStv').hidden = sc !== 'stv';
   renderToolLock();
   syncFootShadow();
   if (!changed || activeTab !== 'tools') return;
@@ -4582,6 +4602,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (currentToast()) judgeToastSpace();
   if (sc === 'palette') { palRedraw(); palRequestCount(); }
   if (sc === 'dark' || sc === 'ts') { if (sc === 'ts') renderTsScreen(); toolRead(); }
+  if (sc === 'stv') { stvResult = null; renderStvScreen(); toolRead(); } // 들어올 때마다 읽는다(§4.11b "읽기 때")
   if (sc === 'component') cg.enter();
 }
 /** 잠금 안내(§4.11a S-6c1 ②) — UI가 무료로 알 때 다크 · 텍스트 스타일 화면 몸통 대신. 유료가 되면 들어올 때 읽는 것을 읽는다. */
@@ -4619,6 +4640,12 @@ function toolEnterFocus(): void {
     else $('btnGenDark').focus();
     return;
   }
+  if (toolScreen === 'stv') {
+    const first = $('stvTree').querySelector<HTMLElement>('[data-tkey]');
+    if (first?.dataset.tkey && !$('stvTree').hidden) focusRow($('stvTree'), first.dataset.tkey);
+    else { stvFocusPending = !stvGroups; $('btnToolBack').focus(); }
+    return;
+  }
   if (toolScreen === 'ts') {
     if (!$('tsFail').hidden) { $('btnTsRetry').focus(); return; }
     if (!tsRows) { tsFocusPending = true; $('btnToolBack').focus(); return; } // 읽는 중 — 트리가 생기면 첫 줄로
@@ -4627,7 +4654,9 @@ function toolEnterFocus(): void {
 }
 /** 다크 · 텍스트 스타일 화면의 조용한 읽기 — 무료(잠금 안내) · 작은 창이면 보내지 않고, 쓰기 중이면 미룬다(T-P24 ①). */
 function toolRead(): void {
-  if (isMini || !isPaid || activeTab !== 'tools') return;
+  if (isMini || activeTab !== 'tools') return;
+  if (toolScreen === 'stv') { stvRead(); return; } // 무료도 읽는다(ST-P1)
+  if (!isPaid) return;
   if (toolScreen !== 'dark' && toolScreen !== 'ts') return;
   if (toolScreen === 'ts' && (tsSel || tsSelReq)) { toolDeferred = false; return; } // 읽은 모습 · [읽기] 읽는 중은 조용히 다시 읽지 않는다(T-D25)
   if (writeLockReason()) { toolDeferred = true; return; }
@@ -4662,10 +4691,225 @@ $('toolList').addEventListener('click', (e) => {
   toolEnterFocus();
 });
 /** OPS [보기] — 도구 탭 그 화면으로(T-D5 — ←는 도구 목록). */
-function goTool(id: 'dark' | 'ts' | 'component'): void {
+function goTool(id: 'dark' | 'ts' | 'stv' | 'component'): void {
   showTab('tools');
   showToolScreen(id);
   toolEnterFocus();
+}
+
+/* ---------- 스타일 → 변수(ia-v4 §4.11b — B.127) ----------
+   읽기(STV_READ) → 미리보기 트리 · 아래 요약 · [Connect {s} styles] → STV_RUN → 결과(목록 자리). 전부 무료(ST-D6). */
+const STV_GROUP_KEY: Record<StvGroup['kind'], string> = { color: 'stv.grpColor', text: 'stv.grpText', effect: 'stv.grpEffect' };
+const STV_WHY_KEY: Record<StvWhy, string> = { connected: 'stv.whyConnected', paint: 'stv.whyPaint', noShadow: 'stv.whyNoShadow', nothing: 'stv.whyNothing', changed: 'stv.whyChanged' };
+const STV_PROP_KEY = { size: 'stv.propSize', lh: 'stv.propLh', ls: 'stv.propLs', font: 'stv.propFont' } as const;
+/** 이름 칸 열 — 줄 왼쪽 글 폭 120(시안 v3). */
+const STV_COL = 168;
+const stvOn = (r: StvRow): boolean => !r.why && !stvOff.has(r.id);
+/** 조용한 읽기 — 작은 창 · 결과 화면 · 실행 중이면 보내지 않고, 다른 쓰기 중이면 미룬다(T-P24 ①). */
+function stvRead(): void {
+  if (stvResult || stvRunning) { toolDeferred = false; return; }
+  if (writeLockReason()) { toolDeferred = true; return; }
+  toolDeferred = false;
+  const reqId = ++bindReqSeq;
+  stvReadReq = reqId;
+  stvReadOwned.add(reqId);
+  stvReading = true;
+  opSilent = true;
+  send({ type: 'STV_READ', reqId });
+  opSilent = false;
+  renderStvScreen();
+}
+function stvSwatch(r: StvRow): HTMLElement {
+  if (r.kind === 'text') return trLeadAa();
+  const l = document.createElement('span');
+  l.className = 'tr-lead vr-sw';
+  l.setAttribute('aria-hidden', 'true');
+  if (r.swatch) l.style.background = r.swatch;
+  return l;
+}
+function stvName(text: string): HTMLElement {
+  const n = document.createElement('span');
+  n.className = 'tr-lt';
+  n.textContent = text;
+  return n;
+}
+function stvWhyEl(text: string): HTMLElement {
+  const w = document.createElement('span');
+  w.className = 'stv-why';
+  w.textContent = text;
+  return w;
+}
+const stvChipText = (c: { sem?: string; glob: string }): string => (c.sem ? `${c.sem}, ${c.glob}` : c.glob);
+function renderStvScreen(): void {
+  const tree = $('stvTree');
+  const res = stvResult;
+  $('stvReading').hidden = !(stvReading && !stvGroups && !res);
+  const failShown = !stvReading && stvReadFailed && !stvGroups && !res;
+  $('stvFail').hidden = !failShown;
+  if (failShown) $('stvFailText').textContent = t('stv.readFail');
+  const empty = !res && !!stvGroups && stvGroups.length === 0;
+  $('stvEmpty').hidden = !empty;
+  $('btnStvReread').hidden = !!res || stvReading || !stvGroups || stvRunning;
+  const items: TreeItem[] = [];
+  if (stvGroups && !res) {
+    for (const g of stvGroups) {
+      const kids: TreeItem[] = [];
+      for (const r of g.rows) {
+        const cells: HTMLElement[] = [stvSwatch(r), stvName(r.name)];
+        const parts: string[] = [r.name];
+        if (r.why) {
+          const w = t(STV_WHY_KEY[r.why]);
+          cells.push(stvWhyEl(w));
+          parts.push(w);
+        } else for (const c of r.chips) { cells.push(trChip(c.sem ?? c.glob, c.sem ? c.glob : null)); parts.push(stvChipText(c)); }
+        const props = r.why ? [] : r.props;
+        for (const p of props) parts.push(`${t(STV_PROP_KEY[p.prop])} ${p.pct != null ? t('stv.pctKept', { n: p.pct }) : p.chip ? stvChipText(p.chip) : ''}`.trim());
+        const on = stvOn(r);
+        kids.push({
+          key: `stv:${r.id}`, indent: 8, off: !on, cls: r.why ? 'stv-locked' : undefined, cells, aria: parts.join(', '),
+          sw: { state: r.why ? null : on, label: parts.join(', '), onToggle: () => { if (stvRunning || r.why) return; if (stvOff.has(r.id)) stvOff.delete(r.id); else stvOff.add(r.id); renderStvScreen(); } },
+        });
+        for (const p of props) {
+          const pc: HTMLElement[] = [];
+          const lead = document.createElement('span');
+          lead.className = 'tr-lead';
+          lead.setAttribute('aria-hidden', 'true');
+          pc.push(lead, stvName(t(STV_PROP_KEY[p.prop])));
+          if (p.pct != null) pc.push(stvWhyEl(t('stv.pctKept', { n: p.pct })));
+          else if (p.chip) pc.push(trChip(p.chip.sem ?? p.chip.glob, p.chip.sem ? p.chip.glob : null));
+          kids.push({ key: `stvp:${r.id}:${p.prop}`, indent: 8, off: !on, cls: 'stv-prop', cells: pc });
+        }
+      }
+      const n = g.rows.length;
+      items.push({ key: `stvg:${g.kind}`, head: true, name: t(STV_GROUP_KEY[g.kind]), countText: t('stv.grpCount', { n }), indent: 8, children: kids });
+    }
+  }
+  tree.hidden = !stvGroups || !!res || empty;
+  renderTree(tree, items, { collapsed: stvCollapsed, rerender: renderStvScreen, expandLabel: t('tree.expand'), collapseLabel: t('tree.collapse'), locked: stvRunning, look: 'vlike', col: STV_COL });
+  // 스타일 줄 · 속성 줄은 머리와 같은 왼쪽 끝(시안 v3) — 트리의 깊이 들여쓰기(인라인)를 덮는다.
+  for (const row of Array.from(tree.querySelectorAll<HTMLElement>('.tr[aria-level="2"], .tr.stv-prop'))) row.style.paddingLeft = 'var(--space-2)';
+  // 속성 줄(ST-D8)은 스위치 · 정지점이 없다 — 화살표 이동에서 뺀다(스타일 줄 접근성 이름에 그 글을 이었다).
+  for (const row of Array.from(tree.querySelectorAll<HTMLElement>('.tr.stv-prop'))) {
+    row.removeAttribute('data-tkey');
+    row.removeAttribute('tabindex');
+    row.setAttribute('role', 'presentation');
+    row.setAttribute('aria-hidden', 'true');
+  }
+  tipTruncatedNames(tree);
+  renderStvResult();
+  // 아래 고정 줄 — 요약 · [Connect {s} styles] / 결과면 [View variables] · [Done]
+  const sum = $('stvSum');
+  const run = $('btnStvRun') as HTMLButtonElement;
+  $('stvFoot').hidden = empty;
+  $('btnStvView').hidden = !res;
+  if (res) {
+    sum.textContent = '';
+    run.textContent = t('stv.doneBtn');
+    setLock(run, null);
+    run.classList.add('primary', 'ds-btn--primary');
+  } else {
+    const s = stvGroups ? stvGroups.reduce((a, g) => a + g.rows.filter(stvOn).length, 0) : 0;
+    const c = stvGroups ? stvNewCount(stvGroups, stvOn) : 0;
+    sum.textContent = !stvGroups ? '' : stvRunning ? t('stv.running') : (c ? t('stv.sum', { c }) : t('stv.sumNone')) + (stvSkipped ? t('stv.sumSkip', { h: stvSkipped }) : '');
+    run.textContent = t('stv.run', { s });
+    const reason = stvRunning ? t('stv.running') : !stvGroups ? t('stv.reading') : s === 0 ? t('stv.needOn') : null;
+    setLock(run, reason ? 'prereq' : null, reason ?? '');
+    run.classList.toggle('primary', !reason);
+    run.classList.toggle('ds-btn--primary', !reason);
+  }
+  if (stvFocusPending && stvGroups) {
+    stvFocusPending = false;
+    if (document.activeElement === $('btnToolBack')) toolEnterFocus();
+  }
+  syncFootShadow();
+}
+/** 결과(§4.11b "결과") — 목록 자리에 첫 줄(초록) · reused · skipped(주황, 이유 처음 3개) · failed · 안내. */
+function renderStvResult(): void {
+  const box = $('stvResult');
+  const r = stvResult;
+  box.hidden = !r;
+  box.replaceChildren();
+  if (!r) return;
+  const line = (text: string, head: boolean, tone?: 'ok' | 'warn' | 'err', tip?: string): void => {
+    const row = document.createElement('div');
+    row.className = `tr mk-res stv-res${head ? ' tr-head' : ''}`;
+    const sp = document.createElement('span');
+    sp.className = `${head ? 'tr-name' : 'tr-cnt'}${tone ? ` stv-${tone}` : ''}`;
+    sp.textContent = text;
+    if (tip) sp.title = tip;
+    row.appendChild(sp);
+    box.appendChild(row);
+  };
+  line(t('stv.done', { s: r.connected, c: r.created }), true, 'ok');
+  if (r.reused > 0) line(t('stv.reused', { r: r.reused }), false);
+  if (r.skipped.length) {
+    const names = r.skipped.slice(0, 3).map((x) => x.name || t(STV_WHY_KEY[x.why]));
+    line(t('stv.skipped', { h: r.skipped.length }) + names.map((n) => ` · ${n}`).join(''), false, 'warn', r.skipped.map((x) => `${x.name} — ${t(STV_WHY_KEY[x.why])}`).join('\n'));
+  }
+  if (r.failed.length) line(t('stv.failed', { f: r.failed.length }), false, 'err', r.failed.map((x) => `${x.name} — ${x.message}`).join('\n'));
+  line(t('stv.doneHint'), false);
+}
+function stvSendRun(m: Extract<UiToCode, { type: 'STV_RUN' }>): void {
+  const reqId = ++bindReqSeq;
+  stvRunReq = reqId;
+  stvRunMsg = m;
+  stvRunning = true;
+  send({ ...m, reqId });
+  renderStvScreen();
+}
+$('btnStvRun').addEventListener('click', (e) => {
+  if (stvResult) { stvResult = null; stvGroups = null; renderStvScreen(); toolRead(); return; } // [Done] — 목록을 다시 읽는다
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || stvRunning || !stvGroups) return; // 사유는 잠금 처리기가(§2.3)
+  const styles = stvGroups.flatMap((g) => g.rows.filter(stvOn).map((r) => ({ id: r.id, sig: r.sig })));
+  if (!styles.length) return;
+  stvSendRun({ type: 'STV_RUN', styles });
+});
+$('btnStvReread').addEventListener('click', () => toolRead());
+$('btnStvRetry').addEventListener('click', () => { stvReadFailed = false; toolRead(); });
+$('btnStvView').addEventListener('click', () => {
+  // 변수 탭 · 플러그인 Global 컬렉션으로(§4.11b "결과")
+  const g = vmCols.find((c) => c.tier === 1 && c.tierWhy?.kind === 'owned');
+  if (g) { sideSel = { kind: 'col', id: g.id }; grpFilter = null; openOnlyCol(g.id); }
+  showTab('variables');
+});
+function stvRetry(): void {
+  if (!stvRunMsg) return;
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  stvSendRun(stvRunMsg);
+}
+/** 스타일 → 변수 응답 — 받으면 true. 옛 번호의 읽기 응답은 삼킨다. */
+function toolTakesStv(msg: CodeToUi, rid: number): boolean {
+  if (stvReadOwned.has(rid)) {
+    stvReadOwned.delete(rid);
+    if (rid !== stvReadReq) return true;
+    stvReading = false;
+    if (msg.type === 'STV_PLAN') {
+      stvGroups = msg.groups;
+      stvSkipped = msg.skipped;
+      stvReadFailed = false;
+    } else if (msg.type === 'ERROR') {
+      if (!stvGroups) stvReadFailed = true;
+      else notify(t('stv.readFail'), 'warning', { tip: msg.message });
+    } else return true;
+    if (activeTab === 'tools' && toolScreen === 'stv') renderStvScreen();
+    return true;
+  }
+  if (stvRunReq && rid === stvRunReq) {
+    if (msg.type === 'STV_RESULT') {
+      stvResult = msg;
+      if (msg.failed.length) notify(t('stv.failed', { f: msg.failed.length }), 'warning', { tip: msg.failed.map((x) => `${x.name} — ${x.message}`).join('\n') });
+    } else if (msg.type === 'ERROR') {
+      const fe = explainError(msg.message);
+      notify(fe.message, 'error', { tip: msg.message, ...(fe.retryable ? { action: { label: t('common.retry'), run: stvRetry } } : {}) });
+    } else return true;
+    stvRunReq = 0;
+    stvRunning = false;
+    renderStvScreen();
+    if (stvResult && activeTab === 'tools' && toolScreen === 'stv') ($('btnStvRun') as HTMLButtonElement).focus();
+    return true;
+  }
+  return false;
 }
 
 /* 텍스트 스타일 도구(§4.11a S-6c1 ③-b) — 기본 단계 6줄 · 줄 열쇠는 순번 · 글꼴 · "글자 변수도 만들어 붙이기"(기본 끔). */
@@ -5206,6 +5450,7 @@ function toolTakes(msg: CodeToUi): boolean {
   if (rid == null) return false;
   if (cg.takes(msg)) return true; // 컴포넌트 만들기(generator.md §3.1)
   if (toolTakesDarkTs(msg, rid)) return true;
+  if (toolTakesStv(msg, rid)) return true;
   if (palOwned.has(rid)) {
     palOwned.delete(rid);
     const key = palReqKey.get(rid);

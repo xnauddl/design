@@ -44,3 +44,4 @@ export * from '../component/genplan'; // 7단계 생성 승인 · 생성 기록(
 export * from '../component/applyplan'; // 8단계 적용 계획 · 기록(generator.md §3.6 · §8 — B.111)
 export * from '../component/mapplan'; // 5단계 변수 매핑 표 계산(generator.md §3.4 · §6 — B.109)
 export * from '../component/propplan'; // 6단계 속성 줄 계산(generator.md §3.5 — B.110)
+export * from './styleVars'; // 도구 탭 스타일 → 변수 계획(ia-v4 §4.11b — B.127)

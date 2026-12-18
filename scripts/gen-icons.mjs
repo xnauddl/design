@@ -23,6 +23,8 @@ export const ICON_NAMES = [
   'chevron-left',
   // B.119(ia-v4 §2.13 EX-D2): 변수 탭 머리 줄 [내보내기] — 탭 줄 external-link를 대신함
   'download',
+  // B.127(ia-v4 §4.11b ST-D4): 도구 목록 "Styles to variables" 줄
+  'arrow-left-right',
 ];
 
 // 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.
