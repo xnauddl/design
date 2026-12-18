@@ -513,6 +513,22 @@
     #tsTree .vchip .vl, #makeTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
     #tsFamily { width: 180px; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    /* 스타일 → 변수(ia-v4 §4.11b — B.127) — 안내 줄 오른쪽 [Read again] · 글자 속성 줄(들여쓰기 12 · 이름 회색 · 스위치 없음) · 요약 */
+    .stv-hint { display: flex; align-items: center; gap: var(--space-2); }
+    .stv-hint .grow { flex: 1; }
+    .tree.vlike .tr.stv-prop .tr-lt { padding-left: var(--space-3); box-sizing: border-box; color: var(--color-text-secondary); }
+    .tree.vlike .tr.stv-prop .tr-lead { width: 16px; }
+    /* 줄은 머리 줄과 같은 x(시안 v3 — 종류 머리 아래 한 단뿐) · 속성 줄은 화살표 이동에서 빠져(data-tkey 없음) vlike 줄 모양을 따로 준다 */
+    #stvTree.vlike .tr.stv-prop { height: 32px; min-height: 32px; gap: 0; padding-right: var(--space-2); border-bottom: 0; }
+    .tr .stv-why { margin-left: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stv-sum { font-size: var(--font-size-sm); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #stvFoot .grow { flex: 1; }
+    .tree.vlike .tr.stv-locked { opacity: .55; }
+    .tr.stv-res { border: 0; }
+    .tr.stv-res .tr-cnt { margin: 0; }
+    .tr.stv-res .stv-ok { color: var(--color-state-success); }
+    .tr.stv-res .stv-warn { color: var(--color-state-warning); }
+    .tr.stv-res .stv-err { color: var(--color-state-error); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
     .pal-in input[type="text"] { width: 90px; }
     /* TS-S 읽기 줄 — 회색 글 + [읽기](이름만 줄임 · 꼬리는 그대로) */
@@ -1227,6 +1243,7 @@
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="palette"></i></span><span class="tool-tx"><b data-i18n="tools.palette">Brand palette</b><small data-i18n="tools.paletteSub">Steps, harmony and neutrals from a base color</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">Dark mode</b><small data-i18n="tools.darkSub">Fills Dark values by flipping Light colors</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">Default steps or selected text as text styles</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="stv"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="arrow-left-right"></i></span><span class="tool-tx"><b data-i18n="tools.stv">Styles to variables</b><small data-i18n="tools.stvSub">Connect variables to local styles</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="component"></i></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Components and sets from frames inside a frame</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><i data-ds-icon="chevron-right"></i></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
@@ -1309,6 +1326,21 @@
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
         <button id="btnTsMake" class="primary ds-btn--primary" type="button"></button>
+      </div>
+    </div>
+    <!-- 스타일 → 변수(ia-v4 §4.11b — B.127): 안내 줄 + [Read again] · 트리(종류 머리 줄 · 스타일 줄 · 글자 속성 줄) · 결과 · 아래 고정 줄. 카드 없음(§2.8). -->
+    <div id="toolStv" hidden>
+      <div class="pal-hint stv-hint"><span data-i18n="stv.hint">Local styles only · layers stay the same</span><span class="grow"></span><button class="link ds-btn--link" id="btnStvReread" type="button" hidden data-i18n="stv.readAgain">Read again</button></div>
+      <div class="tl-reading" id="stvReading" hidden data-i18n="stv.reading">Reading styles…</div>
+      <div class="tl-fail" id="stvFail" hidden><span class="grow" id="stvFailText"></span><button class="ds-btn--secondary" id="btnStvRetry" type="button" data-i18n="common.retry">Try again</button></div>
+      <div class="bind-empty" id="stvEmpty" hidden><span class="be-text" data-i18n="stv.empty">No local color, text or effect styles</span></div>
+      <div id="stvTree" class="tree" role="treegrid" data-i18n-aria-label="tools.stv" aria-label="Styles to variables"></div>
+      <div id="stvResult" class="tree vlike" hidden></div>
+      <div class="sub-foot" id="stvFoot">
+        <span class="stv-sum" id="stvSum"></span>
+        <span class="grow"></span>
+        <button id="btnStvView" class="ds-btn--secondary" type="button" hidden data-i18n="stv.view">View variables</button>
+        <button id="btnStvRun" class="primary ds-btn--primary" type="button"></button>
       </div>
     </div>
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->

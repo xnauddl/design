@@ -7113,8 +7113,8 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 끝에서 → 처음(선택)으로 돈다', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true');
   await p.click('#tabbtn-tools');
   const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
-  check('S-6b 목록 네 줄(B.106 컴포넌트 만들기 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
-    rows.length === 4 && rows[3].t === 'component' && rows[3].lock === '' && rows[3].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
+  check('S-6b 목록 다섯 줄(B.127 스타일 → 변수 · B.106 컴포넌트 만들기 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
+    rows.length === 5 && rows[3].t === 'stv' && rows[3].lock === '' && rows[4].t === 'component' && rows[4].lock === '' && rows[4].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
   check('S-6b 안내 글 · 임시 알림 없음(S-6c1)', (await p.textContent('#toolList .tools-intro')) === 'Creates in the file — no selection needed' && (await p.$('#toolList .tools-temp')) === null);
   const badList = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
@@ -10014,6 +10014,56 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.117 VM-D8 다시 열면 — 아래 줄 [내보내기*] · 오류 상자 없음', (await p.$eval('#btnExport', (b) => !!b.closest('.m-foot') && b.classList.contains('primary'))) && (await p.$$('.modal .ux.danger')).length === 0);
     await p.close();
   }
+}
+
+{
+  // B.127 스타일 → 변수(ia-v4 §4.11b) — 무료도 읽기 · 줄(칩 · 이유 · 글자 속성 줄) · 요약 · 끈 줄 · 실행 · 결과 · [Done] 다시 읽기
+  const { planStv } = await import(new URL('../dist/pure.mjs', import.meta.url));
+  const pt = (hex, o = {}) => ({ type: 'SOLID', visible: true, hex, alpha: 1, bound: false, ...o });
+  const styles = [
+    { id: 'c1', name: 'Primary/Default', kind: 'color', paints: [pt('#1c6ef2')] },
+    { id: 'c3', name: 'Hero/Gradient', kind: 'color', paints: [{ type: 'GRADIENT_LINEAR', visible: true, bound: false }] },
+    { id: 't1', name: 'Body/Medium', kind: 'text', text: { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 150 }, letterSpacing: { unit: 'PIXELS', value: 0 }, family: 'Inter', bound: { fontSize: false, lineHeight: false, letterSpacing: false, fontFamily: false } } },
+  ];
+  const plan = planStv(styles, []);
+  const p = await open(560, 'tools');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  const aria = await p.getAttribute('#toolList [data-tool="stv"]', 'aria-label');
+  check('B.127 도구 줄 — 🔒 없음 · 접근성 이름 "{이름} · {설명}"', aria === 'Styles to variables · Connect variables to local styles' && (await p.$$('#toolList [data-tool="stv"] .tool-lock')).length === 0, aria);
+  await p.click('#toolList [data-tool="stv"]');
+  await p.waitForTimeout(40);
+  const rd = (await sent(p, 'STV_READ')).at(-1);
+  check('B.127 무료도 들어오면 STV_READ(ST-P1) · 읽는 중 글', !!rd && (await visible(p, '#stvReading')) && !(await visible(p, '#toolLock')));
+  await recv(p, { type: 'STV_PLAN', reqId: rd.reqId, groups: plan.groups, skipped: plan.skipped });
+  await p.waitForTimeout(40);
+  const rows = await p.$$eval('#stvTree .tr', (e) => e.map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
+  check('B.127 줄 — 머리 · 칩 · 이유 · 글자 속성 줄(% kept)', rows.some((r) => r.includes('Primary/Default') && r.includes('color/Primary/Default')) && rows.some((r) => r.includes('Hero/Gradient') && r.includes('Not a solid color')) && rows.some((r) => r.includes('Line height') && r.includes('150% kept')) && rows.some((r) => r.startsWith('▾Color')), JSON.stringify(rows));
+  check('B.127 속성 줄은 화살표 이동에서 빠짐(data-tkey 없음)', (await p.$$eval('#stvTree .tr.stv-prop[data-tkey]', (e) => e.length)) === 0);
+  const sum = async () => p.$eval('#stvSum', (e) => e.textContent);
+  const runText = async () => p.$eval('#btnStvRun', (e) => e.textContent);
+  check('B.127 요약 · 주 버튼', (await sum()) === '5 new variables · 1 skipped' && (await runText()) === 'Connect 2 styles', `${await sum()} | ${await runText()}`);
+  await p.click('#stvTree [data-tkey="stv:t1"] .bv-switch');
+  await p.waitForTimeout(30);
+  check('B.127 줄 끄기 → 요약 · 버튼 수 줄어듦', (await sum()) === '2 new variables · 1 skipped' && (await runText()) === 'Connect 1 style', `${await sum()} | ${await runText()}`);
+  await p.click('#btnStvRun');
+  await p.waitForTimeout(30);
+  const run = (await sent(p, 'STV_RUN')).at(-1);
+  check('B.127 실행 → STV_RUN{켠 스타일 · 서명}(무료 — 유료 거절 없음)', run && run.styles.length === 1 && run.styles[0].id === 'c1' && typeof run.styles[0].sig === 'string', JSON.stringify(run));
+  check('B.127 실행 중 — 버튼 잠김 · 진행 글', (await p.getAttribute('#btnStvRun', 'aria-disabled')) === 'true' && (await sum()) === 'Connecting styles…');
+  await recv(p, { type: 'STV_RESULT', reqId: run.reqId, connected: 1, created: 2, reused: 0, skipped: [{ name: 'Hero/Gradient', why: 'paint' }], failed: [] });
+  await p.waitForTimeout(40);
+  const res = await p.$$eval('#stvResult .tr', (e) => e.map((r) => r.textContent));
+  check('B.127 결과 — ✓ 줄 · skipped 이름 · 안내 · [View variables] [Done]', res[0] === '✓ 1 style connected · 2 new variables' && res.includes('1 skipped · Hero/Gradient') && res.at(-1) === 'Layers using these styles now use the variables' && (await visible(p, '#btnStvView')) && (await runText()) === 'Done', JSON.stringify(res));
+  const nRead = (await sent(p, 'STV_READ')).length;
+  await p.click('#btnStvRun');
+  await p.waitForTimeout(30);
+  check('B.127 [Done] → 목록을 다시 읽음', (await sent(p, 'STV_READ')).length === nRead + 1 && !(await visible(p, '#stvResult')));
+  const rd2 = (await sent(p, 'STV_READ')).at(-1);
+  await recv(p, { type: 'STV_PLAN', reqId: rd2.reqId, groups: [], skipped: 0 });
+  await p.waitForTimeout(30);
+  check('B.127 빈 상태 — 점선 글 · 아래 줄 없음', (await visible(p, '#stvEmpty')) && !(await visible(p, '#stvFoot')) && (await p.$eval('#stvEmpty', (e) => e.textContent.trim())) === 'No local color, text or effect styles');
+  await p.close();
 }
 
 await browser.close();

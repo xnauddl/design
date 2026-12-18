@@ -23,6 +23,7 @@ import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
+import { readStvPlan, runStv } from './lib/styleVarsIo'; // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127)
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
 import { initPlan } from './component/plan';
@@ -1132,6 +1133,22 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         const cols = await figma.variables.getLocalVariableCollectionsAsync();
         const vars = await figma.variables.getLocalVariablesAsync();
         post({ type: 'DARK_LIST', ...rid(msg), ...darkList(cols, vars) });
+        break;
+      }
+      case 'STV_READ': {
+        // 스타일 → 변수 미리보기(ia-v4 §4.11b — 읽기만 · 무료도 읽는다 ST-P1).
+        post({ type: 'STV_PLAN', ...rid(msg), ...(await readStvPlan()) });
+        break;
+      }
+      case 'STV_RUN': {
+        // 스타일 → 변수 실행 — 전부 무료(ST-D6): requirePaid를 거치지 않는다. 끝에 syncHiding(무료는 Global 숨김 없음) → ⌘Z 한 번.
+        const r = await runStv(msg.styles);
+        if (r.changed) {
+          await syncHiding(); // S-3b
+          commitUndo(figma);
+        }
+        post({ type: 'STV_RESULT', ...rid(msg), connected: r.connected, created: r.created, reused: r.reused, skipped: r.skipped, failed: r.failed });
+        if (r.changed) await postPrereq();
         break;
       }
       case 'CREATE_TEXT_STYLES': {

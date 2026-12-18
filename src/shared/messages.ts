@@ -11,6 +11,7 @@ import type { ExportFormat } from '../lib/exporters';
 import type { CgAnalysis, CgPeekFrame, CgPeekReason, FrameSnapshot } from '../component/model';
 import type { CgPlan, CgGenerationPlan } from '../component/plan';
 import type { GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
+import type { StvGroup, StvWhy } from '../lib/styleVars';
 import type { ApplyOutcome, RevertLine } from '../component/apply';
 import type { ApplyCheck, ApplyHint, ApplyRecRow, ApplySummary } from '../component/applyplan';
 import type { CgLoaded } from '../component/store';
@@ -288,6 +289,9 @@ export type UiToCode = (
   | { type: 'READ_TEXT_STYLES'; reqId?: number }
   // 도구 탭 다크 — Semantic 역할의 Light / Dark 비교 목록(ia-v4 §4.11a S-6c1 ③-a T-D19).
   | { type: 'READ_DARK_LIST'; reqId?: number }
+  // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127): 읽기(쓰지 않음) · 실행(켠 스타일 + 읽을 때 모습 — 쓰기 직전 다시 확인). 유료 검사 없음(ST-D6).
+  | { type: 'STV_READ'; reqId?: number }
+  | { type: 'STV_RUN'; reqId?: number; styles: { id: string; sig: string }[] }
   // Component Generator(generator.md §3.1 — B.106) — 고른 것 가볍게 읽기 · 기준 Frame 분석(둘 다 읽기만).
   | { type: 'CG_PEEK'; reqId?: number }
   | { type: 'CG_ANALYZE'; reqId?: number; nodeId: string; /** 확인 뒤 비움 — 분석 전에 이 파일의 계획 기록을 지운다(generator.md §3.2 ⑧ 2 — B.107b). */ clearPlan?: boolean }
@@ -365,6 +369,8 @@ export type CodeToUi = (
   | { type: 'TEXT_STYLE_CANDIDATES'; styles: TextStyleSpec[]; decimalRows?: StyleCluster[]; warnings: string[]; labeled?: number; fallback?: number; reqId?: number; existing?: ExistingStyleSig[] }
   // applied · applySkipped · applyReasons: applyTo가 있을 때만(붙인 글자 수 · 못 붙인 글자 수 · 사유별, IA v4 §4.3 "타이포 등록").
   | { type: 'TEXT_STYLES_EXISTING'; reqId?: number; existing: ExistingStyleSig[] }
+  | { type: 'STV_PLAN'; reqId?: number; groups: StvGroup[]; skipped: number }
+  | { type: 'STV_RESULT'; reqId?: number; connected: number; created: number; reused: number; skipped: { name: string; why: StvWhy }[]; failed: { name: string; message: string }[] }
   | { type: 'CG_PEEK_RESULT'; reqId?: number; frame?: CgPeekFrame; reason?: CgPeekReason }
   | { type: 'CG_ANALYSIS'; reqId?: number; snapshot: FrameSnapshot; analysis: CgAnalysis; /** 저장한 분석 버전(B.107b). */ analysisVersion: string }
   | { type: 'CG_LOADED'; reqId?: number; loaded?: CgLoaded }
