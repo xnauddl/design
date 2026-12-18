@@ -50,18 +50,18 @@
 
 ```
 ┌ Import from JSON ────────────────────────────────── ✕ ┐
-│ Found 142 items · 4 sets                               │  요약 줄(회색)
+│ Found 140 items · 4 sets                               │  요약 줄(회색)
 │ Only items turned on are imported      Turn all on · off │  맨 위 한 줄
 │ ▾ New 96                                               │  묶음 머리(위 1px 선)
 │ [●] ● color/primary/500        #3B82F6        Global   │
 │ [●]   space/4                  16             Global   │
-│ [●]   font-size/32             32  from “heading/h1”  Global│
+│ [●]   font-size/32   32 · from “heading/h1”    Global   │
 │ [●]   bg/default               → color/gray/50  Semantic │
 │ [●]   bg/default · Dark        → color/gray/900 Dark     │
 │ ▾ Different 12                                         │
 │ [ ] ● color/gray/900           #111111 → #0F0F0F Global │
 │ ▸ Same 30                                              │  처음 접힘
-│ ▾ Can't import 4                                       │
+│ ▾ Can't import 2                                       │
 │       radius/sm   Type differs — number in file, color now│
 │       shadow/md   Not supported: shadow                │
 ├─────────────────────────────────────────────────────── ┤
@@ -118,7 +118,7 @@
 - **대상 찾기(가져올 때 — 플러그인 쪽):** ① 이 파일 안의 같은 이름 항목(켜져서 함께 만들어질 때) ② 지금 로컬 변수 — 플러그인 Global → 플러그인 Semantic → 그 밖 로컬 컬렉션 순으로 같은 이름 첫 것. 없으면 Can't import `import.rsAlias` "Points to “{target}” — not found". 대상 종류가 다르면 `import.rsAliasType` "Points to “{target}” — different type".
 - 별칭이 별칭을 가리켜도 된다(Semantic → Semantic). 고리(돌아오는 별칭)는 고리 안 모두 rsAlias.
 - ①의 대상 줄이 꺼졌거나 잠겼으면 그 대상을 가리키는 줄은 지금 변수에 같은 이름이 없을 때 끔 · 잠금, 꼬리 `import.needs` "Needs “{target}”"(대상을 켜면 다시 풀림 — 처음 켬 상태로 돌아감). 지금 변수에 있으면 그 변수를 가리키고 잠그지 않는다.
-- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "Couldn't read — file is over 2 MB" · 항목(잎 — 모드 세트 잎 포함) 5,000개 넘음 `import.errMany` "Couldn't read — over 5,000 items" · 잎 0개 `import.errEmpty` "Couldn't find variables in this JSON".
+- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "Couldn't read — file is over 2 MB" · 항목(잎 — 모드 세트 잎 포함) 5,000개 넘음 `import.errMany` "Couldn't read — over 5,000 items" · 잎 0개 `import.errEmpty` "Couldn't find variables in this JSON". 5,000은 잎 수 + 칸 항목 수(§3.8)로 센다. 잎은 있는데 줄이 하나도 없으면(묶음 칸이 모두 별칭 · 건너뜀) — Same 줄이 있으면 ③′, 없으면 errEmpty.
 
 ### 3.7 모드 세트(JI-D5)
 - `global-{키}` · `semantic-{키}` 세트의 잎은 그 계층 기본 세트(`global` · `semantic`)에 **같은 이름이 있을 때만** 그 변수의 {키} 모드 값이 된다. 없으면 Can't import `import.rsNoBase` "Not in the base set".
@@ -127,13 +127,17 @@
 - 기본 세트 없이 모드 세트만 있으면 그 줄들은 모두 rsNoBase.
 
 ### 3.8 묶음 글자 토큰 나누기(JI-D9)
-- 묶음 `$value`의 칸 다섯을 본다: `fontFamily` · `fontSize` · `fontWeight` · `lineHeight` · `letterSpacing`(옛 형식 이름 `fontFamilies` 등 · 그 밖 칸 `fontStyle` · `paragraphSpacing` · `textCase` · `textDecoration`은 보지 않는다 — 요약 줄에 세지 않음).
-- **칸이 별칭**(`{…}` 하나)이면 할 일 없음 — 대상은 파일의 다른 잎이라 그 잎이 줄이 된다. 대상을 파일 · 지금 변수 어디서도 못 찾으면 그 묶음 이름으로 Can't import 한 줄 `import.rsAlias`(§3.6 — 이름 칸에 `{묶음 이름} · {칸}`).
-- **칸이 값**이면 그 값을 §3.5 그 종류 규칙으로 읽는다(글꼴 배열 → 첫 글 · 크기 rem → × 기준 · 굵기 이름 → `readWeightStyle` 숫자 · 줄 높이 · 자간은 **px만**(단위 없는 숫자 줄 높이는 배율이라 건너뜀) · `%` · `normal` · 0 · 읽지 못한 값은 건너뜀 — 줄을 만들지 않고 요약에 세지 않음. 플러그인 추출 규칙과 같다: % 줄 높이 · 자간은 변수로 만들지 않음 — `extract.ts`).
-- **받는 변수 찾기(Global — 넣을 곳은 늘 플러그인 Global):** ① 이 파일의 다른 잎 가운데 같은 글자 종류(위 다섯)이고 같은 값인 줄 → 그 줄을 쓴다(새 줄 없음) ② 지금 플러그인 Global에서 같은 글자 종류(`varKind` · 용도로 본 종류)이고 같은 값인 변수 → 그 변수를 쓴다(Same 묶음에 그 변수 이름으로 한 줄, 같은 변수는 한 번만) ③ 없으면 **새 줄** — 이름은 플러그인 추출과 같은 규칙: `font-family/{글꼴}` · `numberTokenName('font-size' | 'font-weight' | 'line-height' | 'letter-spacing', 값)`(`tokens.ts` — 예 `font-size/32` · `line-height/24` · 소수는 `_`).
-- 새 줄 이름이 플러그인 Global에 이미 있는데 값이 다르면(사용자가 `font-size/32`에 33을 넣어 둔 경우) 덮지 않는다 — Can't import `import.rsTaken` "“{name}” already holds another value".
-- 여러 묶음에서 같은 이름 · 같은 값이 나오면 줄은 하나(처음 묶음 이름을 꼬리에).
-- 새 줄 모양: New 묶음, 값 · 넣을 곳 `Global` · 꼬리 `import.fromStyle` "from “{style}”"(묶음 이름 — 우리 내보내기의 첫 조각 `typography`는 뗀 이름). 다른 New 줄처럼 켬 · 끌 수 있다. 용도는 §6.2 글자 종류 규칙.
+**칸 → 항목(읽기 — `parseImport`):**
+- 묶음 `$value`의 칸 다섯: `fontFamily` · `fontSize` · `fontWeight` · `lineHeight` · `letterSpacing`(옛 이름 `fontFamilies` · `fontSizes` · `fontWeights` · `lineHeights`도 같은 칸으로 읽음). 그 밖 칸(`fontStyle` · `paragraphSpacing` · `textCase` · `textDecoration` 등)은 보지 않는다(요약에 세지 않음).
+- 묶음 `$value` 전체가 별칭(`{typography.h1}` — 다른 묶음을 가리킴)이면 할 일 없음 — 대상 묶음이 자기 칸을 나눈다. 대상이 파일에 없으면 그 묶음 이름으로 Can't import rsAlias 한 줄.
+- **칸이 별칭**(`{…}` 하나)이면 할 일 없음 — 대상은 파일의 다른 잎이라 그 잎이 줄이 된다. 대상을 파일 · 지금 변수 어디서도 못 찾으면 그 묶음 이름으로 Can't import 한 줄 `import.rsAlias`(이름 칸에 `{묶음 이름} · {칸}`).
+- **칸이 값**이면 §3.5 그 종류 규칙으로 읽되 두 가지가 다르다(묶음은 DTCG `typography` 규칙 — `lineHeight`는 number = 배율): 단위 없는 **줄 높이 숫자는 배율이라 건너뜀**(낱 잎은 px — §3.5) · 자간 **0은 건너뜀**(플러그인 추출 `extract.ts`와 같음, 낱 잎 0은 받음). 그 밖 건너뜀: `%` 줄 높이 · 자간 · `normal` · 읽지 못한 값. 건너뛴 칸은 줄도 요약 수도 없다.
+- 읽은 칸은 **칸 항목** `{style, field, value, name}` 하나 — `name`은 플러그인 추출 이름 규칙: `font-family/{글꼴}` · `numberTokenName('font-size' | 'font-weight' | 'line-height' | 'letter-spacing', 값)`(`tokens.ts` — 예 `font-size/32` · 소수는 `_`). 굵기 이름 글은 `readWeightStyle` 숫자. 같은 `field` · 같은 값 칸 항목은 하나로 합친다(처음 묶음 이름을 `style`로).
+
+**받을 변수 찾기(견주기 — `classifyImport`, 넣을 곳은 늘 플러그인 Global):** 칸 항목마다 차례로
+1. **파일의 다른 잎:** 넣을 곳이 Global이고 기본 세트의 **값** 잎(별칭 · 모드 세트 · Can't import 줄 제외) 가운데 글자 종류가 같고 값이 같은 것. 글자 종류 = §3.5 종류(`fontSize` 등) 또는 그 잎 이름의 `textFieldOf(이름, [])`(`varKind.ts` — DTCG가 글자 크기를 `$type: dimension`으로 적어도 이름 `font/size/lg`로 알아봄). 찾으면 칸 항목은 그 줄을 따른다 — 새 줄 없음, 그 줄을 사용자가 끄면 이 칸도 들어오지 않는다.
+2. **지금 플러그인 Global 변수:** 기본 모드 값이 별칭이 아닌 값이고 글자 종류(`textFieldOf(이름, 용도)`)가 같고 값이 같은 것(굵기 글 변수는 `readWeightStyle` 숫자로 견줌). 여럿이면 이름 순(`compareNameNum`) 첫 것. 찾으면 **Same** 묶음에 그 변수 이름으로 한 줄(같은 변수는 한 번만, 꼬리 `import.fromStyle`) — 새로 만들지 않는다.
+3. **없으면 새 줄**(New · Global, 이름 = 칸 항목 `name`, 꼬리 `import.fromStyle` "from “{style}”", 켬 · 끌 수 있음). 그 이름이 **파일의 다른 잎**이나 **지금 플러그인 Global**에 이미 있으면: 값이 같으면(종류 판정만 달라 1 · 2에서 못 찾은 경우) 그 줄 · 변수를 따른다(2와 같게 Same), 값이 다르면 덮지 않고 Can't import `import.rsTaken` "“{name}” already holds another value".
 
 ## 4. 견주기 · 묶음(플러그인 — `IMPORT_PREVIEW`)
 
@@ -165,7 +169,7 @@
 
 ### 6.2 순서(플러그인 `IMPORT_APPLY`)
 1. 넣을 컬렉션을 `ensureOwnedCollection`으로 얻는다(Global 줄이 있으면 Global, Semantic · 모드 줄이 있으면 Semantic — 필요한 것만).
-2. **Global**: 새 변수 만들기(용도 · 설명 — 용도는 글자 종류면 **종류로**: `fontSize` · 옛 `fontSizes` → `FONT_SIZE` · `fontFamily` → `FONT_FAMILY` · `fontWeight` → `FONT_WEIGHT` · `lineHeight` → `LINE_HEIGHT` · `letterSpacing` → `LETTER_SPACING`. 그 밖은 `scopesForNew(이름, 종류)`) / Different는 기본 모드 값 바꾸기.
+2. **Global**: 새 변수 만들기(용도 · 설명 — 용도는 글자 종류면 **종류로**(§3.8 칸 줄은 칸 이름으로): `fontSize` · 옛 `fontSizes` → `FONT_SIZE` · `fontFamily` → `FONT_FAMILY` · `fontWeight` → `FONT_WEIGHT` · `lineHeight` → `LINE_HEIGHT` · `letterSpacing` → `LETTER_SPACING`. 그 밖은 `scopesForNew(이름, 종류)`) / Different는 기본 모드 값 바꾸기.
 3. **Semantic**: 같은 방식. 별칭은 §3.6 대상(1에서 만든 것 포함)을 가리킨다.
 4. **모드**: 필요한 모드를 만든 뒤(§3.7) 값 넣기. 모드 수 한도(Figma 요금제)로 만들지 못하면 그 모드의 줄 모두 실패 `import.failMode` "Couldn't add mode “{mode}” — Figma plan limit"(Figma 원문은 툴팁).
 - 새로 만든 변수에 `dsl.manual = 1`을 단다(ia-v4 §4.9 "직접 만든 변수 지키기" — 자동 만들기가 덮어쓰거나 지우지 않게). 바꾼 기존 변수의 표시는 건드리지 않는다.
@@ -179,7 +183,7 @@
 
 ## 7. 코드 자리 · 메시지
 
-- **순수 `src/lib/importers.ts`**(새): `parseImport(text, base) → { items: ImportItem[]; sets: string[]; overridden: number; error?: ImportReadError }`(§3.1–§3.3 · §3.5 · §3.7 이름 짝까지, 별칭 대상은 이름만) · `classifyImport(items, existing) → ImportRow[]`(§4 — 플러그인이 부르되 figma 없이 시험). `readWeightStyle` · `exportModeKey`는 `exporters.ts`에서 가져다 쓴다(둘 다 이미 export).
+- **순수 `src/lib/importers.ts`**(새): `parseImport(text, base) → { items: ImportItem[]; sets: string[]; overridden: number; error?: ImportReadError }`(§3.1–§3.3 · §3.5 · §3.7 이름 짝 · §3.8 칸 → 칸 항목까지, 별칭 대상은 이름만) · `classifyImport(items, existing) → ImportRow[]`(§3.6 대상 찾기 · §3.8 받을 변수 찾기 · §4 — 플러그인이 부르되 figma 없이 시험). `existing` = 로컬 변수마다 `{id, name, collection('pluginGlobal' | 'pluginSemantic' | 'other'), type, scopes, modes: {키 → 값 또는 별칭 대상 이름}}`(기본 모드 표시 포함). `readWeightStyle` · `exportModeKey`는 `exporters.ts`에서 가져다 쓴다(둘 다 이미 export).
 - **메시지(`shared/messages.ts`):** UI → 플러그인 `IMPORT_PREVIEW{reqId, items}` · `IMPORT_APPLY{reqId, items, on: string[]}`(켠 줄 id) · `CANCEL{op:'import'}`. 플러그인 → UI `IMPORT_PREVIEW_RESULT{reqId, rows}` · `PROGRESS{op:'import'}` · `IMPORT_RESULT{reqId, created, updated, skipped, failed: {name, reason}[], canceled}` · `ERROR{op:'IMPORT_APPLY'}`.
 - 플러그인은 `IMPORT_APPLY` 때 `classifyImport`를 **다시** 돌려 미리보기 뒤 바뀐 것(그새 누가 변수를 바꿈)을 막는다 — 켠 줄이 이제 Same이면 건너뜀, 이제 Can't import면 실패(사유 그대로), New였는데 같은 이름이 생겼으면 Different로 보고 확인 없이 바꾸지 않고 실패 `import.failChanged` "Changed since preview — read again".
 - 쓰기 잠금 · 작업 이름: `ui.ts` `OPS` 표에 `IMPORT_APPLY: { results: ['IMPORT_RESULT'], label: 'op.import', go: () => showTab('variables'), write: true, rereadOnError: true }`(다른 쓰기와 같은 줄 서기 — 잠금 사유는 `bind.waitOp`의 `{op}` 자리에 `op.import` "Import from JSON"). 오류는 `case 'ERROR'`에서 `onUnusedError`처럼 먼저 도는 새 `onImportError`가 `ERROR{op:'IMPORT_APPLY'}`를 가로챈다(`OP_STATUS`는 쓰지 않음): ⓐ 팝업이 열려 있으면 ⑤ ⓑ 닫혔고 최소화가 아니면 error Toast `import.errApply` "Couldn't import"(`explainError` 한 줄은 `tip`) ⓒ 최소화 중이면 다른 쓰기 작업의 최소화 오류 규칙(OPS). 진행은 `case 'PROGRESS'`에서 `op === 'import'`를 팝업 띠로(unused `onUnusedProgress`와 같은 길). 읽기 왕복 `IMPORT_PREVIEW`는 쓰지 않으므로 `OPS`가 아니다(unused 읽기와 같음).
