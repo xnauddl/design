@@ -3685,3 +3685,79 @@ test('B.118 W3C — 모드 키 high-contrast · 한글 · 키 순서 · italic �
   assert.equal(j['global-high-contrast'].weight, undefined);
 });
 
+
+/* ---------- B.123 CSS 이름 — 한글 그대로 · 겹치면 -2 (ia-v4 §2.16 CN-D1–CN-D7) ---------- */
+{
+  const G = (name, value = '#000000', kind = 'color', collection = 'Global') => ({ name, collection, type: kind === 'color' ? 'COLOR' : 'FLOAT', kind, value });
+  const TS = (name, fontStyle = 'Regular') => ({ name, fontFamily: 'Inter', fontStyle, fontSize: 16, lineHeight: { unit: 'percent', value: 150 }, letterSpacing: { unit: 'px', value: 0 } });
+  const lines = (css) => css.split('\n').filter((l) => /^\s+--/.test(l)).map((l) => l.trim());
+
+  test('B.123 CN-D2 cssKebab — 한글 그대로 · ASCII는 kebab과 같음', async () => {
+    const { cssKebab, kebab } = await import('../dist/pure.mjs');
+    assert.equal(cssKebab('color/가'), 'color-가');
+    assert.equal(cssKebab('color/브랜드 기본'), 'color-브랜드-기본');
+    assert.equal(cssKebab('font/본문Bold'), 'font-본문bold');
+    assert.equal(cssKebab('spacing/1×2'), 'spacing-1×2');
+    for (const n of ['color/Brand', 'colorBrand', 'line_height/1_5', 'a.b(c)!d', ' x / y ', 'size/2XL']) assert.equal(cssKebab(n), kebab(n), n);
+    // 레이어 이름 정리 kebab은 그대로(한글 지움)
+    assert.equal(kebab('color/가'), 'color');
+  });
+
+  test('B.123 이름 표 — 한글 · 대소문자 · 진짜 -2 이름', () => {
+    assert.deepEqual(lines(exportTokens([G('color/가'), G('color/나', '#111111')], OPTS)), ['--color-가: #000000;', '--color-나: #111111;']);
+    assert.deepEqual(lines(exportTokens([G('color/brand', '#222222'), G('color/Brand')], OPTS)), ['--color-brand: #000000;', '--color-brand-2: #222222;']);
+    assert.deepEqual(lines(exportTokens([G('color/a-2', '#333333'), G('color/a', '#111111'), G('color/A')], OPTS)), ['--color-a: #000000;', '--color-a-3: #111111;', '--color-a-2: #333333;']);
+  });
+
+  test('B.123 텍스트 스타일 — 변수와 겹치면 스타일 묶음째 -2 · 같은 이름 스타일 둘', () => {
+    const v = G('typography/body/font-size', 16, 'fontSize', 'Semantic');
+    const css = exportTokens([v], OPTS, [TS('body')]);
+    assert.ok(css.includes('  --typography-body-font-size: 16px;'));
+    assert.deepEqual(lines(css).slice(1).map((l) => l.split(':')[0]), ['--typography-body-2-font-family', '--typography-body-2-font-size', '--typography-body-2-font-weight', '--typography-body-2-line-height', '--typography-body-2-letter-spacing']);
+    const two = lines(exportTokens([], OPTS, [TS('body'), TS('body', 'Bold Italic')])).map((l) => l.split(':')[0]);
+    assert.equal(two.length, 11);
+    assert.ok(two.slice(0, 5).every((n) => n.startsWith('--typography-body-') && !n.startsWith('--typography-body-2')));
+    assert.ok(two.slice(5).every((n) => n.startsWith('--typography-body-2-')));
+    assert.ok(two.includes('--typography-body-2-font-style'));
+  });
+
+  test('B.123 별칭은 꼬리 받은 이름을 가리킴 · fontWeight 짝 줄 겹침 · 기호뿐 이름', () => {
+    const toks = [G('color/brand', '#222222'), G('color/Brand'), { name: 'bg', collection: 'Semantic', type: 'COLOR', kind: 'color', aliasOf: 'color/brand' }];
+    assert.ok(exportTokens(toks, OPTS).includes('  --bg: var(--color-brand-2);'));
+    // 숨은 짝 줄(-style)도 묶음 줄 — 뒤의 fontWeight 변수가 꼬리를 받음
+    const w = [G('x/style', '#000000'), G('x', 400, 'fontWeight')];
+    const ws = lines(exportTokens(w, OPTS));
+    assert.ok(ws.includes('--x-style: #000000;'));
+    assert.ok(ws.includes('--x-2: 400;'));
+    assert.deepEqual(lines(exportTokens([G('!!'), G('??', '#111111')], OPTS)), ['--: #000000;', '---2: #111111;']);
+  });
+
+  test('B.123 겹침 없는 ASCII 파일은 출력이 같음 · 모드 블록도 정한 이름', () => {
+    const toks = [G('color/blue/500', '#2e90fa'), G('spacing/4', 4, 'spacing'), { name: 'color/primary', collection: 'Semantic', type: 'COLOR', kind: 'color', aliasOf: 'color/blue/500' }];
+    const css = exportTokens(toks, OPTS);
+    assert.deepEqual(lines(css), ['--color-blue-500: #2e90fa;', '--spacing-4: 4px;', '--color-primary: var(--color-blue-500);']);
+    // 모드: 기본은 color/A, Dark는 color/a — 지금은 같은 줄로 보여 빠지던 값이 나온다
+    const vars = [
+      MV('A', 'color/A', 1, 'G', { value: '#000000' }),
+      MV('a', 'color/a', 1, 'G', { value: '#ffffff' }),
+      MV('s', 'color/s', 2, 'S', { alias: 'A' }, { sd: { alias: 'a' } }),
+    ];
+    const cols = [COL('G', 1, [['gl', 'Light']]), COL('S', 2, [['sl', 'Light'], ['sd', 'Dark']])];
+    const { css: mc } = modeCss(vars, cols);
+    assert.ok(mc.includes('--color-a-2: #ffffff;'));
+    assert.ok(mc.includes('[data-theme="dark"]'));
+    assert.ok(mc.includes('  --color-s: var(--color-a-2);'));
+  });
+
+  test('B.123 CN-D6 exportHasTokens — 한글 이름 줄만 있어도 토큰', () => {
+    assert.equal(exportHasTokens(exportTokens([G('색/가')], OPTS), 'css'), true);
+    assert.equal(exportHasTokens(':root {\n}', 'css'), false);
+    assert.equal(exportHasTokens('a { color: var(--x); }', 'css'), false);
+  });
+
+  test('B.123 CN-D7 cssVarName — 바탕 이름(한글 그대로 · 꼬리 없음)', async () => {
+    const { cssVarName } = await import('../dist/pure.mjs');
+    assert.equal(cssVarName('color/가'), '--color-가');
+    assert.equal(cssVarName('color/brand'), '--color-brand');
+  });
+}

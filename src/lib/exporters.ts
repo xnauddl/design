@@ -4,7 +4,6 @@
    값/별칭/단위 처리만 담당. figma 변수 읽기는 code.ts.
    ============================================================ */
 import { ResolvedType } from './tokens';
-import { kebab } from './naming';
 
 export type ExportFormat = 'w3c' | 'css';
 
@@ -143,18 +142,81 @@ function cssLiteral(token: ExportToken, opts: ExportOptions): string {
 }
 
 /* ---------- CSS 내보내기 ---------- */
-const cssVar = (name: string): string => `--${kebab(name)}`;
-/** 변수 이름 → CSS 변수명(내보내기와 같은 규칙). 변수 관리의 ‘CSS 변수명 복사’가 쓴다. */
+/**
+ * CSS 전용 kebab(ia-v4 §2.16 CN-D2 — B.123). `naming.ts` `kebab`과 같되 "기타 문자" 단계는 ASCII 안에서만:
+ * 한글 · 한자 · 이모지 등 ASCII 밖 글자는 그대로 둔다. 레이어 이름 정리는 `kebab`을 그대로 쓴다.
+ */
+export function cssKebab(input: string): string {
+  return input
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2') // camelCase 경계
+    .replace(/[\s/]+/g, '-') // 공백(유니코드 공백 포함) · 슬래시
+    .replace(/_/g, (_m, i, s) => (/\d/.test(s[i - 1] || '') && /\d/.test(s[i + 1] || '') ? '_' : '-')) // 소수점 '_'만 보존
+    .replace(/[\x00-\x2c\x2e\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]+/g, '-') // ASCII 안의 [a-zA-Z0-9_-] 밖 글자만
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+}
+
+/** 바탕 이름(CN-D2) — 꼬리 `-n` 없음. */
+const cssVar = (name: string): string => `--${cssKebab(name)}`;
+/** 변수 이름 → CSS 변수명의 바탕 이름(CN-D7 — 겹칠 때 붙는 `-2`는 계산하지 않음). 변수 관리의 ‘CSS 변수명 복사’ · 이름 바뀜 줄이 쓴다. */
 export function cssVarName(name: string): string {
   return cssVar(name);
 }
 
-/** 한 변수의 CSS 줄(italic 굵기면 짝 줄 `-style: italic`이 바로 아래). */
-function tokenCssLines(t: ExportToken, opts: ExportOptions): string[] {
-  if (t.aliasOf) return [`  ${cssVar(t.name)}: var(${cssVar(t.aliasOf)});`];
-  const out = [`  ${cssVar(t.name)}: ${cssLiteral(t, opts)};`];
+/** 정한 CSS 이름표(CN-D5) — Figma 변수 이름 → 바탕 이름 · 텍스트 스타일(이름순 자리) → 바탕 이름. */
+interface CssNames {
+  vars: Map<string, string>;
+  styles: string[];
+}
+const varCss = (names: CssNames, name: string): string => names.vars.get(name) ?? cssVar(name);
+
+const STYLE_LINES = ['-font-family', '-font-size', '-font-weight', '-font-style', '-line-height', '-letter-spacing'] as const;
+
+/**
+ * 이름표 만들기(CN-D3 · CN-D4). 묶음 = 변수 하나(`fontWeight`면 `-style` 짝 줄 포함) · 텍스트 스타일 하나(6줄).
+ * 파일 순서(GLOBAL → SEMANTIC → TEXT STYLES, 블록 안 종류 묶음 · 이름순)로 보고, 앞 묶음이 가진 줄과 겹치면
+ * 바탕 이름 끝에 `-n`(n ≥ 2 — 줄이 모두 정한 줄에도, 모든 묶음의 본래 줄에도 없는 첫 n).
+ */
+function cssNamesOf(tokens: readonly ExportToken[], sortedStyles: readonly ExportTextStyle[]): CssNames {
+  type Unit = { base: string; tails: readonly string[]; set: (b: string) => void };
+  const names: CssNames = { vars: new Map(), styles: [] };
+  const units: Unit[] = [];
+  for (const tier of ['Global', 'Semantic'] as const) {
+    const mine = tokens.filter((t) => t.collection === tier);
+    for (const g of CSS_GROUP_ORDER) {
+      for (const t of mine.filter((x) => (CSS_GROUP_OF[x.kind] ?? 'Other') === g).sort(byName)) {
+        units.push({ base: cssVar(t.name), tails: t.kind === 'fontWeight' ? ['', '-style'] : [''], set: (b) => names.vars.set(t.name, b) });
+      }
+    }
+  }
+  sortedStyles.forEach((st, i) => {
+    units.push({ base: cssVar(`${TYPO_PREFIX}/${st.name}`), tails: STYLE_LINES, set: (b) => { names.styles[i] = b; } });
+  });
+  const natural = new Set<string>();
+  for (const u of units) for (const tl of u.tails) natural.add(u.base + tl);
+  const taken = new Set<string>();
+  for (const u of units) {
+    let base = u.base;
+    if (u.tails.some((tl) => taken.has(base + tl))) {
+      for (let n = 2; ; n++) {
+        const b = `${u.base}-${n}`;
+        if (u.tails.every((tl) => !taken.has(b + tl) && !natural.has(b + tl))) { base = b; break; }
+      }
+    }
+    for (const tl of u.tails) taken.add(base + tl);
+    u.set(base);
+  }
+  return names;
+}
+
+/** 한 변수의 CSS 줄(italic 굵기면 짝 줄 `-style: italic`이 바로 아래). 이름은 이름표(CN-D5). */
+function tokenCssLines(t: ExportToken, opts: ExportOptions, names: CssNames): string[] {
+  const me = varCss(names, t.name);
+  if (t.aliasOf) return [`  ${me}: var(${varCss(names, t.aliasOf)});`];
+  const out = [`  ${me}: ${cssLiteral(t, opts)};`];
   if (t.kind === 'fontWeight' && splitWeightStyle(t.value as string | number).italic) {
-    out.push(`  ${cssVar(t.name)}-style: italic;`);
+    out.push(`  ${me}-style: italic;`);
   }
   return out;
 }
@@ -238,7 +300,7 @@ const byName = <T extends { name: string }>(a: T, b: T): number => compareNameNu
 
 /** 한 계층의 블록 — 변수가 없으면 null. */
 /** 종류 묶음으로 나눈 블록 몸통(`/* Color *\/` 묶음 · 묶음 안 이름순 · 묶음 사이 빈 줄). */
-function groupBody(mine: readonly ExportToken[], opts: ExportOptions): string[] {
+function groupBody(mine: readonly ExportToken[], opts: ExportOptions, names: CssNames): string[] {
   const body: string[] = [];
   for (const g of CSS_GROUP_ORDER) {
     // `?? 'Other'`는 타입 밖 값(검사를 거치지 않은 메시지 등)에 대한 런타임 안전망 — 타입 안에서는 위 Record가 빠짐없음을 보장한다.
@@ -246,15 +308,15 @@ function groupBody(mine: readonly ExportToken[], opts: ExportOptions): string[] 
     if (!inGroup.length) continue;
     if (body.length) body.push('');
     body.push(`  /* ${g} */`);
-    for (const t of inGroup) body.push(...tokenCssLines(t, opts));
+    for (const t of inGroup) body.push(...tokenCssLines(t, opts, names));
   }
   return body;
 }
 
-function tierBlock(tokens: readonly ExportToken[], tier: 'Global' | 'Semantic', opts: ExportOptions): string[] | null {
+function tierBlock(tokens: readonly ExportToken[], tier: 'Global' | 'Semantic', opts: ExportOptions, names: CssNames): string[] | null {
   const mine = tokens.filter((t) => t.collection === tier);
   if (!mine.length) return null;
-  return [...cssBlockHead(CSS_HEAD[tier]), ':root {', ...groupBody(mine, opts), '}'];
+  return [...cssBlockHead(CSS_HEAD[tier]), ':root {', ...groupBody(mine, opts, names), '}'];
 }
 
 const TIER_UPPER = { Global: 'GLOBAL', Semantic: 'SEMANTIC' } as const;
@@ -281,27 +343,28 @@ const cssAttr = (v: string): string => v.replace(/\\/g, '\\\\').replace(/"/g, '\
  * 한 계층의 모드 블록(ia-v3 §4.4 "모드 블록") — 기본 모드의 남는 변수(`base`, dedupe 뒤)마다
  * 그 모드의 줄이 기본 줄과 다를 때만. 넣을 것이 없으면 null.
  */
-function modeBlock(base: readonly ExportToken[], mode: ExportModeSet, tier: 'Global' | 'Semantic', opts: ExportOptions): string[] | null {
-  const changed = modeChanged(base, mode, tier, (t) => tokenCssLines(t, opts).join('\n'));
+function modeBlock(base: readonly ExportToken[], mode: ExportModeSet, tier: 'Global' | 'Semantic', opts: ExportOptions, names: CssNames): string[] | null {
+  const changed = modeChanged(base, mode, tier, (t) => tokenCssLines(t, opts, names).join('\n'));
   if (!changed.length) return null;
   const title = `${TIER_UPPER[tier]} — ${mode.titles[tier].replace(/\*\//g, '*\\/')} mode (only values that differ)`;
-  return [...cssBlockHead(title), `[data-theme="${cssAttr(mode.key)}"] {`, ...groupBody(changed, opts), '}'];
+  return [...cssBlockHead(title), `[data-theme="${cssAttr(mode.key)}"] {`, ...groupBody(changed, opts, names), '}'];
 }
 
 function toCss(tokens: ExportToken[], opts: ExportOptions, textStyles: readonly ExportTextStyle[], modes: readonly ExportModeSet[]): string {
   const blocks: string[][] = [];
+  const sorted = [...textStyles].sort(byName);
+  const names = cssNamesOf(tokens, sorted); // CN-D4 — 파일 순서로 한 번
   for (const tier of ['Global', 'Semantic'] as const) {
-    const b = tierBlock(tokens, tier, opts);
+    const b = tierBlock(tokens, tier, opts, names);
     if (!b) continue;
     blocks.push(b);
     for (const m of modes) {
-      const mb = modeBlock(tokens, m, tier, opts); // 계층 블록 바로 뒤, 블록 키 순
+      const mb = modeBlock(tokens, m, tier, opts, names); // 계층 블록 바로 뒤, 블록 키 순
       if (mb) blocks.push(mb);
     }
   }
-  if (textStyles.length) {
-    const sorted = [...textStyles].sort(byName);
-    blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ':root {', ...textStylesToCss(sorted, opts), '}']);
+  if (sorted.length) {
+    blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ':root {', ...textStylesToCss(sorted, opts, names.styles), '}']);
   }
   if (!blocks.length) return ':root {\n}'; // 껍데기 — 저장 전에 exportHasTokens가 거른다
   return blocks.map((b) => b.join('\n')).join('\n\n');
@@ -684,10 +747,10 @@ const letterSpacingStr = (ls: ExportTextStyle['letterSpacing']): string =>
 const fontSizeStr = (px: number, opts: ExportOptions): string =>
   opts.fontSizeUnit === 'rem' ? `${Number((px / opts.base).toFixed(4))}rem` : `${px}px`;
 
-function textStylesToCss(styles: readonly ExportTextStyle[], opts: ExportOptions): string[] {
+function textStylesToCss(styles: readonly ExportTextStyle[], opts: ExportOptions, bases: readonly string[]): string[] {
   const lines: string[] = [];
-  for (const st of styles) {
-    const base = cssVar(`${TYPO_PREFIX}/${st.name}`);
+  for (const [i, st] of styles.entries()) {
+    const base = bases[i] ?? cssVar(`${TYPO_PREFIX}/${st.name}`);
     const { weight, italic } = splitWeightStyle(st.fontStyle);
     lines.push(`  ${base}-font-family: ${st.fontFamily};`);
     lines.push(`  ${base}-font-size: ${fontSizeStr(st.fontSize, opts)};`);
@@ -739,7 +802,7 @@ export function exportTokens(
  * 내용은 비어 있다. 저장 전에 이걸로 거른다.
  */
 export function exportHasTokens(content: string, format: ExportFormat): boolean {
-  if (format === 'css') return /--[\w-]+\s*:/.test(content);
+  if (format === 'css') return /--[^\s:;{}()]+\s*:/.test(content); // CN-D6 — 한글 이름 줄도
   try {
     const root: unknown = JSON.parse(content);
     return !!root && typeof root === 'object' && Object.keys(root as object).length > 0;

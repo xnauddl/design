@@ -7253,9 +7253,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] 0단계 질문 · 대략 시안(이름 표 — 스레드) — 2026-12-18 사용자 "전부 추천"
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 3 · 사소 10 → 0 · 3, 사소도 고침)
-- [ ] 구현: `exporters.ts` `cssKebab` · 이름표(`toCss` — 계층 · 모드 블록 · 별칭 · TEXT STYLES) · `cssVarName`은 `cssKebab` · `exportHasTokens` 정규식. `naming.ts` `kebab` 그대로
-- [ ] 단위 테스트: §2.16 이름 표 여섯 줄 · ASCII 이름이고 묶음 줄(나오지 않는 짝 줄 포함)끼리 겹침이 없는 파일의 출력이 바뀌지 않음 · `fontWeight` 짝 줄 겹침 · 모드 블록(정한 이름 · 새로 나오는 모드 값) · 기호뿐 이름 둘(`--` · `---2`) · `exportHasTokens` 한글만 · `cssVarName('color/가')` · 레이어 이름 정리 `kebab` 그대로(한글 지움)
+- [x] 구현: `exporters.ts` `cssKebab` · 이름표(`toCss` — 계층 · 모드 블록 · 별칭 · TEXT STYLES) · `cssVarName`은 `cssKebab` · `exportHasTokens` 정규식. `naming.ts` `kebab` 그대로
+- [x] 단위 테스트: §2.16 이름 표 여섯 줄 · ASCII 이름이고 묶음 줄(나오지 않는 짝 줄 포함)끼리 겹침이 없는 파일의 출력이 바뀌지 않음 · `fontWeight` 짝 줄 겹침 · 모드 블록(정한 이름 · 새로 나오는 모드 값) · 기호뿐 이름 둘(`--` · `---2`) · `exportHasTokens` 한글만 · `cssVarName('color/가')` · 레이어 이름 정리 `kebab` 그대로(한글 지움)
 - [x] ia-v3 §4.4 "이번에 하지 않음" 한글 줄 바로잡기(명세 PR)
-- [ ] ROADMAP 239 닫기
-- [ ] 4검사 · `dist/`
+- [x] ROADMAP 239 닫기
+- [x] 4검사 · `dist/`(test 1088 · i18n · 흐름 통과)
 - [ ] 실기(사용자): 한글 · 대소문자 · 텍스트 스타일 겹침 파일을 CSS로 내보내 줄 이름 확인

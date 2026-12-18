@@ -5369,12 +5369,59 @@
         return String(token.value);
     }
   }
-  var cssVar = (name) => `--${kebab(name)}`;
-  function tokenCssLines(t2, opts) {
-    if (t2.aliasOf) return [`  ${cssVar(t2.name)}: var(${cssVar(t2.aliasOf)});`];
-    const out = [`  ${cssVar(t2.name)}: ${cssLiteral(t2, opts)};`];
+  function cssKebab(input) {
+    return input.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[\s/]+/g, "-").replace(/_/g, (_m, i, s) => /\d/.test(s[i - 1] || "") && /\d/.test(s[i + 1] || "") ? "_" : "-").replace(/[\x00-\x2c\x2e\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  }
+  var cssVar = (name) => `--${cssKebab(name)}`;
+  var varCss = (names, name) => {
+    var _a;
+    return (_a = names.vars.get(name)) != null ? _a : cssVar(name);
+  };
+  var STYLE_LINES = ["-font-family", "-font-size", "-font-weight", "-font-style", "-line-height", "-letter-spacing"];
+  function cssNamesOf(tokens, sortedStyles) {
+    const names = { vars: /* @__PURE__ */ new Map(), styles: [] };
+    const units = [];
+    for (const tier of ["Global", "Semantic"]) {
+      const mine = tokens.filter((t2) => t2.collection === tier);
+      for (const g of CSS_GROUP_ORDER) {
+        for (const t2 of mine.filter((x) => {
+          var _a;
+          return ((_a = CSS_GROUP_OF[x.kind]) != null ? _a : "Other") === g;
+        }).sort(byName2)) {
+          units.push({ base: cssVar(t2.name), tails: t2.kind === "fontWeight" ? ["", "-style"] : [""], set: (b) => names.vars.set(t2.name, b) });
+        }
+      }
+    }
+    sortedStyles.forEach((st, i) => {
+      units.push({ base: cssVar(`${TYPO_PREFIX}/${st.name}`), tails: STYLE_LINES, set: (b) => {
+        names.styles[i] = b;
+      } });
+    });
+    const natural = /* @__PURE__ */ new Set();
+    for (const u of units) for (const tl of u.tails) natural.add(u.base + tl);
+    const taken = /* @__PURE__ */ new Set();
+    for (const u of units) {
+      let base = u.base;
+      if (u.tails.some((tl) => taken.has(base + tl))) {
+        for (let n = 2; ; n++) {
+          const b = `${u.base}-${n}`;
+          if (u.tails.every((tl) => !taken.has(b + tl) && !natural.has(b + tl))) {
+            base = b;
+            break;
+          }
+        }
+      }
+      for (const tl of u.tails) taken.add(base + tl);
+      u.set(base);
+    }
+    return names;
+  }
+  function tokenCssLines(t2, opts, names) {
+    const me = varCss(names, t2.name);
+    if (t2.aliasOf) return [`  ${me}: var(${varCss(names, t2.aliasOf)});`];
+    const out = [`  ${me}: ${cssLiteral(t2, opts)};`];
     if (t2.kind === "fontWeight" && splitWeightStyle(t2.value).italic) {
-      out.push(`  ${cssVar(t2.name)}-style: italic;`);
+      out.push(`  ${me}-style: italic;`);
     }
     return out;
   }
@@ -5434,7 +5481,7 @@
     return a < b ? -1 : a > b ? 1 : 0;
   }
   var byName2 = (a, b) => compareNameNum(a.name, b.name);
-  function groupBody(mine, opts) {
+  function groupBody(mine, opts, names) {
     const body = [];
     for (const g of CSS_GROUP_ORDER) {
       const inGroup = mine.filter((t2) => {
@@ -5444,14 +5491,14 @@
       if (!inGroup.length) continue;
       if (body.length) body.push("");
       body.push(`  /* ${g} */`);
-      for (const t2 of inGroup) body.push(...tokenCssLines(t2, opts));
+      for (const t2 of inGroup) body.push(...tokenCssLines(t2, opts, names));
     }
     return body;
   }
-  function tierBlock(tokens, tier, opts) {
+  function tierBlock(tokens, tier, opts, names) {
     const mine = tokens.filter((t2) => t2.collection === tier);
     if (!mine.length) return null;
-    return [...cssBlockHead(CSS_HEAD[tier]), ":root {", ...groupBody(mine, opts), "}"];
+    return [...cssBlockHead(CSS_HEAD[tier]), ":root {", ...groupBody(mine, opts, names), "}"];
   }
   var TIER_UPPER = { Global: "GLOBAL", Semantic: "SEMANTIC" };
   function modeChanged(base, mode, tier, sig) {
@@ -5466,26 +5513,27 @@
     return changed;
   }
   var cssAttr = (v) => v.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  function modeBlock(base, mode, tier, opts) {
-    const changed = modeChanged(base, mode, tier, (t2) => tokenCssLines(t2, opts).join("\n"));
+  function modeBlock(base, mode, tier, opts, names) {
+    const changed = modeChanged(base, mode, tier, (t2) => tokenCssLines(t2, opts, names).join("\n"));
     if (!changed.length) return null;
     const title = `${TIER_UPPER[tier]} \u2014 ${mode.titles[tier].replace(/\*\//g, "*\\/")} mode (only values that differ)`;
-    return [...cssBlockHead(title), `[data-theme="${cssAttr(mode.key)}"] {`, ...groupBody(changed, opts), "}"];
+    return [...cssBlockHead(title), `[data-theme="${cssAttr(mode.key)}"] {`, ...groupBody(changed, opts, names), "}"];
   }
   function toCss(tokens, opts, textStyles, modes) {
     const blocks = [];
+    const sorted = [...textStyles].sort(byName2);
+    const names = cssNamesOf(tokens, sorted);
     for (const tier of ["Global", "Semantic"]) {
-      const b = tierBlock(tokens, tier, opts);
+      const b = tierBlock(tokens, tier, opts, names);
       if (!b) continue;
       blocks.push(b);
       for (const m of modes) {
-        const mb = modeBlock(tokens, m, tier, opts);
+        const mb = modeBlock(tokens, m, tier, opts, names);
         if (mb) blocks.push(mb);
       }
     }
-    if (textStyles.length) {
-      const sorted = [...textStyles].sort(byName2);
-      blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ":root {", ...textStylesToCss(sorted, opts), "}"]);
+    if (sorted.length) {
+      blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ":root {", ...textStylesToCss(sorted, opts, names.styles), "}"]);
     }
     if (!blocks.length) return ":root {\n}";
     return blocks.map((b) => b.join("\n")).join("\n\n");
@@ -5752,10 +5800,11 @@
   var lineHeightStr = (lh) => lh.unit === "auto" ? "normal" : lh.unit === "percent" ? pct(lh.value) : `${Number(lh.value.toFixed(2))}px`;
   var letterSpacingStr = (ls) => ls.unit === "percent" ? pct(ls.value) : `${Number(ls.value.toFixed(2))}px`;
   var fontSizeStr = (px, opts) => opts.fontSizeUnit === "rem" ? `${Number((px / opts.base).toFixed(4))}rem` : `${px}px`;
-  function textStylesToCss(styles, opts) {
+  function textStylesToCss(styles, opts, bases) {
+    var _a;
     const lines = [];
-    for (const st of styles) {
-      const base = cssVar(`${TYPO_PREFIX}/${st.name}`);
+    for (const [i, st] of styles.entries()) {
+      const base = (_a = bases[i]) != null ? _a : cssVar(`${TYPO_PREFIX}/${st.name}`);
       const { weight, italic } = splitWeightStyle(st.fontStyle);
       lines.push(`  ${base}-font-family: ${st.fontFamily};`);
       lines.push(`  ${base}-font-size: ${fontSizeStr(st.fontSize, opts)};`);
