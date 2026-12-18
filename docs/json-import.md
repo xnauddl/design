@@ -160,7 +160,7 @@
 5. **텍스트 스타일**: 글꼴 스타일 글을 정한다 — `listAvailableFontsAsync`에서 그 글꼴 이름(`fontFamily`)의 스타일 가운데 `readWeightStyle(style)`이 같은 굵기 · 같은 기울임인 첫 것(예 600 → "Semi Bold" 또는 "SemiBold" — 글꼴마다 다른 글을 그대로). 없으면 그 줄 실패 `import.failFont` "Font not available: {font}"({font} = "글꼴 굵기[ italic]"). 정했으면 `loadFontAsync` 뒤 만들기 / 바꾸기(실패도 같은 사유). 글꼴 목록은 실행마다 한 번 읽는다.
 - 새로 만든 변수에 `dsl.manual = 1`을 단다(ia-v4 §4.9 "직접 만든 변수 지키기" — 자동 만들기가 덮어쓰거나 지우지 않게). 바꾼 기존 변수의 표시는 건드리지 않는다.
 - 줄 하나가 실패해도 나머지는 한다. 진행은 `PROGRESS{op:'import', done, total}`(줄 단위).
-- 끝나면 하나라도 썼으면 다른 변수 쓰기와 같은 길로 `syncHiding()`(S-3b — 무료도 Semantic 별칭을 만들므로 숨김 맞춤이 생김) 뒤 `commitUndo` 한 번(다른 변수 쓰기와 같은 — ⌘Z 묶음은 Figma가 정함) → 변수 다시 읽기(§7 "플러그인 작업 직후").
+- 끝나면 하나라도 썼으면 다른 변수 쓰기와 같은 길로 `syncHiding()`(S-3b — 무료는 표시 정리 · 되돌리기만, Pro는 숨기기까지: `syncGlobalHiding(paid)`) 뒤 `commitUndo` 한 번(숨김 맞춤 수가 0보다 커도 — 다른 쓰기 길과 같음)(다른 변수 쓰기와 같은 — ⌘Z 묶음은 Figma가 정함) → 변수 다시 읽기(§7 "플러그인 작업 직후").
 
 ### 6.3 결과
 - 팝업을 닫고 Toast(`notify` — 안 쓰는 변수 지우기 결과와 같은 길)에 `import.done` "{c} new · {u} updated"(EN-P1 결과 꼴) + 꼬리 `import.skippedPart` " · {s} skipped"(Same + Can't import + 끈 줄 + 잠긴 줄) · `import.failedPart` " · {f} failed" · `import.canceledPart` " · {x} canceled"(꼬리는 0이면 없음) + 맨 끝 `import.undoPart` " · {undo} to undo"(`{undo}` UW-D2 — 쓴 것이 1개 이상일 때만. 다른 `{undo}` 글처럼 끝에. 쓴 것 0이면 `import.done` 대신 `import.doneNone` "Nothing imported"). tone: 실패 0 — 쓴 것 > 0 success · 0 info / 실패 > 0 — 쓴 것 > 0 warning · 0 error(unused 규칙과 같음). 실패 이름 목록은 Toast `tip`(처음 5개 "이름 — 사유" + "…").
