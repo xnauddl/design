@@ -4948,13 +4948,13 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - 이미 있는 Set의 variant를 **열 × 줄 × 묶음 표**로 줄 세우고 축 이름 · 값 라벨을 붙인다. 디자이너 · 개발자가 조합을 한눈에 보고, 빠진 조합(빈 자리)을 찾게 한다.
 - **새 Component · variant · Instance를 만들지 않는다.** 빠진 조합도 만들지 않는다(G-1 — 2026-12-18 사용자 "빠진 조합 생성은 보류해요"). 새로 생기는 것은 라벨 Frame과 그 안의 글자뿐이다.
 - 컴포넌트 만들기(`generator.md`)와는 따로 선다 — 그 흐름의 계획 · 기록 · 잠금(B.129)을 쓰지 않고, 그 흐름이 만든 Set도 이 도구의 대상이 될 수 있다(그 Set의 Section 배치 · 기록(`GEN_RUN_KEY`)은 건드리지 않음 — 위치만 바뀜).
-- **AV-P1(원칙) 도구 탭 T-P1의 예외:** 컴포넌트 만들기처럼 캔버스 선택을 읽는다(§4.11 T-P1은 "선택에서 값을 뽑아 만드는 일"을 막는 규칙 — 이 도구는 만들지 않고 고른 Set을 정리한다).
+- **AV-P1(원칙) 도구 탭 T-P1의 예외:** 캔버스 선택을 읽는다. T-P1(선택이 필요한 일은 도구 탭에 두지 않음)의 예외이며, 앞선 예외는 컴포넌트 만들기(generator.md §3.1 — 고른 Frame을 분석)다. 둘 다 "선택한 것 하나를 대상으로 하는 독립 도구"라 선택 탭 카드에 두지 않는다.
 - **원본을 바꾸는 첫 도구다.** 바꾸는 것은 Set 안 variant의 `x` · `y`와 Set의 크기뿐이며(AV-D3), 되돌리기를 둔다(아래 ⑥).
 
 **① 도구 목록 줄**
 - `#toolList` 맨 아래(컴포넌트 만들기 다음)에 다섯째 줄 `data-tool="arrange"`. 아이콘 `layout-grid`(lucide — `scripts/gen-icons.mjs` 세트에 더함), 제목 `tools.arrange` "Arrange variants", 설명 `tools.arrangeSub` "Line up a set's variants in a labeled grid", 끝에 회색 글 `tools.free` "Free"(컴포넌트 만들기 `tools.beta`와 같은 `.tool-beta` 모양 — 배지 아님) + `chevron-right`. 🔒 없음 · 언제나 잠그지 않음(AV-D1).
 - 접근성 이름 = "{tools.arrange} · {tools.arrangeSub} · {tools.free}"(컴포넌트 줄 `ui.ts` `toolRow('component').setAttribute('aria-label', …)`과 같은 자리에서).
-- 누르면 도구 화면 `arrange`(`ToolId` · `ToolScreen`에 더함 · `TOOL_TITLE.arrange = 'tools.arrange'`) — 머리 "‹ Arrange variants". 화면 전체는 `.tool-panel` 클래스의 `#toolArrange`(공통 오류 상자 `cardOf` — C-D14). 세션 기억 · ← · Esc · 포커스 · 상태 줄 · 아래 고정 줄은 §4.11 "도구 화면 공통" 그대로.
+- 누르면 도구 화면 `arrange`(`ToolId` · `ToolScreen`에 더함 · `TOOL_TITLE.arrange = 'tools.arrange'`) — 머리 "‹ Arrange variants". 화면 전체는 `.tool-panel` 클래스의 `#toolArrange`(공통 오류 상자 `cardOf` — C-D14). 세션 기억 · ← · Esc · 포커스 · 아래 고정 줄은 §4.11 "도구 화면 공통" 그대로, 결과 알림은 §4.11a T-D10(Toast).
 
 **② 고른 것 읽기(`AV_PEEK`) — 조용한 읽기**
 - 보내는 때: 도구 탭이 보이고 · 이 화면이고 · 최소화가 아닐 때, ㉠ 화면에 들어올 때 ㉡ 그동안 `SELECTION_STATE`가 올 때 ㉢ 탭 · 최소화에서 돌아올 때 ㉣ 정리 · 되돌리기가 끝난 뒤. 쓰기 작업 중이면 미뤘다가 끝난 뒤 1번(§4.11 T-P24 — `reqId` · `opSilent` · 앞에서 가로채기). `lastSentMsg`를 바꾸지 않는다(`CG_PEEK`과 같이 `ui.ts` 37의 예외 목록에 더함). [Read] 버튼은 없다(값이 가벼워 저절로 읽는다 — 컴포넌트 만들기 [Analyze]와 다름, AV-P2(원칙)).
@@ -4971,15 +4971,18 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 | `reason` | 언제 | 글(키) |
 |---|---|---|
-| `none` | 선택 없음 | `av.block.none` "Select a component set, a variant or an instance" |
+| `none` | 선택 없음 | `av.block.none` "Select a component set or variant" |
 | `multi` | 여럿이고 같은 Set이 아님 | `av.block.multi` "Select one component set" |
 | `notSet` | Set에 속하지 않음(일반 Frame · 혼자인 Component · Set 밖 main의 Instance 등) | `av.block.notSet` "This isn't part of a component set" |
-| `remote` | Set이 라이브러리(다른 파일)의 것(`set.remote` 또는 main의 `remote`) | `av.block.remote` "This set is from a library — open its file to arrange it" |
-| `autoLayout` | Set에 자동 레이아웃(`layoutMode` ≠ `NONE` — `GRID` 포함) | `av.block.autoLayout` "This set uses auto layout — turn it off to arrange" |
+| `remote` | Set이 라이브러리(다른 파일)의 것(`set.remote` 또는 main의 `remote`) | `av.block.remote` "Library set — open its file to arrange" |
+| `otherPage` | Set이 지금 페이지가 아닌 곳(Instance의 main이 다른 페이지 — 보이지 않는 곳을 바꾸지 않게, AV-P13(원칙)) | `av.block.otherPage` "Set is on another page — open that page first" |
+| `autoLayout` | Set에 자동 레이아웃(`layoutMode` ≠ `NONE` — `GRID` 포함) | `av.block.autoLayout` "Uses auto layout — turn it off first" |
+| `setErrors` | Set을 읽을 수 없거나 틀림 — `componentPropertyDefinitions`를 읽다 예외(Figma "existing errors"), VARIANT 축 0개, variant 중 `variantProperties`가 `null`이거나 두 variant의 조합이 같음 | `av.block.setErrors` "Fix the set's variant names in Figma first" |
 | `tooMany` | variant가 400개 넘음(AV-P3(원칙) — 실기로 조정) | `av.block.tooMany` "This set has more than 400 variants" |
 | `error` | 읽다 실패 | `av.block.error` "Couldn't read the selection — try again" |
 
-- `AvSetInfo = { id, name, props: { name, values: string[] }[], variants: { id, combo: Record<string,string> \| null, w, h }[], defaultId, undo: boolean, labelsId?: string }`. `props`는 `componentPropertyDefinitions`의 `VARIANT` 항목을 Figma 순서대로, 값은 `variantOptions` 순서대로. `combo`는 variant의 `variantProperties`(Figma가 읽지 못한 이름 — 겹침 · 형식 오류 — 이면 `null`). `defaultId` = `set.defaultVariant.id`(Figma가 정하는 기본 = 왼쪽 위). `undo` = 아래 ⑥ 기록이 있고 쓸 수 있음. `labelsId` = 이 Set의 라벨 Frame(아래 ⑤)이 살아 있으면 그 id.
+- 판정 순서: `none` → `multi` → `notSet` → `remote` → `otherPage` → `autoLayout` → `setErrors` → `tooMany`(앞에서 걸린 것 하나만). 읽다 다른 예외면 `error`.
+- `AvSetInfo = { id, name, props: { name, values: string[] }[], variants: { id, combo: Record<string,string>, w, h }[], defaultId, undo: boolean, labelsId?: string }`. `props`는 `componentPropertyDefinitions`의 `VARIANT` 항목을 Figma 순서대로, 값은 `variantOptions` 순서대로. `combo`는 variant의 `variantProperties`(`null` · 겹침이면 `setErrors`로 막히므로 여기 오는 variant는 모두 조합이 있고 서로 다르다 — AV-P6(원칙) 틀린 Set은 고치지 않고 막는다). `defaultId` = `set.defaultVariant.id`(Figma가 정하는 기본 = 왼쪽 위). `undo` = 아래 ⑥ 기록이 있고 쓸 수 있음. `labelsId` = 이 Set의 라벨 Frame(아래 ⑤)이 살아 있으면 그 id.
 
 **③ 화면**
 
@@ -4987,8 +4990,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 ┌──────────────────────────────────────────────────────────┐
 │ ‹ Arrange variants                                       │ 하위 화면 머리 40
 ├──────────────────────────────────────────────────────────┤
-│ Moves variants inside the set into a grid. Names,        │ 안내(회색 11px · av.hint)
-│ properties and instances stay the same.                  │
+│ Moves variants into a grid — names stay the same         │ 안내(회색 11px · av.hint)
 │ Component set                                            │ 소제목(av.setHead)
 │ ──────────────────────────────────────────────────────── │
 │ Button                       Size · Type · State · 16 variants │ 줄 32(이름 굵게 · 오른쪽 회색 av.setMeta)
@@ -4999,54 +5001,59 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 │ Groups    Size (2)                                       │ 회색 글(고르개 아님)
 │ [✓] Show labels                                          │ 체크박스(av.labels)
 │ 18 cells · 2 empty                                       │ 회색(av.cells — 빈칸 0이면 "18 cells")
-│ Empty cells are combinations with no variant.            │ 회색(av.emptyNote — 빈칸 ≥ 1일 때만)
-│ Nothing is created.                                      │
+│ Empty cells have no variant — nothing is created         │ 회색(av.emptyNote — 빈칸 ≥ 1일 때만)
+│ Arranged before · Undo arrange                           │ 회색 + 링크 버튼(av.undoNote · av.undo — ⑥, 되돌릴 수 있을 때만)
 ├──────────────────────────────────────────────────────────┤
-│ (상태 줄 — §4.11 T-P7)                                   │
 │ 16 variants                                 [ Arrange ]  │ 아래 고정 줄 52(왼쪽 av.footCount · 주 버튼 av.run)
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **카드 없음**(§2.8): 탭 패널 위에 바로 — 구분선 줄 · 여백 · 소제목. 막힘(②의 `reason`)이면 Set 줄 · Layout을 숨기고 그 자리에 점선 빈 자리(`.bind-empty`)에 `av.block.*` 글 하나, [Arrange] 잠금(툴팁 같은 글 · `primary` 없음 — §4.11 "실행 버튼"). 첫 답을 기다리는 동안은 빈 자리에 `av.reading` "Reading selection…", [Arrange] 잠금.
-- `av.setMeta` = "{props} · {n#variant|variants}"(축 이름을 " · "로 잇고 복수 조각 — §2.4 EN-P9). 축이 4개 넘으면 앞 3개 + " +{k}"(AV-P4(원칙) — 한 줄 60자).
+- **결과는 Toast**(§4.11a T-D10 — 화면 안 상태 줄 없음, 아래 ⑦). 화면 안에는 계속 남는 정보(칸 수 · 빈칸 안내 · 되돌리기 줄)만 둔다.
+- **카드 없음**(§2.8): 탭 패널 위에 바로 — 구분선 줄 · 여백 · 소제목. 막힘(②의 `reason`)이면 Set 줄 · Layout · 아래 고정 줄의 왼쪽 수를 숨기고 그 자리에 점선 빈 자리(`.bind-empty`)에 `av.block.*` 글 하나, [Arrange] 잠금(툴팁 같은 글 · `primary` 없음 — §4.11 "실행 버튼"). 첫 답을 기다리는 동안은 빈 자리에 `av.reading` "Reading selection…", [Arrange] 잠금.
+- `av.setMeta` = "{props} · {n} {n#variant|variants}"(축 이름을 " · "로 잇고 수 + 복수 조각 — §2.4 EN-P9). 축이 4개 넘으면 앞 3개 + " +{k}"(AV-P4(원칙) — 한 줄 60자).
 - **고르개**(`select` — 공통 `select` 컴포넌트): Columns = 모든 축(값 수를 괄호로 "State (3)"), Rows = 모든 축 + `av.none` "None". 같은 축을 고르면 다른 쪽과 **서로 바꾼다**(Columns에 Rows의 축을 고르면 Rows가 옛 Columns 축으로). Rows = None이면 줄 하나. Groups = 열 · 줄에 쓰지 않은 나머지 축 전부(Figma 순서대로 " · "로 이음, 없으면 `av.none`) — 고르지 않는다(AV-P5(원칙) — 묶음이 여럿이면 Figma 순서로 겹쳐 나눔).
-- **처음 값(AV-D4):** 값 수가 가장 많은 축 = Columns, 다음 = Rows(축이 하나면 None), 같으면 Figma 순서가 앞인 것. 같은 Set을 다시 읽으면(`set.id` 같음) 사용자가 고른 값 · 라벨 체크를 그대로 둔다 — 그 축이 없어졌으면 처음 값으로. 다른 Set이면 처음 값으로.
-- **칸 세기:** 칸 = 열 값 수 × 줄 값 수 × 묶음 조합 수(묶음 축 값들의 곱), 빈칸 = 칸 − 칸에 들어간 variant 수. `combo`가 `null`인 variant와 같은 칸에 둘째로 온 variant(같은 조합 — Figma 겹침)는 칸에 넣지 않고 맨 아래 "Other" 줄(라벨 `av.other` "Other")에 놓는다(AV-P6(원칙) — 하나도 숨기거나 겹치지 않게). "Other"가 있으면 `av.cells` 뒤에 `av.otherPart` " · {o} in Other".
-- 버튼 `av.run` "Arrange"(주 버튼). 왼쪽 `av.footCount` "{n#variant|variants}".
+- **처음 값(AV-D4):** 값 수가 가장 많은 축 = Columns, 다음 = Rows(축이 하나면 None), 같으면 Figma 순서가 앞인 것. 같은 Set을 다시 읽으면(`set.id` 같음) 사용자가 고른 값을 그대로 둔다 — 그 축이 없어졌으면 처음 값으로. 다른 Set이면 처음 값으로. "Show labels" 체크는 Set과 상관없이 플러그인이 열려 있는 동안 기억한다(§4.11 T-P3 — 창을 다시 열면 켬).
+- **칸 세기:** 칸 = 열 값 수 × 줄 값 수 × 묶음 조합 수(묶음 축 값들의 곱), 빈칸 = 칸 − variant 수(variant는 조합이 모두 달라 칸 하나씩 — ②). `av.cells` = "{c} {c#cell|cells}" + 빈칸 ≥ 1이면 `av.emptyPart` " · {e} empty".
+- 버튼 `av.run` "Arrange"(주 버튼, id `btnAvRun`). 왼쪽 `av.footCount` "{n} {n#variant|variants}"(막힘 · 읽는 중이면 숨김).
 
 **④ 배치 규칙(`arrangePlan` — 순수 함수, 테스트 대상)**
 - 입력: variant 목록(id · combo · 크기) · 축 배정(열 · 줄 · 묶음) · 기본 variant id. 출력: variant마다 새 `x` · `y`, Set의 새 크기, 라벨 자리(⑤).
 - **값 순서:** 축마다 `variantOptions` 순서. 단 **기본 variant의 값이 그 축의 맨 앞**(AV-P7(원칙) — Figma는 Set의 왼쪽 위 variant를 기본으로 본다. 정리 뒤에도 기본 variant가 바뀌지 않게. 컴포넌트 만들기 §5.2 "기본 Variant를 왼쪽 위"와 같은 뜻).
 - **칸 크기:** 열 폭 = 그 열 variant 중 가장 넓은 폭(모든 묶음에서 같은 열은 같은 폭), 줄 높이 = 그 줄(그 묶음 안) variant 중 가장 높은 높이. variant는 칸의 **왼쪽 위**에 붙인다. 크기는 바꾸지 않는다.
-- **간격(AV-P8(원칙) — 컴포넌트 만들기 생성 배치 LAYOUT의 24와 맞춤):** Set 안쪽 여백 24 · 칸 사이 24 · 묶음 사이 48 · "Other" 줄은 마지막 묶음 아래 48. 빈칸은 자리만 남긴다(Set 안에는 Component만 들어가므로 빈칸 표시를 Set 안에 두지 않음 — AV-D5와 같은 이유).
+- **간격(AV-P8(원칙) — 컴포넌트 만들기 생성 배치 LAYOUT의 24와 맞춤):** Set 안쪽 여백 24 · 칸 사이 24 · 묶음 사이 48. 묶음은 위에서 아래로(묶음 축 Figma 순서, 각 축 값 순서 — 앞 축이 바깥). 빈칸은 자리만 남긴다(Set 안에는 Component만 들어가므로 빈칸 표시를 Set 안에 두지 않음 — AV-D5와 같은 이유).
 - Set 크기 = 마지막 칸 오른쪽 · 아래 + 24(`resizeWithoutConstraints`). Set의 `x` · `y`(왼쪽 위)는 그대로.
 
 **⑤ 라벨 Frame(AV-D8)**
-- 켜 있으면 Set과 **같은 부모**에 Frame 하나 "{Set 이름} — labels"를 Set **바로 아래 층**(Set 앞 index)에 둔다. 채움 · 선 없음 · `clipsContent = false` · 잠그지 않음. 자리 = Set 왼쪽 위에서 왼쪽으로 줄 라벨 칸 폭, 위로 열 라벨 줄 높이만큼 나간 곳부터 Set 오른쪽 · 아래까지(라벨이 Set 바깥 왼쪽 · 위에 오고 Set을 가리지 않음 — 시안 v2).
-- 안의 글자(Text): 열 머리 = 값 이름(열 위 · 가운데), 줄 라벨 = 값 이름(줄 왼쪽 · 가운데 높이), 묶음 머리 = "{축}: {값}"(묶음 축이 여럿이면 " · "로 이음 — 묶음 첫 줄 위 왼쪽), "Other" 줄 = `av.other`. 열 · 줄 축 이름은 쓰지 않는다(시안 v2 — 고르개에 이미 보임). 글꼴 Inter Regular 12, 색 #8A8A8A(묶음 머리는 #555). Inter를 못 불러오면 Roboto Regular, 둘 다 못 불러오면 **라벨만 건너뛰고** 정리는 한다(상태 줄 경고 `av.warn.font` — ⑦).
-- **표식:** 라벨 Frame에 pluginData `av:set` = Set id. Set에 pluginData `av:labels` = 라벨 Frame id. 다시 누르면(AV-D6) 그 Frame이 살아 있고 · 같은 부모이고 · `av:set`이 맞을 때 **안의 글자를 모두 지우고 다시 그린다**(Frame id · 이름은 유지, 자리는 다시 맞춤). 아니면 새로 만든다(사용자가 옮긴 Frame도 자리를 다시 맞춘다).
+- 켜 있으면 Set과 **같은 부모**에 Frame 하나 "{Set 이름} — labels"를 Set **바로 아래 층**(Set 앞 index)에 둔다. 채움 · 선 없음 · `clipsContent = false` · 잠그지 않음. **글자는 모두 Set 바깥**에 둔다(Set 채움에 가리지 않게 — AV-P14(원칙)):
+  - 열 머리 줄: Set 위, 높이 16, Set 윗변과 8 띄움. 열마다 값 이름을 그 열 가운데에(묶음이 여럿이어도 열은 같으므로 한 번만).
+  - 왼쪽 라벨 칸: Set 왼쪽, Set 왼변과 12 띄움, 폭 = 그 칸 글자 중 가장 넓은 폭(오른쪽 맞춤). 줄 라벨 = 값 이름(그 줄 높이 가운데). 묶음 머리 = "{축}: {값}"(묶음 축이 여럿이면 " · "로 이음) — 그 묶음 첫 줄 위 16 자리(묶음 사이 48 틈 · 안쪽 여백 24 높이 안, 같은 왼쪽 칸이라 Set을 가리지 않음).
+  - Frame 자리 · 크기 = 위 글자와 Set 영역을 모두 감싸는 사각형(왼쪽 위 = 왼쪽 칸 왼변 · 열 머리 줄 윗변).
+- 열 · 줄 축 이름은 쓰지 않는다(시안 v2 — 고르개에 이미 보임). 글꼴 Inter Regular 12, 색 #8A8A8A(묶음 머리는 #555). Inter를 못 불러오면 Roboto Regular, 둘 다 못 불러오면 **라벨만 건너뛰고** 정리는 한다(경고 Toast `av.warn.font` — ⑦).
+- **표식:** 라벨 Frame에 pluginData `av:set` = Set id. Set에 pluginData `av:labels` = 라벨 Frame id. 다시 누르면(AV-D6) `av:labels`의 Frame이 살아 있고 `av:set`이 맞으면 **그 Frame을 다시 쓴다** — 안의 글자를 모두 지우고 다시 그리며, Set의 부모 · 층(Set 바로 아래)으로 옮기고 자리 · 크기 · 이름("{지금 Set 이름} — labels")을 다시 맞춘다(Frame id 유지 — 사용자가 옮기거나 이름을 바꿨어도). 없거나 맞지 않으면 새로 만든다.
 - 체크를 끄고 [Arrange]하면 우리 라벨 Frame이 있으면 지운다(위치가 바뀐 뒤 옛 라벨은 틀리므로 — AV-P9(원칙)).
 - **부모가 자동 레이아웃**(`layoutMode` ≠ `NONE`)이면 라벨 Frame을 만들지 않는다(그 흐름에 끼어들므로) — 정리는 하고 경고 `av.warn.parentLayout`.
 
 **⑥ 되돌리기(`[Undo arrange]`)**
-- [Arrange]가 위치를 바꾸기 **전에** Set pluginData `av:undo`에 `{ v: 1, at, w, h, pos: { [variantId]: [x, y] }, labels: 'none' | 'made' | 'kept' }`을 적는다(`labels` = 이번에 라벨 Frame을 새로 만들었는지 · 있던 것을 다시 그렸는지). 적지 못하면 위치를 바꾸지 않고 실패(아래 ⑦).
+- [Arrange]가 위치를 바꾸기 **전에** Set pluginData `av:undo`에 `{ v: 1, at, w, h, pos: { [variantId]: [x, y] } }`(정리 전 배치)을 적는다. 적지 못하면 위치를 바꾸지 않고 실패(아래 ⑦).
+- **처음 배치를 지킨다(AV-P15(원칙)):** 쓸 수 있는 기록(아래 `undo` 조건)이 이미 있으면 덮어쓰지 않는다 — [Arrange]를 여러 번 눌러도 [Undo arrange]는 처음 정리 **전**(사용자가 손으로 둔 배치)으로 돌아간다. 쓸 수 없는 기록(variant 집합이 다름)이면 새로 적는다.
 - 정리가 끝나면 `commitUndo` 한 번(⌘Z 한 번으로 이번 정리 전체 — §4.11 쓰기 작업과 같음).
-- [Undo arrange]가 보이는 곳: 정리 결과의 상태 줄 링크(`av.undo` "Undo arrange") · 고른 Set에 `undo`가 참이면 Layout 아래 회색 줄 "Arranged before · [Undo arrange]"(`av.undoNote`) — 다른 세션에서도(기록이 Set에 있으므로).
+- [Undo arrange]가 보이는 곳: 정리 성공 Toast의 동작(`av.undo` "Undo arrange") · 고른 Set에 `undo`가 참이면 화면 안 회색 줄 `av.undoNote` "Arranged before" + 링크 버튼 `av.undo`(id `btnAvUndo`) — 다른 세션에서도(기록이 Set에 있으므로). Toast 동작은 그때의 Set id로 `AV_UNDO`를 보낸다(쓰기 중이면 Toast 동작은 누를 수 없음 — Toast 동작은 대기 잠금 대상이 아니므로, 누르면 공통 상태 줄의 쓰기 중 사유를 보이고 보내지 않는다).
 - `undo`가 참인 조건(코드 — `AV_PEEK`에서 판정): 기록이 있고 · **기록의 variant id 집합이 지금 Set의 variant 집합과 같다**(더하거나 지운 variant가 없음). 다르면 `undo: false`이고 줄을 보이지 않는다(AV-P10(원칙) — 섞인 위치를 만들지 않게. ⌘Z는 Figma 몫).
-- 누르면(`AV_UNDO` — 쓰기): 각 variant를 기록 위치로 · Set 크기를 기록 크기로, `labels: 'made'`면 라벨 Frame을 지운다(`'kept'`면 글자는 지금 정리 기준이라 틀리므로 함께 지움 — AV-P11(원칙) 되돌리기 뒤 라벨 없음). 기록 `av:undo` · `av:labels`를 지운다. 끝나면 `commitUndo`.
+- 누르면(`AV_UNDO { reqId, setId }` — 쓰기): 코드가 `undo` 조건을 다시 보고(아니면 `ERROR` + `av.err.changed`), 각 variant를 기록 위치로 · Set 크기를 기록 크기로 돌리고, 우리 라벨 Frame(`av:labels`)이 있으면 지운다(라벨은 정리 기준이라 틀리므로 — AV-P11(원칙) 되돌리기 뒤 라벨 없음). 기록 `av:undo` · `av:labels`를 지운다. 끝나면 `commitUndo`. 답 `AV_UNDONE { reqId, n }`.
 
 **⑦ 실행 · 결과 · 오류**
-- OPS(쓰기 · §4.11 T-D8): `AV_ARRANGE`(결과 `AV_ARRANGE_RESULT`, 작업 이름 `op.avArrange` "Arrange variants") · `AV_UNDO`(결과 `AV_UNDONE`, `op.avUndo` "Undo arrange"), 둘 다 `write: true` · `go: () => goTool('arrange')`. 다른 쓰기 중이면 [Arrange] · [Undo arrange]가 대기 잠금(`WAIT_LINK_IDS`에 더함).
-- 요청 `AV_ARRANGE { reqId, setId, cols, rows: string \| null, labels: boolean, sig }` — `sig` = 화면이 본 variant id 목록. 코드는 실행 직전 Set을 다시 읽어 ② 막힘(remote · autoLayout · tooMany)이나 `sig`와 다른 variant 집합이면 **아무것도 바꾸지 않고** `ERROR{op: 'AV_ARRANGE', reqId}` + `av.err.changed` "The set changed — check it and try again"(그 뒤 `AV_PEEK`을 다시 보냄).
-- 성공 상태 줄(초록 — §2.15): `av.done` "Arranged {n#variant|variants}" + (빈칸 ≥ 1) `av.donePart` " · {e#empty cell|empty cells}" + 링크 [Undo arrange]. 라벨을 건너뛰었으면 주황 둘째 줄 `av.warn.font` "Labels skipped — couldn't load Inter or Roboto" · `av.warn.parentLayout` "Labels skipped — the set is inside an auto layout frame". 되돌리기 성공은 `av.undone` "Put {n#variant|variants} back".
-- 중간 실패(위치를 일부 바꾼 뒤 예외): 코드가 `av:undo` 기록으로 **이미 바꾼 variant를 되돌리고**(그러면 기록을 지움) `ERROR` — 되돌리기도 실패하면 기록을 남겨 두어 [Undo arrange]가 보이게 한다(AV-P12(원칙)). 오류 글은 §2.4 EN-P7 + 공통 오류 상자([Try again] — C-D14).
-- 화면 밖에서 끝나면 §4.11 T-P7(공통 상태 줄 · "{작업 이름} failed · [View]").
+- OPS(쓰기 · §4.11 T-D8): `AV_ARRANGE`(결과 `AV_ARRANGE_RESULT`, 작업 이름 `op.avArrange` "Arrange variants") · `AV_UNDO`(결과 `AV_UNDONE`, `op.avUndo` "Undo arrange"), 둘 다 `write: true` · `go: () => goTool('arrange')`(`goTool` 인자 타입에 `'arrange'`를 더함). 다른 쓰기 중이면 `btnAvRun` · `btnAvUndo`가 대기 잠금(`WAIT_LINK_IDS`에 더함).
+- 요청 `AV_ARRANGE { reqId, setId, cols, rows: string \| null, labels: boolean, sig }` — `sig` = 화면이 본 variant id 목록. 코드는 실행 직전 Set을 다시 읽어 ② 막힘이나 `sig`와 다른 variant 집합이면 **아무것도 바꾸지 않고** `ERROR{op: 'AV_ARRANGE', reqId}` + `av.err.changed` "The set changed — check it and arrange again". 이 오류의 Toast에는 [Try again]을 두지 않는다(옛 `sig`를 다시 보내면 같은 오류 — AV-P16(원칙)). UI는 이 오류를 받으면 `AV_PEEK`을 다시 보내 화면을 새로 그린다. 답 `AV_ARRANGE_RESULT { reqId, n, e, labels: 'made' \| 'redrawn' \| 'removed' \| 'off' \| 'skipFont' \| 'skipParent' }`.
+- 성공 Toast(§4.11a T-D10): `av.done` "Arranged {n} {n#variant|variants}" + (빈칸 ≥ 1) `av.donePart` " · {e} empty" · 동작 [Undo arrange]. 라벨을 건너뛰었으면(`skipFont` · `skipParent`) 경고 톤 Toast로 글 뒤에 `av.warn.font` " — labels skipped, no Inter or Roboto" · `av.warn.parentLayout` " — labels skipped, parent uses auto layout"(동작 [Undo arrange]는 그대로). 되돌리기 성공 Toast `av.undone` "Put {n} {n#variant|variants} back".
+- 중간 실패(위치를 일부 바꾼 뒤 예외): 코드가 `av:undo` 기록으로 **이미 바꾼 variant를 되돌리고**(이번에 새로 적은 기록이면 지움) `ERROR` — 되돌리기도 실패하면 기록을 남겨 두어 [Undo arrange]가 보이게 한다(AV-P12(원칙)). 오류는 실패 Toast(§4.11a T-D10 — 공통 오류 글 `err.*` + 동작 [Try again]).
+- 화면 밖에서 끝나면 §4.11a T-D10 그대로(Toast는 어느 화면에서나 보임).
 
 **⑧ 알고 받아들인 것**
 - 정리는 원본 Set의 모양(위치 · 크기)을 바꾼다 — 사용자가 손으로 둔 배치는 사라진다(AV-D3 B 선택. [Undo arrange] · ⌘Z로 돌아감).
 - 변수 모드 축(경쟁 Grid Builder의 강점)은 없다(AV-D5).
 - 라이브러리 Set · 자동 레이아웃 Set은 정리하지 않는다(②).
 - 빈칸은 Set 안에서 빈 자리일 뿐 표시가 없다 — 라벨 Frame의 열 · 줄 라벨로 읽는다.
+- 이름이 겹치거나 틀린 Set은 정리하지 않고 막는다(`setErrors` — 고치는 일은 Figma에서).
 
 ## 5. 기능 이동표 (v3 → v4)
 
@@ -7615,13 +7622,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.130 Arrange variants — Set 안 variant 정리 (2026-12-18 사용자 결정 AV-D1–AV-D8 · §4.12. 번호는 B.129 다음 — 열린 PR #326–#332에 B.130 없음 확인)
 - 결정: 0단계 Q1–Q8(Q3 = B · 나머지 A) — 대략 시안 v1 `/mnt/project-files/b130/rough/b130-rough.png`(표 Frame 안, Q3 A 기준 — 버림) · v2 `b130-rough-v2.png`(Set 안 정리).
-- 새 키(영어 — §2.4 EN): `tools.arrange` · `tools.arrangeSub` · `tools.free` · `av.*`(hint · setHead · setMeta · reading · block.none/multi/notSet/remote/autoLayout/tooMany/error · layout · cols · rows · groups · none · labels · cells · otherPart · emptyNote · other · footCount · run · undo · undoNote · done · donePart · undone · warn.font · warn.parentLayout · err.changed) · `op.avArrange` · `op.avUndo`. 열 · 줄 고르개의 라벨은 `av.cols` "Columns" · `av.rows` "Rows" · `av.groups` "Groups" · `av.layout` "Layout" · `av.setHead` "Component set" · `av.labels` "Show labels".
+- 새 키(영어 — §2.4 EN): `tools.arrange` · `tools.arrangeSub` · `tools.free` · `av.*`(hint · setHead · setMeta · reading · block.none/multi/notSet/remote/otherPage/autoLayout/setErrors/tooMany/error · layout · cols · rows · groups · none · labels · cells · emptyPart · emptyNote · footCount · run · undo · undoNote · done · donePart · undone · warn.font · warn.parentLayout · err.changed) · `op.avArrange` · `op.avUndo`. 열 · 줄 고르개의 라벨은 `av.cols` "Columns" · `av.rows` "Rows" · `av.groups` "Groups" · `av.layout` "Layout" · `av.setHead` "Component set" · `av.labels` "Show labels".
 - 모듈(안): 순수 배치 `src/component/arrange.ts`(`arrangePlan` · `resolveSet` 판정 · 칸 세기 — 테스트), 코드 처리 `code.ts` `AV_PEEK` · `AV_ARRANGE` · `AV_UNDO`, 화면 `src/ui/arrange/screen.ts`(컴포넌트 만들기 `src/ui/generator/screen.ts`처럼 따로), 메시지 `src/shared/messages.ts`.
-- B.125 PR 4(#328 — 도구 · 컴포넌트 글 영어)와 `ui.html` 도구 목록 · `i18n.ts` `tools.*`가 겹친다 — 나중에 병합하는 쪽이 맞춘다. B.129(#330)의 `tools.beta` 바뀜과도 같은 줄.
+- B.125 PR 4(#328 — 도구 · 컴포넌트 글 영어)와 `ui.html` 도구 목록 · `i18n.ts` `tools.*`가 겹친다 — 나중에 병합하는 쪽이 맞춘다. B.129(#330)의 `tools.beta` 바뀜과도 같은 줄. 지금 main 화면 글은 한국어(B.125 PR 3–4 병합 전) — 이 B의 새 키는 처음부터 영어(§2.4 EN)로 쓴다.
+- 코드에 더할 곳(검토 1회차): `ToolId` · `ToolScreen` · `TOOL_TITLE` · `goTool` 인자 · `showToolScreen`의 `#toolArrange` hidden · 도구 줄 aria-label 자리(`ui.ts` `toolRow('component')` 줄 옆) · `lastSentMsg` 예외(`AV_PEEK`) · OPS 두 줄 · `WAIT_LINK_IDS`(`btnAvRun` · `btnAvUndo`) · `messages.ts`(`AV_PEEK` · `AV_PEEK_RESULT` · `AV_ARRANGE` · `AV_ARRANGE_RESULT` · `AV_UNDO` · `AV_UNDONE`).
 
 #### 체크
 - [ ] 명세: §4.12 · §0 · §6 · ROADMAP 줄 — 코드 대조 검토 중대 0
 - [ ] 정밀 시안(실제 빌드 위 — 목록 줄 · 화면 · 막힘 7가지 · 결과 · 되돌리기 줄 · 캔버스 전/후)
 - [ ] 구현: 목록 줄 · 화면 · `AV_PEEK` · `AV_ARRANGE` · `AV_UNDO` · OPS · 대기 잠금 · 라벨 Frame · `commitUndo`
-- [ ] 테스트: `arrangePlan`(값 순서 = 기본 먼저 · 칸 크기 · 빈칸 · Other · 간격) · Set 풀기 판정 · 되돌리기 조건(variant 집합) · `verify-bind-flow` 화면 흐름 · i18n 키
-- [ ] 실기(Figma): 우리가 만든 Set · 손으로 만든 Set · 축 1/2/3/4개 · 빠진 조합 · 겹친 이름(Other) · 라이브러리 Set 막힘 · 자동 레이아웃 막힘 · 기본 variant 그대로 · 라벨 Inter 없음 · [Undo arrange] · ⌘Z 한 번 · 400개 근처 속도
+- [ ] 테스트: `arrangePlan`(값 순서 = 기본 먼저 · 칸 크기 · 빈칸 · 묶음 순서 · 간격 · 라벨 자리) · Set 풀기 판정 · 되돌리기 조건(variant 집합) · `verify-bind-flow` 화면 흐름 · i18n 키
+- [ ] 실기(Figma): 우리가 만든 Set · 손으로 만든 Set · 축 1/2/3/4개 · 빠진 조합 · 겹친 이름 막힘(`setErrors` — 예외가 나는지 · `variantProperties` null인지) · 다른 페이지 Set 막힘 · 라이브러리 Set 막힘 · 자동 레이아웃 막힘 · 기본 variant 그대로 · 라벨 Inter 없음 · [Undo arrange] · ⌘Z 한 번 · 400개 근처 속도
