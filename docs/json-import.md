@@ -177,10 +177,13 @@
 
 - **무료로 되는 것:** 읽기 · 미리보기 · New 줄 전부(Global · Semantic 변수 · 모드 만들기 — 잠금 없음). 가져온 Semantic 변수 · 모드는 다른 기존 변수와 같다 — 무료도 변수 탭에서 보기 · 고치기 · 지우기 · 클릭 연결 · 다른 곳에 연결(F7 · 사용자가 직접 고르는 연결). 글자 값 변수(글꼴 · 글자 크기 · 굵기 · 줄 높이 · 자간)도 변수 탭에 나오고, 용도를 종류로 받아(§6.2) Figma 변수 고르개 · 플러그인 별칭 고르개의 글자 칸에 나온다(`varKind` · `textFieldOf`가 이름 다음에 용도 하나를 보므로 이름이 `fontSizes/body`여도 글자 크기로 판정).
 - **① Different 줄 = Pro(JI-D10):** 무료(`LICENSE_STATUS` tier `free`)에서 Different 줄은 꺼진 채 스위치가 잠긴다 — 스위치 앞에 `PAID_LOCK` 🔒(다른 유료 줄과 같은 꼴), `aria-disabled`(포커스 받음), 누르면(Space · Enter 포함) `showPaidReason`(다른 유료 잠금과 같은 안내). [Turn all on]은 잠긴 줄을 건너뛴다(§4 "잠긴 줄은 그대로"). 무료에서는 켠 Different가 없으므로 ③c가 나오지 않는다. Pro는 지금 명세 그대로(처음 꺼짐 · 켜면 ③c).
-- **② 가져온 Semantic 자동 연결 = Pro(JI-D10):** 가져오기가 **새로 만든** 플러그인 Semantic 변수에 `dsl.imported = 1`을 단다(§6.2 — Pro가 가져와도 단다). 무료 자동 연결(선택 탭 찾기 · 연결 — `APPLY`의 `noNewRoles`, ia-v4 §2.3-7 · F6)의 후보 목록(`bind.ts` 찾기 색인)에서 `dsl.imported`가 달린 플러그인 Semantic 변수를 뺀다 → 그 자리는 지금 무료 규칙대로 맞는 다른 Semantic · Global에 붙거나(B.69 · F6) 건너뛴다. Pro는 빼지 않는다. 변수 탭 클릭 연결 · 다른 곳에 연결 · Figma 자체 변수 고르개는 잠그지 않는다(사용자가 직접 고르는 길 — 카드 범위는 "자동 연결 후보"). 이미 있던 Semantic을 Different로 바꾼 경우는 새로 만든 것이 아니므로 표시를 달지 않는다.
-- **③ 무료 안내 줄:** 무료에서 ③에 Different 줄이 1개 이상이거나 Semantic(모드 포함) New 줄이 1개 이상이면 요약 줄 아래 회색 한 줄 `import.proNote` "On Free, updating values and auto-connecting imported Semantic variables need Pro"(카드 아님 — 요약 줄과 같은 회색 글 · 🔒 없음). Pro에는 없다.
-- **등급이 바뀌면**(`LICENSE_STATUS`) ③을 다시 그린다(잠금 · 안내 줄 · 켠 상태 — 무료로 내려가면 켠 Different를 끈다). ③c · ④에서 바뀌면 그 상태는 그대로 끝내고, 플러그인이 §7 다시 검사로 막는다.
-- **코드 길:** `IMPORT_APPLY`는 Figma API(`createVariable` · `addMode`)를 직접 부른다. 유료 검사가 든 기존 메시지 처리(`CREATE_VARIABLE` · `DUPLICATE`의 `paidSemanticTarget` · `GENERATE_DARK_MODE`)를 다시 쓰지 않는다. 대신 플러그인이 `isPaid()`가 거짓이면 켠 줄 가운데 Different(§7 다시 견줌으로 정함)를 쓰지 않고 실패 `import.failPro` "Updating values needs Pro"로 센다(UI는 보내지 않지만 등급이 바뀐 틈 막기). 가져온 뒤 **무료가 플러그인 Semantic 컬렉션에 새 변수 · 복제**를 만드는 일은 지금처럼 유료(F2 — 이 예외는 가져오기 팝업 안에서만).
+- **② 가져온 Semantic 자동 연결 = Pro(JI-D10):** 가져오기가 **새로 만든** 플러그인 Semantic 변수에 `dsl.imported = 1`을 단다(§6.2 — Pro가 가져와도 단다). 무료이면 플러그인이 스스로 고르는 길 모두에서 그 변수를 뺀다 — ⓐ 자동 연결 후보 풀(선택 탭 찾기 · 카드 1 · 연결 화면 · 만들기 화면 연결 단계 — `APPLY`의 `noNewRoles`, ia-v4 §2.3-7 · §2.9 S2-P4 예외) ⓑ 만들기 재사용(`variables.ts` `pickReusable` → `sameValue.ts` `tokenReuse` — 무료 미리보기 수와 연결 단계 결과가 어긋나지 않게). 코드: `readVarInfos`의 `VarInfo`에 `imported`(`readFlag(v, IMPORTED_KEY)` · 플러그인 Semantic만)를 더하고, `bindSelection`이 `noNewRoles`일 때 색인을 만들기 전에 거르며, `pickReusable`은 무료일 때 같은 거름을 쓴다. Pro는 빼지 않는다.
+  - **빠진 뒤 결과:** 가져온 Semantic이 별칭이면 같은 값의 Global(그 별칭의 대상 등)이 후보로 남아 무료는 그 Global에 붙는다. 날 값 Semantic(§3.4 — light/dark 세트의 `#hex` 등)뿐이면 후보가 0이라 지금 무료 규칙 B.69(ia-v4 §2.9c)대로 연결 화면 [연결]이 같은 값의 플러그인 Global을 새로 만들어 붙인다(받아들임 — 무료는 Global로 일한다는 F1 · F6과 같음). 만들기 화면 연결 단계는 B.69가 없어 그 자리를 남긴다(지금과 같음).
+  - **잠그지 않는 길:** 변수 탭 클릭 연결 · 다른 곳에 연결 · Figma 자체 변수 고르개(사용자가 직접 고르는 길 — 카드 범위는 "자동 연결 후보") · 컴포넌트 만들기의 변수 연결 후보(`mapplan.ts` `candidatesFor` — 베타 · 무료 도구, 유료 전환은 B.129 몫이라 여기서 건드리지 않음).
+  - 이미 있던 Semantic을 Different로 바꾼 경우는 새로 만든 것이 아니므로 표시를 달지 않는다.
+- **③ 무료 안내 줄:** 무료에서 ③에 Different 줄이 1개 이상이거나 Semantic 컬렉션으로 가는 New 줄(그 모드 줄 포함)이 1개 이상이면 요약 줄 아래 회색 한 줄 `import.proNote` "Updates and Semantic auto-connect need Pro"(6단어 — EN-P5 · EN-P6 안), 툴팁 `import.proTip` "On Free, existing values stay as they are, and imported Semantic variables aren't used when connecting automatically." 카드 아님 — 요약 줄과 같은 회색 정보 줄이다. 잠금 줄(EN-P10 · UW-P20의 🔒 + [License →])이 아니다: 이 줄은 아무것도 막지 않고 미리 알리기만 하며, 실제 잠금은 Different 줄의 🔒가 맡는다. Pro에는 없다.
+- **등급이 바뀌면**(`LICENSE_STATUS`) ③을 다시 그린다(잠금 · 안내 줄 · 켠 상태 — 무료로 내려가면 켠 Different를 끈다). ③c · ④에서 바뀌면 그 상태는 그대로 두고(③c에서 Esc로 ③에 돌아오면 그때 등급대로 다시 그린다), 플러그인이 §7 다시 견줌으로 막는다.
+- **코드 길:** `IMPORT_APPLY`는 Figma API(`createVariable` · `addMode`)를 직접 부른다. 유료 검사가 든 기존 메시지 처리(`CREATE_VARIABLE` · `DUPLICATE`의 `paidSemanticTarget` · `GENERATE_DARK_MODE`)를 다시 쓰지 않는다. 대신 플러그인이 `isPaid()`가 거짓이면 켠 줄 가운데 Different(§7 다시 견줌으로 정함)를 쓰지 않고 실패 `import.failPro` "Updating values needs Pro"로 센다(UI는 보내지 않지만 등급이 바뀐 틈 막기). 사유 순서: 미리보기 뒤 바뀜 `failChanged`가 먼저, 그다음 `failPro`. 가져온 뒤 **무료가 플러그인 Semantic 컬렉션에 새 변수 · 복제**를 만드는 일은 지금처럼 유료(F2 — 이 예외는 가져오기 팝업 안에서만).
 
 ## 6. 가져오기
 
@@ -256,7 +259,8 @@
 | `import.fromStyle` | from “{style}” |
 | `import.failChanged` | Changed since preview — read again |
 | `import.errAll` | Couldn't import anything |
-| `import.proNote` | On Free, updating values and auto-connecting imported Semantic variables need Pro |
+| `import.proNote` | Updates and Semantic auto-connect need Pro |
+| `import.proTip` | On Free, existing values stay as they are, and imported Semantic variables aren't used when connecting automatically. |
 | `import.failPro` | Updating values needs Pro |
 
 - [Cancel] `common.cancel` · [Close] `common.close` · 켜기 링크 `bind.allOn` · `bind.allOff`는 있는 키를 쓴다. [Back]은 있는 키가 없으면 `import.back` "Back"을 새로 둔다(구현 때 `common.*`에 같은 글이 있으면 그것).
@@ -266,6 +270,6 @@
 ## 9. 범위 밖 · 받아들임 · 시험
 
 - **하지 않는 것:** 텍스트 스타일 만들기 · 바꾸기(JI-D8) · CSS · SCSS · JS 가져오기 · URL · GitHub에서 받기(네트워크 — 뒤의 Git 동기화 몫) · 파일 여러 개 한 번에(JI-D5) · 그림자 · 그라디언트 같은 복합 토큰 · 파일에 없는 변수 지우기 · 사용자 컬렉션에 넣기 · `$themes` · 다른 파일 변수 id(Figma `aliasData`의 id) · 용도(scopes)를 파일에서 읽기(`$extensions.com.figma.scopes`가 있어도 §6.2 규칙 — 글자 종류는 종류로, 그 밖은 `scopesForNew`).
-- **받아들임:** 새로 만드는 굵기 변수는 숫자라 이름의 기울임(italic)이 빠짐(§3.5) · 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · 모드 세트로 읽는 이름은 `{global|semantic}-{키}`와 조각 `dark`뿐(`light`는 기본 세트 · `high-contrast` 같은 다른 테마 이름은 표 · 값 모양으로 계층만) · 여러 테마(`brand-a/light` · `brand-b/light`)는 한 컬렉션으로 합쳐지고 같은 이름은 뒤 세트가 이긴다(요약 꼬리에 셈 — 여러 브랜드는 범위 밖) · 계층이 어긋나면 지우고 다시 가져와야 한다(Figma는 컬렉션 옮기기 없음) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만.
+- **받아들임:** 새로 만드는 굵기 변수는 숫자라 이름의 기울임(italic)이 빠짐(§3.5) · 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · 모드 세트로 읽는 이름은 `{global|semantic}-{키}`와 조각 `dark`뿐(`light`는 기본 세트 · `high-contrast` 같은 다른 테마 이름은 표 · 값 모양으로 계층만) · 여러 테마(`brand-a/light` · `brand-b/light`)는 한 컬렉션으로 합쳐지고 같은 이름은 뒤 세트가 이긴다(요약 꼬리에 셈 — 여러 브랜드는 범위 밖) · `tokenSetOrder` 없는 `{"light":…,"dark":…}` 파일은 세트로 읽지 않아(§3.2) 이름 없는 세트 하나(`light/…` 이름 · 모드 없음) · 계층이 어긋나면 지우고 다시 가져와야 한다(Figma는 컬렉션 옮기기 없음) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만.
 - **시험(구현 PR):** `test/importers.test.mjs` — 우리 내보내기 왕복(세트 · 모드 · rem, `typography` 세트 칸 나누기 — 같은 값 재사용 · 새 이름 · 이름 겹침 rsTaken · % 건너뜀) · Tokens Studio 옛 형식(`fontSizes` · `fontWeights` · `fontFamilies` 변수) · Figma 내보내기(`aliasData`) · 세트 덮기 · 세트 역할(§3.4 예 줄 모두 · `dark`만 → rsNoBase · `{"palette":{…}}`는 세트 아님 · 같은 모드 세트 둘 덮기) · 종류 표 각 줄 · 별칭 못 찾음/고리 · 한도 2. `verify-bind-flow`에 팝업 ①→③→④ 흐름 · 무료 등급에서도 Semantic · 모드 New 줄이 켜짐(잠금 없음) · 무료 Different 🔒 · [Turn all on]이 건너뜀 · 안내 줄 · 등급 바뀌면 다시 그림 · 무료 자동 연결이 `dsl.imported` Semantic을 후보에서 뺌(Pro는 씀) · ③c 확인 · 빈 상태 입구.
 - **PR 나누기(추정 — B 3개):** PR 1 이 명세 · PR 2 `importers.ts`(읽기 · 견주기 순수 + 시험) + 팝업 ①–③ · PR 3 가져오기(§6 — 변수 · 모드) + 입구 단추.
