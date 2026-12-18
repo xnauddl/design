@@ -4971,17 +4971,17 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 | `reason` | 언제 | 글(키) |
 |---|---|---|
-| `none` | 선택 없음 | `av.block.none` "Select a component set or variant" |
+| `none` | 선택 없음 | `av.block.none` "Select a component set or variant"(Instance도 받지만 글은 짧게 — EN-P5) |
 | `multi` | 여럿이고 같은 Set이 아님 | `av.block.multi` "Select one component set" |
 | `notSet` | Set에 속하지 않음(일반 Frame · 혼자인 Component · Set 밖 main의 Instance 등) | `av.block.notSet` "This isn't part of a component set" |
 | `remote` | Set이 라이브러리(다른 파일)의 것(`set.remote` 또는 main의 `remote`) | `av.block.remote` "Library set — open its file to arrange" |
-| `otherPage` | Set이 지금 페이지가 아닌 곳(Instance의 main이 다른 페이지 — 보이지 않는 곳을 바꾸지 않게, AV-P13(원칙)) | `av.block.otherPage` "Set is on another page — open that page first" |
+| `otherPage` | Set이 지금 페이지가 아닌 곳(Instance의 main이 다른 페이지 — 보이지 않는 곳을 바꾸지 않게, AV-P13(원칙)) | `av.block.otherPage` "Set is on another page — open it first" |
 | `autoLayout` | Set에 자동 레이아웃(`layoutMode` ≠ `NONE` — `GRID` 포함) | `av.block.autoLayout` "Uses auto layout — turn it off first" |
 | `setErrors` | Set을 읽을 수 없거나 틀림 — `componentPropertyDefinitions`를 읽다 예외(Figma "existing errors"), VARIANT 축 0개, variant 중 `variantProperties`가 `null`이거나 두 variant의 조합이 같음 | `av.block.setErrors` "Fix the set's variant names in Figma first" |
 | `tooMany` | variant가 400개 넘음(AV-P3(원칙) — 실기로 조정) | `av.block.tooMany` "This set has more than 400 variants" |
 | `error` | 읽다 실패 | `av.block.error` "Couldn't read the selection — try again" |
 
-- 판정 순서: `none` → `multi` → `notSet` → `remote` → `otherPage` → `autoLayout` → `setErrors` → `tooMany`(앞에서 걸린 것 하나만). 읽다 다른 예외면 `error`.
+- 판정 순서: `none` → `multi` → `notSet` → `remote` → `otherPage` → `autoLayout` → `tooMany`(`children.length`만 봄) → `setErrors`(앞에서 걸린 것 하나만). 읽다 다른 예외면 `error`.
 - `AvSetInfo = { id, name, props: { name, values: string[] }[], variants: { id, combo: Record<string,string>, w, h }[], defaultId, undo: boolean, labelsId?: string }`. `props`는 `componentPropertyDefinitions`의 `VARIANT` 항목을 Figma 순서대로, 값은 `variantOptions` 순서대로. `combo`는 variant의 `variantProperties`(`null` · 겹침이면 `setErrors`로 막히므로 여기 오는 variant는 모두 조합이 있고 서로 다르다 — AV-P6(원칙) 틀린 Set은 고치지 않고 막는다). `defaultId` = `set.defaultVariant.id`(Figma가 정하는 기본 = 왼쪽 위). `undo` = 아래 ⑥ 기록이 있고 쓸 수 있음. `labelsId` = 이 Set의 라벨 Frame(아래 ⑤)이 살아 있으면 그 id.
 
 **③ 화면**
@@ -4990,7 +4990,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 ┌──────────────────────────────────────────────────────────┐
 │ ‹ Arrange variants                                       │ 하위 화면 머리 40
 ├──────────────────────────────────────────────────────────┤
-│ Moves variants into a grid — names stay the same         │ 안내(회색 11px · av.hint)
+│ Lines up variants in a grid — names unchanged            │ 안내(회색 11px · av.hint)
 │ Component set                                            │ 소제목(av.setHead)
 │ ──────────────────────────────────────────────────────── │
 │ Button                       Size · Type · State · 16 variants │ 줄 32(이름 굵게 · 오른쪽 회색 av.setMeta)
@@ -5037,15 +5037,15 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - [Arrange]가 위치를 바꾸기 **전에** Set pluginData `av:undo`에 `{ v: 1, at, w, h, pos: { [variantId]: [x, y] } }`(정리 전 배치)을 적는다. 적지 못하면 위치를 바꾸지 않고 실패(아래 ⑦).
 - **처음 배치를 지킨다(AV-P15(원칙)):** 쓸 수 있는 기록(아래 `undo` 조건)이 이미 있으면 덮어쓰지 않는다 — [Arrange]를 여러 번 눌러도 [Undo arrange]는 처음 정리 **전**(사용자가 손으로 둔 배치)으로 돌아간다. 쓸 수 없는 기록(variant 집합이 다름)이면 새로 적는다.
 - 정리가 끝나면 `commitUndo` 한 번(⌘Z 한 번으로 이번 정리 전체 — §4.11 쓰기 작업과 같음).
-- [Undo arrange]가 보이는 곳: 정리 성공 Toast의 동작(`av.undo` "Undo arrange") · 고른 Set에 `undo`가 참이면 화면 안 회색 줄 `av.undoNote` "Arranged before" + 링크 버튼 `av.undo`(id `btnAvUndo`) — 다른 세션에서도(기록이 Set에 있으므로). Toast 동작은 그때의 Set id로 `AV_UNDO`를 보낸다(쓰기 중이면 Toast 동작은 누를 수 없음 — Toast 동작은 대기 잠금 대상이 아니므로, 누르면 공통 상태 줄의 쓰기 중 사유를 보이고 보내지 않는다).
+- [Undo arrange]가 보이는 곳: 정리 성공 Toast의 동작(`av.undo` "Undo arrange") · 고른 Set에 `undo`가 참이면 화면 안 회색 줄 `av.undoNote` "Arranged before" + 링크 버튼 `av.undo`(id `btnAvUndo`) — 다른 세션에서도(기록이 Set에 있으므로). Toast 동작은 그때의 Set id로 `AV_UNDO`를 보낸다. Toast 동작 단추는 id가 없어 대기 잠금에 넣을 수 없으므로, 다른 쓰기 중에 누르면 `writeLockReason()`을 경고 Toast로 띄우고 보내지 않는다(`tsSelRetry`와 같은 길 — Toast는 동작을 누르면 먼저 닫히므로 성공 Toast는 사라지고, 되돌리기는 화면 안 `btnAvUndo`로 한다).
 - `undo`가 참인 조건(코드 — `AV_PEEK`에서 판정): 기록이 있고 · **기록의 variant id 집합이 지금 Set의 variant 집합과 같다**(더하거나 지운 variant가 없음). 다르면 `undo: false`이고 줄을 보이지 않는다(AV-P10(원칙) — 섞인 위치를 만들지 않게. ⌘Z는 Figma 몫).
-- 누르면(`AV_UNDO { reqId, setId }` — 쓰기): 코드가 `undo` 조건을 다시 보고(아니면 `ERROR` + `av.err.changed`), 각 variant를 기록 위치로 · Set 크기를 기록 크기로 돌리고, 우리 라벨 Frame(`av:labels`)이 있으면 지운다(라벨은 정리 기준이라 틀리므로 — AV-P11(원칙) 되돌리기 뒤 라벨 없음). 기록 `av:undo` · `av:labels`를 지운다. 끝나면 `commitUndo`. 답 `AV_UNDONE { reqId, n }`.
+- 누르면(`AV_UNDO { reqId, setId }` — 쓰기): 코드가 `undo` 조건을 다시 보고(아니면 아무것도 바꾸지 않고 `ERROR` + `av.err.undoChanged` "The set changed — can't undo" · [Try again] 없음 · UI는 `AV_PEEK`을 다시 보냄 — AV-P16), 각 variant를 기록 위치로 · Set 크기를 기록 크기로 돌리고, 우리 라벨 Frame(`av:labels`)이 있으면 지운다(라벨은 정리 기준이라 틀리므로 — AV-P11(원칙) 되돌리기 뒤 라벨 없음). 기록 `av:undo` · `av:labels`를 지운다. 끝나면 `commitUndo`. 답 `AV_UNDONE { reqId, n }`.
 
 **⑦ 실행 · 결과 · 오류**
 - OPS(쓰기 · §4.11 T-D8): `AV_ARRANGE`(결과 `AV_ARRANGE_RESULT`, 작업 이름 `op.avArrange` "Arrange variants") · `AV_UNDO`(결과 `AV_UNDONE`, `op.avUndo` "Undo arrange"), 둘 다 `write: true` · `go: () => goTool('arrange')`(`goTool` 인자 타입에 `'arrange'`를 더함). 다른 쓰기 중이면 `btnAvRun` · `btnAvUndo`가 대기 잠금(`WAIT_LINK_IDS`에 더함).
-- 요청 `AV_ARRANGE { reqId, setId, cols, rows: string \| null, labels: boolean, sig }` — `sig` = 화면이 본 variant id 목록. 코드는 실행 직전 Set을 다시 읽어 ② 막힘이나 `sig`와 다른 variant 집합이면 **아무것도 바꾸지 않고** `ERROR{op: 'AV_ARRANGE', reqId}` + `av.err.changed` "The set changed — check it and arrange again". 이 오류의 Toast에는 [Try again]을 두지 않는다(옛 `sig`를 다시 보내면 같은 오류 — AV-P16(원칙)). UI는 이 오류를 받으면 `AV_PEEK`을 다시 보내 화면을 새로 그린다. 답 `AV_ARRANGE_RESULT { reqId, n, e, labels: 'made' \| 'redrawn' \| 'removed' \| 'off' \| 'skipFont' \| 'skipParent' }`.
-- 성공 Toast(§4.11a T-D10): `av.done` "Arranged {n} {n#variant|variants}" + (빈칸 ≥ 1) `av.donePart` " · {e} empty" · 동작 [Undo arrange]. 라벨을 건너뛰었으면(`skipFont` · `skipParent`) 경고 톤 Toast로 글 뒤에 `av.warn.font` " — labels skipped, no Inter or Roboto" · `av.warn.parentLayout` " — labels skipped, parent uses auto layout"(동작 [Undo arrange]는 그대로). 되돌리기 성공 Toast `av.undone` "Put {n} {n#variant|variants} back".
-- 중간 실패(위치를 일부 바꾼 뒤 예외): 코드가 `av:undo` 기록으로 **이미 바꾼 variant를 되돌리고**(이번에 새로 적은 기록이면 지움) `ERROR` — 되돌리기도 실패하면 기록을 남겨 두어 [Undo arrange]가 보이게 한다(AV-P12(원칙)). 오류는 실패 Toast(§4.11a T-D10 — 공통 오류 글 `err.*` + 동작 [Try again]).
+- 요청 `AV_ARRANGE { reqId, setId, cols, rows: string \| null, labels: boolean, sig }` — `sig` = 화면이 본 variant id 목록. 코드는 실행 직전 Set을 다시 읽어 ② 막힘이나 `sig`와 다른 variant 집합이면 **아무것도 바꾸지 않고** `ERROR{op: 'AV_ARRANGE', reqId}` + `av.err.changed` "The set changed — check it and arrange again". 이 오류의 Toast에는 [Try again]을 두지 않는다(옛 `sig`를 다시 보내면 같은 오류 — **AV-P16(원칙)**, `AV_UNDO`의 `av.err.undoChanged`도 같음. 코드는 이 두 오류의 `ERROR`에 표식 `code: 'changed'`를 실어 UI가 [Try again]을 달지 않게 한다). UI는 이 오류를 받으면 `AV_PEEK`을 다시 보내 화면을 새로 그린다. 답 `AV_ARRANGE_RESULT { reqId, n, e, labels: 'made' \| 'redrawn' \| 'removed' \| 'off' \| 'skipFont' \| 'skipParent' }`.
+- 성공 Toast(§4.11a T-D10): `av.done` "Arranged {n} {n#variant|variants}" + (빈칸 ≥ 1) `av.donePart` " · {e} empty" · 동작 [Undo arrange]. 라벨을 건너뛰었으면(`skipFont` · `skipParent`) 경고 톤 Toast로 글 뒤에 `av.warn.skipped` " — labels skipped"를 붙이고 이유는 Toast 툴팁(`tip`)에 `av.warn.font` "Couldn't load Inter or Roboto" · `av.warn.parentLayout` "Parent uses auto layout"(동작 [Undo arrange]는 그대로). 되돌리기 성공 Toast `av.undone` "Put {n} {n#variant|variants} back".
+- 중간 실패(위치를 일부 바꾼 뒤 예외): 코드는 실행을 시작할 때 **이번 정리 직전** 위치 · 크기를 메모리에 따로 잡아 두고(AV-P15로 `av:undo`가 처음 배치를 가리킬 수 있으므로), 그것으로 **이미 바꾼 variant를 되돌린다**(`av:undo`는 이번에 새로 적은 경우에만 지움) `ERROR` — 되돌리기도 실패하면 기록을 남겨 두어 [Undo arrange]가 보이게 한다(AV-P12(원칙)). 오류는 실패 Toast(§4.11a T-D10 — 공통 오류 글 `err.*` + 동작 [Try again]).
 - 화면 밖에서 끝나면 §4.11a T-D10 그대로(Toast는 어느 화면에서나 보임).
 
 **⑧ 알고 받아들인 것**
@@ -7622,7 +7622,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.130 Arrange variants — Set 안 variant 정리 (2026-12-18 사용자 결정 AV-D1–AV-D8 · §4.12. 번호는 B.129 다음 — 열린 PR #326–#332에 B.130 없음 확인)
 - 결정: 0단계 Q1–Q8(Q3 = B · 나머지 A) — 대략 시안 v1 `/mnt/project-files/b130/rough/b130-rough.png`(표 Frame 안, Q3 A 기준 — 버림) · v2 `b130-rough-v2.png`(Set 안 정리).
-- 새 키(영어 — §2.4 EN): `tools.arrange` · `tools.arrangeSub` · `tools.free` · `av.*`(hint · setHead · setMeta · reading · block.none/multi/notSet/remote/otherPage/autoLayout/setErrors/tooMany/error · layout · cols · rows · groups · none · labels · cells · emptyPart · emptyNote · footCount · run · undo · undoNote · done · donePart · undone · warn.font · warn.parentLayout · err.changed) · `op.avArrange` · `op.avUndo`. 열 · 줄 고르개의 라벨은 `av.cols` "Columns" · `av.rows` "Rows" · `av.groups` "Groups" · `av.layout` "Layout" · `av.setHead` "Component set" · `av.labels` "Show labels".
+- 새 키(영어 — §2.4 EN): `tools.arrange` · `tools.arrangeSub` · `tools.free` · `av.*`(hint · setHead · setMeta · reading · block.none/multi/notSet/remote/otherPage/autoLayout/setErrors/tooMany/error · layout · cols · rows · groups · none · labels · cells · emptyPart · emptyNote · footCount · run · undo · undoNote · done · donePart · undone · warn.skipped · warn.font · warn.parentLayout · err.changed · err.undoChanged) · `op.avArrange` · `op.avUndo`. 열 · 줄 고르개의 라벨은 `av.cols` "Columns" · `av.rows` "Rows" · `av.groups` "Groups" · `av.layout` "Layout" · `av.setHead` "Component set" · `av.labels` "Show labels".
 - 모듈(안): 순수 배치 `src/component/arrange.ts`(`arrangePlan` · `resolveSet` 판정 · 칸 세기 — 테스트), 코드 처리 `code.ts` `AV_PEEK` · `AV_ARRANGE` · `AV_UNDO`, 화면 `src/ui/arrange/screen.ts`(컴포넌트 만들기 `src/ui/generator/screen.ts`처럼 따로), 메시지 `src/shared/messages.ts`.
 - B.125 PR 4(#328 — 도구 · 컴포넌트 글 영어)와 `ui.html` 도구 목록 · `i18n.ts` `tools.*`가 겹친다 — 나중에 병합하는 쪽이 맞춘다. B.129(#330)의 `tools.beta` 바뀜과도 같은 줄. 지금 main 화면 글은 한국어(B.125 PR 3–4 병합 전) — 이 B의 새 키는 처음부터 영어(§2.4 EN)로 쓴다.
 - 코드에 더할 곳(검토 1회차): `ToolId` · `ToolScreen` · `TOOL_TITLE` · `goTool` 인자 · `showToolScreen`의 `#toolArrange` hidden · 도구 줄 aria-label 자리(`ui.ts` `toolRow('component')` 줄 옆) · `lastSentMsg` 예외(`AV_PEEK`) · OPS 두 줄 · `WAIT_LINK_IDS`(`btnAvRun` · `btnAvUndo`) · `messages.ts`(`AV_PEEK` · `AV_PEEK_RESULT` · `AV_ARRANGE` · `AV_ARRANGE_RESULT` · `AV_UNDO` · `AV_UNDONE`).
