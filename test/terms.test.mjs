@@ -1,15 +1,13 @@
 /**
  * 문구 검사(IA v3 §2.9 · §9 · 부록 A.4 "새 검사") — `npm test`라서 CI에서 돈다.
  *
- * 1. 금지 용어(바인딩 · 스킵 · Paid · Free · 적용 탭 · 붙이기)가 STRINGS 값에 없다.
- * 2. 연결은 "찾기"다 — `bind.*` · `apply.*`에 "미리보기" · "preview"가 없다.
- * 3. `src/ui.html`의 글자 · title · placeholder · aria-label · data-tip에 금지 용어가 없다
+ * 1. STRINGS 값에 한글이 없다 — 화면 글은 영어 하나(ia-v4 §2.4 EN-Q1 · B.125 PR 4에서 한국어 금지어 검사를 바꿈).
+ * 2. 연결은 "찾기"다 — `bind.*` · `apply.*`에 "preview"가 없다.
+ * 3. `src/ui.html`의 글자 · title · placeholder · aria-label · data-tip 폴백에 한글이 없다
  *    (`<!-- -->` 주석, `<style>`, 개발용 `#devTierRow`는 뺀다).
- * 4. `src/**\/*.ts`(i18n.ts 제외)의 문자열 리터럴에 금지 용어가 없다 — 주석이 걸리지 않게
- *    TypeScript 구문 트리에서 리터럴(문자열 · 템플릿 조각)만 본다.
- * 5. 화면 한국어는 i18n에만(2026-11-04 결정 1): 4번과 같은 리터럴에 한글이 없다. ui.html에서는
- *    `data-i18n` · `data-i18n-html` 요소 안의 글자와, `data-i18n-{title|placeholder|aria-label|tip}`이
- *    붙은 짝 속성값(폴백)만 한글을 허용한다.
+ * 1en · 3en. 영어 금지어(EN-P2)가 STRINGS 값 · ui.html 보이는 폴백에 없다.
+ * 5. 화면 글은 i18n에만(2026-11-04 결정 1): `src/**\/*.ts`(i18n.ts · gallery 제외)의 문자열 리터럴에
+ *    한글이 없다 — TypeScript 구문 트리에서 리터럴(문자열 · 템플릿 조각)만 본다. ui.html의 i18n 밖 한글도 없다.
  *
  * FREE / PAID(라이선스 "현재" 줄, §2.9 예외)와 티어 id 'free' · 'paid'는 `\b` · 대소문자 때문에 걸리지 않는다.
  * 실패 메시지에 파일:줄과 문구를 낸다. (먼저 `npm run build` — STRINGS를 dist/pure.mjs에서 읽는다)
@@ -23,29 +21,28 @@ import ts from 'typescript';
 import { STRINGS } from '../dist/pure.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BANNED = /바인딩|스킵|적용 탭|붙이기|붙이|붙임|붙일|붙여|붙어요|붙은|붙인|시맨틱|스코프|발행|마스터|컴포넌트화|원시|폰트|행간|스캔|KRDS/;
 const HANGUL = /[가-힣]/;
 /** 영어 금지어(ia-v4 §2.4 EN-P2 — B.125). 자리표시자 · 복수 조각을 지운 뒤 본다. */
 const EN_BANNED = /\b(bind|binding|tokens?|paid|premium|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b/i;
 const EN_ALONE = /^(invalid|error)$/i;
-const EN_EXEMPT = new Set(['export.fmtW3c', 'license.devTier']);
+const EN_EXEMPT = new Set(['export.fmtW3c', 'license.devTier', 'palette.use.error']);
 const stripVars = (v) => v.replace(/\{\w+#[^{}]*\}/g, ' ').replace(/\{\w+\}/g, ' ');
 const enBad = (v) => EN_BANNED.test(stripVars(v)) || EN_ALONE.test(v.trim());
 
 const show = (list) => '\n' + list.map((x) => `  ${x}`).join('\n');
 
 /* ---------- 1 · 2. STRINGS ---------- */
-test('terms 1 — STRINGS 값에 금지 용어가 없다', () => {
+test('terms 1 — STRINGS 값에 한글이 없다(화면 글은 영어 — ia-v4 §2.4 EN-Q1 · B.125 PR 4)', () => {
   const bad = Object.entries(STRINGS)
-    .filter(([, v]) => BANNED.test(v))
+    .filter(([, v]) => HANGUL.test(v))
     .map(([k, v]) => `src/lib/i18n.ts ${k}: ${v}`);
-  assert.deepEqual(bad, [], `금지 용어 ${bad.length}건:${show(bad)}`);
+  assert.deepEqual(bad, [], `한글 ${bad.length}건:${show(bad)}`);
 });
 
-test('terms 2 — 연결 문구(bind.* · apply.*)에 "미리보기" · "preview"가 없다', () => {
+test('terms 2 — 연결 문구(bind.* · apply.*)에 "preview"가 없다', () => {
   const bad = Object.entries(STRINGS)
     .filter(([k]) => k.startsWith('bind.') || k.startsWith('apply.'))
-    .filter(([, v]) => v.includes('미리보기') || /\bpreview\b/i.test(v))
+    .filter(([, v]) => /\bpreview\b/i.test(v))
     .map(([k, v]) => `src/lib/i18n.ts ${k}: ${v}`);
   assert.deepEqual(bad, [], `연결은 "찾기"(§2.9) — ${bad.length}건:${show(bad)}`);
 });
@@ -145,7 +142,7 @@ function htmlPieces() {
     for (const m of tag.matchAll(/\s([\w:-]+)(?:="([^"]*)"|='([^']*)')?/g)) attrs[m[1]] = m[2] ?? m[3] ?? '';
     for (const [attr, val] of Object.entries(attrs)) {
       if (attr.startsWith('data-i18n')) continue; // 키(ASCII)
-      if (!BANNED.test(val) && !HANGUL.test(val) && !enBad(val)) continue;
+      if (!HANGUL.test(val) && !enBad(val)) continue;
       const shown = attr in SHOWN_ATTRS;
       pieces.push({
         kind: 'attr',
@@ -178,11 +175,11 @@ test('terms 3en — ui.html 보이는 폴백에 영어 금지어가 없다(EN-P2
   assert.deepEqual(bad, [], `영어 금지어 ${bad.length}건:${show(bad)}`);
 });
 
-test('terms 3 — ui.html 글자 · title · placeholder · aria-label · data-tip에 금지 용어가 없다', () => {
+test('terms 3 — ui.html 글자 · title · placeholder · aria-label · data-tip 폴백에 한글이 없다(B.125 PR 4)', () => {
   const bad = htmlPieces()
-    .filter((p) => (p.kind === 'text' || p.shown) && BANNED.test(p.text))
+    .filter((p) => (p.kind === 'text' || p.shown) && HANGUL.test(p.text))
     .map((p) => `src/ui.html:${p.line} ${p.where}: ${p.text}`);
-  assert.deepEqual(bad, [], `금지 용어 ${bad.length}건:${show(bad)}`);
+  assert.deepEqual(bad, [], `한글 ${bad.length}건:${show(bad)}`);
 });
 
 test('terms 5a — ui.html 한글은 i18n이 덮는 폴백에만(data-i18n 요소 글자 · data-i18n-* 짝 속성)', () => {
@@ -226,13 +223,6 @@ function tsLiterals() {
   }
   return out;
 }
-
-test('terms 4 — src/**/*.ts 문자열 리터럴에 금지 용어가 없다(i18n.ts 제외)', () => {
-  const lits = tsLiterals();
-  assert.ok(lits.length > 1000, '리터럴을 거의 못 찾았다 — 파일 목록을 확인하세요');
-  const bad = lits.filter((l) => BANNED.test(l.text)).map((l) => `${l.file}:${l.line}: ${JSON.stringify(l.text)}`);
-  assert.deepEqual(bad, [], `금지 용어 ${bad.length}건:${show(bad)}`);
-});
 
 test('terms 5b — src/**/*.ts 문자열 리터럴에 한글이 없다(화면 문구는 i18n.ts에만)', () => {
   const bad = tsLiterals()

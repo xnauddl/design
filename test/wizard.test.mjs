@@ -39,17 +39,17 @@ test('hasDarkTarget — 플러그인 Semantic이 있으면 참(ia-v3 13.7 D-T2)'
 });
 
 test('darkResultText — 연결 · 스텝 · 그대로 둠 · 이미 연결 · 대상 없음 (D-T2)', () => {
-  assert.deepEqual(darkResultText({ filled: 32, kept: 3, targets: 40, scaleAdded: 18 }), { text: 'Semantic 32개의 Dark를 연결했어요 · Global 스텝 18개를 만들었어요 · 직접 고친 Semantic 3개는 그대로 뒀어요', cls: 'ok' });
-  assert.deepEqual(darkResultText({ filled: 5, kept: 0, targets: 5, modeCreated: true }), { text: '다크 모드를 추가했어요 · Semantic 5개의 Dark를 연결했어요', cls: 'ok' });
-  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 5 }), { text: 'Dark 연결이 모두 되어 있어요', cls: 'ok' });
-  assert.deepEqual(darkResultText({ filled: 0, kept: 2, targets: 5 }), { text: 'Dark 연결이 모두 되어 있어요 · 직접 고친 Semantic 2개는 그대로 뒀어요', cls: 'ok' });
-  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 0 }), { text: '연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요', cls: 'warn' });
+  assert.deepEqual(darkResultText({ filled: 32, kept: 3, targets: 40, scaleAdded: 18 }), { text: 'Dark connected for 32 Semantic · 18 Global steps created · 3 edited Semantic kept', cls: 'ok' });
+  assert.deepEqual(darkResultText({ filled: 5, kept: 0, targets: 5, modeCreated: true }), { text: 'Dark mode added · Dark connected for 5 Semantic', cls: 'ok' });
+  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 5 }), { text: 'Dark is all connected', cls: 'ok' });
+  assert.deepEqual(darkResultText({ filled: 0, kept: 2, targets: 5 }), { text: 'Dark is all connected · 2 edited Semantic kept', cls: 'ok' });
+  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 0 }), { text: 'No Semantic to connect — none point to Global', cls: 'warn' });
 });
 
 test('darkResultText — 옮기기 줄(만든 스텝 0이면 생략) · 툴팁 없음 · 늘 앞에', () => {
   const r = darkResultText({ filled: 14, kept: 0, targets: 32, modeCreated: true, migrated: { moved: 18, added: 2 } });
-  assert.deepEqual(r, { text: '다크 구조를 옮겼어요(옮긴 Semantic 18개 · 만든 스텝 2개) · 다크 모드를 추가했어요 · Semantic 14개의 Dark를 연결했어요', cls: 'ok' });
-  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 4, migrated: { moved: 4, added: 0 } }), { text: '다크 구조를 옮겼어요(옮긴 Semantic 4개) · Dark 연결이 모두 되어 있어요', cls: 'ok' });
+  assert.deepEqual(r, { text: 'Dark setup moved (18 Semantic moved · 2 steps created) · Dark mode added · Dark connected for 14 Semantic', cls: 'ok' });
+  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 4, migrated: { moved: 4, added: 0 } }), { text: 'Dark setup moved (4 Semantic moved) · Dark is all connected', cls: 'ok' });
 });
 
 test('makeDoneText — 한 단계씩 이어 붙이고, 하지 않은 부분은 뺀다', () => {
