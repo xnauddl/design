@@ -8,10 +8,11 @@ LICENSE_ISS = "design-system-linker-license"
 LICENSE_AUD = "design-system-linker"
 TOKEN_TTL_DAYS = "30"
 # 우리 LemonSqueezy 스토어 · 상품 id(대시보드 또는 상품 설정에서 확인). 이 상품의 키만 받는다.
-# 상품 id는 쉼표로 여러 개 — 연 구독 + 평생(B.126 LA-D8), 예: LS_PRODUCT_ID = "111,222"
+# LS_PRODUCT_ID = 연 구독 · LS_LIFETIME_PRODUCT_ID = 평생(B.126 LA-D8 — 비우면 연 구독만)
 # 비워 두면 모든 키 검증을 거부한다 — 배포 전에 꼭 채울 것.
 LS_STORE_ID = ""
 LS_PRODUCT_ID = ""
+LS_LIFETIME_PRODUCT_ID = ""
 
 # B.126 — 키 ↔ Figma 계정 묶음. `npx wrangler kv namespace create BINDINGS`로 만든 id를 넣는다(배포 6번).
 [[kv_namespaces]]

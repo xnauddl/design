@@ -15,7 +15,7 @@ node scripts/gen-license-keys.mjs
 - **API 키**(Settings › API) → `npx wrangler secret put LS_API_KEY` — 확인할 때마다 그 키의 주문이 환불됐는지 본다(B.126 LA-D7).
 - 결제 페이지(체크아웃) URL → `licenseConfig.ts`의 `PURCHASE_URL`.
 - Customer Portal URL → `PORTAL_URL`.
-- **스토어 id · 상품 id** → `wrangler.toml` `[vars]`의 `LS_STORE_ID` · `LS_PRODUCT_ID`(상품 id는 쉼표로 여러 개 — 연 구독 + 평생, B.126 LA-D8). Worker는 LS 응답의 `meta.store_id` · `meta.product_id`가 이 값과 같은 키만 받는다 — 다른 판매자 · 다른 상품의 LemonSqueezy 키로 유료가 풀리지 않게. **비워 두면 모든 키를 거부한다**(관리자 키만 동작).
+- **스토어 id · 상품 id** → `wrangler.toml` `[vars]`의 `LS_STORE_ID` · `LS_PRODUCT_ID`(연 구독) · `LS_LIFETIME_PRODUCT_ID`(평생 — B.126 LA-D8, 비우면 연 구독만). Worker는 LS 응답의 `meta.store_id` · `meta.product_id`가 이 값과 같은 키만 받는다 — 다른 판매자 · 다른 상품의 LemonSqueezy 키로 유료가 풀리지 않게. **비워 두면 모든 키를 거부한다**(관리자 키만 동작).
 
 ## 3. 배포
 ```
@@ -43,7 +43,7 @@ npx wrangler deploy
 → 성공 `{ "token": "<JWT>" }`(클레임 `sub` = user) · 실패 `{ "valid": false, "error": "...", "code": "expired" | "invalid" | "refunded" | "confirm" | "taken" | "server" }`
 - `user` 없음 → 400 `{ valid:false, error }`(code 없음 — 옛 플러그인).
 - `confirm` = 처음 묶기 전 확인 요청(플러그인이 띠를 연다). `confirm: true`로 다시 보내면 묶는다.
-- **우리 키만:** 응답 `meta.store_id` · `meta.product_id`가 `LS_STORE_ID` · `LS_PRODUCT_ID`(목록 중 하나)와 다르면 `invalid`. 평생 키는 LS `expires_at`이 null이라 만료가 없고, 토큰은 그대로 30일마다 다시 받는다(환불 · 묶음 확인은 같음). 두 설정이 비어 있으면 LS를 부르지 않고 `500 code server`. `BINDINGS`가 없어도 `500 code server`.
+- **우리 키만:** 응답 `meta.store_id` · `meta.product_id`가 `LS_STORE_ID` · `LS_PRODUCT_ID` · `LS_LIFETIME_PRODUCT_ID` 어느 쪽과도 다르면 `invalid`. 토큰 클레임 `lexp` = 키 만료(초) — 평생 상품 · 관리자 키는 0, LS `expires_at`이 없으면 넣지 않음(B.126 LA-D8 Q2). 평생 키도 토큰은 30일마다 다시 받는다(환불 · 묶음 확인은 같음). 두 설정이 비어 있으면 LS를 부르지 않고 `500 code server`. `BINDINGS`가 없어도 `500 code server`.
 - 모든 응답에 CORS 헤더(`Access-Control-Allow-Origin: *`)를 부여하고 `OPTIONS` 프리플라이트를 처리한다 — 플러그인 UI iframe에서 호출 가능.
 - 기기 수는 세지 않는다(같은 계정이면 몇 대든). 해제(deactivate) 요청도, 플러그인의 키 지우기 버튼도 없다(B.126 LA-D5 — 계정 단위).
 

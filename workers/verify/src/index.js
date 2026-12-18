@@ -17,7 +17,8 @@
      ADMIN_KEYS           (secret, 선택) 쉼표 구분 오너 관리자 키 — LS 없이 장기 paid 토큰 발급(테스트용).
      TOKEN_TTL_DAYS       (var, 선택) 토큰 수명(기본 30). 플러그인이 주기적으로 재검증.
      LS_STORE_ID          (var)    우리 LemonSqueezy 스토어 id. 이 스토어의 키만 받는다.
-     LS_PRODUCT_ID        (var)    우리 상품 id. 쉼표로 여러 개(B.126 LA-D8 — 연 구독 + 평생). 이 상품들의 키만 받는다(다른 판매자 · 다른 상품의 LS 키 거부).
+     LS_PRODUCT_ID        (var)    우리 상품 id(연 구독). 이 상품의 키만 받는다(다른 판매자 · 다른 상품의 LS 키 거부).
+     LS_LIFETIME_PRODUCT_ID (var, 선택) 평생 상품 id(B.126 LA-D8). 이 상품의 키도 받고, 토큰 lexp = 0(평생).
                                    둘 중 하나라도 비어 있으면 모든 키 검증을 거부한다(설정 누락 — 실패 쪽으로 닫음).
      LS_API_KEY           (secret) LemonSqueezy API 키 — 주문 환불 확인(B.126 LA-D7). 없으면 code server.
      BINDINGS             (KV)     키 해시 → 계정 묶음(B.126 LA-D2). 옮기기는 README "계정 옮기기".
@@ -79,14 +80,15 @@ async function issueToken(env, licenseExpiryMs, user) {
 /** 우리 스토어 · 상품 설정(문자열). 비어 있으면 null — 그때는 키 검증을 거부한다. */
 function productConfig(env) {
   const store = String(env.LS_STORE_ID ?? '').trim();
-  const products = String(env.LS_PRODUCT_ID ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  return store && products.length ? { store, products } : null;
+  const product = String(env.LS_PRODUCT_ID ?? '').trim();
+  const lifetime = String(env.LS_LIFETIME_PRODUCT_ID ?? '').trim();
+  return store && product ? { store, product, lifetime } : null;
 }
 
 /** LS 응답의 키가 우리 스토어 · 상품 것인가. LS는 validate 응답의 meta에 store_id · product_id(숫자)를 준다. */
 function isOwnProduct(data, cfg) {
   const meta = (data && data.meta) || {};
-  return String(meta.store_id ?? '') === cfg.store && cfg.products.includes(String(meta.product_id ?? ''));
+  return String(meta.store_id ?? '') === cfg.store && [cfg.product, cfg.lifetime].filter(Boolean).includes(String(meta.product_id ?? ''));
 }
 
 async function lsCall(url, params) {

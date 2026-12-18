@@ -267,7 +267,7 @@
 - 결정 기록: F1–F10(2026-11-13 — "다음 PR 상세 › 무료 규칙") · Q4(2026-11-12) · 팔레트 무료(2026-11-18) · SC-D13(옛 컴포넌트 기능 삭제 — 텍스트 스타일 이름 다시 짓기도 S-1a에서 지움) · B.69(2026-12-03).
 
 ### 가격
-- **Paid** — **연 $49(≈$4.08/월) 구독 + 평생 $129 한 번 결제**(2026-12-18 사용자 결정 — 옛 연 $39 단일을 바꿈. 경쟁 조사 → 메모리 pro-pricing). 평생 키 = 만료 없음 · 환불 14일 · 계정 묶음 규칙 같음(B.126 LA-D8). (월 옵션·런치 프로모는 추후) LemonSqueezy 상품 2개(연 구독 · 평생), License keys · ~~activation limit=1 → 기기 1대~~ → B.126: Activation limit 비움(무제한) · **키 1개 = Figma 계정 1개**(검증 서버가 묶음). 화면 가격 글은 `licenseConfig.ts` `PRICE_LABEL`($49) · `LIFETIME_PRICE_LABEL`($129).
+- **Paid** — **연 $49(≈$4.08/월) 구독 + 평생 $129 한 번 결제**(2026-12-18 사용자 결정 — 옛 연 $39 단일을 바꿈. 경쟁 조사 → 메모리 pro-pricing). 평생 키 = 만료 없음 · 환불 14일 · 계정 묶음 규칙 같음(B.126 LA-D8). (월 옵션·런치 프로모는 추후) LemonSqueezy 상품 2개(연 구독 · 평생), License keys · ~~activation limit=1 → 기기 1대~~ → B.126: Activation limit 비움(무제한) · **키 1개 = Figma 계정 1개**(검증 서버가 묶음). 화면 가격 글은 `licenseConfig.ts` `PRICE_LABEL`($49 — 평생 $129는 구매 페이지에만, LA-D8 Q1 B).
 
 ### 결제 / 검증 아키텍처 (방식 C — 무료 서버리스)
 - **결제: LemonSqueezy**(MoR, 5%+$0.50) — 로그인 없는 **키 기반**, ~~기기 1대~~ → **Figma 계정 1개**(B.126 — 서버가 키 ↔ 사용자 해시를 Cloudflare KV에 적음), 구독 관리는 LS Customer Portal 위임. 계정 옮기기는 판매자에게 연락 → 1년 1번 손으로(LA-D4). 환불은 14일 안 이유 묻지 않음(LA-D7).
@@ -306,7 +306,7 @@
 - ↳ 스토어 꾸미기(Design): 스토어 첫 화면 색 · 커버. 상품이 하나뿐이라 꼭 필요하지는 않다(선택).
 - ↳ 언제: 지원 이메일 · 환불 정책 · 로고는 지금 해도 된다. 상품 설명 · 이미지 · 메일 문구는 기능 · UX 라이팅(§0 9번까지)이 끝난 뒤(화면 이름이 굳은 뒤) — 11번 스토어 소개와 한 번에.
 - [ ] 2d. [사용자] **스토어 활성화 신청** — 대시보드 Setup 3번 Activate Store: 사업 · 고객 질문지 · 신분증 사진 · 정산 수단(Setup 7번 Connect bank — 한국은 은행 대신 PayPal만 될 수 있다, 추정 — PayPal 계정을 미리). 심사는 공식 2–3영업일, 후기로는 1–4주. 2b · 2c 뒤에.
-- [ ] 3. [사용자] **상품 만들기 2개**(B.126 LA-D8) — ① 구독(연 $49) ② 한 번 결제(평생 $129). 둘 다 License keys 켬, Activation limit 비움(무제한 — B.126: 계정 묶음은 검증 서버가 함), 키 만료: ①은 구독을 따름 · ②는 만료 없음. 만든 뒤 store id · product id 2개(→ 6번 전에 `wrangler.toml` `LS_STORE_ID` · `LS_PRODUCT_ID = "①,②"`(쉼표)에 넣는다 — 비어 있으면 모든 키를 거부) · 체크아웃(결제) URL · Customer Portal URL을 Claude에게 알려 줌(비밀 아님). 처음엔 Test mode로 — Test mode 상품은 활성화 전에도 만들 수 있으니 지금 만들어 License keys 옵션이 있는지 먼저 본다(2번 남은 확인)
+- [ ] 3. [사용자] **상품 만들기 2개**(B.126 LA-D8) — ① 구독(연 $49) ② 한 번 결제(평생 $129). 둘 다 License keys 켬, Activation limit 비움(무제한 — B.126: 계정 묶음은 검증 서버가 함), 키 만료: ①은 구독을 따름 · ②는 만료 없음. 만든 뒤 store id · product id 2개(→ 6번 전에 `wrangler.toml` `LS_STORE_ID` · `LS_PRODUCT_ID` = ① · `LS_LIFETIME_PRODUCT_ID` = ②에 넣는다 — 비어 있으면 모든 키를 거부) · 체크아웃(결제) URL · Customer Portal URL을 Claude에게 알려 줌(비밀 아님). 처음엔 Test mode로 — Test mode 상품은 활성화 전에도 만들 수 있으니 지금 만들어 License keys 옵션이 있는지 먼저 본다(2번 남은 확인)
 - [ ] 4. [사용자] **Cloudflare 계정(무료) 만들기 → 이 컴퓨터에서 `npx wrangler login`** — Worker를 올릴 권한. 배포 명령은 사용자 컴퓨터에서 실행(이 클라우드 세션에서는 Cloudflare 로그인을 하지 않는다)
 - [ ] 5. [사용자 · Claude 안내] **서명 키쌍 만들기** — `node scripts/gen-license-keys.mjs`. 공개키(public JWK)는 Claude에게 넘겨 플러그인에 넣고, **개인키(private JWK)는 채팅 · 저장소에 절대 올리지 않는다** — 바로 6번 secret으로 넣고, 비밀번호 관리자 등 안전한 곳에 따로 보관(잃으면 새 키쌍 + 플러그인 새 버전, 모든 사용자 다시 인증)
 - [ ] 6. [사용자] **Worker 배포** — `cd workers/verify` → `npx wrangler secret put LICENSE_PRIVATE_JWK`(5의 개인키) → `npx wrangler kv namespace create BINDINGS`(B.126 — 나온 id를 Claude에게) → `npx wrangler secret put LS_API_KEY`(B.126 — LemonSqueezy Settings › API에서 만든 키, 환불 확인용 · 채팅에 올리지 않음) → (선택) `npx wrangler secret put ADMIN_KEYS`(본인 테스트용 관리자 키) → `npx wrangler deploy` → 나온 `https://….workers.dev` 주소를 Claude에게 알려 줌. (선택) 나중에 서버를 옮겨도 플러그인을 다시 내지 않게 자체 도메인을 붙일 수 있다 — 주소가 바뀌면 플러그인 새 버전이 필요하다

@@ -20,8 +20,6 @@ export const LICENSE_PUBLIC_JWK = { kty: 'EC', crv: 'P-256', x: 'PLACEHOLDER', y
 
 /** 화면 가격 글의 값(`license.priceHint`의 {price} — B.126). 가격을 바꾸면 여기만 고친다. */
 export const PRICE_LABEL = '$49';
-/** 평생 키 가격(B.126 LA-D8 — 2026-12-18 사용자 결정 연 $49 + 평생 $129). 화면 글 쓰임은 LA-D8 Q1 답 뒤. */
-export const LIFETIME_PRICE_LABEL = '$129';
 
 /** 구매(체크아웃) 페이지 — LemonSqueezy 결제 링크(자리표시). 배포 시 교체. */
 export const PURCHASE_URL = 'https://example.lemonsqueezy.com/buy/PLACEHOLDER';

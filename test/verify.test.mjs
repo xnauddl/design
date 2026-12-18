@@ -324,8 +324,8 @@ test('다른 스토어의 키 → 거부', async () => {
   assert.ok(!json.token);
 });
 
-test('B.126 LA-D8 상품 id 여러 개(연 구독 + 평생) — 목록 중 하나면 받고, 평생 키(expires_at null)도 토큰', async () => {
-  const env2 = { ...env, LS_PRODUCT_ID: '22, 33' };
+test('B.126 LA-D8 연 구독 + 평생 상품 — 둘 중 하나면 받고, 평생 키(expires_at null)도 토큰', async () => {
+  const env2 = { ...env, LS_LIFETIME_PRODUCT_ID: '33' };
   handlers.validate = { ...OK(), license_key: { ...OK().license_key, expires_at: null }, meta: { store_id: 11, product_id: 33, order_id: 7 } };
   const json = await (await worker.fetch(req({ key: 'LIFE', user: U1, confirm: true }), env2)).json();
   assert.ok(json.token, '평생 키도 토큰');
