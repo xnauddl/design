@@ -11,7 +11,7 @@
 
 | ID | 결정(2026-12-18 사용자 「모두 추천」) |
 |---|---|
-| **JI-D1** 무료 · Pro (Q1 A — B.127과 같은 경계) | 읽기 · 미리보기 · 값 → **Global** 만들기 · 바꾸기는 무료(F1). **Semantic**(플러그인 Semantic 컬렉션에 넣는 줄 전부) · **새 모드** · **텍스트 스타일**은 Pro. 무료 사용자도 Pro 줄을 미리보기에서 본다(잠긴 줄 — §5) |
+| **JI-D1** 무료 · Pro (Q1 A — B.127과 같은 경계) | 읽기 · 미리보기 · **Global** 변수 만들기 · 이미 있는 변수(Semantic 포함 — F7) 값 바꾸기 · 이미 있는 모드에 값 넣기는 무료(F1). **새 Semantic 변수** · **새 모드** · **텍스트 스타일**(만들기 · 바꾸기)은 Pro. 무료 사용자도 Pro 줄을 미리보기에서 본다(잠긴 줄 — §5) |
 | **JI-D2** 받는 형식 (Q2 A) | DTCG(`$value` · `$type`)와 옛 형식(`value` · `type` — Tokens Studio · Style Dictionary) 둘 다, 한 파일에 세트 여러 개(우리 내보내기 WJ-D1 · Tokens Studio)와 세트 없는 나무 하나 모두. Figma 자체 내보내기(`$extensions.com.figma`)도 받는다(§3) |
 | **JI-D3** 어느 컬렉션 (Q3 A) | 세트 이름을 먼저 본다(`global…` → Global, `semantic…` → Semantic). 이름으로 못 정하면 값이면 Global · 별칭이면 Semantic(§3.4). 넣는 곳은 늘 **플러그인 컬렉션**(`ensureOwnedCollection` — ia-v4 §2.13 "플러그인 컬렉션에만") |
 | **JI-D4** 이름 겹침 (Q4 A) | 넣을 컬렉션에 같은 이름이 있고 값이 다르면 그 줄은 **꺼진 채**(켜야 덮어씀) · 켠 채 [가져오기]를 누르면 확인 한 번. 종류가 다르면 못 받음 |
@@ -21,10 +21,10 @@
 
 ## 1. 입구
 
-- **머리 줄 단추 `#btnHeadImport`:** 변수 탭 머리 줄에서 [코드로 내보내기](`#btnHeadExport`) 바로 뒤 · [안 쓰는 변수 찾기](`#btnVarUnused`) 앞. 모양은 이웃 단추와 같다(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 아이콘 Lucide **`upload`**(아이콘 세트 `src/ui/icons.json`에 새로 넣음 — `download`의 짝). 툴팁 · 접근성 이름 `import.title` "Import from JSON".
+- **머리 줄 단추 `#btnHeadImport`:** 변수 탭 머리 줄에서 [코드로 내보내기](`#btnHeadExport`) 바로 뒤 · [안 쓰는 변수 찾기](`#btnVarUnused`) 앞. 모양은 이웃 단추와 같다(`icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm`). 아이콘 Lucide **`upload`**(`download`의 짝 — 세트 `src/ui/icons.json`은 손으로 고치지 않고 `scripts/gen-icons.mjs`로 다시 만들며, `docs/design-system.md` §6.6의 세트 · 개수 · 고지 목록도 함께 고친다 — B.119 EX-D2 선례). 툴팁 · 접근성 이름 `import.title` "Import from JSON".
 - **빈 상태 단추 `#btnVarEmptyImport`:** 빈 상태 아래 줄 `#varEmptyFoot`(VE-D3) 안 [＋ 변수 만들기](`#btnVarEmptyCreate`) 바로 뒤에 같은 모양(`ds-btn ds-btn--ghost` · 아이콘 `upload` · 글 `import.emptyBtn` "Import JSON"). 줄 높이 · 폭 · 큰 창 규칙은 VE-D3 그대로. 키보드 순서: [선택에서 변수 만들기] → [＋ 변수 만들기] → [Import JSON](VE-D4에 하나 더함).
 - **잠금:** 두 단추 모두 다른 쓰기 작업 중이면 잠근다 — [안 쓰는 변수 찾기]와 같은 길(`writeLockReason` · `WAIT_LINK_IDS` · `setWait`, 툴팁 "Import from JSON · {이유}", 누르면 그 이유를 warning Toast). 요금제로는 잠그지 않는다(무료도 들어감 — JI-D1).
-- **닫은 뒤 포커스:** 연 단추. 가져오기로 변수가 생겨 빈 상태가 목록이 되면 머리 줄 `#btnHeadImport`(빈 상태 단추는 사라졌으므로). 변수가 0개로 남으면 `#btnVarEmptyImport`.
+- **닫은 뒤 포커스:** 가져오기 없이 닫으면 연 단추. **가져오기 뒤에는** 팝업을 닫는 순간 아직 변수를 다시 읽기 전이므로(빈 상태 → 목록 바뀜이 뒤에 옴) 포커스를 바로 정하지 않고 새 표시 `importFocusPending`을 둔다 — 결과를 받은 뒤 첫 `renderVarScreen`(다시 읽기 뒤)에서 화면이 목록이면 `#btnHeadImport`, 빈 상태면 `#btnVarEmptyImport`로 옮기고 표시를 지운다(지금 `renderVarScreen`에는 목록 → 빈 상태 `lostToEmpty`만 있고 반대 방향 규칙이 없어 새로 둔다). 그 사이 사용자가 다른 곳에 포커스를 옮겼으면(포커스가 `body`가 아니면) 옮기지 않는다.
 
 ## 2. 팝업 — 상태와 흐름
 
@@ -34,33 +34,34 @@
 |---|---|---|
 | ① 넣기 | [파일 고르기](`import.chooseFile` "Choose file…") + 붙여넣기 칸(`textarea`, 자리표시자 `import.pastePh` "Paste JSON here") + 회색 안내 `import.formats` "W3C Design Tokens JSON · Tokens Studio · Figma export" | [Cancel] [Read](주 — 칸이 비면 잠금, 사유 `import.needInput` "Choose a file or paste JSON") |
 | ② 읽는 중 | 진행 띠(§2.8) `import.reading` "Reading JSON…" | [Cancel] |
-| ③ 미리보기 | 요약 줄 · Pro 안내 줄(무료만 — §5) · 묶음 목록(§4) | [Back] [Import {k}](주 — k = 켠 줄 수, 0이면 잠금 사유 `import.noneOn` "Turn on at least one item") |
-| ③′ 받을 것 없음 | `import.nothing` "Nothing to import — everything is the same"(New · Different가 0이고 Same이 1개 이상) 또는 오류 ⑤ | [Back] [Close] |
+| ③ 미리보기 | 요약 줄 · Pro 안내 줄(무료만 — §5) · 맨 위 한 줄 켜기 링크(§4) · 묶음 목록(§4) | [Back] [Import {k}](주 — k = 켠 줄 수, 0이면 잠금 사유 `import.noneOn` "Turn on at least one item" — 받을 줄이 Can't import뿐이어도 ③으로 보여 사유를 읽게 한다) |
+| ③′ 모두 같음 | `import.nothing` "Nothing to import — it all matches"(New · Different · Can't import가 모두 0이고 Same이 1개 이상일 때만) | [Back] [Close] |
+| ③c 바꿀지 확인 | ③ 목록 위에 주의 띠(§2.8 주황) `import.confirmTitle` "Update {d} {d#value|values}?" + 둘째 줄 `import.confirmBody` "Layers using them will change", 목록 · 스위치 잠금(`aria-disabled`) | [Cancel] [Update](주) |
 | ④ 가져오는 중 | 진행 띠 `import.applying` "Importing… {done} / {total}", 목록 잠금(`aria-disabled`) | [Cancel] |
 | ⑤ 오류 | 오류 띠(§2.8 빨강) — 읽기 오류(§3.6) 또는 가져오기 오류(`explainError` 한 줄) | [Back] |
 
 - **파일 고르기:** 숨긴 `<input type="file" accept=".json,application/json">` — 고르면 `FileReader.readAsText`로 칸에 채우고 곧바로 [Read]와 같은 일을 한다(②). 붙여넣기는 [Read]를 눌러야 읽는다.
 - **읽기는 UI에서(순수 함수 — §7):** 글을 JSON으로 풀고 항목 목록을 만든다. 그다음 목록을 플러그인에 보내 지금 변수 · 텍스트 스타일과 견준 줄(§4)을 받는다 — ②는 이 왕복 동안이다.
 - **[Back]:** ③ · ③′ · ⑤ → ①(칸의 글은 그대로 둔다).
-- **[Import {k}]:** Different 줄이 하나라도 켜져 있으면 확인 팝업을 먼저 띄운다(§6.1). 없으면 바로 ④.
-- **닫힘:** ① · ③ · ⑤는 그냥 닫는다(아무것도 쓰지 않음). ②에서 닫으면 결과를 버린다. **④에서 닫힘(✕ · Esc · 바깥 · [Cancel] · 최소화) = 취소 요청** — 이미 만든 것은 남기고 남은 줄은 하지 않는다(결과 줄에 "{c} canceled" — §6.3). 취소가 닿기 전에 끝나면 끝난 결과 그대로.
+- **[Import {k}]:** Different 줄이 하나라도 켜져 있으면 같은 팝업 안에서 ③c로 간다(§6.1 — 따로 확인 팝업을 띄우지 않는다: `openModal`은 팝업 하나만 두고 새로 열면 앞 팝업을 닫으므로 · 안 쓰는 변수 찾기도 같은 이유로 팝업 안에서 확인한다). 없으면 바로 ④.
+- **닫힘:** ① · ③ · ③′ · ③c · ⑤는 그냥 닫는다(아무것도 쓰지 않음). ②에서 닫으면 결과를 버린다. **④에서 닫힘(✕ · Esc · 바깥 · [Cancel] · 최소화) = 취소 요청** — 이미 만든 것은 남기고 남은 줄은 하지 않는다(결과 줄에 "{c} canceled" — §6.3). 취소가 닿기 전에 끝나면 끝난 결과 그대로.
 
 ```
 ┌ Import from JSON ────────────────────────────────── ✕ ┐
 │ Found 142 items · 4 sets                               │  요약 줄(회색)
-│ Semantic, modes and text styles need Pro · License →   │  무료만(§5)
-│ ─────────────────────────────────────────────────────── │
-│ ▾ New 96                       Turn all on · off       │  묶음 머리(위 1px 선)
+│ 🔒 New Semantic variables, modes and text styles · License → │  무료만(§5)
+│ Only items turned on are imported      Turn all on · off │  맨 위 한 줄
+│ ▾ New 96                                               │  묶음 머리(위 1px 선)
 │ [●] ● color/primary/500        #3B82F6        Global   │
 │ [●]   space/4                  16             Global   │
-│ [🔒]  bg/default               → color/gray/50  Semantic│
-│ [🔒]  bg/default · Dark        → color/gray/900 Dark    │
-│ [🔒]  heading/h1               Inter 32 · 120% Text style│
-│ ▾ Different 12                 Turn all on · off       │
+│ [ ]   bg/default               → color/gray/50  Semantic 🔒│
+│ [ ]   bg/default · Dark        → color/gray/900 Dark 🔒 │
+│ [ ]   heading/h1               Inter 32 · 120% Text Style 🔒│
+│ ▾ Different 12                                         │
 │ [ ] ● color/gray/900           #111111 → #0F0F0F Global │
 │ ▸ Same 30                                              │  처음 접힘
 │ ▾ Can't import 4                                       │
-│       radius/sm   Type differs — number here, color now│
+│       radius/sm   Type differs — number in file, color now│
 │       shadow/md   Not supported: shadow                │
 ├─────────────────────────────────────────────────────── ┤
 │                                  [Back] [Import 96]    │
@@ -78,16 +79,17 @@
 - 맨 위에 `$metadata.tokenSetOrder`(배열)가 있으면 **그 이름들이 세트**이고 그 순서로 읽는다(우리 내보내기 WJ-D1 · Tokens Studio). 목록에 없는 맨 위 키는 세트가 아니고 읽지 않는다(요약 줄에 안 셈). `$themes`는 읽지 않는다.
 - 없으면 맨 위 키가 모두 **세트 이름 꼴**(`global` · `semantic` · `typography` · `global-…` · `semantic-…`)일 때만 그것들을 세트로 본다. 아니면 문서 전체가 이름 없는 세트 하나다.
 - 세트 이름은 대소문자를 가리지 않고 본다(`Global` = `global`).
-- **같은 이름이 두 세트(모드 세트 빼고)에 있으면** 세트 순서 뒤쪽이 이긴다(Tokens Studio 규칙). 진 쪽은 목록에 나오지 않는다(요약 줄 꼬리 `import.sumOverridden` " · {n} replaced by later sets").
+- **같은 이름이 두 세트(모드 세트 빼고)에 있으면** 세트 순서 뒤쪽이 이긴다(Tokens Studio 규칙). 진 쪽은 목록에 나오지 않는다(요약 줄 꼬리 `import.sumOverridden` " · {n} overridden by later sets").
 
 ### 3.3 이름
 - 경로 조각을 `/`로 잇는다(`color.primary.500` 나무 → `color/primary/500`). 세트 이름은 이름에 넣지 않는다.
-- `typography` 세트 안의 첫 조각이 `typography`면 뗀다(우리 내보내기 WJ-D4 `typography/{스타일 이름}` 되돌리기).
+- `typography` 세트 안 `$type: typography` 잎의 첫 조각이 `typography`면 뗀다(우리 내보내기 WJ-D4 `typography/{스타일 이름}` 되돌리기 — 텍스트 스타일 이름).
 - 이름 조각이 빈 글이거나 Figma가 받지 않는 글자(`.` · `{` · `}` — 조각 안에 남을 때)를 담으면 Can't import `import.rsName` "Name isn't valid in Figma".
 
 ### 3.4 계층(넣을 컬렉션 — JI-D3)
-1. 세트 이름이 `global`이거나 `global-`로 시작 → Global. `semantic` · `semantic-…` → Semantic. `typography` → 텍스트 스타일(§3.5 typography).
-2. 그 밖(이름 없는 세트 · Tokens Studio의 `core` · `light` 같은 이름): 잎 값이 별칭이면 Semantic, 값이면 Global. `$type: typography`는 어느 세트든 텍스트 스타일.
+0. `$type: typography` 잎은 어느 세트든 **텍스트 스타일**(Pro). 아래 1 · 2는 그 밖 잎만 본다.
+1. 세트 이름이 `global`이거나 `global-`로 시작 → Global(별칭 잎도 Global — Global 변수가 다른 변수를 가리키는 꼴). `semantic` · `semantic-…` → Semantic.
+2. 그 밖(이름 없는 세트 · `typography` 세트 안 다른 잎(Tokens Studio `fontSizes` 등) · Tokens Studio의 `core` · `light` 같은 이름): 잎 값이 별칭이면 Semantic, 값이면 Global.
 - 모드 세트(`{global|semantic}-{키}`, 키 = 하이픈 뒤 전부)는 §3.7.
 
 ### 3.5 종류 · 값 (DTCG `$type` · 옛 `type` → Figma 종류)
@@ -95,27 +97,27 @@
 | 받는 종류 | Figma | 값 읽기 | 못 받는 것 |
 |---|---|---|---|
 | `color` | 색 | `#RGB` · `#RRGGBB` · `#RRGGBBAA` 글, 또는 DTCG 객체 `{colorSpace, components, alpha?, hex?}` 중 `colorSpace` `srgb` · `hsl` | 다른 색 공간 · `rgb()` 같은 CSS 글 → `import.rsValue` "Value isn't supported: {value}" |
-| `dimension` · 옛 `spacing` · `sizing` · `borderRadius` · `borderWidth` · `fontSizes` · `dimension` | 숫자 | `"16px"` · `16` · `{value, unit}`. 단위 `px` 그대로, `rem` · `em`은 × 설정 기준 크기(`#base`, 기본 16 — 우리 내보내기 rem과 같은 기준) | `%` · `vw` 등 → rsValue |
+| `dimension` · 옛 `spacing` · `sizing` · `borderRadius` · `borderWidth` · `fontSizes` | 숫자 | `"16px"` · `16` · `{value, unit}`. 단위 `px` 그대로, `rem` · `em`은 × 설정 기준 크기(`#base`, 기본 16 — 우리 내보내기 rem과 같은 기준) | `%` · `vw` 등 → rsValue |
 | `number` · `opacity` · 옛 `number` · `opacity` | 숫자 | 숫자 또는 숫자 글. 옛 `opacity`의 `"50%"`는 0.5 | |
-| `fontWeight` · 옛 `fontWeights` | 숫자 | 숫자, 또는 이름(`Bold` 등 — `exporters.ts` 굵기 이름 표 `WEIGHT_NAMES`로 숫자) | 표에 없는 이름 → rsValue |
+| `fontWeight` · 옛 `fontWeights` | 숫자 | 숫자, 또는 이름(`Bold` · `Semi Bold Italic` 등 — `exporters.ts` `readWeightStyle`로 숫자, italic은 버림) | `readWeightStyle`이 null(모르는 이름) → rsValue |
 | `fontFamily` · 옛 `fontFamilies` | 글 | 글, 배열이면 첫 글 | |
 | `boolean` · 옛 `boolean` | 참거짓 | `true` · `false` | |
 | `string` · 옛 `text` · `other`(글 값) | 글 | 글 | |
 | `lineHeight` · `letterSpacing`(우리 비표준) · 옛 `lineHeights` · `letterSpacing` | 숫자 | px 값만 | `%` · 배율 · `normal` → `import.rsPercent` "Percent needs a font size — skipped" |
-| `typography`(복합) | 텍스트 스타일(Pro) | `fontFamily` · `fontWeight`(또는 `fontStyle`과 함께) · `fontSize` · `lineHeight`(`"150%"` · px · `normal`=자동) · `letterSpacing`(`%` · px). 값 안 별칭은 그 값으로 푼다(변수에 잇지 않음 — §9) | 글꼴을 Figma가 못 불러오면 가져오기 때 실패(§6.3) |
+| `typography`(복합) | 텍스트 스타일(Pro) | `fontFamily`(배열이면 첫 글) · `fontSize`(dimension 규칙 — 글 · 숫자 · `{value, unit}`) · `fontWeight`(숫자 · 이름) + `fontStyle`(`italic`이면 기울임) · `lineHeight`(`"150%"` · px · `normal`=자동 · **단위 없는 숫자는 배율 → × 100 %** — DTCG 표준) · `letterSpacing`(`%` · px · 단위 없는 숫자는 px). 값 안 별칭은 이 파일 · 지금 변수 값으로 푼다(변수에 잇지 않음 — §9), 못 풀면 rsAlias. 빠진 값: 글꼴 · 크기는 rsValue, 굵기 400 · 줄 높이 자동 · 자간 0 | 글꼴 스타일 글은 §6.2-5에서 정한다 |
 | `shadow` · `gradient` · `border` · `transition` · `cubicBezier` · `strokeStyle` · `duration` · 옛 `boxShadow` · `composition` 등 | — | — | `import.rsType` "Not supported: {type}" |
 | 종류 없음(`$type`도 상속도 없음) | 값으로 짐작 | `#…` 글 → 색 · 숫자/`px` 글 → 숫자 · 참거짓 → 참거짓 · 그 밖 글 → 글 | |
 
 - 우리 내보내기의 굵기 italic 짝 잎(`{이름}-style` — `$type: fontStyle`)은 변수로 받지 않는다(Can't import rsType "Not supported: fontStyle").
-- `$description`(옛 `description`)은 새 변수 · 텍스트 스타일 설명으로 넣는다(바꿀 때도 덮음).
+- `$description`(옛 `description`)이 **파일에 있을 때만** 새 변수 · 텍스트 스타일 설명으로 넣는다(바꿀 때도 그때만 덮고, 없으면 지금 설명을 둔다 — 우리 내보내기는 설명을 내지 않으므로 왕복해도 단위 메모(#16)가 지워지지 않는다).
 
 ### 3.6 별칭 · 읽기 오류
 - 별칭 = 값 전체가 `{a.b.c}` 하나(DTCG · 옛 형식 같음). 대상 이름 `a/b/c`. 값 일부만 `{…}`(예 `"{size.base} * 2"`)면 rsValue.
 - Figma 내보내기 잎에 `$extensions["com.figma.aliasData"].targetVariableName`이 있으면 그 이름을 별칭 대상으로 본다(id는 쓰지 않는다 — 다른 파일 id라서).
-- **대상 찾기(가져올 때 — 플러그인 쪽):** ① 이 파일 안의 같은 이름 항목(켜져서 함께 만들어질 때) ② 지금 로컬 변수 — 플러그인 Global → 플러그인 Semantic → 그 밖 로컬 컬렉션 순으로 같은 이름 첫 것. 없으면 Can't import `import.rsAlias` "Points to {target} — not found". 대상 종류가 다르면 `import.rsAliasType` "Points to {target} — different type".
+- **대상 찾기(가져올 때 — 플러그인 쪽):** ① 이 파일 안의 같은 이름 항목(켜져서 함께 만들어질 때) ② 지금 로컬 변수 — 플러그인 Global → 플러그인 Semantic → 그 밖 로컬 컬렉션 순으로 같은 이름 첫 것. 없으면 Can't import `import.rsAlias` "Points to “{target}” — not found". 대상 종류가 다르면 `import.rsAliasType` "Points to “{target}” — different type".
 - 별칭이 별칭을 가리켜도 된다(Semantic → Semantic). 고리(돌아오는 별칭)는 고리 안 모두 rsAlias.
-- ①의 대상 줄을 끄면 그 대상을 가리키는 줄은 지금 변수에 같은 이름이 없을 때 잠기고 꼬리 `import.needs` "Needs {target}"(켜면 다시 풀림). 지금 변수에 있으면 그 변수를 가리킨다.
-- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "File is over 2 MB" · 항목(잎 + 텍스트 스타일) 5,000개 넘음 `import.errMany` "Over 5,000 items — split the file" · 잎 0개 `import.errEmpty` "No variables found in this JSON".
+- ①의 대상 줄이 꺼졌거나 잠겼으면(Pro 잠금 포함 — 예: 무료에서 Global 별칭 줄의 대상이 새 Semantic 줄) 그 대상을 가리키는 줄은 지금 변수에 같은 이름이 없을 때 끔 · 잠금, 꼬리 `import.needs` "Needs “{target}”"(대상을 켜면 다시 풀림 — 처음 켬 상태로 돌아감). 지금 변수에 있으면 그 변수를 가리키고 잠그지 않는다.
+- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "Couldn't read — file is over 2 MB" · 항목(잎 + 텍스트 스타일, 모드 세트 잎 포함) 5,000개 넘음 `import.errMany` "Couldn't read — over 5,000 items" · 잎 0개 `import.errEmpty` "Couldn't find variables in this JSON".
 
 ### 3.7 모드 세트(Pro — JI-D5)
 - `global-{키}` · `semantic-{키}` 세트의 잎은 그 계층 기본 세트(`global` · `semantic`)에 **같은 이름이 있을 때만** 그 변수의 {키} 모드 값이 된다. 없으면 Can't import `import.rsNoBase` "Not in the base set".
@@ -129,95 +131,102 @@
 
 | 묶음 | 조건 | 처음 | 줄 오른쪽 |
 |---|---|---|---|
-| **New** `import.grpNew` | 견줄 곳에 같은 이름 없음 | 켬(무료의 Pro 줄은 잠김 · 끔 — §5) | 값 · 넣을 곳(`Global` · `Semantic` · 모드 이름 · `Text style`) |
+| **New** `import.grpNew` | 견줄 곳에 같은 이름 없음 | 켬(무료의 Pro 줄은 잠김 · 끔 — §5) | 값 · 넣을 곳(`Global` · `Semantic` · 모드 이름 · `Text Style` — 종류 이름 EN-P1) |
 | **Different** `import.grpDiff` | 같은 이름 · 같은 종류 · 값 다름(별칭이면 대상 이름이 다름 · 값과 별칭 사이 바뀜도 다름) | **끔**(JI-D4) | `지금 → 파일` 값 · 넣을 곳 |
 | **Same** `import.grpSame` | 같은 이름 · 같은 종류 · 같은 값(색은 8비트 반올림 뒤 같음, 숫자는 소수 4자리) | 스위치 없음 · 묶음 접힘 | 값 |
-| **Can't import** `import.grpBad` | §3의 rs… 사유 · 종류 다름 `import.rsKind` "Type differs — {file} here, {now} now" | 스위치 없음 | 사유(빨강 글) |
+| **Can't import** `import.grpBad` | §3의 rs… 사유 · 종류 다름 `import.rsKind` "Type differs — {file} in file, {now} now" | 스위치 없음 | 사유(빨강 글) |
 
-- 줄 모양은 §2.7 트리 줄과 같다(카드 아님 — 높이 · 들여쓰기로만, 묶음 머리 위 1px 선, 머리 ▾/▸로 접기). 머리 오른쪽 [Turn all on · off](`unused` 팝업 "모두 켜기 · 모두 끄기"와 같은 링크 — New · Different만, 잠긴 줄은 건드리지 않음). 이름은 고정폭, 색은 동그라미 견본.
+- 줄 모양은 §2.7 트리 줄과 같다(카드 아님 — 높이 · 들여쓰기로만, 묶음 머리 위 1px 선, 머리 ▾/▸로 접기). 이름은 고정폭, 색은 동그라미 견본.
+- **켜기 링크:** 안 쓰는 변수 찾기 팝업의 맨 위 한 줄(`unused.top` — 왼쪽 안내 · 오른쪽 링크 둘 `bind.allOn` · `bind.allOff`)과 같은 모양 · 자리로 목록 위 한 줄. 왼쪽 `import.onlyOn` "Only items turned on are imported". 링크 둘은 New · Different의 잠기지 않은 줄 모두에 듣는다(잠긴 줄은 그대로). 묶음 머리에는 링크를 두지 않는다. `bind.allOn` · `bind.allOff` 글은 B.125 영역 PR(선택 탭)이 정한 영어를 따른다.
 - 묶음 순서 New → Different → Same → Can't import, 묶음 안 순서는 파일에서 읽은 순서. 0개인 묶음은 나오지 않는다.
-- 요약 줄 `import.sum` "Found {n} {n#item|items}{setsPart}"(`setsPart` " · {s} sets" — 세트가 2개 이상일 때) + 3.2 꼬리.
+- 요약 줄 `import.sum` "Found {n} {n#item|items}{setsPart}"(n = 목록 줄 수 — 모드 줄 · 텍스트 스타일 줄 포함, 덮여 빠진 것 빼고 · `setsPart` " · {s} sets" — 읽은 세트(모드 세트 포함 · 이름 없는 세트 하나면 없음)가 2개 이상일 때) + 3.2 꼬리.
 - 3.6 "Needs" 잠금 · §5 Pro 잠금 줄은 스위치가 꺼진 채 `aria-disabled`(포커스 받음, 누르면 사유 Toast).
 
 ## 5. 무료 · Pro (JI-D1)
 
-- **Pro 줄** = 넣을 곳이 Semantic인 줄 · 모드 줄 · 텍스트 스타일 줄. 무료는 이 줄이 New · Different 어디에 있든 스위치 잠김 · 끔 · 오른쪽 넣을 곳 뒤 `PRO` 표(잠금 배지 — 다른 화면 유료 표시와 같은 것), 누르면 사유 Toast `lock.paid` 글 그대로.
-- 무료에서 Pro 줄이 1개 이상이면 요약 줄 아래 안내 줄 `import.proHint` "Semantic, modes and text styles need Pro"(+ 라이선스 링크 — 다른 잠금 안내와 같은 `License →`).
-- 무료의 Global 줄이 Pro 줄(Semantic)을 별칭 대상으로만 쓰지는 않는다 — Global은 늘 값이므로 영향 없음.
-- 미리보기 · [Read] · [Back]은 등급과 상관없다. 등급이 바뀌면(`LICENSE_STATUS`) ③을 다시 그린다(잠금만 다시 정함 — 켠 상태는 Global 줄만 그대로).
+- **Pro 줄** = ① New 묶음에서 넣을 곳이 Semantic인 줄(새 Semantic 변수) ② 새 모드를 만들어야 하는 모드 줄(§3.7 — 그 모드가 이미 있으면 무료) ③ 텍스트 스타일 줄 전부(New · Different). **무료로 남는 것:** Global 줄 전부(값 · 별칭 — F1), 이미 있는 변수(Semantic 포함)의 Different 줄(F7 "이미 있는 변수 고치기 · 지우기"), 이미 있는 모드에 넣는 모드 줄(이 줄의 변수가 새 Semantic이면 ①로 잠긴다 — 아래 "따라 잠김").
+- **무료의 Pro 줄:** 스위치 끔 · 잠김(`aria-disabled` · 포커스 받음), 넣을 곳 뒤 🔒(`PAID_LOCK` — 다른 화면 유료 표시와 같음, 툴팁 · 잠금 사유는 `setLockTitle` 규칙). 누르면 `showPaidReason`(warning Toast `status.paid` "Pro feature" + [License →]). 맨 위 켜기 링크도 건드리지 않는다.
+- **따라 잠김:** 잠긴 줄을 별칭 대상으로 가리키는 줄 · 잠긴 새 Semantic 변수의 모드 줄은 §3.6 "Needs"로 잠긴다(대상이 지금 변수에 있으면 잠그지 않음).
+- **안내 줄(무료 · Pro 줄 1개 이상):** 요약 줄 아래 회색 한 줄 — 다른 잠금 안내와 같은 꼴(EN-P10 "🔒 {잠긴 것} · [License →]") `import.proHint` "🔒 New Semantic variables, modes and text styles" + 링크 `status.paidAction`(누르면 `goToLicense`).
+- 미리보기 · [Read] · [Back]은 등급과 상관없다. 등급이 바뀌면(`LICENSE_STATUS`) ③을 다시 그린다 — 잠금만 다시 정하고, 새로 풀린 줄은 처음 켬 상태(New 켬 · Different 끔), 그 밖 줄의 켠 상태는 그대로.
 
 ## 6. 가져오기
 
-### 6.1 확인(켠 Different가 있을 때)
-확인 팝업(§4.9 확인 팝업 모양): 제목 `import.confirmTitle` "Replace {d} {d#value|values}?" · 본문 `import.confirmBody` "Layers using them will change" · [Cancel] [Replace](주 · 위험 색 아님). [Cancel] → ③(켠 상태 그대로).
+### 6.1 확인(켠 Different가 있을 때 — ③c)
+같은 팝업 안 ③c(§2 표). 처음 포커스는 [Cancel](§4.9 확인 팝업과 같은 규칙). [Cancel] · Esc → ③(켠 상태 · 스크롤 그대로 — ③c의 Esc는 팝업을 닫지 않고 ③으로). [Update] → ④. 위험 색은 쓰지 않는다(지우기가 아님).
 
 ### 6.2 순서(플러그인 `IMPORT_APPLY`)
 1. 넣을 컬렉션을 `ensureOwnedCollection`으로 얻는다(Global 줄이 있으면 Global, Semantic · 모드 줄이 있으면 Semantic — 필요한 것만).
 2. **Global**: 새 변수 만들기(`scopesForNew(이름, 종류)` 용도 · 설명) / Different는 기본 모드 값 바꾸기.
 3. **Semantic**: 같은 방식. 별칭은 §3.6 대상(1에서 만든 것 포함)을 가리킨다.
-4. **모드**: 필요한 모드를 만든 뒤(§3.7) 값 넣기. 모드 수 한도(Figma 요금제)로 만들지 못하면 그 모드의 줄 모두 실패 `import.failMode` "Couldn't add mode {mode} — Figma plan limit"(Figma 원문은 툴팁).
-5. **텍스트 스타일**: 글꼴을 불러온 뒤(`loadFontAsync`) 만들기 / 바꾸기. 못 불러오면 그 줄 실패 `import.failFont` "Font not available: {font}".
+4. **모드**: 필요한 모드를 만든 뒤(§3.7) 값 넣기. 모드 수 한도(Figma 요금제)로 만들지 못하면 그 모드의 줄 모두 실패 `import.failMode` "Couldn't add mode “{mode}” — Figma plan limit"(Figma 원문은 툴팁).
+5. **텍스트 스타일**: 글꼴 스타일 글을 정한다 — `listAvailableFontsAsync`에서 그 글꼴 이름(`fontFamily`)의 스타일 가운데 `readWeightStyle(style)`이 같은 굵기 · 같은 기울임인 첫 것(예 600 → "Semi Bold" 또는 "SemiBold" — 글꼴마다 다른 글을 그대로). 없으면 그 줄 실패 `import.failFont` "Font not available: {font}"({font} = "글꼴 굵기[ italic]"). 정했으면 `loadFontAsync` 뒤 만들기 / 바꾸기(실패도 같은 사유). 글꼴 목록은 실행마다 한 번 읽는다.
 - 새로 만든 변수에 `dsl.manual = 1`을 단다(ia-v4 §4.9 "직접 만든 변수 지키기" — 자동 만들기가 덮어쓰거나 지우지 않게). 바꾼 기존 변수의 표시는 건드리지 않는다.
 - 줄 하나가 실패해도 나머지는 한다. 진행은 `PROGRESS{op:'import', done, total}`(줄 단위).
 - 끝나면 하나라도 썼으면 `commitUndo` 한 번(다른 변수 쓰기와 같은 — ⌘Z 묶음은 Figma가 정함) → 변수 다시 읽기(§7 "플러그인 작업 직후").
 
 ### 6.3 결과
-- 팝업을 닫고 상태 줄(공통)에 `import.done` "{c} new · {u} updated"(EN-P1 결과 꼴) + 꼬리 `import.skippedPart` " · {s} skipped"(Same + Can't import + 끈 줄) · `import.failedPart` " · {f} failed" · `import.canceledPart` " · {x} canceled". 실패가 있으면 경고 색(§2.15), 아니면 성공 색. 실패 이름 목록은 상태 줄 툴팁(처음 5개 + "…").
+- 팝업을 닫고 Toast(`notify` — 안 쓰는 변수 지우기 결과와 같은 길)에 `import.done` "{c} new · {u} updated · {undo} to undo"(EN-P1 결과 꼴 · `{undo}` UW-D2) + 꼬리 `import.skippedPart` " · {s} skipped"(Same + Can't import + 끈 줄 + 잠긴 줄) · `import.failedPart` " · {f} failed" · `import.canceledPart` " · {x} canceled"(꼬리는 0이면 없음 · `{undo}` 조각은 쓴 것이 1개 이상일 때만 — 0이면 `import.doneNone` "Nothing imported"). tone: 실패 0 — 쓴 것 > 0 success · 0 info / 실패 > 0 — 쓴 것 > 0 warning · 0 error(unused 규칙과 같음). 실패 이름 목록은 Toast `tip`(처음 5개 "이름 — 사유" + "…").
 - 쓴 것이 0이고 실패만 있으면 팝업을 닫지 않고 ⑤(오류 띠 `import.errAll` "Couldn't import anything" + 첫 실패 사유).
+- 최소화 중에 끝나면 다른 쓰기 작업과 같은 최소화 결과 규칙(ia-v4 §2.6 — `OPS` 결과 줄)을 따른다.
 
 ## 7. 코드 자리 · 메시지
 
-- **순수 `src/lib/importers.ts`**(새): `parseImport(text, base) → { items: ImportItem[]; sets: string[]; overridden: number; error?: ImportReadError }`(§3.1–§3.3 · §3.5 · §3.7 이름 짝까지, 별칭 대상은 이름만) · `classifyImport(items, existing, tier) → ImportRow[]`(§4 · §5 — 플러그인이 부르되 figma 없이 시험). `WEIGHT_NAMES` · `exportModeKey`는 `exporters.ts`에서 가져다 쓴다(굵기 이름 표는 내보내기용 `export`로 연다).
+- **순수 `src/lib/importers.ts`**(새): `parseImport(text, base) → { items: ImportItem[]; sets: string[]; overridden: number; error?: ImportReadError }`(§3.1–§3.3 · §3.5 · §3.7 이름 짝까지, 별칭 대상은 이름만) · `classifyImport(items, existing, tier) → ImportRow[]`(§4 · §5 — 플러그인이 부르되 figma 없이 시험). `readWeightStyle` · `exportModeKey`는 `exporters.ts`에서 가져다 쓴다(둘 다 이미 export).
 - **메시지(`shared/messages.ts`):** UI → 플러그인 `IMPORT_PREVIEW{reqId, items}` · `IMPORT_APPLY{reqId, items, on: string[]}`(켠 줄 id) · `CANCEL{op:'import'}`. 플러그인 → UI `IMPORT_PREVIEW_RESULT{reqId, rows}` · `PROGRESS{op:'import'}` · `IMPORT_RESULT{reqId, created, updated, skipped, failed: {name, reason}[], canceled}` · `ERROR{op:'IMPORT_APPLY'}`.
 - 플러그인은 `IMPORT_APPLY` 때 `classifyImport`를 **다시** 돌려 미리보기 뒤 바뀐 것(그새 누가 변수를 바꿈)을 막는다 — 켠 줄이 이제 Same이면 건너뜀, 이제 Can't import면 실패(사유 그대로), New였는데 같은 이름이 생겼으면 Different로 보고 확인 없이 바꾸지 않고 실패 `import.failChanged` "Changed since preview — read again".
-- 쓰기 잠금 · 작업 이름: `OP_STATUS`에 `IMPORT_APPLY`(다른 쓰기와 같은 줄 서기 — `writeLockReason`이 "Importing…"을 사유로 씀).
+- 쓰기 잠금 · 작업 이름: `ui.ts` `OPS` 표에 `IMPORT_APPLY: { results: ['IMPORT_RESULT'], label: 'op.import', go: () => showTab('variables'), write: true, rereadOnError: true }`(다른 쓰기와 같은 줄 서기 — 잠금 사유는 `bind.waitOp`의 `{op}` 자리에 `op.import` "Import from JSON"). 오류 자리 표 `OP_STATUS`에도 `IMPORT_APPLY`를 더해 팝업이 열려 있으면 ⑤로 보낸다(unused `onUnusedError`와 같은 길). 진행은 `case 'PROGRESS'`에서 `op === 'import'`를 팝업 띠로(unused `onUnusedProgress`와 같은 길). 읽기 왕복 `IMPORT_PREVIEW`는 쓰지 않으므로 `OPS`가 아니다(unused 읽기와 같음).
 
 ## 8. 문구(새 키 — 영어, EN-P1–EN-P12)
 
 | 키 | 글 |
 |---|---|
 | `import.title` | Import from JSON |
+| `op.import` | Import from JSON |
 | `import.emptyBtn` | Import JSON |
 | `import.chooseFile` | Choose file… |
 | `import.pastePh` | Paste JSON here |
-| `import.formats` | W3C Design Tokens JSON · Tokens Studio · Figma export |
+| `import.formats` | W3C Design Tokens JSON · Tokens Studio · Figma export(형식 이름 — EN-P2 예외에 이 키를 더함: `test/terms.test.mjs` `EN_EXEMPT` · ia-v4 §2.4 EN-P2) |
 | `import.read` | Read |
 | `import.needInput` | Choose a file or paste JSON |
 | `import.reading` | Reading JSON… |
 | `import.sum` | Found {n} {n#item\|items}{setsPart} |
 | `import.setsPart` | ` · {s} sets` |
-| `import.sumOverridden` | ` · {n} replaced by later sets` |
-| `import.proHint` | Semantic, modes and text styles need Pro |
+| `import.sumOverridden` | ` · {n} overridden by later sets` |
+| `import.proHint` | 🔒 New Semantic variables, modes and text styles |
+| `import.onlyOn` | Only items turned on are imported |
 | `import.grpNew` · `grpDiff` · `grpSame` · `grpBad` | New · Different · Same · Can't import |
-| `import.where.text` | Text style |
+| `import.where.text` | Text Style |
 | `import.applyN` | Import {k} |
 | `import.noneOn` | Turn on at least one item |
-| `import.nothing` | Nothing to import — everything is the same |
-| `import.needs` | Needs {target} |
+| `import.nothing` | Nothing to import — it all matches |
+| `import.needs` | Needs “{target}” |
 | `import.rsName` | Name isn't valid in Figma |
 | `import.rsValue` | Value isn't supported: {value} |
 | `import.rsPercent` | Percent needs a font size — skipped |
 | `import.rsType` | Not supported: {type} |
-| `import.rsAlias` | Points to {target} — not found |
-| `import.rsAliasType` | Points to {target} — different type |
+| `import.rsAlias` | Points to “{target}” — not found |
+| `import.rsAliasType` | Points to “{target}” — different type |
 | `import.rsNoBase` | Not in the base set |
-| `import.rsKind` | Type differs — {file} here, {now} now |
+| `import.rsKind` | Type differs — {file} in file, {now} now |
 | `import.errJson` | Couldn't read JSON — {detail} |
-| `import.errSize` | File is over 2 MB |
-| `import.errMany` | Over 5,000 items — split the file |
-| `import.errEmpty` | No variables found in this JSON |
-| `import.confirmTitle` | Replace {d} {d#value\|values}? |
+| `import.errSize` | Couldn't read — file is over 2 MB |
+| `import.errMany` | Couldn't read — over 5,000 items |
+| `import.errEmpty` | Couldn't find variables in this JSON |
+| `import.confirmTitle` | Update {d} {d#value\|values}? |
 | `import.confirmBody` | Layers using them will change |
-| `import.confirmOk` | Replace |
+| `import.confirmOk` | Update |
 | `import.applying` | Importing… {done} / {total} |
-| `import.done` | {c} new · {u} updated |
+| `import.done` | {c} new · {u} updated · {undo} to undo |
+| `import.doneNone` | Nothing imported |
 | `import.skippedPart` · `failedPart` · `canceledPart` | ` · {s} skipped` · ` · {f} failed` · ` · {x} canceled` |
-| `import.failMode` | Couldn't add mode {mode} — Figma plan limit |
+| `import.failMode` | Couldn't add mode “{mode}” — Figma plan limit |
 | `import.failFont` | Font not available: {font} |
 | `import.failChanged` | Changed since preview — read again |
 | `import.errAll` | Couldn't import anything |
 
-- [Cancel] · [Back] · [Close] · `Turn all on · off` · `lock.paid` · `License →`는 있는 키를 쓴다(없으면 정밀 시안 때 키 이름을 정함 — 글은 이 표 꼴).
+- [Cancel] `common.cancel` · [Close] `common.close` · 켜기 링크 `bind.allOn` · `bind.allOff` · `status.paid` · `status.paidAction`은 있는 키를 쓴다. [Back]은 있는 키가 없으면 `import.back` "Back"을 새로 둔다(구현 때 `common.*`에 같은 글이 있으면 그것).
+- **용어(EN-P1에 한 줄 더함):** 파일에서 변수를 들여오는 일 = **import**(버튼 · 제목 · 작업 이름), 쓰지 않는 말 load · upload(이 뜻) · sync. 이미 있는 값을 파일 값으로 바꾸는 일은 결과 꼴과 같게 **update**(replace · overwrite 안 씀), 세트끼리 이름이 겹쳐 뒤가 이기는 일은 **overridden**.
 - 넣을 곳 `Global` · `Semantic` · 모드 이름은 이름 그대로(번역 없음).
 
 ## 9. 범위 밖 · 받아들임 · 시험
