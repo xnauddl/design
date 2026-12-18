@@ -7755,7 +7755,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - 2026-12-18 사용자 결정 **EN-D8**: 처음 나눈 PR 4(변수 탭) · 5(도구) · 6(컴포넌트)을 **PR 하나**로 합친다(결정 카드 "남은 것 전부 한 PR"). 키 앞말은 위 표 4–6 줄 그대로이고, PR 6 몫(한글 없음 검사 · 한국어 `BANNED` 지움)도 이 PR이 한다. 한글이 없는 키 19개(`edit.cssLabel` · `cg.pvKind.*` · `tools.darkCol*` 등)는 그대로 두고 표에 적지 않는다 — 멤버 뜻이라 바뀌는 `cg.pvVariant` · `cg.pvVariantOf` 2개만 적는다.
 - 메모:
-  ① **EN-D9(결정 카드 — 추천 A로 적음, 다르면 이 줄과 `cg` 키를 고친다)** 축 = Variant(EN-D7 그대로) · Figma Variant(Set의 멤버 하나) 쪽 말 = **combination** — "기본 Variant" = "default combination"(`cg.defaultAria` · `cg.issue.noDefault` · `cg.defaultLocked` · `cg.planIssue.defaultOutside` · `cg.subHintSet`), "Variant마다 달라요" = "Differs by combination"(`cg.propSt.differs` · `cg.propDiffersTip`), 미리보기 줄 "Combination {v}"(`cg.pvVariant` · `cg.pvVariantOf`). 조합 = combination, 축 이름 = "Variant name", 값 = value, 멤버 = member, Set = set(문장 첫머리만 Set), 단일 = single, 후보 = candidate, 근거 = reason, 만들 단위 = unit.
+  ① **EN-D9(2026-12-18 사용자 결정 카드 B "Figma처럼 default variant")** 축 = Variant(EN-D7 그대로, 대문자) · Figma Variant(Set의 멤버 하나)와 조합 = **variant**(Figma 말 그대로, 문장 안 소문자) — "기본 Variant" = "default variant"(`cg.defaultAria` · `cg.issue.noDefault` · `cg.defaultLocked` · `cg.planIssue.defaultOutside` · `cg.subHintSet`), "Variant마다 달라요" = "Differs by variant"(`cg.propSt.differs` · `cg.propDiffersTip`), 조합 = variant(`cg.combos` "{m} of {p} variants found" · `cg.colCombo` "Variant" · `cg.pvVariant` "{v} variants"). 한 화면에 축 "Variant"(대문자)와 멤버 "variant"(소문자)가 함께 나오는 것을 받아들인다. 축 이름 = "Variant name", 값 = value, 멤버 = member, Set = set(문장 첫머리만 Set), 단일 = single, 후보 = candidate, 근거 = reason, 만들 단위 = unit.
   ② 컴포넌트 단계 이름은 §2.4 용어표 그대로 Analyze · Preview · Create · Apply(단계 버튼 "3 Create →" · "4 Apply →" · "‹ 2 Preview"). [원본 되돌리기] = "Restore originals", 생성 원본 = "Created from". 매핑 탭 이름 "매핑 {r}"은 "Variables {r}"(쉬운 말 — EN-Q2).
   ③ 용도(scope) 이름은 Figma 영어판 이름 그대로(`scope.*` — "Corner radius" · "Width and height" · "Layer opacity" 등).
   ④ `palette.use.error` "Error"는 색 계열 이름이라 영어 단독 금지(`EN_ALONE`)의 예외 — `test/terms.test.mjs` `EN_EXEMPT`에 더한다. `tools.beta` "Beta · Free"(EN-P2 요금제 이름).
@@ -7928,15 +7928,15 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.pvSecBlocked` | Set으로 만들 수 없는 묶음 · {c} | Groups that can't be sets · {c} |
 | `cg.pvDetail` | 분석 자세히 · 기존 Instance {i} · 아이콘 {j} | Analysis details · {i} existing {i#instance\|instances} · {j} {j#icon\|icons} |
 | `cg.detailName` | 분석 자세히 | Analysis details |
-| `cg.pvVariant` | Variant {v} | {v} {v#combination\|combinations} |
-| `cg.pvVariantOf` | Variant {s} / {m} | {s} of {m} {m#combination\|combinations} |
+| `cg.pvVariant` | Variant {v} | {v} {v#variant\|variants} |
+| `cg.pvVariantOf` | Variant {s} / {m} | {s} of {m} {m#variant\|variants} |
 | `cg.offFixNote` | 구성을 정하면 켤 수 있어요 | Set it up to turn it on |
 | `cg.pvAfterConfig` | 속성 · 변수는 구성에서 정한 뒤에 보여요 | Properties and variables show after setup |
 | `cg.pvFix` |  · 구성에서 고칠 것이 있어요 |  · fix the setup |
 | `cg.pvMore` |  외 {n} |  +{n} more |
 | `cg.pvNameErr` |  · 이름 오류 {x} |  · {x} name {x#error\|errors} |
 | `cg.pvPropNone` | 속성 없음 | No properties |
-| `cg.pvSummary` | 만들 단위 {k} · 조합 {n} | {k} {k#unit\|units} · {n} {n#combination\|combinations} |
+| `cg.pvSummary` | 만들 단위 {k} · 조합 {n} | {k} {k#unit\|units} · {n} {n#variant\|variants} |
 | `cg.pvLockFix` | Set 구성을 고치세요 | Fix the set setup |
 | `cg.pvBandSet` | 세트로 만들면 | As a set |
 | `cg.pvBandOne` | Component로 만들면 | As a component |
@@ -7945,8 +7945,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.tabConfig` | 구성 | Setup |
 | `cg.tabPropsN` | 속성 {p} | Properties {p} |
 | `cg.tabMapN` | 매핑 {r} | Variables {r} |
-| `cg.pvCombosHead` | 만들 조합 · {s} / {m} | Combinations to create · {s} / {m} |
-| `cg.pvCombosOff` | 켜면 찾은 조합을 모두 만들어요 | Turn on to create all found combinations |
+| `cg.pvCombosHead` | 만들 조합 · {s} / {m} | Variants to create · {s} / {m} |
+| `cg.pvCombosOff` | 켜면 찾은 조합을 모두 만들어요 | Turn on to create all found variants |
 | `cg.setOn` | Set으로 만들기 | Create as set |
 | `cg.setOff` | Set으로 만들지 않기 | Don't create as set |
 | `cg.previewOffHint` | 켜면 고칠 수 있어요 | Turn on to edit |
@@ -7990,10 +7990,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.diff.text` | 글자 {k}종 | {k} {k#text\|texts} |
 | `cg.axisLabel` | 축: | Variant: |
 | `cg.diffLabel` | 차이: | Differences: |
-| `cg.combos` | 찾은 조합 {m} / 전체 {p} | {m} of {p} {p#combination\|combinations} found |
-| `cg.missingLabel` | 빠진 조합: | Missing combinations: |
+| `cg.combos` | 찾은 조합 {m} / 전체 {p} | {m} of {p} {p#variant\|variants} found |
+| `cg.missingLabel` | 빠진 조합: | Missing variants: |
 | `cg.missingTail` | {list} — 만들지 않음 | {list} — won't create |
-| `cg.dupes` | 같은 조합 {k}개 — 하나만 쓸 수 있음 | {k} identical combinations — only one can be used |
+| `cg.dupes` | 같은 조합 {k}개 — 하나만 쓸 수 있음 | {k} identical variants — only one can be used |
 | `cg.membersLabel` | 멤버: | Members: |
 | `cg.secSingles` | 단일 Component 후보 | Single component candidates |
 | `cg.grpPlain` | 일반 후보 | Regular candidates |
@@ -8048,7 +8048,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.errAction` | 캔버스에서 Frame을 다시 고른 뒤 분석해 보세요 | Select the frame again, then analyze |
 | `cg.blocked.conflict` | 충돌 — 단일 Component로만 | Conflict — single components only |
 | `cg.blocked.changed` | 분석 중 바뀜 — 다시 분석해 주세요 | Changed while analyzing — analyze again |
-| `cg.subHintSet` | 축 이름과 값 이름을 고칠 수 있어요. 기본 Variant는 찾은 조합 중에서 골라요. 분석이 채운 칸 | Edit Variant names and values. Pick the default combination from found ones. Filled by analysis |
+| `cg.subHintSet` | 축 이름과 값 이름을 고칠 수 있어요. 기본 Variant는 찾은 조합 중에서 골라요. 분석이 채운 칸 | Edit Variant names and values. Pick the default variant from found ones. Filled by analysis |
 | `cg.subHintNoAxis` | 축 이름과 값을 정하면 Set으로 받아요. 값은 차이({from})에서 미리 채웠어요 | Name a Variant and values to make a set. Values come from the {from}. |
 | `cg.subHintNoAxisPlain` | 축 이름과 값을 정하면 Set으로 받아요. | Name a Variant and values to make a set. |
 | `cg.prefill.instanceMain` | 인스턴스 메인 이름 | main component name |
@@ -8059,26 +8059,26 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.axisPlaceholder` | 예 Type · State | e.g. Type · State |
 | `cg.colDefault` | 기본 | Default |
 | `cg.colMember` | 멤버 | Member |
-| `cg.colCombo` | 조합 | Combination |
+| `cg.colCombo` | 조합 | Variant |
 | `cg.colValue` | 값 | Value |
 | `cg.colUse` | 쓸 멤버 | Member to use |
-| `cg.defaultAria` | {name} — 기본 Variant | {name} — default combination |
-| `cg.useAria` | {name} — 이 조합에 쓸 멤버 | {name} — member for this combination |
+| `cg.defaultAria` | {name} — 기본 Variant | {name} — default variant |
+| `cg.useAria` | {name} — 이 조합에 쓸 멤버 | {name} — member for this variant |
 | `cg.valueAria` | {name} — 값 | {name} — value |
 | `cg.axisAria` | 축 {n} 이름 | Variant {n} name |
 | `cg.valueOfAria` | 축 {n} 값 {v} | Variant {n} value {v} |
-| `cg.missingLine` | 빠진 조합: {list} — 만들지 않음 | Missing combinations: {list} — won't create |
-| `cg.issue.dupPick` | 같은 조합에서 쓸 멤버를 하나씩 고르세요 | Pick one member for each repeated combination |
+| `cg.missingLine` | 빠진 조합: {list} — 만들지 않음 | Missing variants: {list} — won't create |
+| `cg.issue.dupPick` | 같은 조합에서 쓸 멤버를 하나씩 고르세요 | Pick one member for each repeated variant |
 | `cg.issue.axisEmpty` | 축 이름을 적어 주세요 | Enter a Variant name |
 | `cg.issue.badChar` | 이름에 = 와 , 는 쓸 수 없어요 | Names can't use = or , |
 | `cg.issue.axisDup` | 축 이름이 겹치면 받을 수 없어요 | Variant names can't repeat |
 | `cg.issue.values` | 값이 겹치거나 비면 받을 수 없어요 | Values can't repeat or be empty |
-| `cg.issue.noDefault` | 기본 Variant를 고르세요 | Pick a default combination |
+| `cg.issue.noDefault` | 기본 Variant를 고르세요 | Pick a default variant |
 | `cg.blockedHint.conflict` | 충돌한 근거가 있어 Set으로 받을 수 없어요 — 멤버는 단일 Component 부분에서 켤 수 있어요 | Conflicting reasons — use single components instead |
 | `cg.blockedHint.changed` | 분석 중 바뀐 멤버가 있어 Set으로 받을 수 없어요 — 다시 분석해 주세요 | Members changed while analyzing — analyze again |
-| `cg.setScopeMissing` |  · 빠진 조합 {x}은 만들지 않음 |  · {x} missing {x#combination\|combinations} won't be created |
+| `cg.setScopeMissing` |  · 빠진 조합 {x}은 만들지 않음 |  · {x} missing {x#variant\|variants} won't be created |
 | `cg.defaultTail` | {name} · 기본 | {name} · default |
-| `cg.defaultLocked` | 기본 Variant는 뺄 수 없어요 — 위 멤버 표에서 바꿀 수 있어요 | Default combination can't be off — change it above |
+| `cg.defaultLocked` | 기본 Variant는 뺄 수 없어요 — 위 멤버 표에서 바꿀 수 있어요 | Default variant can't be off — change it above |
 | `cg.notMade` | {combo} — 만들지 않음 | {combo} — won't create |
 | `cg.tailConflictMember` | 충돌 묶음 멤버 | Member of a conflict group |
 | `cg.tailChangedMember` | 분석 중 바뀜 | Changed while analyzing |
@@ -8087,7 +8087,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.makeSetTail` | 찾은 조합 {m} / 전체 {p} · 만들 {s} | {m} of {p} found · {s} to create |
 | `cg.makeForced` | 필요 · 하위 | Required · child |
 | `cg.makeCycle` | 순환 · 보류 | Loop · Hold |
-| `cg.makeSummary` | 만들 단위 {k}개 · 조합 {n}개 | {k} {k#unit\|units} · {n} {n#combination\|combinations} to create |
+| `cg.makeSummary` | 만들 단위 {k}개 · 조합 {n}개 | {k} {k#unit\|units} · {n} {n#variant\|variants} to create |
 | `cg.stepMap` | 매핑 | Variables |
 | `cg.mapOld` | 이전 분석이라 크기 · 색 줄이 없어요 — 다시 분석하면 보여요 | Older analysis lacks size and color — analyze again |
 | `cg.mapReading` | 변수를 읽는 중… | Reading variables… |
@@ -8141,9 +8141,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.propShown` | 보임 | Visible |
 | `cg.propHidden` | 숨김 | Hidden |
 | `cg.propLibrary` |  · 라이브러리 |  · library |
-| `cg.propSt.differs` | Variant마다 달라요 | Differs by combination |
+| `cg.propSt.differs` | Variant마다 달라요 | Differs by variant |
 | `cg.propSt.mixed` | 서식이 섞여 있어요 | Mixed styles |
-| `cg.propDiffersTip` | Variant마다 값이 달라 Variant 차이로 남겨요 | Values differ by combination, so it stays a combination difference |
+| `cg.propDiffersTip` | Variant마다 값이 달라 Variant 차이로 남겨요 | Values differ by variant, so it stays a variant difference |
 | `cg.makePropTail` |  · 속성 {p}개 |  · {p} {p#property\|properties} |
 | `cg.makeMapTail` |  · 변수 연결 {r}곳 |  · {r} {r#spot\|spots} to connect |
 | `cg.makeMapReading` |  · 변수를 읽는 중… |  · reading variables… |
@@ -8159,9 +8159,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.planIssue.valueName` | 값 이름이 비었어요 | Value name is empty |
 | `cg.planIssue.valueDup` | 값 이름이 겹쳐요 | Value names repeat |
 | `cg.planIssue.noDefault` | 기본 값이 없어요 | No default value |
-| `cg.planIssue.notFound` | 만들 조합을 찾지 못했어요 | Couldn't find combinations to create |
-| `cg.planIssue.dupCombo` | 같은 조합이 둘 이상이에요 | A combination appears more than once |
-| `cg.planIssue.defaultOutside` | 기본 Variant가 만들 조합에 없어요 | Default combination is not among those to create |
+| `cg.planIssue.notFound` | 만들 조합을 찾지 못했어요 | Couldn't find variants to create |
+| `cg.planIssue.dupCombo` | 같은 조합이 둘 이상이에요 | A variant appears more than once |
+| `cg.planIssue.defaultOutside` | 기본 Variant가 만들 조합에 없어요 | Default variant is not among those to create |
 | `cg.planIssue.mapping` | 맞지 않는 변수 연결이 있어요 | Some variable connections don't match |
 | `cg.making` | {name} 만드는 중 | Creating {name} |
 | `cg.stopping` | 멈추는 중… | Stopping… |
