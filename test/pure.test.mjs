@@ -56,6 +56,7 @@ import {
   exportTokens,
   exportHasTokens,
   resolveExportTokens,
+  resolveTextStyleRefs,
   exportClashes,
   exportGlobalDupes,
   resolveExportModes,
@@ -3771,5 +3772,77 @@ test('B.118 W3C — 모드 키 high-contrast · 한글 · 키 순서 · italic �
     const { cssVarName } = await import('../dist/pure.mjs');
     assert.equal(cssVarName('color/가'), '--color-가');
     assert.equal(cssVarName('color/brand'), '--color-brand');
+  });
+}
+
+/* ---------- B.131 텍스트 스타일 내보내기 — 연결된 칸은 변수 참조로(ia-v4 §2.17 TV-D1–TV-D3) ---------- */
+{
+  const V = (id, name, tier, kind, val, extra = {}) => ({ id, name, tier, type: typeof val === 'string' && !extra.alias ? 'STRING' : 'FLOAT', kind, ...(extra.alias ? { alias: extra.alias } : { value: val }), ...extra });
+  const vars = [
+    V('fam', 'font-family/pretendard', 1, 'fontFamily', 'Pretendard'),
+    V('f16', 'font-size/16', 1, 'fontSize', 16),
+    V('f32', 'font-size/32', 1, 'fontSize', 32),
+    V('w7', 'font-weight/700', 1, 'fontWeight', 700),
+    V('lh24', 'line-height/24', 1, 'lineHeight', 24, { description: '150%' }),
+    V('lh20', 'line-height/20', 1, 'lineHeight', 20),
+    V('h1', 'font-size/heading/h1', 2, 'fontSize', undefined, { alias: 'f32' }),
+    V('hid', 'x/32', 0, 'fontSize', undefined, { alias: 'f32' }),
+    V('lose', 'font-size/32', 1, 'fontSize', 32), // 같은 이름 Global — dedupe에서 진다(뒤)
+    V('oth', 'font-style/bold', 1, 'other', 'Bold'),
+    V('loopA', 'loop/a', 0, 'fontSize', undefined, { alias: 'loopB' }),
+    V('loopB', 'loop/b', 0, 'fontSize', undefined, { alias: 'loopA' }),
+  ];
+  const st = (name, extra = {}) => ({ name, fontFamily: 'Pretendard', fontStyle: 'Regular', fontSize: 32, lineHeight: { unit: 'percent', value: 130 }, letterSpacing: { unit: 'percent', value: -1 }, ...extra });
+  const run = (styles, opts = OPTS) => exportTokens(resolveExportTokens(vars), opts, resolveTextStyleRefs(styles, vars));
+  const W3C = { ...OPTS, format: 'w3c' };
+  const typo = (styles, opts = W3C) => JSON.parse(run(styles, opts)).typography.typography;
+
+  test('B.131 TV-D1 — 남는 Global · Semantic에 연결된 칸은 W3C {…} · CSS var(…)', () => {
+    const s = [st('h1', { fontStyle: 'Bold', refs: { fontFamily: 'fam', fontSize: 'h1', fontWeight: 'w7' } })];
+    assert.deepEqual(typo(s).h1.$value, { fontFamily: '{font-family.pretendard}', fontSize: '{font-size.heading.h1}', fontWeight: '{font-weight.700}', lineHeight: '130%', letterSpacing: '-1%' });
+    const css = run(s);
+    assert.ok(css.includes('--typography-h1-font-family: var(--font-family-pretendard);'));
+    assert.ok(css.includes('--typography-h1-font-size: var(--font-size-heading-h1);'));
+    assert.ok(css.includes('--typography-h1-font-weight: var(--font-weight-700);'));
+    assert.ok(css.includes('--typography-h1-line-height: 130%;'));
+  });
+
+  test('B.131 TV-D2 — 숨은 계층은 별칭 따라 남는 Global로 · 라이브러리 · 지워진 변수 · 진 Global · 고리는 값', () => {
+    const v = (refs) => typo([st('a', { refs })]).a.$value.fontSize;
+    assert.equal(v({ fontSize: 'f32' }), '{font-size.32}');
+    assert.equal(v({ fontSize: 'hid' }), '{font-size.32}');
+    assert.equal(v({ fontSize: 'lib:remote' }), '32px');
+    assert.equal(v({ fontSize: 'lose' }), '32px');
+    assert.equal(v({ fontSize: 'loopA' }), '32px');
+    // rem도 두 쪽 같은 규칙이라 참조 · 값 모두 rem
+    assert.equal(typo([st('a', { refs: { fontSize: 'lib:remote' } })], { ...W3C, fontSizeUnit: 'rem' }).a.$value.fontSize, '2rem');
+    assert.ok(run([st('a', { refs: { fontSize: 'lib:remote' } })], { ...OPTS, fontSizeUnit: 'rem' }).includes('--typography-a-font-size: 2rem;'));
+    assert.ok(run([st('a', { refs: { fontSize: 'f32' } })], { ...OPTS, fontSizeUnit: 'rem' }).includes('--typography-a-font-size: var(--font-size-32);'));
+  });
+
+  test('B.131 TV-P2 — 종류가 다르거나 풀린 값이 다르면 값(줄 높이 단위 글 150%)', () => {
+    const s = [st('b', { fontSize: 16, fontStyle: 'Bold', lineHeight: { unit: 'px', value: 24 }, letterSpacing: { unit: 'px', value: 0 }, refs: { lineHeight: 'lh24', fontWeight: 'oth' } }),
+      st('c', { fontSize: 16, lineHeight: { unit: 'px', value: 20 }, refs: { lineHeight: 'lh20', fontSize: 'f32' } })];
+    const t = typo(s);
+    assert.equal(t.b.$value.lineHeight, '24px'); // 풀린 값 "150%" ≠ 24px
+    assert.equal(t.b.$value.fontWeight, 700); // font-style/bold 종류 other
+    assert.equal(t.c.$value.lineHeight, '{line-height.20}');
+    assert.equal(t.c.$value.fontSize, '16px'); // 연결 변수 32 ≠ 스타일 16
+    const css = run(s);
+    assert.ok(css.includes('--typography-b-line-height: 24px;'));
+    assert.ok(css.includes('--typography-c-line-height: var(--line-height-20);'));
+  });
+
+  test('B.131 TV-P1 — 기울임은 늘 값 · 연결 없는 스타일은 출력이 바뀌지 않음 · CSS 꼬리 받은 이름으로 var', () => {
+    const it = typo([st('i', { fontStyle: 'Bold Italic', refs: { fontWeight: 'w7' } })]).i.$value;
+    assert.equal(it.fontWeight, '{font-weight.700}');
+    assert.equal(it.fontStyle, 'italic');
+    const plain = [st('p')];
+    assert.equal(run(plain), exportTokens(resolveExportTokens(vars), OPTS, plain));
+    assert.equal(run(plain, W3C), exportTokens(resolveExportTokens(vars), W3C, plain));
+    // CN-D4 꼬리: Global line-height/20과 Semantic line-height-20(같은 CSS 이름) → 뒤 Semantic이 -2. 스타일은 Global 이름표를 쓴다
+    const v2 = [...vars, V('x2', 'line-height-20', 2, 'lineHeight', 20)];
+    const css = exportTokens(resolveExportTokens(v2), OPTS, resolveTextStyleRefs([st('c', { lineHeight: { unit: 'px', value: 20 }, refs: { lineHeight: 'x2' } })], v2));
+    assert.ok(css.includes('--typography-c-line-height: var(--line-height-20-2);'));
   });
 }
