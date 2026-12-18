@@ -1093,9 +1093,9 @@
    <!-- 로컬 변수 0개(IA v4 §4.6 빈 상태) -->
    <!-- B.120 VE-D1–VE-D4(ia-v4 §2.14): 제목 · 등급별 설명(ui.ts가 채움) · 주 버튼 · 기준 없을 때 안내 글 · 아래 고정 줄 [＋ 변수 만들기] -->
    <div class="vt-empty var-empty" id="varEmpty" style="display:none">
-    <div class="ve-title" data-i18n="v4.varEmpty">아직 변수가 없어요</div>
+    <div class="ve-title" data-i18n="v4.varEmpty">No variables yet</div>
     <div class="ve-desc" id="varEmptyDesc"></div>
-    <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">선택에서 변수 만들기</button>
+    <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Create from selection</button>
     <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers on the canvas</div>
     <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><i data-ds-icon="plus"></i><span data-i18n="list.createVar">변수 만들기</span></button></div>
    </div>
@@ -1131,13 +1131,13 @@
       <div id="selCards"></div>
       <!-- 할 일 줄 — renderSelHome이 맨 위 카드 마지막 줄로 옮긴다(ia-v4 §4.1b S3-D1). 첫 칸 [{n}곳 연결]은 그때 더한다 -->
       <div class="sel-tools" id="selTools">
-        <button id="btnGoMake" class="ds-btn--lg" type="button" data-k="todo-make" data-i18n="make.title">변수 만들기</button>
-        <button id="btnGoRename" class="ds-btn--lg" type="button" data-k="todo-rename" data-i18n="v4.rename">이름 정리</button>
+        <button id="btnGoMake" class="ds-btn--lg" type="button" data-k="todo-make" data-i18n="make.title">Create variables</button>
+        <button id="btnGoRename" class="ds-btn--lg" type="button" data-k="todo-rename" data-i18n="v4.rename">Rename layers</button>
       </div>
     </div>
     <!-- 하위 화면 머리(§2.1) — "← 제목" + 오른쪽 보조 글 -->
     <div class="sub-head" id="subHead" hidden>
-      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnSubBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="chevron-left"></i></button>
+      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnSubBack" type="button" data-i18n-aria-label="v4.back" aria-label="Back" data-i18n-title="v4.back" title="Back"><i data-ds-icon="chevron-left"></i></button>
       <b class="sub-title" id="subTitle"></b>
       <span class="grow"></span>
       <span class="sub-right muted" id="subRight"></span>
@@ -1153,10 +1153,10 @@
         </div>
       </div>
       <div class="bind-empty" id="bindEmpty" hidden></div>
-      <div class="tree-top" id="bindAllRow" hidden><span data-i18n="v4.bindTop">켠 곳만 연결해요</span><span class="grow"></span><span><button class="link link-btn ds-btn--link" id="bindAllOn" type="button" data-i18n="bind.allOn">모두 켜기</button> · <button class="link link-btn ds-btn--link" id="bindAllOff" type="button" data-i18n="bind.allOff">모두 끄기</button></span></div>
+      <div class="tree-top" id="bindAllRow" hidden><span data-i18n="v4.bindTop">Only turned-on spots get connected</span><span class="grow"></span><span><button class="link link-btn ds-btn--link" id="bindAllOn" type="button" data-i18n="bind.allOn">All on</button> · <button class="link link-btn ds-btn--link" id="bindAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
       <!-- N 안내 줄(ia-v4 §4.2 "N 안내 줄" · B.79) — N 배지 줄이 있을 때만, 카드 아님 -->
-      <div class="new-note" id="bindNewNote" hidden><span class="ds-badge ds-badge--solid" aria-hidden="true" data-i18n="bind.newRole">N</span><span data-i18n="bind.newNote">있는 Global을 가리키는 새 Semantic을 만들어 연결해요</span></div>
-      <div id="bindTree" class="tree" role="treegrid" data-i18n-aria-label="v4.bindListAria" aria-label="연결할 변수"></div>
+      <div class="new-note" id="bindNewNote" hidden><span class="ds-badge ds-badge--solid" aria-hidden="true" data-i18n="bind.newRole">N</span><span data-i18n="bind.newNote">Connects a new Semantic that aliases a Global</span></div>
+      <div id="bindTree" class="tree" role="treegrid" data-i18n-aria-label="v4.bindListAria" aria-label="Variables to connect"></div>
       <div class="bind-badges" id="bindBadges" hidden>
         <button class="bd bd-skip" id="bindSkipToggle" type="button" aria-expanded="false" aria-controls="bindSkips"></button>
         <div class="skip-list" id="bindSkips" hidden></div>
@@ -1166,56 +1166,56 @@
       <div class="status" id="applyStatus"></div>
       <div class="sub-foot" id="bindFoot">
         <span class="grow"></span>
-        <button id="btnApplyConfirm" class="primary bind-btn ds-btn--primary" type="button"><span class="bl" id="btnApplyConfirmLabel" data-i18n="bind.link">연결</span></button>
+        <button id="btnApplyConfirm" class="primary bind-btn ds-btn--primary" type="button"><span class="bl" id="btnApplyConfirmLabel" data-i18n="bind.link">Connect</span></button>
       </div>
     </div>
 
     <!-- IA v4 §4.4 이름 정리(⑨) — 소속 트리(바꿀 줄 · 이름 그대로인 조상 머리) · 아래 고정 [k개 이름 바꾸기] -->
     <div class="step bind-v4" data-apply-step="rename">
       <div class="bind-empty" id="renameEmpty" hidden></div>
-      <div class="tree-top" id="renameTop" hidden><span data-i18n="rename.top">켠 이름만 바꿔요</span><span class="grow"></span><span><button class="link link-btn ds-btn--link" id="renameAllOn" type="button" data-i18n="bind.allOn">모두 켜기</button> · <button class="link link-btn ds-btn--link" id="renameAllOff" type="button" data-i18n="bind.allOff">모두 끄기</button></span></div>
-      <div id="renameTree" class="tree" role="treegrid" data-i18n-aria-label="rename.treeAria" aria-label="바꿀 이름"></div>
+      <div class="tree-top" id="renameTop" hidden><span data-i18n="rename.top">Only turned-on layers get renamed</span><span class="grow"></span><span><button class="link link-btn ds-btn--link" id="renameAllOn" type="button" data-i18n="bind.allOn">All on</button> · <button class="link link-btn ds-btn--link" id="renameAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
+      <div id="renameTree" class="tree" role="treegrid" data-i18n-aria-label="rename.treeAria" aria-label="New names"></div>
       <div class="status" id="renameStatus"></div>
       <div class="sub-foot" id="renameFoot">
-        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">레이어 이름만 바뀌어요 · {undo}로 되돌릴 수 있어요</span>
+        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">Only layer names change · {undo} to undo</span>
         <span class="grow"></span>
-        <button id="btnRename" class="primary ds-btn--primary" type="button" data-i18n="rename.applyBtn">이름 바꾸기</button>
+        <button id="btnRename" class="primary ds-btn--primary" type="button" data-i18n="rename.applyBtn">Rename</button>
       </div>
     </div>
 
    <!-- IA v4 §4.3 변수 만들기(⑧) — Global · Semantic · 텍스트 스타일 묶음 트리 + 아래 고정(만든 뒤 · 만들 수 · 실행) -->
    <div class="step bind-v4" id="makeScreen" style="display:none">
       <div class="status warn" id="makeWarn" hidden></div>
-      <div class="make-free" id="makeFree" hidden><div data-i18n="make.freeBox">무료: Global 변수만</div><div class="mfb2"><span aria-hidden="true">🔒</span><span data-i18n="make.freeBoxPaid">Semantic · 텍스트 스타일 · 다크 모드</span><span aria-hidden="true">·</span><button class="link link-btn ds-btn--link" id="makeLicense" type="button" data-i18n="make.license">라이선스 →</button></div></div>
-      <div class="mk-tabs" id="makeTabs" role="tablist" data-i18n-aria-label="make.tabsAria" aria-label="만들 것" hidden>
+      <div class="make-free" id="makeFree" hidden><div data-i18n="make.freeBox">Free: Global variables only</div><div class="mfb2"><span aria-hidden="true">🔒</span><span data-i18n="make.freeBoxPaid">Semantic · text styles · Dark mode</span><span aria-hidden="true">·</span><button class="link link-btn ds-btn--link" id="makeLicense" type="button" data-i18n="make.license">License →</button></div></div>
+      <div class="mk-tabs" id="makeTabs" role="tablist" data-i18n-aria-label="make.tabsAria" aria-label="What to create" hidden>
         <button type="button" role="tab" id="makeTab-global" data-mtab="global" aria-controls="makePanel" aria-selected="true">Global<span class="n"></span></button>
         <button type="button" role="tab" id="makeTab-semantic" data-mtab="semantic" aria-controls="makePanel" aria-selected="false" tabindex="-1">Semantic<span class="n"></span></button>
         <button type="button" role="tab" id="makeTab-ts" data-mtab="ts" aria-controls="makePanel" aria-selected="false" tabindex="-1">Text Style<span class="n"></span><span class="mk-dot" role="img" hidden></span></button>
       </div>
       <div id="makePanel">
-        <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">켠 값만 만들거나 있는 변수에 연결해요</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>라이선스 →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">모두 켜기</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">모두 끄기</button></span></div>
+        <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">Only turned-on values get created or connected</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>License →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">All on</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
         <div class="bind-empty" id="makeEmpty" hidden></div>
-        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Global 탭에서 Typography를 켜면 스타일에 변수가 연결돼요</div>
+        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Turn on Typography in Global to connect variables</div>
         <div class="make-tabnote" id="makeTabNote" hidden></div>
         <div id="makeTree" class="tree" role="treegrid" aria-label="Global"></div>
       </div>
       <div class="tree" id="makeResults" hidden></div>
       <div class="make-foot" id="makeFoot">
         <div class="make-opts" id="makeOpts">
-          <span class="lab" data-i18n="make.after">만든 뒤</span>
-          <label class="inline"><input type="checkbox" id="makeOptLink" checked /> <span data-i18n="make.optLink">바로 연결</span></label>
-          <label class="inline"><input type="checkbox" id="makeOptRename" /> <span data-i18n="make.optRename">이름 정리</span></label>
-          <label class="inline"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">다크 모드</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
+          <span class="lab" data-i18n="make.after">After creating</span>
+          <label class="inline"><input type="checkbox" id="makeOptLink" checked /> <span data-i18n="make.optLink">Connect now</span></label>
+          <label class="inline"><input type="checkbox" id="makeOptRename" /> <span data-i18n="make.optRename">Rename layers</span></label>
+          <label class="inline"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
         </div>
         <div class="make-act">
           <span class="muted make-count" id="makeCount"></span>
           <span class="make-prog" id="makeProg" hidden><span class="make-prog-text" id="makeProgText"></span><span class="bar"><span class="bar-fill" id="makeProgFill"></span></span></span>
           <span class="grow"></span>
           <button id="btnMakeCancel" type="button" hidden data-i18n="common.cancel">Cancel</button>
-          <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">변수 만들기</button>
+          <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">Create variables</button>
         </div>
         <!-- 글자 꺼짐 안내(ia-v4 §4.3 B.116 S5-D6) — .make-act 아래 새 줄(카드 아님) -->
-        <div class="muted make-textoff" id="makeTextOff" hidden data-i18n="make.textOffNote">글자 줄은 꺼져 있어 이번에 만들지 않아요</div>
+        <div class="muted make-textoff" id="makeTextOff" hidden data-i18n="make.textOffNote">Text rows are off — not created this time</div>
       </div>
    </div>
   </section>
@@ -1231,7 +1231,7 @@
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
-      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnToolBack" type="button" data-i18n-aria-label="v4.back" aria-label="돌아가기" data-i18n-title="v4.back" title="돌아가기"><i data-ds-icon="chevron-left"></i></button>
+      <button class="sub-back ds-btn ds-icbtn ds-btn--ghost" id="btnToolBack" type="button" data-i18n-aria-label="v4.back" aria-label="Back" data-i18n-title="v4.back" title="Back"><i data-ds-icon="chevron-left"></i></button>
       <b class="sub-title" id="toolTitle"></b>
     </div>
     <!-- 무료 잠금 안내(§4.11a S-6c1 ②) — 다크 · 텍스트 스타일 화면이 함께 쓴다. 점선 빈 자리(카드 아님 — §2.8). -->

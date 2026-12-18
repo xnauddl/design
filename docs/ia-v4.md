@@ -7481,6 +7481,276 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `err.unknownAction` | 선택을 확인하고 다시 시도해 주세요 | Check the selection and try again |
 | `err.badHex` | 색 코드가 맞지 않아요: {value} | Not a valid color code: {value} |
 
+#### PR 3 키 → 영어 표 — 선택 탭(연결 · 만들기 · 이름 정리) (254키, 2026-12-18)
+
+- 메모(키 사이 맞춘 말 · 이어 붙는 자리):
+  ① 같은 말: Connect · Connected · Connecting…(연결) · Disconnect(`v4.unbind` = PR 2 `reasonHelp.deleted-var`) · Create variables(`make.title` · `make.run` · `v4.makeArrow` = `op.wizard`) · Rename layers(`v4.rename` · `wizard.step.rename`, 실행 버튼은 "Rename" · "Rename {k}") · spot(s)(모든 "곳", 개수 자리마다 복수 조각) · text style spot(s)(한국어 "Text Style {t}곳" — 문장 안이라 소문자, 트리 머리 종류 이름 "Text Style"은 그대로) · Reading… · Read again · "Couldn't read the selection" · "To fix {s}" · "Skipped spots" · "{k} to check" · "{c} new · {u} updated" · 꼬리 " · {undo} to undo"(PR 4 `newVar.created` · `del.done` · `unused.deleted`도 이 꼬리) · "Only turned-on … get …"(켠 줄 머리) · "Turn on …"(켜 달라는 잠금 글) · Canceled · Canceling…(미국 철자) · "Your own"(직접 만든 변수 — PR 4 `create.sumManual`도 "of your own") · "{g} Global · {r} Semantic" · "Font not loaded".
+  ② 다크 결과는 레이어 연결과 헷갈리지 않게 **fill**("Filled {filled} Dark values" — 한국어 용어표 "다크 값 채우기"와 같은 뜻).
+  ③ `bind.waitOp` "Wait for “{op}” to finish" · `bind.waitLink` "Wait for “Connect” to finish" — 작업 이름은 따옴표(EN-P10).
+  ④ `make.subRight`는 `setSubRight(name, …, '')`가 구분자 없이 이어 붙이므로 값 안에 앞 구분자 " · values found"(EN-P12 — 코드 고침 없음, `.sub-right-tail`이 `white-space: pre`).
+  ⑤ `make.done.*` 부분은 `parts.join(' · ')`로 이어지고 첫 부분이 될 수 있어 모두 대문자로 시작(PR 2 메모 ②와 같음). `make.done.placesTs`는 `make.done.sentCreateBind`의 {b}에 들어가 "… and connected 12 spots and 3 text style spots"처럼 and가 두 번 나올 수 있다 — 받아들인다.
+  ⑥ `apply.t.*`는 한국어와 같이 짧은 이름(여백 하위 칸 "Top" 등).
+  ⑦ `make.tagHas` "Exists" · `make.tagReuse` "Reused" · `make.tagManual` "Your own" — 세 태그가 서로 다른 말.
+  ⑧ 검사: terms 2를 "미리보기 또는 `\bpreview\b`"로(EN-P2). 테스트 기대 글은 이 표 값으로.
+  ⑨ 개수 두 개 버튼(`v4.makeLinkN` "Create {n}, connect {p} →" · `make.runLinkN` "Create {g}, connect {p}")은 24자 안에 들게 "spots"를 뺀다 — 같은 자리에 번갈아 나오는 `mkc.link` "Connect {o} spots →"만 spots를 단다(받아들임). `make.done.create`가 `make.done.sentCreateBind` 안에서 " · "를 품는 것은 받아들인다(EN-P11 — 키를 나누지 않음). 길이 규칙(EN-P5 · EN-P6)은 키 하나에 적용한다 — 코드가 조각을 이어 붙여 길어지는 줄(예 `v4.unbound` + `v4.unboundFailed`)은 정밀 시안에서 넘침만 본다.
+
+| 키 | 지금 한국어 | 영어 |
+|---|---|---|
+| `apply.cancelRequested` | 취소하는 중… | Canceling… |
+| `bind.layerSelectTip` | 누르면 캔버스에서 이 레이어를 선택해요 | Click to select this layer on the canvas |
+| `rename.none` | 바꿀 이름이 없어요 | No names to change |
+| `wizard.step.create` | 만들기 | Create |
+| `wizard.step.dark` | 다크 모드 | Dark mode |
+| `wizard.step.textStyles` | 텍스트 스타일 | Text styles |
+| `wizard.step.bind` | 연결 | Connect |
+| `wizard.step.rename` | 이름 정리 | Rename layers |
+| `wizard.seq.stoppedPrev` | 이전 단계 중단으로 건너뜀 | Skipped — previous step stopped |
+| `wizard.seq.createDone` | 새로 {created} · 바뀜 {updated} | {created} new · {updated} updated |
+| `wizard.seq.dark` | 다크 연결 {filled}개 | Filled {filled} Dark {filled#value\|values} |
+| `wizard.seq.darkScale` |  · 스텝 {g}개 만듦 |  · {g} {g#step\|steps} created |
+| `wizard.seq.darkModeCreated` |  · 다크 모드 추가 |  · Dark mode created |
+| `wizard.seq.darkKept` |  · 직접 고친 Semantic {n}개는 그대로 |  · kept {n} Semantic {n#variable\|variables} you edited |
+| `wizard.seq.darkUpToDate` | Dark 연결이 모두 되어 있음 | All Dark values already filled |
+| `wizard.seq.darkMigrate` | 다크 구조를 옮겨야 해요 — 테마 화면에서 [다크 만들기]를 눌러 주세요 | Dark needs updating — press “Create Dark” in Tools |
+| `wizard.seq.darkNoTarget` | 플러그인 Semantic이 없어 건너뜀 — 먼저 변수를 만들어 주세요 | Skipped — create Semantic variables first |
+| `wizard.seq.darkNothing` | 연결할 Semantic이 없음 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | No Semantic color points to a Global |
+| `wizard.seq.textStyles` | 텍스트 스타일 새로 {created} · 바뀜 {updated} | {created} new · {updated} updated |
+| `wizard.seq.textStylesLinked` |  · 글자 {a}개에 연결 |  · connected to {a} text {a#layer\|layers} |
+| `wizard.seq.textStylesMissing` |  · 확인할 것 {k}개 |  · {k} to check |
+| `wizard.seq.textStylesNoRow` | Global 줄이 없어 값만 넣은 스타일 {n}개 | {n} text {n#style uses\|styles use} plain values — no Global row |
+| `wizard.seq.renameDone` | 이름 {count}개 정리 | Renamed {count} {count#layer\|layers} |
+| `wizard.seq.bindDone` | {n}곳 연결 | Connected {n} {n#spot\|spots} |
+| `wizard.seq.bindRoles` |  · 새 Semantic {k}개 |  · {k} new Semantic |
+| `wizard.seq.bindTs` |  · Text Style {t}곳 |  · {t} text style {t#spot\|spots} |
+| `wizard.seq.bindTsOnly` | Text Style {t}곳 연결 | Connected {t} text style {t#spot\|spots} |
+| `wizard.seq.bindNoneOn` | 연결할 켠 값이 없어요 | Nothing turned on to connect |
+| `wizard.seq.bindTsFail` |  · 텍스트 스타일 연결 못 함 |  · couldn't connect text styles |
+| `wizard.seq.bindNone` | 연결 0곳 — 변수와 값이 같은 곳이 없어요 | Connected 0 spots — no values match a variable |
+| `wizard.seq.bindAllBound` | 연결 0곳 — 이미 모두 연결돼 있어요 | Connected 0 spots — all already connected |
+| `wizard.seq.bindAllOff` | 연결 0곳 — 남은 곳은 끈 값이에요 | Connected 0 spots — the rest are turned off |
+| `v4.colEmpty` | 이 컬렉션엔 변수가 없어요 | No variables in this collection |
+| `apply.done` | 레이어 {n}개에 {name} 연결 | Connected “{name}” to {n} {n#layer\|layers} |
+| `apply.changedColor` |  · 색이 바뀌었어요 |  · color changed |
+| `apply.changedValue` |  · 값이 바뀌었어요 |  · value changed |
+| `apply.skipped` |  · {m}개는 맞지 않아 건너뜀 |  · {m} skipped |
+| `apply.undo` |  · {undo}로 되돌리기 |  · {undo} to undo |
+| `apply.none` | 선택한 레이어에 연결할 곳이 없어요: {name} | No spots to connect in the selection: {name} |
+| `apply.otherKind` | 이 변수는 연결할 속성을 정할 수 없어요 | Couldn't pick a property for this variable |
+| `apply.failed` | 연결하지 못했어요 — 다시 시도해 주세요 | Couldn't connect — try again |
+| `apply.elsewhere` | 다른 곳에 연결 | Connect elsewhere |
+| `apply.notInScope` | 이 변수의 용도에 없어요 | Not in this variable's scope |
+| `apply.t.fill` | 채움 | Fill |
+| `apply.t.stroke` | 선 색 | Stroke color |
+| `apply.t.text` | 글자 색 | Text color |
+| `apply.t.shadow` | 그림자 색 | Shadow color |
+| `apply.t.gap` | 간격 | Gap |
+| `apply.t.padding` | 안쪽 여백(4방향) | Padding (all sides) |
+| `apply.t.padding-top` | 위 | Top |
+| `apply.t.padding-bottom` | 아래 | Bottom |
+| `apply.t.padding-left` | 왼쪽 | Left |
+| `apply.t.padding-right` | 오른쪽 | Right |
+| `apply.t.radius` | 모서리 4곳 | All 4 corners |
+| `apply.t.radius-tl` | 왼쪽 위 | Top left |
+| `apply.t.radius-tr` | 오른쪽 위 | Top right |
+| `apply.t.radius-bl` | 왼쪽 아래 | Bottom left |
+| `apply.t.radius-br` | 오른쪽 아래 | Bottom right |
+| `apply.reason.no-scope` | 용도에 맞는 속성이 없음 | No property in its scope |
+| `apply.reason.no-prop` | 그 속성이 없는 레이어 | Layer has no such property |
+| `apply.reason.not-autolayout` | 오토 레이아웃 아님 | Not auto layout |
+| `apply.reason.no-stroke` | 보이는 선 없음 | No visible stroke |
+| `apply.reason.no-shadow` | 그림자 없음 | No shadow |
+| `apply.reason.font` | 글꼴을 불러오지 못함 | Font not loaded |
+| `apply.reason.empty-text` | 빈 글자 | Empty text |
+| `apply.reason.other-kind` | 연결할 속성을 정할 수 없음 | No property to connect |
+| `apply.reason.error` | 피그마가 거절함 | Rejected by Figma |
+| `bind.link` | 연결 | Connect |
+| `bind.linkN` | {n}곳 연결 | Connect {n} {n#spot\|spots} |
+| `bind.finding` | 찾는 중… | Finding… |
+| `bind.findFailedLock` | 선택을 읽지 못했어요 — ‘다시 시도’를 눌러 주세요 | Couldn't read the selection — press “Try again” |
+| `bind.needOn` | 연결할 변수를 켜 주세요 | Turn on a variable to connect |
+| `tree.count` | {n}개 | {n} |
+| `tree.places` | {n}곳 | {n} {n#spot\|spots} |
+| `tree.expand` | 펼치기 | Expand |
+| `tree.collapse` | 접기 | Collapse |
+| `tree.headAria` | {name} 모두 켜고 끄기 | Turn all in {name} on or off |
+| `v4.bindTop` | 켠 곳만 연결해요 | Only turned-on spots get connected |
+| `bind.allOn` | 모두 켜기 | All on |
+| `bind.allOff` | 모두 끄기 | All off |
+| `bind.count` | {k}곳 | {k} {k#spot\|spots} |
+| `bind.switchAria` | {name} 연결 | Connect {name} |
+| `bind.candChanged` | 후보가 바뀌었어요 · {a}곳 추가 · {b}곳 제외 | Spots changed · {a} added · {b} removed |
+| `wizard.toBind` | 연결하기 → | Connect → |
+| `v4.selMany` | {name} 외 {k}개 | {name} + {k} more |
+| `v4.loading` | 불러오는 중… | Loading… |
+| `v4.rebaseTip` | 지금 캔버스 선택으로 다시 읽기 | Read again from the current canvas selection |
+| `v4.rebaseTipEmpty` | 캔버스에 선택이 없어요 — 누르면 선택 안내로 바뀌어요 | Nothing selected on the canvas — click for selection help |
+| `v4.noSel` | 캔버스에서 레이어를 선택하세요 | Select layers on the canvas |
+| `v4.noVarsFile` | 이 파일엔 아직 변수가 없어요 | No variables in this file yet |
+| `v4.reading` | 선택을 읽는 중… | Reading selection… |
+| `v4.libOnly` | 라이브러리 변수만 써요 · 연결은 피그마 오른쪽 패널에서 해요 | Library variables only · connect in Figma's right panel |
+| `v4.libSame` | 라이브러리에 같은 값 {k}곳 — 오른쪽 패널에서 연결해요 | {k} {k#spot\|spots} match the library — connect in Figma |
+| `v4.makeArrow` | 변수 만들기 → | Create variables → |
+| `v4.find0` | 연결할 곳 | Spots to connect |
+| `v4.linkPlaces` | 연결할 곳 {m}곳 | {m} {m#spot\|spots} to connect |
+| `v4.makeValues` | 새로 만들 값 {n}개 | {n} {n#value\|values} to create |
+| `v4.makeLinkN` | {n}개 만들고 {p}곳 연결 → | Create {n}, connect {p} → |
+| `v4.findTip` | 인스턴스 안쪽 · 숨긴 레이어 제외 — 인스턴스의 메인 컴포넌트는 포함 | Skips layers inside instances and hidden layers. Includes the instances' main components. |
+| `v4.mainsLine` | 선택 밖 메인 컴포넌트 {c}개도 함께 연결해요 | Also connects {c} main {c#component\|components} outside the selection |
+| `v4.mainsMore` | 외 {n}개 | + {n} more |
+| `v4.allBoundMains` | 메인 컴포넌트 {c}개도 함께 연결했어요 | Also connected {c} main {c#component\|components} |
+| `v4.instSkipped` | 인스턴스 {k}개 안쪽은 세지 않았어요 | Didn't count inside {k} {k#instance\|instances} |
+| `v4.linkN` | {n}곳 연결 | Connect {n} {n#spot\|spots} |
+| `v4.allBound` | ✓ 찾은 값은 모두 연결돼 있어요 | ✓ All found values are connected |
+| `v4.allLinked` | ✓ 연결할 곳은 모두 연결됐어요 | ✓ All connectable spots are connected |
+| `v4.noNewLinks` | 새로 연결할 곳은 없어요 | No new spots to connect |
+| `v4.newTs` | 새 Text Style {u}개 | {u} new text {u#style\|styles} |
+| `v4.newTsGo` | Text Style 만들기 → | Create text styles → |
+| `v4.viewVars` | 변수 보기 | View variables |
+| `v4.nothingToLink` | 연결할 수 있는 값이 없어요 | No values to connect |
+| `v4.fixPlacesChip` | 손볼 곳 {s}곳 | To fix {s} |
+| `v4.skipFixHead` | 손볼 곳 | To fix |
+| `v4.skippedTitle` | 건너뛴 곳 | Skipped spots |
+| `bind.skipSelectBtn` | 레이어 선택 | Select layers |
+| `v4.bindListAria` | 연결할 변수 | Variables to connect |
+| `v4.linked` | {n}곳 연결 | Connected {n} {n#spot\|spots} |
+| `v4.linkedSkipped` |  · 건너뜀 {m}곳 |  · {m} skipped |
+| `bind.swappedTail` |  · Global 연결 {k}곳은 Semantic으로 바꿨어요 |  · switched {k} Global {k#spot\|spots} to Semantic |
+| `bind.createdTail` |  · 변수 {k}개 만듦 |  · {k} {k#variable\|variables} created |
+| `v4.tsPlaces` | Text Style {t}곳 | {t} text style {t#spot\|spots} |
+| `v4.readCancelled` | 읽기를 취소했어요 | Reading canceled |
+| `v4.reread` | 다시 읽기 | Read again |
+| `v4.tsReadFailed` | 텍스트 스타일을 읽지 못했어요 | Couldn't read text styles |
+| `v4.fixPlaces` | 손볼 곳 {s}곳 | {s} {s#spot\|spots} to fix |
+| `v4.view` | 보기 | View |
+| `v4.usesTip` | 인스턴스 안쪽 포함 | Includes layers inside instances |
+| `v4.places` | {n}곳 | {n} {n#spot\|spots} |
+| `v4.deletedN` | 삭제된 변수 {n}곳 | {n} {n#spot\|spots} connected to deleted variables |
+| `v4.select` | 선택 | Select |
+| `v4.unbind` | 연결 풀기 | Disconnect |
+| `v4.unbound` | 삭제된 변수 연결 {k}곳을 풀었어요 · {undo}로 되돌리기 | Disconnected {k} deleted-variable {k#spot\|spots} · {undo} to undo |
+| `v4.unboundFailed` |  · {m}곳은 풀지 못했어요 |  · couldn't disconnect {m} |
+| `v4.unbindFail.font` | 글꼴을 불러오지 못함 | Font not loaded |
+| `v4.unbindFail.error` | 피그마 오류 | Figma error |
+| `v4.rename` | 이름 정리 | Rename layers |
+| `v4.back` | 돌아가기 | Back |
+| `v4.backHome` | ← 돌아가기 | ← Back |
+| `v4.subBind` | 연결 | Connect |
+| `v4.varEmpty` | 아직 변수가 없어요 | No variables yet |
+| `v4.varEmptyDescPaid` | 선택한 레이어의 값으로 Global · Semantic을 한 번에 만들 수 있어요 | Create Global and Semantic variables from selected layers |
+| `v4.varEmptyDescFree` | 선택한 레이어의 값으로 Global 변수를 만들 수 있어요 | Create Global variables from selected layers |
+| `v4.makeFromSel` | 선택에서 변수 만들기 | Create from selection |
+| `make.title` | 변수 만들기 | Create variables |
+| `make.noSelTip` | 선택이 없어요 — 새 변수는 변수 탭에서 만들어요 | Nothing selected — create variables in the Variables tab |
+| `make.subRight` | 에서 찾은 값 |  · values found |
+| `make.top` | 켠 값만 만들거나 있는 변수에 연결해요 | Only turned-on values get created or connected |
+| `make.freeBox` | 무료: Global 변수만 | Free: Global variables only |
+| `make.freeBoxPaid` | Semantic · 텍스트 스타일 · 다크 모드 | Semantic · text styles · Dark mode |
+| `make.freeSemTop` | 🔒 Semantic은 유료예요 | 🔒 Semantic variables are Pro |
+| `make.globalN` | Global {g}개 | {g} Global |
+| `mkc.subFree` | 찾은 값으로 Global 변수를 만들어요 · 개수 제한은 없어요 | Creates Global variables from found values · no limit |
+| `mkc.subPaid` | 찾은 값으로 Global · Semantic 변수를 만들고 연결해요 | Creates Global and Semantic variables and connects them |
+| `mkc.link` | {o}곳 연결 → | Connect {o} {o#spot\|spots} → |
+| `mkc.label` | {name}에서 많이 쓴 값 | Most-used values · {name} |
+| `mkc.titleLib` | 변수가 연결되지 않은 값 {n}곳 | {n} {n#spot\|spots} without variables |
+| `mkc.noDefault` | 기본으로 만들 값이 없어요 — 만들기 화면에서 골라요 | No default values — choose in “Create variables” |
+| `mkc.moreNote` | 외 {k}개 — 만들기 화면에서 모두 보고 골라요 | + {k} more — see all in “Create variables” |
+| `mkc.readFailed` | 선택을 읽지 못했어요 | Couldn't read the selection |
+| `make.license` | 라이선스 → | License → |
+| `make.tabsAria` | 만들 것 | What to create |
+| `make.semTop` | 켠 Global을 따라 함께 만들어요 | Created along with turned-on Globals |
+| `make.tsTop` | 켠 스타일만 만들어요 | Only turned-on text styles get created |
+| `make.semNone` | 켠 Global이 없어 만들 Semantic이 없어요 | No Global on — no Semantic to create |
+| `make.semZero` | 만들 Semantic이 없어요 | No Semantic to create |
+| `make.after` | 만든 뒤 | After creating |
+| `make.optLink` | 바로 연결 | Connect now |
+| `make.optRename` | 이름 정리 | Rename layers |
+| `make.optDark` | 다크 모드 | Dark mode |
+| `make.run` | 변수 만들기 | Create variables |
+| `make.runN` | 변수 {g}개 만들기 | Create {g} {g#variable\|variables} |
+| `make.runLinkN` | {g}개 만들고 {p}곳 연결 | Create {g}, connect {p} |
+| `make.needLink` | 만들 변수가 없어요 — 바로 연결을 켜 주세요 | Nothing to create — turn on “Connect now” |
+| `make.nothing` | 만들 변수도 연결할 곳도 없어요 | Nothing to create or connect |
+| `make.runStyles` | 텍스트 스타일 {t}개 만들기 | Create {t} text {t#style\|styles} |
+| `make.needOn` | 만들 값을 켜 주세요 | Turn on values to create |
+| `make.counting` | 세는 중… | Counting… |
+| `make.countFail` | 세지 못했어요 | Couldn't count |
+| `make.countGR` | Global {g}개 · Semantic {r}개 | {g} Global · {r} Semantic |
+| `make.countStyles` |  · 텍스트 스타일 {t}개 |  · {t} text {t#style\|styles} |
+| `make.textOffNote` | 글자 줄은 꺼져 있어 이번에 만들지 않아요 | Text rows are off — not created this time |
+| `make.tagHas` | 있음 | Exists |
+| `make.tagHasTip` | 같은 이름 변수가 있어 값만 맞춰요 | A variable with this name exists — only its value changes |
+| `make.tagReuse` | 있는 변수 | Reused |
+| `make.tagReuseTip` | 값이 같은 변수가 있어 새로 만들지 않고 그것을 써요 | A variable with the same value exists — it's used instead |
+| `make.tagManual` | 직접 만든 변수 | Your own |
+| `make.styleOnly` | 스타일만 | Styles |
+| `make.tagManualTip` | 직접 만든 변수라 덮어쓰지 않아요 | You created this variable — it won't be overwritten |
+| `make.rowAria` | {name} 만들기 | Create {name} |
+| `make.semNote` | 레이어에는 Semantic이 연결돼요 · Global을 끄면 그 Semantic도 빠져요 | Layers get connected to Semantic. Turning off a Global drops its Semantic. |
+| `make.tsNote` | 이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 연결돼요 | Double-click a name to edit it. Only properties turned on in Global › Typography get variables. |
+| `make.tsVarHint` | Global 탭에서 Typography를 켜면 스타일에 변수가 연결돼요 | Turn on Typography in Global to connect variables |
+| `make.tsDup` | 스타일 이름이 겹쳐요 | Duplicate text style name |
+| `make.tsExists` | 이미 있는 스타일 이름이에요 | A text style with this name exists |
+| `make.tsHasTip` | 같은 값의 스타일이 있어 이름만 맞춰요 | A text style with the same values exists — only its name changes |
+| `make.tsEditAria` | 스타일 이름 | Text style name |
+| `make.zero` | 이 선택에서 찾은 값이 없어요 | No values found in this selection |
+| `make.runLocked` | 만드는 동안은 바꿀 수 없어요 | Can't change while creating |
+| `make.partialTitle` | 일부 단계가 끝나지 않았어요 | Some steps didn't finish |
+| `make.partialKept` | 만든 변수는 남아 있어요 · 변수 탭에서 볼 수 있어요 | Created variables stay · see the Variables tab |
+| `make.partialStatus` | 변수 만들기 일부 실패 | Some “Create variables” steps didn't finish |
+| `make.stepOf` | {i}/{n}단계 | Step {i}/{n} |
+| `make.stepOff` | 껐음 | Turned off |
+| `make.stepCancelled` | 취소해서 건너뜀 | Skipped — canceled |
+| `make.run.create` | 만드는 중… | Creating… |
+| `make.run.dark` | 다크 모드 만드는 중… | Creating Dark mode… |
+| `make.run.textStyles` | 텍스트 스타일 만드는 중… | Creating text styles… |
+| `make.run.bind` | 연결하는 중… | Connecting… |
+| `make.run.rename` | 이름 바꾸는 중… | Renaming layers… |
+| `make.cancelled` | 취소했어요 | Canceled |
+| `make.cancelledUpTo` | 취소했어요 · {step}까지 됐어요 | Canceled · done up to “{step}” |
+| `make.done.create` | Global {g}개 · Semantic {r}개 | {g} Global · {r} Semantic |
+| `make.done.semOnly` | Semantic {r}개 | {r} Semantic |
+| `make.done.swapped` | Global 연결 {k}곳은 Semantic으로 바꿨어요 | Switched {k} Global {k#spot\|spots} to Semantic |
+| `make.done.dark` | 다크 {k}개 | {k} Dark {k#value\|values} |
+| `make.done.styles` | 텍스트 스타일 {s}개 | {s} text {s#style\|styles} |
+| `make.done.missing` | 확인할 것 {k}개 | {k} to check |
+| `make.done.stylesLinked` | 텍스트 스타일 {s}개(글자 {a}개) | {s} text {s#style\|styles} ({a} text {a#layer\|layers}) |
+| `make.done.rename` | 이름 {c}개 정리 | Renamed {c} {c#layer\|layers} |
+| `make.done.manual` | 직접 만든 변수라 건너뜀 {m}개 | Skipped {m} of your own {m#variable\|variables} |
+| `make.done.notLinked` | 연결은 아직 안 했어요 | Not connected yet |
+| `make.done.madeG` | Global 변수 {g}개 | {g} Global {g#variable\|variables} |
+| `make.done.madeR` | Semantic 변수 {r}개 | {r} Semantic {r#variable\|variables} |
+| `make.done.places` | {n}곳 | {n} {n#spot\|spots} |
+| `make.done.placesTs` | {n}곳 · Text Style {t}곳 | {n} {n#spot\|spots} and {t} text style {t#spot\|spots} |
+| `make.done.placesTsOnly` | Text Style {t}곳 | {t} text style {t#spot\|spots} |
+| `make.done.noPlace` | 변수를 연결한 곳은 없어요 | No spots connected |
+| `make.done.sentCreateBind` | {c}를 만들고 {b}에 연결했어요 | Created {c} and connected {b} |
+| `make.done.sentCreate` | {c}를 만들었어요 | Created {c} |
+| `make.done.sentBind` | {b}에 연결했어요 | Connected {b} |
+| `bind.nothing` | 연결할 곳이 없어요 | Nothing to connect |
+| `bind.skipCappedTip` |  · 목록은 {shown}개까지 |  · list shows up to {shown} |
+| `bind.skipChipTip` | 레이어 {count}개 선택 — {names} | Select {count} {count#layer\|layers} — {names} |
+| `bind.skipChipTipMore` | 레이어 {count}개 선택 — {names} 외 | Select {count} {count#layer\|layers} — {names}, and more |
+| `rename.top` | 켠 이름만 바꿔요 | Only turned-on layers get renamed |
+| `rename.treeAria` | 바꿀 이름 | New names |
+| `rename.footNote` | 레이어 이름만 바뀌어요 · {undo}로 되돌릴 수 있어요 | Only layer names change · {undo} to undo |
+| `rename.applyBtn` | 이름 바꾸기 | Rename |
+| `rename.applyN` | {k}개 이름 바꾸기 | Rename {k} |
+| `rename.switchAria` | {name}(으)로 바꾸기 | Rename to “{name}” |
+| `rename.needOn` | 바꿀 이름을 켜 주세요 | Turn on a layer to rename |
+| `rename.doneStatus` | 이름 {k}개 바꿈 · {undo}로 되돌리기 | Renamed {k} {k#layer\|layers} · {undo} to undo |
+| `rename.subRight` | 바꿀 이름 {n}개 | {n} {n#name\|names} to change |
+| `bind.linking` | 연결 중… | Connecting… |
+| `bind.progressOf` | {done} / {total} 처리 중… ({pct}%) | Processing {done} / {total}… ({pct}%) |
+| `bind.progressCount` | {done}개 처리 중… | Processing {done}… |
+| `bind.newRole` | N | N |
+| `bind.newRoleAria` | 새 Semantic | New Semantic |
+| `bind.newRoleTip` | 가리키는 변수: {global} | Alias of {global} |
+| `bind.newNote` | 있는 Global을 가리키는 새 Semantic을 만들어 연결해요 | Connects a new Semantic that aliases a Global |
+| `bind.linkingOf` | 연결 중… {done} / {total} | Connecting… {done} / {total} |
+| `bind.waitLink` | 연결이 끝나면 다시 해 주세요 | Wait for “Connect” to finish |
+| `bind.waitOp` | {op} 작업이 끝나면 다시 해 주세요 | Wait for “{op}” to finish |
+| `bind.skipSelected` | {reason} 레이어 {n}개 선택 | Selected {n} {n#layer\|layers} · {reason} |
+
 #### 체크
 - [x] PR 1 명세: §2.4 EN 규칙 · 이 절 · ROADMAP 줄 — 코드 대조 검토 중대 0(#325)
 - [x] PR 2 공통 130 + `t()` 복수형 + 영어 금지어 검사(#326 — 실기 2026-12-18 사용자 확인: 탭 · 설정 영어)

@@ -2,7 +2,7 @@
  * 문구 검사(IA v3 §2.9 · §9 · 부록 A.4 "새 검사") — `npm test`라서 CI에서 돈다.
  *
  * 1. 금지 용어(바인딩 · 스킵 · Paid · Free · 적용 탭 · 붙이기)가 STRINGS 값에 없다.
- * 2. 연결은 "찾기"다 — `bind.*` · `apply.*` · `list.findUnboundTip`에 "미리보기"가 없다.
+ * 2. 연결은 "찾기"다 — `bind.*` · `apply.*`에 "미리보기" · "preview"가 없다.
  * 3. `src/ui.html`의 글자 · title · placeholder · aria-label · data-tip에 금지 용어가 없다
  *    (`<!-- -->` 주석, `<style>`, 개발용 `#devTierRow`는 뺀다).
  * 4. `src/**\/*.ts`(i18n.ts 제외)의 문자열 리터럴에 금지 용어가 없다 — 주석이 걸리지 않게
@@ -42,10 +42,10 @@ test('terms 1 — STRINGS 값에 금지 용어가 없다', () => {
   assert.deepEqual(bad, [], `금지 용어 ${bad.length}건:${show(bad)}`);
 });
 
-test('terms 2 — 연결 문구(bind.* · apply.* · list.findUnboundTip)에 "미리보기"가 없다', () => {
+test('terms 2 — 연결 문구(bind.* · apply.*)에 "미리보기" · "preview"가 없다', () => {
   const bad = Object.entries(STRINGS)
-    .filter(([k]) => k.startsWith('bind.') || k.startsWith('apply.') || k === 'list.findUnboundTip')
-    .filter(([, v]) => v.includes('미리보기'))
+    .filter(([k]) => k.startsWith('bind.') || k.startsWith('apply.'))
+    .filter(([, v]) => v.includes('미리보기') || /\bpreview\b/i.test(v))
     .map(([k, v]) => `src/lib/i18n.ts ${k}: ${v}`);
   assert.deepEqual(bad, [], `연결은 "찾기"(§2.9) — ${bad.length}건:${show(bad)}`);
 });
