@@ -58,11 +58,11 @@ npx wrangler deploy
 > 아래 "API" 절은 B.126 구현 PR에서 이 내용으로 바꾼다(지금 코드는 아직 기기 방식).
 
 `POST /verify { key, user, confirm? }` — `user` = `SHA-256("design-system-linker:{figma.currentUser.id}")` base64url.
-1. 관리자 키 → 토큰(묶지 않음)
+1. 관리자 키 → 토큰(`sub: user` · 묶지 않음)
 2. LS `validate`(instance 없이) → 무효 `invalid` · 만료 `expired` · 다른 상품 `invalid`
-3. LS API `GET /v1/orders/{meta.order_id}` → 환불이면 `refunded`
-4. KV `BINDINGS`[SHA-256(key)] = `{ user, boundAt, resets: [ISO 날짜…] }`
-   - 없음 + `confirm` 없음 → `{ valid:false, code:'confirm' }`(플러그인이 묶기 확인 띠를 연다)
+3. LS API `GET /v1/orders/{meta.order_id}`(첫 주문) → `refunded === true` 또는 `status === 'refunded'`면 `refunded`(부분 환불은 통과) · 호출 실패면 `server`
+4. KV `BINDINGS`[SHA-256(key) base64url] = `{ user, boundAt, resets: [ISO 날짜…] }`
+   - 없음(또는 `user` null) + `confirm` 없음 → `{ valid:false, code:'confirm', error:'confirm' }`(플러그인이 묶기 확인 띠를 연다)
    - 없음 + `confirm: true` → 적고 토큰
    - 같은 user → 토큰 · 다른 user → `{ valid:false, code:'taken' }`
 5. 토큰 클레임에 `sub: user`. `action: 'deactivate'` · activate는 없다.
