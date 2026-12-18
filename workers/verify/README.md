@@ -57,10 +57,10 @@ npx wrangler deploy
 ## B.126 — 키 1개 = Figma 계정 1개 (명세: `docs/ia-v4.md` §4.10 "라이선스 키 = Figma 계정 1개")
 > 아래 "API" 절은 B.126 구현 PR에서 이 내용으로 바꾼다(지금 코드는 아직 기기 방식).
 
-`POST /verify { key, user, confirm? }` — `user` = `SHA-256("design-system-linker:{figma.currentUser.id}")` base64url.
+`POST /verify { key, user, confirm? }` — `user` = `SHA-256("{PLUGIN_ID}:{figma.currentUser.id}")`(PLUGIN_ID = `design-system-linker`) base64url.
 1. 관리자 키 → 토큰(`sub: user` · 묶지 않음)
 2. LS `validate`(instance 없이) → 무효 `invalid` · 만료 `expired` · 다른 상품 `invalid`
-3. LS API `GET /v1/orders/{meta.order_id}`(첫 주문) → `refunded === true` 또는 `status === 'refunded'`면 `refunded`(부분 환불은 통과) · 호출 실패면 `server`
+3. LS API `GET /v1/orders/{meta.order_id}`(첫 주문) → `attributes.status === 'refunded'`면 `refunded`(부분 환불 `partial_refund`은 통과) · 호출 실패면 `server`
 4. KV `BINDINGS`[SHA-256(key) base64url] = `{ user, boundAt, resets: [ISO 날짜…] }`
    - 없음(또는 `user` null) + `confirm` 없음 → `{ valid:false, code:'confirm', error:'confirm' }`(플러그인이 묶기 확인 띠를 연다)
    - 없음 + `confirm: true` → 적고 토큰

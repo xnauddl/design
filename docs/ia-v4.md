@@ -4079,23 +4079,24 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - **로그인 없음:** `currentUser`가 null이거나 id가 null이면 — 캐시는 지우지 않고 남기되 `effective()`는 무료로 본다 · 백그라운드 확인을 보내지 않는다 · `#licenseInfo`는 지금처럼 "Current: FREE (No key)" · [Check key]를 누르면 서버에 보내지 않고 상태 줄 경고 `license.signIn` "Sign in to Figma to check the key". Figma 문서는 로그인 안 한 사용자의 id가 "자동 생성"일 수도 있다고 하는데, 그것을 가려낼 방법은 API에 없다 — 그 경우는 그 id에 묶인다(설계 파일에서 플러그인을 쓰려면 로그인이 필요해 드물다고 본다 — 추정).
 - **LA-D2 키 하나 = 계정 하나**(Q2 A). 같은 키를 다른 계정에서 확인하면 서버가 `code: 'taken'` → 상태 줄 경고 `license.err.server.taken` "This key is tied to another Figma account — contact us to move it".
 - **LA-D3 처음 묶을 때 확인한다**(Q4 A). 아직 묶이지 않은 키를 확인하면 서버가 `{ valid:false, code:'confirm', error:'confirm' }`으로 답한다(토큰 없음 · 아무것도 적지 않음).
-  - UI는 `confirm`을 받으면 **`LICENSE_VERIFIED`를 보내지 않고** 확인 띠를 연다(사용자가 누른 확인일 때만 — 백그라운드는 LA-D6). 상태 줄은 비운다.
+  - UI는 `confirm`을 받으면 **`LICENSE_VERIFIED`를 보내지 않고** 확인 띠를 연다(사용자가 누른 확인일 때만 — 백그라운드는 LA-D6. `verifyAndReport`에 "백그라운드" 인자를 더해 `REQUEST_VERIFY`에서 온 확인을 가른다). 상태 줄은 비운다. 그 키가 지금 캐시의 키이면(판매자가 비운 뒤 직접 누름) 띠를 열기 전에 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 먼저 보내 캐시를 지운다 — [Cancel]해도 유료가 남지 않게(백그라운드와 같은 결과).
+  - {name}이 비면(이름 없는 계정) 글은 "Tie this key to your Figma account? To move it later, contact us."(`license.tieAskNoName`).
   - **띠 자리 · 모양:** 키 줄(`.row` — 키 칸 · [Check key] · [Remove key]) 바로 아래, `#licenseInfo` 위. 위 · 아래 1px 구분선 + 옅은 배경 띠, **둥근 모서리 · 옆 테두리 · 그림자 없음** — 카드 안 카드가 아니다(CLAUDE.md UI 규칙 · §2.8).
   - 글 `license.tieAsk` "Tie this key to {name}'s Figma account? To move it later, contact us." ({name} = `currentUser.name`) · 버튼 [Tie key](`license.tie` — 주 버튼) · [Cancel](`common.cancel`).
-  - **[Tie key]:** 띠를 닫고, 같은 키 · 같은 `user`에 `confirm: true`를 실어 다시 보낸다 — 확인 중 모습은 [Check key]와 같다(상태 줄 `common.verifying` · 지금 `btnVerify` 처리 그대로). 결과는 보통 확인과 같은 길(`LICENSE_VERIFIED`).
+  - **[Tie key]:** 띠를 닫고, 같은 키 · 같은 `user`에 `confirm: true`를 실어 다시 보낸다 — 확인 중 모습은 [Check key]와 같다(상태 줄 `common.verifying` · 지금 `btnVerify` 처리 그대로). 결과는 보통 확인과 같은 길(`LICENSE_VERIFIED`). 띠가 닫히므로 포커스는 [Check key]로 옮긴다.
   - **[Cancel] · Esc(띠 안에 포커스가 있을 때):** 띠를 닫는다(아무것도 바뀌지 않음 · 상태 줄 비움) → 포커스는 [Check key].
   - 띠가 열리면 포커스는 [Tie key]. 키 칸을 고치거나 [Check key]를 다시 누르면 띠를 닫는다.
 - **LA-D4 옮기기는 판매자가 손으로, 1년에 1번**(Q3 B). 화면에 옮기기 · 반납 버튼은 없다. 구매자가 연락하면 판매자가 서버 기록의 `user`를 null로 비운다(`workers/verify/README.md` "계정 옮기기"). 1년 1번은 기록의 `resets`(날짜 목록)를 보고 판매자가 지킨다 — 코드가 막지 않는다. 비운 뒤 먼저 [Check key] → [Tie key]를 누른 계정에 묶인다(옛 계정의 기기는 LA-D6으로 무료가 되므로 옛 계정이 다시 묶으려면 사람이 직접 눌러야 한다 — 막지 않음).
 - **LA-D5 [Remove key] = 이 기기에서만 지움.** 버튼 글 `license.clear` "Remove key", 툴팁 `license.clearTip` "Removes the key from this device only. It stays tied to your Figma account." 서버에 아무것도 보내지 않는다(`REQUEST_DEACTIVATE` · `deactivateInstance` · 서버 `action: 'deactivate'` 없앰). 상태 줄 `license.noteCleared` 그대로.
 - **LA-D6 서버가 거절하면 저장해 둔 라이선스를 지운다**(새로 찾은 빈틈 — 지금 `code.ts` `LICENSE_VERIFIED`는 거절에도 캐시를 남겨, 환불 · 만료된 키가 토큰 만료(최대 30일)까지 유료로 남는다).
-  - 사유가 `invalid` · `expired` · `refunded` · `taken`이고 **그 키가 지금 캐시의 키**이면 캐시를 지우고 무료로. 상태 줄은 그 사유 글.
+  - 사유가 `invalid` · `expired` · `refunded` · `taken`이고 **그 키가 지금 캐시의 키이며 캐시 `userId` = 지금 사용자**이면(다른 계정이 같은 컴퓨터에서 남의 키를 확인해도 주인의 캐시는 지우지 않는다) 캐시를 지우고 무료로. 상태 줄은 그 사유 글.
   - **백그라운드 확인이 `confirm`을 받으면**(판매자가 옮기기로 비운 키): UI는 띠를 열지 않고 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 → code는 그 키가 캐시 키면 지우고 무료, 상태 줄 글 없음.
   - `server`(서버 문제) · 오프라인은 지금처럼 캐시 유지(14일 grace).
   - 다시 확인은 지금처럼 24시간이 지나면 연다(`REVERIFY_MS`) → 환불 뒤 늦어도 약 24시간(플러그인을 연 때) 안에 무료.
   - **캐시 모양:** `LicenseCache`에서 `instanceId`를 없애고 `userId`(원래 id)를 넣는다. `normalizeLicenseCache`는 `userId`가 없는 캐시(옛 기기 방식 — 출시 전이라 실제 사용자는 없음)를 null로 버린다. 불러올 때 `userId`가 지금 `figma.currentUser.id`와 다르면 쓰지 않는다(같은 컴퓨터에서 다른 Figma 계정 — 저장소가 계정마다 따로인지 확인 못 함). 저장할 때 `userId`는 code가 그때의 `figma.currentUser.id`로 채운다(`LICENSE_VERIFIED`에 싣지 않는다).
   - **토큰:** 클레임에 `sub` = 사용자 해시(관리자 키 토큰도 — 묶지는 않음). UI 토큰 검사(`licenseToken.ts`)가 `sub` = 지금 사용자 해시인지 본다(다르면 새 사유 글 없이 `license.err.sub` "License is for another account" — 개발 말 진단 줄 `license.err.*`와 같은 묶음).
   - 백그라운드 다시 확인은 `cache.instanceId` 조건을 빼고, 로그인돼 있고 캐시가 오래됐으면 보낸다(`code.ts` `loadLicense` 뒤).
-- **LA-D7 환불**(Q5 A · Q6 A): 환불 기간은 구매 뒤 14일, 이유 묻지 않음(상품 페이지 · 스토어 소개에 적음 — ROADMAP 배포 2c · 11). 서버는 확인할 때마다 그 키의 **첫 주문**(`meta.order_id`)이 환불됐는지 Lemon Squeezy API로 본다 → 환불(`attributes.refunded === true` 또는 `status === 'refunded'`)이면 `code: 'refunded'` → 상태 줄 `license.err.server.refunded` "This key was refunded". 부분 환불(`partial_refund`)은 통과. 주문 API 실패(401 · 5xx · 네트워크)는 `code: 'server'`(캐시 유지). 갱신 결제의 환불은 첫 주문으로는 잡히지 않는다 — 구독이 끝나면 `expired`로 잡힌다(추정). Lemon Squeezy가 환불하면 키를 저절로 끄는지는 문서로 확인하지 못했다 — 그래서 서버가 직접 본다. 다시 사면 새 키가 같은 계정에 새로 묶인다.
+- **LA-D7 환불**(Q5 A · Q6 A): 환불 기간은 구매 뒤 14일, 이유 묻지 않음(상품 페이지 · 스토어 소개에 적음 — ROADMAP 배포 2c · 11). 서버는 확인할 때마다 그 키의 **첫 주문**(`meta.order_id`)이 환불됐는지 Lemon Squeezy API로 본다 → 환불(`attributes.status === 'refunded'` — `refunded` 불린은 부분 환불에서도 참일 수 있어 보지 않는다, 추정)이면 `code: 'refunded'` → 상태 줄 `license.err.server.refunded` "This key was refunded". 부분 환불(`partial_refund`)은 통과. 주문 API 실패(401 · 5xx · 네트워크)는 `code: 'server'`(캐시 유지). 갱신 결제의 환불은 첫 주문으로는 잡히지 않는다 — 구독이 끝나면 `expired`로 잡힌다(추정). Lemon Squeezy가 환불하면 키를 저절로 끄는지는 문서로 확인하지 못했다 — 그래서 서버가 직접 본다. 다시 사면 새 키가 같은 계정에 새로 묶인다.
 
 **메시지(`messages.ts`)**
 - `LICENSE_STATUS`에 더함: `userId: string | null`(로그인 없으면 null) · `userName?: string`. UI는 이 값으로 해시를 만들고 띠 · `tiedTo` 줄의 {name}을 채운다.
@@ -4116,6 +4117,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 새 `license.err.server.refunded` | — | This key was refunded |
 | 새 `license.err.sub` | — | License is for another account |
 | 새 `license.tieAsk` | — | Tie this key to {name}'s Figma account? To move it later, contact us. |
+| 새 `license.tieAskNoName` | — | Tie this key to your Figma account? To move it later, contact us. |
 | 새 `license.tie` | — | Tie key |
 | 새 `license.tiedTo` | — | Tied to {name}'s Figma account (유료이고 source가 키일 때 `#licenseInfo` 아래 한 줄. {name} = 지금 사용자 이름, 이름이 없으면 줄을 숨김) |
 | 새 `license.signIn` | — | Sign in to Figma to check the key |
@@ -4127,7 +4129,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   ② 처음 묶기(무료)                         ③ 유료 · 묶임
   ┌ License ───────────────────────────┐   ┌ License ───────────────────────────────┐
   │ Go Pro to unlock 🔒 features       │   │ Go Pro to unlock 🔒 features           │
-  │ [ A1B2-…  ] [Check key] [Remove key]│   │ [ A1B2-…  ] [Check key] [Remove key]   │
+  │ [ A1B2-… ] [Check key] [Remove key]│   │ [ A1B2-…  ] [Check key] [Remove key]   │
   │ ────────────────────────────────── │   │ Current: PRO (License key · Active) …  │
   │ Tie this key to 투명군's Figma      │   │ Tied to 투명군's Figma account          │
   │ account? To move it later, contact │   │ [Manage subscription ↗]                │
@@ -7571,7 +7573,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [ ] (명세) §4.10 B.126 블록 · ROADMAP B.126 · "요금 · 출시" · 배포 2c · 3 · 6 · 7 · 8 · 10 · 프라이버시 · `workers/verify/README.md` — 코드 대조 검토 중대 0
 - [ ] 정밀 시안(①–④ + 띠 포커스 · `taken` · `refunded` · 로그인 없음) 사용자 확인
-- [ ] 구현 PR(한 PR): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 7 · 바꿈 4 · 없앰 1) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석
+- [ ] 구현 PR(한 PR): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 4 · 없앰 1) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석
 - [ ] 테스트: `test/pure.test.mjs` 라이선스 부분(`pickInstanceId` · `instanceId` · `code:'limit'` 단언) 다시 씀 · `test/verify.test.mjs`(activate · deactivate · limit) → 새 흐름(가짜 LS · KV: 처음 → `confirm` → 묶임 → 같은 user 통과 → 다른 user `taken` → 환불 `refunded` · 주문 API 실패 `server` · 관리자 `sub`) · 캐시 정규화(`userId` 없으면 null) · 거절 시 지울지 판정 · `verify-bind-flow`(띠 열고 닫기 · Esc · 포커스 · 글 · `LICENSE_STATUS`에 `userId`)
 - [ ] 검사 4종 · `dist/` · 실기(⚙ › License 화면 — 서버는 배포 전이라 관리자 키 · 가짜 응답으로)
 - [ ] B.125와 겹침: `license.*` 영어 글은 B.125 PR 2(#326)로 이미 들어감 — 이 PR이 위 표대로 바꾼다(B.125 남은 PR 3–6은 `license.*`를 건드리지 않음 — 확인)
