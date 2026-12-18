@@ -3898,10 +3898,91 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
   const pd = await lk();
-  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === 'Manage subscription ↗' && pd.dis === 'true' && pd.title === "Opens the page for payment and devices — Payment pages aren't ready yet", JSON.stringify(pd));
+  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === 'Manage subscription ↗' && pd.dis === 'true' && pd.title === "Opens the page for payment and subscription — Payment pages aren't ready yet", JSON.stringify(pd));
   await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none' });
   await p.waitForTimeout(30);
   check('26 다시 무료 → [유료 구매하기 ↗]', (await lk()).text === 'Buy Pro ↗');
+  await p.close();
+}
+
+{
+  // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7) — 확인 띠 · 포커스 · Esc · 로그인 없음 · "Tied to" 줄 · 가격 글
+  const p = await open(560, 'settings');
+  const bodies = [];
+  let reply = { valid: false, code: 'confirm', error: 'confirm' };
+  await p.route('**/verify', async (r) => { bodies.push(JSON.parse(r.request().postData() || '{}')); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) }); });
+  const ME = { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' };
+  await recv(p, ME);
+  await p.waitForTimeout(30);
+  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $49/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
+  check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
+  {
+    const PAID = { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active', expiresAt: Date.UTC(2027, 0, 17) };
+    await recv(p, { ...PAID, licenseExpiresAt: Date.UTC(2027, 11, 18) }); await p.waitForTimeout(20);
+    const yr = await p.textContent('#licenseInfo');
+    check('B.126 LA-D8 Q2 연 구독 — 키 줄 날짜 = 키 만료(토큰 날짜 아님)', yr.endsWith(' · expires 2027-12-18') && !yr.includes('2027-01-17'), yr);
+    await recv(p, PAID); await p.waitForTimeout(20);
+    const life = await p.textContent('#licenseInfo');
+    check('B.126 LA-D8 Q2 평생 · 모름 — 날짜 글 없음 · lifetime 글 없음', !/expires|lifetime/i.test(life), life);
+    await recv(p, ME); await p.waitForTimeout(20);
+  }
+  check('B.126 띠는 처음에 숨김', await p.$eval('#licenseTieBand', (e) => e.hidden && e.getClientRects().length === 0));
+  await p.fill('#licenseKey', 'KEY-ABC');
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  const band = await p.$eval('#licenseTieBand', (e) => { const cs = getComputedStyle(e); return { shown: e.getClientRects().length > 0, text: document.getElementById('licenseTieAsk').textContent, focus: document.activeElement?.id, r: cs.borderTopLeftRadius, bl: cs.borderLeftWidth, bt: cs.borderTopWidth, shadow: cs.boxShadow, afterRow: e.previousElementSibling?.contains(document.getElementById('licenseKey')), beforeInfo: e.nextElementSibling?.id }; });
+  check('B.126 LA-D3 confirm → 띠 · 글 · 포커스 [Tie key] · 키 줄 아래 · #licenseInfo 위', band.shown && band.text === "Tie this key to 투명군's Figma account? To move it later, contact us." && band.focus === 'btnTie' && band.afterRow && band.beforeInfo === 'licenseInfo', JSON.stringify(band));
+  check('B.126 띠가 열리면 상태 줄 비움(확인 중 글 없음)', (await p.textContent('#licenseStatus')).trim() === '', await p.textContent('#licenseStatus'));
+  check('B.126 띠는 카드 아님 — 둥근 모서리 0 · 옆 테두리 0 · 그림자 없음 · 위 선 1px', band.r === '0px' && band.bl === '0px' && band.shadow === 'none' && band.bt === '1px', JSON.stringify(band));
+  const b0 = bodies[0] || {};
+  check('B.126 LA-D1 요청 — user = 해시(원래 id 아님) · confirm 없음', typeof b0.user === 'string' && b0.user.length === 43 && !JSON.stringify(b0).includes('u-123') && !('confirm' in b0) && b0.key === 'KEY-ABC', JSON.stringify(b0));
+  const lv = (await sent(p, 'LICENSE_VERIFIED')).at(-1);
+  check('B.126 confirm도 LICENSE_VERIFIED로 보냄(캐시 판단은 code)', lv && lv.result.ok === false && lv.result.code === 'confirm', JSON.stringify(lv));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  check('B.126 Esc → 띠 닫힘 · 포커스 [Check key] · 설정 화면 그대로', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnVerify' && (await p.isVisible('#tab-settings')));
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  await p.click('#btnTieCancel');
+  check('B.126 [Cancel] → 띠 닫힘 · 포커스 [Check key] · 상태 줄 비움', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnVerify' && (await p.textContent('#licenseStatus')).trim() === '');
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  reply = { valid: false, code: 'taken', error: 'x' };
+  await p.click('#btnTie');
+  await p.waitForTimeout(80);
+  const bt = bodies.at(-1) || {};
+  check('B.126 [Tie key] → confirm:true로 다시 보냄 · 띠 닫힘 · 포커스 [Check key]', bt.confirm === true && bt.user === b0.user && (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnVerify', JSON.stringify(bt));
+  // 키 칸을 고치면 띠를 닫는다
+  reply = { valid: false, code: 'confirm', error: 'confirm' };
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  await p.fill('#licenseKey', 'KEY-ABD');
+  check('B.126 키 칸을 고치면 띠 닫힘', await p.$eval('#licenseTieBand', (e) => e.hidden));
+  // 백그라운드 확인은 confirm을 받아도 띠를 열지 않는다(LA-D6)
+  await recv(p, { type: 'REQUEST_VERIFY', key: 'KEY-ABC' });
+  await p.waitForTimeout(120);
+  check('B.126 백그라운드 confirm → 띠 안 엶 · LICENSE_VERIFIED{confirm}', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await sent(p, 'LICENSE_VERIFIED')).at(-1)?.result?.code === 'confirm');
+  // 유료 · 키 → "Tied to" 줄
+  await recv(p, { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active' });
+  await p.waitForTimeout(30);
+  check('B.126 유료 · 키 → "Tied to 투명군\'s Figma account" 줄', (await p.isVisible('#licenseTied')) && (await p.textContent('#licenseTied')) === "Tied to 투명군's Figma account");
+  await recv(p, { ...ME, tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(30);
+  check('B.126 개발 티어면 "Tied to" 줄 숨김', !(await p.isVisible('#licenseTied')));
+  // 로그인 없음 → 보내지 않고 안내
+  await recv(p, { ...ME, userId: null, userName: undefined });
+  await p.waitForTimeout(30);
+  const n = bodies.length;
+  await p.fill('#licenseKey', 'KEY-ABC');
+  await p.click('#btnVerify');
+  await p.waitForTimeout(80);
+  check('B.126 로그인 없음 → "Sign in to Figma to check the key" · 서버에 안 보냄', (await p.textContent('#licenseStatus')).includes('Sign in to Figma to check the key') && bodies.length === n, await p.textContent('#licenseStatus'));
+  // 이름 없는 계정의 띠 글
+  await recv(p, { ...ME, userName: undefined });
+  await p.waitForTimeout(30);
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  check('B.126 이름 없으면 띠 글 "your Figma account"', (await p.textContent('#licenseTieAsk')) === 'Tie this key to your Figma account? To move it later, contact us.');
   await p.close();
 }
 
@@ -6183,6 +6264,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.click('#btnVerify');
   await p.waitForTimeout(20);
   const warnLine = await col('#licenseStatus');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-1', userName: 'A' }); // B.126 — 로그인돼 있어야 확인 중 글(보통 회색)
   await p.fill('#licenseKey', 'KEY-1');
   await p.click('#btnVerify');
   await p.waitForTimeout(20);

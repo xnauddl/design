@@ -317,7 +317,6 @@ export type UiToCode = (
   | { type: 'GET_LICENSE' }
   | { type: 'SET_LICENSE'; tier: Tier } // M1: 개발용 강제 티어(검증 키 없을 때만 적용)
   | { type: 'LICENSE_VERIFIED'; key: string; result: VerifyResult } // M2.2: UI가 검증한 결과 보고
-  | { type: 'CLEAR_LICENSE' } // 키 제거 → 개발용 티어/Free로 복귀
   // 결제/구독 관리 링크 열기. UI 아이프레임은 외부 링크를 못 열어 code의 openExternal 경유.
   // URL은 code가 licenseConfig에서 해석한다(임의 URL 전달 금지 — 열린 리다이렉트 방지).
   | { type: 'OPEN_LICENSE_LINK'; target: 'purchase' | 'portal' }
@@ -410,18 +409,23 @@ export type CodeToUi = (
       source: 'key' | 'dev' | 'none';
       /** 키 기반일 때의 캐시 평가 상태. */
       status?: LicenseStatus;
-      /** 구독 만료(ms epoch). */
+      /** 토큰 만료(ms epoch) — 유료 판정용. 화면에 보이지 않는다(B.126 LA-D8). */
       expiresAt?: number;
+      /** 키(구독)의 진짜 만료(ms) — 키 줄 날짜(B.126 LA-D8 Q2). 평생 · 모름이면 없음. */
+      licenseExpiresAt?: number;
       /** 마지막 작업 관련 메시지(검증 실패·오프라인 안내 등) — 이미 t()로 만든 화면 문구. */
       note?: string;
       /** note의 색: ok(적용·제거) / warn(오프라인·검증 실패). 문구를 보고 정하지 않는다. */
       noteKind?: 'ok' | 'warn';
       /** 원문 사유(서버 error · 기술 사유) — #licenseStatus의 title(툴팁). 없으면 title을 비운다. */
       noteTip?: string;
+      /** 지금 Figma 사용자 id(로그인 없으면 null — B.126). UI가 해시를 만들어 서버에 보낸다. 없으면(옛 메시지 · 테스트) null로 본다. */
+      userId?: string | null;
+      /** 지금 Figma 사용자 이름 — 묶기 띠 · "Tied to" 줄의 {name}(화면 표시만). */
+      userName?: string;
     }
   | { type: 'PREMIUM_REQUIRED'; feature: Feature } // 사유 문구는 보내지 않는다 — UI가 status.paid를 띄운다(PR 4)
-  | { type: 'REQUEST_VERIFY'; key: string; instanceId?: string } // M2.2: code → UI에 (재)검증 요청(WebCrypto는 UI에서). instanceId: 같은 기기로 validate
-  | { type: 'REQUEST_DEACTIVATE'; key: string; instanceId: string } // 해제 시 code → UI: 이 기기의 LS 활성화 슬롯 반납(best-effort)
+  | { type: 'REQUEST_VERIFY'; key: string } // M2.2: code → UI에 백그라운드 (재)검증 요청(WebCrypto는 UI에서 — B.126: 사용자 해시도 UI가 만든다)
   | { type: 'EXPORT_RESULT'; format: ExportFormat; content: string; clashes: string[]; globalDupes: string[]; globalDupesFrom?: string } // 토큰 코드 내보내기 결과 · clashes = Global과 같은 이름의 거울 아닌 Semantic · globalDupes = 같은 이름 Global끼리(앞의 것만 냄) · globalDupesFrom = 남은 쪽 컬렉션 이름이 하나일 때(ia-v3 §4.4)
   | { type: 'SETTINGS'; base: number; maxDepth: number } // #19: 보관된 설정(없으면 기본값)
   | { type: 'VARIABLES'; vars: VarInfo[] } // 3계층 변수 목록(다크 카드의 컬렉션·모드 선택지)

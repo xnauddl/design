@@ -104,7 +104,7 @@
 | 다크 모드 | — | ○ |
 
 - 유료 버튼은 무료에서 🔒로 잠겨 있고, 누르면 "유료 기능이에요 · 설정 › 라이선스에서 풀 수 있어요"를 보인다.
-- 가격 표기는 "무료 · 유료 연 $39 · 기기 1대"다. 키는 LemonSqueezy가 발급하고 검증 서버(`workers/verify`, Cloudflare Worker)가 서명한 토큰을 준다. 오프라인이면 저장된 라이선스로 14일 동안 쓴다.
+- 가격 표기는 "Pro $49/year · 1 Figma account"(평생 $129는 구매 페이지에만 — B.126 LA-D8)다(B.126 — 키 1개 = Figma 계정 1개, 값은 `licenseConfig.ts` `PRICE_LABEL`). 같은 계정이면 기기 수와 상관없다. 키는 LemonSqueezy가 발급하고 검증 서버(`workers/verify`, Cloudflare Worker)가 서명한 토큰을 준다. 오프라인이면 저장된 라이선스로 14일 동안 쓴다.
 - **지금은 배포 전이다.** `manifest.json`의 네트워크는 `none`이고 `src/lib/licenseConfig.ts`의 주소 · 공개키가 자리표시라, 키 검증과 구매 링크는 아직 동작하지 않는다. 개발 빌드(`npm run build:dev` · `npm run watch`)에서만 티어를 강제로 바꿀 수 있다.
 - 디자인 데이터는 밖으로 보내지 않는다. 밖으로 나가는 것은 라이선스 확인 요청뿐이다.
 
