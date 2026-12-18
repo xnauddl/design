@@ -200,9 +200,9 @@ let bindSelChangedDuringLink = false;
 /** 마지막으로 보낸 연결 자리 — 연결 오류의 [다시 시도]가 쓴다(lastSentMsg는 그 뒤 다른 요청으로 바뀔 수 있다). */
 type LinkJob = { items: Extract<UiToCode, { type: 'APPLY_SELECTED' }>['items']; textStyles: { styleId: string; nodeIds: string[]; mainIds?: (string | null)[] }[] };
 /**
- * SELECT_NODES를 부른 자리의 상태 줄. 레이어 선택은 적용 탭의 스킵 칩만 쓰던 기능이라
- * 결과를 #applyStatus에 고정으로 썼는데, 타이포 단계의 ×N 배지도 같은 메시지를 쓰면서
- * ‘상한 200개에 잘렸다’는 경고가 다른 탭에 적혀 사용자에게 닿지 않는다 — 부른 쪽이 지정한다.
+ * SELECT_NODES 결과(SELECT_RESULT) 경고가 돌아올 자리. `selectNodes`를 부르는 연결 화면 건너뛴 곳의
+ * [레이어 선택]은 'applyStatus'(상태 줄), 변수 상세 [쓰인 곳] 레이어 줄은 'list'(Toast)로 지정한다.
+ * 카드 3 [선택](SELECT_NODES 직접) · `selectVarUsers`(SELECT_VAR_USERS — 결과는 같은 SELECT_RESULT)는 'list'로 정한다.
  */
 let selectStatusTarget = 'applyStatus';
 /** 레이어 선택 요청 — 결과 경고가 돌아올 자리를 함께 기억한다. */
@@ -973,9 +973,9 @@ async function deactivateInstance(key: string, instanceId: string): Promise<void
 }
 
 /* ---------- 유료(Paid) 기능 게이트 ----------
-   Free/Paid 2티어. Paid에서 해금: 팔레트·토큰 생성(미리보기+적용)·다크 테마 생성·시맨틱·
-   텍스트 스타일.
-   Free: 추출·색 정리·바인딩·리네임·내보내기. */
+   Free/Paid 2티어. Paid에서 해금: Semantic 변수·다크 모드·텍스트 스타일.
+   Free: 찾기·연결·이름 정리·내보내기·변수 탭 + Global 변수 만들기·브랜드 팔레트.
+   경계 정본은 ia-v4 §6 "유료 잠금" — `lib/entitlements.ts` 머리 주석과 같다. */
 const PAID_LOCK = '🔒'; // 와이어의 잠금 배지는 자물쇠 하나 — 사유는 버튼·배지 툴팁(setLockTitle)
 // 사전 잠금 대상 유료 버튼 전체(시맨틱은 전제 가드와 결합돼 아래에서 별도 처리).
 // 미리보기도 함께 잠근다: '적용'이 Paid인 카드에서 미리보기만 열어두면, 눌러도 적용이 회색이라
@@ -4173,9 +4173,8 @@ function opWizardEnd(result: 'ok' | 'fail' | 'cancel'): void {
 }
 
 /* ---------- 다시 읽기(§4.1) ----------
-   때: 탭·하위 화면에 들어갈 때 / 작업 직후 / 창에 다시 들어올 때(400ms 합침, 2초 간격) / ↻ / 펼칠 때.
-   화면별로 읽는 것: 변수 첫 화면 = 준비 상태 + 변수 표 + 사용 수(300개 규칙),
-   변수 › 만들기 = 준비 상태 + 다크 카드용 컬렉션, 레이어 = 준비 상태, 설정 = 없음(계층은 팝업을 열 때 읽는다). */
+   때: 탭·하위 화면에 들어갈 때 / 작업 직후 / 창에 다시 들어올 때(400ms 합침, 2초 간격) / 펼칠 때.
+   때마다 읽는 것은 ia-v4 §7 "다시 읽기" 표가 정본(↻ 버튼은 없다 — 큰 선택의 [읽기]만 사용자가 누름). */
 type ReadWhy = 'enter' | 'work' | 'reentry' | 'expand';
 /** 최소화 중에 작업이 끝났다 — 펼칠 때 변수 표를 받는다(§7 "펼칠 때" — B.16 A4). */
 let varTableOnExpand = false;
@@ -5432,7 +5431,7 @@ async function copyText(text: string): Promise<boolean> {
    - 선택(목록 기준)이 쓰는 변수(직접 + ↳ 간접)만 펼친다. 사용 수 단위는 "곳"(인스턴스 안쪽 포함).
    - 목록 기준(③): 플러그인이 만든 선택은 기준을 바꾸지 않는다. [기준 바꾸기]·캔버스 직접 선택으로만.
    ===================================================================== */
-const BIG_SELECTION = 300; // ⑤ 이보다 크면 자동으로 읽지 않는다(↻·[읽기]는 무시)
+const BIG_SELECTION = 300; // ⑤ 이보다 크면 자동으로 읽지 않는다(사용자 [읽기]는 규칙 없이 읽음)
 /** 사용자 [읽기]로 끝까지 읽은 기준(baseKey) — 이 기준의 조용한 읽기는 300개 규칙을 건너뛴다(ia-v4 §2.6 R9-D1 · B.16). 기준이 바뀌면 지운다. */
 let readFullKey: string | null = null;
 /** 지금 기준이 큰 선택이고 아직 끝까지 읽은 적이 없는가(300개 규칙이 막는가). */
@@ -5612,7 +5611,7 @@ function setBaseline(b: SelInfo | null): void {
 }
 let vmUsageTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** 사용 수 요청 — why: quiet(진입·창 다시 들어옴) / work(작업 직후) / selection(선택 변경) / user(↻·[읽기]). */
+/** 사용 수 요청 — why: quiet(진입·창 다시 들어옴) / work(작업 직후) / selection(선택 변경) / user([읽기]). */
 function requestManagerUsage(why: 'quiet' | 'work' | 'selection' | 'user' = 'quiet'): void {
   if (!baseline) {
     usageMap = null;

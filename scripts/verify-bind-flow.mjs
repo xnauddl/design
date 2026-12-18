@@ -995,6 +995,33 @@ async function b16StartExport(p) {
 }
 const b16EndExport = async (p) => { await recv(p, { type: 'EXPORT_RESULT', format: 'css', content: ':root{}', clashes: [], globalDupes: [] }); await p.waitForTimeout(60); };
 {
+  // ⓔ′(B.124) 최소화 중 결과 → 펼칠 때 다른 작업(내보내기)이 아직 진행 중(기억 + 미룸) → 펼치자마자 카드 1 읽는 중(최소화 전 숫자가 남지 않음) → 그 작업이 끝나면 자동 찾기 1개
+  const p = await open(560, 'select');
+  await b64Setup(p);
+  const before = await card1(p);
+  check('B.64 ⓔ′ 준비 — 카드 1 숫자(읽는 중 아님)', !before.includes('선택을 읽는 중'), before);
+  await b16StartExport(p);
+  await p.click('[data-k="unbind"]');
+  const ub = (await sent(p, 'UNBIND_DELETED')).at(-1);
+  await p.click('#btnMinimize');
+  await p.waitForTimeout(30);
+  await recv(p, unbound(ub.reqId));
+  await p.waitForTimeout(30);
+  const nAp = (await sent(p, 'APPLY')).length;
+  await p.click('#btnExpand');
+  await p.waitForTimeout(40);
+  const c1 = await card1(p);
+  check('B.64 ⓔ′ 펼칠 때 내보내기 진행 중 → 찾기 미룸(보내지 않음) · 카드 1 "선택을 읽는 중…" · 최소화 전 카드 1 글이 남지 않음', (await sent(p, 'APPLY')).length === nAp && c1.includes('선택을 읽는 중') && c1 !== before, `${before} → ${c1}`);
+  await b16EndExport(p);
+  const ap2 = (await sent(p, 'APPLY')).at(-1);
+  check('B.64 ⓔ′ 내보내기 끝 → 자동 찾기 1개 · 그동안 읽는 중', (await sent(p, 'APPLY')).length === nAp + 1 && ap2.preview === true && (await card1(p)).includes('선택을 읽는 중'), await card1(p));
+  await recv(p, { ...preview(ap2.reqId), candidates: [], counts: {} });
+  await recv(p, tsPrev(ap2.reqId));
+  await p.waitForTimeout(40);
+  check('B.64 ⓔ′ 응답 → 새 결과 · 더 보내지 않음', !(await card1(p)).includes('선택을 읽는 중') && (await sent(p, 'APPLY')).length === nAp + 1, await card1(p));
+  await p.close();
+}
+{
   // ① 기준이 바뀐 뒤 미룬 찾기 — 쓰기가 아닌 작업(내보내기) 끝에 나감(읽는 중에 머물지 않음)
   const p = await open(560, 'select');
   await b64Setup(p);
