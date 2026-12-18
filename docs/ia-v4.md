@@ -130,7 +130,7 @@
 
 | 개념(한국어 용어표의 말) | 화면 영어 | 쓰지 않는 말 | 메모 |
 |---|---|---|---|
-| 레이어에 변수를 붙이는 일 — 연결 · 연결 풀기 | **connect** · **disconnect** | bind · binding · link · attach · apply(이 뜻) | **EN-D2**(Q2 A). Figma 화면은 "Apply variable"이지만 컴포넌트 만들기 "4 Apply"와 겹치지 않게. 개수 버튼 글은 "Connect {o} {o#spot|spots}"(EN-P9 — 화면 예 "Connect 12 spots") |
+| 레이어에 변수를 붙이는 일 — 연결 · 연결 풀기 | **connect** · **disconnect** | bind · binding · link · attach · apply(이 뜻) | **EN-D2**(Q2 A). Figma 화면은 "Apply variable"이지만 컴포넌트 만들기 "4 Apply"와 겹치지 않게. 개수 버튼 글은 `bind.linkN` "Connect {n} {n#spot|spots}" · `mkc.link` "Connect {o} {o#spot|spots} →"(EN-P9 — 화면 예 "Connect 12 spots") |
 | 새로 만드는 일 — 만들기 | **create** | make · generate · add(새 것) · register | **EN-D3**(Q3 A — Figma "Create variable"과 같은 말). 결과 "{c} new · {u} updated" |
 | 레이어 속성 자리 하나 — 곳 | **spot**(1 spot · 2 spots) | target · binding · place · property(이 뜻) | **EN-D4**(Q4 A). "property"는 컴포넌트 속성 · 레이어 속성 이름에만 |
 | 선택을 읽는 일 — 찾기 · 읽기 | **find**(연결할 곳 — 작업 이름 "Find") · **read**("Reading selection…" · [Read] · [Read again]) | scan · extract · preview(연결 쪽) | |
@@ -155,8 +155,8 @@
 
 ##### 영어 금지어 (EN-P2)
 - 화면 글에 쓰지 않는다: bind · binding · token · tokens(형식 이름 `export.fmtW3c` "W3C Design Tokens JSON" 빼고 — 지금 "W3C 토큰 JSON"을 PR 4에서 이 이름으로. 라이선스 진단 글은 "license" · "key"로 쓴다) · instantiate · leverage · utilize · successfully · primitive · tier · scan · please · sorry · oops · invalid(→ "isn't a valid …"는 됨, 단독 라벨 "Invalid" 안 됨) · error(단독 제목 — 무슨 일이 났는지를 쓴다).
-- 검사(PR 2): `test/terms.test.mjs`에 영어 금지어 정규식 `\b(bind|binding|tokens?|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b`(대소문자 무시)를 더한다. **대상은 STRINGS 값과 `ui.html`의 보이는 폴백(글자 · title · placeholder · aria-label · data-tip)뿐**이고, 보기 전에 자리표시자 `{…}`와 복수 조각 `{x#…|…}`를 지운다(`{tier}` · `{error}` 같은 이름이 걸리지 않게). TS 리터럴 · 키 이름은 보지 않는다(코드 말 `'error'` 등). 예외 키: `export.fmtW3c`(형식 이름) · `license.devTier`(개발용 줄 — 화면에 안 나옴). "Invalid" · "Error"는 값 전체가 그 한 단어일 때만 잡는다(`/^(invalid|error)$/i`).
-- 한국어 `BANNED`(지금 `test/terms.test.mjs`): PR 2에서 `\bPaid\b` · `\bFree\b`를 뺀다(영어 요금제 이름 "Free" — PR 2 license · lock, PR 3 `make.freeBox`, PR 5 `tools.beta`). 나머지 한글 금지어는 영어 글에 걸리지 않으므로 PR 6까지 두고, PR 6이 병합되면 지운다. PR 6은 "STRINGS 값 · `ui.html` 폴백에 한글 없음" 검사를 더한다(`src/gallery/` 개발용 모음 화면은 지금 terms 5b처럼 뺀다). terms 2(`bind.*` · `apply.*` · `list.findUnboundTip`에 "미리보기" 없음)는 PR 3에서 영어 `\bpreview\b` 검사로 바꾼다.
+- 검사(PR 2): `test/terms.test.mjs`에 영어 금지어 정규식 `\b(bind|binding|tokens?|paid|premium|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b`(대소문자 무시)를 더한다. **대상은 STRINGS 값과 `ui.html`의 보이는 폴백(글자 · title · placeholder · aria-label · data-tip)뿐**이고, 보기 전에 자리표시자 `{…}`와 복수 조각 `{x#…|…}`를 지운다(`{tier}` · `{error}` 같은 이름이 걸리지 않게). TS 리터럴 · 키 이름은 보지 않는다(코드 말 `'error'` 등). 예외 키: `export.fmtW3c`(형식 이름) · `license.devTier`(개발용 줄 — 화면에 안 나옴, `ui.html` 쪽은 `#devTierRow`를 이미 뺌). `ui.html` 폴백은 그 요소의 `data-i18n*` 키로 예외를 고른다. "Invalid" · "Error"는 값 전체가 그 한 단어일 때만 잡는다(`/^(invalid|error)$/i`).
+- 한국어 `BANNED`(지금 `test/terms.test.mjs`): PR 2에서 `\bPaid\b` · `\bFree\b`를 뺀다(영어 요금제 이름 "Free" — PR 2 license · lock, PR 3 `make.freeBox`, PR 5 `tools.beta`). 나머지 한글 금지어는 영어 글에 걸리지 않으므로 PR 6까지 두고, PR 6이 병합되면 지운다. PR 6은 "STRINGS 값 · `ui.html` 폴백에 한글 없음" 검사를 더한다(`src/gallery/` 개발용 모음 화면은 지금 terms 5b처럼 뺀다). terms 2(`bind.*` · `apply.*`에 "미리보기" 없음 — 함께 적힌 `list.findUnboundTip`은 지금 없는 키라 뺀다)는 PR 3에서 "미리보기 또는 `\bpreview\b`"를 보게 바꾼다.
 
 ##### 영어 문장 규칙 (EN-P3–EN-P12 — 한국어 UW-P4–UW-P20을 바꿈)
 - **EN-P3 대소문자(EN-D5):** sentence case — 첫 글자만 대문자. 고유 이름(Figma · Global · Semantic · 종류 이름 · 모드 이름 Light · Dark)만 문장 안에서도 대문자. Title Case 버튼("Create Variable") 안 됨.
@@ -7328,7 +7328,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.125 화면 글 영어 전환 (2026-12-18 사용자 결정 EN-Q1 A · EN-Q2 A · Q1–Q6 A = EN-D1–EN-D6 · SC-D28 · ROADMAP B.125. 번호는 B.124 다음. 규칙은 §2.4 "영어 화면 글 — B.125")
 
 - 계기: SC-D28(화면 글 영어)이 DS-3 · S-5c에서 B.125로 옮겨짐(B.124). 출시(ROADMAP 배포 11) 전에 끝낸다.
-- 결정: EN-Q1 A 영어만 · EN-Q2 A Figma 용어 그대로 + 쉬운 말. 2026-12-18 대략 시안(`/mnt/project-files/b125/rough/b125-glossary-rough.png` — 용어표 · 문장 규칙 · 폭 560 예) 뒤 Q1–Q6 모두 A: EN-D1 명세 한국어 인용은 두고 키 → 영어 표는 이 부록 · EN-D2 연결 = connect · disconnect · EN-D3 만들기 = create · EN-D4 곳 = spot(s) · EN-D5 Figma 용어는 문장 안 소문자 · EN-D6 `t()` 복수형 조각 `{n#one|other}`.
+- 결정: EN-Q1 A 영어만 · EN-Q2 A Figma 용어 그대로 + 쉬운 말. 2026-12-18 대략 시안(`/mnt/project-files/b125/rough/b125-glossary-rough.png` — 용어표 · 문장 규칙 · 폭 560 예) 뒤 Q1–Q6 모두 A: EN-D1 명세 한국어 인용은 두고 키 → 영어 표는 이 부록 · EN-D2 연결 = connect · disconnect · EN-D3 만들기 = create · EN-D4 곳 = spot(s) · EN-D5 Figma 용어는 문장 안 소문자 · EN-D6 `t()` 복수형 조각 `{이름#단수|복수}`(EN-P9).
 - 규모(main `8b1eb12`): `i18n.ts` 키 1,107개 + `ui.html` 폴백. 영역은 키 앞말로 나눈다(아래 표 — 합 1,107). 코드의 한글은 주석과 개발용 모음 화면 `src/gallery/`뿐이다(`test/terms.test.mjs` 5가 그 밖 리터럴의 한글을 이미 막는다 — gallery는 terms 5b가 뺌). 테스트의 한국어 기대 글이 많다(`verify-bind-flow` 약 2,555줄 · `test/figma.test.mjs` 약 2,600줄 — 한글이 든 줄 수).
 - 바꾸지 않는 것: 키 이름 · 키 개수 · 화면 틀 · 동작 · 사용자가 만든 이름(레이어 · 변수 · 컬렉션 이름 — B.123 한글 CSS 이름 포함) · 플러그인이 만드는 영어 이름(Global · Semantic · Components 페이지 등).
 
