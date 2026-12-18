@@ -1031,12 +1031,18 @@ export const STRINGS: Record<string, string> = {
   'license.title': 'License',
   'license.keyPlaceholder': 'Enter license key',
   'license.verify': 'Check key',
-  'license.clear': 'Remove from this device',
-  'license.clearTip': 'Frees this device\'s activation. Check the same key on your new device.',
+  'license.clear': 'Remove key',
+  'license.clearTip': 'Removes the key from this device only. It stays tied to your Figma account.',
+  // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
+  'license.tieAsk': 'Tie this key to {name}\'s Figma account? To move it later, contact us.',
+  'license.tieAskNoName': 'Tie this key to your Figma account? To move it later, contact us.',
+  'license.tie': 'Tie key',
+  'license.tiedTo': 'Tied to {name}\'s Figma account',
+  'license.signIn': 'Sign in to Figma to check the key',
   'license.hint': 'Go Pro to unlock 🔒 features',
   // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
   'license.manage': 'Manage subscription ↗',
-  'license.manageTip': 'Opens the page for payment and devices',
+  'license.manageTip': 'Opens the page for payment and subscription',
   'license.buy': 'Buy Pro ↗',
   'license.buyTip': 'Opens the checkout page',
   'license.linkPending': 'Payment pages aren\'t ready yet',
@@ -1180,7 +1186,7 @@ export const STRINGS: Record<string, string> = {
   'textStyle.noteLhPct': '{role}: 줄 높이 {n}% 유지 — 변수 연결 안 함',
   'textStyle.noteLsPct': '{role}: 자간 {n}% 유지 — 변수 연결 안 함',
   // 설정 › 라이선스
-  'license.priceHint': 'Pro $39/year · 1 device',
+  'license.priceHint': 'Pro {price}/year · 1 Figma account',
   'license.setupHint': 'Pre-release — key check and links don\'t work yet',
   // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
   'license.current': 'Current: {tier} ({source}){expPart}',
@@ -1201,7 +1207,8 @@ export const STRINGS: Record<string, string> = {
   // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
   'license.err.server.expired': 'Subscription ended — renew it to continue',
   'license.err.server.invalid': 'That key isn\'t valid — check it',
-  'license.err.server.limit': 'Device limit reached — remove another device first',
+  'license.err.server.taken': 'This key is tied to another Figma account — contact us to move it',
+  'license.err.server.refunded': 'This key was refunded',
   'license.err.server.server': 'The key server isn\'t working — try again later',
   // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
   'license.err.badBody': 'Couldn\'t read the server response',
@@ -1214,6 +1221,7 @@ export const STRINGS: Record<string, string> = {
   'license.err.notYet': 'License not valid yet (nbf)',
   'license.err.iss': 'Issuer (iss) mismatch',
   'license.err.aud': 'Audience (aud) mismatch',
+  'license.err.sub': 'License is for another account',
   'license.err.tier': 'Unknown plan',
   'license.err.decode': 'Couldn\'t decode the license',
   'license.err.alg': 'No signature algorithm (alg=none rejected)',

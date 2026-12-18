@@ -196,7 +196,7 @@
 | 제품 이름 | **피그마** | Figma(문장 속) | |
 | 라이브러리에 올림 | **게시** | 발행 | |
 | 요금제 | **무료 · 유료**(라이선스 "현재" 줄만 FREE · PAID) | Free · Paid | v3 §2.9 |
-| 라이선스 키 | **키 확인** · 이 기기에서 해제 | 검증(버튼 · 진행 글) · 해제(혼자 쓰는 버튼) | |
+| 라이선스 키 | **키 확인** · 이 기기에서 해제(→ B.126 영어 [Remove key] — 이 기기에서만 지움) | 검증(버튼 · 진행 글) · 해제(혼자 쓰는 버튼) | |
 | 레이어를 고르는 곳 · 일 | **캔버스**에서 **선택** | 디자인에서 · (레이어를) 고르기 | 고르개 · 라디오의 값은 "고르기" |
 | 팔레트 입력 색 | **기준 색** | 브랜드색 | 도구 이름 "브랜드 팔레트"는 그대로 |
 | 색 묶음 | 색 계열 | hue · 패밀리 | |
@@ -218,7 +218,7 @@
 #### 문장 규칙
 - **UW-P4(원칙) 끝 마침표:** 한 줄 자리(상태 줄 · 잠금 사유 · 안내 줄 · 카드 둘째 줄 · 빈 자리 글 · 버튼 · 라벨 · 사유 이름)에는 마침표를 찍지 않는다. 한 줄 자리에 두 문장이 필요하면 "원인 — 할 일"은 " — "로, 나란한 두 사실은 " · "로 잇는다(예 "내보낼 변수가 없어요 — 먼저 변수를 만들어 주세요"). 여러 문장 툴팁은 모든 문장 끝에 마침표, 한 문장 툴팁은 마침표 없음. 두 키를 이어 붙이는 자리(예 만들기 화면 결과의 `{message} — {action}`)에 들어가는 글은 마침표 없이 쓴다.
 - **UW-P5(원칙) 줄임표 "…":** 진행 중 글 끝("읽는 중…" · "만드는 중…")과, 누르면 창(팝업 · 확인 창)이 열리는 메뉴 항목 · 버튼 끝에만 쓴다(예 ＋ "새 변수…" · ⋯ "텍스트 스타일 이름 다시 짓기…"). 다른 화면 · 탭으로 가는 항목은 " →"(위 용어표 "이동 표시"). 마침표 세 개 "..."는 쓰지 않는다.
-- **UW-P6(원칙) 버튼 글:** "무엇을 하는지"가 보이게 쓴다 — 동사 꼴("{대상} {동사}" — [변수 {g}개 만들기] · [키 확인] · [레이어 선택] · [이 기기에서 해제])과 뜻이 분명한 동작 명사(지금 쓰는 [삭제] · [저장] · [복제] · [선택] · [보기] · [찾기] · [읽기] · [닫기] · [취소])는 둘 다 된다. 쓰지 않는 것은 개발 말 · 모호한 명사(검증 · 해제(혼자) · 적용 · 스캔)와 버튼 글 속 기호(› · 앞에 붙는 ←). 링크 버튼은 가는 곳 + " →"(예 [라이선스 →]).
+- **UW-P6(원칙) 버튼 글:** "무엇을 하는지"가 보이게 쓴다 — 동사 꼴("{대상} {동사}" — [변수 {g}개 만들기] · [키 확인] · [레이어 선택] · [이 기기에서 해제](→ B.126 [Remove key]))과 뜻이 분명한 동작 명사(지금 쓰는 [삭제] · [저장] · [복제] · [선택] · [보기] · [찾기] · [읽기] · [닫기] · [취소])는 둘 다 된다. 쓰지 않는 것은 개발 말 · 모호한 명사(검증 · 해제(혼자) · 적용 · 스캔)와 버튼 글 속 기호(› · 앞에 붙는 ←). 링크 버튼은 가는 곳 + " →"(예 [라이선스 →]).
 - **UW-P7(원칙) 따옴표:** 화면 글의 따옴표는 홑낫표 모양 ‘ ’ 하나다 — 문장 속 버튼 · 화면 이름(예 "먼저 ‘닮은 프레임 찾기’를 눌러 주세요" — 버튼 글의 개수 · 화살표는 뺌), 사용자가 넣은 값 · 이름(‘{q}’ · ‘/’). '…' · “…” · 문장 속 [버튼]은 쓰지 않는다([ ]는 명세 와이어의 버튼 표기일 뿐이다).
 - **UW-P8(원칙) 가운뎃점 " · ":** 앞뒤를 한 칸씩 띄운다("간격 · 크기" — "간격·크기" 아님). 한 줄에 나열의 " · "와 절 구분이 함께 있으면 절은 " — "로 끊는다(예 "연결하지 않은 곳이 있어요 — 빈 글자 · 숨긴 레이어 · 인스턴스 안쪽"). 무료 안내 상자는 두 절을 아예 줄로 나눈다(UW-D6).
 - **UW-P9(원칙) 숫자 뒤 단위:** 레이어 속성 자리 = "{n}곳"(§4.2 · §4.7), 레이어 수 = "레이어 {n}개", 그 밖 = "{n}개". 결과 꼬리 · 결과 괄호의 숫자도 단위를 붙인다(" · 건너뜀 {m}곳" · "새로 {c}개 · 바뀜 {u}개"). **예외(단위 없이 숫자):** ① 이름이 단위를 겸하는 라벨 "{이름} {n}" — "Layer {n}"(UW-D5) · 칩 "손볼 곳 {s}"(UW-D3) · 트리 머리 "{n}개" · "{n}곳"(§2.7은 이미 단위) ② 단위가 뒤에 붙는 수 "{f}계열 · {k}색" · "{p}%" ③ **진행 · 채움 비율 "{a}/{n}"** — `make.stepOf` "{i}/{n}단계" · `list.readiness` "준비 현황 {n}/{total}" · `bind.progressOf` "{done} / {total} 처리 중… ({pct}%)" · `similar.metaText` "텍스트 {filled}/{total}"(지금 그대로 둔다). "{a}/{n}"을 **판단 근거 문장**에 쓰는 것(계층 배지 툴팁 `vm.tierWhy*` "별칭 {a}/{n}")은 쓰지 않는다 — "변수 {n}개 중 {a}개가 다른 변수를 가리켜서" 꼴로. "건(件)"은 쓰지 않는다.
@@ -7571,9 +7571,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.126 라이선스 키 = Figma 계정 1개 (2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 B · Q4 A · Q5 A · Q6 A = LA-D1–LA-D7 · §4.10 "라이선스 키 = Figma 계정 1개" · ROADMAP B.126. 번호는 B.125 다음)
 
-- [ ] (명세) §4.10 B.126 블록 · ROADMAP B.126 · "요금 · 출시" · 배포 2c · 3 · 6 · 7 · 8 · 10 · 프라이버시 · `workers/verify/README.md` — 코드 대조 검토 중대 0
-- [ ] 정밀 시안(①–④ + 띠 포커스 · `taken` · `refunded` · 로그인 없음) 사용자 확인
-- [ ] 구현 PR(한 PR): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 4 · 없앰 1) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석
-- [ ] 테스트: `test/pure.test.mjs` 라이선스 부분(`pickInstanceId` · `instanceId` · `code:'limit'` 단언) 다시 씀 · `test/verify.test.mjs`(activate · deactivate · limit) → 새 흐름(가짜 LS · KV: 처음 → `confirm` → 묶임 → 같은 user 통과 → 다른 user `taken` → 환불 `refunded` · 주문 API 실패 `server` · 관리자 `sub`) · 캐시 정규화(`userId` 없으면 null) · 거절 시 지울지 판정 · `verify-bind-flow`(띠 열고 닫기 · Esc · 포커스 · 글 · `LICENSE_STATUS`에 `userId`)
-- [ ] 검사 4종 · `dist/` · 실기(⚙ › License 화면 — 서버는 배포 전이라 관리자 키 · 가짜 응답으로)
-- [ ] B.125와 겹침: `license.*` 영어 글은 B.125 PR 2(#326)로 이미 들어감 — 이 PR이 위 표대로 바꾼다(B.125 남은 PR 3–6은 `license.*`를 건드리지 않음 — 확인)
+- [x] (명세) §4.10 B.126 블록 · ROADMAP B.126 · "요금 · 출시" · 배포 2c · 3 · 6 · 7 · 8 · 10 · 프라이버시 · `workers/verify/README.md` — 코드 대조 검토 중대 0(4회 — PR #329)
+- [x] 정밀 시안(①–④ + 띠 포커스 · `taken` · `refunded` · 로그인 없음) 사용자 확인(2026-12-18 OK — `/mnt/project-files/b126/v1/` 9장)
+- [x] 구현(명세와 같은 PR #329): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 4 · 없앰 1) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석
+- [x] 테스트: `test/pure.test.mjs` 라이선스 부분(`pickInstanceId` · `instanceId` · `code:'limit'` 단언) 다시 씀 · `test/verify.test.mjs`(activate · deactivate · limit) → 새 흐름(가짜 LS · KV: 처음 → `confirm` → 묶임 → 같은 user 통과 → 다른 user `taken` → 환불 `refunded` · 주문 API 실패 `server` · 관리자 `sub`) · 캐시 정규화(`userId` 없으면 null) · 거절 시 지울지 판정 · `verify-bind-flow`(띠 열고 닫기 · Esc · 포커스 · 글 · `LICENSE_STATUS`에 `userId`)
+- [x] 검사 4종 · `dist/`
+- [ ] 실기(⚙ › License 화면 — 서버는 배포 전이라 관리자 키 · 가짜 응답으로)
+- [x] B.125와 겹침: `license.*` 영어 글은 B.125 PR 2(#326)로 이미 들어감 — 이 PR이 위 표대로 바꾼다(B.125 남은 PR 3–6은 `license.*`를 건드리지 않음 — 확인)

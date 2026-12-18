@@ -418,10 +418,13 @@ export type CodeToUi = (
       noteKind?: 'ok' | 'warn';
       /** 원문 사유(서버 error · 기술 사유) — #licenseStatus의 title(툴팁). 없으면 title을 비운다. */
       noteTip?: string;
+      /** 지금 Figma 사용자 id(로그인 없으면 null — B.126). UI가 해시를 만들어 서버에 보낸다. 없으면(옛 메시지 · 테스트) null로 본다. */
+      userId?: string | null;
+      /** 지금 Figma 사용자 이름 — 묶기 띠 · "Tied to" 줄의 {name}(화면 표시만). */
+      userName?: string;
     }
   | { type: 'PREMIUM_REQUIRED'; feature: Feature } // 사유 문구는 보내지 않는다 — UI가 status.paid를 띄운다(PR 4)
-  | { type: 'REQUEST_VERIFY'; key: string; instanceId?: string } // M2.2: code → UI에 (재)검증 요청(WebCrypto는 UI에서). instanceId: 같은 기기로 validate
-  | { type: 'REQUEST_DEACTIVATE'; key: string; instanceId: string } // 해제 시 code → UI: 이 기기의 LS 활성화 슬롯 반납(best-effort)
+  | { type: 'REQUEST_VERIFY'; key: string } // M2.2: code → UI에 백그라운드 (재)검증 요청(WebCrypto는 UI에서 — B.126: 사용자 해시도 UI가 만든다)
   | { type: 'EXPORT_RESULT'; format: ExportFormat; content: string; clashes: string[]; globalDupes: string[]; globalDupesFrom?: string } // 토큰 코드 내보내기 결과 · clashes = Global과 같은 이름의 거울 아닌 Semantic · globalDupes = 같은 이름 Global끼리(앞의 것만 냄) · globalDupesFrom = 남은 쪽 컬렉션 이름이 하나일 때(ia-v3 §4.4)
   | { type: 'SETTINGS'; base: number; maxDepth: number } // #19: 보관된 설정(없으면 기본값)
   | { type: 'VARIABLES'; vars: VarInfo[] } // 3계층 변수 목록(다크 카드의 컬렉션·모드 선택지)

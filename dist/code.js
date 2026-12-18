@@ -1063,12 +1063,18 @@
     "license.title": "License",
     "license.keyPlaceholder": "Enter license key",
     "license.verify": "Check key",
-    "license.clear": "Remove from this device",
-    "license.clearTip": "Frees this device's activation. Check the same key on your new device.",
+    "license.clear": "Remove key",
+    "license.clearTip": "Removes the key from this device only. It stays tied to your Figma account.",
+    // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
+    "license.tieAsk": "Tie this key to {name}'s Figma account? To move it later, contact us.",
+    "license.tieAskNoName": "Tie this key to your Figma account? To move it later, contact us.",
+    "license.tie": "Tie key",
+    "license.tiedTo": "Tied to {name}'s Figma account",
+    "license.signIn": "Sign in to Figma to check the key",
     "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
     "license.manage": "Manage subscription \u2197",
-    "license.manageTip": "Opens the page for payment and devices",
+    "license.manageTip": "Opens the page for payment and subscription",
     "license.buy": "Buy Pro \u2197",
     "license.buyTip": "Opens the checkout page",
     "license.linkPending": "Payment pages aren't ready yet",
@@ -1213,7 +1219,7 @@
     "textStyle.noteLhPct": "{role}: \uC904 \uB192\uC774 {n}% \uC720\uC9C0 \u2014 \uBCC0\uC218 \uC5F0\uACB0 \uC548 \uD568",
     "textStyle.noteLsPct": "{role}: \uC790\uAC04 {n}% \uC720\uC9C0 \u2014 \uBCC0\uC218 \uC5F0\uACB0 \uC548 \uD568",
     // 설정 › 라이선스
-    "license.priceHint": "Pro $39/year \xB7 1 device",
+    "license.priceHint": "Pro {price}/year \xB7 1 Figma account",
     "license.setupHint": "Pre-release \u2014 key check and links don't work yet",
     // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
     "license.current": "Current: {tier} ({source}){expPart}",
@@ -1234,7 +1240,8 @@
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
-    "license.err.server.limit": "Device limit reached \u2014 remove another device first",
+    "license.err.server.taken": "This key is tied to another Figma account \u2014 contact us to move it",
+    "license.err.server.refunded": "This key was refunded",
     "license.err.server.server": "The key server isn't working \u2014 try again later",
     // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
     "license.err.badBody": "Couldn't read the server response",
@@ -1247,6 +1254,7 @@
     "license.err.notYet": "License not valid yet (nbf)",
     "license.err.iss": "Issuer (iss) mismatch",
     "license.err.aud": "Audience (aud) mismatch",
+    "license.err.sub": "License is for another account",
     "license.err.tier": "Unknown plan",
     "license.err.decode": "Couldn't decode the license",
     "license.err.alg": "No signature algorithm (alg=none rejected)",
@@ -13351,14 +13359,17 @@
     if (age <= GRACE_MS) return { tier: cache2.tier, status: "grace", stale: true };
     return { tier: "free", status: "expired", stale: true };
   }
-  var VERIFY_ERR_CODES = ["expired", "limit", "invalid", "server"];
+  var VERIFY_ERR_CODES = ["expired", "invalid", "taken", "refunded", "confirm", "server"];
+  var DROP_CACHE_CODES = ["expired", "invalid", "taken", "refunded", "confirm"];
+  function shouldDropCache(cache2, key, code, userId) {
+    if (!cache2 || !code || !userId) return false;
+    return DROP_CACHE_CODES.includes(code) && cache2.key === key && cache2.userId === userId;
+  }
   function isVerifyErrCode(v) {
     return typeof v === "string" && VERIFY_ERR_CODES.includes(v);
   }
-  function cacheFromVerify(key, v, now) {
-    const cache2 = { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now };
-    if (v.instanceId) cache2.instanceId = v.instanceId;
-    return cache2;
+  function cacheFromVerify(key, v, now, userId) {
+    return { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId };
   }
   function normalizeLicenseCache(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -13367,9 +13378,8 @@
     const tier = normalizeLegacyTier(o.tier);
     if (!tier) return null;
     if (typeof o.expiresAt !== "number" || typeof o.lastVerified !== "number") return null;
-    const cache2 = { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified };
-    if (typeof o.instanceId === "string" && o.instanceId) cache2.instanceId = o.instanceId;
-    return cache2;
+    if (typeof o.userId !== "string" || !o.userId) return null;
+    return { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId };
   }
 
   // src/lib/licenseConfig.ts
@@ -15793,7 +15803,7 @@
   }
   var bindLinkRunning = false;
   function effective() {
-    if (cache) {
+    if (cache && cache.userId === currentUserId()) {
       const ev = evaluateLicense(cache, Date.now());
       return { tier: ev.tier, source: "key", status: ev.status, expiresAt: cache.expiresAt };
     }
@@ -15850,6 +15860,23 @@
     post(__spreadValues({ type: "PREMIUM_REQUIRED", feature }, reqId != null ? { reqId } : {}));
     return false;
   }
+  function currentUserId() {
+    try {
+      const u = figma.currentUser;
+      return u && typeof u.id === "string" && u.id ? u.id : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function currentUserName() {
+    var _a;
+    try {
+      const n = (_a = figma.currentUser) == null ? void 0 : _a.name;
+      return typeof n === "string" && n ? n : void 0;
+    } catch (e) {
+      return void 0;
+    }
+  }
   function postLicense(note2, reqId) {
     const e = effective();
     post(__spreadProps(__spreadValues({
@@ -15864,7 +15891,9 @@
       expiresAt: e.expiresAt,
       note: note2 == null ? void 0 : note2.text,
       noteKind: note2 == null ? void 0 : note2.kind,
-      noteTip: note2 == null ? void 0 : note2.tip
+      noteTip: note2 == null ? void 0 : note2.tip,
+      userId: currentUserId(),
+      userName: currentUserName()
     }));
   }
   async function loadLicense() {
@@ -16170,8 +16199,8 @@
   }
   loadLicense().then(() => {
     postLicense();
-    if (cache && cache.instanceId && evaluateLicense(cache, Date.now()).stale) {
-      post({ type: "REQUEST_VERIFY", key: cache.key, instanceId: cache.instanceId });
+    if (cache && cache.userId === currentUserId() && evaluateLicense(cache, Date.now()).stale) {
+      post({ type: "REQUEST_VERIFY", key: cache.key });
     }
   });
   var SCAN_CAP = 1500;
@@ -16758,15 +16787,12 @@
         }
         case "LICENSE_VERIFIED": {
           if (msg.result.ok) {
-            const prev = cache;
-            if (prev == null ? void 0 : prev.instanceId) {
-              const keyChanged = prev.key !== msg.key;
-              const instChanged = !!msg.result.instanceId && prev.instanceId !== msg.result.instanceId;
-              if (keyChanged || instChanged) {
-                post({ type: "REQUEST_DEACTIVATE", key: prev.key, instanceId: prev.instanceId });
-              }
+            const uid = currentUserId();
+            if (!uid) {
+              postLicense({ text: t("license.signIn"), kind: "warn" }, msg.reqId);
+              break;
             }
-            cache = cacheFromVerify(msg.key, msg.result, Date.now());
+            cache = cacheFromVerify(msg.key, msg.result, Date.now(), uid);
             try {
               await figma.clientStorage.setAsync(CACHE_KEY, cache);
             } catch (e) {
@@ -16776,6 +16802,17 @@
             postLicense({ text: t(cache ? "license.noteGrace" : "license.noteOffline"), kind: "warn" }, msg.reqId);
           } else {
             const { code, error } = msg.result;
+            if (shouldDropCache(cache, msg.key, isVerifyErrCode(code) ? code : void 0, currentUserId())) {
+              cache = null;
+              try {
+                await figma.clientStorage.deleteAsync(CACHE_KEY);
+              } catch (e) {
+              }
+            }
+            if (code === "confirm") {
+              postLicense(void 0, msg.reqId);
+              break;
+            }
             postLicense({
               text: isVerifyErrCode(code) ? t(`license.err.server.${code}`) : t("license.verifyFailed"),
               kind: "warn",
@@ -16785,9 +16822,6 @@
           break;
         }
         case "CLEAR_LICENSE": {
-          if ((cache == null ? void 0 : cache.key) && cache.instanceId) {
-            post({ type: "REQUEST_DEACTIVATE", key: cache.key, instanceId: cache.instanceId });
-          }
           cache = null;
           try {
             await figma.clientStorage.deleteAsync(CACHE_KEY);

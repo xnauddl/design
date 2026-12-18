@@ -754,6 +754,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* B.122 SC-D1 · SC-D2 — .status가 전역 .warn · .ok를 덮지 않게(ia-v4 §2.15) */
     .status.warn { color: var(--color-state-warning); }
     .status.ok { color: var(--color-state-success); }
+    /* B.126 처음 묶기 확인 띠 — 카드 안 카드 금지(CLAUDE.md): 위 · 아래 선 + 옅은 배경 띠만 */
+    .lic-band { border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); background: var(--color-surface-secondary); padding: var(--space-2) var(--space-2); margin: var(--space-2) 0; border-radius: 0; }
+    .lic-band[hidden] { display: none; }
+    .lic-band .row { margin: var(--space-2) 0 0; }
 
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
@@ -2060,10 +2064,19 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="row">
         <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="Enter license key" spellcheck="false" style="flex:1; min-width:140px;" />
         <button id="btnVerify" data-i18n="license.verify">Check key</button>
-        <!-- 와이어엔 없지만 남긴다: 기기 1대 한도라 이 버튼 없이는 기기를 옮길 방법이 없다. -->
-        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="Frees this device's activation. Check the same key on your new device." data-i18n="license.clear">Remove from this device</button>
+        <!-- B.126 LA-D5: 이 기기에서만 지운다(서버 · 계정 묶음은 그대로). -->
+        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="Removes the key from this device only. It stays tied to your Figma account." data-i18n="license.clear">Remove key</button>
+      </div>
+      <!-- B.126 LA-D3 처음 묶기 확인 띠 — 카드 아님(위 · 아래 1px 선 + 옅은 배경, 둥근 모서리 · 옆 테두리 없음). 글은 ui.ts가 {name}을 넣어 그린다. -->
+      <div class="lic-band" id="licenseTieBand" hidden>
+        <div id="licenseTieAsk"></div>
+        <div class="row">
+          <button id="btnTie" class="primary ds-btn--primary" type="button" data-i18n="license.tie">Tie key</button>
+          <button id="btnTieCancel" type="button" data-i18n="common.cancel">Cancel</button>
+        </div>
       </div>
       <div class="muted" id="licenseInfo"></div>
+      <div class="muted" id="licenseTied" hidden></div>
       <!-- 결제·구독 관리는 LemonSqueezy 위임. 아이프레임에서 외부 링크를 못 열어 code의 openExternal 경유.
            licenseConfig가 아직 자리표시자면 ui.ts가 이 버튼을 숨기지 않고 잠근다(ia-v4 §4.10 · B.21 — 없는 페이지로 보내지 않고 사유를 보인다). -->
       <!-- 「구독」+「관리」 이원화 폐기(결정 2026-08-06) — 한 버튼이 티어에 따라 갈린다:
@@ -2071,7 +2084,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="row" id="licenseLinkRow">
         <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Buy Pro ↗</button>
       </div>
-      <div class="hint" id="licenseLinkHint" data-i18n="license.priceHint">Pro $39/year · 1 device</div>
+      <div class="hint" id="licenseLinkHint"></div><!-- 가격 글은 renderLicenseLink가 PRICE_LABEL로 그린다(B.126) -->
       <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Pre-release — key check and links don't work yet</div>
       <!-- 개발용 강제 티어: 사용자 화면 비노출(개발 시 display 해제). #tier id는 ui.ts가 참조하므로 DOM 유지. -->
       <div class="row" id="devTierRow" style="display:none;">
@@ -3188,12 +3201,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.title": "License",
     "license.keyPlaceholder": "Enter license key",
     "license.verify": "Check key",
-    "license.clear": "Remove from this device",
-    "license.clearTip": "Frees this device's activation. Check the same key on your new device.",
+    "license.clear": "Remove key",
+    "license.clearTip": "Removes the key from this device only. It stays tied to your Figma account.",
+    // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
+    "license.tieAsk": "Tie this key to {name}'s Figma account? To move it later, contact us.",
+    "license.tieAskNoName": "Tie this key to your Figma account? To move it later, contact us.",
+    "license.tie": "Tie key",
+    "license.tiedTo": "Tied to {name}'s Figma account",
+    "license.signIn": "Sign in to Figma to check the key",
     "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
     "license.manage": "Manage subscription \u2197",
-    "license.manageTip": "Opens the page for payment and devices",
+    "license.manageTip": "Opens the page for payment and subscription",
     "license.buy": "Buy Pro \u2197",
     "license.buyTip": "Opens the checkout page",
     "license.linkPending": "Payment pages aren't ready yet",
@@ -3338,7 +3357,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "textStyle.noteLhPct": "{role}: \uC904 \uB192\uC774 {n}% \uC720\uC9C0 \u2014 \uBCC0\uC218 \uC5F0\uACB0 \uC548 \uD568",
     "textStyle.noteLsPct": "{role}: \uC790\uAC04 {n}% \uC720\uC9C0 \u2014 \uBCC0\uC218 \uC5F0\uACB0 \uC548 \uD568",
     // 설정 › 라이선스
-    "license.priceHint": "Pro $39/year \xB7 1 device",
+    "license.priceHint": "Pro {price}/year \xB7 1 Figma account",
     "license.setupHint": "Pre-release \u2014 key check and links don't work yet",
     // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
     "license.current": "Current: {tier} ({source}){expPart}",
@@ -3359,7 +3378,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
-    "license.err.server.limit": "Device limit reached \u2014 remove another device first",
+    "license.err.server.taken": "This key is tied to another Figma account \u2014 contact us to move it",
+    "license.err.server.refunded": "This key was refunded",
     "license.err.server.server": "The key server isn't working \u2014 try again later",
     // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
     "license.err.badBody": "Couldn't read the server response",
@@ -3372,6 +3392,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.err.notYet": "License not valid yet (nbf)",
     "license.err.iss": "Issuer (iss) mismatch",
     "license.err.aud": "Audience (aud) mismatch",
+    "license.err.sub": "License is for another account",
     "license.err.tier": "Unknown plan",
     "license.err.decode": "Couldn't decode the license",
     "license.err.alg": "No signature algorithm (alg=none rejected)",
@@ -4916,7 +4937,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/license.ts
   var REVERIFY_MS = 24 * 60 * 60 * 1e3;
   var GRACE_MS = 14 * 24 * 60 * 60 * 1e3;
-  var VERIFY_ERR_CODES = ["expired", "limit", "invalid", "server"];
+  var VERIFY_ERR_CODES = ["expired", "invalid", "taken", "refunded", "confirm", "server"];
   function isVerifyErrCode(v) {
     return typeof v === "string" && VERIFY_ERR_CODES.includes(v);
   }
@@ -4924,17 +4945,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!json || typeof json !== "object") return { ok: false, error: t("license.err.badBody") };
     const o = json;
     if (typeof o.token === "string" && o.token) return { ok: true, token: o.token };
-    if (o.valid === false && typeof o.error === "string" && o.error) {
-      return isVerifyErrCode(o.code) ? { ok: false, error: o.error, code: o.code } : { ok: false, error: o.error };
+    if (o.valid === false) {
+      const error = typeof o.error === "string" && o.error ? o.error : "";
+      if (isVerifyErrCode(o.code)) return { ok: false, error: error || o.code, code: o.code };
+      if (error) return { ok: false, error };
     }
     return { ok: false, error: t("license.err.noToken") };
-  }
-  function pickInstanceId(json, prev) {
-    if (json && typeof json === "object") {
-      const v = json.instanceId;
-      if (typeof v === "string" && v) return v;
-    }
-    return prev;
   }
 
   // src/lib/licenseToken.ts
@@ -4981,6 +4997,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (opts.issuer && payload.iss !== opts.issuer) return { ok: false, error: t("license.err.iss") };
     if (opts.audience && payload.aud !== opts.audience) return { ok: false, error: t("license.err.aud") };
+    if (opts.subject && payload.sub !== opts.subject) return { ok: false, error: t("license.err.sub") };
     if (!isTier(payload.tier)) return { ok: false, error: t("license.err.tier") };
     return { ok: true, tier: payload.tier, expiresAt };
   }
@@ -5010,6 +5027,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var LICENSE_AUD = PLUGIN_ID;
   var LICENSE_ALG = "ES256";
   var LICENSE_PUBLIC_JWK = { kty: "EC", crv: "P-256", x: "PLACEHOLDER", y: "PLACEHOLDER" };
+  var PRICE_LABEL = "$39";
   var PURCHASE_URL = "https://example.lemonsqueezy.com/buy/PLACEHOLDER";
   function licenseLinksConfigured() {
     return !PURCHASE_URL.includes("PLACEHOLDER") && !PURCHASE_URL.includes("example.");
@@ -10606,14 +10624,61 @@ button.ds-tag { border: 0; cursor: pointer; }
   } else {
     $2("devTierRow").style.display = "none";
   }
+  var licUserId = null;
+  var licUserName = "";
+  var tiePendingKey = "";
+  async function userHash(id) {
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${PLUGIN_ID}:${id}`)));
+    let bin = "";
+    for (const b of d) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function openTieBand(key) {
+    tiePendingKey = key;
+    $2("licenseTieAsk").textContent = licUserName ? t("license.tieAsk", { name: licUserName }) : t("license.tieAskNoName");
+    $2("licenseTieBand").hidden = false;
+    $2("btnTie").focus({ preventScroll: true });
+  }
+  function closeTieBand(focusCheck = false) {
+    const had = $2("licenseTieBand").contains(document.activeElement);
+    tiePendingKey = "";
+    $2("licenseTieBand").hidden = true;
+    if (focusCheck || had) $2("btnVerify").focus({ preventScroll: true });
+  }
   $2("btnVerify").addEventListener("click", () => {
     const key = $2("licenseKey").value.trim();
+    if (!$2("licenseTieBand").hidden) closeTieBand();
     if (!key) {
       setStatus("licenseStatus", t("license.needKey"), "warn");
       return;
     }
+    if (!licUserId) {
+      setStatus("licenseStatus", t("license.signIn"), "warn");
+      return;
+    }
     setStatus("licenseStatus", t("common.verifying"), "");
     void verifyAndReport(key);
+  });
+  $2("btnTie").addEventListener("click", () => {
+    const key = tiePendingKey;
+    closeTieBand(true);
+    if (!key || !licUserId) return;
+    setStatus("licenseStatus", t("common.verifying"), "");
+    void verifyAndReport(key, { confirm: true });
+  });
+  $2("btnTieCancel").addEventListener("click", () => {
+    closeTieBand(true);
+    setStatus("licenseStatus", "", "");
+  });
+  $2("licenseTieBand").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeTieBand(true);
+    setStatus("licenseStatus", "", "");
+  });
+  $2("licenseKey").addEventListener("input", () => {
+    if (!$2("licenseTieBand").hidden) closeTieBand();
   });
   function b64urlToBytes(s) {
     const bin = base64UrlToString(s);
@@ -10633,13 +10698,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     const data = new TextEncoder().encode(signingInput);
     return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, b64urlToBytes(signatureB64), data);
   }
-  async function verifyAndReport(key, instanceId) {
+  async function verifyAndReport(key, opts = {}) {
+    if (!licUserId) return;
+    const user = await userHash(licUserId);
     let json;
     try {
       const resp = await fetch(VERIFY_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, pluginId: PLUGIN_ID, instanceId })
+        body: JSON.stringify(opts.confirm ? { key, user, pluginId: PLUGIN_ID, confirm: true } : { key, user, pluginId: PLUGIN_ID })
       });
       json = await resp.json().catch(() => null);
     } catch (e) {
@@ -10651,24 +10718,18 @@ button.ds-tag { border: 0; cursor: pointer; }
       const ext = extractSignedToken(json);
       if (!ext.ok) {
         send({ type: "LICENSE_VERIFIED", key, result: ext.code ? { ok: false, error: ext.error, code: ext.code } : { ok: false, error: ext.error } });
+        if (ext.code === "confirm" && !opts.background) {
+          setStatus("licenseStatus", "", "");
+          openTieBand(key);
+        }
         return;
       }
-      const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD }, subtleVerify);
-      result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, instanceId: pickInstanceId(json, instanceId) } : { ok: false, error: parsed.error };
+      const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: user }, subtleVerify);
+      result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt } : { ok: false, error: parsed.error };
     } catch (e) {
       result = { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
     send({ type: "LICENSE_VERIFIED", key, result });
-  }
-  async function deactivateInstance(key, instanceId) {
-    try {
-      await fetch(VERIFY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "deactivate", key, instanceId, pluginId: PLUGIN_ID })
-      });
-    } catch (e) {
-    }
   }
   var PAID_LOCK = "\u{1F512}";
   var PAID_FIELDS = [
@@ -10845,6 +10906,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   $2("btnClearLicense").addEventListener("click", () => {
     $2("licenseKey").value = "";
+    if (!$2("licenseTieBand").hidden) closeTieBand();
     send({ type: "CLEAR_LICENSE" });
   });
   $2("btnLicenseLink").addEventListener(
@@ -10858,10 +10920,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     const ready = licenseLinksConfigured();
     btn.title = ready ? tip : `${tip} \u2014 ${t("license.linkPending")}`;
     setLock(btn, ready ? null : "prereq", t("license.linkPending"));
+    $2("licenseLinkHint").textContent = t("license.priceHint", { price: PRICE_LABEL });
   }
   if (!licenseVerifyConfigured()) $2("licenseSetupHint").style.display = "";
   window.onmessage = (event) => {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
     const msg = event.data.pluginMessage;
     if (!msg) return;
     const silent = msg.reqId != null && silentReqs.delete(msg.reqId);
@@ -11060,9 +11123,14 @@ button.ds-tag { border: 0; cursor: pointer; }
         const source = msg.source === "key" ? t("license.srcKey", { statusPart }) : msg.source === "dev" ? t("license.srcDev") : t("license.srcNone");
         const expPart = msg.expiresAt ? t("license.expires", { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : "";
         $2("licenseInfo").textContent = t("license.current", { tier: msg.tier === "paid" ? "PRO" : msg.tier.toUpperCase(), source, expPart });
+        licUserId = (_n = msg.userId) != null ? _n : null;
+        licUserName = (_o = msg.userName) != null ? _o : "";
+        const tied = msg.tier === "paid" && msg.source === "key" && !!licUserName;
+        $2("licenseTied").hidden = !tied;
+        $2("licenseTied").textContent = tied ? t("license.tiedTo", { name: licUserName }) : "";
         if (false) $2("tier").value = msg.tier;
         if (msg.note) {
-          setStatus("licenseStatus", msg.note, (_n = msg.noteKind) != null ? _n : "ok");
+          setStatus("licenseStatus", msg.note, (_p = msg.noteKind) != null ? _p : "ok");
           if (msg.noteTip) $2("licenseStatus").title = msg.noteTip;
         }
         const tierChanged = isPaid !== msg.unlimited;
@@ -11097,10 +11165,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         break;
       }
       case "REQUEST_VERIFY":
-        void verifyAndReport(msg.key, msg.instanceId);
-        break;
-      case "REQUEST_DEACTIVATE":
-        void deactivateInstance(msg.key, msg.instanceId);
+        void verifyAndReport(msg.key, { background: true });
         break;
       case "ERROR": {
         let failFocusWas;

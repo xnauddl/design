@@ -44,7 +44,7 @@ import {
   evaluateLicense,
   cacheFromVerify,
   extractSignedToken,
-  pickInstanceId,
+  shouldDropCache,
   REVERIFY_MS,
   GRACE_MS,
   base64UrlToString,
@@ -357,16 +357,17 @@ test('normalizeLegacyTier — pro/team → paid 승격', () => {
   assert.equal(normalizeLegacyTier('enterprise'), null);
 });
 
-test('normalizeLicenseCache — 구 pro/team 캐시를 paid로 정규화', () => {
-  const base = { key: 'KEY-1', expiresAt: 9_999, lastVerified: 1_000 };
+test('normalizeLicenseCache — 구 pro/team 캐시를 paid로 정규화 · userId 필수(B.126)', () => {
+  const base = { key: 'KEY-1', expiresAt: 9_999, lastVerified: 1_000, userId: 'u1' };
   assert.deepEqual(normalizeLicenseCache({ ...base, tier: 'pro' }), { ...base, tier: 'paid' });
-  assert.deepEqual(normalizeLicenseCache({ ...base, tier: 'team', instanceId: 'inst-1' }), {
-    ...base,
-    tier: 'paid',
-    instanceId: 'inst-1',
-  });
+  // 옛 instanceId는 버린다(형태에 남기지 않음)
+  assert.deepEqual(normalizeLicenseCache({ ...base, tier: 'team', instanceId: 'inst-1' }), { ...base, tier: 'paid' });
   assert.equal(normalizeLicenseCache({ ...base, tier: 'enterprise' }), null);
   assert.equal(normalizeLicenseCache({ key: 'k' }), null);
+  // 사용자 id 없는 옛 기기 방식 캐시 → null
+  const { userId: _u, ...old } = base;
+  assert.equal(normalizeLicenseCache({ ...old, tier: 'paid', instanceId: 'inst-1' }), null);
+  assert.equal(normalizeLicenseCache({ ...base, tier: 'paid', userId: '' }), null);
 });
 
 /* ================= license.ts ================= */
@@ -411,11 +412,16 @@ test('extractSignedToken — 서명 토큰만 수용(평문 응답은 페이월 
     error: '구독이 만료되었습니다.',
   });
   // 서버가 붙인 code도 함께 넘긴다(화면 줄은 license.err.server.{code}, 원문은 툴팁 — 결정 5-(b)).
-  assert.deepEqual(extractSignedToken({ valid: false, error: 'activation limit reached', code: 'limit' }), {
+  assert.deepEqual(extractSignedToken({ valid: false, error: 'other account', code: 'taken' }), {
     ok: false,
-    error: 'activation limit reached',
-    code: 'limit',
+    error: 'other account',
+    code: 'taken',
   });
+  assert.equal(extractSignedToken({ valid: false, error: 'r', code: 'refunded' }).code, 'refunded');
+  // B.126: 알려진 code면 error가 없어도 넘긴다(confirm은 오류 글이 없다)
+  assert.deepEqual(extractSignedToken({ valid: false, code: 'confirm' }), { ok: false, error: 'confirm', code: 'confirm' });
+  // 옛 limit은 더 모르는 code — 원문만
+  assert.deepEqual(extractSignedToken({ valid: false, error: 'activation limit reached', code: 'limit' }), { ok: false, error: 'activation limit reached' });
   // 모르는 code는 넘기지 않는다 — 키 이름이 화면에 그대로 나오지 않게(license.verifyFailed로 간다).
   assert.deepEqual(extractSignedToken({ valid: false, error: '새 사유', code: 'weird' }), { ok: false, error: '새 사유' });
   // 사유가 있어도 절대 성공으로 승격되지 않는다.
@@ -427,29 +433,26 @@ test('extractSignedToken — 서명 토큰만 수용(평문 응답은 페이월 
   assert.equal(extractSignedToken('nope').ok, false);
 });
 
-test('pickInstanceId — 응답값 우선, 없으면 기존 유지', () => {
-  assert.equal(pickInstanceId({ instanceId: 'new' }, 'old'), 'new');
-  assert.equal(pickInstanceId({}, 'old'), 'old');
-  assert.equal(pickInstanceId({ instanceId: '' }, 'old'), 'old');
-  assert.equal(pickInstanceId({ instanceId: 7 }, 'old'), 'old');
-  assert.equal(pickInstanceId(null, undefined), undefined);
-});
-
-test('cacheFromVerify — 응답+키+now → 캐시', () => {
+test('cacheFromVerify — 응답+키+now+사용자 → 캐시(B.126)', () => {
   const v = { ok: true, tier: 'paid', expiresAt: 999 };
-  assert.deepEqual(cacheFromVerify('KEY-1', v, 500), {
+  assert.deepEqual(cacheFromVerify('KEY-1', v, 500, 'u1'), {
     key: 'KEY-1',
     tier: 'paid',
     expiresAt: 999,
     lastVerified: 500,
+    userId: 'u1',
   });
 });
 
-test('cacheFromVerify — instanceId 있으면 보관, 없으면 키 자체 없음', () => {
-  const withId = cacheFromVerify('KEY-1', { ok: true, tier: 'paid', expiresAt: 999, instanceId: 'inst-9' }, 500);
-  assert.equal(withId.instanceId, 'inst-9');
-  const withoutId = cacheFromVerify('KEY-1', { ok: true, tier: 'paid', expiresAt: 999 }, 500);
-  assert.ok(!('instanceId' in withoutId)); // undefined 키조차 두지 않음(캐시 형태 안정)
+test('shouldDropCache — 거절 사유 · 같은 키 · 캐시 주인 = 지금 사용자일 때만 지움(B.126 LA-D6)', () => {
+  const c = { key: 'K', tier: 'paid', expiresAt: 9, lastVerified: 1, userId: 'u1' };
+  for (const code of ['expired', 'invalid', 'taken', 'refunded', 'confirm']) assert.equal(shouldDropCache(c, 'K', code, 'u1'), true, code);
+  assert.equal(shouldDropCache(c, 'K', 'server', 'u1'), false, 'server는 grace 유지');
+  assert.equal(shouldDropCache(c, 'K', undefined, 'u1'), false, '모르는 사유 · 서명 실패는 유지');
+  assert.equal(shouldDropCache(c, 'OTHER', 'invalid', 'u1'), false, '다른 키를 확인한 거절');
+  assert.equal(shouldDropCache(c, 'K', 'taken', 'u2'), false, '다른 계정이 남의 키를 확인');
+  assert.equal(shouldDropCache(c, 'K', 'invalid', null), false);
+  assert.equal(shouldDropCache(null, 'K', 'invalid', 'u1'), false);
 });
 
 /* ================= licenseToken.ts (M2.1 서명 검증 코어) ================= */
@@ -483,6 +486,10 @@ test('validateLicenseClaims — 만료·iss·aud·tier', () => {
   });
   assert.equal(validateLicenseClaims({ tier: 'paid', exp: (now - 1) / 1000 }, now).ok, false); // 만료
   assert.equal(validateLicenseClaims(base, now, { issuer: 'other' }).ok, false); // iss 불일치
+  // B.126 sub — 지금 사용자 해시와 다르면 거부 · 같으면 통과 · 옵션 없으면 보지 않음
+  assert.equal(validateLicenseClaims({ ...base, sub: 'h1' }, now, { subject: 'h1' }).ok, true);
+  assert.equal(validateLicenseClaims({ ...base, sub: 'h2' }, now, { subject: 'h1' }).ok, false);
+  assert.equal(validateLicenseClaims(base, now, { subject: 'h1' }).ok, false);
   assert.equal(validateLicenseClaims({ tier: 'gold', exp }, now).ok, false); // 알 수 없는 티어
   assert.equal(validateLicenseClaims({ tier: 'paid' }, now).ok, false); // exp 없음
 });

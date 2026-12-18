@@ -12,8 +12,14 @@ TOKEN_TTL_DAYS = "30"
 LS_STORE_ID = ""
 LS_PRODUCT_ID = ""
 
+# B.126 — 키 ↔ Figma 계정 묶음. `npx wrangler kv namespace create BINDINGS`로 만든 id를 넣는다(배포 6번).
+[[kv_namespaces]]
+binding = "BINDINGS"
+id = "PLACEHOLDER_KV_ID"
+
 # 비밀(secret)은 커밋하지 말고 wrangler로 주입:
 #   npx wrangler secret put LICENSE_PRIVATE_JWK   # scripts/gen-license-keys.mjs의 private JWK(JSON)
+#   npx wrangler secret put LS_API_KEY            # B.126 — LemonSqueezy API 키(주문 환불 확인)
 #   npx wrangler secret put ADMIN_KEYS            # (선택) 오너 관리자 키, 쉼표 구분
 # 배포:
 #   npx wrangler deploy

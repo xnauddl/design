@@ -1,9 +1,11 @@
 /* ============================================================
    Cloudflare Worker — 라이선스 검증기 (수익화 검증 방식 C)
-   POST /verify { key, instanceName?, instanceId?, action? }
-     · action='verify'(기본): instanceId 있으면 해당 기기로 validate, 없으면 activate(activation_limit으로 기기 수 제한).
-       → 유효하면 ES256 서명 JWT와 기기 instanceId를 반환({ token, instanceId? }).
-     · action='deactivate': 해당 instanceId의 활성화를 LS에서 반납 → { deactivated: true }.
+   POST /verify { key, user, pluginId?, confirm? }  (B.126 — 키 1개 = Figma 계정 1개, ia-v4 §4.10)
+     · user = SHA-256("{PLUGIN_ID}:{figma.currentUser.id}") base64url(원래 id는 받지 않는다).
+     · LS validate(instance 없이 — 상품 Activation limit은 비워 무제한) → 첫 주문 환불 확인(LS API) →
+       KV BINDINGS[SHA-256(key)] = { user, boundAt, resets } 로 계정 묶음.
+       처음이면 confirm 없이는 { valid:false, code:'confirm' }, confirm:true면 묶고 토큰.
+       다른 user면 { valid:false, code:'taken' }. 토큰 클레임 sub = user.
      CORS: 플러그인 UI iframe에서 호출하므로 모든 응답에 CORS 헤더 + OPTIONS 프리플라이트 처리.
    플러그인은 공개키로 토큰을 검증하고 clientStorage에 캐시(오프라인 grace).
    비밀(개인키·LS 설정)은 Worker secret/vars로만 보관 — 디자인 데이터는 다루지 않음.
@@ -17,11 +19,12 @@
      LS_STORE_ID          (var)    우리 LemonSqueezy 스토어 id. 이 스토어의 키만 받는다.
      LS_PRODUCT_ID        (var)    우리 상품 id. 이 상품의 키만 받는다(다른 판매자 · 다른 상품의 LS 키 거부).
                                    둘 중 하나라도 비어 있으면 모든 키 검증을 거부한다(설정 누락 — 실패 쪽으로 닫음).
+     LS_API_KEY           (secret) LemonSqueezy API 키 — 주문 환불 확인(B.126 LA-D7). 없으면 code server.
+     BINDINGS             (KV)     키 해시 → 계정 묶음(B.126 LA-D2). 옮기기는 README "계정 옮기기".
    ============================================================ */
 
 const LS_VALIDATE = 'https://api.lemonsqueezy.com/v1/licenses/validate';
-const LS_ACTIVATE = 'https://api.lemonsqueezy.com/v1/licenses/activate';
-const LS_DEACTIVATE = 'https://api.lemonsqueezy.com/v1/licenses/deactivate';
+const LS_ORDERS = 'https://api.lemonsqueezy.com/v1/orders/';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // 플러그인 UI는 별도 출처(브라우저 iframe)에서 호출하므로 CORS가 필요하다.
@@ -57,7 +60,7 @@ async function signJwt(payload, privateJwk) {
 /** 토큰 발급: tier=paid, exp=min(라이선스 만료, now+TTL).
  *  licenseExpiryMs: 0/유한하지 않음 = 만료 없음(평생 라이선스) → TTL만 적용.
  *  과거 시각이면 그대로 캡 → 토큰이 즉시 만료되어 플러그인이 거부(만료 구독 방어). */
-async function issueToken(env, licenseExpiryMs) {
+async function issueToken(env, licenseExpiryMs, user) {
   const ttlDays = Number(env.TOKEN_TTL_DAYS || 30);
   const now = Date.now();
   let exp = now + ttlDays * DAY_MS;
@@ -68,6 +71,7 @@ async function issueToken(env, licenseExpiryMs) {
     aud: env.LICENSE_AUD,
     iat: Math.floor(now / 1000),
     exp: Math.floor(exp / 1000),
+    sub: user,
   };
   return signJwt(payload, JSON.parse(env.LICENSE_PRIVATE_JWK));
 }
@@ -79,7 +83,7 @@ function productConfig(env) {
   return store && product ? { store, product } : null;
 }
 
-/** LS 응답의 키가 우리 스토어 · 상품 것인가. LS는 activate · validate 응답의 meta에 store_id · product_id(숫자)를 준다. */
+/** LS 응답의 키가 우리 스토어 · 상품 것인가. LS는 validate 응답의 meta에 store_id · product_id(숫자)를 준다. */
 function isOwnProduct(data, cfg) {
   const meta = (data && data.meta) || {};
   return String(meta.store_id ?? '') === cfg.store && String(meta.product_id ?? '') === cfg.product;
@@ -92,6 +96,25 @@ async function lsCall(url, params) {
     body: new URLSearchParams(params),
   });
   return r.json();
+}
+
+/** SHA-256 → base64url(KV 열쇠 — 키 원문을 저장하지 않는다). */
+async function sha256b64url(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return b64urlFromBytes(new Uint8Array(d));
+}
+
+/** 첫 주문이 환불됐나(LA-D7). 'refunded' | 'ok'. 호출 실패는 throw(→ server). 부분 환불(partial_refund)은 통과. */
+async function orderRefunded(env, orderId) {
+  if (!env.LS_API_KEY) throw new Error('LS_API_KEY 없음');
+  if (orderId == null || orderId === '') throw new Error('order_id 없음');
+  const r = await fetch(LS_ORDERS + encodeURIComponent(String(orderId)), {
+    headers: { Accept: 'application/vnd.api+json', Authorization: `Bearer ${env.LS_API_KEY}` },
+  });
+  if (!r.ok) throw new Error(`주문 조회 ${r.status}`);
+  const j = await r.json();
+  const st = j && j.data && j.data.attributes ? j.data.attributes.status : undefined;
+  return st === 'refunded' ? 'refunded' : 'ok';
 }
 
 export default {
@@ -107,78 +130,55 @@ export default {
     }
     const key = typeof req.key === 'string' ? req.key.trim() : '';
     if (!key) return json({ valid: false, error: '라이선스 키 없음' }, 400);
-    const instanceName = typeof req.instanceName === 'string' ? req.instanceName : (env.LICENSE_AUD || 'plugin');
-    // 이전 활성화에서 받아 플러그인이 보관한 instance_id(있으면 해당 기기로 바인딩 재검증/반납).
-    const instanceId = typeof req.instanceId === 'string' && req.instanceId ? req.instanceId : '';
-    const action = typeof req.action === 'string' ? req.action : 'verify';
+    // 사용자 해시(B.126). 없으면 옛 플러그인의 요청 — code 없이 거절.
+    const user = typeof req.user === 'string' && req.user ? req.user : '';
+    if (!user) return json({ valid: false, error: '사용자 정보 없음(플러그인을 업데이트해 주세요)' }, 400);
+    const confirm = req.confirm === true;
 
-    // 해제(deactivate): 이 기기의 활성화 슬롯을 LS에서 반납 → 같은/다른 기기 재활성화 가능.
-    if (action === 'deactivate') {
-      if (!instanceId) return json({ deactivated: false, error: 'instanceId 없음' }, 400);
-      try {
-        const data = await lsCall(LS_DEACTIVATE, { license_key: key, instance_id: instanceId });
-        if (data.deactivated === true) return json({ deactivated: true });
-        return json({ deactivated: false, error: data.error || '비활성화 실패' }, 200);
-      } catch (e) {
-        return json({ deactivated: false, error: `검증 서버 오류: ${e && e.message ? e.message : e}` }, 502);
-      }
-    }
-
-    // 오너 관리자 키(선택) — LS 없이 장기 paid 토큰(스모크 테스트용).
+    // 오너 관리자 키(선택) — LS 없이 장기 paid 토큰(스모크 테스트용). 묶지 않지만 sub는 넣는다(플러그인이 sub를 본다).
     const adminKeys = (env.ADMIN_KEYS || '').split(',').map((s) => s.trim()).filter(Boolean);
     if (adminKeys.includes(key)) {
-      const token = await issueToken(env, Date.now() + 365 * DAY_MS);
+      const token = await issueToken(env, Date.now() + 365 * DAY_MS, user);
       return json({ token });
     }
 
     // 우리 스토어 · 상품 설정이 없으면 어떤 키도 받지 않는다(설정 누락으로 아무 LS 키나 통과하는 일을 막음).
     const cfg = productConfig(env);
     if (!cfg) return json({ valid: false, error: '검증 서버 설정 누락(LS_STORE_ID · LS_PRODUCT_ID)', code: 'server' }, 500);
+    if (!env.BINDINGS) return json({ valid: false, error: '검증 서버 설정 누락(BINDINGS)', code: 'server' }, 500);
 
     try {
-      // 1) 기존 기기: 저장된 instance_id로 validate(특정 활성 인스턴스에 바인딩).
-      let data = null;
-      if (instanceId) data = await lsCall(LS_VALIDATE, { license_key: key, instance_id: instanceId });
-
-      // 2) 신규/무효 기기: activate로 인스턴스 등록(LS activation_limit으로 기기 수 제한).
-      //    ⚠ instance 없는 validate로 폴백하지 않는다 — 그랬다간 activation_limit이 무력화됨(기기 한도 우회).
-      let newInstanceId = instanceId;
-      if (!data || data.valid !== true) {
-        data = await lsCall(LS_ACTIVATE, { license_key: key, instance_name: instanceName });
-        if (data.activated === true && data.instance && typeof data.instance.id === 'string') {
-          newInstanceId = data.instance.id;
-        }
-      }
-
+      // 1) 키 자체 확인 — instance 없이(상품 Activation limit 비움 = 무제한). activate는 쓰지 않는다(B.126).
+      const data = await lsCall(LS_VALIDATE, { license_key: key });
       const lk = data.license_key || {};
-      // 활성 판정은 인스턴스에 바인딩된 신호만 신뢰: validate(instance_id) 성공 또는 activate 성공.
-      // lk.status==='active'만으로 통과시키지 않는다(한도 초과 응답에도 status가 active일 수 있음).
-      const active = data.valid === true || data.activated === true;
-      if (!active) {
-        const msg = data.error || (lk.status === 'expired' ? '구독이 만료되었습니다.' : '유효하지 않은 라이선스 키이거나 기기 활성화 한도를 초과했습니다.');
-        // code: 플러그인이 해요체 문구(license.err.server.*)를 고르는 기계용 사유. error 원문은 옛 플러그인 호환으로 둔다.
-        // 한도 판정은 두 값이 모두 숫자일 때만 — 아니면 '잘못된 키'로 본다(LS 응답 형태가 다를 때 오판 방지).
-        const atLimit =
-          typeof lk.activation_limit === 'number' &&
-          typeof lk.activation_usage === 'number' &&
-          lk.activation_usage >= lk.activation_limit;
-        const code = lk.status === 'expired' ? 'expired' : atLimit ? 'limit' : 'invalid';
-        return json({ valid: false, error: msg, code }, 200);
+      if (lk.status === 'expired') return json({ valid: false, error: '구독이 만료되었습니다.', code: 'expired' }, 200);
+      if (data.valid !== true) return json({ valid: false, error: data.error || '유효하지 않은 라이선스 키입니다.', code: 'invalid' }, 200);
+      if (!isOwnProduct(data, cfg)) return json({ valid: false, error: '이 플러그인의 라이선스 키가 아닙니다.', code: 'invalid' }, 200);
+
+      // 2) 첫 주문 환불 확인(LA-D7). 조회 실패는 아래 catch → server(플러그인은 캐시 유지).
+      if ((await orderRefunded(env, data.meta && data.meta.order_id)) === 'refunded') {
+        return json({ valid: false, error: '환불된 키입니다.', code: 'refunded' }, 200);
       }
-      // 다른 판매자 · 다른 상품의 LemonSqueezy 키는 거부한다. 방금 activate로 슬롯을 잡았으면 되돌린다(best-effort —
-      // 남의 키의 활성화 슬롯을 우리가 쓰지 않게).
-      if (!isOwnProduct(data, cfg)) {
-        if (data.activated === true && newInstanceId) {
-          try { await lsCall(LS_DEACTIVATE, { license_key: key, instance_id: newInstanceId }); } catch { /* best-effort */ }
-        }
-        return json({ valid: false, error: '이 플러그인의 라이선스 키가 아닙니다.', code: 'invalid' }, 200);
+
+      // 3) 계정 묶음(LA-D2 · LA-D3). user가 null이면 판매자가 옮기기로 비운 것 — 없음과 같다(LA-D4).
+      const slot = await sha256b64url(key);
+      const raw = await env.BINDINGS.get(slot);
+      let rec = null;
+      try { rec = raw ? JSON.parse(raw) : null; } catch { rec = null; }
+      const bound = rec && typeof rec.user === 'string' && rec.user ? rec.user : '';
+      if (!bound) {
+        if (!confirm) return json({ valid: false, error: 'confirm', code: 'confirm' }, 200);
+        const resets = rec && Array.isArray(rec.resets) ? rec.resets : [];
+        await env.BINDINGS.put(slot, JSON.stringify({ user, boundAt: new Date().toISOString(), resets }));
+      } else if (bound !== user) {
+        return json({ valid: false, error: '다른 Figma 계정에 묶인 키입니다.', code: 'taken' }, 200);
       }
+
       // 라이선스 만료(구독 종료일). 형식 불량(NaN)은 0(만료 없음)으로 처리해 토큰 시각이 오염되지 않게 한다.
       const parsedExpiry = lk.expires_at ? Date.parse(lk.expires_at) : 0;
       const expiryMs = Number.isNaN(parsedExpiry) ? 0 : parsedExpiry;
-      const token = await issueToken(env, expiryMs);
-      // 플러그인은 instanceId를 캐시에 보관 → 다음 재검증 때 되돌려보내 같은 기기로 validate.
-      return json(newInstanceId ? { token, instanceId: newInstanceId } : { token });
+      const token = await issueToken(env, expiryMs, user);
+      return json({ token });
     } catch (e) {
       return json({ valid: false, error: `검증 서버 오류: ${e && e.message ? e.message : e}`, code: 'server' }, 502);
     }

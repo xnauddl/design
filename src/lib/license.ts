@@ -15,8 +15,8 @@ export interface LicenseCache {
   expiresAt: number;
   /** 마지막 성공 검증 시각(ms epoch). */
   lastVerified: number;
-  /** LS 기기 인스턴스 식별자 — 재검증 시 같은 기기로 validate하기 위해 보관(없을 수 있음). */
-  instanceId?: string;
+  /** 묶인 Figma 사용자 id(원래 값 — 이 기기에만 있고 서버로 보내지 않는다. B.126 LA-D6). 지금 사용자와 다르면 쓰지 않는다. */
+  userId: string;
 }
 
 /** 이 주기보다 오래되면 온라인 시 재검증 권장. */
@@ -56,12 +56,22 @@ export interface VerifyOk {
   ok: true;
   tier: Tier;
   expiresAt: number;
-  /** 검증 서버가 돌려준 기기 인스턴스 식별자(있으면 캐시에 보관해 재검증 때 되돌려보냄). */
-  instanceId?: string;
 }
 /** 서버가 붙여 보내는 거부 사유(workers/verify) — 화면 줄 문구 license.err.server.{code}를 고른다. */
-export type VerifyErrCode = 'expired' | 'limit' | 'invalid' | 'server';
-export const VERIFY_ERR_CODES: readonly VerifyErrCode[] = ['expired', 'limit', 'invalid', 'server'];
+/** B.126: taken = 다른 Figma 계정에 묶인 키 · refunded = 환불 · confirm = 처음 묶기 전 확인(오류 아님 — 글 없음). limit 없앰. */
+export type VerifyErrCode = 'expired' | 'invalid' | 'taken' | 'refunded' | 'confirm' | 'server';
+export const VERIFY_ERR_CODES: readonly VerifyErrCode[] = ['expired', 'invalid', 'taken', 'refunded', 'confirm', 'server'];
+/** 이 사유로 거절되면 저장해 둔 라이선스를 지운다(LA-D6). server · 오프라인은 남긴다(grace). */
+export const DROP_CACHE_CODES: readonly VerifyErrCode[] = ['expired', 'invalid', 'taken', 'refunded', 'confirm'];
+
+/**
+ * 서버 거절 뒤 캐시를 지울까(LA-D6) — 사유가 DROP_CACHE_CODES이고, 그 키가 캐시의 키이며, 캐시 주인이 지금 사용자일 때만.
+ * (같은 컴퓨터에서 다른 계정이 남의 키를 확인해도 주인의 캐시는 지우지 않는다.)
+ */
+export function shouldDropCache(cache: LicenseCache | null, key: string, code: VerifyErrCode | undefined, userId: string | null): boolean {
+  if (!cache || !code || !userId) return false;
+  return DROP_CACHE_CODES.includes(code) && cache.key === key && cache.userId === userId;
+}
 export function isVerifyErrCode(v: unknown): v is VerifyErrCode {
   return typeof v === 'string' && (VERIFY_ERR_CODES as readonly string[]).includes(v);
 }
@@ -96,32 +106,23 @@ export function extractSignedToken(
   if (!json || typeof json !== 'object') return { ok: false, error: t('license.err.badBody') };
   const o = json as { token?: unknown; valid?: unknown; error?: unknown; code?: unknown };
   if (typeof o.token === 'string' && o.token) return { ok: true, token: o.token };
-  if (o.valid === false && typeof o.error === 'string' && o.error) {
-    // 서버가 code를 붙였으면 함께 넘긴다(옛 서버는 없다 — 그때는 원문만).
-    return isVerifyErrCode(o.code) ? { ok: false, error: o.error, code: o.code } : { ok: false, error: o.error };
+  if (o.valid === false) {
+    const error = typeof o.error === 'string' && o.error ? o.error : '';
+    // 서버가 알려진 code를 붙였으면 error 유무와 상관없이 넘긴다(B.126 — confirm은 오류 글이 없다).
+    if (isVerifyErrCode(o.code)) return { ok: false, error: error || o.code, code: o.code };
+    if (error) return { ok: false, error };
   }
   return { ok: false, error: t('license.err.noToken') };
 }
 
-/** 응답의 기기 instanceId(문자열일 때만) — 없으면 기존 캐시 값을 유지. */
-export function pickInstanceId(json: unknown, prev?: string): string | undefined {
-  if (json && typeof json === 'object') {
-    const v = (json as { instanceId?: unknown }).instanceId;
-    if (typeof v === 'string' && v) return v;
-  }
-  return prev;
-}
-
-/** 성공 응답 + 키 + 현재시각 → 저장할 캐시. */
-export function cacheFromVerify(key: string, v: VerifyOk, now: number): LicenseCache {
-  const cache: LicenseCache = { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now };
-  if (v.instanceId) cache.instanceId = v.instanceId; // 없으면 키 자체를 두지 않음(캐시 형태 안정).
-  return cache;
+/** 성공 응답 + 키 + 현재시각 + 지금 Figma 사용자 id → 저장할 캐시(B.126). */
+export function cacheFromVerify(key: string, v: VerifyOk, now: number, userId: string): LicenseCache {
+  return { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId };
 }
 
 /**
  * clientStorage에서 읽은 캐시 정규화. 구 3티어(pro/team)는 paid로 승격.
- * 필수 필드가 없거나 tier를 알 수 없으면 null(손상 캐시 무시).
+ * 필수 필드(userId 포함 — B.126)가 없거나 tier를 알 수 없으면 null(손상 캐시 무시).
  */
 export function normalizeLicenseCache(raw: unknown): LicenseCache | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -130,7 +131,7 @@ export function normalizeLicenseCache(raw: unknown): LicenseCache | null {
   const tier = normalizeLegacyTier(o.tier);
   if (!tier) return null;
   if (typeof o.expiresAt !== 'number' || typeof o.lastVerified !== 'number') return null;
-  const cache: LicenseCache = { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified };
-  if (typeof o.instanceId === 'string' && o.instanceId) cache.instanceId = o.instanceId;
-  return cache;
+  // B.126: 사용자 id가 없는 캐시(옛 기기 방식)는 버린다 — 출시 전이라 실제 사용자는 없다.
+  if (typeof o.userId !== 'string' || !o.userId) return null;
+  return { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId };
 }

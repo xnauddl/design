@@ -35,27 +35,19 @@ npx wrangler deploy
 ## 5. 테스트
 - LemonSqueezy **test mode** 키로 검증 흐름 확인.
 - 또는 `ADMIN_KEYS`에 넣은 오너 키로 즉시 `paid` 토큰 발급(스모크 테스트).
-- 다른 상품(또는 다른 스토어)의 키 → `{ valid: false, code: "invalid" }`이고 방금 잡은 활성화 슬롯은 반납되는지 확인.
+- 다른 상품(또는 다른 스토어)의 키 → `{ valid: false, code: "invalid" }`.
+- 같은 키를 다른 Figma 계정에서 → `code: "taken"` · 환불한 키 → `code: "refunded"`.
 
 ## API
-`POST /verify` body `{ "key": "...", "instanceName": "..."?, "instanceId": "..."?, "action": "verify"|"deactivate"? }`
-
-**검증(`action` 생략 또는 `"verify"`)**
-→ 성공 `{ "token": "<JWT>", "instanceId": "..."? }` · 실패 `{ "valid": false, "error": "..." }`
-- `instanceId` 없음 → **activate**(신규 기기 등록, `activation_limit`으로 기기 수 제한). 응답의 `instanceId`를 플러그인이 캐시에 보관.
-- `instanceId` 있음 → 해당 기기로 **validate**(재검증). 실패하면 activate로 재등록(한도 적용).
-- **우리 키만:** LS가 유효하다고 해도 응답 `meta.store_id` · `meta.product_id`가 `LS_STORE_ID` · `LS_PRODUCT_ID`와 다르면(또는 meta가 없으면) 거부 `{ valid: false, code: "invalid" }`. 이번 요청에서 activate로 슬롯을 잡았으면 deactivate로 되돌린다(best-effort). 두 설정이 비어 있으면 LS를 부르지 않고 `500 { valid: false, code: "server" }`.
-
-**해제(`action: "deactivate"`)** body `{ "action": "deactivate", "key": "...", "instanceId": "..." }`
-→ 성공 `{ "deactivated": true }` · 실패 `{ "deactivated": false, "error": "..." }`
-- 이 기기의 활성화 슬롯을 LS에서 반납 → 같은/다른 기기에서 재활성화 가능. 플러그인 「해제」 버튼이 호출(best-effort).
-
+`POST /verify` body `{ "key": "...", "user": "<사용자 해시>", "pluginId": "..."?, "confirm": true? }` — 자세한 순서는 아래 "B.126".
+→ 성공 `{ "token": "<JWT>" }`(클레임 `sub` = user) · 실패 `{ "valid": false, "error": "...", "code": "expired" | "invalid" | "refunded" | "confirm" | "taken" | "server" }`
+- `user` 없음 → 400 `{ valid:false, error }`(code 없음 — 옛 플러그인).
+- `confirm` = 처음 묶기 전 확인 요청(플러그인이 띠를 연다). `confirm: true`로 다시 보내면 묶는다.
+- **우리 키만:** 응답 `meta.store_id` · `meta.product_id`가 `LS_STORE_ID` · `LS_PRODUCT_ID`와 다르면 `invalid`. 두 설정이 비어 있으면 LS를 부르지 않고 `500 code server`. `BINDINGS`가 없어도 `500 code server`.
 - 모든 응답에 CORS 헤더(`Access-Control-Allow-Origin: *`)를 부여하고 `OPTIONS` 프리플라이트를 처리한다 — 플러그인 UI iframe에서 호출 가능.
-
-> ⚠️ 기기 1대(activation limit=1): instance 없는 validate로 폴백하지 않으므로 한도가 실제로 적용된다. 「해제」가 LS 슬롯을 반납하므로 기기 교체도 플러그인 내에서 처리(포털 수동 해제는 폴백).
+- 기기 수는 세지 않는다(같은 계정이면 몇 대든). 해제(deactivate) 요청은 없다 — 플러그인 [Remove key]는 그 기기에서만 지운다.
 
 ## B.126 — 키 1개 = Figma 계정 1개 (명세: `docs/ia-v4.md` §4.10 "라이선스 키 = Figma 계정 1개")
-> 아래 "API" 절은 B.126 구현 PR에서 이 내용으로 바꾼다(지금 코드는 아직 기기 방식).
 
 `POST /verify { key, user, confirm? }` — `user` = `SHA-256("{PLUGIN_ID}:{figma.currentUser.id}")`(PLUGIN_ID = `design-system-linker`) base64url.
 1. 관리자 키 → 토큰(`sub: user` · 묶지 않음)
