@@ -7491,6 +7491,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   ⑤ `make.done.*` 부분은 `parts.join(' · ')`로 이어지고 첫 부분이 될 수 있어 모두 대문자로 시작(PR 2 메모 ②와 같음). `make.done.placesTs`는 `make.done.sentCreateBind`의 {b}에 들어가 "… and connected 12 spots and 3 text style spots"처럼 and가 두 번 나올 수 있다 — 받아들인다.
   ⑥ `apply.t.*`는 한국어와 같이 짧은 이름(여백 하위 칸 "Top" 등).
   ⑦ `make.tagHas` "Exists" · `make.tagReuse` "Reused" · `make.tagManual` "Your own" — 세 태그가 서로 다른 말.
+  ⑨ 개수 두 개 버튼(`v4.makeLinkN` "Create {n}, connect {p} →" · `make.runLinkN`)은 24자 안에 들게 "spots"를 뺀다 — 무엇을 연결하는지는 같은 카드 · 화면의 "spots" 글이 말한다. `make.done.create`가 `make.done.sentCreateBind` 안에서 " · "를 품는 것은 받아들인다(EN-P11 — 키를 나누지 않음).
   ⑧ 검사: terms 2를 "미리보기 또는 `\bpreview\b`"로(EN-P2). 테스트 기대 글은 이 표 값으로.
 
 | 키 | 지금 한국어 | 영어 |
@@ -7511,8 +7512,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `wizard.seq.darkKept` |  · 직접 고친 Semantic {n}개는 그대로 |  · kept {n} Semantic {n#variable\|variables} you edited |
 | `wizard.seq.darkUpToDate` | Dark 연결이 모두 되어 있음 | All Dark values already filled |
 | `wizard.seq.darkMigrate` | 다크 구조를 옮겨야 해요 — 테마 화면에서 [다크 만들기]를 눌러 주세요 | Dark needs updating — press “Create Dark” in Tools |
-| `wizard.seq.darkNoTarget` | 플러그인 Semantic이 없어 건너뜀 — 먼저 변수를 만들어 주세요 | Skipped — no plugin Semantic · create variables first |
-| `wizard.seq.darkNothing` | 연결할 Semantic이 없음 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | Nothing to fill — no Semantic color aliases Global |
+| `wizard.seq.darkNoTarget` | 플러그인 Semantic이 없어 건너뜀 — 먼저 변수를 만들어 주세요 | Skipped — create Semantic variables first |
+| `wizard.seq.darkNothing` | 연결할 Semantic이 없음 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | Nothing to fill — no Semantic color points to a Global |
 | `wizard.seq.textStyles` | 텍스트 스타일 새로 {created} · 바뀜 {updated} | {created} new · {updated} updated |
 | `wizard.seq.textStylesLinked` |  · 글자 {a}개에 연결 |  · connected to {a} text {a#layer\|layers} |
 | `wizard.seq.textStylesMissing` |  · 확인할 것 {k}개 |  · {k} to check |
@@ -7554,7 +7555,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `apply.t.radius-bl` | 왼쪽 아래 | Bottom left |
 | `apply.t.radius-br` | 오른쪽 아래 | Bottom right |
 | `apply.reason.no-scope` | 용도에 맞는 속성이 없음 | No property in its scope |
-| `apply.reason.no-prop` | 그 속성이 없는 레이어 | Layer lacks that property |
+| `apply.reason.no-prop` | 그 속성이 없는 레이어 | Layer has no such property |
 | `apply.reason.not-autolayout` | 오토 레이아웃 아님 | Not auto layout |
 | `apply.reason.no-stroke` | 보이는 선 없음 | No visible stroke |
 | `apply.reason.no-shadow` | 그림자 없음 | No shadow |
@@ -7587,12 +7588,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `v4.noVarsFile` | 이 파일엔 아직 변수가 없어요 | No variables in this file yet |
 | `v4.reading` | 선택을 읽는 중… | Reading selection… |
 | `v4.libOnly` | 라이브러리 변수만 써요 · 연결은 피그마 오른쪽 패널에서 해요 | Library variables only · connect in Figma's right panel |
-| `v4.libSame` | 라이브러리에 같은 값 {k}곳 — 오른쪽 패널에서 연결해요 | {k} {k#spot\|spots} match the library — use the right panel |
+| `v4.libSame` | 라이브러리에 같은 값 {k}곳 — 오른쪽 패널에서 연결해요 | {k} {k#spot\|spots} match library values — see right panel |
 | `v4.makeArrow` | 변수 만들기 → | Create variables → |
 | `v4.find0` | 연결할 곳 | Spots to connect |
 | `v4.linkPlaces` | 연결할 곳 {m}곳 | {m} {m#spot\|spots} to connect |
 | `v4.makeValues` | 새로 만들 값 {n}개 | {n} {n#value\|values} to create |
-| `v4.makeLinkN` | {n}개 만들고 {p}곳 연결 → | Create {n}, connect {p} {p#spot\|spots} → |
+| `v4.makeLinkN` | {n}개 만들고 {p}곳 연결 → | Create {n}, connect {p} → |
 | `v4.findTip` | 인스턴스 안쪽 · 숨긴 레이어 제외 — 인스턴스의 메인 컴포넌트는 포함 | Skips layers inside instances and hidden layers. Includes the instances' main components. |
 | `v4.mainsLine` | 선택 밖 메인 컴포넌트 {c}개도 함께 연결해요 | Also connects {c} main {c#component\|components} outside the selection |
 | `v4.mainsMore` | 외 {n}개 | + {n} more |
@@ -7626,7 +7627,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `v4.deletedN` | 삭제된 변수 {n}곳 | {n} {n#spot\|spots} connected to deleted variables |
 | `v4.select` | 선택 | Select |
 | `v4.unbind` | 연결 풀기 | Disconnect |
-| `v4.unbound` | 삭제된 변수 연결 {k}곳을 풀었어요 · {undo}로 되돌리기 | Disconnected {k} {k#spot\|spots} from deleted variables · {undo} to undo |
+| `v4.unbound` | 삭제된 변수 연결 {k}곳을 풀었어요 · {undo}로 되돌리기 | Disconnected {k} deleted-variable {k#spot\|spots} · {undo} to undo |
 | `v4.unboundFailed` |  · {m}곳은 풀지 못했어요 |  · couldn't disconnect {m} |
 | `v4.unbindFail.font` | 글꼴을 불러오지 못함 | Font not loaded |
 | `v4.unbindFail.error` | 피그마 오류 | Figma error |
@@ -7647,7 +7648,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `make.freeSemTop` | 🔒 Semantic은 유료예요 | 🔒 Semantic variables are Pro |
 | `make.globalN` | Global {g}개 | {g} Global |
 | `mkc.subFree` | 찾은 값으로 Global 변수를 만들어요 · 개수 제한은 없어요 | Creates Global variables from found values · no limit |
-| `mkc.subPaid` | 찾은 값으로 Global · Semantic 변수를 만들고 연결해요 | Creates Global · Semantic variables and connects them |
+| `mkc.subPaid` | 찾은 값으로 Global · Semantic 변수를 만들고 연결해요 | Creates Global and Semantic variables and connects them |
 | `mkc.link` | {o}곳 연결 → | Connect {o} {o#spot\|spots} → |
 | `mkc.label` | {name}에서 많이 쓴 값 | Most-used values · {name} |
 | `mkc.titleLib` | 변수가 연결되지 않은 값 {n}곳 | {n} {n#spot\|spots} without variables |
@@ -7656,7 +7657,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `mkc.readFailed` | 선택을 읽지 못했어요 | Couldn't read the selection |
 | `make.license` | 라이선스 → | License → |
 | `make.tabsAria` | 만들 것 | What to create |
-| `make.semTop` | 켠 Global을 따라 함께 만들어요 | Created along with the Global turned on |
+| `make.semTop` | 켠 Global을 따라 함께 만들어요 | Created along with turned-on Globals |
 | `make.tsTop` | 켠 스타일만 만들어요 | Only turned-on text styles get created |
 | `make.semNone` | 켠 Global이 없어 만들 Semantic이 없어요 | No Global on — no Semantic to create |
 | `make.semZero` | 만들 Semantic이 없어요 | No Semantic to create |
@@ -7666,7 +7667,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `make.optDark` | 다크 모드 | Dark mode |
 | `make.run` | 변수 만들기 | Create variables |
 | `make.runN` | 변수 {g}개 만들기 | Create {g} {g#variable\|variables} |
-| `make.runLinkN` | {g}개 만들고 {p}곳 연결 | Create {g}, connect {p} {p#spot\|spots} |
+| `make.runLinkN` | {g}개 만들고 {p}곳 연결 | Create {g}, connect {p} |
 | `make.needLink` | 만들 변수가 없어요 — 바로 연결을 켜 주세요 | Nothing to create — turn on “Connect now” |
 | `make.nothing` | 만들 변수도 연결할 곳도 없어요 | Nothing to create or connect |
 | `make.runStyles` | 텍스트 스타일 {t}개 만들기 | Create {t} text {t#style\|styles} |
@@ -7684,8 +7685,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `make.styleOnly` | 스타일만 | Text style only |
 | `make.tagManualTip` | 직접 만든 변수라 덮어쓰지 않아요 | You created this variable — it won't be overwritten |
 | `make.rowAria` | {name} 만들기 | Create {name} |
-| `make.semNote` | 레이어에는 Semantic이 연결돼요 · Global을 끄면 그 Semantic도 빠져요 | Layers get Semantic · Global off drops its Semantic |
-| `make.tsNote` | 이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 연결돼요 | Double-click to rename · turn on Global Typography for variables |
+| `make.semNote` | 레이어에는 Semantic이 연결돼요 · Global을 끄면 그 Semantic도 빠져요 | Layers get connected to Semantic. Turning off a Global drops its Semantic. |
+| `make.tsNote` | 이름을 더블클릭하면 고칠 수 있어요 · Global 탭 Typography에서 켠 속성만 변수로 연결돼요 | Double-click a name to edit it. Only properties turned on in Global › Typography get variables. |
 | `make.tsVarHint` | Global 탭에서 Typography를 켜면 스타일에 변수가 연결돼요 | Turn on Typography in Global to connect variables |
 | `make.tsDup` | 스타일 이름이 겹쳐요 | Duplicate text style name |
 | `make.tsExists` | 이미 있는 스타일 이름이에요 | A text style with this name exists |
@@ -7695,7 +7696,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `make.runLocked` | 만드는 동안은 바꿀 수 없어요 | Can't change while creating |
 | `make.partialTitle` | 일부 단계가 끝나지 않았어요 | Some steps didn't finish |
 | `make.partialKept` | 만든 변수는 남아 있어요 · 변수 탭에서 볼 수 있어요 | Created variables stay · see the Variables tab |
-| `make.partialStatus` | 변수 만들기 일부 실패 | Create variables partly failed |
+| `make.partialStatus` | 변수 만들기 일부 실패 | Some “Create variables” steps didn't finish |
 | `make.stepOf` | {i}/{n}단계 | Step {i}/{n} |
 | `make.stepOff` | 껐음 | Turned off |
 | `make.stepCancelled` | 취소해서 건너뜀 | Skipped — canceled |
