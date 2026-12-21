@@ -134,6 +134,8 @@ export default {
     } catch {
       return json({ valid: false, error: 'Bad request body' }, 400);
     }
+    // 본문이 객체가 아니면(null · 문자열 · 배열) 같은 400(RA-D8 ③).
+    if (!req || typeof req !== 'object' || Array.isArray(req)) return json({ valid: false, error: 'Bad request body' }, 400);
     const key = typeof req.key === 'string' ? req.key.trim() : '';
     if (!key) return json({ valid: false, error: 'No license key' }, 400);
     // 사용자 해시(B.126). 없으면 옛 플러그인의 요청 — code 없이 거절.

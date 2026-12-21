@@ -496,7 +496,7 @@ function collectSize(acc: Accumulator, node: SceneNode): void {
 
 /* ---------- radius ---------- */
 function collectRadius(acc: Accumulator, node: SceneNode): void {
-  if (!('cornerRadius' in node)) return;
+  if (!('topLeftRadius' in node)) return; // 모서리 넷이 있는 레이어만(RA-D3 — Star · Polygon 등은 모서리 변수를 받지 않음)
   const r = (node as { cornerRadius: number | typeof figma.mixed }).cornerRadius;
   const corners = ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'] as const;
   if (r !== figma.mixed && typeof r !== 'number') return;

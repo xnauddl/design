@@ -280,7 +280,7 @@ test('extractFromSelection — 색/타이포/간격/크기/반경 수집 + dedup
     fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, visible: true }], // 같은 검정 → dedup
     strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 }, visible: true }],
     strokeWeight: 2,
-    cornerRadius: 4,
+    cornerRadius: 4, topLeftRadius: 4, topRightRadius: 4, bottomLeftRadius: 4, bottomRightRadius: 4,
   };
   const frame = {
     type: 'FRAME',
@@ -298,7 +298,7 @@ test('extractFromSelection — 색/타이포/간격/크기/반경 수집 + dedup
     layoutSizingVertical: 'FIXED',
     width: 200,
     height: 100,
-    cornerRadius: 8,
+    cornerRadius: 8, topLeftRadius: 8, topRightRadius: 8, bottomLeftRadius: 8, bottomRightRadius: 8,
     children: [text, rect],
   };
   // 크기는 아이콘 · 아바타만 — 오토레이아웃 안의 24×24 아이콘

@@ -104,6 +104,11 @@ export function readWeightStyle(style: string): { weight: number; italic: boolea
 }
 
 /* ---------- 치수 표현 ---------- */
+/** 내보내는 숫자는 소수 셋째 자리까지(RA-D11 — Figma float32 0.1 → 0.10000000149011612). */
+export const num3 = (n: number): number => Number(n.toFixed(3));
+/** 투명도 토큰 값(Figma 0–100) → 내보내는 0–1(RA-D11). */
+const opacity01 = (v: unknown): number => num3(Number(v) / 100);
+
 /** FLOAT(px) 토큰 값을 형식 문자열로. fontSize만 rem 옵션 적용, 나머지 px. */
 function dimension(token: ExportToken, opts: ExportOptions): string {
   const n = Number(token.value);
@@ -111,7 +116,7 @@ function dimension(token: ExportToken, opts: ExportOptions): string {
     const r = n / opts.base;
     return `${Number(r.toFixed(4))}rem`;
   }
-  return `${n}px`;
+  return `${num3(n)}px`;
 }
 
 /** 토큰의 리터럴 값을 CSS 문자열로(별칭 제외). */
@@ -122,13 +127,13 @@ function cssLiteral(token: ExportToken, opts: ExportOptions): string {
     case 'fontFamily':
       return String(token.value);
     case 'opacity':
-      return String(token.value);
+      return String(opacity01(token.value));
     case 'lineHeight':
     case 'letterSpacing':
       // #16: 원본 단위(description, "160%")가 있으면 우선, 없으면 px.
-      return token.description ?? `${Number(token.value)}px`;
+      return token.description ?? `${num3(Number(token.value))}px`;
     case 'fontWeight':
-      return String(splitWeightStyle(token.value as string | number).weight);
+      return String(num3(splitWeightStyle(token.value as string | number).weight));
     case 'fontSize':
     case 'spacing':
     case 'radius':
@@ -386,22 +391,41 @@ const W3C_TYPE: Partial<Record<TokenKind, string>> = {
   letterSpacing: 'letterSpacing', // 비표준
 };
 
-/** 별칭 대상 이름 → W3C 참조 `{a.b.c}`. */
-const w3cRef = (name: string): string => `{${name.split('/').filter(Boolean).join('.')}}`;
+/** `$root` 판정 집합(RA-D1) — 파일 전체 이름 가운데 다른 이름의 앞 경로인 이름(`/`로 이은 정규 경로). */
+type W3CRooted = ReadonlySet<string>;
+const segsOf = (name: string): string[] => name.split('/').filter(Boolean);
+/** 파일 전체 이름 집합 → 다른 이름의 앞 경로인 이름들(DTCG 2025.10 `$root`). */
+function rootedNames(names: Iterable<string>): Set<string> {
+  const all = new Set<string>();
+  const prefixes = new Set<string>();
+  for (const n of names) {
+    const segs = segsOf(n);
+    all.add(segs.join('/'));
+    for (let i = 1; i < segs.length; i++) prefixes.add(segs.slice(0, i).join('/'));
+  }
+  return new Set([...all].filter((n) => prefixes.has(n)));
+}
+/** 토큰 이름 → 나무 안 경로(그룹이기도 한 이름이면 끝에 `$root`). */
+const w3cPath = (name: string, rooted: W3CRooted): string[] => {
+  const segs = segsOf(name);
+  return rooted.has(segs.join('/')) ? [...segs, '$root'] : segs;
+};
+/** 별칭 대상 이름 → W3C 참조 `{a.b.c}`(대상이 `$root`면 `{a.b.$root}`). */
+const w3cRef = (name: string, rooted: W3CRooted): string => `{${w3cPath(name, rooted).join('.')}}`;
 
-function w3cValue(token: ExportToken, opts: ExportOptions): string | number {
-  if (token.aliasOf) return w3cRef(token.aliasOf);
+function w3cValue(token: ExportToken, opts: ExportOptions, rooted: W3CRooted): string | number {
+  if (token.aliasOf) return w3cRef(token.aliasOf, rooted);
   switch (token.kind) {
     case 'color':
     case 'fontFamily':
       return String(token.value);
     case 'lineHeight':
     case 'letterSpacing':
-      return token.description ?? `${Number(token.value)}px`; // #16: 원본 단위 우선
+      return token.description ?? `${num3(Number(token.value))}px`; // #16: 원본 단위 우선
     case 'opacity':
-      return Number(token.value);
+      return opacity01(token.value); // 0–1(RA-D11)
     case 'fontWeight':
-      return splitWeightStyle(token.value as string | number).weight;
+      return num3(splitWeightStyle(token.value as string | number).weight);
     case 'fontSize':
     case 'spacing':
     case 'radius':
@@ -421,28 +445,43 @@ interface W3CLeaf {
 type W3CNode = { [key: string]: W3CNode | W3CLeaf };
 
 /** 한 토큰의 W3C 잎(+ italic 짝 잎 — 비표준 fontStyle). */
-function w3cLeaves(t: ExportToken, opts: ExportOptions): { leaf: W3CLeaf; style?: W3CLeaf } {
-  const leaf: W3CLeaf = { $value: w3cValue(t, opts) };
+function w3cLeaves(t: ExportToken, opts: ExportOptions, rooted: W3CRooted): { leaf: W3CLeaf; style?: W3CLeaf } {
+  const leaf: W3CLeaf = { $value: w3cValue(t, opts, rooted) };
   const ty = W3C_TYPE[t.kind];
   if (ty) leaf.$type = ty;
   const italic = !t.aliasOf && t.kind === 'fontWeight' && splitWeightStyle(t.value as string | number).italic;
   return italic ? { leaf, style: { $type: 'fontStyle', $value: 'italic' } } : { leaf };
 }
 
+/**
+ * 나무에 잎 하나를 넣는다. 이름이 그룹이기도 하면 `{이름}.$root`(RA-D1 — 잎 안에 자식을 넣지 않음).
+ * `sibling`(italic 짝)은 `$root`가 아니라 부모 안 `{이름}-style` 형제 키.
+ */
+function w3cPut(root: W3CNode, name: string, rooted: W3CRooted, leaf: W3CLeaf, sibling?: W3CLeaf): void {
+  const segs = segsOf(name);
+  const path = w3cPath(name, rooted);
+  let node = root;
+  for (let i = 0; i < path.length - 1; i++) {
+    const key = path[i];
+    const cur = node[key];
+    if (!cur) node[key] = {};
+    else if ('$value' in cur) node[key] = { $root: cur as W3CLeaf }; // 판정 밖에서 겹쳐도 잎 안 자식은 만들지 않음
+    node = node[key] as W3CNode;
+  }
+  node[path[path.length - 1]] = leaf;
+  if (sibling) {
+    let parent = root;
+    for (let i = 0; i < segs.length - 1; i++) parent = parent[segs[i]] as W3CNode;
+    parent[`${segs[segs.length - 1]}-style`] = sibling;
+  }
+}
+
 /** 토큰들 → 이름 경로 나무(세트 하나의 몸통 — ia-v4 §2.12 WJ-D2). 넣는 순서 = 받은 순서. */
-function w3cTree(tokens: readonly ExportToken[], opts: ExportOptions): W3CNode {
+function w3cTree(tokens: readonly ExportToken[], opts: ExportOptions, rooted: W3CRooted): W3CNode {
   const root: W3CNode = {};
   for (const t of tokens) {
-    const segs = t.name.split('/').filter(Boolean);
-    let node = root;
-    for (let i = 0; i < segs.length - 1; i++) {
-      const key = segs[i];
-      if (!node[key] || '$value' in node[key]) node[key] = (node[key] as W3CNode) ?? {};
-      node = node[key] as W3CNode;
-    }
-    const { leaf, style } = w3cLeaves(t, opts);
-    node[segs[segs.length - 1]] = leaf;
-    if (style) node[`${segs[segs.length - 1]}-style`] = style;
+    const { leaf, style } = w3cLeaves(t, opts, rooted);
+    w3cPut(root, t.name, rooted, leaf, style);
   }
   return root;
 }
@@ -459,14 +498,20 @@ function toW3C(tokens: readonly ExportToken[], opts: ExportOptions, textStyles: 
     root[name] = node;
     order.push(name);
   };
+  // `$root` 판정은 파일 전체 이름 집합 하나로(RA-D1 — 세트 · 모드 세트 · 별칭 참조가 같은 경로).
+  const rooted = rootedNames([
+    ...tokens.map((t) => t.name),
+    ...modes.flatMap((m) => m.tokens.map((t) => t.name)),
+    ...textStyles.map((st) => `${TYPO_PREFIX}/${st.name}`),
+  ]);
   const TIERS = [['Global', 'global'], ['Semantic', 'semantic']] as const;
-  for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t) => t.collection === tier), opts));
+  for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t) => t.collection === tier), opts, rooted));
   const typo: W3CNode = {};
-  textStylesToW3C([...textStyles].sort(byName), opts, typo);
+  textStylesToW3C([...textStyles].sort(byName), opts, typo, rooted);
   put('typography', typo);
-  const sig = (t: ExportToken): string => JSON.stringify(w3cLeaves(t, opts));
+  const sig = (t: ExportToken): string => JSON.stringify(w3cLeaves(t, opts, rooted));
   for (const m of modes) {
-    for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts));
+    for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts, rooted));
   }
   if (order.length) root.$metadata = { tokenSetOrder: order };
   return JSON.stringify(root, null, 2);
@@ -739,13 +784,14 @@ export function exportClashes(tokens: readonly ExportToken[], modes: readonly Ex
 
 /* ---------- 텍스트 스타일(typography) ---------- */
 const TYPO_PREFIX = 'typography';
-const pct = (n: number): string => `${Number(n.toFixed(2))}%`;
+// 숫자는 모두 셋째 자리(RA-D11 — 전에는 % · 행간 · 자간 둘째 자리, 글자 크기 px 반올림 없음). rem은 넷째 자리.
+const pct = (n: number): string => `${num3(n)}%`;
 const lineHeightStr = (lh: ExportTextStyle['lineHeight']): string =>
-  lh.unit === 'auto' ? 'normal' : lh.unit === 'percent' ? pct(lh.value) : `${Number(lh.value.toFixed(2))}px`;
+  lh.unit === 'auto' ? 'normal' : lh.unit === 'percent' ? pct(lh.value) : `${num3(lh.value)}px`;
 const letterSpacingStr = (ls: ExportTextStyle['letterSpacing']): string =>
-  ls.unit === 'percent' ? pct(ls.value) : `${Number(ls.value.toFixed(2))}px`;
+  ls.unit === 'percent' ? pct(ls.value) : `${num3(ls.value)}px`;
 const fontSizeStr = (px: number, opts: ExportOptions): string =>
-  opts.fontSizeUnit === 'rem' ? `${Number((px / opts.base).toFixed(4))}rem` : `${px}px`;
+  opts.fontSizeUnit === 'rem' ? `${Number((px / opts.base).toFixed(4))}rem` : `${num3(px)}px`;
 
 function textStylesToCss(styles: readonly ExportTextStyle[], opts: ExportOptions, bases: readonly string[]): string[] {
   const lines: string[] = [];
@@ -762,25 +808,18 @@ function textStylesToCss(styles: readonly ExportTextStyle[], opts: ExportOptions
   return lines;
 }
 
-function textStylesToW3C(styles: readonly ExportTextStyle[], opts: ExportOptions, root: W3CNode): void {
+function textStylesToW3C(styles: readonly ExportTextStyle[], opts: ExportOptions, root: W3CNode, rooted: W3CRooted): void {
   for (const st of styles) {
-    const segs = [TYPO_PREFIX, ...st.name.split('/').filter(Boolean)];
-    let node = root;
-    for (let i = 0; i < segs.length - 1; i++) {
-      const key = segs[i];
-      if (!node[key] || '$value' in node[key]) node[key] = (node[key] as W3CNode) ?? {};
-      node = node[key] as W3CNode;
-    }
     const { weight, italic } = splitWeightStyle(st.fontStyle);
     const value: Record<string, string | number> = {
       fontFamily: st.fontFamily,
       fontSize: fontSizeStr(st.fontSize, opts),
-      fontWeight: weight,
+      fontWeight: num3(weight),
       lineHeight: lineHeightStr(st.lineHeight), // DTCG는 number(배율)를 권하지만 원본 %를 그대로 보존(2026-10-28 결정)
       letterSpacing: letterSpacingStr(st.letterSpacing),
     };
     if (italic) value.fontStyle = 'italic';
-    node[segs[segs.length - 1]] = { $type: 'typography', $value: value as unknown as string };
+    w3cPut(root, `${TYPO_PREFIX}/${st.name}`, rooted, { $type: 'typography', $value: value as unknown as string });
   }
 }
 

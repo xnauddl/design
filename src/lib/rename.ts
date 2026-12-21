@@ -2125,7 +2125,7 @@ export function nameHintRole(name: string): string | null {
     if (last) {
       const before = w[w.length - 2];
       for (const [head, tails, role] of HINT_PAIRS) if (before === head && tails.includes(last)) return role; // LR-D29 짝 먼저
-      if (HINT_EN[last]) return HINT_EN[last];
+      if (Object.prototype.hasOwnProperty.call(HINT_EN, last)) return HINT_EN[last]; // 자기 키만(RA-D2 — constructor 등)
       // 2. 꼬리 규칙은 nav · tab 낱말 뒤에만.
       const prev = w[w.length - 2];
       if (prev && NEUTRAL_TAILS.has(last) && NAV_EN.has(prev)) return 'nav';

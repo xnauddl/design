@@ -155,7 +155,7 @@ export const cgApplyKey = (fileName: string, applyRunId: string): string => `${c
 export const APPLY_KEEP_MS = 30 * 24 * 3600 * 1000;
 export function isApplyRecord(x: unknown): x is CgApplyRecord {
   const r = x as CgApplyRecord;
-  return !!r && typeof r === 'object' && r.v === 1 && typeof r.applyRunId === 'string' && Array.isArray(r.targets);
+  return !!r && typeof r === 'object' && r.v === 1 && typeof r.applyRunId === 'string' && Array.isArray(r.targets) && r.targets.every((t) => !!t && typeof t === 'object'); // 항목도(RA-D8 ④)
 }
 /** 적용 기록 저장소 — 공간이 부족하면 다른 파일의 `cg.saved/`만 지우고 다시(§8.4 — cg.gen/ · cg.apply/는 자동으로 지우지 않음). */
 export function createApplyStore(kv: CgKv, now: () => number = () => Date.now()) {

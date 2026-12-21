@@ -1554,7 +1554,7 @@ function bindFrame(node: SceneNode, ctx: Ctx): void {
 }
 
 function bindRadius(node: SceneNode, ctx: Ctx): void {
-  if (!('cornerRadius' in node)) return;
+  if (!('topLeftRadius' in node)) return; // RA-D3
   const r = (node as { cornerRadius: number | typeof figma.mixed }).cornerRadius;
   const corners = ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'] as const;
   const values = corners.map((c) => (r !== figma.mixed && typeof r === 'number' ? r : Number((node as unknown as Record<string, number>)[c]) || 0));

@@ -111,7 +111,7 @@ export async function snapNode(node: SceneNode, path: LayerPath, insideComponent
       sizing: { h: String(f.layoutSizingHorizontal), v: String(f.layoutSizingVertical) },
     };
   }
-  if ('cornerRadius' in node) {
+  if ('topLeftRadius' in node) { // 모서리 넷이 있는 레이어만(RA-D3)
     const r = n.cornerRadius;
     if (r === MIXED()) s.radius = [Number(n.topLeftRadius) || 0, Number(n.topRightRadius) || 0, Number(n.bottomRightRadius) || 0, Number(n.bottomLeftRadius) || 0];
     else if (typeof r === 'number' && r) s.radius = r;
