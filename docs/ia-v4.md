@@ -76,6 +76,7 @@
 | 내보내기 단추 자리 EX-D1–EX-D5 (결정 2026-12-17 — 명세 §2.13 · 체크 B.119. 구현 · 실기 확인 끝 2026-12-17 — #318) | 2026-12-17 사용자 결정(ROADMAP 7-4 다시 열기 — 대략 시안 `b119/rough/` v3 「시안 OK」 · 코멘트 "검색 옆으로 옮기면 여기(탭 줄) 버튼은 삭제" · "좌측 판넬은 이 UI 그대로"). **EX-D1** 탭 줄 [내보내기](`#btnHeadExport`)를 없애고 변수 탭 머리 줄로 옮김(입구는 하나) · **EX-D2** 자리 = 검색 칸 바로 뒤 · [안 쓰는 변수 찾기] 앞, 아이콘 Lucide `download`, 툴팁 · 이름 "코드로 내보내기" 그대로 · **EX-D3** 누르면 지금 팝업 그대로(`openExportPopup` — 닫으면 포커스 이 단추, 그사이 빈 상태가 되면 빈 상태 [＋ 변수 만들기]) · 잠금 없음 그대로 · **EX-D4** 머리 줄이 안 보일 때(불러오는 중 · 변수 0개 빈 상태 · 다른 탭 · 설정)는 내보내기 입구가 없다 — 받아들임(2026-12-17 사용자 — 빈 상태 줄 단추 안 B를 시안에서 보고 "삭제하자") · **EX-D5** 바꾸지 않음: 왼쪽 트리(컬렉션 ▾ · 모든 변수 · 그룹) · 오른쪽 표(모드마다 열 — VF-D1) · 목록 순서(B.41) · 팝업 · 설정. 7-4 옛 잠금의 사이드바 모드 트리 · WJ-D5 재사용 · ⋯ 항목 빼기는 하지 않는다 |
 | 변수 탭 빈 상태 VE-D1–VE-D5 (결정 2026-12-17 — 명세 §2.14 · 체크 B.120. 구현 · 실기 확인 끝 2026-12-17 — #319) | 2026-12-17 사용자 결정(정밀 시안 코멘트 "선택에서 변수 만들기 · 변수 만들기가 같은 규모로 같은 줄 — 혼란" → 대략 시안 3안 `b119/empty-rough/` 가운데 **안 1**). **VE-D1** 가운데 묶음 = 제목 「아직 변수가 없어요」 · 설명 1줄(등급별 새 키 둘) · 주 버튼 [선택에서 변수 만들기] · **VE-D2** 기준이 없으면 주 버튼 잠김 + 아래 안내 `status.noSelection` · **VE-D3** [＋ 변수 만들기]는 목록 화면과 같은 **아래 고정 줄**(빈 상태는 창 전체 폭) · **VE-D4** 포커스 · Toast 자리 · **VE-D5** 바꾸지 않음(컬렉션 규칙 · 검색어 지움 · 머리 줄 · 사이드바 숨김) |
 | 스타일 → 변수 ST-D1–ST-D9 (결정 2026-12-18 — 명세 §4.11b · 체크 B.127. 아직 구현 전) | 2026-12-18 사용자 「모두 추천」(Q1–Q5 A). 도구 탭 새 줄 "Styles to variables" — 이 파일의 로컬 색 · 글자 · 효과(그림자 색) 스타일 값으로 Global을 만들거나 다시 쓰고, 스타일 이름으로 Semantic을 만들어 **스타일 안에 붙인다**(스타일 · 레이어는 그대로). 전부 무료(ST-D6 — F1 · F2 예외, B.128 JSON 가져오기와 같은 선. 처음 ST-D1 "F1 그대로"를 바꿈). 그러데이션 · 이미지 칠은 건너뜀(skipped), 이미 붙은 칸은 그대로 · 줄에 상태 꼬리 · + 표시 없음(ST-D7 · ST-D9) · 글자는 속성마다 아래 줄(ST-D8) |
+| 텍스트 스타일 내보내기 변수 참조 TV-D1–TV-D3 (결정 2026-12-18 — 명세 §2.17 · 체크 B.131. 구현됨 — PR #334, 실기 pass 2026-12-18) | 2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 A. **TV-D1** 연결된 칸은 W3C `{…}` · CSS `var(…)` · **TV-D2** 가리킬 변수 = 변수 별칭의 ① 걸음(남는 변수까지, ②′ 없음, 못 닿으면 값) · 종류 · 풀린 값이 같을 때만 참조(TV-P2) · **TV-D3** Figma 연결만(값 같은 변수 추측 안 함) |
 
 ## 1. 왜 바꾸나
 
@@ -915,6 +916,37 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 | 별칭 Semantic `bg` → Global `color/brand`(꼬리 받음) | `var(--color-brand)` | `var(--color-brand-2)` |
 
 - **하지 않음:** 바탕 이름이 `--`만 남는 이름(ASCII 기호뿐 — 지금도 `--`) 고치기(`--`는 CSS가 예약한 이름이고, 그런 줄 하나뿐인 파일은 CN-D6 검사가 `--` 뒤 글자를 찾지 못해 "토큰 없음"으로 거른다 — 지금과 같음, 받아들임) · ASCII 밖 글자 이스케이프(CSS Syntax 3 최신 초안은 ident에 쓸 수 있는 ASCII 밖 글자를 좁혔다 — `×` · `→` 등. 지금 브라우저가 받는지는 확인하지 않음, 받아들임) · CSS 이름 대소문자 살리기(CSS 사용자 정의 속성은 대소문자를 가리지만 지금 소문자 규칙 유지) · 꼬리가 붙었다는 알림(상태 줄은 B20-D7로 늘 "파일을 저장했어요") · W3C JSON.
+
+### 2.17 텍스트 스타일 내보내기 — 연결된 칸은 변수 참조로 (B.131, 2026-12-18 사용자 결정)
+
+계기: 2026-12-18 B.128(JSON 가져오기) 스레드에서 사용자 "그럼 우리도 내보낼 때 묶어서 보내야 맞지 않나?". 결정 **Q1 A · Q2 A · Q3 A**(사용자 "131 - 모두 A"). 대략 시안 `/mnt/project-files/b131/rough/b131-rough.png`. ia-v3 §4.4 "나중 후보: 텍스트 스타일을 변수 참조(`var(…)`)로 내기"와 ia-v3 A.23 앞 목록의 같은 후보를 이 절이 가져온다.
+
+**지금(main `b1ef4d6`):** `code.ts` EXPORT가 로컬 텍스트 스타일마다 값만 읽어 `ExportTextStyle`(글꼴 · 스타일 · 크기 · 줄 높이 · 자간)을 만들고, `exporters.ts` `textStylesToW3C`(`typography` 세트 — WJ-D4) · `textStylesToCss`(TEXT STYLES 블록)가 값을 그대로 낸다. 스타일 칸에 변수가 연결돼 있어도(`TextStyle.boundVariables`) 읽지 않는다. 텍스트 스타일 도구가 만든 스타일은 글자 크기가 변수에 연결되고, 굵기는 대개(Regular로 대신한 스타일 등은 빠짐), 글꼴은 같은 값 Global이 있을 때, 줄 높이 · 자간은 px일 때 연결된다(% 스타일은 연결을 풀고 % 그대로 — `textStyle.noteLhPct` · `noteLsPct`)(§4.11 · ia-v3 §4.4 굵기 변수). 연결하면 줄 높이 · 자간 단위는 px가 된다(Figma).
+
+- **TV-D1 W3C · CSS 둘 다(Q1 A).** 연결된 칸은 W3C에서 별칭 `"{a.b.c}"`(변수 별칭과 같은 `w3cRef` — WJ-D2), CSS에서 `var(--…)`(이름표 — §2.16 CN-D5, 변수 줄과 같은 이름 · 꼬리)로 낸다. 연결 안 된 칸 · 참조로 내지 못하는 칸(TV-D2 · TV-P2)은 지금처럼 값.
+- **TV-D2 가리킬 변수 = 변수 별칭의 ① 걸음(Q2 A).** 칸에 연결된 변수 X에서 시작해, X가 **남는 변수**(내보내는 계층 1 · 2이고 ⓪을 통과해 dedupe에서 이긴 변수 — `resolveWith`의 `survivors`, 기본 모드 기준)면 X의 이름으로 낸다. 아니면 X의 **기본 모드 값이 별칭**일 때 그 대상으로 넘어가 같은 검사를 되풀이한다(ia-v3 §4.4 ①과 같은 걸음). **②′(같은 이름 Global에 진 대상을 남은 Global로 바꿔 가리킴)은 쓰지 않는다** — ②′은 두 Global의 출력을 견줘야 하고, 스타일 칸은 TV-P2가 출력을 따로 견주므로 ①만으로 충분하다(진 Global에 직접 연결된 칸은 값). 값에 닿거나 · 대상을 로컬 변수에서 못 찾거나(다른 파일 라이브러리 변수 · 지워진 변수) · 이미 지난 변수로 돌아오거나(고리) · 읽기가 `ALIAS_READ_LIMIT`(12 — `reaches`와 같은 상한, 첫 읽기 포함)에 닿으면 **값**으로 낸다. 예: 숨은 계층(3) 변수 → 그 별칭 대상 Global이 남으면 그 Global로. 같은 이름 Global이 있어 dedupe에서 진 Semantic(별칭이 아닌 값)에 연결된 칸 → 값.
+- **TV-D3 Figma 연결만(Q3 A).** 연결 안 된 칸은 값이 같은 변수가 있어도 참조로 바꾸지 않는다(추측하지 않음). 연결은 텍스트 스타일 도구 · B.127(스타일 → 변수)이 한다.
+- **TV-P1 칸 ↔ 연결 칸.** 내보내는 다섯 칸만 본다: `fontFamily` ← `boundVariables.fontFamily` · `fontSize` ← `fontSize` · `fontWeight` ← `fontWeight`, 없으면 `fontStyle` · `lineHeight` ← `lineHeight` · `letterSpacing` ← `letterSpacing`. `paragraphSpacing` · `paragraphIndent`는 내보내는 칸이 없어 보지 않는다. 기울임 칸(W3C `fontStyle: "italic"` · CSS `-font-style: italic`)은 늘 스타일 값으로 낸다(굵기가 참조여도 — 스타일의 글꼴 스타일 이름에 "Italic"이 있을 때만 나오는 지금 규칙 그대로).
+- **TV-P2 종류 · 풀린 값이 같을 때만 참조.** TV-D2로 찾은 변수 T를 참조로 내려면 둘 다 맞아야 한다. 하나라도 아니면 값.
+  1. **종류:** T의 내보내기 종류(`kind` — `code.ts` `kindOf`)가 칸과 같다 — `fontFamily`→`fontFamily` · `fontSize`→`fontSize` · `fontWeight`→`fontWeight` · `lineHeight`→`lineHeight` · `letterSpacing`→`letterSpacing`. 까닭: 값 모양이 종류로 정해진다(예: 종류가 `other`인 숫자 변수는 `16` 단위 없이, 종류가 `other`인 글 변수 `font-style/bold`는 `Bold`로 나가 쓸 수 없다. 이름이 `font-weight/…`인 글 변수는 `fontWeight`라 `700`으로 나가 맞다).
+  2. **풀린 값:** 파일 안에서 참조를 끝까지 따라간 값이 스타일 칸의 지금 출력과 **같다**(수는 수, 글은 글 — 반올림도 각자 지금 규칙대로라, 소수 px 찌꺼기로 달라지면 값 — 받아들임). 따라가는 길 = 내보낸 토큰(dedupe 뒤, 기본 모드)의 `aliasOf`를 값 토큰에 닿을 때까지 — 그 값 토큰의 출력(W3C는 `w3cValue`, CSS는 `cssLiteral`)을 스타일 칸 출력(W3C `textStylesToW3C` · CSS `textStylesToCss`의 그 칸 값)과 형식마다 견준다. 까닭: 줄 높이 · 자간 변수에는 원본 단위 글(`description` "150%" — #16, 한 글자 크기에서 잰 %)이 붙을 수 있어, 글자 크기가 다른 스타일이 그 변수에 연결돼 있으면 참조가 다른 값(30px)으로 풀린다 — 그런 칸은 값(24px)으로 둔다. 글자 크기 rem은 값 토큰이 `fontSize` 종류면 두 쪽이 같은 규칙(`dimension` · `fontSizeStr`)이라 같다(별칭 끝이 `size` 종류 등이면 rem이 안 걸려 달라지고 값). 굵기는 두 쪽 모두 숫자 굵기(`splitWeightStyle`)로 견준다.
+- **TV-P3 모드.** `typography` 세트 · TEXT STYLES 블록은 지금처럼 모드 세트 · 모드 블록이 없다. 참조는 이름만 가리키므로, 가리킨 변수가 Dark 등에서 다른 값이면 받는 쪽이 그 값으로 푼다 — Tokens Studio는 세트를 합칠 때, CSS는 `[data-theme]`이 뿌리 요소(`:root`)에 있을 때(`:root`에서 계산된 `var()`가 상속되므로 — 지금 Semantic 별칭 줄과 같은 한계). 찾기(TV-D2)는 기본 모드 값으로만 한다.
+- **TV-P4 바꾸지 않는 것.** 내보내기 팝업 · 파일 이름 · 상태 줄 · `EXPORT`/`EXPORT_RESULT` 필드 · i18n 키(WJ-D6 그대로) · 세트 순서 · 경로 `typography/…`(WJ-D4) · CSS 줄 이름 · 꼬리(CN-D3 — 참조 줄도 같은 줄 이름) · 정렬(WJ-D5) · `exportHasTokens` · 변수 줄. 화면이 바뀌지 않으므로 정밀 시안 = 파일 내용 예(아래 표 · 대략 시안).
+- **TV-P5 코드 자리(구현).** `ExportTextStyle`에 선택 필드 `refs?: { fontFamily?: string; fontSize?: string; fontWeight?: string; lineHeight?: string; letterSpacing?: string }`(칸 → 연결 변수 **id**)를 더한다 — `code.ts` EXPORT가 `st.boundVariables`에서 채운다(TV-P1). `exporters.ts`가 `exportTokens` 안에서 남는 변수 · 별칭 · 종류로 TV-D2 · TV-P2를 풀어 칸마다 대상 이름 또는 값을 정한다(구현: `code.ts`가 순수 함수 `resolveTextStyleRefs(styles, inputs)`로 TV-D2를 먼저 풀어 칸 → 남는 변수 이름 `refNames`를 채워 넘기고, `exportTokens` 출력 때 dedupe 뒤 토큰으로 TV-P2를 본다). B.128 가져오기(병합 전 명세 PR — `docs/json-import.md` JI-D8 `import.rsTypo`)는 `typography` 묶음 토큰을 늘 건너뛰므로 영향 없다.
+
+| 스타일 칸 | Figma 연결 | W3C | CSS |
+|---|---|---|---|
+| 글자 크기 32 | `font-size/32`(Global · 남음 · `fontSize`) | `"{font-size.32}"` | `var(--font-size-32)` |
+| 글자 크기 32 | `font-size/heading/h1`(Semantic → `font-size/32`) | `"{font-size.heading.h1}"` | `var(--font-size-heading-h1)` |
+| 글자 크기 32 | 숨은 계층 `x/32` → `font-size/32` | `"{font-size.32}"` | `var(--font-size-32)` |
+| 글자 크기 32 | 다른 파일 라이브러리 변수 | `"32px"`(rem 16이면 `"2rem"`) | `32px`(rem 16이면 `2rem`) |
+| 글자 크기 32 | 같은 이름 Global에 dedupe에서 진 Global(값) | `"32px"` | `32px` |
+| 줄 높이 24px(글자 크기 20) | `line-height/24`(단위 글 "150%") | `"24px"`(풀린 값 150% ≠ 24px) | `24px` |
+| 줄 높이 130% | 연결 없음(값이 같은 변수 있음) | `"130%"` | `130%` |
+| 굵기 Bold Italic | `font-weight/700`(`fontWeight` 연결) | `"fontWeight": "{font-weight.700}"` · `"fontStyle": "italic"` | `var(--font-weight-700)` · `-font-style: italic` |
+| 굵기 | 글 `font-style/bold`(종류 `other`) | `700` | `700` |
+| 줄 높이 | 이름이 겹쳐 꼬리 받은 `line-height/24` → `--line-height-24-2` | `"{line-height.24}"` | `var(--line-height-24-2)` |
+
 
 ## 3. 구조
 
@@ -8859,3 +8891,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: 목록 줄 · 화면 · `AV_PEEK` · `AV_ARRANGE` · `AV_UNDO` · OPS · 대기 잠금 · 라벨 Frame · `commitUndo`
 - [x] 테스트: `arrangePlan`(값 순서 = 기본 먼저 · 칸 크기 · 빈칸 · 묶음 순서 · 간격 · 라벨 자리) · Set 풀기 판정 · 되돌리기 조건(variant 집합) · `verify-bind-flow` 화면 흐름 · i18n 키
 - [x] 실기(Figma) — 2026-12-21 사용자 실기 1–7 pass(도구 줄 · Set/variant/Instance 읽기 · 정리+라벨 · 빈자리 · 되돌리기·⌘Z · 막힘 4종 · 라벨 끄기). 처음 목록: 우리가 만든 Set · 손으로 만든 Set · 축 1/2/3/4개 · 빠진 조합 · 겹친 이름 막힘(`setErrors` — 예외가 나는지 · `variantProperties` null인지) · 다른 페이지 Set 막힘 · 라이브러리 Set 막힘 · 자동 레이아웃 막힘 · 기본 variant 그대로 · 라벨 Inter 없음 · [Undo arrange] · ⌘Z 한 번 · 400개 근처 속도
+
+### B.131 텍스트 스타일 내보내기 — 연결된 칸은 변수 참조로 (2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 A · §2.17 TV-D1–TV-D3. 번호는 B.130 다음. 화면 · 문구 키 변화 없음 — 정밀 시안 = 파일 내용 예)
+
+- [x] 0단계 질문 · 대략 시안(`b131/rough/`) — 2026-12-18 사용자 "모두 A"
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 2 · 사소 8 → 0 · 4, 사소도 고침)
+- [x] 구현: `code.ts` EXPORT `tsRefsOf`(TV-P1) · `exporters.ts` `resolveTextStyleRefs`(TV-D2) · `styleRef`(TV-P2) · `textStylesToW3C` · `textStylesToCss`
+- [x] 단위 테스트: §2.17 표 줄 · 연결 없는 스타일은 출력이 바뀌지 않음 · 고리 · 지워진 변수 id · rem · CSS 꼬리(`test/pure.test.mjs` B.131 4개) + `test/figma.test.mjs` EXPORT 텍스트 스타일 도구 왕복 1개
+- [x] ia-v3 §4.4 "나중 후보" 한 곳 + A.23 앞 목록 한 곳 → §2.17 포인터(명세 PR)
+- [x] 4검사 · `dist/`(test 1095 · i18n · 흐름 통과)
+- [x] 실기(사용자): 텍스트 스타일 도구로 만든 스타일이 있는 파일을 W3C · CSS로 내보내 참조 · 값 확인 · italic 스타일(예 Bold Italic)에 굵기 변수가 붙어 있을 때 `fontStyle: "italic"`이 남는지 — 1–5 pass(2026-12-18, 1d3f883)
