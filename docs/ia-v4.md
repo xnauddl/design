@@ -79,7 +79,7 @@
 | JSON 가져오기 JI-D1–JI-D10 (결정 2026-12-18 — 명세 `docs/json-import.md` · 체크 B.128. 구현됨 — PR #339, 실기 pass 2026-12-21) | 2026-12-18 사용자 「모두 추천」(Q1–Q7 A — 대략 시안 `/mnt/project-files/b128/rough/`). 변수 탭 머리 줄 [⤓] 뒤 새 단추 `#btnHeadImport`(Lucide `upload`) · 빈 상태 아래 줄 `#btnVarEmptyImport` → 팝업(넣기 · 미리보기 New/Different/Same/Can't import · 가져오기). **JI-D1** 들여오기 무료(Semantic · 모드 포함 — F1 · §6의 예외, 2026-12-18 사용자 결정 카드 「무료도 전부 가져오기」로 Q1 A를 바꿈) · **JI-D10** 가져온 다음 단계 Pro(다시 가져와 값 바꾸기 Different 🔒 · 가져온 Semantic(`dsl.imported`)은 무료 자동 연결 후보에서 뺌 — 원칙 "옮기기 무료 · 반복 맞추기 · 대신 해 주기 Pro") · **JI-D8** 변수만(텍스트 스타일은 만들지 않음 — 글자 값은 글꼴 · 크기 · 굵기 · 줄 높이 · 자간 변수로) · **JI-D9** 묶음 `typography` 토큰은 칸을 나눠 값이면 같은 값 Global 글자 변수(있으면 재사용, 없으면 `font-size/32` 꼴로 새로) · **JI-D2** DTCG + 옛 `value` 형식 · 한 파일 여러 세트 · **JI-D3** 세트 이름 먼저(`global` · `semantic` + 다른 이름 표 `core` · `theme` 등), 없으면 값 → Global · 별칭 → Semantic, 넣는 곳은 플러그인 컬렉션 · **JI-D4** 값 다른 같은 이름은 꺼진 채 + 확인 · **JI-D5** `{계층}-{키}` 세트 · 조각 `dark` 세트(Tokens Studio `light` · `dark`) → 모드 · **JI-D6** 입구 둘 · **JI-D7** 파일 + 붙여넣기 · 2 MB · 5,000개 |
 | 텍스트 스타일 내보내기 변수 참조 TV-D1–TV-D3 (결정 2026-12-18 — 명세 §2.17 · 체크 B.131. 구현됨 — PR #334, 실기 pass 2026-12-18) | 2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 A. **TV-D1** 연결된 칸은 W3C `{…}` · CSS `var(…)` · **TV-D2** 가리킬 변수 = 변수 별칭의 ① 걸음(남는 변수까지, ②′ 없음, 못 닿으면 값) · 종류 · 풀린 값이 같을 때만 참조(TV-P2) · **TV-D3** Figma 연결만(값 같은 변수 추측 안 함) |
 | 출시 전 검수 고침 RA-D1–RA-D12 (결정 2026-12-21 Q1–Q7 모두 A — 명세 §2.18 · 체크 B.132 · B.133. 구현 · 실기 pass 2026-12-21) | 2026-12-21 출시 전 전체 코드 검수(main a5b7b42)의 중대 S2–S12 · 사소 m1 · m2 · m11 · m13 · m14. B.132 코드 재현 버그(W3C `$root` · 힌트 표 · 반경 · 이름 정리 조상 · 무료 [연결] · 이름 정리 오류 풀림 · 생성 기록 · 사소) · B.133 실기 버그(투명도 0–100 · 내보내기 숫자 반올림 · 모드 고정 Frame). 라이선스 UI 결과 신뢰는 알려진 한계(RA-D9). |
-| 출시 전 검수 사소 고침 RS-D1–RS-D9 (2026-12-21 사용자 「사소한것 수정해야지」 — 명세 §2.19 · 체크 B.134. RS-D9는 사용자 「m12 잠시 대기」) | 같은 검수의 사소 m3–m10 · m12. 새 화면 · 새 문구 없음. |
+| 출시 전 검수 사소 고침 RS-D1–RS-D9 (2026-12-21 사용자 「사소한것 수정해야지」 — 명세 §2.19 · 체크 B.134. RS-D9 Durable Object는 사용자 결정 B) | 같은 검수의 사소 m3–m10 · m12. 새 화면 · 새 문구 없음. |
 
 ## 1. 왜 바꾸나
 
@@ -1003,7 +1003,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 ### 2.19 출시 전 검수 사소 고침 (B.134, 2026-12-21 사용자 「사소한것 수정해야지」)
 
-계기: §2.18 계기와 같은 검수 목록의 사소 m1–m14 가운데 B.132에서 고치지 않은 아홉(m3–m10 · m12). 새 화면 · 새 문구 키는 없다(쓰는 안내는 모두 이미 있는 키). 규칙 RS-D1–RS-D9(RS-D9는 보류).
+계기: §2.18 계기와 같은 검수 목록의 사소 m1–m14 가운데 B.132에서 고치지 않은 아홉(m3–m10 · m12). 새 화면 · 새 문구 키는 없다(쓰는 안내는 모두 이미 있는 키). 규칙 RS-D1–RS-D9.
 
 - **RS-D1 쓰는 레이어 고르기 — 지금 페이지만(m3).** `SELECT_VAR_USERS`는 찾은 레이어(`findUsers` — 노드를 이미 들고 있음)를 먼저 **지금 페이지** 안의 것만 거른 뒤(조상을 따라 `figma.currentPage`에 닿는 노드 — `SELECT_NODES`의 페이지 검사와 같음) 앞 200개(`SELECT_CAP`)를 고른다. 다른 페이지 레이어를 `selection`에 넣어 런타임 오류가 나던 것을 막는다. 답 `SELECT_RESULT`: `requested` = 찾은 수 전체(페이지 무관) · `found` = 고른 수 · `capped` = 거른 수 > 200. 화면은 지금 키(`select.none` "…deleted or on another page" · `select.partial` · `select.capped`) 그대로.
 - **RS-D2 쓰기 도중 예외 — ⌘Z 묶음을 닫는다(m4).** 범위는 `CREATE_TOKENS`(미리보기 아님) · `APPLY`(실제 연결) · `CREATE_TEXT_STYLES` 셋(이름 정리 `RENAME` 적용은 RS-D5). 이 셋이 중간에 예외로 끝나도 `finally`에서 `commitUndo`를 부른다(그때까지 쓴 것이 다음 작업의 ⌘Z에 섞이지 않게 — 실행 하나 = ⌘Z 한 번, UX2). `APPLY`는 잠금 안(`release()` 전)에서 부른다. 성공한 길은 지금 자리에서 한 번만 부르고(`finally`는 아직 커밋하지 않았을 때만), 예외로 끝난 길은 `syncHiding`을 하지 않고(`APPLY_SELECTED`와 같음) 쓴 수와 상관없이 커밋한다(아무것도 쓰지 않았으면 빈 묶음이어도 받아들인다). 오류 답(`ERROR`)은 지금 그대로. 미리보기는 쓰지 않으므로 부르지 않는다. 그 밖의 쓰기 메시지(`RENAME` 적용 중 예외 · `RENAME_APPLY` · `UNBIND_DELETED` · `IMPORT_APPLY` · `STV_RUN` · `DELETE_VARIABLES` · `APPLY_VARIABLE`)는 이번 범위 밖.
@@ -1013,7 +1013,14 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **RS-D6 새 역할 — 변수 목록은 묶음 한 번에 한 번 읽는다(m8).** `createRole`이 새 역할마다 로컬 컬렉션 · 변수 전체를 다시 읽는다(비싼 것은 이 비동기 읽기). 바꾼 뒤: `bindSelectedItems`가 묶음(300곳)마다 이미 컬렉션을 새로 읽는 자리에서 변수 목록도 함께 읽어, 그 묶음의 `createRole`들이 재사용한다(묶음 사이에 바뀐 것은 지금처럼 다음 묶음에서 다시 읽음). 방금 만든 Semantic 변수와 (새로 만들었다면) 플러그인 Semantic 컬렉션은 그 목록에 더한다 — 다음 역할의 이름 차지 · 다시 쓰기 판정 · 컬렉션 찾기가 지금과 같게(컬렉션이 둘 생기지 않게). 값 색인(`infosFrom` — 동기)은 지금처럼 `createRole`을 부를 때마다 그 자리의 모드 조합으로 새로 만든다. `createRole`의 목록 인자는 선택(없으면 지금처럼 읽음). 결과는 같음 — 속도만.
 - **RS-D7 숫자 · 글자 자리 — 연결 직전에 용도도 다시 본다(m9).** 칠 · 선 · 효과는 연결 직전에 변수 용도(scopes)를 다시 보지만, 숫자 자리(치수 · 간격 · 반경 · 선 두께 · 투명도)와 글자 자리(`fontSize` · `lineHeight` · `letterSpacing` · `fontFamily`)는 보지 않는다 — 찾은 뒤 용도를 줄인 변수가 붙는다. 바꾼 뒤: 변수 쪽 용도는 칠과 같이 읽고(숨긴 Global은 원래 용도 — S-3b `hiddenScopesOf` · 새 역할은 만들 역할의 용도), 찾기에서 쓴 같은 허용 용도(숫자 = 자리별 허용 집합 `numAllowed` · 글자 = 그 글자 속성의 용도)에 안 맞으면 `changed`("그 사이 바뀜")로 건너뛴다. 용도 넓히기(`scopeAdd` — 숫자 · 글자 가운데 숫자에만 옴)가 실린 줄은 칠과 같이 검사하지 않고 넓힌다. 글자 자리에는 `scopeAdd`가 없다.
 - **RS-D8 라이선스 — 마지막 확인 시각이 미래면 바로 다시 확인(m10).** `evaluateLicense`에서 `now < lastVerified`(기기 시계를 뒤로 돌림)이면 지금은 `age`가 음수라 계속 `active`(재확인 없음)다. 바꾼 뒤: 그때는 `{ tier: 캐시 등급, status: 'active', stale: true }` — 등급은 그대로 두고, 플러그인을 열 때(이번 열기 포함 — `loadLicense` 뒤 `REQUEST_VERIFY`) 서버 재확인을 한다(화면 글 변화 없음). 성공하면 `lastVerified`가 지금 시각으로 바뀐다. 오프라인이면 재확인이 실패해 캐시를 지키므로 `active`가 이어진다(지금과 같음 — 알려진 한계).
-- **RS-D9 서버 — 거의 동시에 두 계정이 같은 키를 묶음(m12) — 보류(2026-12-21 사용자 「m12 잠시 대기」).** Workers KV는 "비었으면 쓰기"를 한 번에 하지 못하고 다른 지역 반영이 최대 약 60초라, 묶이지 않은 키를 두 계정이 그 사이에 함께 확인하면 둘 다 30일 토큰을 받는다. KV에는 결국 한쪽만 남아 진 쪽은 24시간 뒤 플러그인을 열 때 `taken`으로 풀린다. 고칠 안(A 알려진 한계 · B Durable Object · C D1)은 사용자 결정 대기 — 이번 B.134 구현에 넣지 않는다.
+- **RS-D9 서버 — 키 묶기를 Durable Object로(m12 · 2026-12-21 사용자 결정 B).** Workers KV는 "비었으면 쓰기"를 한 번에 하지 못하고 다른 지역 반영이 최대 약 60초라, 묶이지 않은 키를 두 계정이 그 사이에 함께 확인하면 둘 다 30일 토큰을 받았다(예: A가 산 키를 친구 B에게 보내 서울 · 도쿄에서 30초 간격으로 넣음). 바꾼 뒤:
+  - 묶음 기록을 KV `BINDINGS` 대신 **SQLite Durable Object** 클래스 `KeyBinding`(바인딩 이름 `KEY_BINDING`)에 둔다. 키 하나 = 객체 하나(`idFromName(SHA-256(key) base64url)` — 키 원문은 지금처럼 저장하지 않음). 객체 안 저장 값은 지금 KV 값과 같은 `{ user, boundAt, resets }`.
+  - 묶기 판정(§4.10 서버 ⑤)은 객체 안 메서드 하나가 읽기 · 판정 · 쓰기를 함께 한다 — 같은 객체에 온 요청은 차례로 처리되므로 두 계정이 동시에 와도 먼저 온 쪽만 묶이고 뒤 쪽은 `taken`. 답(`confirm` · 토큰 · `taken`)과 `user` null = 없음(LA-D4)은 지금 그대로. 플러그인은 바뀌지 않는다.
+  - `KEY_BINDING`이 없으면 지금 `BINDINGS`가 없을 때처럼 `500 code server`(LS 호출 전).
+  - 계정 옮기기(LA-D4 — 판매자 · 1년에 1번): KV 명령이 없어지므로 `POST /admin/unbind { key }` + 헤더 `Authorization: Bearer {UNBIND_SECRET}`(새 비밀 — 관리자 키 `ADMIN_KEYS`와 따로)로 한다. 서버는 `resets`에 365일 안 날짜가 있으면 `409 { error: 'Reset used in the last year' }`, 아니면 `user`/`boundAt`을 null로 하고 오늘 날짜를 `resets`에 더해 `200 { ok: true }`. 비밀이 없거나 틀리면 `401`. 묶이지 않은 키면 `404`.
+  - `wrangler.toml`: `[[kv_namespaces]] BINDINGS`를 지우고 `[[durable_objects.bindings]] name = "KEY_BINDING" · class_name = "KeyBinding"` + `[[migrations]] tag = "v1" · new_sqlite_classes = ["KeyBinding"]`(무료 플랜은 SQLite 객체만 됨). 고객이 없어 옮길 KV 데이터는 없다.
+  - 배포(ROADMAP 배포 6): `kv namespace create BINDINGS` 단계를 빼고 `npx wrangler secret put UNBIND_SECRET`을 더한다. `workers/verify/README.md` "계정 옮기기"는 `curl` 한 줄로 바꾼다.
+  - 요금(2026-12-21 확인): 무료 플랜 하루 요청 10만 · SQLite 쓰기 10만 줄 — 키 확인은 하루 수십 건이라 $0 예상(추정). 실기는 서버 배포 뒤(ROADMAP 배포 8).
 
 ## 3. 구조
 
@@ -4254,7 +4261,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 **서버(`workers/verify`) — B.126**
 - 요청 `POST /verify { key, user, pluginId?, confirm? }`(`pluginId`는 지금처럼 실어 보내되 서버는 읽지 않는다 · `user` 없으면 400 `{ valid:false, error }` — code 없음, 옛 플러그인의 요청). `instanceName` · `instanceId` · `action: 'deactivate'`는 없앤다.
 - 순서: ① 관리자 키 → 토큰(`sub: user` · KV에 쓰지 않음) ② 스토어 · 상품 설정 검사(그대로) ③ LS `validate`(instance 없이 — 상품의 Activation limit을 비워 무제한. activate는 부르지 않는다) → 무효 `invalid` · 만료 `expired` · 우리 상품 아님 `invalid` ④ 환불 확인(LA-D7 — 새 비밀 `LS_API_KEY`) ⑤ 묶음: KV(새 바인딩 `BINDINGS`, 열쇠 = 키의 SHA-256 base64url, 값 `{ user, boundAt, resets: [] }`)를 읽어 — 없거나 `user`가 null(판매자가 옮기기로 비움 — LA-D4)이면: `confirm`이 없을 때 `{ valid:false, code:'confirm', error:'confirm' }`, `confirm: true`면 적고(`resets`는 남김) 토큰 — 같은 user면 토큰 — 다르면 `taken` ⑥ 토큰에 `sub: user`.
-- 두 사람이 같은 키를 거의 동시에 처음 묶으면 KV가 늦게 맞춰져 둘 다 될 수 있다(추정 — 드묾, 막지 않음).
+- 두 사람이 같은 키를 거의 동시에 처음 묶으면 KV가 늦게 맞춰져 둘 다 될 수 있었다 → B.134 §2.19 RS-D9: 묶음은 Durable Object `KeyBinding`이 차례로 처리한다(먼저 온 쪽만 묶임). 위 ⑤의 "KV"는 그 객체로 읽는다.
 
 **잠금 글 「유료 기능이에요」 (2026-12-16 사용자 결정 S5-D7 — B.116 · ROADMAP 7-9. 같은 날 처음 안 "출시 전이면 '출시 뒤 열려요' · [라이선스 →] 숨김"을 바꿈)**
 - **전제:** 출시 때는 검증 키 · 유료 구매가 열려 있다(배포 PR에서 `licenseConfig.ts`의 자리표시자를 채운 뒤 출시 — ROADMAP "요금 · 출시"). 그래서 잠금 글은 출시 전 · 뒤로 나누지 않는다(`licenseVerifyConfigured()`로 가르지 않는다).
@@ -9002,10 +9009,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.134 출시 전 검수 — 사소 고침 (2026-12-21 사용자 「사소한것 수정해야지」 · §2.19 RS-D1–RS-D9. 번호는 B.133 다음)
 
-- **범위:** RS-D1 쓰는 레이어 고르기 지금 페이지만 · RS-D2 예외에도 ⌘Z 묶음 · RS-D3 기다리는 찾기 [취소] · RS-D4 반복 항목 캐시 · RS-D5 역할 기록만 바뀌어도 ⌘Z · RS-D6 새 역할 변수 목록 재사용 · RS-D7 숫자 · 글자 자리 용도 다시 확인 · RS-D8 라이선스 시계 뒤로. RS-D9 서버 동시 묶기는 보류(사용자 결정 대기).
+- **범위:** RS-D1 쓰는 레이어 고르기 지금 페이지만 · RS-D2 예외에도 ⌘Z 묶음 · RS-D3 기다리는 찾기 [취소] · RS-D4 반복 항목 캐시 · RS-D5 역할 기록만 바뀌어도 ⌘Z · RS-D6 새 역할 변수 목록 재사용 · RS-D7 숫자 · 글자 자리 용도 다시 확인 · RS-D8 라이선스 시계 뒤로 · RS-D9 서버 묶기 Durable Object(사용자 결정 B).
 - **정밀 시안:** 새 화면 · 새 문구 없음 — 실기 표는 구현 때 붙인다.
-- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(3회: 중대 5 → 1 → 0, 사소는 같은 회차에 닫음)
-- [ ] 구현: `code.ts`(RS-D1 · RS-D2 · RS-D3 · RS-D5) · `rename.ts`(RS-D4 · RS-D5) · `bind.ts`(RS-D6 · RS-D7) · `license.ts`(RS-D8)
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(RS-D1–RS-D8은 3회 중대 5 → 1 → 0 · RS-D9 DO는 다시 검토)
+- [ ] 구현: `code.ts`(RS-D1 · RS-D2 · RS-D3 · RS-D5) · `rename.ts`(RS-D4 · RS-D5) · `bind.ts`(RS-D6 · RS-D7) · `license.ts`(RS-D8) · `workers/verify`(`index.js` · `wrangler.toml` · `README.md` — RS-D9) · ROADMAP 배포 6
 - [ ] 테스트
 - [ ] 4검사 · `dist/`
 - [ ] 실기(사용자)
