@@ -8973,7 +8973,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: `exporters.ts`(RA-D1) · `rename.ts` · `naming.ts`(RA-D2 · RA-D4) · `extract.ts` · `bind.ts`(RA-D3) · `code.ts`(RA-D5) · `ui.ts`(RA-D6 · RA-D8 ① ②) · `generate.ts`(RA-D7) · `genplan.ts` · `applyplan.ts`(RA-D8 ④) · `workers/verify`(RA-D8 ③)
 - [x] 테스트: `$root`(넣는 순서 둘 · 별칭 · 텍스트 스타일) · `constructor` 이름 · Star 반경 0자리 · 조상 컴포넌트 · 잠김 아래 직접 고름 → 흐린 줄 · 무료 `APPLY_SELECTED` newRole → Global · 같은 이름 다른 파일 → `lostSection` → 되돌림 · 깨진 기록 · 서버 null 본문 400
 - [x] 4검사 · `dist/`
-- [ ] 실기(사용자)
+- [x] 실기(사용자) — 2026-12-21 1–6 pass(cbd6ef7)
 
 ### B.133 출시 전 검수 — 실기로 확인한 버그 (2026-12-21 실기 d5c0813 fail 3 · 사용자 결정 Q5–Q7 A · §2.18 RA-D10–RA-D12)
 
@@ -8983,4 +8983,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: `extract.ts` · `bind.ts`(RA-D10 · RA-D12) · `exporters.ts`(RA-D11) · 같은 값 판정(§2.9 — `sameValue.ts` · `bind.ts` `readVarInfos`)
 - [x] 테스트: 50% 레이어 → `opacity/50` = 50 · 연결 후보 · CSS 0.5 · `0.10000000149011612` → `0.1` · Dark 고정 Frame 흰 칠 → Dark 흰 변수만 후보
 - [x] 4검사 · `dist/`
-- [ ] 실기(사용자): 실기 표 1–3 다시(레이어 50% 그대로 · `0.1` · 흰색 그대로)
+- [x] 실기(사용자) — 2026-12-21 pass(1·2 ce8972c 위 · 3 cbd6ef7): 실기 표 1–3 다시(레이어 50% 그대로 · `0.1` · 흰색 그대로)
