@@ -64,11 +64,11 @@ export interface VerifyOk {
   licenseExpiresAt?: number;
 }
 /** 서버가 붙여 보내는 거부 사유(workers/verify) — 화면 줄 문구 license.err.server.{code}를 고른다. */
-/** B.126: taken = 다른 Figma 계정에 묶인 키 · refunded = 환불 · confirm = 처음 묶기 전 확인(오류 아님 — 글 없음). limit 없앰. */
-export type VerifyErrCode = 'expired' | 'invalid' | 'taken' | 'refunded' | 'confirm' | 'server';
-export const VERIFY_ERR_CODES: readonly VerifyErrCode[] = ['expired', 'invalid', 'taken', 'refunded', 'confirm', 'server'];
+/** B.126: taken = 다른 Figma 계정에 묶인 키 · refunded = 환불 · confirm = 처음 묶기 전 확인(오류 아님 — 글 없음). limit 없앰. B.135: inactive = Polar 키 회수(구독 끝 · 환불 · 판매자가 끔). */
+export type VerifyErrCode = 'expired' | 'invalid' | 'inactive' | 'taken' | 'refunded' | 'confirm' | 'server';
+export const VERIFY_ERR_CODES: readonly VerifyErrCode[] = ['expired', 'invalid', 'inactive', 'taken', 'refunded', 'confirm', 'server'];
 /** 이 사유로 거절되면 저장해 둔 라이선스를 지운다(LA-D6). server · 오프라인은 남긴다(grace). */
-export const DROP_CACHE_CODES: readonly VerifyErrCode[] = ['expired', 'invalid', 'taken', 'refunded', 'confirm'];
+export const DROP_CACHE_CODES: readonly VerifyErrCode[] = ['expired', 'invalid', 'inactive', 'taken', 'refunded', 'confirm'];
 
 /**
  * 서버 거절 뒤 캐시를 지울까(LA-D6) — 사유가 DROP_CACHE_CODES이고, 그 키가 캐시의 키이며, 캐시 주인이 지금 사용자일 때만.

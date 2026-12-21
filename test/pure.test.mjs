@@ -420,6 +420,7 @@ test('extractSignedToken — 서명 토큰만 수용(평문 응답은 페이월 
     code: 'taken',
   });
   assert.equal(extractSignedToken({ valid: false, error: 'r', code: 'refunded' }).code, 'refunded');
+  assert.equal(extractSignedToken({ valid: false, error: 'r', code: 'inactive' }).code, 'inactive'); // B.135 PL-D5
   // B.126: 알려진 code면 error가 없어도 넘긴다(confirm은 오류 글이 없다)
   assert.deepEqual(extractSignedToken({ valid: false, code: 'confirm' }), { ok: false, error: 'confirm', code: 'confirm' });
   // 옛 limit은 더 모르는 code — 원문만
@@ -448,7 +449,7 @@ test('cacheFromVerify — 응답+키+now+사용자 → 캐시(B.126)', () => {
 
 test('shouldDropCache — 거절 사유 · 같은 키 · 캐시 주인 = 지금 사용자일 때만 지움(B.126 LA-D6)', () => {
   const c = { key: 'K', tier: 'paid', expiresAt: 9, lastVerified: 1, userId: 'u1' };
-  for (const code of ['expired', 'invalid', 'taken', 'refunded', 'confirm']) assert.equal(shouldDropCache(c, 'K', code, 'u1'), true, code);
+  for (const code of ['expired', 'invalid', 'inactive', 'taken', 'refunded', 'confirm']) assert.equal(shouldDropCache(c, 'K', code, 'u1'), true, code);
   assert.equal(shouldDropCache(c, 'K', 'server', 'u1'), false, 'server는 grace 유지');
   assert.equal(shouldDropCache(c, 'K', undefined, 'u1'), false, '모르는 사유 · 서명 실패는 유지');
   assert.equal(shouldDropCache(c, 'OTHER', 'invalid', 'u1'), false, '다른 키를 확인한 거절');

@@ -680,7 +680,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     [hidden] { display: none !important; }
     body {
       font: var(--font-weight-regular) var(--font-size-md)/var(--line-height-normal) var(--font-family-sans);
-      margin: 0; padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--foot-h, 0px) + var(--toast-space-body, 0px)); /* 아래 여백 + 보이는 아래 고정 줄 높이 + Toast가 떠 있는 동안 비우는 높이(ia-v4 §4.1b "자리") */
+      margin: 0; padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--foot-h, 0px) + var(--toast-space-body, 0px) + var(--app-bar-h)); /* 아래 여백 + 보이는 아래 고정 줄 높이 + Toast가 떠 있는 동안 비우는 높이(ia-v4 §4.1b "자리") + 하단 띠(B.135 PL-D10) */
       color: var(--color-text-primary); background: var(--color-background-primary);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden; /* 툴팁 등이 가로 스크롤을 만들지 않게 */
@@ -771,7 +771,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tab-min { flex: 0 0 auto; color: var(--color-text-primary); } /* 모양은 ds-btn ds-icbtn ds-btn--sm ds-btn--ghost(24 · 아이콘 16 · 사이 0 — DK-D12) */
     /* ── V-F2 큰 창(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D20) — 변수 탭 목록만 폭 전체, 그 밖의 탭 내용 · 아래 고정 줄은 가운데 560 칸.
        --vs-w = 변수 탭 사이드바 폭(작은 창 144 · 큰 창 160 — VF-D8). 본문 좌우 여백 12 안이라 내용 상자는 536. */
-    :root { --vs-w: 144px; }
+    :root { --vs-w: 144px; --app-bar-h: 24px; } /* --app-bar-h = 하단 띠 높이(B.135 PL-D10 — 위 1px 선 포함). 아래 고정 줄 · 변수 목록 상자는 그 위에 선다. */
     body.is-large { --vs-w: 160px; }
     body.is-large .tab-section:not(#tab-variables), body.is-large #tab-variables > :not(#varList) { max-width: 536px; margin-inline: auto; }
     body.is-large .sub-foot, body.is-large .make-foot { max-width: 560px; margin-inline: auto; }
@@ -780,7 +780,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* 하단 [＋ 변수 만들기](VF-D9 · VF-D17) — 오른쪽 표 영역 아래, 창 바닥에 고정(S3-D10 아래 고정 줄과 같은 그림자 규칙 · 카드 아님 §2.8).
        왼쪽 끝 = 본문 여백 + 사이드바 폭(B.98 VB-D2) · 오른쪽 끝 = 창 끝(VB-D8). 표 상자 아래 끝 1px와 겹쳐 그 위에 그린다(z — 표 고정 칸과 같고 DOM이 뒤).
        그림자는 표 상자를 더 내릴 수 있을 때만(ui.ts syncFootShadow). */
-    .vf-create { position: fixed; bottom: 0; left: calc(var(--space-3) + var(--vs-w)); right: 0; height: 40px; display: flex; align-items: center;
+    .vf-create { position: fixed; bottom: var(--app-bar-h); left: calc(var(--space-3) + var(--vs-w)); right: 0; height: 40px; display: flex; align-items: center;
       padding: 0 var(--space-1); background: var(--color-surface-primary); border-top: 1px solid var(--color-border-default); z-index: var(--z-sticky); }
     .vf-create[data-overlapped] { box-shadow: var(--elevation-sticky); }
     #tab-variables > #varList { margin-bottom: 0; } /* 페이지가 스크롤하지 않음(B.98 VB-D5) — .tab-section > * 아래 12 빼기 */
@@ -1536,7 +1536,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .make-foot { background: var(--color-background-primary); border-top: 1px solid var(--color-border-default); padding-top: var(--space-2); padding-bottom: var(--space-2); z-index: var(--z-sticky); }
     /* 아래 고정 줄은 창 바닥 · 가로 전체(design-system §5 Bottom Action Bar · ia-v4 §4.1b S3-D10 — DS-3b 실기 뒤): 화면(.step) 안에 있어도 창에 고정한다.
        내용이 짧아도 줄은 창 바닥에 있고, 본문 아래에는 줄 높이(--foot-h)만큼 여백을 둔다. 좌우 안쪽 24(DS-3c 뒤에도 그대로 — 2026-11-27 사용자 결정). */
-    .sub-foot, .make-foot { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding-left: var(--space-6); padding-right: var(--space-6); z-index: var(--z-sticky); }
+    .sub-foot, .make-foot { position: fixed; left: 0; right: 0; bottom: var(--app-bar-h); margin: 0; padding-left: var(--space-6); padding-right: var(--space-6); z-index: var(--z-sticky); }
     /* 아래 고정 줄 — 내용이 밑에 깔릴 때만 옅은 그림자(DS-3a S3-D10, 상태는 속성으로) */
     .sub-foot[data-overlapped], .make-foot[data-overlapped] { box-shadow: var(--elevation-sticky); }
     .make-opts { display: flex; align-items: center; gap: var(--space-0-5); height: var(--size-compact); font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; }
@@ -1595,8 +1595,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     #varList .list-head { position: sticky; top: var(--tabs-h, 44px); z-index: var(--z-sticky-top); background: var(--color-background-primary); padding: var(--space-0-5) 0 var(--space-1); margin: 0; }
     /* 사이드바 · 표 상자 · 하단 줄 자리(ia-v4 §4.6 B.98 VB-D5 · VB-D6): 변수 목록이 보이는 동안 페이지는 스크롤하지 않는다(body.vl-box — ui.ts syncVarBox).
        .vl-split = 위 1px 선부터 창 바닥까지(border-box — 창 높이 − (상자 위 끝 − 1)). --vl-top = 상자 위 끝(위 선 바로 아래 · 560 창 92). */
-    body.vl-box { padding-bottom: 0; }
-    .vl-split { display: flex; align-items: stretch; height: calc(100vh - var(--vl-top, 92px) + 1px); border-top: 1px solid var(--color-border-default); }
+    body.vl-box { padding-bottom: var(--app-bar-h); }
+    .vl-split { display: flex; align-items: stretch; height: calc(100vh - var(--vl-top, 92px) + 1px - var(--app-bar-h)); border-top: 1px solid var(--color-border-default); }
     /* 사이드바 = 창 바닥까지 고정 상자(VB-D6) · 그 오른쪽 1px가 사이드바 | 표 경계선(VB-D3 — VL-D1의 창 고정 선 #varList::before는 없앰).
        Toast가 떠 있으면 상자는 그대로 두고 안쪽 아래 여백만 h + 하단 줄 40 늘린다(VB-D4 — --toast-space-side, 경계선이 끊기지 않게). */
     .vl-side {
@@ -1631,7 +1631,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vs-sep { height: 1px; background: var(--color-border-default); margin: var(--space-1) var(--space-1); }
     /* 표 상자(VB-D5 · VB-D7) — 위아래 · 좌우 스크롤을 혼자 맡는다. 아래 끝 = 하단 줄 위 끝 + 1(두 겹 선 없음 — 하단 줄이 위에 그려짐).
        Toast가 떠 있으면 안쪽 아래 여백 h(--toast-space-main — VB-D4). 가로 막대는 이 상자 바닥. */
-    .vl-main { flex: 1 1 auto; min-width: 0; align-self: flex-start; height: calc(100vh - var(--vl-top, 92px) - 40px + 1px); overflow: auto; padding-bottom: var(--toast-space-main, 0px); scroll-padding: 32px 0 var(--toast-space-main, 0px); } /* scroll-padding: sticky 열 머리 .vf-head 32 · Toast(B.41 VO-D4) */
+    .vl-main { flex: 1 1 auto; min-width: 0; align-self: flex-start; height: calc(100vh - var(--vl-top, 92px) - 40px + 1px - var(--app-bar-h)); overflow: auto; padding-bottom: var(--toast-space-main, 0px); scroll-padding: 32px 0 var(--toast-space-main, 0px); } /* scroll-padding: sticky 열 머리 .vf-head 32 · Toast(B.41 VO-D4) */
     .vl-head { position: sticky; top: var(--side-top, 78px); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-1) 0 var(--space-2); background: var(--color-surface-primary); border-bottom: 1px solid var(--color-border-default); }
     .vl-title { font-weight: var(--font-weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; outline: none; }
     .vl-head .search-box:not([hidden]) { position: absolute; inset: 3px 4px; display: flex; gap: var(--space-1); align-items: center; background: var(--color-surface-primary); }
@@ -1748,6 +1748,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     .back-link { display: inline-block; margin: 0 0 var(--space-3); padding: var(--space-1) 0; min-height: 24px; }
 
     /* ── 최소화(§4.9) — 창 140×104(Tokens Studio처럼 작은 사각형). 펼친 내용은 숨기고 가운데 펼치기 버튼만. ── */
+    /* 하단 띠(B.135 PL-D10) — 모든 화면 맨 아래 고정 한 줄 · 위 1px 선 · 배경은 패널과 같음(카드 아님). 왼쪽 버전 글 · 오른쪽 칩 하나.
+       무료 = 옅은(꺼진 듯한) 칩 [Get Pro] · 유료 = 켜진 칩 [PRO]. 보기만 옅고 둘 다 누르면 밖 페이지(결제 · 고객 포털). */
+    .app-bar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--app-bar-h); z-index: var(--z-sticky); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+      padding: 0 var(--space-2) 0 var(--space-3); background: var(--color-background-primary); border-top: 1px solid var(--color-border-default); }
+    .app-bar__ver { font: var(--text-body-sm); color: var(--color-text-tertiary); }
+    .app-bar__chip.ds-btn { height: 16px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-small); box-shadow: none; font: var(--text-label-sm); letter-spacing: var(--letter-spacing-tight); }
+    .app-bar__chip.is-free { background: var(--color-primary-subtle); color: var(--color-text-tertiary); }
+    .app-bar__chip.is-free:hover:not([aria-disabled="true"]) { background: var(--color-primary-subtle); color: var(--color-text-secondary); }
+    .app-bar__chip.is-pro { background: var(--color-primary); color: var(--color-text-on-primary); }
+    .app-bar__chip.is-pro:hover:not([aria-disabled="true"]) { background: var(--color-primary-hover); color: var(--color-text-on-primary); }
+    #licenseRefund { align-self: center; margin-left: var(--space-3); }
     body.is-mini { padding: 0; overflow: hidden; }
     body.is-mini > :not(#miniView):not(#overlayRoot):not(script) { display: none !important; }
     .mini { height: 100vh; display: flex; align-items: center; justify-content: center; }
@@ -2152,12 +2163,14 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
       <div class="muted" id="licenseInfo"></div>
       <div class="muted" id="licenseTied" hidden></div>
-      <!-- 결제·구독 관리는 LemonSqueezy 위임. 아이프레임에서 외부 링크를 못 열어 code의 openExternal 경유.
+      <!-- 결제·구독 관리는 Polar 위임(B.135). 아이프레임에서 외부 링크를 못 열어 code의 openExternal 경유.
            licenseConfig가 아직 자리표시자면 ui.ts가 이 버튼을 숨기지 않고 잠근다(ia-v4 §4.10 · B.21 — 없는 페이지로 보내지 않고 사유를 보인다). -->
       <!-- 「구독」+「관리」 이원화 폐기(결정 2026-08-06) — 한 버튼이 티어에 따라 갈린다:
            Free면 결제 페이지, Paid면 고객 포털. 사용자가 자기 상태를 알고 버튼을 고를 일이 아니다. -->
       <div class="row" id="licenseLinkRow">
-        <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Buy Pro ↗</button>
+        <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Get Pro</button>
+        <!-- 환불 메일 링크(B.135 PL-D9) — 유료이고 키로 연 때 · 지원 메일이 채워졌을 때만 보임(renderLicenseLink). -->
+        <button id="licenseRefund" class="link link-btn ds-btn--link" type="button" hidden data-i18n="license.refund">Refund within 14 days</button>
       </div>
       <div class="hint" id="licenseLinkHint"></div><!-- 가격 글은 renderLicenseLink가 PRICE_LABEL로 그린다(B.126) -->
       <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Pre-release — key check and links don't work yet</div>
@@ -2206,6 +2219,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
       <div class="status" id="exportStatus"></div>
     </div>
+  </div>
+
+  <!-- 하단 띠(B.135 PL-D10) — 버전 글 · 등급 칩(무료 [Get Pro] → 결제 페이지 · 유료 [PRO] → 고객 포털). 글 · 툴팁 · 잠금은 renderLicenseLink. -->
+  <div class="app-bar" id="appBar">
+    <span class="app-bar__ver" id="appVersion"></span>
+    <button id="btnAppChip" class="app-bar__chip ds-btn is-free" type="button" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="footer.getPro">Get Pro</button>
   </div>
 
   <!-- 공용 레이어: 우클릭 메뉴·팝업이 붙는 자리 -->
@@ -3360,9 +3379,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.signIn": "Sign in to Figma to check the key",
     "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
-    "license.manage": "Manage subscription \u2197",
+    "license.manage": "User Info",
+    // B.135 PL-D10 — ↗ 뺌
     "license.manageTip": "Opens the page for payment and subscription",
-    "license.buy": "Buy Pro \u2197",
+    "license.buy": "Get Pro",
+    // B.135 PL-D10
+    "license.refund": "Refund within 14 days",
+    // B.135 PL-D9
+    "license.refundTip": "Email us within 14 days of purchase for a full refund \u2014 {email}",
+    "footer.getPro": "Get Pro",
+    // B.135 PL-D10 하단 띠 칩
+    "footer.pro": "PRO",
     "license.buyTip": "Opens the checkout page",
     "license.linkPending": "Payment pages aren't ready yet",
     "license.devTier": "Dev: force tier",
@@ -3526,6 +3553,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
+    "license.err.server.inactive": "This key is no longer active",
+    // B.135 PL-D5
     "license.err.server.taken": "This key is tied to another Figma account \u2014 contact us to move it",
     "license.err.server.refunded": "This key was refunded",
     "license.err.server.server": "The key server isn't working \u2014 try again later",
@@ -5198,7 +5227,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/license.ts
   var REVERIFY_MS = 24 * 60 * 60 * 1e3;
   var GRACE_MS = 14 * 24 * 60 * 60 * 1e3;
-  var VERIFY_ERR_CODES = ["expired", "invalid", "taken", "refunded", "confirm", "server"];
+  var VERIFY_ERR_CODES = ["expired", "invalid", "inactive", "taken", "refunded", "confirm", "server"];
   function isVerifyErrCode(v) {
     return typeof v === "string" && VERIFY_ERR_CODES.includes(v);
   }
@@ -5284,15 +5313,20 @@ button.ds-tag { border: 0; cursor: pointer; }
 
   // src/lib/licenseConfig.ts
   var PLUGIN_ID = "design-system-linker";
-  var VERIFY_URL = "https://license.example.com/verify";
+  var DEV_LICENSE = false ? null : null;
+  var VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : "https://license.example.com/verify";
   var LICENSE_ISS = "design-system-linker-license";
   var LICENSE_AUD = PLUGIN_ID;
   var LICENSE_ALG = "ES256";
-  var LICENSE_PUBLIC_JWK = { kty: "EC", crv: "P-256", x: "PLACEHOLDER", y: "PLACEHOLDER" };
+  var LICENSE_PUBLIC_JWK = DEV_LICENSE ? DEV_LICENSE.publicJwk : { kty: "EC", crv: "P-256", x: "PLACEHOLDER", y: "PLACEHOLDER" };
   var PRICE_LABEL = "$49";
-  var PURCHASE_URL = "https://example.lemonsqueezy.com/buy/PLACEHOLDER";
+  var PURCHASE_URL = "https://buy.polar.sh/PLACEHOLDER";
+  var SUPPORT_EMAIL = "rushxoxo84@gmail.com";
   function licenseLinksConfigured() {
     return !PURCHASE_URL.includes("PLACEHOLDER") && !PURCHASE_URL.includes("example.");
+  }
+  function supportConfigured() {
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(SUPPORT_EMAIL) && !SUPPORT_EMAIL.includes("example.");
   }
   function licenseVerifyConfigured() {
     return !VERIFY_URL.includes("example.") && LICENSE_PUBLIC_JWK.x !== "PLACEHOLDER";
@@ -12044,10 +12078,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     a.remove();
     URL.revokeObjectURL(url);
   }
-  $2("btnLicenseLink").addEventListener(
-    "click",
-    () => send({ type: "OPEN_LICENSE_LINK", target: isPaid ? "portal" : "purchase" })
-  );
+  var openLicenseLink = () => send({ type: "OPEN_LICENSE_LINK", target: isPaid ? "portal" : "purchase" });
+  $2("btnLicenseLink").addEventListener("click", openLicenseLink);
+  $2("btnAppChip").addEventListener("click", openLicenseLink);
+  $2("licenseRefund").addEventListener("click", () => send({ type: "OPEN_LICENSE_LINK", target: "refund" }));
+  var licPaidKey = false;
+  $2("appVersion").textContent = `v${true ? "0.1.0" : ""}`;
   function renderLicenseLink() {
     const btn = $2("btnLicenseLink");
     btn.textContent = isPaid ? t("license.manage") : t("license.buy");
@@ -12055,6 +12091,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     const ready = licenseLinksConfigured();
     btn.title = ready ? tip : `${tip} \u2014 ${t("license.linkPending")}`;
     setLock(btn, ready ? null : "prereq", t("license.linkPending"));
+    const chip = $2("btnAppChip");
+    chip.textContent = isPaid ? t("footer.pro") : t("footer.getPro");
+    chip.classList.toggle("is-pro", isPaid);
+    chip.classList.toggle("is-free", !isPaid);
+    chip.title = btn.title;
+    setLock(chip, ready ? null : "prereq", t("license.linkPending"));
+    const refund = $2("licenseRefund");
+    refund.hidden = !(licPaidKey && supportConfigured());
+    refund.title = t("license.refundTip", { email: SUPPORT_EMAIL });
     $2("licenseLinkHint").textContent = t("license.priceHint", { price: PRICE_LABEL });
   }
   if (!licenseVerifyConfigured()) $2("licenseSetupHint").style.display = "";
@@ -12271,7 +12316,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         $2("licenseInfo").textContent = t("license.current", { tier: msg.tier === "paid" ? "PRO" : msg.tier.toUpperCase(), source, expPart });
         licUserId = (_n = msg.userId) != null ? _n : null;
         licUserName = (_o = msg.userName) != null ? _o : "";
-        const tied = msg.tier === "paid" && msg.source === "key" && !!licUserName;
+        licPaidKey = msg.tier === "paid" && msg.source === "key";
+        const tied = licPaidKey && !!licUserName;
         $2("licenseTied").hidden = !tied;
         $2("licenseTied").textContent = tied ? t("license.tiedTo", { name: licUserName }) : "";
         if (false) $2("tier").value = msg.tier;
@@ -14587,10 +14633,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     const root = (_a3 = currentToast()) == null ? void 0 : _a3.root;
     const s3 = cssPx("--space-3");
     const foot = root ? visibleFoot(TOAST_FOOT_IDS) : null;
-    let bottom = s3;
+    const base = s3 + cssPx("--app-bar-h");
+    let bottom = base;
     if (root && foot) {
       const r = foot.getBoundingClientRect();
-      if (r.bottom > window.innerHeight - (root.offsetHeight + 2 * s3)) bottom = Math.max(s3, window.innerHeight - r.top + s3);
+      if (r.bottom > window.innerHeight - (root.offsetHeight + s3 + base)) bottom = Math.max(base, window.innerHeight - r.top + s3);
     }
     st.setProperty("--toast-bottom", `${Math.round(bottom)}px`);
   }

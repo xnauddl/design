@@ -5,8 +5,11 @@
 
 export const PLUGIN_ID = 'design-system-linker';
 
+/** B.135 PL-D8 — `npm run dev:local-license` 빌드에서만 채워지는 로컬 서버 설정(그 밖 빌드는 null · 개발 빌드가 아니면 쓰지 않음). */
+const DEV_LICENSE = typeof __DEV__ !== 'undefined' && __DEV__ && typeof __DEV_LICENSE__ !== 'undefined' ? __DEV_LICENSE__ : null;
+
 /** 검증 서버 엔드포인트(미배포 자리표시). manifest.networkAccess.allowedDomains와 일치해야 함. */
-export const VERIFY_URL = 'https://license.example.com/verify';
+export const VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : 'https://license.example.com/verify';
 
 /** 서명 토큰(JWT) 발급자/대상 — 클레임 검증용(자리표시). */
 export const LICENSE_ISS = 'design-system-linker-license';
@@ -16,16 +19,21 @@ export const LICENSE_AUD = PLUGIN_ID;
 export const LICENSE_ALG = 'ES256';
 
 /** 검증 서버 공개키(JWK, ES256/P-256) — 자리표시. 배포 시 실제 공개키로 교체. */
-export const LICENSE_PUBLIC_JWK = { kty: 'EC', crv: 'P-256', x: 'PLACEHOLDER', y: 'PLACEHOLDER' };
+export const LICENSE_PUBLIC_JWK: { kty: string; crv: string; x: string; y: string } = DEV_LICENSE
+  ? DEV_LICENSE.publicJwk
+  : { kty: 'EC', crv: 'P-256', x: 'PLACEHOLDER', y: 'PLACEHOLDER' };
 
 /** 화면 가격 글의 값(`license.priceHint`의 {price} — B.126). 가격을 바꾸면 여기만 고친다. */
 export const PRICE_LABEL = '$49';
 
-/** 구매(체크아웃) 페이지 — LemonSqueezy 결제 링크(자리표시). 배포 시 교체. */
-export const PURCHASE_URL = 'https://example.lemonsqueezy.com/buy/PLACEHOLDER';
+/** 구매(체크아웃) 페이지 — Polar 체크아웃 링크 하나에 연 구독 · 평생 두 상품(B.135 PL-D6, 자리표시). 배포 시 교체. */
+export const PURCHASE_URL = 'https://buy.polar.sh/PLACEHOLDER';
 
-/** 구독·결제 관리(LemonSqueezy Customer Portal, 자리표시). 배포 시 교체. */
-export const PORTAL_URL = 'https://app.lemonsqueezy.com/my-orders';
+/** 구독·결제 관리(Polar 고객 포털 `https://polar.sh/{조직 slug}/portal`, 자리표시). 배포 시 교체. */
+export const PORTAL_URL = 'https://polar.sh/PLACEHOLDER/portal';
+
+/** 환불 · 지원 메일(B.135 PL-D9 — 2026-12-21 사용자 결정). 자리표시(example.)로 되돌리면 환불 링크 줄을 숨긴다. */
+export const SUPPORT_EMAIL = 'rushxoxo84@gmail.com';
 
 /**
  * 아직 자리표시자인가 — 결제 링크를 눌러도 없는 페이지로 가는 상태.
@@ -33,6 +41,16 @@ export const PORTAL_URL = 'https://app.lemonsqueezy.com/my-orders';
  */
 export function licenseLinksConfigured(): boolean {
   return !PURCHASE_URL.includes('PLACEHOLDER') && !PURCHASE_URL.includes('example.');
+}
+
+/** 지원 메일이 실제 값인가(B.135 PL-D9) — 아니면 환불 링크를 숨기고 code도 메일을 열지 않는다. */
+export function supportConfigured(): boolean {
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(SUPPORT_EMAIL) && !SUPPORT_EMAIL.includes('example.');
+}
+
+/** 환불 메일 링크(code가 openExternal로 연다 — UI는 target만 보냄). */
+export function refundMailto(): string {
+  return `mailto:${SUPPORT_EMAIL}?subject=Refund%20request`;
 }
 
 /** 검증 서버·공개키가 실제 값으로 교체됐는가 — 미설정이면 키 검증이 항상 실패한다. */

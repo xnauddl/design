@@ -7733,7 +7733,7 @@ async function loadPlugin(figma) {
     const esbuild = await import('esbuild');
     const { fileURLToPath } = await import('node:url');
     const entry = fileURLToPath(new URL('../src/code.ts', import.meta.url));
-    const out = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', target: 'es2017', logLevel: 'silent', define: { __DEV__: 'true', __html__: '""' } });
+    const out = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', target: 'es2017', logLevel: 'silent', define: { __DEV__: 'true', __DEV_LICENSE__: 'null', __APP_VERSION__: '"0.0.0"', __html__: '""' } });
     pluginSrc = out.outputFiles[0].text;
   }
   const posted = [];

@@ -21,7 +21,7 @@ import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput
 import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode, shouldDropCache } from './lib/license';
-import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
+import { PURCHASE_URL, PORTAL_URL, supportConfigured, refundMailto } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
 import { readStvPlan, runStv } from './lib/styleVarsIo'; // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127)
 import { previewImport, applyImport } from './lib/importIo'; // JSON 가져오기(docs/json-import.md — B.128)
@@ -1367,7 +1367,10 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'OPEN_LICENSE_LINK': {
         // URL은 여기서만 해석 — UI가 임의 주소를 넘길 수 없게 한다.
-        figma.openExternal(msg.target === 'purchase' ? PURCHASE_URL : PORTAL_URL);
+        // refund = 환불 메일(B.135 PL-D9) — 지원 메일이 자리표시면 열지 않는다(UI도 줄을 숨김).
+        if (msg.target === 'refund') {
+          if (supportConfigured()) figma.openExternal(refundMailto());
+        } else figma.openExternal(msg.target === 'purchase' ? PURCHASE_URL : PORTAL_URL);
         break;
       }
       case 'EXPORT': {

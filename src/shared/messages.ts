@@ -333,7 +333,7 @@ export type UiToCode = (
   | { type: 'LICENSE_VERIFIED'; key: string; result: VerifyResult } // M2.2: UI가 검증한 결과 보고
   // 결제/구독 관리 링크 열기. UI 아이프레임은 외부 링크를 못 열어 code의 openExternal 경유.
   // URL은 code가 licenseConfig에서 해석한다(임의 URL 전달 금지 — 열린 리다이렉트 방지).
-  | { type: 'OPEN_LICENSE_LINK'; target: 'purchase' | 'portal' }
+  | { type: 'OPEN_LICENSE_LINK'; target: 'purchase' | 'portal' | 'refund' } // refund = B.135 PL-D9 환불 메일
   | { type: 'EXPORT'; format: ExportFormat; fontSizeUnit: 'px' | 'rem'; base: number } // 토큰 코드 내보내기
   | { type: 'GET_SETTINGS' } // #19: 설정 탭 설정(기준 크기·리네임 맥락 깊이) 불러오기
   | { type: 'SET_SETTINGS'; base: number; maxDepth: number } // 바뀔 때마다 clientStorage에 보관(격자는 S-6c1에서 없앰 — Q3-1)

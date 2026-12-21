@@ -5,3 +5,7 @@ dist/
 # 에이전트 격리 워크트리 — 허브에 실체가 있고, 여기 잡히면 gitlink(mode 160000)로
 # 커밋돼 클론한 쪽에서 빈 서브모듈로 깨진다.
 .claude/worktrees/
+# B.135 PL-D8 로컬 라이선스 확인 — 개발용 개인키가 든 파일(커밋 금지)
+workers/verify/.dev.vars
+dev-license.local.json
+.wrangler/

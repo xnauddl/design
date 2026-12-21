@@ -2,31 +2,30 @@
    Cloudflare Worker — 라이선스 검증기 (수익화 검증 방식 C)
    POST /verify { key, user, pluginId?, confirm? }  (B.126 — 키 1개 = Figma 계정 1개, ia-v4 §4.10)
      · user = SHA-256("{PLUGIN_ID}:{figma.currentUser.id}") base64url(원래 id는 받지 않는다).
-     · LS validate(instance 없이 — 상품 Activation limit은 비워 무제한) → 첫 주문 환불 확인(LS API) →
-       Durable Object KeyBinding(이름 = SHA-256(key)) 안 { user, boundAt, resets } 로 계정 묶음(B.134 RS-D9 — 한 객체가 차례로 처리).
+     · Polar POST /v1/license-keys/validate(조직 + 혜택 · Polar-Version 고정 — B.135 PL-D2 · PL-D7) →
+       Durable Object KeyBinding(이름 = SHA-256("polar:" + Polar 키 id) — 회전해도 같음, B.135 PL-D1) 안 { user, boundAt, resets } 로 계정 묶음(B.134 RS-D9).
        처음이면 confirm 없이는 { valid:false, code:'confirm' }, confirm:true면 묶고 토큰.
        다른 user면 { valid:false, code:'taken' }. 토큰 클레임 sub = user.
      CORS: 플러그인 UI iframe에서 호출하므로 모든 응답에 CORS 헤더 + OPTIONS 프리플라이트 처리.
    플러그인은 공개키로 토큰을 검증하고 clientStorage에 캐시(오프라인 grace).
-   비밀(개인키·LS 설정)은 Worker secret/vars로만 보관 — 디자인 데이터는 다루지 않음.
+   비밀(개인키·Polar 토큰)은 Worker secret/vars로만 보관 — 디자인 데이터는 다루지 않음.
 
    환경(Settings → Variables/Secrets):
      LICENSE_PRIVATE_JWK  (secret) P-256 개인키 JWK(JSON 문자열). scripts/gen-license-keys.mjs로 생성.
      LICENSE_ISS          (var)    licenseConfig.LICENSE_ISS 와 동일.
      LICENSE_AUD          (var)    licenseConfig.LICENSE_AUD 와 동일(= pluginId).
-     ADMIN_KEYS           (secret, 선택) 쉼표 구분 오너 관리자 키 — LS 없이 장기 paid 토큰 발급(테스트용).
+     ADMIN_KEYS           (secret, 선택) 쉼표 구분 오너 관리자 키 — Polar 없이 장기 paid 토큰 발급(테스트용).
      TOKEN_TTL_DAYS       (var, 선택) 토큰 수명(기본 30). 플러그인이 주기적으로 재검증.
-     LS_STORE_ID          (var)    우리 LemonSqueezy 스토어 id. 이 스토어의 키만 받는다.
-     LS_PRODUCT_ID        (var)    우리 상품 id(연 구독). 이 상품의 키만 받는다(다른 판매자 · 다른 상품의 LS 키 거부).
-     LS_LIFETIME_PRODUCT_ID (var, 선택) 평생 상품 id(B.126 LA-D8). 이 상품의 키도 받는다.
-                                   둘 중 하나라도 비어 있으면 모든 키 검증을 거부한다(설정 누락 — 실패 쪽으로 닫음).
-     LS_API_KEY           (secret) LemonSqueezy API 키 — 주문 환불 확인(B.126 LA-D7). 없으면 code server.
+     POLAR_API            (var)    https://api.polar.sh(시험은 https://sandbox-api.polar.sh).
+     POLAR_API_VERSION    (var)    Polar-Version 머리(예: 2027-01). 분기마다 갈아 끼운다(README — B.135 PL-D7).
+     POLAR_ORGANIZATION_ID (var)   우리 Polar 조직 id. 다른 조직의 키는 Polar가 Not found.
+     POLAR_BENEFIT_ID     (var)    License Keys 혜택 id(연 구독 · 평생 두 상품에 같이 붙임 — PL-D2).
+     POLAR_ACCESS_TOKEN   (secret) 조직 토큰(license_keys:write).
+                                   다섯 중 하나라도 비면 Polar를 부르지 않고 모든 키를 거부(설정 누락 — 실패 쪽으로 닫음).
      KEY_BINDING          (Durable Object) 키 해시 → 계정 묶음(B.126 LA-D2 · B.134 RS-D9). 옮기기는 README "계정 옮기기".
      UNBIND_SECRET        (secret) POST /admin/unbind 의 Bearer 비밀(판매자 계정 옮기기). 없으면 그 경로는 늘 401.
    ============================================================ */
 
-const LS_VALIDATE = 'https://api.lemonsqueezy.com/v1/licenses/validate';
-const LS_ORDERS = 'https://api.lemonsqueezy.com/v1/orders/';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // 플러그인 UI는 별도 출처(브라우저 iframe)에서 호출하므로 CORS가 필요하다.
@@ -59,15 +58,14 @@ async function signJwt(payload, privateJwk) {
   return `${signingInput}.${b64urlFromBytes(new Uint8Array(sig))}`;
 }
 
-/** 토큰 발급: tier=paid, exp=min(라이선스 만료, now+TTL).
- *  licenseExpiryMs: 0/유한하지 않음 = 만료 없음(평생 라이선스) → TTL만 적용.
- *  과거 시각이면 그대로 캡 → 토큰이 즉시 만료되어 플러그인이 거부(만료 구독 방어). */
-/** keyExpiryMs > 0이면 토큰에 lexp(키 만료, 초)를 담는다 — 플러그인 키 줄 날짜(B.126 LA-D8 Q2). 평생 · 관리자 키는 넣지 않음. */
-async function issueToken(env, licenseExpiryMs, user, keyExpiryMs = 0) {
+/** 토큰 발급: tier=paid, exp=min(capMs, now+TTL).
+ *  capMs: 0/유한하지 않음 = 줄이지 않음 → TTL만. B.135 PL-D4: 끝나는 날이 정해진 구독(ends_at)만 넣는다(지난 시각은 부르는 쪽이 inactive로 막음).
+ *  keyExpiryMs > 0이면 토큰에 lexp(초) — 플러그인 키 줄 날짜(B.126 LA-D8 Q2 · B.135 PL-D4). 평생 · 관리자 키는 넣지 않음. */
+async function issueToken(env, capMs, user, keyExpiryMs = 0) {
   const ttlDays = Number(env.TOKEN_TTL_DAYS || 30);
   const now = Date.now();
   let exp = now + ttlDays * DAY_MS;
-  if (Number.isFinite(licenseExpiryMs) && licenseExpiryMs > 0 && licenseExpiryMs < exp) exp = licenseExpiryMs;
+  if (Number.isFinite(capMs) && capMs > 0 && capMs < exp) exp = capMs;
   const payload = {
     tier: 'paid',
     iss: env.LICENSE_ISS,
@@ -80,48 +78,63 @@ async function issueToken(env, licenseExpiryMs, user, keyExpiryMs = 0) {
   return signJwt(payload, JSON.parse(env.LICENSE_PRIVATE_JWK));
 }
 
-/** 우리 스토어 · 상품 설정(문자열). 비어 있으면 null — 그때는 키 검증을 거부한다. */
-function productConfig(env) {
-  const store = String(env.LS_STORE_ID ?? '').trim();
-  const product = String(env.LS_PRODUCT_ID ?? '').trim();
-  const lifetime = String(env.LS_LIFETIME_PRODUCT_ID ?? '').trim();
-  return store && product ? { store, product, lifetime } : null;
+/** Polar 설정 다섯(B.135 PL-D2). 하나라도 비면 null — 그때는 키 검증을 거부한다. */
+function polarConfig(env) {
+  const v = (k) => String(env[k] ?? '').trim();
+  const cfg = { api: v('POLAR_API').replace(/\/+$/, ''), version: v('POLAR_API_VERSION'), org: v('POLAR_ORGANIZATION_ID'), benefit: v('POLAR_BENEFIT_ID'), token: v('POLAR_ACCESS_TOKEN') };
+  return Object.values(cfg).every(Boolean) ? cfg : null;
+}
+const SETUP_MISSING = 'Server setup missing (POLAR_API · POLAR_API_VERSION · POLAR_ORGANIZATION_ID · POLAR_BENEFIT_ID · POLAR_ACCESS_TOKEN)';
+
+/** 키 판정 실패(PL-D5) — 서버 code로 넘긴다. */
+class KeyRejected extends Error {
+  constructor(code, error) {
+    super(error);
+    this.code = code;
+  }
 }
 
-/** LS 응답의 키가 우리 스토어 · 상품 것인가. LS는 validate 응답의 meta에 store_id · product_id(숫자)를 준다. */
-function isOwnProduct(data, cfg) {
-  const meta = (data && data.meta) || {};
-  return String(meta.store_id ?? '') === cfg.store && [cfg.product, cfg.lifetime].filter(Boolean).includes(String(meta.product_id ?? ''));
-}
-
-async function lsCall(url, params) {
-  const r = await fetch(url, {
+/**
+ * Polar validate(B.135 PL-D5). 성공이면 답(JSON). 키 판정 실패면 KeyRejected(inactive · expired · invalid).
+ * 그 밖(판 404 · 401 · 403 · 422 · 429 · 5xx · 네트워크 · JSON 아님)은 일반 Error → 부르는 쪽이 server.
+ */
+async function polarValidate(cfg, key) {
+  const r = await fetch(`${cfg.api}/v1/license-keys/validate`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(params),
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.token}`, 'Polar-Version': cfg.version },
+    body: JSON.stringify({ key, organization_id: cfg.org, benefit_id: cfg.benefit }),
   });
-  // 한도 초과(429) · LS 장애(5xx)는 키 판정이 아니다 — 던져서 code 'server'(플러그인은 캐시 유지). 4xx(없는 키 404 등)는 본문의 valid로 판정.
-  if (r.status === 429 || r.status >= 500) throw new Error(`LemonSqueezy ${r.status}`);
-  return r.json();
+  const body = await r.json().catch(() => null);
+  if (r.status === 200 && body && typeof body === 'object') return body;
+  if (r.status === 404 && body && body.error === 'ResourceNotFound') {
+    // 판이 틀린 404와 가르기 — 답 머리 Polar-Version이 있으면 설정한 판과 같아야 키 판정으로 본다.
+    const ver = r.headers.get('Polar-Version');
+    if (!ver || ver === cfg.version) {
+      const detail = String(body.detail ?? '').toLowerCase();
+      if (detail.includes('no longer active')) throw new KeyRejected('inactive', 'Key is no longer active');
+      if (detail.includes('has expired')) throw new KeyRejected('expired', 'Subscription expired');
+      throw new KeyRejected('invalid', 'Invalid license key');
+    }
+  }
+  throw new Error(`Polar ${r.status}`);
 }
 
-/** SHA-256 → base64url(묶음 객체 이름 — 키 원문을 저장하지 않는다). */
+/** 성공 답의 Polar 키 id(묶음 이름 — PL-D1). 빈 아닌 문자열이 아니면 throw(→ server). */
+function polarKeyId(data) {
+  if (typeof data.id !== 'string' || !data.id) throw new Error('Polar response has no key id');
+  return data.id;
+}
+
+/** ISO 시각 → ms. 없거나 못 읽으면 0. */
+const toMs = (v) => {
+  const t = typeof v === 'string' && v ? Date.parse(v) : NaN;
+  return Number.isNaN(t) ? 0 : t;
+};
+
+/** SHA-256 → base64url(묶음 이름 — 원문을 저장하지 않는다). */
 async function sha256b64url(s) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return b64urlFromBytes(new Uint8Array(d));
-}
-
-/** 첫 주문이 환불됐나(LA-D7). 'refunded' | 'ok'. 호출 실패는 throw(→ server). 부분 환불(partial_refund)은 통과. */
-async function orderRefunded(env, orderId) {
-  if (!env.LS_API_KEY) throw new Error('LS_API_KEY missing');
-  if (orderId == null || orderId === '') throw new Error('order_id missing');
-  const r = await fetch(LS_ORDERS + encodeURIComponent(String(orderId)), {
-    headers: { Accept: 'application/vnd.api+json', Authorization: `Bearer ${env.LS_API_KEY}` },
-  });
-  if (!r.ok) throw new Error(`order lookup ${r.status}`);
-  const j = await r.json();
-  const st = j && j.data && j.data.attributes ? j.data.attributes.status : undefined;
-  return st === 'refunded' ? 'refunded' : 'ok';
 }
 
 /** ISO 날짜(UTC YYYY-MM-DD). */
@@ -165,10 +178,10 @@ export class KeyBinding {
   }
 }
 
-/** 묶음 객체 부르기 — 이름 = 키의 SHA-256 base64url. */
-async function callBinding(env, key, path, body) {
+/** 묶음 객체 부르기 — 이름 = SHA-256("polar:" + Polar 키 id) base64url(B.135 PL-D1 — 회전해도 같은 묶음). */
+async function callBinding(env, keyId, path, body) {
   const ns = env.KEY_BINDING;
-  const stub = ns.get(ns.idFromName(await sha256b64url(key)));
+  const stub = ns.get(ns.idFromName(await sha256b64url(`polar:${keyId}`)));
   const r = await stub.fetch(`https://do${path}`, { method: 'POST', body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`binding ${r.status}`);
   return r.json();
@@ -182,7 +195,8 @@ async function sameSecret(a, b) {
   return d === 0;
 }
 
-/** POST /admin/unbind { key } — 판매자 계정 옮기기(LA-D4 · RS-D9). 1년 1번은 답의 resets로 판매자가 본다(코드는 막지 않음). LS는 부르지 않는다. */
+/** POST /admin/unbind { key, check? } — 판매자 계정 옮기기(LA-D4 · RS-D9). 1년 1번은 답의 resets로 판매자가 본다(코드는 막지 않음).
+ *  B.135 PL-D1: 묶음 이름이 Polar 키 id라 먼저 Polar validate로 id를 얻는다. 키 판정 실패 404 · Polar 문제 502. */
 async function adminUnbind(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
@@ -196,11 +210,20 @@ async function adminUnbind(request, env) {
   if (!req || typeof req !== 'object' || Array.isArray(req)) return json({ error: 'Bad request body' }, 400);
   const key = typeof req.key === 'string' ? req.key.trim() : '';
   if (!key) return json({ error: 'Missing key' }, 400);
+  const cfg = polarConfig(env);
+  if (!cfg) return json({ error: SETUP_MISSING, code: 'server' }, 500);
   if (!env.KEY_BINDING) return json({ error: 'Server setup missing (KEY_BINDING)', code: 'server' }, 500);
   try {
+    let keyId;
+    try {
+      keyId = polarKeyId(await polarValidate(cfg, key));
+    } catch (e) {
+      if (e instanceof KeyRejected) return json({ error: 'Key not found at Polar', code: e.code }, 404);
+      throw e;
+    }
     // 먼저 보기(check: true) — 바꾸지 않고 묶임 여부와 resets만(판매자가 1년 1번을 보고 정한다).
-    if (req.check === true) return json(await callBinding(env, key, '/peek', {}));
-    const r = await callBinding(env, key, '/unbind', {});
+    if (req.check === true) return json(await callBinding(env, keyId, '/peek', {}));
+    const r = await callBinding(env, keyId, '/unbind', {});
     if (r.result !== 'ok') return json({ error: 'Not bound', resets: r.resets || [] }, 404);
     return json({ ok: true, resets: r.resets });
   } catch (e) {
@@ -229,42 +252,49 @@ export default {
     if (!user) return json({ valid: false, error: 'No user info — update the plugin' }, 400);
     const confirm = req.confirm === true;
 
-    // 오너 관리자 키(선택) — LS 없이 장기 paid 토큰(스모크 테스트용). 묶지 않지만 sub는 넣는다(플러그인이 sub를 본다).
+    // 오너 관리자 키(선택) — Polar 없이 장기 paid 토큰(스모크 테스트용). 묶지 않지만 sub는 넣는다(플러그인이 sub를 본다).
     const adminKeys = (env.ADMIN_KEYS || '').split(',').map((s) => s.trim()).filter(Boolean);
     if (adminKeys.includes(key)) {
       const token = await issueToken(env, Date.now() + 365 * DAY_MS, user);
       return json({ token });
     }
 
-    // 우리 스토어 · 상품 설정이 없으면 어떤 키도 받지 않는다(설정 누락으로 아무 LS 키나 통과하는 일을 막음).
-    const cfg = productConfig(env);
-    if (!cfg) return json({ valid: false, error: 'Server setup missing (LS_STORE_ID · LS_PRODUCT_ID)', code: 'server' }, 500);
+    // Polar 설정이 없으면 어떤 키도 받지 않는다(설정 누락으로 아무 키나 통과하는 일을 막음 — PL-D2).
+    const cfg = polarConfig(env);
+    if (!cfg) return json({ valid: false, error: SETUP_MISSING, code: 'server' }, 500);
     if (!env.KEY_BINDING) return json({ valid: false, error: 'Server setup missing (KEY_BINDING)', code: 'server' }, 500);
 
     try {
-      // 1) 키 자체 확인 — instance 없이(상품 Activation limit 비움 = 무제한). activate는 쓰지 않는다(B.126).
-      const data = await lsCall(LS_VALIDATE, { license_key: key });
-      const lk = data.license_key || {};
-      if (lk.status === 'expired') return json({ valid: false, error: 'Subscription expired', code: 'expired' }, 200);
-      if (data.valid !== true) return json({ valid: false, error: data.error || 'Invalid license key', code: 'invalid' }, 200);
-      if (!isOwnProduct(data, cfg)) return json({ valid: false, error: 'Not a license key for this plugin', code: 'invalid' }, 200);
+      // 1) 키 확인 — 조직 + 혜택(우리 상품의 키만). activate는 쓰지 않는다(Limit Activations 끔 — PL-D1).
+      let data;
+      try {
+        data = await polarValidate(cfg, key);
+      } catch (e) {
+        if (e instanceof KeyRejected) return json({ valid: false, error: e.message, code: e.code }, 200);
+        throw e;
+      }
+      const keyId = polarKeyId(data);
 
-      // 2) 첫 주문 환불 확인(LA-D7). 조회 실패는 아래 catch → server(플러그인은 캐시 유지).
-      if ((await orderRefunded(env, data.meta && data.meta.order_id)) === 'refunded') {
+      // 2) 구독 끝(PL-D4) · 환불(PL-D3). 판이 낮아 subscription · order가 없으면 그냥 지나간다(키 상태는 Polar가 이미 봄).
+      const sub = data.subscription && typeof data.subscription === 'object' ? data.subscription : null;
+      const endsMs = sub ? toMs(sub.ends_at) : 0;
+      const now = Date.now();
+      if (endsMs && endsMs <= now) return json({ valid: false, error: 'Key is no longer active', code: 'inactive' }, 200);
+      if (data.order && typeof data.order === 'object' && data.order.status === 'refunded') {
         return json({ valid: false, error: 'Key was refunded', code: 'refunded' }, 200);
       }
 
       // 3) 계정 묶음(LA-D2 · LA-D3). user가 null이면 판매자가 옮기기로 비운 것 — 없음과 같다(LA-D4).
-      //    읽기 · 판정 · 쓰기는 묶음 객체 하나가 차례로 한다(B.134 RS-D9 — KV는 동시에 둘 다 묶일 수 있었음).
-      const b = await callBinding(env, key, '/bind', { user, confirm });
+      //    읽기 · 판정 · 쓰기는 묶음 객체 하나가 차례로 한다(B.134 RS-D9).
+      const b = await callBinding(env, keyId, '/bind', { user, confirm });
       if (b.result === 'confirm') return json({ valid: false, error: 'confirm', code: 'confirm' }, 200);
       if (b.result === 'taken') return json({ valid: false, error: 'Key is tied to another Figma account', code: 'taken' }, 200);
       if (b.result !== 'ok') throw new Error('binding result');
 
-      // 라이선스 만료(구독 종료일). 형식 불량(NaN)은 0(만료 없음)으로 처리해 토큰 시각이 오염되지 않게 한다.
-      const parsedExpiry = lk.expires_at ? Date.parse(lk.expires_at) : 0;
-      const expiryMs = Number.isNaN(parsedExpiry) ? 0 : parsedExpiry;
-      const token = await issueToken(env, expiryMs, user, expiryMs);
+      // 4) 토큰(PL-D4): lexp = ends_at ?? 다음 갱신일(지난 시각이면 없음) · exp는 ends_at만으로 줄인다.
+      const periodMs = sub ? toMs(sub.current_period_end) : 0;
+      const lexpMs = endsMs || (periodMs > now ? periodMs : 0);
+      const token = await issueToken(env, endsMs, user, lexpMs);
       return json({ token });
     } catch (e) {
       return json({ valid: false, error: `Server error: ${e && e.message ? e.message : e}`, code: 'server' }, 502);
