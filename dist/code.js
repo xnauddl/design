@@ -1359,6 +1359,7 @@
     const n = parseInt(m[1], 16);
     return { r: (n >> 16 & 255) / 255, g: (n >> 8 & 255) / 255, b: (n & 255) / 255 };
   }
+  var opacityPct = (o) => Math.round(o * 1e4) / 100;
   function roundAlpha(a) {
     return Math.round(clamp01(a != null ? a : 1) * 100) / 100;
   }
@@ -4158,7 +4159,7 @@
     }
   }
   function bindRadius(node, ctx) {
-    if (!("cornerRadius" in node)) return;
+    if (!("topLeftRadius" in node)) return;
     const r = node.cornerRadius;
     const corners = ["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"];
     const values = corners.map((c) => r !== figma.mixed && typeof r === "number" ? r : Number(node[c]) || 0);
@@ -4176,7 +4177,7 @@
     if (!("opacity" in node)) return;
     const o = node.opacity;
     if (typeof o !== "number" || o >= 1 || o <= 0) return;
-    tryBind(ctx, node, "opacity", o, simpleNumericName("opacity"));
+    tryBind(ctx, node, "opacity", opacityPct(o), simpleNumericName("opacity"));
   }
   function bindStroke(node, ctx) {
     const { res, preview } = ctx;
@@ -4540,7 +4541,8 @@
             fail(st, node, it.field);
             continue;
           }
-          const cur = node[it.field];
+          const raw = node[it.field];
+          const cur = it.field === "opacity" && typeof raw === "number" ? opacityPct(raw) : raw;
           const pillOk = () => {
             const { width, height } = node;
             return it.pillFrom != null && typeof cur === "number" && typeof value === "number" && sameNumber(value, PILL_RADIUS) && sameNumber(cur, it.pillFrom) && isPillRadius(cur, width, height);
@@ -5154,7 +5156,7 @@
     if (node.layoutSizingVertical === "FIXED") addSize(node.height, "height");
   }
   function collectRadius(acc, node) {
-    if (!("cornerRadius" in node)) return;
+    if (!("topLeftRadius" in node)) return;
     const r = node.cornerRadius;
     const corners = ["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"];
     if (r !== figma.mixed && typeof r !== "number") return;
@@ -5191,7 +5193,7 @@
     if (!("opacity" in node)) return;
     const o = node.opacity;
     if (typeof o !== "number" || o >= 1 || o <= 0) return;
-    const v = round(o);
+    const v = opacityPct(o);
     add(acc, { name: numberTokenName("opacity", v), category: "opacity", value: v }, "opacity", node.id, simpleNumericName("opacity"), void 0, fieldPlace(acc, node, "opacity"));
   }
   function collectEffects(acc, node) {
@@ -5380,13 +5382,15 @@
     if (WEIGHT_NAMES[cleaned] != null) return { weight: WEIGHT_NAMES[cleaned], italic };
     return /^\d+$/.test(cleaned) ? { weight: Number(cleaned), italic } : null;
   }
+  var num3 = (n) => Number(n.toFixed(3));
+  var opacity01 = (v) => num3(Number(v) / 100);
   function dimension(token, opts) {
     const n = Number(token.value);
     if (token.kind === "fontSize" && opts.fontSizeUnit === "rem") {
       const r = n / opts.base;
       return `${Number(r.toFixed(4))}rem`;
     }
-    return `${n}px`;
+    return `${num3(n)}px`;
   }
   function cssLiteral(token, opts) {
     var _a;
@@ -5396,12 +5400,12 @@
       case "fontFamily":
         return String(token.value);
       case "opacity":
-        return String(token.value);
+        return String(opacity01(token.value));
       case "lineHeight":
       case "letterSpacing":
-        return (_a = token.description) != null ? _a : `${Number(token.value)}px`;
+        return (_a = token.description) != null ? _a : `${num3(Number(token.value))}px`;
       case "fontWeight":
-        return String(splitWeightStyle(token.value).weight);
+        return String(num3(splitWeightStyle(token.value).weight));
       case "fontSize":
       case "spacing":
       case "radius":
@@ -5598,21 +5602,36 @@
     letterSpacing: "letterSpacing"
     // 비표준
   };
-  var w3cRef = (name) => `{${name.split("/").filter(Boolean).join(".")}}`;
-  function w3cValue(token, opts) {
+  var segsOf = (name) => name.split("/").filter(Boolean);
+  function rootedNames(names) {
+    const all = /* @__PURE__ */ new Set();
+    const prefixes = /* @__PURE__ */ new Set();
+    for (const n of names) {
+      const segs = segsOf(n);
+      all.add(segs.join("/"));
+      for (let i = 1; i < segs.length; i++) prefixes.add(segs.slice(0, i).join("/"));
+    }
+    return new Set([...all].filter((n) => prefixes.has(n)));
+  }
+  var w3cPath = (name, rooted) => {
+    const segs = segsOf(name);
+    return rooted.has(segs.join("/")) ? [...segs, "$root"] : segs;
+  };
+  var w3cRef = (name, rooted) => `{${w3cPath(name, rooted).join(".")}}`;
+  function w3cValue(token, opts, rooted) {
     var _a, _b;
-    if (token.aliasOf) return w3cRef(token.aliasOf);
+    if (token.aliasOf) return w3cRef(token.aliasOf, rooted);
     switch (token.kind) {
       case "color":
       case "fontFamily":
         return String(token.value);
       case "lineHeight":
       case "letterSpacing":
-        return (_a = token.description) != null ? _a : `${Number(token.value)}px`;
+        return (_a = token.description) != null ? _a : `${num3(Number(token.value))}px`;
       case "opacity":
-        return Number(token.value);
+        return opacity01(token.value);
       case "fontWeight":
-        return splitWeightStyle(token.value).weight;
+        return num3(splitWeightStyle(token.value).weight);
       case "fontSize":
       case "spacing":
       case "radius":
@@ -5624,27 +5643,36 @@
         return (_b = token.value) != null ? _b : "";
     }
   }
-  function w3cLeaves(t2, opts) {
-    const leaf = { $value: w3cValue(t2, opts) };
+  function w3cLeaves(t2, opts, rooted) {
+    const leaf = { $value: w3cValue(t2, opts, rooted) };
     const ty = W3C_TYPE[t2.kind];
     if (ty) leaf.$type = ty;
     const italic = !t2.aliasOf && t2.kind === "fontWeight" && splitWeightStyle(t2.value).italic;
     return italic ? { leaf, style: { $type: "fontStyle", $value: "italic" } } : { leaf };
   }
-  function w3cTree(tokens, opts) {
-    var _a;
+  function w3cPut(root, name, rooted, leaf, sibling) {
+    const segs = segsOf(name);
+    const path = w3cPath(name, rooted);
+    let node = root;
+    for (let i = 0; i < path.length - 1; i++) {
+      const key = path[i];
+      const cur = node[key];
+      if (!cur) node[key] = {};
+      else if ("$value" in cur) node[key] = { $root: cur };
+      node = node[key];
+    }
+    node[path[path.length - 1]] = leaf;
+    if (sibling) {
+      let parent = root;
+      for (let i = 0; i < segs.length - 1; i++) parent = parent[segs[i]];
+      parent[`${segs[segs.length - 1]}-style`] = sibling;
+    }
+  }
+  function w3cTree(tokens, opts, rooted) {
     const root = {};
     for (const t2 of tokens) {
-      const segs = t2.name.split("/").filter(Boolean);
-      let node = root;
-      for (let i = 0; i < segs.length - 1; i++) {
-        const key = segs[i];
-        if (!node[key] || "$value" in node[key]) node[key] = (_a = node[key]) != null ? _a : {};
-        node = node[key];
-      }
-      const { leaf, style } = w3cLeaves(t2, opts);
-      node[segs[segs.length - 1]] = leaf;
-      if (style) node[`${segs[segs.length - 1]}-style`] = style;
+      const { leaf, style } = w3cLeaves(t2, opts, rooted);
+      w3cPut(root, t2.name, rooted, leaf, style);
     }
     return root;
   }
@@ -5656,14 +5684,19 @@
       root[name] = node;
       order.push(name);
     };
+    const rooted = rootedNames([
+      ...tokens.map((t2) => t2.name),
+      ...modes.flatMap((m) => m.tokens.map((t2) => t2.name)),
+      ...textStyles.map((st) => `${TYPO_PREFIX}/${st.name}`)
+    ]);
     const TIERS = [["Global", "global"], ["Semantic", "semantic"]];
-    for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t2) => t2.collection === tier), opts));
+    for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t2) => t2.collection === tier), opts, rooted));
     const typo = {};
-    textStylesToW3C([...textStyles].sort(byName2), opts, typo);
+    textStylesToW3C([...textStyles].sort(byName2), opts, typo, rooted);
     put("typography", typo);
-    const sig = (t2) => JSON.stringify(w3cLeaves(t2, opts));
+    const sig = (t2) => JSON.stringify(w3cLeaves(t2, opts, rooted));
     for (const m of modes) {
-      for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts));
+      for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts, rooted));
     }
     if (order.length) root.$metadata = { tokenSetOrder: order };
     return JSON.stringify(root, null, 2);
@@ -5840,10 +5873,10 @@
     return [...out].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   }
   var TYPO_PREFIX = "typography";
-  var pct = (n) => `${Number(n.toFixed(2))}%`;
-  var lineHeightStr = (lh) => lh.unit === "auto" ? "normal" : lh.unit === "percent" ? pct(lh.value) : `${Number(lh.value.toFixed(2))}px`;
-  var letterSpacingStr = (ls) => ls.unit === "percent" ? pct(ls.value) : `${Number(ls.value.toFixed(2))}px`;
-  var fontSizeStr = (px, opts) => opts.fontSizeUnit === "rem" ? `${Number((px / opts.base).toFixed(4))}rem` : `${px}px`;
+  var pct = (n) => `${num3(n)}%`;
+  var lineHeightStr = (lh) => lh.unit === "auto" ? "normal" : lh.unit === "percent" ? pct(lh.value) : `${num3(lh.value)}px`;
+  var letterSpacingStr = (ls) => ls.unit === "percent" ? pct(ls.value) : `${num3(ls.value)}px`;
+  var fontSizeStr = (px, opts) => opts.fontSizeUnit === "rem" ? `${Number((px / opts.base).toFixed(4))}rem` : `${num3(px)}px`;
   function textStylesToCss(styles, opts, bases) {
     var _a;
     const lines = [];
@@ -5859,27 +5892,19 @@
     }
     return lines;
   }
-  function textStylesToW3C(styles, opts, root) {
-    var _a;
+  function textStylesToW3C(styles, opts, root, rooted) {
     for (const st of styles) {
-      const segs = [TYPO_PREFIX, ...st.name.split("/").filter(Boolean)];
-      let node = root;
-      for (let i = 0; i < segs.length - 1; i++) {
-        const key = segs[i];
-        if (!node[key] || "$value" in node[key]) node[key] = (_a = node[key]) != null ? _a : {};
-        node = node[key];
-      }
       const { weight, italic } = splitWeightStyle(st.fontStyle);
       const value = {
         fontFamily: st.fontFamily,
         fontSize: fontSizeStr(st.fontSize, opts),
-        fontWeight: weight,
+        fontWeight: num3(weight),
         lineHeight: lineHeightStr(st.lineHeight),
         // DTCG는 number(배율)를 권하지만 원본 %를 그대로 보존(2026-10-28 결정)
         letterSpacing: letterSpacingStr(st.letterSpacing)
       };
       if (italic) value.fontStyle = "italic";
-      node[segs[segs.length - 1]] = { $type: "typography", $value: value };
+      w3cPut(root, `${TYPO_PREFIX}/${st.name}`, rooted, { $type: "typography", $value: value });
     }
   }
   function exportTokens(tokens, opts, textStyles = [], modes = []) {
@@ -10288,7 +10313,7 @@
       if (last) {
         const before = w[w.length - 2];
         for (const [head, tails, role] of HINT_PAIRS) if (before === head && tails.includes(last)) return role;
-        if (HINT_EN[last]) return HINT_EN[last];
+        if (Object.prototype.hasOwnProperty.call(HINT_EN, last)) return HINT_EN[last];
         const prev = w[w.length - 2];
         if (prev && NEUTRAL_TAILS.has(last) && NAV_EN.has(prev)) return "nav";
         if (prev === "tab" && (NEUTRAL_TAILS.has(last) || last === "list" || last === "group")) return "tabs";
@@ -13995,7 +14020,7 @@
         sizing: { h: String(f.layoutSizingHorizontal), v: String(f.layoutSizingVertical) }
       });
     }
-    if ("cornerRadius" in node) {
+    if ("topLeftRadius" in node) {
       const r = n.cornerRadius;
       if (r === MIXED()) s.radius = [Number(n.topLeftRadius) || 0, Number(n.topRightRadius) || 0, Number(n.bottomRightRadius) || 0, Number(n.bottomLeftRadius) || 0];
       else if (typeof r === "number" && r) s.radius = r;
@@ -14740,7 +14765,10 @@
   var GEN_KEEP_MS = 30 * 24 * 3600 * 1e3;
   function isGenRecord(x) {
     const r = x;
-    return !!r && typeof r === "object" && r.v === 1 && typeof r.runId === "string" && typeof r.sectionId === "string" && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units);
+    if (!(!!r && typeof r === "object" && r.v === 1 && typeof r.runId === "string" && typeof r.sectionId === "string" && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units))) return false;
+    const obj = (u) => !!u && typeof u === "object";
+    if (!r.units.every((u) => obj(u) && typeof u.unitId === "string" && Array.isArray(u.nodeIds))) return false;
+    return r.plan.units.every((u) => obj(u) && typeof u.id === "string" && obj(u.variants) && Array.isArray(u.variants.selected));
   }
   function genResultSummary(rec) {
     var _a;
@@ -15734,7 +15762,7 @@
   var APPLY_KEEP_MS = 30 * 24 * 3600 * 1e3;
   function isApplyRecord(x) {
     const r = x;
-    return !!r && typeof r === "object" && r.v === 1 && typeof r.applyRunId === "string" && Array.isArray(r.targets);
+    return !!r && typeof r === "object" && r.v === 1 && typeof r.applyRunId === "string" && Array.isArray(r.targets) && r.targets.every((t2) => !!t2 && typeof t2 === "object");
   }
   function createApplyStore(kv, now = () => Date.now()) {
     return {

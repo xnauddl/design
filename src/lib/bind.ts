@@ -4,7 +4,7 @@
      새 Semantic 역할을 만들어(같은 값 Global의 별칭) 붙인다. 이미 붙은 연결은 바꾸지도 풀지도 않는다(§2.12 12.8).
    - 프레임 크기(Fixed)·여백(오토레이아웃)·반경·효과·텍스트 지원.
    ============================================================ */
-import { rgbToHex, colorKey, roundAlpha, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
+import { rgbToHex, colorKey, roundAlpha, opacityPct, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
 import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, mergeScopes } from './scopes'; // 용도 규칙
@@ -1576,7 +1576,7 @@ function bindOpacity(node: SceneNode, ctx: Ctx): void {
   if (!('opacity' in node)) return;
   const o = (node as { opacity: number }).opacity;
   if (typeof o !== 'number' || o >= 1 || o <= 0) return; // 1/0은 바인딩 대상 아님
-  tryBind(ctx, node, 'opacity', o, simpleNumericName('opacity') as string);
+  tryBind(ctx, node, 'opacity', opacityPct(o), simpleNumericName('opacity') as string); // 변수 값은 0–100(RA-D10)
 }
 
 function bindStroke(node: SceneNode, ctx: Ctx): void {
@@ -2047,7 +2047,8 @@ export async function bindSelectedItems(
           fail(st, node, it.field);
           continue;
         }
-        const cur = (node as unknown as Record<string, unknown>)[it.field];
+        const raw = (node as unknown as Record<string, unknown>)[it.field];
+        const cur = it.field === 'opacity' && typeof raw === 'number' ? opacityPct(raw) : raw; // 투명도는 0–100으로 견준다(RA-D10)
         // 알약 자리(12.12 N-D5): 지금 값이 찾을 때 읽은 원래 값과 같고 지금도 알약이면 같은 것으로 본다(변수 값 9999).
         const pillOk = (): boolean => {
           const { width, height } = node as unknown as { width: number; height: number };

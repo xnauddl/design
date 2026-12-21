@@ -343,8 +343,9 @@ test('extractFromSelection — 색/타이포/간격/크기/반경 수집 + dedup
   assert.equal(byName.get('stroke-width/2')?.category, 'strokeWidth');
   assert.deepEqual(byName.get('stroke-width/2')?.sources, ['strokeWidth']);
   // 레이어 불투명도(<1)
-  assert.equal(byName.get('opacity/0_5')?.category, 'opacity');
-  assert.deepEqual(byName.get('opacity/0_5')?.sources, ['opacity']);
+  assert.equal(byName.get('opacity/50')?.category, 'opacity'); // 0–100(RA-D10)
+  assert.equal(byName.get('opacity/50')?.value, 50);
+  assert.deepEqual(byName.get('opacity/50')?.sources, ['opacity']);
 });
 
 test('extractFromSelection — HUG/FILL 축의 크기는 토큰화하지 않음(Fixed만)', () => {
@@ -1763,8 +1764,9 @@ test('bindSelection — 레이어 불투명도(opacity)는 OPACITY 변수에 정
   const figma = installFigma();
   await createTokens(
     [
-      { name: 'opacity/0_5', category: 'opacity', sources: ['opacity'], value: 0.5 }, // OPACITY
-      { name: 'size/0_5', category: 'size', sources: ['size'], value: 0.5 }, // WIDTH_HEIGHT — 같은 값, 오매칭 유혹
+      { name: 'opacity/50', category: 'opacity', sources: ['opacity'], value: 50 }, // OPACITY — 값은 0–100(RA-D10)
+      { name: 'size/50', category: 'size', sources: ['size'], value: 50 }, // WIDTH_HEIGHT — 같은 값, 오매칭 유혹
+      { name: 'opacity/0_5', category: 'opacity', sources: ['opacity'], value: 0.5 }, // 옛 0–1 변수 — 후보 아님
     ],
     16,
   );
@@ -1784,8 +1786,8 @@ test('bindSelection — 레이어 불투명도(opacity)는 OPACITY 변수에 정
 
   const res = await bindSelection([node]); // px 허용오차가 커도 opacity는 정밀 매칭
 
-  const op = findVar(figma, 'Global', 'opacity/0_5');
-  assert.equal(roleTarget(figma, node._bound.opacity), op.id); // OPACITY 변수로만 연결(size로 안 샘)
+  const op = findVar(figma, 'Global', 'opacity/50');
+  assert.equal(roleTarget(figma, node._bound.opacity), op.id); // OPACITY 0–100 변수로만 연결(size · 옛 0–1로 안 샘)
   assert.equal(res.bound, 1);
 });
 

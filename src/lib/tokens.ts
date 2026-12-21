@@ -137,6 +137,9 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 /** 투명도(0~1)를 소수 둘째 자리로 — 색 값 비교 단위(§2.11 "색"). 없으면 1. */
+/** 레이어 투명도(0–1) → 변수 값(0–100 — Figma는 투명도 변수를 퍼센트로 읽는다, RA-D10). 소수 둘째 자리. */
+export const opacityPct = (o: number): number => Math.round(o * 10000) / 100;
+
 export function roundAlpha(a: number | undefined): number {
   return Math.round(clamp01(a ?? 1) * 100) / 100;
 }
