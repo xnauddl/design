@@ -1014,13 +1014,15 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **RS-D7 숫자 · 글자 자리 — 연결 직전에 용도도 다시 본다(m9).** 칠 · 선 · 효과는 연결 직전에 변수 용도(scopes)를 다시 보지만, 숫자 자리(치수 · 간격 · 반경 · 선 두께 · 투명도)와 글자 자리(`fontSize` · `lineHeight` · `letterSpacing` · `fontFamily`)는 보지 않는다 — 찾은 뒤 용도를 줄인 변수가 붙는다. 바꾼 뒤: 변수 쪽 용도는 칠과 같이 읽고(숨긴 Global은 원래 용도 — S-3b `hiddenScopesOf` · 새 역할은 만들 역할의 용도), 찾기에서 쓴 같은 허용 용도(숫자 = 자리별 허용 집합 `numAllowed` · 글자 = 그 글자 속성의 용도)에 안 맞으면 `changed`("그 사이 바뀜")로 건너뛴다. 용도 넓히기(`scopeAdd` — 숫자 · 글자 가운데 숫자에만 옴)가 실린 줄은 칠과 같이 검사하지 않고 넓힌다. 글자 자리에는 `scopeAdd`가 없다.
 - **RS-D8 라이선스 — 마지막 확인 시각이 미래면 바로 다시 확인(m10).** `evaluateLicense`에서 `now < lastVerified`(기기 시계를 뒤로 돌림)이면 지금은 `age`가 음수라 계속 `active`(재확인 없음)다. 바꾼 뒤: 그때는 `{ tier: 캐시 등급, status: 'active', stale: true }` — 등급은 그대로 두고, 플러그인을 열 때(이번 열기 포함 — `loadLicense` 뒤 `REQUEST_VERIFY`) 서버 재확인을 한다(화면 글 변화 없음). 성공하면 `lastVerified`가 지금 시각으로 바뀐다. 오프라인이면 재확인이 실패해 캐시를 지키므로 `active`가 이어진다(지금과 같음 — 알려진 한계).
 - **RS-D9 서버 — 키 묶기를 Durable Object로(m12 · 2026-12-21 사용자 결정 B).** Workers KV는 "비었으면 쓰기"를 한 번에 하지 못하고 다른 지역 반영이 최대 약 60초라, 묶이지 않은 키를 두 계정이 그 사이에 함께 확인하면 둘 다 30일 토큰을 받았다(예: A가 산 키를 친구 B에게 보내 서울 · 도쿄에서 30초 간격으로 넣음). 바꾼 뒤:
-  - 묶음 기록을 KV `BINDINGS` 대신 **SQLite Durable Object** 클래스 `KeyBinding`(바인딩 이름 `KEY_BINDING`)에 둔다. 키 하나 = 객체 하나(`idFromName(SHA-256(key) base64url)` — 키 원문은 지금처럼 저장하지 않음). 객체 안 저장 값은 지금 KV 값과 같은 `{ user, boundAt, resets }`.
-  - 묶기 판정(§4.10 서버 ⑤)은 객체 안 메서드 하나가 읽기 · 판정 · 쓰기를 함께 한다 — 같은 객체에 온 요청은 차례로 처리되므로 두 계정이 동시에 와도 먼저 온 쪽만 묶이고 뒤 쪽은 `taken`. 답(`confirm` · 토큰 · `taken`)과 `user` null = 없음(LA-D4)은 지금 그대로. 플러그인은 바뀌지 않는다.
+  - **저장:** 묶음 기록을 KV `BINDINGS` 대신 **SQLite Durable Object** 클래스 `KeyBinding`(바인딩 이름 `KEY_BINDING`)에 둔다. 키 하나 = 객체 하나(`idFromName(SHA-256(key) base64url)` — 키 원문은 지금처럼 저장하지 않음). 객체 안 값은 `ctx.storage`의 열쇠 `rec` 하나 = 지금 KV 값과 같은 `{ user, boundAt, resets }`(`resets` = ISO 날짜 문자열 목록).
+  - **부르는 법:** 클래스는 `cloudflare:workers`를 extends하지 않고 `index.js`에서 `export class KeyBinding { constructor(ctx, env) … async fetch(request) }`로 둔다(DO `fetch` 인터페이스 — node 테스트가 그대로 import됨). Worker는 `env.KEY_BINDING.get(env.KEY_BINDING.idFromName(slot)).fetch('https://do/…', { method: 'POST', body: JSON })`로 부른다. 내부 경로: `/bind { user, confirm }` → `{ result: 'ok' | 'confirm' | 'taken' }` · `/unbind {}` → `{ result: 'ok' | 'none', resets }`.
+  - **차례로 처리:** LS `validate` · 환불 확인은 Worker에서 끝낸 뒤 객체를 부른다. 객체 메서드 안에서는 `ctx.storage`만 쓴다(다른 I/O를 기다리지 않음) — 그래서 같은 객체에 온 요청은 하나씩 처리되고, 두 계정이 동시에 와도 먼저 온 쪽만 묶이고 뒤 쪽은 `taken`. 답(`confirm` · 토큰 · `taken`)과 `user` null = 없음(LA-D4)은 지금 그대로. 플러그인은 바뀌지 않는다.
   - `KEY_BINDING`이 없으면 지금 `BINDINGS`가 없을 때처럼 `500 code server`(LS 호출 전).
-  - 계정 옮기기(LA-D4 — 판매자 · 1년에 1번): KV 명령이 없어지므로 `POST /admin/unbind { key }` + 헤더 `Authorization: Bearer {UNBIND_SECRET}`(새 비밀 — 관리자 키 `ADMIN_KEYS`와 따로)로 한다. 서버는 `resets`에 365일 안 날짜가 있으면 `409 { error: 'Reset used in the last year' }`, 아니면 `user`/`boundAt`을 null로 하고 오늘 날짜를 `resets`에 더해 `200 { ok: true }`. 비밀이 없거나 틀리면 `401`. 묶이지 않은 키면 `404`.
-  - `wrangler.toml`: `[[kv_namespaces]] BINDINGS`를 지우고 `[[durable_objects.bindings]] name = "KEY_BINDING" · class_name = "KeyBinding"` + `[[migrations]] tag = "v1" · new_sqlite_classes = ["KeyBinding"]`(무료 플랜은 SQLite 객체만 됨). 고객이 없어 옮길 KV 데이터는 없다.
-  - 배포(ROADMAP 배포 6): `kv namespace create BINDINGS` 단계를 빼고 `npx wrangler secret put UNBIND_SECRET`을 더한다. `workers/verify/README.md` "계정 옮기기"는 `curl` 한 줄로 바꾼다.
-  - 요금(2026-12-21 확인): 무료 플랜 하루 요청 10만 · SQLite 쓰기 10만 줄 — 키 확인은 하루 수십 건이라 $0 예상(추정). 실기는 서버 배포 뒤(ROADMAP 배포 8).
+  - **계정 옮기기(LA-D4 그대로 — 1년 1번은 판매자가 지키고 코드는 막지 않음):** KV 명령이 없어지므로 관리 경로를 둔다. `fetch`는 `pathname === '/admin/unbind'`이고 POST면 관리 처리, 그 밖의 경로 · 메서드는 지금 그대로(OPTIONS 프리플라이트 · POST는 verify — `VERIFY_URL` …/verify 그대로). 관리 처리 순서: ① 서버 비밀 `UNBIND_SECRET`이 설정 안 됐거나 헤더 `Authorization: Bearer …`가 다르면 `401 { error: 'Unauthorized' }`(비교는 일정 시간 비교) ② 본문이 JSON 객체가 아니면 `400 { error: 'Bad request body' }`(RA-D8 ③과 같음) ③ `key`가 문자열이 아니거나 비면 `400 { error: 'Missing key' }` ④ `KEY_BINDING` 없음 `500 { error, code: 'server' }` ⑤ 기록이 없거나 이미 `user` null이면 `404 { error: 'Not bound', resets }` ⑥ 아니면 `user` · `boundAt`을 null로, 오늘 ISO 날짜를 `resets` 맨 앞에 더해 `200 { ok: true, resets }`. LS는 부르지 않는다. 답의 `resets`로 판매자가 1년 1번을 본다(지금 `kv key get`으로 보던 것). 관리 경로는 `curl` 전용(CORS `Allow-Headers`에 `Authorization`을 더하지 않음).
+  - **알려진 한계:** DO는 이름으로 목록을 볼 수 없어 "묶인 키 전체 보기"는 없다(키를 알면 `/admin/unbind` 답으로만 봄 — 옮기기를 할 때만 필요).
+  - `wrangler.toml`: `[[kv_namespaces]] BINDINGS`(`PLACEHOLDER_KV_ID` · 주석)를 지우고 `[[durable_objects.bindings]] name = "KEY_BINDING" · class_name = "KeyBinding"` + `[[migrations]] tag = "v1" · new_sqlite_classes = ["KeyBinding"]`(무료 플랜은 SQLite 객체만 됨). 고객이 없어 옮길 KV 데이터는 없다.
+  - **문서:** ROADMAP 배포 6(`kv namespace create BINDINGS` · "나온 id를 Claude에게" 빼고 `npx wrangler secret put UNBIND_SECRET` 더함) · 배포 8(확인: unbind 200 → 새 계정에서 확인 띠 · 기록 없는 키 404 · 거의 동시에 두 계정 확인 → 한쪽 `taken`) · ROADMAP 278 · 279 · 328의 KV 말 · `workers/verify/README.md` 전체(머리 · 배포 · API · B.126 · "계정 옮기기"는 `curl` 한 줄) · `index.js` 머리 주석 env 목록(`KEY_BINDING` · `UNBIND_SECRET`) · §4.10 서버 줄 ①⑤.
+  - 요금(2026-12-21 확인): 무료 플랜 하루 요청 10만 · SQLite 쓰기 10만 줄 — 키 확인은 하루 수십 건이라 $0 예상(추정, verify 한 번 = Worker 요청 + DO 요청). 실기는 병합 뒤 서버 배포 때(ROADMAP 배포 8).
 
 ## 3. 구조
 
@@ -4194,7 +4196,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - **[Tie key]:** 띠를 닫고, 같은 키 · 같은 `user`에 `confirm: true`를 실어 다시 보낸다 — 확인 중 모습은 [Check key]와 같다(상태 줄 `common.verifying` · 지금 `btnVerify` 처리 그대로). 결과는 보통 확인과 같은 길(`LICENSE_VERIFIED`). 띠가 닫히므로 포커스는 [Check key]로 옮긴다.
   - **[Cancel] · Esc(띠 안에 포커스가 있을 때):** 띠를 닫는다(아무것도 바뀌지 않음 · 상태 줄 비움) → 포커스는 [Check key].
   - 띠가 열리면 포커스는 [Tie key]. 키 칸을 고치거나 [Check key]를 다시 누르면 띠를 닫는다.
-- **LA-D4 옮기기는 판매자가 손으로, 1년에 1번**(Q3 B). 화면에 옮기기 · 반납 버튼은 없다. 구매자가 연락하면 판매자가 서버 기록의 `user`를 null로 비운다(`workers/verify/README.md` "계정 옮기기"). 1년 1번은 기록의 `resets`(날짜 목록)를 보고 판매자가 지킨다 — 코드가 막지 않는다. 비운 뒤 먼저 [Check key] → [Tie key]를 누른 계정에 묶인다(옛 계정의 기기는 LA-D6으로 무료가 되므로 옛 계정이 다시 묶으려면 사람이 직접 눌러야 한다 — 막지 않음).
+- **LA-D4 옮기기는 판매자가 손으로, 1년에 1번**(Q3 B). 화면에 옮기기 · 반납 버튼은 없다. 구매자가 연락하면 판매자가 서버 기록의 `user`를 null로 비운다(`workers/verify/README.md` "계정 옮기기"). 1년 1번은 기록의 `resets`(날짜 목록)를 보고 판매자가 지킨다 — 코드가 막지 않는다. 비운 뒤 먼저 [Check key] → [Tie key]를 누른 계정에 묶인다(옛 계정의 기기는 LA-D6으로 무료가 되므로 옛 계정이 다시 묶으려면 사람이 직접 눌러야 한다 — 막지 않음). (B.134 RS-D9 뒤: 비우기는 `POST /admin/unbind` — 답의 `resets`로 본다. 막지 않는 것은 그대로.)
 - **LA-D5 [Remove key]는 없앤다**(2026-12-18 사용자 — "피그마를 실행한 아이디로 관리하는 것"이라 기기에서 키를 지울 일이 없다. 처음 안 "이 기기에서만 지움"을 바꿈). 옛 [Remove from this device](`btnClearLicense`) · 메시지 `CLEAR_LICENSE` · 키 `license.clear` · `license.clearTip` · `license.noteCleared`를 지운다. 서버 반납(`REQUEST_DEACTIVATE` · `action: 'deactivate'`)도 없다. 다른 키로 바꾸려면 새 키를 넣고 [Check key] — 성공하면 캐시를 덮어쓴다.
 - **LA-D6 서버가 거절하면 저장해 둔 라이선스를 지운다**(새로 찾은 빈틈 — 지금 `code.ts` `LICENSE_VERIFIED`는 거절에도 캐시를 남겨, 환불 · 만료된 키가 토큰 만료(최대 30일)까지 유료로 남는다).
   - 사유가 `invalid` · `expired` · `refunded` · `taken`이고 **그 키가 지금 캐시의 키이며 캐시 `userId` = 지금 사용자**이면(다른 계정이 같은 컴퓨터에서 남의 키를 확인해도 주인의 캐시는 지우지 않는다) 캐시를 지우고 무료로. 상태 줄은 그 사유 글.
@@ -4260,8 +4262,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 **서버(`workers/verify`) — B.126**
 - 요청 `POST /verify { key, user, pluginId?, confirm? }`(`pluginId`는 지금처럼 실어 보내되 서버는 읽지 않는다 · `user` 없으면 400 `{ valid:false, error }` — code 없음, 옛 플러그인의 요청). `instanceName` · `instanceId` · `action: 'deactivate'`는 없앤다.
-- 순서: ① 관리자 키 → 토큰(`sub: user` · KV에 쓰지 않음) ② 스토어 · 상품 설정 검사(그대로) ③ LS `validate`(instance 없이 — 상품의 Activation limit을 비워 무제한. activate는 부르지 않는다) → 무효 `invalid` · 만료 `expired` · 우리 상품 아님 `invalid` ④ 환불 확인(LA-D7 — 새 비밀 `LS_API_KEY`) ⑤ 묶음: KV(새 바인딩 `BINDINGS`, 열쇠 = 키의 SHA-256 base64url, 값 `{ user, boundAt, resets: [] }`)를 읽어 — 없거나 `user`가 null(판매자가 옮기기로 비움 — LA-D4)이면: `confirm`이 없을 때 `{ valid:false, code:'confirm', error:'confirm' }`, `confirm: true`면 적고(`resets`는 남김) 토큰 — 같은 user면 토큰 — 다르면 `taken` ⑥ 토큰에 `sub: user`.
-- 두 사람이 같은 키를 거의 동시에 처음 묶으면 KV가 늦게 맞춰져 둘 다 될 수 있었다 → B.134 §2.19 RS-D9: 묶음은 Durable Object `KeyBinding`이 차례로 처리한다(먼저 온 쪽만 묶임). 위 ⑤의 "KV"는 그 객체로 읽는다.
+- 순서: ① 관리자 키 → 토큰(`sub: user` · 묶음에 쓰지 않음) ② 스토어 · 상품 설정 검사(그대로) ③ LS `validate`(instance 없이 — 상품의 Activation limit을 비워 무제한. activate는 부르지 않는다) → 무효 `invalid` · 만료 `expired` · 우리 상품 아님 `invalid` ④ 환불 확인(LA-D7 — 새 비밀 `LS_API_KEY`) ⑤ 묶음: Durable Object `KeyBinding`(바인딩 `KEY_BINDING` — B.134 RS-D9가 KV `BINDINGS`를 바꿈, 이름 = 키의 SHA-256 base64url, 값 `{ user, boundAt, resets: [] }`)이 읽고 판정해 — 없거나 `user`가 null(판매자가 옮기기로 비움 — LA-D4)이면: `confirm`이 없을 때 `{ valid:false, code:'confirm', error:'confirm' }`, `confirm: true`면 적고(`resets`는 남김) 토큰 — 같은 user면 토큰 — 다르면 `taken` ⑥ 토큰에 `sub: user`.
+- 두 사람이 같은 키를 거의 동시에 처음 묶으면 KV가 늦게 맞춰져 둘 다 될 수 있었다 → B.134 §2.19 RS-D9: 묶음은 Durable Object `KeyBinding`이 차례로 처리한다(먼저 온 쪽만 묶임).
 
 **잠금 글 「유료 기능이에요」 (2026-12-16 사용자 결정 S5-D7 — B.116 · ROADMAP 7-9. 같은 날 처음 안 "출시 전이면 '출시 뒤 열려요' · [라이선스 →] 숨김"을 바꿈)**
 - **전제:** 출시 때는 검증 키 · 유료 구매가 열려 있다(배포 PR에서 `licenseConfig.ts`의 자리표시자를 채운 뒤 출시 — ROADMAP "요금 · 출시"). 그래서 잠금 글은 출시 전 · 뒤로 나누지 않는다(`licenseVerifyConfigured()`로 가르지 않는다).
@@ -9013,6 +9015,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **정밀 시안:** 새 화면 · 새 문구 없음 — 실기 표는 구현 때 붙인다.
 - [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(RS-D1–RS-D8은 3회 중대 5 → 1 → 0 · RS-D9 DO는 다시 검토)
 - [ ] 구현: `code.ts`(RS-D1 · RS-D2 · RS-D3 · RS-D5) · `rename.ts`(RS-D4 · RS-D5) · `bind.ts`(RS-D6 · RS-D7) · `license.ts`(RS-D8) · `workers/verify`(`index.js` · `wrangler.toml` · `README.md` — RS-D9) · ROADMAP 배포 6
-- [ ] 테스트
+- [ ] 테스트: 플러그인 RS-D1–RS-D8 · 서버 `verify.test.mjs`(가짜 env `KEY_BINDING` = `idFromName` · `get` → 객체 `fetch` · KV를 쓰던 테스트 41 · 105 · 116 · 154–165 · 177 · 317 옮김 · 새: 경로 나누기 · unbind 401/400/404/200 · 동시 두 `confirm` 한쪽만 묶임)
 - [ ] 4검사 · `dist/`
-- [ ] 실기(사용자)
+- [ ] 실기(사용자) — RS-D1–RS-D8은 병합 전, RS-D9는 병합 뒤 배포 8
