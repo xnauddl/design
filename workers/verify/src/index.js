@@ -132,6 +132,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  * 그래서 같은 객체에 온 요청은 하나씩 처리된다(두 계정이 동시에 와도 먼저 온 쪽만 묶임).
  *   POST /bind { user, confirm } → { result: 'ok' | 'confirm' | 'taken' }
  *   POST /unbind {}              → { result: 'ok' | 'none', resets }
+ *   POST /peek {}                → { bound, resets }(바꾸지 않음)
  */
 export class KeyBinding {
   constructor(ctx, env) {
@@ -146,6 +147,7 @@ export class KeyBinding {
     const resets = rec && Array.isArray(rec.resets) ? rec.resets : [];
     const bound = rec && typeof rec.user === 'string' && rec.user ? rec.user : '';
     const out = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
+    if (path === '/peek') return out({ bound: !!bound, resets });
     if (path === '/unbind') {
       if (!bound) return out({ result: 'none', resets });
       const next = [today(), ...resets];
@@ -196,6 +198,8 @@ async function adminUnbind(request, env) {
   if (!key) return json({ error: 'Missing key' }, 400);
   if (!env.KEY_BINDING) return json({ error: 'Server setup missing (KEY_BINDING)', code: 'server' }, 500);
   try {
+    // 먼저 보기(check: true) — 바꾸지 않고 묶임 여부와 resets만(판매자가 1년 1번을 보고 정한다).
+    if (req.check === true) return json(await callBinding(env, key, '/peek', {}));
     const r = await callBinding(env, key, '/unbind', {});
     if (r.result !== 'ok') return json({ error: 'Not bound', resets: r.resets || [] }, 404);
     return json({ ok: true, resets: r.resets });

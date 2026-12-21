@@ -474,3 +474,13 @@ test('RS-D9 경로 나누기 — 다른 경로 POST는 verify · GET /admin/unbi
   assert.equal((await (await worker.fetch(other, env)).json()).code, 'confirm');
   assert.equal((await worker.fetch(unbindReq(null, 'S3CRET', 'GET'), { ...env, UNBIND_SECRET: 'S3CRET' })).status, 405);
 });
+
+test('RS-D9 /admin/unbind check:true — 바꾸지 않고 bound · resets만', async () => {
+  const e = { ...env, UNBIND_SECRET: 'S3CRET' };
+  handlers.validate = OK();
+  await worker.fetch(req({ key: 'K', user: U1, confirm: true }), env);
+  const r = await worker.fetch(unbindReq({ key: 'K', check: true }), e);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { bound: true, resets: [] });
+  assert.equal(JSON.parse([...kv.values()][0]).user, U1, '그대로');
+});
