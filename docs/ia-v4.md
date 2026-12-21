@@ -9018,4 +9018,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: `code.ts`(RS-D1 · RS-D2 · RS-D3 · RS-D5) · `rename.ts`(RS-D4 · RS-D5) · `bind.ts`(RS-D6 · RS-D7) · `license.ts`(RS-D8) · `workers/verify`(`index.js` · `wrangler.toml` · `README.md` — RS-D9) · ROADMAP 배포 6
 - [x] 테스트: 플러그인 RS-D1–RS-D8 · 서버 `verify.test.mjs`(가짜 env `KEY_BINDING` = `idFromName` · `get` → 객체 `fetch` · KV를 쓰던 테스트 41 · 105 · 116 · 154–165 · 177 · 317 옮김 · 새: 경로 나누기 · unbind 401/400/404/200 · 동시 두 `confirm` 한쪽만 묶임)
 - [x] 4검사 · `dist/`
-- [ ] 실기(사용자) — RS-D1–RS-D8은 병합 전, RS-D9는 병합 뒤 배포 8
+- [x] 실기(사용자) — 2026-12-21 1–4 pass(8743e78 — RS-D1 다른 페이지 · RS-D7 용도 · RS-D6 Semantic 하나 · RS-D4 2000개). RS-D2 · RS-D3 · RS-D5는 테스트로만, RS-D8 · RS-D9는 배포 8(⑪)
