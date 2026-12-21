@@ -7,7 +7,7 @@
 import { rgbToHex, colorKey, roundAlpha, opacityPct, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
-import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, mergeScopes } from './scopes'; // 용도 규칙
+import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, fieldScopes, mergeScopes } from './scopes'; // 용도 규칙
 import type { BindCandidate, BindNode, BindSkip, CreateSpec, MainUnitInfo, NewRoleRef, TextRange } from '../shared/messages';
 import { backgroundOf, gapSkip, isIconOrAvatar, inAutoLayoutFlow, iconOrAvatarKind, isInsideIconFrame } from './extract'; // 쓰지 않는 간격 판정(사이 간격 자동 · 줄바꿈 아님) · 크기 대상 판정(아이콘 · 아바타 · 오토레이아웃 흐름) — 만들기와 같은 기준
 import { ROLE_KEY, isKnownRole } from './naming';
@@ -1912,11 +1912,12 @@ export async function bindSelectedItems(
   const created = new Map<string, Variable>();
   const createdIds: Record<string, string> = {};
   const distinctIds = new Set<string>(); // 새 Semantic 수 = 서로 다른 변수 id 수(RA-D12)
+  let chunkList: { cols: VariableCollection[]; vars: Variable[] } | undefined; // 묶음마다 읽은 목록(RS-D6)
   const ensureRole = async (spec: NewRoleRef, global: Variable, combo: ModeCombo | null): Promise<Variable> => {
     const k = roleKey(spec.name, comboSig(combo));
     const have = created.get(k);
     if (have) return have;
-    const v = await createRole(spec, global, combo);
+    const v = await createRole(spec, global, combo, chunkList);
     created.set(k, v);
     createdIds[k] = v.id;
     distinctIds.add(v.id);
@@ -1930,7 +1931,9 @@ export async function bindSelectedItems(
     const chunk = items.slice(start, start + LINK_CHUNK);
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const modeOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
-    const localIds = new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id));
+    const chunkVars = await figma.variables.getLocalVariablesAsync();
+    const localIds = new Set(chunkVars.map((v) => v.id));
+    chunkList = { cols: [...cols], vars: [...chunkVars] }; // 이 묶음의 새 역할이 함께 쓴다(RS-D6)
 
     // 노드를 한 번씩만 찾고, 살아 있는 변수 집합은 그 노드들(하위 제외)로 만든다.
     const nodes = new Map<string, SceneNode | null>();
@@ -2112,6 +2115,12 @@ export async function bindSelectedItems(
             fail('styled', node, field);
             continue;
           }
+          // 용도도 다시 본다(B.134 RS-D7 — 찾은 뒤 용도를 줄인 변수). 글자 자리에는 scopeAdd가 없다.
+          const tAllowed = fieldScopes(field);
+          if (tAllowed && !scopeOk(scopesOf(), tAllowed)) {
+            fail('changed', node, field);
+            continue;
+          }
           const swap = !!it.fromId && soleAliasId(textAliases(node, field)) === it.fromId;
           const st = swap ? null : stateReason(textFieldState(node, field));
           if (st) {
@@ -2154,6 +2163,11 @@ export async function bindSelectedItems(
             fail('changed', node, it.field);
             continue;
           }
+        }
+        // 용도도 다시 본다(B.134 RS-D7). 용도 넓히기(scopeAdd)가 실린 줄은 아래에서 넓힌다(칠과 같음).
+        if (!(it.scopeAdd && !it.newRole) && !scopeOk(scopesOf(), numAllowed(it.field))) {
+          fail('changed', node, it.field);
+          continue;
         }
         const swap = !!it.fromId && soleAliasId(fieldAliases(node, it.field)) === it.fromId;
         const st = swap ? null : stateReason(nodeFieldState(node, it.field));
@@ -2233,12 +2247,14 @@ export async function bindSelectedItems(
  * 같은 값이면(별칭을 따라간 값 키 — 가리키는 원시값 변수가 달라도, ia-v4 §2.9 S2-P6) 그것을 쓰고, 다른 값이면 다음 번호.
  * 모든 모드에 같은 Global 별칭, 용도는 쓰임에서, 플러그인 표시를 남긴다. 이미 있는 역할의 값은 바꾸지 않는다.
  */
-export async function createRole(spec: NewRoleRef, global: Variable, combo: ModeCombo | null = null): Promise<Variable> {
-  const read = await readVarInfos(combo); // 다시 쓰기 판정은 그 자리의 모드 값으로(RA-D12)
+export async function createRole(spec: NewRoleRef, global: Variable, combo: ModeCombo | null = null, list?: { cols: VariableCollection[]; vars: Variable[] }): Promise<Variable> {
+  // 다시 쓰기 판정은 그 자리의 모드 값으로(RA-D12). 연결 묶음이 읽어 둔 목록이 있으면 그것으로(B.134 RS-D6 — 색인은 늘 새로).
+  const read = list ? infosFrom(list.cols, list.vars, combo) : await readVarInfos(combo);
   const { cols, vars: all } = read;
   const tiers = collectionTiers(cols, all);
   // 만드는 곳은 플러그인 Semantic, 이름 차지는 Semantic 계층 전부(§2.13 13.5 — 이름 짓기라 그대로).
   const col = ensureOwnedCollection(cols, 'semantic');
+  if (list && !list.cols.includes(col)) list.cols.push(col); // 새로 만든 컬렉션도 목록에(RS-D6 — 둘 생기지 않게)
   const semCols = new Map(cols.filter((c) => tiers.get(c.id) === 2).map((c) => [c.id, c]));
   semCols.set(col.id, col);
   const inCol = all.filter((v) => semCols.has(v.variableCollectionId));
@@ -2264,6 +2280,7 @@ export async function createRole(spec: NewRoleRef, global: Variable, combo: Mode
   for (let i = 2; names.has(name); i++) name = `${spec.name}-${i}`;
   const v = figma.variables.createVariable(name, col, global.resolvedType);
   for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(global));
+  list?.vars.push(v); // 다음 역할의 이름 차지 · 다시 쓰기 판정이 지금과 같게(RS-D6)
   const scopes = scopesForType(spec.scopes as ScopeName[], global.resolvedType as ResolvedType);
   if (scopes.length) v.scopes = scopes as VariableScope[];
   try {

@@ -49,6 +49,8 @@ export function evaluateLicense(cache: LicenseCache | null, now: number): Licens
   if (now > cache.expiresAt) return { tier: 'free', status: 'expired', stale: true };
 
   const age = now - cache.lastVerified;
+  // 마지막 확인이 미래(기기 시계를 뒤로 돌림) — 등급은 두고 바로 다시 확인한다(B.134 RS-D8).
+  if (age < 0) return { tier: cache.tier, status: 'active', stale: true };
   if (age <= REVERIFY_MS) return { tier: cache.tier, status: 'active', stale: false };
   if (age <= GRACE_MS) return { tier: cache.tier, status: 'grace', stale: true };
   return { tier: 'free', status: 'expired', stale: true };

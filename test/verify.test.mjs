@@ -1,10 +1,10 @@
-/* 워커(라이선스 검증기) 테스트 — CORS · validate · 환불 · 계정 묶음(B.126 — KV) · 만료 캡.
+/* 워커(라이선스 검증기) 테스트 — CORS · validate · 환불 · 계정 묶음(B.126 · B.134 RS-D9 — Durable Object, 가짜는 이름별 진짜 KeyBinding + 차례 줄) · 만료 캡.
    globalThis.fetch를 목으로 가로채 LemonSqueezy 응답을 시나리오별로 주입한다.
    서명은 즉석 생성한 P-256 키쌍으로 검증한다(env.LICENSE_PRIVATE_JWK 주입). */
 import { test, before, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto as crypto } from 'node:crypto';
-import worker from '../workers/verify/src/index.js';
+import worker, { KeyBinding } from '../workers/verify/src/index.js';
 
 const LS = {
   validate: 'https://api.lemonsqueezy.com/v1/licenses/validate',
@@ -15,7 +15,7 @@ const DAY = 24 * 60 * 60 * 1000;
 let env; // 워커 환경(개인키 포함)
 let publicKey; // 토큰 서명 검증용
 let handlers; // { validate?, order? } → LS 응답(JSON 본문) 또는 그 함수(order는 { status, body })
-let kv; // 가짜 KV(Map)
+let kv; // 묶음 객체 저장(Map: 객체 이름 = 키 해시 → 기록 JSON)
 let calls; // 호출된 LS 엔드포인트 기록(순서)
 const realFetch = globalThis.fetch;
 
@@ -38,7 +38,7 @@ beforeEach(() => {
   handlers = { order: { status: 200, body: { data: { attributes: { status: 'paid' } } } } };
   calls = [];
   kv = new Map();
-  env.BINDINGS = { get: async (k) => (kv.has(k) ? kv.get(k) : null), put: async (k, v) => { kv.set(k, v); } };
+  env.KEY_BINDING = fakeNamespace();
   globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.startsWith(ORDERS)) {
@@ -59,6 +59,33 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = realFetch;
 });
+
+/** 가짜 Durable Object 이름 공간 — 이름마다 진짜 KeyBinding 하나 · 요청은 객체마다 차례로(DO 처리 흉내). */
+function fakeNamespace() {
+  const objs = new Map();
+  return {
+    idFromName: (name) => name,
+    get(name) {
+      let o = objs.get(name);
+      if (!o) {
+        const storage = {
+          get: async (k) => (k === 'rec' && kv.has(name) ? JSON.parse(kv.get(name)) : undefined),
+          put: async (k, v) => { if (k === 'rec') kv.set(name, JSON.stringify(v)); },
+        };
+        o = { inst: new KeyBinding({ storage }, {}), chain: Promise.resolve() };
+        objs.set(name, o);
+      }
+      const obj = o;
+      return {
+        fetch(url, init) {
+          const run = obj.chain.then(() => obj.inst.fetch(new Request(url, init)));
+          obj.chain = run.catch(() => {});
+          return run;
+        },
+      };
+    },
+  };
+}
 
 const req = (body, method = 'POST') =>
   new Request('https://worker.example/verify', {
@@ -102,7 +129,7 @@ test('confirm 응답에도 CORS 헤더가 붙는다', async () => {
 });
 
 /* ---------------- B.126 계정 묶음 ---------------- */
-test('처음 확인 → code confirm(토큰 없음 · KV에 아무것도 안 적음) · error도 실음', async () => {
+test('처음 확인 → code confirm(토큰 없음 · 묶음에 아무것도 안 적음) · error도 실음', async () => {
   handlers.validate = OK();
   const json = await (await worker.fetch(req({ key: 'K', user: U1 }), env)).json();
   assert.equal(json.valid, false);
@@ -113,7 +140,7 @@ test('처음 확인 → code confirm(토큰 없음 · KV에 아무것도 안 적
   assert.deepEqual(calls, ['validate', 'order']);
 });
 
-test('confirm:true → 묶고 서명 토큰(sub = user) · KV에 키 원문은 없다', async () => {
+test('confirm:true → 묶고 서명 토큰(sub = user) · 묶음 이름에 키 원문은 없다', async () => {
   handlers.validate = OK();
   const json = await (await worker.fetch(req({ key: 'SECRET-KEY', user: U1, confirm: true }), env)).json();
   assert.ok(json.token);
@@ -174,8 +201,8 @@ test('user 없음 → 400 · code 없음(옛 플러그인)', async () => {
   assert.deepEqual(calls, []);
 });
 
-test('BINDINGS가 없으면 500 code server(LS 호출 전)', async () => {
-  const res = await worker.fetch(req({ key: 'K', user: U1 }), { ...env, BINDINGS: undefined });
+test('KEY_BINDING이 없으면 500 code server(LS 호출 전)', async () => {
+  const res = await worker.fetch(req({ key: 'K', user: U1 }), { ...env, KEY_BINDING: undefined });
   assert.equal(res.status, 500);
   assert.equal((await res.json()).code, 'server');
   assert.deepEqual(calls, []);
@@ -314,7 +341,7 @@ test('잘못된 JSON 본문 → 400', async () => {
   assert.equal(res.status, 400);
 });
 
-test('ADMIN_KEYS는 LS · KV 없이 장기 토큰 발급(sub 포함 · 묶지 않음)', async () => {
+test('ADMIN_KEYS는 LS · 묶음 없이 장기 토큰 발급(sub 포함 · 묶지 않음)', async () => {
   const res = await worker.fetch(req({ key: 'OWNER-1', user: U1 }), { ...env, ADMIN_KEYS: 'OWNER-1, OWNER-2' });
   const json = await res.json();
   assert.ok(json.token);
@@ -392,4 +419,58 @@ test('B.132 RA-D8 ③ — 본문이 객체가 아니면(null · 문자열 · 배
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     assert.equal((await res.json()).error, 'Bad request body');
   }
+});
+
+/* ---------------- B.134 RS-D9 — Durable Object 묶음 · 판매자 옮기기 ---------------- */
+test('RS-D9 거의 동시에 두 계정이 confirm → 한쪽만 묶이고 다른 쪽 taken', async () => {
+  handlers.validate = OK();
+  const [a, b] = await Promise.all([U1, U2].map(async (u) => (await worker.fetch(req({ key: 'K', user: u, confirm: true }), env)).json()));
+  const tokens = [a, b].filter((j) => j.token).length;
+  assert.equal(tokens, 1, '토큰은 하나만');
+  assert.equal([a, b].find((j) => !j.token).code, 'taken');
+  assert.equal(kv.size, 1);
+});
+
+const unbindReq = (body, secret = 'S3CRET', method = 'POST') =>
+  new Request('https://worker.example/admin/unbind', {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(secret != null ? { Authorization: `Bearer ${secret}` } : {}) },
+    body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
+  });
+
+test('RS-D9 /admin/unbind — 401 · 400 · 404 · 500 · 200(resets 맨 앞에 오늘) · LS 안 부름', async () => {
+  const e = { ...env, UNBIND_SECRET: 'S3CRET' };
+  assert.equal((await worker.fetch(unbindReq({ key: 'K' }, null), e)).status, 401, '헤더 없음');
+  assert.equal((await worker.fetch(unbindReq({ key: 'K' }, 'nope'), e)).status, 401, '비밀 틀림');
+  assert.equal((await worker.fetch(unbindReq({ key: 'K' }), env)).status, 401, '서버 비밀 없음 = 닫힘');
+  assert.equal((await worker.fetch(unbindReq('null'), e)).status, 400);
+  assert.equal((await worker.fetch(unbindReq('{bad'), e)).status, 400);
+  assert.equal((await worker.fetch(unbindReq({ key: '  ' }), e)).status, 400);
+  assert.equal((await worker.fetch(unbindReq({ key: 'K' }), { ...e, KEY_BINDING: undefined })).status, 500);
+  const nf = await worker.fetch(unbindReq({ key: 'K' }), e);
+  assert.equal(nf.status, 404);
+  assert.deepEqual((await nf.json()).resets, []);
+  assert.deepEqual(calls, [], 'LS를 부르지 않음');
+  handlers.validate = OK();
+  await worker.fetch(req({ key: 'K', user: U1, confirm: true }), env);
+  calls = [];
+  const ok = await worker.fetch(unbindReq({ key: ' K\n' }), e); // verify처럼 trim
+  assert.equal(ok.status, 200);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.deepEqual((await ok.json()).resets, [today]);
+  assert.deepEqual(calls, []);
+  assert.equal(JSON.parse([...kv.values()][0]).user, null);
+  // 다시 비우면 이미 null → 404(resets는 그대로 실음) — 1년 1번은 판매자가 본다(막지 않음)
+  const again = await worker.fetch(unbindReq({ key: 'K' }), e);
+  assert.equal(again.status, 404);
+  assert.deepEqual((await again.json()).resets, [today]);
+  // 새 계정은 확인 띠부터
+  assert.equal((await (await worker.fetch(req({ key: 'K', user: U2 }), env)).json()).code, 'confirm');
+});
+
+test('RS-D9 경로 나누기 — 다른 경로 POST는 verify · GET /admin/unbind는 405', async () => {
+  handlers.validate = OK();
+  const other = new Request('https://worker.example/anything', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'K', user: U1 }) });
+  assert.equal((await (await worker.fetch(other, env)).json()).code, 'confirm');
+  assert.equal((await worker.fetch(unbindReq(null, 'S3CRET', 'GET'), { ...env, UNBIND_SECRET: 'S3CRET' })).status, 405);
 });

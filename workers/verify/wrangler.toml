@@ -14,14 +14,20 @@ LS_STORE_ID = ""
 LS_PRODUCT_ID = ""
 LS_LIFETIME_PRODUCT_ID = ""
 
-# B.126 — 키 ↔ Figma 계정 묶음. `npx wrangler kv namespace create BINDINGS`로 만든 id를 넣는다(배포 6번).
-[[kv_namespaces]]
-binding = "BINDINGS"
-id = "PLACEHOLDER_KV_ID"
+# B.126 · B.134 RS-D9 — 키 ↔ Figma 계정 묶음. 키 하나 = Durable Object 하나(차례로 처리 — 동시에 둘 다 묶이지 않음).
+# 무료 플랜은 SQLite 객체만 된다(new_sqlite_classes). 따로 만들 것은 없다 — deploy가 만든다.
+[[durable_objects.bindings]]
+name = "KEY_BINDING"
+class_name = "KeyBinding"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["KeyBinding"]
 
 # 비밀(secret)은 커밋하지 말고 wrangler로 주입:
 #   npx wrangler secret put LICENSE_PRIVATE_JWK   # scripts/gen-license-keys.mjs의 private JWK(JSON)
 #   npx wrangler secret put LS_API_KEY            # B.126 — LemonSqueezy API 키(주문 환불 확인)
+#   npx wrangler secret put UNBIND_SECRET         # B.134 — 판매자 계정 옮기기(POST /admin/unbind) 비밀
 #   npx wrangler secret put ADMIN_KEYS            # (선택) 오너 관리자 키, 쉼표 구분
 # 배포:
 #   npx wrangler deploy
