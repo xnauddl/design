@@ -792,17 +792,36 @@ export async function readVarInfos(combo?: ModeCombo | null): Promise<VarRead> {
 
 /**
  * 모드 조합(RA-D12) — 컬렉션 id → 모드 id, 기본 모드와 다른 것만. 비면 null(기본 모드).
- * 레이어의 `resolvedVariableModes`(Figma가 조상의 고정 모드까지 풀어 준 값)에서 만든다.
+ * 레이어의 `resolvedVariableModes`와 조상의 `explicitVariableModes`에서 만든다(`modeComboOf` — 연결 전에는 resolved가 비어 있음).
  */
 export type ModeCombo = Readonly<Record<string, string>>;
 export function modeComboOf(node: SceneNode | null | undefined, cols: readonly VariableCollection[]): ModeCombo | null {
   if (!node) return null;
-  let rv: Record<string, string> | undefined;
-  try { rv = (node as { resolvedVariableModes?: Record<string, string> }).resolvedVariableModes; } catch { return null; }
-  if (!rv || typeof rv !== 'object') return null;
+  // 연결 전에는 Figma가 resolvedVariableModes를 {}로 준다(2026-12-21 실기 3) — 컬렉션마다
+  // ① resolvedVariableModes ② 그 레이어부터 페이지까지 가장 가까운 explicitVariableModes ③ 기본 모드(RA-D12 "모드 읽기").
+  const read = (n: BaseNode, key: 'resolvedVariableModes' | 'explicitVariableModes'): Record<string, string> | null => {
+    try {
+      const v = (n as unknown as Record<string, unknown>)[key];
+      return v && typeof v === 'object' ? (v as Record<string, string>) : null;
+    } catch {
+      return null;
+    }
+  };
+  const resolved = read(node, 'resolvedVariableModes') ?? {};
+  const pick = new Map<string, string>();
+  for (const c of cols) if (resolved[c.id]) pick.set(c.id, resolved[c.id]);
+  if (pick.size < cols.length) {
+    let cur: BaseNode | null = node;
+    for (let i = 0; cur && i < 200; i++) {
+      const ex = read(cur, 'explicitVariableModes');
+      if (ex) for (const c of cols) if (!pick.has(c.id) && ex[c.id]) pick.set(c.id, ex[c.id]);
+      if (cur.type === 'PAGE' || cur.type === 'DOCUMENT' || pick.size === cols.length) break;
+      try { cur = (cur as SceneNode).parent; } catch { break; }
+    }
+  }
   let out: Record<string, string> | null = null;
   for (const c of cols) {
-    const m = rv[c.id];
+    const m = pick.get(c.id);
     if (m && m !== c.defaultModeId && c.modes.some((x) => x.modeId === m)) (out ??= {})[c.id] = m;
   }
   return out;
@@ -1928,6 +1947,13 @@ export async function bindSelectedItems(
     const roots = [...nodes.values()].filter((n): n is SceneNode => !!n);
     liveVarIds = await collectLiveVarIds(roots, localIds, false);
 
+    // 레이어 모드는 묶음 안에서 노드마다 한 번(RA-D12 — 조상을 걷는다).
+    const comboCache = new Map<string, ModeCombo | null>();
+    const comboOfItem = (n: SceneNode | null): ModeCombo | null => {
+      if (!n) return null;
+      if (!comboCache.has(n.id)) comboCache.set(n.id, modeComboOf(n, cols));
+      return comboCache.get(n.id) ?? null;
+    };
     // 변수 값은 묶음마다 새로 읽는다 — 그 사이 피그마에서 바뀐 값으로 다시 확인하려고.
     // 값은 그 레이어에 적용되는 모드로 읽는다(RA-D12) — 열쇠 = (변수, 모드 조합).
     const valueCache = new Map<string, { variable: Variable; value: VariableValue | undefined } | null>();
@@ -1955,7 +1981,7 @@ export async function bindSelectedItems(
 
     for (const it of chunk) {
       const node = nodes.get(it.nodeId) ?? null;
-      const combo = modeComboOf(node, cols);
+      const combo = comboOfItem(node);
       // 새 역할은 아직 없으므로 가리킬 Global의 값으로 다시 확인한다.
       const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId, combo);
       if (!node || !vv) {

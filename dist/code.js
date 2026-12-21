@@ -3727,17 +3727,37 @@
     return infosFrom(cols, vars, combo);
   }
   function modeComboOf(node, cols) {
+    var _a;
     if (!node) return null;
-    let rv;
-    try {
-      rv = node.resolvedVariableModes;
-    } catch (e) {
-      return null;
+    const read = (n, key) => {
+      try {
+        const v = n[key];
+        return v && typeof v === "object" ? v : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const resolved = (_a = read(node, "resolvedVariableModes")) != null ? _a : {};
+    const pick = /* @__PURE__ */ new Map();
+    for (const c of cols) if (resolved[c.id]) pick.set(c.id, resolved[c.id]);
+    if (pick.size < cols.length) {
+      let cur = node;
+      for (let i = 0; cur && i < 200; i++) {
+        const ex = read(cur, "explicitVariableModes");
+        if (ex) {
+          for (const c of cols) if (!pick.has(c.id) && ex[c.id]) pick.set(c.id, ex[c.id]);
+        }
+        if (cur.type === "PAGE" || cur.type === "DOCUMENT" || pick.size === cols.length) break;
+        try {
+          cur = cur.parent;
+        } catch (e) {
+          break;
+        }
+      }
     }
-    if (!rv || typeof rv !== "object") return null;
     let out = null;
     for (const c of cols) {
-      const m = rv[c.id];
+      const m = pick.get(c.id);
       if (m && m !== c.defaultModeId && c.modes.some((x) => x.modeId === m)) (out != null ? out : out = {})[c.id] = m;
     }
     return out;
@@ -4547,6 +4567,13 @@
       }
       const roots = [...nodes.values()].filter((n) => !!n);
       liveVarIds = await collectLiveVarIds(roots, localIds, false);
+      const comboCache = /* @__PURE__ */ new Map();
+      const comboOfItem = (n) => {
+        var _a2;
+        if (!n) return null;
+        if (!comboCache.has(n.id)) comboCache.set(n.id, modeComboOf(n, cols));
+        return (_a2 = comboCache.get(n.id)) != null ? _a2 : null;
+      };
       const valueCache = /* @__PURE__ */ new Map();
       const variableOf = async (id, combo) => {
         var _a2;
@@ -4567,7 +4594,7 @@
       const rangePaints = /* @__PURE__ */ new Map();
       for (const it of chunk) {
         const node = (_a = nodes.get(it.nodeId)) != null ? _a : null;
-        const combo = modeComboOf(node, cols);
+        const combo = comboOfItem(node);
         const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId, combo);
         if (!node || !vv) {
           fail("changed", node, it.field);

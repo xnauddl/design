@@ -15012,3 +15012,35 @@ test('B.132 RA-D4 — 잠긴 조상 · 인스턴스 · 메인 컴포넌트 안 �
   assert.equal(r.changes.length, 0);
   assert.ok(kids.every((k) => k.name === 'Frame 1'));
 });
+
+test('B.133 RA-D12 모드 읽기 — resolvedVariableModes가 {}면 조상(페이지 포함) explicitVariableModes로 채운다(실기 3)', async () => {
+  const figma = installFigma();
+  const theme = figma.variables.createVariableCollection('Theme');
+  const dark = theme.addMode('Dark');
+  const W = { r: 1, g: 1, b: 1, a: 1 };
+  const K = { r: 0x12 / 255, g: 0x12 / 255, b: 0x12 / 255, a: 1 };
+  const inverse = figma.variables.createVariable('color/icon/inverse', theme, 'COLOR');
+  inverse.scopes = ['ALL_SCOPES'];
+  inverse.setValueForMode(theme.defaultModeId, W);
+  inverse.setValueForMode(dark, K);
+  const bg = figma.variables.createVariable('color/background/default', theme, 'COLOR');
+  bg.scopes = ['ALL_SCOPES'];
+  bg.setValueForMode(theme.defaultModeId, K);
+  bg.setValueForMode(dark, W);
+  const page = { type: 'PAGE', id: 'pg', name: 'Page', explicitVariableModes: {} };
+  const frame = { type: 'FRAME', id: 'f', name: 'Dark', parent: page, resolvedVariableModes: {}, explicitVariableModes: { [theme.id]: dark } };
+  const rect = {
+    type: 'RECTANGLE', id: 'r', name: 'r', parent: frame, resolvedVariableModes: {}, explicitVariableModes: {}, boundVariables: {}, setBoundVariable() {},
+    fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 }, visible: true }],
+  };
+  const dry = await bindSelection([rect], false, {}, { noNewRoles: true });
+  assert.equal(dry.candidates.find((c) => c.nodeId === 'r')?.variableId, bg.id, '조상 Frame의 Dark로 — inverse 아님');
+  // 페이지에 고정한 경우도
+  page.explicitVariableModes = { [theme.id]: dark };
+  frame.explicitVariableModes = {};
+  const dry2 = await bindSelection([rect], false, {}, { noNewRoles: true });
+  assert.equal(dry2.candidates.find((c) => c.nodeId === 'r')?.variableId, bg.id, '페이지 고정도 읽음');
+  registerNodes(figma, [rect]);
+  const r = await bindSelectedItems([{ nodeId: 'r', field: 'fills', index: 0, variableId: inverse.id }]);
+  assert.equal(r.reasons.changed, 1, '다시 확인도 Dark로');
+});
