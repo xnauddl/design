@@ -5481,7 +5481,7 @@
       case "effectFloat":
         return dimension(token, opts);
       default:
-        return String(token.value);
+        return typeof token.value === "number" ? String(num3(token.value)) : String(token.value);
     }
   }
   function cssKebab(input) {
@@ -5707,7 +5707,7 @@
       case "effectFloat":
         return dimension(token, opts);
       default:
-        return (_b = token.value) != null ? _b : "";
+        return typeof token.value === "number" ? num3(token.value) : (_b = token.value) != null ? _b : "";
     }
   }
   function w3cLeaves(t2, opts, rooted) {

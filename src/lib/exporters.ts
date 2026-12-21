@@ -151,7 +151,7 @@ function cssLiteral(token: ExportToken, opts: ExportOptions): string {
     case 'effectFloat':
       return dimension(token, opts);
     default:
-      return String(token.value);
+      return typeof token.value === 'number' ? String(num3(token.value)) : String(token.value); // 종류 없는 숫자도 셋째 자리(RA-D11)
   }
 }
 
@@ -443,7 +443,7 @@ function w3cValue(token: ExportToken, opts: ExportOptions, rooted: W3CRooted): s
     case 'effectFloat':
       return dimension(token, opts);
     default:
-      return token.value ?? '';
+      return typeof token.value === 'number' ? num3(token.value) : token.value ?? ''; // RA-D11
   }
 }
 

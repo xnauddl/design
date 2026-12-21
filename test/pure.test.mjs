@@ -3826,6 +3826,7 @@ test('B.133 RA-D11 — 내보내기 숫자는 소수 셋째 자리 · 투명도�
     { name: 'spacing/0_1', collection: 'Global', type: 'FLOAT', kind: 'spacing', value: 0.10000000149011612 },
     { name: 'font-size/14_4', collection: 'Global', type: 'FLOAT', kind: 'fontSize', value: 14.399999618530273 },
     { name: 'opacity/50', collection: 'Global', type: 'FLOAT', kind: 'opacity', value: 50 },
+    { name: 'num/a', collection: 'Global', type: 'FLOAT', kind: 'other', value: 0.10000000149011612 }, // 용도 · 이름으로 종류를 못 정한 숫자(실기 2 fail)
   ];
   const styles = [{ name: 'cap', fontFamily: 'Inter', fontStyle: 'Regular', fontSize: 14.399999618530273, lineHeight: { unit: 'percent', value: 123.4567 }, letterSpacing: { unit: 'px', value: 1.2349 } }];
   const css = exportTokens(tokens, OPTS, styles);
@@ -3838,6 +3839,8 @@ test('B.133 RA-D11 — 내보내기 숫자는 소수 셋째 자리 · 투명도�
   const j = JSON.parse(exportTokens(tokens, { ...OPTS, format: 'w3c' }));
   assert.equal(j.global.spacing['0_1'].$value, '0.1px');
   assert.equal(j.global.opacity['50'].$value, 0.5);
+  assert.equal(j.global.num.a.$value, 0.1);
+  assert.ok(css.includes('--num-a: 0.1;'));
 });
 
 test('B.132 RA-D2 — 영어 낱말 표는 자기 키만(constructor · toString)', () => {
