@@ -75,6 +75,7 @@
 | W3C JSON 세트 · 이름 안 숫자 정렬 WJ-D1–WJ-D6 (결정 2026-12-17 — 명세 §2.12 · 체크 B.118. 구현됨 — PR #317, 실기 pass 2026-12-17) | 2026-12-17 사용자 결정 Q1 A · Q2 A · Q3 A · Q4 A · 제안 1–4(ROADMAP 7-6). **WJ-D1** W3C 맨 위 = 세트 `global` · `semantic` · `typography` · 모드 세트 `{계층}-{모드 키}` + 마지막 `$metadata.tokenSetOrder`(기본 → typography → 모드), 빈 세트 생략, `$themes` 없음 · **WJ-D2** 세트 안은 지금 나무 그대로, 별칭 `{…}` 그대로 · **WJ-D3** 모드 세트는 W3C 잎이 기본과 다른 변수만 · **WJ-D4** `typography` 세트 안 경로 `typography/…` 유지 · **WJ-D5** CSS · JSON 이름순을 숫자 비교로 · **WJ-D6** 팝업 · 메시지 · 파일 이름 그대로 |
 | 내보내기 단추 자리 EX-D1–EX-D5 (결정 2026-12-17 — 명세 §2.13 · 체크 B.119. 구현 · 실기 확인 끝 2026-12-17 — #318) | 2026-12-17 사용자 결정(ROADMAP 7-4 다시 열기 — 대략 시안 `b119/rough/` v3 「시안 OK」 · 코멘트 "검색 옆으로 옮기면 여기(탭 줄) 버튼은 삭제" · "좌측 판넬은 이 UI 그대로"). **EX-D1** 탭 줄 [내보내기](`#btnHeadExport`)를 없애고 변수 탭 머리 줄로 옮김(입구는 하나) · **EX-D2** 자리 = 검색 칸 바로 뒤 · [안 쓰는 변수 찾기] 앞, 아이콘 Lucide `download`, 툴팁 · 이름 "코드로 내보내기" 그대로 · **EX-D3** 누르면 지금 팝업 그대로(`openExportPopup` — 닫으면 포커스 이 단추, 그사이 빈 상태가 되면 빈 상태 [＋ 변수 만들기]) · 잠금 없음 그대로 · **EX-D4** 머리 줄이 안 보일 때(불러오는 중 · 변수 0개 빈 상태 · 다른 탭 · 설정)는 내보내기 입구가 없다 — 받아들임(2026-12-17 사용자 — 빈 상태 줄 단추 안 B를 시안에서 보고 "삭제하자") · **EX-D5** 바꾸지 않음: 왼쪽 트리(컬렉션 ▾ · 모든 변수 · 그룹) · 오른쪽 표(모드마다 열 — VF-D1) · 목록 순서(B.41) · 팝업 · 설정. 7-4 옛 잠금의 사이드바 모드 트리 · WJ-D5 재사용 · ⋯ 항목 빼기는 하지 않는다 |
 | 변수 탭 빈 상태 VE-D1–VE-D5 (결정 2026-12-17 — 명세 §2.14 · 체크 B.120. 구현 · 실기 확인 끝 2026-12-17 — #319) | 2026-12-17 사용자 결정(정밀 시안 코멘트 "선택에서 변수 만들기 · 변수 만들기가 같은 규모로 같은 줄 — 혼란" → 대략 시안 3안 `b119/empty-rough/` 가운데 **안 1**). **VE-D1** 가운데 묶음 = 제목 「아직 변수가 없어요」 · 설명 1줄(등급별 새 키 둘) · 주 버튼 [선택에서 변수 만들기] · **VE-D2** 기준이 없으면 주 버튼 잠김 + 아래 안내 `status.noSelection` · **VE-D3** [＋ 변수 만들기]는 목록 화면과 같은 **아래 고정 줄**(빈 상태는 창 전체 폭) · **VE-D4** 포커스 · Toast 자리 · **VE-D5** 바꾸지 않음(컬렉션 규칙 · 검색어 지움 · 머리 줄 · 사이드바 숨김) |
+| 스타일 → 변수 ST-D1–ST-D9 (결정 2026-12-18 — 명세 §4.11b · 체크 B.127. 아직 구현 전) | 2026-12-18 사용자 「모두 추천」(Q1–Q5 A). 도구 탭 새 줄 "Styles to variables" — 이 파일의 로컬 색 · 글자 · 효과(그림자 색) 스타일 값으로 Global을 만들거나 다시 쓰고, 스타일 이름으로 Semantic을 만들어 **스타일 안에 붙인다**(스타일 · 레이어는 그대로). 전부 무료(ST-D6 — F1 · F2 예외, B.128 JSON 가져오기와 같은 선. 처음 ST-D1 "F1 그대로"를 바꿈). 그러데이션 · 이미지 칠은 건너뜀(skipped), 이미 붙은 칸은 그대로 · 줄에 상태 꼬리 · + 표시 없음(ST-D7 · ST-D9) · 글자는 속성마다 아래 줄(ST-D8) |
 
 ## 1. 왜 바꾸나
 
@@ -141,7 +142,7 @@
 | 다시 하기 | **Try again**(오류 옆) · **Read again**(읽기) | retry | |
 | 결과 상태 | **Hold** · **Skipped** · **Failed** · **Canceled** · **Done** | | 미국 철자 canceled |
 | 요금제 | **Free** · **Pro**(라이선스 "현재" 줄은 FREE · PRO — 코드가 넘기는 `{tier}` 값을 PR 2에서 바꿈, 부록 B.125), 잠금 글 "Pro feature" | paid · premium · tier | 한국어 금지어 Paid · Free 규칙은 영어에서 끝난다 |
-| 라이선스 키 | **license key** · [Check key] · [Remove from this device] | verify · deactivate | |
+| 라이선스 키 | **license key** · [Check key] · [Tie key](B.126 — 옛 [Remove from this device]는 없앰) | verify · deactivate | |
 | 컴포넌트 만들기 단계 | **Analyze** · **Preview** · **Create** · **Apply** | | 단계 이름 4칸(B.115). 후보 = **candidate** |
 | 계층 | 이름 **Global · Semantic · Component** · 일반 명사 "계층" = **level**(예 `list.sideColAria` "Level {badge}") · 라벨 "계층 없음" = **"None"**(2026-12-18 사용자 EN-D7) | primitive · alias tier · tier · layer(이 뜻 — 레이어와 헷갈림) | |
 | 컴포넌트 축 | **Variant**(2026-12-18 사용자 EN-D7 — `cg.axisLabel` "Variant:" · 축 이름 `cg.axisName` "Variant name" · 값은 "value") | axis · dimension · variant property | Figma "Variant"(Set의 멤버 하나)와 조합은 Figma 말 그대로 소문자 "variant"(2026-12-18 사용자 EN-D9 — "기본 Variant" = "default variant", 부록 B.125 PR 4 메모 ①) |
@@ -197,7 +198,7 @@
 | 제품 이름 | **피그마** | Figma(문장 속) | |
 | 라이브러리에 올림 | **게시** | 발행 | |
 | 요금제 | **무료 · 유료**(라이선스 "현재" 줄만 FREE · PAID) | Free · Paid | v3 §2.9 |
-| 라이선스 키 | **키 확인** · 이 기기에서 해제 | 검증(버튼 · 진행 글) · 해제(혼자 쓰는 버튼) | |
+| 라이선스 키 | **키 확인** · 이 기기에서 해제(→ B.126에서 버튼째 없앰) | 검증(버튼 · 진행 글) · 해제(혼자 쓰는 버튼) | |
 | 레이어를 고르는 곳 · 일 | **캔버스**에서 **선택** | 디자인에서 · (레이어를) 고르기 | 고르개 · 라디오의 값은 "고르기" |
 | 팔레트 입력 색 | **기준 색** | 브랜드색 | 도구 이름 "브랜드 팔레트"는 그대로 |
 | 색 묶음 | 색 계열 | hue · 패밀리 | |
@@ -219,7 +220,7 @@
 #### 문장 규칙
 - **UW-P4(원칙) 끝 마침표:** 한 줄 자리(상태 줄 · 잠금 사유 · 안내 줄 · 카드 둘째 줄 · 빈 자리 글 · 버튼 · 라벨 · 사유 이름)에는 마침표를 찍지 않는다. 한 줄 자리에 두 문장이 필요하면 "원인 — 할 일"은 " — "로, 나란한 두 사실은 " · "로 잇는다(예 "내보낼 변수가 없어요 — 먼저 변수를 만들어 주세요"). 여러 문장 툴팁은 모든 문장 끝에 마침표, 한 문장 툴팁은 마침표 없음. 두 키를 이어 붙이는 자리(예 만들기 화면 결과의 `{message} — {action}`)에 들어가는 글은 마침표 없이 쓴다.
 - **UW-P5(원칙) 줄임표 "…":** 진행 중 글 끝("읽는 중…" · "만드는 중…")과, 누르면 창(팝업 · 확인 창)이 열리는 메뉴 항목 · 버튼 끝에만 쓴다(예 ＋ "새 변수…" · ⋯ "텍스트 스타일 이름 다시 짓기…"). 다른 화면 · 탭으로 가는 항목은 " →"(위 용어표 "이동 표시"). 마침표 세 개 "..."는 쓰지 않는다.
-- **UW-P6(원칙) 버튼 글:** "무엇을 하는지"가 보이게 쓴다 — 동사 꼴("{대상} {동사}" — [변수 {g}개 만들기] · [키 확인] · [레이어 선택] · [이 기기에서 해제])과 뜻이 분명한 동작 명사(지금 쓰는 [삭제] · [저장] · [복제] · [선택] · [보기] · [찾기] · [읽기] · [닫기] · [취소])는 둘 다 된다. 쓰지 않는 것은 개발 말 · 모호한 명사(검증 · 해제(혼자) · 적용 · 스캔)와 버튼 글 속 기호(› · 앞에 붙는 ←). 링크 버튼은 가는 곳 + " →"(예 [라이선스 →]).
+- **UW-P6(원칙) 버튼 글:** "무엇을 하는지"가 보이게 쓴다 — 동사 꼴("{대상} {동사}" — [변수 {g}개 만들기] · [키 확인] · [레이어 선택] · [이 기기에서 해제](→ B.126에서 없앰))과 뜻이 분명한 동작 명사(지금 쓰는 [삭제] · [저장] · [복제] · [선택] · [보기] · [찾기] · [읽기] · [닫기] · [취소])는 둘 다 된다. 쓰지 않는 것은 개발 말 · 모호한 명사(검증 · 해제(혼자) · 적용 · 스캔)와 버튼 글 속 기호(› · 앞에 붙는 ←). 링크 버튼은 가는 곳 + " →"(예 [라이선스 →]).
 - **UW-P7(원칙) 따옴표:** 화면 글의 따옴표는 홑낫표 모양 ‘ ’ 하나다 — 문장 속 버튼 · 화면 이름(예 "먼저 ‘닮은 프레임 찾기’를 눌러 주세요" — 버튼 글의 개수 · 화살표는 뺌), 사용자가 넣은 값 · 이름(‘{q}’ · ‘/’). '…' · “…” · 문장 속 [버튼]은 쓰지 않는다([ ]는 명세 와이어의 버튼 표기일 뿐이다).
 - **UW-P8(원칙) 가운뎃점 " · ":** 앞뒤를 한 칸씩 띄운다("간격 · 크기" — "간격·크기" 아님). 한 줄에 나열의 " · "와 절 구분이 함께 있으면 절은 " — "로 끊는다(예 "연결하지 않은 곳이 있어요 — 빈 글자 · 숨긴 레이어 · 인스턴스 안쪽"). 무료 안내 상자는 두 절을 아예 줄로 나눈다(UW-D6).
 - **UW-P9(원칙) 숫자 뒤 단위:** 레이어 속성 자리 = "{n}곳"(§4.2 · §4.7), 레이어 수 = "레이어 {n}개", 그 밖 = "{n}개". 결과 꼬리 · 결과 괄호의 숫자도 단위를 붙인다(" · 건너뜀 {m}곳" · "새로 {c}개 · 바뀜 {u}개"). **예외(단위 없이 숫자):** ① 이름이 단위를 겸하는 라벨 "{이름} {n}" — "Layer {n}"(UW-D5) · 칩 "손볼 곳 {s}"(UW-D3) · 트리 머리 "{n}개" · "{n}곳"(§2.7은 이미 단위) ② 단위가 뒤에 붙는 수 "{f}계열 · {k}색" · "{p}%" ③ **진행 · 채움 비율 "{a}/{n}"** — `make.stepOf` "{i}/{n}단계" · `list.readiness` "준비 현황 {n}/{total}" · `bind.progressOf` "{done} / {total} 처리 중… ({pct}%)" · `similar.metaText` "텍스트 {filled}/{total}"(지금 그대로 둔다). "{a}/{n}"을 **판단 근거 문장**에 쓰는 것(계층 배지 툴팁 `vm.tierWhy*` "별칭 {a}/{n}")은 쓰지 않는다 — "변수 {n}개 중 {a}개가 다른 변수를 가리켜서" 꼴로. "건(件)"은 쓰지 않는다.
@@ -284,7 +285,7 @@
   - **그룹 간격(TR-D2):** 단 1 머리(트리 맨 바깥 머리) 아래 내용은 위 4 · 아래 16(V-D5 묶음 여백) — 그룹 사이는 다음 머리의 위 선 하나로만 나뉜다. 이름 정리 안쪽 단의 내용은 위 0 · 아래 0(V-D6). **접힌 단 1 머리(TR-P17):** 내용이 없으므로 위 4 · 아래 16도 없다 — 접힌 머리 바로 아래에 다음 머리(위 선)가 온다(V-D5 · V-D6 코드와 같음 — `renderVarList` `ui.ts` 6420–6422는 접힌 단의 묶음 `.vt-grp`를 그리지 않아 묶음 여백도 없다). 이름 정리 단 1의 바꿀 줄(TR-P13)은 그룹이 아니라 여백이 없다(접을 수 있는 단 1 바꿀 줄의 내용은 단 1 머리 내용과 같이 위 4 · 아래 16). 지금 트리는 줄을 감싸개 없이 평평하게 그리므로(`treeList.ts` `renderTree` — 모든 줄이 `mount`의 자식) 이 여백은 그룹 첫 줄 위 4 · 마지막 줄 아래 16의 바깥 여백으로 준다(구현 때 — 줄 높이 32는 그대로, 마우스 올림 띠 · 포커스 표시는 32 안에만).
   - **동그라미 · 종류 표시(TR-D3):** 16px 원 · 테두리 1px `--swatch-line`(검정 — DK-UI 뒤 흰색 `swatch-border` · V-D5 `.vt-row .vr-sw`와 같음). 색은 그 줄의 값(연결 = 붙을 변수의 값 `variableValue`, 만들기 Global = 토큰 값, Semantic = 가리키는 Global 토큰 값). **투명도(TR-P4):** 100%가 아니면 V-P1처럼 옅은 회색 바둑판(`.ck`) 위에 그 투명도로 칠한다(지금 `valueChip`의 `.bv-sw`는 `opacity`로 칠함). 색이 아닌 줄은 동그라미 자리에 **종류 표시**(V-D1 — 숫자 `#` · 글자 `Aa` · 참거짓 `✓`, 11px 600 `--text-2`, 칸 가운데, `aria-hidden` — `.vt-row .vr-mk`와 같음). **무엇으로 가르나(TR-P19):** 연결 줄은 **붙을 변수의 타입**(`resolvedType` — COLOR 동그라미 · FLOAT `#` · STRING `Aa` · BOOLEAN `✓` — 변수 탭 V-D1과 같은 기준. 지금 연결 후보는 값 글 `variableValue`만 싣고 타입이 없다 — `bindGroups.ts` 37, B.31에서 싣는다), 만들기 Global · Semantic 줄은 토큰 분류(색 · effectColor → 동그라미, fontFamily → `Aa`, 나머지 숫자 토큰 → `#`). 새 Semantic 줄(N 배지 — 아직 없는 변수라 `variableId`가 `new:{이름}`)은 가리킬 Global(`newRole.globalId`)의 타입을 쓰고, 타입을 알 수 없으면 값 글로 가른다(`#`로 시작하는 hex면 동그라미, 아니면 `#` — TR-18). 타입은 `src/shared/messages.ts`의 `BindCandidate`에 싣는다(B.31). 텍스트 스타일 줄은 지금처럼 `Aa`(`.ts-aa` — 칸 폭 16 그대로). 이름 정리 줄은 동그라미가 없다.
   - **붙은 칩(TR-D3 · TR-D4):** V-D5 `.vchip` 그대로 — 높이 20 · 반경 999 · 안을 잘라 냄, 옅은 칸 `.al`(배경 `--surface-2` · 11px `--mono` · `--vchip-fg` · 위아래 2 좌우 8) + 짙은 칸 `.vl`(배경 `--vchip-dark` · 글 `--vchip-dark-fg` · 최대 120 · 말줄임). 다만 트리에서는 **옅은 칸 글 = "→ {전체 이름}"**(끝 두 마디로 줄이지 않음 — TR-D4) · **옅은 칸 최대 230**(변수 목록 180) · 넘치면 말줄임 "…". 짙은 칸 글은 값 글(V-D2 — 색 "#RRGGBB", 투명도가 100%가 아니면 " {p}%" · 숫자 그대로 · 만들기 투명도 토큰은 "50%"처럼 단위 붙임(지금 `mkValueChip`)). 짙은 칸이 없는 줄은 옅은 칸만 홀로 알약(이름 정리 · 연결 Text Style 줄 — 아래). 칩은 **글 길이만큼**이고(스위치까지 늘이지 않음, TR-D5) 칩 안 글은 왼쪽 정렬. **줄어들기(TR-P11):** 트리 칩은 변수 목록과 달리 `flex: 0 1 auto; min-width: 0`이다 — 칩 시작 x는 열에 고정이라 남는 폭이 모자랄 수 있다(만들기 Global 96 + 옅은 칸 230 + 짙은 칸 120 + 태그 약 80 + 스위치 32 + 사이 8 ≈ 570 > 트리 폭 약 510). 모자라면 **옅은 칸이 먼저** 말줄임으로 줄고(최소 "→ …" 폭), 그래도 모자라면 짙은 칸이 준다. 태그 · N 배지 · 스위치는 줄지 않는다(`flex: none`). 그래서 "칩 너비 = 글 길이"는 자리가 넉넉할 때만 맞다. 옅은 칸의 "→"는 꾸밈이다(`aria-hidden` 칸으로 나눔 — 지금 `arrowEl`과 같음, TR-P9 아래). 지금 코드의 값 칩 `.bv-val` · 화살표 `.bv-arrow` · 변수 칩 `.bv-var`(파랑 바탕) 셋이 이 칩 하나가 된다.
-  - **칩 열 — 시작만 맞춤(TR-D5):** 칩의 시작 x를 화면마다 고정한다 — **이름 정리 150 · 연결 88 · 만들기 96**(트리 왼쪽 끝 기준). 왼쪽 글(연결 "{e}곳" · 만들기 "Layer {n}" · 이름 정리 지금 이름)은 폭 = 열 − 자기 왼쪽 x − 8(`flex: none` 고정 폭)이고 넘치면 말줄임. 예: 연결 줄 왼쪽 글 x 40(16 + 동그라미 16 + 8) → 폭 40, 만들기 Global 40 → 48, 만들기 Text Style 탭 32 → 56, 이름 정리 단 1 머리 아래 잎 줄 x 21 → 121 · 단 1 머리 아래 접을 수 있는 줄(▾ 10 + 4 뒤 x 35) → 107. 이름 정리는 열이 절대 x라 깊을수록 이름 폭이 준다(여러 단 나무에서 단 n+1 잎 줄(단 n 머리 · 접을 수 있는 줄의 내용) 이름 폭 = 150 − (21 + 9(n − 1)) − 8 = 121 − 9(n − 1)). **한 단 나무(TR-P16):** 선이 없어 잎 줄 x 16이므로 이름 폭 = 150 − 16 − 8 = **126**(여러 단의 121과 다름). **단 1 바꿀 줄(TR-P13):** 단 1 잎 줄 x 8 → 134, 단 1 접을 수 있는 줄 이름 x 22 → 120. 스위치는 줄 끝에 붙는다(`margin-left: auto`). 태그 · N 배지(없으면 칩)와 스위치 사이는 **최소 8**(TR-P22 — 칩이 줄어도 스위치에 붙지 않는다). 연결 열 88은 TR-D16(처음 76). 만들기 Semantic 탭은 열을 쓰지 않는다(TR-D10 아래).
+  - **칩 열 — 시작만 맞춤(TR-D5):** 칩의 시작 x를 화면마다 고정한다 — **이름 정리 150 · 연결 104 · 만들기 104**(트리 왼쪽 끝 기준 — 2026-12-21 출시 전 검수: 영어 글(B.125) "999 spots" 폭 55가 다 보이게 옛 연결 88 · 만들기 96에서 넓힘). 왼쪽 글(연결 "{e}곳" · 만들기 "Layer {n}" · 이름 정리 지금 이름)은 폭 = 열 − 자기 왼쪽 x − 8(`flex: none` 고정 폭)이고 넘치면 말줄임. 예: 연결 줄 왼쪽 글 x 40(16 + 동그라미 16 + 8) → 폭 56, 만들기 Global 40 → 56, 만들기 Text Style 탭 32 → 64, 이름 정리 단 1 머리 아래 잎 줄 x 21 → 121 · 단 1 머리 아래 접을 수 있는 줄(▾ 10 + 4 뒤 x 35) → 107. 이름 정리는 열이 절대 x라 깊을수록 이름 폭이 준다(여러 단 나무에서 단 n+1 잎 줄(단 n 머리 · 접을 수 있는 줄의 내용) 이름 폭 = 150 − (21 + 9(n − 1)) − 8 = 121 − 9(n − 1)). **한 단 나무(TR-P16):** 선이 없어 잎 줄 x 16이므로 이름 폭 = 150 − 16 − 8 = **126**(여러 단의 121과 다름). **단 1 바꿀 줄(TR-P13):** 단 1 잎 줄 x 8 → 134, 단 1 접을 수 있는 줄 이름 x 22 → 120. 스위치는 줄 끝에 붙는다(`margin-left: auto`). 태그 · N 배지(없으면 칩)와 스위치 사이는 **최소 8**(TR-P22 — 칩이 줄어도 스위치에 붙지 않는다). 연결 열 88은 TR-D16(처음 76). 만들기 Semantic 탭은 열을 쓰지 않는다(TR-D10 아래).
     - **열은 늘 지킨다 — 왼쪽 글을 자른다(2026-11-20 사용자 결정 TR-D11 — 처음 적은 원칙 TR-P1 "개수는 자르지 않고 그 줄만 칩을 밂"을 뒤집음):** 칩 시작 x는 모든 줄에서 그 화면의 열이다. 왼쪽 글이 칸보다 길면 **왼쪽 글을 말줄임 "…"으로 자른다** — 개수 글도 같다(연결 40 칸은 대략 "99곳", 만들기 48 칸은 "Layer 99"까지 다 보이고 "100곳" · "Layer 100"부터 잘림 — 12px 기준 대략, 구현 스크린샷에서 다시 잼). 이름 정리 이름도 최소 폭 없이 줄어 아주 깊은 줄은 폭 0이 될 수 있다(단 n 머리 아래 잎 줄 이름 폭 = max(0, 121 − 9(n − 1)) — n = 14에서 4, n = 15부터 0). 예외 하나: 들여쓰기 때문에 그 줄 내용의 시작(잎 줄 x · 접을 수 있는 줄 ▾ 뒤 이름 x)이 열 − 8을 넘는 아주 깊은 줄(단 15 머리 아래 잎 줄 · 단 13 머리 아래 접을 수 있는 줄부터)은 칩이 그 시작 + 8에서 선다 — 칩을 왼쪽 글 위에 겹칠 수 없어서다. 잘라도 **전체 글은 남는다**: 말줄임은 CSS(`text-overflow: ellipsis`)일 뿐 글(`textContent`)은 전체라 줄 내용을 읽는 접근성 이름에 전체 개수 · 이름이 그대로 들고(줄에는 `aria-label`이 없다 — 아래 "접근성"), 잘린 왼쪽 글에는 전체 글 `title` 툴팁을 단다(이름 정리 지금 이름은 지금처럼 늘 `title`). 칩과 스위치 사이가 모자라면 태그 · 배지를 먼저 두고 옅은 칸 · 짙은 칸이 말줄임으로 준다(가로 스크롤 0).
   - **태그 · 배지 자리(2026-11-20 사용자 결정 TR-D9 — TR-D4의 "칩 바로 앞"을 바꿈):** 만들기 Global의 상태 태그("있음" · "있는 변수" · "직접 만든 변수"), 만들기 Text Style 탭의 "있음", 연결의 N 배지("새 Semantic")는 **칩 뒤**(칩과 스위치 사이 — 칩 끝 + 4)에 둔다. 그래서 태그가 있는 줄도 칩 열이 지켜진다. 태그 · 배지 글 · 툴팁 · `aria-label`(N 배지 "새 Semantic")은 그대로. **툴팁 자리(TR-P12):** 지금 변수 칩(`.bv-var`)에 단 N 툴팁 "가리키는 변수: {Global 이름}"(`bind.newRoleTip` — `varChip` `ui.ts` 4255–4256)는 **N 배지로** 옮긴다. 텍스트 스타일 이름 겹침 사유(`make.tsDup` · `make.tsExists` — 지금 `.bv-var.dup`의 `title`, `ui.ts` 3635)는 **칩**에 남긴다. 말줄임된 전체 이름 `title`은 **옅은 칸**에 단다(칩에 겹침 사유가 있어도 옅은 칸 `title`은 따로 — 안쪽이 먼저 보임).
   - **텍스트 스타일 줄(2026-11-20 사용자 결정 TR-D14 — 처음 적은 원칙 TR-P3을 확정):** 연결 Text Style 머리 줄 = [`Aa`] "{e}곳" … [→ {스타일 이름}](옅은 칸만 — 스타일에는 값 하나가 없어 짙은 칸 없음) [스위치]. 만들기 Text Style 탭 줄 = [`Aa`] "Layer {n}" … [→ {스타일 이름} \| {값 요약 `tsSummary`}] ["있음" 태그 — TR-D9] [스위치] — 이름 고치기(더블클릭 · Enter · F2)는 옅은 칸이 그 자리에서 글자 칸이 되고(칸 폭 = 옅은 칸 최대 230 — 지금 `input.tr-edit` 130), 겹침 · 이미 있는 이름의 주황 테두리(지금 `.bv-var.dup`)는 칩 바깥에 둔다. 흐린 소수 크기 줄 = [`Aa`] "Layer {n}" … [짙은 칸만 — 값 요약, 시작 x는 다른 줄과 같은 열 96(TR-P21)] · 스위치 자리에 회색 사유(`textStyle.decimalRow`) — 글 · `Aa` · 칩 모두 `--muted`(짙은 칸은 끈 줄처럼 배경 `--surface-2`).
@@ -1632,7 +1633,7 @@ S-2가 카드 1을 m(연결할 곳) · n(새로 만들 값 **개수**) · p(만�
   - 클래스 `.step`은 그대로 둔다 — 화면 전환(`showStep` · `[data-apply-step]`) · 오류 상자 C-D14의 "그 카드"(`cardOf` — 이제 "그 화면")가 이 클래스로 찾는다. 모양만 `.step.bind-v4` 규칙으로 덮는다.
   - 안의 띠 · 상자는 그대로다: 무료 회색 상자(`#makeFree` — `make.freeBox`) · 취소 알림(`#makeWarn`) · 오류 상자 · 진행 띠(`#applyProgress`)는 카드가 아닌 옅은 띠(§2.8)라 모양을 그대로 둔다(세 화면에 `.prereq` 전제 띠는 없다 — `semPrereq` · `darkPrereq`는 값을 직접 고르기 카드 안).
   - **위 간격:** 자식의 위 여백은 그대로 둔다(새 규칙 없음) — 연결 `#applyProgress` 8(`.step .ux`) · `.bind-empty` · `.tree-top` 8(`.step > * + *`), 이름 정리 `#renameEmpty`(첫 자식 — 0) · `.tree-top` 8, 만들기 `#makeWarn` 4 · `#makeFree` 2 · `.mk-tabs` 0 · 탭 줄이 숨은 상태(뼈대 · 빈 상태 · 결과)의 `#makePanel` · `#makeResults` 8. 그래서 머리 줄과 첫 내용 사이가 카드 테두리 1 + 안쪽 여백 12 = **13px 줄어든다**(머리 줄 아래 여백 + 자식 위 여백만 남음). 정밀 시안에서 이 간격으로 확인받는다.
-  - 트리 칩 열(TR-D5 — 이름 정리 150 · 연결 88 · 만들기 96)은 트리 왼쪽 끝 기준이라 그대로다(트리 폭만 26 넓어짐 — 옅은 칸 최대 230도 그대로).
+  - 트리 칩 열(TR-D5 — 이름 정리 150 · 연결 104 · 만들기 104)은 트리 왼쪽 끝 기준이라 그대로다(트리 폭만 26 넓어짐 — 옅은 칸 최대 230도 그대로).
   - 아래 고정 줄(S3-D10 — 창 바닥 · 가로 전체 · 위 1px 선 · 그림자 조건 · **좌우 안쪽 `space-6`(24)**)은 그대로다(2026-11-27 사용자 결정 — "24로 가자"). 카드가 없어져 본문(트리 · 머리 줄)은 x 12에서, 줄의 버튼 · 글은 x 24에서 시작한다(12px 안으로 들어간 모양을 그대로 받아들임).
   - 선택 탭 첫 화면 카드(DS-3a §4.1b "카드 치수")는 그대로 카드다. §2.8 "카드인 것" 목록에서 하위 화면 셋을 뺀다.
 - **S3-D19 무료면 만들기 화면 Semantic 탭 이름에 숫자 대신 🔒:** 무료일 때 Semantic 탭(보기만 — §4.3 "무료" F4)의 개수 자리(`.n`)를 `🔒`(`PAID_LOCK`)로 바꾼다. 무료 사용자가 "Semantic 4"를 보고 Semantic도 만들어진다고 읽지 않게. 탭은 무료에도 보이고(보이는 조건은 §4.3 "보이는 탭" 그대로) 눌러 들어가면 지금처럼 보기만 + "🔒 Semantic은 유료예요 · [라이선스 →]".
@@ -4049,6 +4050,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **늘 보인다.** 지금은 결제 링크(`licenseConfig.ts` `PURCHASE_URL`)가 자리표시자면 버튼 줄 `#licenseLinkRow`를 숨긴다(`licenseLinksConfigured` — `ui.ts` 1996). 그러면 무료 사용자가 어디서 사는지 화면에서 알 수 없고, 출시 전에 이 화면을 확정 · 실기할 수 없다. 그래서 줄을 숨기지 않는다.
 - **버튼은 하나 — 글이 티어에 따라 갈린다**(가는 곳이 갈리는 것은 그대로 — 2026-08-06 결정 "한 버튼"). 무료: [유료 구매하기 ↗](새 키 `license.buy`, 누르면 결제 페이지 `PURCHASE_URL`), 유료: [구독 관리 ↗](`license.manage` 글 바꿈 — 지금 "결제 · 구독 관리 ↗", 누르면 고객 포털 `PORTAL_URL`). 툴팁도 티어마다 — 무료 새 키 `license.buyTip` "결제 페이지를 열어요", 유료 `license.manageTip` 글 바꿈 "결제 수단 · 기기 활성화를 관리하는 페이지를 열어요"(지금 글은 두 티어를 한 문장에 말한다 — 버튼 글이 갈리므로 나눈다). 밖 링크라 글 끝에 " ↗"(§2.4 이동 표시). 가는 곳은 지금처럼 누를 때의 티어로 정한다(`ui.ts` 1989).
 - **링크가 아직 자리표시자면 잠근다**(지금 숨기던 조건 `!licenseLinksConfigured()` 그대로). 전제 잠금(`setLock(…, 'prereq', msg)` — 잠금 모양은 ia-v3 §2 원칙 3: `aria-disabled` · 포커스는 받음)이고 사유는 새 키 `license.linkPending` "구독 관리 페이지는 아직 준비 중이에요"(2026-11-17 시안 확인 · 사용자 결정 — 짧게 한 글로. 무료 · 유료 같은 글이다). 누르면 공통 상태 줄에 사유(경고, 링크 버튼 없음 — `onLockedActivate`의 `lockMsg`). 밖 페이지는 열지 않는다(`OPEN_LICENSE_LINK`를 보내지 않음 — `onLockedActivate`가 캡처 단계에서 막는다). 잠금은 무료 · 유료 모두에 건다(포털 주소 `PORTAL_URL`은 이미 실제 주소지만 결제 링크와 함께 배포 PR에서 정하므로 같은 조건 하나로 본다 — ROADMAP "배포 전 남은 일" 7). 배포 PR에서 `PURCHASE_URL`을 실제 값으로 바꾸면 잠금이 저절로 풀린다. 이 버튼은 전제 잠금 · 유료 잠금 · 대기 잠금을 거는 다른 코드(`PAID_FIELDS` · `updateGates` · `WAIT_*` · 빈 상태 잠금)에 들지 않는다.
+- (B.126: 유료 툴팁 `license.manageTip`은 "Opens the page for payment and subscription" — " · "가 없어져도 꼬리 구분 " — "는 그대로 둔다.)
 - **툴팁에 잠금 사유를 붙인다 — 이 버튼만의 예외.** 툴팁(`title`) = 티어 툴팁 + (잠겼으면 " — " + `license.linkPending`). 꼬리 구분은 " — "다 — 유료 툴팁 `license.manageTip`에 나열의 " · "(결제 수단 · 기기 활성화)가 있어 절 구분까지 " · "면 섞인다(UW-P8). 이 버튼만의 예외라 `setWait`의 " · " 꼬리 모양을 따르지 않는다. 다른 전제 잠금(Semantic 매핑 · 빈 상태 잠금 등)은 툴팁에 사유를 붙이지 않고 누를 때 상태 줄로만 알린다. 이 버튼은 배포 전 내내(누르기 전에도) 왜 흐린지 보여야 하고 사유가 사용자 상태(선택 · 변수)가 아니라 배포 상태라 고칠 방법이 화면에 없으므로 툴팁에도 적는다. `setWait`(대기 잠금 — `data-wait`가 붙어 뜻이 섞임)과 `setLockTitle`(유료 꼬리 전용 `baseTip` 백업)은 쓰지 않는다.
 - **그리는 곳은 한 함수**(예: `renderLicenseLink()`): 버튼 글(`license.buy` / `license.manage`) · 툴팁(위 규칙으로 매번 처음부터 만든다 — 꼬리를 떼고 붙이지 않는다) · 잠금(`setLock`)을 정한다. 부르는 때: 처음 그릴 때 — **정적 i18n(`applyStaticI18n`, `ui.ts` 4891) 뒤**(앞에서 정하면 정적 i18n이 `data-i18n` 글로 덮는다), 그리고 `LICENSE_STATUS`로 `isPaid`가 바뀔 때(`ui.ts` 2313–2328 — 키 확인 · 해제 · 만료 모두 이 메시지로 온다).
 - **`ui.html`의 짝은 무료 글로 바꾼다**: `data-i18n="license.buy"` · `data-i18n-title="license.buyTip"`, 인라인 기본 글도 "유료 구매하기 ↗" · "결제 페이지를 열어요"(드리프트 검사 — `verify-i18n`은 인라인 글 = STRINGS를 본다). `license.manage` · `license.manageTip`은 ts에서 `t('license.manage')`처럼 리터럴 키로 써서 미참조 검사에 걸리지 않게 한다.
@@ -4062,12 +4064,97 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   │ [ 라이선스 키 입력          ] [검증] [해제]  │
   │ 현재: FREE (없음)                            │
   │ [유료 구매하기 ↗] ← 흐림(잠김)               │
-  │ 무료 · 유료 연 $39 · 기기 1대                │
+  │ 무료 · 유료 연 $39 · 기기 1대                │ ← B.126: "Pro {price}/year · 1 Figma account"
   │ 배포 전이라 키 검증·구독 링크는 아직 동작하지 않아요 │
   └──────────────────────────────────────────────┘
   ```
   구매 버튼 툴팁: "결제 페이지를 열어요 — 구독 관리 페이지는 아직 준비 중이에요". 유료면 버튼 글 [구독 관리 ↗] · 툴팁 "결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 — 구독 관리 페이지는 아직 준비 중이에요". 링크가 실제 값이면 흐림 · 툴팁 꼬리가 없고 누르면 밖 페이지가 열린다.
 - 포커스 순서: 키 칸 → [검증] → [해제] → 구매 버튼(잠겨도 포커스를 받는다 — 지금 DOM 순서).
+
+**라이선스 키 = Figma 계정 1개 (B.126 — 2026-12-18 사용자 결정 LA-D1–LA-D8 · 체크 B.126 · ROADMAP B.126)**
+
+기기 한도(Lemon Squeezy activation limit 1 · `REQUEST_DEACTIVATE`)를 없애고, 키 하나를 **Figma 계정 하나**에 묶는다. 같은 계정이면 기기 · 앱 · 브라우저 수와 상관없이 쓴다(새 기기에서는 키를 한 번 넣는다 — 저장소 `figma.clientStorage`가 그 기기 · 그 앱마다 따로라서). 이 블록이 위 B.21 블록 · 부록 B.125 표의 라이선스 글(기기 말)보다 앞선다.
+
+- **LA-D1 묶는 대상 = Figma 사용자**(Q1 A): `figma.currentUser.id`. manifest에 `"permissions": ["currentuser"]`를 더한다.
+  - **서버에는 해시만:** `user` = `SHA-256("{PLUGIN_ID}:{id}")`의 base64url. 해시는 UI가 `crypto.subtle`로 만든다(Figma 샌드박스(code)에는 `crypto.subtle`이 없다). 이름(`figma.currentUser.name`)은 화면 표시에만 쓰고 서버에 보내지 않는다.
+  - **code 쪽 비교는 원래 id로:** 캐시는 그 기기에만 있으므로 원래 `userId`를 캐시에 적고(서버로 보내지 않음), code가 `figma.currentUser.id`와 직접 견준다(해시 없이).
+  - **로그인 없음:** `currentUser`가 null이거나 id가 null이면 — 캐시는 지우지 않고 남기되 `effective()`는 무료로 본다 · 백그라운드 확인을 보내지 않는다 · `#licenseInfo`는 지금처럼 "Current: FREE (No key)" · [Check key]를 누르면 서버에 보내지 않고 상태 줄 경고 `license.signIn` "Sign in to Figma to check the key". Figma 문서는 로그인 안 한 사용자의 id가 "자동 생성"일 수도 있다고 하는데, 그것을 가려낼 방법은 API에 없다 — 그 경우는 그 id에 묶인다(설계 파일에서 플러그인을 쓰려면 로그인이 필요해 드물다고 본다 — 추정).
+- **LA-D2 키 하나 = 계정 하나**(Q2 A). 같은 키를 다른 계정에서 확인하면 서버가 `code: 'taken'` → 상태 줄 경고 `license.err.server.taken` "This key is tied to another Figma account — contact us to move it".
+- **LA-D3 처음 묶을 때 확인한다**(Q4 A). 아직 묶이지 않은 키를 확인하면 서버가 `{ valid:false, code:'confirm', error:'confirm' }`으로 답한다(토큰 없음 · 아무것도 적지 않음).
+  - UI는 `confirm`을 받으면 확인 띠를 연다(토큰이 없으므로 묶인 결과는 아직 없다)(사용자가 누른 확인일 때만 — 백그라운드는 LA-D6. `verifyAndReport`에 "백그라운드" 인자를 더해 `REQUEST_VERIFY`에서 온 확인을 가른다). 상태 줄은 비운다. 띠를 열기 전에 **늘** `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 — 캐시를 지울지는 code가 LA-D6과 같은 조건으로 가린다(UI는 캐시 키를 모른다). 그래서 판매자가 비운 키를 직접 확인한 뒤 [Cancel]해도 유료가 남지 않는다(백그라운드와 같은 결과). 이 `confirm`에는 상태 줄 글이 없다.
+  - {name}이 비면(이름 없는 계정) 글은 "Tie this key to your Figma account? To move it later, contact us."(`license.tieAskNoName`).
+  - **띠 자리 · 모양:** 키 줄(`.row` — 키 칸 · [Check key]) 바로 아래, `#licenseInfo` 위. 위 · 아래 1px 구분선 + 옅은 배경 띠, **둥근 모서리 · 옆 테두리 · 그림자 없음** — 카드 안 카드가 아니다(CLAUDE.md UI 규칙 · §2.8).
+  - 글 `license.tieAsk` "Tie this key to {name}'s Figma account? To move it later, contact us." ({name} = `currentUser.name`) · 버튼 [Tie key](`license.tie` — 주 버튼) · [Cancel](`common.cancel`).
+  - **[Tie key]:** 띠를 닫고, 같은 키 · 같은 `user`에 `confirm: true`를 실어 다시 보낸다 — 확인 중 모습은 [Check key]와 같다(상태 줄 `common.verifying` · 지금 `btnVerify` 처리 그대로). 결과는 보통 확인과 같은 길(`LICENSE_VERIFIED`). 띠가 닫히므로 포커스는 [Check key]로 옮긴다.
+  - **[Cancel] · Esc(띠 안에 포커스가 있을 때):** 띠를 닫는다(아무것도 바뀌지 않음 · 상태 줄 비움) → 포커스는 [Check key].
+  - 띠가 열리면 포커스는 [Tie key]. 키 칸을 고치거나 [Check key]를 다시 누르면 띠를 닫는다.
+- **LA-D4 옮기기는 판매자가 손으로, 1년에 1번**(Q3 B). 화면에 옮기기 · 반납 버튼은 없다. 구매자가 연락하면 판매자가 서버 기록의 `user`를 null로 비운다(`workers/verify/README.md` "계정 옮기기"). 1년 1번은 기록의 `resets`(날짜 목록)를 보고 판매자가 지킨다 — 코드가 막지 않는다. 비운 뒤 먼저 [Check key] → [Tie key]를 누른 계정에 묶인다(옛 계정의 기기는 LA-D6으로 무료가 되므로 옛 계정이 다시 묶으려면 사람이 직접 눌러야 한다 — 막지 않음).
+- **LA-D5 [Remove key]는 없앤다**(2026-12-18 사용자 — "피그마를 실행한 아이디로 관리하는 것"이라 기기에서 키를 지울 일이 없다. 처음 안 "이 기기에서만 지움"을 바꿈). 옛 [Remove from this device](`btnClearLicense`) · 메시지 `CLEAR_LICENSE` · 키 `license.clear` · `license.clearTip` · `license.noteCleared`를 지운다. 서버 반납(`REQUEST_DEACTIVATE` · `action: 'deactivate'`)도 없다. 다른 키로 바꾸려면 새 키를 넣고 [Check key] — 성공하면 캐시를 덮어쓴다.
+- **LA-D6 서버가 거절하면 저장해 둔 라이선스를 지운다**(새로 찾은 빈틈 — 지금 `code.ts` `LICENSE_VERIFIED`는 거절에도 캐시를 남겨, 환불 · 만료된 키가 토큰 만료(최대 30일)까지 유료로 남는다).
+  - 사유가 `invalid` · `expired` · `refunded` · `taken`이고 **그 키가 지금 캐시의 키이며 캐시 `userId` = 지금 사용자**이면(다른 계정이 같은 컴퓨터에서 남의 키를 확인해도 주인의 캐시는 지우지 않는다) 캐시를 지우고 무료로. 상태 줄은 그 사유 글.
+  - **백그라운드 확인이 `confirm`을 받으면**(판매자가 옮기기로 비운 키): UI는 띠를 열지 않고 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 → code는 위 조건(캐시 키 · 캐시 `userId` = 지금 사용자)이면 캐시를 지우고(메모리와 `clientStorage` 둘 다) 무료, 상태 줄 글 없음.
+  - `server`(서버 문제) · 오프라인은 지금처럼 캐시 유지(14일 grace).
+  - **LemonSqueezy 한도 초과(429) · 장애(5xx)는 `server`**(2026-12-21 출시 전 검수 S1 · 사용자 A): 서버는 LS 응답의 HTTP 상태가 429이거나 500 이상이면 본문을 보지 않고 `code: 'server'`(502)로 답한다 — 본문이 `{valid:false}` JSON이어도 `invalid`로 바꾸지 않는다(라이선스 API 한도 분당 60회 — 넘으면 유료 사용자 캐시가 지워지던 빈틈). 404 등 다른 4xx는 지금처럼 본문 `valid`로 판정(없는 키 = `invalid`).
+  - **서버 `error` 원문은 영어**(2026-12-21 출시 전 검수 — 화면이 영어(B.125)라 툴팁에 한국어가 보이지 않게): `Subscription expired` · `Invalid license key` · `Not a license key for this plugin` · `Key was refunded` · `Key is tied to another Figma account` · `Server error: {원인}` 등. 상태 줄 글은 지금처럼 `code`로 고르고(`license.err.server.*`), 원문은 툴팁에만 둔다.
+  - 다시 확인은 지금처럼 24시간이 지나면 연다(`REVERIFY_MS`) → 환불 뒤 늦어도 약 24시간(플러그인을 연 때) 안에 무료.
+  - **캐시 모양:** `LicenseCache`에서 `instanceId`를 없애고 `userId`(원래 id)를 넣는다. `normalizeLicenseCache`는 `userId`가 없는 캐시(옛 기기 방식 — 출시 전이라 실제 사용자는 없음)를 null로 버린다. 불러올 때 `userId`가 지금 `figma.currentUser.id`와 다르면 쓰지 않는다(같은 컴퓨터에서 다른 Figma 계정 — 저장소가 계정마다 따로인지 확인 못 함). 저장할 때 `userId`는 code가 그때의 `figma.currentUser.id`로 채운다(`LICENSE_VERIFIED`에 싣지 않는다).
+  - **토큰:** 클레임에 `sub` = 사용자 해시(관리자 키 토큰도 — 묶지는 않음). UI 토큰 검사(`licenseToken.ts`)가 `sub` = 지금 사용자 해시인지 본다(다르면 새 사유 글 없이 `license.err.sub` "License is for another account" — 개발 말 진단 줄 `license.err.*`와 같은 묶음).
+  - 백그라운드 다시 확인은 `cache.instanceId` 조건을 빼고, 로그인돼 있고 캐시가 오래됐으면 보낸다(`code.ts` `loadLicense` 뒤).
+- **LA-D7 환불**(Q5 A · Q6 A): 환불 기간은 구매 뒤 14일, 이유 묻지 않음(상품 페이지 · 스토어 소개에 적음 — ROADMAP 배포 2c · 11). 서버는 확인할 때마다 그 키의 **첫 주문**(`meta.order_id`)이 환불됐는지 Lemon Squeezy API로 본다 → 환불(`attributes.status === 'refunded'` — `refunded` 불린은 부분 환불에서도 참일 수 있어 보지 않는다, 추정)이면 `code: 'refunded'` → 상태 줄 `license.err.server.refunded` "This key was refunded". 부분 환불(`partial_refund`)은 통과. 주문 API 실패(401 · 5xx · 네트워크)는 `code: 'server'`(캐시 유지). 갱신 결제의 환불은 첫 주문으로는 잡히지 않는다 — 구독이 끝나면 `expired`로 잡힌다(추정). Lemon Squeezy가 환불하면 키를 저절로 끄는지는 문서로 확인하지 못했다 — 그래서 서버가 직접 본다. 다시 사면 새 키가 같은 계정에 새로 묶인다.
+- **LA-D8 가격 · 평생 키**(2026-12-18 사용자 결정 — Pro 연 $49 + 평생 $129, 옛 연 $39 단일을 바꿈): 설정값 `PRICE_LABEL` "$49"(`licenseConfig.ts`). Lemon Squeezy 상품 2개(① 연 구독 ② 한 번 결제 — 평생). 서버 설정: `LS_PRODUCT_ID` = ①, 새 `LS_LIFETIME_PRODUCT_ID` = ②(비어도 됨 — 그때는 ①만 받음). 응답 `meta.product_id`가 둘 중 하나면 우리 키. 평생 키도 토큰은 30일마다 다시 받는다(환불 LA-D7 · 묶음 LA-D2 · 옮기기 LA-D4 그대로). [Buy Pro ↗](`PURCHASE_URL`)는 두 상품이 함께 보이는 스토어 페이지를 가리킨다(배포 7). 화면 글(2026-12-18 사용자 Q1 B · Q2 A · Q3 A):
+  - **Q1 B 가격 글은 그대로** `Pro {price}/year · 1 Figma account` → "Pro $49/year · 1 Figma account". 평생 가격은 구매 페이지에만 적는다(플러그인 설정값 없음).
+  - **Q2 A 키 줄 날짜 = 키의 진짜 만료일.** 지금 ` · expires {date}`(`license.expires`)는 토큰(≤30일) 만료일이라 틀린 날짜였다. 서버가 LS `license_key.expires_at`이 있을 때만 토큰에 새 클레임 `lexp`(초)를 담는다 — 평생 키 · 관리자 키 · 만료일을 비워 둔 키는 넣지 않는다. 플러그인: `validateLicenseClaims`가 `lexp`(양수)를 `licenseExpiresAt`(ms)으로 돌려주고 → `VerifyOk` · 캐시 `LicenseCache.licenseExpiresAt?`(선택 — 없는 옛 캐시도 유효) · `LICENSE_STATUS.licenseExpiresAt?`. 키 줄: 있으면 ` · expires {그 날짜}` · 없으면 날짜 글 없음(평생 키도 같음 — **"lifetime" 글은 넣지 않는다**, 2026-12-18 사용자 시안 ② 코멘트. 새 i18n 키 없음). 토큰 날짜는 더 보이지 않는다. 유료 판정(만료 · 오프라인 14일)은 그대로 토큰 `exp` 기준.
+  - **Q3 A [Manage subscription ↗] 그대로**(2026-12-18 사용자) — 평생 구매자에게는 고객 포털에 영수증만 보인다.
+
+**메시지(`messages.ts`)**
+- `LICENSE_STATUS`에 더함: `userId: string | null`(로그인 없으면 null) · `userName?: string`. UI는 이 값으로 해시를 만들고 띠 · `tiedTo` 줄의 {name}을 채운다.
+- `REQUEST_VERIFY { key }`(`instanceId` 없앰) — UI는 마지막 `LICENSE_STATUS`의 `userId`로 해시를 만든다.
+- `LICENSE_VERIFIED { key, result }` 그대로(`result.instanceId` 없앰).
+- `REQUEST_DEACTIVATE` 없앰(§4.11a ①의 "답이 아닌 알림" 목록에서도).
+- `VerifyErrCode` = `'expired' | 'invalid' | 'taken' | 'refunded' | 'confirm' | 'server'`(`limit` 없앰). `extractSignedToken`은 `valid:false`이고 code가 이 목록에 있으면 `error` 유무와 상관없이 code를 넘긴다. code의 거절 분기는 `confirm`이면 글을 고르지 않는다(키 `license.err.server.confirm`은 없다).
+
+**화면 글(B.126 — B.125 영어 글을 바꿈)**
+
+| 키 | 지금 | B.126 뒤 |
+|---|---|---|
+| `license.priceHint` | Pro $39/year · 1 device | Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$49" — LA-D8). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
+| `license.clear` | Remove from this device | 없앰(버튼째 — LA-D5) |
+| `license.clearTip` | Frees this device's activation. Check the same key on your new device. | 없앰 |
+| `license.noteCleared` | License key removed | 없앰 |
+| `license.manageTip` | Opens the page for payment and devices | Opens the page for payment and subscription |
+| `license.err.server.limit` | Device limit reached — remove another device first | 없앰 → `license.err.server.taken` "This key is tied to another Figma account — contact us to move it" |
+| 새 `license.err.server.refunded` | — | This key was refunded |
+| 새 `license.err.sub` | — | License is for another account |
+| 새 `license.tieAsk` | — | Tie this key to {name}'s Figma account? To move it later, contact us. |
+| 새 `license.tieAskNoName` | — | Tie this key to your Figma account? To move it later, contact us. |
+| 새 `license.tie` | — | Tie key |
+| 새 `license.tiedTo` | — | Tied to {name}'s Figma account (유료이고 source가 키일 때 `#licenseInfo` 아래 한 줄. {name} = 지금 사용자 이름, 이름이 없으면 줄을 숨김) |
+| 새 `license.signIn` | — | Sign in to Figma to check the key |
+| `license.noteGrace` | You're offline — using this device's saved license | 그대로(저장은 여전히 기기마다) |
+
+- 와이어(대략 시안 `/mnt/project-files/b126/rough/b126-rough.png` ①–④ — 아래는 띠 자리를 보이려고 모든 줄을 그림):
+
+  ```
+  ② 처음 묶기(무료)                         ③ 유료 · 묶임
+  ┌ License ───────────────────────────┐   ┌ License ───────────────────────────────┐
+  │ Go Pro to unlock 🔒 features       │   │ Go Pro to unlock 🔒 features           │
+  │ [ A1B2-…             ] [Check key] │   │ [ A1B2-…                ] [Check key]  │
+  │ ────────────────────────────────── │   │ Current: PRO (License key · Active) …  │
+  │ Tie this key to 투명군's Figma      │   │ Tied to 투명군's Figma account          │
+  │ account? To move it later, contact │   │ [Manage subscription ↗]                │
+  │ us.            [Tie key] [Cancel]  │   │ Pro $49/year · 1 Figma account         │
+  │ ────────────────────────────────── │   │ (상태 줄)                               │
+  │ Current: FREE (No key)             │   └────────────────────────────────────────┘
+  │ [Buy Pro ↗]                        │
+  │ Pro $49/year · 1 Figma account     │
+  └────────────────────────────────────┘
+  ```
+- 포커스 순서: 키 칸 → [Check key] → (띠가 열렸으면 [Tie key] → [Cancel]) → 구매 버튼.
+
+**서버(`workers/verify`) — B.126**
+- 요청 `POST /verify { key, user, pluginId?, confirm? }`(`pluginId`는 지금처럼 실어 보내되 서버는 읽지 않는다 · `user` 없으면 400 `{ valid:false, error }` — code 없음, 옛 플러그인의 요청). `instanceName` · `instanceId` · `action: 'deactivate'`는 없앤다.
+- 순서: ① 관리자 키 → 토큰(`sub: user` · KV에 쓰지 않음) ② 스토어 · 상품 설정 검사(그대로) ③ LS `validate`(instance 없이 — 상품의 Activation limit을 비워 무제한. activate는 부르지 않는다) → 무효 `invalid` · 만료 `expired` · 우리 상품 아님 `invalid` ④ 환불 확인(LA-D7 — 새 비밀 `LS_API_KEY`) ⑤ 묶음: KV(새 바인딩 `BINDINGS`, 열쇠 = 키의 SHA-256 base64url, 값 `{ user, boundAt, resets: [] }`)를 읽어 — 없거나 `user`가 null(판매자가 옮기기로 비움 — LA-D4)이면: `confirm`이 없을 때 `{ valid:false, code:'confirm', error:'confirm' }`, `confirm: true`면 적고(`resets`는 남김) 토큰 — 같은 user면 토큰 — 다르면 `taken` ⑥ 토큰에 `sub: user`.
+- 두 사람이 같은 키를 거의 동시에 처음 묶으면 KV가 늦게 맞춰져 둘 다 될 수 있다(추정 — 드묾, 막지 않음).
 
 **잠금 글 「유료 기능이에요」 (2026-12-16 사용자 결정 S5-D7 — B.116 · ROADMAP 7-9. 같은 날 처음 안 "출시 전이면 '출시 뒤 열려요' · [라이선스 →] 숨김"을 바꿈)**
 - **전제:** 출시 때는 검증 키 · 유료 구매가 열려 있다(배포 PR에서 `licenseConfig.ts`의 자리표시자를 채운 뒤 출시 — ROADMAP "요금 · 출시"). 그래서 잠금 글은 출시 전 · 뒤로 나누지 않는다(`licenseVerifyConfigured()`로 가르지 않는다).
@@ -4119,7 +4206,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **마법사 리스너의 거절 · 오류도 자기 것만**(T-P29 ④ — 옛 T-P24 ④): 지금 마법사 리스너(`ui.ts` 1512–1519)는 `reqId`를 보지 않고 모든 `ERROR` · `PREMIUM_REQUIRED`를 지금 단계의 실패로 친다. → **`reqId`가 그 단계의 것일 때만** 단계 실패로 보고, 아니면 그냥 넘겨 메인 처리기가 처리한다(만들기 실행 중 변수 탭 쓰기 · 다른 읽기의 오류가 실행을 실패시키지 않게).
 - 플러그인(`code.ts`): **요청에 답하는 모든 메시지**(결과 · `ERROR` · `PREMIUM_REQUIRED`)에 그 요청의 `reqId`를 돌려준다. 지금 빠진 답(2026-11-27 점검): `PREMIUM_REQUIRED` · `ERROR`(863 — `NAME_TEXT_STYLES_BY_ROW`) · `DARK_MODE_RESULT` · `SEMANTICS_RESULT` · `EXPORT_RESULT` · `VARIABLES`(`GET_VARIABLES`에 답할 때. `GENERATE_DARK_MODE` 뒤 따라 보내는 `VARIABLES`(1128 · 1138)도 그 요청의 `reqId`) · `COLLECTIONS` · `SELECT_RESULT` · `TEXT_STYLE_CANDIDATES`(두 곳) · `VAR_TABLE`(`GET_VAR_TABLE`에 답할 때) · `PREREQ_STATE`(`GET_PREREQ`에 답할 때 — 909) · `LICENSE_STATUS`(`GET_LICENSE` · `SET_LICENSE` · `LICENSE_VERIFIED` · `CLEAR_LICENSE`에 답할 때) · `SETTINGS`(1101) · `UI_SIZE`(1083). 구현 때 `post` 부르는 곳을 모두 보고 하나씩 판정한다.
 - **밀려난 찾기에도 답한다:** `code.ts` 602는 더 새 찾기가 와서 밀려난 찾기(`preview`)에 아무 답도 보내지 않는다 — `reqId`로만 작업을 끝내면(③) 그 작업이 영영 남아 `opBusy()`가 계속 참이 된다(만들기 화면 · 이름 정리 · 만들기 카드 · 선택 탭 찾기가 막히고 진행 테두리가 멈춤). → 밀려난 찾기는 `APPLY_RESULT{preview: true, cancelled: true, reqId}`로 답한다(UI는 지금처럼 낡은 `reqId`를 버리고, `opReceived`는 그 작업을 끝내되 취소라 ✓ · ⚠가 없다).
-- 요청에 답하는 것이 아닌 알림은 싣지 않아도 된다: `SELECTION_STATE` · `PROGRESS` · `REQUEST_VERIFY` · `REQUEST_DEACTIVATE` · 작업 뒤 밀어 보내는 `PREREQ_STATE` · 시작할 때 · 라이선스 바뀜 뒤 밀어 보내는 `LICENSE_STATUS`.
+- 요청에 답하는 것이 아닌 알림은 싣지 않아도 된다: `SELECTION_STATE` · `PROGRESS` · `REQUEST_VERIFY` · `REQUEST_DEACTIVATE`(B.126에서 없앰) · 작업 뒤 밀어 보내는 `PREREQ_STATE` · 시작할 때 · 라이선스 바뀜 뒤 밀어 보내는 `LICENSE_STATUS`.
 - `src/shared/messages.ts`: 요청 · 응답 타입에 `reqId?: number`를 더한다(이미 있는 것은 그대로).
 - **`reqId`로 화면을 가리던 곳은 다른 표시로(S-6a 보충 — B.46):** 모든 요청이 `reqId`를 싣게 되면서 "`reqId`가 있으면 만들기 화면의 후보 읽기"로 가리던 `code.ts` `SCAN_TEXT_STYLES`의 두 갈래 — 「왼쪽 글자로 이름 채우기」 표본(`lastTextSamples`)을 덮지 않음 · 원격 스타일과 같은 묶음을 후보에서 뺌(B.40 RT-D5) — 가 값을 직접 고르기 › 타이포의 [스캔]에도 걸렸다(표본이 저장되지 않아 「왼쪽 글자로 이름 채우기」가 `textStyle.needScan` 오류 · 타이포 후보에서 원격 같은 묶음이 빠짐). → 새 선택 필드 **`SCAN_TEXT_STYLES{make: true}`**(만들기 화면 `readMake`만 보냄)로 가린다. 응답 모양은 둘 다 같다(+ `reqId`).
 
@@ -4683,7 +4770,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - **T-P26(원칙) 상세 [저장]도 이 PR에서 잠금에 넣는다:** `UPDATE_VARIABLE`은 OPS 진행 테두리 · 실패 [보기]가 없으므로(§2.6) OPS 표에 넣지 않고, 저장이 응답을 기다리는 동안을 `otherWriteOp()`가 따로 본다(작업 이름 "고치기" — `op.*` 새 키, 예 `op.updateVar`). 저장을 시작할 때와 끝날 때(`edSave` `ui.ts` 6941 · `edEndSaving` 6953 — 성공 · 오류 모두) `renderWaitLocks`를 불러 다른 자리 잠금과 T-P24의 미룬 읽기를 맞추고, 거꾸로 `renderWaitLocks`는 상세 팝업이 열려 있으면 `edChrome`을 불러 [저장] 잠금을 맞춘다(지금은 `onBindLinkingChanged`만 부른다 — 다른 쓰기가 `ERROR`로 끝나도 [저장]이 잠긴 채 남지 않게). 그래서 저장 중에는 위 자리가 모두 잠기고, 다른 쓰기 중에는 [저장]이 잠긴다(E3이 이미 정한 동작 — 지금 코드와 다른 곳, §4.6).
   - 진행 중인 작업 자신의 [취소](만들기 화면 `btnMakeCancel` 등)는 목록에 없으므로 잠기지 않는다. 지금 코드의 `WAIT_LINK_IDS`(ia-v3 §4.6 "연결 중의 다른 일")는 연결 중과 변수 탭 쓰기(`VAR_WRITE_OPS`)에만 잠그고 자기 작업 버튼도 잠그지 않는다(`renderWaitLocks` `ui.ts` 4724–4738).
 - **T-P24(원칙) 도구의 조용한 읽기와 진행 중인 작업:** 도구 화면의 조용한 읽기(팔레트 세기 미리보기 `CREATE_TOKENS{preview, reqId}` · 기존 텍스트 스타일 읽기 · 다크 컬렉션 `GET_VARIABLES`)는 ① **어느 쓰기 작업이든 진행 중이면 보내지 않고 미뤘다가 끝난 뒤 1번 보낸다**(§7 "쓰기 작업이 진행 중이면 자동 읽기를 미룬다"와 같은 규칙 — 만들기 화면 실행 · 도구 실행 · 연결 등. 미루는 동안 팔레트 실행 버튼은 `palette.counting` 대신 쓰기 잠금 사유가 보인다) ② 모두 `reqId`를 싣고(`GET_VARIABLES`에도 새 선택 필드 `reqId` — 마법사 단계도 `reqId`를 싣는다(T-P29 ① — `wizardRequest` 셋째 인자. 지금은 `ui.ts` 3458 `GET_VARIABLES` · 3462 `GENERATE_DARK_MODE`가 `reqId` 없이 기다린다)) `OPS` 밖으로 보낸다(`opSilent`) ③ 응답 — 결과 · `ERROR{reqId}` · 아래 "잠김" 응답 — 은 메인 처리기 **맨 앞에서** 그 `reqId`로 가로채(예 `toolTakes`) `opReceived` · `OP_STATUS` · 다른 처리기에 닿지 않게 한다. 만들기 화면의 조용한 읽기도 같은 자리로 옮긴다 — 지금 `makeTakes`(`ui.ts` 2005)는 `opReceived`(2004) 뒤라, 팔레트 실행(`CREATE_TOKENS` 쓰기) 중 만들기 화면 스위치를 바꿔 온 미리보기 `CREATE_RESULT{reqId}`(`mkSendPreview` 2979–2990)가 팔레트 작업을 일찍 끝낸다(T-D8 잠금 풀림 · 작업 직후 다시 읽기 · ✓). **T-P27(원칙)**: `toolTakes` → `makeTakes` → `opReceived` 순으로 부르되, 앞에서 가로채는 것은 **조용히 보낸 reqId(`opSilent` — 보낼 때 따로 모아 둔 "조용한 reqId" 묶음)와 마법사 단계의 응답뿐**이다. 만들기 화면 큰 선택의 [읽기](`EXTRACT` · `SCAN_TEXT_STYLES` — §2.6 · T-P14에서 OPS 작업, 진행 테두리 대상)처럼 OPS로 보낸 만들기 화면 읽기는 `makeTakes`가 앞에서 받지 않고 그냥 넘겨, `opReceived`가 먼저 작업을 끝낸(`opPending`에서 뺀) 뒤 `makeTakes`가 화면에 반영한다 — 앞에서 삼키면 `opPending`이 남아 진행 테두리가 멈추고 `opBusy()`가 계속 참이라 `readMake` · `readRename`이 막힌다. 그래서 `makeTakes`는 "조용한 reqId면 앞에서, 아니면 `opReceived` 뒤에서" 두 번 불릴 수 있고 같은 응답을 한 번만 처리한다. 도구의 조용한 읽기(`toolTakes`)는 모두 조용한 reqId다. 그래서 팔레트 실행 중 늦게 온 미리보기 응답이 `CREATE_TOKENS` 작업을 끝내지 않고(`opReceived`는 `results` 종류만 보고 `reqId`를 보지 않는다 — 4790–), 미리보기 `ERROR`는 빨강 띠가 아니라 `palette.countFail`이다. ④ 마법사 대기(`wizardWaiter` `ui.ts` 1414–1419 — 다른 창 리스너라 ③으로 막을 수 없다)는 자기 `reqId`를 싣지 않은 `ERROR` · `PREMIUM_REQUIRED`를 모두 무시한다(T-P29 ① — 마법사 단계도 모두 `reqId`를 싣고 플러그인이 모든 답에 돌려주므로. 지금은 모든 `ERROR` · `PREMIUM_REQUIRED`를 그 단계 실패로 본다 — 예: 만들기 화면 실행 중 거절된 다른 읽기 요청(`write: false`)이 돌던 단계를 실패시킨다. 처음 든 예 `SCAN_COMPONENT_CANDIDATES`는 2026-11-24 SC-D13으로 없어졌다) — 쓰기가 막 시작될 때 이미 날아간 도구 읽기의 오류가 만들기 화면 실행을 실패시키지 않게. ⑤ **T-P28(원칙) 유료 거절에도 reqId를 싣는다:** `reqId`가 실린 요청이 플러그인의 유료 잠금(`requirePaid` — `code.ts` 103)에 걸리면 답 `PREMIUM_REQUIRED`에 그 `reqId`를 싣는다(`src/shared/messages.ts` `PREMIUM_REQUIRED`에 선택 필드 `reqId` — `requirePaid(feature, reqId?)`). 지금은 `reqId` 없이 와서 가로챌 수 없고, `opReceived`(4778–4782)가 진행 중인 다른 작업(예 팔레트 `CREATE_TOKENS`)을 일찍 끝내며 마법사 대기(1416–1419)를 실패시킨다 — 도구의 기존 텍스트 스타일 읽기와 만들기 화면의 조용한 `SCAN_TEXT_STYLES{reqId}`(`code.ts` 1359 `requirePaid('textStyles')`) 둘 다 그렇다. reqId가 실린 `PREMIUM_REQUIRED`는 ③대로 앞에서 가로채고(도구 읽기 → 그 화면을 무료 잠금 안내로 — UI가 유료로 알고 있어도, T-P23과 같은 모습. 만들기 화면 조용한 스캔 → 후보 0개로 보고 Text Style 탭을 숨김), `opReceived`는 reqId가 실린 `PREMIUM_REQUIRED`면 그 reqId를 기록한 `opPending` 항목만 끝내고(맞는 항목이 없으면 무시 — 다른 작업을 끝내지 않음), reqId 없는 거절은 아무것도 끝내지 않고 콘솔에 남긴다(T-P29 ③ — 지금 코드의 `opPending.clear()`는 없앤다). 이를 위해 `opSent`가 `opPending` 항목에 `reqId`를 적는다(아래 T-P29) — 그래서 OPS로 추적하는 reqId 요청이 유료 잠금에 걸려도(만들기 화면 사용자 [읽기]의 `SCAN_TEXT_STYLES{reqId}` — `code.ts` 1359, `APPLY_TS_RENAME{reqId}` — 쓰기, 1380(case) · 1382(`requireTextStyles`)) 그 작업이 끝나 진행 테두리 · `opBusy()` · T-D8 잠금이 풀린다, 마법사 대기도 자기 reqId가 아니면 무시한다(④와 같은 규칙).
-- **T-P29(원칙) 모든 추적 작업에 reqId · 거절은 그 작업만 끝낸다**(유료 거절이 엉뚱한 작업을 끝내는 일을 요청마다 막지 않고 한 번에): ① **모든 요청이 `reqId`를 싣고, 플러그인은 모든 답에 그 `reqId`를 돌려준다.** UI: 메시지에 `reqId`가 없으면 `opSent`(`ui.ts` 4754–4762)가 **맨 앞에서** 붙인다 — 지금 `opSent`는 4755에서 `wizardRunning || opSilent`면 바로 돌아가므로 그 앞에서 붙여 마법사 단계 · 조용한 읽기 · OPS 밖 요청도 모두 싣게 한다(이미 있으면 그대로 — `wizardRequest` 셋째 인자 · 화면이 정한 reqId). OPS 작업이면 `opPending`(요청 종류를 열쇠로 하는 Map — 4695) 항목에 그 `reqId`를 적는다. 플러그인: 요청에 답하는 모든 메시지(결과 · `ERROR` · `PREMIUM_REQUIRED`)에 `msg.reqId`를 싣는다 — 지금 빠진 답은 B.19 목록(예 `DARK_MODE_RESULT` — `code.ts` 2400이 `reqId` 없이 보내 `reqId`로 기다리는 마법사 다크 단계(대기 `wizardRequest`(`ui.ts` 1434) · 마법사 리스너의 `reqId` 대조(1422))가 끝나지 않는다). 요청에 답하는 것이 아닌 알림(`SELECTION_STATE` · `REQUEST_VERIFY` · `REQUEST_DEACTIVATE` · 작업 뒤 밀어 보내는 `PREREQ_STATE` · `PROGRESS` · 시작할 때(523) · `LICENSE_VERIFIED` · `CLEAR_LICENSE` 뒤 밀어 보내는 `LICENSE_STATUS`)은 싣지 않아도 된다. 마법사(`wizardRequest`)도 모든 단계 요청에 `reqId`를 정해 보낸다(지금은 일부만 — 3458 `GET_VARIABLES` · 3462 `GENERATE_DARK_MODE` 등은 없이). ② 플러그인의 유료 잠금 함수는 모두 그 `reqId`를 받아 거절에 싣는다 — `requirePaid(feature, reqId?)` · `requireTextStyles(reqId?)` · `requireComponents(reqId?)`(`code.ts` 103 · 467 · 462) → `PREMIUM_REQUIRED{feature, reqId}`(T-P28). ③ `opReceived`는 거절(`PREMIUM_REQUIRED` · `ERROR`)에 `opPending.clear()`를 하지 않는다(지금 4781–4783) — 그 `reqId`(ERROR는 `op`과 `reqId`)를 적은 항목만 끝내고, 맞는 항목이 없거나 `reqId`가 없으면(이제 생기지 않아야 함) 아무것도 끝내지 않고 콘솔에 남긴다. 그래서 T-D8 중에 다른 작업의 거절이 팔레트 쓰기를 끝내지 않는다(이 문장의 예였던 무료 컴포넌트 후보 찾기는 2026-11-24 SC-D13으로 없어졌다). ④ **자기 바쁨 표시가 있는 곳도 거절 · 오류에 풀린다**(2026-11-16 점검 — `ui.ts`에서 진행 중 표시를 찾아 봄):
+- **T-P29(원칙) 모든 추적 작업에 reqId · 거절은 그 작업만 끝낸다**(유료 거절이 엉뚱한 작업을 끝내는 일을 요청마다 막지 않고 한 번에): ① **모든 요청이 `reqId`를 싣고, 플러그인은 모든 답에 그 `reqId`를 돌려준다.** UI: 메시지에 `reqId`가 없으면 `opSent`(`ui.ts` 4754–4762)가 **맨 앞에서** 붙인다 — 지금 `opSent`는 4755에서 `wizardRunning || opSilent`면 바로 돌아가므로 그 앞에서 붙여 마법사 단계 · 조용한 읽기 · OPS 밖 요청도 모두 싣게 한다(이미 있으면 그대로 — `wizardRequest` 셋째 인자 · 화면이 정한 reqId). OPS 작업이면 `opPending`(요청 종류를 열쇠로 하는 Map — 4695) 항목에 그 `reqId`를 적는다. 플러그인: 요청에 답하는 모든 메시지(결과 · `ERROR` · `PREMIUM_REQUIRED`)에 `msg.reqId`를 싣는다 — 지금 빠진 답은 B.19 목록(예 `DARK_MODE_RESULT` — `code.ts` 2400이 `reqId` 없이 보내 `reqId`로 기다리는 마법사 다크 단계(대기 `wizardRequest`(`ui.ts` 1434) · 마법사 리스너의 `reqId` 대조(1422))가 끝나지 않는다). 요청에 답하는 것이 아닌 알림(`SELECTION_STATE` · `REQUEST_VERIFY` · `REQUEST_DEACTIVATE`(B.126에서 없앰) · 작업 뒤 밀어 보내는 `PREREQ_STATE` · `PROGRESS` · 시작할 때(523) · `LICENSE_VERIFIED` · `CLEAR_LICENSE` 뒤 밀어 보내는 `LICENSE_STATUS`)은 싣지 않아도 된다. 마법사(`wizardRequest`)도 모든 단계 요청에 `reqId`를 정해 보낸다(지금은 일부만 — 3458 `GET_VARIABLES` · 3462 `GENERATE_DARK_MODE` 등은 없이). ② 플러그인의 유료 잠금 함수는 모두 그 `reqId`를 받아 거절에 싣는다 — `requirePaid(feature, reqId?)` · `requireTextStyles(reqId?)` · `requireComponents(reqId?)`(`code.ts` 103 · 467 · 462) → `PREMIUM_REQUIRED{feature, reqId}`(T-P28). ③ `opReceived`는 거절(`PREMIUM_REQUIRED` · `ERROR`)에 `opPending.clear()`를 하지 않는다(지금 4781–4783) — 그 `reqId`(ERROR는 `op`과 `reqId`)를 적은 항목만 끝내고, 맞는 항목이 없거나 `reqId`가 없으면(이제 생기지 않아야 함) 아무것도 끝내지 않고 콘솔에 남긴다. 그래서 T-D8 중에 다른 작업의 거절이 팔레트 쓰기를 끝내지 않는다(이 문장의 예였던 무료 컴포넌트 후보 찾기는 2026-11-24 SC-D13으로 없어졌다). ④ **자기 바쁨 표시가 있는 곳도 거절 · 오류에 풀린다**(2026-11-16 점검 — `ui.ts`에서 진행 중 표시를 찾아 봄):
   - ⋯ 텍스트 스타일 이름 다시 짓기 팝업의 `tsrBusy`(세움 1235, 지금은 `onTsRenamed` 1242에서만 풂 — `tsrRender` 1156이 [{k}개 이름 바꾸기]를 잠근 채 둔다): `PREMIUM_REQUIRED{reqId: tsrApplyReq}`면 `tsrBusy`를 풀고 팝업을 닫고 공통 상태 줄에 유료 사유 + [라이선스 →](`showPaidReason`, 포커스는 팝업을 연 곳 — ⋯ 단추), `ERROR{op: 'APPLY_TS_RENAME'}`면 `tsrBusy`를 풀고 팝업은 그대로 두며 팝업 안 알림 줄에 오류 + [다시 시도](이 갈래는 Components 정리 PR에서 — §2.8 · ia-v3 A.15. 2026-11-17 C-D14 따름 원칙: 알림 줄은 `.tsr-body` 밖, 팝업 아래 버튼 줄 바로 위에 새로 둔다(지금 `openTsRename` `ui.ts` 1120–1141에는 알림 줄이 없다). 스위치를 바꿔 `tsrRender`가 본문을 다시 그려도 상자는 그대로이고, [다시 시도] · 닫기 · 결과로만 사라진다. [다시 시도]는 `lastSentMsg`가 아니라 `tsrApply`를 부른다(지금 켠 줄 · 새 `reqId` · `tsrBusy` 세움) — 보낼 수 있으면 누르는 순간 상자가 사라지고 포커스는 [닫기]로 간다(다시 보내는 동안 [{k}개 이름 바꾸기]는 잠김 — `tsrApply`가 보내기 전에 늘 `tsrBusy`를 세우고 `tsrRender`). 보낼 수 없으면(켠 줄 0 · 쓰기 잠금 · 바꿀 줄 없음 — `tsrApply`(`ui.ts` 1231 — 1232 · 1234에서 돌아감)가 아무것도 하지 않음) 상자와 포커스는 그대로다(§4.3a-2 "상자가 사라지는 때" · "포커스"의 예외). 그 [다시 시도]가 있는 동안 [{k}개 이름 바꾸기]는 보조 — C-D14). 미리보기 `SCAN_TS_RENAME{reqId}`의 거절 · 오류도 "읽는 중"을 끝내고 같은 처리.
   - 상세 [저장](`ed.saving`): 무료 기능이라(F7) 유료 거절이 없고, 오류 · 시간 초과는 지금도 푼다(`edMaybeSaved` · 10초) — 그대로. 연결(`bindLinking`): 오류에서 푼다(`ui.ts` 2516) — 그대로. 만들기 화면 실행(`mkRunning` · `wizardRunning`): 마법사 대기가 거절 · 오류로 그 단계를 실패시켜 끝난다 — ①로 자기 `reqId`만 받게 된 뒤에도 같다. 도구 세 화면의 "만드는 중"은 ② · ③ 상태표의 실행 거절 줄. 조용한 읽기 표시(`prereqInFlight` · `vmUsageInFlight` · `selFindInFlight` · `mkReading` · `renameReading`)는 무료 기능이거나(T-P28 — 만들기 화면 스캔 거절은 후보 0개) 오류에서 이미 푼다.
 
@@ -4927,6 +5014,97 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - 브랜드 팔레트 한 번에 Global 66–110개가 무료로 생긴다(Q4 · R4-D1).
 - 텍스트 스타일 도구는 줄마다 값을 고치지 못한다(T-D4 — 기본 단계만 만드는 도구, Q2-1).
 
+### 4.11b 도구 탭 — 스타일 → 변수 (B.127, 2026-12-18 사용자 결정 ST-D1–ST-D9)
+
+이 파일의 **로컬 스타일**(색 · 글자 · 효과) 값으로 변수를 만들고(같은 값 변수가 있으면 다시 쓴다) **스타일 안에 변수를 붙인다.** 스타일 · 레이어는 그대로 남는다 — 레이어는 스타일을 통해 변수를 쓴다. ROADMAP "색·효과 스타일 → 변수"(처음 Pro 가격 근거 "옮기기 묶음"으로 잡았으나 ST-D6으로 전부 무료). 대략 시안 `/mnt/project-files/b127/rough/b127-rough.png`(명세 PR에 넣지 않음 — 이 절과 다르면 이 절이 맞다: 시안의 `color/black/a20` → 아래 이름 규칙의 `color/gray/950-a20` 꼴, "link" → "connect").
+
+**결정(2026-12-18 사용자 「모두 추천」 = Q1–Q5 모두 A)**
+- ~~**ST-D1(Q1 A) 무료선 = F1 그대로:** 미리보기 · Global 만들기 무료, 스타일에 붙이기 · Semantic Pro~~ → **ST-D6(2026-12-18 사용자 결정 카드 「전부 무료」 — B.128 JSON 가져오기가 전부 무료가 된 뒤 같은 논리 — B.128 JI-D1은 다른 PR(#332, 병합 전)) 이 도구는 전부 무료:** 미리보기 · Global · Semantic 만들기 · 스타일에 붙이기 모두 무료. F1("Semantic 변수는 유료") · F2의 **예외**다(§6 줄 · B.128 JI-D1과 같은 꼴). 무료 화면 · 잠금 줄 · 무료 버튼은 없다 — 무료와 Pro가 같은 화면이다.
+- **ST-D7(2026-12-18 사용자 결정 카드 — 정밀 시안 v1을 보고 "명칭은 많은데 기능을 모르겠어") 상태 꼬리 없앰:** 줄 오른쪽 Reuse · New n · Hold · Connected를 뺀다(아래 "줄 칸"). ~~새로 만드는 변수 이름 앞에 초록 "+"~~ → **ST-D9(같은 날 사용자 「'+' 표시는 삭제하자」) + 표시도 없음** — 줄은 붙을 변수만 보이고, 새로 만드는 수는 아래 요약 "{c} new variables"만 알려 준다. 할 수 없는 줄은 이유 글만, 결과 · 요약의 "Hold"는 "skipped"(EN-P1 결과 상태 Skipped).
+- **ST-D8(2026-12-18 사용자 결정 카드 — 시안의 "· line height · …"를 보고 "이건 뭔데?") 글자 스타일은 속성마다 아래 줄:** 스타일 줄(견본 Aa · 이름 · 스위치) 아래에 붙일 속성마다 들여쓴 줄 하나(Font size · Line height · Letter spacing · Font)와 그 칩. 스위치는 스타일 줄에만(속성 줄은 끌 수 없음).
+- **ST-D2(Q2 A) 범위 = 색 + 글자 + 효과(그림자 색만):** 칠 스타일(PaintStyle)의 단색 칠 · 텍스트 스타일(TextStyle)의 글자 크기 · 줄 높이 · 자간 · 글꼴 · 효과 스타일(EffectStyle)의 그림자(DROP_SHADOW · INNER_SHADOW) 색. 격자 스타일(GridStyle) · 그림자 크기(radius · spread · offset) · 흐림 효과는 하지 않는다(나중 후보).
+- **ST-D3(Q3 A) 이름 = 값은 Global, 스타일 이름은 Semantic, 스타일에는 Semantic을 붙인다:** "역할은 Semantic 별칭으로만"(`colorName.ts` 머리 주석 원칙 #3) · 텍스트 스타일 도구가 이미 하는 꼴(`font-size/{스타일 이름}` Semantic → Global — §4.3 Text Style 탭 "켠 속성만")과 같은 구조다.
+
+이 절에서 **ST-P{n}(원칙)** 표시는 사용자 결정이 아니라 명세를 쓰며 정한 것이다(바꾸려면 사용자에게 묻는다).
+- **ST-D4(Q4 A) 입구 = 도구 탭 새 줄** "Styles to variables"(선택이 필요 없는 일 — T-P1).
+- **ST-D5(Q5 A) 애매한 것은 건너뛰고 이유를 보인다:** 그러데이션 · 이미지 · 동영상 칠이 하나라도 있는 칠 스타일은 통째로 **건너뛴다(skipped)**(그러데이션 정지점 색을 붙이는 공식 메서드가 없다 — `setBoundVariableForPaint`는 단색만), 이미 변수가 붙은 칸은 손대지 않는다(**Already connected**).
+
+**확인한 API(사실 — `@figma/plugin-typings` 1.143):** `PaintStyle.boundVariables.paints` · `EffectStyle.boundVariables.effects` · `GridStyle.boundVariables.layoutGrids`(별칭 배열) · `TextStyle.setBoundVariable(field)`(`fontFamily` · `fontSize` · `fontStyle` · `fontWeight` · `letterSpacing` · `lineHeight` · `paragraphSpacing` · `paragraphIndent`). 칠 · 효과는 `figma.variables.setBoundVariableForPaint(paint, 'color', v)` · `setBoundVariableForEffect(effect, 'color', v)`가 **새 값을 돌려주므로** 배열을 고쳐 `style.paints` · `style.effects`에 다시 넣는다(노드 칠과 같은 길 — `bind.ts` 1942 · 1990). 로컬 스타일만 쓸 수 있다(`getLocal*StylesAsync` — 라이브러리 스타일은 이 목록에 없다). `TextStyle`은 굵기를 읽을 수 없다(§4.3 "굵기 값" TY-D3) → 굵기는 이 도구에서 하지 않는다.
+**추정(실기에서 확인 — 부록 B.127 실기 칸):** 스타일에 붙인 변수가 그 스타일을 쓰는 레이어 칠에 그대로 보인다 · 한 번 실행이 ⌘Z 한 번으로 되돌아간다(`commitUndo` — 지금 다른 쓰기 작업과 같은 길).
+
+**도구 목록 줄(ST-D4)**
+- 자리: [Text styles] 줄 아래, [Create components] 줄 위(`ui.html` `#toolList` — `data-tool="stv"`). 아이콘 Lucide `arrow-left-right`. 이름 `tools.stv` "Styles to variables" · 설명 `tools.stvSub` "Connect variables to local styles".
+- **🔒 없음** — 전부 무료(ST-D6, 브랜드 팔레트 줄과 같음). 접근성 이름 "{이름} · {설명}"(`renderToolRows` 꼴 — 유료 꼬리 없음).
+- `ToolId` · `ToolScreen`에 `'stv'`, `TOOL_TITLE.stv = 'tools.stv'`. 세션 기억 · 스크롤 열쇠 `tools:stv`(T-P3 그대로).
+
+**화면 — 읽기(미리보기, 쓰기 없음)**
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ ‹  Styles to variables                                   │ 도구 공통 머리(S-6c1 ①)
+│ Local styles only · layers stay the same                 │ 안내 한 줄(회색 11px)
+│ ──────────────────────────────────────────────────────── │ 머리 줄: 배경 없음 · 위 1px 선(§2.8 트리 3화면 줄)
+│ Color  4 styles                                          │
+│ ● Primary/Default   → color/Primary/Default │ color/blue/500       (on) │ 줄 32(§2.11) · 구분선 · 테두리 없음 · 줄 오른쪽 스위치
+│ ● Primary/Pressed   → color/Primary/Pressed │ color/blue/700   (on) │
+│ ▧ Hero/Gradient     Not a solid color                         (off) │ 끔 · 잠김 · 흐림
+│ ● Surface/Muted     Already connected                         (off) │ 끔 · 잠김 · 흐림
+│ ──────────────────────────────────────────────────────── │
+│ Text  1 style                                            │
+│ Aa Body/Medium                                                (on) │ 스타일 줄 — 칩 없음
+│      Font size      → font-size/Body/Medium │ font-size/16      │ 속성 줄(ST-D8) — 들여쓰기 · 스위치 없음
+│      Line height    → line-height/Body/Medium │ line-height/24  │
+│      Font           → font-family/Inter                             │
+│ ──────────────────────────────────────────────────────── │
+│ Effect  1 style                                          │
+│ ● Shadow/Card       → color/Shadow/Card │ color/gray/950-a20 (on) │
+├──────────────────────────────────────────────────────────┤
+│ 8 new variables · 1 skipped           [ Connect 4 styles ] │ 아래 고정 줄(S3-D10 모양)
+└──────────────────────────────────────────────────────────┘
+```
+
+- **읽기 때:** 화면에 들어올 때마다 · [Read again](머리 오른쪽 링크 — 읽은 뒤) · 실행 결과에서 [Done]을 누를 때 읽는다. 읽는 동안 "Reading styles…"(`stv.reading`). 읽기는 쓰지 않는다. **ST-P1 이 화면은 무료도 읽는다(ST-D6)** — 지금 `toolRead()`(`ui.ts` 4580)의 `!isPaid`면 읽지 않음은 다크 · 텍스트 스타일 화면에만 남긴다. 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로).
+- **목록:** 종류 머리 줄 Color · Text · Effect(스타일 0개인 종류는 머리 줄도 없음) + 스타일 줄. 순서는 `getLocal*StylesAsync`가 주는 순서(Figma 스타일 패널 순서). 머리 줄 글 "{종류}  {n} {n#style|styles}". 줄은 트리 3화면 줄 모양(§2.8 — 카드 안 카드 없음, 줄 사이 선 · 배경 · 테두리 없음), 높이 32.
+- **줄 칸(2026-12-18 사용자 결정 ST-D7 — 상태 꼬리 Reuse · New n · Hold · Connected는 뜻이 안 읽혀 없앰 · ST-D9 — + 표시도 없음):** 견본(색 = 그 칠 · 그림자의 색 동그라미 16, 여러 칠이면 첫 칠 · 글자 = "Aa") · 스타일 이름(말줄임) · **붙을 변수 칩**(TR-D3 — 옅은 칸 "→ {Semantic}" · 짙은 칸 {Global}, 넘치면 말줄임 · 툴팁에 전체) · 스위치. **글자 스타일(ST-D8):** 스타일 줄에는 칩이 없고, 아래에 속성 줄이 붙일 순서(Font size → Line height → Letter spacing → Font)로 선다 — 줄 높이 32 · 들여쓰기 12 · 이름 회색(`stv.propSize` "Font size" · `stv.propLh` "Line height" · `stv.propLs` "Letter spacing" · `stv.propFont` "Font" — Figma 말) · 그 속성 칩(글꼴은 Semantic 없이 옅은 칸 "→ font-family/{글꼴}"만). 붙이지 않는 속성 중 %인 줄 높이 · 자간만 줄을 남기고 칩 자리에 "{n}% kept"(회색, `stv.pctKept`), 나머지(0 · Auto · 소수 · 이미 붙음)는 줄을 내지 않는다. 속성 줄은 스위치 · Tab 정지점이 없다(스타일 줄 접근성 이름에 속성 줄 글을 잇는다).
+  - 새로 만드는 변수와 다시 쓰는 변수를 줄에서 구별하지 않는다(ST-D9 — + 표시 없음). 칩은 "이 스타일에 붙을 변수"이고, 몇 개를 새로 만드는지는 아래 요약의 c다.
+  - **할 수 없는 줄 · 이미 된 줄**은 칩 자리에 이유 글(회색)만 보이고 스위치는 꺼짐 · 잠김: "Already connected"(`stv.whyConnected` — 다룰 칸이 모두 이미 변수에 붙음) · "Not a solid color"(`stv.whyPaint` — 그러데이션 · 이미지 · 동영상) · "No shadow color"(`stv.whyNoShadow` — 보이는 그림자 없음) · "Nothing to connect"(`stv.whyNothing` — 글자 네 속성이 모두 아래 "글자" 규칙으로 빠짐). "Already connected"는 건너뜀 수에 들지 않고, 나머지 셋은 **건너뜀(skipped)**으로 센다.
+- 줄 오른쪽 **스위치**(만들기 화면 트리 줄과 같은 `bv-switch`)로 줄마다 끌 수 있다(기본 켬). 머리 줄에는 스위치를 두지 않는다. 잠긴 줄은 흐림(지금 잠긴 줄 모양) · Tab 정지점 없음. 줄 접근성 이름 = "{스타일 이름}, {칩 글}" — 칩 글은 옅은 칸 · 짙은 칸 순으로 ", "(예 "Primary/Default, color/Primary/Default, color/blue/500")(글자 스타일은 속성 줄 글을 ", "로 잇고, 잠긴 줄은 "{스타일 이름}, {이유}"). **잠긴 글자 스타일(건너뜀 · Already connected)에는 속성 줄을 내지 않는다.** 와이어의 수(가정): Primary/Default는 Global · Semantic 모두 다시 씀, 8 new = Pressed 2 + Body/Medium 4(글자 크기 2 · 줄 높이 2 — 글꼴 Global은 다시 씀) + Shadow 2. 글꼴 속성 줄 칩은 옅은 칸 "→ font-family/{글꼴}" 하나 — 스타일에 바로 붙는 변수를 옅은 칸에 두는 칩 규칙(TR-D3 "→ 붙는 것")을 따른다. [Read again]은 읽는 동안 숨긴다. 정밀 시안 `/mnt/project-files/b127/v3/`(ST-D7–ST-D9 뒤).
+- **아래 고정 줄:** 왼쪽 요약 "{c} new {c#variable|variables}"(+ " · {h} skipped" — h > 0일 때, `stv.sum` · `stv.sumSkip`). c = 켠 줄이 새로 만들 변수 수(Global + Semantic), h = 건너뜀 줄 수(늘 꺼져 있으므로 켬과 상관없이 센다). c = 0이면 "No new variables"(`stv.sumNone`). 오른쪽 주 버튼:
+  - 주 버튼 **[Connect {s} {s#style|styles}]**(`stv.run` — s = 켠 줄 수, 무료 · Pro 같음). s = 0이면 잠김.
+- **빈 상태:** 로컬 스타일이 색 · 글자 · 효과 모두 0이면 목록 대신 점선 빈 자리 "No local color, text or effect styles"(`stv.empty`) · 아래 줄 없음.
+
+**만들 변수 — 이름 · 다시 쓰기(ST-D3)**
+- **Global(값):** 지금 만들기와 같은 이름 · 같은 컬렉션(플러그인 Global — `pickOwned`, 없으면 만든다). 색은 `color/{hue}/{step}`(+ 투명도 `-a{%}`, 자리 차면 반 단계 · `-n` — `resolveGlobalNames`), 숫자는 `font-size/{n}` · `line-height/{n}` · `letter-spacing/{n}`(`numberTokenName`), 글꼴은 `font-family/{글꼴}`. **같은 값 Global이 있으면 다시 쓴다(ST-P2):** Semantic이 가리킬 대상이므로 **별칭이 아닌 원시값 변수만** 본다(만들기의 `pickReusable` · `rawId`와 같은 생각 — `pickCandidate`는 별칭을 먼저 돌려주므로 그대로 쓰지 않는다). 후보 = 계층이 Global인 컬렉션(`collectionTiers` 1 — 플러그인 Global · 사용자 Global)의 같은 타입 · 같은 값 키(색은 hex + 투명도 소수 둘째 자리 — `valueKeyOf`) 변수, 순서 = 플러그인 Global 먼저 → 이름 순. **S2-P4(후보는 계층으로 거르지 않음)의 예외** — Semantic이 가리킬 대상이라 계층 Global만 본다(§4.3 "스타일의 글꼴 변수"와 같은 예외). 용도 맞춤은 S2-P3 그대로: **사용자 변수는 용도가 맞을 때만 쓰고 더하지 않는다**(맞지 않으면 후보에서 뺌), 플러그인 Global은 용도가 모자라면 더해서 쓴다(`scopeAdd` — `sameValue.ts` 147–153). 칸의 용도(`allowed`): 칠 스타일 = `FILL_SCOPES` ∪ `STROKE_SCOPES`(어느 하나라도 맞으면 됨 — 칠 스타일은 칠 · 선 어디에든 쓰인다) · 그림자 = `EFFECT_COLOR` · 글자 = `FONT_SIZE` · `LINE_HEIGHT` · `LETTER_SPACING` · `FONT_FAMILY`(`scopes.ts` 이름).
+- **Semantic(스타일 이름) — ST-P3:** 플러그인 Semantic 컬렉션(F10 — 없으면 만든다 · `ensureOwnedCollection(…, 'semantic')`)에 이름 **`{앞말}/{스타일 이름 원문}`** — 텍스트 스타일 도구가 step 없는 스타일(로컬에 이미 있는 스타일)에 내는 기본 이름 `font-size/{스타일 이름}`(`variables.ts` 1467 `pushAlias(s, s.step ?? s.name, …)` — step이 있으면 `font-size/{step}`)과 같게 **스타일 이름을 고치지 않는다**(대소문자 · 공백 그대로 — 두 도구가 같은 스타일에 같은 Semantic 이름을 낸다). 앞말: 칠 · 그림자 = `color`, 글자 = `font-size` · `line-height` · `letter-spacing`. 예 "Primary/Default" → `color/Primary/Default` · "Body/Medium" → `font-size/Body/Medium`.
+  - 한 스타일에 다룰 단색 칠 · 그림자가 여럿이면 **첫째부터 모두** 마디 **`/1` · `/2` · `/3`**을 붙인다(배열 순서 — `color/Brand/1` · `color/Brand/2`. 잎 이름과 그룹 이름이 겹치지 않게 하고, 아래 겹침 꼬리 `-2`와 구별). 하나뿐이면 마디 없음. 예전 실행이 만든 잎 `color/Brand`가 남아 있는데 칠이 여럿이 되어 `color/Brand/1`을 만들면 잎과 그룹이 겹친다 — 그 잎은 다시 쓰지도 지우지도 않고 그대로 둔다(이름 정리는 사용자 — 실기 ⑨에서 보기).
+  - **같은 이름이 이미 있으면:** 그 변수가 같은 Global을 가리키면(또는 같은 값으로 풀리면) 다시 쓴다. 색은 다른 값이면 덮지 않고 `-2` · `-3`…(Global `-n`과 같은 꼴). **글자는 지금 텍스트 스타일 도구와 같게 `assignNames`(`variables.ts` 1273)로 정한다** — 같은 값이면 다시 쓰고, 기준 이름이 다른 값으로 차 있으면 그 함수의 꼬리 규칙(`font-size/…`는 크기 말 꼬리 `-lg` · `-sm`, `line-height/…` · `letter-spacing/…`은 `-tight` · `-loose` — §2.12 12.5 · `usageRoles.ts` `tailName`, 그래도 차면 `-2`)을 그대로 따른다(두 도구가 같은 이름을 낸다).
+  - 값: 모든 모드에서 그 Global을 가리키는 별칭(지금 Semantic 만들기와 같음 — `variables.ts` 713 · 833). 용도(ST-P6): 지금 Semantic 만들기의 식 `scopeForSemanticRole(name) ?? (가리킬 Global의 용도)`(`variables.ts` 714)에 **칸 종류의 용도를 합치고 `mergeScopes`(`bind.ts` 929 — `ALL_SCOPES`면 그대로, `ALL_FILLS`가 있으면 개별 칠 용도를 뺌 · 타입에 맞지 않는 것은 버림)로 정리한다**(Figma는 `ALL_SCOPES` · `ALL_FILLS`를 다른 용도와 함께 받지 않는다 — 예 `color/Surface/Muted` 역할 용도 `FRAME_FILL` · `SHAPE_FILL` + 칠 → `ALL_FILLS` · `STROKE_COLOR`, 역할 말이 없고 Global이 `ALL_SCOPES`면 `ALL_SCOPES`) — 칠 = `ALL_FILLS` + `STROKE_COLOR`, 그림자 = `EFFECT_COLOR`, 글자 = 그 속성 용도(칠 · 그림자 스타일 이름에 역할 말(`Text` · `Shadow` 등)이 있어 — 글자는 앞말이 `font-size/` 등이라 역할 용도가 나오지 않는다 — 한 용도만 나오거나, 역할 말이 없어 Global 용도를 물려받아도 그 스타일 칸의 고르개에 나타나게). `scopeAdd`는 지금처럼 칸 `allowed[0]` 하나(칠 = `ALL_FILLS`)를 더한다. 새로 만드는 Global의 용도는 다음과 같고 같은 정리를 거친다(칠 = `ALL_FILLS` + `STROKE_COLOR` · 그림자 = `EFFECT_COLOR` · 글자 = 속성 용도 · 글꼴 = `FONT_FAMILY`). 용도를 읽고 쓸 때는 숨긴 용도 규칙(S-3b — `hiddenScopes.ts` `scopesOf` · `setScopes`, 원래 용도로)을 거친다.
+  - **표시(ST-P4):** 플러그인 쓰임 역할 표시 `dsl.autoRole`(`AUTO_ROLE_KEY`)는 **달지 않는다** — 스타일 이름에서 온 역할이라 이름 정리 · 쓰임 역할 다시 만들기가 이름을 바꾸면 안 된다. 그래서 이 Semantic은 사용자 별칭처럼 연결 · 만들기 후보에 든다(§2.9 "별칭 먼저"). `candidateOrder`는 이름을 코드 단위 순으로 견주므로 대문자로 시작하는 `color/Primary/…`는 같은 값의 소문자 역할(`color/background/…`)보다 **늘 먼저** 뽑힌다. 스타일 이름 = 역할이라는 이 기능의 뜻과 같으므로 받아들인다.
+  - **글꼴 — ST-P5(지금 규칙을 넓힘 · 2026-12-18 사용자 확인 — 글꼴 Semantic은 만들지 않음):** Semantic 없이 스타일 `fontFamily`에 Global STRING을 바로 붙인다. 고르는 법은 지금 "스타일의 글꼴 변수"(§4.3 — 계층 Global 컬렉션의 같은 값 STRING, 플러그인 Global 먼저 → 이름 순)와 같고, **없으면 `font-family/{글꼴}` Global을 새로 만든다**(지금 규칙은 만들지 않는다 — 이 도구에서만 새 규칙).
+- **무료(ST-D6):** Pro와 같다 — Semantic 만들기 · 스타일에 붙이기도 한다. 실행 메시지는 유료 검사(`code.ts` `requirePaid`)를 거치지 않는 새 메시지 `STV_RUN`이다(Semantic을 만드는 지금 메시지들의 유료 검사는 그대로).
+
+**말(EN-P1 메모):** 스타일 칸에 변수를 붙이는 일도 "connect"로 쓴다(레이어 곳에 붙이는 일과 같은 뜻 — Figma 화면도 스타일 칸에 "Apply variable"). 스타일 수는 "style(s)", 레이어 곳 "spot"은 쓰지 않는다. 이 도구의 "할 수 없어 건너뜀"은 보류(Hold)가 아니라 결과 상태 **Skipped**(문장 안 소문자 "skipped" — ST-D7)다.
+
+**칸마다 규칙**
+- **칠(PaintStyle.paints):** 모든 칠이 `SOLID`일 때만 다룬다(하나라도 그러데이션 · 이미지 · 동영상이면 건너뜀 — ST-D5). 숨긴 칠(`visible: false`)과 투명도 0 칠은 건너뛴다(§4.1 k ③과 같음). 칠 투명도는 지금 반투명 규칙 그대로(ia-v3 §2.11 "반투명 색 토큰" — 색 + `opacity`를 RGBA Global로, `-a{%}`). 이미 붙은 칠은 그대로 둔다 — 칠 자신의 `boundVariables.color` **또는** 스타일 쪽 `boundVariables.paints[i]`를 본다(`bind.ts` 275 `colorState`와 같은 이유). 그림자도 `effects[i]`를 함께 본다. 다룰 칠이 0이고 붙은 칠이 있으면 "Already connected", 둘 다 0이면 줄을 내지 않는다(투명 · 숨김뿐인 스타일).
+- **효과(EffectStyle.effects):** `DROP_SHADOW` · `INNER_SHADOW`의 색만, 숨김 · 투명도 0은 건너뜀(`bind.ts` 그림자 찾기와 같음). 흐림 · 기타 효과는 그대로 둔다. 보이는 그림자가 없으면 건너뜀 "No shadow color".
+- **글자(TextStyle):** 글자 크기 · 줄 높이 · 자간 · 글꼴. 지금 텍스트 스타일 규칙을 그대로 쓴다 — 줄 높이 · 자간은 **px 정수일 때만**(%이면 붙이지 않고 그 속성 줄 칩 자리에 "{n}% kept"(`stv.pctKept`) — Figma가 변수를 붙이면 px로 바꾸므로), 자간 0은 하지 않음, 소수 크기는 하지 않음, 줄 높이 Auto는 하지 않음. 이미 붙은 칸은 그대로. 네 속성이 모두 빠지면 건너뜀 "Nothing to connect"(이미 붙은 칸만 있으면 "Already connected").
+- **스타일 값은 바꾸지 않는다:** 변수 값 = 스타일 지금 값이므로 붙여도 보이는 값이 같다(줄 높이 · 자간 %는 붙이지 않으므로 단위도 그대로).
+
+**실행**
+- 작업 이름 `op.stv` "Styles to variables"(쓰기 잠금 "Wait for {op} to finish" · 실패 Toast "{op} failed" · OPS 목록 — `goTool` 타입에 `'stv'`도). 쓰기 중에는 다른 쓰기가 잠긴다(지금 도구와 같음).
+- 메시지: UI → `STV_READ` → 플러그인 `STV_PLAN{groups, sum}`(읽기) · UI → `STV_RUN{styleIds}` → `STV_RESULT`. 계획 계산은 순수 함수(새 `src/lib/styleVars.ts` — 테스트 대상), 읽기 · 쓰기는 `code.ts`.
+- **쓰기 직전 다시 확인:** 켠 스타일마다 지금 값을 다시 읽어 읽기 때와 다르면(값 · 칠 종류 · 붙은 칸 · 이름) 그 스타일은 쓰지 않고 결과에 건너뜀 "Changed since read"(`stv.whyChanged`)으로 센다. 지워진 스타일도 같다.
+- 순서: Global 만들기(다시 쓰기 확인 포함) → Semantic 만들기 → 스타일마다 칸 붙이기. 묶음마다 양보한다(`bind.ts` 연결 묶음 크기와 같은 값). 중간 취소 없음(다른 도구와 같음 — 진행 글 "Connecting styles…"(`stv.running`)).
+- 스타일 하나에서 붙이기가 실패하면 그 스타일만 Failed로 세고 다음으로 간다(이미 만든 변수는 남김 — 다른 스타일이 쓸 수 있다). 하나라도 바꿨으면 끝에 `syncHiding`(S-3b — 무료는 Global을 숨기지 않음, §2.9b) → `commitUndo` 한 번.
+
+**결과 — 같은 화면, 목록 자리에**
+- 첫 줄(초록 — B.122 `.ok`) "✓ {s} {s#style|styles} connected · {c} new {c#variable|variables}"(`stv.done` — "✓ "까지 키 글에 든다), 다음 줄 "{r} reused"(r > 0) · 주황(`.warn`) "{h} skipped"(`stv.skipped`, h > 0 — 뒤에 이유별 " · {이름}" 처음 3개) · "{f} failed"(f > 0 — 툴팁 Figma 원문 오류). 안내 한 줄(회색) "Layers using these styles now use the variables"(`stv.doneHint`).
+- 아래 줄 단추: [View variables](`stv.view` — 변수 탭 · 플러그인 Global 컬렉션으로) · [Done](주 — 목록을 다시 읽는다).
+- 실행 뒤 다시 읽으면 붙인 스타일은 "Already connected"로 보인다(두 번 실행해도 같은 것을 다시 만들지 않는다).
+
+**하지 않는 것:** 레이어의 스타일을 떼고 변수를 직접 붙이기(스타일 유지 — ROADMAP 원 뜻) · 스타일 지우기 · 라이브러리 스타일 · 격자 스타일 · 그림자 크기 · 굵기 · Dark 값 채우기(만든 Semantic은 모든 모드가 같은 Global — 다크는 [Dark mode] 도구가 채운다).
+
 ### 4.12 Arrange variants — Set 안 variant 정리 (B.130, 2026-12-18 사용자 결정 AV-D1–AV-D8)
 
 **결정(2026-12-18 사용자 — 0단계 질문 Q1–Q8, 대략 시안 `/mnt/project-files/b130/rough/b130-rough-v2.png`):**
@@ -5083,10 +5261,11 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 만들기 화면 | 들어가기 · 추출 · 미리보기(Text Style 탭은 유료만 — §4.3) · Global 만들기 + 연결 · 이름 정리(아래 "무료 규칙" 줄) | [변수 만들기](변수 만들기 · 다크 포함) · Text Style 탭(후보 읽기 · 스타일 만들기)(Semantic · 다크 · 텍스트 스타일 부분만 유료, Global은 무료 — 아래 "무료 규칙" 줄) |
 | 값을 직접 고르기 (S-6c2(#215)로 화면 삭제 — 기록) | v3 만들기와 같음(색 추출 무료. 무료 규칙 PR(#148)부터 [색 변수 만들기] · 토큰 [미리보기] · [적용]도 무료 — 🔒 표시 포함(색 카드 제목의 🔒도 — F-D9), Global만 만든다, F8 · §4.3a. QA 5 버그 고침 PR(ia-v3 A.18)부터 브랜드 팔레트 [팔레트 생성] · [팔레트 만들기]도 무료 — Global만, 다시 적용의 정리는 Global 컬렉션 안에서만, §4.3a "브랜드 팔레트 무료") | v3 만들기와 같음(무료 규칙 PR(#148)부터 Semantic 매핑 `btnSemantics` · 줄의 Semantic 고르개([주색 면 ▾] · [글자 ▾] — F-D15, 도구 탭 PR에서 없앰) · 다크 · 타이포만 — F8. 팔레트는 A.18 전까지 유료) + 타이포 [이름 다시 짓기](지금 — 도구 탭 PR에서 화면과 함께 없어지고 변수 탭 ⋯만 남는다) |
 | 도구 탭 (구현됨 — S-6a–S-6e, §4.11) | 브랜드 팔레트 전부(미리보기 · 변수로 만들기, 개수 제한 없음 · 무료 누적 한도 없음(F1 — #148) — 2026-11-12 사용자 결정 · D3, "새로 만드는 일은 유료"의 예외) | 다크 모드 · 텍스트 스타일(선택 없이 기본 단계만 — Q2-1(이름 채우기는 D1로 없앰). 미리보기까지 🔒 — 지금 규칙 그대로. 도구 목록에서 두 줄에 🔒, 들어가면 잠금 안내 — 2026-11-16 사용자 결정 T-D2) |
+| 도구 탭 › 스타일 → 변수 (B.127 — §4.11b, 아직 구현 전) | 전부 — 읽기 · Global · Semantic 만들기 · 스타일에 붙이기(ST-D6 — F1 · F2 예외, "새로 만드는 일은 유료"의 예외. B.128과 같음) | — |
 | 도구 탭 Arrange variants (B.130 — §4.12) | 전부(정리 · 라벨 · 되돌리기). B.129 유료 전환 뒤에도 무료 — AV-D1 | — |
 | 이름 정리 | 전부 | — |
 | 변수 탭 | 보기 · 검색 · 클릭 연결 · 다른 곳에 연결 · 상세 · 고치기 · 삭제 · 내보내기(Semantic 변수도 — F7) · 머리 줄 [안 쓰는 변수 찾기] · 지우기(docs/unused-vars.md — S-4 전에는 ⋯ 메뉴 항목), 새 변수 · 복제(제한 없음, 플러그인 Semantic 컬렉션은 빼고 — F2. 기본 컬렉션은 등급과 상관없이 고른 컬렉션 — VF-D23, §4.9) | 플러그인 Semantic 컬렉션의 새 변수 · 복제 |
-| 무료 규칙 (결정 · 무료 규칙 PR(#148)에서 구현 — 2026-11-13 사용자 결정 F1–F4 · F6–F10, 위 줄들은 이미 이 규칙대로 — B.18 "명세 정리(병합 뒤)") | Global 변수 만들기 전부, 개수 제한 없음 — 만들기 화면 Global 탭(Semantic 탭은 보기만) · 선택 탭 만들기 카드(미리보기 → 만들기 화면, §4.1b) · 새 변수 · 복제(플러그인 Semantic 컬렉션 제외 — 기본 컬렉션은 등급과 상관없이 고른 컬렉션, VF-D23 — F9 규칙 없앰, §4.9) · 값을 직접 고르기 › 색 · 토큰(F8) · 브랜드 팔레트(QA 5 버그 고침 PR(ia-v3 A.18)부터 — 지금 화면은 값을 직접 고르기 › 색, 도구 탭 PR 뒤에는 도구 탭. Q4 · 2026-11-18 사용자 지시 — §4.3a "브랜드 팔레트 무료"). 연결(맞는 Semantic(보는 순서 1 → 3 → 2)이 없으면 Global에 — 그런 Global도 없으면 건너뜀, 새 Semantic은 만들지 않음, F6) · 이름 정리. 이미 있는 변수(Semantic 포함) 고치기 · 지우기(F7) | Semantic 변수 만들기(만들기 화면 Semantic 탭의 Semantic · 플러그인 Semantic 컬렉션의 새 변수 · 복제 · 연결이 새 Semantic을 만드는 것 · 값을 직접 고르기 Semantic 매핑) · 텍스트 스타일 · 다크 모드 |
+| 무료 규칙 (결정 · 무료 규칙 PR(#148)에서 구현 — 2026-11-13 사용자 결정 F1–F4 · F6–F10, 위 줄들은 이미 이 규칙대로 — B.18 "명세 정리(병합 뒤)") | Global 변수 만들기 전부, 개수 제한 없음 — 만들기 화면 Global 탭(Semantic 탭은 보기만) · 선택 탭 만들기 카드(미리보기 → 만들기 화면, §4.1b) · 새 변수 · 복제(플러그인 Semantic 컬렉션 제외 — 기본 컬렉션은 등급과 상관없이 고른 컬렉션, VF-D23 — F9 규칙 없앰, §4.9) · 값을 직접 고르기 › 색 · 토큰(F8) · 브랜드 팔레트(QA 5 버그 고침 PR(ia-v3 A.18)부터 — 지금 화면은 값을 직접 고르기 › 색, 도구 탭 PR 뒤에는 도구 탭. Q4 · 2026-11-18 사용자 지시 — §4.3a "브랜드 팔레트 무료"). 연결(맞는 Semantic(보는 순서 1 → 3 → 2)이 없으면 Global에 — 그런 Global도 없으면 건너뜀, 새 Semantic은 만들지 않음, F6) · 이름 정리. 이미 있는 변수(Semantic 포함) 고치기 · 지우기(F7) | Semantic 변수 만들기(만들기 화면 Semantic 탭의 Semantic · 플러그인 Semantic 컬렉션의 새 변수 · 복제 · 연결이 새 Semantic을 만드는 것 · 값을 직접 고르기 Semantic 매핑) · 텍스트 스타일 · 다크 모드(예외: 도구 탭 스타일 → 변수는 Semantic도 무료 — ST-D6 · §4.11b) |
 | 설정 | 전부 | — |
 
 ## 7. 다시 읽기 (v3 §4.1에서 바뀌는 점)
@@ -5621,7 +5800,7 @@ B.8을 되돌린다(카드 2 펼침 목록은 되살리지 않는다). 줄 번�
 - [x] (→ B.45 S-6a(#192 · #193) — §4.11a) 상세 [저장] 쓰기 잠금(T-P26 · E3 · T-D8): `UPDATE_VARIABLE`이 응답을 기다리는 동안을 표시(예 `edSaving`)로 들고 `otherWriteOp()`가 그것도 본다(작업 이름 `op.updateVar`, OPS 표에는 넣지 않음 — 진행 테두리 · [보기] 없음). 저장 중 `WAIT_LINK_IDS` · `btnApplyConfirm` · 만들기 카드 · 변수 탭 쓰기가 잠기고, 다른 쓰기 중 [저장]이 잠긴다(사유는 팝업 알림 줄 · 툴팁 — §4.6). `btnMakeRun`이 결과 화면 [닫기]일 때는 대기 잠금 없음(`renderMakeFoot` 3361–3363 모습을 보고) — `renderMakeFoot`이 [닫기] ↔ 실행 버튼을 바꿀 때마다 `renderWaitLocks`를 불러 잠금을 다시 맞춘다. `edSave`(6860) · `edEndSaving`(6872)에서 `renderWaitLocks`를 부르고(다른 자리 잠금 · 미룬 읽기), `renderWaitLocks`는 상세 팝업이 열려 있으면 `edChrome`을 부른다. `btnApplyConfirm`은 `WAIT_CARD_IDS` 그대로(사유 `#applyStatus`).
 - [x] (할 일 없음 — 이름 다시 짓기 팝업은 S-1a(B.37)로 없어짐) 자기 바쁨 표시 풀기(T-P29 ④): 이름 다시 짓기 팝업 `tsrBusy`(세움 `tsrApply`(1235) · 풂 `onTsRenamed`(1242) · 잠금 `tsrRender`(1156)) — `PREMIUM_REQUIRED{reqId: tsrApplyReq}`면 풀고 팝업 닫음 · `showPaidReason` · 포커스 ⋯ 단추, `SCAN_TS_RENAME` 거절 · 오류도 "읽는 중" 끝냄. 컴포넌트 작업 거절이면 `structureStatus`의 "…하는 중" 글을 지움 (→ SC-D13: 하지 않음 — 컴포넌트 기능을 지움). `ed.saving` · `bindLinking` · 마법사 · 조용한 읽기 표시는 그대로(이미 풂 — §4.11 T-P29 ④ 목록).
 - [x] 자기 바쁨 표시 풀기 — `ERROR{op: 'APPLY_TS_RENAME'}` 갈래(T-P29 ④에서 나눔 — **Components 정리 PR에서 닫음**, ia-v3 A.15 `OP_STATUS` 폴백 보충 · 2026-11-17 C-D14 따름 원칙): `tsrBusy`를 풀고 팝업은 그대로, 팝업 안 알림 줄(`.tsr-body` 밖 · 버튼 줄 바로 위 — 새로 둠)에 오류 + [다시 시도](`tsrApply` — 지금 켠 줄 · 새 `reqId` · `tsrBusy` 세움 — 보낼 수 있으면 누르는 순간 상자가 사라지고 포커스는 [닫기](다시 보내는 동안 [{k}개 이름 바꾸기]는 잠김), 보낼 수 없으면(켠 줄 0 · 쓰기 잠금 · 바꿀 줄 없음) 상자와 포커스 그대로). 스위치를 바꿔도(`tsrRender`) 상자 그대로, [다시 시도] · 닫기 · 결과로만 사라짐. 그 동안 [{k}개 이름 바꾸기]는 보조(C-D14)
-- [x] (→ B.45 S-6a(#192 · #193) — §4.11a) 조용한 읽기 격리(T-P24): 도구의 세 읽기(팔레트 세기 미리보기 · 기존 스타일 읽기 · `GET_VARIABLES{reqId}` — `src/shared/messages.ts` `GET_VARIABLES`(요청)와 `VARIABLES`(응답, 343)에 선택 필드 `reqId`, `code.ts` 2408이 응답에 그대로 실음)를 어느 쓰기든 진행 중이면 미룬다 — 조건은 `otherWriteOp() || bindLinking`(쓰기만 — `opBusy()`는 `write: false` 작업도 들어 쓰지 않는다). 미룰 때 "미룬 읽기 있음" 표시를 세우고, **쓰기 잠금이 풀리는 곳에서 결과와 상관없이** 1번 보낸다(`renderWaitLocks`가 잠금 없음으로 바뀔 때 · `opWizardEnd` — 성공 · `ERROR` · `PREMIUM_REQUIRED` · `DARK_MODE_RESULT{error}` 모두. 작업 직후 다시 읽기 `readScreen('work')`는 실패 때 돌지 않으므로(`opReceived` `ui.ts` 4744–4752) 거기에 맡기지 않는다 — 맡기면 팔레트가 "세는 중", 텍스트 스타일이 "읽는 중"에 머문다). 작업 직후 다시 읽기와 겹치면 1번으로 합친다. 응답 가로채기 `toolTakes(msg)`를 메인 처리기의 `opReceived`(`ui.ts` 1977)보다 **앞**에 두고, `makeTakes`(1978)도 조용한 reqId(보낼 때 모아 둔 묶음 — `opSilent`로 보낸 것)와 마법사 단계 응답만 `opReceived` 앞에서 가로채게 한다(T-P27 — 순서 `toolTakes` → `makeTakes`(조용한 것) → `opReceived` → `makeTakes`(OPS로 보낸 만들기 화면 읽기 — 큰 선택 [읽기]의 `EXTRACT` · `SCAN_TEXT_STYLES`)) — 결과 · `ERROR{reqId}` · `PREMIUM_REQUIRED{reqId}`를 그 화면이 처리하고 끝. `wizardWaiter` 리스너(1393–1398)는 `ERROR` · `PREMIUM_REQUIRED`의 `reqId`가 `wizardWaiter.reqId`와 같지 않으면(없어도) 무시 — 마법사 단계는 모두 `reqId`(`wizardRequest` 셋째 인자, T-P29 ①). **T-P28**: `code.ts` `requirePaid(feature, reqId?)` — 요청에 `reqId`가 있으면 `PREMIUM_REQUIRED{feature, reqId}`(`src/shared/messages.ts` 333에 선택 필드), 부르는 곳(만들기 화면 조용한 `SCAN_TEXT_STYLES` 1376 · 기존 스타일 읽기 · 팔레트 미리보기 등 reqId가 실리는 요청)은 `msg.reqId`를 넘긴다. **T-P29**(§4.11): 모든 요청에 `reqId` — 없으면 `opSent`(4720–4728)가 4721의 이른 반환(`wizardRunning || opSilent`) **앞에서** 붙이고, OPS 작업이면 `opPending` 항목(4665)에 적음. `wizardRequest`도 모든 단계에 `reqId`(3434 `GET_VARIABLES` · 3438 `GENERATE_DARK_MODE` 포함). **플러그인은 요청에 답하는 모든 메시지에 `msg.reqId`를 돌려준다** — 지금 `reqId`가 없는 답(2026-11-16 `code.ts` grep, `src/shared/messages.ts` 타입에도 선택 필드 `reqId`): `DARK_MODE_RESULT`(2417 · 타입 345) · `VARIABLES`(2409 · 2422 · 타입 343) · `SEMANTICS_RESULT`(1368 — 마법사가 쓰면) · `SELECT_RESULT`(1242 · 1273) · `COLLECTIONS`(1447) · `EXPORT_RESULT`(1576) · `COMPONENT_CANDIDATES`(1666) · `COMPONENTS_RESULT`(1727 · 2270) · `VARIANTS_RESULT`(2318) · `GENERATE_RESULT`(2345) · `COMPONENTIZE_RESULT`(2443 · 2453 · 2458 `componentizeResultMessage`) · `SIMILAR_CANDIDATES`(2429 — `SCAN_SIMILAR`의 답) · `LICENSE_STATUS`(`postLicense` 130 — `GET_LICENSE` 1456 · `SET_LICENSE` 1467에 답할 때만) · `VAR_TABLE`(2350 — `GET_VAR_TABLE`에 답할 때) · `SETTINGS`(2397) · `UI_SIZE`(2379) · `TEXT_STYLE_CANDIDATES`의 reqId 없는 갈래(1388 — 남기면) · `PREMIUM_REQUIRED`(124 — T-P28) · `PREREQ_STATE`(199 — `GET_PREREQ`에 답할 때만). 알림(`SELECTION_STATE` · `REQUEST_VERIFY` · `REQUEST_DEACTIVATE` · `PROGRESS` · 작업 뒤 밀어 보내는 `PREREQ_STATE` · 시작할 때(522) · `LICENSE_VERIFIED` · `CLEAR_LICENSE` 뒤 밀어 보내는 `LICENSE_STATUS`)은 빼도 된다. `code.ts` `requirePaid(feature, reqId?)` · `requireTextStyles(reqId?)` · `requireComponents(reqId?)`(122 · 487 · 482)가 거절에 `reqId`를 싣고, `requirePaid` · `requireTextStyles` · `requireComponents` 호출 전부(구현 때 grep으로 빠짐없이)가 `msg.reqId`를 넘긴다 — 2026-11-16 기준: 1118 `CREATE_TOKENS` · 1366 `CREATE_SEMANTICS` · 1376 `SCAN_TEXT_STYLES` · 1393 `SCAN_TS_RENAME` · 1399 `APPLY_TS_RENAME` · 1421 `CREATE_TEXT_STYLES` · 1580 `SCAN_COMPONENT_CANDIDATES` · 1670 · 2275 · 2323(`requireComponents`) · 2414 `GENERATE_DARK_MODE` · 2440 `COMPONENTIZE_SIMILAR`(`requirePaid('components')` 직접) — 1407 `NAME_TEXT_STYLES_BY_ROW`는 D1로 지우므로 빠진다(지우지 않으면 넣는다). `opReceived`(4738–4752)는 거절 · 오류에 `opPending.clear()`를 하지 않고 그 reqId(오류는 `op` · `reqId`) 항목만 끝냄 — 맞는 것이 없거나 reqId가 없으면 아무것도 끝내지 않고 콘솔 기록. 만들기 화면이 받은 스캔 `PREMIUM_REQUIRED{reqId}`는 후보 0개로 본다.
+- [x] (→ B.45 S-6a(#192 · #193) — §4.11a) 조용한 읽기 격리(T-P24): 도구의 세 읽기(팔레트 세기 미리보기 · 기존 스타일 읽기 · `GET_VARIABLES{reqId}` — `src/shared/messages.ts` `GET_VARIABLES`(요청)와 `VARIABLES`(응답, 343)에 선택 필드 `reqId`, `code.ts` 2408이 응답에 그대로 실음)를 어느 쓰기든 진행 중이면 미룬다 — 조건은 `otherWriteOp() || bindLinking`(쓰기만 — `opBusy()`는 `write: false` 작업도 들어 쓰지 않는다). 미룰 때 "미룬 읽기 있음" 표시를 세우고, **쓰기 잠금이 풀리는 곳에서 결과와 상관없이** 1번 보낸다(`renderWaitLocks`가 잠금 없음으로 바뀔 때 · `opWizardEnd` — 성공 · `ERROR` · `PREMIUM_REQUIRED` · `DARK_MODE_RESULT{error}` 모두. 작업 직후 다시 읽기 `readScreen('work')`는 실패 때 돌지 않으므로(`opReceived` `ui.ts` 4744–4752) 거기에 맡기지 않는다 — 맡기면 팔레트가 "세는 중", 텍스트 스타일이 "읽는 중"에 머문다). 작업 직후 다시 읽기와 겹치면 1번으로 합친다. 응답 가로채기 `toolTakes(msg)`를 메인 처리기의 `opReceived`(`ui.ts` 1977)보다 **앞**에 두고, `makeTakes`(1978)도 조용한 reqId(보낼 때 모아 둔 묶음 — `opSilent`로 보낸 것)와 마법사 단계 응답만 `opReceived` 앞에서 가로채게 한다(T-P27 — 순서 `toolTakes` → `makeTakes`(조용한 것) → `opReceived` → `makeTakes`(OPS로 보낸 만들기 화면 읽기 — 큰 선택 [읽기]의 `EXTRACT` · `SCAN_TEXT_STYLES`)) — 결과 · `ERROR{reqId}` · `PREMIUM_REQUIRED{reqId}`를 그 화면이 처리하고 끝. `wizardWaiter` 리스너(1393–1398)는 `ERROR` · `PREMIUM_REQUIRED`의 `reqId`가 `wizardWaiter.reqId`와 같지 않으면(없어도) 무시 — 마법사 단계는 모두 `reqId`(`wizardRequest` 셋째 인자, T-P29 ①). **T-P28**: `code.ts` `requirePaid(feature, reqId?)` — 요청에 `reqId`가 있으면 `PREMIUM_REQUIRED{feature, reqId}`(`src/shared/messages.ts` 333에 선택 필드), 부르는 곳(만들기 화면 조용한 `SCAN_TEXT_STYLES` 1376 · 기존 스타일 읽기 · 팔레트 미리보기 등 reqId가 실리는 요청)은 `msg.reqId`를 넘긴다. **T-P29**(§4.11): 모든 요청에 `reqId` — 없으면 `opSent`(4720–4728)가 4721의 이른 반환(`wizardRunning || opSilent`) **앞에서** 붙이고, OPS 작업이면 `opPending` 항목(4665)에 적음. `wizardRequest`도 모든 단계에 `reqId`(3434 `GET_VARIABLES` · 3438 `GENERATE_DARK_MODE` 포함). **플러그인은 요청에 답하는 모든 메시지에 `msg.reqId`를 돌려준다** — 지금 `reqId`가 없는 답(2026-11-16 `code.ts` grep, `src/shared/messages.ts` 타입에도 선택 필드 `reqId`): `DARK_MODE_RESULT`(2417 · 타입 345) · `VARIABLES`(2409 · 2422 · 타입 343) · `SEMANTICS_RESULT`(1368 — 마법사가 쓰면) · `SELECT_RESULT`(1242 · 1273) · `COLLECTIONS`(1447) · `EXPORT_RESULT`(1576) · `COMPONENT_CANDIDATES`(1666) · `COMPONENTS_RESULT`(1727 · 2270) · `VARIANTS_RESULT`(2318) · `GENERATE_RESULT`(2345) · `COMPONENTIZE_RESULT`(2443 · 2453 · 2458 `componentizeResultMessage`) · `SIMILAR_CANDIDATES`(2429 — `SCAN_SIMILAR`의 답) · `LICENSE_STATUS`(`postLicense` 130 — `GET_LICENSE` 1456 · `SET_LICENSE` 1467에 답할 때만) · `VAR_TABLE`(2350 — `GET_VAR_TABLE`에 답할 때) · `SETTINGS`(2397) · `UI_SIZE`(2379) · `TEXT_STYLE_CANDIDATES`의 reqId 없는 갈래(1388 — 남기면) · `PREMIUM_REQUIRED`(124 — T-P28) · `PREREQ_STATE`(199 — `GET_PREREQ`에 답할 때만). 알림(`SELECTION_STATE` · `REQUEST_VERIFY` · `REQUEST_DEACTIVATE`(B.126에서 없앰) · `PROGRESS` · 작업 뒤 밀어 보내는 `PREREQ_STATE` · 시작할 때(522) · `LICENSE_VERIFIED` · `CLEAR_LICENSE` 뒤 밀어 보내는 `LICENSE_STATUS`)은 빼도 된다. `code.ts` `requirePaid(feature, reqId?)` · `requireTextStyles(reqId?)` · `requireComponents(reqId?)`(122 · 487 · 482)가 거절에 `reqId`를 싣고, `requirePaid` · `requireTextStyles` · `requireComponents` 호출 전부(구현 때 grep으로 빠짐없이)가 `msg.reqId`를 넘긴다 — 2026-11-16 기준: 1118 `CREATE_TOKENS` · 1366 `CREATE_SEMANTICS` · 1376 `SCAN_TEXT_STYLES` · 1393 `SCAN_TS_RENAME` · 1399 `APPLY_TS_RENAME` · 1421 `CREATE_TEXT_STYLES` · 1580 `SCAN_COMPONENT_CANDIDATES` · 1670 · 2275 · 2323(`requireComponents`) · 2414 `GENERATE_DARK_MODE` · 2440 `COMPONENTIZE_SIMILAR`(`requirePaid('components')` 직접) — 1407 `NAME_TEXT_STYLES_BY_ROW`는 D1로 지우므로 빠진다(지우지 않으면 넣는다). `opReceived`(4738–4752)는 거절 · 오류에 `opPending.clear()`를 하지 않고 그 reqId(오류는 `op` · `reqId`) 항목만 끝냄 — 맞는 것이 없거나 reqId가 없으면 아무것도 끝내지 않고 콘솔 기록. 만들기 화면이 받은 스캔 `PREMIUM_REQUIRED{reqId}`는 후보 0개로 본다.
 - [x] (철회 — T-D21: [읽기]는 조용한 읽기로 남음) 만들기 화면 큰 선택 [읽기]를 OPS 작업으로(§2.6 · T-P14 · T-P27): `readMake`(`ui.ts` 2932–2939)의 `opSilent = true`를 `opSilent = !user`로(`readRename` 2731과 같게) — 사용자가 누른 [읽기]만 진행 테두리 · ✓ / ⚠ · 실패 [보기](→ 만들기 화면) 대상, 자동 읽기는 그대로 조용히. 조용한 reqId 묶음(T-P27)에는 `opSilent`로 보낸 것만 넣는다. ROADMAP "코드 작은 차이"의 이 줄(만들기 화면 [읽기]도 조용한 읽기)을 이 PR에서 닫는다.
 - [x] (→ B.59 S-6c1(#211)) 결과가 나오는 곳(T-P7): 그 도구 화면에 없을 때 끝나면 공통 상태 줄에도 결과 글, 실패는 "{작업} 실패 · [보기]".
 - [x] (→ B.59 S-6c1(#211)) 무료 잠금 안내(T-D2): 다크 · 텍스트 스타일 화면, 무료면 점선 빈 자리(`.bind-empty`)에 설명 · `tools.paidNote` · [라이선스 →](`goToLicense`), 들어오면 포커스 [라이선스 →], 그 화면의 읽기(기존 스타일 · `GET_VARIABLES`)는 보내지 않음(준비 상태 `GET_PREREQ`는 보냄 — T-P16). `LICENSE_STATUS`로 유료가 되면 보통 모습 + 그 화면이 들어올 때 읽는 것, 화면에 있는 채 무료가 되면 잠금 안내로 · 포커스 규칙(T-P23).
@@ -7476,7 +7655,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 #### PR 2 키 → 영어 표 — 공통 · 설정 · 라이선스 (130키, 2026-12-18)
 
-- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). 다시 하기 버튼이 옆에 있는 Action은 "try again"을 뺀다(EN-P7). ③ `op.*`는 작업 이름 — "{op} failed"(`status.failed`) · 잠금 사유 `bind.waitOp`의 {op}에 따옴표 없이 들어가므로 대문자로 시작하는 동사구(Create variable · Delete) 또는 도구 이름(Brand palette). `status.failed` "{op} failed"는 Toast 라벨이라 EN-P7 "Couldn't …"의 예외다. PR 3에서 `bind.waitOp`를 "Wait for {op} to finish" 꼴로 맞춘다. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2). ⑦ 버튼 3단어 예외: `license.clear` "Remove from this device"(용어표 정본). ⑧ **코드 고침(PR 2):** 잠금 툴팁 `setLockTitle`(`ui.ts`)은 `${base} · ${note}`로 잇는다 — base가 "."로 끝나면(여러 문장 툴팁) "{base} Pro feature."로(끝 "."은 코드가 붙인다 — 키 `lock.tipSuffix`는 마침표 없는 "Pro feature"), 아니면 지금처럼 " · ". ⑨ `license.linkPending`은 툴팁 `${tip} — ${linkPending}`으로도, 잠금 사유(누르면 Toast에 혼자)로도 쓰이므로 대문자로 시작한다 — 툴팁의 " — " 뒤 대문자는 ②처럼 받아들인다(구매 · 구독 버튼 모두). ⑩ 다른 PR 키와 같은 말: `op.cgClear` = `cg.clearRun` · `op.cgRevert` = `cg.revert` · `op.aliasFix` = `list.aliasFix` · `op.palette` = `tools.palette` · `op.wizard` · `err.scopeAction`의 “Create variables” = `make.run` · `reasonHelp.deleted-var`의 “Disconnect” = `v4.unbind`(PR 3에서 그 말로 고정). ⑪ `reason.*`는 사유 이름(명사구 — EN-P8) · `license.srcNone` "No key"(EN-D7 "None"과 겹치지 않게).
+- 메모: ① 앞뒤 공백 · " · "로 시작하는 조각(`license.srcKeyStatus` · `license.expires`)은 지금처럼 앞 구분자를 키 안에 둔다(EN-P12). ② `err.*` 글과 `err.*Action` 글은 따로도(오류 상자 두 줄) 이어서도(`{message} — {action}`) 쓰이므로 둘 다 대문자로 시작한다 — 이어 쓴 자리의 " — " 뒤 대문자는 받아들인다(EN-P4의 소문자 예는 한 키 안의 두 절). 다시 하기 버튼이 옆에 있는 Action은 "try again"을 뺀다(EN-P7). ③ `op.*`는 작업 이름 — "{op} failed"(`status.failed`) · 잠금 사유 `bind.waitOp`의 {op}에 따옴표 없이 들어가므로 대문자로 시작하는 동사구(Create variable · Delete) 또는 도구 이름(Brand palette). `status.failed` "{op} failed"는 Toast 라벨이라 EN-P7 "Couldn't …"의 예외다. PR 3에서 `bind.waitOp`를 "Wait for {op} to finish" 꼴로 맞춘다. ④ `license.err.*`(서명 진단)는 개발 말(JWT · base64url · exp · nbf · iss · aud · alg)을 그대로 두되 "token"은 "license"로(EN-P2). ⑤ `license.current`의 {tier} 값은 코드가 FREE · PRO로 넘긴다(위 PR 표). ⑥ `license.devTier`는 개발용 줄이라 "tier" 예외(EN-P2). ⑦ ~~버튼 3단어 예외: `license.clear` "Remove from this device"(용어표 정본)~~ → B.126에서 버튼째 없앰(예외 없어짐). ⑧ **코드 고침(PR 2):** 잠금 툴팁 `setLockTitle`(`ui.ts`)은 `${base} · ${note}`로 잇는다 — base가 "."로 끝나면(여러 문장 툴팁) "{base} Pro feature."로(끝 "."은 코드가 붙인다 — 키 `lock.tipSuffix`는 마침표 없는 "Pro feature"), 아니면 지금처럼 " · ". ⑨ `license.linkPending`은 툴팁 `${tip} — ${linkPending}`으로도, 잠금 사유(누르면 Toast에 혼자)로도 쓰이므로 대문자로 시작한다 — 툴팁의 " — " 뒤 대문자는 ②처럼 받아들인다(구매 · 구독 버튼 모두). ⑩ 다른 PR 키와 같은 말: `op.cgClear` = `cg.clearRun` · `op.cgRevert` = `cg.revert` · `op.aliasFix` = `list.aliasFix` · `op.palette` = `tools.palette` · `op.wizard` · `err.scopeAction`의 “Create variables” = `make.run` · `reasonHelp.deleted-var`의 “Disconnect” = `v4.unbind`(PR 3에서 그 말로 고정). ⑪ `reason.*`는 사유 이름(명사구 — EN-P8) · `license.srcNone` "No key"(EN-D7 "None"과 겹치지 않게).
 
 | 키 | 지금 한국어 | 영어 |
 |---|---|---|
@@ -7548,11 +7727,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `license.title` | 라이선스 | License |
 | `license.keyPlaceholder` | 라이선스 키 입력 | Enter license key |
 | `license.verify` | 키 확인 | Check key |
-| `license.clear` | 이 기기에서 해제 | Remove from this device |
+| `license.clear` | 이 기기에서 해제 | Remove from this device (→ B.126 없앰) |
 | `license.clearTip` | 이 기기의 활성화를 반납해요. 새 기기에서 같은 키를 다시 확인하면 돼요. | Frees this device's activation. Check the same key on your new device. |
 | `license.hint` | 유료를 쓰면 🔒 잠긴 기능이 풀려요 | Go Pro to unlock 🔒 features |
 | `license.manage` | 구독 관리 ↗ | Manage subscription ↗ |
-| `license.manageTip` | 결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 | Opens the page for payment and devices |
+| `license.manageTip` | 결제 수단 · 기기 활성화를 관리하는 페이지를 열어요 | Opens the page for payment and devices (→ B.126 … payment and subscription) |
 | `license.buy` | 유료 구매하기 ↗ | Buy Pro ↗ |
 | `license.buyTip` | 결제 페이지를 열어요 | Opens the checkout page |
 | `license.linkPending` | 구독 관리 페이지는 아직 준비 중이에요 | Payment pages aren't ready yet |
@@ -7561,7 +7740,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `tab.listAria` | 작업 탭 | Task tabs |
 | `common.retry` | 다시 시도 | Try again |
 | `op.deleteUnused` | 안 쓰는 변수 지우기 | Delete unused variables |
-| `license.priceHint` | 유료 연 $39 · 기기 1대 | Pro $39/year · 1 device |
+| `license.priceHint` | 유료 연 $39 · 기기 1대 | Pro $39/year · 1 device (→ B.126 Pro {price}/year · 1 Figma account) |
 | `license.setupHint` | 배포 전이라 키 확인 · 구독 링크는 아직 동작하지 않아요 | Pre-release — key check and links don't work yet |
 | `license.current` | 현재: {tier} ({source}){expPart} | Current: {tier} ({source}){expPart} |
 | `license.srcKey` | 라이선스 키{statusPart} | License key{statusPart} |
@@ -8609,6 +8788,63 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] PR 3 선택 탭 254(#327 — 2026-12-18 사용자 병합)
 - [x] PR 4 변수 탭 193 + 도구 136 + 컴포넌트 394(EN-D8 합침) + 한글 없음 검사(#328 — 2026-12-18 사용자 병합)
 - [x] 실기: 영역 PR마다(Figma에서 그 영역 화면 · 버튼 넘침 · Figma 용어) — PR 2–4 사용자 확인 뒤 병합
+
+### B.126 라이선스 키 = Figma 계정 1개 (2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 B · Q4 A · Q5 A · Q6 A = LA-D1–LA-D7 · §4.10 "라이선스 키 = Figma 계정 1개" · ROADMAP B.126. 번호는 B.125 다음)
+
+- [x] (명세) §4.10 B.126 블록 · ROADMAP B.126 · "요금 · 출시" · 배포 2c · 3 · 6 · 7 · 8 · 10 · 프라이버시 · `workers/verify/README.md` — 코드 대조 검토 중대 0(4회 — PR #329)
+- [x] LA-D5 [Remove key] 없앰(2026-12-18 사용자) · LA-D8 가격 $49 + 평생 $129 — 설정값 · 서버 상품 여러 개 · ROADMAP 배포 3
+- [x] LA-D8 화면 글 답(2026-12-18 Q1 B · Q2 A · Q3 A) → 명세
+- [x] LA-D8 Q2 시안 확인(2026-12-18 OK) · 구현(`lexp` — 평생은 날짜 글 없음 · 테스트 3 · 흐름 2)
+- [x] LA-D8 Q3 A [Manage subscription] 그대로(2026-12-18)
+- [x] 정밀 시안(①–④ + 띠 포커스 · `taken` · `refunded` · 로그인 없음) 사용자 확인(2026-12-18 OK — `/mnt/project-files/b126/v1/` 9장)
+- [x] 구현(명세와 같은 PR #329): `manifest.json` `permissions: ["currentuser"]` · `licenseConfig.ts` `PRICE_LABEL` · `license.ts`(`LicenseCache.userId` · `instanceId` · `pickInstanceId` 없앰 · `VerifyErrCode` · `extractSignedToken` code 조건) · `licenseToken.ts`(`sub` 검사) · `messages.ts`(`LICENSE_STATUS.userId/userName` · `REQUEST_VERIFY{key}` · `REQUEST_DEACTIVATE` 없앰) · `code.ts`(로그인 없음 · 거절이면 캐시 지움 · 다른 사용자 캐시 무시 · 백그라운드 조건) · `ui.ts`(`btnClearLicense` · `CLEAR_LICENSE` 없앰 · 해시 · 확인 띠 · `confirm` 다시 보내기 · `tiedTo` 줄 · `signIn` · `deactivateInstance` 없앰 · `renderLicenseLink`의 가격 글) · `ui.html`(띠 · 버튼 글 · `#licenseLinkHint` `data-i18n` 뺌 · 1401 주석) · `i18n.ts`(위 표 — 새 8 · 바꿈 2 · 없앰 4) · `workers/verify/src/index.js`(KV · 환불 · `confirm` · `taken` · deactivate · activate 없앰 · 관리자 토큰 `sub`) · `wrangler.toml`(`[[kv_namespaces]] BINDINGS` · `LS_API_KEY` 비밀 안내) · `workers/verify/README.md` API 절 · ⚠️ 줄 다시 씀 · ia-v3 2340 · 2408 `limit` 줄에 B.126 주석 · 루트 `README.md` 107 가격 줄 · ia-v4 한국어 용어표(199) · UW-P6 예(221)의 "이 기기에서 해제"에 B.126 주석
+- [x] 테스트: `test/pure.test.mjs` 라이선스 부분(`pickInstanceId` · `instanceId` · `code:'limit'` 단언) 다시 씀 · `test/verify.test.mjs`(activate · deactivate · limit) → 새 흐름(가짜 LS · KV: 처음 → `confirm` → 묶임 → 같은 user 통과 → 다른 user `taken` → 환불 `refunded` · 주문 API 실패 `server` · 관리자 `sub`) · 캐시 정규화(`userId` 없으면 null) · 거절 시 지울지 판정 · `verify-bind-flow`(띠 열고 닫기 · Esc · 포커스 · 글 · `LICENSE_STATUS`에 `userId`)
+- [x] 검사 4종 · `dist/`
+- [x] 실기(2026-12-18 사용자 3 pass — ① 현재 사용자 권한 묻기 ② [Remove key] 없음 ③ 가격 글 "Pro $49/year · 1 Figma account". 띠 · 거절 흐름 · 키 줄 만료일은 서버 배포 뒤 — ROADMAP 배포 8)
+- [x] B.125와 겹침: `license.*` 영어 글은 B.125 PR 2(#326)로 이미 들어감 — 이 PR이 위 표대로 바꾼다(B.125 남은 PR 3–6은 `license.*`를 건드리지 않음 — 확인)
+
+### B.127 스타일 → 변수 (2026-12-18 사용자 결정 ST-D1–ST-D5 = Q1–Q5 A · ST-D6 전부 무료(ST-D1 바꿈) · ST-D7 상태 꼬리 없앰 · ST-D8 글자 속성 줄 · ST-D9 + 표시 없음 · §4.11b · ROADMAP "색·효과 스타일 → 변수". 번호는 B.126 다음 — B.126 라이선스 · B.128 JSON 가져오기는 다른 스레드)
+
+새 화면 글은 영어(§2.4 "영어 화면 글 — B.125" — B.125 완료 뒤 모든 화면 글이 영어). 키 → 영어(정본 — 구현 뒤 `i18n.ts`와 같다):
+
+| 키 | 영어 |
+|---|---|
+| `tools.stv` | Styles to variables |
+| `tools.stvSub` | Connect variables to local styles |
+| `op.stv` | Styles to variables |
+| `stv.hint` | Local styles only · layers stay the same |
+| `stv.reading` | Reading styles… |
+| `stv.readFail` | Couldn't read styles (읽기 실패 줄 · 다시 읽기 실패 Toast — 구현 때 더함) |
+| `stv.needOn` | Turn on styles to connect (켠 줄 0 — [Connect] 잠금 사유, 구현 때 더함) |
+| `stv.readAgain` | Read again |
+| `stv.grpColor` · `stv.grpText` · `stv.grpEffect` | Color · Text · Effect |
+| `stv.grpCount` | {n} {n#style\|styles} |
+| `stv.whyConnected` | Already connected |
+| `stv.whyPaint` | Not a solid color |
+| `stv.whyNoShadow` | No shadow color |
+| `stv.whyNothing` | Nothing to connect |
+| `stv.whyChanged` | Changed since read |
+| `stv.pctKept` | {n}% kept |
+| `stv.propSize` · `stv.propLh` · `stv.propLs` · `stv.propFont` | Font size · Line height · Letter spacing · Font |
+| `stv.sum` · `stv.sumSkip` · `stv.sumNone` | {c} new {c#variable\|variables} · `stv.sumSkip` " · {h} skipped" · `stv.sumNone` "No new variables" |
+| `stv.run` | Connect {s} {s#style\|styles} |
+| `stv.empty` | No local color, text or effect styles |
+| `stv.running` | Connecting styles… |
+| `stv.done` | ✓ {s} {s#style\|styles} connected · {c} new {c#variable\|variables} |
+| `stv.reused` | {r} reused |
+| `stv.skipped` | {h} skipped |
+| `stv.failed` | {f} failed |
+| `stv.doneHint` | Layers using these styles now use the variables |
+| `stv.view` | View variables |
+| `stv.doneBtn` | Done |
+
+#### 체크
+- [x] 0단계 질문 Q1–Q5 · 대략 시안(`/mnt/project-files/b127/rough/`) — 2026-12-18 사용자 「모두 추천」
+- [x] 명세(이 절 · §4.11b · §0 줄 · §6 줄 · ROADMAP 줄) 코드 대조 검토 중대 0 — 4회(중대 11 → 4 → 1 → 0). 남은 사소: 용도 문장 순서(읽기) · 줄 번호는 구현 때
+- [x] 정밀 시안(목록 줄 · 읽기 · 건너뜀/이미 된 줄 · 빈 상태 · 결과) 사용자 확인 — v1 → ST-D7 → v2 → ST-D8 · ST-D9 → v3(`/mnt/project-files/b127/v3/`)
+- [x] 구현: `src/lib/styleVars.ts`(순수 계획 — 이름 · 다시 쓰기 · 건너뜀 판정) · `code.ts` `STV_READ` · `STV_RUN` · `ui.ts`/`ui.html` 도구 줄 · 화면 · `i18n.ts` 위 키 · 테스트(이름 규칙 · 같은 이름 다른 값 `-2` · 용도 정리(Surface 이름 → `ALL_FILLS` + `STROKE_COLOR` · 역할 말 없음 + Global `ALL_SCOPES` → `ALL_SCOPES`) · 그러데이션 건너뜀 · % 줄 높이 · 무료도 Semantic · 붙이기 · 다시 확인 건너뜀 · 속성 줄(% kept 줄 · 빠진 속성은 줄 없음 · 잠긴 글자 스타일은 속성 줄 없음)) · `verify-bind-flow`에 도구 화면 흐름
+- [x] 검사 4종 통과 · 실화면 = 시안 — test 1104 · i18n 0 · 흐름 1545 ✓ · 실화면 `/mnt/project-files/b127/impl/`(이름은 실제 규칙대로 blue/600 · blue/900-a20)
+- [x] 실기: ① 칠 스타일에 붙인 변수가 그 스타일을 쓰는 레이어 칠에 보인다 ② 그림자 색 ③ 글자 크기 · 줄 높이 px · 글꼴 ④ % 줄 높이는 그대로 ⑤ 같은 값 Global 다시 씀(새로 안 만듦) ⑥ 무료 라이선스에서도 끝까지 됨(잠금 없음) ⑦ ⌘Z 한 번으로 되돌아감(추정 확인) ⑧ 두 번 실행해도 같은 변수를 다시 만들지 않음 ⑨ 칠이 여럿인 스타일의 `/1` · `/2` 이름이 변수 탭 그룹 트리 · Figma 변수 창에서 제대로 보임 — 2026-12-18 사용자 실기 ①–⑨ pass
 
 ### B.130 Arrange variants — Set 안 variant 정리 (2026-12-18 사용자 결정 AV-D1–AV-D8 · §4.12. 번호는 B.129 다음 — 열린 PR #326–#332에 B.130 없음 확인)
 - 결정: 0단계 Q1–Q8(Q3 = B · 나머지 A) — 대략 시안 v1 `/mnt/project-files/b130/rough/b130-rough.png`(표 Frame 안, Q3 A 기준 — 버림) · v2 `b130-rough-v2.png`(Set 안 정리).

@@ -20,9 +20,10 @@ import { rgbToHex, exportColorHex } from './lib/tokens';
 import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TokenKind, compareNameNum, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens } from './lib/exporters';
 import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
-import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode } from './lib/license';
+import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode, shouldDropCache } from './lib/license';
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
+import { readStvPlan, runStv } from './lib/styleVarsIo'; // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127)
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
 import { initPlan } from './component/plan';
@@ -77,10 +78,12 @@ function effective(): {
   source: 'key' | 'dev' | 'none';
   status?: LicenseStatus;
   expiresAt?: number;
+  licenseExpiresAt?: number;
 } {
-  if (cache) {
+  // B.126: 캐시는 묶인 사용자가 지금 로그인한 사용자일 때만 쓴다(로그인 없음 · 다른 계정이면 무료).
+  if (cache && cache.userId === currentUserId()) {
     const ev = evaluateLicense(cache, Date.now());
-    return { tier: ev.tier, source: 'key', status: ev.status, expiresAt: cache.expiresAt };
+    return { tier: ev.tier, source: 'key', status: ev.status, expiresAt: cache.expiresAt, licenseExpiresAt: cache.licenseExpiresAt };
   }
   if (devTier !== 'free') return { tier: devTier, source: 'dev' };
   // 개발 빌드에선 강제 티어 토글이 활성 출처(free 포함) — UI가 토글 상태를 숨기지 않도록.
@@ -152,6 +155,24 @@ function requirePaid(feature: Feature, reqId?: number): boolean {
 
 interface LicenseNote { text: string; kind: 'ok' | 'warn'; tip?: string }
 
+/** 지금 Figma 사용자 id(B.126 LA-D1). 로그인 없음 · 권한 없음이면 null. */
+function currentUserId(): string | null {
+  try {
+    const u = figma.currentUser;
+    return u && typeof u.id === 'string' && u.id ? u.id : null;
+  } catch {
+    return null;
+  }
+}
+function currentUserName(): string | undefined {
+  try {
+    const n = figma.currentUser?.name;
+    return typeof n === 'string' && n ? n : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function postLicense(note?: LicenseNote, reqId?: number): void {
   const e = effective();
   post({
@@ -162,9 +183,12 @@ function postLicense(note?: LicenseNote, reqId?: number): void {
     source: e.source,
     status: e.status,
     expiresAt: e.expiresAt,
+    licenseExpiresAt: e.licenseExpiresAt,
     note: note?.text,
     noteKind: note?.kind,
     noteTip: note?.tip,
+    userId: currentUserId(),
+    userName: currentUserName(),
   });
 }
 
@@ -517,10 +541,9 @@ function kindOf(v: Variable): TokenKind {
 
 loadLicense().then(() => {
   postLicense();
-  // 캐시가 오래됐으면 UI에 백그라운드 재검증 요청(WebCrypto는 UI에서).
-  // instanceId 없는 구 캐시는 activate만 남아 한도 초과로 실패할 수 있음 → grace 유지, 수동 재입력 때 instanceId 확보.
-  if (cache && cache.instanceId && evaluateLicense(cache, Date.now()).stale) {
-    post({ type: 'REQUEST_VERIFY', key: cache.key, instanceId: cache.instanceId });
+  // 캐시가 오래됐으면 UI에 백그라운드 재검증 요청(WebCrypto는 UI에서). 로그인돼 있고 캐시 주인이 지금 사용자일 때만(B.126 LA-D6).
+  if (cache && cache.userId === currentUserId() && evaluateLicense(cache, Date.now()).stale) {
+    post({ type: 'REQUEST_VERIFY', key: cache.key });
   }
 });
 
@@ -1134,6 +1157,22 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         post({ type: 'DARK_LIST', ...rid(msg), ...darkList(cols, vars) });
         break;
       }
+      case 'STV_READ': {
+        // 스타일 → 변수 미리보기(ia-v4 §4.11b — 읽기만 · 무료도 읽는다 ST-P1).
+        post({ type: 'STV_PLAN', ...rid(msg), ...(await readStvPlan()) });
+        break;
+      }
+      case 'STV_RUN': {
+        // 스타일 → 변수 실행 — 전부 무료(ST-D6): requirePaid를 거치지 않는다. 끝에 syncHiding(무료는 Global 숨김 없음) → ⌘Z 한 번.
+        const r = await runStv(msg.styles);
+        if (r.changed) {
+          await syncHiding(); // S-3b
+          commitUndo(figma);
+        }
+        post({ type: 'STV_RESULT', ...rid(msg), connected: r.connected, created: r.created, reused: r.reused, skipped: r.skipped, failed: r.failed });
+        if (r.changed) await postPrereq();
+        break;
+      }
       case 'CREATE_TEXT_STYLES': {
         if (!requireTextStyles(msg.reqId)) break;
         const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true, ...(msg.varTokens ? { varTokens: msg.varTokens } : {}), ...(msg.rowTokens ? { rowTokens: msg.rowTokens } : {}) });
@@ -1196,16 +1235,13 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       case 'LICENSE_VERIFIED': {
         // UI가 수행한 검증 결과를 받아 캐시·적용(부수효과만 여기서).
         if (msg.result.ok) {
-          const prev = cache;
-          // 키 교체·기기 변경 시 이전 LS 활성화 슬롯 반납(best-effort) — activation_limit 고아 방지.
-          if (prev?.instanceId) {
-            const keyChanged = prev.key !== msg.key;
-            const instChanged = !!msg.result.instanceId && prev.instanceId !== msg.result.instanceId;
-            if (keyChanged || instChanged) {
-              post({ type: 'REQUEST_DEACTIVATE', key: prev.key, instanceId: prev.instanceId });
-            }
+          const uid = currentUserId();
+          if (!uid) {
+            // 확인 도중 로그아웃(드묾) — 누구에게 묶을지 몰라 저장하지 않는다(LA-D1).
+            postLicense({ text: t('license.signIn'), kind: 'warn' }, msg.reqId);
+            break;
           }
-          cache = cacheFromVerify(msg.key, msg.result, Date.now());
+          cache = cacheFromVerify(msg.key, msg.result, Date.now(), uid);
           try {
             await figma.clientStorage.setAsync(CACHE_KEY, cache);
           } catch {
@@ -1216,28 +1252,28 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           // 오프라인 — 기존 캐시(grace) 유지, 변경 없음.
           postLicense({ text: t(cache ? 'license.noteGrace' : 'license.noteOffline'), kind: 'warn' }, msg.reqId);
         } else {
-          // 알려진 서버 사유면 해요체 문구, 아니면 한 줄 + 원문 툴팁(결정 5-(b)). 머리말은 붙이지 않는다.
           const { code, error } = msg.result;
+          // 서버가 거절했으면 저장해 둔 라이선스를 지운다(B.126 LA-D6 — 환불 · 만료 키가 토큰 만료까지 남지 않게).
+          if (shouldDropCache(cache, msg.key, isVerifyErrCode(code) ? code : undefined, currentUserId())) {
+            cache = null;
+            try {
+              await figma.clientStorage.deleteAsync(CACHE_KEY);
+            } catch {
+              /* 무시 */
+            }
+          }
+          // confirm = 처음 묶기 전 확인(UI가 띠를 연다) — 상태 줄 글 없음.
+          if (code === 'confirm') {
+            postLicense(undefined, msg.reqId);
+            break;
+          }
+          // 알려진 서버 사유면 해요체 문구, 아니면 한 줄 + 원문 툴팁(결정 5-(b)). 머리말은 붙이지 않는다.
           postLicense({
             text: isVerifyErrCode(code) ? t(`license.err.server.${code}`) : t('license.verifyFailed'),
             kind: 'warn',
             tip: error || undefined,
           }, msg.reqId);
         }
-        break;
-      }
-      case 'CLEAR_LICENSE': {
-        // 이 기기의 LS 활성화 슬롯 반납(best-effort) — 캐시를 지우기 전에 키+instanceId를 UI로 넘긴다.
-        if (cache?.key && cache.instanceId) {
-          post({ type: 'REQUEST_DEACTIVATE', key: cache.key, instanceId: cache.instanceId });
-        }
-        cache = null;
-        try {
-          await figma.clientStorage.deleteAsync(CACHE_KEY);
-        } catch {
-          /* 무시 */
-        }
-        postLicense({ text: t('license.noteCleared'), kind: 'ok' }, msg.reqId);
         break;
       }
       case 'OPEN_LICENSE_LINK': {

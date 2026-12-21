@@ -2404,6 +2404,7 @@
     - `code.ts`와 플러그인 쪽 `lib`도 `t()`를 직접 부른다. `i18n.ts`는 피그마 의존이 없는 순수 모듈이라 플러그인 쪽에서도 import할 수 있다(지금은 UI 쪽만 쓴다 — `lib/wizard.ts`도 UI 번들). 대가: `STRINGS` 전체가 `dist/code.js`에도 들어가 약 38KB 늘어난다(지금 약 260KB, `i18n.ts` 38,100바이트).
     - **지역 변수 `t`가 함수를 가리는 곳**은 이름을 바꾼다: `variables.ts` 385 `for (const t of texts)` 안의 388(→ `node`), `ui.ts` 586 `renderChunked(…, (t) => …)` 안의 591(→ `tok`). 다른 곳도 `t(` 호출을 넣을 때 같은 범위에 `t`가 있는지 본다(호출할 수 없는 값이면 `tsc`가 잡지만, 미리 바꾼다).
     - **라이선스 사유(결정 5-(b)):**
+      - (B.126 — 2026-12-18: `limit`은 없앴다. 지금 code는 `expired` · `invalid` · `taken` · `refunded` · `confirm` · `server` — ia-v4 §4.10 "라이선스 키 = Figma 계정 1개". 아래는 기록.)
       - 서버(`workers/verify/src/index.js`)가 거부 응답에 `code`를 붙인다: 138 → `expired`(`lk.status === 'expired'`) · `limit` · `invalid`(그 밖), 148 → `server`. `error` 원문은 그대로 둔다(옛 플러그인 호환).
         - `limit` 판정은 **둘 다 숫자일 때만** 비교한다: `typeof lk.activation_limit === 'number' && typeof lk.activation_usage === 'number' && lk.activation_usage >= lk.activation_limit`. 아니면 `invalid`.
         - `test/verify.test.mjs` 128의 모의 응답 `license_key`에 `activation_limit` · `activation_usage`(예: 1 · 1)를 넣고 `code: 'limit'`을 단언한다. 숫자가 없는 응답은 `invalid`인지도 단언한다.
