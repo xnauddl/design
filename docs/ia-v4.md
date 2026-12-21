@@ -4241,6 +4241,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 새 `license.tiedTo` | — | Tied to {name}'s Figma account (유료이고 source가 키일 때 `#licenseInfo` 아래 한 줄. {name} = 지금 사용자 이름, 이름이 없으면 줄을 숨김) |
 | 새 `license.signIn` | — | Sign in to Figma to check the key |
 | 새 `license.err.server.inactive`(B.135 PL-D5) | — | This key is no longer active |
+| 새 `license.refund`(B.135 PL-D9) | — | Refund within 14 days ↗ |
+| 새 `license.refundTip`(B.135 PL-D9) | — | Email us within 14 days of purchase for a full refund — {email} |
 | `license.noteGrace` | You're offline — using this device's saved license | 그대로(저장은 여전히 기기마다) |
 
 - 와이어(대략 시안 `/mnt/project-files/b126/rough/b126-rough.png` ①–④ — 아래는 띠 자리를 보이려고 모든 줄을 그림):
@@ -4303,6 +4305,14 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
   - **플러그인 쪽:** 빌드 상수 `__DEV_LICENSE__`를 모든 빌드(플러그인 · 테스트용 번들)에서 `define`한다 — 기본 `null`, `build.mjs --dev --local-license`(새 `npm run dev:local-license`)일 때만 `dev-license.local.json`을 읽은 `{ verifyUrl, publicJwk }`. `src/globals.d.ts`에 `__DEV__`처럼 선언. `licenseConfig.ts`는 `__DEV__`이고 그 값이 있을 때만 `VERIFY_URL` · `LICENSE_PUBLIC_JWK`를 그것으로 쓴다(배포 빌드에는 들어가지 않음 — `__DEV__` 토글과 같은 방식). `manifest.json` `networkAccess`에 `"devAllowedDomains": ["http://localhost:8787"]`(Figma가 개발 중 플러그인에만 허용 — 게시본에는 쓰이지 않음)와 사유 글 그대로.
   - **서버:** 다른 터미널에서 `cd workers/verify && npx wrangler dev`(포트 8787 · Durable Object도 로컬에서 돎 · `.dev.vars`가 `[vars]`를 덮음).
   - 이 길로 하는 확인 목록은 부록 B.135 "실기" — 실제 Polar sandbox는 ROADMAP 배포 8.
+
+- **PL-D9 환불 규정 · 플러그인 안 입구**(2026-12-21 사용자 「규정 넣자」 · 카드 B).
+  - **규정**(판매 페이지 · 상품 설명 · 영수증 메일 · README에 같은 글): 연 구독 · 평생 모두 **구매 후 14일 안에는 이유를 묻지 않고 전액 환불**(키는 회수 — PL-D3 판매자 규칙). **14일이 지나면 환불하지 않는다.** 연 구독 해지는 고객 포털([Manage subscription ↗])에서 **갱신만 멈추고 남은 기간까지 Pro** — 일할 환불 없음(Polar 해지 = 기간 끝에 끝남 · 그때 키 `revoked`). Polar가 분쟁을 막으려고 60일 안에 스스로 환불할 수 있다는 점은 막지 않는다(PL-D3 위 Polar 사실).
+  - **왜 메일인가:** Polar에는 구매자 스스로 환불하는 기능이 없다(고객 포털은 해지 · 결제 수단 · 영수증 · 키만 — `docs/features/customer-portal/introduction.mdx`). 환불은 판매자가 대시보드에서만 한다.
+  - **입구(카드 B):** 라이선스 칸의 가격 줄(`#licenseLinkHint`) 바로 아래 한 줄 `#licenseRefund` — 새 키 `license.refund` **"Refund within 14 days ↗"**(글 링크 꼴 — 버튼 아님 · 카드 안 카드 아님). 누르면 `OPEN_LICENSE_LINK { target: 'refund' }` → code가 `figma.openExternal('mailto:{SUPPORT_EMAIL}?subject=Refund%20request')`(주소는 code만 앎 — 지금 `purchase` · `portal`과 같은 길). 툴팁 새 키 `license.refundTip` "Email us within 14 days of purchase for a full refund — {email}"({email} = `SUPPORT_EMAIL` — 메일 앱이 열리지 않아도 주소를 볼 수 있게). 무료 · 유료 모두 보인다(산 직후 아직 키를 안 넣었을 수도 있음).
+  - **설정값:** `licenseConfig.ts` 새 `SUPPORT_EMAIL`(자리표시 `support@example.com` — 배포 7에서 채움). 자리표시이면 줄을 숨긴다(새 `supportConfigured()` — "example." 검사, `licenseLinksConfigured`와 같은 방식).
+  - `figma.openExternal`이 `mailto:`를 여는지는 문서로 확인하지 못했다 — 실기(부록 B.135 11)에서 본다. 안 열리면 툴팁의 주소로 충분한지 그때 다시 묻는다.
+  - 바뀌는 파일 더함: `licenseConfig.ts`(`SUPPORT_EMAIL` · `supportConfigured`) · `ui.html`(`#licenseRefund`) · `ui.ts`(`renderLicenseLink`에서 줄 · 툴팁 · 클릭) · `code.ts`(`OPEN_LICENSE_LINK` `refund`) · `messages`/타입의 `target` 합에 `'refund'` · `i18n.ts`(새 키 2) · `verify-bind-flow`(줄 보임 · 숨김 · 보내는 메시지).
 
 **서버(`workers/verify`) — B.135 뒤 순서**: ① 관리자 키 → 토큰(그대로) ② Polar 설정 다섯 검사(PL-D2) → `KEY_BINDING` 검사(그대로) ③ Polar `validate` → PL-D5 ④ 성공이면 `id` 없음 → `server` · `ends_at` 지남 → `inactive`(PL-D4) · `order.status` 환불(PL-D3) ⑤ 묶음(이름 = `id` — PL-D1) ⑥ 토큰(`sub` · `exp` · `lexp` — PL-D4). `/admin/unbind`는 `id`를 얻으려고 Polar `validate`를 한 번 부른다(PL-D1).
 
@@ -9063,11 +9073,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/`
 - [x] 실기(사용자) — 2026-12-21 1–4 pass(8743e78 — RS-D1 다른 페이지 · RS-D7 용도 · RS-D6 Semantic 하나 · RS-D4 2000개). RS-D2 · RS-D3 · RS-D5는 테스트로만, RS-D8 · RS-D9는 배포 8(⑪)
 
-### B.135 결제를 Polar로 (2026-12-21 사용자 결정 Q1–Q5 모두 A · 서버 확인 A · §4.10 "결제를 Polar로" PL-D1–PL-D8. 번호는 B.134 다음)
+### B.135 결제를 Polar로 (2026-12-21 사용자 결정 Q1–Q5 모두 A · 서버 확인 A · §4.10 "결제를 Polar로" PL-D1–PL-D9. 번호는 B.134 다음)
 
-- **범위:** PL-D1 묶기 우리 서버 그대로(Limit Activations 끔) · PL-D2 조직 + 혜택 설정 · PL-D3 환불 = 키 상태(+ 답 안 `order.status`) · PL-D4 `lexp` = 구독 `ends_at` / `current_period_end` · PL-D5 404 `detail` → `inactive` · `expired` · `invalid`, 그 밖 `server` · PL-D6 링크 2개 · PL-D7 `Polar-Version` 고정 · 분기마다 갈기 · PL-D8 배포 전 로컬 확인(`wrangler dev` + 가짜 Polar).
+- **범위:** PL-D1 묶기 우리 서버 그대로(Limit Activations 끔) · PL-D2 조직 + 혜택 설정 · PL-D3 환불 = 키 상태(+ 답 안 `order.status`) · PL-D4 `lexp` = 구독 `ends_at` / `current_period_end` · PL-D5 404 `detail` → `inactive` · `expired` · `invalid`, 그 밖 `server` · PL-D6 링크 2개 · PL-D7 `Polar-Version` 고정 · 분기마다 갈기 · PL-D8 배포 전 로컬 확인(`wrangler dev` + 가짜 Polar) · PL-D9 환불 규정 14일 + 라이선스 칸 메일 링크.
 - **밖:** 가격(그대로) · 계정 묶기 · 확인 띠 · 토큰 · 오프라인 14일(그대로) · ROADMAP 배포 단계의 사용자 일(Polar 가입 · 상품)은 ROADMAP에서.
-- **정밀 시안:** 바뀌는 화면은 상태 줄 글 1개(`inactive`)뿐 — 그 한 장.
+- **정밀 시안:** 바뀌는 화면은 상태 줄 글 1개(`inactive`) + 환불 링크 한 줄(PL-D9).
 - **서버 확인 함께**(2026-12-21 사용자 A — B.132 S1 · RA-D8 ③ · B.134 RS-D8 · RS-D9의 "배포 8" 몫을 PL-D8 로컬로 당김).
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(4회: 중대 4 → 4 → 1 → 0, 남은 사소 2(가짜 Polar 200에 `status: granted` · `ended`는 `subscription`의 `ends_at`만 바꿈)는 구현 때 닫음)
 - [ ] 정밀 시안(상태 줄 `inactive`) 확인
@@ -9085,4 +9095,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   8. **계정 옮기기**(RS-D9): 데스크톱 앱에서 다른 Figma 계정으로 바꿔 `T-LIFE` → "This key is tied to another Figma account — contact us to move it" → `curl -X POST localhost:8787/admin/unbind -H 'Authorization: Bearer dev-unbind' -d '{"key":"T-LIFE","check":true}'` → `bound · resets` → `check` 없이 → 200 → 그 계정 [Check key] → 확인 띠 → [Tie key] → PRO → 첫 계정으로 돌아와 다시 확인 → "tied to another" · FREE
   9. **회전**(PL-D1): `curl -X POST localhost:8788/__rotate -d '{"key":"T-LIFE","newKey":"T-LIFE2"}'` → 묶인 계정에서 `T-LIFE` → "That key isn't valid — check it" · `T-LIFE2` → 확인 띠 없이 PRO · 다른 계정에서 `T-LIFE2` → `taken`
   10. 관리자 키 `T-ADMIN` → PRO(묶지 않음) · **동시 묶기**: `for u in A B; do curl -s -X POST localhost:8787/verify -H 'Content-Type: application/json' -d "{\"key\":\"T-NEW1\",\"user\":\"$u\",\"confirm\":true}" & done; wait` → 하나는 `token` · 하나는 `taken`
+  11. **환불 링크**(PL-D9 — 개발 빌드에 실제 주소를 넣은 경우): "Refund within 14 days ↗" → 메일 앱이 받는 사람 · 제목 "Refund request"로 열림 · 툴팁에 주소
   - 실제 Polar sandbox · production은 ROADMAP 배포 8 · 9
