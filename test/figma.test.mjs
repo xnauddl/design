@@ -8054,6 +8054,20 @@ test('code.ts — EXPORT: 투명도가 1이 아닌 색은 #rrggbbaa, 1이면 #rr
   assert.ok(content.includes('"#000000"'));
 });
 
+test('code.ts — EXPORT: 텍스트 스타일 연결된 칸은 변수 참조로(B.131 ia-v4 §2.17)', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  await createSemanticTextStyles([{ name: 'body', fontSize: 16, lineHeight: 24, letterSpacing: 0, family: 'Inter', style: 'Regular' }]);
+  const st = figma._state.textStyles.find((s) => s.name === 'body');
+  assert.ok(st.boundVariables.fontSize, '도구가 글자 크기를 연결함');
+  const fsVar = (await figma.variables.getLocalVariablesAsync()).find((v) => v.id === st.boundVariables.fontSize.id);
+  const ref = `{${fsVar.name.split('/').join('.')}}`;
+  const w3c = JSON.parse(ofType(await p.send({ type: 'EXPORT', format: 'w3c', fontSizeUnit: 'px', base: 16 }), 'EXPORT_RESULT')[0].content);
+  assert.equal(w3c.typography.typography.body.$value.fontSize, ref);
+  const css = ofType(await p.send({ type: 'EXPORT', format: 'css', fontSizeUnit: 'px', base: 16 }), 'EXPORT_RESULT')[0].content;
+  assert.match(css, /--typography-body-font-size: var\(--[^)]+\);/);
+});
+
 test('createSemanticTextStyles — 다시 실행(앵커)은 지금 글꼴을 불러온 뒤 쓴다 · 못 불러오면 값 · 연결만 건너뜀 · 없는 글꼴의 새 스타일은 안 생김 (IA v4 §4.3 "글꼴")', async () => {
   const figma = installFigma();
   const body = { name: 'body', fontSize: 16, lineHeight: 24, letterSpacing: 0, family: 'Inter', style: 'Regular' };

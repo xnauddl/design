@@ -51,7 +51,16 @@ export interface ExportTextStyle {
   fontSize: number;
   lineHeight: { unit: 'percent' | 'px' | 'auto'; value: number };
   letterSpacing: { unit: 'percent' | 'px'; value: number };
+  /** B.131 TV-P1: 칸 → 연결된 변수 id(`TextStyle.boundVariables` — 굵기는 fontWeight, 없으면 fontStyle). `code.ts`가 채운다. */
+  refs?: TextStyleRefs;
+  /** B.131 TV-D2: 칸 → 가리킬 남는 변수의 Figma 이름(`resolveTextStyleRefs`가 채운다). 출력이 쓰는 것은 이것. */
+  refNames?: TextStyleRefs;
 }
+
+/** 텍스트 스타일에서 내보내는 다섯 칸(B.131 TV-P1). */
+export type TextStyleField = 'fontFamily' | 'fontSize' | 'fontWeight' | 'lineHeight' | 'letterSpacing';
+export type TextStyleRefs = Partial<Record<TextStyleField, string>>;
+const TS_FIELDS: readonly TextStyleField[] = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing'];
 
 export interface ExportOptions {
   format: ExportFormat;
@@ -369,7 +378,7 @@ function toCss(tokens: ExportToken[], opts: ExportOptions, textStyles: readonly 
     }
   }
   if (sorted.length) {
-    blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ':root {', ...textStylesToCss(sorted, opts, names.styles), '}']);
+    blocks.push([...cssBlockHead(CSS_HEAD.textStyles), ':root {', ...textStylesToCss(sorted, opts, names, tokens), '}']);
   }
   if (!blocks.length) return ':root {\n}'; // 껍데기 — 저장 전에 exportHasTokens가 거른다
   return blocks.map((b) => b.join('\n')).join('\n\n');
@@ -507,7 +516,7 @@ function toW3C(tokens: readonly ExportToken[], opts: ExportOptions, textStyles: 
   const TIERS = [['Global', 'global'], ['Semantic', 'semantic']] as const;
   for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t) => t.collection === tier), opts, rooted));
   const typo: W3CNode = {};
-  textStylesToW3C([...textStyles].sort(byName), opts, typo, rooted);
+  textStylesToW3C([...textStyles].sort(byName), opts, typo, tokens, rooted);
   put('typography', typo);
   const sig = (t: ExportToken): string => JSON.stringify(w3cLeaves(t, opts, rooted));
   for (const m of modes) {
@@ -782,6 +791,57 @@ export function exportClashes(tokens: readonly ExportToken[], modes: readonly Ex
   return [...out].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
+/**
+ * B.131 TV-D2 — 텍스트 스타일 칸에 연결된 변수 id → 가리킬 남는 변수 이름. 변수 별칭의 ① 걸음(②′ 없음):
+ * 남는 변수(⓪ 통과 · dedupe 승자)면 그 이름, 아니면 기본 모드 별칭을 따라간다. 값 · 없는 변수 · 고리 ·
+ * `ALIAS_READ_LIMIT`이면 이름 없음(값으로 냄). 종류 · 풀린 값 견주기(TV-P2)는 출력 때 한다.
+ */
+export function resolveTextStyleRefs(styles: readonly ExportTextStyle[], vars: readonly ExportVarInput[]): ExportTextStyle[] {
+  const byId = new Map(vars.map((v) => [v.id, v]));
+  const survivors = new Set([...winnersOf(passing(vars, byId)).values()].map((v) => v.id));
+  const walk = (id: string): string | undefined => {
+    const seen = new Set<string>();
+    let cur = byId.get(id);
+    for (let reads = 1; cur; reads++) {
+      if (reads > ALIAS_READ_LIMIT || seen.has(cur.id)) return undefined;
+      seen.add(cur.id);
+      if (survivors.has(cur.id)) return cur.name;
+      if (cur.alias === undefined) return undefined;
+      cur = byId.get(cur.alias);
+    }
+    return undefined;
+  };
+  return styles.map((st) => {
+    if (!st.refs) return st;
+    const refNames: TextStyleRefs = {};
+    for (const f of TS_FIELDS) {
+      const id = st.refs[f];
+      const name = id === undefined ? undefined : walk(id);
+      if (name !== undefined) refNames[f] = name;
+    }
+    return Object.keys(refNames).length ? { ...st, refNames } : st;
+  });
+}
+
+/**
+ * B.131 TV-P2 — 칸을 참조로 낼 이름(없으면 값). 대상 토큰의 종류가 칸과 같고, 파일 안 `aliasOf`를 값 토큰까지
+ * 따라간 출력(`lit`)이 스타일 칸 출력(`own`)과 같을 때만.
+ */
+function styleRef(st: ExportTextStyle, f: TextStyleField, own: string | number, byTok: ReadonlyMap<string, ExportToken>, lit: (t: ExportToken) => string | number): string | undefined {
+  const name = st.refNames?.[f];
+  if (name === undefined) return undefined;
+  const t = byTok.get(name);
+  if (!t || t.kind !== f) return undefined;
+  let cur: ExportToken | undefined = t;
+  const seen = new Set<ExportToken>();
+  while (cur && cur.aliasOf !== undefined && !seen.has(cur)) {
+    seen.add(cur);
+    cur = byTok.get(cur.aliasOf);
+  }
+  if (!cur || cur.aliasOf !== undefined) return undefined;
+  return lit(cur) === own ? name : undefined;
+}
+
 /* ---------- 텍스트 스타일(typography) ---------- */
 const TYPO_PREFIX = 'typography';
 // 숫자는 모두 셋째 자리(RA-D11 — 전에는 % · 행간 · 자간 둘째 자리, 글자 크기 px 반올림 없음). rem은 넷째 자리.
@@ -793,32 +853,57 @@ const letterSpacingStr = (ls: ExportTextStyle['letterSpacing']): string =>
 const fontSizeStr = (px: number, opts: ExportOptions): string =>
   opts.fontSizeUnit === 'rem' ? `${Number((px / opts.base).toFixed(4))}rem` : `${num3(px)}px`;
 
-function textStylesToCss(styles: readonly ExportTextStyle[], opts: ExportOptions, bases: readonly string[]): string[] {
+/** 한 스타일 다섯 칸의 지금 출력(값) — 형식마다 같은 값 글. 굵기만 W3C는 수. */
+function styleOwn(st: ExportTextStyle, opts: ExportOptions): Record<TextStyleField, string> & { weightNum: number; italic: boolean } {
+  const { weight, italic } = splitWeightStyle(st.fontStyle);
+  return {
+    fontFamily: st.fontFamily,
+    fontSize: fontSizeStr(st.fontSize, opts),
+    fontWeight: String(num3(weight)),
+    lineHeight: lineHeightStr(st.lineHeight),
+    letterSpacing: letterSpacingStr(st.letterSpacing),
+    weightNum: num3(weight),
+    italic,
+  };
+}
+
+function textStylesToCss(styles: readonly ExportTextStyle[], opts: ExportOptions, names: CssNames, tokens: readonly ExportToken[]): string[] {
   const lines: string[] = [];
+  const byTok = new Map(tokens.map((t) => [t.name, t]));
   for (const [i, st] of styles.entries()) {
-    const base = bases[i] ?? cssVar(`${TYPO_PREFIX}/${st.name}`);
-    const { weight, italic } = splitWeightStyle(st.fontStyle);
-    lines.push(`  ${base}-font-family: ${st.fontFamily};`);
-    lines.push(`  ${base}-font-size: ${fontSizeStr(st.fontSize, opts)};`);
-    lines.push(`  ${base}-font-weight: ${weight};`);
-    if (italic) lines.push(`  ${base}-font-style: italic;`);
-    lines.push(`  ${base}-line-height: ${lineHeightStr(st.lineHeight)};`);
-    lines.push(`  ${base}-letter-spacing: ${letterSpacingStr(st.letterSpacing)};`);
+    const base = names.styles[i] ?? cssVar(`${TYPO_PREFIX}/${st.name}`);
+    const own = styleOwn(st, opts);
+    const v = (f: TextStyleField): string => {
+      const ref = styleRef(st, f, own[f], byTok, (t) => cssLiteral(t, opts));
+      return ref === undefined ? own[f] : `var(${varCss(names, ref)})`;
+    };
+    lines.push(`  ${base}-font-family: ${v('fontFamily')};`);
+    lines.push(`  ${base}-font-size: ${v('fontSize')};`);
+    lines.push(`  ${base}-font-weight: ${v('fontWeight')};`);
+    if (own.italic) lines.push(`  ${base}-font-style: italic;`);
+    lines.push(`  ${base}-line-height: ${v('lineHeight')};`);
+    lines.push(`  ${base}-letter-spacing: ${v('letterSpacing')};`);
   }
   return lines;
 }
 
-function textStylesToW3C(styles: readonly ExportTextStyle[], opts: ExportOptions, root: W3CNode, rooted: W3CRooted): void {
+function textStylesToW3C(styles: readonly ExportTextStyle[], opts: ExportOptions, root: W3CNode, tokens: readonly ExportToken[], rooted: W3CRooted): void {
+  const byTok = new Map(tokens.map((t) => [t.name, t]));
   for (const st of styles) {
-    const { weight, italic } = splitWeightStyle(st.fontStyle);
-    const value: Record<string, string | number> = {
-      fontFamily: st.fontFamily,
-      fontSize: fontSizeStr(st.fontSize, opts),
-      fontWeight: num3(weight),
-      lineHeight: lineHeightStr(st.lineHeight), // DTCG는 number(배율)를 권하지만 원본 %를 그대로 보존(2026-10-28 결정)
-      letterSpacing: letterSpacingStr(st.letterSpacing),
+    const own = styleOwn(st, opts);
+    const v = (f: TextStyleField): string | number => {
+      const mine = f === 'fontWeight' ? own.weightNum : own[f];
+      const ref = styleRef(st, f, mine, byTok, (t) => w3cValue(t, opts, rooted));
+      return ref === undefined ? mine : w3cRef(ref, rooted); // B.131 TV-D1 · RA-D1 `$root`
     };
-    if (italic) value.fontStyle = 'italic';
+    const value: Record<string, string | number> = {
+      fontFamily: v('fontFamily'),
+      fontSize: v('fontSize'),
+      fontWeight: v('fontWeight'),
+      lineHeight: v('lineHeight'), // DTCG는 number(배율)를 권하지만 원본 %를 그대로 보존(2026-10-28 결정)
+      letterSpacing: v('letterSpacing'),
+    };
+    if (own.italic) value.fontStyle = 'italic'; // TV-P1 — 늘 값
     w3cPut(root, `${TYPO_PREFIX}/${st.name}`, rooted, { $type: 'typography', $value: value as unknown as string });
   }
 }
