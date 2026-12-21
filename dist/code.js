@@ -2722,6 +2722,14 @@
     return SHAPE_FILLS;
   }
   var EFFECT_SCOPES = ["EFFECT_COLOR"];
+  function fieldScopes(field) {
+    if (field === "fills") return FILL_SCOPES;
+    if (field === "strokes") return STROKE_SCOPES;
+    if (field === "effects") return EFFECT_SCOPES;
+    if (field === "fontFamily") return ["FONT_FAMILY"];
+    const s = FIELD_SCOPE[field];
+    return s ? [s] : null;
+  }
   function sameScopes(a, b) {
     const sa = new Set(a);
     const sb = new Set(b);
@@ -4537,12 +4545,13 @@
     const created = /* @__PURE__ */ new Map();
     const createdIds = {};
     const distinctIds = /* @__PURE__ */ new Set();
+    let chunkList;
     const ensureRole = async (spec, global, combo) => {
       var _a2;
       const k = roleKey(spec.name, comboSig(combo));
       const have = created.get(k);
       if (have) return have;
-      const v = await createRole(spec, global, combo);
+      const v = await createRole(spec, global, combo, chunkList);
       created.set(k, v);
       createdIds[k] = v.id;
       distinctIds.add(v.id);
@@ -4553,7 +4562,9 @@
       const chunk = items.slice(start, start + LINK_CHUNK);
       const cols = await figma.variables.getLocalVariableCollectionsAsync();
       const modeOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
-      const localIds = new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id));
+      const chunkVars = await figma.variables.getLocalVariablesAsync();
+      const localIds = new Set(chunkVars.map((v) => v.id));
+      chunkList = { cols: [...cols], vars: [...chunkVars] };
       const nodes = /* @__PURE__ */ new Map();
       for (const it of chunk) {
         if (nodes.has(it.nodeId)) continue;
@@ -4716,6 +4727,11 @@
               fail("styled", node, field);
               continue;
             }
+            const tAllowed = fieldScopes(field);
+            if (tAllowed && !scopeOk(scopesOf2(), tAllowed)) {
+              fail("changed", node, field);
+              continue;
+            }
             const swap2 = !!it.fromId && soleAliasId(textAliases(node, field)) === it.fromId;
             const st2 = swap2 ? null : stateReason(textFieldState(node, field));
             if (st2) {
@@ -4753,6 +4769,10 @@
               fail("changed", node, it.field);
               continue;
             }
+          }
+          if (!(it.scopeAdd && !it.newRole) && !scopeOk(scopesOf2(), numAllowed(it.field))) {
+            fail("changed", node, it.field);
+            continue;
           }
           const swap = !!it.fromId && soleAliasId(fieldAliases(node, it.field)) === it.fromId;
           const st = swap ? null : stateReason(nodeFieldState(node, it.field));
@@ -4821,12 +4841,13 @@
     const skips = capSkipsByReason(preview.skips, SKIP_PREVIEW_CAP);
     return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: distinctIds.size, swapped, createdIds, mainsBound: [...mainsBound] };
   }
-  async function createRole(spec, global, combo = null) {
+  async function createRole(spec, global, combo = null, list) {
     var _a, _b, _c, _d;
-    const read = await readVarInfos(combo);
+    const read = list ? infosFrom(list.cols, list.vars, combo) : await readVarInfos(combo);
     const { cols, vars: all } = read;
     const tiers = collectionTiers(cols, all);
     const col = ensureOwnedCollection(cols, "semantic");
+    if (list && !list.cols.includes(col)) list.cols.push(col);
     const semCols = new Map(cols.filter((c) => tiers.get(c.id) === 2).map((c) => [c.id, c]));
     semCols.set(col.id, col);
     const inCol = all.filter((v2) => semCols.has(v2.variableCollectionId));
@@ -4850,6 +4871,7 @@
     for (let i = 2; names.has(name); i++) name = `${spec.name}-${i}`;
     const v = figma.variables.createVariable(name, col, global.resolvedType);
     for (const m of col.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(global));
+    list == null ? void 0 : list.vars.push(v);
     const scopes = scopesForType(spec.scopes, global.resolvedType);
     if (scopes.length) v.scopes = scopes;
     try {
@@ -8979,7 +9001,8 @@
   // src/lib/rename.ts
   async function renameSelection(selection2, opts) {
     var _a;
-    const col = __spreadValues({ changes: [], nodes: [] }, opts.strategy === "legacy" ? {} : { layerIdx: /* @__PURE__ */ new Map() });
+    REPEAT_CACHE = /* @__PURE__ */ new WeakMap();
+    const col = __spreadValues({ changes: [], nodes: [], writes: 0 }, opts.strategy === "legacy" ? {} : { layerIdx: /* @__PURE__ */ new Map() });
     SEL_ROOTS = new Set(selection2);
     const safeOpts = __spreadProps(__spreadValues({}, opts), {
       maxDepth: normalizeMaxDepth(opts.maxDepth),
@@ -9000,7 +9023,7 @@
       null
     );
     if (safeOpts.strategy === "layer-renamer") panelOrder(col, selection2);
-    return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
+    return { changes: col.changes, nodes: col.nodes, applied: opts.apply, recordWrites: col.writes };
   }
   function ancestorKeep(node) {
     var _a;
@@ -9354,15 +9377,21 @@
     if (lm === "HORIZONTAL" || lm === "VERTICAL" || !node.children.length) return null;
     return `${node.type}:${node.children.map((c) => c.type).join(",")}`;
   }
+  var REPEAT_CACHE = /* @__PURE__ */ new WeakMap();
   function lrRepeatItems(siblings) {
-    var _a;
+    const hit = REPEAT_CACHE.get(siblings);
+    if (hit) return hit;
     const byKey = /* @__PURE__ */ new Map();
     for (const n of siblings) {
       const k = lrItemKey(n);
-      if (k) byKey.set(k, [...(_a = byKey.get(k)) != null ? _a : [], n]);
+      if (!k) continue;
+      const list = byKey.get(k);
+      if (list) list.push(n);
+      else byKey.set(k, [n]);
     }
     const out = /* @__PURE__ */ new Set();
     for (const list of byKey.values()) if (list.length >= 3) for (const n of list) out.add(n);
+    REPEAT_CACHE.set(siblings, out);
     return out;
   }
   function isLrListParent(node) {
@@ -9758,15 +9787,14 @@
           col.changes.push(__spreadValues({ id: node.id, before, after }, nameKey ? { nameKey } : {}));
           if (opts.apply) node.name = after;
         }
-        if (opts.apply && decided.role) writeRole(node, decided.role);
-        if (opts.apply) writeNameKey(node, nameKey != null ? nameKey : null);
-        if (opts.apply) writeKept(node, decided.kept ? before : null);
+        if (opts.apply && decided.role && writeRole(node, decided.role)) col.writes++;
+        if (opts.apply && writeNameKey(node, nameKey != null ? nameKey : null)) col.writes++;
+        if (opts.apply && writeKept(node, decided.kept ? before : null)) col.writes++;
         contextForChildren = decided.ctxPass ? ancestorName : (_b = decided.ctxName) != null ? _b : decided.passthrough ? ancestorName : decided.name;
         if (decided.passthrough) ctxDepthForChildren = ctxDepth + 1;
       }
       if (opts.apply && decided.skip && (decided.keep === "instance" || decided.keep === "component")) {
-        if (decided.role) writeRole(node, decided.role);
-        else if (decided.clearRole) clearRole(node);
+        if (decided.role ? writeRole(node, decided.role) : decided.clearRole && clearRole(node)) col.writes++;
       }
       if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, panelKey((_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1, parentNode));
       col.nodes.push(__spreadValues(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}), decided.clearRole ? { clearRole: true } : {}));
@@ -13732,6 +13760,7 @@
     if (!cache2) return { tier: "free", status: "none", stale: false };
     if (now > cache2.expiresAt) return { tier: "free", status: "expired", stale: true };
     const age = now - cache2.lastVerified;
+    if (age < 0) return { tier: cache2.tier, status: "active", stale: true };
     if (age <= REVERIFY_MS) return { tier: cache2.tier, status: "active", stale: false };
     if (age <= GRACE_MS) return { tier: cache2.tier, status: "grace", stale: true };
     return { tier: "free", status: "expired", stale: true };
@@ -17377,6 +17406,7 @@
   var bindCancel = false;
   var importCancel = false;
   var unusedCancel = false;
+  var bindCancelTurn = 0;
   var bindFindTurn = 0;
   var bindChain = Promise.resolve();
   function acquireBind() {
@@ -17888,35 +17918,40 @@
         }
         case "CREATE_TOKENS": {
           if (!msg.preview && !msg.globalOnly && !requirePaid("tokens", msg.reqId)) break;
-          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
-          const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
-          const roleRows = [];
-          const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : void 0, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
-          const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t2) => t2.name), { globalOnly: !isPaid() }) : 0;
-          let summary = t("create.sumGlobals", { n: s.globals, c: s.created, u: s.updated });
-          if (roles) summary += t("create.sumRoles", { n: roles });
-          if (pruned) summary += t("create.sumPruned", { n: pruned });
-          if (s.conversions.length) {
-            const px = (n) => String(Math.round(n * 100) / 100);
-            const ex = s.conversions.slice(0, 2).map((c) => `${c.from}\u2192${px(c.to)}px`).join(", ");
-            const morePart = s.conversions.length > 2 ? t("create.sumBaseMore") : "";
-            summary += t("create.sumBase", { base: msg.base, n: s.conversions.length, examples: ex, morePart });
-          }
-          if (s.skippedManual) summary += t("create.sumManual", { n: s.skippedManual });
-          const tokenStates = msg.preview && s.tokenStates ? Object.fromEntries(s.tokenStates) : void 0;
-          post(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
-            type: "CREATE_RESULT",
-            created: s.created,
-            updated: s.updated
-          }, msg.preview ? {} : { changedCount: s.changedCount }), {
-            summary,
-            preview: msg.preview,
-            roles
-          }), s.skippedManual ? { skippedManual: s.skippedManual } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}), msg.preview ? { tokenStates: tokenStates != null ? tokenStates : {}, roleRows } : {}));
-          if (!msg.preview) {
-            await syncHiding();
-            commitUndo(figma);
-            await postPrereq();
+          try {
+            const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
+            const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
+            const roleRows = [];
+            const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : void 0, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
+            const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t2) => t2.name), { globalOnly: !isPaid() }) : 0;
+            let summary = t("create.sumGlobals", { n: s.globals, c: s.created, u: s.updated });
+            if (roles) summary += t("create.sumRoles", { n: roles });
+            if (pruned) summary += t("create.sumPruned", { n: pruned });
+            if (s.conversions.length) {
+              const px = (n) => String(Math.round(n * 100) / 100);
+              const ex = s.conversions.slice(0, 2).map((c) => `${c.from}\u2192${px(c.to)}px`).join(", ");
+              const morePart = s.conversions.length > 2 ? t("create.sumBaseMore") : "";
+              summary += t("create.sumBase", { base: msg.base, n: s.conversions.length, examples: ex, morePart });
+            }
+            if (s.skippedManual) summary += t("create.sumManual", { n: s.skippedManual });
+            const tokenStates = msg.preview && s.tokenStates ? Object.fromEntries(s.tokenStates) : void 0;
+            post(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
+              type: "CREATE_RESULT",
+              created: s.created,
+              updated: s.updated
+            }, msg.preview ? {} : { changedCount: s.changedCount }), {
+              summary,
+              preview: msg.preview,
+              roles
+            }), s.skippedManual ? { skippedManual: s.skippedManual } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}), msg.preview ? { tokenStates: tokenStates != null ? tokenStates : {}, roleRows } : {}));
+            if (!msg.preview) {
+              await syncHiding();
+              commitUndo(figma);
+              await postPrereq();
+            }
+          } catch (e) {
+            if (!msg.preview) commitUndo(figma);
+            throw e;
           }
           break;
         }
@@ -17925,6 +17960,11 @@
           if (!bindLinkRunning) bindCancel = true;
           const release = await acquireBind();
           if (msg.preview && myTurn !== bindFindTurn) {
+            release();
+            post(__spreadValues({ type: "APPLY_RESULT", preview: true, cancelled: true, bound: 0, skipped: 0, reasons: {} }, rid(msg)));
+            break;
+          }
+          if (msg.preview && myTurn <= bindCancelTurn) {
             release();
             post(__spreadValues({ type: "APPLY_RESULT", preview: true, cancelled: true, bound: 0, skipped: 0, reasons: {} }, rid(msg)));
             break;
@@ -17977,6 +18017,9 @@
               selfSelect = true;
               postSelection();
             }
+          } catch (e) {
+            if (!msg.preview) commitUndo(figma);
+            throw e;
           } finally {
             bindLinkRunning = false;
             release();
@@ -18003,14 +18046,18 @@
         }
         case "SELECT_VAR_USERS": {
           const r = findUsers(await resolveRoots(msg.nodeIds), new Set(msg.varIds));
-          const pick = r.nodes.slice(0, SELECT_CAP);
+          const onPage = r.nodes.filter((n) => {
+            for (let p = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
+            return false;
+          });
+          const pick = onPage.slice(0, SELECT_CAP);
           if (pick.length) {
             const cur = figma.currentPage.selection;
             if (pick.length !== cur.length || pick.some((n, i) => cur[i] !== n)) selfSelect = true;
             figma.currentPage.selection = pick;
             figma.viewport.scrollAndZoomIntoView(pick);
           }
-          post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: pick.length, requested: r.nodes.length, capped: r.nodes.length > SELECT_CAP }));
+          post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP }));
           break;
         }
         case "CANCEL": {
@@ -18022,6 +18069,7 @@
             unusedCancel = true;
             break;
           }
+          bindCancelTurn = bindFindTurn;
           if (bindLinkRunning) break;
           bindCancel = true;
           break;
@@ -18147,7 +18195,7 @@
             strategy: "layer-renamer"
           });
           post(__spreadValues({ type: "RENAME_RESULT", changes: r.changes, nodes: r.nodes, applied: r.applied }, msg.reqId != null ? { reqId: msg.reqId } : {}));
-          if (r.applied && r.changes.length) {
+          if (r.applied && (r.changes.length || r.recordWrites)) {
             commitUndo(figma);
           }
           if (r.applied) {
@@ -18388,21 +18436,26 @@
         }
         case "CREATE_TEXT_STYLES": {
           if (!requireTextStyles(msg.reqId)) break;
-          const r = await createSemanticTextStyles(msg.styles, __spreadValues(__spreadValues({ noVars: msg.noVars === true }, msg.varTokens ? { varTokens: msg.varTokens } : {}), msg.rowTokens ? { rowTokens: msg.rowTokens } : {}));
-          const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
-          const ap = wm ? await applyRegisteredTextStyles(wm.roots, r.styleIds) : null;
-          const mainsApplied = wm && ap ? unitsOfIds(ap.appliedIds, wm.unitOf) : [];
-          post(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
-            type: "TEXT_STYLES_RESULT",
-            created: r.created,
-            updated: r.updated,
-            bound: r.bound,
-            missing: r.missing,
-            notes: r.notes
-          }, msg.reqId != null ? { reqId: msg.reqId } : {}), ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}), mainsApplied.length ? { mainsApplied } : {}), r.noRow ? { noRow: r.noRow } : {}));
-          await syncHiding();
-          commitUndo(figma);
-          await postPrereq();
+          try {
+            const r = await createSemanticTextStyles(msg.styles, __spreadValues(__spreadValues({ noVars: msg.noVars === true }, msg.varTokens ? { varTokens: msg.varTokens } : {}), msg.rowTokens ? { rowTokens: msg.rowTokens } : {}));
+            const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
+            const ap = wm ? await applyRegisteredTextStyles(wm.roots, r.styleIds) : null;
+            const mainsApplied = wm && ap ? unitsOfIds(ap.appliedIds, wm.unitOf) : [];
+            post(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+              type: "TEXT_STYLES_RESULT",
+              created: r.created,
+              updated: r.updated,
+              bound: r.bound,
+              missing: r.missing,
+              notes: r.notes
+            }, msg.reqId != null ? { reqId: msg.reqId } : {}), ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}), mainsApplied.length ? { mainsApplied } : {}), r.noRow ? { noRow: r.noRow } : {}));
+            await syncHiding();
+            commitUndo(figma);
+            await postPrereq();
+          } catch (e) {
+            commitUndo(figma);
+            throw e;
+          }
           break;
         }
         case "PREVIEW_TEXT_STYLES": {

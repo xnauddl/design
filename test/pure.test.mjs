@@ -3928,3 +3928,9 @@ test('B.132 RA-D8 ④ — 항목 모양이 틀린 생성 기록은 없는 기록
     assert.ok(css.includes('--typography-c-line-height: var(--line-height-20-2);'));
   });
 }
+
+test('B.134 RS-D8 — 마지막 확인 시각이 미래면(시계를 뒤로) 등급은 두고 stale', () => {
+  const now = Date.UTC(2027, 0, 1);
+  const cache = { key: 'K', tier: 'paid', expiresAt: now + 30 * 864e5, lastVerified: now + 5 * 864e5, userId: 'u' };
+  assert.deepEqual(evaluateLicense(cache, now), { tier: 'paid', status: 'active', stale: true });
+});

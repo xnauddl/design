@@ -64,6 +64,7 @@ let cache: LicenseCache | null = null; // 검증된 라이선스 캐시(우선)
 let bindCancel = false; // UX6: 진행 중 바인딩 취소 플래그
 let importCancel = false; // JSON 가져오기 쓰기 취소(docs/json-import.md §2 ④)
 let unusedCancel = false; // 안 쓰는 변수 읽기 · 다시 확인 취소(docs/unused-vars.md §5 — bindCancel과 따로)
+let bindCancelTurn = 0; // B.134 RS-D3 — [취소]가 온 때의 찾기 차례. 잠금을 기다리던 찾기도 이 차례 이하면 걷지 않는다
 let bindFindTurn = 0; // 찾기(preview) 요청 차례(IA v4 §7) — 더 새 찾기가 있을 때만 앞 찾기를 버린다
 /** 찾기 · 연결 요청 줄(IA v4 §7) — 앞 요청이 끝나야 다음이 돈다. 겹쳐 깨어나지 않는다. */
 let bindChain: Promise<void> = Promise.resolve();
@@ -672,44 +673,49 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         if (!msg.preview && !msg.globalOnly && !requirePaid('tokens', msg.reqId)) break;
         // UX1: preview면 변수를 만들지 않고 예정 수만 집계. base는 값 환산에 쓰이므로 양쪽 다 전달.
         // 무료면 가져온 Semantic(dsl.imported)은 재사용 후보가 아니다(docs/json-import.md §5 ② — B.128 JI-D10)
-        const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
-        // 쓰임 역할 — Global을 만든 직후 같은 처리 · 같은 ⌘Z 안에서(§2.12 12.10). 미리보기는 만들 수만 센다.
-        // 같은 이름의 직접 만든 변수라 건너뛴 토큰은 그 토큰을 가리킬 역할도 만들지 않는다(§4.9).
-        const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
-        const roleRows: RoleRow[] = [];
-        const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : undefined, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
-        // 팔레트 재적용(replacePalette): 이번 팔레트에 없는 이전 팔레트 색 변수 정리(사용자 변수 보존).
-        // 무료는 Global 안에서만 지운다(Semantic을 건드리지 않음 — ia-v4 §4.3a "브랜드 팔레트 무료").
-        const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t) => t.name), { globalOnly: !isPaid() }) : 0;
-        let summary = t('create.sumGlobals', { n: s.globals, c: s.created, u: s.updated });
-        if (roles) summary += t('create.sumRoles', { n: roles });
-        if (pruned) summary += t('create.sumPruned', { n: pruned });
-        // base 반영 — 비-px 값이 실제로 얼마가 되는지 요약에 노출. base를 바꾸면 이 줄이 바뀐다.
-        if (s.conversions.length) {
-          const px = (n: number): string => String(Math.round(n * 100) / 100);
-          const ex = s.conversions.slice(0, 2).map((c) => `${c.from}→${px(c.to)}px`).join(', ');
-          const morePart = s.conversions.length > 2 ? t('create.sumBaseMore') : '';
-          summary += t('create.sumBase', { base: msg.base, n: s.conversions.length, examples: ex, morePart });
-        }
-        if (s.skippedManual) summary += t('create.sumManual', { n: s.skippedManual });
-        // 미리보기는 토큰별 상태 · Semantic 줄을 함께 싣는다(IA v4 §4.3 — 만들기 화면의 상태 태그 · Semantic 묶음).
-        const tokenStates: Record<string, TokenState> | undefined = msg.preview && s.tokenStates ? Object.fromEntries(s.tokenStates) : undefined;
-        post({
-          type: 'CREATE_RESULT',
-          created: s.created,
-          updated: s.updated,
-          ...(msg.preview ? {} : { changedCount: s.changedCount }),
-          summary,
-          preview: msg.preview,
-          roles,
-          ...(s.skippedManual ? { skippedManual: s.skippedManual } : {}),
-          ...(msg.reqId != null ? { reqId: msg.reqId } : {}),
-          ...(msg.preview ? { tokenStates: tokenStates ?? {}, roleRows } : {}),
-        });
-        if (!msg.preview) {
-          await syncHiding(); // S-3b
-          commitUndo(figma); // UX2: 토큰 생성 전체를 단일 Undo로
-          await postPrereq(); // #11: 토큰 생성 → 시맨틱/바인딩 전제 충족 갱신
+        try {
+          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
+          // 쓰임 역할 — Global을 만든 직후 같은 처리 · 같은 ⌘Z 안에서(§2.12 12.10). 미리보기는 만들 수만 센다.
+          // 같은 이름의 직접 만든 변수라 건너뛴 토큰은 그 토큰을 가리킬 역할도 만들지 않는다(§4.9).
+          const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
+          const roleRows: RoleRow[] = [];
+          const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : undefined, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
+          // 팔레트 재적용(replacePalette): 이번 팔레트에 없는 이전 팔레트 색 변수 정리(사용자 변수 보존).
+          // 무료는 Global 안에서만 지운다(Semantic을 건드리지 않음 — ia-v4 §4.3a "브랜드 팔레트 무료").
+          const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t) => t.name), { globalOnly: !isPaid() }) : 0;
+          let summary = t('create.sumGlobals', { n: s.globals, c: s.created, u: s.updated });
+          if (roles) summary += t('create.sumRoles', { n: roles });
+          if (pruned) summary += t('create.sumPruned', { n: pruned });
+          // base 반영 — 비-px 값이 실제로 얼마가 되는지 요약에 노출. base를 바꾸면 이 줄이 바뀐다.
+          if (s.conversions.length) {
+            const px = (n: number): string => String(Math.round(n * 100) / 100);
+            const ex = s.conversions.slice(0, 2).map((c) => `${c.from}→${px(c.to)}px`).join(', ');
+            const morePart = s.conversions.length > 2 ? t('create.sumBaseMore') : '';
+            summary += t('create.sumBase', { base: msg.base, n: s.conversions.length, examples: ex, morePart });
+          }
+          if (s.skippedManual) summary += t('create.sumManual', { n: s.skippedManual });
+          // 미리보기는 토큰별 상태 · Semantic 줄을 함께 싣는다(IA v4 §4.3 — 만들기 화면의 상태 태그 · Semantic 묶음).
+          const tokenStates: Record<string, TokenState> | undefined = msg.preview && s.tokenStates ? Object.fromEntries(s.tokenStates) : undefined;
+          post({
+            type: 'CREATE_RESULT',
+            created: s.created,
+            updated: s.updated,
+            ...(msg.preview ? {} : { changedCount: s.changedCount }),
+            summary,
+            preview: msg.preview,
+            roles,
+            ...(s.skippedManual ? { skippedManual: s.skippedManual } : {}),
+            ...(msg.reqId != null ? { reqId: msg.reqId } : {}),
+            ...(msg.preview ? { tokenStates: tokenStates ?? {}, roleRows } : {}),
+          });
+          if (!msg.preview) {
+            await syncHiding(); // S-3b
+            commitUndo(figma); // UX2: 토큰 생성 전체를 단일 Undo로
+            await postPrereq(); // #11: 토큰 생성 → 시맨틱/바인딩 전제 충족 갱신
+          }
+        } catch (e) {
+          if (!msg.preview) commitUndo(figma); // B.134 RS-D2 — 도중 예외여도 쓴 것을 한 묶음으로 닫는다
+          throw e;
         }
         break;
       }
@@ -724,6 +730,12 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         if (msg.preview && myTurn !== bindFindTurn) {
           // 기다리는 사이 더 새 요청이 왔다 — 이 찾기는 버린다(실제 연결은 버리지 않는다). 버린 찾기에도 "취소됨"으로 답한다 —
           // UI는 낡은 reqId라 화면에 쓰지 않고, 작업 추적(opReceived)은 그 reqId 작업을 끝낸다(ia-v4 §4.11a ① "밀려난 찾기에도 답한다").
+          release();
+          post({ type: 'APPLY_RESULT', preview: true, cancelled: true, bound: 0, skipped: 0, reasons: {}, ...rid(msg) });
+          break;
+        }
+        if (msg.preview && myTurn <= bindCancelTurn) {
+          // 잠금을 기다리는 사이 [취소]가 왔다(B.134 RS-D3) — 걷지 않고 "취소됨"으로 답한다(밀려난 찾기와 같은 꼴).
           release();
           post({ type: 'APPLY_RESULT', preview: true, cancelled: true, bound: 0, skipped: 0, reasons: {}, ...rid(msg) });
           break;
@@ -784,6 +796,9 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           selfSelect = true; // 선택이 바뀐 게 아니다 — UI가 방금 그린 결과 트리를 지우지 않게
           postSelection(); // 선택 상태 갱신(선택은 그대로라 selectionchange가 안 온다)
         }
+        } catch (e) {
+          if (!msg.preview) commitUndo(figma); // B.134 RS-D2 — 도중 예외여도 쓴 것을 한 묶음으로 닫는다(잠금 안)
+          throw e;
         } finally {
           bindLinkRunning = false;
           release();
@@ -813,14 +828,19 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       case 'SELECT_VAR_USERS': {
         // 그때 새로 찾아서 고른다 — 선택은 최대 200개(SELECT_CAP).
         const r = findUsers(await resolveRoots(msg.nodeIds), new Set(msg.varIds));
-        const pick = r.nodes.slice(0, SELECT_CAP);
+        // 지금 페이지 것만 거른 뒤 200개(B.134 RS-D1 — 다른 페이지 노드를 selection에 넣으면 런타임이 거부한다).
+        const onPage = r.nodes.filter((n) => {
+          for (let p: BaseNode | null = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
+          return false;
+        });
+        const pick = onPage.slice(0, SELECT_CAP);
         if (pick.length) {
           const cur = figma.currentPage.selection;
           if (pick.length !== cur.length || pick.some((n, i) => cur[i] !== n)) selfSelect = true;
           figma.currentPage.selection = pick;
           figma.viewport.scrollAndZoomIntoView(pick);
         }
-        post({ type: 'SELECT_RESULT', ...rid(msg), found: pick.length, requested: r.nodes.length, capped: r.nodes.length > SELECT_CAP });
+        post({ type: 'SELECT_RESULT', ...rid(msg), found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP });
         break;
       }
       case 'CANCEL': {
@@ -832,6 +852,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           unusedCancel = true; // 안 쓰는 변수 읽기 · 확인만 — 찾기(bindCancel)는 건드리지 않는다(docs/unused-vars.md §5)
           break;
         }
+        bindCancelTurn = bindFindTurn; // RS-D3 — 연결 검사 앞에서 적는다(잠금을 기다리는 찾기도 취소)
         if (bindLinkRunning) break; // 실제 연결은 취소하지 않는다(IA v4 §4.3 — 마법사 연결)
         bindCancel = true; // UX6: 다음 양보 지점에서 중단
         break;
@@ -963,8 +984,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           strategy: 'layer-renamer',
         });
         post({ type: 'RENAME_RESULT', changes: r.changes, nodes: r.nodes, applied: r.applied, ...(msg.reqId != null ? { reqId: msg.reqId } : {}) });
-        if (r.applied && r.changes.length) {
-          commitUndo(figma); // UX2: 리네임 전체를 단일 Undo로
+        if (r.applied && (r.changes.length || r.recordWrites)) {
+          commitUndo(figma); // UX2: 리네임 전체를 단일 Undo로 — 이름은 그대로고 기록만 바뀌어도(B.134 RS-D5)
         }
         if (r.applied) {
           selfSelect = true;
@@ -1238,27 +1259,32 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'CREATE_TEXT_STYLES': {
         if (!requireTextStyles(msg.reqId)) break;
-        const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true, ...(msg.varTokens ? { varTokens: msg.varTokens } : {}), ...(msg.rowTokens ? { rowTokens: msg.rowTokens } : {}) });
-        // 바로 연결(IA v4 §4.3 "타이포 등록") — 방금 등록 · 갱신한 스타일만 그 루트들의 글자에 붙인다. 같은 메시지라 ⌘Z 한 번.
-        // ② 바로 연결 — 메인 안 글자에도 붙이고, 붙인 글자의 메인 단위를 mainsApplied로(ia-v3 §2.11 11번)
-        const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
-        const ap = wm ? await applyRegisteredTextStyles(wm.roots, r.styleIds) : null;
-        const mainsApplied = wm && ap ? unitsOfIds(ap.appliedIds, wm.unitOf) : [];
-        post({
-          type: 'TEXT_STYLES_RESULT',
-          created: r.created,
-          updated: r.updated,
-          bound: r.bound,
-          missing: r.missing,
-          notes: r.notes,
-          ...(msg.reqId != null ? { reqId: msg.reqId } : {}),
-          ...(ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}),
-          ...(mainsApplied.length ? { mainsApplied } : {}),
-          ...(r.noRow ? { noRow: r.noRow } : {}),
-        });
-        await syncHiding(); // S-3b
-        commitUndo(figma); // UX2: 변수+스타일 생성(+ 바로 연결)을 단일 Undo로
-        await postPrereq(); // 스타일·시맨틱 변수 생성 반영 → 「기존만 연결」 등 전제 게이트 갱신
+        try {
+          const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true, ...(msg.varTokens ? { varTokens: msg.varTokens } : {}), ...(msg.rowTokens ? { rowTokens: msg.rowTokens } : {}) });
+          // 바로 연결(IA v4 §4.3 "타이포 등록") — 방금 등록 · 갱신한 스타일만 그 루트들의 글자에 붙인다. 같은 메시지라 ⌘Z 한 번.
+          // ② 바로 연결 — 메인 안 글자에도 붙이고, 붙인 글자의 메인 단위를 mainsApplied로(ia-v3 §2.11 11번)
+          const wm = msg.applyTo ? await withLocalMains(await resolveRoots(msg.applyTo)) : null;
+          const ap = wm ? await applyRegisteredTextStyles(wm.roots, r.styleIds) : null;
+          const mainsApplied = wm && ap ? unitsOfIds(ap.appliedIds, wm.unitOf) : [];
+          post({
+            type: 'TEXT_STYLES_RESULT',
+            created: r.created,
+            updated: r.updated,
+            bound: r.bound,
+            missing: r.missing,
+            notes: r.notes,
+            ...(msg.reqId != null ? { reqId: msg.reqId } : {}),
+            ...(ap ? { applied: ap.applied, applySkipped: ap.applySkipped, applyReasons: ap.applyReasons } : {}),
+            ...(mainsApplied.length ? { mainsApplied } : {}),
+            ...(r.noRow ? { noRow: r.noRow } : {}),
+          });
+          await syncHiding(); // S-3b
+          commitUndo(figma); // UX2: 변수+스타일 생성(+ 바로 연결)을 단일 Undo로
+          await postPrereq(); // 스타일·시맨틱 변수 생성 반영 → 「기존만 연결」 등 전제 게이트 갱신
+        } catch (e) {
+          commitUndo(figma); // B.134 RS-D2 — 도중 예외여도 쓴 것을 한 묶음으로 닫는다
+          throw e;
+        }
         break;
       }
       case 'PREVIEW_TEXT_STYLES': {

@@ -15044,3 +15044,128 @@ test('B.133 RA-D12 모드 읽기 — resolvedVariableModes가 {}면 조상(페�
   const r = await bindSelectedItems([{ nodeId: 'r', field: 'fills', index: 0, variableId: inverse.id }]);
   assert.equal(r.reasons.changed, 1, '다시 확인도 Dark로');
 });
+
+/* ---------- B.134 (ia-v4 §2.19) ---------- */
+test('B.134 RS-D6 — 한 연결에서 새 역할 둘 → 플러그인 Semantic 컬렉션은 하나 · 변수 목록은 묶음마다 한 번 읽음', async () => {
+  const figma = installFigma();
+  await createTokens([
+    { name: 'color/0066ff', category: 'color', sources: ['fill'], value: '#0066ff' },
+    { name: 'color/ff0000', category: 'color', sources: ['stroke'], value: '#ff0000' },
+  ], 16);
+  const g1 = findVar(figma, 'Global', 'color/0066ff');
+  const g2 = findVar(figma, 'Global', 'color/ff0000');
+  const mk = (id, fills, strokes) => ({ type: 'RECTANGLE', id, name: id, fills, strokes, boundVariables: {}, setBoundVariable() {} });
+  const a = mk('a', [{ type: 'SOLID', color: { r: 0, g: 0.4, b: 1 }, visible: true }], []);
+  const b = mk('b', [], [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, visible: true }]);
+  registerNodes(figma, [a, b]);
+  let reads = 0;
+  const orig = figma.variables.getLocalVariablesAsync;
+  figma.variables.getLocalVariablesAsync = async () => { reads++; return orig(); };
+  const r = await bindSelectedItems([
+    { nodeId: 'a', field: 'fills', index: 0, variableId: g1.id, newRole: { name: 'color/background/default', globalId: g1.id, scopes: ['SHAPE_FILL'] } },
+    { nodeId: 'b', field: 'strokes', index: 0, variableId: g2.id, newRole: { name: 'color/border/default', globalId: g2.id, scopes: ['STROKE_COLOR'] } },
+  ]);
+  figma.variables.getLocalVariablesAsync = orig;
+  assert.equal(r.bound, 2);
+  assert.equal(r.newRoles, 2);
+  const cols = (await figma.variables.getLocalVariableCollectionsAsync()).filter((c) => /semantic/i.test(c.name));
+  assert.equal(cols.length, 1, 'Semantic 컬렉션이 둘 생기지 않음');
+  assert.equal(reads, 1, '묶음 하나 = 변수 목록 한 번(새 역할마다 다시 읽지 않음)');
+});
+
+test('B.134 RS-D7 — 숫자 · 글자 자리도 연결 직전 용도를 다시 본다(찾은 뒤 용도를 줄이면 "그 사이 바뀜")', async () => {
+  const figma = installFigma();
+  const col = figma.variables.createVariableCollection('Mine');
+  const w = figma.variables.createVariable('size/40', col, 'FLOAT');
+  w.setValueForMode(col.defaultModeId, 40);
+  w.scopes = ['CORNER_RADIUS']; // 크기에는 못 씀
+  const fs = figma.variables.createVariable('font/16', col, 'FLOAT');
+  fs.setValueForMode(col.defaultModeId, 16);
+  fs.scopes = ['WIDTH_HEIGHT']; // 글자 크기에는 못 씀
+  const box = { type: 'FRAME', id: 'w', name: 'w', width: 40, height: 40, fills: [], children: [], layoutMode: 'NONE', boundVariables: {}, setBoundVariable() { throw new Error('붙이면 안 됨'); } };
+  const txt = { type: 'TEXT', id: 't', name: 't', characters: 'Hi', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16, fills: [], boundVariables: {}, setRangeBoundVariable() { throw new Error('붙이면 안 됨'); } };
+  registerNodes(figma, [box, txt]);
+  const r = await bindSelectedItems([
+    { nodeId: 't', field: 'fontSize', variableId: fs.id },
+    { nodeId: 'w', field: 'width', variableId: w.id },
+  ]);
+  assert.equal(r.bound, 0);
+  assert.equal(r.reasons.changed, 2);
+});
+
+test('B.134 RS-D5 — 이름은 그대로고 역할 기록만 바뀌면 recordWrites > 0', async () => {
+  installFigma();
+  const store = new Map();
+  const pd = (id) => ({ getPluginData: (k) => store.get(id + k) ?? '', setPluginData: (k, v) => { if (v) store.set(id + k, v); else store.delete(id + k); } });
+  const page = { type: 'PAGE', id: 'p', name: 'Page' };
+  const kid = { type: 'TEXT', id: 'k', name: 'Text', characters: 'Sign in', fontSize: 14, x: 0, y: 0, width: 50, height: 20, visible: true, locked: false, fills: [], ...pd('k') };
+  const btn = { type: 'FRAME', id: 'b', name: 'Frame 9', layoutMode: 'HORIZONTAL', children: [kid], x: 0, y: 0, width: 120, height: 40, visible: true, locked: false, cornerRadius: 8, fills: [{ type: 'SOLID', color: { r: 0, g: 0.4, b: 1 }, visible: true }], parent: page, ...pd('b') };
+  kid.parent = btn;
+  const first = await renameSelection([btn], { apply: true, maxDepth: 8, strategy: 'layer-renamer' });
+  assert.ok(first.changes.length > 0);
+  const again = await renameSelection([btn], { apply: true, maxDepth: 8, strategy: 'layer-renamer' });
+  assert.equal(again.changes.length, 0);
+  assert.equal(again.recordWrites, 0, '같은 기록이면 0(멱등)');
+  for (const k of [...store.keys()]) if (k.startsWith('b')) store.delete(k); // 역할 기록만 지움
+  const third = await renameSelection([btn], { apply: true, maxDepth: 8, strategy: 'layer-renamer' });
+  assert.equal(third.changes.length, 0);
+  assert.ok(third.recordWrites > 0, '이름은 그대로 · 기록은 다시 씀');
+});
+
+test('B.134 RS-D4 — 자유 배치 같은 모양 프레임 2000개 이름 정리 미리보기가 멈추지 않는다', async () => {
+  installFigma();
+  const page = { type: 'PAGE', id: 'p', name: 'Page' };
+  const root = { type: 'FRAME', id: 'root', name: 'Root', layoutMode: 'NONE', children: [], x: 0, y: 0, width: 4000, height: 4000, visible: true, locked: false, fills: [], parent: page };
+  for (let i = 0; i < 2000; i++) {
+    const r = { type: 'RECTANGLE', id: 'r' + i, name: 'Rectangle', x: 0, y: 0, width: 8, height: 8, visible: true, locked: false, fills: [] };
+    const f = { type: 'FRAME', id: 'f' + i, name: 'Frame', layoutMode: 'NONE', children: [r], x: (i % 50) * 80, y: Math.floor(i / 50) * 80, width: 60, height: 60, visible: true, locked: false, fills: [], parent: root };
+    r.parent = f;
+    root.children.push(f);
+  }
+  const t0 = Date.now();
+  const out = await renameSelection([root], { apply: false, maxDepth: 3, strategy: 'layer-renamer' });
+  const ms = Date.now() - t0;
+  assert.ok(out.nodes.length > 2000);
+  assert.ok(ms < 3000, `미리보기 ${ms}ms`);
+});
+
+test('B.134 RS-D1 · RS-D2 — 쓰는 레이어 고르기는 지금 페이지만 · 실제 연결 도중 예외도 ⌘Z 묶음을 닫는다', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  figma.viewport = { scrollAndZoomIntoView() {} };
+  const here = { type: 'FRAME', id: 'h', name: 'h', visible: true, fills: [], children: [], parent: { type: 'PAGE', id: 'page' }, boundVariables: { width: { type: 'VARIABLE_ALIAS', id: 'V1' } } };
+  const there = { type: 'FRAME', id: 'x', name: 'x', visible: true, fills: [], children: [], parent: { type: 'PAGE', id: 'other' }, boundVariables: { width: { type: 'VARIABLE_ALIAS', id: 'V1' } } };
+  registerNodes(figma, [here, there]);
+  let out = await p.send({ type: 'SELECT_VAR_USERS', nodeIds: ['h', 'x'], varIds: ['V1'], reqId: 1 });
+  const sr = ofType(out, 'SELECT_RESULT')[0];
+  assert.equal(sr.found, 1);
+  assert.equal(sr.requested, 2);
+  assert.deepEqual(figma.currentPage.selection.map((n) => n.id), ['h']);
+  // RS-D2 — 실제 연결이 예외로 끝나도 커밋, 미리보기는 커밋 안 함
+  figma.variables.getLocalVariableCollectionsAsync = async () => { throw new Error('boom'); };
+  const before = figma._undo ?? 0;
+  out = await p.send({ type: 'APPLY', preview: true, nodeIds: ['h'], reqId: 2 }).catch(() => []);
+  assert.equal(figma._undo ?? 0, before, '미리보기는 커밋 안 함');
+  out = await p.send({ type: 'APPLY', preview: false, nodeIds: ['h'], reqId: 3 }).catch(() => []);
+  assert.equal(figma._undo ?? 0, before + 1, '예외여도 한 번 커밋');
+});
+
+test('B.134 RS-D3 — 실제 연결이 잠금을 쥔 동안 기다리던 찾기에 [취소] → 걷지 않고 cancelled로 답한다', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma);
+  const kids = [];
+  for (let i = 0; i < 120; i++) kids.push({ type: 'RECTANGLE', id: 'k' + i, name: 'k', width: 10, height: 10, fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, visible: true }], boundVariables: {}, setBoundVariable() {} });
+  const root = { type: 'FRAME', id: 'r', name: 'r', visible: true, fills: [], children: kids, parent: { type: 'PAGE', id: 'page' }, boundVariables: {}, setBoundVariable() {} };
+  for (const k of kids) k.parent = root;
+  registerNodes(figma, [root, ...kids]);
+  p.posted.length = 0;
+  const link = figma.ui.onmessage({ type: 'APPLY', preview: false, nodeIds: ['r'], reqId: 1 });
+  const find = figma.ui.onmessage({ type: 'APPLY', preview: true, nodeIds: ['r'], reqId: 2 });
+  await figma.ui.onmessage({ type: 'CANCEL' });
+  await Promise.all([link, find]);
+  const res = p.posted.filter((m) => m.type === 'APPLY_RESULT');
+  const f = res.find((m) => m.reqId === 2);
+  assert.equal(f.cancelled, true, '기다리던 찾기는 취소');
+  assert.equal(f.candidates, undefined, '걷지 않음');
+  assert.ok(!res.find((m) => m.reqId === 1).cancelled, '실제 연결은 취소하지 않음');
+});

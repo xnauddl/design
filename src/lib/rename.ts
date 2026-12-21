@@ -64,6 +64,8 @@ export interface RenameOutcome {
   /** 선택 서브트리 전체(미리보기 트리 #13용). 영향 노드는 `after` 보유. */
   nodes: RenameNode[];
   applied: boolean;
+  /** 적용 때 바뀐 기록 수 — 역할 쓰기 · 지우기 + 떼기 전 이름 + 지킨 이름(B.134 RS-D5 — 이름이 그대로여도 ⌘Z 묶음을 닫는다). */
+  recordWrites: number;
 }
 
 /** 순회 중 수집물(변경분 + 트리 노드). */
@@ -72,13 +74,16 @@ interface Collect {
   nodes: RenameNode[];
   /** 레이어 패널 순서용(LR-D53) — 노드가 실제 부모 자식 배열에서 몇 번째인지(Layer Renamer에서만 채움). */
   layerIdx?: Map<string, number>;
+  /** 적용 때 바뀐 기록 수(RS-D5). */
+  writes: number;
 }
 
 export async function renameSelection(
   selection: readonly SceneNode[],
   opts: Opts,
 ): Promise<RenameOutcome> {
-  const col: Collect = { changes: [], nodes: [], ...(opts.strategy === 'legacy' ? {} : { layerIdx: new Map<string, number>() }) };
+  REPEAT_CACHE = new WeakMap(); // 한 번의 이름 정리 안에서만(RS-D4)
+  const col: Collect = { changes: [], nodes: [], writes: 0, ...(opts.strategy === 'legacy' ? {} : { layerIdx: new Map<string, number>() }) };
   SEL_ROOTS = new Set(selection); // B.96 LR-D70 ⓓ — 실제 선택 경계
   const safeOpts: Opts = {
     ...opts,
@@ -100,7 +105,7 @@ export async function renameSelection(
     null,
   );
   if (safeOpts.strategy === 'layer-renamer') panelOrder(col, selection);
-  return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
+  return { changes: col.changes, nodes: col.nodes, applied: opts.apply, recordWrites: col.writes };
 }
 
 /**
@@ -497,14 +502,22 @@ function lrItemKey(node: SceneNode): string | null {
 }
 
 /** 형제 가운데 반복 항목(같은 열쇠 3개 이상 — 숨은 형제도 셈). */
+/** 형제 배열 → 반복 항목(B.134 RS-D4 — 같은 무리는 한 배열을 함께 받으므로 한 번의 이름 정리 안에서 한 번만 센다). */
+let REPEAT_CACHE = new WeakMap<readonly SceneNode[], Set<SceneNode>>();
 function lrRepeatItems(siblings: readonly SceneNode[]): Set<SceneNode> {
+  const hit = REPEAT_CACHE.get(siblings);
+  if (hit) return hit;
   const byKey = new Map<string, SceneNode[]>();
   for (const n of siblings) {
     const k = lrItemKey(n);
-    if (k) byKey.set(k, [...(byKey.get(k) ?? []), n]);
+    if (!k) continue;
+    const list = byKey.get(k);
+    if (list) list.push(n);
+    else byKey.set(k, [n]);
   }
   const out = new Set<SceneNode>();
   for (const list of byKey.values()) if (list.length >= 3) for (const n of list) out.add(n);
+  REPEAT_CACHE.set(siblings, out);
   return out;
 }
 
@@ -990,10 +1003,10 @@ async function recurse(
       }
       // 판정한 역할을 노드에 남긴다 — 다음 이름 정리와 텍스트 스타일 label 판정이 읽어 이름 파싱 추측을 없앤다.
       // 이름이 안 바뀐 재실행에서도 기록해 예전 리네임 결과에 값을 채운다(멱등).
-      if (opts.apply && decided.role) writeRole(node, decided.role);
-      if (opts.apply) writeNameKey(node, nameKey ?? null);
+      if (opts.apply && decided.role && writeRole(node, decided.role)) col.writes++;
+      if (opts.apply && writeNameKey(node, nameKey ?? null)) col.writes++;
       // 지킨 이름 표시(S-2b SC-D51) — 사람 이름을 지킨 노드는 지금 이름, 아니면 지운다(다음 실행에서 ⓐ로 바뀌지 않게).
-      if (opts.apply) writeKept(node, decided.kept ? before : null);
+      if (opts.apply && writeKept(node, decided.kept ? before : null)) col.writes++;
       // 맥락: 일반 레이아웃(passthrough)은 받은 맥락을 그대로 통과, 그 외엔 내 새 이름.
       // 이름 힌트로 이름을 둔 노드는 이름이 아니라 기록한 역할 낱말을 넘긴다(디자이너 낱말을 자손이 베끼지 않게).
       contextForChildren = decided.ctxPass ? ancestorName : decided.ctxName ?? (decided.passthrough ? ancestorName : decided.name);
@@ -1001,8 +1014,7 @@ async function recurse(
     }
     // B.94 LR-D68 — 인스턴스 · 컴포넌트 · 세트는 이름 · keep 그대로, 메인 이름의 역할만 기록하거나 맞지 않는 옛 값을 지운다.
     if (opts.apply && decided.skip && (decided.keep === 'instance' || decided.keep === 'component')) {
-      if (decided.role) writeRole(node, decided.role);
-      else if (decided.clearRole) clearRole(node);
+      if (decided.role ? writeRole(node, decided.role) : decided.clearRole && clearRole(node)) col.writes++;
     }
 
     // 영향 여부와 무관하게 트리에 담는다(전체 서브트리 + 영향 노드 강조).
