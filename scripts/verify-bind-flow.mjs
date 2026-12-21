@@ -7197,8 +7197,8 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 끝에서 → 처음(선택)으로 돈다', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true');
   await p.click('#tabbtn-tools');
   const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
-  check('S-6b 목록 다섯 줄(B.127 스타일 → 변수 · B.106 컴포넌트 만들기 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
-    rows.length === 5 && rows[3].t === 'stv' && rows[3].lock === '' && rows[4].t === 'component' && rows[4].lock === '' && rows[4].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
+  check('S-6b 목록 여섯 줄(B.127 스타일 → 변수 · B.106 컴포넌트 만들기 · B.130 Arrange variants 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
+    rows.length === 6 && rows[5].t === 'arrange' && rows[5].lock === '' && rows[5].a === "Arrange variants · Line up a set's variants in a labeled grid · Free" && rows[3].t === 'stv' && rows[3].lock === '' && rows[4].t === 'component' && rows[4].lock === '' && rows[4].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
   check('S-6b 안내 글 · 임시 알림 없음(S-6c1)', (await p.textContent('#toolList .tools-intro')) === 'Creates in the file — no selection needed' && (await p.$('#toolList .tools-temp')) === null);
   const badList = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
@@ -10305,6 +10305,97 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   await p.waitForTimeout(40);
   check('B.128 가져오기 뒤 다시 읽은 표로 목록이 되면 포커스 → 머리 줄 [가져오기]', (await p.evaluate(() => document.activeElement?.id)) === 'btnHeadImport', await p.evaluate(() => document.activeElement?.id));
+  await p.close();
+}
+{
+  // B.130 Arrange variants(ia-v4 §4.12) — 줄 · 읽기(AV_PEEK) · 막힘 · 고르개(서로 바꿈) · 칸 수 · 실행 · Toast · 되돌리기 · changed 오류
+  const p = await open(560, 'tools');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  check('B.130 도구 줄 — 맨 아래 · 🔒 없음 · "Free"', (await p.$$eval('#toolList .tool-row', (e) => e.at(-1).dataset.tool)) === 'arrange' && (await p.$eval('#toolList [data-tool="arrange"] .tool-beta', (e) => e.textContent)) === 'Free');
+  await p.click('#toolList [data-tool="arrange"]');
+  await p.waitForTimeout(40);
+  const pk = (await sent(p, 'AV_PEEK')).at(-1);
+  check('B.130 들어오면 AV_PEEK · 읽는 중 글 · [Arrange] 잠김', !!pk && (await p.$eval('#avEmptyText', (e) => e.textContent)) === 'Reading selection…' && (await p.getAttribute('#btnAvRun', 'aria-disabled')) === 'true' && (await p.textContent('#toolTitle')) === 'Arrange variants');
+  await recv(p, { type: 'AV_STATE', reqId: pk.reqId, reason: 'setErrors' });
+  await p.waitForTimeout(30);
+  check('B.130 막힘 — 점선 글 · Set 줄 숨김 · 왼쪽 수 없음', (await visible(p, '#avEmpty')) && !(await visible(p, '#avBody')) && (await p.$eval('#avEmptyText', (e) => e.textContent)) === "Fix the set's variant names in Figma first" && (await p.$eval('#avFootCount', (e) => e.textContent)) === '');
+  const props = [{ name: 'Size', values: ['S', 'M'] }, { name: 'Type', values: ['Primary', 'Ghost', 'Link'] }, { name: 'State', values: ['Default', 'Hover', 'Pressed'] }];
+  const variants = [];
+  let i = 0;
+  for (const sz of ['S', 'M']) for (const ty of ['Primary', 'Ghost', 'Link']) for (const st of ['Default', 'Hover', 'Pressed']) if (i++ < 16) variants.push({ id: `v${i}`, combo: { Size: sz, Type: ty, State: st }, w: 100, h: 40 });
+  const set = { id: 's1', name: 'Button', props, variants, defaultId: 'v1', undo: false };
+  // 선택이 바뀌면 다시 읽는다(② ㉡)
+  const n0 = (await sent(p, 'AV_PEEK')).length;
+  await recv(p, { type: 'SELECTION_STATE', count: 1, nodes: [] });
+  await p.waitForTimeout(30);
+  const pk2 = (await sent(p, 'AV_PEEK')).at(-1);
+  check('B.130 SELECTION_STATE → AV_PEEK 다시', (await sent(p, 'AV_PEEK')).length === n0 + 1);
+  await recv(p, { type: 'AV_STATE', reqId: pk2.reqId, set });
+  await p.waitForTimeout(30);
+  const txt = async (id) => p.$eval(id, (e) => e.textContent);
+  check('B.130 Set 줄 · 처음 축(값 많은 축 = 열, 같으면 Figma 순서) · 묶음 · 칸 수 · 빈칸 안내 · 아래 수',
+    (await txt('#avSetName')) === 'Button' && (await txt('#avSetMeta')) === 'Size · Type · State · 16 variants'
+    && (await p.$eval('#avCols', (e) => e.value)) === 'Type' && (await p.$eval('#avRows', (e) => e.value)) === 'State'
+    && (await txt('#avGroups')) === 'Size (2)' && (await txt('#avCells')) === '18 cells · 2 empty' && (await visible(p, '#avEmptyNote'))
+    && (await txt('#avFootCount')) === '16 variants' && !(await visible(p, '#avUndoLine')) && (await p.getAttribute('#btnAvRun', 'aria-disabled')) === null,
+    `${await txt('#avSetMeta')} | ${await txt('#avCells')}`);
+  await p.selectOption('#avCols', 'State');
+  await p.waitForTimeout(20);
+  check('B.130 같은 축을 고르면 서로 바꿈', (await p.$eval('#avCols', (e) => e.value)) === 'State' && (await p.$eval('#avRows', (e) => e.value)) === 'Type');
+  await p.selectOption('#avRows', '');
+  await p.waitForTimeout(20);
+  check('B.130 Rows None → 묶음 2축 · 칸 18', (await txt('#avGroups')) === 'Size (2) · Type (3)' && (await txt('#avCells')) === '18 cells · 2 empty');
+  await p.click('#avLabels');
+  await p.click('#btnAvRun');
+  await p.waitForTimeout(30);
+  const run = (await sent(p, 'AV_ARRANGE')).at(-1);
+  check('B.130 [Arrange] → AV_ARRANGE{setId · cols · rows null · labels 끔 · sig}', run && run.setId === 's1' && run.cols === 'State' && run.rows === null && run.labels === false && run.sig.length === 16, JSON.stringify(run));
+  check('B.130 실행 중 — [Arrange] 대기 잠금', (await p.getAttribute('#btnAvRun', 'aria-disabled')) === 'true');
+  await recv(p, { type: 'AV_ARRANGE_RESULT', reqId: run.reqId, n: 16, e: 2, labels: 'skipFont' });
+  await p.waitForTimeout(40);
+  const toast = async () => p.$eval('.ds-toast', (e) => ({ t: e.querySelector('.ds-toast__text')?.textContent, tip: e.querySelector('.ds-toast__text')?.getAttribute('title') ?? e.querySelector('[data-tip]')?.getAttribute('data-tip') ?? '', cls: e.className, act: e.querySelector('.ds-toast__action')?.textContent ?? '' })).catch(() => null);
+  const t1 = await toast();
+  check('B.130 경고 Toast — 글 · " — labels skipped" · 동작 [Undo arrange]', t1 && t1.t === 'Arranged 16 variants · 2 empty — labels skipped' && /warning/.test(t1.cls) && t1.act === 'Undo arrange', JSON.stringify(t1));
+  const pk3 = (await sent(p, 'AV_PEEK')).at(-1);
+  check('B.130 정리 뒤 다시 읽기', pk3.reqId > run.reqId);
+  await recv(p, { type: 'AV_STATE', reqId: pk3.reqId, set: { ...set, undo: true } });
+  await p.waitForTimeout(30);
+  check('B.130 같은 Set 다시 읽기 — 고른 축 유지 · 체크 기억 · 되돌리기 줄', (await p.$eval('#avCols', (e) => e.value)) === 'State' && (await p.$eval('#avRows', (e) => e.value)) === '' && !(await p.$eval('#avLabels', (e) => e.checked)) && (await visible(p, '#avUndoLine')));
+  await p.click('#btnAvUndo');
+  await p.waitForTimeout(30);
+  const un = (await sent(p, 'AV_UNDO')).at(-1);
+  check('B.130 [Undo arrange] → AV_UNDO{setId}', un && un.setId === 's1');
+  await recv(p, { type: 'ERROR', op: 'AV_UNDO', reqId: un.reqId, message: 'changed', code: 'changed' });
+  await p.waitForTimeout(40);
+  const t2 = await toast();
+  check('B.130 되돌리기 changed — 오류 Toast · [Try again] 없음 · 다시 읽기', t2 && t2.t === "The set changed — can't undo" && t2.act === '' && (await sent(p, 'AV_PEEK')).at(-1).reqId > un.reqId, JSON.stringify(t2));
+  const pk4 = (await sent(p, 'AV_PEEK')).at(-1);
+  await recv(p, { type: 'AV_STATE', reqId: pk4.reqId, set: { ...set, id: 's2', undo: true } });
+  await p.waitForTimeout(30);
+  check('B.130 다른 Set — 처음 축으로', (await p.$eval('#avCols', (e) => e.value)) === 'Type' && (await p.$eval('#avRows', (e) => e.value)) === 'State');
+  await p.click('#btnAvUndo');
+  await p.waitForTimeout(30);
+  const un2 = (await sent(p, 'AV_UNDO')).at(-1);
+  await recv(p, { type: 'AV_UNDONE', reqId: un2.reqId, n: 16 });
+  await p.waitForTimeout(40);
+  check('B.130 되돌리기 성공 Toast', (await toast())?.t === 'Put 16 variants back');
+  const pk5 = (await sent(p, 'AV_PEEK')).at(-1);
+  await recv(p, { type: 'AV_STATE', reqId: pk5.reqId, set: { ...set, id: 's2' } });
+  await p.waitForTimeout(30);
+  await p.click('#btnAvRun');
+  await p.waitForTimeout(30);
+  const run2 = (await sent(p, 'AV_ARRANGE')).at(-1);
+  await recv(p, { type: 'ERROR', op: 'AV_ARRANGE', reqId: run2.reqId, message: 'changed', code: 'changed' });
+  await p.waitForTimeout(40);
+  const t3 = await toast();
+  check('B.130 정리 changed — 오류 Toast · [Try again] 없음', t3 && t3.t === 'The set changed — check it and arrange again' && t3.act === '', JSON.stringify(t3));
+  if (process.env.SHOT_DIR) {
+    const pk6 = (await sent(p, 'AV_PEEK')).at(-1);
+    await recv(p, { type: 'AV_STATE', reqId: pk6.reqId, set: { ...set, id: 's2', undo: true } });
+    await p.waitForTimeout(30);
+    await p.screenshot({ path: `${process.env.SHOT_DIR}/b130-arrange.png` });
+  }
   await p.close();
 }
 

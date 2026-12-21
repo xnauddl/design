@@ -1197,6 +1197,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tr .stv-why { margin-left: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .stv-sum { font-size: var(--font-size-sm); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #stvFoot .grow { flex: 1; }
+    /* Arrange variants(§4.12) */
+    .av-sub { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-2) 0 var(--space-1); }
+    .av-set { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); min-width: 0; }
+    .av-set b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .av-meta { color: var(--color-text-secondary); font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+    .av-line { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; }
+    .av-line.av-groups { min-height: 30px; }
+    .av-lab { width: 72px; flex: none; font-size: var(--font-size-md); color: var(--color-text-primary); }
+    .av-line select { flex: 1; min-width: 0; }
+    .av-check { display: flex; align-items: center; gap: var(--space-1); min-height: 30px; }
+    .av-muted { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); padding: var(--space-0-5) 0; min-width: 0; }
+    .av-undo { display: flex; align-items: center; gap: var(--space-1); }
+    #avFoot .grow { flex: 1; }
     .tree.vlike .tr.stv-locked { opacity: .55; }
     .tr.stv-res { border: 0; }
     .tr.stv-res .tr-cnt { margin: 0; }
@@ -1920,6 +1933,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">Default steps or selected text as text styles</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="stv"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></span><span class="tool-tx"><b data-i18n="tools.stv">Styles to variables</b><small data-i18n="tools.stvSub">Connect variables to local styles</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Components and sets from frames inside a frame</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="arrange"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="tool-tx"><b data-i18n="tools.arrange">Arrange variants</b><small data-i18n="tools.arrangeSub">Line up a set's variants in a labeled grid</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.free">Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
@@ -2019,6 +2033,28 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
     </div>
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
+    <!-- Arrange variants(ia-v4 §4.12 — B.130) — 카드 없음(§2.8): 구분선 줄 · 여백 · 소제목. 결과는 Toast(T-D10). -->
+    <div id="toolArrange" class="tool-panel" hidden>
+      <div class="pal-hint" data-i18n="av.hint">Lines up variants in a grid — names unchanged</div>
+      <div class="av-sub" data-i18n="av.setHead">Component set</div>
+      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span></div>
+      <div id="avBody" hidden>
+        <div class="av-set"><b id="avSetName"></b><span class="av-meta" id="avSetMeta"></span></div>
+        <div class="av-sub" data-i18n="av.layout">Layout</div>
+        <div class="av-line"><label class="av-lab" for="avCols" data-i18n="av.cols">Columns</label><select id="avCols"></select></div>
+        <div class="av-line"><label class="av-lab" for="avRows" data-i18n="av.rows">Rows</label><select id="avRows"></select></div>
+        <div class="av-line av-groups"><span class="av-lab" data-i18n="av.groups">Groups</span><span class="av-muted" id="avGroups"></span></div>
+        <label class="inline av-check"><input id="avLabels" type="checkbox" checked /> <span data-i18n="av.labels">Show labels</span></label>
+        <div class="av-muted" id="avCells"></div>
+        <div class="av-muted" id="avEmptyNote" hidden data-i18n="av.emptyNote">Empty cells have no variant — nothing is created</div>
+        <div class="av-muted av-undo" id="avUndoLine" hidden><span data-i18n="av.undoNote">Arranged before</span><span aria-hidden="true">·</span><button class="link ds-btn--link" id="btnAvUndo" type="button" data-i18n="av.undo">Undo arrange</button></div>
+      </div>
+      <div class="sub-foot" id="avFoot">
+        <span class="av-muted" id="avFootCount"></span>
+        <span class="grow"></span>
+        <button id="btnAvRun" class="primary ds-btn--primary" type="button" data-i18n="av.run">Arrange</button>
+      </div>
+    </div>
     <div id="toolComponent" class="tool-panel" hidden>
       <nav class="cg-steps" id="cgSteps" data-i18n-aria-label="cg.stepsAria" aria-label="Steps"></nav>
       <div class="cg-recover" id="cgRecover" hidden></div>
@@ -2538,6 +2574,46 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.component": "Create components",
     "tools.componentSub": "Components and sets from frames inside a frame",
     "tools.beta": "Beta \xB7 Free",
+    // Arrange variants(ia-v4 §4.12 — B.130)
+    "tools.arrange": "Arrange variants",
+    "tools.arrangeSub": "Line up a set's variants in a labeled grid",
+    "tools.free": "Free",
+    "av.hint": "Lines up variants in a grid \u2014 names unchanged",
+    "av.setHead": "Component set",
+    "av.setMeta": "{props} \xB7 {n} {n#variant|variants}",
+    "av.layout": "Layout",
+    "av.cols": "Columns",
+    "av.rows": "Rows",
+    "av.groups": "Groups",
+    "av.none": "None",
+    "av.labels": "Show labels",
+    "av.cells": "{c} {c#cell|cells}",
+    "av.emptyPart": " \xB7 {e} empty",
+    "av.emptyNote": "Empty cells have no variant \u2014 nothing is created",
+    "av.undoNote": "Arranged before",
+    "av.undo": "Undo arrange",
+    "av.footCount": "{n} {n#variant|variants}",
+    "av.run": "Arrange",
+    "av.reading": "Reading selection\u2026",
+    "av.block.none": "Select a component set or variant",
+    "av.block.multi": "Select one component set",
+    "av.block.notSet": "This isn't part of a component set",
+    "av.block.remote": "Library set \u2014 open its file to arrange",
+    "av.block.otherPage": "Set is on another page \u2014 open it first",
+    "av.block.autoLayout": "Uses auto layout \u2014 turn it off first",
+    "av.block.tooMany": "This set has more than 400 variants",
+    "av.block.setErrors": "Fix the set's variant names in Figma first",
+    "av.block.error": "Couldn't read the selection \u2014 try again",
+    "av.done": "Arranged {n} {n#variant|variants}",
+    "av.donePart": " \xB7 {e} empty",
+    "av.warn.skipped": " \u2014 labels skipped",
+    "av.warn.font": "Couldn't load Inter or Roboto",
+    "av.warn.parentLayout": "Parent uses auto layout",
+    "av.undone": "Put {n} {n#variant|variants} back",
+    "av.err.changed": "The set changed \u2014 check it and arrange again",
+    "av.err.undoChanged": "The set changed \u2014 can't undo",
+    "op.avArrange": "Arrange variants",
+    "op.avUndo": "Undo arrange",
     "cg.stepsAria": "Steps",
     "cg.stepAnalyze": "Analyze",
     "cg.stepPreview": "Preview",
@@ -4734,6 +4810,38 @@ button.ds-tag { border: 0; cursor: pointer; }
     return set.size;
   }
 
+  // src/component/arrange.ts
+  function avAutoAxes(props) {
+    var _a3, _b, _c, _d;
+    const order = props.map((p, i) => ({ p, i })).sort((a, b) => b.p.values.length - a.p.values.length || a.i - b.i);
+    return { cols: (_b = (_a3 = order[0]) == null ? void 0 : _a3.p.name) != null ? _b : "", rows: (_d = (_c = order[1]) == null ? void 0 : _c.p.name) != null ? _d : null };
+  }
+  function avPick(cur, which, value) {
+    if (which === "cols") {
+      if (value == null || value === cur.cols) return cur;
+      return { cols: value, rows: value === cur.rows ? cur.cols : cur.rows };
+    }
+    if (value === cur.rows) return cur;
+    if (value != null && value === cur.cols) return cur.rows == null ? cur : { cols: cur.rows, rows: value };
+    return { cols: cur.cols, rows: value };
+  }
+  function avAxesValid(props, a) {
+    const has = (n) => props.some((p) => p.name === n);
+    return has(a.cols) && (a.rows == null || has(a.rows) && a.rows !== a.cols);
+  }
+  function avGroupProps(props, cols, rows) {
+    return props.filter((p) => p.name !== cols && p.name !== rows);
+  }
+  function avCounts(info, cols, rows) {
+    const n = (name) => {
+      var _a3, _b;
+      return name == null ? 1 : (_b = (_a3 = info.props.find((p) => p.name === name)) == null ? void 0 : _a3.values.length) != null ? _b : 1;
+    };
+    const g = avGroupProps(info.props, cols, rows).reduce((a, p) => a * p.values.length, 1);
+    const cells = n(cols) * n(rows) * g;
+    return { cells, empty: Math.max(0, cells - info.variants.length) };
+  }
+
   // src/lib/treeState.ts
   function headState(rows) {
     const free = rows.filter((r) => !r.locked);
@@ -6254,6 +6362,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
       "arrow-left-right": '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
       upload: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+      "layout-grid": '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
       "hash-plain": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
       hash: '<rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.36" style="stroke-width:1.2px"/><path d="M8.25 10.75H15.75M8.25 13.25H15.75M11.06 8.25L10.13 15.75M13.88 8.25L12.94 15.75" style="stroke-width:1px"/>'
     }
@@ -10389,7 +10498,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/ui.ts
   var lastSentMsg = null;
   function send(msg) {
-    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK") lastSentMsg = msg;
+    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "AV_PEEK") lastSentMsg = msg;
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
@@ -11969,6 +12078,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         bindLayerSelectPending = false;
         renderBindPrereq();
         cg.reread();
+        if (activeTab === "tools" && toolScreen === "arrange") toolRead();
         break;
       }
       case "PROGRESS":
@@ -14405,7 +14515,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       onChange: () => judgeToastSpace()
     }));
   }
-  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "varEmptyFoot", "paletteFoot", "darkFoot", "tsFoot", "stvFoot"];
+  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "varEmptyFoot", "paletteFoot", "darkFoot", "tsFoot", "stvFoot", "avFoot"];
   var TOAST_FOOT_IDS = [...FOOT_IDS, "cgFoot1", "cgFoot2", "cgFoot7", "cgFoot8"];
   function visibleFoot(ids = FOOT_IDS) {
     for (const id of ids) {
@@ -14685,6 +14795,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
     STV_RUN: { results: ["STV_RESULT"], label: "op.stv", go: () => goTool("stv"), write: true },
     // 스타일 → 변수(§4.11b — B.127)
+    // Arrange variants(§4.12 ⑦ — B.130)
+    AV_ARRANGE: { results: ["AV_ARRANGE_RESULT"], label: "op.avArrange", go: () => goTool("arrange"), write: true },
+    AV_UNDO: { results: ["AV_UNDONE"], label: "op.avUndo", go: () => goTool("arrange"), write: true },
     APPLY: { results: ["APPLY_RESULT"], label: "op.find", go: goLayer("bind"), write: false },
     // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
     APPLY_SELECTED: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: true },
@@ -14724,6 +14837,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
     "btnStvRun",
     // STV_RUN — 도구 탭 스타일 → 변수(§4.11b — B.127)
+    "btnAvRun",
+    // AV_ARRANGE — 도구 탭 Arrange variants(§4.12 — B.130)
+    "btnAvUndo",
+    // AV_UNDO
     "btnRename",
     // RENAME_APPLY
     "btnMakeRun",
@@ -14772,7 +14889,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       setWait($2(id), msg, "applyStatus");
     }
     if (palDeferred && !writeLockReason() && activeTab === "tools" && toolScreen === "palette" && !isMini) palRequestCount();
-    if (toolDeferred && !writeLockReason() && activeTab === "tools" && ((toolScreen === "dark" || toolScreen === "ts") && isPaid || toolScreen === "stv") && !isMini) toolRead();
+    if (toolDeferred && !writeLockReason() && activeTab === "tools" && ((toolScreen === "dark" || toolScreen === "ts") && isPaid || toolScreen === "stv" || toolScreen === "arrange") && !isMini) toolRead();
     cg.onLocks();
   }
   function onBindLinkingChanged() {
@@ -14905,7 +15022,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if ((why === "work" || why === "expand" && varTableOnExpand) && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
     if (why !== "enter") varTableOnExpand = false;
     if (activeTab === "tools" && toolScreen === "palette") palRequestCount();
-    if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts" || toolScreen === "stv")) toolRead();
+    if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts" || toolScreen === "stv" || toolScreen === "arrange")) toolRead();
     if (activeTab === "tools" && toolScreen === "component") cg.reread(true);
     if (activeTab === "select") {
       clearFindEnd();
@@ -15218,8 +15335,9 @@ button.ds-tag { border: 0; cursor: pointer; }
       row.setAttribute("aria-label", `${t(nm)} \xB7 ${t(sub)}${locked ? ` \xB7 ${t("common.paidTag")}` : ""}`);
     }
     toolRow("component").setAttribute("aria-label", `${t("tools.component")} \xB7 ${t("tools.componentSub")} \xB7 ${t("tools.beta")}`);
+    toolRow("arrange").setAttribute("aria-label", `${t("tools.arrange")} \xB7 ${t("tools.arrangeSub")} \xB7 ${t("tools.free")}`);
   }
-  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles", stv: "tools.stv", component: "tools.component" };
+  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles", stv: "tools.stv", component: "tools.component", arrange: "tools.arrange" };
   function showToolScreen(sc) {
     var _a3;
     const prev = toolScreen;
@@ -15238,6 +15356,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     $2("toolPalette").hidden = sc !== "palette";
     $2("toolComponent").hidden = sc !== "component";
     $2("toolStv").hidden = sc !== "stv";
+    $2("toolArrange").hidden = sc !== "arrange";
     renderToolLock();
     syncFootShadow();
     if (!changed || activeTab !== "tools") return;
@@ -15258,6 +15377,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       toolRead();
     }
     if (sc === "component") cg.enter();
+    if (sc === "arrange") {
+      avEnter();
+      toolRead();
+    }
   }
   function renderToolLock() {
     const paidTool = toolScreen === "dark" || toolScreen === "ts";
@@ -15300,6 +15423,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       else $2("btnGenDark").focus();
       return;
     }
+    if (toolScreen === "arrange") {
+      avEnterFocus();
+      return;
+    }
     if (toolScreen === "stv") {
       const first = $2("stvTree").querySelector("[data-tkey]");
       if ((first == null ? void 0 : first.dataset.tkey) && !$2("stvTree").hidden) focusRow($2("stvTree"), first.dataset.tkey);
@@ -15326,6 +15453,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (isMini || activeTab !== "tools") return;
     if (toolScreen === "stv") {
       stvRead();
+      return;
+    }
+    if (toolScreen === "arrange") {
+      avRead();
       return;
     }
     if (!isPaid) return;
@@ -15612,6 +15743,188 @@ button.ds-tag { border: 0; cursor: pointer; }
       stvRunning = false;
       renderStvScreen();
       if (stvResult && activeTab === "tools" && toolScreen === "stv") $2("btnStvRun").focus();
+      return true;
+    }
+    return false;
+  }
+  var avSet = null;
+  var avReason = null;
+  var avAxes = null;
+  var avAxesFor = "";
+  var avLabelsOn = true;
+  var avReadReq = 0;
+  var avReadOwned = /* @__PURE__ */ new Set();
+  var avRunReq = 0;
+  var avRunMsg = null;
+  var avUndoReq = 0;
+  function avEnter() {
+    avSet = null;
+    avReason = null;
+    renderAvScreen();
+  }
+  function avEnterFocus() {
+    if (avSet) $2("avCols").focus();
+    else $2("btnToolBack").focus();
+  }
+  function avRead() {
+    if (writeLockReason()) {
+      toolDeferred = true;
+      return;
+    }
+    toolDeferred = false;
+    const reqId = ++bindReqSeq;
+    avReadReq = reqId;
+    avReadOwned.add(reqId);
+    opSilent = true;
+    send({ type: "AV_PEEK", reqId });
+    opSilent = false;
+  }
+  var avAxisLabel = (s, name) => {
+    var _a3, _b;
+    return `${name} (${(_b = (_a3 = s.props.find((p) => p.name === name)) == null ? void 0 : _a3.values.length) != null ? _b : 0})`;
+  };
+  function avFillSelect(sel, s, value, withNone) {
+    const opts = s.props.map((p) => [p.name, avAxisLabel(s, p.name)]);
+    if (withNone) opts.unshift(["", t("av.none")]);
+    sel.replaceChildren(...opts.map(([v, txt]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = txt;
+      return o;
+    }));
+    sel.value = value != null ? value : "";
+  }
+  function renderAvScreen() {
+    const s = avSet;
+    const reading = !s && !avReason;
+    const blockText = reading ? t("av.reading") : avReason ? t(`av.block.${avReason}`) : "";
+    $2("avEmpty").hidden = !!s;
+    $2("avEmptyText").textContent = blockText;
+    $2("avBody").hidden = !s;
+    $2("avFootCount").textContent = s ? t("av.footCount", { n: s.variants.length }) : "";
+    if (s && avAxes) {
+      $2("avSetName").textContent = s.name;
+      const names = s.props.map((p) => p.name);
+      const shown = names.length > 4 ? `${names.slice(0, 3).join(" \xB7 ")} +${names.length - 3}` : names.join(" \xB7 ");
+      $2("avSetMeta").textContent = t("av.setMeta", { props: shown, n: s.variants.length });
+      $2("avSetName").title = s.name;
+      avFillSelect($2("avCols"), s, avAxes.cols, false);
+      avFillSelect($2("avRows"), s, avAxes.rows, true);
+      const g = avGroupProps(s.props, avAxes.cols, avAxes.rows);
+      $2("avGroups").textContent = g.length ? g.map((p) => avAxisLabel(s, p.name)).join(" \xB7 ") : t("av.none");
+      $2("avLabels").checked = avLabelsOn;
+      const { cells, empty } = avCounts(s, avAxes.cols, avAxes.rows);
+      $2("avCells").textContent = t("av.cells", { c: cells }) + (empty ? t("av.emptyPart", { e: empty }) : "");
+      $2("avEmptyNote").hidden = !empty;
+      $2("avUndoLine").hidden = !s.undo;
+    }
+    const run = $2("btnAvRun");
+    const reason = s ? null : blockText;
+    setLock(run, reason ? "prereq" : null, reason != null ? reason : "");
+    run.classList.toggle("primary", !reason);
+    run.classList.toggle("ds-btn--primary", !reason);
+    syncFootShadow();
+  }
+  $2("avCols").addEventListener("change", (e) => {
+    if (!avAxes) return;
+    avAxes = avPick(avAxes, "cols", e.currentTarget.value);
+    renderAvScreen();
+  });
+  $2("avRows").addEventListener("change", (e) => {
+    if (!avAxes) return;
+    const v = e.currentTarget.value;
+    avAxes = avPick(avAxes, "rows", v === "" ? null : v);
+    renderAvScreen();
+  });
+  $2("avLabels").addEventListener("change", (e) => {
+    avLabelsOn = e.currentTarget.checked;
+  });
+  function avSendRun(m) {
+    const reqId = ++bindReqSeq;
+    avRunReq = reqId;
+    avRunMsg = m;
+    send(__spreadProps(__spreadValues({}, m), { reqId }));
+  }
+  function avSendUndo(setId) {
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    const reqId = ++bindReqSeq;
+    avUndoReq = reqId;
+    send({ type: "AV_UNDO", reqId, setId });
+  }
+  $2("btnAvRun").addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || !avSet || !avAxes) return;
+    avSendRun({ type: "AV_ARRANGE", setId: avSet.id, cols: avAxes.cols, rows: avAxes.rows, labels: avLabelsOn, sig: avSet.variants.map((v) => v.id) });
+  });
+  $2("btnAvUndo").addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || !avSet) return;
+    avSendUndo(avSet.id);
+  });
+  function avRetry() {
+    if (!avRunMsg) return;
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    avSendRun(avRunMsg);
+  }
+  function avReread() {
+    if (activeTab === "tools" && toolScreen === "arrange") toolRead();
+  }
+  function toolTakesAv(msg, rid) {
+    var _a3, _b, _c;
+    if (avReadOwned.has(rid)) {
+      avReadOwned.delete(rid);
+      if (rid !== avReadReq) return true;
+      if (msg.type === "AV_STATE") {
+        avSet = (_a3 = msg.set) != null ? _a3 : null;
+        avReason = msg.set ? null : (_b = msg.reason) != null ? _b : "error";
+        if (avSet) {
+          if (!avAxes || avAxesFor !== avSet.id || !avAxesValid(avSet.props, avAxes)) avAxes = avAutoAxes(avSet.props);
+          avAxesFor = avSet.id;
+        }
+      } else if (msg.type === "ERROR") {
+        avSet = null;
+        avReason = "error";
+      } else return true;
+      if (activeTab === "tools" && toolScreen === "arrange") renderAvScreen();
+      return true;
+    }
+    if (avRunReq && rid === avRunReq) {
+      if (msg.type === "AV_ARRANGE_RESULT") {
+        const setId = (_c = avRunMsg == null ? void 0 : avRunMsg.setId) != null ? _c : "";
+        const skipped = msg.labels === "skipFont" || msg.labels === "skipParent";
+        const text = t("av.done", { n: msg.n }) + (msg.e ? t("av.donePart", { e: msg.e }) : "") + (skipped ? t("av.warn.skipped") : "");
+        const tip = msg.labels === "skipFont" ? t("av.warn.font") : msg.labels === "skipParent" ? t("av.warn.parentLayout") : "";
+        notify(text, skipped ? "warning" : "success", __spreadValues({ action: { label: t("av.undo"), run: () => avSendUndo(setId) } }, tip ? { tip } : {}));
+      } else if (msg.type === "ERROR") {
+        if (msg.code === "changed") {
+          notify(t("av.err.changed"), "error");
+          avReread();
+        } else {
+          const fe = explainError(msg.message);
+          notify(fe.message, "error", __spreadValues({ tip: msg.message }, fe.retryable ? { action: { label: t("common.retry"), run: avRetry } } : {}));
+        }
+      } else return true;
+      avRunReq = 0;
+      return true;
+    }
+    if (avUndoReq && rid === avUndoReq) {
+      if (msg.type === "AV_UNDONE") notify(t("av.undone", { n: msg.n }), "success");
+      else if (msg.type === "ERROR") {
+        if (msg.code === "changed") {
+          notify(t("av.err.undoChanged"), "error");
+          avReread();
+        } else {
+          const fe = explainError(msg.message);
+          notify(fe.message, "error", { tip: msg.message });
+        }
+      } else return true;
+      avUndoReq = 0;
       return true;
     }
     return false;
@@ -16221,6 +16534,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (cg.takes(msg)) return true;
     if (toolTakesDarkTs(msg, rid)) return true;
     if (toolTakesStv(msg, rid)) return true;
+    if (toolTakesAv(msg, rid)) return true;
     if (palOwned.has(rid)) {
       palOwned.delete(rid);
       const key = palReqKey.get(rid);

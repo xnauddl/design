@@ -17,7 +17,7 @@ import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept,
 // ResolvedType·ScopeName은 변수 편집기(toValueCell)와 함께 걷혔다 — origin/main은 그 자리를
 // 건드리지 않았으므로 import만 이쪽(삭제본)을 따른다.
 import { rgbToHex, exportColorHex } from './lib/tokens';
-import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TokenKind, compareNameNum, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens } from './lib/exporters';
+import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TextStyleRefs, TokenKind, compareNameNum, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens, resolveTextStyleRefs } from './lib/exporters';
 import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode, shouldDropCache } from './lib/license';
@@ -25,6 +25,7 @@ import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
 import { readStvPlan, runStv } from './lib/styleVarsIo'; // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127)
 import { previewImport, applyImport } from './lib/importIo'; // JSON 가져오기(docs/json-import.md — B.128)
+import { AvChanged, peekArrange, runArrange, runUndo } from './component/arrangeIo'; // 도구 탭 Arrange variants(ia-v4 §4.12 — B.130)
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
 import { initPlan } from './component/plan';
@@ -512,6 +513,19 @@ function requireTextStyles(reqId?: number): boolean {
 }
 
 /** 변수 → 내보내기 kind 분류(scope 우선, 이름 폴백 — STRING line-height 등 scope 비어있음 대비). */
+/** B.131 TV-P1 — 텍스트 스타일 칸에 연결된 변수 id(굵기는 fontWeight, 없으면 fontStyle). 없으면 빈 객체. */
+function tsRefsOf(st: TextStyle): { refs?: TextStyleRefs } {
+  const bv = st.boundVariables ?? {};
+  const refs: TextStyleRefs = {};
+  if (bv.fontFamily) refs.fontFamily = bv.fontFamily.id;
+  if (bv.fontSize) refs.fontSize = bv.fontSize.id;
+  const w = bv.fontWeight ?? bv.fontStyle;
+  if (w) refs.fontWeight = w.id;
+  if (bv.lineHeight) refs.lineHeight = bv.lineHeight.id;
+  if (bv.letterSpacing) refs.letterSpacing = bv.letterSpacing.id;
+  return Object.keys(refs).length ? { refs } : {};
+}
+
 function kindOf(v: Variable): TokenKind {
   if (v.resolvedType === 'COLOR') return 'color';
   const sc = scopesOf(v) ?? []; // 숨긴 Global은 원래 용도로 — CSS 묶음이 바뀌지 않게(S-3b)
@@ -1180,6 +1194,30 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         if (r.changed) await postPrereq();
         break;
       }
+      case 'AV_PEEK': {
+        // Arrange variants 읽기(ia-v4 §4.12 ② — 읽기만 · 무료).
+        post({ type: 'AV_STATE', ...rid(msg), ...(await peekArrange()) });
+        break;
+      }
+      case 'AV_ARRANGE':
+      case 'AV_UNDO': {
+        // 정리 · 되돌리기(§4.12 ⑥ ⑦ — 무료, requirePaid 안 거침). Set이 화면이 본 것과 다르면 code 'changed'(Try again 없음).
+        try {
+          if (msg.type === 'AV_ARRANGE') {
+            const r = await runArrange(msg);
+            commitUndo(figma);
+            post({ type: 'AV_ARRANGE_RESULT', ...rid(msg), ...r });
+          } else {
+            const r = await runUndo(msg);
+            commitUndo(figma);
+            post({ type: 'AV_UNDONE', ...rid(msg), ...r });
+          }
+        } catch (e) {
+          if (!(e instanceof AvChanged)) throw e;
+          post({ type: 'ERROR', message: 'changed', op: msg.type, reqId: msg.reqId, code: 'changed' });
+        }
+        break;
+      }
       case 'CREATE_TEXT_STYLES': {
         if (!requireTextStyles(msg.reqId)) break;
         const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true, ...(msg.varTokens ? { varTokens: msg.varTokens } : {}), ...(msg.rowTokens ? { rowTokens: msg.rowTokens } : {}) });
@@ -1335,13 +1373,14 @@ figma.ui.onmessage = async (msg: UiToCode) => {
               ? { unit: 'auto', value: 0 }
               : { unit: st.lineHeight.unit === 'PERCENT' ? 'percent' : 'px', value: st.lineHeight.value },
           letterSpacing: { unit: st.letterSpacing.unit === 'PERCENT' ? 'percent' : 'px', value: st.letterSpacing.value },
+          ...tsRefsOf(st),
         }));
         styles.sort((a, b) => compareNameNum(a.name, b.name)); // 위와 같은 숫자 비교
         const content = exportTokens(tokens, {
           format: msg.format,
           fontSizeUnit: msg.fontSizeUnit,
           base: msg.base,
-        }, styles, modes);
+        }, resolveTextStyleRefs(styles, inputs), modes); // B.131 TV-D2 — 연결된 칸이 가리킬 남는 변수
         // 같은 이름 Global끼리 — 앞의 것만 냈음을 알린다(ia-v3 §4.4 "같은 이름 Global끼리")
         const dupes = exportGlobalDupes(inputs);
         post({ type: 'EXPORT_RESULT', ...rid(msg), format: msg.format, content, clashes: exportClashes(tokens, modes), globalDupes: dupes.names, ...(dupes.from !== undefined ? { globalDupesFrom: dupes.from } : {}) });
