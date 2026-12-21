@@ -8701,6 +8701,18 @@
     if (safeOpts.strategy === "layer-renamer") panelOrder(col, selection2);
     return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
   }
+  function ancestorKeep(node) {
+    var _a;
+    const start = node.type === "COMPONENT" && ((_a = node.parent) == null ? void 0 : _a.type) === "COMPONENT_SET" ? node.parent.parent : node.parent;
+    for (let p = start; p && p.type !== "PAGE" && p.type !== "DOCUMENT"; p = p.parent) {
+      const n = p;
+      if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") return "component";
+      if (n.type === "INSTANCE") return "instance";
+      if (n.locked) return "locked";
+      if (!isVisible(n)) return "hidden";
+    }
+    return null;
+  }
   var SEL_ROOTS = /* @__PURE__ */ new Set();
   function normalizeMaxDepth(v) {
     return Number.isFinite(v) ? Math.max(1, Math.round(v)) : 8;
@@ -9412,16 +9424,21 @@
         rootPrefix
       }, opts.strategy === "layer-renamer" && isCanvasScreen(node) ? { canvasScreen: true } : {}), opts.strategy === "layer-renamer" ? { lrThumb: true } : {});
     };
+    const blocked = orderedNodes.map((n) => depth === 0 ? ancestorKeep(n) : null);
+    const decideAt = async (i) => {
+      const b = blocked[i];
+      return b ? { skip: true, keep: b } : decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+    };
     const pre = [];
     if (opts.strategy === "layer-renamer") {
-      for (let i = 0; i < total; i++) pre[i] = await decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+      for (let i = 0; i < total; i++) pre[i] = await decideAt(i);
       numberLayerSiblings(pre, depth);
     }
     for (let i = 0; i < total; i++) {
       const node = orderedNodes[i];
       const before = node.name;
       const pos = posOf(i);
-      const decided = (_a = pre[i]) != null ? _a : await decide(node, ancestorName, pos, opts, parentRole);
+      const decided = (_a = pre[i]) != null ? _a : await decideAt(i);
       let contextForChildren = before;
       let ctxDepthForChildren = 0;
       let after;
@@ -9452,7 +9469,7 @@
       }
       if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, panelKey((_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1, parentNode));
       col.nodes.push(__spreadValues(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}), decided.clearRole ? { clearRole: true } : {}));
-      if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
+      if ("children" in node && !blocked[i] && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) || AVATAR_UNIT.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
@@ -15708,6 +15725,11 @@
         rows.push({ runId, sectionName: s.name, orphan: true });
         continue;
       }
+      if (r.state === "failed" && r.lostSection) {
+        r.state = "running";
+        delete r.lostSection;
+        await store.save(r).catch(() => void 0);
+      }
       if (r.state !== "running") continue;
       const p = r.units.filter((u) => u.state !== "held");
       rows.push({ runId, sectionName: s.name, startedAt: r.startedAt, i: r.units.filter((u) => u.state === "done" || u.state === "failed").length, m: p.length, orphan: false });
@@ -15717,6 +15739,7 @@
       const s = await figma.getNodeByIdAsync(r.sectionId).catch(() => null);
       if (alive3(s)) continue;
       r.state = "failed";
+      r.lostSection = true;
       await store.save(r).catch(() => void 0);
     }
     return rows.sort((a, b) => {
@@ -16807,7 +16830,7 @@
     };
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     try {
       switch (msg.type) {
         case "EXTRACT": {
@@ -17014,6 +17037,18 @@
                 return [__spreadProps(__spreadValues({}, rest), { variableId: id })];
               });
             }
+            let freeSwapSkipped = 0;
+            if (!isPaid()) {
+              items = items.flatMap((it) => {
+                if (!it.newRole) return [it];
+                if (it.fromId) {
+                  freeSwapSkipped++;
+                  return [];
+                }
+                const _a2 = it, { newRole } = _a2, rest = __objRest(_a2, ["newRole"]);
+                return [__spreadProps(__spreadValues({}, rest), { variableId: newRole.globalId })];
+              });
+            }
             const r = await bindSelectedItems(items, {
               onProgress: (done, total) => post({ type: "PROGRESS", op: "link", done, total }),
               yieldToEvents: () => new Promise((resolve) => setTimeout(resolve, 0)),
@@ -17038,9 +17073,13 @@
                 if (m && !mainsBound.includes(m)) mainsBound.push(m);
               }
             }
+            if (freeSwapSkipped) {
+              r.skipped += freeSwapSkipped;
+              r.reasons["already-bound"] = ((_f = r.reasons["already-bound"]) != null ? _f : 0) + freeSwapSkipped;
+            }
             if (createSkipped) {
               r.skipped += createSkipped;
-              r.reasons["no-match"] = ((_f = r.reasons["no-match"]) != null ? _f : 0) + createSkipped;
+              r.reasons["no-match"] = ((_g = r.reasons["no-match"]) != null ? _g : 0) + createSkipped;
             }
             post(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ type: "APPLY_RESULT", bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles }, created ? { created } : {}), r.swapped ? { swapped: r.swapped } : {}), ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), mainsBound.length ? { mainsBound } : {}));
             const hid = await syncHiding();
@@ -17394,7 +17433,7 @@
               if (v.resolvedType === "COLOR" && raw && typeof raw === "object" && "r" in raw) return { value: exportColorHex(raw) };
               return { value: raw };
             };
-            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_g = tiers.get(col.id)) != null ? _g : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
+            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_h = tiers.get(col.id)) != null ? _h : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
             if (v.description) inp.description = v.description;
             const others = col.modes.filter((m) => m.modeId !== col.defaultModeId);
             if (others.length) inp.modeValues = Object.fromEntries(others.map((m) => [m.modeId, read(v.valuesByMode[m.modeId])]));
@@ -17511,7 +17550,7 @@
             }
             throw e;
           }
-          const _h = res, { changed } = _h, r = __objRest(_h, ["changed"]);
+          const _i = res, { changed } = _i, r = __objRest(_i, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "DARK_MODE_RESULT" }, rid(msg)), r));
           const hidD = r.needMigrate ? 0 : await syncHiding();
           if (changed || hidD) {
@@ -17534,7 +17573,7 @@
             }
             throw e;
           }
-          const _i = lres, { changed: lChanged } = _i, lr = __objRest(_i, ["changed"]);
+          const _j = lres, { changed: lChanged } = _j, lr = __objRest(_j, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "LIGHT_MODE_RESULT" }, rid(msg)), lr));
           const hidL = lr.error ? 0 : await syncHiding();
           if (lChanged || hidL) {
@@ -17556,7 +17595,7 @@
             }
             throw e;
           }
-          const _j = ures, { changed: uChanged } = _j, ur = __objRest(_j, ["changed"]);
+          const _k = ures, { changed: uChanged } = _k, ur = __objRest(_k, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "USER_ALIAS_RESULT" }, rid(msg)), ur));
           const hidU = ur.error ? 0 : await syncHiding();
           if (uChanged || hidU) {
