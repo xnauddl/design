@@ -343,7 +343,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   // DK-D12 — 변수 탭 [⋯] 없음(항목이 내보내기 하나였음 — 탭 줄 [내보내기]가 맡음) · 옛 준비 현황 · 이름 다시 짓기 없음
   check('9 DK-D12 변수 탭 [⋯](#btnVarMore) 없음 · #readinessPop · #btnTsRename 없음', (await p.$('#btnVarMore')) === null && (await p.$('#readinessPop')) === null && (await p.$('#btnTsRename')) === null);
   // V-F2 — 머리 줄 [＋] 없음(VF-D18) · 하단 [＋ 변수 만들기](VF-D9 · VF-D17)
-  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [내보내기] · [안 쓰는 변수 찾기](S-4 · DK-D12 [⋯] 없앰 · B.119 EX-D2)', (await p.$('#btnAddVar')) === null && JSON.stringify(await p.$$eval('#listHead .lh-row > button', (e) => e.map((x) => x.id))) === JSON.stringify(['btnHeadExport', 'btnVarUnused']));
+  check('9 V-F2 머리 줄 [＋] 없음 · 머리 줄 단추는 [내보내기] · [가져오기] · [안 쓰는 변수 찾기](S-4 · DK-D12 [⋯] 없앰 · B.119 EX-D2 · B.128)', (await p.$('#btnAddVar')) === null && JSON.stringify(await p.$$eval('#listHead .lh-row > button', (e) => e.map((x) => x.id))) === JSON.stringify(['btnHeadExport', 'btnHeadImport', 'btnVarUnused']));
   const cf = await p.evaluate(() => {
     const f = document.getElementById('varCreateFoot').getBoundingClientRect();
     const side = document.getElementById('varSide').getBoundingClientRect();
@@ -3997,7 +3997,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     const r = e.getBoundingClientRect();
     return { inHead: !!e.closest('#listHead .lh-row'), inTabBar: !!e.closest('#tabBar'), prev: e.previousElementSibling?.id, next: e.nextElementSibling?.id, w: Math.round(r.width), h: Math.round(r.height), title: e.title, label: e.getAttribute('aria-label'), cls: ['icon-btn', 'ds-btn', 'ds-icbtn', 'ds-btn--ghost', 'ds-btn--sm'].every((c) => e.classList.contains(c)) };
   });
-  check('B.119 EX-D1 · EX-D2 [내보내기] — 머리 줄 검색 뒤 · [안 쓰는 변수 찾기] 앞 · 탭 줄에 없음 · 아이콘 단추 클래스 · 24×24 · 툴팁 · 이름 "코드로 내보내기"', ex.inHead && !ex.inTabBar && ex.prev === 'searchBox' && ex.next === 'btnVarUnused' && ex.cls && ex.w === 24 && ex.h === 24 && ex.title === 'Export as code' && ex.label === 'Export as code', JSON.stringify(ex));
+  check('B.119 EX-D1 · EX-D2 [내보내기] — 머리 줄 검색 뒤 · [가져오기](B.128) 앞 · 탭 줄에 없음 · 아이콘 단추 클래스 · 24×24 · 툴팁 · 이름 "코드로 내보내기"', ex.inHead && !ex.inTabBar && ex.prev === 'searchBox' && ex.next === 'btnHeadImport' && ex.cls && ex.w === 24 && ex.h === 24 && ex.title === 'Export as code' && ex.label === 'Export as code', JSON.stringify(ex));
   const svg = await p.$eval('#btnHeadExport svg', (e) => e.innerHTML);
   check('B.119 EX-D2 아이콘 download(Lucide — 아래 화살표 + 받침)', /M12 15V3/.test(svg) && !/M15 3h6v6/.test(svg), svg);
   // EX-D3 — 같은 팝업 · 닫으면 포커스 이 단추
@@ -4111,7 +4111,7 @@ for (const tier of ['paid', 'free']) {
       svg: u.querySelectorAll('svg').length, w: Math.round(r.width), h: Math.round(r.height), next: u.nextElementSibling?.id,
     };
   });
-  check('S-4 · B.119 머리 줄 — 검색 · [내보내기] · [안 쓰는 변수 찾기] 순서 · 그 뒤 없음(DK-D12 [⋯] 없앰)', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnHeadExport', 'btnVarUnused']) && head.next === undefined, JSON.stringify(head));
+  check('S-4 · B.119 · B.128 머리 줄 — 검색 · [내보내기] · [가져오기] · [안 쓰는 변수 찾기] 순서 · 그 뒤 없음(DK-D12 [⋯] 없앰)', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnHeadExport', 'btnHeadImport', 'btnVarUnused']) && head.next === undefined, JSON.stringify(head));
   check('S-4 새 단추 — 아이콘 단추 클래스(ds-btn ds-icbtn ghost sm) · 글자 없음 · 아이콘 하나 · 24×24 이상 · 툴팁 · 접근성 이름 "안 쓰는 변수 찾기"', head.sameClass && head.text === '' && head.svg === 1 && head.w >= 24 && head.h >= 24 && head.title === 'Find unused variables' && head.label === 'Find unused variables', JSON.stringify(head));
   await shot('s4-head.png');
   // 포커스 순서 — 검색 → [내보내기](B.119) → [안 쓰는 변수 찾기](검색어가 없어 [✕]는 숨음 · DK-D12 뒤 [⋯] 없음)
@@ -4119,8 +4119,10 @@ for (const tier of ['paid', 'free']) {
   await p.keyboard.press('Tab');
   const f0 = await p.evaluate(() => document.activeElement?.id);
   await p.keyboard.press('Tab');
+  const fi = await p.evaluate(() => document.activeElement?.id);
+  await p.keyboard.press('Tab');
   const f1 = await p.evaluate(() => document.activeElement?.id);
-  check('S-4 · B.119 포커스 순서 — 검색 → [내보내기] → [안 쓰는 변수 찾기]', f0 === 'btnHeadExport' && f1 === 'btnVarUnused', JSON.stringify([f0, f1]));
+  check('S-4 · B.119 · B.128 포커스 순서 — 검색 → [내보내기] → [가져오기] → [안 쓰는 변수 찾기]', f0 === 'btnHeadExport' && fi === 'btnHeadImport' && f1 === 'btnVarUnused', JSON.stringify([f0, fi, f1]));
   // 누름 → 팝업 · 닫으면 포커스는 그 단추로
   await p.click('#btnVarUnused');
   await p.waitForTimeout(40);
@@ -10145,6 +10147,164 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'STV_PLAN', reqId: rd2.reqId, groups: [], skipped: 0 });
   await p.waitForTimeout(30);
   check('B.127 빈 상태 — 점선 글 · 아래 줄 없음', (await visible(p, '#stvEmpty')) && !(await visible(p, '#stvFoot')) && (await p.$eval('#stvEmpty', (e) => e.textContent.trim())) === 'No local color, text or effect styles');
+  await p.close();
+}
+
+/* ---------- B.128 JSON 가져오기(docs/json-import.md) — 입구 · 팝업 ①–⑤ · 무료 🔒 · 등급 바뀜 · ③c · 결과 · 포커스 ---------- */
+{
+  const p = await open(560, 'variables');
+  const shot = async (name) => { if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, name) }); };
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  const head = await p.evaluate(() => {
+    const b = document.getElementById('btnHeadImport');
+    return { order: [...document.querySelectorAll('#listHead .lh-row > *')].map((e) => e.id), title: b.title, label: b.getAttribute('aria-label'), svg: b.querySelectorAll('svg').length, text: b.textContent.trim(), cls: ['ds-btn', 'ds-icbtn', 'ds-btn--ghost', 'ds-btn--sm'].every((c) => b.classList.contains(c)) };
+  });
+  check('B.128 머리 줄 — [내보내기] 뒤 · [안 쓰는 변수 찾기] 앞 [가져오기] · 아이콘 단추 · 툴팁 "Import from JSON"', JSON.stringify(head.order) === JSON.stringify(['searchBox', 'btnHeadExport', 'btnHeadImport', 'btnVarUnused']) && head.title === 'Import from JSON' && head.label === 'Import from JSON' && head.svg === 1 && !head.text && head.cls, JSON.stringify(head));
+  await p.click('#btnHeadImport');
+  await p.waitForTimeout(40);
+  check('B.128 ① 팝업 제목 · [Cancel] [Read] · 안내 글', (await p.textContent('.modal h3')) === 'Import from JSON' && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Cancel|Read' && (await p.textContent('.modal .import-fmt')) === 'W3C Design Tokens JSON · Tokens Studio · Figma export' && (await p.getAttribute('.modal textarea', 'placeholder')) === 'Paste JSON here');
+  check('B.128 ① 빈 칸 [Read] 잠김 → 누르면 사유 Toast', (await p.getAttribute('[data-import="read"]', 'aria-disabled')) === 'true' && (await lockMsg(p, '[data-import="read"]')) === 'Choose a file or paste JSON' && (await sent(p, 'IMPORT_PREVIEW')).length === 0);
+  // ⑤ 읽기 오류 → [Back] → ①(글 그대로)
+  await p.fill('.modal textarea', '{ "a": ');
+  await p.click('[data-import="read"]');
+  await p.waitForTimeout(30);
+  const err = await p.textContent('.modal .ux.danger');
+  check('B.128 ⑤ JSON 오류 — 빨강 띠 "Couldn’t read JSON — …" · [Back]만', err.startsWith('Couldn\'t read JSON — ') && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Back' && (await sent(p, 'IMPORT_PREVIEW')).length === 0, err);
+  await p.click('.modal .m-foot button');
+  await p.waitForTimeout(30);
+  check('B.128 [Back] → ① · 칸의 글 그대로', (await p.inputValue('.modal textarea')) === '{ "a": ');
+  const json = JSON.stringify({ $metadata: { tokenSetOrder: ['global', 'semantic'] }, global: { color: { primary: { 500: { $value: '#3B82F6', $type: 'color' } } } }, semantic: { bg: { default: { $value: '{color.primary.500}', $type: 'color' } } } });
+  await p.fill('.modal textarea', json);
+  check('B.128 글을 넣으면 [Read] 풀림', (await p.getAttribute('[data-import="read"]', 'aria-disabled')) !== 'true');
+  await p.click('[data-import="read"]');
+  await p.waitForTimeout(30);
+  const pv = (await sent(p, 'IMPORT_PREVIEW')).at(-1);
+  check('B.128 ② [Read] → IMPORT_PREVIEW{items 2} · 읽는 중 띠 · [Cancel]', pv?.items.length === 2 && pv.items[1].value.t === 'alias' && (await p.textContent('.modal .unused-prog')).includes('Reading JSON…') && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Cancel', JSON.stringify(pv?.items));
+  const C = (hex) => ({ t: 'color', r: parseInt(hex.slice(1, 3), 16) / 255, g: parseInt(hex.slice(3, 5), 16) / 255, b: parseInt(hex.slice(5, 7), 16) / 255, a: 1 });
+  const R = (o) => ({ mode: null, modeName: null, tier: 'global', kind: 'COLOR', ...o });
+  const ROWS = [
+    R({ id: 'n1', group: 'new', name: 'color/primary/500', value: C('#3B82F6') }),
+    R({ id: 'n2', group: 'new', name: 'space/4', kind: 'FLOAT', value: { t: 'num', n: 16 } }),
+    R({ id: 'n3', group: 'new', name: 'bg/default', tier: 'semantic', value: { t: 'alias', target: 'color/primary/500' }, dep: 'n1', depName: 'color/primary/500' }),
+    R({ id: 'n4', group: 'new', name: 'bg/default', tier: 'semantic', mode: 'dark', modeName: 'Dark', value: { t: 'alias', target: 'color/gray/900' } }),
+    R({ id: 'd1', group: 'diff', name: 'color/ink', value: C('#0F0F0F'), old: C('#111111'), varId: 'g9' }),
+    R({ id: 's1', group: 'same', name: 'color/gray/0', value: C('#FFFFFF'), old: C('#FFFFFF'), varId: 'g0' }),
+    R({ id: 'b1', group: 'bad', name: 'radius/sm', kind: 'FLOAT', reason: { key: 'import.rsKind', vars: { file: 'number', now: 'color' } } }),
+  ];
+  await recv(p, { type: 'IMPORT_PREVIEW_RESULT', reqId: pv.reqId, rows: ROWS });
+  await p.waitForTimeout(40);
+  const heads = await p.$$eval('.modal .import-tree .tr-head', (e) => e.map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
+  check('B.128 ③ 묶음 New → Different → Same(접힘) → Can’t import · 요약 줄', heads.join('|') === '▼New4|▼Different1|▶Same1|▼Can\'t import1' && (await p.textContent('[data-import="sum"]')) === 'Found 7 items · 2 sets', JSON.stringify(heads) + (await p.textContent('[data-import="sum"]')));
+  check('B.128 ③ 무료 안내 줄 "Updates and Semantic auto-connect need Pro" · 툴팁', (await p.textContent('[data-import="proNote"]')) === 'Updates and Semantic auto-connect need Pro' && (await p.getAttribute('[data-import="proNote"]', 'title')).startsWith('On Free, existing values'));
+  const d1 = await p.$eval('[data-tkey="ir:d1"]', (r) => ({ lock: r.querySelector('.import-lock')?.textContent, dis: r.querySelector('.bv-switch')?.getAttribute('aria-disabled'), on: r.querySelector('.bv-switch')?.getAttribute('aria-checked'), text: r.textContent }));
+  check('B.128 무료 Different 줄 — 🔒 · 스위치 잠김 · 꺼짐 · "지금 → 파일" 값', d1.lock === '🔒' && d1.dis === 'true' && d1.on === 'false' && d1.text.includes('#111111') && d1.text.includes('#0F0F0F'), JSON.stringify(d1));
+  await p.click('[data-tkey="ir:d1"] .bv-switch', { force: true });
+  check('B.128 잠긴 Different 스위치 누름 → 유료 사유 Toast(warning)', (await toastTone(p)) === 'warning' && /Pro/.test(await toastText(p)), await toastText(p));
+  check('B.128 무료도 Semantic · 모드 New 줄은 켜짐(잠금 없음) · [Import 4]', (await p.getAttribute('[data-tkey="ir:n3"] .bv-switch', 'aria-checked')) === 'true' && (await p.getAttribute('[data-tkey="ir:n4"] .bv-switch', 'aria-disabled')) !== 'true' && (await p.textContent('[data-import="apply"]')) === 'Import 4');
+  const bad = await p.$eval('[data-tkey="ir:b1"]', (r) => ({ sw: !!r.querySelector('.bv-switch'), text: r.textContent }));
+  check('B.128 Can’t import 줄 — 스위치 없음 · 사유 글', !bad.sw && bad.text.includes('Type differs — number in file, color now'), JSON.stringify(bad));
+  // Needs — 대상 끄면 따라 잠김
+  await p.click('[data-tkey="ir:n1"] .bv-switch');
+  await p.waitForTimeout(20);
+  const n3 = await p.$eval('[data-tkey="ir:n3"]', (r) => ({ dis: r.querySelector('.bv-switch').getAttribute('aria-disabled'), on: r.querySelector('.bv-switch').getAttribute('aria-checked'), text: r.textContent }));
+  check('B.128 대상 끄면 가리키는 줄 끔 · 잠금 · "Needs “color/primary/500”" · [Import 2]', n3.dis === 'true' && n3.on === 'false' && n3.text.includes('Needs “color/primary/500”') && (await p.textContent('[data-import="apply"]')) === 'Import 2', JSON.stringify(n3));
+  await p.click('[data-tkey="ir:n1"] .bv-switch');
+  await p.waitForTimeout(20);
+  check('B.128 대상 다시 켜면 처음 켬 상태로', (await p.getAttribute('[data-tkey="ir:n3"] .bv-switch', 'aria-checked')) === 'true');
+  // [All off] · [All on] — 잠긴 Different는 건너뜀
+  await p.click('[data-import-all="off"]');
+  check('B.128 [All off] → [Import 0] 잠김', (await p.textContent('[data-import="apply"]')) === 'Import 0' && (await p.getAttribute('[data-import="apply"]', 'aria-disabled')) === 'true');
+  await p.click('[data-import-all="on"]');
+  check('B.128 [All on] → 잠긴 Different는 그대로 꺼짐 · [Import 4]', (await p.textContent('[data-import="apply"]')) === 'Import 4' && (await p.getAttribute('[data-tkey="ir:d1"] .bv-switch', 'aria-checked')) === 'false');
+  await shot('b128-preview-free.png');
+  // 등급 바뀜 → 다시 그림
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(30);
+  check('B.128 Pro로 바뀜 → 안내 줄 없음 · Different 잠금 풀림(꺼진 채)', (await p.$$('[data-import="proNote"]')).length === 0 && (await p.$$('[data-tkey="ir:d1"] .import-lock')).length === 0 && (await p.getAttribute('[data-tkey="ir:d1"] .bv-switch', 'aria-disabled')) !== 'true' && (await p.getAttribute('[data-tkey="ir:d1"] .bv-switch', 'aria-checked')) === 'false');
+  await p.click('[data-tkey="ir:d1"] .bv-switch');
+  await p.click('[data-import="apply"]');
+  await p.waitForTimeout(30);
+  check('B.128 ③c 켠 Different → 주의 띠 "Update 1 value?" · [Cancel] [Update] · 처음 포커스 [Cancel] · 목록 잠김', (await p.textContent('[data-import="confirm"]')) === 'Update 1 value?Layers using them will change' && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Cancel|Update' && (await p.evaluate(() => document.activeElement?.textContent)) === 'Cancel' && (await p.getAttribute('[data-import-all="on"]', 'aria-disabled')) === 'true' && (await sent(p, 'IMPORT_APPLY')).length === 0);
+  await shot('b128-confirm.png');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  check('B.128 ③c Esc → ③(팝업 그대로 · 켠 상태 그대로)', (await p.$$('.modal')).length === 1 && (await p.$$('[data-import="confirm"]')).length === 0 && (await p.textContent('[data-import="apply"]')) === 'Import 5');
+  await p.click('[data-import="apply"]');
+  await p.waitForTimeout(20);
+  await p.click('.modal .m-foot button.primary');
+  await p.waitForTimeout(30);
+  const ap = (await sent(p, 'IMPORT_APPLY')).at(-1);
+  check('B.128 [Update] → IMPORT_APPLY{켠 줄 5 · Different 포함 · items · fields}', ap && ap.on.length === 5 && ap.on.some((x) => x.id === 'd1' && x.group === 'diff') && ap.items.length === 2 && Array.isArray(ap.fields), JSON.stringify(ap?.on));
+  await recv(p, { type: 'PROGRESS', op: 'import', done: 3, total: 5 });
+  await p.waitForTimeout(20);
+  check('B.128 ④ 진행 띠 "Importing… 3 / 5" · [Cancel]만', (await p.textContent('.modal .unused-prog')).includes('Importing… 3 / 5') && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Cancel');
+  check('B.128 ④ 쓰기 잠금 — 머리 줄 [가져오기] 잠김', (await p.getAttribute('#btnHeadImport', 'aria-disabled')) === 'true');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  check('B.128 ④ Esc → CANCEL{op:"import"} · 팝업 닫힘', (await sent(p, 'CANCEL')).at(-1)?.op === 'import' && (await p.$$('.modal')).length === 0);
+  await recv(p, { type: 'IMPORT_RESULT', reqId: ap.reqId, created: 3, updated: 0, skipped: 2, failed: [], canceled: 2 });
+  await p.waitForTimeout(30);
+  check('B.128 결과 Toast — "3 new · 0 updated · 2 skipped · 2 canceled · ⌘Z to undo"(success)', (await toastText(p)) === '3 new · 0 updated · 2 skipped · 2 canceled · ⌘Z to undo' && (await toastTone(p)) === 'success', `${await toastText(p)} / ${await toastTone(p)}`);
+  check('B.128 결과 뒤 잠금 풀림', (await p.getAttribute('#btnHeadImport', 'aria-disabled')) !== 'true');
+  await p.close();
+}
+{
+  // 실패 Toast · 쓴 것 0이면 ⑤ · 모두 같음 ③′ · 가져오기 뒤 포커스 · 빈 상태 입구
+  const p = await open(560, 'variables');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await p.waitForTimeout(40);
+  const foot = await p.$$eval('#varEmptyFoot button', (e) => e.map((b) => `${b.id}:${b.textContent.trim()}:${b.querySelectorAll('svg').length}`));
+  check('B.128 빈 상태 아래 줄 — [＋ Create variable] 뒤 [Import JSON](아이콘)', foot.join('|') === 'btnVarEmptyCreate:Create variable:1|btnVarEmptyImport:Import JSON:1', JSON.stringify(foot));
+  await p.focus('#btnVarEmptyCreate');
+  await p.keyboard.press('Tab');
+  check('B.128 빈 상태 포커스 순서 — [＋ 변수 만들기] → [Import JSON]', (await p.evaluate(() => document.activeElement?.id)) === 'btnVarEmptyImport');
+  const read = async (rows) => {
+    await p.click('#btnVarEmptyImport');
+    await p.waitForTimeout(30);
+    await p.fill('.modal textarea', '{"color":{"a":{"$value":"#ffffff","$type":"color"}}}');
+    await p.click('[data-import="read"]');
+    await p.waitForTimeout(20);
+    const pv = (await sent(p, 'IMPORT_PREVIEW')).at(-1);
+    await recv(p, { type: 'IMPORT_PREVIEW_RESULT', reqId: pv.reqId, rows });
+    await p.waitForTimeout(30);
+  };
+  const W = { t: 'color', r: 1, g: 1, b: 1, a: 1 };
+  await read([{ id: 's', group: 'same', name: 'color/a', tier: 'global', mode: null, modeName: null, kind: 'COLOR', value: W, old: W }]);
+  check('B.128 ③′ 모두 같음 — "Nothing to import — it all matches" · [Back] [Close]', (await p.textContent('.modal .unused-none')) === 'Nothing to import — it all matches' && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Back|Close');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  check('B.128 가져오기 없이 닫힘 → 포커스는 연 단추', (await p.evaluate(() => document.activeElement?.id)) === 'btnVarEmptyImport');
+  await read([{ id: 'n', group: 'new', name: 'color/a', tier: 'global', mode: null, modeName: null, kind: 'COLOR', value: W }]);
+  check('B.128 Pro — 안내 줄 없음', (await p.$$('[data-import="proNote"]')).length === 0);
+  await p.click('[data-import="apply"]');
+  await p.waitForTimeout(20);
+  let ap = (await sent(p, 'IMPORT_APPLY')).at(-1);
+  await recv(p, { type: 'IMPORT_RESULT', reqId: ap.reqId, created: 0, updated: 0, skipped: 0, failed: [{ name: 'color/a', reason: { key: 'import.failMode', vars: { mode: 'Dark' } } }], canceled: 0 });
+  await p.waitForTimeout(30);
+  check('B.128 쓴 것 0 · 실패만 → 팝업 그대로 ⑤ "Couldn’t import anything" + 첫 사유', (await p.$$('.modal')).length === 1 && (await p.textContent('.modal .ux.danger')) === 'Couldn\'t import anythingCouldn\'t add mode “Dark” — Figma plan limit', await p.textContent('.modal .ux.danger'));
+  await p.click('.modal .m-foot button');
+  await p.fill('.modal textarea', '{"color":{"a":{"$value":"#ffffff","$type":"color"}}}');
+  await p.click('[data-import="read"]');
+  await p.waitForTimeout(20);
+  const pv2 = (await sent(p, 'IMPORT_PREVIEW')).at(-1);
+  await recv(p, { type: 'IMPORT_PREVIEW_RESULT', reqId: pv2.reqId, rows: [{ id: 'n', group: 'new', name: 'color/a', tier: 'global', mode: null, modeName: null, kind: 'COLOR', value: W }, { id: 'n2', group: 'new', name: 'color/b', tier: 'global', mode: null, modeName: null, kind: 'COLOR', value: W }] });
+  await p.waitForTimeout(30);
+  await p.click('[data-import="apply"]');
+  await p.waitForTimeout(20);
+  ap = (await sent(p, 'IMPORT_APPLY')).at(-1);
+  const fails = Array.from({ length: 6 }, (_, i) => ({ name: `x/${i}`, reason: { key: 'import.failChanged' } }));
+  await recv(p, { type: 'IMPORT_RESULT', reqId: ap.reqId, created: 1, updated: 0, skipped: 0, failed: fails, canceled: 0 });
+  await p.waitForTimeout(30);
+  const tip = await toastTip(p);
+  check('B.128 실패 있음 → warning Toast "1 new · 0 updated · 6 failed · ⌘Z to undo" · 툴팁 처음 5개 + …', (await p.$$('.modal')).length === 0 && (await toastText(p)) === '1 new · 0 updated · 6 failed · ⌘Z to undo' && (await toastTone(p)) === 'warning' && tip.split('\n').length === 6 && tip.startsWith('x/0 — Changed since preview — read again') && tip.endsWith('…'), `${await toastText(p)} | ${tip}`);
+  // 다시 읽은 표 — 빈 상태 → 목록이면 포커스는 머리 줄 [가져오기]
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(40);
+  check('B.128 가져오기 뒤 다시 읽은 표로 목록이 되면 포커스 → 머리 줄 [가져오기]', (await p.evaluate(() => document.activeElement?.id)) === 'btnHeadImport', await p.evaluate(() => document.activeElement?.id));
   await p.close();
 }
 

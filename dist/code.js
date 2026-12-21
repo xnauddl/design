@@ -1307,7 +1307,62 @@
     "err.storageAction": "Try again in a moment",
     "err.unknown": "Something went wrong",
     "err.unknownAction": "Check the selection and try again",
-    "err.badHex": "Not a valid color code: {value}"
+    "err.badHex": "Not a valid color code: {value}",
+    // JSON 가져오기(docs/json-import.md §8 — B.128)
+    "op.import": "Import from JSON",
+    "import.title": "Import from JSON",
+    "import.emptyBtn": "Import JSON",
+    "import.chooseFile": "Choose file\u2026",
+    "import.pastePh": "Paste JSON here",
+    "import.formats": "W3C Design Tokens JSON \xB7 Tokens Studio \xB7 Figma export",
+    "import.read": "Read",
+    "import.back": "Back",
+    "import.needInput": "Choose a file or paste JSON",
+    "import.reading": "Reading JSON\u2026",
+    "import.sum": "Found {n} {n#item|items}{setsPart}",
+    "import.setsPart": " \xB7 {s} sets",
+    "import.sumOverridden": " \xB7 {n} overridden by later sets",
+    "import.onlyOn": "Only items turned on are imported",
+    "import.grpNew": "New",
+    "import.grpDiff": "Different",
+    "import.grpSame": "Same",
+    "import.grpBad": "Can't import",
+    "import.applyN": "Import {k}",
+    "import.noneOn": "Turn on at least one item",
+    "import.nothing": "Nothing to import \u2014 it all matches",
+    "import.needs": "Needs \u201C{target}\u201D",
+    "import.rsName": "Name isn't valid in Figma",
+    "import.rsValue": "Value isn't supported: {value}",
+    "import.rsPercent": "Percent needs a font size \u2014 skipped",
+    "import.rsType": "Not supported: {type}",
+    "import.rsAlias": "Points to \u201C{target}\u201D \u2014 not found",
+    "import.rsAliasType": "Points to \u201C{target}\u201D \u2014 different type",
+    "import.rsNoBase": "Not in the base set",
+    "import.rsKind": "Type differs \u2014 {file} in file, {now} now",
+    "import.rsTaken": "\u201C{name}\u201D already holds another value",
+    "import.errJson": "Couldn't read JSON \u2014 {detail}",
+    "import.errSize": "Couldn't read \u2014 file is over 2 MB",
+    "import.errMany": "Couldn't read \u2014 over 5,000 items",
+    "import.errEmpty": "Couldn't find variables in this JSON",
+    "import.confirmTitle": "Update {d} {d#value|values}?",
+    "import.confirmBody": "Layers using them will change",
+    "import.confirmOk": "Update",
+    "import.applying": "Importing\u2026 {done} / {total}",
+    "import.done": "{c} new \xB7 {u} updated",
+    "import.undoPart": " \xB7 {undo} to undo",
+    "import.doneNone": "Nothing imported",
+    "import.skippedPart": " \xB7 {s} skipped",
+    "import.failedPart": " \xB7 {f} failed",
+    "import.canceledPart": " \xB7 {x} canceled",
+    "import.errApply": "Couldn't import",
+    "import.errAll": "Couldn't import anything",
+    "import.failMode": "Couldn't add mode \u201C{mode}\u201D \u2014 Figma plan limit",
+    "import.failChanged": "Changed since preview \u2014 read again",
+    "import.failPro": "Updating values needs Pro",
+    "import.failError": "{message}",
+    "import.fromStyle": "from \u201C{style}\u201D",
+    "import.proNote": "Updates and Semantic auto-connect need Pro",
+    "import.proTip": "On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect."
     // 접근성 · 국제화
   };
   var undoKey = "\u2318Z";
@@ -2421,8 +2476,8 @@
     const out = /* @__PURE__ */ new Map();
     for (const v of vars) {
       const raw = (_b = v.valuesByMode) == null ? void 0 : _b[(_a = modeOf.get(v.variableCollectionId)) != null ? _a : ""];
-      const isAlias4 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
-      const s = isAlias4 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
+      const isAlias5 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
+      const s = isAlias5 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
       const arr = out.get(v.variableCollectionId);
       if (arr) arr.push(s);
       else out.set(v.variableCollectionId, [s]);
@@ -3045,6 +3100,33 @@
     const tail = textWordOf(segs, true);
     return tail ? byName3[tail] : null;
   }
+  function textScope(name) {
+    const w = textWordOf(name.split("/").map((s) => s.trim().toLowerCase()), true);
+    return w ? TEXT_SCOPE[w] : null;
+  }
+  function scopesForNew(name, type) {
+    const k = varKind({ name, type });
+    switch (k) {
+      case "gap":
+        return ["GAP"];
+      case "radius":
+        return ["CORNER_RADIUS"];
+      case "size":
+        return ["WIDTH_HEIGHT"];
+      case "stroke":
+        return ["STROKE_FLOAT"];
+      case "opacity":
+        return ["OPACITY"];
+      case "color":
+        return ["ALL_FILLS", "STROKE_COLOR", "EFFECT_COLOR"];
+      case "text": {
+        const s = textScope(name);
+        return s ? [s] : void 0;
+      }
+      default:
+        return void 0;
+    }
+  }
   var FILL_SUB = ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
   function expand(scopes) {
     const out = /* @__PURE__ */ new Set();
@@ -3092,6 +3174,7 @@
     return m ? m[1] : null;
   }
   var MANUAL_KEY = "dsl.manual";
+  var IMPORTED_KEY = "dsl.imported";
   function duplicateName(name, taken) {
     const base = `${name}-copy`;
     if (!taken.has(base)) return base;
@@ -3478,7 +3561,7 @@
   }
   async function bindSelection(selection2, apply = true, hooks = {}, opts = {}) {
     var _a, _b, _c, _d, _e;
-    const index = await buildIndex();
+    const index = await buildIndex({ excludeImported: !!opts.noNewRoles });
     const mains = await collectLocalMains(selection2);
     const mainRoots = mains.units.flatMap((u) => u.roots);
     const localVars = await figma.variables.getLocalVariablesAsync();
@@ -3608,7 +3691,7 @@
       const key = keyOfValue(v.resolvedType, val);
       if (val != null) valueOf2.set(v.id, val);
       const collection = v.variableCollectionId === gId ? "pluginGlobal" : v.variableCollectionId === sId ? "pluginSemantic" : "user";
-      infos.push(__spreadValues({
+      infos.push(__spreadValues(__spreadProps(__spreadValues({
         id: v.id,
         name: v.name,
         type: v.resolvedType,
@@ -3617,17 +3700,18 @@
         hops,
         collection,
         autoRole: readFlag(v, AUTO_ROLE_KEY),
-        manual: collection === "pluginGlobal" && readFlag(v, MANUAL_KEY),
+        manual: collection === "pluginGlobal" && readFlag(v, MANUAL_KEY)
+      }, collection === "pluginSemantic" && readFlag(v, IMPORTED_KEY) ? { imported: true } : {}), {
         // 거울(12.7) — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음(ia-v4 §2.9 S2-P4 "뺀다")
         mirror: hops > 0 && collection !== "pluginGlobal" && globalNames.has(v.name),
         legacyOk: readFlag(v, AUTO_ROLE_KEY) && !readFlag(v, MANUAL_KEY) && autoNameKept(v.name, readStr(v, AUTO_NAME_KEY)),
         user: collection === "user",
         colIdx: (_d = colIdx.get(v.variableCollectionId)) != null ? _d : 0
-      }, key != null && rawId ? { rawId } : {}));
+      }), key != null && rawId ? { rawId } : {}));
     }
     return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf: valueOf2 };
   }
-  async function buildIndex() {
+  async function buildIndex(opts = {}) {
     var _a, _b;
     const read = await readVarInfos();
     const tierOf = collectionTiers(read.cols, read.vars);
@@ -3652,6 +3736,7 @@
       } else if (v.resolvedType === "FLOAT" && typeof val === "number") e.num = val;
       else if (v.resolvedType === "STRING" && typeof val === "string") e.str = val;
       if (tier === 2) addSem(v.name, entryKey(e));
+      if (opts.excludeImported && info.imported) continue;
       entries.push(e);
     }
     const infos = entries.map((e) => e.info);
@@ -6212,6 +6297,23 @@
       }), ((_c = c.nodeIds) == null ? void 0 : _c.length) ? { nodeIds: c.nodeIds } : {});
     });
   }
+  var STYLE_BY_WEIGHT = {
+    100: "Thin",
+    200: "ExtraLight",
+    300: "Light",
+    400: "Regular",
+    500: "Medium",
+    600: "SemiBold",
+    700: "Bold",
+    800: "ExtraBold",
+    900: "Black"
+  };
+  function fontStyleForWeight(weight, italic = false) {
+    var _a;
+    const base = (_a = STYLE_BY_WEIGHT[weight]) != null ? _a : "Regular";
+    if (!italic) return base;
+    return base === "Regular" ? "Italic" : `${base} Italic`;
+  }
 
   // src/lib/variables.ts
   function isManualVar(v) {
@@ -6260,7 +6362,7 @@
     if (type === "STRING") return typeof raw === "string" && raw === lit;
     return typeof raw === "number" && Math.round(raw * 100) === Math.round(Number(lit) * 100);
   }
-  async function pickReusable(tokens, base, brandPick) {
+  async function pickReusable(tokens, base, brandPick, excludeImported = false) {
     var _a, _b, _c, _d;
     const out = /* @__PURE__ */ new Map();
     const withUses = tokens.filter((t2) => {
@@ -6269,7 +6371,7 @@
     });
     if (!withUses.length) return out;
     const read = await readVarInfos();
-    const infos = read.infos.filter((i) => i.key != null);
+    const infos = read.infos.filter((i) => i.key != null && !(excludeImported && i.imported));
     const { bases } = colorBasesOf(withUses, semanticIndex(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()).existing, brandPick);
     const byName3 = /* @__PURE__ */ new Map();
     for (const t2 of withUses) byName3.set(t2.name, [...(_a = byName3.get(t2.name)) != null ? _a : [], t2]);
@@ -6377,8 +6479,8 @@
     }
     return out;
   }
-  async function createTokens(tokens, base, brandPick) {
-    const reuse = await pickReusable(tokens, base, brandPick);
+  async function createTokens(tokens, base, brandPick, excludeImported = false) {
+    const reuse = await pickReusable(tokens, base, brandPick, excludeImported);
     const summary = { created: 0, updated: 0, changedCount: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: /* @__PURE__ */ new Map(), skippedManual: 0, skippedManualNames: /* @__PURE__ */ new Set(), finalName: /* @__PURE__ */ new Map() };
     const reuseMap = readReuseMap();
     const toCreate = tokens.filter((t2) => !reuse.has(t2.name));
@@ -6456,11 +6558,11 @@
     writeReuseMap(reuseMap);
     return summary;
   }
-  async function previewCreateTokens(tokens, base, brandPick) {
+  async function previewCreateTokens(tokens, base, brandPick, excludeImported = false) {
     var _a, _b;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const gId = (_b = (_a = ownedCollection(cols, "global")) == null ? void 0 : _a.id) != null ? _b : "#G";
-    const reuse = await pickReusable(tokens, base, brandPick);
+    const reuse = await pickReusable(tokens, base, brandPick, excludeImported);
     const existing = /* @__PURE__ */ new Set();
     const byKey = /* @__PURE__ */ new Map();
     for (const v of await figma.variables.getLocalVariablesAsync()) {
@@ -6535,9 +6637,9 @@
     }
     return summary;
   }
-  async function plannedGlobalNames(tokens, base = 16) {
+  async function plannedGlobalNames(tokens, base = 16, excludeImported = false) {
     var _a, _b, _c, _d;
-    const s = await previewCreateTokens(tokens, base);
+    const s = await previewCreateTokens(tokens, base, void 0, excludeImported);
     const out = /* @__PURE__ */ new Map();
     for (const t2 of tokens) out.set(t2.name, (_d = (_c = (_b = (_a = s.tokenStates) == null ? void 0 : _a.get(t2.name)) == null ? void 0 : _b.varName) != null ? _c : s.finalName.get(t2.name)) != null ? _d : t2.name);
     return out;
@@ -13897,6 +13999,374 @@
     return { r: (n >> 16 & 255) / 255, g: (n >> 8 & 255) / 255, b: (n & 255) / 255 };
   }
 
+  // src/lib/importers.ts
+  var IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+  function fontFieldOfPath(name) {
+    var _a;
+    const words = name.split("/").flatMap((seg) => seg.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_-]+/)).map((w) => w.toLowerCase()).filter(Boolean);
+    const one = { fontsize: "fontSize", fontsizes: "fontSize", lineheight: "lineHeight", lineheights: "lineHeight", letterspacing: "letterSpacing", fontweight: "fontWeight", fontweights: "fontWeight", fontfamily: "fontFamily", fontfamilies: "fontFamily" };
+    for (let i = 0; i < words.length; i++) {
+      const a = words[i];
+      const b = (_a = words[i + 1]) != null ? _a : "";
+      if (one[a]) return one[a];
+      if (a === "font" && /^sizes?$/.test(b)) return "fontSize";
+      if (a === "font" && /^weights?$/.test(b)) return "fontWeight";
+      if (a === "font" && /^(family|families)$/.test(b)) return "fontFamily";
+      if (a === "line" && /^heights?$/.test(b)) return "lineHeight";
+      if (a === "letter" && /^spacings?$/.test(b)) return "letterSpacing";
+    }
+    return null;
+  }
+  function importValueKey(v) {
+    switch (v.t) {
+      case "color": {
+        const b8 = (x) => Math.round(Math.max(0, Math.min(1, x)) * 255);
+        return `c:${b8(v.r)},${b8(v.g)},${b8(v.b)},${b8(v.a)}`;
+      }
+      case "num":
+        return `n:${Number(v.n.toFixed(4))}`;
+      case "str":
+        return `s:${v.s}`;
+      case "bool":
+        return `b:${v.b}`;
+      case "alias":
+        return `a:${v.target}`;
+    }
+  }
+  var capMode = (key) => key ? key[0].toUpperCase() + key.slice(1) : key;
+  var tierCol = (t2) => t2 === "global" ? "pluginGlobal" : "pluginSemantic";
+  function sameValue(row, now, nowType) {
+    if (!row.value || !now) return false;
+    if (row.weight && nowType === "STRING" && now.t === "str") {
+      const ws = readWeightStyle(now.s);
+      return !!ws && ws.weight === row.weight.w && ws.italic === row.weight.italic;
+    }
+    return importValueKey(row.value) === importValueKey(now);
+  }
+  var KIND_WORD = { COLOR: "color", FLOAT: "number", STRING: "string", BOOLEAN: "boolean" };
+  function classifyImport(parsed, existing, cols) {
+    var _a, _b, _c;
+    const rows = [];
+    const byColName = /* @__PURE__ */ new Map();
+    for (const v of existing) if (v.collection !== "other" && !byColName.has(`${v.collection}|${v.name}`)) byColName.set(`${v.collection}|${v.name}`, v);
+    const findExisting = (name) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = byColName.get(`pluginGlobal|${name}`)) != null ? _a2 : byColName.get(`pluginSemantic|${name}`)) != null ? _b2 : existing.find((v) => v.collection === "other" && v.name === name);
+    };
+    const fileBase = /* @__PURE__ */ new Map();
+    for (const it of parsed.items) if (!it.mode && !it.bad && !it.fieldAlias && !fileBase.has(it.name)) fileBase.set(it.name, it);
+    const resolveKind = (name, seen) => {
+      var _a2, _b2;
+      if (seen.has(name)) return "loop";
+      const f = fileBase.get(name);
+      if (f) {
+        if (((_a2 = f.value) == null ? void 0 : _a2.t) === "alias") {
+          seen.add(name);
+          return resolveKind(f.value.target, seen);
+        }
+        return (_b2 = f.kind) != null ? _b2 : "missing";
+      }
+      const e = findExisting(name);
+      return e ? e.type : "missing";
+    };
+    const aliasCheck = (it) => {
+      var _a2, _b2;
+      if (((_a2 = it.value) == null ? void 0 : _a2.t) !== "alias") return { kind: (_b2 = it.kind) != null ? _b2 : void 0 };
+      const target = it.value.target;
+      const k = resolveKind(target, /* @__PURE__ */ new Set([it.name]));
+      if (k === "loop" || k === "missing") return { reason: { key: "import.rsAlias", vars: { target } } };
+      if (it.declared && it.declared !== k) return { reason: { key: "import.rsAliasType", vars: { target } } };
+      return { kind: k };
+    };
+    const modeName = (tier, key) => {
+      var _a2, _b2, _c2;
+      return (_c2 = (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.name) != null ? _c2 : capMode(key);
+    };
+    const modeKeyOf = (tier, key) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.key;
+    };
+    const idByName = /* @__PURE__ */ new Map();
+    for (const it of parsed.items) if (!it.mode && !it.bad && !it.fieldAlias && !idByName.has(it.name)) idByName.set(it.name, it.id);
+    for (const it of parsed.items) {
+      const base = __spreadValues(__spreadValues(__spreadValues(__spreadValues({ id: it.id, group: "bad", name: it.name, tier: it.tier, mode: it.mode, modeName: it.mode ? modeName(it.tier, it.mode) : null, kind: it.kind }, it.value ? { value: it.value } : {}), it.field ? { field: it.field } : {}), it.weight ? { weight: it.weight } : {}), it.description ? { description: it.description } : {});
+      if (it.fieldAlias) {
+        const target = it.value.target;
+        if (!fileBase.has(target) && !findExisting(target)) rows.push(__spreadProps(__spreadValues({}, base), { kind: null, reason: { key: "import.rsAlias", vars: { target } } }));
+        continue;
+      }
+      if (it.bad) {
+        rows.push(__spreadProps(__spreadValues({}, base), { reason: it.bad }));
+        continue;
+      }
+      const ac = aliasCheck(it);
+      if (ac.reason) {
+        rows.push(__spreadProps(__spreadValues({}, base), { reason: ac.reason }));
+        continue;
+      }
+      const kind = (_a = ac.kind) != null ? _a : null;
+      if (((_b = it.value) == null ? void 0 : _b.t) === "alias") {
+        const tgt = findExisting(it.value.target);
+        const t2 = fileBase.get(it.value.target);
+        if (!tgt && t2) {
+          base.dep = idByName.get(it.value.target);
+          base.depName = it.value.target;
+        }
+      }
+      base.kind = kind;
+      const now = byColName.get(`${tierCol(it.tier)}|${it.name}`);
+      if (!now) {
+        rows.push(__spreadProps(__spreadValues({}, base), { group: "new" }));
+        continue;
+      }
+      const kindsMatch = now.type === kind || !!it.weight && now.type === "STRING";
+      if (!kindsMatch) {
+        rows.push(__spreadProps(__spreadValues({}, base), { reason: { key: "import.rsKind", vars: { file: kind ? KIND_WORD[kind] : "?", now: KIND_WORD[now.type] } } }));
+        continue;
+      }
+      const mk = it.mode ? modeKeyOf(it.tier, it.mode) : (_c = cols[it.tier]) == null ? void 0 : _c.defaultKey;
+      const nowVal = mk ? now.modes[mk] : void 0;
+      if (it.mode && !nowVal) {
+        rows.push(__spreadProps(__spreadValues({}, base), { group: "new", varId: now.id }));
+        continue;
+      }
+      if (sameValue(it, nowVal, now.type)) rows.push(__spreadProps(__spreadValues({}, base), { group: "same", varId: now.id, old: nowVal }));
+      else rows.push(__spreadValues(__spreadProps(__spreadValues({}, base), { group: "diff", varId: now.id }), nowVal ? { old: nowVal } : {}));
+    }
+    const fieldOfItem = (it) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = it.field) != null ? _a2 : fontFieldOfPath(it.name)) != null ? _b2 : textFieldOf(it.name, []);
+    };
+    const fileValueLeaves = parsed.items.filter((it) => !it.mode && !it.bad && it.tier === "global" && it.value && it.value.t !== "alias" && !it.fieldAlias);
+    const sameSeen = /* @__PURE__ */ new Set();
+    for (const f of parsed.fields) {
+      const fv = __spreadValues({ value: f.value }, f.weight ? { weight: f.weight } : {});
+      if (fileValueLeaves.some((it) => fieldOfItem(it) === f.field && it.value && importValueKey(it.value) === importValueKey(f.value))) continue;
+      const cands = existing.filter((v) => v.collection === "pluginGlobal" && v.value && v.value.t !== "alias" && textFieldOf(v.name, v.scopes) === f.field && sameValue(fv, v.value, v.type)).sort((a, b) => compareNameNum(a.name, b.name));
+      const pushSame = (v) => {
+        if (sameSeen.has(v.id)) return;
+        sameSeen.add(v.id);
+        rows.push({ id: `f:${v.name}`, group: "same", name: v.name, tier: "global", mode: null, modeName: null, kind: v.type, value: v.value, old: v.value, from: f.style, field: f.field, varId: v.id });
+      };
+      if (cands.length) {
+        pushSame(cands[0]);
+        continue;
+      }
+      const kind = f.field === "fontFamily" ? "STRING" : "FLOAT";
+      const sameFile = fileBase.get(f.name);
+      if (sameFile && sameFile.tier === "global") {
+        if (sameFile.value && importValueKey(sameFile.value) === importValueKey(f.value)) continue;
+        rows.push({ id: `f:${f.name}`, group: "bad", name: f.name, tier: "global", mode: null, modeName: null, kind, value: f.value, from: f.style, reason: { key: "import.rsTaken", vars: { name: f.name } } });
+        continue;
+      }
+      const nowG = byColName.get(`pluginGlobal|${f.name}`);
+      if (nowG) {
+        if (sameValue(fv, nowG.value, nowG.type)) pushSame(nowG);
+        else rows.push({ id: `f:${f.name}`, group: "bad", name: f.name, tier: "global", mode: null, modeName: null, kind, value: f.value, from: f.style, reason: { key: "import.rsTaken", vars: { name: f.name } } });
+        continue;
+      }
+      rows.push(__spreadValues({ id: `f:${f.name}`, group: "new", name: f.name, tier: "global", mode: null, modeName: null, kind, value: f.value, from: f.style, field: f.field }, f.weight ? { weight: f.weight } : {}));
+    }
+    const order = { new: 0, diff: 1, same: 2, bad: 3 };
+    return rows.map((r, i) => ({ r, i })).sort((a, b) => order[a.r.group] - order[b.r.group] || a.i - b.i).map((x) => x.r);
+  }
+
+  // src/lib/importIo.ts
+  var isAlias4 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
+  function toImportValue(v, byId) {
+    if (v == null) return void 0;
+    if (isAlias4(v)) {
+      const t2 = byId.get(v.id);
+      return t2 ? { t: "alias", target: t2.name } : void 0;
+    }
+    if (typeof v === "number") return { t: "num", n: v };
+    if (typeof v === "string") return { t: "str", s: v };
+    if (typeof v === "boolean") return { t: "bool", b: v };
+    if (typeof v === "object" && "r" in v) {
+      const c = v;
+      return { t: "color", r: c.r, g: c.g, b: c.b, a: "a" in c && typeof c.a === "number" ? c.a : 1 };
+    }
+    return void 0;
+  }
+  async function readExisting() {
+    const all = await figma.variables.getLocalVariableCollectionsAsync();
+    const list = await figma.variables.getLocalVariablesAsync();
+    const owned = ownedCollections(all);
+    const byId = new Map(list.map((v) => [v.id, v]));
+    const colById = new Map(all.map((c) => [c.id, c]));
+    const existing = list.map((v) => {
+      var _a, _b, _c;
+      const col = colById.get(v.variableCollectionId);
+      const modes = {};
+      for (const [mid, val] of Object.entries(v.valuesByMode)) {
+        const x = toImportValue(val, byId);
+        if (x) modes[mid] = x;
+      }
+      return __spreadProps(__spreadValues({
+        id: v.id,
+        name: v.name,
+        collection: ((_a = owned.global) == null ? void 0 : _a.id) === v.variableCollectionId ? "pluginGlobal" : ((_b = owned.semantic) == null ? void 0 : _b.id) === v.variableCollectionId ? "pluginSemantic" : "other",
+        type: v.resolvedType,
+        scopes: [...(_c = scopesOf(v)) != null ? _c : []]
+      }, col && modes[col.defaultModeId] ? { value: modes[col.defaultModeId] } : {}), {
+        modes
+      });
+    });
+    const colInfo = (c) => c ? { modes: c.modes.map((m) => ({ key: m.modeId, name: m.name })), defaultKey: c.defaultModeId } : null;
+    return { existing, cols: { global: colInfo(owned.global), semantic: colInfo(owned.semantic) }, all, byId };
+  }
+  async function previewImport(parsed) {
+    const r = await readExisting();
+    return classifyImport(parsed, r.existing, r.cols);
+  }
+  var FIELD_SCOPE2 = { fontSize: "FONT_SIZE", fontWeight: "FONT_WEIGHT", fontFamily: "FONT_FAMILY", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING" };
+  var yieldTick2 = () => new Promise((r) => setTimeout(r, 0));
+  var capMode2 = (key) => key ? key[0].toUpperCase() + key.slice(1) : key;
+  async function applyImport(parsed, on, o) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const read = await readExisting();
+    const rows = classifyImport(parsed, read.existing, read.cols);
+    const byRowId = new Map(rows.map((r) => [r.id, r]));
+    const res = { created: 0, updated: 0, skipped: 0, failed: [], canceled: 0, changed: false };
+    const todo = [];
+    const onIds = new Set(on.map((x) => x.id));
+    for (const x of on) {
+      const r = byRowId.get(x.id);
+      if (!r || r.group === "same") {
+        res.skipped++;
+        continue;
+      }
+      if (r.group === "bad") {
+        res.failed.push({ name: r.name, reason: (_a = r.reason) != null ? _a : { key: "import.failChanged" } });
+        continue;
+      }
+      if (x.group === "new" && r.group === "diff") {
+        res.failed.push({ name: r.name, reason: { key: "import.failChanged" } });
+        continue;
+      }
+      if (r.group === "diff" && !o.paid) {
+        res.failed.push({ name: r.name, reason: { key: "import.failPro" } });
+        continue;
+      }
+      todo.push(r);
+    }
+    res.skipped += rows.filter((r) => !onIds.has(r.id)).length;
+    const rank = (r) => r.mode ? 2 : r.tier === "global" ? 0 : 1;
+    todo.sort((a, b) => rank(a) - rank(b));
+    {
+      const baseByName = new Map(todo.filter((r) => !r.mode).map((r) => [r.name, r]));
+      const ordered = [];
+      const seen = /* @__PURE__ */ new Set();
+      const visit = (r, depth) => {
+        var _a2;
+        if (seen.has(r) || depth > 50) return;
+        seen.add(r);
+        const tg = ((_a2 = r.value) == null ? void 0 : _a2.t) === "alias" ? baseByName.get(r.value.target) : void 0;
+        if (tg && !r.mode && rank(tg) === rank(r)) visit(tg, depth + 1);
+        ordered.push(r);
+      };
+      for (const r of todo) visit(r, 0);
+      todo.splice(0, todo.length, ...ordered);
+    }
+    const made = /* @__PURE__ */ new Map();
+    const varById = read.byId;
+    const findVar = (name) => {
+      var _a2, _b2;
+      const m = made.get(name);
+      if (m) return m;
+      const pick = (c) => read.existing.find((v) => v.collection === c && v.name === name);
+      const e = (_b2 = (_a2 = pick("pluginGlobal")) != null ? _a2 : pick("pluginSemantic")) != null ? _b2 : pick("other");
+      return e ? varById.get(e.id) : void 0;
+    };
+    const colFor = {};
+    const getCol = (tier) => {
+      var _a2;
+      return (_a2 = colFor[tier]) != null ? _a2 : colFor[tier] = ensureOwnedCollection(read.all, tier);
+    };
+    const badModes = /* @__PURE__ */ new Set();
+    const toValue = (r, existingType) => {
+      const v = r.value;
+      if (!v) return null;
+      if (v.t === "alias") {
+        const t2 = findVar(v.target);
+        return t2 ? figma.variables.createVariableAlias(t2) : null;
+      }
+      if (v.t === "color") return { r: v.r, g: v.g, b: v.b, a: v.a };
+      if (v.t === "num") return existingType === "STRING" && r.weight ? fontStyleForWeight(r.weight.w, r.weight.italic) : v.n;
+      if (v.t === "str") return v.s;
+      return v.b;
+    };
+    const modeIdFor = (col, key) => {
+      const found = col.modes.find((m) => exportModeKey(m.name) === key);
+      if (found) return found.modeId;
+      if (badModes.has(`${col.id}|${key}`)) return null;
+      try {
+        res.changed = true;
+        return col.addMode(capMode2(key));
+      } catch (e) {
+        badModes.add(`${col.id}|${key}`);
+        return null;
+      }
+    };
+    let done = 0;
+    for (const r of todo) {
+      if (o.cancelled()) {
+        res.canceled = todo.length - done;
+        break;
+      }
+      try {
+        const col = getCol(r.tier);
+        const exVar = r.varId ? varById.get(r.varId) : r.mode ? findVar(r.name) : void 0;
+        const value = toValue(r, exVar == null ? void 0 : exVar.resolvedType);
+        if (value == null) {
+          res.failed.push({ name: r.name, reason: { key: "import.rsAlias", vars: { target: ((_b = r.value) == null ? void 0 : _b.t) === "alias" ? r.value.target : "" } } });
+          continue;
+        }
+        if (r.mode) {
+          const target = exVar != null ? exVar : made.get(r.name);
+          if (!target) {
+            res.failed.push({ name: `${r.name} \xB7 ${(_c = r.modeName) != null ? _c : r.mode}`, reason: { key: "import.rsNoBase" } });
+            continue;
+          }
+          const mid = modeIdFor(col, r.mode);
+          if (!mid) {
+            res.failed.push({ name: `${r.name} \xB7 ${(_d = r.modeName) != null ? _d : r.mode}`, reason: { key: "import.failMode", vars: { mode: capMode2(r.mode) } } });
+            continue;
+          }
+          target.setValueForMode(mid, value);
+          if (r.group === "diff") res.updated++;
+          else res.created++;
+        } else if (r.group === "diff" && exVar) {
+          exVar.setValueForMode(col.defaultModeId, value);
+          if (r.description != null) exVar.description = r.description;
+          res.updated++;
+        } else {
+          const kind = (_e = r.kind) != null ? _e : "STRING";
+          const v = figma.variables.createVariable(r.name, col, kind);
+          for (const m of col.modes) v.setValueForMode(m.modeId, value);
+          const scopes = r.field && kind === (r.field === "fontFamily" ? "STRING" : "FLOAT") ? [FIELD_SCOPE2[r.field]] : scopesForNew(r.name, kind);
+          if (scopes) setScopes(v, scopes);
+          if (r.description) v.description = r.description;
+          const pd2 = v;
+          (_f = pd2.setPluginData) == null ? void 0 : _f.call(pd2, MANUAL_KEY, "1");
+          if (r.tier === "semantic") (_g = pd2.setPluginData) == null ? void 0 : _g.call(pd2, IMPORTED_KEY, "1");
+          made.set(r.name, v);
+          res.created++;
+        }
+        res.changed = true;
+      } catch (e) {
+        res.failed.push({ name: r.name, reason: { key: "import.failError", vars: { message: e instanceof Error ? e.message : String(e) } } });
+      } finally {
+        done++;
+        if (done % 20 === 0 || done === todo.length) {
+          o.onProgress(done, todo.length);
+          await yieldTick2();
+        }
+      }
+    }
+    return res;
+  }
+
   // src/component/model.ts
   var CG_LAYER_LIMIT = 2e3;
 
@@ -16297,6 +16767,7 @@
   var devTier = "free";
   var cache = null;
   var bindCancel = false;
+  var importCancel = false;
   var unusedCancel = false;
   var bindFindTurn = 0;
   var bindChain = Promise.resolve();
@@ -16542,10 +17013,10 @@
     var _a, _b, _c, _d;
     const done = async (applied2, error) => {
       if (applied2.length) {
-        const isAlias4 = (c) => (c == null ? void 0 : c.kind) === "alias";
+        const isAlias5 = (c) => (c == null ? void 0 : c.kind) === "alias";
         const aliasTouched = applied2.some((m) => {
           var _a2;
-          return isAlias4((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias4(msg.base.values[m]);
+          return isAlias5((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias5(msg.base.values[m]);
         });
         if (applied2.includes("scopes") || aliasTouched) await syncHiding();
         commitUndo(figma);
@@ -16797,7 +17268,7 @@
         }
         case "CREATE_TOKENS": {
           if (!msg.preview && !msg.globalOnly && !requirePaid("tokens", msg.reqId)) break;
-          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick) : await createTokens(msg.tokens, msg.base, msg.brandPick);
+          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
           const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
           const roleRows = [];
           const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : void 0, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
@@ -16855,7 +17326,7 @@
             const creates = ((_b = r.candidates) != null ? _b : []).filter((c) => c.create);
             if (creates.length) {
               nameCreateCandidates(creates);
-              const names = await plannedGlobalNames(createDraftTokens(creates));
+              const names = await plannedGlobalNames(createDraftTokens(creates), 16, !isPaid());
               for (const c of creates) c.variableName = (_c = names.get(c.variableName)) != null ? _c : c.variableName;
             }
             post(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
@@ -16923,6 +17394,10 @@
           break;
         }
         case "CANCEL": {
+          if (msg.op === "import") {
+            importCancel = true;
+            break;
+          }
           if (msg.op === "unused") {
             unusedCancel = true;
             break;
@@ -16971,7 +17446,7 @@
               let globalOf = /* @__PURE__ */ new Map();
               if (!isPaid()) {
                 makeStarted = true;
-                const sum = await createTokens(createDraftTokens(createItems), 16);
+                const sum = await createTokens(createDraftTokens(createItems), 16, void 0, true);
                 created = sum.created;
                 globalOf = sum.globalOf;
               }
@@ -17420,6 +17895,22 @@
         case "DUPLICATE_VARIABLE":
         case "DELETE_VARIABLE": {
           await manualVariableOp(msg);
+          break;
+        }
+        case "IMPORT_PREVIEW": {
+          post({ type: "IMPORT_PREVIEW_RESULT", reqId: msg.reqId, rows: await previewImport({ items: msg.items, fields: msg.fields }) });
+          break;
+        }
+        case "IMPORT_APPLY": {
+          importCancel = false;
+          const r = await applyImport({ items: msg.items, fields: msg.fields }, msg.on, { paid: isPaid(), cancelled: () => importCancel, onProgress: (done, total) => post({ type: "PROGRESS", op: "import", done, total }) });
+          importCancel = false;
+          if (r.changed) {
+            await syncHiding();
+            commitUndo(figma);
+          }
+          post({ type: "IMPORT_RESULT", reqId: msg.reqId, created: r.created, updated: r.updated, skipped: r.skipped, failed: r.failed, canceled: r.canceled });
+          if (r.changed) await postPrereq();
           break;
         }
         case "SCAN_UNUSED_VARS": {

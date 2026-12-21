@@ -279,6 +279,14 @@
     .unused-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
     .unused-sum { font-size: var(--font-size-sm); }
     .unused-none { padding: var(--space-5) 0; text-align: center; color: var(--color-text-secondary); }
+    /* JSON 가져오기(docs/json-import.md §2) — 안 쓰는 변수 팝업 틀을 같이 쓴다 */
+    .import-in { display: flex; flex-direction: column; gap: var(--space-2); }
+    .import-in textarea { width: 100%; box-sizing: border-box; }
+    .import-fmt { font-size: var(--font-size-sm); }
+    .import-tree .tr-sub.import-bad { color: var(--color-state-error); }
+    .import-tree .import-where { min-width: 58px; text-align: right; flex: none; }
+    .import-tree .import-lock { margin-left: var(--space-1); flex: none; }
+    .import-tree[data-locked] { opacity: .6; }
 
     /* ── 마법사 미니 파이프 — 세로 목록 대신 칩 4개로 진행만 ── */
     
@@ -1117,7 +1125,7 @@
     <div class="ve-desc" id="varEmptyDesc"></div>
     <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Create from selection</button>
     <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers on the canvas</div>
-    <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><i data-ds-icon="plus"></i><span data-i18n="list.createVar">Create variable</span></button></div>
+    <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><i data-ds-icon="plus"></i><span data-i18n="list.createVar">Create variable</span></button><button class="ds-btn ds-btn--ghost" id="btnVarEmptyImport" type="button"><i data-ds-icon="upload"></i><span data-i18n="import.emptyBtn">Import JSON</span></button></div>
    </div>
 
    <div id="varList" style="display:none">
@@ -1127,6 +1135,7 @@
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="Search variables" data-i18n-aria-label="vm.search" aria-label="Search variables" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="Clear search" data-i18n-title="list.searchClear" title="Clear search" hidden><i data-ds-icon="x"></i></button></span>
       <!-- 코드로 내보내기(B.119 EX-D1 · EX-D2 — 탭 줄에서 옮김, ia-v4 §2.13) — 검색 뒤 · [안 쓰는 변수 찾기] 앞. -->
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="Export as code" data-i18n-aria-label="ui.export" aria-label="Export as code"><i data-ds-icon="download"></i></button>
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadImport" type="button" data-i18n-title="import.title" title="Import from JSON" data-i18n-aria-label="import.title" aria-label="Import from JSON"><i data-ds-icon="upload"></i></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="Find unused variables" data-i18n-aria-label="unused.title" aria-label="Find unused variables"><i data-ds-icon="brush-cleaning"></i></button>
      </div>
     </div>

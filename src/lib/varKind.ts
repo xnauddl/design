@@ -173,6 +173,8 @@ export function strokeDirOf(last: string): 'top' | 'right' | 'bottom' | 'left' |
 
 /** 직접 만든 변수 표시(§4.9). */
 export const MANUAL_KEY = 'dsl.manual';
+/** JSON 가져오기가 새로 만든 플러그인 Semantic 변수(docs/json-import.md §5 ② — B.128 JI-D10). 무료 자동 연결 · 만들기 재사용 후보에서 뺀다. */
+export const IMPORTED_KEY = 'dsl.imported';
 
 /** 복제 이름(§4.9) — `{이름}-copy`, 있으면 `-copy-2` · `-copy-3`(대소문자까지 같을 때 겹침). */
 export function duplicateName(name: string, taken: ReadonlySet<string>): string {
