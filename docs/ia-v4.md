@@ -8973,7 +8973,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: `exporters.ts`(RA-D1) · `rename.ts` · `naming.ts`(RA-D2 · RA-D4) · `extract.ts` · `bind.ts`(RA-D3) · `code.ts`(RA-D5) · `ui.ts`(RA-D6 · RA-D8 ① ②) · `generate.ts`(RA-D7) · `genplan.ts` · `applyplan.ts`(RA-D8 ④) · `workers/verify`(RA-D8 ③)
 - [x] 테스트: `$root`(넣는 순서 둘 · 별칭 · 텍스트 스타일) · `constructor` 이름 · Star 반경 0자리 · 조상 컴포넌트 · 잠김 아래 직접 고름 → 흐린 줄 · 무료 `APPLY_SELECTED` newRole → Global · 같은 이름 다른 파일 → `lostSection` → 되돌림 · 깨진 기록 · 서버 null 본문 400
 - [x] 4검사 · `dist/`
-- [x] 실기(사용자) — 2026-12-21 1–6 pass(cbd6ef7)
+- [x] 실기(사용자) — 2026-12-21 1–6 pass(cbd6ef7) · 추가 7–11 pass(7f51f9d — S2 `$root` · S3 · S11 · S5 무료 [연결] · m2). S1 · m11 서버는 배포 8, S6 · m1 · m13 · m14는 테스트로만
 
 ### B.133 출시 전 검수 — 실기로 확인한 버그 (2026-12-21 실기 d5c0813 fail 3 · 사용자 결정 Q5–Q7 A · §2.18 RA-D10–RA-D12)
 
