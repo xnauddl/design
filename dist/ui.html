@@ -754,6 +754,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* B.122 SC-D1 · SC-D2 — .status가 전역 .warn · .ok를 덮지 않게(ia-v4 §2.15) */
     .status.warn { color: var(--color-state-warning); }
     .status.ok { color: var(--color-state-success); }
+    /* B.126 처음 묶기 확인 띠 — 카드 안 카드 금지(CLAUDE.md): 위 · 아래 선 + 옅은 배경 띠만 */
+    .lic-band { border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); background: var(--color-surface-secondary); padding: var(--space-2) var(--space-2); margin: var(--space-2) 0; border-radius: 0; }
+    .lic-band[hidden] { display: none; }
+    .lic-band .row { margin: var(--space-2) 0 0; }
 
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
     .tabs {
@@ -1175,6 +1179,22 @@ button.ds-tag { border: 0; cursor: pointer; }
     #tsTree .vchip .vl, #makeTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
     #tsFamily { width: 180px; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    /* 스타일 → 변수(ia-v4 §4.11b — B.127) — 안내 줄 오른쪽 [Read again] · 글자 속성 줄(들여쓰기 12 · 이름 회색 · 스위치 없음) · 요약 */
+    .stv-hint { display: flex; align-items: center; gap: var(--space-2); }
+    .stv-hint .grow { flex: 1; }
+    .tree.vlike .tr.stv-prop .tr-lt { padding-left: var(--space-3); box-sizing: border-box; color: var(--color-text-secondary); }
+    .tree.vlike .tr.stv-prop .tr-lead { width: 16px; }
+    /* 줄은 머리 줄과 같은 x(시안 v3 — 종류 머리 아래 한 단뿐) · 속성 줄은 화살표 이동에서 빠져(data-tkey 없음) vlike 줄 모양을 따로 준다 */
+    #stvTree.vlike .tr.stv-prop { height: 32px; min-height: 32px; gap: 0; padding-right: var(--space-2); border-bottom: 0; }
+    .tr .stv-why { margin-left: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stv-sum { font-size: var(--font-size-sm); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #stvFoot .grow { flex: 1; }
+    .tree.vlike .tr.stv-locked { opacity: .55; }
+    .tr.stv-res { border: 0; }
+    .tr.stv-res .tr-cnt { margin: 0; }
+    .tr.stv-res .stv-ok { color: var(--color-state-success); }
+    .tr.stv-res .stv-warn { color: var(--color-state-warning); }
+    .tr.stv-res .stv-err { color: var(--color-state-error); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
     .pal-in input[type="text"] { width: 90px; }
     /* TS-S 읽기 줄 — 회색 글 + [읽기](이름만 줄임 · 꼬리는 그대로) */
@@ -1889,6 +1909,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">Brand palette</b><small data-i18n="tools.paletteSub">Steps, harmony and neutrals from a base color</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">Dark mode</b><small data-i18n="tools.darkSub">Fills Dark values by flipping Light colors</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">Default steps or selected text as text styles</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="stv"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></span><span class="tool-tx"><b data-i18n="tools.stv">Styles to variables</b><small data-i18n="tools.stvSub">Connect variables to local styles</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Components and sets from frames inside a frame</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
@@ -1971,6 +1992,21 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
         <button id="btnTsMake" class="primary ds-btn--primary" type="button"></button>
+      </div>
+    </div>
+    <!-- 스타일 → 변수(ia-v4 §4.11b — B.127): 안내 줄 + [Read again] · 트리(종류 머리 줄 · 스타일 줄 · 글자 속성 줄) · 결과 · 아래 고정 줄. 카드 없음(§2.8). -->
+    <div id="toolStv" hidden>
+      <div class="pal-hint stv-hint"><span data-i18n="stv.hint">Local styles only · layers stay the same</span><span class="grow"></span><button class="link ds-btn--link" id="btnStvReread" type="button" hidden data-i18n="stv.readAgain">Read again</button></div>
+      <div class="tl-reading" id="stvReading" hidden data-i18n="stv.reading">Reading styles…</div>
+      <div class="tl-fail" id="stvFail" hidden><span class="grow" id="stvFailText"></span><button class="ds-btn--secondary" id="btnStvRetry" type="button" data-i18n="common.retry">Try again</button></div>
+      <div class="bind-empty" id="stvEmpty" hidden><span class="be-text" data-i18n="stv.empty">No local color, text or effect styles</span></div>
+      <div id="stvTree" class="tree" role="treegrid" data-i18n-aria-label="tools.stv" aria-label="Styles to variables"></div>
+      <div id="stvResult" class="tree vlike" hidden></div>
+      <div class="sub-foot" id="stvFoot">
+        <span class="stv-sum" id="stvSum"></span>
+        <span class="grow"></span>
+        <button id="btnStvView" class="ds-btn--secondary" type="button" hidden data-i18n="stv.view">View variables</button>
+        <button id="btnStvRun" class="primary ds-btn--primary" type="button"></button>
       </div>
     </div>
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
@@ -2060,10 +2096,17 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="row">
         <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="Enter license key" spellcheck="false" style="flex:1; min-width:140px;" />
         <button id="btnVerify" data-i18n="license.verify">Check key</button>
-        <!-- 와이어엔 없지만 남긴다: 기기 1대 한도라 이 버튼 없이는 기기를 옮길 방법이 없다. -->
-        <button id="btnClearLicense" data-i18n-title="license.clearTip" title="Frees this device's activation. Check the same key on your new device." data-i18n="license.clear">Remove from this device</button>
+      </div>
+      <!-- B.126 LA-D3 처음 묶기 확인 띠 — 카드 아님(위 · 아래 1px 선 + 옅은 배경, 둥근 모서리 · 옆 테두리 없음). 글은 ui.ts가 {name}을 넣어 그린다. -->
+      <div class="lic-band" id="licenseTieBand" hidden>
+        <div id="licenseTieAsk"></div>
+        <div class="row">
+          <button id="btnTie" class="primary ds-btn--primary" type="button" data-i18n="license.tie">Tie key</button>
+          <button id="btnTieCancel" type="button" data-i18n="common.cancel">Cancel</button>
+        </div>
       </div>
       <div class="muted" id="licenseInfo"></div>
+      <div class="muted" id="licenseTied" hidden></div>
       <!-- 결제·구독 관리는 LemonSqueezy 위임. 아이프레임에서 외부 링크를 못 열어 code의 openExternal 경유.
            licenseConfig가 아직 자리표시자면 ui.ts가 이 버튼을 숨기지 않고 잠근다(ia-v4 §4.10 · B.21 — 없는 페이지로 보내지 않고 사유를 보인다). -->
       <!-- 「구독」+「관리」 이원화 폐기(결정 2026-08-06) — 한 버튼이 티어에 따라 갈린다:
@@ -2071,7 +2114,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="row" id="licenseLinkRow">
         <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Buy Pro ↗</button>
       </div>
-      <div class="hint" id="licenseLinkHint" data-i18n="license.priceHint">Pro $39/year · 1 device</div>
+      <div class="hint" id="licenseLinkHint"></div><!-- 가격 글은 renderLicenseLink가 PRICE_LABEL로 그린다(B.126) -->
       <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Pre-release — key check and links don't work yet</div>
       <!-- 개발용 강제 티어: 사용자 화면 비노출(개발 시 display 해제). #tier id는 ui.ts가 참조하므로 DOM 유지. -->
       <div class="row" id="devTierRow" style="display:none;">
@@ -2447,6 +2490,41 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.darkSub": "Fills Dark values by flipping Light colors",
     "tools.textStyles": "Text styles",
     "tools.textStylesSub": "Default steps or selected text as text styles",
+    // 스타일 → 변수(ia-v4 §4.11b — B.127 · 부록 B.127 키 표)
+    "tools.stv": "Styles to variables",
+    "tools.stvSub": "Connect variables to local styles",
+    "stv.hint": "Local styles only \xB7 layers stay the same",
+    "stv.reading": "Reading styles\u2026",
+    "stv.readFail": "Couldn't read styles",
+    "stv.needOn": "Turn on styles to connect",
+    "stv.readAgain": "Read again",
+    "stv.grpColor": "Color",
+    "stv.grpText": "Text",
+    "stv.grpEffect": "Effect",
+    "stv.grpCount": "{n} {n#style|styles}",
+    "stv.whyConnected": "Already connected",
+    "stv.whyPaint": "Not a solid color",
+    "stv.whyNoShadow": "No shadow color",
+    "stv.whyNothing": "Nothing to connect",
+    "stv.whyChanged": "Changed since read",
+    "stv.pctKept": "{n}% kept",
+    "stv.propSize": "Font size",
+    "stv.propLh": "Line height",
+    "stv.propLs": "Letter spacing",
+    "stv.propFont": "Font",
+    "stv.sum": "{c} new {c#variable|variables}",
+    "stv.sumSkip": " \xB7 {h} skipped",
+    "stv.sumNone": "No new variables",
+    "stv.run": "Connect {s} {s#style|styles}",
+    "stv.empty": "No local color, text or effect styles",
+    "stv.running": "Connecting styles\u2026",
+    "stv.done": "\u2713 {s} {s#style|styles} connected \xB7 {c} new {c#variable|variables}",
+    "stv.reused": "{r} reused",
+    "stv.skipped": "{h} skipped",
+    "stv.failed": "{f} failed",
+    "stv.doneHint": "Layers using these styles now use the variables",
+    "stv.view": "View variables",
+    "stv.doneBtn": "Done",
     // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
     "tools.component": "Create components",
     "tools.componentSub": "Components and sets from frames inside a frame",
@@ -3114,6 +3192,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "op.light": "Create Light",
     "op.aliasFix": "Match aliases",
     "op.textStyles": "Create text styles",
+    "op.stv": "Styles to variables",
     "op.bind": "Connect",
     "op.find": "Find",
     "op.rename": "Rename layers",
@@ -3188,12 +3267,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.title": "License",
     "license.keyPlaceholder": "Enter license key",
     "license.verify": "Check key",
-    "license.clear": "Remove from this device",
-    "license.clearTip": "Frees this device's activation. Check the same key on your new device.",
+    // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
+    "license.tieAsk": "Tie this key to {name}'s Figma account? To move it later, contact us.",
+    "license.tieAskNoName": "Tie this key to your Figma account? To move it later, contact us.",
+    "license.tie": "Tie key",
+    "license.tiedTo": "Tied to {name}'s Figma account",
+    "license.signIn": "Sign in to Figma to check the key",
     "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
     "license.manage": "Manage subscription \u2197",
-    "license.manageTip": "Opens the page for payment and devices",
+    "license.manageTip": "Opens the page for payment and subscription",
     "license.buy": "Buy Pro \u2197",
     "license.buyTip": "Opens the checkout page",
     "license.linkPending": "Payment pages aren't ready yet",
@@ -3338,7 +3421,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "textStyle.noteLhPct": "{role}: line height {n}% kept \u2014 not connected",
     "textStyle.noteLsPct": "{role}: letter spacing {n}% kept \u2014 not connected",
     // 설정 › 라이선스
-    "license.priceHint": "Pro $39/year \xB7 1 device",
+    "license.priceHint": "Pro {price}/year \xB7 1 Figma account",
     "license.setupHint": "Pre-release \u2014 key check and links don't work yet",
     // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
     "license.current": "Current: {tier} ({source}){expPart}",
@@ -3355,11 +3438,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.noteGrace": "You're offline \u2014 using this device's saved license",
     "license.noteOffline": "You're offline \u2014 can't check the key",
     "license.verifyFailed": "Couldn't check the key \u2014 make sure it's correct",
-    "license.noteCleared": "License key removed",
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
-    "license.err.server.limit": "Device limit reached \u2014 remove another device first",
+    "license.err.server.taken": "This key is tied to another Figma account \u2014 contact us to move it",
+    "license.err.server.refunded": "This key was refunded",
     "license.err.server.server": "The key server isn't working \u2014 try again later",
     // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
     "license.err.badBody": "Couldn't read the server response",
@@ -3372,6 +3455,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.err.notYet": "License not valid yet (nbf)",
     "license.err.iss": "Issuer (iss) mismatch",
     "license.err.aud": "Audience (aud) mismatch",
+    "license.err.sub": "License is for another account",
     "license.err.tier": "Unknown plan",
     "license.err.decode": "Couldn't decode the license",
     "license.err.alg": "No signature algorithm (alg=none rejected)",
@@ -3927,6 +4011,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     letterSpacing: "LETTER_SPACING",
     opacity: "OPACITY"
   };
+  var FILL_SCOPES = ["ALL_FILLS", "FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
   var STROKE_SCOPES = ["STROKE_COLOR"];
   var FRAME_LIKE = /* @__PURE__ */ new Set(["FRAME", "COMPONENT", "COMPONENT_SET", "INSTANCE", "SECTION"]);
   var TEXT_FILLS = ["ALL_FILLS", "TEXT_FILL"];
@@ -4566,6 +4651,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     }));
   }
 
+  // src/lib/styleVars.ts
+  var FILL = { allowed: [...FILL_SCOPES, ...STROKE_SCOPES], scopes: ["ALL_FILLS", "STROKE_COLOR"], group: "color" };
+  function stvNewCount(groups, on) {
+    const set = /* @__PURE__ */ new Set();
+    for (const g of groups) for (const r of g.rows) if (!r.why && on(r)) for (const n of r.news) set.add(n);
+    return set.size;
+  }
+
   // src/lib/treeState.ts
   function headState(rows) {
     const free = rows.filter((r) => !r.locked);
@@ -4916,7 +5009,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/license.ts
   var REVERIFY_MS = 24 * 60 * 60 * 1e3;
   var GRACE_MS = 14 * 24 * 60 * 60 * 1e3;
-  var VERIFY_ERR_CODES = ["expired", "limit", "invalid", "server"];
+  var VERIFY_ERR_CODES = ["expired", "invalid", "taken", "refunded", "confirm", "server"];
   function isVerifyErrCode(v) {
     return typeof v === "string" && VERIFY_ERR_CODES.includes(v);
   }
@@ -4924,17 +5017,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!json || typeof json !== "object") return { ok: false, error: t("license.err.badBody") };
     const o = json;
     if (typeof o.token === "string" && o.token) return { ok: true, token: o.token };
-    if (o.valid === false && typeof o.error === "string" && o.error) {
-      return isVerifyErrCode(o.code) ? { ok: false, error: o.error, code: o.code } : { ok: false, error: o.error };
+    if (o.valid === false) {
+      const error = typeof o.error === "string" && o.error ? o.error : "";
+      if (isVerifyErrCode(o.code)) return { ok: false, error: error || o.code, code: o.code };
+      if (error) return { ok: false, error };
     }
     return { ok: false, error: t("license.err.noToken") };
-  }
-  function pickInstanceId(json, prev) {
-    if (json && typeof json === "object") {
-      const v = json.instanceId;
-      if (typeof v === "string" && v) return v;
-    }
-    return prev;
   }
 
   // src/lib/licenseToken.ts
@@ -4981,8 +5069,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (opts.issuer && payload.iss !== opts.issuer) return { ok: false, error: t("license.err.iss") };
     if (opts.audience && payload.aud !== opts.audience) return { ok: false, error: t("license.err.aud") };
+    if (opts.subject && payload.sub !== opts.subject) return { ok: false, error: t("license.err.sub") };
     if (!isTier(payload.tier)) return { ok: false, error: t("license.err.tier") };
-    return { ok: true, tier: payload.tier, expiresAt };
+    const lexp = typeof payload.lexp === "number" && payload.lexp > 0 ? { licenseExpiresAt: payload.lexp * 1e3 } : {};
+    return __spreadValues({ ok: true, tier: payload.tier, expiresAt }, lexp);
   }
   async function verifyLicenseToken(token, now, opts, verifySig) {
     let jwt;
@@ -5010,6 +5100,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var LICENSE_AUD = PLUGIN_ID;
   var LICENSE_ALG = "ES256";
   var LICENSE_PUBLIC_JWK = { kty: "EC", crv: "P-256", x: "PLACEHOLDER", y: "PLACEHOLDER" };
+  var PRICE_LABEL = "$49";
   var PURCHASE_URL = "https://example.lemonsqueezy.com/buy/PLACEHOLDER";
   function licenseLinksConfigured() {
     return !PURCHASE_URL.includes("PLACEHOLDER") && !PURCHASE_URL.includes("example.");
@@ -5687,6 +5778,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       "sliders-horizontal": '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
       "chevron-left": '<path d="m15 18-6-6 6-6"/>',
       download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+      "arrow-left-right": '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
       "hash-plain": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
       hash: '<rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.36" style="stroke-width:1.2px"/><path d="M8.25 10.75H15.75M8.25 13.25H15.75M11.06 8.25L10.13 15.75M13.88 8.25L12.94 15.75" style="stroke-width:1px"/>'
     }
@@ -9880,6 +9972,19 @@ button.ds-tag { border: 0; cursor: pointer; }
   var tsSelSent = null;
   var tsSelOwned = /* @__PURE__ */ new Set();
   var tsMakeBase = null;
+  var stvGroups = null;
+  var stvSkipped = 0;
+  var stvReadReq = 0;
+  var stvReadOwned = /* @__PURE__ */ new Set();
+  var stvReading = false;
+  var stvReadFailed = false;
+  var stvOff = /* @__PURE__ */ new Set();
+  var stvRunReq = 0;
+  var stvRunMsg = null;
+  var stvRunning = false;
+  var stvResult = null;
+  var stvCollapsed = /* @__PURE__ */ new Set();
+  var stvFocusPending = false;
   function toolRow(id) {
     return $2("toolList").querySelector(`[data-tool="${id}"]`);
   }
@@ -9978,8 +10083,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     mount.innerHTML = "";
   }
   var alphaTail = (alpha) => alpha != null && alpha < 1 && alphaPct(alpha) < 100 ? ` ${alphaPct(alpha)}%` : "";
-  var BIND_COL = 88;
-  var MAKE_COL = 96;
+  var BIND_COL = 104;
+  var MAKE_COL = 104;
   var RENAME_COL = 150;
   var brandColor = $2("brand");
   var brandHex = $2("brandHex");
@@ -10606,14 +10711,61 @@ button.ds-tag { border: 0; cursor: pointer; }
   } else {
     $2("devTierRow").style.display = "none";
   }
+  var licUserId = null;
+  var licUserName = "";
+  var tiePendingKey = "";
+  async function userHash(id) {
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${PLUGIN_ID}:${id}`)));
+    let bin = "";
+    for (const b of d) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function openTieBand(key) {
+    tiePendingKey = key;
+    $2("licenseTieAsk").textContent = licUserName ? t("license.tieAsk", { name: licUserName }) : t("license.tieAskNoName");
+    $2("licenseTieBand").hidden = false;
+    $2("btnTie").focus({ preventScroll: true });
+  }
+  function closeTieBand(focusCheck = false) {
+    const had = $2("licenseTieBand").contains(document.activeElement);
+    tiePendingKey = "";
+    $2("licenseTieBand").hidden = true;
+    if (focusCheck || had) $2("btnVerify").focus({ preventScroll: true });
+  }
   $2("btnVerify").addEventListener("click", () => {
     const key = $2("licenseKey").value.trim();
+    if (!$2("licenseTieBand").hidden) closeTieBand();
     if (!key) {
       setStatus("licenseStatus", t("license.needKey"), "warn");
       return;
     }
+    if (!licUserId) {
+      setStatus("licenseStatus", t("license.signIn"), "warn");
+      return;
+    }
     setStatus("licenseStatus", t("common.verifying"), "");
     void verifyAndReport(key);
+  });
+  $2("btnTie").addEventListener("click", () => {
+    const key = tiePendingKey;
+    closeTieBand(true);
+    if (!key || !licUserId) return;
+    setStatus("licenseStatus", t("common.verifying"), "");
+    void verifyAndReport(key, { confirm: true });
+  });
+  $2("btnTieCancel").addEventListener("click", () => {
+    closeTieBand(true);
+    setStatus("licenseStatus", "", "");
+  });
+  $2("licenseTieBand").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeTieBand(true);
+    setStatus("licenseStatus", "", "");
+  });
+  $2("licenseKey").addEventListener("input", () => {
+    if (!$2("licenseTieBand").hidden) closeTieBand();
   });
   function b64urlToBytes(s) {
     const bin = base64UrlToString(s);
@@ -10633,13 +10785,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     const data = new TextEncoder().encode(signingInput);
     return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, b64urlToBytes(signatureB64), data);
   }
-  async function verifyAndReport(key, instanceId) {
+  async function verifyAndReport(key, opts = {}) {
+    if (!licUserId) return;
+    const user = await userHash(licUserId);
     let json;
     try {
       const resp = await fetch(VERIFY_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, pluginId: PLUGIN_ID, instanceId })
+        body: JSON.stringify(opts.confirm ? { key, user, pluginId: PLUGIN_ID, confirm: true } : { key, user, pluginId: PLUGIN_ID })
       });
       json = await resp.json().catch(() => null);
     } catch (e) {
@@ -10651,24 +10805,18 @@ button.ds-tag { border: 0; cursor: pointer; }
       const ext = extractSignedToken(json);
       if (!ext.ok) {
         send({ type: "LICENSE_VERIFIED", key, result: ext.code ? { ok: false, error: ext.error, code: ext.code } : { ok: false, error: ext.error } });
+        if (ext.code === "confirm" && !opts.background) {
+          setStatus("licenseStatus", "", "");
+          openTieBand(key);
+        }
         return;
       }
-      const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD }, subtleVerify);
-      result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, instanceId: pickInstanceId(json, instanceId) } : { ok: false, error: parsed.error };
+      const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: user }, subtleVerify);
+      result = parsed.ok ? __spreadValues({ ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt }, parsed.licenseExpiresAt ? { licenseExpiresAt: parsed.licenseExpiresAt } : {}) : { ok: false, error: parsed.error };
     } catch (e) {
       result = { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
     send({ type: "LICENSE_VERIFIED", key, result });
-  }
-  async function deactivateInstance(key, instanceId) {
-    try {
-      await fetch(VERIFY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "deactivate", key, instanceId, pluginId: PLUGIN_ID })
-      });
-    } catch (e) {
-    }
   }
   var PAID_LOCK = "\u{1F512}";
   var PAID_FIELDS = [
@@ -10843,10 +10991,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     a.remove();
     URL.revokeObjectURL(url);
   }
-  $2("btnClearLicense").addEventListener("click", () => {
-    $2("licenseKey").value = "";
-    send({ type: "CLEAR_LICENSE" });
-  });
   $2("btnLicenseLink").addEventListener(
     "click",
     () => send({ type: "OPEN_LICENSE_LINK", target: isPaid ? "portal" : "purchase" })
@@ -10858,10 +11002,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     const ready = licenseLinksConfigured();
     btn.title = ready ? tip : `${tip} \u2014 ${t("license.linkPending")}`;
     setLock(btn, ready ? null : "prereq", t("license.linkPending"));
+    $2("licenseLinkHint").textContent = t("license.priceHint", { price: PRICE_LABEL });
   }
   if (!licenseVerifyConfigured()) $2("licenseSetupHint").style.display = "";
   window.onmessage = (event) => {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
     const msg = event.data.pluginMessage;
     if (!msg) return;
     const silent = msg.reqId != null && silentReqs.delete(msg.reqId);
@@ -11058,11 +11203,16 @@ button.ds-tag { border: 0; cursor: pointer; }
       case "LICENSE_STATUS": {
         const statusPart = msg.status ? t("license.srcKeyStatus", { status: t(`license.status.${msg.status}`) }) : "";
         const source = msg.source === "key" ? t("license.srcKey", { statusPart }) : msg.source === "dev" ? t("license.srcDev") : t("license.srcNone");
-        const expPart = msg.expiresAt ? t("license.expires", { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : "";
+        const expPart = msg.licenseExpiresAt ? t("license.expires", { date: new Date(msg.licenseExpiresAt).toISOString().slice(0, 10) }) : "";
         $2("licenseInfo").textContent = t("license.current", { tier: msg.tier === "paid" ? "PRO" : msg.tier.toUpperCase(), source, expPart });
+        licUserId = (_n = msg.userId) != null ? _n : null;
+        licUserName = (_o = msg.userName) != null ? _o : "";
+        const tied = msg.tier === "paid" && msg.source === "key" && !!licUserName;
+        $2("licenseTied").hidden = !tied;
+        $2("licenseTied").textContent = tied ? t("license.tiedTo", { name: licUserName }) : "";
         if (false) $2("tier").value = msg.tier;
         if (msg.note) {
-          setStatus("licenseStatus", msg.note, (_n = msg.noteKind) != null ? _n : "ok");
+          setStatus("licenseStatus", msg.note, (_p = msg.noteKind) != null ? _p : "ok");
           if (msg.noteTip) $2("licenseStatus").title = msg.noteTip;
         }
         const tierChanged = isPaid !== msg.unlimited;
@@ -11097,10 +11247,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         break;
       }
       case "REQUEST_VERIFY":
-        void verifyAndReport(msg.key, msg.instanceId);
-        break;
-      case "REQUEST_DEACTIVATE":
-        void deactivateInstance(msg.key, msg.instanceId);
+        void verifyAndReport(msg.key, { background: true });
         break;
       case "ERROR": {
         let failFocusWas;
@@ -11201,7 +11348,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     OPEN_LICENSE_LINK: "licenseStatus",
     SET_LICENSE: "licenseStatus",
     LICENSE_VERIFIED: "licenseStatus",
-    CLEAR_LICENSE: "licenseStatus",
     GET_LICENSE: "licenseStatus"
   };
   var RETRY_CLS = "retry-btn";
@@ -13309,9 +13455,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       onChange: () => judgeToastSpace()
     }));
   }
-  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "varEmptyFoot", "paletteFoot", "darkFoot", "tsFoot"];
-  function visibleFoot() {
-    for (const id of FOOT_IDS) {
+  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "varEmptyFoot", "paletteFoot", "darkFoot", "tsFoot", "stvFoot"];
+  var TOAST_FOOT_IDS = [...FOOT_IDS, "cgFoot1", "cgFoot2", "cgFoot7", "cgFoot8"];
+  function visibleFoot(ids = FOOT_IDS) {
+    for (const id of ids) {
       const f = $2(id);
       if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f;
     }
@@ -13355,7 +13502,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const st = document.documentElement.style;
     const root = (_a3 = currentToast()) == null ? void 0 : _a3.root;
     const s3 = cssPx("--space-3");
-    const foot = root ? visibleFoot() : null;
+    const foot = root ? visibleFoot(TOAST_FOOT_IDS) : null;
     let bottom = s3;
     if (root && foot) {
       const r = foot.getBoundingClientRect();
@@ -13586,6 +13733,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
     FIX_USER_ALIASES: { results: ["USER_ALIAS_RESULT"], label: "op.aliasFix", go: () => showTab("variables"), write: true, rereadOnError: true },
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
+    STV_RUN: { results: ["STV_RESULT"], label: "op.stv", go: () => goTool("stv"), write: true },
+    // 스타일 → 변수(§4.11b — B.127)
     APPLY: { results: ["APPLY_RESULT"], label: "op.find", go: goLayer("bind"), write: false },
     // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
     APPLY_SELECTED: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: true },
@@ -13621,6 +13770,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
     "btnTsRead",
     // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
+    "btnStvRun",
+    // STV_RUN — 도구 탭 스타일 → 변수(§4.11b — B.127)
     "btnRename",
     // RENAME_APPLY
     "btnMakeRun",
@@ -13665,7 +13816,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       setWait($2(id), msg, "applyStatus");
     }
     if (palDeferred && !writeLockReason() && activeTab === "tools" && toolScreen === "palette" && !isMini) palRequestCount();
-    if (toolDeferred && !writeLockReason() && activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts") && !isMini && isPaid) toolRead();
+    if (toolDeferred && !writeLockReason() && activeTab === "tools" && ((toolScreen === "dark" || toolScreen === "ts") && isPaid || toolScreen === "stv") && !isMini) toolRead();
     cg.onLocks();
   }
   function onBindLinkingChanged() {
@@ -13794,7 +13945,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if ((why === "work" || why === "expand" && varTableOnExpand) && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
     if (why !== "enter") varTableOnExpand = false;
     if (activeTab === "tools" && toolScreen === "palette") palRequestCount();
-    if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts")) toolRead();
+    if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts" || toolScreen === "stv")) toolRead();
     if (activeTab === "tools" && toolScreen === "component") cg.reread(true);
     if (activeTab === "select") {
       clearFindEnd();
@@ -14098,7 +14249,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     showMakeScreen(e.currentTarget);
   });
   function renderToolRows() {
-    const rows = [["palette", "tools.palette", "tools.paletteSub", false], ["dark", "tools.dark", "tools.darkSub", true], ["ts", "tools.textStyles", "tools.textStylesSub", true]];
+    const rows = [["palette", "tools.palette", "tools.paletteSub", false], ["dark", "tools.dark", "tools.darkSub", true], ["ts", "tools.textStyles", "tools.textStylesSub", true], ["stv", "tools.stv", "tools.stvSub", false]];
     for (const [id, nm, sub, paid] of rows) {
       const row = toolRow(id);
       const locked = paid && !isPaid;
@@ -14108,7 +14259,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     toolRow("component").setAttribute("aria-label", `${t("tools.component")} \xB7 ${t("tools.componentSub")} \xB7 ${t("tools.beta")}`);
   }
-  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles", component: "tools.component" };
+  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles", stv: "tools.stv", component: "tools.component" };
   function showToolScreen(sc) {
     var _a3;
     const prev = toolScreen;
@@ -14126,6 +14277,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (sc !== "list") $2("toolTitle").textContent = t(TOOL_TITLE[sc]);
     $2("toolPalette").hidden = sc !== "palette";
     $2("toolComponent").hidden = sc !== "component";
+    $2("toolStv").hidden = sc !== "stv";
     renderToolLock();
     syncFootShadow();
     if (!changed || activeTab !== "tools") return;
@@ -14138,6 +14290,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (sc === "dark" || sc === "ts") {
       if (sc === "ts") renderTsScreen();
+      toolRead();
+    }
+    if (sc === "stv") {
+      stvResult = null;
+      renderStvScreen();
       toolRead();
     }
     if (sc === "component") cg.enter();
@@ -14183,6 +14340,15 @@ button.ds-tag { border: 0; cursor: pointer; }
       else $2("btnGenDark").focus();
       return;
     }
+    if (toolScreen === "stv") {
+      const first = $2("stvTree").querySelector("[data-tkey]");
+      if ((first == null ? void 0 : first.dataset.tkey) && !$2("stvTree").hidden) focusRow($2("stvTree"), first.dataset.tkey);
+      else {
+        stvFocusPending = !stvGroups;
+        $2("btnToolBack").focus();
+      }
+      return;
+    }
     if (toolScreen === "ts") {
       if (!$2("tsFail").hidden) {
         $2("btnTsRetry").focus();
@@ -14197,7 +14363,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
   }
   function toolRead() {
-    if (isMini || !isPaid || activeTab !== "tools") return;
+    if (isMini || activeTab !== "tools") return;
+    if (toolScreen === "stv") {
+      stvRead();
+      return;
+    }
+    if (!isPaid) return;
     if (toolScreen !== "dark" && toolScreen !== "ts") return;
     if (toolScreen === "ts" && (tsSel || tsSelReq)) {
       toolDeferred = false;
@@ -14241,6 +14412,249 @@ button.ds-tag { border: 0; cursor: pointer; }
     showTab("tools");
     showToolScreen(id);
     toolEnterFocus();
+  }
+  var STV_GROUP_KEY = { color: "stv.grpColor", text: "stv.grpText", effect: "stv.grpEffect" };
+  var STV_WHY_KEY = { connected: "stv.whyConnected", paint: "stv.whyPaint", noShadow: "stv.whyNoShadow", nothing: "stv.whyNothing", changed: "stv.whyChanged" };
+  var STV_PROP_KEY = { size: "stv.propSize", lh: "stv.propLh", ls: "stv.propLs", font: "stv.propFont" };
+  var STV_COL = 168;
+  var stvOn = (r) => !r.why && !stvOff.has(r.id);
+  function stvRead() {
+    if (stvResult || stvRunning) {
+      toolDeferred = false;
+      return;
+    }
+    if (writeLockReason()) {
+      toolDeferred = true;
+      return;
+    }
+    toolDeferred = false;
+    const reqId = ++bindReqSeq;
+    stvReadReq = reqId;
+    stvReadOwned.add(reqId);
+    stvReading = true;
+    opSilent = true;
+    send({ type: "STV_READ", reqId });
+    opSilent = false;
+    renderStvScreen();
+  }
+  function stvSwatch(r) {
+    if (r.kind === "text") return trLeadAa();
+    const l = document.createElement("span");
+    l.className = "tr-lead vr-sw";
+    l.setAttribute("aria-hidden", "true");
+    if (r.swatch) l.style.background = r.swatch;
+    return l;
+  }
+  function stvName(text) {
+    const n = document.createElement("span");
+    n.className = "tr-lt";
+    n.textContent = text;
+    return n;
+  }
+  function stvWhyEl(text) {
+    const w = document.createElement("span");
+    w.className = "stv-why";
+    w.textContent = text;
+    return w;
+  }
+  var stvChipText = (c) => c.sem ? `${c.sem}, ${c.glob}` : c.glob;
+  function renderStvScreen() {
+    var _a3, _b;
+    const tree = $2("stvTree");
+    const res = stvResult;
+    $2("stvReading").hidden = !(stvReading && !stvGroups && !res);
+    const failShown = !stvReading && stvReadFailed && !stvGroups && !res;
+    $2("stvFail").hidden = !failShown;
+    if (failShown) $2("stvFailText").textContent = t("stv.readFail");
+    const empty = !res && !!stvGroups && stvGroups.length === 0;
+    $2("stvEmpty").hidden = !empty;
+    $2("btnStvReread").hidden = !!res || stvReading || !stvGroups || stvRunning;
+    const items = [];
+    if (stvGroups && !res) {
+      for (const g of stvGroups) {
+        const kids = [];
+        for (const r of g.rows) {
+          const cells = [stvSwatch(r), stvName(r.name)];
+          const parts = [r.name];
+          if (r.why) {
+            const w = t(STV_WHY_KEY[r.why]);
+            cells.push(stvWhyEl(w));
+            parts.push(w);
+          } else for (const c of r.chips) {
+            cells.push(trChip((_a3 = c.sem) != null ? _a3 : c.glob, c.sem ? c.glob : null));
+            parts.push(stvChipText(c));
+          }
+          const props = r.why ? [] : r.props;
+          for (const p of props) parts.push(`${t(STV_PROP_KEY[p.prop])} ${p.pct != null ? t("stv.pctKept", { n: p.pct }) : p.chip ? stvChipText(p.chip) : ""}`.trim());
+          const on = stvOn(r);
+          kids.push({
+            key: `stv:${r.id}`,
+            indent: 8,
+            off: !on,
+            cls: r.why ? "stv-locked" : void 0,
+            cells,
+            aria: parts.join(", "),
+            sw: { state: r.why ? null : on, label: parts.join(", "), onToggle: () => {
+              if (stvRunning || r.why) return;
+              if (stvOff.has(r.id)) stvOff.delete(r.id);
+              else stvOff.add(r.id);
+              renderStvScreen();
+            } }
+          });
+          for (const p of props) {
+            const pc = [];
+            const lead = document.createElement("span");
+            lead.className = "tr-lead";
+            lead.setAttribute("aria-hidden", "true");
+            pc.push(lead, stvName(t(STV_PROP_KEY[p.prop])));
+            if (p.pct != null) pc.push(stvWhyEl(t("stv.pctKept", { n: p.pct })));
+            else if (p.chip) pc.push(trChip((_b = p.chip.sem) != null ? _b : p.chip.glob, p.chip.sem ? p.chip.glob : null));
+            kids.push({ key: `stvp:${r.id}:${p.prop}`, indent: 8, off: !on, cls: "stv-prop", cells: pc });
+          }
+        }
+        const n = g.rows.length;
+        items.push({ key: `stvg:${g.kind}`, head: true, name: t(STV_GROUP_KEY[g.kind]), countText: t("stv.grpCount", { n }), indent: 8, children: kids });
+      }
+    }
+    tree.hidden = !stvGroups || !!res || empty;
+    renderTree(tree, items, { collapsed: stvCollapsed, rerender: renderStvScreen, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), locked: stvRunning, look: "vlike", col: STV_COL });
+    for (const row of Array.from(tree.querySelectorAll('.tr[aria-level="2"], .tr.stv-prop'))) row.style.paddingLeft = "var(--space-2)";
+    for (const row of Array.from(tree.querySelectorAll(".tr.stv-prop"))) {
+      row.removeAttribute("data-tkey");
+      row.removeAttribute("tabindex");
+      row.setAttribute("role", "presentation");
+      row.setAttribute("aria-hidden", "true");
+    }
+    tipTruncatedNames(tree);
+    renderStvResult();
+    const sum = $2("stvSum");
+    const run = $2("btnStvRun");
+    $2("stvFoot").hidden = empty;
+    $2("btnStvView").hidden = !res;
+    if (res) {
+      sum.textContent = "";
+      run.textContent = t("stv.doneBtn");
+      setLock(run, null);
+      run.classList.add("primary", "ds-btn--primary");
+    } else {
+      const s = stvGroups ? stvGroups.reduce((a, g) => a + g.rows.filter(stvOn).length, 0) : 0;
+      const c = stvGroups ? stvNewCount(stvGroups, stvOn) : 0;
+      sum.textContent = !stvGroups ? "" : stvRunning ? t("stv.running") : (c ? t("stv.sum", { c }) : t("stv.sumNone")) + (stvSkipped ? t("stv.sumSkip", { h: stvSkipped }) : "");
+      run.textContent = t("stv.run", { s });
+      const reason = stvRunning ? t("stv.running") : !stvGroups ? t("stv.reading") : s === 0 ? t("stv.needOn") : null;
+      setLock(run, reason ? "prereq" : null, reason != null ? reason : "");
+      run.classList.toggle("primary", !reason);
+      run.classList.toggle("ds-btn--primary", !reason);
+    }
+    if (stvFocusPending && stvGroups) {
+      stvFocusPending = false;
+      if (document.activeElement === $2("btnToolBack")) toolEnterFocus();
+    }
+    syncFootShadow();
+  }
+  function renderStvResult() {
+    const box = $2("stvResult");
+    const r = stvResult;
+    box.hidden = !r;
+    box.replaceChildren();
+    if (!r) return;
+    const line = (text, head, tone, tip) => {
+      const row = document.createElement("div");
+      row.className = `tr mk-res stv-res${head ? " tr-head" : ""}`;
+      const sp = document.createElement("span");
+      sp.className = `${head ? "tr-name" : "tr-cnt"}${tone ? ` stv-${tone}` : ""}`;
+      sp.textContent = text;
+      if (tip) sp.title = tip;
+      row.appendChild(sp);
+      box.appendChild(row);
+    };
+    line(t("stv.done", { s: r.connected, c: r.created }), true, "ok");
+    if (r.reused > 0) line(t("stv.reused", { r: r.reused }), false);
+    if (r.skipped.length) {
+      const names = r.skipped.slice(0, 3).map((x) => x.name || t(STV_WHY_KEY[x.why]));
+      line(t("stv.skipped", { h: r.skipped.length }) + names.map((n) => ` \xB7 ${n}`).join(""), false, "warn", r.skipped.map((x) => `${x.name} \u2014 ${t(STV_WHY_KEY[x.why])}`).join("\n"));
+    }
+    if (r.failed.length) line(t("stv.failed", { f: r.failed.length }), false, "err", r.failed.map((x) => `${x.name} \u2014 ${x.message}`).join("\n"));
+    line(t("stv.doneHint"), false);
+  }
+  function stvSendRun(m) {
+    const reqId = ++bindReqSeq;
+    stvRunReq = reqId;
+    stvRunMsg = m;
+    stvRunning = true;
+    send(__spreadProps(__spreadValues({}, m), { reqId }));
+    renderStvScreen();
+  }
+  $2("btnStvRun").addEventListener("click", (e) => {
+    if (stvResult) {
+      stvResult = null;
+      stvGroups = null;
+      renderStvScreen();
+      toolRead();
+      return;
+    }
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || stvRunning || !stvGroups) return;
+    const styles = stvGroups.flatMap((g) => g.rows.filter(stvOn).map((r) => ({ id: r.id, sig: r.sig })));
+    if (!styles.length) return;
+    stvSendRun({ type: "STV_RUN", styles });
+  });
+  $2("btnStvReread").addEventListener("click", () => toolRead());
+  $2("btnStvRetry").addEventListener("click", () => {
+    stvReadFailed = false;
+    toolRead();
+  });
+  $2("btnStvView").addEventListener("click", () => {
+    const g = vmCols.find((c) => {
+      var _a3;
+      return c.tier === 1 && ((_a3 = c.tierWhy) == null ? void 0 : _a3.kind) === "owned";
+    });
+    if (g) {
+      sideSel = { kind: "col", id: g.id };
+      grpFilter = null;
+      openOnlyCol(g.id);
+    }
+    showTab("variables");
+  });
+  function stvRetry() {
+    if (!stvRunMsg) return;
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    stvSendRun(stvRunMsg);
+  }
+  function toolTakesStv(msg, rid) {
+    if (stvReadOwned.has(rid)) {
+      stvReadOwned.delete(rid);
+      if (rid !== stvReadReq) return true;
+      stvReading = false;
+      if (msg.type === "STV_PLAN") {
+        stvGroups = msg.groups;
+        stvSkipped = msg.skipped;
+        stvReadFailed = false;
+      } else if (msg.type === "ERROR") {
+        if (!stvGroups) stvReadFailed = true;
+        else notify(t("stv.readFail"), "warning", { tip: msg.message });
+      } else return true;
+      if (activeTab === "tools" && toolScreen === "stv") renderStvScreen();
+      return true;
+    }
+    if (stvRunReq && rid === stvRunReq) {
+      if (msg.type === "STV_RESULT") {
+        stvResult = msg;
+        if (msg.failed.length) notify(t("stv.failed", { f: msg.failed.length }), "warning", { tip: msg.failed.map((x) => `${x.name} \u2014 ${x.message}`).join("\n") });
+      } else if (msg.type === "ERROR") {
+        const fe = explainError(msg.message);
+        notify(fe.message, "error", __spreadValues({ tip: msg.message }, fe.retryable ? { action: { label: t("common.retry"), run: stvRetry } } : {}));
+      } else return true;
+      stvRunReq = 0;
+      stvRunning = false;
+      renderStvScreen();
+      if (stvResult && activeTab === "tools" && toolScreen === "stv") $2("btnStvRun").focus();
+      return true;
+    }
+    return false;
   }
   var tsFamily = () => $2("tsFamily").value.trim() || DEFAULT_TS_FAMILY;
   function tsSpecAt(i) {
@@ -14846,6 +15260,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (rid == null) return false;
     if (cg.takes(msg)) return true;
     if (toolTakesDarkTs(msg, rid)) return true;
+    if (toolTakesStv(msg, rid)) return true;
     if (palOwned.has(rid)) {
       palOwned.delete(rid);
       const key = palReqKey.get(rid);

@@ -60,9 +60,11 @@ export function decodeJwt(token: string): Jwt {
 export interface ClaimOpts {
   issuer?: string;
   audience?: string;
+  /** 토큰 sub가 이 값(지금 사용자 해시)과 같아야 한다(B.126 LA-D6). */
+  subject?: string;
 }
 
-/** 서명과 별개로 클레임 정책 검사(만료·nbf·iss·aud·tier). exp/nbf는 초 단위(JWT 표준). */
+/** 서명과 별개로 클레임 정책 검사(만료·nbf·iss·aud·sub·tier). exp/nbf는 초 단위(JWT 표준). */
 export function validateLicenseClaims(
   payload: Record<string, unknown>,
   now: number,
@@ -76,8 +78,11 @@ export function validateLicenseClaims(
   }
   if (opts.issuer && payload.iss !== opts.issuer) return { ok: false, error: t('license.err.iss') };
   if (opts.audience && payload.aud !== opts.audience) return { ok: false, error: t('license.err.aud') };
+  if (opts.subject && payload.sub !== opts.subject) return { ok: false, error: t('license.err.sub') };
   if (!isTier(payload.tier)) return { ok: false, error: t('license.err.tier') };
-  return { ok: true, tier: payload.tier as Tier, expiresAt };
+  // B.126 LA-D8 Q2: lexp(키 만료, 초)가 양수면 키 줄 날짜로 쓴다. 없으면(평생 · 옛 토큰) 날짜 글 없음.
+  const lexp = typeof payload.lexp === 'number' && payload.lexp > 0 ? { licenseExpiresAt: payload.lexp * 1000 } : {};
+  return { ok: true, tier: payload.tier as Tier, expiresAt, ...lexp };
 }
 
 /** 서명 검증 원시연산(호스트 WebCrypto 등에서 주입). signingInput/서명/alg → 유효 여부. */

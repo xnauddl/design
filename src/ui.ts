@@ -7,12 +7,13 @@ import { t, setUndoKey, hasString } from './lib/i18n';
 import { isHexColor } from './lib/bindDisplay';
 import { placeKey, carryRowChecks, offRowKeys, checksFromOffRows, groupByVarKind, type RowGroup } from './lib/bindGroups';
 import { type StyleCluster, type TextStyleSpec, rampToSpecs, tsSig } from './lib/textStyles';
+import { stvNewCount, type StvGroup, type StvRow, type StvWhy } from './lib/styleVars';
 import { headState, headToggleTarget, mergeSameNameTokens, buildRenameTree, type RenameTreeItem } from './lib/treeState';
 import { renderTree, focusRow, type TreeItem } from './treeList';
 import { type Tier } from './lib/entitlements';
-import { extractSignedToken, pickInstanceId, type VerifyResult } from './lib/license';
+import { extractSignedToken, type VerifyResult } from './lib/license';
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
-import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
+import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, PRICE_LABEL, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
 import { exportHasTokens, cssVarName, type ExportFormat } from './lib/exporters';
 import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
@@ -67,8 +68,8 @@ function requestPrereq(): void {
   setTimeout(() => { prereqInFlight = false; }, 3000);
 }
 /* 도구 탭 상태(ia-v4 §4.11a "S-6b") — 시작 때 부르는 updateGates · renderWaitLocks · readScreen이 읽으므로 맨 위에 둔다. */
-type ToolId = 'palette' | 'dark' | 'ts' | 'component';
-type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'component';
+type ToolId = 'palette' | 'dark' | 'ts' | 'stv' | 'component';
+type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'stv' | 'component';
 let toolScreen: ToolScreen = 'list';
 /** 다크 · 텍스트 스타일 화면의 조용한 읽기를 쓰기 중에 미뤘는가(ia-v4 §4.11a S-6c1 ①). */
 let toolDeferred = false;
@@ -118,6 +119,22 @@ let tsSelSent: TsSelBase | null = null;
 const tsSelOwned = new Set<number>();
 /** 실행을 보낸 읽은 기준(rememberMainsBound) — 기본 모습 실행이면 null. */
 let tsMakeBase: string | null = null;
+/* 스타일 → 변수(ia-v4 §4.11b — B.127) — 읽은 계획 · 끈 줄 · 실행 · 결과. 전부 무료(ST-D6). */
+let stvGroups: StvGroup[] | null = null;
+let stvSkipped = 0;
+let stvReadReq = 0;
+const stvReadOwned = new Set<number>();
+let stvReading = false;
+let stvReadFailed = false;
+/** 끈 스타일 id(기본 켬 — 다시 읽어도 남음). */
+const stvOff = new Set<string>();
+let stvRunReq = 0;
+let stvRunMsg: Extract<UiToCode, { type: 'STV_RUN' }> | null = null;
+let stvRunning = false;
+type StvResultMsg = Extract<CodeToUi, { type: 'STV_RESULT' }>;
+let stvResult: StvResultMsg | null = null;
+const stvCollapsed = new Set<string>();
+let stvFocusPending = false;
 function toolRow(id: ToolId): HTMLElement { return $('toolList').querySelector<HTMLElement>(`[data-tool="${id}"]`)!; }
 /* 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106) — 1단계 분석 · 2단계 결과. 상태는 screen.ts가 든다. */
 const cg = createGenerator({
@@ -222,8 +239,8 @@ function clearMount(mount: HTMLElement): void {
 /** 투명도 꼬리(" 8%") — 반올림해 100%면 빈 글(ia-v4 §4.6 값 글 · V-D2). */
 const alphaTail = (alpha?: number): string => (alpha != null && alpha < 1 && alphaPct(alpha) < 100 ? ` ${alphaPct(alpha)}%` : '');
 /** 칩 열 x — 트리 왼쪽 끝 기준(ia-v4 §2.7 TR-D5 · TR-D16). */
-const BIND_COL = 88;
-const MAKE_COL = 96;
+const BIND_COL = 104;
+const MAKE_COL = 104;
 const RENAME_COL = 150;
 
 
@@ -888,14 +905,69 @@ if (__DEV__) {
   $('devTierRow').style.display = 'none';
 }
 
+/* ---------- B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7) ---------- */
+/** 마지막 LICENSE_STATUS의 지금 사용자(로그인 없으면 null) · 이름. */
+let licUserId: string | null = null;
+let licUserName = '';
+/** 확인 띠가 기다리는 키(띠가 닫혀 있으면 ''). */
+let tiePendingKey = '';
+
+/** 서버에 보낼 사용자 해시 — SHA-256("{PLUGIN_ID}:{id}") base64url(원래 id는 보내지 않는다 — LA-D1). */
+async function userHash(id: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${PLUGIN_ID}:${id}`)));
+  let bin = '';
+  for (const b of d) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function openTieBand(key: string): void {
+  tiePendingKey = key;
+  $('licenseTieAsk').textContent = licUserName ? t('license.tieAsk', { name: licUserName }) : t('license.tieAskNoName');
+  $('licenseTieBand').hidden = false;
+  ($('btnTie') as HTMLButtonElement).focus({ preventScroll: true });
+}
+/** 띠를 닫는다. focusCheck: 띠 안에 포커스가 있었으면 [Check key]로(포커스가 body로 빠지지 않게). */
+function closeTieBand(focusCheck = false): void {
+  const had = $('licenseTieBand').contains(document.activeElement);
+  tiePendingKey = '';
+  $('licenseTieBand').hidden = true;
+  if (focusCheck || had) ($('btnVerify') as HTMLButtonElement).focus({ preventScroll: true });
+}
+
 $('btnVerify').addEventListener('click', () => {
   const key = ($('licenseKey') as HTMLInputElement).value.trim();
+  if (!$('licenseTieBand').hidden) closeTieBand();
   if (!key) {
     setStatus('licenseStatus', t('license.needKey'), 'warn');
     return;
   }
+  if (!licUserId) {
+    setStatus('licenseStatus', t('license.signIn'), 'warn'); // 로그인 없음 — 서버에 보내지 않는다(LA-D1)
+    return;
+  }
   setStatus('licenseStatus', t('common.verifying'), '');
   void verifyAndReport(key);
+});
+$('btnTie').addEventListener('click', () => {
+  const key = tiePendingKey;
+  closeTieBand(true);
+  if (!key || !licUserId) return;
+  setStatus('licenseStatus', t('common.verifying'), '');
+  void verifyAndReport(key, { confirm: true });
+});
+$('btnTieCancel').addEventListener('click', () => {
+  closeTieBand(true);
+  setStatus('licenseStatus', '', '');
+});
+$('licenseTieBand').addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  closeTieBand(true);
+  setStatus('licenseStatus', '', '');
+});
+$('licenseKey').addEventListener('input', () => {
+  if (!$('licenseTieBand').hidden) closeTieBand();
 });
 
 /* ---------- 라이선스 검증 (UI에서 수행 — WebCrypto·fetch 가용) ---------- */
@@ -921,14 +993,17 @@ async function subtleVerify(signingInput: string, signatureB64: string, alg: str
 }
 
 /** 검증 서버 호출 + 서명/클레임 검증 → 결과를 code로 보고(code가 캐시·적용).
- *  instanceId: 이전 활성화에서 받아 캐시에 보관한 기기 식별자(있으면 같은 기기로 validate). */
-async function verifyAndReport(key: string, instanceId?: string): Promise<void> {
+ *  background: code가 보낸 다시 확인(REQUEST_VERIFY) — confirm을 받아도 띠를 열지 않는다(LA-D6).
+ *  confirm: 확인 띠의 [Tie key] — 처음 묶기를 허락한다(LA-D3). */
+async function verifyAndReport(key: string, opts: { background?: boolean; confirm?: boolean } = {}): Promise<void> {
+  if (!licUserId) return; // 로그인 없음 — 보내지 않는다(LA-D1)
+  const user = await userHash(licUserId);
   let json: unknown;
   try {
     const resp = await fetch(VERIFY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key, pluginId: PLUGIN_ID, instanceId }),
+      body: JSON.stringify(opts.confirm ? { key, user, pluginId: PLUGIN_ID, confirm: true } : { key, user, pluginId: PLUGIN_ID }),
     });
     // 네트워크 도달 이후의 실패는 '오프라인'이 아니다 — grace 유지로 페일오픈되지 않게 여기서부터 분리한다.
     json = await resp.json().catch(() => null);
@@ -945,13 +1020,16 @@ async function verifyAndReport(key: string, instanceId?: string): Promise<void> 
     const ext = extractSignedToken(json);
     if (!ext.ok) {
       // 서버 거부 사유(code)는 그대로 넘긴다. 머리말("검증 실패:")은 붙이지 않는다 — 화면 줄은 code가 고른다.
+      // confirm도 늘 보낸다 — 캐시를 지울지는 code가 가린다(LA-D3 · LA-D6. UI는 캐시 키를 모른다).
       send({ type: 'LICENSE_VERIFIED', key, result: ext.code ? { ok: false, error: ext.error, code: ext.code } : { ok: false, error: ext.error } });
+      if (ext.code === 'confirm' && !opts.background) {
+        setStatus('licenseStatus', '', ''); // 확인 중 글을 지운다(LA-D3 — 띠가 대신 말한다)
+        openTieBand(key);
+      }
       return;
     }
-    const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD }, subtleVerify);
-    result = parsed.ok
-      ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, instanceId: pickInstanceId(json, instanceId) }
-      : { ok: false, error: parsed.error };
+    const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: user }, subtleVerify);
+    result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, ...(parsed.licenseExpiresAt ? { licenseExpiresAt: parsed.licenseExpiresAt } : {}) } : { ok: false, error: parsed.error };
   } catch (e) {
     // 서명·클레임·응답 형식 오류 → offline 아님(검증 실패로 확정 처리).
     result = { ok: false, error: e instanceof Error ? e.message : String(e) };
@@ -959,18 +1037,6 @@ async function verifyAndReport(key: string, instanceId?: string): Promise<void> 
   send({ type: 'LICENSE_VERIFIED', key, result });
 }
 
-/** 라이선스 키 제거 시 이 기기의 LS 활성화 슬롯을 반납(best-effort). 실패해도 로컬 제거는 진행됨. */
-async function deactivateInstance(key: string, instanceId: string): Promise<void> {
-  try {
-    await fetch(VERIFY_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'deactivate', key, instanceId, pluginId: PLUGIN_ID }),
-    });
-  } catch {
-    /* 오프라인 등 실패는 무시 — 슬롯은 만료/재활성화로 회수됨. */
-  }
-}
 
 /* ---------- 유료(Paid) 기능 게이트 ----------
    Free/Paid 2티어. Paid에서 해금: Semantic 변수·다크 모드·텍스트 스타일.
@@ -1192,10 +1258,6 @@ function saveExportFile(content: string, format: ExportFormat): void {
   URL.revokeObjectURL(url);
 }
 
-$('btnClearLicense').addEventListener('click', () => {
-  ($('licenseKey') as HTMLInputElement).value = '';
-  send({ type: 'CLEAR_LICENSE' });
-});
 
 // 결제·구독 관리는 LemonSqueezy 위임 — URL은 code가 licenseConfig에서 해석해 openExternal로 연다.
 // 목적지는 티어가 정한다: Free면 결제, Paid면 포털. 버튼이 하나라 클릭 시점의 isPaid를 읽는다
@@ -1215,6 +1277,7 @@ function renderLicenseLink(): void {
   const ready = licenseLinksConfigured();
   btn.title = ready ? tip : `${tip} — ${t('license.linkPending')}`;
   setLock(btn, ready ? null : 'prereq', t('license.linkPending'));
+  $('licenseLinkHint').textContent = t('license.priceHint', { price: PRICE_LABEL }); // 가격은 설정값(B.126)
 }
 // 검증 서버·공개키가 미설정이면 키를 넣어도 반드시 '서명 검증 실패'가 난다. 그 이유를 미리 밝힌다.
 if (!licenseVerifyConfigured()) $('licenseSetupHint').style.display = '';
@@ -1435,8 +1498,15 @@ window.onmessage = (event: MessageEvent) => {
       const statusPart = msg.status ? t('license.srcKeyStatus', { status: t(`license.status.${msg.status}`) }) : '';
       const source =
         msg.source === 'key' ? t('license.srcKey', { statusPart }) : msg.source === 'dev' ? t('license.srcDev') : t('license.srcNone');
-      const expPart = msg.expiresAt ? t('license.expires', { date: new Date(msg.expiresAt).toISOString().slice(0, 10) }) : '';
+      // B.126 LA-D8 Q2: 키(구독)의 진짜 만료일만 — 토큰 날짜(≤30일)는 보이지 않는다. 평생 · 모름이면 날짜 글 없음.
+      const expPart = msg.licenseExpiresAt ? t('license.expires', { date: new Date(msg.licenseExpiresAt).toISOString().slice(0, 10) }) : '';
       $('licenseInfo').textContent = t('license.current', { tier: msg.tier === 'paid' ? 'PRO' : msg.tier.toUpperCase(), source, expPart });
+      // B.126: 지금 사용자 · "Tied to {name}'s Figma account"(유료 · 키에서 온 라이선스 · 이름 있을 때만). 확인 띠는 건드리지 않는다.
+      licUserId = msg.userId ?? null;
+      licUserName = msg.userName ?? '';
+      const tied = msg.tier === 'paid' && msg.source === 'key' && !!licUserName;
+      $('licenseTied').hidden = !tied;
+      $('licenseTied').textContent = tied ? t('license.tiedTo', { name: licUserName }) : '';
       // 개발용 토글은 검증 키가 없을 때만 의미가 있으므로, 키가 적용 중이면 표시만 동기화
       if (__DEV__ && msg.source !== 'key') ($('tier') as HTMLSelectElement).value = msg.tier;
       if (msg.note) {
@@ -1483,12 +1553,8 @@ window.onmessage = (event: MessageEvent) => {
       break;
     }
     case 'REQUEST_VERIFY':
-      // code가 캐시된 키의 (재)검증을 요청 — 보관된 instanceId로 같은 기기에 validate 후 보고.
-      void verifyAndReport(msg.key, msg.instanceId);
-      break;
-    case 'REQUEST_DEACTIVATE':
-      // 키 제거 시 이 기기의 LS 활성화 슬롯 반납(best-effort).
-      void deactivateInstance(msg.key, msg.instanceId);
+      // code가 캐시된 키의 백그라운드 (재)검증을 요청 — confirm을 받아도 띠는 열지 않는다(B.126 LA-D6).
+      void verifyAndReport(msg.key, { background: true });
       break;
     case 'ERROR': {
       /** 찾기 실패 때 연결 화면에서 포커스가 있던 요소(undefined = 찾기 실패 아님) — showError 뒤 [다시 시도]로 옮길지 가린다. */
@@ -1589,7 +1655,6 @@ const OP_STATUS: Record<string, string> = {
   OPEN_LICENSE_LINK: 'licenseStatus',
   SET_LICENSE: 'licenseStatus',
   LICENSE_VERIFIED: 'licenseStatus',
-  CLEAR_LICENSE: 'licenseStatus',
   GET_LICENSE: 'licenseStatus',
 };
 
@@ -3693,10 +3758,12 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
   });
 }
 /** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
-const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot'];
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot', 'stvFoot'];
+/** Toast가 피해 뜨는 줄 — 위 줄들 + 컴포넌트 만들기 아래 줄(generator.md — 본문 여백은 screen.ts가 따로 잼, 2026-12-21 검수: Toast가 [만들기]를 가림). */
+const TOAST_FOOT_IDS = [...FOOT_IDS, 'cgFoot1', 'cgFoot2', 'cgFoot7', 'cgFoot8'];
 /** 지금 화면의 보이는 아래 고정 줄. */
-function visibleFoot(): HTMLElement | null {
-  for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
+function visibleFoot(ids: readonly string[] = FOOT_IDS): HTMLElement | null {
+  for (const id of ids) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
   return null;
 }
 const cssPx = (name: string): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -3742,7 +3809,7 @@ function placeToast(): void {
   const st = document.documentElement.style;
   const root = currentToast()?.root;
   const s3 = cssPx('--space-3');
-  const foot = root ? visibleFoot() : null;
+  const foot = root ? visibleFoot(TOAST_FOOT_IDS) : null;
   let bottom = s3;
   if (root && foot) {
     const r = foot.getBoundingClientRect();
@@ -3987,6 +4054,7 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
   FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
+  STV_RUN: { results: ['STV_RESULT'], label: 'op.stv', go: () => goTool('stv'), write: true }, // 스타일 → 변수(§4.11b — B.127)
   APPLY: { results: ['APPLY_RESULT'], label: 'op.find', go: goLayer('bind'), write: false }, // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
   APPLY_SELECTED: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: true },
   // IA v4 §4.6 쓰기 잠금 — 클릭 연결 · 새 변수 · 복제 · 삭제
@@ -4021,6 +4089,7 @@ const WAIT_LINK_IDS = [
   'btnGenDark', // GENERATE_DARK_MODE — 도구 탭 다크
   'btnTsMake', // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
   'btnTsRead', // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
+  'btnStvRun', // STV_RUN — 도구 탭 스타일 → 변수(§4.11b — B.127)
   'btnRename', // RENAME_APPLY
   'btnMakeRun', // 만들기 화면 실행(§4.3)
   'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
@@ -4069,7 +4138,7 @@ function renderWaitLocks(): void {
   // 쓰기 중에 미룬 팔레트 미리보기 — 잠금이 풀렸고 그 화면이 보일 때만 1번(ia-v4 §4.11a "S-6b" T-P24 ①)
   if (palDeferred && !writeLockReason() && activeTab === 'tools' && toolScreen === 'palette' && !isMini) palRequestCount();
   // 다크 · 텍스트 스타일 화면의 미룬 읽기도 같은 때 1번(§4.11a S-6c1 ①)
-  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts') && !isMini && isPaid) toolRead();
+  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (((toolScreen === 'dark' || toolScreen === 'ts') && isPaid) || toolScreen === 'stv') && !isMini) toolRead();
   cg.onLocks(); // 컴포넌트 만들기 — [분석] 잠금 · 미룬 선택 읽기
 }
 /** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다.
@@ -4198,7 +4267,7 @@ function readScreen(why: ReadWhy): void {
   if ((why === 'work' || (why === 'expand' && varTableOnExpand)) && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
   if (why !== 'enter') varTableOnExpand = false;
   if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
-  if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
+  if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts' || toolScreen === 'stv')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
   if (activeTab === 'tools' && toolScreen === 'component') cg.reread(true); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢ · 2 미리보기는 변수 다시 읽기 §3.7 ③)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
@@ -4500,7 +4569,7 @@ $('btnVarEmptyMake').addEventListener('click', (e) => { if (!baseline) return; s
 /* ---------- 도구 탭(ia-v4 §4.11a "S-6b" — B.56) — 도구 목록 · 브랜드 팔레트 ---------- */
 /** 도구 목록 줄 — 🔒(무료 · 다크 · 텍스트 스타일만, T-D2) · 접근성 이름 "{이름} · {설명}"(+ " · 유료"). */
 function renderToolRows(): void {
-  const rows: [ToolId, string, string, boolean][] = [['palette', 'tools.palette', 'tools.paletteSub', false], ['dark', 'tools.dark', 'tools.darkSub', true], ['ts', 'tools.textStyles', 'tools.textStylesSub', true]];
+  const rows: [ToolId, string, string, boolean][] = [['palette', 'tools.palette', 'tools.paletteSub', false], ['dark', 'tools.dark', 'tools.darkSub', true], ['ts', 'tools.textStyles', 'tools.textStylesSub', true], ['stv', 'tools.stv', 'tools.stvSub', false]];
   for (const [id, nm, sub, paid] of rows) {
     const row = toolRow(id);
     const locked = paid && !isPaid;
@@ -4511,7 +4580,7 @@ function renderToolRows(): void {
   // 컴포넌트 만들기 — 베타 동안 전부 무료(CG6-D1 · 🔒 없음). .tool-end가 aria-hidden이라 버튼 이름에 싣는다.
   toolRow('component').setAttribute('aria-label', `${t('tools.component')} · ${t('tools.componentSub')} · ${t('tools.beta')}`);
 }
-const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', component: 'tools.component' };
+const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', stv: 'tools.stv', component: 'tools.component' };
 /** 도구 탭 안 화면 바꾸기 — 목록 · 팔레트 · 다크 · 텍스트 스타일. 머리 하나를 함께 쓴다(§4.11a S-6c1 ①). 스크롤은 화면 열쇠 `tools:*`로 기억(T-P3). */
 function showToolScreen(sc: ToolScreen): void {
   const prev = toolScreen;
@@ -4526,6 +4595,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (sc !== 'list') $('toolTitle').textContent = t(TOOL_TITLE[sc]);
   $('toolPalette').hidden = sc !== 'palette';
   $('toolComponent').hidden = sc !== 'component';
+  $('toolStv').hidden = sc !== 'stv';
   renderToolLock();
   syncFootShadow();
   if (!changed || activeTab !== 'tools') return;
@@ -4534,6 +4604,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (currentToast()) judgeToastSpace();
   if (sc === 'palette') { palRedraw(); palRequestCount(); }
   if (sc === 'dark' || sc === 'ts') { if (sc === 'ts') renderTsScreen(); toolRead(); }
+  if (sc === 'stv') { stvResult = null; renderStvScreen(); toolRead(); } // 들어올 때마다 읽는다(§4.11b "읽기 때")
   if (sc === 'component') cg.enter();
 }
 /** 잠금 안내(§4.11a S-6c1 ②) — UI가 무료로 알 때 다크 · 텍스트 스타일 화면 몸통 대신. 유료가 되면 들어올 때 읽는 것을 읽는다. */
@@ -4571,6 +4642,12 @@ function toolEnterFocus(): void {
     else $('btnGenDark').focus();
     return;
   }
+  if (toolScreen === 'stv') {
+    const first = $('stvTree').querySelector<HTMLElement>('[data-tkey]');
+    if (first?.dataset.tkey && !$('stvTree').hidden) focusRow($('stvTree'), first.dataset.tkey);
+    else { stvFocusPending = !stvGroups; $('btnToolBack').focus(); }
+    return;
+  }
   if (toolScreen === 'ts') {
     if (!$('tsFail').hidden) { $('btnTsRetry').focus(); return; }
     if (!tsRows) { tsFocusPending = true; $('btnToolBack').focus(); return; } // 읽는 중 — 트리가 생기면 첫 줄로
@@ -4579,7 +4656,9 @@ function toolEnterFocus(): void {
 }
 /** 다크 · 텍스트 스타일 화면의 조용한 읽기 — 무료(잠금 안내) · 작은 창이면 보내지 않고, 쓰기 중이면 미룬다(T-P24 ①). */
 function toolRead(): void {
-  if (isMini || !isPaid || activeTab !== 'tools') return;
+  if (isMini || activeTab !== 'tools') return;
+  if (toolScreen === 'stv') { stvRead(); return; } // 무료도 읽는다(ST-P1)
+  if (!isPaid) return;
   if (toolScreen !== 'dark' && toolScreen !== 'ts') return;
   if (toolScreen === 'ts' && (tsSel || tsSelReq)) { toolDeferred = false; return; } // 읽은 모습 · [읽기] 읽는 중은 조용히 다시 읽지 않는다(T-D25)
   if (writeLockReason()) { toolDeferred = true; return; }
@@ -4614,10 +4693,225 @@ $('toolList').addEventListener('click', (e) => {
   toolEnterFocus();
 });
 /** OPS [보기] — 도구 탭 그 화면으로(T-D5 — ←는 도구 목록). */
-function goTool(id: 'dark' | 'ts' | 'component'): void {
+function goTool(id: 'dark' | 'ts' | 'stv' | 'component'): void {
   showTab('tools');
   showToolScreen(id);
   toolEnterFocus();
+}
+
+/* ---------- 스타일 → 변수(ia-v4 §4.11b — B.127) ----------
+   읽기(STV_READ) → 미리보기 트리 · 아래 요약 · [Connect {s} styles] → STV_RUN → 결과(목록 자리). 전부 무료(ST-D6). */
+const STV_GROUP_KEY: Record<StvGroup['kind'], string> = { color: 'stv.grpColor', text: 'stv.grpText', effect: 'stv.grpEffect' };
+const STV_WHY_KEY: Record<StvWhy, string> = { connected: 'stv.whyConnected', paint: 'stv.whyPaint', noShadow: 'stv.whyNoShadow', nothing: 'stv.whyNothing', changed: 'stv.whyChanged' };
+const STV_PROP_KEY = { size: 'stv.propSize', lh: 'stv.propLh', ls: 'stv.propLs', font: 'stv.propFont' } as const;
+/** 이름 칸 열 — 줄 왼쪽 글 폭 120(시안 v3). */
+const STV_COL = 168;
+const stvOn = (r: StvRow): boolean => !r.why && !stvOff.has(r.id);
+/** 조용한 읽기 — 작은 창 · 결과 화면 · 실행 중이면 보내지 않고, 다른 쓰기 중이면 미룬다(T-P24 ①). */
+function stvRead(): void {
+  if (stvResult || stvRunning) { toolDeferred = false; return; }
+  if (writeLockReason()) { toolDeferred = true; return; }
+  toolDeferred = false;
+  const reqId = ++bindReqSeq;
+  stvReadReq = reqId;
+  stvReadOwned.add(reqId);
+  stvReading = true;
+  opSilent = true;
+  send({ type: 'STV_READ', reqId });
+  opSilent = false;
+  renderStvScreen();
+}
+function stvSwatch(r: StvRow): HTMLElement {
+  if (r.kind === 'text') return trLeadAa();
+  const l = document.createElement('span');
+  l.className = 'tr-lead vr-sw';
+  l.setAttribute('aria-hidden', 'true');
+  if (r.swatch) l.style.background = r.swatch;
+  return l;
+}
+function stvName(text: string): HTMLElement {
+  const n = document.createElement('span');
+  n.className = 'tr-lt';
+  n.textContent = text;
+  return n;
+}
+function stvWhyEl(text: string): HTMLElement {
+  const w = document.createElement('span');
+  w.className = 'stv-why';
+  w.textContent = text;
+  return w;
+}
+const stvChipText = (c: { sem?: string; glob: string }): string => (c.sem ? `${c.sem}, ${c.glob}` : c.glob);
+function renderStvScreen(): void {
+  const tree = $('stvTree');
+  const res = stvResult;
+  $('stvReading').hidden = !(stvReading && !stvGroups && !res);
+  const failShown = !stvReading && stvReadFailed && !stvGroups && !res;
+  $('stvFail').hidden = !failShown;
+  if (failShown) $('stvFailText').textContent = t('stv.readFail');
+  const empty = !res && !!stvGroups && stvGroups.length === 0;
+  $('stvEmpty').hidden = !empty;
+  $('btnStvReread').hidden = !!res || stvReading || !stvGroups || stvRunning;
+  const items: TreeItem[] = [];
+  if (stvGroups && !res) {
+    for (const g of stvGroups) {
+      const kids: TreeItem[] = [];
+      for (const r of g.rows) {
+        const cells: HTMLElement[] = [stvSwatch(r), stvName(r.name)];
+        const parts: string[] = [r.name];
+        if (r.why) {
+          const w = t(STV_WHY_KEY[r.why]);
+          cells.push(stvWhyEl(w));
+          parts.push(w);
+        } else for (const c of r.chips) { cells.push(trChip(c.sem ?? c.glob, c.sem ? c.glob : null)); parts.push(stvChipText(c)); }
+        const props = r.why ? [] : r.props;
+        for (const p of props) parts.push(`${t(STV_PROP_KEY[p.prop])} ${p.pct != null ? t('stv.pctKept', { n: p.pct }) : p.chip ? stvChipText(p.chip) : ''}`.trim());
+        const on = stvOn(r);
+        kids.push({
+          key: `stv:${r.id}`, indent: 8, off: !on, cls: r.why ? 'stv-locked' : undefined, cells, aria: parts.join(', '),
+          sw: { state: r.why ? null : on, label: parts.join(', '), onToggle: () => { if (stvRunning || r.why) return; if (stvOff.has(r.id)) stvOff.delete(r.id); else stvOff.add(r.id); renderStvScreen(); } },
+        });
+        for (const p of props) {
+          const pc: HTMLElement[] = [];
+          const lead = document.createElement('span');
+          lead.className = 'tr-lead';
+          lead.setAttribute('aria-hidden', 'true');
+          pc.push(lead, stvName(t(STV_PROP_KEY[p.prop])));
+          if (p.pct != null) pc.push(stvWhyEl(t('stv.pctKept', { n: p.pct })));
+          else if (p.chip) pc.push(trChip(p.chip.sem ?? p.chip.glob, p.chip.sem ? p.chip.glob : null));
+          kids.push({ key: `stvp:${r.id}:${p.prop}`, indent: 8, off: !on, cls: 'stv-prop', cells: pc });
+        }
+      }
+      const n = g.rows.length;
+      items.push({ key: `stvg:${g.kind}`, head: true, name: t(STV_GROUP_KEY[g.kind]), countText: t('stv.grpCount', { n }), indent: 8, children: kids });
+    }
+  }
+  tree.hidden = !stvGroups || !!res || empty;
+  renderTree(tree, items, { collapsed: stvCollapsed, rerender: renderStvScreen, expandLabel: t('tree.expand'), collapseLabel: t('tree.collapse'), locked: stvRunning, look: 'vlike', col: STV_COL });
+  // 스타일 줄 · 속성 줄은 머리와 같은 왼쪽 끝(시안 v3) — 트리의 깊이 들여쓰기(인라인)를 덮는다.
+  for (const row of Array.from(tree.querySelectorAll<HTMLElement>('.tr[aria-level="2"], .tr.stv-prop'))) row.style.paddingLeft = 'var(--space-2)';
+  // 속성 줄(ST-D8)은 스위치 · 정지점이 없다 — 화살표 이동에서 뺀다(스타일 줄 접근성 이름에 그 글을 이었다).
+  for (const row of Array.from(tree.querySelectorAll<HTMLElement>('.tr.stv-prop'))) {
+    row.removeAttribute('data-tkey');
+    row.removeAttribute('tabindex');
+    row.setAttribute('role', 'presentation');
+    row.setAttribute('aria-hidden', 'true');
+  }
+  tipTruncatedNames(tree);
+  renderStvResult();
+  // 아래 고정 줄 — 요약 · [Connect {s} styles] / 결과면 [View variables] · [Done]
+  const sum = $('stvSum');
+  const run = $('btnStvRun') as HTMLButtonElement;
+  $('stvFoot').hidden = empty;
+  $('btnStvView').hidden = !res;
+  if (res) {
+    sum.textContent = '';
+    run.textContent = t('stv.doneBtn');
+    setLock(run, null);
+    run.classList.add('primary', 'ds-btn--primary');
+  } else {
+    const s = stvGroups ? stvGroups.reduce((a, g) => a + g.rows.filter(stvOn).length, 0) : 0;
+    const c = stvGroups ? stvNewCount(stvGroups, stvOn) : 0;
+    sum.textContent = !stvGroups ? '' : stvRunning ? t('stv.running') : (c ? t('stv.sum', { c }) : t('stv.sumNone')) + (stvSkipped ? t('stv.sumSkip', { h: stvSkipped }) : '');
+    run.textContent = t('stv.run', { s });
+    const reason = stvRunning ? t('stv.running') : !stvGroups ? t('stv.reading') : s === 0 ? t('stv.needOn') : null;
+    setLock(run, reason ? 'prereq' : null, reason ?? '');
+    run.classList.toggle('primary', !reason);
+    run.classList.toggle('ds-btn--primary', !reason);
+  }
+  if (stvFocusPending && stvGroups) {
+    stvFocusPending = false;
+    if (document.activeElement === $('btnToolBack')) toolEnterFocus();
+  }
+  syncFootShadow();
+}
+/** 결과(§4.11b "결과") — 목록 자리에 첫 줄(초록) · reused · skipped(주황, 이유 처음 3개) · failed · 안내. */
+function renderStvResult(): void {
+  const box = $('stvResult');
+  const r = stvResult;
+  box.hidden = !r;
+  box.replaceChildren();
+  if (!r) return;
+  const line = (text: string, head: boolean, tone?: 'ok' | 'warn' | 'err', tip?: string): void => {
+    const row = document.createElement('div');
+    row.className = `tr mk-res stv-res${head ? ' tr-head' : ''}`;
+    const sp = document.createElement('span');
+    sp.className = `${head ? 'tr-name' : 'tr-cnt'}${tone ? ` stv-${tone}` : ''}`;
+    sp.textContent = text;
+    if (tip) sp.title = tip;
+    row.appendChild(sp);
+    box.appendChild(row);
+  };
+  line(t('stv.done', { s: r.connected, c: r.created }), true, 'ok');
+  if (r.reused > 0) line(t('stv.reused', { r: r.reused }), false);
+  if (r.skipped.length) {
+    const names = r.skipped.slice(0, 3).map((x) => x.name || t(STV_WHY_KEY[x.why]));
+    line(t('stv.skipped', { h: r.skipped.length }) + names.map((n) => ` · ${n}`).join(''), false, 'warn', r.skipped.map((x) => `${x.name} — ${t(STV_WHY_KEY[x.why])}`).join('\n'));
+  }
+  if (r.failed.length) line(t('stv.failed', { f: r.failed.length }), false, 'err', r.failed.map((x) => `${x.name} — ${x.message}`).join('\n'));
+  line(t('stv.doneHint'), false);
+}
+function stvSendRun(m: Extract<UiToCode, { type: 'STV_RUN' }>): void {
+  const reqId = ++bindReqSeq;
+  stvRunReq = reqId;
+  stvRunMsg = m;
+  stvRunning = true;
+  send({ ...m, reqId });
+  renderStvScreen();
+}
+$('btnStvRun').addEventListener('click', (e) => {
+  if (stvResult) { stvResult = null; stvGroups = null; renderStvScreen(); toolRead(); return; } // [Done] — 목록을 다시 읽는다
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || stvRunning || !stvGroups) return; // 사유는 잠금 처리기가(§2.3)
+  const styles = stvGroups.flatMap((g) => g.rows.filter(stvOn).map((r) => ({ id: r.id, sig: r.sig })));
+  if (!styles.length) return;
+  stvSendRun({ type: 'STV_RUN', styles });
+});
+$('btnStvReread').addEventListener('click', () => toolRead());
+$('btnStvRetry').addEventListener('click', () => { stvReadFailed = false; toolRead(); });
+$('btnStvView').addEventListener('click', () => {
+  // 변수 탭 · 플러그인 Global 컬렉션으로(§4.11b "결과")
+  const g = vmCols.find((c) => c.tier === 1 && c.tierWhy?.kind === 'owned');
+  if (g) { sideSel = { kind: 'col', id: g.id }; grpFilter = null; openOnlyCol(g.id); }
+  showTab('variables');
+});
+function stvRetry(): void {
+  if (!stvRunMsg) return;
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  stvSendRun(stvRunMsg);
+}
+/** 스타일 → 변수 응답 — 받으면 true. 옛 번호의 읽기 응답은 삼킨다. */
+function toolTakesStv(msg: CodeToUi, rid: number): boolean {
+  if (stvReadOwned.has(rid)) {
+    stvReadOwned.delete(rid);
+    if (rid !== stvReadReq) return true;
+    stvReading = false;
+    if (msg.type === 'STV_PLAN') {
+      stvGroups = msg.groups;
+      stvSkipped = msg.skipped;
+      stvReadFailed = false;
+    } else if (msg.type === 'ERROR') {
+      if (!stvGroups) stvReadFailed = true;
+      else notify(t('stv.readFail'), 'warning', { tip: msg.message });
+    } else return true;
+    if (activeTab === 'tools' && toolScreen === 'stv') renderStvScreen();
+    return true;
+  }
+  if (stvRunReq && rid === stvRunReq) {
+    if (msg.type === 'STV_RESULT') {
+      stvResult = msg;
+      if (msg.failed.length) notify(t('stv.failed', { f: msg.failed.length }), 'warning', { tip: msg.failed.map((x) => `${x.name} — ${x.message}`).join('\n') });
+    } else if (msg.type === 'ERROR') {
+      const fe = explainError(msg.message);
+      notify(fe.message, 'error', { tip: msg.message, ...(fe.retryable ? { action: { label: t('common.retry'), run: stvRetry } } : {}) });
+    } else return true;
+    stvRunReq = 0;
+    stvRunning = false;
+    renderStvScreen();
+    if (stvResult && activeTab === 'tools' && toolScreen === 'stv') ($('btnStvRun') as HTMLButtonElement).focus();
+    return true;
+  }
+  return false;
 }
 
 /* 텍스트 스타일 도구(§4.11a S-6c1 ③-b) — 기본 단계 6줄 · 줄 열쇠는 순번 · 글꼴 · "글자 변수도 만들어 붙이기"(기본 끔). */
@@ -5158,6 +5452,7 @@ function toolTakes(msg: CodeToUi): boolean {
   if (rid == null) return false;
   if (cg.takes(msg)) return true; // 컴포넌트 만들기(generator.md §3.1)
   if (toolTakesDarkTs(msg, rid)) return true;
+  if (toolTakesStv(msg, rid)) return true;
   if (palOwned.has(rid)) {
     palOwned.delete(rid);
     const key = palReqKey.get(rid);

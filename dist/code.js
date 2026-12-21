@@ -322,6 +322,41 @@
     "tools.darkSub": "Fills Dark values by flipping Light colors",
     "tools.textStyles": "Text styles",
     "tools.textStylesSub": "Default steps or selected text as text styles",
+    // 스타일 → 변수(ia-v4 §4.11b — B.127 · 부록 B.127 키 표)
+    "tools.stv": "Styles to variables",
+    "tools.stvSub": "Connect variables to local styles",
+    "stv.hint": "Local styles only \xB7 layers stay the same",
+    "stv.reading": "Reading styles\u2026",
+    "stv.readFail": "Couldn't read styles",
+    "stv.needOn": "Turn on styles to connect",
+    "stv.readAgain": "Read again",
+    "stv.grpColor": "Color",
+    "stv.grpText": "Text",
+    "stv.grpEffect": "Effect",
+    "stv.grpCount": "{n} {n#style|styles}",
+    "stv.whyConnected": "Already connected",
+    "stv.whyPaint": "Not a solid color",
+    "stv.whyNoShadow": "No shadow color",
+    "stv.whyNothing": "Nothing to connect",
+    "stv.whyChanged": "Changed since read",
+    "stv.pctKept": "{n}% kept",
+    "stv.propSize": "Font size",
+    "stv.propLh": "Line height",
+    "stv.propLs": "Letter spacing",
+    "stv.propFont": "Font",
+    "stv.sum": "{c} new {c#variable|variables}",
+    "stv.sumSkip": " \xB7 {h} skipped",
+    "stv.sumNone": "No new variables",
+    "stv.run": "Connect {s} {s#style|styles}",
+    "stv.empty": "No local color, text or effect styles",
+    "stv.running": "Connecting styles\u2026",
+    "stv.done": "\u2713 {s} {s#style|styles} connected \xB7 {c} new {c#variable|variables}",
+    "stv.reused": "{r} reused",
+    "stv.skipped": "{h} skipped",
+    "stv.failed": "{f} failed",
+    "stv.doneHint": "Layers using these styles now use the variables",
+    "stv.view": "View variables",
+    "stv.doneBtn": "Done",
     // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
     "tools.component": "Create components",
     "tools.componentSub": "Components and sets from frames inside a frame",
@@ -989,6 +1024,7 @@
     "op.light": "Create Light",
     "op.aliasFix": "Match aliases",
     "op.textStyles": "Create text styles",
+    "op.stv": "Styles to variables",
     "op.bind": "Connect",
     "op.find": "Find",
     "op.rename": "Rename layers",
@@ -1063,12 +1099,16 @@
     "license.title": "License",
     "license.keyPlaceholder": "Enter license key",
     "license.verify": "Check key",
-    "license.clear": "Remove from this device",
-    "license.clearTip": "Frees this device's activation. Check the same key on your new device.",
+    // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
+    "license.tieAsk": "Tie this key to {name}'s Figma account? To move it later, contact us.",
+    "license.tieAskNoName": "Tie this key to your Figma account? To move it later, contact us.",
+    "license.tie": "Tie key",
+    "license.tiedTo": "Tied to {name}'s Figma account",
+    "license.signIn": "Sign in to Figma to check the key",
     "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
     "license.manage": "Manage subscription \u2197",
-    "license.manageTip": "Opens the page for payment and devices",
+    "license.manageTip": "Opens the page for payment and subscription",
     "license.buy": "Buy Pro \u2197",
     "license.buyTip": "Opens the checkout page",
     "license.linkPending": "Payment pages aren't ready yet",
@@ -1213,7 +1253,7 @@
     "textStyle.noteLhPct": "{role}: line height {n}% kept \u2014 not connected",
     "textStyle.noteLsPct": "{role}: letter spacing {n}% kept \u2014 not connected",
     // 설정 › 라이선스
-    "license.priceHint": "Pro $39/year \xB7 1 device",
+    "license.priceHint": "Pro {price}/year \xB7 1 Figma account",
     "license.setupHint": "Pre-release \u2014 key check and links don't work yet",
     // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
     "license.current": "Current: {tier} ({source}){expPart}",
@@ -1230,11 +1270,11 @@
     "license.noteGrace": "You're offline \u2014 using this device's saved license",
     "license.noteOffline": "You're offline \u2014 can't check the key",
     "license.verifyFailed": "Couldn't check the key \u2014 make sure it's correct",
-    "license.noteCleared": "License key removed",
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
-    "license.err.server.limit": "Device limit reached \u2014 remove another device first",
+    "license.err.server.taken": "This key is tied to another Figma account \u2014 contact us to move it",
+    "license.err.server.refunded": "This key was refunded",
     "license.err.server.server": "The key server isn't working \u2014 try again later",
     // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
     "license.err.badBody": "Couldn't read the server response",
@@ -1247,6 +1287,7 @@
     "license.err.notYet": "License not valid yet (nbf)",
     "license.err.iss": "Issuer (iss) mismatch",
     "license.err.aud": "Audience (aud) mismatch",
+    "license.err.sub": "License is for another account",
     "license.err.tier": "Unknown plan",
     "license.err.decode": "Couldn't decode the license",
     "license.err.alg": "No signature algorithm (alg=none rejected)",
@@ -2380,8 +2421,8 @@
     const out = /* @__PURE__ */ new Map();
     for (const v of vars) {
       const raw = (_b = v.valuesByMode) == null ? void 0 : _b[(_a = modeOf.get(v.variableCollectionId)) != null ? _a : ""];
-      const isAlias3 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
-      const s = isAlias3 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
+      const isAlias4 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
+      const s = isAlias4 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
       const arr = out.get(v.variableCollectionId);
       if (arr) arr.push(s);
       else out.set(v.variableCollectionId, [s]);
@@ -2573,6 +2614,7 @@
     letterSpacing: "LETTER_SPACING",
     opacity: "OPACITY"
   };
+  var FILL_SCOPES = ["ALL_FILLS", "FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
   var STROKE_SCOPES = ["STROKE_COLOR"];
   var FRAME_LIKE = /* @__PURE__ */ new Set(["FRAME", "COMPONENT", "COMPONENT_SET", "INSTANCE", "SECTION"]);
   var TEXT_FILLS = ["ALL_FILLS", "TEXT_FILL"];
@@ -2588,6 +2630,13 @@
     const sa = new Set(a);
     const sb = new Set(b);
     return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+  }
+  var MERGE_PART_FILLS = ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
+  function mergeScopes(current, add2, type) {
+    if (current.includes("ALL_SCOPES")) return [...current];
+    const set = /* @__PURE__ */ new Set([...current, ...add2]);
+    if (set.has("ALL_FILLS")) for (const p of MERGE_PART_FILLS) set.delete(p);
+    return scopesForType([...set], type);
   }
 
   // src/lib/naming.ts
@@ -3654,13 +3703,6 @@
   }
   function scopeOk(scopes, allowed) {
     return scopes.includes("ALL_SCOPES") || allowed.some((s) => scopes.includes(s));
-  }
-  var PART_FILLS = ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
-  function mergeScopes(current, add2, type) {
-    if (current.includes("ALL_SCOPES")) return [...current];
-    const set = /* @__PURE__ */ new Set([...current, ...add2]);
-    if (set.has("ALL_FILLS")) for (const p of PART_FILLS) set.delete(p);
-    return scopesForType([...set], type);
   }
   function addVariableScope(v, scope) {
     var _a;
@@ -10891,8 +10933,8 @@
     if (!p || !surface || !p.color) return null;
     const nodeOp = surface.opacity;
     const op = (typeof p.opacity === "number" ? p.opacity : 1) * (typeof nodeOp === "number" ? nodeOp : 1);
-    const r22 = (v) => (Math.round(v * 100) / 100).toFixed(2);
-    return [p.color.r, p.color.g, p.color.b, op].map(r22).join(",");
+    const r23 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    return [p.color.r, p.color.g, p.color.b, op].map(r23).join(",");
   }
   function oneCellColorDiffers(cells) {
     var _a;
@@ -12387,8 +12429,8 @@
   function isBrandRoleName(name) {
     return name.split("/").some((seg) => /brand|primary/i.test(seg));
   }
-  function oklabDelta(hexA, hexB) {
-    const p = hexToOklch(hexA);
+  function oklabDelta(hexA2, hexB) {
+    const p = hexToOklch(hexA2);
     const q = hexToOklch(hexB);
     const ar = p.h * Math.PI / 180;
     const br = q.h * Math.PI / 180;
@@ -12686,18 +12728,18 @@
   var MATCH_DE = 0.02;
   function matchTargets(targetHexes, cands, floors = /* @__PURE__ */ new Map(), bg = DARK_SURFACES[0]) {
     const hexes = [...new Set(targetHexes)];
-    const fits = (h, c) => {
+    const fits2 = (h, c) => {
       var _a;
       return (hexToOklch(h).c >= NEUTRAL_C || hexToOklch(c.hex).c < NEUTRAL_C) && contrastOfHex(c.hex, bg) >= ((_a = floors.get(h)) != null ? _a : 0);
     };
-    const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => fits(h, c) ? Math.min(m, oklabDelta(h, c.hex)) : m, Infinity)]));
+    const nearest = new Map(hexes.map((h) => [h, cands.reduce((m, c) => fits2(h, c) ? Math.min(m, oklabDelta(h, c.hex)) : m, Infinity)]));
     hexes.sort((p, q) => nearest.get(p) - nearest.get(q) || cmpStr3(p, q));
     const taken = /* @__PURE__ */ new Set();
     const out = /* @__PURE__ */ new Map();
     for (const h of hexes) {
       let best = null;
       for (const c of cands) {
-        if (taken.has(c.v.id) || !fits(h, c)) continue;
+        if (taken.has(c.v.id) || !fits2(h, c)) continue;
         const d = oklabDelta(h, c.hex);
         if (!best || d < best.d) best = { v: c.v, d };
       }
@@ -13416,14 +13458,17 @@
     if (age <= GRACE_MS) return { tier: cache2.tier, status: "grace", stale: true };
     return { tier: "free", status: "expired", stale: true };
   }
-  var VERIFY_ERR_CODES = ["expired", "limit", "invalid", "server"];
+  var VERIFY_ERR_CODES = ["expired", "invalid", "taken", "refunded", "confirm", "server"];
+  var DROP_CACHE_CODES = ["expired", "invalid", "taken", "refunded", "confirm"];
+  function shouldDropCache(cache2, key, code, userId) {
+    if (!cache2 || !code || !userId) return false;
+    return DROP_CACHE_CODES.includes(code) && cache2.key === key && cache2.userId === userId;
+  }
   function isVerifyErrCode(v) {
     return typeof v === "string" && VERIFY_ERR_CODES.includes(v);
   }
-  function cacheFromVerify(key, v, now) {
-    const cache2 = { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now };
-    if (v.instanceId) cache2.instanceId = v.instanceId;
-    return cache2;
+  function cacheFromVerify(key, v, now, userId) {
+    return __spreadValues({ key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId }, v.licenseExpiresAt ? { licenseExpiresAt: v.licenseExpiresAt } : {});
   }
   function normalizeLicenseCache(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -13432,9 +13477,9 @@
     const tier = normalizeLegacyTier(o.tier);
     if (!tier) return null;
     if (typeof o.expiresAt !== "number" || typeof o.lastVerified !== "number") return null;
-    const cache2 = { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified };
-    if (typeof o.instanceId === "string" && o.instanceId) cache2.instanceId = o.instanceId;
-    return cache2;
+    if (typeof o.userId !== "string" || !o.userId) return null;
+    const lic = typeof o.licenseExpiresAt === "number" && o.licenseExpiresAt > 0 ? { licenseExpiresAt: o.licenseExpiresAt } : {};
+    return __spreadValues({ key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId }, lic);
   }
 
   // src/lib/licenseConfig.ts
@@ -13444,6 +13489,477 @@
   // src/lib/undo.ts
   function commitUndo(f) {
     if (typeof f.commitUndo === "function") f.commitUndo();
+  }
+
+  // src/lib/styleVars.ts
+  function stvSig(s) {
+    var _a, _b;
+    return JSON.stringify([s.name, s.kind, (_a = s.paints) != null ? _a : null, (_b = s.text) != null ? _b : null]);
+  }
+  var round22 = (n) => Math.round(n * 100) / 100;
+  var isInt = (n) => Number.isInteger(round22(n));
+  var cmpName2 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  var FILL = { allowed: [...FILL_SCOPES, ...STROKE_SCOPES], scopes: ["ALL_FILLS", "STROKE_COLOR"], group: "color" };
+  var SHADOW = { allowed: ["EFFECT_COLOR"], scopes: ["EFFECT_COLOR"], group: "color" };
+  var PROP_KIND = {
+    size: { allowed: ["FONT_SIZE"], scopes: ["FONT_SIZE"], group: "font-size" },
+    lh: { allowed: ["LINE_HEIGHT"], scopes: ["LINE_HEIGHT"], group: "line-height" },
+    ls: { allowed: ["LETTER_SPACING"], scopes: ["LETTER_SPACING"], group: "letter-spacing" },
+    font: { allowed: ["FONT_FAMILY"], scopes: ["FONT_FAMILY"], group: "font-family" }
+  };
+  var PROP_FIELD = { size: "fontSize", lh: "lineHeight", ls: "letterSpacing", font: "fontFamily" };
+  var fits = (scopes, allowed) => scopes.includes("ALL_SCOPES") || allowed.some((s) => scopes.includes(s));
+  function planStv(styles, vars, only) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+    const rows = /* @__PURE__ */ new Map();
+    const slots = [];
+    let skipped = 0;
+    for (const s of styles) {
+      if (only && !only.has(s.id)) continue;
+      const row = __spreadProps(__spreadValues({ id: s.id, name: s.name, kind: s.kind }, s.swatch ? { swatch: s.swatch } : {}), { chips: [], props: [], news: [], sig: stvSig(s) });
+      if (s.kind === "text" && s.text) {
+        const tx = s.text;
+        const add2 = (prop, type, key, value) => {
+          slots.push(__spreadValues({ style: s, kind: PROP_KIND[prop], type, key, value, prop }, prop !== "font" ? { semBase: `${PROP_KIND[prop].group}/${s.name}` } : {}));
+          row.props.push({ prop });
+        };
+        const fs = round22(tx.fontSize);
+        if (!tx.bound.fontSize && fs > 0 && isInt(fs)) add2("size", "FLOAT", valueKeyOf("num", fs), fs);
+        const lh = tx.lineHeight;
+        if (!tx.bound.lineHeight) {
+          if (lh.unit === "PIXELS" && lh.value > 0 && isInt(lh.value)) add2("lh", "FLOAT", valueKeyOf("num", lh.value), round22(lh.value));
+          else if (lh.unit === "PERCENT" && lh.value > 0) row.props.push({ prop: "lh", pct: Math.round(lh.value) });
+        }
+        const ls = tx.letterSpacing;
+        if (!tx.bound.letterSpacing && round22(ls.value) !== 0) {
+          if (ls.unit === "PIXELS" && isInt(ls.value)) add2("ls", "FLOAT", valueKeyOf("num", ls.value), round22(ls.value));
+          else if (ls.unit === "PERCENT") row.props.push({ prop: "ls", pct: round22(ls.value) });
+        }
+        if (!tx.bound.fontFamily && tx.family) add2("font", "STRING", tx.family, tx.family);
+        if (!row.props.some((p) => p.pct == null)) {
+          row.why = Object.values(tx.bound).some(Boolean) ? "connected" : "nothing";
+          row.props = [];
+        }
+      } else {
+        const ps = (_a = s.paints) != null ? _a : [];
+        const color = s.kind === "color";
+        const shadow = (p) => p.type === "DROP_SHADOW" || p.type === "INNER_SHADOW";
+        const items = color ? ps : ps.filter(shadow);
+        if (color && ps.some((p) => p.type !== "SOLID")) row.why = "paint";
+        else {
+          const use = items.map((p, i) => ({ p, i: color ? i : ps.indexOf(p) })).filter(({ p }) => {
+            var _a2;
+            return p.visible && !p.bound && p.hex && ((_a2 = p.alpha) != null ? _a2 : 1) > 0;
+          });
+          if (!use.length) {
+            if (items.some((p) => p.bound)) row.why = "connected";
+            else if (color) continue;
+            else row.why = "noShadow";
+          } else {
+            use.forEach(({ p, i }, n) => {
+              var _a2;
+              const alpha = round22((_a2 = p.alpha) != null ? _a2 : 1);
+              const hex = p.hex.toLowerCase();
+              slots.push({
+                style: s,
+                kind: color ? FILL : SHADOW,
+                type: "COLOR",
+                key: colorKey(hex, alpha),
+                value: { hex, alpha },
+                index: i,
+                semBase: `color/${s.name}${use.length > 1 ? `/${n + 1}` : ""}`
+              });
+            });
+          }
+        }
+      }
+      if (row.why && row.why !== "connected") skipped++;
+      rows.set(s.id, row);
+    }
+    const raws = vars.filter((v) => v.tier === 1 && v.raw && v.key != null).sort((a, b) => Number(b.pluginGlobal) - Number(a.pluginGlobal) || cmpName2(a.name, b.name));
+    const globals = [];
+    const gByKey = /* @__PURE__ */ new Map();
+    const newSlots = [];
+    for (const sl of slots) {
+      const same = raws.filter((v) => v.type === sl.type && v.key === sl.key);
+      const fit = same.find((v) => fits(v.scopes, sl.kind.allowed));
+      const tokenName = sl.type === "FLOAT" ? numberTokenName(sl.kind.group, sl.value) : null;
+      const ex = fit ? void 0 : same.find((v) => v.pluginGlobal && (sl.type !== "FLOAT" || v.name === tokenName));
+      const pick = fit != null ? fit : ex;
+      if (!pick) {
+        newSlots.push(sl);
+        continue;
+      }
+      const k = `r\0${pick.id}`;
+      let g = gByKey.get(k);
+      if (!g) {
+        g = { ref: `g${globals.length}`, name: pick.name, type: sl.type, value: sl.value, scopes: [...pick.scopes], reuseId: pick.id };
+        globals.push(g);
+        gByKey.set(k, g);
+      }
+      if (ex) {
+        const add2 = sl.kind.allowed[0];
+        if (!((_b = g.addScopes) == null ? void 0 : _b.includes(add2))) g.addScopes = [...(_c = g.addScopes) != null ? _c : [], add2];
+        g.scopes = mergeScopes(g.scopes, [add2], sl.type);
+      }
+      sl.gref = g.ref;
+    }
+    const fileGlobals = /* @__PURE__ */ new Map();
+    const byNameAll = /* @__PURE__ */ new Map();
+    for (const v of vars) {
+      if (!v.pluginGlobal) continue;
+      byNameAll.set(v.name, v);
+      const hex = v.type === "COLOR" && v.raw && v.key ? v.key.split("@")[0] : null;
+      fileGlobals.set(v.name, __spreadValues({ key: v.raw ? v.key : null }, v.type === "COLOR" ? { hex } : {}));
+    }
+    const colorNew = newSlots.filter((s) => s.type === "COLOR");
+    const opaqueHex = [...new Set(colorNew.filter((s) => s.value.alpha >= 1).map((s) => s.value.hex))];
+    const alphaHex = [...new Set(colorNew.map((s) => s.value.hex))].filter((h) => !opaqueHex.includes(h));
+    const hueNames = nameColorsByHue([...opaqueHex, ...alphaHex], opaqueHex.length);
+    const hueOf = new Map([...opaqueHex, ...alphaHex].map((h, i) => [h, hueNames[i]]));
+    const reqs = [];
+    const nameOfSlot = /* @__PURE__ */ new Map();
+    for (const sl of newSlots) {
+      let name;
+      if (sl.type === "COLOR") {
+        const { hex, alpha } = sl.value;
+        const base = hueOf.get(hex);
+        name = alpha < 1 ? `${base}-a${alphaPct(alpha)}` : base;
+        reqs.push(__spreadValues({ name, key: sl.key, hex }, alpha < 1 ? { alphaPct: alphaPct(alpha) } : {}));
+      } else {
+        name = sl.type === "FLOAT" ? numberTokenName(sl.kind.group, sl.value) : `font-family/${sl.value}`;
+        reqs.push({ name, key: sl.key });
+      }
+      nameOfSlot.set(sl, name);
+    }
+    const resolved = resolveGlobalNames(reqs, fileGlobals);
+    for (const sl of newSlots) {
+      const res = resolved.get(nameOfSlot.get(sl));
+      const name = (_d = res == null ? void 0 : res.name) != null ? _d : nameOfSlot.get(sl);
+      const fileVar = (res == null ? void 0 : res.reuse) ? byNameAll.get(name) : void 0;
+      const k = fileVar ? `r\0${fileVar.id}` : `n\0${name}`;
+      let g = gByKey.get(k);
+      if (!g) {
+        g = fileVar ? { ref: `g${globals.length}`, name, type: sl.type, value: sl.value, scopes: [...fileVar.scopes], reuseId: fileVar.id } : { ref: `g${globals.length}`, name, type: sl.type, value: sl.value, scopes: [] };
+        globals.push(g);
+        gByKey.set(k, g);
+      }
+      if (fileVar) {
+        if (!fits(g.scopes, sl.kind.allowed)) {
+          const add2 = sl.kind.allowed[0];
+          if (!((_e = g.addScopes) == null ? void 0 : _e.includes(add2))) g.addScopes = [...(_f = g.addScopes) != null ? _f : [], add2];
+          g.scopes = mergeScopes(g.scopes, [add2], sl.type);
+        }
+      } else g.scopes = mergeScopes(g.scopes, sl.kind.scopes, sl.type);
+      sl.gref = g.ref;
+    }
+    const gByRef = new Map(globals.map((g) => [g.ref, g]));
+    const semList = vars.filter((v) => v.tier === 2);
+    const semByName = /* @__PURE__ */ new Map();
+    for (const v of semList) semByName.set(v.name, [...(_g = semByName.get(v.name)) != null ? _g : [], v]);
+    const pluginGlobalNames2 = new Set(vars.filter((v) => v.pluginGlobal).map((v) => v.name));
+    const semantics = [];
+    const planned = /* @__PURE__ */ new Map();
+    const semScopes = (name, g, sl) => {
+      var _a2;
+      return mergeScopes((_a2 = scopeForSemanticRole(name)) != null ? _a2 : g.scopes, sl.kind.scopes, sl.type);
+    };
+    const useSem = (sl, name) => {
+      var _a2;
+      const g = gByRef.get(sl.gref);
+      const hit = ((_a2 = semByName.get(name)) != null ? _a2 : []).find((v) => v.key === sl.key && v.type === sl.type);
+      const pk = planned.get(name);
+      if (pk) {
+        sl.sref = pk.ref;
+        return;
+      }
+      const op = hit ? { ref: `s${semantics.length}`, name, type: sl.type, target: g.ref, scopes: [...hit.scopes], reuseId: hit.id, key: sl.key } : { ref: `s${semantics.length}`, name, type: sl.type, target: g.ref, scopes: semScopes(name, g, sl), key: sl.key };
+      semantics.push(op);
+      planned.set(name, op);
+      sl.sref = op.ref;
+    };
+    for (const sl of slots) {
+      if (sl.type !== "COLOR" || !sl.semBase) continue;
+      const free = (n) => {
+        if (pluginGlobalNames2.has(n)) return false;
+        const pk = planned.get(n);
+        if (pk) return pk.key === sl.key;
+        const ex = semByName.get(n);
+        return !ex || ex.some((v) => v.key === sl.key && v.type === sl.type);
+      };
+      let name = sl.semBase;
+      for (let i = 2; !free(name); i++) name = `${sl.semBase}-${i}`;
+      useSem(sl, name);
+    }
+    const textSlots = slots.filter((sl) => sl.type === "FLOAT" && sl.semBase);
+    if (textSlots.length) {
+      const existing = /* @__PURE__ */ new Map();
+      for (const v of semList) {
+        const arr = (_h = existing.get(v.name)) != null ? _h : [];
+        if (v.key && v.type === "FLOAT") arr.push(valueKey(Number(v.key)));
+        existing.set(v.name, arr);
+      }
+      const canReuse = (name, value, base) => {
+        var _a2;
+        if (pluginGlobalNames2.has(name) || name !== base) return false;
+        const need = scopeForSemanticRole(base);
+        return ((_a2 = semByName.get(name)) != null ? _a2 : []).some((v) => v.type === "FLOAT" && v.key != null && valueKey(Number(v.key)) === value && (!need || v.scopes.includes("ALL_SCOPES") || need.every((x) => v.scopes.includes(x))));
+      };
+      const names = assignNames(
+        textSlots.map((sl) => ({ base: sl.semBase, value: valueKey(sl.value), count: 1 })),
+        existing,
+        { canReuse }
+      );
+      for (const sl of textSlots) useSem(sl, (_i = names.get(`${sl.semBase}\0${valueKey(sl.value)}`)) != null ? _i : sl.semBase);
+    }
+    const sByRef = new Map(semantics.map((s) => [s.ref, s]));
+    const binds = [];
+    const bindOf = /* @__PURE__ */ new Map();
+    for (const sl of slots) {
+      const row = rows.get(sl.style.id);
+      const g = gByRef.get(sl.gref);
+      const sem = sl.sref ? sByRef.get(sl.sref) : void 0;
+      const chip = sem ? { sem: sem.name, glob: g.name } : { glob: g.name };
+      if (sl.prop) {
+        const pr = row.props.find((p) => p.prop === sl.prop && p.pct == null);
+        if (pr) pr.chip = chip;
+      } else row.chips.push(chip);
+      if (!g.reuseId && !row.news.includes(g.ref)) row.news.push(g.ref);
+      if (sem && !sem.reuseId && !row.news.includes(sem.ref)) row.news.push(sem.ref);
+      let b = bindOf.get(sl.style.id);
+      if (!b) {
+        b = { styleId: sl.style.id, name: sl.style.name, kind: sl.style.kind, items: [] };
+        binds.push(b);
+        bindOf.set(sl.style.id, b);
+      }
+      b.items.push(__spreadProps(__spreadValues(__spreadValues({}, sl.index != null ? { index: sl.index } : {}), sl.prop ? { field: PROP_FIELD[sl.prop] } : {}), { ref: sem ? sem.ref : g.ref }));
+    }
+    const order = ["size", "lh", "ls", "font"];
+    for (const r of rows.values()) r.props.sort((a, b) => order.indexOf(a.prop) - order.indexOf(b.prop));
+    const groups = ["color", "text", "effect"].map((kind) => ({ kind, rows: [...rows.values()].filter((r) => r.kind === kind) })).filter((g) => g.rows.length);
+    return { groups, skipped, globals, semantics: semantics.map((_j) => {
+      var _k2 = _j, { key: _k } = _k2, s = __objRest(_k2, ["key"]);
+      return s;
+    }), binds };
+  }
+
+  // src/lib/styleVarsIo.ts
+  var isAlias3 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
+  var r2 = (n) => Math.round(n * 100) / 100;
+  var hexA = (c, opacity = 1) => ({ hex: rgbToHex(c), alpha: r2(("a" in c ? c.a : 1) * opacity) });
+  function paintIn(p, styleBound) {
+    var _a, _b;
+    const own = (_a = p.boundVariables) == null ? void 0 : _a.color;
+    const bound = !!own || !!styleBound;
+    if (p.type !== "SOLID") return { type: p.type, visible: p.visible !== false, bound };
+    return __spreadProps(__spreadValues({ type: "SOLID", visible: p.visible !== false }, hexA(p.color, (_b = p.opacity) != null ? _b : 1)), { bound });
+  }
+  function effectIn(e, styleBound) {
+    var _a;
+    const own = (_a = e.boundVariables) == null ? void 0 : _a.color;
+    const bound = !!own || !!styleBound;
+    if (e.type !== "DROP_SHADOW" && e.type !== "INNER_SHADOW") return { type: e.type, visible: e.visible !== false, bound };
+    return __spreadProps(__spreadValues({ type: e.type, visible: e.visible !== false }, hexA(e.color)), { bound });
+  }
+  var cssColor = (hex, alpha = 1) => {
+    const n = parseInt(hex.slice(1), 16);
+    return alpha >= 1 ? hex : `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${alpha})`;
+  };
+  function swatchOf(paints3) {
+    var _a;
+    const p = paints3[0];
+    if (!p) return void 0;
+    if (p.type === "SOLID") return cssColor(rgbToHex(p.color), r2((_a = p.opacity) != null ? _a : 1));
+    if (p.type.startsWith("GRADIENT")) {
+      const stops = p.gradientStops.map((s) => cssColor(rgbToHex(s.color), r2(s.color.a)));
+      return stops.length > 1 ? `linear-gradient(90deg, ${stops.join(", ")})` : stops[0];
+    }
+    return "#8a8a8a";
+  }
+  async function readStyles() {
+    var _a, _b, _c, _d, _e;
+    const styles = [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const s of await figma.getLocalPaintStylesAsync()) {
+      byId.set(s.id, s);
+      const sb = (_b = (_a = s.boundVariables) == null ? void 0 : _a.paints) != null ? _b : [];
+      styles.push(__spreadValues({ id: s.id, name: s.name, kind: "color", paints: s.paints.map((p, i) => paintIn(p, sb[i])) }, swatchOf(s.paints) ? { swatch: swatchOf(s.paints) } : {}));
+    }
+    for (const s of await figma.getLocalTextStylesAsync()) {
+      byId.set(s.id, s);
+      const bv = (_c = s.boundVariables) != null ? _c : {};
+      const lh = s.lineHeight;
+      const ls = s.letterSpacing;
+      styles.push({
+        id: s.id,
+        name: s.name,
+        kind: "text",
+        text: {
+          fontSize: r2(s.fontSize),
+          lineHeight: lh.unit === "AUTO" ? { unit: "AUTO", value: 0 } : { unit: lh.unit, value: r2(lh.value) },
+          letterSpacing: { unit: ls.unit, value: r2(ls.value) },
+          family: s.fontName.family,
+          bound: { fontSize: !!bv.fontSize, lineHeight: !!bv.lineHeight, letterSpacing: !!bv.letterSpacing, fontFamily: !!bv.fontFamily }
+        }
+      });
+    }
+    for (const s of await figma.getLocalEffectStylesAsync()) {
+      byId.set(s.id, s);
+      const sb = (_e = (_d = s.boundVariables) == null ? void 0 : _d.effects) != null ? _e : [];
+      const sh = s.effects.find((e) => (e.type === "DROP_SHADOW" || e.type === "INNER_SHADOW") && e.visible !== false);
+      styles.push(__spreadValues({ id: s.id, name: s.name, kind: "effect", paints: s.effects.map((e, i) => effectIn(e, sb[i])) }, sh ? { swatch: cssColor(rgbToHex(sh.color), r2(sh.color.a)) } : {}));
+    }
+    return { styles, byId };
+  }
+  async function readVars() {
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const list = await figma.variables.getLocalVariablesAsync();
+    const tiers = collectionTiers(cols, list);
+    const owned = ownedCollections(cols);
+    const modeOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+    const byId = new Map(list.map((v) => [v.id, v]));
+    const keyOf2 = (v) => {
+      var _a;
+      let cur = v;
+      for (let i = 0; i < 12 && cur; i++) {
+        const val = cur.valuesByMode[(_a = modeOf.get(cur.variableCollectionId)) != null ? _a : ""];
+        if (isAlias3(val)) {
+          cur = byId.get(val.id);
+          continue;
+        }
+        if (val && typeof val === "object" && "r" in val) return colorKey(rgbToHex(val), val.a);
+        if (typeof val === "number") return valueKeyOf("num", val);
+        if (typeof val === "string") return val;
+        return null;
+      }
+      return null;
+    };
+    const vars = list.map((v) => {
+      var _a, _b, _c, _d, _e;
+      return {
+        id: v.id,
+        name: v.name,
+        type: v.resolvedType,
+        tier: (_a = tiers.get(v.variableCollectionId)) != null ? _a : 0,
+        pluginGlobal: ((_b = owned.global) == null ? void 0 : _b.id) === v.variableCollectionId,
+        pluginSemantic: ((_c = owned.semantic) == null ? void 0 : _c.id) === v.variableCollectionId,
+        raw: !isAlias3(v.valuesByMode[(_d = modeOf.get(v.variableCollectionId)) != null ? _d : ""]),
+        key: keyOf2(v),
+        scopes: [...(_e = scopesOf(v)) != null ? _e : []]
+      };
+    });
+    return { vars, cols, byId };
+  }
+  async function readStvPlan() {
+    const { styles } = await readStyles();
+    const { vars } = await readVars();
+    const p = planStv(styles, vars);
+    return { groups: p.groups, skipped: p.skipped };
+  }
+  var yieldTick = () => new Promise((r) => setTimeout(r, 0));
+  var BATCH = 50;
+  async function runStv(sent) {
+    var _a, _b, _c;
+    const res = { connected: 0, created: 0, reused: 0, skipped: [], failed: [], changed: false };
+    const { styles, byId: styleById } = await readStyles();
+    const now = new Map(styles.map((s) => [s.id, s]));
+    const only = /* @__PURE__ */ new Set();
+    for (const x of sent) {
+      const s = now.get(x.id);
+      if (!s || stvSig(s) !== x.sig) res.skipped.push({ name: (_a = s == null ? void 0 : s.name) != null ? _a : "", why: "changed" });
+      else only.add(x.id);
+    }
+    const { vars, cols, byId: varById } = await readVars();
+    const plan = planStv(styles, vars, only);
+    for (const g of plan.groups) for (const r of g.rows) if (r.why && r.why !== "connected") res.skipped.push({ name: r.name, why: r.why });
+    const made = /* @__PURE__ */ new Map();
+    let gCol;
+    let k = 0;
+    for (const g of plan.globals) {
+      if (g.reuseId) {
+        const v2 = varById.get(g.reuseId);
+        if (!v2) continue;
+        if ((_b = g.addScopes) == null ? void 0 : _b.length) {
+          const cur = (_c = scopesOf(v2)) != null ? _c : ["ALL_SCOPES"];
+          const next = mergeScopes(cur, g.addScopes, v2.resolvedType);
+          if (next.join() !== cur.join()) {
+            setScopes(v2, next);
+            res.changed = true;
+          }
+        }
+        made.set(g.ref, v2);
+        res.reused++;
+        continue;
+      }
+      gCol != null ? gCol : gCol = ensureOwnedCollection(cols, "global");
+      const v = figma.variables.createVariable(g.name, gCol, g.type);
+      const value = typeof g.value === "object" ? __spreadProps(__spreadValues({}, hexToRgb2(g.value.hex)), { a: g.value.alpha }) : g.value;
+      for (const m of gCol.modes) v.setValueForMode(m.modeId, value);
+      v.hiddenFromPublishing = true;
+      setScopes(v, g.scopes);
+      made.set(g.ref, v);
+      res.created++;
+      res.changed = true;
+      if (++k % BATCH === 0) await yieldTick();
+    }
+    let sCol;
+    for (const s of plan.semantics) {
+      if (s.reuseId) {
+        const v2 = varById.get(s.reuseId);
+        if (v2) {
+          made.set(s.ref, v2);
+          res.reused++;
+        }
+        continue;
+      }
+      const target = made.get(s.target);
+      if (!target) continue;
+      sCol != null ? sCol : sCol = ensureOwnedCollection(cols, "semantic");
+      const v = figma.variables.createVariable(s.name, sCol, s.type);
+      for (const m of sCol.modes) v.setValueForMode(m.modeId, figma.variables.createVariableAlias(target));
+      setScopes(v, s.scopes);
+      made.set(s.ref, v);
+      res.created++;
+      res.changed = true;
+      if (++k % BATCH === 0) await yieldTick();
+    }
+    let n = 0;
+    for (const b of plan.binds) {
+      const st = styleById.get(b.styleId);
+      try {
+        if (!st) throw new Error("style not found");
+        const vOf = (ref) => {
+          const v = made.get(ref);
+          if (!v) throw new Error("variable not found");
+          return v;
+        };
+        if (b.kind === "color") {
+          const ps = st;
+          const paints3 = ps.paints.slice();
+          for (const it of b.items) paints3[it.index] = figma.variables.setBoundVariableForPaint(paints3[it.index], "color", vOf(it.ref));
+          ps.paints = paints3;
+        } else if (b.kind === "effect") {
+          const es = st;
+          const effects = es.effects.slice();
+          for (const it of b.items) effects[it.index] = figma.variables.setBoundVariableForEffect(effects[it.index], "color", vOf(it.ref));
+          es.effects = effects;
+        } else {
+          const ts = st;
+          await figma.loadFontAsync(ts.fontName);
+          for (const it of b.items) ts.setBoundVariable(it.field, vOf(it.ref));
+        }
+        res.connected++;
+        res.changed = true;
+      } catch (e) {
+        res.failed.push({ name: b.name, message: e instanceof Error ? e.message : String(e) });
+      }
+      if (++n % BATCH === 0) await yieldTick();
+    }
+    return res;
+  }
+  function hexToRgb2(hex) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    return { r: (n >> 16 & 255) / 255, g: (n >> 8 & 255) / 255, b: (n & 255) / 255 };
   }
 
   // src/component/model.ts
@@ -14661,12 +15177,12 @@
     if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
     return JSON.stringify(v != null ? v : null);
   }
-  var r2 = (n) => Math.round(n * 100) / 100;
+  var r22 = (n) => Math.round(n * 100) / 100;
   async function guardSig(id) {
     var _a, _b, _c;
     const n = await figma.getNodeByIdAsync(id).catch(() => null);
     if (!alive3(n)) return null;
-    return stable([(_a = n.boundVariables) != null ? _a : {}, r2(n.width), r2(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r2((_c = n.rotation) != null ? _c : 0)]);
+    return stable([(_a = n.boundVariables) != null ? _a : {}, r22(n.width), r22(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r22((_c = n.rotation) != null ? _c : 0)]);
   }
   async function varSnapshot() {
     try {
@@ -15858,9 +16374,9 @@
   }
   var bindLinkRunning = false;
   function effective() {
-    if (cache) {
+    if (cache && cache.userId === currentUserId()) {
       const ev = evaluateLicense(cache, Date.now());
-      return { tier: ev.tier, source: "key", status: ev.status, expiresAt: cache.expiresAt };
+      return { tier: ev.tier, source: "key", status: ev.status, expiresAt: cache.expiresAt, licenseExpiresAt: cache.licenseExpiresAt };
     }
     if (devTier !== "free") return { tier: devTier, source: "dev" };
     if (false) return { tier: "free", source: "dev" };
@@ -15915,6 +16431,23 @@
     post(__spreadValues({ type: "PREMIUM_REQUIRED", feature }, reqId != null ? { reqId } : {}));
     return false;
   }
+  function currentUserId() {
+    try {
+      const u = figma.currentUser;
+      return u && typeof u.id === "string" && u.id ? u.id : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function currentUserName() {
+    var _a;
+    try {
+      const n = (_a = figma.currentUser) == null ? void 0 : _a.name;
+      return typeof n === "string" && n ? n : void 0;
+    } catch (e) {
+      return void 0;
+    }
+  }
   function postLicense(note2, reqId) {
     const e = effective();
     post(__spreadProps(__spreadValues({
@@ -15927,9 +16460,12 @@
       source: e.source,
       status: e.status,
       expiresAt: e.expiresAt,
+      licenseExpiresAt: e.licenseExpiresAt,
       note: note2 == null ? void 0 : note2.text,
       noteKind: note2 == null ? void 0 : note2.kind,
-      noteTip: note2 == null ? void 0 : note2.tip
+      noteTip: note2 == null ? void 0 : note2.tip,
+      userId: currentUserId(),
+      userName: currentUserName()
     }));
   }
   async function loadLicense() {
@@ -16071,10 +16607,10 @@
     var _a, _b, _c, _d;
     const done = async (applied2, error) => {
       if (applied2.length) {
-        const isAlias3 = (c) => (c == null ? void 0 : c.kind) === "alias";
+        const isAlias4 = (c) => (c == null ? void 0 : c.kind) === "alias";
         const aliasTouched = applied2.some((m) => {
           var _a2;
-          return isAlias3((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias3(msg.base.values[m]);
+          return isAlias4((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias4(msg.base.values[m]);
         });
         if (applied2.includes("scopes") || aliasTouched) await syncHiding();
         commitUndo(figma);
@@ -16247,8 +16783,8 @@
   }
   loadLicense().then(() => {
     postLicense();
-    if (cache && cache.instanceId && evaluateLicense(cache, Date.now()).stale) {
-      post({ type: "REQUEST_VERIFY", key: cache.key, instanceId: cache.instanceId });
+    if (cache && cache.userId === currentUserId() && evaluateLicense(cache, Date.now()).stale) {
+      post({ type: "REQUEST_VERIFY", key: cache.key });
     }
   });
   var SCAN_CAP = 1500;
@@ -16780,6 +17316,20 @@
           post(__spreadValues(__spreadValues({ type: "DARK_LIST" }, rid(msg)), darkList(cols, vars)));
           break;
         }
+        case "STV_READ": {
+          post(__spreadValues(__spreadValues({ type: "STV_PLAN" }, rid(msg)), await readStvPlan()));
+          break;
+        }
+        case "STV_RUN": {
+          const r = await runStv(msg.styles);
+          if (r.changed) {
+            await syncHiding();
+            commitUndo(figma);
+          }
+          post(__spreadProps(__spreadValues({ type: "STV_RESULT" }, rid(msg)), { connected: r.connected, created: r.created, reused: r.reused, skipped: r.skipped, failed: r.failed }));
+          if (r.changed) await postPrereq();
+          break;
+        }
         case "CREATE_TEXT_STYLES": {
           if (!requireTextStyles(msg.reqId)) break;
           const r = await createSemanticTextStyles(msg.styles, __spreadValues(__spreadValues({ noVars: msg.noVars === true }, msg.varTokens ? { varTokens: msg.varTokens } : {}), msg.rowTokens ? { rowTokens: msg.rowTokens } : {}));
@@ -16835,15 +17385,12 @@
         }
         case "LICENSE_VERIFIED": {
           if (msg.result.ok) {
-            const prev = cache;
-            if (prev == null ? void 0 : prev.instanceId) {
-              const keyChanged = prev.key !== msg.key;
-              const instChanged = !!msg.result.instanceId && prev.instanceId !== msg.result.instanceId;
-              if (keyChanged || instChanged) {
-                post({ type: "REQUEST_DEACTIVATE", key: prev.key, instanceId: prev.instanceId });
-              }
+            const uid = currentUserId();
+            if (!uid) {
+              postLicense({ text: t("license.signIn"), kind: "warn" }, msg.reqId);
+              break;
             }
-            cache = cacheFromVerify(msg.key, msg.result, Date.now());
+            cache = cacheFromVerify(msg.key, msg.result, Date.now(), uid);
             try {
               await figma.clientStorage.setAsync(CACHE_KEY, cache);
             } catch (e) {
@@ -16853,24 +17400,23 @@
             postLicense({ text: t(cache ? "license.noteGrace" : "license.noteOffline"), kind: "warn" }, msg.reqId);
           } else {
             const { code, error } = msg.result;
+            if (shouldDropCache(cache, msg.key, isVerifyErrCode(code) ? code : void 0, currentUserId())) {
+              cache = null;
+              try {
+                await figma.clientStorage.deleteAsync(CACHE_KEY);
+              } catch (e) {
+              }
+            }
+            if (code === "confirm") {
+              postLicense(void 0, msg.reqId);
+              break;
+            }
             postLicense({
               text: isVerifyErrCode(code) ? t(`license.err.server.${code}`) : t("license.verifyFailed"),
               kind: "warn",
               tip: error || void 0
             }, msg.reqId);
           }
-          break;
-        }
-        case "CLEAR_LICENSE": {
-          if ((cache == null ? void 0 : cache.key) && cache.instanceId) {
-            post({ type: "REQUEST_DEACTIVATE", key: cache.key, instanceId: cache.instanceId });
-          }
-          cache = null;
-          try {
-            await figma.clientStorage.deleteAsync(CACHE_KEY);
-          } catch (e) {
-          }
-          postLicense({ text: t("license.noteCleared"), kind: "ok" }, msg.reqId);
           break;
         }
         case "OPEN_LICENSE_LINK": {

@@ -7,7 +7,7 @@
 import { rgbToHex, colorKey, roundAlpha, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
-import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor } from './scopes'; // 용도 규칙
+import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, mergeScopes } from './scopes'; // 용도 규칙
 import type { BindCandidate, BindNode, BindSkip, CreateSpec, MainUnitInfo, NewRoleRef, TextRange } from '../shared/messages';
 import { backgroundOf, gapSkip, isIconOrAvatar, inAutoLayoutFlow, iconOrAvatarKind, isInsideIconFrame } from './extract'; // 쓰지 않는 간격 판정(사이 간격 자동 · 줄바꿈 아님) · 크기 대상 판정(아이콘 · 아바타 · 오토레이아웃 흐름) — 만들기와 같은 기준
 import { ROLE_KEY, isKnownRole } from './naming';
@@ -919,19 +919,7 @@ function scopeOk(scopes: readonly VariableScope[], allowed: readonly VariableSco
   return scopes.includes('ALL_SCOPES') || allowed.some((s) => scopes.includes(s));
 }
 
-/** 개별 칠 용도 — `ALL_FILLS`가 모두 담는다. */
-const PART_FILLS: readonly string[] = ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL'];
-
-/**
- * 용도 합치기(ia-v4 §2.3-7 · ia-v3 12.11) — 이미 있거나 `ALL_SCOPES`면 그대로, `ALL_FILLS`가 들어가면 개별 칠 용도는 뺀다.
- * 타입에 맞지 않는 용도는 버린다(`scopesForType`).
- */
-export function mergeScopes(current: readonly string[], add: readonly string[], type: ResolvedType): ScopeName[] {
-  if (current.includes('ALL_SCOPES')) return [...current] as ScopeName[];
-  const set = new Set<string>([...current, ...add]);
-  if (set.has('ALL_FILLS')) for (const p of PART_FILLS) set.delete(p);
-  return scopesForType([...set] as ScopeName[], type);
-}
+export { mergeScopes } from './scopes'; // 순수 — scopes.ts로 옮김(B.127 styleVars.ts가 같이 쓴다)
 
 /** 변수에 용도 하나를 더한다(바뀔 때만 쓴다). */
 function addVariableScope(v: Variable, scope: VariableScope): void {

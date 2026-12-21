@@ -3898,10 +3898,91 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
   const pd = await lk();
-  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === 'Manage subscription ↗' && pd.dis === 'true' && pd.title === "Opens the page for payment and devices — Payment pages aren't ready yet", JSON.stringify(pd));
+  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === 'Manage subscription ↗' && pd.dis === 'true' && pd.title === "Opens the page for payment and subscription — Payment pages aren't ready yet", JSON.stringify(pd));
   await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none' });
   await p.waitForTimeout(30);
   check('26 다시 무료 → [유료 구매하기 ↗]', (await lk()).text === 'Buy Pro ↗');
+  await p.close();
+}
+
+{
+  // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7) — 확인 띠 · 포커스 · Esc · 로그인 없음 · "Tied to" 줄 · 가격 글
+  const p = await open(560, 'settings');
+  const bodies = [];
+  let reply = { valid: false, code: 'confirm', error: 'confirm' };
+  await p.route('**/verify', async (r) => { bodies.push(JSON.parse(r.request().postData() || '{}')); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) }); });
+  const ME = { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' };
+  await recv(p, ME);
+  await p.waitForTimeout(30);
+  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $49/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
+  check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
+  {
+    const PAID = { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active', expiresAt: Date.UTC(2027, 0, 17) };
+    await recv(p, { ...PAID, licenseExpiresAt: Date.UTC(2027, 11, 18) }); await p.waitForTimeout(20);
+    const yr = await p.textContent('#licenseInfo');
+    check('B.126 LA-D8 Q2 연 구독 — 키 줄 날짜 = 키 만료(토큰 날짜 아님)', yr.endsWith(' · expires 2027-12-18') && !yr.includes('2027-01-17'), yr);
+    await recv(p, PAID); await p.waitForTimeout(20);
+    const life = await p.textContent('#licenseInfo');
+    check('B.126 LA-D8 Q2 평생 · 모름 — 날짜 글 없음 · lifetime 글 없음', !/expires|lifetime/i.test(life), life);
+    await recv(p, ME); await p.waitForTimeout(20);
+  }
+  check('B.126 띠는 처음에 숨김', await p.$eval('#licenseTieBand', (e) => e.hidden && e.getClientRects().length === 0));
+  await p.fill('#licenseKey', 'KEY-ABC');
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  const band = await p.$eval('#licenseTieBand', (e) => { const cs = getComputedStyle(e); return { shown: e.getClientRects().length > 0, text: document.getElementById('licenseTieAsk').textContent, focus: document.activeElement?.id, r: cs.borderTopLeftRadius, bl: cs.borderLeftWidth, bt: cs.borderTopWidth, shadow: cs.boxShadow, afterRow: e.previousElementSibling?.contains(document.getElementById('licenseKey')), beforeInfo: e.nextElementSibling?.id }; });
+  check('B.126 LA-D3 confirm → 띠 · 글 · 포커스 [Tie key] · 키 줄 아래 · #licenseInfo 위', band.shown && band.text === "Tie this key to 투명군's Figma account? To move it later, contact us." && band.focus === 'btnTie' && band.afterRow && band.beforeInfo === 'licenseInfo', JSON.stringify(band));
+  check('B.126 띠가 열리면 상태 줄 비움(확인 중 글 없음)', (await p.textContent('#licenseStatus')).trim() === '', await p.textContent('#licenseStatus'));
+  check('B.126 띠는 카드 아님 — 둥근 모서리 0 · 옆 테두리 0 · 그림자 없음 · 위 선 1px', band.r === '0px' && band.bl === '0px' && band.shadow === 'none' && band.bt === '1px', JSON.stringify(band));
+  const b0 = bodies[0] || {};
+  check('B.126 LA-D1 요청 — user = 해시(원래 id 아님) · confirm 없음', typeof b0.user === 'string' && b0.user.length === 43 && !JSON.stringify(b0).includes('u-123') && !('confirm' in b0) && b0.key === 'KEY-ABC', JSON.stringify(b0));
+  const lv = (await sent(p, 'LICENSE_VERIFIED')).at(-1);
+  check('B.126 confirm도 LICENSE_VERIFIED로 보냄(캐시 판단은 code)', lv && lv.result.ok === false && lv.result.code === 'confirm', JSON.stringify(lv));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  check('B.126 Esc → 띠 닫힘 · 포커스 [Check key] · 설정 화면 그대로', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnVerify' && (await p.isVisible('#tab-settings')));
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  await p.click('#btnTieCancel');
+  check('B.126 [Cancel] → 띠 닫힘 · 포커스 [Check key] · 상태 줄 비움', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnVerify' && (await p.textContent('#licenseStatus')).trim() === '');
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  reply = { valid: false, code: 'taken', error: 'x' };
+  await p.click('#btnTie');
+  await p.waitForTimeout(80);
+  const bt = bodies.at(-1) || {};
+  check('B.126 [Tie key] → confirm:true로 다시 보냄 · 띠 닫힘 · 포커스 [Check key]', bt.confirm === true && bt.user === b0.user && (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await p.evaluate(() => document.activeElement?.id)) === 'btnVerify', JSON.stringify(bt));
+  // 키 칸을 고치면 띠를 닫는다
+  reply = { valid: false, code: 'confirm', error: 'confirm' };
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  await p.fill('#licenseKey', 'KEY-ABD');
+  check('B.126 키 칸을 고치면 띠 닫힘', await p.$eval('#licenseTieBand', (e) => e.hidden));
+  // 백그라운드 확인은 confirm을 받아도 띠를 열지 않는다(LA-D6)
+  await recv(p, { type: 'REQUEST_VERIFY', key: 'KEY-ABC' });
+  await p.waitForTimeout(120);
+  check('B.126 백그라운드 confirm → 띠 안 엶 · LICENSE_VERIFIED{confirm}', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await sent(p, 'LICENSE_VERIFIED')).at(-1)?.result?.code === 'confirm');
+  // 유료 · 키 → "Tied to" 줄
+  await recv(p, { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active' });
+  await p.waitForTimeout(30);
+  check('B.126 유료 · 키 → "Tied to 투명군\'s Figma account" 줄', (await p.isVisible('#licenseTied')) && (await p.textContent('#licenseTied')) === "Tied to 투명군's Figma account");
+  await recv(p, { ...ME, tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(30);
+  check('B.126 개발 티어면 "Tied to" 줄 숨김', !(await p.isVisible('#licenseTied')));
+  // 로그인 없음 → 보내지 않고 안내
+  await recv(p, { ...ME, userId: null, userName: undefined });
+  await p.waitForTimeout(30);
+  const n = bodies.length;
+  await p.fill('#licenseKey', 'KEY-ABC');
+  await p.click('#btnVerify');
+  await p.waitForTimeout(80);
+  check('B.126 로그인 없음 → "Sign in to Figma to check the key" · 서버에 안 보냄', (await p.textContent('#licenseStatus')).includes('Sign in to Figma to check the key') && bodies.length === n, await p.textContent('#licenseStatus'));
+  // 이름 없는 계정의 띠 글
+  await recv(p, { ...ME, userName: undefined });
+  await p.waitForTimeout(30);
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  check('B.126 이름 없으면 띠 글 "your Figma account"', (await p.textContent('#licenseTieAsk')) === 'Tie this key to your Figma account? To move it later, contact us.');
   await p.close();
 }
 
@@ -5413,9 +5494,9 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('32 머리 스위치 x = 줄 스위치 x(오른쪽 여백 8 — 줄 끝)', swRs.length === 1 && swRs[0] === g.w - 8, JSON.stringify([swRs, g.w]));
   const gapRows = g.rows.slice(g.rows.findIndex((x) => x.k === 'kind:gap') + 1, g.rows.findIndex((x) => x.k === 'kind:radius'));
   check('32 그룹 여백 — 펼친 머리 아래 첫 줄 위 4 · 마지막 줄 아래 16 · 접힌 머리 아래 0', gapRows[0].mt === '4px' && gapRows.at(-1).mb === '16px' && gapRows.slice(0, -1).every((x) => x.mb === '0px') && R['kind:radius'].mb === '0px' && R['kind:color'].mt === '0px', JSON.stringify(gapRows.map((x) => [x.k, x.mt, x.mb])));
-  check('32 칩 시작 x 88 — 모든 줄(N 배지 · 넘치는 왼쪽 글 줄 포함, TR-D5 · TR-D16) · 왼쪽 글 x 40 · 폭 40', rows.every((x) => x.chX === 88 && x.ltX === 40 && x.ltW === 40), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
+  check('32 칩 시작 x 104 — 모든 줄(N 배지 · 넘치는 왼쪽 글 줄 포함, TR-D5 · TR-D16) · 왼쪽 글 x 40 · 폭 56', rows.every((x) => x.chX === 104 && x.ltX === 40 && x.ltW === 56), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
   const bd = R['bgd|color'];
-  check('32 "10000곳" — 왼쪽 글 말줄임 · title "10000곳" · 줄 글에 전체 개수 · 칩 x 그대로(TR-D11 · TR-D16 — 999곳까지 다 보임)', bd.ltCut && bd.ltTitle === '10000 spots' && bd.txt.includes('10000 spots') && bd.chX === 88, JSON.stringify(bd));
+  check('32 "10000곳" — 왼쪽 글 말줄임 · title "10000곳" · 줄 글에 전체 개수 · 칩 x 그대로(TR-D11 · TR-D16 — 999곳까지 다 보임)', bd.ltCut && bd.ltTitle === '10000 spots' && bd.txt.includes('10000 spots') && bd.chX === 104, JSON.stringify(bd));
   check('32 "2곳" 잘리지 않음 → title 없음', R['ci|gap'].ltCut === false && R['ci|gap'].ltTitle === null);
   const nr = R['new:color/brand/primary-hover|color'];
   check('32 N 배지 — 칩 끝 + 4 · 툴팁 = 배지 title · 칩 title 없음(TR-D9 · TR-P12)', nr.tagX === nr.chR + 4 && nr.tagTitle === 'Alias of color/blue/600' && nr.chTitle === null, JSON.stringify(nr));
@@ -5435,7 +5516,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('32 끈 색 줄 동그라미 흑백(grayscale) · opacity 1', await p.$eval('#bindTree [data-tkey="bgd|color"] .vr-sw', (e) => getComputedStyle(e).filter === 'grayscale(1)' && getComputedStyle(e).opacity === '1'));
   await p.click('#bindTree [data-tkey="bgd|color"] > .bv-switch');
   const ts = R['ts:S:h2'];
-  check('32 Text Style 줄 — [Aa] "2곳" · 옅은 칸만 "→ Heading/H2"(짙은 칸 없음 — TR-D14)', ts.ld.t === 'Aa' && ts.ltText === '2 spots' && ts.al === '→ Heading/H2' && ts.vl === null && ts.chX === 88);
+  check('32 Text Style 줄 — [Aa] "2곳" · 옅은 칸만 "→ Heading/H2"(짙은 칸 없음 — TR-D14)', ts.ld.t === 'Aa' && ts.ltText === '2 spots' && ts.al === '→ Heading/H2' && ts.vl === null && ts.chX === 104);
   check('32 줄 읽는 순서 — 견본 값 "8"(aria-hidden — B.117 VM-D5) → "2곳" → 이름 → 값(TR-P9) · 스위치 aria-label 그대로', R['ci|gap'].txt.startsWith('82 spots→ spacing/card/inset8') && R['ci|gap'].swAria === 'Connect spacing/card/inset', JSON.stringify(R['ci|gap'].txt));
   check('32 세로 선 0(연결 — 한 단) · 가로 스크롤 0', g.rows.every((x) => !x.bgPos) && !g.hscroll);
   // 건너뛴 곳 묶음 머리(TR-D13 · TR-P14 · TR-P23)
@@ -5482,7 +5563,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   let g = await trGeo(p, '#makeTree');
   let rows = g.rows.filter((x) => !x.head);
   const R = Object.fromEntries(g.rows.map((x) => [x.k, x]));
-  check('32 만들기 Global — 줄 32 · 구분선 0 · 칩 x 96 · 왼쪽 글 x 40 · 폭 48', g.vlike && g.rows.every((x) => x.h === 32 && x.bb === '0px') && rows.every((x) => x.chX === 96 && x.ltX === 40 && x.ltW === 48), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
+  check('32 만들기 Global — 줄 32 · 구분선 0 · 칩 x 104 · 왼쪽 글 x 40 · 폭 56', g.vlike && g.rows.every((x) => x.h === 32 && x.bb === '0px') && rows.every((x) => x.chX === 104 && x.ltX === 40 && x.ltW === 56), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
   const lp = R[`g:${purple}`];
   check('32 만들기 "1234567곳"(S-2 — 줄 숫자는 빈 자리 수) — 말줄임 · title · 줄 글에 전체(TR-D11)', lp.ltCut && lp.ltTitle === '1234567 spots' && lp.txt.includes('1234567 spots'), JSON.stringify(lp));
   check('32 만들기 태그 — 칩 끝 + 4(TR-D9) · 태그 · 스위치 줄지 않음 · 좁으면 옅은 칸 먼저 말줄임(TR-P11)', rows.filter((x) => x.tagX != null).every((x) => x.tagX === x.chR + 4 && x.swX - x.tagR >= 8) && lp.alCut && !lp.vl.endsWith('…') && lp.vl === '#7F56D9 50%', JSON.stringify(rows.map((x) => [x.k, x.chR, x.tagX, x.tagR, x.swX, x.alCut])));
@@ -5497,12 +5578,12 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.waitForTimeout(30);
   g = await trGeo(p, '#makeTree');
   const dec = g.rows.find((x) => x.k.startsWith('td:')), tr = g.rows.find((x) => x.k.startsWith('t:'));
-  check('32 Text Style 탭 — 머리 없음 · 줄 x 8 · [Aa] "6곳"(S-2 SC-D43) · 칩 x 96 [→ 이름 | 값 요약] · "있음" 칩 뒤', !g.rows.some((x) => x.head) && tr.ld.x === 8 && tr.ld.t === 'Aa' && tr.ltText === '6 spots' && tr.ltW === 56 && tr.chX === 96 && tr.al === '→ Heading/H2' && tr.vl.startsWith('Inter') && tr.tagX === tr.chR + 4, JSON.stringify(tr));
-  check('32 흐린 소수 크기 줄 — 짙은 칸만 · 시작 x 96(TR-P21) · 글 --muted · 짙은 칸 배경 --surface-2', dec.al === null && dec.vlX === 96 && dec.ltC === g.muted && dec.vlBg === 'rgb(56, 56, 56)' && dec.vlC === g.muted, JSON.stringify(dec));
+  check('32 Text Style 탭 — 머리 없음 · 줄 x 8 · [Aa] "6곳"(S-2 SC-D43) · 칩 x 104 [→ 이름 | 값 요약] · "있음" 칩 뒤', !g.rows.some((x) => x.head) && tr.ld.x === 8 && tr.ld.t === 'Aa' && tr.ltText === '6 spots' && tr.ltW === 64 && tr.chX === 104 && tr.al === '→ Heading/H2' && tr.vl.startsWith('Inter') && tr.tagX === tr.chR + 4, JSON.stringify(tr));
+  check('32 흐린 소수 크기 줄 — 짙은 칸만 · 시작 x 104(TR-P21) · 글 --muted · 짙은 칸 배경 --surface-2', dec.al === null && dec.vlX === 104 && dec.ltC === g.muted && dec.vlBg === 'rgb(56, 56, 56)' && dec.vlC === g.muted, JSON.stringify(dec));
   await p.dblclick('#makeTree [data-tkey^="t:"] .vchip .al');
   await p.waitForTimeout(30);
   const ed = await p.$eval('#makeTree input.tr-edit', (e) => { const tl = e.closest('.tree').getBoundingClientRect().left; const b = e.getBoundingClientRect(); return [Math.round(b.left - tl), Math.round(b.width)]; });
-  check('32 이름 고치기 칸 = 옅은 칸 자리(x 96 · 폭 230)', ed[0] === 96 && ed[1] === 230, JSON.stringify(ed));
+  check('32 이름 고치기 칸 = 옅은 칸 자리(x 104 · 폭 230)', ed[0] === 104 && ed[1] === 230, JSON.stringify(ed));
   await p.keyboard.press('Escape');
   check('32 카드 안 카드 0 — 만들기', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await p.close();
@@ -6183,6 +6264,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.click('#btnVerify');
   await p.waitForTimeout(20);
   const warnLine = await col('#licenseStatus');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-1', userName: 'A' }); // B.126 — 로그인돼 있어야 확인 중 글(보통 회색)
   await p.fill('#licenseKey', 'KEY-1');
   await p.click('#btnVerify');
   await p.waitForTimeout(20);
@@ -7113,8 +7195,8 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 끝에서 → 처음(선택)으로 돈다', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true');
   await p.click('#tabbtn-tools');
   const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
-  check('S-6b 목록 네 줄(B.106 컴포넌트 만들기 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
-    rows.length === 4 && rows[3].t === 'component' && rows[3].lock === '' && rows[3].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
+  check('S-6b 목록 다섯 줄(B.127 스타일 → 변수 · B.106 컴포넌트 만들기 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
+    rows.length === 5 && rows[3].t === 'stv' && rows[3].lock === '' && rows[4].t === 'component' && rows[4].lock === '' && rows[4].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
   check('S-6b 안내 글 · 임시 알림 없음(S-6c1)', (await p.textContent('#toolList .tools-intro')) === 'Creates in the file — no selection needed' && (await p.$('#toolList .tools-temp')) === null);
   const badList = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
@@ -10014,6 +10096,56 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.117 VM-D8 다시 열면 — 아래 줄 [내보내기*] · 오류 상자 없음', (await p.$eval('#btnExport', (b) => !!b.closest('.m-foot') && b.classList.contains('primary'))) && (await p.$$('.modal .ux.danger')).length === 0);
     await p.close();
   }
+}
+
+{
+  // B.127 스타일 → 변수(ia-v4 §4.11b) — 무료도 읽기 · 줄(칩 · 이유 · 글자 속성 줄) · 요약 · 끈 줄 · 실행 · 결과 · [Done] 다시 읽기
+  const { planStv } = await import(new URL('../dist/pure.mjs', import.meta.url));
+  const pt = (hex, o = {}) => ({ type: 'SOLID', visible: true, hex, alpha: 1, bound: false, ...o });
+  const styles = [
+    { id: 'c1', name: 'Primary/Default', kind: 'color', paints: [pt('#1c6ef2')] },
+    { id: 'c3', name: 'Hero/Gradient', kind: 'color', paints: [{ type: 'GRADIENT_LINEAR', visible: true, bound: false }] },
+    { id: 't1', name: 'Body/Medium', kind: 'text', text: { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 150 }, letterSpacing: { unit: 'PIXELS', value: 0 }, family: 'Inter', bound: { fontSize: false, lineHeight: false, letterSpacing: false, fontFamily: false } } },
+  ];
+  const plan = planStv(styles, []);
+  const p = await open(560, 'tools');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  const aria = await p.getAttribute('#toolList [data-tool="stv"]', 'aria-label');
+  check('B.127 도구 줄 — 🔒 없음 · 접근성 이름 "{이름} · {설명}"', aria === 'Styles to variables · Connect variables to local styles' && (await p.$$('#toolList [data-tool="stv"] .tool-lock')).length === 0, aria);
+  await p.click('#toolList [data-tool="stv"]');
+  await p.waitForTimeout(40);
+  const rd = (await sent(p, 'STV_READ')).at(-1);
+  check('B.127 무료도 들어오면 STV_READ(ST-P1) · 읽는 중 글', !!rd && (await visible(p, '#stvReading')) && !(await visible(p, '#toolLock')));
+  await recv(p, { type: 'STV_PLAN', reqId: rd.reqId, groups: plan.groups, skipped: plan.skipped });
+  await p.waitForTimeout(40);
+  const rows = await p.$$eval('#stvTree .tr', (e) => e.map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
+  check('B.127 줄 — 머리 · 칩 · 이유 · 글자 속성 줄(% kept)', rows.some((r) => r.includes('Primary/Default') && r.includes('color/Primary/Default')) && rows.some((r) => r.includes('Hero/Gradient') && r.includes('Not a solid color')) && rows.some((r) => r.includes('Line height') && r.includes('150% kept')) && rows.some((r) => r.startsWith('▾Color')), JSON.stringify(rows));
+  check('B.127 속성 줄은 화살표 이동에서 빠짐(data-tkey 없음)', (await p.$$eval('#stvTree .tr.stv-prop[data-tkey]', (e) => e.length)) === 0);
+  const sum = async () => p.$eval('#stvSum', (e) => e.textContent);
+  const runText = async () => p.$eval('#btnStvRun', (e) => e.textContent);
+  check('B.127 요약 · 주 버튼', (await sum()) === '5 new variables · 1 skipped' && (await runText()) === 'Connect 2 styles', `${await sum()} | ${await runText()}`);
+  await p.click('#stvTree [data-tkey="stv:t1"] .bv-switch');
+  await p.waitForTimeout(30);
+  check('B.127 줄 끄기 → 요약 · 버튼 수 줄어듦', (await sum()) === '2 new variables · 1 skipped' && (await runText()) === 'Connect 1 style', `${await sum()} | ${await runText()}`);
+  await p.click('#btnStvRun');
+  await p.waitForTimeout(30);
+  const run = (await sent(p, 'STV_RUN')).at(-1);
+  check('B.127 실행 → STV_RUN{켠 스타일 · 서명}(무료 — 유료 거절 없음)', run && run.styles.length === 1 && run.styles[0].id === 'c1' && typeof run.styles[0].sig === 'string', JSON.stringify(run));
+  check('B.127 실행 중 — 버튼 잠김 · 진행 글', (await p.getAttribute('#btnStvRun', 'aria-disabled')) === 'true' && (await sum()) === 'Connecting styles…');
+  await recv(p, { type: 'STV_RESULT', reqId: run.reqId, connected: 1, created: 2, reused: 0, skipped: [{ name: 'Hero/Gradient', why: 'paint' }], failed: [] });
+  await p.waitForTimeout(40);
+  const res = await p.$$eval('#stvResult .tr', (e) => e.map((r) => r.textContent));
+  check('B.127 결과 — ✓ 줄 · skipped 이름 · 안내 · [View variables] [Done]', res[0] === '✓ 1 style connected · 2 new variables' && res.includes('1 skipped · Hero/Gradient') && res.at(-1) === 'Layers using these styles now use the variables' && (await visible(p, '#btnStvView')) && (await runText()) === 'Done', JSON.stringify(res));
+  const nRead = (await sent(p, 'STV_READ')).length;
+  await p.click('#btnStvRun');
+  await p.waitForTimeout(30);
+  check('B.127 [Done] → 목록을 다시 읽음', (await sent(p, 'STV_READ')).length === nRead + 1 && !(await visible(p, '#stvResult')));
+  const rd2 = (await sent(p, 'STV_READ')).at(-1);
+  await recv(p, { type: 'STV_PLAN', reqId: rd2.reqId, groups: [], skipped: 0 });
+  await p.waitForTimeout(30);
+  check('B.127 빈 상태 — 점선 글 · 아래 줄 없음', (await visible(p, '#stvEmpty')) && !(await visible(p, '#stvFoot')) && (await p.$eval('#stvEmpty', (e) => e.textContent.trim())) === 'No local color, text or effect styles');
+  await p.close();
 }
 
 await browser.close();

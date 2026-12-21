@@ -110,3 +110,18 @@ export function sameScopes(a: readonly string[], b: readonly string[]): boolean 
   const sb = new Set(b);
   return sa.size === sb.size && [...sa].every((x) => sb.has(x));
 }
+
+/** 개별 칠 용도 — `ALL_FILLS`가 모두 담는다. */
+const MERGE_PART_FILLS: readonly string[] = ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL'];
+
+/**
+ * 용도 합치기(ia-v4 §2.3-7 · ia-v3 12.11) — 이미 있거나 `ALL_SCOPES`면 그대로, `ALL_FILLS`가 들어가면 개별 칠 용도는 뺀다.
+ * 타입에 맞지 않는 용도는 버린다(`scopesForType`).
+ */
+export function mergeScopes(current: readonly string[], add: readonly string[], type: ResolvedType): ScopeName[] {
+  if (current.includes('ALL_SCOPES')) return [...current] as ScopeName[];
+  const set = new Set<string>([...current, ...add]);
+  if (set.has('ALL_FILLS')) for (const p of MERGE_PART_FILLS) set.delete(p);
+  return scopesForType([...set] as ScopeName[], type);
+}
+
