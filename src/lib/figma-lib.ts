@@ -51,3 +51,4 @@ export { checkTargets, pickTargets, runApply, revertApply, scanApplyRecovery, fi
 export type { ApplyCtx, ApplyIo, ApplyOutcome, RevertLine, RevertReason, RunVariant } from '../component/apply';
 export { applyMappings, mappingsStillFit } from '../component/mapping'; // B.109 매핑 직전 검사 · 연결
 export { applyProps, propsStillFit } from '../component/props'; // B.110 속성 직전 검사 · 만들기
+export { previewImport, applyImport } from './importIo'; // B.128 JSON 가져오기(docs/json-import.md §6)

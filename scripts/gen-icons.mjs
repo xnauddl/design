@@ -25,6 +25,8 @@ export const ICON_NAMES = [
   'download',
   // B.127(ia-v4 §4.11b ST-D4): 도구 목록 "Styles to variables" 줄
   'arrow-left-right',
+  // B.128(docs/json-import.md §1 JI-D6): 변수 탭 머리 줄 [가져오기] · 빈 상태 [Import JSON] — download의 짝
+  'upload',
   // B.130(ia-v4 §4.12 AV-D1): 도구 목록 "Arrange variants" 줄
   'layout-grid',
 ];

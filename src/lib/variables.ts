@@ -123,12 +123,13 @@ interface ReusePick {
  * 이름이 바뀐 플러그인 Global도 값이 같으면 다시 쓴다). 빈 묶음이 0개인 토큰과 쓰임이 없는 토큰(글자 · 팔레트 · 텍스트 스타일)은 고르지 않는다.
  * 같은 이름의 토큰이 여럿이면(채움색 · 그림자색) 묶음을 모아 한 번 판정한다.
  */
-async function pickReusable(tokens: readonly DraftToken[], base: number, brandPick?: string): Promise<Map<string, ReusePick>> {
+async function pickReusable(tokens: readonly DraftToken[], base: number, brandPick?: string, excludeImported = false): Promise<Map<string, ReusePick>> {
   const out = new Map<string, ReusePick>();
   const withUses = tokens.filter((t) => t.uses?.length);
   if (!withUses.length) return out;
   const read = await readVarInfos();
-  const infos = read.infos.filter((i) => i.key != null);
+  // 무료 — 가져온 Semantic(`dsl.imported`)은 재사용 후보가 아니다(docs/json-import.md §5 ② — 연결 후보와 같게)
+  const infos = read.infos.filter((i) => i.key != null && !(excludeImported && i.imported));
   // 색 밝기 이름 — 지을 역할 이름(`createUsageRoles`)과 같은 결과로 플러그인 역할의 가족을 본다(연결 찾기의 자리 쓰임 이름과 같다, SC-D41)
   const { bases } = colorBasesOf(withUses, semanticIndex(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()).existing, brandPick);
   const byName = new Map<string, DraftToken[]>();
@@ -278,8 +279,8 @@ export function creationOrder(tokens: readonly DraftToken[], base: number): Draf
   return out;
 }
 
-export async function createTokens(tokens: DraftToken[], base: number, brandPick?: string): Promise<CreateSummary> {
-  const reuse = await pickReusable(tokens, base, brandPick);
+export async function createTokens(tokens: DraftToken[], base: number, brandPick?: string, excludeImported = false): Promise<CreateSummary> {
+  const reuse = await pickReusable(tokens, base, brandPick, excludeImported);
   const summary: CreateSummary = { created: 0, updated: 0, changedCount: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: new Map(), skippedManual: 0, skippedManualNames: new Set(), finalName: new Map() };
   const reuseMap = readReuseMap();
   const toCreate = tokens.filter((t) => !reuse.has(t.name));
@@ -369,10 +370,10 @@ export async function createTokens(tokens: DraftToken[], base: number, brandPick
    createTokens 의 이름/부수 변수(px 스냅샷) 규칙을 그대로 모사한다.
    base는 값 환산(비-px → px)에만 쓰이므로 개수는 안 바뀌지만, 무엇이 얼마로 환산될지를
    conversions로 돌려줘 미리보기가 base 변경을 보여줄 수 있게 한다. */
-export async function previewCreateTokens(tokens: DraftToken[], base: number, brandPick?: string): Promise<CreateSummary> {
+export async function previewCreateTokens(tokens: DraftToken[], base: number, brandPick?: string, excludeImported = false): Promise<CreateSummary> {
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   const gId = ownedCollection(cols, 'global')?.id ?? '#G';
-  const reuse = await pickReusable(tokens, base, brandPick);
+  const reuse = await pickReusable(tokens, base, brandPick, excludeImported);
   const existing = new Set<string>();
   const byKey = new Map<string, Variable>();
   for (const v of await figma.variables.getLocalVariablesAsync()) {
@@ -458,8 +459,8 @@ export async function previewCreateTokens(tokens: DraftToken[], base: number, br
  * 같은 값 재사용 → 그 변수 이름 · 쓰임 있는 토큰의 파일 대조 `resolveUsesNames` → 같은 값의 플러그인 Global 이름 · 차 있으면 꼬리).
  * 토큰 이름 → 최종 이름. 같은 이름의 직접 만든 변수와 값이 다르면(실행이 건너뛸 값) 이름 그대로.
  */
-export async function plannedGlobalNames(tokens: DraftToken[], base = 16): Promise<Map<string, string>> {
-  const s = await previewCreateTokens(tokens, base);
+export async function plannedGlobalNames(tokens: DraftToken[], base = 16, excludeImported = false): Promise<Map<string, string>> {
+  const s = await previewCreateTokens(tokens, base, undefined, excludeImported);
   const out = new Map<string, string>();
   for (const t of tokens) out.set(t.name, s.tokenStates?.get(t.name)?.varName ?? s.finalName.get(t.name) ?? t.name);
   return out;

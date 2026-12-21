@@ -80,7 +80,10 @@ import {
   deleteVariable,
   VarNameError,
   VarGoneError,
+  previewImport,
+  applyImport,
 } from '../dist/figma-lib.mjs';
+import { parseImport } from '../dist/pure.mjs';
 
 const renameSelection = (selection, opts) =>
   renameSelectionCore(selection, { ...opts, strategy: opts.strategy ?? 'legacy' });
@@ -14837,4 +14840,95 @@ test('B.104 n = 0 · 거절 — Dark 모드 없음 · 어두운 기준(darkSourc
   const ts = collectUserAliasTargets(...(await uaCols(f.figma)));
   assert.equal(ts.find((x) => x.r.id === sub.id).dir, 'dark');
   assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 1);
+});
+
+/* ---------- B.128 JSON 가져오기(docs/json-import.md §5 · §6) ---------- */
+const IMPORT_JSON = JSON.stringify({
+  $metadata: { tokenSetOrder: ['global', 'semantic', 'semantic-dark'] },
+  global: { color: { gray: { 50: { $value: '#F9FAFB', $type: 'color' }, 900: { $value: '#111827', $type: 'color' } } }, space: { 4: { $value: '16px', $type: 'dimension' } }, ink: { $value: '{color.gray.900}', $type: 'color' } },
+  semantic: { bg: { default: { $value: '{color.gray.50}', $type: 'color' } }, fg: { $value: '{bg.default}', $type: 'color' } },
+  'semantic-dark': { bg: { default: { $value: '{color.gray.900}', $type: 'color' } } },
+});
+const importAll = async (paid = true, text = IMPORT_JSON) => {
+  const parsed = parseImport(text);
+  const rows = await previewImport(parsed);
+  const on = rows.filter((r) => r.group === 'new' || r.group === 'diff').map((r) => ({ id: r.id, group: r.group }));
+  return { rows, res: await applyImport(parsed, on, { paid, cancelled: () => false, onProgress: () => {} }) };
+};
+
+test('B.128 가져오기 — Global · Semantic · Dark 모드 · 별칭 · 표시(dsl.manual · dsl.imported)', async () => {
+  const figma = installFigma();
+  const { rows, res } = await importAll(false); // 무료도 New는 전부(JI-D1)
+  assert.equal(rows.filter((r) => r.group === 'new').length, 7);
+  assert.deepEqual([res.created, res.updated, res.failed.length], [7, 0, 0]);
+  assert.equal(res.changed, true);
+  const g = findVar(figma, 'Global', 'color/gray/900');
+  const ink = findVar(figma, 'Global', 'ink');
+  const bg = findVar(figma, 'Semantic', 'bg/default');
+  const fg = findVar(figma, 'Semantic', 'fg');
+  const sem = figma._state.collections.find((c) => c.name === 'Semantic');
+  assert.ok(g && ink && bg && fg);
+  assert.deepEqual(ink.valuesByMode[figma._state.collections.find((c) => c.name === 'Global').defaultModeId], { type: 'VARIABLE_ALIAS', id: g.id }); // Global → Global 별칭(대상 먼저 만듦)
+  assert.equal(fg.valuesByMode[sem.defaultModeId].id, bg.id); // Semantic → Semantic
+  const dark = sem.modes.find((m) => m.name === 'Dark');
+  assert.ok(dark, 'Dark 모드를 만듦');
+  assert.equal(bg.valuesByMode[dark.modeId].id, g.id);
+  assert.equal(g.getPluginData('dsl.manual'), '1');
+  assert.equal(g.getPluginData('dsl.imported'), '');
+  assert.equal(bg.getPluginData('dsl.imported'), '1');
+  assert.deepEqual(findVar(figma, 'Global', 'space/4').valuesByMode[figma._state.collections.find((c) => c.name === 'Global').defaultModeId], 16);
+});
+
+test('B.128 다시 가져오기 — Same 건너뜀 · Different는 무료 failPro(JI-D10) · Pro는 바꿈', async () => {
+  const figma = installFigma();
+  await importAll(true);
+  const changed = IMPORT_JSON.replace('#111827', '#000000');
+  const free = await importAll(false, changed);
+  const diff = free.rows.filter((r) => r.group === 'diff');
+  assert.deepEqual(diff.map((r) => r.name), ['color/gray/900']);
+  assert.equal(free.rows.filter((r) => r.group === 'new').length, 0);
+  assert.deepEqual([free.res.created, free.res.updated], [0, 0]);
+  assert.deepEqual(free.res.failed.map((f) => f.reason.key), ['import.failPro']);
+  const g = findVar(figma, 'Global', 'color/gray/900');
+  const gMode = figma._state.collections.find((c) => c.name === 'Global').defaultModeId;
+  assert.equal(Math.round(g.valuesByMode[gMode].r * 255), 0x11);
+  const pro = await importAll(true, changed);
+  assert.deepEqual([pro.res.created, pro.res.updated, pro.res.failed.length], [0, 1, 0]);
+  assert.equal(g.valuesByMode[gMode].r, 0);
+  assert.equal(g.getPluginData('dsl.imported'), ''); // 바꾼 변수 표시는 그대로
+});
+
+test('B.128 미리보기 뒤 같은 이름이 생기면 failChanged(§7)', async () => {
+  const figma = installFigma();
+  const parsed = parseImport(IMPORT_JSON);
+  const rows = await previewImport(parsed);
+  const gcol = figma.variables.createVariableCollection('Global');
+  gcol.setPluginData('dsl.owned', 'global');
+  figma.variables.createVariable('space/4', gcol, 'FLOAT').setValueForMode(gcol.defaultModeId, 8);
+  const r = rows.find((x) => x.name === 'space/4');
+  const res = await applyImport(parsed, [{ id: r.id, group: r.group }], { paid: true, cancelled: () => false, onProgress: () => {} });
+  assert.deepEqual(res.failed.map((f) => f.reason.key), ['import.failChanged']);
+  assert.equal(res.created, 0);
+});
+
+test('B.128 JI-D10 — 무료 자동 연결은 가져온 Semantic(dsl.imported)을 후보에서 뺀다 · Pro는 씀', async () => {
+  const figma = installFigma();
+  await importAll(true);
+  const node = () => ({
+    type: 'FRAME', id: 'n', name: 'n',
+    fills: [{ type: 'SOLID', color: rgbOf('#F9FAFB') }],
+    layoutMode: 'NONE', layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'HUG',
+    boundVariables: {}, setBoundVariable() {}, children: [],
+  });
+  const g50 = findVar(figma, 'Global', 'color/gray/50');
+  const bg = findVar(figma, 'Semantic', 'bg/default');
+  const free = await bindSelection([node()], false, {}, { noNewRoles: true });
+  assert.ok(free.candidates.length >= 1);
+  assert.ok(free.candidates.every((c) => c.variableId !== bg.id && c.variableId !== findVar(figma, 'Semantic', 'fg').id), JSON.stringify(free.candidates.map((c) => c.variableName)));
+  assert.equal(free.candidates[0].variableId, g50.id);
+  // 표시가 없으면(직접 만든 Semantic처럼) 무료도 별칭 먼저
+  bg.setPluginData('dsl.imported', '');
+  findVar(figma, 'Semantic', 'fg').setPluginData('dsl.imported', '');
+  const free2 = await bindSelection([node()], false, {}, { noNewRoles: true });
+  assert.notEqual(free2.candidates[0].variableId, g50.id);
 });

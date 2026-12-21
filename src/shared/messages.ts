@@ -12,6 +12,7 @@ import type { CgAnalysis, CgPeekFrame, CgPeekReason, FrameSnapshot } from '../co
 import type { CgPlan, CgGenerationPlan } from '../component/plan';
 import type { GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
 import type { StvGroup, StvWhy } from '../lib/styleVars';
+import type { ImportItem, FieldItem, ImportRow, ImportReason } from '../lib/importers';
 import type { AvBlock, AvSetInfo } from '../component/arrange';
 import type { ApplyOutcome, RevertLine } from '../component/apply';
 import type { ApplyCheck, ApplyHint, ApplyRecRow, ApplySummary } from '../component/applyplan';
@@ -272,7 +273,10 @@ export type UiToCode = (
   | { type: 'FIND_VAR_USERS'; reqId: number; varIds: string[]; nodeIds: string[]; limit: number }
   // 사용 레이어 선택 / 별칭으로 쓰는 레이어 선택 — 그때 새로 찾아 최대 200개 선택(응답은 SELECT_RESULT).
   | { type: 'SELECT_VAR_USERS'; varIds: string[]; nodeIds: string[] }
-  | { type: 'CANCEL'; op?: 'unused' } // UX6: 진행 중 작업 취소 요청. op 'unused' = 안 쓰는 변수 읽기 · 확인만(docs/unused-vars.md §5)
+  | { type: 'CANCEL'; op?: 'unused' | 'import' } // UX6: 진행 중 작업 취소 요청. op 'unused' = 안 쓰는 변수 읽기 · 확인만(docs/unused-vars.md §5) · 'import' = JSON 가져오기 쓰기(docs/json-import.md §2)
+  // JSON 가져오기(docs/json-import.md §7 — B.128): 견주기(쓰지 않음) · 가져오기(켠 줄 id + 미리보기 때 묶음 — 다시 견줘 막기)
+  | { type: 'IMPORT_PREVIEW'; reqId: number; items: ImportItem[]; fields: FieldItem[] }
+  | { type: 'IMPORT_APPLY'; reqId: number; items: ImportItem[]; fields: FieldItem[]; on: { id: string; group: string }[] }
   // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체 읽기 · 다시 확인 뒤 지우기
   | { type: 'SCAN_UNUSED_VARS'; reqId: number }
   | { type: 'DELETE_VARIABLES'; reqId: number; ids: string[] }
@@ -361,8 +365,10 @@ export type CodeToUi = (
   // roles: 새로 만든(미리보기는 만들) 쓰임 역할 수(§2.12 12.10). tokenStates · roleRows: 미리보기만(IA v4 §4.3 — roleRows.length = roles).
   | { type: 'CREATE_RESULT'; created: number; updated: number; /** 실행만 — 값이 실제로 바뀐 기존 변수 수(updated는 값이 같아도 셈) */ changedCount?: number; summary: string; preview?: boolean; roles?: number; skippedManual?: number; reqId?: number; tokenStates?: Record<string, TokenState>; roleRows?: RoleRow[] }
   | { type: 'APPLY_RESULT'; bound: number; skipped: number; reasons: Record<string, number>; newRoles?: number; preview?: boolean; cancelled?: boolean; candidates?: BindCandidate[]; nodes?: BindNode[]; skips?: BindSkip[]; skipLayers?: Record<string, number>; reqId?: number; counts?: Record<string, Record<string, number>>; textStylesApplied?: number; textStylesSkipped?: number; mains?: MainUnitInfo[]; mainsBound?: string[]; created?: number; make?: { kind: string; value: string | number; alpha?: number; by: Record<string, number> }[]; swapped?: number } // created: 만든 변수 수(APPLY_SELECTED만 — ia-v4 §2.9c B.69, 재사용은 세지 않음) · swapped: Global에서 바꾼 자리 수(실제 연결만 — ia-v4 §2.9a) · mains: 함께 걸은 선택 밖 메인 단위 · mainsBound: 실제로 붙인 메인 단위 id(ia-v3 §2.11 11번). candidates/nodes: 미리보기 트리(#6·#13), skips: 사유별 레이어(상한까지). APPLY_SELECTED 결과면 skipped/reasons/skips = 연결 직전 다시 확인에서 건너뛴 자리('already-bound'·'deleted-var'·'styled'·'changed'·'error', 속성 단위)
-  | { type: 'PROGRESS'; op: 'bind' | 'link' | 'unused' | 'unused-delete'; done: number; total: number } // UX6: 진행률. 'bind' = 찾기(APPLY), 'link' = 연결(APPLY_SELECTED, 300곳씩), 'unused' · 'unused-delete' = 안 쓰는 변수 읽기 · 다시 확인(페이지 단위, total 0 = 불러오는 중)
+  | { type: 'PROGRESS'; op: 'bind' | 'link' | 'unused' | 'unused-delete' | 'import'; done: number; total: number } // UX6: 진행률. 'bind' = 찾기(APPLY), 'link' = 연결(APPLY_SELECTED, 300곳씩), 'unused' · 'unused-delete' = 안 쓰는 변수 읽기 · 다시 확인(페이지 단위, total 0 = 불러오는 중)
   | { type: 'UNUSED_VARS'; reqId: number; items: { id: string; kind: 'none' | 'chain' }[]; pages: number; layers: number; cancelled?: true }
+  | { type: 'IMPORT_PREVIEW_RESULT'; reqId: number; rows: ImportRow[] }
+  | { type: 'IMPORT_RESULT'; reqId: number; created: number; updated: number; skipped: number; failed: { name: string; reason: ImportReason }[]; canceled: number }
   | { type: 'VARIABLES_DELETED'; reqId: number; deleted: number; skipped: number; failed: number; cancelled?: true }
   | { type: 'RENAME_RESULT'; changes: RenameChange[]; nodes: RenameNode[]; applied: boolean; reqId?: number } // nodes: 선택형 트리(#13)용 전체 서브트리
   // labeled/fallback은 「왼쪽 글자로 이름 채우기」를 눌렀을 때만 온다 — 맨 스캔은 전부 크기 순이라

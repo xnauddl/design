@@ -12,7 +12,7 @@ import type { BindCandidate, BindNode, BindSkip, CreateSpec, MainUnitInfo, NewRo
 import { backgroundOf, gapSkip, isIconOrAvatar, inAutoLayoutFlow, iconOrAvatarKind, isInsideIconFrame } from './extract'; // 쓰지 않는 간격 판정(사이 간격 자동 · 줄바꿈 아님) · 크기 대상 판정(아이콘 · 아바타 · 오토레이아웃 흐름) — 만들기와 같은 기준
 import { ROLE_KEY, isKnownRole } from './naming';
 import { scopesOf as hiddenScopesOf, setScopes } from './hiddenScopes'; // S-3b — 숨긴 Global은 원래 용도로 판단 · 합치기(ia-v4 §2.9b)
-import { MANUAL_KEY } from './varKind'; // 직접 만든 변수 표시(§4.9) — variables.ts를 가져오면 순환 참조라 키를 직접 읽는다
+import { MANUAL_KEY, IMPORTED_KEY } from './varKind'; // 직접 만든 변수 표시(§4.9) — variables.ts를 가져오면 순환 참조라 키를 직접 읽는다
 import { fieldKind, FIX_SKIP_REASONS, INSTANCE_SKIP_REASONS, type ReasonCounts } from './selCards'; // 카드 숫자 — 속성 → 종류 · 손볼 곳 사유(IA v4 §4.1)
 import {
   AUTO_NAME_KEY,
@@ -635,7 +635,7 @@ export async function bindSelection(
   hooks: BindHooks = {}, // UX6: 진행률·취소.
   opts: BindOptions = {},
 ): Promise<BindResult> {
-  const index = await buildIndex();
+  const index = await buildIndex({ excludeImported: !!opts.noNewRoles }); // 무료 — 가져온 Semantic은 자동 연결 후보가 아니다(B.128 JI-D10)
   // 인스턴스의 메인 컴포넌트(§2.11 11번) — 목록 기준을 다 걸은 뒤 메인 단위마다 걷는다.
   const mains = await collectLocalMains(selection);
   const mainRoots = mains.units.flatMap((u) => u.roots);
@@ -803,6 +803,7 @@ export async function readVarInfos(): Promise<VarRead> {
       collection,
       autoRole: readFlag(v, AUTO_ROLE_KEY),
       manual: collection === 'pluginGlobal' && readFlag(v, MANUAL_KEY),
+      ...(collection === 'pluginSemantic' && readFlag(v, IMPORTED_KEY) ? { imported: true } : {}),
       // 거울(12.7) — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음(ia-v4 §2.9 S2-P4 "뺀다")
       mirror: hops > 0 && collection !== 'pluginGlobal' && globalNames.has(v.name),
       legacyOk: readFlag(v, AUTO_ROLE_KEY) && !readFlag(v, MANUAL_KEY) && autoNameKept(v.name, readStr(v, AUTO_NAME_KEY)),
@@ -829,7 +830,8 @@ interface VarIndexAll {
   swapIds: Set<string>;
 }
 
-async function buildIndex(): Promise<VarIndexAll> {
+/** excludeImported — 무료: 가져온 Semantic(`dsl.imported`)을 후보(entries)에서 뺀다. semNames(이름 짓기)는 그대로(docs/json-import.md §5 ②). */
+async function buildIndex(opts: { excludeImported?: boolean } = {}): Promise<VarIndexAll> {
   const read = await readVarInfos();
   const tierOf = collectionTiers(read.cols, read.vars);
   const entries: VarEntry[] = [];
@@ -855,6 +857,7 @@ async function buildIndex(): Promise<VarIndexAll> {
     } else if (v.resolvedType === 'FLOAT' && typeof val === 'number') e.num = val;
     else if (v.resolvedType === 'STRING' && typeof val === 'string') e.str = val;
     if (tier === 2) addSem(v.name, entryKey(e));
+    if (opts.excludeImported && info.imported) continue;
     entries.push(e);
   }
   const infos = entries.map((e) => e.info);

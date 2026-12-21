@@ -45,6 +45,8 @@ export interface VarInfo {
   autoRole: boolean;
   /** 직접 만든 변수(`dsl.manual` — 플러그인 Global 컬렉션 안). 판정에 쓰지 않는다 — 만들기의 "값이 다른 직접 만든 변수는 고치지 않음"에만. */
   manual: boolean;
+  /** JSON 가져오기가 새로 만든 플러그인 Semantic(`dsl.imported` — docs/json-import.md §5 ②). 무료면 자동 연결 · 만들기 재사용 후보에서 뺀다. */
+  imported?: boolean;
   /** 거울 — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음. */
   mirror: boolean;
   /** 옛 이름 후보가 될 수 있나(ia-v3 12.13) — 플러그인 표시(`dsl.autoRole`)가 있고 · 직접 만든 변수가 아니고 · 플러그인이 붙인 이름 그대로(`dsl.autoName`). */
