@@ -9013,7 +9013,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - **범위:** RS-D1 쓰는 레이어 고르기 지금 페이지만 · RS-D2 예외에도 ⌘Z 묶음 · RS-D3 기다리는 찾기 [취소] · RS-D4 반복 항목 캐시 · RS-D5 역할 기록만 바뀌어도 ⌘Z · RS-D6 새 역할 변수 목록 재사용 · RS-D7 숫자 · 글자 자리 용도 다시 확인 · RS-D8 라이선스 시계 뒤로 · RS-D9 서버 묶기 Durable Object(사용자 결정 B).
 - **정밀 시안:** 새 화면 · 새 문구 없음 — 실기 표는 구현 때 붙인다.
-- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(RS-D1–RS-D8은 3회 중대 5 → 1 → 0 · RS-D9 DO는 다시 검토)
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(RS-D1–RS-D8 3회 중대 5 → 1 → 0 · RS-D9 2회 중대 3 → 0 — 남은 사소 8은 구현 때 닫음)
 - [ ] 구현: `code.ts`(RS-D1 · RS-D2 · RS-D3 · RS-D5) · `rename.ts`(RS-D4 · RS-D5) · `bind.ts`(RS-D6 · RS-D7) · `license.ts`(RS-D8) · `workers/verify`(`index.js` · `wrangler.toml` · `README.md` — RS-D9) · ROADMAP 배포 6
 - [ ] 테스트: 플러그인 RS-D1–RS-D8 · 서버 `verify.test.mjs`(가짜 env `KEY_BINDING` = `idFromName` · `get` → 객체 `fetch` · KV를 쓰던 테스트 41 · 105 · 116 · 154–165 · 177 · 317 옮김 · 새: 경로 나누기 · unbind 401/400/404/200 · 동시 두 `confirm` 한쪽만 묶임)
 - [ ] 4검사 · `dist/`
