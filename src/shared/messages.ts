@@ -141,6 +141,8 @@ export interface BindCandidate {
   pillFrom?: number;
   /** 용도 예외(ia-v4 §2.9 S2-P3 — 유료 · 무료) — 붙이기 바로 전에 이 용도를 그 플러그인 Global(새 역할이면 가리킬 Global)에 더한다. */
   scopeAdd?: string;
+  /** 그 레이어의 모드 조합 열쇠(RA-D12 — 모드를 고정한 Frame 안일 때만). 연결 결과 트리가 자기 모드로 만든 역할 id를 찾는다. */
+  modeSig?: string;
   /** Global에서 바꾸기(ia-v4 §2.9a — S-3a): 이 자리에 붙어 있던 플러그인 Global id. 연결 직전 "지금도 그 변수에만 붙음"을 다시 본다. */
   fromId?: string;
   /** 칠이 섞인 글자의 구간 자리(ia-v4 §4.1 MX-D5) — `field`는 `fills`, `index`는 그 구간 안 페인트 순서. */

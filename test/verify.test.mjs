@@ -384,3 +384,12 @@ test('B.126 LA-D8 Q2 연 구독 키 토큰엔 lexp = 키 만료(초) · 관리�
   const adm = await (await worker.fetch(req({ key: 'OWNER', user: U1 }), { ...env, ADMIN_KEYS: 'OWNER' })).json();
   assert.equal('lexp' in decodePayload(adm.token), false);
 });
+
+test('B.132 RA-D8 ③ — 본문이 객체가 아니면(null · 문자열 · 배열) 400 Bad request body + CORS', async () => {
+  for (const body of [null, 'K', ['K']]) {
+    const res = await worker.fetch(req(body), env);
+    assert.equal(res.status, 400, JSON.stringify(body));
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+    assert.equal((await res.json()).error, 'Bad request body');
+  }
+});

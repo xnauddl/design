@@ -3294,10 +3294,11 @@
     }
     return fieldAliases(node, field);
   }
-  function swapSource(ctx, list) {
-    if (ctx.noNewRoles || !ctx.index.swapIds.size) return void 0;
+  function swapSource(ctx, list, node) {
+    const ix = ctx.ixOf(node);
+    if (ctx.noNewRoles || !ix.swapIds.size) return void 0;
     const id = soleAliasId(list);
-    return id && ctx.index.swapIds.has(id) ? ctx.index.byId.get(id) : void 0;
+    return id && ix.swapIds.has(id) ? ix.byId.get(id) : void 0;
   }
   function pushSwap(ctx, from, base, kind) {
     var _a, _b;
@@ -3478,8 +3479,26 @@
     return pickOwner(role, void 0, isKnownRole);
   }
   async function bindSelection(selection2, apply = true, hooks = {}, opts = {}) {
-    var _a, _b, _c, _d, _e;
-    const index = await buildIndex();
+    var _a, _b, _c, _d, _e, _f;
+    const baseRead = await readVarInfos();
+    const index = indexFrom(baseRead);
+    const ixBySig = /* @__PURE__ */ new Map([["", index]]);
+    const comboByNode = /* @__PURE__ */ new Map();
+    const comboOfNode = (node) => {
+      let c = comboByNode.get(node.id);
+      if (!c) {
+        const combo = modeComboOf(node, baseRead.cols);
+        comboByNode.set(node.id, c = { sig: comboSig(combo), combo });
+      }
+      return c;
+    };
+    const sigOf2 = (node) => comboOfNode(node).sig;
+    const ixOf = (node) => {
+      const { sig, combo } = comboOfNode(node);
+      let ix = ixBySig.get(sig);
+      if (!ix) ixBySig.set(sig, ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo)));
+      return ix;
+    };
     const mains = await collectLocalMains(selection2);
     const mainRoots = mains.units.flatMap((u) => u.roots);
     const localVars = await figma.variables.getLocalVariablesAsync();
@@ -3489,6 +3508,8 @@
     const preview = { candidates: [], nodeIndex: [], skips: [], skipSeen: /* @__PURE__ */ new Set() };
     const ctx = {
       index,
+      ixOf,
+      sigOf: sigOf2,
       res,
       preview,
       slots: [],
@@ -3553,7 +3574,7 @@
       if (r.swapped) res.swapped = r.swapped;
       if (r.mainsBound.length) res.mainsBound = r.mainsBound;
       for (const c of preview.candidates) {
-        const id = c.newRole ? r.createdIds[c.newRole.name] : void 0;
+        const id = c.newRole ? r.createdIds[roleKey(c.newRole.name, (_d = c.modeSig) != null ? _d : "")] : void 0;
         if (id) c.variableId = id;
       }
     }
@@ -3563,10 +3584,10 @@
       res.nodes = pruneToAffected(preview.nodeIndex, res.candidates, skips);
       res.skips = skips;
       const layers = {};
-      for (const s of preview.skips) layers[s.reason] = ((_d = layers[s.reason]) != null ? _d : 0) + 1;
+      for (const s of preview.skips) layers[s.reason] = ((_e = layers[s.reason]) != null ? _e : 0) + 1;
       res.skipLayers = layers;
     }
-    (_e = hooks.onProgress) == null ? void 0 : _e.call(hooks, prog.done, prog.total);
+    (_f = hooks.onProgress) == null ? void 0 : _f.call(hooks, prog.done, prog.total);
     return res;
   }
   function keyOfValue(type, val) {
@@ -3576,11 +3597,38 @@
     if (type === "STRING") return typeof val === "string" ? valueKeyOf("text", val) : null;
     return null;
   }
-  async function readVarInfos() {
-    var _a, _b, _c, _d;
+  async function readVarInfos(combo) {
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const vars = await figma.variables.getLocalVariablesAsync();
-    const modeOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+    return infosFrom(cols, vars, combo);
+  }
+  function modeComboOf(node, cols) {
+    if (!node) return null;
+    let rv;
+    try {
+      rv = node.resolvedVariableModes;
+    } catch (e) {
+      return null;
+    }
+    if (!rv || typeof rv !== "object") return null;
+    let out = null;
+    for (const c of cols) {
+      const m = rv[c.id];
+      if (m && m !== c.defaultModeId && c.modes.some((x) => x.modeId === m)) (out != null ? out : out = {})[c.id] = m;
+    }
+    return out;
+  }
+  var comboSig = (c) => c ? Object.keys(c).sort().map((k) => `${k}=${c[k]}`).join("|") : "";
+  function modesWith(cols, combo) {
+    const m = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+    if (combo) {
+      for (const [k, v] of Object.entries(combo)) if (m.has(k)) m.set(k, v);
+    }
+    return m;
+  }
+  function infosFrom(cols, vars, combo) {
+    var _a, _b, _c, _d;
+    const modeOf = modesWith(cols, combo);
     const colIdx = new Map(cols.map((c, i) => [c.id, i]));
     const owned = ownedCollections(cols);
     const gId = (_a = owned.global) == null ? void 0 : _a.id;
@@ -3628,9 +3676,9 @@
     }
     return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf: valueOf2 };
   }
-  async function buildIndex() {
+  var roleKey = (name, sig) => sig ? `${name}\0${sig}` : name;
+  function indexFrom(read) {
     var _a, _b;
-    const read = await readVarInfos();
     const tierOf = collectionTiers(read.cols, read.vars);
     const entries = [];
     const semNames = /* @__PURE__ */ new Map();
@@ -3732,11 +3780,12 @@
   function resolveSlots(ctx) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const { res, preview } = ctx;
-    const infos = ctx.index.infos;
     const emit = (s, e, scopeAdd) => {
       res.bound++;
       const c = candOf(s, e.variable.id, e.variable.name, e.tier, entryDisplay(e, s), entryAlpha(e), e.type);
       if (scopeAdd) c.scopeAdd = scopeAdd;
+      const sig = ctx.sigOf(s.node);
+      if (sig) c.modeSig = sig;
       preview.candidates.push(c);
     };
     const rawOfEntry = (e) => {
@@ -3785,13 +3834,24 @@
         for (const sl of rest) colorBase.set(sl, __spreadValues({ base: `color/${use}/${(_e = bases2.get(colorSlotKey(sl.display, sl.bg, sl.alpha))) != null ? _e : "default"}` }, ref2 ? { refHex: ref2 } : {}));
       }
     }
-    const split = splitPlaces(ctx.slots.map((s) => {
-      var _a2;
-      return placeOf(s, (_a2 = colorBase.get(s)) == null ? void 0 : _a2.base);
-    }), infos);
+    const bySig = /* @__PURE__ */ new Map();
+    for (const s of ctx.slots) {
+      const sig = ctx.sigOf(s.node);
+      const arr = bySig.get(sig);
+      if (arr) arr.push(s);
+      else bySig.set(sig, [s]);
+    }
     const pickOf = /* @__PURE__ */ new Map();
-    for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
-    if (split.make.length && !ctx.createNew) res.make = split.make;
+    const makeAll = [];
+    for (const list of bySig.values()) {
+      const split = splitPlaces(list.map((s) => {
+        var _a2;
+        return placeOf(s, (_a2 = colorBase.get(s)) == null ? void 0 : _a2.base);
+      }), ctx.ixOf(list[0].node).infos);
+      for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
+      makeAll.push(...split.make);
+    }
+    if (makeAll.length && !ctx.createNew) res.make = makeAll;
     const pending = [];
     const pendOf = (s, g, scopeAdd, rawOf) => {
       var _a2;
@@ -3801,9 +3861,10 @@
     for (const s of ctx.slots) {
       const pick = pickOf.get(s);
       if (s.fromId) {
-        const from = ctx.index.byId.get(s.fromId);
+        const ix = ctx.ixOf(s.node);
+        const from = ix.byId.get(s.fromId);
         const fromRaw = rawOfEntry(from);
-        const pe = pick ? ctx.index.byId.get(pick.variable.id) : void 0;
+        const pe = pick ? ix.byId.get(pick.variable.id) : void 0;
         if (!pick || !pe || pick.alias && pick.variable.id === s.fromId) note(res, "already-bound", s.node, preview, s.field);
         else if (rawOfEntry(pe) === fromRaw) {
           if (pick.alias) emit(s, pe, pick.scopeAdd);
@@ -3823,7 +3884,7 @@
         else skip(res, s.noMatchReason, s.node, preview, s.field);
         continue;
       }
-      const e = ctx.index.byId.get(pick.variable.id);
+      const e = ctx.ixOf(s.node).byId.get(pick.variable.id);
       if (pick.alias || ctx.noNewRoles) emit(s, e, pick.scopeAdd);
       else pendOf(s, e, pick.scopeAdd);
     }
@@ -3872,12 +3933,12 @@
         scopesOfRole.set(name, scopes);
       }
       res.bound++;
-      preview.candidates.push(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, candOf(p.slot, `new:${name}`, name, 2, entryDisplay(g, p.slot), entryAlpha(g), g.type)), {
+      preview.candidates.push(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, candOf(p.slot, `new:${name}`, name, 2, entryDisplay(g, p.slot), entryAlpha(g), g.type)), {
         // 타입 = 가리킬 원시값(TR-18)
         // 가리킬 원시값은 그 자리가 고른 것이다 — 용도 예외의 용도는 이 변수에 더한다(다른 자리의 사용자 변수에 더하지 않게).
         newRole: __spreadValues({ name, globalId: g.variable.id, scopes }, p.rawOf ? { rawOf: p.rawOf } : {}),
         newRoleGlobalName: g.variable.name
-      }), p.scopeAdd ? { scopeAdd: p.scopeAdd } : {}), p.slot.fromId ? { fromId: p.slot.fromId } : {}));
+      }), p.scopeAdd ? { scopeAdd: p.scopeAdd } : {}), p.slot.fromId ? { fromId: p.slot.fromId } : {}), ctx.sigOf(p.slot.node) ? { modeSig: ctx.sigOf(p.slot.node) } : {}));
     }
   }
   function sourceOf(s) {
@@ -4027,7 +4088,7 @@
           const h = rgbToHex(p.color);
           ctx.brandCounts.set(h, ((_a2 = ctx.brandCounts.get(h)) != null ? _a2 : 0) + 1);
         }
-        const from = swapSource(ctx, colorAliases(p, node, key, i));
+        const from = swapSource(ctx, colorAliases(p, node, key, i), node);
         if (from) {
           if (itemAlpha(p) === 0) return;
           useBg();
@@ -4165,7 +4226,7 @@
     const values = corners.map((c) => r !== figma.mixed && typeof r === "number" ? r : Number(node[c]) || 0);
     if (r !== figma.mixed && !(typeof r === "number" && r > 0)) return;
     const { width, height } = node;
-    const named = pillCorners(values, width, height, ctx.index.radiusKeys);
+    const named = pillCorners(values, width, height, ctx.ixOf(node).radiusKeys);
     corners.forEach((c, i) => {
       if (!(values[i] > 0)) return;
       const pill = named[i] !== values[i];
@@ -4189,7 +4250,7 @@
     const sideValues = sides.map((sd) => Number(node[sd]) || 0);
     const one = (field, v) => {
       if (!(v > 0)) return;
-      const from = swapSource(ctx, fieldAliases(node, field));
+      const from = swapSource(ctx, fieldAliases(node, field), node);
       if (from) {
         pushSwap(ctx, from, { node, field, allowed: numAllowed(field), usage: strokeName(field, sideValues) }, "num");
         return;
@@ -4223,7 +4284,7 @@
     effects.forEach((e, i) => {
       if (e.type !== "DROP_SHADOW" && e.type !== "INNER_SHADOW") return;
       if (e.visible === false) return;
-      const from = swapSource(ctx, colorAliases(e, node, "effects", i));
+      const from = swapSource(ctx, colorAliases(e, node, "effects", i), node);
       if (from) {
         if (itemAlpha(e) !== 0) pushSwap(ctx, from, { node, field: "effects", index: i, allowed: EFFECT_SCOPES, usage: "shadow" }, "color");
         return;
@@ -4250,7 +4311,7 @@
       if (node.lineHeight !== figma.mixed && node.lineHeight.unit === "PIXELS" && node.lineHeight.value > 0) note(res, "styled", node, preview, "lineHeight");
       if (node.letterSpacing !== figma.mixed && node.letterSpacing.unit === "PIXELS" && node.letterSpacing.value !== 0) note(res, "styled", node, preview, "letterSpacing");
       const fam2 = node.fontName.family;
-      if (ctx.index.entries.some((e) => e.str === fam2 && scopeOk(e.scopes, ["FONT_FAMILY"]))) note(res, "styled", node, preview, "fontFamily");
+      if (ctx.ixOf(node).entries.some((e) => e.str === fam2 && scopeOk(e.scopes, ["FONT_FAMILY"]))) note(res, "styled", node, preview, "fontFamily");
       return;
     }
     try {
@@ -4264,7 +4325,7 @@
     if (node.letterSpacing !== figma.mixed && node.letterSpacing.unit === "PIXELS") tryBindText(ctx, node, "letterSpacing", node.letterSpacing.value);
     if (node.characters.length === 0) return;
     const fam = node.fontName.family;
-    const from = swapSource(ctx, textAliases(node, "fontFamily"));
+    const from = swapSource(ctx, textAliases(node, "fontFamily"), node);
     if (from) {
       pushSwap(ctx, from, { node, field: "fontFamily", allowed: ["FONT_FAMILY"], usage: textUsageName("fontFamily") }, "text");
       return;
@@ -4274,7 +4335,7 @@
       note(res, st, node, preview, "fontFamily");
       return;
     }
-    if (!ctx.index.entries.some((e) => e.str === fam && scopeOk(e.scopes, ["FONT_FAMILY"]))) return;
+    if (!ctx.ixOf(node).entries.some((e) => e.str === fam && scopeOk(e.scopes, ["FONT_FAMILY"]))) return;
     ctx.slots.push({ node, field: "fontFamily", kind: "text", value: fam, display: fam, allowed: ["FONT_FAMILY"], usage: textUsageName("fontFamily"), noMatchReason: "no-match" });
   }
   function tryBindText(ctx, node, field, value) {
@@ -4286,7 +4347,7 @@
       skip(res, "empty-text", node, preview, field);
       return;
     }
-    const from = swapSource(ctx, textAliases(node, field));
+    const from = swapSource(ctx, textAliases(node, field), node);
     if (from) {
       pushSwap(ctx, from, { node, field, allowed: [FIELD_SCOPE[field]], usage: textUsageName(field) }, "text");
       return;
@@ -4300,7 +4361,7 @@
   }
   function tryBind(ctx, node, field, value, usage, noMatchReason = "no-match", pillFrom) {
     const allowed = numAllowed(field);
-    const from = swapSource(ctx, fieldAliases(node, field));
+    const from = swapSource(ctx, fieldAliases(node, field), node);
     if (from) {
       pushSwap(ctx, from, { node, field, allowed, usage }, "num");
       return;
@@ -4329,14 +4390,17 @@
     let swapped = 0;
     const created = /* @__PURE__ */ new Map();
     const createdIds = {};
-    const ensureRole = async (spec, global) => {
+    const distinctIds = /* @__PURE__ */ new Set();
+    const ensureRole = async (spec, global, combo) => {
       var _a2;
-      const have = created.get(spec.name);
+      const k = roleKey(spec.name, comboSig(combo));
+      const have = created.get(k);
       if (have) return have;
-      const v = await createRole(spec, global);
-      created.set(spec.name, v);
-      createdIds[spec.name] = v.id;
-      (_a2 = hooks.onCreated) == null ? void 0 : _a2.call(hooks, created.size);
+      const v = await createRole(spec, global, combo);
+      created.set(k, v);
+      createdIds[k] = v.id;
+      distinctIds.add(v.id);
+      (_a2 = hooks.onCreated) == null ? void 0 : _a2.call(hooks, distinctIds.size);
       return v;
     };
     for (let start = 0; start < items.length; start += LINK_CHUNK) {
@@ -4358,12 +4422,13 @@
       const roots = [...nodes.values()].filter((n) => !!n);
       liveVarIds = await collectLiveVarIds(roots, localIds, false);
       const valueCache = /* @__PURE__ */ new Map();
-      const variableOf = async (id) => {
+      const variableOf = async (id, combo) => {
         var _a2;
-        if (valueCache.has(id)) return (_a2 = valueCache.get(id)) != null ? _a2 : null;
+        const k = `${id}\0${comboSig(combo)}`;
+        if (valueCache.has(k)) return (_a2 = valueCache.get(k)) != null ? _a2 : null;
         const v = await figma.variables.getVariableByIdAsync(id);
-        const entry = v ? { variable: v, value: await resolveValue(v, modeOf) } : null;
-        valueCache.set(id, entry);
+        const entry = v ? { variable: v, value: await resolveValue(v, combo ? modesWith(cols, combo) : modeOf) } : null;
+        valueCache.set(k, entry);
         return entry;
       };
       const sizeTargetCache = /* @__PURE__ */ new Map();
@@ -4376,19 +4441,20 @@
       const rangePaints = /* @__PURE__ */ new Map();
       for (const it of chunk) {
         const node = (_a = nodes.get(it.nodeId)) != null ? _a : null;
-        const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId);
+        const combo = modeComboOf(node, cols);
+        const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId, combo);
         if (!node || !vv) {
           fail("changed", node, it.field);
           continue;
         }
         const { value } = vv;
-        const fromV = it.fromId ? await variableOf(it.fromId) : null;
+        const fromV = it.fromId ? await variableOf(it.fromId, combo) : null;
         const sameAsFrom = () => !!fromV && sameVarValue(fromV.value, value);
         const scopesOf2 = () => {
           var _a2;
           return it.newRole ? it.newRole.scopes : (_a2 = scopesOf(vv.variable)) != null ? _a2 : ["ALL_SCOPES"];
         };
-        const target = async () => it.newRole ? ensureRole(it.newRole, vv.variable) : vv.variable;
+        const target = async () => it.newRole ? ensureRole(it.newRole, vv.variable, combo) : vv.variable;
         try {
           if (it.range) {
             const r = it.range;
@@ -4600,11 +4666,11 @@
       if (hooks.yieldToEvents) await hooks.yieldToEvents();
     }
     const skips = capSkipsByReason(preview.skips, SKIP_PREVIEW_CAP);
-    return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: created.size, swapped, createdIds, mainsBound: [...mainsBound] };
+    return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: distinctIds.size, swapped, createdIds, mainsBound: [...mainsBound] };
   }
-  async function createRole(spec, global) {
+  async function createRole(spec, global, combo = null) {
     var _a, _b, _c, _d;
-    const read = await readVarInfos();
+    const read = await readVarInfos(combo);
     const { cols, vars: all } = read;
     const tiers = collectionTiers(cols, all);
     const col = ensureOwnedCollection(cols, "semantic");

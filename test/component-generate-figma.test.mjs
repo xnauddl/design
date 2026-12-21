@@ -271,6 +271,26 @@ test('복구 목록 — running 기록 줄(i/m) · 기록 없는 Section은 고�
 });
 
 
+test('B.132 RA-D7 — Section이 보이면 lostSection으로 failed가 된 기록을 running으로 되돌린다 · 사용자가 끝낸 failed는 그대로', async () => {
+  const { figma, snap, plan, names } = scenario();
+  const kv = memKv();
+  const out = await runGeneration({ plan, names, snapshot: snap, fileName: 'F' }, io(kv));
+  const st = createGenStore(kv);
+  const rec = await st.get('F', out.runId);
+  figma._byId.get(rec.sectionId).setPluginData(GEN_DONE_KEY, '');
+  rec.state = 'failed';
+  await st.save(rec);
+  assert.deepEqual(await scanRecovery('F', kv, () => 0), [], '사용자가 끝낸 failed(lostSection 없음)는 줄 없음');
+  assert.equal((await st.get('F', out.runId)).state, 'failed');
+  rec.lostSection = true;
+  await st.save(rec);
+  const rows = await scanRecovery('F', kv, () => 0);
+  assert.deepEqual(rows.map((r) => r.runId), [out.runId]);
+  const back = await st.get('F', out.runId);
+  assert.equal(back.state, 'running');
+  assert.equal('lostSection' in back, false);
+});
+
 /* ---------- B.112 만든 뒤 확인(§12.2 ⑦ · CG12-D1–D3) ---------- */
 const sectionOf = (figma) => figma.root.children.find((x) => x.name === 'Components').children[0];
 

@@ -8772,18 +8772,18 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **범위:** RA-D1 W3C `$root` · RA-D2 힌트 표 자기 키 · RA-D3 반경 모서리 넷만 · RA-D4 이름 정리 조상 확인 · RA-D5 무료 [연결] Global · RA-D6 이름 정리 오류 뒤 풀림 · RA-D7 생성 기록 `lostSection` · RA-D8 사소 ①–④ · RA-D9 라이선스 알려진 한계(문서만).
 - **밖:** 사소 m3–m10 · m12(검수 목록 — 출시 뒤 후보) · 배포 자리표시(ROADMAP 배포 7).
 - **정밀 시안:** 새 화면 · 새 문구 없음. 바뀌는 모습은 RA-D4 흐린 줄(이미 있는 꼴)과 W3C 파일 모양(RA-D1 예) — 시안 대신 예 파일.
-- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
-- [ ] 구현: `exporters.ts`(RA-D1) · `rename.ts` · `naming.ts`(RA-D2 · RA-D4) · `extract.ts` · `bind.ts`(RA-D3) · `code.ts`(RA-D5) · `ui.ts`(RA-D6 · RA-D8 ① ②) · `generate.ts`(RA-D7) · `genplan.ts` · `applyplan.ts`(RA-D8 ④) · `workers/verify`(RA-D8 ③)
-- [ ] 테스트: `$root`(넣는 순서 둘 · 별칭 · 텍스트 스타일) · `constructor` 이름 · Star 반경 0자리 · 조상 컴포넌트 · 잠김 아래 직접 고름 → 흐린 줄 · 무료 `APPLY_SELECTED` newRole → Global · 같은 이름 다른 파일 → `lostSection` → 되돌림 · 깨진 기록 · 서버 null 본문 400
-- [ ] 4검사 · `dist/`
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(4회: 중대 6 → 4 → 2 → 0, 사소 3은 구현 때 닫음)
+- [x] 구현: `exporters.ts`(RA-D1) · `rename.ts` · `naming.ts`(RA-D2 · RA-D4) · `extract.ts` · `bind.ts`(RA-D3) · `code.ts`(RA-D5) · `ui.ts`(RA-D6 · RA-D8 ① ②) · `generate.ts`(RA-D7) · `genplan.ts` · `applyplan.ts`(RA-D8 ④) · `workers/verify`(RA-D8 ③)
+- [x] 테스트: `$root`(넣는 순서 둘 · 별칭 · 텍스트 스타일) · `constructor` 이름 · Star 반경 0자리 · 조상 컴포넌트 · 잠김 아래 직접 고름 → 흐린 줄 · 무료 `APPLY_SELECTED` newRole → Global · 같은 이름 다른 파일 → `lostSection` → 되돌림 · 깨진 기록 · 서버 null 본문 400
+- [x] 4검사 · `dist/`
 - [ ] 실기(사용자)
 
 ### B.133 출시 전 검수 — 실기로 확인한 버그 (2026-12-21 실기 d5c0813 fail 3 · 사용자 결정 Q5–Q7 A · §2.17 RA-D10–RA-D12)
 
 - **범위:** RA-D10 투명도 변수 0–100 · RA-D11 내보내기 숫자 셋째 자리 · 투명도 0–1로 · RA-D12 모드 고정 Frame은 그 모드 값으로 견줌.
 - **정밀 시안:** 새 화면 · 새 문구 없음 — 실기 표가 기준.
-- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(B.132와 같은 회차)
-- [ ] 구현: `extract.ts` · `bind.ts`(RA-D10 · RA-D12) · `exporters.ts`(RA-D11) · 같은 값 판정(§2.9 — `sameValue.ts` · `bind.ts` `readVarInfos`)
-- [ ] 테스트: 50% 레이어 → `opacity/50` = 50 · 연결 후보 · CSS 0.5 · `0.10000000149011612` → `0.1` · Dark 고정 Frame 흰 칠 → Dark 흰 변수만 후보
-- [ ] 4검사 · `dist/`
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(B.132와 같은 회차)
+- [x] 구현: `extract.ts` · `bind.ts`(RA-D10 · RA-D12) · `exporters.ts`(RA-D11) · 같은 값 판정(§2.9 — `sameValue.ts` · `bind.ts` `readVarInfos`)
+- [x] 테스트: 50% 레이어 → `opacity/50` = 50 · 연결 후보 · CSS 0.5 · `0.10000000149011612` → `0.1` · Dark 고정 Frame 흰 칠 → Dark 흰 변수만 후보
+- [x] 4검사 · `dist/`
 - [ ] 실기(사용자): 실기 표 1–3 다시(레이어 50% 그대로 · `0.1` · 흰색 그대로)

@@ -14826,3 +14826,81 @@ test('B.104 n = 0 · 거절 — Dark 모드 없음 · 어두운 기준(darkSourc
   assert.equal(ts.find((x) => x.r.id === sub.id).dir, 'dark');
   assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 1);
 });
+
+/* ---------- B.132 · B.133 (ia-v4 §2.17) ---------- */
+
+test('B.133 RA-D12 — Dark를 고정한 Frame은 그 모드의 값으로 후보를 고르고, 연결 직전 다시 확인도 그 모드로 본다', async () => {
+  const figma = installFigma();
+  const theme = figma.variables.createVariableCollection('Theme');
+  const dark = theme.addMode('Dark');
+  const W = { r: 1, g: 1, b: 1, a: 1 };
+  const K = { r: 0x12 / 255, g: 0x12 / 255, b: 0x12 / 255, a: 1 };
+  const inverse = figma.variables.createVariable('color/icon/inverse', theme, 'COLOR');
+  inverse.scopes = ['ALL_SCOPES'];
+  inverse.setValueForMode(theme.defaultModeId, W);
+  inverse.setValueForMode(dark, K);
+  const bg = figma.variables.createVariable('color/background/default', theme, 'COLOR');
+  bg.scopes = ['ALL_SCOPES'];
+  bg.setValueForMode(theme.defaultModeId, K);
+  bg.setValueForMode(dark, W);
+  const mk = (id, modes) => ({
+    type: 'FRAME', id, name: id, layoutMode: 'NONE', boundVariables: {}, setBoundVariable() {},
+    fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 }, visible: true }],
+    ...(modes ? { resolvedVariableModes: modes } : {}),
+  });
+  const darkFrame = mk('dark', { [theme.id]: dark });
+  const lightFrame = mk('light', { [theme.id]: theme.defaultModeId });
+  const plain = mk('plain');
+  const dry = await bindSelection([darkFrame, lightFrame, plain], false, {}, { noNewRoles: true });
+  const pickOf = (id) => dry.candidates.find((c) => c.nodeId === id)?.variableId;
+  assert.equal(pickOf('dark'), bg.id, 'Dark에서 흰색인 변수');
+  assert.equal(pickOf('light'), inverse.id, '기본 모드로 고정 = 지금과 같음');
+  assert.equal(pickOf('plain'), inverse.id, '모드를 읽을 수 없는 레이어 = 기본 모드');
+  assert.ok(dry.candidates.find((c) => c.nodeId === 'dark').modeSig, '모드를 고정한 자리만 modeSig');
+  assert.equal(dry.candidates.find((c) => c.nodeId === 'light').modeSig, undefined);
+  // 다시 확인 — Dark 자리에 Light만 흰 변수는 '그 사이 바뀜'
+  registerNodes(figma, [darkFrame]);
+  const r = await bindSelectedItems([
+    { nodeId: 'dark', field: 'fills', index: 0, variableId: inverse.id },
+  ]);
+  assert.equal(r.bound, 0);
+  assert.equal(r.reasons.changed, 1);
+  const r2 = await bindSelectedItems([{ nodeId: 'dark', field: 'fills', index: 0, variableId: bg.id }]);
+  assert.equal(r2.bound, 1);
+});
+
+test('B.133 RA-D10 — 레이어 투명도 다시 확인은 0–100으로 견준다', async () => {
+  const figma = installFigma();
+  await createTokens([{ name: 'opacity/50', category: 'opacity', sources: ['opacity'], value: 50 }], 16);
+  const op = findVar(figma, 'Global', 'opacity/50');
+  const node = { type: 'FRAME', id: 'o', name: 'o', opacity: 0.5, fills: [], boundVariables: {}, setBoundVariable(f, v) { this.boundVariables[f] = { type: 'VARIABLE_ALIAS', id: v.id }; } };
+  registerNodes(figma, [node]);
+  const r = await bindSelectedItems([{ nodeId: 'o', field: 'opacity', variableId: op.id }]);
+  assert.equal(r.bound, 1);
+  assert.equal(node.boundVariables.opacity.id, op.id);
+});
+
+test('B.132 RA-D3 — 모서리 넷이 없는 레이어(Star 등)는 반경을 찾거나 만들지 않는다', async () => {
+  installFigma();
+  const star = { type: 'STAR', id: 's', name: 'Star', cornerRadius: 4, fills: [] };
+  const out = await extractFromSelection([star]);
+  assert.ok(!out.tokens.some((t) => t.category === 'radius'));
+  const res = await bindSelection([star], false);
+  assert.ok(!res.candidates.some((c) => c.field === 'cornerRadius' || c.field === 'topLeftRadius'));
+});
+
+test('B.132 RA-D4 — 잠긴 조상 · 인스턴스 · 메인 컴포넌트 안 레이어를 직접 골라도 이름을 바꾸지 않는다(흐린 줄 하나)', async () => {
+  installFigma();
+  const mkChild = (id, parent) => ({ type: 'FRAME', id, name: 'Frame 1', parent, children: [], width: 100, height: 40, x: 0, y: 0, visible: true, locked: false, fills: [] });
+  const page = { type: 'PAGE', id: 'p', name: 'Page' };
+  const locked = { type: 'FRAME', id: 'L', name: 'Locked', locked: true, visible: true, parent: page };
+  const inst = { type: 'INSTANCE', id: 'I', name: 'Inst', locked: false, visible: true, parent: page };
+  const comp = { type: 'COMPONENT', id: 'C', name: 'Comp', locked: false, visible: true, parent: page };
+  const hidden = { type: 'FRAME', id: 'H', name: 'Hid', locked: false, visible: false, parent: page };
+  const kids = [mkChild('a', locked), mkChild('b', inst), mkChild('c', comp), mkChild('d', hidden)];
+  const r = await renameSelection(kids, { apply: true, maxDepth: 8, strategy: 'layer-renamer' });
+  const keepOf = (id) => r.nodes.find((n) => n.id === id)?.keep;
+  assert.deepEqual(kids.map((k) => keepOf(k.id)), ['locked', 'instance', 'component', 'hidden']);
+  assert.equal(r.changes.length, 0);
+  assert.ok(kids.every((k) => k.name === 'Frame 1'));
+});
