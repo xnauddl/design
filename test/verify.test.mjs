@@ -227,7 +227,7 @@ test('만료 키 → expired(원문 사유 유지)', async () => {
   const json = await (await worker.fetch(req({ key: 'K', user: U1 }), env)).json();
   assert.equal(json.valid, false);
   assert.equal(json.code, 'expired');
-  assert.equal(json.error, '구독이 만료되었습니다.');
+  assert.equal(json.error, 'Subscription expired');
 });
 
 test('없는 키 → invalid(LS 원문 유지)', async () => {
