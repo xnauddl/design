@@ -52,7 +52,7 @@ beforeEach(() => {
     let body = typeof h === 'function' ? h() : h;
     // 성공 응답에 meta가 없으면 우리 스토어 · 상품 meta를 붙인다(대부분 시나리오는 우리 키). 다른 상품 시나리오는 meta를 직접 준다.
     if (body && body.valid === true && !('meta' in body)) body = { ...body, meta: { store_id: 11, product_id: 22, order_id: 7 } };
-    return new Response(JSON.stringify(body ?? {}), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(body ?? {}), { status: handlers.validateStatus ?? 200, headers: { 'Content-Type': 'application/json' } });
   };
 });
 
@@ -227,7 +227,7 @@ test('만료 키 → expired(원문 사유 유지)', async () => {
   const json = await (await worker.fetch(req({ key: 'K', user: U1 }), env)).json();
   assert.equal(json.valid, false);
   assert.equal(json.code, 'expired');
-  assert.equal(json.error, '구독이 만료되었습니다.');
+  assert.equal(json.error, 'Subscription expired');
 });
 
 test('없는 키 → invalid(LS 원문 유지)', async () => {
@@ -245,6 +245,25 @@ test('LS 호출이 던지면 502 + code server', async () => {
   const json = await res.json();
   assert.equal(json.code, 'server');
   assert.match(json.error, /LS down/);
+});
+
+test('LS 429 · 5xx(JSON 본문이어도) → 502 code server — invalid로 바꾸지 않는다(출시 전 검수 S1)', async () => {
+  for (const st of [429, 500, 503]) {
+    handlers.validate = { valid: false, error: 'Too Many Attempts.' };
+    handlers.validateStatus = st;
+    const res = await worker.fetch(req({ key: 'K', user: U1 }), env);
+    assert.equal(res.status, 502, String(st));
+    const json = await res.json();
+    assert.equal(json.code, 'server', String(st));
+    assert.match(json.error, new RegExp(`LemonSqueezy ${st}`));
+  }
+});
+
+test('LS 404 없는 키 → 그대로 invalid', async () => {
+  handlers.validate = { valid: false, error: 'license_key not found' };
+  handlers.validateStatus = 404;
+  const json = await (await worker.fetch(req({ key: 'K', user: U1 }), env)).json();
+  assert.equal(json.code, 'invalid');
 });
 
 test('deactivate 요청은 더 없다 — user 없으면 400, 있으면 보통 확인', async () => {

@@ -99,6 +99,8 @@ async function lsCall(url, params) {
     headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(params),
   });
+  // 한도 초과(429) · LS 장애(5xx)는 키 판정이 아니다 — 던져서 code 'server'(플러그인은 캐시 유지). 4xx(없는 키 404 등)는 본문의 valid로 판정.
+  if (r.status === 429 || r.status >= 500) throw new Error(`LemonSqueezy ${r.status}`);
   return r.json();
 }
 
@@ -110,12 +112,12 @@ async function sha256b64url(s) {
 
 /** 첫 주문이 환불됐나(LA-D7). 'refunded' | 'ok'. 호출 실패는 throw(→ server). 부분 환불(partial_refund)은 통과. */
 async function orderRefunded(env, orderId) {
-  if (!env.LS_API_KEY) throw new Error('LS_API_KEY 없음');
-  if (orderId == null || orderId === '') throw new Error('order_id 없음');
+  if (!env.LS_API_KEY) throw new Error('LS_API_KEY missing');
+  if (orderId == null || orderId === '') throw new Error('order_id missing');
   const r = await fetch(LS_ORDERS + encodeURIComponent(String(orderId)), {
     headers: { Accept: 'application/vnd.api+json', Authorization: `Bearer ${env.LS_API_KEY}` },
   });
-  if (!r.ok) throw new Error(`주문 조회 ${r.status}`);
+  if (!r.ok) throw new Error(`order lookup ${r.status}`);
   const j = await r.json();
   const st = j && j.data && j.data.attributes ? j.data.attributes.status : undefined;
   return st === 'refunded' ? 'refunded' : 'ok';
@@ -124,19 +126,19 @@ async function orderRefunded(env, orderId) {
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method !== 'POST') return json({ valid: false, error: 'POST만 허용' }, 405);
+    if (request.method !== 'POST') return json({ valid: false, error: 'POST only' }, 405);
 
     let req;
     try {
       req = await request.json();
     } catch {
-      return json({ valid: false, error: '잘못된 요청 본문' }, 400);
+      return json({ valid: false, error: 'Bad request body' }, 400);
     }
     const key = typeof req.key === 'string' ? req.key.trim() : '';
-    if (!key) return json({ valid: false, error: '라이선스 키 없음' }, 400);
+    if (!key) return json({ valid: false, error: 'No license key' }, 400);
     // 사용자 해시(B.126). 없으면 옛 플러그인의 요청 — code 없이 거절.
     const user = typeof req.user === 'string' && req.user ? req.user : '';
-    if (!user) return json({ valid: false, error: '사용자 정보 없음(플러그인을 업데이트해 주세요)' }, 400);
+    if (!user) return json({ valid: false, error: 'No user info — update the plugin' }, 400);
     const confirm = req.confirm === true;
 
     // 오너 관리자 키(선택) — LS 없이 장기 paid 토큰(스모크 테스트용). 묶지 않지만 sub는 넣는다(플러그인이 sub를 본다).
@@ -148,20 +150,20 @@ export default {
 
     // 우리 스토어 · 상품 설정이 없으면 어떤 키도 받지 않는다(설정 누락으로 아무 LS 키나 통과하는 일을 막음).
     const cfg = productConfig(env);
-    if (!cfg) return json({ valid: false, error: '검증 서버 설정 누락(LS_STORE_ID · LS_PRODUCT_ID)', code: 'server' }, 500);
-    if (!env.BINDINGS) return json({ valid: false, error: '검증 서버 설정 누락(BINDINGS)', code: 'server' }, 500);
+    if (!cfg) return json({ valid: false, error: 'Server setup missing (LS_STORE_ID · LS_PRODUCT_ID)', code: 'server' }, 500);
+    if (!env.BINDINGS) return json({ valid: false, error: 'Server setup missing (BINDINGS)', code: 'server' }, 500);
 
     try {
       // 1) 키 자체 확인 — instance 없이(상품 Activation limit 비움 = 무제한). activate는 쓰지 않는다(B.126).
       const data = await lsCall(LS_VALIDATE, { license_key: key });
       const lk = data.license_key || {};
-      if (lk.status === 'expired') return json({ valid: false, error: '구독이 만료되었습니다.', code: 'expired' }, 200);
-      if (data.valid !== true) return json({ valid: false, error: data.error || '유효하지 않은 라이선스 키입니다.', code: 'invalid' }, 200);
-      if (!isOwnProduct(data, cfg)) return json({ valid: false, error: '이 플러그인의 라이선스 키가 아닙니다.', code: 'invalid' }, 200);
+      if (lk.status === 'expired') return json({ valid: false, error: 'Subscription expired', code: 'expired' }, 200);
+      if (data.valid !== true) return json({ valid: false, error: data.error || 'Invalid license key', code: 'invalid' }, 200);
+      if (!isOwnProduct(data, cfg)) return json({ valid: false, error: 'Not a license key for this plugin', code: 'invalid' }, 200);
 
       // 2) 첫 주문 환불 확인(LA-D7). 조회 실패는 아래 catch → server(플러그인은 캐시 유지).
       if ((await orderRefunded(env, data.meta && data.meta.order_id)) === 'refunded') {
-        return json({ valid: false, error: '환불된 키입니다.', code: 'refunded' }, 200);
+        return json({ valid: false, error: 'Key was refunded', code: 'refunded' }, 200);
       }
 
       // 3) 계정 묶음(LA-D2 · LA-D3). user가 null이면 판매자가 옮기기로 비운 것 — 없음과 같다(LA-D4).
@@ -175,7 +177,7 @@ export default {
         const resets = rec && Array.isArray(rec.resets) ? rec.resets : [];
         await env.BINDINGS.put(slot, JSON.stringify({ user, boundAt: new Date().toISOString(), resets }));
       } else if (bound !== user) {
-        return json({ valid: false, error: '다른 Figma 계정에 묶인 키입니다.', code: 'taken' }, 200);
+        return json({ valid: false, error: 'Key is tied to another Figma account', code: 'taken' }, 200);
       }
 
       // 라이선스 만료(구독 종료일). 형식 불량(NaN)은 0(만료 없음)으로 처리해 토큰 시각이 오염되지 않게 한다.
@@ -184,7 +186,7 @@ export default {
       const token = await issueToken(env, expiryMs, user, expiryMs);
       return json({ token });
     } catch (e) {
-      return json({ valid: false, error: `검증 서버 오류: ${e && e.message ? e.message : e}`, code: 'server' }, 502);
+      return json({ valid: false, error: `Server error: ${e && e.message ? e.message : e}`, code: 'server' }, 502);
     }
   },
 };

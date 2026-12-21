@@ -10083,8 +10083,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     mount.innerHTML = "";
   }
   var alphaTail = (alpha) => alpha != null && alpha < 1 && alphaPct(alpha) < 100 ? ` ${alphaPct(alpha)}%` : "";
-  var BIND_COL = 88;
-  var MAKE_COL = 96;
+  var BIND_COL = 104;
+  var MAKE_COL = 104;
   var RENAME_COL = 150;
   var brandColor = $2("brand");
   var brandHex = $2("brandHex");
@@ -13456,8 +13456,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     }));
   }
   var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "varEmptyFoot", "paletteFoot", "darkFoot", "tsFoot", "stvFoot"];
-  function visibleFoot() {
-    for (const id of FOOT_IDS) {
+  var TOAST_FOOT_IDS = [...FOOT_IDS, "cgFoot1", "cgFoot2", "cgFoot7", "cgFoot8"];
+  function visibleFoot(ids = FOOT_IDS) {
+    for (const id of ids) {
       const f = $2(id);
       if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f;
     }
@@ -13501,7 +13502,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const st = document.documentElement.style;
     const root = (_a3 = currentToast()) == null ? void 0 : _a3.root;
     const s3 = cssPx("--space-3");
-    const foot = root ? visibleFoot() : null;
+    const foot = root ? visibleFoot(TOAST_FOOT_IDS) : null;
     let bottom = s3;
     if (root && foot) {
       const r = foot.getBoundingClientRect();

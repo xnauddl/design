@@ -239,8 +239,8 @@ function clearMount(mount: HTMLElement): void {
 /** 투명도 꼬리(" 8%") — 반올림해 100%면 빈 글(ia-v4 §4.6 값 글 · V-D2). */
 const alphaTail = (alpha?: number): string => (alpha != null && alpha < 1 && alphaPct(alpha) < 100 ? ` ${alphaPct(alpha)}%` : '');
 /** 칩 열 x — 트리 왼쪽 끝 기준(ia-v4 §2.7 TR-D5 · TR-D16). */
-const BIND_COL = 88;
-const MAKE_COL = 96;
+const BIND_COL = 104;
+const MAKE_COL = 104;
 const RENAME_COL = 150;
 
 
@@ -3759,9 +3759,11 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
 }
 /** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
 const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot', 'stvFoot'];
+/** Toast가 피해 뜨는 줄 — 위 줄들 + 컴포넌트 만들기 아래 줄(generator.md — 본문 여백은 screen.ts가 따로 잼, 2026-12-21 검수: Toast가 [만들기]를 가림). */
+const TOAST_FOOT_IDS = [...FOOT_IDS, 'cgFoot1', 'cgFoot2', 'cgFoot7', 'cgFoot8'];
 /** 지금 화면의 보이는 아래 고정 줄. */
-function visibleFoot(): HTMLElement | null {
-  for (const id of FOOT_IDS) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
+function visibleFoot(ids: readonly string[] = FOOT_IDS): HTMLElement | null {
+  for (const id of ids) { const f = $(id); if (f.getClientRects().length && f.getBoundingClientRect().height > 0) return f; } // 창에 고정된 줄은 offsetParent가 늘 null — 크기로 본다
   return null;
 }
 const cssPx = (name: string): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -3807,7 +3809,7 @@ function placeToast(): void {
   const st = document.documentElement.style;
   const root = currentToast()?.root;
   const s3 = cssPx('--space-3');
-  const foot = root ? visibleFoot() : null;
+  const foot = root ? visibleFoot(TOAST_FOOT_IDS) : null;
   let bottom = s3;
   if (root && foot) {
     const r = foot.getBoundingClientRect();

@@ -5494,9 +5494,9 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('32 머리 스위치 x = 줄 스위치 x(오른쪽 여백 8 — 줄 끝)', swRs.length === 1 && swRs[0] === g.w - 8, JSON.stringify([swRs, g.w]));
   const gapRows = g.rows.slice(g.rows.findIndex((x) => x.k === 'kind:gap') + 1, g.rows.findIndex((x) => x.k === 'kind:radius'));
   check('32 그룹 여백 — 펼친 머리 아래 첫 줄 위 4 · 마지막 줄 아래 16 · 접힌 머리 아래 0', gapRows[0].mt === '4px' && gapRows.at(-1).mb === '16px' && gapRows.slice(0, -1).every((x) => x.mb === '0px') && R['kind:radius'].mb === '0px' && R['kind:color'].mt === '0px', JSON.stringify(gapRows.map((x) => [x.k, x.mt, x.mb])));
-  check('32 칩 시작 x 88 — 모든 줄(N 배지 · 넘치는 왼쪽 글 줄 포함, TR-D5 · TR-D16) · 왼쪽 글 x 40 · 폭 40', rows.every((x) => x.chX === 88 && x.ltX === 40 && x.ltW === 40), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
+  check('32 칩 시작 x 104 — 모든 줄(N 배지 · 넘치는 왼쪽 글 줄 포함, TR-D5 · TR-D16) · 왼쪽 글 x 40 · 폭 56', rows.every((x) => x.chX === 104 && x.ltX === 40 && x.ltW === 56), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
   const bd = R['bgd|color'];
-  check('32 "10000곳" — 왼쪽 글 말줄임 · title "10000곳" · 줄 글에 전체 개수 · 칩 x 그대로(TR-D11 · TR-D16 — 999곳까지 다 보임)', bd.ltCut && bd.ltTitle === '10000 spots' && bd.txt.includes('10000 spots') && bd.chX === 88, JSON.stringify(bd));
+  check('32 "10000곳" — 왼쪽 글 말줄임 · title "10000곳" · 줄 글에 전체 개수 · 칩 x 그대로(TR-D11 · TR-D16 — 999곳까지 다 보임)', bd.ltCut && bd.ltTitle === '10000 spots' && bd.txt.includes('10000 spots') && bd.chX === 104, JSON.stringify(bd));
   check('32 "2곳" 잘리지 않음 → title 없음', R['ci|gap'].ltCut === false && R['ci|gap'].ltTitle === null);
   const nr = R['new:color/brand/primary-hover|color'];
   check('32 N 배지 — 칩 끝 + 4 · 툴팁 = 배지 title · 칩 title 없음(TR-D9 · TR-P12)', nr.tagX === nr.chR + 4 && nr.tagTitle === 'Alias of color/blue/600' && nr.chTitle === null, JSON.stringify(nr));
@@ -5516,7 +5516,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('32 끈 색 줄 동그라미 흑백(grayscale) · opacity 1', await p.$eval('#bindTree [data-tkey="bgd|color"] .vr-sw', (e) => getComputedStyle(e).filter === 'grayscale(1)' && getComputedStyle(e).opacity === '1'));
   await p.click('#bindTree [data-tkey="bgd|color"] > .bv-switch');
   const ts = R['ts:S:h2'];
-  check('32 Text Style 줄 — [Aa] "2곳" · 옅은 칸만 "→ Heading/H2"(짙은 칸 없음 — TR-D14)', ts.ld.t === 'Aa' && ts.ltText === '2 spots' && ts.al === '→ Heading/H2' && ts.vl === null && ts.chX === 88);
+  check('32 Text Style 줄 — [Aa] "2곳" · 옅은 칸만 "→ Heading/H2"(짙은 칸 없음 — TR-D14)', ts.ld.t === 'Aa' && ts.ltText === '2 spots' && ts.al === '→ Heading/H2' && ts.vl === null && ts.chX === 104);
   check('32 줄 읽는 순서 — 견본 값 "8"(aria-hidden — B.117 VM-D5) → "2곳" → 이름 → 값(TR-P9) · 스위치 aria-label 그대로', R['ci|gap'].txt.startsWith('82 spots→ spacing/card/inset8') && R['ci|gap'].swAria === 'Connect spacing/card/inset', JSON.stringify(R['ci|gap'].txt));
   check('32 세로 선 0(연결 — 한 단) · 가로 스크롤 0', g.rows.every((x) => !x.bgPos) && !g.hscroll);
   // 건너뛴 곳 묶음 머리(TR-D13 · TR-P14 · TR-P23)
@@ -5563,7 +5563,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   let g = await trGeo(p, '#makeTree');
   let rows = g.rows.filter((x) => !x.head);
   const R = Object.fromEntries(g.rows.map((x) => [x.k, x]));
-  check('32 만들기 Global — 줄 32 · 구분선 0 · 칩 x 96 · 왼쪽 글 x 40 · 폭 48', g.vlike && g.rows.every((x) => x.h === 32 && x.bb === '0px') && rows.every((x) => x.chX === 96 && x.ltX === 40 && x.ltW === 48), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
+  check('32 만들기 Global — 줄 32 · 구분선 0 · 칩 x 104 · 왼쪽 글 x 40 · 폭 56', g.vlike && g.rows.every((x) => x.h === 32 && x.bb === '0px') && rows.every((x) => x.chX === 104 && x.ltX === 40 && x.ltW === 56), JSON.stringify(rows.map((x) => [x.k, x.chX, x.ltX, x.ltW])));
   const lp = R[`g:${purple}`];
   check('32 만들기 "1234567곳"(S-2 — 줄 숫자는 빈 자리 수) — 말줄임 · title · 줄 글에 전체(TR-D11)', lp.ltCut && lp.ltTitle === '1234567 spots' && lp.txt.includes('1234567 spots'), JSON.stringify(lp));
   check('32 만들기 태그 — 칩 끝 + 4(TR-D9) · 태그 · 스위치 줄지 않음 · 좁으면 옅은 칸 먼저 말줄임(TR-P11)', rows.filter((x) => x.tagX != null).every((x) => x.tagX === x.chR + 4 && x.swX - x.tagR >= 8) && lp.alCut && !lp.vl.endsWith('…') && lp.vl === '#7F56D9 50%', JSON.stringify(rows.map((x) => [x.k, x.chR, x.tagX, x.tagR, x.swX, x.alCut])));
@@ -5578,12 +5578,12 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.waitForTimeout(30);
   g = await trGeo(p, '#makeTree');
   const dec = g.rows.find((x) => x.k.startsWith('td:')), tr = g.rows.find((x) => x.k.startsWith('t:'));
-  check('32 Text Style 탭 — 머리 없음 · 줄 x 8 · [Aa] "6곳"(S-2 SC-D43) · 칩 x 96 [→ 이름 | 값 요약] · "있음" 칩 뒤', !g.rows.some((x) => x.head) && tr.ld.x === 8 && tr.ld.t === 'Aa' && tr.ltText === '6 spots' && tr.ltW === 56 && tr.chX === 96 && tr.al === '→ Heading/H2' && tr.vl.startsWith('Inter') && tr.tagX === tr.chR + 4, JSON.stringify(tr));
-  check('32 흐린 소수 크기 줄 — 짙은 칸만 · 시작 x 96(TR-P21) · 글 --muted · 짙은 칸 배경 --surface-2', dec.al === null && dec.vlX === 96 && dec.ltC === g.muted && dec.vlBg === 'rgb(56, 56, 56)' && dec.vlC === g.muted, JSON.stringify(dec));
+  check('32 Text Style 탭 — 머리 없음 · 줄 x 8 · [Aa] "6곳"(S-2 SC-D43) · 칩 x 104 [→ 이름 | 값 요약] · "있음" 칩 뒤', !g.rows.some((x) => x.head) && tr.ld.x === 8 && tr.ld.t === 'Aa' && tr.ltText === '6 spots' && tr.ltW === 64 && tr.chX === 104 && tr.al === '→ Heading/H2' && tr.vl.startsWith('Inter') && tr.tagX === tr.chR + 4, JSON.stringify(tr));
+  check('32 흐린 소수 크기 줄 — 짙은 칸만 · 시작 x 104(TR-P21) · 글 --muted · 짙은 칸 배경 --surface-2', dec.al === null && dec.vlX === 104 && dec.ltC === g.muted && dec.vlBg === 'rgb(56, 56, 56)' && dec.vlC === g.muted, JSON.stringify(dec));
   await p.dblclick('#makeTree [data-tkey^="t:"] .vchip .al');
   await p.waitForTimeout(30);
   const ed = await p.$eval('#makeTree input.tr-edit', (e) => { const tl = e.closest('.tree').getBoundingClientRect().left; const b = e.getBoundingClientRect(); return [Math.round(b.left - tl), Math.round(b.width)]; });
-  check('32 이름 고치기 칸 = 옅은 칸 자리(x 96 · 폭 230)', ed[0] === 96 && ed[1] === 230, JSON.stringify(ed));
+  check('32 이름 고치기 칸 = 옅은 칸 자리(x 104 · 폭 230)', ed[0] === 104 && ed[1] === 230, JSON.stringify(ed));
   await p.keyboard.press('Escape');
   check('32 카드 안 카드 0 — 만들기', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await p.close();
