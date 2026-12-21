@@ -4093,6 +4093,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - 사유가 `invalid` · `expired` · `refunded` · `taken`이고 **그 키가 지금 캐시의 키이며 캐시 `userId` = 지금 사용자**이면(다른 계정이 같은 컴퓨터에서 남의 키를 확인해도 주인의 캐시는 지우지 않는다) 캐시를 지우고 무료로. 상태 줄은 그 사유 글.
   - **백그라운드 확인이 `confirm`을 받으면**(판매자가 옮기기로 비운 키): UI는 띠를 열지 않고 `LICENSE_VERIFIED{ok:false, code:'confirm'}`을 보낸다 → code는 위 조건(캐시 키 · 캐시 `userId` = 지금 사용자)이면 캐시를 지우고(메모리와 `clientStorage` 둘 다) 무료, 상태 줄 글 없음.
   - `server`(서버 문제) · 오프라인은 지금처럼 캐시 유지(14일 grace).
+  - **LemonSqueezy 한도 초과(429) · 장애(5xx)는 `server`**(2026-12-21 출시 전 검수 S1 · 사용자 A): 서버는 LS 응답의 HTTP 상태가 429이거나 500 이상이면 본문을 보지 않고 `code: 'server'`(502)로 답한다 — 본문이 `{valid:false}` JSON이어도 `invalid`로 바꾸지 않는다(라이선스 API 한도 분당 60회 — 넘으면 유료 사용자 캐시가 지워지던 빈틈). 404 등 다른 4xx는 지금처럼 본문 `valid`로 판정(없는 키 = `invalid`).
   - **서버 `error` 원문은 영어**(2026-12-21 출시 전 검수 — 화면이 영어(B.125)라 툴팁에 한국어가 보이지 않게): `Subscription expired` · `Invalid license key` · `Not a license key for this plugin` · `Key was refunded` · `Key is tied to another Figma account` · `Server error: {원인}` 등. 상태 줄 글은 지금처럼 `code`로 고르고(`license.err.server.*`), 원문은 툴팁에만 둔다.
   - 다시 확인은 지금처럼 24시간이 지나면 연다(`REVERIFY_MS`) → 환불 뒤 늦어도 약 24시간(플러그인을 연 때) 안에 무료.
   - **캐시 모양:** `LicenseCache`에서 `instanceId`를 없애고 `userId`(원래 id)를 넣는다. `normalizeLicenseCache`는 `userId`가 없는 캐시(옛 기기 방식 — 출시 전이라 실제 사용자는 없음)를 null로 버린다. 불러올 때 `userId`가 지금 `figma.currentUser.id`와 다르면 쓰지 않는다(같은 컴퓨터에서 다른 Figma 계정 — 저장소가 계정마다 따로인지 확인 못 함). 저장할 때 `userId`는 code가 그때의 `figma.currentUser.id`로 채운다(`LICENSE_VERIFIED`에 싣지 않는다).

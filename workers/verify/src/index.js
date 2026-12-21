@@ -99,6 +99,8 @@ async function lsCall(url, params) {
     headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(params),
   });
+  // 한도 초과(429) · LS 장애(5xx)는 키 판정이 아니다 — 던져서 code 'server'(플러그인은 캐시 유지). 4xx(없는 키 404 등)는 본문의 valid로 판정.
+  if (r.status === 429 || r.status >= 500) throw new Error(`LemonSqueezy ${r.status}`);
   return r.json();
 }
 
