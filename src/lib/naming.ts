@@ -181,7 +181,7 @@ const ABBR: Readonly<Record<string, string>> = {
 export function pascalCase(input: string): string {
   const tokens = kebab(input).split('-').filter(Boolean);
   const out = tokens.map((t) => {
-    const w = ABBR[t] ?? t;
+    const w = Object.prototype.hasOwnProperty.call(ABBR, t) ? ABBR[t] : t; // 자기 키만(RA-D2)
     return w.charAt(0).toUpperCase() + w.slice(1);
   }).join('');
   return out || input;

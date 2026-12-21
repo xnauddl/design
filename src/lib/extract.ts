@@ -13,6 +13,7 @@ import {
   numberTokenName,
   roundAlpha,
   alphaPct,
+  opacityPct,
 } from './tokens';
 import { bgKindOf, brandPickOf, colorUse, composeName, paddingProp, pillCorners, radiusName, simpleNumericName, strokeName, type BgKind, type Padding } from './usageRoles'; // 쓰임 이름(§2.12)
 import { aspectLocked, colorAliases, colorState, fillSegments, hasStyleId, paintState, soleAliasId, lockedSizeState, nodeFieldState, numAllowed, sameAsMain, textFieldState, type SlotState } from './bind'; // 자리 연결 상태 — 연결 찾기와 같은 판정(IA v4 §4.1 "만들기 카드 — 상태 5" · §2.9 S2-P7)
@@ -496,7 +497,7 @@ function collectSize(acc: Accumulator, node: SceneNode): void {
 
 /* ---------- radius ---------- */
 function collectRadius(acc: Accumulator, node: SceneNode): void {
-  if (!('cornerRadius' in node)) return;
+  if (!('topLeftRadius' in node)) return; // 모서리 넷이 있는 레이어만(RA-D3 — Star · Polygon 등은 모서리 변수를 받지 않음)
   const r = (node as { cornerRadius: number | typeof figma.mixed }).cornerRadius;
   const corners = ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'] as const;
   if (r !== figma.mixed && typeof r !== 'number') return;
@@ -543,7 +544,7 @@ function collectOpacity(acc: Accumulator, node: SceneNode): void {
   if (!('opacity' in node)) return;
   const o = (node as { opacity: number }).opacity;
   if (typeof o !== 'number' || o >= 1 || o <= 0) return; // 1(불투명)·0(숨김 동등)은 토큰화 안 함
-  const v = round(o);
+  const v = opacityPct(o); // 0–100(RA-D10 — 50% → opacity/50 = 50)
   add(acc, { name: numberTokenName('opacity', v), category: 'opacity', value: v }, 'opacity', node.id, simpleNumericName('opacity') as string, undefined, fieldPlace(acc, node, 'opacity'));
 }
 

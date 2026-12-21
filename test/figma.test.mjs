@@ -283,7 +283,7 @@ test('extractFromSelection — 색/타이포/간격/크기/반경 수집 + dedup
     fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, visible: true }], // 같은 검정 → dedup
     strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 }, visible: true }],
     strokeWeight: 2,
-    cornerRadius: 4,
+    cornerRadius: 4, topLeftRadius: 4, topRightRadius: 4, bottomLeftRadius: 4, bottomRightRadius: 4,
   };
   const frame = {
     type: 'FRAME',
@@ -301,7 +301,7 @@ test('extractFromSelection — 색/타이포/간격/크기/반경 수집 + dedup
     layoutSizingVertical: 'FIXED',
     width: 200,
     height: 100,
-    cornerRadius: 8,
+    cornerRadius: 8, topLeftRadius: 8, topRightRadius: 8, bottomLeftRadius: 8, bottomRightRadius: 8,
     children: [text, rect],
   };
   // 크기는 아이콘 · 아바타만 — 오토레이아웃 안의 24×24 아이콘
@@ -346,8 +346,9 @@ test('extractFromSelection — 색/타이포/간격/크기/반경 수집 + dedup
   assert.equal(byName.get('stroke-width/2')?.category, 'strokeWidth');
   assert.deepEqual(byName.get('stroke-width/2')?.sources, ['strokeWidth']);
   // 레이어 불투명도(<1)
-  assert.equal(byName.get('opacity/0_5')?.category, 'opacity');
-  assert.deepEqual(byName.get('opacity/0_5')?.sources, ['opacity']);
+  assert.equal(byName.get('opacity/50')?.category, 'opacity'); // 0–100(RA-D10)
+  assert.equal(byName.get('opacity/50')?.value, 50);
+  assert.deepEqual(byName.get('opacity/50')?.sources, ['opacity']);
 });
 
 test('extractFromSelection — HUG/FILL 축의 크기는 토큰화하지 않음(Fixed만)', () => {
@@ -1766,8 +1767,9 @@ test('bindSelection — 레이어 불투명도(opacity)는 OPACITY 변수에 정
   const figma = installFigma();
   await createTokens(
     [
-      { name: 'opacity/0_5', category: 'opacity', sources: ['opacity'], value: 0.5 }, // OPACITY
-      { name: 'size/0_5', category: 'size', sources: ['size'], value: 0.5 }, // WIDTH_HEIGHT — 같은 값, 오매칭 유혹
+      { name: 'opacity/50', category: 'opacity', sources: ['opacity'], value: 50 }, // OPACITY — 값은 0–100(RA-D10)
+      { name: 'size/50', category: 'size', sources: ['size'], value: 50 }, // WIDTH_HEIGHT — 같은 값, 오매칭 유혹
+      { name: 'opacity/0_5', category: 'opacity', sources: ['opacity'], value: 0.5 }, // 옛 0–1 변수 — 후보 아님
     ],
     16,
   );
@@ -1787,8 +1789,8 @@ test('bindSelection — 레이어 불투명도(opacity)는 OPACITY 변수에 정
 
   const res = await bindSelection([node]); // px 허용오차가 커도 opacity는 정밀 매칭
 
-  const op = findVar(figma, 'Global', 'opacity/0_5');
-  assert.equal(roleTarget(figma, node._bound.opacity), op.id); // OPACITY 변수로만 연결(size로 안 샘)
+  const op = findVar(figma, 'Global', 'opacity/50');
+  assert.equal(roleTarget(figma, node._bound.opacity), op.id); // OPACITY 0–100 변수로만 연결(size · 옛 0–1로 안 샘)
   assert.equal(res.bound, 1);
 });
 
@@ -14931,4 +14933,114 @@ test('B.128 JI-D10 — 무료 자동 연결은 가져온 Semantic(dsl.imported)�
   findVar(figma, 'Semantic', 'fg').setPluginData('dsl.imported', '');
   const free2 = await bindSelection([node()], false, {}, { noNewRoles: true });
   assert.notEqual(free2.candidates[0].variableId, g50.id);
+});
+
+/* ---------- B.132 · B.133 (ia-v4 §2.18) ---------- */
+
+test('B.133 RA-D12 — Dark를 고정한 Frame은 그 모드의 값으로 후보를 고르고, 연결 직전 다시 확인도 그 모드로 본다', async () => {
+  const figma = installFigma();
+  const theme = figma.variables.createVariableCollection('Theme');
+  const dark = theme.addMode('Dark');
+  const W = { r: 1, g: 1, b: 1, a: 1 };
+  const K = { r: 0x12 / 255, g: 0x12 / 255, b: 0x12 / 255, a: 1 };
+  const inverse = figma.variables.createVariable('color/icon/inverse', theme, 'COLOR');
+  inverse.scopes = ['ALL_SCOPES'];
+  inverse.setValueForMode(theme.defaultModeId, W);
+  inverse.setValueForMode(dark, K);
+  const bg = figma.variables.createVariable('color/background/default', theme, 'COLOR');
+  bg.scopes = ['ALL_SCOPES'];
+  bg.setValueForMode(theme.defaultModeId, K);
+  bg.setValueForMode(dark, W);
+  const mk = (id, modes) => ({
+    type: 'FRAME', id, name: id, layoutMode: 'NONE', boundVariables: {}, setBoundVariable() {},
+    fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 }, visible: true }],
+    ...(modes ? { resolvedVariableModes: modes } : {}),
+  });
+  const darkFrame = mk('dark', { [theme.id]: dark });
+  const lightFrame = mk('light', { [theme.id]: theme.defaultModeId });
+  const plain = mk('plain');
+  const dry = await bindSelection([darkFrame, lightFrame, plain], false, {}, { noNewRoles: true });
+  const pickOf = (id) => dry.candidates.find((c) => c.nodeId === id)?.variableId;
+  assert.equal(pickOf('dark'), bg.id, 'Dark에서 흰색인 변수');
+  assert.equal(pickOf('light'), inverse.id, '기본 모드로 고정 = 지금과 같음');
+  assert.equal(pickOf('plain'), inverse.id, '모드를 읽을 수 없는 레이어 = 기본 모드');
+  assert.ok(dry.candidates.find((c) => c.nodeId === 'dark').modeSig, '모드를 고정한 자리만 modeSig');
+  assert.equal(dry.candidates.find((c) => c.nodeId === 'light').modeSig, undefined);
+  // 다시 확인 — Dark 자리에 Light만 흰 변수는 '그 사이 바뀜'
+  registerNodes(figma, [darkFrame]);
+  const r = await bindSelectedItems([
+    { nodeId: 'dark', field: 'fills', index: 0, variableId: inverse.id },
+  ]);
+  assert.equal(r.bound, 0);
+  assert.equal(r.reasons.changed, 1);
+  const r2 = await bindSelectedItems([{ nodeId: 'dark', field: 'fills', index: 0, variableId: bg.id }]);
+  assert.equal(r2.bound, 1);
+});
+
+test('B.133 RA-D10 — 레이어 투명도 다시 확인은 0–100으로 견준다', async () => {
+  const figma = installFigma();
+  await createTokens([{ name: 'opacity/50', category: 'opacity', sources: ['opacity'], value: 50 }], 16);
+  const op = findVar(figma, 'Global', 'opacity/50');
+  const node = { type: 'FRAME', id: 'o', name: 'o', opacity: 0.5, fills: [], boundVariables: {}, setBoundVariable(f, v) { this.boundVariables[f] = { type: 'VARIABLE_ALIAS', id: v.id }; } };
+  registerNodes(figma, [node]);
+  const r = await bindSelectedItems([{ nodeId: 'o', field: 'opacity', variableId: op.id }]);
+  assert.equal(r.bound, 1);
+  assert.equal(node.boundVariables.opacity.id, op.id);
+});
+
+test('B.132 RA-D3 — 모서리 넷이 없는 레이어(Star 등)는 반경을 찾거나 만들지 않는다', async () => {
+  installFigma();
+  const star = { type: 'STAR', id: 's', name: 'Star', cornerRadius: 4, fills: [] };
+  const out = await extractFromSelection([star]);
+  assert.ok(!out.tokens.some((t) => t.category === 'radius'));
+  const res = await bindSelection([star], false);
+  assert.ok(!res.candidates.some((c) => c.field === 'cornerRadius' || c.field === 'topLeftRadius'));
+});
+
+test('B.132 RA-D4 — 잠긴 조상 · 인스턴스 · 메인 컴포넌트 안 레이어를 직접 골라도 이름을 바꾸지 않는다(흐린 줄 하나)', async () => {
+  installFigma();
+  const mkChild = (id, parent) => ({ type: 'FRAME', id, name: 'Frame 1', parent, children: [], width: 100, height: 40, x: 0, y: 0, visible: true, locked: false, fills: [] });
+  const page = { type: 'PAGE', id: 'p', name: 'Page' };
+  const locked = { type: 'FRAME', id: 'L', name: 'Locked', locked: true, visible: true, parent: page };
+  const inst = { type: 'INSTANCE', id: 'I', name: 'Inst', locked: false, visible: true, parent: page };
+  const comp = { type: 'COMPONENT', id: 'C', name: 'Comp', locked: false, visible: true, parent: page };
+  const hidden = { type: 'FRAME', id: 'H', name: 'Hid', locked: false, visible: false, parent: page };
+  const kids = [mkChild('a', locked), mkChild('b', inst), mkChild('c', comp), mkChild('d', hidden)];
+  const r = await renameSelection(kids, { apply: true, maxDepth: 8, strategy: 'layer-renamer' });
+  const keepOf = (id) => r.nodes.find((n) => n.id === id)?.keep;
+  assert.deepEqual(kids.map((k) => keepOf(k.id)), ['locked', 'instance', 'component', 'hidden']);
+  assert.equal(r.changes.length, 0);
+  assert.ok(kids.every((k) => k.name === 'Frame 1'));
+});
+
+test('B.133 RA-D12 모드 읽기 — resolvedVariableModes가 {}면 조상(페이지 포함) explicitVariableModes로 채운다(실기 3)', async () => {
+  const figma = installFigma();
+  const theme = figma.variables.createVariableCollection('Theme');
+  const dark = theme.addMode('Dark');
+  const W = { r: 1, g: 1, b: 1, a: 1 };
+  const K = { r: 0x12 / 255, g: 0x12 / 255, b: 0x12 / 255, a: 1 };
+  const inverse = figma.variables.createVariable('color/icon/inverse', theme, 'COLOR');
+  inverse.scopes = ['ALL_SCOPES'];
+  inverse.setValueForMode(theme.defaultModeId, W);
+  inverse.setValueForMode(dark, K);
+  const bg = figma.variables.createVariable('color/background/default', theme, 'COLOR');
+  bg.scopes = ['ALL_SCOPES'];
+  bg.setValueForMode(theme.defaultModeId, K);
+  bg.setValueForMode(dark, W);
+  const page = { type: 'PAGE', id: 'pg', name: 'Page', explicitVariableModes: {} };
+  const frame = { type: 'FRAME', id: 'f', name: 'Dark', parent: page, resolvedVariableModes: {}, explicitVariableModes: { [theme.id]: dark } };
+  const rect = {
+    type: 'RECTANGLE', id: 'r', name: 'r', parent: frame, resolvedVariableModes: {}, explicitVariableModes: {}, boundVariables: {}, setBoundVariable() {},
+    fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 }, visible: true }],
+  };
+  const dry = await bindSelection([rect], false, {}, { noNewRoles: true });
+  assert.equal(dry.candidates.find((c) => c.nodeId === 'r')?.variableId, bg.id, '조상 Frame의 Dark로 — inverse 아님');
+  // 페이지에 고정한 경우도
+  page.explicitVariableModes = { [theme.id]: dark };
+  frame.explicitVariableModes = {};
+  const dry2 = await bindSelection([rect], false, {}, { noNewRoles: true });
+  assert.equal(dry2.candidates.find((c) => c.nodeId === 'r')?.variableId, bg.id, '페이지 고정도 읽음');
+  registerNodes(figma, [rect]);
+  const r = await bindSelectedItems([{ nodeId: 'r', field: 'fills', index: 0, variableId: inverse.id }]);
+  assert.equal(r.reasons.changed, 1, '다시 확인도 Dark로');
 });

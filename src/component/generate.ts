@@ -624,6 +624,12 @@ export async function scanRecovery(fileName: string, kv: CgKv, now: () => number
     const runId = s.getPluginData(GEN_RUN_KEY);
     const r = recs.find((x) => x.runId === runId);
     if (!r) { rows.push({ runId, sectionName: s.name, orphan: true }); continue; }
+    // 같은 이름의 다른 파일에서 Section을 못 봐 failed로 바꾼 기록 — Section이 보이는 이 파일에서 되돌린다(RA-D7).
+    if (r.state === 'failed' && r.lostSection) {
+      r.state = 'running';
+      delete r.lostSection;
+      await store.save(r).catch(() => undefined);
+    }
     if (r.state !== 'running') continue;
     const p = r.units.filter((u) => u.state !== 'held');
     rows.push({ runId, sectionName: s.name, startedAt: r.startedAt, i: r.units.filter((u) => u.state === 'done' || u.state === 'failed').length, m: p.length, orphan: false });
@@ -634,6 +640,7 @@ export async function scanRecovery(fileName: string, kv: CgKv, now: () => number
     const s = await figma.getNodeByIdAsync(r.sectionId).catch(() => null);
     if (alive(s)) continue; // 다른 페이지로 옮겨졌을 수 있음 — 건드리지 않음
     r.state = 'failed';
+    r.lostSection = true; // 사용자가 끝낸 failed와 가른다(RA-D7)
     await store.save(r).catch(() => undefined);
   }
   return rows.sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0));

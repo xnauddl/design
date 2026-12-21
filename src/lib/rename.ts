@@ -103,6 +103,23 @@ export async function renameSelection(
   return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
 }
 
+/**
+ * 선택 루트의 조상 가운데 가장 가까운 막는 조상(RA-D4) — 컴포넌트 · 세트 · 인스턴스 · 잠김 · 숨김.
+ * 레이어 패널에서 안쪽 레이어를 직접 골라도 그 조상 안이면 이름을 바꾸지 않는다(메인 안쪽이면 인스턴스로 퍼지므로).
+ */
+function ancestorKeep(node: SceneNode): KeepReason | null {
+  // 세트 안 변형을 고른 것은 세트는 건너뛰고 본다(B.94 LR-D68 "고른 변형" — 자기 판정이 이미 keep 'component').
+  const start = node.type === 'COMPONENT' && node.parent?.type === 'COMPONENT_SET' ? node.parent.parent : node.parent;
+  for (let p = start; p && p.type !== 'PAGE' && p.type !== 'DOCUMENT'; p = p.parent) {
+    const n = p as SceneNode;
+    if (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') return 'component';
+    if (n.type === 'INSTANCE') return 'instance';
+    if (n.locked) return 'locked';
+    if (!isVisible(n)) return 'hidden';
+  }
+  return null;
+}
+
 /** 이번 정리의 맨 위 선택(B.96 LR-D70 ⓓ — 선택 밖 조부모를 보지 않으려고). */
 let SEL_ROOTS: ReadonlySet<SceneNode> = new Set();
 
@@ -930,16 +947,22 @@ async function recurse(
     };
   };
   // Layer Renamer — 형제를 모두 판정한 뒤 번호를 매긴다(ia-v4 §4.4 LR-D6 — 겹칠 때만). legacy는 지금처럼 한 노드씩.
+  // 조상에 막힌 선택 루트(RA-D4) — 흐린 줄 하나(keep)로만, 서브트리 · 역할 기록 없음.
+  const blocked: (KeepReason | null)[] = orderedNodes.map((n) => (depth === 0 ? ancestorKeep(n) : null));
+  const decideAt = async (i: number): Promise<Decided> => {
+    const b = blocked[i];
+    return b ? { skip: true, keep: b } : decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+  };
   const pre: Decided[] = [];
   if (opts.strategy === 'layer-renamer') {
-    for (let i = 0; i < total; i++) pre[i] = await decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+    for (let i = 0; i < total; i++) pre[i] = await decideAt(i);
     numberLayerSiblings(pre, depth);
   }
   for (let i = 0; i < total; i++) {
     const node = orderedNodes[i];
     const before = node.name; // apply 시 node.name이 바뀌므로 먼저 캡처
     const pos = posOf(i);
-    const decided = pre[i] ?? (await decide(node, ancestorName, pos, opts, parentRole));
+    const decided = pre[i] ?? (await decideAt(i));
     let contextForChildren: string | null = before;
     let ctxDepthForChildren = 0;
     let after: string | undefined;
@@ -991,6 +1014,7 @@ async function recurse(
     // 아이콘 프레임은 안을 정리하지 않는다(인스턴스 안처럼 — ia-v4 §4.4 A1, 깊이 · 판정 역할과 무관).
     if (
       'children' in node &&
+      !blocked[i] &&
       !isSkippedSubtree(node) &&
       // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === 'layer-renamer'
@@ -2125,7 +2149,7 @@ export function nameHintRole(name: string): string | null {
     if (last) {
       const before = w[w.length - 2];
       for (const [head, tails, role] of HINT_PAIRS) if (before === head && tails.includes(last)) return role; // LR-D29 짝 먼저
-      if (HINT_EN[last]) return HINT_EN[last];
+      if (Object.prototype.hasOwnProperty.call(HINT_EN, last)) return HINT_EN[last]; // 자기 키만(RA-D2 — constructor 등)
       // 2. 꼬리 규칙은 nav · tab 낱말 뒤에만.
       const prev = w[w.length - 2];
       if (prev && NEUTRAL_TAILS.has(last) && NAV_EN.has(prev)) return 'nav';

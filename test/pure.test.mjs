@@ -109,6 +109,7 @@ import {
 
   isIntegerSize,
   splitDecimalClusters,
+  isGenRecord,
 } from '../dist/pure.mjs';
 
 test('rgbToHex / hexToRgb 라운드트립', () => {
@@ -3795,6 +3796,67 @@ test('B.126 LA-D8 Q2 — lexp(키 만료)는 licenseExpiresAt으로 · 캐시 ·
   assert.equal(normalizeLicenseCache(c).licenseExpiresAt, 77);
   assert.equal('licenseExpiresAt' in normalizeLicenseCache({ ...c, licenseExpiresAt: 'x' }), false);
 });
+
+/* ---------- B.132 · B.133 (ia-v4 §2.18) ---------- */
+test('B.132 RA-D1 — 토큰과 그룹이 같은 이름이면 $root(파일 전체 이름 집합 · 별칭 참조 · typography · 넣는 순서 무관)', () => {
+  const W3C = { ...OPTS, format: 'w3c' };
+  const tokens = [
+    { name: 'color/primary/hover', collection: 'Global', type: 'COLOR', kind: 'color', value: '#0000ff' },
+    { name: 'color/primary', collection: 'Global', type: 'COLOR', kind: 'color', value: '#ff0000' },
+    { name: 'color/brand', collection: 'Semantic', type: 'COLOR', kind: 'color', value: '#ff0000', aliasOf: 'color/primary' },
+    { name: 'font-weight/bold', collection: 'Global', type: 'FLOAT', kind: 'fontWeight', value: 'Bold Italic' },
+    { name: 'font-weight/bold/x', collection: 'Global', type: 'FLOAT', kind: 'fontWeight', value: 800 },
+  ];
+  const styles = [
+    { name: 'body/large', fontFamily: 'Inter', fontStyle: 'Regular', fontSize: 18, lineHeight: { unit: 'auto', value: 0 }, letterSpacing: { unit: 'px', value: 0 } },
+    { name: 'body', fontFamily: 'Inter', fontStyle: 'Regular', fontSize: 16, lineHeight: { unit: 'auto', value: 0 }, letterSpacing: { unit: 'px', value: 0 } },
+  ];
+  const j = JSON.parse(exportTokens(tokens, W3C, styles));
+  assert.equal(j.global.color.primary.$root.$value, '#ff0000');
+  assert.equal(j.global.color.primary.hover.$value, '#0000ff');
+  assert.equal(j.semantic.color.brand.$value, '{color.primary.$root}');
+  assert.equal(j.global['font-weight'].bold.$root.$value, 700);
+  assert.equal(j.global['font-weight']['bold-style'].$value, 'italic', 'italic 짝 키는 부모 안 형제');
+  assert.equal(j.typography.typography.body.$root.$type, 'typography');
+  assert.equal(j.typography.typography.body.large.$type, 'typography');
+});
+
+test('B.133 RA-D11 — 내보내기 숫자는 소수 셋째 자리 · 투명도는 0–1', () => {
+  const tokens = [
+    { name: 'spacing/0_1', collection: 'Global', type: 'FLOAT', kind: 'spacing', value: 0.10000000149011612 },
+    { name: 'font-size/14_4', collection: 'Global', type: 'FLOAT', kind: 'fontSize', value: 14.399999618530273 },
+    { name: 'opacity/50', collection: 'Global', type: 'FLOAT', kind: 'opacity', value: 50 },
+    { name: 'num/a', collection: 'Global', type: 'FLOAT', kind: 'other', value: 0.10000000149011612 }, // 용도 · 이름으로 종류를 못 정한 숫자(실기 2 fail)
+  ];
+  const styles = [{ name: 'cap', fontFamily: 'Inter', fontStyle: 'Regular', fontSize: 14.399999618530273, lineHeight: { unit: 'percent', value: 123.4567 }, letterSpacing: { unit: 'px', value: 1.2349 } }];
+  const css = exportTokens(tokens, OPTS, styles);
+  assert.ok(css.includes('--spacing-0_1: 0.1px;'), css);
+  assert.ok(css.includes('--font-size-14_4: 14.4px;'));
+  assert.ok(css.includes('--opacity-50: 0.5;'));
+  assert.ok(css.includes('--typography-cap-font-size: 14.4px;'));
+  assert.ok(css.includes('--typography-cap-line-height: 123.457%;'));
+  assert.ok(css.includes('--typography-cap-letter-spacing: 1.235px;'));
+  const j = JSON.parse(exportTokens(tokens, { ...OPTS, format: 'w3c' }));
+  assert.equal(j.global.spacing['0_1'].$value, '0.1px');
+  assert.equal(j.global.opacity['50'].$value, 0.5);
+  assert.equal(j.global.num.a.$value, 0.1);
+  assert.ok(css.includes('--num-a: 0.1;'));
+});
+
+test('B.132 RA-D2 — 영어 낱말 표는 자기 키만(constructor · toString)', () => {
+  assert.equal(pascalCase('constructor'), 'Constructor');
+  assert.equal(pascalCase('to string'), 'ToString');
+});
+
+test('B.132 RA-D8 ④ — 항목 모양이 틀린 생성 기록은 없는 기록과 같다', () => {
+  const ok = { v: 1, runId: 'r', sectionId: 's', units: [{ unitId: 'u', state: 'todo', nodeIds: [] }], plan: { units: [{ id: 'u', kind: 'single', variants: { members: [], selected: [''], defaultCombo: '', total: 1 } }] } };
+  assert.equal(isGenRecord(ok), true);
+  assert.equal(isGenRecord({ ...ok, units: [null] }), false);
+  assert.equal(isGenRecord({ ...ok, units: [{ unitId: 1, nodeIds: [] }] }), false);
+  assert.equal(isGenRecord({ ...ok, plan: { units: [{ id: 'u', variants: [] }] } }), false);
+  assert.equal(isGenRecord({ ...ok, plan: { units: ['x'] } }), false);
+});
+
 /* ---------- B.131 텍스트 스타일 내보내기 — 연결된 칸은 변수 참조로(ia-v4 §2.17 TV-D1–TV-D3) ---------- */
 {
   const V = (id, name, tier, kind, val, extra = {}) => ({ id, name, tier, type: typeof val === 'string' && !extra.alias ? 'STRING' : 'FLOAT', kind, ...(extra.alias ? { alias: extra.alias } : { value: val }), ...extra });

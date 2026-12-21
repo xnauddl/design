@@ -234,6 +234,8 @@ export interface CgGenRecord {
   plan: CgGenerationPlan;
   /** 승인 단위만(rejected 없음) · 실행 순서. */
   units: CgGenUnitRec[];
+  /** Section이 안 보여 다시 열 때 failed로 바꾼 기록(RA-D7) — 같은 이름의 다른 파일이었을 수 있어 Section이 보이면 running으로 되돌린다. */
+  lostSection?: true;
 }
 export const CG_GEN_PREFIX = 'cg.gen/';
 export const cgGenFilePrefix = (fileName: string): string => `${CG_GEN_PREFIX}${encodeURIComponent(fileName)}/`;
@@ -242,7 +244,11 @@ export const GEN_KEEP_MS = 30 * 24 * 3600 * 1000;
 
 export function isGenRecord(x: unknown): x is CgGenRecord {
   const r = x as CgGenRecord;
-  return !!r && typeof r === 'object' && r.v === 1 && typeof r.runId === 'string' && typeof r.sectionId === 'string' && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units);
+  if (!(!!r && typeof r === 'object' && r.v === 1 && typeof r.runId === 'string' && typeof r.sectionId === 'string' && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units))) return false;
+  // 항목 모양까지(RA-D8 ④) — 깨진 기록은 없는 기록과 같다.
+  const obj = (u: unknown): u is Record<string, unknown> => !!u && typeof u === 'object';
+  if (!r.units.every((u) => obj(u) && typeof u.unitId === 'string' && Array.isArray(u.nodeIds))) return false;
+  return r.plan.units.every((u) => obj(u) && typeof u.id === 'string' && obj(u.variants) && Array.isArray((u.variants as { selected?: unknown }).selected));
 }
 /** 결과 줄 — 무리(성공 · 취소 · 실패) + 사유(성공 줄은 없음 — B.114 CG14-D3). */
 export interface GenResLine { name: string; kind: 'ok' | 'cancel' | 'fail'; reason?: GenReason }

@@ -1454,6 +1454,7 @@
     const n = parseInt(m[1], 16);
     return { r: (n >> 16 & 255) / 255, g: (n >> 8 & 255) / 255, b: (n & 255) / 255 };
   }
+  var opacityPct = (o) => Math.round(o * 1e4) / 100;
   function roundAlpha(a) {
     return Math.round(clamp01(a != null ? a : 1) * 100) / 100;
   }
@@ -3416,10 +3417,11 @@
     }
     return fieldAliases(node, field);
   }
-  function swapSource(ctx, list) {
-    if (ctx.noNewRoles || !ctx.index.swapIds.size) return void 0;
+  function swapSource(ctx, list, node) {
+    const ix = ctx.ixOf(node);
+    if (ctx.noNewRoles || !ix.swapIds.size) return void 0;
     const id = soleAliasId(list);
-    return id && ctx.index.swapIds.has(id) ? ctx.index.byId.get(id) : void 0;
+    return id && ix.swapIds.has(id) ? ix.byId.get(id) : void 0;
   }
   function pushSwap(ctx, from, base, kind) {
     var _a, _b;
@@ -3600,8 +3602,27 @@
     return pickOwner(role, void 0, isKnownRole);
   }
   async function bindSelection(selection2, apply = true, hooks = {}, opts = {}) {
-    var _a, _b, _c, _d, _e;
-    const index = await buildIndex({ excludeImported: !!opts.noNewRoles });
+    var _a, _b, _c, _d, _e, _f;
+    const baseRead = await readVarInfos();
+    const excl = { excludeImported: !!opts.noNewRoles };
+    const index = indexFrom(baseRead, excl);
+    const ixBySig = /* @__PURE__ */ new Map([["", index]]);
+    const comboByNode = /* @__PURE__ */ new Map();
+    const comboOfNode = (node) => {
+      let c = comboByNode.get(node.id);
+      if (!c) {
+        const combo = modeComboOf(node, baseRead.cols);
+        comboByNode.set(node.id, c = { sig: comboSig(combo), combo });
+      }
+      return c;
+    };
+    const sigOf2 = (node) => comboOfNode(node).sig;
+    const ixOf = (node) => {
+      const { sig, combo } = comboOfNode(node);
+      let ix = ixBySig.get(sig);
+      if (!ix) ixBySig.set(sig, ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo), excl));
+      return ix;
+    };
     const mains = await collectLocalMains(selection2);
     const mainRoots = mains.units.flatMap((u) => u.roots);
     const localVars = await figma.variables.getLocalVariablesAsync();
@@ -3611,6 +3632,8 @@
     const preview = { candidates: [], nodeIndex: [], skips: [], skipSeen: /* @__PURE__ */ new Set() };
     const ctx = {
       index,
+      ixOf,
+      sigOf: sigOf2,
       res,
       preview,
       slots: [],
@@ -3675,7 +3698,7 @@
       if (r.swapped) res.swapped = r.swapped;
       if (r.mainsBound.length) res.mainsBound = r.mainsBound;
       for (const c of preview.candidates) {
-        const id = c.newRole ? r.createdIds[c.newRole.name] : void 0;
+        const id = c.newRole ? r.createdIds[roleKey(c.newRole.name, (_d = c.modeSig) != null ? _d : "")] : void 0;
         if (id) c.variableId = id;
       }
     }
@@ -3685,10 +3708,10 @@
       res.nodes = pruneToAffected(preview.nodeIndex, res.candidates, skips);
       res.skips = skips;
       const layers = {};
-      for (const s of preview.skips) layers[s.reason] = ((_d = layers[s.reason]) != null ? _d : 0) + 1;
+      for (const s of preview.skips) layers[s.reason] = ((_e = layers[s.reason]) != null ? _e : 0) + 1;
       res.skipLayers = layers;
     }
-    (_e = hooks.onProgress) == null ? void 0 : _e.call(hooks, prog.done, prog.total);
+    (_f = hooks.onProgress) == null ? void 0 : _f.call(hooks, prog.done, prog.total);
     return res;
   }
   function keyOfValue(type, val) {
@@ -3698,11 +3721,58 @@
     if (type === "STRING") return typeof val === "string" ? valueKeyOf("text", val) : null;
     return null;
   }
-  async function readVarInfos() {
-    var _a, _b, _c, _d;
+  async function readVarInfos(combo) {
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const vars = await figma.variables.getLocalVariablesAsync();
-    const modeOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+    return infosFrom(cols, vars, combo);
+  }
+  function modeComboOf(node, cols) {
+    var _a;
+    if (!node) return null;
+    const read = (n, key) => {
+      try {
+        const v = n[key];
+        return v && typeof v === "object" ? v : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const resolved = (_a = read(node, "resolvedVariableModes")) != null ? _a : {};
+    const pick = /* @__PURE__ */ new Map();
+    for (const c of cols) if (resolved[c.id]) pick.set(c.id, resolved[c.id]);
+    if (pick.size < cols.length) {
+      let cur = node;
+      for (let i = 0; cur && i < 200; i++) {
+        const ex = read(cur, "explicitVariableModes");
+        if (ex) {
+          for (const c of cols) if (!pick.has(c.id) && ex[c.id]) pick.set(c.id, ex[c.id]);
+        }
+        if (cur.type === "PAGE" || cur.type === "DOCUMENT" || pick.size === cols.length) break;
+        try {
+          cur = cur.parent;
+        } catch (e) {
+          break;
+        }
+      }
+    }
+    let out = null;
+    for (const c of cols) {
+      const m = pick.get(c.id);
+      if (m && m !== c.defaultModeId && c.modes.some((x) => x.modeId === m)) (out != null ? out : out = {})[c.id] = m;
+    }
+    return out;
+  }
+  var comboSig = (c) => c ? Object.keys(c).sort().map((k) => `${k}=${c[k]}`).join("|") : "";
+  function modesWith(cols, combo) {
+    const m = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+    if (combo) {
+      for (const [k, v] of Object.entries(combo)) if (m.has(k)) m.set(k, v);
+    }
+    return m;
+  }
+  function infosFrom(cols, vars, combo) {
+    var _a, _b, _c, _d;
+    const modeOf = modesWith(cols, combo);
     const colIdx = new Map(cols.map((c, i) => [c.id, i]));
     const owned = ownedCollections(cols);
     const gId = (_a = owned.global) == null ? void 0 : _a.id;
@@ -3751,9 +3821,9 @@
     }
     return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf: valueOf2 };
   }
-  async function buildIndex(opts = {}) {
+  var roleKey = (name, sig) => sig ? `${name}\0${sig}` : name;
+  function indexFrom(read, opts = {}) {
     var _a, _b;
-    const read = await readVarInfos();
     const tierOf = collectionTiers(read.cols, read.vars);
     const entries = [];
     const semNames = /* @__PURE__ */ new Map();
@@ -3856,11 +3926,12 @@
   function resolveSlots(ctx) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const { res, preview } = ctx;
-    const infos = ctx.index.infos;
     const emit = (s, e, scopeAdd) => {
       res.bound++;
       const c = candOf(s, e.variable.id, e.variable.name, e.tier, entryDisplay(e, s), entryAlpha(e), e.type);
       if (scopeAdd) c.scopeAdd = scopeAdd;
+      const sig = ctx.sigOf(s.node);
+      if (sig) c.modeSig = sig;
       preview.candidates.push(c);
     };
     const rawOfEntry = (e) => {
@@ -3909,13 +3980,24 @@
         for (const sl of rest) colorBase.set(sl, __spreadValues({ base: `color/${use}/${(_e = bases2.get(colorSlotKey(sl.display, sl.bg, sl.alpha))) != null ? _e : "default"}` }, ref2 ? { refHex: ref2 } : {}));
       }
     }
-    const split = splitPlaces(ctx.slots.map((s) => {
-      var _a2;
-      return placeOf(s, (_a2 = colorBase.get(s)) == null ? void 0 : _a2.base);
-    }), infos);
+    const bySig = /* @__PURE__ */ new Map();
+    for (const s of ctx.slots) {
+      const sig = ctx.sigOf(s.node);
+      const arr = bySig.get(sig);
+      if (arr) arr.push(s);
+      else bySig.set(sig, [s]);
+    }
     const pickOf = /* @__PURE__ */ new Map();
-    for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
-    if (split.make.length && !ctx.createNew) res.make = split.make;
+    const makeAll = [];
+    for (const list of bySig.values()) {
+      const split = splitPlaces(list.map((s) => {
+        var _a2;
+        return placeOf(s, (_a2 = colorBase.get(s)) == null ? void 0 : _a2.base);
+      }), ctx.ixOf(list[0].node).infos);
+      for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
+      makeAll.push(...split.make);
+    }
+    if (makeAll.length && !ctx.createNew) res.make = makeAll;
     const pending = [];
     const pendOf = (s, g, scopeAdd, rawOf) => {
       var _a2;
@@ -3925,9 +4007,10 @@
     for (const s of ctx.slots) {
       const pick = pickOf.get(s);
       if (s.fromId) {
-        const from = ctx.index.byId.get(s.fromId);
+        const ix = ctx.ixOf(s.node);
+        const from = ix.byId.get(s.fromId);
         const fromRaw = rawOfEntry(from);
-        const pe = pick ? ctx.index.byId.get(pick.variable.id) : void 0;
+        const pe = pick ? ix.byId.get(pick.variable.id) : void 0;
         if (!pick || !pe || pick.alias && pick.variable.id === s.fromId) note(res, "already-bound", s.node, preview, s.field);
         else if (rawOfEntry(pe) === fromRaw) {
           if (pick.alias) emit(s, pe, pick.scopeAdd);
@@ -3947,7 +4030,7 @@
         else skip(res, s.noMatchReason, s.node, preview, s.field);
         continue;
       }
-      const e = ctx.index.byId.get(pick.variable.id);
+      const e = ctx.ixOf(s.node).byId.get(pick.variable.id);
       if (pick.alias || ctx.noNewRoles) emit(s, e, pick.scopeAdd);
       else pendOf(s, e, pick.scopeAdd);
     }
@@ -3996,12 +4079,12 @@
         scopesOfRole.set(name, scopes);
       }
       res.bound++;
-      preview.candidates.push(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, candOf(p.slot, `new:${name}`, name, 2, entryDisplay(g, p.slot), entryAlpha(g), g.type)), {
+      preview.candidates.push(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, candOf(p.slot, `new:${name}`, name, 2, entryDisplay(g, p.slot), entryAlpha(g), g.type)), {
         // 타입 = 가리킬 원시값(TR-18)
         // 가리킬 원시값은 그 자리가 고른 것이다 — 용도 예외의 용도는 이 변수에 더한다(다른 자리의 사용자 변수에 더하지 않게).
         newRole: __spreadValues({ name, globalId: g.variable.id, scopes }, p.rawOf ? { rawOf: p.rawOf } : {}),
         newRoleGlobalName: g.variable.name
-      }), p.scopeAdd ? { scopeAdd: p.scopeAdd } : {}), p.slot.fromId ? { fromId: p.slot.fromId } : {}));
+      }), p.scopeAdd ? { scopeAdd: p.scopeAdd } : {}), p.slot.fromId ? { fromId: p.slot.fromId } : {}), ctx.sigOf(p.slot.node) ? { modeSig: ctx.sigOf(p.slot.node) } : {}));
     }
   }
   function sourceOf(s) {
@@ -4151,7 +4234,7 @@
           const h = rgbToHex(p.color);
           ctx.brandCounts.set(h, ((_a2 = ctx.brandCounts.get(h)) != null ? _a2 : 0) + 1);
         }
-        const from = swapSource(ctx, colorAliases(p, node, key, i));
+        const from = swapSource(ctx, colorAliases(p, node, key, i), node);
         if (from) {
           if (itemAlpha(p) === 0) return;
           useBg();
@@ -4283,13 +4366,13 @@
     }
   }
   function bindRadius(node, ctx) {
-    if (!("cornerRadius" in node)) return;
+    if (!("topLeftRadius" in node)) return;
     const r = node.cornerRadius;
     const corners = ["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"];
     const values = corners.map((c) => r !== figma.mixed && typeof r === "number" ? r : Number(node[c]) || 0);
     if (r !== figma.mixed && !(typeof r === "number" && r > 0)) return;
     const { width, height } = node;
-    const named = pillCorners(values, width, height, ctx.index.radiusKeys);
+    const named = pillCorners(values, width, height, ctx.ixOf(node).radiusKeys);
     corners.forEach((c, i) => {
       if (!(values[i] > 0)) return;
       const pill = named[i] !== values[i];
@@ -4301,7 +4384,7 @@
     if (!("opacity" in node)) return;
     const o = node.opacity;
     if (typeof o !== "number" || o >= 1 || o <= 0) return;
-    tryBind(ctx, node, "opacity", o, simpleNumericName("opacity"));
+    tryBind(ctx, node, "opacity", opacityPct(o), simpleNumericName("opacity"));
   }
   function bindStroke(node, ctx) {
     const { res, preview } = ctx;
@@ -4313,7 +4396,7 @@
     const sideValues = sides.map((sd) => Number(node[sd]) || 0);
     const one = (field, v) => {
       if (!(v > 0)) return;
-      const from = swapSource(ctx, fieldAliases(node, field));
+      const from = swapSource(ctx, fieldAliases(node, field), node);
       if (from) {
         pushSwap(ctx, from, { node, field, allowed: numAllowed(field), usage: strokeName(field, sideValues) }, "num");
         return;
@@ -4347,7 +4430,7 @@
     effects.forEach((e, i) => {
       if (e.type !== "DROP_SHADOW" && e.type !== "INNER_SHADOW") return;
       if (e.visible === false) return;
-      const from = swapSource(ctx, colorAliases(e, node, "effects", i));
+      const from = swapSource(ctx, colorAliases(e, node, "effects", i), node);
       if (from) {
         if (itemAlpha(e) !== 0) pushSwap(ctx, from, { node, field: "effects", index: i, allowed: EFFECT_SCOPES, usage: "shadow" }, "color");
         return;
@@ -4374,7 +4457,7 @@
       if (node.lineHeight !== figma.mixed && node.lineHeight.unit === "PIXELS" && node.lineHeight.value > 0) note(res, "styled", node, preview, "lineHeight");
       if (node.letterSpacing !== figma.mixed && node.letterSpacing.unit === "PIXELS" && node.letterSpacing.value !== 0) note(res, "styled", node, preview, "letterSpacing");
       const fam2 = node.fontName.family;
-      if (ctx.index.entries.some((e) => e.str === fam2 && scopeOk(e.scopes, ["FONT_FAMILY"]))) note(res, "styled", node, preview, "fontFamily");
+      if (ctx.ixOf(node).entries.some((e) => e.str === fam2 && scopeOk(e.scopes, ["FONT_FAMILY"]))) note(res, "styled", node, preview, "fontFamily");
       return;
     }
     try {
@@ -4388,7 +4471,7 @@
     if (node.letterSpacing !== figma.mixed && node.letterSpacing.unit === "PIXELS") tryBindText(ctx, node, "letterSpacing", node.letterSpacing.value);
     if (node.characters.length === 0) return;
     const fam = node.fontName.family;
-    const from = swapSource(ctx, textAliases(node, "fontFamily"));
+    const from = swapSource(ctx, textAliases(node, "fontFamily"), node);
     if (from) {
       pushSwap(ctx, from, { node, field: "fontFamily", allowed: ["FONT_FAMILY"], usage: textUsageName("fontFamily") }, "text");
       return;
@@ -4398,7 +4481,7 @@
       note(res, st, node, preview, "fontFamily");
       return;
     }
-    if (!ctx.index.entries.some((e) => e.str === fam && scopeOk(e.scopes, ["FONT_FAMILY"]))) return;
+    if (!ctx.ixOf(node).entries.some((e) => e.str === fam && scopeOk(e.scopes, ["FONT_FAMILY"]))) return;
     ctx.slots.push({ node, field: "fontFamily", kind: "text", value: fam, display: fam, allowed: ["FONT_FAMILY"], usage: textUsageName("fontFamily"), noMatchReason: "no-match" });
   }
   function tryBindText(ctx, node, field, value) {
@@ -4410,7 +4493,7 @@
       skip(res, "empty-text", node, preview, field);
       return;
     }
-    const from = swapSource(ctx, textAliases(node, field));
+    const from = swapSource(ctx, textAliases(node, field), node);
     if (from) {
       pushSwap(ctx, from, { node, field, allowed: [FIELD_SCOPE[field]], usage: textUsageName(field) }, "text");
       return;
@@ -4424,7 +4507,7 @@
   }
   function tryBind(ctx, node, field, value, usage, noMatchReason = "no-match", pillFrom) {
     const allowed = numAllowed(field);
-    const from = swapSource(ctx, fieldAliases(node, field));
+    const from = swapSource(ctx, fieldAliases(node, field), node);
     if (from) {
       pushSwap(ctx, from, { node, field, allowed, usage }, "num");
       return;
@@ -4453,14 +4536,17 @@
     let swapped = 0;
     const created = /* @__PURE__ */ new Map();
     const createdIds = {};
-    const ensureRole = async (spec, global) => {
+    const distinctIds = /* @__PURE__ */ new Set();
+    const ensureRole = async (spec, global, combo) => {
       var _a2;
-      const have = created.get(spec.name);
+      const k = roleKey(spec.name, comboSig(combo));
+      const have = created.get(k);
       if (have) return have;
-      const v = await createRole(spec, global);
-      created.set(spec.name, v);
-      createdIds[spec.name] = v.id;
-      (_a2 = hooks.onCreated) == null ? void 0 : _a2.call(hooks, created.size);
+      const v = await createRole(spec, global, combo);
+      created.set(k, v);
+      createdIds[k] = v.id;
+      distinctIds.add(v.id);
+      (_a2 = hooks.onCreated) == null ? void 0 : _a2.call(hooks, distinctIds.size);
       return v;
     };
     for (let start = 0; start < items.length; start += LINK_CHUNK) {
@@ -4481,13 +4567,21 @@
       }
       const roots = [...nodes.values()].filter((n) => !!n);
       liveVarIds = await collectLiveVarIds(roots, localIds, false);
-      const valueCache = /* @__PURE__ */ new Map();
-      const variableOf = async (id) => {
+      const comboCache = /* @__PURE__ */ new Map();
+      const comboOfItem = (n) => {
         var _a2;
-        if (valueCache.has(id)) return (_a2 = valueCache.get(id)) != null ? _a2 : null;
+        if (!n) return null;
+        if (!comboCache.has(n.id)) comboCache.set(n.id, modeComboOf(n, cols));
+        return (_a2 = comboCache.get(n.id)) != null ? _a2 : null;
+      };
+      const valueCache = /* @__PURE__ */ new Map();
+      const variableOf = async (id, combo) => {
+        var _a2;
+        const k = `${id}\0${comboSig(combo)}`;
+        if (valueCache.has(k)) return (_a2 = valueCache.get(k)) != null ? _a2 : null;
         const v = await figma.variables.getVariableByIdAsync(id);
-        const entry = v ? { variable: v, value: await resolveValue(v, modeOf) } : null;
-        valueCache.set(id, entry);
+        const entry = v ? { variable: v, value: await resolveValue(v, combo ? modesWith(cols, combo) : modeOf) } : null;
+        valueCache.set(k, entry);
         return entry;
       };
       const sizeTargetCache = /* @__PURE__ */ new Map();
@@ -4500,19 +4594,20 @@
       const rangePaints = /* @__PURE__ */ new Map();
       for (const it of chunk) {
         const node = (_a = nodes.get(it.nodeId)) != null ? _a : null;
-        const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId);
+        const combo = comboOfItem(node);
+        const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId, combo);
         if (!node || !vv) {
           fail("changed", node, it.field);
           continue;
         }
         const { value } = vv;
-        const fromV = it.fromId ? await variableOf(it.fromId) : null;
+        const fromV = it.fromId ? await variableOf(it.fromId, combo) : null;
         const sameAsFrom = () => !!fromV && sameVarValue(fromV.value, value);
         const scopesOf2 = () => {
           var _a2;
           return it.newRole ? it.newRole.scopes : (_a2 = scopesOf(vv.variable)) != null ? _a2 : ["ALL_SCOPES"];
         };
-        const target = async () => it.newRole ? ensureRole(it.newRole, vv.variable) : vv.variable;
+        const target = async () => it.newRole ? ensureRole(it.newRole, vv.variable, combo) : vv.variable;
         try {
           if (it.range) {
             const r = it.range;
@@ -4665,7 +4760,8 @@
             fail(st, node, it.field);
             continue;
           }
-          const cur = node[it.field];
+          const raw = node[it.field];
+          const cur = it.field === "opacity" && typeof raw === "number" ? opacityPct(raw) : raw;
           const pillOk = () => {
             const { width, height } = node;
             return it.pillFrom != null && typeof cur === "number" && typeof value === "number" && sameNumber(value, PILL_RADIUS) && sameNumber(cur, it.pillFrom) && isPillRadius(cur, width, height);
@@ -4723,11 +4819,11 @@
       if (hooks.yieldToEvents) await hooks.yieldToEvents();
     }
     const skips = capSkipsByReason(preview.skips, SKIP_PREVIEW_CAP);
-    return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: created.size, swapped, createdIds, mainsBound: [...mainsBound] };
+    return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: distinctIds.size, swapped, createdIds, mainsBound: [...mainsBound] };
   }
-  async function createRole(spec, global) {
+  async function createRole(spec, global, combo = null) {
     var _a, _b, _c, _d;
-    const read = await readVarInfos();
+    const read = await readVarInfos(combo);
     const { cols, vars: all } = read;
     const tiers = collectionTiers(cols, all);
     const col = ensureOwnedCollection(cols, "semantic");
@@ -5279,7 +5375,7 @@
     if (node.layoutSizingVertical === "FIXED") addSize(node.height, "height");
   }
   function collectRadius(acc, node) {
-    if (!("cornerRadius" in node)) return;
+    if (!("topLeftRadius" in node)) return;
     const r = node.cornerRadius;
     const corners = ["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"];
     if (r !== figma.mixed && typeof r !== "number") return;
@@ -5316,7 +5412,7 @@
     if (!("opacity" in node)) return;
     const o = node.opacity;
     if (typeof o !== "number" || o >= 1 || o <= 0) return;
-    const v = round(o);
+    const v = opacityPct(o);
     add(acc, { name: numberTokenName("opacity", v), category: "opacity", value: v }, "opacity", node.id, simpleNumericName("opacity"), void 0, fieldPlace(acc, node, "opacity"));
   }
   function collectEffects(acc, node) {
@@ -5506,13 +5602,15 @@
     if (WEIGHT_NAMES[cleaned] != null) return { weight: WEIGHT_NAMES[cleaned], italic };
     return /^\d+$/.test(cleaned) ? { weight: Number(cleaned), italic } : null;
   }
+  var num3 = (n) => Number(n.toFixed(3));
+  var opacity01 = (v) => num3(Number(v) / 100);
   function dimension(token, opts) {
     const n = Number(token.value);
     if (token.kind === "fontSize" && opts.fontSizeUnit === "rem") {
       const r = n / opts.base;
       return `${Number(r.toFixed(4))}rem`;
     }
-    return `${n}px`;
+    return `${num3(n)}px`;
   }
   function cssLiteral(token, opts) {
     var _a;
@@ -5522,12 +5620,12 @@
       case "fontFamily":
         return String(token.value);
       case "opacity":
-        return String(token.value);
+        return String(opacity01(token.value));
       case "lineHeight":
       case "letterSpacing":
-        return (_a = token.description) != null ? _a : `${Number(token.value)}px`;
+        return (_a = token.description) != null ? _a : `${num3(Number(token.value))}px`;
       case "fontWeight":
-        return String(splitWeightStyle(token.value).weight);
+        return String(num3(splitWeightStyle(token.value).weight));
       case "fontSize":
       case "spacing":
       case "radius":
@@ -5536,7 +5634,7 @@
       case "effectFloat":
         return dimension(token, opts);
       default:
-        return String(token.value);
+        return typeof token.value === "number" ? String(num3(token.value)) : String(token.value);
     }
   }
   function cssKebab(input) {
@@ -5724,21 +5822,36 @@
     letterSpacing: "letterSpacing"
     // 비표준
   };
-  var w3cRef = (name) => `{${name.split("/").filter(Boolean).join(".")}}`;
-  function w3cValue(token, opts) {
+  var segsOf = (name) => name.split("/").filter(Boolean);
+  function rootedNames(names) {
+    const all = /* @__PURE__ */ new Set();
+    const prefixes = /* @__PURE__ */ new Set();
+    for (const n of names) {
+      const segs = segsOf(n);
+      all.add(segs.join("/"));
+      for (let i = 1; i < segs.length; i++) prefixes.add(segs.slice(0, i).join("/"));
+    }
+    return new Set([...all].filter((n) => prefixes.has(n)));
+  }
+  var w3cPath = (name, rooted) => {
+    const segs = segsOf(name);
+    return rooted.has(segs.join("/")) ? [...segs, "$root"] : segs;
+  };
+  var w3cRef = (name, rooted) => `{${w3cPath(name, rooted).join(".")}}`;
+  function w3cValue(token, opts, rooted) {
     var _a, _b;
-    if (token.aliasOf) return w3cRef(token.aliasOf);
+    if (token.aliasOf) return w3cRef(token.aliasOf, rooted);
     switch (token.kind) {
       case "color":
       case "fontFamily":
         return String(token.value);
       case "lineHeight":
       case "letterSpacing":
-        return (_a = token.description) != null ? _a : `${Number(token.value)}px`;
+        return (_a = token.description) != null ? _a : `${num3(Number(token.value))}px`;
       case "opacity":
-        return Number(token.value);
+        return opacity01(token.value);
       case "fontWeight":
-        return splitWeightStyle(token.value).weight;
+        return num3(splitWeightStyle(token.value).weight);
       case "fontSize":
       case "spacing":
       case "radius":
@@ -5747,30 +5860,39 @@
       case "effectFloat":
         return dimension(token, opts);
       default:
-        return (_b = token.value) != null ? _b : "";
+        return typeof token.value === "number" ? num3(token.value) : (_b = token.value) != null ? _b : "";
     }
   }
-  function w3cLeaves(t2, opts) {
-    const leaf = { $value: w3cValue(t2, opts) };
+  function w3cLeaves(t2, opts, rooted) {
+    const leaf = { $value: w3cValue(t2, opts, rooted) };
     const ty = W3C_TYPE[t2.kind];
     if (ty) leaf.$type = ty;
     const italic = !t2.aliasOf && t2.kind === "fontWeight" && splitWeightStyle(t2.value).italic;
     return italic ? { leaf, style: { $type: "fontStyle", $value: "italic" } } : { leaf };
   }
-  function w3cTree(tokens, opts) {
-    var _a;
+  function w3cPut(root, name, rooted, leaf, sibling) {
+    const segs = segsOf(name);
+    const path = w3cPath(name, rooted);
+    let node = root;
+    for (let i = 0; i < path.length - 1; i++) {
+      const key = path[i];
+      const cur = node[key];
+      if (!cur) node[key] = {};
+      else if ("$value" in cur) node[key] = { $root: cur };
+      node = node[key];
+    }
+    node[path[path.length - 1]] = leaf;
+    if (sibling) {
+      let parent = root;
+      for (let i = 0; i < segs.length - 1; i++) parent = parent[segs[i]];
+      parent[`${segs[segs.length - 1]}-style`] = sibling;
+    }
+  }
+  function w3cTree(tokens, opts, rooted) {
     const root = {};
     for (const t2 of tokens) {
-      const segs = t2.name.split("/").filter(Boolean);
-      let node = root;
-      for (let i = 0; i < segs.length - 1; i++) {
-        const key = segs[i];
-        if (!node[key] || "$value" in node[key]) node[key] = (_a = node[key]) != null ? _a : {};
-        node = node[key];
-      }
-      const { leaf, style } = w3cLeaves(t2, opts);
-      node[segs[segs.length - 1]] = leaf;
-      if (style) node[`${segs[segs.length - 1]}-style`] = style;
+      const { leaf, style } = w3cLeaves(t2, opts, rooted);
+      w3cPut(root, t2.name, rooted, leaf, style);
     }
     return root;
   }
@@ -5782,14 +5904,19 @@
       root[name] = node;
       order.push(name);
     };
+    const rooted = rootedNames([
+      ...tokens.map((t2) => t2.name),
+      ...modes.flatMap((m) => m.tokens.map((t2) => t2.name)),
+      ...textStyles.map((st) => `${TYPO_PREFIX}/${st.name}`)
+    ]);
     const TIERS = [["Global", "global"], ["Semantic", "semantic"]];
-    for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t2) => t2.collection === tier), opts));
+    for (const [tier, set] of TIERS) put(set, w3cTree(tokens.filter((t2) => t2.collection === tier), opts, rooted));
     const typo = {};
-    textStylesToW3C([...textStyles].sort(byName2), opts, typo, tokens);
+    textStylesToW3C([...textStyles].sort(byName2), opts, typo, tokens, rooted);
     put("typography", typo);
-    const sig = (t2) => JSON.stringify(w3cLeaves(t2, opts));
+    const sig = (t2) => JSON.stringify(w3cLeaves(t2, opts, rooted));
     for (const m of modes) {
-      for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts));
+      for (const [tier, set] of TIERS) put(`${set}-${m.key}`, w3cTree(modeChanged(tokens, m, tier, sig), opts, rooted));
     }
     if (order.length) root.$metadata = { tokenSetOrder: order };
     return JSON.stringify(root, null, 2);
@@ -6007,19 +6134,19 @@
     return lit(cur) === own ? name : void 0;
   }
   var TYPO_PREFIX = "typography";
-  var pct = (n) => `${Number(n.toFixed(2))}%`;
-  var lineHeightStr = (lh) => lh.unit === "auto" ? "normal" : lh.unit === "percent" ? pct(lh.value) : `${Number(lh.value.toFixed(2))}px`;
-  var letterSpacingStr = (ls) => ls.unit === "percent" ? pct(ls.value) : `${Number(ls.value.toFixed(2))}px`;
-  var fontSizeStr = (px, opts) => opts.fontSizeUnit === "rem" ? `${Number((px / opts.base).toFixed(4))}rem` : `${px}px`;
+  var pct = (n) => `${num3(n)}%`;
+  var lineHeightStr = (lh) => lh.unit === "auto" ? "normal" : lh.unit === "percent" ? pct(lh.value) : `${num3(lh.value)}px`;
+  var letterSpacingStr = (ls) => ls.unit === "percent" ? pct(ls.value) : `${num3(ls.value)}px`;
+  var fontSizeStr = (px, opts) => opts.fontSizeUnit === "rem" ? `${Number((px / opts.base).toFixed(4))}rem` : `${num3(px)}px`;
   function styleOwn(st, opts) {
     const { weight, italic } = splitWeightStyle(st.fontStyle);
     return {
       fontFamily: st.fontFamily,
       fontSize: fontSizeStr(st.fontSize, opts),
-      fontWeight: String(weight),
+      fontWeight: String(num3(weight)),
       lineHeight: lineHeightStr(st.lineHeight),
       letterSpacing: letterSpacingStr(st.letterSpacing),
-      weightNum: weight,
+      weightNum: num3(weight),
       italic
     };
   }
@@ -6043,22 +6170,14 @@
     }
     return lines;
   }
-  function textStylesToW3C(styles, opts, root, tokens) {
-    var _a;
+  function textStylesToW3C(styles, opts, root, tokens, rooted) {
     const byTok = new Map(tokens.map((t2) => [t2.name, t2]));
     for (const st of styles) {
-      const segs = [TYPO_PREFIX, ...st.name.split("/").filter(Boolean)];
-      let node = root;
-      for (let i = 0; i < segs.length - 1; i++) {
-        const key = segs[i];
-        if (!node[key] || "$value" in node[key]) node[key] = (_a = node[key]) != null ? _a : {};
-        node = node[key];
-      }
       const own = styleOwn(st, opts);
       const v = (f) => {
         const mine = f === "fontWeight" ? own.weightNum : own[f];
-        const ref = styleRef(st, f, mine, byTok, (t2) => w3cValue(t2, opts));
-        return ref === void 0 ? mine : w3cRef(ref);
+        const ref = styleRef(st, f, mine, byTok, (t2) => w3cValue(t2, opts, rooted));
+        return ref === void 0 ? mine : w3cRef(ref, rooted);
       };
       const value = {
         fontFamily: v("fontFamily"),
@@ -6069,7 +6188,7 @@
         letterSpacing: v("letterSpacing")
       };
       if (own.italic) value.fontStyle = "italic";
-      node[segs[segs.length - 1]] = { $type: "typography", $value: value };
+      w3cPut(root, `${TYPO_PREFIX}/${st.name}`, rooted, { $type: "typography", $value: value });
     }
   }
   function exportTokens(tokens, opts, textStyles = [], modes = []) {
@@ -8883,6 +9002,18 @@
     if (safeOpts.strategy === "layer-renamer") panelOrder(col, selection2);
     return { changes: col.changes, nodes: col.nodes, applied: opts.apply };
   }
+  function ancestorKeep(node) {
+    var _a;
+    const start = node.type === "COMPONENT" && ((_a = node.parent) == null ? void 0 : _a.type) === "COMPONENT_SET" ? node.parent.parent : node.parent;
+    for (let p = start; p && p.type !== "PAGE" && p.type !== "DOCUMENT"; p = p.parent) {
+      const n = p;
+      if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") return "component";
+      if (n.type === "INSTANCE") return "instance";
+      if (n.locked) return "locked";
+      if (!isVisible(n)) return "hidden";
+    }
+    return null;
+  }
   var SEL_ROOTS = /* @__PURE__ */ new Set();
   function normalizeMaxDepth(v) {
     return Number.isFinite(v) ? Math.max(1, Math.round(v)) : 8;
@@ -9594,16 +9725,21 @@
         rootPrefix
       }, opts.strategy === "layer-renamer" && isCanvasScreen(node) ? { canvasScreen: true } : {}), opts.strategy === "layer-renamer" ? { lrThumb: true } : {});
     };
+    const blocked = orderedNodes.map((n) => depth === 0 ? ancestorKeep(n) : null);
+    const decideAt = async (i) => {
+      const b = blocked[i];
+      return b ? { skip: true, keep: b } : decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+    };
     const pre = [];
     if (opts.strategy === "layer-renamer") {
-      for (let i = 0; i < total; i++) pre[i] = await decide(orderedNodes[i], ancestorName, posOf(i), opts, parentRole);
+      for (let i = 0; i < total; i++) pre[i] = await decideAt(i);
       numberLayerSiblings(pre, depth);
     }
     for (let i = 0; i < total; i++) {
       const node = orderedNodes[i];
       const before = node.name;
       const pos = posOf(i);
-      const decided = (_a = pre[i]) != null ? _a : await decide(node, ancestorName, pos, opts, parentRole);
+      const decided = (_a = pre[i]) != null ? _a : await decideAt(i);
       let contextForChildren = before;
       let ctxDepthForChildren = 0;
       let after;
@@ -9634,7 +9770,7 @@
       }
       if (col.layerIdx && depth > 0) col.layerIdx.set(node.id, panelKey((_c = layerIndex == null ? void 0 : layerIndex.get(node.id)) != null ? _c : -1, parentNode));
       col.nodes.push(__spreadValues(__spreadValues(__spreadValues({ id: node.id, name: before, type: node.type, depth, parentId, after, keep: decided.keep, role: decided.role }, nameKey ? { nameKey } : {}), decided.kept ? { kept: true } : {}), decided.clearRole ? { clearRole: true } : {}));
-      if ("children" in node && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
+      if ("children" in node && !blocked[i] && !isSkippedSubtree(node) && // 아이콘 프레임은 안을 짓지 않는다 — LR은 도형 아이콘도(LR-D18), 아이콘 프레임 크기의 탭 · 버튼 묶음은 자식을 처리(LR-D12 보강).
       (opts.strategy === "layer-renamer" ? !isLrIconFrame(node) || decided.role === "tabs" || decided.role === "button-group" || STRUCT_FORM.has(node) || decided.role === "box" || decided.role === "track" || STRUCT_NAV.has(node) && NAV_ROLES.has((_d = decided.role) != null ? _d : "") || STRUCT_DATA.has(node) || AVATAR_UNIT.has(node) : !isIconFrameNode(node)) && (opts.strategy !== "layer-renamer" || depth - judgeBase < opts.maxDepth)) {
         const childDims = decided.passthrough ? parentDims : dims2(node);
         const childBase = pos.canvasScreen && depth - judgeBase > 0 ? depth : judgeBase;
@@ -10495,7 +10631,7 @@
       if (last) {
         const before = w[w.length - 2];
         for (const [head, tails, role] of HINT_PAIRS) if (before === head && tails.includes(last)) return role;
-        if (HINT_EN[last]) return HINT_EN[last];
+        if (Object.prototype.hasOwnProperty.call(HINT_EN, last)) return HINT_EN[last];
         const prev = w[w.length - 2];
         if (prev && NEUTRAL_TAILS.has(last) && NAV_EN.has(prev)) return "nav";
         if (prev === "tab" && (NEUTRAL_TAILS.has(last) || last === "list" || last === "group")) return "tabs";
@@ -14928,7 +15064,7 @@
         sizing: { h: String(f.layoutSizingHorizontal), v: String(f.layoutSizingVertical) }
       });
     }
-    if ("cornerRadius" in node) {
+    if ("topLeftRadius" in node) {
       const r = n.cornerRadius;
       if (r === MIXED()) s.radius = [Number(n.topLeftRadius) || 0, Number(n.topRightRadius) || 0, Number(n.bottomRightRadius) || 0, Number(n.bottomLeftRadius) || 0];
       else if (typeof r === "number" && r) s.radius = r;
@@ -15673,7 +15809,10 @@
   var GEN_KEEP_MS = 30 * 24 * 3600 * 1e3;
   function isGenRecord(x) {
     const r = x;
-    return !!r && typeof r === "object" && r.v === 1 && typeof r.runId === "string" && typeof r.sectionId === "string" && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units);
+    if (!(!!r && typeof r === "object" && r.v === 1 && typeof r.runId === "string" && typeof r.sectionId === "string" && Array.isArray(r.units) && !!r.plan && Array.isArray(r.plan.units))) return false;
+    const obj = (u) => !!u && typeof u === "object";
+    if (!r.units.every((u) => obj(u) && typeof u.unitId === "string" && Array.isArray(u.nodeIds))) return false;
+    return r.plan.units.every((u) => obj(u) && typeof u.id === "string" && obj(u.variants) && Array.isArray(u.variants.selected));
   }
   function genResultSummary(rec) {
     var _a;
@@ -16613,6 +16752,11 @@
         rows.push({ runId, sectionName: s.name, orphan: true });
         continue;
       }
+      if (r.state === "failed" && r.lostSection) {
+        r.state = "running";
+        delete r.lostSection;
+        await store.save(r).catch(() => void 0);
+      }
       if (r.state !== "running") continue;
       const p = r.units.filter((u) => u.state !== "held");
       rows.push({ runId, sectionName: s.name, startedAt: r.startedAt, i: r.units.filter((u) => u.state === "done" || u.state === "failed").length, m: p.length, orphan: false });
@@ -16622,6 +16766,7 @@
       const s = await figma.getNodeByIdAsync(r.sectionId).catch(() => null);
       if (alive4(s)) continue;
       r.state = "failed";
+      r.lostSection = true;
       await store.save(r).catch(() => void 0);
     }
     return rows.sort((a, b) => {
@@ -16667,7 +16812,7 @@
   var APPLY_KEEP_MS = 30 * 24 * 3600 * 1e3;
   function isApplyRecord(x) {
     const r = x;
-    return !!r && typeof r === "object" && r.v === 1 && typeof r.applyRunId === "string" && Array.isArray(r.targets);
+    return !!r && typeof r === "object" && r.v === 1 && typeof r.applyRunId === "string" && Array.isArray(r.targets) && r.targets.every((t2) => !!t2 && typeof t2 === "object");
   }
   function createApplyStore(kv, now = () => Date.now()) {
     return {
@@ -17725,7 +17870,7 @@
     };
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     try {
       switch (msg.type) {
         case "EXTRACT": {
@@ -17936,6 +18081,18 @@
                 return [__spreadProps(__spreadValues({}, rest), { variableId: id })];
               });
             }
+            let freeSwapSkipped = 0;
+            if (!isPaid()) {
+              items = items.flatMap((it) => {
+                if (!it.newRole) return [it];
+                if (it.fromId) {
+                  freeSwapSkipped++;
+                  return [];
+                }
+                const _a2 = it, { newRole } = _a2, rest = __objRest(_a2, ["newRole"]);
+                return [__spreadProps(__spreadValues({}, rest), { variableId: newRole.globalId })];
+              });
+            }
             const r = await bindSelectedItems(items, {
               onProgress: (done, total) => post({ type: "PROGRESS", op: "link", done, total }),
               yieldToEvents: () => new Promise((resolve) => setTimeout(resolve, 0)),
@@ -17960,9 +18117,13 @@
                 if (m && !mainsBound.includes(m)) mainsBound.push(m);
               }
             }
+            if (freeSwapSkipped) {
+              r.skipped += freeSwapSkipped;
+              r.reasons["already-bound"] = ((_f = r.reasons["already-bound"]) != null ? _f : 0) + freeSwapSkipped;
+            }
             if (createSkipped) {
               r.skipped += createSkipped;
-              r.reasons["no-match"] = ((_f = r.reasons["no-match"]) != null ? _f : 0) + createSkipped;
+              r.reasons["no-match"] = ((_g = r.reasons["no-match"]) != null ? _g : 0) + createSkipped;
             }
             post(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ type: "APPLY_RESULT", bound: r.bound, skipped: r.skipped, reasons: r.reasons, skips: r.skips, reqId: msg.reqId, newRoles: r.newRoles }, created ? { created } : {}), r.swapped ? { swapped: r.swapped } : {}), ts ? { textStylesApplied: ts.applied, textStylesSkipped: ts.skipped } : {}), mainsBound.length ? { mainsBound } : {}));
             const hid = await syncHiding();
@@ -18338,7 +18499,7 @@
               if (v.resolvedType === "COLOR" && raw && typeof raw === "object" && "r" in raw) return { value: exportColorHex(raw) };
               return { value: raw };
             };
-            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_g = tiers.get(col.id)) != null ? _g : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
+            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_h = tiers.get(col.id)) != null ? _h : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
             if (v.description) inp.description = v.description;
             const others = col.modes.filter((m) => m.modeId !== col.defaultModeId);
             if (others.length) inp.modeValues = Object.fromEntries(others.map((m) => [m.modeId, read(v.valuesByMode[m.modeId])]));
@@ -18471,7 +18632,7 @@
             }
             throw e;
           }
-          const _h = res, { changed } = _h, r = __objRest(_h, ["changed"]);
+          const _i = res, { changed } = _i, r = __objRest(_i, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "DARK_MODE_RESULT" }, rid(msg)), r));
           const hidD = r.needMigrate ? 0 : await syncHiding();
           if (changed || hidD) {
@@ -18494,7 +18655,7 @@
             }
             throw e;
           }
-          const _i = lres, { changed: lChanged } = _i, lr = __objRest(_i, ["changed"]);
+          const _j = lres, { changed: lChanged } = _j, lr = __objRest(_j, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "LIGHT_MODE_RESULT" }, rid(msg)), lr));
           const hidL = lr.error ? 0 : await syncHiding();
           if (lChanged || hidL) {
@@ -18516,7 +18677,7 @@
             }
             throw e;
           }
-          const _j = ures, { changed: uChanged } = _j, ur = __objRest(_j, ["changed"]);
+          const _k = ures, { changed: uChanged } = _k, ur = __objRest(_k, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "USER_ALIAS_RESULT" }, rid(msg)), ur));
           const hidU = ur.error ? 0 : await syncHiding();
           if (uChanged || hidU) {

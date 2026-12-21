@@ -4,7 +4,7 @@
      새 Semantic 역할을 만들어(같은 값 Global의 별칭) 붙인다. 이미 붙은 연결은 바꾸지도 풀지도 않는다(§2.12 12.8).
    - 프레임 크기(Fixed)·여백(오토레이아웃)·반경·효과·텍스트 지원.
    ============================================================ */
-import { rgbToHex, colorKey, roundAlpha, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
+import { rgbToHex, colorKey, roundAlpha, opacityPct, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
 import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, mergeScopes } from './scopes'; // 용도 규칙
@@ -374,10 +374,11 @@ function textAliases(node: TextNode, field: VariableBindableTextField): unknown[
   return fieldAliases(node, field);
 }
 /** 유료 찾기에서 바꿀 자리면 붙어 있던 플러그인 Global 항목(값을 아는 것만). */
-function swapSource(ctx: Ctx, list: readonly unknown[]): VarEntry | undefined {
-  if (ctx.noNewRoles || !ctx.index.swapIds.size) return undefined;
+function swapSource(ctx: Ctx, list: readonly unknown[], node: SceneNode): VarEntry | undefined {
+  const ix = ctx.ixOf(node); // 자리의 값 = 그 레이어 모드에서의 그 Global 값(RA-D12 — D-T2 기본 모드를 대신함)
+  if (ctx.noNewRoles || !ix.swapIds.size) return undefined;
   const id = soleAliasId(list);
-  return id && ctx.index.swapIds.has(id) ? ctx.index.byId.get(id) : undefined;
+  return id && ix.swapIds.has(id) ? ix.byId.get(id) : undefined;
 }
 /** 바꿀 자리 넣기 — 값은 그 Global의 기본 모드 값. 숫자는 소수 · 0 이하면 이미 연결됨(§2.9a). */
 function pushSwap(ctx: Ctx, from: VarEntry, base: Omit<Slot, 'kind' | 'value' | 'display' | 'alpha' | 'noMatchReason' | 'fromId'>, kind: Slot['kind']): void {
@@ -635,7 +636,27 @@ export async function bindSelection(
   hooks: BindHooks = {}, // UX6: 진행률·취소.
   opts: BindOptions = {},
 ): Promise<BindResult> {
-  const index = await buildIndex({ excludeImported: !!opts.noNewRoles }); // 무료 — 가져온 Semantic은 자동 연결 후보가 아니다(B.128 JI-D10)
+  const baseRead = await readVarInfos();
+  const excl = { excludeImported: !!opts.noNewRoles }; // 무료 — 가져온 Semantic은 자동 연결 후보가 아니다(B.128 JI-D10)
+  const index = indexFrom(baseRead, excl);
+  // 레이어 모드 조합마다 색인 하나(RA-D12) — 처음 볼 때 만든다(읽어 둔 변수로 동기). 레이어마다 조합은 한 번 읽는다.
+  const ixBySig = new Map<string, VarIndexAll>([['', index]]);
+  const comboByNode = new Map<string, { sig: string; combo: ModeCombo | null }>();
+  const comboOfNode = (node: SceneNode): { sig: string; combo: ModeCombo | null } => {
+    let c = comboByNode.get(node.id);
+    if (!c) {
+      const combo = modeComboOf(node, baseRead.cols);
+      comboByNode.set(node.id, (c = { sig: comboSig(combo), combo }));
+    }
+    return c;
+  };
+  const sigOf = (node: SceneNode): string => comboOfNode(node).sig;
+  const ixOf = (node: SceneNode): VarIndexAll => {
+    const { sig, combo } = comboOfNode(node);
+    let ix = ixBySig.get(sig);
+    if (!ix) ixBySig.set(sig, (ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo), excl)));
+    return ix;
+  };
   // 인스턴스의 메인 컴포넌트(§2.11 11번) — 목록 기준을 다 걸은 뒤 메인 단위마다 걷는다.
   const mains = await collectLocalMains(selection);
   const mainRoots = mains.units.flatMap((u) => u.roots);
@@ -648,6 +669,8 @@ export async function bindSelection(
   const preview: Preview = { candidates: [], nodeIndex: [], skips: [], skipSeen: new Set() };
   const ctx: Ctx = {
     index,
+    ixOf,
+    sigOf,
     res,
     preview,
     slots: [],
@@ -715,7 +738,7 @@ export async function bindSelection(
     if (r.mainsBound.length) res.mainsBound = r.mainsBound;
     // 결과 트리에는 실제로 만든 역할의 id를 싣는다.
     for (const c of preview.candidates) {
-      const id = c.newRole ? r.createdIds[c.newRole.name] : undefined;
+      const id = c.newRole ? r.createdIds[roleKey(c.newRole.name, c.modeSig ?? '')] : undefined; // 자기 모드로 만든 역할(RA-D12)
       if (id) c.variableId = id;
     }
   }
@@ -761,10 +784,60 @@ function keyOfValue(type: VariableResolvedDataType, val: VariableValue | undefin
  * 대상이 로컬 변수가 아니면(라이브러리 · 삭제된 변수) 값을 모르는 변수다(후보가 아니다).
  * 컬렉션의 계층 판정(`tiers.ts`)은 쓰지 않는다 — 갈래는 플러그인 Global · 플러그인 Semantic · 그 밖(사용자) 셋뿐이다.
  */
-export async function readVarInfos(): Promise<VarRead> {
+export async function readVarInfos(combo?: ModeCombo | null): Promise<VarRead> {
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   const vars = await figma.variables.getLocalVariablesAsync();
-  const modeOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+  return infosFrom(cols, vars, combo);
+}
+
+/**
+ * 모드 조합(RA-D12) — 컬렉션 id → 모드 id, 기본 모드와 다른 것만. 비면 null(기본 모드).
+ * 레이어의 `resolvedVariableModes`와 조상의 `explicitVariableModes`에서 만든다(`modeComboOf` — 연결 전에는 resolved가 비어 있음).
+ */
+export type ModeCombo = Readonly<Record<string, string>>;
+export function modeComboOf(node: SceneNode | null | undefined, cols: readonly VariableCollection[]): ModeCombo | null {
+  if (!node) return null;
+  // 연결 전에는 Figma가 resolvedVariableModes를 {}로 준다(2026-12-21 실기 3) — 컬렉션마다
+  // ① resolvedVariableModes ② 그 레이어부터 페이지까지 가장 가까운 explicitVariableModes ③ 기본 모드(RA-D12 "모드 읽기").
+  const read = (n: BaseNode, key: 'resolvedVariableModes' | 'explicitVariableModes'): Record<string, string> | null => {
+    try {
+      const v = (n as unknown as Record<string, unknown>)[key];
+      return v && typeof v === 'object' ? (v as Record<string, string>) : null;
+    } catch {
+      return null;
+    }
+  };
+  const resolved = read(node, 'resolvedVariableModes') ?? {};
+  const pick = new Map<string, string>();
+  for (const c of cols) if (resolved[c.id]) pick.set(c.id, resolved[c.id]);
+  if (pick.size < cols.length) {
+    let cur: BaseNode | null = node;
+    for (let i = 0; cur && i < 200; i++) {
+      const ex = read(cur, 'explicitVariableModes');
+      if (ex) for (const c of cols) if (!pick.has(c.id) && ex[c.id]) pick.set(c.id, ex[c.id]);
+      if (cur.type === 'PAGE' || cur.type === 'DOCUMENT' || pick.size === cols.length) break;
+      try { cur = (cur as SceneNode).parent; } catch { break; }
+    }
+  }
+  let out: Record<string, string> | null = null;
+  for (const c of cols) {
+    const m = pick.get(c.id);
+    if (m && m !== c.defaultModeId && c.modes.some((x) => x.modeId === m)) (out ??= {})[c.id] = m;
+  }
+  return out;
+}
+/** 모드 조합의 열쇠(기본 모드 = ''). */
+export const comboSig = (c: ModeCombo | null | undefined): string => (c ? Object.keys(c).sort().map((k) => `${k}=${c[k]}`).join('|') : '');
+/** 컬렉션마다 읽을 모드 — 기본 모드 위에 조합을 얹는다. */
+function modesWith(cols: readonly VariableCollection[], combo?: ModeCombo | null): Map<string, string> {
+  const m = new Map(cols.map((c) => [c.id, c.defaultModeId]));
+  if (combo) for (const [k, v] of Object.entries(combo)) if (m.has(k)) m.set(k, v);
+  return m;
+}
+
+/** 읽어 둔 컬렉션 · 변수로 `VarRead`를 만든다(동기 — 모드 조합마다 다시 쓴다, RA-D12). */
+function infosFrom(cols: VariableCollection[], vars: Variable[], combo?: ModeCombo | null): VarRead {
+  const modeOf = modesWith(cols, combo);
   const colIdx = new Map(cols.map((c, i) => [c.id, i]));
   const owned = ownedCollections(cols);
   const gId = owned.global?.id;
@@ -830,9 +903,14 @@ interface VarIndexAll {
   swapIds: Set<string>;
 }
 
-/** excludeImported — 무료: 가져온 Semantic(`dsl.imported`)을 후보(entries)에서 뺀다. semNames(이름 짓기)는 그대로(docs/json-import.md §5 ②). */
-async function buildIndex(opts: { excludeImported?: boolean } = {}): Promise<VarIndexAll> {
-  const read = await readVarInfos();
+/** 역할 캐시 · 결과 id 열쇠(RA-D12) — (이름, 모드 조합). */
+const roleKey = (name: string, sig: string): string => (sig ? `${name}\u0000${sig}` : name);
+
+/**
+ * 찾기 색인 — 모드 조합마다 하나(RA-D12).
+ * excludeImported — 무료: 가져온 Semantic(`dsl.imported`)을 후보(entries)에서 뺀다. semNames(이름 짓기)는 그대로(docs/json-import.md §5 ②).
+ */
+function indexFrom(read: VarRead, opts: { excludeImported?: boolean } = {}): VarIndexAll {
   const tierOf = collectionTiers(read.cols, read.vars);
   const entries: VarEntry[] = [];
   // Semantic 계층 전부(플러그인 · 사용자)의 이름 → 값 묶음 — 같은 이름이 여러 컬렉션에 있으면 값을 모은다(13.5). 이름 짓기에만 쓴다.
@@ -970,7 +1048,12 @@ const isFrac = (v: number): boolean => Math.abs(v - Math.round(v)) >= 0.005;
 const numReason = (v: number): string => (round2(v) <= 0 ? DROP : isFrac(v) ? 'fraction' : 'no-match'); // 0 이하는 반올림한 값으로 본다(추출 `tokenable`과 같게 — B.39 6회차)
 
 interface Ctx {
+  /** 기본 모드 색인 — 이름 짓기(semNames · 색 기준)에만. 값 비교는 `ixOf(node)`. */
   index: VarIndexAll;
+  /** 그 레이어에 적용되는 모드의 색인(RA-D12 — 모드를 고정하지 않은 레이어는 `index`). */
+  ixOf: (node: SceneNode) => VarIndexAll;
+  /** 그 레이어의 모드 조합 열쇠(기본 = ''). */
+  sigOf: (node: SceneNode) => string;
   res: BindResult;
   preview: Preview;
   slots: Slot[];
@@ -1045,11 +1128,12 @@ interface Pending {
  */
 function resolveSlots(ctx: Ctx): void {
   const { res, preview } = ctx;
-  const infos = ctx.index.infos;
   const emit = (s: Slot, e: VarEntry, scopeAdd?: string): void => {
     res.bound++;
     const c = candOf(s, e.variable.id, e.variable.name, e.tier, entryDisplay(e, s), entryAlpha(e), e.type);
     if (scopeAdd) c.scopeAdd = scopeAdd;
+    const sig = ctx.sigOf(s.node);
+    if (sig) c.modeSig = sig;
     preview.candidates.push(c);
   };
   const rawOfEntry = (e: VarEntry): string => e.info.rawId ?? e.variable.id;
@@ -1104,10 +1188,22 @@ function resolveSlots(ctx: Ctx): void {
     }
   }
 
-  const split = splitPlaces(ctx.slots.map((s) => placeOf(s, colorBase.get(s)?.base)), infos);
+  // 후보 고르기는 레이어 모드 조합마다(RA-D12 — 그 모드의 변수 값으로 견준다). 모드를 고정하지 않은 레이어는 한 묶음(기본 모드).
+  const bySig = new Map<string, Slot[]>();
+  for (const s of ctx.slots) {
+    const sig = ctx.sigOf(s.node);
+    const arr = bySig.get(sig);
+    if (arr) arr.push(s);
+    else bySig.set(sig, [s]);
+  }
   const pickOf = new Map<Slot, CandidatePick>();
-  for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
-  if (split.make.length && !ctx.createNew) res.make = split.make; // B.69 — 무료 찾기는 그 자리가 모두 만들 값 후보라 `make`가 빈다(§2.9c)
+  const makeAll: MakeValue[] = [];
+  for (const list of bySig.values()) {
+    const split = splitPlaces(list.map((s) => placeOf(s, colorBase.get(s)?.base)), ctx.ixOf(list[0].node).infos);
+    for (const { place, pick } of split.link) pickOf.set(place.slot, pick);
+    makeAll.push(...split.make);
+  }
+  if (makeAll.length && !ctx.createNew) res.make = makeAll; // B.69 — 무료 찾기는 그 자리가 모두 만들 값 후보라 `make`가 빈다(§2.9c)
 
   const pending: Pending[] = [];
   const pendOf = (s: Slot, g: VarEntry, scopeAdd?: string, rawOf?: string): void => {
@@ -1119,9 +1215,10 @@ function resolveSlots(ctx: Ctx): void {
     if (s.fromId) {
       // Global에서 바꾸기(§2.9a): 고른 것의 원시값이 붙어 있던 Global의 원시값과 같을 때만 그 결과(별칭 → 그 변수 · 원시값 → 새 역할).
       // 다르면 그 Global의 용도가 맞을 때 그것을 가리키는 새 역할(폴백 — 다크 모드 값 보존), 아니면 · 후보 없음 · 고른 것이 그 Global 자신의 별칭이면 이미 연결됨.
-      const from = ctx.index.byId.get(s.fromId) as VarEntry;
+      const ix = ctx.ixOf(s.node);
+      const from = ix.byId.get(s.fromId) as VarEntry;
       const fromRaw = rawOfEntry(from);
-      const pe = pick ? (ctx.index.byId.get(pick.variable.id) as VarEntry) : undefined;
+      const pe = pick ? (ix.byId.get(pick.variable.id) as VarEntry) : undefined;
       if (!pick || !pe || (pick.alias && pick.variable.id === s.fromId)) note(res, 'already-bound', s.node, preview, s.field);
       else if (rawOfEntry(pe) === fromRaw) {
         if (pick.alias) emit(s, pe, pick.scopeAdd);
@@ -1144,7 +1241,7 @@ function resolveSlots(ctx: Ctx): void {
       else skip(res, s.noMatchReason, s.node, preview, s.field);
       continue;
     }
-    const e = ctx.index.byId.get(pick.variable.id) as VarEntry;
+    const e = ctx.ixOf(s.node).byId.get(pick.variable.id) as VarEntry;
     // 별칭이면 그 변수에. 무료(F6 — §2.3-7)는 원시값에도 바로 붙인다(새 Semantic 없음).
     if (pick.alias || ctx.noNewRoles) emit(s, e, pick.scopeAdd);
     else pendOf(s, e, pick.scopeAdd);
@@ -1205,6 +1302,7 @@ function resolveSlots(ctx: Ctx): void {
       newRoleGlobalName: g.variable.name,
       ...(p.scopeAdd ? { scopeAdd: p.scopeAdd } : {}),
       ...(p.slot.fromId ? { fromId: p.slot.fromId } : {}),
+      ...(ctx.sigOf(p.slot.node) ? { modeSig: ctx.sigOf(p.slot.node) } : {}),
     });
   }
 }
@@ -1396,7 +1494,7 @@ function bindPaints(node: SceneNode, ctx: Ctx, rangeFontsOk = true): void {
         ctx.brandCounts.set(h, (ctx.brandCounts.get(h) ?? 0) + 1);
       }
       // Global에서 바꾸기(§2.9a) — 플러그인 Global에만 붙은 자리(유료). 값은 그 Global의 기본 모드 값.
-      const from = swapSource(ctx, colorAliases(p, node, key, i));
+      const from = swapSource(ctx, colorAliases(p, node, key, i), node);
       if (from) {
         if (itemAlpha(p) === 0) return;
         useBg();
@@ -1557,7 +1655,7 @@ function bindFrame(node: SceneNode, ctx: Ctx): void {
 }
 
 function bindRadius(node: SceneNode, ctx: Ctx): void {
-  if (!('cornerRadius' in node)) return;
+  if (!('topLeftRadius' in node)) return; // RA-D3
   const r = (node as { cornerRadius: number | typeof figma.mixed }).cornerRadius;
   const corners = ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'] as const;
   const values = corners.map((c) => (r !== figma.mixed && typeof r === 'number' ? r : Number((node as unknown as Record<string, number>)[c]) || 0));
@@ -1566,7 +1664,7 @@ function bindRadius(node: SceneNode, ctx: Ctx): void {
   // CORNER_RADIUS를 직접 켠 사용자 변수가 있으면(색인의 판정 집합) 보통 자리다. 판정이 끝난 자리의 값은 하나다:
   // 알약이면 9999(사유 no-match — 원래 값이 소수여도), 아니면 원래 값(사유는 그 값으로). 이름은 판정 뒤의 네 값으로 짓는다.
   const { width, height } = node as unknown as { width: number; height: number };
-  const named = pillCorners(values, width, height, ctx.index.radiusKeys);
+  const named = pillCorners(values, width, height, ctx.ixOf(node).radiusKeys); // 판정 집합도 레이어 모드(RA-D12)
   corners.forEach((c, i) => {
     if (!(values[i] > 0)) return;
     const pill = named[i] !== values[i];
@@ -1579,7 +1677,7 @@ function bindOpacity(node: SceneNode, ctx: Ctx): void {
   if (!('opacity' in node)) return;
   const o = (node as { opacity: number }).opacity;
   if (typeof o !== 'number' || o >= 1 || o <= 0) return; // 1/0은 바인딩 대상 아님
-  tryBind(ctx, node, 'opacity', o, simpleNumericName('opacity') as string);
+  tryBind(ctx, node, 'opacity', opacityPct(o), simpleNumericName('opacity') as string); // 변수 값은 0–100(RA-D10)
 }
 
 function bindStroke(node: SceneNode, ctx: Ctx): void {
@@ -1595,7 +1693,7 @@ function bindStroke(node: SceneNode, ctx: Ctx): void {
   const one = (field: 'strokeWeight' | (typeof sides)[number], v: number): void => {
     if (!(v > 0)) return;
     // Global에서 바꾸기(§2.9a) — 소수 판정보다 먼저(값은 그 Global의 값).
-    const from = swapSource(ctx, fieldAliases(node, field));
+    const from = swapSource(ctx, fieldAliases(node, field), node);
     if (from) { pushSwap(ctx, from, { node, field, allowed: numAllowed(field), usage: strokeName(field, sideValues) }, 'num'); return; }
     // 이미 붙은 것은 소수 판정보다 먼저(§2.11 — 이미 붙은 연결은 바꾸지 않는다, §2.12 12.8).
     const st = stateReason(nodeFieldState(node, field));
@@ -1624,7 +1722,7 @@ function bindEffects(node: SceneNode, ctx: Ctx): void {
   effects.forEach((e, i) => {
     if (e.type !== 'DROP_SHADOW' && e.type !== 'INNER_SHADOW') return;
     if (e.visible === false) return; // 숨긴 효과는 찾지 않는다(extract collectEffects와 같음, §4.1 k ③)
-    const from = swapSource(ctx, colorAliases(e, node, 'effects', i)); // Global에서 바꾸기(§2.9a)
+    const from = swapSource(ctx, colorAliases(e, node, 'effects', i), node); // Global에서 바꾸기(§2.9a)
     if (from) {
       if (itemAlpha(e) !== 0) pushSwap(ctx, from, { node, field: 'effects', index: i, allowed: EFFECT_SCOPES, usage: 'shadow' }, 'color');
       return;
@@ -1655,7 +1753,7 @@ async function bindText(node: SceneNode, ctx: Ctx): Promise<void> {
     if (node.lineHeight !== figma.mixed && node.lineHeight.unit === 'PIXELS' && node.lineHeight.value > 0) note(res, 'styled', node, preview, 'lineHeight');
     if (node.letterSpacing !== figma.mixed && node.letterSpacing.unit === 'PIXELS' && node.letterSpacing.value !== 0) note(res, 'styled', node, preview, 'letterSpacing');
     const fam = node.fontName.family;
-    if (ctx.index.entries.some((e) => e.str === fam && scopeOk(e.scopes, ['FONT_FAMILY']))) note(res, 'styled', node, preview, 'fontFamily');
+    if (ctx.ixOf(node).entries.some((e) => e.str === fam && scopeOk(e.scopes, ['FONT_FAMILY']))) note(res, 'styled', node, preview, 'fontFamily');
     return;
   }
   try {
@@ -1671,14 +1769,14 @@ async function bindText(node: SceneNode, ctx: Ctx): Promise<void> {
   // fontFamily — STRING 변수(FONT_FAMILY)에 정확 일치. 같은 글꼴의 변수가 아예 없으면 지금처럼 세지 않는다.
   if (node.characters.length === 0) return;
   const fam = node.fontName.family;
-  const from = swapSource(ctx, textAliases(node, 'fontFamily')); // Global에서 바꾸기(§2.9a)
+  const from = swapSource(ctx, textAliases(node, 'fontFamily'), node); // Global에서 바꾸기(§2.9a)
   if (from) { pushSwap(ctx, from, { node, field: 'fontFamily', allowed: ['FONT_FAMILY'], usage: textUsageName('fontFamily') as string }, 'text'); return; }
   const st = stateReason(textFieldState(node, 'fontFamily'));
   if (st) {
     note(res, st, node, preview, 'fontFamily');
     return;
   }
-  if (!ctx.index.entries.some((e) => e.str === fam && scopeOk(e.scopes, ['FONT_FAMILY']))) return;
+  if (!ctx.ixOf(node).entries.some((e) => e.str === fam && scopeOk(e.scopes, ['FONT_FAMILY']))) return;
   ctx.slots.push({ node, field: 'fontFamily', kind: 'text', value: fam, display: fam, allowed: ['FONT_FAMILY'], usage: textUsageName('fontFamily') as string, noMatchReason: 'no-match' });
 }
 
@@ -1693,7 +1791,7 @@ function tryBindText(ctx: Ctx, node: TextNode, field: VariableBindableTextField,
     return;
   }
   // Global에서 바꾸기(§2.9a) — 전 구간이 플러그인 Global 하나일 때만.
-  const from = swapSource(ctx, textAliases(node, field));
+  const from = swapSource(ctx, textAliases(node, field), node);
   if (from) { pushSwap(ctx, from, { node, field, allowed: [FIELD_SCOPE[field] as VariableScope], usage: textUsageName(field) as string }, 'text'); return; }
   // 일부 구간에만 붙어 있어도 속성 전체를 건너뛴다 — 빈 구간을 채우지 않는다(§2.11).
   const st = stateReason(textFieldState(node, field));
@@ -1717,7 +1815,7 @@ function tryBind(
 ): void {
   const allowed = numAllowed(field);
   // Global에서 바꾸기(§2.9a) — 알약 판정 없이 그 Global의 값으로(비율 잠긴 크기는 여기 오기 전에 이미 연결됨).
-  const from = swapSource(ctx, fieldAliases(node, field));
+  const from = swapSource(ctx, fieldAliases(node, field), node);
   if (from) { pushSwap(ctx, from, { node, field, allowed, usage }, 'num'); return; }
   const st = stateReason(nodeFieldState(node, field));
   if (st) {
@@ -1810,16 +1908,19 @@ export async function bindSelectedItems(
   };
   const mainsBound = new Set<string>();
   let swapped = 0; // Global에서 바꾼 자리 수(§2.9a)
-  // 새 역할은 이 연결 안에서 이름마다 한 번 만든다(§2.12 12.9).
+  // 새 역할은 이 연결 안에서 (이름, 모드 조합)마다 한 번 만든다(§2.12 12.9 · RA-D12 — Dark 자리에서 고른 역할이 Light 자리에 붙지 않게).
   const created = new Map<string, Variable>();
   const createdIds: Record<string, string> = {};
-  const ensureRole = async (spec: NewRoleRef, global: Variable): Promise<Variable> => {
-    const have = created.get(spec.name);
+  const distinctIds = new Set<string>(); // 새 Semantic 수 = 서로 다른 변수 id 수(RA-D12)
+  const ensureRole = async (spec: NewRoleRef, global: Variable, combo: ModeCombo | null): Promise<Variable> => {
+    const k = roleKey(spec.name, comboSig(combo));
+    const have = created.get(k);
     if (have) return have;
-    const v = await createRole(spec, global);
-    created.set(spec.name, v);
-    createdIds[spec.name] = v.id;
-    hooks.onCreated?.(created.size);
+    const v = await createRole(spec, global, combo);
+    created.set(k, v);
+    createdIds[k] = v.id;
+    distinctIds.add(v.id);
+    hooks.onCreated?.(distinctIds.size);
     return v;
   };
 
@@ -1846,13 +1947,22 @@ export async function bindSelectedItems(
     const roots = [...nodes.values()].filter((n): n is SceneNode => !!n);
     liveVarIds = await collectLiveVarIds(roots, localIds, false);
 
+    // 레이어 모드는 묶음 안에서 노드마다 한 번(RA-D12 — 조상을 걷는다).
+    const comboCache = new Map<string, ModeCombo | null>();
+    const comboOfItem = (n: SceneNode | null): ModeCombo | null => {
+      if (!n) return null;
+      if (!comboCache.has(n.id)) comboCache.set(n.id, modeComboOf(n, cols));
+      return comboCache.get(n.id) ?? null;
+    };
     // 변수 값은 묶음마다 새로 읽는다 — 그 사이 피그마에서 바뀐 값으로 다시 확인하려고.
+    // 값은 그 레이어에 적용되는 모드로 읽는다(RA-D12) — 열쇠 = (변수, 모드 조합).
     const valueCache = new Map<string, { variable: Variable; value: VariableValue | undefined } | null>();
-    const variableOf = async (id: string) => {
-      if (valueCache.has(id)) return valueCache.get(id) ?? null;
+    const variableOf = async (id: string, combo: ModeCombo | null) => {
+      const k = `${id}\u0000${comboSig(combo)}`;
+      if (valueCache.has(k)) return valueCache.get(k) ?? null;
       const v = await figma.variables.getVariableByIdAsync(id);
-      const entry = v ? { variable: v, value: await resolveValue(v, modeOf) } : null;
-      valueCache.set(id, entry);
+      const entry = v ? { variable: v, value: await resolveValue(v, combo ? modesWith(cols, combo) : modeOf) } : null;
+      valueCache.set(k, entry);
       return entry;
     };
 
@@ -1871,18 +1981,19 @@ export async function bindSelectedItems(
 
     for (const it of chunk) {
       const node = nodes.get(it.nodeId) ?? null;
+      const combo = comboOfItem(node);
       // 새 역할은 아직 없으므로 가리킬 Global의 값으로 다시 확인한다.
-      const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId);
+      const vv = await variableOf(it.newRole ? it.newRole.globalId : it.variableId, combo);
       if (!node || !vv) {
         fail('changed', node, it.field);
         continue;
       }
       const { value } = vv;
-      // Global에서 바꾸기(§2.9a) — 붙어 있던 Global의 기본 모드 값(다크로 둔 레이어도 그 값으로 견준다).
-      const fromV = it.fromId ? await variableOf(it.fromId) : null;
+      // Global에서 바꾸기(§2.9a) — 붙어 있던 Global의 값(그 레이어 모드 — RA-D12가 D-T2 기본 모드를 대신함).
+      const fromV = it.fromId ? await variableOf(it.fromId, combo) : null;
       const sameAsFrom = (): boolean => !!fromV && sameVarValue(fromV.value, value);
       const scopesOf = (): readonly VariableScope[] => (it.newRole ? (it.newRole.scopes as VariableScope[]) : hiddenScopesOf(vv.variable) ?? ['ALL_SCOPES']);
-      const target = async (): Promise<Variable> => (it.newRole ? ensureRole(it.newRole, vv.variable) : vv.variable);
+      const target = async (): Promise<Variable> => (it.newRole ? ensureRole(it.newRole, vv.variable, combo) : vv.variable);
       try {
         if (it.range) {
           // 구간 자리 — 연결 직전 다시 확인 ①–⑥(ia-v4 §4.1 MX-D5). 레이어 단위 스타일 검사는 보지 않는다(MX-D2).
@@ -2050,7 +2161,8 @@ export async function bindSelectedItems(
           fail(st, node, it.field);
           continue;
         }
-        const cur = (node as unknown as Record<string, unknown>)[it.field];
+        const raw = (node as unknown as Record<string, unknown>)[it.field];
+        const cur = it.field === 'opacity' && typeof raw === 'number' ? opacityPct(raw) : raw; // 투명도는 0–100으로 견준다(RA-D10)
         // 알약 자리(12.12 N-D5): 지금 값이 찾을 때 읽은 원래 값과 같고 지금도 알약이면 같은 것으로 본다(변수 값 9999).
         const pillOk = (): boolean => {
           const { width, height } = node as unknown as { width: number; height: number };
@@ -2113,7 +2225,7 @@ export async function bindSelectedItems(
     if (hooks.yieldToEvents) await hooks.yieldToEvents();
   }
   const skips = capSkipsByReason(preview.skips, SKIP_PREVIEW_CAP);
-  return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: created.size, swapped, createdIds, mainsBound: [...mainsBound] };
+  return { bound: res.bound, skipped: res.skipped, reasons: res.reasons, skips, newRoles: distinctIds.size, swapped, createdIds, mainsBound: [...mainsBound] };
 }
 
 /**
@@ -2121,8 +2233,8 @@ export async function bindSelectedItems(
  * 같은 값이면(별칭을 따라간 값 키 — 가리키는 원시값 변수가 달라도, ia-v4 §2.9 S2-P6) 그것을 쓰고, 다른 값이면 다음 번호.
  * 모든 모드에 같은 Global 별칭, 용도는 쓰임에서, 플러그인 표시를 남긴다. 이미 있는 역할의 값은 바꾸지 않는다.
  */
-export async function createRole(spec: NewRoleRef, global: Variable): Promise<Variable> {
-  const read = await readVarInfos();
+export async function createRole(spec: NewRoleRef, global: Variable, combo: ModeCombo | null = null): Promise<Variable> {
+  const read = await readVarInfos(combo); // 다시 쓰기 판정은 그 자리의 모드 값으로(RA-D12)
   const { cols, vars: all } = read;
   const tiers = collectionTiers(cols, all);
   // 만드는 곳은 플러그인 Semantic, 이름 차지는 Semantic 계층 전부(§2.13 13.5 — 이름 짓기라 그대로).

@@ -12000,6 +12000,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     toolRead();
   });
   var darkMigrateLater = null;
+  function flushDarkMigrate() {
+    if (!darkMigrateLater || isMini || modalEl || cellEd) return;
+    const need = darkMigrateLater;
+    darkMigrateLater = null;
+    openDarkMigrate(need);
+  }
   function openDarkMigrate(need) {
     const body = document.createElement("div");
     const para = document.createElement("p");
@@ -12053,7 +12059,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   if (!licenseVerifyConfigured()) $2("licenseSetupHint").style.display = "";
   window.onmessage = (event) => {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
     const msg = event.data.pluginMessage;
     if (!msg) return;
     const silent = msg.reqId != null && silentReqs.delete(msg.reqId);
@@ -12312,7 +12318,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         let failFocusWas;
         if (msg.op === "UPDATE_VARIABLE" && msg.reqId != null) clearUpdSaving(msg.reqId);
         if (msg.op === "UPDATE_VARIABLE" && msg.reqId != null && (cellSave == null ? void 0 : cellSave.reqId) === msg.reqId) cellMaybe(msg.reqId);
-        else if (msg.op === "UPDATE_VARIABLE" || msg.op === "GET_VAR_TABLE") edMaybeSaved();
+        else if (msg.op === "UPDATE_VARIABLE") edMaybeSaved((_q = msg.reqId) != null ? _q : void 0);
+        else if (msg.op === "GET_VAR_TABLE") edMaybeSaved();
         if (msg.op === "UPDATE_VARIABLE") break;
         if (msg.op === "SCAN_USAGE" && msg.reqId != null) {
           if (msg.reqId !== vmUsageReq && msg.reqId !== layerLibReq) break;
@@ -12371,6 +12378,13 @@ button.ds-tag { border: 0; cursor: pointer; }
           hideApplyProgress();
           flushLinkSelClear();
           onBindLinkingChanged();
+        }
+        if (msg.op === "RENAME" && !fromWizard && msg.reqId != null && msg.reqId === renameReq && renameReading) {
+          renameReading = false;
+          renameUserBase = null;
+          renameFailedFor = baseKey();
+          renameFailMsg = explainError(msg.message).message;
+          renderRenameScreen();
         }
         if (fromWizard) break;
         if (statusId === STATUS_LINE) {
@@ -12530,6 +12544,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   var renameFor = null;
   var renameReading = false;
   var renameUserBase = null;
+  var renameFailedFor = null;
+  var renameFailMsg = "";
+  var renameFailedHere = () => !!baseline && renameFailedFor === baseKey();
   var renameTimer = null;
   var renameRows = () => renameNodes.filter((n) => n.after !== void 0);
   var renameOnCount = () => renameRows().filter((n) => !renameOff.has(n.id)).length;
@@ -12548,6 +12565,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       renderRenameScreen();
       return;
     }
+    if (!user && renameFailedHere()) {
+      renderRenameScreen();
+      return;
+    }
+    if (renameFailedFor !== null && renameFailedFor !== baseKey()) renameFailedFor = null;
     if (renameStale) {
       renameFor = null;
       renameNodes = [];
@@ -12584,6 +12606,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       text = t("list.big");
       action = [t("list.read"), () => readRename(true)];
     } else if ((renameReading || renameStale) && renameFor !== baseKey()) text = t("v4.reading");
+    else if (renameFailedHere() && !renameRows().length) text = "";
     else if (!renameRows().length) text = t("rename.none");
     empty.hidden = !text;
     if (text) {
@@ -12600,7 +12623,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         empty.appendChild(b);
       }
     }
-    const show = !text;
+    const failOnly = !!baseline && !text && renameFailedHere() && !renameRows().length;
+    const show = !text && !failOnly;
     $2("renameTop").hidden = !show;
     const roots = show ? buildRenameTree(renameNodes) : [];
     const toItem = (it) => {
@@ -12659,7 +12683,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     btn.textContent = show && renameRows().length ? t("rename.applyN", { k }) : t("rename.applyBtn");
     const rnBig = renameFor !== baseKey() && !renameReading && bigUnread();
     const rnReading = (renameReading || renameStale) && renameFor !== baseKey();
-    setLock(btn, !show ? "prereq" : !k ? "prereq" : null, !baseline ? t("status.noSelection") : !show ? rnBig ? t("list.big") : rnReading ? t("v4.reading") : t("rename.none") : t("rename.needOn"));
+    setLock(btn, !show ? "prereq" : !k ? "prereq" : null, !baseline ? t("status.noSelection") : !show ? rnBig ? t("list.big") : rnReading ? t("v4.reading") : failOnly ? renameFailMsg : t("rename.none") : t("rename.needOn"));
     if (activeTab === "select" && selSub === "rename") renderSubHead();
     if (activeTab === "select" && selSub === "rename" && !isMini) {
       const row = show ? $2("renameTree").querySelector('[data-tkey][tabindex="0"]') : null;
@@ -15026,7 +15050,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (activeTab === "tools" && toolScreen === "component") cg.reread(true);
     if (activeTab === "select") {
       clearFindEnd();
-      if (selSub === "rename" && (why !== "enter" || renameStale || renameFor !== baseKey() && !renameReading)) readRename();
+      const renameWasFailed = renameFailedHere();
+      renameFailedFor = null;
+      if (selSub === "rename" && (why !== "enter" || renameStale || renameWasFailed || renameFor !== baseKey() && !renameReading)) readRename();
       if (selSub === "make" && !mkResults && (why !== "enter" || mkScreenStale || mkFor !== baseKey() && !mkReading)) readMake();
       const bindReturn = why !== "work" && selSub === "bind";
       readSelData(why, !bindReturn, usageWhy);
@@ -16314,7 +16340,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           notify(msg.error, "warning");
           if (msg.darkSource && activeTab === "tools" && toolScreen === "dark") toolRead();
         } else if (msg.needMigrate) {
-          if (isMini) darkMigrateLater = msg.needMigrate;
+          if (isMini || modalEl || cellEd) darkMigrateLater = msg.needMigrate;
           else openDarkMigrate(msg.needMigrate);
         } else {
           const res = darkResultText(msg);
@@ -16714,6 +16740,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     (_a3 = typeof rf === "function" ? rf() : rf) == null ? void 0 : _a3.focus();
     reentry.release();
     queueMicrotask(releaseLibRedraw);
+    queueMicrotask(flushDarkMigrate);
   }
   function requestCloseModal(how) {
     if (modalBeforeClose && !modalBeforeClose(how)) return;
@@ -18668,6 +18695,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     queueMicrotask(releaseLibRedraw);
     reentry.release();
+    queueMicrotask(flushDarkMigrate);
   }
   function cellRenderField(keepEdge = false) {
     const c = cellEd;

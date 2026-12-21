@@ -1623,6 +1623,13 @@ $('btnDarkRetry').addEventListener('click', () => {
 /** 작은 창에서 받은 옮기기 확인 — 펼칠 때 띄운다. */
 let darkMigrateLater: { lost: number } | null = null;
 /** 옛 구조 옮기기 확인 팝업(ia-v4 §4.11 ②) — 처음 포커스 [취소], Esc = 취소. */
+/** 미뤄 둔 다크 옮기기 팝업 — 다른 팝업 · 칸 편집기가 닫힌 뒤 연다(RA-D8 ②). 작은 창이면 펼칠 때(expand). */
+function flushDarkMigrate(): void {
+  if (!darkMigrateLater || isMini || modalEl || cellEd) return;
+  const need = darkMigrateLater;
+  darkMigrateLater = null;
+  openDarkMigrate(need); // 첫 단추 [취소]에 초점
+}
 function openDarkMigrate(need: { lost: number }): void {
   const body = document.createElement('div');
   const para = document.createElement('p');
@@ -1982,7 +1989,8 @@ window.onmessage = (event: MessageEvent) => {
       // 고치기 저장 중 응답·표가 오지 않음(§4.4 고치기) — "저장됐을 수 있어요". 고치기 오류는 팝업 안에서만 알린다.
       if (msg.op === 'UPDATE_VARIABLE' && msg.reqId != null) clearUpdSaving(msg.reqId); // 저장 중 쓰기 잠금 풂(§4.11a ⑤)
       if (msg.op === 'UPDATE_VARIABLE' && msg.reqId != null && cellSave?.reqId === msg.reqId) cellMaybe(msg.reqId); // 칸 편집 창(§4.6 V-F1)
-      else if (msg.op === 'UPDATE_VARIABLE' || msg.op === 'GET_VAR_TABLE') edMaybeSaved();
+      else if (msg.op === 'UPDATE_VARIABLE') edMaybeSaved(msg.reqId ?? undefined); // 그 요청만(RA-D8 ① — 늦은 오류가 지금 저장을 '저장됐을 수 있음'으로 바꾸지 않게)
+      else if (msg.op === 'GET_VAR_TABLE') edMaybeSaved();
       if (msg.op === 'UPDATE_VARIABLE') break;
       // 사용 수 읽기 실패 — 진행 중 표시를 풀어 다음 읽기 · 창 다시 들어옴 다시 읽기가 막히지 않게(#110 검토 ②). 알림은 아래 Toast 그대로.
       if (msg.op === 'SCAN_USAGE' && msg.reqId != null) {
@@ -2043,6 +2051,14 @@ window.onmessage = (event: MessageEvent) => {
         hideApplyProgress();
         flushLinkSelClear();
         onBindLinkingChanged();
+      }
+      // 이름 정리 미리보기 실패(RA-D6) — "읽는 중"에서 풀고, 같은 기준에서는 자동으로 다시 읽지 않는다.
+      if (msg.op === 'RENAME' && !fromWizard && msg.reqId != null && msg.reqId === renameReq && renameReading) {
+        renameReading = false;
+        renameUserBase = null;
+        renameFailedFor = baseKey();
+        renameFailMsg = explainError(msg.message).message;
+        renderRenameScreen();
       }
       if (fromWizard) break;
       if (statusId === STATUS_LINE) { notify(explainError(msg.message).message, 'error', { tip: msg.message }); break; }
@@ -2212,6 +2228,10 @@ let renameFor: string | null = null;
 let renameReading = false;
 /** 사용자 [읽기]로 보낸 이름 정리 미리보기의 기준(R9-D1). */
 let renameUserBase: string | null = null;
+/** 미리보기가 실패한 기준(RA-D6 — 찾기의 findFailedFor처럼) · 그 오류 글(잠금 설명). 자동 다시 읽기는 같은 기준이면 다시 보내지 않는다. */
+let renameFailedFor: string | null = null;
+let renameFailMsg = '';
+const renameFailedHere = (): boolean => !!baseline && renameFailedFor === baseKey();
 let renameTimer: ReturnType<typeof setTimeout> | null = null;
 
 const renameRows = (): RenameNode[] => renameNodes.filter((n) => n.after !== undefined);
@@ -2222,6 +2242,8 @@ function readRename(user = false): void {
   if (renameTimer) { clearTimeout(renameTimer); renameTimer = null; }
   if (!baseline || isMini || activeTab !== 'select' || selSub !== 'rename') { renderRenameScreen(); return; }
   if (!user && bigUnread()) { renameFor = null; renameNodes = []; renderRenameScreen(); return; }
+  if (!user && renameFailedHere()) { renderRenameScreen(); return; } // 같은 기준의 실패 — 자동으로는 다시 읽지 않는다(RA-D6)
+  if (renameFailedFor !== null && renameFailedFor !== baseKey()) renameFailedFor = null; // 기준이 바뀜 — 실패를 지움
   // 작업 뒤(B.77 — R16-D1): 작업 전 결과를 지우고 "읽는 중"을 거친다. 미뤄도 읽는 중(지운 채).
   if (renameStale) { renameFor = null; renameNodes = []; }
   if (opBusy() || wizardRunning) { if (renameStale) renderRenameScreen(); return; } // 쓰기 중 — 끝난 뒤 작업 직후 다시 읽기 · 미룸 풀기가 부른다
@@ -2247,6 +2269,7 @@ function renderRenameScreen(): void {
   if (!baseline) { text = t('v4.noSel'); action = [t('v4.backHome'), subBack]; }
   else if (renameFor !== baseKey() && !renameReading && bigUnread()) { text = t('list.big'); action = [t('list.read'), () => readRename(true)]; }
   else if ((renameReading || renameStale) && renameFor !== baseKey()) text = t('v4.reading');
+  else if (renameFailedHere() && !renameRows().length) text = ''; // 실패 — 오류 상자만(RA-D6, rename.none 안 냄)
   else if (!renameRows().length) text = t('rename.none');
   empty.hidden = !text;
   if (text) {
@@ -2263,7 +2286,8 @@ function renderRenameScreen(): void {
       empty.appendChild(b);
     }
   }
-  const show = !text;
+  const failOnly = !!baseline && !text && renameFailedHere() && !renameRows().length;
+  const show = !text && !failOnly;
   $('renameTop').hidden = !show;
   const roots = show ? buildRenameTree(renameNodes) : [];
   const toItem = (it: RenameTreeItem): TreeItem => {
@@ -2300,7 +2324,7 @@ function renderRenameScreen(): void {
   btn.textContent = show && renameRows().length ? t('rename.applyN', { k }) : t('rename.applyBtn');
   const rnBig = renameFor !== baseKey() && !renameReading && bigUnread();
   const rnReading = (renameReading || renameStale) && renameFor !== baseKey();
-  setLock(btn, !show ? 'prereq' : !k ? 'prereq' : null, !baseline ? t('status.noSelection') : !show ? (rnBig ? t('list.big') : rnReading ? t('v4.reading') : t('rename.none')) : t('rename.needOn'));
+  setLock(btn, !show ? 'prereq' : !k ? 'prereq' : null, !baseline ? t('status.noSelection') : !show ? (rnBig ? t('list.big') : rnReading ? t('v4.reading') : failOnly ? renameFailMsg : t('rename.none')) : t('rename.needOn'));
   if (activeTab === 'select' && selSub === 'rename') renderSubHead();
   if (activeTab === 'select' && selSub === 'rename' && !isMini) {
     // §4.4 "포커스"(B.16 D5 · D6) — 트리 첫 줄, 트리가 없으면 큰 선택 [읽기] · 기준 없음 [← 돌아가기] · 읽는 중 · 0개 ←.
@@ -4703,7 +4727,9 @@ function readScreen(why: ReadWhy): void {
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
     // B.77 — 작업 뒤 기억이 있으면 들어올 때도 다시 읽고, 만들기는 펼칠 때도 다시 추출한다(§4.3 · §4.4 · §7).
-    if (selSub === 'rename' && (why !== 'enter' || renameStale || (renameFor !== baseKey() && !renameReading))) readRename();
+    const renameWasFailed = renameFailedHere();
+    renameFailedFor = null; // 실패 모습을 끝낸다 — 다시 들어오기 · 창에 다시 들어오기가 다시 시도하는 길(RA-D6)
+    if (selSub === 'rename' && (why !== 'enter' || renameStale || renameWasFailed || (renameFor !== baseKey() && !renameReading))) readRename();
     if (selSub === 'make' && !mkResults && (why !== 'enter' || mkScreenStale || (mkFor !== baseKey() && !mkReading))) readMake();
     // 선택 탭 데이터(IA v4 §7): 찾기 + 쓰는 변수 + 삭제된 변수(300개 규칙, 조용히).
     // 연결 하위 화면의 복귀는 bindOnReturn이 조용히 다시 찾는다(§4.2) — 찾기를 두 번 보내지 않는다.
@@ -5845,7 +5871,7 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
         if (msg.darkSource && activeTab === 'tools' && toolScreen === 'dark') toolRead(); // 어두운 기준 거절(B.103 LS-D2) — [Light 만들기] 모습으로
       }
       else if (msg.needMigrate) {
-        if (isMini) darkMigrateLater = msg.needMigrate; // 작은 창에서는 펼칠 때 띄운다
+        if (isMini || modalEl || cellEd) darkMigrateLater = msg.needMigrate; // 작은 창은 펼칠 때 · 다른 팝업 · 칸 편집기가 열려 있으면 닫힌 뒤(RA-D8 ②)
         else openDarkMigrate(msg.needMigrate);
       } else {
         const res = darkResultText(msg);
@@ -6232,6 +6258,7 @@ function closeModal(): void {
   (typeof rf === 'function' ? rf() : rf)?.focus();
   reentry.release();
   queueMicrotask(releaseLibRedraw); // 포커스를 돌려준 뒤 — 미룬 라이브러리 값 다시 그리기
+  queueMicrotask(flushDarkMigrate); // 미룬 다크 옮기기 팝업(RA-D8 ②)
 }
 /** 닫기 요청 — 닫기 전 확인이 있으면 그것을 거친다(Esc · 바깥 누름 · [취소]는 모두 같다). */
 function requestCloseModal(how: CloseHow): void {
@@ -8251,6 +8278,7 @@ function closeCellEd(focusCell = false): void {
   if (cellRedrawPending) { cellRedrawPending = false; queueMicrotask(() => { if (!cellEd) renderVarList(); }); }
   queueMicrotask(releaseLibRedraw);
   reentry.release();
+  queueMicrotask(flushDarkMigrate); // 미룬 다크 옮기기 팝업(RA-D8 ②)
 }
 /** 컨트롤 한 줄 — 상세 값 칸(§4.8)과 같은 모양. 고르개는 덮지 않고 창 안 아래로. */
 /** keepEdge — 고르개를 펴고 접을 때(VF-D28) 창이 칸 위 · 아래로 튀지 않게, 칸 위면 아래 끝 · 칸 아래면 위 끝을 지킨다(색 고르개 탭 바꿈과 같은 규칙). */
