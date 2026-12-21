@@ -234,6 +234,8 @@ export interface CgGenRecord {
   plan: CgGenerationPlan;
   /** 승인 단위만(rejected 없음) · 실행 순서. */
   units: CgGenUnitRec[];
+  /** Section이 안 보여 다시 열 때 failed로 바꾼 기록(RA-D7) — 같은 이름의 다른 파일이었을 수 있어 Section이 보이면 running으로 되돌린다. */
+  lostSection?: true;
 }
 export const CG_GEN_PREFIX = 'cg.gen/';
 export const cgGenFilePrefix = (fileName: string): string => `${CG_GEN_PREFIX}${encodeURIComponent(fileName)}/`;

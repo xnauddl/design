@@ -884,6 +884,20 @@ figma.ui.onmessage = async (msg: UiToCode) => {
               return [{ ...rest, variableId: id }];
             });
           }
+          // 무료면 새 Semantic을 만들지 않는다(RA-D5 · F6) — 유료 때 찾은 목록이어도 실행 때 등급으로 가른다.
+          // 새 역할 줄은 그 역할이 가리킬 Global에 붙이고, 갈아 끼우기 줄(fromId + newRole)은 붙이지 않고 already-bound로 센다.
+          let freeSwapSkipped = 0;
+          if (!isPaid()) {
+            items = items.flatMap((it) => {
+              if (!it.newRole) return [it];
+              if (it.fromId) {
+                freeSwapSkipped++;
+                return [];
+              }
+              const { newRole, ...rest } = it;
+              return [{ ...rest, variableId: newRole.globalId }];
+            });
+          }
           const r = await bindSelectedItems(items, {
             onProgress: (done, total) => post({ type: 'PROGRESS', op: 'link', done, total }),
             yieldToEvents: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
@@ -896,6 +910,10 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             const mainOfText = new Map<string, string>();
             for (const row of msg.textStyles) row.nodeIds.forEach((id, i) => { const m = row.mainIds?.[i]; if (m) mainOfText.set(id, m); });
             for (const id of ts.appliedIds) { const m = mainOfText.get(id); if (m && !mainsBound.includes(m)) mainsBound.push(m); }
+          }
+          if (freeSwapSkipped) {
+            r.skipped += freeSwapSkipped;
+            r.reasons['already-bound'] = (r.reasons['already-bound'] ?? 0) + freeSwapSkipped;
           }
           if (createSkipped) {
             r.skipped += createSkipped;
