@@ -8858,4 +8858,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정밀 시안(실제 빌드 위 — 목록 줄 · 화면 · 막힘 · 결과 · 되돌리기 줄 · 캔버스 전/후) `/mnt/project-files/b130/v1/` — 2026-12-21 사용자 "시안OK"
 - [x] 구현: 목록 줄 · 화면 · `AV_PEEK` · `AV_ARRANGE` · `AV_UNDO` · OPS · 대기 잠금 · 라벨 Frame · `commitUndo`
 - [x] 테스트: `arrangePlan`(값 순서 = 기본 먼저 · 칸 크기 · 빈칸 · 묶음 순서 · 간격 · 라벨 자리) · Set 풀기 판정 · 되돌리기 조건(variant 집합) · `verify-bind-flow` 화면 흐름 · i18n 키
-- [ ] 실기(Figma): 우리가 만든 Set · 손으로 만든 Set · 축 1/2/3/4개 · 빠진 조합 · 겹친 이름 막힘(`setErrors` — 예외가 나는지 · `variantProperties` null인지) · 다른 페이지 Set 막힘 · 라이브러리 Set 막힘 · 자동 레이아웃 막힘 · 기본 variant 그대로 · 라벨 Inter 없음 · [Undo arrange] · ⌘Z 한 번 · 400개 근처 속도
+- [x] 실기(Figma) — 2026-12-21 사용자 실기 1–7 pass(도구 줄 · Set/variant/Instance 읽기 · 정리+라벨 · 빈자리 · 되돌리기·⌘Z · 막힘 4종 · 라벨 끄기). 처음 목록: 우리가 만든 Set · 손으로 만든 Set · 축 1/2/3/4개 · 빠진 조합 · 겹친 이름 막힘(`setErrors` — 예외가 나는지 · `variantProperties` null인지) · 다른 페이지 Set 막힘 · 라이브러리 Set 막힘 · 자동 레이아웃 막힘 · 기본 variant 그대로 · 라벨 Inter 없음 · [Undo arrange] · ⌘Z 한 번 · 400개 근처 속도
