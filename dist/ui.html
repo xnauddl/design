@@ -941,6 +941,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     .unused-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
     .unused-sum { font-size: var(--font-size-sm); }
     .unused-none { padding: var(--space-5) 0; text-align: center; color: var(--color-text-secondary); }
+    /* JSON 가져오기(docs/json-import.md §2) — 안 쓰는 변수 팝업 틀을 같이 쓴다 */
+    .import-in { display: flex; flex-direction: column; gap: var(--space-2); }
+    .import-in textarea { width: 100%; box-sizing: border-box; }
+    .import-fmt { font-size: var(--font-size-sm); }
+    .import-tree .tr-sub.import-bad { color: var(--color-state-error); }
+    .import-tree .import-where { min-width: 58px; text-align: right; flex: none; }
+    .import-tree .import-lock { margin-left: var(--space-1); flex: none; }
+    .import-tree[data-locked] { opacity: .6; }
 
     /* ── 마법사 미니 파이프 — 세로 목록 대신 칩 4개로 진행만 ── */
     
@@ -1189,6 +1197,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tr .stv-why { margin-left: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .stv-sum { font-size: var(--font-size-sm); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #stvFoot .grow { flex: 1; }
+    /* Arrange variants(§4.12) */
+    .av-sub { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-2) 0 var(--space-1); }
+    .av-set { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); min-width: 0; }
+    .av-set b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .av-meta { color: var(--color-text-secondary); font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+    .av-line { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; }
+    .av-line.av-groups { min-height: 30px; }
+    .av-lab { width: 72px; flex: none; font-size: var(--font-size-md); color: var(--color-text-primary); }
+    .av-line select { flex: 1; min-width: 0; }
+    .av-check { display: flex; align-items: center; gap: var(--space-1); min-height: 30px; }
+    .av-muted { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); padding: var(--space-0-5) 0; min-width: 0; }
+    .av-undo { display: flex; align-items: center; gap: var(--space-1); }
+    #avFoot .grow { flex: 1; }
     .tree.vlike .tr.stv-locked { opacity: .55; }
     .tr.stv-res { border: 0; }
     .tr.stv-res .tr-cnt { margin: 0; }
@@ -1779,7 +1800,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="ve-desc" id="varEmptyDesc"></div>
     <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Create from selection</button>
     <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers on the canvas</div>
-    <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">Create variable</span></button></div>
+    <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">Create variable</span></button><button class="ds-btn ds-btn--ghost" id="btnVarEmptyImport" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-i18n="import.emptyBtn">Import JSON</span></button></div>
    </div>
 
    <div id="varList" style="display:none">
@@ -1789,6 +1810,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="Search variables" data-i18n-aria-label="vm.search" aria-label="Search variables" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="Clear search" data-i18n-title="list.searchClear" title="Clear search" hidden><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
       <!-- 코드로 내보내기(B.119 EX-D1 · EX-D2 — 탭 줄에서 옮김, ia-v4 §2.13) — 검색 뒤 · [안 쓰는 변수 찾기] 앞. -->
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="Export as code" data-i18n-aria-label="ui.export" aria-label="Export as code"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadImport" type="button" data-i18n-title="import.title" title="Import from JSON" data-i18n-aria-label="import.title" aria-label="Import from JSON"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="Find unused variables" data-i18n-aria-label="unused.title" aria-label="Find unused variables"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/></svg></button>
      </div>
     </div>
@@ -1911,6 +1933,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">Default steps or selected text as text styles</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="stv"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></span><span class="tool-tx"><b data-i18n="tools.stv">Styles to variables</b><small data-i18n="tools.stvSub">Connect variables to local styles</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Components and sets from frames inside a frame</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="arrange"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="tool-tx"><b data-i18n="tools.arrange">Arrange variants</b><small data-i18n="tools.arrangeSub">Line up a set's variants in a labeled grid</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.free">Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
@@ -2010,6 +2033,28 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
     </div>
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
+    <!-- Arrange variants(ia-v4 §4.12 — B.130) — 카드 없음(§2.8): 구분선 줄 · 여백 · 소제목. 결과는 Toast(T-D10). -->
+    <div id="toolArrange" class="tool-panel" hidden>
+      <div class="pal-hint" data-i18n="av.hint">Lines up variants in a grid — names unchanged</div>
+      <div class="av-sub" data-i18n="av.setHead">Component set</div>
+      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span></div>
+      <div id="avBody" hidden>
+        <div class="av-set"><b id="avSetName"></b><span class="av-meta" id="avSetMeta"></span></div>
+        <div class="av-sub" data-i18n="av.layout">Layout</div>
+        <div class="av-line"><label class="av-lab" for="avCols" data-i18n="av.cols">Columns</label><select id="avCols"></select></div>
+        <div class="av-line"><label class="av-lab" for="avRows" data-i18n="av.rows">Rows</label><select id="avRows"></select></div>
+        <div class="av-line av-groups"><span class="av-lab" data-i18n="av.groups">Groups</span><span class="av-muted" id="avGroups"></span></div>
+        <label class="inline av-check"><input id="avLabels" type="checkbox" checked /> <span data-i18n="av.labels">Show labels</span></label>
+        <div class="av-muted" id="avCells"></div>
+        <div class="av-muted" id="avEmptyNote" hidden data-i18n="av.emptyNote">Empty cells have no variant — nothing is created</div>
+        <div class="av-muted av-undo" id="avUndoLine" hidden><span data-i18n="av.undoNote">Arranged before</span><span aria-hidden="true">·</span><button class="link ds-btn--link" id="btnAvUndo" type="button" data-i18n="av.undo">Undo arrange</button></div>
+      </div>
+      <div class="sub-foot" id="avFoot">
+        <span class="av-muted" id="avFootCount"></span>
+        <span class="grow"></span>
+        <button id="btnAvRun" class="primary ds-btn--primary" type="button" data-i18n="av.run">Arrange</button>
+      </div>
+    </div>
     <div id="toolComponent" class="tool-panel" hidden>
       <nav class="cg-steps" id="cgSteps" data-i18n-aria-label="cg.stepsAria" aria-label="Steps"></nav>
       <div class="cg-recover" id="cgRecover" hidden></div>
@@ -2529,6 +2574,46 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.component": "Create components",
     "tools.componentSub": "Components and sets from frames inside a frame",
     "tools.beta": "Beta \xB7 Free",
+    // Arrange variants(ia-v4 §4.12 — B.130)
+    "tools.arrange": "Arrange variants",
+    "tools.arrangeSub": "Line up a set's variants in a labeled grid",
+    "tools.free": "Free",
+    "av.hint": "Lines up variants in a grid \u2014 names unchanged",
+    "av.setHead": "Component set",
+    "av.setMeta": "{props} \xB7 {n} {n#variant|variants}",
+    "av.layout": "Layout",
+    "av.cols": "Columns",
+    "av.rows": "Rows",
+    "av.groups": "Groups",
+    "av.none": "None",
+    "av.labels": "Show labels",
+    "av.cells": "{c} {c#cell|cells}",
+    "av.emptyPart": " \xB7 {e} empty",
+    "av.emptyNote": "Empty cells have no variant \u2014 nothing is created",
+    "av.undoNote": "Arranged before",
+    "av.undo": "Undo arrange",
+    "av.footCount": "{n} {n#variant|variants}",
+    "av.run": "Arrange",
+    "av.reading": "Reading selection\u2026",
+    "av.block.none": "Select a component set or variant",
+    "av.block.multi": "Select one component set",
+    "av.block.notSet": "This isn't part of a component set",
+    "av.block.remote": "Library set \u2014 open its file to arrange",
+    "av.block.otherPage": "Set is on another page \u2014 open it first",
+    "av.block.autoLayout": "Uses auto layout \u2014 turn it off first",
+    "av.block.tooMany": "This set has more than 400 variants",
+    "av.block.setErrors": "Fix the set's variant names in Figma first",
+    "av.block.error": "Couldn't read the selection \u2014 try again",
+    "av.done": "Arranged {n} {n#variant|variants}",
+    "av.donePart": " \xB7 {e} empty",
+    "av.warn.skipped": " \u2014 labels skipped",
+    "av.warn.font": "Couldn't load Inter or Roboto",
+    "av.warn.parentLayout": "Parent uses auto layout",
+    "av.undone": "Put {n} {n#variant|variants} back",
+    "av.err.changed": "The set changed \u2014 check it and arrange again",
+    "av.err.undoChanged": "The set changed \u2014 can't undo",
+    "op.avArrange": "Arrange variants",
+    "op.avUndo": "Undo arrange",
     "cg.stepsAria": "Steps",
     "cg.stepAnalyze": "Analyze",
     "cg.stepPreview": "Preview",
@@ -3475,7 +3560,62 @@ button.ds-tag { border: 0; cursor: pointer; }
     "err.storageAction": "Try again in a moment",
     "err.unknown": "Something went wrong",
     "err.unknownAction": "Check the selection and try again",
-    "err.badHex": "Not a valid color code: {value}"
+    "err.badHex": "Not a valid color code: {value}",
+    // JSON 가져오기(docs/json-import.md §8 — B.128)
+    "op.import": "Import from JSON",
+    "import.title": "Import from JSON",
+    "import.emptyBtn": "Import JSON",
+    "import.chooseFile": "Choose file\u2026",
+    "import.pastePh": "Paste JSON here",
+    "import.formats": "W3C Design Tokens JSON \xB7 Tokens Studio \xB7 Figma export",
+    "import.read": "Read",
+    "import.back": "Back",
+    "import.needInput": "Choose a file or paste JSON",
+    "import.reading": "Reading JSON\u2026",
+    "import.sum": "Found {n} {n#item|items}{setsPart}",
+    "import.setsPart": " \xB7 {s} sets",
+    "import.sumOverridden": " \xB7 {n} overridden by later sets",
+    "import.onlyOn": "Only items turned on are imported",
+    "import.grpNew": "New",
+    "import.grpDiff": "Different",
+    "import.grpSame": "Same",
+    "import.grpBad": "Can't import",
+    "import.applyN": "Import {k}",
+    "import.noneOn": "Turn on at least one item",
+    "import.nothing": "Nothing to import \u2014 it all matches",
+    "import.needs": "Needs \u201C{target}\u201D",
+    "import.rsName": "Name isn't valid in Figma",
+    "import.rsValue": "Value isn't supported: {value}",
+    "import.rsPercent": "Percent needs a font size \u2014 skipped",
+    "import.rsType": "Not supported: {type}",
+    "import.rsAlias": "Points to \u201C{target}\u201D \u2014 not found",
+    "import.rsAliasType": "Points to \u201C{target}\u201D \u2014 different type",
+    "import.rsNoBase": "Not in the base set",
+    "import.rsKind": "Type differs \u2014 {file} in file, {now} now",
+    "import.rsTaken": "\u201C{name}\u201D already holds another value",
+    "import.errJson": "Couldn't read JSON \u2014 {detail}",
+    "import.errSize": "Couldn't read \u2014 file is over 2 MB",
+    "import.errMany": "Couldn't read \u2014 over 5,000 items",
+    "import.errEmpty": "Couldn't find variables in this JSON",
+    "import.confirmTitle": "Update {d} {d#value|values}?",
+    "import.confirmBody": "Layers using them will change",
+    "import.confirmOk": "Update",
+    "import.applying": "Importing\u2026 {done} / {total}",
+    "import.done": "{c} new \xB7 {u} updated",
+    "import.undoPart": " \xB7 {undo} to undo",
+    "import.doneNone": "Nothing imported",
+    "import.skippedPart": " \xB7 {s} skipped",
+    "import.failedPart": " \xB7 {f} failed",
+    "import.canceledPart": " \xB7 {x} canceled",
+    "import.errApply": "Couldn't import",
+    "import.errAll": "Couldn't import anything",
+    "import.failMode": "Couldn't add mode \u201C{mode}\u201D \u2014 Figma plan limit",
+    "import.failChanged": "Changed since preview \u2014 read again",
+    "import.failPro": "Updating values needs Pro",
+    "import.failError": "{message}",
+    "import.fromStyle": "from \u201C{style}\u201D",
+    "import.proNote": "Updates and Semantic auto-connect need Pro",
+    "import.proTip": "On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect."
     // 접근성 · 국제화
   };
   function hasString(key) {
@@ -3529,6 +3669,10 @@ button.ds-tag { border: 0; cursor: pointer; }
   function scopesForType(scopes, type) {
     const ok = VALID_SCOPES[type];
     return scopes.filter((s) => ok.has(s));
+  }
+  function numberTokenName(group, value) {
+    const v = Number.isInteger(value) ? String(value) : String(value).replace(".", "_");
+    return `${group}/${v}`;
   }
 
   // src/lib/bindDisplay.ts
@@ -4376,6 +4520,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     const weight = (_a3 = WEIGHT_NAMES[cleaned]) != null ? _a3 : Number(cleaned) || 400;
     return { weight, italic };
   }
+  function readWeightStyle(style) {
+    const italic = /italic|oblique/i.test(style);
+    const cleaned = style.replace(/italic|oblique/gi, "").replace(/[\s_-]/g, "").toLowerCase();
+    if (!cleaned) return italic ? { weight: 400, italic } : null;
+    if (WEIGHT_NAMES[cleaned] != null) return { weight: WEIGHT_NAMES[cleaned], italic };
+    return /^\d+$/.test(cleaned) ? { weight: Number(cleaned), italic } : null;
+  }
   function cssKebab(input) {
     return input.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[\s/]+/g, "-").replace(/_/g, (_m, i, s) => /\d/.test(s[i - 1] || "") && /\d/.test(s[i + 1] || "") ? "_" : "-").replace(/[\x00-\x2c\x2e\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
   }
@@ -4659,6 +4810,38 @@ button.ds-tag { border: 0; cursor: pointer; }
     return set.size;
   }
 
+  // src/component/arrange.ts
+  function avAutoAxes(props) {
+    var _a3, _b, _c, _d;
+    const order = props.map((p, i) => ({ p, i })).sort((a, b) => b.p.values.length - a.p.values.length || a.i - b.i);
+    return { cols: (_b = (_a3 = order[0]) == null ? void 0 : _a3.p.name) != null ? _b : "", rows: (_d = (_c = order[1]) == null ? void 0 : _c.p.name) != null ? _d : null };
+  }
+  function avPick(cur, which, value) {
+    if (which === "cols") {
+      if (value == null || value === cur.cols) return cur;
+      return { cols: value, rows: value === cur.rows ? cur.cols : cur.rows };
+    }
+    if (value === cur.rows) return cur;
+    if (value != null && value === cur.cols) return cur.rows == null ? cur : { cols: cur.rows, rows: value };
+    return { cols: cur.cols, rows: value };
+  }
+  function avAxesValid(props, a) {
+    const has = (n) => props.some((p) => p.name === n);
+    return has(a.cols) && (a.rows == null || has(a.rows) && a.rows !== a.cols);
+  }
+  function avGroupProps(props, cols, rows) {
+    return props.filter((p) => p.name !== cols && p.name !== rows);
+  }
+  function avCounts(info, cols, rows) {
+    const n = (name) => {
+      var _a3, _b;
+      return name == null ? 1 : (_b = (_a3 = info.props.find((p) => p.name === name)) == null ? void 0 : _a3.values.length) != null ? _b : 1;
+    };
+    const g = avGroupProps(info.props, cols, rows).reduce((a, p) => a * p.values.length, 1);
+    const cells = n(cols) * n(rows) * g;
+    return { cells, empty: Math.max(0, cells - info.variants.length) };
+  }
+
   // src/lib/treeState.ts
   function headState(rows) {
     const free = rows.filter((r) => !r.locked);
@@ -4759,8 +4942,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     tr.setAttribute("aria-hidden", "true");
     b.appendChild(tr);
     b.addEventListener("click", (e) => {
+      var _a3;
       e.stopPropagation();
-      if (b.getAttribute("aria-disabled") === "true") return;
+      if (b.getAttribute("aria-disabled") === "true") {
+        if (!locked) (_a3 = sw.onLocked) == null ? void 0 : _a3.call(sw);
+        return;
+      }
       sw.onToggle();
     });
     return b;
@@ -4924,7 +5111,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     r.focus({ preventScroll: false });
   }
   function onKey(mount, e) {
-    var _a3, _b;
+    var _a3, _b, _c, _d, _e;
     const st = state.get(mount);
     if (!st) return;
     if (e.target.matches("input, textarea")) return;
@@ -4975,6 +5162,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       case "Enter":
         if (hasKids && (it.head || !it.onEdit)) toggleOpen();
         else if (it.onEdit && !st.opts.locked) it.onEdit();
+        else if (((_b = it.sw) == null ? void 0 : _b.onLocked) && !st.opts.locked && cur.querySelector(':scope > .bv-switch[aria-disabled="true"]')) it.sw.onLocked();
         else return;
         break;
       case "F2":
@@ -4990,9 +5178,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         const sw = cur.querySelector(":scope > .bv-switch");
         if (!sw || sw.getAttribute("aria-disabled") === "true") {
           e.preventDefault();
+          if (sw && !st.opts.locked) (_d = (_c = it.sw) == null ? void 0 : _c.onLocked) == null ? void 0 : _d.call(_c);
           return;
         }
-        (_b = it.sw) == null ? void 0 : _b.onToggle();
+        (_e = it.sw) == null ? void 0 : _e.onToggle();
         break;
       }
       default:
@@ -5207,6 +5396,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     for (const s of [segs[segs.length - 1], segs[0]]) if (s && TEXT_SCOPE[s]) return s;
     return tail ? nameWord((_a3 = segs[segs.length - 1]) != null ? _a3 : "", TEXT_WORDS) : null;
   }
+  function textFieldOf(name, scopes) {
+    const segs = name.split("/").map((s) => s.trim().toLowerCase());
+    const byName = { "font-size": "fontSize", "line-height": "lineHeight", "letter-spacing": "letterSpacing", "font-family": "fontFamily", "font-weight": "fontWeight" };
+    const exact = textWordOf(segs, false);
+    if (exact) return byName[exact];
+    const byScope = { FONT_SIZE: "fontSize", LINE_HEIGHT: "lineHeight", LETTER_SPACING: "letterSpacing", FONT_FAMILY: "fontFamily", FONT_WEIGHT: "fontWeight" };
+    for (const s of scopes) if (byScope[s]) return byScope[s];
+    const tail = textWordOf(segs, true);
+    return tail ? byName[tail] : null;
+  }
   function textScope(name) {
     const w = textWordOf(name.split("/").map((s) => s.trim().toLowerCase()), true);
     return w ? TEXT_SCOPE[w] : null;
@@ -5282,6 +5481,389 @@ button.ds-tag { border: 0; cursor: pointer; }
     let best = null;
     for (const w of words) if ((last === w || last.startsWith(`${w}-`)) && (!best || w.length > best.length)) best = w;
     return best;
+  }
+
+  // src/lib/importers.ts
+  var IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+  var IMPORT_MAX_ITEMS = 5e3;
+  var GLOBAL_WORDS = /* @__PURE__ */ new Set(["global", "primitive", "primitives", "core", "base", "foundation", "foundations", "ref", "reference", "palette"]);
+  var SEMANTIC_WORDS = /* @__PURE__ */ new Set(["semantic", "alias", "aliases", "sys", "system", "theme", "themes", "brand", "component", "components"]);
+  function setRole(name) {
+    if (name == null) return { tier: null, mode: null };
+    const low = name.trim().toLowerCase();
+    const m = /^(global|semantic)-(.+)$/.exec(low);
+    if (m && !low.includes("/")) return { tier: m[1], mode: m[2] };
+    const segs = low.split("/").map((s) => s.trim());
+    let tier = null;
+    if (GLOBAL_WORDS.has(segs[0])) tier = "global";
+    else if (SEMANTIC_WORDS.has(segs[0])) tier = "semantic";
+    else if (segs.includes("light") || segs.includes("dark")) tier = "semantic";
+    if (!tier) return { tier: null, mode: null };
+    return { tier, mode: segs.includes("dark") ? "dark" : null };
+  }
+  var SET_NAME_RE = /^(global|semantic|typography|global-.+|semantic-.+)$/i;
+  function fontFieldOfPath(name) {
+    var _a3;
+    const words = name.split("/").flatMap((seg) => seg.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_-]+/)).map((w) => w.toLowerCase()).filter(Boolean);
+    const one = { fontsize: "fontSize", fontsizes: "fontSize", lineheight: "lineHeight", lineheights: "lineHeight", letterspacing: "letterSpacing", fontweight: "fontWeight", fontweights: "fontWeight", fontfamily: "fontFamily", fontfamilies: "fontFamily" };
+    for (let i = 0; i < words.length; i++) {
+      const a = words[i];
+      const b = (_a3 = words[i + 1]) != null ? _a3 : "";
+      if (one[a]) return one[a];
+      if (a === "font" && /^sizes?$/.test(b)) return "fontSize";
+      if (a === "font" && /^weights?$/.test(b)) return "fontWeight";
+      if (a === "font" && /^(family|families)$/.test(b)) return "fontFamily";
+      if (a === "line" && /^heights?$/.test(b)) return "lineHeight";
+      if (a === "letter" && /^spacings?$/.test(b)) return "letterSpacing";
+    }
+    return null;
+  }
+  var TYPE_ALIASES = {
+    spacing: "dimension",
+    sizing: "dimension",
+    borderRadius: "dimension",
+    borderWidth: "dimension",
+    fontSizes: "fontSize",
+    fontWeights: "fontWeight",
+    fontFamilies: "fontFamily",
+    lineHeights: "lineHeight",
+    text: "string",
+    other: "string"
+  };
+  var UNSUPPORTED = /* @__PURE__ */ new Set(["shadow", "gradient", "border", "transition", "cubicBezier", "strokeStyle", "duration", "boxShadow", "composition", "fontStyle"]);
+  var FIELD_OF_TYPE = { fontSize: "fontSize", fontWeight: "fontWeight", fontFamily: "fontFamily", lineHeight: "lineHeight", letterSpacing: "letterSpacing" };
+  var ALIAS_RE = /^\{([^{}]+)\}$/;
+  function aliasTarget(v) {
+    if (typeof v !== "string") return null;
+    const m = ALIAS_RE.exec(v.trim());
+    return m ? m[1].trim().split(".").join("/") : null;
+  }
+  var hasPartialAlias = (v) => typeof v === "string" && /\{[^{}]*\}/.test(v) && !ALIAS_RE.test(v.trim());
+  function parseHex(s) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(s.trim());
+    if (!m) return null;
+    let h = m[1];
+    if (h.length <= 4) h = h.split("").map((c) => c + c).join("");
+    const n = (i) => parseInt(h.slice(i, i + 2), 16) / 255;
+    return { t: "color", r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) : 1 };
+  }
+  function hslToRgb(h, s, l) {
+    const k = (n) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return [f(0), f(8), f(4)];
+  }
+  function parseColor(v) {
+    if (typeof v === "string") return parseHex(v);
+    if (v && typeof v === "object") {
+      const o = v;
+      const alpha = typeof o.alpha === "number" ? o.alpha : 1;
+      const c = Array.isArray(o.components) ? o.components : null;
+      if (o.colorSpace === "srgb" && c && c.length === 3 && c.every((x) => typeof x === "number")) {
+        const [r, g, b] = c;
+        return { t: "color", r, g, b, a: alpha };
+      }
+      if (o.colorSpace === "hsl" && c && c.length === 3 && c.every((x) => typeof x === "number")) {
+        const [h, s, l] = c;
+        const [r, g, b] = hslToRgb(h, s / 100, l / 100);
+        return { t: "color", r, g, b, a: alpha };
+      }
+      if (o.colorSpace === "srgb" && typeof o.hex === "string") {
+        const x = parseHex(o.hex);
+        if (x && x.t === "color") return __spreadProps(__spreadValues({}, x), { a: alpha });
+      }
+    }
+    return null;
+  }
+  function parseDimension(v, base) {
+    var _a3;
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (v && typeof v === "object") {
+      const o = v;
+      if (typeof o.value === "number") {
+        if (o.unit === "px" || o.unit == null) return o.value;
+        if (o.unit === "rem" || o.unit === "em") return o.value * base;
+      }
+      return null;
+    }
+    if (typeof v !== "string") return null;
+    const m = /^(-?\d*\.?\d+)\s*(px|rem|em)?$/i.exec(v.trim());
+    if (!m) return null;
+    const n = Number(m[1]);
+    const u = ((_a3 = m[2]) != null ? _a3 : "px").toLowerCase();
+    return u === "px" ? n : n * base;
+  }
+  var isPercentLike = (v) => typeof v === "string" && /%$|^normal$/i.test(v.trim());
+  var showValue = (v) => {
+    var _a3;
+    return typeof v === "string" ? v : (_a3 = JSON.stringify(v)) != null ? _a3 : String(v);
+  };
+  var DECLARED = { color: "COLOR", dimension: "FLOAT", fontSize: "FLOAT", number: "FLOAT", opacity: "FLOAT", fontWeight: "FLOAT", lineHeight: "FLOAT", letterSpacing: "FLOAT", fontFamily: "STRING", string: "STRING", boolean: "BOOLEAN" };
+  function readLeaf(rawType, v, base, path) {
+    var _a3;
+    const type = rawType ? (_a3 = TYPE_ALIASES[rawType]) != null ? _a3 : rawType : void 0;
+    const target = aliasTarget(v);
+    const field = type && FIELD_OF_TYPE[type] || fontFieldOfPath(path) || textFieldOf(path, []);
+    if (target) return __spreadValues({ kind: null, value: { t: "alias", target }, field }, type && DECLARED[type] ? { declared: DECLARED[type] } : {});
+    if (hasPartialAlias(v)) return { kind: null, bad: { key: "import.rsValue", vars: { value: showValue(v) } } };
+    const badValue = { kind: null, bad: { key: "import.rsValue", vars: { value: showValue(v) } } };
+    if (type && UNSUPPORTED.has(type)) return { kind: null, bad: { key: "import.rsType", vars: { type } } };
+    switch (type) {
+      case "color": {
+        const c = parseColor(v);
+        return c ? { kind: "COLOR", value: c } : badValue;
+      }
+      case "dimension":
+      case "fontSize": {
+        const n = parseDimension(v, base);
+        return n == null ? badValue : { kind: "FLOAT", value: { t: "num", n }, field: type === "fontSize" ? "fontSize" : field };
+      }
+      case "number":
+      case "opacity": {
+        if (typeof v === "string" && /%$/.test(v.trim()) && type === "opacity") {
+          const n2 = Number(v.trim().slice(0, -1));
+          return Number.isFinite(n2) ? { kind: "FLOAT", value: { t: "num", n: n2 / 100 } } : badValue;
+        }
+        const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+        return Number.isFinite(n) ? { kind: "FLOAT", value: { t: "num", n }, field } : badValue;
+      }
+      case "fontWeight": {
+        const ws = typeof v === "number" ? { weight: v, italic: false } : typeof v === "string" ? readWeightStyle(v) : null;
+        if (!ws) return badValue;
+        return { kind: "FLOAT", value: { t: "num", n: ws.weight }, field: "fontWeight", weight: { w: ws.weight, italic: ws.italic } };
+      }
+      case "fontFamily": {
+        const s = Array.isArray(v) ? v[0] : v;
+        return typeof s === "string" ? { kind: "STRING", value: { t: "str", s }, field: "fontFamily" } : badValue;
+      }
+      case "boolean":
+        return typeof v === "boolean" ? { kind: "BOOLEAN", value: { t: "bool", b: v } } : badValue;
+      case "string":
+        return typeof v === "string" ? { kind: "STRING", value: { t: "str", s: v }, field } : badValue;
+      case "lineHeight":
+      case "letterSpacing": {
+        if (isPercentLike(v)) return { kind: null, bad: { key: "import.rsPercent" } };
+        const n = parseDimension(v, base);
+        return n == null ? { kind: null, bad: { key: "import.rsPercent" } } : { kind: "FLOAT", value: { t: "num", n }, field: type };
+      }
+      case void 0: {
+        if (typeof v === "boolean") return { kind: "BOOLEAN", value: { t: "bool", b: v } };
+        if (typeof v === "string" && v.trim().startsWith("#")) {
+          const c = parseHex(v);
+          return c ? { kind: "COLOR", value: c } : badValue;
+        }
+        if (typeof v === "number") return { kind: "FLOAT", value: { t: "num", n: v }, field };
+        if (typeof v === "string") {
+          const n = /^-?\d*\.?\d+\s*px$/i.test(v.trim()) ? parseDimension(v, base) : null;
+          if (n != null) return { kind: "FLOAT", value: { t: "num", n }, field };
+          return { kind: "STRING", value: { t: "str", s: v }, field };
+        }
+        if (v && typeof v === "object") {
+          const c = parseColor(v);
+          if (c) return { kind: "COLOR", value: c };
+        }
+        return badValue;
+      }
+      default:
+        return { kind: null, bad: { key: "import.rsType", vars: { type: rawType != null ? rawType : "" } } };
+    }
+  }
+  var FIELD_KEYS = {
+    fontFamily: "fontFamily",
+    fontFamilies: "fontFamily",
+    fontSize: "fontSize",
+    fontSizes: "fontSize",
+    fontWeight: "fontWeight",
+    fontWeights: "fontWeight",
+    lineHeight: "lineHeight",
+    lineHeights: "lineHeight",
+    letterSpacing: "letterSpacing"
+  };
+  function readField(field, v, base) {
+    switch (field) {
+      case "fontFamily": {
+        const s = Array.isArray(v) ? v[0] : v;
+        return typeof s === "string" && s.trim() ? { value: { t: "str", s }, name: `font-family/${s}` } : null;
+      }
+      case "fontSize": {
+        const n = parseDimension(v, base);
+        return n == null ? null : { value: { t: "num", n }, name: numberTokenName("font-size", n) };
+      }
+      case "fontWeight": {
+        const ws = typeof v === "number" ? { weight: v, italic: false } : typeof v === "string" ? readWeightStyle(v) : null;
+        return ws ? { value: { t: "num", n: ws.weight }, name: numberTokenName("font-weight", ws.weight), weight: { w: ws.weight, italic: ws.italic } } : null;
+      }
+      case "lineHeight": {
+        if (typeof v === "number" || isPercentLike(v)) return null;
+        const n = parseDimension(v, base);
+        return n == null ? null : { value: { t: "num", n }, name: numberTokenName("line-height", n) };
+      }
+      case "letterSpacing": {
+        if (isPercentLike(v)) return null;
+        const n = parseDimension(v, base);
+        return n == null || n === 0 ? null : { value: { t: "num", n }, name: numberTokenName("letter-spacing", n) };
+      }
+    }
+  }
+  function collectLeaves(node, dtcg, path, inherited, out) {
+    var _a3;
+    if (!node || typeof node !== "object" || Array.isArray(node)) return;
+    const o = node;
+    const isLeaf = dtcg ? "$value" in o : "value" in o && ("type" in o || ["string", "number", "boolean"].includes(typeof o.value));
+    if (isLeaf) {
+      const type = dtcg ? o.$type : o.type;
+      const ext = o.$extensions;
+      const fa = (_a3 = ext == null ? void 0 : ext["com.figma.aliasData"]) == null ? void 0 : _a3.targetVariableName;
+      const desc = dtcg ? o.$description : o.description;
+      out.push(__spreadValues(__spreadValues({
+        path,
+        type: typeof type === "string" ? type : inherited,
+        value: dtcg ? o.$value : o.value
+      }, typeof desc === "string" && desc ? { description: desc } : {}), typeof fa === "string" && fa ? { figmaAlias: fa } : {}));
+      return;
+    }
+    const groupType = typeof o.$type === "string" ? o.$type : inherited;
+    for (const [k, v] of Object.entries(o)) {
+      if (k.startsWith("$")) continue;
+      collectLeaves(v, dtcg, [...path, k], groupType, out);
+    }
+  }
+  var hasKey = (node, key) => {
+    if (!node || typeof node !== "object") return false;
+    if (Array.isArray(node)) return node.some((x) => hasKey(x, key));
+    for (const [k, v] of Object.entries(node)) if (k === key || hasKey(v, key)) return true;
+    return false;
+  };
+  var validName = (path) => path.length > 0 && path.every((s) => s.trim() !== "" && !/[.{}]/.test(s));
+  function parseImport(text, opts = {}) {
+    var _a3, _b, _c, _d, _e, _f;
+    const base = opts.base && opts.base > 0 ? opts.base : 16;
+    const empty = (error) => ({ items: [], fields: [], sets: 0, overridden: 0, error });
+    if (new TextEncoder().encode(text).length > IMPORT_MAX_BYTES) return empty({ key: "import.errSize" });
+    let doc;
+    try {
+      doc = JSON.parse(text);
+    } catch (e) {
+      return empty({ key: "import.errJson", detail: e instanceof Error ? e.message : String(e) });
+    }
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) return empty({ key: "import.errEmpty" });
+    const root = doc;
+    const dtcg = hasKey(root, "$value");
+    let sets;
+    const order = (_a3 = root.$metadata) == null ? void 0 : _a3.tokenSetOrder;
+    if (Array.isArray(order)) sets = order.filter((n) => typeof n === "string" && n in root).map((n) => ({ name: n, node: root[n] }));
+    else {
+      const keys = Object.keys(root).filter((k) => !k.startsWith("$"));
+      sets = keys.length && keys.every((k) => SET_NAME_RE.test(k)) ? keys.map((k) => ({ name: k, node: root[k] })) : [{ name: null, node: root }];
+    }
+    const leaves = [];
+    for (const s of sets) {
+      const out = [];
+      collectLeaves(s.node, dtcg, [], void 0, out);
+      for (const l of out) leaves.push(__spreadProps(__spreadValues({}, l), { set: (_b = s.name) != null ? _b : "", role: setRole(s.name) }));
+    }
+    if (!leaves.length) return empty({ key: "import.errEmpty" });
+    const lastIdx = /* @__PURE__ */ new Map();
+    const keyOf = (l) => l.role.mode ? `m|${l.role.tier}|${l.role.mode}|${l.path.join("/")}` : `b|${l.path.join("/")}`;
+    leaves.forEach((l, i) => lastIdx.set(keyOf(l), i));
+    const kept = leaves.filter((l, i) => lastIdx.get(keyOf(l)) === i);
+    const overridden = leaves.length - kept.length;
+    const italicOf = /* @__PURE__ */ new Set();
+    for (const l of kept) {
+      const last = l.path[l.path.length - 1];
+      if (l.type === "fontStyle" && last.endsWith("-style") && typeof l.value === "string" && /italic/i.test(l.value)) {
+        italicOf.add(`${keyOf(l).split("|").slice(0, -1).join("|")}|${[...l.path.slice(0, -1), last.slice(0, -6)].join("/")}`);
+      }
+    }
+    const items = [];
+    const fieldMap = /* @__PURE__ */ new Map();
+    let fieldCount = 0;
+    let seq = 0;
+    for (const l of kept) {
+      const name = l.path.join("/");
+      const id = `i${seq++}`;
+      const set = l.set;
+      const isTypo = ((_c = l.type) != null ? _c : "") === "typography";
+      if (isTypo) {
+        const target = aliasTarget(l.value);
+        if (target) {
+          if (!kept.some((k) => {
+            var _a4;
+            return k.path.join("/") === target && ((_a4 = k.type) != null ? _a4 : "") === "typography";
+          })) {
+            items.push({ id, name, set, tier: "global", mode: l.role.mode, kind: null, bad: { key: "import.rsAlias", vars: { target } } });
+          }
+          continue;
+        }
+        if (!l.value || typeof l.value !== "object" || Array.isArray(l.value)) {
+          items.push({ id, name, set, tier: "global", mode: l.role.mode, kind: null, bad: { key: "import.rsValue", vars: { value: showValue(l.value) } } });
+          continue;
+        }
+        for (const [k, v] of Object.entries(l.value)) {
+          const field = FIELD_KEYS[k];
+          if (!field) continue;
+          const at = aliasTarget(v);
+          if (at) {
+            items.push({ id: `i${seq++}`, name: `${name} \xB7 ${k}`, set, tier: "global", mode: null, kind: null, value: { t: "alias", target: at }, field, fieldAlias: true });
+            continue;
+          }
+          const r2 = readField(field, v, base);
+          if (!r2) continue;
+          fieldCount++;
+          const fk = `${field}|${importValueKey(r2.value)}`;
+          if (!fieldMap.has(fk)) fieldMap.set(fk, __spreadValues({ style: name, field, value: r2.value, name: r2.name }, r2.weight ? { weight: r2.weight } : {}));
+        }
+        continue;
+      }
+      if (!validName(l.path)) {
+        items.push({ id, name, set, tier: (_d = l.role.tier) != null ? _d : "global", mode: l.role.mode, kind: null, bad: { key: "import.rsName" } });
+        continue;
+      }
+      const raw = l.figmaAlias ? `{${l.figmaAlias.split("/").join(".")}}` : l.value;
+      const r = readLeaf(l.type, raw, base, name);
+      const tier = (_f = l.role.tier) != null ? _f : ((_e = r.value) == null ? void 0 : _e.t) === "alias" ? "semantic" : "global";
+      const it = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ id, name, set, tier, mode: l.role.mode, kind: r.kind }, r.value ? { value: r.value } : {}), r.field ? { field: r.field } : {}), r.weight ? { weight: r.weight } : {}), r.bad ? { bad: r.bad } : {}), r.declared ? { declared: r.declared } : {}), l.description ? { description: l.description } : {});
+      if (it.weight && italicOf.has(`${keyOf(l).split("|").slice(0, -1).join("|")}|${name}`)) it.weight = __spreadProps(__spreadValues({}, it.weight), { italic: true });
+      items.push(it);
+    }
+    if (leaves.length + fieldCount > IMPORT_MAX_ITEMS) return empty({ key: "import.errMany" });
+    const baseNames = /* @__PURE__ */ new Map([["global", /* @__PURE__ */ new Set()], ["semantic", /* @__PURE__ */ new Set()]]);
+    for (const it of items) if (!it.mode && !it.bad && !it.fieldAlias) baseNames.get(it.tier).add(it.name);
+    for (const it of items) if (it.mode && !it.bad && !baseNames.get(it.tier).has(it.name)) it.bad = { key: "import.rsNoBase" };
+    return { items, fields: [...fieldMap.values()], sets: sets.filter((s) => s.name != null).length, overridden };
+  }
+  function importValueKey(v) {
+    switch (v.t) {
+      case "color": {
+        const b8 = (x) => Math.round(Math.max(0, Math.min(1, x)) * 255);
+        return `c:${b8(v.r)},${b8(v.g)},${b8(v.b)},${b8(v.a)}`;
+      }
+      case "num":
+        return `n:${Number(v.n.toFixed(4))}`;
+      case "str":
+        return `s:${v.s}`;
+      case "bool":
+        return `b:${v.b}`;
+      case "alias":
+        return `a:${v.target}`;
+    }
+  }
+  function importValueText(v) {
+    if (!v) return "";
+    switch (v.t) {
+      case "color": {
+        const h = (x) => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0").toUpperCase();
+        return `#${h(v.r)}${h(v.g)}${h(v.b)}${v.a < 1 ? h(v.a) : ""}`;
+      }
+      case "num":
+        return String(Number(v.n.toFixed(4)));
+      case "str":
+        return v.s;
+      case "bool":
+        return v.b ? "true" : "false";
+      case "alias":
+        return v.target;
+    }
   }
 
   // src/lib/varTable.ts
@@ -5779,6 +6361,8 @@ button.ds-tag { border: 0; cursor: pointer; }
       "chevron-left": '<path d="m15 18-6-6 6-6"/>',
       download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
       "arrow-left-right": '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+      upload: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+      "layout-grid": '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
       "hash-plain": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
       hash: '<rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.36" style="stroke-width:1.2px"/><path d="M8.25 10.75H15.75M8.25 13.25H15.75M11.06 8.25L10.13 15.75M13.88 8.25L12.94 15.75" style="stroke-width:1px"/>'
     }
@@ -9914,7 +10498,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/ui.ts
   var lastSentMsg = null;
   function send(msg) {
-    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK") lastSentMsg = msg;
+    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "AV_PEEK") lastSentMsg = msg;
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
@@ -10463,6 +11047,469 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (msg.op === "DELETE_VARIABLES" && !isMini) notify(t("unused.deleteFail"), "error", { tip: explainError(msg.message).message });
     return true;
+  }
+  var importState = null;
+  var importText = "";
+  var importParsed = null;
+  var importRows = [];
+  var importOn = /* @__PURE__ */ new Set();
+  var importCollapsed = /* @__PURE__ */ new Set();
+  var importReq = 0;
+  var importApplyReq = 0;
+  var importProg = { done: 0, total: 0 };
+  var importErr = "";
+  var importErrDetail = "";
+  var importOpener = null;
+  var importTitle = null;
+  var importBody = null;
+  var importFoot = null;
+  var importFocusPending = false;
+  var importFocusArm = false;
+  var importReasonText = (r) => r ? t(r.key, r.vars) : "";
+  function openImport(opener) {
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    importFocusPending = false;
+    importOpener = opener;
+    importState = "input";
+    importParsed = null;
+    importRows = [];
+    importOn.clear();
+    importCollapsed.clear();
+    importTitle = document.createElement("span");
+    importTitle.textContent = t("import.title");
+    importBody = document.createElement("div");
+    importBody.className = "unused-body import-body";
+    const cancel = modalButton(t("common.cancel"), () => requestCloseModal("button"));
+    const box = openModal(importTitle, importBody, [cancel], () => importOpener && importOpener.offsetParent ? importOpener : varScreen() === "empty" ? $2("btnVarEmptyImport") : $2("btnHeadImport"), () => {
+      if (importState === "applying") send({ type: "CANCEL", op: "import" });
+      importState = null;
+      importTitle = importBody = importFoot = null;
+    }, {
+      // ③c의 Esc만 ③으로(§6.1) — ✕ · 바깥 누름은 닫는다.
+      beforeClose: (how) => {
+        if (how === "esc" && importState === "confirm") {
+          importState = "preview";
+          importRender();
+          return false;
+        }
+        return true;
+      }
+    });
+    importFoot = box.querySelector(".m-foot");
+    importRender();
+  }
+  function importSetFoot(btns, focus) {
+    var _a3;
+    if (!importFoot) return;
+    const hadFoot = !!document.activeElement && importFoot.contains(document.activeElement);
+    importFoot.replaceChildren(...btns);
+    if (focus) focus.focus();
+    else if (hadFoot) (_a3 = btns[btns.length - 1]) == null ? void 0 : _a3.focus();
+  }
+  function importProgressBand(text, pct) {
+    const u = document.createElement("div");
+    u.className = "ux unused-prog";
+    u.setAttribute("role", "status");
+    u.setAttribute("aria-live", "polite");
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    fill.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+    bar.appendChild(fill);
+    const row = document.createElement("div");
+    row.className = "row";
+    const sp = document.createElement("span");
+    sp.className = "muted";
+    sp.textContent = text;
+    row.appendChild(sp);
+    u.append(bar, row);
+    return u;
+  }
+  function importRead() {
+    var _a3;
+    const text = importText;
+    if (!text.trim()) return;
+    const base = Number($2("base").value) || 16;
+    const parsed = parseImport(text, { base });
+    if (parsed.error) {
+      importState = "error";
+      importErr = parsed.error.key === "import.errJson" ? t("import.errJson", { detail: (_a3 = parsed.error.detail) != null ? _a3 : "" }) : t(parsed.error.key);
+      importErrDetail = "";
+      importRender();
+      return;
+    }
+    importParsed = parsed;
+    importState = "reading";
+    importReq = ++bindReqSeq;
+    send({ type: "IMPORT_PREVIEW", reqId: importReq, items: parsed.items, fields: parsed.fields });
+    importRender();
+  }
+  function onImportPreview(msg) {
+    if (msg.reqId !== importReq || importState !== "reading") return;
+    importRows = msg.rows;
+    importOn.clear();
+    for (const r of importRows) if (r.group === "new") importOn.add(r.id);
+    importCollapsed.clear();
+    importCollapsed.add("ig:same");
+    if (!importRows.length) {
+      importState = "error";
+      importErr = t("import.errEmpty");
+      importErrDetail = "";
+    } else importState = "preview";
+    importRender();
+  }
+  var importIsDiffLocked = (r) => r.group === "diff" && !isPaid;
+  function importNeedsLocked(r, seen = /* @__PURE__ */ new Set()) {
+    if (!r.dep || seen.has(r.id)) return false;
+    seen.add(r.id);
+    const d = importRows.find((x) => x.id === r.dep);
+    if (!d) return false;
+    return !importRowOn(d, seen);
+  }
+  function importRowOn(r, seen = /* @__PURE__ */ new Set()) {
+    if (r.group !== "new" && r.group !== "diff") return false;
+    if (importIsDiffLocked(r)) return false;
+    return importOn.has(r.id) && !importNeedsLocked(r, seen);
+  }
+  var importOnRows = () => importRows.filter((r) => importRowOn(r));
+  function importRender() {
+    var _a3, _b;
+    const body = importBody;
+    const st = importState;
+    if (!body || !st) return;
+    clearMount(body);
+    const cancelBtn = () => modalButton(t("common.cancel"), () => requestCloseModal("button"));
+    const backBtn = () => modalButton(t("import.back"), () => {
+      importState = "input";
+      importRender();
+    });
+    if (st === "input") {
+      const wrap = document.createElement("div");
+      wrap.className = "import-in";
+      const file = document.createElement("input");
+      file.type = "file";
+      file.accept = ".json,application/json";
+      file.hidden = true;
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "ds-btn ds-btn--secondary";
+      pick.dataset.import = "file";
+      pick.textContent = t("import.chooseFile");
+      pick.addEventListener("click", () => file.click());
+      const ta = document.createElement("textarea");
+      ta.rows = 9;
+      ta.placeholder = t("import.pastePh");
+      ta.setAttribute("aria-label", t("import.pastePh"));
+      ta.spellcheck = false;
+      ta.value = importText;
+      const fmt = document.createElement("div");
+      fmt.className = "muted import-fmt";
+      fmt.textContent = t("import.formats");
+      const pickRow = document.createElement("div");
+      pickRow.append(pick, file);
+      wrap.append(pickRow, ta, fmt);
+      body.appendChild(wrap);
+      const read = modalButton(t("import.read"), () => {
+        if (!isLocked(read)) importRead();
+      }, true);
+      read.dataset.import = "read";
+      const syncRead = () => setLock(read, importText.trim() ? null : "prereq", t("import.needInput"));
+      ta.addEventListener("input", () => {
+        importText = ta.value;
+        syncRead();
+      });
+      file.addEventListener("change", () => {
+        var _a4;
+        const f = (_a4 = file.files) == null ? void 0 : _a4[0];
+        if (!f) return;
+        if (f.size > IMPORT_MAX_BYTES) {
+          importText = "";
+          importState = "error";
+          importErr = t("import.errSize");
+          importErrDetail = "";
+          importRender();
+          return;
+        }
+        const fr = new FileReader();
+        fr.onload = () => {
+          var _a5;
+          if (importState !== "input") return;
+          importText = String((_a5 = fr.result) != null ? _a5 : "");
+          ta.value = importText;
+          importRead();
+        };
+        fr.readAsText(f);
+      });
+      syncRead();
+      importSetFoot([cancelBtn(), read]);
+      return;
+    }
+    if (st === "reading") {
+      body.appendChild(importProgressBand(t("import.reading"), 35));
+      importSetFoot([cancelBtn()]);
+      return;
+    }
+    if (st === "error") {
+      const box = document.createElement("div");
+      box.className = "ux danger";
+      box.setAttribute("role", "alert");
+      const h = document.createElement("div");
+      h.className = "ux-h";
+      const ttl = document.createElement("span");
+      ttl.className = "ux-t";
+      ttl.textContent = importErr;
+      h.appendChild(ttl);
+      box.appendChild(h);
+      if (importErrDetail) {
+        const g = document.createElement("div");
+        g.className = "hint";
+        g.textContent = importErrDetail;
+        box.appendChild(g);
+      }
+      body.appendChild(box);
+      const back2 = backBtn();
+      importSetFoot([back2], back2);
+      return;
+    }
+    const parsed = importParsed;
+    const cnt = { new: 0, diff: 0, same: 0, bad: 0 };
+    for (const r of importRows) cnt[r.group]++;
+    const sum = document.createElement("div");
+    sum.className = "muted unused-sum";
+    sum.dataset.import = "sum";
+    sum.textContent = t("import.sum", { n: importRows.length, setsPart: parsed && parsed.sets >= 2 ? t("import.setsPart", { s: parsed.sets }) : "" }) + ((parsed == null ? void 0 : parsed.overridden) ? t("import.sumOverridden", { n: parsed.overridden }) : "");
+    if (!cnt.new && !cnt.diff && !cnt.bad) {
+      body.appendChild(sum);
+      const z = document.createElement("div");
+      z.className = "unused-none";
+      z.textContent = t("import.nothing");
+      body.appendChild(z);
+      const close = modalButton(t("common.close"), () => requestCloseModal("button"));
+      importSetFoot([backBtn(), close], close);
+      return;
+    }
+    const locked = st === "confirm" || st === "applying";
+    const onRows = importOnRows();
+    const dOn = onRows.filter((r) => r.group === "diff").length;
+    if (st === "confirm") {
+      const note = document.createElement("div");
+      note.className = "banner caution";
+      note.dataset.import = "confirm";
+      note.setAttribute("role", "alert");
+      const a = document.createElement("div");
+      const b = document.createElement("b");
+      b.textContent = t("import.confirmTitle", { d: dOn });
+      a.appendChild(b);
+      const c = document.createElement("div");
+      c.textContent = t("import.confirmBody");
+      note.append(a, c);
+      body.appendChild(note);
+    }
+    if (st === "applying") body.appendChild(importProgressBand(t("import.applying", { done: importProg.done, total: importProg.total }), importProg.total ? importProg.done / importProg.total * 100 : 0));
+    body.appendChild(sum);
+    if (!isPaid && (cnt.diff > 0 || importRows.some((r) => r.group === "new" && r.tier === "semantic"))) {
+      const pn = document.createElement("div");
+      pn.className = "muted unused-sum";
+      pn.dataset.import = "proNote";
+      pn.textContent = t("import.proNote");
+      pn.title = t("import.proTip");
+      body.appendChild(pn);
+    }
+    const top = document.createElement("div");
+    top.className = "tree-top";
+    const lbl = document.createElement("span");
+    lbl.textContent = t("import.onlyOn");
+    const grow = document.createElement("span");
+    grow.className = "grow";
+    const links = document.createElement("span");
+    const togglable = importRows.filter((r) => (r.group === "new" || r.group === "diff") && !importIsDiffLocked(r));
+    const link = (label, on, key) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "link link-btn ds-btn--link";
+      b.textContent = label;
+      b.dataset.importAll = key;
+      if (locked) b.setAttribute("aria-disabled", "true");
+      b.addEventListener("click", () => {
+        if (locked) return;
+        for (const r of togglable) on ? importOn.add(r.id) : importOn.delete(r.id);
+        importRender();
+      });
+      return b;
+    };
+    links.append(link(t("bind.allOn"), true, "on"), " \xB7 ", link(t("bind.allOff"), false, "off"));
+    top.append(lbl, grow, links);
+    body.appendChild(top);
+    const tree = document.createElement("div");
+    tree.className = "tree unused-tree import-tree";
+    if (locked) tree.dataset.locked = "";
+    tree.setAttribute("aria-label", t("import.title"));
+    body.appendChild(tree);
+    const grpKey = { new: "import.grpNew", diff: "import.grpDiff", same: "import.grpSame", bad: "import.grpBad" };
+    const markOf = (r) => r.kind === "COLOR" ? "#000000" : r.kind === "FLOAT" ? "0" : r.kind ? "a" : "";
+    const valCell = (v) => {
+      if ((v == null ? void 0 : v.t) === "alias") return Object.assign(document.createElement("span"), { className: "tr-sub", textContent: `\u2192 ${v.target}` });
+      if ((v == null ? void 0 : v.t) === "color") return valueChip(importValueText(__spreadProps(__spreadValues({}, v), { a: 1 })), v.a < 1 ? v.a : void 0);
+      return valueChip(importValueText(v));
+    };
+    const sub = (text, cls = "") => Object.assign(document.createElement("span"), { className: `tr-sub${cls ? ` ${cls}` : ""}`, textContent: text });
+    const lockedKeys = [];
+    const items = ["new", "diff", "same", "bad"].filter((g) => cnt[g] > 0).map((g) => {
+      const rows = importRows.filter((r) => r.group === g);
+      return {
+        key: `ig:${g}`,
+        head: true,
+        group: true,
+        name: t(grpKey[g]),
+        countText: String(rows.length),
+        indent: 0,
+        sw: null,
+        children: rows.map((r) => {
+          var _a4, _b2, _c;
+          const cells = [varChip(r.name, markOf(r))];
+          if (g === "diff") cells.push(valCell(r.old), sub("\u2192"), valCell(r.value));
+          else if (g === "bad") cells.push(sub(importReasonText(r.reason), "import-bad"));
+          else cells.push(valCell(r.value));
+          if (r.from && g !== "bad") cells.push(sub(t("import.fromStyle", { style: r.from })));
+          const needs = importNeedsLocked(r);
+          if (needs) cells.push(sub(t("import.needs", { target: (_a4 = r.depName) != null ? _a4 : "" })));
+          const right = [];
+          if (g !== "bad") right.push(sub(r.mode ? (_b2 = r.modeName) != null ? _b2 : r.mode : r.tier === "global" ? "Global" : "Semantic", "import-where"));
+          const paidLock = importIsDiffLocked(r);
+          if (paidLock) {
+            const l = Object.assign(document.createElement("span"), { className: "import-lock", textContent: PAID_LOCK });
+            l.title = t("common.paidTag");
+            l.setAttribute("aria-hidden", "true");
+            right.push(l);
+          }
+          const toggle = g === "new" || g === "diff";
+          const on = importRowOn(r);
+          if (paidLock) lockedKeys.push({ key: `ir:${r.id}`, paid: true, msg: "" });
+          else if (needs) lockedKeys.push({ key: `ir:${r.id}`, paid: false, msg: t("import.needs", { target: (_c = r.depName) != null ? _c : "" }) });
+          return {
+            key: `ir:${r.id}`,
+            indent: 24,
+            cells,
+            right,
+            off: toggle ? !on : false,
+            sw: toggle ? {
+              state: on,
+              label: paidLock ? `${r.name} \xB7 ${t("common.paidTag")}` : r.name,
+              disabled: paidLock || needs,
+              onLocked: paidLock ? showPaidReason : needs ? () => {
+                var _a5;
+                return notify(t("import.needs", { target: (_a5 = r.depName) != null ? _a5 : "" }), "warning");
+              } : void 0,
+              onToggle: () => {
+                importOn.has(r.id) ? importOn.delete(r.id) : importOn.add(r.id);
+                importRender();
+              }
+            } : null
+          };
+        })
+      };
+    });
+    const hadTree = ((_b = (_a3 = document.activeElement) == null ? void 0 : _a3.closest) == null ? void 0 : _b.call(_a3, ".import-tree")) ? document.activeElement.dataset.tkey : null;
+    renderTree(tree, items, { collapsed: importCollapsed, rerender: importRender, expandLabel: t("tree.expand"), collapseLabel: t("tree.collapse"), locked });
+    for (const lk of lockedKeys) {
+      const sw = tree.querySelector(`.tr[data-tkey="${CSS.escape(lk.key)}"] > .bv-switch`);
+      if (!sw || locked) continue;
+      if (lk.paid) sw.dataset.lock = "paid";
+      else {
+        sw.dataset.lock = "prereq";
+        sw.dataset.lockMsg = lk.msg;
+      }
+    }
+    if (hadTree) focusRow(tree, hadTree);
+    if (st === "applying") {
+      importSetFoot([cancelBtn()]);
+      return;
+    }
+    if (st === "confirm") {
+      const cancel = modalButton(t("common.cancel"), () => {
+        importState = "preview";
+        importRender();
+      });
+      const ok = modalButton(t("import.confirmOk"), () => importStartApply(), true);
+      importSetFoot([cancel, ok], cancel);
+      return;
+    }
+    const k = onRows.length;
+    const go = modalButton(t("import.applyN", { k }), () => {
+      if (isLocked(go)) return;
+      if (dOn > 0) {
+        importState = "confirm";
+        importRender();
+        return;
+      }
+      importStartApply();
+    }, true);
+    go.dataset.import = "apply";
+    const wl = writeLockReason();
+    setLock(go, wl || !k ? "prereq" : null, wl != null ? wl : t("import.noneOn"));
+    const back = backBtn();
+    const keepGo = !!(importFoot == null ? void 0 : importFoot.querySelector('[data-import="apply"]')) && document.activeElement === (importFoot == null ? void 0 : importFoot.querySelector('[data-import="apply"]'));
+    importSetFoot([back, go], keepGo ? go : void 0);
+  }
+  function importStartApply() {
+    const parsed = importParsed;
+    if (!parsed) return;
+    const on = importOnRows().map((r) => ({ id: r.id, group: r.group }));
+    if (!on.length) return;
+    importState = "applying";
+    importProg = { done: 0, total: on.length };
+    importApplyReq = ++bindReqSeq;
+    send({ type: "IMPORT_APPLY", reqId: importApplyReq, items: parsed.items, fields: parsed.fields, on });
+    importRender();
+  }
+  function onImportProgress(done, total) {
+    if (importState !== "applying") return;
+    importProg = { done, total };
+    importRender();
+  }
+  function onImportResult(msg) {
+    if (msg.reqId !== importApplyReq) return;
+    const written = msg.created + msg.updated;
+    const f = msg.failed.length;
+    if (!written && f && !msg.canceled && importState) {
+      importState = "error";
+      importErr = t("import.errAll");
+      importErrDetail = importReasonText(msg.failed[0].reason);
+      importRender();
+      return;
+    }
+    if (importState) {
+      if (written) importFocusPending = true;
+      importState = null;
+      closeModal();
+    }
+    const text = (written ? t("import.done", { c: msg.created, u: msg.updated }) : t("import.doneNone")) + (msg.skipped ? t("import.skippedPart", { s: msg.skipped }) : "") + (f ? t("import.failedPart", { f }) : "") + (msg.canceled ? t("import.canceledPart", { x: msg.canceled }) : "") + (written ? t("import.undoPart") : "");
+    const tip = f ? msg.failed.slice(0, 5).map((x) => `${x.name} \u2014 ${importReasonText(x.reason)}`).join("\n") + (f > 5 ? "\n\u2026" : "") : void 0;
+    notify(text, f ? written ? "warning" : "error" : written ? "success" : "info", tip ? { tip } : {});
+  }
+  function onImportError(msg) {
+    if (msg.op !== "IMPORT_APPLY" && msg.op !== "IMPORT_PREVIEW") return false;
+    importFocusPending = false;
+    if (importState) {
+      importState = "error";
+      importErr = msg.op === "IMPORT_APPLY" ? t("import.errApply") : explainError(msg.message).message;
+      importErrDetail = msg.op === "IMPORT_APPLY" ? explainError(msg.message).message : "";
+      importRender();
+      return true;
+    }
+    if (msg.op === "IMPORT_APPLY" && !isMini) notify(t("import.errApply"), "error", { tip: explainError(msg.message).message });
+    return true;
+  }
+  function onImportTierChange() {
+    if (!isPaid) {
+      for (const r of importRows) if (r.group === "diff") importOn.delete(r.id);
+    }
+    if (importState === "preview") importRender();
   }
   var AUTO_SCAN_DELAY = 250;
   var bindReqSeq = 0;
@@ -11037,11 +12084,16 @@ button.ds-tag { border: 0; cursor: pointer; }
         bindLayerSelectPending = false;
         renderBindPrereq();
         cg.reread();
+        if (activeTab === "tools" && toolScreen === "arrange") toolRead();
         break;
       }
       case "PROGRESS":
         if (msg.op === "unused" || msg.op === "unused-delete") {
           onUnusedProgress(msg.op, msg.done, msg.total);
+          break;
+        }
+        if (msg.op === "import") {
+          onImportProgress(msg.done, msg.total);
           break;
         }
         if (msg.op === "bind") {
@@ -11139,6 +12191,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       case "VAR_TABLE":
         onVarTable(msg);
         break;
+      case "IMPORT_PREVIEW_RESULT":
+        onImportPreview(msg);
+        break;
+      case "IMPORT_RESULT":
+        onImportResult(msg);
+        break;
       case "USER_ALIAS_RESULT":
         onUserAliasResult(msg);
         break;
@@ -11225,6 +12283,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         isPaid = msg.unlimited;
         updateGates();
         if (tierChanged) onMakeTierChange();
+        if (tierChanged) onImportTierChange();
         renderLicenseLink();
         renderVarEmptyDesc();
         break;
@@ -11276,6 +12335,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           }
         }
         if (onUnusedError(msg)) break;
+        if (onImportError(msg)) break;
         if (onVarOpError(msg)) break;
         if (msg.op === "PREVIEW_TEXT_STYLES" && wizardErrorMsg !== msg) {
           if (!bindTsPending || msg.reqId !== bindTsReq || msg.reqId !== bindLatest) break;
@@ -13479,7 +14539,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       onChange: () => judgeToastSpace()
     }));
   }
-  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "varEmptyFoot", "paletteFoot", "darkFoot", "tsFoot", "stvFoot"];
+  var FOOT_IDS = ["bindFoot", "renameFoot", "makeFoot", "varCreateFoot", "varEmptyFoot", "paletteFoot", "darkFoot", "tsFoot", "stvFoot", "avFoot"];
   var TOAST_FOOT_IDS = [...FOOT_IDS, "cgFoot1", "cgFoot2", "cgFoot7", "cgFoot8"];
   function visibleFoot(ids = FOOT_IDS) {
     for (const id of ids) {
@@ -13759,6 +14819,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
     STV_RUN: { results: ["STV_RESULT"], label: "op.stv", go: () => goTool("stv"), write: true },
     // 스타일 → 변수(§4.11b — B.127)
+    // Arrange variants(§4.12 ⑦ — B.130)
+    AV_ARRANGE: { results: ["AV_ARRANGE_RESULT"], label: "op.avArrange", go: () => goTool("arrange"), write: true },
+    AV_UNDO: { results: ["AV_UNDONE"], label: "op.avUndo", go: () => goTool("arrange"), write: true },
     APPLY: { results: ["APPLY_RESULT"], label: "op.find", go: goLayer("bind"), write: false },
     // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
     APPLY_SELECTED: { results: ["APPLY_RESULT"], label: "op.bind", go: goLayer("bind"), write: true },
@@ -13769,6 +14832,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     DELETE_VARIABLE: { results: ["VARIABLE_DELETED"], label: "op.delVar", go: () => showTab("variables"), write: true },
     // 안 쓰는 변수 지우기(docs/unused-vars.md §5) — 읽기(SCAN_UNUSED_VARS)는 팝업이 진행을 보이므로 OPS가 아니다
     DELETE_VARIABLES: { results: ["VARIABLES_DELETED"], label: "op.deleteUnused", go: () => showTab("variables"), write: true },
+    // JSON 가져오기(docs/json-import.md §7 — B.128) — 견주기(IMPORT_PREVIEW)는 팝업이 진행을 보이므로 OPS가 아니다
+    IMPORT_APPLY: { results: ["IMPORT_RESULT"], label: "op.import", go: () => showTab("variables"), write: true, rereadOnError: true },
     RENAME: { results: ["RENAME_RESULT"], label: "op.rename", go: goLayer("rename"), write: false },
     RENAME_APPLY: { results: ["RENAME_RESULT"], label: "op.rename", go: goLayer("rename"), write: true },
     EXPORT: { results: ["EXPORT_RESULT"], label: "op.export", go: () => showTab("variables"), write: false },
@@ -13796,12 +14861,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
     "btnStvRun",
     // STV_RUN — 도구 탭 스타일 → 변수(§4.11b — B.127)
+    "btnAvRun",
+    // AV_ARRANGE — 도구 탭 Arrange variants(§4.12 — B.130)
+    "btnAvUndo",
+    // AV_UNDO
     "btnRename",
     // RENAME_APPLY
     "btnMakeRun",
     // 만들기 화면 실행(§4.3)
     "btnPaletteMake",
     // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
+    "btnHeadImport",
+    // 변수 탭 머리 줄 [가져오기](docs/json-import.md §1 — B.128)
+    "btnVarEmptyImport",
+    // 변수 탭 빈 상태 [Import JSON](같은 곳)
     "btnVarUnused",
     // 변수 탭 머리 줄 [안 쓰는 변수 찾기](ia-v4 §4.6 "변수 탭 머리 줄 — S-4")
     "btnAliasFix"
@@ -13840,7 +14913,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       setWait($2(id), msg, "applyStatus");
     }
     if (palDeferred && !writeLockReason() && activeTab === "tools" && toolScreen === "palette" && !isMini) palRequestCount();
-    if (toolDeferred && !writeLockReason() && activeTab === "tools" && ((toolScreen === "dark" || toolScreen === "ts") && isPaid || toolScreen === "stv") && !isMini) toolRead();
+    if (toolDeferred && !writeLockReason() && activeTab === "tools" && ((toolScreen === "dark" || toolScreen === "ts") && isPaid || toolScreen === "stv" || toolScreen === "arrange") && !isMini) toolRead();
     cg.onLocks();
   }
   function onBindLinkingChanged() {
@@ -13915,10 +14988,14 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (m.cancelled) cancelled = true;
         if (m.failed > 0) failed = true;
       }
+      if (m.type === "IMPORT_RESULT") {
+        if (m.canceled > 0) cancelled = true;
+        else if (m.failed.length > 0) failed = true;
+      }
       if (cancelled) {
         if (isMini) renderMiniMark();
       } else opFinished(!failed, def);
-      const reread = m.type === "VARIABLES_DELETED" ? m.deleted > 0 : !failed;
+      const reread = m.type === "VARIABLES_DELETED" ? m.deleted > 0 : m.type === "IMPORT_RESULT" ? m.created + m.updated > 0 : !failed;
       if (def.write && reread) readScreen("work");
       return;
     }
@@ -13969,7 +15046,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if ((why === "work" || why === "expand" && varTableOnExpand) && activeTab !== "variables") send({ type: "GET_VAR_TABLE" });
     if (why !== "enter") varTableOnExpand = false;
     if (activeTab === "tools" && toolScreen === "palette") palRequestCount();
-    if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts" || toolScreen === "stv")) toolRead();
+    if (activeTab === "tools" && (toolScreen === "dark" || toolScreen === "ts" || toolScreen === "stv" || toolScreen === "arrange")) toolRead();
     if (activeTab === "tools" && toolScreen === "component") cg.reread(true);
     if (activeTab === "select") {
       clearFindEnd();
@@ -14284,8 +15361,9 @@ button.ds-tag { border: 0; cursor: pointer; }
       row.setAttribute("aria-label", `${t(nm)} \xB7 ${t(sub)}${locked ? ` \xB7 ${t("common.paidTag")}` : ""}`);
     }
     toolRow("component").setAttribute("aria-label", `${t("tools.component")} \xB7 ${t("tools.componentSub")} \xB7 ${t("tools.beta")}`);
+    toolRow("arrange").setAttribute("aria-label", `${t("tools.arrange")} \xB7 ${t("tools.arrangeSub")} \xB7 ${t("tools.free")}`);
   }
-  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles", stv: "tools.stv", component: "tools.component" };
+  var TOOL_TITLE = { palette: "tools.palette", dark: "tools.dark", ts: "tools.textStyles", stv: "tools.stv", component: "tools.component", arrange: "tools.arrange" };
   function showToolScreen(sc) {
     var _a3;
     const prev = toolScreen;
@@ -14304,6 +15382,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     $2("toolPalette").hidden = sc !== "palette";
     $2("toolComponent").hidden = sc !== "component";
     $2("toolStv").hidden = sc !== "stv";
+    $2("toolArrange").hidden = sc !== "arrange";
     renderToolLock();
     syncFootShadow();
     if (!changed || activeTab !== "tools") return;
@@ -14324,6 +15403,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       toolRead();
     }
     if (sc === "component") cg.enter();
+    if (sc === "arrange") {
+      avEnter();
+      toolRead();
+    }
   }
   function renderToolLock() {
     const paidTool = toolScreen === "dark" || toolScreen === "ts";
@@ -14366,6 +15449,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       else $2("btnGenDark").focus();
       return;
     }
+    if (toolScreen === "arrange") {
+      avEnterFocus();
+      return;
+    }
     if (toolScreen === "stv") {
       const first = $2("stvTree").querySelector("[data-tkey]");
       if ((first == null ? void 0 : first.dataset.tkey) && !$2("stvTree").hidden) focusRow($2("stvTree"), first.dataset.tkey);
@@ -14392,6 +15479,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (isMini || activeTab !== "tools") return;
     if (toolScreen === "stv") {
       stvRead();
+      return;
+    }
+    if (toolScreen === "arrange") {
+      avRead();
       return;
     }
     if (!isPaid) return;
@@ -14678,6 +15769,188 @@ button.ds-tag { border: 0; cursor: pointer; }
       stvRunning = false;
       renderStvScreen();
       if (stvResult && activeTab === "tools" && toolScreen === "stv") $2("btnStvRun").focus();
+      return true;
+    }
+    return false;
+  }
+  var avSet = null;
+  var avReason = null;
+  var avAxes = null;
+  var avAxesFor = "";
+  var avLabelsOn = true;
+  var avReadReq = 0;
+  var avReadOwned = /* @__PURE__ */ new Set();
+  var avRunReq = 0;
+  var avRunMsg = null;
+  var avUndoReq = 0;
+  function avEnter() {
+    avSet = null;
+    avReason = null;
+    renderAvScreen();
+  }
+  function avEnterFocus() {
+    if (avSet) $2("avCols").focus();
+    else $2("btnToolBack").focus();
+  }
+  function avRead() {
+    if (writeLockReason()) {
+      toolDeferred = true;
+      return;
+    }
+    toolDeferred = false;
+    const reqId = ++bindReqSeq;
+    avReadReq = reqId;
+    avReadOwned.add(reqId);
+    opSilent = true;
+    send({ type: "AV_PEEK", reqId });
+    opSilent = false;
+  }
+  var avAxisLabel = (s, name) => {
+    var _a3, _b;
+    return `${name} (${(_b = (_a3 = s.props.find((p) => p.name === name)) == null ? void 0 : _a3.values.length) != null ? _b : 0})`;
+  };
+  function avFillSelect(sel, s, value, withNone) {
+    const opts = s.props.map((p) => [p.name, avAxisLabel(s, p.name)]);
+    if (withNone) opts.unshift(["", t("av.none")]);
+    sel.replaceChildren(...opts.map(([v, txt]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = txt;
+      return o;
+    }));
+    sel.value = value != null ? value : "";
+  }
+  function renderAvScreen() {
+    const s = avSet;
+    const reading = !s && !avReason;
+    const blockText = reading ? t("av.reading") : avReason ? t(`av.block.${avReason}`) : "";
+    $2("avEmpty").hidden = !!s;
+    $2("avEmptyText").textContent = blockText;
+    $2("avBody").hidden = !s;
+    $2("avFootCount").textContent = s ? t("av.footCount", { n: s.variants.length }) : "";
+    if (s && avAxes) {
+      $2("avSetName").textContent = s.name;
+      const names = s.props.map((p) => p.name);
+      const shown = names.length > 4 ? `${names.slice(0, 3).join(" \xB7 ")} +${names.length - 3}` : names.join(" \xB7 ");
+      $2("avSetMeta").textContent = t("av.setMeta", { props: shown, n: s.variants.length });
+      $2("avSetName").title = s.name;
+      avFillSelect($2("avCols"), s, avAxes.cols, false);
+      avFillSelect($2("avRows"), s, avAxes.rows, true);
+      const g = avGroupProps(s.props, avAxes.cols, avAxes.rows);
+      $2("avGroups").textContent = g.length ? g.map((p) => avAxisLabel(s, p.name)).join(" \xB7 ") : t("av.none");
+      $2("avLabels").checked = avLabelsOn;
+      const { cells, empty } = avCounts(s, avAxes.cols, avAxes.rows);
+      $2("avCells").textContent = t("av.cells", { c: cells }) + (empty ? t("av.emptyPart", { e: empty }) : "");
+      $2("avEmptyNote").hidden = !empty;
+      $2("avUndoLine").hidden = !s.undo;
+    }
+    const run = $2("btnAvRun");
+    const reason = s ? null : blockText;
+    setLock(run, reason ? "prereq" : null, reason != null ? reason : "");
+    run.classList.toggle("primary", !reason);
+    run.classList.toggle("ds-btn--primary", !reason);
+    syncFootShadow();
+  }
+  $2("avCols").addEventListener("change", (e) => {
+    if (!avAxes) return;
+    avAxes = avPick(avAxes, "cols", e.currentTarget.value);
+    renderAvScreen();
+  });
+  $2("avRows").addEventListener("change", (e) => {
+    if (!avAxes) return;
+    const v = e.currentTarget.value;
+    avAxes = avPick(avAxes, "rows", v === "" ? null : v);
+    renderAvScreen();
+  });
+  $2("avLabels").addEventListener("change", (e) => {
+    avLabelsOn = e.currentTarget.checked;
+  });
+  function avSendRun(m) {
+    const reqId = ++bindReqSeq;
+    avRunReq = reqId;
+    avRunMsg = m;
+    send(__spreadProps(__spreadValues({}, m), { reqId }));
+  }
+  function avSendUndo(setId) {
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    const reqId = ++bindReqSeq;
+    avUndoReq = reqId;
+    send({ type: "AV_UNDO", reqId, setId });
+  }
+  $2("btnAvRun").addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || !avSet || !avAxes) return;
+    avSendRun({ type: "AV_ARRANGE", setId: avSet.id, cols: avAxes.cols, rows: avAxes.rows, labels: avLabelsOn, sig: avSet.variants.map((v) => v.id) });
+  });
+  $2("btnAvUndo").addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true" || !avSet) return;
+    avSendUndo(avSet.id);
+  });
+  function avRetry() {
+    if (!avRunMsg) return;
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    avSendRun(avRunMsg);
+  }
+  function avReread() {
+    if (activeTab === "tools" && toolScreen === "arrange") toolRead();
+  }
+  function toolTakesAv(msg, rid) {
+    var _a3, _b, _c;
+    if (avReadOwned.has(rid)) {
+      avReadOwned.delete(rid);
+      if (rid !== avReadReq) return true;
+      if (msg.type === "AV_STATE") {
+        avSet = (_a3 = msg.set) != null ? _a3 : null;
+        avReason = msg.set ? null : (_b = msg.reason) != null ? _b : "error";
+        if (avSet) {
+          if (!avAxes || avAxesFor !== avSet.id || !avAxesValid(avSet.props, avAxes)) avAxes = avAutoAxes(avSet.props);
+          avAxesFor = avSet.id;
+        }
+      } else if (msg.type === "ERROR") {
+        avSet = null;
+        avReason = "error";
+      } else return true;
+      if (activeTab === "tools" && toolScreen === "arrange") renderAvScreen();
+      return true;
+    }
+    if (avRunReq && rid === avRunReq) {
+      if (msg.type === "AV_ARRANGE_RESULT") {
+        const setId = (_c = avRunMsg == null ? void 0 : avRunMsg.setId) != null ? _c : "";
+        const skipped = msg.labels === "skipFont" || msg.labels === "skipParent";
+        const text = t("av.done", { n: msg.n }) + (msg.e ? t("av.donePart", { e: msg.e }) : "") + (skipped ? t("av.warn.skipped") : "");
+        const tip = msg.labels === "skipFont" ? t("av.warn.font") : msg.labels === "skipParent" ? t("av.warn.parentLayout") : "";
+        notify(text, skipped ? "warning" : "success", __spreadValues({ action: { label: t("av.undo"), run: () => avSendUndo(setId) } }, tip ? { tip } : {}));
+      } else if (msg.type === "ERROR") {
+        if (msg.code === "changed") {
+          notify(t("av.err.changed"), "error");
+          avReread();
+        } else {
+          const fe = explainError(msg.message);
+          notify(fe.message, "error", __spreadValues({ tip: msg.message }, fe.retryable ? { action: { label: t("common.retry"), run: avRetry } } : {}));
+        }
+      } else return true;
+      avRunReq = 0;
+      return true;
+    }
+    if (avUndoReq && rid === avUndoReq) {
+      if (msg.type === "AV_UNDONE") notify(t("av.undone", { n: msg.n }), "success");
+      else if (msg.type === "ERROR") {
+        if (msg.code === "changed") {
+          notify(t("av.err.undoChanged"), "error");
+          avReread();
+        } else {
+          const fe = explainError(msg.message);
+          notify(fe.message, "error", { tip: msg.message });
+        }
+      } else return true;
+      avUndoReq = 0;
       return true;
     }
     return false;
@@ -15287,6 +16560,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (cg.takes(msg)) return true;
     if (toolTakesDarkTs(msg, rid)) return true;
     if (toolTakesStv(msg, rid)) return true;
+    if (toolTakesAv(msg, rid)) return true;
     if (palOwned.has(rid)) {
       palOwned.delete(rid);
       const key = palReqKey.get(rid);
@@ -15604,6 +16878,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   function renderVarScreen() {
     const scr = varScreen();
     const lostToEmpty = scr === "empty" && $2("varList").style.display !== "none" && $2("varList").contains(document.activeElement);
+    const act = document.activeElement;
+    const impMove = importFocusArm && (!act || act === document.body || $2("varEmpty").contains(act) || act === importOpener);
+    importFocusArm = false;
     $2("varLoading").style.display = scr === "loading" ? "" : "none";
     $2("varEmpty").style.display = scr === "empty" ? "" : "none";
     $2("varList").style.display = scr === "list" ? "" : "none";
@@ -15615,6 +16892,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (scr === "empty") renderVarEmptyDesc();
     if (scr === "list") renderVarList();
     if (lostToEmpty) $2("btnVarEmptyCreate").focus();
+    if (impMove && scr === "list") $2("btnHeadImport").focus();
+    else if (impMove && scr === "empty") $2("btnVarEmptyImport").focus();
     renderSelHome();
     if (currentToast()) judgeToastSpace();
     else syncFootShadow();
@@ -15823,6 +17102,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var varTableDropped = false;
   function onVarTable(msg) {
     var _a3, _b, _c;
+    const impArm = importFocusPending;
+    importFocusPending = false;
     const openId = ed && !ed.create && !((_a3 = ed.saving) == null ? void 0 : _a3.awaitingTable) ? ed.v.id : null;
     if (openId && !msg.vars.some((v) => v.id === openId)) {
       varTableDropped = true;
@@ -15843,7 +17124,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     vmCols = msg.collections;
     vmVars = msg.vars;
     if (cellEd && !first) cellRedrawPending = true;
-    else if (vmOpen || first) renderVarScreen();
+    else if (vmOpen || first) {
+      importFocusArm = impArm;
+      renderVarScreen();
+      importFocusArm = false;
+    }
     const drew = !(cellEd && !first) && (vmOpen || first);
     if (!drew && !isMini && activeTab === "select" && localVarsZero() !== zeroBefore) selRedraw();
     if (unusedState === "result") unusedRender();
@@ -19305,6 +20590,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   $2("btnVarEmptyCreate").addEventListener("click", () => openNewVar($2("btnVarEmptyCreate")));
   $2("btnHeadExport").addEventListener("click", () => openExportPopup(() => varScreen() === "empty" ? $2("btnVarEmptyCreate") : $2("btnHeadExport")));
   $2("btnVarUnused").addEventListener("click", () => openUnused($2("btnVarUnused")));
+  $2("btnHeadImport").addEventListener("click", () => openImport($2("btnHeadImport")));
+  $2("btnVarEmptyImport").addEventListener("click", () => openImport($2("btnVarEmptyImport")));
   $2("varSearch").addEventListener("input", () => {
     query = $2("varSearch").value;
     renderVarList();

@@ -361,6 +361,46 @@
     "tools.component": "Create components",
     "tools.componentSub": "Components and sets from frames inside a frame",
     "tools.beta": "Beta \xB7 Free",
+    // Arrange variants(ia-v4 §4.12 — B.130)
+    "tools.arrange": "Arrange variants",
+    "tools.arrangeSub": "Line up a set's variants in a labeled grid",
+    "tools.free": "Free",
+    "av.hint": "Lines up variants in a grid \u2014 names unchanged",
+    "av.setHead": "Component set",
+    "av.setMeta": "{props} \xB7 {n} {n#variant|variants}",
+    "av.layout": "Layout",
+    "av.cols": "Columns",
+    "av.rows": "Rows",
+    "av.groups": "Groups",
+    "av.none": "None",
+    "av.labels": "Show labels",
+    "av.cells": "{c} {c#cell|cells}",
+    "av.emptyPart": " \xB7 {e} empty",
+    "av.emptyNote": "Empty cells have no variant \u2014 nothing is created",
+    "av.undoNote": "Arranged before",
+    "av.undo": "Undo arrange",
+    "av.footCount": "{n} {n#variant|variants}",
+    "av.run": "Arrange",
+    "av.reading": "Reading selection\u2026",
+    "av.block.none": "Select a component set or variant",
+    "av.block.multi": "Select one component set",
+    "av.block.notSet": "This isn't part of a component set",
+    "av.block.remote": "Library set \u2014 open its file to arrange",
+    "av.block.otherPage": "Set is on another page \u2014 open it first",
+    "av.block.autoLayout": "Uses auto layout \u2014 turn it off first",
+    "av.block.tooMany": "This set has more than 400 variants",
+    "av.block.setErrors": "Fix the set's variant names in Figma first",
+    "av.block.error": "Couldn't read the selection \u2014 try again",
+    "av.done": "Arranged {n} {n#variant|variants}",
+    "av.donePart": " \xB7 {e} empty",
+    "av.warn.skipped": " \u2014 labels skipped",
+    "av.warn.font": "Couldn't load Inter or Roboto",
+    "av.warn.parentLayout": "Parent uses auto layout",
+    "av.undone": "Put {n} {n#variant|variants} back",
+    "av.err.changed": "The set changed \u2014 check it and arrange again",
+    "av.err.undoChanged": "The set changed \u2014 can't undo",
+    "op.avArrange": "Arrange variants",
+    "op.avUndo": "Undo arrange",
     "cg.stepsAria": "Steps",
     "cg.stepAnalyze": "Analyze",
     "cg.stepPreview": "Preview",
@@ -1307,7 +1347,62 @@
     "err.storageAction": "Try again in a moment",
     "err.unknown": "Something went wrong",
     "err.unknownAction": "Check the selection and try again",
-    "err.badHex": "Not a valid color code: {value}"
+    "err.badHex": "Not a valid color code: {value}",
+    // JSON 가져오기(docs/json-import.md §8 — B.128)
+    "op.import": "Import from JSON",
+    "import.title": "Import from JSON",
+    "import.emptyBtn": "Import JSON",
+    "import.chooseFile": "Choose file\u2026",
+    "import.pastePh": "Paste JSON here",
+    "import.formats": "W3C Design Tokens JSON \xB7 Tokens Studio \xB7 Figma export",
+    "import.read": "Read",
+    "import.back": "Back",
+    "import.needInput": "Choose a file or paste JSON",
+    "import.reading": "Reading JSON\u2026",
+    "import.sum": "Found {n} {n#item|items}{setsPart}",
+    "import.setsPart": " \xB7 {s} sets",
+    "import.sumOverridden": " \xB7 {n} overridden by later sets",
+    "import.onlyOn": "Only items turned on are imported",
+    "import.grpNew": "New",
+    "import.grpDiff": "Different",
+    "import.grpSame": "Same",
+    "import.grpBad": "Can't import",
+    "import.applyN": "Import {k}",
+    "import.noneOn": "Turn on at least one item",
+    "import.nothing": "Nothing to import \u2014 it all matches",
+    "import.needs": "Needs \u201C{target}\u201D",
+    "import.rsName": "Name isn't valid in Figma",
+    "import.rsValue": "Value isn't supported: {value}",
+    "import.rsPercent": "Percent needs a font size \u2014 skipped",
+    "import.rsType": "Not supported: {type}",
+    "import.rsAlias": "Points to \u201C{target}\u201D \u2014 not found",
+    "import.rsAliasType": "Points to \u201C{target}\u201D \u2014 different type",
+    "import.rsNoBase": "Not in the base set",
+    "import.rsKind": "Type differs \u2014 {file} in file, {now} now",
+    "import.rsTaken": "\u201C{name}\u201D already holds another value",
+    "import.errJson": "Couldn't read JSON \u2014 {detail}",
+    "import.errSize": "Couldn't read \u2014 file is over 2 MB",
+    "import.errMany": "Couldn't read \u2014 over 5,000 items",
+    "import.errEmpty": "Couldn't find variables in this JSON",
+    "import.confirmTitle": "Update {d} {d#value|values}?",
+    "import.confirmBody": "Layers using them will change",
+    "import.confirmOk": "Update",
+    "import.applying": "Importing\u2026 {done} / {total}",
+    "import.done": "{c} new \xB7 {u} updated",
+    "import.undoPart": " \xB7 {undo} to undo",
+    "import.doneNone": "Nothing imported",
+    "import.skippedPart": " \xB7 {s} skipped",
+    "import.failedPart": " \xB7 {f} failed",
+    "import.canceledPart": " \xB7 {x} canceled",
+    "import.errApply": "Couldn't import",
+    "import.errAll": "Couldn't import anything",
+    "import.failMode": "Couldn't add mode \u201C{mode}\u201D \u2014 Figma plan limit",
+    "import.failChanged": "Changed since preview \u2014 read again",
+    "import.failPro": "Updating values needs Pro",
+    "import.failError": "{message}",
+    "import.fromStyle": "from \u201C{style}\u201D",
+    "import.proNote": "Updates and Semantic auto-connect need Pro",
+    "import.proTip": "On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect."
     // 접근성 · 국제화
   };
   var undoKey = "\u2318Z";
@@ -2422,8 +2517,8 @@
     const out = /* @__PURE__ */ new Map();
     for (const v of vars) {
       const raw = (_b = v.valuesByMode) == null ? void 0 : _b[(_a = modeOf.get(v.variableCollectionId)) != null ? _a : ""];
-      const isAlias4 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
-      const s = isAlias4 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
+      const isAlias5 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
+      const s = isAlias5 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
       const arr = out.get(v.variableCollectionId);
       if (arr) arr.push(s);
       else out.set(v.variableCollectionId, [s]);
@@ -3046,6 +3141,33 @@
     const tail = textWordOf(segs, true);
     return tail ? byName3[tail] : null;
   }
+  function textScope(name) {
+    const w = textWordOf(name.split("/").map((s) => s.trim().toLowerCase()), true);
+    return w ? TEXT_SCOPE[w] : null;
+  }
+  function scopesForNew(name, type) {
+    const k = varKind({ name, type });
+    switch (k) {
+      case "gap":
+        return ["GAP"];
+      case "radius":
+        return ["CORNER_RADIUS"];
+      case "size":
+        return ["WIDTH_HEIGHT"];
+      case "stroke":
+        return ["STROKE_FLOAT"];
+      case "opacity":
+        return ["OPACITY"];
+      case "color":
+        return ["ALL_FILLS", "STROKE_COLOR", "EFFECT_COLOR"];
+      case "text": {
+        const s = textScope(name);
+        return s ? [s] : void 0;
+      }
+      default:
+        return void 0;
+    }
+  }
   var FILL_SUB = ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"];
   function expand(scopes) {
     const out = /* @__PURE__ */ new Set();
@@ -3093,6 +3215,7 @@
     return m ? m[1] : null;
   }
   var MANUAL_KEY = "dsl.manual";
+  var IMPORTED_KEY = "dsl.imported";
   function duplicateName(name, taken) {
     const base = `${name}-copy`;
     if (!taken.has(base)) return base;
@@ -3481,7 +3604,8 @@
   async function bindSelection(selection2, apply = true, hooks = {}, opts = {}) {
     var _a, _b, _c, _d, _e, _f;
     const baseRead = await readVarInfos();
-    const index = indexFrom(baseRead);
+    const excl = { excludeImported: !!opts.noNewRoles };
+    const index = indexFrom(baseRead, excl);
     const ixBySig = /* @__PURE__ */ new Map([["", index]]);
     const comboByNode = /* @__PURE__ */ new Map();
     const comboOfNode = (node) => {
@@ -3496,7 +3620,7 @@
     const ixOf = (node) => {
       const { sig, combo } = comboOfNode(node);
       let ix = ixBySig.get(sig);
-      if (!ix) ixBySig.set(sig, ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo)));
+      if (!ix) ixBySig.set(sig, ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo), excl));
       return ix;
     };
     const mains = await collectLocalMains(selection2);
@@ -3657,7 +3781,7 @@
       const key = keyOfValue(v.resolvedType, val);
       if (val != null) valueOf2.set(v.id, val);
       const collection = v.variableCollectionId === gId ? "pluginGlobal" : v.variableCollectionId === sId ? "pluginSemantic" : "user";
-      infos.push(__spreadValues({
+      infos.push(__spreadValues(__spreadProps(__spreadValues({
         id: v.id,
         name: v.name,
         type: v.resolvedType,
@@ -3666,18 +3790,19 @@
         hops,
         collection,
         autoRole: readFlag(v, AUTO_ROLE_KEY),
-        manual: collection === "pluginGlobal" && readFlag(v, MANUAL_KEY),
+        manual: collection === "pluginGlobal" && readFlag(v, MANUAL_KEY)
+      }, collection === "pluginSemantic" && readFlag(v, IMPORTED_KEY) ? { imported: true } : {}), {
         // 거울(12.7) — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음(ia-v4 §2.9 S2-P4 "뺀다")
         mirror: hops > 0 && collection !== "pluginGlobal" && globalNames.has(v.name),
         legacyOk: readFlag(v, AUTO_ROLE_KEY) && !readFlag(v, MANUAL_KEY) && autoNameKept(v.name, readStr(v, AUTO_NAME_KEY)),
         user: collection === "user",
         colIdx: (_d = colIdx.get(v.variableCollectionId)) != null ? _d : 0
-      }, key != null && rawId ? { rawId } : {}));
+      }), key != null && rawId ? { rawId } : {}));
     }
     return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf: valueOf2 };
   }
   var roleKey = (name, sig) => sig ? `${name}\0${sig}` : name;
-  function indexFrom(read) {
+  function indexFrom(read, opts = {}) {
     var _a, _b;
     const tierOf = collectionTiers(read.cols, read.vars);
     const entries = [];
@@ -3701,6 +3826,7 @@
       } else if (v.resolvedType === "FLOAT" && typeof val === "number") e.num = val;
       else if (v.resolvedType === "STRING" && typeof val === "string") e.str = val;
       if (tier === 2) addSem(v.name, entryKey(e));
+      if (opts.excludeImported && info.imported) continue;
       entries.push(e);
     }
     const infos = entries.map((e) => e.info);
@@ -6368,6 +6494,23 @@
       }), ((_c = c.nodeIds) == null ? void 0 : _c.length) ? { nodeIds: c.nodeIds } : {});
     });
   }
+  var STYLE_BY_WEIGHT = {
+    100: "Thin",
+    200: "ExtraLight",
+    300: "Light",
+    400: "Regular",
+    500: "Medium",
+    600: "SemiBold",
+    700: "Bold",
+    800: "ExtraBold",
+    900: "Black"
+  };
+  function fontStyleForWeight(weight, italic = false) {
+    var _a;
+    const base = (_a = STYLE_BY_WEIGHT[weight]) != null ? _a : "Regular";
+    if (!italic) return base;
+    return base === "Regular" ? "Italic" : `${base} Italic`;
+  }
 
   // src/lib/variables.ts
   function isManualVar(v) {
@@ -6416,7 +6559,7 @@
     if (type === "STRING") return typeof raw === "string" && raw === lit;
     return typeof raw === "number" && Math.round(raw * 100) === Math.round(Number(lit) * 100);
   }
-  async function pickReusable(tokens, base, brandPick) {
+  async function pickReusable(tokens, base, brandPick, excludeImported = false) {
     var _a, _b, _c, _d;
     const out = /* @__PURE__ */ new Map();
     const withUses = tokens.filter((t2) => {
@@ -6425,7 +6568,7 @@
     });
     if (!withUses.length) return out;
     const read = await readVarInfos();
-    const infos = read.infos.filter((i) => i.key != null);
+    const infos = read.infos.filter((i) => i.key != null && !(excludeImported && i.imported));
     const { bases } = colorBasesOf(withUses, semanticIndex(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()).existing, brandPick);
     const byName3 = /* @__PURE__ */ new Map();
     for (const t2 of withUses) byName3.set(t2.name, [...(_a = byName3.get(t2.name)) != null ? _a : [], t2]);
@@ -6533,8 +6676,8 @@
     }
     return out;
   }
-  async function createTokens(tokens, base, brandPick) {
-    const reuse = await pickReusable(tokens, base, brandPick);
+  async function createTokens(tokens, base, brandPick, excludeImported = false) {
+    const reuse = await pickReusable(tokens, base, brandPick, excludeImported);
     const summary = { created: 0, updated: 0, changedCount: 0, globals: 0, semantics: 0, conversions: pxConversions(tokens, base), globalOf: /* @__PURE__ */ new Map(), skippedManual: 0, skippedManualNames: /* @__PURE__ */ new Set(), finalName: /* @__PURE__ */ new Map() };
     const reuseMap = readReuseMap();
     const toCreate = tokens.filter((t2) => !reuse.has(t2.name));
@@ -6612,11 +6755,11 @@
     writeReuseMap(reuseMap);
     return summary;
   }
-  async function previewCreateTokens(tokens, base, brandPick) {
+  async function previewCreateTokens(tokens, base, brandPick, excludeImported = false) {
     var _a, _b;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const gId = (_b = (_a = ownedCollection(cols, "global")) == null ? void 0 : _a.id) != null ? _b : "#G";
-    const reuse = await pickReusable(tokens, base, brandPick);
+    const reuse = await pickReusable(tokens, base, brandPick, excludeImported);
     const existing = /* @__PURE__ */ new Set();
     const byKey = /* @__PURE__ */ new Map();
     for (const v of await figma.variables.getLocalVariablesAsync()) {
@@ -6691,9 +6834,9 @@
     }
     return summary;
   }
-  async function plannedGlobalNames(tokens, base = 16) {
+  async function plannedGlobalNames(tokens, base = 16, excludeImported = false) {
     var _a, _b, _c, _d;
-    const s = await previewCreateTokens(tokens, base);
+    const s = await previewCreateTokens(tokens, base, void 0, excludeImported);
     const out = /* @__PURE__ */ new Map();
     for (const t2 of tokens) out.set(t2.name, (_d = (_c = (_b = (_a = s.tokenStates) == null ? void 0 : _a.get(t2.name)) == null ? void 0 : _b.varName) != null ? _c : s.finalName.get(t2.name)) != null ? _d : t2.name);
     return out;
@@ -14070,6 +14213,732 @@
     return { r: (n >> 16 & 255) / 255, g: (n >> 8 & 255) / 255, b: (n & 255) / 255 };
   }
 
+  // src/lib/importers.ts
+  var IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+  function fontFieldOfPath(name) {
+    var _a;
+    const words = name.split("/").flatMap((seg) => seg.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_-]+/)).map((w) => w.toLowerCase()).filter(Boolean);
+    const one = { fontsize: "fontSize", fontsizes: "fontSize", lineheight: "lineHeight", lineheights: "lineHeight", letterspacing: "letterSpacing", fontweight: "fontWeight", fontweights: "fontWeight", fontfamily: "fontFamily", fontfamilies: "fontFamily" };
+    for (let i = 0; i < words.length; i++) {
+      const a = words[i];
+      const b = (_a = words[i + 1]) != null ? _a : "";
+      if (one[a]) return one[a];
+      if (a === "font" && /^sizes?$/.test(b)) return "fontSize";
+      if (a === "font" && /^weights?$/.test(b)) return "fontWeight";
+      if (a === "font" && /^(family|families)$/.test(b)) return "fontFamily";
+      if (a === "line" && /^heights?$/.test(b)) return "lineHeight";
+      if (a === "letter" && /^spacings?$/.test(b)) return "letterSpacing";
+    }
+    return null;
+  }
+  function importValueKey(v) {
+    switch (v.t) {
+      case "color": {
+        const b8 = (x) => Math.round(Math.max(0, Math.min(1, x)) * 255);
+        return `c:${b8(v.r)},${b8(v.g)},${b8(v.b)},${b8(v.a)}`;
+      }
+      case "num":
+        return `n:${Number(v.n.toFixed(4))}`;
+      case "str":
+        return `s:${v.s}`;
+      case "bool":
+        return `b:${v.b}`;
+      case "alias":
+        return `a:${v.target}`;
+    }
+  }
+  var capMode = (key) => key ? key[0].toUpperCase() + key.slice(1) : key;
+  var tierCol = (t2) => t2 === "global" ? "pluginGlobal" : "pluginSemantic";
+  function sameValue(row, now, nowType) {
+    if (!row.value || !now) return false;
+    if (row.weight && nowType === "STRING" && now.t === "str") {
+      const ws = readWeightStyle(now.s);
+      return !!ws && ws.weight === row.weight.w && ws.italic === row.weight.italic;
+    }
+    return importValueKey(row.value) === importValueKey(now);
+  }
+  var KIND_WORD = { COLOR: "color", FLOAT: "number", STRING: "string", BOOLEAN: "boolean" };
+  function classifyImport(parsed, existing, cols) {
+    var _a, _b, _c;
+    const rows = [];
+    const byColName = /* @__PURE__ */ new Map();
+    for (const v of existing) if (v.collection !== "other" && !byColName.has(`${v.collection}|${v.name}`)) byColName.set(`${v.collection}|${v.name}`, v);
+    const findExisting = (name) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = byColName.get(`pluginGlobal|${name}`)) != null ? _a2 : byColName.get(`pluginSemantic|${name}`)) != null ? _b2 : existing.find((v) => v.collection === "other" && v.name === name);
+    };
+    const fileBase = /* @__PURE__ */ new Map();
+    for (const it of parsed.items) if (!it.mode && !it.bad && !it.fieldAlias && !fileBase.has(it.name)) fileBase.set(it.name, it);
+    const resolveKind = (name, seen) => {
+      var _a2, _b2;
+      if (seen.has(name)) return "loop";
+      const f = fileBase.get(name);
+      if (f) {
+        if (((_a2 = f.value) == null ? void 0 : _a2.t) === "alias") {
+          seen.add(name);
+          return resolveKind(f.value.target, seen);
+        }
+        return (_b2 = f.kind) != null ? _b2 : "missing";
+      }
+      const e = findExisting(name);
+      return e ? e.type : "missing";
+    };
+    const aliasCheck = (it) => {
+      var _a2, _b2;
+      if (((_a2 = it.value) == null ? void 0 : _a2.t) !== "alias") return { kind: (_b2 = it.kind) != null ? _b2 : void 0 };
+      const target = it.value.target;
+      const k = resolveKind(target, /* @__PURE__ */ new Set([it.name]));
+      if (k === "loop" || k === "missing") return { reason: { key: "import.rsAlias", vars: { target } } };
+      if (it.declared && it.declared !== k) return { reason: { key: "import.rsAliasType", vars: { target } } };
+      return { kind: k };
+    };
+    const modeName = (tier, key) => {
+      var _a2, _b2, _c2;
+      return (_c2 = (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.name) != null ? _c2 : capMode(key);
+    };
+    const modeKeyOf = (tier, key) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.key;
+    };
+    const idByName = /* @__PURE__ */ new Map();
+    for (const it of parsed.items) if (!it.mode && !it.bad && !it.fieldAlias && !idByName.has(it.name)) idByName.set(it.name, it.id);
+    for (const it of parsed.items) {
+      const base = __spreadValues(__spreadValues(__spreadValues(__spreadValues({ id: it.id, group: "bad", name: it.name, tier: it.tier, mode: it.mode, modeName: it.mode ? modeName(it.tier, it.mode) : null, kind: it.kind }, it.value ? { value: it.value } : {}), it.field ? { field: it.field } : {}), it.weight ? { weight: it.weight } : {}), it.description ? { description: it.description } : {});
+      if (it.fieldAlias) {
+        const target = it.value.target;
+        if (!fileBase.has(target) && !findExisting(target)) rows.push(__spreadProps(__spreadValues({}, base), { kind: null, reason: { key: "import.rsAlias", vars: { target } } }));
+        continue;
+      }
+      if (it.bad) {
+        rows.push(__spreadProps(__spreadValues({}, base), { reason: it.bad }));
+        continue;
+      }
+      const ac = aliasCheck(it);
+      if (ac.reason) {
+        rows.push(__spreadProps(__spreadValues({}, base), { reason: ac.reason }));
+        continue;
+      }
+      const kind = (_a = ac.kind) != null ? _a : null;
+      if (((_b = it.value) == null ? void 0 : _b.t) === "alias") {
+        const tgt = findExisting(it.value.target);
+        const t2 = fileBase.get(it.value.target);
+        if (!tgt && t2) {
+          base.dep = idByName.get(it.value.target);
+          base.depName = it.value.target;
+        }
+      }
+      base.kind = kind;
+      const now = byColName.get(`${tierCol(it.tier)}|${it.name}`);
+      if (!now) {
+        rows.push(__spreadProps(__spreadValues({}, base), { group: "new" }));
+        continue;
+      }
+      const kindsMatch = now.type === kind || !!it.weight && now.type === "STRING";
+      if (!kindsMatch) {
+        rows.push(__spreadProps(__spreadValues({}, base), { reason: { key: "import.rsKind", vars: { file: kind ? KIND_WORD[kind] : "?", now: KIND_WORD[now.type] } } }));
+        continue;
+      }
+      const mk = it.mode ? modeKeyOf(it.tier, it.mode) : (_c = cols[it.tier]) == null ? void 0 : _c.defaultKey;
+      const nowVal = mk ? now.modes[mk] : void 0;
+      if (it.mode && !nowVal) {
+        rows.push(__spreadProps(__spreadValues({}, base), { group: "new", varId: now.id }));
+        continue;
+      }
+      if (sameValue(it, nowVal, now.type)) rows.push(__spreadProps(__spreadValues({}, base), { group: "same", varId: now.id, old: nowVal }));
+      else rows.push(__spreadValues(__spreadProps(__spreadValues({}, base), { group: "diff", varId: now.id }), nowVal ? { old: nowVal } : {}));
+    }
+    const fieldOfItem = (it) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = it.field) != null ? _a2 : fontFieldOfPath(it.name)) != null ? _b2 : textFieldOf(it.name, []);
+    };
+    const fileValueLeaves = parsed.items.filter((it) => !it.mode && !it.bad && it.tier === "global" && it.value && it.value.t !== "alias" && !it.fieldAlias);
+    const sameSeen = /* @__PURE__ */ new Set();
+    for (const f of parsed.fields) {
+      const fv = __spreadValues({ value: f.value }, f.weight ? { weight: f.weight } : {});
+      if (fileValueLeaves.some((it) => fieldOfItem(it) === f.field && it.value && importValueKey(it.value) === importValueKey(f.value))) continue;
+      const cands = existing.filter((v) => v.collection === "pluginGlobal" && v.value && v.value.t !== "alias" && textFieldOf(v.name, v.scopes) === f.field && sameValue(fv, v.value, v.type)).sort((a, b) => compareNameNum(a.name, b.name));
+      const pushSame = (v) => {
+        if (sameSeen.has(v.id)) return;
+        sameSeen.add(v.id);
+        rows.push({ id: `f:${v.name}`, group: "same", name: v.name, tier: "global", mode: null, modeName: null, kind: v.type, value: v.value, old: v.value, from: f.style, field: f.field, varId: v.id });
+      };
+      if (cands.length) {
+        pushSame(cands[0]);
+        continue;
+      }
+      const kind = f.field === "fontFamily" ? "STRING" : "FLOAT";
+      const sameFile = fileBase.get(f.name);
+      if (sameFile && sameFile.tier === "global") {
+        if (sameFile.value && importValueKey(sameFile.value) === importValueKey(f.value)) continue;
+        rows.push({ id: `f:${f.name}`, group: "bad", name: f.name, tier: "global", mode: null, modeName: null, kind, value: f.value, from: f.style, reason: { key: "import.rsTaken", vars: { name: f.name } } });
+        continue;
+      }
+      const nowG = byColName.get(`pluginGlobal|${f.name}`);
+      if (nowG) {
+        if (sameValue(fv, nowG.value, nowG.type)) pushSame(nowG);
+        else rows.push({ id: `f:${f.name}`, group: "bad", name: f.name, tier: "global", mode: null, modeName: null, kind, value: f.value, from: f.style, reason: { key: "import.rsTaken", vars: { name: f.name } } });
+        continue;
+      }
+      rows.push(__spreadValues({ id: `f:${f.name}`, group: "new", name: f.name, tier: "global", mode: null, modeName: null, kind, value: f.value, from: f.style, field: f.field }, f.weight ? { weight: f.weight } : {}));
+    }
+    const order = { new: 0, diff: 1, same: 2, bad: 3 };
+    return rows.map((r, i) => ({ r, i })).sort((a, b) => order[a.r.group] - order[b.r.group] || a.i - b.i).map((x) => x.r);
+  }
+
+  // src/lib/importIo.ts
+  var isAlias4 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
+  function toImportValue(v, byId) {
+    if (v == null) return void 0;
+    if (isAlias4(v)) {
+      const t2 = byId.get(v.id);
+      return t2 ? { t: "alias", target: t2.name } : void 0;
+    }
+    if (typeof v === "number") return { t: "num", n: v };
+    if (typeof v === "string") return { t: "str", s: v };
+    if (typeof v === "boolean") return { t: "bool", b: v };
+    if (typeof v === "object" && "r" in v) {
+      const c = v;
+      return { t: "color", r: c.r, g: c.g, b: c.b, a: "a" in c && typeof c.a === "number" ? c.a : 1 };
+    }
+    return void 0;
+  }
+  async function readExisting() {
+    const all = await figma.variables.getLocalVariableCollectionsAsync();
+    const list = await figma.variables.getLocalVariablesAsync();
+    const owned = ownedCollections(all);
+    const byId = new Map(list.map((v) => [v.id, v]));
+    const colById = new Map(all.map((c) => [c.id, c]));
+    const existing = list.map((v) => {
+      var _a, _b, _c;
+      const col = colById.get(v.variableCollectionId);
+      const modes = {};
+      for (const [mid, val] of Object.entries(v.valuesByMode)) {
+        const x = toImportValue(val, byId);
+        if (x) modes[mid] = x;
+      }
+      return __spreadProps(__spreadValues({
+        id: v.id,
+        name: v.name,
+        collection: ((_a = owned.global) == null ? void 0 : _a.id) === v.variableCollectionId ? "pluginGlobal" : ((_b = owned.semantic) == null ? void 0 : _b.id) === v.variableCollectionId ? "pluginSemantic" : "other",
+        type: v.resolvedType,
+        scopes: [...(_c = scopesOf(v)) != null ? _c : []]
+      }, col && modes[col.defaultModeId] ? { value: modes[col.defaultModeId] } : {}), {
+        modes
+      });
+    });
+    const colInfo = (c) => c ? { modes: c.modes.map((m) => ({ key: m.modeId, name: m.name })), defaultKey: c.defaultModeId } : null;
+    return { existing, cols: { global: colInfo(owned.global), semantic: colInfo(owned.semantic) }, all, byId };
+  }
+  async function previewImport(parsed) {
+    const r = await readExisting();
+    return classifyImport(parsed, r.existing, r.cols);
+  }
+  var FIELD_SCOPE2 = { fontSize: "FONT_SIZE", fontWeight: "FONT_WEIGHT", fontFamily: "FONT_FAMILY", lineHeight: "LINE_HEIGHT", letterSpacing: "LETTER_SPACING" };
+  var yieldTick2 = () => new Promise((r) => setTimeout(r, 0));
+  var capMode2 = (key) => key ? key[0].toUpperCase() + key.slice(1) : key;
+  async function applyImport(parsed, on, o) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const read = await readExisting();
+    const rows = classifyImport(parsed, read.existing, read.cols);
+    const byRowId = new Map(rows.map((r) => [r.id, r]));
+    const res = { created: 0, updated: 0, skipped: 0, failed: [], canceled: 0, changed: false };
+    const todo = [];
+    const onIds = new Set(on.map((x) => x.id));
+    for (const x of on) {
+      const r = byRowId.get(x.id);
+      if (!r || r.group === "same") {
+        res.skipped++;
+        continue;
+      }
+      if (r.group === "bad") {
+        res.failed.push({ name: r.name, reason: (_a = r.reason) != null ? _a : { key: "import.failChanged" } });
+        continue;
+      }
+      if (x.group === "new" && r.group === "diff") {
+        res.failed.push({ name: r.name, reason: { key: "import.failChanged" } });
+        continue;
+      }
+      if (r.group === "diff" && !o.paid) {
+        res.failed.push({ name: r.name, reason: { key: "import.failPro" } });
+        continue;
+      }
+      todo.push(r);
+    }
+    res.skipped += rows.filter((r) => !onIds.has(r.id)).length;
+    const rank = (r) => r.mode ? 2 : r.tier === "global" ? 0 : 1;
+    todo.sort((a, b) => rank(a) - rank(b));
+    {
+      const baseByName = new Map(todo.filter((r) => !r.mode).map((r) => [r.name, r]));
+      const ordered = [];
+      const seen = /* @__PURE__ */ new Set();
+      const visit = (r, depth) => {
+        var _a2;
+        if (seen.has(r) || depth > 50) return;
+        seen.add(r);
+        const tg = ((_a2 = r.value) == null ? void 0 : _a2.t) === "alias" ? baseByName.get(r.value.target) : void 0;
+        if (tg && !r.mode && rank(tg) === rank(r)) visit(tg, depth + 1);
+        ordered.push(r);
+      };
+      for (const r of todo) visit(r, 0);
+      todo.splice(0, todo.length, ...ordered);
+    }
+    const made = /* @__PURE__ */ new Map();
+    const varById = read.byId;
+    const findVar = (name) => {
+      var _a2, _b2;
+      const m = made.get(name);
+      if (m) return m;
+      const pick = (c) => read.existing.find((v) => v.collection === c && v.name === name);
+      const e = (_b2 = (_a2 = pick("pluginGlobal")) != null ? _a2 : pick("pluginSemantic")) != null ? _b2 : pick("other");
+      return e ? varById.get(e.id) : void 0;
+    };
+    const colFor = {};
+    const getCol = (tier) => {
+      var _a2;
+      return (_a2 = colFor[tier]) != null ? _a2 : colFor[tier] = ensureOwnedCollection(read.all, tier);
+    };
+    const badModes = /* @__PURE__ */ new Set();
+    const toValue = (r, existingType) => {
+      const v = r.value;
+      if (!v) return null;
+      if (v.t === "alias") {
+        const t2 = findVar(v.target);
+        return t2 ? figma.variables.createVariableAlias(t2) : null;
+      }
+      if (v.t === "color") return { r: v.r, g: v.g, b: v.b, a: v.a };
+      if (v.t === "num") return existingType === "STRING" && r.weight ? fontStyleForWeight(r.weight.w, r.weight.italic) : v.n;
+      if (v.t === "str") return v.s;
+      return v.b;
+    };
+    const modeIdFor = (col, key) => {
+      const found = col.modes.find((m) => exportModeKey(m.name) === key);
+      if (found) return found.modeId;
+      if (badModes.has(`${col.id}|${key}`)) return null;
+      try {
+        res.changed = true;
+        return col.addMode(capMode2(key));
+      } catch (e) {
+        badModes.add(`${col.id}|${key}`);
+        return null;
+      }
+    };
+    let done = 0;
+    for (const r of todo) {
+      if (o.cancelled()) {
+        res.canceled = todo.length - done;
+        break;
+      }
+      try {
+        const col = getCol(r.tier);
+        const exVar = r.varId ? varById.get(r.varId) : r.mode ? findVar(r.name) : void 0;
+        const value = toValue(r, exVar == null ? void 0 : exVar.resolvedType);
+        if (value == null) {
+          res.failed.push({ name: r.name, reason: { key: "import.rsAlias", vars: { target: ((_b = r.value) == null ? void 0 : _b.t) === "alias" ? r.value.target : "" } } });
+          continue;
+        }
+        if (r.mode) {
+          const target = exVar != null ? exVar : made.get(r.name);
+          if (!target) {
+            res.failed.push({ name: `${r.name} \xB7 ${(_c = r.modeName) != null ? _c : r.mode}`, reason: { key: "import.rsNoBase" } });
+            continue;
+          }
+          const mid = modeIdFor(col, r.mode);
+          if (!mid) {
+            res.failed.push({ name: `${r.name} \xB7 ${(_d = r.modeName) != null ? _d : r.mode}`, reason: { key: "import.failMode", vars: { mode: capMode2(r.mode) } } });
+            continue;
+          }
+          target.setValueForMode(mid, value);
+          if (r.group === "diff") res.updated++;
+          else res.created++;
+        } else if (r.group === "diff" && exVar) {
+          exVar.setValueForMode(col.defaultModeId, value);
+          if (r.description != null) exVar.description = r.description;
+          res.updated++;
+        } else {
+          const kind = (_e = r.kind) != null ? _e : "STRING";
+          const v = figma.variables.createVariable(r.name, col, kind);
+          for (const m of col.modes) v.setValueForMode(m.modeId, value);
+          const scopes = r.field && kind === (r.field === "fontFamily" ? "STRING" : "FLOAT") ? [FIELD_SCOPE2[r.field]] : scopesForNew(r.name, kind);
+          if (scopes) setScopes(v, scopes);
+          if (r.description) v.description = r.description;
+          const pd2 = v;
+          (_f = pd2.setPluginData) == null ? void 0 : _f.call(pd2, MANUAL_KEY, "1");
+          if (r.tier === "semantic") (_g = pd2.setPluginData) == null ? void 0 : _g.call(pd2, IMPORTED_KEY, "1");
+          made.set(r.name, v);
+          res.created++;
+        }
+        res.changed = true;
+      } catch (e) {
+        res.failed.push({ name: r.name, reason: { key: "import.failError", vars: { message: e instanceof Error ? e.message : String(e) } } });
+      } finally {
+        done++;
+        if (done % 20 === 0 || done === todo.length) {
+          o.onProgress(done, todo.length);
+          await yieldTick2();
+        }
+      }
+    }
+    return res;
+  }
+
+  // src/component/arrange.ts
+  var AV_LIMIT = 400;
+  var AV_PAD = 24;
+  var AV_GAP = 24;
+  var AV_GROUP_GAP = 48;
+  var AV_HEAD_H = 16;
+  var AV_HEAD_GAP = 8;
+  var AV_LEFT_GAP = 12;
+  var AV_KEY_SET = "av:set";
+  var AV_KEY_LABELS = "av:labels";
+  var AV_KEY_UNDO = "av:undo";
+  function avGroupProps(props, cols, rows) {
+    return props.filter((p) => p.name !== cols && p.name !== rows);
+  }
+  function avOrderValues(p, defaultCombo) {
+    const d = defaultCombo == null ? void 0 : defaultCombo[p.name];
+    return d != null && p.values.includes(d) ? [d, ...p.values.filter((v) => v !== d)] : [...p.values];
+  }
+  var comboKey = (props, c) => props.map((p) => {
+    var _a;
+    return (_a = c[p.name]) != null ? _a : "";
+  }).join("\0");
+  function avSetOk(props, variants) {
+    if (!props.length) return false;
+    const seen = /* @__PURE__ */ new Set();
+    for (const v of variants) {
+      if (!v.combo) return false;
+      for (const p of props) if (!p.values.includes(v.combo[p.name])) return false;
+      const k = comboKey(props, v.combo);
+      if (seen.has(k)) return false;
+      seen.add(k);
+    }
+    return true;
+  }
+  function avCounts(info, cols, rows) {
+    const n = (name) => {
+      var _a, _b;
+      return name == null ? 1 : (_b = (_a = info.props.find((p) => p.name === name)) == null ? void 0 : _a.values.length) != null ? _b : 1;
+    };
+    const g = avGroupProps(info.props, cols, rows).reduce((a, p) => a * p.values.length, 1);
+    const cells = n(cols) * n(rows) * g;
+    return { cells, empty: Math.max(0, cells - info.variants.length) };
+  }
+  function arrangePlan(info, cols, rows) {
+    var _a, _b;
+    const def = (_a = info.variants.find((v) => v.id === info.defaultId)) == null ? void 0 : _a.combo;
+    const colP = info.props.find((p) => p.name === cols);
+    const rowP = rows == null ? null : (_b = info.props.find((p) => p.name === rows)) != null ? _b : null;
+    const gProps = avGroupProps(info.props, cols, rows);
+    const colVals = colP ? avOrderValues(colP, def) : [""];
+    const rowVals = rowP ? avOrderValues(rowP, def) : [null];
+    let groups = [{}];
+    for (const p of gProps) {
+      const vals = avOrderValues(p, def);
+      groups = groups.flatMap((g) => vals.map((v) => __spreadProps(__spreadValues({}, g), { [p.name]: v })));
+    }
+    const byKey = /* @__PURE__ */ new Map();
+    for (const v of info.variants) byKey.set(comboKey(info.props, v.combo), v);
+    const at = (g, r, c) => {
+      const combo = __spreadProps(__spreadValues({}, g), { [cols]: c });
+      if (rowP && r != null) combo[rowP.name] = r;
+      return byKey.get(comboKey(info.props, combo));
+    };
+    const maxH = info.variants.reduce((m, v) => Math.max(m, v.h), 0);
+    const colW = colVals.map((c) => {
+      let w = 0;
+      for (const g of groups) for (const r of rowVals) {
+        const v = at(g, r, c);
+        if (v) w = Math.max(w, v.w);
+      }
+      return w;
+    });
+    const colX = [];
+    let x = AV_PAD;
+    colVals.forEach((_, i) => {
+      colX.push(x);
+      x += colW[i] + (i < colVals.length - 1 ? AV_GAP : 0);
+    });
+    const pos = {};
+    const rowLabels = [];
+    const groupHeads = [];
+    let y = AV_PAD;
+    groups.forEach((g, gi) => {
+      if (gi > 0) y += AV_GROUP_GAP;
+      const gMax = rowVals.reduce((m, r) => colVals.reduce((mm, c) => {
+        var _a2, _b2;
+        return Math.max(mm, (_b2 = (_a2 = at(g, r, c)) == null ? void 0 : _a2.h) != null ? _b2 : 0);
+      }, m), 0) || maxH;
+      if (gProps.length) groupHeads.push({ text: gProps.map((p) => `${p.name}: ${g[p.name]}`).join(" \xB7 "), y: y - AV_HEAD_H });
+      rowVals.forEach((r, ri) => {
+        if (ri > 0) y += AV_GAP;
+        const rh = colVals.reduce((m, c) => {
+          var _a2, _b2;
+          return Math.max(m, (_b2 = (_a2 = at(g, r, c)) == null ? void 0 : _a2.h) != null ? _b2 : 0);
+        }, 0) || gMax;
+        colVals.forEach((c, ci) => {
+          const v = at(g, r, c);
+          if (v) pos[v.id] = [colX[ci], y];
+        });
+        if (r != null) rowLabels.push({ text: r, y, h: rh });
+        y += rh;
+      });
+    });
+    const { cells, empty } = avCounts(info, cols, rows);
+    return {
+      pos,
+      w: x + AV_PAD,
+      h: y + AV_PAD,
+      cells,
+      empty,
+      colHeads: colP ? colVals.map((c, i) => ({ text: c, x: colX[i], w: colW[i], y: -(AV_HEAD_GAP + AV_HEAD_H) })) : [],
+      rowLabels,
+      groupHeads
+    };
+  }
+  function avParseUndo(raw) {
+    if (!raw) return null;
+    try {
+      const r = JSON.parse(raw);
+      if (r && r.v === 1 && typeof r.w === "number" && typeof r.h === "number" && r.pos && typeof r.pos === "object") return r;
+    } catch (e) {
+    }
+    return null;
+  }
+  function avUndoUsable(rec, ids) {
+    if (!rec) return false;
+    const keys = Object.keys(rec.pos);
+    if (keys.length !== ids.length) return false;
+    const s = new Set(keys);
+    return ids.every((id) => s.has(id));
+  }
+  function avSameIds(a, b) {
+    if (a.length !== b.length) return false;
+    const s = new Set(a);
+    return b.every((id) => s.has(id));
+  }
+
+  // src/component/arrangeIo.ts
+  var AvChanged = class extends Error {
+    constructor() {
+      super("changed");
+    }
+  };
+  var alive = (n) => !!n && !n.removed;
+  function pageOf2(n) {
+    let p = n;
+    while (p && p.type !== "PAGE") p = p.parent;
+    return p != null ? p : null;
+  }
+  async function setOfNode(n) {
+    var _a, _b;
+    if (n.type === "COMPONENT_SET") return n;
+    if (n.type === "COMPONENT") return ((_a = n.parent) == null ? void 0 : _a.type) === "COMPONENT_SET" ? n.parent : "notSet";
+    if (n.type === "INSTANCE") {
+      const main = await n.getMainComponentAsync().catch(() => null);
+      if (!main) return "notSet";
+      if (main.remote) return "remote";
+      return ((_b = main.parent) == null ? void 0 : _b.type) === "COMPONENT_SET" ? main.parent : "notSet";
+    }
+    return "notSet";
+  }
+  async function inspectSet(set) {
+    var _a, _b;
+    if (set.remote) return "remote";
+    if (pageOf2(set) !== figma.currentPage) return "otherPage";
+    if (set.layoutMode !== "NONE") return "autoLayout";
+    if (set.children.length > AV_LIMIT) return "tooMany";
+    let props;
+    try {
+      props = Object.entries(set.componentPropertyDefinitions).filter(([, d]) => d.type === "VARIANT").map(([name, d]) => {
+        var _a2;
+        return { name, values: [...(_a2 = d.variantOptions) != null ? _a2 : []] };
+      });
+    } catch (e) {
+      return "setErrors";
+    }
+    const kids = set.children.filter((c) => c.type === "COMPONENT");
+    if (kids.length !== set.children.length) return "setErrors";
+    const combo = (c) => {
+      try {
+        return c.variantProperties;
+      } catch (e) {
+        return null;
+      }
+    };
+    const raw = kids.map((c) => ({ id: c.id, combo: combo(c), w: c.width, h: c.height }));
+    if (!avSetOk(props, raw)) return "setErrors";
+    let defaultId = "";
+    try {
+      defaultId = (_b = (_a = set.defaultVariant) == null ? void 0 : _a.id) != null ? _b : "";
+    } catch (e) {
+      defaultId = "";
+    }
+    const variants = raw.map((v) => ({ id: v.id, combo: v.combo, w: Math.round(v.w), h: Math.round(v.h) }));
+    const ids = variants.map((v) => v.id);
+    const undo = avUndoUsable(avParseUndo(set.getPluginData(AV_KEY_UNDO)), ids);
+    const info = { id: set.id, name: set.name, props, variants, defaultId, undo };
+    const lf = await ourLabels(set);
+    if (lf) info.labelsId = lf.id;
+    return info;
+  }
+  async function peekArrange() {
+    try {
+      const sel = figma.currentPage.selection;
+      if (!sel.length) return { reason: "none" };
+      let target = null;
+      for (const n of sel) {
+        const s = await setOfNode(n);
+        if (s === "remote" || s === "notSet") return { reason: sel.length > 1 ? "multi" : s };
+        if (target && target.id !== s.id) return { reason: "multi" };
+        target = s;
+      }
+      const r = await inspectSet(target);
+      return typeof r === "string" ? { reason: r } : { set: r };
+    } catch (e) {
+      return { reason: "error" };
+    }
+  }
+  async function liveSet(setId) {
+    const n = await figma.getNodeByIdAsync(setId).catch(() => null);
+    if (!alive(n) || n.type !== "COMPONENT_SET") throw new AvChanged();
+    return n;
+  }
+  async function loadLabelFont() {
+    for (const f of [{ family: "Inter", style: "Regular" }, { family: "Roboto", style: "Regular" }]) {
+      try {
+        await figma.loadFontAsync(f);
+        return f;
+      } catch (e) {
+      }
+    }
+    return null;
+  }
+  var GRAY = { r: 138 / 255, g: 138 / 255, b: 138 / 255 };
+  var DARK = { r: 85 / 255, g: 85 / 255, b: 85 / 255 };
+  async function ourLabels(set) {
+    const lid = set.getPluginData(AV_KEY_LABELS);
+    if (!lid) return null;
+    const lf = await figma.getNodeByIdAsync(lid).catch(() => null);
+    return alive(lf) && lf.type === "FRAME" && lf.getPluginData(AV_KEY_SET) === set.id ? lf : null;
+  }
+  async function drawLabels(set, plan) {
+    const parent = set.parent;
+    if (!parent) return "skipParent";
+    if ("layoutMode" in parent && parent.layoutMode !== "NONE") return "skipParent";
+    const font = await loadLabelFont();
+    if (!font) return "skipFont";
+    let frame = await ourLabels(set);
+    const out = frame ? "redrawn" : "made";
+    if (!frame) {
+      frame = figma.createFrame();
+      frame.setPluginData(AV_KEY_SET, set.id);
+      set.setPluginData(AV_KEY_LABELS, frame.id);
+    }
+    for (const c of [...frame.children]) c.remove();
+    frame.name = `${set.name} \u2014 labels`;
+    frame.fills = [];
+    frame.strokes = [];
+    frame.clipsContent = false;
+    const mk = (text, color) => {
+      const t2 = figma.createText();
+      t2.fontName = font;
+      t2.fontSize = 12;
+      t2.characters = text;
+      t2.fills = [{ type: "SOLID", color }];
+      t2.textAutoResize = "WIDTH_AND_HEIGHT";
+      frame.appendChild(t2);
+      return t2;
+    };
+    const heads = plan.colHeads.map((c) => ({ c, t: mk(c.text, GRAY) }));
+    const rows = plan.rowLabels.map((r) => ({ r, t: mk(r.text, GRAY) }));
+    const groups = plan.groupHeads.map((g) => ({ g, t: mk(g.text, DARK) }));
+    const leftW = Math.ceil(Math.max(0, ...rows.map((x) => x.t.width), ...groups.map((x) => x.t.width)));
+    const top = plan.colHeads.length ? AV_HEAD_GAP + AV_HEAD_H : 0;
+    const left = leftW ? leftW + AV_LEFT_GAP : 0;
+    for (const { c, t: t2 } of heads) {
+      t2.x = left + c.x + (c.w - t2.width) / 2;
+      t2.y = 0;
+    }
+    for (const { r, t: t2 } of rows) {
+      t2.x = leftW - t2.width;
+      t2.y = top + r.y + (r.h - t2.height) / 2;
+    }
+    for (const { g, t: t2 } of groups) {
+      t2.x = leftW - t2.width;
+      t2.y = top + g.y;
+    }
+    const idx = parent.children.indexOf(set);
+    parent.insertChild(Math.max(0, idx), frame);
+    frame.x = set.x - left;
+    frame.y = set.y - top;
+    frame.resizeWithoutConstraints(Math.max(1, left + plan.w), Math.max(1, top + plan.h));
+    return out;
+  }
+  async function runArrange(m) {
+    const set = await liveSet(m.setId);
+    const info = await inspectSet(set);
+    if (typeof info === "string" || !avSameIds(info.variants.map((v) => v.id), m.sig)) throw new AvChanged();
+    if (!info.props.some((p) => p.name === m.cols) || m.rows != null && !info.props.some((p) => p.name === m.rows)) throw new AvChanged();
+    const plan = arrangePlan(info, m.cols, m.rows);
+    const kids = set.children;
+    const before = { v: 1, at: Date.now(), w: set.width, h: set.height, pos: Object.fromEntries(kids.map((c) => [c.id, [c.x, c.y]])) };
+    const wrote = !info.undo;
+    if (wrote) set.setPluginData(AV_KEY_UNDO, JSON.stringify(before));
+    try {
+      for (const c of kids) {
+        const p = plan.pos[c.id];
+        if (p) {
+          c.x = p[0];
+          c.y = p[1];
+        }
+      }
+      set.resizeWithoutConstraints(Math.max(1, plan.w), Math.max(1, plan.h));
+      let labels;
+      if (m.labels) labels = await drawLabels(set, plan);
+      else {
+        const old = await ourLabels(set);
+        if (old) {
+          old.remove();
+          set.setPluginData(AV_KEY_LABELS, "");
+          labels = "removed";
+        } else labels = "off";
+      }
+      return { n: kids.length, e: plan.empty, labels };
+    } catch (err) {
+      try {
+        for (const c of kids) {
+          const p = before.pos[c.id];
+          if (p && !c.removed) {
+            c.x = p[0];
+            c.y = p[1];
+          }
+        }
+        set.resizeWithoutConstraints(Math.max(1, before.w), Math.max(1, before.h));
+        if (wrote) set.setPluginData(AV_KEY_UNDO, "");
+      } catch (e) {
+      }
+      throw err;
+    }
+  }
+  async function runUndo(m) {
+    const set = await liveSet(m.setId);
+    const kids = set.children.filter((c) => c.type === "COMPONENT");
+    const rec = avParseUndo(set.getPluginData(AV_KEY_UNDO));
+    if (!rec || kids.length !== set.children.length || !avUndoUsable(rec, kids.map((c) => c.id))) throw new AvChanged();
+    for (const c of kids) {
+      const p = rec.pos[c.id];
+      c.x = p[0];
+      c.y = p[1];
+    }
+    set.resizeWithoutConstraints(Math.max(1, rec.w), Math.max(1, rec.h));
+    const lf = await ourLabels(set);
+    if (lf) lf.remove();
+    set.setPluginData(AV_KEY_LABELS, "");
+    set.setPluginData(AV_KEY_UNDO, "");
+    return { n: kids.length };
+  }
+
   // src/component/model.ts
   var CG_LAYER_LIMIT = 2e3;
 
@@ -15037,7 +15906,7 @@
     }
     return n;
   }
-  var alive = (n) => !!n && !n.removed;
+  var alive2 = (n) => !!n && !n.removed;
   async function liveKey(node, field) {
     var _a, _b;
     const snap = await snapNode(node, [], false);
@@ -15050,7 +15919,7 @@
       const mem = combo === null ? void 0 : u.variants.members.find((m) => m.combo === combo);
       if (!mem) return false;
       const src = await figma.getNodeByIdAsync(mem.nodeId).catch(() => null);
-      const node = alive(src) ? nodeAt(src, r.layerPath) : null;
+      const node = alive2(src) ? nodeAt(src, r.layerPath) : null;
       if (!node) return false;
       let key;
       try {
@@ -15140,7 +16009,7 @@
     }
     return n;
   }
-  var alive2 = (n) => !!n && !n.removed;
+  var alive3 = (n) => !!n && !n.removed;
   async function valueOf(node, p) {
     var _a;
     if (p.kind === "TEXT") return node.type === "TEXT" ? node.characters : null;
@@ -15155,7 +16024,7 @@
     for (const mem of u.variants.members) {
       if (!u.variants.selected.includes(mem.combo)) continue;
       const src = await figma.getNodeByIdAsync(mem.nodeId).catch(() => null);
-      if (!alive2(src)) return false;
+      if (!alive3(src)) return false;
       for (const p of (_a = u.props) != null ? _a : []) {
         const node = nodeAt2(src, p.layerPath);
         if (!node) return false;
@@ -15252,7 +16121,7 @@
     }
     if ("children" in n) for (const c of n.children) stripCgData(c);
   }
-  var alive3 = (n) => !!n && !n.removed;
+  var alive4 = (n) => !!n && !n.removed;
   async function componentsPage() {
     const found = figma.root.children.find((p) => p.name === COMPONENTS_PAGE);
     if (found) {
@@ -15292,7 +16161,7 @@
   async function guardSig(id) {
     var _a, _b, _c;
     const n = await figma.getNodeByIdAsync(id).catch(() => null);
-    if (!alive3(n)) return null;
+    if (!alive4(n)) return null;
     return stable([(_a = n.boundVariables) != null ? _a : {}, r22(n.width), r22(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r22((_c = n.rotation) != null ? _c : 0)]);
   }
   async function varSnapshot() {
@@ -15308,12 +16177,12 @@
   }
   async function memberSig(nodeId) {
     const live = await figma.getNodeByIdAsync(nodeId).catch(() => null);
-    if (!alive3(live) || live.type !== "FRAME") return null;
+    if (!alive4(live) || live.type !== "FRAME") return null;
     return { nodeId, name: live.name, layers: countLayers(live) };
   }
   async function sigStillFits(s) {
     const live = await figma.getNodeByIdAsync(s.nodeId).catch(() => null);
-    if (!alive3(live) || live.type !== "FRAME" || live.name !== s.name) return false;
+    if (!alive4(live) || live.type !== "FRAME" || live.name !== s.name) return false;
     return countLayers(live, s.layers + 1) === s.layers;
   }
   var overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -15324,7 +16193,7 @@
       throw new Error("verify");
     };
     for (const [combo, c] of comps) {
-      if (!alive3(c) || c.type !== "COMPONENT") bad();
+      if (!alive4(c) || c.type !== "COMPONENT") bad();
       if (unit.kind === "set" ? c.parent !== top : c.parent !== a.section) bad();
       const links = ((_a = unit.links) != null ? _a : []).filter((x) => x.combo === combo);
       if (structSig(c, links.map((x) => x.path)) !== a.base.get(combo)) bad();
@@ -15351,11 +16220,11 @@
       }
     }
     for (const id of a.guardIds) if (!a.guard.has(id) || await guardSig(id) !== a.guard.get(id)) bad();
-    for (const o of a.doneTops) if (alive3(o) && o !== top && overlaps(top, o)) bad();
+    for (const o of a.doneTops) if (alive4(o) && o !== top && overlaps(top, o)) bad();
   }
   async function sameAsSnapshot(snap, cand, nodeId) {
     const live = await figma.getNodeByIdAsync(nodeId).catch(() => null);
-    if (!alive3(live) || live.type !== "FRAME") return false;
+    if (!alive4(live) || live.type !== "FRAME") return false;
     const key = cand.join(".");
     const me = snap.nodes.find((n) => n.path.join(".") === key);
     if (!me || me.name !== live.name) return false;
@@ -15374,14 +16243,14 @@
     if (args.resume) {
       rec = args.resume;
       const s = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
-      if (!alive3(s)) throw new Error("cg.err.genGone");
+      if (!alive4(s)) throw new Error("cg.err.genGone");
       section = s;
       page = s.parent;
       const loadedTodo = new Set(rec.units.filter((u) => u.state === "todo").map((u) => u.unitId));
       for (const u of rec.units) {
         if (u.state === "done") {
           const nodes = await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)));
-          if (!nodes.length || nodes.some((n2) => !alive3(n2))) {
+          if (!nodes.length || nodes.some((n2) => !alive4(n2))) {
             u.state = "held";
             u.error = "unclear";
           }
@@ -15392,7 +16261,7 @@
         let stuck = false;
         for (const id of [...u.nodeIds].reverse()) {
           const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
-          if (!alive3(n2)) {
+          if (!alive4(n2)) {
             keep.unshift(id);
             continue;
           }
@@ -15553,7 +16422,7 @@
     };
     if (!await save()) {
       const made2 = [section, ...rec.pageCreated ? [page] : []];
-      for (const n2 of made2) if (alive3(n2) && !("children" in n2 && n2.children.length)) n2.remove();
+      for (const n2 of made2) if (alive4(n2) && !("children" in n2 && n2.children.length)) n2.remove();
       throw new Error("cg.err.genSave");
     }
     const made = /* @__PURE__ */ new Map();
@@ -15604,7 +16473,7 @@
         for (const mem of unit.variants.members) {
           if (!unit.variants.selected.includes(mem.combo)) continue;
           const src = await figma.getNodeByIdAsync(mem.nodeId);
-          if (!alive3(src)) throw new Error("changed");
+          if (!alive4(src)) throw new Error("changed");
           base.set(mem.combo, structSig(src, ((_i = unit.links) != null ? _i : []).filter((x) => x.combo === mem.combo).map((x) => x.path)));
           const clone = src.clone();
           section.appendChild(clone);
@@ -15673,7 +16542,7 @@
         for (const d of rec.units) {
           if (d.state !== "done" || !d.nodeIds.length) continue;
           const t2 = await figma.getNodeByIdAsync(d.nodeIds[d.nodeIds.length - 1]).catch(() => null);
-          if (alive3(t2) && t2.parent === section) doneTops.push(t2);
+          if (alive4(t2) && t2.parent === section) doneTops.push(t2);
         }
         await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops });
         made.set(unit.id, comps);
@@ -15695,7 +16564,7 @@
         for (const id of [...ur.nodeIds].reverse()) {
           const nd = await figma.getNodeByIdAsync(id).catch(() => null);
           try {
-            if (alive3(nd)) nd.remove();
+            if (alive4(nd)) nd.remove();
           } catch (e2) {
             left.push(id);
           }
@@ -15720,7 +16589,7 @@
         const left = await removeRun(rec, page, section);
         if (left.length) {
           rec.state = "canceled";
-          if (alive3(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+          if (alive4(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
           await save();
         } else await store.remove(fileName, rec.runId).catch(() => void 0);
         return { runId: rec.runId, kind: "rolled", form: "failed", ok: 0, cancel: 0, fail: 0, lines: [], deletable: false, left };
@@ -15735,9 +16604,9 @@
     rec.state = canceled ? "canceled" : sum.form === "done" ? "done" : sum.form === "partial" ? "partial" : "failed";
     const hasNodes = rec.units.some((u) => u.nodeIds.length > 0);
     if (!hasNodes) {
-      if (alive3(section) && !section.children.length) section.remove();
-      if (rec.pageCreated && alive3(page) && !page.children.length && figma.root.children.length > 1) page.remove();
-    } else if (alive3(section)) {
+      if (alive4(section) && !section.children.length) section.remove();
+      if (rec.pageCreated && alive4(page) && !page.children.length && figma.root.children.length > 1) page.remove();
+    } else if (alive4(section)) {
       if (section.children.length) {
         const w = Math.max(...section.children.map((c) => c.x + c.width)) + 40;
         const h = Math.max(...section.children.map((c) => c.y + c.height)) + 40;
@@ -15757,12 +16626,12 @@
     const left = section ? await sweepLeftovers(rec, section, new Set(rec.units.filter((u) => u.state === "todo").map((u) => u.unitId))) : [];
     for (const u of [...rec.units].reverse()) {
       if (!u.nodeIds.length) continue;
-      const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive3);
+      const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive4);
       const comps = nodes.filter((x) => x.type === "COMPONENT");
       let used = false;
       for (const c of comps) {
         const inst = await c.getInstancesAsync().catch(() => []);
-        if (inst.some((i) => alive3(i))) {
+        if (inst.some((i) => alive4(i))) {
           used = true;
           break;
         }
@@ -15773,7 +16642,7 @@
       }
       let failed = false;
       for (const nd of [...nodes].reverse()) {
-        if (!alive3(nd)) continue;
+        if (!alive4(nd)) continue;
         if (nd.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
         try {
           nd.remove();
@@ -15784,26 +16653,26 @@
       if (failed) left.push({ name: u.name, reason: "deleteFail" });
       else u.nodeIds = [];
     }
-    if (alive3(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
-    if (rec.pageCreated && alive3(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
+    if (alive4(section) && section.getPluginData(GEN_RUN_KEY) === rec.runId && !section.children.length) section.remove();
+    if (rec.pageCreated && alive4(page) && !page.children.length && page.getPluginData(GEN_RUN_KEY) === rec.runId && figma.root.children.length > 1) page.remove();
     return left;
   }
   async function hasInstances(n) {
     const comps = n.type === "COMPONENT" ? [n] : n.type === "COMPONENT_SET" ? n.children.filter((c) => c.type === "COMPONENT") : [];
     for (const c of comps) {
       const inst = await c.getInstancesAsync().catch(() => []);
-      if (inst.some((i) => alive3(i))) return true;
+      if (inst.some((i) => alive4(i))) return true;
     }
     return false;
   }
   async function sweepLeftovers(rec, section, todo) {
     var _a;
     const left = [];
-    if (!alive3(section) || !todo.size) return left;
+    if (!alive4(section) || !todo.size) return left;
     const tracked = new Set(rec.units.flatMap((u) => u.nodeIds));
     const nameOf = new Map(rec.units.map((u) => [u.unitId, u.name]));
     for (const c of [...section.children]) {
-      if (!alive3(c) || tracked.has(c.id) || c.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
+      if (!alive4(c) || tracked.has(c.id) || c.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
       const unitId = c.getPluginData(GEN_UNIT_KEY);
       if (!unitId || !todo.has(unitId)) continue;
       const name = (_a = nameOf.get(unitId)) != null ? _a : c.name;
@@ -15825,12 +16694,12 @@
     const rec = await store.get(fileName, runId);
     if (!rec) throw new Error("cg.err.genGone");
     const section = await figma.getNodeByIdAsync(rec.sectionId).catch(() => null);
-    const page = alive3(section) ? section.parent : (_a = figma.root.children.find((p) => p.name === COMPONENTS_PAGE)) != null ? _a : null;
-    const left = await removeRun(rec, page, alive3(section) ? section : null);
+    const page = alive4(section) ? section.parent : (_a = figma.root.children.find((p) => p.name === COMPONENTS_PAGE)) != null ? _a : null;
+    const left = await removeRun(rec, page, alive4(section) ? section : null);
     if (!left.length) await store.remove(fileName, runId).catch(() => void 0);
     else {
       rec.state = "canceled";
-      if (alive3(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
+      if (alive4(section)) section.setPluginData(GEN_DONE_KEY, rec.runId);
       await store.save(rec).catch(() => void 0);
     }
     return left;
@@ -15868,7 +16737,7 @@
     for (const r of recs) {
       if (r.state !== "running" || sections.some((s2) => s2.getPluginData(GEN_RUN_KEY) === r.runId)) continue;
       const s = await figma.getNodeByIdAsync(r.sectionId).catch(() => null);
-      if (alive3(s)) continue;
+      if (alive4(s)) continue;
       r.state = "failed";
       r.lostSection = true;
       await store.save(r).catch(() => void 0);
@@ -15964,11 +16833,11 @@
   var ORIGINAL_KEY = "dsl.cg.original";
   var REPLACED_KEY = "dsl.cg.replacedBy";
   var APPLY_RUN_KEY = "dsl.cg.run";
-  var alive4 = (n) => !!n && !n.removed;
+  var alive5 = (n) => !!n && !n.removed;
   var get = async (id) => {
     if (!id) return null;
     const n = await figma.getNodeByIdAsync(id).catch(() => null);
-    return alive4(n) ? n : null;
+    return alive5(n) ? n : null;
   };
   var readJournal = () => parseJournal(figma.root.getPluginData(JOURNAL_KEY));
   var writeJournal = (list) => figma.root.setPluginData(JOURNAL_KEY, list.length ? JSON.stringify(list) : "");
@@ -16192,7 +17061,7 @@
     }
     const again = await get(orig.id);
     if (!again || again.visible !== originalVisible) return false;
-    if (inst && alive4(inst)) {
+    if (inst && alive5(inst)) {
       try {
         inst.remove();
       } catch (e) {
@@ -16294,7 +17163,7 @@
       } catch (e) {
         if (!hidden) {
           try {
-            if (inst && alive4(inst)) inst.remove();
+            if (inst && alive5(inst)) inst.remove();
           } catch (e2) {
           }
           try {
@@ -16479,6 +17348,7 @@
   var devTier = "free";
   var cache = null;
   var bindCancel = false;
+  var importCancel = false;
   var unusedCancel = false;
   var bindFindTurn = 0;
   var bindChain = Promise.resolve();
@@ -16724,10 +17594,10 @@
     var _a, _b, _c, _d;
     const done = async (applied2, error) => {
       if (applied2.length) {
-        const isAlias4 = (c) => (c == null ? void 0 : c.kind) === "alias";
+        const isAlias5 = (c) => (c == null ? void 0 : c.kind) === "alias";
         const aliasTouched = applied2.some((m) => {
           var _a2;
-          return isAlias4((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias4(msg.base.values[m]);
+          return isAlias5((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias5(msg.base.values[m]);
         });
         if (applied2.includes("scopes") || aliasTouched) await syncHiding();
         commitUndo(figma);
@@ -16991,7 +17861,7 @@
         }
         case "CREATE_TOKENS": {
           if (!msg.preview && !msg.globalOnly && !requirePaid("tokens", msg.reqId)) break;
-          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick) : await createTokens(msg.tokens, msg.base, msg.brandPick);
+          const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
           const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
           const roleRows = [];
           const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : void 0, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
@@ -17049,7 +17919,7 @@
             const creates = ((_b = r.candidates) != null ? _b : []).filter((c) => c.create);
             if (creates.length) {
               nameCreateCandidates(creates);
-              const names = await plannedGlobalNames(createDraftTokens(creates));
+              const names = await plannedGlobalNames(createDraftTokens(creates), 16, !isPaid());
               for (const c of creates) c.variableName = (_c = names.get(c.variableName)) != null ? _c : c.variableName;
             }
             post(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
@@ -17117,6 +17987,10 @@
           break;
         }
         case "CANCEL": {
+          if (msg.op === "import") {
+            importCancel = true;
+            break;
+          }
           if (msg.op === "unused") {
             unusedCancel = true;
             break;
@@ -17165,7 +18039,7 @@
               let globalOf = /* @__PURE__ */ new Map();
               if (!isPaid()) {
                 makeStarted = true;
-                const sum = await createTokens(createDraftTokens(createItems), 16);
+                const sum = await createTokens(createDraftTokens(createItems), 16, void 0, true);
                 created = sum.created;
                 globalOf = sum.globalOf;
               }
@@ -17463,6 +18337,28 @@
           if (r.changed) await postPrereq();
           break;
         }
+        case "AV_PEEK": {
+          post(__spreadValues(__spreadValues({ type: "AV_STATE" }, rid(msg)), await peekArrange()));
+          break;
+        }
+        case "AV_ARRANGE":
+        case "AV_UNDO": {
+          try {
+            if (msg.type === "AV_ARRANGE") {
+              const r = await runArrange(msg);
+              commitUndo(figma);
+              post(__spreadValues(__spreadValues({ type: "AV_ARRANGE_RESULT" }, rid(msg)), r));
+            } else {
+              const r = await runUndo(msg);
+              commitUndo(figma);
+              post(__spreadValues(__spreadValues({ type: "AV_UNDONE" }, rid(msg)), r));
+            }
+          } catch (e) {
+            if (!(e instanceof AvChanged)) throw e;
+            post({ type: "ERROR", message: "changed", op: msg.type, reqId: msg.reqId, code: "changed" });
+          }
+          break;
+        }
         case "CREATE_TEXT_STYLES": {
           if (!requireTextStyles(msg.reqId)) break;
           const r = await createSemanticTextStyles(msg.styles, __spreadValues(__spreadValues({ noVars: msg.noVars === true }, msg.varTokens ? { varTokens: msg.varTokens } : {}), msg.rowTokens ? { rowTokens: msg.rowTokens } : {}));
@@ -17630,6 +18526,22 @@
         case "DUPLICATE_VARIABLE":
         case "DELETE_VARIABLE": {
           await manualVariableOp(msg);
+          break;
+        }
+        case "IMPORT_PREVIEW": {
+          post({ type: "IMPORT_PREVIEW_RESULT", reqId: msg.reqId, rows: await previewImport({ items: msg.items, fields: msg.fields }) });
+          break;
+        }
+        case "IMPORT_APPLY": {
+          importCancel = false;
+          const r = await applyImport({ items: msg.items, fields: msg.fields }, msg.on, { paid: isPaid(), cancelled: () => importCancel, onProgress: (done, total) => post({ type: "PROGRESS", op: "import", done, total }) });
+          importCancel = false;
+          if (r.changed) {
+            await syncHiding();
+            commitUndo(figma);
+          }
+          post({ type: "IMPORT_RESULT", reqId: msg.reqId, created: r.created, updated: r.updated, skipped: r.skipped, failed: r.failed, canceled: r.canceled });
+          if (r.changed) await postPrereq();
           break;
         }
         case "SCAN_UNUSED_VARS": {

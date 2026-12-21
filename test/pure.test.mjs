@@ -3797,7 +3797,7 @@ test('B.126 LA-D8 Q2 — lexp(키 만료)는 licenseExpiresAt으로 · 캐시 ·
   assert.equal('licenseExpiresAt' in normalizeLicenseCache({ ...c, licenseExpiresAt: 'x' }), false);
 });
 
-/* ---------- B.132 · B.133 (ia-v4 §2.17) ---------- */
+/* ---------- B.132 · B.133 (ia-v4 §2.18) ---------- */
 test('B.132 RA-D1 — 토큰과 그룹이 같은 이름이면 $root(파일 전체 이름 집합 · 별칭 참조 · typography · 넣는 순서 무관)', () => {
   const W3C = { ...OPTS, format: 'w3c' };
   const tokens = [

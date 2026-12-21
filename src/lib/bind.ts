@@ -12,7 +12,7 @@ import type { BindCandidate, BindNode, BindSkip, CreateSpec, MainUnitInfo, NewRo
 import { backgroundOf, gapSkip, isIconOrAvatar, inAutoLayoutFlow, iconOrAvatarKind, isInsideIconFrame } from './extract'; // 쓰지 않는 간격 판정(사이 간격 자동 · 줄바꿈 아님) · 크기 대상 판정(아이콘 · 아바타 · 오토레이아웃 흐름) — 만들기와 같은 기준
 import { ROLE_KEY, isKnownRole } from './naming';
 import { scopesOf as hiddenScopesOf, setScopes } from './hiddenScopes'; // S-3b — 숨긴 Global은 원래 용도로 판단 · 합치기(ia-v4 §2.9b)
-import { MANUAL_KEY } from './varKind'; // 직접 만든 변수 표시(§4.9) — variables.ts를 가져오면 순환 참조라 키를 직접 읽는다
+import { MANUAL_KEY, IMPORTED_KEY } from './varKind'; // 직접 만든 변수 표시(§4.9) — variables.ts를 가져오면 순환 참조라 키를 직접 읽는다
 import { fieldKind, FIX_SKIP_REASONS, INSTANCE_SKIP_REASONS, type ReasonCounts } from './selCards'; // 카드 숫자 — 속성 → 종류 · 손볼 곳 사유(IA v4 §4.1)
 import {
   AUTO_NAME_KEY,
@@ -637,7 +637,8 @@ export async function bindSelection(
   opts: BindOptions = {},
 ): Promise<BindResult> {
   const baseRead = await readVarInfos();
-  const index = indexFrom(baseRead);
+  const excl = { excludeImported: !!opts.noNewRoles }; // 무료 — 가져온 Semantic은 자동 연결 후보가 아니다(B.128 JI-D10)
+  const index = indexFrom(baseRead, excl);
   // 레이어 모드 조합마다 색인 하나(RA-D12) — 처음 볼 때 만든다(읽어 둔 변수로 동기). 레이어마다 조합은 한 번 읽는다.
   const ixBySig = new Map<string, VarIndexAll>([['', index]]);
   const comboByNode = new Map<string, { sig: string; combo: ModeCombo | null }>();
@@ -653,7 +654,7 @@ export async function bindSelection(
   const ixOf = (node: SceneNode): VarIndexAll => {
     const { sig, combo } = comboOfNode(node);
     let ix = ixBySig.get(sig);
-    if (!ix) ixBySig.set(sig, (ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo))));
+    if (!ix) ixBySig.set(sig, (ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo), excl)));
     return ix;
   };
   // 인스턴스의 메인 컴포넌트(§2.11 11번) — 목록 기준을 다 걸은 뒤 메인 단위마다 걷는다.
@@ -856,6 +857,7 @@ function infosFrom(cols: VariableCollection[], vars: Variable[], combo?: ModeCom
       collection,
       autoRole: readFlag(v, AUTO_ROLE_KEY),
       manual: collection === 'pluginGlobal' && readFlag(v, MANUAL_KEY),
+      ...(collection === 'pluginSemantic' && readFlag(v, IMPORTED_KEY) ? { imported: true } : {}),
       // 거울(12.7) — 플러그인 Global 컬렉션 밖의 별칭 변수가 플러그인 Global 컬렉션의 변수와 이름이 같음(ia-v4 §2.9 S2-P4 "뺀다")
       mirror: hops > 0 && collection !== 'pluginGlobal' && globalNames.has(v.name),
       legacyOk: readFlag(v, AUTO_ROLE_KEY) && !readFlag(v, MANUAL_KEY) && autoNameKept(v.name, readStr(v, AUTO_NAME_KEY)),
@@ -885,8 +887,11 @@ interface VarIndexAll {
 /** 역할 캐시 · 결과 id 열쇠(RA-D12) — (이름, 모드 조합). */
 const roleKey = (name: string, sig: string): string => (sig ? `${name}\u0000${sig}` : name);
 
-/** 찾기 색인 — 모드 조합마다 하나(RA-D12). */
-function indexFrom(read: VarRead): VarIndexAll {
+/**
+ * 찾기 색인 — 모드 조합마다 하나(RA-D12).
+ * excludeImported — 무료: 가져온 Semantic(`dsl.imported`)을 후보(entries)에서 뺀다. semNames(이름 짓기)는 그대로(docs/json-import.md §5 ②).
+ */
+function indexFrom(read: VarRead, opts: { excludeImported?: boolean } = {}): VarIndexAll {
   const tierOf = collectionTiers(read.cols, read.vars);
   const entries: VarEntry[] = [];
   // Semantic 계층 전부(플러그인 · 사용자)의 이름 → 값 묶음 — 같은 이름이 여러 컬렉션에 있으면 값을 모은다(13.5). 이름 짓기에만 쓴다.
@@ -911,6 +916,7 @@ function indexFrom(read: VarRead): VarIndexAll {
     } else if (v.resolvedType === 'FLOAT' && typeof val === 'number') e.num = val;
     else if (v.resolvedType === 'STRING' && typeof val === 'string') e.str = val;
     if (tier === 2) addSem(v.name, entryKey(e));
+    if (opts.excludeImported && info.imported) continue;
     entries.push(e);
   }
   const infos = entries.map((e) => e.info);

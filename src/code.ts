@@ -24,6 +24,8 @@ import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normaliz
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
 import { readStvPlan, runStv } from './lib/styleVarsIo'; // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127)
+import { previewImport, applyImport } from './lib/importIo'; // JSON 가져오기(docs/json-import.md — B.128)
+import { AvChanged, peekArrange, runArrange, runUndo } from './component/arrangeIo'; // 도구 탭 Arrange variants(ia-v4 §4.12 — B.130)
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
 import { initPlan } from './component/plan';
@@ -60,6 +62,7 @@ const SETTINGS_DEFAULT = { base: 16, maxDepth: 8 };
 let devTier: Tier = 'free'; // 개발용 강제 티어(검증 키가 없을 때만 적용)
 let cache: LicenseCache | null = null; // 검증된 라이선스 캐시(우선)
 let bindCancel = false; // UX6: 진행 중 바인딩 취소 플래그
+let importCancel = false; // JSON 가져오기 쓰기 취소(docs/json-import.md §2 ④)
 let unusedCancel = false; // 안 쓰는 변수 읽기 · 다시 확인 취소(docs/unused-vars.md §5 — bindCancel과 따로)
 let bindFindTurn = 0; // 찾기(preview) 요청 차례(IA v4 §7) — 더 새 찾기가 있을 때만 앞 찾기를 버린다
 /** 찾기 · 연결 요청 줄(IA v4 §7) — 앞 요청이 끝나야 다음이 돈다. 겹쳐 깨어나지 않는다. */
@@ -668,7 +671,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // `createUsageRoles`를 돌리지 않음)는 무료도 통과한다(IA v4 §4.3 "무료 — 무료 규칙 PR 뒤" · F1 · F4 · F8).
         if (!msg.preview && !msg.globalOnly && !requirePaid('tokens', msg.reqId)) break;
         // UX1: preview면 변수를 만들지 않고 예정 수만 집계. base는 값 환산에 쓰이므로 양쪽 다 전달.
-        const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick) : await createTokens(msg.tokens, msg.base, msg.brandPick);
+        // 무료면 가져온 Semantic(dsl.imported)은 재사용 후보가 아니다(docs/json-import.md §5 ② — B.128 JI-D10)
+        const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
         // 쓰임 역할 — Global을 만든 직후 같은 처리 · 같은 ⌘Z 안에서(§2.12 12.10). 미리보기는 만들 수만 센다.
         // 같은 이름의 직접 만든 변수라 건너뛴 토큰은 그 토큰을 가리킬 역할도 만들지 않는다(§4.9).
         const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
@@ -752,7 +756,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         const creates = (r.candidates ?? []).filter((c) => c.create);
         if (creates.length) {
           nameCreateCandidates(creates);
-          const names = await plannedGlobalNames(createDraftTokens(creates as CreateItem[]));
+          const names = await plannedGlobalNames(createDraftTokens(creates as CreateItem[]), 16, !isPaid()); // B.128 JI-D10 — 무료는 가져온 Semantic 재사용 안 함
           for (const c of creates) c.variableName = names.get(c.variableName) ?? c.variableName;
         }
         post({
@@ -820,6 +824,10 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         break;
       }
       case 'CANCEL': {
+        if (msg.op === 'import') {
+          importCancel = true; // JSON 가져오기 — 이미 만든 것은 남기고 남은 줄은 하지 않는다(docs/json-import.md §2)
+          break;
+        }
         if (msg.op === 'unused') {
           unusedCancel = true; // 안 쓰는 변수 읽기 · 확인만 — 찾기(bindCancel)는 건드리지 않는다(docs/unused-vars.md §5)
           break;
@@ -882,7 +890,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             let globalOf = new Map<string, string>();
             if (!isPaid()) {
               makeStarted = true;
-              const sum = await createTokens(createDraftTokens(createItems), 16);
+              const sum = await createTokens(createDraftTokens(createItems), 16, undefined, true); // 무료 길 — 가져온 Semantic 재사용 안 함(B.128 JI-D10)
               created = sum.created;
               globalOf = sum.globalOf;
             }
@@ -1204,6 +1212,30 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         if (r.changed) await postPrereq();
         break;
       }
+      case 'AV_PEEK': {
+        // Arrange variants 읽기(ia-v4 §4.12 ② — 읽기만 · 무료).
+        post({ type: 'AV_STATE', ...rid(msg), ...(await peekArrange()) });
+        break;
+      }
+      case 'AV_ARRANGE':
+      case 'AV_UNDO': {
+        // 정리 · 되돌리기(§4.12 ⑥ ⑦ — 무료, requirePaid 안 거침). Set이 화면이 본 것과 다르면 code 'changed'(Try again 없음).
+        try {
+          if (msg.type === 'AV_ARRANGE') {
+            const r = await runArrange(msg);
+            commitUndo(figma);
+            post({ type: 'AV_ARRANGE_RESULT', ...rid(msg), ...r });
+          } else {
+            const r = await runUndo(msg);
+            commitUndo(figma);
+            post({ type: 'AV_UNDONE', ...rid(msg), ...r });
+          }
+        } catch (e) {
+          if (!(e instanceof AvChanged)) throw e;
+          post({ type: 'ERROR', message: 'changed', op: msg.type, reqId: msg.reqId, code: 'changed' });
+        }
+        break;
+      }
       case 'CREATE_TEXT_STYLES': {
         if (!requireTextStyles(msg.reqId)) break;
         const r = await createSemanticTextStyles(msg.styles, { noVars: msg.noVars === true, ...(msg.varTokens ? { varTokens: msg.varTokens } : {}), ...(msg.rowTokens ? { rowTokens: msg.rowTokens } : {}) });
@@ -1396,6 +1428,24 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       case 'DUPLICATE_VARIABLE':
       case 'DELETE_VARIABLE': {
         await manualVariableOp(msg);
+        break;
+      }
+      case 'IMPORT_PREVIEW': {
+        // JSON 가져오기 견주기(docs/json-import.md §4) — 쓰지 않는다.
+        post({ type: 'IMPORT_PREVIEW_RESULT', reqId: msg.reqId, rows: await previewImport({ items: msg.items, fields: msg.fields }) });
+        break;
+      }
+      case 'IMPORT_APPLY': {
+        // JSON 가져오기(docs/json-import.md §6) — 들여오기는 무료(JI-D1): requirePaid를 거치지 않는다. 있는 값 바꾸기는 Pro(JI-D10 — applyImport가 막음).
+        importCancel = false;
+        const r = await applyImport({ items: msg.items, fields: msg.fields }, msg.on, { paid: isPaid(), cancelled: () => importCancel, onProgress: (done, total) => post({ type: 'PROGRESS', op: 'import', done, total }) });
+        importCancel = false;
+        if (r.changed) {
+          await syncHiding(); // S-3b
+          commitUndo(figma);
+        }
+        post({ type: 'IMPORT_RESULT', reqId: msg.reqId, created: r.created, updated: r.updated, skipped: r.skipped, failed: r.failed, canceled: r.canceled });
+        if (r.changed) await postPrereq();
         break;
       }
       case 'SCAN_UNUSED_VARS': {

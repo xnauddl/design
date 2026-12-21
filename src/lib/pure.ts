@@ -45,3 +45,5 @@ export * from '../component/applyplan'; // 8단계 적용 계획 · 기록(gener
 export * from '../component/mapplan'; // 5단계 변수 매핑 표 계산(generator.md §3.4 · §6 — B.109)
 export * from '../component/propplan'; // 6단계 속성 줄 계산(generator.md §3.5 — B.110)
 export * from './styleVars'; // 도구 탭 스타일 → 변수 계획(ia-v4 §4.11b — B.127)
+export * from './importers'; // JSON 가져오기 읽기 · 견주기(docs/json-import.md — B.128)
+export * from '../component/arrange'; // 도구 탭 Arrange variants 배치 계산(ia-v4 §4.12 — B.130)

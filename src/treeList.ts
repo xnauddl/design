@@ -11,6 +11,8 @@ export interface TreeSwitch {
   label: string;
   disabled?: boolean;
   onToggle: () => void;
+  /** 잠긴 스위치를 누름(클릭 · Space) — 사유 알림(JSON 가져오기 🔒 · Needs — docs/json-import.md §4 · §5). 없으면 아무 일 없음. */
+  onLocked?: () => void;
 }
 
 export interface TreeItem {
@@ -90,7 +92,7 @@ function swEl(sw: TreeSwitch, locked: boolean): HTMLButtonElement {
   b.appendChild(tr);
   b.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (b.getAttribute('aria-disabled') === 'true') return;
+    if (b.getAttribute('aria-disabled') === 'true') { if (!locked) sw.onLocked?.(); return; }
     sw.onToggle();
   });
   return b;
@@ -302,6 +304,7 @@ function onKey(mount: HTMLElement, e: KeyboardEvent): void {
     case 'Enter':
       if (hasKids && (it.head || !it.onEdit)) toggleOpen();
       else if (it.onEdit && !st.opts.locked) it.onEdit();
+      else if (it.sw?.onLocked && !st.opts.locked && cur.querySelector(':scope > .bv-switch[aria-disabled="true"]')) it.sw.onLocked();
       else return;
       break;
     case 'F2':
@@ -313,7 +316,7 @@ function onKey(mount: HTMLElement, e: KeyboardEvent): void {
       // 되풀이(누르고 있음 — 피그마 손 도구) · 마지막 포커스가 마우스로 왔을 때는 바꾸지 않는다(B.32).
       if (e.repeat || pointerMode) { e.preventDefault(); return; }
       const sw = cur.querySelector<HTMLButtonElement>(':scope > .bv-switch');
-      if (!sw || sw.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+      if (!sw || sw.getAttribute('aria-disabled') === 'true') { e.preventDefault(); if (sw && !st.opts.locked) it.sw?.onLocked?.(); return; }
       it.sw?.onToggle();
       break;
     }

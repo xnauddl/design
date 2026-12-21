@@ -8,6 +8,7 @@ import { isHexColor } from './lib/bindDisplay';
 import { placeKey, carryRowChecks, offRowKeys, checksFromOffRows, groupByVarKind, type RowGroup } from './lib/bindGroups';
 import { type StyleCluster, type TextStyleSpec, rampToSpecs, tsSig } from './lib/textStyles';
 import { stvNewCount, type StvGroup, type StvRow, type StvWhy } from './lib/styleVars';
+import { avAutoAxes, avAxesValid, avCounts, avGroupProps, avPick, type AvBlock, type AvSetInfo } from './component/arrange';
 import { headState, headToggleTarget, mergeSameNameTokens, buildRenameTree, type RenameTreeItem } from './lib/treeState';
 import { renderTree, focusRow, type TreeItem } from './treeList';
 import { type Tier } from './lib/entitlements';
@@ -15,6 +16,7 @@ import { extractSignedToken, type VerifyResult } from './lib/license';
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
 import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, PRICE_LABEL, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
 import { exportHasTokens, cssVarName, type ExportFormat } from './lib/exporters';
+import { parseImport, importValueText, IMPORT_MAX_BYTES, type ParsedImport, type ImportRow, type ImportGroup, type ImportValue, type ImportReason } from './lib/importers';
 import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
 import { varKind, APPLY_TARGETS, targetAllowed, scopeFits, scopesForNew, type ApplyTarget } from './lib/varKind';
 import { createReentryScheduler } from './lib/reread';
@@ -34,8 +36,8 @@ import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
 function send(msg: UiToCode): void {
   // 고치기 저장은 '다시 시도'로 다시 보내지 않는다(옛 base로 다시 보내면 안 된다 — 팝업 안에서 다룬다).
-  // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③).
-  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK') lastSentMsg = msg;
+  // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③). Arrange variants 읽기(AV_PEEK)도(ia-v4 §4.12 ②).
+  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'AV_PEEK') lastSentMsg = msg;
   opSent(msg); // 최소화 진행 테두리(§4.9) — 사용자가 일으킨 작업만 센다
   parent.postMessage({ pluginMessage: msg }, '*');
 }
@@ -68,8 +70,8 @@ function requestPrereq(): void {
   setTimeout(() => { prereqInFlight = false; }, 3000);
 }
 /* 도구 탭 상태(ia-v4 §4.11a "S-6b") — 시작 때 부르는 updateGates · renderWaitLocks · readScreen이 읽으므로 맨 위에 둔다. */
-type ToolId = 'palette' | 'dark' | 'ts' | 'stv' | 'component';
-type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'stv' | 'component';
+type ToolId = 'palette' | 'dark' | 'ts' | 'stv' | 'component' | 'arrange';
+type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'stv' | 'component' | 'arrange';
 let toolScreen: ToolScreen = 'list';
 /** 다크 · 텍스트 스타일 화면의 조용한 읽기를 쓰기 중에 미뤘는가(ia-v4 §4.11a S-6c1 ①). */
 let toolDeferred = false;
@@ -619,6 +621,415 @@ function onUnusedError(msg: Extract<CodeToUi, { type: 'ERROR' }>): boolean {
   }
   if (msg.op === 'DELETE_VARIABLES' && !isMini) notify(t('unused.deleteFail'), 'error', { tip: explainError(msg.message).message });
   return true;
+}
+/* ---------- JSON 가져오기(docs/json-import.md — B.128) — 변수 탭 머리 줄 [⤒] · 빈 상태 [Import JSON] · 팝업 하나 ---------- */
+type ImportState = 'input' | 'reading' | 'preview' | 'confirm' | 'applying' | 'error';
+let importState: ImportState | null = null;
+let importText = '';
+let importParsed: ParsedImport | null = null;
+let importRows: ImportRow[] = [];
+const importOn = new Set<string>();
+const importCollapsed = new Set<string>();
+let importReq = 0;
+let importApplyReq = 0;
+let importProg = { done: 0, total: 0 };
+let importErr = '';
+let importErrDetail = '';
+let importOpener: HTMLElement | null = null;
+let importTitle: HTMLElement | null = null;
+let importBody: HTMLElement | null = null;
+let importFoot: HTMLElement | null = null;
+/** 가져오기 뒤 닫힘 — 다시 읽은 표로 그릴 때 입구 단추로 포커스(§1 "닫은 뒤 포커스"). */
+let importFocusPending = false;
+/** importFocusPending이 선 뒤 첫 VAR_TABLE이 renderVarScreen을 부르는 동안만 참. */
+let importFocusArm = false;
+/** 사유 글(§8) — 키 + 자리 값. */
+const importReasonText = (r: ImportReason | undefined): string => (r ? t(r.key, r.vars) : '');
+function openImport(opener: HTMLElement): void {
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  importFocusPending = false;
+  importOpener = opener;
+  importState = 'input';
+  importParsed = null;
+  importRows = [];
+  importOn.clear();
+  importCollapsed.clear();
+  importTitle = document.createElement('span');
+  importTitle.textContent = t('import.title');
+  importBody = document.createElement('div');
+  importBody.className = 'unused-body import-body';
+  const cancel = modalButton(t('common.cancel'), () => requestCloseModal('button'));
+  // 닫은 뒤 포커스 = 연 단추(가져오기 뒤에는 importFocusPending이 표를 다시 읽은 뒤 정한다 — §1).
+  const box = openModal(importTitle, importBody, [cancel], () => (importOpener && importOpener.offsetParent ? importOpener : varScreen() === 'empty' ? $('btnVarEmptyImport') : $('btnHeadImport')), () => {
+    if (importState === 'applying') send({ type: 'CANCEL', op: 'import' }); // ④에서 닫힘 = 취소(§2 "닫힘")
+    importState = null;
+    importTitle = importBody = importFoot = null;
+  }, {
+    // ③c의 Esc만 ③으로(§6.1) — ✕ · 바깥 누름은 닫는다.
+    beforeClose: (how) => {
+      if (how === 'esc' && importState === 'confirm') { importState = 'preview'; importRender(); return false; }
+      return true;
+    },
+  });
+  importFoot = box.querySelector('.m-foot');
+  importRender();
+}
+function importSetFoot(btns: HTMLButtonElement[], focus?: HTMLElement | null): void {
+  if (!importFoot) return;
+  const hadFoot = !!document.activeElement && importFoot.contains(document.activeElement);
+  importFoot.replaceChildren(...btns);
+  if (focus) focus.focus();
+  else if (hadFoot) btns[btns.length - 1]?.focus();
+}
+/** 진행 띠(§2.8) — 안 쓰는 변수 팝업과 같은 모양. */
+function importProgressBand(text: string, pct: number): HTMLElement {
+  const u = document.createElement('div');
+  u.className = 'ux unused-prog';
+  u.setAttribute('role', 'status');
+  u.setAttribute('aria-live', 'polite');
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  const fill = document.createElement('div');
+  fill.className = 'bar-fill';
+  fill.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+  bar.appendChild(fill);
+  const row = document.createElement('div');
+  row.className = 'row';
+  const sp = document.createElement('span');
+  sp.className = 'muted';
+  sp.textContent = text;
+  row.appendChild(sp);
+  u.append(bar, row);
+  return u;
+}
+/** 읽기(§2 ①→②) — 순수 parseImport 뒤 견주기를 플러그인에 묻는다. */
+function importRead(): void {
+  const text = importText;
+  if (!text.trim()) return;
+  const base = Number(($('base') as HTMLInputElement).value) || 16;
+  const parsed = parseImport(text, { base });
+  if (parsed.error) {
+    importState = 'error';
+    importErr = parsed.error.key === 'import.errJson' ? t('import.errJson', { detail: parsed.error.detail ?? '' }) : t(parsed.error.key);
+    importErrDetail = '';
+    importRender();
+    return;
+  }
+  importParsed = parsed;
+  importState = 'reading';
+  importReq = ++bindReqSeq;
+  send({ type: 'IMPORT_PREVIEW', reqId: importReq, items: parsed.items, fields: parsed.fields });
+  importRender();
+}
+function onImportPreview(msg: Extract<CodeToUi, { type: 'IMPORT_PREVIEW_RESULT' }>): void {
+  if (msg.reqId !== importReq || importState !== 'reading') return;
+  importRows = msg.rows;
+  importOn.clear();
+  for (const r of importRows) if (r.group === 'new') importOn.add(r.id); // New 켬 · Different 끔(JI-D4)
+  importCollapsed.clear();
+  importCollapsed.add('ig:same'); // Same 묶음은 처음 접힘(§4)
+  if (!importRows.length) {
+    importState = 'error';
+    importErr = t('import.errEmpty');
+    importErrDetail = '';
+  } else importState = 'preview';
+  importRender();
+}
+const importIsDiffLocked = (r: ImportRow): boolean => r.group === 'diff' && !isPaid;
+/** "Needs" 잠금(§3.6) — 대상 파일 줄이 꺼졌거나 잠겼다. */
+function importNeedsLocked(r: ImportRow, seen = new Set<string>()): boolean {
+  if (!r.dep || seen.has(r.id)) return false;
+  seen.add(r.id);
+  const d = importRows.find((x) => x.id === r.dep);
+  if (!d) return false;
+  return !importRowOn(d, seen);
+}
+/** 실제로 켜진 줄인가 — 켠 상태이고 잠기지 않음. */
+function importRowOn(r: ImportRow, seen = new Set<string>()): boolean {
+  if (r.group !== 'new' && r.group !== 'diff') return false;
+  if (importIsDiffLocked(r)) return false;
+  return importOn.has(r.id) && !importNeedsLocked(r, seen);
+}
+const importOnRows = (): ImportRow[] => importRows.filter((r) => importRowOn(r));
+function importRender(): void {
+  const body = importBody;
+  const st = importState;
+  if (!body || !st) return;
+  clearMount(body);
+  const cancelBtn = (): HTMLButtonElement => modalButton(t('common.cancel'), () => requestCloseModal('button'));
+  const backBtn = (): HTMLButtonElement => modalButton(t('import.back'), () => { importState = 'input'; importRender(); });
+  if (st === 'input') {
+    const wrap = document.createElement('div');
+    wrap.className = 'import-in';
+    const file = document.createElement('input');
+    file.type = 'file';
+    file.accept = '.json,application/json';
+    file.hidden = true;
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'ds-btn ds-btn--secondary';
+    pick.dataset.import = 'file';
+    pick.textContent = t('import.chooseFile');
+    pick.addEventListener('click', () => file.click());
+    const ta = document.createElement('textarea');
+    ta.rows = 9;
+    ta.placeholder = t('import.pastePh');
+    ta.setAttribute('aria-label', t('import.pastePh'));
+    ta.spellcheck = false;
+    ta.value = importText;
+    const fmt = document.createElement('div');
+    fmt.className = 'muted import-fmt';
+    fmt.textContent = t('import.formats');
+    const pickRow = document.createElement('div');
+    pickRow.append(pick, file);
+    wrap.append(pickRow, ta, fmt);
+    body.appendChild(wrap);
+    const read = modalButton(t('import.read'), () => { if (!isLocked(read)) importRead(); }, true);
+    read.dataset.import = 'read';
+    const syncRead = (): void => setLock(read, importText.trim() ? null : 'prereq', t('import.needInput'));
+    ta.addEventListener('input', () => { importText = ta.value; syncRead(); });
+    file.addEventListener('change', () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > IMPORT_MAX_BYTES) { importText = ''; importState = 'error'; importErr = t('import.errSize'); importErrDetail = ''; importRender(); return; }
+      const fr = new FileReader();
+      fr.onload = () => { if (importState !== 'input') return; importText = String(fr.result ?? ''); ta.value = importText; importRead(); };
+      fr.readAsText(f);
+    });
+    syncRead();
+    importSetFoot([cancelBtn(), read]);
+    return;
+  }
+  if (st === 'reading') {
+    body.appendChild(importProgressBand(t('import.reading'), 35));
+    importSetFoot([cancelBtn()]);
+    return;
+  }
+  if (st === 'error') {
+    const box = document.createElement('div');
+    box.className = 'ux danger';
+    box.setAttribute('role', 'alert');
+    const h = document.createElement('div');
+    h.className = 'ux-h';
+    const ttl = document.createElement('span');
+    ttl.className = 'ux-t';
+    ttl.textContent = importErr;
+    h.appendChild(ttl);
+    box.appendChild(h);
+    if (importErrDetail) { const g = document.createElement('div'); g.className = 'hint'; g.textContent = importErrDetail; box.appendChild(g); }
+    body.appendChild(box);
+    const back = backBtn();
+    importSetFoot([back], back);
+    return;
+  }
+  // ③ · ③c · ④ — 미리보기 목록
+  const parsed = importParsed;
+  const cnt = { new: 0, diff: 0, same: 0, bad: 0 };
+  for (const r of importRows) cnt[r.group]++;
+  const sum = document.createElement('div');
+  sum.className = 'muted unused-sum';
+  sum.dataset.import = 'sum';
+  sum.textContent = t('import.sum', { n: importRows.length, setsPart: parsed && parsed.sets >= 2 ? t('import.setsPart', { s: parsed.sets }) : '' }) + (parsed?.overridden ? t('import.sumOverridden', { n: parsed.overridden }) : '');
+  if (!cnt.new && !cnt.diff && !cnt.bad) {
+    // ③′ 모두 같음
+    body.appendChild(sum);
+    const z = document.createElement('div');
+    z.className = 'unused-none';
+    z.textContent = t('import.nothing');
+    body.appendChild(z);
+    const close = modalButton(t('common.close'), () => requestCloseModal('button'));
+    importSetFoot([backBtn(), close], close);
+    return;
+  }
+  const locked = st === 'confirm' || st === 'applying';
+  const onRows = importOnRows();
+  const dOn = onRows.filter((r) => r.group === 'diff').length;
+  if (st === 'confirm') {
+    const note = document.createElement('div');
+    note.className = 'banner caution';
+    note.dataset.import = 'confirm';
+    note.setAttribute('role', 'alert');
+    const a = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = t('import.confirmTitle', { d: dOn });
+    a.appendChild(b);
+    const c = document.createElement('div');
+    c.textContent = t('import.confirmBody');
+    note.append(a, c);
+    body.appendChild(note);
+  }
+  if (st === 'applying') body.appendChild(importProgressBand(t('import.applying', { done: importProg.done, total: importProg.total }), importProg.total ? (importProg.done / importProg.total) * 100 : 0));
+  body.appendChild(sum);
+  if (!isPaid && (cnt.diff > 0 || importRows.some((r) => r.group === 'new' && r.tier === 'semantic'))) {
+    const pn = document.createElement('div');
+    pn.className = 'muted unused-sum';
+    pn.dataset.import = 'proNote';
+    pn.textContent = t('import.proNote');
+    pn.title = t('import.proTip');
+    body.appendChild(pn);
+  }
+  // 맨 위 한 줄(§4) — 링크 둘은 New · Different의 잠기지 않은 줄에만
+  const top = document.createElement('div');
+  top.className = 'tree-top';
+  const lbl = document.createElement('span');
+  lbl.textContent = t('import.onlyOn');
+  const grow = document.createElement('span');
+  grow.className = 'grow';
+  const links = document.createElement('span');
+  const togglable = importRows.filter((r) => (r.group === 'new' || r.group === 'diff') && !importIsDiffLocked(r));
+  const link = (label: string, on: boolean, key: string): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'link link-btn ds-btn--link';
+    b.textContent = label;
+    b.dataset.importAll = key;
+    if (locked) b.setAttribute('aria-disabled', 'true');
+    b.addEventListener('click', () => { if (locked) return; for (const r of togglable) on ? importOn.add(r.id) : importOn.delete(r.id); importRender(); });
+    return b;
+  };
+  links.append(link(t('bind.allOn'), true, 'on'), ' · ', link(t('bind.allOff'), false, 'off'));
+  top.append(lbl, grow, links);
+  body.appendChild(top);
+  const tree = document.createElement('div');
+  tree.className = 'tree unused-tree import-tree';
+  if (locked) tree.dataset.locked = '';
+  tree.setAttribute('aria-label', t('import.title'));
+  body.appendChild(tree);
+  const grpKey: Record<ImportGroup, string> = { new: 'import.grpNew', diff: 'import.grpDiff', same: 'import.grpSame', bad: 'import.grpBad' };
+  const markOf = (r: ImportRow): string => (r.kind === 'COLOR' ? '#000000' : r.kind === 'FLOAT' ? '0' : r.kind ? 'a' : '');
+  const valCell = (v: ImportValue | undefined): HTMLElement => {
+    if (v?.t === 'alias') return Object.assign(document.createElement('span'), { className: 'tr-sub', textContent: `→ ${v.target}` });
+    if (v?.t === 'color') return valueChip(importValueText({ ...v, a: 1 }), v.a < 1 ? v.a : undefined);
+    return valueChip(importValueText(v));
+  };
+  const sub = (text: string, cls = ''): HTMLElement => Object.assign(document.createElement('span'), { className: `tr-sub${cls ? ` ${cls}` : ''}`, textContent: text });
+  const lockedKeys: { key: string; paid: boolean; msg: string }[] = [];
+  const items: TreeItem[] = (['new', 'diff', 'same', 'bad'] as ImportGroup[]).filter((g) => cnt[g] > 0).map((g) => {
+    const rows = importRows.filter((r) => r.group === g);
+    return {
+      key: `ig:${g}`, head: true, group: true, name: t(grpKey[g]), countText: String(rows.length), indent: 0, sw: null,
+      children: rows.map((r) => {
+        const cells: HTMLElement[] = [varChip(r.name, markOf(r))];
+        if (g === 'diff') cells.push(valCell(r.old), sub('→'), valCell(r.value));
+        else if (g === 'bad') cells.push(sub(importReasonText(r.reason), 'import-bad'));
+        else cells.push(valCell(r.value));
+        if (r.from && g !== 'bad') cells.push(sub(t('import.fromStyle', { style: r.from })));
+        const needs = importNeedsLocked(r);
+        if (needs) cells.push(sub(t('import.needs', { target: r.depName ?? '' })));
+        const right: HTMLElement[] = [];
+        if (g !== 'bad') right.push(sub(r.mode ? r.modeName ?? r.mode : r.tier === 'global' ? 'Global' : 'Semantic', 'import-where'));
+        const paidLock = importIsDiffLocked(r);
+        if (paidLock) {
+          const l = Object.assign(document.createElement('span'), { className: 'import-lock', textContent: PAID_LOCK });
+          l.title = t('common.paidTag');
+          l.setAttribute('aria-hidden', 'true');
+          right.push(l);
+        }
+        const toggle = g === 'new' || g === 'diff';
+        const on = importRowOn(r);
+        if (paidLock) lockedKeys.push({ key: `ir:${r.id}`, paid: true, msg: '' });
+        else if (needs) lockedKeys.push({ key: `ir:${r.id}`, paid: false, msg: t('import.needs', { target: r.depName ?? '' }) });
+        return {
+          key: `ir:${r.id}`, indent: 24, cells, right, off: toggle ? !on : false,
+          sw: toggle ? {
+            state: on, label: paidLock ? `${r.name} · ${t('common.paidTag')}` : r.name, disabled: paidLock || needs,
+            onLocked: paidLock ? showPaidReason : needs ? () => notify(t('import.needs', { target: r.depName ?? '' }), 'warning') : undefined,
+            onToggle: () => { importOn.has(r.id) ? importOn.delete(r.id) : importOn.add(r.id); importRender(); },
+          } : null,
+        } as TreeItem;
+      }),
+    } as TreeItem;
+  });
+  const hadTree = document.activeElement?.closest?.('.import-tree') ? (document.activeElement as HTMLElement).dataset.tkey : null;
+  renderTree(tree, items, { collapsed: importCollapsed, rerender: importRender, expandLabel: t('tree.expand'), collapseLabel: t('tree.collapse'), locked });
+  // 잠긴 스위치를 누르면 사유(§4 · §5) — 문서 잠금 가로채기(onLockedActivate)가 읽는 표시
+  for (const lk of lockedKeys) {
+    const sw = tree.querySelector<HTMLElement>(`.tr[data-tkey="${CSS.escape(lk.key)}"] > .bv-switch`);
+    if (!sw || locked) continue;
+    if (lk.paid) sw.dataset.lock = 'paid';
+    else { sw.dataset.lock = 'prereq'; sw.dataset.lockMsg = lk.msg; }
+  }
+  if (hadTree) focusRow(tree, hadTree);
+  if (st === 'applying') { importSetFoot([cancelBtn()]); return; }
+  if (st === 'confirm') {
+    const cancel = modalButton(t('common.cancel'), () => { importState = 'preview'; importRender(); });
+    const ok = modalButton(t('import.confirmOk'), () => importStartApply(), true);
+    importSetFoot([cancel, ok], cancel); // 처음 포커스 [Cancel](§6.1)
+    return;
+  }
+  const k = onRows.length;
+  const go = modalButton(t('import.applyN', { k }), () => {
+    if (isLocked(go)) return;
+    if (dOn > 0) { importState = 'confirm'; importRender(); return; }
+    importStartApply();
+  }, true);
+  go.dataset.import = 'apply';
+  const wl = writeLockReason();
+  setLock(go, wl || !k ? 'prereq' : null, wl ?? t('import.noneOn'));
+  const back = backBtn();
+  const keepGo = !!importFoot?.querySelector('[data-import="apply"]') && document.activeElement === importFoot?.querySelector('[data-import="apply"]');
+  importSetFoot([back, go], keepGo ? go : undefined);
+}
+function importStartApply(): void {
+  const parsed = importParsed;
+  if (!parsed) return;
+  const on = importOnRows().map((r) => ({ id: r.id, group: r.group }));
+  if (!on.length) return;
+  importState = 'applying';
+  importProg = { done: 0, total: on.length };
+  importApplyReq = ++bindReqSeq;
+  send({ type: 'IMPORT_APPLY', reqId: importApplyReq, items: parsed.items, fields: parsed.fields, on });
+  importRender();
+}
+function onImportProgress(done: number, total: number): void {
+  if (importState !== 'applying') return;
+  importProg = { done, total };
+  importRender();
+}
+function onImportResult(msg: Extract<CodeToUi, { type: 'IMPORT_RESULT' }>): void {
+  if (msg.reqId !== importApplyReq) return;
+  const written = msg.created + msg.updated;
+  const f = msg.failed.length;
+  // 쓴 것 0 · 실패만 — 팝업을 닫지 않고 ⑤(§6.3)
+  if (!written && f && !msg.canceled && importState) {
+    importState = 'error';
+    importErr = t('import.errAll');
+    importErrDetail = importReasonText(msg.failed[0].reason);
+    importRender();
+    return;
+  }
+  if (importState) {
+    if (written) importFocusPending = true;
+    importState = null;
+    closeModal();
+  }
+  const text = (written ? t('import.done', { c: msg.created, u: msg.updated }) : t('import.doneNone'))
+    + (msg.skipped ? t('import.skippedPart', { s: msg.skipped }) : '')
+    + (f ? t('import.failedPart', { f }) : '')
+    + (msg.canceled ? t('import.canceledPart', { x: msg.canceled }) : '')
+    + (written ? t('import.undoPart') : '');
+  const tip = f ? msg.failed.slice(0, 5).map((x) => `${x.name} — ${importReasonText(x.reason)}`).join('\n') + (f > 5 ? '\n…' : '') : undefined;
+  notify(text, f ? (written ? 'warning' : 'error') : written ? 'success' : 'info', tip ? { tip } : {});
+}
+/** 읽기 왕복 · 가져오기 오류(§7) — 팝업이 열려 있으면 ⑤, 닫힌 뒤면 Toast. true = 처리함. */
+function onImportError(msg: Extract<CodeToUi, { type: 'ERROR' }>): boolean {
+  if (msg.op !== 'IMPORT_APPLY' && msg.op !== 'IMPORT_PREVIEW') return false;
+  importFocusPending = false;
+  if (importState) {
+    importState = 'error';
+    importErr = msg.op === 'IMPORT_APPLY' ? t('import.errApply') : explainError(msg.message).message;
+    importErrDetail = msg.op === 'IMPORT_APPLY' ? explainError(msg.message).message : '';
+    importRender();
+    return true;
+  }
+  if (msg.op === 'IMPORT_APPLY' && !isMini) notify(t('import.errApply'), 'error', { tip: explainError(msg.message).message });
+  return true;
+}
+/** 등급이 바뀌면 ③을 다시(§5) — 무료로 내려가면 켠 Different를 끈다. ③c · ④는 그대로. */
+function onImportTierChange(): void {
+  if (!isPaid) for (const r of importRows) if (r.group === 'diff') importOn.delete(r.id);
+  if (importState === 'preview') importRender();
 }
 /** 선택이 멎은 뒤 이만큼 기다렸다 연결 현황을 읽는다 — 드래그 선택 중 매 이벤트마다 목록이 비었다 찼다 하지 않게. */
 const AUTO_SCAN_DELAY = 250;
@@ -1323,10 +1734,12 @@ window.onmessage = (event: MessageEvent) => {
       bindLayerSelectPending = false;
       renderBindPrereq();
       cg.reread(); // 컴포넌트 만들기 1단계 — 고른 것 다시 읽기(generator.md §3.1 ③ ㉡)
+      if (activeTab === 'tools' && toolScreen === 'arrange') toolRead(); // Arrange variants(§4.12 ② ㉡)
       break;
     }
     case 'PROGRESS':
       if (msg.op === 'unused' || msg.op === 'unused-delete') { onUnusedProgress(msg.op, msg.done, msg.total); break; }
+      if (msg.op === 'import') { onImportProgress(msg.done, msg.total); break; }
       if (msg.op === 'bind') { if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total); } // UX6 — 사용자 찾기만(조용한 찾기 · 마법사 연결은 띄우지 않는다 — §4.2 · §4.3, B.16 A5)
       else if (msg.op === 'link' && bindLinking) updateLinkProgress(msg.done, msg.total);
       break;
@@ -1424,6 +1837,12 @@ window.onmessage = (event: MessageEvent) => {
       break;
     case 'VAR_TABLE':
       onVarTable(msg);
+      break;
+    case 'IMPORT_PREVIEW_RESULT':
+      onImportPreview(msg);
+      break;
+    case 'IMPORT_RESULT':
+      onImportResult(msg);
       break;
     case 'USER_ALIAS_RESULT':
       onUserAliasResult(msg);
@@ -1526,6 +1945,7 @@ window.onmessage = (event: MessageEvent) => {
       isPaid = msg.unlimited;
       updateGates();
       if (tierChanged) onMakeTierChange();
+      if (tierChanged) onImportTierChange(); // JSON 가져오기 ③ 다시(docs/json-import.md §5)
       renderLicenseLink(); // 티어가 바뀌면 구매 버튼 글 · 툴팁도(B.21)
       renderVarEmptyDesc(); // B.120 VE-D1 — 빈 상태 설명도 등급별
       break;
@@ -1581,6 +2001,7 @@ window.onmessage = (event: MessageEvent) => {
         if (msg.reqId === layerLibReq) { layerLibReq = 0; layerLibUse = false; } // 판정 못 함 = 라이브러리 안 씀으로 두고 새 선택에서 다시 읽는다
       }
       if (onUnusedError(msg)) break;
+      if (onImportError(msg)) break;
       if (onVarOpError(msg)) break;
       if (msg.op === 'PREVIEW_TEXT_STYLES' && wizardErrorMsg !== msg) {
         // 텍스트 스타일 미리보기 실패 — 지금 기다리는 차례의 오류만(늦게 온 오류가 찾기를 앞당겨 끝내지 않게 — B.73).
@@ -3782,7 +4203,7 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
   });
 }
 /** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
-const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot', 'stvFoot'];
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot', 'stvFoot', 'avFoot'];
 /** Toast가 피해 뜨는 줄 — 위 줄들 + 컴포넌트 만들기 아래 줄(generator.md — 본문 여백은 screen.ts가 따로 잼, 2026-12-21 검수: Toast가 [만들기]를 가림). */
 const TOAST_FOOT_IDS = [...FOOT_IDS, 'cgFoot1', 'cgFoot2', 'cgFoot7', 'cgFoot8'];
 /** 지금 화면의 보이는 아래 고정 줄. */
@@ -4079,6 +4500,9 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
   STV_RUN: { results: ['STV_RESULT'], label: 'op.stv', go: () => goTool('stv'), write: true }, // 스타일 → 변수(§4.11b — B.127)
+  // Arrange variants(§4.12 ⑦ — B.130)
+  AV_ARRANGE: { results: ['AV_ARRANGE_RESULT'], label: 'op.avArrange', go: () => goTool('arrange'), write: true },
+  AV_UNDO: { results: ['AV_UNDONE'], label: 'op.avUndo', go: () => goTool('arrange'), write: true },
   APPLY: { results: ['APPLY_RESULT'], label: 'op.find', go: goLayer('bind'), write: false }, // 찾기 — 실패 줄 "찾기 실패"(ia-v4 §2.6 · B.16 B3)
   APPLY_SELECTED: { results: ['APPLY_RESULT'], label: 'op.bind', go: goLayer('bind'), write: true },
   // IA v4 §4.6 쓰기 잠금 — 클릭 연결 · 새 변수 · 복제 · 삭제
@@ -4088,6 +4512,8 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   DELETE_VARIABLE: { results: ['VARIABLE_DELETED'], label: 'op.delVar', go: () => showTab('variables'), write: true },
   // 안 쓰는 변수 지우기(docs/unused-vars.md §5) — 읽기(SCAN_UNUSED_VARS)는 팝업이 진행을 보이므로 OPS가 아니다
   DELETE_VARIABLES: { results: ['VARIABLES_DELETED'], label: 'op.deleteUnused', go: () => showTab('variables'), write: true },
+  // JSON 가져오기(docs/json-import.md §7 — B.128) — 견주기(IMPORT_PREVIEW)는 팝업이 진행을 보이므로 OPS가 아니다
+  IMPORT_APPLY: { results: ['IMPORT_RESULT'], label: 'op.import', go: () => showTab('variables'), write: true, rereadOnError: true },
   RENAME: { results: ['RENAME_RESULT'], label: 'op.rename', go: goLayer('rename'), write: false },
   RENAME_APPLY: { results: ['RENAME_RESULT'], label: 'op.rename', go: goLayer('rename'), write: true },
   EXPORT: { results: ['EXPORT_RESULT'], label: 'op.export', go: () => showTab('variables'), write: false },
@@ -4114,9 +4540,13 @@ const WAIT_LINK_IDS = [
   'btnTsMake', // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
   'btnTsRead', // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
   'btnStvRun', // STV_RUN — 도구 탭 스타일 → 변수(§4.11b — B.127)
+  'btnAvRun', // AV_ARRANGE — 도구 탭 Arrange variants(§4.12 — B.130)
+  'btnAvUndo', // AV_UNDO
   'btnRename', // RENAME_APPLY
   'btnMakeRun', // 만들기 화면 실행(§4.3)
   'btnPaletteMake', // 도구 탭 브랜드 팔레트(ia-v4 §4.11a "S-6b")
+  'btnHeadImport', // 변수 탭 머리 줄 [가져오기](docs/json-import.md §1 — B.128)
+  'btnVarEmptyImport', // 변수 탭 빈 상태 [Import JSON](같은 곳)
   'btnVarUnused', // 변수 탭 머리 줄 [안 쓰는 변수 찾기](ia-v4 §4.6 "변수 탭 머리 줄 — S-4")
   'btnAliasFix', // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6)
 ];
@@ -4162,7 +4592,7 @@ function renderWaitLocks(): void {
   // 쓰기 중에 미룬 팔레트 미리보기 — 잠금이 풀렸고 그 화면이 보일 때만 1번(ia-v4 §4.11a "S-6b" T-P24 ①)
   if (palDeferred && !writeLockReason() && activeTab === 'tools' && toolScreen === 'palette' && !isMini) palRequestCount();
   // 다크 · 텍스트 스타일 화면의 미룬 읽기도 같은 때 1번(§4.11a S-6c1 ①)
-  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (((toolScreen === 'dark' || toolScreen === 'ts') && isPaid) || toolScreen === 'stv') && !isMini) toolRead();
+  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (((toolScreen === 'dark' || toolScreen === 'ts') && isPaid) || toolScreen === 'stv' || toolScreen === 'arrange') && !isMini) toolRead();
   cg.onLocks(); // 컴포넌트 만들기 — [분석] 잠금 · 미룬 선택 읽기
 }
 /** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다.
@@ -4236,10 +4666,11 @@ function opReceived(m: CodeToUi): void {
     // 옮기기 확인 전 응답 — 작업은 끝내되 결과로 치지 않는다(✓ · ⚠ 없음 · 다시 읽기 없음 — 바뀐 것이 없다, ia-v4 §4.11 ②).
     if (m.type === 'DARK_MODE_RESULT' && m.needMigrate) { if (isMini) renderMiniMark(); return; }
     if (m.type === 'VARIABLES_DELETED') { if (m.cancelled) cancelled = true; if (m.failed > 0) failed = true; }
+    if (m.type === 'IMPORT_RESULT') { if (m.canceled > 0) cancelled = true; else if (m.failed.length > 0) failed = true; } // docs/json-import.md §6.3
     if (cancelled) { if (isMini) renderMiniMark(); }
     else opFinished(!failed, def);
     // 작업 직후 다시 읽기(§4.1) — 파일을 바꾼 작업만. 준비 상태 + 변수 표 + 지금 화면의 표.
-    const reread = m.type === 'VARIABLES_DELETED' ? m.deleted > 0 : !failed;
+    const reread = m.type === 'VARIABLES_DELETED' ? m.deleted > 0 : m.type === 'IMPORT_RESULT' ? m.created + m.updated > 0 : !failed;
     if (def.write && reread) readScreen('work');
     return;
   }
@@ -4291,7 +4722,7 @@ function readScreen(why: ReadWhy): void {
   if ((why === 'work' || (why === 'expand' && varTableOnExpand)) && activeTab !== 'variables') send({ type: 'GET_VAR_TABLE' });
   if (why !== 'enter') varTableOnExpand = false;
   if (activeTab === 'tools' && toolScreen === 'palette') palRequestCount(); // 바뀌는 값 다시 세기(T-D6 — 입력 키가 같으면 잠그지 않음)
-  if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts' || toolScreen === 'stv')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
+  if (activeTab === 'tools' && (toolScreen === 'dark' || toolScreen === 'ts' || toolScreen === 'stv' || toolScreen === 'arrange')) toolRead(); // Dark 연결 목록 · 기존 스타일(목록만 — T-P11)
   if (activeTab === 'tools' && toolScreen === 'component') cg.reread(true); // 탭 · 최소화에서 돌아옴(generator.md §3.1 ③ ㉢ · 2 미리보기는 변수 다시 읽기 §3.7 ③)
   if (activeTab === 'select') {
     clearFindEnd(); // 선택 탭 다시 읽기는 취소 · 실패 모습을 끝낸다(§2.6 · §4.1 4′ · §4.2) — 그 뒤 막히면 상태 3 · "큰 선택"
@@ -4605,8 +5036,9 @@ function renderToolRows(): void {
   }
   // 컴포넌트 만들기 — 베타 동안 전부 무료(CG6-D1 · 🔒 없음). .tool-end가 aria-hidden이라 버튼 이름에 싣는다.
   toolRow('component').setAttribute('aria-label', `${t('tools.component')} · ${t('tools.componentSub')} · ${t('tools.beta')}`);
+  toolRow('arrange').setAttribute('aria-label', `${t('tools.arrange')} · ${t('tools.arrangeSub')} · ${t('tools.free')}`); // §4.12 ①
 }
-const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', stv: 'tools.stv', component: 'tools.component' };
+const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', stv: 'tools.stv', component: 'tools.component', arrange: 'tools.arrange' };
 /** 도구 탭 안 화면 바꾸기 — 목록 · 팔레트 · 다크 · 텍스트 스타일. 머리 하나를 함께 쓴다(§4.11a S-6c1 ①). 스크롤은 화면 열쇠 `tools:*`로 기억(T-P3). */
 function showToolScreen(sc: ToolScreen): void {
   const prev = toolScreen;
@@ -4622,6 +5054,7 @@ function showToolScreen(sc: ToolScreen): void {
   $('toolPalette').hidden = sc !== 'palette';
   $('toolComponent').hidden = sc !== 'component';
   $('toolStv').hidden = sc !== 'stv';
+  $('toolArrange').hidden = sc !== 'arrange';
   renderToolLock();
   syncFootShadow();
   if (!changed || activeTab !== 'tools') return;
@@ -4632,6 +5065,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (sc === 'dark' || sc === 'ts') { if (sc === 'ts') renderTsScreen(); toolRead(); }
   if (sc === 'stv') { stvResult = null; renderStvScreen(); toolRead(); } // 들어올 때마다 읽는다(§4.11b "읽기 때")
   if (sc === 'component') cg.enter();
+  if (sc === 'arrange') { avEnter(); toolRead(); } // 들어올 때마다 읽는다(§4.12 ② ㉠)
 }
 /** 잠금 안내(§4.11a S-6c1 ②) — UI가 무료로 알 때 다크 · 텍스트 스타일 화면 몸통 대신. 유료가 되면 들어올 때 읽는 것을 읽는다. */
 function renderToolLock(): void {
@@ -4668,6 +5102,7 @@ function toolEnterFocus(): void {
     else $('btnGenDark').focus();
     return;
   }
+  if (toolScreen === 'arrange') { avEnterFocus(); return; }
   if (toolScreen === 'stv') {
     const first = $('stvTree').querySelector<HTMLElement>('[data-tkey]');
     if (first?.dataset.tkey && !$('stvTree').hidden) focusRow($('stvTree'), first.dataset.tkey);
@@ -4684,6 +5119,7 @@ function toolEnterFocus(): void {
 function toolRead(): void {
   if (isMini || activeTab !== 'tools') return;
   if (toolScreen === 'stv') { stvRead(); return; } // 무료도 읽는다(ST-P1)
+  if (toolScreen === 'arrange') { avRead(); return; } // 무료(§4.12 ②)
   if (!isPaid) return;
   if (toolScreen !== 'dark' && toolScreen !== 'ts') return;
   if (toolScreen === 'ts' && (tsSel || tsSelReq)) { toolDeferred = false; return; } // 읽은 모습 · [읽기] 읽는 중은 조용히 다시 읽지 않는다(T-D25)
@@ -4719,7 +5155,7 @@ $('toolList').addEventListener('click', (e) => {
   toolEnterFocus();
 });
 /** OPS [보기] — 도구 탭 그 화면으로(T-D5 — ←는 도구 목록). */
-function goTool(id: 'dark' | 'ts' | 'stv' | 'component'): void {
+function goTool(id: 'dark' | 'ts' | 'stv' | 'component' | 'arrange'): void {
   showTab('tools');
   showToolScreen(id);
   toolEnterFocus();
@@ -4935,6 +5371,168 @@ function toolTakesStv(msg: CodeToUi, rid: number): boolean {
     stvRunning = false;
     renderStvScreen();
     if (stvResult && activeTab === 'tools' && toolScreen === 'stv') ($('btnStvRun') as HTMLButtonElement).focus();
+    return true;
+  }
+  return false;
+}
+
+/* ---------- Arrange variants(ia-v4 §4.12 — B.130) ----------
+   고른 것 조용히 읽기(AV_PEEK) → Set 줄 · 고르개 · 칸 수 → [Arrange](AV_ARRANGE) · [Undo arrange](AV_UNDO). 결과는 Toast(T-D10). 전부 무료(AV-D1). */
+let avSet: AvSetInfo | null = null;
+let avReason: AvBlock | null = null;
+let avAxes: { cols: string; rows: string | null } | null = null;
+let avAxesFor = '';
+let avLabelsOn = true; // 세션 기억(§4.12 ③ — 창을 다시 열면 켬)
+let avReadReq = 0;
+const avReadOwned = new Set<number>();
+let avRunReq = 0;
+let avRunMsg: Extract<UiToCode, { type: 'AV_ARRANGE' }> | null = null;
+let avUndoReq = 0;
+function avEnter(): void {
+  avSet = null;
+  avReason = null;
+  renderAvScreen();
+}
+function avEnterFocus(): void {
+  if (avSet) ($('avCols') as HTMLSelectElement).focus();
+  else $('btnToolBack').focus();
+}
+/** 조용한 읽기 — 쓰기 중이면 미룬다(T-P24 ①). toolRead가 작은 창 · 탭을 본다. */
+function avRead(): void {
+  if (writeLockReason()) { toolDeferred = true; return; }
+  toolDeferred = false;
+  const reqId = ++bindReqSeq;
+  avReadReq = reqId;
+  avReadOwned.add(reqId);
+  opSilent = true;
+  send({ type: 'AV_PEEK', reqId });
+  opSilent = false;
+}
+const avAxisLabel = (s: AvSetInfo, name: string): string => `${name} (${s.props.find((p) => p.name === name)?.values.length ?? 0})`;
+function avFillSelect(sel: HTMLSelectElement, s: AvSetInfo, value: string | null, withNone: boolean): void {
+  const opts: [string, string][] = s.props.map((p) => [p.name, avAxisLabel(s, p.name)]);
+  if (withNone) opts.unshift(['', t('av.none')]);
+  sel.replaceChildren(...opts.map(([v, txt]) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; return o; }));
+  sel.value = value ?? '';
+}
+function renderAvScreen(): void {
+  const s = avSet;
+  const reading = !s && !avReason;
+  const blockText = reading ? t('av.reading') : avReason ? t(`av.block.${avReason}`) : '';
+  $('avEmpty').hidden = !!s;
+  $('avEmptyText').textContent = blockText;
+  $('avBody').hidden = !s;
+  $('avFootCount').textContent = s ? t('av.footCount', { n: s.variants.length }) : '';
+  if (s && avAxes) {
+    $('avSetName').textContent = s.name;
+    const names = s.props.map((p) => p.name);
+    const shown = names.length > 4 ? `${names.slice(0, 3).join(' · ')} +${names.length - 3}` : names.join(' · ');
+    $('avSetMeta').textContent = t('av.setMeta', { props: shown, n: s.variants.length });
+    $('avSetName').title = s.name;
+    avFillSelect($('avCols') as HTMLSelectElement, s, avAxes.cols, false);
+    avFillSelect($('avRows') as HTMLSelectElement, s, avAxes.rows, true);
+    const g = avGroupProps(s.props, avAxes.cols, avAxes.rows);
+    $('avGroups').textContent = g.length ? g.map((p) => avAxisLabel(s, p.name)).join(' · ') : t('av.none');
+    ($('avLabels') as HTMLInputElement).checked = avLabelsOn;
+    const { cells, empty } = avCounts(s, avAxes.cols, avAxes.rows);
+    $('avCells').textContent = t('av.cells', { c: cells }) + (empty ? t('av.emptyPart', { e: empty }) : '');
+    $('avEmptyNote').hidden = !empty;
+    $('avUndoLine').hidden = !s.undo;
+  }
+  const run = $('btnAvRun');
+  const reason = s ? null : blockText;
+  setLock(run, reason ? 'prereq' : null, reason ?? '');
+  run.classList.toggle('primary', !reason);
+  run.classList.toggle('ds-btn--primary', !reason);
+  syncFootShadow();
+}
+$('avCols').addEventListener('change', (e) => {
+  if (!avAxes) return;
+  avAxes = avPick(avAxes, 'cols', (e.currentTarget as HTMLSelectElement).value);
+  renderAvScreen();
+});
+$('avRows').addEventListener('change', (e) => {
+  if (!avAxes) return;
+  const v = (e.currentTarget as HTMLSelectElement).value;
+  avAxes = avPick(avAxes, 'rows', v === '' ? null : v);
+  renderAvScreen();
+});
+$('avLabels').addEventListener('change', (e) => { avLabelsOn = (e.currentTarget as HTMLInputElement).checked; });
+function avSendRun(m: Extract<UiToCode, { type: 'AV_ARRANGE' }>): void {
+  const reqId = ++bindReqSeq;
+  avRunReq = reqId;
+  avRunMsg = m;
+  send({ ...m, reqId });
+}
+function avSendUndo(setId: string): void {
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; } // Toast 동작은 대기 잠금에 넣을 수 없어 여기서(§4.12 ⑥)
+  const reqId = ++bindReqSeq;
+  avUndoReq = reqId;
+  send({ type: 'AV_UNDO', reqId, setId });
+}
+$('btnAvRun').addEventListener('click', (e) => {
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !avSet || !avAxes) return; // 사유는 잠금 처리기가(§2.3)
+  avSendRun({ type: 'AV_ARRANGE', setId: avSet.id, cols: avAxes.cols, rows: avAxes.rows, labels: avLabelsOn, sig: avSet.variants.map((v) => v.id) });
+});
+$('btnAvUndo').addEventListener('click', (e) => {
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !avSet) return;
+  avSendUndo(avSet.id);
+});
+function avRetry(): void {
+  if (!avRunMsg) return;
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  avSendRun(avRunMsg);
+}
+/** 지금 화면이 보이면 다시 읽는다(오류 'changed' 뒤 — AV-P16). */
+function avReread(): void {
+  if (activeTab === 'tools' && toolScreen === 'arrange') toolRead();
+}
+/** Arrange variants 응답 — 받으면 true. 옛 번호의 읽기 응답은 삼킨다. */
+function toolTakesAv(msg: CodeToUi, rid: number): boolean {
+  if (avReadOwned.has(rid)) {
+    avReadOwned.delete(rid);
+    if (rid !== avReadReq) return true;
+    if (msg.type === 'AV_STATE') {
+      avSet = msg.set ?? null;
+      avReason = msg.set ? null : msg.reason ?? 'error';
+      if (avSet) {
+        // 같은 Set이면 고른 축을 둔다(없어진 축이면 처음 값) · 다른 Set이면 처음 값(AV-D4)
+        if (!avAxes || avAxesFor !== avSet.id || !avAxesValid(avSet.props, avAxes)) avAxes = avAutoAxes(avSet.props);
+        avAxesFor = avSet.id;
+      }
+    } else if (msg.type === 'ERROR') {
+      avSet = null;
+      avReason = 'error';
+    } else return true;
+    if (activeTab === 'tools' && toolScreen === 'arrange') renderAvScreen();
+    return true;
+  }
+  if (avRunReq && rid === avRunReq) {
+    if (msg.type === 'AV_ARRANGE_RESULT') {
+      const setId = avRunMsg?.setId ?? '';
+      const skipped = msg.labels === 'skipFont' || msg.labels === 'skipParent';
+      const text = t('av.done', { n: msg.n }) + (msg.e ? t('av.donePart', { e: msg.e }) : '') + (skipped ? t('av.warn.skipped') : '');
+      const tip = msg.labels === 'skipFont' ? t('av.warn.font') : msg.labels === 'skipParent' ? t('av.warn.parentLayout') : '';
+      notify(text, skipped ? 'warning' : 'success', { action: { label: t('av.undo'), run: () => avSendUndo(setId) }, ...(tip ? { tip } : {}) });
+    } else if (msg.type === 'ERROR') {
+      if (msg.code === 'changed') { notify(t('av.err.changed'), 'error'); avReread(); }
+      else {
+        const fe = explainError(msg.message);
+        notify(fe.message, 'error', { tip: msg.message, ...(fe.retryable ? { action: { label: t('common.retry'), run: avRetry } } : {}) });
+      }
+    } else return true;
+    avRunReq = 0;
+    return true;
+  }
+  if (avUndoReq && rid === avUndoReq) {
+    if (msg.type === 'AV_UNDONE') notify(t('av.undone', { n: msg.n }), 'success');
+    else if (msg.type === 'ERROR') {
+      if (msg.code === 'changed') { notify(t('av.err.undoChanged'), 'error'); avReread(); }
+      else { const fe = explainError(msg.message); notify(fe.message, 'error', { tip: msg.message }); }
+    } else return true;
+    avUndoReq = 0;
     return true;
   }
   return false;
@@ -5479,6 +6077,7 @@ function toolTakes(msg: CodeToUi): boolean {
   if (cg.takes(msg)) return true; // 컴포넌트 만들기(generator.md §3.1)
   if (toolTakesDarkTs(msg, rid)) return true;
   if (toolTakesStv(msg, rid)) return true;
+  if (toolTakesAv(msg, rid)) return true;
   if (palOwned.has(rid)) {
     palOwned.delete(rid);
     const key = palReqKey.get(rid);
@@ -5824,6 +6423,10 @@ function renderVarScreen(): void {
   const scr = varScreen();
   // 목록 안(머리 줄 [안 쓰는 변수 찾기] 등)에 있던 포커스가 빈 상태로 바뀌어 숨으면 빈 상태 [＋ 변수 만들기]로(unused-vars.md §3 · B.16 C3).
   const lostToEmpty = scr === 'empty' && $('varList').style.display !== 'none' && $('varList').contains(document.activeElement);
+  // 가져오기 뒤 다시 읽은 표 — 포커스가 body · 숨는 빈 상태 · 연 단추에 있을 때만 입구로(docs/json-import.md §1). 숨기기 전에 잰다.
+  const act = document.activeElement;
+  const impMove = importFocusArm && (!act || act === document.body || $('varEmpty').contains(act) || act === importOpener);
+  importFocusArm = false;
   $('varLoading').style.display = scr === 'loading' ? '' : 'none';
   $('varEmpty').style.display = scr === 'empty' ? '' : 'none';
   $('varList').style.display = scr === 'list' ? '' : 'none';
@@ -5833,6 +6436,8 @@ function renderVarScreen(): void {
   if (scr === 'empty') renderVarEmptyDesc();
   if (scr === 'list') renderVarList();
   if (lostToEmpty) $('btnVarEmptyCreate').focus();
+  if (impMove && scr === 'list') $('btnHeadImport').focus();
+  else if (impMove && scr === 'empty') $('btnVarEmptyImport').focus();
   renderSelHome();
   // 하단 줄 · 표 상자가 새로 보이거나 숨으면(불러오는 중 → 목록 등) Toast 자리 · 그림자를 다시 정한다(B.98 VB-D4 · VB-D5).
   if (currentToast()) judgeToastSpace();
@@ -6027,6 +6632,9 @@ function releaseLibRedraw(): void {
 /** 상세가 열린 동안 버린 표가 있었는지 — 닫을 때 새 표를 한 번 받는다(그 변수가 밖에서 지워졌으면 목록에 남지 않게). */
 let varTableDropped = false;
 function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
+  // 가져오기 뒤 첫 표 — 그리든 안 그리든 표시를 지우고, 이 표로 그릴 때만 입구로 포커스(docs/json-import.md §1)
+  const impArm = importFocusPending;
+  importFocusPending = false;
   // 상세가 열린 변수가 없는 표는 그 변수가 생기기 전에 읽기 시작한 낡은 표다.
   // 적용하면 줄이 사라지고, 복제 상세를 닫을 때 포커스가 첫 머리(color 그룹)로 떨어진다(§4.9).
   // 저장 뒤 표를 기다리는 중이면 빠짐(지워짐)도 받아야 하므로 그대로 둔다.
@@ -6047,7 +6655,7 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   vmCols = msg.collections;
   vmVars = msg.vars;
   if (cellEd && !first) cellRedrawPending = true; // 칸 편집 창이 열린 동안은 미루고 닫힐 때 그린다(§4.6 V-F1)
-  else if (vmOpen || first) renderVarScreen();
+  else if (vmOpen || first) { importFocusArm = impArm; renderVarScreen(); importFocusArm = false; }
   // 로컬 변수 0개 여부가 바뀌면 선택 탭 화면을 다시 그린다 — 그 안의 mcKick이 기억대로 추출(ia-v4 §4.1 "작업 뒤 다시 추출" R4-1, B.16 ②).
   const drew = !(cellEd && !first) && (vmOpen || first);
   if (!drew && !isMini && activeTab === 'select' && localVarsZero() !== zeroBefore) selRedraw();
@@ -9395,6 +10003,9 @@ $('btnVarEmptyCreate').addEventListener('click', () => openNewVar($('btnVarEmpty
 $('btnHeadExport').addEventListener('click', () => openExportPopup(() => (varScreen() === 'empty' ? $('btnVarEmptyCreate') : $('btnHeadExport'))));
 // 안 쓰는 변수 찾기(docs/unused-vars.md) — 파일 전체, 무료. 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
 $('btnVarUnused').addEventListener('click', () => openUnused($('btnVarUnused')));
+// JSON 가져오기(docs/json-import.md) — 들여오기는 무료(JI-D1). 쓰기 잠금은 WAIT_LINK_IDS(setWait)가 건다.
+$('btnHeadImport').addEventListener('click', () => openImport($('btnHeadImport')));
+$('btnVarEmptyImport').addEventListener('click', () => openImport($('btnVarEmptyImport')));
 $('varSearch').addEventListener('input', () => { query = ($('varSearch') as HTMLInputElement).value; renderVarList(); });
 $('varSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); clearSearch(); } });
 $('btnSearchClear').addEventListener('click', () => clearSearch(true));
