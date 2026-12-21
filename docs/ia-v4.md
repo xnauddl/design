@@ -11,6 +11,7 @@
 | 탭 | **[선택] [변수] [도구]** 세 개 + ⚙(설정) + —(최소화). 레이어 탭 · 설정 탭은 없앤다 ([도구]는 S-6b #206에서 추가 — §0 "도구 탭" · §4.11) |
 | 탭 규칙 | **선택 탭 = 지금 선택한 레이어에서 할 일, 변수 탭 = 파일의 변수**(쓰는 변수 필터는 2026-11-11 없앰 — §4.6 · B.15). **도구 탭(결정, 아래 줄) = 선택 없이 파일에 바로 만드는 도구**(예외 하나 — 텍스트 스타일 도구의 [읽기]는 목록 기준의 글자를 읽는다, §4.11a "TS-S" T-D24). (값을 직접 고르기 화면 예외는 S-6c2에서 화면과 함께 없어졌다.) 할 일 [변수 만들기] · [이름 정리]는 목록 기준이 없으면 잠그고, 만들기 화면은 기준이 있어야 들어간다 — 선택 없이 새 변수는 변수 탭 하단 [＋ 변수 만들기]에서 만든다(2026-12-03 사용자 결정 R5-D2 — R5-D1 "열어 두기"를 바꿈, B.76) |
 | 도구 탭 (구현됨 — S-6a–S-6e(#192 · #193 · #206 · #211 · #215 · #257), 명세 §4.11 · 체크 B.19. 2026-11-30 T-D13 목록 세 줄 · 다크 · 텍스트 스타일 임시 연결 · T-D14 계열 줄 + 11칸 띠 — §4.11a "S-6b" · B.56. 2026-12-01 T-D15 S-6c를 S-6c1(다크 · 텍스트 스타일 화면 · 무료 잠금 안내 · 임시 연결 걷기) · S-6c2(값을 직접 고르기 삭제 · 입구 정리)로 · T-D16 다크 줄 배지 없음 · T-D17 텍스트 스타일 "글자 변수도 만들어 붙이기" 체크를 S-6c1에 · T-D18 값을 직접 고르기 토큰 단계도 S-6c1에서 지움 · T-D19 다크 비교 목록(옛 S-6d)도 S-6c1에 — §4.11a "S-6c1" · B.59. 2026-11-27 T-D9로 PR 다섯(S-6a 기반 · S-6b 탭 · 목록 · 팔레트 · S-6c 다크 · 텍스트 스타일 · 값을 직접 고르기 삭제 · S-6d 비교 목록 · S-6e 글자 · 굵기 변수)으로 나눔 · T-D10 결과는 Toast 하나 · T-D11 실행 뒤 그 도구 화면에 남음 · T-D12 텍스트 스타일 도구 글자 변수는 체크 하나 기본 끔 — §4.11a · B.45) | **세 번째 탭 [도구]**(2026-11-12 사용자 결정 D — 시안 A(변수 탭 하위 화면) · D 비교 뒤). 머리 [선택] [변수] [도구] ⚙ —. 첫 화면 = 도구 목록(브랜드 팔레트 · 다크 모드 · 텍스트 스타일 — B.106 뒤 넷째 줄 컴포넌트 만들기, `docs/component-system/generator.md` §3.1), 줄을 누르면 "← 제목" 하위 화면. 값을 직접 고르기(§4.3 · §4.3a)를 **대체**한다 — 토큰 단계 · 격자 정리(⚙ 격자 기본값 `settings.grid`(툴팁 `settings.gridTip`) 포함) · fontWeight/effectFloat 만들기 · 왼쪽 글자로 이름 채우기(2026-11-12 사용자 결정 D1 — 이름은 줄마다 더블클릭으로 고친다) · 타이포 [이름 다시 짓기](`btnTsRename` — 같은 일은 변수 탭 ⋯에 남는다) · 색에 Semantic을 손으로 지정하는 기능(2026-11-12 사용자 결정 E1 — 지금: 값을 직접 고르기 › 색의 줄별 Semantic 고르개 · 팔레트가 채우는 숨긴 매핑 글 상자 `#semMap` · 상태 줄 `color.summary`의 "Semantic 지정 …". Semantic은 만들기 · 연결이 쓰임에 맞게 자동으로 만들고(ia-v3 §2.12), 바꾸려면 변수 탭 상세에서 가리키는 변수를 고친다)은 없앰. 팔레트 화면의 [선택에서 추출]도 없앰 — 선택에서 뽑는 일은 만들기 화면 Global 탭(이미 한다). 텍스트 스타일 도구는 선택 없이 기본 단계(KRDS 규칙 이름)만 만든다(2026-12-03 T-D24–T-D27 — [읽기]를 누르면 선택 글자 후보로 바뀌고 만들고 바로 연결, 선택 변경만으로는 바뀌지 않음 · 버튼은 [읽기] 하나 — §4.11a "TS-S" T-D24–T-D28 · B.72). 브랜드 팔레트는 Global만 만들고(Semantic은 만들지 않음 — E1), 전부 무료(2026-11-12 사용자 결정 — 새 자산을 만드는 일은 유료라는 원칙의 예외)이다(무료 누적 한도는 무료 규칙 PR(#148)로 없어졌다 — 옛 D3, 아래 "무료 규칙" 줄). 준비 현황의 만들기 화면 도착 줄(색 변수 · 간격·크기 토큰 · Semantic 매핑)은 목록 기준이 없어도 만들기 화면으로 간다 — 그때 만들기 화면은 "선택 없음" 모습(안내 + [＋ 새 변수] · [도구 탭 →])(→ R5-D2로 없앰, B.76 — 기준이 없으면 만들기 화면에 들어오지 않는다)이다(2026-11-16 사용자 결정 T-D3 — 옛 D2 "선택 탭 첫 화면으로"를 바꿈, §4.6). 변수 탭 ＋ "다크 모드 만들기…" · "텍스트 스타일 만들기…"는 남기고 도구 탭의 그 화면으로 보낸다(T-D1 — → 2026-11-30 VF-D18로 바뀜: V-F2에서 [＋] 메뉴째 없앰, 입구는 도구 탭 목록 줄만). 무료면 도구 목록의 다크 모드 · 텍스트 스타일 줄에 🔒를 보이고, 들어가면 잠금 안내(무엇을 하는 도구인지 · 구독 안내 — T-D2). 결정 · 이유는 ROADMAP §10 "도구 탭", 화면 명세는 §4.11(명세를 쓰며 정한 원칙 T-P1–T-P29(T-P5 · T-P12 · T-P19 · T-P22는 사용자 결정 T-D5 · T-D4 · T-D8 · T-D7로 바뀜)와 2026-11-16 사용자 결정 T-D4–T-D8 포함), 체크는 B.19. 이 문서에서 값을 직접 고르기를 말하는 문장(§4.3 · §4.3a 설명, §2.1 · §2.6 · §2.8 등에서 그 화면을 가리키는 곳)은 S-6c2(B.62 — T-D20) 전의 옛 화면이다 — 지금 코드에는 그 화면이 없다 |
+| Arrange variants (B.130 — 결정, 명세 §4.12 · 체크 부록 B.130) | 2026-12-18 사용자 결정 AV-D1–AV-D8: 도구 탭 맨 아래 줄 · 무료 · 아무 로컬 Component Set의 variant **위치만** 열 × 줄 × 묶음 표로 다시 놓음(새 노드는 Set 바깥 라벨 Frame뿐 · 빠진 조합은 빈 자리 — G-1) · [Undo arrange] · 변수 모드 축 없음 |
 | 변수 탭 목록 · 폭 · 글자 크기 (결정 · V PR(#161)에서 구현 — 뒤에 V-F 표(#197)로 바뀜) | 2026-11-12 사용자 결정 V1 · V2 · V3. 사용자 요청 넷: ① 변수 목록이 망가져 보인다 — hex 옆 같은 줄에 변수 이름이 나와야 하고, 가로가 짧아 잘리면 늘릴 폭을 추천 ② Semantic 목록도 Global과 같은 모양 ③ 플러그인 글자가 작아 읽기 어렵다 ④ Global › Color 색 사이에 간격. **V1 목록 = 한 줄에 변수 하나:** Global 색과 Semantic · Component · 계층 아님 컬렉션의 색이 모두 같은 줄 — 동그라미 16 · 이름(한 줄 · 말줄임 "…") · hex 열 · (Global이 아닌 컬렉션에서 별칭이면) 가리키는 변수 알약 "→ {끝 두 마디}", 줄 높이 32 · 줄 사이 1px 구분선(→ 2026-11-20 V-D5로 줄 모양을 바꿈 — 아래). Global 숫자 · 글자 · 참거짓은 알약 그대로(크기만 바뀜), 격자 보기도 그대로(간격 7 → 8) — §4.6 "목록 줄 — V1 뒤". **V2 창 가로 560**(480 → 560. 높이 510 · 최소화 140 × 104 · 사이드바 128은 그대로 → 오른쪽 목록 408) — §8. **V3 기본 글자 12px**(`--fs` 11 → 12, 모든 탭. 보조 글자는 11px 아래로 두지 않고 배지만 10px) — §8. **정할 것 닫음(2026-11-19 사용자 결정 V-D1–V-D4):** V-D1 색 아닌 줄(Semantic · Component · 계층 아님의 숫자 · 글자 · 참거짓)은 동그라미 자리에 종류 표시(숫자 `#` · 글자 `Aa` · 참거짓 `✓`), hex 열 자리에 값(`16` · `1.5` · `Inter`, 별칭이면 따라간 값), 별칭 알약은 색 줄과 같다. V-D2 색의 투명도가 100%가 아니면 값에 "#RRGGBB 50%"(100%면 6자리만 — 고정 열 숫자 hex 76 · 이름 칸 164는 V-D5로 없어짐). V-D3 별칭 줄의 접근성 이름에 따라간 값을 넣는다("{전체 이름}, #FFFFFF, → {대상 전체 이름}"). V-D4 다른 탭은 기본 12 · 하한 11만 하고 스크린샷에서 넘치거나 겹치는 곳만 고친다 — 더 넓은 글자 크기 정리는 UX 라이팅 PR(ROADMAP 9) — §4.6 "목록 줄 — V1 뒤" · §8. **V-D5(2026-11-20 사용자 Figma 수정 — 파일 `gwoGGQ8Sd15TlPbuexrJl0` 섹션 4:1318):** 줄은 고정 열 대신 왼쪽 동그라미(종류 표시) 16 · 이름(남는 폭 · 말줄임)과 오른쪽 끝 **붙은 칩**(옅은 칸 별칭 "→ gray/0" + 짙은 칸 값 "#FFFFFF" — 별칭이 없으면 짙은 칸만, 따라갈 수 없으면 짙은 칸 숨김), 줄 사이 구분선 없음 · 그룹은 머리 위 1px 선으로만 나눔 · 머리 아래 묶음 들여 씀, 동그라미 테두리 검정 1px, 사이드바 고른 항목 회색 배경 · 검정 배지(항목 28) — §4.6 "목록 줄 — V1 뒤" · §8. **V-D6(2026-11-20 사용자 Figma 수정 2 — 같은 파일 노드 13:4056 "Color Tokens"):** 그룹 머리를 경로 한 줄("color/gray") 대신 **경로 마디마다 한 단**으로 접는다(color 머리 아래 gray · blue 머리 — 모든 컬렉션 · 모든 그룹, 깊이 제한 없음). 단마다 따로 접고(접기 기억 키 `{컬렉션 id}|{그 단까지의 경로}` — 예 `g|color` · `g|color/gray`), 안쪽 머리는 위 선이 없고 들여 쓴 자리에 선다. **세로 막대는 안쪽 단이 있을 때만**(2026-11-20 사용자 확인 — Figma대로): 안쪽 단이 없는 단 1 그룹(spacing · radius · font-family처럼 줄 · 알약만 든 그룹)은 막대 없이 내용 x 16(V-D5 들여쓰기 그대로), 안쪽 단이 있는 단 1 그룹(color › gray · blue)은 그 나무의 **모든 단**(잎 단 gray · blue 포함) 내용 왼쪽에 막대(**폭 1의 세로 선** — 배경 `--border` · 테두리 · 반경 없음, 내용 높이 − 16 — 사용자 결정 2026-11-20: 두 줄로 보여 1px 한 줄로)를 두고 막대와 다음 막대(또는 내용) 사이는 **8**(사용자 확인 2026-11-20) — 단마다 들여쓰기 9(선 1 + 8). 검색 결과는 지금처럼 경로 한 줄 머리, 목록은 `treegrid`(`aria-level`) — §4.6 "그룹 — 경로 마디마다 머리(V-D6)" · §8 · B.17 "V-D6 추가 구현". 세 결정은 PR 하나로 한다(B.17). 순서는 ROADMAP §0. 이 문서에서 창 480 · 오른쪽 목록 328 · 기본 글자 11px · Global 색 칩(동그라미 + 끝 이름을 옆으로 흘림) · Semantic 값 칸 180 · 변수 탭 그룹 머리 24px · 10.5px · 사이드바 항목 28 · 그 밖에 11px 아래로 적은 글자 크기(배지 10px 제외)를 말하는 모든 곳은 그 PR 전까지의 **지금 코드**다 |
 | 트리 3화면 변수 목록 모양 (결정 · 구현 #166 — 명세 §2.7 · §2.8 · §4.2 · §4.3 · §4.4 · §8 · 체크 B.31) | 2026-11-20 사용자 결정 TR-D1–TR-D15. 연결 · 만들기 · 이름 정리의 트리(§2.7)를 변수 탭 목록(V-D5 · V-D6 — §4.6 "목록 줄 — V1 뒤")과 같은 모양으로 바꾼다. 대략 시안 `scratchpad/mv/tree-rough.png` · 칩 열 비교 `tree-col-cmp.png`(왼쪽 ① "시작만 맞춤"을 고름). **TR-D1 머리 줄:** 회색 띠(`--surface-2`)를 없애고 위 1px 선 `--border`(트리 첫 머리는 없음) · 높이 32 · ▾/▸ `--muted` 12px 굵게 · 머리 이름 12px 굵게 `--text-2`. "{n}개" · "{n}곳" · 머리 스위치(오른쪽 끝 — 줄 스위치와 같은 x)는 그대로. 이름 정리 맥락 머리의 따로 회색(500)은 없어진다 — 모든 머리가 회색이라 맥락 머리는 칩이 없고 개수 · 머리 스위치가 있는 것으로만 구별된다. **TR-D2 줄:** 구분선 없음 · 높이 32(지금 30 + 아래 구분선). 그룹 간격은 변수 목록처럼 머리 아래 4 · 그룹 끝 16. **TR-D3 값 표시:** 왼쪽 16px 동그라미(검정 1px 테두리 `--swatch-line` — V-D5와 같음), 색이 아니면 그 자리에 종류 표시(`#` 등 — V-D1). 오른쪽은 붙은 칩 `.vchip`(옅은 칸 `.al` · 짙은 칸 `.vl`) 다음 스위치. **TR-D4 줄 짜임 A "지금 것 → 대상 \| 값":** 연결 [동그라미] "{e}곳" … [→ {변수 전체 이름} \| {값}] [스위치](곳 수가 왼쪽 이름 자리로) · 만들기 Global [동그라미] "Layer {n}" … [태그] [→ {새 변수 전체 이름} \| {값}] [스위치](태그 · N 배지 자리는 → TR-D9로 칩 뒤) · 만들기 Semantic [동그라미] {Semantic 이름} … [→ {Global 이름} \| {값}](변수 목록과 같음) · 이름 정리 [▾(아래 줄이 있는 줄만)] {지금 이름 — 보통 글, 취소선 없음, `--text`} … [→ {새 이름}](옅은 칸만). 옅은 칸은 **전체 이름**(끝 두 마디가 아님), 최대 폭 230(변수 목록은 180) · 넘치면 말줄임. **TR-D5 칩 열 — 시작만 맞춤:** 칩은 오른쪽 끝에 붙지 않고 시작 x를 화면마다 고정한다(트리 왼쪽 끝에서 이름 정리 150 · 연결 88 · 만들기 96). 왼쪽 글은 그 열까지의 고정 폭(열 − 자기 왼쪽 x − 8)에 말줄임, 칩은 글 길이만큼(늘이지 않음), 스위치는 줄 끝(오른쪽 정렬). 그래서 칩 글이 줄마다 한 세로선에서 시작한다(사용자: "칩 안의 텍스트 좌측 정렬, 기존 이름과 새 이름 사이가 멀어 가시성이 낮다"). 이름 정리는 열이 들여쓰기와 상관없는 절대 x라 깊은 줄일수록 이름 폭이 준다. **TR-D6 끈 줄:** 옅은 칸 글 `--text-2`, 짙은 칸 배경 `--surface-2` · 글 `--text-2`, 왼쪽 글 `--text-2`, 동그라미 흑백 — opacity 없음. **TR-D7 이름 정리 세로 선:** 여러 단 트리에서만 V-D6 1px 선(선 x 12 + 9(n − 1) · 내용 x 21 + 9(n − 1) · 선 → 내용 8 · 길이 = 내용 높이 − 16), 단마다 들여쓰기 16 → 9. 연결 · 만들기 트리는 한 단이라 선 없음. **TR-D8** §2.7 접근성 · 키보드(`treegrid` 등)는 그대로. **정할 것 닫음(2026-11-20 사용자 결정 TR-D9–TR-D15 — §9에서 물은 6가지):** **TR-D9** 만들기 태그("있음" · "있는 변수" · "직접 만든 변수")와 연결 N 배지는 칩 **뒤**(칩과 스위치 사이) — 모든 줄에서 칩 열이 지켜진다(TR-D4의 "칩 바로 앞"을 바꿈). **TR-D10** 만들기 Semantic 탭은 칩 열 없이 변수 목록처럼 칩을 오른쪽 끝에. **TR-D11** 왼쪽 글이 칸보다 길면(연결 "100곳" 이상 · 만들기 "Layer 100" 이상 · 아주 깊은 이름 정리 줄) **왼쪽 글을 말줄임으로 자른다** — 열은 늘 지키고 개수도 잘릴 수 있다(처음 원칙 "개수는 자르지 않고 칩을 밂"을 뒤집음). 전체 글은 줄 접근성 이름(줄 내용 — 말줄임은 CSS뿐)과 `title`에 남는다. **TR-D12** 안 쓰는 변수 팝업 트리는 이 PR에서 그대로(새 CSS는 세 트리에 한정). **TR-D13** 연결 화면 건너뛴 곳 묶음 머리(`.skip-head`)도 TR-D1 머리 모양(위 선 · 회색 12px 굵게 · 배경 없음). **TR-D14** 텍스트 스타일 줄 — 연결은 옅은 칸만 [→ {스타일 이름}], 만들기는 [→ {스타일 이름} \| {값 요약}]. **TR-D15** 순서 — 이 PR(ROADMAP §0 7-2)은 UX 라이팅 PR(9) 앞. 명세를 쓰며 정한 남은 원칙 TR-P4 · TR-P5 · TR-P6 · TR-P7 · TR-P9와 1회차 검토에서 더한 TR-P11–TR-P21(§2.7 "변수 목록 모양 — TR 뒤" — TR-P1 · TR-P2는 TR-D11 · TR-D9로 바뀌고, TR-P3 · TR-P8 · TR-P10은 TR-D14 · TR-D12 · TR-D10으로 확정)는 사용자 결정이 아니므로 정밀 시안 때 함께 본다. 이 문서에서 트리 머리 띠(`.tr-group` 회색) · 머리 이름 12.5px · 줄 30 + 아래 구분선 · 들여쓰기 24 · 16 · 값 칩 `.bv-val` → 변수 칩 `.bv-var` · 이름 정리 옛 이름 취소선을 말하는 곳은 그 PR 전까지의 **지금 코드**다 **정밀 시안 확인(2026-11-20 사용자 결정 TR-D16 · TR-D17):** TR-D16 연결 칩 열 76 → **88**("128곳"이 "12…"로 잘려 "12곳"으로 읽히지 않게 — 왼쪽 글 폭 40, "999곳"까지 다 보이고 1000곳부터 말줄임). TR-D17 만들기 Text Style 줄의 짙은 칸 값 요약은 최대 폭 120 그대로(잘리면 `title`로 전체)(**2026-12-16 B20-D8로 바뀜** — 만들기 트리 짙은 칸 상한 없음). Claude 원칙 TR-P22 태그 · 배지와 스위치 사이 최소 8(칩이 줄어도 스위치에 붙지 않음), TR-P23 건너뛴 곳 목록 마지막 `.skip-row`는 아래 구분선을 뺀다(카드 아래 선과 두 줄로 겹치지 않게). |
 | 선택 탭 첫 화면 | 선택 이름 + 카드 최대 3장(연결할 곳 · 새로 만들 값 · 쓰는 변수 · 삭제된 변수 — 카드 1 제목은 S-2 뒤 "연결할 곳 {m}곳 · 새로 만들 값 {n}개", §2.9) + 맨 아래 "할 일"([변수 만들기] · [이름 정리] 둘 — 2026-11-24 SC-D13으로 컴포넌트 기능을 지움, §0 "컴포넌트 삭제 S-1b") |
@@ -4750,7 +4751,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 **목적**
 - 도구 탭 = **선택 없이 파일에 바로 만드는 도구**(§0 탭 규칙). 선택 탭(지금 선택한 레이어에서 할 일) · 변수 탭(파일의 변수)과 겹치지 않는다.
 - 값을 직접 고르기(§4.3 [값을 직접 고르기 →] · §4.3a)를 **대체**한다. 그 화면과 만들기 화면 맨 아래 링크 줄은 이 PR에서 없어진다(아래 "없어지는 것").
-- 도구는 셋: ① 브랜드 팔레트 ② 다크 모드 ③ 텍스트 스타일. 도구가 늘면 목록 줄을 더한다.
+- 도구는 셋: ① 브랜드 팔레트 ② 다크 모드 ③ 텍스트 스타일. 도구가 늘면 목록 줄을 더한다. (뒤에 더한 줄: ④ 컴포넌트 만들기 — `docs/component-system/generator.md` §3.1 · ⑤ Arrange variants — §4.12, B.130)
 - **T-P1(원칙) 선택이 필요한 일은 도구 탭에 두지 않는다** — 선택에서 색 · 숫자 · 텍스트 스타일을 뽑는 일은 만들기 화면(§4.3) 그대로.
 
 **머리 · 탭**
@@ -5136,6 +5137,134 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 **하지 않는 것:** 레이어의 스타일을 떼고 변수를 직접 붙이기(스타일 유지 — ROADMAP 원 뜻) · 스타일 지우기 · 라이브러리 스타일 · 격자 스타일 · 그림자 크기 · 굵기 · Dark 값 채우기(만든 Semantic은 모든 모드가 같은 Global — 다크는 [Dark mode] 도구가 채운다).
 
+### 4.12 Arrange variants — Set 안 variant 정리 (B.130, 2026-12-18 사용자 결정 AV-D1–AV-D8)
+
+**결정(2026-12-18 사용자 — 0단계 질문 Q1–Q8, 대략 시안 `/mnt/project-files/b130/rough/b130-rough-v2.png`):**
+
+| ID | 질문 | 결정 |
+|---|---|---|
+| AV-D1 | 입구 | Q1 A — 도구 탭 새 줄(맨 아래) · **무료 · 잠금 없음**. B.129 유료 전환 뒤에도 무료(유입용 — 2026-12-18 사용자 "무료 기능으로 넣어 사용자를 늘려요") |
+| AV-D2 | 대상 | Q2 A — 이 파일의 **아무 Component Set**(우리가 만든 것만이 아님). Set · 그 안의 variant · Instance를 골라도 그 Set |
+| AV-D3 | 원본 Set | Q3 **B** — Set 안의 variant **위치만** 바꿔 표 모양으로 다시 놓는다(옛 A "Set 옆에 표 Frame"은 버림). 이름 · 속성 · 모양 · Instance 연결은 그대로 |
+| AV-D4 | 배치 · 빈칸 | Q4 A — 축 자동 제안(값이 가장 많은 축 = 열, 다음 = 줄, 나머지 = 묶음) · 열 · 줄은 바꿀 수 있음 · 빠진 조합은 빈 자리(만들지 않음 — generator.md G-1 · GEN-021과 같음) |
+| AV-D5 | 변수 모드 축 | Q5 — **넣지 않음**(Q3 B의 결과 — Set 안에는 Component만 들어가 모드별 사본을 둘 수 없음) |
+| AV-D6 | 다시 누르면 | Q6 A — 다시 정리하고, 라벨은 같은 Frame을 다시 그림(새 Frame을 더하지 않음) |
+| AV-D7 | 이름 | Q7 A — "Arrange variants" |
+| AV-D8 | 라벨 | Q8 A — Set **바깥**에 라벨 Frame "{Set 이름} — labels"(열 · 줄 · 묶음 이름) · 켜고 끌 수 있음(처음 켬) |
+
+이 절에서 **AV-P{n}(원칙)** 표시는 사용자 결정이 아니라 명세를 쓰며 정한 것이다(바꾸려면 사용자에게 묻는다). 화면 글은 영어(§2.4 "영어 화면 글 — B.125" — 축 = Variant(대문자) · 멤버 = variant(소문자) EN-D7 · EN-D9).
+
+**목적 · 다른 기능과의 경계**
+- 이미 있는 Set의 variant를 **열 × 줄 × 묶음 표**로 줄 세우고 축 이름 · 값 라벨을 붙인다. 디자이너 · 개발자가 조합을 한눈에 보고, 빠진 조합(빈 자리)을 찾게 한다.
+- **새 Component · variant · Instance를 만들지 않는다.** 빠진 조합도 만들지 않는다(G-1 — 2026-12-18 사용자 "빠진 조합 생성은 보류해요"). 새로 생기는 것은 라벨 Frame과 그 안의 글자뿐이다.
+- 컴포넌트 만들기(`generator.md`)와는 따로 선다 — 그 흐름의 계획 · 기록 · 잠금(B.129)을 쓰지 않고, 그 흐름이 만든 Set도 이 도구의 대상이 될 수 있다(그 Set의 Section 배치 · 기록(`GEN_RUN_KEY`)은 건드리지 않음 — 위치만 바뀜).
+- **AV-P1(원칙) 도구 탭 T-P1의 예외:** 캔버스 선택을 읽는다. T-P1(선택이 필요한 일은 도구 탭에 두지 않음)의 예외이며, 앞선 예외는 컴포넌트 만들기(generator.md §3.1 — 고른 Frame을 분석)다. 둘 다 "선택한 것 하나를 대상으로 하는 독립 도구"라 선택 탭 카드에 두지 않는다.
+- **원본을 바꾸는 첫 도구다.** 바꾸는 것은 Set 안 variant의 `x` · `y`와 Set의 크기뿐이며(AV-D3), 되돌리기를 둔다(아래 ⑥).
+
+**① 도구 목록 줄**
+- `#toolList` 맨 아래(컴포넌트 만들기 다음) 줄 `data-tool="arrange"`. 아이콘 `layout-grid`(lucide — `scripts/gen-icons.mjs` 세트에 더함), 제목 `tools.arrange` "Arrange variants", 설명 `tools.arrangeSub` "Line up a set's variants in a labeled grid", 끝에 회색 글 `tools.free` "Free"(컴포넌트 만들기 `tools.beta`와 같은 `.tool-beta` 모양 — 배지 아님) + `chevron-right`. 🔒 없음 · 언제나 잠그지 않음(AV-D1).
+- 접근성 이름 = "{tools.arrange} · {tools.arrangeSub} · {tools.free}"(컴포넌트 줄 `ui.ts` `toolRow('component').setAttribute('aria-label', …)`과 같은 자리에서).
+- 누르면 도구 화면 `arrange`(`ToolId` · `ToolScreen`에 더함 · `TOOL_TITLE.arrange = 'tools.arrange'`) — 머리 "‹ Arrange variants". 화면 전체는 `.tool-panel` 클래스의 `#toolArrange`(공통 오류 상자 `cardOf` — C-D14). 세션 기억 · ← · Esc · 포커스 · 아래 고정 줄은 §4.11 "도구 화면 공통" 그대로, 결과 알림은 §4.11a T-D10(Toast).
+
+**② 고른 것 읽기(`AV_PEEK`) — 조용한 읽기**
+- 보내는 때: 도구 탭이 보이고 · 이 화면이고 · 최소화가 아닐 때, ㉠ 화면에 들어올 때 ㉡ 그동안 `SELECTION_STATE`가 올 때 ㉢ 탭 · 최소화에서 돌아올 때 ㉣ 정리 · 되돌리기가 끝난 뒤. 쓰기 작업 중이면 미뤘다가 끝난 뒤 1번(§4.11 T-P24 — `reqId` · `opSilent` · 앞에서 가로채기). `lastSentMsg`를 바꾸지 않는다(`CG_PEEK`과 같이 `ui.ts` 37의 예외 목록에 더함). [Read] 버튼은 없다(값이 가벼워 저절로 읽는다 — 컴포넌트 만들기 [Analyze]와 다름, AV-P2(원칙)).
+- 코드가 선택을 Set 하나로 푼다(AV-D2):
+
+| 선택 | 대상 |
+|---|---|
+| `COMPONENT_SET` 하나 | 그 Set |
+| `COMPONENT` 하나 · 부모가 `COMPONENT_SET` | 부모 Set |
+| `INSTANCE` 하나 | `getMainComponentAsync()`의 부모가 `COMPONENT_SET`이면 그 Set |
+| 여럿이고 모두 위 규칙으로 **같은 Set** | 그 Set(Set 안 variant 여러 개를 고른 경우) |
+
+- 답 `AV_STATE { reqId, set?: AvSetInfo, reason?: AvBlock }`. `reason`과 화면 글(빈 자리 — 아래 ③):
+
+| `reason` | 언제 | 글(키) |
+|---|---|---|
+| `none` | 선택 없음 | `av.block.none` "Select a component set or variant"(Instance도 받지만 글은 짧게 — EN-P5) |
+| `multi` | 여럿이고 같은 Set이 아님 | `av.block.multi` "Select one component set" |
+| `notSet` | Set에 속하지 않음(일반 Frame · 혼자인 Component · Set 밖 main의 Instance 등) | `av.block.notSet` "This isn't part of a component set" |
+| `remote` | Set이 라이브러리(다른 파일)의 것(`set.remote` 또는 main의 `remote`) | `av.block.remote` "Library set — open its file to arrange" |
+| `otherPage` | Set이 지금 페이지가 아닌 곳(Instance의 main이 다른 페이지 — 보이지 않는 곳을 바꾸지 않게, AV-P13(원칙)) | `av.block.otherPage` "Set is on another page — open it first" |
+| `autoLayout` | Set에 자동 레이아웃(`layoutMode` ≠ `NONE` — `GRID` 포함) | `av.block.autoLayout` "Uses auto layout — turn it off first" |
+| `setErrors` | Set을 읽을 수 없거나 틀림 — `componentPropertyDefinitions`를 읽다 예외(Figma "existing errors"), VARIANT 축 0개, variant 중 `variantProperties`가 `null`이거나 두 variant의 조합이 같음 | `av.block.setErrors` "Fix the set's variant names in Figma first" |
+| `tooMany` | variant가 400개 넘음(AV-P3(원칙) — 실기로 조정) | `av.block.tooMany` "This set has more than 400 variants" |
+| `error` | 읽다 실패 | `av.block.error` "Couldn't read the selection — try again" |
+
+- 판정 순서: `none` → `multi` → `notSet` → `remote` → `otherPage` → `autoLayout` → `tooMany`(`children.length`만 봄) → `setErrors`(앞에서 걸린 것 하나만). 읽다 다른 예외면 `error`.
+- `AvSetInfo = { id, name, props: { name, values: string[] }[], variants: { id, combo: Record<string,string>, w, h }[], defaultId, undo: boolean, labelsId?: string }`. `props`는 `componentPropertyDefinitions`의 `VARIANT` 항목을 Figma 순서대로, 값은 `variantOptions` 순서대로. `combo`는 variant의 `variantProperties`(`null` · 겹침이면 `setErrors`로 막히므로 여기 오는 variant는 모두 조합이 있고 서로 다르다 — AV-P6(원칙) 틀린 Set은 고치지 않고 막는다). `defaultId` = `set.defaultVariant.id`(Figma가 정하는 기본 = 왼쪽 위). `undo` = 아래 ⑥ 기록이 있고 쓸 수 있음. `labelsId` = 이 Set의 라벨 Frame(아래 ⑤)이 살아 있으면 그 id.
+
+**③ 화면**
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ ‹ Arrange variants                                       │ 하위 화면 머리 40
+├──────────────────────────────────────────────────────────┤
+│ Lines up variants in a grid — names unchanged            │ 안내(회색 11px · av.hint)
+│ Component set                                            │ 소제목(av.setHead)
+│ ──────────────────────────────────────────────────────── │
+│ Button                       Size · Type · State · 16 variants │ 줄 32(이름 굵게 · 오른쪽 회색 av.setMeta)
+│ ──────────────────────────────────────────────────────── │
+│ Layout                                                   │ 소제목(av.layout)
+│ Columns   [ State (3)                              ▾ ]   │ 고르개 줄 34
+│ Rows      [ Type (3)                               ▾ ]   │
+│ Groups    Size (2)                                       │ 회색 글(고르개 아님)
+│ [✓] Show labels                                          │ 체크박스(av.labels)
+│ 18 cells · 2 empty                                       │ 회색(av.cells — 빈칸 0이면 "18 cells")
+│ Empty cells have no variant — nothing is created         │ 회색(av.emptyNote — 빈칸 ≥ 1일 때만)
+│ Arranged before · Undo arrange                           │ 회색 + 링크 버튼(av.undoNote · av.undo — ⑥, 되돌릴 수 있을 때만)
+├──────────────────────────────────────────────────────────┤
+│ 16 variants                                 [ Arrange ]  │ 아래 고정 줄 52(왼쪽 av.footCount · 주 버튼 av.run)
+└──────────────────────────────────────────────────────────┘
+```
+
+- **결과는 Toast**(§4.11a T-D10 — 화면 안 상태 줄 없음, 아래 ⑦). 화면 안에는 계속 남는 정보(칸 수 · 빈칸 안내 · 되돌리기 줄)만 둔다.
+- **카드 없음**(§2.8): 탭 패널 위에 바로 — 구분선 줄 · 여백 · 소제목. 막힘(②의 `reason`)이면 Set 줄 · Layout · 아래 고정 줄의 왼쪽 수를 숨기고 그 자리에 점선 빈 자리(`.bind-empty`)에 `av.block.*` 글 하나, [Arrange] 잠금(툴팁 같은 글 · `primary` 없음 — §4.11 "실행 버튼"). 첫 답을 기다리는 동안은 빈 자리에 `av.reading` "Reading selection…", [Arrange] 잠금.
+- `av.setMeta` = "{props} · {n} {n#variant|variants}"(축 이름을 " · "로 잇고 수 + 복수 조각 — §2.4 EN-P9). 축이 4개 넘으면 앞 3개 + " +{k}"(AV-P4(원칙) — 한 줄 60자).
+- **고르개**(`select` — 공통 `select` 컴포넌트): Columns = 모든 축(값 수를 괄호로 "State (3)"), Rows = 모든 축 + `av.none` "None". 같은 축을 고르면 다른 쪽과 **서로 바꾼다**(Columns에 Rows의 축을 고르면 Rows가 옛 Columns 축으로). Rows = None이면 줄 하나. Groups = 열 · 줄에 쓰지 않은 나머지 축 전부(Figma 순서대로 " · "로 이음, 없으면 `av.none`) — 고르지 않는다(AV-P5(원칙) — 묶음이 여럿이면 Figma 순서로 겹쳐 나눔).
+- **처음 값(AV-D4):** 값 수가 가장 많은 축 = Columns, 다음 = Rows(축이 하나면 None), 같으면 Figma 순서가 앞인 것. 같은 Set을 다시 읽으면(`set.id` 같음) 사용자가 고른 값을 그대로 둔다 — 그 축이 없어졌으면 처음 값으로. 다른 Set이면 처음 값으로. "Show labels" 체크는 Set과 상관없이 플러그인이 열려 있는 동안 기억한다(§4.11 T-P3 — 창을 다시 열면 켬).
+- **칸 세기:** 칸 = 열 값 수 × 줄 값 수 × 묶음 조합 수(묶음 축 값들의 곱), 빈칸 = 칸 − variant 수(variant는 조합이 모두 달라 칸 하나씩 — ②). `av.cells` = "{c} {c#cell|cells}" + 빈칸 ≥ 1이면 `av.emptyPart` " · {e} empty".
+- 버튼 `av.run` "Arrange"(주 버튼, id `btnAvRun`). 왼쪽 `av.footCount` "{n} {n#variant|variants}"(막힘 · 읽는 중이면 숨김).
+
+**④ 배치 규칙(`arrangePlan` — 순수 함수, 테스트 대상)**
+- 입력: variant 목록(id · combo · 크기) · 축 배정(열 · 줄 · 묶음) · 기본 variant id. 출력: variant마다 새 `x` · `y`, Set의 새 크기, 라벨 자리(⑤).
+- **값 순서:** 축마다 `variantOptions` 순서. 단 **기본 variant의 값이 그 축의 맨 앞**(AV-P7(원칙) — Figma는 Set의 왼쪽 위 variant를 기본으로 본다. 정리 뒤에도 기본 variant가 바뀌지 않게. 컴포넌트 만들기 §5.2 "기본 Variant를 왼쪽 위"와 같은 뜻).
+- **칸 크기:** 열 폭 = 그 열 variant 중 가장 넓은 폭(모든 묶음에서 같은 열은 같은 폭), 줄 높이 = 그 줄(그 묶음 안) variant 중 가장 높은 높이. variant는 칸의 **왼쪽 위**에 붙인다. 크기는 바꾸지 않는다.
+- **간격(AV-P8(원칙) — 컴포넌트 만들기 생성 배치 LAYOUT의 24와 맞춤):** Set 안쪽 여백 24 · 칸 사이 24 · 묶음 사이 48. 묶음은 위에서 아래로(묶음 축 Figma 순서, 각 축 값 순서 — 앞 축이 바깥). 빈칸은 자리만 남긴다(Set 안에는 Component만 들어가므로 빈칸 표시를 Set 안에 두지 않음 — AV-D5와 같은 이유).
+- Set 크기 = 마지막 칸 오른쪽 · 아래 + 24(`resizeWithoutConstraints`). Set의 `x` · `y`(왼쪽 위)는 그대로.
+
+**⑤ 라벨 Frame(AV-D8)**
+- 켜 있으면 Set과 **같은 부모**에 Frame 하나 "{Set 이름} — labels"를 Set **바로 아래 층**(Set 앞 index)에 둔다. 채움 · 선 없음 · `clipsContent = false` · 잠그지 않음. **글자는 모두 Set 바깥**에 둔다(Set 채움에 가리지 않게 — AV-P14(원칙)):
+  - 열 머리 줄: Set 위, 높이 16, Set 윗변과 8 띄움. 열마다 값 이름을 그 열 가운데에(묶음이 여럿이어도 열은 같으므로 한 번만).
+  - 왼쪽 라벨 칸: Set 왼쪽, Set 왼변과 12 띄움, 폭 = 그 칸 글자 중 가장 넓은 폭(오른쪽 맞춤). 줄 라벨 = 값 이름(그 줄 높이 가운데). 묶음 머리 = "{축}: {값}"(묶음 축이 여럿이면 " · "로 이음) — 그 묶음 첫 줄 위 16 자리(묶음 사이 48 틈 · 안쪽 여백 24 높이 안, 같은 왼쪽 칸이라 Set을 가리지 않음).
+  - Frame 자리 · 크기 = 위 글자와 Set 영역을 모두 감싸는 사각형(왼쪽 위 = 왼쪽 칸 왼변 · 열 머리 줄 윗변).
+- 열 · 줄 축 이름은 쓰지 않는다(시안 v2 — 고르개에 이미 보임). 글꼴 Inter Regular 12, 색 #8A8A8A(묶음 머리는 #555). Inter를 못 불러오면 Roboto Regular, 둘 다 못 불러오면 **라벨만 건너뛰고** 정리는 한다(경고 Toast `av.warn.skipped` + 툴팁 `av.warn.font` — ⑦).
+- **표식:** 라벨 Frame에 pluginData `av:set` = Set id. Set에 pluginData `av:labels` = 라벨 Frame id. 다시 누르면(AV-D6) `av:labels`의 Frame이 살아 있고 `av:set`이 맞으면 **그 Frame을 다시 쓴다** — 안의 글자를 모두 지우고 다시 그리며, Set의 부모 · 층(Set 바로 아래)으로 옮기고 자리 · 크기 · 이름("{지금 Set 이름} — labels")을 다시 맞춘다(Frame id 유지 — 사용자가 옮기거나 이름을 바꿨어도). 없거나 맞지 않으면 새로 만든다.
+- 체크를 끄고 [Arrange]하면 우리 라벨 Frame이 있으면 지운다(위치가 바뀐 뒤 옛 라벨은 틀리므로 — AV-P9(원칙)).
+- **부모가 자동 레이아웃**(`layoutMode` ≠ `NONE`)이면 라벨 Frame을 만들지 않는다(그 흐름에 끼어들므로) — 정리는 하고 경고 Toast `av.warn.skipped` + 툴팁 `av.warn.parentLayout`(⑦).
+
+**⑥ 되돌리기(`[Undo arrange]`)**
+- [Arrange]가 위치를 바꾸기 **전에** Set pluginData `av:undo`에 `{ v: 1, at, w, h, pos: { [variantId]: [x, y] } }`(정리 전 배치)을 적는다. 적지 못하면 위치를 바꾸지 않고 실패(아래 ⑦).
+- **처음 배치를 지킨다(AV-P15(원칙)):** 쓸 수 있는 기록(아래 `undo` 조건)이 이미 있으면 덮어쓰지 않는다 — [Arrange]를 여러 번 눌러도 [Undo arrange]는 처음 정리 **전**(사용자가 손으로 둔 배치)으로 돌아간다. 쓸 수 없는 기록(variant 집합이 다름)이면 새로 적는다.
+- 정리가 끝나면 `commitUndo` 한 번(⌘Z 한 번으로 이번 정리 전체 — §4.11 쓰기 작업과 같음).
+- [Undo arrange]가 보이는 곳: 정리 성공 Toast의 동작(`av.undo` "Undo arrange") · 고른 Set에 `undo`가 참이면 화면 안 회색 줄 `av.undoNote` "Arranged before" + 링크 버튼 `av.undo`(id `btnAvUndo`) — 다른 세션에서도(기록이 Set에 있으므로). Toast 동작은 그때의 Set id로 `AV_UNDO`를 보낸다. Toast 동작 단추는 id가 없어 대기 잠금에 넣을 수 없으므로, 다른 쓰기 중에 누르면 `writeLockReason()`을 경고 Toast로 띄우고 보내지 않는다(`tsSelRetry`와 같은 길 — Toast는 동작을 누르면 먼저 닫히므로 성공 Toast는 사라지고, 되돌리기는 화면 안 `btnAvUndo`로 한다).
+- `undo`가 참인 조건(코드 — `AV_PEEK`에서 판정): 기록이 있고 · **기록의 variant id 집합이 지금 Set의 variant 집합과 같다**(더하거나 지운 variant가 없음). 다르면 `undo: false`이고 줄을 보이지 않는다(AV-P10(원칙) — 섞인 위치를 만들지 않게. ⌘Z는 Figma 몫).
+- 누르면(`AV_UNDO { reqId, setId }` — 쓰기): 코드가 `undo` 조건을 다시 보고(아니면 아무것도 바꾸지 않고 `ERROR{op: 'AV_UNDO', reqId, code: 'changed'}` + `av.err.undoChanged` "The set changed — can't undo" · [Try again] 없음 · UI는 `AV_PEEK`을 다시 보냄 — AV-P16), 각 variant를 기록 위치로 · Set 크기를 기록 크기로 돌리고, 우리 라벨 Frame(`av:labels`)이 있으면 지운다(라벨은 정리 기준이라 틀리므로 — AV-P11(원칙) 되돌리기 뒤 라벨 없음). 기록 `av:undo` · `av:labels`를 지운다. 끝나면 `commitUndo`. 답 `AV_UNDONE { reqId, n }`.
+
+**⑦ 실행 · 결과 · 오류**
+- OPS(쓰기 · §4.11 T-D8): `AV_ARRANGE`(결과 `AV_ARRANGE_RESULT`, 작업 이름 `op.avArrange` "Arrange variants") · `AV_UNDO`(결과 `AV_UNDONE`, `op.avUndo` "Undo arrange"), 둘 다 `write: true` · `go: () => goTool('arrange')`(`goTool` 인자 타입에 `'arrange'`를 더함). 다른 쓰기 중이면 `btnAvRun` · `btnAvUndo`가 대기 잠금(`WAIT_LINK_IDS`에 더함).
+- 요청 `AV_ARRANGE { reqId, setId, cols, rows: string \| null, labels: boolean, sig }` — `sig` = 화면이 본 variant id 목록. 코드는 실행 직전 Set을 다시 읽어 ② 막힘이나 `sig`와 다른 variant 집합이면 **아무것도 바꾸지 않고** `ERROR{op: 'AV_ARRANGE', reqId}` + `av.err.changed` "The set changed — check it and arrange again". 이 오류의 Toast에는 [Try again]을 두지 않는다(옛 `sig`를 다시 보내면 같은 오류 — **AV-P16(원칙)**, `AV_UNDO`의 `av.err.undoChanged`도 같음. 코드는 이 두 오류의 `ERROR`에 표식 `code: 'changed'`를 실어 UI가 [Try again]을 달지 않게 한다). UI는 이 오류를 받으면 `AV_PEEK`을 다시 보내 화면을 새로 그린다. 답 `AV_ARRANGE_RESULT { reqId, n, e, labels: 'made' \| 'redrawn' \| 'removed' \| 'off' \| 'skipFont' \| 'skipParent' }`.
+- 성공 Toast(§4.11a T-D10): `av.done` "Arranged {n} {n#variant|variants}" + (빈칸 ≥ 1) `av.donePart` " · {e} empty" · 동작 [Undo arrange]. 라벨을 건너뛰었으면(`skipFont` · `skipParent`) 경고 톤 Toast로 글 뒤에 `av.warn.skipped` " — labels skipped"를 붙이고 이유는 Toast 툴팁(`tip`)에 `av.warn.font` "Couldn't load Inter or Roboto" · `av.warn.parentLayout` "Parent uses auto layout"(동작 [Undo arrange]는 그대로). 되돌리기 성공 Toast `av.undone` "Put {n} {n#variant|variants} back".
+- 중간 실패(위치를 일부 바꾼 뒤 예외): 코드는 실행을 시작할 때 **이번 정리 직전** 위치 · 크기를 메모리에 따로 잡아 두고(AV-P15로 `av:undo`가 처음 배치를 가리킬 수 있으므로), 그것으로 **이미 바꾼 variant를 되돌린다**(`av:undo`는 이번에 새로 적은 경우에만 지움 · 라벨 Frame은 되돌리지 않고 그때 상태로 둠 — 다음 [Arrange]가 다시 그림) `ERROR` — 되돌리기도 실패하면 기록을 남겨 두어 [Undo arrange]가 보이게 한다(AV-P12(원칙)). 오류는 실패 Toast(§4.11a T-D10 — 공통 오류 글 `err.*` + 동작 [Try again]).
+- 화면 밖에서 끝나면 §4.11a T-D10 그대로(Toast는 어느 화면에서나 보임).
+
+**⑧ 알고 받아들인 것**
+- 정리는 원본 Set의 모양(위치 · 크기)을 바꾼다 — 사용자가 손으로 둔 배치는 사라진다(AV-D3 B 선택. [Undo arrange] · ⌘Z로 돌아감).
+- 변수 모드 축(경쟁 Grid Builder의 강점)은 없다(AV-D5).
+- 라이브러리 Set · 자동 레이아웃 Set은 정리하지 않는다(②).
+- 빈칸은 Set 안에서 빈 자리일 뿐 표시가 없다 — 라벨 Frame의 열 · 줄 라벨로 읽는다.
+- 이름이 겹치거나 틀린 Set은 정리하지 않고 막는다(`setErrors` — 고치는 일은 Figma에서).
+
 ## 5. 기능 이동표 (v3 → v4)
 
 | v3 | v4 |
@@ -5165,6 +5294,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 값을 직접 고르기 (S-6c2(#215)로 화면 삭제 — 기록) | v3 만들기와 같음(색 추출 무료. 무료 규칙 PR(#148)부터 [색 변수 만들기] · 토큰 [미리보기] · [적용]도 무료 — 🔒 표시 포함(색 카드 제목의 🔒도 — F-D9), Global만 만든다, F8 · §4.3a. QA 5 버그 고침 PR(ia-v3 A.18)부터 브랜드 팔레트 [팔레트 생성] · [팔레트 만들기]도 무료 — Global만, 다시 적용의 정리는 Global 컬렉션 안에서만, §4.3a "브랜드 팔레트 무료") | v3 만들기와 같음(무료 규칙 PR(#148)부터 Semantic 매핑 `btnSemantics` · 줄의 Semantic 고르개([주색 면 ▾] · [글자 ▾] — F-D15, 도구 탭 PR에서 없앰) · 다크 · 타이포만 — F8. 팔레트는 A.18 전까지 유료) + 타이포 [이름 다시 짓기](지금 — 도구 탭 PR에서 화면과 함께 없어지고 변수 탭 ⋯만 남는다) |
 | 도구 탭 (구현됨 — S-6a–S-6e, §4.11) | 브랜드 팔레트 전부(미리보기 · 변수로 만들기, 개수 제한 없음 · 무료 누적 한도 없음(F1 — #148) — 2026-11-12 사용자 결정 · D3, "새로 만드는 일은 유료"의 예외) | 다크 모드 · 텍스트 스타일(선택 없이 기본 단계만 — Q2-1(이름 채우기는 D1로 없앰). 미리보기까지 🔒 — 지금 규칙 그대로. 도구 목록에서 두 줄에 🔒, 들어가면 잠금 안내 — 2026-11-16 사용자 결정 T-D2) |
 | 도구 탭 › 스타일 → 변수 (B.127 — §4.11b, 아직 구현 전) | 전부 — 읽기 · Global · Semantic 만들기 · 스타일에 붙이기(ST-D6 — F1 · F2 예외, "새로 만드는 일은 유료"의 예외. B.128과 같음) | — |
+| 도구 탭 Arrange variants (B.130 — §4.12) | 전부(정리 · 라벨 · 되돌리기). B.129 유료 전환 뒤에도 무료 — AV-D1 | — |
 | 이름 정리 | 전부 | — |
 | 변수 탭 | 보기 · 검색 · 클릭 연결 · 다른 곳에 연결 · 상세 · 고치기 · 삭제 · 내보내기(Semantic 변수도 — F7) · 머리 줄 [안 쓰는 변수 찾기] · 지우기(docs/unused-vars.md — S-4 전에는 ⋯ 메뉴 항목), 새 변수 · 복제(제한 없음, 플러그인 Semantic 컬렉션은 빼고 — F2. 기본 컬렉션은 등급과 상관없이 고른 컬렉션 — VF-D23, §4.9) | 플러그인 Semantic 컬렉션의 새 변수 · 복제 |
 | 무료 규칙 (결정 · 무료 규칙 PR(#148)에서 구현 — 2026-11-13 사용자 결정 F1–F4 · F6–F10, 위 줄들은 이미 이 규칙대로 — B.18 "명세 정리(병합 뒤)") | Global 변수 만들기 전부, 개수 제한 없음 — 만들기 화면 Global 탭(Semantic 탭은 보기만) · 선택 탭 만들기 카드(미리보기 → 만들기 화면, §4.1b) · 새 변수 · 복제(플러그인 Semantic 컬렉션 제외 — 기본 컬렉션은 등급과 상관없이 고른 컬렉션, VF-D23 — F9 규칙 없앰, §4.9) · 값을 직접 고르기 › 색 · 토큰(F8) · 브랜드 팔레트(QA 5 버그 고침 PR(ia-v3 A.18)부터 — 지금 화면은 값을 직접 고르기 › 색, 도구 탭 PR 뒤에는 도구 탭. Q4 · 2026-11-18 사용자 지시 — §4.3a "브랜드 팔레트 무료"). 연결(맞는 Semantic(보는 순서 1 → 3 → 2)이 없으면 Global에 — 그런 Global도 없으면 건너뜀, 새 Semantic은 만들지 않음, F6) · 이름 정리. 이미 있는 변수(Semantic 포함) 고치기 · 지우기(F7) | Semantic 변수 만들기(만들기 화면 Semantic 탭의 Semantic · 플러그인 Semantic 컬렉션의 새 변수 · 복제 · 연결이 새 Semantic을 만드는 것 · 값을 직접 고르기 Semantic 매핑) · 텍스트 스타일 · 다크 모드(예외: 도구 탭 스타일 → 변수는 Semantic도 무료 — ST-D6 · §4.11b) |
@@ -8747,6 +8877,20 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: `src/lib/styleVars.ts`(순수 계획 — 이름 · 다시 쓰기 · 건너뜀 판정) · `code.ts` `STV_READ` · `STV_RUN` · `ui.ts`/`ui.html` 도구 줄 · 화면 · `i18n.ts` 위 키 · 테스트(이름 규칙 · 같은 이름 다른 값 `-2` · 용도 정리(Surface 이름 → `ALL_FILLS` + `STROKE_COLOR` · 역할 말 없음 + Global `ALL_SCOPES` → `ALL_SCOPES`) · 그러데이션 건너뜀 · % 줄 높이 · 무료도 Semantic · 붙이기 · 다시 확인 건너뜀 · 속성 줄(% kept 줄 · 빠진 속성은 줄 없음 · 잠긴 글자 스타일은 속성 줄 없음)) · `verify-bind-flow`에 도구 화면 흐름
 - [x] 검사 4종 통과 · 실화면 = 시안 — test 1104 · i18n 0 · 흐름 1545 ✓ · 실화면 `/mnt/project-files/b127/impl/`(이름은 실제 규칙대로 blue/600 · blue/900-a20)
 - [x] 실기: ① 칠 스타일에 붙인 변수가 그 스타일을 쓰는 레이어 칠에 보인다 ② 그림자 색 ③ 글자 크기 · 줄 높이 px · 글꼴 ④ % 줄 높이는 그대로 ⑤ 같은 값 Global 다시 씀(새로 안 만듦) ⑥ 무료 라이선스에서도 끝까지 됨(잠금 없음) ⑦ ⌘Z 한 번으로 되돌아감(추정 확인) ⑧ 두 번 실행해도 같은 변수를 다시 만들지 않음 ⑨ 칠이 여럿인 스타일의 `/1` · `/2` 이름이 변수 탭 그룹 트리 · Figma 변수 창에서 제대로 보임 — 2026-12-18 사용자 실기 ①–⑨ pass
+
+### B.130 Arrange variants — Set 안 variant 정리 (2026-12-18 사용자 결정 AV-D1–AV-D8 · §4.12. 번호는 B.129 다음 — 열린 PR #326–#332에 B.130 없음 확인)
+- 결정: 0단계 Q1–Q8(Q3 = B · 나머지 A) — 대략 시안 v1 `/mnt/project-files/b130/rough/b130-rough.png`(표 Frame 안, Q3 A 기준 — 버림) · v2 `b130-rough-v2.png`(Set 안 정리).
+- 새 키(영어 — §2.4 EN): `tools.arrange` · `tools.arrangeSub` · `tools.free` · `av.*`(hint · setHead · setMeta · reading · block.none/multi/notSet/remote/otherPage/autoLayout/setErrors/tooMany/error · layout · cols · rows · groups · none · labels · cells · emptyPart · emptyNote · footCount · run · undo · undoNote · done · donePart · undone · warn.skipped · warn.font · warn.parentLayout · err.changed · err.undoChanged) · `op.avArrange` · `op.avUndo`. 열 · 줄 고르개의 라벨은 `av.cols` "Columns" · `av.rows` "Rows" · `av.groups` "Groups" · `av.layout` "Layout" · `av.setHead` "Component set" · `av.labels` "Show labels".
+- 모듈(구현): 순수 배치 `src/component/arrange.ts`(`arrangePlan` · `avSetOk` 판정 · 칸 세기 · 되돌리기 조건 — `test/arrange.test.mjs`), 파일 읽기 · 쓰기 `src/component/arrangeIo.ts`(`peekArrange` · `runArrange` · `runUndo` · 라벨 Frame — `documentAccess: dynamic-page`라 노드 찾기는 `getNodeByIdAsync`), 코드 처리 `code.ts` `AV_PEEK` · `AV_ARRANGE` · `AV_UNDO`, 화면은 `ui.ts`의 스타일 → 변수 옆 블록(화면이 작아 따로 모듈을 두지 않음), 메시지 `src/shared/messages.ts`.
+- B.125 PR 4(#328)는 병합됨 — 화면 글은 영어, 이 B의 새 키도 영어(§2.4 EN). B.129(#330)의 `tools.beta` 바뀜과 `ui.html` 도구 목록 같은 줄이 겹친다 — 나중에 병합하는 쪽이 맞춘다.
+- 코드에 더할 곳(검토 1회차): `ToolId` · `ToolScreen` · `TOOL_TITLE` · `goTool` 인자 · `showToolScreen`의 `#toolArrange` hidden · 도구 줄 aria-label 자리(`ui.ts` `toolRow('component')` 줄 옆) · `lastSentMsg` 예외(`AV_PEEK`) · OPS 두 줄 · `WAIT_LINK_IDS`(`btnAvRun` · `btnAvUndo`) · `messages.ts`(`AV_PEEK` · 답 `AV_STATE` · `AV_ARRANGE` · `AV_ARRANGE_RESULT` · `AV_UNDO` · `AV_UNDONE` · `ERROR.code`에 새 값 `'changed'`).
+
+#### 체크
+- [x] 명세: §4.12 · §0 · §6 · ROADMAP 줄 — 코드 대조 검토 3회 중대 9 → 4 → 0(사소 4는 3회차 뒤 고침)
+- [x] 정밀 시안(실제 빌드 위 — 목록 줄 · 화면 · 막힘 · 결과 · 되돌리기 줄 · 캔버스 전/후) `/mnt/project-files/b130/v1/` — 2026-12-21 사용자 "시안OK"
+- [x] 구현: 목록 줄 · 화면 · `AV_PEEK` · `AV_ARRANGE` · `AV_UNDO` · OPS · 대기 잠금 · 라벨 Frame · `commitUndo`
+- [x] 테스트: `arrangePlan`(값 순서 = 기본 먼저 · 칸 크기 · 빈칸 · 묶음 순서 · 간격 · 라벨 자리) · Set 풀기 판정 · 되돌리기 조건(variant 집합) · `verify-bind-flow` 화면 흐름 · i18n 키
+- [x] 실기(Figma) — 2026-12-21 사용자 실기 1–7 pass(도구 줄 · Set/variant/Instance 읽기 · 정리+라벨 · 빈자리 · 되돌리기·⌘Z · 막힘 4종 · 라벨 끄기). 처음 목록: 우리가 만든 Set · 손으로 만든 Set · 축 1/2/3/4개 · 빠진 조합 · 겹친 이름 막힘(`setErrors` — 예외가 나는지 · `variantProperties` null인지) · 다른 페이지 Set 막힘 · 라이브러리 Set 막힘 · 자동 레이아웃 막힘 · 기본 variant 그대로 · 라벨 Inter 없음 · [Undo arrange] · ⌘Z 한 번 · 400개 근처 속도
 
 ### B.131 텍스트 스타일 내보내기 — 연결된 칸은 변수 참조로 (2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 A · §2.17 TV-D1–TV-D3. 번호는 B.130 다음. 화면 · 문구 키 변화 없음 — 정밀 시안 = 파일 내용 예)
 

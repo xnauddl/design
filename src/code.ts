@@ -24,6 +24,7 @@ import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normaliz
 import { PURCHASE_URL, PORTAL_URL } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
 import { readStvPlan, runStv } from './lib/styleVarsIo'; // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127)
+import { AvChanged, peekArrange, runArrange, runUndo } from './component/arrangeIo'; // 도구 탭 Arrange variants(ia-v4 §4.12 — B.130)
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
 import { initPlan } from './component/plan';
@@ -1184,6 +1185,30 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         }
         post({ type: 'STV_RESULT', ...rid(msg), connected: r.connected, created: r.created, reused: r.reused, skipped: r.skipped, failed: r.failed });
         if (r.changed) await postPrereq();
+        break;
+      }
+      case 'AV_PEEK': {
+        // Arrange variants 읽기(ia-v4 §4.12 ② — 읽기만 · 무료).
+        post({ type: 'AV_STATE', ...rid(msg), ...(await peekArrange()) });
+        break;
+      }
+      case 'AV_ARRANGE':
+      case 'AV_UNDO': {
+        // 정리 · 되돌리기(§4.12 ⑥ ⑦ — 무료, requirePaid 안 거침). Set이 화면이 본 것과 다르면 code 'changed'(Try again 없음).
+        try {
+          if (msg.type === 'AV_ARRANGE') {
+            const r = await runArrange(msg);
+            commitUndo(figma);
+            post({ type: 'AV_ARRANGE_RESULT', ...rid(msg), ...r });
+          } else {
+            const r = await runUndo(msg);
+            commitUndo(figma);
+            post({ type: 'AV_UNDONE', ...rid(msg), ...r });
+          }
+        } catch (e) {
+          if (!(e instanceof AvChanged)) throw e;
+          post({ type: 'ERROR', message: 'changed', op: msg.type, reqId: msg.reqId, code: 'changed' });
+        }
         break;
       }
       case 'CREATE_TEXT_STYLES': {

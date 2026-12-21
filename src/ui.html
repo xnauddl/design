@@ -527,6 +527,19 @@
     .tr .stv-why { margin-left: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .stv-sum { font-size: var(--font-size-sm); color: var(--color-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #stvFoot .grow { flex: 1; }
+    /* Arrange variants(§4.12) */
+    .av-sub { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-2) 0 var(--space-1); }
+    .av-set { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-md); min-width: 0; }
+    .av-set b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .av-meta { color: var(--color-text-secondary); font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+    .av-line { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; }
+    .av-line.av-groups { min-height: 30px; }
+    .av-lab { width: 72px; flex: none; font-size: var(--font-size-md); color: var(--color-text-primary); }
+    .av-line select { flex: 1; min-width: 0; }
+    .av-check { display: flex; align-items: center; gap: var(--space-1); min-height: 30px; }
+    .av-muted { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); padding: var(--space-0-5) 0; min-width: 0; }
+    .av-undo { display: flex; align-items: center; gap: var(--space-1); }
+    #avFoot .grow { flex: 1; }
     .tree.vlike .tr.stv-locked { opacity: .55; }
     .tr.stv-res { border: 0; }
     .tr.stv-res .tr-cnt { margin: 0; }
@@ -1249,6 +1262,7 @@
       <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">Default steps or selected text as text styles</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="stv"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="arrow-left-right"></i></span><span class="tool-tx"><b data-i18n="tools.stv">Styles to variables</b><small data-i18n="tools.stvSub">Connect variables to local styles</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="component"></i></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Components and sets from frames inside a frame</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="arrange"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="layout-grid"></i></span><span class="tool-tx"><b data-i18n="tools.arrange">Arrange variants</b><small data-i18n="tools.arrangeSub">Line up a set's variants in a labeled grid</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.free">Free</span><i data-ds-icon="chevron-right"></i></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
     <div class="sub-head" id="toolHead" hidden>
@@ -1348,6 +1362,28 @@
       </div>
     </div>
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
+    <!-- Arrange variants(ia-v4 §4.12 — B.130) — 카드 없음(§2.8): 구분선 줄 · 여백 · 소제목. 결과는 Toast(T-D10). -->
+    <div id="toolArrange" class="tool-panel" hidden>
+      <div class="pal-hint" data-i18n="av.hint">Lines up variants in a grid — names unchanged</div>
+      <div class="av-sub" data-i18n="av.setHead">Component set</div>
+      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span></div>
+      <div id="avBody" hidden>
+        <div class="av-set"><b id="avSetName"></b><span class="av-meta" id="avSetMeta"></span></div>
+        <div class="av-sub" data-i18n="av.layout">Layout</div>
+        <div class="av-line"><label class="av-lab" for="avCols" data-i18n="av.cols">Columns</label><select id="avCols"></select></div>
+        <div class="av-line"><label class="av-lab" for="avRows" data-i18n="av.rows">Rows</label><select id="avRows"></select></div>
+        <div class="av-line av-groups"><span class="av-lab" data-i18n="av.groups">Groups</span><span class="av-muted" id="avGroups"></span></div>
+        <label class="inline av-check"><input id="avLabels" type="checkbox" checked /> <span data-i18n="av.labels">Show labels</span></label>
+        <div class="av-muted" id="avCells"></div>
+        <div class="av-muted" id="avEmptyNote" hidden data-i18n="av.emptyNote">Empty cells have no variant — nothing is created</div>
+        <div class="av-muted av-undo" id="avUndoLine" hidden><span data-i18n="av.undoNote">Arranged before</span><span aria-hidden="true">·</span><button class="link ds-btn--link" id="btnAvUndo" type="button" data-i18n="av.undo">Undo arrange</button></div>
+      </div>
+      <div class="sub-foot" id="avFoot">
+        <span class="av-muted" id="avFootCount"></span>
+        <span class="grow"></span>
+        <button id="btnAvRun" class="primary ds-btn--primary" type="button" data-i18n="av.run">Arrange</button>
+      </div>
+    </div>
     <div id="toolComponent" class="tool-panel" hidden>
       <nav class="cg-steps" id="cgSteps" data-i18n-aria-label="cg.stepsAria" aria-label="Steps"></nav>
       <div class="cg-recover" id="cgRecover" hidden></div>

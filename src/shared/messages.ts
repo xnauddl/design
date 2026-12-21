@@ -12,6 +12,7 @@ import type { CgAnalysis, CgPeekFrame, CgPeekReason, FrameSnapshot } from '../co
 import type { CgPlan, CgGenerationPlan } from '../component/plan';
 import type { GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
 import type { StvGroup, StvWhy } from '../lib/styleVars';
+import type { AvBlock, AvSetInfo } from '../component/arrange';
 import type { ApplyOutcome, RevertLine } from '../component/apply';
 import type { ApplyCheck, ApplyHint, ApplyRecRow, ApplySummary } from '../component/applyplan';
 import type { CgLoaded } from '../component/store';
@@ -292,6 +293,9 @@ export type UiToCode = (
   // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127): 읽기(쓰지 않음) · 실행(켠 스타일 + 읽을 때 모습 — 쓰기 직전 다시 확인). 유료 검사 없음(ST-D6).
   | { type: 'STV_READ'; reqId?: number }
   | { type: 'STV_RUN'; reqId?: number; styles: { id: string; sig: string }[] }
+  | { type: 'AV_PEEK'; reqId?: number } // Arrange variants 읽기(ia-v4 §4.12 ② — B.130)
+  | { type: 'AV_ARRANGE'; reqId?: number; setId: string; cols: string; rows: string | null; labels: boolean; sig: string[] } // §4.12 ⑦ — sig = 화면이 본 variant id
+  | { type: 'AV_UNDO'; reqId?: number; setId: string } // §4.12 ⑥
   // Component Generator(generator.md §3.1 — B.106) — 고른 것 가볍게 읽기 · 기준 Frame 분석(둘 다 읽기만).
   | { type: 'CG_PEEK'; reqId?: number }
   | { type: 'CG_ANALYZE'; reqId?: number; nodeId: string; /** 확인 뒤 비움 — 분석 전에 이 파일의 계획 기록을 지운다(generator.md §3.2 ⑧ 2 — B.107b). */ clearPlan?: boolean }
@@ -369,6 +373,9 @@ export type CodeToUi = (
   // applied · applySkipped · applyReasons: applyTo가 있을 때만(붙인 글자 수 · 못 붙인 글자 수 · 사유별, IA v4 §4.3 "타이포 등록").
   | { type: 'TEXT_STYLES_EXISTING'; reqId?: number; existing: ExistingStyleSig[] }
   | { type: 'STV_PLAN'; reqId?: number; groups: StvGroup[]; skipped: number }
+  | { type: 'AV_STATE'; reqId?: number; set?: AvSetInfo; reason?: AvBlock }
+  | { type: 'AV_ARRANGE_RESULT'; reqId?: number; n: number; e: number; labels: 'made' | 'redrawn' | 'removed' | 'off' | 'skipFont' | 'skipParent' }
+  | { type: 'AV_UNDONE'; reqId?: number; n: number }
   | { type: 'STV_RESULT'; reqId?: number; connected: number; created: number; reused: number; skipped: { name: string; why: StvWhy }[]; failed: { name: string; message: string }[] }
   | { type: 'CG_PEEK_RESULT'; reqId?: number; frame?: CgPeekFrame; reason?: CgPeekReason }
   | { type: 'CG_ANALYSIS'; reqId?: number; snapshot: FrameSnapshot; analysis: CgAnalysis; /** 저장한 분석 버전(B.107b). */ analysisVersion: string }
@@ -472,7 +479,7 @@ export type CodeToUi = (
   /** B.104 [별칭 맞추기] 결과(UA-D6) — written = 쓴 역할 수 · added = 새 Global 스텝 수. */
   | { type: 'USER_ALIAS_RESULT'; written: number; added: number; error?: string }
   | { type: 'DELETED_UNBOUND'; reqId: number; unbound: number; failed: number; failReasons: Record<string, number> }
-  | { type: 'ERROR'; message: string; op?: string; reqId?: number; code?: 'name' | 'paid' | 'deleted' }
+  | { type: 'ERROR'; message: string; op?: string; reqId?: number; code?: 'name' | 'paid' | 'deleted' | 'changed' }
 ) & { reqId?: number }; // op: 실패한 UiToCode 종류(상태 라우팅용), code: 새 변수 · 복제의 이름 거절 · 유료(무료의 플러그인 Semantic 컬렉션 — §4.9 F2) · 지워짐 // op: 실패한 UiToCode 종류(상태 라우팅용)
 
 /** code → UI 안전 전송. */
