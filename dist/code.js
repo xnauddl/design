@@ -5571,6 +5571,19 @@
     return __spreadValues({ tokens, warnings, boundUses: acc.boundUses }, brandPick ? { brandPick } : {});
   }
 
+  // src/lib/selectNodes.ts
+  function dropAncestors(nodes, idOf, parentOf) {
+    const ids = new Set(nodes.map(idOf));
+    const ancestors2 = /* @__PURE__ */ new Set();
+    for (const n of nodes) {
+      for (let p = parentOf(n); p; p = parentOf(p)) {
+        const id = idOf(p);
+        if (ids.has(id)) ancestors2.add(id);
+      }
+    }
+    return ancestors2.size ? nodes.filter((n) => !ancestors2.has(idOf(n))) : nodes.slice();
+  }
+
   // src/lib/createMissing.ts
   function nameCreateCandidates(cands) {
     const colors = cands.filter((c) => c.create && c.resolvedType === "COLOR" && typeof c.create.value === "string");
@@ -18618,14 +18631,14 @@
             for (let p = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
             return false;
           });
-          const pick = onPage.slice(0, SELECT_CAP);
+          const pick = dropAncestors(onPage.slice(0, SELECT_CAP), (n) => n.id, (n) => n.parent && n.parent.type !== "PAGE" && n.parent.type !== "DOCUMENT" ? n.parent : null);
           if (pick.length) {
             const cur = figma.currentPage.selection;
             if (pick.length !== cur.length || pick.some((n, i) => cur[i] !== n)) selfSelect = true;
             figma.currentPage.selection = pick;
             figma.viewport.scrollAndZoomIntoView(pick);
           }
-          post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP }));
+          post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: Math.min(onPage.length, SELECT_CAP), requested: r.nodes.length, capped: onPage.length > SELECT_CAP }));
           break;
         }
         case "FONT_WAIT_RESET": {
@@ -18657,11 +18670,12 @@
             for (let p = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
             return false;
           });
-          if (onPage.length) {
+          const inner = dropAncestors(onPage, (n) => n.id, (n) => n.parent && n.parent.type !== "PAGE" && n.parent.type !== "DOCUMENT" ? n.parent : null);
+          if (inner.length) {
             const cur = figma.currentPage.selection;
-            if (onPage.length !== cur.length || onPage.some((n, i) => cur[i] !== n)) selfSelect = true;
-            figma.currentPage.selection = onPage;
-            figma.viewport.scrollAndZoomIntoView(onPage);
+            if (inner.length !== cur.length || inner.some((n, i) => cur[i] !== n)) selfSelect = true;
+            figma.currentPage.selection = inner;
+            figma.viewport.scrollAndZoomIntoView(inner);
           }
           post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: onPage.length, requested: msg.ids.length, capped: msg.ids.length > SELECT_CAP }));
           break;

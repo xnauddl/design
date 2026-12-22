@@ -2660,6 +2660,17 @@ test('decimalSkipLine — 소수 줄 d = 소수 값 + 소수 크기 · 삭제된
   assert.deepEqual(decimalSkipLine(onlyDel), { d: 0, ids: [], names: [], capped: false });
 });
 
+test('dropAncestors — 부모와 안쪽 레이어가 함께면 안쪽만 · 순서 그대로 (ia-v4 §4.1 B.140 SD-D7)', async () => {
+  const { dropAncestors } = await import('../dist/pure.mjs');
+  const tree = { F: null, A: 'F', B: 'A', C: 'F', X: null };
+  const nodes = (ids) => ids.map((id) => ({ id }));
+  const pick = (ids) => dropAncestors(nodes(ids), (n) => n.id, (n) => (tree[n.id] ? { id: tree[n.id] } : null)).map((n) => n.id);
+  assert.deepEqual(pick(['F', 'A', 'B', 'C', 'X']), ['B', 'C', 'X'], 'F · A는 B · C의 조상이라 뺀다');
+  assert.deepEqual(pick(['F', 'X']), ['F', 'X'], '겹침 없음 — 그대로');
+  assert.deepEqual(pick(['B', 'F']), ['B'], '증조 조상도 뺀다');
+  assert.deepEqual(pick([]), []);
+});
+
 /* ---------- krdsType.ts — KRDS 텍스트 스타일 이름(docs/text-style-krds.md) ---------- */
 
 const kin = (o) => ({
