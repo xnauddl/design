@@ -881,10 +881,10 @@ export function createGenerator(ctx: CgCtx) {
     thumbFlight = ids;
     thumbReq = ctx.send({ type: 'CG_THUMBS', ids }, true);
   }
+  /** 찍을 id를 줄에 넣는다 — 보내기는 모은 뒤 한 번(pumpThumbs). */
   function wantThumb(id: string): void {
     if (thumbs.has(id) || thumbQueue.includes(id) || thumbFlight.includes(id)) return;
     thumbQueue.push(id);
-    pumpThumbs();
   }
   /** 받은 그림을 그 id의 칸들에 채운다(없으면 "—"). */
   function fillThumb(id: string): void {
@@ -911,7 +911,7 @@ export function createGenerator(ctx: CgCtx) {
     const strip = el('span', `cg-th-row${wrap ? ' cg-th-wrap' : ''}`);
     strip.setAttribute('aria-hidden', 'true');
     if (!thumbIo && 'IntersectionObserver' in window) {
-      thumbIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const b = e.target as HTMLElement; thumbIo?.unobserve(b); if (b.dataset.thumb) wantThumb(b.dataset.thumb); } }, { rootMargin: '200px 0px' });
+      thumbIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const b = e.target as HTMLElement; thumbIo?.unobserve(b); if (b.dataset.thumb) wantThumb(b.dataset.thumb); } pumpThumbs(); }, { rootMargin: '200px 0px' });
     }
     for (const it of items.slice(0, max)) {
       const n = result.snapshot.nodes.find((x) => x.id === it.id);
@@ -926,7 +926,7 @@ export function createGenerator(ctx: CgCtx) {
       strip.appendChild(cell);
       if (thumbs.has(it.id)) queueMicrotask(() => fillThumb(it.id));
       else if (thumbIo) thumbIo.observe(box);
-      else wantThumb(it.id);
+      else { wantThumb(it.id); queueMicrotask(pumpThumbs); }
     }
     if (items.length > max) strip.appendChild(el('span', 'cg-th-more', t('cg.thumbMore', { n: items.length - max })));
     return strip;
@@ -1311,7 +1311,7 @@ export function createGenerator(ctx: CgCtx) {
 
   /* ---------- 2 미리보기 — 그리기 · 이동 ---------- */
   /** 2 미리보기 DOM을 그린 상태(같으면 다시 짓지 않음 — 선택 · 잠금 알림이 와도 입력 포커스 유지). */
-  let drawn2: { view: string; unit: string | null; tab: Tab; plan: CgPlan | null; vars: VarInfo[] | null; reading: boolean; fail: boolean; result: unknown } | null = null;
+  let drawn2: { view: string; unit: string | null; tab: Tab; plan: CgPlan | null; vars: VarInfo[] | null; reading: boolean; fail: boolean; result: unknown; more: boolean } | null = null;
   /** 하위 화면 스크롤 열쇠 — 열 때마다 새로(위에서 시작 · 2의 목록 열쇠를 덮어쓰지 않음 — §3.7 ⑦). */
   let subSeq = 0;
   /** [3 만들기 →] 잠금(앞의 것 하나 — §3.7 ③). */
@@ -1367,7 +1367,7 @@ export function createGenerator(ctx: CgCtx) {
         drawn = result;
       }
     } else {
-      const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result };
+      const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen };
       const same = !!drawn2 && (Object.keys(k) as (keyof typeof k)[]).every((x) => drawn2![x] === k[x]);
       if (!same) {
         drawn2 = k;

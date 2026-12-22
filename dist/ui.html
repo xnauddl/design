@@ -1117,7 +1117,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-band2 .cg-th-box { background: var(--color-surface-primary); }
     .cg-th-box.cg-th-img { background: none; justify-content: flex-start; }
     .cg-th-box > img { display: block; max-width: 96px; max-height: 40px; object-fit: contain; }
-    .cg-th-lb { display: block; max-width: 96px; font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-th-lb { display: block; max-width: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cg-th-more { display: flex; align-items: center; height: 40px; font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
     .cg-pv-caret { display: inline-block; width: 1em; }
     .cg-tabs { margin-bottom: var(--space-2); }
@@ -8528,7 +8528,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     function wantThumb(id) {
       if (thumbs.has(id) || thumbQueue.includes(id) || thumbFlight.includes(id)) return;
       thumbQueue.push(id);
-      pumpThumbs();
     }
     function fillThumb(id) {
       const url = thumbs.get(id);
@@ -8565,6 +8564,7 @@ button.ds-tag { border: 0; cursor: pointer; }
             thumbIo == null ? void 0 : thumbIo.unobserve(b);
             if (b.dataset.thumb) wantThumb(b.dataset.thumb);
           }
+          pumpThumbs();
         }, { rootMargin: "200px 0px" });
       }
       for (const it of items.slice(0, max)) {
@@ -8580,7 +8580,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         strip.appendChild(cell);
         if (thumbs.has(it.id)) queueMicrotask(() => fillThumb(it.id));
         else if (thumbIo) thumbIo.observe(box);
-        else wantThumb(it.id);
+        else {
+          wantThumb(it.id);
+          queueMicrotask(pumpThumbs);
+        }
       }
       if (items.length > max) strip.appendChild(el2("span", "cg-th-more", t2("cg.thumbMore", { n: items.length - max })));
       return strip;
@@ -9053,7 +9056,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           drawn = result;
         }
       } else {
-        const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result };
+        const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen };
         const same = !!drawn2 && Object.keys(k).every((x) => drawn2[x] === k[x]);
         if (!same) {
           drawn2 = k;
