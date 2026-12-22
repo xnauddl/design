@@ -9122,4 +9122,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 구현: `src/component/apply.ts` 변수 연결 옮기기 · 비교(§8.3-3 · 4)
 - [ ] 테스트: generator.md §11 B.136 줄
 - [ ] 4검사 · `dist/`
-- [ ] 실기(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로 ⑤ 안쪽 TEXT 글자 크기를 Variant와 값은 같고 다른 변수에 연결 → 적용 · Instance 안쪽 글자 크기 = 원본 변수(§10 L15) ⑥ B 선택으로 여백 값이 다른 대상 → "Couldn't apply, left as is"
+- [ ] 실기(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로 ⑤ 안쪽 TEXT 글자 크기를 Variant와 값은 같고 다른 변수에 연결 → 적용 · Instance 안쪽 글자 크기 = 원본 변수(§10 L15) ⑥ B 선택으로 여백 값이 다른 대상 → "Couldn't apply, left as is" ⑦ (B.138 병합 뒤) B.138 사례 카드 셋(Frame 29/33/34 — 아이콘 크기 · 글 길이 · 원 색 다름) → 셋 다 적용 — 흐름 검사(`verify-bind-flow`)에도 같은 사례를 넣는다
