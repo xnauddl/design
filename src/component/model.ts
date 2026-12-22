@@ -65,6 +65,8 @@ export interface SnapNode {
   insideComponent?: boolean;
   /** 읽는 도중 사라지거나 읽지 못한 노드(§3.1 ⓖ — 그 후보와 기대는 묶음만 보류). */
   changed?: boolean;
+  /** B.138 §3.9 ⑭ — 4 적용으로 숨긴 원본(replacedBy가 살아 있는 노드를 가리킴). 그 아래까지 후보에서 뺀다. */
+  applied?: true;
 }
 
 export interface FrameSnapshot {
@@ -146,6 +148,8 @@ export interface CgAnalysis {
     swaps: { path: LayerPath; owner: LayerPath; name: string; mainKey: string; remote: boolean }[];
     imageBlocked: LayerPath[];
   };
+  /** B.138 §3.9 ⑭ — 분석에서 뺀 적용한 원본 수(맨 위 것만). 없으면 0. */
+  applied?: number;
   /** 기존 Instance 묶음(Q1 · Q2 A — 표시용). 기존 Component 안의 인스턴스는 넣지 않는다. */
   instances: { label: string; mainKey?: string; paths: LayerPath[]; hidden: number; swap: boolean; remote: boolean }[];
 }

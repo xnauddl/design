@@ -930,7 +930,20 @@ Instance Swap
 
 **⑫-T ④-T 테스트 · 바뀌는 기존 기대값(구현 때)** — 순수: 이름 축 Set에서 Text 글이 다르면 줄 켬 · perVariant · 기본값 = 기본 Variant 글 · 글 다름 + 섞임 → mixed(끔 + 경고) · Boolean · Swap 다름은 여전히 잠금. 목: 붙이기 전 검사 건너뜀 · 붙인 뒤 "기본값 또는 자기 글" 통과 · 적용 때 글꼴 불러온 뒤 setProperties · 링크 Instance 글. 순수 경우는 이름 축 Set · ③ 색 축 · ⑥ 묶음 하나씩. 바뀌는 기대값: `test/component-props.test.mjs`의 `'TEXT:Caption:off:lock:differs'` → 켬 · perVariant, 같은 파일 "잠긴 줄은 바뀌지 않음" · "앞서 켠 결정이 있어도 잠긴 줄은 끔"(Caption을 잠긴 줄로 씀) → 고정 데이터에 Variant마다 값이 다른 Boolean 줄을 새로 넣어 잠금 테스트를 옮김 · 흐름 검사 B.110 구간(Hint "Differs by variant" 잠금 → 켬 · 「Properties n」 탭 수 · 2 미리보기 줄 예고 문구).
 
-**⑬ 실기 확인(Figma 데스크톱 · test 파일 node 290:1104)** — ① 분석 → "Frame 29 × 3" 한 줄 · 켜짐 · Color = Blue · Orange · Cyan ② 3 만들기 → Set + Icon 3개(Set 아래 줄) ③ Set에서 Icon swap 기본값 · 다른 Variant가 어떤 아이콘을 보이는지 ④ Instance에서 Icon을 바꾸면 크기 · 위치 ⑤ 4 적용 → 세 카드 모두 Instance · 원래 아이콘 · 색 · 글 ⑥ [이번 생성 지우기] → Icon까지 지워짐 ⑦ GROUP 아이콘 파일이 있으면 Icon Component가 만들어지는지 ⑧ Text 속성을 묶은 뒤 Set 안 Variant 원본이 어떤 글을 보이는지 · 적용한 Instance가 자기 글인지.
+**⑭ 이미 적용한 원본은 분석에서 뺀다(CG38-D8 — 2026-12-22 사용자 카드 「빼고 알리기」)**
+- 왜: 4 적용으로 원본을 숨긴 뒤(Instance가 그 자리) 다시 분석하면 숨은 원본이 "Hidden" 후보로 나오고 남은 카드와 섞여 묶였다(PR 346 실기 캡처 — 0 / 12 on · 그림 "—"). 사용자에게는 카드가 사라진 것처럼 보인다.
+- **적용한 원본** = FRAME이고 숨겨져 있고, pluginData `dsl.cg.replacedBy`(§8.3 `REPLACED_KEY`)가 살아 있는 노드를 가리킴. `read.ts`가 스냅샷을 읽을 때 그런 노드에 `SnapNode.applied = true`를 둔다(숨긴 FRAME만 다시 읽음).
+- `scanCandidates`는 적용한 원본과 그 아래(자기 · 조상 중 `applied`)를 후보에 넣지 않는다 — 묶음 · 단일 · 속성 줄 모두에서 빠진다. 그 자리를 대신한 Instance는 지금처럼 "기존 Instance"(§3.1 ⓔ)로 센다.
+- 분석 결과에 `CgAnalysis.applied` = 뺀 원본 수(맨 위 것만 셈). 2 미리보기 머리 줄 끝에 `cg.pvApplied` " · {a} already applied"(a = 0이면 없음).
+- 그래서 test 파일에서 Frame 29만 적용된 채 다시 분석하면 남은 Frame 33 · 34 두 장이 새 묶음(③ Color = Orange · Cyan)이 된다. 기존 Set에 더하기는 범위 밖(새 Set이 생김 — 사용자가 [원본 되돌리기] 뒤 다시 만들 수 있음).
+- 원본을 되돌리면(`replacedBy` 지움 · 보임) 다음 분석부터 다시 후보다.
+
+**⑮ 불러온 분석이 지금 Frame과 다를 때 알림(2026-12-22 PR 346 실기 — "수정이 안 된 것 같다")**
+- 왜: 다시 열면 저장된 분석을 불러오는데(§3.2 ⑧ · CG7b-D6 — 루트 이름 · 크기만 대조), 그 뒤 원본을 되돌리거나 숨김을 바꿔도 화면은 옛 분석 그대로라 "고쳐지지 않은" 것처럼 보였다.
+- `CG_LOAD`에서 분석 후보마다 살아 있는 노드를 읽어 **없음 · 이름 다름 · 보이기 다름** 중 하나라도 있으면 `CgLoaded.stale = true`(읽기만 · 처음 다른 하나에서 멈춤).
+- 그러면 불러온 띠(§3.8 「Loaded the earlier analysis」) 대신 `cg.loadedStale` "Loaded the earlier analysis · The frame has changed. Analyze again to update."를 보인다. 자동으로 다시 분석하지 않는다(계획을 지우는 확인이 따로 있으므로 — §3.8 ①).
+
+**⑬ 실기 확인(Figma 데스크톱 · test 파일 node 290:1104)** — ⓪ 앞서 적용해 숨긴 원본이 있으면 분석에서 빠지고 머리 줄에 " · n already applied"(⑭) ① 분석 → "Frame 29 × 3" 한 줄 · 켜짐 · Color = Blue · Orange · Cyan ② 3 만들기 → Set + Icon 3개(Set 아래 줄) ③ Set에서 Icon swap 기본값 · 다른 Variant가 어떤 아이콘을 보이는지 ④ Instance에서 Icon을 바꾸면 크기 · 위치 ⑤ 4 적용 → 세 카드 모두 Instance · 원래 아이콘 · 색 · 글 ⑥ [이번 생성 지우기] → Icon까지 지워짐 ⑦ GROUP 아이콘 파일이 있으면 Icon Component가 만들어지는지 ⑧ Text 속성을 묶은 뒤 Set 안 Variant 원본이 어떤 글을 보이는지 · 적용한 Instance가 자기 글인지.
 
 ## 4. 데이터 모델
 

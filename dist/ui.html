@@ -2654,6 +2654,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.backPreview": "\u2039 2 Preview",
     "cg.backList": "\u2039 Back to list",
     "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} component {a#set|sets} \xB7 {b} {b#component|components}",
+    "cg.pvApplied": " \xB7 {a} already applied",
     "cg.previewHint": "Sets that are ready are on. Turn off what you don\u2019t need.",
     "cg.previewHintNone": "Turn on what to create.",
     "cg.pvSecSet": "Component sets \xB7 {s} / {a} on",
@@ -3054,6 +3055,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.reanalyzeConfirm": "Analyzing again clears what you set in Preview",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "Loaded the earlier analysis",
+    "cg.loadedStale": "Loaded the earlier analysis \xB7 The frame has changed. Analyze again to update.",
     "cg.err.save": "Couldn't save the analysis",
     "cg.errAction.save": "Press \u201CTry again\u201D",
     "cg.err.planSave": "Couldn't save your choices",
@@ -10668,6 +10670,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     let pendingClear = false;
     let loadReq = 0;
     let loadedBand = false;
+    let loadedStale = false;
     let planSaveReq = 0;
     const thumbs = /* @__PURE__ */ new Map();
     let thumbQueue = [];
@@ -10730,7 +10733,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     function paint2() {
       const a = anaErr2;
-      const key = a ? "raw" in a ? `a:${a.raw}` : `w:${a.warn}` : saveErr2 ? `s:${saveErr2}` : mapFail ? "m" : loadedBand ? "l" : "";
+      const key = a ? "raw" in a ? `a:${a.raw}` : `w:${a.warn}` : saveErr2 ? `s:${saveErr2}` : mapFail ? "m" : loadedBand ? loadedStale ? "ls" : "l" : "";
       if (key === painted2) return;
       painted2 = key;
       if (a && "raw" in a) ctx.showError("cgStatus2", a.raw, () => retry("cgStatus2"));
@@ -10740,7 +10743,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         persist();
       });
       else if (mapFail) ctx.showError("cgStatus2", "cg.err.mapRead", () => readMap());
-      else if (loadedBand) ctx.setInfo("cgStatus2", t2("cg.loaded"));
+      else if (loadedBand) ctx.setInfo("cgStatus2", t2(loadedStale ? "cg.loadedStale" : "cg.loaded"));
       else ctx.dropError("cgStatus2");
     }
     function peekNow() {
@@ -10834,6 +10837,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         inner.tree = 0;
         inner.cands = 0;
         loadedBand = true;
+        loadedStale = l.stale === true;
         const shown = ctx.visible();
         const toList = () => {
           step = 2;
@@ -11654,7 +11658,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const forced = new Set((_b = (_a3 = units5()) == null ? void 0 : _a3.ap5.forced) != null ? _b : []);
       const setsOn = sets.filter((x) => setOn(p, x.d) && !locks.sets.has(x.d.key)).length;
       const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key) && !locks.singles.has(x.key)).length + swaps.filter((x) => swapOn(p, x.d)).length;
-      box.appendChild(el2("div", "cg-pv-head", t2("cg.pvHead", { name: (_d = (_c = result.snapshot.nodes[0]) == null ? void 0 : _c.name) != null ? _d : "", a: sets.length, b: singles.length + swaps.length })));
+      box.appendChild(el2("div", "cg-pv-head", t2("cg.pvHead", { name: (_d = (_c = result.snapshot.nodes[0]) == null ? void 0 : _c.name) != null ? _d : "", a: sets.length, b: singles.length + swaps.length }) + (a.applied ? t2("cg.pvApplied", { a: a.applied }) : "")));
       box.appendChild(el2("div", "cg-hint", setsOn || swaps.some((x) => swapOn(p, x.d)) ? t2("cg.previewHint") : t2("cg.previewHintNone")));
       box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSet", { s: setsOn, a: sets.length })));
       if (!sets.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));

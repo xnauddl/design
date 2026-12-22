@@ -409,6 +409,7 @@
     "cg.backPreview": "\u2039 2 Preview",
     "cg.backList": "\u2039 Back to list",
     "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} component {a#set|sets} \xB7 {b} {b#component|components}",
+    "cg.pvApplied": " \xB7 {a} already applied",
     "cg.previewHint": "Sets that are ready are on. Turn off what you don\u2019t need.",
     "cg.previewHintNone": "Turn on what to create.",
     "cg.pvSecSet": "Component sets \xB7 {s} / {a} on",
@@ -809,6 +810,7 @@
     "cg.reanalyzeConfirm": "Analyzing again clears what you set in Preview",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "Loaded the earlier analysis",
+    "cg.loadedStale": "Loaded the earlier analysis \xB7 The frame has changed. Analyze again to update.",
     "cg.err.save": "Couldn't save the analysis",
     "cg.errAction.save": "Press \u201CTry again\u201D",
     "cg.err.planSave": "Couldn't save your choices",
@@ -15145,6 +15147,7 @@
     const out = [];
     for (const n of snap.nodes) {
       if (!n.path.length || n.insideInstance || n.type !== "FRAME") continue;
+      if (anc(n, (a) => !!a.applied)) continue;
       const reasons = [];
       if (n.insideComponent) reasons.push("insideComponent");
       if (changedUnder(n)) reasons.push("changed");
@@ -15324,6 +15327,16 @@
       for (let i = 0; i < kids.length; i++) await walk3(kids[i], [...path, i], childIn);
     };
     await walk3(root, [], false);
+    for (const sn of nodes) {
+      if (!sn.path.length || !sn.id || sn.type !== "FRAME" || sn.visible) continue;
+      try {
+        const live = await figma.getNodeByIdAsync(sn.id);
+        const rb = live && !live.removed ? live.getPluginData("dsl.cg.replacedBy") : "";
+        const inst = rb ? await figma.getNodeByIdAsync(rb) : null;
+        if (inst && !inst.removed) sn.applied = true;
+      } catch (e) {
+      }
+    }
     for (const ip of iconPaths({ rootId: root.id, takenAt: 0, nodes, varNames: {} })) {
       const sn = nodes.find((x) => x.path.length === ip.length && x.path.every((v, i) => v === ip[i]));
       if (!(sn == null ? void 0 : sn.id)) continue;
@@ -15735,7 +15748,8 @@
     });
     const labels = numberDupes(withVariant);
     const instances = igroups.map((g, i) => __spreadProps(__spreadValues({ label: labels[i] }, g.mainKey ? { mainKey: g.mainKey } : {}), { paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
-    return { status: "complete", candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances };
+    const appliedTops = nodes.filter((n) => n.applied && !nodes.some((m) => m.applied && isUnder(n.path, m.path))).length;
+    return __spreadValues({ status: "complete", candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances }, appliedTops ? { applied: appliedTops } : {});
   }
 
   // src/component/plan.ts
@@ -18766,6 +18780,17 @@
             const n = await figma.getNodeByIdAsync(id);
             return n && "width" in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
           }).catch(() => null);
+          if (loaded) {
+            for (const c of loaded.analysis.candidates) {
+              if (!c.nodeId) continue;
+              const sn = loaded.snapshot.nodes.find((x) => x.id === c.nodeId);
+              const live = await figma.getNodeByIdAsync(c.nodeId).catch(() => null);
+              if (!live || live.removed || !sn || live.name !== sn.name || "visible" in live && live.visible !== sn.visible) {
+                loaded.stale = true;
+                break;
+              }
+            }
+          }
           post(__spreadValues(__spreadValues({ type: "CG_LOADED" }, rid(msg)), loaded ? { loaded } : {}));
           break;
         }

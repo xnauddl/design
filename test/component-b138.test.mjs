@@ -140,3 +140,15 @@ test('⑥ 부모 단위 walk는 켠 swap 멤버 자리에서 멈춤', () => {
   const ap = buildApprovePlan(a, { ...p, pickSingles: ['0.0', '0.1'] }, 'v');
   assert.equal(ap.plan.units.length, 1, '⑥ 안쪽 단일은 잠겨 만들지 않음');
 });
+
+test('⑭ 적용한 원본(숨김 · replacedBy)은 그 아래까지 후보에서 빠지고 applied 수 · 남은 둘이 새 Color 묶음', () => {
+  const s = cards();
+  const top = s.nodes.find((n) => n.path.length === 1 && n.path[0] === 0);
+  top.visible = false;
+  top.applied = true;
+  const a = analyzeSnapshot(s);
+  assert.equal(a.applied, 1);
+  assert.ok(!a.candidates.some((c) => c.path[0] === 0));
+  assert.deepEqual(a.groups.map((g) => [g.status, g.axes[0]?.values]), [['set', ['Orange', 'Cyan']]]);
+  assert.equal(analyzeSnapshot(cards()).applied, undefined);
+});

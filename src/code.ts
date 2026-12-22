@@ -1093,6 +1093,15 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           const n = await figma.getNodeByIdAsync(id);
           return n && 'width' in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
         }).catch(() => null);
+        // B.138 §3.9 ⑮ — 후보 노드가 지금과 다르면(없음 · 이름 · 보이기) stale
+        if (loaded) {
+          for (const c of loaded.analysis.candidates) {
+            if (!c.nodeId) continue;
+            const sn = loaded.snapshot.nodes.find((x) => x.id === c.nodeId);
+            const live = await figma.getNodeByIdAsync(c.nodeId).catch(() => null);
+            if (!live || live.removed || !sn || live.name !== sn.name || ('visible' in live && (live as SceneNode).visible !== sn.visible)) { loaded.stale = true; break; }
+          }
+        }
         post({ type: 'CG_LOADED', ...rid(msg), ...(loaded ? { loaded } : {}) });
         break;
       }

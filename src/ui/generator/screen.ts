@@ -103,6 +103,8 @@ export function createGenerator(ctx: CgCtx) {
   let loadReq = 0;
   /** 불러옴 띠를 보일 차례(화면이 안 보일 때 답이 오면 다시 들어올 때 보임). */
   let loadedBand = false;
+  /** B.138 §3.9 ⑮ — 불러온 분석이 지금 Frame과 다름. */
+  let loadedStale = false;
   let planSaveReq = 0;
   /* B.137 그림(§3.8 ④) — 노드 id → objectURL(null = 못 찍음). 같은 분석 동안 기억. */
   const thumbs = new Map<string, string | null>();
@@ -180,14 +182,14 @@ export function createGenerator(ctx: CgCtx) {
   /** #cgStatus2 — 맨 앞 하나만 그린다. 같은 것이면 다시 그리지 않음(§3.7 ③). */
   function paint2(): void {
     const a = anaErr2;
-    const key = a ? ('raw' in a ? `a:${a.raw}` : `w:${a.warn}`) : saveErr2 ? `s:${saveErr2}` : mapFail ? 'm' : loadedBand ? 'l' : '';
+    const key = a ? ('raw' in a ? `a:${a.raw}` : `w:${a.warn}`) : saveErr2 ? `s:${saveErr2}` : mapFail ? 'm' : loadedBand ? (loadedStale ? 'ls' : 'l') : '';
     if (key === painted2) return;
     painted2 = key;
     if (a && 'raw' in a) ctx.showError('cgStatus2', a.raw, () => retry('cgStatus2'));
     else if (a) ctx.setWarn('cgStatus2', a.warn);
     else if (saveErr2) ctx.showError('cgStatus2', saveErr2, () => { savedPlan = null; persist(); });
     else if (mapFail) ctx.showError('cgStatus2', 'cg.err.mapRead', () => readMap());
-    else if (loadedBand) ctx.setInfo('cgStatus2', t('cg.loaded'));
+    else if (loadedBand) ctx.setInfo('cgStatus2', t(loadedStale ? 'cg.loadedStale' : 'cg.loaded'));
     else ctx.dropError('cgStatus2');
   }
 
@@ -266,6 +268,7 @@ export function createGenerator(ctx: CgCtx) {
       inner.tree = 0;
       inner.cands = 0;
       loadedBand = true;
+      loadedStale = l.stale === true;
       const shown = ctx.visible();
       const toList = (): void => { step = 2; view2 = 'list'; unit2 = null; };
       if (shown) ctx.switchStep(toList);
@@ -1013,7 +1016,7 @@ export function createGenerator(ctx: CgCtx) {
     const forced = new Set(units5()?.ap5.forced ?? []);
     const setsOn = sets.filter((x) => setOn(p, x.d) && !locks.sets.has(x.d.key)).length;
     const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key) && !locks.singles.has(x.key)).length + swaps.filter((x) => swapOn(p, x.d)).length;
-    box.appendChild(el('div', 'cg-pv-head', t('cg.pvHead', { name: result.snapshot.nodes[0]?.name ?? '', a: sets.length, b: singles.length + swaps.length })));
+    box.appendChild(el('div', 'cg-pv-head', t('cg.pvHead', { name: result.snapshot.nodes[0]?.name ?? '', a: sets.length, b: singles.length + swaps.length }) + (a.applied ? t('cg.pvApplied', { a: a.applied }) : ''))); // B.138 §3.9 ⑭
     box.appendChild(el('div', 'cg-hint', setsOn || swaps.some((x) => swapOn(p, x.d)) ? t('cg.previewHint') : t('cg.previewHintNone'))); // B.137 — 켠 Set 기준(§3.8 ①) · B.138 swap 묶음 포함
     // 1 Set(Set 후보 · 축 없음 묶음)
     box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSet', { s: setsOn, a: sets.length })));

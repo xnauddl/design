@@ -92,7 +92,9 @@ export function analyzeSnapshot(snap: FrameSnapshot): CgAnalysis {
   const labels = numberDupes(withVariant);
   const instances = igroups.map((g, i) => ({ label: labels[i], ...(g.mainKey ? { mainKey: g.mainKey } : {}), paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
 
-  return { status: 'complete', candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances };
+  // B.138 §3.9 ⑭ — 뺀 적용한 원본 수(맨 위 것만)
+  const appliedTops = nodes.filter((n) => n.applied && !nodes.some((m) => m.applied && isUnder(n.path, m.path))).length;
+  return { status: 'complete', candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances, ...(appliedTops ? { applied: appliedTops } : {}) };
 }
 
 /** 요약 숫자(§3.1 ④-1). h = 보류 후보 + 보류 묶음. i = 기존 Instance 노드 수. */

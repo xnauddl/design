@@ -87,6 +87,7 @@ export function scanCandidates(snap: FrameSnapshot): CgCandidate[] {
   const out: CgCandidate[] = [];
   for (const n of snap.nodes) {
     if (!n.path.length || n.insideInstance || n.type !== 'FRAME') continue;
+    if (anc(n, (a) => !!a.applied)) continue; // B.138 §3.9 ⑭ — 적용한 원본과 그 아래는 후보 아님
     const reasons: CgCandidate['reasons'] = [];
     if (n.insideComponent) reasons.push('insideComponent');
     if (changedUnder(n)) reasons.push('changed');

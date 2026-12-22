@@ -170,6 +170,16 @@ export async function readFrameSnapshot(nodeId: string): Promise<FrameSnapshot> 
     for (let i = 0; i < kids.length; i++) await walk(kids[i], [...path, i], childIn);
   };
   await walk(root, [], false);
+  // B.138 §3.9 ⑭ — 적용한 원본(숨긴 FRAME · replacedBy가 살아 있는 노드)
+  for (const sn of nodes) {
+    if (!sn.path.length || !sn.id || sn.type !== 'FRAME' || sn.visible) continue;
+    try {
+      const live = await figma.getNodeByIdAsync(sn.id);
+      const rb = live && !live.removed ? live.getPluginData('dsl.cg.replacedBy') : '';
+      const inst = rb ? await figma.getNodeByIdAsync(rb) : null;
+      if (inst && !inst.removed) sn.applied = true;
+    } catch { /* 못 읽으면 보통 노드로 */ }
+  }
   // B.138 §3.9 ② — 아이콘 노드에 열쇠(벡터 모양은 살아 있는 노드에서만 읽힘)
   for (const ip of iconPaths({ rootId: root.id, takenAt: 0, nodes, varNames: {} })) {
     const sn = nodes.find((x) => x.path.length === ip.length && x.path.every((v, i) => v === ip[i]));

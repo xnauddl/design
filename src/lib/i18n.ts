@@ -395,6 +395,7 @@ export const STRINGS: Record<string, string> = {
   'cg.backPreview': '‹ 2 Preview',
   'cg.backList': '‹ Back to list',
   'cg.pvHead': 'Frame “{name}” · {a} component {a#set|sets} · {b} {b#component|components}',
+  'cg.pvApplied': ' · {a} already applied',
   'cg.previewHint': 'Sets that are ready are on. Turn off what you don’t need.',
   'cg.previewHintNone': 'Turn on what to create.',
   'cg.pvSecSet': 'Component sets · {s} / {a} on',
@@ -795,6 +796,7 @@ export const STRINGS: Record<string, string> = {
   'cg.reanalyzeConfirm': 'Analyzing again clears what you set in Preview',
   // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
   'cg.loaded': 'Loaded the earlier analysis',
+  'cg.loadedStale': 'Loaded the earlier analysis · The frame has changed. Analyze again to update.',
   'cg.err.save': 'Couldn\'t save the analysis',
   'cg.errAction.save': 'Press “Try again”',
   'cg.err.planSave': 'Couldn\'t save your choices',
