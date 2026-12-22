@@ -325,6 +325,7 @@ export type UiToCode = (
   | { type: 'CG_APPLY_FIX'; reqId?: number; originalId: string; instanceId: string | null; kind: 'instOnly' | 'hiddenUnchecked' }
   // B.109(§3.4 ② · ⑤) — 5 · 7단계 들어올 때 로컬 변수 읽기(읽기만 · 쓰기 잠금 없음).
   | { type: 'CG_MAP_READ'; reqId?: number }
+  | { type: 'CG_THUMBS'; reqId?: number; ids: string[] } // B.137 그림 찍기 — 읽기만(generator.md §3.8 ④)
   | { type: 'GET_COLLECTIONS' }
   | { type: 'SET_UI_SIZE'; mode: 'default' | 'mini' | 'large' } // 최소화(140×104) / 기본(560×510) / 큰 창(880×720 — V-F2), 저장 안 함
   | { type: 'GET_PREREQ' } // #11: 단계 전제(변수 존재) 상태 요청
@@ -402,6 +403,7 @@ export type CodeToUi = (
   | { type: 'CG_APPLY_RECOVERY'; reqId?: number; rows: ApplyRecRow[] }
   | { type: 'CG_APPLY_FIXED'; reqId?: number; originalId: string; result: 'done' | 'restore' | 'gone' | 'deleteFail' }
   | { type: 'CG_MAP_VARS'; reqId?: number; vars: CgVarInfo[] }
+  | { type: 'CG_THUMBS_RESULT'; reqId?: number; items: { id: string; png?: Uint8Array }[] } // png 없음 = 찍지 못함
   | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[] }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }

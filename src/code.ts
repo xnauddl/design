@@ -28,7 +28,7 @@ import { previewImport, applyImport } from './lib/importIo'; // JSON 가져오�
 import { AvChanged, peekArrange, runArrange, runUndo } from './component/arrangeIo'; // 도구 탭 Arrange variants(ia-v4 §4.12 — B.130)
 import { peekSelection, readFrameSnapshot } from './component/read'; // Component Generator 분석(generator.md §3.1 — B.106, 읽기만)
 import { analyzeSnapshot } from './component/analyze';
-import { initPlan } from './component/plan';
+import { recommendPlan } from './component/preview';
 import { createCgStore, cgAnalysisKey, isSavedAnalysis } from './component/store'; // 분석 · 계획 기록(generator.md §3.2 ⑧ — B.107b, clientStorage만)
 import { runGeneration, clearRun, scanRecovery, type GenIo } from './component/generate'; // 7단계 생성(generator.md §3.3 — B.108)
 import { createGenStore } from './component/genplan';
@@ -1083,7 +1083,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         if (msg.clearPlan) await cgStore.clearPlans(fileName);
         const snapshot = await readFrameSnapshot(msg.nodeId);
         const analysis = analyzeSnapshot(snapshot);
-        const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, initPlan(snapshot, analysis));
+        const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, recommendPlan(snapshot, analysis)); // B.137 — 추천 Set을 켠 계획(§3.8 ①)
         post({ type: 'CG_ANALYSIS', ...rid(msg), snapshot, analysis, analysisVersion });
         break;
       }
@@ -1094,6 +1094,20 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           return n && 'width' in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
         }).catch(() => null);
         post({ type: 'CG_LOADED', ...rid(msg), ...(loaded ? { loaded } : {}) });
+        break;
+      }
+      case 'CG_THUMBS': {
+        // B.137 2 미리보기 그림 — 읽기만(exportAsync는 파일을 바꾸지 않음). 못 찍으면 그 id만 png 없음(generator.md §3.8 ④).
+        const items: { id: string; png?: Uint8Array }[] = [];
+        for (const id of (msg.ids ?? []).slice(0, 12)) {
+          try {
+            const n = await figma.getNodeByIdAsync(id);
+            if (!n || !('exportAsync' in n) || !('width' in n) || ('visible' in n && !n.visible) || !n.width || !n.height) { items.push({ id }); continue; }
+            const s = Math.min(192 / n.width, 80 / n.height, 2);
+            items.push({ id, png: await (n as SceneNode).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: s } }) });
+          } catch { items.push({ id }); }
+        }
+        post({ type: 'CG_THUMBS_RESULT', ...rid(msg), items });
         break;
       }
       case 'CG_MAP_READ': {
