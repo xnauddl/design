@@ -51,6 +51,7 @@
 
 - 단계 6 · 8은 구현 전에는 화면에 없었다. B.108 시점의 단계 줄은 `1 분석 › 2 결과 › 3 검토 › 4 범위 › 7 만들기`(4단계 [다음 →] → 7 — CG8-D1 · §3.3)였고, **B.109부터** `1 분석 › 2 결과 › 3 검토 › 4 범위 › 5 매핑 › 7 만들기`이며 흐름은 4 → 5 → 7이다(6 숨김 — CG9-D1 · §3.4). 실행은 "생성 + 매핑"(속성 UI · 적용 없음)으로 동작한다. **B.110부터** `1 분석 › 2 결과 › 3 검토 › 4 범위 › 5 매핑 › 6 속성 › 7 만들기`이고 흐름은 4 → 5 → 6 → 7, 실행은 "생성 + 속성 + 매핑"이다(8만 숨김 — CG10-D1 · §3.5). **B.111부터** `… › 6 속성 › 7 만들기 › 8 적용`이고 8은 7단계 결과(성공 ≥ 1)가 있을 때만 버튼, 흐름은 7 결과 → 8(CG11-D3 · §3.6). 단계가 생길 때마다 이 표를 고친다.
 - **B.115 재편(2026-12-14 사용자 확정 · CG15-D1–D3 — 2026-12-15 구현):** 위 8단계를 화면 단계 **4칸 `1 분석 › 2 미리보기 › 3 만들기 › 4 적용`**으로 묶는다. 옛 2 결과 · 3 검토 · 4 범위 · 5 매핑 · 6 속성은 「2 미리보기」 한 단계(목록 + 단위 하위 화면의 구성 · 속성 · 매핑 탭)가 된다. 규칙 · 승인(생성 승인 · 적용 승인 분리) · 계획 모델은 바꾸지 않고 **화면 단계와 문구만** 바꾼다. 대응표 · 이름 표는 §12.1, 화면 명세는 §3.7. 화면 단계는 §3.7 ①이 정본이다(위 표는 내부 단계 번호 1 · 2 · 7 · 8 대응용)(규칙 · 승인 · 파일 쓰기 열은 그대로).
+- **B.137(2026-12-22 사용자 · CG37-D1–D3):** 4칸은 그대로 두고 「2 미리보기」에 원본 그림을 보이고(읽기만), 새 분석은 바로 만들 수 있는 Set을 켠 채 시작하며, 화면 문구를 쉬운 말로 바꾼다 — §3.8.
 - 생성(7)과 적용(8)은 승인을 따로 받는다. 생성을 승인해도 원본은 바뀌지 않는다(§2 원칙 1 · 7).
 - 한 화면에 한 가지 결정만 둔다. 자동 분석 값과 사용자가 고친 값은 표시를 달리한다(§4.4 출처 표시).
 - 실행 중에는 다른 쓰기 작업과 함께 돌지 않는다(기존 쓰기 잠금 규칙을 따른다 — ia-v4 §4.11a S-6a).
@@ -235,7 +236,7 @@
 **⑥ 계획 · 메모리 · 되돌아가기(§4.5 · §4.6 — B.107a)**
 - 3 · 4단계의 결정은 화면 메모리의 계획 하나에 모인다: 묶음마다 `{ 상태: 정하지 않음 | 받음 | 받지 않음, 축 · 값 이름(Origin), 기본 Variant, 쓸 멤버 }`, 4단계 고름(Set별 `selected` · 단일 목록). `plan.ts`(순수)가 이것과 `CgAnalysis`로 `GenerationPlan`(§4.5 — `units`, `approval`은 빈 채)을 만들고 `validate.ts`(순수)가 §7.1 중 "속성" · "조합" 줄을 검사한다(B.107a 범위 — 값 · 매핑 · 속성 레이어 · 승인은 뒤 B). `analysisVersion` · `planVersion`은 B.107a에서는 화면 메모리의 번호다 — B.107b부터 기록과 함께 저장한다(⑧ · §4.6).
 - 단계를 앞뒤로 오가도(단계 줄 · ‹ 버튼) 받은 것과 고른 것은 그대로다(§4.6). 도구 목록 · 다른 탭으로 나갔다 들어와도 화면 메모리에 있는 동안 그대로다. 플러그인을 닫았다 다시 열면 저장 기록에서 불러온다(B.107b — ⑧).
-- **다시 분석 · 다른 Frame:** 계획에 받음 · 받지 않음 · 고름이 하나라도 있으면, 1단계 [분석](다른 Frame이든 같은 Frame이든) · 2단계 [다시 분석] 전에 확인을 받는다 — "다시 분석하면 3 · 4단계에서 정한 것이 지워져요" [취소] [다시 분석](문구는 정밀 시안에서 확인). 확인하면 화면 메모리의 계획을 비우고 분석한다 — 분석 요청에 `clearPlan`을 실어 `code.ts`가 분석 **전에** 이 파일 이름의 계획 기록을 지운다(⑧ 2. 따로 계획 저장 요청을 보내지 않는다). 같은 Frame을 다시 분석해도 정한 것을 이어 쓰지 않는다 — 확인 뒤 계획을 **전부 비우고** 새 분석으로 시작한다(2026-12-14 사용자 결정 CG7b-D1 — "맞지 않음" 표시 · 이어 쓰기 없음. §4.6 · ANALYSIS-016–021). 정한 것이 하나도 없으면(받음 · 받지 않음 · 고름 0) 확인 없이 분석한다(지금 코드 `planTouched`).
+- **다시 분석 · 다른 Frame:** (**B.137 §3.8 ①로 바뀜** — 추천 계획과 같으면 묻지 않음 · 확인 뒤 계획 = 추천) 계획에 받음 · 받지 않음 · 고름이 하나라도 있으면, 1단계 [분석](다른 Frame이든 같은 Frame이든) · 2단계 [다시 분석] 전에 확인을 받는다 — "다시 분석하면 3 · 4단계에서 정한 것이 지워져요" [취소] [다시 분석](문구는 정밀 시안에서 확인). 확인하면 화면 메모리의 계획을 비우고 분석한다 — 분석 요청에 `clearPlan`을 실어 `code.ts`가 분석 **전에** 이 파일 이름의 계획 기록을 지운다(⑧ 2. 따로 계획 저장 요청을 보내지 않는다). 같은 Frame을 다시 분석해도 정한 것을 이어 쓰지 않는다 — 확인 뒤 계획을 **전부 비우고** 새 분석으로 시작한다(2026-12-14 사용자 결정 CG7b-D1 — "맞지 않음" 표시 · 이어 쓰기 없음. §4.6 · ANALYSIS-016–021). 정한 것이 하나도 없으면(받음 · 받지 않음 · 고름 0) 확인 없이 분석한다(지금 코드 `planTouched`).
 - 3 · 4단계는 파일을 바꾸지 않는다(읽기도 하지 않음 — 이미 받은 `snapshot` · `analysis`만 씀). 쓰기 잠금 목록에 넣지 않는다.
 
 **⑧ 저장 · 복구(B.107b — 2026-12-14 사용자 결정 CG7b-D1–CG7b-D8 · 대략 시안 승인)**
@@ -245,8 +246,8 @@
 1. **기록 · 열쇠(§4.6 `CgSavedAnalysis` · `CgSavedPlan`):** 한 파일 · 한 Frame의 기록은 두 항목이다 — 분석 기록(스냅샷 · 분석 결과 · 분석 버전)과 계획 기록(계획 · 계획 버전 · 기댄 분석 버전). 계획 기록을 따로 두어 계획을 바꿀 때마다 큰 스냅샷을 다시 쓰지 않는다. 열쇠 = `cg.saved/{파일 이름}/{Frame id}/analysis` · `…/plan`(파일 이름은 `encodeURIComponent`). 다른 Frame을 분석해 새 기록을 저장하면 **같은 파일 이름의 다른 Frame 기록은 지운다**(CG7b-D1 "전부 비움" — 그래서 파일 **이름**마다 기록은 보통 하나. 지우기에 실패해 둘 이상 남으면 불러오기는 분석 기록의 `savedAt`이 가장 최근인 것만 본다). 파일 이름을 바꾸면 기록을 찾지 못하고(새로 분석), 옛 이름의 기록은 공간이 모자랄 때(아래 5) 지워질 때까지 남는다.
    - **같은 이름의 다른 파일(CG7b-D6의 한계 — 결정대로 둠):** 이름이 같은 파일(예 기본 이름 "Untitled")끼리는 같은 파일로 본다. 그래서 ① 한쪽에서 분석하면 다른 쪽의 기록이 지워지고(다른 Frame 기록 지우기), ② Frame id가 우연히 같고 그 Frame의 이름 · 크기까지 같으면 다른 파일의 기록을 불러온다. ②가 나도 파일은 바뀌지 않는다(3 · 4단계는 읽기만) — [다시 분석]으로 바로잡는다. 생성 직전 다시 읽기(B.108 §5.1-1)가 스냅샷과 실제 Frame의 차이를 막는다.
 2. **언제 저장하나(CG7b-D3):**
-   - **분석 완료:** `code.ts`가 분석을 끝내면 **빈 계획 기록(새 `analysisVersion` · `planVersion` 0 · 계획 = `initPlan(snapshot, analysis)`) → 분석 기록** 순서로 저장하고, 둘 다 성공한 뒤에만 `CG_ANALYSIS`(새 필드 `analysisVersion`)를 보낸다(ANALYSIS-002 · 004 · STATE-003 · 008 — 저장되지 않은 결과는 분석 완료가 아님). 이 순서라 반만 저장돼도 새 분석이 저장소에 남지 않는다 — 계획만 써지고 분석 쓰기가 실패하면 그 계획은 짝이 되는 분석 기록이 없어 쓰이지 않는다(같은 Frame이면 남은 앞 분석과 `analysisVersion`이 다름 · 다른 Frame이면 그 열쇠에 분석 기록 없음). 저장에 성공한 뒤 같은 파일의 다른 Frame 기록을 지운다(지우기 실패는 무시 — 다음 저장 때 다시 지움).
-   - **확인 뒤 비움(⑥):** UI는 ⑥에서 확인하면 "지우기 남음" 표시를 켜고, `CG_ANALYSIS`를 받아들일 때(`reqId`가 맞을 때 — 옛 답은 끄지 않음) 끈다. 켜져 있는 동안 보내는 모든 `CG_ANALYZE`([분석] · [다시 분석] · 오류 상자 [다시 시도] — 메모리 계획이 비어 확인이 다시 뜨지 않아도)에 `clearPlan: true`를 싣는다. `clearPlan`이 있으면 `code.ts`는 분석하기 전에 계획 쓰기 줄에 지우기를 넣어 먼저 받은 계획 쓰기가 모두 끝난 뒤(그래서 지운 계획이 늦게 다시 써지지 않음) 이 파일 이름 아래 계획 기록(`…/plan` — 모든 Frame)을 지운다. 지우기에 실패하면 분석하지 않고 `cg.err.save`로 답한다(UI에는 분석 저장 실패와 같은 오류 · 같은 글. [다시 시도]는 §3.1 규칙대로 새 요청을 만들고, 표시가 켜져 있으므로 `clearPlan`이 실린다). 그래서 지우기에 성공하면 그 뒤 분석이 거절 · 실패 · 반만 저장되어도 저장소에 지우기로 확인한 결정이 남지 않는다(지우기에 실패한 채 플러그인을 닫으면 표시가 사라져 다시 열 때 옛 계획을 불러온다 — 한계) — 다시 열면 앞 분석을 빈 계획으로 불러온다(계획 기록이 없으면 빈 계획 — 4).
+   - **분석 완료:** `code.ts`가 분석을 끝내면 **빈 계획 기록(새 `analysisVersion` · `planVersion` 0 · 계획 = `initPlan(snapshot, analysis)`) → 분석 기록**(**B.137 §3.8 ①로 바뀜** — 계획 = `recommendPlan(snapshot, analysis)` · `planVersion` = 그 계획의 `version`) 순서로 저장하고, 둘 다 성공한 뒤에만 `CG_ANALYSIS`(새 필드 `analysisVersion`)를 보낸다(ANALYSIS-002 · 004 · STATE-003 · 008 — 저장되지 않은 결과는 분석 완료가 아님). 이 순서라 반만 저장돼도 새 분석이 저장소에 남지 않는다 — 계획만 써지고 분석 쓰기가 실패하면 그 계획은 짝이 되는 분석 기록이 없어 쓰이지 않는다(같은 Frame이면 남은 앞 분석과 `analysisVersion`이 다름 · 다른 Frame이면 그 열쇠에 분석 기록 없음). 저장에 성공한 뒤 같은 파일의 다른 Frame 기록을 지운다(지우기 실패는 무시 — 다음 저장 때 다시 지움).
+   - **확인 뒤 비움(⑥):** UI는 ⑥에서 확인하면 "지우기 남음" 표시를 켜고, `CG_ANALYSIS`를 받아들일 때(`reqId`가 맞을 때 — 옛 답은 끄지 않음) 끈다. 켜져 있는 동안 보내는 모든 `CG_ANALYZE`([분석] · [다시 분석] · 오류 상자 [다시 시도] — 메모리 계획이 비어(B.137부터 추천 계획이라) 확인이 다시 뜨지 않아도)에 `clearPlan: true`를 싣는다. `clearPlan`이 있으면 `code.ts`는 분석하기 전에 계획 쓰기 줄에 지우기를 넣어 먼저 받은 계획 쓰기가 모두 끝난 뒤(그래서 지운 계획이 늦게 다시 써지지 않음) 이 파일 이름 아래 계획 기록(`…/plan` — 모든 Frame)을 지운다. 지우기에 실패하면 분석하지 않고 `cg.err.save`로 답한다(UI에는 분석 저장 실패와 같은 오류 · 같은 글. [다시 시도]는 §3.1 규칙대로 새 요청을 만들고, 표시가 켜져 있으므로 `clearPlan`이 실린다). 그래서 지우기에 성공하면 그 뒤 분석이 거절 · 실패 · 반만 저장되어도 저장소에 지우기로 확인한 결정이 남지 않는다(지우기에 실패한 채 플러그인을 닫으면 표시가 사라져 다시 열 때 옛 계획을 불러온다 — 한계) — 다시 열면 앞 분석을 빈 계획으로 불러온다(계획 기록이 없으면 빈 계획 — 4).
    - **계획 변경:** 3 · 4단계에서 계획이 바뀔 때마다 — 받기 · 받지 않기(줄 버튼 · 하위 화면), 축 이름 · 값 이름 입력(글자마다), 기본 Variant · 쓸 멤버, 4단계 체크(Set · 조합 · 단일) — UI가 계획 기록(`CG_ANALYSIS` · 불러오기 답에서 받은 `analysisVersion`을 붙임)을 `code.ts`로 보내고 `code.ts`가 받은 순서대로 쓴다 — 쓰기는 한 줄로 세워 앞 쓰기가 끝난 뒤 다음을 쓴다(마지막에 받은 것이 남는다). 계획 기록은 마지막으로 저장한 분석의 `analysisVersion`(`code.ts`가 메모리에 둠 — 계획을 쓸 때마다 큰 분석 기록을 읽지 않음)과 같을 때만 쓴다(다르면 버림 — 늦게 도착한 옛 계획). 이 값은 분석 · 빈 계획 저장이 둘 다 성공했을 때와 불러오기 답을 보낼 때(기록의 `analysisVersion`으로) 바꾸고, 분석 저장이 실패하면 그대로 둔다.
    - 저장하지 않는 것: 지금 단계 · 하위 화면 · 스크롤 위치 · 1단계 미리보기(`CG_PEEK`).
 3. **저장 실패:**
@@ -255,7 +256,7 @@
 4. **불러오기(다시 열기 — 대략 시안 "같은 파일 · Frame이면 불러옴"):**
    - 도구 목록에서 컴포넌트 만들기 줄로 들어올 때, 화면 메모리에 분석 결과가 없고 분석 중이 아니면 UI가 불러오기를 한 번 요청한다(플러그인을 한 번 열 동안 한 번 — 결과가 있든 없든 다시 묻지 않음). 조용한 읽기다(`CG_PEEK`처럼 진행 테두리 밖 · 쓰기 잠금 중에도 보냄 — clientStorage와 노드 읽기만 함).
    - `code.ts`는 지금 파일 이름의 기록을 찾는다(둘 이상이면 1의 가장 최근 것). 없으면 "없음" — 1단계 그대로(안내 없음). 있으면 Frame id로 노드를 찾아(읽기만 — 선택 · 뷰포트를 바꾸지 않음) **FRAME이고 이름 · 크기가 기록의 스냅샷 루트(`snapshot.nodes[0]`)와 같을 때만**(크기는 스냅샷처럼 `Math.round`한 w · h로 비교 — `read.ts`) 기록을 보낸다(CG7b-D6). 다르거나 없거나 기록 형식이 맞지 않으면(`v` · 필드 확인 실패 — 추정해 고치지 않음, RECOVERY-009) 불러오지 않고 1단계 그대로다(안내 없음). 그 기록은 지우지 않는다 — 그 파일에서 다음 분석을 저장할 때 지워진다(1).
-   - 불러오면: 분석 결과 = 기록의 스냅샷 · 분석, 계획 = 계획 기록(`analysisVersion`이 같을 때만 — 다르거나 없으면 빈 계획) · 계획 버전 그대로. 2단계 결과로 가고(포커스는 §3.1과 같은 결과 트리), 2단계 안내 자리 `#cgStatus2`(고정 줄 위)에 회색 정보 띠 "이전에 분석한 결과를 불러왔어요"(`cg.loaded` — 오류가 아님 · [다시 시도] 없음 · 테두리 · 둥근 모서리 없는 옅은 배경 띠. 2026-12-14 정밀 시안 승인 — `1-loaded-band.png`)를 보인다. 이 띠는 다른 단계로 가거나 [다시 분석]을 누르면 지운다. 답이 왔을 때 화면이 보이지 않으면(이미 도구 목록 · 다른 탭) `CG_ANALYSIS`와 같이 다룬다 — 결과 · 계획을 넣고 2단계로 두며 포커스는 옮기지 않고, 띠는 다시 들어왔을 때 보인다.
+   - 불러오면: 분석 결과 = 기록의 스냅샷 · 분석, 계획 = 계획 기록(`analysisVersion`이 같을 때만 — 다르거나 없으면 빈 계획 · **B.137 §3.8 ①(ㄴ)**: 켜고 끈 것이 없는 계획이면 그 위에 추천을 켬) · 계획 버전 그대로. 2단계 결과로 가고(포커스는 §3.1과 같은 결과 트리), 2단계 안내 자리 `#cgStatus2`(고정 줄 위)에 회색 정보 띠 "이전에 분석한 결과를 불러왔어요"(`cg.loaded` — 오류가 아님 · [다시 시도] 없음 · 테두리 · 둥근 모서리 없는 옅은 배경 띠. 2026-12-14 정밀 시안 승인 — `1-loaded-band.png`)를 보인다. 이 띠는 다른 단계로 가거나 [다시 분석]을 누르면 지운다. 답이 왔을 때 화면이 보이지 않으면(이미 도구 목록 · 다른 탭) `CG_ANALYSIS`와 같이 다룬다 — 결과 · 계획을 넣고 2단계로 두며 포커스는 옮기지 않고, 띠는 다시 들어왔을 때 보인다.
    - 불러오기 답이 오기 전에 사용자가 [분석]을 눌렀으면(분석 중이거나 결과가 생김) 답은 버린다.
    - 불러온 결과는 저장 때의 스냅샷 기준이다 — 그 뒤 Frame 안이 바뀌었을 수 있다. 바뀐 것을 반영하려면 [다시 분석](⑥ 확인 규칙 그대로). 생성 직전의 다시 읽기 · 비교는 B.108(§5.1-1).
 5. **공간 부족(CG7b-D7 · L14 5MB):** 저장(`setAsync`)이 실패하면(실패 이유를 가릴 수 없으므로 어떤 실패든 공간 부족으로 보고 한 번 이 절차를 밟는다) `cg.saved/` 아래 **다른 파일 이름**의 기록을 분석 기록의 `savedAt`이 오래된 것부터 한 파일씩(분석 · 계획 둘 다 — 계획을 최근에 고쳤어도 분석 기록의 `savedAt` 순서) 지우고 다시 저장한다. 지울 것이 없는데도 실패하면 3의 저장 실패다. 생성 · 적용 기록(B.108 · B.111 — §5.3 · §8.4)과 다른 설정(`SETTINGS_KEY` 등)은 지우지 않는다. 지금 파일의 기록도 지우지 않는다.
@@ -604,7 +605,7 @@ Instance Swap
 
 **결정(2026-12-14 사용자):** 4칸 단계 · 매핑과 속성은 미리보기 안 구역/탭 · 목표 "분석 뒤 세트로 만들면 속성이 이렇게가 바로 보이게".
 - **CG15-D1(Q1 A)** 목록의 Set · 단일 줄마다 예고 3줄(Variant · 속성 · 변수 연결)을 늘 보인다.
-- **CG15-D2(Q2 A)** 처음에는 아무것도 켜지 않는다(CG7-D3 유지).
+- **CG15-D2(Q2 A)** 처음에는 아무것도 켜지 않는다(CG7-D3 유지). — **B.137 CG37-D2로 바뀜**: 새 분석은 추천 Set을 켠 채 시작(§3.8 ①).
 - **CG15-D3(Q3 A)** 옛 3 검토의 [받기] / [받지 않기]와 옛 4 범위의 체크는 목록 줄의 **켜기 하나**로 합친다 — 켜면 받기 + 만들기, 끄면 받지 않음.
 
 **① 단계 줄(§3.6 ① 대체)** — "1 분석 › 2 미리보기 › 3 만들기 › 4 적용"(i18n `cg.stepPreview` "미리보기" 새로 · `cg.stepMake` · `cg.stepApply` 그대로, 번호만 바뀜). 갈 수 있는 조건은 옛 단계의 것을 그대로 옮긴다: 1 = 늘 · 2 = 분석 결과가 있을 때(옛 2) · 3 = 켠 것이 1개 이상이고 켠 Set 중 "구성에서 고칠 것"(④)이 없을 때, 또는 만들기 결과가 있을 때(옛 7 `canStep7` + 이 조건 · `mode7 === 'result'`. 매핑 · 속성 오류로는 단계 줄을 잠그지 않음 — 3의 `validate` 상자가 막음, 옛 5 · 6 → 7 그대로) · 4 = 옛 8 `canStep8`. 실행 중(생성 · 적용)에는 모두 잠금(그대로). 분석 중에는 2 · 3 · 4 칸도 잠근다(지금 코드는 분석 중 옛 3 · 4만 잠그고 옛 2 · 5–8은 열림 — 고침). 하위 화면의 앞 칸 "2 미리보기"(목록으로)는 분석 중에도 누를 수 있다. 하위 화면에서는 "2 미리보기 › {단위 이름}"(앞 칸이 버튼 — 목록으로) · "4 적용 › {대상 이름}"(옛 8 하위 그대로). 카드로 감싸지 않는다.
@@ -678,11 +679,134 @@ Instance Swap
 
 - 위 표 밖의 새 문구(예고 ⓐ–ⓒ · 머리 · 부분 제목 · 탭 · 예고 띠 · "분석 자세히" · "구성에서 고칠 것이 있어요" · "Set 구성을 고치세요" · "구성에서 정한 뒤에 보여요" · "켜면 찾은 조합을 모두 만들어요" · [Set으로 만들기] · [Set으로 만들지 않기] · "켜면 고칠 수 있어요")는 이 절 ③ · ④의 따옴표 글이 정본이고 키 이름은 구현 때 정한다. 옛 3단계 줄 버튼 · 상태(`cg.take*` · `cg.state.*` · `cg.reviewHint*` · `cg.scopeHint` · `cg.secTakenSets` 등)는 쓰지 않는다 — 구현 때 지운다.
 
-**⑥ 그대로인 것** — 다시 분석 확인(§3.2 ⑥ — 확인 조건 `planTouched` 그대로) · 저장 · 불러오기(§3.2 ⑧ — 계획 저장 때 = 2 미리보기에서 계획이 바뀔 때마다) · 3 만들기 화면 전체(§3.3 — 승인 목록 · 강제 의존 · 요약 · 실행 · 결과 · 복구) · 4 적용 화면 전체(§3.6) · 실행 중 잠금 · 다른 쓰기와 함께 돌지 않음.
+**⑥ 그대로인 것** — 다시 분석 확인(§3.2 ⑥ — 확인 조건은 **B.137 §3.8 ①로 바뀜**) · 저장 · 불러오기(§3.2 ⑧ — 계획 저장 때 = 2 미리보기에서 계획이 바뀔 때마다) · 3 만들기 화면 전체(§3.3 — 승인 목록 · 강제 의존 · 요약 · 실행 · 결과 · 복구) · 4 적용 화면 전체(§3.6) · 실행 중 잠금 · 다른 쓰기와 함께 돌지 않음.
 
 **⑦ 키보드 · 포커스** — 머리 ‹ · Esc = 도구 목록(그대로). 2 목록에 들어오면 첫 줄의 체크 칸(줄이 없으면 [다시 분석]). 하위 화면에 들어가면 지금 탭 이름(`role="tab"`, ← → 로 탭 옮김 · 옮기면 그 탭이 열림). 하위 화면에서 돌아오면 그 줄의 체크 칸(받을 수 없는 묶음 · 분석 자세히는 그 줄). 창 스크롤 열쇠는 화면에 보이는 단계마다 하나(1 · 2 · 3 · 4 — 내부 번호와 다르면 `screenKey`가 보이는 번호로 바꿈). 하위 화면은 위에서 시작하고 그 스크롤은 저장하지 않는다 — 목록으로 돌아오면 2의 열쇠에 남은 목록 위치(하위 화면에 들어갈 때 목록 위치를 저장하고, 하위 화면에서는 2의 열쇠를 덮어쓰지 않는다).
 
 **⑧ 테스트(구현 때)** — 순수: 켜기 합침(끔 → 받기+전체 · 켬 → 받지 않음 · 섞임 → 전체 · 검사 실패 잠금) · 켠 동안 고치기 반영(맞을 때만 · 고른 조합 유지) · 예고 계산(켠 것으로 친 계획 · 강제 의존 포함 · 다른 줄 켜면 속성 줄 수 바뀜) · 요약 k · n. 흐름 검사: 단계 줄 4칸 · [3 만들기 →] 잠금 툴팁 순서 · 탭 이동 · [‹ 2 미리보기] · [4 적용 →] · 옛 계획 불러오기(받았지만 고르지 않은 묶음 = 끔).
+
+### 3.8 B.137 화면 — 쉽게 보기(그림 미리보기 · 처음부터 추천 켬 · 쉬운 말) (2026-12-22 사용자 결정 CG37-D1–CG37-D3)
+
+**왜:** 사용자 「컴포넌트 사용법이 너무 어려움」(2026-12-22). 대략 시안 A · B · C 중 **C안**(4칸 흐름 그대로 + 보이는 방식 · 말 바꾸기)을 골랐다(대략 시안 `/mnt/project-files/b137/rough/` · `rough-v2/`).
+**범위:** 「2 미리보기」 목록 · 단위 하위 화면의 **보이는 모양**, 새 분석의 **처음 켬 상태**, 컴포넌트 만들기 화면 **전체의 문구**. 4칸 단계(§3.7 ①) · 규칙 · 승인(생성 · 적용 분리) · 계획 모양(`CgPlan`) · 생성(§5) · 적용(§8)은 바꾸지 않는다. 새로 하는 파일 읽기는 그림 찍기(`exportAsync`) 하나 — 파일은 바꾸지 않는다.
+
+**결정(2026-12-22 사용자):**
+- **CG37-D1(Q1 A — 보기 2 「그림」)** Set · 단일 줄에 원본 Frame을 작게 찍은 그림을 만들 모양대로 보인다.
+- **CG37-D2(Q2 A + 「추천대로 켜기」 버튼 없음)** 새 분석은 **바로 만들 수 있는 Set을 처음부터 켠 채** 보인다. 켜는 버튼은 두지 않는다. **CG15-D2 · CG7-D3("처음에는 아무것도 켜지 않음")을 바꾼다.**
+- **CG37-D3(Q3 A)** 쉬운 말은 컴포넌트 만들기 화면 전체(1 분석 · 2 미리보기 · 3 만들기 · 4 적용 · 분석 자세히 · 복구 띠)에 쓴다 — ⑤ 용어 규칙 · ⑥ 문구 표.
+
+**① 처음 켬 — 추천(CG37-D2)**
+- **추천 Set** = `kind === 'set'`(이름 · 근거로 축이 정해진 묶음 — 축 없음 · 충돌 · 분석 중 바뀜 묶음은 아님)이고 지금 입력 그대로 받기 검사(`validateDraft`)를 통과하고 찾은 조합이 2개 이상인 묶음(검사를 통과한 `set` 묶음은 조합 수 = 멤버 수 ≥ 2라 사실상 늘 참 — 방어용 조건). 같은 조합 멤버가 여럿이라 "쓸 멤버"를 골라야 하는 묶음은 검사를 통과하지 못하므로 추천이 아니다.
+- **추천 계획** = 바탕 계획(기본 `initPlan`) 위에 추천 Set마다 목록 켜기와 같은 동작(`takeDraft` + 찾은 조합 전체 — §3.7 ③ "켜기", 지금 `preview.ts`의 `turnOnSet`)을 한 계획. 새 순수 함수 `recommendPlan(snapshot, analysis, base = initPlan(snapshot, analysis))` — `preview.ts`에 둔다(`validate.ts`가 `plan.ts`를 읽으므로 `plan.ts`에 두면 서로 읽게 됨). 추천 여부는 바탕 계획의 입력값 그대로 받기 검사를 돌려 정한다. 단일 Component · 축 없음 묶음은 켜지 않는다. 강제 의존 단위는 지금처럼 켠 단위를 따라 3 만들기에서 더해진다(§3.3 ②).
+- **언제:** (ㄱ) 새 분석 끝(`CG_ANALYSIS`) — code가 분석과 함께 저장하는 계획(지금 `initPlan`)을 `recommendPlan`으로 바꾸고, 화면도 같은 함수로 계획을 만든다(저장 = 화면, 저장 실패 규칙 §3.2 ⑧ 그대로). (ㄴ) 불러오기(`CG_LOADED`)에서 쓸 계획(계획 기록 — `analysisVersion`이 다르거나 없으면 `initPlan`, §3.2 ⑧ 4)이 **켜고 끈 것이 없는 계획**(`planTouched === false` — B.137 전 분석의 빈 계획 포함)이면 그 계획을 바탕으로 `recommendPlan(snapshot, analysis, 그 계획)`을 쓴다(켜기만 더함 — 켜지 않고 고친 축 · 값 이름 · 기본 · 쓸 멤버는 그대로). 이때 `savedPlan` = 불러온 계획 · `plan` = 추천 계획 · `analysisVersion`을 넣은 **뒤에** `persist()`(바뀐 것이 없으면 — 추천 0 — 보내지 않음). 켜고 끈 것이 있는 계획은 그대로(지금 `normalizeLoaded`). (ㄷ) 다시 분석 — (ㄱ)과 같다.
+- **다시 분석 확인(§3.2 ⑥ 바꿈):** `planTouched === false`이거나 지금 계획이 **그 분석의 추천 계획(`recommendPlan(snapshot, analysis)`)과 같으면** 묻지 않는다(추천만 켜진 상태는 "정한 것이 없음"). 같음 = 결정 칸(`drafts`의 state · 축 · 값 이름(Origin 포함) · 기본 · 쓸 멤버 · `taken`(그 안 `version` 제외) · `pickSets` · `pickSingles` · `props` · `maps` — `undefined` ≡ `{}`)이 같음. 계획의 `version`은 보지 않는다. 그래서 꺼진 줄의 이름만 고쳐도 추천이 있는 분석이면 "추천과 다름"이라 묻고, 추천이 0이고 켜고 끈 것도 없으면 묻지 않는다(지금 `planTouched`와 같음) — 의도한 차이(추천이 있으면 고친 이름도 잃지 않게 묻는다). 확인한 뒤(⑥) 화면 메모리의 계획은 `initPlan`이 아니라 `recommendPlan(지금 결과)`로 둔다(새 분석이 실패해도 다음 [다시 분석]에서 다시 묻지 않도록 — 지금 screen.ts의 확인 뒤 `initPlan` 자리).
+- **안내(목록 머리 아래 회색):** 켠 **Set**이 1개 이상 → `cg.previewHint` "Sets that are ready are on. Turn off what you don’t need." · 켠 Set이 0개 → `cg.previewHintNone` "Turn on what to create."(단일만 켜져 있어도 이 문구 — 지금처럼 앞 문장에 붙이지 않고 둘 중 하나만).
+- 추천인지 표시하는 꼬리 · 태그는 두지 않는다(켜져 있음 = 추천).
+
+**② 2 미리보기 목록 — 보이는 모양(§3.7 ③ 바꿈)**
+- 목록 머리(회색): `cg.pvHead` "Frame “{name}” · {a} component {a#set|sets} · {b} {b#component|components}"(셈은 §3.7 ③ 그대로).
+- **부분 제목:** `cg.pvSecSet` "Component sets · {s} / {a} on" · `cg.pvSecSingle` "Components · {s} / {b} on".
+- **줄 모양(Set · 단일):** 1줄째 [체크] 이름(+ 꼬리) + 오른쪽 ›(그대로). 그 아래 예고 3줄(§3.7 ③ ⓐ ⓑ ⓒ)을 **요약 1줄 + 그림 줄**로 바꾼다.
+  - **요약 1줄(회색 · 들여쓰기):** 부분을 " · "로 잇는다 — ⓐ(Set만) `cg.pvVariant` / `cg.pvVariantOf` + 빠진 조합이 있으면 `cg.setScopeMissing` · ⓑ 켠 속성이 있으면 종류(강조 색) + 이름 앞 셋 + `cg.pvMore`(지금 머리 "Properties "(`cg.stepProps`)는 뺌 — 종류 글자가 머리 노릇), 없으면 `cg.pvPropNone` / `cg.propNoneOn` · ⓒ `cg.mapSummary` / `cg.mapNone` / 읽는 중 · 실패 문구. 오류 꼬리(`cg.pvFix` · `cg.pvNameErr` · `cg.mapTailErr` — 경고 색)는 그대로 맨 끝. 축 이름 · 값 나열("Size Small·Large × …")은 요약에서 빼고 그림 밑 이름표로 옮긴다. 계산은 §3.7 ③ "예고의 계산" 그대로.
+  - **꺼져 있고** 받기 검사를 못 통과하는 줄(축 없음 · 쓸 멤버 고르기 · 이름 글자 · 값 겹침 등 `validateDraft`의 모든 사유 — 지금 `cg.offFixNote` · `cg.pvAfterConfig` 두 줄)은 요약 1줄 = `cg.offFixNote` "Finish the variants first"(경고 색 · 사유와 상관없는 말 — 사유는 지금처럼 체크 칸 툴팁 `cg.issue.*`). 줄 › 로 들어가는 탭은 지금 규칙 그대로(그 단위의 마지막 탭, 처음이면 「Variants」). 같은 키를 쓰는 하위 화면 띠도 같은 문구. **켜져 있는데**(섞임 포함) 고친 입력이 검사를 못 통과하는 줄(`fixKeys`)은 지금처럼 받은 값(`taken`) 기준 요약 + 끝에 `cg.pvFix` 꼬리(경고 색)이고, 그림도 받은 값 기준(아래 "받을 수 있음")이다.
+  - **그림 줄(CG37-D1):** 요약 줄 아래, 같은 들여쓰기. 카드 모양 없음(테두리 · 배경 · 둥근 모서리 없음 — 그림 자체만, CLAUDE.md "카드 안 카드").
+    - Set(받을 수 있음): **켠 것으로 친 계획**(§3.7 ③ "예고의 계산" — 지금 `prevOf(id).p`)의 그 묶음 draft로 `takenCombos(d).found` 순서대로(꺼진 줄의 draft는 `taken`이 없어 지금 계획으로는 0개 — 반드시 켠 것으로 친 계획으로) 조합마다 그림 하나 — 그 조합에 쓰는 멤버(`use[combo]`, 없으면 그 조합의 첫 멤버)의 노드. 그림 밑 이름표(회색 작은 글 한 줄, 넘치면 …) = 값을 " · "로 이음(예 "Small · Primary"). 기본 Variant 표시는 이름표에 붙이지 않는다(96px 칸에서 잘림 — 기본은 하위 화면 띠의 "default …"와 「Variants」 탭에서 보임). 줄이 섞임(일부만 켬)이면 꺼진 조합의 그림 · 이름표는 흐리게(불투명도 0.4). 줄이 꺼져 있으면 찾은 조합 전체를 흐리지 않고 보인다(켜면 이렇게 됨).
+    - Set(꺼져 있고 받기 검사 못 통과 · 축 없음 묶음): 멤버마다 그림(묶음 멤버 순서), 이름표 = 멤버 레이어 이름.
+    - 단일: 그림 하나, 이름표 없음.
+    - 그림은 한 줄에 **최대 6개**, 넘으면 7번째 자리에 회색 "+{n}"(`cg.thumbMore`). 줄바꿈하지 않는다.
+  - **그림 크기:** 칸 높이 40px · 너비는 비율대로 최대 96px(넘는 쪽에 맞춰 줄임 — 잘라 내지 않음), 이름표 너비 = 그림 칸 너비(최소 56px). 그림 사이 8px. 줄 아래 여백은 지금 예고 줄과 같다.
+  - **그림이 없을 때:** 찍는 중 = 같은 크기의 옅은 칸(배경 `--color-surface-secondary` — 하위 화면 띠(`.cg-band2`, 배경이 같은 색) 안에서는 `--color-surface-primary`, 글 없음) · 찍지 못함(노드 없음 · 숨김 · 크기 0 · 실패) = 같은 칸 + 회색 "—". 오류 상자 · Toast는 띄우지 않는다(그림은 보조 — 만들기를 막지 않음).
+- **「더 보기」(접기):** §3.7 ③의 3부분(Set으로 만들 수 없는 묶음)과 4부분(분석 자세히)을 한 줄 단추 아래로 접는다 — 단추 `cg.pvMoreBtn` "More · {c} can’t combine · analysis details"(c = 3부분 줄 수, 0이면 "More · analysis details" `cg.pvMoreBtn0`) + 펼침 표시(▸ / ▾ · `aria-expanded`). 처음 닫힘. 펼침 상태는 화면 메모리(같은 분석 동안 유지, 새 분석 · 불러오기에서 닫힘). 펼친 안은 §3.7 ③ 3 · 4부분 그대로(제목 · 줄 · ›).
+- 아래 요약 · 고정 줄 · 잠금은 §3.7 ③ 그대로(문구만 ⑥).
+
+**③ 단위 하위 화면(§3.7 ④ 바꿈)**
+- 예고 띠의 1–3줄 아래에 그림 줄을 하나 더한다 — ②와 같은 규칙이되 **최대 12개 · 줄바꿈 함**(띠 안, 띠 배경 위 — 그림에 테두리 · 배경 없음). 띠의 줄 한 줄 자르기 규칙(`.cg-band2 > div` nowrap · …)은 그림 줄에는 쓰지 않는다.
+- 탭 이름: Set 「Variants」 · 「Properties {p}」 · 「Variables {r}」(`cg.tabConfig` "Setup" → "Variants" — 나머지 둘은 지금 그대로).
+
+**④ 그림 찍기 — 읽기만(CG37-D1)**
+- **메시지(새):** UI → code `CG_THUMBS { reqId, ids: string[] }`(노드 id — 분석 스냅샷 `SnapNode.id`) · code → UI `CG_THUMBS_RESULT { reqId, items: { id, png?: Uint8Array }[] }`(`png` 없음 = 찍지 못함).
+- **code:** id마다 `figma.getNodeByIdAsync(id)` → 없거나 `exportAsync`가 없는 노드 · `visible === false` · 너비나 높이 0이면 `png` 없음. 그 밖은 `exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: s } })`, `s = min(192 / width, 80 / height, 2)`(②의 칸을 2배로 채우는 크기 — 2배를 넘겨 키우지 않음). 예외는 그 id만 `png` 없음. 노드가 지금 보이지 않는 페이지에 있을 때(dynamic-page — 불러오기 뒤) 페이지를 먼저 불러와야 하는지, 조상이 숨겨진 노드의 그림이 어떻게 나오는지는 구현 때 실기로 확인하고 여기에 적는다(안 되면 `png` 없음). 파일은 바꾸지 않으므로 `cg.readOnlyNote`는 그대로 맞다. 쓰기 잠금(§3 끝 — 실행 중)과 상관없이 돈다(읽기만).
+- **UI:** 화면에 들어오는 줄(위아래 200px 여유)의 그림만 요청한다. 한 번에 최대 12개 · 한 요청이 끝나야 다음 요청. 받은 그림은 `id → objectURL`로 기억하고 같은 분석 동안 다시 찍지 않는다. 새 분석 · 불러오기 · 도구를 떠날 때(§3.7 ⑦ 머리 ‹ · Esc) 기억을 비우고 URL을 놓는다. 옛 `reqId` 답은 버린다(지금 다른 CG 요청과 같은 방식). 새 분석 · 불러오기 · 떠날 때 기다리는 요청 번호를 0으로 되돌리고 대기열을 비운다(옛 답을 기다리느라 멈추지 않게).
+- 분석 뒤 사용자가 캔버스에서 노드를 고쳐도 그림은 다시 찍지 않는다(같은 분석 동안 — 바뀜 판단은 지금처럼 3 만들기의 검사가 한다).
+
+**⑤ 용어 규칙(CG37-D3 — 화면 글은 영어 · SC-D28 · B.125)**
+- Figma 용어는 그대로 둔다: component · component set · variant · property · Boolean · Instance Swap · instance · variable · frame · layer.
+- 우리 말을 쉬운 말로: candidate → 빼거나 "found" · Hold → "not included" · Conflict → "shapes differ" · unit → "item" · member → "frame" · spot → "place"(변수가 붙은 자리) · 켠 매핑 줄 수는 "variable link"(한 자리 = 한 link — 서로 다른 변수 수가 아님) · Setup → "Variants" · Single components → "Components" · Sets → "Component sets" · Required · child → "inside another — created with it" · Loop → "contains itself".
+- 번호 단추(`3 Create →` · `‹ 2 Preview` …)와 상태 문구(Created · Applied …)는 바꾸지 않는다.
+
+**⑥ 바뀌는 문구(i18n — 영어 원문 · 이 표가 정본, 정밀 시안에서 확인)**
+
+| 키 | 지금 | B.137 |
+|---|---|---|
+| `cg.pvHead` | Frame “{name}” · {a} set {a#candidate\|candidates} · {b} single | Frame “{name}” · {a} component {a#set\|sets} · {b} {b#component\|components} |
+| `cg.previewHint` | Turn on what to create. Sets will look like this. | Sets that are ready are on. Turn off what you don’t need. |
+| `cg.previewHintNone` | ␣Nothing is on yet. | Turn on what to create.(앞 문장 없이 홀로) |
+| `cg.pvSecSet` | Sets · {s} / {a} on | Component sets · {s} / {a} on |
+| `cg.pvSecSingle` | Single components · {s} / {b} on | Components · {s} / {b} on |
+| `cg.offFixNote` | Set it up to turn it on | Finish the variants first |
+| `cg.pvSecBlocked` | Groups that can't be sets · {c} | Can’t combine · {c} |
+| `cg.pvAfterConfig` | Properties and variables show after setup | Properties and variables show once the variants are done |
+| `cg.pvFix` | ␣· fix the setup | ␣· fix the variants |
+| `cg.pvLockFix` | Fix the set setup | Fix the variants first |
+| `cg.tabConfig` | Setup | Variants |
+| `cg.pvSummary` | {k} {k#unit\|units} · {n} {n#variant\|variants} | {k} {k#item\|items} · {n} {n#variant\|variants} |
+| `cg.candSub` | (suggestions — nothing chosen yet) | (what we found) |
+| `cg.summary` | Candidates {n} · sets {g} · singles {s} · instances {i} | Found {n} · sets {g} · components {s} · instances {i} |
+| `cg.summaryHeld` | Hold {h} | Not included {h} |
+| `cg.secSets` | Component set candidates | Component sets found |
+| `cg.secSingles` | Single component candidates | Components found |
+| `cg.grpPlain` | Regular candidates | Frames |
+| `cg.grpIcon` | Icon frame candidates | Icon frames |
+| `cg.secProps` | Property candidates | Properties found |
+| `cg.secHeld` | Hold · left out | Not included |
+| `cg.held.conflict` | Hold · conflict | Not included · shapes differ |
+| `cg.held.noAxis` | Hold · no Variant | Not included · no variant names |
+| `cg.held.changed` | Hold · changed while analyzing | Not included · changed while analyzing |
+| `cg.held.insideComponent` | Hold · inside a component | Not included · inside a component |
+| `cg.heldMembersNote` | Members are also in single candidates | These frames can still be made one by one |
+| `cg.noAxisNote` | Add a Variant to turn it on | Name the options to turn it on |
+| `cg.tailCand` | Candidate | Found |
+| `cg.tailParent` | In parent candidate {name} | Inside {name} |
+| `cg.tailBoolLink` | Also a Boolean candidate | Can also be a Boolean |
+| `cg.tailCandLink` | Also a candidate | Can also be a component |
+| `cg.tailConflictMember` | Member of a conflict group | Shapes differ from similar frames |
+| `cg.evConflictName` | Conflict — base names {names} | Shapes differ — base names {names} |
+| `cg.evConflictDiff` | Conflict — differences scattered across members: {d} | Shapes differ — differences don’t line up: {d} |
+| `cg.evCount` | {e} {e#reason\|reasons} | {e} {e#clue\|clues} |
+| `cg.membersLabel` | Members: | Frames: |
+| `cg.boundSummary` | {n} {n#spot\|spots} with variables — {groupsPart} | {n} {n#place\|places} use variables — {groupsPart} |
+| `cg.boundNone` | No spots with variables | Nothing uses variables |
+| `cg.blocked.conflict` | Conflict — single components only | Shapes differ — make them one by one |
+| `cg.blockedHint.conflict` | Conflicting reasons — use single components instead | These frames differ too much to combine. Turn them on under Components |
+| `cg.blockedHint.changed` | Members changed while analyzing — analyze again | Frames changed while analyzing — analyze again |
+| `cg.subHintSet` | Edit Variant names and values. Pick the default variant from found ones. Filled by analysis | Rename variants and values if you like. Pick the default. “Auto” means we filled it in |
+| `cg.subHintNoAxis` | Name a Variant and values to make a set. Values come from the {from}. | Name the variant and its values to combine these. Values come from the {from}. |
+| `cg.subHintNoAxisPlain` | Name a Variant and values to make a set. | Name the variant and its values to combine these. |
+| `cg.colMember` | Member | Frame |
+| `cg.colUse` | Member to use | Frame to use |
+| `cg.useAria` | {name} — member for this variant | {name} — frame for this variant |
+| `cg.issue.dupPick` | Pick one member for each repeated variant | Some frames look the same — pick one for each |
+| `cg.makeHint` | Check the sets and singles to create. Ones turned off won't be created. | Check what to create. Ones turned off won’t be created. |
+| `cg.makeForced` | Required · child | Inside another — created with it |
+| `cg.makeCycle` | Loop · Hold | Contains itself — skipped |
+| `cg.makeSummary` | {k} {k#unit\|units} · {n} {n#variant\|variants} to create | {k} {k#item\|items} · {n} {n#variant\|variants} to create |
+| `cg.makeNone` | Turn on at least one unit | Turn on at least one item |
+| `cg.needChild` | A child component is required | It’s inside another — it has to be created too |
+| `cg.mapSummary` | {r} {r#spot\|spots} to connect | {r} variable {r#link\|links} |
+| `cg.makeMapTail` | ␣· {r} {r#spot\|spots} to connect | ␣· {r} variable {r#link\|links} |
+| `cg.mapColTarget` | Spot | Where |
+| `cg.genReason.childFail` | Couldn't place the child component | Couldn’t place the component inside it |
+| `cg.genReason.propChanged` | Property spots changed · check in 2 Preview | Properties changed · check in 2 Preview |
+| `cg.genReason.unclear` | Doesn't match the record · Hold | Doesn’t match the record · skipped |
+| `cg.recRow` | {name} · {at} · unit {i}/{m} | {name} · {at} · item {i}/{m} |
+
+- 새 키: `cg.thumbMore` "+{n}" · `cg.pvMoreBtn` "More · {c} can’t combine · analysis details" · `cg.pvMoreBtn0` "More · analysis details".
+- 위 표 밖의 `cg.*` 문구는 그대로 둔다. 키 이름은 바꾸지 않는다(문구만).
+- 이 명세 §3.1–§3.7에 남은 옛 문구는 바꾸지 않는다(그 당시 기록) — 화면 문구의 정본은 `src/lib/i18n.ts`와 이 표.
+
+**⑦ 그대로인 것** — 4칸 단계 · 단계 사이 이동(§3.7 ②) · 켜기 동작(CG15-D3) · 「Properties」 · 「Variables」 탭 내용 · 3 만들기 · 4 적용 화면 구조(문구만 ⑥) · 저장 모양 · 실행 잠금 · 키보드(§3.7 ⑦ — 「더 보기」 단추는 목록 끝 Tab 순서에, 펼치면 그 아래 줄들이 이어짐).
+
+**⑧ 테스트(구현 때)** — 순수: `recommendPlan`(set · 검사 통과 · 조합 2+만 켬 · 축 없음 · 충돌 · 쓸 멤버 필요 · 조합 1은 끔 · 단일 끔) · 추천과 같은 계획이면 다시 분석 확인 없음, 한 칸이라도 바꾸면 확인 · 확인 뒤 메모리 계획 = 추천 · 불러온 계획이 켜고 끈 것이 없으면 그 위에 추천(고친 이름 유지) · 그림 대상 id(조합 순서 · `use` 우선 · 최대 6 + 나머지 수 · 섞임 흐림). 흐름 검사(`verify-bind-flow`): 기존 B.115 검사 중 "처음 아무것도 켜지 않음" · `Nothing is on yet.` · 다시 분석하면 비움 · 옛 머리 · 부분 제목 · 탭 이름 기대값을 이 절대로 바꾼다 · 새 분석 뒤 추천 줄 켬 · [3 만들기 →] 풀림 · 「더 보기」 닫힘/펼침 · 그림 칸(가짜 `CG_THUMBS_RESULT` — 있음 · 없음 "—") · 탭 이름 「Variants」 · ⑥ 문구 몇 개.
 
 ### 3.9 B.138 비슷한 카드 묶기 — 아이콘은 한 칸 · 색은 Variant · 아이콘은 Instance swap (2026-12-22 사용자 결정 CG38-D1–CG38-D7)
 
@@ -1324,7 +1448,7 @@ interface CgApplyRecord {             // 열쇠 cg.apply/{encodeURIComponent(파
 | 순수 | 후보 탐색(컨테이너 제외 · 모든 깊이 · 아이콘 · 숨김/잠금 · 부모·자식 · id 중복) · 구조 지문(순서 다름 = 다름 · 이름/크기/색 제외) · 묶음(근거 2개 · 1개면 단일 · 충돌이면 보류) · Variant(찾은 값만 · 크기만 다름은 축 아님 · 전체/찾은 조합 수 · 빠진 조합 비생성) · 아이콘 두 목록 연결 · m0–m6 | B.106 |
 | 순수 | 조합(찾은 조합 안에서만 · 한 조합 멤버 둘 · 기본 Variant) · 받기 조건 · 미리 채운 값 · 단일 목록 · `ValueSpec` 우선순위 · 맞지 않음 표시 | B.107a(맞지 않음 표시는 값 · 매핑이 생기는 B.109 — 다시 분석은 계획을 비우므로 B.107b에 없음, CG7b-D1. B.109 매핑은 표시 대신 줄 상태 — §4.6) |
 | 순수 · clientStorage 목 | `store.ts`: 기록 열쇠(파일 이름 인코딩) · 형식 확인(깨진 기록 불러오지 않음) · Frame 대조(이름 · 반올림 크기 다름 = 안 불러옴) · `analysisVersion` 다른 계획 버림 · 같은 이름 기록 둘이면 최근 것 · 같은 이름 다른 파일은 같은 파일로 봄(한계 고정) · 다른 Frame 기록 지움 · 공간 부족 때 다른 파일 기록만 오래된 순으로 지움 · 계획 쓰기 줄 세우기(마지막 것이 남음) | B.107b |
-| Figma 목 | `code.ts` `CG_ANALYZE`: 빈 계획 → 분석 순서 저장 · 어느 쪽이든 저장 실패면 `CG_ANALYSIS` 없이 `cg.err.save` · 반만 저장돼도(같은 Frame · 다른 Frame) 다시 열면 앞 분석 · `clearPlan`이면 분석 전에 계획 기록 지움(지우기 실패면 분석 안 함) · 불러온 뒤 계획 저장이 쓰임(`analysisVersion` 맞춤) · 지우기는 먼저 받은 계획 쓰기 뒤 · 지우기 남음 표시 동안 [분석] · [다시 분석] · [다시 시도]에 `clearPlan` | B.107b |
+| Figma 목 | `code.ts` `CG_ANALYZE`: 빈 계획(B.137부터 추천 계획) → 분석 순서 저장 · 어느 쪽이든 저장 실패면 `CG_ANALYSIS` 없이 `cg.err.save` · 반만 저장돼도(같은 Frame · 다른 Frame) 다시 열면 앞 분석 · `clearPlan`이면 분석 전에 계획 기록 지움(지우기 실패면 분석 안 함) · 불러온 뒤 계획 저장이 쓰임(`analysisVersion` 맞춤) · 지우기는 먼저 받은 계획 쓰기 뒤 · 지우기 남음 표시 동안 [분석] · [다시 분석] · [다시 시도]에 `clearPlan` | B.107b |
 | 순수 | `mapplan.ts`: 줄 만들기(H1 — 후보 없고 연결 없는 필드 줄 없음 · 자식 단위 자리 뺌 · 크기는 FIXED만 · 간격 사이 자동 뺌 · 이전 기록은 크기 · 색 줄 없음) · 후보(값 같음 · 타입 · 용도 · 거울 뺌 · 용도 예외 없음 · S2-P5 순서) · 처음 값(자동 켬 · `existing` 끔) · 상태(`mismatch` · `scope` · `missing` · `existing` · `ok` 순서) · 다시 읽기(`suggested` 다시 제안 · `user` 유지 + 상태) · 줄 열쇠(쓸 멤버 바꿈 = 새 줄) · `validate` `mapping`(켠 오류 줄만) · `GenUnit.mappings`(켠 단위의 만들 조합 · 켠 줄) | B.109 |
 | Figma 목 | `mapping.ts`: 직전 검사(값 · 용도 · 변수 지워짐 · 필드 없음 → 그 단위와 조상만 `held`) · 연결 뒤 다시 읽기 실패 → 그 단위 실패 · 그 단위 노드만 정리 · 원본 연결 불변(`existing` 바꿔 붙임 포함) · 변수 용도 · 값 불변 | B.109 |
 | 순수 | `propplan.ts`: 단위 소속(만들 단위 중 가장 가까운 것 · 만들지 않는 감싸는 후보 건너뜀 · 자식 단위 자리 안은 부모에 없음 · Set은 모든 만들 Variant에서 소속일 때만) · 같은 값(보이기 · 메인 key — 다르면 잠금 · 글자는 달라도 perVariant 켬 — B.138 ④-T) · 서식 섞임 끔 · 처음 값 모두 켬 · 자동 이름 순번(VARIANT 이름 포함 · 사용자 이름 유지) · 줄 열쇠 · `props` 반영(사용자 결정만) · `validate` 이름 검사(켠 줄만) · `GenUnit.props` | B.110 |
@@ -1353,6 +1477,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 | B.112 | VERIFY 갭 보강 + FT 실기(§12.2 — 14항 = VERIFY-001–013 + Variable 스냅샷, L1–L14 대조 · 갭 G1–G8 · FT-010 · 014 skip). 이 초안 PR은 문서만 | 있음(구현 PR — 검증 읽기 · 실패 처리) | 자동 · 실기를 나눈 보고(`b112-verify-report.md`) · 14항 갭 0 또는 사유 |
 | B.114 | 결과 숫자 "성공 · 취소 · 실패"(0 뺌) · 성공 줄(§3.3 ⑨ — CG14-D2 · D3, 디자인 비평 2). 단계 줄 회색 6(CG14-D1)은 B.110이 먼저 들어가 쓰지 않음 | 없음(화면 문구 · 요약 계산만) | 순수 테스트(`genResultSummary` 세는 법 · 줄 순서) · 흐름 검사(결과 머리 · 줄) |
 | B.115 | 화면 단계 재편 4칸(1 분석 · 2 미리보기 · 3 만들기 · 4 적용 — §12.1). 옛 2–6을 「2 미리보기」 목록 + 단위 하위 화면 탭(구성 · 속성 · 매핑)으로. 규칙 · 승인 · 계획 모델 그대로 | 없음(화면 단계 · 문구만) | 대략 시안 · 이름 표 확인 → 명세 검토 중대 0 → 정밀 시안 → 흐름 검사(단계 줄 · CTA) |
+| B.137 | 쉽게 보기(§3.8 — CG37-D1–D3): 2 미리보기 그림(`exportAsync` 읽기만 · `CG_THUMBS`) · 요약 1줄 · 「더 보기」 접기 · 새 분석은 추천 Set 켬(`recommendPlan` — CG15-D2 바꿈) · 다시 분석 확인은 추천과 다를 때만 · 화면 전체 쉬운 말(⑥ 표) | 없음(그림 찍기는 읽기만) | 정밀 시안 확인 · 순수 · 흐름 검사(§3.8 ⑧) · 실기 |
 
 ### 12.1 B.115 — 단계 재편 4칸 (2026-12-14 · Q1–Q3 A 확정, 대략 수준)
 
@@ -1396,7 +1521,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 
 **④ 결정(2026-12-14 사용자 — Q1–Q3 모두 A):**
 - **CG15-D1(Q1 A)** 2 미리보기 목록의 Set · 단일 줄마다 예고 3줄(Variant 수 · 축 값 / 속성 종류와 이름 / 변수 연결 곳 수)을 늘 보인다. 없는 줄은 "속성 없음"처럼 한 줄로 줄인다.
-- **CG15-D2(Q2 A)** 처음에는 아무것도 켜지 않는다(CG7-D3 유지). [3 만들기 →]은 켠 것이 1개 이상일 때만 풀린다.
+- **CG15-D2(Q2 A)** 처음에는 아무것도 켜지 않는다(CG7-D3 유지 — **B.137 CG37-D2로 바뀜**, §3.8 ①). [3 만들기 →]은 켠 것이 1개 이상일 때만 풀린다.
 - **CG15-D3(Q3 A)** 옛 3 검토의 [받기] / [받지 않기]는 목록 줄의 켜기 하나로 합친다. 켜면 받기와 만들기가 함께 된다. 끄면 받지 않음과 같다(Set 후보는 멤버를 만들지 않음 — CG7-D9 · 축 없음 묶음은 멤버가 단일 부분으로 돌아감). 하위 화면 「구성」 탭의 [Set으로 만들지 않기]는 줄을 끄고 목록으로 돌아간다. 보류 · 축 없음 줄은 「구성」 탭에서 축 이름을 주면 켤 수 있다(CG7-D1), 보류 · 충돌 줄은 켤 수 없다(CG7-D4).
 - 저장된 옛 계획은 옮기지 않고 그대로 쓴다(계획 모양이 같음 — §3.7 범위). 창 스크롤 열쇠는 `tools:component:1`–`4`(§3.7 ⑦).
 

@@ -37,8 +37,8 @@ import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
 function send(msg: UiToCode): void {
   // 고치기 저장은 '다시 시도'로 다시 보내지 않는다(옛 base로 다시 보내면 안 된다 — 팝업 안에서 다룬다).
-  // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③). Arrange variants 읽기(AV_PEEK)도(ia-v4 §4.12 ②).
-  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'AV_PEEK') lastSentMsg = msg;
+  // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③). 그림 찍기(CG_THUMBS · §3.8 ④)도. Arrange variants 읽기(AV_PEEK)도(ia-v4 §4.12 ②).
+  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'CG_THUMBS' && msg.type !== 'AV_PEEK') lastSentMsg = msg;
   opSent(msg); // 최소화 진행 테두리(§4.9) — 사용자가 일으킨 작업만 센다
   parent.postMessage({ pluginMessage: msg }, '*');
 }
@@ -5063,6 +5063,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (changed && activeTab === 'tools') screenScroll.set(screenKey(), window.scrollY);
   if (changed && prev === 'palette') palDeferred = false; // 화면을 떠나면 미룸을 내린다(들어올 때 다시 보냄)
   if (changed) toolDeferred = false;
+  if (changed && prev === 'component') cg.leave(); // B.137 그림 기억 비움(generator.md §3.8 ④)
   if (changed && sc === 'ts') { tsRebuild = true; tsSelReset(); } // 새로 들어옴 — 응답이 오면 줄을 새로 짓는다(T-P11) · 읽은 모습은 기본으로(T-D28)
   toolScreen = sc;
   $('toolList').hidden = sc !== 'list';

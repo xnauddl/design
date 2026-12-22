@@ -1048,7 +1048,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-page { outline: none; padding-bottom: var(--space-4); }
     /* 불러옴 안내(generator.md §3.2 ⑧ 4 — B.107b): 테두리 · 둥근 모서리 없는 옅은 배경 띠(카드 아님). */
     /* 2 미리보기 · 3 만들기 · 4 적용 상태 상자(§3.2 ⑧ 3 · §3.7 ③) — 목록이 길어도 아래 고정 줄 바로 위에 보인다. */
-    #cgStatus2:not(:empty), #cgStatus7:not(:empty), #cgStatus8:not(:empty) { position: sticky; bottom: 53px; z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
+    #cgStatus2:not(:empty), #cgStatus7:not(:empty), #cgStatus8:not(:empty) { position: sticky; bottom: calc(53px + var(--app-bar-h)); z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }
     .status.info { background: var(--color-surface-secondary); color: var(--color-text-secondary); padding: var(--space-2) var(--space-3); }
     .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-normal); margin-bottom: var(--space-3); }
     .cg-auto { color: var(--color-text-link); margin-left: var(--space-1); }
@@ -1108,6 +1108,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-band2 { background: var(--color-surface-secondary); padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); line-height: var(--line-height-normal); margin-bottom: var(--space-2); }
     .cg-band2 > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cg-band2 > div + div { color: var(--color-text-secondary); }
+    /* B.137 그림 줄(generator.md §3.8 ② · ③) — 칸 = 높이 40 · 너비 ≤96 · 간격 8 · 테두리 · 배경 · 둥근 모서리 없음(그림 자리만 옅은 칸) */
+    .cg-th-row { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-1); overflow: hidden; }
+    .cg-th-row.cg-th-wrap { flex-wrap: wrap; row-gap: var(--space-2); margin-top: var(--space-2); }
+    .cg-th { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-0-5); flex: 0 0 auto; max-width: 96px; min-width: 0; }
+    .cg-th-dim { opacity: 0.4; }
+    .cg-th-box { display: flex; align-items: center; justify-content: center; height: 40px; max-width: 96px; overflow: hidden; background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+    .cg-band2 .cg-th-box { background: var(--color-surface-primary); }
+    .cg-th-box.cg-th-img { background: none; justify-content: flex-start; }
+    .cg-th-box > img { display: block; max-width: 96px; max-height: 40px; object-fit: contain; }
+    .cg-th-lb { display: block; max-width: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-th-more { display: flex; align-items: center; height: 40px; font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+    .cg-pv-caret { display: inline-block; width: 1em; }
     .cg-tabs { margin-bottom: var(--space-2); }
     .cg-tabpanel { outline: none; }
     .cg-combos { margin-top: var(--space-2); }
@@ -2090,7 +2102,7 @@ button.ds-tag { border: 0; cursor: pointer; }
               <div class="cg-box" id="cgTree" tabindex="0" aria-labelledby="cgTreeHead"></div>
             </div>
             <div class="cg-col cg-col--cands">
-              <div class="cg-col-h"><span id="cgCandHead" data-i18n="cg.candHead">Analysis result</span> <span class="cg-col-sub" data-i18n="cg.candSub">(suggestions — nothing chosen yet)</span></div>
+              <div class="cg-col-h"><span id="cgCandHead" data-i18n="cg.candHead">Analysis result</span> <span class="cg-col-sub" data-i18n="cg.candSub">(what we found)</span></div>
               <div class="cg-box" id="cgCands" tabindex="0" aria-labelledby="cgCandHead"></div>
             </div>
           </div>
@@ -2641,32 +2653,35 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.toMake": "3 Create \u2192",
     "cg.backPreview": "\u2039 2 Preview",
     "cg.backList": "\u2039 Back to list",
-    "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} set {a#candidate|candidates} \xB7 {b} single",
-    "cg.previewHint": "Turn on what to create. Sets will look like this.",
-    "cg.previewHintNone": " Nothing is on yet.",
-    "cg.pvSecSet": "Sets \xB7 {s} / {a} on",
-    "cg.pvSecSingle": "Single components \xB7 {s} / {b} on",
-    "cg.pvSecBlocked": "Groups that can't be sets \xB7 {c}",
+    "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} component {a#set|sets} \xB7 {b} {b#component|components}",
+    "cg.previewHint": "Sets that are ready are on. Turn off what you don\u2019t need.",
+    "cg.previewHintNone": "Turn on what to create.",
+    "cg.pvSecSet": "Component sets \xB7 {s} / {a} on",
+    "cg.pvSecSingle": "Components \xB7 {s} / {b} on",
+    "cg.pvSecBlocked": "Can\u2019t combine \xB7 {c}",
     "cg.pvDetail": "Analysis details \xB7 {i} existing {i#instance|instances} \xB7 {j} {j#icon|icons}",
     "cg.detailName": "Analysis details",
     "cg.pvVariant": "{v} {v#variant|variants}",
     "cg.pvVariantOf": "{s} of {m} {m#variant|variants}",
-    "cg.offFixNote": "Set it up to turn it on",
-    "cg.pvAfterConfig": "Properties and variables show after setup",
-    "cg.pvFix": " \xB7 fix the setup",
+    "cg.offFixNote": "Finish the variants first",
+    "cg.pvAfterConfig": "Properties and variables show once the variants are done",
+    "cg.pvFix": " \xB7 fix the variants",
     "cg.pvKind.TEXT": "Text",
     "cg.pvKind.BOOLEAN": "Boolean",
     "cg.pvKind.INSTANCE_SWAP": "Swap",
     "cg.pvMore": " +{n} more",
+    "cg.thumbMore": "+{n}",
+    "cg.pvMoreBtn": "More \xB7 {c} can\u2019t combine \xB7 analysis details",
+    "cg.pvMoreBtn0": "More \xB7 analysis details",
     "cg.pvNameErr": " \xB7 {x} name {x#error|errors}",
     "cg.pvPropNone": "No properties",
-    "cg.pvSummary": "{k} {k#unit|units} \xB7 {n} {n#variant|variants}",
-    "cg.pvLockFix": "Fix the set setup",
+    "cg.pvSummary": "{k} {k#item|items} \xB7 {n} {n#variant|variants}",
+    "cg.pvLockFix": "Fix the variants first",
     "cg.pvBandSet": "As a set",
     "cg.pvBandOne": "As a component",
     "cg.pvBandAxes": "{axes} = {variant} \xB7 default {combo}",
     "cg.pvBandProps": "{p} {p#property|properties}",
-    "cg.tabConfig": "Setup",
+    "cg.tabConfig": "Variants",
     "cg.tabPropsN": "Properties {p}",
     "cg.tabMapN": "Variables {r}",
     "cg.pvCombosHead": "Variants to create \xB7 {s} / {m}",
@@ -2687,20 +2702,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.reanalyze": "Analyze again",
     "cg.treeHead": "Layer structure",
     "cg.candHead": "Analysis result",
-    "cg.candSub": "(suggestions \u2014 nothing chosen yet)",
+    "cg.candSub": "(what we found)",
     "cg.secSummary": "Summary",
-    "cg.summary": "Candidates {n} \xB7 sets {g} \xB7 singles {s} \xB7 instances {i}",
-    "cg.summaryHeld": "Hold {h}",
+    "cg.summary": "Found {n} \xB7 sets {g} \xB7 components {s} \xB7 instances {i}",
+    "cg.summaryHeld": "Not included {h}",
     "cg.statusDone": "Analysis done",
-    "cg.secSets": "Component set candidates",
+    "cg.secSets": "Component sets found",
     "cg.setHead": "{label} \xD7 {k}",
-    "cg.evCount": "{e} {e#reason|reasons}",
+    "cg.evCount": "{e} {e#clue|clues}",
     "cg.ev.namePattern": "Name pattern:",
     "cg.ev.parentPath": "Parent path:",
     "cg.ev.propDiff": "Property differences:",
     "cg.evParent": "Same parent {name}",
-    "cg.evConflictName": "Conflict \u2014 base names {names}",
-    "cg.evConflictDiff": "Conflict \u2014 differences scattered across members: {d}",
+    "cg.evConflictName": "Shapes differ \u2014 base names {names}",
+    "cg.evConflictDiff": "Shapes differ \u2014 differences don\u2019t line up: {d}",
     "cg.evSupport": "Supports \u2014 {d}",
     "cg.evNone.singleLevel": "Doesn't apply \u2014 one name level",
     "cg.evNone.noAxisWords": "Doesn't apply \u2014 no Variant words",
@@ -2720,30 +2735,30 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.missingLabel": "Missing variants:",
     "cg.missingTail": "{list} \u2014 won't create",
     "cg.dupes": "{k} identical variants \u2014 only one can be used",
-    "cg.membersLabel": "Members:",
-    "cg.secSingles": "Single component candidates",
-    "cg.grpPlain": "Regular candidates",
-    "cg.grpIcon": "Icon frame candidates",
+    "cg.membersLabel": "Frames:",
+    "cg.secSingles": "Components found",
+    "cg.grpPlain": "Frames",
+    "cg.grpIcon": "Icon frames",
     "cg.secInstances": "Existing instances",
-    "cg.secProps": "Property candidates",
+    "cg.secProps": "Properties found",
     "cg.grpText": "Text",
     "cg.grpBoolean": "Boolean",
-    "cg.secHeld": "Hold \xB7 left out",
-    "cg.held.conflict": "Hold \xB7 conflict",
-    "cg.held.noAxis": "Hold \xB7 no Variant",
-    "cg.held.changed": "Hold \xB7 changed while analyzing",
-    "cg.held.insideComponent": "Hold \xB7 inside a component",
-    "cg.heldMembersNote": "Members are also in single candidates",
-    "cg.noAxisNote": "Add a Variant to turn it on",
+    "cg.secHeld": "Not included",
+    "cg.held.conflict": "Not included \xB7 shapes differ",
+    "cg.held.noAxis": "Not included \xB7 no variant names",
+    "cg.held.changed": "Not included \xB7 changed while analyzing",
+    "cg.held.insideComponent": "Not included \xB7 inside a component",
+    "cg.heldMembersNote": "These frames can still be made one by one",
+    "cg.noAxisNote": "Name the options to turn it on",
     "cg.none": "None",
-    "cg.tailCand": "Candidate",
+    "cg.tailCand": "Found",
     "cg.tailLocked": "Locked",
     "cg.tailComponent": "Existing component \u2014 unchanged",
-    "cg.tailParent": "In parent candidate {name}",
+    "cg.tailParent": "Inside {name}",
     "cg.tailIn": "In {name}",
     "cg.tailInHint": "In {name} ({hint})",
-    "cg.tailBoolLink": "Also a Boolean candidate",
-    "cg.tailCandLink": "Also a candidate",
+    "cg.tailBoolLink": "Can also be a Boolean",
+    "cg.tailCandLink": "Can also be a component",
     "cg.mixed": "Mixed styles",
     "cg.tailHorizontal": "Horizontal",
     "cg.tailVertical": "Vertical",
@@ -2760,8 +2775,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.tailHiddenNow": "Hidden now",
     "cg.tailIcon": "Icon",
     "cg.moreRows": "{n} more {n#row|rows}",
-    "cg.boundSummary": "{n} {n#spot|spots} with variables \u2014 {groupsPart}",
-    "cg.boundNone": "No spots with variables",
+    "cg.boundSummary": "{n} {n#place|places} use variables \u2014 {groupsPart}",
+    "cg.boundNone": "Nothing uses variables",
     "cg.bound.fill": "Fill {n}",
     "cg.bound.stroke": "Stroke {n}",
     "cg.bound.space": "Padding \xB7 gap {n}",
@@ -2775,11 +2790,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.err.tooMany": "Too many layers \u2014 the limit is 2,000",
     "cg.errAction": "Select the frame again, then analyze",
     // 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a · CG7-D1–CG7-D9)
-    "cg.blocked.conflict": "Conflict \u2014 single components only",
+    "cg.blocked.conflict": "Shapes differ \u2014 make them one by one",
     "cg.blocked.changed": "Changed while analyzing \u2014 analyze again",
-    "cg.subHintSet": "Edit Variant names and values. Pick the default variant from found ones. Filled by analysis",
-    "cg.subHintNoAxis": "Name a Variant and values to make a set. Values come from the {from}.",
-    "cg.subHintNoAxisPlain": "Name a Variant and values to make a set.",
+    "cg.subHintSet": "Rename variants and values if you like. Pick the default. \u201CAuto\u201D means we filled it in",
+    "cg.subHintNoAxis": "Name the variant and its values to combine these. Values come from the {from}.",
+    "cg.subHintNoAxisPlain": "Name the variant and its values to combine these.",
     "cg.prefill.instanceMain": "main component name",
     "cg.prefill.fill": "fill color",
     "cg.auto": "Auto",
@@ -2787,48 +2802,48 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.axisValues": "Values",
     "cg.axisPlaceholder": "e.g. Type \xB7 State",
     "cg.colDefault": "Default",
-    "cg.colMember": "Member",
+    "cg.colMember": "Frame",
     "cg.colCombo": "Variant",
     "cg.colValue": "Value",
-    "cg.colUse": "Member to use",
+    "cg.colUse": "Frame to use",
     "cg.defaultAria": "{name} \u2014 default variant",
-    "cg.useAria": "{name} \u2014 member for this variant",
+    "cg.useAria": "{name} \u2014 frame for this variant",
     "cg.valueAria": "{name} \u2014 value",
     "cg.axisAria": "Variant {n} name",
     "cg.valueOfAria": "Variant {n} value {v}",
     "cg.missingLine": "Missing variants: {list} \u2014 won't create",
-    "cg.issue.dupPick": "Pick one member for each repeated variant",
+    "cg.issue.dupPick": "Some frames look the same \u2014 pick one for each",
     "cg.issue.axisEmpty": "Enter a Variant name",
     "cg.issue.badChar": "Names can't use = or ,",
     "cg.issue.axisDup": "Variant names can't repeat",
     "cg.issue.values": "Values can't repeat or be empty",
     "cg.issue.noDefault": "Pick a default variant",
-    "cg.blockedHint.conflict": "Conflicting reasons \u2014 use single components instead",
-    "cg.blockedHint.changed": "Members changed while analyzing \u2014 analyze again",
+    "cg.blockedHint.conflict": "These frames differ too much to combine. Turn them on under Components",
+    "cg.blockedHint.changed": "Frames changed while analyzing \u2014 analyze again",
     "cg.setScopeMissing": " \xB7 {x} missing {x#variant|variants} won't be created",
     "cg.defaultTail": "{name} \xB7 default",
     "cg.defaultLocked": "Default variant can't be off \u2014 change it above",
     "cg.notMade": "{combo} \u2014 won't create",
-    "cg.tailConflictMember": "Member of a conflict group",
+    "cg.tailConflictMember": "Shapes differ from similar frames",
     "cg.tailChangedMember": "Changed while analyzing",
     "cg.stepMake": "Create",
-    "cg.makeHint": "Check the sets and singles to create. Ones turned off won't be created.",
+    "cg.makeHint": "Check what to create. Ones turned off won\u2019t be created.",
     "cg.makeSetTail": "{m} of {p} found \xB7 {s} to create",
-    "cg.makeForced": "Required \xB7 child",
-    "cg.makeCycle": "Loop \xB7 Hold",
-    "cg.makeSummary": "{k} {k#unit|units} \xB7 {n} {n#variant|variants} to create",
+    "cg.makeForced": "Inside another \u2014 created with it",
+    "cg.makeCycle": "Contains itself \u2014 skipped",
+    "cg.makeSummary": "{k} {k#item|items} \xB7 {n} {n#variant|variants} to create",
     // B.109 5단계 매핑(generator.md §3.4 — 2026-12-14 정밀 시안 확정 문구)
     "cg.stepMap": "Variables",
     "cg.mapOld": "Older analysis lacks size and color \u2014 analyze again",
     "cg.mapReading": "Reading variables\u2026",
     "cg.mapTailErr": " \xB7 {x} {x#error|errors}",
     "cg.mapNone": "No variables to connect",
-    "cg.mapSummary": "{r} {r#spot|spots} to connect",
+    "cg.mapSummary": "{r} variable {r#link|links}",
     "cg.mapLockErr": "Turn off mismatched connections or choose other variables",
     "cg.mapLockMake": "Can create after variables are read",
     "cg.mapSubHint": "Only variables with the same value. Chosen automatically",
     "cg.mapDefault": " \xB7 default",
-    "cg.mapColTarget": "Spot",
+    "cg.mapColTarget": "Where",
     "cg.mapColCur": "Current value",
     "cg.mapColVar": "Variable",
     "cg.mapColVal": "Variable value",
@@ -2879,11 +2894,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.propSt.mixed": "Mixed styles",
     "cg.propDiffersTip": "Values differ by variant, so it stays a variant difference",
     "cg.makePropTail": " \xB7 {p} {p#property|properties}",
-    "cg.makeMapTail": " \xB7 {r} {r#spot|spots} to connect",
+    "cg.makeMapTail": " \xB7 {r} variable {r#link|links}",
     "cg.makeMapReading": " \xB7 reading variables\u2026",
     "cg.make": "Create",
-    "cg.makeNone": "Turn on at least one unit",
-    "cg.needChild": "A child component is required",
+    "cg.makeNone": "Turn on at least one item",
+    "cg.needChild": "It\u2019s inside another \u2014 it has to be created too",
     "cg.nextNone": "Turn on at least one item",
     "cg.planErr": "The plan has things to fix",
     "cg.planIssue.propName": "Property name is empty",
@@ -2916,14 +2931,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.genReason.cancelHalf": "Canceled before finishing",
     "cg.genReason.cancelNone": "Canceled, not created",
     "cg.genReason.hasInstance": "Kept because it has instances",
-    "cg.genReason.childFail": "Couldn't place the child component",
+    "cg.genReason.childFail": "Couldn\u2019t place the component inside it",
     "cg.genReason.save": "Couldn't save the record",
     "cg.genReason.error": "Couldn't create",
     "cg.genReason.deleteFail": "Couldn't delete",
-    "cg.genReason.unclear": "Doesn't match the record \xB7 Hold",
+    "cg.genReason.unclear": "Doesn\u2019t match the record \xB7 skipped",
     "cg.genReason.mapChanged": "Variable connections don't match \xB7 check in 2 Preview",
     "cg.genReason.mapFail": "Couldn't connect variables",
-    "cg.genReason.propChanged": "Property spots changed \xB7 check in 2 Preview",
+    "cg.genReason.propChanged": "Properties changed \xB7 check in 2 Preview",
     "cg.genReason.propFail": "Couldn't create properties",
     "cg.genReason.verify": "Check after creating didn't match",
     "cg.resVarChanged": "Variables changed during the run",
@@ -2934,7 +2949,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.leftBand": "{n} couldn't be deleted",
     "cg.recOne": "1 unfinished run",
     "cg.recMany": "{n} unfinished runs",
-    "cg.recRow": "{name} \xB7 {at} \xB7 unit {i}/{m}",
+    "cg.recRow": "{name} \xB7 {at} \xB7 item {i}/{m}",
     "cg.recOrphan": "{name} \xB7 no record",
     "cg.resume": "Continue",
     "cg.discard": "Delete",
@@ -9816,6 +9831,73 @@ button.ds-tag { border: 0; cursor: pointer; }
     const s = p.pickSingles.filter((x) => list.has(x)).length;
     return { k: k + s, n: n + s };
   }
+  function recommendPlan(snap, a, base = initPlan(snap, a)) {
+    var _a3, _b;
+    let p = base;
+    for (const d of base.drafts) {
+      if (d.kind !== "set" || d.state === "yes") continue;
+      const q = turnOnSet(p, d.key);
+      if (q !== p && ((_b = (_a3 = q.pickSets[d.key]) == null ? void 0 : _a3.length) != null ? _b : 0) >= 2) p = q;
+    }
+    return p;
+  }
+  function stable(v) {
+    if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+    if (v && typeof v === "object") return `{${Object.keys(v).sort().filter((k) => v[k] !== void 0).map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
+    return JSON.stringify(v);
+  }
+  function decisions(p) {
+    var _a3, _b;
+    return stable({
+      drafts: p.drafts.map((d) => d.taken ? __spreadProps(__spreadValues({}, d), { taken: __spreadProps(__spreadValues({}, d.taken), { version: void 0 }) }) : d),
+      pickSets: p.pickSets,
+      pickSingles: p.pickSingles,
+      props: (_a3 = p.props) != null ? _a3 : {},
+      maps: (_b = p.maps) != null ? _b : {}
+    });
+  }
+  function samePlanDecisions(x, y) {
+    return decisions(x) === decisions(y);
+  }
+  function needsReanalyzeConfirm(snap, a, p) {
+    if (!planTouched(p)) return false;
+    return !samePlanDecisions(p, recommendPlan(snap, a));
+  }
+  function thumbItems(snap, a, now, pv, unitId) {
+    var _a3;
+    const idOf = (path2) => {
+      var _a4, _b;
+      return (_b = (_a4 = snap.nodes.find((n) => n.path.length === path2.length && n.path.every((x, i) => x === path2[i]))) == null ? void 0 : _a4.id) != null ? _b : null;
+    };
+    const nameOf = (path2) => {
+      var _a4, _b;
+      return (_b = (_a4 = snap.nodes.find((n) => n.path.length === path2.length && n.path.every((x, i) => x === path2[i]))) == null ? void 0 : _a4.name) != null ? _b : "";
+    };
+    if (unitId.startsWith("set:")) {
+      const key2 = unitId.slice(4);
+      const gi = now.drafts.findIndex((x) => x.key === key2);
+      const g = a.groups[gi];
+      if (!g) return [];
+      const d = pv == null ? void 0 : pv.drafts.find((x) => x.key === key2);
+      if (d == null ? void 0 : d.taken) {
+        const nowD = now.drafts[gi];
+        const on = nowD.state === "yes" && nowD.taken ? new Set(effectiveCombos(now, nowD)) : null;
+        return takenCombos(d).found.flatMap((f) => {
+          const id2 = idOf(g.members[f.member]);
+          return id2 ? [{ id: id2, label: f.label.split(" / ").join(" \xB7 "), dim: !!on && !on.has(f.combo) }] : [];
+        });
+      }
+      return g.members.flatMap((m) => {
+        const id2 = idOf(m);
+        return id2 ? [{ id: id2, label: nameOf(m), dim: false }] : [];
+      });
+    }
+    const key = unitId.slice("single:".length);
+    const c = a.candidates.find((x) => x.path.join(".") === key);
+    const path = (_a3 = c == null ? void 0 : c.path) != null ? _a3 : null;
+    const id = path ? idOf(path) : null;
+    return id ? [{ id, label: null, dim: false }] : [];
+  }
 
   // src/component/genplan.ts
   function unitOfCandidates(a, p) {
@@ -10423,6 +10505,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     let loadReq = 0;
     let loadedBand = false;
     let planSaveReq = 0;
+    const thumbs = /* @__PURE__ */ new Map();
+    let thumbQueue = [];
+    let thumbFlight = [];
+    let thumbReq = 0;
+    let thumbIo = null;
+    let moreOpen = false;
     let ap = null;
     let checks = null;
     let mode7 = "approve";
@@ -10533,8 +10621,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         anaErr2 = null;
         saveErr2 = null;
         result = { snapshot: msg.snapshot, analysis: msg.analysis };
-        plan = initPlan(msg.snapshot, msg.analysis);
+        plan = recommendPlan(msg.snapshot, msg.analysis);
         savedPlan = plan;
+        resetThumbs();
+        moreOpen = false;
         ap = null;
         checks = null;
         band7 = [];
@@ -10570,9 +10660,13 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (!msg.loaded || result || analyzeReq) return true;
         const l = msg.loaded;
         result = { snapshot: l.snapshot, analysis: l.analysis };
-        plan = normalizeLoaded((_b = l.plan) != null ? _b : initPlan(l.snapshot, l.analysis));
-        savedPlan = plan;
+        const base = normalizeLoaded((_b = l.plan) != null ? _b : initPlan(l.snapshot, l.analysis));
+        savedPlan = base;
         analysisVersion = l.analysisVersion;
+        plan = planTouched(base) ? base : recommendPlan(l.snapshot, l.analysis, base);
+        persist();
+        resetThumbs();
+        moreOpen = false;
         inner.tree = 0;
         inner.cands = 0;
         loadedBand = true;
@@ -10677,6 +10771,18 @@ button.ds-tag { border: 0; cursor: pointer; }
       }
       if (msg.type === "ERROR" && msg.op === "CG_GEN_SCAN") {
         if (msg.reqId === recReq) recReq = 0;
+        return true;
+      }
+      if (msg.type === "CG_THUMBS_RESULT") {
+        if (msg.reqId !== thumbReq) return true;
+        thumbReq = 0;
+        thumbFlight = [];
+        for (const it of msg.items) {
+          const url = it.png ? URL.createObjectURL(new Blob([new Uint8Array(it.png)], { type: "image/png" })) : null;
+          thumbs.set(it.id, url);
+          fillThumb(it.id);
+        }
+        pumpThumbs();
         return true;
       }
       if (msg.type === "CG_PLAN_SAVED") {
@@ -11201,42 +11307,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         def: (_b = (_a3 = found.find((f) => f.isDefault)) == null ? void 0 : _a3.label) != null ? _b : ""
       };
     }
-    function variantLine(d, pv) {
-      const l = ln();
-      const v = variantOf(d, pv);
-      if (!v) {
-        l.textContent = t2("cg.offFixNote");
-        return l;
-      }
-      const dd = pv.p.drafts.find((x) => x.key === d.key);
-      const miss = takenCombos(dd).missing.length;
-      l.textContent = `${v.text} \xB7 ${v.axes.map((a) => `${a.name} ${a.values.join("\xB7")}`).join(" \xD7 ")}${miss ? t2("cg.setScopeMissing", { x: miss }) : ""}`;
-      if (plan && fixKeys(plan).includes(d.key)) l.appendChild(el2("span", "cg-warn", t2("cg.pvFix")));
-      return l;
-    }
     const PROP_ORDER = ["TEXT", "BOOLEAN", "INSTANCE_SWAP"];
     const propsOn = (pt) => PROP_ORDER.flatMap((k) => pt.rows.filter((r) => r.on && r.kind === k));
-    function propLine(pt) {
-      const l = ln();
-      const on = propsOn(pt);
-      if (!pt.rows.length) {
-        l.textContent = t2("cg.pvPropNone");
-        return l;
-      }
-      if (!on.length) {
-        l.textContent = t2("cg.propNoneOn");
-        return l;
-      }
-      l.append(`${t2("cg.stepProps")} `);
-      on.slice(0, 3).forEach((r, i) => {
-        if (i) l.append(" \xB7 ");
-        l.append(el2("span", "cg-pv-k", t2(`cg.pvKind.${r.kind}`)), ` ${r.name}`);
-      });
-      if (on.length > 3) l.append(t2("cg.pvMore", { n: on.length - 3 }));
-      const x = propCounts(pt).x;
-      if (x) l.appendChild(el2("span", "cg-warn", t2("cg.pvNameErr", { x })));
-      return l;
-    }
     function mapPart(mt, into) {
       if (!mt) {
         into.append(mapFail ? t2("cg.err.mapRead") : t2("cg.mapReading"));
@@ -11245,6 +11317,125 @@ button.ds-tag { border: 0; cursor: pointer; }
       const c = unitCounts(mt);
       into.append(c.a ? t2("cg.mapSummary", { r: c.a }) : t2("cg.mapNone"));
       if (c.x) into.appendChild(el2("span", "cg-warn", t2("cg.mapTailErr", { x: c.x })));
+    }
+    function resetThumbs() {
+      for (const u of thumbs.values()) if (u) URL.revokeObjectURL(u);
+      thumbs.clear();
+      thumbQueue = [];
+      thumbFlight = [];
+      thumbReq = 0;
+      thumbIo == null ? void 0 : thumbIo.disconnect();
+      thumbIo = null;
+    }
+    function pumpThumbs() {
+      if (thumbReq || !thumbQueue.length) return;
+      const ids = thumbQueue.splice(0, 12);
+      thumbFlight = ids;
+      thumbReq = ctx.send({ type: "CG_THUMBS", ids }, true);
+    }
+    function wantThumb(id) {
+      if (thumbs.has(id) || thumbQueue.includes(id) || thumbFlight.includes(id)) return;
+      thumbQueue.push(id);
+    }
+    function fillThumb(id) {
+      const url = thumbs.get(id);
+      for (const box of Array.from(document.querySelectorAll(`[data-thumb="${CSS.escape(id)}"]`))) {
+        if (box.dataset.filled) continue;
+        box.dataset.filled = "1";
+        box.replaceChildren();
+        if (url) {
+          const im = new Image();
+          im.alt = "";
+          im.addEventListener("load", () => {
+            im.style.width = `${im.naturalWidth / 2}px`;
+            im.style.height = `${im.naturalHeight / 2}px`;
+          });
+          im.src = url;
+          box.classList.add("cg-th-img");
+          box.appendChild(im);
+        } else {
+          box.classList.add("cg-th-none");
+          box.textContent = "\u2014";
+        }
+      }
+    }
+    function thumbStrip(id, pv, max, wrap) {
+      if (!plan || !result) return null;
+      const items = thumbItems(result.snapshot, result.analysis, plan, pv.p, id);
+      if (!items.length) return null;
+      const strip = el2("span", `cg-th-row${wrap ? " cg-th-wrap" : ""}`);
+      strip.setAttribute("aria-hidden", "true");
+      if (!thumbIo && "IntersectionObserver" in window) {
+        thumbIo = new IntersectionObserver((es) => {
+          for (const e of es) if (e.isIntersecting) {
+            const b = e.target;
+            thumbIo == null ? void 0 : thumbIo.unobserve(b);
+            if (b.dataset.thumb) wantThumb(b.dataset.thumb);
+          }
+          pumpThumbs();
+        }, { rootMargin: "200px 0px" });
+      }
+      for (const it of items.slice(0, max)) {
+        const n = result.snapshot.nodes.find((x) => x.id === it.id);
+        const w = n && n.size.h > 0 ? Math.min(96, Math.round(40 * n.size.w / n.size.h)) : 56;
+        const cell = el2("span", `cg-th${it.dim ? " cg-th-dim" : ""}`);
+        cell.style.width = `${Math.max(56, w)}px`;
+        const box = el2("span", "cg-th-box");
+        box.dataset.thumb = it.id;
+        box.style.width = `${Math.max(1, w)}px`;
+        cell.appendChild(box);
+        if (it.label !== null) cell.appendChild(el2("span", "cg-th-lb", it.label));
+        strip.appendChild(cell);
+        if (thumbs.has(it.id)) queueMicrotask(() => fillThumb(it.id));
+        else if (thumbIo) thumbIo.observe(box);
+        else {
+          wantThumb(it.id);
+          queueMicrotask(pumpThumbs);
+        }
+      }
+      if (items.length > max) strip.appendChild(el2("span", "cg-th-more", t2("cg.thumbMore", { n: items.length - max })));
+      return strip;
+    }
+    function summaryLine(d, pv) {
+      const l = ln();
+      const parts = [];
+      if (d) {
+        const v = variantOf(d, pv);
+        if (!v) {
+          l.appendChild(el2("span", "cg-warn", t2("cg.offFixNote")));
+          return l;
+        }
+        const dd = pv.p.drafts.find((x) => x.key === d.key);
+        const miss = takenCombos(dd).missing.length;
+        parts.push([v.text + (miss ? t2("cg.setScopeMissing", { x: miss }) : "")]);
+      }
+      const tail = [];
+      if (pv.u && pv.pt) {
+        const on = propsOn(pv.pt);
+        if (!pv.pt.rows.length) parts.push([t2("cg.pvPropNone")]);
+        else if (!on.length) parts.push([t2("cg.propNoneOn")]);
+        else {
+          const seg = [];
+          on.slice(0, 3).forEach((r, i) => {
+            if (i) seg.push(" \xB7 ");
+            seg.push(el2("span", "cg-pv-k", t2(`cg.pvKind.${r.kind}`)), ` ${r.name}`);
+          });
+          if (on.length > 3) seg.push(t2("cg.pvMore", { n: on.length - 3 }));
+          parts.push(seg);
+        }
+        const x = propCounts(pv.pt).x;
+        if (x) tail.push(el2("span", "cg-warn", t2("cg.pvNameErr", { x })));
+        const m = el2("span");
+        mapPart(pv.mt, m);
+        parts.push([m]);
+      } else if (!d) parts.push([t2("cg.pvAfterConfig")]);
+      parts.forEach((seg, i) => {
+        if (i) l.append(" \xB7 ");
+        l.append(...seg);
+      });
+      l.append(...tail);
+      if (d && plan && fixKeys(plan).includes(d.key)) l.appendChild(el2("span", "cg-warn", t2("cg.pvFix")));
+      return l;
     }
     function previewRow(id, name, tail, state2, lock, onToggle, lines) {
       const row = el2("div", "cg-pv");
@@ -11296,7 +11487,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const setsOn = sets.filter((x) => setOn(p, x.d)).length;
       const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key)).length;
       box.appendChild(el2("div", "cg-pv-head", t2("cg.pvHead", { name: (_d = (_c = result.snapshot.nodes[0]) == null ? void 0 : _c.name) != null ? _d : "", a: sets.length, b: singles.length })));
-      box.appendChild(el2("div", "cg-hint", t2("cg.previewHint") + (setsOn + singlesOn ? "" : t2("cg.previewHintNone"))));
+      box.appendChild(el2("div", "cg-hint", setsOn ? t2("cg.previewHint") : t2("cg.previewHintNone")));
       box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSet", { s: setsOn, a: sets.length })));
       if (!sets.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
       for (const { d, g } of sets) {
@@ -11305,17 +11496,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (!pv) continue;
         const on = setOn(p, d);
         const issue = on ? null : validateDraft(d);
-        const lines = [variantLine(d, pv)];
-        if (pv.u && pv.pt) {
-          lines.push(propLine(pv.pt));
-          const m = ln();
-          mapPart(pv.mt, m);
-          lines.push(m);
-        } else {
-          const l = ln();
-          l.textContent = t2("cg.pvAfterConfig");
-          lines.push(l);
-        }
+        const lines = [summaryLine(d, pv)];
+        const th = thumbStrip(id, pv, 6, false);
+        if (th) lines.push(th);
         box.appendChild(previewRow(id, groupName(g), "", on ? setCheck(p, d) : "off", issue ? t2(`cg.issue.${issue}`) : null, () => {
           plan = togglePreviewSet(plan, d.key);
           redraw2(`cb:${id}`);
@@ -11329,22 +11512,25 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (!pv) continue;
         const isF = forced.has(id) && !p.pickSingles.includes(sgl.key);
         const tail = [isF ? t2("cg.makeForced") : "", singleTail(isF ? sgl.tags.filter((x) => x.k !== "parent") : sgl.tags)].filter(Boolean).join(" \xB7 ");
-        const lines = [];
-        if (pv.u && pv.pt) {
-          lines.push(propLine(pv.pt));
-          const m = ln();
-          mapPart(pv.mt, m);
-          lines.push(m);
-        } else {
-          const l = ln();
-          l.textContent = t2("cg.pvAfterConfig");
-          lines.push(l);
-        }
+        const lines = [summaryLine(null, pv)];
+        const th = thumbStrip(id, pv, 1, false);
+        if (th) lines.push(th);
         box.appendChild(previewRow(id, nodeName(sgl.path), tail, p.pickSingles.includes(sgl.key) ? "on" : "off", null, () => {
           plan = toggleSingle(plan, sgl.key);
           redraw2(`cb:${id}`);
         }, lines));
       }
+      const more = el2("button", "cg-pv-detail cg-pv-more");
+      more.type = "button";
+      more.dataset.key = "more";
+      more.setAttribute("aria-expanded", String(moreOpen));
+      more.append(el2("span", "cg-pv-caret", moreOpen ? "\u25BE" : "\u25B8"), blocked.length ? t2("cg.pvMoreBtn", { c: blocked.length }) : t2("cg.pvMoreBtn0"));
+      more.addEventListener("click", () => {
+        moreOpen = !moreOpen;
+        redraw2("more");
+      });
+      box.appendChild(more);
+      if (!moreOpen) return;
       if (blocked.length) {
         box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecBlocked", { c: blocked.length })));
         for (const { d, g } of blocked) box.appendChild(itemBtn(groupName(g), t2(`cg.blocked.${g.heldWhy === "changed" ? "changed" : "conflict"}`), `open:set:${d.key}`, () => openUnit(`set:${d.key}`), "cg-pv-blocked"));
@@ -11391,6 +11577,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         mapPart(pv.mt, l3);
       } else l3.textContent = t2("cg.pvAfterConfig");
       band.appendChild(l3);
+      const th = thumbStrip(id, pv, 12, true);
+      if (th) band.appendChild(th);
       const tabDefs = [];
       if (isSet) tabDefs.push({ k: "config", label: t2("cg.tabConfig"), x: 0 });
       const pc = pv.pt ? propCounts(pv.pt) : null;
@@ -11676,7 +11864,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           drawn = result;
         }
       } else {
-        const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result };
+        const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen };
         const same = !!drawn2 && Object.keys(k).every((x) => drawn2[x] === k[x]);
         if (!same) {
           drawn2 = k;
@@ -12850,14 +13038,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     function guardAnalyze(run) {
       const leave = revertable8() > 0;
-      if (!plan || !result || !planTouched(plan)) {
+      if (!plan || !result || !needsReanalyzeConfirm(result.snapshot, result.analysis, plan)) {
         if (leave) leave8(run);
         else run();
         return;
       }
       ctx.confirm(leave ? `${t2("cg.reanalyzeConfirm")} ${t2("cg.applyLeaveAsk")}` : t2("cg.reanalyzeConfirm"), t2("cg.reanalyze"), () => {
         if (result) {
-          plan = initPlan(result.snapshot, result.analysis);
+          plan = recommendPlan(result.snapshot, result.analysis);
           savedPlan = plan;
         }
         pendingClear = true;
@@ -12996,6 +13184,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       step: () => step,
       /** 창 스크롤 열쇠 — 화면에 보이는 단계마다 하나(1 · 2 · 3 · 4), 2의 하위 화면은 열 때마다 새로(§3.7 ⑦). */
       scrollKey: () => step === 2 && view2 !== "list" ? `2s:${subSeq}` : String(visNo(step)),
+      /** 화면을 떠남 — 그림 기억을 비운다(B.137 §3.8 ④). */
+      leave() {
+        resetThumbs();
+      },
       /** 화면에 들어옴(도구 목록에서 · 다른 도구에서). */
       enter() {
         render();
@@ -13340,7 +13532,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/ui.ts
   var lastSentMsg = null;
   function send(msg) {
-    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "AV_PEEK") lastSentMsg = msg;
+    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "CG_THUMBS" && msg.type !== "AV_PEEK") lastSentMsg = msg;
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
@@ -18221,6 +18413,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (changed && activeTab === "tools") screenScroll.set(screenKey(), window.scrollY);
     if (changed && prev === "palette") palDeferred = false;
     if (changed) toolDeferred = false;
+    if (changed && prev === "component") cg.leave();
     if (changed && sc === "ts") {
       tsRebuild = true;
       tsSelReset();

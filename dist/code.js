@@ -408,32 +408,35 @@
     "cg.toMake": "3 Create \u2192",
     "cg.backPreview": "\u2039 2 Preview",
     "cg.backList": "\u2039 Back to list",
-    "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} set {a#candidate|candidates} \xB7 {b} single",
-    "cg.previewHint": "Turn on what to create. Sets will look like this.",
-    "cg.previewHintNone": " Nothing is on yet.",
-    "cg.pvSecSet": "Sets \xB7 {s} / {a} on",
-    "cg.pvSecSingle": "Single components \xB7 {s} / {b} on",
-    "cg.pvSecBlocked": "Groups that can't be sets \xB7 {c}",
+    "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} component {a#set|sets} \xB7 {b} {b#component|components}",
+    "cg.previewHint": "Sets that are ready are on. Turn off what you don\u2019t need.",
+    "cg.previewHintNone": "Turn on what to create.",
+    "cg.pvSecSet": "Component sets \xB7 {s} / {a} on",
+    "cg.pvSecSingle": "Components \xB7 {s} / {b} on",
+    "cg.pvSecBlocked": "Can\u2019t combine \xB7 {c}",
     "cg.pvDetail": "Analysis details \xB7 {i} existing {i#instance|instances} \xB7 {j} {j#icon|icons}",
     "cg.detailName": "Analysis details",
     "cg.pvVariant": "{v} {v#variant|variants}",
     "cg.pvVariantOf": "{s} of {m} {m#variant|variants}",
-    "cg.offFixNote": "Set it up to turn it on",
-    "cg.pvAfterConfig": "Properties and variables show after setup",
-    "cg.pvFix": " \xB7 fix the setup",
+    "cg.offFixNote": "Finish the variants first",
+    "cg.pvAfterConfig": "Properties and variables show once the variants are done",
+    "cg.pvFix": " \xB7 fix the variants",
     "cg.pvKind.TEXT": "Text",
     "cg.pvKind.BOOLEAN": "Boolean",
     "cg.pvKind.INSTANCE_SWAP": "Swap",
     "cg.pvMore": " +{n} more",
+    "cg.thumbMore": "+{n}",
+    "cg.pvMoreBtn": "More \xB7 {c} can\u2019t combine \xB7 analysis details",
+    "cg.pvMoreBtn0": "More \xB7 analysis details",
     "cg.pvNameErr": " \xB7 {x} name {x#error|errors}",
     "cg.pvPropNone": "No properties",
-    "cg.pvSummary": "{k} {k#unit|units} \xB7 {n} {n#variant|variants}",
-    "cg.pvLockFix": "Fix the set setup",
+    "cg.pvSummary": "{k} {k#item|items} \xB7 {n} {n#variant|variants}",
+    "cg.pvLockFix": "Fix the variants first",
     "cg.pvBandSet": "As a set",
     "cg.pvBandOne": "As a component",
     "cg.pvBandAxes": "{axes} = {variant} \xB7 default {combo}",
     "cg.pvBandProps": "{p} {p#property|properties}",
-    "cg.tabConfig": "Setup",
+    "cg.tabConfig": "Variants",
     "cg.tabPropsN": "Properties {p}",
     "cg.tabMapN": "Variables {r}",
     "cg.pvCombosHead": "Variants to create \xB7 {s} / {m}",
@@ -454,20 +457,20 @@
     "cg.reanalyze": "Analyze again",
     "cg.treeHead": "Layer structure",
     "cg.candHead": "Analysis result",
-    "cg.candSub": "(suggestions \u2014 nothing chosen yet)",
+    "cg.candSub": "(what we found)",
     "cg.secSummary": "Summary",
-    "cg.summary": "Candidates {n} \xB7 sets {g} \xB7 singles {s} \xB7 instances {i}",
-    "cg.summaryHeld": "Hold {h}",
+    "cg.summary": "Found {n} \xB7 sets {g} \xB7 components {s} \xB7 instances {i}",
+    "cg.summaryHeld": "Not included {h}",
     "cg.statusDone": "Analysis done",
-    "cg.secSets": "Component set candidates",
+    "cg.secSets": "Component sets found",
     "cg.setHead": "{label} \xD7 {k}",
-    "cg.evCount": "{e} {e#reason|reasons}",
+    "cg.evCount": "{e} {e#clue|clues}",
     "cg.ev.namePattern": "Name pattern:",
     "cg.ev.parentPath": "Parent path:",
     "cg.ev.propDiff": "Property differences:",
     "cg.evParent": "Same parent {name}",
-    "cg.evConflictName": "Conflict \u2014 base names {names}",
-    "cg.evConflictDiff": "Conflict \u2014 differences scattered across members: {d}",
+    "cg.evConflictName": "Shapes differ \u2014 base names {names}",
+    "cg.evConflictDiff": "Shapes differ \u2014 differences don\u2019t line up: {d}",
     "cg.evSupport": "Supports \u2014 {d}",
     "cg.evNone.singleLevel": "Doesn't apply \u2014 one name level",
     "cg.evNone.noAxisWords": "Doesn't apply \u2014 no Variant words",
@@ -487,30 +490,30 @@
     "cg.missingLabel": "Missing variants:",
     "cg.missingTail": "{list} \u2014 won't create",
     "cg.dupes": "{k} identical variants \u2014 only one can be used",
-    "cg.membersLabel": "Members:",
-    "cg.secSingles": "Single component candidates",
-    "cg.grpPlain": "Regular candidates",
-    "cg.grpIcon": "Icon frame candidates",
+    "cg.membersLabel": "Frames:",
+    "cg.secSingles": "Components found",
+    "cg.grpPlain": "Frames",
+    "cg.grpIcon": "Icon frames",
     "cg.secInstances": "Existing instances",
-    "cg.secProps": "Property candidates",
+    "cg.secProps": "Properties found",
     "cg.grpText": "Text",
     "cg.grpBoolean": "Boolean",
-    "cg.secHeld": "Hold \xB7 left out",
-    "cg.held.conflict": "Hold \xB7 conflict",
-    "cg.held.noAxis": "Hold \xB7 no Variant",
-    "cg.held.changed": "Hold \xB7 changed while analyzing",
-    "cg.held.insideComponent": "Hold \xB7 inside a component",
-    "cg.heldMembersNote": "Members are also in single candidates",
-    "cg.noAxisNote": "Add a Variant to turn it on",
+    "cg.secHeld": "Not included",
+    "cg.held.conflict": "Not included \xB7 shapes differ",
+    "cg.held.noAxis": "Not included \xB7 no variant names",
+    "cg.held.changed": "Not included \xB7 changed while analyzing",
+    "cg.held.insideComponent": "Not included \xB7 inside a component",
+    "cg.heldMembersNote": "These frames can still be made one by one",
+    "cg.noAxisNote": "Name the options to turn it on",
     "cg.none": "None",
-    "cg.tailCand": "Candidate",
+    "cg.tailCand": "Found",
     "cg.tailLocked": "Locked",
     "cg.tailComponent": "Existing component \u2014 unchanged",
-    "cg.tailParent": "In parent candidate {name}",
+    "cg.tailParent": "Inside {name}",
     "cg.tailIn": "In {name}",
     "cg.tailInHint": "In {name} ({hint})",
-    "cg.tailBoolLink": "Also a Boolean candidate",
-    "cg.tailCandLink": "Also a candidate",
+    "cg.tailBoolLink": "Can also be a Boolean",
+    "cg.tailCandLink": "Can also be a component",
     "cg.mixed": "Mixed styles",
     "cg.tailHorizontal": "Horizontal",
     "cg.tailVertical": "Vertical",
@@ -527,8 +530,8 @@
     "cg.tailHiddenNow": "Hidden now",
     "cg.tailIcon": "Icon",
     "cg.moreRows": "{n} more {n#row|rows}",
-    "cg.boundSummary": "{n} {n#spot|spots} with variables \u2014 {groupsPart}",
-    "cg.boundNone": "No spots with variables",
+    "cg.boundSummary": "{n} {n#place|places} use variables \u2014 {groupsPart}",
+    "cg.boundNone": "Nothing uses variables",
     "cg.bound.fill": "Fill {n}",
     "cg.bound.stroke": "Stroke {n}",
     "cg.bound.space": "Padding \xB7 gap {n}",
@@ -542,11 +545,11 @@
     "cg.err.tooMany": "Too many layers \u2014 the limit is 2,000",
     "cg.errAction": "Select the frame again, then analyze",
     // 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a · CG7-D1–CG7-D9)
-    "cg.blocked.conflict": "Conflict \u2014 single components only",
+    "cg.blocked.conflict": "Shapes differ \u2014 make them one by one",
     "cg.blocked.changed": "Changed while analyzing \u2014 analyze again",
-    "cg.subHintSet": "Edit Variant names and values. Pick the default variant from found ones. Filled by analysis",
-    "cg.subHintNoAxis": "Name a Variant and values to make a set. Values come from the {from}.",
-    "cg.subHintNoAxisPlain": "Name a Variant and values to make a set.",
+    "cg.subHintSet": "Rename variants and values if you like. Pick the default. \u201CAuto\u201D means we filled it in",
+    "cg.subHintNoAxis": "Name the variant and its values to combine these. Values come from the {from}.",
+    "cg.subHintNoAxisPlain": "Name the variant and its values to combine these.",
     "cg.prefill.instanceMain": "main component name",
     "cg.prefill.fill": "fill color",
     "cg.auto": "Auto",
@@ -554,48 +557,48 @@
     "cg.axisValues": "Values",
     "cg.axisPlaceholder": "e.g. Type \xB7 State",
     "cg.colDefault": "Default",
-    "cg.colMember": "Member",
+    "cg.colMember": "Frame",
     "cg.colCombo": "Variant",
     "cg.colValue": "Value",
-    "cg.colUse": "Member to use",
+    "cg.colUse": "Frame to use",
     "cg.defaultAria": "{name} \u2014 default variant",
-    "cg.useAria": "{name} \u2014 member for this variant",
+    "cg.useAria": "{name} \u2014 frame for this variant",
     "cg.valueAria": "{name} \u2014 value",
     "cg.axisAria": "Variant {n} name",
     "cg.valueOfAria": "Variant {n} value {v}",
     "cg.missingLine": "Missing variants: {list} \u2014 won't create",
-    "cg.issue.dupPick": "Pick one member for each repeated variant",
+    "cg.issue.dupPick": "Some frames look the same \u2014 pick one for each",
     "cg.issue.axisEmpty": "Enter a Variant name",
     "cg.issue.badChar": "Names can't use = or ,",
     "cg.issue.axisDup": "Variant names can't repeat",
     "cg.issue.values": "Values can't repeat or be empty",
     "cg.issue.noDefault": "Pick a default variant",
-    "cg.blockedHint.conflict": "Conflicting reasons \u2014 use single components instead",
-    "cg.blockedHint.changed": "Members changed while analyzing \u2014 analyze again",
+    "cg.blockedHint.conflict": "These frames differ too much to combine. Turn them on under Components",
+    "cg.blockedHint.changed": "Frames changed while analyzing \u2014 analyze again",
     "cg.setScopeMissing": " \xB7 {x} missing {x#variant|variants} won't be created",
     "cg.defaultTail": "{name} \xB7 default",
     "cg.defaultLocked": "Default variant can't be off \u2014 change it above",
     "cg.notMade": "{combo} \u2014 won't create",
-    "cg.tailConflictMember": "Member of a conflict group",
+    "cg.tailConflictMember": "Shapes differ from similar frames",
     "cg.tailChangedMember": "Changed while analyzing",
     "cg.stepMake": "Create",
-    "cg.makeHint": "Check the sets and singles to create. Ones turned off won't be created.",
+    "cg.makeHint": "Check what to create. Ones turned off won\u2019t be created.",
     "cg.makeSetTail": "{m} of {p} found \xB7 {s} to create",
-    "cg.makeForced": "Required \xB7 child",
-    "cg.makeCycle": "Loop \xB7 Hold",
-    "cg.makeSummary": "{k} {k#unit|units} \xB7 {n} {n#variant|variants} to create",
+    "cg.makeForced": "Inside another \u2014 created with it",
+    "cg.makeCycle": "Contains itself \u2014 skipped",
+    "cg.makeSummary": "{k} {k#item|items} \xB7 {n} {n#variant|variants} to create",
     // B.109 5단계 매핑(generator.md §3.4 — 2026-12-14 정밀 시안 확정 문구)
     "cg.stepMap": "Variables",
     "cg.mapOld": "Older analysis lacks size and color \u2014 analyze again",
     "cg.mapReading": "Reading variables\u2026",
     "cg.mapTailErr": " \xB7 {x} {x#error|errors}",
     "cg.mapNone": "No variables to connect",
-    "cg.mapSummary": "{r} {r#spot|spots} to connect",
+    "cg.mapSummary": "{r} variable {r#link|links}",
     "cg.mapLockErr": "Turn off mismatched connections or choose other variables",
     "cg.mapLockMake": "Can create after variables are read",
     "cg.mapSubHint": "Only variables with the same value. Chosen automatically",
     "cg.mapDefault": " \xB7 default",
-    "cg.mapColTarget": "Spot",
+    "cg.mapColTarget": "Where",
     "cg.mapColCur": "Current value",
     "cg.mapColVar": "Variable",
     "cg.mapColVal": "Variable value",
@@ -646,11 +649,11 @@
     "cg.propSt.mixed": "Mixed styles",
     "cg.propDiffersTip": "Values differ by variant, so it stays a variant difference",
     "cg.makePropTail": " \xB7 {p} {p#property|properties}",
-    "cg.makeMapTail": " \xB7 {r} {r#spot|spots} to connect",
+    "cg.makeMapTail": " \xB7 {r} variable {r#link|links}",
     "cg.makeMapReading": " \xB7 reading variables\u2026",
     "cg.make": "Create",
-    "cg.makeNone": "Turn on at least one unit",
-    "cg.needChild": "A child component is required",
+    "cg.makeNone": "Turn on at least one item",
+    "cg.needChild": "It\u2019s inside another \u2014 it has to be created too",
     "cg.nextNone": "Turn on at least one item",
     "cg.planErr": "The plan has things to fix",
     "cg.planIssue.propName": "Property name is empty",
@@ -683,14 +686,14 @@
     "cg.genReason.cancelHalf": "Canceled before finishing",
     "cg.genReason.cancelNone": "Canceled, not created",
     "cg.genReason.hasInstance": "Kept because it has instances",
-    "cg.genReason.childFail": "Couldn't place the child component",
+    "cg.genReason.childFail": "Couldn\u2019t place the component inside it",
     "cg.genReason.save": "Couldn't save the record",
     "cg.genReason.error": "Couldn't create",
     "cg.genReason.deleteFail": "Couldn't delete",
-    "cg.genReason.unclear": "Doesn't match the record \xB7 Hold",
+    "cg.genReason.unclear": "Doesn\u2019t match the record \xB7 skipped",
     "cg.genReason.mapChanged": "Variable connections don't match \xB7 check in 2 Preview",
     "cg.genReason.mapFail": "Couldn't connect variables",
-    "cg.genReason.propChanged": "Property spots changed \xB7 check in 2 Preview",
+    "cg.genReason.propChanged": "Properties changed \xB7 check in 2 Preview",
     "cg.genReason.propFail": "Couldn't create properties",
     "cg.genReason.verify": "Check after creating didn't match",
     "cg.resVarChanged": "Variables changed during the run",
@@ -701,7 +704,7 @@
     "cg.leftBand": "{n} couldn't be deleted",
     "cg.recOne": "1 unfinished run",
     "cg.recMany": "{n} unfinished runs",
-    "cg.recRow": "{name} \xB7 {at} \xB7 unit {i}/{m}",
+    "cg.recRow": "{name} \xB7 {at} \xB7 item {i}/{m}",
     "cg.recOrphan": "{name} \xB7 no record",
     "cg.resume": "Continue",
     "cg.discard": "Delete",
@@ -15599,6 +15602,7 @@
 
   // src/component/plan.ts
   var cgGroupKey = (g) => g.members.map(pathKey).join("|");
+  var comboKey2 = (d, member) => d.byMember[member].join(".");
   function draftKind(g) {
     if (g.status === "set") return "set";
     return g.heldWhy === "noAxis" ? "noAxis" : "blocked";
@@ -15670,6 +15674,87 @@
   }
   function initPlan(snap, a) {
     return { drafts: a.groups.map((g) => initDraft(snap, g)), pickSets: {}, pickSingles: [], version: 0 };
+  }
+  function dupeCombos(d) {
+    var _a, _b;
+    const m = {};
+    for (const i of d.order) ((_b = m[_a = comboKey2(d, i)]) != null ? _b : m[_a] = []).push(i);
+    for (const k of Object.keys(m)) if (m[k].length < 2) delete m[k];
+    return m;
+  }
+  var withDraft = (p, key, f) => __spreadProps(__spreadValues({}, p), { drafts: p.drafts.map((d) => d.key === key ? f(d) : d) });
+  function takeDraft(p, key) {
+    const version = p.version + 1;
+    return __spreadProps(__spreadValues({}, withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), {
+      state: "yes",
+      taken: { axes: d.axes.map((a) => ({ name: a.name.name.trim(), values: a.values.map((v) => v.name.trim()) })), byMember: d.byMember, defaultMember: d.defaultMember, use: __spreadValues({}, d.use), version }
+    }))), {
+      version
+    });
+  }
+  function takenCombos(d) {
+    const tk = d.taken;
+    if (!tk) return { found: [], missing: [], total: 0 };
+    const seen = /* @__PURE__ */ new Map();
+    for (const i of d.order) {
+      const c = comboKey2(tk, i);
+      const chosen = tk.use[c];
+      if (chosen !== void 0 ? chosen === i : !seen.has(c)) seen.set(c, i);
+    }
+    const labelOf = (idx) => idx.map((v, k) => tk.axes[k].values[v]).join(" / ");
+    const defCombo = comboKey2(tk, tk.defaultMember);
+    const found = [...seen.entries()].map(([combo, member]) => ({ combo, member, label: labelOf(tk.byMember[member]), isDefault: combo === defCombo }));
+    const total = tk.axes.reduce((s, a) => s * a.values.length, 1);
+    const missing = [];
+    const walk3 = (k, acc) => {
+      if (k === tk.axes.length) {
+        if (!seen.has(acc.join("."))) missing.push(labelOf(acc));
+        return;
+      }
+      for (let v = 0; v < tk.axes[k].values.length; v++) walk3(k + 1, [...acc, v]);
+    };
+    if (tk.axes.length) walk3(0, []);
+    return { found, missing, total };
+  }
+
+  // src/component/validate.ts
+  var BAD = /[=,]/;
+  function validateDraft(d) {
+    if (d.kind === "blocked") return "blocked";
+    const dupes = dupeCombos(d);
+    if (Object.entries(dupes).some(([c, ms]) => {
+      var _a;
+      return !ms.includes((_a = d.use[c]) != null ? _a : -1);
+    })) return "dupPick";
+    const names = d.axes.map((a) => a.name.name.trim());
+    if (!d.axes.length || names.some((n) => !n)) return "axisEmpty";
+    if (d.axes.some((a) => BAD.test(a.name.name) || a.values.some((v) => BAD.test(v.name)))) return "badChar";
+    if (new Set(names).size !== names.length) return "axisDup";
+    for (const a of d.axes) {
+      const vs = a.values.map((v) => v.name.trim());
+      if (!vs.length || vs.some((v) => !v) || new Set(vs).size !== vs.length) return "values";
+    }
+    if (!(d.defaultMember >= 0 && d.defaultMember < d.byMember.length)) return "noDefault";
+    return null;
+  }
+
+  // src/component/preview.ts
+  function turnOnSet(p, key) {
+    const d = p.drafts.find((x) => x.key === key);
+    if (!d || d.kind === "blocked" || validateDraft(d)) return p;
+    const q = takeDraft(p, key);
+    const d2 = q.drafts.find((x) => x.key === key);
+    return __spreadProps(__spreadValues({}, q), { pickSets: __spreadProps(__spreadValues({}, q.pickSets), { [key]: takenCombos(d2).found.map((f) => f.combo) }) });
+  }
+  function recommendPlan(snap, a, base = initPlan(snap, a)) {
+    var _a, _b;
+    let p = base;
+    for (const d of base.drafts) {
+      if (d.kind !== "set" || d.state === "yes") continue;
+      const q = turnOnSet(p, d.key);
+      if (q !== p && ((_b = (_a = q.pickSets[d.key]) == null ? void 0 : _a.length) != null ? _b : 0) >= 2) p = q;
+    }
+    return p;
   }
 
   // src/component/store.ts
@@ -17920,7 +18005,7 @@
     };
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     try {
       switch (msg.type) {
         case "EXTRACT": {
@@ -18283,7 +18368,7 @@
           if (msg.clearPlan) await cgStore.clearPlans(fileName);
           const snapshot = await readFrameSnapshot(msg.nodeId);
           const analysis = analyzeSnapshot(snapshot);
-          const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, initPlan(snapshot, analysis));
+          const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, recommendPlan(snapshot, analysis));
           post(__spreadProps(__spreadValues({ type: "CG_ANALYSIS" }, rid(msg)), { snapshot, analysis, analysisVersion }));
           break;
         }
@@ -18293,6 +18378,24 @@
             return n && "width" in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
           }).catch(() => null);
           post(__spreadValues(__spreadValues({ type: "CG_LOADED" }, rid(msg)), loaded ? { loaded } : {}));
+          break;
+        }
+        case "CG_THUMBS": {
+          const items = [];
+          for (const id of ((_h = msg.ids) != null ? _h : []).slice(0, 12)) {
+            try {
+              const n = await figma.getNodeByIdAsync(id);
+              if (!n || !("exportAsync" in n) || !("width" in n) || "visible" in n && !n.visible || !n.width || !n.height) {
+                items.push({ id });
+                continue;
+              }
+              const s = Math.min(192 / n.width, 80 / n.height, 2);
+              items.push({ id, png: await n.exportAsync({ format: "PNG", constraint: { type: "SCALE", value: s } }) });
+            } catch (e) {
+              items.push({ id });
+            }
+          }
+          post(__spreadProps(__spreadValues({ type: "CG_THUMBS_RESULT" }, rid(msg)), { items }));
           break;
         }
         case "CG_MAP_READ": {
@@ -18574,7 +18677,7 @@
               if (v.resolvedType === "COLOR" && raw && typeof raw === "object" && "r" in raw) return { value: exportColorHex(raw) };
               return { value: raw };
             };
-            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_h = tiers.get(col.id)) != null ? _h : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
+            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_i = tiers.get(col.id)) != null ? _i : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
             if (v.description) inp.description = v.description;
             const others = col.modes.filter((m) => m.modeId !== col.defaultModeId);
             if (others.length) inp.modeValues = Object.fromEntries(others.map((m) => [m.modeId, read(v.valuesByMode[m.modeId])]));
@@ -18707,7 +18810,7 @@
             }
             throw e;
           }
-          const _i = res, { changed } = _i, r = __objRest(_i, ["changed"]);
+          const _j = res, { changed } = _j, r = __objRest(_j, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "DARK_MODE_RESULT" }, rid(msg)), r));
           const hidD = r.needMigrate ? 0 : await syncHiding();
           if (changed || hidD) {
@@ -18730,7 +18833,7 @@
             }
             throw e;
           }
-          const _j = lres, { changed: lChanged } = _j, lr = __objRest(_j, ["changed"]);
+          const _k = lres, { changed: lChanged } = _k, lr = __objRest(_k, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "LIGHT_MODE_RESULT" }, rid(msg)), lr));
           const hidL = lr.error ? 0 : await syncHiding();
           if (lChanged || hidL) {
@@ -18752,7 +18855,7 @@
             }
             throw e;
           }
-          const _k = ures, { changed: uChanged } = _k, ur = __objRest(_k, ["changed"]);
+          const _l = ures, { changed: uChanged } = _l, ur = __objRest(_l, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "USER_ALIAS_RESULT" }, rid(msg)), ur));
           const hidU = ur.error ? 0 : await syncHiding();
           if (uChanged || hidU) {

@@ -15,7 +15,7 @@ import {
   type CgPlan, type GroupDraft, type SingleTag,
 } from '../../component/plan';
 import { validateDraft, validatePlan, type PlanIssue } from '../../component/validate';
-import { setOn, fixKeys, togglePreviewSet, togglePreviewCombo, syncOnSet, normalizeLoaded, planWithOn, previewSummary } from '../../component/preview';
+import { setOn, fixKeys, togglePreviewSet, togglePreviewCombo, syncOnSet, normalizeLoaded, planWithOn, previewSummary, recommendPlan, needsReanalyzeConfirm, thumbItems } from '../../component/preview';
 import { buildApprovePlan, initChecks, toggleCheck, approveSummary, finalizeApproval, type ApprovePlan, type Checks } from '../../component/genplan';
 import type { GenLine, GenOutcome, GenRecoveryRow } from '../../component/generate';
 import { mapTables, mapSummary, mapIssues, mappingsOf, unitCounts, pickVar, toggleRow, showKey, isMapError, type MapUnitTable, type MappingRow } from '../../component/mapplan';
@@ -104,6 +104,15 @@ export function createGenerator(ctx: CgCtx) {
   /** 불러옴 띠를 보일 차례(화면이 안 보일 때 답이 오면 다시 들어올 때 보임). */
   let loadedBand = false;
   let planSaveReq = 0;
+  /* B.137 그림(§3.8 ④) — 노드 id → objectURL(null = 못 찍음). 같은 분석 동안 기억. */
+  const thumbs = new Map<string, string | null>();
+  let thumbQueue: string[] = [];
+  /** 보낸 요청에 든 id(답을 기다림 — 다시 넣지 않음). */
+  let thumbFlight: string[] = [];
+  let thumbReq = 0;
+  let thumbIo: IntersectionObserver | null = null;
+  /** 2 미리보기 「더 보기」 펼침(§3.8 ② — 새 분석 · 불러오기에서 닫힘). */
+  let moreOpen = false;
   /* ---------- 7단계 만들기(B.108 — generator.md §3.3) ---------- */
   /** 7단계 계획(그릴 때마다 buildApprovePlan) · 체크(화면 메모리만 — Q3 A). */
   let ap: ApprovePlan | null = null;
@@ -217,8 +226,10 @@ export function createGenerator(ctx: CgCtx) {
       ctx.dropError('cgStatus');
       anaErr2 = null; saveErr2 = null;
       result = { snapshot: msg.snapshot, analysis: msg.analysis };
-      plan = initPlan(msg.snapshot, msg.analysis);
-      savedPlan = plan; // 빈 계획은 분석과 함께 저장됨(§3.2 ⑧ 2)
+      plan = recommendPlan(msg.snapshot, msg.analysis);
+      savedPlan = plan; // 추천 계획은 분석과 함께 저장됨(§3.2 ⑧ 2 · B.137 §3.8 ①)
+      resetThumbs();
+      moreOpen = false;
       ap = null; checks = null; band7 = []; planIssues = [];
       if (!genBusy()) { mode7 = 'approve'; outcome = null; drop8(); }
       analysisVersion = msg.analysisVersion;
@@ -244,9 +255,14 @@ export function createGenerator(ctx: CgCtx) {
       const l = msg.loaded;
       result = { snapshot: l.snapshot, analysis: l.analysis };
       // 받음 · 만들 조합 0 묶음은 메모리에서만 받지 않음으로(§3.7 ③ — 버전 · 저장 그대로)
-      plan = normalizeLoaded(l.plan ?? initPlan(l.snapshot, l.analysis));
-      savedPlan = plan;
+      const base = normalizeLoaded(l.plan ?? initPlan(l.snapshot, l.analysis));
+      savedPlan = base;
       analysisVersion = l.analysisVersion;
+      // B.137 — 켜고 끈 것이 없는 계획이면 그 위에 추천을 켜고 저장(§3.8 ①(ㄴ) — 고친 이름은 그대로)
+      plan = planTouched(base) ? base : recommendPlan(l.snapshot, l.analysis, base);
+      persist();
+      resetThumbs();
+      moreOpen = false;
       inner.tree = 0;
       inner.cands = 0;
       loadedBand = true;
@@ -330,6 +346,18 @@ export function createGenerator(ctx: CgCtx) {
     }
     if (msg.type === 'ERROR' && msg.op === 'CG_GEN_SCAN') {
       if (msg.reqId === recReq) recReq = 0;
+      return true;
+    }
+    if (msg.type === 'CG_THUMBS_RESULT') {
+      if (msg.reqId !== thumbReq) return true; // 옛 답 — 버림(§3.8 ④)
+      thumbReq = 0;
+      thumbFlight = [];
+      for (const it of msg.items) {
+        const url = it.png ? URL.createObjectURL(new Blob([new Uint8Array(it.png)], { type: 'image/png' })) : null;
+        thumbs.set(it.id, url);
+        fillThumb(it.id);
+      }
+      pumpThumbs();
       return true;
     }
     if (msg.type === 'CG_PLAN_SAVED') {
@@ -828,38 +856,113 @@ export function createGenerator(ctx: CgCtx) {
       def: found.find((f) => f.isDefault)?.label ?? '',
     };
   }
-  /** ⓐ Variant 줄(Set만). */
-  function variantLine(d: GroupDraft, pv: Prev): HTMLElement {
-    const l = ln();
-    const v = variantOf(d, pv);
-    if (!v) { l.textContent = t('cg.offFixNote'); return l; }
-    const dd = pv.p.drafts.find((x) => x.key === d.key)!;
-    const miss = takenCombos(dd).missing.length;
-    l.textContent = `${v.text} · ${v.axes.map((a) => `${a.name} ${a.values.join('·')}`).join(' × ')}${miss ? t('cg.setScopeMissing', { x: miss }) : ''}`;
-    if (plan && fixKeys(plan).includes(d.key)) l.appendChild(el('span', 'cg-warn', t('cg.pvFix')));
-    return l;
-  }
   const PROP_ORDER = ['TEXT', 'BOOLEAN', 'INSTANCE_SWAP'] as const;
   const propsOn = (pt: PropUnitTable): PropRow[] => PROP_ORDER.flatMap((k) => pt.rows.filter((r) => r.on && r.kind === k));
-  /** ⓑ 속성 줄 — 켠 속성 앞 셋 + " 외 {n}" · 이름 오류(§3.7 ③). */
-  function propLine(pt: PropUnitTable): HTMLElement {
-    const l = ln();
-    const on = propsOn(pt);
-    if (!pt.rows.length) { l.textContent = t('cg.pvPropNone'); return l; }
-    if (!on.length) { l.textContent = t('cg.propNoneOn'); return l; }
-    l.append(`${t('cg.stepProps')} `);
-    on.slice(0, 3).forEach((r, i) => { if (i) l.append(' · '); l.append(el('span', 'cg-pv-k', t(`cg.pvKind.${r.kind}`)), ` ${r.name}`); });
-    if (on.length > 3) l.append(t('cg.pvMore', { n: on.length - 3 }));
-    const x = propCounts(pt).x;
-    if (x) l.appendChild(el('span', 'cg-warn', t('cg.pvNameErr', { x })));
-    return l;
-  }
   /** 변수 연결 말 — 읽는 중 · 실패 · "변수 연결 {r}곳" · "붙일 변수 없음" + 오류(§3.7 ③ ⓒ). */
   function mapPart(mt: MapUnitTable | null, into: HTMLElement): void {
     if (!mt) { into.append(mapFail ? t('cg.err.mapRead') : t('cg.mapReading')); return; }
     const c = unitCounts(mt);
     into.append(c.a ? t('cg.mapSummary', { r: c.a }) : t('cg.mapNone'));
     if (c.x) into.appendChild(el('span', 'cg-warn', t('cg.mapTailErr', { x: c.x })));
+  }
+  /* ---------- B.137 그림 줄(§3.8 ② · ③ · ④) ---------- */
+  function resetThumbs(): void {
+    for (const u of thumbs.values()) if (u) URL.revokeObjectURL(u);
+    thumbs.clear();
+    thumbQueue = [];
+    thumbFlight = [];
+    thumbReq = 0;
+    thumbIo?.disconnect();
+    thumbIo = null;
+  }
+  function pumpThumbs(): void {
+    if (thumbReq || !thumbQueue.length) return;
+    const ids = thumbQueue.splice(0, 12);
+    thumbFlight = ids;
+    thumbReq = ctx.send({ type: 'CG_THUMBS', ids }, true);
+  }
+  /** 찍을 id를 줄에 넣는다 — 보내기는 모은 뒤 한 번(pumpThumbs). */
+  function wantThumb(id: string): void {
+    if (thumbs.has(id) || thumbQueue.includes(id) || thumbFlight.includes(id)) return;
+    thumbQueue.push(id);
+  }
+  /** 받은 그림을 그 id의 칸들에 채운다(없으면 "—"). */
+  function fillThumb(id: string): void {
+    const url = thumbs.get(id);
+    for (const box of Array.from(document.querySelectorAll<HTMLElement>(`[data-thumb="${CSS.escape(id)}"]`))) {
+      if (box.dataset.filled) continue;
+      box.dataset.filled = '1';
+      box.replaceChildren();
+      if (url) {
+        const im = new Image();
+        im.alt = '';
+        im.addEventListener('load', () => { im.style.width = `${im.naturalWidth / 2}px`; im.style.height = `${im.naturalHeight / 2}px`; });
+        im.src = url;
+        box.classList.add('cg-th-img');
+        box.appendChild(im);
+      } else { box.classList.add('cg-th-none'); box.textContent = '—'; }
+    }
+  }
+  /** 그림 줄 — max개까지 + "+n". wrap = 하위 화면 띠(줄바꿈). */
+  function thumbStrip(id: string, pv: Prev, max: number, wrap: boolean): HTMLElement | null {
+    if (!plan || !result) return null;
+    const items = thumbItems(result.snapshot, result.analysis, plan, pv.p, id);
+    if (!items.length) return null;
+    const strip = el('span', `cg-th-row${wrap ? ' cg-th-wrap' : ''}`);
+    strip.setAttribute('aria-hidden', 'true');
+    if (!thumbIo && 'IntersectionObserver' in window) {
+      thumbIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const b = e.target as HTMLElement; thumbIo?.unobserve(b); if (b.dataset.thumb) wantThumb(b.dataset.thumb); } pumpThumbs(); }, { rootMargin: '200px 0px' });
+    }
+    for (const it of items.slice(0, max)) {
+      const n = result.snapshot.nodes.find((x) => x.id === it.id);
+      const w = n && n.size.h > 0 ? Math.min(96, Math.round((40 * n.size.w) / n.size.h)) : 56;
+      const cell = el('span', `cg-th${it.dim ? ' cg-th-dim' : ''}`);
+      cell.style.width = `${Math.max(56, w)}px`;
+      const box = el('span', 'cg-th-box');
+      box.dataset.thumb = it.id;
+      box.style.width = `${Math.max(1, w)}px`;
+      cell.appendChild(box);
+      if (it.label !== null) cell.appendChild(el('span', 'cg-th-lb', it.label));
+      strip.appendChild(cell);
+      if (thumbs.has(it.id)) queueMicrotask(() => fillThumb(it.id));
+      else if (thumbIo) thumbIo.observe(box);
+      else { wantThumb(it.id); queueMicrotask(pumpThumbs); }
+    }
+    if (items.length > max) strip.appendChild(el('span', 'cg-th-more', t('cg.thumbMore', { n: items.length - max })));
+    return strip;
+  }
+  /** 요약 1줄(§3.8 ②) — Variant · 속성 · 변수(" · "), 꺼져 있고 검사 못 통과면 "Finish the variants first"(경고). */
+  function summaryLine(d: GroupDraft | null, pv: Prev): HTMLElement {
+    const l = ln();
+    const parts: (string | Node)[][] = [];
+    if (d) {
+      const v = variantOf(d, pv);
+      if (!v) { l.appendChild(el('span', 'cg-warn', t('cg.offFixNote'))); return l; }
+      const dd = pv.p.drafts.find((x) => x.key === d.key)!;
+      const miss = takenCombos(dd).missing.length;
+      parts.push([v.text + (miss ? t('cg.setScopeMissing', { x: miss }) : '')]);
+    }
+    const tail: Node[] = [];
+    if (pv.u && pv.pt) {
+      const on = propsOn(pv.pt);
+      if (!pv.pt.rows.length) parts.push([t('cg.pvPropNone')]);
+      else if (!on.length) parts.push([t('cg.propNoneOn')]);
+      else {
+        const seg: (string | Node)[] = [];
+        on.slice(0, 3).forEach((r, i) => { if (i) seg.push(' · '); seg.push(el('span', 'cg-pv-k', t(`cg.pvKind.${r.kind}`)), ` ${r.name}`); });
+        if (on.length > 3) seg.push(t('cg.pvMore', { n: on.length - 3 }));
+        parts.push(seg);
+      }
+      const x = propCounts(pv.pt).x;
+      if (x) tail.push(el('span', 'cg-warn', t('cg.pvNameErr', { x })));
+      const m = el('span');
+      mapPart(pv.mt, m);
+      parts.push([m]);
+    } else if (!d) parts.push([t('cg.pvAfterConfig')]);
+    parts.forEach((seg, i) => { if (i) l.append(' · '); l.append(...seg); });
+    l.append(...tail);
+    if (d && plan && fixKeys(plan).includes(d.key)) l.appendChild(el('span', 'cg-warn', t('cg.pvFix')));
+    return l;
   }
   /** 목록 줄 — [체크] + 이름 · 예고 줄 · ›(누르면 하위 화면). 체크 잠금은 aria-disabled + 툴팁(누르면 아무 일 없음). */
   function previewRow(id: string, name: string, tail: string, state: 'on' | 'off' | 'mixed', lock: string | null, onToggle: () => void, lines: HTMLElement[]): HTMLElement {
@@ -906,7 +1009,7 @@ export function createGenerator(ctx: CgCtx) {
     const setsOn = sets.filter((x) => setOn(p, x.d)).length;
     const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key)).length;
     box.appendChild(el('div', 'cg-pv-head', t('cg.pvHead', { name: result.snapshot.nodes[0]?.name ?? '', a: sets.length, b: singles.length })));
-    box.appendChild(el('div', 'cg-hint', t('cg.previewHint') + (setsOn + singlesOn ? '' : t('cg.previewHintNone'))));
+    box.appendChild(el('div', 'cg-hint', setsOn ? t('cg.previewHint') : t('cg.previewHintNone'))); // B.137 — 켠 Set 기준(§3.8 ①)
     // 1 Set(Set 후보 · 축 없음 묶음)
     box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSet', { s: setsOn, a: sets.length })));
     if (!sets.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
@@ -916,9 +1019,9 @@ export function createGenerator(ctx: CgCtx) {
       if (!pv) continue;
       const on = setOn(p, d);
       const issue = on ? null : validateDraft(d);
-      const lines = [variantLine(d, pv)];
-      if (pv.u && pv.pt) { lines.push(propLine(pv.pt)); const m = ln(); mapPart(pv.mt, m); lines.push(m); }
-      else { const l = ln(); l.textContent = t('cg.pvAfterConfig'); lines.push(l); }
+      const lines: HTMLElement[] = [summaryLine(d, pv)];
+      const th = thumbStrip(id, pv, 6, false);
+      if (th) lines.push(th);
       box.appendChild(previewRow(id, groupName(g), '', on ? setCheck(p, d) : 'off', issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
     }
     // 2 단일 Component(옛 4단계 단일 목록 — 강제 의존은 끈 채 "필요 · 하위")
@@ -930,11 +1033,20 @@ export function createGenerator(ctx: CgCtx) {
       if (!pv) continue;
       const isF = forced.has(id) && !p.pickSingles.includes(sgl.key);
       const tail = [isF ? t('cg.makeForced') : '', singleTail(isF ? sgl.tags.filter((x) => x.k !== 'parent') : sgl.tags)].filter(Boolean).join(' · ');
-      const lines: HTMLElement[] = [];
-      if (pv.u && pv.pt) { lines.push(propLine(pv.pt)); const m = ln(); mapPart(pv.mt, m); lines.push(m); }
-      else { const l = ln(); l.textContent = t('cg.pvAfterConfig'); lines.push(l); }
+      const lines: HTMLElement[] = [summaryLine(null, pv)];
+      const th = thumbStrip(id, pv, 1, false);
+      if (th) lines.push(th);
       box.appendChild(previewRow(id, nodeName(sgl.path), tail, p.pickSingles.includes(sgl.key) ? 'on' : 'off', null, () => { plan = toggleSingle(plan!, sgl.key); redraw2(`cb:${id}`); }, lines));
     }
+    // B.137 「더 보기」 — 3 · 4부분을 접는다(§3.8 ②)
+    const more = el('button', 'cg-pv-detail cg-pv-more');
+    more.type = 'button';
+    more.dataset.key = 'more';
+    more.setAttribute('aria-expanded', String(moreOpen));
+    more.append(el('span', 'cg-pv-caret', moreOpen ? '▾' : '▸'), blocked.length ? t('cg.pvMoreBtn', { c: blocked.length }) : t('cg.pvMoreBtn0'));
+    more.addEventListener('click', () => { moreOpen = !moreOpen; redraw2('more'); });
+    box.appendChild(more);
+    if (!moreOpen) return;
     // 3 Set으로 만들 수 없는 묶음(없으면 부분째 없음)
     if (blocked.length) {
       box.appendChild(el('div', 'cg-sec2', t('cg.pvSecBlocked', { c: blocked.length })));
@@ -987,6 +1099,8 @@ export function createGenerator(ctx: CgCtx) {
       mapPart(pv.mt, l3);
     } else l3.textContent = t('cg.pvAfterConfig');
     band.appendChild(l3);
+    const th = thumbStrip(id, pv, 12, true); // B.137 — 띠 안 그림 줄(§3.8 ③)
+    if (th) band.appendChild(th);
     // 탭 — Set 「구성」 · 「속성 {p}」 · 「매핑 {r}」(읽는 중 · 실패 · 계산 못 함이면 숫자 없이) · 오류는 " · 오류 {x}"
     const tabDefs: { k: Tab; label: string; x: number }[] = [];
     if (isSet) tabDefs.push({ k: 'config', label: t('cg.tabConfig'), x: 0 });
@@ -1197,7 +1311,7 @@ export function createGenerator(ctx: CgCtx) {
 
   /* ---------- 2 미리보기 — 그리기 · 이동 ---------- */
   /** 2 미리보기 DOM을 그린 상태(같으면 다시 짓지 않음 — 선택 · 잠금 알림이 와도 입력 포커스 유지). */
-  let drawn2: { view: string; unit: string | null; tab: Tab; plan: CgPlan | null; vars: VarInfo[] | null; reading: boolean; fail: boolean; result: unknown } | null = null;
+  let drawn2: { view: string; unit: string | null; tab: Tab; plan: CgPlan | null; vars: VarInfo[] | null; reading: boolean; fail: boolean; result: unknown; more: boolean } | null = null;
   /** 하위 화면 스크롤 열쇠 — 열 때마다 새로(위에서 시작 · 2의 목록 열쇠를 덮어쓰지 않음 — §3.7 ⑦). */
   let subSeq = 0;
   /** [3 만들기 →] 잠금(앞의 것 하나 — §3.7 ③). */
@@ -1253,7 +1367,7 @@ export function createGenerator(ctx: CgCtx) {
         drawn = result;
       }
     } else {
-      const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result };
+      const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen };
       const same = !!drawn2 && (Object.keys(k) as (keyof typeof k)[]).every((x) => drawn2![x] === k[x]);
       if (!same) {
         drawn2 = k;
@@ -2188,9 +2302,9 @@ export function createGenerator(ctx: CgCtx) {
   /** 분석 — 2 미리보기에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
   function guardAnalyze(run: () => void): void {
     const leave = revertable8() > 0;
-    if (!plan || !result || !planTouched(plan)) { if (leave) leave8(run); else run(); return; }
+    if (!plan || !result || !needsReanalyzeConfirm(result.snapshot, result.analysis, plan)) { if (leave) leave8(run); else run(); return; }
     ctx.confirm(leave ? `${t('cg.reanalyzeConfirm')} ${t('cg.applyLeaveAsk')}` : t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => {
-      if (result) { plan = initPlan(result.snapshot, result.analysis); savedPlan = plan; } // 저장소의 계획은 clearPlan이 지운다(§3.2 ⑧ 2)
+      if (result) { plan = recommendPlan(result.snapshot, result.analysis); savedPlan = plan; } // 저장소의 계획은 clearPlan이 지운다(§3.2 ⑧ 2) · 메모리는 추천(B.137 §3.8 ①)
       pendingClear = true;
       run();
     });
@@ -2289,6 +2403,8 @@ export function createGenerator(ctx: CgCtx) {
     step: (): CgStep => step,
     /** 창 스크롤 열쇠 — 화면에 보이는 단계마다 하나(1 · 2 · 3 · 4), 2의 하위 화면은 열 때마다 새로(§3.7 ⑦). */
     scrollKey: (): string => (step === 2 && view2 !== 'list' ? `2s:${subSeq}` : String(visNo(step))),
+    /** 화면을 떠남 — 그림 기억을 비운다(B.137 §3.8 ④). */
+    leave(): void { resetThumbs(); },
     /** 화면에 들어옴(도구 목록에서 · 다른 도구에서). */
     enter(): void {
       render();
