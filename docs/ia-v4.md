@@ -9129,3 +9129,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정밀 시안 6장 `/mnt/project-files/b138/v1/`(2026-12-22 사용자 「좋아」 · Text 속성 Title · Body 추가 · CG38-D7 범위 모든 Set) — (2 미리보기 "Frame 29 × 3" 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
 - [x] 구현 · 테스트(§3.9 ⑫) · 4검사 · `dist/`(⑭–⑰ 실기 중 더함 — 저장 분석 규칙 버전 · Refresh · Title · Body 이름 · 아이콘 크기는 실제 Figma 재현으로 고침)
 - [x] 실기(2026-12-22 9318a7b — D0–D8 pass: Frame 29 × 3 · Swap Icon · Title · Body · Set + Icon 3 · Delete this run · 적용 3 Instance · 달력 55.56 · 방패 · 돼지 66.67 · Icon 바꿔도 자리 그대로 · Title 바꾸면 그 카드만)
+
+### B.139 목록에서 속성 바로 보기 — 켠 Set 펼침 · [Edit] · 꺼진 Components 접기 (2026-12-22 사용자 결정 A · Q1–Q3 모두 추천 · generator.md §3.10 CG39-D1–CG39-D4. 번호는 B.138 다음)
+
+- [x] 정할 것 묻기(A 펼쳐 바로 보기 · Q1 켠 Set 모두, 4개+면 첫 Set · Q2 꺼진 Components 접기 · Q3 읽기만) · 대략 시안 `/mnt/project-files/b139/rough/b139-rough-A2.png`
+- [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(2회차: 중대 7 → 0 · 사소 2 반영)
+- [x] 정밀 시안 4장 `/mnt/project-files/b139/v1/`(펼친 Set · 접힌 Components · 펼친 Components · 4개+) — 2026-12-22 사용자 「139 시안 OK, Show Icon으로」(아이콘 칸 Boolean 이름 = Show Icon, §3.10 ⑦)
+- [x] 구현 · 테스트(§3.10 ⑥) · 4검사 · `dist/`
+- [x] 실기(2026-12-22 f2bc6df — E1–E4 pass: test 파일 node 290:1104 Frame 29 × 3 펼침 · 표 Show Icon · 접기/펼치기 · [Edit] → Variants · 9 more components (off))
