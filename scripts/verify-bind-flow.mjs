@@ -4085,7 +4085,9 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   });
   check('B.119 EX-D1 · EX-D2 [내보내기] — 머리 줄 검색 뒤 · [가져오기](B.128) 앞 · 탭 줄에 없음 · 아이콘 단추 클래스 · 24×24 · 툴팁 · 이름 "코드로 내보내기"', ex.inHead && !ex.inTabBar && ex.prev === 'searchBox' && ex.next === 'btnHeadImport' && ex.cls && ex.w === 24 && ex.h === 24 && ex.title === 'Export as code' && ex.label === 'Export as code', JSON.stringify(ex));
   const svg = await p.$eval('#btnHeadExport svg', (e) => e.innerHTML);
-  check('B.119 EX-D2 아이콘 download(Lucide — 아래 화살표 + 받침)', /M12 15V3/.test(svg) && !/M15 3h6v6/.test(svg), svg);
+  check('B.119 EX-D2 아이콘 upload(2026-12-22 사용자 — 내보내기 = 위 화살표 + 받침)', /M12 3v12/.test(svg) && !/M12 15V3/.test(svg), svg);
+  const impSvg = await p.$eval('#btnHeadImport svg', (e) => e.innerHTML);
+  check('B.128 [가져오기] 아이콘 download(2026-12-22 사용자 — 가져오기 = 아래 화살표 + 받침)', /M12 15V3/.test(impSvg) && !/M12 3v12/.test(impSvg), impSvg);
   // EX-D3 — 같은 팝업 · 닫으면 포커스 이 단추
   await p.click('#btnHeadExport');
   await p.waitForTimeout(60);
