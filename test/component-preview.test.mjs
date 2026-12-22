@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   analyzeSnapshot, initPlan, setAxisName, setUse, setDefault, takeDraft, effectiveCombos, setCheck, singleList, toggleSingle, planTouched,
   setOn, fixKeys, togglePreviewSet, togglePreviewCombo, syncOnSet, normalizeLoaded, planWithOn, previewSummary, buildApprovePlan,
+  recommendPlan, needsReanalyzeConfirm, samePlanDecisions, thumbItems,
 } from '../dist/pure.mjs';
 
 /** 스냅샷 — spec: [깊이, 이름, 종류, 옵션](component.test.mjs와 같은 꼴). */
@@ -155,4 +156,68 @@ test('B.115 예고 계획 — 꺼진 줄을 켠 것으로 친 계획 · 켤 수 
   assert.deepEqual(previewSummary(A, p), { k: 0, n: 0 });
   assert.deepEqual(previewSummary(A, toggleSingle(q, sg)), { k: 2, n: 4 });
   void setUse;
+});
+
+
+/* ---------- B.137 추천 켜기 · 다시 분석 확인 · 그림 줄(generator.md §3.8 ① · ②) ---------- */
+test('B.137 추천 — 검사 통과 + 조합 2+ Set만 켬(Badge 같은 조합 · 축 없음 · 충돌은 끔) · 단일은 끔', () => {
+  const p = recommendPlan(S, A);
+  const on = p.drafts.filter((d) => setOn(p, d)).map((d) => d.key);
+  assert.deepEqual(on, [keyOf('Button')]);
+  assert.equal(effectiveCombos(p, p.drafts[G('Button')]).length, 3);
+  assert.deepEqual(p.pickSingles, []);
+  assert.equal(planTouched(p), true);
+});
+
+test('B.137 추천 — 받은 계획 위에(고친 이름 유지) · 이미 받은 Set은 건드리지 않음', () => {
+  const k = keyOf('Button');
+  const base = setAxisName(initPlan(S, A), k, 0, 'Size2');
+  const p = recommendPlan(S, A, base);
+  assert.equal(p.drafts[G('Button')].axes[0].name.name, 'Size2');
+  assert.equal(setOn(p, p.drafts[G('Button')]), true);
+  const again = recommendPlan(S, A, p);
+  assert.equal(again, p);
+});
+
+test('B.137 추천 — 조합 1개뿐인 Set은 켜지 않음', () => {
+  const S1 = snap([[0, 'F', 'FRAME'], [1, 'G', 'FRAME'], ...btn('Button / Small / Primary', 80, '#0c8ce9'), ...btn('Button / Small / Primary', 80, '#0c8ce9')]);
+  const A1 = analyzeSnapshot(S1);
+  const p = recommendPlan(S1, A1);
+  assert.equal(p.drafts.some((d) => setOn(p, d)), false);
+});
+
+test('B.137 다시 분석 확인 — 손대지 않음 · 추천 그대로면 묻지 않음, 다르면 물음(version 무시)', () => {
+  const r = recommendPlan(S, A);
+  assert.equal(needsReanalyzeConfirm(S, A, initPlan(S, A)), false);
+  assert.equal(needsReanalyzeConfirm(S, A, r), false);
+  assert.equal(needsReanalyzeConfirm(S, A, { ...r, version: r.version + 5 }), false);
+  assert.equal(samePlanDecisions({ ...r, props: undefined }, { ...r, props: {} }), true);
+  const off = togglePreviewSet(r, keyOf('Button'));
+  assert.equal(needsReanalyzeConfirm(S, A, off), true);
+  const single = toggleSingle(r, singleList(A, r)[0].key);
+  assert.equal(needsReanalyzeConfirm(S, A, single), true);
+});
+
+test('B.137 그림 줄 — 켠 Set은 받은 조합 순 · 이름표 " · " · 섞이면 끈 조합 흐림', () => {
+  const k = keyOf('Button');
+  const r = recommendPlan(S, A);
+  const id = `set:${k}`;
+  const items = thumbItems(S, A, r, r, id);
+  assert.equal(items.length, 3);
+  assert.equal(items.every((x) => x.label && !x.label.includes(' / ') && !x.dim), true);
+  assert.deepEqual(items.map((x) => S.nodes.find((n) => n.id === x.id).name).sort(), ['Button / Large / Primary', 'Button / Small / Primary', 'Button / Small / Secondary']);
+  const mixed = togglePreviewCombo(r, k, effectiveCombos(r, r.drafts[G('Button')])[2]);
+  const m = thumbItems(S, A, mixed, r, id);
+  assert.equal(m.filter((x) => x.dim).length, 1);
+});
+
+test('B.137 그림 줄 — 축 없는 묶음은 멤버마다(레이어 이름) · 단일은 하나(이름표 없음)', () => {
+  const p = initPlan(S, A);
+  const pg = thumbItems(S, A, p, null, `set:${keyOf('PillGroup')}`);
+  assert.equal(pg.length, 3);
+  assert.deepEqual(pg.map((x) => x.label), ['PillGroup', 'PillGroup', 'PillGroup']);
+  const sg = singleList(A, p)[0];
+  const one = thumbItems(S, A, p, null, `single:${sg.key}`);
+  assert.equal(one.length, 1);
+  assert.equal(one[0].label, null);
 });

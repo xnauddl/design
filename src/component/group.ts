@@ -7,7 +7,7 @@
    ============================================================ */
 
 import type { CgAxis, CgCandidate, CgEvidence, CgGroup, DiffKind, FrameSnapshot, LayerPath, SnapNode } from './model';
-import { pathKey } from './scan';
+import { iconPaths, pathKey } from './scan';
 
 /** 낱말 → [축, 값] 표(§3.1 ⓓ — 대소문자 무시). */
 export const AXIS_WORDS: Record<string, [CgAxis, string]> = {
@@ -54,17 +54,39 @@ const FIELD: Record<DiffKind, (n: SnapNode) => string> = {
   visible: (n) => String(n.visible),
   text: (n) => n.text?.characters ?? '',
   instanceMain: (n) => n.instance?.mainKey ?? '',
+  icon: (n) => n.iconKey ?? '',
 };
-const DIFF_ORDER: DiffKind[] = ['size', 'fill', 'stroke', 'visible', 'instanceMain', 'text'];
+const DIFF_ORDER: DiffKind[] = ['size', 'fill', 'stroke', 'visible', 'instanceMain', 'icon', 'text'];
+
+/** B.138 §3.9 ① · ② — 후보 아래 아이콘의 상대 경로 열쇠(후보 자신은 아님). */
+export function iconRels(snap: FrameSnapshot, member: LayerPath): Set<string> {
+  const out = new Set<string>();
+  for (const ip of iconPaths(snap)) if (ip.length > member.length && member.every((v, i) => ip[i] === v)) out.add(pathKey(ip.slice(member.length)));
+  return out;
+}
+const underRel = (rel: string, icons: Set<string>): boolean => { for (const i of icons) if (rel.startsWith(i === '' ? '' : i + '.') && rel !== i) return true; return false; };
+/** 스냅샷만으로 만든 아이콘 열쇠(read.ts가 열쇠를 못 넣었을 때 · 순수 테스트) — 크기 + 안쪽 상대 경로 · type · 크기 · 채움 · 선. */
+function snapIconKey(tree: Map<string, SnapNode>, rel: string): string {
+  const me = tree.get(rel);
+  if (!me) return '∅';
+  if (me.iconKey) return me.iconKey;
+  const parts = [`${me.exact?.w ?? me.size.w}x${me.exact?.h ?? me.size.h}`];
+  for (const [k, n] of tree) if (k.startsWith(rel === '' ? '' : rel + '.') && k !== rel) parts.push(`${k.slice(rel.length)}/${n.type}/${n.size.w}x${n.size.h}/${paintKey(n, 'fills')}/${paintKey(n, 'strokes')}`);
+  return parts.join('#');
+}
 /** 차이 난 칸 하나 — 상대 경로 하나 · 필드 하나에서 멤버마다의 값 번호(같은 값 = 같은 번호). */
 export type DiffCell = { kind: DiffKind; rel: string; part: number[]; kinds: number };
 export function diffCells(snap: FrameSnapshot, members: LayerPath[]): DiffCell[] {
   const trees = members.map((m) => subtree(snap, m));
+  const icons = iconRels(snap, members[0]); // B.138 — 같은 지문이라 멤버마다 같은 자리
   const cells: DiffCell[] = [];
   for (const kind of DIFF_ORDER) {
     for (const rel of trees[0].keys()) {
+      if (underRel(rel, icons)) continue; // 아이콘 안쪽은 비교하지 않음(§3.9 ②)
+      const isIcon = icons.has(rel);
+      if (kind === 'icon' ? !isIcon : isIcon && kind === 'size') continue; // 아이콘 자리 크기는 icon 값 안에
       const ids = new Map<string, number>();
-      const part = trees.map((t) => { const n = t.get(rel); const v = n ? FIELD[kind](n) : '∅'; if (!ids.has(v)) ids.set(v, ids.size); return ids.get(v)!; });
+      const part = trees.map((t) => { const n = t.get(rel); const v = !n ? '∅' : kind === 'icon' ? snapIconKey(t, rel) : FIELD[kind](n); if (!ids.has(v)) ids.set(v, ids.size); return ids.get(v)!; });
       if (ids.size > 1) cells.push({ kind, rel, part, kinds: ids.size });
     }
   }
@@ -102,6 +124,36 @@ function scatteredKinds(cells: DiffCell[]): DiffKind[] {
 /** 축으로 설명되는 칸 — 어떤 축에서 값이 같은 멤버끼리 그 칸 값도 같음(축 값으로 칸 값이 정해짐). */
 const coveredByAxis = (c: DiffCell, axes: CgGroup['axes']): boolean =>
   axes.some((ax) => { const ids = new Map<string, number>(); return refines(ax.byMember.map((v) => (ids.has(v!) ? ids.get(v!)! : (ids.set(v!, ids.size), ids.size - 1))), c.part); });
+
+/* ---------- 색 이름(B.138 §3.9 ③) ---------- */
+/** hex(#RRGGBB) → 기본 색 이름. HSL(CSS 표준) · 색상은 반올림한 정수 °, 투명도는 보지 않음. */
+export function colorName(hex: string): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+  if (!m) return 'Color';
+  const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (sat * 100 < 12) return l * 100 >= 92 ? 'White' : l * 100 <= 12 ? 'Black' : 'Gray';
+  let h = d === 0 ? 0 : max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = Math.round(h * 60); if (h < 0) h += 360; if (h === 360) h = 0;
+  const T: [number, string][] = [[14, 'Red'], [40, 'Orange'], [65, 'Yellow'], [90, 'Lime'], [150, 'Green'], [175, 'Teal'], [200, 'Cyan'], [250, 'Blue'], [275, 'Indigo'], [300, 'Purple'], [340, 'Pink'], [360, 'Red']];
+  return T.find(([up]) => h <= up)![1];
+}
+/** 첫 보이는 채움이 단색이면 hex, 아니면 null(그라데이션 · 사진 · 채움 없음). */
+const solidHex = (n: SnapNode | undefined): string | null => { const p = (n?.fills ?? []).find((f) => f.visible); return p && p.kind === 'solid' && p.hex ? p.hex.toUpperCase() : null; };
+/** §3.9 ③ — 이름 축이 0일 때 색 자리 하나가 멤버마다 모두 다른 단색이면 Color 축. */
+function colorAxis(snap: FrameSnapshot, members: LayerPath[], cells: DiffCell[]): CgGroup['axes'][number] | null {
+  const trees = members.map((m) => subtree(snap, m));
+  const cand = cells.filter((c) => c.kind === 'fill').map((c) => ({ c, hexes: trees.map((t) => solidHex(t.get(c.rel))) }))
+    .filter(({ hexes }) => hexes.every(Boolean) && new Set(hexes).size === hexes.length);
+  if (!cand.length) return null;
+  const depth = (rel: string): number => (rel === '' ? 0 : rel.split('.').length);
+  const order = [...trees[0].keys()];
+  cand.sort((a, b) => depth(a.c.rel) - depth(b.c.rel) || order.indexOf(a.c.rel) - order.indexOf(b.c.rel));
+  const seen = new Map<string, number>();
+  const byMember = cand[0].hexes.map((h) => { const nm = colorName(h!); const k = (seen.get(nm) ?? 0) + 1; seen.set(nm, k); return k > 1 ? `${nm} ${k}` : nm; });
+  return { axis: 'Color', values: [...byMember], byMember };
+}
 
 /* ---------- 묶음 ---------- */
 /** 부모 노드 이름 경로(루트 제외 — 루트는 같은 컨테이너라 늘 같음). */
@@ -187,6 +239,15 @@ export function groupCandidates(snap: FrameSnapshot, cands: CgCandidate[]): CgGr
     const conflict = evidence.some((e) => e.verdict === 'conflict');
     const changed = b.some((c) => c.reasons.includes('changed'));
     if (!conflict && support < 2 && !changed) continue; // 근거 부족 — 각자 단일(GROUP-006)
+    // B.138 §3.9 ③ · ⑥ — 이름 축 0 · 근거 2+ · 충돌 0일 때만
+    let colorSet = false;
+    let swapOnly = false;
+    if (!axes.length && !conflict && !changed && support >= 2) {
+      const ax = colorAxis(snap, members, ntCells);
+      if (ax) { axes.push(ax); colorSet = true; }
+      else if (ntCells.length && ntCells.every((c) => c.kind === 'icon')) swapOnly = true;
+    }
+    const iconSlots = colorSet || swapOnly ? [...new Set(ntCells.filter((c) => c.kind === 'icon').map((c) => c.rel))].map((rel) => ({ rel, keys: members.map((m) => snapIconKey(subtree(snap, m), rel)) })) : [];
     // 조합(늘 계산 — 축이 없으면 1/1)
     const total = axes.reduce((p, a) => p * a.values.length, 1);
     const combos = members.map((_, i) => axes.map((a) => a.byMember[i]!));
@@ -209,12 +270,15 @@ export function groupCandidates(snap: FrameSnapshot, cands: CgCandidate[]): CgGr
       axes,
       diffs: cellsToDiffs(cells.filter((c) => !coveredByAxis(c, axes))), // 축으로 만들지 못한 차이(VAR-008 — "차이:" 줄)
       combos: { total, found: axes.length ? seen.size : 1, missing, dupes: axes.length ? dupes : 0 },
+      ...(colorSet ? { colorAxis: true as const } : {}),
+      ...(iconSlots.length ? { iconSlots } : {}),
     };
     if (changed) g.heldWhy = 'changed';
     else if (conflict) g.heldWhy = 'conflict';
+    else if (swapOnly) g.status = 'swap'; // §3.9 ⑥ — Component 하나 + Icon swap
     else if (!axes.length) g.heldWhy = 'noAxis';
     if (g.heldWhy) { g.status = 'held'; g.label = names.join(' · '); }
-    else g.label = levels[0][0];
+    else g.label = levels[0][0]; // 이름 1단계 묶음은 첫 멤버 이름(§3.9 ⑦)
     groups.push(g);
   }
   return groups;
@@ -222,7 +286,7 @@ export function groupCandidates(snap: FrameSnapshot, cands: CgCandidate[]): CgGr
 
 /** Set 후보의 멤버가 아닌 done 후보(보류 묶음의 멤버는 여기에 든다). */
 export function singleCandidates(cands: CgCandidate[], groups: CgGroup[]): LayerPath[] {
-  const inSet = new Set(groups.filter((g) => g.status === 'set').flatMap((g) => g.members.map(pathKey)));
+  const inSet = new Set(groups.filter((g) => g.status === 'set' || g.status === 'swap').flatMap((g) => g.members.map(pathKey)));
   return cands.filter((c) => c.status === 'done' && !inSet.has(pathKey(c.path))).map((c) => c.path);
 }
 

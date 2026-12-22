@@ -184,11 +184,17 @@ test('m6 — 기본 이름이 다르면 충돌 보류 · 멤버는 단일에도'
   assert.equal(a.singles.length, 2);
   assert.equal(summaryCounts(a).h, 1);
 });
-test('축 없음 — 부모 경로 + 속성 차이(근거 2)인데 이름 단계 1 → 보류(축 없음)', () => {
-  const s = snap([[0, 'Page', 'FRAME'], [1, 'Panel A', 'FRAME', { fills: [{ kind: 'solid', visible: true, hex: '#111111' }] }], [1, 'Panel B', 'FRAME', { fills: [{ kind: 'solid', visible: true, hex: '#222222' }] }]]);
+test('축 없음 — 부모 경로 + 속성 차이(근거 2)인데 이름 단계 1 → 보류(축 없음) · 단색이 아니면(B.138 §3.9 ③ 조건 밖)', () => {
+  const s = snap([[0, 'Page', 'FRAME'], [1, 'Panel A', 'FRAME', { fills: [{ kind: 'solid', visible: true, hex: '#111111' }] }], [1, 'Panel B', 'FRAME', { fills: [{ kind: 'gradient', visible: true }] }]]);
   const a = analyzeSnapshot(s);
   assert.deepEqual(a.groups.map((g) => [g.status, g.heldWhy]), [['held', 'noAxis']]);
   assert.deepEqual(a.groups[0].evidence.map((e) => e.verdict), ['none', 'support', 'support']);
+});
+test('B.138 §3.9 ③ — 이름 단계 1 · 한 자리 단색이 멤버마다 다르면 Color 축 Set 후보(값 = 색 이름)', () => {
+  const s = snap([[0, 'Page', 'FRAME'], [1, 'Panel A', 'FRAME', { fills: [{ kind: 'solid', visible: true, hex: '#111111' }] }], [1, 'Panel B', 'FRAME', { fills: [{ kind: 'solid', visible: true, hex: '#222222' }] }], [1, 'Panel C', 'FRAME', { fills: [{ kind: 'solid', visible: true, hex: '#000000' }] }]]);
+  const a = analyzeSnapshot(s);
+  assert.deepEqual(a.groups.map((g) => [g.status, g.colorAxis]), [['set', true]]);
+  assert.deepEqual(a.groups[0].axes.map((x) => [x.axis, x.values]), [['Color', ['Black', 'Gray', 'Black 2']]]);
 });
 test('단계 수가 다른 멤버는 묶지 않음 — "이름 단계 1"은 모두 단계 1일 때만(generator.md §3.1 ④ · 이름 패턴)', () => {
   const fill = (hex) => ({ fills: [{ kind: 'solid', visible: true, hex }] });

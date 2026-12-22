@@ -49,11 +49,11 @@ function fixture() {
 }
 const brief = (t) => t.rows.map((r) => `${r.kind}:${r.name}:${r.on ? 'on' : 'off'}${r.locked ? ':lock' : ''}${r.state !== 'ok' ? `:${r.state}` : ''}`);
 
-test('propTable — 줄 · 처음 값(D2) · 잠금(D7) · 섞임(D9) · 순번(D8 — Swap이 " 2") · 표 순서', () => {
+test('propTable — 줄 · 처음 값(D2) · 잠금(D7) · 섞임(D9) · 순번(D8 — Swap이 " 2") · 표 순서 · 글 다름은 켬(B.138 ④-T)', () => {
   const { snap, analysis, unit } = fixture();
   const [t] = propTables(snap, analysis, [unit], {});
   assert.deepEqual(brief(t), [
-    'TEXT:Label:on', 'TEXT:Caption:off:lock:differs', 'TEXT:Price:off:mixed',
+    'TEXT:Label:on', 'TEXT:Caption:on', 'TEXT:Price:off:mixed',
     'BOOLEAN:Icon / Leading:on', 'BOOLEAN:Icon / Trailing:on', 'BOOLEAN:Dot:off:lock:differs',
     'INSTANCE_SWAP:Icon / Leading 2:on', 'INSTANCE_SWAP:Icon / Trailing 2:on',
   ]);
@@ -63,8 +63,13 @@ test('propTable — 줄 · 처음 값(D2) · 잠금(D7) · 섞임(D9) · 순번(
   assert.equal(t.rows[3].ownerPath, null, '멤버 자신이면 null(단위 이름)');
   assert.equal(t.rows[4].visible, false);
   assert.equal(t.rows[6].remote, true);
-  assert.deepEqual(propCounts(t), { t: 1, b: 2, w: 2, x: 0, rows: 8 });
-  assert.deepEqual(propSummary([t]), { p: 5, x: 0 });
+  // B.138 §3.9 ④-T(CG38-D7) — 글이 Variant마다 달라도 켬 · perVariant · 기본값 = 기본 Variant 글
+  assert.equal(t.rows[1].perVariant, true);
+  assert.equal(t.rows[1].text, 'Small');
+  assert.deepEqual(t.rows[1].textByCombo, { 0: 'Small', 1: 'Large' });
+  assert.equal(t.rows[0].perVariant, undefined, '글이 같은 줄은 그대로');
+  assert.deepEqual(propCounts(t), { t: 2, b: 2, w: 2, x: 0, rows: 8 });
+  assert.deepEqual(propSummary([t]), { p: 6, x: 0 });
 });
 
 test('Dot — B 쪽 Boolean 후보 목록에 없어도 줄이 되고 값이 달라 잠김(합집합 · ④)', () => {
@@ -128,10 +133,10 @@ test('결정 — 사용자 결정만 적음 · 잠금이 저장된 결정보다 
   [t] = propTables(snap, analysis, [unit], p1);
   assert.equal(t.rows[6].name, 'Icon / Leading', '꺼진 Boolean과 겹치지 않으므로 Swap은 순번 없음');
   assert.deepEqual(toggleProp(p1, t.rows[3]), {}, '다시 켜면 처음 값 — 결정 지움');
-  assert.deepEqual(toggleProp({}, t.rows[1]), {}, '잠긴 줄은 바뀌지 않음');
+  assert.deepEqual(toggleProp({}, t.rows[5]), {}, '잠긴 줄은 바뀌지 않음(Dot — Boolean이 Variant마다 다름)');
   // 앞서 켠 결정이 있어도 잠긴 줄은 끔
-  [t] = propTables(snap, analysis, [unit], { [t.rows[1].key]: { on: true, name: 'Caption', origin: 'user' } });
-  assert.equal(t.rows[1].on, false);
+  [t] = propTables(snap, analysis, [unit], { [t.rows[5].key]: { on: true, name: 'Dot', origin: 'user' } });
+  assert.equal(t.rows[5].on, false);
   // 섞인 줄은 켤 수 있고 경고는 남음
   const p2 = toggleProp({}, t.rows[2]);
   [t] = propTables(snap, analysis, [unit], p2);
@@ -142,10 +147,11 @@ test('compPropsOf · validatePlan(이름 · VARIANT와 함께) · isSavedPlan pr
   const { snap, analysis, unit } = fixture();
   let [t] = propTables(snap, analysis, [unit], {});
   const cp = compPropsOf(t);
-  assert.deepEqual(cp.map((p) => `${p.kind}:${p.name}`), ['TEXT:Label', 'BOOLEAN:Icon / Leading', 'BOOLEAN:Icon / Trailing', 'INSTANCE_SWAP:Icon / Leading 2', 'INSTANCE_SWAP:Icon / Trailing 2']);
+  assert.deepEqual(cp.map((p) => `${p.kind}:${p.name}`), ['TEXT:Label', 'TEXT:Caption', 'BOOLEAN:Icon / Leading', 'BOOLEAN:Icon / Trailing', 'INSTANCE_SWAP:Icon / Leading 2', 'INSTANCE_SWAP:Icon / Trailing 2']);
   assert.equal(cp[0].defaultText, 'Button');
-  assert.equal(cp[2].defaultOn, false);
-  assert.equal(cp[3].mainKey, 'kPlus');
+  assert.deepEqual([cp[1].perVariant, cp[1].textByCombo], [true, { 0: 'Small', 1: 'Large' }]);
+  assert.equal(cp[3].defaultOn, false);
+  assert.equal(cp[4].mainKey, 'kPlus');
   const plan = (props) => ({ analysisVersion: 'a', planVersion: 1, approval: [], units: [{ ...unit, props }] });
   assert.deepEqual(validatePlan(plan(cp)), []);
   assert.deepEqual(validatePlan(plan([...cp, { ...cp[0], name: 'Size' }])).map((x) => x.code), ['propDup']);

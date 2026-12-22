@@ -18,6 +18,7 @@ const BAD = /[=,]/;
 
 export function validateDraft(d: GroupDraft): DraftIssue | null {
   if (d.kind === 'blocked') return 'blocked';
+  if (d.kind === 'swap') return d.defaultMember >= 0 && d.defaultMember < d.byMember.length ? null : 'noDefault'; // B.138 §3.9 ⑥ — 축 · dupPick 건너뜀
   const dupes = dupeCombos(d);
   if (Object.entries(dupes).some(([c, ms]) => !ms.includes(d.use[c] ?? -1))) return 'dupPick';
   const names = d.axes.map((a) => a.name.name.trim());

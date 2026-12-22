@@ -125,7 +125,7 @@ export function unitTable(snap: FrameSnapshot, u: CgGenUnit, vars: readonly VarI
     const rows: MappingRow[] = [];
     if (mem) {
       const root = mem.candidate;
-      const skip = (u.links ?? []).filter((l) => l.combo === combo).map((l) => l.path);
+      const skip = [...(u.links ?? []).filter((l) => l.combo === combo).map((l) => l.path), ...(u.iconSlots ?? []).map((sl) => sl.path)]; // B.138 — Icon 자리도 링크처럼
       for (const n of snap.nodes) {
         if (!startsWith(n.path, root)) continue;
         const rel = n.path.slice(root.length);

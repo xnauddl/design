@@ -15,8 +15,11 @@ export interface CgKv {
   keysAsync(): Promise<string[]>;
 }
 
+/** B.138 §3.9 ⑯ — 분석 규칙 버전(묶음 · 지문 규칙이 바뀌면 올림). 없으면 1(B.138 전). */
+export const CG_RULES = 2;
 export interface CgSavedAnalysis {
   v: 1;
+  rules?: number;
   fileName: string;
   analysisVersion: string;
   savedAt: number;
@@ -30,7 +33,11 @@ export interface CgSavedPlan {
   plan: CgPlan;
 }
 /** 불러오기 답 — 계획은 분석과 버전이 같을 때만(아니면 없음 → 빈 계획). */
-export interface CgLoaded { snapshot: FrameSnapshot; analysis: CgAnalysis; analysisVersion: string; plan?: CgPlan }
+export interface CgLoaded {
+  snapshot: FrameSnapshot; analysis: CgAnalysis; analysisVersion: string; plan?: CgPlan;
+  /** B.138 §3.9 ⑮ — 불러온 뒤 후보 노드가 지금 Frame과 다름(없음 · 이름 · 보이기). 띠가 [Refresh]를 권함. */
+  stale?: true;
+}
 
 export const CG_SAVED_PREFIX = 'cg.saved/';
 export const cgFilePrefix = (fileName: string): string => `${CG_SAVED_PREFIX}${encodeURIComponent(fileName)}/`;
@@ -131,7 +138,7 @@ export function createCgStore(kv: CgKv, now: () => number = () => Date.now()) {
       return queued(async () => {
         const version = cgAnalysisVersion(snapshot);
         const plan: CgSavedPlan = { v: 1, analysisVersion: version, planVersion: emptyPlan.version, plan: emptyPlan };
-        const rec: CgSavedAnalysis = { v: 1, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
+        const rec: CgSavedAnalysis = { v: 1, rules: CG_RULES, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
         try {
           await setWithRoom(kv, fileName, cgPlanKey(fileName, snapshot.rootId), plan);
           await setWithRoom(kv, fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
@@ -182,7 +189,7 @@ export function createCgStore(kv: CgKv, now: () => number = () => Date.now()) {
         if (!cgFrameMatches(best, await liveFrame(best.snapshot.rootId).catch(() => null))) return null;
         const p = await kv.getAsync(cgPlanKey(fileName, best.snapshot.rootId)).catch(() => null);
         current = best.analysisVersion;
-        const out: CgLoaded = { snapshot: best.snapshot, analysis: best.analysis, analysisVersion: best.analysisVersion };
+        const out: CgLoaded = { snapshot: best.snapshot, analysis: best.analysis, analysisVersion: best.analysisVersion, ...((best.rules ?? 1) < CG_RULES ? { stale: true as const } : {}) };
         if (isSavedPlan(p) && p.analysisVersion === best.analysisVersion) out.plan = p.plan;
         return out;
       });

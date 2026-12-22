@@ -8,6 +8,8 @@
 import type { LayerPath } from './model';
 import type { CgGenUnit } from './plan';
 import type { CgCompProp } from './propplan';
+import { iconKeyOf, type IconKeyNode } from './iconkey';
+import { pathKey } from './scan';
 
 type AnyNode = SceneNode & { children?: readonly SceneNode[] };
 function nodeAt(root: AnyNode, path: LayerPath): AnyNode | null {
@@ -42,10 +44,24 @@ export async function propsStillFit(u: CgGenUnit): Promise<boolean> {
     for (const p of u.props ?? []) {
       const node = nodeAt(src, p.layerPath);
       if (!node) return false;
+      if (p.iconSlot) { // B.138 §3.9 ⑤ — 원본 자리가 아이콘이고 iconKey가 기록과 같음
+        const want = slotKey(u, p.layerPath, mem.combo);
+        if ((node.type !== 'FRAME' && node.type !== 'GROUP') || !want || iconKeyOf(node as unknown as IconKeyNode) !== want) return false;
+        continue;
+      }
+      if (p.perVariant) { // ④-T — 멤버마다 그 조합의 분석 글
+        if (node.type !== 'TEXT' || (node as TextNode).characters !== (p.textByCombo?.[mem.combo] ?? p.defaultText)) return false;
+        continue;
+      }
       if ((await valueOf(node, p)) !== expected(p)) return false;
     }
   }
   return true;
+}
+
+/** Icon 자리의 조합 → iconKey(⑥ 단위는 조합 ''). */
+export function slotKey(u: CgGenUnit, path: LayerPath, combo: string): string | undefined {
+  return u.iconSlots?.find((sl) => pathKey(sl.path) === pathKey(path))?.byCombo[combo];
 }
 
 async function loadFonts(t: TextNode): Promise<void> {
@@ -62,7 +78,7 @@ const FIELD: Record<CgCompProp['kind'], 'characters' | 'visible' | 'mainComponen
 /** B.112 G3 — 붙인 속성(순서 9에서 이름 · 기본값 다시 읽기). */
 export interface PropMade { id: string; name: string; kind: CgCompProp['kind']; def: string | boolean }
 
-export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSetNode, comps: ReadonlyMap<string, ComponentNode>): Promise<PropMade[]> {
+export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSetNode, comps: ReadonlyMap<string, ComponentNode>, icons: ReadonlyMap<string, ComponentNode> = new Map()): Promise<PropMade[]> {
   const list = u.props ?? [];
   const made: PropMade[] = [];
   if (!list.length) return made;
@@ -70,18 +86,35 @@ export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSet
     const defComp = comps.get(u.variants.defaultCombo) ?? [...comps.values()][0];
     for (const p of list) {
       const targets: AnyNode[] = [];
-      for (const c of comps.values()) {
+      const combos: string[] = [];
+      for (const [combo, c] of comps) {
         const n = nodeAt(c as AnyNode, p.layerPath);
         if (!n) throw new Error('propFail');
         targets.push(n);
+        combos.push(combo);
       }
       const before = await Promise.all(targets.map((n) => valueOf(n, p)));
-      if (before.some((v) => v === null || v !== expected(p))) throw new Error('propFail');
+      // B.138 — Icon 자리 · ④-T 줄은 붙이기 전 "모든 Variant 값 같음" 검사를 하지 않는다(종류만)
+      const loose = !!p.iconSlot || !!p.perVariant;
+      if (before.some((v) => v === null || (!loose && v !== expected(p)))) throw new Error('propFail');
       let id: string;
       let defVal: string | boolean;
-      if (p.kind === 'TEXT') id = top.addComponentProperty(p.name, 'TEXT', (defVal = p.defaultText ?? ''));
-      else if (p.kind === 'BOOLEAN') id = top.addComponentProperty(p.name, 'BOOLEAN', (defVal = p.defaultOn === true));
-      else {
+      const defCombo = u.variants.defaultCombo;
+      /** 붙인 뒤 받아들일 값(조합마다) — 보통 줄은 붙이기 전 값 그대로. */
+      let okAfter: (i: number, v: string | boolean | null) => boolean = (i, v) => v === before[i];
+      if (p.kind === 'TEXT') {
+        id = top.addComponentProperty(p.name, 'TEXT', (defVal = p.defaultText ?? ''));
+        if (p.perVariant) okAfter = (i, v) => (combos[i] === defCombo ? v === p.defaultText : v === p.defaultText || v === before[i]);
+      } else if (p.kind === 'BOOLEAN') id = top.addComponentProperty(p.name, 'BOOLEAN', (defVal = p.defaultOn === true));
+      else if (p.iconSlot) { // B.138 §3.9 ⑤ — 기본값 = 기본 멤버의 Icon Component · preferred = 그 자리 Icon 모두(만든 순서)
+        const sl = u.iconSlots?.find((x) => pathKey(x.path) === pathKey(p.iconSlot!.path));
+        const defKey = sl?.byCombo[defCombo] ?? sl?.byCombo[combos[0]];
+        const defIcon = defKey ? icons.get(defKey) : undefined;
+        if (!sl || !defIcon) throw new Error('propFail');
+        const keys = [...icons.keys()].filter((k) => Object.values(sl.byCombo).includes(k));
+        id = top.addComponentProperty(p.name, 'INSTANCE_SWAP', (defVal = defIcon.id), { preferredValues: keys.map((k) => ({ type: 'COMPONENT' as const, key: icons.get(k)!.key })) });
+        okAfter = (i, v) => (combos[i] === defCombo ? v === defIcon.key : v === defIcon.key || v === before[i]);
+      } else {
         const inst = defComp ? nodeAt(defComp as AnyNode, p.layerPath) : null;
         const main = inst?.type === 'INSTANCE' ? await (inst as InstanceNode).getMainComponentAsync() : null;
         if (!main) throw new Error('propFail');
@@ -90,18 +123,57 @@ export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSet
       }
       made.push({ id, name: p.name, kind: p.kind, def: defVal });
       const field = FIELD[p.kind];
+      const sizes = targets.map((n) => ({ w: (n as SceneNode & { width: number }).width, h: (n as SceneNode & { height: number }).height, x: (n as SceneNode & { x: number }).x, y: (n as SceneNode & { y: number }).y }));
       for (const n of targets) {
         if (p.kind === 'TEXT') await loadFonts(n as TextNode);
         n.componentPropertyReferences = { ...(n.componentPropertyReferences ?? {}), [field]: id };
+      }
+      if (p.iconSlot) { // B.138 ⑰ — 붙이면 Figma가 모든 Variant의 Icon을 기본 Icon(과 그 크기)으로 바꾼다. Set 안 Icon 메인은 Variant끼리 하나라
+        // (한 Variant에서 swap하면 모두 바뀜 — 실제 Figma 재현 2026-12-22) 메인은 기본 Icon 그대로 두고, Variant마다 원래 크기 · 자리만 되돌린다.
+        // 적용 Instance는 그 Variant 크기를 물려받고, Icon 값을 바꿔도 크기는 그대로(Instance 안쪽 Instance의 resize는 Figma가 무시 — 그래서 여기서 맞춤).
+        for (let i = 0; i < targets.length; i++) {
+          const n = targets[i] as unknown as InstanceNode;
+          try { if (Math.abs(n.width - sizes[i].w) > 0.005 || Math.abs(n.height - sizes[i].h) > 0.005) n.resize(sizes[i].w, sizes[i].h); } catch { /* 검증이 잡음 */ }
+          try { n.x = sizes[i].x; n.y = sizes[i].y; } catch { /* 오토 레이아웃 자식 */ }
+        }
       }
       // 확인(§7.2) — 정의 · 참조 · 값 불변
       const def = top.componentPropertyDefinitions[id];
       if (!def || def.type !== p.kind) throw new Error('propFail');
       const after = await Promise.all(targets.map((n) => valueOf(n, p)));
-      if (targets.some((n, i) => n.componentPropertyReferences?.[field] !== id || after[i] !== before[i])) throw new Error('propFail');
+      if (targets.some((n, i) => n.componentPropertyReferences?.[field] !== id || !okAfter(i, after[i]))) throw new Error('propFail');
     }
     return made;
   } catch {
     throw new Error('propFail');
   }
+}
+
+/**
+ * B.138 §3.9 ④-T · ⑤ · ⑧ — 새 Instance에 원본 자리의 값을 속성으로 넣는다(값 옮기기 전).
+ * Text 속성(characters 참조) = 원본 같은 경로 TEXT의 글(글꼴을 먼저 불러옴) · Icon swap(mainComponent 참조 · 원본 자리가 FRAME/GROUP 아이콘) = 원본 iconKey의 Icon Component.
+ * 다른 Instance 안쪽은 내려가지 않는다. 결과: ok · iconMissing(맞는 Icon 없음) · font(글꼴을 못 불러옴).
+ */
+export async function setInstanceValues(inst: InstanceNode, src: SceneNode, iconOf: (key: string) => ComponentNode | undefined): Promise<'ok' | 'iconMissing' | 'font'> {
+  const vals: Record<string, string> = {};
+  const texts: TextNode[] = [];
+  let res: 'ok' | 'iconMissing' | 'font' = 'ok';
+  const walk = (n: AnyNode, s: AnyNode | null, top: boolean): void => {
+    if (!top) {
+      const refs = n.componentPropertyReferences ?? {};
+      if (refs.characters && n.type === 'TEXT' && s?.type === 'TEXT') { vals[refs.characters] = (s as TextNode).characters; texts.push(n as TextNode); }
+      if (refs.mainComponent && n.type === 'INSTANCE' && s && (s.type === 'FRAME' || s.type === 'GROUP')) {
+        const comp = iconOf(iconKeyOf(s as unknown as IconKeyNode));
+        if (comp) vals[refs.mainComponent] = comp.id; else res = 'iconMissing';
+      }
+      if (n.type === 'INSTANCE') return;
+    }
+    (n.children ?? []).forEach((c, i) => walk(c as AnyNode, s ? (((s.children ?? [])[i] as AnyNode) ?? null) : null, false));
+  };
+  walk(inst as AnyNode, src as AnyNode, true);
+  if (res !== 'ok') return res;
+  if (!Object.keys(vals).length) return 'ok';
+  try { for (const t of texts) await loadFonts(t); } catch { return 'font'; }
+  try { inst.setProperties(vals); } catch { return 'font'; }
+  return 'ok';
 }

@@ -16,7 +16,7 @@ export interface DraftName { name: string; origin: NameOrigin }
 /** 묶음 상태(§3.2 ③) — 정하지 않음 · 받음 · 받지 않음. */
 export type DraftState = 'none' | 'yes' | 'no';
 /** set = Set 후보 · noAxis = 축을 정하면 Set(CG7-D1) · blocked = 받을 수 없음(충돌 · 분석 중 바뀜 — CG7-D4). */
-export type DraftKind = 'set' | 'noAxis' | 'blocked';
+export type DraftKind = 'set' | 'noAxis' | 'blocked' | 'swap'; // swap = B.138 §3.9 ⑥(Component 하나 + Icon swap)
 /** 미리 채운 차이(§3.2 ④ — 인스턴스 메인 이름 → 채움 색, 글자는 쓰지 않음). */
 export type PrefillFrom = 'instanceMain' | 'fill';
 
@@ -68,6 +68,7 @@ export const comboKey = (d: Pick<GroupDraft, 'byMember'>, member: number): strin
 
 export function draftKind(g: CgGroup): DraftKind {
   if (g.status === 'set') return 'set';
+  if (g.status === 'swap') return 'swap';
   return g.heldWhy === 'noAxis' ? 'noAxis' : 'blocked';
 }
 
@@ -119,6 +120,9 @@ export function initDraft(snap: FrameSnapshot, g: CgGroup): GroupDraft {
       prefill: pf?.from ?? null,
     };
   }
+  if (kind === 'swap') { // 축 없음 — 모든 멤버 조합 '' · 쓸 멤버 = 기본(§3.9 ⑥)
+    return { key, kind, state: 'none', axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: 0, use: { '': 0 }, hints: g.members.map(() => ''), prefill: null };
+  }
   const axes = g.axes.map((a) => ({ name: { name: a.axis as string, origin: 'suggested' as NameOrigin }, values: a.values.map((v): DraftName => ({ name: v, origin: 'suggested' })) }));
   const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => Math.max(0, a.values.indexOf(a.byMember[i] ?? ''))));
   const order = byMember.map((_, i) => i).sort((x, y) => {
@@ -155,7 +159,7 @@ export function setValueName(p: CgPlan, key: string, axis: number, value: number
   return withDraft(p, key, (d) => ({ ...d, axes: d.axes.map((a, i) => (i === axis ? { ...a, values: a.values.map((v, j) => (j === value ? { name, origin: 'user' } : v)) } : a)) }));
 }
 export function setDefault(p: CgPlan, key: string, member: number): CgPlan {
-  return withDraft(p, key, (d) => ({ ...d, defaultMember: member }));
+  return withDraft(p, key, (d) => ({ ...d, defaultMember: member, ...(d.kind === 'swap' ? { use: { '': member } } : {}) }));
 }
 export function setUse(p: CgPlan, key: string, combo: string, member: number): CgPlan {
   return withDraft(p, key, (d) => ({ ...d, use: { ...d.use, [combo]: member } }));
@@ -275,17 +279,71 @@ export function toggleSingle(p: CgPlan, key: string): CgPlan {
 
 /** 4단계 요약 "만들 것 {n}개 · Set {a} · 단일 {b}"(생성 단위 수). */
 export function scopeSummary(a: CgAnalysis, p: CgPlan): { n: number; a: number; b: number } {
-  const sets = p.drafts.filter((d) => d.state === 'yes' && effectiveCombos(p, d).length > 0).length;
+  const locks = rowLocks(a, p);
+  const sets = p.drafts.filter((d) => d.state === 'yes' && effectiveCombos(p, d).length > 0 && !locks.sets.has(d.key)).length;
   const list = new Set(singleList(a, p).map((s) => s.key));
-  const singles = p.pickSingles.filter((k) => list.has(k)).length;
+  const singles = p.pickSingles.filter((k) => list.has(k) && !locks.singles.has(k)).length;
   return { n: sets + singles, a: sets, b: singles };
+}
+
+/* ---------- B.138 §3.9 ⑤ · ⑥ — 켠 Icon 자리 · swap 묶음이 잠그는 줄 ---------- */
+const isInside = (inner: LayerPath, outer: LayerPath): boolean => inner.length > outer.length && outer.every((x, i) => inner[i] === x);
+/** swap 초안이 켜졌나(pickSets[key] = [''] — 섞임 없음). */
+export function swapOn(p: CgPlan, d: GroupDraft): boolean {
+  return d.kind === 'swap' && d.state === 'yes' && !!d.taken && (p.pickSets[d.key] ?? []).includes('');
+}
+/** 잠긴 줄 — 단일 열쇠 · Set 초안 열쇠 → 꼬리(icon = cg.iconSlotTail · swapInner = cg.swapInnerTail)와 그 단위 id. 끈 것으로 보고 만들지 않는다(저장 값은 그대로). */
+export interface RowLocks { singles: Map<string, { tail: 'icon' | 'swapInner'; unit: string }>; sets: Map<string, { tail: 'swapInner'; unit: string }> }
+export function rowLocks(a: CgAnalysis, p: CgPlan): RowLocks {
+  const singles: RowLocks['singles'] = new Map();
+  const sets: RowLocks['sets'] = new Map();
+  const swapRoots: { path: LayerPath; unit: string }[] = [];
+  a.groups.forEach((g, gi) => {
+    const d = p.drafts[gi];
+    if (!d) return;
+    if (swapOn(p, d)) {
+      const unit = `swap:${d.key}`;
+      for (const m of g.members) {
+        swapRoots.push({ path: m, unit });
+        for (const sl of g.iconSlots ?? []) singles.set(pathKey([...m, ...sl.rel.split('.').map(Number)]), { tail: 'icon', unit });
+      }
+      return;
+    }
+    if (d.kind === 'set' && g.colorAxis && g.iconSlots?.length && d.state === 'yes' && effectiveCombos(p, d).length) {
+      const unit = `set:${d.key}`;
+      for (const f of takenCombos(d).found) for (const sl of g.iconSlots) singles.set(pathKey([...g.members[f.member], ...sl.rel.split('.').map(Number)]), { tail: 'icon', unit });
+    }
+  });
+  if (swapRoots.length) {
+    for (const c of a.candidates) {
+      const k = pathKey(c.path);
+      if (singles.has(k)) continue;
+      const r = swapRoots.find((x) => isInside(c.path, x.path));
+      if (r) singles.set(k, { tail: 'swapInner', unit: r.unit });
+    }
+    a.groups.forEach((g, gi) => {
+      const d = p.drafts[gi];
+      if (!d || d.kind === 'swap' || !g.members.length) return;
+      const rs = g.members.map((m) => swapRoots.find((x) => isInside(m, x.path)));
+      if (rs.every(Boolean)) sets.set(d.key, { tail: 'swapInner', unit: rs[0]!.unit });
+    });
+  }
+  return { singles, sets };
 }
 
 /* ---------- 생성 계획(§4.5 — B.107a는 VARIANT 속성 · 조합만, 값 · 매핑 · 승인은 뒤 B) ---------- */
 export interface CgVariantProp { kind: 'VARIANT'; id: string; name: string; values: { id: string; name: string }[]; defaultValueId: string; origin: NameOrigin }
+/** B.138 §3.9 ④ — Icon 자리: 멤버 기준 상대 경로 · 조합(또는 ⑥ 멤버)마다 아이콘 열쇠. */
+export interface CgIconSlot { path: LayerPath; byCombo: Record<string, string> }
+/** B.138 §3.9 ⑥ — swap 묶음의 멤버 전체(기본 포함) · Icon 자리마다 아이콘 열쇠(자리 경로 열쇠 → 열쇠). */
+export interface CgSwapMember { candidate: LayerPath; nodeId: string; iconKeys: Record<string, string> }
 export interface CgGenUnit {
   id: string;
   kind: 'set' | 'single';
+  /** B.138 — color = §3.9 ③ 색 축 Set · swap = ⑥ 묶음(kind single). 없으면 지금 단위. */
+  groupKind?: 'color' | 'swap';
+  iconSlots?: CgIconSlot[];
+  swapMembers?: CgSwapMember[];
   properties: CgVariantProp[];
   variants: { members: { candidate: LayerPath; nodeId: string; combo: string }[]; selected: string[]; defaultCombo: string; total: number };
   /** 바로 의존하는 단위 id(B.108 — genplan.ts가 채움 · GEN-011 · 012). */
@@ -318,6 +376,25 @@ export function makeSetUnit(a: CgAnalysis, g: CgGroup, d: GroupDraft, selected: 
       origin: d.axes[k]?.name.origin === 'suggested' && d.axes[k].values.every((v) => v.origin === 'suggested') ? 'suggested' : 'user',
     })),
     variants: { members: found.map((f) => ({ candidate: g.members[f.member], nodeId: nodeId(g.members[f.member]), combo: f.combo })), selected, defaultCombo: defCombo, total },
+    ...(g.colorAxis ? { groupKind: 'color' as const } : {}),
+    ...(g.colorAxis && g.iconSlots?.length ? { iconSlots: g.iconSlots.map((sl) => ({ path: sl.rel.split('.').map(Number), byCombo: Object.fromEntries(found.map((f) => [f.combo, sl.keys[f.member]])) })) } : {}),
+  };
+}
+/** B.138 §3.9 ⑥ — swap 묶음 단위(kind single · 멤버 = 기본 멤버 · swapMembers = 전체). */
+export function makeSwapUnit(a: CgAnalysis, g: CgGroup, d: GroupDraft): CgGenUnit | null {
+  const tk = d.taken;
+  if (!tk) return null;
+  const nodeId = (path: LayerPath): string => a.candidates.find((c) => pathKey(c.path) === pathKey(path))?.nodeId ?? '';
+  const def = g.members[tk.defaultMember] ?? g.members[0];
+  const slots = g.iconSlots ?? [];
+  return {
+    id: `swap:${d.key}`,
+    kind: 'single',
+    properties: [],
+    variants: { members: [{ candidate: def, nodeId: nodeId(def), combo: '' }], selected: [''], defaultCombo: '', total: 1 },
+    groupKind: 'swap',
+    iconSlots: slots.map((sl) => ({ path: sl.rel.split('.').map(Number), byCombo: { '': sl.keys[tk.defaultMember] ?? sl.keys[0] } })),
+    swapMembers: g.members.map((m, i) => ({ candidate: m, nodeId: nodeId(m), iconKeys: Object.fromEntries(slots.map((sl) => [sl.rel, sl.keys[i]])) })),
   };
 }
 export function makeSingleUnit(c: CgCandidate): CgGenUnit {
@@ -327,18 +404,19 @@ export function makeSingleUnit(c: CgCandidate): CgGenUnit {
 
 export function buildPlan(a: CgAnalysis, p: CgPlan, analysisVersion = 'memory'): CgGenerationPlan {
   const units: CgGenUnit[] = [];
+  const locks = rowLocks(a, p);
   a.groups.forEach((g, gi) => {
     const d = p.drafts[gi];
-    if (!d || d.state !== 'yes' || !d.taken) return;
+    if (!d || d.state !== 'yes' || !d.taken || locks.sets.has(d.key)) return;
     const sel = effectiveCombos(p, d);
     if (!sel.length) return;
-    const u = makeSetUnit(a, g, d, sel);
+    const u = d.kind === 'swap' ? makeSwapUnit(a, g, d) : makeSetUnit(a, g, d, sel);
     if (u) units.push(u);
   });
   const list = new Set(singleList(a, p).map((s) => s.key));
   for (const c of a.candidates) {
     const key = pathKey(c.path);
-    if (!list.has(key) || !p.pickSingles.includes(key)) continue;
+    if (!list.has(key) || !p.pickSingles.includes(key) || locks.singles.has(key)) continue;
     units.push(makeSingleUnit(c));
   }
   return { analysisVersion, planVersion: p.version, units, approval: [] };
