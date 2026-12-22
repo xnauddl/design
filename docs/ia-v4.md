@@ -9127,3 +9127,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정밀 시안 6장 `/mnt/project-files/b138/v1/`(2026-12-22 사용자 「좋아」 · Text 속성 Title · Body 추가 · CG38-D7 범위 모든 Set) — (2 미리보기 "Frame 29 × 3" 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
 - [ ] 구현 · 테스트(§3.9 ⑫) · 4검사 · `dist/`
 - [ ] 실기(§3.9 ⑬ ①–⑦ — swap 기본값 · 크기 · 위치 확인 포함)
+
+### B.139 목록에서 속성 바로 보기 — 켠 Set 펼침 · [Edit] · 꺼진 Components 접기 (2026-12-22 사용자 결정 A · Q1–Q3 모두 추천 · generator.md §3.10 CG39-D1–CG39-D4. 번호는 B.138 다음)
+
+- [x] 정할 것 묻기(A 펼쳐 바로 보기 · Q1 켠 Set 모두, 4개+면 첫 Set · Q2 꺼진 Components 접기 · Q3 읽기만) · 대략 시안 `/mnt/project-files/b139/rough/b139-rough-A2.png`
+- [ ] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0
+- [ ] 정밀 시안(펼친 Set · 4개+ · 접힌 Components · 펼친 Components)
+- [ ] 구현 · 테스트(§3.10 ⑥) · 4검사 · `dist/`
+- [ ] 실기(test 파일 node 290:1104 — Frame 29 × 3 펼침 · [Edit] · 9 more components (off))

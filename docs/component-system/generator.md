@@ -952,6 +952,60 @@ Instance Swap
 
 **⑬ 실기 확인(Figma 데스크톱 · test 파일 node 290:1104)** — ⓪ 앞서 적용해 숨긴 원본이 있으면 분석에서 빠지고 머리 줄에 " · n already applied"(⑭) ① 분석 → "Frame 29 × 3" 한 줄 · 켜짐 · Color = Blue · Orange · Cyan ② 3 만들기 → Set + Icon 3개(Set 아래 줄) ③ Set에서 Icon swap 기본값 · 다른 Variant가 어떤 아이콘을 보이는지 ④ Instance에서 Icon을 바꾸면 크기 · 위치 ⑤ 4 적용 → 세 카드 모두 Instance · 원래 아이콘 · 색 · 글 ⑥ [이번 생성 지우기] → Icon까지 지워짐 ⑦ GROUP 아이콘 파일이 있으면 Icon Component가 만들어지는지 ⑧ Text 속성을 묶은 뒤 Set 안 Variant 원본이 어떤 글을 보이는지 · 적용한 Instance가 자기 글인지.
 
+### 3.10 B.139 목록에서 속성 바로 보기 — 켠 Set은 펼침 · 고치기는 [Edit] · 꺼진 Components 접기 (2026-12-22 사용자 결정 CG39-D1–CG39-D4)
+
+**왜:** B.138 실기(2026-12-22) — 「컴포넌트 세트의 프레임명을 선택해야 하위 속성을 볼 수 있는 UI인데 사용자 편의성에 맞는 거야?」. 속성은 줄을 눌러(오른쪽 › 하나가 단서) 하위 화면에 들어가야 보였고, 요약 1줄은 잘렸고, 만들지 않을 Components 줄이 다 펼쳐져 켠 Set이 묻혔다. 대략 시안 `/mnt/project-files/b139/rough/b139-rough-A2.png`.
+**범위:** 「2 미리보기」 **목록**의 줄 모양만. 하위 화면(§3.7 ④ · §3.8 ③) · 켜기 동작(CG15-D3) · 추천(§3.8 ①) · 계획 모양 · 저장 · 3 만들기 · 4 적용은 바꾸지 않는다. 새 메시지 · 새 파일 읽기 없음.
+
+**결정(2026-12-22 사용자):**
+- **CG39-D1(A)** 켠 Set 줄은 처음부터 **펼쳐** 속성 줄을 목록에서 바로 보인다. 고치기는 줄의 [Edit]로 지금 하위 화면에 들어간다.
+- **CG39-D2(Q1 A)** 처음 펼칠 Set = **켠 Set 모두**. 켠 Set이 **4개 이상**이면 **첫 켠 Set만**. 꺼진 Set은 접힌 채.
+- **CG39-D3(Q2 A)** 「Components」 부분의 **꺼진 줄**은 한 줄 단추 "▸ {n} more components (off)" 아래로 접는다. 켠 줄(과 만들 때 함께 만들어지는 줄)은 보인다.
+- **CG39-D4(Q3 A)** 펼친 속성 줄은 **읽기만**(체크 · 이름 칸 없음). 켜고 끄기 · 이름 고치기는 [Edit] → 하위 화면.
+
+**① 「Component sets」 줄 — 접힘 / 펼침**
+- **펼칠 수 있는 줄** = 켠 Set 줄(`setOn` 참 · `rowLocks.sets` 잠금 아님 — 섞임 포함). 꺼진 줄 · 잠긴 줄 · 축 없음 줄은 늘 접힘이고 펼침 단추가 없다(지금 모양 그대로 — 요약 1줄 + 그림 줄 + ›).
+- **처음 상태(CG39-D2):** 켠 Set 수 k(목록 순서)에서 k ≤ 3이면 모두 펼침, k ≥ 4면 목록에서 첫 켠 Set만 펼침. 이 기본은 그릴 때마다 지금 계획으로 다시 센다(켜고 끄면 바뀜).
+- **사용자가 바꾼 펼침**은 화면 메모리 `fold2: Map<id, boolean>`(같은 분석 동안 유지 — 새 분석 · 불러오기 · 도구를 떠날 때 비움, `moreOpen`과 같은 때)에 두고 기본보다 앞선다. 줄을 끄면 그 줄은 접힘(메모리 값과 상관없이 — 꺼진 줄은 펼칠 수 없음), 다시 켜면 메모리 값 · 없으면 기본.
+- **1줄째(두 상태 공통):** [체크] + 펼침 단추(▸ 접힘 / ▾ 펼침 · `aria-expanded` · `data-key="fold:{id}"` · 이름표 = Set 이름) + 이름 + 꼬리 + 오른쪽 끝 **[Edit]**(작은 보조 단추 · `cg.pvEdit` "Edit" · `data-key="open:{id}"` — 누르면 지금 ›와 같이 `openUnit(id)`). 펼칠 수 있는 줄은 › 대신 [Edit]를 쓴다. 이름 · 그림 칸을 누르면 펼침을 바꾼다(지금처럼 하위 화면으로 가지 않음 — 들어가는 길은 [Edit] 하나).
+- **접힌 켠 줄:** 지금 모양(요약 1줄 + 그림 줄 — §3.8 ②) + 1줄째의 ▸ · [Edit].
+- **펼친 줄(위에서 아래로):**
+  1. 1줄째 꼬리 = Variant 말(`cg.pvVariant` / `cg.pvVariantOf` + 빠진 조합 `cg.setScopeMissing` — §3.8 ② ⓐ와 같은 말 · 회색). 요약 1줄은 보이지 않는다(아래 표가 대신).
+  2. 그림 줄(§3.8 ② 그대로 — 최대 6 · "+n").
+  3. **속성 표(읽기만 · CG39-D4)** — 3칸: 종류(강조 색 — `cg.pvKind.VARIANT` "Variant" · `cg.pvKind.*`) · 이름 · 값(회색 · 한 줄 · 넘치면 …). 줄 순서:
+     - Variant 축마다 한 줄(받은 값 `taken` 기준 · §3.8 ② "예고의 계산"과 같은 draft): 이름 = 축 이름, 값 = 그 축의 값을 " · "로 이음(켠 조합에 쓰이는 값만 — 섞임이면 꺼진 조합에만 있는 값은 뺌).
+     - 켠 속성 줄(`propsOn` 순서 — Icon 자리 먼저, 그다음 Text · Boolean · Swap): 이름 = 속성 이름(사용자 이름 포함), 값 = Text `“{기본 Variant 글}”`(따옴표 · 글 안 줄바꿈은 공백) · Boolean `cg.pvBoolOn` "Shown" / `cg.pvBoolOff` "Hidden"(기본값) · Swap 기본 메인 이름(`mainName` — Set 안 메인이면 " · {variantName}") · Icon 자리 = 기본 Variant의 Icon 이름(`iconCompName` — "Icon / calendar-broken") + 다른 아이콘이 있으면 `cg.pvIconMore` " +{n}"(n = `iconSlots[].byCombo`의 다른 key 수 − 1, 켠 조합만).
+     - 줄이 **8개를 넘으면** 8개만 보이고 9번째 자리에 회색 `cg.pvRowsMore` "+{n} more — Edit to see all"(누르지 않음 — 글만).
+     - 켠 속성이 0이면 속성 줄 대신 회색 한 줄 — 속성 후보가 없으면 `cg.pvPropNone`, 있는데 모두 끔이면 `cg.propNoneOn`(지금 요약의 말과 같음).
+  4. 끝 줄(회색): 변수 말(`mapPart` — `cg.mapSummary` / `cg.mapNone` / 읽는 중 · 실패) + 오류 꼬리(`cg.pvNameErr` · `cg.mapTailErr` · `cg.pvFix` — 경고 색, 지금 요약과 같은 조건 · 순서).
+- **모양(카드 안 카드 금지 — CLAUDE.md · ia-v4 §2.8):** 펼친 내용은 줄의 들여쓰기(체크 칸 다음 · 지금 요약 줄과 같은 왼쪽) 안에 둔다. 표 줄은 위 1px 구분선(`--color-border-subtle` — 지금 목록 줄 사이 선과 같은 색)만, 배경 · 테두리 · 둥근 모서리 없음. 종류 칸 너비 64px · 이름 칸 너비 = 내용(최대 140px, 넘치면 …) · 값 칸 = 나머지. 줄 높이 = 목록 글 한 줄 + 위아래 4px.
+
+**② 「Components」 부분 — 꺼진 줄 접기(CG39-D3)**
+- 부분 제목은 그대로(`cg.pvSecSingle` "Components · {s} / {b} on").
+- **보이는 줄** = 켠 swap 묶음 줄(`swapOn`) · 켠 단일 줄(`pickSingles` · 잠금 아님) · **강제 의존 줄**(켠 단위의 안쪽이라 꺼져 있어도 3 만들기에서 함께 만들어지는 줄 — 꼬리 `cg.makeForced`). 이 줄들은 지금 모양 그대로(요약 1줄 + 그림 + ›)이고 펼침은 없다(Components 줄은 ①의 대상이 아님).
+- **접는 줄** = 나머지(꺼진 swap · 꺼진 단일 · 잠긴 줄 — Icon 자리 `cg.iconSlotTail` · swap 안쪽 `cg.swapInnerTail`). 접는 줄이 1개 이상이면 보이는 줄 아래에 단추 한 줄 `cg.pvOffMore` "{n} more {n#component|components} (off)"(앞에 ▸ / ▾ · `aria-expanded` · `data-key="offMore"` · 모양은 「더 보기」 단추 `.cg-pv-more`와 같음). 처음 닫힘. 펼치면 단추 아래에 접힌 줄들이 지금 순서(swap → 단일)로 지금 모양 그대로 나온다. 펼침 상태 `offOpen2`는 `moreOpen`과 같은 수명(같은 분석 동안 · 새 분석 · 불러오기 · 떠날 때 닫힘).
+- 보이는 줄이 0이고 접는 줄이 있으면 부분 제목 바로 아래에 단추만. 둘 다 0이면 지금처럼 `cg.none`.
+- 접힌 줄을 켜면 그 줄은 "보이는 줄"로 옮겨진다(다시 그림 — 포커스는 그 줄의 체크 칸 · 지금 `redraw2`). 켠 줄을 끄면 접는 줄이 되고, 단추가 닫혀 있으면 화면에서 사라지므로 포커스는 단추로 간다.
+
+**③ 바뀌지 않는 것** — 체크 칸(켜기 · 섞임 · 잠금 툴팁) · 목록 머리 · 안내 · 부분 셈 · 「더 보기」(3 · 4부분) · 아래 고정 줄 · 하위 화면 내용 · 「Component sets」의 꺼진 · 잠긴 · 축 없음 줄 모양 · 그림 찍기 규칙(§3.8 ④ — 펼친 줄의 그림도 같은 칸 · 같은 요청).
+
+**④ 키보드 · 포커스(§3.7 ⑦에 더함)** — Tab 순서: 체크 칸 → 펼침 단추 → [Edit] → 다음 줄. 펼침 단추 Enter · Space = 펼침 바꿈(포커스 유지). 다시 그린 뒤 포커스는 누른 칸(`data-key`)으로 돌아온다(`redraw2`). `drawn2`(다시 그리기 판정 열쇠)에 `fold2` · `offOpen2` 상태를 넣는다.
+
+**⑤ 새 문구(i18n — 영어 · 정밀 시안에서 확인)**
+
+| 키 | 문구 |
+|---|---|
+| `cg.pvEdit` | Edit |
+| `cg.pvKind.VARIANT` | Variant |
+| `cg.pvBoolOn` | Shown |
+| `cg.pvBoolOff` | Hidden |
+| `cg.pvIconMore` | ␣+{n} |
+| `cg.pvRowsMore` | +{n} more — Edit to see all |
+| `cg.pvOffMore` | {n} more {n#component\|components} (off) |
+| `cg.pvFoldAria` | Show properties of {name} |
+
+**⑥ 테스트(구현 때)** — 흐름 검사(`verify-bind-flow`): 켠 Set 1–3개 = 모두 펼침 · 4개 = 첫 켠 Set만 · 펼친 줄 표(Variant 축 · Icon · Text “…” · Boolean Shown/Hidden · Swap 메인 이름 · 8줄 넘으면 "+n more") · [Edit] = 하위 화면(`open:{id}`) · 이름 누르면 접힘/펼침 · 끄면 접힘 · 다시 켜면 사용자가 정한 상태 · 「Components」 꺼진 줄 접힘 단추 "{n} more components (off)" · 펼침 · 켜면 보이는 줄로 · 강제 의존 줄은 보임 · 새 분석에서 펼침 상태 초기화 · 카드 안 카드 없음(B.106 검사). 기존 B.115 · B.137 · B.138 목록 기대값 중 꺼진 Components 줄 · 켠 Set의 요약 1줄 · › 기대를 이 절대로 바꾼다.
+
 ## 4. 데이터 모델
 
 모델은 순수 데이터다(figma 의존 없음 — `node --test`로 검증). 레이어는 **노드 id가 아니라 경로**로 가리킨다 — 복제하면 id가 바뀌기 때문이다. 분석 결과 안에서는 경로가 **선택한 Frame(분석 컨테이너) 기준**이고, 생성 계획(§4.2–§4.5) 안에서는 **그 Component가 될 후보 기준**(후보 경로를 앞에서 뗀 나머지 — 후보 자신 = `[]`)이다. 원본 후보는 노드 id로도 적는다(ARCH-008 · SCAN-009).
