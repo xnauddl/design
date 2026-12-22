@@ -173,3 +173,13 @@ test('④-N 이름을 바꾸지 않은 글(레이어 이름 = 글) — 글자 �
   const [t2] = propTables(s2, a2, buildApprovePlan(a2, recommendPlan(s2, a2), 'v').plan.units, {});
   assert.deepEqual(t2.rows.filter((r) => r.kind === 'TEXT').map((r) => r.name), ['Title', 'Label']);
 });
+
+test('B.139 §3.10 ⑦ Icon 자리를 보이고 숨기는 Boolean은 "Show Icon"', () => {
+  const s = cards();
+  const a = analyzeSnapshot(s);
+  const [t] = propTables(s, a, buildApprovePlan(a, recommendPlan(s, a), 'v').plan.units, {});
+  const b = t.rows.filter((r) => r.kind === 'BOOLEAN');
+  assert.ok(b.length >= 1, JSON.stringify(t.rows.map((r) => [r.kind, r.layerName])));
+  const slot = b.find((r) => r.layerPath.join('.') === '0.0');
+  assert.equal(slot?.name, 'Show Icon');
+});

@@ -247,6 +247,8 @@ const treeShape = (p) => p.$eval('#varTree', (root) => {
 const sideItems = (p) => p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => [x.querySelector('.vs-name').textContent, x.querySelector('.vs-num').textContent]));
 /** 고른 컬렉션 줄(굵게 — .cur)의 키. aria-selected는 그 컬렉션의 "모든 변수" · 그룹 줄에 있다(V-F1 VF-D3). */
 const sideSelected = (p) => p.$eval('#varSide .vs-item.cur', (e) => e.dataset.key).catch(() => null);
+// B.139 §3.10 — 켠 Set 줄은 [Edit](edit:{id})로, 나머지는 줄 본문(open:{id})으로 하위 화면에 들어간다
+const openRow = async (p, sel) => { const m = /data-key="open:([^"]+)"/.exec(sel); const e = m ? await p.$(sel.replace(`open:${m[1]}`, `edit:${m[1]}`)) : null; if (e) await e.click(); else { const off = await p.$('#cgBody2 [data-key="offMore"][aria-expanded="false"]'); if (off && !(await p.$(sel))) { await off.click(); await p.waitForTimeout(30); } await p.click(sel); } };
 const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.dataset.key).catch(() => null);
 {
   // B.3 변수 탭(IA v4 §4.6~§4.9) — 머리 줄 · 사이드바 · 팔레트 · 줄 · 클릭 연결 · 메뉴 · 상세 · 새 변수 · 복제 · 삭제
@@ -8229,14 +8231,25 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.115 · B.137 분석 끝 → 2 미리보기 목록 · CG_MAP_READ · 머리 · 안내(켠 Set 있음) · 예고 읽는 중 · 포커스 첫 줄 체크 칸',
       (await sent(p, 'CG_MAP_READ')).length === reads0 + 1 && (await p.textContent('#cgSteps')) === '1 Analyze›2 Preview›3 Create›4 Apply'
         && (await list())[0] === 'Frame “Components” · 3 component sets · 11 components' && (await list())[1] === 'Sets that are ready are on. Turn off what you don’t need.'
-        && (await row(BTN)).endsWith('Reading variables…›') && (await p.evaluate(() => document.activeElement?.dataset?.key)) === `cb:${BTN}`, JSON.stringify(await list()));
+        && (await row(BTN)).endsWith('Reading variables…') && (await p.evaluate(() => document.activeElement?.dataset?.key)) === `cb:${BTN}`, JSON.stringify(await list()));
     await mapReply();
     let l = await list();
-    check('B.137 목록 — 추천 켬(검사 통과 + 조합 2+ Set = Button만) · 줄마다 요약 1줄 · 꺼진 검사 실패 줄 "Finish the variants first"(경고) · 「더 보기」 닫힘(CG37-D1 · D2)',
+    check('B.137 · B.139 목록 — 추천 켬(Button만) · 켠 Set은 펼침(표 · [Edit]) · 꺼진 검사 실패 줄 "Finish the variants first"(경고) · 꺼진 Components 접힘 · 「더 보기」 닫힘',
       l.join('|') === ['Frame “Components” · 3 component sets · 11 components', 'Sets that are ready are on. Turn off what you don’t need.', 'Component sets · 1 / 3 on',
-        'Button × 33 variants · 1 missing variant won\'t be created · Text Label · No variables to connect›',
+        '▾Button × 33 variants · 1 missing variant won\'t be createdVariantSizeSmall · LargeVariantTypePrimary · SecondaryTextLabel“Label”No variables to connectEdit',
         'Badge × 3Finish the variants first›', 'PillGroup × 3Finish the variants first›',
-        'Components · 0 / 11 on', 'ButtonsNo properties · No variables to connect›', 'BadgesText Title · Text Body · Text Body 2 · No variables to connect›', 'ListNo properties · No variables to connect›',
+        'Components · 0 / 11 on', '▸11 more components (off)', '▸More · 1 can’t combine · analysis details'].join('|')
+        && (await p.$eval(cb(BTN), (c) => c.checked)) && !!(await p.$(`#cgBody2 [data-key="open:${BADGE}"] .cg-pv-ln .cg-warn`))
+        && (await p.getAttribute(`#cgBody2 [data-key="fold:${BTN}"]`, 'aria-expanded')) === 'true' && !!(await p.$(`#cgBody2 [data-key="edit:${BTN}"]`))
+        && (await p.textContent('#cgSum2')) === '1 item · 3 variants' && (await sent(p, 'CG_SAVE_PLAN')).length === 0, JSON.stringify(l));
+    await p.click('#cgBody2 [data-key="offMore"]');
+    await p.waitForTimeout(30);
+    l = await list();
+    check('B.139 꺼진 Components 펼침 — 단추 ▾ · 줄 지금 모양 그대로',
+      l.join('|') === ['Frame “Components” · 3 component sets · 11 components', 'Sets that are ready are on. Turn off what you don’t need.', 'Component sets · 1 / 3 on',
+        '▾Button × 33 variants · 1 missing variant won\'t be createdVariantSizeSmall · LargeVariantTypePrimary · SecondaryTextLabel“Label”No variables to connectEdit',
+        'Badge × 3Finish the variants first›', 'PillGroup × 3Finish the variants first›',
+        'Components · 0 / 11 on', '▾11 more components (off)', 'ButtonsNo properties · No variables to connect›', 'BadgesText Title · Text Body · Text Body 2 · No variables to connect›', 'ListNo properties · No variables to connect›',
         'PillGroupInside ListBoolean Row · Swap Row 2 · No variables to connect›', 'PillGroupInside ListBoolean Row · Swap Row 2 · No variables to connect›', 'PillGroupInside ListBoolean Row · Swap Row 2 · No variables to connect›',
         'RowNo properties · No variables to connect›', 'Tag / SmallInside Row · Shapes differ from similar framesNo properties · No variables to connect›', 'Chip / SmallInside Row · Shapes differ from similar framesNo properties · No variables to connect›',
         'ToolbarBoolean Icon / Close · No variables to connect›', 'Icon / CloseIcon · Hidden · Inside Toolbar · Can also be a BooleanNo properties · No variables to connect›',
@@ -8306,7 +8319,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.115 켜면 [3 만들기 →] 풀림 · 단계 줄 "3 만들기" 버튼', (await p.getAttribute('#btnCgNext2', 'aria-disabled')) === null && !!(await p.$('#cgSteps button >> text=3 Create')));
     await shot('b115-2-list-on.png');
     // 단위 하위 화면 — Set 「구성」
-    await p.click(`#cgBody2 [data-key="open:${BTN}"]`);
+    await openRow(p, `#cgBody2 [data-key="open:${BTN}"]`);
     await p.waitForTimeout(30);
     const tabs = async () => p.$$eval('#cgBody2 [role=tab]', (e) => e.map((x) => `${x.getAttribute('aria-selected') === 'true' ? '*' : ''}${x.textContent}`).join(','));
     const combos = async () => p.$$eval('#cgBody2 .cg-combos .cg-row4', (e) => e.map((x) => { const c = x.querySelector('input'); return `${c.checked ? 'on' : 'off'}${c.disabled ? '!' : ''}:${x.textContent}`; }));
@@ -8338,10 +8351,10 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgBack2');
     await p.waitForTimeout(30);
     check('B.115 목록 — 그 줄 ⓐ 끝 " · 구성에서 고칠 것이 있어요"(경고 색) · [3 만들기 →] 잠금 "Set 구성을 고치세요" · 단계 줄 "3 만들기" 버튼 아님 · 포커스 그 줄 체크 칸',
-      (await row(BTN)).includes("1 missing variant won't be created · Text Label · No variables to connect · fix the variants") && !!(await p.$(`#cgBody2 [data-key="open:${BTN}"] .cg-warn`))
+      (await row(BTN)).includes("“Label”No variables to connect · fix the variants") && !!(await p.$(`#cgBody2 [data-key="open:${BTN}"] .cg-warn`))
         && (await p.getAttribute('#btnCgNext2', 'title')) === 'Fix the variants first' && !(await p.$('#cgSteps button >> text=3 Create')) && (await p.evaluate(() => document.activeElement?.dataset?.key)) === `cb:${BTN}`, `${await row(BTN)}|${await p.getAttribute('#btnCgNext2', 'title')}|${!!(await p.$(`#cgBody2 [data-key="open:${BTN}"] .cg-warn`))}`);
     await shot('b115-4-list-fix.png');
-    await p.click(`#cgBody2 [data-key="open:${BTN}"]`);
+    await openRow(p, `#cgBody2 [data-key="open:${BTN}"]`);
     await p.waitForTimeout(30);
     await (await p.$$('#cgBody2 .cg-ax input'))[0].fill('Size');
     await p.waitForTimeout(20);
@@ -8363,8 +8376,8 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgBack2');
     await p.waitForTimeout(30);
     check('B.115 일부만 고르면 목록 줄 섞임(aria-checked=mixed) · ⓐ "Variant 2 / 3" · 요약 "만들 단위 2 · 조합 3"',
-      (await p.getAttribute(cb(BTN), 'aria-checked')) === 'mixed' && (await row(BTN)).startsWith('Button × 32 of 3 variants · 1 missing variant won\'t be created · Text Label') && (await thumbs(BTN)) === 'Small · Main|—Small · Secondary|~Large · Main' && (await p.textContent('#cgSum2')) === '2 items · 3 variants', `${await thumbs(BTN)}|${await p.textContent('#cgSum2')}`);
-    await p.click(`#cgBody2 [data-key="open:${BTN}"]`);
+      (await p.getAttribute(cb(BTN), 'aria-checked')) === 'mixed' && (await row(BTN)).startsWith('Button × 32 of 3 variants · 1 missing variant won\'t be createdVariant') && (await thumbs(BTN)) === 'Small · Main|—Small · Secondary|~Large · Main' && (await p.textContent('#cgSum2')) === '2 items · 3 variants', `${await thumbs(BTN)}|${await p.textContent('#cgSum2')}`);
+    await openRow(p, `#cgBody2 [data-key="open:${BTN}"]`);
     await p.waitForTimeout(30);
     check('B.115 같은 단위를 다시 열면 마지막 탭(「매핑」)', (await tabs()) === 'Variants,Properties 1,*Variables 0');
     await p.click('#cgTab-config');
@@ -8380,7 +8393,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(30);
     check('B.115 [Set으로 만들기] → 목록 · 포커스 그 줄 체크 칸 · 켬(찾은 조합 전체)', (await p.evaluate(() => document.activeElement?.dataset?.key)) === `cb:${BTN}` && (await p.$eval(cb(BTN), (c) => c.checked)) && (await row(BTN)).startsWith('Button × 33 variants ·'));
     // 축 없음 묶음 — 「구성」에서 축을 정하고 켜기
-    await p.click(`#cgBody2 [data-key="open:${PILL}"]`);
+    await openRow(p, `#cgBody2 [data-key="open:${PILL}"]`);
     await p.waitForTimeout(30);
     check('B.115 축 없음 묶음 하위 — 탭 「구성」「속성」「매핑」(숫자 없음) · 예고 띠 "구성을 정하면 켤 수 있어요" · [Set으로 만들기] 잠금 "축 이름을 적어 주세요" · 꺼짐 안내',
       (await tabs()) === '*Variants,Properties,Variables' && (await p.$$eval('#cgBody2 .cg-band2 > div', (e) => e.map((x) => x.textContent))).join('|') === 'As a set · PillGroup × 3|Finish the variants first|Properties and variables show once the variants are done' && (await p.$$eval('#cgBody2 .cg-band2 .cg-th-lb', (e) => e.map((x) => x.textContent))).join() === 'PillGroup,PillGroup,PillGroup'
@@ -8397,7 +8410,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     l = await list();
     check('B.115 축 없음 묶음을 켜면 멤버는 단일 부분에서 빠짐 — "단일 Component · 켬 1 / 8" · "Set · 켬 2 / 3"', l.includes('Components · 1 / 8 on') && l.includes('Component sets · 2 / 3 on') && (await p.$eval(cb(PILL), (c) => c.checked)), JSON.stringify(l));
     // 꺼진 단위 — 예고만(체크 · 이름 잠금 + "켜면 고칠 수 있어요")
-    await p.click('#cgBody2 [data-key="open:single:1"]');
+    await openRow(p, '#cgBody2 [data-key="open:single:1"]');
     await p.waitForTimeout(30);
     check('B.115 꺼진 단일 하위 — 탭 「속성 3」「매핑 0」(구성 없음) · 처음 「속성」 · "켜면 고칠 수 있어요" · 체크 · 이름 잠금 · 아래 줄 [‹ 목록으로]',
       (await tabs()) === '*Properties 3,Variables 0' && (await p.textContent('#cgBody2 .cg-tabpanel .cg-hint')) === 'Turn on to edit' && (await p.$$eval('#cgBody2 .cg-tabpanel input', (e) => e.every((x) => x.disabled)))
@@ -8406,7 +8419,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgBack2');
     await p.waitForTimeout(30);
     // 강제 의존 단위 — 끈 채로도 고칠 수 있음
-    await p.click('#cgBody2 [data-key="open:single:4.0"]');
+    await openRow(p, '#cgBody2 [data-key="open:single:4.0"]');
     await p.waitForTimeout(30);
     check('B.115 강제 의존 단위 하위 — "켜면 고칠 수 있어요" 없음', !(await p.textContent('#cgBody2 .cg-tabpanel')).includes('Turn on to edit'));
     await p.click('#btnCgBack2');
@@ -8415,7 +8428,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#cgBody2 [data-key="more"]'); // 3부분은 「더 보기」 안(B.137)
     await p.waitForTimeout(20);
     if (process.env.SHOT_DIR) { await p.$eval('#cgBody2 [data-key="more"]', (x) => x.scrollIntoView({ block: 'center' })); await shot('b137-1d-list-more-open.png'); }
-    await p.click('#cgBody2 [data-key="open:set:3.0|3.1"]');
+    await openRow(p, '#cgBody2 [data-key="open:set:3.0|3.1"]');
     await p.waitForTimeout(30);
     check('B.115 Set으로 만들 수 없는 묶음 하위 — 탭 없음 · 안내 "…멤버는 단일 Component 부분에서 켤 수 있어요" · 멤버 · [‹ 목록으로]만 · 포커스 그 버튼',
       !(await p.$('#cgBody2 [role=tab]')) && (await p.textContent('#cgBody2 .cg-hint')) === 'These frames differ too much to combine. Turn them on under Components'
@@ -8424,7 +8437,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(30);
     check('B.115 돌아오면 포커스 그 줄', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'open:set:3.0|3.1');
     // [Set으로 만들지 않기]
-    await p.click(`#cgBody2 [data-key="open:${PILL}"]`);
+    await openRow(p, `#cgBody2 [data-key="open:${PILL}"]`);
     await p.waitForTimeout(30);
     await p.click('#btnCgSetOff');
     await p.waitForTimeout(30);
@@ -8435,7 +8448,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.115 켠 줄을 끄면 받지 않음 · 저장(state no)', !(await p.$eval(cb(BTN), (c) => c.checked)) && (await lastOf('CG_SAVE_PLAN')).plan.drafts[0].state === 'no');
     let bad2 = await nestedCards(p);
     check('B.115 목록 카드 안 카드 없음', bad2.length === 0, JSON.stringify(bad2));
-    await p.click(`#cgBody2 [data-key="open:${BADGE}"]`);
+    await openRow(p, `#cgBody2 [data-key="open:${BADGE}"]`);
     await p.waitForTimeout(30);
     bad2 = await nestedCards(p);
     check('B.115 하위 화면 카드 안 카드 없음', bad2.length === 0, JSON.stringify(bad2));
@@ -8544,7 +8557,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.click('[data-tool="component"]');
   await p.waitForTimeout(30);
   check('B.107b 다시 들어와도 CG_LOAD를 다시 보내지 않음 · 띠 그대로', (await sent(p, 'CG_LOAD')).length === 1 && (await p.textContent('#cgStatus2')) === 'Loaded the earlier analysis');
-  await p.click('#cgBody2 [data-key="open:set:0.0|0.1|0.2"]');
+  await openRow(p, '#cgBody2 [data-key="open:set:0.0|0.1|0.2"]');
   await p.waitForTimeout(30);
   check('B.107b · B.115 하위 화면에 들어가면 띠를 지움 · 아직 계획 저장 없음', (await p.textContent('#cgStatus2')) === '' && (await sent(p, 'CG_SAVE_PLAN')).length === 0);
   await p.click('#btnCgBack2');

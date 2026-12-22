@@ -1011,6 +1011,8 @@ Instance Swap
 | `cg.pvOffMore` | {n} more {n#component\|components} (off) |
 | `cg.pvFoldAria` | Show properties of {name} |
 
+**⑦ Icon 자리 Boolean 이름(2026-12-22 정밀 시안 확인 · 사용자 「Show Icon으로」)** — Icon 자리(B.138 §3.9 ④ `iconSlots`)와 같은 경로의 BOOLEAN 줄은 자동 이름을 레이어 이름(아이콘 이름 "solar:calendar-broken" 등 — 뜻을 알기 어렵고 Variant마다 다름) 대신 **"Show Icon"**으로 한다(§3.9 ④-N과 같은 `baseName` · 겹치면 CG10-D8 순번 · 사용자가 고친 이름은 그대로). 펼친 표 · 요약 · 「Properties」 탭 · 만든 속성 모두 이 이름.
+
 **⑥ 테스트(구현 때)** — 흐름 검사(`verify-bind-flow`): 켠 Set 1–3개 = 모두 펼침 · 4개 = 첫 켠 Set만 · 펼친 줄 표(Variant 축 · Icon · Text “…” · Boolean Shown/Hidden · Swap 메인 이름 · 8줄 넘으면 "+n more") · [Edit](`edit:{id}`) = 하위 화면 · 켠 줄 본문(`open:{id}`) 누르면 접힘/펼침 · 꺼진 줄 본문은 하위 화면 · 끄면 접힘 · 다시 켜면 사용자가 정한 상태 · 「Components」 꺼진 줄 접힘 단추 "{n} more components (off)" · 펼침 · 켜면 보이는 줄로 · 강제 의존 줄은 보임 · 새 분석에서 펼침 상태 초기화 · 카드 안 카드 없음(B.106 검사). 기존 B.115 · B.137 · B.138 목록 기대값 중 꺼진 Components 줄 · 펼친 켠 Set의 요약 1줄(`.cg-pv-ln` 대신 표) · › 기대 · 켠 Set을 `open:{id}` 클릭으로 하위 화면에 들어가던 곳(→ `edit:{id}`)을 이 절대로 바꾼다.
 
 ## 4. 데이터 모델

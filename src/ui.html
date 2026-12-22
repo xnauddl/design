@@ -459,6 +459,21 @@
     .cg-th-lb { display: block; max-width: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cg-th-more { display: flex; align-items: center; height: 40px; font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
     .cg-pv-caret { display: inline-block; width: 1em; }
+    /* B.139 §3.10 — 펼친 켠 Set: ▸/▾ · [Edit] · 읽기만 표(구분선만 — 카드 안 카드 없음) */
+    button.cg-pv-fold { flex: 0 0 auto; width: 16px; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-sm); cursor: pointer; line-height: var(--line-height-normal); }
+    .cg-pv-fd > button.cg-pv-open { overflow: hidden; }
+    .cg-pv-fd > button.cg-pv-open:hover { background: none; }
+    .cg-pv-fd > button.cg-pv-open:hover .cg-pv-name { text-decoration: underline; }
+    .cg-pv-fd .cg-pv-l1 { overflow: hidden; }
+    button.cg-pv-edit { flex: 0 0 auto; }
+    .cg-pt { display: block; margin-top: var(--space-1); }
+    .cg-pt-r { display: flex; gap: var(--space-2); padding: var(--space-1) 0; border-top: 1px solid var(--color-border-default); font-size: var(--font-size-xs); line-height: var(--line-height-normal); }
+    .cg-pt-k { flex: 0 0 64px; color: var(--color-text-link); }
+    .cg-pt-n { flex: 0 1 auto; width: 96px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
+    .cg-pt-v { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-secondary); }
+    .cg-pt-more { color: var(--color-text-secondary); }
+    .cg-pt-end { border-top: 1px solid var(--color-border-default); padding-top: var(--space-1); }
+    button.cg-pv-more.cg-pv-off ~ button.cg-pv-more:not(.cg-pv-off) { margin-top: var(--space-3); }
     .cg-tabs { margin-bottom: var(--space-2); }
     .cg-tabpanel { outline: none; }
     .cg-combos { margin-top: var(--space-2); }
