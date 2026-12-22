@@ -24,5 +24,9 @@
     "lucide-static": "1.79.0",
     "playwright": "^1.61.1",
     "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1"
   }
 }

@@ -13801,8 +13801,8 @@
 
   // src/lib/licenseConfig.ts
   var DEV_LICENSE = false ? null : null;
-  var VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : "https://license.example.com/verify";
-  var LICENSE_PUBLIC_JWK = DEV_LICENSE ? DEV_LICENSE.publicJwk : { kty: "EC", crv: "P-256", x: "PLACEHOLDER", y: "PLACEHOLDER" };
+  var VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : "https://dsl-license-verify.rushlex.workers.dev/verify";
+  var LICENSE_PUBLIC_JWK = DEV_LICENSE ? DEV_LICENSE.publicJwk : { kty: "EC", crv: "P-256", x: "uyLO0I0djGEz567EZjhgJ44kRD1q6gyJ4t7k-HUEtLM", y: "-VwmLubyWxJz9-CWNcAgq8BZrQ6aSd-kUdv2Ogc-yiE" };
   var PURCHASE_URL = "https://buy.polar.sh/polar_cl_9d7iWjsNgNJiino880iJxjZqWbJiq3b3jQn7L49XuXC";
   var PORTAL_URL = "https://polar.sh/rushlex/portal";
   var SUPPORT_EMAIL = "rushxoxo84@gmail.com";

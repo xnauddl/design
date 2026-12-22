@@ -10,6 +10,7 @@ export * from './i18n';
 export * from './entitlements';
 export * from './license';
 export * from './licenseToken';
+export * from './licenseCrypto';
 export * from './exporters';
 export * from './darkRules';
 export * from './componentLike';
