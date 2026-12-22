@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design System Linker — Figma plugin</title>
+<meta name="description" content="Design System Linker is a Figma plugin that turns layer values into variables, links matching values, renames layers by role, and builds component sets from frames.">
+<style>
+  :root{--ink:#111827;--sub:#4b5563;--line:#e5e7eb;--soft:#f6f7f9;--blue:#2563eb;--blue-soft:#eff4ff}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff}
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-weight:700;letter-spacing:-.01em}
+  nav a{color:var(--sub);text-decoration:none;margin-left:20px;font-size:14px}
+  .hero{padding:72px 24px 56px}
+  .tag{display:inline-block;font-size:13px;color:var(--blue);background:var(--blue-soft);padding:4px 10px;border-radius:999px}
+  h1{font-size:44px;line-height:1.15;letter-spacing:-.02em;margin:16px 0 12px}
+  .lead{font-size:19px;color:var(--sub);max-width:680px;margin:0}
+  .cta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:11px 20px;border-radius:8px;font-weight:600;text-decoration:none;font-size:15px}
+  .btn.primary{background:var(--blue);color:#fff}
+  .btn.ghost{border:1px solid var(--line);color:var(--ink)}
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  h2{font-size:28px;letter-spacing:-.01em;margin:0 0 8px}
+  .sec-sub{color:var(--sub);margin:0 0 28px}
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+  .feat h3{font-size:18px;margin:0 0 8px}
+  .feat p{margin:0;color:var(--sub);font-size:15px}
+  .feat ul{margin:10px 0 0;padding-left:18px;color:var(--sub);font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}
+  th{font-size:13px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  td.c{text-align:center;width:120px}
+  .yes{color:var(--blue);font-weight:700}
+  .no{color:#9ca3af}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .plan{border:1px solid var(--line);border-radius:12px;padding:24px}
+  .plan.best{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+  .plan h3{margin:0;font-size:16px}
+  .price{font-size:36px;font-weight:700;letter-spacing:-.02em;margin:10px 0 2px}
+  .price small{font-size:15px;font-weight:500;color:var(--sub)}
+  .plan p{margin:0 0 16px;color:var(--sub);font-size:14px}
+  .plan .btn{width:100%;text-align:center}
+  .note{font-size:14px;color:var(--sub);margin-top:16px}
+  .policy ul{max-width:720px}
+  .policy li{margin-bottom:8px}
+  .contact a{color:var(--blue)}
+  .ph{background:#fff3c4;padding:0 4px;border-radius:4px}
+  @media (max-width:720px){h1{font-size:32px}.feat,.plans{grid-template-columns:1fr}nav a{margin-left:12px}nav a:nth-child(1){display:none}td.c,th.c{width:56px}}
+  footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">Design System Linker</div>
+  <nav><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#refunds">Refunds</a><a href="#contact">Contact</a></nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <span class="tag">Figma plugin · launching on Figma Community</span>
+  <h1>Turn your designs into a design system — variables, names and components.</h1>
+  <p class="lead">Design System Linker reads the layers you select, creates Figma variables from their values, links only exact matches, renames layers by role, and builds component sets from frames — without changing your original design.</p>
+  <div class="cta">
+    <a class="btn primary" href="#pricing">Get Pro</a>
+    <a class="btn ghost" href="#features">See features</a>
+  </div>
+</div>
+
+<section id="features"><div class="wrap">
+  <h2>What it does</h2>
+  <p class="sec-sub">Three tools in one plugin window.</p>
+  <div class="feat">
+    <div>
+      <h3>Variables</h3>
+      <p>Create Global and Semantic variables from layer values, and link a value only when it matches exactly.</p>
+      <ul><li>See, edit and export every variable in one place</li><li>Export W3C token JSON or CSS</li><li>Find unused variables</li></ul>
+    </div>
+    <div>
+      <h3>Layer naming</h3>
+      <p>Rename layers to clear role names like Header, Card 1 or Title — only when the role is known.</p>
+      <ul><li>Preview as a tree before applying</li><li>Undo with ⌘Z</li><li>Components and text layers stay as they are</li></ul>
+    </div>
+    <div>
+      <h3>Component builder</h3>
+      <p>Analyze a frame, preview candidate components, and build component sets with properties.</p>
+      <ul><li>Your original layers are never changed</li><li>Only variants that really exist are created</li><li>Swap originals for instances in a separate step</li></ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <h2>Free and Pro</h2>
+  <p class="sec-sub">No usage limits on either plan.</p>
+  <table>
+    <thead><tr><th>Feature</th><th class="c">Free</th><th class="c">Pro</th></tr></thead>
+    <tbody>
+      <tr><td>Global variables, brand palette, link to existing variables</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+      <tr><td>Variables tab: edit, export, import JSON, find unused</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+      <tr><td>Layer naming</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+      <tr><td>Component builder</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+      <tr><td>Semantic variables (created automatically while linking)</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+      <tr><td>Dark mode for your color variables</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+      <tr><td>Create text styles with size, line-height and spacing variables</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    </tbody>
+  </table>
+
+  <div class="plans" style="margin-top:36px">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="price">$0</div>
+      <p>All core tools, forever.</p>
+      <a class="btn ghost" href="#features">Included</a>
+    </div>
+    <div class="plan">
+      <h3>Pro · Annual</h3>
+      <div class="price">$49 <small>/ year</small></div>
+      <p>Renews every year. Cancel any time.</p>
+      <a class="btn ghost" href="#">Buy annual</a>
+    </div>
+    <div class="plan best">
+      <h3>Pro · Lifetime</h3>
+      <div class="price">$129 <small>one time</small></div>
+      <p>Pay once, keep Pro.</p>
+      <a class="btn primary" href="#">Buy lifetime</a>
+    </div>
+  </div>
+  <p class="note">One license key works for one Figma account, on any number of devices. Prices in USD; sales tax or VAT may be added at checkout.</p>
+</div></section>
+
+<section id="refunds"><div class="wrap policy">
+  <h2>Refund policy</h2>
+  <ul>
+    <li><strong>14-day full refund, no questions asked</strong> — for both the annual and lifetime plans, within 14 days of your first purchase.</li>
+    <li>After 14 days, payments are not refundable. Annual renewals are not refundable.</li>
+    <li>Canceling the annual plan stops the next renewal. You keep Pro until the end of the paid year. No partial refunds.</li>
+    <li>When a refund is issued, the license key is turned off.</li>
+    <li>To request a refund, email <a href="mailto:rushxoxo84@gmail.com?subject=Refund%20request">rushxoxo84@gmail.com</a> with your order email.</li>
+  </ul>
+</div></section>
+
+<section id="contact"><div class="wrap contact">
+  <h2>Contact</h2>
+  <p>Questions, bugs or refunds: <a href="mailto:rushxoxo84@gmail.com?subject=Design%20System%20Linker">rushxoxo84@gmail.com</a>. We reply within 2 business days.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  © 2026 Design System Linker. Payments, taxes and invoices are handled by Polar (polar.sh), our merchant of record. Figma is a trademark of Figma, Inc.; this plugin is not affiliated with Figma.
+</div></footer>
+</body>
+</html>
