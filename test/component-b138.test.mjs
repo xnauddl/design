@@ -152,3 +152,24 @@ test('⑭ 적용한 원본(숨김 · replacedBy)은 그 아래까지 후보에�
   assert.deepEqual(a.groups.map((g) => [g.status, g.axes[0]?.values]), [['set', ['Orange', 'Cyan']]]);
   assert.equal(analyzeSnapshot(cards()).applied, undefined);
 });
+
+test('④-N 이름을 바꾸지 않은 글(레이어 이름 = 글) — 글자 크기 순 Title · Body · 하나면 Label · 바꾼 이름은 그대로', async () => {
+  const { contentNamed } = await import('../dist/pure.mjs');
+  assert.equal(contentNamed('Book & relax', 'Book  &\nrelax'), true);
+  assert.equal(contentNamed('Title', 'Book & relax'), false);
+  const s = cards();
+  // 실제 test 파일처럼: 레이어 이름 = 글 · 설명이 더 작음
+  for (const n of s.nodes) if (n.type === 'TEXT') { n.name = n.text.characters; n.text.fontSize = /^body/.test(n.text.characters) ? 12 : 16; }
+  // 설명을 먼저 둬도(나무 순서) 큰 글이 Title
+  const a = analyzeSnapshot(s);
+  const ap = buildApprovePlan(a, recommendPlan(s, a), 'v');
+  const [t] = propTables(s, a, ap.plan.units, {});
+  const texts = t.rows.filter((r) => r.kind === 'TEXT');
+  assert.deepEqual(texts.map((r) => [r.text, r.name]), [['Book & relax', 'Title'], ['body 0', 'Body']]);
+  // 한 글만 이름 그대로 · 다른 글은 바꾼 이름 → 바꾼 이름은 그대로, 남은 하나는 Label
+  const s2 = cards();
+  for (const n of s2.nodes) if (n.type === 'TEXT' && n.name === 'Body') n.name = n.text.characters;
+  const a2 = analyzeSnapshot(s2);
+  const [t2] = propTables(s2, a2, buildApprovePlan(a2, recommendPlan(s2, a2), 'v').plan.units, {});
+  assert.deepEqual(t2.rows.filter((r) => r.kind === 'TEXT').map((r) => r.name), ['Title', 'Label']);
+});

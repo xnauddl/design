@@ -59,6 +59,10 @@ export interface PropRow {
   remote?: boolean;
   /** B.138 §3.9 ④ — Icon 자리 줄(기본값 이름 = mainName "Icon / …"). */
   iconSlot?: { path: LayerPath };
+  /** B.138 §3.9 ④-N — 자동 이름 바탕(순번 전). 레이어 이름이 글 내용 그대로면 Title · Body · Label. */
+  baseName?: string;
+  /** B.138 §3.9 ④-N — 기본 Variant 글자 크기(이름 순서). */
+  fontSize?: number;
   /** B.138 §3.9 ④-T — 글이 멤버마다 다른 Text 줄(잠그지 않음). */
   perVariant?: true;
   textByCombo?: Record<string, string>;
@@ -85,6 +89,15 @@ export function cleanPropName(layerName: string, kind: PropKind): string {
   const s = layerName.replace(/[=,]/g, '').replace(/\s+/g, ' ').trim();
   return s || KIND_NAME[kind];
 }
+
+/** B.138 §3.9 ④-N — 레이어 이름이 글 내용 그대로(Figma가 이름을 글로 따라 붙임)인가. 공백 차이는 무시. */
+const squash = (x: string): string => x.replace(/\s+/g, ' ').trim();
+export function contentNamed(layerName: string, text: string): boolean {
+  const n = squash(layerName);
+  return n !== '' && n === squash(text);
+}
+/** 자동 이름 바탕(순번 전). */
+const baseOf = (r: Pick<PropRow, 'iconSlot' | 'baseName' | 'layerName' | 'kind'>): string => r.iconSlot ? 'Icon' : r.baseName ?? cleanPropName(r.layerName, r.kind);
 
 const cmpPath = (a: LayerPath, b: LayerPath): number => {
   for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
@@ -162,7 +175,7 @@ export function propTable(c: Ctx, u: CgGenUnit, props: CgProps): PropUnitTable {
       raw.push({
         key: propRowKey(u.id, kind, rel), unitId: u.id, kind, layerPath: rel, layerName: d.name,
         ownerPath: own && !memberKeys.has(pathKey(own)) ? own : null,
-        ...(kind === 'TEXT' ? { text: d.text?.characters ?? '' } : {}),
+        ...(kind === 'TEXT' ? { text: d.text?.characters ?? '', ...(typeof d.text?.fontSize === 'number' ? { fontSize: d.text.fontSize } : {}) } : {}),
         ...(textDiffers ? { perVariant: true as const, textByCombo: Object.fromEntries(mems.map((m, i) => [m.combo, nodes[i].text?.characters ?? ''])) } : {}),
         ...(kind === 'BOOLEAN' ? { visible: d.visible } : {}),
         ...(kind === 'INSTANCE_SWAP' ? { mainKey: d.instance?.mainKey, mainName: d.instance?.mainName ?? d.name, ...(d.instance?.inSet && d.instance.variantName ? { variantName: d.instance.variantName } : {}), remote: d.instance?.remote === true } : {}),
@@ -180,12 +193,16 @@ export function propTable(c: Ctx, u: CgGenUnit, props: CgProps): PropUnitTable {
     });
   }
   raw.sort((x, y) => PROP_KINDS.indexOf(x.kind) - PROP_KINDS.indexOf(y.kind) || cmpPath(x.layerPath, y.layerPath));
+  // B.138 §3.9 ④-N(CG38-D9) — 이름을 바꾸지 않은 글(레이어 이름 = 글 내용)은 글자 크기 순 Title · Body(하나뿐이면 Label)
+  const plain = raw.filter((r) => r.kind === 'TEXT' && contentNamed(r.layerName, r.text ?? ''));
+  const bySize = [...plain].sort((x, y) => (y.fontSize ?? 0) - (x.fontSize ?? 0) || cmpPath(x.layerPath, y.layerPath));
+  bySize.forEach((r, i) => { r.baseName = plain.length === 1 ? 'Label' : i === 0 ? 'Title' : 'Body'; });
   // 결정 · 이름(D2 · D7 · D9 · D8)
   const axis = u.properties.map((p) => p.name.trim());
   const rows: PropRow[] = raw.map((r) => {
     const saved = props[r.key];
     const on = r.locked ? false : saved ? saved.on : r.state !== 'mixed';
-    const base = r.iconSlot ? 'Icon' : cleanPropName(r.layerName, r.kind); // B.138 §3.9 ④ — Icon 자리 줄 이름 "Icon"
+    const base = baseOf(r); // B.138 §3.9 ④ — Icon 자리 줄 이름 "Icon" · ④-N 글 이름
     const user = saved?.origin === 'user';
     return { ...r, on, name: user ? saved!.name : base, autoName: base, origin: user ? 'user' : 'suggested' };
   });
@@ -263,6 +280,6 @@ export function toggleProp(props: CgProps, r: PropRow): CgProps {
 /** 이름 고치기 — 자동 이름과 같게 쓰면 자동으로 돌아감. */
 export function renameProp(props: CgProps, r: PropRow, name: string): CgProps {
   if (r.locked) return props;
-  const auto = name === r.autoName || name === (r.iconSlot ? 'Icon' : cleanPropName(r.layerName, r.kind));
+  const auto = name === r.autoName || name === baseOf(r);
   return settle(props, r, { on: r.on, name: auto ? r.autoName : name, origin: auto ? 'suggested' : 'user' });
 }

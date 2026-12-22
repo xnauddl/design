@@ -10396,6 +10396,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     const s = layerName.replace(/[=,]/g, "").replace(/\s+/g, " ").trim();
     return s || KIND_NAME[kind];
   }
+  var squash = (x) => x.replace(/\s+/g, " ").trim();
+  function contentNamed(layerName, text) {
+    const n = squash(layerName);
+    return n !== "" && n === squash(text);
+  }
+  var baseOf = (r) => {
+    var _a3;
+    return r.iconSlot ? "Icon" : (_a3 = r.baseName) != null ? _a3 : cleanPropName(r.layerName, r.kind);
+  };
   var cmpPath = (a, b) => {
     for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
     return a.length - b.length;
@@ -10421,7 +10430,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var strictlyUnder = (p, root) => p.length > root.length && root.every((x, i) => p[i] === x);
   function propTable(c, u, props) {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
     const mems = u.variants.members.filter((m) => u.variants.selected.includes(m.combo));
     const def = (_a3 = mems.find((m) => m.combo === u.variants.defaultCombo)) != null ? _a3 : mems[0];
     if (!def) return { unitId: u.id, rows: [] };
@@ -10484,16 +10493,16 @@ button.ds-tag { border: 0; cursor: pointer; }
           layerPath: rel,
           layerName: d.name,
           ownerPath: own && !memberKeys.has(pathKey(own)) ? own : null
-        }, kind === "TEXT" ? { text: (_f = (_e = d.text) == null ? void 0 : _e.characters) != null ? _f : "" } : {}), textDiffers ? { perVariant: true, textByCombo: Object.fromEntries(mems.map((m, i) => {
+        }, kind === "TEXT" ? __spreadValues({ text: (_f = (_e = d.text) == null ? void 0 : _e.characters) != null ? _f : "" }, typeof ((_g = d.text) == null ? void 0 : _g.fontSize) === "number" ? { fontSize: d.text.fontSize } : {}) : {}), textDiffers ? { perVariant: true, textByCombo: Object.fromEntries(mems.map((m, i) => {
           var _a4, _b2;
           return [m.combo, (_b2 = (_a4 = nodes[i].text) == null ? void 0 : _a4.characters) != null ? _b2 : ""];
-        })) } : {}), kind === "BOOLEAN" ? { visible: d.visible } : {}), kind === "INSTANCE_SWAP" ? __spreadProps(__spreadValues({ mainKey: (_g = d.instance) == null ? void 0 : _g.mainKey, mainName: (_i = (_h = d.instance) == null ? void 0 : _h.mainName) != null ? _i : d.name }, ((_j = d.instance) == null ? void 0 : _j.inSet) && d.instance.variantName ? { variantName: d.instance.variantName } : {}), { remote: ((_k = d.instance) == null ? void 0 : _k.remote) === true }) : {}), {
+        })) } : {}), kind === "BOOLEAN" ? { visible: d.visible } : {}), kind === "INSTANCE_SWAP" ? __spreadProps(__spreadValues({ mainKey: (_h = d.instance) == null ? void 0 : _h.mainKey, mainName: (_j = (_i = d.instance) == null ? void 0 : _i.mainName) != null ? _j : d.name }, ((_k = d.instance) == null ? void 0 : _k.inSet) && d.instance.variantName ? { variantName: d.instance.variantName } : {}), { remote: ((_l = d.instance) == null ? void 0 : _l.remote) === true }) : {}), {
           state: state2,
           locked: state2 === "differs"
         }));
       }
     }
-    for (const sl of (_l = u.iconSlots) != null ? _l : []) {
+    for (const sl of (_m = u.iconSlots) != null ? _m : []) {
       const n = c.byKey.get(pathKey([...def.candidate, ...sl.path]));
       if (!n) continue;
       raw.push({
@@ -10510,11 +10519,22 @@ button.ds-tag { border: 0; cursor: pointer; }
       });
     }
     raw.sort((x, y) => PROP_KINDS.indexOf(x.kind) - PROP_KINDS.indexOf(y.kind) || cmpPath(x.layerPath, y.layerPath));
+    const plain = raw.filter((r) => {
+      var _a4;
+      return r.kind === "TEXT" && contentNamed(r.layerName, (_a4 = r.text) != null ? _a4 : "");
+    });
+    const bySize = [...plain].sort((x, y) => {
+      var _a4, _b2;
+      return ((_a4 = y.fontSize) != null ? _a4 : 0) - ((_b2 = x.fontSize) != null ? _b2 : 0) || cmpPath(x.layerPath, y.layerPath);
+    });
+    bySize.forEach((r, i) => {
+      r.baseName = plain.length === 1 ? "Label" : i === 0 ? "Title" : "Body";
+    });
     const axis = u.properties.map((p) => p.name.trim());
     const rows = raw.map((r) => {
       const saved = props[r.key];
       const on = r.locked ? false : saved ? saved.on : r.state !== "mixed";
-      const base = r.iconSlot ? "Icon" : cleanPropName(r.layerName, r.kind);
+      const base = baseOf(r);
       const user = (saved == null ? void 0 : saved.origin) === "user";
       return __spreadProps(__spreadValues({}, r), { on, name: user ? saved.name : base, autoName: base, origin: user ? "user" : "suggested" });
     });
@@ -10528,17 +10548,17 @@ button.ds-tag { border: 0; cursor: pointer; }
       r.name = nm;
     }
     const count = /* @__PURE__ */ new Map();
-    for (const n of axis) count.set(n, ((_m = count.get(n)) != null ? _m : 0) + 1);
+    for (const n of axis) count.set(n, ((_n = count.get(n)) != null ? _n : 0) + 1);
     for (const r of rows) if (r.on) {
       const n = r.name.trim();
-      count.set(n, ((_n = count.get(n)) != null ? _n : 0) + 1);
+      count.set(n, ((_o = count.get(n)) != null ? _o : 0) + 1);
     }
     for (const r of rows) {
       if (!r.on) continue;
       const n = r.name.trim();
       if (!n) r.nameIssue = "propName";
       else if (BAD2.test(r.name)) r.nameIssue = "propBadChar";
-      else if (((_o = count.get(n)) != null ? _o : 0) > 1) r.nameIssue = "propDup";
+      else if (((_p = count.get(n)) != null ? _p : 0) > 1) r.nameIssue = "propDup";
     }
     return { unitId: u.id, rows };
   }
@@ -10585,7 +10605,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function renameProp(props, r, name) {
     if (r.locked) return props;
-    const auto = name === r.autoName || name === (r.iconSlot ? "Icon" : cleanPropName(r.layerName, r.kind));
+    const auto = name === r.autoName || name === baseOf(r);
     return settle(props, r, { on: r.on, name: auto ? r.autoName : name, origin: auto ? "suggested" : "user" });
   }
 

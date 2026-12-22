@@ -8236,7 +8236,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
       l.join('|') === ['Frame “Components” · 3 component sets · 11 components', 'Sets that are ready are on. Turn off what you don’t need.', 'Component sets · 1 / 3 on',
         'Button × 33 variants · 1 missing variant won\'t be created · Text Label · No variables to connect›',
         'Badge × 3Finish the variants first›', 'PillGroup × 3Finish the variants first›',
-        'Components · 0 / 11 on', 'ButtonsNo properties · No variables to connect›', 'BadgesText Count · Text Count 2 · Text Count 3 · No variables to connect›', 'ListNo properties · No variables to connect›',
+        'Components · 0 / 11 on', 'ButtonsNo properties · No variables to connect›', 'BadgesText Title · Text Body · Text Body 2 · No variables to connect›', 'ListNo properties · No variables to connect›',
         'PillGroupInside ListBoolean Row · Swap Row 2 · No variables to connect›', 'PillGroupInside ListBoolean Row · Swap Row 2 · No variables to connect›', 'PillGroupInside ListBoolean Row · Swap Row 2 · No variables to connect›',
         'RowNo properties · No variables to connect›', 'Tag / SmallInside Row · Shapes differ from similar framesNo properties · No variables to connect›', 'Chip / SmallInside Row · Shapes differ from similar framesNo properties · No variables to connect›',
         'ToolbarBoolean Icon / Close · No variables to connect›', 'Icon / CloseIcon · Hidden · Inside Toolbar · Can also be a BooleanNo properties · No variables to connect›',
@@ -8612,9 +8612,9 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(40);
   check('B.108 복구 줄 없으면 띠 숨김 · 고른 것이 있으면 "3 만들기" 버튼', (await p.$eval('#cgRecover', (x) => x.hidden)) && !!(await p.$('#cgSteps button >> text=3 Create')));
   const mapReply = async (vars = []) => { const r = await lastOf('CG_MAP_READ'); await recv(p, { type: 'CG_MAP_VARS', reqId: r.reqId, vars }); await p.waitForTimeout(30); };
-  check('B.115 불러오면 2 미리보기 목록 · CG_MAP_READ · Card 켜짐 · 안쪽 Icon "필요 · 하위"(끈 채) · 예고 "속성 Text Title" · 요약 "만들 단위 1 · 조합 1"',
+  check('B.115 불러오면 2 미리보기 목록 · CG_MAP_READ · Card 켜짐 · 안쪽 Icon "필요 · 하위"(끈 채) · 예고 "속성 Text Label"(④-N — 레이어 이름 = 글) · 요약 "만들 단위 1 · 조합 1"',
     !!(await lastOf('CG_MAP_READ')) && (await p.$eval('#cgBody2 input[data-key="cb:single:0"]', (c) => c.checked)) && !(await p.$eval('#cgBody2 input[data-key="cb:single:0.0"]', (c) => c.checked))
-      && (await p.textContent('#cgBody2 [data-key="open:single:0.0"]')).includes('Inside another — created with it') && (await p.textContent('#cgBody2 [data-key="open:single:0"]')).includes('Text Title')
+      && (await p.textContent('#cgBody2 [data-key="open:single:0.0"]')).includes('Inside another — created with it') && (await p.textContent('#cgBody2 [data-key="open:single:0"]')).includes('Text Label')
       && (await p.textContent('#cgSum2')) === '1 item · 1 variant', await p.textContent('#cgBody2'));
   await mapReply();
   await p.click('#btnCgNext2');
