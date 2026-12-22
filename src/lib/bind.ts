@@ -1516,11 +1516,34 @@ function bindPaints(node: SceneNode, ctx: Ctx, rangeFontsOk = true): void {
   }
 }
 
+/** 글꼴 불러오기를 기다리는 최대 시간(ms) — 넘으면 실패로 본다. 오프라인에서 설치되지 않은 웹 글꼴은
+ *  `loadFontAsync`가 답도 오류도 없이 기다려 선택 읽기가 "Reading selection…"에 멈췄다(2026-12-22 실기 — ia-v4 §4.1 "오프라인 읽기"). */
+export const FONT_LOAD_MS = 5000;
+/** 시간을 넘긴 글꼴을 다시 기다리지 않는 시간(ms) — 같은 글꼴의 글자가 많아도 5초씩 쌓이지 않게. */
+const FONT_RETRY_MS = 60000;
+const slowFonts = new Map<string, number>();
+/** 읽기용 글꼴 불러오기 — FONT_LOAD_MS 안에 끝나지 않으면 throw(부르는 쪽이 '글꼴' 건너뜀으로 센다). */
+export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<void> {
+  const key = `${f.family}\u0000${f.style}`;
+  const at = slowFonts.get(key);
+  if (at !== undefined && Date.now() - at < FONT_RETRY_MS) throw new Error('font load timed out');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      figma.loadFontAsync(f),
+      new Promise<never>((_, rej) => { timer = setTimeout(() => { slowFonts.set(key, Date.now()); rej(new Error('font load timed out')); }, ms); }),
+    ]);
+    slowFonts.delete(key);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 /** 구간의 글꼴을 모두 불러온다 — 하나라도 실패하면 false(ia-v4 §4.1 MX-D2 · MX-D5). */
 async function loadRangeFonts(node: TextNode, start: number, end: number): Promise<boolean> {
   try {
     if (end <= start) return true;
-    for (const f of node.getRangeAllFontNames(start, end)) await figma.loadFontAsync(f);
+    for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
     return true;
   } catch {
     return false;
@@ -1757,7 +1780,7 @@ async function bindText(node: SceneNode, ctx: Ctx): Promise<void> {
     return;
   }
   try {
-    await figma.loadFontAsync(node.fontName); // 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인)
+    await loadFontWithin(node.fontName); // 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인 · 5초 넘으면 '글꼴' — 오프라인)
   } catch {
     if (!ctx.fontNoted?.has(node.id)) note(res, 'font', node, preview); // 걷기에서 이미 센 글자는 다시 세지 않는다(§4.1 MX-D2 "글꼴")
     return;

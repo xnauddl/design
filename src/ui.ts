@@ -1157,7 +1157,23 @@ function runBindPreview(silent = false): void {
     bindSkipReasons = {};
   }
   bindPreviewSel = base.ids.slice();
+  armFindTimeout(reqId);
   renderBindChrome();
+}
+/** 선택 읽기(찾기)를 기다리는 최대 시간(ms) — 넘으면 찾기 실패와 같이 "Couldn't read the selection · Read again".
+ *  오프라인에서 Figma 요청(글꼴 등)이 답 없이 기다리면 카드가 "Reading selection…"에 멈췄다(2026-12-22 실기 — ia-v4 §4.1 "오프라인 읽기"). */
+const FIND_TIMEOUT_MS = 20000;
+let findTimer: ReturnType<typeof setTimeout> | null = null;
+function armFindTimeout(reqId: number): void {
+  if (findTimer) clearTimeout(findTimer);
+  findTimer = setTimeout(() => {
+    findTimer = null;
+    if (reqId !== bindLatest || (!bindVarPending && !bindTsPending)) return; // 이미 끝났거나 다른 찾기로 바뀜
+    // 코드가 보냈을 오류를 대신 넣는다 — 실패 처리(작업 추적 · 카드 · 연결 화면)가 진짜 오류와 같은 길을 탄다.
+    const op = bindVarPending ? 'APPLY' : 'PREVIEW_TEXT_STYLES';
+    window.onmessage?.({ data: { pluginMessage: { type: 'ERROR', op, reqId, message: 'Timed out reading the selection' } } } as MessageEvent);
+    if (reqId === bindLatest) bindLatest = ++bindReqSeq; // 늦게 온 진짜 답은 옛 답으로 버린다
+  }, FIND_TIMEOUT_MS);
 }
 /** 두 응답이 다 왔다 — 결과를 그리고 카드 1을 맞춘다. */
 function bindFindSettle(): void {
@@ -1755,7 +1771,7 @@ window.onmessage = (event: MessageEvent) => {
     case 'PROGRESS':
       if (msg.op === 'unused' || msg.op === 'unused-delete') { onUnusedProgress(msg.op, msg.done, msg.total); break; }
       if (msg.op === 'import') { onImportProgress(msg.done, msg.total); break; }
-      if (msg.op === 'bind') { if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total); } // UX6 — 사용자 찾기만(조용한 찾기 · 마법사 연결은 띄우지 않는다 — §4.2 · §4.3, B.16 A5)
+      if (msg.op === 'bind') { if (findTimer) armFindTimeout(bindLatest); if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total); } // 진행이 오는 동안은 기다린다 — 20초는 '답 없음' 시간(오프라인 읽기) // UX6 — 사용자 찾기만(조용한 찾기 · 마법사 연결은 띄우지 않는다 — §4.2 · §4.3, B.16 A5)
       else if (msg.op === 'link' && bindLinking) updateLinkProgress(msg.done, msg.total);
       break;
     case 'APPLY_RESULT': {

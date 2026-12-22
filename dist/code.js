@@ -4272,10 +4272,33 @@
       });
     }
   }
+  var FONT_LOAD_MS = 5e3;
+  var FONT_RETRY_MS = 6e4;
+  var slowFonts = /* @__PURE__ */ new Map();
+  async function loadFontWithin(f, ms = FONT_LOAD_MS) {
+    const key = `${f.family}\0${f.style}`;
+    const at = slowFonts.get(key);
+    if (at !== void 0 && Date.now() - at < FONT_RETRY_MS) throw new Error("font load timed out");
+    let timer;
+    try {
+      await Promise.race([
+        figma.loadFontAsync(f),
+        new Promise((_, rej) => {
+          timer = setTimeout(() => {
+            slowFonts.set(key, Date.now());
+            rej(new Error("font load timed out"));
+          }, ms);
+        })
+      ]);
+      slowFonts.delete(key);
+    } finally {
+      if (timer !== void 0) clearTimeout(timer);
+    }
+  }
   async function loadRangeFonts(node, start, end) {
     try {
       if (end <= start) return true;
-      for (const f of node.getRangeAllFontNames(start, end)) await figma.loadFontAsync(f);
+      for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
       return true;
     } catch (e) {
       return false;
@@ -4479,7 +4502,7 @@
       return;
     }
     try {
-      await figma.loadFontAsync(node.fontName);
+      await loadFontWithin(node.fontName);
     } catch (e) {
       if (!((_b = ctx.fontNoted) == null ? void 0 : _b.has(node.id))) note(res, "font", node, preview);
       return;

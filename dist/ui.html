@@ -14469,7 +14469,21 @@ button.ds-tag { border: 0; cursor: pointer; }
       bindSkipReasons = {};
     }
     bindPreviewSel = base.ids.slice();
+    armFindTimeout(reqId);
     renderBindChrome();
+  }
+  var FIND_TIMEOUT_MS = 2e4;
+  var findTimer = null;
+  function armFindTimeout(reqId) {
+    if (findTimer) clearTimeout(findTimer);
+    findTimer = setTimeout(() => {
+      var _a3;
+      findTimer = null;
+      if (reqId !== bindLatest || !bindVarPending && !bindTsPending) return;
+      const op = bindVarPending ? "APPLY" : "PREVIEW_TEXT_STYLES";
+      (_a3 = window.onmessage) == null ? void 0 : _a3.call(window, { data: { pluginMessage: { type: "ERROR", op, reqId, message: "Timed out reading the selection" } } });
+      if (reqId === bindLatest) bindLatest = ++bindReqSeq;
+    }, FIND_TIMEOUT_MS);
   }
   function bindFindSettle() {
     if (bindVarPending || bindTsPending) return;
@@ -14945,6 +14959,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           break;
         }
         if (msg.op === "bind") {
+          if (findTimer) armFindTimeout(bindLatest);
           if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total);
         } else if (msg.op === "link" && bindLinking) updateLinkProgress(msg.done, msg.total);
         break;
