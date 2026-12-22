@@ -723,7 +723,7 @@ Instance Swap
 - 데이터: `CgAxis`에 `'Color'`를 더한다(`model.ts`). 축 낱말표(ⓓ)에는 넣지 않는다 — 이름에서 Color를 읽지는 않는다.
 
 **④ Icon 자리 · Instance swap(PROP · B.110 §3.5 개정)**
-- **Icon 자리** = 묶음(③의 Set 또는 ⑥의 Component 하나)에서 같은 상대 경로의 아이콘이고, **묶음 멤버 전체** 사이에 `icon` 값이 2종 이상인 곳. **범위(검토 2회차 — 내가 정함, CG38-D6 ⓑ와 같은 선):** Icon 자리는 ③ · ⑥ 묶음에만 생긴다. 이름 축 Set · CG7-D1로 받은 Set은 아이콘이 Variant마다 달라도 지금처럼(B.108 강제 의존 — 아이콘 단일 단위 + 링크) 만든다. 어떤 멤버에서 그 경로가 링크 안쪽이면 그 경로는 Icon 자리가 아니다(전원 기준). 사용자가 켠 자식 단위(링크) 자리 **안쪽**의 아이콘은 Icon 자리가 아니다(그 자식 단위가 가져감 — 링크 자리가 먼저 Instance가 되므로).
+- **Icon 자리** = 묶음(③의 Set 또는 ⑥의 Component 하나)에서 같은 상대 경로의 아이콘이고, **묶음 멤버 전체** 사이에 `icon` 값이 2종 이상이고, 어느 멤버에서도 사용자가 켠 자식 단위(링크) 자리 안쪽이 아닌 곳(링크 자리가 먼저 Instance가 되므로 그 아이콘은 자식 단위가 가져감). **범위(검토 2회차 — 내가 정함, CG38-D6 ⓑ와 같은 선):** Icon 자리는 ③ · ⑥ 묶음에만 생긴다. 이름 축 Set · CG7-D1로 받은 Set은 아이콘이 Variant마다 달라도 지금처럼(B.108 강제 의존 — 아이콘 단일 단위 + 링크) 만든다.
 - 2 미리보기 「Properties」 탭의 Instance Swap 부분에 줄 하나 — 이름 자동 "Icon"(겹치면 CG10-D8 순번), **켬**, 상태 없음. CG10-D7("Variant마다 달라요" 잠금)의 예외다. 기본값 열 = 기본 멤버의 Icon Component 이름(⑤ 이름 규칙 — 예 "Icon / calendar-broken").
 - 아이콘이 모든 멤버에서 같으면(`icon` 1종) Icon 자리가 아니다 — 아이콘은 보통 레이어로 남는다(따로 Component로 만들지 않음).
 - 데이터: `CgCompProp`에 `iconSlot: { path }`를 더한다(그 줄은 `mainKey`가 없음 — 아직 만들지 않은 Icon Component). 단위에 `iconSlots: { path; byCombo: Record<combo, iconKey> }[]`.
@@ -751,13 +751,17 @@ Instance Swap
 **⑥ 아이콘만 다른 묶음 — Component 하나 + Icon swap(CG38-D6 ⓐ)**
 - 조건: 근거 2개 이상 · 충돌 0 · 이름 축 0 · ③ 색 축 조건 안 맞음 · 속성 차이(글 빼고)가 **Icon 자리의 `icon`뿐**.
 - 그러면 보류(축 없음)가 아니라 **swap 묶음**이 된다. 데이터:
-  - `CgGroup.status = 'swap'`(새 값 · `heldWhy` 없음) · 초안 `draftKind = 'swap'`. 켜고 끄기는 Set 묶음과 같은 자리(`drafts[g.id].taken`)에 저장한다. 3단계 받기 검사(`validateDraft`)는 축 검사를 건너뛰고 이름 · 멤버만 본다.
-  - `singleCandidates` · `singleList` · `unitOfCandidates`는 `status 'set'`처럼 `'swap'` 묶음의 멤버를 단일에서 뺀다(두 번 만들지 않음).
+  - `CgGroup.status = 'swap'`(새 값 · `heldWhy` 없음) · 초안 `draftKind = 'swap'`. 켬 · 끔은 Set 초안과 같은 방식(`state 'yes'` + `taken` · `pickSets[key]`)으로 저장한다. 3단계 받기 검사(`validateDraft`)는 swap이면 축 검사 · `dupPick`(축이 없어 모든 조합이 `''`)을 건너뛰고, blocked가 아니고 기본 멤버가 범위 안이면 통과.
+  - `singleCandidates` · `singleList`는 `status 'set'`처럼 `'swap'` 묶음의 멤버를 단일에서 뺀다(두 번 만들지 않음). `unitOfCandidates`의 받은 Set 루프는 swap 초안을 **건너뛴다**(⑥ 멤버는 어떤 단위의 링크 대상도 아님).
+  - `buildPlan`: swap 초안에서는 `makeSetUnit` 대신 kind `single` 단위(id `swap:{key}`)를 만든다.
+  - 분석 자세히(2단계 · `screen.ts`): 「Component Set 후보」 부분에 Set 후보와 함께 보이고, 머리 = "{이름} × {n}", 꼬리 = `cg.anSwapTail` "One component · Swap Icon". 분석 요약 수(`analyze.ts`)는 Set 후보 수(g)에 센다.
   - 단위: kind `single`, `variants.members` = **[기본 멤버(나무 순서 첫 것)]만**, 새 칸 `swapMembers: { candidate; nodeId; iconKeys: Record<path, iconKey> }[]` = 묶음 멤버 전체(기본 포함). Icon 자리 판정 · Icon Component 원본은 `swapMembers` 기준. `iconSlots.byCombo` 대신 ⑥은 `swapMembers[].iconKeys`를 쓴다.
 - 만들기: 기본 멤버를 복제해 Component 하나를 만들고, Icon 자리는 ⑤와 같이 Icon Component + Swap 속성.
-- 4 적용: 시드(CG11-D1 · `checkTargets`)에 `swapMembers` 전체를 넣는다(같은 unitId · combo `''` · 각자 swap 값 — `runVariants`가 지금 `members[0]` 하나만 내는 곳을 바꿈). 적용 순서는 ⑧.
-- 2 미리보기: "Component sets" 부분이 아니라 "Components" 부분에 줄 하나 — 이름 = 기본 멤버 이름 + " × {n}"(예 "Frame 29 × 3"), 그림 줄은 멤버마다(이름표 = 멤버 이름). 글이 멤버마다 달라도 단위 멤버가 기본 멤버 하나이므로 `propTable`은 Text를 `differs`로 잠그지 않는다 — Text 속성 기본값 = 기본 멤버 글. 적용 때 다른 멤버의 Instance 글은 값 옮기기(`copyValues`)로 덮어쓰기로 남는다.
-- 추천(§3.8 ①): 검사 통과면 처음부터 켬(조합 2+ 조건 대신 멤버 2+).
+- 4 적용(`apply.ts`): `runVariants`는 ⑥ 단위에 RunVariant **하나**만 낸다(선택지 겹침 없음). `own` 판정은 `swapMembers`의 nodeId 전체, 시드(CG11-D1 · `checkTargets`)만 멤버마다(같은 unitId · combo `''` · 각자 swap 값). 적용 순서는 ⑧.
+- **부모 단위 안(강제 의존 walk — `genplan.ts`):** ⑥이 켜져 있으면 부모 단위의 walk는 ⑥ 멤버 자리에서 **멈춘다** — 그 안쪽 후보는 강제하지 않고, 멤버 자리는 부모 Variant 안 보통 레이어(복제 그대로)다. ⑥이 꺼져 있으면 멤버는 보통 후보이므로 지금 규칙(§3.3 ②) 그대로다.
+- **⑥ 멤버 안쪽 후보 줄 잠금:** ⑥이 켜진 동안 멤버 안쪽 후보(원 Frame · 아이콘 등)의 단일 줄은 체크가 잠기고 꼬리 `cg.swapInnerTail` "Part of {name}"를 단다(Icon 자리 아이콘은 `cg.iconSlotTail`). 끄면 풀린다 — 그래서 ⑥에는 안쪽 링크가 생기지 않는다.
+- 2 미리보기(PR 346 `preview.ts` · `screen.ts`): "Component sets" 부분이 아니라 "Components" 부분에 줄 하나(`singleList` 앞) — 이름 = 기본 멤버 이름 + " × {n}"(예 "Frame 29 × 3"), 그림 줄(`thumbItems`)은 `swapMembers`마다(이름표 = 멤버 이름). 줄을 누르면 단일 줄과 같은 하위 화면(「Properties」 탭). 글이 멤버마다 달라도 단위 멤버가 기본 멤버 하나이므로 `propTable`은 Text를 `differs`로 잠그지 않는다 — Text 속성 기본값 = 기본 멤버 글. 적용 때 다른 멤버의 Instance 글은 값 옮기기(`copyValues`)로 덮어쓰기로 남는다.
+- 추천(§3.8 ① · `recommendPlan`): swap 초안도 본다 — 검사 통과 + `swapMembers` 2+면 처음부터 켬(`d.kind !== 'set'` 건너뜀 · 조합 2+ 조건을 swap에 맞게 바꿈).
 
 **⑦ 묶음 이름** — 이름이 1단계인 묶음의 이름은 지금처럼 첫 멤버 이름이다(`group.ts` — `levels[0][0]`). test 파일은 "Frame 29". 새 이름 규칙은 만들지 않는다.
 
@@ -774,15 +778,17 @@ Instance Swap
 | `cg.diff.icon` | {k} {k#icon\|icons} | 분석 자세히 "차이" 줄 |
 | `cg.iconSlotTail` | Used as Icon in {name} | 2 미리보기 단일 줄 꼬리(Icon 자리 아이콘) |
 | `cg.makeIcons` | ␣· {n} {n#icon\|icons} | 3 만들기 요약 끝 — 켠 단위의 Icon Component 수만 셈(예 "1 item · 3 variants to create · 3 icons" — 앞부분은 §3.8 ⑥ 문구) |
+| `cg.anSwapTail` | One component · Swap Icon | 분석 자세히 swap 묶음 꼬리(⑥) |
+| `cg.swapInnerTail` | Part of {name} | 2 미리보기 ⑥ 멤버 안쪽 줄 꼬리(잠금) |
 | `cg.applyEx.iconMissing` | No matching icon | 4 적용 제외 줄 사유(⑧) |
 - 2 미리보기 그림 줄(§3.8 ②)의 이름표는 값 이름 그대로("Blue" · "Orange" · "Cyan").
 - 새 화면 요소는 줄 꼬리 · 속성 줄 · 요약 글뿐이다 — 카드 안 카드 없음.
 
 **⑩ 그대로인 것** — 이름 패턴 · 부모 경로 근거 · 근거 2개 규칙(GROUP-003) · 충돌 규칙 · 빠진 조합 안 만듦(G-1) · 아이콘 후보 판정(`isIconFrame`) · Boolean 아이콘 줄(Q5 A) · 저장 열쇠(§3.2 ⑧) · B.137 화면 · Icon 자리가 없는 단위의 강제 의존(B.108).
 
-**⑪ 데이터 · 코드 자리(구현 때)** — `scan.ts`(지문 아이콘 한 칸 · 스냅샷 `iconKey`) · 새 `iconKeyOf`(scan · generate · apply 함께) · `group.ts subtree · diffCells`(아이콘 자리 · `icon` 필드) · `model.ts`(`DiffKind 'icon'` · `CgAxis 'Color'` · `CgCompProp.iconSlot`) · `group.ts`(색 축 ③ · ⑥ `status 'swap'` 판정) · `plan.ts`(`draftKind 'swap'` · `validateDraft`) · `applyplan.ts`(시드 `swapMembers` · `iconMissing`) · `propplan.ts`(Icon 줄 · CG10-D7 예외 · D6) · `genplan.ts`(강제 의존 좁힘 · `iconSlots`) · `mapplan.ts`(skip) · `generate.ts`(Icon Component · 순서 · 기록 · `GEN_ICON_KEY` · 되찾기 · `removeRun` · `verifyUnit`) · `props.ts`(swap 기본값 · preferred · 직전 · 전 · 뒤 검사 예외) · `apply.ts`(swap 먼저 · 비교 · `excludeOf iconMissing`) · `i18n.ts`(⑨ 4키). §4.1 · §4.5 데이터 모델 표와 부록 B(STRUCT-001–005 · GROUP-008 · VAR-002 · 007 · 008)에는 "B.138 개정 — §3.9" 표시를 단다.
+**⑪ 데이터 · 코드 자리(구현 때)** — `scan.ts`(지문 아이콘 한 칸 · 스냅샷 `iconKey`) · 새 `iconKeyOf`(scan · generate · apply 함께) · `group.ts subtree · diffCells`(아이콘 자리 · `icon` 필드) · `model.ts`(`DiffKind 'icon'` · `CgAxis 'Color'` · `CgCompProp.iconSlot`) · `group.ts`(색 축 ③ · ⑥ `status 'swap'` 판정) · `plan.ts`(`draftKind 'swap'` · `validateDraft`) · `apply.ts`(`runVariants` · `checkTargets` 시드 · `own`) · `applyplan.ts`(`ApplyExclude iconMissing`) · `analyze.ts`(요약 수) · PR 346 `preview.ts`(`recommendPlan` · `thumbItems`) · `screen.ts`(분석 자세히 · 미리보기 줄 · 잠금 꼬리) · `propplan.ts`(Icon 줄 · CG10-D7 예외 · D6) · `genplan.ts`(강제 의존 좁힘 · `iconSlots`) · `mapplan.ts`(skip) · `generate.ts`(Icon Component · 순서 · 기록 · `GEN_ICON_KEY` · 되찾기 · `removeRun` · `verifyUnit`) · `props.ts`(swap 기본값 · preferred · 직전 · 전 · 뒤 검사 예외) · `apply.ts`(swap 먼저 · 비교 · `excludeOf iconMissing`) · `i18n.ts`(⑨ 6키). §4.1 · §4.5 데이터 모델 표와 부록 B(STRUCT-001–005 · GROUP-008 · VAR-002 · 007 · 008)에는 "B.138 개정 — §3.9" 표시를 단다.
 
-**⑫ 테스트(구현 때)** — 순수: 지문 아이콘 한 칸(벡터 수 다른 두 카드 같은 지문) · iconKey(같은 그림 · 다른 이름 = 같음 · 같은 구조 다른 벡터 모양 = 다름) · 색 축 조건(단색 아님 · 이름 축 있음 → 안 채움 · 같은 색 둘 → 순번) · 색 이름 표 경계(14 · 15 · 반올림) · Icon 자리 줄 켬 · CG10-D7 예외 · 강제 의존 좁힘(Icon 자리 단위만) · 아이콘만 다른 묶음 → single. 흐름 검사: test 파일 모양 스냅샷 → 2 미리보기 "Frame 29 × 3"(켜짐 · 이름표 Blue · Orange · Cyan) · 「Variants」 탭 Color 값 · Properties 탭 Swap Icon 켬 · 3 만들기 요약 "· 3 icons" · 아이콘 단일 줄 꼬리 · 잠금. 차이 줄: Color가 멤버를 모두 나누므로 "차이" 줄에 icon이 없고 근거 자세히에만 남음. Figma 목 테스트: Icon Component 3개 · 기록 순서 · Variant 안 Instance · swap 기본값 · 지우기에 아이콘 포함(같은 실행 Instance 안 셈) · 적용 때 swap 먼저 · 다른 그림 → verify 실패.
+**⑫ 테스트(구현 때)** — 순수: 지문 아이콘 한 칸(벡터 수 다른 두 카드 같은 지문) · iconKey(같은 그림 · 다른 이름 = 같음 · 같은 구조 다른 벡터 모양 = 다름) · 색 축 조건(단색 아님 · 이름 축 있음 → 안 채움 · 같은 색 둘 → 순번) · 색 이름 표 경계(14 · 15 · 반올림) · Icon 자리 줄 켬 · CG10-D7 예외 · 강제 의존 좁힘(Icon 자리 단위만) · 아이콘만 다른 묶음 → status `swap` · 단위 kind `single` · 부모 walk 멈춤 · 안쪽 줄 잠금. 흐름 검사: test 파일 모양 스냅샷 → 2 미리보기 "Frame 29 × 3"(켜짐 · 이름표 Blue · Orange · Cyan) · 「Variants」 탭 Color 값 · Properties 탭 Swap Icon 켬 · 3 만들기 요약 "· 3 icons" · 아이콘 단일 줄 꼬리 · 잠금. 차이 줄: Color가 멤버를 모두 나누므로 "차이" 줄에 icon이 없고 근거 자세히에만 남음. Figma 목 테스트: Icon Component 3개 · 기록 순서 · Variant 안 Instance · swap 기본값 · 지우기에 아이콘 포함(같은 단위 Variant · Component 안 Instance만 안 셈 · 부모 단위 Instance는 셈) · 적용 때 swap 먼저 · 다른 그림 → verify 실패.
 
 **⑬ 실기 확인(Figma 데스크톱 · test 파일 node 290:1104)** — ① 분석 → "Frame 29 × 3" 한 줄 · 켜짐 · Color = Blue · Orange · Cyan ② 3 만들기 → Set + Icon 3개(Set 아래 줄) ③ Set에서 Icon swap 기본값 · 다른 Variant가 어떤 아이콘을 보이는지 ④ Instance에서 Icon을 바꾸면 크기 · 위치 ⑤ 4 적용 → 세 카드 모두 Instance · 원래 아이콘 · 색 · 글 ⑥ [이번 생성 지우기] → Icon까지 지워짐 ⑦ GROUP 아이콘 파일이 있으면 Icon Component가 만들어지는지.
 
