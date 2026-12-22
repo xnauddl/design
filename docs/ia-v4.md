@@ -9090,11 +9090,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **정밀 시안:** 바뀌는 화면은 상태 줄 글 1개(`inactive`) + 환불 링크 한 줄(PL-D9).
 - **서버 확인 함께**(2026-12-21 사용자 A — B.132 S1 · RA-D8 ③ · B.134 RS-D8 · RS-D9의 "배포 8" 몫을 PL-D8 로컬로 당김).
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(4회: 중대 4 → 4 → 1 → 0, 남은 사소 2(가짜 Polar 200에 `status: granted` · `ended`는 `subscription`의 `ends_at`만 바꿈)는 구현 때 닫음)
-- [ ] 정밀 시안(상태 줄 `inactive`) 확인
-- [ ] 구현: §4.10 "바뀌는 파일" 그대로
-- [ ] 테스트: §4.10 "바뀌는 파일"의 `verify.test.mjs` 목록 · `pure.test.mjs` `inactive`
-- [ ] 4검사 · `dist/`
-- [ ] 실기(사용자 — PL-D8 로컬, **Figma 데스크톱 앱**(개발 플러그인은 데스크톱에서만 돎): 터미널 ① `npm run dev:license` ② `cd workers/verify && npx wrangler dev` ③ `npm run dev:local-license` 뒤 개발 플러그인 다시 실행. "다시 확인" = ⚙ › 라이선스에서 같은 키로 [Check key](열기만으로는 24시간 안에 요청이 가지 않음 — `REVERIFY_MS`)):
+- [x] 정밀 시안(상태 줄 `inactive`) 확인 — 시안 OK(b135/v4 · 사용자 「↗ 삭제하고 진행」 2026-12-21)
+- [x] 구현: §4.10 "바뀌는 파일" 그대로
+- [x] 테스트: §4.10 "바뀌는 파일"의 `verify.test.mjs` 목록 · `pure.test.mjs` `inactive`
+- [x] 4검사 · `dist/`
+- [x] 실기 1–11 pass(2026-12-22 사용자, cc6337d)(사용자 — PL-D8 로컬, **Figma 데스크톱 앱**(개발 플러그인은 데스크톱에서만 돎): 터미널 ① `npm run dev:license` ② `cd workers/verify && npx wrangler dev` ③ `npm run dev:local-license` 뒤 개발 플러그인 다시 실행. "다시 확인" = ⚙ › 라이선스에서 같은 키로 [Check key](열기만으로는 24시간 안에 요청이 가지 않음 — `REVERIFY_MS`)):
   1. `T-LIFE` → 확인 띠 → [Tie key] → PRO · 키 줄 날짜 없음
   2. `T-SUB` → [Tie key] → PRO · ` · expires {오늘+30일}` / `T-CANCEL` → [Tie key] → `{오늘+5일}` → 다시 `T-LIFE` 넣고 [Check key](확인 띠 없이 PRO — 캐시 키 = `T-LIFE`)
   3. **회수**: `curl -X POST localhost:8788/__status -d '{"key":"T-LIFE","status":"revoked"}'` → 다시 확인 → "This key is no longer active" · FREE → `"ended"`도 같음 → `"ok"`로 되돌리고 다시 확인 → PRO
