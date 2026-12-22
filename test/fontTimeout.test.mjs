@@ -7,7 +7,7 @@ let mode = 'hang';
 globalThis.figma = {
   loadFontAsync: () => { calls++; return mode === 'hang' ? new Promise(() => {}) : mode === 'fail' ? Promise.reject(new Error('missing')) : Promise.resolve(); },
 };
-const { loadFontWithin } = await import('../dist/figma-lib.mjs');
+const { loadFontWithin, resetFontWait } = await import('../dist/figma-lib.mjs');
 
 test('loadFontWithin — 답 없는 글꼴은 시간 제한 뒤 throw · 같은 글꼴은 다시 기다리지 않음', async () => {
   const f = { family: 'Web Font', style: 'Regular' };
@@ -32,4 +32,14 @@ test('loadFontWithin — 한 글꼴이 시간을 넘기면 다른 글꼴은 짧�
   const t0 = Date.now();
   await assert.rejects(loadFontWithin({ family: 'A', style: 'Bold' }, 5000), /timed out/);
   assert.ok(Date.now() - t0 < 1500, `${Date.now() - t0}ms`);
+});
+
+test('resetFontWait — 시간 초과 기억을 지우면 같은 글꼴을 다시 불러 본다(사용자 찾기 · 인터넷을 켠 뒤)', async () => {
+  mode = 'hang';
+  const f = { family: 'R', style: 'Regular' };
+  await assert.rejects(loadFontWithin(f, 50), /timed out/);
+  mode = 'ok';
+  await assert.rejects(loadFontWithin(f, 50), /timed out/); // 기억 — 다시 부르지 않음
+  resetFontWait();
+  await loadFontWithin(f, 50); // 지운 뒤 — 다시 불러 성공
 });

@@ -4280,6 +4280,10 @@
   var slowFonts = /* @__PURE__ */ new Map();
   var FONT_QUICK_MS = 500;
   var fontsSlowUntil = 0;
+  function resetFontWait() {
+    slowFonts.clear();
+    fontsSlowUntil = 0;
+  }
   async function loadFontWithin(f, ms = FONT_LOAD_MS) {
     const key = `${f.family}\0${f.style}`;
     const at = slowFonts.get(key);
@@ -18112,6 +18116,10 @@
             figma.viewport.scrollAndZoomIntoView(pick);
           }
           post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP }));
+          break;
+        }
+        case "FONT_WAIT_RESET": {
+          resetFontWait();
           break;
         }
         case "CANCEL": {

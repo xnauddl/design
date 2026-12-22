@@ -4104,9 +4104,11 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const off = await p.textContent('#selCards');
   check('오프라인 읽기 ③ — font-offline → 카드 1 "Some text wasn\'t read while offline · Read again"', off.includes("Some text wasn't read while offline · Read again") && off.includes('✓'), off);
   const n2 = (await sent(p, 'APPLY')).length;
+  const r2 = (await sent(p, 'FONT_WAIT_RESET')).length;
   await p.click('[data-k="offline-read"]');
   await p.clock.runFor(100);
   check('오프라인 읽기 ③ — [Read again] → 새 찾기', (await sent(p, 'APPLY')).length === n2 + 1);
+  check('오프라인 읽기 ④ — [Read again] → 글꼴 기억 지움(FONT_WAIT_RESET)이 찾기보다 먼저', (await sent(p, 'FONT_WAIT_RESET')).length === r2 + 1);
   await p.close();
 }
 

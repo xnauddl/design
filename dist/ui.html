@@ -13342,7 +13342,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/ui.ts
   var lastSentMsg = null;
   function send(msg) {
-    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "AV_PEEK") lastSentMsg = msg;
+    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "AV_PEEK" && msg.type !== "FONT_WAIT_RESET") lastSentMsg = msg;
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
@@ -23571,6 +23571,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function userFind() {
     userFindFrom = activeTab === "select" && selSub === "bind" ? "bind" : "home";
     clearFindEnd();
+    send({ type: "FONT_WAIT_RESET" });
     bindOffMem = null;
     if (baseline && !isMini && activeTab === "select") dropTsFailed();
     readSelFind(true, true);

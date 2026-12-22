@@ -38,7 +38,7 @@ let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소�
 function send(msg: UiToCode): void {
   // 고치기 저장은 '다시 시도'로 다시 보내지 않는다(옛 base로 다시 보내면 안 된다 — 팝업 안에서 다룬다).
   // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③). Arrange variants 읽기(AV_PEEK)도(ia-v4 §4.12 ②).
-  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'AV_PEEK') lastSentMsg = msg;
+  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'AV_PEEK' && msg.type !== 'FONT_WAIT_RESET') lastSentMsg = msg;
   opSent(msg); // 최소화 진행 테두리(§4.9) — 사용자가 일으킨 작업만 센다
   parent.postMessage({ pluginMessage: msg }, '*');
 }
@@ -10163,6 +10163,7 @@ function readSelFind(force = true, user = false): void {
 function userFind(): void {
   userFindFrom = activeTab === 'select' && selSub === 'bind' ? 'bind' : 'home'; // 실패 [보기] 도착 — 누른 때 화면(미뤄져도 · §2.6 · B.16 E6)
   clearFindEnd();
+  send({ type: 'FONT_WAIT_RESET' }); // 글꼴 시간 초과 기억 지움 — 인터넷을 켠 뒤 [Read again]이 글꼴을 다시 기다린다(ia-v4 §4.1 "오프라인 읽기" ④)
   bindOffMem = null; // 사용자 찾기 — 모두 켬(끈 줄 기억 지움, 미뤄져도 누르는 순간 — B.16 A1)
   // 텍스트 스타일 실패 기억 — 보내거나 미룰 수 있을 때만 누르는 순간 지운다(readSelFind 가드와 같은 조건 — B.73).
   if (baseline && !isMini && activeTab === 'select') dropTsFailed();

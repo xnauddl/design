@@ -1526,6 +1526,11 @@ const slowFonts = new Map<string, number>();
 /** 한 글꼴이라도 시간을 넘기면 60초 동안은 다른 글꼴도 FONT_QUICK_MS까지만 기다린다 — 굵기마다 5초씩 쌓이지 않게(오프라인으로 본다). */
 const FONT_QUICK_MS = 500;
 let fontsSlowUntil = 0;
+/** 글꼴 시간 초과 기억을 지운다 — 사용자 찾기([Read again] 등)는 글꼴을 처음부터 다시 기다린다(ia-v4 §4.1 "오프라인 읽기" ④). */
+export function resetFontWait(): void {
+  slowFonts.clear();
+  fontsSlowUntil = 0;
+}
 /** 읽기용 글꼴 불러오기 — FONT_LOAD_MS 안에 끝나지 않으면 throw(부르는 쪽이 '글꼴' 건너뜀으로 센다). */
 export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<void> {
   const key = `${f.family}\u0000${f.style}`;
