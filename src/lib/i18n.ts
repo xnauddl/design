@@ -1115,9 +1115,13 @@ export const STRINGS: Record<string, string> = {
   'license.signIn': 'Sign in to Figma to check the key',
   'license.hint': 'Go Pro to unlock 🔒 features',
   // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
-  'license.manage': 'Manage subscription ↗',
+  'license.manage': 'User Info', // B.135 PL-D10 — ↗ 뺌
   'license.manageTip': 'Opens the page for payment and subscription',
-  'license.buy': 'Buy Pro ↗',
+  'license.buy': 'Get Pro', // B.135 PL-D10
+  'license.refund': 'Refund within 14 days', // B.135 PL-D9
+  'license.refundTip': 'Email us within 14 days of purchase for a full refund — {email}',
+  'footer.getPro': 'Get Pro', // B.135 PL-D10 하단 띠 칩
+  'footer.pro': 'PRO',
   'license.buyTip': 'Opens the checkout page',
   'license.linkPending': 'Payment pages aren\'t ready yet',
   'license.devTier': 'Dev: force tier',
@@ -1280,6 +1284,7 @@ export const STRINGS: Record<string, string> = {
   // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
   'license.err.server.expired': 'Subscription ended — renew it to continue',
   'license.err.server.invalid': 'That key isn\'t valid — check it',
+  'license.err.server.inactive': 'This key is no longer active', // B.135 PL-D5
   'license.err.server.taken': 'This key is tied to another Figma account — contact us to move it',
   'license.err.server.refunded': 'This key was refunded',
   'license.err.server.server': 'The key server isn\'t working — try again later',

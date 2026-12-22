@@ -69,6 +69,18 @@ const dev = watch || process.argv.includes('--dev');
 const outdir = 'dist';
 await mkdir(outdir, { recursive: true });
 
+// B.135 PL-D8 — `--local-license`(npm run dev:local-license)일 때만 로컬 검증 서버 설정을 넣는다(개발 빌드에서만 쓰임). 그 밖은 null.
+let devLicense = null;
+if (process.argv.includes('--local-license')) {
+  if (!dev) throw new Error('--local-license는 --dev와 함께만 쓴다');
+  const j = JSON.parse(await readFile('dev-license.local.json', 'utf8').catch(() => {
+    throw new Error('dev-license.local.json이 없어요 — 먼저 npm run dev:license');
+  }));
+  devLicense = { verifyUrl: j.verifyUrl, publicJwk: j.publicJwk };
+}
+// B.135 PL-D10 — 하단 띠 버전 글.
+const appVersion = JSON.parse(await readFile('package.json', 'utf8')).version;
+
 // target는 es2017로 고정한다. Figma 플러그인 샌드박스 파서는 객체 스프레드({...x},
 // ES2018)를 거부("Unexpected token ...")하므로, esbuild가 이를 헬퍼로 트랜스파일하도록
 // es2018 미만으로 내린다. async/await(es2017)은 런타임이 지원하므로 그대로 둔다.
@@ -76,7 +88,7 @@ const shared = {
   bundle: true,
   target: 'es2017',
   logLevel: 'info',
-  define: { __DEV__: JSON.stringify(dev) },
+  define: { __DEV__: JSON.stringify(dev), __DEV_LICENSE__: JSON.stringify(devLicense), __APP_VERSION__: JSON.stringify(appVersion) },
 };
 
 // (1) 샌드박스 코드

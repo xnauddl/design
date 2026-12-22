@@ -40,6 +40,8 @@ import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+/** B.135 PL-D10 하단 띠 높이(--app-bar-h) — 아래 고정 줄 · 변수 목록 상자 · Toast는 그 위에 선다. */
+const AB = 24;
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const url = 'file://' + join(root, 'dist', 'ui.html');
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -351,7 +353,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
     const b = document.getElementById('btnCreateVar');
     return { h: Math.round(f.height), bottom: Math.round(f.bottom), win: innerHeight, left: Math.round(f.left), sideR: Math.round(side.right), mainR: Math.round(main.right), right: Math.round(f.right), winW: innerWidth, text: b.textContent.trim(), icon: !!b.querySelector('svg'), line: getComputedStyle(document.getElementById('varCreateFoot')).borderTopWidth };
   });
-  check('9 V-F2 하단 [＋ 변수 만들기] — 오른쪽 표 영역 아래(사이드바 오른쪽 ~ 창 오른쪽 끝 — B.98 VB-D8) · 창 바닥 · 높이 40 · 위 1px 선 · 아이콘 + "변수 만들기"', cf.h === 40 && cf.bottom === cf.win && cf.left === cf.sideR && cf.right === cf.winW && cf.text === 'Create variable' && cf.icon && cf.line === '1px', JSON.stringify(cf));
+  check('9 V-F2 하단 [＋ 변수 만들기] — 오른쪽 표 영역 아래(사이드바 오른쪽 ~ 창 오른쪽 끝 — B.98 VB-D8) · 창 바닥 · 높이 40 · 위 1px 선 · 아이콘 + "변수 만들기"', cf.h === 40 && cf.bottom === cf.win - AB && cf.left === cf.sideR && cf.right === cf.winW && cf.text === 'Create variable' && cf.icon && cf.line === '1px', JSON.stringify(cf));
   await p.click('#btnCreateVar');
   check('9 새 변수 팝업 — 컬렉션 · 이름 · 타입 기본(지금 보이는 첫 그룹 = 숫자) · [취소] [만들기]', (await p.textContent('.modal')).includes('G Global') && (await p.inputValue('.modal select.ed-type')) === 'FLOAT' && (await p.textContent('.modal')).includes('Create'));
   await p.fill('.modal .ed-field input >> nth=0', 'spacing/12');
@@ -459,7 +461,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
     return { sideBorder: getComputedStyle(side).borderRightWidth, before: bf.content, sideRight: Math.round(sideR.right), sideTop: Math.round(sideR.top), sideBottom: Math.round(sideR.bottom), splitTop: Math.round(split.top), vh: innerHeight, pageScroll: document.documentElement.scrollHeight - innerHeight, mainT: Math.round(main.top), mainB: Math.round(main.bottom), mainL: Math.round(main.left), footT: Math.round(f.top), footL: Math.round(f.left), boxCls: document.body.classList.contains('vl-box') };
   });
   // B.98 VB-D3 · VB-D5 · VB-D6 — 창 고정 선(#varList::before) 없음 · 사이드바 border-right 하나가 위 선 아래부터 창 바닥까지 · 페이지 스크롤 0 · 표 상자 = 위 선 아래 ~ 하단 줄 위 끝 + 1
-  check('B.98 VB-D3 · VB-D6 경계선 — 창 고정 선 없음 · 사이드바 border-right(x 155)가 위 선 아래(92)부터 창 바닥까지', line.sideBorder === '1px' && line.before === 'none' && line.sideRight - 1 === 155 && line.sideTop === line.splitTop + 1 && line.sideTop === 92 && line.sideBottom === line.vh, JSON.stringify(line));
+  check('B.98 VB-D3 · VB-D6 경계선 — 창 고정 선 없음 · 사이드바 border-right(x 155)가 위 선 아래(92)부터 창 바닥까지', line.sideBorder === '1px' && line.before === 'none' && line.sideRight - 1 === 155 && line.sideTop === line.splitTop + 1 && line.sideTop === 92 && line.sideBottom === line.vh - AB, JSON.stringify(line));
   check('B.98 VB-D5 표 상자 — 페이지 스크롤 0 · 위 끝 92 · 아래 끝 = 하단 줄 위 끝 + 1 · 하단 줄 왼쪽 끝 = 경계선 x + 1', line.boxCls && line.pageScroll === 0 && line.mainT === 92 && line.mainB === line.footT + 1 && line.mainL === line.sideRight && line.footL === line.sideRight - 1 + 1, JSON.stringify(line));
   await p.close();
 }
@@ -1599,7 +1601,7 @@ const reenter = (p) => p.evaluate(() => {
     const ln = Math.round(side.right) - 1; // B.98 VB-D3 — 경계선 = 사이드바 border-right
     return { side: Math.round(side.width), mainR: Math.round(main.right), mainB: Math.round(main.bottom), win: innerWidth, fl: Math.round(f.left), fr: Math.round(f.right), ft: Math.round(f.top), sideR: Math.round(side.right), sideB: Math.round(side.bottom), fb: Math.round(f.bottom), wh: innerHeight, ln, border: getComputedStyle(document.getElementById('varSide')).borderRightWidth };
   });
-  check('V-F2 · B.98 큰 창 변수 탭 — 표 폭 전체(오른쪽 여백 12) · 사이드바 160 · 경계선 x 171(창 바닥까지) · 하단 줄 사이드바 오른쪽 ~ 창 오른쪽 끝(VB-D8) · 창 바닥 · 표 상자 아래 끝 = 하단 줄 위 끝 + 1', big.side === 160 && big.mainR === big.win - 12 && big.fl === big.sideR && big.fr === big.win && big.fb === big.wh && big.ln === 171 && big.border === '1px' && big.sideB === big.wh && big.mainB === big.ft + 1, JSON.stringify(big));
+  check('V-F2 · B.98 큰 창 변수 탭 — 표 폭 전체(오른쪽 여백 12) · 사이드바 160 · 경계선 x 171(창 바닥까지) · 하단 줄 사이드바 오른쪽 ~ 창 오른쪽 끝(VB-D8) · 창 바닥 · 표 상자 아래 끝 = 하단 줄 위 끝 + 1', big.side === 160 && big.mainR === big.win - 12 && big.fl === big.sideR && big.fr === big.win && big.fb === big.wh - AB && big.ln === 171 && big.border === '1px' && big.sideB === big.wh - AB && big.mainB === big.ft + 1, JSON.stringify(big));
   await p.click('#tabbtn-select');
   await p.waitForTimeout(40);
   const col = await p.$eval('#tab-select', (e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), l: Math.round(r.left), r: Math.round(innerWidth - r.right) }; });
@@ -1645,7 +1647,7 @@ const reenter = (p) => p.evaluate(() => {
   await p.click('#varSide [data-key="side:col:g"]');
   await p.waitForTimeout(80);
   const rj = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); const t = document.querySelector('#toastHost .ds-toast'); return { side: cs.getPropertyValue('--toast-space-side').trim(), main: cs.getPropertyValue('--toast-space-main').trim(), body: cs.getPropertyValue('--toast-space-body').trim(), th: t ? Math.round(t.getBoundingClientRect().height) : -1, pad: getComputedStyle(document.body).paddingBottom }; });
-  check('B.98 VB-D4 Toast가 떠 있는 동안 불러오는 중 → 목록 — 다시 판정(사이드바 h + 40 · 표 상자 h · 본문 0)', rj.th > 0 && rj.side === `${rj.th + 12 + 40}px` && rj.main === `${rj.th + 12}px` && rj.body === '0px' && rj.pad === '0px', JSON.stringify(rj));
+  check('B.98 VB-D4 Toast가 떠 있는 동안 불러오는 중 → 목록 — 다시 판정(사이드바 h + 40 · 표 상자 h · 본문 0)', rj.th > 0 && rj.side === `${rj.th + 12 + 40}px` && rj.main === `${rj.th + 12}px` && rj.body === '0px' && rj.pad === `${AB}px`, JSON.stringify(rj));
   await p.evaluate(() => { const s = document.querySelector('.vl-side'); s.scrollTop = s.scrollHeight; const m = document.querySelector('.vl-main'); m.scrollTop = m.scrollHeight; });
   await p.waitForTimeout(80);
   const te = await p.evaluate(() => {
@@ -1654,7 +1656,7 @@ const reenter = (p) => p.evaluate(() => {
     const side = document.querySelector('.vl-side').getBoundingClientRect(); const main = document.querySelector('.vl-main').getBoundingClientRect(); const f = document.getElementById('varCreateFoot').getBoundingClientRect();
     return { toastTop: Math.round(t.top), lastSide: Math.round(items.at(-1).getBoundingClientRect().bottom), lastRow: Math.round(rows.at(-1).getBoundingClientRect().bottom), sideB: Math.round(side.bottom), mainB: Math.round(main.bottom), footT: Math.round(f.top), vh: innerHeight, page: document.documentElement.scrollHeight - innerHeight, shadow: document.getElementById('varCreateFoot').hasAttribute('data-overlapped') };
   });
-  check('B.98 VB-D4 끝까지 내리면 사이드바 마지막 항목 · 마지막 표 줄이 Toast 위(줄은 아래 선 1px 겹침) · 경계선은 창 바닥까지 · 상자 높이 그대로 · 페이지 스크롤 0 · 그림자 없음', te.lastSide <= te.toastTop && te.lastRow <= te.toastTop + 1 && te.sideB === te.vh && te.mainB === te.footT + 1 && te.page === 0 && !te.shadow, JSON.stringify(te));
+  check('B.98 VB-D4 끝까지 내리면 사이드바 마지막 항목 · 마지막 표 줄이 Toast 위(줄은 아래 선 1px 겹침) · 경계선은 창 바닥까지 · 상자 높이 그대로 · 페이지 스크롤 0 · 그림자 없음', te.lastSide <= te.toastTop && te.lastRow <= te.toastTop + 1 && te.sideB === te.vh - AB && te.mainB === te.footT + 1 && te.page === 0 && !te.shadow, JSON.stringify(te));
   await p.click('#toastHost .ds-toast .ds-icbtn');
   await p.waitForTimeout(80);
   const cl = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); const m = document.querySelector('.vl-main'); return { side: cs.getPropertyValue('--toast-space-side').trim(), main: cs.getPropertyValue('--toast-space-main').trim(), atEnd: m.scrollTop + m.clientHeight >= m.scrollHeight - 1, shadow: document.getElementById('varCreateFoot').hasAttribute('data-overlapped') }; });
@@ -1805,7 +1807,7 @@ const reenter = (p) => p.evaluate(() => {
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return { top: Math.round(bar.top), bottom: Math.round(bar.bottom), selBottom: Math.round(tabs.bottom), long: document.getElementById('bindTree').getBoundingClientRect().bottom > 510 };
   });
-  check('10 510에서 [n곳 연결] 줄이 스크롤해도 보임 · 창 바닥에 붙음(상태 줄 24 몫 없음 — DS-3b)', tb.long && tb.top >= tb.selBottom && tb.bottom === 510, JSON.stringify(tb));
+  check('10 510에서 [n곳 연결] 줄이 스크롤해도 보임 · 창 바닥에 붙음(상태 줄 24 몫 없음 — DS-3b)', tb.long && tb.top >= tb.selBottom && tb.bottom === 510 - AB, JSON.stringify(tb));
   // DS-3b(ia-v4 §4.1b "자리") — 스크롤되는 하위 화면: Toast는 아래 고정 줄 위 끝 + 12, 줄 위 여백을 Toast 높이 + 12만큼 늘림
   await recv(p, { type: 'PREMIUM_REQUIRED', feature: 'tokens', message: '' });
   await p.waitForTimeout(60);
@@ -1814,7 +1816,7 @@ const reenter = (p) => p.evaluate(() => {
     const t = document.querySelector('#toastHost .ds-toast').getBoundingClientRect();
     return { barTop: Math.round(bar.top), barH: Math.round(bar.height), barL: Math.round(bar.left), barR: Math.round(bar.right), barB: Math.round(bar.bottom), toastBottom: Math.round(t.bottom), toastH: Math.round(t.height), pad: getComputedStyle(document.body).paddingBottom };
   });
-  check('DS-3b 하위 화면 — 아래 고정 줄은 창 바닥 · 가로 전체(0–560) · Toast는 그 위 12 · 본문 아래 여백 = 12 + 줄 높이 + Toast 높이 + 12', tp.barL === 0 && tp.barR === 560 && tp.barB === 510 && Math.abs(tp.barTop - 12 - tp.toastBottom) <= 1 && tp.pad === `${12 + tp.barH + tp.toastH + 12}px`, JSON.stringify(tp));
+  check('DS-3b 하위 화면 — 아래 고정 줄은 창 바닥 · 가로 전체(0–560) · Toast는 그 위 12 · 본문 아래 여백 = 12 + 줄 높이 + Toast 높이 + 12', tp.barL === 0 && tp.barR === 560 && tp.barB === 510 - AB && Math.abs(tp.barTop - 12 - tp.toastBottom) <= 1 && tp.pad === `${12 + tp.barH + tp.toastH + 12 + AB}px`, JSON.stringify(tp));
   await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await p.waitForTimeout(80);
   const te = await p.evaluate(() => {
@@ -3888,20 +3890,49 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.waitForTimeout(30);
   const lk = () => p.evaluate(() => { const b = document.getElementById('btnLicenseLink'); const r = b.getBoundingClientRect(); return { text: b.textContent, title: b.title, dis: b.getAttribute('aria-disabled'), shown: r.width > 0 && r.height > 0 && getComputedStyle(document.getElementById('licenseLinkRow')).display !== 'none' }; });
   const f = await lk();
-  const col = await p.evaluate(() => { const cs = getComputedStyle(document.getElementById('btnLicenseLink')); return { c: cs.color, b: cs.backgroundColor }; });
-  check('26 잠긴 주 버튼 모양(B.23) — 글자 --muted · 바탕 color-disabled-bg(DK-D6)', col.c === 'rgb(137, 137, 137)' && col.b === 'rgb(57, 67, 96)', JSON.stringify(col));
-  check('26 무료 · 자리표시자 → [유료 구매하기 ↗] 보임 · 잠김 · 툴팁 꼬리', f.shown && f.text === 'Buy Pro ↗' && f.dis === 'true' && f.title === "Opens the checkout page — Payment pages aren't ready yet", JSON.stringify(f));
+  // B.135: 결제 · 포털 주소가 채워짐(2026-12-22) → 잠금 없음(B.21 — 주소를 넣으면 저절로 풀림).
+  check('26 무료 · 주소 채움 → [Get Pro] 보임 · 잠금 없음 · 툴팁 그대로', f.shown && f.text === 'Get Pro' && f.dis === null && f.title === 'Opens the checkout page', JSON.stringify(f));
   await p.evaluate(() => { window.__sent.length = 0; });
-  await p.click('#btnLicenseLink', { force: true });
+  await p.click('#btnLicenseLink');
   await p.waitForTimeout(30);
-  check('26 잠긴 구매 버튼 누름 → 상태 줄 사유 · OPEN_LICENSE_LINK 안 보냄', (await toastText(p)) === "Payment pages aren't ready yet" && (await sent(p, 'OPEN_LICENSE_LINK')).length === 0, await toastText(p));
+  check('26 [Get Pro] 누름 → OPEN_LICENSE_LINK{purchase}', JSON.stringify((await sent(p, 'OPEN_LICENSE_LINK')).map((m) => m.target)) === '["purchase"]');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
   const pd = await lk();
-  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === 'Manage subscription ↗' && pd.dis === 'true' && pd.title === "Opens the page for payment and subscription — Payment pages aren't ready yet", JSON.stringify(pd));
+  check('26 유료 → [User Info] · 툴팁 바뀜 · 잠금 없음', pd.text === 'User Info' && pd.dis === null && pd.title === 'Opens the page for payment and subscription', JSON.stringify(pd));
+  await p.evaluate(() => { window.__sent.length = 0; });
+  await p.click('#btnLicenseLink');
+  await p.waitForTimeout(30);
+  check('26 [User Info] 누름 → OPEN_LICENSE_LINK{portal}', JSON.stringify((await sent(p, 'OPEN_LICENSE_LINK')).map((m) => m.target)) === '["portal"]');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none' });
   await p.waitForTimeout(30);
-  check('26 다시 무료 → [유료 구매하기 ↗]', (await lk()).text === 'Buy Pro ↗');
+  check('26 다시 무료 → [유료 구매하기 ↗]', (await lk()).text === 'Get Pro');
+  await p.close();
+}
+
+{
+  // B.135 PL-D9 · PL-D10 — 하단 띠 칩 · 환불 링크
+  const p = await open(560, 'settings');
+  const st = () => p.evaluate(() => {
+    const c = document.getElementById('btnAppChip'); const bar = document.getElementById('appBar').getBoundingClientRect(); const r = document.getElementById('licenseRefund');
+    return { chip: c.textContent, pro: c.classList.contains('is-pro'), lock: c.getAttribute('aria-disabled'), tip: c.title, barB: Math.round(bar.bottom), barH: Math.round(bar.height), vh: innerHeight, ver: document.getElementById('appVersion').textContent, refund: !r.hidden, rText: r.textContent, rTip: r.title };
+  });
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none' });
+  await p.waitForTimeout(30);
+  const f = await st();
+  check('B.135 PL-D10 무료 — 띠 창 바닥 · 높이 24 · 옅은 칩 [Get Pro] · 버전 글 · 잠금 없음 · 툴팁 = 구매 버튼 · 환불 링크 없음', f.barB === f.vh && f.barH === 24 && f.chip === 'Get Pro' && !f.pro && f.lock === null && f.tip === 'Opens the checkout page' && /^v\d+\.\d+\.\d+$/.test(f.ver) && !f.refund, JSON.stringify(f));
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
+  await p.waitForTimeout(30);
+  const k = await st();
+  check('B.135 PL-D9 · PL-D10 유료(키) — 켜진 칩 [PRO] · 환불 링크 글 · 툴팁(메일 주소)', k.chip === 'PRO' && k.pro && k.refund && k.rText === 'Refund within 14 days' && /^Email us within 14 days of purchase for a full refund — \S+@\S+$/.test(k.rTip), JSON.stringify(k));
+  await p.evaluate(() => { window.__sent.length = 0; });
+  await p.click('#licenseRefund');
+  await p.waitForTimeout(30);
+  check('B.135 PL-D9 환불 링크 누름 → OPEN_LICENSE_LINK{refund}', JSON.stringify((await sent(p, 'OPEN_LICENSE_LINK')).map((m) => m.target)) === '["refund"]');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(30);
+  const d = await st();
+  check('B.135 PL-D9 개발 토글 유료 — 칩은 [PRO] · 환불 링크는 숨김(키로 연 때만)', d.chip === 'PRO' && !d.refund, JSON.stringify(d));
   await p.close();
 }
 
@@ -3914,7 +3945,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const ME = { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' };
   await recv(p, ME);
   await p.waitForTimeout(30);
-  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $49/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
+  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $49.90/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
   check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
   {
     const PAID = { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active', expiresAt: Date.UTC(2027, 0, 17) };
@@ -4053,7 +4084,7 @@ for (const tier of ['paid', 'free']) {
   });
   const wantDesc = tier === 'paid' ? 'Create Global and Semantic variables from selected layers' : 'Create Global variables from selected layers';
   check(`B.120 VE-D1 ${tier} — 제목 13 · 등급별 설명 · 위 여백 40 · 주 버튼 28 · 구분점 없음 · 카드 아님`, g.title === 'No variables yet' && g.titleFs === '13px' && g.desc === wantDesc && g.padTop === '40px' && g.primary && g.makeH === 28 && !g.dot && !g.card, JSON.stringify(g));
-  check(`B.120 VE-D3 ${tier} — 아래 고정 줄(.vf-create) 안 [＋ 변수 만들기] · 창 전체 폭 · 바닥 · 높이 40 · 아이콘 x 12(단추 테두리 1 — ±1) · ghost 단추`, g.footIn && g.footCls && g.footL === 0 && g.footR === g.winW && g.footB === g.winH && g.footH === 40 && Math.abs(g.iconX - 12) <= 1 && g.crCls && g.crText === 'Create variable', JSON.stringify(g));
+  check(`B.120 VE-D3 ${tier} — 아래 고정 줄(.vf-create) 안 [＋ 변수 만들기] · 창 전체 폭 · 바닥 · 높이 40 · 아이콘 x 12(단추 테두리 1 — ±1) · ghost 단추`, g.footIn && g.footCls && g.footL === 0 && g.footR === g.winW && g.footB === g.winH - AB && g.footH === 40 && Math.abs(g.iconX - 12) <= 1 && g.crCls && g.crText === 'Create variable', JSON.stringify(g));
   if (tier === 'paid') {
     // VE-D2 — 기준 없음: 잠김 + 안내 글 · aria-describedby / 기준 있음: 풀림 · 안내 글 숨김
     const hint = () => p.evaluate(() => ({ shown: !document.getElementById('varEmptyHint').hidden && document.getElementById('varEmptyHint').getClientRects().length > 0, text: document.getElementById('varEmptyHint').textContent, desc: document.getElementById('btnVarEmptyMake').getAttribute('aria-describedby') }));
@@ -4063,7 +4094,7 @@ for (const tier of ['paid', 'free']) {
     await p.evaluate(() => document.getElementById('btnVarEmptyMake').click()); // aria-disabled는 Playwright가 누르지 않음
     await p.waitForTimeout(80);
     const tb = await p.evaluate(() => document.documentElement.style.getPropertyValue('--toast-bottom'));
-    check('B.120 VE-D4 잠긴 주 버튼 누름 → warning Toast · 아래 고정 줄 위 + 12(--toast-bottom 52px)', (await toastTone(p)) === 'warning' && tb === '52px', tb);
+    check('B.120 VE-D4 잠긴 주 버튼 누름 → warning Toast · 아래 고정 줄 위 + 12(--toast-bottom 52px + 하단 띠 24)', (await toastTone(p)) === 'warning' && tb === `${52 + AB}px`, tb);
     await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
     await p.waitForTimeout(40);
     const h1 = await hint();
@@ -6614,8 +6645,8 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
     return { n: document.querySelectorAll('#toastHost .ds-toast').length, h: Math.round(r.height), w: Math.round(r.width), bottom: Math.round(innerHeight - r.bottom), radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, shadow: cs.boxShadow !== 'none', color: tx.color, size: tx.fontSize, lh: tx.lineHeight, closeLabel: close?.getAttribute('aria-label'), closeColor: getComputedStyle(close).color, live: document.getElementById('toastHost').getAttribute('aria-live') };
   });
   const prim = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim());
-  check('DS-3b warning Toast 모양 — 한 줄 32 · 너비 536 · 창 아래 12 · radius 6 · 테두리 0 · 그림자 · 글 12/16 · 닫기 "닫기" · polite', look.n === 1 && look.h === 32 && look.w === 536 && look.bottom === 12 && look.radius === '6px' && look.border === '0px' && look.shadow && look.size === '12px' && look.lh === '16px' && look.closeLabel === 'Close' && look.live === 'polite' && (await toastTone(p)) === 'warning' && (await toastAct(p)) === 'License →', JSON.stringify({ ...look, prim }));
-  check('DS-3b 첫 화면(아래 고정 줄 없음) — 떠 있는 동안 본문 아래 여백 = 12 + Toast 높이 + 12', (await p.evaluate(() => getComputedStyle(document.body).paddingBottom)) === `${12 + look.h + 12}px`);
+  check('DS-3b warning Toast 모양 — 한 줄 32 · 너비 536 · 창 아래 12 · radius 6 · 테두리 0 · 그림자 · 글 12/16 · 닫기 "닫기" · polite', look.n === 1 && look.h === 32 && look.w === 536 && look.bottom === 12 + AB && look.radius === '6px' && look.border === '0px' && look.shadow && look.size === '12px' && look.lh === '16px' && look.closeLabel === 'Close' && look.live === 'polite' && (await toastTone(p)) === 'warning' && (await toastAct(p)) === 'License →', JSON.stringify({ ...look, prim }));
+  check('DS-3b 첫 화면(아래 고정 줄 없음) — 떠 있는 동안 본문 아래 여백 = 12 + Toast 높이 + 12', (await p.evaluate(() => getComputedStyle(document.body).paddingBottom)) === `${12 + look.h + 12 + AB}px`);
   await p.click('#toastHost .ds-toast__text');
   await p.waitForTimeout(30);
   check('DS-3b Toast 안 클릭은 남는 Toast를 지우지 않음', await toastActShown(p));
@@ -6627,7 +6658,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('DS-3b [—] · 펼치기는 남는 Toast를 지우지 않음 — 펼치면 다시 보임', (await toastActShown(p)) && (await toastShown(p)));
   await p.mouse.click(280, 200);
   await p.waitForTimeout(30);
-  check('DS-3b 다른 곳 클릭 → 남는 Toast 사라짐 · 본문 아래 여백 되돌림', (await toastText(p)) === '' && (await p.evaluate(() => getComputedStyle(document.body).paddingBottom)) === '12px');
+  check('DS-3b 다른 곳 클릭 → 남는 Toast 사라짐 · 본문 아래 여백 되돌림', (await toastText(p)) === '' && (await p.evaluate(() => getComputedStyle(document.body).paddingBottom)) === `${12 + AB}px`);
   // error(이 화면의 실패) — 4초 · assertive · 툴팁 = Figma 원문
   await recv(p, { type: 'ERROR', op: 'UNBIND_DELETED', message: 'Figma raw message' });
   await p.waitForTimeout(40);
@@ -6670,7 +6701,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, { type: 'PREMIUM_REQUIRED', feature: 'tokens', message: '' });
   await p.waitForTimeout(60);
   const after = await p.evaluate(() => { const t = document.querySelector('#toastHost .ds-toast').getBoundingClientRect(); return { top: Math.round(document.getElementById('bindFoot').getBoundingClientRect().top), toastBottomGap: Math.round(innerHeight - t.bottom), toastTop: Math.round(t.top), barBottom: Math.round(document.getElementById('bindFoot').getBoundingClientRect().bottom) }; });
-  check('DS-3b 짧은 하위 화면 — 아래 고정 줄도 창 바닥(510) · Toast가 떠도 움직이지 않음 · Toast는 줄 위', !before.scrolls && before.top === after.top && after.barBottom === 510 && after.toastBottomGap > 12, JSON.stringify({ before, after }));
+  check('DS-3b 짧은 하위 화면 — 아래 고정 줄도 창 바닥(510) · Toast가 떠도 움직이지 않음 · Toast는 줄 위', !before.scrolls && before.top === after.top && after.barBottom === 510 - AB && after.toastBottomGap > 12, JSON.stringify({ before, after }));
   await p.close();
 }
 
@@ -10362,8 +10393,8 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'AV_STATE', reqId: pk3.reqId, set: { ...set, undo: true } });
   await p.waitForTimeout(30);
   check('B.130 같은 Set 다시 읽기 — 고른 축 유지 · 체크 기억 · 되돌리기 줄', (await p.$eval('#avCols', (e) => e.value)) === 'State' && (await p.$eval('#avRows', (e) => e.value)) === '' && !(await p.$eval('#avLabels', (e) => e.checked)) && (await visible(p, '#avUndoLine')));
-  await p.click('#btnAvUndo');
-  await p.waitForTimeout(30);
+  // B.135 PL-D10: 하단 띠(24)만큼 Toast가 올라가 510 창에서 이 버튼을 가린다 — 누름 동작만 본다(위치는 Toast 자리 검사들이 본다).
+  await p.$eval('#btnAvUndo', (e) => e.click());
   const un = (await sent(p, 'AV_UNDO')).at(-1);
   check('B.130 [Undo arrange] → AV_UNDO{setId}', un && un.setId === 's1');
   await recv(p, { type: 'ERROR', op: 'AV_UNDO', reqId: un.reqId, message: 'changed', code: 'changed' });

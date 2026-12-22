@@ -73,6 +73,7 @@
 | `--foot-h` | `ui.ts`(`syncFootShadow`) | 창 바닥에 고정된 아래 고정 줄의 높이 — 본문 아래 여백(ia-v4 §4.1b S3-D10). 변수 탭 목록이면 0(페이지가 스크롤하지 않고 표 상자가 하단 줄 위 끝 + 1에서 끝남 — ia-v4 §4.6 B.98 VB-D5) |
 | `--vl-top` | `ui.ts`(`syncVarBox`) | 변수 탭 사이드바 · 표 상자 위 끝(위 1px 선 바로 아래 — 560 창 92). `.vl-split` · `.vl-main` 높이가 따른다(ia-v4 §4.6 B.98 VB-D5 · VB-D6) |
 | `--vs-w` | `ui.html` `:root` · `body.is-large` | 변수 탭 사이드바 폭(작은 창 144 · 큰 창 160) — 사이드바 폭 · 경계선 x · 하단 줄 왼쪽 끝이 따른다(ia-v4 §4.6 V-F2 VF-D8) |
+| `--app-bar-h` | `ui.html` `:root` | 하단 띠 높이 24(위 1px 선 포함 — B.135 PL-D10). 아래 고정 줄(`.sub-foot` · `.make-foot` · `.vf-create`) · 변수 목록 상자 · Toast 아래 띄움이 그 위에 선다 |
 
 ## 3. Design Tokens (최종 값)
 

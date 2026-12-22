@@ -1147,9 +1147,17 @@
     "license.signIn": "Sign in to Figma to check the key",
     "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
-    "license.manage": "Manage subscription \u2197",
+    "license.manage": "User Info",
+    // B.135 PL-D10 — ↗ 뺌
     "license.manageTip": "Opens the page for payment and subscription",
-    "license.buy": "Buy Pro \u2197",
+    "license.buy": "Get Pro",
+    // B.135 PL-D10
+    "license.refund": "Refund within 14 days",
+    // B.135 PL-D9
+    "license.refundTip": "Email us within 14 days of purchase for a full refund \u2014 {email}",
+    "footer.getPro": "Get Pro",
+    // B.135 PL-D10 하단 띠 칩
+    "footer.pro": "PRO",
     "license.buyTip": "Opens the checkout page",
     "license.linkPending": "Payment pages aren't ready yet",
     "license.devTier": "Dev: force tier",
@@ -1313,6 +1321,8 @@
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
+    "license.err.server.inactive": "This key is no longer active",
+    // B.135 PL-D5
     "license.err.server.taken": "This key is tied to another Figma account \u2014 contact us to move it",
     "license.err.server.refunded": "This key was refunded",
     "license.err.server.server": "The key server isn't working \u2014 try again later",
@@ -13765,8 +13775,8 @@
     if (age <= GRACE_MS) return { tier: cache2.tier, status: "grace", stale: true };
     return { tier: "free", status: "expired", stale: true };
   }
-  var VERIFY_ERR_CODES = ["expired", "invalid", "taken", "refunded", "confirm", "server"];
-  var DROP_CACHE_CODES = ["expired", "invalid", "taken", "refunded", "confirm"];
+  var VERIFY_ERR_CODES = ["expired", "invalid", "inactive", "taken", "refunded", "confirm", "server"];
+  var DROP_CACHE_CODES = ["expired", "invalid", "inactive", "taken", "refunded", "confirm"];
   function shouldDropCache(cache2, key, code, userId) {
     if (!cache2 || !code || !userId) return false;
     return DROP_CACHE_CODES.includes(code) && cache2.key === key && cache2.userId === userId;
@@ -13790,8 +13800,18 @@
   }
 
   // src/lib/licenseConfig.ts
-  var PURCHASE_URL = "https://example.lemonsqueezy.com/buy/PLACEHOLDER";
-  var PORTAL_URL = "https://app.lemonsqueezy.com/my-orders";
+  var DEV_LICENSE = false ? null : null;
+  var VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : "https://license.example.com/verify";
+  var LICENSE_PUBLIC_JWK = DEV_LICENSE ? DEV_LICENSE.publicJwk : { kty: "EC", crv: "P-256", x: "PLACEHOLDER", y: "PLACEHOLDER" };
+  var PURCHASE_URL = "https://buy.polar.sh/polar_cl_9d7iWjsNgNJiino880iJxjZqWbJiq3b3jQn7L49XuXC";
+  var PORTAL_URL = "https://polar.sh/rushlex/portal";
+  var SUPPORT_EMAIL = "rushxoxo84@gmail.com";
+  function supportConfigured() {
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(SUPPORT_EMAIL) && !SUPPORT_EMAIL.includes("example.");
+  }
+  function refundMailto() {
+    return `mailto:${SUPPORT_EMAIL}?subject=Refund%20request`;
+  }
 
   // src/lib/undo.ts
   function commitUndo(f) {
@@ -18529,7 +18549,9 @@
           break;
         }
         case "OPEN_LICENSE_LINK": {
-          figma.openExternal(msg.target === "purchase" ? PURCHASE_URL : PORTAL_URL);
+          if (msg.target === "refund") {
+            if (supportConfigured()) figma.openExternal(refundMailto());
+          } else figma.openExternal(msg.target === "purchase" ? PURCHASE_URL : PORTAL_URL);
           break;
         }
         case "EXPORT": {

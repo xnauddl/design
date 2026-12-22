@@ -14,7 +14,7 @@ import { renderTree, focusRow, type TreeItem } from './treeList';
 import { type Tier } from './lib/entitlements';
 import { extractSignedToken, type VerifyResult } from './lib/license';
 import { base64UrlToString, verifyLicenseToken } from './lib/licenseToken';
-import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, PRICE_LABEL, licenseLinksConfigured, licenseVerifyConfigured } from './lib/licenseConfig';
+import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, PRICE_LABEL, SUPPORT_EMAIL, licenseLinksConfigured, licenseVerifyConfigured, supportConfigured } from './lib/licenseConfig';
 import { exportHasTokens, cssVarName, type ExportFormat } from './lib/exporters';
 import { parseImport, importValueText, IMPORT_MAX_BYTES, type ParsedImport, type ImportRow, type ImportGroup, type ImportValue, type ImportReason } from './lib/importers';
 import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
@@ -1677,12 +1677,17 @@ function saveExportFile(content: string, format: ExportFormat): void {
 }
 
 
-// 결제·구독 관리는 LemonSqueezy 위임 — URL은 code가 licenseConfig에서 해석해 openExternal로 연다.
+// 결제·구독 관리는 Polar 위임(B.135) — URL은 code가 licenseConfig에서 해석해 openExternal로 연다.
 // 목적지는 티어가 정한다: Free면 결제, Paid면 포털. 버튼이 하나라 클릭 시점의 isPaid를 읽는다
-// (검증 직후 티어가 바뀌어도 다음 클릭부터 바로 반영된다).
-$('btnLicenseLink').addEventListener('click', () =>
-  send({ type: 'OPEN_LICENSE_LINK', target: isPaid ? 'portal' : 'purchase' }),
-);
+// (검증 직후 티어가 바뀌어도 다음 클릭부터 바로 반영된다). 하단 띠 칩도 같은 길(PL-D10).
+const openLicenseLink = () => send({ type: 'OPEN_LICENSE_LINK', target: isPaid ? 'portal' : 'purchase' });
+$('btnLicenseLink').addEventListener('click', openLicenseLink);
+$('btnAppChip').addEventListener('click', openLicenseLink);
+// 환불 메일(PL-D9) — URL은 code가 만든다(UI는 target만).
+$('licenseRefund').addEventListener('click', () => send({ type: 'OPEN_LICENSE_LINK', target: 'refund' }));
+/** 유료이고 키에서 온 라이선스인가(LICENSE_STATUS — 환불 링크는 이때만, PL-D9). */
+let licPaidKey = false;
+$('appVersion').textContent = `v${typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''}`;
 
 // 구매 버튼(ia-v4 §4.10 · B.21) — 늘 보인다. 글 · 툴팁은 티어에 따라(무료 [유료 구매하기 ↗] / 유료 [구독 관리 ↗]).
 // 배포 전(자리표시자 URL)에는 숨기지 않고 전제 잠금 — 누르면 상태 줄에 사유, 밖 페이지는 열지 않는다.
@@ -1695,6 +1700,17 @@ function renderLicenseLink(): void {
   const ready = licenseLinksConfigured();
   btn.title = ready ? tip : `${tip} — ${t('license.linkPending')}`;
   setLock(btn, ready ? null : 'prereq', t('license.linkPending'));
+  // 하단 띠 칩(PL-D10) — 같은 툴팁 · 같은 잠금. 무료 옅은 [Get Pro] · 유료 켜진 [PRO].
+  const chip = $('btnAppChip');
+  chip.textContent = isPaid ? t('footer.pro') : t('footer.getPro');
+  chip.classList.toggle('is-pro', isPaid);
+  chip.classList.toggle('is-free', !isPaid);
+  chip.title = btn.title;
+  setLock(chip, ready ? null : 'prereq', t('license.linkPending'));
+  // 환불 링크(PL-D9) — 유료 · 키 · 지원 메일이 채워졌을 때만(자리표시면 숨김 — 잠긴 메일 링크는 쓸모가 없음).
+  const refund = $('licenseRefund');
+  refund.hidden = !(licPaidKey && supportConfigured());
+  refund.title = t('license.refundTip', { email: SUPPORT_EMAIL });
   $('licenseLinkHint').textContent = t('license.priceHint', { price: PRICE_LABEL }); // 가격은 설정값(B.126)
 }
 // 검증 서버·공개키가 미설정이면 키를 넣어도 반드시 '서명 검증 실패'가 난다. 그 이유를 미리 밝힌다.
@@ -1930,7 +1946,8 @@ window.onmessage = (event: MessageEvent) => {
       // B.126: 지금 사용자 · "Tied to {name}'s Figma account"(유료 · 키에서 온 라이선스 · 이름 있을 때만). 확인 띠는 건드리지 않는다.
       licUserId = msg.userId ?? null;
       licUserName = msg.userName ?? '';
-      const tied = msg.tier === 'paid' && msg.source === 'key' && !!licUserName;
+      licPaidKey = msg.tier === 'paid' && msg.source === 'key';
+      const tied = licPaidKey && !!licUserName;
       $('licenseTied').hidden = !tied;
       $('licenseTied').textContent = tied ? t('license.tiedTo', { name: licUserName }) : '';
       // 개발용 토글은 검증 키가 없을 때만 의미가 있으므로, 키가 적용 중이면 표시만 동기화
@@ -4255,10 +4272,11 @@ function placeToast(): void {
   const root = currentToast()?.root;
   const s3 = cssPx('--space-3');
   const foot = root ? visibleFoot(TOAST_FOOT_IDS) : null;
-  let bottom = s3;
+  const base = s3 + cssPx('--app-bar-h'); // 하단 띠(B.135 PL-D10) 위
+  let bottom = base;
   if (root && foot) {
     const r = foot.getBoundingClientRect();
-    if (r.bottom > window.innerHeight - (root.offsetHeight + 2 * s3)) bottom = Math.max(s3, window.innerHeight - r.top + s3);
+    if (r.bottom > window.innerHeight - (root.offsetHeight + s3 + base)) bottom = Math.max(base, window.innerHeight - r.top + s3);
   }
   st.setProperty('--toast-bottom', `${Math.round(bottom)}px`);
 }

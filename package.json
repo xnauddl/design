@@ -14,7 +14,9 @@
     "verify:bind": "npm run build && node scripts/verify-bind-flow.mjs",
     "gallery": "node build.mjs --gallery",
     "update": "node scripts/update.mjs",
-    "dev": "node scripts/update.mjs && node build.mjs --dev"
+    "dev": "node scripts/update.mjs && node build.mjs --dev",
+    "dev:license": "node scripts/dev-license.mjs",
+    "dev:local-license": "node build.mjs --dev --local-license"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.100.0",
