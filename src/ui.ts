@@ -38,7 +38,7 @@ let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소�
 function send(msg: UiToCode): void {
   // 고치기 저장은 '다시 시도'로 다시 보내지 않는다(옛 base로 다시 보내면 안 된다 — 팝업 안에서 다룬다).
   // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③). 그림 찍기(CG_THUMBS · §3.8 ④)도. Arrange variants 읽기(AV_PEEK)도(ia-v4 §4.12 ②).
-  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'CG_THUMBS' && msg.type !== 'AV_PEEK') lastSentMsg = msg;
+  if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'CG_THUMBS' && msg.type !== 'AV_PEEK' && msg.type !== 'FONT_WAIT_RESET') lastSentMsg = msg;
   opSent(msg); // 최소화 진행 테두리(§4.9) — 사용자가 일으킨 작업만 센다
   parent.postMessage({ pluginMessage: msg }, '*');
 }
@@ -1157,7 +1157,23 @@ function runBindPreview(silent = false): void {
     bindSkipReasons = {};
   }
   bindPreviewSel = base.ids.slice();
+  armFindTimeout(reqId);
   renderBindChrome();
+}
+/** 선택 읽기(찾기)를 기다리는 최대 시간(ms) — 넘으면 찾기 실패와 같이 "Couldn't read the selection · Read again".
+ *  오프라인에서 Figma 요청(글꼴 등)이 답 없이 기다리면 카드가 "Reading selection…"에 멈췄다(2026-12-22 실기 — ia-v4 §4.1 "오프라인 읽기"). */
+const FIND_TIMEOUT_MS = 20000;
+let findTimer: ReturnType<typeof setTimeout> | null = null;
+function armFindTimeout(reqId: number): void {
+  if (findTimer) clearTimeout(findTimer);
+  findTimer = setTimeout(() => {
+    findTimer = null;
+    if (reqId !== bindLatest || (!bindVarPending && !bindTsPending)) return; // 이미 끝났거나 다른 찾기로 바뀜
+    // 코드가 보냈을 오류를 대신 넣는다 — 실패 처리(작업 추적 · 카드 · 연결 화면)가 진짜 오류와 같은 길을 탄다.
+    const op = bindVarPending ? 'APPLY' : 'PREVIEW_TEXT_STYLES';
+    window.onmessage?.({ data: { pluginMessage: { type: 'ERROR', op, reqId, message: 'Timed out reading the selection' } } } as MessageEvent);
+    if (reqId === bindLatest) bindLatest = ++bindReqSeq; // 늦게 온 진짜 답은 옛 답으로 버린다
+  }, FIND_TIMEOUT_MS);
 }
 /** 두 응답이 다 왔다 — 결과를 그리고 카드 1을 맞춘다. */
 function bindFindSettle(): void {
@@ -1755,7 +1771,7 @@ window.onmessage = (event: MessageEvent) => {
     case 'PROGRESS':
       if (msg.op === 'unused' || msg.op === 'unused-delete') { onUnusedProgress(msg.op, msg.done, msg.total); break; }
       if (msg.op === 'import') { onImportProgress(msg.done, msg.total); break; }
-      if (msg.op === 'bind') { if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total); } // UX6 — 사용자 찾기만(조용한 찾기 · 마법사 연결은 띄우지 않는다 — §4.2 · §4.3, B.16 A5)
+      if (msg.op === 'bind') { if (findTimer) armFindTimeout(bindLatest); if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total); } // 진행이 오는 동안은 기다린다 — 20초는 '답 없음' 시간(오프라인 읽기) // UX6 — 사용자 찾기만(조용한 찾기 · 마법사 연결은 띄우지 않는다 — §4.2 · §4.3, B.16 A5)
       else if (msg.op === 'link' && bindLinking) updateLinkProgress(msg.done, msg.total);
       break;
     case 'APPLY_RESULT': {
@@ -10148,6 +10164,7 @@ function readSelFind(force = true, user = false): void {
 function userFind(): void {
   userFindFrom = activeTab === 'select' && selSub === 'bind' ? 'bind' : 'home'; // 실패 [보기] 도착 — 누른 때 화면(미뤄져도 · §2.6 · B.16 E6)
   clearFindEnd();
+  send({ type: 'FONT_WAIT_RESET' }); // 글꼴 시간 초과 기억 지움 — 인터넷을 켠 뒤 [Read again]이 글꼴을 다시 기다린다(ia-v4 §4.1 "오프라인 읽기" ④)
   bindOffMem = null; // 사용자 찾기 — 모두 켬(끈 줄 기억 지움, 미뤄져도 누르는 순간 — B.16 A1)
   // 텍스트 스타일 실패 기억 — 보내거나 미룰 수 있을 때만 누르는 순간 지운다(readSelFind 가드와 같은 조건 — B.73).
   if (baseline && !isMini && activeTab === 'select') dropTsFailed();
@@ -10806,6 +10823,16 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     sp.textContent = t('v4.instSkipped', { k: counts.inst });
     return [sp];
   };
+  // 오프라인 읽기 줄(ia-v4 §4.1 "오프라인 읽기" ③ · 2026-12-22 사용자 A) — 글꼴이 시간을 넘겨 글자 속성을 읽지 못한 레이어가 있으면 회색 한 줄 + [Read again].
+  const offLine = (): HTMLElement[] => {
+    if (!(bindSkipLayers['font-offline'] > 0)) return [];
+    const sp = document.createElement('span');
+    sp.dataset.k = 'offline';
+    const rd = selLink(t('v4.reread'), () => userFind());
+    rd.dataset.k = 'offline-read';
+    sp.append(`${t('v4.offlineText')} · `, rd);
+    return [sp];
+  };
   // 삭제된 연결이 있으면 ✓ 대신 "새로 연결할 곳은 없어요"(ia-v4 §4.1 B.65) — 카드 3이 그려지는 값과 같은 값(renderDeletedCard).
   // 찾기의 deleted-var는 보지 않는다(고른 프레임 안만 — 사용자 결정 ① A안). 제목만 바꾸고 둘째 줄 · 메인 줄 · 할 일 줄은 ✓ 모습 그대로.
   const doneTitle = (key: 'v4.allBound' | 'v4.allLinked'): string => (usageMap && deletedUse.count > 0 ? t('v4.noNewLinks') : t(key));
@@ -10813,7 +10840,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   if (m === 0 && n === 0 && s === 0) {
     selTodo.view = true;
     const mb = markMains(boundMains());
-    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: [...mb, ...instLine()] }))));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: [...mb, ...instLine(), ...offLine()] }))));
     return;
   }
   if (m === 0 && n === 0) {
@@ -10825,7 +10852,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     fix.className = 'fix-line';
     fix.append(`${t('v4.fixPlaces', { s })} · `, v);
     const mb = markMains(boundMains());
-    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, ...instLine(), fix] }))));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, ...instLine(), fix, ...offLine()] }))));
     return;
   }
   lastMainsBound = null; // ✓가 아님 — 기억을 지운다(한 번 지우면 그 뒤 ✓가 돼도 보이지 않는다)
@@ -10845,6 +10872,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   // 메인 컴포넌트 줄(§4.1) — m > 0 · c > 0이면 둘째 줄 아래 회색 줄 + 툴팁(메인 단위 이름 — 페이지).
   const mainIds = m > 0 ? mainUnitIds(bindCands(), bindTsRows) : [];
   if (mainIds.length) subs.push(...markMains([mainsLineEl(mainIds)]));
+  subs.push(...offLine());
   const card = mainsSub(selCard({ title, subs }));
   (card.querySelector('.t') as HTMLElement).title = t('v4.findTip');
   put(card);

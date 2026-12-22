@@ -1839,7 +1839,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="ve-desc" id="varEmptyDesc"></div>
     <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Create from selection</button>
     <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers on the canvas</div>
-    <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">Create variable</span></button><button class="ds-btn ds-btn--ghost" id="btnVarEmptyImport" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-i18n="import.emptyBtn">Import JSON</span></button></div>
+    <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">Create variable</span></button><button class="ds-btn ds-btn--ghost" id="btnVarEmptyImport" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg><span data-i18n="import.emptyBtn">Import JSON</span></button></div>
    </div>
 
    <div id="varList" style="display:none">
@@ -1848,8 +1848,8 @@ button.ds-tag { border: 0; cursor: pointer; }
      <div class="lh-row">
       <span class="search-box" id="searchBox"><input id="varSearch" type="text" data-i18n-placeholder="vm.search" placeholder="Search variables" data-i18n-aria-label="vm.search" aria-label="Search variables" /><button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnSearchClear" type="button" data-i18n-aria-label="list.searchClear" aria-label="Clear search" data-i18n-title="list.searchClear" title="Clear search" hidden><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
       <!-- 코드로 내보내기(B.119 EX-D1 · EX-D2 — 탭 줄에서 옮김, ia-v4 §2.13) — 검색 뒤 · [안 쓰는 변수 찾기] 앞. -->
-      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="Export as code" data-i18n-aria-label="ui.export" aria-label="Export as code"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
-      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadImport" type="button" data-i18n-title="import.title" title="Import from JSON" data-i18n-aria-label="import.title" aria-label="Import from JSON"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadExport" type="button" data-i18n-title="ui.export" title="Export as code" data-i18n-aria-label="ui.export" aria-label="Export as code"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+      <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnHeadImport" type="button" data-i18n-title="import.title" title="Import from JSON" data-i18n-aria-label="import.title" aria-label="Import from JSON"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
       <button class="icon-btn ds-btn ds-icbtn ds-btn--ghost ds-btn--sm" id="btnVarUnused" type="button" data-i18n-title="unused.title" title="Find unused variables" data-i18n-aria-label="unused.title" aria-label="Find unused variables"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/></svg></button>
      </div>
     </div>
@@ -3166,6 +3166,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.mainsLine": "Also connects {c} main {c#component|components} outside the selection",
     "v4.mainsMore": "+ {n} more",
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
+    "v4.offlineText": "Some text wasn't read while offline",
+    // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
     "v4.instSkipped": "Didn't count inside {k} {k#instance|instances}",
     // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "Connect {n} {n#spot|spots}",
@@ -13902,7 +13904,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/ui.ts
   var lastSentMsg = null;
   function send(msg) {
-    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "CG_THUMBS" && msg.type !== "AV_PEEK") lastSentMsg = msg;
+    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "CG_THUMBS" && msg.type !== "AV_PEEK" && msg.type !== "FONT_WAIT_RESET") lastSentMsg = msg;
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
@@ -15031,7 +15033,21 @@ button.ds-tag { border: 0; cursor: pointer; }
       bindSkipReasons = {};
     }
     bindPreviewSel = base.ids.slice();
+    armFindTimeout(reqId);
     renderBindChrome();
+  }
+  var FIND_TIMEOUT_MS = 2e4;
+  var findTimer = null;
+  function armFindTimeout(reqId) {
+    if (findTimer) clearTimeout(findTimer);
+    findTimer = setTimeout(() => {
+      var _a3;
+      findTimer = null;
+      if (reqId !== bindLatest || !bindVarPending && !bindTsPending) return;
+      const op = bindVarPending ? "APPLY" : "PREVIEW_TEXT_STYLES";
+      (_a3 = window.onmessage) == null ? void 0 : _a3.call(window, { data: { pluginMessage: { type: "ERROR", op, reqId, message: "Timed out reading the selection" } } });
+      if (reqId === bindLatest) bindLatest = ++bindReqSeq;
+    }, FIND_TIMEOUT_MS);
   }
   function bindFindSettle() {
     if (bindVarPending || bindTsPending) return;
@@ -15507,6 +15523,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           break;
         }
         if (msg.op === "bind") {
+          if (findTimer) armFindTimeout(bindLatest);
           if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total);
         } else if (msg.op === "link" && bindLinking) updateLinkProgress(msg.done, msg.total);
         break;
@@ -24117,6 +24134,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function userFind() {
     userFindFrom = activeTab === "select" && selSub === "bind" ? "bind" : "home";
     clearFindEnd();
+    send({ type: "FONT_WAIT_RESET" });
     bindOffMem = null;
     if (baseline && !isMini && activeTab === "select") dropTsFailed();
     readSelFind(true, true);
@@ -24794,11 +24812,20 @@ button.ds-tag { border: 0; cursor: pointer; }
       sp.textContent = t("v4.instSkipped", { k: counts.inst });
       return [sp];
     };
+    const offLine = () => {
+      if (!(bindSkipLayers["font-offline"] > 0)) return [];
+      const sp = document.createElement("span");
+      sp.dataset.k = "offline";
+      const rd = selLink(t("v4.reread"), () => userFind());
+      rd.dataset.k = "offline-read";
+      sp.append(`${t("v4.offlineText")} \xB7 `, rd);
+      return [sp];
+    };
     const doneTitle = (key) => usageMap && deletedUse.count > 0 ? t("v4.noNewLinks") : t(key);
     if (m === 0 && n === 0 && s === 0) {
       selTodo.view = true;
       const mb = markMains(boundMains());
-      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: [...mb, ...instLine()] }))));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: [...mb, ...instLine(), ...offLine()] }))));
       return;
     }
     if (m === 0 && n === 0) {
@@ -24813,7 +24840,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       fix.className = "fix-line";
       fix.append(`${t("v4.fixPlaces", { s })} \xB7 `, v);
       const mb = markMains(boundMains());
-      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, ...instLine(), fix] }))));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, ...instLine(), fix, ...offLine()] }))));
       return;
     }
     lastMainsBound = null;
@@ -24829,6 +24856,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     else selTodo.link = m;
     const mainIds = m > 0 ? mainUnitIds(bindCands(), bindTsRows) : [];
     if (mainIds.length) subs.push(...markMains([mainsLineEl(mainIds)]));
+    subs.push(...offLine());
     const card = mainsSub(selCard({ title, subs }));
     card.querySelector(".t").title = t("v4.findTip");
     put(card);

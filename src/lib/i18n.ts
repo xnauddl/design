@@ -890,6 +890,7 @@ export const STRINGS: Record<string, string> = {
   'v4.mainsLine': 'Also connects {c} main {c#component|components} outside the selection',
   'v4.mainsMore': '+ {n} more',
   'v4.allBoundMains': 'Also connected {c} main {c#component|components}',
+  'v4.offlineText': "Some text wasn't read while offline", // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
   'v4.instSkipped': 'Didn\'t count inside {k} {k#instance|instances}', // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
   'v4.linkN': 'Connect {n} {n#spot|spots}',
   'v4.allBound': '✓ All found values are connected',
