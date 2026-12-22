@@ -1405,9 +1405,10 @@ async function walk(
   // 칠이 섞인 글자(ia-v4 §4.1 MX-D2 "글꼴") — 구간 자리를 만들기 전에 그 글자의 글꼴을 모두 불러 본다(bindPaints는 동기).
   let rangeFontsOk = true;
   if (node.type === 'TEXT' && node.fills === figma.mixed) {
-    rangeFontsOk = await loadRangeFonts(node, 0, node.characters.length);
-    if (!rangeFontsOk) {
-      note(res, 'font', node, preview);
+    const why = await rangeFontsFail(node, 0, node.characters.length);
+    rangeFontsOk = !why;
+    if (why) {
+      note(res, why, node, preview);
       (ctx.fontNoted ??= new Set()).add(node.id);
     }
   }
@@ -1516,15 +1517,52 @@ function bindPaints(node: SceneNode, ctx: Ctx, rangeFontsOk = true): void {
   }
 }
 
-/** 구간의 글꼴을 모두 불러온다 — 하나라도 실패하면 false(ia-v4 §4.1 MX-D2 · MX-D5). */
-async function loadRangeFonts(node: TextNode, start: number, end: number): Promise<boolean> {
+/** 글꼴 불러오기를 기다리는 최대 시간(ms) — 넘으면 실패로 본다. 오프라인에서 설치되지 않은 웹 글꼴은
+ *  `loadFontAsync`가 답도 오류도 없이 기다려 선택 읽기가 "Reading selection…"에 멈췄다(2026-12-22 실기 — ia-v4 §4.1 "오프라인 읽기"). */
+export const FONT_LOAD_MS = 5000;
+/** 시간을 넘긴 글꼴을 다시 기다리지 않는 시간(ms) — 같은 글꼴의 글자가 많아도 5초씩 쌓이지 않게. */
+const FONT_RETRY_MS = 60000;
+const slowFonts = new Map<string, number>();
+/** 한 글꼴이라도 시간을 넘기면 60초 동안은 다른 글꼴도 FONT_QUICK_MS까지만 기다린다 — 굵기마다 5초씩 쌓이지 않게(오프라인으로 본다). */
+const FONT_QUICK_MS = 500;
+let fontsSlowUntil = 0;
+/** 글꼴 시간 초과 기억을 지운다 — 사용자 찾기([Read again] 등)는 글꼴을 처음부터 다시 기다린다(ia-v4 §4.1 "오프라인 읽기" ④). */
+export function resetFontWait(): void {
+  slowFonts.clear();
+  fontsSlowUntil = 0;
+}
+/** 읽기용 글꼴 불러오기 — FONT_LOAD_MS 안에 끝나지 않으면 throw(부르는 쪽이 '글꼴' 건너뜀으로 센다). */
+export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<void> {
+  const key = `${f.family}\u0000${f.style}`;
+  const at = slowFonts.get(key);
+  if (at !== undefined && Date.now() - at < FONT_RETRY_MS) throw new Error('font load timed out');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = Date.now() < fontsSlowUntil ? Math.min(ms, FONT_QUICK_MS) : ms;
   try {
-    if (end <= start) return true;
-    for (const f of node.getRangeAllFontNames(start, end)) await figma.loadFontAsync(f);
-    return true;
-  } catch {
-    return false;
+    await Promise.race([
+      figma.loadFontAsync(f),
+      new Promise<never>((_, rej) => { timer = setTimeout(() => { slowFonts.set(key, Date.now()); fontsSlowUntil = Date.now() + FONT_RETRY_MS; rej(new Error('font load timed out')); }, wait); }),
+    ]);
+    slowFonts.delete(key);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
+}
+
+/** 시간 제한으로 끊긴 글꼴 오류인가 — 사유 'font-offline'(오프라인 읽기 — 카드 1 회색 줄, ia-v4 §4.1). */
+const fontTimedOut = (e: unknown): boolean => e instanceof Error && e.message === 'font load timed out';
+/** 구간의 글꼴을 모두 불러온다 — 되면 null, 하나라도 실패하면 사유('font' · 시간 초과면 'font-offline')(ia-v4 §4.1 MX-D2 · MX-D5). */
+async function rangeFontsFail(node: TextNode, start: number, end: number): Promise<'font' | 'font-offline' | null> {
+  try {
+    if (end <= start) return null;
+    for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
+    return null;
+  } catch (e) {
+    return fontTimedOut(e) ? 'font-offline' : 'font';
+  }
+}
+async function loadRangeFonts(node: TextNode, start: number, end: number): Promise<boolean> {
+  return (await rangeFontsFail(node, start, end)) === null;
 }
 
 /** 칠이 섞인 글자의 구간 — 찾기 · 추출이 같은 필드로 나눈다(ia-v4 §4.1 MX-D1). */
@@ -1757,9 +1795,9 @@ async function bindText(node: SceneNode, ctx: Ctx): Promise<void> {
     return;
   }
   try {
-    await figma.loadFontAsync(node.fontName); // 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인)
-  } catch {
-    if (!ctx.fontNoted?.has(node.id)) note(res, 'font', node, preview); // 걷기에서 이미 센 글자는 다시 세지 않는다(§4.1 MX-D2 "글꼴")
+    await loadFontWithin(node.fontName); // 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인 · 5초 넘으면 '글꼴' — 오프라인)
+  } catch (e) {
+    if (!ctx.fontNoted?.has(node.id)) note(res, fontTimedOut(e) ? 'font-offline' : 'font', node, preview); // 걷기에서 이미 센 글자는 다시 세지 않는다(§4.1 MX-D2 "글꼴") · 시간 초과는 오프라인 줄
     return;
   }
   if (node.fontSize !== figma.mixed) tryBindText(ctx, node, 'fontSize', node.fontSize);

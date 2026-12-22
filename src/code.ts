@@ -9,7 +9,7 @@ import { createDraftTokens, nameCreateCandidates, type CreateItem } from './lib/
 import { createTokens, previewCreateTokens, plannedGlobalNames, createUsageRoles, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
 import { applyVariableToNodes } from './lib/applyVar';
 import { clusterTextStyles, nameTextStyles, splitDecimalClusters, tsSig, anchorOfFor } from './lib/textStyles';
-import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, unbindDeleted, type LocalMains } from './lib/bind';
+import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, resetFontWait, unbindDeleted, type LocalMains } from './lib/bind';
 import { userRadiusKeys } from './lib/sameValue';
 import { deleteUnusedVariables, scanUnusedVariables } from './lib/unusedVars'; // 안 쓰는 변수 찾기(docs/unused-vars.md)
 import { collectionTiers, collectionTierInfo, ownedCollection, ownedCollections, ownedIds } from './lib/collectionRoles';
@@ -841,6 +841,10 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           figma.viewport.scrollAndZoomIntoView(pick);
         }
         post({ type: 'SELECT_RESULT', ...rid(msg), found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP });
+        break;
+      }
+      case 'FONT_WAIT_RESET': {
+        resetFontWait(); // 사용자 찾기 — 글꼴을 처음부터 다시 기다린다(ia-v4 §4.1 "오프라인 읽기" ④)
         break;
       }
       case 'CANCEL': {

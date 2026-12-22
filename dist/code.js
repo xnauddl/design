@@ -886,6 +886,8 @@
     "v4.mainsLine": "Also connects {c} main {c#component|components} outside the selection",
     "v4.mainsMore": "+ {n} more",
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
+    "v4.offlineText": "Some text wasn't read while offline",
+    // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
     "v4.instSkipped": "Didn't count inside {k} {k#instance|instances}",
     // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "Connect {n} {n#spot|spots}",
@@ -4172,9 +4174,10 @@
     if (main) placeFilter = (n, field) => n === node && !!field && sameAsMain(node, main, field);
     let rangeFontsOk = true;
     if (node.type === "TEXT" && node.fills === figma.mixed) {
-      rangeFontsOk = await loadRangeFonts(node, 0, node.characters.length);
-      if (!rangeFontsOk) {
-        note(res, "font", node, preview);
+      const why = await rangeFontsFail(node, 0, node.characters.length);
+      rangeFontsOk = !why;
+      if (why) {
+        note(res, why, node, preview);
         ((_b = ctx.fontNoted) != null ? _b : ctx.fontNoted = /* @__PURE__ */ new Set()).add(node.id);
       }
     }
@@ -4272,14 +4275,49 @@
       });
     }
   }
-  async function loadRangeFonts(node, start, end) {
+  var FONT_LOAD_MS = 5e3;
+  var FONT_RETRY_MS = 6e4;
+  var slowFonts = /* @__PURE__ */ new Map();
+  var FONT_QUICK_MS = 500;
+  var fontsSlowUntil = 0;
+  function resetFontWait() {
+    slowFonts.clear();
+    fontsSlowUntil = 0;
+  }
+  async function loadFontWithin(f, ms = FONT_LOAD_MS) {
+    const key = `${f.family}\0${f.style}`;
+    const at = slowFonts.get(key);
+    if (at !== void 0 && Date.now() - at < FONT_RETRY_MS) throw new Error("font load timed out");
+    let timer;
+    const wait = Date.now() < fontsSlowUntil ? Math.min(ms, FONT_QUICK_MS) : ms;
     try {
-      if (end <= start) return true;
-      for (const f of node.getRangeAllFontNames(start, end)) await figma.loadFontAsync(f);
-      return true;
-    } catch (e) {
-      return false;
+      await Promise.race([
+        figma.loadFontAsync(f),
+        new Promise((_, rej) => {
+          timer = setTimeout(() => {
+            slowFonts.set(key, Date.now());
+            fontsSlowUntil = Date.now() + FONT_RETRY_MS;
+            rej(new Error("font load timed out"));
+          }, wait);
+        })
+      ]);
+      slowFonts.delete(key);
+    } finally {
+      if (timer !== void 0) clearTimeout(timer);
     }
+  }
+  var fontTimedOut = (e) => e instanceof Error && e.message === "font load timed out";
+  async function rangeFontsFail(node, start, end) {
+    try {
+      if (end <= start) return null;
+      for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
+      return null;
+    } catch (e) {
+      return fontTimedOut(e) ? "font-offline" : "font";
+    }
+  }
+  async function loadRangeFonts(node, start, end) {
+    return await rangeFontsFail(node, start, end) === null;
   }
   function fillSegments(node) {
     try {
@@ -4479,9 +4517,9 @@
       return;
     }
     try {
-      await figma.loadFontAsync(node.fontName);
+      await loadFontWithin(node.fontName);
     } catch (e) {
-      if (!((_b = ctx.fontNoted) == null ? void 0 : _b.has(node.id))) note(res, "font", node, preview);
+      if (!((_b = ctx.fontNoted) == null ? void 0 : _b.has(node.id))) note(res, fontTimedOut(e) ? "font-offline" : "font", node, preview);
       return;
     }
     if (node.fontSize !== figma.mixed) tryBindText(ctx, node, "fontSize", node.fontSize);
@@ -18078,6 +18116,10 @@
             figma.viewport.scrollAndZoomIntoView(pick);
           }
           post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP }));
+          break;
+        }
+        case "FONT_WAIT_RESET": {
+          resetFontWait();
           break;
         }
         case "CANCEL": {

@@ -3119,6 +3119,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.mainsLine": "Also connects {c} main {c#component|components} outside the selection",
     "v4.mainsMore": "+ {n} more",
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
+    "v4.offlineText": "Some text wasn't read while offline",
+    // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
     "v4.instSkipped": "Didn't count inside {k} {k#instance|instances}",
     // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "Connect {n} {n#spot|spots}",
@@ -13340,7 +13342,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/ui.ts
   var lastSentMsg = null;
   function send(msg) {
-    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "AV_PEEK") lastSentMsg = msg;
+    if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "AV_PEEK" && msg.type !== "FONT_WAIT_RESET") lastSentMsg = msg;
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
@@ -14469,7 +14471,21 @@ button.ds-tag { border: 0; cursor: pointer; }
       bindSkipReasons = {};
     }
     bindPreviewSel = base.ids.slice();
+    armFindTimeout(reqId);
     renderBindChrome();
+  }
+  var FIND_TIMEOUT_MS = 2e4;
+  var findTimer = null;
+  function armFindTimeout(reqId) {
+    if (findTimer) clearTimeout(findTimer);
+    findTimer = setTimeout(() => {
+      var _a3;
+      findTimer = null;
+      if (reqId !== bindLatest || !bindVarPending && !bindTsPending) return;
+      const op = bindVarPending ? "APPLY" : "PREVIEW_TEXT_STYLES";
+      (_a3 = window.onmessage) == null ? void 0 : _a3.call(window, { data: { pluginMessage: { type: "ERROR", op, reqId, message: "Timed out reading the selection" } } });
+      if (reqId === bindLatest) bindLatest = ++bindReqSeq;
+    }, FIND_TIMEOUT_MS);
   }
   function bindFindSettle() {
     if (bindVarPending || bindTsPending) return;
@@ -14945,6 +14961,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           break;
         }
         if (msg.op === "bind") {
+          if (findTimer) armFindTimeout(bindLatest);
           if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total);
         } else if (msg.op === "link" && bindLinking) updateLinkProgress(msg.done, msg.total);
         break;
@@ -23554,6 +23571,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function userFind() {
     userFindFrom = activeTab === "select" && selSub === "bind" ? "bind" : "home";
     clearFindEnd();
+    send({ type: "FONT_WAIT_RESET" });
     bindOffMem = null;
     if (baseline && !isMini && activeTab === "select") dropTsFailed();
     readSelFind(true, true);
@@ -24231,11 +24249,20 @@ button.ds-tag { border: 0; cursor: pointer; }
       sp.textContent = t("v4.instSkipped", { k: counts.inst });
       return [sp];
     };
+    const offLine = () => {
+      if (!(bindSkipLayers["font-offline"] > 0)) return [];
+      const sp = document.createElement("span");
+      sp.dataset.k = "offline";
+      const rd = selLink(t("v4.reread"), () => userFind());
+      rd.dataset.k = "offline-read";
+      sp.append(`${t("v4.offlineText")} \xB7 `, rd);
+      return [sp];
+    };
     const doneTitle = (key) => usageMap && deletedUse.count > 0 ? t("v4.noNewLinks") : t(key);
     if (m === 0 && n === 0 && s === 0) {
       selTodo.view = true;
       const mb = markMains(boundMains());
-      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: [...mb, ...instLine()] }))));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allBound"), cls: "done", subs: [...mb, ...instLine(), ...offLine()] }))));
       return;
     }
     if (m === 0 && n === 0) {
@@ -24250,7 +24277,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       fix.className = "fix-line";
       fix.append(`${t("v4.fixPlaces", { s })} \xB7 `, v);
       const mb = markMains(boundMains());
-      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, ...instLine(), fix] }))));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, ...instLine(), fix, ...offLine()] }))));
       return;
     }
     lastMainsBound = null;
@@ -24266,6 +24293,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     else selTodo.link = m;
     const mainIds = m > 0 ? mainUnitIds(bindCands(), bindTsRows) : [];
     if (mainIds.length) subs.push(...markMains([mainsLineEl(mainIds)]));
+    subs.push(...offLine());
     const card = mainsSub(selCard({ title, subs }));
     card.querySelector(".t").title = t("v4.findTip");
     put(card);
