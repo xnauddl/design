@@ -123,9 +123,21 @@ export async function applyProps(u: CgGenUnit, top: ComponentNode | ComponentSet
       }
       made.push({ id, name: p.name, kind: p.kind, def: defVal });
       const field = FIELD[p.kind];
+      const sizes = targets.map((n) => ({ w: (n as SceneNode & { width: number }).width, h: (n as SceneNode & { height: number }).height, x: (n as SceneNode & { x: number }).x, y: (n as SceneNode & { y: number }).y }));
       for (const n of targets) {
         if (p.kind === 'TEXT') await loadFonts(n as TextNode);
         n.componentPropertyReferences = { ...(n.componentPropertyReferences ?? {}), [field]: id };
+      }
+      if (p.iconSlot) { // B.138 D6 실기 — 붙이면 Figma가 기본 Icon으로 바꾸며 크기도 바뀔 수 있음 → Variant마다 원래 Icon · 크기 · 자리로 되돌림
+        const sl = u.iconSlots?.find((x) => pathKey(x.path) === pathKey(p.iconSlot!.path));
+        for (let i = 0; i < targets.length; i++) {
+          const n = targets[i] as unknown as InstanceNode;
+          const want = sl ? icons.get(sl.byCombo[combos[i]]) : undefined;
+          try { if (want && (await n.getMainComponentAsync())?.id !== want.id) n.swapComponent(want); } catch { /* 기본 Icon 그대로 — okAfter가 받음 */ }
+          if (n.componentPropertyReferences?.mainComponent !== id) n.componentPropertyReferences = { ...(n.componentPropertyReferences ?? {}), mainComponent: id }; // swap이 참조를 풀었으면 다시(기본 Icon · 크기만 되돌림)
+          try { if (Math.round(n.width * 100) !== Math.round(sizes[i].w * 100) || Math.round(n.height * 100) !== Math.round(sizes[i].h * 100)) n.resize(sizes[i].w, sizes[i].h); } catch { /* 검증이 잡음 */ }
+          try { n.x = sizes[i].x; n.y = sizes[i].y; } catch { /* 오토 레이아웃 자식 */ }
+        }
       }
       // 확인(§7.2) — 정의 · 참조 · 값 불변
       const def = top.componentPropertyDefinitions[id];

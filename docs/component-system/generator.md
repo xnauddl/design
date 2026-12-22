@@ -950,6 +950,12 @@ Instance Swap
 - 결정이 있으면(추천과 다름) 지금처럼 옛 결과 + `cg.loadedStale` 띠만(확인 창 · 띠 안 단추 없음 — 2026-12-22 사용자 카드 「지금처럼 띠만」). 쓰기 잠금 중이면 저절로 하지 않고 띠만.
 - 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".
 
+**⑰ 아이콘 크기 그대로(2026-12-22 실기 D6 fail — 방패 · 돼지 66.67이 적용 뒤 55.56)**
+- 원인: Icon 자리에 Swap 속성 참조를 붙이면 Figma가 각 Variant의 Icon Instance를 기본 Icon(달력 55.56)으로 바꾸며 크기도 따라감 → 적용한 Instance도 그 크기 · 숨기기 전 검증은 Icon 자리 안쪽 크기를 보지 않아 통과.
+- 만들기: Icon Instance를 넣을 때 원래 아이콘 크기로 `resize`. 속성을 붙인 뒤 Variant마다 원래 Icon(`byCombo`)으로 `swapComponent` · 붙이기 전 크기 · x · y로 되돌림(swap이 참조를 풀면 참조를 다시 붙이고 크기만 되돌림 — 붙인 뒤 확인 `okAfter` 그대로).
+- 적용: 값 옮기기에서 Icon 자리는 원본 아이콘의 크기 · x · y로 맞춘다(나중에 Icon을 바꿔도 크기 override가 남음). 숨기기 전 검증은 Icon 자리의 너비 · 높이(반올림)도 비교 — 다르면 숨기지 않음(kept).
+- 테스트: `test/component-b138-figma.test.mjs`(figma 목 — 참조를 붙이면 기본 Icon · 크기로 바뀌는 Figma 흉내).
+
 **⑬ 실기 확인(Figma 데스크톱 · test 파일 node 290:1104)** — ⓪ 앞서 적용해 숨긴 원본이 있으면 분석에서 빠지고 머리 줄에 " · n already applied"(⑭) ① 분석 → "Frame 29 × 3" 한 줄 · 켜짐 · Color = Blue · Orange · Cyan ② 3 만들기 → Set + Icon 3개(Set 아래 줄) ③ Set에서 Icon swap 기본값 · 다른 Variant가 어떤 아이콘을 보이는지 ④ Instance에서 Icon을 바꾸면 크기 · 위치 ⑤ 4 적용 → 세 카드 모두 Instance · 원래 아이콘 · 색 · 글 ⑥ [이번 생성 지우기] → Icon까지 지워짐 ⑦ GROUP 아이콘 파일이 있으면 Icon Component가 만들어지는지 ⑧ Text 속성을 묶은 뒤 Set 안 Variant 원본이 어떤 글을 보이는지 · 적용한 Instance가 자기 글인지.
 
 ### 3.10 B.139 목록에서 속성 바로 보기 — 켠 Set은 펼침 · 고치기는 [Edit] · 꺼진 Components 접기 (2026-12-22 사용자 결정 CG39-D1–CG39-D4)
