@@ -943,6 +943,11 @@ Instance Swap
 - `CG_LOAD`에서 분석 후보와 스냅샷의 적용한 원본(`applied`)마다 살아 있는 노드를 읽어 **없음 · 이름 다름 · 보이기 다름 · (적용한 원본) replacedBy가 살아 있는 노드를 더는 가리키지 않음** 중 하나라도 있으면 `CgLoaded.stale = true`(읽기만 · 처음 다른 하나에서 멈춤). 그래서 4 적용 뒤(원본이 숨겨짐)나 [원본 되돌리기] 뒤에 다시 열어도 이 띠가 뜬다 — 의도: 두 경우 모두 다시 분석해야 화면이 지금 Frame과 맞는다.
 - 그러면 불러온 띠(§3.2 ⑧ `cg.loaded`) 대신 `cg.loadedStale` "Loaded the earlier analysis · The frame has changed. Analyze again to update."를 보인다. 자동으로 다시 분석하지 않는다(계획을 지우는 확인이 따로 있으므로 — §3.8 ①).
 
+**⑯ 저절로 다시 분석(2026-12-22 실기 — 옛 분석이 세 번 "고쳐지지 않은" 것으로 보임 · 코디네이터 제안)**
+- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 2 — B.138)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
+- 불러온 답이 `stale`이고 **다시 분석 확인이 필요 없으면**(B.137 `needsReanalyzeConfirm` = 거짓 — 켜고 끈 것이 없거나 추천과 같음, §3.8 ①) UI는 옛 결과를 보이지 않고 그 Frame을 바로 다시 분석한다(1단계 분석 중 → 2 미리보기). 계획을 비우는 확인 규칙(CG7b-D1)과 같은 선이다 — 잃을 결정이 없을 때만 묻지 않는다.
+- 결정이 있으면(추천과 다름) 지금처럼 옛 결과 + `cg.loadedStale` 띠. 쓰기 잠금 중이면 저절로 하지 않고 띠만.
+
 **⑬ 실기 확인(Figma 데스크톱 · test 파일 node 290:1104)** — ⓪ 앞서 적용해 숨긴 원본이 있으면 분석에서 빠지고 머리 줄에 " · n already applied"(⑭) ① 분석 → "Frame 29 × 3" 한 줄 · 켜짐 · Color = Blue · Orange · Cyan ② 3 만들기 → Set + Icon 3개(Set 아래 줄) ③ Set에서 Icon swap 기본값 · 다른 Variant가 어떤 아이콘을 보이는지 ④ Instance에서 Icon을 바꾸면 크기 · 위치 ⑤ 4 적용 → 세 카드 모두 Instance · 원래 아이콘 · 색 · 글 ⑥ [이번 생성 지우기] → Icon까지 지워짐 ⑦ GROUP 아이콘 파일이 있으면 Icon Component가 만들어지는지 ⑧ Text 속성을 묶은 뒤 Set 안 Variant 원본이 어떤 글을 보이는지 · 적용한 Instance가 자기 글인지.
 
 ## 4. 데이터 모델

@@ -10767,7 +10767,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       render();
     }
     function takes(msg) {
-      var _a3, _b, _c, _d, _e;
+      var _a3, _b, _c, _d, _e, _f;
       if (takes8(msg)) return true;
       if (msg.type === "CG_PEEK_RESULT") {
         if (msg.reqId !== peekReq) return true;
@@ -10826,8 +10826,12 @@ button.ds-tag { border: 0; cursor: pointer; }
         loadReq = -1;
         if (!msg.loaded || result || analyzeReq) return true;
         const l = msg.loaded;
+        if (l.stale && !needsReanalyzeConfirm(l.snapshot, l.analysis, normalizeLoaded((_b = l.plan) != null ? _b : initPlan(l.snapshot, l.analysis))) && !ctx.writeLockReason()) {
+          analyze(l.snapshot.rootId, "cgStatus", null);
+          return true;
+        }
         result = { snapshot: l.snapshot, analysis: l.analysis };
-        const base = normalizeLoaded((_b = l.plan) != null ? _b : initPlan(l.snapshot, l.analysis));
+        const base = normalizeLoaded((_c = l.plan) != null ? _c : initPlan(l.snapshot, l.analysis));
         savedPlan = base;
         analysisVersion = l.analysisVersion;
         plan = planTouched(base) ? base : recommendPlan(l.snapshot, l.analysis, base);
@@ -10973,7 +10977,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (focusAfterRead && step === 7) {
           focusAfterRead = false;
           focus7();
-        } else if (key) (_c = body.querySelector(`[data-key="${CSS.escape(key)}"]`)) == null ? void 0 : _c.focus({ preventScroll: true });
+        } else if (key) (_d = body.querySelector(`[data-key="${CSS.escape(key)}"]`)) == null ? void 0 : _d.focus({ preventScroll: true });
         return true;
       }
       if (msg.type === "ERROR" && msg.op === "CG_MAP_READ") {
@@ -11001,10 +11005,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (msg.reqId !== analyzeReq) return true;
         analyzeReq = 0;
         const slot = analyzeSlot;
-        const target = slot === "cgStatus" ? (_d = frozen != null ? frozen : peek == null ? void 0 : peek.frame) != null ? _d : null : null;
+        const target = slot === "cgStatus" ? (_e = frozen != null ? frozen : peek == null ? void 0 : peek.frame) != null ? _e : null : null;
         frozen = null;
         if (slot === "cgStatus") {
-          errFrameId = (_e = target == null ? void 0 : target.id) != null ? _e : null;
+          errFrameId = (_f = target == null ? void 0 : target.id) != null ? _f : null;
           ctx.showError(slot, msg.message, () => retry(slot));
         } else anaErr2 = { raw: msg.message };
         render();

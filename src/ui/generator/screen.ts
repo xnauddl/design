@@ -255,6 +255,11 @@ export function createGenerator(ctx: CgCtx) {
       loadReq = -1;
       if (!msg.loaded || result || analyzeReq) return true; // 없음 · 이미 분석함 — 1단계 그대로
       const l = msg.loaded;
+      // B.138 §3.9 ⑯ — 지금 Frame과 다르거나 옛 규칙 분석이고, 사용자 결정이 추천과 같으면 저절로 다시 분석
+      if (l.stale && !needsReanalyzeConfirm(l.snapshot, l.analysis, normalizeLoaded(l.plan ?? initPlan(l.snapshot, l.analysis))) && !ctx.writeLockReason()) {
+        analyze(l.snapshot.rootId, 'cgStatus', null);
+        return true;
+      }
       result = { snapshot: l.snapshot, analysis: l.analysis };
       // 받음 · 만들 조합 0 묶음은 메모리에서만 받지 않음으로(§3.7 ③ — 버전 · 저장 그대로)
       const base = normalizeLoaded(l.plan ?? initPlan(l.snapshot, l.analysis));

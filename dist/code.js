@@ -15974,6 +15974,7 @@
   }
 
   // src/component/store.ts
+  var CG_RULES = 2;
   var CG_SAVED_PREFIX = "cg.saved/";
   var cgFilePrefix = (fileName) => `${CG_SAVED_PREFIX}${encodeURIComponent(fileName)}/`;
   var cgAnalysisKey = (fileName, rootId) => `${cgFilePrefix(fileName)}${rootId}/analysis`;
@@ -16064,7 +16065,7 @@
         return queued(async () => {
           const version = cgAnalysisVersion(snapshot);
           const plan = { v: 1, analysisVersion: version, planVersion: emptyPlan.version, plan: emptyPlan };
-          const rec = { v: 1, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
+          const rec = { v: 1, rules: CG_RULES, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
           try {
             await setWithRoom(kv, fileName, cgPlanKey(fileName, snapshot.rootId), plan);
             await setWithRoom(kv, fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
@@ -16108,6 +16109,7 @@
        */
       load(fileName, liveFrame) {
         return queued(async () => {
+          var _a;
           const keys = await kv.keysAsync();
           let best = null;
           for (const k of keys) {
@@ -16119,7 +16121,7 @@
           if (!cgFrameMatches(best, await liveFrame(best.snapshot.rootId).catch(() => null))) return null;
           const p = await kv.getAsync(cgPlanKey(fileName, best.snapshot.rootId)).catch(() => null);
           current = best.analysisVersion;
-          const out = { snapshot: best.snapshot, analysis: best.analysis, analysisVersion: best.analysisVersion };
+          const out = __spreadValues({ snapshot: best.snapshot, analysis: best.analysis, analysisVersion: best.analysisVersion }, ((_a = best.rules) != null ? _a : 1) < CG_RULES ? { stale: true } : {});
           if (isSavedPlan(p) && p.analysisVersion === best.analysisVersion) out.plan = p.plan;
           return out;
         });

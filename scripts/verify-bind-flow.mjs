@@ -9172,6 +9172,24 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await shot(p, 'b138-6-swap-make.png');
     await p.close();
   }
+  {
+    // ⑯ 옛 규칙 · 바뀐 Frame(stale) + 결정 없음 → 옛 결과 대신 저절로 다시 분석
+    const snap = cards(['#5B7CF0', '#E8906C', '#2FDFF2']);
+    const p = await open(560, 'select');
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+    await recv(p, PREREQ);
+    await p.click('#tabbtn-tools');
+    await p.waitForTimeout(40);
+    const analysis = analyzeSnapshot(snap);
+    await p.click('[data-tool="component"]');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'CG_GEN_RECOVERY', reqId: (await sent(p, 'CG_GEN_SCAN')).at(-1).reqId, rows: [] });
+    await recv(p, { type: 'CG_LOADED', reqId: (await sent(p, 'CG_LOAD')).at(-1).reqId, loaded: { snapshot: snap, analysis, analysisVersion: 'k0@7', plan: initPlan(snap, analysis), stale: true } });
+    await p.waitForTimeout(40);
+    const an = await sent(p, 'CG_ANALYZE');
+    check('B.138 ⑯ stale · 결정 없음 → CG_ANALYZE(그 Frame) 저절로 · 옛 목록 안 보임', an.length === 1 && an[0].nodeId === 'k0' && !an[0].clearPlan && !(await p.$('#cgBody2 .cg-pv')), JSON.stringify(an));
+    await p.close();
+  }
 }
 {
   // B.41 VO-D1 · VO-D4(ia-v4 §4.6 Global 계층 컬렉션 "순서 — V-F1 뒤 적용 범위"): Global 그룹 안 FLOAT 줄 = 기본 모드 값 작은 순 ·
