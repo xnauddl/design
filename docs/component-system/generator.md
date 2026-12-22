@@ -447,7 +447,7 @@ Size=Large, Type=Primary
 
 **1회차 결정(명세 작성 중 — 2026-12-14 사용자, 모두 A):**
 - **CG10-D6(Q1 A — D4의 해석)** "가장 가까운 후보" = **이번에 만들 단위 중** 가장 가까운 것. 레이어의 조상 후보를 안쪽부터 올라가며 **만들 단위의 멤버(7단계 목록의 단위 — 4단계 고른 것 + 강제 의존)**를 처음 만나면 그 단위의 속성이다. 사이의 만들지 않는 후보(감싸는 Frame 등)는 건너뛴다 — 부모 복제본 안의 보통 레이어로 남으므로(§4.5 의존 계산과 같은 뜻). 그래서 Button 안 Content(만들지 않음) 안의 Label은 Button 단위의 Text 줄이다. 레이어와 그 단위 사이에 **만들 단위가 있으면**(자식 단위 자리 — 부모 안에서는 Instance가 됨) 그 레이어는 자식 단위의 줄이고 부모 단위에는 없다(Instance 안쪽 — §10 L3). **자식 단위 자리 자체**(레이어 경로 = `links[].path` — 부모 안에서 Instance로 바뀌는 그 노드)는 안쪽이 아니므로 부모 단위의 줄이 될 수 있다(그 Instance의 `visible` — 예 숨긴 아이콘 Frame 단위). "만들 단위의 멤버"는 그 단위의 `variants.selected` 멤버다(§4.5 의존 계산과 같은 뜻 — 구현은 `mapplan`처럼 `links`로 자식 자리 안쪽을 빼면 같은 결과).
-- **CG10-D7(Q2 A)** Set 안 같은 자리의 값이 만들 Variant마다 다르면(Text 글자 · Boolean 보이기 · Swap 메인 key) 그 줄은 **보이되 끔 · 잠금**, 상태 "Variant마다 달라요"(툴팁 "Variant마다 값이 달라 Variant 차이로 남겨요"). 속성을 붙이면 모든 Variant가 기본값으로 맞춰질 수 있어서다(실기 확인 필요 — 확인 전에는 맞춰진다고 보고 막음). 각 Variant는 자기 원본 값을 지킨다(G-1 · §4.4).
+- **CG10-D7(Q2 A)** Set 안 같은 자리의 값이 만들 Variant마다 다르면(Text 글자 · Boolean 보이기 · Swap 메인 key) 그 줄은 **보이되 끔 · 잠금**, 상태 "Variant마다 달라요"(툴팁 "Variant마다 값이 달라 Variant 차이로 남겨요"). 속성을 붙이면 모든 Variant가 기본값으로 맞춰질 수 있어서다(실기 확인 필요 — 확인 전에는 맞춰진다고 보고 막음). 각 Variant는 자기 원본 값을 지킨다(G-1 · §4.4). **B.138 바뀜(CG38-D7 · §3.9 ④-T):** Text 글자만 다른 줄은 잠그지 않고 켠다 — Boolean · Swap은 이 규칙 그대로.
 - **CG10-D8(Q3 A)** 제안 이름이 한 단위 안에서 겹치면(VARIANT 축 이름 포함) **자동 순번** — **켠 자동 이름끼리**(사용자 이름 · VARIANT 이름과 겹치는 것 포함 — 꺼진 줄은 넣지 않음) **표 순서**(Text → Boolean → Instance Swap, 각 부분은 나무 순서)로 두 번째부터 " 2" · " 3"(예 "Icon" · "Icon 2"). 그래서 같은 INSTANCE의 Boolean과 Swap은 Swap 쪽이 " 2"를 받는다(예 Boolean "Icon / Leading" · Swap "Icon / Leading 2"). VARIANT 축 이름은 순번을 받지 않는다(늘 앞 — 겹치면 속성 쪽이 받음). 사용자는 고칠 수 있고, 사용자가 겹치게 고치면 오류다(§7.1 "속성"). **자동 이름 다듬기:** 레이어 이름에서 `=` · `,`를 빼고 앞뒤 공백을 뗀다. 남는 것이 없으면 종류 이름("Text" · "Boolean" · "Swap")을 쓴다 — 자동 이름은 처음부터 이름 오류가 되지 않는다. 겹침 · 오류 판정은 앞뒤 공백을 뗀 이름으로 한다(`validatePlan`의 VARIANT 이름과 같음).
 - **CG10-D9(Q4 A)** 서식이 섞인 글자(`text.mixed`)의 Text 줄은 **보이되 끔** + 경고 상태 "서식이 섞여 있어요"(§10 L11 유지 — CG10-D2의 유일한 끔 예외). 사용자가 켤 수 있고, 켜도 경고는 남는다(진행은 막지 않음). Set은 만들 Variant 중 **하나라도** `mixed`면 섞임이다. Variant마다 다름(CG10-D7 — 잠금)이 섞임보다 앞선다(둘 다면 잠금 · 상태 "Variant마다 달라요").
 
@@ -695,7 +695,7 @@ Instance Swap
 - **CG38-D4(카드 — 2026-12-22)** Icon 자리(④)가 있는 단위를 만들 때 안쪽 후보 가운데 **Icon 자리의 아이콘만** 따로 Component(Icon)가 된다. 원 · 글 묶음 같은 보통 Frame은 Variant 안의 보통 레이어로 남는다(사용자가 2 미리보기에서 그 줄을 켜면 지금처럼 자식 단위가 된다).
 - **CG38-D5(방향 확인 — 2026-12-22 「둘 다 OK」)** 아이콘 Component를 Set과 함께 새로 만든다 · 원본은 건드리지 않는다 · [이번 생성 지우기]는 아이콘까지 지운다. 별도 브랜치 · PR.
 - **CG38-D6(카드 — 검토 1회차 뒤)** ⓐ 색 차이 없이 **아이콘(+글)만 다른 묶음**도 보류가 아니라 Component 하나 + Icon swap이 된다(⑥). ⓑ CG38-D4의 좁힘은 **Icon 자리가 있는 단위에만** 쓴다 — 그 밖의 단위는 지금 규칙(B.108 강제 의존 CG8-D2 · APPROVAL-010) 그대로다.
-- **CG38-D7(사용자 — 정밀 시안 의견 2026-12-22 "텍스트를 property text로 연결")** ③ · ⑥ 묶음에서는 멤버마다 글이 다른 TEXT도 **Text 속성으로 만들고 켠다**(CG10-D7 잠금의 예외 — ④-T). 범위 = B.138 묶음만(이름 축 Set은 CG10-D7 그대로) — 카드로 확인 중, 추천안으로 적음.
+- **CG38-D7(사용자 — 정밀 시안 의견 2026-12-22 "텍스트를 property text로 연결" · 범위 카드 「모든 Set」)** **모든 Set**에서 멤버마다 글이 다른 TEXT도 **Text 속성으로 만들고 켠다**(CG10-D7의 Text 부분을 바꿈 — ④-T). Boolean · Swap 메인이 Variant마다 다른 줄은 CG10-D7 그대로(잠금). Set 안 원본이 기본 글로 보이는 것은 사용자가 받아들임("인스턴스일 때 텍스트 속성을 프레임 디자인으로 변경하면 된다").
 
 **알려 둔 한계(사용자에게 2026-12-22 알림):** Figma의 Instance swap 속성은 Set 전체에 기본값이 **하나**다(`componentPropertyDefinitions` — `defaultValue` 하나 · `preferredValues` 목록). 그래서 색 Variant를 Blue → Orange로 바꿔도 아이콘은 **따라 바뀌지 않는다**. 원본 자리를 Instance로 바꿀 때(4 적용)는 플러그인이 Instance마다 원본 아이콘을 넣어 겉모습을 지킨다(⑧).
 
@@ -728,12 +728,12 @@ Instance Swap
 - 2 미리보기 「Properties」 탭의 Instance Swap 부분에 줄 하나 — 이름 자동 "Icon"(겹치면 CG10-D8 순번), **켬**, 상태 없음. CG10-D7("Variant마다 달라요" 잠금)의 예외다. 기본값 열 = 기본 멤버의 Icon Component 이름(⑤ 이름 규칙 — 예 "Icon / calendar-broken").
 - 아이콘이 모든 멤버에서 같으면(`icon` 1종) Icon 자리가 아니다 — 아이콘은 보통 레이어로 남는다(따로 Component로 만들지 않음).
 - 데이터: `CgCompProp`에 `iconSlot: { path }`를 더한다(그 줄은 `mainKey`가 없음 — 아직 만들지 않은 Icon Component). 단위에 `iconSlots: { path; byCombo: Record<combo, iconKey> }[]`.
-- **④-T Text 줄(CG38-D7):** 짝짓기 = 멤버 사이 **같은 상대 경로**의 TEXT끼리(test 파일: 제목 3개 → "Title" 하나, 설명 3개 → "Body" 하나 — 속성 2개). 한 멤버 안의 서로 다른 TEXT는 크기 · 색이 같아도 한 속성으로 묶지 않는다(묶으면 두 자리에 같은 글이 나옴). ③ · ⑥ 묶음에서 같은 상대 경로의 TEXT가 멤버마다 글이 달라도 Text 줄을 **켬 · 잠금 없음**으로 둔다(상태 칸 비움 — `differs` 아님). 이름 자동(지금 규칙 — 레이어 이름, 겹치면 CG10-D8 순번), 기본값 = 기본 멤버의 글. 서식 섞임(CG10-D9 mixed)은 지금처럼 끔 + 경고. 사용자가 끄면 지금처럼 Variant 안 글로 남는다.
-  - 데이터: 단위에 묶음 종류 표시(`groupKind: 'color' | 'swap'` — `group` status에서 받음)를 두고, `propTable`은 그 단위에서만 ④-T를 쓴다(이름 축 Set · CG7-D1 Set은 CG10-D7 그대로). 줄에는 `CgCompProp.perVariant: true` · `textByCombo`(조합 → 분석 글)를 둔다. 상태 판정 순서는 mixed 먼저(끔 + 경고) → 그다음 글 차이(④-T는 differs로 잠그지 않음). ⑥은 `swapMembers` 전체의 mixed를 본다.
+- **④-T Text 줄(CG38-D7 — 모든 Set):** 짝짓기 = 멤버 사이 **같은 상대 경로**의 TEXT끼리(test 파일: 제목 3개 → "Title" 하나, 설명 3개 → "Body" 하나 — 속성 2개). 한 멤버 안의 서로 다른 TEXT는 크기 · 색이 같아도 한 속성으로 묶지 않는다(묶으면 두 자리에 같은 글이 나옴). Set(이름 축 · CG7-D1 · ③) · ⑥ 묶음에서 같은 상대 경로의 TEXT가 멤버마다 글이 달라도 Text 줄을 **켬 · 잠금 없음**으로 둔다(상태 칸 비움 — `differs` 아님). 이름 자동(지금 규칙 — 레이어 이름, 겹치면 CG10-D8 순번), 기본값 = 기본 멤버의 글. 서식 섞임(CG10-D9 mixed)은 지금처럼 끔 + 경고. 사용자가 끄면 지금처럼 Variant 안 글로 남는다.
+  - 데이터: 줄에는 `CgCompProp.perVariant: true` · `textByCombo`(조합 → 분석 글)를 둔다. 상태 판정 순서는 mixed 먼저(끔 + 경고) → 그다음 글 차이(④-T는 differs로 잠그지 않음). ⑥은 `swapMembers` 전체의 mixed를 본다.
   - 직전 검사(`propsStillFit`): `perVariant` 줄은 멤버마다 "그 자리가 TEXT이고 글이 `textByCombo`와 같음"으로 본다(기본값 하나와 비교하지 않음).
   - 만들기(순서 7 · `applyProps`): 모든 Variant의 그 TEXT를 이 속성에 묶는다. 붙이기 **전** 값 검사(모든 Variant 값이 같아야 함)는 이 줄에서 하지 않는다. 붙인 **뒤** 확인은 "기본 Variant = 기본값 · 다른 Variant = 기본값 또는 자기 글"이면 통과. **한계(사용자에게 알림):** Text 속성 기본값은 Set에 하나라, 묶으면 Set 안 Variant 원본은 모두 기본 글로 보일 수 있다(실기 ⑬ ⑧).
   - 적용(⑧): Instance를 만든 뒤 Instance 안 묶인 TEXT의 모든 글꼴을 불러오고(`getRangeAllFontNames` → `loadFontAsync` — `copyValues`와 같은 방식, 못 불러오면 그 대상은 지금 글꼴 제외 사유) swap과 함께 Text 속성 값 = 그 원본 자리 TEXT의 글을 넣는다(`setProperties` — 값 옮기기 전). 속성 키는 Instance의 그 경로 TEXT의 `componentPropertyReferences.characters`에서 읽는다. 숨기기 전 비교는 글을 원본과 비교한다(지금 비교 그대로 — 같은 글이면 통과).
-  - 부모 링크 Instance(⑤)에도 같은 값을 넣는다 — 원래 자리를 지우기(`target.remove()`) **전에** 그 자리 글을 읽어 두고, 글꼴을 불러온 뒤 넣는다.
+  - 부모 링크 Instance(⑤ · 이름 축 Set의 링크 포함 — 모든 Set이므로 GEN-024 자리마다)에도 같은 값을 넣는다 — 원래 자리를 지우기(`target.remove()`) **전에** 그 자리 글을 읽어 두고, 글꼴을 불러온 뒤 넣는다.
 - 2 미리보기 줄 요약(§3.8 ②)은 속성 이름 앞 셋에 그대로 든다(test 파일 예 "3 variants · Swap Icon · Text Title …").
 
 **⑤ 만들기(§5.1 · GEN · LAYOUT 개정)**
