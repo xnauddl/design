@@ -9118,11 +9118,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **밖:** 새 화면 · 새 문구 · 직전 검사 `vars` 제외 사유(그대로 쓰지 않음) · 비교 키 밖 키(줄높이 · 자간 · 효과 · `counterAxisSpacing` · `cornerRadius`) · 원본 값 써 넣기(값이 다르면 `kept` — 값은 옮기지 않음).
 - **정밀 시안:** 화면 변화 없음 — 사례 표(적용 · 실패)로 대신.
 - [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(4회: 중대 3 → 1 → 2 → 0, 4회차 사소 3은 반영)
-- [ ] 정밀 시안(사례 표) 확인
-- [ ] 구현: `src/component/apply.ts` 변수 연결 옮기기 · 비교(§8.3-3 · 4)
-- [ ] 테스트: generator.md §11 B.136 줄
+- [x] 정밀 시안(사례 표 `b136/v1/`) 확인(2026-12-22 사용자 「136 시안 OK」)
+- [x] 구현: `src/component/applyvars.ts`(`syncVarLinks` · `sameVarLinks` · `keysFor`) + `apply.ts` 순서 3 · 4에서 부름(§8.3-3 · 4)
+- [x] 테스트: generator.md §11 B.136 줄 — `test/component-b136-figma.test.mjs` 16개
 - [ ] 4검사 · `dist/`
-- [ ] 실기(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로 ⑤ 안쪽 TEXT 글자 크기를 Variant와 값은 같고 다른 변수에 연결 → 적용 · Instance 안쪽 글자 크기 = 원본 변수(§10 L15) ⑥ B 선택으로 여백 값이 다른 대상 → "Couldn't apply, left as is" ⑦ (B.138 병합 뒤) B.138 사례 카드 셋(Frame 29/33/34 — 아이콘 크기 · 글 길이 · 원 색 다름) → 셋 다 적용 — 흐름 검사(`verify-bind-flow`)에도 같은 사례를 넣는다
+- [ ] 실기(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로 ⑤ 안쪽 TEXT 글자 크기를 Variant와 값은 같고 다른 변수에 연결 → 적용 · Instance 안쪽 글자 크기 = 원본 변수(§10 L15) ⑥ B 선택으로 여백 값이 다른 대상 → "Couldn't apply, left as is" ⑦ (B.138 병합 뒤) B.138 사례 카드 셋(Frame 29/33/34 — 아이콘 크기 · 글 길이 · 원 색 다름) → 셋 다 적용 — 자동 테스트(`test/component-b136-figma.test.mjs` "B.138 Icon 자리")에도 같은 꼴을 넣음(흐름 검사는 적용을 화면 메시지로만 흉내 내므로 넣지 않음)
 
 ### B.137 컴포넌트 만들기 쉽게 보기 — 그림 미리보기 · 처음부터 추천 켬 · 쉬운 말 (2026-12-22 사용자 결정 C안 · Q1–Q3 A · 「추천대로 켜기」 버튼 없음 · `docs/component-system/generator.md` §3.8 CG37-D1–CG37-D3. 번호는 B.136 다음 — B.136은 적용 때 변수 연결 비교)
 

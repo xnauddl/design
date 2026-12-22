@@ -3811,7 +3811,7 @@
     const byId = new Map(vars.map((v) => [v.id, v]));
     const globalNames = pluginGlobalNames(cols, vars);
     const infos = [];
-    const valueOf2 = /* @__PURE__ */ new Map();
+    const valueOf3 = /* @__PURE__ */ new Map();
     for (const v of vars) {
       let cur = v;
       let hops = 0;
@@ -3830,7 +3830,7 @@
         }
       }
       const key = keyOfValue(v.resolvedType, val);
-      if (val != null) valueOf2.set(v.id, val);
+      if (val != null) valueOf3.set(v.id, val);
       const collection = v.variableCollectionId === gId ? "pluginGlobal" : v.variableCollectionId === sId ? "pluginSemantic" : "user";
       infos.push(__spreadValues(__spreadProps(__spreadValues({
         id: v.id,
@@ -3850,7 +3850,7 @@
         colIdx: (_d = colIdx.get(v.variableCollectionId)) != null ? _d : 0
       }), key != null && rawId ? { rawId } : {}));
     }
-    return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf: valueOf2 };
+    return { cols, vars, infos, byId, infoById: new Map(infos.map((i) => [i.id, i])), valueOf: valueOf3 };
   }
   var roleKey = (name, sig) => sig ? `${name}\0${sig}` : name;
   function indexFrom(read, opts = {}) {
@@ -9869,9 +9869,9 @@
     try {
       let comp = node;
       if (node.type === "INSTANCE") {
-        const get2 = node.getMainComponentAsync;
-        if (typeof get2 !== "function") return null;
-        comp = await get2.call(node);
+        const get3 = node.getMainComponentAsync;
+        if (typeof get3 !== "function") return null;
+        comp = await get3.call(node);
       }
       if (!comp) return null;
       if (comp.type === "COMPONENT_SET") return comp.name;
@@ -11298,8 +11298,8 @@
     if (!p || !surface || !p.color) return null;
     const nodeOp = surface.opacity;
     const op = (typeof p.opacity === "number" ? p.opacity : 1) * (typeof nodeOp === "number" ? nodeOp : 1);
-    const r24 = (v) => (Math.round(v * 100) / 100).toFixed(2);
-    return [p.color.r, p.color.g, p.color.b, op].map(r24).join(",");
+    const r25 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    return [p.color.r, p.color.g, p.color.b, op].map(r25).join(",");
   }
   function oneCellColorDiffers(cells) {
     var _a;
@@ -17422,13 +17422,169 @@
     return x.originalVisible ? "instOnly" : "manual";
   }
 
+  // src/component/applyvars.ts
+  var VAR_KEYS = [
+    "width",
+    "height",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "itemSpacing",
+    "topLeftRadius",
+    "topRightRadius",
+    "bottomLeftRadius",
+    "bottomRightRadius",
+    "strokeWeight",
+    "strokeTopWeight",
+    "strokeRightWeight",
+    "strokeBottomWeight",
+    "strokeLeftWeight",
+    "fontSize"
+  ];
+  var PAD2 = /* @__PURE__ */ new Set(["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]);
+  var SIDES = /* @__PURE__ */ new Set(["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"]);
+  var CORNERS3 = /* @__PURE__ */ new Set(["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"]);
+  var r24 = (x) => Math.round(x * 100) / 100;
+  var get = (n, k) => {
+    try {
+      return n[k];
+    } catch (e) {
+      return void 0;
+    }
+  };
+  var has = (n, k) => {
+    try {
+      return k in n;
+    } catch (e) {
+      return false;
+    }
+  };
+  function keysFor(t2, i) {
+    var _a;
+    const out = [];
+    const lm = String((_a = get(t2, "layoutMode")) != null ? _a : "NONE");
+    const strokeOn = Array.isArray(get(t2, "strokes")) && get(t2, "strokes").some((p) => p && p.visible !== false);
+    const sw = get(t2, "strokeWeight");
+    for (const k of VAR_KEYS) {
+      if (!has(t2, k) || !has(i, k)) continue;
+      if (k === "width" || k === "height") {
+        if (t2.type === "TEXT") continue;
+        const sizing = get(t2, k === "width" ? "layoutSizingHorizontal" : "layoutSizingVertical");
+        if (sizing !== "FIXED") continue;
+      } else if (PAD2.has(k)) {
+        if (lm === "NONE") continue;
+      } else if (k === "itemSpacing") {
+        if (lm !== "HORIZONTAL" && lm !== "VERTICAL" || get(t2, "primaryAxisAlignItems") === "SPACE_BETWEEN") continue;
+      } else if (k === "strokeWeight") {
+        if (!strokeOn || typeof sw !== "number") continue;
+      } else if (SIDES.has(k)) {
+        if (!strokeOn) continue;
+      } else if (k === "fontSize") {
+        if (t2.type !== "TEXT" || i.type !== "TEXT") continue;
+      } else if (CORNERS3.has(k)) {
+      }
+      out.push(k);
+    }
+    return out;
+  }
+  var idsOf2 = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((a) => a == null ? void 0 : a.id).filter((x) => typeof x === "string");
+  function textSegs(n) {
+    var _a;
+    const t2 = n;
+    try {
+      if (typeof t2.getStyledTextSegments === "function" && t2.characters.length) {
+        return t2.getStyledTextSegments(["fontSize", "boundVariables"]).map((s) => {
+          var _a2, _b, _c;
+          return {
+            start: s.start,
+            end: s.end,
+            size: typeof s.fontSize === "number" ? r24(s.fontSize) : null,
+            id: (_c = (_b = (_a2 = s.boundVariables) == null ? void 0 : _a2.fontSize) == null ? void 0 : _b.id) != null ? _c : null
+          };
+        });
+      }
+    } catch (e) {
+    }
+    const fs = get(n, "fontSize");
+    const ids = idsOf2((_a = get(n, "boundVariables")) == null ? void 0 : _a.fontSize);
+    return [{ start: 0, end: -1, size: typeof fs === "number" ? r24(fs) : null, id: ids.length === 1 ? ids[0] : ids.length ? ids.join(",") : null }];
+  }
+  function linkOf(n, k) {
+    var _a;
+    if (k === "fontSize" && n.type === "TEXT") return JSON.stringify(textSegs(n).map((s) => [s.start, s.end, s.id]));
+    const ids = idsOf2((_a = get(n, "boundVariables")) == null ? void 0 : _a[k]);
+    return JSON.stringify(ids);
+  }
+  function valueOf2(n, k) {
+    if (k === "fontSize" && n.type === "TEXT") return JSON.stringify(textSegs(n).map((s) => [s.start, s.end, s.size]));
+    const v = get(n, k);
+    return typeof v === "number" ? String(r24(v)) : "x";
+  }
+  function sourceOf2(t2, k) {
+    var _a;
+    if (k === "fontSize" && t2.type === "TEXT") {
+      const ids2 = new Set(textSegs(t2).map((s) => s.id));
+      if (ids2.size !== 1) return void 0;
+      return [...ids2][0];
+    }
+    const ids = [...new Set(idsOf2((_a = get(t2, "boundVariables")) == null ? void 0 : _a[k]))];
+    if (!ids.length) return null;
+    return ids.length === 1 ? ids[0] : void 0;
+  }
+  async function isIconSpot(t2, i) {
+    if (i.type !== "INSTANCE" || t2.type !== "FRAME" && t2.type !== "GROUP") return false;
+    try {
+      const m = await i.getMainComponentAsync();
+      return !!m && !!m.getPluginData(GEN_ICON_KEY);
+    } catch (e) {
+      return false;
+    }
+  }
+  async function loadFonts2(i) {
+    const t2 = i;
+    const fonts = t2.characters.length ? t2.getRangeAllFontNames(0, t2.characters.length) : t2.fontName === figma.mixed ? [] : [t2.fontName];
+    for (const f of fonts) await figma.loadFontAsync(f);
+  }
+  async function syncVarLinks(t2, i, root = true) {
+    var _a, _b, _c, _d;
+    if (!root && await isIconSpot(t2, i)) return;
+    for (const k of keysFor(t2, i)) {
+      if (linkOf(t2, k) === linkOf(i, k)) continue;
+      const src = sourceOf2(t2, k);
+      if (src === void 0) continue;
+      try {
+        const v = src === null ? null : await ((_b = (_a = figma.variables) == null ? void 0 : _a.getVariableByIdAsync) == null ? void 0 : _b.call(_a, src));
+        if (src !== null && !v) continue;
+        if (k === "fontSize") await loadFonts2(i);
+        i.setBoundVariable(k, v != null ? v : null);
+      } catch (e) {
+      }
+    }
+    const a = (_c = t2.children) != null ? _c : [];
+    const b = (_d = i.children) != null ? _d : [];
+    for (let x = 0; x < Math.min(a.length, b.length); x++) await syncVarLinks(a[x], b[x], false);
+  }
+  async function sameVarLinks(t2, i, root = true) {
+    var _a, _b;
+    if (!root && await isIconSpot(t2, i)) return true;
+    for (const k of keysFor(t2, i)) {
+      if (linkOf(t2, k) !== linkOf(i, k)) return false;
+      if (valueOf2(t2, k) !== valueOf2(i, k)) return false;
+    }
+    const a = (_a = t2.children) != null ? _a : [];
+    const b = (_b = i.children) != null ? _b : [];
+    for (let x = 0; x < Math.min(a.length, b.length); x++) if (!await sameVarLinks(a[x], b[x], false)) return false;
+    return true;
+  }
+
   // src/component/apply.ts
   var JOURNAL_KEY = "dsl.cg.journal";
   var ORIGINAL_KEY = "dsl.cg.original";
   var REPLACED_KEY = "dsl.cg.replacedBy";
   var APPLY_RUN_KEY = "dsl.cg.run";
   var alive5 = (n) => !!n && !n.removed;
-  var get = async (id) => {
+  var get2 = async (id) => {
     if (!id) return null;
     const n = await figma.getNodeByIdAsync(id).catch(() => null);
     return alive5(n) ? n : null;
@@ -17449,7 +17605,7 @@
       if (ur.state !== "done") continue;
       const u = byId.get(ur.unitId);
       if (!u) continue;
-      const nodes = (await Promise.all(ur.nodeIds.map((id) => get(id)))).filter(Boolean);
+      const nodes = (await Promise.all(ur.nodeIds.map((id) => get2(id)))).filter(Boolean);
       const icons = /* @__PURE__ */ new Map();
       for (const n of nodes) if (n.type === "COMPONENT" && n.getPluginData(GEN_ICON_KEY)) icons.set(n.getPluginData(GEN_ICON_KEY), n);
       const extra = ((_a = u.iconSlots) == null ? void 0 : _a.length) ? { icons, slots: u.iconSlots.map((sl) => sl.path) } : {};
@@ -17501,7 +17657,7 @@
     if (n.id === containerId) return "container";
     if (n.getPluginData(ORIGINAL_KEY)) return "applied";
     const rb = n.getPluginData(REPLACED_KEY);
-    if (rb && await get(rb)) return "applied";
+    if (rb && await get2(rb)) return "applied";
     if (n.type === "INSTANCE") return "isInstance";
     if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") return "inComponent";
     let hidden = n.visible === false;
@@ -17544,7 +17700,7 @@
   }
   async function checkOne(c, vs, nodeId, pick) {
     var _a, _b, _c, _d, _e;
-    const n = await get(nodeId);
+    const n = await get2(nodeId);
     const v = pick.unitId ? (_a = vs.find((x) => x.unitId === pick.unitId && x.combo === pick.combo)) != null ? _a : null : null;
     return {
       nodeId,
@@ -17680,7 +17836,7 @@
       orig.visible = originalVisible;
     } catch (e) {
     }
-    const again = await get(orig.id);
+    const again = await get2(orig.id);
     if (!again || again.visible !== originalVisible) return false;
     if (inst && alive5(inst)) {
       try {
@@ -17726,7 +17882,7 @@
         continue;
       }
       io.progress({ i: k + 1, n: c.targets.length, name: t2.name });
-      const orig = await get(t2.nodeId);
+      const orig = await get2(t2.nodeId);
       const v = (_a = vs.find((x) => x.unitId === t2.unitId && x.combo === t2.combo)) != null ? _a : null;
       if (!orig || await excludeOf(orig, c.containerId, v) || !v) {
         tr.state = "failed";
@@ -17764,15 +17920,17 @@
           return (_a2 = v.icons) == null ? void 0 : _a2.get(k2);
         }) !== "ok") throw new Error("verify");
         await copyValues(orig, inst);
+        await syncVarLinks(orig, inst);
         if (!await verifyBeforeHide(orig, inst)) throw new Error("verify");
+        if (!await sameVarLinks(orig, inst)) throw new Error("verify");
         orig.setPluginData(REPLACED_KEY, made.id);
         journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "linked" }));
         orig.visible = false;
         hidden = true;
         journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "hidden" }));
         await io.yieldNow();
-        const o2 = await get(orig.id);
-        const i2 = await get(made.id);
+        const o2 = await get2(orig.id);
+        const i2 = await get2(made.id);
         if (!o2 || o2.visible !== false || !i2 || !sameBox(before, i2.absoluteBoundingBox)) throw new Error("verify");
         tr.state = "done";
         try {
@@ -17822,8 +17980,8 @@
     const store = createApplyStore(kv, now);
     const left = [];
     for (const tr of revertTargets(rec.targets)) {
-      const orig = await get(tr.originalId);
-      const inst = await get(tr.instanceId);
+      const orig = await get2(tr.originalId);
+      const inst = await get2(tr.instanceId);
       if (!orig) {
         left.push({ name: tr.name, reason: "error" });
         continue;
@@ -17865,8 +18023,8 @@
     let journal = readJournal();
     const seen = /* @__PURE__ */ new Set();
     for (const e of [...journal]) {
-      const orig = await get(e.originalId);
-      const inst = await get(e.instanceId);
+      const orig = await get2(e.originalId);
+      const inst = await get2(e.instanceId);
       seen.add(e.originalId);
       if (inst) seen.add(inst.id);
       const k = recoveryKind({ journal: e.state, originalAlive: !!orig, originalVisible: (orig == null ? void 0 : orig.visible) !== false, instanceAlive: !!inst, mutual: !!orig && !!inst && orig.getPluginData(REPLACED_KEY) === inst.id });
@@ -17886,7 +18044,7 @@
     const found = figma.currentPage.findAllWithCriteria({ types: ["INSTANCE"], pluginData: { keys: [ORIGINAL_KEY] } }).filter((n) => !!n.getPluginData(ORIGINAL_KEY));
     for (const inst of found) {
       if (seen.has(inst.id)) continue;
-      const orig = await get(inst.getPluginData(ORIGINAL_KEY));
+      const orig = await get2(inst.getPluginData(ORIGINAL_KEY));
       if (!orig) continue;
       const k = recoveryKind({ journal: null, originalAlive: true, originalVisible: orig.visible !== false, instanceAlive: true, mutual: orig.getPluginData(REPLACED_KEY) === inst.id });
       if (k === "instOnly" || k === "manual") rows.push({ originalId: orig.id, instanceId: inst.id, name: orig.name, kind: k });
@@ -17895,8 +18053,8 @@
   }
   async function fixApplyRow(row) {
     var _a;
-    const orig = await get(row.originalId);
-    const inst = await get(row.instanceId);
+    const orig = await get2(row.originalId);
+    const inst = await get2(row.instanceId);
     const entry = readJournal().find((e) => e.originalId === row.originalId);
     if (!orig) {
       journalDrop(row.originalId);
