@@ -8,8 +8,8 @@ export const PLUGIN_ID = 'design-system-linker';
 /** B.135 PL-D8 — `npm run dev:local-license` 빌드에서만 채워지는 로컬 서버 설정(그 밖 빌드는 null · 개발 빌드가 아니면 쓰지 않음). */
 const DEV_LICENSE = typeof __DEV__ !== 'undefined' && __DEV__ && typeof __DEV_LICENSE__ !== 'undefined' ? __DEV_LICENSE__ : null;
 
-/** 검증 서버 엔드포인트(미배포 자리표시). manifest.networkAccess.allowedDomains와 일치해야 함. */
-export const VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : 'https://license.example.com/verify';
+/** 검증 서버 엔드포인트(Cloudflare Worker `dsl-license-verify` — 2026-12-22 배포). manifest.networkAccess.allowedDomains와 일치해야 함. */
+export const VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : 'https://dsl-license-verify.rushlex.workers.dev/verify';
 
 /** 서명 토큰(JWT) 발급자/대상 — 클레임 검증용(자리표시). */
 export const LICENSE_ISS = 'design-system-linker-license';
@@ -18,10 +18,10 @@ export const LICENSE_AUD = PLUGIN_ID;
 /** 서명 알고리즘. */
 export const LICENSE_ALG = 'ES256';
 
-/** 검증 서버 공개키(JWK, ES256/P-256) — 자리표시. 배포 시 실제 공개키로 교체. */
+/** 검증 서버 공개키(JWK, ES256/P-256 — 2026-12-22 `scripts/gen-license-keys.mjs`로 만든 키쌍, 개인키는 Worker secret LICENSE_PRIVATE_JWK). */
 export const LICENSE_PUBLIC_JWK: { kty: string; crv: string; x: string; y: string } = DEV_LICENSE
   ? DEV_LICENSE.publicJwk
-  : { kty: 'EC', crv: 'P-256', x: 'PLACEHOLDER', y: 'PLACEHOLDER' };
+  : { kty: 'EC', crv: 'P-256', x: 'uyLO0I0djGEz567EZjhgJ44kRD1q6gyJ4t7k-HUEtLM', y: '-VwmLubyWxJz9-CWNcAgq8BZrQ6aSd-kUdv2Ogc-yiE' };
 
 /** 화면 가격 글의 값(`license.priceHint`의 {price} — B.126). 가격을 바꾸면 여기만 고친다. */
 export const PRICE_LABEL = '$49.90';

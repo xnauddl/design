@@ -11,8 +11,8 @@ TOKEN_TTL_DAYS = "30"
 # 비워 두면 모든 키 검증을 거부한다 — 배포 전에 꼭 채울 것. 시험은 POLAR_API = "https://sandbox-api.polar.sh".
 POLAR_API = "https://api.polar.sh"
 POLAR_API_VERSION = "2027-01"   # Polar-Version 머리 — 분기마다 바꿈(README "판 갈아 끼우기", PL-D7)
-POLAR_ORGANIZATION_ID = ""
-POLAR_BENEFIT_ID = ""
+POLAR_ORGANIZATION_ID = "209f3e1d-d7bd-4100-abcf-47fd6590ad16"
+POLAR_BENEFIT_ID = "bd788b66-7fdc-4b24-8f19-232040ed8c02"
 
 # B.126 · B.134 RS-D9 — 키 ↔ Figma 계정 묶음. 키 하나 = Durable Object 하나(차례로 처리 — 동시에 둘 다 묶이지 않음).
 # 무료 플랜은 SQLite 객체만 된다(new_sqlite_classes). 따로 만들 것은 없다 — deploy가 만든다.
