@@ -16431,7 +16431,7 @@
   }
   var FIELD2 = { TEXT: "characters", BOOLEAN: "visible", INSTANCE_SWAP: "mainComponent" };
   async function applyProps(u, top, comps, icons = /* @__PURE__ */ new Map()) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g;
     const list = (_a = u.props) != null ? _a : [];
     const made = [];
     if (!list.length) return made;
@@ -16480,17 +16480,10 @@
           n.componentPropertyReferences = __spreadProps(__spreadValues({}, (_g = n.componentPropertyReferences) != null ? _g : {}), { [field]: id });
         }
         if (p.iconSlot) {
-          const sl = (_h = u.iconSlots) == null ? void 0 : _h.find((x) => pathKey(x.path) === pathKey(p.iconSlot.path));
           for (let i = 0; i < targets.length; i++) {
             const n = targets[i];
-            const want = sl ? icons.get(sl.byCombo[combos[i]]) : void 0;
             try {
-              if (want && ((_i = await n.getMainComponentAsync()) == null ? void 0 : _i.id) !== want.id) n.swapComponent(want);
-            } catch (e) {
-            }
-            if (((_j = n.componentPropertyReferences) == null ? void 0 : _j.mainComponent) !== id) n.componentPropertyReferences = __spreadProps(__spreadValues({}, (_k = n.componentPropertyReferences) != null ? _k : {}), { mainComponent: id });
-            try {
-              if (Math.round(n.width * 100) !== Math.round(sizes[i].w * 100) || Math.round(n.height * 100) !== Math.round(sizes[i].h * 100)) n.resize(sizes[i].w, sizes[i].h);
+              if (Math.abs(n.width - sizes[i].w) > 5e-3 || Math.abs(n.height - sizes[i].h) > 5e-3) n.resize(sizes[i].w, sizes[i].h);
             } catch (e) {
             }
             try {
@@ -17588,18 +17581,6 @@
     var _a, _b;
     if (!root && await iconSpot(t2, i)) {
       if (i.visible !== t2.visible) i.visible = t2.visible;
-      const ii = i;
-      try {
-        if (round3(i.width) !== round3(t2.width) || round3(i.height) !== round3(t2.height)) ii.resize(t2.width, t2.height);
-      } catch (e) {
-      }
-      try {
-        if (round3(ii.x) !== round3(t2.x) || round3(ii.y) !== round3(t2.y)) {
-          ii.x = t2.x;
-          ii.y = t2.y;
-        }
-      } catch (e) {
-      }
       return;
     }
     if (!root && t2.type === "INSTANCE" && i.type === "INSTANCE") {

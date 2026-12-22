@@ -226,13 +226,7 @@ async function iconSpot(t: AnyNode, i: AnyNode): Promise<ComponentNode | null> {
   return m && m.getPluginData(GEN_ICON_KEY) ? m : null;
 }
 export async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<void> {
-  if (!root && (await iconSpot(t, i))) { // 안쪽은 건너뜀(swap이 먼저 맞춤) · B.138 D6 — 크기 · 자리는 원본 아이콘 그대로
-    if (i.visible !== t.visible) i.visible = t.visible;
-    const ii = i as unknown as InstanceNode;
-    try { if (round(i.width) !== round(t.width) || round(i.height) !== round(t.height)) ii.resize(t.width, t.height); } catch { /* 검증이 잡음 */ }
-    try { if (round(ii.x) !== round((t as unknown as SceneNode & { x: number }).x) || round(ii.y) !== round((t as unknown as SceneNode & { y: number }).y)) { ii.x = (t as unknown as FrameNode).x; ii.y = (t as unknown as FrameNode).y; } } catch { /* 오토 레이아웃 자식 */ }
-    return;
-  }
+  if (!root && (await iconSpot(t, i))) { if (i.visible !== t.visible) i.visible = t.visible; return; } // 안쪽은 건너뜀(swap이 먼저 맞춤) · 크기 · 자리는 Variant가 정함(B.138 ⑰ — Instance 안쪽 Instance의 resize는 Figma가 무시)
   if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
     const tm = await mainOf(t);
     const im = await mainOf(i);
