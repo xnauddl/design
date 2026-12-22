@@ -9339,18 +9339,44 @@ button.ds-tag { border: 0; cursor: pointer; }
     instanceMain: (n) => {
       var _a3, _b;
       return (_b = (_a3 = n.instance) == null ? void 0 : _a3.mainKey) != null ? _b : "";
+    },
+    icon: (n) => {
+      var _a3;
+      return (_a3 = n.iconKey) != null ? _a3 : "";
     }
   };
-  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "text"];
+  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "icon", "text"];
+  function iconRels(snap, member) {
+    const out = /* @__PURE__ */ new Set();
+    for (const ip of iconPaths(snap)) if (ip.length > member.length && member.every((v, i) => ip[i] === v)) out.add(pathKey(ip.slice(member.length)));
+    return out;
+  }
+  var underRel = (rel, icons) => {
+    for (const i of icons) if (rel.startsWith(i === "" ? "" : i + ".") && rel !== i) return true;
+    return false;
+  };
+  function snapIconKey(tree, rel) {
+    var _a3, _b, _c, _d;
+    const me = tree.get(rel);
+    if (!me) return "\u2205";
+    if (me.iconKey) return me.iconKey;
+    const parts = [`${(_b = (_a3 = me.exact) == null ? void 0 : _a3.w) != null ? _b : me.size.w}x${(_d = (_c = me.exact) == null ? void 0 : _c.h) != null ? _d : me.size.h}`];
+    for (const [k, n] of tree) if (k.startsWith(rel === "" ? "" : rel + ".") && k !== rel) parts.push(`${k.slice(rel.length)}/${n.type}/${n.size.w}x${n.size.h}/${paintKey(n, "fills")}/${paintKey(n, "strokes")}`);
+    return parts.join("#");
+  }
   function diffCells(snap, members) {
     const trees = members.map((m) => subtree(snap, m));
+    const icons = iconRels(snap, members[0]);
     const cells = [];
     for (const kind of DIFF_ORDER) {
       for (const rel of trees[0].keys()) {
+        if (underRel(rel, icons)) continue;
+        const isIcon = icons.has(rel);
+        if (kind === "icon" ? !isIcon : isIcon && kind === "size") continue;
         const ids = /* @__PURE__ */ new Map();
         const part = trees.map((t2) => {
           const n = t2.get(rel);
-          const v = n ? FIELD[kind](n) : "\u2205";
+          const v = !n ? "\u2205" : kind === "icon" ? snapIconKey(t2, rel) : FIELD[kind](n);
           if (!ids.has(v)) ids.set(v, ids.size);
           return ids.get(v);
         });
@@ -9463,6 +9489,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var comboKey = (d, member) => d.byMember[member].join(".");
   function draftKind(g) {
     if (g.status === "set") return "set";
+    if (g.status === "swap") return "swap";
     return g.heldWhy === "noAxis" ? "noAxis" : "blocked";
   }
   var lastSeg = (s) => {
@@ -9519,6 +9546,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         prefill: (_a3 = pf == null ? void 0 : pf.from) != null ? _a3 : null
       };
     }
+    if (kind === "swap") {
+      return { key, kind, state: "none", axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: 0, use: { "": 0 }, hints: g.members.map(() => ""), prefill: null };
+    }
     const axes = g.axes.map((a) => ({ name: { name: a.axis, origin: "suggested" }, values: a.values.map((v) => ({ name: v, origin: "suggested" })) }));
     const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => {
       var _a4;
@@ -9551,7 +9581,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), { axes: d.axes.map((a, i) => i === axis ? __spreadProps(__spreadValues({}, a), { values: a.values.map((v, j) => j === value ? { name, origin: "user" } : v) }) : a) }));
   }
   function setDefault(p, key, member) {
-    return withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), { defaultMember: member }));
+    return withDraft(p, key, (d) => __spreadValues(__spreadProps(__spreadValues({}, d), { defaultMember: member }), d.kind === "swap" ? { use: { "": member } } : {}));
   }
   function setUse(p, key, combo, member) {
     return withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), { use: __spreadProps(__spreadValues({}, d.use), { [combo]: member }) }));
@@ -9659,29 +9689,53 @@ button.ds-tag { border: 0; cursor: pointer; }
     return { n: sets + singles, a: sets, b: singles };
   }
   function makeSetUnit(a, g, d, selected) {
+    var _a3;
     const tk = d.taken;
     if (!tk) return null;
     const nodeId = (path) => {
-      var _a3, _b;
-      return (_b = (_a3 = a.candidates.find((c) => pathKey(c.path) === pathKey(path))) == null ? void 0 : _a3.nodeId) != null ? _b : "";
+      var _a4, _b;
+      return (_b = (_a4 = a.candidates.find((c) => pathKey(c.path) === pathKey(path))) == null ? void 0 : _a4.nodeId) != null ? _b : "";
     };
     const { found, total } = takenCombos(d);
     const defCombo = comboKey(tk, tk.defaultMember);
-    return {
+    return __spreadValues(__spreadValues({
       id: `set:${d.key}`,
       kind: "set",
       properties: tk.axes.map((ax, k) => {
-        var _a3;
+        var _a4;
         return {
           kind: "VARIANT",
           id: `p${k}`,
           name: ax.name,
           values: ax.values.map((v, j) => ({ id: `p${k}v${j}`, name: v })),
           defaultValueId: `p${k}v${tk.byMember[tk.defaultMember][k]}`,
-          origin: ((_a3 = d.axes[k]) == null ? void 0 : _a3.name.origin) === "suggested" && d.axes[k].values.every((v) => v.origin === "suggested") ? "suggested" : "user"
+          origin: ((_a4 = d.axes[k]) == null ? void 0 : _a4.name.origin) === "suggested" && d.axes[k].values.every((v) => v.origin === "suggested") ? "suggested" : "user"
         };
       }),
       variants: { members: found.map((f) => ({ candidate: g.members[f.member], nodeId: nodeId(g.members[f.member]), combo: f.combo })), selected, defaultCombo: defCombo, total }
+    }, g.colorAxis ? { groupKind: "color" } : {}), g.colorAxis && ((_a3 = g.iconSlots) == null ? void 0 : _a3.length) ? { iconSlots: g.iconSlots.map((sl) => ({ path: sl.rel.split(".").map(Number), byCombo: Object.fromEntries(found.map((f) => [f.combo, sl.keys[f.member]])) })) } : {});
+  }
+  function makeSwapUnit(a, g, d) {
+    var _a3, _b;
+    const tk = d.taken;
+    if (!tk) return null;
+    const nodeId = (path) => {
+      var _a4, _b2;
+      return (_b2 = (_a4 = a.candidates.find((c) => pathKey(c.path) === pathKey(path))) == null ? void 0 : _a4.nodeId) != null ? _b2 : "";
+    };
+    const def = (_a3 = g.members[tk.defaultMember]) != null ? _a3 : g.members[0];
+    const slots = (_b = g.iconSlots) != null ? _b : [];
+    return {
+      id: `swap:${d.key}`,
+      kind: "single",
+      properties: [],
+      variants: { members: [{ candidate: def, nodeId: nodeId(def), combo: "" }], selected: [""], defaultCombo: "", total: 1 },
+      groupKind: "swap",
+      iconSlots: slots.map((sl) => {
+        var _a4;
+        return { path: sl.rel.split(".").map(Number), byCombo: { "": (_a4 = sl.keys[tk.defaultMember]) != null ? _a4 : sl.keys[0] } };
+      }),
+      swapMembers: g.members.map((m, i) => ({ candidate: m, nodeId: nodeId(m), iconKeys: Object.fromEntries(slots.map((sl) => [sl.rel, sl.keys[i]])) }))
     };
   }
   function makeSingleUnit(c) {
@@ -9696,7 +9750,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (!d || d.state !== "yes" || !d.taken) return;
       const sel = effectiveCombos(p, d);
       if (!sel.length) return;
-      const u = makeSetUnit(a, g, d, sel);
+      const u = d.kind === "swap" ? makeSwapUnit(a, g, d) : makeSetUnit(a, g, d, sel);
       if (u) units.push(u);
     });
     const list = new Set(singleList(a, p).map((s) => s.key));
@@ -9712,6 +9766,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var BAD = /[=,]/;
   function validateDraft(d) {
     if (d.kind === "blocked") return "blocked";
+    if (d.kind === "swap") return d.defaultMember >= 0 && d.defaultMember < d.byMember.length ? null : "noDefault";
     const dupes = dupeCombos(d);
     if (Object.entries(dupes).some(([c, ms]) => {
       var _a3;

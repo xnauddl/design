@@ -11252,8 +11252,8 @@
     if (!p || !surface || !p.color) return null;
     const nodeOp = surface.opacity;
     const op = (typeof p.opacity === "number" ? p.opacity : 1) * (typeof nodeOp === "number" ? nodeOp : 1);
-    const r23 = (v) => (Math.round(v * 100) / 100).toFixed(2);
-    return [p.color.r, p.color.g, p.color.b, op].map(r23).join(",");
+    const r24 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    return [p.color.r, p.color.g, p.color.b, op].map(r24).join(",");
   }
   function oneCellColorDiffers(cells) {
     var _a;
@@ -15018,6 +15018,148 @@
     return { n: kids.length };
   }
 
+  // src/component/iconkey.ts
+  var r22 = (v) => typeof v === "number" ? String(Math.round(v * 100) / 100) : "";
+  function hash32(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(36);
+  }
+  var paintsKey = (v) => {
+    if (!Array.isArray(v)) return "";
+    return v.filter((p) => p && p.visible !== false).map((p) => {
+      var _a, _b;
+      const q = p;
+      const c = q.color ? `${r22(q.color.r)},${r22(q.color.g)},${r22(q.color.b)}` : "";
+      return `${(_a = q.type) != null ? _a : ""}:${c}:${r22((_b = q.opacity) != null ? _b : 1)}`;
+    }).join("|");
+  };
+  var pathsKey = (v) => {
+    if (!Array.isArray(v) || !v.length) return "";
+    return hash32(v.map((p) => {
+      var _a, _b;
+      return `${(_a = p.windingRule) != null ? _a : ""}:${(_b = p.data) != null ? _b : ""}`;
+    }).join(";"));
+  };
+  function iconKeyOf(icon) {
+    const parts = [`${r22(icon.width)}x${r22(icon.height)}`];
+    const walk3 = (n, depth) => {
+      var _a, _b;
+      for (const c of (_a = n.children) != null ? _a : []) {
+        parts.push([depth, c.type, r22(c.x), r22(c.y), r22(c.width), r22(c.height), c.visible === false ? "h" : "", paintsKey(c.fills), paintsKey(c.strokes), r22(c.strokeWeight), pathsKey(c.vectorPaths), String((_b = c.booleanOperation) != null ? _b : ""), r22(c.pointCount)].join("/"));
+        walk3(c, depth + 1);
+      }
+    };
+    walk3(icon, 0);
+    return parts.join("#");
+  }
+
+  // src/component/scan.ts
+  var pathKey = (p) => p.join(".");
+  var isUnder = (p, anc) => p.length > anc.length && anc.every((v, i) => p[i] === v);
+  var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function likeTree(nodes) {
+    var _a;
+    const map = /* @__PURE__ */ new Map();
+    for (const n of nodes) {
+      map.set(pathKey(n.path), {
+        type: n.type,
+        width: n.size.w,
+        height: n.size.h,
+        fills: ((_a = n.fills) != null ? _a : []).map((f) => ({ visible: f.visible, type: f.kind === "image" ? "IMAGE" : f.kind === "solid" ? "SOLID" : f.kind === "gradient" ? "GRADIENT_LINEAR" : "OTHER" })),
+        children: []
+      });
+    }
+    for (const n of nodes) {
+      if (!n.path.length) continue;
+      const parent = map.get(pathKey(n.path.slice(0, -1)));
+      if (parent) parent.children.push(map.get(pathKey(n.path)));
+    }
+    return map;
+  }
+  function iconPaths(snap) {
+    const like = likeTree(snap.nodes);
+    const out = [];
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.changed) continue;
+      if (out.some((r) => isUnder(n.path, r))) continue;
+      if ((n.type === "FRAME" || n.type === "GROUP") && isIconFrame(like.get(pathKey(n.path)))) out.push(n.path);
+    }
+    return out;
+  }
+  function fingerprints(snap) {
+    var _a;
+    const kids = /* @__PURE__ */ new Map();
+    for (const n of snap.nodes) {
+      if (!n.path.length) continue;
+      const k = pathKey(n.path.slice(0, -1));
+      ((_a = kids.get(k)) != null ? _a : kids.set(k, []).get(k)).push(n);
+    }
+    const icons = new Set(iconPaths(snap).map(pathKey));
+    const memo = /* @__PURE__ */ new Map();
+    const order = (k) => {
+      var _a2;
+      return ((_a2 = kids.get(k)) != null ? _a2 : []).slice().sort((a, b) => a.path[a.path.length - 1] - b.path[b.path.length - 1]);
+    };
+    const inner = (n) => icons.has(pathKey(n.path)) ? "ICON" : full(n);
+    const full = (n) => {
+      const k = pathKey(n.path);
+      const hit = memo.get(k);
+      if (hit !== void 0) return hit;
+      const ch = order(k);
+      const out = ch.length ? `${n.type}(${ch.map(inner).join(",")})` : n.type;
+      memo.set(k, out);
+      return out;
+    };
+    for (const n of snap.nodes) full(n);
+    return memo;
+  }
+  function scanCandidates(snap) {
+    var _a;
+    const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
+    const fps = fingerprints(snap);
+    const icons = new Set(iconPaths(snap).map(pathKey));
+    const anc = (n, pick) => {
+      for (let i = 0; i <= n.path.length; i++) {
+        const a = byKey.get(pathKey(n.path.slice(0, i)));
+        if (a && pick(a)) return true;
+      }
+      return false;
+    };
+    const changedUnder = (n) => snap.nodes.some((x) => x.changed && (samePath(x.path, n.path) || isUnder(x.path, n.path)));
+    const out = [];
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.type !== "FRAME") continue;
+      const reasons = [];
+      if (n.insideComponent) reasons.push("insideComponent");
+      if (changedUnder(n)) reasons.push("changed");
+      out.push(__spreadProps(__spreadValues({
+        path: n.path
+      }, n.id ? { nodeId: n.id } : { dupRisk: true }), {
+        name: n.name,
+        icon: icons.has(pathKey(n.path)),
+        hidden: anc(n, (a) => !a.visible),
+        locked: anc(n, (a) => !!a.locked),
+        children: [],
+        fingerprint: (_a = fps.get(pathKey(n.path))) != null ? _a : n.type,
+        status: reasons.length ? "held" : "done",
+        reasons
+      }));
+    }
+    for (const c of out) {
+      let best;
+      for (const p of out) if (isUnder(c.path, p.path) && (!best || p.path.length > best.path.length)) best = p;
+      if (best) {
+        c.parent = best.path;
+        best.children.push(c.path);
+      }
+    }
+    return out;
+  }
+
   // src/component/model.ts
   var CG_LAYER_LIMIT = 2e3;
 
@@ -15170,6 +15312,15 @@
       for (let i = 0; i < kids.length; i++) await walk3(kids[i], [...path, i], childIn);
     };
     await walk3(root, [], false);
+    for (const ip of iconPaths({ rootId: root.id, takenAt: 0, nodes, varNames: {} })) {
+      const sn = nodes.find((x) => x.path.length === ip.length && x.path.every((v, i) => v === ip[i]));
+      if (!(sn == null ? void 0 : sn.id)) continue;
+      try {
+        const live = await figma.getNodeByIdAsync(sn.id);
+        if (live && !live.removed) sn.iconKey = iconKeyOf(live);
+      } catch (e) {
+      }
+    }
     const varNames = {};
     const ids = /* @__PURE__ */ new Set();
     for (const n of nodes) for (const id of Object.values(n.bound)) ids.add(id);
@@ -15181,104 +15332,6 @@
       }
     }
     return { rootId: root.id, takenAt: Date.now(), nodes, varNames, mapFields: 1 };
-  }
-
-  // src/component/scan.ts
-  var pathKey = (p) => p.join(".");
-  var isUnder = (p, anc) => p.length > anc.length && anc.every((v, i) => p[i] === v);
-  var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-  function likeTree(nodes) {
-    var _a;
-    const map = /* @__PURE__ */ new Map();
-    for (const n of nodes) {
-      map.set(pathKey(n.path), {
-        type: n.type,
-        width: n.size.w,
-        height: n.size.h,
-        fills: ((_a = n.fills) != null ? _a : []).map((f) => ({ visible: f.visible, type: f.kind === "image" ? "IMAGE" : f.kind === "solid" ? "SOLID" : f.kind === "gradient" ? "GRADIENT_LINEAR" : "OTHER" })),
-        children: []
-      });
-    }
-    for (const n of nodes) {
-      if (!n.path.length) continue;
-      const parent = map.get(pathKey(n.path.slice(0, -1)));
-      if (parent) parent.children.push(map.get(pathKey(n.path)));
-    }
-    return map;
-  }
-  function iconPaths(snap) {
-    const like = likeTree(snap.nodes);
-    const out = [];
-    for (const n of snap.nodes) {
-      if (!n.path.length || n.insideInstance || n.changed) continue;
-      if (out.some((r) => isUnder(n.path, r))) continue;
-      if ((n.type === "FRAME" || n.type === "GROUP") && isIconFrame(like.get(pathKey(n.path)))) out.push(n.path);
-    }
-    return out;
-  }
-  function fingerprints(snap) {
-    var _a;
-    const kids = /* @__PURE__ */ new Map();
-    for (const n of snap.nodes) {
-      if (!n.path.length) continue;
-      const k = pathKey(n.path.slice(0, -1));
-      ((_a = kids.get(k)) != null ? _a : kids.set(k, []).get(k)).push(n);
-    }
-    const memo = /* @__PURE__ */ new Map();
-    const fp = (n) => {
-      var _a2;
-      const k = pathKey(n.path);
-      const hit = memo.get(k);
-      if (hit !== void 0) return hit;
-      const ch = ((_a2 = kids.get(k)) != null ? _a2 : []).slice().sort((a, b) => a.path[a.path.length - 1] - b.path[b.path.length - 1]);
-      const out = ch.length ? `${n.type}(${ch.map(fp).join(",")})` : n.type;
-      memo.set(k, out);
-      return out;
-    };
-    for (const n of snap.nodes) fp(n);
-    return memo;
-  }
-  function scanCandidates(snap) {
-    var _a;
-    const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
-    const fps = fingerprints(snap);
-    const icons = new Set(iconPaths(snap).map(pathKey));
-    const anc = (n, pick) => {
-      for (let i = 0; i <= n.path.length; i++) {
-        const a = byKey.get(pathKey(n.path.slice(0, i)));
-        if (a && pick(a)) return true;
-      }
-      return false;
-    };
-    const changedUnder = (n) => snap.nodes.some((x) => x.changed && (samePath(x.path, n.path) || isUnder(x.path, n.path)));
-    const out = [];
-    for (const n of snap.nodes) {
-      if (!n.path.length || n.insideInstance || n.type !== "FRAME") continue;
-      const reasons = [];
-      if (n.insideComponent) reasons.push("insideComponent");
-      if (changedUnder(n)) reasons.push("changed");
-      out.push(__spreadProps(__spreadValues({
-        path: n.path
-      }, n.id ? { nodeId: n.id } : { dupRisk: true }), {
-        name: n.name,
-        icon: icons.has(pathKey(n.path)),
-        hidden: anc(n, (a) => !a.visible),
-        locked: anc(n, (a) => !!a.locked),
-        children: [],
-        fingerprint: (_a = fps.get(pathKey(n.path))) != null ? _a : n.type,
-        status: reasons.length ? "held" : "done",
-        reasons
-      }));
-    }
-    for (const c of out) {
-      let best;
-      for (const p of out) if (isUnder(c.path, p.path) && (!best || p.path.length > best.path.length)) best = p;
-      if (best) {
-        c.parent = best.path;
-        best.children.push(c.path);
-      }
-    }
-    return out;
   }
 
   // src/component/group.ts
@@ -15346,18 +15399,44 @@
     instanceMain: (n) => {
       var _a, _b;
       return (_b = (_a = n.instance) == null ? void 0 : _a.mainKey) != null ? _b : "";
+    },
+    icon: (n) => {
+      var _a;
+      return (_a = n.iconKey) != null ? _a : "";
     }
   };
-  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "text"];
+  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "icon", "text"];
+  function iconRels(snap, member) {
+    const out = /* @__PURE__ */ new Set();
+    for (const ip of iconPaths(snap)) if (ip.length > member.length && member.every((v, i) => ip[i] === v)) out.add(pathKey(ip.slice(member.length)));
+    return out;
+  }
+  var underRel = (rel, icons) => {
+    for (const i of icons) if (rel.startsWith(i === "" ? "" : i + ".") && rel !== i) return true;
+    return false;
+  };
+  function snapIconKey(tree, rel) {
+    var _a, _b, _c, _d;
+    const me = tree.get(rel);
+    if (!me) return "\u2205";
+    if (me.iconKey) return me.iconKey;
+    const parts = [`${(_b = (_a = me.exact) == null ? void 0 : _a.w) != null ? _b : me.size.w}x${(_d = (_c = me.exact) == null ? void 0 : _c.h) != null ? _d : me.size.h}`];
+    for (const [k, n] of tree) if (k.startsWith(rel === "" ? "" : rel + ".") && k !== rel) parts.push(`${k.slice(rel.length)}/${n.type}/${n.size.w}x${n.size.h}/${paintKey(n, "fills")}/${paintKey(n, "strokes")}`);
+    return parts.join("#");
+  }
   function diffCells(snap, members) {
     const trees = members.map((m) => subtree(snap, m));
+    const icons = iconRels(snap, members[0]);
     const cells = [];
     for (const kind of DIFF_ORDER) {
       for (const rel of trees[0].keys()) {
+        if (underRel(rel, icons)) continue;
+        const isIcon = icons.has(rel);
+        if (kind === "icon" ? !isIcon : isIcon && kind === "size") continue;
         const ids = /* @__PURE__ */ new Map();
         const part = trees.map((t2) => {
           const n = t2.get(rel);
-          const v = n ? FIELD[kind](n) : "\u2205";
+          const v = !n ? "\u2205" : kind === "icon" ? snapIconKey(t2, rel) : FIELD[kind](n);
           if (!ids.has(v)) ids.set(v, ids.size);
           return ids.get(v);
         });
@@ -15391,6 +15470,42 @@
     const ids = /* @__PURE__ */ new Map();
     return refines(ax.byMember.map((v) => ids.has(v) ? ids.get(v) : (ids.set(v, ids.size), ids.size - 1)), c.part);
   });
+  function colorName(hex) {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+    if (!m) return "Color";
+    const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (sat * 100 < 12) return l * 100 >= 92 ? "White" : l * 100 <= 12 ? "Black" : "Gray";
+    let h = d === 0 ? 0 : max === r ? (g - b) / d % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = Math.round(h * 60);
+    if (h < 0) h += 360;
+    if (h === 360) h = 0;
+    const T = [[14, "Red"], [40, "Orange"], [65, "Yellow"], [90, "Lime"], [150, "Green"], [175, "Teal"], [200, "Cyan"], [250, "Blue"], [275, "Indigo"], [300, "Purple"], [340, "Pink"], [360, "Red"]];
+    return T.find(([up]) => h <= up)[1];
+  }
+  var solidHex = (n) => {
+    var _a;
+    const p = ((_a = n == null ? void 0 : n.fills) != null ? _a : []).find((f) => f.visible);
+    return p && p.kind === "solid" && p.hex ? p.hex.toUpperCase() : null;
+  };
+  function colorAxis(snap, members, cells) {
+    const trees = members.map((m) => subtree(snap, m));
+    const cand = cells.filter((c) => c.kind === "fill").map((c) => ({ c, hexes: trees.map((t2) => solidHex(t2.get(c.rel))) })).filter(({ hexes }) => hexes.every(Boolean) && new Set(hexes).size === hexes.length);
+    if (!cand.length) return null;
+    const depth = (rel) => rel === "" ? 0 : rel.split(".").length;
+    const order = [...trees[0].keys()];
+    cand.sort((a, b) => depth(a.c.rel) - depth(b.c.rel) || order.indexOf(a.c.rel) - order.indexOf(b.c.rel));
+    const seen = /* @__PURE__ */ new Map();
+    const byMember = cand[0].hexes.map((h) => {
+      var _a;
+      const nm = colorName(h);
+      const k = ((_a = seen.get(nm)) != null ? _a : 0) + 1;
+      seen.set(nm, k);
+      return k > 1 ? `${nm} ${k}` : nm;
+    });
+    return { axis: "Color", values: [...byMember], byMember };
+  }
   function parentNamePath(byKey, p) {
     var _a, _b;
     const names = [];
@@ -15468,6 +15583,16 @@
       const conflict = evidence.some((e) => e.verdict === "conflict");
       const changed = b.some((c) => c.reasons.includes("changed"));
       if (!conflict && support < 2 && !changed) continue;
+      let colorSet = false;
+      let swapOnly = false;
+      if (!axes.length && !conflict && !changed && support >= 2) {
+        const ax = colorAxis(snap, members, ntCells);
+        if (ax) {
+          axes.push(ax);
+          colorSet = true;
+        } else if (ntCells.length && ntCells.every((c) => c.kind === "icon")) swapOnly = true;
+      }
+      const iconSlots = colorSet || swapOnly ? [...new Set(ntCells.filter((c) => c.kind === "icon").map((c) => c.rel))].map((rel) => ({ rel, keys: members.map((m) => snapIconKey(subtree(snap, m), rel)) })) : [];
       const total = axes.reduce((p, a) => p * a.values.length, 1);
       const combos = members.map((_, i) => axes.map((a) => a.byMember[i]));
       const seen = /* @__PURE__ */ new Map();
@@ -15482,7 +15607,7 @@
       };
       if (axes.length) walk3(0, []);
       const dupes = [...seen.values()].filter((n) => n > 1).reduce((s, n) => s + n, 0);
-      const g = __spreadProps(__spreadValues({
+      const g = __spreadValues(__spreadValues(__spreadProps(__spreadValues({
         label: "",
         members,
         fingerprint: b[0].fingerprint,
@@ -15493,9 +15618,10 @@
         diffs: cellsToDiffs(cells.filter((c) => !coveredByAxis(c, axes))),
         // 축으로 만들지 못한 차이(VAR-008 — "차이:" 줄)
         combos: { total, found: axes.length ? seen.size : 1, missing, dupes: axes.length ? dupes : 0 }
-      });
+      }), colorSet ? { colorAxis: true } : {}), iconSlots.length ? { iconSlots } : {});
       if (changed) g.heldWhy = "changed";
       else if (conflict) g.heldWhy = "conflict";
+      else if (swapOnly) g.status = "swap";
       else if (!axes.length) g.heldWhy = "noAxis";
       if (g.heldWhy) {
         g.status = "held";
@@ -15506,7 +15632,7 @@
     return groups;
   }
   function singleCandidates(cands, groups) {
-    const inSet = new Set(groups.filter((g) => g.status === "set").flatMap((g) => g.members.map(pathKey)));
+    const inSet = new Set(groups.filter((g) => g.status === "set" || g.status === "swap").flatMap((g) => g.members.map(pathKey)));
     return cands.filter((c) => c.status === "done" && !inSet.has(pathKey(c.path))).map((c) => c.path);
   }
 
@@ -15605,6 +15731,7 @@
   var comboKey2 = (d, member) => d.byMember[member].join(".");
   function draftKind(g) {
     if (g.status === "set") return "set";
+    if (g.status === "swap") return "swap";
     return g.heldWhy === "noAxis" ? "noAxis" : "blocked";
   }
   var lastSeg2 = (s) => {
@@ -15660,6 +15787,9 @@
         hints: pf ? pf.hints : g.members.map(() => ""),
         prefill: (_a = pf == null ? void 0 : pf.from) != null ? _a : null
       };
+    }
+    if (kind === "swap") {
+      return { key, kind, state: "none", axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: 0, use: { "": 0 }, hints: g.members.map(() => ""), prefill: null };
     }
     const axes = g.axes.map((a) => ({ name: { name: a.axis, origin: "suggested" }, values: a.values.map((v) => ({ name: v, origin: "suggested" })) }));
     const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => {
@@ -15721,6 +15851,7 @@
   var BAD = /[=,]/;
   function validateDraft(d) {
     if (d.kind === "blocked") return "blocked";
+    if (d.kind === "swap") return d.defaultMember >= 0 && d.defaultMember < d.byMember.length ? null : "noDefault";
     const dupes = dupeCombos(d);
     if (Object.entries(dupes).some(([c, ms]) => {
       var _a;
@@ -16318,12 +16449,12 @@
     if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
     return JSON.stringify(v != null ? v : null);
   }
-  var r22 = (n) => Math.round(n * 100) / 100;
+  var r23 = (n) => Math.round(n * 100) / 100;
   async function guardSig(id) {
     var _a, _b, _c;
     const n = await figma.getNodeByIdAsync(id).catch(() => null);
     if (!alive4(n)) return null;
-    return stable([(_a = n.boundVariables) != null ? _a : {}, r22(n.width), r22(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r22((_c = n.rotation) != null ? _c : 0)]);
+    return stable([(_a = n.boundVariables) != null ? _a : {}, r23(n.width), r23(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r23((_c = n.rotation) != null ? _c : 0)]);
   }
   async function varSnapshot() {
     try {
@@ -17146,7 +17277,7 @@
   var lastApply = null;
   var round3 = (x) => Math.round(x);
   var sameBox = (a, b) => !!a && !!b && round3(a.x) === round3(b.x) && round3(a.y) === round3(b.y) && round3(a.width) === round3(b.width) && round3(a.height) === round3(b.height);
-  var paintsKey = (n, k) => {
+  var paintsKey2 = (n, k) => {
     try {
       const v = n[k];
       return typeof v === "symbol" ? "mixed" : JSON.stringify(v != null ? v : null);
@@ -17189,7 +17320,7 @@
       if (!(k in t2) || !(k in i)) continue;
       const tv = t2[k];
       if (typeof tv === "symbol") continue;
-      if (paintsKey(t2, k) !== paintsKey(i, k)) i[k] = tv;
+      if (paintsKey2(t2, k) !== paintsKey2(i, k)) i[k] = tv;
     }
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];
@@ -17209,7 +17340,7 @@
     }
     if (t2.visible !== i.visible) return false;
     if (t2.type === "TEXT" && i.type === "TEXT" && t2.characters !== i.characters) return false;
-    for (const k of ["fills", "strokes"]) if (k in t2 && k in i && paintsKey(t2, k) !== paintsKey(i, k)) return false;
+    for (const k of ["fills", "strokes"]) if (k in t2 && k in i && paintsKey2(t2, k) !== paintsKey2(i, k)) return false;
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];
     for (let x = 0; x < Math.min(a.length, b.length); x++) if (!await verifyBeforeHide(a[x], b[x], false)) return false;
