@@ -408,32 +408,36 @@
     "cg.toMake": "3 Create \u2192",
     "cg.backPreview": "\u2039 2 Preview",
     "cg.backList": "\u2039 Back to list",
-    "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} set {a#candidate|candidates} \xB7 {b} single",
-    "cg.previewHint": "Turn on what to create. Sets will look like this.",
-    "cg.previewHintNone": " Nothing is on yet.",
-    "cg.pvSecSet": "Sets \xB7 {s} / {a} on",
-    "cg.pvSecSingle": "Single components \xB7 {s} / {b} on",
-    "cg.pvSecBlocked": "Groups that can't be sets \xB7 {c}",
+    "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} component {a#set|sets} \xB7 {b} {b#component|components}",
+    "cg.pvApplied": " \xB7 {a} already applied",
+    "cg.previewHint": "Sets that are ready are on. Turn off what you don\u2019t need.",
+    "cg.previewHintNone": "Turn on what to create.",
+    "cg.pvSecSet": "Component sets \xB7 {s} / {a} on",
+    "cg.pvSecSingle": "Components \xB7 {s} / {b} on",
+    "cg.pvSecBlocked": "Can\u2019t combine \xB7 {c}",
     "cg.pvDetail": "Analysis details \xB7 {i} existing {i#instance|instances} \xB7 {j} {j#icon|icons}",
     "cg.detailName": "Analysis details",
     "cg.pvVariant": "{v} {v#variant|variants}",
     "cg.pvVariantOf": "{s} of {m} {m#variant|variants}",
-    "cg.offFixNote": "Set it up to turn it on",
-    "cg.pvAfterConfig": "Properties and variables show after setup",
-    "cg.pvFix": " \xB7 fix the setup",
+    "cg.offFixNote": "Finish the variants first",
+    "cg.pvAfterConfig": "Properties and variables show once the variants are done",
+    "cg.pvFix": " \xB7 fix the variants",
     "cg.pvKind.TEXT": "Text",
     "cg.pvKind.BOOLEAN": "Boolean",
     "cg.pvKind.INSTANCE_SWAP": "Swap",
     "cg.pvMore": " +{n} more",
+    "cg.thumbMore": "+{n}",
+    "cg.pvMoreBtn": "More \xB7 {c} can\u2019t combine \xB7 analysis details",
+    "cg.pvMoreBtn0": "More \xB7 analysis details",
     "cg.pvNameErr": " \xB7 {x} name {x#error|errors}",
     "cg.pvPropNone": "No properties",
-    "cg.pvSummary": "{k} {k#unit|units} \xB7 {n} {n#variant|variants}",
-    "cg.pvLockFix": "Fix the set setup",
+    "cg.pvSummary": "{k} {k#item|items} \xB7 {n} {n#variant|variants}",
+    "cg.pvLockFix": "Fix the variants first",
     "cg.pvBandSet": "As a set",
     "cg.pvBandOne": "As a component",
     "cg.pvBandAxes": "{axes} = {variant} \xB7 default {combo}",
     "cg.pvBandProps": "{p} {p#property|properties}",
-    "cg.tabConfig": "Setup",
+    "cg.tabConfig": "Variants",
     "cg.tabPropsN": "Properties {p}",
     "cg.tabMapN": "Variables {r}",
     "cg.pvCombosHead": "Variants to create \xB7 {s} / {m}",
@@ -451,23 +455,23 @@
     "cg.peekError": "Couldn't read the selection \u2014 select again",
     "cg.analyze": "Analyze",
     "cg.analyzing": "Analyzing\u2026",
-    "cg.reanalyze": "Analyze again",
+    "cg.reanalyze": "Refresh",
     "cg.treeHead": "Layer structure",
     "cg.candHead": "Analysis result",
-    "cg.candSub": "(suggestions \u2014 nothing chosen yet)",
+    "cg.candSub": "(what we found)",
     "cg.secSummary": "Summary",
-    "cg.summary": "Candidates {n} \xB7 sets {g} \xB7 singles {s} \xB7 instances {i}",
-    "cg.summaryHeld": "Hold {h}",
+    "cg.summary": "Found {n} \xB7 sets {g} \xB7 components {s} \xB7 instances {i}",
+    "cg.summaryHeld": "Not included {h}",
     "cg.statusDone": "Analysis done",
-    "cg.secSets": "Component set candidates",
+    "cg.secSets": "Component sets found",
     "cg.setHead": "{label} \xD7 {k}",
-    "cg.evCount": "{e} {e#reason|reasons}",
+    "cg.evCount": "{e} {e#clue|clues}",
     "cg.ev.namePattern": "Name pattern:",
     "cg.ev.parentPath": "Parent path:",
     "cg.ev.propDiff": "Property differences:",
     "cg.evParent": "Same parent {name}",
-    "cg.evConflictName": "Conflict \u2014 base names {names}",
-    "cg.evConflictDiff": "Conflict \u2014 differences scattered across members: {d}",
+    "cg.evConflictName": "Shapes differ \u2014 base names {names}",
+    "cg.evConflictDiff": "Shapes differ \u2014 differences don\u2019t line up: {d}",
     "cg.evSupport": "Supports \u2014 {d}",
     "cg.evNone.singleLevel": "Doesn't apply \u2014 one name level",
     "cg.evNone.noAxisWords": "Doesn't apply \u2014 no Variant words",
@@ -487,30 +491,30 @@
     "cg.missingLabel": "Missing variants:",
     "cg.missingTail": "{list} \u2014 won't create",
     "cg.dupes": "{k} identical variants \u2014 only one can be used",
-    "cg.membersLabel": "Members:",
-    "cg.secSingles": "Single component candidates",
-    "cg.grpPlain": "Regular candidates",
-    "cg.grpIcon": "Icon frame candidates",
+    "cg.membersLabel": "Frames:",
+    "cg.secSingles": "Components found",
+    "cg.grpPlain": "Frames",
+    "cg.grpIcon": "Icon frames",
     "cg.secInstances": "Existing instances",
-    "cg.secProps": "Property candidates",
+    "cg.secProps": "Properties found",
     "cg.grpText": "Text",
     "cg.grpBoolean": "Boolean",
-    "cg.secHeld": "Hold \xB7 left out",
-    "cg.held.conflict": "Hold \xB7 conflict",
-    "cg.held.noAxis": "Hold \xB7 no Variant",
-    "cg.held.changed": "Hold \xB7 changed while analyzing",
-    "cg.held.insideComponent": "Hold \xB7 inside a component",
-    "cg.heldMembersNote": "Members are also in single candidates",
-    "cg.noAxisNote": "Add a Variant to turn it on",
+    "cg.secHeld": "Not included",
+    "cg.held.conflict": "Not included \xB7 shapes differ",
+    "cg.held.noAxis": "Not included \xB7 no variant names",
+    "cg.held.changed": "Not included \xB7 changed while analyzing",
+    "cg.held.insideComponent": "Not included \xB7 inside a component",
+    "cg.heldMembersNote": "These frames can still be made one by one",
+    "cg.noAxisNote": "Name the options to turn it on",
     "cg.none": "None",
-    "cg.tailCand": "Candidate",
+    "cg.tailCand": "Found",
     "cg.tailLocked": "Locked",
     "cg.tailComponent": "Existing component \u2014 unchanged",
-    "cg.tailParent": "In parent candidate {name}",
+    "cg.tailParent": "Inside {name}",
     "cg.tailIn": "In {name}",
     "cg.tailInHint": "In {name} ({hint})",
-    "cg.tailBoolLink": "Also a Boolean candidate",
-    "cg.tailCandLink": "Also a candidate",
+    "cg.tailBoolLink": "Can also be a Boolean",
+    "cg.tailCandLink": "Can also be a component",
     "cg.mixed": "Mixed styles",
     "cg.tailHorizontal": "Horizontal",
     "cg.tailVertical": "Vertical",
@@ -527,8 +531,8 @@
     "cg.tailHiddenNow": "Hidden now",
     "cg.tailIcon": "Icon",
     "cg.moreRows": "{n} more {n#row|rows}",
-    "cg.boundSummary": "{n} {n#spot|spots} with variables \u2014 {groupsPart}",
-    "cg.boundNone": "No spots with variables",
+    "cg.boundSummary": "{n} {n#place|places} use variables \u2014 {groupsPart}",
+    "cg.boundNone": "Nothing uses variables",
     "cg.bound.fill": "Fill {n}",
     "cg.bound.stroke": "Stroke {n}",
     "cg.bound.space": "Padding \xB7 gap {n}",
@@ -542,11 +546,11 @@
     "cg.err.tooMany": "Too many layers \u2014 the limit is 2,000",
     "cg.errAction": "Select the frame again, then analyze",
     // 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a · CG7-D1–CG7-D9)
-    "cg.blocked.conflict": "Conflict \u2014 single components only",
+    "cg.blocked.conflict": "Shapes differ \u2014 make them one by one",
     "cg.blocked.changed": "Changed while analyzing \u2014 analyze again",
-    "cg.subHintSet": "Edit Variant names and values. Pick the default variant from found ones. Filled by analysis",
-    "cg.subHintNoAxis": "Name a Variant and values to make a set. Values come from the {from}.",
-    "cg.subHintNoAxisPlain": "Name a Variant and values to make a set.",
+    "cg.subHintSet": "Rename variants and values if you like. Pick the default. \u201CAuto\u201D means we filled it in",
+    "cg.subHintNoAxis": "Name the variant and its values to combine these. Values come from the {from}.",
+    "cg.subHintNoAxisPlain": "Name the variant and its values to combine these.",
     "cg.prefill.instanceMain": "main component name",
     "cg.prefill.fill": "fill color",
     "cg.auto": "Auto",
@@ -554,48 +558,48 @@
     "cg.axisValues": "Values",
     "cg.axisPlaceholder": "e.g. Type \xB7 State",
     "cg.colDefault": "Default",
-    "cg.colMember": "Member",
+    "cg.colMember": "Frame",
     "cg.colCombo": "Variant",
     "cg.colValue": "Value",
-    "cg.colUse": "Member to use",
+    "cg.colUse": "Frame to use",
     "cg.defaultAria": "{name} \u2014 default variant",
-    "cg.useAria": "{name} \u2014 member for this variant",
+    "cg.useAria": "{name} \u2014 frame for this variant",
     "cg.valueAria": "{name} \u2014 value",
     "cg.axisAria": "Variant {n} name",
     "cg.valueOfAria": "Variant {n} value {v}",
     "cg.missingLine": "Missing variants: {list} \u2014 won't create",
-    "cg.issue.dupPick": "Pick one member for each repeated variant",
+    "cg.issue.dupPick": "Some frames look the same \u2014 pick one for each",
     "cg.issue.axisEmpty": "Enter a Variant name",
     "cg.issue.badChar": "Names can't use = or ,",
     "cg.issue.axisDup": "Variant names can't repeat",
     "cg.issue.values": "Values can't repeat or be empty",
     "cg.issue.noDefault": "Pick a default variant",
-    "cg.blockedHint.conflict": "Conflicting reasons \u2014 use single components instead",
-    "cg.blockedHint.changed": "Members changed while analyzing \u2014 analyze again",
+    "cg.blockedHint.conflict": "These frames differ too much to combine. Turn them on under Components",
+    "cg.blockedHint.changed": "Frames changed while analyzing \u2014 analyze again",
     "cg.setScopeMissing": " \xB7 {x} missing {x#variant|variants} won't be created",
     "cg.defaultTail": "{name} \xB7 default",
     "cg.defaultLocked": "Default variant can't be off \u2014 change it above",
     "cg.notMade": "{combo} \u2014 won't create",
-    "cg.tailConflictMember": "Member of a conflict group",
+    "cg.tailConflictMember": "Shapes differ from similar frames",
     "cg.tailChangedMember": "Changed while analyzing",
     "cg.stepMake": "Create",
-    "cg.makeHint": "Check the sets and singles to create. Ones turned off won't be created.",
+    "cg.makeHint": "Check what to create. Ones turned off won\u2019t be created.",
     "cg.makeSetTail": "{m} of {p} found \xB7 {s} to create",
-    "cg.makeForced": "Required \xB7 child",
-    "cg.makeCycle": "Loop \xB7 Hold",
-    "cg.makeSummary": "{k} {k#unit|units} \xB7 {n} {n#variant|variants} to create",
+    "cg.makeForced": "Inside another \u2014 created with it",
+    "cg.makeCycle": "Contains itself \u2014 skipped",
+    "cg.makeSummary": "{k} {k#item|items} \xB7 {n} {n#variant|variants} to create",
     // B.109 5단계 매핑(generator.md §3.4 — 2026-12-14 정밀 시안 확정 문구)
     "cg.stepMap": "Variables",
     "cg.mapOld": "Older analysis lacks size and color \u2014 analyze again",
     "cg.mapReading": "Reading variables\u2026",
     "cg.mapTailErr": " \xB7 {x} {x#error|errors}",
     "cg.mapNone": "No variables to connect",
-    "cg.mapSummary": "{r} {r#spot|spots} to connect",
+    "cg.mapSummary": "{r} variable {r#link|links}",
     "cg.mapLockErr": "Turn off mismatched connections or choose other variables",
     "cg.mapLockMake": "Can create after variables are read",
     "cg.mapSubHint": "Only variables with the same value. Chosen automatically",
     "cg.mapDefault": " \xB7 default",
-    "cg.mapColTarget": "Spot",
+    "cg.mapColTarget": "Where",
     "cg.mapColCur": "Current value",
     "cg.mapColVar": "Variable",
     "cg.mapColVal": "Variable value",
@@ -646,11 +650,11 @@
     "cg.propSt.mixed": "Mixed styles",
     "cg.propDiffersTip": "Values differ by variant, so it stays a variant difference",
     "cg.makePropTail": " \xB7 {p} {p#property|properties}",
-    "cg.makeMapTail": " \xB7 {r} {r#spot|spots} to connect",
+    "cg.makeMapTail": " \xB7 {r} variable {r#link|links}",
     "cg.makeMapReading": " \xB7 reading variables\u2026",
     "cg.make": "Create",
-    "cg.makeNone": "Turn on at least one unit",
-    "cg.needChild": "A child component is required",
+    "cg.makeNone": "Turn on at least one item",
+    "cg.needChild": "It\u2019s inside another \u2014 it has to be created too",
     "cg.nextNone": "Turn on at least one item",
     "cg.planErr": "The plan has things to fix",
     "cg.planIssue.propName": "Property name is empty",
@@ -683,14 +687,14 @@
     "cg.genReason.cancelHalf": "Canceled before finishing",
     "cg.genReason.cancelNone": "Canceled, not created",
     "cg.genReason.hasInstance": "Kept because it has instances",
-    "cg.genReason.childFail": "Couldn't place the child component",
+    "cg.genReason.childFail": "Couldn\u2019t place the component inside it",
     "cg.genReason.save": "Couldn't save the record",
     "cg.genReason.error": "Couldn't create",
     "cg.genReason.deleteFail": "Couldn't delete",
-    "cg.genReason.unclear": "Doesn't match the record \xB7 Hold",
+    "cg.genReason.unclear": "Doesn\u2019t match the record \xB7 skipped",
     "cg.genReason.mapChanged": "Variable connections don't match \xB7 check in 2 Preview",
     "cg.genReason.mapFail": "Couldn't connect variables",
-    "cg.genReason.propChanged": "Property spots changed \xB7 check in 2 Preview",
+    "cg.genReason.propChanged": "Properties changed \xB7 check in 2 Preview",
     "cg.genReason.propFail": "Couldn't create properties",
     "cg.genReason.verify": "Check after creating didn't match",
     "cg.resVarChanged": "Variables changed during the run",
@@ -701,12 +705,12 @@
     "cg.leftBand": "{n} couldn't be deleted",
     "cg.recOne": "1 unfinished run",
     "cg.recMany": "{n} unfinished runs",
-    "cg.recRow": "{name} \xB7 {at} \xB7 unit {i}/{m}",
+    "cg.recRow": "{name} \xB7 {at} \xB7 item {i}/{m}",
     "cg.recOrphan": "{name} \xB7 no record",
     "cg.resume": "Continue",
     "cg.discard": "Delete",
     "cg.err.planStale": "The analysis record changed",
-    "cg.errAction.planStale": "Analyze again",
+    "cg.errAction.planStale": "Refresh",
     "cg.err.genBusy": "Another run is in progress",
     "cg.err.genGone": "Couldn't find this run's record",
     "cg.err.genSave": "Couldn't save the record",
@@ -742,6 +746,12 @@
     "cg.applyEx.layout": "Can't move the position to an instance",
     "cg.applyEx.values": "Can't move values to an instance",
     "cg.applyEx.vars": "Can't move variable connections",
+    "cg.applyEx.iconMissing": "No matching icon",
+    "cg.diff.icon": "{k} {k#icon|icons}",
+    "cg.iconSlotTail": "Used as Icon in {name}",
+    "cg.makeIcons": " \xB7 {n} {n#icon|icons}",
+    "cg.anSwapTail": "One component \xB7 Swap Icon",
+    "cg.swapInnerTail": "Part of {name}",
     "cg.applyChecking": "Checking targets\u2026",
     "cg.applyEmpty": "No targets \u2014 select on the canvas, then add",
     "cg.applyAddSel": "Add selection",
@@ -797,9 +807,10 @@
     "cg.errAction.applySave": "Press \u201CTry again\u201D",
     "cg.err.applyBusy": "Another task is in progress",
     "cg.err.applyGone": "Couldn't find this apply record",
-    "cg.reanalyzeConfirm": "Analyzing again clears what you set in Preview",
+    "cg.reanalyzeConfirm": "Refreshing clears what you set in Preview",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "Loaded the earlier analysis",
+    "cg.loadedStale": "Loaded the earlier analysis \xB7 The frame has changed. Refresh to update.",
     "cg.err.save": "Couldn't save the analysis",
     "cg.errAction.save": "Press \u201CTry again\u201D",
     "cg.err.planSave": "Couldn't save your choices",
@@ -11287,8 +11298,8 @@
     if (!p || !surface || !p.color) return null;
     const nodeOp = surface.opacity;
     const op = (typeof p.opacity === "number" ? p.opacity : 1) * (typeof nodeOp === "number" ? nodeOp : 1);
-    const r23 = (v) => (Math.round(v * 100) / 100).toFixed(2);
-    return [p.color.r, p.color.g, p.color.b, op].map(r23).join(",");
+    const r24 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    return [p.color.r, p.color.g, p.color.b, op].map(r24).join(",");
   }
   function oneCellColorDiffers(cells) {
     var _a;
@@ -15053,6 +15064,155 @@
     return { n: kids.length };
   }
 
+  // src/component/iconkey.ts
+  var GEN_ICON_KEY = "dsl.cg.genIcon";
+  var r22 = (v) => typeof v === "number" ? String(Math.round(v * 100) / 100) : "";
+  function hash32(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(36);
+  }
+  var paintsKey = (v) => {
+    if (!Array.isArray(v)) return "";
+    return v.filter((p) => p && p.visible !== false).map((p) => {
+      var _a, _b;
+      const q = p;
+      const c = q.color ? `${r22(q.color.r)},${r22(q.color.g)},${r22(q.color.b)}` : "";
+      return `${(_a = q.type) != null ? _a : ""}:${c}:${r22((_b = q.opacity) != null ? _b : 1)}`;
+    }).join("|");
+  };
+  var pathsKey = (v) => {
+    if (!Array.isArray(v) || !v.length) return "";
+    return hash32(v.map((p) => {
+      var _a, _b;
+      return `${(_a = p.windingRule) != null ? _a : ""}:${(_b = p.data) != null ? _b : ""}`;
+    }).join(";"));
+  };
+  function iconKeyOf(icon) {
+    const parts = [`${r22(icon.width)}x${r22(icon.height)}`];
+    const walk3 = (n, depth) => {
+      var _a, _b;
+      for (const c of (_a = n.children) != null ? _a : []) {
+        parts.push([depth, c.type, r22(c.x), r22(c.y), r22(c.width), r22(c.height), c.visible === false ? "h" : "", paintsKey(c.fills), paintsKey(c.strokes), r22(c.strokeWeight), pathsKey(c.vectorPaths), String((_b = c.booleanOperation) != null ? _b : ""), r22(c.pointCount)].join("/"));
+        walk3(c, depth + 1);
+      }
+    };
+    walk3(icon, 0);
+    return parts.join("#");
+  }
+  function iconCompName(layerName) {
+    const tail = layerName.slice(layerName.lastIndexOf(":") + 1).trim();
+    const base = tail || layerName.trim();
+    return base ? `Icon / ${base}` : "Icon";
+  }
+
+  // src/component/scan.ts
+  var pathKey = (p) => p.join(".");
+  var isUnder = (p, anc) => p.length > anc.length && anc.every((v, i) => p[i] === v);
+  var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function likeTree(nodes) {
+    var _a;
+    const map = /* @__PURE__ */ new Map();
+    for (const n of nodes) {
+      map.set(pathKey(n.path), {
+        type: n.type,
+        width: n.size.w,
+        height: n.size.h,
+        fills: ((_a = n.fills) != null ? _a : []).map((f) => ({ visible: f.visible, type: f.kind === "image" ? "IMAGE" : f.kind === "solid" ? "SOLID" : f.kind === "gradient" ? "GRADIENT_LINEAR" : "OTHER" })),
+        children: []
+      });
+    }
+    for (const n of nodes) {
+      if (!n.path.length) continue;
+      const parent = map.get(pathKey(n.path.slice(0, -1)));
+      if (parent) parent.children.push(map.get(pathKey(n.path)));
+    }
+    return map;
+  }
+  function iconPaths(snap) {
+    const like = likeTree(snap.nodes);
+    const out = [];
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.changed) continue;
+      if (out.some((r) => isUnder(n.path, r))) continue;
+      if ((n.type === "FRAME" || n.type === "GROUP") && isIconFrame(like.get(pathKey(n.path)))) out.push(n.path);
+    }
+    return out;
+  }
+  function fingerprints(snap) {
+    var _a;
+    const kids = /* @__PURE__ */ new Map();
+    for (const n of snap.nodes) {
+      if (!n.path.length) continue;
+      const k = pathKey(n.path.slice(0, -1));
+      ((_a = kids.get(k)) != null ? _a : kids.set(k, []).get(k)).push(n);
+    }
+    const icons = new Set(iconPaths(snap).map(pathKey));
+    const memo = /* @__PURE__ */ new Map();
+    const order = (k) => {
+      var _a2;
+      return ((_a2 = kids.get(k)) != null ? _a2 : []).slice().sort((a, b) => a.path[a.path.length - 1] - b.path[b.path.length - 1]);
+    };
+    const inner = (n) => icons.has(pathKey(n.path)) ? "ICON" : full(n);
+    const full = (n) => {
+      const k = pathKey(n.path);
+      const hit = memo.get(k);
+      if (hit !== void 0) return hit;
+      const ch = order(k);
+      const out = ch.length ? `${n.type}(${ch.map(inner).join(",")})` : n.type;
+      memo.set(k, out);
+      return out;
+    };
+    for (const n of snap.nodes) full(n);
+    return memo;
+  }
+  function scanCandidates(snap) {
+    var _a;
+    const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
+    const fps = fingerprints(snap);
+    const icons = new Set(iconPaths(snap).map(pathKey));
+    const anc = (n, pick) => {
+      for (let i = 0; i <= n.path.length; i++) {
+        const a = byKey.get(pathKey(n.path.slice(0, i)));
+        if (a && pick(a)) return true;
+      }
+      return false;
+    };
+    const changedUnder = (n) => snap.nodes.some((x) => x.changed && (samePath(x.path, n.path) || isUnder(x.path, n.path)));
+    const out = [];
+    for (const n of snap.nodes) {
+      if (!n.path.length || n.insideInstance || n.type !== "FRAME") continue;
+      if (anc(n, (a) => !!a.applied)) continue;
+      const reasons = [];
+      if (n.insideComponent) reasons.push("insideComponent");
+      if (changedUnder(n)) reasons.push("changed");
+      out.push(__spreadProps(__spreadValues({
+        path: n.path
+      }, n.id ? { nodeId: n.id } : { dupRisk: true }), {
+        name: n.name,
+        icon: icons.has(pathKey(n.path)),
+        hidden: anc(n, (a) => !a.visible),
+        locked: anc(n, (a) => !!a.locked),
+        children: [],
+        fingerprint: (_a = fps.get(pathKey(n.path))) != null ? _a : n.type,
+        status: reasons.length ? "held" : "done",
+        reasons
+      }));
+    }
+    for (const c of out) {
+      let best;
+      for (const p of out) if (isUnder(c.path, p.path) && (!best || p.path.length > best.path.length)) best = p;
+      if (best) {
+        c.parent = best.path;
+        best.children.push(c.path);
+      }
+    }
+    return out;
+  }
+
   // src/component/model.ts
   var CG_LAYER_LIMIT = 2e3;
 
@@ -15205,6 +15365,25 @@
       for (let i = 0; i < kids.length; i++) await walk3(kids[i], [...path, i], childIn);
     };
     await walk3(root, [], false);
+    for (const sn of nodes) {
+      if (!sn.path.length || !sn.id || sn.type !== "FRAME" || sn.visible) continue;
+      try {
+        const live = await figma.getNodeByIdAsync(sn.id);
+        const rb = live && !live.removed ? live.getPluginData("dsl.cg.replacedBy") : "";
+        const inst = rb ? await figma.getNodeByIdAsync(rb) : null;
+        if (inst && !inst.removed) sn.applied = true;
+      } catch (e) {
+      }
+    }
+    for (const ip of iconPaths({ rootId: root.id, takenAt: 0, nodes, varNames: {} })) {
+      const sn = nodes.find((x) => x.path.length === ip.length && x.path.every((v, i) => v === ip[i]));
+      if (!(sn == null ? void 0 : sn.id)) continue;
+      try {
+        const live = await figma.getNodeByIdAsync(sn.id);
+        if (live && !live.removed) sn.iconKey = iconKeyOf(live);
+      } catch (e) {
+      }
+    }
     const varNames = {};
     const ids = /* @__PURE__ */ new Set();
     for (const n of nodes) for (const id of Object.values(n.bound)) ids.add(id);
@@ -15216,104 +15395,6 @@
       }
     }
     return { rootId: root.id, takenAt: Date.now(), nodes, varNames, mapFields: 1 };
-  }
-
-  // src/component/scan.ts
-  var pathKey = (p) => p.join(".");
-  var isUnder = (p, anc) => p.length > anc.length && anc.every((v, i) => p[i] === v);
-  var samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-  function likeTree(nodes) {
-    var _a;
-    const map = /* @__PURE__ */ new Map();
-    for (const n of nodes) {
-      map.set(pathKey(n.path), {
-        type: n.type,
-        width: n.size.w,
-        height: n.size.h,
-        fills: ((_a = n.fills) != null ? _a : []).map((f) => ({ visible: f.visible, type: f.kind === "image" ? "IMAGE" : f.kind === "solid" ? "SOLID" : f.kind === "gradient" ? "GRADIENT_LINEAR" : "OTHER" })),
-        children: []
-      });
-    }
-    for (const n of nodes) {
-      if (!n.path.length) continue;
-      const parent = map.get(pathKey(n.path.slice(0, -1)));
-      if (parent) parent.children.push(map.get(pathKey(n.path)));
-    }
-    return map;
-  }
-  function iconPaths(snap) {
-    const like = likeTree(snap.nodes);
-    const out = [];
-    for (const n of snap.nodes) {
-      if (!n.path.length || n.insideInstance || n.changed) continue;
-      if (out.some((r) => isUnder(n.path, r))) continue;
-      if ((n.type === "FRAME" || n.type === "GROUP") && isIconFrame(like.get(pathKey(n.path)))) out.push(n.path);
-    }
-    return out;
-  }
-  function fingerprints(snap) {
-    var _a;
-    const kids = /* @__PURE__ */ new Map();
-    for (const n of snap.nodes) {
-      if (!n.path.length) continue;
-      const k = pathKey(n.path.slice(0, -1));
-      ((_a = kids.get(k)) != null ? _a : kids.set(k, []).get(k)).push(n);
-    }
-    const memo = /* @__PURE__ */ new Map();
-    const fp = (n) => {
-      var _a2;
-      const k = pathKey(n.path);
-      const hit = memo.get(k);
-      if (hit !== void 0) return hit;
-      const ch = ((_a2 = kids.get(k)) != null ? _a2 : []).slice().sort((a, b) => a.path[a.path.length - 1] - b.path[b.path.length - 1]);
-      const out = ch.length ? `${n.type}(${ch.map(fp).join(",")})` : n.type;
-      memo.set(k, out);
-      return out;
-    };
-    for (const n of snap.nodes) fp(n);
-    return memo;
-  }
-  function scanCandidates(snap) {
-    var _a;
-    const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
-    const fps = fingerprints(snap);
-    const icons = new Set(iconPaths(snap).map(pathKey));
-    const anc = (n, pick) => {
-      for (let i = 0; i <= n.path.length; i++) {
-        const a = byKey.get(pathKey(n.path.slice(0, i)));
-        if (a && pick(a)) return true;
-      }
-      return false;
-    };
-    const changedUnder = (n) => snap.nodes.some((x) => x.changed && (samePath(x.path, n.path) || isUnder(x.path, n.path)));
-    const out = [];
-    for (const n of snap.nodes) {
-      if (!n.path.length || n.insideInstance || n.type !== "FRAME") continue;
-      const reasons = [];
-      if (n.insideComponent) reasons.push("insideComponent");
-      if (changedUnder(n)) reasons.push("changed");
-      out.push(__spreadProps(__spreadValues({
-        path: n.path
-      }, n.id ? { nodeId: n.id } : { dupRisk: true }), {
-        name: n.name,
-        icon: icons.has(pathKey(n.path)),
-        hidden: anc(n, (a) => !a.visible),
-        locked: anc(n, (a) => !!a.locked),
-        children: [],
-        fingerprint: (_a = fps.get(pathKey(n.path))) != null ? _a : n.type,
-        status: reasons.length ? "held" : "done",
-        reasons
-      }));
-    }
-    for (const c of out) {
-      let best;
-      for (const p of out) if (isUnder(c.path, p.path) && (!best || p.path.length > best.path.length)) best = p;
-      if (best) {
-        c.parent = best.path;
-        best.children.push(c.path);
-      }
-    }
-    return out;
   }
 
   // src/component/group.ts
@@ -15381,18 +15462,44 @@
     instanceMain: (n) => {
       var _a, _b;
       return (_b = (_a = n.instance) == null ? void 0 : _a.mainKey) != null ? _b : "";
+    },
+    icon: (n) => {
+      var _a;
+      return (_a = n.iconKey) != null ? _a : "";
     }
   };
-  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "text"];
+  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "icon", "text"];
+  function iconRels(snap, member) {
+    const out = /* @__PURE__ */ new Set();
+    for (const ip of iconPaths(snap)) if (ip.length > member.length && member.every((v, i) => ip[i] === v)) out.add(pathKey(ip.slice(member.length)));
+    return out;
+  }
+  var underRel = (rel, icons) => {
+    for (const i of icons) if (rel.startsWith(i === "" ? "" : i + ".") && rel !== i) return true;
+    return false;
+  };
+  function snapIconKey(tree, rel) {
+    var _a, _b, _c, _d;
+    const me = tree.get(rel);
+    if (!me) return "\u2205";
+    if (me.iconKey) return me.iconKey;
+    const parts = [`${(_b = (_a = me.exact) == null ? void 0 : _a.w) != null ? _b : me.size.w}x${(_d = (_c = me.exact) == null ? void 0 : _c.h) != null ? _d : me.size.h}`];
+    for (const [k, n] of tree) if (k.startsWith(rel === "" ? "" : rel + ".") && k !== rel) parts.push(`${k.slice(rel.length)}/${n.type}/${n.size.w}x${n.size.h}/${paintKey(n, "fills")}/${paintKey(n, "strokes")}`);
+    return parts.join("#");
+  }
   function diffCells(snap, members) {
     const trees = members.map((m) => subtree(snap, m));
+    const icons = iconRels(snap, members[0]);
     const cells = [];
     for (const kind of DIFF_ORDER) {
       for (const rel of trees[0].keys()) {
+        if (underRel(rel, icons)) continue;
+        const isIcon = icons.has(rel);
+        if (kind === "icon" ? !isIcon : isIcon && kind === "size") continue;
         const ids = /* @__PURE__ */ new Map();
         const part = trees.map((t2) => {
           const n = t2.get(rel);
-          const v = n ? FIELD[kind](n) : "\u2205";
+          const v = !n ? "\u2205" : kind === "icon" ? snapIconKey(t2, rel) : FIELD[kind](n);
           if (!ids.has(v)) ids.set(v, ids.size);
           return ids.get(v);
         });
@@ -15426,6 +15533,42 @@
     const ids = /* @__PURE__ */ new Map();
     return refines(ax.byMember.map((v) => ids.has(v) ? ids.get(v) : (ids.set(v, ids.size), ids.size - 1)), c.part);
   });
+  function colorName(hex) {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+    if (!m) return "Color";
+    const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (sat * 100 < 12) return l * 100 >= 92 ? "White" : l * 100 <= 12 ? "Black" : "Gray";
+    let h = d === 0 ? 0 : max === r ? (g - b) / d % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = Math.round(h * 60);
+    if (h < 0) h += 360;
+    if (h === 360) h = 0;
+    const T = [[14, "Red"], [40, "Orange"], [65, "Yellow"], [90, "Lime"], [150, "Green"], [175, "Teal"], [200, "Cyan"], [250, "Blue"], [275, "Indigo"], [300, "Purple"], [340, "Pink"], [360, "Red"]];
+    return T.find(([up]) => h <= up)[1];
+  }
+  var solidHex = (n) => {
+    var _a;
+    const p = ((_a = n == null ? void 0 : n.fills) != null ? _a : []).find((f) => f.visible);
+    return p && p.kind === "solid" && p.hex ? p.hex.toUpperCase() : null;
+  };
+  function colorAxis(snap, members, cells) {
+    const trees = members.map((m) => subtree(snap, m));
+    const cand = cells.filter((c) => c.kind === "fill").map((c) => ({ c, hexes: trees.map((t2) => solidHex(t2.get(c.rel))) })).filter(({ hexes }) => hexes.every(Boolean) && new Set(hexes).size === hexes.length);
+    if (!cand.length) return null;
+    const depth = (rel) => rel === "" ? 0 : rel.split(".").length;
+    const order = [...trees[0].keys()];
+    cand.sort((a, b) => depth(a.c.rel) - depth(b.c.rel) || order.indexOf(a.c.rel) - order.indexOf(b.c.rel));
+    const seen = /* @__PURE__ */ new Map();
+    const byMember = cand[0].hexes.map((h) => {
+      var _a;
+      const nm = colorName(h);
+      const k = ((_a = seen.get(nm)) != null ? _a : 0) + 1;
+      seen.set(nm, k);
+      return k > 1 ? `${nm} ${k}` : nm;
+    });
+    return { axis: "Color", values: [...byMember], byMember };
+  }
   function parentNamePath(byKey, p) {
     var _a, _b;
     const names = [];
@@ -15503,6 +15646,16 @@
       const conflict = evidence.some((e) => e.verdict === "conflict");
       const changed = b.some((c) => c.reasons.includes("changed"));
       if (!conflict && support < 2 && !changed) continue;
+      let colorSet = false;
+      let swapOnly = false;
+      if (!axes.length && !conflict && !changed && support >= 2) {
+        const ax = colorAxis(snap, members, ntCells);
+        if (ax) {
+          axes.push(ax);
+          colorSet = true;
+        } else if (ntCells.length && ntCells.every((c) => c.kind === "icon")) swapOnly = true;
+      }
+      const iconSlots = colorSet || swapOnly ? [...new Set(ntCells.filter((c) => c.kind === "icon").map((c) => c.rel))].map((rel) => ({ rel, keys: members.map((m) => snapIconKey(subtree(snap, m), rel)) })) : [];
       const total = axes.reduce((p, a) => p * a.values.length, 1);
       const combos = members.map((_, i) => axes.map((a) => a.byMember[i]));
       const seen = /* @__PURE__ */ new Map();
@@ -15517,7 +15670,7 @@
       };
       if (axes.length) walk3(0, []);
       const dupes = [...seen.values()].filter((n) => n > 1).reduce((s, n) => s + n, 0);
-      const g = __spreadProps(__spreadValues({
+      const g = __spreadValues(__spreadValues(__spreadProps(__spreadValues({
         label: "",
         members,
         fingerprint: b[0].fingerprint,
@@ -15528,9 +15681,10 @@
         diffs: cellsToDiffs(cells.filter((c) => !coveredByAxis(c, axes))),
         // 축으로 만들지 못한 차이(VAR-008 — "차이:" 줄)
         combos: { total, found: axes.length ? seen.size : 1, missing, dupes: axes.length ? dupes : 0 }
-      });
+      }), colorSet ? { colorAxis: true } : {}), iconSlots.length ? { iconSlots } : {});
       if (changed) g.heldWhy = "changed";
       else if (conflict) g.heldWhy = "conflict";
+      else if (swapOnly) g.status = "swap";
       else if (!axes.length) g.heldWhy = "noAxis";
       if (g.heldWhy) {
         g.status = "held";
@@ -15541,7 +15695,7 @@
     return groups;
   }
   function singleCandidates(cands, groups) {
-    const inSet = new Set(groups.filter((g) => g.status === "set").flatMap((g) => g.members.map(pathKey)));
+    const inSet = new Set(groups.filter((g) => g.status === "set" || g.status === "swap").flatMap((g) => g.members.map(pathKey)));
     return cands.filter((c) => c.status === "done" && !inSet.has(pathKey(c.path))).map((c) => c.path);
   }
 
@@ -15582,9 +15736,11 @@
     const isIcon = (p) => icons.some((r) => samePath(r, p));
     const inIcon = (p) => icons.some((r) => isUnder(p, r));
     const candByKey = new Map(candidates.map((c) => [pathKey(c.path), c]));
+    const appliedRoots = nodes.filter((n) => n.applied).map((n) => n.path);
+    const inApplied = (p) => appliedRoots.some((r) => samePath(p, r) || isUnder(p, r));
     const owned = [];
     for (const n of nodes) {
-      if (!n.path.length || n.insideInstance || n.insideComponent || n.changed || inIcon(n.path)) continue;
+      if (!n.path.length || n.insideInstance || n.insideComponent || n.changed || inIcon(n.path) || inApplied(n.path)) continue;
       if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") continue;
       const owner = ownerOf(n.path, candidates);
       if (owner) owned.push({ n, owner });
@@ -15608,11 +15764,11 @@
       var _a2;
       return n.type === "INSTANCE" && ((_a2 = n.instance) == null ? void 0 : _a2.mainKey);
     }).map(({ n, owner }) => ({ path: n.path, owner, name: n.name, mainKey: n.instance.mainKey, remote: n.instance.remote }));
-    const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n)).map((n) => n.path);
+    const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n) && !inApplied(n.path)).map((n) => n.path);
     const igroups = [];
     const byMain = /* @__PURE__ */ new Map();
     for (const n of nodes) {
-      if (n.type !== "INSTANCE" || !n.path.length || n.insideInstance || n.insideComponent) continue;
+      if (n.type !== "INSTANCE" || !n.path.length || n.insideInstance || n.insideComponent || inApplied(n.path)) continue;
       const inst = n.instance;
       const key = inst == null ? void 0 : inst.mainKey;
       let g = key ? byMain.get(key) : void 0;
@@ -15632,13 +15788,16 @@
     });
     const labels = numberDupes(withVariant);
     const instances = igroups.map((g, i) => __spreadProps(__spreadValues({ label: labels[i] }, g.mainKey ? { mainKey: g.mainKey } : {}), { paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
-    return { status: "complete", candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances };
+    const appliedTops = nodes.filter((n) => n.applied && !n.insideComponent && !nodes.some((m) => m.applied && isUnder(n.path, m.path))).length;
+    return __spreadValues({ status: "complete", candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances }, appliedTops ? { applied: appliedTops } : {});
   }
 
   // src/component/plan.ts
   var cgGroupKey = (g) => g.members.map(pathKey).join("|");
+  var comboKey2 = (d, member) => d.byMember[member].join(".");
   function draftKind(g) {
     if (g.status === "set") return "set";
+    if (g.status === "swap") return "swap";
     return g.heldWhy === "noAxis" ? "noAxis" : "blocked";
   }
   var lastSeg2 = (s) => {
@@ -15695,6 +15854,9 @@
         prefill: (_a = pf == null ? void 0 : pf.from) != null ? _a : null
       };
     }
+    if (kind === "swap") {
+      return { key, kind, state: "none", axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: 0, use: { "": 0 }, hints: g.members.map(() => ""), prefill: null };
+    }
     const axes = g.axes.map((a) => ({ name: { name: a.axis, origin: "suggested" }, values: a.values.map((v) => ({ name: v, origin: "suggested" })) }));
     const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => {
       var _a2;
@@ -15709,8 +15871,148 @@
   function initPlan(snap, a) {
     return { drafts: a.groups.map((g) => initDraft(snap, g)), pickSets: {}, pickSingles: [], version: 0 };
   }
+  function dupeCombos(d) {
+    var _a, _b;
+    const m = {};
+    for (const i of d.order) ((_b = m[_a = comboKey2(d, i)]) != null ? _b : m[_a] = []).push(i);
+    for (const k of Object.keys(m)) if (m[k].length < 2) delete m[k];
+    return m;
+  }
+  var withDraft = (p, key, f) => __spreadProps(__spreadValues({}, p), { drafts: p.drafts.map((d) => d.key === key ? f(d) : d) });
+  function takeDraft(p, key) {
+    const version = p.version + 1;
+    return __spreadProps(__spreadValues({}, withDraft(p, key, (d) => __spreadProps(__spreadValues({}, d), {
+      state: "yes",
+      taken: { axes: d.axes.map((a) => ({ name: a.name.name.trim(), values: a.values.map((v) => v.name.trim()) })), byMember: d.byMember, defaultMember: d.defaultMember, use: __spreadValues({}, d.use), version }
+    }))), {
+      version
+    });
+  }
+  function takenCombos(d) {
+    const tk = d.taken;
+    if (!tk) return { found: [], missing: [], total: 0 };
+    const seen = /* @__PURE__ */ new Map();
+    for (const i of d.order) {
+      const c = comboKey2(tk, i);
+      const chosen = tk.use[c];
+      if (chosen !== void 0 ? chosen === i : !seen.has(c)) seen.set(c, i);
+    }
+    const labelOf = (idx) => idx.map((v, k) => tk.axes[k].values[v]).join(" / ");
+    const defCombo = comboKey2(tk, tk.defaultMember);
+    const found = [...seen.entries()].map(([combo, member]) => ({ combo, member, label: labelOf(tk.byMember[member]), isDefault: combo === defCombo }));
+    const total = tk.axes.reduce((s, a) => s * a.values.length, 1);
+    const missing = [];
+    const walk3 = (k, acc) => {
+      if (k === tk.axes.length) {
+        if (!seen.has(acc.join("."))) missing.push(labelOf(acc));
+        return;
+      }
+      for (let v = 0; v < tk.axes[k].values.length; v++) walk3(k + 1, [...acc, v]);
+    };
+    if (tk.axes.length) walk3(0, []);
+    return { found, missing, total };
+  }
+  function effectiveCombos(p, d) {
+    var _a;
+    const { found } = takenCombos(d);
+    const picked = new Set((_a = p.pickSets[d.key]) != null ? _a : []);
+    const sel = found.filter((f) => picked.has(f.combo));
+    if (!sel.length) return [];
+    const def = found.find((f) => f.isDefault);
+    return found.filter((f) => picked.has(f.combo) || f === def).map((f) => f.combo);
+  }
+  var isInside = (inner, outer) => inner.length > outer.length && outer.every((x, i) => inner[i] === x);
+  function swapOn(p, d) {
+    var _a;
+    return d.kind === "swap" && d.state === "yes" && !!d.taken && ((_a = p.pickSets[d.key]) != null ? _a : []).includes("");
+  }
+  function rowLocks(a, p) {
+    const singles = /* @__PURE__ */ new Map();
+    const sets = /* @__PURE__ */ new Map();
+    const swapRoots = [];
+    a.groups.forEach((g, gi) => {
+      var _a, _b;
+      const d = p.drafts[gi];
+      if (!d) return;
+      if (swapOn(p, d)) {
+        const unit = `swap:${d.key}`;
+        for (const m of g.members) {
+          swapRoots.push({ path: m, unit });
+          for (const sl of (_a = g.iconSlots) != null ? _a : []) singles.set(pathKey([...m, ...sl.rel.split(".").map(Number)]), { tail: "icon", unit });
+        }
+        return;
+      }
+      if (d.kind === "set" && g.colorAxis && ((_b = g.iconSlots) == null ? void 0 : _b.length) && d.state === "yes" && effectiveCombos(p, d).length) {
+        const unit = `set:${d.key}`;
+        for (const f of takenCombos(d).found) for (const sl of g.iconSlots) singles.set(pathKey([...g.members[f.member], ...sl.rel.split(".").map(Number)]), { tail: "icon", unit });
+      }
+    });
+    if (swapRoots.length) {
+      for (const c of a.candidates) {
+        const k = pathKey(c.path);
+        if (singles.has(k)) continue;
+        const r = swapRoots.find((x) => isInside(c.path, x.path));
+        if (r) singles.set(k, { tail: "swapInner", unit: r.unit });
+      }
+      a.groups.forEach((g, gi) => {
+        const d = p.drafts[gi];
+        if (!d || d.kind === "swap" || !g.members.length) return;
+        const rs = g.members.map((m) => swapRoots.find((x) => isInside(m, x.path)));
+        if (rs.every(Boolean)) sets.set(d.key, { tail: "swapInner", unit: rs[0].unit });
+      });
+    }
+    return { singles, sets };
+  }
+
+  // src/component/validate.ts
+  var BAD = /[=,]/;
+  function validateDraft(d) {
+    if (d.kind === "blocked") return "blocked";
+    if (d.kind === "swap") return d.defaultMember >= 0 && d.defaultMember < d.byMember.length ? null : "noDefault";
+    const dupes = dupeCombos(d);
+    if (Object.entries(dupes).some(([c, ms]) => {
+      var _a;
+      return !ms.includes((_a = d.use[c]) != null ? _a : -1);
+    })) return "dupPick";
+    const names = d.axes.map((a) => a.name.name.trim());
+    if (!d.axes.length || names.some((n) => !n)) return "axisEmpty";
+    if (d.axes.some((a) => BAD.test(a.name.name) || a.values.some((v) => BAD.test(v.name)))) return "badChar";
+    if (new Set(names).size !== names.length) return "axisDup";
+    for (const a of d.axes) {
+      const vs = a.values.map((v) => v.name.trim());
+      if (!vs.length || vs.some((v) => !v) || new Set(vs).size !== vs.length) return "values";
+    }
+    if (!(d.defaultMember >= 0 && d.defaultMember < d.byMember.length)) return "noDefault";
+    return null;
+  }
+
+  // src/component/preview.ts
+  function turnOnSet(p, key) {
+    const d = p.drafts.find((x) => x.key === key);
+    if (!d || d.kind === "blocked" || validateDraft(d)) return p;
+    const q = takeDraft(p, key);
+    const d2 = q.drafts.find((x) => x.key === key);
+    return __spreadProps(__spreadValues({}, q), { pickSets: __spreadProps(__spreadValues({}, q.pickSets), { [key]: takenCombos(d2).found.map((f) => f.combo) }) });
+  }
+  function recommendPlan(snap, a, base = initPlan(snap, a)) {
+    var _a, _b;
+    let p = base;
+    base.drafts.forEach((d, gi) => {
+      var _a2, _b2;
+      if (d.kind !== "swap" || d.state === "yes" || ((_b2 = (_a2 = a.groups[gi]) == null ? void 0 : _a2.members.length) != null ? _b2 : 0) < 2) return;
+      p = turnOnSet(p, d.key);
+    });
+    for (const d of base.drafts) {
+      if (d.kind !== "set" || d.state === "yes") continue;
+      if (rowLocks(a, p).sets.has(d.key)) continue;
+      const q = turnOnSet(p, d.key);
+      if (q !== p && ((_b = (_a = q.pickSets[d.key]) == null ? void 0 : _a.length) != null ? _b : 0) >= 2) p = q;
+    }
+    return p;
+  }
 
   // src/component/store.ts
+  var CG_RULES = 2;
   var CG_SAVED_PREFIX = "cg.saved/";
   var cgFilePrefix = (fileName) => `${CG_SAVED_PREFIX}${encodeURIComponent(fileName)}/`;
   var cgAnalysisKey = (fileName, rootId) => `${cgFilePrefix(fileName)}${rootId}/analysis`;
@@ -15801,7 +16103,7 @@
         return queued(async () => {
           const version = cgAnalysisVersion(snapshot);
           const plan = { v: 1, analysisVersion: version, planVersion: emptyPlan.version, plan: emptyPlan };
-          const rec = { v: 1, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
+          const rec = { v: 1, rules: CG_RULES, fileName, analysisVersion: version, savedAt: now(), snapshot, analysis };
           try {
             await setWithRoom(kv, fileName, cgPlanKey(fileName, snapshot.rootId), plan);
             await setWithRoom(kv, fileName, cgAnalysisKey(fileName, snapshot.rootId), rec);
@@ -15845,6 +16147,7 @@
        */
       load(fileName, liveFrame) {
         return queued(async () => {
+          var _a;
           const keys = await kv.keysAsync();
           let best = null;
           for (const k of keys) {
@@ -15856,7 +16159,7 @@
           if (!cgFrameMatches(best, await liveFrame(best.snapshot.rootId).catch(() => null))) return null;
           const p = await kv.getAsync(cgPlanKey(fileName, best.snapshot.rootId)).catch(() => null);
           current = best.analysisVersion;
-          const out = { snapshot: best.snapshot, analysis: best.analysis, analysisVersion: best.analysisVersion };
+          const out = __spreadValues({ snapshot: best.snapshot, analysis: best.analysis, analysisVersion: best.analysisVersion }, ((_a = best.rules) != null ? _a : 1) < CG_RULES ? { stale: true } : {});
           if (isSavedPlan(p) && p.analysisVersion === best.analysisVersion) out.plan = p.plan;
           return out;
         });
@@ -16134,7 +16437,7 @@
   }
   var expected = (p) => p.kind === "TEXT" ? p.defaultText : p.kind === "BOOLEAN" ? p.defaultOn : p.mainKey;
   async function propsStillFit(u) {
-    var _a;
+    var _a, _b, _c;
     for (const mem of u.variants.members) {
       if (!u.variants.selected.includes(mem.combo)) continue;
       const src = await figma.getNodeByIdAsync(mem.nodeId).catch(() => null);
@@ -16142,18 +16445,31 @@
       for (const p of (_a = u.props) != null ? _a : []) {
         const node = nodeAt2(src, p.layerPath);
         if (!node) return false;
+        if (p.iconSlot) {
+          const want = slotKey2(u, p.layerPath, mem.combo);
+          if (node.type !== "FRAME" && node.type !== "GROUP" || !want || iconKeyOf(node) !== want) return false;
+          continue;
+        }
+        if (p.perVariant) {
+          if (node.type !== "TEXT" || node.characters !== ((_c = (_b = p.textByCombo) == null ? void 0 : _b[mem.combo]) != null ? _c : p.defaultText)) return false;
+          continue;
+        }
         if (await valueOf(node, p) !== expected(p)) return false;
       }
     }
     return true;
+  }
+  function slotKey2(u, path, combo) {
+    var _a, _b;
+    return (_b = (_a = u.iconSlots) == null ? void 0 : _a.find((sl) => pathKey(sl.path) === pathKey(path))) == null ? void 0 : _b.byCombo[combo];
   }
   async function loadFonts(t2) {
     if (t2.fontName === figma.mixed) await Promise.all(t2.getRangeAllFontNames(0, t2.characters.length).map((f) => figma.loadFontAsync(f)));
     else await figma.loadFontAsync(t2.fontName);
   }
   var FIELD2 = { TEXT: "characters", BOOLEAN: "visible", INSTANCE_SWAP: "mainComponent" };
-  async function applyProps(u, top, comps) {
-    var _a, _b, _c, _d, _e;
+  async function applyProps(u, top, comps, icons = /* @__PURE__ */ new Map()) {
+    var _a, _b, _c, _d, _e, _f, _g;
     const list = (_a = u.props) != null ? _a : [];
     const made = [];
     if (!list.length) return made;
@@ -16161,42 +16477,111 @@
       const defComp = (_b = comps.get(u.variants.defaultCombo)) != null ? _b : [...comps.values()][0];
       for (const p of list) {
         const targets = [];
-        for (const c of comps.values()) {
+        const combos = [];
+        for (const [combo, c] of comps) {
           const n = nodeAt2(c, p.layerPath);
           if (!n) throw new Error("propFail");
           targets.push(n);
+          combos.push(combo);
         }
         const before = await Promise.all(targets.map((n) => valueOf(n, p)));
-        if (before.some((v) => v === null || v !== expected(p))) throw new Error("propFail");
+        const loose = !!p.iconSlot || !!p.perVariant;
+        if (before.some((v) => v === null || !loose && v !== expected(p))) throw new Error("propFail");
         let id;
         let defVal;
-        if (p.kind === "TEXT") id = top.addComponentProperty(p.name, "TEXT", defVal = (_c = p.defaultText) != null ? _c : "");
-        else if (p.kind === "BOOLEAN") id = top.addComponentProperty(p.name, "BOOLEAN", defVal = p.defaultOn === true);
-        else {
+        const defCombo = u.variants.defaultCombo;
+        let okAfter = (i, v) => v === before[i];
+        if (p.kind === "TEXT") {
+          id = top.addComponentProperty(p.name, "TEXT", defVal = (_c = p.defaultText) != null ? _c : "");
+          if (p.perVariant) okAfter = (i, v) => combos[i] === defCombo ? v === p.defaultText : v === p.defaultText || v === before[i];
+        } else if (p.kind === "BOOLEAN") id = top.addComponentProperty(p.name, "BOOLEAN", defVal = p.defaultOn === true);
+        else if (p.iconSlot) {
+          const sl = (_d = u.iconSlots) == null ? void 0 : _d.find((x) => pathKey(x.path) === pathKey(p.iconSlot.path));
+          const defKey = (_e = sl == null ? void 0 : sl.byCombo[defCombo]) != null ? _e : sl == null ? void 0 : sl.byCombo[combos[0]];
+          const defIcon = defKey ? icons.get(defKey) : void 0;
+          if (!sl || !defIcon) throw new Error("propFail");
+          const keys = [...icons.keys()].filter((k) => Object.values(sl.byCombo).includes(k));
+          id = top.addComponentProperty(p.name, "INSTANCE_SWAP", defVal = defIcon.id, { preferredValues: keys.map((k) => ({ type: "COMPONENT", key: icons.get(k).key })) });
+          okAfter = (i, v) => combos[i] === defCombo ? v === defIcon.key : v === defIcon.key || v === before[i];
+        } else {
           const inst = defComp ? nodeAt2(defComp, p.layerPath) : null;
           const main = (inst == null ? void 0 : inst.type) === "INSTANCE" ? await inst.getMainComponentAsync() : null;
           if (!main) throw new Error("propFail");
-          const pref = ((_d = main.parent) == null ? void 0 : _d.type) === "COMPONENT_SET" ? { type: "COMPONENT_SET", key: main.parent.key } : { type: "COMPONENT", key: main.key };
+          const pref = ((_f = main.parent) == null ? void 0 : _f.type) === "COMPONENT_SET" ? { type: "COMPONENT_SET", key: main.parent.key } : { type: "COMPONENT", key: main.key };
           id = top.addComponentProperty(p.name, "INSTANCE_SWAP", defVal = main.id, { preferredValues: [pref] });
         }
         made.push({ id, name: p.name, kind: p.kind, def: defVal });
         const field = FIELD2[p.kind];
+        const sizes = targets.map((n) => ({ w: n.width, h: n.height, x: n.x, y: n.y }));
         for (const n of targets) {
           if (p.kind === "TEXT") await loadFonts(n);
-          n.componentPropertyReferences = __spreadProps(__spreadValues({}, (_e = n.componentPropertyReferences) != null ? _e : {}), { [field]: id });
+          n.componentPropertyReferences = __spreadProps(__spreadValues({}, (_g = n.componentPropertyReferences) != null ? _g : {}), { [field]: id });
+        }
+        if (p.iconSlot) {
+          for (let i = 0; i < targets.length; i++) {
+            const n = targets[i];
+            try {
+              if (Math.abs(n.width - sizes[i].w) > 5e-3 || Math.abs(n.height - sizes[i].h) > 5e-3) n.resize(sizes[i].w, sizes[i].h);
+            } catch (e) {
+            }
+            try {
+              n.x = sizes[i].x;
+              n.y = sizes[i].y;
+            } catch (e) {
+            }
+          }
         }
         const def = top.componentPropertyDefinitions[id];
         if (!def || def.type !== p.kind) throw new Error("propFail");
         const after = await Promise.all(targets.map((n) => valueOf(n, p)));
         if (targets.some((n, i) => {
           var _a2;
-          return ((_a2 = n.componentPropertyReferences) == null ? void 0 : _a2[field]) !== id || after[i] !== before[i];
+          return ((_a2 = n.componentPropertyReferences) == null ? void 0 : _a2[field]) !== id || !okAfter(i, after[i]);
         })) throw new Error("propFail");
       }
       return made;
     } catch (e) {
       throw new Error("propFail");
     }
+  }
+  async function setInstanceValues(inst, src, iconOf) {
+    const vals = {};
+    const texts = [];
+    let res = "ok";
+    const walk3 = (n, s, top) => {
+      var _a, _b;
+      if (!top) {
+        const refs = (_a = n.componentPropertyReferences) != null ? _a : {};
+        if (refs.characters && n.type === "TEXT" && (s == null ? void 0 : s.type) === "TEXT") {
+          vals[refs.characters] = s.characters;
+          texts.push(n);
+        }
+        if (refs.mainComponent && n.type === "INSTANCE" && s && (s.type === "FRAME" || s.type === "GROUP")) {
+          const comp = iconOf(iconKeyOf(s));
+          if (comp) vals[refs.mainComponent] = comp.id;
+          else res = "iconMissing";
+        }
+        if (n.type === "INSTANCE") return;
+      }
+      ((_b = n.children) != null ? _b : []).forEach((c, i) => {
+        var _a2, _b2;
+        return walk3(c, s ? (_b2 = ((_a2 = s.children) != null ? _a2 : [])[i]) != null ? _b2 : null : null, false);
+      });
+    };
+    walk3(inst, src, true);
+    if (res !== "ok") return res;
+    if (!Object.keys(vals).length) return "ok";
+    try {
+      for (const t2 of texts) await loadFonts(t2);
+    } catch (e) {
+      return "font";
+    }
+    try {
+      inst.setProperties(vals);
+    } catch (e) {
+      return "font";
+    }
+    return "ok";
   }
 
   // src/component/generate.ts
@@ -16211,6 +16596,10 @@
   var GEN_DONE_KEY = "dsl.cg.genDone";
   var GEN_UNIT_KEY = "dsl.cg.genUnit";
   var COMPONENTS_PAGE = "Components";
+  var slotPaths = (u) => {
+    var _a;
+    return ((_a = u.iconSlots) != null ? _a : []).map((sl) => sl.path);
+  };
   var pad2 = (n) => String(n).padStart(2, "0");
   function sectionNameFor(t2, existing) {
     const d = new Date(t2);
@@ -16271,12 +16660,12 @@
     if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
     return JSON.stringify(v != null ? v : null);
   }
-  var r22 = (n) => Math.round(n * 100) / 100;
+  var r23 = (n) => Math.round(n * 100) / 100;
   async function guardSig(id) {
     var _a, _b, _c;
     const n = await figma.getNodeByIdAsync(id).catch(() => null);
     if (!alive4(n)) return null;
-    return stable([(_a = n.boundVariables) != null ? _a : {}, r22(n.width), r22(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r22((_c = n.rotation) != null ? _c : 0)]);
+    return stable([(_a = n.boundVariables) != null ? _a : {}, r23(n.width), r23(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r23((_c = n.rotation) != null ? _c : 0)]);
   }
   async function varSnapshot() {
     try {
@@ -16301,7 +16690,7 @@
   }
   var overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   async function verifyUnit(a) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const { unit, top, comps } = a;
     const bad = () => {
       throw new Error("verify");
@@ -16310,12 +16699,22 @@
       if (!alive4(c) || c.type !== "COMPONENT") bad();
       if (unit.kind === "set" ? c.parent !== top : c.parent !== a.section) bad();
       const links = ((_a = unit.links) != null ? _a : []).filter((x) => x.combo === combo);
-      if (structSig(c, links.map((x) => x.path)) !== a.base.get(combo)) bad();
+      if (structSig(c, [...links.map((x) => x.path), ...slotPaths(unit)]) !== a.base.get(combo)) bad();
+      for (const sl of (_b = unit.iconSlots) != null ? _b : []) {
+        const spot = nodeAt3(c, sl.path);
+        if (!spot || spot.type !== "INSTANCE") bad();
+        const main = await spot.getMainComponentAsync().catch(() => null);
+        const ok = new Set(Object.values(sl.byCombo).map((k) => {
+          var _a2;
+          return (_a2 = a.icons.get(k)) == null ? void 0 : _a2.id;
+        }));
+        if (!main || !ok.has(main.id)) bad();
+      }
       for (const ln of links) {
         const spot = nodeAt3(c, ln.path);
         if (!spot || spot.type !== "INSTANCE") bad();
         const main = await spot.getMainComponentAsync().catch(() => null);
-        if (!main || main.id !== ((_c = (_b = a.made.get(ln.unit)) == null ? void 0 : _b.get(ln.childCombo)) == null ? void 0 : _c.id)) bad();
+        if (!main || main.id !== ((_d = (_c = a.made.get(ln.unit)) == null ? void 0 : _c.get(ln.childCombo)) == null ? void 0 : _d.id)) bad();
       }
     }
     if (unit.kind === "set") {
@@ -16346,7 +16745,7 @@
     return countLayers(live, under + 1) === under;
   }
   async function runGeneration(args, io) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
     const store = createGenStore(io.kv, io.now);
     const { plan, names, snapshot, fileName } = args;
     const order = runOrder(plan);
@@ -16540,13 +16939,19 @@
       throw new Error("cg.err.genSave");
     }
     const made = /* @__PURE__ */ new Map();
+    const madeIcons = /* @__PURE__ */ new Map();
     for (const u of rec.units) {
       if (u.state !== "done") continue;
       const unit = byId.get(u.unitId);
       if (!unit) continue;
       const m = /* @__PURE__ */ new Map();
+      const ic = /* @__PURE__ */ new Map();
       for (const id of u.nodeIds) {
         const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
+        if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && n2.getPluginData(GEN_ICON_KEY)) {
+          ic.set(n2.getPluginData(GEN_ICON_KEY), n2);
+          continue;
+        }
         if ((n2 == null ? void 0 : n2.type) === "COMPONENT_SET") for (const c of n2.children) {
           const combo = (_e = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)) == null ? void 0 : _e.combo;
           if (combo !== void 0 && c.type === "COMPONENT") m.set(combo, c);
@@ -16554,7 +16959,9 @@
         if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && ((_f = n2.parent) == null ? void 0 : _f.type) !== "COMPONENT_SET") m.set((_g = unit.variants.selected[0]) != null ? _g : "", n2);
       }
       made.set(u.unitId, m);
+      madeIcons.set(u.unitId, ic);
     }
+    const iconNames = new Set(section.children.filter((c) => c.getPluginData(GEN_ICON_KEY)).map((c) => c.name));
     const todo = rec.units.filter((u) => u.state === "todo");
     const n = todo.length;
     let doneCount = 0;
@@ -16583,21 +16990,56 @@
       half = ur;
       const comps = /* @__PURE__ */ new Map();
       const base = /* @__PURE__ */ new Map();
+      const icons = /* @__PURE__ */ new Map();
       try {
+        if ((_i = unit.iconSlots) == null ? void 0 : _i.length) {
+          const sources = ((_j = unit.swapMembers) == null ? void 0 : _j.length) ? unit.swapMembers.map((sm) => ({ nodeId: sm.nodeId, keyAt: (path) => sm.iconKeys[pathKey(path)] })) : unit.variants.members.filter((m) => unit.variants.selected.includes(m.combo)).map((m) => ({ nodeId: m.nodeId, keyAt: (path) => slotKey2(unit, path, m.combo) }));
+          for (const sl of unit.iconSlots) {
+            for (const sc of sources) {
+              const want = sc.keyAt(sl.path);
+              if (!want || icons.has(want)) continue;
+              const srcRoot = await figma.getNodeByIdAsync(sc.nodeId).catch(() => null);
+              const ic = alive4(srcRoot) ? nodeAt3(srcRoot, sl.path) : null;
+              if (!ic || ic.type !== "FRAME" && ic.type !== "GROUP" || iconKeyOf(ic) !== want) throw new Error("changed");
+              const copy = ic.clone();
+              section.appendChild(copy);
+              ur.nodeIds.push(copy.id);
+              stripCgData(copy);
+              copy.setPluginData(GEN_RUN_KEY, rec.runId);
+              copy.setPluginData(GEN_UNIT_KEY, unit.id);
+              let comp;
+              try {
+                comp = figma.createComponentFromNode(copy);
+              } catch (e) {
+                throw new Error("childFail");
+              }
+              ur.nodeIds[ur.nodeIds.length - 1] = comp.id;
+              let nm = iconCompName(ic.name);
+              for (let k = 2; iconNames.has(nm); k++) nm = `${iconCompName(ic.name)} ${k}`;
+              iconNames.add(nm);
+              comp.name = nm;
+              comp.setPluginData(GEN_RUN_KEY, rec.runId);
+              comp.setPluginData(GEN_UNIT_KEY, unit.id);
+              comp.setPluginData(GEN_ICON_KEY, want);
+              icons.set(want, comp);
+            }
+          }
+        }
+        const iconIds = [...icons.values()].map((c) => c.id);
         for (const mem of unit.variants.members) {
           if (!unit.variants.selected.includes(mem.combo)) continue;
           const src = await figma.getNodeByIdAsync(mem.nodeId);
           if (!alive4(src)) throw new Error("changed");
-          base.set(mem.combo, structSig(src, ((_i = unit.links) != null ? _i : []).filter((x) => x.combo === mem.combo).map((x) => x.path)));
+          base.set(mem.combo, structSig(src, [...((_k = unit.links) != null ? _k : []).filter((x) => x.combo === mem.combo).map((x) => x.path), ...slotPaths(unit)]));
           const clone = src.clone();
           section.appendChild(clone);
           ur.nodeIds.push(clone.id);
           stripCgData(clone);
           clone.setPluginData(GEN_RUN_KEY, rec.runId);
           clone.setPluginData(GEN_UNIT_KEY, unit.id);
-          for (const ln of ((_j = unit.links) != null ? _j : []).filter((x) => x.combo === mem.combo)) {
+          for (const ln of ((_l = unit.links) != null ? _l : []).filter((x) => x.combo === mem.combo)) {
             const target = nodeAt3(clone, ln.path);
-            const main = (_k = made.get(ln.unit)) == null ? void 0 : _k.get(ln.childCombo);
+            const main = (_m = made.get(ln.unit)) == null ? void 0 : _m.get(ln.childCombo);
             if (!target || !main) throw new Error("childFail");
             const parent = target.parent;
             const idx = parent.children.indexOf(target);
@@ -16608,6 +17050,26 @@
             inst.visible = target.visible;
             try {
               if (Math.round(inst.width) !== Math.round(target.width) || Math.round(inst.height) !== Math.round(target.height)) inst.resize(target.width, target.height);
+            } catch (e) {
+            }
+            const childIcons = (_n = madeIcons.get(ln.unit)) != null ? _n : /* @__PURE__ */ new Map();
+            if (await setInstanceValues(inst, target, (k) => childIcons.get(k)) !== "ok") throw new Error("childFail");
+            target.remove();
+          }
+          for (const sl of (_o = unit.iconSlots) != null ? _o : []) {
+            const target = nodeAt3(clone, sl.path);
+            const key = slotKey2(unit, sl.path, mem.combo);
+            const main = key ? icons.get(key) : void 0;
+            if (!target || !main) throw new Error("childFail");
+            const parent = target.parent;
+            const idx = parent.children.indexOf(target);
+            const inst = main.createInstance();
+            parent.insertChild(idx, inst);
+            inst.x = target.x;
+            inst.y = target.y;
+            inst.visible = target.visible;
+            try {
+              if (Math.round(inst.width * 100) !== Math.round(target.width * 100) || Math.round(inst.height * 100) !== Math.round(target.height * 100)) inst.resize(target.width, target.height);
             } catch (e) {
             }
             target.remove();
@@ -16641,25 +17103,36 @@
           set.resizeWithoutConstraints(Math.max(1, sx), Math.max(1, Math.max(...list.map((c) => c.height)) + 48));
           set.setPluginData(GEN_RUN_KEY, rec.runId);
           set.setPluginData(GEN_UNIT_KEY, unit.id);
-          ur.nodeIds = [...list.map((c) => c.id), set.id];
+          ur.nodeIds = [...iconIds, ...list.map((c) => c.id), set.id];
           top = set;
         } else {
           top = [...comps.values()][0];
-          ur.nodeIds = [top.id];
+          ur.nodeIds = [...iconIds, top.id];
         }
-        const propsMade = ((_l = unit.props) != null ? _l : []).length ? await applyProps(unit, top, comps) : [];
-        if (((_m = unit.mappings) != null ? _m : []).length) await applyMappings(unit, comps);
+        const propsMade = ((_p = unit.props) != null ? _p : []).length ? await applyProps(unit, top, comps, icons) : [];
+        if (((_q = unit.mappings) != null ? _q : []).length) await applyMappings(unit, comps);
         top.x = 40;
         top.y = y;
         y += top.height + 80;
+        if (icons.size) {
+          let ix = top.x;
+          const iy = top.y + top.height + 24;
+          for (const c of icons.values()) {
+            c.x = ix;
+            c.y = iy;
+            ix += c.width + 24;
+          }
+          y = iy + Math.max(...[...icons.values()].map((c) => c.height)) + 80;
+        }
         const doneTops = [];
         for (const d of rec.units) {
           if (d.state !== "done" || !d.nodeIds.length) continue;
           const t2 = await figma.getNodeByIdAsync(d.nodeIds[d.nodeIds.length - 1]).catch(() => null);
           if (alive4(t2) && t2.parent === section) doneTops.push(t2);
         }
-        await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops });
+        await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops, icons });
         made.set(unit.id, comps);
+        madeIcons.set(unit.id, icons);
         ur.state = "done";
         half = null;
         doneCount++;
@@ -16742,10 +17215,16 @@
       if (!u.nodeIds.length) continue;
       const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive4);
       const comps = nodes.filter((x) => x.type === "COMPONENT");
+      const own = new Set(nodes.map((x) => x.id));
+      const inOwn = (i) => {
+        for (let p = i.parent; p; p = p.parent) if (own.has(p.id)) return true;
+        return false;
+      };
       let used = false;
       for (const c of comps) {
         const inst = await c.getInstancesAsync().catch(() => []);
-        if (inst.some((i) => alive4(i))) {
+        const icon = !!c.getPluginData(GEN_ICON_KEY);
+        if (inst.some((i) => alive4(i) && !(icon && inOwn(i)))) {
           used = true;
           break;
         }
@@ -16785,7 +17264,8 @@
     if (!alive4(section) || !todo.size) return left;
     const tracked = new Set(rec.units.flatMap((u) => u.nodeIds));
     const nameOf = new Map(rec.units.map((u) => [u.unitId, u.name]));
-    for (const c of [...section.children]) {
+    const kids = [...section.children].sort((x, y) => Number(!!x.getPluginData(GEN_ICON_KEY)) - Number(!!y.getPluginData(GEN_ICON_KEY)));
+    for (const c of kids) {
       if (!alive4(c) || tracked.has(c.id) || c.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
       const unitId = c.getPluginData(GEN_UNIT_KEY);
       if (!unitId || !todo.has(unitId)) continue;
@@ -16962,6 +17442,7 @@
     writeJournal(dropJournal(readJournal(), originalId));
   }
   async function runVariants(rec) {
+    var _a, _b;
     const out = [];
     const byId = new Map(rec.plan.units.map((u) => [u.id, u]));
     for (const ur of rec.units) {
@@ -16969,6 +17450,9 @@
       const u = byId.get(ur.unitId);
       if (!u) continue;
       const nodes = (await Promise.all(ur.nodeIds.map((id) => get(id)))).filter(Boolean);
+      const icons = /* @__PURE__ */ new Map();
+      for (const n of nodes) if (n.type === "COMPONENT" && n.getPluginData(GEN_ICON_KEY)) icons.set(n.getPluginData(GEN_ICON_KEY), n);
+      const extra = ((_a = u.iconSlots) == null ? void 0 : _a.length) ? { icons, slots: u.iconSlots.map((sl) => sl.path) } : {};
       if (u.kind === "set") {
         const set = nodes.find((n) => n.type === "COMPONENT_SET");
         if (!set) continue;
@@ -16976,12 +17460,12 @@
           if (!u.variants.selected.includes(m.combo)) continue;
           const vn = variantName(u, m.combo);
           const c = set.children.find((x) => x.type === "COMPONENT" && x.name === vn);
-          if (c) out.push({ unitId: u.id, combo: m.combo, node: c, label: `${set.name} \xB7 ${vn}`, isDefault: m.combo === u.variants.defaultCombo, sourceId: m.nodeId });
+          if (c) out.push(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: `${set.name} \xB7 ${vn}`, isDefault: m.combo === u.variants.defaultCombo, sourceId: m.nodeId }, extra));
         }
       } else {
-        const c = nodes.find((n) => n.type === "COMPONENT");
+        const c = nodes.find((n) => n.type === "COMPONENT" && !n.getPluginData(GEN_ICON_KEY));
         const m = u.variants.members[0];
-        if (c && m) out.push({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId });
+        if (c && m) out.push(__spreadValues(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId }, ((_b = u.swapMembers) == null ? void 0 : _b.length) ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), extra));
       }
     }
     return out;
@@ -16992,7 +17476,7 @@
   var kindOf = (t2) => t2 === "COMPONENT" || t2 === "COMPONENT_SET" ? "FRAME" : t2;
   function sameStructure(t2, v, root = true) {
     var _a, _b;
-    if (v.type === "INSTANCE") return t2.type === "INSTANCE" || t2.type === "FRAME" || root;
+    if (v.type === "INSTANCE") return t2.type === "INSTANCE" || t2.type === "FRAME" || t2.type === "GROUP" || root;
     if (kindOf(t2.type) !== kindOf(v.type)) return false;
     const lm = (n) => {
       var _a2;
@@ -17012,6 +17496,7 @@
   }
   var LAYOUT_PARENTS = /* @__PURE__ */ new Set(["PAGE", "FRAME", "SECTION", "GROUP"]);
   async function excludeOf(n, containerId, v) {
+    var _a, _b, _c, _d;
     if (!n) return "gone";
     if (n.id === containerId) return "container";
     if (n.getPluginData(ORIGINAL_KEY)) return "applied";
@@ -17033,6 +17518,11 @@
     if (!sameStructure(n, v.node)) return "structure";
     if (!n.parent || !LAYOUT_PARENTS.has(n.parent.type) || Math.round(("rotation" in n ? n.rotation : 0) || 0) !== 0) return "layout";
     if (hasMissingFont(n)) return "values";
+    for (const sp of (_a = v.slots) != null ? _a : []) {
+      let x = n;
+      for (const i of sp) x = (_c = ((_b = x == null ? void 0 : x.children) != null ? _b : [])[i]) != null ? _c : null;
+      if (!x || x.type !== "FRAME" && x.type !== "GROUP" || !((_d = v.icons) == null ? void 0 : _d.has(iconKeyOf(x)))) return "iconMissing";
+    }
     return null;
   }
   function ancestors(n) {
@@ -17042,7 +17532,10 @@
   }
   function optionsFor(n, vs) {
     if (!n || !("children" in n)) return [];
-    return vs.filter((v) => sameStructure(n, v.node)).map((v) => ({ unitId: v.unitId, combo: v.combo, label: v.label, isDefault: v.isDefault, own: v.sourceId === n.id }));
+    return vs.filter((v) => sameStructure(n, v.node)).map((v) => {
+      var _a;
+      return { unitId: v.unitId, combo: v.combo, label: v.label, isDefault: v.isDefault, own: v.sourceId === n.id || !!((_a = v.sourceIds) == null ? void 0 : _a.includes(n.id)) };
+    });
   }
   async function loadRun(c) {
     const rec = await createGenStore(c.kv, c.now).get(c.fileName, c.generationRunId);
@@ -17065,9 +17558,10 @@
     };
   }
   async function checkTargets(c, targets, seed) {
+    var _a;
     const { vs } = await loadRun(c);
     const seeds = [];
-    if (seed) for (const v of vs) seeds.push(await checkOne(c, vs, v.sourceId, v));
+    if (seed) for (const v of vs) for (const id of (_a = v.sourceIds) != null ? _a : [v.sourceId]) seeds.push(await checkOne(c, vs, id, v));
     const checks = [];
     for (const t2 of targets) checks.push(await checkOne(c, vs, t2.nodeId, t2));
     return { seed: seeds, checks };
@@ -17099,7 +17593,7 @@
   var lastApply = null;
   var round3 = (x) => Math.round(x);
   var sameBox = (a, b) => !!a && !!b && round3(a.x) === round3(b.x) && round3(a.y) === round3(b.y) && round3(a.width) === round3(b.width) && round3(a.height) === round3(b.height);
-  var paintsKey = (n, k) => {
+  var paintsKey2 = (n, k) => {
     try {
       const v = n[k];
       return typeof v === "symbol" ? "mixed" : JSON.stringify(v != null ? v : null);
@@ -17116,8 +17610,17 @@
     }
   }
   var mainSig = (m) => m ? m.key || m.id : null;
+  async function iconSpot(t2, i) {
+    if (i.type !== "INSTANCE" || t2.type !== "FRAME" && t2.type !== "GROUP") return null;
+    const m = await mainOf(i);
+    return m && m.getPluginData(GEN_ICON_KEY) ? m : null;
+  }
   async function copyValues(t2, i, root = true) {
     var _a, _b;
+    if (!root && await iconSpot(t2, i)) {
+      if (i.visible !== t2.visible) i.visible = t2.visible;
+      return;
+    }
     if (!root && t2.type === "INSTANCE" && i.type === "INSTANCE") {
       const tm = await mainOf(t2);
       const im = await mainOf(i);
@@ -17142,7 +17645,7 @@
       if (!(k in t2) || !(k in i)) continue;
       const tv = t2[k];
       if (typeof tv === "symbol") continue;
-      if (paintsKey(t2, k) !== paintsKey(i, k)) i[k] = tv;
+      if (paintsKey2(t2, k) !== paintsKey2(i, k)) i[k] = tv;
     }
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];
@@ -17156,13 +17659,17 @@
         if (k in t2 && t2[k] !== i[k]) return false;
       }
     }
+    if (!root) {
+      const im = await iconSpot(t2, i);
+      if (im) return t2.visible === i.visible && im.getPluginData(GEN_ICON_KEY) === iconKeyOf(t2) && round3(t2.width) === round3(i.width) && round3(t2.height) === round3(i.height);
+    }
     if (!root && t2.type === "INSTANCE" && i.type === "INSTANCE") {
       const tm = mainSig(await mainOf(t2));
       if (!tm || tm !== mainSig(await mainOf(i))) return false;
     }
     if (t2.visible !== i.visible) return false;
     if (t2.type === "TEXT" && i.type === "TEXT" && t2.characters !== i.characters) return false;
-    for (const k of ["fills", "strokes"]) if (k in t2 && k in i && paintsKey(t2, k) !== paintsKey(i, k)) return false;
+    for (const k of ["fills", "strokes"]) if (k in t2 && k in i && paintsKey2(t2, k) !== paintsKey2(i, k)) return false;
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];
     for (let x = 0; x < Math.min(a.length, b.length); x++) if (!await verifyBeforeHide(a[x], b[x], false)) return false;
@@ -17252,6 +17759,10 @@
         made.x = o.x;
         made.y = o.y;
         if (round3(made.width) !== round3(o.width) || round3(made.height) !== round3(o.height)) made.resize(o.width, o.height);
+        if (await setInstanceValues(made, orig, (k2) => {
+          var _a2;
+          return (_a2 = v.icons) == null ? void 0 : _a2.get(k2);
+        }) !== "ok") throw new Error("verify");
         await copyValues(orig, inst);
         if (!await verifyBeforeHide(orig, inst)) throw new Error("verify");
         orig.setPluginData(REPLACED_KEY, made.id);
@@ -17958,7 +18469,7 @@
     };
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     try {
       switch (msg.type) {
         case "EXTRACT": {
@@ -18325,7 +18836,7 @@
           if (msg.clearPlan) await cgStore.clearPlans(fileName);
           const snapshot = await readFrameSnapshot(msg.nodeId);
           const analysis = analyzeSnapshot(snapshot);
-          const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, initPlan(snapshot, analysis));
+          const analysisVersion = await cgStore.saveAnalysis(fileName, snapshot, analysis, recommendPlan(snapshot, analysis));
           post(__spreadProps(__spreadValues({ type: "CG_ANALYSIS" }, rid(msg)), { snapshot, analysis, analysisVersion }));
           break;
         }
@@ -18334,7 +18845,42 @@
             const n = await figma.getNodeByIdAsync(id);
             return n && "width" in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
           }).catch(() => null);
+          if (loaded) {
+            const ids = new Set(loaded.analysis.candidates.map((c) => c.nodeId).filter((x) => !!x));
+            for (const sn of loaded.snapshot.nodes) {
+              if (!sn.id || !ids.has(sn.id) && !sn.applied) continue;
+              const live = await figma.getNodeByIdAsync(sn.id).catch(() => null);
+              let bad = !live || live.removed || live.name !== sn.name || "visible" in live && live.visible !== sn.visible;
+              if (!bad && sn.applied) {
+                const rb = live.getPluginData("dsl.cg.replacedBy");
+                const inst = rb ? await figma.getNodeByIdAsync(rb).catch(() => null) : null;
+                bad = !inst || inst.removed;
+              }
+              if (bad) {
+                loaded.stale = true;
+                break;
+              }
+            }
+          }
           post(__spreadValues(__spreadValues({ type: "CG_LOADED" }, rid(msg)), loaded ? { loaded } : {}));
+          break;
+        }
+        case "CG_THUMBS": {
+          const items = [];
+          for (const id of ((_h = msg.ids) != null ? _h : []).slice(0, 12)) {
+            try {
+              const n = await figma.getNodeByIdAsync(id);
+              if (!n || !("exportAsync" in n) || !("width" in n) || "visible" in n && !n.visible || !n.width || !n.height) {
+                items.push({ id });
+                continue;
+              }
+              const s = Math.min(192 / n.width, 80 / n.height, 2);
+              items.push({ id, png: await n.exportAsync({ format: "PNG", constraint: { type: "SCALE", value: s } }) });
+            } catch (e) {
+              items.push({ id });
+            }
+          }
+          post(__spreadProps(__spreadValues({ type: "CG_THUMBS_RESULT" }, rid(msg)), { items }));
           break;
         }
         case "CG_MAP_READ": {
@@ -18616,7 +19162,7 @@
               if (v.resolvedType === "COLOR" && raw && typeof raw === "object" && "r" in raw) return { value: exportColorHex(raw) };
               return { value: raw };
             };
-            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_h = tiers.get(col.id)) != null ? _h : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
+            const inp = __spreadValues({ id: v.id, name: v.name, tier: (_i = tiers.get(col.id)) != null ? _i : 0, type: v.resolvedType, kind: kindOf2(v), collectionId: col.id, collectionName: col.name }, read(v.valuesByMode[col.defaultModeId]));
             if (v.description) inp.description = v.description;
             const others = col.modes.filter((m) => m.modeId !== col.defaultModeId);
             if (others.length) inp.modeValues = Object.fromEntries(others.map((m) => [m.modeId, read(v.valuesByMode[m.modeId])]));
@@ -18749,7 +19295,7 @@
             }
             throw e;
           }
-          const _i = res, { changed } = _i, r = __objRest(_i, ["changed"]);
+          const _j = res, { changed } = _j, r = __objRest(_j, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "DARK_MODE_RESULT" }, rid(msg)), r));
           const hidD = r.needMigrate ? 0 : await syncHiding();
           if (changed || hidD) {
@@ -18772,7 +19318,7 @@
             }
             throw e;
           }
-          const _j = lres, { changed: lChanged } = _j, lr = __objRest(_j, ["changed"]);
+          const _k = lres, { changed: lChanged } = _k, lr = __objRest(_k, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "LIGHT_MODE_RESULT" }, rid(msg)), lr));
           const hidL = lr.error ? 0 : await syncHiding();
           if (lChanged || hidL) {
@@ -18794,7 +19340,7 @@
             }
             throw e;
           }
-          const _k = ures, { changed: uChanged } = _k, ur = __objRest(_k, ["changed"]);
+          const _l = ures, { changed: uChanged } = _l, ur = __objRest(_l, ["changed"]);
           post(__spreadValues(__spreadValues({ type: "USER_ALIAS_RESULT" }, rid(msg)), ur));
           const hidU = ur.error ? 0 : await syncHiding();
           if (uChanged || hidU) {

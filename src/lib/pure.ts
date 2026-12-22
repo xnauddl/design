@@ -37,6 +37,7 @@ export * from '../component/model'; // Component Generator 분석(generator.md �
 export * from '../component/scan';
 export * from '../component/group';
 export * from '../component/analyze';
+export * from '../component/iconkey'; // B.138 아이콘 열쇠 · Icon 이름(generator.md §3.9 ②)
 export * from '../component/plan'; // 3단계 검토 · 4단계 범위 계획(generator.md §3.2 — B.107a)
 export * from '../component/preview'; // 2 미리보기 줄 켜기 · 정리(generator.md §3.7 — B.115)
 export * from '../component/validate';

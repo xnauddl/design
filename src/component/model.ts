@@ -57,12 +57,16 @@ export interface SnapNode {
   instance?: SnapInstance;
   /** 필드 → 변수 id(지금 붙어 있는 연결). */
   bound: Record<string, string>;
+  /** B.138 §3.9 ② — 아이콘(FRAME · GROUP) 노드만: 어떤 아이콘인지(크기 + 안쪽 지문 · 위치 · 채움 · 선 · 벡터 모양 해시). 이름은 넣지 않음. */
+  iconKey?: string;
   /** 인스턴스 안쪽(B.106 분석은 인스턴스 안으로 들어가지 않으므로 늘 false — 모델 호환으로 둠). */
   insideInstance: boolean;
   /** 루트 아래 COMPONENT · COMPONENT_SET의 자손(§3.1 ⓐ — 후보면 보류). */
   insideComponent?: boolean;
   /** 읽는 도중 사라지거나 읽지 못한 노드(§3.1 ⓖ — 그 후보와 기대는 묶음만 보류). */
   changed?: boolean;
+  /** B.138 §3.9 ⑭ — 4 적용으로 숨긴 원본(replacedBy가 살아 있는 노드를 가리킴). 그 아래까지 후보에서 뺀다. */
+  applied?: true;
 }
 
 export interface FrameSnapshot {
@@ -76,7 +80,7 @@ export interface FrameSnapshot {
   mapFields?: 1;
 }
 
-export type CgAxis = 'Size' | 'State' | 'Type' | 'Direction';
+export type CgAxis = 'Size' | 'State' | 'Type' | 'Direction' | 'Color'; // Color = B.138 §3.9 ③(이름에서 읽지 않음)
 export type CgBoolWhy = 'hidden' | 'instance' | 'icon';
 export type CandStatus = 'done' | 'excluded' | 'held';
 export type CandHeldWhy = 'insideComponent' | 'changed';
@@ -110,14 +114,19 @@ export interface CgEvidence {
   verdict: 'support' | 'conflict' | 'none';
   detail: string;
 }
-export type DiffKind = 'size' | 'fill' | 'stroke' | 'visible' | 'text' | 'instanceMain';
+export type DiffKind = 'size' | 'fill' | 'stroke' | 'visible' | 'text' | 'instanceMain' | 'icon'; // icon = B.138 §3.9 ②
 export interface CgGroup {
   /** Set이면 공통 이름(첫 단계), 보류면 멤버 이름을 " · "로 이은 것. */
   label: string;
   members: LayerPath[];
   fingerprint: string;
   evidence: CgEvidence[];
-  status: 'set' | 'held';
+  /** swap = B.138 §3.9 ⑥ 아이콘(+글)만 다른 묶음 — Component 하나 + Icon swap. */
+  status: 'set' | 'held' | 'swap';
+  /** B.138 §3.9 ③ — 이름 축 없이 색으로 미리 채운 Set(축 Color). */
+  colorAxis?: true;
+  /** B.138 §3.9 ④ — Icon 자리(후보 기준 상대 경로 열쇠 · 멤버마다 아이콘 열쇠, 멤버 사이 2종 이상). ③ · ⑥ 묶음에만. */
+  iconSlots?: { rel: string; keys: string[] }[];
   heldWhy?: 'changed' | 'conflict' | 'noAxis';
   /** 이름 패턴 표시(예 "Button / {Size} / {Type}") — 이름 단계가 2 이상이고 첫 단계가 같을 때. */
   pattern?: string;
@@ -139,6 +148,8 @@ export interface CgAnalysis {
     swaps: { path: LayerPath; owner: LayerPath; name: string; mainKey: string; remote: boolean }[];
     imageBlocked: LayerPath[];
   };
+  /** B.138 §3.9 ⑭ — 분석에서 뺀 적용한 원본 수(맨 위 것만). 없으면 0. */
+  applied?: number;
   /** 기존 Instance 묶음(Q1 · Q2 A — 표시용). 기존 Component 안의 인스턴스는 넣지 않는다. */
   instances: { label: string; mainKey?: string; paths: LayerPath[]; hidden: number; swap: boolean; remote: boolean }[];
 }
