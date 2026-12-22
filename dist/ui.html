@@ -2111,7 +2111,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div class="sub-foot" id="cgFoot2">
           <span class="grow cg-sum2" id="cgSum2"></span>
           <button id="btnCgBack2" class="ds-btn--secondary" type="button" data-i18n="cg.backList" hidden>‹ Back to list</button>
-          <button id="btnCgReanalyze" class="ds-btn--secondary" type="button" data-i18n="cg.reanalyze">Analyze again</button>
+          <button id="btnCgReanalyze" class="ds-btn--secondary" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span id="cgReLabel" data-i18n="cg.reanalyze">Refresh</span></button>
           <button id="btnCgSetOff" class="ds-btn--secondary" type="button" data-i18n="cg.setOff" hidden>Don't create as set</button>
           <button id="btnCgSetOn" class="primary ds-btn--primary" type="button" data-i18n="cg.setOn" hidden>Create as set</button>
           <button id="btnCgNext2" class="primary ds-btn--primary" type="button" data-i18n="cg.toMake">3 Create →</button>
@@ -2700,7 +2700,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.peekError": "Couldn't read the selection \u2014 select again",
     "cg.analyze": "Analyze",
     "cg.analyzing": "Analyzing\u2026",
-    "cg.reanalyze": "Analyze again",
+    "cg.reanalyze": "Refresh",
     "cg.treeHead": "Layer structure",
     "cg.candHead": "Analysis result",
     "cg.candSub": "(what we found)",
@@ -2955,7 +2955,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.resume": "Continue",
     "cg.discard": "Delete",
     "cg.err.planStale": "The analysis record changed",
-    "cg.errAction.planStale": "Analyze again",
+    "cg.errAction.planStale": "Refresh",
     "cg.err.genBusy": "Another run is in progress",
     "cg.err.genGone": "Couldn't find this run's record",
     "cg.err.genSave": "Couldn't save the record",
@@ -3052,10 +3052,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.errAction.applySave": "Press \u201CTry again\u201D",
     "cg.err.applyBusy": "Another task is in progress",
     "cg.err.applyGone": "Couldn't find this apply record",
-    "cg.reanalyzeConfirm": "Analyzing again clears what you set in Preview",
+    "cg.reanalyzeConfirm": "Refreshing clears what you set in Preview",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "Loaded the earlier analysis",
-    "cg.loadedStale": "Loaded the earlier analysis \xB7 The frame has changed. Analyze again to update.",
+    "cg.loadedStale": "Loaded the earlier analysis \xB7 The frame has changed. Refresh to update.",
     "cg.err.save": "Couldn't save the analysis",
     "cg.errAction.save": "Press \u201CTry again\u201D",
     "cg.err.planSave": "Couldn't save your choices",
@@ -12016,10 +12016,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       next.hidden = !list;
       $("cgSum2").textContent = list && result && plan ? t2("cg.pvSummary", previewSummary(result.analysis, plan)) : "";
       if (analyzeReq && analyzeSlot === "cgStatus2") {
-        re.textContent = t2("cg.analyzing");
+        $("cgReLabel").textContent = t2("cg.analyzing");
         lockBtn(re, t2("cg.analyzing"));
       } else {
-        re.textContent = t2("cg.reanalyze");
+        $("cgReLabel").textContent = t2("cg.reanalyze");
         lockBtn(re, ctx.writeLockReason());
       }
       lockBtn(next, analyzeReq ? t2("cg.analyzing") : nextLock2());

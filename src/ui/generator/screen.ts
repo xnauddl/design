@@ -1359,8 +1359,8 @@ export function createGenerator(ctx: CgCtx) {
     re.hidden = !list;
     next.hidden = !list;
     $('cgSum2').textContent = list && result && plan ? t('cg.pvSummary', previewSummary(result.analysis, plan)) : '';
-    if (analyzeReq && analyzeSlot === 'cgStatus2') { re.textContent = t('cg.analyzing'); lockBtn(re, t('cg.analyzing')); }
-    else { re.textContent = t('cg.reanalyze'); lockBtn(re, ctx.writeLockReason()); }
+    if (analyzeReq && analyzeSlot === 'cgStatus2') { $('cgReLabel').textContent = t('cg.analyzing'); lockBtn(re, t('cg.analyzing')); }
+    else { $('cgReLabel').textContent = t('cg.reanalyze'); lockBtn(re, ctx.writeLockReason()); }
     lockBtn(next, analyzeReq ? t('cg.analyzing') : nextLock2()); // 분석 중에는 둘 다 잠금
     const x = view2 === 'unit' && tab2 === 'config' && unit2?.startsWith('set:') ? draftOf(unit2.slice(4)) : null;
     const cfg = !!x && x.d.kind !== 'blocked' && !!plan;

@@ -8285,7 +8285,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await shot('b137-1e-list-none-on.png');
     check('B.137 켠 Set을 모두 끄면 안내 "Turn on what to create." 홀로 · 저장', l[1] === 'Turn on what to create.' && l[2] === 'Component sets · 0 / 3 on' && (await sent(p, 'CG_SAVE_PLAN')).length === 1, JSON.stringify(l.slice(0, 3)));
     check('B.115 아래 줄 — 요약 "만들 단위 0 · 조합 0" · [다시 분석] [3 만들기 →](주) · 켠 것 0이면 잠금 "만들 것을 하나 이상 켜세요"',
-      (await p.textContent('#cgSum2')) === '0 items · 0 variants' && (await foot()) === 'Analyze again,3 Create →' && (await p.$eval('#btnCgNext2', (b) => b.classList.contains('primary')))
+      (await p.textContent('#cgSum2')) === '0 items · 0 variants' && (await foot()) === 'Refresh,3 Create →' && (await p.$eval('#btnCgNext2', (b) => b.classList.contains('primary')))
         && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) === 'true' && (await p.getAttribute('#btnCgNext2', 'title')) === 'Turn on at least one item', await p.textContent('#cgSum2'));
     check('B.115 구성을 못 정한 줄 — 체크 잠금(aria-disabled) · 툴팁 = 받기 검사 안내', (await p.getAttribute(cb(BADGE), 'aria-disabled')) === 'true' && (await p.getAttribute(cb(BADGE), 'title')) === 'Some frames look the same — pick one for each'
       && (await p.getAttribute(cb(PILL), 'title')) === 'Enter a Variant name' && (await p.getAttribute(cb(BTN), 'aria-disabled')) === null, `${await p.getAttribute(cb(BADGE), 'title')}|${await p.getAttribute(cb(PILL), 'title')}`);
@@ -8449,7 +8449,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.click('#btnCgReanalyze');
     await p.waitForTimeout(30);
     check('B.115 정한 것이 있으면 [다시 분석] 전에 확인 "다시 분석하면 미리보기에서 정한 것이 지워져요" [취소] [다시 분석] · 아직 안 보냄',
-      (await p.textContent('.modal h3')) === 'Analyzing again clears what you set in Preview' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,Analyze again' && (await sent(p, 'CG_ANALYZE')).length === before);
+      (await p.textContent('.modal h3')) === 'Refreshing clears what you set in Preview' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,Refresh' && (await sent(p, 'CG_ANALYZE')).length === before);
     await p.click('.modal .m-foot button >> text=Cancel');
     await p.waitForTimeout(20);
     check('B.107a [취소] → 보내지 않음', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before);

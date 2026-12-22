@@ -35,7 +35,7 @@ export interface CgSavedPlan {
 /** 불러오기 답 — 계획은 분석과 버전이 같을 때만(아니면 없음 → 빈 계획). */
 export interface CgLoaded {
   snapshot: FrameSnapshot; analysis: CgAnalysis; analysisVersion: string; plan?: CgPlan;
-  /** B.138 §3.9 ⑮ — 불러온 뒤 후보 노드가 지금 Frame과 다름(없음 · 이름 · 보이기). 띠가 [Analyze again]을 권함. */
+  /** B.138 §3.9 ⑮ — 불러온 뒤 후보 노드가 지금 Frame과 다름(없음 · 이름 · 보이기). 띠가 [Refresh]를 권함. */
   stale?: true;
 }
 
