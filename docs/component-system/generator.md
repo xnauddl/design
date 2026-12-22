@@ -591,7 +591,7 @@ Instance Swap
 
 **⑩ 키보드 · 포커스** — 8단계에 들어오면 첫 켤 수 있는 줄의 체크(없으면 넣기 버튼). 하위 화면에서는 고른 라디오(없으면 첫 라디오 · 줄이 없으면 [‹ 8 적용]). 실행 중 포커스는 [취소], 8단계 결과에서는 [처음으로]. 창 스크롤 열쇠 `tools:component:8`. 머리 ‹ · Esc = 도구 목록.
 
-**구현 메모(B.111 구현 — 2026-12-14):** 메시지 이름은 `CG_APPLY_CHECK`→`CG_APPLY_CHECKED` · `CG_APPLY_PICK`→`CG_APPLY_PICKED` · `CG_APPLY_RUN`→`CG_APPLY_PROGRESS` / `CG_APPLY_RESULT` · `CG_APPLY_CANCEL` · `CG_APPLY_REVERT`→`CG_APPLY_REVERTED` · `CG_APPLY_SCAN`→`CG_APPLY_RECOVERY` · `CG_APPLY_FIX`→`CG_APPLY_FIXED`. 제외 검사 `values`는 글꼴이 빠진 TEXT(`hasMissingFont`)일 때, `layout`은 부모가 PAGE · FRAME · SECTION · GROUP이 아니거나 회전이 있을 때. `vars`는 Instance가 Variant의 변수 연결을 그대로 받으므로 직전 검사에서 따로 세지 않는다(값 옮기기 뒤 숨기기 전 검증이 보이는 값 차이를 잡는다 — 실기 확인 대상). ⓑ 힌트는 화면이 받은 Set 묶음마다 찾은 멤버 서명(`nodeId=combo` 정렬)을 보내고, 코드가 생성 기록 단위의 같은 서명과 맞을 때만 쓴다. 숨긴 뒤 위치 확인 = 원본의 숨기기 전 `absoluteBoundingBox`와 Instance 상자가 같음.
+**구현 메모(B.111 구현 — 2026-12-14):** 메시지 이름은 `CG_APPLY_CHECK`→`CG_APPLY_CHECKED` · `CG_APPLY_PICK`→`CG_APPLY_PICKED` · `CG_APPLY_RUN`→`CG_APPLY_PROGRESS` / `CG_APPLY_RESULT` · `CG_APPLY_CANCEL` · `CG_APPLY_REVERT`→`CG_APPLY_REVERTED` · `CG_APPLY_SCAN`→`CG_APPLY_RECOVERY` · `CG_APPLY_FIX`→`CG_APPLY_FIXED`. 제외 검사 `values`는 글꼴이 빠진 TEXT(`hasMissingFont`)일 때, `layout`은 부모가 PAGE · FRAME · SECTION · GROUP이 아니거나 회전이 있을 때. `vars`는 직전 검사에서 따로 세지 않는다 — 변수 연결은 실행 때 §8.3-3에서 옮기고 §8.3-4에서 비교해, 다르면 그 대상만 `kept` 실패가 된다(B.136 CG36-D1–D3 — 2026-12-22. 옛 메모 "Instance가 Variant의 연결을 그대로 받으므로 보이는 값 비교로 충분"은 값이 같고 변수만 다른 대상을 놓쳐 바꿈). ⓑ 힌트는 화면이 받은 Set 묶음마다 찾은 멤버 서명(`nodeId=combo` 정렬)을 보내고, 코드가 생성 기록 단위의 같은 서명과 맞을 때만 쓴다. 숨긴 뒤 위치 확인 = 원본의 숨기기 전 `absoluteBoundingBox`와 Instance 상자가 같음.
 
 **⑪ 메시지 · 파일(이름은 구현 때)** — `CG_APPLY_CHECK`(대상 검사 — 읽기만) · `CG_APPLY_PICK`(지금 선택 읽기 — B · D) · `CG_APPLY_RUN` / 진행 / 결과 / `CG_APPLY_CANCEL` · `CG_APPLY_REVERT`(이번 적용 [원본 되돌리기]) · 끝나지 않은 적용 목록 · 줄 정리. 실행 모듈 `src/component/apply.ts`(figma), 순수 계산(목록 만들기 · 안쪽 대상 · 자동 조합 · 결과 세기) `src/component/applyplan.ts`. 화면은 `src/ui/generator/`에 8단계. i18n `cg.*`(한국어 정본).
 
@@ -1100,7 +1100,13 @@ type CheckResult = { code: ApplyExclude; ok: boolean; parentName?: string };
 1. **적용 기록 시작** — 파일 루트 `dsl.cg.journal`(플러그인 데이터 — 이하 "적용 기록")에 `{ runId /* = applyRunId(§8.4) — 아래 `dsl.cg.run`도 같음 */, originalId, instanceId: null, state: 'started', originalVisible }`를 적는다.
 2. **Instance 생성** — 대상의 `unitId` · `combo` Variant(단일은 그 Component)로 `createInstance()`를 만들어 원본과 같은 부모에서 `parent.insertChild(원본 인덱스 + 1, instance)`로 넣고, 원본의 위치 · 크기 · 오토 레이아웃 자식 설정을 복사한다. 만든 바로 그 자리에서(사이에 `await` 없이) Instance에 `dsl.cg.original = originalId` · `dsl.cg.run = runId`를 적고 적용 기록에 `instanceId` · `state: 'placed'`를 적는다 — 고아 Instance를 다음 실행에서 찾을 수 있게.
 3. **값 옮기기** — 덮어쓰기 · 속성 값 · 변수 연결을 넣는다. B.112부터 안쪽 Instance의 메인이 원본과 다르면 원본 메인으로 바꾼다(`swapComponent` — §12.2 ⑦ G5 · CG12-D4).
-4. **검증(숨기기 전)** — 크기 · 오토 레이아웃 자식 설정 · 보이는 값 · 변수 연결 · 안쪽 Instance 메인(B.112 G5)을 원본과 비교한다. 위치(경계 상자)는 비교하지 않는다 — 원본이 보이는 동안 오토 레이아웃 부모에서는 형제가 밀려 맞을 수 없다. 실패하면 7번(정리)으로 — 원본은 아직 손대지 않았으므로 Instance만 지운다.
+   - **변수 연결 옮기기(B.136 — 2026-12-22 사용자 결정 CG36-D1 · CG36-D2):** 값 옮기기와 같은 구조 순서로 짝지은 노드마다(루트 포함 · 값 옮기기가 건너뛰는 자리는 여기서도 건너뜀) 아래 **비교 키**의 연결을 원본에 맞춘다. 비교 키 = B.109 매핑 필드(§6.2)의 Figma 키 — `width` · `height` · `paddingTop` · `paddingRight` · `paddingBottom` · `paddingLeft` · `itemSpacing` · `topLeftRadius` · `topRightRadius` · `bottomLeftRadius` · `bottomRightRadius` · `strokeWeight` · `strokeTopWeight` · `strokeRightWeight` · `strokeBottomWeight` · `strokeLeftWeight` · `fontSize`(TEXT). 칠 · 선의 색 변수는 칠 · 선 값(`fills` · `strokes` — 칠 안 `boundVariables` 포함)을 옮길 때 함께 맞춰지므로 따로 다루지 않는다. 줄높이 · 자간 · 효과 · `counterAxisSpacing` 등 그 밖의 키는 보지 않는다.
+     - 키마다 두 노드의 `boundVariables[키]`에서 변수 id 목록을 읽는다(없으면 빈 목록 · 배열 키는 항목마다). 목록이 같으면 그대로 둔다.
+     - 다르고 원본 목록이 비었으면 Instance 쪽 연결을 푼다(`setBoundVariable(키, null)` — 값은 원본 값 그대로 남는다).
+     - 다르고 원본 목록이 모두 같은 id 하나면 `figma.variables.getVariableByIdAsync(id)`로 읽어 Instance에 붙인다(`setBoundVariable(키, 변수)`). `fontSize`는 붙이거나 풀기 전에 그 TEXT의 글꼴을 읽는다(§6 `bindOne`과 같음).
+     - 원본 목록에 서로 다른 id가 둘 이상이거나(예: 글자마다 다른 글자 크기 변수), 변수를 읽지 못하거나(지워짐 · 읽기 실패), 붙이기 · 풀기가 오류를 내면 그 키는 옮기지 않고 넘어간다 — 4번 비교가 다르다고 보아 그 대상은 숨기기 전 실패(7번 정리 · 결과 `kept`)가 된다.
+     - 원본 노드 · Variant · 변수는 건드리지 않는다(바뀌는 것은 이번 실행이 만든 Instance뿐 — Variable 스냅샷 불변).
+4. **검증(숨기기 전)** — 크기 · 오토 레이아웃 자식 설정 · 보이는 값 · 변수 연결 · 안쪽 Instance 메인(B.112 G5)을 원본과 비교한다. 변수 연결(B.136 CG36-D1) = 짝지은 노드마다 3번의 비교 키별 변수 id 목록이 원본과 같음(칠 · 선 색은 칠 · 선 값 비교에 들어 있음). 다르면 실패 — 사유는 다른 검증 실패와 같은 `kept`(「적용하지 못해 원래대로 두었어요」 — 영어 화면 `cg.applyReason.kept` "Couldn't apply, left as is", 새 문구 없음 — CG36-D3). 위치(경계 상자)는 비교하지 않는다 — 원본이 보이는 동안 오토 레이아웃 부모에서는 형제가 밀려 맞을 수 없다. 실패하면 7번(정리)으로 — 원본은 아직 손대지 않았으므로 Instance만 지운다.
 5. **상호 기록** — 원본에 `dsl.cg.replacedBy = instanceId`를 적고(Instance 쪽은 2번에서 적음), 적용 기록에 `state: 'linked'`. 이 기록이 끝나야 다음으로 간다(CG-R3 — 숨기기 전에 복구 가능한 상태 확보).
 6. **원본 숨김 · 위치 확인** — `original.visible = false`, 적용 기록에 `state: 'hidden'`. 숨긴 뒤 다시 읽어 원본이 숨겨졌는지, Instance의 경계 상자가 실행 전 원본의 경계 상자와 같은지 확인한다. 다르면 7번의 숨긴 뒤 순서로 복구한다. 맞으면 clientStorage 기록(`CgApplyRecord` — §8.4)에 이 대상 `done`을 저장한 **뒤에** 적용 기록에서 이 대상을 지운다(저장 실패면 지우지 않음).
 7. **실패 시 정리 순서(CG-R2)**
@@ -1207,6 +1213,7 @@ interface CgApplyRecord {             // 열쇠 cg.apply/{encodeURIComponent(파
 | Figma 목 | 분석 전후 원본 불변 · 2,000개 상한(2,001번째를 읽지 않고 거절) · 생성 중 원본 불변(숨김 · Instance 교체 없음) · 생성 성공 · 각 단계에 실패를 주입해 이번 실행이 만든 노드 0 · 기존 노드 불변 | B.106 · B.108 |
 | 순수 | `applyplan.ts`: 생성 원본 목록(`done` 단위의 만든 멤버만 · 실행 순서) · 처음 켬 · 안쪽 대상 제외와 상위 끔 뒤 풀림 · B 자동 조합(생성 원본 = 자기 Variant · 그 밖 첫 단위 기본 → 맞는 첫 Variant · 없음 = `noMatch`) · 이미 있는 노드 건너뜀 · 결과 세기(성공 · 취소 · 실패 · 0 칸 뺌 · 꼴) · 줄 순서(실패 → 취소 → 성공) | B.111 |
 | Figma 목 | 적용 각 단계(§8.3 1–6)에 실패 주입 → 원본 보임 · Instance 없음, 또는 "복구 필요"로 둘 다 남음(둘 다 없음은 절대 아님) · 적용 기록 복구 · [원본 되돌리기] 두 번 · 제외 사유(§8.2 순서) · 자식 단위 자리 지문 · 실행 직전 바뀐 대상만 실패 · 취소 뒤 남은 대상 취소 · `CgApplyRecord` 저장 실패 → 멈춤 · 생성 원본 Variant 대응(`variantName`) · Variable 스냅샷 · 대상 밖 노드 불변 | B.111 |
+| Figma 목 | B.136 `apply.ts` 변수 연결(§8.3-3 · 4 — CG36-D1–D3): 원본 · Variant 같은 변수 → 적용 · 원본 다른 변수(같은 값) → Instance를 원본 변수로 옮겨 적용 · 원본 연결 없음 → Instance 연결 풀어 적용 · 안쪽 자식 노드에서도 같음 · 원본 `fontSize` 글자마다 다른 변수 → `kept` · 원본 변수 못 읽음 → `kept` · 붙이기 오류 → `kept` · 비교 키 밖(예: `counterAxisSpacing`) 차이는 보지 않음 · 실패 때 원본 보임 · Instance 없음 · 원본 `boundVariables` · Variable 스냅샷 불변 | B.136 |
 | 회귀 | **Variable 스냅샷**(컬렉션 · 모드 · 변수 수 · 이름 · 값 · 용도)과 대상 밖 노드의 `boundVariables`가 실행 전후로 같음 | B.108부터 매번 |
 | Figma 목 · 순수 | B.112 §12.2 ⑦ "자동 테스트" 목록(G1–G8 주입 · `verify` 세기 · `varChanged` · G5 적용 swap) — Variable 스냅샷 비교 테스트를 여기서 처음 둔다(그전 B.108–B.111의 "Variable 스냅샷"은 간접 확인 — §12.2 ① 14항) | B.112 |
 | 실기 | §10의 "실기 확인 필요" 항목 · "실행 하나 = ⌘Z 한 번"(플러그인 클릭으로 — `use_figma` 결과로 대신하지 않음) · 기본 Variant · 값 이어짐 — 자동 테스트와 따로 보고. 실기로 확인하지 않은 것은 "검증 완료"로 쓰지 않는다 | 각 단계 |
@@ -1228,6 +1235,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 | B.112 | VERIFY 갭 보강 + FT 실기(§12.2 — 14항 = VERIFY-001–013 + Variable 스냅샷, L1–L14 대조 · 갭 G1–G8 · FT-010 · 014 skip). 이 초안 PR은 문서만 | 있음(구현 PR — 검증 읽기 · 실패 처리) | 자동 · 실기를 나눈 보고(`b112-verify-report.md`) · 14항 갭 0 또는 사유 |
 | B.114 | 결과 숫자 "성공 · 취소 · 실패"(0 뺌) · 성공 줄(§3.3 ⑨ — CG14-D2 · D3, 디자인 비평 2). 단계 줄 회색 6(CG14-D1)은 B.110이 먼저 들어가 쓰지 않음 | 없음(화면 문구 · 요약 계산만) | 순수 테스트(`genResultSummary` 세는 법 · 줄 순서) · 흐름 검사(결과 머리 · 줄) |
 | B.115 | 화면 단계 재편 4칸(1 분석 · 2 미리보기 · 3 만들기 · 4 적용 — §12.1). 옛 2–6을 「2 미리보기」 목록 + 단위 하위 화면 탭(구성 · 속성 · 매핑)으로. 규칙 · 승인 · 계획 모델 그대로 | 없음(화면 단계 · 문구만) | 대략 시안 · 이름 표 확인 → 명세 검토 중대 0 → 정밀 시안 → 흐름 검사(단계 줄 · CTA) |
+| B.136 | 적용 때 변수 연결 옮기기 · 비교(§8.3-3 · 4 — CG36-D1–D3, 2026-12-22 사용자 결정 Q1–Q3 A. 구현 완료 검토에서 찾은 §8.3 ↔ 코드 차이): 비교 키 = B.109 매핑 필드 · 다르면 원본 연결을 Instance로 옮긴 뒤 비교 · 못 옮기면 그 대상 `kept` | 있음(이번 실행 Instance의 연결만) | Figma 목 테스트(§11 B.136 줄) · 실기(같은 값 다른 변수 대상 적용 · 글자마다 다른 변수 대상 실패) |
 
 ### 12.1 B.115 — 단계 재편 4칸 (2026-12-14 · Q1–Q3 A 확정, 대략 수준)
 
