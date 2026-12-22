@@ -45,11 +45,14 @@ export function analyzeSnapshot(snap: FrameSnapshot): CgAnalysis {
   const isIcon = (p: LayerPath): boolean => icons.some((r) => samePath(r, p));
   const inIcon = (p: LayerPath): boolean => icons.some((r) => isUnder(p, r));
   const candByKey = new Map(candidates.map((c) => [pathKey(c.path), c]));
+  // B.138 §3.9 ⑭ — 적용한 원본(자기 · 조상)은 속성 · 기존 Instance · 사진 채움에서도 뺀다
+  const appliedRoots = nodes.filter((n) => n.applied).map((n) => n.path);
+  const inApplied = (p: LayerPath): boolean => appliedRoots.some((r) => samePath(p, r) || isUnder(p, r));
 
   // 속성 후보 대상 — 어떤 후보의 자손 · 인스턴스 안 아님 · 기존 Component 안 아님 · 아이콘의 자손 아님 · 바뀜 아님(§3.1 ⓕ)
   const owned: { n: SnapNode; owner: LayerPath }[] = [];
   for (const n of nodes) {
-    if (!n.path.length || n.insideInstance || n.insideComponent || n.changed || inIcon(n.path)) continue;
+    if (!n.path.length || n.insideInstance || n.insideComponent || n.changed || inIcon(n.path) || inApplied(n.path)) continue;
     if (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') continue;
     const owner = ownerOf(n.path, candidates);
     if (owner) owned.push({ n, owner });
@@ -67,14 +70,14 @@ export function analyzeSnapshot(snap: FrameSnapshot): CgAnalysis {
     if (cand && why.includes('icon')) cand.booleanLink = n.path; // 아이콘 두 목록 연결(Q5 A)
   }
   const swaps = owned.filter(({ n }) => n.type === 'INSTANCE' && n.instance?.mainKey).map(({ n, owner }) => ({ path: n.path, owner, name: n.name, mainKey: n.instance!.mainKey!, remote: n.instance!.remote }));
-  const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n)).map((n) => n.path);
+  const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n) && !inApplied(n.path)).map((n) => n.path);
 
   // 기존 Instance(§3.1 ⓔ) — 같은 메인 key(이름이 아님). 메인을 못 읽으면 경로마다 한 줄. 기존 Component 안은 세지 않음.
   type G = { base: string; variant?: string; mainKey?: string; paths: LayerPath[]; hidden: number; swap: boolean; remote: boolean };
   const igroups: G[] = [];
   const byMain = new Map<string, G>();
   for (const n of nodes) {
-    if (n.type !== 'INSTANCE' || !n.path.length || n.insideInstance || n.insideComponent) continue;
+    if (n.type !== 'INSTANCE' || !n.path.length || n.insideInstance || n.insideComponent || inApplied(n.path)) continue;
     const inst = n.instance;
     const key = inst?.mainKey;
     let g = key ? byMain.get(key) : undefined;
@@ -93,7 +96,7 @@ export function analyzeSnapshot(snap: FrameSnapshot): CgAnalysis {
   const instances = igroups.map((g, i) => ({ label: labels[i], ...(g.mainKey ? { mainKey: g.mainKey } : {}), paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
 
   // B.138 §3.9 ⑭ — 뺀 적용한 원본 수(맨 위 것만)
-  const appliedTops = nodes.filter((n) => n.applied && !nodes.some((m) => m.applied && isUnder(n.path, m.path))).length;
+  const appliedTops = nodes.filter((n) => n.applied && !n.insideComponent && !nodes.some((m) => m.applied && isUnder(n.path, m.path))).length;
   return { status: 'complete', candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances, ...(appliedTops ? { applied: appliedTops } : {}) };
 }
 

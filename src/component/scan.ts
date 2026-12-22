@@ -71,7 +71,7 @@ export function fingerprints(snap: FrameSnapshot): Map<string, string> {
   return memo;
 }
 
-/** 후보 찾기(§3.1 ⓐ). 루트는 넣지 않는다. 숨김 · 잠금은 빼는 이유가 아니다(조상까지 따라간 상태를 적음). */
+/** 후보 찾기(§3.1 ⓐ). 루트는 넣지 않는다. 숨김 · 잠금은 빼는 이유가 아니다(조상까지 따라간 상태를 적음) — 단 적용한 원본과 그 아래는 뺀다(B.138 §3.9 ⑭). */
 export function scanCandidates(snap: FrameSnapshot): CgCandidate[] {
   const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
   const fps = fingerprints(snap);

@@ -1093,13 +1093,15 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           const n = await figma.getNodeByIdAsync(id);
           return n && 'width' in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
         }).catch(() => null);
-        // B.138 §3.9 ⑮ — 후보 노드가 지금과 다르면(없음 · 이름 · 보이기) stale
+        // B.138 §3.9 ⑮ — 후보 · 적용한 원본이 지금과 다르면(없음 · 이름 · 보이기 · 적용 풀림) stale
         if (loaded) {
-          for (const c of loaded.analysis.candidates) {
-            if (!c.nodeId) continue;
-            const sn = loaded.snapshot.nodes.find((x) => x.id === c.nodeId);
-            const live = await figma.getNodeByIdAsync(c.nodeId).catch(() => null);
-            if (!live || live.removed || !sn || live.name !== sn.name || ('visible' in live && (live as SceneNode).visible !== sn.visible)) { loaded.stale = true; break; }
+          const ids = new Set(loaded.analysis.candidates.map((c) => c.nodeId).filter((x): x is string => !!x));
+          for (const sn of loaded.snapshot.nodes) {
+            if (!sn.id || (!ids.has(sn.id) && !sn.applied)) continue;
+            const live = await figma.getNodeByIdAsync(sn.id).catch(() => null);
+            let bad = !live || live.removed || live.name !== sn.name || ('visible' in live && (live as SceneNode).visible !== sn.visible);
+            if (!bad && sn.applied) { const rb = live!.getPluginData('dsl.cg.replacedBy'); const inst = rb ? await figma.getNodeByIdAsync(rb).catch(() => null) : null; bad = !inst || inst.removed; }
+            if (bad) { loaded.stale = true; break; }
           }
         }
         post({ type: 'CG_LOADED', ...rid(msg), ...(loaded ? { loaded } : {}) });

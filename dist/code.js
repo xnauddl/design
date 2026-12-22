@@ -15698,9 +15698,11 @@
     const isIcon = (p) => icons.some((r) => samePath(r, p));
     const inIcon = (p) => icons.some((r) => isUnder(p, r));
     const candByKey = new Map(candidates.map((c) => [pathKey(c.path), c]));
+    const appliedRoots = nodes.filter((n) => n.applied).map((n) => n.path);
+    const inApplied = (p) => appliedRoots.some((r) => samePath(p, r) || isUnder(p, r));
     const owned = [];
     for (const n of nodes) {
-      if (!n.path.length || n.insideInstance || n.insideComponent || n.changed || inIcon(n.path)) continue;
+      if (!n.path.length || n.insideInstance || n.insideComponent || n.changed || inIcon(n.path) || inApplied(n.path)) continue;
       if (n.type === "COMPONENT" || n.type === "COMPONENT_SET") continue;
       const owner = ownerOf(n.path, candidates);
       if (owner) owned.push({ n, owner });
@@ -15724,11 +15726,11 @@
       var _a2;
       return n.type === "INSTANCE" && ((_a2 = n.instance) == null ? void 0 : _a2.mainKey);
     }).map(({ n, owner }) => ({ path: n.path, owner, name: n.name, mainKey: n.instance.mainKey, remote: n.instance.remote }));
-    const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n)).map((n) => n.path);
+    const imageBlocked = nodes.filter((n) => !n.insideInstance && hasImage(n) && !inApplied(n.path)).map((n) => n.path);
     const igroups = [];
     const byMain = /* @__PURE__ */ new Map();
     for (const n of nodes) {
-      if (n.type !== "INSTANCE" || !n.path.length || n.insideInstance || n.insideComponent) continue;
+      if (n.type !== "INSTANCE" || !n.path.length || n.insideInstance || n.insideComponent || inApplied(n.path)) continue;
       const inst = n.instance;
       const key = inst == null ? void 0 : inst.mainKey;
       let g = key ? byMain.get(key) : void 0;
@@ -15748,7 +15750,7 @@
     });
     const labels = numberDupes(withVariant);
     const instances = igroups.map((g, i) => __spreadProps(__spreadValues({ label: labels[i] }, g.mainKey ? { mainKey: g.mainKey } : {}), { paths: g.paths, hidden: g.hidden, swap: g.swap, remote: g.remote }));
-    const appliedTops = nodes.filter((n) => n.applied && !nodes.some((m) => m.applied && isUnder(n.path, m.path))).length;
+    const appliedTops = nodes.filter((n) => n.applied && !n.insideComponent && !nodes.some((m) => m.applied && isUnder(n.path, m.path))).length;
     return __spreadValues({ status: "complete", candidates, groups, singles, props: { texts, booleans, swaps, imageBlocked }, instances }, appliedTops ? { applied: appliedTops } : {});
   }
 
@@ -18781,11 +18783,17 @@
             return n && "width" in n ? { type: n.type, name: n.name, width: n.width, height: n.height } : null;
           }).catch(() => null);
           if (loaded) {
-            for (const c of loaded.analysis.candidates) {
-              if (!c.nodeId) continue;
-              const sn = loaded.snapshot.nodes.find((x) => x.id === c.nodeId);
-              const live = await figma.getNodeByIdAsync(c.nodeId).catch(() => null);
-              if (!live || live.removed || !sn || live.name !== sn.name || "visible" in live && live.visible !== sn.visible) {
+            const ids = new Set(loaded.analysis.candidates.map((c) => c.nodeId).filter((x) => !!x));
+            for (const sn of loaded.snapshot.nodes) {
+              if (!sn.id || !ids.has(sn.id) && !sn.applied) continue;
+              const live = await figma.getNodeByIdAsync(sn.id).catch(() => null);
+              let bad = !live || live.removed || live.name !== sn.name || "visible" in live && live.visible !== sn.visible;
+              if (!bad && sn.applied) {
+                const rb = live.getPluginData("dsl.cg.replacedBy");
+                const inst = rb ? await figma.getNodeByIdAsync(rb).catch(() => null) : null;
+                bad = !inst || inst.removed;
+              }
+              if (bad) {
                 loaded.stale = true;
                 break;
               }
