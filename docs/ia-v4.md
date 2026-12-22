@@ -9115,11 +9115,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - **까닭:** 2026-12-21 컴포넌트 만들기 구현 완료 검토 — §8.3은 적용 때 변수 연결을 옮기고 비교하라고 하나 코드(`apply.ts` `copyValues` · `verifyBeforeHide`)는 칠 · 선 색 밖의 변수 연결을 보지 않음(§3.6 구현 메모와도 모순). 값이 같고 변수만 다른 대상이 숨겨질 수 있음.
 - **범위:** CG36-D1 비교 키 = B.109 매핑 필드(크기 · 여백 · 간격 · 모서리 · 선 두께 · 글자 크기 — 칠 · 선 색은 이미 비교) · CG36-D2 다르면 원본 연결을 Instance로 옮긴 뒤 비교(원본 연결 없음 = Instance 연결 풀기 · 못 옮기면 그 대상 실패) · CG36-D3 실패 문구 `cg.applyReason.kept` 그대로.
-- **밖:** 새 화면 · 새 문구 · 직전 검사 `vars` 제외 사유(그대로 쓰지 않음) · 비교 키 밖 키(줄높이 · 자간 · 효과 · `counterAxisSpacing`).
+- **밖:** 새 화면 · 새 문구 · 직전 검사 `vars` 제외 사유(그대로 쓰지 않음) · 비교 키 밖 키(줄높이 · 자간 · 효과 · `counterAxisSpacing` · `cornerRadius`) · 원본 값 써 넣기(값이 다르면 `kept` — 값은 옮기지 않음).
 - **정밀 시안:** 화면 변화 없음 — 사례 표(적용 · 실패)로 대신.
 - [ ] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0
 - [ ] 정밀 시안(사례 표) 확인
 - [ ] 구현: `src/component/apply.ts` 변수 연결 옮기기 · 비교(§8.3-3 · 4)
 - [ ] 테스트: generator.md §11 B.136 줄
 - [ ] 4검사 · `dist/`
-- [ ] 실기(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로
+- [ ] 실기(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로 ⑤ 안쪽 TEXT 글자 크기를 Variant와 값은 같고 다른 변수에 연결 → 적용 · Instance 안쪽 글자 크기 = 원본 변수(§10 L15) ⑥ B 선택으로 여백 값이 다른 대상 → "Couldn't apply, left as is"
