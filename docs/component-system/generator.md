@@ -759,7 +759,10 @@ Instance Swap
 - 만들기: 기본 멤버를 복제해 Component 하나를 만들고, Icon 자리는 ⑤와 같이 Icon Component + Swap 속성.
 - 4 적용(`apply.ts`): `runVariants`는 ⑥ 단위에 RunVariant **하나**만 낸다(선택지 겹침 없음). `own` 판정은 `swapMembers`의 nodeId 전체(`RunVariant`에 `sourceIds`를 더함 · 단수 `sourceId` = 기본 멤버), 시드(CG11-D1 · `checkTargets`)만 멤버마다(같은 unitId · combo `''` · 각자 swap 값). 적용 순서는 ⑧.
 - **부모 단위 안(강제 의존 walk — `genplan.ts`):** ⑥이 켜져 있으면 부모 단위의 walk는 ⑥ 멤버 자리에서 **멈춘다** — 그 안쪽 후보는 강제하지 않고, 멤버 자리는 부모 Variant 안 보통 레이어(복제 그대로)다. ⑥이 꺼져 있으면 멤버는 받지 않은 Set 멤버처럼(CG7-D9) 단위가 아니고, 부모 walk는 그 안으로 내려간다(§3.3 ② 그대로).
-- **⑥ 멤버 안쪽 후보 줄 잠금:** ⑥이 켜진 동안 멤버 안쪽 후보(원 Frame · 아이콘 등)의 단일 줄은 체크가 잠기고 꼬리 `cg.swapInnerTail` "Part of {name}"를 단다(Icon 자리 아이콘은 `cg.iconSlotTail`). 끄면 풀린다. 멤버 안에 든 **Set 줄**(이름 축 Set · ③)도 같이 잠근다(꼬리 같음) — ⑥ 안쪽은 복제 그대로라 따로 만든 Set이 적용되지 않기 때문(§8.1 nested 문구와 어긋나지 않게). 부모 단위가 ⑥ 멤버를 품을 때 그 자리는 부모 Instance 안 복제 그대로라 nested 문구 "함께 바뀌어요"가 맞다.
+- **⑥ 멤버 안쪽 후보 줄 잠금:** ⑥이 켜진 동안 멤버 안쪽 후보(원 Frame · 아이콘 등)의 단일 줄은 체크가 잠기고 꼬리 `cg.swapInnerTail` "Part of {name}"를 단다(Icon 자리 아이콘은 `cg.iconSlotTail`). 끄면 풀린다. **멤버가 모두** ⑥ 멤버 안에 든 **Set 줄**(이름 축 Set · ③)도 같이 잠근다(꼬리 같음) — ⑥ 안쪽은 복제 그대로라 따로 만든 Set이 적용되지 않기 때문(§8.1 nested 문구와 어긋나지 않게).
+  - 잠긴 줄(단일 · Set)은 **끔으로 보이고 만들지 않는다** — 저장된 `pickSingles` · `pickSets[key]`가 켬이어도 ⑥이 켜진 동안은 끈 것으로 본다(저장 값은 지우지 않음). ⑥을 끄면 잠금이 풀리고 저장 값대로 돌아간다.
+  - 추천(`recommendPlan`)은 ⑥을 켤 때 그 안쪽 단일 · Set을 켜지 않는다(⑥이 앞선다).
+  - 멤버 일부만 ⑥ 멤버 안에 든 Set 줄은 잠그지 않는다 — 켜면 보통대로 만들어지고 바깥 멤버 자리에 적용된다. ⑥ 안쪽 멤버 자리는 ⑥ Component 안 복제 그대로다(⑥ walk는 링크하지 않음). 부모 단위가 ⑥ 멤버를 품을 때 그 자리는 부모 Instance 안 복제 그대로라 nested 문구 "함께 바뀌어요"가 맞다.
 - **⑥ 단위 자신의 walk:** Icon 자리 말고는 링크하지 않는다(안쪽은 복제 그대로). 저장된 계획(`pickSingles`)에 안쪽 단일이 켜져 있으면 ⑥이 켜진 동안 끈 것으로 보고 만들지 않는다(⑤ "겹침"과 같음). 그래서 ⑥에는 안쪽 링크가 생기지 않는다.
 - **`swap:` 분기(id 접두사로 단위를 가르는 곳):** `screen.ts unitName` = 기본 멤버 이름 + " × {n}"(2 미리보기 줄과 같음) · `paintHead` · `renderUnit` 띠 = 단일 문구 · `openUnit` 기본 탭 = 「Properties」 · 7단계 승인 목록 그리기(`singleList … find` · `singleTail` 자리) 꼬리 = `cg.anSwapTail` · 줄 체크 = `togglePreviewSet`(초안 켬 — swap은 `pickSets[key]` = `['']` 하나로 켬 · `[]` 끔, 섞임 없음) · PR 346 `preview.ts planWithOn` = `turnOnSet`(초안) · `thumbItems` = `swapMembers`.
 - 2 미리보기(PR 346 `preview.ts` · `screen.ts`): "Component sets" 부분이 아니라 "Components" 부분에 줄 하나(`singleList` 앞) — 이름 = 기본 멤버 이름 + " × {n}"(예 "Frame 29 × 3"), 그림 줄(`thumbItems`)은 `swapMembers`마다(이름표 = 멤버 이름). 줄을 누르면 단일 줄과 같은 하위 화면(「Properties」 탭). 글이 멤버마다 달라도 단위 멤버가 기본 멤버 하나이므로 `propTable`은 Text를 `differs`로 잠그지 않는다 — Text 속성 기본값 = 기본 멤버 글. 적용 때 다른 멤버의 Instance 글은 값 옮기기(`copyValues`)로 덮어쓰기로 남는다.
@@ -781,7 +784,7 @@ Instance Swap
 | `cg.iconSlotTail` | Used as Icon in {name} | 2 미리보기 단일 줄 꼬리(Icon 자리 아이콘) |
 | `cg.makeIcons` | ␣· {n} {n#icon\|icons} | 3 만들기 요약 끝 — 켠 단위의 Icon Component 수만 셈(예 "1 item · 3 variants to create · 3 icons" — 앞부분은 §3.8 ⑥ 문구) |
 | `cg.anSwapTail` | One component · Swap Icon | 분석 자세히 swap 묶음 꼬리(⑥) |
-| `cg.swapInnerTail` | Part of {name} | 2 미리보기 ⑥ 멤버 안쪽 줄 꼬리(잠금) |
+| `cg.swapInnerTail` | Part of {name} | 2 미리보기 ⑥ 멤버 안쪽 단일 · Set 줄 꼬리(잠금 · {name} = ⑥ 줄 이름 "Frame 29 × 3") |
 | `cg.applyEx.iconMissing` | No matching icon | 4 적용 제외 줄 사유(⑧) |
 - 2 미리보기 그림 줄(§3.8 ②)의 이름표는 값 이름 그대로("Blue" · "Orange" · "Cyan").
 - 새 화면 요소는 줄 꼬리 · 속성 줄 · 요약 글뿐이다 — 카드 안 카드 없음.
