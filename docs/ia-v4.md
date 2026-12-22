@@ -9109,10 +9109,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   11. **환불 링크**(PL-D9 — 개발 빌드에 실제 주소를 넣은 경우): 무료일 때 링크 없음 · `T-LIFE`로 PRO일 때 [Manage subscription ↗] 오른쪽 "Refund within 14 days" → 메일 앱이 받는 사람 · 제목 "Refund request"로 열림 · 툴팁에 주소
   - 실제 Polar sandbox · production은 ROADMAP 배포 8 · 9
 
-### B.138 비슷한 카드 묶기 — 아이콘 한 칸 · 색 Variant · Icon swap (2026-12-22 사용자 결정 CG38-D1–CG38-D5 · generator.md §3.9. 번호는 B.137 다음)
+### B.138 비슷한 카드 묶기 — 아이콘 한 칸 · 색 Variant · Icon swap (2026-12-22 사용자 결정 CG38-D1–CG38-D6 · generator.md §3.9. 번호는 B.137 다음)
 
 - [x] 정할 것 묻기(Q1 아이콘 통째 + swap · Q2 색 = Variant · Q3 미리 채움 = 색 이름 · 안쪽 Frame은 아이콘만 Component) · 대략 시안 `/mnt/project-files/b138/rough/b138-rough.png` 방향 OK
-- [ ] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0
-- [ ] 정밀 시안(2 미리보기 Card 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
-- [ ] 구현 · 테스트(§3.9 ⑩) · 4검사 · `dist/`
-- [ ] 실기(§3.9 ⑪ ①–⑥ — swap 기본값 · 크기 · 위치 확인 포함)
+- [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(8회차: 중대 17 → 8 → 4 → 2 → 2 → 2 → 1 → 0 · 남은 사소 1 — 부모 품음 줄 자리, 구현 때 고침). 사용자 카드 CG38-D6(아이콘만 다른 묶음 = Component 1 + swap · 좁힘은 Icon 자리 단위만)
+- [ ] 정밀 시안(2 미리보기 "Frame 29 × 3" 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
+- [ ] 구현 · 테스트(§3.9 ⑫) · 4검사 · `dist/`
+- [ ] 실기(§3.9 ⑬ ①–⑦ — swap 기본값 · 크기 · 위치 확인 포함)
