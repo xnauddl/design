@@ -4,6 +4,8 @@
    노드 · 플러그인 데이터 · 선택 · 뷰포트 어느 것도 바꾸지 않는다. 인스턴스 안으로 들어가지 않는다.
    ============================================================ */
 
+import { iconKeyOf, type IconKeyNode } from './iconkey';
+import { iconPaths } from './scan';
 import { roundAlpha } from '../lib/tokens';
 import { round2 } from '../lib/sameValue';
 import { CG_LAYER_LIMIT, type CgPeekFrame, type CgPeekReason, type FrameSnapshot, type LayerPath, type PaintSummary, type SnapNode } from './model';
@@ -168,6 +170,25 @@ export async function readFrameSnapshot(nodeId: string): Promise<FrameSnapshot> 
     for (let i = 0; i < kids.length; i++) await walk(kids[i], [...path, i], childIn);
   };
   await walk(root, [], false);
+  // B.138 §3.9 ⑭ — 적용한 원본(숨긴 FRAME · replacedBy가 살아 있는 노드)
+  for (const sn of nodes) {
+    if (!sn.path.length || !sn.id || sn.type !== 'FRAME' || sn.visible) continue;
+    try {
+      const live = await figma.getNodeByIdAsync(sn.id);
+      const rb = live && !live.removed ? live.getPluginData('dsl.cg.replacedBy') : '';
+      const inst = rb ? await figma.getNodeByIdAsync(rb) : null;
+      if (inst && !inst.removed) sn.applied = true;
+    } catch { /* 못 읽으면 보통 노드로 */ }
+  }
+  // B.138 §3.9 ② — 아이콘 노드에 열쇠(벡터 모양은 살아 있는 노드에서만 읽힘)
+  for (const ip of iconPaths({ rootId: root.id, takenAt: 0, nodes, varNames: {} })) {
+    const sn = nodes.find((x) => x.path.length === ip.length && x.path.every((v, i) => v === ip[i]));
+    if (!sn?.id) continue;
+    try {
+      const live = await figma.getNodeByIdAsync(sn.id);
+      if (live && !live.removed) sn.iconKey = iconKeyOf(live as unknown as IconKeyNode);
+    } catch { /* 못 읽으면 열쇠 없음 — group.ts가 스냅샷으로 대신 계산 */ }
+  }
   const varNames: Record<string, string> = {};
   const ids = new Set<string>();
   for (const n of nodes) for (const id of Object.values(n.bound)) ids.add(id);

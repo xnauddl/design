@@ -9123,3 +9123,22 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 테스트: generator.md §11 B.136 줄
 - [ ] 4검사 · `dist/`
 - [ ] 실기(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로 ⑤ 안쪽 TEXT 글자 크기를 Variant와 값은 같고 다른 변수에 연결 → 적용 · Instance 안쪽 글자 크기 = 원본 변수(§10 L15) ⑥ B 선택으로 여백 값이 다른 대상 → "Couldn't apply, left as is" ⑦ (B.138 병합 뒤) B.138 사례 카드 셋(Frame 29/33/34 — 아이콘 크기 · 글 길이 · 원 색 다름) → 셋 다 적용 — 흐름 검사(`verify-bind-flow`)에도 같은 사례를 넣는다
+
+### B.137 컴포넌트 만들기 쉽게 보기 — 그림 미리보기 · 처음부터 추천 켬 · 쉬운 말 (2026-12-22 사용자 결정 C안 · Q1–Q3 A · 「추천대로 켜기」 버튼 없음 · `docs/component-system/generator.md` §3.8 CG37-D1–CG37-D3. 번호는 B.136 다음 — B.136은 적용 때 변수 연결 비교)
+
+- **범위:** 「2 미리보기」 줄 = 요약 1줄 + 원본 그림 줄(읽기만 `exportAsync` · `CG_THUMBS`) · 「더 보기」 접기 · 하위 화면 띠에 그림 · 탭 「Variants」 · 새 분석은 추천 Set 켬(`recommendPlan` — CG15-D2 바꿈) · 다시 분석 확인은 추천과 다를 때만 · 컴포넌트 만들기 화면 전체 쉬운 말(§3.8 ⑥ 표).
+- **밖:** 4칸 단계 · 켜기 동작 · 생성 · 적용 규칙 · 계획 모양 · 「추천대로 켜기」 단추(사용자가 뺌) · B.136(적용 때 변수 연결 비교 — 다른 작업, 같은 4 적용 화면 문구가 겹치면 나중 병합 쪽이 맞춤).
+- [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(3회: 중대 9 → 1 → 0, 사소는 모두 반영)
+- [x] 정밀 시안(2 미리보기 목록 — 추천 켬 · 그림 · 찍는 중 · 못 찍음 · 섞임 흐림 · 「더 보기」 펼침 / 하위 화면 띠 그림 · 「Variants」 탭 / 3 만들기 문구) 확인
+- [x] 구현: `recommendPlan` · code 분석 저장 계획 · 불러오기 · 다시 분석 확인 · `CG_THUMBS` · 목록 · 하위 화면 · i18n ⑥
+- [x] 테스트: §3.8 ⑧
+- [x] 4검사 · `dist/`
+- [x] 실기 — B.138 브랜치에서 함께 확인(2026-12-22 · 9318a7b D0–D8 pass · 「346, 348 병합」)
+
+### B.138 비슷한 카드 묶기 — 아이콘 한 칸 · 색 Variant · Icon swap (2026-12-22 사용자 결정 CG38-D1–CG38-D7 · generator.md §3.9. 번호는 B.137 다음)
+
+- [x] 정할 것 묻기(Q1 아이콘 통째 + swap · Q2 색 = Variant · Q3 미리 채움 = 색 이름 · 안쪽 Frame은 아이콘만 Component) · 대략 시안 `/mnt/project-files/b138/rough/b138-rough.png` 방향 OK
+- [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(8회차: 중대 17 → 8 → 4 → 2 → 2 → 2 → 1 → 0 · 남은 사소 1 — 부모 품음 줄 자리, 구현 때 고침). 사용자 카드 CG38-D6(아이콘만 다른 묶음 = Component 1 + swap · 좁힘은 Icon 자리 단위만)
+- [x] 정밀 시안 6장 `/mnt/project-files/b138/v1/`(2026-12-22 사용자 「좋아」 · Text 속성 Title · Body 추가 · CG38-D7 범위 모든 Set) — (2 미리보기 "Frame 29 × 3" 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
+- [x] 구현 · 테스트(§3.9 ⑫) · 4검사 · `dist/`(⑭–⑰ 실기 중 더함 — 저장 분석 규칙 버전 · Refresh · Title · Body 이름 · 아이콘 크기는 실제 Figma 재현으로 고침)
+- [x] 실기(2026-12-22 9318a7b — D0–D8 pass: Frame 29 × 3 · Swap Icon · Title · Body · Set + Icon 3 · Delete this run · 적용 3 Instance · 달력 55.56 · 방패 · 돼지 66.67 · Icon 바꿔도 자리 그대로 · Title 바꾸면 그 카드만)

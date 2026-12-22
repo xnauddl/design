@@ -9,7 +9,7 @@
 import type { CgAnalysis, CgCandidate, LayerPath } from './model';
 import { pathKey } from './scan';
 import type { CgGenerationPlan, CgGenUnit, CgPlan } from './plan';
-import { buildPlan, makeSetUnit, makeSingleUnit, singleList, takenCombos } from './plan';
+import { buildPlan, makeSetUnit, makeSingleUnit, singleList, swapOn, takenCombos } from './plan';
 import type { CgKv } from './store';
 import { setWithRoom } from './store';
 
@@ -31,7 +31,7 @@ function unitOfCandidates(a: CgAnalysis, p: CgPlan): Map<string, { unit: string;
   const m = new Map<string, { unit: string; combo: string; make: () => CgGenUnit | null }>();
   a.groups.forEach((g, gi) => {
     const d = p.drafts[gi];
-    if (!d || d.state !== 'yes' || !d.taken) return; // 받지 않음 · 정하지 않음 Set 멤버는 의존이 아님(Q1 A)
+    if (!d || d.state !== 'yes' || !d.taken || d.kind === 'swap') return; // 받지 않음 · 정하지 않음 Set 멤버는 의존이 아님(Q1 A) · ⑥ 멤버는 링크 대상 아님(B.138)
     for (const f of takenCombos(d).found) m.set(pathKey(g.members[f.member]), { unit: `set:${d.key}`, combo: f.combo, make: () => makeSetUnit(a, g, d, []) });
   });
   const byKey = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
@@ -49,6 +49,10 @@ export function buildApprovePlan(a: CgAnalysis, p: CgPlan, analysisVersion: stri
   const forced: string[] = [];
   const cand = new Map<string, CgCandidate>(a.candidates.map((c) => [pathKey(c.path), c]));
   const unitOf = unitOfCandidates(a, p);
+  // B.138 §3.9 ⑥ — 켠 swap 묶음의 멤버 자리에서 walk가 멈춘다(그 안은 부모 Variant 안 복제 그대로)
+  const swapStop = new Set<string>();
+  a.groups.forEach((g, gi) => { const d = p.drafts[gi]; if (d && swapOn(p, d)) for (const m of g.members) swapStop.add(pathKey(m)); });
+  const pickedSet = new Set(picked);
   let changed = true;
   let guard = 0;
   while (changed && guard++ < 1000) {
@@ -59,11 +63,18 @@ export function buildApprovePlan(a: CgAnalysis, p: CgPlan, analysisVersion: stri
       for (const mem of u.variants.members) {
         if (!u.variants.selected.includes(mem.combo)) continue;
         const root = mem.candidate;
+        // B.138 §3.9 ⑤ — Icon 자리가 있는 단위: Icon 자리는 Icon Component가 맡고, 안쪽 후보는 켠 것만 링크(강제 의존 좁힘)
+        const slotRels = new Set((u.iconSlots ?? []).map((sl) => pathKey(sl.path)));
+        const narrow = slotRels.size > 0;
+        if (u.groupKind === 'swap') continue; // ⑥ 자신은 Icon 자리 말고 링크하지 않음
         const walk = (paths: LayerPath[]): void => {
           for (const ch of paths) {
             const k = pathKey(ch);
+            if (swapStop.has(k)) continue;
+            if (narrow && slotRels.has(pathKey(ch.slice(root.length)))) continue;
             const info = unitOf.get(k);
             if (info && info.unit === u.id) continue; // 같은 Set의 다른 멤버 — 의존에서 뺌
+            if (info && narrow && !pickedSet.has(info.unit)) { walk(cand.get(k)?.children ?? []); continue; }
             if (info) {
               let cu = units.get(info.unit);
               if (!cu) {
