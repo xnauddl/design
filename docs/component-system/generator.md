@@ -964,32 +964,33 @@ Instance Swap
 - **CG39-D4(Q3 A)** 펼친 속성 줄은 **읽기만**(체크 · 이름 칸 없음). 켜고 끄기 · 이름 고치기는 [Edit] → 하위 화면.
 
 **① 「Component sets」 줄 — 접힘 / 펼침**
-- **펼칠 수 있는 줄** = 켠 Set 줄(`setOn` 참 · `rowLocks.sets` 잠금 아님 — 섞임 포함). 꺼진 줄 · 잠긴 줄 · 축 없음 줄은 늘 접힘이고 펼침 단추가 없다(지금 모양 그대로 — 요약 1줄 + 그림 줄 + ›).
-- **처음 상태(CG39-D2):** 켠 Set 수 k(목록 순서)에서 k ≤ 3이면 모두 펼침, k ≥ 4면 목록에서 첫 켠 Set만 펼침. 이 기본은 그릴 때마다 지금 계획으로 다시 센다(켜고 끄면 바뀜).
-- **사용자가 바꾼 펼침**은 화면 메모리 `fold2: Map<id, boolean>`(같은 분석 동안 유지 — 새 분석 · 불러오기 · 도구를 떠날 때 비움, `moreOpen`과 같은 때)에 두고 기본보다 앞선다. 줄을 끄면 그 줄은 접힘(메모리 값과 상관없이 — 꺼진 줄은 펼칠 수 없음), 다시 켜면 메모리 값 · 없으면 기본.
-- **1줄째(두 상태 공통):** [체크] + 펼침 단추(▸ 접힘 / ▾ 펼침 · `aria-expanded` · `data-key="fold:{id}"` · 이름표 = Set 이름) + 이름 + 꼬리 + 오른쪽 끝 **[Edit]**(작은 보조 단추 · `cg.pvEdit` "Edit" · `data-key="open:{id}"` — 누르면 지금 ›와 같이 `openUnit(id)`). 펼칠 수 있는 줄은 › 대신 [Edit]를 쓴다. 이름 · 그림 칸을 누르면 펼침을 바꾼다(지금처럼 하위 화면으로 가지 않음 — 들어가는 길은 [Edit] 하나).
+- **펼칠 수 있는 줄** = 켠 Set 줄(`setOn` 참 · `rowLocks.sets` 잠금 아님 — 섞임 포함, 축 없음 묶음을 받아 켠 줄도 포함 — 켠 줄은 이미 받은 축이 있음). 꺼진 줄 · 잠긴 줄은 늘 접힘이고 펼침 단추가 없다(지금 모양 그대로 — 요약 1줄 + 그림 줄 + ›, 줄 본문을 누르면 지금처럼 하위 화면). 같은 부분 안에서 켠 줄 본문은 펼침, 꺼진 줄 본문은 하위 화면 — 의도(켠 줄의 들어가는 길은 [Edit]).
+- **처음 상태(CG39-D2):** 켠 Set 수 k(= 부분 제목의 `setsOn`과 같은 셈 · 목록 순서)에서 k ≤ 3이면 모두 펼침, k ≥ 4면 목록에서 첫 켠 Set만 펼침. 이 기본은 그릴 때마다 지금 계획으로 다시 센다(켜고 끄면 바뀜).
+- **사용자가 바꾼 펼침**은 화면 메모리 `fold2: Map<id, boolean>`에 두고 기본보다 앞선다. 수명은 `moreOpen`과 같다 — 새 분석(`CG_ANALYSIS`) · 불러오기(`CG_LOADED`)에서 비우고, 도구를 떠났다 돌아와도 같은 분석이면 유지. 바꿀 때마다 **새 Map**을 넣는다(`drawn2`가 칸마다 `===`로 비교하므로 — ④). 줄을 끄면 그 줄은 접힘(메모리 값과 상관없이 — 꺼진 줄은 펼칠 수 없음), 다시 켜면 메모리 값 · 없으면 기본.
+- **1줄째(두 상태 공통):** [체크] + 펼침 단추(▸ 접힘 / ▾ 펼침 · `aria-expanded` · `data-key="fold:{id}"` · 이름표 `aria-label` = `cg.pvFoldAria` "Show properties of {name}") + 이름 + 꼬리 + 오른쪽 끝 **[Edit]**(작은 보조 단추 · `cg.pvEdit` "Edit" · `data-key="edit:{id}"` — 누르면 지금 ›와 같이 `openUnit(id)`). 펼칠 수 있는 줄은 › 대신 [Edit]를 쓴다. 줄 본문(이름 · 요약 · 표 · 그림을 감싼 칸)은 **모든 줄에서 지금처럼 `data-key="open:{id}"`** 를 지닌다(흐름 검사의 `[data-key="open:…"] .cg-pv-name` 등 선택자 유지) — 펼칠 수 있는 줄에서 본문을 누르면 펼침을 바꾸고(하위 화면으로 가지 않음 — 들어가는 길은 [Edit] 하나), 다시 그린 뒤 포커스는 `fold:{id}`. 1줄째가 넘치면 꼬리부터 …로 줄이고 [Edit]은 늘 보인다.
 - **접힌 켠 줄:** 지금 모양(요약 1줄 + 그림 줄 — §3.8 ②) + 1줄째의 ▸ · [Edit].
 - **펼친 줄(위에서 아래로):**
+  0. 켠 Set인데 단위가 없으면(`prevOf`의 `u` 없음 — 순환 등 `buildApprovePlan` held) 표는 Variant 줄만, 끝 줄은 지금 요약의 말 그대로.
   1. 1줄째 꼬리 = Variant 말(`cg.pvVariant` / `cg.pvVariantOf` + 빠진 조합 `cg.setScopeMissing` — §3.8 ② ⓐ와 같은 말 · 회색). 요약 1줄은 보이지 않는다(아래 표가 대신).
   2. 그림 줄(§3.8 ② 그대로 — 최대 6 · "+n").
   3. **속성 표(읽기만 · CG39-D4)** — 3칸: 종류(강조 색 — `cg.pvKind.VARIANT` "Variant" · `cg.pvKind.*`) · 이름 · 값(회색 · 한 줄 · 넘치면 …). 줄 순서:
      - Variant 축마다 한 줄(받은 값 `taken` 기준 · §3.8 ② "예고의 계산"과 같은 draft): 이름 = 축 이름, 값 = 그 축의 값을 " · "로 이음(켠 조합에 쓰이는 값만 — 섞임이면 꺼진 조합에만 있는 값은 뺌).
-     - 켠 속성 줄(`propsOn` 순서 — Icon 자리 먼저, 그다음 Text · Boolean · Swap): 이름 = 속성 이름(사용자 이름 포함), 값 = Text `“{기본 Variant 글}”`(따옴표 · 글 안 줄바꿈은 공백) · Boolean `cg.pvBoolOn` "Shown" / `cg.pvBoolOff` "Hidden"(기본값) · Swap 기본 메인 이름(`mainName` — Set 안 메인이면 " · {variantName}") · Icon 자리 = 기본 Variant의 Icon 이름(`iconCompName` — "Icon / calendar-broken") + 다른 아이콘이 있으면 `cg.pvIconMore` " +{n}"(n = `iconSlots[].byCombo`의 다른 key 수 − 1, 켠 조합만).
-     - 줄이 **8개를 넘으면** 8개만 보이고 9번째 자리에 회색 `cg.pvRowsMore` "+{n} more — Edit to see all"(누르지 않음 — 글만).
-     - 켠 속성이 0이면 속성 줄 대신 회색 한 줄 — 속성 후보가 없으면 `cg.pvPropNone`, 있는데 모두 끔이면 `cg.propNoneOn`(지금 요약의 말과 같음).
+     - 켠 속성 줄(`propsOn` 순서 — Icon 자리 먼저, 그다음 Text · Boolean · Swap): 이름 = 속성 이름(사용자 이름 포함), 값 = Text `“{기본 Variant 글}”`(따옴표 · 글 안 줄바꿈은 공백) · Boolean `cg.pvBoolOn` "Shown" / `cg.pvBoolOff` "Hidden"(기본값) · Swap 기본 메인 이름(`mainName` — Set 안 메인이면 " · {variantName}") · Icon 자리 = `PropRow.mainName`(이미 `iconCompName` 값 — "Icon / calendar-broken" · 만들 때 이름이 겹치면 " 2"가 붙을 수 있으나 미리보기는 그 전 이름) + 다른 아이콘이 있으면 `cg.pvIconMore` ' +{n}'(앞 공백 — n = 그 줄의 `iconSlot.path`와 같은 `GenUnit.iconSlots[]`의 `byCombo`에서 켠 조합(`u.variants.selected`) 항목의 **서로 다른 값(아이콘 열쇠)** 수 − 1). Variant마다 글이 다른 Text 줄(`perVariant`)도 기본 Variant 글만 보인다(꼬리 없음 — 의도).
+     - 셈은 Variant 줄 + 켠 속성 줄. 줄이 **8개를 넘으면** 8개만 보이고 9번째 자리에 회색 `cg.pvRowsMore` "+{n} more — Edit to see all"(누르지 않음 — 글만).
+     - 켠 속성이 0이면 속성 줄을 더하지 않고, 끝 줄 앞에 그 말을 붙인다 — 속성 후보가 없으면 `cg.pvPropNone`, 있는데 모두 끔이면 `cg.propNoneOn`(지금 요약의 말과 같음 · " · "로 이음).
   4. 끝 줄(회색): 변수 말(`mapPart` — `cg.mapSummary` / `cg.mapNone` / 읽는 중 · 실패) + 오류 꼬리(`cg.pvNameErr` · `cg.mapTailErr` · `cg.pvFix` — 경고 색, 지금 요약과 같은 조건 · 순서).
-- **모양(카드 안 카드 금지 — CLAUDE.md · ia-v4 §2.8):** 펼친 내용은 줄의 들여쓰기(체크 칸 다음 · 지금 요약 줄과 같은 왼쪽) 안에 둔다. 표 줄은 위 1px 구분선(`--color-border-subtle` — 지금 목록 줄 사이 선과 같은 색)만, 배경 · 테두리 · 둥근 모서리 없음. 종류 칸 너비 64px · 이름 칸 너비 = 내용(최대 140px, 넘치면 …) · 값 칸 = 나머지. 줄 높이 = 목록 글 한 줄 + 위아래 4px.
+- **모양(카드 안 카드 금지 — CLAUDE.md · ia-v4 §2.8):** 펼친 내용은 줄의 들여쓰기(체크 칸 다음 · 지금 요약 줄과 같은 왼쪽) 안에 둔다. 표 줄은 위 1px 구분선(`--color-border-default` — 지금 목록 줄 사이 선 `.cg-pv`와 같은 색)만, 배경 · 테두리 · 둥근 모서리 없음. 종류 칸 너비 64px · 이름 칸 너비 = 내용(최대 140px, 넘치면 …) · 값 칸 = 나머지. 줄 높이 = 목록 글 한 줄 + 위아래 4px.
 
 **② 「Components」 부분 — 꺼진 줄 접기(CG39-D3)**
 - 부분 제목은 그대로(`cg.pvSecSingle` "Components · {s} / {b} on").
 - **보이는 줄** = 켠 swap 묶음 줄(`swapOn`) · 켠 단일 줄(`pickSingles` · 잠금 아님) · **강제 의존 줄**(켠 단위의 안쪽이라 꺼져 있어도 3 만들기에서 함께 만들어지는 줄 — 꼬리 `cg.makeForced`). 이 줄들은 지금 모양 그대로(요약 1줄 + 그림 + ›)이고 펼침은 없다(Components 줄은 ①의 대상이 아님).
-- **접는 줄** = 나머지(꺼진 swap · 꺼진 단일 · 잠긴 줄 — Icon 자리 `cg.iconSlotTail` · swap 안쪽 `cg.swapInnerTail`). 접는 줄이 1개 이상이면 보이는 줄 아래에 단추 한 줄 `cg.pvOffMore` "{n} more {n#component|components} (off)"(앞에 ▸ / ▾ · `aria-expanded` · `data-key="offMore"` · 모양은 「더 보기」 단추 `.cg-pv-more`와 같음). 처음 닫힘. 펼치면 단추 아래에 접힌 줄들이 지금 순서(swap → 단일)로 지금 모양 그대로 나온다. 펼침 상태 `offOpen2`는 `moreOpen`과 같은 수명(같은 분석 동안 · 새 분석 · 불러오기 · 떠날 때 닫힘).
+- **접는 줄** = 나머지(꺼진 swap · 꺼진 단일 · 잠긴 줄 — Icon 자리 `cg.iconSlotTail` · swap 안쪽 `cg.swapInnerTail`). 접는 줄이 1개 이상이면 보이는 줄 아래에 단추 한 줄 `cg.pvOffMore` "{n} more {n#component|components} (off)"(앞에 ▸ / ▾ · `aria-expanded` · `data-key="offMore"` · 모양은 「더 보기」 단추 `.cg-pv-more`와 같음). 처음 닫힘. 펼치면 단추 아래에 접힌 줄들이 지금 순서(swap → 단일)로 지금 모양 그대로 나온다. 펼침 상태 `offOpen2`는 `moreOpen`과 같은 수명(새 분석 · 불러오기에서 닫힘 · 떠났다 돌아와도 같은 분석이면 유지). 이 단추는 「Components」 줄 바로 아래, 「더 보기」 단추(B.137)는 그 아래 — 둘 사이에 부분 간격(`.cg-sec2` 위 여백과 같음)을 둔다.
 - 보이는 줄이 0이고 접는 줄이 있으면 부분 제목 바로 아래에 단추만. 둘 다 0이면 지금처럼 `cg.none`.
 - 접힌 줄을 켜면 그 줄은 "보이는 줄"로 옮겨진다(다시 그림 — 포커스는 그 줄의 체크 칸 · 지금 `redraw2`). 켠 줄을 끄면 접는 줄이 되고, 단추가 닫혀 있으면 화면에서 사라지므로 포커스는 단추로 간다.
 
 **③ 바뀌지 않는 것** — 체크 칸(켜기 · 섞임 · 잠금 툴팁) · 목록 머리 · 안내 · 부분 셈 · 「더 보기」(3 · 4부분) · 아래 고정 줄 · 하위 화면 내용 · 「Component sets」의 꺼진 · 잠긴 · 축 없음 줄 모양 · 그림 찍기 규칙(§3.8 ④ — 펼친 줄의 그림도 같은 칸 · 같은 요청).
 
-**④ 키보드 · 포커스(§3.7 ⑦에 더함)** — Tab 순서: 체크 칸 → 펼침 단추 → [Edit] → 다음 줄. 펼침 단추 Enter · Space = 펼침 바꿈(포커스 유지). 다시 그린 뒤 포커스는 누른 칸(`data-key`)으로 돌아온다(`redraw2`). `drawn2`(다시 그리기 판정 열쇠)에 `fold2` · `offOpen2` 상태를 넣는다.
+**④ 키보드 · 포커스(§3.7 ⑦에 더함)** — Tab 순서: 체크 칸 → 펼침 단추 → 줄 본문(`open:{id}` — 지금처럼 버튼) → [Edit] → 다음 줄. 펼침 단추 Enter · Space = 펼침 바꿈(포커스 유지). 다시 그린 뒤 포커스는 누른 칸(`data-key`)으로 돌아온다(`redraw2`). `drawn2`(다시 그리기 판정 열쇠 — 칸마다 `===`)에 `fold2`(바꿀 때마다 새 Map) · `offOpen2`(불리언)를 넣는다.
 
 **⑤ 새 문구(i18n — 영어 · 정밀 시안에서 확인)**
 
@@ -999,12 +1000,12 @@ Instance Swap
 | `cg.pvKind.VARIANT` | Variant |
 | `cg.pvBoolOn` | Shown |
 | `cg.pvBoolOff` | Hidden |
-| `cg.pvIconMore` | ␣+{n} |
+| `cg.pvIconMore` | ' +{n}'(앞 공백) |
 | `cg.pvRowsMore` | +{n} more — Edit to see all |
 | `cg.pvOffMore` | {n} more {n#component\|components} (off) |
 | `cg.pvFoldAria` | Show properties of {name} |
 
-**⑥ 테스트(구현 때)** — 흐름 검사(`verify-bind-flow`): 켠 Set 1–3개 = 모두 펼침 · 4개 = 첫 켠 Set만 · 펼친 줄 표(Variant 축 · Icon · Text “…” · Boolean Shown/Hidden · Swap 메인 이름 · 8줄 넘으면 "+n more") · [Edit] = 하위 화면(`open:{id}`) · 이름 누르면 접힘/펼침 · 끄면 접힘 · 다시 켜면 사용자가 정한 상태 · 「Components」 꺼진 줄 접힘 단추 "{n} more components (off)" · 펼침 · 켜면 보이는 줄로 · 강제 의존 줄은 보임 · 새 분석에서 펼침 상태 초기화 · 카드 안 카드 없음(B.106 검사). 기존 B.115 · B.137 · B.138 목록 기대값 중 꺼진 Components 줄 · 켠 Set의 요약 1줄 · › 기대를 이 절대로 바꾼다.
+**⑥ 테스트(구현 때)** — 흐름 검사(`verify-bind-flow`): 켠 Set 1–3개 = 모두 펼침 · 4개 = 첫 켠 Set만 · 펼친 줄 표(Variant 축 · Icon · Text “…” · Boolean Shown/Hidden · Swap 메인 이름 · 8줄 넘으면 "+n more") · [Edit](`edit:{id}`) = 하위 화면 · 켠 줄 본문(`open:{id}`) 누르면 접힘/펼침 · 꺼진 줄 본문은 하위 화면 · 끄면 접힘 · 다시 켜면 사용자가 정한 상태 · 「Components」 꺼진 줄 접힘 단추 "{n} more components (off)" · 펼침 · 켜면 보이는 줄로 · 강제 의존 줄은 보임 · 새 분석에서 펼침 상태 초기화 · 카드 안 카드 없음(B.106 검사). 기존 B.115 · B.137 · B.138 목록 기대값 중 꺼진 Components 줄 · 펼친 켠 Set의 요약 1줄(`.cg-pv-ln` 대신 표) · › 기대 · 켠 Set을 `open:{id}` 클릭으로 하위 화면에 들어가던 곳(→ `edit:{id}`)을 이 절대로 바꾼다.
 
 ## 4. 데이터 모델
 
