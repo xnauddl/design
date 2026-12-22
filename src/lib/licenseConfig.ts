@@ -27,10 +27,10 @@ export const LICENSE_PUBLIC_JWK: { kty: string; crv: string; x: string; y: strin
 export const PRICE_LABEL = '$49.90';
 
 /** 구매(체크아웃) 페이지 — Polar 체크아웃 링크 하나에 연 구독 · 평생 두 상품(B.135 PL-D6, 자리표시). 배포 시 교체. */
-export const PURCHASE_URL = 'https://buy.polar.sh/PLACEHOLDER';
+export const PURCHASE_URL = 'https://buy.polar.sh/polar_cl_9d7iWjsNgNJiino880iJxjZqWbJiq3b3jQn7L49XuXC';
 
 /** 구독·결제 관리(Polar 고객 포털 `https://polar.sh/{조직 slug}/portal`, 자리표시). 배포 시 교체. */
-export const PORTAL_URL = 'https://polar.sh/PLACEHOLDER/portal';
+export const PORTAL_URL = 'https://polar.sh/rushlex/portal';
 
 /** 환불 · 지원 메일(B.135 PL-D9 — 2026-12-21 사용자 결정). 자리표시(example.)로 되돌리면 환불 링크 줄을 숨긴다. */
 export const SUPPORT_EMAIL = 'rushxoxo84@gmail.com';

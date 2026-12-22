@@ -3890,17 +3890,20 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.waitForTimeout(30);
   const lk = () => p.evaluate(() => { const b = document.getElementById('btnLicenseLink'); const r = b.getBoundingClientRect(); return { text: b.textContent, title: b.title, dis: b.getAttribute('aria-disabled'), shown: r.width > 0 && r.height > 0 && getComputedStyle(document.getElementById('licenseLinkRow')).display !== 'none' }; });
   const f = await lk();
-  const col = await p.evaluate(() => { const cs = getComputedStyle(document.getElementById('btnLicenseLink')); return { c: cs.color, b: cs.backgroundColor }; });
-  check('26 잠긴 주 버튼 모양(B.23) — 글자 --muted · 바탕 color-disabled-bg(DK-D6)', col.c === 'rgb(137, 137, 137)' && col.b === 'rgb(57, 67, 96)', JSON.stringify(col));
-  check('26 무료 · 자리표시자 → [유료 구매하기 ↗] 보임 · 잠김 · 툴팁 꼬리', f.shown && f.text === 'Get Pro' && f.dis === 'true' && f.title === "Opens the checkout page — Payment pages aren't ready yet", JSON.stringify(f));
+  // B.135: 결제 · 포털 주소가 채워짐(2026-12-22) → 잠금 없음(B.21 — 주소를 넣으면 저절로 풀림).
+  check('26 무료 · 주소 채움 → [Get Pro] 보임 · 잠금 없음 · 툴팁 그대로', f.shown && f.text === 'Get Pro' && f.dis === null && f.title === 'Opens the checkout page', JSON.stringify(f));
   await p.evaluate(() => { window.__sent.length = 0; });
-  await p.click('#btnLicenseLink', { force: true });
+  await p.click('#btnLicenseLink');
   await p.waitForTimeout(30);
-  check('26 잠긴 구매 버튼 누름 → 상태 줄 사유 · OPEN_LICENSE_LINK 안 보냄', (await toastText(p)) === "Payment pages aren't ready yet" && (await sent(p, 'OPEN_LICENSE_LINK')).length === 0, await toastText(p));
+  check('26 [Get Pro] 누름 → OPEN_LICENSE_LINK{purchase}', JSON.stringify((await sent(p, 'OPEN_LICENSE_LINK')).map((m) => m.target)) === '["purchase"]');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
   const pd = await lk();
-  check('26 유료 → [구독 관리 ↗] · 툴팁 바뀜 · 잠금 그대로', pd.text === 'User Info' && pd.dis === 'true' && pd.title === "Opens the page for payment and subscription — Payment pages aren't ready yet", JSON.stringify(pd));
+  check('26 유료 → [User Info] · 툴팁 바뀜 · 잠금 없음', pd.text === 'User Info' && pd.dis === null && pd.title === 'Opens the page for payment and subscription', JSON.stringify(pd));
+  await p.evaluate(() => { window.__sent.length = 0; });
+  await p.click('#btnLicenseLink');
+  await p.waitForTimeout(30);
+  check('26 [User Info] 누름 → OPEN_LICENSE_LINK{portal}', JSON.stringify((await sent(p, 'OPEN_LICENSE_LINK')).map((m) => m.target)) === '["portal"]');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none' });
   await p.waitForTimeout(30);
   check('26 다시 무료 → [유료 구매하기 ↗]', (await lk()).text === 'Get Pro');
@@ -3917,7 +3920,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none' });
   await p.waitForTimeout(30);
   const f = await st();
-  check('B.135 PL-D10 무료 — 띠 창 바닥 · 높이 24 · 옅은 칩 [Get Pro] · 버전 글 · 잠금 · 툴팁 = 구매 버튼 · 환불 링크 없음', f.barB === f.vh && f.barH === 24 && f.chip === 'Get Pro' && !f.pro && f.lock === 'true' && f.tip === "Opens the checkout page — Payment pages aren't ready yet" && /^v\d+\.\d+\.\d+$/.test(f.ver) && !f.refund, JSON.stringify(f));
+  check('B.135 PL-D10 무료 — 띠 창 바닥 · 높이 24 · 옅은 칩 [Get Pro] · 버전 글 · 잠금 없음 · 툴팁 = 구매 버튼 · 환불 링크 없음', f.barB === f.vh && f.barH === 24 && f.chip === 'Get Pro' && !f.pro && f.lock === null && f.tip === 'Opens the checkout page' && /^v\d+\.\d+\.\d+$/.test(f.ver) && !f.refund, JSON.stringify(f));
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
   const k = await st();

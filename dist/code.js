@@ -13803,8 +13803,8 @@
   var DEV_LICENSE = false ? null : null;
   var VERIFY_URL = DEV_LICENSE ? DEV_LICENSE.verifyUrl : "https://license.example.com/verify";
   var LICENSE_PUBLIC_JWK = DEV_LICENSE ? DEV_LICENSE.publicJwk : { kty: "EC", crv: "P-256", x: "PLACEHOLDER", y: "PLACEHOLDER" };
-  var PURCHASE_URL = "https://buy.polar.sh/PLACEHOLDER";
-  var PORTAL_URL = "https://polar.sh/PLACEHOLDER/portal";
+  var PURCHASE_URL = "https://buy.polar.sh/polar_cl_9d7iWjsNgNJiino880iJxjZqWbJiq3b3jQn7L49XuXC";
+  var PORTAL_URL = "https://polar.sh/rushlex/portal";
   var SUPPORT_EMAIL = "rushxoxo84@gmail.com";
   function supportConfigured() {
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(SUPPORT_EMAIL) && !SUPPORT_EMAIL.includes("example.");
