@@ -4275,19 +4275,23 @@
   var FONT_LOAD_MS = 5e3;
   var FONT_RETRY_MS = 6e4;
   var slowFonts = /* @__PURE__ */ new Map();
+  var FONT_QUICK_MS = 500;
+  var fontsSlowUntil = 0;
   async function loadFontWithin(f, ms = FONT_LOAD_MS) {
     const key = `${f.family}\0${f.style}`;
     const at = slowFonts.get(key);
     if (at !== void 0 && Date.now() - at < FONT_RETRY_MS) throw new Error("font load timed out");
     let timer;
+    const wait = Date.now() < fontsSlowUntil ? Math.min(ms, FONT_QUICK_MS) : ms;
     try {
       await Promise.race([
         figma.loadFontAsync(f),
         new Promise((_, rej) => {
           timer = setTimeout(() => {
             slowFonts.set(key, Date.now());
+            fontsSlowUntil = Date.now() + FONT_RETRY_MS;
             rej(new Error("font load timed out"));
-          }, ms);
+          }, wait);
         })
       ]);
       slowFonts.delete(key);

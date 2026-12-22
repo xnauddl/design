@@ -25,3 +25,11 @@ test('loadFontWithin — 되는 글꼴은 그대로 · 없는 글꼴은 원래 �
   mode = 'fail';
   await assert.rejects(loadFontWithin({ family: 'Gone', style: 'Bold' }, 50), /missing/);
 });
+
+test('loadFontWithin — 한 글꼴이 시간을 넘기면 다른 글꼴은 짧게만 기다림(굵기마다 쌓이지 않음)', async () => {
+  mode = 'hang';
+  await assert.rejects(loadFontWithin({ family: 'A', style: 'Regular' }, 300), /timed out/);
+  const t0 = Date.now();
+  await assert.rejects(loadFontWithin({ family: 'A', style: 'Bold' }, 5000), /timed out/);
+  assert.ok(Date.now() - t0 < 1500, `${Date.now() - t0}ms`);
+});

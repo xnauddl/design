@@ -1522,16 +1522,20 @@ export const FONT_LOAD_MS = 5000;
 /** 시간을 넘긴 글꼴을 다시 기다리지 않는 시간(ms) — 같은 글꼴의 글자가 많아도 5초씩 쌓이지 않게. */
 const FONT_RETRY_MS = 60000;
 const slowFonts = new Map<string, number>();
+/** 한 글꼴이라도 시간을 넘기면 60초 동안은 다른 글꼴도 FONT_QUICK_MS까지만 기다린다 — 굵기마다 5초씩 쌓이지 않게(오프라인으로 본다). */
+const FONT_QUICK_MS = 500;
+let fontsSlowUntil = 0;
 /** 읽기용 글꼴 불러오기 — FONT_LOAD_MS 안에 끝나지 않으면 throw(부르는 쪽이 '글꼴' 건너뜀으로 센다). */
 export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<void> {
   const key = `${f.family}\u0000${f.style}`;
   const at = slowFonts.get(key);
   if (at !== undefined && Date.now() - at < FONT_RETRY_MS) throw new Error('font load timed out');
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = Date.now() < fontsSlowUntil ? Math.min(ms, FONT_QUICK_MS) : ms;
   try {
     await Promise.race([
       figma.loadFontAsync(f),
-      new Promise<never>((_, rej) => { timer = setTimeout(() => { slowFonts.set(key, Date.now()); rej(new Error('font load timed out')); }, ms); }),
+      new Promise<never>((_, rej) => { timer = setTimeout(() => { slowFonts.set(key, Date.now()); fontsSlowUntil = Date.now() + FONT_RETRY_MS; rej(new Error('font load timed out')); }, wait); }),
     ]);
     slowFonts.delete(key);
   } finally {
