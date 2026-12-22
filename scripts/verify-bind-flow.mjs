@@ -4017,6 +4017,61 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.close();
 }
 
+{
+  // 2026-12-22 배포 실기 — Figma 앱 UI에는 crypto.subtle이 없다. 없어도 해시 · 요청 · 띠가 되고, 답이 없으면 15초 뒤 offline.
+  // (file:// · localhost 브라우저는 보안 컨텍스트라 crypto.subtle이 있어 앞 흐름은 이것을 놓쳤다.)
+  const p = await browser.newPage({ viewport: { width: 560, height: 510 } });
+  await pinPlatform(p);
+  p.setDefaultTimeout(8000);
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => {
+    Object.defineProperty(window.crypto, 'subtle', { get: () => undefined, configurable: true });
+    window.__sent = [];
+    window.parent.postMessage = (m) => window.__sent.push(m.pluginMessage);
+  });
+  await p.goto(url);
+  await goTab(p, 'settings');
+  check('배포 — 페이지에 crypto.subtle 없음(Figma 앱 흉내)', (await p.evaluate(() => typeof crypto.subtle)) === 'undefined');
+  const bodies = [];
+  let hang = false;
+  await p.route('**/verify', async (r) => {
+    bodies.push(JSON.parse(r.request().postData() || '{}'));
+    if (hang) return; // 답하지 않음 — 시간 제한 확인
+    await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ valid: false, code: 'confirm', error: 'confirm' }) });
+  });
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' });
+  await p.waitForTimeout(30);
+  await p.fill('#licenseKey', 'KEY-ABC');
+  await p.click('#btnVerify');
+  await p.waitForFunction(() => !document.getElementById('licenseTieBand').hidden, null, { timeout: 3000 }).catch(() => {});
+  const { createHash } = await import('node:crypto');
+  const want = createHash('sha256').update('design-system-linker:u-123').digest('base64url');
+  check('배포 — crypto.subtle 없이 [Check key] → 요청 user = 전과 같은 SHA-256 해시 · 확인 띠', bodies[0]?.user === want && !(await p.$eval('#licenseTieBand', (e) => e.hidden)), JSON.stringify(bodies[0]));
+  check('배포 — crypto.subtle 없어도 페이지 오류 없음', errs.length === 0, errs.join(' | '));
+  // 서명 토큰이 오면 crypto.subtle 없이 서명을 확인한다 — 공개키와 맞지 않는 가짜 서명은 "서명" 실패 결과로(멈추지 않음).
+  await p.unroute('**/verify');
+  await p.route('**/verify', async (r) => {
+    if (hang) return;
+    const h = Buffer.from('{"alg":"ES256","typ":"JWT"}').toString('base64url');
+    const pl = Buffer.from(JSON.stringify({ tier: 'paid', iss: 'design-system-linker-license', aud: 'design-system-linker', sub: want, exp: 4102444800 })).toString('base64url');
+    await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ token: `${h}.${pl}.${Buffer.alloc(64, 7).toString('base64url')}` }) });
+  });
+  await p.click('#btnTieCancel');
+  await p.click('#btnVerify');
+  await p.waitForTimeout(300);
+  const fake = (await sent(p, 'LICENSE_VERIFIED')).at(-1);
+  check('배포 — 가짜 서명 토큰 → LICENSE_VERIFIED{ok:false}(통과시키지 않음 · 결과는 보냄)', fake && fake.result.ok === false && !fake.result.offline, JSON.stringify(fake));
+  // 답이 오지 않으면 15초 뒤 offline으로 보낸다
+  hang = true;
+  const before = (await sent(p, 'LICENSE_VERIFIED')).length;
+  await p.click('#btnVerify');
+  await p.waitForTimeout(16000);
+  const to = await sent(p, 'LICENSE_VERIFIED');
+  check('배포 — 답이 15초 넘게 없으면 LICENSE_VERIFIED{offline}', to.length === before + 1 && to.at(-1).result.offline === true, JSON.stringify(to.at(-1)));
+  await p.close();
+}
+
 /* ---------- B.119 내보내기 단추 자리 — 변수 탭 머리 줄(ia-v4 §2.13 EX-D1–EX-D5) ---------- */
 {
   const p = await open(560, 'variables');
