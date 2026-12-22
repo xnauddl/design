@@ -9010,17 +9010,17 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(30);
   const rowSel = `#cgBody2 [data-key="open:set:${key}"]`;
   const row0 = await p.textContent(rowSel);
-  check('B.110 2 미리보기 줄 예고 — "속성 Text Label · Boolean … 외 n" · [3 만들기 →] 풀림',
-    /Text Label · Boolean \S+ · Boolean \S+ \+1 more/.test(row0) && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) !== 'true', row0);
+  check('B.110 2 미리보기 줄 예고 — "속성 Text Label · Text Hint · Boolean … 외 n"(B.138 ④-T — 글 다른 Hint도 켬) · [3 만들기 →] 풀림',
+    /Text Label · Text Hint · Boolean \S+ \+2 more/.test(row0) && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) !== 'true', row0);
   await shot('b110-1-list.png');
   const openProps = async () => { await p.click(rowSel); await p.waitForTimeout(30); if (await p.$('#cgTab-props[aria-selected="false"]')) { await p.click('#cgTab-props'); await p.waitForTimeout(30); } };
   await openProps();
   const trs = async () => p.$$eval('#cgTabPanel tbody tr', (e) => e.map((x) => { const c = x.querySelector('input[type=checkbox]'); const nm = x.querySelector('input.cg-propname'); return [c.checked ? 'on' : 'off', c.disabled ? 'lock' : '', nm.value, ...[...x.querySelectorAll('td')].slice(2).map((d) => d.textContent)].join('|'); }));
   let tr = await trs();
   const secs = await p.$$eval('#cgTabPanel .cg-sec2', (e) => e.map((x) => x.textContent));
-  check('B.110 「속성 4」 탭 — 구역 Text · Boolean · Instance Swap · [‹ 목록으로]', (await p.textContent('#cgTab-props')) === 'Properties 4' && secs.join(',') === 'Text,Boolean,Instance Swap' && (await p.textContent('#btnCgBack2')) === '‹ Back to list' && (await p.$eval('#btnCgNext2', (b) => b.hidden)), JSON.stringify(secs));
-  check('B.110 탭 — Label 켬 · Hint "Variant마다 달라요" 끔·잠금 · Note 섞인 서식 끔 · Badge 숨김 Boolean · Icon Boolean · Swap "Icon 2"(Swap+Boolean 동시)',
-    tr.some((r) => r.startsWith('on||Label|')) && tr.some((r) => r.startsWith('off|lock|Hint|') && r.endsWith('Differs by variant')) && tr.some((r) => r.startsWith('off||Note|'))
+  check('B.110 「속성 5」 탭(B.138 ④-T) — 구역 Text · Boolean · Instance Swap · [‹ 목록으로]', (await p.textContent('#cgTab-props')) === 'Properties 5' && secs.join(',') === 'Text,Boolean,Instance Swap' && (await p.textContent('#btnCgBack2')) === '‹ Back to list' && (await p.$eval('#btnCgNext2', (b) => b.hidden)), JSON.stringify(secs));
+  check('B.110 탭 — Label 켬 · Hint 글 다름도 켬 · 잠금 없음(B.138 ④-T) · Note 섞인 서식 끔 · Badge 숨김 Boolean · Icon Boolean · Swap "Icon 2"(Swap+Boolean 동시)',
+    tr.some((r) => r.startsWith('on||Label|')) && tr.some((r) => r.startsWith('on||Hint|') && !r.endsWith("Differs by variant")) && tr.some((r) => r.startsWith('off||Note|'))
       && tr.some((r) => r.startsWith('on||Badge|')) && tr.some((r) => r.startsWith('on||Icon|')) && tr.some((r) => r.startsWith('on||Icon 2|')), JSON.stringify(tr));
   check('B.110 탭 카드 안 카드 없음', (await nestedCards(p)).length === 0);
   await shot('b110-2-sub.png');
@@ -9054,10 +9054,124 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(30);
   const gen = await lastOf('CG_GENERATE');
   const ps = gen?.plan.units[0].props ?? [];
-  check('B.110 [만들기] → units[].props = 켠 · 안 잠긴 줄만(Hint · Note 빠짐) · Swap mainKey · Boolean defaultOn',
-    ps.some((x) => x.kind === 'TEXT' && x.name === 'Label' && x.defaultText === 'Go') && !ps.some((x) => x.name === 'Hint' || x.name === 'Note')
+  check('B.110 [만들기] → units[].props = 켠 · 안 잠긴 줄만(Note 빠짐 · Hint는 perVariant — B.138) · Swap mainKey · Boolean defaultOn',
+    ps.some((x) => x.kind === 'TEXT' && x.name === 'Label' && x.defaultText === 'Go') && ps.some((x) => x.name === 'Hint' && x.perVariant === true && x.defaultText === 'Small hint') && !ps.some((x) => x.name === 'Note')
       && ps.some((x) => x.kind === 'INSTANCE_SWAP' && x.mainKey === 'kStar' && x.name === 'Icon 2') && ps.some((x) => x.kind === 'BOOLEAN' && x.name === 'Badge' && x.defaultOn === false), JSON.stringify(ps.map((x) => `${x.kind}:${x.name}`)));
   await p.close();
+}
+{
+  // B.138 비슷한 카드 묶기(docs/component-system/generator.md §3.9 — CG38-D1–D7): test 파일 모양 카드 3개(원 색 · 아이콘 벡터 3 · 1 · 3 · 글)
+  // ③ Color Set "Frame 29 × 3"(Blue · Orange · Cyan · 켜짐) · Icon 자리 단일 꼬리 · 잠금 · Swap Icon 켬 · Text perVariant · 3 만들기 " · 3 icons" ·
+  // ⑥ 색이 같으면 「Components」 맨 앞 swap 줄 · 안쪽 잠금 "Part of …" · 7 꼬리 "One component · Swap Icon"
+  console.log('\n— B.138 카드 3개 — Color Set · Icon swap · swap 묶음');
+  const { analyzeSnapshot, initPlan } = await import('../dist/pure.mjs');
+  const cards = (colors) => {
+    const n = [];
+    const a = (path, name, type, extra = {}) => n.push({ path, id: 'k' + n.length, name, type, visible: true, size: { w: 100, h: 40 }, bound: {}, insideInstance: false, ...extra });
+    const solid = (hex) => [{ kind: 'solid', visible: true, hex }];
+    a([], 'Frame 33', 'FRAME', { size: { w: 1200, h: 467 } });
+    ['Frame 29', 'Frame 33', 'Frame 34'].forEach((nm, i) => {
+      a([i], nm, 'FRAME', { size: { w: 356, h: 467 }, fills: solid('#F3F8F8') });
+      a([i, 0], 'Frame 31', 'FRAME', { size: { w: 133, h: 133 }, fills: solid(colors[i]) });
+      a([i, 0, 0], ['solar:calendar-broken', 'ant-design:safety-certificate-outlined', 'tabler:pig-money'][i], 'FRAME', { size: { w: i ? 67 : 56, h: i ? 67 : 56 }, fills: [] });
+      for (let v = 0; v < [3, 1, 3][i]; v++) a([i, 0, 0, v], 'Vector', 'VECTOR', { size: { w: 30 + i, h: 30 } });
+      a([i, 1], 'Frame 32', 'FRAME', { size: { w: 271, h: 140 } });
+      a([i, 1, 0], 'Title', 'TEXT', { text: { characters: ['Book & relax', 'Smart checklist', 'Save more'][i], mixed: false, fontSize: 24 } });
+      a([i, 1, 1], 'Body', 'TEXT', { text: { characters: `body ${i}`, mixed: false, fontSize: 14 } });
+    });
+    return { rootId: 'k0', takenAt: 7, nodes: n, varNames: {}, mapFields: 1 };
+  };
+  const shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/${name}` }).catch(() => {}); };
+  const load = async (snap) => {
+    const p = await open(560, 'select');
+    await p.setViewportSize({ width: 560, height: 900 });
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+    await recv(p, PREREQ);
+    await p.click('#tabbtn-tools');
+    await p.waitForTimeout(40);
+    const lastOf = async (type) => (await sent(p, type)).at(-1);
+    const analysis = analyzeSnapshot(snap);
+    await p.click('[data-tool="component"]');
+    await p.waitForTimeout(40);
+    await recv(p, { type: 'CG_GEN_RECOVERY', reqId: (await lastOf('CG_GEN_SCAN')).reqId, rows: [] });
+    await recv(p, { type: 'CG_LOADED', reqId: (await lastOf('CG_LOAD')).reqId, loaded: { snapshot: snap, analysis, analysisVersion: 'k0@7', plan: initPlan(snap, analysis) } });
+    await p.waitForTimeout(40);
+    const rd = await lastOf('CG_MAP_READ');
+    if (rd) await recv(p, { type: 'CG_MAP_VARS', reqId: rd.reqId, vars: [] });
+    await p.waitForTimeout(40);
+    return { p, analysis, lastOf };
+  };
+  const rowText = (p, sel) => p.$eval(sel, (x) => [...x.querySelectorAll('.cg-pv-l1, .cg-pv-ln')].map((e) => e.textContent).join(' / '));
+  const labels = (p, sel) => p.$$eval(`${sel} .cg-th-lb`, (e) => e.map((x) => x.textContent));
+  {
+    const { p, analysis, lastOf } = await load(cards(['#5B7CF0', '#E8906C', '#2FDFF2']));
+    const g = analysis.groups[0];
+    const key = g.members.map((m) => m.join('.')).join('|');
+    const setSel = `#cgBody2 [data-key="open:set:${key}"]`;
+    check('B.138 ③ 분석 — 한 묶음 · Color 축 Blue · Orange · Cyan', analysis.groups.length === 1 && g.status === 'set' && g.axes[0]?.axis === 'Color' && g.axes[0].values.join(',') === 'Blue,Orange,Cyan', JSON.stringify(analysis.groups.map((x) => [x.status, x.axes])));
+    check('B.138 2 미리보기 — "Frame 29 × 3" 켜짐 · 그림 이름표 Blue · Orange · Cyan',
+      (await p.textContent(`${setSel} .cg-pv-name`)) === 'Frame 29 × 3' && (await p.isChecked(`#cgBody2 [data-key="cb:set:${key}"]`)) && (await labels(p, setSel)).join(',') === 'Blue,Orange,Cyan', await rowText(p, setSel));
+    const iconSel = '#cgBody2 [data-key="open:single:1.0.0"]';
+    const iconCb = '#cgBody2 [data-key="cb:single:1.0.0"]';
+    check('B.138 아이콘 단일 줄 — 꼬리 "Used as Icon in Frame 29 × 3" · 체크 잠금 · 꺼짐',
+      (await p.textContent(`${iconSel} .cg-pv-tail`)) === 'Used as Icon in Frame 29 × 3' && (await p.getAttribute(iconCb, 'aria-disabled')) === 'true' && !(await p.isChecked(iconCb)), await rowText(p, iconSel));
+    check('B.138 원 Frame 단일은 강제 의존 꼬리 없음(좁힘)', !(await p.textContent('#cgBody2 [data-key="open:single:0.0"]')).includes('Required'), await rowText(p, '#cgBody2 [data-key="open:single:0.0"]'));
+    check('B.138 줄 예고 — "3 variants · … Swap Icon …"', /3 variants/.test(await rowText(p, setSel)) && /Swap Icon/.test(await rowText(p, setSel)), await rowText(p, setSel));
+    await shot(p, 'b138-1-list.png');
+    await p.click(setSel);
+    await p.waitForTimeout(40);
+    if (await p.$('#cgTab-config[aria-selected="false"]')) { await p.click('#cgTab-config'); await p.waitForTimeout(30); }
+    const vals = await p.$$eval('#cgTabPanel input[type=text], #cgTabPanel input:not([type])', (e) => e.map((x) => x.value));
+    check('B.138 「Variants」 탭 — 축 Color · 값 Blue · Orange · Cyan', vals.includes('Color') && ['Blue', 'Orange', 'Cyan'].every((v) => vals.includes(v)), JSON.stringify(vals));
+    await shot(p, 'b138-2-variants.png');
+    await p.click('#cgTab-props');
+    await p.waitForTimeout(30);
+    const tr = await p.$$eval('#cgTabPanel tbody tr', (e) => e.map((x) => { const c = x.querySelector('input[type=checkbox]'); const nm = x.querySelector('input.cg-propname'); return [c.checked ? 'on' : 'off', c.disabled ? 'lock' : '', nm.value, ...[...x.querySelectorAll('td')].slice(2).map((d) => d.textContent)].join('|'); }));
+    check('B.138 「Properties」 탭 — Swap Icon 켬(기본값 Icon / calendar-broken) · Title · Body 켬(글 다름 — ④-T)',
+      tr.some((r) => r.startsWith('on||Icon|solar:calendar-broken') && r.includes('Icon / calendar-broken')) && tr.some((r) => r.startsWith('on||Title|')) && tr.some((r) => r.startsWith('on||Body|')), JSON.stringify(tr));
+    check('B.138 탭 카드 안 카드 없음', (await nestedCards(p)).length === 0);
+    await shot(p, 'b138-3-props.png');
+    await p.click('#btnCgBack2');
+    await p.waitForTimeout(30);
+    await p.click('#btnCgNext2');
+    await p.waitForTimeout(30);
+    const r7 = await lastOf('CG_MAP_READ');
+    if (r7) await recv(p, { type: 'CG_MAP_VARS', reqId: r7.reqId, vars: [] });
+    await p.waitForTimeout(30);
+    check('B.138 3 만들기 요약 끝 " · 3 icons"', (await p.textContent('#cgBody7 .cg-cmb')).endsWith(' · 3 icons'), await p.textContent('#cgBody7 .cg-cmb'));
+    await shot(p, 'b138-4-make.png');
+    await p.click('#btnCgNext7');
+    await p.waitForTimeout(30);
+    const u = (await lastOf('CG_GENERATE'))?.plan.units ?? [];
+    check('B.138 [만들기] → 단위 1(색 Set) · iconSlots 1 · Swap Icon 줄 iconSlot · Title perVariant',
+      u.length === 1 && u[0].groupKind === 'color' && u[0].iconSlots?.length === 1 && u[0].props.some((x) => x.iconSlot && x.name === 'Icon') && u[0].props.some((x) => x.name === 'Title' && x.perVariant), JSON.stringify(u.map((x) => [x.id, x.groupKind, (x.props ?? []).map((q) => q.name)])));
+    await p.close();
+  }
+  {
+    const { p, analysis, lastOf } = await load(cards(['#5B7CF0', '#5B7CF0', '#5B7CF0']));
+    const g = analysis.groups[0];
+    const key = g.members.map((m) => m.join('.')).join('|');
+    const swSel = `#cgBody2 [data-key="open:swap:${key}"]`;
+    check('B.138 ⑥ 분석 — swap 묶음', g?.status === 'swap', JSON.stringify(analysis.groups.map((x) => x.status)));
+    const secs = await p.$$eval('#cgBody2 .cg-sec2', (e) => e.map((x) => x.textContent));
+    check('B.138 ⑥ 「Components」 맨 앞 swap 줄 "Frame 29 × 3" 켜짐 · 그림 이름표 = 멤버 이름',
+      (await p.textContent(`${swSel} .cg-pv-name`)) === 'Frame 29 × 3' && (await p.isChecked(`#cgBody2 [data-key="cb:swap:${key}"]`)) && (await labels(p, swSel)).join(',') === 'Frame 29,Frame 33,Frame 34'
+        && (await p.$eval(swSel, (x) => { const r = x.closest('.cg-pv'); let s = r.previousElementSibling; while (s && !s.classList.contains('cg-sec2')) s = s.previousElementSibling; return s?.textContent ?? ''; })).startsWith('Components'), JSON.stringify(secs));
+    const inSel = '#cgBody2 [data-key="open:single:1.0"]';
+    check('B.138 ⑥ 안쪽 원 Frame 줄 — 꼬리 "Part of Frame 29 × 3" · 잠금 · 아이콘은 "Used as Icon in …"',
+      (await p.textContent(`${inSel} .cg-pv-tail`)) === 'Part of Frame 29 × 3' && (await p.getAttribute('#cgBody2 [data-key="cb:single:1.0"]', 'aria-disabled')) === 'true'
+        && (await p.textContent('#cgBody2 [data-key="open:single:1.0.0"] .cg-pv-tail')) === 'Used as Icon in Frame 29 × 3', await rowText(p, inSel));
+    await shot(p, 'b138-5-swap-list.png');
+    await p.click('#btnCgNext2');
+    await p.waitForTimeout(30);
+    const r7 = await lastOf('CG_MAP_READ');
+    if (r7) await recv(p, { type: 'CG_MAP_VARS', reqId: r7.reqId, vars: [] });
+    await p.waitForTimeout(30);
+    const b7 = await p.textContent('#cgBody7');
+    check('B.138 ⑥ 3 만들기 — 꼬리 "One component · Swap Icon" · 요약 " · 3 icons"', b7.includes('One component · Swap Icon') && (await p.textContent('#cgBody7 .cg-cmb')).endsWith(' · 3 icons'), b7);
+    await shot(p, 'b138-6-swap-make.png');
+    await p.close();
+  }
 }
 {
   // B.41 VO-D1 · VO-D4(ia-v4 §4.6 Global 계층 컬렉션 "순서 — V-F1 뒤 적용 범위"): Global 그룹 안 FLOAT 줄 = 기본 모드 값 작은 순 ·

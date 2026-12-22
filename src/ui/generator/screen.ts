@@ -858,7 +858,8 @@ export function createGenerator(ctx: CgCtx) {
     };
   }
   const PROP_ORDER = ['TEXT', 'BOOLEAN', 'INSTANCE_SWAP'] as const;
-  const propsOn = (pt: PropUnitTable): PropRow[] => PROP_ORDER.flatMap((k) => pt.rows.filter((r) => r.on && r.kind === k));
+  /** 켠 줄 — B.138 Icon 자리 줄이 맨 앞(시안 "Swap Icon · Text Title …"), 나머지는 종류 순. */
+  const propsOn = (pt: PropUnitTable): PropRow[] => [...pt.rows.filter((r) => r.on && r.iconSlot), ...PROP_ORDER.flatMap((k) => pt.rows.filter((r) => r.on && r.kind === k && !r.iconSlot))];
   /** 변수 연결 말 — 읽는 중 · 실패 · "변수 연결 {r}곳" · "붙일 변수 없음" + 오류(§3.7 ③ ⓒ). */
   function mapPart(mt: MapUnitTable | null, into: HTMLElement): void {
     if (!mt) { into.append(mapFail ? t('cg.err.mapRead') : t('cg.mapReading')); return; }
@@ -1013,7 +1014,7 @@ export function createGenerator(ctx: CgCtx) {
     const setsOn = sets.filter((x) => setOn(p, x.d) && !locks.sets.has(x.d.key)).length;
     const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key) && !locks.singles.has(x.key)).length + swaps.filter((x) => swapOn(p, x.d)).length;
     box.appendChild(el('div', 'cg-pv-head', t('cg.pvHead', { name: result.snapshot.nodes[0]?.name ?? '', a: sets.length, b: singles.length + swaps.length })));
-    box.appendChild(el('div', 'cg-hint', setsOn ? t('cg.previewHint') : t('cg.previewHintNone'))); // B.137 — 켠 Set 기준(§3.8 ①)
+    box.appendChild(el('div', 'cg-hint', setsOn || swaps.some((x) => swapOn(p, x.d)) ? t('cg.previewHint') : t('cg.previewHintNone'))); // B.137 — 켠 Set 기준(§3.8 ①) · B.138 swap 묶음 포함
     // 1 Set(Set 후보 · 축 없음 묶음)
     box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSet', { s: setsOn, a: sets.length })));
     if (!sets.length) box.appendChild(el('div', 'cg-line', t('cg.none')));

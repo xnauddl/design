@@ -175,7 +175,7 @@ export function propTable(c: Ctx, u: CgGenUnit, props: CgProps): PropUnitTable {
     const n = c.byKey.get(pathKey([...def.candidate, ...sl.path]));
     if (!n) continue;
     raw.push({
-      key: propRowKey(u.id, 'INSTANCE_SWAP', sl.path), unitId: u.id, kind: 'INSTANCE_SWAP', layerPath: sl.path, layerName: 'Icon',
+      key: propRowKey(u.id, 'INSTANCE_SWAP', sl.path), unitId: u.id, kind: 'INSTANCE_SWAP', layerPath: sl.path, layerName: n.name,
       ownerPath: null, mainName: iconCompName(n.name), iconSlot: { path: sl.path }, state: 'ok', locked: false,
     });
   }
@@ -185,7 +185,7 @@ export function propTable(c: Ctx, u: CgGenUnit, props: CgProps): PropUnitTable {
   const rows: PropRow[] = raw.map((r) => {
     const saved = props[r.key];
     const on = r.locked ? false : saved ? saved.on : r.state !== 'mixed';
-    const base = cleanPropName(r.layerName, r.kind);
+    const base = r.iconSlot ? 'Icon' : cleanPropName(r.layerName, r.kind); // B.138 §3.9 ④ — Icon 자리 줄 이름 "Icon"
     const user = saved?.origin === 'user';
     return { ...r, on, name: user ? saved!.name : base, autoName: base, origin: user ? 'user' : 'suggested' };
   });
@@ -263,6 +263,6 @@ export function toggleProp(props: CgProps, r: PropRow): CgProps {
 /** 이름 고치기 — 자동 이름과 같게 쓰면 자동으로 돌아감. */
 export function renameProp(props: CgProps, r: PropRow, name: string): CgProps {
   if (r.locked) return props;
-  const auto = name === r.autoName || name === cleanPropName(r.layerName, r.kind);
+  const auto = name === r.autoName || name === (r.iconSlot ? 'Icon' : cleanPropName(r.layerName, r.kind));
   return settle(props, r, { on: r.on, name: auto ? r.autoName : name, origin: auto ? 'suggested' : 'user' });
 }

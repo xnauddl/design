@@ -10498,7 +10498,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         unitId: u.id,
         kind: "INSTANCE_SWAP",
         layerPath: sl.path,
-        layerName: "Icon",
+        layerName: n.name,
         ownerPath: null,
         mainName: iconCompName(n.name),
         iconSlot: { path: sl.path },
@@ -10511,7 +10511,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const rows = raw.map((r) => {
       const saved = props[r.key];
       const on = r.locked ? false : saved ? saved.on : r.state !== "mixed";
-      const base = cleanPropName(r.layerName, r.kind);
+      const base = r.iconSlot ? "Icon" : cleanPropName(r.layerName, r.kind);
       const user = (saved == null ? void 0 : saved.origin) === "user";
       return __spreadProps(__spreadValues({}, r), { on, name: user ? saved.name : base, autoName: base, origin: user ? "user" : "suggested" });
     });
@@ -10582,7 +10582,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function renameProp(props, r, name) {
     if (r.locked) return props;
-    const auto = name === r.autoName || name === cleanPropName(r.layerName, r.kind);
+    const auto = name === r.autoName || name === (r.iconSlot ? "Icon" : cleanPropName(r.layerName, r.kind));
     return settle(props, r, { on: r.on, name: auto ? r.autoName : name, origin: auto ? "suggested" : "user" });
   }
 
@@ -11473,7 +11473,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       };
     }
     const PROP_ORDER = ["TEXT", "BOOLEAN", "INSTANCE_SWAP"];
-    const propsOn = (pt) => PROP_ORDER.flatMap((k) => pt.rows.filter((r) => r.on && r.kind === k));
+    const propsOn = (pt) => [...pt.rows.filter((r) => r.on && r.iconSlot), ...PROP_ORDER.flatMap((k) => pt.rows.filter((r) => r.on && r.kind === k && !r.iconSlot))];
     function mapPart(mt, into) {
       if (!mt) {
         into.append(mapFail ? t2("cg.err.mapRead") : t2("cg.mapReading"));
@@ -11655,7 +11655,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const setsOn = sets.filter((x) => setOn(p, x.d) && !locks.sets.has(x.d.key)).length;
       const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key) && !locks.singles.has(x.key)).length + swaps.filter((x) => swapOn(p, x.d)).length;
       box.appendChild(el2("div", "cg-pv-head", t2("cg.pvHead", { name: (_d = (_c = result.snapshot.nodes[0]) == null ? void 0 : _c.name) != null ? _d : "", a: sets.length, b: singles.length + swaps.length })));
-      box.appendChild(el2("div", "cg-hint", setsOn ? t2("cg.previewHint") : t2("cg.previewHintNone")));
+      box.appendChild(el2("div", "cg-hint", setsOn || swaps.some((x) => swapOn(p, x.d)) ? t2("cg.previewHint") : t2("cg.previewHintNone")));
       box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSet", { s: setsOn, a: sets.length })));
       if (!sets.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
       for (const { d, g } of sets) {
