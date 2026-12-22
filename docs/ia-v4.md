@@ -9107,3 +9107,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   10. 관리자 키 `T-ADMIN` → PRO(묶지 않음) · **동시 묶기**: `for u in A B; do curl -s -X POST localhost:8787/verify -H 'Content-Type: application/json' -d "{\"key\":\"T-NEW1\",\"user\":\"$u\",\"confirm\":true}" & done; wait` → 하나는 `token` · 하나는 `taken`
   11. **환불 링크**(PL-D9 — 개발 빌드에 실제 주소를 넣은 경우): 무료일 때 링크 없음 · `T-LIFE`로 PRO일 때 [Manage subscription ↗] 오른쪽 "Refund within 14 days" → 메일 앱이 받는 사람 · 제목 "Refund request"로 열림 · 툴팁에 주소
   - 실제 Polar sandbox · production은 ROADMAP 배포 8 · 9
+
+### B.137 컴포넌트 만들기 쉽게 보기 — 그림 미리보기 · 처음부터 추천 켬 · 쉬운 말 (2026-12-22 사용자 결정 C안 · Q1–Q3 A · 「추천대로 켜기」 버튼 없음 · `docs/component-system/generator.md` §3.8 CG37-D1–CG37-D3. 번호는 B.136 다음 — B.136은 적용 때 변수 연결 비교)
+
+- **범위:** 「2 미리보기」 줄 = 요약 1줄 + 원본 그림 줄(읽기만 `exportAsync` · `CG_THUMBS`) · 「더 보기」 접기 · 하위 화면 띠에 그림 · 탭 「Variants」 · 새 분석은 추천 Set 켬(`recommendPlan` — CG15-D2 바꿈) · 다시 분석 확인은 추천과 다를 때만 · 컴포넌트 만들기 화면 전체 쉬운 말(§3.8 ⑥ 표).
+- **밖:** 4칸 단계 · 켜기 동작 · 생성 · 적용 규칙 · 계획 모양 · 「추천대로 켜기」 단추(사용자가 뺌) · B.136(적용 때 변수 연결 비교 — 다른 작업, 같은 4 적용 화면 문구가 겹치면 나중 병합 쪽이 맞춤).
+- [ ] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0
+- [ ] 정밀 시안(2 미리보기 목록 — 추천 켬 · 그림 · 찍는 중 · 못 찍음 · 섞임 흐림 · 「더 보기」 펼침 / 하위 화면 띠 그림 · 「Variants」 탭 / 3 만들기 문구) 확인
+- [ ] 구현: `recommendPlan` · code 분석 저장 계획 · 불러오기 · 다시 분석 확인 · `CG_THUMBS` · 목록 · 하위 화면 · i18n ⑥
+- [ ] 테스트: §3.8 ⑧
+- [ ] 4검사 · `dist/`
+- [ ] 실기(사용자 — Figma 데스크톱 앱 개발 플러그인)
