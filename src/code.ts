@@ -5,6 +5,7 @@ import type { UiToCode, CodeToUi, RenameChange, VarInfo, VarMode, VarUpdateError
 import { post } from './shared/messages';
 import { t } from './lib/i18n'; // 화면에 보이는 문구는 i18n 한 곳에서(PR 4) — 플러그인 쪽도 같은 표를 쓴다
 import { extractFromSelection } from './lib/extract';
+import { dropAncestors } from './lib/selectNodes'; // 부모 · 자식이 겹치면 안쪽만(ia-v4 §4.1 B.140 SD-D7)
 import { createDraftTokens, nameCreateCandidates, type CreateItem } from './lib/createMissing'; // 무료 — 후보 없는 값은 연결할 때 Global로(ia-v4 §2.9c — B.69)
 import { createTokens, previewCreateTokens, plannedGlobalNames, createUsageRoles, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
 import { applyVariableToNodes } from './lib/applyVar';
@@ -833,14 +834,15 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           for (let p: BaseNode | null = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
           return false;
         });
-        const pick = onPage.slice(0, SELECT_CAP);
+        // 부모 · 자식이 겹치면 안쪽만(B.140 SD-D7) — 상한은 뺀 뒤에 센다.
+        const pick = dropAncestors(onPage.slice(0, SELECT_CAP), (n) => n.id, (n) => (n.parent && n.parent.type !== 'PAGE' && n.parent.type !== 'DOCUMENT' ? (n.parent as SceneNode) : null));
         if (pick.length) {
           const cur = figma.currentPage.selection;
           if (pick.length !== cur.length || pick.some((n, i) => cur[i] !== n)) selfSelect = true;
           figma.currentPage.selection = pick;
           figma.viewport.scrollAndZoomIntoView(pick);
         }
-        post({ type: 'SELECT_RESULT', ...rid(msg), found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP });
+        post({ type: 'SELECT_RESULT', ...rid(msg), found: Math.min(onPage.length, SELECT_CAP), requested: r.nodes.length, capped: onPage.length > SELECT_CAP });
         break;
       }
       case 'FONT_WAIT_RESET': {
@@ -877,12 +879,14 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           for (let p: BaseNode | null = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
           return false;
         });
-        if (onPage.length) {
+        // 부모와 그 안쪽 레이어가 함께 있으면 Figma가 부모만 남긴다 — 안쪽 레이어만 고른다(B.140 SD-D7). found는 찾은 수 그대로(뺀 부모도 찾음).
+        const inner = dropAncestors(onPage, (n) => n.id, (n) => (n.parent && n.parent.type !== 'PAGE' && n.parent.type !== 'DOCUMENT' ? (n.parent as SceneNode) : null));
+        if (inner.length) {
           const cur = figma.currentPage.selection;
           // 선택이 실제로 바뀔 때만 표시한다 — 안 바뀌면 selectionchange가 안 와서 플래그가 남는다.
-          if (onPage.length !== cur.length || onPage.some((n, i) => cur[i] !== n)) selfSelect = true;
-          figma.currentPage.selection = onPage;
-          figma.viewport.scrollAndZoomIntoView(onPage);
+          if (inner.length !== cur.length || inner.some((n, i) => cur[i] !== n)) selfSelect = true;
+          figma.currentPage.selection = inner;
+          figma.viewport.scrollAndZoomIntoView(inner);
         }
         post({ type: 'SELECT_RESULT', ...rid(msg), found: onPage.length, requested: msg.ids.length, capped: msg.ids.length > SELECT_CAP });
         break;

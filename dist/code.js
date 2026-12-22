@@ -907,6 +907,8 @@
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
     "v4.offlineText": "Some text wasn't read while offline",
     // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
+    "v4.decimalSkipped": "{d} decimal {d#value|values} skipped",
+    // ia-v4 §4.1 "소수 줄(B.140)" SD-D1 — 카드 1 m = n = 0의 회색 줄
     "v4.instSkipped": "Didn't count inside {k} {k#instance|instances}",
     // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "Connect {n} {n#spot|spots}",
@@ -922,7 +924,6 @@
     "v4.nothingToLink": "No values to connect",
     "v4.fixPlacesChip": "To fix {s}",
     "v4.skipFixHead": "To fix",
-    "v4.skippedTitle": "Skipped spots",
     "reasonHelp.fraction": "Round to a whole number to connect",
     "reasonHelp.size-fraction": "Use a whole-number size to connect",
     "reasonHelp.deleted-var": "Use \u201CDisconnect\u201D on the Selection tab",
@@ -939,8 +940,6 @@
     "v4.reread": "Read again",
     "v4.tsReadFailed": "Couldn't read text styles",
     // B.73 — 로컬 변수 0개 텍스트 스타일 미리보기 실패 줄
-    "v4.fixPlaces": "{s} {s#spot|spots} to fix",
-    "v4.view": "View",
     "v4.usesTip": "Includes layers inside instances",
     "v4.places": "{n} {n#spot|spots}",
     "v4.deletedN": "{n} {n#spot|spots} connected to deleted variables",
@@ -5578,6 +5577,19 @@
     const warnings = tokens.length ? [...acc.warnings] : [...acc.warnings, ...acc.skipped];
     const brandPick = brandPickOf(acc.brandCounts);
     return __spreadValues({ tokens, warnings, boundUses: acc.boundUses }, brandPick ? { brandPick } : {});
+  }
+
+  // src/lib/selectNodes.ts
+  function dropAncestors(nodes, idOf, parentOf) {
+    const ids = new Set(nodes.map(idOf));
+    const ancestors2 = /* @__PURE__ */ new Set();
+    for (const n of nodes) {
+      for (let p = parentOf(n); p; p = parentOf(p)) {
+        const id = idOf(p);
+        if (ids.has(id)) ancestors2.add(id);
+      }
+    }
+    return ancestors2.size ? nodes.filter((n) => !ancestors2.has(idOf(n))) : nodes.slice();
   }
 
   // src/lib/createMissing.ts
@@ -18785,14 +18797,14 @@
             for (let p = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
             return false;
           });
-          const pick = onPage.slice(0, SELECT_CAP);
+          const pick = dropAncestors(onPage.slice(0, SELECT_CAP), (n) => n.id, (n) => n.parent && n.parent.type !== "PAGE" && n.parent.type !== "DOCUMENT" ? n.parent : null);
           if (pick.length) {
             const cur = figma.currentPage.selection;
             if (pick.length !== cur.length || pick.some((n, i) => cur[i] !== n)) selfSelect = true;
             figma.currentPage.selection = pick;
             figma.viewport.scrollAndZoomIntoView(pick);
           }
-          post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: pick.length, requested: r.nodes.length, capped: onPage.length > SELECT_CAP }));
+          post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: Math.min(onPage.length, SELECT_CAP), requested: r.nodes.length, capped: onPage.length > SELECT_CAP }));
           break;
         }
         case "FONT_WAIT_RESET": {
@@ -18824,11 +18836,12 @@
             for (let p = n; p; p = p.parent) if (p.id === figma.currentPage.id) return true;
             return false;
           });
-          if (onPage.length) {
+          const inner = dropAncestors(onPage, (n) => n.id, (n) => n.parent && n.parent.type !== "PAGE" && n.parent.type !== "DOCUMENT" ? n.parent : null);
+          if (inner.length) {
             const cur = figma.currentPage.selection;
-            if (onPage.length !== cur.length || onPage.some((n, i) => cur[i] !== n)) selfSelect = true;
-            figma.currentPage.selection = onPage;
-            figma.viewport.scrollAndZoomIntoView(onPage);
+            if (inner.length !== cur.length || inner.some((n, i) => cur[i] !== n)) selfSelect = true;
+            figma.currentPage.selection = inner;
+            figma.viewport.scrollAndZoomIntoView(inner);
           }
           post(__spreadProps(__spreadValues({ type: "SELECT_RESULT" }, rid(msg)), { found: onPage.length, requested: msg.ids.length, capped: msg.ids.length > SELECT_CAP }));
           break;

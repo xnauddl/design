@@ -500,29 +500,25 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: { fraction: { gap: 2 }, styled: { color: 3 } }, reasons: { fraction: 2, styled: 3 }, skips: skips9 });
   await p.waitForTimeout(30);
   const done1 = await p.textContent('#selCards');
-  check('9 카드 1 완료 — n = 0 · s > 0 · 카드 3 "삭제된 변수 3곳" → "새로 연결할 곳은 없어요 · 손볼 곳 2곳"(B.65 — ✓ 없음 · 스타일 사용 중 3곳은 안 셈) · [보기]', done1.includes('No new spots to connect') && !done1.includes('✓') && done1.includes('2 spots to fix') && (await p.$('[data-k="skips"]')) !== null, done1);
-  // [보기] → 건너뛴 곳 모습(§4.2 — m = k = 0): 제목 · ✓ 줄 · 목록 펼침 · 버튼 줄 없음
-  await p.click('[data-k="skips"]');
-  await p.waitForTimeout(40);
-  const heads9 = await p.$$eval('#bindSkips .skip-head', (e) => e.map((x) => x.textContent));
-  check('SK-1 9 건너뛴 곳 모습 — 제목 "건너뛴 곳" · "✓ 연결할 곳은 모두 연결됐어요" · 손볼 곳 묶음 하나(그대로 둬도 되는 곳 없음 — 스타일 사용 중 줄 없음) · [연결] 없음', (await p.textContent('#subTitle')) === 'Skipped spots' && (await p.textContent('#bindEmpty')).includes('✓ All connectable spots are connected') && JSON.stringify(heads9) === JSON.stringify(['To fix']) && JSON.stringify(await p.$$eval('#bindSkips .skip-name', (e) => e.map((x) => x.textContent))) === JSON.stringify(['Fractional value (whole numbers only)']) && !(await visible(p, '#bindFoot')) && !(await visible(p, '#bindSkipToggle')), JSON.stringify(heads9));
-  check('SK-1 9 머리 오른쪽 "Card · 손볼 곳 2곳"', (await p.textContent('#subRight')).endsWith('2 spots to fix'), await p.textContent('#subRight'));
-  // 다시 그려도 포커스는 같은 사유의 [선택 ›](§4.2 "목록을 다시 그릴 때의 포커스")
-  // [선택 ›]은 손볼 곳 줄에만(결정 A 확장) — 그래서 손볼 곳 사유(fraction)로 본다
-  await p.focus('#bindSkips .skip-sel[data-reason="fraction"]');
-  await recv(p, { ...preview(ap.reqId), candidates: [], counts: { fraction: { gap: 2 }, styled: { color: 3 } }, reasons: { fraction: 2, styled: 3 }, skips: skips9 });
-  await p.waitForTimeout(40);
-  check('9 건너뛴 곳 모습 — 다시 읽어 목록을 다시 그려도 포커스는 같은 사유의 [선택 ›]', (await p.evaluate(() => document.activeElement?.dataset?.reason)) === 'fraction', await p.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80)));
+  check('9 카드 1 완료 — n = 0 · s > 0 · 카드 3 "삭제된 변수 3곳" → "새로 연결할 곳은 없어요" + 소수 줄 "2 decimal values skipped · Select layers"(B.65 · B.140 SD-D1 — ✓ 없음 · 스타일 사용 중 3곳은 안 셈) · [보기] 없음', done1.includes('No new spots to connect') && !done1.includes('✓') && done1.includes('2 decimal values skipped · Select layers') && !done1.includes('to fix') && (await p.$('[data-k="skips"]')) === null, done1);
+  // B.140 SD-D4 [Select layers] → SELECT_NODES(소수 두 사유 레이어) · 화면 그대로
+  const nSel9 = (await sent(p, 'SELECT_NODES')).length;
+  await p.click('[data-k="decimal-sel"]');
+  await p.waitForTimeout(30);
+  check('B.140 SD-D4 [Select layers] → SELECT_NODES ["1:2"] · 첫 화면 그대로 · 툴팁 "Select 1 layer — Box"', (await sent(p, 'SELECT_NODES')).length === nSel9 + 1 && JSON.stringify((await sent(p, 'SELECT_NODES')).at(-1).ids) === '["1:2"]' && (await visible(p, '#selHome')) && (await p.getAttribute('[data-k="decimal-sel"]', 'title')) === 'Select 1 layer — Box', await p.getAttribute('[data-k="decimal-sel"]', 'title'));
+  // B.140 SD-D5 연결 화면 m = n = 0 · s > 0 → 모두 연결된 모습(제목 "Connect" · ✓ allLinked · 칩 · 목록 없음 · 포커스 ←) — 건너뛴 곳 모습은 없다
+  await goSub(p, 'bind');
+  await p.waitForTimeout(60);
+  check('B.140 SD-D5 연결 화면 m = n = 0 · s > 0 → 제목 "Connect" · "✓ All connectable spots are connected" · 칩 · 목록 · [연결] 없음 · 오른쪽 이름만 · 포커스 ←', (await p.textContent('#subTitle')) === 'Connect' && (await emptyText(p)) === '✓ All connectable spots are connected' && !(await visible(p, '#bindBadges')) && !(await visible(p, '#bindSkips')) && !(await visible(p, '#bindFoot')) && !(await p.textContent('#subRight')).includes('fix') && (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack', `${await p.textContent('#subTitle')} / ${await emptyText(p)} / ${await p.textContent('#subRight')} / ${await p.evaluate(() => document.activeElement?.id)}`);
   // 손볼 곳 0(그대로 둬도 되는 곳 사유만) → 모두 연결된 모습(SK-D1 — 전에는 건너뛴 곳 모습에 그대로 둬도 되는 곳 줄)
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: { styled: { color: 3 }, 'instance-children': { other: 4 } }, reasons: { styled: 3, 'instance-children': 4 }, skips: [skips9[1]], skipLayers: { 'instance-children': 4 } });
   await p.waitForTimeout(40);
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/sk1-keep-only.png` : '/dev/null' }).catch(() => {});
   check('SK-1 9 그대로 둬도 되는 곳 사유만(s = 0) → 모두 연결된 모습 — 제목 "연결" · ✓ "찾은 값은 모두 연결돼 있어요" · 칩 · 목록 없음', (await p.textContent('#subTitle')) === 'Connect' && (await emptyText(p)) === '✓ All found values are connected' && !(await visible(p, '#bindBadges')) && !(await visible(p, '#bindSkips')) && (await p.$$eval('#bindSkips .skip-row', (e) => e.length)) === 0, `${await p.textContent('#subTitle')} / ${await emptyText(p)}`);
-  check('SK-1 9 s = 0 — 사라진 손볼 곳 [선택 ›]의 포커스는 ←', (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack', await p.evaluate(() => document.activeElement?.id));
+  check('SK-1 9 s = 0 — 포커스는 ←', (await p.evaluate(() => document.activeElement?.id)) === 'btnSubBack', await p.evaluate(() => document.activeElement?.id));
   // 목록까지 비면 모두 연결된 모습 — 제목 "연결" · allBound · 칩 · 목록 · 버튼 줄 없음, 지워진 [선택 ›]의 포커스는 ←
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: { fraction: { gap: 2 }, styled: { color: 3 } }, reasons: { fraction: 2, styled: 3 }, skips: skips9 });
   await p.waitForTimeout(40);
-  await p.focus('#bindSkips .skip-sel[data-reason="fraction"]');
   await recv(p, { ...preview(ap.reqId), candidates: [], counts: {}, reasons: {}, skips: [] });
   await p.waitForTimeout(40);
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b7-all-done.png` : '/dev/null' }).catch(() => {});
@@ -1240,7 +1236,7 @@ const b16Mutations = (p, ms) => p.evaluate((ms) => new Promise((res) => { let n 
   let p = await open(560, 'select');
   await b65(p, { counts: DEL3, skips: SK3, reasons: { 'deleted-var': 3 }, usage: 3 });
   let t1 = await cards(p);
-  check('B.65 ① 카드 3 > 0 · s > 0 → "새로 연결할 곳은 없어요"(✓ 없음) + "손볼 곳 3곳 · 보기" · 카드 3', (await title1(p)) === 'No new spots to connect' && !t1.includes('✓') && t1.includes('3 spots to fix') && (await p.$('[data-k="skips"]')) !== null && t1.includes('3 spots connected to deleted variables'), t1);
+  check('B.65 ① 카드 3 > 0 · s > 0(삭제 몫만) → "새로 연결할 곳은 없어요"(✓ 없음) · 둘째 줄 없음(B.140 SD-D2 — 삭제는 카드 3이 맡음) · 카드 3', (await title1(p)) === 'No new spots to connect' && !t1.includes('✓') && !t1.includes('to fix') && !t1.includes('decimal') && (await p.$('[data-k="skips"]')) === null && t1.includes('3 spots connected to deleted variables'), t1);
   // ⑩ 할 일 줄 첫 칸 [변수 보기] 주 · [이름 정리] — ✓ 모습과 같음
   check('B.65 ⑩ 할 일 줄 첫 칸 [변수 보기](주) · [이름 정리]', (await p.textContent('#btnGoMake')) === 'View variables' && (await p.$eval('#btnGoMake', (b) => b.classList.contains('primary'))) && (await p.textContent('#btnGoRename')) === 'Rename layers');
   // ⑤ 같은 기준 재조회 실패 — 직전 성공 값 유지 · 카드 1 새 제목과 카드 3이 함께 · error Toast
@@ -1255,10 +1251,10 @@ const b16Mutations = (p, ms) => p.evaluate((ms) => new Promise((res) => { let n 
   await p.waitForTimeout(40);
   t1 = await cards(p);
   check('B.65 ⑤ 같은 기준 재조회 실패 → 직전 값 유지 · 새 제목 + 카드 3 "삭제된 변수 3곳" · error Toast', (await sent(p, 'SCAN_USAGE')).length === nU + 1 && (await title1(p)) === 'No new spots to connect' && t1.includes('3 spots connected to deleted variables') && (await toastTone(p)) === 'error', `${t1} / ${await toastTone(p)}`);
-  // ⑪ 새 제목 카드의 [보기] → 연결 화면 건너뛴 곳 모습의 ✓ 글은 그대로(범위 밖 유지)
-  await p.click('[data-k="skips"]');
+  // ⑪ 연결 화면 m = n = 0 · s > 0 → 모두 연결된 모습의 ✓ 글은 allLinked 그대로(B.140 SD-D5 — 건너뛴 곳 모습 없음)
+  await goSub(p, 'bind');
   await p.waitForTimeout(40);
-  check('B.65 ⑪ [보기] → 건너뛴 곳 모습 "✓ 연결할 곳은 모두 연결됐어요" 그대로', (await p.textContent('#bindEmpty')).includes('✓ All connectable spots are connected'), await p.textContent('#bindEmpty'));
+  check('B.65 ⑪ 연결 화면 → "✓ 연결할 곳은 모두 연결됐어요" 그대로 · 제목 "Connect"', (await p.textContent('#bindEmpty')).includes('✓ All connectable spots are connected') && (await p.textContent('#subTitle')) === 'Connect', await p.textContent('#bindEmpty'));
   await p.click('#btnSubBack');
   await p.waitForTimeout(40);
   // ⑥ 기준을 바꾼 뒤 새 조회 전 — 앞 기준 deletedUse를 보지 않음
@@ -1292,7 +1288,7 @@ const b16Mutations = (p, ms) => p.evaluate((ms) => new Promise((res) => { let n 
   p = await open(560, 'select');
   await b65(p, { counts: DEL3, usage: 0 });
   t1 = await cards(p);
-  check('B.65 ③ 찾기 deleted-var > 0 · 조회 삭제 0 → "✓ 연결할 곳은 모두 연결됐어요" + 손볼 곳 3곳 · 카드 3 없음', (await title1(p)) === '✓ All connectable spots are connected' && t1.includes('3 spots to fix') && !t1.includes('connected to deleted variables'), t1);
+  check('B.65 ③ 찾기 deleted-var > 0 · 조회 삭제 0 → "✓ 연결할 곳은 모두 연결됐어요" · 소수 줄 없음(B.140 SD-D2) · 카드 3 없음', (await title1(p)) === '✓ All connectable spots are connected' && !t1.includes('to fix') && !t1.includes('decimal') && !t1.includes('connected to deleted variables'), t1);
   await p.close();
   // ④ 조회 전 ✓ → 조회가 오면 새 제목 · 이 기준의 첫 조회 실패 → ✓
   p = await open(560, 'select');
@@ -4594,16 +4590,16 @@ for (const tier of ['paid', 'free']) {
   // allLinked(s > 0) — ✓ 제목 바로 아래 · "손볼 곳" 줄 위
   await doneFind({ counts: { fraction: { gap: 2 } }, reasons: { fraction: 2 }, skips: [{ nodeId: 'x', name: 'X', type: 'FRAME', reason: 'fraction', field: 'paddingLeft' }] });
   const order = await p.evaluate(() => [...document.querySelectorAll('#selCards .sel-card')[0].querySelectorAll('.t, .s')].map((e) => e.textContent));
-  check('28c allLinked 모습 — 줄이 ✓ 제목 바로 아래 · "손볼 곳" 줄 위', JSON.stringify(order) === JSON.stringify(['✓ All connectable spots are connected', 'Also connected 2 main components', '2 spots to fix · View']), JSON.stringify(order)); // [보기]는 둘째 줄 끝 링크(§4.1b)
+  check('28c allLinked 모습 — 줄이 ✓ 제목 바로 아래 · 소수 줄 위(B.140 SD-D3)', JSON.stringify(order) === JSON.stringify(['✓ All connectable spots are connected', 'Also connected 2 main components', '2 decimal values skipped · Select layers']), JSON.stringify(order));
   // B.65 ⑨ 카드 3의 값이 생기면 제목만 "새로 연결할 곳은 없어요" — 메인 줄은 그 바로 아래 · "손볼 곳" 줄 위(✓ 모습과 같은 자리)
   await recv(p, usageResult(await lastReq(p, 'SCAN_USAGE'), {}, { deleted: { count: 2, nodeIds: ['x'] } }));
   await p.waitForTimeout(40);
   const order65 = await p.evaluate(() => [...document.querySelectorAll('#selCards .sel-card')[0].querySelectorAll('.t, .s')].map((e) => e.textContent));
-  check('B.65 ⑨ 새 제목 — 메인 줄이 제목 바로 아래 · "손볼 곳" 줄 위', JSON.stringify(order65) === JSON.stringify(['No new spots to connect', 'Also connected 2 main components', '2 spots to fix · View']), JSON.stringify(order65));
+  check('B.65 ⑨ 새 제목 — 메인 줄이 제목 바로 아래 · 소수 줄 위(B.140)', JSON.stringify(order65) === JSON.stringify(['No new spots to connect', 'Also connected 2 main components', '2 decimal values skipped · Select layers']), JSON.stringify(order65));
   // B.102 IK-D2 인스턴스 안쪽 줄 — ✓ 모습(새 제목 포함)이고 k ≥ 1이면 메인 줄 아래 · "손볼 곳" 줄 위, 메인 줄과 같은 모양(.s.mains)
   await doneFind({ counts: { fraction: { gap: 2 }, 'instance-children': { other: 2 }, 'library-main': { other: 1 } }, reasons: { fraction: 2, 'instance-children': 2, 'library-main': 1 }, skips: [{ nodeId: 'x', name: 'X', type: 'FRAME', reason: 'fraction', field: 'paddingLeft' }] });
   const order102 = await p.evaluate(() => [...document.querySelectorAll('#selCards .sel-card')[0].querySelectorAll('.t, .s')].map((e) => e.textContent));
-  check('B.102 IK-D2 인스턴스 안쪽 줄 — 메인 줄 아래 · "손볼 곳" 줄 위 · "인스턴스 3개 안쪽은 세지 않았어요"', JSON.stringify(order102) === JSON.stringify(['No new spots to connect', 'Also connected 2 main components', 'Didn\'t count inside 3 instances', '2 spots to fix · View']), JSON.stringify(order102));
+  check('B.102 IK-D2 인스턴스 안쪽 줄 — 메인 줄 아래 · "손볼 곳" 줄 위 · "인스턴스 3개 안쪽은 세지 않았어요"', JSON.stringify(order102) === JSON.stringify(['No new spots to connect', 'Also connected 2 main components', 'Didn\'t count inside 3 instances', '2 decimal values skipped · Select layers']), JSON.stringify(order102));
   check('B.102 IK-D2 줄 모양 — 메인 줄과 같은 회색 줄(.s.mains) · 링크 · 버튼 없음', await p.evaluate(() => { const e = document.querySelector('#selCards [data-k="inst"]')?.closest('.s'); return !!e && e.classList.contains('mains') && !e.querySelector('a, button'); }));
   // n > 0 → 줄 없음 · 기억 지움 → 그 뒤 ✓여도 줄 없음 · 할 일 모습에는 인스턴스 안쪽 줄도 없음(B.102 IK-D2)
   await doneFind({ candidates: CANDS, counts: { 'instance-children': { other: 2 } }, reasons: { 'instance-children': 2 } });

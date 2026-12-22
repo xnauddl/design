@@ -32,7 +32,7 @@ import { nameColorsByHue } from './lib/colorName';
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
 import { planMake, makeDoneText, makeDoneTip, joinTip, userOffSteps, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
-import { cardCounts, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, withoutLibSameCreates, SEL_KINDS, FIX_SKIP_REASONS, instanceSkipCount, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
+import { cardCounts, decimalSkipLine, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, withoutLibSameCreates, SEL_KINDS, FIX_SKIP_REASONS, instanceSkipCount, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
 function send(msg: UiToCode): void {
@@ -3744,9 +3744,9 @@ function renderBindEmpty(): void {
     else if (st === 'big') { text = t('list.big'); action = [t('list.read'), () => bindUserFind()]; }
     else text = t('v4.reading');
   }
-  // 건너뛴 곳 모습 · 모두 연결된 모습(§4.2) — 손볼 곳이 있으면 allLinked, 없으면 카드 1과 같은 allBound
+  // 모두 연결된 모습(§4.2 — B.140 SD-D5: 건너뛴 곳 모습은 없앰)
   else if (tsFailedHere()) text = ''; // 텍스트 스타일만 모습의 미리보기 실패 — 찾기 실패처럼 비움(B.73)
-  else if (zero) text = bindSkipMode() ? t('v4.allLinked') : t('v4.allBound');
+  else if (zero) text = skipListAny() ? t('v4.allLinked') : t('v4.allBound'); // 모두 연결된 모습 — 손볼 곳이 있으면 allLinked(카드 1과 같은 갈래 · B.140 SD-D5)
   else if (!hasBindPreview() || (bindTsOnly() && !bindTsRows.length)) {
     text = t('v4.nothingToLink');
     if (bindCardCounts().n > 0) action = [t('v4.makeArrow'), () => showMakeScreen()]; // 새로 만들 값이 있음(§2.9)
@@ -3779,32 +3779,27 @@ function bindEmptyBtn(): HTMLElement | null {
   const box = $('bindEmpty');
   return box.hidden ? null : box.querySelector<HTMLElement>('button');
 }
-/** 찾기를 마쳤고 연결할 곳(m) · 새로 만들 값(n)이 모두 0(텍스트 스타일만 모습 제외 — 후보 없는 글자 자리는 보지 않는다) — 건너뛴 곳 모습 · 모두 연결된 모습(§4.2 · §2.9). */
+/** 찾기를 마쳤고 연결할 곳(m) · 새로 만들 값(n)이 모두 0(텍스트 스타일만 모습 제외 — 후보 없는 글자 자리는 보지 않는다) — 모두 연결된 모습(§4.2 · §2.9, B.140 SD-D5). */
 function bindZero(): boolean {
   return bindPreviewed && !bindLinking && !bindTsOnly() && !hasBindPreview() && bindCardCounts().n === 0;
 }
-/** 건너뛴 곳 목록의 줄(§4.2) — 손볼 곳 사유만(스타일 후보 글자 자리를 뺀 셈, `skipRowCounts` — SK-D1). 칩 · 목록 · 모습이 함께 쓴다. */
+/** 건너뛴 곳 목록의 줄(§4.2) — 손볼 곳 사유만(스타일 후보 글자 자리를 뺀 셈, `skipRowCounts` — SK-D1). 칩 · 목록 · 카드 1 소수 줄(B.140)이 함께 쓴다. */
 function skipListRows(): ReturnType<typeof skipRowCounts> {
   return skipRowCounts(bindSkipReasons, bindSkips, tsAllNodes(), bindTsOnly());
 }
 function skipListAny(): boolean {
   return skipListRows().fix.length > 0;
 }
-/** 건너뛴 곳 모습(§4.2) — m = k = 0이고 손볼 곳 줄이 있다(s > 0). */
-function bindSkipMode(): boolean {
-  return bindZero() && skipListAny();
-}
-/** 건너뛴 곳 칩(§4.2 SK-1) — 손볼 곳 줄이 있으면 "[손볼 곳 {s}곳 ▸]", 없으면 칩 없음. 건너뛴 곳 모습에서는 칩 없이 목록을 펼친 채. */
+/** 건너뛴 곳 칩(§4.2 SK-1) — 손볼 곳 줄이 있으면 "[손볼 곳 {s}곳 ▸]", 없으면 칩 없음. m = n = 0이면 칩 · 목록 없음(B.140 SD-D5). */
 function renderBindBadges(): void {
   const any = skipListAny(); // 칩 조건 = 손볼 곳 줄이 있음(§4.2 "줄 수 = 칩 수와 같은 셈")
-  const skipMode = bindZero() && any;
-  const show = !bindLinking && bindPreviewed && any;
+  // m = n = 0이면 모두 연결된 모습 — 칩 · 목록 없음(B.140 SD-D5 — 건너뛴 곳 모습은 없앰)
+  const show = !bindLinking && bindPreviewed && any && !bindZero();
   $('bindBadges').hidden = !show;
   const skip = $('bindSkipToggle');
-  skip.hidden = skipMode;
   skip.textContent = `${t('v4.fixPlacesChip', { s: bindCardCounts().s })} ${bindSkipsOpen ? '▾' : '▸'}`;
   skip.setAttribute('aria-expanded', String(show && bindSkipsOpen));
-  $('bindSkips').hidden = !(show && (bindSkipsOpen || skipMode));
+  $('bindSkips').hidden = !(show && bindSkipsOpen);
 }
 
 /** 연결 화면 그리기. */
@@ -3917,7 +3912,6 @@ function restoreBindFocus(): void {
   let to: HTMLElement | null;
   if (reason != null && sels.length) to = sels.find((b) => b.dataset.reason === reason) ?? sels[0];
   else if (tsFailedHere()) to = bindRetryBtn(); // 텍스트 스타일만 모습 실패 — 찾기 실패와 같게 [다시 시도](B.73)
-  else if (bindSkipMode()) to = sels[0] ?? null;
   else if (bindZero()) to = null;
   else if (reason != null) to = chipOn ? chip : bindEmptyBtn(); // 칩이 없으면 후보 0의 [변수 만들기 →](보통 모습은 ←)
   else to = $('bindTree').querySelector<HTMLElement>('[data-tkey][tabindex="0"]') ?? bindEmptyBtn();
@@ -3993,7 +3987,7 @@ let bindSkips: BindSkip[] = [];
 /** 사유별 건너뛴 레이어 수(상한 전) — 손볼 곳 [선택 ›]의 잘림 꼬리를 정한다(§4.2). */
 let bindSkipLayers: Record<string, number> = {};
 
-/** 건너뛴 곳 목록(§4.2 SK-1) — 칩을 펼치거나 건너뛴 곳 모습이면 보인다. 묶음 하나 "손볼 수 있는 곳" · 줄 "{사유} {n}곳" + 설명.
+/** 건너뛴 곳 목록(§4.2 SK-1) — 칩을 펼치면 보인다(B.140 — 건너뛴 곳 모습은 없앰). 묶음 하나 "손볼 수 있는 곳" · 줄 "{사유} {n}곳" + 설명.
     레이어 목록이 있는 줄만 [선택 ›](누르면 캔버스 선택). 그대로 둬도 되는 곳 사유는 보이지 않는다(SK-D1). */
 function renderSkipReasons(reasons: Record<string, number>): void {
   bindSkipReasons = { ...reasons };
@@ -4916,10 +4910,10 @@ function bindFocusFirst(): void {
   // 들어온 뒤 사용자가 포커스를 옮겼으면(보이는 다른 요소) 그대로 둔다 — §4.2 "포커스"
   const a = document.activeElement;
   if (a instanceof HTMLElement && a !== document.body && a !== bindFocusFrom && !goneEl(a)) { bindFocusPending = false; return; }
-  // 건너뛴 곳 모습은 첫 손볼 곳 [선택 ›](없으면 ←), 모두 연결된 모습은 ← — §4.2
+  // 모두 연결된 모습은 ← — §4.2(B.140 SD-D5)
   // 트리 줄이 없으면 목록 자리의 버튼 — 후보 0 [변수 만들기 →] · 큰 선택 [읽기] · 취소 [다시 읽기](B.16), 찾기 실패는 [다시 시도]
   const row = bindZero()
-    ? $('bindSkips').querySelector<HTMLElement>('.skip-sel') ?? $('btnSubBack')
+    ? $('btnSubBack') // 모두 연결된 모습은 ←만(B.140 SD-D5)
     : $('bindTree').querySelector<HTMLElement>('[data-tkey][tabindex="0"]') ?? bindEmptyBtn() ?? bindRetryBtn();
   if (!row) return;
   bindFocusPending = false;
@@ -4937,7 +4931,6 @@ function bindHeadTail(): string {
   if (!bindPreviewed) return '';
   const c = bindCardCounts();
   if (bindTsOnly()) return c.t ? t('v4.tsPlaces', { t: c.t }) : '';
-  if (bindSkipMode()) return t('v4.fixPlaces', { s: c.s }); // 건너뛴 곳 모습 — 손볼 곳 수(s > 0)
   return c.m ? t('v4.linkPlaces', { m: c.m }) : '';
 }
 /** 머리 오른쪽 = 이름(넘치면 이것만 줄임) + 꼬리(늘 보임, §4.2). */
@@ -4961,7 +4954,7 @@ function setSubRight(name: string, tail: string, sep: string): void {
 function renderSubHead(): void {
   const titles: Record<Exclude<SelSub, 'home'>, string> = { bind: 'v4.subBind', rename: 'v4.rename', make: 'make.title' };
   if (selSub === 'home') return;
-  $('subTitle').textContent = selSub === 'bind' && bindSkipMode() ? t('v4.skippedTitle') : t(titles[selSub]);
+  $('subTitle').textContent = t(titles[selSub]);
   const name = baseline ? baseLabel() : '';
   if (selSub === 'make') setSubRight(name, name ? t('make.subRight') : '', '');
   else if (selSub === 'rename') setSubRight(name, renameFor === baseKey() ? t('rename.subRight', { n: renameRows().length }) : '', ' · ');
@@ -10833,6 +10826,24 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     sp.append(`${t('v4.offlineText')} · `, rd);
     return [sp];
   };
+  // 소수 줄(ia-v4 §4.1 "소수 줄(B.140)" SD-D1–SD-D4) — 소수 값 · 소수 크기 건너뜀을 회색 한 줄 + [Select layers](캔버스 선택만, 화면 이동 없음).
+  // 삭제된 변수는 세지 않는다(카드 3이 맡음 — SD-D2). 줄 수 · 레이어는 연결 화면 건너뛴 곳 줄과 같은 셈(skipRowCounts).
+  const decimalLine = (): HTMLElement[] => {
+    const dl = decimalSkipLine(skipListRows().fix, (k) => new Set(bindSkips.filter((x) => x.reason === k).map((x) => x.nodeId)).size < (bindSkipLayers[k] ?? 0));
+    if (!(dl.d > 0)) return [];
+    const sp = document.createElement('span');
+    sp.dataset.k = 'decimal';
+    sp.append(t('v4.decimalSkipped', { d: dl.d }));
+    if (dl.ids.length) {
+      const ids = dl.ids;
+      const a = selLink(t('bind.skipSelectBtn'), () => { selectStatusTarget = 'list'; send({ type: 'SELECT_NODES', ids }); });
+      a.dataset.k = 'decimal-sel';
+      const names = dl.names.slice(0, 5).join(', ');
+      a.title = t(ids.length > 5 ? 'bind.skipChipTipMore' : 'bind.skipChipTip', { count: ids.length, names }) + (dl.capped ? t('bind.skipCappedTip', { shown: ids.length }) : '');
+      sp.append(' · ', a);
+    }
+    return [sp];
+  };
   // 삭제된 연결이 있으면 ✓ 대신 "새로 연결할 곳은 없어요"(ia-v4 §4.1 B.65) — 카드 3이 그려지는 값과 같은 값(renderDeletedCard).
   // 찾기의 deleted-var는 보지 않는다(고른 프레임 안만 — 사용자 결정 ① A안). 제목만 바꾸고 둘째 줄 · 메인 줄 · 할 일 줄은 ✓ 모습 그대로.
   const doneTitle = (key: 'v4.allBound' | 'v4.allLinked'): string => (usageMap && deletedUse.count > 0 ? t('v4.noNewLinks') : t(key));
@@ -10845,14 +10856,8 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   }
   if (m === 0 && n === 0) {
     selTodo.view = true;
-    // 손볼 곳 [보기]는 둘째 줄 끝 링크(할 일 줄에 넣지 않는다 — §4.1b 표)
-    const v = selLink(t('v4.view'), (el) => { bindSkipsOpen = true; showSelSub('bind', el); renderBindTree(); });
-    v.dataset.k = 'skips';
-    const fix = document.createElement('span');
-    fix.className = 'fix-line';
-    fix.append(`${t('v4.fixPlaces', { s })} · `, v);
     const mb = markMains(boundMains());
-    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, ...instLine(), fix, ...offLine()] }))));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, ...instLine(), ...decimalLine(), ...offLine()] }))));
     return;
   }
   lastMainsBound = null; // ✓가 아님 — 기억을 지운다(한 번 지우면 그 뒤 ✓가 돼도 보이지 않는다)
