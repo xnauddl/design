@@ -225,8 +225,14 @@ async function iconSpot(t: AnyNode, i: AnyNode): Promise<ComponentNode | null> {
   const m = await mainOf(i);
   return m && m.getPluginData(GEN_ICON_KEY) ? m : null;
 }
-async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<void> {
-  if (!root && (await iconSpot(t, i))) { if (i.visible !== t.visible) i.visible = t.visible; return; } // 안쪽은 건너뜀(swap이 먼저 맞춤)
+export async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<void> {
+  if (!root && (await iconSpot(t, i))) { // 안쪽은 건너뜀(swap이 먼저 맞춤) · B.138 D6 — 크기 · 자리는 원본 아이콘 그대로
+    if (i.visible !== t.visible) i.visible = t.visible;
+    const ii = i as unknown as InstanceNode;
+    try { if (round(i.width) !== round(t.width) || round(i.height) !== round(t.height)) ii.resize(t.width, t.height); } catch { /* 검증이 잡음 */ }
+    try { if (round(ii.x) !== round((t as unknown as SceneNode & { x: number }).x) || round(ii.y) !== round((t as unknown as SceneNode & { y: number }).y)) { ii.x = (t as unknown as FrameNode).x; ii.y = (t as unknown as FrameNode).y; } } catch { /* 오토 레이아웃 자식 */ }
+    return;
+  }
   if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
     const tm = await mainOf(t);
     const im = await mainOf(i);
@@ -254,7 +260,7 @@ async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<void> {
   for (let x = 0; x < Math.min(a.length, b.length); x++) await copyValues(a[x] as AnyNode, b[x] as AnyNode, false);
 }
 /** 검증(숨기기 전 — §8.3-4): 크기 · 오토 레이아웃 자식 설정 · 보이는 값 · 안쪽 Instance 메인(B.112 G5). 위치는 보지 않는다. */
-async function verifyBeforeHide(t: AnyNode, i: AnyNode, root = true): Promise<boolean> {
+export async function verifyBeforeHide(t: AnyNode, i: AnyNode, root = true): Promise<boolean> {
   if (root) {
     if (round(t.width) !== round(i.width) || round(t.height) !== round(i.height)) return false;
     for (const k of ['layoutAlign', 'layoutGrow', 'layoutPositioning'] as const) {
@@ -263,7 +269,8 @@ async function verifyBeforeHide(t: AnyNode, i: AnyNode, root = true): Promise<bo
   }
   if (!root) { // B.138 — Icon 자리: 메인 = 원본 iconKey의 Icon Component면 같음(안쪽은 보지 않음)
     const im = await iconSpot(t, i);
-    if (im) return t.visible === i.visible && im.getPluginData(GEN_ICON_KEY) === iconKeyOf(t as unknown as IconKeyNode);
+    if (im) return t.visible === i.visible && im.getPluginData(GEN_ICON_KEY) === iconKeyOf(t as unknown as IconKeyNode)
+      && round(t.width) === round(i.width) && round(t.height) === round(i.height); // B.138 D6 — 크기가 다르면 숨기지 않음
   }
   if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
     const tm = mainSig(await mainOf(t));

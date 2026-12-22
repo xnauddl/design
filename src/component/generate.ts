@@ -495,6 +495,8 @@ export async function runGeneration(
           inst.x = target.x;
           inst.y = target.y;
           inst.visible = target.visible;
+          // B.138 D6 실기 — 원본 아이콘 크기 그대로(아이콘마다 크기가 다름 · 나중에 swap해도 이 크기 유지)
+          try { if (Math.round(inst.width * 100) !== Math.round(target.width * 100) || Math.round(inst.height * 100) !== Math.round(target.height * 100)) inst.resize(target.width, target.height); } catch { /* 크기 고정 불가 — 검증이 잡음 */ }
           target.remove();
         }
         const comp = figma.createComponentFromNode(clone); // GEN-004 · 018
