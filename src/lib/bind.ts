@@ -1405,9 +1405,10 @@ async function walk(
   // 칠이 섞인 글자(ia-v4 §4.1 MX-D2 "글꼴") — 구간 자리를 만들기 전에 그 글자의 글꼴을 모두 불러 본다(bindPaints는 동기).
   let rangeFontsOk = true;
   if (node.type === 'TEXT' && node.fills === figma.mixed) {
-    rangeFontsOk = await loadRangeFonts(node, 0, node.characters.length);
-    if (!rangeFontsOk) {
-      note(res, 'font', node, preview);
+    const why = await rangeFontsFail(node, 0, node.characters.length);
+    rangeFontsOk = !why;
+    if (why) {
+      note(res, why, node, preview);
       (ctx.fontNoted ??= new Set()).add(node.id);
     }
   }
@@ -1543,15 +1544,20 @@ export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<vo
   }
 }
 
-/** 구간의 글꼴을 모두 불러온다 — 하나라도 실패하면 false(ia-v4 §4.1 MX-D2 · MX-D5). */
-async function loadRangeFonts(node: TextNode, start: number, end: number): Promise<boolean> {
+/** 시간 제한으로 끊긴 글꼴 오류인가 — 사유 'font-offline'(오프라인 읽기 — 카드 1 회색 줄, ia-v4 §4.1). */
+const fontTimedOut = (e: unknown): boolean => e instanceof Error && e.message === 'font load timed out';
+/** 구간의 글꼴을 모두 불러온다 — 되면 null, 하나라도 실패하면 사유('font' · 시간 초과면 'font-offline')(ia-v4 §4.1 MX-D2 · MX-D5). */
+async function rangeFontsFail(node: TextNode, start: number, end: number): Promise<'font' | 'font-offline' | null> {
   try {
-    if (end <= start) return true;
+    if (end <= start) return null;
     for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
-    return true;
-  } catch {
-    return false;
+    return null;
+  } catch (e) {
+    return fontTimedOut(e) ? 'font-offline' : 'font';
   }
+}
+async function loadRangeFonts(node: TextNode, start: number, end: number): Promise<boolean> {
+  return (await rangeFontsFail(node, start, end)) === null;
 }
 
 /** 칠이 섞인 글자의 구간 — 찾기 · 추출이 같은 필드로 나눈다(ia-v4 §4.1 MX-D1). */
@@ -1785,8 +1791,8 @@ async function bindText(node: SceneNode, ctx: Ctx): Promise<void> {
   }
   try {
     await loadFontWithin(node.fontName); // 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인 · 5초 넘으면 '글꼴' — 오프라인)
-  } catch {
-    if (!ctx.fontNoted?.has(node.id)) note(res, 'font', node, preview); // 걷기에서 이미 센 글자는 다시 세지 않는다(§4.1 MX-D2 "글꼴")
+  } catch (e) {
+    if (!ctx.fontNoted?.has(node.id)) note(res, fontTimedOut(e) ? 'font-offline' : 'font', node, preview); // 걷기에서 이미 센 글자는 다시 세지 않는다(§4.1 MX-D2 "글꼴") · 시간 초과는 오프라인 줄
     return;
   }
   if (node.fontSize !== figma.mixed) tryBindText(ctx, node, 'fontSize', node.fontSize);

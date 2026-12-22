@@ -886,6 +886,8 @@
     "v4.mainsLine": "Also connects {c} main {c#component|components} outside the selection",
     "v4.mainsMore": "+ {n} more",
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
+    "v4.offlineText": "Some text wasn't read while offline",
+    // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
     "v4.instSkipped": "Didn't count inside {k} {k#instance|instances}",
     // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "Connect {n} {n#spot|spots}",
@@ -4172,9 +4174,10 @@
     if (main) placeFilter = (n, field) => n === node && !!field && sameAsMain(node, main, field);
     let rangeFontsOk = true;
     if (node.type === "TEXT" && node.fills === figma.mixed) {
-      rangeFontsOk = await loadRangeFonts(node, 0, node.characters.length);
-      if (!rangeFontsOk) {
-        note(res, "font", node, preview);
+      const why = await rangeFontsFail(node, 0, node.characters.length);
+      rangeFontsOk = !why;
+      if (why) {
+        note(res, why, node, preview);
         ((_b = ctx.fontNoted) != null ? _b : ctx.fontNoted = /* @__PURE__ */ new Set()).add(node.id);
       }
     }
@@ -4299,14 +4302,18 @@
       if (timer !== void 0) clearTimeout(timer);
     }
   }
-  async function loadRangeFonts(node, start, end) {
+  var fontTimedOut = (e) => e instanceof Error && e.message === "font load timed out";
+  async function rangeFontsFail(node, start, end) {
     try {
-      if (end <= start) return true;
+      if (end <= start) return null;
       for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
-      return true;
+      return null;
     } catch (e) {
-      return false;
+      return fontTimedOut(e) ? "font-offline" : "font";
     }
+  }
+  async function loadRangeFonts(node, start, end) {
+    return await rangeFontsFail(node, start, end) === null;
   }
   function fillSegments(node) {
     try {
@@ -4508,7 +4515,7 @@
     try {
       await loadFontWithin(node.fontName);
     } catch (e) {
-      if (!((_b = ctx.fontNoted) == null ? void 0 : _b.has(node.id))) note(res, "font", node, preview);
+      if (!((_b = ctx.fontNoted) == null ? void 0 : _b.has(node.id))) note(res, fontTimedOut(e) ? "font-offline" : "font", node, preview);
       return;
     }
     if (node.fontSize !== figma.mixed) tryBindText(ctx, node, "fontSize", node.fontSize);

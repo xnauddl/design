@@ -4096,6 +4096,17 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.click('#selCards button:has-text("Read again")');
   await p.clock.runFor(100);
   check('오프라인 읽기 — [Read again] → 새 찾기 · 읽는 중', (await sent(p, 'APPLY')).length === n + 1 && (await p.textContent('#selCards')).includes('Reading selection…'), await p.textContent('#selCards'));
+  // ③ 오프라인 줄 — 글꼴 시간 초과(font-offline) 레이어가 있으면 ✓ 모습이어도 회색 줄 + [Read again]
+  const ap2 = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { type: 'APPLY_RESULT', preview: true, reqId: ap2.reqId, bound: 0, skipped: 2, candidates: [], counts: {}, skips: [], skipLayers: { 'font-offline': 2 } });
+  await recv(p, { type: 'TEXT_STYLES_PREVIEW', reqId: ap2.reqId, rows: [] });
+  await p.clock.runFor(100);
+  const off = await p.textContent('#selCards');
+  check('오프라인 읽기 ③ — font-offline → 카드 1 "Some text wasn\'t read while offline · Read again"', off.includes("Some text wasn't read while offline · Read again") && off.includes('✓'), off);
+  const n2 = (await sent(p, 'APPLY')).length;
+  await p.click('[data-k="offline-read"]');
+  await p.clock.runFor(100);
+  check('오프라인 읽기 ③ — [Read again] → 새 찾기', (await sent(p, 'APPLY')).length === n2 + 1);
   await p.close();
 }
 

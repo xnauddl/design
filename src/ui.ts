@@ -10821,6 +10821,16 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     sp.textContent = t('v4.instSkipped', { k: counts.inst });
     return [sp];
   };
+  // 오프라인 읽기 줄(ia-v4 §4.1 "오프라인 읽기" ③ · 2026-12-22 사용자 A) — 글꼴이 시간을 넘겨 글자 속성을 읽지 못한 레이어가 있으면 회색 한 줄 + [Read again].
+  const offLine = (): HTMLElement[] => {
+    if (!(bindSkipLayers['font-offline'] > 0)) return [];
+    const sp = document.createElement('span');
+    sp.dataset.k = 'offline';
+    const rd = selLink(t('v4.reread'), () => userFind());
+    rd.dataset.k = 'offline-read';
+    sp.append(`${t('v4.offlineText')} · `, rd);
+    return [sp];
+  };
   // 삭제된 연결이 있으면 ✓ 대신 "새로 연결할 곳은 없어요"(ia-v4 §4.1 B.65) — 카드 3이 그려지는 값과 같은 값(renderDeletedCard).
   // 찾기의 deleted-var는 보지 않는다(고른 프레임 안만 — 사용자 결정 ① A안). 제목만 바꾸고 둘째 줄 · 메인 줄 · 할 일 줄은 ✓ 모습 그대로.
   const doneTitle = (key: 'v4.allBound' | 'v4.allLinked'): string => (usageMap && deletedUse.count > 0 ? t('v4.noNewLinks') : t(key));
@@ -10828,7 +10838,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   if (m === 0 && n === 0 && s === 0) {
     selTodo.view = true;
     const mb = markMains(boundMains());
-    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: [...mb, ...instLine()] }))));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allBound'), cls: 'done', subs: [...mb, ...instLine(), ...offLine()] }))));
     return;
   }
   if (m === 0 && n === 0) {
@@ -10840,7 +10850,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
     fix.className = 'fix-line';
     fix.append(`${t('v4.fixPlaces', { s })} · `, v);
     const mb = markMains(boundMains());
-    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, ...instLine(), fix] }))));
+    put(markOk(mainsSub(selCard({ title: doneTitle('v4.allLinked'), cls: 'done', subs: [...mb, ...instLine(), fix, ...offLine()] }))));
     return;
   }
   lastMainsBound = null; // ✓가 아님 — 기억을 지운다(한 번 지우면 그 뒤 ✓가 돼도 보이지 않는다)
@@ -10860,6 +10870,7 @@ function renderFindCard(put: (el: HTMLElement) => void, counts: BindCardCounts |
   // 메인 컴포넌트 줄(§4.1) — m > 0 · c > 0이면 둘째 줄 아래 회색 줄 + 툴팁(메인 단위 이름 — 페이지).
   const mainIds = m > 0 ? mainUnitIds(bindCands(), bindTsRows) : [];
   if (mainIds.length) subs.push(...markMains([mainsLineEl(mainIds)]));
+  subs.push(...offLine());
   const card = mainsSub(selCard({ title, subs }));
   (card.querySelector('.t') as HTMLElement).title = t('v4.findTip');
   put(card);
