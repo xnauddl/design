@@ -24,7 +24,7 @@ export const LICENSE_PUBLIC_JWK: { kty: string; crv: string; x: string; y: strin
   : { kty: 'EC', crv: 'P-256', x: 'PLACEHOLDER', y: 'PLACEHOLDER' };
 
 /** 화면 가격 글의 값(`license.priceHint`의 {price} — B.126). 가격을 바꾸면 여기만 고친다. */
-export const PRICE_LABEL = '$49';
+export const PRICE_LABEL = '$49.90';
 
 /** 구매(체크아웃) 페이지 — Polar 체크아웃 링크 하나에 연 구독 · 평생 두 상품(B.135 PL-D6, 자리표시). 배포 시 교체. */
 export const PURCHASE_URL = 'https://buy.polar.sh/PLACEHOLDER';

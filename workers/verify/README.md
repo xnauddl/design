@@ -11,7 +11,7 @@ node scripts/gen-license-keys.mjs
 - 출력된 **private JWK** → 아래 Worker secret으로 주입(절대 커밋 금지).
 
 ## 2. Polar (B.135 — 명세 `docs/ia-v4.md` §4.10 "결제를 Polar로")
-- 조직 만들기 → **License Keys 혜택** 하나(Expires 끔 · Limit Activations 끔 · Limit Usage 끔) → 상품 둘(연 구독 $49 · 평생 일회 $129)에 같은 혜택을 붙인다. 키 1개 = Figma 계정 1개는 이 Worker가 Durable Object `KeyBinding`으로 묶는다(PL-D1 — 이름은 Polar 키 **id**라 고객이 포털에서 키를 바꿔도 같은 묶음).
+- 조직 만들기 → **License Keys 혜택** 하나(Expires 끔 · Limit Activations 끔 · Limit Usage 끔) → 상품 둘(연 구독 $49.90 · 평생 일회 $129.90)에 같은 혜택을 붙인다. 키 1개 = Figma 계정 1개는 이 Worker가 Durable Object `KeyBinding`으로 묶는다(PL-D1 — 이름은 Polar 키 **id**라 고객이 포털에서 키를 바꿔도 같은 묶음).
 - **조직 토큰**(Settings › Developers, scope `license_keys:write`) → `npx wrangler secret put POLAR_ACCESS_TOKEN`.
 - `wrangler.toml` `[vars]`: `POLAR_ORGANIZATION_ID` · `POLAR_BENEFIT_ID` · `POLAR_API`(시험 `https://sandbox-api.polar.sh`) · `POLAR_API_VERSION`. **하나라도 비면 모든 키를 거부한다**(관리자 키만 동작). 조직 · 혜택 id가 틀리면 모든 키가 `invalid` — 배포 뒤 아는 좋은 키로 200을 먼저 확인할 것.
 - 결제 페이지(두 상품 체크아웃 링크) URL → `licenseConfig.ts`의 `PURCHASE_URL` · 고객 포털 `https://polar.sh/{조직 slug}/portal` → `PORTAL_URL`.

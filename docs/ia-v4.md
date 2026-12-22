@@ -4211,8 +4211,8 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - 백그라운드 다시 확인은 `cache.instanceId` 조건을 빼고, 로그인돼 있고 캐시가 오래됐으면 보낸다(`code.ts` `loadLicense` 뒤).
 - **LA-D7 환불**(Q5 A · Q6 A — B.135 뒤 서버 쪽은 PL-D3: 주문을 따로 묻지 않고 키 상태 · 답 안의 `order.status`로 본다. 아래 Lemon Squeezy 문장은 옛 설계 기록): 환불 기간은 구매 뒤 14일, 이유 묻지 않음(상품 페이지 · 스토어 소개에 적음 — ROADMAP 배포 2c · 11). 서버는 확인할 때마다 그 키의 **첫 주문**(`meta.order_id`)이 환불됐는지 Lemon Squeezy API로 본다 → 환불(`attributes.status === 'refunded'` — `refunded` 불린은 부분 환불에서도 참일 수 있어 보지 않는다, 추정)이면 `code: 'refunded'` → 상태 줄 `license.err.server.refunded` "This key was refunded". 부분 환불(`partial_refund`)은 통과. 주문 API 실패(401 · 5xx · 네트워크)는 `code: 'server'`(캐시 유지). 갱신 결제의 환불은 첫 주문으로는 잡히지 않는다 — 구독이 끝나면 `expired`로 잡힌다(추정). Lemon Squeezy가 환불하면 키를 저절로 끄는지는 문서로 확인하지 못했다 — 그래서 서버가 직접 본다. 다시 사면 새 키가 같은 계정에 새로 묶인다.
 - **알려진 한계(2026-12-21 출시 전 검수 Q4 A — §2.18 RA-D9):** 서명 검사는 UI에서만 하고 `code.ts`는 `LICENSE_VERIFIED` 결과를 믿는다. UI 콘솔로 메시지를 꾸며 보내면 유료가 열리지만 고치지 않는다(샌드박스에 WebCrypto 없음 · 플러그인 코드를 고쳐 쓰면 어차피 뚫림). 서버는 본문이 객체가 아니면 400 `Bad request body`(RA-D8 ③).
-- **LA-D8 가격 · 평생 키**(2026-12-18 사용자 결정 — Pro 연 $49 + 평생 $129, 옛 연 $39 단일을 바꿈. B.135 뒤: 상품 2개는 Polar · 서버 설정은 PL-D2 · `lexp`는 PL-D4 · 링크는 PL-D6 — 화면 글은 그대로): 설정값 `PRICE_LABEL` "$49"(`licenseConfig.ts`). Lemon Squeezy 상품 2개(① 연 구독 ② 한 번 결제 — 평생). 서버 설정: `LS_PRODUCT_ID` = ①, 새 `LS_LIFETIME_PRODUCT_ID` = ②(비어도 됨 — 그때는 ①만 받음). 응답 `meta.product_id`가 둘 중 하나면 우리 키. 평생 키도 토큰은 30일마다 다시 받는다(환불 LA-D7 · 묶음 LA-D2 · 옮기기 LA-D4 그대로). [Buy Pro ↗](`PURCHASE_URL`)는 두 상품이 함께 보이는 스토어 페이지를 가리킨다(배포 7). 화면 글(2026-12-18 사용자 Q1 B · Q2 A · Q3 A):
-  - **Q1 B 가격 글은 그대로** `Pro {price}/year · 1 Figma account` → "Pro $49/year · 1 Figma account". 평생 가격은 구매 페이지에만 적는다(플러그인 설정값 없음).
+- **LA-D8 가격 · 평생 키**(2026-12-22 사용자: 연 $49.90 · 평생 $129.90으로 올림 — 아래 값은 새 가격. 2026-12-18 사용자 결정 — Pro 연 $49.90 + 평생 $129.90, 옛 연 $39 단일을 바꿈. B.135 뒤: 상품 2개는 Polar · 서버 설정은 PL-D2 · `lexp`는 PL-D4 · 링크는 PL-D6 — 화면 글은 그대로): 설정값 `PRICE_LABEL` "$49.90"(`licenseConfig.ts`). Lemon Squeezy 상품 2개(① 연 구독 ② 한 번 결제 — 평생). 서버 설정: `LS_PRODUCT_ID` = ①, 새 `LS_LIFETIME_PRODUCT_ID` = ②(비어도 됨 — 그때는 ①만 받음). 응답 `meta.product_id`가 둘 중 하나면 우리 키. 평생 키도 토큰은 30일마다 다시 받는다(환불 LA-D7 · 묶음 LA-D2 · 옮기기 LA-D4 그대로). [Buy Pro ↗](`PURCHASE_URL`)는 두 상품이 함께 보이는 스토어 페이지를 가리킨다(배포 7). 화면 글(2026-12-18 사용자 Q1 B · Q2 A · Q3 A):
+  - **Q1 B 가격 글은 그대로** `Pro {price}/year · 1 Figma account` → "Pro $49.90/year · 1 Figma account". 평생 가격은 구매 페이지에만 적는다(플러그인 설정값 없음).
   - **Q2 A 키 줄 날짜 = 키의 진짜 만료일.** 지금 ` · expires {date}`(`license.expires`)는 토큰(≤30일) 만료일이라 틀린 날짜였다. 서버가 LS `license_key.expires_at`이 있을 때만 토큰에 새 클레임 `lexp`(초)를 담는다 — 평생 키 · 관리자 키 · 만료일을 비워 둔 키는 넣지 않는다. 플러그인: `validateLicenseClaims`가 `lexp`(양수)를 `licenseExpiresAt`(ms)으로 돌려주고 → `VerifyOk` · 캐시 `LicenseCache.licenseExpiresAt?`(선택 — 없는 옛 캐시도 유효) · `LICENSE_STATUS.licenseExpiresAt?`. 키 줄: 있으면 ` · expires {그 날짜}` · 없으면 날짜 글 없음(평생 키도 같음 — **"lifetime" 글은 넣지 않는다**, 2026-12-18 사용자 시안 ② 코멘트. 새 i18n 키 없음). 토큰 날짜는 더 보이지 않는다. 유료 판정(만료 · 오프라인 14일)은 그대로 토큰 `exp` 기준.
   - **Q3 A [Manage subscription ↗] 그대로**(2026-12-18 사용자) — 평생 구매자에게는 고객 포털에 영수증만 보인다.
 
@@ -4227,7 +4227,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 | 키 | 지금 | B.126 뒤 |
 |---|---|---|
-| `license.priceHint` | Pro $39/year · 1 device | Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$49" — LA-D8). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
+| `license.priceHint` | Pro $39/year · 1 device | Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$49.90" — LA-D8). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
 | `license.clear` | Remove from this device | 없앰(버튼째 — LA-D5) |
 | `license.clearTip` | Frees this device's activation. Check the same key on your new device. | 없앰 |
 | `license.noteCleared` | License key removed | 없앰 |
@@ -4255,11 +4255,11 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   │ ────────────────────────────────── │   │ Current: PRO (License key · Active) …  │
   │ Tie this key to 투명군's Figma      │   │ Tied to 투명군's Figma account          │
   │ account? To move it later, contact │   │ [Manage subscription ↗]                │
-  │ us.            [Tie key] [Cancel]  │   │ Pro $49/year · 1 Figma account         │
+  │ us.            [Tie key] [Cancel]  │   │ Pro $49.90/year · 1 Figma account         │
   │ ────────────────────────────────── │   │ (상태 줄)                               │
   │ Current: FREE (No key)             │   └────────────────────────────────────────┘
   │ [Buy Pro ↗]                        │
-  │ Pro $49/year · 1 Figma account     │
+  │ Pro $49.90/year · 1 Figma account     │
   └────────────────────────────────────┘
   ```
 - 포커스 순서: 키 칸 → [Check key] → (띠가 열렸으면 [Tie key] → [Cancel]) → 구매 버튼.
@@ -4271,7 +4271,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 **결제를 Polar로 (B.135 — 2026-12-21 사용자 결정 PL-D1–PL-D7 · 체크 B.135 · ROADMAP "결제 / 검증 아키텍처")**
 
-계기: Lemon Squeezy가 신규 스토어 가입을 2026-11-16에 닫았고 2027-03-31에 결제 처리를 끝낸다(LS 블로그 "2026 Update"). 우리 스토어는 Test mode라 상품 · 고객이 없다. Figma 자체 결제는 판매자 인증이 한국에서 되지 않아 고르지 않았다(2026-12-21 사용자). 그래서 결제 · 키 발급을 **Polar**(polar.sh — Merchant of Record, 한국 정산 지원)로 바꾼다. 가격(연 $49 + 평생 $129) · 키 1개 = Figma 계정 1개(LA-D1–LA-D6) · 묶기 Durable Object(B.134 RS-D9) · 확인 띠 · 토큰 · 오프라인 14일은 **그대로**다. 바뀌는 것은 서버가 키를 묻는 곳(Lemon Squeezy → Polar)과 그 답을 읽는 법, 링크 2개, 상태 줄 글 1개다. 이 블록이 위 B.126 블록의 Lemon Squeezy 부분(LA-D6 거절 사유 목록 · "LemonSqueezy 한도 초과" 줄 · LA-D7 · LA-D8 서버 설정 · "서버(`workers/verify`) — B.126" ②–⑤의 묶음 이름)과 B.134 RS-D9의 "이름 = 키의 SHA-256" · "/admin/unbind는 결제 쪽을 부르지 않음"보다 앞선다.
+계기: Lemon Squeezy가 신규 스토어 가입을 2026-11-16에 닫았고 2027-03-31에 결제 처리를 끝낸다(LS 블로그 "2026 Update"). 우리 스토어는 Test mode라 상품 · 고객이 없다. Figma 자체 결제는 판매자 인증이 한국에서 되지 않아 고르지 않았다(2026-12-21 사용자). 그래서 결제 · 키 발급을 **Polar**(polar.sh — Merchant of Record, 한국 정산 지원)로 바꾼다. 가격(연 $49.90 + 평생 $129.90) · 키 1개 = Figma 계정 1개(LA-D1–LA-D6) · 묶기 Durable Object(B.134 RS-D9) · 확인 띠 · 토큰 · 오프라인 14일은 **그대로**다. 바뀌는 것은 서버가 키를 묻는 곳(Lemon Squeezy → Polar)과 그 답을 읽는 법, 링크 2개, 상태 줄 글 1개다. 이 블록이 위 B.126 블록의 Lemon Squeezy 부분(LA-D6 거절 사유 목록 · "LemonSqueezy 한도 초과" 줄 · LA-D7 · LA-D8 서버 설정 · "서버(`workers/verify`) — B.126" ②–⑤의 묶음 이름)과 B.134 RS-D9의 "이름 = 키의 SHA-256" · "/admin/unbind는 결제 쪽을 부르지 않음"보다 앞선다.
 
 Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` · `server/polar/license_key/` 2026-12-18자에서 읽음, polar.sh는 이 환경 허용 목록 밖):
 - 상품 하나에 **License Keys 혜택**(benefit)을 붙이면 산 사람마다 키 하나를 준다. 한 혜택을 두 상품에 함께 붙일 수 있다. 일회 구매 키는 혜택의 Expires를 끄면 만료가 없다. 구독 키는 `expires_at`이 없고, 구독이 끝나면 `revoked`가 된다.
@@ -4297,7 +4297,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
   - 429 · 500 이상 · 401 · 403 · 422 · 그 밖의 상태 · 네트워크 실패 · JSON이 아님 → `server`(502 — 캐시 유지, LA-D6 S1 줄을 Polar로 옮김. 401 · 403 · 422는 우리 설정 잘못이라 키 판정이 아님).
   - `detail` 글 비교는 소문자로 "no longer active" · "has expired"를 품는지만 본다(마침표 · 앞뒤 글이 바뀌어도 되게).
   - 플러그인: `VerifyErrCode`에 `'inactive'`를 더하고(`VERIFY_ERR_CODES` · `DROP_CACHE_CODES` 둘 다 — LA-D6 거절이면 캐시 지움), 새 키 `license.err.server.inactive` **"This key is no longer active"**. 그 밖 글 · 흐름은 그대로.
-- **PL-D6 링크 2개**(`licenseConfig.ts` — 배포 7에서 값 넣음). `PURCHASE_URL` = Polar 체크아웃 링크 하나에 두 상품(연 $49 · 평생 $129)을 함께 — 사는 사람이 고른다(자리표시 `https://buy.polar.sh/PLACEHOLDER`). `PORTAL_URL` = Polar 고객 포털(`https://polar.sh/{조직 slug}/portal` — 자리표시). `licenseLinksConfigured()`는 지금 그대로("PLACEHOLDER" · "example." 검사). 주석의 "LemonSqueezy"를 "Polar"로. [Manage subscription ↗] 글 · 툴팁은 그대로(평생 구매자에게는 포털에 주문 · 키만 보임).
+- **PL-D6 링크 2개**(`licenseConfig.ts` — 배포 7에서 값 넣음). `PURCHASE_URL` = Polar 체크아웃 링크 하나에 두 상품(연 $49.90 · 평생 $129.90)을 함께 — 사는 사람이 고른다(자리표시 `https://buy.polar.sh/PLACEHOLDER`). `PORTAL_URL` = Polar 고객 포털(`https://polar.sh/{조직 slug}/portal` — 자리표시). `licenseLinksConfigured()`는 지금 그대로("PLACEHOLDER" · "example." 검사). 주석의 "LemonSqueezy"를 "Polar"로. [Manage subscription ↗] 글 · 툴팁은 그대로(평생 구매자에게는 포털에 주문 · 키만 보임).
 - **PL-D7 API 판 고정 · 갈아 끼우기.** 요청은 JSON 본문 · `Content-Type: application/json`(지금 `lsCall`의 form 본문을 바꿈). 모든 Polar 요청에 `Polar-Version: {POLAR_API_VERSION}`을 싣는다(빼면 분기마다 바뀌는 "지금 판"을 써서 답 모양이 몰래 바뀜). 판은 `wrangler.toml` var라 코드 고침 없이 바꾼다 — `workers/verify/README.md`에 "분기마다(1 · 4 · 7 · 10월 첫 주) Polar 변경 기록을 보고, 쓰는 판이 '낡음'이 되면 다음 판으로 바꿔 다시 배포"를 적는다. `2027-01`이 없어지기 전(2027-07 첫 주, 추정)에 한 번은 꼭. 놓쳐도 PL-D5 덕에 `server`(캐시 유지 · 오프라인 14일)로 버티지만, 14일이 지나면 유료가 풀린다.
 - **PL-D8 배포 전 로컬 확인**(2026-12-21 사용자 A — 서버 확인 429 · 400 · 시계 · 계정 옮기기를 B.135에서 함께, `wrangler dev` + 가짜 Polar). 실제 Polar · Cloudflare 계정 없이 이 컴퓨터에서 서버까지 돌린다.
   - **가짜 Polar** `scripts/mock-polar.mjs`(새 — 외부 패키지 없이 Node `http`, 포트 8788): `POST /v1/license-keys/validate`에 키 문자열별로 답한다 — `T-LIFE`(200 · `id` L1 · `order.status paid` · `subscription` 없음) · `T-SUB`(200 · `id` S1 · `subscription { current_period_end: 오늘+30일, ends_at: null }`) · `T-CANCEL`(200 · `id` C1 · `subscription { current_period_end: 오늘+5일, ends_at: 오늘+5일, cancel_at_period_end: true }`) · `T-NEW1`(200 · `id` N1 · 평생 — 동시 묶기 시험용) · 그 밖(404 "Not found"). 404 본문은 실제처럼 `{ "error": "ResourceNotFound", "detail": … }`이고 모든 답에 머리 `Polar-Version`(받은 판)을 단다. 받은 `Polar-Version`이 설정과 다르면 판 404 꼴(`{"detail":"Not Found"}` · `Polar-Version` 머리 없음), `Authorization`이 다르면 401, 본문 `organization_id` · `benefit_id`가 다를 때만 `ResourceNotFound` "Not found". 조종(키의 상태를 바꿔 **지금 캐시에 든 키 그대로** 다시 확인하게): `POST /__status { key, status }`(`status` = `revoked`(404 no longer active) · `ended`(200 · `subscription { ends_at: 어제 }`를 붙임 — 평생 키에도) · `refunded`(200 · `order.status refunded`) · `ok`(처음대로)) · `POST /__all { status }`(모든 답을 429 · 500 · `404-version` · `{}`이면 되돌림) · `POST /__rotate { key, newKey }`(같은 `id`에 새 문자열 · 옛 문자열은 "Not found"). 받은 요청을 줄마다 찍는다.
