@@ -1121,6 +1121,21 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-th-lb { display: block; max-width: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cg-th-more { display: flex; align-items: center; height: 40px; font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
     .cg-pv-caret { display: inline-block; width: 1em; }
+    /* B.139 §3.10 — 펼친 켠 Set: ▸/▾ · [Edit] · 읽기만 표(구분선만 — 카드 안 카드 없음) */
+    button.cg-pv-fold { flex: 0 0 auto; width: 16px; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-sm); cursor: pointer; line-height: var(--line-height-normal); }
+    .cg-pv-fd > button.cg-pv-open { overflow: hidden; }
+    .cg-pv-fd > button.cg-pv-open:hover { background: none; }
+    .cg-pv-fd > button.cg-pv-open:hover .cg-pv-name { text-decoration: underline; }
+    .cg-pv-fd .cg-pv-l1 { overflow: hidden; }
+    button.cg-pv-edit { flex: 0 0 auto; }
+    .cg-pt { display: block; margin-top: var(--space-1); }
+    .cg-pt-r { display: flex; gap: var(--space-2); padding: var(--space-1) 0; border-top: 1px solid var(--color-border-default); font-size: var(--font-size-xs); line-height: var(--line-height-normal); }
+    .cg-pt-k { flex: 0 0 64px; color: var(--color-text-link); }
+    .cg-pt-n { flex: 0 1 auto; width: 96px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
+    .cg-pt-v { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-secondary); }
+    .cg-pt-more { color: var(--color-text-secondary); }
+    .cg-pt-end { border-top: 1px solid var(--color-border-default); padding-top: var(--space-1); }
+    button.cg-pv-more.cg-pv-off ~ button.cg-pv-more:not(.cg-pv-off) { margin-top: var(--space-3); }
     .cg-tabs { margin-bottom: var(--space-2); }
     .cg-tabpanel { outline: none; }
     .cg-combos { margin-top: var(--space-2); }
@@ -2671,6 +2686,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.pvKind.TEXT": "Text",
     "cg.pvKind.BOOLEAN": "Boolean",
     "cg.pvKind.INSTANCE_SWAP": "Swap",
+    "cg.pvKind.VARIANT": "Variant",
+    "cg.pvEdit": "Edit",
+    "cg.pvBoolOn": "Shown",
+    "cg.pvBoolOff": "Hidden",
+    "cg.pvIconMore": " +{n}",
+    "cg.pvRowsMore": "+{n} more \u2014 Edit to see all",
+    "cg.pvOffMore": "{n} more {n#component|components} (off)",
+    "cg.pvFoldAria": "Show properties of {name}",
     "cg.pvMore": " +{n} more",
     "cg.thumbMore": "+{n}",
     "cg.pvMoreBtn": "More \xB7 {c} can\u2019t combine \xB7 analysis details",
@@ -10451,7 +10474,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var strictlyUnder = (p, root) => p.length > root.length && root.every((x, i) => p[i] === x);
   function propTable(c, u, props) {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
     const mems = u.variants.members.filter((m) => u.variants.selected.includes(m.combo));
     const def = (_a3 = mems.find((m) => m.combo === u.variants.defaultCombo)) != null ? _a3 : mems[0];
     if (!def) return { unitId: u.id, rows: [] };
@@ -10551,6 +10574,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     bySize.forEach((r, i) => {
       r.baseName = plain.length === 1 ? "Label" : i === 0 ? "Title" : "Body";
     });
+    const slotKeys = new Set(((_n = u.iconSlots) != null ? _n : []).map((sl) => pathKey(sl.path)));
+    for (const r of raw) if (r.kind === "BOOLEAN" && slotKeys.has(pathKey(r.layerPath))) r.baseName = "Show Icon";
     const axis = u.properties.map((p) => p.name.trim());
     const rows = raw.map((r) => {
       const saved = props[r.key];
@@ -10569,17 +10594,17 @@ button.ds-tag { border: 0; cursor: pointer; }
       r.name = nm;
     }
     const count = /* @__PURE__ */ new Map();
-    for (const n of axis) count.set(n, ((_n = count.get(n)) != null ? _n : 0) + 1);
+    for (const n of axis) count.set(n, ((_o = count.get(n)) != null ? _o : 0) + 1);
     for (const r of rows) if (r.on) {
       const n = r.name.trim();
-      count.set(n, ((_o = count.get(n)) != null ? _o : 0) + 1);
+      count.set(n, ((_p = count.get(n)) != null ? _p : 0) + 1);
     }
     for (const r of rows) {
       if (!r.on) continue;
       const n = r.name.trim();
       if (!n) r.nameIssue = "propName";
       else if (BAD2.test(r.name)) r.nameIssue = "propBadChar";
-      else if (((_p = count.get(n)) != null ? _p : 0) > 1) r.nameIssue = "propDup";
+      else if (((_q = count.get(n)) != null ? _q : 0) > 1) r.nameIssue = "propDup";
     }
     return { unitId: u.id, rows };
   }
@@ -10720,6 +10745,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     let thumbReq = 0;
     let thumbIo = null;
     let moreOpen = false;
+    let fold2 = /* @__PURE__ */ new Map();
+    let offOpen2 = false;
     let ap = null;
     let checks = null;
     let mode7 = "approve";
@@ -10834,6 +10861,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         savedPlan = plan;
         resetThumbs();
         moreOpen = false;
+        fold2 = /* @__PURE__ */ new Map();
+        offOpen2 = false;
         ap = null;
         checks = null;
         band7 = [];
@@ -10880,6 +10909,8 @@ button.ds-tag { border: 0; cursor: pointer; }
         persist();
         resetThumbs();
         moreOpen = false;
+        fold2 = /* @__PURE__ */ new Map();
+        offOpen2 = false;
         inner.tree = 0;
         inner.cands = 0;
         loadedBand = true;
@@ -11652,7 +11683,63 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (d && plan && fixKeys(plan).includes(d.key)) l.appendChild(el2("span", "cg-warn", t2("cg.pvFix")));
       return l;
     }
-    function previewRow(id, name, tail, state2, lock, onToggle, lines) {
+    function propTableLines(d, pv) {
+      var _a3, _b, _c, _d, _e, _f, _g, _h;
+      const out = [];
+      const dd = pv.p.drafts.find((x) => x.key === d.key);
+      const tk = dd == null ? void 0 : dd.taken;
+      const rows = [];
+      if (dd && tk && plan) {
+        const on2 = new Set(setOn(plan, d) ? effectiveCombos(plan, d) : takenCombos(dd).found.map((f) => f.combo));
+        tk.axes.forEach((ax, k) => {
+          const used = new Set([...on2].map((c) => Number(c.split(".")[k])));
+          rows.push([t2("cg.pvKind.VARIANT"), ax.name, ax.values.filter((_, i) => used.has(i)).join(" \xB7 ")]);
+        });
+      }
+      const on = pv.pt ? propsOn(pv.pt) : [];
+      const sel = new Set((_b = (_a3 = pv.u) == null ? void 0 : _a3.variants.selected) != null ? _b : []);
+      for (const r of on) {
+        let v = "";
+        if (r.iconSlot) {
+          const sl = ((_d = (_c = pv.u) == null ? void 0 : _c.iconSlots) != null ? _d : []).find((x) => pathKey(x.path) === pathKey(r.iconSlot.path));
+          const keys = new Set(Object.entries((_e = sl == null ? void 0 : sl.byCombo) != null ? _e : {}).filter(([c]) => !sel.size || sel.has(c)).map(([, k]) => k));
+          v = ((_f = r.mainName) != null ? _f : "") + (keys.size > 1 ? t2("cg.pvIconMore", { n: keys.size - 1 }) : "");
+        } else if (r.kind === "TEXT") v = `\u201C${((_g = r.text) != null ? _g : "").replace(/\s+/g, " ").trim()}\u201D`;
+        else if (r.kind === "BOOLEAN") v = t2(r.visible === false ? "cg.pvBoolOff" : "cg.pvBoolOn");
+        else v = ((_h = r.mainName) != null ? _h : "") + (r.variantName ? ` \xB7 ${r.variantName}` : "");
+        rows.push([t2(`cg.pvKind.${r.kind}`), r.name, v]);
+      }
+      if (rows.length) {
+        const tb = el2("span", "cg-pt");
+        for (const [k, n, v] of rows.slice(0, 8)) {
+          const tr = el2("span", "cg-pt-r");
+          tr.append(el2("span", "cg-pt-k", k), el2("span", "cg-pt-n", n), el2("span", "cg-pt-v", v));
+          tb.appendChild(tr);
+        }
+        if (rows.length > 8) tb.appendChild(el2("span", "cg-pt-r cg-pt-more", t2("cg.pvRowsMore", { n: rows.length - 8 })));
+        out.push(tb);
+      }
+      const l = ln("cg-pt-end");
+      const parts = [];
+      if (pv.pt && !on.length) parts.push(t2(pv.pt.rows.length ? "cg.propNoneOn" : "cg.pvPropNone"));
+      if (pv.u && pv.pt) {
+        const m = el2("span");
+        mapPart(pv.mt, m);
+        parts.push(m);
+      }
+      parts.forEach((x, i) => {
+        if (i) l.append(" \xB7 ");
+        l.append(x);
+      });
+      if (pv.pt) {
+        const x = propCounts(pv.pt).x;
+        if (x) l.appendChild(el2("span", "cg-warn", t2("cg.pvNameErr", { x })));
+      }
+      if (plan && fixKeys(plan).includes(d.key)) l.appendChild(el2("span", "cg-warn", t2("cg.pvFix")));
+      if (l.childNodes.length) out.push(l);
+      return out;
+    }
+    function previewRow(id, name, tail, state2, lock, onToggle, lines, fold) {
       const row = el2("div", "cg-pv");
       const cb = el2("input");
       cb.type = "checkbox";
@@ -11677,20 +11764,38 @@ button.ds-tag { border: 0; cursor: pointer; }
       l1.appendChild(el2("span", "cg-pv-name", name));
       if (tail) l1.appendChild(el2("span", "cg-pv-tail", tail));
       main.append(l1, ...lines);
-      const chev = el2("span", "cg-chev", "\u203A");
-      chev.setAttribute("aria-hidden", "true");
-      open.append(main, chev);
-      open.addEventListener("click", () => openUnit(id));
-      row.append(cb, open);
+      if (!fold) {
+        const chev = el2("span", "cg-chev", "\u203A");
+        chev.setAttribute("aria-hidden", "true");
+        open.append(main, chev);
+        open.addEventListener("click", () => openUnit(id));
+        row.append(cb, open);
+        return row;
+      }
+      const fb = el2("button", "cg-pv-fold", fold.open ? "\u25BE" : "\u25B8");
+      fb.type = "button";
+      fb.dataset.key = `fold:${id}`;
+      fb.setAttribute("aria-expanded", String(fold.open));
+      fb.setAttribute("aria-label", t2("cg.pvFoldAria", { name }));
+      fb.addEventListener("click", fold.toggle);
+      open.append(main);
+      open.addEventListener("click", fold.toggle);
+      const edit = el2("button", "ds-btn ds-btn--secondary ds-btn--sm cg-pv-edit", t2("cg.pvEdit"));
+      edit.type = "button";
+      edit.dataset.key = `edit:${id}`;
+      edit.addEventListener("click", () => openUnit(id));
+      row.classList.add("cg-pv-fd");
+      row.append(cb, fb, open, edit);
       return row;
     }
     function redraw2(focusKey2) {
-      var _a3;
+      var _a3, _b;
       render();
-      (_a3 = $("cgBody2").querySelector(`[data-key="${CSS.escape(focusKey2)}"]`)) == null ? void 0 : _a3.focus({ preventScroll: true });
+      const box2 = $("cgBody2");
+      (_b = (_a3 = box2.querySelector(`[data-key="${CSS.escape(focusKey2)}"]`)) != null ? _a3 : focusKey2.startsWith("cb:") ? box2.querySelector('[data-key="offMore"]') : null) == null ? void 0 : _b.focus({ preventScroll: true });
     }
     function renderList(box) {
-      var _a3, _b, _c, _d;
+      var _a3, _b, _c, _d, _e;
       if (!plan || !result) return;
       const a = result.analysis;
       const p = plan;
@@ -11708,6 +11813,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       box.appendChild(el2("div", "cg-hint", setsOn || swaps.some((x) => swapOn(p, x.d)) ? t2("cg.previewHint") : t2("cg.previewHintNone")));
       box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSet", { s: setsOn, a: sets.length })));
       if (!sets.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
+      let nOn = 0;
       for (const { d, g } of sets) {
         const id = `set:${d.key}`;
         const pv = prevOf(id);
@@ -11715,25 +11821,53 @@ button.ds-tag { border: 0; cursor: pointer; }
         const lk = locks.sets.get(d.key);
         const on = setOn(p, d) && !lk;
         const issue = on || lk ? null : validateDraft(d);
+        const toggle = () => {
+          plan = togglePreviewSet(plan, d.key);
+          redraw2(`cb:${id}`);
+        };
+        if (on) {
+          const open = (_e = fold2.get(id)) != null ? _e : setsOn <= 3 || nOn === 0;
+          nOn++;
+          const fold = { open, toggle: () => {
+            fold2 = new Map(fold2).set(id, !open);
+            redraw2(`fold:${id}`);
+          } };
+          if (!open) {
+            const lines3 = [summaryLine(d, pv)];
+            const th3 = thumbStrip(id, pv, 6, false);
+            if (th3) lines3.push(th3);
+            box.appendChild(previewRow(id, groupName(g), "", setCheck(p, d), null, toggle, lines3, fold));
+            continue;
+          }
+          const v = variantOf(d, pv);
+          const dd = pv.p.drafts.find((x) => x.key === d.key);
+          const miss = dd ? takenCombos(dd).missing.length : 0;
+          const lines2 = [];
+          const th2 = thumbStrip(id, pv, 6, false);
+          if (th2) lines2.push(th2);
+          lines2.push(...propTableLines(d, pv));
+          box.appendChild(previewRow(id, groupName(g), v ? v.text + (miss ? t2("cg.setScopeMissing", { x: miss }) : "") : "", setCheck(p, d), null, toggle, lines2, fold));
+          continue;
+        }
         const lines = [summaryLine(d, pv)];
         const th = thumbStrip(id, pv, 6, false);
         if (th) lines.push(th);
-        box.appendChild(previewRow(id, groupName(g), lk ? lockTail(lk) : "", on ? setCheck(p, d) : "off", lk ? lockTail(lk) : issue ? t2(`cg.issue.${issue}`) : null, () => {
-          plan = togglePreviewSet(plan, d.key);
-          redraw2(`cb:${id}`);
-        }, lines));
+        box.appendChild(previewRow(id, groupName(g), lk ? lockTail(lk) : "", "off", lk ? lockTail(lk) : issue ? t2(`cg.issue.${issue}`) : null, toggle, lines));
       }
       box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSingle", { s: singlesOn, b: singles.length + swaps.length })));
       if (!singles.length && !swaps.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
+      const shown = [];
+      const folded = [];
       for (const { d, g } of swaps) {
         const id = `swap:${d.key}`;
         const pv = prevOf(id);
         if (!pv) continue;
-        const issue = swapOn(p, d) ? null : validateDraft(d);
+        const isOn = swapOn(p, d);
+        const issue = isOn ? null : validateDraft(d);
         const lines = [summaryLine(null, pv)];
         const th = thumbStrip(id, pv, 6, false);
         if (th) lines.push(th);
-        box.appendChild(previewRow(id, groupName(g), "", swapOn(p, d) ? "on" : "off", issue ? t2(`cg.issue.${issue}`) : null, () => {
+        (isOn ? shown : folded).push(previewRow(id, groupName(g), "", isOn ? "on" : "off", issue ? t2(`cg.issue.${issue}`) : null, () => {
           plan = togglePreviewSet(plan, d.key);
           redraw2(`cb:${id}`);
         }, lines));
@@ -11744,14 +11878,29 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (!pv) continue;
         const lk = locks.singles.get(sgl.key);
         const isF = !lk && forced.has(id) && !p.pickSingles.includes(sgl.key);
+        const isOn = !lk && p.pickSingles.includes(sgl.key);
         const tail = lk ? lockTail(lk) : [isF ? t2("cg.makeForced") : "", singleTail(isF ? sgl.tags.filter((x) => x.k !== "parent") : sgl.tags)].filter(Boolean).join(" \xB7 ");
         const lines = [summaryLine(null, pv)];
         const th = thumbStrip(id, pv, 1, false);
         if (th) lines.push(th);
-        box.appendChild(previewRow(id, nodeName(sgl.path), tail, !lk && p.pickSingles.includes(sgl.key) ? "on" : "off", lk ? lockTail(lk) : null, () => {
+        (isOn || isF ? shown : folded).push(previewRow(id, nodeName(sgl.path), tail, isOn ? "on" : "off", lk ? lockTail(lk) : null, () => {
           plan = toggleSingle(plan, sgl.key);
           redraw2(`cb:${id}`);
         }, lines));
+      }
+      box.append(...shown);
+      if (folded.length) {
+        const off = el2("button", "cg-pv-detail cg-pv-more cg-pv-off");
+        off.type = "button";
+        off.dataset.key = "offMore";
+        off.setAttribute("aria-expanded", String(offOpen2));
+        off.append(el2("span", "cg-pv-caret", offOpen2 ? "\u25BE" : "\u25B8"), t2("cg.pvOffMore", { n: folded.length }));
+        off.addEventListener("click", () => {
+          offOpen2 = !offOpen2;
+          redraw2("offMore");
+        });
+        box.appendChild(off);
+        if (offOpen2) box.append(...folded);
       }
       const more = el2("button", "cg-pv-detail cg-pv-more");
       more.type = "button";
@@ -12097,7 +12246,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           drawn = result;
         }
       } else {
-        const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen };
+        const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen, fold: fold2, off: offOpen2 };
         const same = !!drawn2 && Object.keys(k).every((x) => drawn2[x] === k[x]);
         if (!same) {
           drawn2 = k;

@@ -197,6 +197,9 @@ export function propTable(c: Ctx, u: CgGenUnit, props: CgProps): PropUnitTable {
   const plain = raw.filter((r) => r.kind === 'TEXT' && contentNamed(r.layerName, r.text ?? ''));
   const bySize = [...plain].sort((x, y) => (y.fontSize ?? 0) - (x.fontSize ?? 0) || cmpPath(x.layerPath, y.layerPath));
   bySize.forEach((r, i) => { r.baseName = plain.length === 1 ? 'Label' : i === 0 ? 'Title' : 'Body'; });
+  // B.139 §3.10 ⑦(2026-12-22 사용자 「Show Icon으로」) — Icon 자리를 보이고 숨기는 Boolean은 "Show Icon"(레이어 이름이 아이콘 이름이라 뜻을 알기 어려움)
+  const slotKeys = new Set((u.iconSlots ?? []).map((sl) => pathKey(sl.path)));
+  for (const r of raw) if (r.kind === 'BOOLEAN' && slotKeys.has(pathKey(r.layerPath))) r.baseName = 'Show Icon';
   // 결정 · 이름(D2 · D7 · D9 · D8)
   const axis = u.properties.map((p) => p.name.trim());
   const rows: PropRow[] = raw.map((r) => {

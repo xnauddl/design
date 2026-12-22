@@ -593,7 +593,7 @@ Instance Swap
 
 **⑩ 키보드 · 포커스** — 8단계에 들어오면 첫 켤 수 있는 줄의 체크(없으면 넣기 버튼). 하위 화면에서는 고른 라디오(없으면 첫 라디오 · 줄이 없으면 [‹ 8 적용]). 실행 중 포커스는 [취소], 8단계 결과에서는 [처음으로]. 창 스크롤 열쇠 `tools:component:8`. 머리 ‹ · Esc = 도구 목록.
 
-**구현 메모(B.111 구현 — 2026-12-14):** 메시지 이름은 `CG_APPLY_CHECK`→`CG_APPLY_CHECKED` · `CG_APPLY_PICK`→`CG_APPLY_PICKED` · `CG_APPLY_RUN`→`CG_APPLY_PROGRESS` / `CG_APPLY_RESULT` · `CG_APPLY_CANCEL` · `CG_APPLY_REVERT`→`CG_APPLY_REVERTED` · `CG_APPLY_SCAN`→`CG_APPLY_RECOVERY` · `CG_APPLY_FIX`→`CG_APPLY_FIXED`. 제외 검사 `values`는 글꼴이 빠진 TEXT(`hasMissingFont`)일 때, `layout`은 부모가 PAGE · FRAME · SECTION · GROUP이 아니거나 회전이 있을 때. `vars`는 Instance가 Variant의 변수 연결을 그대로 받으므로 직전 검사에서 따로 세지 않는다(값 옮기기 뒤 숨기기 전 검증이 보이는 값 차이를 잡는다 — 실기 확인 대상). ⓑ 힌트는 화면이 받은 Set 묶음마다 찾은 멤버 서명(`nodeId=combo` 정렬)을 보내고, 코드가 생성 기록 단위의 같은 서명과 맞을 때만 쓴다. 숨긴 뒤 위치 확인 = 원본의 숨기기 전 `absoluteBoundingBox`와 Instance 상자가 같음.
+**구현 메모(B.111 구현 — 2026-12-14):** 메시지 이름은 `CG_APPLY_CHECK`→`CG_APPLY_CHECKED` · `CG_APPLY_PICK`→`CG_APPLY_PICKED` · `CG_APPLY_RUN`→`CG_APPLY_PROGRESS` / `CG_APPLY_RESULT` · `CG_APPLY_CANCEL` · `CG_APPLY_REVERT`→`CG_APPLY_REVERTED` · `CG_APPLY_SCAN`→`CG_APPLY_RECOVERY` · `CG_APPLY_FIX`→`CG_APPLY_FIXED`. 제외 검사 `values`는 글꼴이 빠진 TEXT(`hasMissingFont`)일 때, `layout`은 부모가 PAGE · FRAME · SECTION · GROUP이 아니거나 회전이 있을 때. `vars`는 직전 검사에서 따로 세지 않는다 — 변수 연결은 실행 때 §8.3-3에서 옮기고 §8.3-4에서 비교해, 다르면 그 대상만 `kept` 실패가 된다(B.136 CG36-D1–D3 — 2026-12-22. 옛 메모 "Instance가 Variant의 연결을 그대로 받으므로 보이는 값 비교로 충분"은 값이 같고 변수만 다른 대상을 놓쳐 바꿈). ⓑ 힌트는 화면이 받은 Set 묶음마다 찾은 멤버 서명(`nodeId=combo` 정렬)을 보내고, 코드가 생성 기록 단위의 같은 서명과 맞을 때만 쓴다. 숨긴 뒤 위치 확인 = 원본의 숨기기 전 `absoluteBoundingBox`와 Instance 상자가 같음.
 
 **⑪ 메시지 · 파일(이름은 구현 때)** — `CG_APPLY_CHECK`(대상 검사 — 읽기만) · `CG_APPLY_PICK`(지금 선택 읽기 — B · D) · `CG_APPLY_RUN` / 진행 / 결과 / `CG_APPLY_CANCEL` · `CG_APPLY_REVERT`(이번 적용 [원본 되돌리기]) · 끝나지 않은 적용 목록 · 줄 정리. 실행 모듈 `src/component/apply.ts`(figma), 순수 계산(목록 만들기 · 안쪽 대상 · 자동 조합 · 결과 세기) `src/component/applyplan.ts`. 화면은 `src/ui/generator/`에 8단계. i18n `cg.*`(한국어 정본).
 
@@ -958,6 +958,63 @@ Instance Swap
 - 테스트: `test/component-b138-figma.test.mjs`(figma 목 — 참조를 붙이면 기본 Icon · 크기 · Variant에서 swap하지 않음 · 크기 다르면 검증 실패).
 
 **⑬ 실기 확인(Figma 데스크톱 · test 파일 node 290:1104)** — ⓪ 앞서 적용해 숨긴 원본이 있으면 분석에서 빠지고 머리 줄에 " · n already applied"(⑭) ① 분석 → "Frame 29 × 3" 한 줄 · 켜짐 · Color = Blue · Orange · Cyan ② 3 만들기 → Set + Icon 3개(Set 아래 줄) ③ Set에서 Icon swap 기본값 · 다른 Variant가 어떤 아이콘을 보이는지 ④ Instance에서 Icon을 바꾸면 크기 · 위치 ⑤ 4 적용 → 세 카드 모두 Instance · 원래 아이콘 · 색 · 글 ⑥ [이번 생성 지우기] → Icon까지 지워짐 ⑦ GROUP 아이콘 파일이 있으면 Icon Component가 만들어지는지 ⑧ Text 속성을 묶은 뒤 Set 안 Variant 원본이 어떤 글을 보이는지 · 적용한 Instance가 자기 글인지.
+
+### 3.10 B.139 목록에서 속성 바로 보기 — 켠 Set은 펼침 · 고치기는 [Edit] · 꺼진 Components 접기 (2026-12-22 사용자 결정 CG39-D1–CG39-D4)
+
+**왜:** B.138 실기(2026-12-22) — 「컴포넌트 세트의 프레임명을 선택해야 하위 속성을 볼 수 있는 UI인데 사용자 편의성에 맞는 거야?」. 속성은 줄을 눌러(오른쪽 › 하나가 단서) 하위 화면에 들어가야 보였고, 요약 1줄은 잘렸고, 만들지 않을 Components 줄이 다 펼쳐져 켠 Set이 묻혔다. 대략 시안 `/mnt/project-files/b139/rough/b139-rough-A2.png`.
+**범위:** 「2 미리보기」 **목록**의 줄 모양만. 하위 화면(§3.7 ④ · §3.8 ③) · 켜기 동작(CG15-D3) · 추천(§3.8 ①) · 계획 모양 · 저장 · 3 만들기 · 4 적용은 바꾸지 않는다. 새 메시지 · 새 파일 읽기 없음.
+
+**결정(2026-12-22 사용자):**
+- **CG39-D1(A)** 켠 Set 줄은 처음부터 **펼쳐** 속성 줄을 목록에서 바로 보인다. 고치기는 줄의 [Edit]로 지금 하위 화면에 들어간다.
+- **CG39-D2(Q1 A)** 처음 펼칠 Set = **켠 Set 모두**. 켠 Set이 **4개 이상**이면 **첫 켠 Set만**. 꺼진 Set은 접힌 채.
+- **CG39-D3(Q2 A)** 「Components」 부분의 **꺼진 줄**은 한 줄 단추 "▸ {n} more components (off)" 아래로 접는다. 켠 줄(과 만들 때 함께 만들어지는 줄)은 보인다.
+- **CG39-D4(Q3 A)** 펼친 속성 줄은 **읽기만**(체크 · 이름 칸 없음). 켜고 끄기 · 이름 고치기는 [Edit] → 하위 화면.
+
+**① 「Component sets」 줄 — 접힘 / 펼침**
+- **펼칠 수 있는 줄** = 켠 Set 줄(`setOn` 참 · `rowLocks.sets` 잠금 아님 — 섞임 포함, 축 없음 묶음을 받아 켠 줄도 포함 — 켠 줄은 이미 받은 축이 있음). 꺼진 줄 · 잠긴 줄은 늘 접힘이고 펼침 단추가 없다(지금 모양 그대로 — 요약 1줄 + 그림 줄 + ›, 줄 본문을 누르면 지금처럼 하위 화면). 같은 부분 안에서 켠 줄 본문은 펼침, 꺼진 줄 본문은 하위 화면 — 의도(켠 줄의 들어가는 길은 [Edit]).
+- **처음 상태(CG39-D2):** 켠 Set 수 k(= 부분 제목의 `setsOn`과 같은 셈 · 목록 순서)에서 k ≤ 3이면 모두 펼침, k ≥ 4면 목록에서 첫 켠 Set만 펼침. 이 기본은 그릴 때마다 지금 계획으로 다시 센다(켜고 끄면 바뀜).
+- **사용자가 바꾼 펼침**은 화면 메모리 `fold2: Map<id, boolean>`에 두고 기본보다 앞선다. 수명은 `moreOpen`과 같다 — 새 분석(`CG_ANALYSIS`) · 불러오기(`CG_LOADED`)에서 비우고, 도구를 떠났다 돌아와도 같은 분석이면 유지. 바꿀 때마다 **새 Map**을 넣는다(`drawn2`가 칸마다 `===`로 비교하므로 — ④). 줄을 끄면 그 줄은 접힘(메모리 값과 상관없이 — 꺼진 줄은 펼칠 수 없음), 다시 켜면 메모리 값 · 없으면 기본.
+- **1줄째(두 상태 공통):** [체크] + 펼침 단추(▸ 접힘 / ▾ 펼침 · `aria-expanded` · `data-key="fold:{id}"` · 이름표 `aria-label` = `cg.pvFoldAria` "Show properties of {name}") + 이름 + 꼬리 + 오른쪽 끝 **[Edit]**(작은 보조 단추 · `cg.pvEdit` "Edit" · `data-key="edit:{id}"` — 누르면 지금 ›와 같이 `openUnit(id)`). 펼칠 수 있는 줄은 › 대신 [Edit]를 쓴다. 줄 본문(이름 · 요약 · 표 · 그림을 감싼 칸)은 **모든 줄에서 지금처럼 `data-key="open:{id}"`** 를 지닌다(흐름 검사의 `[data-key="open:…"] .cg-pv-name` 등 선택자 유지) — 펼칠 수 있는 줄에서 본문을 누르면 펼침을 바꾸고(하위 화면으로 가지 않음 — 들어가는 길은 [Edit] 하나), 다시 그린 뒤 포커스는 `fold:{id}`. 1줄째가 넘치면 꼬리부터 …로 줄이고 [Edit]은 늘 보인다.
+- **접힌 켠 줄:** 지금 모양(요약 1줄 + 그림 줄 — §3.8 ②) + 1줄째의 ▸ · [Edit].
+- **펼친 줄(위에서 아래로):**
+  0. 켠 Set인데 단위가 없으면(`prevOf`의 `u` 없음 — 순환 등 `buildApprovePlan` held) 표는 Variant 줄만, 끝 줄은 지금 요약의 말 그대로.
+  1. 1줄째 꼬리 = Variant 말(`cg.pvVariant` / `cg.pvVariantOf` + 빠진 조합 `cg.setScopeMissing` — §3.8 ② ⓐ와 같은 말 · 회색). 요약 1줄은 보이지 않는다(아래 표가 대신).
+  2. 그림 줄(§3.8 ② 그대로 — 최대 6 · "+n").
+  3. **속성 표(읽기만 · CG39-D4)** — 3칸: 종류(강조 색 — `cg.pvKind.VARIANT` "Variant" · `cg.pvKind.*`) · 이름 · 값(회색 · 한 줄 · 넘치면 …). 줄 순서:
+     - Variant 축마다 한 줄(받은 값 `taken` 기준 · §3.8 ② "예고의 계산"과 같은 draft): 이름 = 축 이름, 값 = 그 축의 값을 " · "로 이음(켠 조합에 쓰이는 값만 — 섞임이면 꺼진 조합에만 있는 값은 뺌).
+     - 켠 속성 줄(`propsOn` 순서 — Icon 자리 먼저, 그다음 Text · Boolean · Swap): 이름 = 속성 이름(사용자 이름 포함), 값 = Text `“{기본 Variant 글}”`(따옴표 · 글 안 줄바꿈은 공백) · Boolean `cg.pvBoolOn` "Shown" / `cg.pvBoolOff` "Hidden"(기본값) · Swap 기본 메인 이름(`mainName` — Set 안 메인이면 " · {variantName}") · Icon 자리 = `PropRow.mainName`(이미 `iconCompName` 값 — "Icon / calendar-broken" · 만들 때 이름이 겹치면 " 2"가 붙을 수 있으나 미리보기는 그 전 이름) + 다른 아이콘이 있으면 `cg.pvIconMore` ' +{n}'(앞 공백 — n = 그 줄의 `iconSlot.path`와 같은 `GenUnit.iconSlots[]`의 `byCombo`에서 켠 조합(`u.variants.selected`) 항목의 **서로 다른 값(아이콘 열쇠)** 수 − 1). Variant마다 글이 다른 Text 줄(`perVariant`)도 기본 Variant 글만 보인다(꼬리 없음 — 의도).
+     - 셈은 Variant 줄 + 켠 속성 줄. 줄이 **8개를 넘으면** 8개만 보이고 9번째 자리에 회색 `cg.pvRowsMore` "+{n} more — Edit to see all"(누르지 않음 — 글만).
+     - 켠 속성이 0이면 속성 줄을 더하지 않고, 끝 줄 앞에 그 말을 붙인다 — 속성 후보가 없으면 `cg.pvPropNone`, 있는데 모두 끔이면 `cg.propNoneOn`(지금 요약의 말과 같음 · " · "로 이음).
+  4. 끝 줄(회색): 변수 말(`mapPart` — `cg.mapSummary` / `cg.mapNone` / 읽는 중 · 실패) + 오류 꼬리(`cg.pvNameErr` · `cg.mapTailErr` · `cg.pvFix` — 경고 색, 지금 요약과 같은 조건 · 순서).
+- **모양(카드 안 카드 금지 — CLAUDE.md · ia-v4 §2.8):** 펼친 내용은 줄의 들여쓰기(체크 칸 다음 · 지금 요약 줄과 같은 왼쪽) 안에 둔다. 표 줄은 위 1px 구분선(`--color-border-default` — 지금 목록 줄 사이 선 `.cg-pv`와 같은 색)만, 배경 · 테두리 · 둥근 모서리 없음. 종류 칸 너비 64px · 이름 칸 너비 = 내용(최대 140px, 넘치면 …) · 값 칸 = 나머지. 줄 높이 = 목록 글 한 줄 + 위아래 4px.
+
+**② 「Components」 부분 — 꺼진 줄 접기(CG39-D3)**
+- 부분 제목은 그대로(`cg.pvSecSingle` "Components · {s} / {b} on").
+- **보이는 줄** = 켠 swap 묶음 줄(`swapOn`) · 켠 단일 줄(`pickSingles` · 잠금 아님) · **강제 의존 줄**(켠 단위의 안쪽이라 꺼져 있어도 3 만들기에서 함께 만들어지는 줄 — 꼬리 `cg.makeForced`). 이 줄들은 지금 모양 그대로(요약 1줄 + 그림 + ›)이고 펼침은 없다(Components 줄은 ①의 대상이 아님).
+- **접는 줄** = 나머지(꺼진 swap · 꺼진 단일 · 잠긴 줄 — Icon 자리 `cg.iconSlotTail` · swap 안쪽 `cg.swapInnerTail`). 접는 줄이 1개 이상이면 보이는 줄 아래에 단추 한 줄 `cg.pvOffMore` "{n} more {n#component|components} (off)"(앞에 ▸ / ▾ · `aria-expanded` · `data-key="offMore"` · 모양은 「더 보기」 단추 `.cg-pv-more`와 같음). 처음 닫힘. 펼치면 단추 아래에 접힌 줄들이 지금 순서(swap → 단일)로 지금 모양 그대로 나온다. 펼침 상태 `offOpen2`는 `moreOpen`과 같은 수명(새 분석 · 불러오기에서 닫힘 · 떠났다 돌아와도 같은 분석이면 유지). 이 단추는 「Components」 줄 바로 아래, 「더 보기」 단추(B.137)는 그 아래 — 둘 사이에 부분 간격(`.cg-sec2` 위 여백과 같음)을 둔다.
+- 보이는 줄이 0이고 접는 줄이 있으면 부분 제목 바로 아래에 단추만. 둘 다 0이면 지금처럼 `cg.none`.
+- 접힌 줄을 켜면 그 줄은 "보이는 줄"로 옮겨진다(다시 그림 — 포커스는 그 줄의 체크 칸 · 지금 `redraw2`). 켠 줄을 끄면 접는 줄이 되고, 단추가 닫혀 있으면 화면에서 사라지므로 포커스는 단추로 간다.
+
+**③ 바뀌지 않는 것** — 체크 칸(켜기 · 섞임 · 잠금 툴팁) · 목록 머리 · 안내 · 부분 셈 · 「더 보기」(3 · 4부분) · 아래 고정 줄 · 하위 화면 내용 · 「Component sets」의 꺼진 · 잠긴 줄 모양(축 없음 포함) · 그림 찍기 규칙(§3.8 ④ — 펼친 줄의 그림도 같은 칸 · 같은 요청).
+
+**④ 키보드 · 포커스(§3.7 ⑦에 더함)** — Tab 순서: 체크 칸 → 펼침 단추 → 줄 본문(`open:{id}` — 지금처럼 버튼) → [Edit] → 다음 줄. 펼침 단추 Enter · Space = 펼침 바꿈(포커스 유지). 다시 그린 뒤 포커스는 누른 칸(`data-key`)으로 돌아온다(`redraw2`) — 단, 펼칠 수 있는 줄의 본문(`open:{id}`)을 누르면 `fold:{id}`로(①). `drawn2`(다시 그리기 판정 열쇠 — 칸마다 `===`)에 `fold2`(바꿀 때마다 새 Map) · `offOpen2`(불리언)를 넣는다.
+
+**⑤ 새 문구(i18n — 영어 · 정밀 시안에서 확인)**
+
+| 키 | 문구 |
+|---|---|
+| `cg.pvEdit` | Edit |
+| `cg.pvKind.VARIANT` | Variant |
+| `cg.pvBoolOn` | Shown |
+| `cg.pvBoolOff` | Hidden |
+| `cg.pvIconMore` | ' +{n}'(앞 공백) |
+| `cg.pvRowsMore` | +{n} more — Edit to see all |
+| `cg.pvOffMore` | {n} more {n#component\|components} (off) |
+| `cg.pvFoldAria` | Show properties of {name} |
+
+**⑦ Icon 자리 Boolean 이름(2026-12-22 정밀 시안 확인 · 사용자 「Show Icon으로」)** — Icon 자리(B.138 §3.9 ④ `iconSlots`)와 같은 경로의 BOOLEAN 줄은 자동 이름을 레이어 이름(아이콘 이름 "solar:calendar-broken" 등 — 뜻을 알기 어렵고 Variant마다 다름) 대신 **"Show Icon"**으로 한다(§3.9 ④-N과 같은 `baseName` · 겹치면 CG10-D8 순번 · 사용자가 고친 이름은 그대로). 펼친 표 · 요약 · 「Properties」 탭 · 만든 속성 모두 이 이름.
+
+**⑥ 테스트(구현 때)** — 흐름 검사(`verify-bind-flow`): 켠 Set 1–3개 = 모두 펼침 · 4개 = 첫 켠 Set만 · 펼친 줄 표(Variant 축 · Icon · Text “…” · Boolean Shown/Hidden · Swap 메인 이름 · 8줄 넘으면 "+n more") · [Edit](`edit:{id}`) = 하위 화면 · 켠 줄 본문(`open:{id}`) 누르면 접힘/펼침 · 꺼진 줄 본문은 하위 화면 · 끄면 접힘 · 다시 켜면 사용자가 정한 상태 · 「Components」 꺼진 줄 접힘 단추 "{n} more components (off)" · 펼침 · 켜면 보이는 줄로 · 강제 의존 줄은 보임 · 새 분석에서 펼침 상태 초기화 · 카드 안 카드 없음(B.106 검사). 기존 B.115 · B.137 · B.138 목록 기대값 중 꺼진 Components 줄 · 펼친 켠 Set의 요약 1줄(`.cg-pv-ln` 대신 표) · › 기대 · 켠 Set을 `open:{id}` 클릭으로 하위 화면에 들어가던 곳(→ `edit:{id}`)을 이 절대로 바꾼다.
 
 ## 4. 데이터 모델
 
@@ -1363,11 +1420,11 @@ type CheckResult = { code: ApplyExclude; ok: boolean; parentName?: string };
 - 구조 지문 일치: 종류 · 자식 수 · 자식 순서 · 오토 레이아웃 방향(인스턴스에서는 자식을 더하거나 빼거나 순서를 바꿀 수 없음 — §10 L4).
 - 크기 · 위치를 Instance로 재현할 수 있음(오토 레이아웃 자식이면 그 자식 설정 포함).
 - 대상과 다른 값(글자 · 채움 · 보임 등)이 Instance 덮어쓰기 · 속성 값으로 모두 옮겨짐.
-- 대상의 변수 연결이 Instance에서 같은 필드에 다시 붙을 수 있음.
+- 대상의 변수 연결이 Instance에서 같은 필드에 다시 붙을 수 있음. (B.136 — 실행 전에는 보지 않는다. §8.3-3에서 옮기고 4에서 비교해, 못 옮기거나 다르면 그 대상만 결과 `kept`. 제외 사유 `vars`는 정의만 남고 쓰지 않는다.)
 - 하나라도 안 되면 "제외"(사유 표시). 자동(C)은 애매하면 제외한다.
 - **구조 지문(실제 노드):** 지금 `scan.ts` 지문은 스냅샷 전용이므로 실제 노드를 읽는 지문 함수를 `apply.ts`에 새로 둔다. 범위는 위 첫 줄(종류 · 자식 수 · 자식 순서 · 오토 레이아웃 방향 — §3.1 ⓑ의 묶음 지문보다 방향이 더 들어감, Instance로 재현할 수 있어야 하므로). 루트는 대상 FRAME ↔ Variant COMPONENT를 같게 본다.
 - **구조 지문의 자식 단위 자리:** 생성 때 부모 복제본 안의 자식 단위 자리는 Instance로 바뀌었다(§5.1 · GEN-024). 그래서 대상의 그 자리(FRAME)와 Variant의 그 자리(INSTANCE)는 종류가 달라도 같은 것으로 본다 — 그 자리 안쪽 값은 자식 Instance의 덮어쓰기로 옮긴다.
-- **제외 사유 문구(`ApplyExclude` — 줄 꼬리 "제외 · {문구}", 위에서부터 먼저 맞는 하나):** `gone` "찾을 수 없어요" · `container` "분석한 Frame이에요" · `applied` "이미 적용했어요"(대상이 원본이고 그 `dsl.cg.replacedBy`가 살아 있는 Instance를 가리킴, 또는 대상이 적용으로 만든 Instance — `dsl.cg.original` 있음. 숨김보다 먼저 봄) · `isInstance` "이미 Instance예요"(자신이 INSTANCE) · `inComponent` "Component 안에 있어요"(자신이 COMPONENT · COMPONENT_SET이거나 조상에 COMPONENT · COMPONENT_SET) · `inInstance` "Instance 안에 있어요" · `hidden` "숨겨져 있어요"(자신 또는 조상이 숨김) · `locked` "잠겨 있어요"(자신 또는 조상이 잠김) · `nested` "{상위 이름} 안이라 함께 바뀌어요" · `noMatch` "맞는 Component가 없어요" · `structure` "구조가 달라요" · `layout` "자리를 Instance로 옮길 수 없어요" · `values` "값을 Instance로 옮길 수 없어요" · `vars` "변수 연결을 옮길 수 없어요".
+- **제외 사유 문구(`ApplyExclude` — 줄 꼬리 "제외 · {문구}", 위에서부터 먼저 맞는 하나):** `gone` "찾을 수 없어요" · `container` "분석한 Frame이에요" · `applied` "이미 적용했어요"(대상이 원본이고 그 `dsl.cg.replacedBy`가 살아 있는 Instance를 가리킴, 또는 대상이 적용으로 만든 Instance — `dsl.cg.original` 있음. 숨김보다 먼저 봄) · `isInstance` "이미 Instance예요"(자신이 INSTANCE) · `inComponent` "Component 안에 있어요"(자신이 COMPONENT · COMPONENT_SET이거나 조상에 COMPONENT · COMPONENT_SET) · `inInstance` "Instance 안에 있어요" · `hidden` "숨겨져 있어요"(자신 또는 조상이 숨김) · `locked` "잠겨 있어요"(자신 또는 조상이 잠김) · `nested` "{상위 이름} 안이라 함께 바뀌어요" · `noMatch` "맞는 Component가 없어요" · `structure` "구조가 달라요" · `layout` "자리를 Instance로 옮길 수 없어요" · `values` "값을 Instance로 옮길 수 없어요" · `vars` "변수 연결을 옮길 수 없어요"(B.136부터 정의만 있고 쓰지 않음 — 위 줄).
 
 ### 8.3 대상 하나의 순서 (CG-R2 · CG-R3)
 
@@ -1376,7 +1433,13 @@ type CheckResult = { code: ApplyExclude; ok: boolean; parentName?: string };
 1. **적용 기록 시작** — 파일 루트 `dsl.cg.journal`(플러그인 데이터 — 이하 "적용 기록")에 `{ runId /* = applyRunId(§8.4) — 아래 `dsl.cg.run`도 같음 */, originalId, instanceId: null, state: 'started', originalVisible }`를 적는다.
 2. **Instance 생성** — 대상의 `unitId` · `combo` Variant(단일은 그 Component)로 `createInstance()`를 만들어 원본과 같은 부모에서 `parent.insertChild(원본 인덱스 + 1, instance)`로 넣고, 원본의 위치 · 크기 · 오토 레이아웃 자식 설정을 복사한다. 만든 바로 그 자리에서(사이에 `await` 없이) Instance에 `dsl.cg.original = originalId` · `dsl.cg.run = runId`를 적고 적용 기록에 `instanceId` · `state: 'placed'`를 적는다 — 고아 Instance를 다음 실행에서 찾을 수 있게.
 3. **값 옮기기** — 덮어쓰기 · 속성 값 · 변수 연결을 넣는다. B.112부터 안쪽 Instance의 메인이 원본과 다르면 원본 메인으로 바꾼다(`swapComponent` — §12.2 ⑦ G5 · CG12-D4).
-4. **검증(숨기기 전)** — 크기 · 오토 레이아웃 자식 설정 · 보이는 값 · 변수 연결 · 안쪽 Instance 메인(B.112 G5)을 원본과 비교한다. 위치(경계 상자)는 비교하지 않는다 — 원본이 보이는 동안 오토 레이아웃 부모에서는 형제가 밀려 맞을 수 없다. 실패하면 7번(정리)으로 — 원본은 아직 손대지 않았으므로 Instance만 지운다.
+   - **변수 연결 옮기기(B.136 — 2026-12-22 사용자 결정 CG36-D1 · CG36-D2):** 값 옮기기(덮어쓰기 · 안쪽 메인 바꾸기 · 글자 · 칠 · 선)가 **모두 끝난 뒤** 따로 한 번 걸으며 — 메인을 바꾸면 그 아래 덮어쓰기가 처음으로 돌아가므로 — 같은 구조 순서로 짝지은 노드마다(루트 포함 · 자식 수가 다르면 짧은 쪽까지 · 값 옮기기와 같은 짝) 아래 **비교 키**의 연결을 원본에 맞춘다. 키는 아래 나열 순서대로 다루고 `strokeWeight`를 방향 넷보다 먼저 한다(`strokeWeight`를 붙이거나 풀면 방향 넷도 함께 바뀜 — §6.2). 비교 키 = B.109 매핑 필드(§6.2)의 Figma 키 — `width` · `height` · `paddingTop` · `paddingRight` · `paddingBottom` · `paddingLeft` · `itemSpacing` · `topLeftRadius` · `topRightRadius` · `bottomLeftRadius` · `bottomRightRadius` · `strokeWeight` · `strokeTopWeight` · `strokeRightWeight` · `strokeBottomWeight` · `strokeLeftWeight` · `fontSize`(TEXT). 칠 · 선의 색 변수는 칠 · 선 값(`fills` · `strokes` — 칠 안 `boundVariables` 포함)을 옮길 때 함께 맞춰지므로 따로 다루지 않는다. 줄높이 · 자간 · 효과 · `counterAxisSpacing` · `cornerRadius`(모서리 넷이 따로 없는 노드 — B.109 매핑 범위와 같음) 등 그 밖의 키는 보지 않는다. **키를 보는 조건**(연결 · 값 둘 다 — 원본 노드 기준, B.109 `fieldsOf` 기준이고 아래 "예외"만 다름): 두 노드 모두에 그 키가 있을 때만 · 여백은 원본이 오토 레이아웃일 때만 · `itemSpacing`은 원본이 HORIZONTAL · VERTICAL이고 SPACE_BETWEEN이 아닐 때만 · 선 두께는 원본에 보이는 선(`strokes` 중 `visible`인 것 하나 이상)이 있을 때만 · `width` · `height`는 원본 크기 방식이 FIXED일 때만(TEXT 제외) — 조건에 맞지 않는 키는 화면에 드러나지 않는 저장값이라 보지 않는다. **보지 않는 자리:** B.138 Icon 자리(§3.9 — Instance 메인이 Icon Component인 자리. 원본 아이콘 크기가 대상마다 달라도(예: 55.6 / 66.7) 그 자리와 안쪽은 B.138의 iconKey 비교만 따름)와 그 안쪽은 연결 · 값 모두 보지 않는다. TEXT의 `width` · `height`는 위 조건대로 보지 않으므로 글 길이에 따른 높이 차이로 실패하지 않는다(Text 속성 값을 넣은 TEXT도 같음). **예외**(`fieldsOf`는 매핑 줄 기준이라 건너뛰지만 여기서는 봄 — 화면에 드러나는 값): TEXT `fontSize`는 크기가 섞여도(`figma.mixed`) 위 구간 목록으로 본다 · `strokeWeight`가 숫자면 그것과 방향 넷을 함께, 섞였으면 방향 넷만 본다 · 모서리는 0도 본다(`fieldsOf`의 "0이 아닐 때만"이 없음 — "두 노드 모두에 키가 있을 때"는 그대로).
+     - 키마다 두 노드의 연결을 읽는다. 보통 키는 `boundVariables[키]`의 변수 id(없으면 "연결 없음"). TEXT의 `fontSize`는 `boundVariables.fontSize`가 연결된 구간만 담으므로 `getStyledTextSegments(['fontSize', 'boundVariables'])`로 구간마다 읽어 "구간 시작 · 끝 · 변수 id 또는 연결 없음" 목록으로 본다(순서 그대로 비교). 같으면 그대로 둔다.
+     - 다르고 원본이 연결 없음(TEXT는 모든 구간이 연결 없음)이면 Instance 쪽 연결을 푼다(`setBoundVariable(키, null)`). 풀면 Instance는 지금 보이는 값(Variant 변수의 값)을 그대로 가진다 — 원본 값을 써 넣지는 않는다. 값이 원본과 다르면 4번 값 비교가 잡는다.
+     - 다르고 원본이 변수 하나(TEXT는 모든 구간이 같은 변수)면 `figma.variables.getVariableByIdAsync(id)`로 읽어 Instance에 붙인다(`setBoundVariable(키, 변수)` — TEXT는 글자 전체). `fontSize`는 붙이거나 풀기 전에 그 TEXT의 글꼴을 읽는다(§6 `bindOne`과 같음). 같은 변수라도 Instance가 Variant에서 받은 모드에 따라 값이 원본과 다를 수 있다 — 4번 값 비교가 잡는다.
+     - 원본 TEXT의 구간에 서로 다른 변수가 있거나 연결된 구간과 연결 없는 구간이 섞였거나(예: 글자마다 다른 글자 크기 변수), 변수를 읽지 못하거나(지워짐 · 읽기 실패), 붙이기 · 풀기가 오류를 내면 그 키는 옮기지 않고 넘어간다 — 4번 비교가 다르다고 보아 그 대상은 숨기기 전 실패(7번 정리 · 결과 `kept`)가 된다.
+     - 원본 노드 · Variant · 변수는 건드리지 않는다(바뀌는 것은 이번 실행이 만든 Instance뿐 — Variable 스냅샷 불변).
+4. **검증(숨기기 전)** — 크기 · 오토 레이아웃 자식 설정 · 보이는 값 · 변수 연결 · 안쪽 Instance 메인(B.112 G5)을 원본과 비교한다. 변수 연결(B.136 CG36-D1) = 3번을 모두 마친 뒤 다시 읽어, 짝지은 노드마다 3번의 비교 키(3번 "키를 보는 조건" · "예외"로 정한 키만)별 연결(TEXT `fontSize`는 구간 목록)이 원본과 같고 **그 키의 값**(소수 둘째 자리 반올림 · TEXT `fontSize`는 구간마다)도 원본과 같음(칠 · 선 색은 칠 · 선 값 비교에 들어 있음 — 이 값 비교가 "보이는 값"의 여백 · 간격 · 모서리 · 선 두께 · 글자 크기 · 안쪽 크기 몫). 다르면 실패 — 사유는 다른 검증 실패와 같은 `kept`(「적용하지 못해 원래대로 두었어요」 — 영어 화면 `cg.applyReason.kept` "Couldn't apply, left as is", 새 문구 없음 — CG36-D3). 위치(경계 상자)는 비교하지 않는다 — 원본이 보이는 동안 오토 레이아웃 부모에서는 형제가 밀려 맞을 수 없다. 실패하면 7번(정리)으로 — 원본은 아직 손대지 않았으므로 Instance만 지운다.
 5. **상호 기록** — 원본에 `dsl.cg.replacedBy = instanceId`를 적고(Instance 쪽은 2번에서 적음), 적용 기록에 `state: 'linked'`. 이 기록이 끝나야 다음으로 간다(CG-R3 — 숨기기 전에 복구 가능한 상태 확보).
 6. **원본 숨김 · 위치 확인** — `original.visible = false`, 적용 기록에 `state: 'hidden'`. 숨긴 뒤 다시 읽어 원본이 숨겨졌는지, Instance의 경계 상자가 실행 전 원본의 경계 상자와 같은지 확인한다. 다르면 7번의 숨긴 뒤 순서로 복구한다. 맞으면 clientStorage 기록(`CgApplyRecord` — §8.4)에 이 대상 `done`을 저장한 **뒤에** 적용 기록에서 이 대상을 지운다(저장 실패면 지우지 않음).
 7. **실패 시 정리 순서(CG-R2)**
@@ -1466,6 +1529,7 @@ interface CgApplyRecord {             // 열쇠 cg.apply/{encodeURIComponent(파
 | L12 | 플러그인은 `documentAccess: dynamic-page` — 메인 컴포넌트 · 페이지는 비동기 함수로 읽는다(`getMainComponentAsync` · `loadAsync`) | 모든 읽기를 비동기로 | 확인됨 |
 | L13 | 페이지(`PageNode`)에는 잠금(`locked`) 속성이 없다. `visible` · `locked`는 조상과 따로이므로 실제 상태는 조상까지 따라가 구한다. 잠금은 플러그인 쓰기를 막지 않는다 | 페이지 잠금 개념을 쓰지 않음(LAYOUT-003) · 잠긴 노드는 플러그인이 스스로 바꾸지 않음 | 확인됨(저장소 typings 1.129 — `PageNode` 상속 목록 · `locked` 설명) |
 | L14 | pluginData는 항목(키 · 값)당 100 kB까지. clientStorage는 이 사용자 로컬 · 다른 편집자와 공유 안 됨 · 플러그인당 용량 한도(5MB — 사용자 3차 기술 검토의 공식 문서) | 노드 표시와 로컬 진행을 나눔(§5.3 · Q2 A) · 한도 근접 시 정리 요청(RECOVERY-014) | 100 kB는 확인됨(typings) · 5MB는 저장소 typings에 없어 공식 문서 기준 |
+| L15 | Instance 안쪽 노드에 `setBoundVariable(키, 변수)`는 덮어쓰기로 남고 `null`은 Variant에서 받은 연결을 푸는지 · 안쪽 노드 `boundVariables`에 받은 연결이 보이는지(B.136 §8.3-3) | 풀거나 붙인 뒤 다시 읽어 비교 — 다르면 `kept` | 실기 확인 필요 |
 
 ## 11. 테스트
 
@@ -1483,6 +1547,7 @@ interface CgApplyRecord {             // 열쇠 cg.apply/{encodeURIComponent(파
 | Figma 목 | 분석 전후 원본 불변 · 2,000개 상한(2,001번째를 읽지 않고 거절) · 생성 중 원본 불변(숨김 · Instance 교체 없음) · 생성 성공 · 각 단계에 실패를 주입해 이번 실행이 만든 노드 0 · 기존 노드 불변 | B.106 · B.108 |
 | 순수 | `applyplan.ts`: 생성 원본 목록(`done` 단위의 만든 멤버만 · 실행 순서) · 처음 켬 · 안쪽 대상 제외와 상위 끔 뒤 풀림 · B 자동 조합(생성 원본 = 자기 Variant · 그 밖 첫 단위 기본 → 맞는 첫 Variant · 없음 = `noMatch`) · 이미 있는 노드 건너뜀 · 결과 세기(성공 · 취소 · 실패 · 0 칸 뺌 · 꼴) · 줄 순서(실패 → 취소 → 성공) | B.111 |
 | Figma 목 | 적용 각 단계(§8.3 1–6)에 실패 주입 → 원본 보임 · Instance 없음, 또는 "복구 필요"로 둘 다 남음(둘 다 없음은 절대 아님) · 적용 기록 복구 · [원본 되돌리기] 두 번 · 제외 사유(§8.2 순서) · 자식 단위 자리 지문 · 실행 직전 바뀐 대상만 실패 · 취소 뒤 남은 대상 취소 · `CgApplyRecord` 저장 실패 → 멈춤 · 생성 원본 Variant 대응(`variantName`) · Variable 스냅샷 · 대상 밖 노드 불변 | B.111 |
+| Figma 목 | B.136 `apply.ts` 변수 연결(§8.3-3 · 4 — CG36-D1–D3): 원본 · Variant 같은 변수 → 적용 · 원본 다른 변수(같은 값) → Instance를 원본 변수로 옮겨 적용 · 원본 연결 없음 → Instance 연결 풀어 적용 · 안쪽 자식 노드에서도 같음 · 원본 `fontSize` 글자마다 다른 변수 → `kept` · 원본 변수 못 읽음 → `kept` · 붙이기 오류 → `kept` · 원본 TEXT 일부 구간만 연결 → `kept` · 원본 `fontSize` 섞임 · 모든 구간 같은 변수(Instance는 다른 변수) → 옮겨 적용(구간 값이 다르면 `kept`) · 원본 `strokeWeight` 섞임 · 방향 하나만 연결 다름 → 그 방향만 옮겨 적용 · 원본 모서리 0이 변수에 연결 · Instance 연결 없음 → 옮겨 적용 · B.138 사례(카드 셋 — 아이콘 크기 55.6 / 66.7 / 66.7 · 제목 · 설명 글 길이 다름 · 원 색 다름) → 셋 다 적용(Icon 자리 · TEXT 크기는 보지 않음) · 숨은 값만 다름(SPACE_BETWEEN 간격 · 오토 레이아웃 아닌 여백 · 보이는 선 없는 두께) → 적용 · 안쪽 FIXED 크기가 다름 → `kept` · 연결은 같지만 값 다름(모드 · 풀기 뒤 값) → `kept` · `strokeWeight` 뒤 방향 넷 · 비교 키 밖(예: `counterAxisSpacing`) 차이는 보지 않음 · 실패 때 원본 보임 · Instance 없음 · 원본 `boundVariables` · Variable 스냅샷 불변(`test/component-b136-figma.test.mjs` — 목에 `boundVariables` · `setBoundVariable` · `getVariableByIdAsync` · 구간 읽기. 실행 모듈 `src/component/applyvars.ts`) | B.136 |
 | 회귀 | **Variable 스냅샷**(컬렉션 · 모드 · 변수 수 · 이름 · 값 · 용도)과 대상 밖 노드의 `boundVariables`가 실행 전후로 같음 | B.108부터 매번 |
 | Figma 목 · 순수 | B.112 §12.2 ⑦ "자동 테스트" 목록(G1–G8 주입 · `verify` 세기 · `varChanged` · G5 적용 swap) — Variable 스냅샷 비교 테스트를 여기서 처음 둔다(그전 B.108–B.111의 "Variable 스냅샷"은 간접 확인 — §12.2 ① 14항) | B.112 |
 | 실기 | §10의 "실기 확인 필요" 항목 · "실행 하나 = ⌘Z 한 번"(플러그인 클릭으로 — `use_figma` 결과로 대신하지 않음) · 기본 Variant · 값 이어짐 — 자동 테스트와 따로 보고. 실기로 확인하지 않은 것은 "검증 완료"로 쓰지 않는다 | 각 단계 |
@@ -1504,6 +1569,7 @@ B 번호는 계획이며 PR을 열 때 확정한다(다른 작업과 겹치면 �
 | B.112 | VERIFY 갭 보강 + FT 실기(§12.2 — 14항 = VERIFY-001–013 + Variable 스냅샷, L1–L14 대조 · 갭 G1–G8 · FT-010 · 014 skip). 이 초안 PR은 문서만 | 있음(구현 PR — 검증 읽기 · 실패 처리) | 자동 · 실기를 나눈 보고(`b112-verify-report.md`) · 14항 갭 0 또는 사유 |
 | B.114 | 결과 숫자 "성공 · 취소 · 실패"(0 뺌) · 성공 줄(§3.3 ⑨ — CG14-D2 · D3, 디자인 비평 2). 단계 줄 회색 6(CG14-D1)은 B.110이 먼저 들어가 쓰지 않음 | 없음(화면 문구 · 요약 계산만) | 순수 테스트(`genResultSummary` 세는 법 · 줄 순서) · 흐름 검사(결과 머리 · 줄) |
 | B.115 | 화면 단계 재편 4칸(1 분석 · 2 미리보기 · 3 만들기 · 4 적용 — §12.1). 옛 2–6을 「2 미리보기」 목록 + 단위 하위 화면 탭(구성 · 속성 · 매핑)으로. 규칙 · 승인 · 계획 모델 그대로 | 없음(화면 단계 · 문구만) | 대략 시안 · 이름 표 확인 → 명세 검토 중대 0 → 정밀 시안 → 흐름 검사(단계 줄 · CTA) |
+| B.136 | 적용 때 변수 연결 옮기기 · 비교(§8.3-3 · 4 — CG36-D1–D3, 2026-12-22 사용자 결정 Q1–Q3 A. 구현 완료 검토에서 찾은 §8.3 ↔ 코드 차이): 비교 키 = B.109 매핑 필드 · 다르면 원본 연결을 Instance로 옮긴 뒤 비교 · 못 옮기면 그 대상 `kept` | 있음(이번 실행 Instance의 연결만) | Figma 목 테스트(§11 B.136 줄) · 실기(같은 값 다른 변수 대상 적용 · 글자마다 다른 변수 대상 실패) |
 | B.137 | 쉽게 보기(§3.8 — CG37-D1–D3): 2 미리보기 그림(`exportAsync` 읽기만 · `CG_THUMBS`) · 요약 1줄 · 「더 보기」 접기 · 새 분석은 추천 Set 켬(`recommendPlan` — CG15-D2 바꿈) · 다시 분석 확인은 추천과 다를 때만 · 화면 전체 쉬운 말(⑥ 표) | 없음(그림 찍기는 읽기만) | 정밀 시안 확인 · 순수 · 흐름 검사(§3.8 ⑧) · 실기 |
 
 ### 12.1 B.115 — 단계 재편 4칸 (2026-12-14 · Q1–Q3 A 확정, 대략 수준)
