@@ -115,6 +115,9 @@ export function createGenerator(ctx: CgCtx) {
   let thumbIo: IntersectionObserver | null = null;
   /** 2 미리보기 「더 보기」 펼침(§3.8 ② — 새 분석 · 불러오기에서 닫힘). */
   let moreOpen = false;
+  /** B.139 §3.10 ① — 사용자가 바꾼 펼침(켠 Set 줄 · 바꿀 때마다 새 Map — drawn2 ===) · ② 꺼진 Components 펼침. 수명 = moreOpen. */
+  let fold2 = new Map<string, boolean>();
+  let offOpen2 = false;
   /* ---------- 7단계 만들기(B.108 — generator.md §3.3) ---------- */
   /** 7단계 계획(그릴 때마다 buildApprovePlan) · 체크(화면 메모리만 — Q3 A). */
   let ap: ApprovePlan | null = null;
@@ -232,6 +235,8 @@ export function createGenerator(ctx: CgCtx) {
       savedPlan = plan; // 추천 계획은 분석과 함께 저장됨(§3.2 ⑧ 2 · B.137 §3.8 ①)
       resetThumbs();
       moreOpen = false;
+      fold2 = new Map();
+      offOpen2 = false;
       ap = null; checks = null; band7 = []; planIssues = [];
       if (!genBusy()) { mode7 = 'approve'; outcome = null; drop8(); }
       analysisVersion = msg.analysisVersion;
@@ -270,6 +275,8 @@ export function createGenerator(ctx: CgCtx) {
       persist();
       resetThumbs();
       moreOpen = false;
+      fold2 = new Map();
+      offOpen2 = false;
       inner.tree = 0;
       inner.cands = 0;
       loadedBand = true;
@@ -974,8 +981,55 @@ export function createGenerator(ctx: CgCtx) {
     if (d && plan && fixKeys(plan).includes(d.key)) l.appendChild(el('span', 'cg-warn', t('cg.pvFix')));
     return l;
   }
+  /** B.139 §3.10 ① — 펼친 켠 Set의 읽기만 표(Variant 축 · 켠 속성 · 최대 8 + "+n more") + 끝 줄(변수 · 오류). */
+  function propTableLines(d: GroupDraft, pv: Prev): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    const dd = pv.p.drafts.find((x) => x.key === d.key);
+    const tk = dd?.taken;
+    const rows: [string, string, string][] = [];
+    if (dd && tk && plan) {
+      const on = new Set(setOn(plan, d) ? effectiveCombos(plan, d) : takenCombos(dd).found.map((f) => f.combo));
+      tk.axes.forEach((ax, k) => {
+        const used = new Set([...on].map((c) => Number(c.split('.')[k])));
+        rows.push([t('cg.pvKind.VARIANT'), ax.name, ax.values.filter((_, i) => used.has(i)).join(' · ')]);
+      });
+    }
+    const on = pv.pt ? propsOn(pv.pt) : [];
+    const sel = new Set(pv.u?.variants.selected ?? []);
+    for (const r of on) {
+      let v = '';
+      if (r.iconSlot) {
+        const sl = (pv.u?.iconSlots ?? []).find((x) => pathKey(x.path) === pathKey(r.iconSlot!.path));
+        const keys = new Set(Object.entries(sl?.byCombo ?? {}).filter(([c]) => !sel.size || sel.has(c)).map(([, k]) => k));
+        v = (r.mainName ?? '') + (keys.size > 1 ? t('cg.pvIconMore', { n: keys.size - 1 }) : '');
+      } else if (r.kind === 'TEXT') v = `“${(r.text ?? '').replace(/\s+/g, ' ').trim()}”`;
+      else if (r.kind === 'BOOLEAN') v = t(r.visible === false ? 'cg.pvBoolOff' : 'cg.pvBoolOn');
+      else v = (r.mainName ?? '') + (r.variantName ? ` · ${r.variantName}` : '');
+      rows.push([t(`cg.pvKind.${r.kind}`), r.name, v]);
+    }
+    if (rows.length) {
+      const tb = el('span', 'cg-pt');
+      for (const [k, n, v] of rows.slice(0, 8)) {
+        const tr = el('span', 'cg-pt-r');
+        tr.append(el('span', 'cg-pt-k', k), el('span', 'cg-pt-n', n), el('span', 'cg-pt-v', v));
+        tb.appendChild(tr);
+      }
+      if (rows.length > 8) tb.appendChild(el('span', 'cg-pt-r cg-pt-more', t('cg.pvRowsMore', { n: rows.length - 8 })));
+      out.push(tb);
+    }
+    // 끝 줄 — 속성 없음 말(켠 속성 0) · 변수 · 오류 꼬리(지금 요약과 같은 조건)
+    const l = ln('cg-pt-end');
+    const parts: (string | Node)[] = [];
+    if (pv.pt && !on.length) parts.push(t(pv.pt.rows.length ? 'cg.propNoneOn' : 'cg.pvPropNone'));
+    if (pv.u && pv.pt) { const m = el('span'); mapPart(pv.mt, m); parts.push(m); }
+    parts.forEach((x, i) => { if (i) l.append(' · '); l.append(x); });
+    if (pv.pt) { const x = propCounts(pv.pt).x; if (x) l.appendChild(el('span', 'cg-warn', t('cg.pvNameErr', { x }))); }
+    if (plan && fixKeys(plan).includes(d.key)) l.appendChild(el('span', 'cg-warn', t('cg.pvFix')));
+    if (l.childNodes.length) out.push(l);
+    return out;
+  }
   /** 목록 줄 — [체크] + 이름 · 예고 줄 · ›(누르면 하위 화면). 체크 잠금은 aria-disabled + 툴팁(누르면 아무 일 없음). */
-  function previewRow(id: string, name: string, tail: string, state: 'on' | 'off' | 'mixed', lock: string | null, onToggle: () => void, lines: HTMLElement[]): HTMLElement {
+  function previewRow(id: string, name: string, tail: string, state: 'on' | 'off' | 'mixed', lock: string | null, onToggle: () => void, lines: HTMLElement[], fold?: { open: boolean; toggle: () => void }): HTMLElement {
     const row = el('div', 'cg-pv');
     const cb = el('input');
     cb.type = 'checkbox';
@@ -995,17 +1049,36 @@ export function createGenerator(ctx: CgCtx) {
     l1.appendChild(el('span', 'cg-pv-name', name));
     if (tail) l1.appendChild(el('span', 'cg-pv-tail', tail));
     main.append(l1, ...lines);
-    const chev = el('span', 'cg-chev', '›');
-    chev.setAttribute('aria-hidden', 'true');
-    open.append(main, chev);
-    open.addEventListener('click', () => openUnit(id));
-    row.append(cb, open);
+    if (!fold) {
+      const chev = el('span', 'cg-chev', '›');
+      chev.setAttribute('aria-hidden', 'true');
+      open.append(main, chev);
+      open.addEventListener('click', () => openUnit(id));
+      row.append(cb, open);
+      return row;
+    }
+    // B.139 §3.10 ① — 펼칠 수 있는 줄: ▸/▾ · 본문 누르면 펼침 · [Edit] = 하위 화면
+    const fb = el('button', 'cg-pv-fold', fold.open ? '▾' : '▸');
+    fb.type = 'button';
+    fb.dataset.key = `fold:${id}`;
+    fb.setAttribute('aria-expanded', String(fold.open));
+    fb.setAttribute('aria-label', t('cg.pvFoldAria', { name }));
+    fb.addEventListener('click', fold.toggle);
+    open.append(main);
+    open.addEventListener('click', fold.toggle);
+    const edit = el('button', 'ds-btn ds-btn--secondary ds-btn--sm cg-pv-edit', t('cg.pvEdit'));
+    edit.type = 'button';
+    edit.dataset.key = `edit:${id}`;
+    edit.addEventListener('click', () => openUnit(id));
+    row.classList.add('cg-pv-fd');
+    row.append(cb, fb, open, edit);
     return row;
   }
   /** 목록에서 켜고 끈 뒤 — 다시 그리고 포커스는 같은 칸. */
   function redraw2(focusKey: string): void {
     render();
-    $('cgBody2').querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+    const box2 = $('cgBody2');
+    (box2.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`) ?? (focusKey.startsWith('cb:') ? box2.querySelector<HTMLElement>('[data-key="offMore"]') : null))?.focus({ preventScroll: true }); // B.139 ② 끈 줄이 접히면 단추로
   }
   function renderList(box: HTMLElement): void {
     if (!plan || !result) return;
@@ -1026,6 +1099,7 @@ export function createGenerator(ctx: CgCtx) {
     // 1 Set(Set 후보 · 축 없음 묶음)
     box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSet', { s: setsOn, a: sets.length })));
     if (!sets.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    let nOn = 0; // B.139 §3.10 ① — 켠 Set 순번(처음 상태: 켠 Set 4개+면 첫 줄만 펼침)
     for (const { d, g } of sets) {
       const id = `set:${d.key}`;
       const pv = prevOf(id);
@@ -1033,23 +1107,49 @@ export function createGenerator(ctx: CgCtx) {
       const lk = locks.sets.get(d.key); // B.138 — ⑥ 안쪽 Set은 잠금 · 끔으로 보임
       const on = setOn(p, d) && !lk;
       const issue = on || lk ? null : validateDraft(d);
+      const toggle = (): void => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); };
+      if (on) {
+        const open = fold2.get(id) ?? (setsOn <= 3 || nOn === 0);
+        nOn++;
+        const fold = { open, toggle: (): void => { fold2 = new Map(fold2).set(id, !open); redraw2(`fold:${id}`); } };
+        if (!open) {
+          const lines: HTMLElement[] = [summaryLine(d, pv)];
+          const th = thumbStrip(id, pv, 6, false);
+          if (th) lines.push(th);
+          box.appendChild(previewRow(id, groupName(g), '', setCheck(p, d), null, toggle, lines, fold));
+          continue;
+        }
+        const v = variantOf(d, pv);
+        const dd = pv.p.drafts.find((x) => x.key === d.key);
+        const miss = dd ? takenCombos(dd).missing.length : 0;
+        const lines: HTMLElement[] = [];
+        const th = thumbStrip(id, pv, 6, false);
+        if (th) lines.push(th);
+        lines.push(...propTableLines(d, pv));
+        box.appendChild(previewRow(id, groupName(g), v ? v.text + (miss ? t('cg.setScopeMissing', { x: miss }) : '') : '', setCheck(p, d), null, toggle, lines, fold));
+        continue;
+      }
       const lines: HTMLElement[] = [summaryLine(d, pv)];
       const th = thumbStrip(id, pv, 6, false);
       if (th) lines.push(th);
-      box.appendChild(previewRow(id, groupName(g), lk ? lockTail(lk) : '', on ? setCheck(p, d) : 'off', lk ? lockTail(lk) : issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
+      box.appendChild(previewRow(id, groupName(g), lk ? lockTail(lk) : '', 'off', lk ? lockTail(lk) : issue ? t(`cg.issue.${issue}`) : null, toggle, lines));
     }
     // 2 단일 Component(옛 4단계 단일 목록 — 강제 의존은 끈 채 "필요 · 하위")
     box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSingle', { s: singlesOn, b: singles.length + swaps.length })));
     if (!singles.length && !swaps.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    // B.139 §3.10 ② — 켠 줄 · 강제 의존 줄은 보이고, 나머지(꺼진 · 잠긴)는 "{n} more components (off)" 아래로 접는다
+    const shown: HTMLElement[] = [];
+    const folded: HTMLElement[] = [];
     for (const { d, g } of swaps) {
       const id = `swap:${d.key}`;
       const pv = prevOf(id);
       if (!pv) continue;
-      const issue = swapOn(p, d) ? null : validateDraft(d);
+      const isOn = swapOn(p, d);
+      const issue = isOn ? null : validateDraft(d);
       const lines: HTMLElement[] = [summaryLine(null, pv)];
       const th = thumbStrip(id, pv, 6, false);
       if (th) lines.push(th);
-      box.appendChild(previewRow(id, groupName(g), '', swapOn(p, d) ? 'on' : 'off', issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
+      (isOn ? shown : folded).push(previewRow(id, groupName(g), '', isOn ? 'on' : 'off', issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
     }
     for (const sgl of singles) {
       const id = `single:${sgl.key}`;
@@ -1057,11 +1157,23 @@ export function createGenerator(ctx: CgCtx) {
       if (!pv) continue;
       const lk = locks.singles.get(sgl.key); // B.138 — Icon 자리 · ⑥ 안쪽은 잠금 · 끔으로 보임
       const isF = !lk && forced.has(id) && !p.pickSingles.includes(sgl.key);
+      const isOn = !lk && p.pickSingles.includes(sgl.key);
       const tail = lk ? lockTail(lk) : [isF ? t('cg.makeForced') : '', singleTail(isF ? sgl.tags.filter((x) => x.k !== 'parent') : sgl.tags)].filter(Boolean).join(' · ');
       const lines: HTMLElement[] = [summaryLine(null, pv)];
       const th = thumbStrip(id, pv, 1, false);
       if (th) lines.push(th);
-      box.appendChild(previewRow(id, nodeName(sgl.path), tail, !lk && p.pickSingles.includes(sgl.key) ? 'on' : 'off', lk ? lockTail(lk) : null, () => { plan = toggleSingle(plan!, sgl.key); redraw2(`cb:${id}`); }, lines));
+      (isOn || isF ? shown : folded).push(previewRow(id, nodeName(sgl.path), tail, isOn ? 'on' : 'off', lk ? lockTail(lk) : null, () => { plan = toggleSingle(plan!, sgl.key); redraw2(`cb:${id}`); }, lines));
+    }
+    box.append(...shown);
+    if (folded.length) {
+      const off = el('button', 'cg-pv-detail cg-pv-more cg-pv-off');
+      off.type = 'button';
+      off.dataset.key = 'offMore';
+      off.setAttribute('aria-expanded', String(offOpen2));
+      off.append(el('span', 'cg-pv-caret', offOpen2 ? '▾' : '▸'), t('cg.pvOffMore', { n: folded.length }));
+      off.addEventListener('click', () => { offOpen2 = !offOpen2; redraw2('offMore'); });
+      box.appendChild(off);
+      if (offOpen2) box.append(...folded);
     }
     // B.137 「더 보기」 — 3 · 4부분을 접는다(§3.8 ②)
     const more = el('button', 'cg-pv-detail cg-pv-more');
@@ -1336,7 +1448,7 @@ export function createGenerator(ctx: CgCtx) {
 
   /* ---------- 2 미리보기 — 그리기 · 이동 ---------- */
   /** 2 미리보기 DOM을 그린 상태(같으면 다시 짓지 않음 — 선택 · 잠금 알림이 와도 입력 포커스 유지). */
-  let drawn2: { view: string; unit: string | null; tab: Tab; plan: CgPlan | null; vars: VarInfo[] | null; reading: boolean; fail: boolean; result: unknown; more: boolean } | null = null;
+  let drawn2: { view: string; unit: string | null; tab: Tab; plan: CgPlan | null; vars: VarInfo[] | null; reading: boolean; fail: boolean; result: unknown; more: boolean; fold: Map<string, boolean>; off: boolean } | null = null;
   /** 하위 화면 스크롤 열쇠 — 열 때마다 새로(위에서 시작 · 2의 목록 열쇠를 덮어쓰지 않음 — §3.7 ⑦). */
   let subSeq = 0;
   /** [3 만들기 →] 잠금(앞의 것 하나 — §3.7 ③). */
@@ -1392,7 +1504,7 @@ export function createGenerator(ctx: CgCtx) {
         drawn = result;
       }
     } else {
-      const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen };
+      const k = { view: view2, unit: unit2, tab: tab2, plan, vars: mapVars, reading: !!mapReq, fail: mapFail, result, more: moreOpen, fold: fold2, off: offOpen2 };
       const same = !!drawn2 && (Object.keys(k) as (keyof typeof k)[]).every((x) => drawn2![x] === k[x]);
       if (!same) {
         drawn2 = k;
