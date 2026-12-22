@@ -9120,12 +9120,12 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: `recommendPlan` · code 분석 저장 계획 · 불러오기 · 다시 분석 확인 · `CG_THUMBS` · 목록 · 하위 화면 · i18n ⑥
 - [x] 테스트: §3.8 ⑧
 - [x] 4검사 · `dist/`
-- [ ] 실기(사용자 — Figma 데스크톱 앱 개발 플러그인)
+- [x] 실기 — B.138 브랜치에서 함께 확인(2026-12-22 · 9318a7b D0–D8 pass · 「346, 348 병합」)
 
 ### B.138 비슷한 카드 묶기 — 아이콘 한 칸 · 색 Variant · Icon swap (2026-12-22 사용자 결정 CG38-D1–CG38-D7 · generator.md §3.9. 번호는 B.137 다음)
 
 - [x] 정할 것 묻기(Q1 아이콘 통째 + swap · Q2 색 = Variant · Q3 미리 채움 = 색 이름 · 안쪽 Frame은 아이콘만 Component) · 대략 시안 `/mnt/project-files/b138/rough/b138-rough.png` 방향 OK
 - [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(8회차: 중대 17 → 8 → 4 → 2 → 2 → 2 → 1 → 0 · 남은 사소 1 — 부모 품음 줄 자리, 구현 때 고침). 사용자 카드 CG38-D6(아이콘만 다른 묶음 = Component 1 + swap · 좁힘은 Icon 자리 단위만)
 - [x] 정밀 시안 6장 `/mnt/project-files/b138/v1/`(2026-12-22 사용자 「좋아」 · Text 속성 Title · Body 추가 · CG38-D7 범위 모든 Set) — (2 미리보기 "Frame 29 × 3" 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
-- [ ] 구현 · 테스트(§3.9 ⑫) · 4검사 · `dist/`
-- [ ] 실기(§3.9 ⑬ ①–⑦ — swap 기본값 · 크기 · 위치 확인 포함)
+- [x] 구현 · 테스트(§3.9 ⑫) · 4검사 · `dist/`(⑭–⑰ 실기 중 더함 — 저장 분석 규칙 버전 · Refresh · Title · Body 이름 · 아이콘 크기는 실제 Figma 재현으로 고침)
+- [x] 실기(2026-12-22 9318a7b — D0–D8 pass: Frame 29 × 3 · Swap Icon · Title · Body · Set + Icon 3 · Delete this run · 적용 3 Instance · 달력 55.56 · 방패 · 돼지 66.67 · Icon 바꿔도 자리 그대로 · Title 바꾸면 그 카드만)
