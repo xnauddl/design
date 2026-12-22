@@ -8580,6 +8580,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(30);
   check('B.107b 저장 성공 → 오류 상자 지움 · 주 버튼 되돌림', (await p.textContent('#cgStatus2')) === '' && (await p.$eval('#btnCgNext2', (b) => b.classList.contains('primary'))));
   // 추천(Button만 켬)과 다르게 — 단일 하나를 더 켠다(B.137: 추천 그대로면 확인 없음)
+  if (await p.$('#cgBody2 [data-key="offMore"][aria-expanded="false"]')) { await p.click('#cgBody2 [data-key="offMore"]'); await p.waitForTimeout(30); } // B.139 꺼진 Components 펼침
   await p.click('#cgBody2 input[data-key^="cb:single:"] >> nth=0');
   await p.waitForTimeout(30);
   await p.click('#btnCgReanalyze');
@@ -8895,7 +8896,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   check('B.109 목록 줄 예고 "변수 연결 10곳" · [3 만들기 →] 풀림',
     (await p.textContent(rowSel)).includes('10 variable links') && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) !== 'true', await p.textContent(rowSel));
   await shot('b109-1-list.png');
-  const openMap = async () => { await p.click(rowSel); await p.waitForTimeout(30); if (await p.$('#cgTab-map[aria-selected="false"]')) { await p.click('#cgTab-map'); await p.waitForTimeout(30); } };
+  const openMap = async () => { await openRow(p, rowSel); await p.waitForTimeout(30); if (await p.$('#cgTab-map[aria-selected="false"]')) { await p.click('#cgTab-map'); await p.waitForTimeout(30); } };
   await openMap();
   const trs = async () => p.$$eval('#cgTabPanel tbody tr', (e) => e.map((r) => { const c = r.querySelector('input'); const sel = r.querySelector('select'); return `${c.checked ? 'on' : 'off'}|${[...r.querySelectorAll('td')].slice(1).map((td) => (td.querySelector('select') ? sel.options[sel.selectedIndex].text + (sel.classList.contains('cg-mapsel--auto') ? '(자동)' : '') : td.textContent)).join('|')}`; }));
   let tr = await trs();
@@ -9023,10 +9024,10 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.waitForTimeout(30);
   const rowSel = `#cgBody2 [data-key="open:set:${key}"]`;
   const row0 = await p.textContent(rowSel);
-  check('B.110 2 미리보기 줄 예고 — "속성 Text Label · Text Hint · Boolean … 외 n"(B.138 ④-T — 글 다른 Hint도 켬) · [3 만들기 →] 풀림',
-    /Text Label · Text Hint · Boolean \S+ \+2 more/.test(row0) && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) !== 'true', row0);
+  check('B.110 · B.139 2 미리보기 펼친 줄 표 — Text Label “Go” · Text Hint “Small hint”(B.138 ④-T) · Boolean Shown/Hidden · Swap 메인 이름 · [3 만들기 →] 풀림',
+    row0.includes('TextLabel“Go”TextHint“Small hint”BooleanIconShownBooleanBadgeHiddenSwapIcon 2Icon / Star') && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) !== 'true', row0);
   await shot('b110-1-list.png');
-  const openProps = async () => { await p.click(rowSel); await p.waitForTimeout(30); if (await p.$('#cgTab-props[aria-selected="false"]')) { await p.click('#cgTab-props'); await p.waitForTimeout(30); } };
+  const openProps = async () => { await openRow(p, rowSel); await p.waitForTimeout(30); if (await p.$('#cgTab-props[aria-selected="false"]')) { await p.click('#cgTab-props'); await p.waitForTimeout(30); } };
   await openProps();
   const trs = async () => p.$$eval('#cgTabPanel tbody tr', (e) => e.map((x) => { const c = x.querySelector('input[type=checkbox]'); const nm = x.querySelector('input.cg-propname'); return [c.checked ? 'on' : 'off', c.disabled ? 'lock' : '', nm.value, ...[...x.querySelectorAll('td')].slice(2).map((d) => d.textContent)].join('|'); }));
   let tr = await trs();
@@ -9124,14 +9125,16 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.138 ③ 분석 — 한 묶음 · Color 축 Blue · Orange · Cyan', analysis.groups.length === 1 && g.status === 'set' && g.axes[0]?.axis === 'Color' && g.axes[0].values.join(',') === 'Blue,Orange,Cyan', JSON.stringify(analysis.groups.map((x) => [x.status, x.axes])));
     check('B.138 2 미리보기 — "Frame 29 × 3" 켜짐 · 그림 이름표 Blue · Orange · Cyan',
       (await p.textContent(`${setSel} .cg-pv-name`)) === 'Frame 29 × 3' && (await p.isChecked(`#cgBody2 [data-key="cb:set:${key}"]`)) && (await labels(p, setSel)).join(',') === 'Blue,Orange,Cyan', await rowText(p, setSel));
+    await p.click('#cgBody2 [data-key="offMore"]'); // B.139 — 꺼진 Components 펼침
+    await p.waitForTimeout(30);
     const iconSel = '#cgBody2 [data-key="open:single:1.0.0"]';
     const iconCb = '#cgBody2 [data-key="cb:single:1.0.0"]';
     check('B.138 아이콘 단일 줄 — 꼬리 "Used as Icon in Frame 29 × 3" · 체크 잠금 · 꺼짐',
       (await p.textContent(`${iconSel} .cg-pv-tail`)) === 'Used as Icon in Frame 29 × 3' && (await p.getAttribute(iconCb, 'aria-disabled')) === 'true' && !(await p.isChecked(iconCb)), await rowText(p, iconSel));
     check('B.138 원 Frame 단일은 강제 의존 꼬리 없음(좁힘)', !(await p.textContent('#cgBody2 [data-key="open:single:0.0"]')).includes('Required'), await rowText(p, '#cgBody2 [data-key="open:single:0.0"]'));
-    check('B.138 줄 예고 — "3 variants · … Swap Icon …"', /3 variants/.test(await rowText(p, setSel)) && /Swap Icon/.test(await rowText(p, setSel)), await rowText(p, setSel));
+    check('B.138 · B.139 펼친 줄 — "3 variants" · 표 Swap Icon "Icon / calendar-broken +2" · Text Title · Body · Boolean Show Icon', /3 variants/.test(await rowText(p, setSel)) && (await p.textContent(setSel)).includes('SwapIconIcon / calendar-broken +2') && (await p.textContent(setSel)).includes('TextTitle“Book & relax”TextBody“body 0”BooleanShow IconShown'), await p.textContent(setSel));
     await shot(p, 'b138-1-list.png');
-    await p.click(setSel);
+    await openRow(p, setSel);
     await p.waitForTimeout(40);
     if (await p.$('#cgTab-config[aria-selected="false"]')) { await p.click('#cgTab-config'); await p.waitForTimeout(30); }
     const vals = await p.$$eval('#cgTabPanel input[type=text], #cgTabPanel input:not([type])', (e) => e.map((x) => x.value));
@@ -9170,6 +9173,8 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.138 ⑥ 「Components」 맨 앞 swap 줄 "Frame 29 × 3" 켜짐 · 그림 이름표 = 멤버 이름',
       (await p.textContent(`${swSel} .cg-pv-name`)) === 'Frame 29 × 3' && (await p.isChecked(`#cgBody2 [data-key="cb:swap:${key}"]`)) && (await labels(p, swSel)).join(',') === 'Frame 29,Frame 33,Frame 34'
         && (await p.$eval(swSel, (x) => { const r = x.closest('.cg-pv'); let s = r.previousElementSibling; while (s && !s.classList.contains('cg-sec2')) s = s.previousElementSibling; return s?.textContent ?? ''; })).startsWith('Components'), JSON.stringify(secs));
+    await p.click('#cgBody2 [data-key="offMore"]'); // B.139 — 잠긴 줄은 접힘 단추 아래
+    await p.waitForTimeout(30);
     const inSel = '#cgBody2 [data-key="open:single:1.0"]';
     check('B.138 ⑥ 안쪽 원 Frame 줄 — 꼬리 "Part of Frame 29 × 3" · 잠금 · 아이콘은 "Used as Icon in …"',
       (await p.textContent(`${inSel} .cg-pv-tail`)) === 'Part of Frame 29 × 3' && (await p.getAttribute('#cgBody2 [data-key="cb:single:1.0"]', 'aria-disabled')) === 'true'
@@ -9201,6 +9206,44 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(40);
     const an = await sent(p, 'CG_ANALYZE');
     check('B.138 ⑯ stale · 결정 없음 → CG_ANALYZE(그 Frame) 저절로 · 옛 목록 안 보임', an.length === 1 && an[0].nodeId === 'k0' && !an[0].clearPlan && !(await p.$('#cgBody2 .cg-pv')), JSON.stringify(an));
+    await p.close();
+  }
+  {
+    // B.139 §3.10 — 켠 Set 4개: 첫 Set만 펼침 · 본문 누르면 접힘/펼침(포커스 fold:) · [Edit] = 하위 화면 · 끄면 접힘 · 다시 켜면 사용자가 정한 상태 · 꺼진 Components 접힘
+    const n = [];
+    const a = (path, name, type, extra = {}) => n.push({ path, id: 'q' + n.length, name, type, visible: true, size: { w: 100, h: 40 }, bound: {}, insideInstance: false, ...extra });
+    const solid = (hex) => [{ kind: 'solid', visible: true, hex }];
+    a([], 'Cards', 'FRAME', { size: { w: 1200, h: 1800 } });
+    [['Feature', 1], ['Promo', 2], ['Plan', 3], ['Stat', 4]].forEach(([nm, k], r) => {
+      a([r], `${nm} row`, 'FRAME', { size: { w: 1200, h: 440 } });
+      ['#5B7CF0', '#E8906C', '#2FDFF2'].forEach((c, i) => {
+        a([r, i], `${nm} ${i + 1}`, 'FRAME', { size: { w: 356, h: 400 }, fills: solid(c) });
+        for (let t = 0; t < k; t++) { const ch = ['Heading', 'Caption text', 'Price', 'Note'][t] + ` ${i}`; a([r, i, t], ch, 'TEXT', { text: { characters: ch, mixed: false, fontSize: 24 - t * 4 } }); }
+      });
+    });
+    const { p, analysis } = await load({ rootId: 'q0', takenAt: 7, nodes: n, varNames: {}, mapFields: 1 });
+    const ids = analysis.groups.map((g) => `set:${g.members.map((m) => m.join('.')).join('|')}`);
+    const exp = async () => p.evaluate((xs) => xs.map((id) => document.querySelector(`#cgBody2 [data-key="fold:${CSS.escape(id)}"]`)?.getAttribute('aria-expanded') ?? '-'), ids);
+    check('B.139 켠 Set 4개 → 첫 Set만 펼침 · 줄마다 [Edit] · 펼친 줄 표 Variant Color · Text Label · 꺼진 Components 접힘 단추',
+      (await exp()).join() === 'true,false,false,false' && (await p.$$('#cgBody2 [data-key^="edit:set:"]')).length === 4
+        && (await p.textContent(`#cgBody2 [data-key="open:${ids[0]}"]`)).includes('VariantColorBlue · Orange · Cyan') && (await p.textContent(`#cgBody2 [data-key="open:${ids[0]}"]`)).includes('TextLabel“Heading 0”')
+        && (await p.textContent('#cgBody2 [data-key="offMore"]')) === '▸4 more components (off)', (await exp()).join());
+    await p.click(`#cgBody2 [data-key="open:${ids[1]}"]`);
+    await p.waitForTimeout(30);
+    check('B.139 접힌 켠 줄 본문 누르면 펼침 · 포커스 fold: · 하위 화면으로 가지 않음',
+      (await exp()).join() === 'true,true,false,false' && (await p.evaluate(() => document.activeElement?.dataset?.key)) === `fold:${ids[1]}` && !(await p.$eval('#cgBody2', (b) => !!b.querySelector('[role=tab]'))), (await exp()).join());
+    await p.click(`#cgBody2 [data-key="fold:${ids[0]}"]`);
+    await p.waitForTimeout(30);
+    await p.click(`#cgBody2 input[data-key="cb:${ids[1]}"]`);
+    await p.waitForTimeout(30);
+    const off1 = (await exp()).join();
+    await p.click(`#cgBody2 input[data-key="cb:${ids[1]}"]`);
+    await p.waitForTimeout(30);
+    check('B.139 ▾ 누르면 접힘 · 끈 줄은 펼침 단추 없음(›) · 켠 Set이 3개가 되면 나머지 기본 펼침 · 다시 4개면 첫 Set만(사용자가 정한 것은 그대로)',
+      off1 === 'false,-,true,true' && (await exp()).join() === 'false,true,false,false', `${off1} → ${(await exp()).join()}`);
+    await p.click(`#cgBody2 [data-key="edit:${ids[2]}"]`);
+    await p.waitForTimeout(30);
+    check('B.139 [Edit] → 그 Set 하위 화면(탭 Variants)', (await p.$$eval('#cgBody2 [role=tab]', (e) => e.map((x) => x.textContent))).join().startsWith('Variants'));
     await p.close();
   }
 }
