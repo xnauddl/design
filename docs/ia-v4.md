@@ -9136,4 +9136,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(2회차: 중대 7 → 0 · 사소 2 반영)
 - [x] 정밀 시안 4장 `/mnt/project-files/b139/v1/`(펼친 Set · 접힌 Components · 펼친 Components · 4개+) — 2026-12-22 사용자 「139 시안 OK, Show Icon으로」(아이콘 칸 Boolean 이름 = Show Icon, §3.10 ⑦)
 - [x] 구현 · 테스트(§3.10 ⑥) · 4검사 · `dist/`
-- [ ] 실기(test 파일 node 290:1104 — Frame 29 × 3 펼침 · [Edit] · 9 more components (off))
+- [x] 실기(2026-12-22 f2bc6df — E1–E4 pass: test 파일 node 290:1104 Frame 29 × 3 펼침 · 표 Show Icon · 접기/펼치기 · [Edit] → Variants · 9 more components (off))
