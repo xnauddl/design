@@ -11848,6 +11848,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   $2("licenseKey").addEventListener("input", () => {
     if (!$2("licenseTieBand").hidden) closeTieBand();
   });
+  var VERIFY_TIMEOUT_MS = 15e3;
   function b64urlToBytes(s) {
     const bin = base64UrlToString(s);
     const out = new Uint8Array(new ArrayBuffer(bin.length));
@@ -11868,18 +11869,29 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   async function verifyAndReport(key, opts = {}) {
     if (!licUserId) return;
-    const user = await userHash(licUserId);
+    let user;
+    try {
+      user = await userHash(licUserId);
+    } catch (e) {
+      send({ type: "LICENSE_VERIFIED", key, result: { ok: false, error: e instanceof Error ? e.message : String(e) } });
+      return;
+    }
     let json;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), VERIFY_TIMEOUT_MS);
     try {
       const resp = await fetch(VERIFY_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(opts.confirm ? { key, user, pluginId: PLUGIN_ID, confirm: true } : { key, user, pluginId: PLUGIN_ID })
+        body: JSON.stringify(opts.confirm ? { key, user, pluginId: PLUGIN_ID, confirm: true } : { key, user, pluginId: PLUGIN_ID }),
+        signal: ctrl.signal
       });
       json = await resp.json().catch(() => null);
     } catch (e) {
       send({ type: "LICENSE_VERIFIED", key, result: { ok: false, offline: true } });
       return;
+    } finally {
+      clearTimeout(timer);
     }
     let result;
     try {

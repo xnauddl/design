@@ -1382,6 +1382,8 @@ $('licenseKey').addEventListener('input', () => {
 });
 
 /* ---------- 라이선스 검증 (UI에서 수행 — WebCrypto·fetch 가용) ---------- */
+/** 검증 서버 답을 기다리는 최대 시간(ms). 넘으면 오프라인과 같이 처리한다. */
+const VERIFY_TIMEOUT_MS = 15000;
 function b64urlToBytes(s: string): Uint8Array<ArrayBuffer> {
   const bin = base64UrlToString(s);
   const out = new Uint8Array(new ArrayBuffer(bin.length));
@@ -1408,13 +1410,24 @@ async function subtleVerify(signingInput: string, signatureB64: string, alg: str
  *  confirm: 확인 띠의 [Tie key] — 처음 묶기를 허락한다(LA-D3). */
 async function verifyAndReport(key: string, opts: { background?: boolean; confirm?: boolean } = {}): Promise<void> {
   if (!licUserId) return; // 로그인 없음 — 보내지 않는다(LA-D1)
-  const user = await userHash(licUserId);
+  let user: string;
+  try {
+    user = await userHash(licUserId);
+  } catch (e) {
+    // 해시 실패(드묾)도 결과를 보낸다 — 보내지 않으면 상태 줄이 "Checking key…"에 머문다.
+    send({ type: 'LICENSE_VERIFIED', key, result: { ok: false, error: e instanceof Error ? e.message : String(e) } });
+    return;
+  }
   let json: unknown;
+  // 답이 오지 않으면 VERIFY_TIMEOUT_MS 뒤 끊고 오프라인으로 본다(상태 줄이 "Checking key…"에 머물지 않게).
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), VERIFY_TIMEOUT_MS);
   try {
     const resp = await fetch(VERIFY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(opts.confirm ? { key, user, pluginId: PLUGIN_ID, confirm: true } : { key, user, pluginId: PLUGIN_ID }),
+      signal: ctrl.signal,
     });
     // 네트워크 도달 이후의 실패는 '오프라인'이 아니다 — grace 유지로 페일오픈되지 않게 여기서부터 분리한다.
     json = await resp.json().catch(() => null);
@@ -1423,6 +1436,8 @@ async function verifyAndReport(key: string, opts: { background?: boolean; confir
     // 문구는 넘기지 않는다 — offline이면 code가 자기 문구(license.noteGrace · noteOffline)를 쓴다.
     send({ type: 'LICENSE_VERIFIED', key, result: { ok: false, offline: true } });
     return;
+  } finally {
+    clearTimeout(timer);
   }
 
   let result: VerifyResult;
