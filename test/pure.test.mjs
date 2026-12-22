@@ -2636,6 +2636,30 @@ test('skipRowCounts — 줄 수 = 칩 수와 같은 셈: 손볼 곳 줄만 · �
   assert.equal(fixBig.fix[0].items.length, 1, '손볼 곳 [선택 ›] 항목은 실어 온 목록 그대로');
 });
 
+test('decimalSkipLine — 소수 줄 d = 소수 값 + 소수 크기 · 삭제된 변수 뺌 · 레이어 합집합 · 잘림 (ia-v4 §4.1 "소수 줄(B.140)" SD-D2 · SD-D4)', async () => {
+  const { decimalSkipLine, skipRowCounts } = await import('../dist/pure.mjs');
+  const rows = skipRowCounts(
+    { fraction: 3, 'size-fraction': 2, 'deleted-var': 4 },
+    [
+      { nodeId: 'A', name: 'Box', reason: 'fraction', field: 'paddingLeft' },
+      { nodeId: 'B', name: 'Card', reason: 'fraction', field: 'itemSpacing' },
+      { nodeId: 'A', name: 'Box', reason: 'size-fraction', field: 'width' },
+      { nodeId: 'C', name: 'Icon', reason: 'size-fraction', field: 'height' },
+      { nodeId: 'D', name: 'Dot', reason: 'deleted-var', field: 'fills' },
+    ],
+    new Set(),
+  ).fix;
+  const r = decimalSkipLine(rows);
+  assert.equal(r.d, 5, '삭제된 변수 4는 세지 않는다');
+  assert.deepEqual(r.ids, ['A', 'B', 'C'], '같은 레이어는 한 번 · 처음 나온 순서');
+  assert.deepEqual(r.names, ['Box', 'Card', 'Icon']);
+  assert.equal(r.capped, false);
+  assert.equal(decimalSkipLine(rows, (k) => k === 'size-fraction').capped, true, '한 사유라도 잘리면 잘림');
+  // 삭제 몫만이면 줄 없음
+  const onlyDel = skipRowCounts({ 'deleted-var': 2 }, [{ nodeId: 'D', name: 'Dot', reason: 'deleted-var', field: 'fills' }], new Set()).fix;
+  assert.deepEqual(decimalSkipLine(onlyDel), { d: 0, ids: [], names: [], capped: false });
+});
+
 /* ---------- krdsType.ts — KRDS 텍스트 스타일 이름(docs/text-style-krds.md) ---------- */
 
 const kin = (o) => ({

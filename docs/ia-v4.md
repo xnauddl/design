@@ -9140,10 +9140,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기(2026-12-22 9318a7b — D0–D8 pass: Frame 29 × 3 · Swap Icon · Title · Body · Set + Icon 3 · Delete this run · 적용 3 Instance · 달력 55.56 · 방패 · 돼지 66.67 · Icon 바꿔도 자리 그대로 · Title 바꾸면 그 카드만)
 
 ### B.140 건너뛴 곳 화면 없애고 카드에 소수 줄 (2026-12-22 사용자 「B」 · Q1 A · Q2 A — §4.1 "소수 줄(B.140)" SD-D1–SD-D6. 번호는 B.139 다음)
-- [ ] `ui.ts` 카드 1 `m === 0 && n === 0` 갈래: 손볼 곳 줄 `fix-line`(`v4.fixPlaces` · [보기] `v4.view`)을 지우고 소수 줄(SD-D1 · SD-D3 — d > 0일 때만, 오프라인 줄 위)을 넣는다. [Select layers]는 SD-D4.
-- [ ] `ui.ts` 연결 화면: `bindSkipMode` · 그 쓰임 넷(`renderBindEmpty` ✓ 글 · `restoreBindFocus`(3920)의 `bindSkipMode()` 갈래 · `bindHeadTail` · `renderSubHead`)을 지운다. `renderBindBadges`의 따로 셈 `skipMode`를 지우고 `show`에 `!bindZero()`를 더한다. `bindFocusFirst`(4921)의 `bindZero()` 갈래는 ←만 — m = n = 0이면 늘 모두 연결된 모습(SD-D5).
-- [ ] i18n: 새 키 `v4.decimalSkipped` · 지울 키 `v4.skippedTitle` · `v4.fixPlaces` · `v4.view`(쓰는 곳이 없어짐 — 구현 때 grep으로 다시 확인).
-- [ ] `selCards.ts`: d를 내는 순수 함수(SD-D2 — `skipRowCounts`의 fraction · size-fraction 줄 합 · 항목 합집합) + test.
-- [ ] verify-bind-flow: 손볼 곳 줄 · [보기] · 건너뛴 곳 모습을 기대하는 검사(지금 501 · 503 · 506 · 507 · 532 · 1241 · 1257 · 1293(B.65 ③ 삭제 몫만 → 소수 줄 없음) · 4595 · 4600 · 4604(줄 순서 — 손볼 곳 줄 → 소수 줄))를 새 기대로: 소수 줄 · [Select layers]가 SELECT_NODES(두 사유 합집합) · 연결 화면 m = n = 0이면 칩 · 목록 숨김 · 제목 "Connect" · 포커스 ←. 코드 주석의 옛 설명(ui.ts 3730 · 3748 · 3782 · 3793 · 3797 · 3996 · 4920 · 10842, selCards.ts 61)도 고친다.
-- [ ] 4검사 · `dist/` · 스크린샷(SD-D6 넷: 소수만 · 오프라인 줄과 함께 · 카드 3과 함께 · 삭제 몫만)
+- [x] `ui.ts` 카드 1 `m === 0 && n === 0` 갈래: 손볼 곳 줄 `fix-line`(`v4.fixPlaces` · [보기] `v4.view`)을 지우고 소수 줄(SD-D1 · SD-D3 — d > 0일 때만, 오프라인 줄 위)을 넣는다. [Select layers]는 SD-D4.
+- [x] `ui.ts` 연결 화면: `bindSkipMode` · 그 쓰임 넷(`renderBindEmpty` ✓ 글 · `restoreBindFocus`(3920)의 `bindSkipMode()` 갈래 · `bindHeadTail` · `renderSubHead`)을 지운다. `renderBindBadges`의 따로 셈 `skipMode`를 지우고 `show`에 `!bindZero()`를 더한다. `bindFocusFirst`(4921)의 `bindZero()` 갈래는 ←만 — m = n = 0이면 늘 모두 연결된 모습(SD-D5).
+- [x] i18n: 새 키 `v4.decimalSkipped` · 지울 키 `v4.skippedTitle` · `v4.fixPlaces` · `v4.view`(쓰는 곳이 없어짐 — 구현 때 grep으로 다시 확인).
+- [x] `selCards.ts`(`decimalSkipLine`): d를 내는 순수 함수(SD-D2 — `skipRowCounts`의 fraction · size-fraction 줄 합 · 항목 합집합) + test.
+- [x] verify-bind-flow: 손볼 곳 줄 · [보기] · 건너뛴 곳 모습을 기대하는 검사(지금 501 · 503 · 506 · 507 · 532 · 1241 · 1257 · 1293(B.65 ③ 삭제 몫만 → 소수 줄 없음) · 4595 · 4600 · 4604(줄 순서 — 손볼 곳 줄 → 소수 줄))를 새 기대로: 소수 줄 · [Select layers]가 SELECT_NODES(두 사유 합집합) · 연결 화면 m = n = 0이면 칩 · 목록 숨김 · 제목 "Connect" · 포커스 ←. 코드 주석의 옛 설명(ui.ts 3730 · 3748 · 3782 · 3793 · 3797 · 3996 · 4920 · 10842, selCards.ts 61)도 고친다.
+- [x] 4검사(tsc · test 1190 · i18n · verify 1656) · `dist/` · 스크린샷(SD-D6 넷: 소수만 · 오프라인 줄과 함께 · 카드 3과 함께 · 삭제 몫만)
 - [ ] 실기(사용자): 소수 값만 남은 프레임 → 카드 1 소수 줄 · [Select layers] → 캔버스 선택 / 화면 이동 없음

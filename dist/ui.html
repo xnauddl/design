@@ -3145,6 +3145,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
     "v4.offlineText": "Some text wasn't read while offline",
     // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
+    "v4.decimalSkipped": "{d} decimal {d#value|values} skipped",
+    // ia-v4 §4.1 "소수 줄(B.140)" SD-D1 — 카드 1 m = n = 0의 회색 줄
     "v4.instSkipped": "Didn't count inside {k} {k#instance|instances}",
     // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "Connect {n} {n#spot|spots}",
@@ -3160,7 +3162,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.nothingToLink": "No values to connect",
     "v4.fixPlacesChip": "To fix {s}",
     "v4.skipFixHead": "To fix",
-    "v4.skippedTitle": "Skipped spots",
     "reasonHelp.fraction": "Round to a whole number to connect",
     "reasonHelp.size-fraction": "Use a whole-number size to connect",
     "reasonHelp.deleted-var": "Use \u201CDisconnect\u201D on the Selection tab",
@@ -3177,8 +3178,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.reread": "Read again",
     "v4.tsReadFailed": "Couldn't read text styles",
     // B.73 — 로컬 변수 0개 텍스트 스타일 미리보기 실패 줄
-    "v4.fixPlaces": "{s} {s#spot|spots} to fix",
-    "v4.view": "View",
     "v4.usesTip": "Includes layers inside instances",
     "v4.places": "{n} {n#spot|spots}",
     "v4.deletedN": "{n} {n#spot|spots} connected to deleted variables",
@@ -4283,6 +4282,26 @@ button.ds-tag { border: 0; cursor: pointer; }
       if (n > 0) fix.push({ key, n, items });
     }
     return { fix };
+  }
+  var DECIMAL_SKIP_REASONS = ["fraction", "size-fraction"];
+  function decimalSkipLine(rows, capped = () => false) {
+    let d = 0;
+    const ids = [];
+    const names = [];
+    const seen = /* @__PURE__ */ new Set();
+    let cut = false;
+    for (const r of rows) {
+      if (!DECIMAL_SKIP_REASONS.includes(r.key)) continue;
+      d += r.n;
+      if (capped(r.key)) cut = true;
+      for (const x of r.items) {
+        if (seen.has(x.nodeId)) continue;
+        seen.add(x.nodeId);
+        ids.push(x.nodeId);
+        names.push(x.name);
+      }
+    }
+    return { d, ids, names, capped: cut };
   }
   var sumKinds = (r) => Object.values(r != null ? r : {}).reduce((a, b) => a + (b != null ? b : 0), 0);
   function cardCounts(candidateFields, counts, make = [], libs = []) {
@@ -17370,7 +17389,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         action = [t("list.read"), () => bindUserFind()];
       } else text = t("v4.reading");
     } else if (tsFailedHere()) text = "";
-    else if (zero) text = bindSkipMode() ? t("v4.allLinked") : t("v4.allBound");
+    else if (zero) text = skipListAny() ? t("v4.allLinked") : t("v4.allBound");
     else if (!hasBindPreview() || bindTsOnly() && !bindTsRows.length) {
       text = t("v4.nothingToLink");
       if (bindCardCounts().n > 0) action = [t("v4.makeArrow"), () => showMakeScreen()];
@@ -17410,19 +17429,14 @@ button.ds-tag { border: 0; cursor: pointer; }
   function skipListAny() {
     return skipListRows().fix.length > 0;
   }
-  function bindSkipMode() {
-    return bindZero() && skipListAny();
-  }
   function renderBindBadges() {
     const any = skipListAny();
-    const skipMode = bindZero() && any;
-    const show = !bindLinking && bindPreviewed && any;
+    const show = !bindLinking && bindPreviewed && any && !bindZero();
     $2("bindBadges").hidden = !show;
     const skip = $2("bindSkipToggle");
-    skip.hidden = skipMode;
     skip.textContent = `${t("v4.fixPlacesChip", { s: bindCardCounts().s })} ${bindSkipsOpen ? "\u25BE" : "\u25B8"}`;
     skip.setAttribute("aria-expanded", String(show && bindSkipsOpen));
-    $2("bindSkips").hidden = !(show && (bindSkipsOpen || skipMode));
+    $2("bindSkips").hidden = !(show && bindSkipsOpen);
   }
   function renderBindTree() {
     var _a3;
@@ -17538,7 +17552,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   });
   var goneEl = (el2) => !el2.isConnected || el2.closest("[hidden]") != null;
   function restoreBindFocus() {
-    var _a3, _b, _c;
+    var _a3, _b;
     const was = lastBindFocus;
     if (!was || activeTab !== "select" || selSub !== "bind") return;
     const active = document.activeElement;
@@ -17552,10 +17566,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     let to;
     if (reason != null && sels.length) to = (_a3 = sels.find((b) => b.dataset.reason === reason)) != null ? _a3 : sels[0];
     else if (tsFailedHere()) to = bindRetryBtn();
-    else if (bindSkipMode()) to = (_b = sels[0]) != null ? _b : null;
     else if (bindZero()) to = null;
     else if (reason != null) to = chipOn ? chip : bindEmptyBtn();
-    else to = (_c = $2("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _c : bindEmptyBtn();
+    else to = (_b = $2("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _b : bindEmptyBtn();
     (to != null ? to : $2("btnSubBack")).focus({ preventScroll: true });
   }
   $2("bindSkipToggle").addEventListener("click", () => {
@@ -18481,14 +18494,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     bindFocusFirst();
   }
   function bindFocusFirst() {
-    var _a3, _b, _c;
+    var _a3, _b;
     if (!bindFocusPending || activeTab !== "select" || selSub !== "bind") return;
     const a = document.activeElement;
     if (a instanceof HTMLElement && a !== document.body && a !== bindFocusFrom && !goneEl(a)) {
       bindFocusPending = false;
       return;
     }
-    const row = bindZero() ? (_a3 = $2("bindSkips").querySelector(".skip-sel")) != null ? _a3 : $2("btnSubBack") : (_c = (_b = $2("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _b : bindEmptyBtn()) != null ? _c : bindRetryBtn();
+    const row = bindZero() ? $2("btnSubBack") : (_b = (_a3 = $2("bindTree").querySelector('[data-tkey][tabindex="0"]')) != null ? _a3 : bindEmptyBtn()) != null ? _b : bindRetryBtn();
     if (!row) return;
     bindFocusPending = false;
     row.focus({ preventScroll: true });
@@ -18503,7 +18516,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (!bindPreviewed) return "";
     const c = bindCardCounts();
     if (bindTsOnly()) return c.t ? t("v4.tsPlaces", { t: c.t }) : "";
-    if (bindSkipMode()) return t("v4.fixPlaces", { s: c.s });
     return c.m ? t("v4.linkPlaces", { m: c.m }) : "";
   }
   function setSubRight(name, tail, sep) {
@@ -18527,7 +18539,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function renderSubHead() {
     const titles = { bind: "v4.subBind", rename: "v4.rename", make: "make.title" };
     if (selSub === "home") return;
-    $2("subTitle").textContent = selSub === "bind" && bindSkipMode() ? t("v4.skippedTitle") : t(titles[selSub]);
+    $2("subTitle").textContent = t(titles[selSub]);
     const name = baseline ? baseLabel() : "";
     if (selSub === "make") setSubRight(name, name ? t("make.subRight") : "", "");
     else if (selSub === "rename") setSubRight(name, renameFor === baseKey() ? t("rename.subRight", { n: renameRows().length }) : "", " \xB7 ");
@@ -24672,6 +24684,28 @@ button.ds-tag { border: 0; cursor: pointer; }
       sp.append(`${t("v4.offlineText")} \xB7 `, rd);
       return [sp];
     };
+    const decimalLine = () => {
+      const dl = decimalSkipLine(skipListRows().fix, (k) => {
+        var _a3;
+        return new Set(bindSkips.filter((x) => x.reason === k).map((x) => x.nodeId)).size < ((_a3 = bindSkipLayers[k]) != null ? _a3 : 0);
+      });
+      if (!(dl.d > 0)) return [];
+      const sp = document.createElement("span");
+      sp.dataset.k = "decimal";
+      sp.append(t("v4.decimalSkipped", { d: dl.d }));
+      if (dl.ids.length) {
+        const ids = dl.ids;
+        const a = selLink(t("bind.skipSelectBtn"), () => {
+          selectStatusTarget = "list";
+          send({ type: "SELECT_NODES", ids });
+        });
+        a.dataset.k = "decimal-sel";
+        const names = dl.names.slice(0, 5).join(", ");
+        a.title = t(ids.length > 5 ? "bind.skipChipTipMore" : "bind.skipChipTip", { count: ids.length, names }) + (dl.capped ? t("bind.skipCappedTip", { shown: ids.length }) : "");
+        sp.append(" \xB7 ", a);
+      }
+      return [sp];
+    };
     const doneTitle = (key) => usageMap && deletedUse.count > 0 ? t("v4.noNewLinks") : t(key);
     if (m === 0 && n === 0 && s === 0) {
       selTodo.view = true;
@@ -24681,17 +24715,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     if (m === 0 && n === 0) {
       selTodo.view = true;
-      const v = selLink(t("v4.view"), (el2) => {
-        bindSkipsOpen = true;
-        showSelSub("bind", el2);
-        renderBindTree();
-      });
-      v.dataset.k = "skips";
-      const fix = document.createElement("span");
-      fix.className = "fix-line";
-      fix.append(`${t("v4.fixPlaces", { s })} \xB7 `, v);
       const mb = markMains(boundMains());
-      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, ...instLine(), fix, ...offLine()] }))));
+      put(markOk(mainsSub(selCard({ title: doneTitle("v4.allLinked"), cls: "done", subs: [...mb, ...instLine(), ...decimalLine(), ...offLine()] }))));
       return;
     }
     lastMainsBound = null;

@@ -58,7 +58,7 @@ export interface SkipRow {
   items: SkipItem[];
 }
 /**
- * 건너뛴 곳 목록의 손볼 곳 줄(§4.2 "줄 수 = 칩 수와 같은 셈") — 칩 · 목록 · 건너뛴 곳 모습이 함께 쓴다.
+ * 건너뛴 곳 목록의 손볼 곳 줄(§4.2 "줄 수 = 칩 수와 같은 셈") — 칩 · 목록 · 카드 1 소수 줄(B.140)이 함께 쓴다.
  * 줄의 수는 사유별 곳 수에서 텍스트 스타일 후보 레이어의 글자 종류 항목을 뺀 수(카드 1의 `ds`와 같은 근사 — 건너뜀 목록 기준).
  * 0인 줄은 없다. 텍스트 스타일만 모습이면 줄이 없다. 그대로 둬도 되는 곳 사유는 보지 않는다(SK-D1).
  */
@@ -77,6 +77,35 @@ export function skipRowCounts(
     if (n > 0) fix.push({ key, n, items });
   }
   return { fix };
+}
+
+/** 소수 줄의 사유(ia-v4 §4.1 "소수 줄(B.140)" SD-D2) — 손볼 곳 가운데 소수 값 · 소수 크기만(삭제된 변수는 카드 3이 맡는다). */
+export const DECIMAL_SKIP_REASONS: readonly string[] = ['fraction', 'size-fraction'];
+/**
+ * 카드 1 소수 줄(SD-D1 · SD-D2 · SD-D4) — 건너뛴 곳 줄(`skipRowCounts`) 가운데 소수 두 줄의 곳 수 합(d)과
+ * [Select layers]가 고를 레이어(같은 레이어는 한 번, 처음 나온 이름 · 순서). capped = 두 사유 중 하나라도 레이어 목록이 잘림.
+ */
+export function decimalSkipLine(
+  rows: readonly SkipRow[],
+  capped: (key: string) => boolean = () => false,
+): { d: number; ids: string[]; names: string[]; capped: boolean } {
+  let d = 0;
+  const ids: string[] = [];
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let cut = false;
+  for (const r of rows) {
+    if (!DECIMAL_SKIP_REASONS.includes(r.key)) continue;
+    d += r.n;
+    if (capped(r.key)) cut = true;
+    for (const x of r.items) {
+      if (seen.has(x.nodeId)) continue;
+      seen.add(x.nodeId);
+      ids.push(x.nodeId);
+      names.push(x.name);
+    }
+  }
+  return { d, ids, names, capped: cut };
 }
 
 /** 사유 × 종류별 자리 수(APPLY_RESULT.counts). */

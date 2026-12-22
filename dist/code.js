@@ -899,6 +899,8 @@
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
     "v4.offlineText": "Some text wasn't read while offline",
     // ia-v4 §4.1 "오프라인 읽기" ③ — 글꼴 시간 초과(font-offline) 레이어가 있을 때 카드 1 회색 줄
+    "v4.decimalSkipped": "{d} decimal {d#value|values} skipped",
+    // ia-v4 §4.1 "소수 줄(B.140)" SD-D1 — 카드 1 m = n = 0의 회색 줄
     "v4.instSkipped": "Didn't count inside {k} {k#instance|instances}",
     // ia-v4 §4.1 "인스턴스 안쪽 줄(B.102)" IK-D2
     "v4.linkN": "Connect {n} {n#spot|spots}",
@@ -914,7 +916,6 @@
     "v4.nothingToLink": "No values to connect",
     "v4.fixPlacesChip": "To fix {s}",
     "v4.skipFixHead": "To fix",
-    "v4.skippedTitle": "Skipped spots",
     "reasonHelp.fraction": "Round to a whole number to connect",
     "reasonHelp.size-fraction": "Use a whole-number size to connect",
     "reasonHelp.deleted-var": "Use \u201CDisconnect\u201D on the Selection tab",
@@ -931,8 +932,6 @@
     "v4.reread": "Read again",
     "v4.tsReadFailed": "Couldn't read text styles",
     // B.73 — 로컬 변수 0개 텍스트 스타일 미리보기 실패 줄
-    "v4.fixPlaces": "{s} {s#spot|spots} to fix",
-    "v4.view": "View",
     "v4.usesTip": "Includes layers inside instances",
     "v4.places": "{n} {n#spot|spots}",
     "v4.deletedN": "{n} {n#spot|spots} connected to deleted variables",
