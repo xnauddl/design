@@ -275,6 +275,7 @@ export type UiToCode = (
   | { type: 'FIND_VAR_USERS'; reqId: number; varIds: string[]; nodeIds: string[]; limit: number }
   // 사용 레이어 선택 / 별칭으로 쓰는 레이어 선택 — 그때 새로 찾아 최대 200개 선택(응답은 SELECT_RESULT).
   | { type: 'SELECT_VAR_USERS'; varIds: string[]; nodeIds: string[] }
+  | { type: 'FONT_WAIT_RESET'; reqId?: number } // 사용자 찾기 — 글꼴 시간 초과 기억 지우기(ia-v4 §4.1 "오프라인 읽기" ④)
   | { type: 'CANCEL'; op?: 'unused' | 'import' } // UX6: 진행 중 작업 취소 요청. op 'unused' = 안 쓰는 변수 읽기 · 확인만(docs/unused-vars.md §5) · 'import' = JSON 가져오기 쓰기(docs/json-import.md §2)
   // JSON 가져오기(docs/json-import.md §7 — B.128): 견주기(쓰지 않음) · 가져오기(켠 줄 id + 미리보기 때 묶음 — 다시 견줘 막기)
   | { type: 'IMPORT_PREVIEW'; reqId: number; items: ImportItem[]; fields: FieldItem[] }

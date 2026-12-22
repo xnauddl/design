@@ -4072,6 +4072,46 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.close();
 }
 
+{
+  // 2026-12-22 오프라인 실기 — 선택 읽기 답이 오지 않으면 20초 뒤 "Couldn't read the selection · Read again"(진행이 오면 다시 20초).
+  const p = await open(560, 'select');
+  await p.clock.install();
+  await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await recv(p, { ...sel(1, 2), scanned: 40, ids: ['1:2'] });
+  await p.clock.runFor(600);
+  const ap = (await sent(p, 'APPLY')).at(-1);
+  check('오프라인 읽기 — 찾기 보냄 · 카드 "Reading selection…"', !!ap && ap.preview === true && (await p.textContent('#selCards')).includes('Reading selection…'), await p.textContent('#selCards'));
+  await p.clock.runFor(15000);
+  await recv(p, { type: 'PROGRESS', op: 'bind', done: 50, total: 400 }); // 진행 → 다시 20초
+  await p.clock.runFor(15000);
+  check('오프라인 읽기 — 진행이 온 뒤 20초 안이면 아직 읽는 중', (await p.textContent('#selCards')).includes('Reading selection…'), await p.textContent('#selCards'));
+  await p.clock.runFor(6000);
+  const txt = await p.textContent('#selCards');
+  check('오프라인 읽기 — 답 없이 20초 → "Couldn\'t read the selection" · [Read again]', txt.includes("Couldn't read the selection") && !txt.includes('Reading selection…') && (await p.$$eval('#selCards button', (bs) => bs.some((b) => b.textContent.trim() === 'Read again'))), txt);
+  await recv(p, { type: 'APPLY_RESULT', preview: true, reqId: ap.reqId, bound: 0, skipped: 0, candidates: [], counts: {}, skips: [] });
+  await recv(p, { type: 'TEXT_STYLES_PREVIEW', reqId: ap.reqId, rows: [] });
+  check('오프라인 읽기 — 늦게 온 옛 답은 버림(실패 카드 그대로)', (await p.textContent('#selCards')).includes("Couldn't read the selection"), await p.textContent('#selCards'));
+  const n = (await sent(p, 'APPLY')).length;
+  await p.click('#selCards button:has-text("Read again")');
+  await p.clock.runFor(100);
+  check('오프라인 읽기 — [Read again] → 새 찾기 · 읽는 중', (await sent(p, 'APPLY')).length === n + 1 && (await p.textContent('#selCards')).includes('Reading selection…'), await p.textContent('#selCards'));
+  // ③ 오프라인 줄 — 글꼴 시간 초과(font-offline) 레이어가 있으면 ✓ 모습이어도 회색 줄 + [Read again]
+  const ap2 = (await sent(p, 'APPLY')).at(-1);
+  await recv(p, { type: 'APPLY_RESULT', preview: true, reqId: ap2.reqId, bound: 0, skipped: 2, candidates: [], counts: {}, skips: [], skipLayers: { 'font-offline': 2 } });
+  await recv(p, { type: 'TEXT_STYLES_PREVIEW', reqId: ap2.reqId, rows: [] });
+  await p.clock.runFor(100);
+  const off = await p.textContent('#selCards');
+  check('오프라인 읽기 ③ — font-offline → 카드 1 "Some text wasn\'t read while offline · Read again"', off.includes("Some text wasn't read while offline · Read again") && off.includes('✓'), off);
+  const n2 = (await sent(p, 'APPLY')).length;
+  const r2 = (await sent(p, 'FONT_WAIT_RESET')).length;
+  await p.click('[data-k="offline-read"]');
+  await p.clock.runFor(100);
+  check('오프라인 읽기 ③ — [Read again] → 새 찾기', (await sent(p, 'APPLY')).length === n2 + 1);
+  check('오프라인 읽기 ④ — [Read again] → 글꼴 기억 지움(FONT_WAIT_RESET)이 찾기보다 먼저', (await sent(p, 'FONT_WAIT_RESET')).length === r2 + 1);
+  await p.close();
+}
+
 /* ---------- B.119 내보내기 단추 자리 — 변수 탭 머리 줄(ia-v4 §2.13 EX-D1–EX-D5) ---------- */
 {
   const p = await open(560, 'variables');
@@ -4085,7 +4125,9 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   });
   check('B.119 EX-D1 · EX-D2 [내보내기] — 머리 줄 검색 뒤 · [가져오기](B.128) 앞 · 탭 줄에 없음 · 아이콘 단추 클래스 · 24×24 · 툴팁 · 이름 "코드로 내보내기"', ex.inHead && !ex.inTabBar && ex.prev === 'searchBox' && ex.next === 'btnHeadImport' && ex.cls && ex.w === 24 && ex.h === 24 && ex.title === 'Export as code' && ex.label === 'Export as code', JSON.stringify(ex));
   const svg = await p.$eval('#btnHeadExport svg', (e) => e.innerHTML);
-  check('B.119 EX-D2 아이콘 download(Lucide — 아래 화살표 + 받침)', /M12 15V3/.test(svg) && !/M15 3h6v6/.test(svg), svg);
+  check('B.119 EX-D2 아이콘 upload(2026-12-22 사용자 — 내보내기 = 위 화살표 + 받침)', /M12 3v12/.test(svg) && !/M12 15V3/.test(svg), svg);
+  const impSvg = await p.$eval('#btnHeadImport svg', (e) => e.innerHTML);
+  check('B.128 [가져오기] 아이콘 download(2026-12-22 사용자 — 가져오기 = 아래 화살표 + 받침)', /M12 15V3/.test(impSvg) && !/M12 3v12/.test(impSvg), impSvg);
   // EX-D3 — 같은 팝업 · 닫으면 포커스 이 단추
   await p.click('#btnHeadExport');
   await p.waitForTimeout(60);
