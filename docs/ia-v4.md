@@ -9113,6 +9113,6 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] 정할 것 묻기(Q1 아이콘 통째 + swap · Q2 색 = Variant · Q3 미리 채움 = 색 이름 · 안쪽 Frame은 아이콘만 Component) · 대략 시안 `/mnt/project-files/b138/rough/b138-rough.png` 방향 OK
 - [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(8회차: 중대 17 → 8 → 4 → 2 → 2 → 2 → 1 → 0 · 남은 사소 1 — 부모 품음 줄 자리, 구현 때 고침). 사용자 카드 CG38-D6(아이콘만 다른 묶음 = Component 1 + swap · 좁힘은 Icon 자리 단위만)
-- [ ] 정밀 시안(2 미리보기 "Frame 29 × 3" 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
+- [ ] 정밀 시안 6장 `/mnt/project-files/b138/v1/`(사용자 확인 대기) — (2 미리보기 "Frame 29 × 3" 줄 · Properties 탭 Icon swap · 단일 줄 꼬리 · 3 만들기 요약 · 만들어진 Set + Icon 줄)
 - [ ] 구현 · 테스트(§3.9 ⑫) · 4검사 · `dist/`
 - [ ] 실기(§3.9 ⑬ ①–⑦ — swap 기본값 · 크기 · 위치 확인 포함)
