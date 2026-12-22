@@ -279,10 +279,56 @@ export function toggleSingle(p: CgPlan, key: string): CgPlan {
 
 /** 4단계 요약 "만들 것 {n}개 · Set {a} · 단일 {b}"(생성 단위 수). */
 export function scopeSummary(a: CgAnalysis, p: CgPlan): { n: number; a: number; b: number } {
-  const sets = p.drafts.filter((d) => d.state === 'yes' && effectiveCombos(p, d).length > 0).length;
+  const locks = rowLocks(a, p);
+  const sets = p.drafts.filter((d) => d.state === 'yes' && effectiveCombos(p, d).length > 0 && !locks.sets.has(d.key)).length;
   const list = new Set(singleList(a, p).map((s) => s.key));
-  const singles = p.pickSingles.filter((k) => list.has(k)).length;
+  const singles = p.pickSingles.filter((k) => list.has(k) && !locks.singles.has(k)).length;
   return { n: sets + singles, a: sets, b: singles };
+}
+
+/* ---------- B.138 §3.9 ⑤ · ⑥ — 켠 Icon 자리 · swap 묶음이 잠그는 줄 ---------- */
+const isInside = (inner: LayerPath, outer: LayerPath): boolean => inner.length > outer.length && outer.every((x, i) => inner[i] === x);
+/** swap 초안이 켜졌나(pickSets[key] = [''] — 섞임 없음). */
+export function swapOn(p: CgPlan, d: GroupDraft): boolean {
+  return d.kind === 'swap' && d.state === 'yes' && !!d.taken && (p.pickSets[d.key] ?? []).includes('');
+}
+/** 잠긴 줄 — 단일 열쇠 · Set 초안 열쇠 → 꼬리(icon = cg.iconSlotTail · swapInner = cg.swapInnerTail)와 그 단위 id. 끈 것으로 보고 만들지 않는다(저장 값은 그대로). */
+export interface RowLocks { singles: Map<string, { tail: 'icon' | 'swapInner'; unit: string }>; sets: Map<string, { tail: 'swapInner'; unit: string }> }
+export function rowLocks(a: CgAnalysis, p: CgPlan): RowLocks {
+  const singles: RowLocks['singles'] = new Map();
+  const sets: RowLocks['sets'] = new Map();
+  const swapRoots: { path: LayerPath; unit: string }[] = [];
+  a.groups.forEach((g, gi) => {
+    const d = p.drafts[gi];
+    if (!d) return;
+    if (swapOn(p, d)) {
+      const unit = `swap:${d.key}`;
+      for (const m of g.members) {
+        swapRoots.push({ path: m, unit });
+        for (const sl of g.iconSlots ?? []) singles.set(pathKey([...m, ...sl.rel.split('.').map(Number)]), { tail: 'icon', unit });
+      }
+      return;
+    }
+    if (d.kind === 'set' && g.colorAxis && g.iconSlots?.length && d.state === 'yes' && effectiveCombos(p, d).length) {
+      const unit = `set:${d.key}`;
+      for (const f of takenCombos(d).found) for (const sl of g.iconSlots) singles.set(pathKey([...g.members[f.member], ...sl.rel.split('.').map(Number)]), { tail: 'icon', unit });
+    }
+  });
+  if (swapRoots.length) {
+    for (const c of a.candidates) {
+      const k = pathKey(c.path);
+      if (singles.has(k)) continue;
+      const r = swapRoots.find((x) => isInside(c.path, x.path));
+      if (r) singles.set(k, { tail: 'swapInner', unit: r.unit });
+    }
+    a.groups.forEach((g, gi) => {
+      const d = p.drafts[gi];
+      if (!d || d.kind === 'swap' || !g.members.length) return;
+      const rs = g.members.map((m) => swapRoots.find((x) => isInside(m, x.path)));
+      if (rs.every(Boolean)) sets.set(d.key, { tail: 'swapInner', unit: rs[0]!.unit });
+    });
+  }
+  return { singles, sets };
 }
 
 /* ---------- 생성 계획(§4.5 — B.107a는 VARIANT 속성 · 조합만, 값 · 매핑 · 승인은 뒤 B) ---------- */
@@ -358,9 +404,10 @@ export function makeSingleUnit(c: CgCandidate): CgGenUnit {
 
 export function buildPlan(a: CgAnalysis, p: CgPlan, analysisVersion = 'memory'): CgGenerationPlan {
   const units: CgGenUnit[] = [];
+  const locks = rowLocks(a, p);
   a.groups.forEach((g, gi) => {
     const d = p.drafts[gi];
-    if (!d || d.state !== 'yes' || !d.taken) return;
+    if (!d || d.state !== 'yes' || !d.taken || locks.sets.has(d.key)) return;
     const sel = effectiveCombos(p, d);
     if (!sel.length) return;
     const u = d.kind === 'swap' ? makeSwapUnit(a, g, d) : makeSetUnit(a, g, d, sel);
@@ -369,7 +416,7 @@ export function buildPlan(a: CgAnalysis, p: CgPlan, analysisVersion = 'memory'):
   const list = new Set(singleList(a, p).map((s) => s.key));
   for (const c of a.candidates) {
     const key = pathKey(c.path);
-    if (!list.has(key) || !p.pickSingles.includes(key)) continue;
+    if (!list.has(key) || !p.pickSingles.includes(key) || locks.singles.has(key)) continue;
     units.push(makeSingleUnit(c));
   }
   return { analysisVersion, planVersion: p.version, units, approval: [] };

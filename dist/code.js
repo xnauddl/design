@@ -745,6 +745,12 @@
     "cg.applyEx.layout": "Can't move the position to an instance",
     "cg.applyEx.values": "Can't move values to an instance",
     "cg.applyEx.vars": "Can't move variable connections",
+    "cg.applyEx.iconMissing": "No matching icon",
+    "cg.diff.icon": "{k} {k#icon|icons}",
+    "cg.iconSlotTail": "Used as Icon in {name}",
+    "cg.makeIcons": " \xB7 {n} {n#icon|icons}",
+    "cg.anSwapTail": "One component \xB7 Swap Icon",
+    "cg.swapInnerTail": "Part of {name}",
     "cg.applyChecking": "Checking targets\u2026",
     "cg.applyEmpty": "No targets \u2014 select on the canvas, then add",
     "cg.applyAddSel": "Add selection",
@@ -15019,6 +15025,7 @@
   }
 
   // src/component/iconkey.ts
+  var GEN_ICON_KEY = "dsl.cg.genIcon";
   var r22 = (v) => typeof v === "number" ? String(Math.round(v * 100) / 100) : "";
   function hash32(s) {
     let h = 2166136261;
@@ -15055,6 +15062,11 @@
     };
     walk3(icon, 0);
     return parts.join("#");
+  }
+  function iconCompName(layerName) {
+    const tail = layerName.slice(layerName.lastIndexOf(":") + 1).trim();
+    const base = tail || layerName.trim();
+    return base ? `Icon / ${base}` : "Icon";
   }
 
   // src/component/scan.ts
@@ -15846,6 +15858,57 @@
     if (tk.axes.length) walk3(0, []);
     return { found, missing, total };
   }
+  function effectiveCombos(p, d) {
+    var _a;
+    const { found } = takenCombos(d);
+    const picked = new Set((_a = p.pickSets[d.key]) != null ? _a : []);
+    const sel = found.filter((f) => picked.has(f.combo));
+    if (!sel.length) return [];
+    const def = found.find((f) => f.isDefault);
+    return found.filter((f) => picked.has(f.combo) || f === def).map((f) => f.combo);
+  }
+  var isInside = (inner, outer) => inner.length > outer.length && outer.every((x, i) => inner[i] === x);
+  function swapOn(p, d) {
+    var _a;
+    return d.kind === "swap" && d.state === "yes" && !!d.taken && ((_a = p.pickSets[d.key]) != null ? _a : []).includes("");
+  }
+  function rowLocks(a, p) {
+    const singles = /* @__PURE__ */ new Map();
+    const sets = /* @__PURE__ */ new Map();
+    const swapRoots = [];
+    a.groups.forEach((g, gi) => {
+      var _a, _b;
+      const d = p.drafts[gi];
+      if (!d) return;
+      if (swapOn(p, d)) {
+        const unit = `swap:${d.key}`;
+        for (const m of g.members) {
+          swapRoots.push({ path: m, unit });
+          for (const sl of (_a = g.iconSlots) != null ? _a : []) singles.set(pathKey([...m, ...sl.rel.split(".").map(Number)]), { tail: "icon", unit });
+        }
+        return;
+      }
+      if (d.kind === "set" && g.colorAxis && ((_b = g.iconSlots) == null ? void 0 : _b.length) && d.state === "yes" && effectiveCombos(p, d).length) {
+        const unit = `set:${d.key}`;
+        for (const f of takenCombos(d).found) for (const sl of g.iconSlots) singles.set(pathKey([...g.members[f.member], ...sl.rel.split(".").map(Number)]), { tail: "icon", unit });
+      }
+    });
+    if (swapRoots.length) {
+      for (const c of a.candidates) {
+        const k = pathKey(c.path);
+        if (singles.has(k)) continue;
+        const r = swapRoots.find((x) => isInside(c.path, x.path));
+        if (r) singles.set(k, { tail: "swapInner", unit: r.unit });
+      }
+      a.groups.forEach((g, gi) => {
+        const d = p.drafts[gi];
+        if (!d || d.kind === "swap" || !g.members.length) return;
+        const rs = g.members.map((m) => swapRoots.find((x) => isInside(m, x.path)));
+        if (rs.every(Boolean)) sets.set(d.key, { tail: "swapInner", unit: rs[0].unit });
+      });
+    }
+    return { singles, sets };
+  }
 
   // src/component/validate.ts
   var BAD = /[=,]/;
@@ -15880,8 +15943,14 @@
   function recommendPlan(snap, a, base = initPlan(snap, a)) {
     var _a, _b;
     let p = base;
+    base.drafts.forEach((d, gi) => {
+      var _a2, _b2;
+      if (d.kind !== "swap" || d.state === "yes" || ((_b2 = (_a2 = a.groups[gi]) == null ? void 0 : _a2.members.length) != null ? _b2 : 0) < 2) return;
+      p = turnOnSet(p, d.key);
+    });
     for (const d of base.drafts) {
       if (d.kind !== "set" || d.state === "yes") continue;
+      if (rowLocks(a, p).sets.has(d.key)) continue;
       const q = turnOnSet(p, d.key);
       if (q !== p && ((_b = (_a = q.pickSets[d.key]) == null ? void 0 : _a.length) != null ? _b : 0) >= 2) p = q;
     }
@@ -16312,7 +16381,7 @@
   }
   var expected = (p) => p.kind === "TEXT" ? p.defaultText : p.kind === "BOOLEAN" ? p.defaultOn : p.mainKey;
   async function propsStillFit(u) {
-    var _a;
+    var _a, _b, _c;
     for (const mem of u.variants.members) {
       if (!u.variants.selected.includes(mem.combo)) continue;
       const src = await figma.getNodeByIdAsync(mem.nodeId).catch(() => null);
@@ -16320,18 +16389,31 @@
       for (const p of (_a = u.props) != null ? _a : []) {
         const node = nodeAt2(src, p.layerPath);
         if (!node) return false;
+        if (p.iconSlot) {
+          const want = slotKey2(u, p.layerPath, mem.combo);
+          if (node.type !== "FRAME" && node.type !== "GROUP" || !want || iconKeyOf(node) !== want) return false;
+          continue;
+        }
+        if (p.perVariant) {
+          if (node.type !== "TEXT" || node.characters !== ((_c = (_b = p.textByCombo) == null ? void 0 : _b[mem.combo]) != null ? _c : p.defaultText)) return false;
+          continue;
+        }
         if (await valueOf(node, p) !== expected(p)) return false;
       }
     }
     return true;
+  }
+  function slotKey2(u, path, combo) {
+    var _a, _b;
+    return (_b = (_a = u.iconSlots) == null ? void 0 : _a.find((sl) => pathKey(sl.path) === pathKey(path))) == null ? void 0 : _b.byCombo[combo];
   }
   async function loadFonts(t2) {
     if (t2.fontName === figma.mixed) await Promise.all(t2.getRangeAllFontNames(0, t2.characters.length).map((f) => figma.loadFontAsync(f)));
     else await figma.loadFontAsync(t2.fontName);
   }
   var FIELD2 = { TEXT: "characters", BOOLEAN: "visible", INSTANCE_SWAP: "mainComponent" };
-  async function applyProps(u, top, comps) {
-    var _a, _b, _c, _d, _e;
+  async function applyProps(u, top, comps, icons = /* @__PURE__ */ new Map()) {
+    var _a, _b, _c, _d, _e, _f, _g;
     const list = (_a = u.props) != null ? _a : [];
     const made = [];
     if (!list.length) return made;
@@ -16339,42 +16421,96 @@
       const defComp = (_b = comps.get(u.variants.defaultCombo)) != null ? _b : [...comps.values()][0];
       for (const p of list) {
         const targets = [];
-        for (const c of comps.values()) {
+        const combos = [];
+        for (const [combo, c] of comps) {
           const n = nodeAt2(c, p.layerPath);
           if (!n) throw new Error("propFail");
           targets.push(n);
+          combos.push(combo);
         }
         const before = await Promise.all(targets.map((n) => valueOf(n, p)));
-        if (before.some((v) => v === null || v !== expected(p))) throw new Error("propFail");
+        const loose = !!p.iconSlot || !!p.perVariant;
+        if (before.some((v) => v === null || !loose && v !== expected(p))) throw new Error("propFail");
         let id;
         let defVal;
-        if (p.kind === "TEXT") id = top.addComponentProperty(p.name, "TEXT", defVal = (_c = p.defaultText) != null ? _c : "");
-        else if (p.kind === "BOOLEAN") id = top.addComponentProperty(p.name, "BOOLEAN", defVal = p.defaultOn === true);
-        else {
+        const defCombo = u.variants.defaultCombo;
+        let okAfter = (i, v) => v === before[i];
+        if (p.kind === "TEXT") {
+          id = top.addComponentProperty(p.name, "TEXT", defVal = (_c = p.defaultText) != null ? _c : "");
+          if (p.perVariant) okAfter = (i, v) => combos[i] === defCombo ? v === p.defaultText : v === p.defaultText || v === before[i];
+        } else if (p.kind === "BOOLEAN") id = top.addComponentProperty(p.name, "BOOLEAN", defVal = p.defaultOn === true);
+        else if (p.iconSlot) {
+          const sl = (_d = u.iconSlots) == null ? void 0 : _d.find((x) => pathKey(x.path) === pathKey(p.iconSlot.path));
+          const defKey = (_e = sl == null ? void 0 : sl.byCombo[defCombo]) != null ? _e : sl == null ? void 0 : sl.byCombo[combos[0]];
+          const defIcon = defKey ? icons.get(defKey) : void 0;
+          if (!sl || !defIcon) throw new Error("propFail");
+          const keys = [...icons.keys()].filter((k) => Object.values(sl.byCombo).includes(k));
+          id = top.addComponentProperty(p.name, "INSTANCE_SWAP", defVal = defIcon.id, { preferredValues: keys.map((k) => ({ type: "COMPONENT", key: icons.get(k).key })) });
+          okAfter = (i, v) => combos[i] === defCombo ? v === defIcon.key : v === defIcon.key || v === before[i];
+        } else {
           const inst = defComp ? nodeAt2(defComp, p.layerPath) : null;
           const main = (inst == null ? void 0 : inst.type) === "INSTANCE" ? await inst.getMainComponentAsync() : null;
           if (!main) throw new Error("propFail");
-          const pref = ((_d = main.parent) == null ? void 0 : _d.type) === "COMPONENT_SET" ? { type: "COMPONENT_SET", key: main.parent.key } : { type: "COMPONENT", key: main.key };
+          const pref = ((_f = main.parent) == null ? void 0 : _f.type) === "COMPONENT_SET" ? { type: "COMPONENT_SET", key: main.parent.key } : { type: "COMPONENT", key: main.key };
           id = top.addComponentProperty(p.name, "INSTANCE_SWAP", defVal = main.id, { preferredValues: [pref] });
         }
         made.push({ id, name: p.name, kind: p.kind, def: defVal });
         const field = FIELD2[p.kind];
         for (const n of targets) {
           if (p.kind === "TEXT") await loadFonts(n);
-          n.componentPropertyReferences = __spreadProps(__spreadValues({}, (_e = n.componentPropertyReferences) != null ? _e : {}), { [field]: id });
+          n.componentPropertyReferences = __spreadProps(__spreadValues({}, (_g = n.componentPropertyReferences) != null ? _g : {}), { [field]: id });
         }
         const def = top.componentPropertyDefinitions[id];
         if (!def || def.type !== p.kind) throw new Error("propFail");
         const after = await Promise.all(targets.map((n) => valueOf(n, p)));
         if (targets.some((n, i) => {
           var _a2;
-          return ((_a2 = n.componentPropertyReferences) == null ? void 0 : _a2[field]) !== id || after[i] !== before[i];
+          return ((_a2 = n.componentPropertyReferences) == null ? void 0 : _a2[field]) !== id || !okAfter(i, after[i]);
         })) throw new Error("propFail");
       }
       return made;
     } catch (e) {
       throw new Error("propFail");
     }
+  }
+  async function setInstanceValues(inst, src, iconOf) {
+    const vals = {};
+    const texts = [];
+    let res = "ok";
+    const walk3 = (n, s, top) => {
+      var _a, _b;
+      if (!top) {
+        const refs = (_a = n.componentPropertyReferences) != null ? _a : {};
+        if (refs.characters && n.type === "TEXT" && (s == null ? void 0 : s.type) === "TEXT") {
+          vals[refs.characters] = s.characters;
+          texts.push(n);
+        }
+        if (refs.mainComponent && n.type === "INSTANCE" && s && (s.type === "FRAME" || s.type === "GROUP")) {
+          const comp = iconOf(iconKeyOf(s));
+          if (comp) vals[refs.mainComponent] = comp.id;
+          else res = "iconMissing";
+        }
+        if (n.type === "INSTANCE") return;
+      }
+      ((_b = n.children) != null ? _b : []).forEach((c, i) => {
+        var _a2, _b2;
+        return walk3(c, s ? (_b2 = ((_a2 = s.children) != null ? _a2 : [])[i]) != null ? _b2 : null : null, false);
+      });
+    };
+    walk3(inst, src, true);
+    if (res !== "ok") return res;
+    if (!Object.keys(vals).length) return "ok";
+    try {
+      for (const t2 of texts) await loadFonts(t2);
+    } catch (e) {
+      return "font";
+    }
+    try {
+      inst.setProperties(vals);
+    } catch (e) {
+      return "font";
+    }
+    return "ok";
   }
 
   // src/component/generate.ts
@@ -16389,6 +16525,10 @@
   var GEN_DONE_KEY = "dsl.cg.genDone";
   var GEN_UNIT_KEY = "dsl.cg.genUnit";
   var COMPONENTS_PAGE = "Components";
+  var slotPaths = (u) => {
+    var _a;
+    return ((_a = u.iconSlots) != null ? _a : []).map((sl) => sl.path);
+  };
   var pad2 = (n) => String(n).padStart(2, "0");
   function sectionNameFor(t2, existing) {
     const d = new Date(t2);
@@ -16479,7 +16619,7 @@
   }
   var overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   async function verifyUnit(a) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const { unit, top, comps } = a;
     const bad = () => {
       throw new Error("verify");
@@ -16488,12 +16628,22 @@
       if (!alive4(c) || c.type !== "COMPONENT") bad();
       if (unit.kind === "set" ? c.parent !== top : c.parent !== a.section) bad();
       const links = ((_a = unit.links) != null ? _a : []).filter((x) => x.combo === combo);
-      if (structSig(c, links.map((x) => x.path)) !== a.base.get(combo)) bad();
+      if (structSig(c, [...links.map((x) => x.path), ...slotPaths(unit)]) !== a.base.get(combo)) bad();
+      for (const sl of (_b = unit.iconSlots) != null ? _b : []) {
+        const spot = nodeAt3(c, sl.path);
+        if (!spot || spot.type !== "INSTANCE") bad();
+        const main = await spot.getMainComponentAsync().catch(() => null);
+        const ok = new Set(Object.values(sl.byCombo).map((k) => {
+          var _a2;
+          return (_a2 = a.icons.get(k)) == null ? void 0 : _a2.id;
+        }));
+        if (!main || !ok.has(main.id)) bad();
+      }
       for (const ln of links) {
         const spot = nodeAt3(c, ln.path);
         if (!spot || spot.type !== "INSTANCE") bad();
         const main = await spot.getMainComponentAsync().catch(() => null);
-        if (!main || main.id !== ((_c = (_b = a.made.get(ln.unit)) == null ? void 0 : _b.get(ln.childCombo)) == null ? void 0 : _c.id)) bad();
+        if (!main || main.id !== ((_d = (_c = a.made.get(ln.unit)) == null ? void 0 : _c.get(ln.childCombo)) == null ? void 0 : _d.id)) bad();
       }
     }
     if (unit.kind === "set") {
@@ -16524,7 +16674,7 @@
     return countLayers(live, under + 1) === under;
   }
   async function runGeneration(args, io) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
     const store = createGenStore(io.kv, io.now);
     const { plan, names, snapshot, fileName } = args;
     const order = runOrder(plan);
@@ -16718,13 +16868,19 @@
       throw new Error("cg.err.genSave");
     }
     const made = /* @__PURE__ */ new Map();
+    const madeIcons = /* @__PURE__ */ new Map();
     for (const u of rec.units) {
       if (u.state !== "done") continue;
       const unit = byId.get(u.unitId);
       if (!unit) continue;
       const m = /* @__PURE__ */ new Map();
+      const ic = /* @__PURE__ */ new Map();
       for (const id of u.nodeIds) {
         const n2 = await figma.getNodeByIdAsync(id).catch(() => null);
+        if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && n2.getPluginData(GEN_ICON_KEY)) {
+          ic.set(n2.getPluginData(GEN_ICON_KEY), n2);
+          continue;
+        }
         if ((n2 == null ? void 0 : n2.type) === "COMPONENT_SET") for (const c of n2.children) {
           const combo = (_e = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)) == null ? void 0 : _e.combo;
           if (combo !== void 0 && c.type === "COMPONENT") m.set(combo, c);
@@ -16732,7 +16888,9 @@
         if ((n2 == null ? void 0 : n2.type) === "COMPONENT" && ((_f = n2.parent) == null ? void 0 : _f.type) !== "COMPONENT_SET") m.set((_g = unit.variants.selected[0]) != null ? _g : "", n2);
       }
       made.set(u.unitId, m);
+      madeIcons.set(u.unitId, ic);
     }
+    const iconNames = new Set(section.children.filter((c) => c.getPluginData(GEN_ICON_KEY)).map((c) => c.name));
     const todo = rec.units.filter((u) => u.state === "todo");
     const n = todo.length;
     let doneCount = 0;
@@ -16761,21 +16919,56 @@
       half = ur;
       const comps = /* @__PURE__ */ new Map();
       const base = /* @__PURE__ */ new Map();
+      const icons = /* @__PURE__ */ new Map();
       try {
+        if ((_i = unit.iconSlots) == null ? void 0 : _i.length) {
+          const sources = ((_j = unit.swapMembers) == null ? void 0 : _j.length) ? unit.swapMembers.map((sm) => ({ nodeId: sm.nodeId, keyAt: (path) => sm.iconKeys[pathKey(path)] })) : unit.variants.members.filter((m) => unit.variants.selected.includes(m.combo)).map((m) => ({ nodeId: m.nodeId, keyAt: (path) => slotKey2(unit, path, m.combo) }));
+          for (const sl of unit.iconSlots) {
+            for (const sc of sources) {
+              const want = sc.keyAt(sl.path);
+              if (!want || icons.has(want)) continue;
+              const srcRoot = await figma.getNodeByIdAsync(sc.nodeId).catch(() => null);
+              const ic = alive4(srcRoot) ? nodeAt3(srcRoot, sl.path) : null;
+              if (!ic || ic.type !== "FRAME" && ic.type !== "GROUP" || iconKeyOf(ic) !== want) throw new Error("changed");
+              const copy = ic.clone();
+              section.appendChild(copy);
+              ur.nodeIds.push(copy.id);
+              stripCgData(copy);
+              copy.setPluginData(GEN_RUN_KEY, rec.runId);
+              copy.setPluginData(GEN_UNIT_KEY, unit.id);
+              let comp;
+              try {
+                comp = figma.createComponentFromNode(copy);
+              } catch (e) {
+                throw new Error("childFail");
+              }
+              ur.nodeIds[ur.nodeIds.length - 1] = comp.id;
+              let nm = iconCompName(ic.name);
+              for (let k = 2; iconNames.has(nm); k++) nm = `${iconCompName(ic.name)} ${k}`;
+              iconNames.add(nm);
+              comp.name = nm;
+              comp.setPluginData(GEN_RUN_KEY, rec.runId);
+              comp.setPluginData(GEN_UNIT_KEY, unit.id);
+              comp.setPluginData(GEN_ICON_KEY, want);
+              icons.set(want, comp);
+            }
+          }
+        }
+        const iconIds = [...icons.values()].map((c) => c.id);
         for (const mem of unit.variants.members) {
           if (!unit.variants.selected.includes(mem.combo)) continue;
           const src = await figma.getNodeByIdAsync(mem.nodeId);
           if (!alive4(src)) throw new Error("changed");
-          base.set(mem.combo, structSig(src, ((_i = unit.links) != null ? _i : []).filter((x) => x.combo === mem.combo).map((x) => x.path)));
+          base.set(mem.combo, structSig(src, [...((_k = unit.links) != null ? _k : []).filter((x) => x.combo === mem.combo).map((x) => x.path), ...slotPaths(unit)]));
           const clone = src.clone();
           section.appendChild(clone);
           ur.nodeIds.push(clone.id);
           stripCgData(clone);
           clone.setPluginData(GEN_RUN_KEY, rec.runId);
           clone.setPluginData(GEN_UNIT_KEY, unit.id);
-          for (const ln of ((_j = unit.links) != null ? _j : []).filter((x) => x.combo === mem.combo)) {
+          for (const ln of ((_l = unit.links) != null ? _l : []).filter((x) => x.combo === mem.combo)) {
             const target = nodeAt3(clone, ln.path);
-            const main = (_k = made.get(ln.unit)) == null ? void 0 : _k.get(ln.childCombo);
+            const main = (_m = made.get(ln.unit)) == null ? void 0 : _m.get(ln.childCombo);
             if (!target || !main) throw new Error("childFail");
             const parent = target.parent;
             const idx = parent.children.indexOf(target);
@@ -16788,6 +16981,22 @@
               if (Math.round(inst.width) !== Math.round(target.width) || Math.round(inst.height) !== Math.round(target.height)) inst.resize(target.width, target.height);
             } catch (e) {
             }
+            const childIcons = (_n = madeIcons.get(ln.unit)) != null ? _n : /* @__PURE__ */ new Map();
+            if (await setInstanceValues(inst, target, (k) => childIcons.get(k)) !== "ok") throw new Error("childFail");
+            target.remove();
+          }
+          for (const sl of (_o = unit.iconSlots) != null ? _o : []) {
+            const target = nodeAt3(clone, sl.path);
+            const key = slotKey2(unit, sl.path, mem.combo);
+            const main = key ? icons.get(key) : void 0;
+            if (!target || !main) throw new Error("childFail");
+            const parent = target.parent;
+            const idx = parent.children.indexOf(target);
+            const inst = main.createInstance();
+            parent.insertChild(idx, inst);
+            inst.x = target.x;
+            inst.y = target.y;
+            inst.visible = target.visible;
             target.remove();
           }
           const comp = figma.createComponentFromNode(clone);
@@ -16819,25 +17028,36 @@
           set.resizeWithoutConstraints(Math.max(1, sx), Math.max(1, Math.max(...list.map((c) => c.height)) + 48));
           set.setPluginData(GEN_RUN_KEY, rec.runId);
           set.setPluginData(GEN_UNIT_KEY, unit.id);
-          ur.nodeIds = [...list.map((c) => c.id), set.id];
+          ur.nodeIds = [...iconIds, ...list.map((c) => c.id), set.id];
           top = set;
         } else {
           top = [...comps.values()][0];
-          ur.nodeIds = [top.id];
+          ur.nodeIds = [...iconIds, top.id];
         }
-        const propsMade = ((_l = unit.props) != null ? _l : []).length ? await applyProps(unit, top, comps) : [];
-        if (((_m = unit.mappings) != null ? _m : []).length) await applyMappings(unit, comps);
+        const propsMade = ((_p = unit.props) != null ? _p : []).length ? await applyProps(unit, top, comps, icons) : [];
+        if (((_q = unit.mappings) != null ? _q : []).length) await applyMappings(unit, comps);
         top.x = 40;
         top.y = y;
         y += top.height + 80;
+        if (icons.size) {
+          let ix = top.x;
+          const iy = top.y + top.height + 24;
+          for (const c of icons.values()) {
+            c.x = ix;
+            c.y = iy;
+            ix += c.width + 24;
+          }
+          y = iy + Math.max(...[...icons.values()].map((c) => c.height)) + 80;
+        }
         const doneTops = [];
         for (const d of rec.units) {
           if (d.state !== "done" || !d.nodeIds.length) continue;
           const t2 = await figma.getNodeByIdAsync(d.nodeIds[d.nodeIds.length - 1]).catch(() => null);
           if (alive4(t2) && t2.parent === section) doneTops.push(t2);
         }
-        await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops });
+        await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops, icons });
         made.set(unit.id, comps);
+        madeIcons.set(unit.id, icons);
         ur.state = "done";
         half = null;
         doneCount++;
@@ -16920,10 +17140,16 @@
       if (!u.nodeIds.length) continue;
       const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive4);
       const comps = nodes.filter((x) => x.type === "COMPONENT");
+      const own = new Set(nodes.map((x) => x.id));
+      const inOwn = (i) => {
+        for (let p = i.parent; p; p = p.parent) if (own.has(p.id)) return true;
+        return false;
+      };
       let used = false;
       for (const c of comps) {
         const inst = await c.getInstancesAsync().catch(() => []);
-        if (inst.some((i) => alive4(i))) {
+        const icon = !!c.getPluginData(GEN_ICON_KEY);
+        if (inst.some((i) => alive4(i) && !(icon && inOwn(i)))) {
           used = true;
           break;
         }
@@ -16963,7 +17189,8 @@
     if (!alive4(section) || !todo.size) return left;
     const tracked = new Set(rec.units.flatMap((u) => u.nodeIds));
     const nameOf = new Map(rec.units.map((u) => [u.unitId, u.name]));
-    for (const c of [...section.children]) {
+    const kids = [...section.children].sort((x, y) => Number(!!x.getPluginData(GEN_ICON_KEY)) - Number(!!y.getPluginData(GEN_ICON_KEY)));
+    for (const c of kids) {
       if (!alive4(c) || tracked.has(c.id) || c.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
       const unitId = c.getPluginData(GEN_UNIT_KEY);
       if (!unitId || !todo.has(unitId)) continue;
@@ -17140,6 +17367,7 @@
     writeJournal(dropJournal(readJournal(), originalId));
   }
   async function runVariants(rec) {
+    var _a, _b;
     const out = [];
     const byId = new Map(rec.plan.units.map((u) => [u.id, u]));
     for (const ur of rec.units) {
@@ -17147,6 +17375,9 @@
       const u = byId.get(ur.unitId);
       if (!u) continue;
       const nodes = (await Promise.all(ur.nodeIds.map((id) => get(id)))).filter(Boolean);
+      const icons = /* @__PURE__ */ new Map();
+      for (const n of nodes) if (n.type === "COMPONENT" && n.getPluginData(GEN_ICON_KEY)) icons.set(n.getPluginData(GEN_ICON_KEY), n);
+      const extra = ((_a = u.iconSlots) == null ? void 0 : _a.length) ? { icons, slots: u.iconSlots.map((sl) => sl.path) } : {};
       if (u.kind === "set") {
         const set = nodes.find((n) => n.type === "COMPONENT_SET");
         if (!set) continue;
@@ -17154,12 +17385,12 @@
           if (!u.variants.selected.includes(m.combo)) continue;
           const vn = variantName(u, m.combo);
           const c = set.children.find((x) => x.type === "COMPONENT" && x.name === vn);
-          if (c) out.push({ unitId: u.id, combo: m.combo, node: c, label: `${set.name} \xB7 ${vn}`, isDefault: m.combo === u.variants.defaultCombo, sourceId: m.nodeId });
+          if (c) out.push(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: `${set.name} \xB7 ${vn}`, isDefault: m.combo === u.variants.defaultCombo, sourceId: m.nodeId }, extra));
         }
       } else {
-        const c = nodes.find((n) => n.type === "COMPONENT");
+        const c = nodes.find((n) => n.type === "COMPONENT" && !n.getPluginData(GEN_ICON_KEY));
         const m = u.variants.members[0];
-        if (c && m) out.push({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId });
+        if (c && m) out.push(__spreadValues(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId }, ((_b = u.swapMembers) == null ? void 0 : _b.length) ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), extra));
       }
     }
     return out;
@@ -17170,7 +17401,7 @@
   var kindOf = (t2) => t2 === "COMPONENT" || t2 === "COMPONENT_SET" ? "FRAME" : t2;
   function sameStructure(t2, v, root = true) {
     var _a, _b;
-    if (v.type === "INSTANCE") return t2.type === "INSTANCE" || t2.type === "FRAME" || root;
+    if (v.type === "INSTANCE") return t2.type === "INSTANCE" || t2.type === "FRAME" || t2.type === "GROUP" || root;
     if (kindOf(t2.type) !== kindOf(v.type)) return false;
     const lm = (n) => {
       var _a2;
@@ -17190,6 +17421,7 @@
   }
   var LAYOUT_PARENTS = /* @__PURE__ */ new Set(["PAGE", "FRAME", "SECTION", "GROUP"]);
   async function excludeOf(n, containerId, v) {
+    var _a, _b, _c, _d;
     if (!n) return "gone";
     if (n.id === containerId) return "container";
     if (n.getPluginData(ORIGINAL_KEY)) return "applied";
@@ -17211,6 +17443,11 @@
     if (!sameStructure(n, v.node)) return "structure";
     if (!n.parent || !LAYOUT_PARENTS.has(n.parent.type) || Math.round(("rotation" in n ? n.rotation : 0) || 0) !== 0) return "layout";
     if (hasMissingFont(n)) return "values";
+    for (const sp of (_a = v.slots) != null ? _a : []) {
+      let x = n;
+      for (const i of sp) x = (_c = ((_b = x == null ? void 0 : x.children) != null ? _b : [])[i]) != null ? _c : null;
+      if (!x || x.type !== "FRAME" && x.type !== "GROUP" || !((_d = v.icons) == null ? void 0 : _d.has(iconKeyOf(x)))) return "iconMissing";
+    }
     return null;
   }
   function ancestors(n) {
@@ -17220,7 +17457,10 @@
   }
   function optionsFor(n, vs) {
     if (!n || !("children" in n)) return [];
-    return vs.filter((v) => sameStructure(n, v.node)).map((v) => ({ unitId: v.unitId, combo: v.combo, label: v.label, isDefault: v.isDefault, own: v.sourceId === n.id }));
+    return vs.filter((v) => sameStructure(n, v.node)).map((v) => {
+      var _a;
+      return { unitId: v.unitId, combo: v.combo, label: v.label, isDefault: v.isDefault, own: v.sourceId === n.id || !!((_a = v.sourceIds) == null ? void 0 : _a.includes(n.id)) };
+    });
   }
   async function loadRun(c) {
     const rec = await createGenStore(c.kv, c.now).get(c.fileName, c.generationRunId);
@@ -17243,9 +17483,10 @@
     };
   }
   async function checkTargets(c, targets, seed) {
+    var _a;
     const { vs } = await loadRun(c);
     const seeds = [];
-    if (seed) for (const v of vs) seeds.push(await checkOne(c, vs, v.sourceId, v));
+    if (seed) for (const v of vs) for (const id of (_a = v.sourceIds) != null ? _a : [v.sourceId]) seeds.push(await checkOne(c, vs, id, v));
     const checks = [];
     for (const t2 of targets) checks.push(await checkOne(c, vs, t2.nodeId, t2));
     return { seed: seeds, checks };
@@ -17294,8 +17535,17 @@
     }
   }
   var mainSig = (m) => m ? m.key || m.id : null;
+  async function iconSpot(t2, i) {
+    if (i.type !== "INSTANCE" || t2.type !== "FRAME" && t2.type !== "GROUP") return null;
+    const m = await mainOf(i);
+    return m && m.getPluginData(GEN_ICON_KEY) ? m : null;
+  }
   async function copyValues(t2, i, root = true) {
     var _a, _b;
+    if (!root && await iconSpot(t2, i)) {
+      if (i.visible !== t2.visible) i.visible = t2.visible;
+      return;
+    }
     if (!root && t2.type === "INSTANCE" && i.type === "INSTANCE") {
       const tm = await mainOf(t2);
       const im = await mainOf(i);
@@ -17333,6 +17583,10 @@
       for (const k of ["layoutAlign", "layoutGrow", "layoutPositioning"]) {
         if (k in t2 && t2[k] !== i[k]) return false;
       }
+    }
+    if (!root) {
+      const im = await iconSpot(t2, i);
+      if (im) return t2.visible === i.visible && im.getPluginData(GEN_ICON_KEY) === iconKeyOf(t2);
     }
     if (!root && t2.type === "INSTANCE" && i.type === "INSTANCE") {
       const tm = mainSig(await mainOf(t2));
@@ -17430,6 +17684,10 @@
         made.x = o.x;
         made.y = o.y;
         if (round3(made.width) !== round3(o.width) || round3(made.height) !== round3(o.height)) made.resize(o.width, o.height);
+        if (await setInstanceValues(made, orig, (k2) => {
+          var _a2;
+          return (_a2 = v.icons) == null ? void 0 : _a2.get(k2);
+        }) !== "ok") throw new Error("verify");
         await copyValues(orig, inst);
         if (!await verifyBeforeHide(orig, inst)) throw new Error("verify");
         orig.setPluginData(REPLACED_KEY, made.id);

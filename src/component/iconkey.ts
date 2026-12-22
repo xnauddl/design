@@ -5,6 +5,9 @@
    이름은 넣지 않는다 — 이름만 다른 같은 그림은 같은 아이콘.
    ============================================================ */
 
+/** B.138 §3.9 ⑤ — Icon Component 표시(pluginData 값 = iconKey). */
+export const GEN_ICON_KEY = 'dsl.cg.genIcon';
+
 /** 열쇠를 만들 때 읽는 노드 모양(Figma SceneNode가 이 모양을 만족). */
 export interface IconKeyNode {
   type: string;
@@ -53,4 +56,11 @@ export function iconKeyOf(icon: IconKeyNode): string {
   };
   walk(icon, 0);
   return parts.join('#');
+}
+
+/** Icon Component 이름(§3.9 ⑤) — "Icon / " + 레이어 이름의 마지막 `:` 뒤(비면 이름 전체 · 그래도 비면 "Icon"). */
+export function iconCompName(layerName: string): string {
+  const tail = layerName.slice(layerName.lastIndexOf(':') + 1).trim();
+  const base = tail || layerName.trim();
+  return base ? `Icon / ${base}` : 'Icon';
 }

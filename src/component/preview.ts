@@ -5,7 +5,7 @@
 
 import type { CgAnalysis, FrameSnapshot } from './model';
 import {
-  initPlan, effectiveCombos, takenCombos, takeDraft, rejectDraft, setCheck, singleList, toggleSingle, toggleCombo, planTouched,
+  initPlan, effectiveCombos, takenCombos, takeDraft, rejectDraft, setCheck, singleList, toggleSingle, toggleCombo, planTouched, rowLocks,
   type CgPlan, type GroupDraft,
 } from './plan';
 import { validateDraft } from './validate';
@@ -67,8 +67,8 @@ export function normalizeLoaded(p: CgPlan): CgPlan {
 }
 /** 단위 id(`set:{key}` · `single:{key}`)를 켠 계획 — 이미 켜져 있으면 그대로, 켤 수 없으면 null(§3.7 ③ 예고 계산). */
 export function planWithOn(a: CgAnalysis, p: CgPlan, unitId: string): CgPlan | null {
-  if (unitId.startsWith('set:')) {
-    const key = unitId.slice(4);
+  if (unitId.startsWith('set:') || unitId.startsWith('swap:')) { // swap = B.138 §3.9 ⑥(초안 켬)
+    const key = unitId.slice(unitId.indexOf(':') + 1);
     const d = p.drafts.find((x) => x.key === key);
     if (!d) return null;
     if (setOn(p, d)) return p;
@@ -76,6 +76,7 @@ export function planWithOn(a: CgAnalysis, p: CgPlan, unitId: string): CgPlan | n
     return q === p ? null : q;
   }
   const key = unitId.slice('single:'.length);
+  if (rowLocks(a, p).singles.has(key)) return null; // B.138 — 잠긴 줄
   if (p.pickSingles.includes(key)) return p;
   if (!singleList(a, p).some((s) => s.key === key)) return null;
   return toggleSingle(p, key);
@@ -84,12 +85,13 @@ export function planWithOn(a: CgAnalysis, p: CgPlan, unitId: string): CgPlan | n
 export function previewSummary(a: CgAnalysis, p: CgPlan): { k: number; n: number } {
   let k = 0;
   let n = 0;
+  const locks = rowLocks(a, p);
   for (const d of p.drafts) {
-    const c = d.state === 'yes' ? effectiveCombos(p, d).length : 0;
+    const c = d.state === 'yes' && !locks.sets.has(d.key) ? effectiveCombos(p, d).length : 0;
     if (c) { k++; n += c; }
   }
   const list = new Set(singleList(a, p).map((s) => s.key));
-  const s = p.pickSingles.filter((x) => list.has(x)).length;
+  const s = p.pickSingles.filter((x) => list.has(x) && !locks.singles.has(x)).length;
   return { k: k + s, n: n + s };
 }
 
@@ -100,8 +102,14 @@ export function previewSummary(a: CgAnalysis, p: CgPlan): { k: number; n: number
  */
 export function recommendPlan(snap: FrameSnapshot, a: CgAnalysis, base: CgPlan = initPlan(snap, a)): CgPlan {
   let p = base;
+  // B.138 §3.9 ⑥ — swap 묶음 먼저(멤버 2+) · 그 안쪽 Set은 켜지 않는다
+  base.drafts.forEach((d, gi) => {
+    if (d.kind !== 'swap' || d.state === 'yes' || (a.groups[gi]?.members.length ?? 0) < 2) return;
+    p = turnOnSet(p, d.key);
+  });
   for (const d of base.drafts) {
     if (d.kind !== 'set' || d.state === 'yes') continue;
+    if (rowLocks(a, p).sets.has(d.key)) continue;
     const q = turnOnSet(p, d.key);
     if (q !== p && (q.pickSets[d.key]?.length ?? 0) >= 2) p = q;
   }
@@ -140,6 +148,10 @@ export interface ThumbItem { id: string; label: string | null; dim: boolean }
 export function thumbItems(snap: FrameSnapshot, a: CgAnalysis, now: CgPlan, pv: CgPlan | null, unitId: string): ThumbItem[] {
   const idOf = (path: number[]): string | null => snap.nodes.find((n) => n.path.length === path.length && n.path.every((x, i) => x === path[i]))?.id ?? null;
   const nameOf = (path: number[]): string => snap.nodes.find((n) => n.path.length === path.length && n.path.every((x, i) => x === path[i]))?.name ?? '';
+  if (unitId.startsWith('swap:')) { // B.138 §3.9 ⑥ — 멤버마다 · 이름표 = 멤버 이름
+    const g = a.groups[now.drafts.findIndex((x) => x.key === unitId.slice(5))];
+    return (g?.members ?? []).flatMap((m) => { const id = idOf(m); return id ? [{ id, label: nameOf(m), dim: false }] : []; });
+  }
   if (unitId.startsWith('set:')) {
     const key = unitId.slice(4);
     const gi = now.drafts.findIndex((x) => x.key === key);

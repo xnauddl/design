@@ -2990,6 +2990,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.applyEx.layout": "Can't move the position to an instance",
     "cg.applyEx.values": "Can't move values to an instance",
     "cg.applyEx.vars": "Can't move variable connections",
+    "cg.applyEx.iconMissing": "No matching icon",
+    "cg.diff.icon": "{k} {k#icon|icons}",
+    "cg.iconSlotTail": "Used as Icon in {name}",
+    "cg.makeIcons": " \xB7 {n} {n#icon|icons}",
+    "cg.anSwapTail": "One component \xB7 Swap Icon",
+    "cg.swapInnerTail": "Part of {name}",
     "cg.applyChecking": "Checking targets\u2026",
     "cg.applyEmpty": "No targets \u2014 select on the canvas, then add",
     "cg.applyAddSel": "Add selection",
@@ -9394,7 +9400,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function summaryCounts(a) {
     return {
       n: a.candidates.length,
-      g: a.groups.filter((g) => g.status === "set").length,
+      g: a.groups.filter((g) => g.status === "set" || g.status === "swap").length,
       s: a.singles.length,
       i: a.instances.reduce((t2, g) => t2 + g.paths.length, 0),
       h: a.candidates.filter((c) => c.status === "held").length + a.groups.filter((g) => g.status === "held").length
@@ -9683,10 +9689,53 @@ button.ds-tag { border: 0; cursor: pointer; }
     return __spreadProps(__spreadValues({}, p), { pickSingles: has ? p.pickSingles.filter((k) => k !== key) : [...p.pickSingles, key] });
   }
   function scopeSummary(a, p) {
-    const sets = p.drafts.filter((d) => d.state === "yes" && effectiveCombos(p, d).length > 0).length;
+    const locks = rowLocks(a, p);
+    const sets = p.drafts.filter((d) => d.state === "yes" && effectiveCombos(p, d).length > 0 && !locks.sets.has(d.key)).length;
     const list = new Set(singleList(a, p).map((s) => s.key));
-    const singles = p.pickSingles.filter((k) => list.has(k)).length;
+    const singles = p.pickSingles.filter((k) => list.has(k) && !locks.singles.has(k)).length;
     return { n: sets + singles, a: sets, b: singles };
+  }
+  var isInside = (inner, outer) => inner.length > outer.length && outer.every((x, i) => inner[i] === x);
+  function swapOn(p, d) {
+    var _a3;
+    return d.kind === "swap" && d.state === "yes" && !!d.taken && ((_a3 = p.pickSets[d.key]) != null ? _a3 : []).includes("");
+  }
+  function rowLocks(a, p) {
+    const singles = /* @__PURE__ */ new Map();
+    const sets = /* @__PURE__ */ new Map();
+    const swapRoots = [];
+    a.groups.forEach((g, gi) => {
+      var _a3, _b;
+      const d = p.drafts[gi];
+      if (!d) return;
+      if (swapOn(p, d)) {
+        const unit = `swap:${d.key}`;
+        for (const m of g.members) {
+          swapRoots.push({ path: m, unit });
+          for (const sl of (_a3 = g.iconSlots) != null ? _a3 : []) singles.set(pathKey([...m, ...sl.rel.split(".").map(Number)]), { tail: "icon", unit });
+        }
+        return;
+      }
+      if (d.kind === "set" && g.colorAxis && ((_b = g.iconSlots) == null ? void 0 : _b.length) && d.state === "yes" && effectiveCombos(p, d).length) {
+        const unit = `set:${d.key}`;
+        for (const f of takenCombos(d).found) for (const sl of g.iconSlots) singles.set(pathKey([...g.members[f.member], ...sl.rel.split(".").map(Number)]), { tail: "icon", unit });
+      }
+    });
+    if (swapRoots.length) {
+      for (const c of a.candidates) {
+        const k = pathKey(c.path);
+        if (singles.has(k)) continue;
+        const r = swapRoots.find((x) => isInside(c.path, x.path));
+        if (r) singles.set(k, { tail: "swapInner", unit: r.unit });
+      }
+      a.groups.forEach((g, gi) => {
+        const d = p.drafts[gi];
+        if (!d || d.kind === "swap" || !g.members.length) return;
+        const rs = g.members.map((m) => swapRoots.find((x) => isInside(m, x.path)));
+        if (rs.every(Boolean)) sets.set(d.key, { tail: "swapInner", unit: rs[0].unit });
+      });
+    }
+    return { singles, sets };
   }
   function makeSetUnit(a, g, d, selected) {
     var _a3;
@@ -9745,9 +9794,10 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function buildPlan(a, p, analysisVersion = "memory") {
     const units = [];
+    const locks = rowLocks(a, p);
     a.groups.forEach((g, gi) => {
       const d = p.drafts[gi];
-      if (!d || d.state !== "yes" || !d.taken) return;
+      if (!d || d.state !== "yes" || !d.taken || locks.sets.has(d.key)) return;
       const sel = effectiveCombos(p, d);
       if (!sel.length) return;
       const u = d.kind === "swap" ? makeSwapUnit(a, g, d) : makeSetUnit(a, g, d, sel);
@@ -9756,7 +9806,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const list = new Set(singleList(a, p).map((s) => s.key));
     for (const c of a.candidates) {
       const key = pathKey(c.path);
-      if (!list.has(key) || !p.pickSingles.includes(key)) continue;
+      if (!list.has(key) || !p.pickSingles.includes(key) || locks.singles.has(key)) continue;
       units.push(makeSingleUnit(c));
     }
     return { analysisVersion, planVersion: p.version, units, approval: [] };
@@ -9859,8 +9909,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     return __spreadProps(__spreadValues({}, p), { drafts, pickSets });
   }
   function planWithOn(a, p, unitId) {
-    if (unitId.startsWith("set:")) {
-      const key2 = unitId.slice(4);
+    if (unitId.startsWith("set:") || unitId.startsWith("swap:")) {
+      const key2 = unitId.slice(unitId.indexOf(":") + 1);
       const d = p.drafts.find((x) => x.key === key2);
       if (!d) return null;
       if (setOn(p, d)) return p;
@@ -9868,6 +9918,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       return q === p ? null : q;
     }
     const key = unitId.slice("single:".length);
+    if (rowLocks(a, p).singles.has(key)) return null;
     if (p.pickSingles.includes(key)) return p;
     if (!singleList(a, p).some((s) => s.key === key)) return null;
     return toggleSingle(p, key);
@@ -9875,22 +9926,29 @@ button.ds-tag { border: 0; cursor: pointer; }
   function previewSummary(a, p) {
     let k = 0;
     let n = 0;
+    const locks = rowLocks(a, p);
     for (const d of p.drafts) {
-      const c = d.state === "yes" ? effectiveCombos(p, d).length : 0;
+      const c = d.state === "yes" && !locks.sets.has(d.key) ? effectiveCombos(p, d).length : 0;
       if (c) {
         k++;
         n += c;
       }
     }
     const list = new Set(singleList(a, p).map((s2) => s2.key));
-    const s = p.pickSingles.filter((x) => list.has(x)).length;
+    const s = p.pickSingles.filter((x) => list.has(x) && !locks.singles.has(x)).length;
     return { k: k + s, n: n + s };
   }
   function recommendPlan(snap, a, base = initPlan(snap, a)) {
     var _a3, _b;
     let p = base;
+    base.drafts.forEach((d, gi) => {
+      var _a4, _b2;
+      if (d.kind !== "swap" || d.state === "yes" || ((_b2 = (_a4 = a.groups[gi]) == null ? void 0 : _a4.members.length) != null ? _b2 : 0) < 2) return;
+      p = turnOnSet(p, d.key);
+    });
     for (const d of base.drafts) {
       if (d.kind !== "set" || d.state === "yes") continue;
+      if (rowLocks(a, p).sets.has(d.key)) continue;
       const q = turnOnSet(p, d.key);
       if (q !== p && ((_b = (_a3 = q.pickSets[d.key]) == null ? void 0 : _a3.length) != null ? _b : 0) >= 2) p = q;
     }
@@ -9919,15 +9977,22 @@ button.ds-tag { border: 0; cursor: pointer; }
     return !samePlanDecisions(p, recommendPlan(snap, a));
   }
   function thumbItems(snap, a, now, pv, unitId) {
-    var _a3;
+    var _a3, _b;
     const idOf = (path2) => {
-      var _a4, _b;
-      return (_b = (_a4 = snap.nodes.find((n) => n.path.length === path2.length && n.path.every((x, i) => x === path2[i]))) == null ? void 0 : _a4.id) != null ? _b : null;
+      var _a4, _b2;
+      return (_b2 = (_a4 = snap.nodes.find((n) => n.path.length === path2.length && n.path.every((x, i) => x === path2[i]))) == null ? void 0 : _a4.id) != null ? _b2 : null;
     };
     const nameOf = (path2) => {
-      var _a4, _b;
-      return (_b = (_a4 = snap.nodes.find((n) => n.path.length === path2.length && n.path.every((x, i) => x === path2[i]))) == null ? void 0 : _a4.name) != null ? _b : "";
+      var _a4, _b2;
+      return (_b2 = (_a4 = snap.nodes.find((n) => n.path.length === path2.length && n.path.every((x, i) => x === path2[i]))) == null ? void 0 : _a4.name) != null ? _b2 : "";
     };
+    if (unitId.startsWith("swap:")) {
+      const g = a.groups[now.drafts.findIndex((x) => x.key === unitId.slice(5))];
+      return ((_a3 = g == null ? void 0 : g.members) != null ? _a3 : []).flatMap((m) => {
+        const id2 = idOf(m);
+        return id2 ? [{ id: id2, label: nameOf(m), dim: false }] : [];
+      });
+    }
     if (unitId.startsWith("set:")) {
       const key2 = unitId.slice(4);
       const gi = now.drafts.findIndex((x) => x.key === key2);
@@ -9949,7 +10014,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     const key = unitId.slice("single:".length);
     const c = a.candidates.find((x) => x.path.join(".") === key);
-    const path = (_a3 = c == null ? void 0 : c.path) != null ? _a3 : null;
+    const path = (_b = c == null ? void 0 : c.path) != null ? _b : null;
     const id = path ? idOf(path) : null;
     return id ? [{ id, label: null, dim: false }] : [];
   }
@@ -9959,7 +10024,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const m = /* @__PURE__ */ new Map();
     a.groups.forEach((g, gi) => {
       const d = p.drafts[gi];
-      if (!d || d.state !== "yes" || !d.taken) return;
+      if (!d || d.state !== "yes" || !d.taken || d.kind === "swap") return;
       for (const f of takenCombos(d).found) m.set(pathKey(g.members[f.member]), { unit: `set:${d.key}`, combo: f.combo, make: () => makeSetUnit(a, g, d, []) });
     });
     const byKey = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
@@ -9970,13 +10035,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     return m;
   }
   function buildApprovePlan(a, p, analysisVersion) {
-    var _a3, _b, _c, _d;
+    var _a3, _b, _c, _d, _e;
     const base = buildPlan(a, p, analysisVersion);
     const units = new Map(base.units.map((u) => [u.id, __spreadProps(__spreadValues({}, u), { variants: __spreadProps(__spreadValues({}, u.variants), { selected: [...u.variants.selected] }) })]));
     const picked = base.units.map((u) => u.id);
     const forced = [];
     const cand = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
     const unitOf = unitOfCandidates(a, p);
+    const swapStop = /* @__PURE__ */ new Set();
+    a.groups.forEach((g, gi) => {
+      const d = p.drafts[gi];
+      if (d && swapOn(p, d)) for (const m of g.members) swapStop.add(pathKey(m));
+    });
+    const pickedSet = new Set(picked);
     let changed = true;
     let guard = 0;
     while (changed && guard++ < 1e3) {
@@ -9987,12 +10058,21 @@ button.ds-tag { border: 0; cursor: pointer; }
         for (const mem of u.variants.members) {
           if (!u.variants.selected.includes(mem.combo)) continue;
           const root = mem.candidate;
+          const slotRels = new Set(((_a3 = u.iconSlots) != null ? _a3 : []).map((sl) => pathKey(sl.path)));
+          const narrow = slotRels.size > 0;
+          if (u.groupKind === "swap") continue;
           const walk = (paths) => {
-            var _a4, _b2;
+            var _a4, _b2, _c2, _d2;
             for (const ch of paths) {
               const k = pathKey(ch);
+              if (swapStop.has(k)) continue;
+              if (narrow && slotRels.has(pathKey(ch.slice(root.length)))) continue;
               const info = unitOf.get(k);
               if (info && info.unit === u.id) continue;
+              if (info && narrow && !pickedSet.has(info.unit)) {
+                walk((_b2 = (_a4 = cand.get(k)) == null ? void 0 : _a4.children) != null ? _b2 : []);
+                continue;
+              }
               if (info) {
                 let cu = units.get(info.unit);
                 if (!cu) {
@@ -10012,10 +10092,10 @@ button.ds-tag { border: 0; cursor: pointer; }
                 links.push({ combo: mem.combo, path: ch.slice(root.length), unit: cu.id, childCombo: info.combo });
                 continue;
               }
-              walk((_b2 = (_a4 = cand.get(k)) == null ? void 0 : _a4.children) != null ? _b2 : []);
+              walk((_d2 = (_c2 = cand.get(k)) == null ? void 0 : _c2.children) != null ? _d2 : []);
             }
           };
-          walk((_b = (_a3 = cand.get(pathKey(root))) == null ? void 0 : _a3.children) != null ? _b : []);
+          walk((_c = (_b = cand.get(pathKey(root))) == null ? void 0 : _b.children) != null ? _c : []);
         }
         u.dependsOn = [...deps];
         u.links = links;
@@ -10027,7 +10107,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
     const all = [...units.values()];
     const parents = {};
-    for (const u of all) for (const d of (_c = u.dependsOn) != null ? _c : []) ((_d = parents[d]) != null ? _d : parents[d] = []).push(u.id);
+    for (const u of all) for (const d of (_d = u.dependsOn) != null ? _d : []) ((_e = parents[d]) != null ? _e : parents[d] = []).push(u.id);
     const held = cycleHeld(all, parents);
     return { plan: __spreadProps(__spreadValues({}, base), { units: all }), picked, forced, held, parents };
   }
@@ -10194,7 +10274,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var mapRowKey = (unitId, member, layer, field) => `${unitId}|${pathKey(member)}|${pathKey(layer)}|${field}`;
   var startsWith = (p, pre) => p.length >= pre.length && pre.every((x, i) => p[i] === x);
   function unitTable(snap, u, vars, maps) {
-    var _a3;
+    var _a3, _b;
     const byId = new Map(vars.map((v) => [v.id, v]));
     const sections = [];
     for (const combo of u.variants.selected) {
@@ -10202,7 +10282,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const rows = [];
       if (mem) {
         const root = mem.candidate;
-        const skip = ((_a3 = u.links) != null ? _a3 : []).filter((l) => l.combo === combo).map((l) => l.path);
+        const skip = [...((_a3 = u.links) != null ? _a3 : []).filter((l) => l.combo === combo).map((l) => l.path), ...((_b = u.iconSlots) != null ? _b : []).map((sl) => sl.path)];
         for (const n of snap.nodes) {
           if (!startsWith(n.path, root)) continue;
           const rel = n.path.slice(root.length);
@@ -10297,6 +10377,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     return a === void 0 ? hex.toUpperCase() : `${hex.toUpperCase()} \xB7 ${Math.round(Number(a) * 100)}%`;
   }
 
+  // src/component/iconkey.ts
+  function iconCompName(layerName) {
+    const tail = layerName.slice(layerName.lastIndexOf(":") + 1).trim();
+    const base = tail || layerName.trim();
+    return base ? `Icon / ${base}` : "Icon";
+  }
+
   // src/component/propplan.ts
   var PROP_KINDS = ["TEXT", "BOOLEAN", "INSTANCE_SWAP"];
   var BAD2 = /[=,]/;
@@ -10331,7 +10418,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   var strictlyUnder = (p, root) => p.length > root.length && root.every((x, i) => p[i] === x);
   function propTable(c, u, props) {
-    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+    var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
     const mems = u.variants.members.filter((m) => u.variants.selected.includes(m.combo));
     const def = (_a3 = mems.find((m) => m.combo === u.variants.defaultCombo)) != null ? _a3 : mems[0];
     if (!def) return { unitId: u.id, rows: [] };
@@ -10372,32 +10459,54 @@ button.ds-tag { border: 0; cursor: pointer; }
         }
         if (!fine || !nodes.length) continue;
         const d = nodes[mems.indexOf(def)];
-        const same = kind === "TEXT" ? nodes.every((n) => {
-          var _a4, _b2;
-          return ((_a4 = n.text) == null ? void 0 : _a4.characters) === ((_b2 = d.text) == null ? void 0 : _b2.characters);
-        }) : kind === "BOOLEAN" ? nodes.every((n) => n.visible === d.visible) : nodes.every((n) => {
+        const others = kind === "TEXT" ? ((_d = u.swapMembers) != null ? _d : []).map((sm) => c.byKey.get(pathKey([...sm.candidate, ...rel]))).filter((n) => !!n && n.type === "TEXT") : [];
+        const same = kind === "TEXT" ? true : kind === "BOOLEAN" ? nodes.every((n) => n.visible === d.visible) : nodes.every((n) => {
           var _a4, _b2;
           return ((_a4 = n.instance) == null ? void 0 : _a4.mainKey) === ((_b2 = d.instance) == null ? void 0 : _b2.mainKey);
         });
-        const mixed = kind === "TEXT" && nodes.some((n) => {
+        const mixed = kind === "TEXT" && [...nodes, ...others].some((n) => {
           var _a4;
           return ((_a4 = n.text) == null ? void 0 : _a4.mixed) === true;
         });
-        const state2 = !same ? "differs" : mixed ? "mixed" : "ok";
+        const state2 = mixed ? "mixed" : !same ? "differs" : "ok";
+        const textDiffers = kind === "TEXT" && [...nodes, ...others].some((n) => {
+          var _a4, _b2;
+          return ((_a4 = n.text) == null ? void 0 : _a4.characters) !== ((_b2 = d.text) == null ? void 0 : _b2.characters);
+        });
         const own = ownerOf([...def.candidate, ...rel], c.a);
-        raw.push(__spreadProps(__spreadValues(__spreadValues(__spreadValues({
+        raw.push(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
           key: propRowKey(u.id, kind, rel),
           unitId: u.id,
           kind,
           layerPath: rel,
           layerName: d.name,
           ownerPath: own && !memberKeys.has(pathKey(own)) ? own : null
-        }, kind === "TEXT" ? { text: (_e = (_d = d.text) == null ? void 0 : _d.characters) != null ? _e : "" } : {}), kind === "BOOLEAN" ? { visible: d.visible } : {}), kind === "INSTANCE_SWAP" ? __spreadProps(__spreadValues({ mainKey: (_f = d.instance) == null ? void 0 : _f.mainKey, mainName: (_h = (_g = d.instance) == null ? void 0 : _g.mainName) != null ? _h : d.name }, ((_i = d.instance) == null ? void 0 : _i.inSet) && d.instance.variantName ? { variantName: d.instance.variantName } : {}), { remote: ((_j = d.instance) == null ? void 0 : _j.remote) === true }) : {}), {
+        }, kind === "TEXT" ? { text: (_f = (_e = d.text) == null ? void 0 : _e.characters) != null ? _f : "" } : {}), textDiffers ? { perVariant: true, textByCombo: Object.fromEntries(mems.map((m, i) => {
+          var _a4, _b2;
+          return [m.combo, (_b2 = (_a4 = nodes[i].text) == null ? void 0 : _a4.characters) != null ? _b2 : ""];
+        })) } : {}), kind === "BOOLEAN" ? { visible: d.visible } : {}), kind === "INSTANCE_SWAP" ? __spreadProps(__spreadValues({ mainKey: (_g = d.instance) == null ? void 0 : _g.mainKey, mainName: (_i = (_h = d.instance) == null ? void 0 : _h.mainName) != null ? _i : d.name }, ((_j = d.instance) == null ? void 0 : _j.inSet) && d.instance.variantName ? { variantName: d.instance.variantName } : {}), { remote: ((_k = d.instance) == null ? void 0 : _k.remote) === true }) : {}), {
           state: state2,
           locked: state2 === "differs"
         }));
       }
     }
+    for (const sl of (_l = u.iconSlots) != null ? _l : []) {
+      const n = c.byKey.get(pathKey([...def.candidate, ...sl.path]));
+      if (!n) continue;
+      raw.push({
+        key: propRowKey(u.id, "INSTANCE_SWAP", sl.path),
+        unitId: u.id,
+        kind: "INSTANCE_SWAP",
+        layerPath: sl.path,
+        layerName: "Icon",
+        ownerPath: null,
+        mainName: iconCompName(n.name),
+        iconSlot: { path: sl.path },
+        state: "ok",
+        locked: false
+      });
+    }
+    raw.sort((x, y) => PROP_KINDS.indexOf(x.kind) - PROP_KINDS.indexOf(y.kind) || cmpPath(x.layerPath, y.layerPath));
     const axis = u.properties.map((p) => p.name.trim());
     const rows = raw.map((r) => {
       const saved = props[r.key];
@@ -10416,17 +10525,17 @@ button.ds-tag { border: 0; cursor: pointer; }
       r.name = nm;
     }
     const count = /* @__PURE__ */ new Map();
-    for (const n of axis) count.set(n, ((_k = count.get(n)) != null ? _k : 0) + 1);
+    for (const n of axis) count.set(n, ((_m = count.get(n)) != null ? _m : 0) + 1);
     for (const r of rows) if (r.on) {
       const n = r.name.trim();
-      count.set(n, ((_l = count.get(n)) != null ? _l : 0) + 1);
+      count.set(n, ((_n = count.get(n)) != null ? _n : 0) + 1);
     }
     for (const r of rows) {
       if (!r.on) continue;
       const n = r.name.trim();
       if (!n) r.nameIssue = "propName";
       else if (BAD2.test(r.name)) r.nameIssue = "propBadChar";
-      else if (((_m = count.get(n)) != null ? _m : 0) > 1) r.nameIssue = "propDup";
+      else if (((_o = count.get(n)) != null ? _o : 0) > 1) r.nameIssue = "propDup";
     }
     return { unitId: u.id, rows };
   }
@@ -10451,13 +10560,13 @@ button.ds-tag { border: 0; cursor: pointer; }
   function compPropsOf(t2) {
     return t2.rows.filter((r) => r.on && !r.locked).map((r) => {
       var _a3;
-      return __spreadValues(__spreadValues(__spreadValues({
+      return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
         kind: r.kind,
         key: r.key,
         name: r.name.trim(),
         layerPath: r.layerPath,
         origin: r.origin
-      }, r.kind === "TEXT" ? { defaultText: (_a3 = r.text) != null ? _a3 : "" } : {}), r.kind === "BOOLEAN" ? { defaultOn: r.visible === true } : {}), r.kind === "INSTANCE_SWAP" ? { mainKey: r.mainKey } : {});
+      }, r.kind === "TEXT" ? { defaultText: (_a3 = r.text) != null ? _a3 : "" } : {}), r.perVariant ? { perVariant: true, textByCombo: __spreadValues({}, r.textByCombo) } : {}), r.kind === "BOOLEAN" ? { defaultOn: r.visible === true } : {}), r.kind === "INSTANCE_SWAP" && !r.iconSlot ? { mainKey: r.mainKey } : {}), r.iconSlot ? { iconSlot: { path: r.iconSlot.path } } : {});
     });
   }
   function settle(props, r, next) {
@@ -11165,7 +11274,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       sum.append(document.createElement("br"), document.createTextNode(t2("cg.statusDone")));
       box.appendChild(sum);
       box.appendChild(sec("cg.secSets"));
-      const sets = a.groups.filter((g) => g.status === "set");
+      const sets = a.groups.filter((g) => g.status === "set" || g.status === "swap");
       if (!sets.length) box.appendChild(none());
       const evLines = (g, held) => {
         for (const e of g.evidence) {
@@ -11176,6 +11285,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       for (const g of sets) {
         box.appendChild(grp(t2("cg.setHead", { label: g.label, k: g.members.length }), t2("cg.evCount", { e: g.evidence.filter((e) => e.verdict === "support").length })));
         evLines(g, false);
+        if (g.status === "swap") box.appendChild(ind("", t2("cg.anSwapTail")));
         g.axes.forEach((ax, i) => box.appendChild(ind(i ? "" : t2("cg.axisLabel"), t2("cg.axisLine", { axis: ax.axis, values: ax.values.join(" \xB7 ") }))));
         if (g.diffs.length) box.appendChild(ind(t2("cg.diffLabel"), g.diffs.map((d) => t2(`cg.diff.${d.kind}`, { k: d.kinds })).join(" \xB7 ")));
         box.appendChild(ind("", t2("cg.combos", { m: g.combos.found, p: g.combos.total })));
@@ -11258,7 +11368,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     function groupName(g) {
       const mn = g.members.map(nodeName);
       if (mn.every((x) => x === mn[0])) return t2("cg.setHead", { label: mn[0], k: mn.length });
-      return g.status === "set" ? t2("cg.setHead", { label: g.label, k: g.members.length }) : g.label;
+      return g.status === "set" || g.status === "swap" ? t2("cg.setHead", { label: g.label, k: g.members.length }) : g.label;
     }
     const comboCount = (d) => ({
       m: new Set(d.byMember.map((_, i) => comboKey(d, i))).size,
@@ -11538,10 +11648,13 @@ button.ds-tag { border: 0; cursor: pointer; }
       const sets = [...rows.filter((x) => x.d.kind === "set"), ...rows.filter((x) => x.d.kind === "noAxis")];
       const blocked = rows.filter((x) => x.d.kind === "blocked");
       const singles = singleList(a, p);
+      const swaps = rows.filter((x) => x.d.kind === "swap");
+      const locks = rowLocks(a, p);
+      const lockTail = (l) => t2(l.tail === "icon" ? "cg.iconSlotTail" : "cg.swapInnerTail", { name: unitName(l.unit) });
       const forced = new Set((_b = (_a3 = units5()) == null ? void 0 : _a3.ap5.forced) != null ? _b : []);
-      const setsOn = sets.filter((x) => setOn(p, x.d)).length;
-      const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key)).length;
-      box.appendChild(el2("div", "cg-pv-head", t2("cg.pvHead", { name: (_d = (_c = result.snapshot.nodes[0]) == null ? void 0 : _c.name) != null ? _d : "", a: sets.length, b: singles.length })));
+      const setsOn = sets.filter((x) => setOn(p, x.d) && !locks.sets.has(x.d.key)).length;
+      const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key) && !locks.singles.has(x.key)).length + swaps.filter((x) => swapOn(p, x.d)).length;
+      box.appendChild(el2("div", "cg-pv-head", t2("cg.pvHead", { name: (_d = (_c = result.snapshot.nodes[0]) == null ? void 0 : _c.name) != null ? _d : "", a: sets.length, b: singles.length + swaps.length })));
       box.appendChild(el2("div", "cg-hint", setsOn ? t2("cg.previewHint") : t2("cg.previewHintNone")));
       box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSet", { s: setsOn, a: sets.length })));
       if (!sets.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
@@ -11549,28 +11662,43 @@ button.ds-tag { border: 0; cursor: pointer; }
         const id = `set:${d.key}`;
         const pv = prevOf(id);
         if (!pv) continue;
-        const on = setOn(p, d);
-        const issue = on ? null : validateDraft(d);
+        const lk = locks.sets.get(d.key);
+        const on = setOn(p, d) && !lk;
+        const issue = on || lk ? null : validateDraft(d);
         const lines = [summaryLine(d, pv)];
         const th = thumbStrip(id, pv, 6, false);
         if (th) lines.push(th);
-        box.appendChild(previewRow(id, groupName(g), "", on ? setCheck(p, d) : "off", issue ? t2(`cg.issue.${issue}`) : null, () => {
+        box.appendChild(previewRow(id, groupName(g), lk ? lockTail(lk) : "", on ? setCheck(p, d) : "off", lk ? lockTail(lk) : issue ? t2(`cg.issue.${issue}`) : null, () => {
           plan = togglePreviewSet(plan, d.key);
           redraw2(`cb:${id}`);
         }, lines));
       }
-      box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSingle", { s: singlesOn, b: singles.length })));
-      if (!singles.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
+      box.appendChild(el2("div", "cg-sec2", t2("cg.pvSecSingle", { s: singlesOn, b: singles.length + swaps.length })));
+      if (!singles.length && !swaps.length) box.appendChild(el2("div", "cg-line", t2("cg.none")));
+      for (const { d, g } of swaps) {
+        const id = `swap:${d.key}`;
+        const pv = prevOf(id);
+        if (!pv) continue;
+        const issue = swapOn(p, d) ? null : validateDraft(d);
+        const lines = [summaryLine(null, pv)];
+        const th = thumbStrip(id, pv, 6, false);
+        if (th) lines.push(th);
+        box.appendChild(previewRow(id, groupName(g), "", swapOn(p, d) ? "on" : "off", issue ? t2(`cg.issue.${issue}`) : null, () => {
+          plan = togglePreviewSet(plan, d.key);
+          redraw2(`cb:${id}`);
+        }, lines));
+      }
       for (const sgl of singles) {
         const id = `single:${sgl.key}`;
         const pv = prevOf(id);
         if (!pv) continue;
-        const isF = forced.has(id) && !p.pickSingles.includes(sgl.key);
-        const tail = [isF ? t2("cg.makeForced") : "", singleTail(isF ? sgl.tags.filter((x) => x.k !== "parent") : sgl.tags)].filter(Boolean).join(" \xB7 ");
+        const lk = locks.singles.get(sgl.key);
+        const isF = !lk && forced.has(id) && !p.pickSingles.includes(sgl.key);
+        const tail = lk ? lockTail(lk) : [isF ? t2("cg.makeForced") : "", singleTail(isF ? sgl.tags.filter((x) => x.k !== "parent") : sgl.tags)].filter(Boolean).join(" \xB7 ");
         const lines = [summaryLine(null, pv)];
         const th = thumbStrip(id, pv, 1, false);
         if (th) lines.push(th);
-        box.appendChild(previewRow(id, nodeName(sgl.path), tail, p.pickSingles.includes(sgl.key) ? "on" : "off", null, () => {
+        box.appendChild(previewRow(id, nodeName(sgl.path), tail, !lk && p.pickSingles.includes(sgl.key) ? "on" : "off", lk ? lockTail(lk) : null, () => {
           plan = toggleSingle(plan, sgl.key);
           redraw2(`cb:${id}`);
         }, lines));
@@ -12262,6 +12390,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         const x = draftOf(id.slice(4));
         return x ? groupName(x.g) : id;
       }
+      if (id.startsWith("swap:")) {
+        const x = draftOf(id.slice(5));
+        return x ? groupName(x.g) : id;
+      }
       const key = id.slice("single:".length);
       return nodeName(key ? key.split(".").map(Number) : []);
     }
@@ -12352,6 +12484,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (held.has(u.id)) parts.push(t2("cg.makeCycle"));
         else if (forced.has(u.id)) parts.push(t2("cg.makeForced"));
         if (u.kind === "set") parts.push(t2("cg.makeSetTail", { m: u.variants.members.length, p: u.variants.total, s: u.variants.selected.length }));
+        else if (u.groupKind === "swap") parts.push(t2("cg.anSwapTail"));
         else {
           const sg = result && plan ? singleList(result.analysis, plan).find((x) => `single:${x.key}` === u.id) : null;
           if (sg) {
@@ -12387,7 +12520,11 @@ button.ds-tag { border: 0; cursor: pointer; }
       const mapTail = tbs ? t2("cg.makeMapTail", { r: mapSummary(tbs, on).r }) : mapReq ? t2("cg.makeMapReading") : "";
       const pts = ptables(ap.plan.units.filter((u) => !held.has(u.id)));
       const pp = pts ? propSummary(pts, on).p : 0;
-      box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm) + mapTail + (pp ? t2("cg.makePropTail", { p: pp }) : "")));
+      const ni = ap.plan.units.filter((u) => checks[u.id]).reduce((s2, u) => {
+        var _a4;
+        return s2 + new Set(((_a4 = u.iconSlots) != null ? _a4 : []).flatMap((sl) => Object.values(sl.byCombo).length && u.swapMembers ? u.swapMembers.map((m) => m.iconKeys[sl.path.join(".")]) : u.variants.selected.map((c) => sl.byCombo[c]))).size;
+      }, 0);
+      box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm) + mapTail + (pp ? t2("cg.makePropTail", { p: pp }) : "") + (ni ? t2("cg.makeIcons", { n: ni }) : "")));
       lockBtn(next, sm.k ? (_a3 = ctx.writeLockReason()) != null ? _a3 : tbs ? null : t2("cg.mapLockMake") : t2("cg.makeNone"));
     }
     function paint7() {

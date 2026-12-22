@@ -12,7 +12,7 @@ import { setWithRoom } from './store';
 /** 제외 사유(§8.2 — 위에서부터 먼저 맞는 하나). 화면 문구 `cg.applyEx.{code}`. */
 export type ApplyExclude =
   | 'gone' | 'container' | 'applied' | 'isInstance' | 'inComponent' | 'inInstance'
-  | 'hidden' | 'locked' | 'nested' | 'noMatch' | 'structure' | 'layout' | 'values' | 'vars';
+  | 'hidden' | 'locked' | 'nested' | 'noMatch' | 'structure' | 'layout' | 'values' | 'vars' | 'iconMissing';
 export type ApplySource = 'gen' | 'selection' | 'manual';
 /** 대상에 둘 수 있는 Component(구조 지문이 같은 것만 — §3.6 ④). */
 export interface ApplyOption { unitId: string; combo: string; label: string; isDefault: boolean; /** 이 대상 자신이 그 Variant의 생성 원본. */ own: boolean }

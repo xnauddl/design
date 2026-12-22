@@ -15,6 +15,8 @@ import {
   type ApplySummary, type ApplyTargetRec, type CgApplyRecord, type JournalEntry, type JournalState,
 } from './applyplan';
 import { hintSig } from './applyplan';
+import { GEN_ICON_KEY, iconKeyOf, type IconKeyNode } from './iconkey';
+import { setInstanceValues } from './props';
 
 export const JOURNAL_KEY = 'dsl.cg.journal';
 export const ORIGINAL_KEY = 'dsl.cg.original';
@@ -36,7 +38,14 @@ function journalSet(e: JournalEntry): void { writeJournal(putJournal(readJournal
 function journalDrop(originalId: string): void { writeJournal(dropJournal(readJournal(), originalId)); }
 
 /* ---------- 생성 실행의 Variant(§8.1 — 생성 기록으로 찾음) ---------- */
-export interface RunVariant { unitId: string; combo: string; node: ComponentNode; label: string; isDefault: boolean; sourceId: string }
+export interface RunVariant {
+  unitId: string; combo: string; node: ComponentNode; label: string; isDefault: boolean; sourceId: string;
+  /** B.138 §3.9 ⑥ — swap 단위의 묶음 멤버 전체(기본 포함 · own 판정 · 시드). */
+  sourceIds?: string[];
+  /** B.138 — 그 단위의 Icon Component(iconKey → 노드) · Icon 자리 경로. */
+  icons?: ReadonlyMap<string, ComponentNode>;
+  slots?: number[][];
+}
 export async function runVariants(rec: CgGenRecord): Promise<RunVariant[]> {
   const out: RunVariant[] = [];
   const byId = new Map(rec.plan.units.map((u) => [u.id, u]));
@@ -45,6 +54,9 @@ export async function runVariants(rec: CgGenRecord): Promise<RunVariant[]> {
     const u = byId.get(ur.unitId);
     if (!u) continue;
     const nodes = (await Promise.all(ur.nodeIds.map((id) => get(id)))).filter(Boolean) as AnyNode[];
+    const icons = new Map<string, ComponentNode>();
+    for (const n of nodes) if (n.type === 'COMPONENT' && n.getPluginData(GEN_ICON_KEY)) icons.set(n.getPluginData(GEN_ICON_KEY), n as ComponentNode);
+    const extra = u.iconSlots?.length ? { icons, slots: u.iconSlots.map((sl) => sl.path) } : {};
     if (u.kind === 'set') {
       const set = nodes.find((n) => n.type === 'COMPONENT_SET') as ComponentSetNode | undefined;
       if (!set) continue;
@@ -52,12 +64,12 @@ export async function runVariants(rec: CgGenRecord): Promise<RunVariant[]> {
         if (!u.variants.selected.includes(m.combo)) continue;
         const vn = variantName(u, m.combo);
         const c = set.children.find((x) => x.type === 'COMPONENT' && x.name === vn) as ComponentNode | undefined;
-        if (c) out.push({ unitId: u.id, combo: m.combo, node: c, label: `${set.name} · ${vn}`, isDefault: m.combo === u.variants.defaultCombo, sourceId: m.nodeId });
+        if (c) out.push({ unitId: u.id, combo: m.combo, node: c, label: `${set.name} · ${vn}`, isDefault: m.combo === u.variants.defaultCombo, sourceId: m.nodeId, ...extra });
       }
     } else {
-      const c = nodes.find((n) => n.type === 'COMPONENT') as ComponentNode | undefined;
+      const c = nodes.find((n) => n.type === 'COMPONENT' && !n.getPluginData(GEN_ICON_KEY)) as ComponentNode | undefined;
       const m = u.variants.members[0];
-      if (c && m) out.push({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId });
+      if (c && m) out.push({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId, ...(u.swapMembers?.length ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), ...extra });
     }
   }
   return out;
@@ -71,7 +83,7 @@ function hintFits(u: CgGenUnit | undefined, h: ApplyHint): boolean {
 const kindOf = (t: string): string => (t === 'COMPONENT' || t === 'COMPONENT_SET' ? 'FRAME' : t);
 /** 대상 t와 Variant v의 구조가 같은가 — 종류 · 자식 수 · 자식 순서 · 오토 레이아웃 방향. 루트 FRAME ↔ COMPONENT 같음, Variant 쪽 INSTANCE(자식 단위 자리)는 대상 FRAME과 같음. */
 export function sameStructure(t: AnyNode, v: AnyNode, root = true): boolean {
-  if (v.type === 'INSTANCE') return t.type === 'INSTANCE' || t.type === 'FRAME' || root;
+  if (v.type === 'INSTANCE') return t.type === 'INSTANCE' || t.type === 'FRAME' || t.type === 'GROUP' || root; // GROUP = B.138 Icon 자리
   if (kindOf(t.type) !== kindOf(v.type)) return false;
   const lm = (n: AnyNode): string => ('layoutMode' in n ? String((n as FrameNode).layoutMode ?? 'NONE') : 'NONE');
   if (lm(t) !== lm(v)) return false;
@@ -110,6 +122,12 @@ async function excludeOf(n: AnyNode | null, containerId: string | null, v: RunVa
   if (!sameStructure(n, v.node as AnyNode)) return 'structure';
   if (!n.parent || !LAYOUT_PARENTS.has(n.parent.type) || Math.round(('rotation' in n ? (n as FrameNode).rotation : 0) || 0) !== 0) return 'layout';
   if (hasMissingFont(n)) return 'values';
+  // B.138 §3.9 ⑧ — Icon 자리 원본 아이콘에 맞는 Icon Component가 있어야 함
+  for (const sp of v.slots ?? []) {
+    let x: AnyNode | null = n;
+    for (const i of sp) x = ((x?.children ?? [])[i] as AnyNode) ?? null;
+    if (!x || (x.type !== 'FRAME' && x.type !== 'GROUP') || !v.icons?.has(iconKeyOf(x as unknown as IconKeyNode))) return 'iconMissing';
+  }
   return null;
 }
 function ancestors(n: AnyNode | null): string[] {
@@ -119,7 +137,7 @@ function ancestors(n: AnyNode | null): string[] {
 }
 function optionsFor(n: AnyNode | null, vs: readonly RunVariant[]): ApplyOption[] {
   if (!n || !('children' in n)) return [];
-  return vs.filter((v) => sameStructure(n, v.node as AnyNode)).map((v) => ({ unitId: v.unitId, combo: v.combo, label: v.label, isDefault: v.isDefault, own: v.sourceId === n.id }));
+  return vs.filter((v) => sameStructure(n, v.node as AnyNode)).map((v) => ({ unitId: v.unitId, combo: v.combo, label: v.label, isDefault: v.isDefault, own: v.sourceId === n.id || !!v.sourceIds?.includes(n.id) }));
 }
 
 export interface ApplyCtx { fileName: string; generationRunId: string; containerId: string | null; kv: CgKv; now: () => number }
@@ -143,7 +161,7 @@ async function checkOne(c: ApplyCtx, vs: readonly RunVariant[], nodeId: string, 
 export async function checkTargets(c: ApplyCtx, targets: readonly { nodeId: string; unitId: string | null; combo: string | null }[], seed: boolean): Promise<{ seed: ApplyCheck[]; checks: ApplyCheck[] }> {
   const { vs } = await loadRun(c);
   const seeds: ApplyCheck[] = [];
-  if (seed) for (const v of vs) seeds.push(await checkOne(c, vs, v.sourceId, v));
+  if (seed) for (const v of vs) for (const id of v.sourceIds ?? [v.sourceId]) seeds.push(await checkOne(c, vs, id, v)); // ⑥ = 멤버마다
   const checks: ApplyCheck[] = [];
   for (const t of targets) checks.push(await checkOne(c, vs, t.nodeId, t));
   return { seed: seeds, checks };
@@ -201,7 +219,14 @@ const mainSig = (m: ComponentNode | null): string | null => (m ? (m.key || m.id)
 
 /** 원본 → Instance 값 옮기기(덮어쓰기 — 보임 · 글자 · 칠 · 선). 같은 구조 순서로 짝지음.
  *  B.112 G5(CG12-D4): 루트가 아닌 자리에서 둘 다 INSTANCE이고 메인이 다르면 원본 메인으로 바꾼 뒤 값을 옮기고 자식을 다시 읽는다. */
+/** B.138 — Icon 자리(Instance 메인이 Icon Component · 원본은 FRAME/GROUP 아이콘)인가. */
+async function iconSpot(t: AnyNode, i: AnyNode): Promise<ComponentNode | null> {
+  if (i.type !== 'INSTANCE' || (t.type !== 'FRAME' && t.type !== 'GROUP')) return null;
+  const m = await mainOf(i);
+  return m && m.getPluginData(GEN_ICON_KEY) ? m : null;
+}
 async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<void> {
+  if (!root && (await iconSpot(t, i))) { if (i.visible !== t.visible) i.visible = t.visible; return; } // 안쪽은 건너뜀(swap이 먼저 맞춤)
   if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
     const tm = await mainOf(t);
     const im = await mainOf(i);
@@ -235,6 +260,10 @@ async function verifyBeforeHide(t: AnyNode, i: AnyNode, root = true): Promise<bo
     for (const k of ['layoutAlign', 'layoutGrow', 'layoutPositioning'] as const) {
       if (k in t && (t as unknown as Record<string, unknown>)[k] !== (i as unknown as Record<string, unknown>)[k]) return false;
     }
+  }
+  if (!root) { // B.138 — Icon 자리: 메인 = 원본 iconKey의 Icon Component면 같음(안쪽은 보지 않음)
+    const im = await iconSpot(t, i);
+    if (im) return t.visible === i.visible && im.getPluginData(GEN_ICON_KEY) === iconKeyOf(t as unknown as IconKeyNode);
   }
   if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
     const tm = mainSig(await mainOf(t));
@@ -303,6 +332,8 @@ export async function runApply(c: ApplyCtx & { targets: { nodeId: string; unitId
       }
       made.x = o.x; made.y = o.y;
       if (round(made.width) !== round(o.width) || round(made.height) !== round(o.height)) made.resize(o.width, o.height);
+      // 2-b B.138 §3.9 ⑧ — Icon swap · Text 속성 값 먼저(값 옮기기 전)
+      if ((await setInstanceValues(made, orig as SceneNode, (k) => v.icons?.get(k))) !== 'ok') throw new Error('verify');
       // 3 값 옮기기
       await copyValues(orig, inst);
       // 4 검증(숨기기 전)

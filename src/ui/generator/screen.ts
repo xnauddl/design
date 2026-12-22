@@ -11,7 +11,7 @@ import { BOUND_GROUPS, boundSummary, candidateNameHint, summaryCounts, treeRows,
 import { pathKey } from '../../component/scan';
 import {
   initPlan, planTouched, dupeCombos, comboKey, setAxisName, setValueName, setDefault, setUse, rejectDraft,
-  takenCombos, effectiveCombos, setCheck, comboLocked, singleList, toggleSingle, scopeSummary,
+  takenCombos, effectiveCombos, setCheck, comboLocked, singleList, toggleSingle, scopeSummary, rowLocks, swapOn,
   type CgPlan, type GroupDraft, type SingleTag,
 } from '../../component/plan';
 import { validateDraft, validatePlan, type PlanIssue } from '../../component/validate';
@@ -657,7 +657,7 @@ export function createGenerator(ctx: CgCtx) {
     box.appendChild(sum);
     // 2 Component Set 후보
     box.appendChild(sec('cg.secSets'));
-    const sets = a.groups.filter((g) => g.status === 'set');
+    const sets = a.groups.filter((g) => g.status === 'set' || g.status === 'swap'); // swap = B.138 §3.9 ⑥
     if (!sets.length) box.appendChild(none());
     const evLines = (g: CgGroup, held: boolean): void => {
       for (const e of g.evidence) {
@@ -668,6 +668,7 @@ export function createGenerator(ctx: CgCtx) {
     for (const g of sets) {
       box.appendChild(grp(t('cg.setHead', { label: g.label, k: g.members.length }), t('cg.evCount', { e: g.evidence.filter((e) => e.verdict === 'support').length })));
       evLines(g, false);
+      if (g.status === 'swap') box.appendChild(ind('', t('cg.anSwapTail')));
       g.axes.forEach((ax, i) => box.appendChild(ind(i ? '' : t('cg.axisLabel'), t('cg.axisLine', { axis: ax.axis, values: ax.values.join(' · ') }))));
       // 축으로 만들지 못한 차이(VAR-008) — 없으면 줄을 두지 않는다.
       if (g.diffs.length) box.appendChild(ind(t('cg.diffLabel'), g.diffs.map((d) => t(`cg.diff.${d.kind}`, { k: d.kinds })).join(' · ')));
@@ -756,7 +757,7 @@ export function createGenerator(ctx: CgCtx) {
   function groupName(g: CgGroup): string {
     const mn = g.members.map(nodeName);
     if (mn.every((x) => x === mn[0])) return t('cg.setHead', { label: mn[0], k: mn.length });
-    return g.status === 'set' ? t('cg.setHead', { label: g.label, k: g.members.length }) : g.label;
+    return g.status === 'set' || g.status === 'swap' ? t('cg.setHead', { label: g.label, k: g.members.length }) : g.label;
   }
   const comboCount = (d: GroupDraft): { m: number; p: number } => ({
     m: new Set(d.byMember.map((_, i) => comboKey(d, i))).size,
@@ -1005,10 +1006,13 @@ export function createGenerator(ctx: CgCtx) {
     const sets = [...rows.filter((x) => x.d.kind === 'set'), ...rows.filter((x) => x.d.kind === 'noAxis')];
     const blocked = rows.filter((x) => x.d.kind === 'blocked');
     const singles = singleList(a, p);
+    const swaps = rows.filter((x) => x.d.kind === 'swap'); // B.138 §3.9 ⑥ — 「Components」 부분 맨 앞
+    const locks = rowLocks(a, p);
+    const lockTail = (l: { tail: 'icon' | 'swapInner'; unit: string }): string => t(l.tail === 'icon' ? 'cg.iconSlotTail' : 'cg.swapInnerTail', { name: unitName(l.unit) });
     const forced = new Set(units5()?.ap5.forced ?? []);
-    const setsOn = sets.filter((x) => setOn(p, x.d)).length;
-    const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key)).length;
-    box.appendChild(el('div', 'cg-pv-head', t('cg.pvHead', { name: result.snapshot.nodes[0]?.name ?? '', a: sets.length, b: singles.length })));
+    const setsOn = sets.filter((x) => setOn(p, x.d) && !locks.sets.has(x.d.key)).length;
+    const singlesOn = singles.filter((x) => p.pickSingles.includes(x.key) && !locks.singles.has(x.key)).length + swaps.filter((x) => swapOn(p, x.d)).length;
+    box.appendChild(el('div', 'cg-pv-head', t('cg.pvHead', { name: result.snapshot.nodes[0]?.name ?? '', a: sets.length, b: singles.length + swaps.length })));
     box.appendChild(el('div', 'cg-hint', setsOn ? t('cg.previewHint') : t('cg.previewHintNone'))); // B.137 — 켠 Set 기준(§3.8 ①)
     // 1 Set(Set 후보 · 축 없음 묶음)
     box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSet', { s: setsOn, a: sets.length })));
@@ -1017,26 +1021,38 @@ export function createGenerator(ctx: CgCtx) {
       const id = `set:${d.key}`;
       const pv = prevOf(id);
       if (!pv) continue;
-      const on = setOn(p, d);
-      const issue = on ? null : validateDraft(d);
+      const lk = locks.sets.get(d.key); // B.138 — ⑥ 안쪽 Set은 잠금 · 끔으로 보임
+      const on = setOn(p, d) && !lk;
+      const issue = on || lk ? null : validateDraft(d);
       const lines: HTMLElement[] = [summaryLine(d, pv)];
       const th = thumbStrip(id, pv, 6, false);
       if (th) lines.push(th);
-      box.appendChild(previewRow(id, groupName(g), '', on ? setCheck(p, d) : 'off', issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
+      box.appendChild(previewRow(id, groupName(g), lk ? lockTail(lk) : '', on ? setCheck(p, d) : 'off', lk ? lockTail(lk) : issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
     }
     // 2 단일 Component(옛 4단계 단일 목록 — 강제 의존은 끈 채 "필요 · 하위")
-    box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSingle', { s: singlesOn, b: singles.length })));
-    if (!singles.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    box.appendChild(el('div', 'cg-sec2', t('cg.pvSecSingle', { s: singlesOn, b: singles.length + swaps.length })));
+    if (!singles.length && !swaps.length) box.appendChild(el('div', 'cg-line', t('cg.none')));
+    for (const { d, g } of swaps) {
+      const id = `swap:${d.key}`;
+      const pv = prevOf(id);
+      if (!pv) continue;
+      const issue = swapOn(p, d) ? null : validateDraft(d);
+      const lines: HTMLElement[] = [summaryLine(null, pv)];
+      const th = thumbStrip(id, pv, 6, false);
+      if (th) lines.push(th);
+      box.appendChild(previewRow(id, groupName(g), '', swapOn(p, d) ? 'on' : 'off', issue ? t(`cg.issue.${issue}`) : null, () => { plan = togglePreviewSet(plan!, d.key); redraw2(`cb:${id}`); }, lines));
+    }
     for (const sgl of singles) {
       const id = `single:${sgl.key}`;
       const pv = prevOf(id);
       if (!pv) continue;
-      const isF = forced.has(id) && !p.pickSingles.includes(sgl.key);
-      const tail = [isF ? t('cg.makeForced') : '', singleTail(isF ? sgl.tags.filter((x) => x.k !== 'parent') : sgl.tags)].filter(Boolean).join(' · ');
+      const lk = locks.singles.get(sgl.key); // B.138 — Icon 자리 · ⑥ 안쪽은 잠금 · 끔으로 보임
+      const isF = !lk && forced.has(id) && !p.pickSingles.includes(sgl.key);
+      const tail = lk ? lockTail(lk) : [isF ? t('cg.makeForced') : '', singleTail(isF ? sgl.tags.filter((x) => x.k !== 'parent') : sgl.tags)].filter(Boolean).join(' · ');
       const lines: HTMLElement[] = [summaryLine(null, pv)];
       const th = thumbStrip(id, pv, 1, false);
       if (th) lines.push(th);
-      box.appendChild(previewRow(id, nodeName(sgl.path), tail, p.pickSingles.includes(sgl.key) ? 'on' : 'off', null, () => { plan = toggleSingle(plan!, sgl.key); redraw2(`cb:${id}`); }, lines));
+      box.appendChild(previewRow(id, nodeName(sgl.path), tail, !lk && p.pickSingles.includes(sgl.key) ? 'on' : 'off', lk ? lockTail(lk) : null, () => { plan = toggleSingle(plan!, sgl.key); redraw2(`cb:${id}`); }, lines));
     }
     // B.137 「더 보기」 — 3 · 4부분을 접는다(§3.8 ②)
     const more = el('button', 'cg-pv-detail cg-pv-more');
@@ -1640,6 +1656,7 @@ export function createGenerator(ctx: CgCtx) {
   /** 단위 이름 — Set = 묶음 이름, 단일 = 후보 이름. */
   function unitName(id: string): string {
     if (id.startsWith('set:')) { const x = draftOf(id.slice(4)); return x ? groupName(x.g) : id; }
+    if (id.startsWith('swap:')) { const x = draftOf(id.slice(5)); return x ? groupName(x.g) : id; } // B.138 §3.9 ⑥
     const key = id.slice('single:'.length);
     return nodeName(key ? key.split('.').map(Number) : []);
   }
@@ -1725,6 +1742,7 @@ export function createGenerator(ctx: CgCtx) {
       if (held.has(u.id)) parts.push(t('cg.makeCycle'));
       else if (forced.has(u.id)) parts.push(t('cg.makeForced'));
       if (u.kind === 'set') parts.push(t('cg.makeSetTail', { m: u.variants.members.length, p: u.variants.total, s: u.variants.selected.length }));
+      else if (u.groupKind === 'swap') parts.push(t('cg.anSwapTail'));
       else {
         const sg = result && plan ? singleList(result.analysis, plan).find((x) => `single:${x.key}` === u.id) : null;
         if (sg) { const tl = singleTail(forced.has(u.id) ? sg.tags.filter((x) => x.k !== 'parent') : sg.tags); if (tl) parts.push(tl); } // 강제 의존은 "필요 · 하위"가 부모를 대신 말함(시안 1)
@@ -1756,7 +1774,9 @@ export function createGenerator(ctx: CgCtx) {
     // 속성 " · 속성 {p}개"(켠 단위만 · 0이면 뺌 — §3.5 ⑤)
     const pts = ptables(ap.plan.units.filter((u) => !held.has(u.id)));
     const pp = pts ? propSummary(pts, on).p : 0;
-    box.appendChild(el('div', 'cg-cmb', t('cg.makeSummary', sm) + mapTail + (pp ? t('cg.makePropTail', { p: pp }) : '')));
+    // B.138 — 켠 단위의 Icon Component 수(" · {n} icons")
+    const ni = ap.plan.units.filter((u) => checks![u.id]).reduce((s2, u) => s2 + new Set((u.iconSlots ?? []).flatMap((sl) => Object.values(sl.byCombo).length && u.swapMembers ? u.swapMembers.map((m) => m.iconKeys[sl.path.join('.')]) : u.variants.selected.map((c) => sl.byCombo[c]))).size, 0);
+    box.appendChild(el('div', 'cg-cmb', t('cg.makeSummary', sm) + mapTail + (pp ? t('cg.makePropTail', { p: pp }) : '') + (ni ? t('cg.makeIcons', { n: ni }) : '')));
     // [만들기] 잠금 툴팁 순서: 단위 0 → 쓰기 잠금 → 변수 읽는 중 · 실패
     lockBtn(next, sm.k ? (ctx.writeLockReason() ?? (tbs ? null : t('cg.mapLockMake'))) : t('cg.makeNone'));
   }

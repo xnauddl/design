@@ -17,7 +17,9 @@ import {
 import type { CgKv } from './store';
 import type { GenResLine } from './genplan';
 import { applyMappings, mappingsStillFit } from './mapping';
-import { applyProps, propsStillFit, type PropMade } from './props';
+import { applyProps, propsStillFit, setInstanceValues, slotKey, type PropMade } from './props';
+import { GEN_ICON_KEY, iconCompName, iconKeyOf, type IconKeyNode } from './iconkey';
+import { pathKey } from './scan';
 import { readVarInfos } from '../lib/bind';
 import type { VarInfo } from '../lib/sameValue';
 
@@ -32,6 +34,9 @@ export const GEN_DONE_KEY = 'dsl.cg.genDone';
 /** B.121 — 복제본 · Component · Set의 단위 표시(꺼진 실행의 남은 조각 판정 — generator.md §5.3). */
 export const GEN_UNIT_KEY = 'dsl.cg.genUnit';
 export const COMPONENTS_PAGE = 'Components';
+export { GEN_ICON_KEY };
+/** 단위의 Icon 자리 경로 열쇠들. */
+const slotPaths = (u: CgGenUnit): LayerPath[] => (u.iconSlots ?? []).map((sl) => sl.path);
 
 type AnyNode = SceneNode & { children?: readonly SceneNode[] };
 type Parent = BaseNode & ChildrenMixin;
@@ -167,6 +172,7 @@ const overlaps = (a: SceneNode, b: SceneNode): boolean => a.x < b.x + b.width &&
 async function verifyUnit(a: {
   unit: CgGenUnit; top: SceneNode; comps: ReadonlyMap<string, ComponentNode>; base: ReadonlyMap<string, string>;
   made: ReadonlyMap<string, ReadonlyMap<string, ComponentNode>>; props: readonly PropMade[]; section: SectionNode;
+  icons: ReadonlyMap<string, ComponentNode>;
   guard: ReadonlyMap<string, string | null>; guardIds: readonly string[]; doneTops: readonly SceneNode[];
 }): Promise<void> {
   const { unit, top, comps } = a;
@@ -176,7 +182,15 @@ async function verifyUnit(a: {
     if (!alive(c) || c.type !== 'COMPONENT') bad();
     if (unit.kind === 'set' ? c.parent !== top : c.parent !== a.section) bad();
     const links = (unit.links ?? []).filter((x) => x.combo === combo);
-    if (structSig(c as AnyNode, links.map((x) => x.path)) !== a.base.get(combo)) bad();
+    if (structSig(c as AnyNode, [...links.map((x) => x.path), ...slotPaths(unit)]) !== a.base.get(combo)) bad();
+    // B.138 — Icon 자리 = INSTANCE · 메인 = 그 자리 Icon Component(자기 것 또는 기본값)
+    for (const sl of unit.iconSlots ?? []) {
+      const spot = nodeAt(c as AnyNode, sl.path);
+      if (!spot || spot.type !== 'INSTANCE') bad();
+      const main = await (spot as InstanceNode).getMainComponentAsync().catch(() => null);
+      const ok = new Set(Object.values(sl.byCombo).map((k) => a.icons.get(k)?.id));
+      if (!main || !ok.has(main.id)) bad();
+    }
     for (const ln of links) {
       const spot = nodeAt(c as AnyNode, ln.path);
       if (!spot || spot.type !== 'INSTANCE') bad();
@@ -365,19 +379,25 @@ export async function runGeneration(
 
   /** 단위별 만든 Component(조합 → 노드) — 부모 복제본의 자식 자리 교체에 쓴다. */
   const made = new Map<string, Map<string, ComponentNode>>();
+  /** B.138 — 단위별 Icon Component(iconKey → 노드). */
+  const madeIcons = new Map<string, Map<string, ComponentNode>>();
   // resume — 이미 만든 단위의 Component를 되찾는다
   for (const u of rec.units) {
     if (u.state !== 'done') continue;
     const unit = byId.get(u.unitId);
     if (!unit) continue;
     const m = new Map<string, ComponentNode>();
+    const ic = new Map<string, ComponentNode>();
     for (const id of u.nodeIds) {
       const n = await figma.getNodeByIdAsync(id).catch(() => null);
+      if (n?.type === 'COMPONENT' && n.getPluginData(GEN_ICON_KEY)) { ic.set(n.getPluginData(GEN_ICON_KEY), n); continue; }
       if (n?.type === 'COMPONENT_SET') for (const c of n.children) { const combo = unit.variants.members.find((x) => variantName(unit, x.combo) === c.name)?.combo; if (combo !== undefined && c.type === 'COMPONENT') m.set(combo, c); }
       if (n?.type === 'COMPONENT' && n.parent?.type !== 'COMPONENT_SET') m.set(unit.variants.selected[0] ?? '', n);
     }
     made.set(u.unitId, m);
+    madeIcons.set(u.unitId, ic);
   }
+  const iconNames = new Set(section.children.filter((c) => c.getPluginData(GEN_ICON_KEY)).map((c) => c.name));
 
   const todo = rec.units.filter((u) => u.state === 'todo');
   const n = todo.length;
@@ -398,12 +418,46 @@ export async function runGeneration(
     half = ur;
     const comps = new Map<string, ComponentNode>();
     const base = new Map<string, string>(); // G1 기준 서명(조합 → 원본 후보에서 읽음)
+    const icons = new Map<string, ComponentNode>();
     try {
+      // B.138 §3.9 ⑤ — Icon Component 먼저(iconKey마다 하나 · 원본은 읽기만)
+      if (unit.iconSlots?.length) {
+        const sources = unit.swapMembers?.length
+          ? unit.swapMembers.map((sm) => ({ nodeId: sm.nodeId, keyAt: (path: LayerPath) => sm.iconKeys[pathKey(path)] }))
+          : unit.variants.members.filter((m) => unit.variants.selected.includes(m.combo)).map((m) => ({ nodeId: m.nodeId, keyAt: (path: LayerPath) => slotKey(unit, path, m.combo) }));
+        for (const sl of unit.iconSlots) {
+          for (const sc of sources) {
+            const want = sc.keyAt(sl.path);
+            if (!want || icons.has(want)) continue;
+            const srcRoot = (await figma.getNodeByIdAsync(sc.nodeId).catch(() => null)) as AnyNode | null;
+            const ic = alive(srcRoot) ? nodeAt(srcRoot, sl.path) : null;
+            if (!ic || (ic.type !== 'FRAME' && ic.type !== 'GROUP') || iconKeyOf(ic as unknown as IconKeyNode) !== want) throw new Error('changed');
+            const copy = ic.clone();
+            section.appendChild(copy);
+            ur.nodeIds.push(copy.id);
+            stripCgData(copy);
+            copy.setPluginData(GEN_RUN_KEY, rec.runId);
+            copy.setPluginData(GEN_UNIT_KEY, unit.id);
+            let comp: ComponentNode;
+            try { comp = figma.createComponentFromNode(copy); } catch { throw new Error('childFail'); }
+            ur.nodeIds[ur.nodeIds.length - 1] = comp.id;
+            let nm = iconCompName(ic.name);
+            for (let k = 2; iconNames.has(nm); k++) nm = `${iconCompName(ic.name)} ${k}`;
+            iconNames.add(nm);
+            comp.name = nm;
+            comp.setPluginData(GEN_RUN_KEY, rec.runId);
+            comp.setPluginData(GEN_UNIT_KEY, unit.id);
+            comp.setPluginData(GEN_ICON_KEY, want);
+            icons.set(want, comp);
+          }
+        }
+      }
+      const iconIds = [...icons.values()].map((c) => c.id);
       for (const mem of unit.variants.members) {
         if (!unit.variants.selected.includes(mem.combo)) continue;
         const src = (await figma.getNodeByIdAsync(mem.nodeId)) as FrameNode | null;
         if (!alive(src)) throw new Error('changed');
-        base.set(mem.combo, structSig(src as AnyNode, (unit.links ?? []).filter((x) => x.combo === mem.combo).map((x) => x.path)));
+        base.set(mem.combo, structSig(src as AnyNode, [...(unit.links ?? []).filter((x) => x.combo === mem.combo).map((x) => x.path), ...slotPaths(unit)]));
         const clone = src.clone(); // 원본은 읽기만(GEN-003)
         section.appendChild(clone);
         ur.nodeIds.push(clone.id);
@@ -423,6 +477,24 @@ export async function runGeneration(
           inst.y = target.y;
           inst.visible = target.visible; // 숨긴 자리는 숨긴 Instance로(GEN-026 · B.110 §3.5 ⑥)
           try { if (Math.round(inst.width) !== Math.round(target.width) || Math.round(inst.height) !== Math.round(target.height)) inst.resize(target.width, target.height); } catch { /* 크기 고정 불가 — 그대로 */ }
+          // B.138 §3.9 ④-T · ⑤ — 지우기 전에 그 자리 글 · 아이콘을 Text · Swap 속성 값으로
+          const childIcons = madeIcons.get(ln.unit) ?? new Map<string, ComponentNode>();
+          if ((await setInstanceValues(inst, target as SceneNode, (k) => childIcons.get(k))) !== 'ok') throw new Error('childFail');
+          target.remove();
+        }
+        // B.138 §3.9 ⑤ — Icon 자리 → 그 iconKey의 Icon Component Instance(같은 자리 · x · y · 보이기 · 크기 그대로)
+        for (const sl of unit.iconSlots ?? []) {
+          const target = nodeAt(clone as AnyNode, sl.path);
+          const key = slotKey(unit, sl.path, mem.combo);
+          const main = key ? icons.get(key) : undefined;
+          if (!target || !main) throw new Error('childFail');
+          const parent = target.parent as Parent & BaseNode;
+          const idx = parent.children.indexOf(target as SceneNode);
+          const inst = main.createInstance();
+          parent.insertChild(idx, inst);
+          inst.x = target.x;
+          inst.y = target.y;
+          inst.visible = target.visible;
           target.remove();
         }
         const comp = figma.createComponentFromNode(clone); // GEN-004 · 018
@@ -447,19 +519,26 @@ export async function runGeneration(
         set.resizeWithoutConstraints(Math.max(1, sx), Math.max(1, Math.max(...list.map((c) => c.height)) + 48));
         set.setPluginData(GEN_RUN_KEY, rec.runId);
         set.setPluginData(GEN_UNIT_KEY, unit.id);
-        ur.nodeIds = [...list.map((c) => c.id), set.id];
+        ur.nodeIds = [...iconIds, ...list.map((c) => c.id), set.id];
         top = set;
       } else {
         top = [...comps.values()][0];
-        ur.nodeIds = [top.id];
+        ur.nodeIds = [...iconIds, top.id];
       }
       // 순서 7 — 속성(§5.1-7 · B.110): 새 Set · 단일 Component에만 · 붙인 뒤 값 불변 확인
-      const propsMade = (unit.props ?? []).length ? await applyProps(unit, top as ComponentNode | ComponentSetNode, comps) : [];
+      const propsMade = (unit.props ?? []).length ? await applyProps(unit, top as ComponentNode | ComponentSetNode, comps, icons) : [];
       // 순서 8 — 변수 매핑(§5.1-8 · B.109): 새 Variant에만 · 붙인 뒤 다시 읽어 확인
       if ((unit.mappings ?? []).length) await applyMappings(unit, comps);
       top.x = 40;
       top.y = y;
       y += top.height + 80;
+      // B.138 §3.9 ⑤ — 아이콘 줄: 맨 위 노드 24px 아래 · 왼쪽 맞춤 · 가로 24px
+      if (icons.size) {
+        let ix = top.x;
+        const iy = top.y + top.height + 24;
+        for (const c of icons.values()) { c.x = ix; c.y = iy; ix += c.width + 24; }
+        y = iy + Math.max(...[...icons.values()].map((c) => c.height)) + 80;
+      }
       // 순서 9 — 만든 뒤 확인(B.112 §12.2 ⑦ — 수 · 이름도 여기서 · 어긋나면 verify)
       const doneTops: SceneNode[] = [];
       for (const d of rec.units) {
@@ -467,8 +546,9 @@ export async function runGeneration(
         const t = await figma.getNodeByIdAsync(d.nodeIds[d.nodeIds.length - 1]).catch(() => null);
         if (alive(t) && (t as SceneNode).parent === section) doneTops.push(t as SceneNode);
       }
-      await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops });
+      await verifyUnit({ unit, top, comps, base, made, props: propsMade, section, guard, guardIds: guardIdsOf(unit), doneTops, icons });
       made.set(unit.id, comps);
+      madeIcons.set(unit.id, icons);
       ur.state = 'done';
       half = null;
       doneCount++;
@@ -540,10 +620,14 @@ export async function removeRun(rec: CgGenRecord, page: PageNode | null, section
     if (!u.nodeIds.length) continue;
     const nodes = (await Promise.all(u.nodeIds.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter(alive) as SceneNode[];
     const comps = nodes.filter((x): x is ComponentNode => x.type === 'COMPONENT');
+    const own = new Set(nodes.map((x) => x.id));
+    /** B.138 — 아이콘은 같은 단위 Variant(· ⑥ Component) 안의 Instance를 세지 않는다. */
+    const inOwn = (i: BaseNode): boolean => { for (let p = i.parent; p; p = p.parent) if (own.has(p.id)) return true; return false; };
     let used = false;
     for (const c of comps) {
       const inst = await c.getInstancesAsync().catch(() => [] as InstanceNode[]);
-      if (inst.some((i) => alive(i))) { used = true; break; }
+      const icon = !!c.getPluginData(GEN_ICON_KEY);
+      if (inst.some((i) => alive(i) && !(icon && inOwn(i)))) { used = true; break; }
     }
     if (used) { left.push({ name: u.name, reason: 'hasInstance' }); continue; }
     let failed = false;
@@ -579,7 +663,9 @@ async function sweepLeftovers(rec: CgGenRecord, section: SectionNode, todo: Read
   if (!alive(section) || !todo.size) return left;
   const tracked = new Set(rec.units.flatMap((u) => u.nodeIds));
   const nameOf = new Map(rec.units.map((u) => [u.unitId, u.name]));
-  for (const c of [...section.children]) {
+  // B.138 — 아이콘(GEN_ICON_KEY)은 맨 뒤에(같은 단위의 복제본 · Variant를 먼저 지운 뒤)
+  const kids = [...section.children].sort((x, y) => Number(!!x.getPluginData(GEN_ICON_KEY)) - Number(!!y.getPluginData(GEN_ICON_KEY)));
+  for (const c of kids) {
     if (!alive(c) || tracked.has(c.id) || c.getPluginData(GEN_RUN_KEY) !== rec.runId) continue;
     const unitId = c.getPluginData(GEN_UNIT_KEY);
     if (!unitId || !todo.has(unitId)) continue;

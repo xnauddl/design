@@ -99,7 +99,7 @@ export function analyzeSnapshot(snap: FrameSnapshot): CgAnalysis {
 export function summaryCounts(a: CgAnalysis): { n: number; g: number; s: number; i: number; h: number } {
   return {
     n: a.candidates.length,
-    g: a.groups.filter((g) => g.status === 'set').length,
+    g: a.groups.filter((g) => g.status === 'set' || g.status === 'swap').length,
     s: a.singles.length,
     i: a.instances.reduce((t, g) => t + g.paths.length, 0),
     h: a.candidates.filter((c) => c.status === 'held').length + a.groups.filter((g) => g.status === 'held').length,
