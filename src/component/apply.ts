@@ -17,6 +17,7 @@ import {
 import { hintSig } from './applyplan';
 import { GEN_ICON_KEY, iconKeyOf, type IconKeyNode } from './iconkey';
 import { setInstanceValues } from './props';
+import { syncVarLinks, sameVarLinks } from './applyvars';
 
 export const JOURNAL_KEY = 'dsl.cg.journal';
 export const ORIGINAL_KEY = 'dsl.cg.original';
@@ -337,8 +338,10 @@ export async function runApply(c: ApplyCtx & { targets: { nodeId: string; unitId
       if ((await setInstanceValues(made, orig as SceneNode, (k) => v.icons?.get(k))) !== 'ok') throw new Error('verify');
       // 3 값 옮기기
       await copyValues(orig, inst);
+      await syncVarLinks(orig, inst); // B.136 §8.3-3 — 변수 연결 옮기기(값 옮기기가 모두 끝난 뒤)
       // 4 검증(숨기기 전)
       if (!(await verifyBeforeHide(orig, inst))) throw new Error('verify');
+      if (!(await sameVarLinks(orig, inst))) throw new Error('verify'); // B.136 §8.3-4 — 연결 · 값
       // 5 상호 기록
       orig.setPluginData(REPLACED_KEY, made.id);
       journalSet({ ...entry, instanceId: made.id, state: 'linked' });

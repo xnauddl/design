@@ -9111,6 +9111,19 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
   11. **환불 링크**(PL-D9 — 개발 빌드에 실제 주소를 넣은 경우): 무료일 때 링크 없음 · `T-LIFE`로 PRO일 때 [Manage subscription ↗] 오른쪽 "Refund within 14 days" → 메일 앱이 받는 사람 · 제목 "Refund request"로 열림 · 툴팁에 주소
   - 실제 Polar sandbox · production은 ROADMAP 배포 8 · 9
 
+### B.136 컴포넌트 적용 때 변수 연결 옮기기 · 비교 (2026-12-22 사용자 결정 Q1–Q3 모두 A · `docs/component-system/generator.md` §8.3-3 · 4 CG36-D1–CG36-D3. 번호는 B.135 다음)
+
+- **까닭:** 2026-12-21 컴포넌트 만들기 구현 완료 검토 — §8.3은 적용 때 변수 연결을 옮기고 비교하라고 하나 코드(`apply.ts` `copyValues` · `verifyBeforeHide`)는 칠 · 선 색 밖의 변수 연결을 보지 않음(§3.6 구현 메모와도 모순). 값이 같고 변수만 다른 대상이 숨겨질 수 있음.
+- **범위:** CG36-D1 비교 키 = B.109 매핑 필드(크기 · 여백 · 간격 · 모서리 · 선 두께 · 글자 크기 — 칠 · 선 색은 이미 비교) · CG36-D2 다르면 원본 연결을 Instance로 옮긴 뒤 비교(원본 연결 없음 = Instance 연결 풀기 · 못 옮기면 그 대상 실패) · CG36-D3 실패 문구 `cg.applyReason.kept` 그대로. **동작 변화:** 비교 키 값(여백 · 간격 · 모서리 · 선 두께 · 글자 크기 · FIXED 크기 — 화면에 드러나는 것만)이 원본과 다른 대상도 이제 `kept`(전에는 적용돼 모양이 달라질 수 있었음 — B 선택으로 고른 다른 프레임 등).
+- **밖:** 새 화면 · 새 문구 · 직전 검사 `vars` 제외 사유(그대로 쓰지 않음) · 비교 키 밖 키(줄높이 · 자간 · 효과 · `counterAxisSpacing` · `cornerRadius`) · 원본 값 써 넣기(값이 다르면 `kept` — 값은 옮기지 않음).
+- **정밀 시안:** 화면 변화 없음 — 사례 표(적용 · 실패)로 대신.
+- [x] 명세 코드 대조 검토 — generator.md 본문 §0–§13 중대 0(4회: 중대 3 → 1 → 2 → 0, 4회차 사소 3은 반영)
+- [x] 정밀 시안(사례 표 `b136/v1/`) 확인(2026-12-22 사용자 「136 시안 OK」)
+- [x] 구현: `src/component/applyvars.ts`(`syncVarLinks` · `sameVarLinks` · `keysFor`) + `apply.ts` 순서 3 · 4에서 부름(§8.3-3 · 4)
+- [x] 테스트: generator.md §11 B.136 줄 — `test/component-b136-figma.test.mjs` 16개
+- [x] 4검사 · `dist/`
+- [x] 실기 ①–⑦ pass(2026-12-22 사용자, 05a3701)(사용자 — Figma 데스크톱 앱): ① 원본 간격을 Variant와 값은 같고 다른 변수에 연결 → [Apply] → 적용 · 새 Instance 간격 = 원본 변수 ② 원본 간격 연결을 풀고(값 같음) → 적용 · Instance 연결 없음 ③ 글자마다 다른 글자 크기 변수 → "Couldn't apply, left as is" · 원본 보임 · Instance 없음 ④ 보통 대상(연결 같음) → 전처럼 적용 · [Restore originals] 그대로 ⑤ 안쪽 TEXT 글자 크기를 Variant와 값은 같고 다른 변수에 연결 → 적용 · Instance 안쪽 글자 크기 = 원본 변수(§10 L15) ⑥ B 선택으로 여백 값이 다른 대상 → "Couldn't apply, left as is" ⑦ (B.138 병합 뒤) B.138 사례 카드 셋(Frame 29/33/34 — 아이콘 크기 · 글 길이 · 원 색 다름) → 셋 다 적용 — 자동 테스트(`test/component-b136-figma.test.mjs` "B.138 Icon 자리")에도 같은 꼴을 넣음(흐름 검사는 적용을 화면 메시지로만 흉내 내므로 넣지 않음)
+
 ### B.137 컴포넌트 만들기 쉽게 보기 — 그림 미리보기 · 처음부터 추천 켬 · 쉬운 말 (2026-12-22 사용자 결정 C안 · Q1–Q3 A · 「추천대로 켜기」 버튼 없음 · `docs/component-system/generator.md` §3.8 CG37-D1–CG37-D3. 번호는 B.136 다음 — B.136은 적용 때 변수 연결 비교)
 
 - **범위:** 「2 미리보기」 줄 = 요약 1줄 + 원본 그림 줄(읽기만 `exportAsync` · `CG_THUMBS`) · 「더 보기」 접기 · 하위 화면 띠에 그림 · 탭 「Variants」 · 새 분석은 추천 Set 켬(`recommendPlan` — CG15-D2 바꿈) · 다시 분석 확인은 추천과 다를 때만 · 컴포넌트 만들기 화면 전체 쉬운 말(§3.8 ⑥ 표).
