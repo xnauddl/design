@@ -243,3 +243,24 @@ test('classifyColor / hueName / stepForL (#3) — hue·스텝·무채색', () =>
 test('classifyColor — 순백/순흑은 gray/0·gray/1000 끝점(50-4·950-2가 아니다)', () => {
   assert.deepEqual(nameColorsByHue(['#ffffff', '#f3f3f3', '#000000', '#111111']), ['color/gray/0', 'color/gray/50', 'color/gray/1000', 'color/gray/950']);
 });
+
+/* B.153 PS-D3 — 기본 Semantic 22개 · Light 대비(글자 ≥ 4.5 · 아이콘 ≥ 3, background/default 위) */
+import { paletteSemanticMap as b153Map, generatePalette as b153Gen, contrastRatio as b153Cr, hexToRgb as b153Rgb } from '../dist/pure.mjs';
+test('B.153 팔레트 기본 Semantic — 22개 · 글자 대비 5.87–16.06(4색)', () => {
+  let lo = Infinity, hi = 0;
+  for (const seed of ['#3366ff', '#ffcc00', '#00c2a8', '#ff5722']) {
+    const p = b153Gen({ brand: { primary: seed }, includeNeutral: true, includeStatus: true });
+    const m = b153Map(p);
+    assert.equal(Object.keys(m).length, 22);
+    const hex = {};
+    for (const s of p.scales) for (const w of s.swatches) hex[`color/${s.family}/${w.step}`] = w.hex;
+    const bg = b153Rgb(hex[m['color/background/default']]);
+    for (const [role, g] of Object.entries(m)) {
+      const c = b153Cr(b153Rgb(hex[g]), bg);
+      if (role.startsWith('color/text/') && role !== 'color/text/inverse') { assert.ok(c >= 4.5, `${seed} ${role} ${c}`); lo = Math.min(lo, c); hi = Math.max(hi, c); }
+      if (role.startsWith('color/icon/')) assert.ok(c >= 3, `${seed} ${role} ${c}`);
+    }
+  }
+  assert.equal(lo.toFixed(2), '5.87');
+  assert.equal(hi.toFixed(2), '16.06');
+});

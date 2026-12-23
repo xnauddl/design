@@ -54,3 +54,4 @@ export type { ApplyCtx, ApplyIo, ApplyOutcome, RevertLine, RevertReason, RunVari
 export { applyMappings, mappingsStillFit } from '../component/mapping'; // B.109 매핑 직전 검사 · 연결
 export { applyProps, propsStillFit } from '../component/props'; // B.110 속성 직전 검사 · 만들기
 export { previewImport, applyImport } from './importIo'; // B.128 JSON 가져오기(docs/json-import.md §6)
+export { applyPaletteSemantics, paletteRoleKind, PALETTE_ROLE_KEY } from './paletteSem'; // B.153 팔레트 기본 Semantic(ia-v4 §4.11 ①)

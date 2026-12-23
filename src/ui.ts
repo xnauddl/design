@@ -27,7 +27,7 @@ import { checkbox } from './ui/components/checkbox';
 import { normScopes, sameScopes, SCOPE_ORDER, SCOPE_TEXT_GROUP, FILL_PARTS } from './lib/scopes';
 import type { ResolvedType, ScopeName } from './lib/tokens';
 import { toast, currentToast } from './ui/components/toast';
-import { generatePalette, paletteToDraftTokens, type Harmony, type PaletteResult } from './lib/palette';
+import { generatePalette, paletteSemanticMap, paletteToDraftTokens, type Harmony, type PaletteResult } from './lib/palette';
 import { nameColorsByHue } from './lib/colorName';
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
@@ -227,6 +227,10 @@ let palDeferred = false;
 let palTimer = 0;
 let palMakeReq = 0;
 let palMakeMsg: Extract<UiToCode, { type: 'CREATE_TOKENS' }> | null = null;
+/** B.153 PS-D1 — Pro일 때 사용자가 고른 체크 값(이번 창 동안 기억 — 저장하지 않음). 요금제가 바뀌면 Pro = 켬 · 무료 = 끔. */
+let palSemPick = true;
+/** B.153 PS-D4 — 마지막으로 센 기본 Semantic(s = 만듦 + 바뀜 · kept 이름). 체크가 꺼졌거나 세기 전이면 null. */
+let palSemCount: { s: number; kept: string[] } | null = null;
 
 /**
  * 연결 중(§4.6 "찾기 · 연결의 수") — 그 연결(APPLY_SELECTED)의 reqId, 아니면 0.
@@ -1994,6 +1998,7 @@ window.onmessage = (event: MessageEvent) => {
       isPaid = msg.unlimited;
       updateGates();
       if (tierChanged) onMakeTierChange();
+      if (tierChanged) onPaletteTierChange(); // B.153 PS-D2 — 기본 Semantic 체크 · 다시 세기
       if (tierChanged) onImportTierChange(); // JSON 가져오기 ③ 다시(docs/json-import.md §5)
       renderLicenseLink(); // 티어가 바뀌면 구매 버튼 글 · 툴팁도(B.21)
       renderVarEmptyDesc(); // B.120 VE-D1 — 빈 상태 설명도 등급별
@@ -6409,6 +6414,10 @@ const goPalette = (): void => { showTab('tools'); showToolScreen('palette'); };
 
 /* 브랜드 팔레트 — 바꾸면 바로 다시 그림(T-P8) · 바뀌는 값 세기(T-D6) · [변수 {k}개 만들기](Global만 — E1). */
 const palBase = (): number => Number(($('base') as HTMLInputElement).value) || 16;
+/** 기본 Semantic을 함께 만드는가(B.153 — Pro · 체크 켬). */
+const palSemActive = (): boolean => isPaid && palSemPick;
+/** 목록 이름 표 — 한 줄 하나 · 앞 10개 + " +{m} more"(T-D6와 같은 모양). */
+const palNameTip = (names: readonly string[]): string => names.slice(0, 10).join('\n') + (names.length > 10 ? t('palette.overwriteMore', { m: names.length - 10 }) : '');
 /** 입력을 읽어 다시 그린다 — hex가 틀리면 목록 · 키 · 수 그대로(틀린 동안 다른 입력이 바뀌어도). */
 function palRedraw(): void {
   const primary = brandHex.value.trim();
@@ -6420,7 +6429,8 @@ function palRedraw(): void {
     const neutral = ($('incNeutral') as HTMLInputElement).checked;
     const status = ($('incStatus') as HTMLInputElement).checked;
     palP = generatePalette({ brand: { primary, secondary: use2 ? secondary : undefined }, harmony: use2 ? harmony : undefined, includeNeutral: neutral, includeStatus: status });
-    const key = [primary.toLowerCase(), neutral, status, use2 ? `${secondary.toLowerCase()}|${harmony}` : '-'].join('|');
+    // 세는 키에 기본 Semantic(체크 · 요금제)도 — 바뀌면 다시 센다(B.153 PS-D4)
+    const key = [primary.toLowerCase(), neutral, status, use2 ? `${secondary.toLowerCase()}|${harmony}` : '-', palSemActive() ? 'S' : '-'].join('|');
     if (key !== palKey) {
       palKey = key;
       clearTimeout(palTimer);
@@ -6440,7 +6450,7 @@ function palRequestCount(): void {
   palOwned.add(reqId);
   palReqKey.set(reqId, palKey);
   opSilent = true;
-  send({ type: 'CREATE_TOKENS', tokens: paletteToDraftTokens(palP), base: palBase(), globalOnly: true, preview: true, reqId });
+  send({ type: 'CREATE_TOKENS', tokens: paletteToDraftTokens(palP), base: palBase(), globalOnly: true, preview: true, reqId, ...(palSemActive() ? { paletteSemantics: paletteSemanticMap(palP) } : {}) });
   opSilent = false;
   palRender();
 }
@@ -6477,8 +6487,22 @@ function palRender(): void {
   const k = f * 11;
   $('paletteCount').textContent = t('palette.count', { f, k });
   const btn = $('btnPaletteMake');
-  btn.textContent = t('palette.make', { k });
   const counting = palKey !== palCountedKey;
+  // B.153 PS-D1 · PS-D2 · PS-D4 — 체크 줄 · 버튼 글(세기 전 · s = 0이면 palette.make)
+  const semOn = palSemActive();
+  const semBox = $('palSem') as HTMLInputElement;
+  semBox.checked = semOn;
+  if (isPaid) semBox.removeAttribute('aria-disabled'); else semBox.setAttribute('aria-disabled', 'true');
+  semBox.title = isPaid ? '' : t('status.paid');
+  $('palSemLock').hidden = isPaid;
+  $('palSemSub').textContent = t('palette.semanticSub', { r: p ? Object.keys(paletteSemanticMap(p)).length : 0 });
+  const sc = semOn && !counting ? palSemCount : null;
+  const semNote = $('palSemNote');
+  semNote.removeAttribute('title');
+  if (sc && sc.kept.length) { semNote.textContent = t('palette.semKeptN', { n: sc.kept.length }); semNote.title = palNameTip(sc.kept); semNote.hidden = false; }
+  else if (sc && sc.s === 0) { semNote.textContent = t('palette.semUpToDate'); semNote.hidden = false; }
+  else { semNote.textContent = ''; semNote.hidden = true; }
+  btn.textContent = sc && sc.s > 0 ? t('palette.makeSem', { k, s: sc.s }) : t('palette.make', { k });
   const over = $('paletteOverwrite');
   over.classList.remove('fail');
   over.removeAttribute('title');
@@ -6497,6 +6521,18 @@ function palRender(): void {
 }
 for (const id of ['brand', 'brandHex', 'brand2', 'brand2Hex']) $(id).addEventListener('input', palRedraw);
 for (const id of ['incNeutral', 'incStatus', 'useBrand2', 'harmony']) $(id).addEventListener('change', palRedraw);
+// B.153 PS-D2 — 무료면 잠금(누르면 바뀌지 않음, 사유는 툴팁). Pro면 고른 값을 기억하고 다시 센다.
+$('palSem').addEventListener('click', (e) => { if (!isPaid) e.preventDefault(); });
+$('palSem').addEventListener('change', (e) => {
+  if (!isPaid) { (e.currentTarget as HTMLInputElement).checked = false; return; }
+  palSemPick = (e.currentTarget as HTMLInputElement).checked;
+  palRedraw();
+});
+/** 요금제가 바뀜(B.153 PS-D2) — Pro = 켬 · 무료 = 끔, 다시 셈(세는 키에 요금제가 있음). */
+function onPaletteTierChange(): void {
+  palSemPick = isPaid;
+  palRedraw();
+}
 function palSendMake(m: Extract<UiToCode, { type: 'CREATE_TOKENS' }>): void {
   const reqId = ++bindReqSeq;
   palMakeReq = reqId;
@@ -6505,7 +6541,7 @@ function palSendMake(m: Extract<UiToCode, { type: 'CREATE_TOKENS' }>): void {
 }
 $('btnPaletteMake').addEventListener('click', (e) => {
   if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !palP) return; // 사유는 잠금 처리기가(§2.3)
-  palSendMake({ type: 'CREATE_TOKENS', tokens: paletteToDraftTokens(palP), base: palBase(), replacePalette: true, globalOnly: true });
+  palSendMake({ type: 'CREATE_TOKENS', tokens: paletteToDraftTokens(palP), base: palBase(), replacePalette: true, globalOnly: true, ...(palSemActive() ? { paletteSemantics: paletteSemanticMap(palP) } : {}) });
 });
 function palRetry(): void {
   if (!palMakeMsg) return;
@@ -6530,7 +6566,8 @@ function toolTakes(msg: CodeToUi): boolean {
     if (msg.type === 'CREATE_RESULT') {
       const names = Object.entries(msg.tokenStates ?? {}).filter(([, st]) => st.state === 'update' && st.valueDiffers).map(([nm]) => nm);
       palCount = { n: names.length, names };
-    } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') palCount = 'fail';
+      palSemCount = msg.paletteSem ? { s: msg.paletteSem.made + msg.paletteSem.changed, kept: msg.paletteSem.kept } : null;
+    } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') { palCount = 'fail'; palSemCount = null; }
     else return true;
     palCountedKey = key ?? null;
     palRender();
@@ -6540,7 +6577,19 @@ function toolTakes(msg: CodeToUi): boolean {
     if (msg.type === 'CREATE_RESULT' && !msg.preview) {
       palMakeReq = 0;
       const manual = msg.skippedManual ?? 0;
-      notify(t('palette.done', { c: msg.created, u: msg.changedCount ?? 0 }) + (manual ? t('create.sumManual', { n: manual }) : ''), manual ? 'warning' : 'success');
+      const u = msg.changedCount ?? 0;
+      // B.153 PS-D7 · PS-D8 — 첫 마디(새로 만든 것이 0이면 updated) → 건너뜀 → Semantic → kept → Dark 알림, [Create Dark →]
+      let text = (msg.created > 0 ? t('palette.done', { c: msg.created, u }) : t('palette.doneUpdate', { u })) + (manual ? t('create.sumManual', { n: manual }) : '');
+      const ps = msg.paletteSem;
+      let stale = false;
+      if (ps) {
+        const sN = ps.made + ps.changed;
+        if (sN > 0) text += t('palette.doneSem', { s: sN });
+        if (ps.kept.length) text += t('palette.doneKept', { n: ps.kept.length });
+        stale = ps.darkMode && (sN > 0 || u > 0);
+        if (stale) text += t('palette.darkStale');
+      }
+      notify(text, manual || stale ? 'warning' : 'success', ps ? { action: { label: t('palette.gotoDark'), run: () => goTool('dark') }, ...(ps.kept.length ? { tip: palNameTip(ps.kept) } : {}) } : {});
     } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') {
       palMakeReq = 0;
       const raw = msg.type === 'ERROR' ? msg.message : t('status.paid');

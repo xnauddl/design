@@ -7535,6 +7535,79 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b ⚙ → ← 도구 탭 팔레트 화면으로', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await visible(p, '#toolPalette')));
   const badPal = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 팔레트 화면', badPal.length === 0, badPal.join(' · '));
+  // B.153 팔레트 기본 Semantic(ia-v4 §4.11 ① PS-D1–PS-D8)
+  {
+    await p.click('#incStatus'); // 6계열(66색 · 역할 22)
+    await p.waitForTimeout(450);
+    const pvS = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    const semUi = async () => p.evaluate(() => ({ on: document.getElementById('palSem').checked, dis: document.getElementById('palSem').getAttribute('aria-disabled'), lock: document.getElementById('palSemLock').hidden, sub: document.getElementById('palSemSub').textContent, note: document.getElementById('palSemNote').hidden ? '' : document.getElementById('palSemNote').textContent, tip: document.getElementById('palSemNote').title, btn: document.getElementById('btnPaletteMake').textContent }));
+    check('B.153 ① Pro — 체크 처음 켬 · 잠금 없음 · 미리보기에 역할 22개 · 회색 한 줄', pvS.preview && Object.keys(pvS.paletteSemantics ?? {}).length === 22 && pvS.paletteSemantics['color/background/brand'] === 'color/blue/500' && (await semUi()).on && (await semUi()).dis === null && (await semUi()).lock && (await semUi()).sub === '22 Semantic for background, text, border and icon — Create Dark needs them', JSON.stringify(await semUi()));
+    check('B.153 ① 세는 중 — 버튼 글 Create 66 variables', (await semUi()).btn === 'Create 66 variables', (await semUi()).btn);
+    await recv(p, { type: 'CREATE_RESULT', created: 66, updated: 0, summary: '', preview: true, reqId: pvS.reqId, tokenStates: {}, paletteSem: { made: 22, changed: 0, kept: [], darkMode: false } });
+    await p.waitForTimeout(20);
+    check('B.153 ① 센 뒤 — 버튼 "Create 66 variables + 22 Semantic" · 둘째 줄 없음', (await semUi()).btn === 'Create 66 variables + 22 Semantic' && (await semUi()).note === '', JSON.stringify(await semUi()));
+    // 체크 끔 → 다시 셈(역할 없이) · 버튼 지금 글
+    await p.click('#palSem');
+    await p.waitForTimeout(450);
+    const pvOff = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 66, updated: 0, summary: '', preview: true, reqId: pvOff.reqId, tokenStates: {} });
+    await p.waitForTimeout(20);
+    check('B.153 체크 끔 — 다시 셈 · 미리보기에 역할 없음 · 버튼 Create 66 variables', pvOff.reqId !== pvS.reqId && !pvOff.paletteSemantics && !(await semUi()).on && (await semUi()).btn === 'Create 66 variables', JSON.stringify(await semUi()));
+    // 다시 켬 → kept 2
+    await p.click('#palSem');
+    await p.waitForTimeout(450);
+    const pvK = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvK.reqId, tokenStates: {}, paletteSem: { made: 0, changed: 20, kept: ['color/text/default', 'color/border/default'], darkMode: true } });
+    await p.waitForTimeout(20);
+    check('B.153 ③ kept 2 — 둘째 줄 "2 Semantic made elsewhere stay as they are"(툴팁 이름) · 버튼 + 20 Semantic', (await semUi()).note === '2 Semantic made elsewhere stay as they are' && (await semUi()).tip === 'color/text/default\ncolor/border/default' && (await semUi()).btn === 'Create 66 variables + 20 Semantic', JSON.stringify(await semUi()));
+    // 만들기(다시 · Dark 있음) → Toast
+    await p.click('#btnPaletteMake');
+    const mkS = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    check('B.153 만들기 — CREATE_TOKENS{globalOnly · paletteSemantics 22}', !mkS.preview && mkS.globalOnly === true && Object.keys(mkS.paletteSemantics ?? {}).length === 22);
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, changedCount: 9, summary: '', roles: 0, reqId: mkS.reqId, paletteSem: { made: 0, changed: 0, kept: ['color/text/default', 'color/border/default'], darkMode: true } });
+    await p.waitForTimeout(40);
+    check('B.153 ⑤ 다시 · Dark 있음 — warning "Palette updated · 9 Global variables changed · 2 Semantic kept · Dark may be out of date" · [Create Dark →]',
+      (await toastText(p)) === 'Palette updated · 9 Global variables changed · 2 Semantic kept · Dark may be out of date' && (await p.$eval('#toastHost .ds-toast', (e) => e.classList.contains('ds-toast--warning'))) && (await p.textContent('#toastHost .ds-toast__action')) === 'Create Dark →', await toastText(p));
+    await p.click('#toastHost .ds-toast__action');
+    await p.waitForTimeout(40);
+    check('B.153 [Create Dark →] → 도구 › Dark mode 화면(만들지 않음)', (await visible(p, '#toolDark')) && (await sent(p, 'GENERATE_DARK_MODE')).length === 0);
+    // 빈 파일 결과(만듦 22) · 다시 센 뒤 최신 줄
+    await p.click('#btnToolBack');
+    await p.click('[data-tool="palette"]');
+    await p.waitForTimeout(60);
+    const pvE = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 66, updated: 0, summary: '', preview: true, reqId: pvE.reqId, tokenStates: {}, paletteSem: { made: 22, changed: 0, kept: [], darkMode: false } });
+    await p.waitForTimeout(20);
+    await p.click('#btnPaletteMake');
+    const mkE = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 66, updated: 0, changedCount: 0, summary: '', roles: 0, reqId: mkE.reqId, paletteSem: { made: 22, changed: 0, kept: [], darkMode: false } });
+    await p.waitForTimeout(40);
+    check('B.153 ④ 빈 파일 — success "Palette created · 66 new · 0 updated · 22 Semantic" · [Create Dark →]', (await toastText(p)) === 'Palette created · 66 new · 0 updated · 22 Semantic' && (await p.$eval('#toastHost .ds-toast', (e) => e.classList.contains('ds-toast--success'))) && (await p.textContent('#toastHost .ds-toast__action')) === 'Create Dark →', await toastText(p));
+    const pvU = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvU.reqId, tokenStates: {}, paletteSem: { made: 0, changed: 0, kept: [], darkMode: false } });
+    await p.waitForTimeout(20);
+    check('B.153 ④ 만든 뒤 다시 셈 s = 0 — 버튼 Create 66 variables · 둘째 줄 "Semantic are up to date"', pvU.reqId !== pvE.reqId && (await semUi()).btn === 'Create 66 variables' && (await semUi()).note === 'Semantic are up to date', JSON.stringify(await semUi()));
+    // ② 무료 — 체크 끔 · 잠금 · 다시 셈(역할 없음) · 눌러도 그대로
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+    await p.waitForTimeout(450);
+    const pvF = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvF.reqId, tokenStates: {} });
+    await p.waitForTimeout(20);
+    await p.click('#palSem', { force: true }); // aria-disabled — Playwright는 눌리지 않는 것으로 봄
+    await p.waitForTimeout(20);
+    const fu = await semUi();
+    check('B.153 ② 무료 — 체크 끔 · aria-disabled · 🔒 · 눌러도 그대로 · 다시 셈에 역할 없음 · 버튼 Create 66 variables', pvF.reqId !== pvU.reqId && !pvF.paletteSemantics && !fu.on && fu.dis === 'true' && !fu.lock && fu.note === '' && fu.btn === 'Create 66 variables' && (await p.getAttribute('#palSemLock', 'title')) === 'Pro feature', JSON.stringify(fu));
+    await p.click('#btnPaletteMake');
+    const mkF = (await sent(p, 'CREATE_TOKENS')).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, changedCount: 0, summary: '', roles: 0, reqId: mkF.reqId });
+    await p.waitForTimeout(40);
+    check('B.153 ② 무료 만들기 — paletteSemantics 없음 · Toast "Palette updated · 0 Global variables changed" · 링크 없음', !mkF.paletteSemantics && (await toastText(p)) === 'Palette updated · 0 Global variables changed' && !(await p.$('#toastHost .ds-toast__action')), await toastText(p));
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+    await p.waitForTimeout(30);
+    check('B.153 Pro로 돌아옴 — 체크 다시 켬', (await semUi()).on && (await semUi()).dis === null);
+    const badSem = await nestedCards(p);
+    check('B.153 카드 안 카드 0 — 체크 줄', badSem.length === 0, badSem.join(' · '));
+  }
   await p.close();
 }
 {

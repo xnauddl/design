@@ -3891,6 +3891,21 @@
     "palette.overwriteMore": " +{m} more",
     "palette.countFail": "Couldn't count changed variables",
     "palette.done": "Palette created \xB7 {c} new \xB7 {u} updated",
+    "palette.doneUpdate": "Palette updated \xB7 {u} Global {u#variable|variables} changed",
+    // B.153 PS-D7 — 새로 만든 것이 0
+    "palette.semantic": "Also create Semantic",
+    // B.153 PS-D1
+    "palette.semanticSub": "{r} Semantic for background, text, border and icon \u2014 Create Dark needs them",
+    "palette.makeSem": "Create {k} {k#variable|variables} + {s} Semantic",
+    // B.153 PS-D4
+    "palette.semKeptN": "{n} Semantic made elsewhere {n#stays as it is|stay as they are}",
+    "palette.semUpToDate": "Semantic are up to date",
+    "palette.doneSem": " \xB7 {s} Semantic",
+    // B.153 PS-D7 꼬리
+    "palette.doneKept": " \xB7 {n} Semantic kept",
+    "palette.darkStale": " \xB7 Dark may be out of date",
+    // B.153 PS-D8
+    "palette.gotoDark": "Create Dark \u2192",
     "op.palette": "Brand palette",
     // IA v4 선택 탭(§4.1)
     "v4.selMany": "{name} + {k} more",
@@ -14551,10 +14566,10 @@
     const gd = dims2(n);
     if (!gd) return false;
     for (const p of kids) {
-      const pd2 = dims2(p);
-      if (!pd2 || !isPill(p) || Math.abs(pd2.w - gd.w) > 1 || Math.abs(pd2.h - gd.h) > 1) continue;
+      const pd3 = dims2(p);
+      if (!pd3 || !isPill(p) || Math.abs(pd3.w - gd.w) > 1 || Math.abs(pd3.h - gd.h) > 1) continue;
       const t2 = kids[0] === p ? kids[1] : kids[0];
-      if (thumbOnPill(t2, { x: xOf(p), y: yOf(p), w: pd2.w, h: pd2.h })) return true;
+      if (thumbOnPill(t2, { x: xOf(p), y: yOf(p), w: pd3.w, h: pd3.h })) return true;
     }
     return false;
   }
@@ -15614,10 +15629,10 @@
     const parts = isPhotoLeaf(n) ? null : avatarParts(n, false);
     const pic = parts ? parts.pic : isPhotoLeaf(n) ? n : null;
     if (!pic || !isPhoto(pic)) return null;
-    const pd2 = dims2(pic);
+    const pd3 = dims2(pic);
     const nd = dims2(n);
-    if (!pd2 || !nd || pd2.w < 24 || pd2.h < 24 || pd2.w > 240 || pd2.h > 240 || Math.max(pd2.w, pd2.h) / Math.min(pd2.w, pd2.h) > 1.1) return null;
-    if (nd.w > pd2.w * 1.25 || nd.h > pd2.h * 1.25) return null;
+    if (!pd3 || !nd || pd3.w < 24 || pd3.h < 24 || pd3.w > 240 || pd3.h > 240 || Math.max(pd3.w, pd3.h) / Math.min(pd3.w, pd3.h) > 1.1) return null;
+    if (nd.w > pd3.w * 1.25 || nd.h > pd3.h * 1.25) return null;
     const dot = (parts == null ? void 0 : parts.dot) ? dims2(parts.dot) : null;
     if (dot && dot.w <= 24 && dot.h <= 24) return { parts };
     if (parts == null ? void 0 : parts.ini) return { parts };
@@ -17500,6 +17515,83 @@
     }
   }
 
+  // src/lib/paletteSem.ts
+  var PALETTE_ROLE_KEY = "dsl.paletteRole";
+  function paletteRoleKind(o) {
+    if (!o.exists) return "make";
+    if (!o.mark || o.manual) return "kept";
+    if (o.defAlias !== o.mark) return "kept";
+    return o.mark === o.target ? "same" : "change";
+  }
+  var pd2 = (v, k) => {
+    try {
+      const fn = v.getPluginData;
+      return typeof fn === "function" ? fn.call(v, k) : "";
+    } catch (e) {
+      return "";
+    }
+  };
+  var setPd2 = (v, k, val) => {
+    var _a;
+    return (_a = v.setPluginData) == null ? void 0 : _a.call(v, k, val);
+  };
+  var aliasId = (raw) => raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS" ? raw.id : null;
+  function pickedModes(v) {
+    try {
+      const raw = pd2(v, DARK_PICK_KEY);
+      const o = raw ? JSON.parse(raw) : null;
+      return new Set(o && typeof o === "object" && !Array.isArray(o) ? Object.keys(o).filter((k) => !!o[k]) : []);
+    } catch (e) {
+      return /* @__PURE__ */ new Set();
+    }
+  }
+  async function applyPaletteSemantics(map, targetOf, preview) {
+    var _a;
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    let sem = ownedCollection(cols, "semantic");
+    const darkMode = !!sem && !!findModeByName(sem.modes, DARK_MODE_NAME, sem.defaultModeId);
+    const byName3 = /* @__PURE__ */ new Map();
+    if (sem) {
+      for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === sem.id && !byName3.has(v.name)) byName3.set(v.name, v);
+    }
+    const out = { made: 0, changed: 0, kept: [], darkMode };
+    for (const [role, gName] of Object.entries(map)) {
+      const tg = await targetOf(gName);
+      if (!tg) continue;
+      const g = tg.v;
+      const v = byName3.get(role);
+      const kind = paletteRoleKind({ exists: !!v, mark: v ? pd2(v, PALETTE_ROLE_KEY) : "", manual: v ? isManualVar(v) : false, defAlias: v && sem ? aliasId(v.valuesByMode[sem.defaultModeId]) : null, target: tg.id });
+      if (kind === "kept") {
+        out.kept.push(role);
+        continue;
+      }
+      if (kind === "same") continue;
+      if (kind === "make") {
+        out.made++;
+        if (preview || !g) continue;
+        if (!sem) sem = ensureOwnedCollection(cols, "semantic");
+        const nv = figma.variables.createVariable(role, sem, g.resolvedType);
+        for (const m of sem.modes) nv.setValueForMode(m.modeId, figma.variables.createVariableAlias(g));
+        nv.scopes = scopesForType((_a = scopeForSemanticRole(role)) != null ? _a : scopesOf(g), g.resolvedType);
+        setPd2(nv, PALETTE_ROLE_KEY, g.id);
+        byName3.set(role, nv);
+        continue;
+      }
+      out.changed++;
+      if (preview || !v || !sem || !g) continue;
+      const old = pd2(v, PALETTE_ROLE_KEY);
+      const picked = pickedModes(v);
+      const alias = figma.variables.createVariableAlias(g);
+      v.setValueForMode(sem.defaultModeId, alias);
+      for (const m of sem.modes) {
+        if (m.modeId === sem.defaultModeId || picked.has(m.modeId)) continue;
+        if (aliasId(v.valuesByMode[m.modeId]) === old) v.setValueForMode(m.modeId, alias);
+      }
+      setPd2(v, PALETTE_ROLE_KEY, g.id);
+    }
+    return out;
+  }
+
   // src/lib/entitlements.ts
   function isTier(v) {
     return v === "free" || v === "paid";
@@ -18530,9 +18622,9 @@
           const scopes = r.field && kind === (r.field === "fontFamily" ? "STRING" : "FLOAT") ? [FIELD_SCOPE2[r.field]] : scopesForNew(r.name, kind);
           if (scopes) setScopes(v, scopes);
           if (r.description) v.description = r.description;
-          const pd2 = v;
-          (_f = pd2.setPluginData) == null ? void 0 : _f.call(pd2, MANUAL_KEY, "1");
-          (_g = pd2.setPluginData) == null ? void 0 : _g.call(pd2, IMPORTED_KEY, "1");
+          const pd3 = v;
+          (_f = pd3.setPluginData) == null ? void 0 : _f.call(pd3, MANUAL_KEY, "1");
+          (_g = pd3.setPluginData) == null ? void 0 : _g.call(pd3, IMPORTED_KEY, "1");
           made.set(r.name, v);
           res.created++;
         }
@@ -22582,11 +22674,28 @@
         }
         case "CREATE_TOKENS": {
           if (!msg.preview && !msg.globalOnly && !requirePaid("tokens", msg.reqId)) break;
+          if (!msg.preview && msg.paletteSemantics && !requirePaid("tokens", msg.reqId)) break;
           try {
             const s = msg.preview ? await previewCreateTokens(msg.tokens, msg.base, msg.brandPick, !isPaid()) : await createTokens(msg.tokens, msg.base, msg.brandPick, !isPaid());
             const roleTokens = s.skippedManual ? msg.tokens.filter((x) => !s.skippedManualNames.has(x.name)) : msg.tokens;
             const roleRows = [];
             const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : void 0, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
+            let paletteSem;
+            if (msg.paletteSemantics) {
+              const gCol = ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), "global");
+              const gByName = /* @__PURE__ */ new Map();
+              if (gCol) {
+                for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === gCol.id && !gByName.has(v.name)) gByName.set(v.name, v);
+              }
+              paletteSem = await applyPaletteSemantics(msg.paletteSemantics, async (name) => {
+                var _a2, _b2;
+                if (s.skippedManualNames.has(name)) return null;
+                const id = s.globalOf.get(name);
+                const v = (_b2 = (_a2 = id ? await figma.variables.getVariableByIdAsync(id) : null) != null ? _a2 : gByName.get(name)) != null ? _b2 : null;
+                if (v) return { id: v.id, v };
+                return msg.preview ? { id: `new:${name}`, v: null } : null;
+              }, !!msg.preview);
+            }
             const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t2) => t2.name), { globalOnly: !isPaid() }) : 0;
             let summary = t("create.sumGlobals", { n: s.globals, c: s.created, u: s.updated });
             if (roles) summary += t("create.sumRoles", { n: roles });
@@ -22599,7 +22708,7 @@
             }
             if (s.skippedManual) summary += t("create.sumManual", { n: s.skippedManual });
             const tokenStates = msg.preview && s.tokenStates ? Object.fromEntries(s.tokenStates) : void 0;
-            post(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
+            post(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
               type: "CREATE_RESULT",
               created: s.created,
               updated: s.updated
@@ -22607,7 +22716,7 @@
               summary,
               preview: msg.preview,
               roles
-            }), s.skippedManual ? { skippedManual: s.skippedManual } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}), msg.preview ? { tokenStates: tokenStates != null ? tokenStates : {}, roleRows } : {}));
+            }), s.skippedManual ? { skippedManual: s.skippedManual } : {}), msg.reqId != null ? { reqId: msg.reqId } : {}), msg.preview ? { tokenStates: tokenStates != null ? tokenStates : {}, roleRows } : {}), paletteSem ? { paletteSem } : {}));
             if (!msg.preview) {
               await syncHiding();
               commitUndo(figma);
