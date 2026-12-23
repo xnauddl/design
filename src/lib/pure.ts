@@ -52,3 +52,4 @@ export * from './mergeDupes'; // 도구 탭 Merge duplicates 계획(ia-v4 §4.13
 export * from './importers'; // JSON 가져오기 읽기 · 견주기(docs/json-import.md — B.128)
 export * from '../component/arrange'; // 도구 탭 Arrange variants 배치 계산(ia-v4 §4.12 — B.130)
 export * from './selectNodes'; // 레이어 고르기 부모 · 자식 겹침(ia-v4 §4.1 B.140 SD-D7)
+export * from './sharedMains'; // 한 읽기의 메인 모으기 함께 쓰기(ia-v4 §7 "읽기 속도" SP-D4 — B.149)

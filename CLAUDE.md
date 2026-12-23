@@ -52,5 +52,5 @@ npm run verify:i18n
 CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/verify-bind-flow.mjs
 ```
 
-- CI는 넷 모두 돈다(`verify-bind-flow`는 CI가 Chromium을 설치해 돌린다). 로컬에서는 위처럼 `CHROMIUM_PATH`로 설치된 브라우저를 지정한다.
+- CI는 넷 모두 돈다. 다만 `verify-bind-flow`(약 6분)는 main 병합 때만 돌고, PR에서는 건너뛴다 → **PR 작업 중에는 로컬에서 꼭 돌린다.** 문서(`docs/**` · `*.md`)만 바뀐 PR · 푸시는 CI가 아예 돌지 않는다(2026-12-23 사용자 결정 — 저장소 비공개 뒤 Actions 무료 한도). 로컬에서는 위처럼 `CHROMIUM_PATH`로 설치된 브라우저를 지정한다.
 - `dist/`는 커밋한다(`manifest.json`이 `dist/code.js` · `dist/ui.html`을 가리킨다). `.gitignore`에 있으므로 `git add -u`로 올린다.
