@@ -5417,6 +5417,127 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - 빈칸은 Set 안에서 빈 자리일 뿐 표시가 없다 — 라벨 Frame의 열 · 줄 라벨로 읽는다.
 - 이름이 겹치거나 틀린 Set은 정리하지 않고 막는다(`setErrors` — 고치는 일은 Figma에서).
 
+### 4.13 도구 탭 — Merge duplicates: 값이 같은 변수 · 스타일 합치기 (B.143, 2026-12-23 사용자 결정 MG-D1–MG-D15)
+
+이 파일의 **로컬 변수**와 **로컬 스타일**(색 · 글자 · 효과) 가운데 값이 같은 것을 묶어 보여 주고, 사용자가 고른 묶음마다 **하나를 남기고 나머지의 연결을 남길 것으로 옮긴 뒤 지운다.** 경쟁 플러그인(Styles & Variables Organizer — 소개 글만 비교, 직접 써 보지 않음)에 있고 우리에게 없던 기능을 출시 전에 보완한다(2026-12-23 사용자 "출시가 늦어져도 보완"). 대략 시안 `/mnt/project-files/b143/rough/b143-rough.png`(명세 PR에 넣지 않음 — 이 절과 다르면 이 절이 맞다: 시안의 "Skipped — From a library"는 MG-D6으로 목록에 아예 나오지 않는다, [Undo] 단추는 없다 — 되돌리기는 ⌘Z).
+
+**결정(2026-12-23 사용자 — Q1–Q6 모두 A + 보완 9개)**
+- **MG-D1(Q1 A) 범위 = 변수 합치기 + 스타일 합치기(색 · 글자 · 효과).** 그림자 수치(흐림 · 퍼짐 · x · y) 변수 연결은 **B.144**로 따로 한다. 격자 스타일(GridStyle)은 하지 않는다.
+- **MG-D2(Q2 A) 사용자 컬렉션은 [Merge]를 누를 때만 고친다.** 자동 기능(맞추기 · 만들기 · 연결)은 지금처럼 사용자 컬렉션을 고치지 않는다(`docs/invariants.md` §1-3에 이 도구만 예외로 한 줄 — 아래 "원칙 문서"). 플러그인 컬렉션 · 사용자 컬렉션을 가리지 않고 같은 규칙으로 찾는다.
+- **MG-D3(Q3 A) 중복 = 같은 컬렉션 · 같은 타입 · 모든 모드의 값이 같음.** 아래 "같은 값의 기준"(MG-D10 · MG-D11)이 정본이다. 컬렉션이 다르면 값이 같아도 묶지 않는다(Global과 Semantic을 섞지 않는다).
+- **MG-D4(Q4 A) 남길 것 = 가장 많이 쓰인 것(바꿀 수 있음) · 나머지는 연결을 옮긴 뒤 지운다.**
+- **MG-D5(Q5 A) 찾기는 무료, 합치기는 Pro.** 찾기 · 목록 · [Select layers]는 무료, [Merge]만 Pro. 변수 탭 [안 쓰는 변수 찾기] · 지우기는 지금처럼 무료(`docs/unused-vars.md` — 바뀌지 않음).
+- **MG-D6(Q6 A) 라이브러리(원격) 변수 · 스타일은 합치지 않는다 + 경고 한 줄을 늘 보인다.** 원격 변수 · 스타일은 목록에 넣지 않는다(남길 것으로도 지울 것으로도). 경고(주황 띠 — §2.8 주의 띠, 목록 위 · 늘): "If other files use this file as a library, their links to removed items break."(`mg.libWarn`)
+- **MG-D7(보완) 미리 보기 뒤에만 실행:** 목록에 묶음마다 **남길 이름 · 지울 이름 · 옮길 연결 수**를 보인 뒤에만 [Merge]를 누를 수 있다(읽기가 끝나기 전 · 켠 묶음 0이면 잠김).
+- **MG-D8(보완) ⌘Z 한 번으로 합치기 전체가 돌아간다:** 한 번의 [Merge] 실행에서 연결 옮기기 · 별칭 옮기기 · 지우기 사이에 `commitUndo`를 부르지 않고, 실행 끝에 **한 번만** 부른다(실패한 묶음을 되돌린 쓰기도 같은 한 묶음에 든다).
+- **MG-D9(보완) 별칭 먼저 옮기고 지운다:** 다른 변수(어느 컬렉션이든 · 어느 모드든)의 값이 지울 변수를 가리키면, 그 모드 값을 남길 변수를 가리키는 별칭으로 바꾼 **뒤에** 지운다.
+- **MG-D10(보완) 모드마다 값이 하나라도 다르면 중복이 아니다.**
+- **MG-D11(보완) 별칭은 같은 대상을 가리킬 때만 같은 값:** 별칭은 끝까지 따라간 최종 값으로 견주지 않는다. 그 모드 값이 **같은 변수 id를 가리키는 별칭**일 때만 같다. 한 모드에서 하나는 별칭 · 하나는 직접 값이면 다르다.
+- **MG-D12(보완) 효과 스타일은 효과 목록 전체가 같을 때만 중복:** 그림자 색만이 아니라 효과 개수 · 순서 · 종류 · 보임 · 모든 수치 · 색 · 블렌드 · 변수 연결이 모두 같아야 한다(아래 "스타일의 같은 값").
+- **MG-D13(보완) 스타일 합치기는 레이어의 스타일 연결만 옮긴다:** 레이어의 `fillStyleId` · `strokeStyleId` · `effectStyleId` · `textStyleId`(글자 구간 포함)만 바꾼다. 변수 연결(`boundVariables`)은 건드리지 않는다 — 변수 합치기와 스타일 합치기는 다른 탭 · 다른 실행이다(한 번의 [Merge]는 지금 보이는 탭의 켠 묶음만).
+- **MG-D14(보완) 실패한 묶음은 건너뛰고 그 묶음에서 이미 옮긴 연결을 되돌린다:** 아래 "실행" ⑤. 다른 묶음은 계속한다.
+- **MG-D15(보완) 같은 값 레이어를 모두 골라 다른 값으로 바꾸는 기능은 넣지 않는다**(이번 명세 범위 밖).
+
+이 절에서 **MG-P{n}(원칙)** 표시는 사용자 결정이 아니라 명세를 쓰며 정한 것이다(바꾸려면 사용자에게 묻는다).
+
+**도구 목록 줄**
+- 자리: [Styles to variables] 줄 아래, [Create components] 줄 위(`ui.html` `#toolList` — `data-tool="merge"`). 아이콘 Lucide `merge`. 이름 `tools.merge` "Merge duplicates" · 설명 `tools.mergeSub` "One variable or style for each repeated value".
+- **🔒(무료일 때):** 다크 · 텍스트 스타일 줄과 같은 `.tool-lock`(`renderToolRows`의 유료 줄 — 접근성 이름 꼬리 " · {common.paidTag}"). **MG-P1:** 잠금 표시는 줄에만 두고 화면은 무료도 연다(찾기는 무료 — MG-D5). 그래서 `renderToolLock`의 잠금 안내(`#toolLock` — 화면 몸통을 가림)는 이 화면에 쓰지 않는다(브랜드 팔레트처럼 화면 안 버튼만 잠김).
+- `ToolId` · `ToolScreen`에 `'merge'`, `TOOL_TITLE.merge = 'tools.merge'`. 세션 기억 · 스크롤 열쇠 `tools:merge`(T-P3 그대로).
+
+**화면 — 읽기(찾기, 쓰기 없음)**
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ ‹  Merge duplicates                         Read again   │ 도구 공통 머리(S-6c1 ①) · 링크는 읽은 뒤
+│ [ Variables 7 ] [ Styles 3 ]                             │ 탭 알약(VF-D36 모양) — 숫자 = 묶음 수
+│ ⚠ If other files use this file as a library, their links │ 주의 띠(주황 · 늘 — MG-D6)
+│   to removed items break.                                │
+│ 7 groups have the same value in every mode.              │ 안내 한 줄(회색 11px — mg.sumVars)
+│ ──────────────────────────────────────────────────────── │ 머리 줄: 배경 없음 · 위 1px 선(§2.8 트리 3화면 줄)
+│ ● #3B82F6 · Brand · 3 variables      [⌖]           (on)  │ 묶음 머리 줄 — 견본 · 값 · 컬렉션 · 수 · 고르기 · 스위치
+│    ◉ color/blue/500          128 uses   Keep              │ 남길 것(라디오 켬) — 초록 "Keep"
+│    ○ primary                  14 uses   Remove · 14 links │ 지울 것 — 옮길 연결 수
+│    ○ blue-copy                 2 uses   Remove · 2 links  │
+│ ──────────────────────────────────────────────────────── │
+│ ● #111827 · Brand · 2 variables      [⌖]           (on)  │
+│    ◉ gray/900                 60 uses   Keep              │
+│    ○ text-dark                 9 uses   Remove · 9 links  │
+│ …                                                         │
+├──────────────────────────────────────────────────────────┤
+│ Remove 9 · move 25 links            [ 🔒 Merge 7 groups ] │ 아래 고정 줄(S3-D10 모양) — 무료면 🔒
+└──────────────────────────────────────────────────────────┘
+```
+
+- **탭:** Variables · Styles 두 알약(`mg.tabVars` "Variables {n}" · `mg.tabStyles` "Styles {n}", n = 그 탭 묶음 수). 처음엔 Variables. 탭을 바꿔도 다시 읽지 않는다(한 번 읽어 둘 다 채운다). 켬 · 남길 것 고르기는 탭마다 따로 기억하고, 다시 읽으면 기본으로 돌아간다.
+- **읽기 때:** 화면에 들어올 때마다 · [Read again] · 실행 결과의 [Done]. **무료도 읽는다**(MG-D5 — `toolRead()`의 다크 · 텍스트 스타일 `!isPaid` 막음에 이 화면을 넣지 않는다, `stv`와 같음). 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로). 읽기는 쓰지 않는다.
+- **읽는 동안:** 목록 자리에 진행 띠(§2.8 파랑 띠 + 도는 고리) "Reading pages… {done} / {total}"(`mg.reading` — 페이지를 불러오는 동안은 "Loading pages…" `mg.loading`) · [Cancel](`common.cancel`, 띠 안 오른쪽 — 누르면 읽기를 멈추고 목록 없이 "Reading stopped. [Read again]"(`mg.readStopped`)). 파일 전체를 읽는다 — 안 쓰는 변수 찾기와 같은 길(`loadAllPagesAsync` 뒤 모든 페이지 · 숨김 · 인스턴스 안쪽까지, 2000개마다 양보 — `unusedVars.ts` `scanUnusedVariables`의 걷기를 함께 쓰도록 나눈다).
+- **묶음 머리 줄(높이 32):** 견본(색 = 동그라미 16 · 숫자 = 없음 · 글자 스타일 = "Aa" · 효과 = 그림자 아이콘) · **값 글**(아래) · 컬렉션 이름(변수만) · "{n} variables"/"{n} styles"(`mg.nVars` · `mg.nStyles`) · [⌖] 고르기(아이콘 Lucide `crosshair` · 툴팁 · 접근성 이름 "Select layers"(`mg.select`)) · 스위치(`bv-switch`, 기본 켬). 묶음 사이는 위 1px 선만(§2.8 — 카드 안 카드 없음, 배경 · 테두리 없음).
+  - 값 글: 색은 기본 모드 hex(투명도 < 1이면 " {a}%"), 숫자는 기본 모드 값, 글은 기본 모드 글(말줄임), 참거짓은 "true"/"false", **별칭이면 "→ {가리키는 변수 이름}"**, 모드가 둘 이상이면 끝에 " · {m} modes"(`mg.modes`). 스타일은 색 = 첫 칠 hex(칠이 여럿이면 " +{k}") · 글자 = "{글꼴} {크기}/{줄 높이}" · 효과 = 첫 효과 종류 이름 + " +{k}".
+- **줄(묶음 안 — 높이 28 · 들여쓰기 16):** 라디오 · 이름(말줄임 · 툴팁 전체 이름) · "{u} uses"(`mg.uses` — u = 아래 "쓰임 수") · 오른쪽 끝 상태: 남길 것은 초록 "Keep"(`mg.keep`), 지울 것은 회색 "Remove · {l} links"(`mg.removeLinks` — l = 옮길 연결 수, l = 0이면 "Remove"(`mg.remove`)만). 라디오를 누르면 남길 것이 바뀌고 같은 묶음의 상태 글 · 아래 고정 줄 수가 바로 다시 계산된다(다시 읽지 않음). 줄 접근성 이름 = "{이름}, {u} uses, {상태 글}".
+- **[⌖] Select layers:** 그 묶음에서 **지울 것**(지금 남길 것 빼고)을 쓰는 레이어를 고른다 — 읽기 때 모은 레이어 id를 `SELECT_NODES`로 보낸다(지금 페이지만 · 200개 상한 · 조상 빼기 — RS-D1 · SD-D7 그대로, 결과 알림도 `select.*` 그대로). 지울 것을 쓰는 레이어가 0이면 잠김(`aria-disabled`). 무료도 된다.
+- **아래 고정 줄:** 왼쪽 요약 "Remove {r} · move {l} links"(`mg.sum` — r = 켠 묶음의 지울 것 수 합, l = 옮길 연결 수 합). 오른쪽 주 버튼 **[Merge {g} {g#group|groups}]**(`mg.run` — g = 켠 묶음 수). g = 0이면 잠김. **무료면** 버튼 글 앞에 🔒(`PAID_LOCK`) · 잠긴 주 버튼 모양(B.23 — 글자 옅게) · 누르면 실행하지 않고 `showPaidReason()`(상태 줄 `status.paid` · [라이선스 →]). 유료 상태는 화면에 있는 동안 바뀌면 바로 다시 그린다.
+- **빈 상태:** 그 탭 묶음이 0이면 목록 대신 점선 빈 자리 "No variables with the same value"(`mg.emptyVars`) · "No styles with the same value"(`mg.emptyStyles`) · 아래 줄 없음. 주의 띠는 남긴다.
+- **오류:** 읽기가 실패하면 오류 띠(§2.8 빨강) "Couldn't read the file" + `explainError` 한 줄 + [Read again].
+
+**같은 값의 기준 — 변수(MG-D3 · MG-D10 · MG-D11)**
+- 대상: `figma.variables.getLocalVariablesAsync()`의 변수 중 **원격이 아닌 것**(`remote === false` — MG-D6). 컬렉션도 원격이 아니어야 한다.
+- 묶는 열쇠 = (컬렉션 id, `resolvedType`, 그 컬렉션의 **모든 모드**마다의 값 열쇠). 열쇠가 같은 변수가 2개 이상이면 한 묶음.
+- 모드 값 열쇠(`mergeKeyOf` — 새 순수 함수, `src/lib/mergeDupes.ts`):
+  - **별칭**(`{type: 'VARIABLE_ALIAS', id}`): `alias:{id}` — 가리키는 변수 id만(MG-D11). 가리키는 대상이 원격이어도 같다.
+  - **색:** `valueKeyOf('color', …)`(`sameValue.ts` — hex + 투명도 소수 둘째 자리, 불변식 §2 "같은 값" 함수 하나). **MG-P2:** 합치기도 이 함수 하나를 쓴다 — 그래서 8비트 hex로 같아지는 아주 작은 차이(0.5/255 아래)는 같은 값이다.
+  - **숫자:** `valueKeyOf('num', …)`(소수 둘째 자리 — 16과 16.004는 같다, MG-P2).
+  - **글(STRING) · 참거짓(BOOLEAN):** 값 그대로(대소문자 · 공백까지).
+  - 모드 값이 없거나 읽지 못하면 그 변수는 어느 묶음에도 넣지 않는다.
+- **MG-P3 용도 · 이름 · 설명 · 코드 이름은 견주지 않는다:** 값만 본다. 남길 변수의 용도(`scopes`) · 설명 · 코드 이름(`codeSyntax`) · 숨김(`hiddenFromPublishing`) · 플러그인 표시(`dsl.*`)는 **그대로 두고**, 지울 변수의 것은 함께 없어진다(합치지 않는다). 지운 변수가 용도로 보이던 칸의 고르개에 남길 변수가 안 보일 수 있다 — 연결은 용도와 상관없이 그대로 동작한다(Figma 규칙).
+
+**같은 값의 기준 — 스타일(MG-D12)**
+- 대상: `getLocalPaintStylesAsync` · `getLocalTextStylesAsync` · `getLocalEffectStylesAsync`의 스타일 중 `remote === false`. 종류가 같은 것끼리만 견준다(색 · 글자 · 효과).
+- 묶는 열쇠(`styleKeyOf` — 같은 파일의 순수 함수): 아래 속성을 정해진 순서로 적은 문자열. 숫자는 `round2`, 색은 `valueKeyOf('color')`.
+  - **칠 스타일:** `paints` 배열 전체 — 순서 · 개수 · 각 칠의 `type` · `visible` · `opacity` · `blendMode` · 색(단색) · 그러데이션 정지점(위치 · 색 · 정지점의 변수 연결) · 그러데이션 변환 · 이미지 해시 · `scaleMode` · `imageTransform` · `scalingFactor` · `rotation` · `filters` · 칠의 변수 연결(`boundVariables.color` id). 스타일 쪽 `boundVariables.paints`도 견준다.
+  - **글자 스타일:** `fontName`(family · style) · `fontSize` · `lineHeight`(단위 · 값) · `letterSpacing`(단위 · 값) · `paragraphSpacing` · `paragraphIndent` · `listSpacing` · `hangingPunctuation` · `hangingList` · `textCase` · `textDecoration`(+ 있으면 `textDecorationStyle` · `textDecorationOffset` · `textDecorationThickness` · `textDecorationColor` · `textDecorationSkipInk`) · `leadingTrim` · `fontVariations`(있으면) · `boundVariables`(필드마다 변수 id).
+  - **효과 스타일:** `effects` 배열 전체 — 순서 · 개수 · 각 효과의 `type` · `visible` · `radius` · 그림자면 `color` · `offset` · `spread` · `blendMode` · `showShadowBehindNode`, 흐림이면 `blurType`(+ 점진 흐림 값) · 효과의 변수 연결(`boundVariables` 필드마다 id). 스타일 쪽 `boundVariables.effects`도 견준다. 위에 없는 효과 종류(앞으로 Figma가 더하는 것)는 그 객체를 열쇠 정렬 JSON으로 적는다(모르면 다르게 본다 — 잘못 합치지 않는 쪽).
+- **MG-P4 이름 · 설명 · 폴더는 견주지 않는다.** 남길 스타일의 이름 · 설명 · 문서 링크는 그대로, 지울 스타일의 것은 없어진다.
+
+**쓰임 수 · 옮길 연결 수**
+- 읽기 때 파일 전체(모든 페이지 · 숨김 · 인스턴스 안쪽)와 로컬 스타일 · 로컬 변수를 한 번 훑어 **연결 자리**를 모은다. 한 자리 = 레이어(또는 스타일 · 변수) 하나의 칸 하나.
+  - **변수:** 레이어 `boundVariables`의 필드마다 1(배열 필드 `fills` · `strokes` · `effects` · `layoutGrids`는 원소마다 1 · 칠 · 효과 자신의 `boundVariables.color`는 같은 원소면 하나로) · 글자 구간 연결(`getStyledTextSegments(['boundVariables', 'fills'])`의 구간마다 필드 1) · 컴포넌트 속성 연결(`boundVariables.componentProperties` · 속성 정의의 기본값 연결) · 프로토타입(`reactions` 안 변수) · 스타일 안 연결(칠 · 효과 · 격자 · 글자 필드마다 1) · **다른 변수의 별칭**(그 변수의 모드마다 1).
+  - **스타일:** 레이어의 `fillStyleId` · `strokeStyleId` · `effectStyleId` · `textStyleId`마다 1 · 글자 구간(`getStyledTextSegments(['textStyleId', 'fillStyleId'])`)의 구간마다 1.
+- **쓰임 수 u** = 그 변수 · 스타일을 가리키는 자리 수(위 전부). **옮길 연결 수 l** = 지울 것 하나의 u(지울 것을 가리키는 자리는 모두 옮긴다). 아래 고정 줄 l = 켠 묶음 지울 것들의 u 합.
+- **MG-P5 남길 것 기본(MG-D4):** u가 가장 큰 것. 같으면 이름 코드 단위 순 첫째(같은 컬렉션 안이라 플러그인 · 사용자 순서는 없다). 사용자가 라디오로 바꾼 것은 다시 읽을 때까지 기억한다(묶음 열쇠 + 변수 id로 — 다시 읽어 그 id가 그 묶음에 없으면 기본으로).
+
+**옮길 수 없는 자리 — 묶음 건너뜀(MG-P6)**
+
+지울 것을 가리키는 자리 중 플러그인이 안전하게 바꿀 수 없는 것이 하나라도 있으면 **그 묶음은 읽기 때 건너뜀으로 보이고 켤 수 없다**(스위치 끔 · 잠김 · 흐림, 묶음 머리에 이유 글 회색):
+- 프로토타입 동작(`reactions` 안 변수 — "Used in a prototype" `mg.whyProto`)
+- 컴포넌트 속성 정의 · 인스턴스 속성 연결(`componentPropertyDefinitions` · `boundVariables.componentProperties` — "Used in a component property" `mg.whyProp`)
+
+인스턴스 안쪽 레이어는 이유가 아니다 — 본체가 이 파일에 있으면 ③ⓓ 순서로 옮기고, 원격 컴포넌트의 인스턴스 안쪽은 덮어쓴 자리만 로컬 변수 · 스타일을 가리킬 수 있어 그 덮어쓰기를 바꾼다. 남길 것을 라디오로 바꿔 그 자리가 남길 것 쪽이 되면(지울 것이 그 자리를 더는 갖지 않으면) 묶음은 다시 켤 수 있다. 건너뜀 묶음은 탭 숫자 · 요약에 들지 않는다 — 목록 맨 아래 "Skipped {k}" 머리 줄 아래 모은다.
+
+**실행 — [Merge] (Pro)**
+- 작업 이름 `op.merge` "Merge duplicates"(쓰기 잠금 "Wait for {op} to finish" · 실패 Toast "{op} failed" · OPS 목록 — `goTool` 타입에 `'merge'`도). 쓰기 중에는 다른 쓰기가 잠긴다. 중간 취소 없음(진행 글 "Merging… {done} / {total} groups" `mg.running`).
+- 메시지: UI → `MERGE_READ` → 플러그인 `MERGE_PLAN{vars, styles}`(읽기 — 진행은 `MERGE_PROGRESS`) · UI → `MERGE_RUN{tab, groups: [{key, keepId, removeIds}]}` → `MERGE_RESULT`. **`MERGE_RUN`은 `requirePaid('merge')`**(새 `Feature` `'merge'` — `entitlements.ts`). 묶기 · 열쇠 · 기본 남길 것 · 수 계산은 순수 함수(`mergeDupes.ts` — 테스트 대상), 읽기 · 쓰기는 `code.ts`.
+- 순서:
+  1. **다시 읽기:** 파일 전체를 다시 훑어(읽기와 같은 걷기) 켠 묶음마다 지금 열쇠 · 구성원 · 자리를 다시 만든다. 묶음의 남길 것 · 지울 것 중 하나라도 없어졌거나 열쇠가 달라졌거나 MG-P6 이유가 새로 생겼으면 그 묶음은 쓰지 않고 결과 "Changed since read"(`mg.whyChanged`)로 센다. 자리 목록은 이 다시 읽기 것을 쓴다(읽기 때 수와 달라도 된다).
+  2. **묶음마다** 아래 ③–⑥을 차례로(묶음 사이 양보 — 연결 묶음 크기와 같은 값).
+  3. **변수 탭 — 자리 옮기기:** 지울 변수를 가리키는 자리를 남길 변수로 바꾼다. 순서는 **본체 먼저:** ⓐ 다른 변수의 별칭(MG-D9 — `setValueForMode(mode, createVariableAlias(keep))`) ⓑ 로컬 스타일 안 연결 ⓒ 인스턴스 밖 레이어 ⓓ 인스턴스 안쪽 레이어(id에 `;`) — ⓓ는 ⓒ 뒤에 **다시 읽어** 아직 지울 변수를 가리키는 자리만 바꾼다(본체를 바꾸면 덮어쓰지 않은 인스턴스는 따라오므로, 덮어쓰기를 새로 만들지 않으려고). 칸마다 쓰는 법은 연결과 같다: 한 값 필드 `setBoundVariable(field, keep)` · 칠 `setBoundVariableForPaint` · 효과 `setBoundVariableForEffect` · 격자 `setBoundVariableForLayoutGrid`(새 배열을 다시 넣음 — `bind.ts`와 같은 길) · 글자 구간 `setRangeBoundVariable(start, end, field, keep)` · 구간 칠 `setRangeFills`(구간 칠 배열의 연결을 바꿔). 스타일 필드는 `TextStyle.setBoundVariable` · `paints` · `effects` · `layoutGrids`를 고쳐 다시 넣는다.
+  4. **스타일 탭 — 자리 옮기기(MG-D13):** 지울 스타일을 쓰는 레이어 칸을 남길 스타일 id로 바꾼다 — `setFillStyleIdAsync` · `setStrokeStyleIdAsync` · `setEffectStyleIdAsync` · `setTextStyleIdAsync` · 글자 구간 `setRangeTextStyleIdAsync` · `setRangeFillStyleIdAsync`. 같은 "본체 먼저 · 인스턴스 안쪽은 다시 읽어 남은 것만" 순서. 변수 연결은 손대지 않는다. 텍스트 스타일을 바꾸는 칸은 바꾸기 전에 남길 스타일의 글꼴을 불러온다(`loadFontAsync` — 못 불러오면 그 묶음 실패).
+  5. **실패하면 되돌림(MG-D14):** ③ · ④ 중 하나라도 예외가 나면 그 묶음에서 **이미 바꾼 자리를 바꾸기 전 값으로 되돌리고**(바꿀 때마다 자리 · 전 값을 기록 — 되돌림은 거꾸로) 지우지 않는다. 결과 "Failed"로 세고 다음 묶음으로 간다. 되돌림까지 실패한 자리는 결과 툴팁에 수만 적는다("{n} links could not be restored — press {undo}" `mg.restoreFail`) — 이때도 실행 끝 ⌘Z 한 번이 전체를 되돌린다(MG-D8).
+  6. **확인 뒤 지우기:** 바꾼 뒤 지울 것을 가리키는 자리가 그 묶음의 기록에 더 없으면 지울 것을 `remove()`한다. 지우기가 예외면 ⑤처럼 그 묶음을 되돌리고 Failed.
+- 끝: 하나라도 바꿨으면 `syncHiding`(S-3b — 변수 탭일 때) → **`commitUndo` 한 번**(MG-D8) → 변수 표 다시 읽기 알림(`VARIABLE_UPDATED` — 변수 탭일 때) → `MERGE_RESULT`.
+- **추정(실기에서 확인 — 부록 B.143 실기 칸):** ⌘Z 한 번이 지운 변수 · 스타일과 옮긴 연결을 모두 되살린다 · 인스턴스 안쪽을 본체 뒤에 다시 읽으면 덮어쓰지 않은 자리가 이미 남길 것을 가리킨다.
+
+**결과 — 같은 화면, 목록 자리에**
+- 첫 줄(초록 `.ok`) "✓ Merged {g} {g#group|groups} · removed {r} · moved {l} links"(`mg.done`). 다음 줄 주황(`.warn`) "{h} skipped"(`mg.skipped`, h > 0 — 뒤에 이유별 " · {이유}") · "{f} failed"(f > 0 — 툴팁 Figma 원문 오류 + `mg.restoreFail`이 있으면 함께). 안내 한 줄(회색) "Press {undo} to undo the whole merge"(`mg.undoHint` — UW-D2 `{undo}` 기기별).
+- 묶음마다 결과 줄(접힌 목록 — 처음 20묶음, 넘으면 "+{k} more" `mg.more`): 남길 이름(굵게) + 지운 이름들(줄 그음 · 회색) "→ moved {l}".
+- 아래 줄 단추: [View variables](`mg.view` — 변수 탭일 때만, 변수 탭으로) · [Done](주 — 목록을 다시 읽는다).
+
+**말(EN-P1):** 화면에서 "merge"(합치기) · "keep"(남길 것) · "remove"(지울 것) · "link"(연결 자리 — 레이어 · 스타일 · 별칭이 변수나 스타일을 가리키는 것). "spot"은 쓰지 않는다(레이어 곳 수가 아니라 연결 수).
+
+**원칙 문서(MG-D2):** `docs/invariants.md` §1-3과 `README.md` 원칙 3 끝에 한 문장을 더한다 — "예외: 도구 탭 Merge duplicates는 사용자가 [Merge]를 누를 때만 사용자 컬렉션 · 스타일을 고치고 지운다(ia-v4 §4.13)."
+
+**하지 않는 것:** 컬렉션을 넘는 합치기 · 값이 비슷한(같지 않은) 것 합치기 · 남길 것의 이름 · 용도 바꾸기 · 지울 것의 설명 · 코드 이름 옮기기 · 격자 스타일 · 원격 변수 · 스타일 · 다른 파일의 연결 고치기(경고만 — MG-D6) · 같은 값 레이어 골라 바꾸기(MG-D15) · 합친 뒤 새로 생긴 중복을 한 번에 다시 합치기(별칭이 지운 변수를 가리키던 두 변수가 옮긴 뒤 같은 대상을 가리키게 되면 [Done] 뒤 다시 읽을 때 새 묶음으로 보인다).
+
 ## 5. 기능 이동표 (v3 → v4)
 
 | v3 | v4 |
@@ -5447,6 +5568,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 | 도구 탭 (구현됨 — S-6a–S-6e, §4.11) | 브랜드 팔레트 전부(미리보기 · 변수로 만들기, 개수 제한 없음 · 무료 누적 한도 없음(F1 — #148) — 2026-11-12 사용자 결정 · D3, "새로 만드는 일은 유료"의 예외) | 다크 모드 · 텍스트 스타일(선택 없이 기본 단계만 — Q2-1(이름 채우기는 D1로 없앰). 미리보기까지 🔒 — 지금 규칙 그대로. 도구 목록에서 두 줄에 🔒, 들어가면 잠금 안내 — 2026-11-16 사용자 결정 T-D2) |
 | 도구 탭 › 스타일 → 변수 (B.127 — §4.11b, 아직 구현 전) | 전부 — 읽기 · Global · Semantic 만들기 · 스타일에 붙이기(ST-D6 — F1 · F2 예외, "새로 만드는 일은 유료"의 예외. B.128과 같음) | — |
 | 도구 탭 Arrange variants (B.130 — §4.12) | 전부(정리 · 라벨 · 되돌리기). B.129 유료 전환 뒤에도 무료 — AV-D1 | — |
+| 도구 탭 Merge duplicates (B.143 — §4.13, 아직 구현 전) | 읽기(찾기) · 목록 · 남길 것 고르기 · [⌖] Select layers(MG-D5). 변수 탭 [안 쓰는 변수 찾기] · 지우기는 그대로 무료 | [Merge](합치기 실행 — 도구 줄 🔒 · 버튼 🔒 · `requirePaid('merge')`) |
 | 이름 정리 | 전부 | — |
 | 변수 탭 | 보기 · 검색 · 클릭 연결 · 다른 곳에 연결 · 상세 · 고치기 · 삭제 · 내보내기(Semantic 변수도 — F7) · JSON 가져오기 들여오기(Semantic · 모드도 — B.128 JI-D1 예외, `docs/json-import.md` §5) · 머리 줄 [안 쓰는 변수 찾기] · 지우기(docs/unused-vars.md — S-4 전에는 ⋯ 메뉴 항목), 새 변수 · 복제(제한 없음, 플러그인 Semantic 컬렉션은 빼고 — F2. 기본 컬렉션은 등급과 상관없이 고른 컬렉션 — VF-D23, §4.9) | 플러그인 Semantic 컬렉션의 새 변수 · 복제 · JSON 가져오기의 있는 값 바꾸기(Different 줄 — B.128 JI-D10) |
 | 무료 규칙 (결정 · 무료 규칙 PR(#148)에서 구현 — 2026-11-13 사용자 결정 F1–F4 · F6–F10, 위 줄들은 이미 이 규칙대로 — B.18 "명세 정리(병합 뒤)") | Global 변수 만들기 전부, 개수 제한 없음 — 만들기 화면 Global 탭(Semantic 탭은 보기만) · 선택 탭 만들기 카드(미리보기 → 만들기 화면, §4.1b) · 새 변수 · 복제(플러그인 Semantic 컬렉션 제외 — 기본 컬렉션은 등급과 상관없이 고른 컬렉션, VF-D23 — F9 규칙 없앰, §4.9) · 값을 직접 고르기 › 색 · 토큰(F8) · 브랜드 팔레트(QA 5 버그 고침 PR(ia-v3 A.18)부터 — 지금 화면은 값을 직접 고르기 › 색, 도구 탭 PR 뒤에는 도구 탭. Q4 · 2026-11-18 사용자 지시 — §4.3a "브랜드 팔레트 무료"). 연결(맞는 Semantic(보는 순서 1 → 3 → 2)이 없으면 Global에 — 그런 Global도 없으면 건너뜀, 새 Semantic은 만들지 않음, F6) · 이름 정리. 이미 있는 변수(Semantic 포함) 고치기 · 지우기(F7) | Semantic 변수 만들기(만들기 화면 Semantic 탭의 Semantic · 플러그인 Semantic 컬렉션의 새 변수 · 복제 · 연결이 새 Semantic을 만드는 것 · 값을 직접 고르기 Semantic 매핑) · 텍스트 스타일 · 다크 모드(예외: 도구 탭 스타일 → 변수는 Semantic도 무료 — ST-D6 · §4.11b · JSON 가져오기 B.128로 만드는 Semantic · 모드도 무료) · 가져온 Semantic(`dsl.imported`)을 자동 연결 후보로 쓰기(B.128 JI-D10 — 무료 연결은 후보에서 뺌) |
@@ -9170,3 +9292,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사(tsc · test 1190 · i18n · verify 1656) · `dist/` · 스크린샷(SD-D6 넷: 소수만 · 오프라인 줄과 함께 · 카드 3과 함께 · 삭제 몫만)
 - [x] SD-D7 `code.ts` SELECT_NODES · SELECT_VAR_USERS에 `dropAncestors`(`src/lib/selectNodes.ts`) + test
 - [x] 실기(2026-12-22 사용자 — 45db63c F1 · F3 · F4 pass, F2 fail → SD-D7 5ef6e38 재실기: 안쪽 5개 선택, 규칙대로 · 「352 병합」): 소수 값만 남은 프레임 → 카드 1 소수 줄 · [Select layers] → 캔버스 선택 / 화면 이동 없음
+
+### B.143 Merge duplicates — 값이 같은 변수 · 스타일 합치기 (2026-12-23 사용자 결정 Q1–Q6 모두 A + 보완 9개 · §4.13 MG-D1–MG-D15. 번호는 B.142 다음 — B.141 유료 결함 · B.142 보안 결함은 다른 스레드)
+- [ ] 명세(이 절 · §4.13 · §6 줄 · `docs/invariants.md` §1-3 · `README.md` 원칙 3 예외 한 줄) 검토 중대 0
+- [ ] 정밀 시안(읽는 중 · 변수 목록 · 스타일 목록 · 건너뜀 묶음 · 무료 잠금 · 빈 상태 · 결과 · 실패 있는 결과) 사용자 확인
+- [ ] `src/lib/mergeDupes.ts`(순수): `mergeKeyOf` · `styleKeyOf` · 묶기 · 기본 남길 것(MG-P5) · 옮길 수 · 건너뜀 이유(MG-P6) + test(별칭 같은 대상/다른 대상 · 한 모드만 다름 · 별칭 vs 직접 값 · 소수 둘째 자리 · 효과 순서 · 보임만 다름 · 원격 제외 · 컬렉션 다름)
+- [ ] `unusedVars.ts` 걷기를 함께 쓰도록 나눔(안 쓰는 변수 찾기 동작 · 수 변화 없음 — 기존 test 그대로 통과)
+- [ ] `code.ts` `MERGE_READ` · `MERGE_PROGRESS` · `MERGE_PLAN` · `MERGE_RUN`(`requirePaid('merge')` · 새 `Feature` `'merge'`) · `MERGE_RESULT` — 다시 읽기 · 본체 먼저 · 인스턴스 안쪽 다시 읽기 · 묶음별 되돌림 · 확인 뒤 지우기 · 끝에 `commitUndo` 한 번
+- [ ] UI: 도구 줄(🔒) · 탭 · 주의 띠 · 묶음 줄 · 라디오 · [⌖] · 아래 줄 · 결과 · 화면 글 `tools.merge*` · `mg.*` · `op.merge`
+- [ ] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
+- [ ] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
+- [ ] 실기(사용자, Figma): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임
