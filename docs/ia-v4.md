@@ -9257,7 +9257,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **범위:** SE-D1 관리자 키 없앰 · SE-D2 /admin/unbind 한도 · SE-D3 이스케이프 따옴표 · SE-D4 깊은 JSON 오류 · SE-D5 /verify 오류 고정 글 · SE-D6 소개 페이지 개인정보 절 · SE-D7 CORS 이유(글만) · SE-D8 Polar `status` 확인 · SE-D9 `pluginId` 안 읽음(글만) · SE-D10 README · SE-D11 ia-v4 「아직 구현 전」 4곳 · 테스트 ①–⑦.
 - **밖:** B.141이 맡은 것(본체 토큰 확인 · /verify 한도 · Polar 판 거절) · 스토어 글 · ROADMAP 옛 가격(게시 준비) · esbuild 올리기 · manifest id.
 - **대략 시안:** `/mnt/project-files/b142/rough/b142-rough.png`(가져오기 오류 상자 · 소개 페이지 Privacy 절).
-- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(3회: 중대 5 → 2 → 0, 3회차 사소 2는 README 쓸 때 — ⑤ "After creating 줄의 Dark mode 체크" · ① "확대 단추(Larger window)")
 - [ ] 정밀 시안(바뀐 화면만 — 가져오기 오류 상자 · 소개 페이지 Privacy 절) 확인
 - [ ] 구현: §4.10 "바뀌는 파일(B.142)"
 - [ ] 테스트: §4.10 "보안 고침" 테스트 ①–⑦
