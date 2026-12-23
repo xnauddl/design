@@ -19,6 +19,12 @@ export interface LicenseCache {
   userId: string;
   /** 키(구독)의 진짜 만료(ms) — 키 줄 날짜(B.126 LA-D8). 없으면 날짜 글 없음. 유료 판정에는 쓰지 않는다. */
   licenseExpiresAt?: number;
+  /** 서버가 서명한 토큰(B.141 LK-D1) — 열 때 본체가 다시 확인하고 tier · expiresAt · iat을 여기서 다시 읽는다. */
+  token: string;
+  /** 본체가 본 가장 늦은 기기 시각(ms, B.141 LK-D2) — 시계를 되돌려도 나이 · 만료는 이 시각으로 센다. */
+  seenAt: number;
+  /** 토큰 발급 시각(초, B.141 LK-D1b) — 옛 토큰 다시 보내기 막기(floor)와 견준다. */
+  iat: number;
 }
 
 /** 이 주기보다 오래되면 온라인 시 재검증 권장. */
@@ -44,24 +50,39 @@ export interface LicenseEval {
  * - 만료 전 & 검증 오래됨(≤grace) → grace(티어 유지, 재검증 필요)
  * - 만료 전 & grace 초과 → free/expired(장기 미검증 강등)
  */
+/** 시계가 이만큼 넘게 뒤로 가면(지금 < seenAt − 이 값) 바로 다시 확인한다(B.141 LK-D2). */
+export const CLOCK_BACK_MS = 10 * 60 * 1000;
+
 export function evaluateLicense(cache: LicenseCache | null, now: number): LicenseEval {
   if (!cache) return { tier: 'free', status: 'none', stale: false };
-  if (now > cache.expiresAt) return { tier: 'free', status: 'expired', stale: true };
-
-  const age = now - cache.lastVerified;
-  // 마지막 확인이 미래(기기 시계를 뒤로 돌림) — 등급은 두고 바로 다시 확인한다(B.134 RS-D8).
-  if (age < 0) return { tier: cache.tier, status: 'active', stale: true };
-  if (age <= REVERIFY_MS) return { tier: cache.tier, status: 'active', stale: false };
+  // B.141 LK-D2: 시각은 지금과 본 가장 늦은 시각 중 늦은 쪽으로 센다(시계를 되돌려도 나이가 줄지 않음).
+  const t = Math.max(now, cache.seenAt);
+  if (t > cache.expiresAt) return { tier: 'free', status: 'expired', stale: true };
+  const age = t - cache.lastVerified;
+  const back = now < cache.seenAt - CLOCK_BACK_MS; // 시계가 뒤로 감 — 등급은 두고 바로 다시 확인(RS-D8을 대신함)
+  if (age <= REVERIFY_MS) return { tier: cache.tier, status: 'active', stale: back };
   if (age <= GRACE_MS) return { tier: cache.tier, status: 'grace', stale: true };
   return { tier: 'free', status: 'expired', stale: true };
 }
 
-export interface VerifyOk {
-  ok: true;
+/** 본 시각을 앞으로만 옮긴다(B.141 LK-D2) — 바뀌었으면 새 캐시, 아니면 같은 캐시. */
+export function touchSeenAt(cache: LicenseCache, now: number): LicenseCache {
+  return now > cache.seenAt ? { ...cache, seenAt: now } : cache;
+}
+
+/** 토큰에서 읽은 값(B.141 LK-D1 — 옛 VerifyOk). expiresAt · licenseExpiresAt은 ms, iat은 초. */
+export interface TokenClaims {
   tier: Tier;
   expiresAt: number;
   /** 키(구독)의 진짜 만료(ms) — 토큰 lexp(B.126 LA-D8 Q2). 평생 · 모름이면 없음. */
   licenseExpiresAt?: number;
+  /** 발급 시각(초) — floor와 같은 단위(LK-D1b). */
+  iat: number;
+}
+/** UI → 본체 성공 메시지(B.141 LK-D1) — UI는 토큰을 확인하지 않고 그대로 넘긴다. 본체가 서명 · 클레임을 본다. */
+export interface VerifyMsgOk {
+  ok: true;
+  token: string;
 }
 /** 서버가 붙여 보내는 거부 사유(workers/verify) — 화면 줄 문구 license.err.server.{code}를 고른다. */
 /** B.126: taken = 다른 Figma 계정에 묶인 키 · refunded = 환불 · confirm = 처음 묶기 전 확인(오류 아님 — 글 없음). limit 없앰. B.135: inactive = Polar 키 회수(구독 끝 · 환불 · 판매자가 끔). */
@@ -95,7 +116,7 @@ export interface VerifyErr {
  * (서명 불일치·클레임 오류·5xx·비JSON 응답)에는 절대 붙이지 않는다 — 페이월 페일오픈이 된다.
  * 오직 fetch 자체가 실패(연결 불가)했을 때만 붙인다.
  */
-export type VerifyResult = VerifyOk | (VerifyErr & { offline?: boolean });
+export type VerifyResult = VerifyMsgOk | (VerifyErr & { offline?: boolean });
 
 /**
  * 검증 서버 응답에서 서명 토큰(JWT)을 꺼낸다.
@@ -121,9 +142,39 @@ export function extractSignedToken(
   return { ok: false, error: t('license.err.noToken') };
 }
 
-/** 성공 응답 + 키 + 현재시각 + 지금 Figma 사용자 id → 저장할 캐시(B.126). */
-export function cacheFromVerify(key: string, v: VerifyOk, now: number, userId: string): LicenseCache {
-  return { key, tier: v.tier, expiresAt: v.expiresAt, lastVerified: now, userId, ...(v.licenseExpiresAt ? { licenseExpiresAt: v.licenseExpiresAt } : {}) };
+/** 확인한 토큰 + 키 + 현재시각 + 지금 Figma 사용자 id → 저장할 캐시(B.126 · B.141 — 확인에 성공하면 seenAt = now). */
+export function cacheFromVerify(key: string, c: TokenClaims, token: string, now: number, userId: string): LicenseCache {
+  return {
+    key,
+    tier: c.tier,
+    expiresAt: c.expiresAt,
+    lastVerified: now,
+    userId,
+    ...(c.licenseExpiresAt ? { licenseExpiresAt: c.licenseExpiresAt } : {}),
+    token,
+    seenAt: now,
+    iat: c.iat,
+  };
+}
+
+/** 저장된 캐시의 값을 토큰에서 다시 읽은 값으로 바꾼다(B.141 LK-D1 — 저장된 tier · 날짜는 믿지 않음). */
+export function withTokenClaims(cache: LicenseCache, c: TokenClaims): LicenseCache {
+  const { licenseExpiresAt: _old, ...rest } = cache;
+  return { ...rest, tier: c.tier, expiresAt: c.expiresAt, iat: c.iat, ...(c.licenseExpiresAt ? { licenseExpiresAt: c.licenseExpiresAt } : {}) };
+}
+
+/** 사용자 id → 받지 않을 토큰 iat 상한(초) 표(B.141 LK-D1b, 저장소 `dsl.licenseFloor`). */
+export type LicenseFloor = Record<string, number>;
+export function normalizeLicenseFloor(raw: unknown): LicenseFloor {
+  const out: LicenseFloor = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+  return out;
+}
+/** 이 사용자의 floor 이하 iat이면 받지 않는다(키와 상관없이). */
+export function belowFloor(floor: LicenseFloor, userId: string, iat: number): boolean {
+  const f = floor[userId];
+  return typeof f === 'number' && iat <= f;
 }
 
 /**
@@ -139,6 +190,10 @@ export function normalizeLicenseCache(raw: unknown): LicenseCache | null {
   if (typeof o.expiresAt !== 'number' || typeof o.lastVerified !== 'number') return null;
   // B.126: 사용자 id가 없는 캐시(옛 기기 방식)는 버린다 — 출시 전이라 실제 사용자는 없다.
   if (typeof o.userId !== 'string' || !o.userId) return null;
+  // B.141 LK-D1 · LK-D2: 토큰 · 본 시각이 없는 캐시(옛 모양)는 버린다 — 출시 전이라 실제 사용자는 판매자 시험 계정뿐.
+  if (typeof o.token !== 'string' || !o.token) return null;
+  if (typeof o.seenAt !== 'number' || !Number.isFinite(o.seenAt)) return null;
+  const iat = typeof o.iat === 'number' && Number.isFinite(o.iat) ? o.iat : 0; // 열 때 토큰에서 다시 읽는다
   const lic = typeof o.licenseExpiresAt === 'number' && o.licenseExpiresAt > 0 ? { licenseExpiresAt: o.licenseExpiresAt } : {};
-  return { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId, ...lic };
+  return { key: o.key, tier, expiresAt: o.expiresAt, lastVerified: o.lastVerified, userId: o.userId, ...lic, token: o.token, seenAt: o.seenAt, iat };
 }

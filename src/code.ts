@@ -21,7 +21,8 @@ import { rgbToHex, exportColorHex } from './lib/tokens';
 import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TextStyleRefs, TokenKind, compareNameNum, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens, resolveTextStyleRefs } from './lib/exporters';
 import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
-import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode, shouldDropCache } from './lib/license';
+import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode, shouldDropCache, withTokenClaims, touchSeenAt, normalizeLicenseFloor, belowFloor, type LicenseFloor } from './lib/license';
+import { checkLicenseToken, readLicenseToken } from './lib/licenseCheck'; // B.141 LK-D1 — 본체가 서버 토큰을 직접 확인
 import { PURCHASE_URL, PORTAL_URL, supportConfigured, refundMailto } from './lib/licenseConfig';
 import { commitUndo } from './lib/undo';
 import { readStvPlan, runStv } from './lib/styleVarsIo'; // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127)
@@ -50,10 +51,17 @@ const selection = () => figma.currentPage.selection;
 
 /* ---------- 라이선스/티어 ----------
    M1: 개발용 강제 티어 토글 · M2: 외부 키 캐시/grace · M2.1: 서명(JWT) 검증 ·
-   M2.2: 네트워크+서명 검증은 UI 아이프레임(WebCrypto 가용)에서 수행하고
-   결과(LICENSE_VERIFIED)만 받아 캐시·적용한다. 여기서는 fetch/crypto를 직접 하지 않는다. */
+   M2.2: 네트워크(서버 호출)는 UI 아이프레임에서 하고 결과(LICENSE_VERIFIED)를 받는다.
+   B.141 LK-D1: UI 메시지는 꾸밀 수 있으므로 서버 토큰의 서명 · 클레임은 여기(본체)서 확인하고,
+   캐시에 토큰을 두어 열 때 · 켜 둔 동안(10분 타이머 — LK-D3) 다시 확인한다. 옛 토큰은 floor(LK-D1b)로 막는다. */
 const DEV_TIER_KEY = 'dsl.devTier';
 const CACHE_KEY = 'dsl.licenseCache';
+/** 사용자 id → 받지 않을 토큰 iat 상한(초) — 캐시를 지워도 남는다(B.141 LK-D1b). */
+const FLOOR_KEY = 'dsl.licenseFloor';
+/** 켜 둔 동안 라이선스 타이머 한 칸(B.141 LK-D3). */
+const LICENSE_TICK_MS = 10 * 60 * 1000;
+/** stale일 때 다시 확인을 보내는 칸 간격(6칸 = 60분 — LK-D3 ②). */
+const VERIFY_EVERY_TICKS = 6;
 // #19: 기준 크기·리네임 맥락 깊이는 설정 탭에서만 바꾸고 이 파일에 기억한다(입력을 단계에 두지 않으므로).
 const SETTINGS_KEY = 'dsl.settings';
 // 허용오차는 없앴다(IA v3 §4.8, 2026-11-03) — 연결은 언제나 "같은 값"만 찾는다. 예전 버전이 저장한
@@ -178,8 +186,11 @@ function currentUserName(): string | undefined {
   }
 }
 
+/** 마지막으로 보낸 LICENSE_STATUS의 등급(B.141 LK-D3 ③ — 켜 둔 채 바뀌면 다시 알림). */
+let lastPostedTier: Tier | null = null;
 function postLicense(note?: LicenseNote, reqId?: number): void {
   const e = effective();
+  lastPostedTier = e.tier;
   post({
     type: 'LICENSE_STATUS',
     ...(reqId != null ? { reqId } : {}), // 요청에 답할 때만(ia-v4 §4.11a ①) — 밀어 보내는 알림은 없음
@@ -197,28 +208,103 @@ function postLicense(note?: LicenseNote, reqId?: number): void {
   });
 }
 
+async function readFloor(): Promise<LicenseFloor> {
+  try {
+    return normalizeLicenseFloor(await figma.clientStorage.getAsync(FLOOR_KEY));
+  } catch {
+    return {};
+  }
+}
+/** floor[userId] = max(지금 값, iat) — 캐시를 지우기 전에 먼저 적는다(B.141 LK-D1b). */
+async function raiseFloor(userId: string, iat: number): Promise<void> {
+  const f = await readFloor();
+  if (typeof f[userId] === 'number' && f[userId] >= iat) return;
+  f[userId] = iat;
+  try {
+    await figma.clientStorage.setAsync(FLOOR_KEY, f);
+  } catch {
+    /* 저장 실패 — 다음 거절 때 다시 적는다 */
+  }
+}
+async function saveCache(c: LicenseCache): Promise<void> {
+  try {
+    await figma.clientStorage.setAsync(CACHE_KEY, c);
+  } catch {
+    /* 저장 실패해도 세션 동안은 적용 */
+  }
+}
+async function deleteCache(): Promise<void> {
+  try {
+    await figma.clientStorage.deleteAsync(CACHE_KEY);
+  } catch {
+    /* 무시 */
+  }
+}
+
+/**
+ * 저장소의 캐시를 받아들일지(B.141 LK-D1 — 열 때 · 타이머가 다른 값을 받을 때). 토큰을 캐시 주인으로 다시 확인하고
+ * tier · 날짜 · iat은 토큰에서 다시 읽는다. bad · floor 이하 · 옛 모양 → drop(저장소에서 지움). error → 저장소는 두고 이번엔 받지 않음.
+ */
+async function acceptStored(raw: unknown): Promise<{ cache: LicenseCache | null; drop: boolean; error?: string }> {
+  if (raw == null) return { cache: null, drop: false };
+  const n = normalizeLicenseCache(raw);
+  if (!n) return { cache: null, drop: true };
+  const chk = readLicenseToken(n.token, n.userId);
+  if (!chk.ok) return chk.kind === 'error' ? { cache: null, drop: false, error: chk.error } : { cache: null, drop: true };
+  if (belowFloor(await readFloor(), n.userId, chk.claims.iat)) return { cache: null, drop: true };
+  return { cache: withTokenClaims(n, chk.claims), drop: false };
+}
+
 async function loadLicense(): Promise<void> {
   try {
     const dt = await figma.clientStorage.getAsync(DEV_TIER_KEY);
     if (__DEV__ && isTier(dt)) devTier = dt; // 개발용 강제 티어는 dev 빌드에서만 로드(배포 백도어 차단)
     const raw = await figma.clientStorage.getAsync(CACHE_KEY);
-    const normalized = normalizeLicenseCache(raw);
-    if (normalized) {
-      cache = normalized;
-      // 구 3티어(pro/team) 캐시를 paid로 승격했으면 저장소도 갱신 — 업데이트 직후 Free 강등 방지.
-      const legacyTier =
-        raw && typeof raw === 'object' && ((raw as { tier?: unknown }).tier === 'pro' || (raw as { tier?: unknown }).tier === 'team');
-      if (legacyTier) {
-        try {
-          await figma.clientStorage.setAsync(CACHE_KEY, normalized);
-        } catch {
-          /* 저장 실패해도 세션 동안은 승격된 캐시 적용 */
-        }
-      }
-    }
+    const r = await acceptStored(raw);
+    if (r.drop) await deleteCache();
+    if (r.error) console.error('[license] token check failed:', r.error);
+    cache = r.cache ? touchSeenAt(r.cache, Date.now()) : null; // 본 시각을 앞으로(LK-D2)
+    if (cache) await saveCache(cache);
   } catch {
     /* 저장소 접근 실패 시 free 유지 */
   }
+}
+
+/** 마지막 REQUEST_VERIFY(또는 열기) 뒤 지난 타이머 칸 수(B.141 LK-D3 ② — 시계가 아니라 칸으로 센다). */
+let ticksSinceVerify = 0;
+/** 켜 둔 동안 10분마다(B.141 LK-D3): ① 저장소와 맞추고 본 시각 저장 · floor 검사 ② stale이면 6칸에 한 번 다시 확인 ③ 등급이 바뀌면 알림. */
+async function licenseTick(): Promise<void> {
+  ticksSinceVerify++;
+  const now = Date.now();
+  try {
+    const raw = await figma.clientStorage.getAsync(CACHE_KEY);
+    const stored = normalizeLicenseCache(raw);
+    if (cache && stored && stored.key === cache.key && stored.token === cache.token) {
+      // 같은 값 — 본 시각만 저장(다른 창이 더 늦게 본 시각이면 그것을 따름). 그래도 floor는 칸마다 본다.
+      if (belowFloor(await readFloor(), cache.userId, cache.iat)) {
+        cache = null;
+        await deleteCache();
+      } else {
+        const next = touchSeenAt(touchSeenAt(cache, stored.seenAt), now);
+        cache = next;
+        if (next.seenAt !== stored.seenAt) await saveCache(next);
+      }
+    } else {
+      // 다른 값(다른 파일의 플러그인 창이 바꿈 · 지움 · 열 때 error였음) — 저장소 값을 다시 확인해 받아들인다.
+      const r = await acceptStored(raw);
+      if (r.drop) await deleteCache();
+      if (r.error) console.error('[license] token check failed:', r.error);
+      cache = r.cache ? touchSeenAt(r.cache, now) : null;
+      if (cache && cache.seenAt !== r.cache?.seenAt) await saveCache(cache);
+    }
+  } catch {
+    /* 저장소 접근 실패 — 다음 칸에 */
+  }
+  if (cache && cache.userId === currentUserId() && evaluateLicense(cache, now).stale && ticksSinceVerify >= VERIFY_EVERY_TICKS) {
+    ticksSinceVerify = 0;
+    post({ type: 'REQUEST_VERIFY', key: cache.key });
+  }
+  if (lastPostedTier !== null && currentTier() !== lastPostedTier) postLicense(); // reqId · note 없음
 }
 
 /**
@@ -559,10 +645,14 @@ function kindOf(v: Variable): TokenKind {
 
 loadLicense().then(() => {
   postLicense();
-  // 캐시가 오래됐으면 UI에 백그라운드 재검증 요청(WebCrypto는 UI에서). 로그인돼 있고 캐시 주인이 지금 사용자일 때만(B.126 LA-D6).
+  // 캐시가 오래됐으면 UI에 백그라운드 재검증 요청(서버 호출은 UI에서). 로그인돼 있고 캐시 주인이 지금 사용자일 때만(B.126 LA-D6).
+  ticksSinceVerify = 0; // 열 때 칸 수 = 0(보냈든 안 보냈든 — LK-D3)
   if (cache && cache.userId === currentUserId() && evaluateLicense(cache, Date.now()).stale) {
     post({ type: 'REQUEST_VERIFY', key: cache.key });
   }
+  // B.141 LK-D3 — 켜 둔 동안 10분마다. 창을 닫으면 멈춘다.
+  const licenseTimer = setInterval(() => void licenseTick(), LICENSE_TICK_MS);
+  figma.on('close', () => clearInterval(licenseTimer));
 });
 
 /* ---------- UX5: 실시간 선택 동기화 ----------
@@ -1355,34 +1445,57 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         break;
       }
       case 'LICENSE_VERIFIED': {
-        // UI가 수행한 검증 결과를 받아 캐시·적용(부수효과만 여기서).
+        // UI가 서버에 물은 결과 — 토큰은 여기서 확인해 캐시·적용한다(B.141 LK-D1).
+        // background(REQUEST_VERIFY에서 온 확인)면 등급이 바뀐 때만 상태 줄 글을 싣는다(LK-D3).
+        const tierBefore = currentTier();
+        const reply = (note?: LicenseNote): void =>
+          postLicense(msg.background && currentTier() === tierBefore ? undefined : note, msg.reqId);
         if (msg.result.ok) {
           const uid = currentUserId();
           if (!uid) {
             // 확인 도중 로그아웃(드묾) — 누구에게 묶을지 몰라 저장하지 않는다(LA-D1).
-            postLicense({ text: t('license.signIn'), kind: 'warn' }, msg.reqId);
+            reply({ text: t('license.signIn'), kind: 'warn' });
             break;
           }
-          cache = cacheFromVerify(msg.key, msg.result, Date.now(), uid);
-          try {
-            await figma.clientStorage.setAsync(CACHE_KEY, cache);
-          } catch {
-            /* 저장 실패해도 세션 동안은 적용 */
+          const now = Date.now();
+          const chk = checkLicenseToken(msg.result.token, { now, userId: uid });
+          if (!chk.ok) {
+            // 틀린 토큰 · 확인할 수 없음 — 저장하지 않고 캐시도 지우지 않는다(code 없는 거절과 같음).
+            if (chk.kind === 'error') console.error('[license] token check failed:', chk.error);
+            reply({ text: t('license.verifyFailed'), kind: 'warn', tip: chk.error });
+            break;
           }
-          postLicense({ text: t('license.noteApplied'), kind: 'ok' }, msg.reqId);
+          if (belowFloor(await readFloor(), uid, chk.claims.iat)) {
+            // 환불 · 해지 뒤 예전 토큰을 다시 보냄(LK-D1b) — 키와 상관없이 받지 않는다.
+            reply({ text: t('license.verifyFailed'), kind: 'warn', tip: t('license.err.sig') });
+            break;
+          }
+          cache = cacheFromVerify(msg.key, chk.claims, msg.result.token, now, uid);
+          await saveCache(cache);
+          reply({ text: t('license.noteApplied'), kind: 'ok' });
         } else if (msg.result.offline) {
           // 오프라인 — 기존 캐시(grace) 유지, 변경 없음.
-          postLicense({ text: t(cache ? 'license.noteGrace' : 'license.noteOffline'), kind: 'warn' }, msg.reqId);
+          reply({ text: t(cache ? 'license.noteGrace' : 'license.noteOffline'), kind: 'warn' });
         } else {
           const { code, error } = msg.result;
-          // 서버가 거절했으면 저장해 둔 라이선스를 지운다(B.126 LA-D6 — 환불 · 만료 키가 토큰 만료까지 남지 않게).
-          if (shouldDropCache(cache, msg.key, isVerifyErrCode(code) ? code : undefined, currentUserId())) {
-            cache = null;
+          const vcode = isVerifyErrCode(code) ? code : undefined;
+          const uid = currentUserId();
+          // 서버가 거절했으면 저장해 둔 라이선스를 지운다(B.126 LA-D6). 메모리 캐시가 없어도(열 때 error 세션)
+          // 저장소 값이 같은 키 · 같은 사용자이면 같게 한다. 지우기 전에 floor를 먼저 적는다(B.141 LK-D1b).
+          let target: LicenseCache | null = shouldDropCache(cache, msg.key, vcode, uid) ? cache : null;
+          if (!target) {
+            let stored: LicenseCache | null = null;
             try {
-              await figma.clientStorage.deleteAsync(CACHE_KEY);
+              stored = normalizeLicenseCache(await figma.clientStorage.getAsync(CACHE_KEY));
             } catch {
-              /* 무시 */
+              stored = null;
             }
+            if (shouldDropCache(stored, msg.key, vcode, uid)) target = stored;
+          }
+          if (target) {
+            await raiseFloor(target.userId, target.iat);
+            if (cache && cache.key === target.key && cache.userId === target.userId) cache = null;
+            await deleteCache();
           }
           // confirm = 처음 묶기 전 확인(UI가 띠를 연다) — 상태 줄 글 없음.
           if (code === 'confirm') {
@@ -1390,11 +1503,11 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             break;
           }
           // 알려진 서버 사유면 해요체 문구, 아니면 한 줄 + 원문 툴팁(결정 5-(b)). 머리말은 붙이지 않는다.
-          postLicense({
-            text: isVerifyErrCode(code) ? t(`license.err.server.${code}`) : t('license.verifyFailed'),
+          reply({
+            text: vcode ? t(`license.err.server.${vcode}`) : t('license.verifyFailed'),
             kind: 'warn',
             tip: error || undefined,
-          }, msg.reqId);
+          });
         }
         break;
       }

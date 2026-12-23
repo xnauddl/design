@@ -116,6 +116,12 @@ async function polarValidate(cfg, key) {
       throw new KeyRejected('invalid', 'Invalid license key');
     }
   }
+  // B.141 LK-D4: 판이 틀리거나 없어진 판 — Polar는 404 {"detail":"Not Found"}(error 없음 · Polar-Version 머리 없음).
+  // 분기마다 판을 바꾸지 않으면 모든 확인이 이렇게 된다 → 로그에 따로 남긴다(Cloudflare Logs · wrangler tail).
+  if (r.status === 404 && body && typeof body === 'object' && body.detail === 'Not Found' && !('error' in body)) {
+    console.error(`[polar] API version rejected: Polar-Version ${cfg.version} — see README "판 갈아 끼우기"`);
+    throw new Error('Polar API version not accepted');
+  }
   throw new Error(`Polar ${r.status}`);
 }
 
@@ -236,6 +242,13 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (request.method !== 'POST') return json({ valid: false, error: 'POST only' }, 405);
     if (new URL(request.url).pathname === '/admin/unbind') return adminUnbind(request, env);
+
+    // B.141 LK-D5: /verify 요청 한도 — IP마다 60초에 30번(Workers Rate Limiting). 바인딩이 없으면(로컬 · 테스트) 건너뛴다.
+    if (env.VERIFY_LIMIT && typeof env.VERIFY_LIMIT.limit === 'function') {
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const { success } = await env.VERIFY_LIMIT.limit({ key: ip });
+      if (!success) return json({ valid: false, error: 'Too many requests — try again in a minute', code: 'server' }, 429);
+    }
 
     let req;
     try {
