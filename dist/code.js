@@ -131,8 +131,8 @@
       arrays[i].fill(0);
     }
   }
-  function createView(arr) {
-    return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+  function createView(arr2) {
+    return new DataView(arr2.buffer, arr2.byteOffset, arr2.byteLength);
   }
   function bytesToHex(bytes) {
     abytes(bytes);
@@ -3366,6 +3366,45 @@
     "stv.doneHint": "Layers using these styles now use the variables",
     "stv.view": "View variables",
     "stv.doneBtn": "Done",
+    // Merge duplicates(ia-v4 §4.13 — B.143). mg.undoHint은 실기 ② 통과 뒤 넣음(MG-P9 — 2026-12-23).
+    "tools.merge": "Merge duplicates",
+    "tools.mergeSub": "One variable or style for each repeated value",
+    "mg.tabVars": "Variables {n}",
+    "mg.tabStyles": "Styles {n}",
+    "mg.libWarn": "Other files using this library lose removed items",
+    "mg.sumVars": "Same value in every mode \u2014 pick one",
+    "mg.sumStyles": "Same properties \u2014 pick one",
+    "mg.readStopped": "Reading stopped",
+    "mg.readErr": "Couldn't read the file",
+    "mg.nVars": "{n} {n#variable|variables}",
+    "mg.nStyles": "{n} {n#style|styles}",
+    "mg.modes": "{m} modes",
+    "mg.select": "Select layers",
+    "mg.uses": "{u} {u#use|uses}",
+    "mg.keep": "Keep",
+    "mg.remove": "Remove",
+    "mg.sum": "Remove {r} \xB7 reconnect {l} {l#use|uses}",
+    "mg.run": "Merge {g} {g#group|groups}",
+    "mg.emptyVars": "No variables with the same value",
+    "mg.emptyStyles": "No styles with the same value",
+    "mg.skippedHead": "Skipped {k}",
+    "mg.whyProto": "Used in a prototype",
+    "mg.whyProp": "Used in a component property",
+    "mg.whyGradient": "Used in a gradient",
+    "mg.whyExt": "Used in an extended collection",
+    "mg.whyChanged": "Changed since read",
+    "mg.checking": "Checking file\u2026 page {done} / {total}",
+    "mg.running": "Merging\u2026 {done} / {total} groups",
+    "mg.restoreFail": "Couldn't restore {n} {n#use|uses}",
+    "mg.done": "\u2713 Merged {g} {g#group|groups} \xB7 removed {r} \xB7 reconnected {l} {l#use|uses}",
+    "mg.doneNone": "Nothing merged",
+    "mg.skipped": "{h} skipped",
+    "mg.failed": "{f} failed",
+    "mg.resMoved": "\u2192 {l} {l#use|uses}",
+    "mg.more": "+{k} more",
+    "mg.view": "View variables",
+    "mg.undoHint": "Press {undo} to undo the whole merge",
+    // MG-P9 — 실기 ② 통과(2026-12-23 사용자)
     // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
     "tools.component": "Create components",
     "tools.componentSub": "Components and sets from frames inside a frame",
@@ -4094,6 +4133,7 @@
     "op.aliasFix": "Match aliases",
     "op.textStyles": "Create text styles",
     "op.stv": "Styles to variables",
+    "op.merge": "Merge duplicates",
     "op.bind": "Connect",
     "op.find": "Find",
     "op.rename": "Rename layers",
@@ -4425,6 +4465,8 @@
     "import.errSize": "Couldn't read \u2014 file is over 2 MB",
     "import.errMany": "Couldn't read \u2014 over 5,000 items",
     "import.errEmpty": "Couldn't find variables in this JSON",
+    "import.errDeep": "This file is nested too deeply to read.",
+    // B.142 SE-D4
     "import.confirmTitle": "Update {d} {d#value|values}?",
     "import.confirmBody": "Layers using them will change",
     "import.confirmOk": "Update",
@@ -5303,8 +5345,8 @@
       if (!left.length) continue;
       const assign = (value, name) => {
         out.set(`${base}\0${value}`, name);
-        const arr = taken.get(name);
-        taken.set(name, arr ? [...arr, value] : [value]);
+        const arr2 = taken.get(name);
+        taken.set(name, arr2 ? [...arr2, value] : [value]);
       };
       const fallback = (name) => {
         for (let i = 2; ; i++) if (!taken.has(`${name}-${i}`)) return `${name}-${i}`;
@@ -5558,10 +5600,10 @@
     const out = /* @__PURE__ */ new Map();
     for (const v of vars) {
       const raw = (_b = v.valuesByMode) == null ? void 0 : _b[(_a = modeOf.get(v.variableCollectionId)) != null ? _a : ""];
-      const isAlias5 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
-      const s = isAlias5 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
-      const arr = out.get(v.variableCollectionId);
-      if (arr) arr.push(s);
+      const isAlias6 = !!raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS";
+      const s = isAlias6 ? { alias: true, targetCollection: (_c = colOfVar.get(raw.id)) != null ? _c : null } : { alias: false };
+      const arr2 = out.get(v.variableCollectionId);
+      if (arr2) arr2.push(s);
       else out.set(v.variableCollectionId, [s]);
     }
     return out;
@@ -6431,8 +6473,8 @@
     var _a;
     const own = (_a = x.boundVariables) == null ? void 0 : _a.color;
     const bv = node.boundVariables;
-    const arr = bv == null ? void 0 : bv[field];
-    return aliasesState([own, Array.isArray(arr) ? arr[index] : void 0], live);
+    const arr2 = bv == null ? void 0 : bv[field];
+    return aliasesState([own, Array.isArray(arr2) ? arr2[index] : void 0], live);
   }
   function paintState(x, live) {
     var _a;
@@ -6475,8 +6517,8 @@
   function colorAliases(x, node, field, index) {
     var _a, _b;
     const own = (_a = x.boundVariables) == null ? void 0 : _a.color;
-    const arr = (_b = node.boundVariables) == null ? void 0 : _b[field];
-    return [own, Array.isArray(arr) ? arr[index] : void 0];
+    const arr2 = (_b = node.boundVariables) == null ? void 0 : _b[field];
+    return [own, Array.isArray(arr2) ? arr2[index] : void 0];
   }
   function fieldAliases(node, field) {
     const bv = node.boundVariables;
@@ -6971,9 +7013,9 @@
     const entries = [];
     const semNames = /* @__PURE__ */ new Map();
     const addSem = (name, key) => {
-      const arr = semNames.get(name);
-      if (!arr) semNames.set(name, key ? [key] : []);
-      else if (key && !arr.includes(key)) arr.push(key);
+      const arr2 = semNames.get(name);
+      if (!arr2) semNames.set(name, key ? [key] : []);
+      else if (key && !arr2.includes(key)) arr2.push(key);
     };
     for (const info of read.infos) {
       const v = read.byId.get(info.id);
@@ -7087,8 +7129,8 @@
     for (const s of ctx.slots) {
       if (s.kind !== "color") continue;
       const m = s.fromId ? swapByUse : byUse;
-      const arr = m.get(s.usage);
-      if (arr) arr.push(s);
+      const arr2 = m.get(s.usage);
+      if (arr2) arr2.push(s);
       else m.set(s.usage, [s]);
     }
     const countsOf = (list) => {
@@ -7126,8 +7168,8 @@
     const bySig = /* @__PURE__ */ new Map();
     for (const s of ctx.slots) {
       const sig = ctx.sigOf(s.node);
-      const arr = bySig.get(sig);
-      if (arr) arr.push(s);
+      const arr2 = bySig.get(sig);
+      if (arr2) arr2.push(s);
       else bySig.set(sig, [s]);
     }
     const pickOf = /* @__PURE__ */ new Map();
@@ -7848,15 +7890,15 @@
             }
             if (scopeAdd) addVariableScope(vv.variable, scopeAdd);
             const variable = await target();
-            const arr = list.slice();
-            arr[i] = figma.variables.setBoundVariableForPaint(x, "color", variable);
+            const arr2 = list.slice();
+            arr2[i] = figma.variables.setBoundVariableForPaint(x, "color", variable);
             let m = rangePaints.get(node);
             if (!m) rangePaints.set(node, m = /* @__PURE__ */ new Map());
             if (pendR) {
-              pendR.arr = arr;
+              pendR.arr = arr2;
               pendR.fields++;
               if (it.mainId) pendR.mains.push(it.mainId);
-            } else m.set(rk, { start: r.start, end: r.end, arr, fields: 1, mains: it.mainId ? [it.mainId] : [] });
+            } else m.set(rk, { start: r.start, end: r.end, arr: arr2, fields: 1, mains: it.mainId ? [it.mainId] : [] });
             continue;
           }
           if (it.field === "fills" || it.field === "strokes" || it.field === "effects") {
@@ -7891,17 +7933,17 @@
             }
             if (scopeAdd) addVariableScope(vv.variable, scopeAdd);
             const variable = await target();
-            const arr = list.slice();
-            arr[i] = key === "effects" ? figma.variables.setBoundVariableForEffect(x, "color", variable) : figma.variables.setBoundVariableForPaint(x, "color", variable);
+            const arr2 = list.slice();
+            arr2[i] = key === "effects" ? figma.variables.setBoundVariableForEffect(x, "color", variable) : figma.variables.setBoundVariableForPaint(x, "color", variable);
             let m = changedPaints.get(node);
             if (!m) changedPaints.set(node, m = /* @__PURE__ */ new Map());
             const w = m.get(key);
             if (w) {
-              w.arr = arr;
+              w.arr = arr2;
               w.fields++;
               if (swap2) w.swaps++;
               if (it.mainId) w.mains.push(it.mainId);
-            } else m.set(key, { arr, fields: 1, mains: it.mainId ? [it.mainId] : [], swaps: swap2 ? 1 : 0 });
+            } else m.set(key, { arr: arr2, fields: 1, mains: it.mainId ? [it.mainId] : [], swaps: swap2 ? 1 : 0 });
             continue;
           }
           if (TEXT_RANGE_FIELDS.includes(it.field)) {
@@ -8087,8 +8129,8 @@
     const out = [];
     const aliasIds = (raw) => {
       if (!raw) return [];
-      const arr = Array.isArray(raw) ? raw : [raw];
-      return arr.map((a) => a && typeof a === "object" && "id" in a ? a.id : void 0).filter((x) => !!x);
+      const arr2 = Array.isArray(raw) ? raw : [raw];
+      return arr2.map((a) => a && typeof a === "object" && "id" in a ? a.id : void 0).filter((x) => !!x);
     };
     for (const key of ["fills", "strokes"]) {
       const ps = node[key];
@@ -8734,8 +8776,8 @@
     var _a, _b, _c, _d, _e;
     const byName3 = /* @__PURE__ */ new Map();
     for (const it of items) {
-      const arr = byName3.get(it.variableName);
-      if (arr) arr.push(it);
+      const arr2 = byName3.get(it.variableName);
+      if (arr2) arr2.push(it);
       else byName3.set(it.variableName, [it]);
     }
     const out = [];
@@ -9912,16 +9954,16 @@
     const groups = /* @__PURE__ */ new Map();
     for (const t2 of tokens) {
       const g = t2.name.split("/")[0];
-      const arr = groups.get(g);
-      if (arr) arr.push(t2);
+      const arr2 = groups.get(g);
+      if (arr2) arr2.push(t2);
       else groups.set(g, [t2]);
     }
     const out = [];
-    for (const arr of groups.values()) {
-      const isNum = arr.map((t2) => resolvedTypeForToken(t2) === "FLOAT");
-      const nums = arr.map((t2, i) => ({ t: t2, i, v: Number(literalOf(t2, "FLOAT", base)) })).filter((x) => isNum[x.i]).sort((a, b) => (Number.isFinite(a.v) && Number.isFinite(b.v) ? a.v - b.v : 0) || a.i - b.i);
+    for (const arr2 of groups.values()) {
+      const isNum = arr2.map((t2) => resolvedTypeForToken(t2) === "FLOAT");
+      const nums = arr2.map((t2, i) => ({ t: t2, i, v: Number(literalOf(t2, "FLOAT", base)) })).filter((x) => isNum[x.i]).sort((a, b) => (Number.isFinite(a.v) && Number.isFinite(b.v) ? a.v - b.v : 0) || a.i - b.i);
       let k = 0;
-      arr.forEach((t2, i) => out.push(isNum[i] ? nums[k++].t : t2));
+      arr2.forEach((t2, i) => out.push(isNum[i] ? nums[k++].t : t2));
     }
     return out;
   }
@@ -10120,9 +10162,9 @@
     const semByName = /* @__PURE__ */ new Map();
     for (const v of vars.filter((x) => tiers.get(x.variableCollectionId) === 2).sort((a, b) => rank(a.variableCollectionId) - rank(b.variableCollectionId))) {
       const k = keyOfValue2(resolve(v));
-      const arr = existing.get(v.name);
-      if (!arr) existing.set(v.name, k ? [k] : []);
-      else if (k && !arr.includes(k)) arr.push(k);
+      const arr2 = existing.get(v.name);
+      if (!arr2) existing.set(v.name, k ? [k] : []);
+      else if (k && !arr2.includes(k)) arr2.push(k);
       semByName.set(v.name, [...(_a = semByName.get(v.name)) != null ? _a : [], { key: k, v }]);
     }
     return { existing, semByName };
@@ -10150,9 +10192,9 @@
         if (!u.name.startsWith("color/")) continue;
         const n = usePlaces(t2, u);
         if (!(n > 0)) continue;
-        const arr = (_b = colorUses.get(u.name)) != null ? _b : [];
-        arr.push({ token: t2, count: n, bg: u.bg });
-        colorUses.set(u.name, arr);
+        const arr2 = (_b = colorUses.get(u.name)) != null ? _b : [];
+        arr2.push({ token: t2, count: n, bg: u.bg });
+        colorUses.set(u.name, arr2);
       }
     }
     const bases = /* @__PURE__ */ new Map();
@@ -10208,9 +10250,9 @@
         const n = usePlaces(t2, u);
         if (!(n > 0)) continue;
         if (u.name.startsWith("color/")) {
-          const arr = (_c = colorUses.get(u.name)) != null ? _c : [];
-          arr.push({ token: t2, count: n, bg: u.bg });
-          colorUses.set(u.name, arr);
+          const arr2 = (_c = colorUses.get(u.name)) != null ? _c : [];
+          arr2.push({ token: t2, count: n, bg: u.bg });
+          colorUses.set(u.name, arr2);
         } else reqs.push({ base: u.name, value: valueKey(t2.value), count: n, token: t2 });
       }
     }
@@ -10642,9 +10684,9 @@
     for (const v of vars.filter((x) => tiers.get(x.variableCollectionId) === 2).sort((a, b) => rank(a.variableCollectionId) - rank(b.variableCollectionId))) {
       const val = resolve(v);
       const k = typeof val === "number" || typeof val === "string" ? valueKey(val) : "";
-      const arr = existing.get(v.name);
-      if (!arr) existing.set(v.name, k ? [k] : []);
-      else if (k && !arr.includes(k)) arr.push(k);
+      const arr2 = existing.get(v.name);
+      if (!arr2) existing.set(v.name, k ? [k] : []);
+      else if (k && !arr2.includes(k)) arr2.push(k);
       byName3.set(v.name, [...(_a = byName3.get(v.name)) != null ? _a : [], { key: k, v }]);
     }
     const globalNames = pluginGlobalNames(cols, vars);
@@ -11439,9 +11481,9 @@
         continue;
       }
       if (typeof r === "string" || !ids.has(r.id)) continue;
-      const arr = (_b = rows.get(r.id)) != null ? _b : [];
-      arr.push(t2.id);
-      rows.set(r.id, arr);
+      const arr2 = (_b = rows.get(r.id)) != null ? _b : [];
+      arr2.push(t2.id);
+      rows.set(r.id, arr2);
     }
     if (rows.size) {
       const r = await applyTextStyleRows([...rows].map(([styleId, nodeIds]) => ({ styleId, nodeIds })), styleByKey);
@@ -11627,11 +11669,11 @@
           n.fills = [figma.variables.setBoundVariableForPaint(newSolid(), "color", v)];
           return null;
         }
-        const arr = fills.slice();
-        const i = visibleSolidIdx(arr);
-        if (i >= 0) arr[i] = figma.variables.setBoundVariableForPaint(arr[i], "color", v);
-        else arr.push(figma.variables.setBoundVariableForPaint(newSolid(), "color", v));
-        n.fills = arr;
+        const arr2 = fills.slice();
+        const i = visibleSolidIdx(arr2);
+        if (i >= 0) arr2[i] = figma.variables.setBoundVariableForPaint(arr2[i], "color", v);
+        else arr2.push(figma.variables.setBoundVariableForPaint(newSolid(), "color", v));
+        n.fills = arr2;
         return null;
       },
       before: (node) => paintBefore(node.fills),
@@ -12102,12 +12144,11 @@
       return { id: v.id, targets: [...t2] };
     });
   }
-  async function scanUnusedVariables(hooks = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  async function walkFile(visit, hooks = {}) {
+    var _a, _b, _c, _d, _e;
     (_a = hooks.onProgress) == null ? void 0 : _a.call(hooks, 0, 0);
     await figma.loadAllPagesAsync();
-    if ((_b = hooks.cancelled) == null ? void 0 : _b.call(hooks)) return { items: [], pages: 0, layers: 0, cancelled: true };
-    const roots = /* @__PURE__ */ new Set();
+    if ((_b = hooks.cancelled) == null ? void 0 : _b.call(hooks)) return { pages: 0, layers: 0, cancelled: true };
     const pages = figma.root.children;
     let layers = 0;
     let sinceYield = 0;
@@ -12116,24 +12157,31 @@
       while (stack.length) {
         const n = stack.pop();
         layers++;
-        collectNodeIds(n, roots);
+        visit(n);
         const kids = readProp(n, "children");
         if (Array.isArray(kids)) for (const c of kids) stack.push(c);
         if (++sinceYield >= YIELD_EVERY) {
           sinceYield = 0;
           await yieldNow();
-          if ((_c = hooks.cancelled) == null ? void 0 : _c.call(hooks)) return { items: [], pages: i, layers, cancelled: true };
+          if ((_c = hooks.cancelled) == null ? void 0 : _c.call(hooks)) return { pages: i, layers, cancelled: true };
         }
       }
       (_d = hooks.onProgress) == null ? void 0 : _d.call(hooks, i + 1, pages.length);
       await yieldNow();
-      if ((_e = hooks.cancelled) == null ? void 0 : _e.call(hooks)) return { items: [], pages: i + 1, layers, cancelled: true };
+      if ((_e = hooks.cancelled) == null ? void 0 : _e.call(hooks)) return { pages: i + 1, layers, cancelled: true };
     }
+    return { pages: pages.length, layers, cancelled: false };
+  }
+  async function scanUnusedVariables(hooks = {}) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const roots = /* @__PURE__ */ new Set();
+    const w = await walkFile((n) => collectNodeIds(n, roots), hooks);
+    if (w.cancelled) return { items: [], pages: w.pages, layers: w.layers, cancelled: true };
     const styleLists = await Promise.all([
-      (_g = (_f = figma.getLocalPaintStylesAsync) == null ? void 0 : _f.call(figma)) != null ? _g : [],
-      (_i = (_h = figma.getLocalTextStylesAsync) == null ? void 0 : _h.call(figma)) != null ? _i : [],
-      (_k = (_j = figma.getLocalEffectStylesAsync) == null ? void 0 : _j.call(figma)) != null ? _k : [],
-      (_m = (_l = figma.getLocalGridStylesAsync) == null ? void 0 : _l.call(figma)) != null ? _m : []
+      (_b = (_a = figma.getLocalPaintStylesAsync) == null ? void 0 : _a.call(figma)) != null ? _b : [],
+      (_d = (_c = figma.getLocalTextStylesAsync) == null ? void 0 : _c.call(figma)) != null ? _d : [],
+      (_f = (_e = figma.getLocalEffectStylesAsync) == null ? void 0 : _e.call(figma)) != null ? _f : [],
+      (_h = (_g = figma.getLocalGridStylesAsync) == null ? void 0 : _g.call(figma)) != null ? _h : []
     ]);
     for (const list of styleLists) {
       for (const st of list) {
@@ -12143,7 +12191,7 @@
     const vars = await figma.variables.getLocalVariablesAsync();
     const kinds = judgeUnused(varNodesOf(vars), roots);
     const items = vars.filter((v) => kinds.has(v.id)).map((v) => ({ id: v.id, kind: kinds.get(v.id) }));
-    return { items, pages: pages.length, layers, cancelled: false };
+    return { items, pages: w.pages, layers: w.layers, cancelled: false };
   }
   async function deleteUnusedVariables(ids, hooks = {}) {
     const again = await scanUnusedVariables(hooks);
@@ -12170,6 +12218,563 @@
       }
     }
     return { deleted, skipped, failed, cancelled: false };
+  }
+
+  // src/lib/mergeDupes.ts
+  function modeKeyOf(v) {
+    if ("alias" in v) return `alias:${v.alias}`;
+    if ("color" in v) return `c:${valueKeyOf("color", v.color.hex, v.color.alpha)}`;
+    if ("num" in v) return `n:${valueKeyOf("num", v.num)}`;
+    if ("str" in v) return `s:${JSON.stringify(v.str)}`;
+    return `b:${v.bool ? 1 : 0}`;
+  }
+  function varGroupKey(v) {
+    if (!v.values.length || v.values.some((x) => x == null)) return null;
+    return `v|${v.collectionId}|${v.type}|${v.values.map(modeKeyOf).join("|")}`;
+  }
+  function stableJson(x) {
+    if (x == null) return "null";
+    if (typeof x === "number") return String(round2(x));
+    if (typeof x === "string" || typeof x === "boolean") return JSON.stringify(x);
+    if (Array.isArray(x)) return `[${x.map(stableJson).join(",")}]`;
+    if (typeof x === "object") {
+      const o = x;
+      return `{${Object.keys(o).filter((k) => o[k] !== void 0).sort().map((k) => `${JSON.stringify(k)}:${stableJson(o[k])}`).join(",")}}`;
+    }
+    return JSON.stringify(String(x));
+  }
+  function normColors(x, hexOf) {
+    if (Array.isArray(x)) return x.map((y) => normColors(y, hexOf));
+    if (!x || typeof x !== "object") return x;
+    const o = x;
+    if (typeof o.r === "number" && typeof o.g === "number" && typeof o.b === "number" && Object.keys(o).every((k) => "rgba".includes(k))) {
+      return valueKeyOf("color", hexOf(o), typeof o.a === "number" ? o.a : 1);
+    }
+    const out = {};
+    for (const k of Object.keys(o)) out[k] = normColors(o[k], hexOf);
+    return out;
+  }
+  function styleGroupKey(kind, props) {
+    return `s|${kind}|${stableJson(props)}`;
+  }
+  function groupByKey(items, keyOf2) {
+    const m = /* @__PURE__ */ new Map();
+    for (const it of items) {
+      const k = keyOf2(it);
+      if (k == null) continue;
+      const list = m.get(k);
+      if (list) list.push(it);
+      else m.set(k, [it]);
+    }
+    return [...m].filter(([, l]) => l.length > 1).map(([key, l]) => ({ key, items: l }));
+  }
+  function skipWhy(g, keepId) {
+    var _a;
+    const order = ["proto", "prop", "gradient", "ext"];
+    const has2 = /* @__PURE__ */ new Set();
+    for (const m of g.members) if (m.id !== keepId) for (const w of m.why) has2.add(w);
+    return (_a = order.find((w) => has2.has(w))) != null ? _a : null;
+  }
+
+  // src/lib/mergeIo.ts
+  var isAlias3 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS" && typeof x.id === "string";
+  var r2 = (n) => Math.round(n * 100) / 100;
+  var LAYER_CAP = 500;
+  var NODE_ARRAY_FIELDS = /* @__PURE__ */ new Set(["fills", "strokes", "effects", "layoutGrids", "componentProperties", "textRangeFills"]);
+  var TEXT_FIELDS = /* @__PURE__ */ new Set(["fontFamily", "fontSize", "fontStyle", "fontWeight", "letterSpacing", "lineHeight", "paragraphSpacing", "paragraphIndent"]);
+  var newRefs = () => ({ vars: [], styles: [], blocked: [] });
+  var arr = (x) => Array.isArray(x) ? x : [];
+  var gradientIds = (p) => {
+    var _a;
+    const out = [];
+    for (const s of arr(p.gradientStops)) {
+      const c = (_a = s.boundVariables) == null ? void 0 : _a.color;
+      if (isAlias3(c)) out.push(c.id);
+    }
+    return out;
+  };
+  var strId = (x) => typeof x === "string" && x ? x : null;
+  function paintRefs(paints3, push, blocked) {
+    arr(paints3).forEach((p, i) => {
+      var _a;
+      const c = (_a = p.boundVariables) == null ? void 0 : _a.color;
+      if (isAlias3(c)) push(i, c.id);
+      for (const g of gradientIds(p)) blocked(g);
+    });
+  }
+  function fieldRefs(list, push) {
+    arr(list).forEach((e, i) => {
+      var _a;
+      const bv = (_a = e.boundVariables) != null ? _a : {};
+      for (const f of Object.keys(bv)) if (isAlias3(bv[f])) push(i, f, bv[f].id);
+    });
+  }
+  function nodeRefs(n, into) {
+    var _a, _b, _c;
+    const isText = n.type === "TEXT";
+    const bv = (_a = readProp(n, "boundVariables")) != null ? _a : {};
+    for (const f of Object.keys(bv)) {
+      if (NODE_ARRAY_FIELDS.has(f)) continue;
+      if (isText && TEXT_FIELDS.has(f)) continue;
+      const a = bv[f];
+      if (isAlias3(a)) into.vars.push({ t: "field", node: n, field: f, id: a.id });
+    }
+    const cp = /* @__PURE__ */ new Set();
+    collectAliasIds(bv.componentProperties, cp);
+    const isSet = n.type === "COMPONENT_SET";
+    const isLoneComp = n.type === "COMPONENT" && ((_b = n.parent) == null ? void 0 : _b.type) !== "COMPONENT_SET";
+    if (isSet || isLoneComp) collectAliasIds(readProp(n, "componentPropertyDefinitions"), cp);
+    for (const id of cp) into.blocked.push({ id, why: "prop", node: n });
+    const rx = /* @__PURE__ */ new Set();
+    collectAliasIds(readProp(n, "reactions"), rx);
+    for (const id of rx) into.blocked.push({ id, why: "proto", node: n });
+    const gb = (id) => {
+      into.blocked.push({ id, why: "gradient", node: n });
+    };
+    if (!isText) paintRefs(readProp(n, "fills"), (i, id) => into.vars.push({ t: "paint", node: n, prop: "fills", i, id }), gb);
+    paintRefs(readProp(n, "strokes"), (i, id) => into.vars.push({ t: "paint", node: n, prop: "strokes", i, id }), gb);
+    fieldRefs(readProp(n, "effects"), (i, field, id) => into.vars.push({ t: "effect", node: n, i, field, id }));
+    fieldRefs(readProp(n, "layoutGrids"), (i, field, id) => into.vars.push({ t: "grid", node: n, i, field, id }));
+    const props = isText ? ["strokeStyleId", "effectStyleId"] : ["fillStyleId", "strokeStyleId", "effectStyleId"];
+    for (const p of props) {
+      const id = strId(readProp(n, p));
+      if (id) into.styles.push({ t: "sid", node: n, prop: p, id });
+    }
+    if (isText) {
+      const tn = n;
+      let segs = [];
+      try {
+        segs = tn.getStyledTextSegments(["boundVariables", "fills", "textStyleId", "fillStyleId"]);
+      } catch (e) {
+        segs = [];
+      }
+      for (const s of segs) {
+        const sbv = (_c = s.boundVariables) != null ? _c : {};
+        for (const f of Object.keys(sbv)) if (isAlias3(sbv[f])) into.vars.push({ t: "range", node: tn, start: s.start, end: s.end, field: f, id: sbv[f].id });
+        paintRefs(s.fills, (i, id) => into.vars.push({ t: "rangeFill", node: tn, start: s.start, end: s.end, i, id }), gb);
+        const ts = strId(s.textStyleId);
+        if (ts) into.styles.push({ t: "rsid", node: tn, start: s.start, end: s.end, prop: "textStyleId", id: ts });
+        const fs = strId(s.fillStyleId);
+        if (fs) into.styles.push({ t: "rsid", node: tn, start: s.start, end: s.end, prop: "fillStyleId", id: fs });
+      }
+    }
+  }
+  function styleRefs(paints3, effects, grids, texts, into) {
+    var _a;
+    for (const s of paints3) paintRefs(s.paints, (i, id) => into.vars.push({ t: "stylePaint", style: s, i, id }), (id) => into.blocked.push({ id, why: "gradient" }));
+    for (const s of effects) fieldRefs(s.effects, (i, field, id) => into.vars.push({ t: "styleEffect", style: s, i, field, id }));
+    for (const s of grids) fieldRefs(s.layoutGrids, (i, field, id) => into.vars.push({ t: "styleGrid", style: s, i, field, id }));
+    for (const s of texts) {
+      const bv = (_a = s.boundVariables) != null ? _a : {};
+      for (const f of Object.keys(bv)) if (isAlias3(bv[f])) into.vars.push({ t: "styleText", style: s, field: f, id: bv[f].id });
+    }
+  }
+  function modeValueOf(type, x) {
+    if (isAlias3(x)) return { alias: x.id };
+    if (type === "COLOR" && x && typeof x === "object" && "r" in x) {
+      const c = x;
+      return { color: { hex: rgbToHex(c), alpha: typeof c.a === "number" ? c.a : 1 } };
+    }
+    if (type === "FLOAT" && typeof x === "number") return { num: x };
+    if (type === "STRING" && typeof x === "string") return { str: x };
+    if (type === "BOOLEAN" && typeof x === "boolean") return { bool: x };
+    return null;
+  }
+  var KIND_OF = { COLOR: "color", FLOAT: "num", STRING: "text", BOOLEAN: "bool" };
+  var cssColor = (hex, alpha = 1) => {
+    const n = parseInt(hex.slice(1), 16);
+    return alpha >= 1 ? hex : `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${r2(alpha)})`;
+  };
+  var hexLabel = (hex, a) => `${hex.toUpperCase()}${a < 1 ? ` ${Math.round(a * 100)}%` : ""}`;
+  function useTable(refs) {
+    const m = /* @__PURE__ */ new Map();
+    const row = (id) => {
+      let r = m.get(id);
+      if (!r) {
+        r = { uses: 0, layers: /* @__PURE__ */ new Set(), why: /* @__PURE__ */ new Set() };
+        m.set(id, r);
+      }
+      return r;
+    };
+    const layerOf = (s) => "node" in s ? s.node : void 0;
+    for (const s of [...refs.vars, ...refs.styles]) {
+      const r = row(s.id);
+      r.uses++;
+      const n = layerOf(s);
+      if (n && r.layers.size < LAYER_CAP) r.layers.add(n.id);
+    }
+    for (const b of refs.blocked) {
+      const r = row(b.id);
+      r.uses++;
+      r.why.add(b.why);
+      if (b.node && r.layers.size < LAYER_CAP) r.layers.add(b.node.id);
+    }
+    return m;
+  }
+  var memberOf = (id, name, t2) => {
+    var _a;
+    const r = t2.get(id);
+    return { id, name, uses: (_a = r == null ? void 0 : r.uses) != null ? _a : 0, layerIds: r ? [...r.layers] : [], why: r ? [...r.why] : [] };
+  };
+  async function readAll(hooks) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const refs = newRefs();
+    const w = await walkFile((n) => nodeRefs(n, refs), hooks);
+    if (w.cancelled) return { refs, groups: [], vars: /* @__PURE__ */ new Map(), styles: /* @__PURE__ */ new Map(), cancelled: true };
+    const [paints3, texts, effects, grids] = await Promise.all([
+      figma.getLocalPaintStylesAsync(),
+      figma.getLocalTextStylesAsync(),
+      figma.getLocalEffectStylesAsync(),
+      figma.getLocalGridStylesAsync()
+    ]);
+    styleRefs(paints3, effects, grids, texts, refs);
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const allVars = await figma.variables.getLocalVariablesAsync();
+    for (const v of allVars) {
+      for (const modeId of Object.keys(v.valuesByMode)) {
+        const x = v.valuesByMode[modeId];
+        if (isAlias3(x)) refs.vars.push({ t: "alias", v, modeId, id: x.id });
+      }
+    }
+    const extIds = /* @__PURE__ */ new Set();
+    const extBases = /* @__PURE__ */ new Set();
+    for (const c of cols) {
+      if (!c.isExtension) continue;
+      extIds.add(c.id);
+      if (c.rootVariableCollectionId) extBases.add(c.rootVariableCollectionId);
+      if (c.parentVariableCollectionId) extBases.add(c.parentVariableCollectionId);
+    }
+    const extRefs = /* @__PURE__ */ new Set();
+    for (const c of cols) if (c.isExtension) collectAliasIds(c.variableOverrides, extRefs);
+    const table = useTable(refs);
+    for (const id of extRefs) {
+      const r = (_a = table.get(id)) != null ? _a : { uses: 0, layers: /* @__PURE__ */ new Set(), why: /* @__PURE__ */ new Set() };
+      r.why.add("ext");
+      table.set(id, r);
+    }
+    const groups = [];
+    const vars = /* @__PURE__ */ new Map();
+    const colOrder = new Map(cols.map((c, i) => [c.id, i]));
+    const colById = new Map(cols.map((c) => [c.id, c]));
+    const vin = [];
+    for (const v of allVars) {
+      vars.set(v.id, v);
+      const c = colById.get(v.variableCollectionId);
+      if (!c || v.remote || c.remote || extIds.has(c.id) || extBases.has(c.id)) continue;
+      vin.push({ id: v.id, name: v.name, collectionId: c.id, type: v.resolvedType, values: c.modes.map((m) => modeValueOf(v.resolvedType, v.valuesByMode[m.modeId])), v });
+    }
+    for (const g of groupByKey(vin, varGroupKey)) {
+      const first = g.items[0];
+      const c = colById.get(first.collectionId);
+      const dv = first.values[Math.max(0, c.modes.findIndex((m) => m.modeId === c.defaultModeId))];
+      let label = "";
+      let swatch;
+      if ("alias" in dv) {
+        const t2 = vars.get(dv.alias);
+        label = `\u2192 ${(_b = t2 == null ? void 0 : t2.name) != null ? _b : "?"}`;
+      } else if ("color" in dv) {
+        label = hexLabel(dv.color.hex, dv.color.alpha);
+        swatch = cssColor(dv.color.hex, dv.color.alpha);
+      } else if ("num" in dv) label = String(r2(dv.num));
+      else if ("str" in dv) label = dv.str;
+      else label = dv.bool ? "true" : "false";
+      if (first.type === "COLOR" && "alias" in dv) {
+        const t2 = vars.get(dv.alias);
+        const tv = t2 ? modeValueOf("COLOR", t2.valuesByMode[Object.keys(t2.valuesByMode)[0]]) : null;
+        if (tv && "color" in tv) swatch = cssColor(tv.color.hex, tv.color.alpha);
+      }
+      groups.push(__spreadProps(__spreadValues({
+        key: g.key,
+        tab: "vars",
+        kind: (_c = KIND_OF[first.type]) != null ? _c : "text",
+        label
+      }, swatch ? { swatch } : {}), {
+        collection: c.name,
+        order: (_d = colOrder.get(c.id)) != null ? _d : 0,
+        modes: c.modes.length,
+        members: g.items.map((x) => memberOf(x.id, x.name, table))
+      }));
+    }
+    const styles = /* @__PURE__ */ new Map();
+    const hexOf = (c) => rgbToHex(c);
+    const sk = (s) => !s.remote;
+    const paintIn2 = paints3.filter(sk).map((s) => {
+      var _a2;
+      styles.set(s.id, s);
+      return { s, key: styleGroupKey("paint", normColors({ paints: s.paints, bv: (_a2 = s.boundVariables) != null ? _a2 : null }, hexOf)) };
+    });
+    const TEXT_PROPS = ["fontName", "fontSize", "lineHeight", "letterSpacing", "paragraphSpacing", "paragraphIndent", "listSpacing", "hangingPunctuation", "hangingList", "textCase", "textDecoration", "textDecorationStyle", "textDecorationOffset", "textDecorationThickness", "textDecorationColor", "textDecorationSkipInk", "leadingTrim", "fontVariations", "boundVariables"];
+    const textIn = texts.filter(sk).map((s) => {
+      styles.set(s.id, s);
+      const o = {};
+      for (const k of TEXT_PROPS) {
+        const v = readProp(s, k);
+        if (v !== void 0 && typeof v !== "symbol") o[k] = v;
+      }
+      return { s, key: styleGroupKey("textStyle", normColors(o, hexOf)) };
+    });
+    const effIn = effects.filter(sk).map((s) => {
+      var _a2;
+      styles.set(s.id, s);
+      return { s, key: styleGroupKey("effect", normColors({ effects: s.effects, bv: (_a2 = s.boundVariables) != null ? _a2 : null }, hexOf)) };
+    });
+    const EFFECT_NAME = { DROP_SHADOW: "Drop shadow", INNER_SHADOW: "Inner shadow", LAYER_BLUR: "Layer blur", BACKGROUND_BLUR: "Background blur", NOISE: "Noise", TEXTURE: "Texture", GLASS: "Glass" };
+    const more = (n) => n > 1 ? ` +${n - 1}` : "";
+    for (const g of groupByKey(paintIn2, (x) => x.key)) {
+      const p = g.items[0].s.paints[0];
+      const solid = p && p.type === "SOLID" ? p : null;
+      const label = (solid ? hexLabel(rgbToHex(solid.color), r2((_e = solid.opacity) != null ? _e : 1)) : p ? p.type.toLowerCase().replace(/_/g, " ") : "\u2014") + more(g.items[0].s.paints.length);
+      groups.push(__spreadProps(__spreadValues({ key: g.key, tab: "styles", kind: "paint", label }, solid ? { swatch: cssColor(rgbToHex(solid.color), r2((_f = solid.opacity) != null ? _f : 1)) } : {}), { order: 0, members: g.items.map((x) => memberOf(x.s.id, x.s.name, table)) }));
+    }
+    for (const g of groupByKey(textIn, (x) => x.key)) {
+      const s = g.items[0].s;
+      const lh = s.lineHeight.unit === "AUTO" ? "Auto" : s.lineHeight.unit === "PERCENT" ? `${r2(s.lineHeight.value)}%` : String(r2(s.lineHeight.value));
+      groups.push({ key: g.key, tab: "styles", kind: "textStyle", label: `${s.fontName.family} ${r2(s.fontSize)}/${lh}`, order: 1, members: g.items.map((x) => memberOf(x.s.id, x.s.name, table)) });
+    }
+    for (const g of groupByKey(effIn, (x) => x.key)) {
+      const e = g.items[0].s.effects[0];
+      const shadow = e && (e.type === "DROP_SHADOW" || e.type === "INNER_SHADOW") ? e : null;
+      groups.push(__spreadProps(__spreadValues({ key: g.key, tab: "styles", kind: "effect", label: (e ? (_g = EFFECT_NAME[e.type]) != null ? _g : e.type : "\u2014") + more(g.items[0].s.effects.length) }, shadow ? { swatch: cssColor(rgbToHex(shadow.color), r2(shadow.color.a)) } : {}), { order: 2, members: g.items.map((x) => memberOf(x.s.id, x.s.name, table)) }));
+    }
+    return { refs, groups, vars, styles, cancelled: false };
+  }
+  async function readMergePlan(hooks) {
+    const r = await readAll(hooks);
+    return { vars: r.groups.filter((g) => g.tab === "vars"), styles: r.groups.filter((g) => g.tab === "styles"), cancelled: r.cancelled };
+  }
+  var isInner = (n) => n.id.includes(";");
+  async function loadNodeFonts(n) {
+    const len = n.characters.length;
+    if (len === 0) {
+      if (typeof n.fontName !== "symbol") await loadFontWithin(n.fontName);
+      return;
+    }
+    for (const f of n.getRangeAllFontNames(0, len)) await loadFontWithin(f);
+  }
+  async function moveVarSpot(s, keep, old) {
+    const V = figma.variables;
+    switch (s.t) {
+      case "field": {
+        const n = s.node;
+        n.setBoundVariable(s.field, keep);
+        return () => n.setBoundVariable(s.field, old);
+      }
+      case "paint": {
+        const n = s.node;
+        const before = n[s.prop];
+        const next = [...before];
+        next[s.i] = V.setBoundVariableForPaint(next[s.i], "color", keep);
+        n[s.prop] = next;
+        return () => {
+          n[s.prop] = before;
+        };
+      }
+      case "effect": {
+        const n = s.node;
+        const before = n.effects;
+        const next = [...before];
+        next[s.i] = V.setBoundVariableForEffect(next[s.i], s.field, keep);
+        n.effects = next;
+        return () => {
+          n.effects = before;
+        };
+      }
+      case "grid": {
+        const n = s.node;
+        const before = n.layoutGrids;
+        const next = [...before];
+        next[s.i] = V.setBoundVariableForLayoutGrid(next[s.i], s.field, keep);
+        n.layoutGrids = next;
+        return () => {
+          n.layoutGrids = before;
+        };
+      }
+      case "range": {
+        s.node.setRangeBoundVariable(s.start, s.end, s.field, keep);
+        return () => s.node.setRangeBoundVariable(s.start, s.end, s.field, old);
+      }
+      case "rangeFill": {
+        const before = s.node.getRangeFills(s.start, s.end);
+        if (typeof before === "symbol") throw new Error("mixed fills");
+        const next = [...before];
+        next[s.i] = V.setBoundVariableForPaint(next[s.i], "color", keep);
+        s.node.setRangeFills(s.start, s.end, next);
+        return () => s.node.setRangeFills(s.start, s.end, before);
+      }
+      case "stylePaint": {
+        const before = s.style.paints;
+        const next = [...before];
+        next[s.i] = V.setBoundVariableForPaint(next[s.i], "color", keep);
+        s.style.paints = next;
+        return () => {
+          s.style.paints = before;
+        };
+      }
+      case "styleEffect": {
+        const before = s.style.effects;
+        const next = [...before];
+        next[s.i] = V.setBoundVariableForEffect(next[s.i], s.field, keep);
+        s.style.effects = next;
+        return () => {
+          s.style.effects = before;
+        };
+      }
+      case "styleGrid": {
+        const before = s.style.layoutGrids;
+        const next = [...before];
+        next[s.i] = V.setBoundVariableForLayoutGrid(next[s.i], s.field, keep);
+        s.style.layoutGrids = next;
+        return () => {
+          s.style.layoutGrids = before;
+        };
+      }
+      case "styleText": {
+        s.style.setBoundVariable(s.field, keep);
+        return () => s.style.setBoundVariable(s.field, old);
+      }
+      case "alias": {
+        s.v.setValueForMode(s.modeId, V.createVariableAlias(keep));
+        return () => s.v.setValueForMode(s.modeId, V.createVariableAlias(old));
+      }
+    }
+  }
+  var STYLE_SETTER = {
+    fillStyleId: "setFillStyleIdAsync",
+    strokeStyleId: "setStrokeStyleIdAsync",
+    effectStyleId: "setEffectStyleIdAsync",
+    textStyleId: "setTextStyleIdAsync"
+  };
+  async function moveStyleSpot(s, keepId) {
+    if (s.t === "sid") {
+      const n = s.node;
+      const fn2 = STYLE_SETTER[s.prop];
+      await n[fn2](keepId);
+      return () => n[fn2](s.id);
+    }
+    const fn = s.prop === "textStyleId" ? "setRangeTextStyleIdAsync" : "setRangeFillStyleIdAsync";
+    await s.node[fn](s.start, s.end, keepId);
+    return () => s.node[fn](s.start, s.end, s.id);
+  }
+  var nodeOfSpot = (s) => "node" in s ? s.node : null;
+  async function runMerge(tab, reqs, hooks) {
+    var _a, _b;
+    const out = { merged: 0, removed: 0, moved: 0, skipped: [], failed: [], wrote: false, rows: [] };
+    const fresh = await readAll(hooks);
+    const byKey = new Map(fresh.groups.filter((g) => g.tab === tab).map((g) => [g.key, g]));
+    const mark = () => {
+      var _a2;
+      out.wrote = true;
+      (_a2 = hooks.wrote) == null ? void 0 : _a2.call(hooks);
+    };
+    for (let gi = 0; gi < reqs.length; gi++) {
+      const q = reqs[gi];
+      (_a = hooks.onGroup) == null ? void 0 : _a.call(hooks, gi, reqs.length);
+      const g = byKey.get(q.key);
+      const ids = [q.keepId, ...q.removeIds];
+      const nameOf = (id) => {
+        var _a2, _b2, _c;
+        return (_c = tab === "vars" ? (_a2 = fresh.vars.get(id)) == null ? void 0 : _a2.name : (_b2 = fresh.styles.get(id)) == null ? void 0 : _b2.name) != null ? _c : "";
+      };
+      const keepName = nameOf(q.keepId);
+      if (!g || !ids.every((id) => g.members.some((m) => m.id === id)) || !q.removeIds.length) {
+        out.skipped.push({ name: keepName, why: "changed" });
+        continue;
+      }
+      const sub = __spreadProps(__spreadValues({}, g), { members: g.members.filter((m) => ids.includes(m.id)) });
+      const w = skipWhy(sub, q.keepId);
+      if (w) {
+        out.skipped.push({ name: keepName, why: w });
+        continue;
+      }
+      const removeSet = new Set(q.removeIds);
+      const undos = [];
+      let moved = 0;
+      try {
+        if (tab === "vars") {
+          const keep = fresh.vars.get(q.keepId);
+          const spots = fresh.refs.vars.filter((s) => removeSet.has(s.id));
+          const rank = (s) => s.t === "alias" ? 0 : s.t.startsWith("style") ? 1 : 2;
+          const outer = spots.filter((s) => {
+            const n = nodeOfSpot(s);
+            return !n || !isInner(n);
+          }).sort((a, b) => rank(a) - rank(b));
+          const innerNodes = new Set(spots.map(nodeOfSpot).filter((n) => !!n && isInner(n)));
+          const loaded = /* @__PURE__ */ new Set();
+          const fontsFor = async (n) => {
+            if (!n || n.type !== "TEXT" || loaded.has(n.id)) return;
+            await loadNodeFonts(n);
+            loaded.add(n.id);
+          };
+          for (const s of outer) {
+            await fontsFor(nodeOfSpot(s));
+            mark();
+            undos.push(await moveVarSpot(s, keep, fresh.vars.get(s.id)));
+            moved++;
+          }
+          for (const n of innerNodes) {
+            const again = newRefs();
+            nodeRefs(n, again);
+            for (const s of again.vars.filter((x) => removeSet.has(x.id))) {
+              await fontsFor(n);
+              mark();
+              undos.push(await moveVarSpot(s, keep, fresh.vars.get(s.id)));
+            }
+          }
+          moved = spots.length;
+          for (const id of q.removeIds) {
+            mark();
+            fresh.vars.get(id).remove();
+          }
+        } else {
+          const spots = fresh.refs.styles.filter((s) => removeSet.has(s.id));
+          const keepStyle = fresh.styles.get(q.keepId);
+          const outer = spots.filter((s) => !isInner(s.node));
+          const innerNodes = new Set(spots.filter((s) => isInner(s.node)).map((s) => s.node));
+          const loaded = /* @__PURE__ */ new Set();
+          const fontsFor = async (n) => {
+            if (n.type !== "TEXT" || loaded.has(n.id)) return;
+            await loadNodeFonts(n);
+            if (keepStyle && keepStyle.type === "TEXT") await loadFontWithin(keepStyle.fontName);
+            loaded.add(n.id);
+          };
+          for (const s of outer) {
+            await fontsFor(s.node);
+            mark();
+            undos.push(await moveStyleSpot(s, q.keepId));
+          }
+          for (const n of innerNodes) {
+            const again = newRefs();
+            nodeRefs(n, again);
+            for (const s of again.styles.filter((x) => removeSet.has(x.id))) {
+              await fontsFor(n);
+              mark();
+              undos.push(await moveStyleSpot(s, q.keepId));
+            }
+          }
+          moved = spots.length;
+          for (const id of q.removeIds) {
+            mark();
+            fresh.styles.get(id).remove();
+          }
+        }
+        out.merged++;
+        out.removed += q.removeIds.length;
+        out.moved += moved;
+        out.rows.push({ keep: keepName, removed: q.removeIds.map(nameOf), moved });
+      } catch (e) {
+        let unrestored = 0;
+        for (let i = undos.length - 1; i >= 0; i--) {
+          try {
+            await undos[i]();
+          } catch (e2) {
+            unrestored++;
+          }
+        }
+        out.failed.push(__spreadValues({ name: keepName, message: e instanceof Error ? e.message : String(e) }, unrestored ? { unrestored } : {}));
+      }
+    }
+    (_b = hooks.onGroup) == null ? void 0 : _b.call(hooks, reqs.length, reqs.length);
+    return out;
   }
 
   // src/lib/componentLike.ts
@@ -14452,8 +15057,8 @@
     if (!p || !surface || !p.color) return null;
     const nodeOp = surface.opacity;
     const op = (typeof p.opacity === "number" ? p.opacity : 1) * (typeof nodeOp === "number" ? nodeOp : 1);
-    const r25 = (v) => (Math.round(v * 100) / 100).toFixed(2);
-    return [p.color.r, p.color.g, p.color.b, op].map(r25).join(",");
+    const r26 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    return [p.color.r, p.color.g, p.color.b, op].map(r26).join(",");
   }
   function oneCellColorDiffers(cells) {
     var _a;
@@ -16623,9 +17228,9 @@
       }
     }
     for (const k of ["fills", "strokes", "effects"]) {
-      const arr = n[k];
-      if (!Array.isArray(arr)) continue;
-      for (const p of arr) if (hit((_a = p.boundVariables) == null ? void 0 : _a.color)) return true;
+      const arr2 = n[k];
+      if (!Array.isArray(arr2)) continue;
+      for (const p of arr2) if (hit((_a = p.boundVariables) == null ? void 0 : _a.color)) return true;
     }
     return false;
   }
@@ -17373,9 +17978,9 @@
     if (textSlots.length) {
       const existing = /* @__PURE__ */ new Map();
       for (const v of semList) {
-        const arr = (_h = existing.get(v.name)) != null ? _h : [];
-        if (v.key && v.type === "FLOAT") arr.push(valueKey(Number(v.key)));
-        existing.set(v.name, arr);
+        const arr2 = (_h = existing.get(v.name)) != null ? _h : [];
+        if (v.key && v.type === "FLOAT") arr2.push(valueKey(Number(v.key)));
+        existing.set(v.name, arr2);
       }
       const canReuse = (name, value, base) => {
         var _a2;
@@ -17422,9 +18027,9 @@
   }
 
   // src/lib/styleVarsIo.ts
-  var isAlias3 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
-  var r2 = (n) => Math.round(n * 100) / 100;
-  var hexA = (c, opacity = 1) => ({ hex: rgbToHex(c), alpha: r2(("a" in c ? c.a : 1) * opacity) });
+  var isAlias4 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
+  var r22 = (n) => Math.round(n * 100) / 100;
+  var hexA = (c, opacity = 1) => ({ hex: rgbToHex(c), alpha: r22(("a" in c ? c.a : 1) * opacity) });
   function paintIn(p, styleBound) {
     var _a, _b;
     const own = (_a = p.boundVariables) == null ? void 0 : _a.color;
@@ -17439,7 +18044,7 @@
     if (e.type !== "DROP_SHADOW" && e.type !== "INNER_SHADOW") return { type: e.type, visible: e.visible !== false, bound };
     return __spreadProps(__spreadValues({ type: e.type, visible: e.visible !== false }, hexA(e.color)), { bound });
   }
-  var cssColor = (hex, alpha = 1) => {
+  var cssColor2 = (hex, alpha = 1) => {
     const n = parseInt(hex.slice(1), 16);
     return alpha >= 1 ? hex : `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${alpha})`;
   };
@@ -17447,9 +18052,9 @@
     var _a;
     const p = paints3[0];
     if (!p) return void 0;
-    if (p.type === "SOLID") return cssColor(rgbToHex(p.color), r2((_a = p.opacity) != null ? _a : 1));
+    if (p.type === "SOLID") return cssColor2(rgbToHex(p.color), r22((_a = p.opacity) != null ? _a : 1));
     if (p.type.startsWith("GRADIENT")) {
-      const stops = p.gradientStops.map((s) => cssColor(rgbToHex(s.color), r2(s.color.a)));
+      const stops = p.gradientStops.map((s) => cssColor2(rgbToHex(s.color), r22(s.color.a)));
       return stops.length > 1 ? `linear-gradient(90deg, ${stops.join(", ")})` : stops[0];
     }
     return "#8a8a8a";
@@ -17473,9 +18078,9 @@
         name: s.name,
         kind: "text",
         text: {
-          fontSize: r2(s.fontSize),
-          lineHeight: lh.unit === "AUTO" ? { unit: "AUTO", value: 0 } : { unit: lh.unit, value: r2(lh.value) },
-          letterSpacing: { unit: ls.unit, value: r2(ls.value) },
+          fontSize: r22(s.fontSize),
+          lineHeight: lh.unit === "AUTO" ? { unit: "AUTO", value: 0 } : { unit: lh.unit, value: r22(lh.value) },
+          letterSpacing: { unit: ls.unit, value: r22(ls.value) },
           family: s.fontName.family,
           bound: { fontSize: !!bv.fontSize, lineHeight: !!bv.lineHeight, letterSpacing: !!bv.letterSpacing, fontFamily: !!bv.fontFamily }
         }
@@ -17485,7 +18090,7 @@
       byId.set(s.id, s);
       const sb = (_e = (_d = s.boundVariables) == null ? void 0 : _d.effects) != null ? _e : [];
       const sh = s.effects.find((e) => (e.type === "DROP_SHADOW" || e.type === "INNER_SHADOW") && e.visible !== false);
-      styles.push(__spreadValues({ id: s.id, name: s.name, kind: "effect", paints: s.effects.map((e, i) => effectIn(e, sb[i])) }, sh ? { swatch: cssColor(rgbToHex(sh.color), r2(sh.color.a)) } : {}));
+      styles.push(__spreadValues({ id: s.id, name: s.name, kind: "effect", paints: s.effects.map((e, i) => effectIn(e, sb[i])) }, sh ? { swatch: cssColor2(rgbToHex(sh.color), r22(sh.color.a)) } : {}));
     }
     return { styles, byId };
   }
@@ -17501,7 +18106,7 @@
       let cur = v;
       for (let i = 0; i < 12 && cur; i++) {
         const val = cur.valuesByMode[(_a = modeOf.get(cur.variableCollectionId)) != null ? _a : ""];
-        if (isAlias3(val)) {
+        if (isAlias4(val)) {
           cur = byId.get(val.id);
           continue;
         }
@@ -17521,7 +18126,7 @@
         tier: (_a = tiers.get(v.variableCollectionId)) != null ? _a : 0,
         pluginGlobal: ((_b = owned.global) == null ? void 0 : _b.id) === v.variableCollectionId,
         pluginSemantic: ((_c = owned.semantic) == null ? void 0 : _c.id) === v.variableCollectionId,
-        raw: !isAlias3(v.valuesByMode[(_d = modeOf.get(v.variableCollectionId)) != null ? _d : ""]),
+        raw: !isAlias4(v.valuesByMode[(_d = modeOf.get(v.variableCollectionId)) != null ? _d : ""]),
         key: keyOf2(v),
         scopes: [...(_e = scopesOf(v)) != null ? _e : []]
       };
@@ -17723,7 +18328,7 @@
       var _a2, _b2, _c2;
       return (_c2 = (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.name) != null ? _c2 : capMode(key);
     };
-    const modeKeyOf = (tier, key) => {
+    const modeKeyOf2 = (tier, key) => {
       var _a2, _b2;
       return (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.key;
     };
@@ -17765,7 +18370,7 @@
         rows.push(__spreadProps(__spreadValues({}, base), { reason: { key: "import.rsKind", vars: { file: kind ? KIND_WORD[kind] : "?", now: KIND_WORD[now.type] } } }));
         continue;
       }
-      const mk = it.mode ? modeKeyOf(it.tier, it.mode) : (_c = cols[it.tier]) == null ? void 0 : _c.defaultKey;
+      const mk = it.mode ? modeKeyOf2(it.tier, it.mode) : (_c = cols[it.tier]) == null ? void 0 : _c.defaultKey;
       const nowVal = mk ? now.modes[mk] : void 0;
       if (it.mode && !nowVal) {
         rows.push(__spreadProps(__spreadValues({}, base), { group: "new", varId: now.id }));
@@ -17813,10 +18418,10 @@
   }
 
   // src/lib/importIo.ts
-  var isAlias4 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
+  var isAlias5 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS";
   function toImportValue(v, byId) {
     if (v == null) return void 0;
-    if (isAlias4(v)) {
+    if (isAlias5(v)) {
       const t2 = byId.get(v.id);
       return t2 ? { t: "alias", target: t2.name } : void 0;
     }
@@ -18368,7 +18973,7 @@
 
   // src/component/iconkey.ts
   var GEN_ICON_KEY = "dsl.cg.genIcon";
-  var r22 = (v) => typeof v === "number" ? String(Math.round(v * 100) / 100) : "";
+  var r23 = (v) => typeof v === "number" ? String(Math.round(v * 100) / 100) : "";
   function hash32(s) {
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) {
@@ -18382,8 +18987,8 @@
     return v.filter((p) => p && p.visible !== false).map((p) => {
       var _a, _b;
       const q = p;
-      const c = q.color ? `${r22(q.color.r)},${r22(q.color.g)},${r22(q.color.b)}` : "";
-      return `${(_a = q.type) != null ? _a : ""}:${c}:${r22((_b = q.opacity) != null ? _b : 1)}`;
+      const c = q.color ? `${r23(q.color.r)},${r23(q.color.g)},${r23(q.color.b)}` : "";
+      return `${(_a = q.type) != null ? _a : ""}:${c}:${r23((_b = q.opacity) != null ? _b : 1)}`;
     }).join("|");
   };
   var pathsKey = (v) => {
@@ -18394,11 +18999,11 @@
     }).join(";"));
   };
   function iconKeyOf(icon) {
-    const parts = [`${r22(icon.width)}x${r22(icon.height)}`];
+    const parts = [`${r23(icon.width)}x${r23(icon.height)}`];
     const walk3 = (n, depth) => {
       var _a, _b;
       for (const c of (_a = n.children) != null ? _a : []) {
-        parts.push([depth, c.type, r22(c.x), r22(c.y), r22(c.width), r22(c.height), c.visible === false ? "h" : "", paintsKey(c.fills), paintsKey(c.strokes), r22(c.strokeWeight), pathsKey(c.vectorPaths), String((_b = c.booleanOperation) != null ? _b : ""), r22(c.pointCount)].join("/"));
+        parts.push([depth, c.type, r23(c.x), r23(c.y), r23(c.width), r23(c.height), c.visible === false ? "h" : "", paintsKey(c.fills), paintsKey(c.strokes), r23(c.strokeWeight), pathsKey(c.vectorPaths), String((_b = c.booleanOperation) != null ? _b : ""), r23(c.pointCount)].join("/"));
         walk3(c, depth + 1);
       }
     };
@@ -19962,12 +20567,12 @@
     if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
     return JSON.stringify(v != null ? v : null);
   }
-  var r23 = (n) => Math.round(n * 100) / 100;
+  var r24 = (n) => Math.round(n * 100) / 100;
   async function guardSig(id) {
     var _a, _b, _c;
     const n = await figma.getNodeByIdAsync(id).catch(() => null);
     if (!alive4(n)) return null;
-    return stable([(_a = n.boundVariables) != null ? _a : {}, r23(n.width), r23(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r23((_c = n.rotation) != null ? _c : 0)]);
+    return stable([(_a = n.boundVariables) != null ? _a : {}, r24(n.width), r24(n.height), ((_b = n.children) != null ? _b : []).length, n.visible, n.locked === true, r24((_c = n.rotation) != null ? _c : 0)]);
   }
   async function varSnapshot() {
     try {
@@ -20747,7 +21352,7 @@
   var PAD2 = /* @__PURE__ */ new Set(["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]);
   var SIDES = /* @__PURE__ */ new Set(["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"]);
   var CORNERS3 = /* @__PURE__ */ new Set(["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"]);
-  var r24 = (x) => Math.round(x * 100) / 100;
+  var r25 = (x) => Math.round(x * 100) / 100;
   var get = (n, k) => {
     try {
       return n[k];
@@ -20801,7 +21406,7 @@
           return {
             start: s.start,
             end: s.end,
-            size: typeof s.fontSize === "number" ? r24(s.fontSize) : null,
+            size: typeof s.fontSize === "number" ? r25(s.fontSize) : null,
             id: (_c = (_b = (_a2 = s.boundVariables) == null ? void 0 : _a2.fontSize) == null ? void 0 : _b.id) != null ? _c : null
           };
         });
@@ -20810,7 +21415,7 @@
     }
     const fs = get(n, "fontSize");
     const ids = idsOf2((_a = get(n, "boundVariables")) == null ? void 0 : _a.fontSize);
-    return [{ start: 0, end: -1, size: typeof fs === "number" ? r24(fs) : null, id: ids.length === 1 ? ids[0] : ids.length ? ids.join(",") : null }];
+    return [{ start: 0, end: -1, size: typeof fs === "number" ? r25(fs) : null, id: ids.length === 1 ? ids[0] : ids.length ? ids.join(",") : null }];
   }
   function linkOf(n, k) {
     var _a;
@@ -20821,7 +21426,7 @@
   function valueOf2(n, k) {
     if (k === "fontSize" && n.type === "TEXT") return JSON.stringify(textSegs(n).map((s) => [s.start, s.end, s.size]));
     const v = get(n, k);
-    return typeof v === "number" ? String(r24(v)) : "x";
+    return typeof v === "number" ? String(r25(v)) : "x";
   }
   function sourceOf2(t2, k) {
     var _a;
@@ -21439,6 +22044,7 @@
   var cache = null;
   var bindCancel = false;
   var importCancel = false;
+  var mergeCancel = false;
   var unusedCancel = false;
   var bindCancelTurn = 0;
   var bindFindTurn = 0;
@@ -21504,6 +22110,14 @@
     if (isPaid() || !collectionId) return false;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     return ((_a = ownedCollection(cols, "semantic")) == null ? void 0 : _a.id) === collectionId;
+  }
+  async function finishMerge(tab, wrote) {
+    if (!wrote) return;
+    try {
+      if (tab === "vars") await syncHiding();
+    } finally {
+      commitUndo(figma);
+    }
   }
   function requirePaid(feature, reqId) {
     if (isPaid()) return true;
@@ -21751,10 +22365,10 @@
     var _a, _b, _c, _d;
     const done = async (applied2, error) => {
       if (applied2.length) {
-        const isAlias5 = (c) => (c == null ? void 0 : c.kind) === "alias";
+        const isAlias6 = (c) => (c == null ? void 0 : c.kind) === "alias";
         const aliasTouched = applied2.some((m) => {
           var _a2;
-          return isAlias5((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias5(msg.base.values[m]);
+          return isAlias6((_a2 = msg.values) == null ? void 0 : _a2[m]) || isAlias6(msg.base.values[m]);
         });
         if (applied2.includes("scopes") || aliasTouched) await syncHiding();
         commitUndo(figma);
@@ -22191,6 +22805,10 @@
             importCancel = true;
             break;
           }
+          if (msg.op === "merge-read") {
+            mergeCancel = true;
+            break;
+          }
           if (msg.op === "unused") {
             unusedCancel = true;
             break;
@@ -22572,6 +23190,33 @@
           }
           post(__spreadProps(__spreadValues({ type: "STV_RESULT" }, rid(msg)), { connected: r.connected, created: r.created, reused: r.reused, skipped: r.skipped, failed: r.failed }));
           if (r.changed) await postPrereq();
+          break;
+        }
+        case "MERGE_READ": {
+          mergeCancel = false;
+          const r = await readMergePlan({ onProgress: (done, total) => post({ type: "PROGRESS", op: "merge-read", done, total }), cancelled: () => mergeCancel });
+          post(__spreadValues(__spreadProps(__spreadValues({ type: "MERGE_PLAN" }, rid(msg)), { vars: r.vars, styles: r.styles }), r.cancelled ? { cancelled: true } : {}));
+          break;
+        }
+        case "MERGE_RUN": {
+          if (!requirePaid("merge", msg.reqId)) break;
+          resetFontWait();
+          let wrote = false;
+          try {
+            const r = await runMerge(msg.tab, msg.groups, {
+              onProgress: (done, total) => post({ type: "PROGRESS", op: "merge-check", done, total }),
+              onGroup: (done, total) => post({ type: "PROGRESS", op: "merge", done, total }),
+              wrote: () => {
+                wrote = true;
+              }
+            });
+            await finishMerge(msg.tab, wrote);
+            wrote = false;
+            post(__spreadProps(__spreadValues({ type: "MERGE_RESULT" }, rid(msg)), { tab: msg.tab, merged: r.merged, removed: r.removed, moved: r.moved, skipped: r.skipped, failed: r.failed, rows: r.rows }));
+            if (r.merged || r.failed.length) await postPrereq();
+          } finally {
+            if (wrote) await finishMerge(msg.tab, true);
+          }
           break;
         }
         case "AV_PEEK": {

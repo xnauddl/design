@@ -59,7 +59,7 @@ export function collectAliasIds(value: unknown, into: Set<string>, seen: Set<obj
 /** 레이어에서 훑는 속성(§2-1). 글자 구간 연결은 boundVariables 안에 있다. */
 const NODE_PROPS = ['boundVariables', 'fills', 'strokes', 'effects', 'layoutGrids', 'reactions', 'componentProperties'] as const;
 
-function readProp(node: unknown, key: string): unknown {
+export function readProp(node: unknown, key: string): unknown {
   try {
     const v = (node as Record<string, unknown>)[key];
     return typeof v === 'symbol' ? undefined : v; // figma.mixed
@@ -103,12 +103,14 @@ export function varNodesOf(vars: readonly Variable[]): VarNode[] {
   });
 }
 
-/** 파일 전체를 읽어 안 쓰는 로컬 변수를 고른다(§2 · §6). */
-export async function scanUnusedVariables(hooks: ScanHooks = {}): Promise<UnusedScan> {
+/**
+ * 파일 전체 걷기(안 쓰는 변수 찾기 · Merge duplicates 공통 — ia-v4 §4.13) — 모든 페이지를 불러온 뒤 숨김 · 인스턴스 안쪽까지
+ * 직접 스택으로 돌며 레이어마다 visit을 부른다. 2000개마다 · 페이지마다 양보하고 취소를 본다. 진행은 페이지 단위((0, 0) = 불러오는 중).
+ */
+export async function walkFile(visit: (n: SceneNode) => void, hooks: ScanHooks = {}): Promise<{ pages: number; layers: number; cancelled: boolean }> {
   hooks.onProgress?.(0, 0);
   await figma.loadAllPagesAsync();
-  if (hooks.cancelled?.()) return { items: [], pages: 0, layers: 0, cancelled: true };
-  const roots = new Set<string>();
+  if (hooks.cancelled?.()) return { pages: 0, layers: 0, cancelled: true };
   const pages = figma.root.children as readonly PageNode[];
   let layers = 0;
   let sinceYield = 0;
@@ -117,19 +119,27 @@ export async function scanUnusedVariables(hooks: ScanHooks = {}): Promise<Unused
     while (stack.length) {
       const n = stack.pop() as SceneNode;
       layers++;
-      collectNodeIds(n, roots);
+      visit(n);
       const kids = readProp(n, 'children');
       if (Array.isArray(kids)) for (const c of kids) stack.push(c as SceneNode);
       if (++sinceYield >= YIELD_EVERY) {
         sinceYield = 0;
         await yieldNow();
-        if (hooks.cancelled?.()) return { items: [], pages: i, layers, cancelled: true };
+        if (hooks.cancelled?.()) return { pages: i, layers, cancelled: true };
       }
     }
     hooks.onProgress?.(i + 1, pages.length);
     await yieldNow();
-    if (hooks.cancelled?.()) return { items: [], pages: i + 1, layers, cancelled: true };
+    if (hooks.cancelled?.()) return { pages: i + 1, layers, cancelled: true };
   }
+  return { pages: pages.length, layers, cancelled: false };
+}
+
+/** 파일 전체를 읽어 안 쓰는 로컬 변수를 고른다(§2 · §6). */
+export async function scanUnusedVariables(hooks: ScanHooks = {}): Promise<UnusedScan> {
+  const roots = new Set<string>();
+  const w = await walkFile((n) => collectNodeIds(n, roots), hooks);
+  if (w.cancelled) return { items: [], pages: w.pages, layers: w.layers, cancelled: true };
   // 스타일(§2-2)
   const styleLists = await Promise.all([
     figma.getLocalPaintStylesAsync?.() ?? [],
@@ -145,7 +155,7 @@ export async function scanUnusedVariables(hooks: ScanHooks = {}): Promise<Unused
   const vars = await figma.variables.getLocalVariablesAsync();
   const kinds = judgeUnused(varNodesOf(vars), roots);
   const items = vars.filter((v) => kinds.has(v.id)).map((v) => ({ id: v.id, kind: kinds.get(v.id) as UnusedKind }));
-  return { items, pages: pages.length, layers, cancelled: false };
+  return { items, pages: w.pages, layers: w.layers, cancelled: false };
 }
 
 export interface DeleteResult {

@@ -11,6 +11,7 @@ import { isHexColor } from './lib/bindDisplay';
 import { placeKey, carryRowChecks, offRowKeys, checksFromOffRows, groupByVarKind, type RowGroup } from './lib/bindGroups';
 import { type StyleCluster, type TextStyleSpec, rampToSpecs, tsSig } from './lib/textStyles';
 import { stvNewCount, type StvGroup, type StvRow, type StvWhy } from './lib/styleVars';
+import { keepOf, skipWhy, removesOf, removeLayerIds, mergeSums, type MgGroup, type MgTab, type MgWhy, type MgSkipWhy } from './lib/mergeDupes';
 import { avAutoAxes, avAxesValid, avCounts, avGroupProps, avPick, type AvBlock, type AvSetInfo } from './component/arrange';
 import { headState, headToggleTarget, mergeSameNameTokens, buildRenameTree, type RenameTreeItem } from './lib/treeState';
 import { renderTree, focusRow, type TreeItem } from './treeList';
@@ -74,8 +75,8 @@ function requestPrereq(): void {
   setTimeout(() => { prereqInFlight = false; }, 3000);
 }
 /* 도구 탭 상태(ia-v4 §4.11a "S-6b") — 시작 때 부르는 updateGates · renderWaitLocks · readScreen이 읽으므로 맨 위에 둔다. */
-type ToolId = 'palette' | 'dark' | 'ts' | 'stv' | 'component' | 'arrange';
-type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'stv' | 'component' | 'arrange';
+type ToolId = 'palette' | 'dark' | 'ts' | 'stv' | 'merge' | 'component' | 'arrange';
+type ToolScreen = 'list' | 'palette' | 'dark' | 'ts' | 'stv' | 'merge' | 'component' | 'arrange';
 let toolScreen: ToolScreen = 'list';
 /** 다크 · 텍스트 스타일 화면의 조용한 읽기를 쓰기 중에 미뤘는가(ia-v4 §4.11a S-6c1 ①). */
 let toolDeferred = false;
@@ -141,6 +142,26 @@ type StvResultMsg = Extract<CodeToUi, { type: 'STV_RESULT' }>;
 let stvResult: StvResultMsg | null = null;
 const stvCollapsed = new Set<string>();
 let stvFocusPending = false;
+/* Merge duplicates(ia-v4 §4.13 — B.143) — 읽은 묶음 · 탭 · 켬 · 남길 것 기억 · 실행 · 결과. 찾기 무료 · [Merge] Pro(MG-D5). */
+let mgPlan: { vars: MgGroup[]; styles: MgGroup[] } | null = null;
+let mgTab: MgTab = 'vars';
+let mgReadReq = 0;
+const mgReadOwned = new Set<number>();
+let mgReading = false;
+let mgReadErr: string | null = null;
+let mgStopped = false;
+/** 읽는 중 · 실행 중 진행(PROGRESS) — op별 글. */
+let mgProg: { op: 'merge-read' | 'merge-check' | 'merge'; done: number; total: number } | null = null;
+/** 꺼 둔 묶음 열쇠(탭마다 — 다시 읽으면 비움, 건너뜀이던 묶음은 꺼진 채로 넣는다). */
+const mgOff: Record<MgTab, Set<string>> = { vars: new Set(), styles: new Set() };
+/** 사용자가 고른 남길 것(묶음 열쇠 → id, 탭마다 — 다시 읽어도 그 id가 묶음에 있으면 남는다 MG-P5). */
+const mgKeep: Record<MgTab, Map<string, string>> = { vars: new Map(), styles: new Map() };
+/** 읽은 때의 묶음 순서(남길 것을 바꿔도 줄이 뛰지 않게 — 건너뜀에서 올라오면 이 제자리로). */
+const mgRank = new Map<string, number>();
+let mgRunReq = 0;
+let mgRunning = false;
+type MgResultMsg = Extract<CodeToUi, { type: 'MERGE_RESULT' }>;
+let mgResult: MgResultMsg | null = null;
 function toolRow(id: ToolId): HTMLElement { return $('toolList').querySelector<HTMLElement>(`[data-tool="${id}"]`)!; }
 /* 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106) — 1단계 분석 · 2단계 결과. 상태는 screen.ts가 든다. */
 const cg = createGenerator({
@@ -1491,6 +1512,7 @@ function updateGates(): void {
   }
   renderToolRows(); // 도구 목록 🔒(ia-v4 §4.11a "S-6b" — 다크 · 텍스트 스타일, 무료만)
   renderToolLock(); // 다크 · 텍스트 스타일 화면의 잠금 안내(§4.11a S-6c1 ②)
+  if (toolScreen === 'merge') renderMgScreen(); // [Merge] 🔒 — 유료 상태가 바뀌면 바로(§4.13 "아래 고정 줄")
   // 다크 채우기는 Paid에 더해 플러그인 Global이 있어야 한다. PAID_FIELDS 루프가
   // 방금 disabled를 티어만 보고 덮었으니, 전제를 여기서 다시 적용해야 한다(순서 의존).
   refreshDarkPrereq();
@@ -1771,6 +1793,7 @@ window.onmessage = (event: MessageEvent) => {
     case 'PROGRESS':
       if (msg.op === 'unused' || msg.op === 'unused-delete') { onUnusedProgress(msg.op, msg.done, msg.total); break; }
       if (msg.op === 'import') { onImportProgress(msg.done, msg.total); break; }
+      if (msg.op === 'merge-read' || msg.op === 'merge-check' || msg.op === 'merge') { onMgProgress(msg.op, msg.done, msg.total); break; }
       if (msg.op === 'bind') { if (findTimer) armFindTimeout(bindLatest); if (!wizBindPending && bindFinding) updateApplyProgress(msg.done, msg.total); } // 진행이 오는 동안은 기다린다 — 20초는 '답 없음' 시간(오프라인 읽기) // UX6 — 사용자 찾기만(조용한 찾기 · 마법사 연결은 띄우지 않는다 — §4.2 · §4.3, B.16 A5)
       else if (msg.op === 'link' && bindLinking) updateLinkProgress(msg.done, msg.total);
       break;
@@ -4086,7 +4109,8 @@ function setStatus(id: string, text: string, cls: 'ok' | 'warn' | 'info' | '', t
 }
 
 function escapeHtml(s: string): string {
-  return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
+  // B.142 SE-D3 — 따옴표도 바꾼다(속성 안에 들어가도 안전하게).
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 }
 
 /* ---------- 캐논 패턴: 카드 접기(아코디언) + 주 버튼 타이틀 줄 이동 ---------- */
@@ -4229,7 +4253,7 @@ function notify(text: string, tone: NotifyTone, o: { action?: StatusAction; tip?
   });
 }
 /** 창 바닥에 고정된 줄 — 하위 화면(연결 · 이름 정리 `.sub-foot` · 만들기 `.make-foot`) · 변수 탭 하단 [＋ 변수 만들기](V-F2). */
-const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot', 'stvFoot', 'avFoot'];
+const FOOT_IDS = ['bindFoot', 'renameFoot', 'makeFoot', 'varCreateFoot', 'varEmptyFoot', 'paletteFoot', 'darkFoot', 'tsFoot', 'stvFoot', 'mgFoot', 'avFoot'];
 /** Toast가 피해 뜨는 줄 — 위 줄들 + 컴포넌트 만들기 아래 줄(generator.md — 본문 여백은 screen.ts가 따로 잼, 2026-12-21 검수: Toast가 [만들기]를 가림). */
 const TOAST_FOOT_IDS = [...FOOT_IDS, 'cgFoot1', 'cgFoot2', 'cgFoot7', 'cgFoot8'];
 /** 지금 화면의 보이는 아래 고정 줄. */
@@ -4527,6 +4551,7 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
   STV_RUN: { results: ['STV_RESULT'], label: 'op.stv', go: () => goTool('stv'), write: true }, // 스타일 → 변수(§4.11b — B.127)
+  MERGE_RUN: { results: ['MERGE_RESULT'], label: 'op.merge', go: () => goTool('merge'), write: true, rereadOnError: true }, // Merge duplicates(§4.13 — B.143)
   // Arrange variants(§4.12 ⑦ — B.130)
   AV_ARRANGE: { results: ['AV_ARRANGE_RESULT'], label: 'op.avArrange', go: () => goTool('arrange'), write: true },
   AV_UNDO: { results: ['AV_UNDONE'], label: 'op.avUndo', go: () => goTool('arrange'), write: true },
@@ -4567,6 +4592,7 @@ const WAIT_LINK_IDS = [
   'btnTsMake', // CREATE_TEXT_STYLES — 도구 탭 텍스트 스타일
   'btnTsRead', // 도구 탭 텍스트 스타일 [읽기](TS-S ③ — 읽기지만 쓰기 중에는 잠근다)
   'btnStvRun', // STV_RUN — 도구 탭 스타일 → 변수(§4.11b — B.127)
+  'btnMgRun', // MERGE_RUN — 도구 탭 Merge duplicates(§4.13 — B.143)
   'btnAvRun', // AV_ARRANGE — 도구 탭 Arrange variants(§4.12 — B.130)
   'btnAvUndo', // AV_UNDO
   'btnRename', // RENAME_APPLY
@@ -4619,7 +4645,7 @@ function renderWaitLocks(): void {
   // 쓰기 중에 미룬 팔레트 미리보기 — 잠금이 풀렸고 그 화면이 보일 때만 1번(ia-v4 §4.11a "S-6b" T-P24 ①)
   if (palDeferred && !writeLockReason() && activeTab === 'tools' && toolScreen === 'palette' && !isMini) palRequestCount();
   // 다크 · 텍스트 스타일 화면의 미룬 읽기도 같은 때 1번(§4.11a S-6c1 ①)
-  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (((toolScreen === 'dark' || toolScreen === 'ts') && isPaid) || toolScreen === 'stv' || toolScreen === 'arrange') && !isMini) toolRead();
+  if (toolDeferred && !writeLockReason() && activeTab === 'tools' && (((toolScreen === 'dark' || toolScreen === 'ts') && isPaid) || toolScreen === 'stv' || toolScreen === 'merge' || toolScreen === 'arrange') && !isMini) toolRead();
   cg.onLocks(); // 컴포넌트 만들기 — [분석] 잠금 · 미룬 선택 읽기
 }
 /** 연결 중 플래그가 바뀐 뒤 — 잠금 · 단계 표시 · 상세 팝업 [저장]을 다시 맞춘다.
@@ -4659,7 +4685,7 @@ function opSent(msg: UiToCode): void {
  *  안 쓰는 변수 지우기 실패 1건 이상. 취소는 표시 없음. */
 function opReceived(m: CodeToUi): void {
   if (m.type === 'PROGRESS') {
-    if (m.op === 'unused') return; // 안 쓰는 변수 읽기는 팝업 안에서 — 전역 진행을 덮지 않는다(docs/unused-vars.md §5)
+    if (m.op === 'unused' || m.op === 'merge-read') return; // Merge duplicates 읽기도 조용한 읽기(§4.13) · 안 쓰는 변수 읽기는 팝업 안에서 — 전역 진행을 덮지 않는다(docs/unused-vars.md §5)
     opProg = m.total > 0 ? Math.min(1, m.done / m.total) : null;
     if (isMini) renderMiniMark();
     return;
@@ -5064,9 +5090,10 @@ function renderToolRows(): void {
   }
   // 컴포넌트 만들기 — 베타 동안 전부 무료(CG6-D1 · 🔒 없음). .tool-end가 aria-hidden이라 버튼 이름에 싣는다.
   toolRow('component').setAttribute('aria-label', `${t('tools.component')} · ${t('tools.componentSub')} · ${t('tools.beta')}`);
+  toolRow('merge').setAttribute('aria-label', `${t('tools.merge')} · ${t('tools.mergeSub')}`); // §4.13 — 🔒 없음(찾기 무료)
   toolRow('arrange').setAttribute('aria-label', `${t('tools.arrange')} · ${t('tools.arrangeSub')} · ${t('tools.free')}`); // §4.12 ①
 }
-const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', stv: 'tools.stv', component: 'tools.component', arrange: 'tools.arrange' };
+const TOOL_TITLE: Record<Exclude<ToolScreen, 'list'>, string> = { palette: 'tools.palette', dark: 'tools.dark', ts: 'tools.textStyles', stv: 'tools.stv', merge: 'tools.merge', component: 'tools.component', arrange: 'tools.arrange' };
 /** 도구 탭 안 화면 바꾸기 — 목록 · 팔레트 · 다크 · 텍스트 스타일. 머리 하나를 함께 쓴다(§4.11a S-6c1 ①). 스크롤은 화면 열쇠 `tools:*`로 기억(T-P3). */
 function showToolScreen(sc: ToolScreen): void {
   const prev = toolScreen;
@@ -5083,6 +5110,7 @@ function showToolScreen(sc: ToolScreen): void {
   $('toolPalette').hidden = sc !== 'palette';
   $('toolComponent').hidden = sc !== 'component';
   $('toolStv').hidden = sc !== 'stv';
+  $('toolMerge').hidden = sc !== 'merge';
   $('toolArrange').hidden = sc !== 'arrange';
   renderToolLock();
   syncFootShadow();
@@ -5093,6 +5121,7 @@ function showToolScreen(sc: ToolScreen): void {
   if (sc === 'palette') { palRedraw(); palRequestCount(); }
   if (sc === 'dark' || sc === 'ts') { if (sc === 'ts') renderTsScreen(); toolRead(); }
   if (sc === 'stv') { stvResult = null; renderStvScreen(); toolRead(); } // 들어올 때마다 읽는다(§4.11b "읽기 때")
+  if (sc === 'merge') { mgResult = null; renderMgScreen(); toolRead(); } // 들어올 때마다 읽는다(§4.13 "읽기 때")
   if (sc === 'component') cg.enter();
   if (sc === 'arrange') { avEnter(); toolRead(); } // 들어올 때마다 읽는다(§4.12 ② ㉠)
 }
@@ -5132,6 +5161,7 @@ function toolEnterFocus(): void {
     return;
   }
   if (toolScreen === 'arrange') { avEnterFocus(); return; }
+  if (toolScreen === 'merge') { $(mgTab === 'vars' ? 'mgTabVars' : 'mgTabStyles').focus(); return; }
   if (toolScreen === 'stv') {
     const first = $('stvTree').querySelector<HTMLElement>('[data-tkey]');
     if (first?.dataset.tkey && !$('stvTree').hidden) focusRow($('stvTree'), first.dataset.tkey);
@@ -5148,6 +5178,7 @@ function toolEnterFocus(): void {
 function toolRead(): void {
   if (isMini || activeTab !== 'tools') return;
   if (toolScreen === 'stv') { stvRead(); return; } // 무료도 읽는다(ST-P1)
+  if (toolScreen === 'merge') { mgRead(); return; } // 무료도 읽는다(MG-D5)
   if (toolScreen === 'arrange') { avRead(); return; } // 무료(§4.12 ②)
   if (!isPaid) return;
   if (toolScreen !== 'dark' && toolScreen !== 'ts') return;
@@ -5184,7 +5215,7 @@ $('toolList').addEventListener('click', (e) => {
   toolEnterFocus();
 });
 /** OPS [보기] — 도구 탭 그 화면으로(T-D5 — ←는 도구 목록). */
-function goTool(id: 'dark' | 'ts' | 'stv' | 'component' | 'arrange'): void {
+function goTool(id: 'dark' | 'ts' | 'stv' | 'merge' | 'component' | 'arrange'): void {
   showTab('tools');
   showToolScreen(id);
   toolEnterFocus();
@@ -5400,6 +5431,394 @@ function toolTakesStv(msg: CodeToUi, rid: number): boolean {
     stvRunning = false;
     renderStvScreen();
     if (stvResult && activeTab === 'tools' && toolScreen === 'stv') ($('btnStvRun') as HTMLButtonElement).focus();
+    return true;
+  }
+  return false;
+}
+
+/* ---------- Merge duplicates(ia-v4 §4.13 — B.143) ----------
+   읽기(MERGE_READ — 무료) → 탭 알약 · 주의 띠(늘) · 묶음 목록(라디오로 남길 것 · 스위치로 켬) · 아래 줄 → [Merge](Pro — MERGE_RUN) → 결과(목록 자리).
+   카드 없음(§2.8) — 묶음 머리는 위 1px 선, 줄은 높이로만. */
+const MG_WHY_KEY: Record<MgSkipWhy, string> = { proto: 'mg.whyProto', prop: 'mg.whyProp', gradient: 'mg.whyGradient', ext: 'mg.whyExt', changed: 'mg.whyChanged' };
+const MG_STYLE_KIND: Partial<Record<MgGroup['kind'], string>> = { paint: 'stv.grpColor', textStyle: 'stv.grpText', effect: 'stv.grpEffect' };
+const mgRankKey = (g: MgGroup): string => `${g.tab}\n${g.key}`;
+const mgKeepId = (g: MgGroup): string => keepOf(g, mgKeep[g.tab].get(g.key));
+const mgWhyOf = (g: MgGroup): MgWhy | null => skipWhy(g, mgKeepId(g));
+const mgOn = (g: MgGroup): boolean => !mgWhyOf(g) && !mgOff[g.tab].has(g.key);
+/** 그 탭 묶음 — 읽은 때 순서(mgRank)로, 켤 수 있는 것 · 건너뜀으로 나눔. */
+function mgSplit(tab: MgTab): { open: MgGroup[]; skipped: MgGroup[] } {
+  const gs = mgPlan ? [...mgPlan[tab]].sort((a, b) => (mgRank.get(mgRankKey(a)) ?? 0) - (mgRank.get(mgRankKey(b)) ?? 0)) : [];
+  return { open: gs.filter((g) => !mgWhyOf(g)), skipped: gs.filter((g) => !!mgWhyOf(g)) };
+}
+/** 조용한 읽기 — 결과 화면 · 실행 중 · 읽는 중이면 보내지 않고, 다른 쓰기 중이면 미룬다(T-P24 ① · MG-P7). */
+function mgRead(): void {
+  if (mgResult || mgRunning || mgReading) { toolDeferred = false; return; }
+  if (writeLockReason()) { toolDeferred = true; return; }
+  toolDeferred = false;
+  const reqId = ++bindReqSeq;
+  mgReadReq = reqId;
+  mgReadOwned.add(reqId);
+  mgReading = true;
+  mgStopped = false;
+  mgReadErr = null;
+  mgProg = { op: 'merge-read', done: 0, total: 0 };
+  opSilent = true;
+  send({ type: 'MERGE_READ', reqId });
+  opSilent = false;
+  renderMgScreen();
+}
+/** 읽은 계획 넣기 — 켬은 기본(건너뜀은 꺼진 채 — 올라와도 꺼짐), 남길 것 기억은 묶음에 그 id가 있을 때만(MG-P5). */
+function mgApplyPlan(vars: MgGroup[], styles: MgGroup[]): void {
+  mgPlan = { vars, styles };
+  mgRank.clear();
+  for (const tab of ['vars', 'styles'] as const) {
+    const gs = mgPlan[tab];
+    const keys = new Set(gs.map((g) => g.key));
+    for (const [k, id] of [...mgKeep[tab]]) { const g = gs.find((x) => x.key === k); if (!keys.has(k) || !g?.members.some((m) => m.id === id)) mgKeep[tab].delete(k); }
+    mgOff[tab].clear();
+    for (const g of gs) if (mgWhyOf(g)) mgOff[tab].add(g.key);
+    // 묶음 순서(§4.13): 컬렉션(종류) 순 → 지울 것 쓰임 합 큰 순 → 남길 이름 순 — 읽은 때 한 번 정한다.
+    const lsum = (g: MgGroup): number => removesOf(g, mgKeepId(g)).reduce((a, m) => a + m.uses, 0);
+    const kname = (g: MgGroup): string => g.members.find((m) => m.id === mgKeepId(g))?.name ?? '';
+    const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+    [...gs].sort((a, b) => a.order - b.order || lsum(b) - lsum(a) || byCode(kname(a), kname(b)) || byCode(a.key, b.key)).forEach((g, i) => mgRank.set(mgRankKey(g), i));
+  }
+}
+function onMgProgress(op: 'merge-read' | 'merge-check' | 'merge', done: number, total: number): void {
+  if (op === 'merge-read' ? !mgReading : !mgRunning) return;
+  mgProg = { op, done, total };
+  if (activeTab === 'tools' && toolScreen === 'merge') renderMgProg();
+}
+/** 목록 자리 진행 띠(§2.8 파랑 띠 + 도는 고리) — 읽기는 [Cancel]. */
+function renderMgProg(): void {
+  const box = $('mgProg');
+  const show = mgReading || mgRunning;
+  box.hidden = !show;
+  if (!show) { box.replaceChildren(); return; }
+  const p = mgProg ?? { op: mgRunning ? 'merge-check' : 'merge-read', done: 0, total: 0 };
+  const text = p.op === 'merge' ? t('mg.running', { done: p.done, total: p.total }) : !p.total ? t('unused.loading') : p.op === 'merge-check' ? t('mg.checking', { done: p.done, total: p.total }) : t('unused.reading', { done: p.done, total: p.total });
+  let u = box.querySelector<HTMLElement>('.ux');
+  if (!u) {
+    u = document.createElement('div');
+    u.className = 'ux unused-prog';
+    u.setAttribute('role', 'status');
+    u.setAttribute('aria-live', 'polite');
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    bar.appendChild(fill);
+    const row = document.createElement('div');
+    row.className = 'row';
+    const sp = document.createElement('span');
+    sp.className = 'muted';
+    row.appendChild(sp);
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'link ds-btn--link';
+    cancel.id = 'btnMgCancel';
+    cancel.textContent = t('common.cancel');
+    cancel.addEventListener('click', () => { if (mgReading) send({ type: 'CANCEL', op: 'merge-read' }); });
+    row.appendChild(cancel);
+    u.append(bar, row);
+    box.replaceChildren(u);
+  }
+  (u.querySelector('.bar-fill') as HTMLElement).style.width = p.total ? `${Math.round((p.done / p.total) * 100)}%` : '0%';
+  (u.querySelector('.row .muted') as HTMLElement).textContent = text;
+  ($('btnMgCancel') as HTMLElement).hidden = !mgReading;
+}
+function mgSwatch(g: MgGroup): HTMLElement {
+  const s = document.createElement('span');
+  s.setAttribute('aria-hidden', 'true');
+  s.className = 'mg-sw';
+  if (g.kind === 'textStyle') { s.classList.add('mg-aa'); s.textContent = 'Aa'; }
+  else if (g.kind === 'effect') s.classList.add('mg-fx');
+  else if (g.swatch) s.style.background = g.swatch;
+  else s.classList.add('mg-none');
+  return s;
+}
+function mgMeta(g: MgGroup): string {
+  const n = g.members.length;
+  const parts = g.tab === 'vars' ? [g.collection ?? '', t('mg.nVars', { n })] : [t(MG_STYLE_KIND[g.kind] ?? 'stv.grpColor'), t('mg.nStyles', { n })];
+  if (g.modes && g.modes > 1) parts.push(t('mg.modes', { m: g.modes }));
+  return parts.filter(Boolean).join(' · ');
+}
+/** 묶음 하나 — 머리 줄(견본 · 값 · 컬렉션 · 수 · [⌖] · 스위치) + 구성원 줄(라디오 · 이름 · 쓰임 · Keep/Remove). */
+function mgGroupEls(g: MgGroup, gi: number): HTMLElement[] {
+  const keep = mgKeepId(g);
+  const why = mgWhyOf(g);
+  const on = mgOn(g);
+  const head = document.createElement('div');
+  head.className = `mg-gh${on ? '' : ' mg-off'}`;
+  const val = document.createElement('span');
+  val.className = 'mg-val';
+  val.textContent = g.label;
+  val.title = g.label;
+  const meta = document.createElement('span');
+  meta.className = 'mg-meta';
+  meta.textContent = mgMeta(g);
+  head.append(mgSwatch(g), val, meta);
+  const label = `${g.label} · ${mgMeta(g)}`;
+  if (why) {
+    const w = document.createElement('span');
+    w.className = 'mg-why';
+    w.textContent = t(MG_WHY_KEY[why]);
+    head.appendChild(w);
+  } else {
+    const ids = removeLayerIds(g, keep);
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'mg-pick';
+    pick.dataset.mgf = `pick:${g.tab}:${g.key}`;
+    pick.title = t('mg.select');
+    pick.setAttribute('aria-label', `${t('mg.select')} · ${label}`);
+    pick.appendChild(icon('crosshair', 'sm'));
+    if (!ids.length) pick.setAttribute('aria-disabled', 'true');
+    pick.addEventListener('click', () => { if (ids.length) selectNodes(ids, 'list'); });
+    head.appendChild(pick);
+  }
+  const sw = document.createElement('button');
+  sw.type = 'button';
+  sw.className = 'bv-switch';
+  sw.dataset.mgf = `sw:${g.tab}:${g.key}`;
+  sw.setAttribute('role', 'switch');
+  sw.setAttribute('aria-checked', String(on));
+  sw.setAttribute('aria-label', why ? `${label} · ${t(MG_WHY_KEY[why])}` : label);
+  const track = document.createElement('span');
+  track.className = 'bv-track';
+  track.setAttribute('aria-hidden', 'true');
+  sw.appendChild(track);
+  if (why) setLock(sw, 'prereq', t(MG_WHY_KEY[why]));
+  sw.addEventListener('click', () => {
+    if (mgRunning || mgWhyOf(g)) return;
+    if (mgOff[g.tab].has(g.key)) mgOff[g.tab].delete(g.key);
+    else mgOff[g.tab].add(g.key);
+    renderMgScreen();
+  });
+  head.appendChild(sw);
+  const els: HTMLElement[] = [head];
+  for (const m of g.members) {
+    const row = document.createElement('label');
+    row.className = 'mg-m';
+    const r = document.createElement('input');
+    r.type = 'radio';
+    r.name = `mg-${g.tab}-${gi}`;
+    r.checked = m.id === keep;
+    r.dataset.mgf = `r:${g.tab}:${g.key}:${m.id}`;
+    const uses = t('mg.uses', { u: m.uses });
+    const st = why ? '' : t(m.id === keep ? 'mg.keep' : 'mg.remove');
+    r.setAttribute('aria-label', st ? `${m.name}, ${uses}, ${st}` : `${m.name}, ${uses}`);
+    r.addEventListener('change', () => {
+      if (mgRunning) return;
+      const before = !!mgWhyOf(g);
+      mgKeep[g.tab].set(g.key, m.id);
+      if (before !== !!mgWhyOf(g)) mgOff[g.tab].add(g.key); // 건너뜀 ↔ 위 목록 — 옮겨 가면 꺼진 채(§4.13 MG-P6)
+      renderMgScreen();
+    });
+    const nm = document.createElement('span');
+    nm.className = 'mg-name';
+    nm.textContent = m.name;
+    nm.title = m.name;
+    const us = document.createElement('span');
+    us.className = 'mg-uses';
+    us.textContent = uses;
+    const stEl = document.createElement('span');
+    stEl.className = `mg-st${!why && m.id === keep ? ' mg-keep' : ''}`;
+    stEl.textContent = st;
+    row.append(r, nm, us, stEl);
+    els.push(row);
+  }
+  return els;
+}
+function renderMgScreen(): void {
+  const res = mgResult;
+  const busy = mgReading || mgRunning;
+  const { open, skipped } = mgSplit(mgTab);
+  const listShown = !!mgPlan && !busy && !res;
+  // 탭 알약 — 숫자 = 켤 수 있는 묶음 수(건너뜀은 넣지 않음), 모르면 이름만
+  for (const tab of ['vars', 'styles'] as const) {
+    const b = $(tab === 'vars' ? 'mgTabVars' : 'mgTabStyles');
+    const key = tab === 'vars' ? 'mg.tabVars' : 'mg.tabStyles';
+    (b.querySelector('.mg-tl') as HTMLElement).textContent = t(key, { n: '' }).trim();
+    (b.querySelector('.n') as HTMLElement).textContent = mgPlan && !mgReading ? String(mgSplit(tab).open.length) : '';
+    b.setAttribute('aria-selected', String(mgTab === tab));
+    b.tabIndex = mgTab === tab ? 0 : -1;
+    if (mgRunning || res) b.setAttribute('aria-disabled', 'true');
+    else b.removeAttribute('aria-disabled');
+  }
+  $('btnMgReread').hidden = !!res || busy || !!mgReadErr || !(mgPlan || mgStopped);
+  const hint = $('mgHint');
+  hint.hidden = !listShown || open.length === 0;
+  hint.textContent = t(mgTab === 'vars' ? 'mg.sumVars' : 'mg.sumStyles');
+  renderMgProg();
+  $('mgStopped').hidden = !(mgStopped && !busy && !res);
+  const failShown = !!mgReadErr && !busy && !res;
+  $('mgFail').hidden = !failShown;
+  if (failShown) $('mgFailText').textContent = `${t('mg.readErr')} — ${explainError(mgReadErr!).message}`;
+  const empty = listShown && open.length === 0 && skipped.length === 0;
+  $('mgEmpty').hidden = !empty;
+  $('mgEmptyText').textContent = t(mgTab === 'vars' ? 'mg.emptyVars' : 'mg.emptyStyles');
+  // 목록 — 다시 그려도 포커스는 같은 요소로
+  const list = $('mgList');
+  const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.mgf;
+  const els: HTMLElement[] = [];
+  if (listShown && !empty) {
+    open.forEach((g, i) => els.push(...mgGroupEls(g, i)));
+    if (skipped.length) {
+      const sh = document.createElement('div');
+      sh.className = 'mg-skh';
+      sh.textContent = t('mg.skippedHead', { k: skipped.length });
+      els.push(sh);
+      skipped.forEach((g, i) => els.push(...mgGroupEls(g, open.length + i)));
+    }
+  }
+  list.replaceChildren(...els);
+  list.hidden = !els.length;
+  if (focusKey) list.querySelector<HTMLElement>(`[data-mgf="${CSS.escape(focusKey)}"]`)?.focus();
+  tipTruncatedNames(list);
+  renderMgResult();
+  // 아래 고정 줄 — 요약 · [Merge {g} groups](무료 🔒) / 결과면 [View variables] · [Done]
+  const foot = $('mgFoot');
+  foot.hidden = !(listShown && !empty) && !mgRunning && !res;
+  const sum = $('mgSum');
+  const run = $('btnMgRun') as HTMLButtonElement;
+  $('btnMgView').hidden = !res || res.tab !== 'vars';
+  if (res) {
+    sum.textContent = '';
+    run.textContent = t('stv.doneBtn');
+    setLock(run, null);
+  } else {
+    const s = mergeSums(open, mgOn, mgKeepId);
+    sum.textContent = mgRunning ? '' : t('mg.sum', { r: s.r, l: s.l });
+    run.textContent = `${isPaid ? '' : `${PAID_LOCK} `}${t('mg.run', { g: s.g })}`;
+    const reason = mgRunning ? t('op.merge') : s.g === 0 ? '' : null;
+    setLock(run, !isPaid ? 'paid' : reason != null ? 'prereq' : null, reason ?? '');
+  }
+  syncFootShadow();
+}
+/** 결과(§4.13 "결과") — 첫 줄 초록(g = 0이면 주황 Nothing merged) · skipped · failed · ⌘Z 안내(합친 것이 있을 때) · 묶음마다 줄(처음 20). */
+function renderMgResult(): void {
+  const box = $('mgResult');
+  const r = mgResult;
+  box.hidden = !r;
+  box.replaceChildren();
+  if (!r) return;
+  const line = (text: string, tone: 'ok' | 'warn' | null, tip?: string): void => {
+    const row = document.createElement('div');
+    row.className = 'mg-res';
+    const sp = document.createElement('span');
+    sp.className = tone === 'ok' ? 'mg-ok' : tone === 'warn' ? 'mg-warn2' : 'mg-dim'; // 안내 줄은 회색(§4.13 "결과")
+    sp.textContent = text;
+    if (tip) sp.title = tip;
+    row.appendChild(sp);
+    box.appendChild(row);
+  };
+  if (r.merged > 0) line(t('mg.done', { g: r.merged, r: r.removed, l: r.moved }), 'ok');
+  else line(t('mg.doneNone'), 'warn');
+  if (r.skipped.length) {
+    const whys = [...new Set(r.skipped.map((x) => t(MG_WHY_KEY[x.why])))];
+    line(t('mg.skipped', { h: r.skipped.length }) + whys.map((w) => ` · ${w}`).join(''), 'warn', r.skipped.map((x) => `${x.name} — ${t(MG_WHY_KEY[x.why])}`).join('\n'));
+  }
+  if (r.failed.length) {
+    const tip = r.failed.map((x) => `${x.name} — ${x.message}${x.unrestored ? ` · ${t('mg.restoreFail', { n: x.unrestored })}` : ''}`).join('\n');
+    line(t('mg.failed', { f: r.failed.length }), 'warn', tip);
+  }
+  if (r.merged > 0) line(t('mg.undoHint'), null); // MG-P9 — 실기 ②(⌘Z 한 번에 전부 돌아옴) 통과 뒤 넣음(2026-12-23)
+  const CAP = 20;
+  for (const row of r.rows.slice(0, CAP)) {
+    const el = document.createElement('div');
+    el.className = 'mg-res';
+    const k = document.createElement('span');
+    k.className = 'mg-k';
+    k.textContent = row.keep;
+    k.title = row.keep;
+    const gone = document.createElement('span');
+    gone.className = 'mg-gone';
+    gone.textContent = row.removed.join(' · ');
+    gone.title = row.removed.join('\n');
+    const mv = document.createElement('span');
+    mv.className = 'mg-mv';
+    mv.textContent = t('mg.resMoved', { l: row.moved });
+    el.append(k, gone, mv);
+    box.appendChild(el);
+  }
+  if (r.rows.length > CAP) {
+    const more = document.createElement('div');
+    more.className = 'mg-res';
+    const sp = document.createElement('span');
+    sp.className = 'mg-more';
+    sp.textContent = t('mg.more', { k: r.rows.length - CAP });
+    more.appendChild(sp);
+    box.appendChild(more);
+  }
+}
+function mgSetTab(tab: MgTab): void {
+  if (mgRunning || mgResult || tab === mgTab) return;
+  mgTab = tab;
+  renderMgScreen();
+}
+$('mgTabs').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mg-tab]');
+  if (b) mgSetTab(b.dataset.mgTab as MgTab);
+});
+$('mgTabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  mgSetTab(mgTab === 'vars' ? 'styles' : 'vars');
+  $(mgTab === 'vars' ? 'mgTabVars' : 'mgTabStyles').focus();
+});
+$('btnMgRun').addEventListener('click', (e) => {
+  if (mgResult) { mgResult = null; renderMgScreen(); toolRead(); return; } // [Done] — 목록을 다시 읽는다
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || mgRunning || !mgPlan) return; // 사유는 잠금 처리기가(§2.3 — 무료면 showPaidReason)
+  const groups = mgSplit(mgTab).open.filter(mgOn).map((g) => {
+    const keepId = mgKeepId(g);
+    return { key: g.key, keepId, removeIds: removesOf(g, keepId).map((m) => m.id) };
+  });
+  if (!groups.length) return;
+  const reqId = ++bindReqSeq;
+  mgRunReq = reqId;
+  mgRunning = true;
+  mgProg = { op: 'merge-check', done: 0, total: 0 };
+  send({ type: 'MERGE_RUN', reqId, tab: mgTab, groups });
+  renderMgScreen();
+});
+$('btnMgReread').addEventListener('click', () => toolRead());
+$('btnMgRetry').addEventListener('click', () => { mgReadErr = null; toolRead(); });
+$('btnMgView').addEventListener('click', () => showTab('variables'));
+/** Merge duplicates 응답 — 받으면 true. 옛 번호의 읽기 응답은 삼킨다. */
+function toolTakesMerge(msg: CodeToUi, rid: number): boolean {
+  if (mgReadOwned.has(rid)) {
+    mgReadOwned.delete(rid);
+    if (rid !== mgReadReq) return true;
+    mgReading = false;
+    mgProg = null;
+    if (msg.type === 'MERGE_PLAN') {
+      if (msg.cancelled) { mgStopped = true; mgPlan = null; }
+      else mgApplyPlan(msg.vars, msg.styles);
+    } else if (msg.type === 'ERROR') {
+      mgReadErr = msg.message;
+      mgPlan = null;
+    } else return true;
+    if (activeTab === 'tools' && toolScreen === 'merge') renderMgScreen();
+    return true;
+  }
+  if (mgRunReq && rid === mgRunReq) {
+    mgRunReq = 0;
+    mgRunning = false;
+    mgProg = null;
+    if (msg.type === 'MERGE_RESULT') {
+      mgResult = msg;
+      mgTab = msg.tab;
+    } else if (msg.type === 'ERROR') {
+      notify(t('status.failed', { op: t('op.merge') }), 'error', { tip: msg.message });
+      // 묶음 밖 예외 — 앞 묶음은 이미 합쳐졌을 수 있다. 이 화면에 있으면 목록을 다시 읽는다(MG-P7 예외).
+      if (activeTab === 'tools' && toolScreen === 'merge') { renderMgScreen(); toolRead(); return true; }
+    } else if (msg.type === 'PREMIUM_REQUIRED') showPaidReason();
+    else { mgRunReq = rid; mgRunning = true; return true; }
+    if (activeTab === 'tools' && toolScreen === 'merge') {
+      renderMgScreen();
+      if (mgResult) ($('btnMgRun') as HTMLButtonElement).focus();
+    }
     return true;
   }
   return false;
@@ -6106,6 +6525,7 @@ function toolTakes(msg: CodeToUi): boolean {
   if (cg.takes(msg)) return true; // 컴포넌트 만들기(generator.md §3.1)
   if (toolTakesDarkTs(msg, rid)) return true;
   if (toolTakesStv(msg, rid)) return true;
+  if (toolTakesMerge(msg, rid)) return true;
   if (toolTakesAv(msg, rid)) return true;
   if (palOwned.has(rid)) {
     palOwned.delete(rid);
