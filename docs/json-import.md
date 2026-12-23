@@ -140,7 +140,7 @@
 - 모드 세트(§3.4 1 · 3 — {키} = `global-`/`semantic-` 뒤 전부, light/dark 꼴은 `dark`)의 잎은 그 계층 **기본 세트들**(§3.4로 그 계층 기본이 된 세트 — `global` · `semantic` · `core` · `theme/light` 등, 같은 이름은 §3.2대로 뒤 세트가 이긴 것)에 **같은 이름이 있을 때만** 그 변수의 {키} 모드 값이 된다. 없으면 Can't import `import.rsNoBase` "Not in the base set".
 - 넣을 모드 = 그 컬렉션에서 `exportModeKey(모드 이름) === 키`인 첫 모드. 없으면 새 모드를 만든다 — 이름은 키의 첫 글자만 대문자(`dark` → `Dark`, `high-contrast` → `High-contrast`). 기본 세트에 있고 모드 세트에 없는 변수는 새 모드에서 Figma가 넣는 기본 모드 값 그대로(WJ-D3 "다른 값만"의 되돌리기). 기본 모드 이름은 지금 규칙 그대로(새 컬렉션이면 B.113 Light).
 - 모드 세트 줄은 목록에서 `{이름} · {모드 이름}` 한 줄이다(시안 "bg/default · Dark").
-- **다크 기록(B.146 — ia-v4 §2.20 NS-D8):** 모드 세트 줄이 플러그인 Semantic **색** 변수의 기본이 아닌 모드 칸에 값을 쓰면 그 칸의 `dsl.darkPick` 기록을 `{ l: 기본 칸, d: 쓴 값, by: 'user' }`로 적는다 — [Create Dark]가 덮어쓰지 않는다. 가져온 Semantic(`dsl.imported`)은 manual이어도 다크 · 라이트 대상이다(NS-D7).
+- **다크 기록(B.146 — ia-v4 §2.20 NS-D8):** 모드 세트 줄이 플러그인 Semantic **색** 변수의 **이름이 `Dark`인 모드** 칸에 값을 쓰면 그 칸의 `dsl.darkPick` 기록을 `{ l: cellKey(기본 칸), d: cellKey(쓴 값), by: 'user' }`로 적는다(다른 모드에는 적지 않음) — [Create Dark]가 덮어쓰지 않는다. 가져온 Semantic(`dsl.imported`)은 manual이어도 다크 · 라이트 대상이고, 가져오기는 새로 만든 플러그인 Global에도 `dsl.imported`를 달아 다크 목표 맞추기 후보로 쓰게 한다(값은 바꾸지 않음 — NS-D7).
 - 그 계층 기본 세트 없이 모드 세트만 있으면 그 줄들은 모두 rsNoBase(`dark`만 있는 파일 포함).
 - 같은 모드로 가는 모드 세트가 둘 이상이면(`theme/dark` + `brand/dark`, `semantic-dark` + `dark`) 같은 이름은 §3.2대로 뒤 세트가 이긴다.
 
