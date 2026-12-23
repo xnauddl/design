@@ -115,9 +115,9 @@ export function tierWhyText(c: Pick<VarCollection, 'tier' | 'tierWhy'>): string 
   return t('vm.tierWhyAlias', { a: w.alias, n: w.counted, tier: c.tier === 2 ? 'Semantic' : t('vm.noTier') });
 }
 
-/** 칩·구역 순서 — Component → Semantic → Global → 계층 없음. 같은 계층 안은 피그마 순서(안정 정렬). */
+/** 컬렉션 순서(§4.6 — B.148 VK-D2) — Global → Semantic → Component → 계층 없음. 같은 계층 안은 피그마 순서(안정 정렬). */
 export function orderCollections<T extends Pick<VarCollection, 'tier'>>(cols: readonly T[]): T[] {
-  const rank = (t: number): number => (t === 3 ? 0 : t === 2 ? 1 : t === 1 ? 2 : 3);
+  const rank = (t: number): number => (t === 1 ? 0 : t === 2 ? 1 : t === 3 ? 2 : 3);
   return cols.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.tier) - rank(b.c.tier) || a.i - b.i).map((x) => x.c);
 }
 

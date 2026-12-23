@@ -4,8 +4,8 @@
 
 /** 변수 탭 그룹 순서 · 클릭 연결 속성 목록의 종류. */
 export type VarKind = 'gap' | 'radius' | 'size' | 'stroke' | 'opacity' | 'color' | 'text' | 'other';
-/** 그룹 순서(§4.6): 간격 → 반경 → 크기 → 선 두께 → 투명도 → 색 → 글자 → 기타. */
-export const VAR_KIND_ORDER: readonly VarKind[] = ['gap', 'radius', 'size', 'stroke', 'opacity', 'color', 'text', 'other'];
+/** 그룹 순서(§4.6 — B.148 VK-D1): 색 → 간격 → 반경 → 크기 → 선 두께 → 투명도 → 글자 → 기타. */
+export const VAR_KIND_ORDER: readonly VarKind[] = ['color', 'gap', 'radius', 'size', 'stroke', 'opacity', 'text', 'other'];
 
 export interface KindInput {
   name: string;
