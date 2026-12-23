@@ -332,7 +332,7 @@ export type UiToCode = (
   | { type: 'GET_PREREQ' } // #11: 단계 전제(변수 존재) 상태 요청
   | { type: 'GET_LICENSE' }
   | { type: 'SET_LICENSE'; tier: Tier } // M1: 개발용 강제 티어(검증 키 없을 때만 적용)
-  | { type: 'LICENSE_VERIFIED'; key: string; result: VerifyResult } // M2.2: UI가 검증한 결과 보고
+  | { type: 'LICENSE_VERIFIED'; key: string; result: VerifyResult; background?: boolean } // M2.2: UI가 서버에 물은 결과 보고 — B.141 LK-D1: ok면 토큰만(본체가 서명 확인) · background = REQUEST_VERIFY에서 온 확인(LK-D3)
   // 결제/구독 관리 링크 열기. UI 아이프레임은 외부 링크를 못 열어 code의 openExternal 경유.
   // URL은 code가 licenseConfig에서 해석한다(임의 URL 전달 금지 — 열린 리다이렉트 방지).
   | { type: 'OPEN_LICENSE_LINK'; target: 'purchase' | 'portal' | 'refund' } // refund = B.135 PL-D9 환불 메일
@@ -449,7 +449,7 @@ export type CodeToUi = (
       userName?: string;
     }
   | { type: 'PREMIUM_REQUIRED'; feature: Feature } // 사유 문구는 보내지 않는다 — UI가 status.paid를 띄운다(PR 4)
-  | { type: 'REQUEST_VERIFY'; key: string } // M2.2: code → UI에 백그라운드 (재)검증 요청(WebCrypto는 UI에서 — B.126: 사용자 해시도 UI가 만든다)
+  | { type: 'REQUEST_VERIFY'; key: string } // M2.2: code → UI에 백그라운드 (재)검증 요청(네트워크는 UI에서 — B.126: 사용자 해시도 UI가 만든다. B.141: 열 때 · 켜 둔 동안 10분 타이머)
   | { type: 'EXPORT_RESULT'; format: ExportFormat; content: string; clashes: string[]; globalDupes: string[]; globalDupesFrom?: string } // 토큰 코드 내보내기 결과 · clashes = Global과 같은 이름의 거울 아닌 Semantic · globalDupes = 같은 이름 Global끼리(앞의 것만 냄) · globalDupesFrom = 남은 쪽 컬렉션 이름이 하나일 때(ia-v3 §4.4)
   | { type: 'SETTINGS'; base: number; maxDepth: number } // #19: 보관된 설정(없으면 기본값)
   | { type: 'VARIABLES'; vars: VarInfo[] } // 3계층 변수 목록(다크 카드의 컬렉션·모드 선택지)

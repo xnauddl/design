@@ -11,17 +11,26 @@ node scripts/gen-license-keys.mjs
 - 출력된 **private JWK** → 아래 Worker secret으로 주입(절대 커밋 금지).
 
 ## 2. Polar (B.135 — 명세 `docs/ia-v4.md` §4.10 "결제를 Polar로")
-- 조직 만들기 → **License Keys 혜택** 하나(Expires 끔 · Limit Activations 끔 · Limit Usage 끔) → 상품 둘(연 구독 $49.90 · 평생 일회 $129.90)에 같은 혜택을 붙인다. 키 1개 = Figma 계정 1개는 이 Worker가 Durable Object `KeyBinding`으로 묶는다(PL-D1 — 이름은 Polar 키 **id**라 고객이 포털에서 키를 바꿔도 같은 묶음).
+- 조직 만들기 → **License Keys 혜택** 하나(Expires 끔 · Limit Activations 끔 · Limit Usage 끔) → 상품에 이 혜택을 붙인다 — 지금 파는 것은 **평생 일회 하나, 출시가 $49.90**(B.141 LK-D7 · 2026-12-23). 연 구독은 결제 링크에서 뺐다(다시 열면 같은 혜택을 붙임). 키 1개 = Figma 계정 1개는 이 Worker가 Durable Object `KeyBinding`으로 묶는다(PL-D1 — 이름은 Polar 키 **id**라 고객이 포털에서 키를 바꿔도 같은 묶음).
 - **조직 토큰**(Settings › Developers, scope `license_keys:write`) → `npx wrangler secret put POLAR_ACCESS_TOKEN`.
 - `wrangler.toml` `[vars]`: `POLAR_ORGANIZATION_ID` · `POLAR_BENEFIT_ID` · `POLAR_API`(시험 `https://sandbox-api.polar.sh`) · `POLAR_API_VERSION`. **하나라도 비면 모든 키를 거부한다**(관리자 키만 동작). 조직 · 혜택 id가 틀리면 모든 키가 `invalid` — 배포 뒤 아는 좋은 키로 200을 먼저 확인할 것.
-- 결제 페이지(두 상품 체크아웃 링크) URL → `licenseConfig.ts`의 `PURCHASE_URL` · 고객 포털 `https://polar.sh/{조직 slug}/portal` → `PORTAL_URL`.
+- 결제 페이지(체크아웃 링크 — 평생 상품만) URL → `licenseConfig.ts`의 `PURCHASE_URL` · 고객 포털 `https://polar.sh/{조직 slug}/portal` → `PORTAL_URL`.
 
-### 환불(PL-D9 — 첫 구매 14일 안 · 이유 묻지 않음)
+### 환불(PL-D9 — 첫 구매 14일 안 · 이유 묻지 않음 · **일부 환불 없음**(B.141 LK-D6))
+- **일부 환불은 하지 않는다** — 전액 환불만. 서버는 일부 환불(`partially_refunded`)을 따로 막지 않으므로(PRO 그대로) 판매자가 이 규칙을 지킨다.
 - **평생:** 주문 › Refund, **Revoke Benefits 체크**(기본) → 키 revoked → 플러그인 `inactive`.
 - **연 구독:** 주문 › Refund 뒤 구독 › **Revoke(즉시)** — 환불만으로는 혜택이 끊기지 않는다.
 - Pro는 플러그인이 다음에 확인할 때 꺼진다(마지막 확인 + 24시간 뒤 첫 열기 · [Check key] 누르면 바로 · 오프라인은 최대 14일).
 
-### 판 갈아 끼우기(PL-D7 — 분기마다)
+### 판 갈아 끼우기(PL-D7 — 분기마다 · B.141 LK-D4)
+- **분기 체크리스트(1 · 4 · 7 · 10월 첫 주):**
+  1. Polar 변경 기록에서 우리 판(`POLAR_API_VERSION`)의 단계(Next · Current · Deprecated)를 본다.
+  2. Deprecated면 다음 판으로 `wrangler.toml`의 `POLAR_API_VERSION`을 바꾼다.
+  3. 로컬 가짜 Polar로 확인: `npm run dev:license` · `npm test`.
+  4. `cd workers/verify && npx wrangler deploy`
+  5. 시험 키로 확인: `curl -s -X POST https://dsl-license-verify.rushlex.workers.dev/verify -H 'Content-Type: application/json' -d '{"key":"<시험 키>","user":"<해시>","pluginId":"design-system-linker"}'` → `token` 또는 알려진 `code`.
+- 지금 `2027-01`은 2026-12에 Next(바뀔 수 있음) → 2027-01 첫 주 Current → 2027-07 첫 주 없어짐.
+- 판이 없어지면 Polar가 `404 {"detail":"Not Found"}`로 답한다 → Worker가 `[polar] API version rejected` 로그를 남기고 502 `code:'server'`("Server error: Polar API version not accepted") — 플러그인은 캐시를 지우지 않고 오프라인처럼 버틴다(14일). `npx wrangler tail`로 이 줄이 보이면 바로 판을 바꿀 것.
 - `POLAR_API_VERSION`을 Polar 판 목록의 Current로 바꾸고 sandbox에서 `/verify`를 확인한 뒤 배포. `2027-01`은 대략 2027-07 첫 주에 내려간다(추정) — 그 전에 바꿀 것. 판이 낮아 `subscription` · `order`가 없으면 키 줄 날짜와 환불 확인(`refunded`)이 빠진다(키 상태는 그대로 확인).
 
 ## 3. 배포
@@ -58,8 +67,9 @@ npx wrangler deploy
 
 `POST /verify { key, user, confirm? }` — `user` = `SHA-256("{PLUGIN_ID}:{figma.currentUser.id}")`(PLUGIN_ID = `design-system-linker`) base64url.
 1. 관리자 키 → 토큰(`sub: user` · 묶지 않음)
+1b. `/verify` 요청 한도(B.141 LK-D5) — `VERIFY_LIMIT` 바인딩(IP마다 60초에 30번) 넘으면 429 `code:'server'`
 2. Polar `POST /v1/license-keys/validate` → 위 "우리 키만" 판정(B.135 PL-D5)
-3. `subscription.ends_at` 지남 → `inactive` · `order.status === 'refunded'` → `refunded`(부분 환불은 통과)
+3. `subscription.ends_at` 지남 → `inactive` · `order.status === 'refunded'` → `refunded`(부분 환불은 통과 — 규정상 일부 환불은 하지 않음, B.141 LK-D6)
 4. Durable Object `KEY_BINDING`(이름 = SHA-256("polar:" + Polar 키 id) base64url — B.135 PL-D1) 안 `rec` = `{ user, boundAt, resets: [ISO 날짜…] }` — 읽기 · 판정 · 쓰기를 객체 하나가 차례로(B.134 RS-D9)
    - 없음(또는 `user` null) + `confirm` 없음 → `{ valid:false, code:'confirm', error:'confirm' }`(플러그인이 묶기 확인 띠를 연다)
    - 없음 + `confirm: true` → 적고 토큰
