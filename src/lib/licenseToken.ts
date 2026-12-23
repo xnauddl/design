@@ -7,7 +7,10 @@
    ============================================================ */
 import { isTier, Tier } from './entitlements';
 import { t } from './i18n';
-import type { VerifyOk, VerifyErr } from './license';
+import type { TokenClaims, VerifyErr } from './license';
+
+/** 확인 성공 — 토큰에서 읽은 값(B.141 LK-D1 — 옛 VerifyOk). */
+export type ClaimsOk = { ok: true } & TokenClaims;
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const LOOKUP: Record<string, number> = {};
@@ -69,8 +72,10 @@ export function validateLicenseClaims(
   payload: Record<string, unknown>,
   now: number,
   opts: ClaimOpts = {},
-): VerifyOk | VerifyErr {
+): ClaimsOk | VerifyErr {
   if (typeof payload.exp !== 'number') return { ok: false, error: t('license.err.noExp') };
+  // B.141 LK-D1b: iat(발급 시각, 초)은 필수 — 옛 토큰 막기(floor)와 견준다. 서버는 늘 싣는다.
+  if (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat)) return { ok: false, error: t('license.err.decode') };
   const expiresAt = payload.exp * 1000;
   if (now >= expiresAt) return { ok: false, error: t('license.err.expired') };
   if (typeof payload.nbf === 'number' && now < payload.nbf * 1000) {
@@ -82,7 +87,7 @@ export function validateLicenseClaims(
   if (!isTier(payload.tier)) return { ok: false, error: t('license.err.tier') };
   // B.126 LA-D8 Q2: lexp(키 만료, 초)가 양수면 키 줄 날짜로 쓴다. 없으면(평생 · 옛 토큰) 날짜 글 없음.
   const lexp = typeof payload.lexp === 'number' && payload.lexp > 0 ? { licenseExpiresAt: payload.lexp * 1000 } : {};
-  return { ok: true, tier: payload.tier as Tier, expiresAt, ...lexp };
+  return { ok: true, tier: payload.tier as Tier, expiresAt, ...lexp, iat: payload.iat };
 }
 
 /** 서명 검증 원시연산(호스트 WebCrypto 등에서 주입). signingInput/서명/alg → 유효 여부. */
@@ -97,7 +102,7 @@ export async function verifyLicenseToken(
   now: number,
   opts: ClaimOpts,
   verifySig: SignatureVerifier,
-): Promise<VerifyOk | VerifyErr> {
+): Promise<ClaimsOk | VerifyErr> {
   let jwt: Jwt;
   try {
     jwt = decodeJwt(token);
@@ -116,4 +121,52 @@ export async function verifyLicenseToken(
   if (!sigOk) return { ok: false, error: t('license.err.sig') };
 
   return validateLicenseClaims(jwt.payload, now, opts);
+}
+
+/** 클레임 검사에서 시각(exp · nbf)만 빼고 본다(B.141 LK-D1 — 열 때 · 타이머. 만료는 evaluateLicense가 센다). */
+function claimsNoTime(payload: Record<string, unknown>, opts: ClaimOpts): ClaimsOk | VerifyErr {
+  if (typeof payload.exp !== 'number') return { ok: false, error: t('license.err.noExp') };
+  // exp를 지나지 않은 것처럼 보게 now를 exp 바로 앞 · nbf 뒤로 둔다(나머지 검사는 같은 함수로).
+  const nbf = typeof payload.nbf === 'number' ? payload.nbf * 1000 : -Infinity;
+  const at = Math.max(nbf, payload.exp * 1000 - 1);
+  return validateLicenseClaims(payload, at, opts);
+}
+
+/** 동기 서명 확인(본체 — B.141 LK-D1). base64 · 길이가 틀리면 false, 환경 문제면 던진다. */
+export type SyncSignatureVerifier = (signingInput: string, signatureB64: string) => boolean;
+
+export type TokenCheck = { ok: true; claims: TokenClaims } | { ok: false; kind: 'bad' | 'error'; error: string };
+
+/**
+ * 본체 토큰 확인 코어(B.141 LK-D1) — alg → 서명 → iss · aud · sub · tier · exp · iat(+ now를 주면 exp · nbf 시각).
+ * bad = 형식 · base64 · JSON 틀림 · 서명 false · 클레임 틀림. error = verify가 던진 예외(환경 문제).
+ */
+export function checkLicenseTokenWith(
+  token: string,
+  opts: { now?: number; alg: string } & ClaimOpts,
+  verify: SyncSignatureVerifier,
+): TokenCheck {
+  let jwt: Jwt;
+  try {
+    jwt = decodeJwt(token);
+  } catch (e) {
+    return { ok: false, kind: 'bad', error: e instanceof Error ? e.message : t('license.err.decode') };
+  }
+  if (!jwt.payload || typeof jwt.payload !== 'object' || !jwt.header || typeof jwt.header !== 'object') {
+    return { ok: false, kind: 'bad', error: t('license.err.decode') };
+  }
+  const alg = typeof jwt.header.alg === 'string' ? jwt.header.alg : '';
+  if (alg !== opts.alg) return { ok: false, kind: 'bad', error: t('license.err.alg') };
+  let sigOk: boolean;
+  try {
+    sigOk = verify(jwt.signingInput, jwt.signatureB64);
+  } catch (e) {
+    return { ok: false, kind: 'error', error: e instanceof Error ? e.message : String(e) };
+  }
+  if (!sigOk) return { ok: false, kind: 'bad', error: t('license.err.sig') };
+  const claimOpts: ClaimOpts = { issuer: opts.issuer, audience: opts.audience, subject: opts.subject };
+  const r = opts.now != null ? validateLicenseClaims(jwt.payload, opts.now, claimOpts) : claimsNoTime(jwt.payload, claimOpts);
+  if (!r.ok) return { ok: false, kind: 'bad', error: r.error ?? t('license.err.decode') };
+  const { ok: _ok, ...claims } = r;
+  return { ok: true, claims };
 }
