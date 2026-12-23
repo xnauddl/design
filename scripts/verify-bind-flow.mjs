@@ -5891,7 +5891,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('40 카드 안 카드 0 — 다크 화면', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await reread();
   await darkReply({ old: true, rows: NONE3 });
-  check('40 DARK_LIST{old}(D-T1 구조) → dark.needMigrate · 잠금 없음 · 비교 목록 숨김', (await p.textContent('#darkNotice')) === 'Dark sits in Global — “Create Dark” moves it' && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkList')));
+  check('40 DARK_LIST{old}(D-T1 구조) → dark.needMigrate · 잠금 없음 · 비교 목록 숨김', (await p.textContent('#darkNotice')) === 'Dark is in Global — “Create Dark” moves it to Semantic' && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkList')));
   await reread();
   await darkReply({ rows: NONE3.map((r) => ({ ...r, state: 'calc', dark: L('color/gray/950', '#0A0A0A') })) });
   check('40 모두 연결됨 → 띠 없음', await p.$eval('#darkNotice', (e) => e.hidden));
@@ -6037,7 +6037,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   // old면 옮기기 띠가 먼저
   await reread();
   await reply({ darkSource: true, old: true });
-  check('40b old + darkSource → 옮기기 띠 · [다크 만들기]', (await p.textContent('#darkNotice')).startsWith('Dark sits in Global') && (await p.textContent('#btnGenDark')) === 'Create Dark');
+  check('40b old + darkSource → 옮기기 띠 · [다크 만들기]', (await p.textContent('#darkNotice')).startsWith('Dark is in Global') && (await p.textContent('#btnGenDark')) === 'Create Dark');
   await p.close();
 }
 
@@ -7603,13 +7603,13 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   rq = await reread();
   await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: true, rows: DROWS });
   await p.waitForTimeout(30);
-  check('S-6c1 old: true → 비교 목록 숨김 · 알림 띠 dark.needMigrate', !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await p.textContent('#darkNotice')) === 'Dark sits in Global — “Create Dark” moves it');
+  check('S-6c1 old: true → 비교 목록 숨김 · 알림 띠 dark.needMigrate', !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await p.textContent('#darkNotice')) === 'Dark is in Global — “Create Dark” moves it to Semantic');
   // 앞 번호의 늦은 DARK_LIST — 삼킴
   const rqOld = await reread();
   rq = await reread();
   await recv(p, { type: 'DARK_LIST', reqId: rqOld.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
   await p.waitForTimeout(30);
-  check('S-6c1 앞 번호의 늦은 DARK_LIST — 삼킴(화면 그대로)', !(await visible(p, '#darkPrereq')) && (await p.textContent('#darkNotice')) === 'Dark sits in Global — “Create Dark” moves it');
+  check('S-6c1 앞 번호의 늦은 DARK_LIST — 삼킴(화면 그대로)', !(await visible(p, '#darkPrereq')) && (await p.textContent('#darkNotice')) === 'Dark is in Global — “Create Dark” moves it to Semantic');
   await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: false, rows: DROWS });
   await p.waitForTimeout(30);
   // [다크 만들기] → GENERATE_DARK_MODE{reqId} → 그 번호의 결과 → 성공 Toast

@@ -9513,10 +9513,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] 정할 것(Q1 A — 대략 시안은 글 한 줄이라 건너뜀, 정밀 시안에서 전 · 후를 함께 봄)
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(1회: 중대 0 · 사소 3 반영)
-- [ ] 정밀 시안(폭 560 · 다크 화면 D-T1 구조, 전 · 후 나란히) 확인
-- [ ] i18n: `dark.needMigrate` "Dark is in Global — “Create Dark” moves it to Semantic"
-- [ ] verify-bind-flow 기대 글: 5887 · 7599 · 7605(통째) · 6033(`startsWith`)
-- [ ] 4검사 · `dist/` · 스크린샷(시안과 같은지)
+- [x] 정밀 시안(폭 560 · 다크 화면 D-T1 구조, 전 · 후 나란히) 확인 — 2026-12-23 사용자 「시안대로」(`/mnt/project-files/b152/v1/`)
+- [x] i18n: `dark.needMigrate` "Dark is in Global — “Create Dark” moves it to Semantic"
+- [x] verify-bind-flow 기대 글: 5887 · 7599 · 7605(통째) · 6033(`startsWith`)
+- [x] 4검사 · `dist/` · 스크린샷(시안과 같은지 — 시안은 실제 빌드 화면으로 찍음)
 - [ ] 실기: Global에 Dark 모드가 있는 파일 → 도구 › Dark mode 띠 새 글 · [Create Dark] → "Move the dark setup?" 그대로
 
 ### B.148 변수 탭 그룹 순서 — 색을 맨 위로 (2026-12-23 사용자 「B」 · §4.6 VK-D1. 번호는 B.147 다음)
