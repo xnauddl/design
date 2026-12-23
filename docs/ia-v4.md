@@ -9299,13 +9299,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기(2026-12-22 사용자 — 45db63c F1 · F3 · F4 pass, F2 fail → SD-D7 5ef6e38 재실기: 안쪽 5개 선택, 규칙대로 · 「352 병합」): 소수 값만 남은 프레임 → 카드 1 소수 줄 · [Select layers] → 캔버스 선택 / 화면 이동 없음
 
 ### B.143 Merge duplicates — 값이 같은 변수 · 스타일 합치기 (2026-12-23 사용자 결정 Q1–Q6 모두 A + 보완 9개 · §4.13 MG-D1–MG-D15. 번호는 B.142 다음 — B.141 유료 결함 · B.142 보안 결함은 다른 스레드)
-- [ ] 명세(이 절 · §4.13 · §6 줄 · `docs/invariants.md` §1-3 · `README.md` 원칙 3 예외 한 줄) 검토 중대 0
-- [ ] 정밀 시안(읽는 중 · 변수 목록 · 스타일 목록 · 건너뜀 묶음 · 무료 잠금 · 빈 상태 · 결과 · 실패 있는 결과) 사용자 확인
-- [ ] `src/lib/mergeDupes.ts`(순수): `mergeKeyOf` · `styleKeyOf` · 묶기 · 기본 남길 것(MG-P5) · 옮길 수 · 건너뜀 이유(MG-P6) + test(별칭 같은 대상/다른 대상 · 한 모드만 다름 · 별칭 vs 직접 값 · 소수 둘째 자리 · 효과 순서 · 보임만 다름 · 원격 제외 · 컬렉션 다름)
-- [ ] `unusedVars.ts` 걷기를 함께 쓰도록 나눔(안 쓰는 변수 찾기 동작 · 수 변화 없음 — 기존 test 그대로 통과)
-- [ ] `code.ts` `MERGE_READ` · `PROGRESS{op: merge-read · merge-check · merge}` · `CANCEL{op: merge-read}` · `MERGE_PLAN` · `MERGE_RUN`(`requirePaid('merge')` · 새 `Feature` `'merge'`) · `MERGE_RESULT` — 다시 읽기 · 본체 먼저 · 인스턴스 안쪽 다시 읽기 · 묶음별 되돌림 · 확인 뒤 지우기 · 끝에 `commitUndo` 한 번
-- [ ] UI: 도구 줄(🔒 없음) · 탭 · 주의 띠 · 묶음 줄 · 라디오 · [⌖] · 아래 줄 · 결과 · 화면 글 `tools.merge*` · `mg.*` · `op.merge`
+- [x] 명세(이 절 · §4.13 · §6 줄 · `docs/invariants.md` §1-3 · `README.md` 원칙 3 예외 한 줄) 검토 중대 0
+- [x] 정밀 시안(읽는 중 · 변수 목록 · 스타일 목록 · 건너뜀 묶음 · 무료 잠금 · 빈 상태 · 결과 · 실패 있는 결과) 사용자 확인
+- [x] `src/lib/mergeDupes.ts`(순수): `mergeKeyOf` · `styleKeyOf` · 묶기 · 기본 남길 것(MG-P5) · 옮길 수 · 건너뜀 이유(MG-P6) + test(별칭 같은 대상/다른 대상 · 한 모드만 다름 · 별칭 vs 직접 값 · 소수 둘째 자리 · 효과 순서 · 보임만 다름 · 원격 제외 · 컬렉션 다름)
+- [x] `unusedVars.ts` 걷기를 함께 쓰도록 나눔(안 쓰는 변수 찾기 동작 · 수 변화 없음 — 기존 test 그대로 통과)
+- [x] `code.ts` `MERGE_READ` · `PROGRESS{op: merge-read · merge-check · merge}` · `CANCEL{op: merge-read}` · `MERGE_PLAN` · `MERGE_RUN`(`requirePaid('merge')` · 새 `Feature` `'merge'`) · `MERGE_RESULT` — 다시 읽기 · 본체 먼저 · 인스턴스 안쪽 다시 읽기 · 묶음별 되돌림 · 확인 뒤 지우기 · 끝에 `commitUndo` 한 번
+- [x] UI: 도구 줄(🔒 없음) · 탭 · 주의 띠 · 묶음 줄 · 라디오 · [⌖] · 아래 줄 · 결과 · 화면 글 `tools.merge*` · `mg.*` · `op.merge`
 - [ ] `mg.undoHint`는 실기 ② 통과 뒤에만 넣는다(MG-P9 — 안 되면 빼고 사용자에게 다시 묻기)
-- [ ] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
-- [ ] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
+- [x] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
+- [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [ ] 실기(사용자, Figma): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)

@@ -7323,8 +7323,8 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   check('S-6b 끝에서 → 처음(선택)으로 돈다', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true');
   await p.click('#tabbtn-tools');
   const rows = await p.$$eval('#toolList .tool-row', (e) => e.map((x) => ({ t: x.dataset.tool, a: x.getAttribute('aria-label'), lock: x.querySelector('.tool-lock')?.textContent ?? '', h: Math.round(x.getBoundingClientRect().height), bt: getComputedStyle(x).borderTopWidth, bb: getComputedStyle(x).borderBottomWidth, r: getComputedStyle(x).borderTopLeftRadius })));
-  check('S-6b 목록 여섯 줄(B.127 스타일 → 변수 · B.106 컴포넌트 만들기 · B.130 Arrange variants 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
-    rows.length === 6 && rows[5].t === 'arrange' && rows[5].lock === '' && rows[5].a === "Arrange variants · Line up a set's variants in a labeled grid · Free" && rows[3].t === 'stv' && rows[3].lock === '' && rows[4].t === 'component' && rows[4].lock === '' && rows[4].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
+  check('S-6b 목록 일곱 줄(B.127 스타일 → 변수 · B.143 Merge duplicates · B.106 컴포넌트 만들기 · B.130 Arrange variants 포함) · 접근성 이름 · 무료면 다크 · 텍스트 스타일만 🔒 · 높이 52 · 아래 선만(카드 아님)',
+    rows.length === 7 && rows[6].t === 'arrange' && rows[6].lock === '' && rows[6].a === "Arrange variants · Line up a set's variants in a labeled grid · Free" && rows[3].t === 'stv' && rows[3].lock === '' && rows[4].t === 'merge' && rows[4].lock === '' && rows[5].t === 'component' && rows[5].lock === '' && rows[5].a === 'Create components · Components and sets from frames inside a frame · Beta · Free' && rows[0].a === 'Brand palette · Steps, harmony and neutrals from a base color' && rows[1].a === 'Dark mode · Fills Dark values by flipping Light colors · Pro' && rows[0].lock === '' && rows[1].lock === '🔒' && rows[2].lock === '🔒' && rows.every((r) => r.h === 52 && r.bt === '0px' && r.bb === '1px' && r.r === '0px'), JSON.stringify(rows));
   check('S-6b 안내 글 · 임시 알림 없음(S-6c1)', (await p.textContent('#toolList .tools-intro')) === 'Creates in the file — no selection needed' && (await p.$('#toolList .tools-temp')) === null);
   const badList = await nestedCards(p);
   check('S-6b 카드 안 카드 0 — 도구 목록', badList.length === 0, badList.join(' · '));
@@ -10553,6 +10553,138 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'STV_PLAN', reqId: rd2.reqId, groups: [], skipped: 0 });
   await p.waitForTimeout(30);
   check('B.127 빈 상태 — 점선 글 · 아래 줄 없음', (await visible(p, '#stvEmpty')) && !(await visible(p, '#stvFoot')) && (await p.$eval('#stvEmpty', (e) => e.textContent.trim())) === 'No local color, text or effect styles');
+  await p.close();
+}
+
+{
+  // B.143 Merge duplicates(ia-v4 §4.13) — 🔒 없는 도구 줄 · 무료도 읽기 · 탭 · 주의 띠 · 묶음 · 라디오 다시 계산 · 건너뜀 · 무료 [Merge] 🔒 · 실행 · 결과 · 빈 상태
+  const shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, name) }); };
+  const m = (id, name, uses, o = {}) => ({ id, name, uses, layerIds: [`L-${id}`], why: [], ...o });
+  const VARS_G = [
+    { key: 'v1', tab: 'vars', kind: 'color', label: '#3B82F6', swatch: '#3b82f6', collection: 'Brand', order: 0, modes: 1, members: [m('a1', 'color/blue/500', 128), m('a2', 'primary', 14), m('a3', 'blue-copy', 2)] },
+    { key: 'v2', tab: 'vars', kind: 'color', label: '#111827', swatch: '#111827', collection: 'Brand', order: 0, modes: 1, members: [m('b1', 'gray/900', 60), m('b2', 'text-dark', 9)] },
+    { key: 'v3', tab: 'vars', kind: 'color', label: '→ color/red/500', swatch: '#ef4444', collection: 'Semantic', order: 1, modes: 2, members: [m('c1', 'color/danger', 22), m('c2', 'color/error', 3)] },
+    { key: 'v4', tab: 'vars', kind: 'num', label: '16', collection: 'Spacing', order: 2, modes: 1, members: [m('d1', 'space/16', 40), m('d2', 'gap-md', 0, { layerIds: [] })] },
+    { key: 'v5', tab: 'vars', kind: 'color', label: '#F59E0B', swatch: '#f59e0b', collection: 'Brand', order: 0, modes: 1, members: [m('e1', 'amber/500', 12), m('e2', 'warning', 4, { why: ['proto'] })] },
+  ];
+  const STY_G = [
+    { key: 's1', tab: 'styles', kind: 'paint', label: '#1C6EF2', swatch: '#1c6ef2', order: 0, members: [m('p1', 'Primary/Default', 210), m('p2', 'Brand/Blue', 18)] },
+    { key: 's2', tab: 'styles', kind: 'textStyle', label: 'Inter 16/24', order: 1, members: [m('t1', 'Body/Medium', 96), m('t2', 'Paragraph', 31), m('t3', 'body copy', 2)] },
+    { key: 's3', tab: 'styles', kind: 'effect', label: 'Drop shadow +1', swatch: 'rgba(0,0,0,.25)', order: 2, members: [m('f1', 'Elevation/2', 33), m('f2', 'Card shadow', 6)] },
+  ];
+  const p = await open(560, 'tools');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.waitForTimeout(30);
+  await shot(p, 'b143-1-tools-list-free.png');
+  const aria = await p.getAttribute('#toolList [data-tool="merge"]', 'aria-label');
+  check('B.143 도구 줄 — 🔒 없음 · 접근성 이름 "{이름} · {설명}"', aria === 'Merge duplicates · One variable or style for each repeated value' && (await p.$$('#toolList [data-tool="merge"] .tool-lock')).length === 0, aria);
+  await p.click('#toolList [data-tool="merge"]');
+  await p.waitForTimeout(40);
+  const rd = (await sent(p, 'MERGE_READ')).at(-1);
+  check('B.143 무료도 들어오면 MERGE_READ(MG-D5) · 잠금 안내 없음 · 주의 띠 늘', !!rd && !(await visible(p, '#toolLock')) && (await visible(p, '#toolMerge .mg-warn')) && (await p.textContent('#toolMerge .mg-warn')) === 'Other files using this library lose removed items');
+  await recv(p, { type: 'PROGRESS', op: 'merge-read', done: 3, total: 12 });
+  await p.waitForTimeout(30);
+  check('B.143 읽는 중 — 진행 띠 글 · [Cancel]', (await p.textContent('#mgProg .row .muted')) === 'Reading file… page 3 / 12' && (await visible(p, '#btnMgCancel')));
+  await shot(p, 'b143-2-reading.png');
+  await p.click('#btnMgCancel');
+  check('B.143 [Cancel] → CANCEL{op: merge-read}', (await sent(p, 'CANCEL')).some((x) => x.op === 'merge-read'));
+  await recv(p, { type: 'MERGE_PLAN', reqId: rd.reqId, vars: [], styles: [], cancelled: true });
+  await p.waitForTimeout(30);
+  check('B.143 멈춤 — "Reading stopped" + [Read again]', (await visible(p, '#mgStopped')) && (await visible(p, '#btnMgReread')));
+  await p.click('#btnMgReread');
+  await p.waitForTimeout(30);
+  const rd2 = (await sent(p, 'MERGE_READ')).at(-1);
+  await recv(p, { type: 'MERGE_PLAN', reqId: rd2.reqId, vars: VARS_G, styles: STY_G });
+  await p.waitForTimeout(40);
+  const tabs = await p.$$eval('#mgTabs [role="tab"]', (e) => e.map((b) => b.textContent));
+  check('B.143 탭 — "Variables 4" · "Styles 3"(건너뜀은 숫자에 안 듦)', JSON.stringify(tabs) === JSON.stringify(['Variables4', 'Styles3']), JSON.stringify(tabs));
+  const heads = await p.$$eval('#mgList .mg-gh', (e) => e.map((x) => x.textContent));
+  check('B.143 묶음 순서(컬렉션 순 → 지울 쓰임 합) · 머리 글', heads[0].startsWith('#3B82F6Brand · 3 variables') && heads[1].startsWith('#F59E0B') === false && heads[1].startsWith('#111827') && heads[2].startsWith('→ color/red/500Semantic · 2 variables · 2 modes') && heads[3].startsWith('16Spacing'), JSON.stringify(heads));
+  check('B.143 안내 · 건너뜀 머리 · 이유 글 · 건너뜀은 Keep/Remove 없음', (await p.textContent('#mgHint')) === 'Same value in every mode — pick one' && (await p.textContent('#mgList .mg-skh')) === 'Skipped 1' && heads[4].includes('Used in a prototype') && (await p.$$eval('#mgList .mg-skh ~ .mg-m .mg-st', (e) => e.map((x) => x.textContent).join(''))) === '');
+  const sum = async () => p.$eval('#mgSum', (e) => e.textContent);
+  const runText = async () => p.$eval('#btnMgRun', (e) => e.textContent);
+  check('B.143 아래 줄 요약 · 무료 🔒 [Merge 4 groups]', (await sum()) === 'Remove 5 · reconnect 28 uses' && (await runText()) === '🔒 Merge 4 groups' && (await p.getAttribute('#btnMgRun', 'aria-disabled')) === 'true', `${await sum()} | ${await runText()}`);
+  await shot(p, 'b143-5-free-locked.png');
+  await p.click('#btnMgRun', { force: true });
+  await p.waitForTimeout(30);
+  check('B.143 무료 [Merge] → 유료 사유 · MERGE_RUN 안 보냄', (await sent(p, 'MERGE_RUN')).length === 0 && (await toastText(p)).length > 0);
+  check('B.143 [⌖] 지울 것 쓰는 레이어 0이면 잠김', (await p.$eval('#mgList [data-mgf="pick:vars:v4"]', (e) => e.getAttribute('aria-disabled'))) === 'true');
+  await p.click('#mgList [data-mgf="pick:vars:v1"]');
+  const selm = (await sent(p, 'SELECT_NODES')).at(-1);
+  check('B.143 [⌖] → SELECT_NODES(지울 것 레이어만)', selm && JSON.stringify(selm.ids) === JSON.stringify(['L-a2', 'L-a3']), JSON.stringify(selm));
+  await p.click('#mgList [data-mgf="r:vars:v1:a2"]');
+  await p.waitForTimeout(30);
+  const st1 = await p.$$eval('#mgList .mg-m', (e) => e.slice(0, 3).map((x) => x.querySelector('.mg-st').textContent));
+  check('B.143 라디오 → Keep/Remove · 요약 바로 다시 셈(다시 읽지 않음)', JSON.stringify(st1) === JSON.stringify(['Remove', 'Keep', 'Remove']) && (await sum()) === 'Remove 5 · reconnect 142 uses' && (await sent(p, 'MERGE_READ')).length === 2, `${JSON.stringify(st1)} ${await sum()}`);
+  await p.click('#mgList [data-mgf="r:vars:v5:e2"]');
+  await p.waitForTimeout(30);
+  check('B.143 건너뜀 묶음 — 이유를 남길 것으로 → 위로 · 꺼진 채', (await p.$$('#mgList .mg-skh')).length === 0 && (await p.$eval('#mgList [data-mgf="sw:vars:v5"]', (e) => e.getAttribute('aria-checked'))) === 'false' && (await runText()) === '🔒 Merge 4 groups');
+  await p.click('#mgList [data-mgf="r:vars:v5:e1"]');
+  await p.waitForTimeout(30);
+  await p.click('#mgList [data-mgf="r:vars:v1:a1"]');
+  await p.waitForTimeout(30);
+  // 유료로 — [Merge] 풀림
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await p.waitForTimeout(30);
+  check('B.143 유료 — 🔒 없음 · 잠금 풀림', (await runText()) === 'Merge 4 groups' && (await p.getAttribute('#btnMgRun', 'aria-disabled')) === null, await runText());
+  await shot(p, 'b143-3-vars.png');
+  await p.evaluate(() => window.scrollTo(0, 9999));
+  await p.waitForTimeout(30);
+  await shot(p, 'b143-3b-vars-scrolled-skipped.png');
+  await p.click('#mgList [data-mgf="sw:vars:v4"]');
+  await p.waitForTimeout(30);
+  check('B.143 스위치 끄기 → 수 줄어듦', (await runText()) === 'Merge 3 groups' && (await sum()) === 'Remove 4 · reconnect 28 uses', `${await runText()} ${await sum()}`);
+  await p.click('#mgTabStyles');
+  await p.waitForTimeout(30);
+  check('B.143 Styles 탭 — 다시 읽지 않음 · 안내 · 종류 글', (await sent(p, 'MERGE_READ')).length === 2 && (await p.textContent('#mgHint')) === 'Same properties — pick one' && (await p.$$eval('#mgList .mg-gh', (e) => e.map((x) => x.textContent))).join('|').includes('Text · 3 styles') && (await runText()) === 'Merge 3 groups');
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await shot(p, 'b143-4-styles.png');
+  check('B.143 카드 안 카드 0', (await nestedCards(p)).length === 0, (await nestedCards(p)).join(' · '));
+  await p.click('#mgTabVars');
+  await p.waitForTimeout(30);
+  await p.click('#btnMgRun');
+  await p.waitForTimeout(30);
+  const run = (await sent(p, 'MERGE_RUN')).at(-1);
+  check('B.143 실행 → MERGE_RUN{tab · 켠 묶음 · 남길 것 · 지울 것}', run && run.tab === 'vars' && run.groups.length === 3 && run.groups[0].key === 'v1' && run.groups[0].keepId === 'a1' && JSON.stringify(run.groups[0].removeIds) === JSON.stringify(['a2', 'a3']) && !run.groups.some((g) => g.key === 'v4' || g.key === 'v5'), JSON.stringify(run));
+  await recv(p, { type: 'PROGRESS', op: 'merge', done: 1, total: 3 });
+  await p.waitForTimeout(30);
+  check('B.143 실행 중 — 진행 띠 "Merging… 1 / 3 groups" · 버튼 잠김 · 탭 잠김', (await p.textContent('#mgProg .row .muted')) === 'Merging… 1 / 3 groups' && (await p.getAttribute('#btnMgRun', 'aria-disabled')) === 'true' && (await p.getAttribute('#mgTabStyles', 'aria-disabled')) === 'true' && !(await visible(p, '#btnMgCancel')));
+  const nRead = (await sent(p, 'MERGE_READ')).length;
+  await recv(p, { type: 'MERGE_RESULT', reqId: run.reqId, tab: 'vars', merged: 2, removed: 3, moved: 25, skipped: [{ name: 'color/danger', why: 'changed' }], failed: [], rows: [{ keep: 'color/blue/500', removed: ['primary', 'blue-copy'], moved: 16 }, { keep: 'gray/900', removed: ['text-dark'], moved: 9 }] });
+  await p.waitForTimeout(40);
+  const res = await p.$$eval('#mgResult .mg-res', (e) => e.map((r) => r.textContent));
+  check('B.143 결과 — ✓ 줄 · skipped 이유 · 묶음 줄 · ⌘Z 안내 없음(MG-P9) · [View variables] [Done] · 다시 읽지 않음', res[0] === '✓ Merged 2 groups · removed 3 · reconnected 25 uses' && res[1] === '1 skipped · Changed since read' && res[2] === 'color/blue/500primary · blue-copy→ 16 uses' && !res.join('').includes('undo') && (await visible(p, '#btnMgView')) && (await runText()) === 'Done' && (await sent(p, 'MERGE_READ')).length === nRead, JSON.stringify(res));
+  await shot(p, 'b143-7-result.png');
+  await p.click('#btnMgRun');
+  await p.waitForTimeout(30);
+  check('B.143 [Done] → 목록을 다시 읽음', (await sent(p, 'MERGE_READ')).length === nRead + 1 && !(await visible(p, '#mgResult')));
+  const rd3 = (await sent(p, 'MERGE_READ')).at(-1);
+  await recv(p, { type: 'MERGE_PLAN', reqId: rd3.reqId, vars: [], styles: STY_G });
+  await p.waitForTimeout(30);
+  check('B.143 빈 상태 — 점선 글 · 아래 줄 없음 · 주의 띠는 남음', (await visible(p, '#mgEmpty')) && !(await visible(p, '#mgFoot')) && (await p.textContent('#mgEmptyText')) === 'No variables with the same value' && (await visible(p, '#toolMerge .mg-warn')));
+  await shot(p, 'b143-6-empty.png');
+  // 실행 중 묶음 밖 예외 → 실패 Toast · 목록 다시 읽음(MG-P7 예외)
+  await p.click('#mgTabStyles');
+  await p.waitForTimeout(30);
+  await p.click('#btnMgRun');
+  await p.waitForTimeout(30);
+  const run2 = (await sent(p, 'MERGE_RUN')).at(-1);
+  const nRead2 = (await sent(p, 'MERGE_READ')).length;
+  await recv(p, { type: 'ERROR', op: 'MERGE_RUN', reqId: run2.reqId, message: 'boom' });
+  await p.waitForTimeout(40);
+  check('B.143 실행 ERROR → "Merge duplicates failed" · 목록 다시 읽음', (await toastText(p)).includes('Merge duplicates failed') && (await sent(p, 'MERGE_READ')).length === nRead2 + 1);
+  const rd4 = (await sent(p, 'MERGE_READ')).at(-1);
+  await recv(p, { type: 'MERGE_PLAN', reqId: rd4.reqId, vars: VARS_G, styles: STY_G });
+  await p.waitForTimeout(30);
+  await p.click('#btnMgRun');
+  await p.waitForTimeout(30);
+  const run3 = (await sent(p, 'MERGE_RUN')).at(-1);
+  await recv(p, { type: 'MERGE_RESULT', reqId: run3.reqId, tab: 'styles', merged: 0, removed: 0, moved: 0, skipped: [], failed: [{ name: 'Paragraph', message: 'x', unrestored: 1 }, { name: 'Card shadow', message: 'y' }], rows: [] });
+  await p.waitForTimeout(30);
+  const res2 = await p.$$eval('#mgResult .mg-res', (e) => e.map((r) => r.textContent));
+  check('B.143 g = 0 — "Nothing merged" · "2 failed" · Styles는 [View variables] 없음', res2[0] === 'Nothing merged' && res2[1] === '2 failed' && !(await visible(p, '#btnMgView')), JSON.stringify(res2));
+  await shot(p, 'b143-9-result-none.png');
   await p.close();
 }
 

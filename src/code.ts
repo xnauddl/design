@@ -13,6 +13,7 @@ import { clusterTextStyles, nameTextStyles, splitDecimalClusters, tsSig, anchorO
 import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, resetFontWait, unbindDeleted, type LocalMains } from './lib/bind';
 import { userRadiusKeys } from './lib/sameValue';
 import { deleteUnusedVariables, scanUnusedVariables } from './lib/unusedVars'; // 안 쓰는 변수 찾기(docs/unused-vars.md)
+import { readMergePlan, runMerge } from './lib/mergeIo'; // 도구 탭 Merge duplicates(ia-v4 §4.13 — B.143)
 import { collectionTiers, collectionTierInfo, ownedCollection, ownedCollections, ownedIds } from './lib/collectionRoles';
 import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept, clearRole } from './lib/rename';
 // ResolvedType·ScopeName은 변수 편집기(toValueCell)와 함께 걷혔다 — origin/main은 그 자리를
@@ -64,6 +65,7 @@ let devTier: Tier = 'free'; // 개발용 강제 티어(검증 키가 없을 때�
 let cache: LicenseCache | null = null; // 검증된 라이선스 캐시(우선)
 let bindCancel = false; // UX6: 진행 중 바인딩 취소 플래그
 let importCancel = false; // JSON 가져오기 쓰기 취소(docs/json-import.md §2 ④)
+let mergeCancel = false; // Merge duplicates 읽기 취소(ia-v4 §4.13 — CANCEL{op: 'merge-read'}, unusedCancel과 따로)
 let unusedCancel = false; // 안 쓰는 변수 읽기 · 다시 확인 취소(docs/unused-vars.md §5 — bindCancel과 따로)
 let bindCancelTurn = 0; // B.134 RS-D3 — [취소]가 온 때의 찾기 차례. 잠금을 기다리던 찾기도 이 차례 이하면 걷지 않는다
 let bindFindTurn = 0; // 찾기(preview) 요청 차례(IA v4 §7) — 더 새 찾기가 있을 때만 앞 찾기를 버린다
@@ -149,6 +151,16 @@ async function paidSemanticTarget(collectionId: string | undefined): Promise<boo
   if (isPaid() || !collectionId) return false;
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   return ownedCollection(cols, 'semantic')?.id === collectionId;
+}
+
+/** Merge duplicates 끝(ia-v4 §4.13 "끝") — 쓰기가 있었으면 syncHiding(변수 탭) → commitUndo 한 번(MG-D8). */
+async function finishMerge(tab: 'vars' | 'styles', wrote: boolean): Promise<void> {
+  if (!wrote) return;
+  try {
+    if (tab === 'vars') await syncHiding(); // S-3b
+  } finally {
+    commitUndo(figma);
+  }
 }
 
 /** Paid 게이트: 아니면 PREMIUM_REQUIRED 안내 후 false. (미리보기/탐색은 호출 전에 허용) */
@@ -854,6 +866,10 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           importCancel = true; // JSON 가져오기 — 이미 만든 것은 남기고 남은 줄은 하지 않는다(docs/json-import.md §2)
           break;
         }
+        if (msg.op === 'merge-read') {
+          mergeCancel = true; // Merge duplicates 읽기만(ia-v4 §4.13 — 실행은 취소 없음)
+          break;
+        }
         if (msg.op === 'unused') {
           unusedCancel = true; // 안 쓰는 변수 읽기 · 확인만 — 찾기(bindCancel)는 건드리지 않는다(docs/unused-vars.md §5)
           break;
@@ -1264,6 +1280,34 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         }
         post({ type: 'STV_RESULT', ...rid(msg), connected: r.connected, created: r.created, reused: r.reused, skipped: r.skipped, failed: r.failed });
         if (r.changed) await postPrereq();
+        break;
+      }
+      case 'MERGE_READ': {
+        // Merge duplicates 읽기(ia-v4 §4.13 — 무료 · 쓰지 않음). 진행 PROGRESS{op: 'merge-read'} · 취소 CANCEL{op: 'merge-read'}.
+        mergeCancel = false;
+        const r = await readMergePlan({ onProgress: (done, total) => post({ type: 'PROGRESS', op: 'merge-read', done, total }), cancelled: () => mergeCancel });
+        post({ type: 'MERGE_PLAN', ...rid(msg), vars: r.vars, styles: r.styles, ...(r.cancelled ? { cancelled: true as const } : {}) });
+        break;
+      }
+      case 'MERGE_RUN': {
+        // 합치기(Pro — MG-D5). ① 다시 읽기 → 묶음마다 옮기기 · 되돌림 · 지우기. finally = syncHiding · commitUndo 한 번(MG-D8),
+        // 정상 끝이면 결과 → postPrereq(STV_RUN과 같은 순서). 묶음 밖 예외는 ERROR(실패 Toast — UI가 목록을 다시 읽는다).
+        if (!requirePaid('merge', msg.reqId)) break;
+        resetFontWait(); // 글꼴을 처음부터 다시 기다린다(ia-v4 §4.13 "글꼴")
+        let wrote = false;
+        try {
+          const r = await runMerge(msg.tab, msg.groups, {
+            onProgress: (done, total) => post({ type: 'PROGRESS', op: 'merge-check', done, total }),
+            onGroup: (done, total) => post({ type: 'PROGRESS', op: 'merge', done, total }),
+            wrote: () => { wrote = true; },
+          });
+          await finishMerge(msg.tab, wrote);
+          wrote = false;
+          post({ type: 'MERGE_RESULT', ...rid(msg), tab: msg.tab, merged: r.merged, removed: r.removed, moved: r.moved, skipped: r.skipped, failed: r.failed, rows: r.rows });
+          if (r.merged || r.failed.length) await postPrereq();
+        } finally {
+          if (wrote) await finishMerge(msg.tab, true);
+        }
         break;
       }
       case 'AV_PEEK': {
