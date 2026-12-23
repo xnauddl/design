@@ -1992,6 +1992,23 @@ test('bindSelection — 진행률 보고 + 취소(UX6)', async () => {
   assert.equal(res2.bound, 50);
 });
 
+test('bindSelection 찾기 — 걷기 전 단계에서도 양보 뒤 취소(ia-v4 §7 SP-D1) · 받은 메인을 그대로 걷는다(SP-D4)', async () => {
+  installFigma();
+  await createTokens([{ name: 'color/0066ff', category: 'color', sources: ['fill'], value: '#0066ff' }], 16);
+  const mk = (id) => ({ type: 'RECTANGLE', id, name: id, fills: [{ type: 'SOLID', color: { r: 0, g: 0.4, b: 1 } }], layoutMode: 'NONE', setBoundVariable() {} });
+  let yields = 0;
+  const r1 = await bindSelection([mk('a')], false, { onProgress: () => {}, shouldCancel: () => true, yieldToEvents: () => { yields++; return Promise.resolve(); } });
+  assert.equal(r1.cancelled, true);
+  assert.equal(r1.candidates, undefined); // 걷지 않음
+  assert.equal(yields, 1);
+  // 받은 메인(선택 밖 단위 루트)도 걷는다 — collectLocalMains를 다시 하지 않는다
+  const extra = mk('extra');
+  const mains = { units: [{ id: 'u', name: 'U', page: '', roots: [extra] }], mainOf: new Map(), remote: new Set(), hiddenMains: [] };
+  const r2 = await bindSelection([mk('b')], false, {}, { mains });
+  assert.ok(r2.candidates.some((c) => c.nodeId === 'extra'), JSON.stringify(r2.candidates.map((c) => c.nodeId)));
+  assert.ok(r2.candidates.some((c) => c.nodeId === 'b'));
+});
+
 test('previewCreateTokens — 변수 생성 없이 생성/갱신 예정 집계', async () => {
   const figma = installFigma();
   const tokens = [
