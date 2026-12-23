@@ -176,6 +176,9 @@ test('§8-6 대비 4.5:1 — 예외는 §9 목록의 짝만', () => {
     ...['success', 'warning', 'error', 'info'].map((s) => [C(`state-${s}`), C(`state-${s}-subtle`)]),
     [C('text-on-primary'), C('primary')],
     [C('text-inverse'), C('surface-inverse')],
+    [C('tab-active-text'), C('tab-active-bg')], // B.145 DK-D15
+    [C('text-secondary'), C('interactive-hover')], // B.145 DK-D14 — hover 줄 보조 글 4.65:1
+    [C('text-primary'), C('surface-selected')], // B.145 DK-D14 ③ — 고른 줄 글자
     [C('text-inverse'), C('state-error-solid')],
     [C('text-inverse'), C('state-error-hover')],
     [C('text-inverse'), C('state-success-solid')],
