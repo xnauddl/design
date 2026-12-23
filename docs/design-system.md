@@ -131,7 +131,7 @@
 | Information | `color-state-info` | dark-blue-text | 안내 글자와 아이콘(ⓘ 필수 — DS-D8) |
 | | `color-state-info-subtle` | dark-blue-50 | 안내 알림 바탕 |
 | | `color-state-info-border` | dark-blue-300 | 안내 알림 테두리 |
-| Interactive | `color-interactive-hover` | dark-raised | 누를 수 있는 것을 hover할 때 바탕 |
+| Interactive | `color-interactive-hover` | dark-hover | 누를 수 있는 것을 hover할 때 바탕(B.145 DK-D14 — 창 바탕보다 두 단계 밝게) |
 | | `color-interactive-focus` | dark-blue | 키보드 포커스 링 · 체크된 체크박스 · 고르개 테두리 |
 | | `color-interactive-focus-hover` | dark-blue-text | 포커스 색 위 hover · 링크 hover |
 | | `color-interactive-focus-subtle` | dark-blue-50 | 입력 칸 포커스의 옅은 띠 |
@@ -316,6 +316,7 @@
 | DK-D9 | **그림자는 검정 기준으로 진하게**(§3.5 값): 어두운 바탕에서 옅은 그림자가 보이지 않아서. |
 | DK-D10 | **어두운 면(`color-surface-inverse` #1E1E1E)은 창 바탕과 1.19:1이라 구분 용도로 쓰지 않는다**(2026-12-02 사용자 결정). 툴팁(`.ds-tip` · `.vt-tip` 등)은 그대로 #1E1E1E(그림자로 떠 보임 — Figma 자체 툴팁 톤). **진한 배지 `.ds-badge--solid` · `--dot` 기본(연결 트리 "N" `.bv-new` · 최소화 숫자 원)은 `color-primary` 바탕 + `color-text-on-primary`**(DS-O6과 같은 짝). **도구 › 다크 모드 비교(§6.4 Dark Compare Row)는 새 Component 토큰**: Light 열 머리 · 칸 = `dk-light-bg`(#F5F5F5 — `global.neutral-100`) 띠 + 글 `dk-light-text`(#333333 — `global.neutral-800`) · Light 칸 견본 테두리 `dk-light-outline`(`global.black-a15` — 흰 15% `swatch-outline`은 밝은 띠에서 사라짐), Dark 열 머리 · 칸 = `dk-dark-bg`(#1E1E1E — `global.dark-inverse`) 띠 + 글 `dk-dark-text`(흰색). 두 기둥이 창 바탕과 12.8:1 · 1.19:1로 갈려 Light / Dark가 바로 구분된다(2026-12-01 "구분이 안 됨" 지시 유지). |
 | DK-D11 | **상태 숫자 원(`.ds-badge--dot.ds-badge--success` · `--error` — 최소화 배지)의 채움은 진한 색**: 성공 `color-state-success-solid`(새 Semantic → `global.dark-success-solid` #1F7A50 — 흰 글자 5.31:1), 오류 `color-state-error-solid`(DK-D7). 밝은 상태 글자색(#4CC38A 2.22:1 · #F0706A 2.90:1)에 흰 글자를 얹지 않는다. |
+| DK-D14 | **hover 바탕을 더 밝게**(B.145, 2026-12-23 사용자 「B」): `color-interactive-hover`를 `dark-raised` #383838에서 새 Global `dark-hover` #444444로 옮긴다 — 창 바탕 #2C2C2C 위에서 차이가 작아 잘 안 보였다. 고른 줄(`color-surface-selected` → `dark-selected`)은 #404040 → #4A4A4A로 올려 **바탕 #2C2C2C < 입력 칸 #383838 < hover #444444 < 고른 줄 #4A4A4A** 순서를 지킨다(Q1 — hover가 고른 줄보다 밝으면 고름이 덜 보임). 토큰만 바꾸므로 hover · 고름을 쓰는 모든 곳(도구 목록 · 변수 목록 · 트리 · 메뉴 · 단추 · 별칭 고르개 · 돌기 테두리 · 지난 단계 원)이 함께 바뀐다. hover 바탕 #444444는 줄 구분선(`dark-border` #444444)과 같은 값이라 hover한 줄의 아래 선은 바탕에 묻힌다 — 받아들인다(줄 전체가 밝아져 위치는 보임). 화면 코드 · 클래스는 바꾸지 않는다. |
 
 ### 4.1 다크 Global (확인값 · 추정값)
 
@@ -328,8 +329,9 @@
 | `dark-text-3` | #898989 | 확인(`color/gray/400`) | text-tertiary |
 | `dark-blue` | #0C8CE9 | 확인(`color/Blue/500`) | primary · interactive-focus · nav-selected-badge-bg |
 | `dark-chip` | #394360 | 확인(`color/Blue/1000`) | chip-value-bg · disabled-bg · mk-mark-bg |
-| `dark-raised` | #383838 | 추정 | surface-secondary · interactive-hover |
-| `dark-selected` | #404040 | 추정 | surface-selected |
+| `dark-raised` | #383838 | 추정 | surface-secondary |
+| `dark-hover` | #444444 | 추정(B.145 DK-D14) | interactive-hover |
+| `dark-selected` | #4A4A4A | 추정(B.145 DK-D14 — #404040에서 올림) | surface-selected |
 | `dark-inverse` | #1E1E1E | 추정 | surface-inverse(툴팁 — 글자는 흰색 그대로) · dk-dark-bg (DK-D10) |
 | `dark-border-strong` | #555555 | 추정 | border-strong · checker-color(투명 무늬 칸 — 바탕 `color-surface-primary` #2C2C2C와 어두운 바둑판이 된다. 정한 것) |
 | `dark-blue-hover` | #0A7AD0 | 추정 | primary-hover |
