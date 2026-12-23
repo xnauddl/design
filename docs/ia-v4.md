@@ -9173,10 +9173,10 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.148 변수 탭 그룹 순서 — 색을 맨 위로 (2026-12-23 사용자 「B」 · §4.6 VK-D1. 번호는 B.147 다음)
 - [x] 정할 것 · 대략 시안 `/mnt/project-files/b148/rough/b148-rough.png`(지금 ↔ 뒤, Global 예)
-- [ ] `src/lib/varTable.ts` `orderCollections` rank를 Global 0 · Semantic 1 · Component 2 · 없음 3으로 · 주석(VK-D2)
-- [ ] `src/lib/varKind.ts` `VAR_KIND_ORDER`를 `['color', 'gap', 'radius', 'size', 'stroke', 'opacity', 'text', 'other']`로 · 주석(§4.6) 순서 글도 함께
-- [ ] test: `pure.test.mjs` paletteGroups(2546) · paletteTree(2564–2577 · 2581–2583 주석 "색보다 간격이 앞") 기대 값을 새 순서로 · 컬렉션 순서 기대 값: orderCollections 2091–2093(제목 "C → S → G"도) · buildList 2120–2123 · aliasCandidates 2304 · 2310 · 검색 라벨 2548 · sidebarCollections 2598
-- [ ] verify-bind-flow: "9 Global 표 — 종류 순서 간격 → 반경 → 색"(275 · 278)을 색 → 간격 → 반경으로 · 새 변수 팝업 타입 기본(360 "첫 그룹 = 숫자")을 COLOR로 · 컬렉션 순서 검사: 사이드바 269 · 처음 고른 컬렉션 271(→ g) · 검색 341 · 키보드 End · Enter 432–442(마지막이 펼친 Semantic이 되어 다시 짬) · 툴팁 444
+- [x] `src/lib/varTable.ts` `orderCollections` rank를 Global 0 · Semantic 1 · Component 2 · 없음 3으로 · 주석(VK-D2)
+- [x] `src/lib/varKind.ts` `VAR_KIND_ORDER`를 `['color', 'gap', 'radius', 'size', 'stroke', 'opacity', 'text', 'other']`로 · 주석(§4.6) 순서 글도 함께
+- [x] test: `pure.test.mjs` paletteGroups(2546) · paletteTree(2564–2577 · 2581–2583 주석 "색보다 간격이 앞") 기대 값을 새 순서로 · 컬렉션 순서 기대 값: orderCollections 2091–2093(제목 "C → S → G"도) · buildList 2120–2123 · aliasCandidates 2304 · 2310 · 검색 라벨 2548 · sidebarCollections 2598
+- [x] verify-bind-flow: "9 Global 표 — 종류 순서 간격 → 반경 → 색"(275 · 278)을 색 → 간격 → 반경으로 · 새 변수 팝업 타입 기본(360 "첫 그룹 = 숫자")을 COLOR로 · 컬렉션 순서 검사: 사이드바 269 · 처음 고른 컬렉션 271(→ g) · 검색 341 · 키보드 End · Enter 432–442(마지막이 펼친 Semantic이 되어 다시 짬) · 툴팁 444
 - ia-v3 §4.4 "종류별 구역"(1129 옛 순서)은 ia-v4가 대체한 절이라 고치지 않는다.
-- [ ] 4검사 · `dist/` · 스크린샷(Global · Semantic 사이드바 + 목록)
+- [x] 4검사(tsc · test 1208 · i18n · verify 1661) · `dist/` · 스크린샷(정밀 시안 = 실제 ui.html 렌더 `/mnt/project-files/b148/b148-precise.png`). verify는 다른 컬렉션 줄을 찾을 때 그 컬렉션을 고르는 `showVarRow`를 더함(`openDetailOf` · `rightClick`)
 - [ ] 실기(사용자)
