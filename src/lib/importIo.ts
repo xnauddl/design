@@ -8,6 +8,7 @@ import { exportModeKey } from './exporters';
 import { fontStyleForWeight } from './textStyles';
 import { scopesOf, setScopes } from './hiddenScopes';
 import { IMPORTED_KEY, MANUAL_KEY, scopesForNew } from './varKind';
+import { recordImportedDark } from './themeApply';
 
 type Alias = { type?: string; id?: string };
 const isAlias = (x: unknown): x is VariableAlias => !!x && typeof x === 'object' && (x as Alias).type === 'VARIABLE_ALIAS';
@@ -175,6 +176,7 @@ export async function applyImport(
         const mid = modeIdFor(col, r.mode);
         if (!mid) { res.failed.push({ name: `${r.name} · ${r.modeName ?? r.mode}`, reason: { key: 'import.failMode', vars: { mode: capMode(r.mode) } } }); continue; }
         target.setValueForMode(mid, value);
+        if (r.tier === 'semantic') recordImportedDark(target, col, mid); // JSON의 Dark 값은 [Create Dark]가 덮어쓰지 않게(B.146 NS-D8)
         if (r.group === 'diff') res.updated++;
         else res.created++;
       } else if (r.group === 'diff' && exVar) {
@@ -190,7 +192,7 @@ export async function applyImport(
         if (r.description) v.description = r.description;
         const pd = v as unknown as { setPluginData?: (k: string, val: string) => void };
         pd.setPluginData?.(MANUAL_KEY, '1');
-        if (r.tier === 'semantic') pd.setPluginData?.(IMPORTED_KEY, '1');
+        pd.setPluginData?.(IMPORTED_KEY, '1'); // Semantic(JI-D10) · Global(다크 후보 — B.146 NS-D7)
         made.set(r.name, v);
         res.created++;
       }
