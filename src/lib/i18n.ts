@@ -1251,7 +1251,7 @@ export const STRINGS: Record<string, string> = {
   'dark.upToDate': 'Dark is all connected{scalePart}{keptPart}',
   'dark.nothing': 'No Semantic to connect — none point to Global',
   'dark.unfilled': '{n} Semantic without Dark — press “Create Dark”',
-  'dark.needMigrate': 'Dark sits in Global — “Create Dark” moves it',
+  'dark.needMigrate': 'Dark is in Global — “Create Dark” moves it to Semantic',
   'dark.migrateTitle': 'Move the dark setup?',
   'dark.migrateBody': 'Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed.',
   'dark.migrateLayers': ' Layers connected straight to Global won\'t change in Dark. “Connect” (Pro) can switch them.',
