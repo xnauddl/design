@@ -1077,6 +1077,49 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **DM-D3 그대로 두는 것:** 띠가 보이는 조건(`renderDarkNotice` — 전제 띠가 없고 `darkOld`) · [Create Dark] 잠금 없음 · 비교 목록 숨김 · 옮기기 확인 팝업(`dark.migrateTitle` "Move the dark setup?" · `dark.migrateBody` · `dark.migrateLayers` · `dark.migrateLost` · `dark.migrateUndo` · `dark.migrateGo`) · 플러그인 판정(ia-v3 13.7 D-T1) · 만들기 화면 다크 단계 `wizard.seq.darkMigrate`. 한국어 원문 칸(부록 B.125 키 표)은 그대로 둔다(EN-Q3).
 - **DM-D4 바뀌는 곳(구현 PR):** `src/lib/i18n.ts` `dark.needMigrate` 한 줄 · `scripts/verify-bind-flow.mjs` 기대 글(띠 글을 통째로 견주는 5887 · 7599 · 7605, 앞부분만 보는 6033 `startsWith('Dark sits in Global')` → `startsWith('Dark is in Global')`) · `dist/`. 단위 테스트(`test/*.mjs`)에는 이 글을 기대하는 곳이 없다(2026-12-23 확인).
 
+### 2.23 Dark 대상 넓히기 — 막히는 흐름 고침 (B.154, 2026-12-23 사용자 결정)
+
+계기: 게시 전 사용 흐름 점검(`/mnt/project-files/flow-audit/flow-audit-2026-12-23.md`, main b5209d7 — 목 재현)에서 [Create Dark]가 막히거나 조용히 다른 결과를 내는 경우를 찾았다. ① 플러그인 Semantic이 **사용자 팔레트**(플러그인 표시 없는 계층 1 컬렉션의 값 하나짜리 색)만 가리키면 대상이 0이라 새 Dark 모드를 다시 지우고(`themeApply.ts` 784), 변수 탭 [Match aliases] 띠는 Dark 모드가 없어 숨는다(`uaState` 1173 → `countUserAliasFix` 0) — 빠져나갈 안내가 없다. 레이어에서 만들기의 사용자 Global 재사용(§2.13 13.6)과 JSON 가져오기(별칭 대상을 사용자 컬렉션에서 찾음 — `importIo.ts` 135)로 이 상태에 닿는다. ③ 쓰임은 이름이 정확히 `color/{쓰임}/…`(소문자 · 세 마디 이상)일 때만 읽어(`useOfRoleName` `darkRules.ts` 212) `color/Background/default` · `color/Text/default` · `color/Primary` · `bg/default`는 쓰임을 모른 채 글자 쪽 규칙(7 · 8)으로 칠해지고 성공으로 끝난다. ④ JSON의 Semantic이 날 색 값만 가지면 [Create Dark] · [Match aliases]가 건너뛰고(별칭이 아님 — `collectTargets` 251), 경고 "No Semantic to connect — none point to Global"만 보인다. ⑥ Semantic에 "Dark mode"처럼 다른 이름의 어두운 모드가 있으면 무시하고 "Dark"를 새로 만든다(`ensureDarkMode` — 이름이 정확히 Dark인 모드만 찾음). ⑦ [Match aliases]로 맞춘 사용자 팔레트 역할은 다크 비교 목록에 나오지 않는다(`collectTargets`가 플러그인 Global을 가리키는 것만 봄). 결정: 2026-12-23 사용자 — 범위 ①–⑦ 모두 게시 전(B.153 다음) · Q1 A · Q3 A · Q4 A · Q6 A(후보가 하나면 묻지 않음 · 여럿이면 띠, 후보 = 이름에 dark · night · dim이 든 모드) · 안내는 그 경우에만 한 줄에 하나 · 대략 시안 `/mnt/project-files/b154/rough/v2/b154-rough-v2.png`(그림 1 · 2 — 「시안대로」). ②(요금제 안내) · ⑤(JSON 세트)는 B.156, 사용자 "Global" 이어받기 막기는 B.155(같은 시안 그림 3 · 4). 규칙 DU-D1–DU-D10.
+
+**용어(이 절):** **플러그인 대상** = 지금 대상(플러그인 Semantic 색 역할 R의 기본 칸이 플러그인 Global 변수 G를 가리킴). **팔레트 대상** = 플러그인 Semantic 색 역할 R의 기본 칸이 **사용자 팔레트 변수** U를 가리킴 — U는 색 · 플러그인 컬렉션이 아닌 컬렉션 · 그 컬렉션 계층 1(`collectionTiers`) · 모든 모드 값이 같은 직접 색(`singleColor`) — B.104 UA-D1의 U와 같은 조건. **날 색 역할** = 플러그인 Semantic 색 역할의 기본 칸이 별칭이 아닌 직접 색. 셋 모두 직접 만든 변수는 지금처럼 뺀다(`skipManual` — 가져온 변수는 넣음, NS-D7).
+
+- **DU-D1 팔레트 대상도 [Create Dark]가 채운다(Q1 A · ①).** `collectTargets`(다크)가 플러그인 대상과 **팔레트 대상**을 함께 모은다. 플러그인 Global이 없어도 팔레트 대상은 모은다(지금은 Global이 없으면 빈 목록 — 쓸 Global 단계가 필요할 때 `ensureOwnedCollection(…, 'global')`로 만든다). 규칙 · 목표색 · 서피스 순번 · 대비 하한은 플러그인 대상과 같다 — 입력 hex는 U의 값, 서피스 순번은 두 대상 전체의 규칙 3 값으로 한 번 정한다.
+  - **Dark 칸이 가리킬 변수:** 목표가 없는 규칙(1 · 2 · 5 — Light와 같은 색)은 **U 그대로**. 목표가 있으면 B.104 UA-D5와 같은 후보 순서로 맞춘다 — ① U가 든 사용자 컬렉션의 값 하나짜리 불투명 색(이름순) ② 플러그인 Global 후보(`matchCandidates`). 맞는 것이 없으면 플러그인 Global에 새 단계 하나(`nameColorsByHue` 이름 · U의 용도 — `fixUserAliases`의 새 변수와 같음). **사용자 팔레트 값 · 이름은 바꾸지 않는다.**
+  - **전체 스케일(DK-D7 · DK-D20)은 플러그인 대상의 계열에만** — 팔레트 대상 때문에 50–950 단계를 채우지 않는다(필요한 단계만 하나씩).
+  - **기록:** 플러그인 대상과 같은 `dsl.darkPick` 칸 기록(`by: 'calc'` · `l` = 기본 칸 · `d` = `alias:{쓴 변수 id}`). 다시 실행할 때 `calc` · `user` 판정(Light가 바뀌었는가 · 직접 고쳤는가)도 같다.
+  - **[Match aliases](B.104)와 나눔:** 팔레트 대상의 Light 방향(어두운 기준이 아닌 파일에서 Dark 칸을 채우는 일 — UA-D2 ①)은 이제 [Create Dark]가 맡는다. `collectUserAliasTargets`는 **어두운 기준 방향(`dir: 'dark'` — `dsl.uaDark` 표시가 있는 역할, B.103 [Create Light] 뒤)만** 모은다. 그래서 띠 수 · 실행은 그 역할만 센다(어두운 기준이 아니면 보통 0 — 띠 없음). 이미 [Match aliases]로 맞춘 Light 방향 역할(기록 `user`)은 [Create Dark]가 "직접 고친 Dark"로 두고 "{k} edited Semantic kept"로 센다(지금 `user` 규칙).
+  - **어두운 기준 판정(B.103 LS-D1):** `darkSourceOf`는 팔레트 대상의 배경도 함께 본다(같은 중앙값 규칙). [Create Light]의 대상(`collectTargets(…, 'light')`)은 지금처럼 플러그인 대상만 — 팔레트 대상은 지금처럼 `dsl.uaDark` 표시 → [Match aliases] 어두운 기준 방향이 맡는다.
+- **DU-D2 쓰임 읽기 — 대소문자 · 흔한 낱말(Q3 A · ③).** `useOfRoleName`을 바꾼다: 이름을 `/`로 나눠 마디마다 소문자로 보고, 첫 마디가 `color`면 뺀 뒤, **앞에서부터 처음으로 아래 표에 맞는 마디**의 쓰임(마디 전체가 낱말과 같을 때만 — 부분 일치 아님). 맞는 마디가 없으면 **쓰임 모름**.
+
+  | 쓰임 | 마디 낱말 |
+  |---|---|
+  | background | `background` · `bg` · `surface` |
+  | text | `text` · `fg` · `foreground` |
+  | icon | `icon` |
+  | border | `border` · `stroke` · `outline` |
+  | shadow | `shadow` |
+
+  예: `color/background/default` → background(지금과 같음) · `color/Background/default` → background · `bg/default` → background · `brand/bg/primary` → background · `color/Text/Primary` → text · `color/Primary` · `brand/primary` · `color/Blue/500` → 모름. 플러그인이 짓는 이름(`color/{쓰임}/{상태}` — 쓰임 다섯, `usageRoles.ts` `ColorUse`)은 결과가 지금과 같다. `isInverseRoleName` · `isBrandRoleName` · `isDisabledRoleName` · `isSubtleRoleName`은 그대로. 같은 함수를 쓰는 곳(다크 · [Create Light] · [Match aliases] · 어두운 기준 판정)이 함께 바뀐다.
+- **DU-D3 쓰임 모름은 건너뛴다(Q3 A · ③).** 쓰임을 모르는 역할은 다크 · 라이트 · [Match aliases] 대상이 아니다(투명색이어도 — 규칙 1로 넘기지 않음). Dark 칸을 쓰지 않고(새 Dark 모드를 만든 실행이면 Figma가 복사한 Light 값 그대로) 기록도 남기지 않는다. 비교 목록에는 줄로 보이고(DU-D7) 결과 글에 센다(DU-D8). 날 색이면서 쓰임 모름이면 DU-D4의 바꾸기도 하지 않는다(건드리지 않음).
+- **DU-D4 날 색 역할은 먼저 같은 색의 Global을 가리키게(Q4 A · ④).** [Create Dark] 실행 처음(모드 ensure 뒤 · 목표 계산 전)에 쓰임을 아는 날 색 역할마다 기본 칸 값과 **같은 색**(hex · 투명도 — `colorKey`가 같음)인 플러그인 Global 색 변수를 찾는다(후보 = `matchCandidates`와 같은 거름 — 직접 만든 변수 · `dark/` 이름 제외, 가져온 변수 포함 · 이름순 첫 것). 없으면 플러그인 Global에 새로 만든다(`nameColorsByHue` 이름 · 용도는 R의 용도 · 투명도 그대로). 그 변수의 별칭을 R의 **기본 칸에만** 쓴다(다른 모드 칸 · 이름 · 용도는 그대로 — 보이는 색은 같다). 그 뒤 R은 플러그인 대상이다. 한 실행 안에서 같은 색은 한 변수로 모은다. 같은 ⌘Z 한 번으로 되돌린다(지금 다크 실행 묶음). [Create Light] · [Match aliases]는 날 색 역할을 바꾸지 않는다(지금처럼 건너뜀 — 비교 목록 줄 안내는 [Create Dark] 기준).
+- **DU-D5 Dark로 쓸 모드 — 후보(Q6 A · ⑥).** 플러그인 Semantic에서 "Dark 모드"를 정하는 판정을 한 함수(`darkModeOf(semantic)`)로 모은다. 순서:
+  1. 기본이 아니고 이름이 정확히 `Dark`(앞뒤 공백 · 대소문자 무시 — `findModeByName`)인 모드 → 그 모드(지금과 같음 — 후보를 보지 않는다).
+  2. 그 컬렉션에 저장된 고른 모드(DU-D6 — 플러그인 데이터 `dsl.darkMode` = 모드 id)가 아직 있으면 → 그 모드.
+  3. **후보** = 기본이 아니고 이름(소문자)에 `dark` · `night` · `dim` 중 하나가 **들어 있는** 모드(부분 일치 — 예 "Dark mode" · "Night" · "dimmed"). 후보가 **하나면 그 모드**(묻지 않음 · 이름은 바꾸지 않음).
+  4. 후보가 둘 이상이면 → **고르기 전**(DU-D6). 후보가 없으면 → Dark 모드 없음(지금처럼 [Create Dark]가 `Dark` 모드를 더함).
+  이 함수를 쓰는 곳: [Create Dark](`ensureDarkMode` · 옮기기 판정 · 끝의 기본 모드 Light 이름(ML-D1)) · [Create Light] · `darkList` · `countDarkUnfilled` · `darkPrereq` · `uaState`(B.104) · `recordImportedDark`(NS-D8). JSON 가져오기의 `dark` 모드 세트(JI-D5)는 플러그인 Semantic에서 이 함수의 모드가 있으면 그 모드 칸에 쓴다(없으면 지금처럼 `Dark` 모드를 더함). 기본 모드 이름이 Dark인 거절(`dark.errSameMode`)은 그대로 1의 판정만 본다. 고른 모드 칸에 이미 있는 값은 지금 규칙대로 "직접 고친 Dark"(`user` — 비교 목록 "Custom")로 두고 덮어쓰지 않는다.
+- **DU-D6 후보가 여럿이면 — 다크 화면 띠로 고른다(Q6 A · 시안 그림 2).** `darkModeOf`가 "고르기 전"이면 다크 화면 알림 띠(`#darkNotice` 자리 — 한 띠에 한 글, 옛 구조 `darkOld` 다음 · 어두운 기준보다 앞)에 새 글 `dark.pickMode` **"Semantic has {n} dark modes — which one is Dark?"** + 링크 단추 후보마다 `dark.useMode` **"Use “{mode}”"**(모드 목록 순) + `dark.addMode` **"Add a new Dark mode"**. 링크는 띠 안 글 아래 줄(B.146 NS-D6 링크 모양 — 사이 4). 누르면 새 메시지 `PICK_DARK_MODE{reqId, modeId | null}`(쓰기 — 유료 잠금 없음, 모드를 바꾸지 않고 표시만): 모드면 Semantic 컬렉션에 `dsl.darkMode` = 그 id(⌘Z 한 번), null이면 `Dark` 모드를 더한다(`addMode` — 실패하면 `dark.errAddMode` 그대로). 끝나면 목록을 다시 읽는다. **고르기 전에 [Create Dark]를 누르면** 어떤 모드도 바꾸지 않고(만들기 · 지우기 · 이름 · 값 모두 없음) 경고 Toast 새 키 `dark.pickFirst` **"Pick which mode is Dark first"**. 고르기 전 비교 목록의 Dark 열은 비운다(모든 줄 "None" 대신 줄 오른쪽 상태 칸 없음 — 열 머리 `tools.darkColDark` 그대로). 띠가 보이는 동안 [Create Dark]는 잠그지 않는다(누르면 위 Toast).
+- **DU-D7 비교 목록 줄 — 팔레트 · 날 색 · 쓰임 모름(⑦ · 시안 그림 1).** `darkList`는 플러그인 대상 · 팔레트 대상 · 쓰임을 아는 날 색 역할 · 쓰임 모름 역할(플러그인 Semantic 색, 직접 만든 변수 제외)을 모두 줄로 낸다(이름순). 머리 `tools.darkListHead` "{n} Semantic"의 n = 줄 수. 줄 모양은 지금(§4.11a T-D19 — 이름 · Light · Dark · 상태, 카드 아님 §2.8). 다른 점:
+  - **Light 칸:** 팔레트 대상은 U 이름 뒤 회색 " · {컬렉션 이름}". 날 색은 hex(`#2563EB`).
+  - **쓰임 모름:** 상태 칸 새 키 `tools.darkSkipped` **"Skipped"**(회색), Dark 칸 비움.
+  - **안내 한 줄(그 경우에만 · 한 줄에 하나):** 줄 바로 아래 회색 · 주황이 아닌 경고 글색(`color-text-warning` — 띠 글과 같은 색), `font-size-sm`, 왼쪽 맞춤, 줄과 같은 들여쓰기. 한 역할이 둘 이상에 해당하면 **앞의 것 하나만**: ① 쓰임 모름 → `dark.hintUnknown` **"Use unknown — rename to color/background/… or color/text/…"** ② 날 색 → `dark.hintRaw` **"Raw color — first points to a same-color Global step"** ③ 팔레트 대상이고 상태 None → `dark.hintPalette` **"Your palette — Dark points to a Global step"** ④ 쓰임을 표 낱말 · 대문자로 읽음(DU-D2 — 이름이 `color/{쓰임}/…` 소문자 꼴이 아님) → `dark.hintReadAs` **"Read as {use}"**(회색 `color-text-secondary` — 경고 아님). ③은 상태가 Connected · Custom이면 없다. 해당하지 않는 줄은 안내가 없다.
+  - **아래 줄:** 쓰임 모름이 1개 이상이면 [Create Dark] 왼쪽 회색 글 새 키 `tools.darkSkippedN` **"{s} skipped"**. 없으면 비움.
+  - 알림 띠 "{n} Semantic without Dark — press “Create Dark”"(`dark.unfilled`)의 n과 `countDarkUnfilled`는 팔레트 대상 · 날 색 역할도 센다(쓰임 모름은 세지 않음).
+  - 빈 목록 글 `dark.nothing`("No Semantic to connect — none point to Global")은 줄이 0일 때만(Semantic 색 역할이 직접 만든 변수뿐일 때 등).
+- **DU-D8 결과 글.** `DARK_MODE_RESULT`에 새 필드 `raw?: number`(DU-D4로 바꾼 역할 수) · `skipped?: number`(DU-D3 쓰임 모름 수). `dark.doneFill` · `dark.upToDate` 꼬리에 차례로 더한다(있을 때만): 새 키 `dark.rawPart` **" · {p} raw {p#color|colors} pointed to Global"** · `dark.skippedPart` **" · {s} skipped — use unknown"**. `filled`는 팔레트 대상도 센다. 대상(쓰임 모름 제외)이 0이고 쓰임 모름만 있으면 지금 `wizard.seq.darkNothing` 대신 새 키 `dark.onlyUnknown` **"Use unknown for all {s} Semantic — rename them"**(경고).
+- **DU-D9 바꾸지 않는 것.** 다크 규칙 표 · 목표색 공식 · 대비 하한(13.7 DK-D12–DK-D19 · LS-D9) · 옛 구조 옮기기(D-T1 · B.152) · 직접 만든 변수 건너뜀 · 유료 잠금([Create Dark] Pro — 띠의 모드 고르기는 무료) · 레이어 연결 · 만들기가 짓는 이름. 사용자 팔레트 컬렉션에는 쓰지 않는다(값 · 이름 · 모드 · 용도 · 표시 — DU-D1). B.153 팔레트 Semantic(PS-D5)과 함께 쓸 때도 같은 규칙.
+- **DU-D10 키 · 메시지 · 파일.** 새 키 `dark.pickMode` · `dark.useMode` · `dark.addMode` · `dark.pickFirst` · `tools.darkSkipped` · `tools.darkSkippedN` · `dark.hintUnknown` · `dark.hintRaw` · `dark.hintPalette` · `dark.hintReadAs` · `dark.rawPart` · `dark.skippedPart` · `dark.onlyUnknown`. 새 메시지 `PICK_DARK_MODE` → 응답 `DARK_LIST`(다시 읽음). `DARK_LIST` 줄(`DarkListRow`)에 `kind: 'plugin' | 'palette' | 'raw' | 'unknown'` · `col?`(팔레트 컬렉션 이름) · `readAs?`(쓰임), 응답에 `pick?: { modes: { modeId: string; name: string }[] }`(고르기 전일 때). 파일: `darkRules.ts`(`useOfRoleName`) · `themeApply.ts`(`collectTargets` · `darkModeOf` · 날 색 바꾸기 · `darkList` · UA 나눔) · `importIo.ts`(모드 세트 → `darkModeOf`) · `code.ts`(`PICK_DARK_MODE`) · `messages.ts` · `ui.ts`(띠 · 줄 안내 · 아래 줄 · 결과 글) · `i18n.ts`. 테스트: 목으로 ①(사용자 팔레트만 → Dark 모드 남고 채움 · 사용자 팔레트 값 그대로) · ③(표의 예) · ④(같은 색 Global 재사용 · 새로 만듦 · 기본 칸만) · ⑥(후보 하나 · 둘 · 고르기 전 실행 = 바뀐 것 없음) · ⑦(목록 줄 종류 · 안내 우선순위) · [Match aliases] Light 방향 0.
+
 ## 3. 구조
 
 ```
@@ -9508,6 +9551,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
 - [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [x] 실기(사용자, Figma — 2026-12-23 048f222: ① ② ③–⑨ 통과 · 「b.143 병합」, ⑩은 없는 글꼴 레이어를 만들 수 없어 Figma 목 테스트 `test/mergeIo-figma.test.mjs`로 대신 확인): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)
+
+### B.154 Dark 대상 넓히기 — 막히는 흐름 고침 (2026-12-23 사용자 결정 — 범위 ①③④⑥⑦ · Q1 A · Q3 A · Q4 A · Q6 A · §2.23 DU-D1–DU-D10. 번호는 B.153 다음 · ②⑤ = B.156 · 이어받기 = B.155)
+
+- [x] 점검 · 정할 것 · 대략 시안 `/mnt/project-files/b154/rough/v2/b154-rough-v2.png`(그림 1 · 2) — 2026-12-23 사용자 「시안대로」
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [ ] 정밀 시안(폭 560 · 다크 화면: 그림 1을 경우별로 나눔 — 팔레트 대상 · 날 색 · 쓰임 모름 · 읽은 쓰임, 그림 2 후보 둘 띠 · 고르기 전 Toast, 결과 Toast) 확인
+- [ ] 구현: `darkRules.ts` `useOfRoleName`(DU-D2) · `themeApply.ts`(DU-D1 · DU-D3–DU-D7) · `importIo.ts`(DU-D5 모드 세트) · `code.ts` `PICK_DARK_MODE` · `messages.ts` · `ui.ts` · `i18n.ts`(DU-D10 키) · `dist/`
+- [ ] 테스트(DU-D10 목록) · verify-bind-flow 다크 화면 블록(띠 · 줄 안내 · 아래 줄 · 결과 글)
+- [ ] 4검사 · 스크린샷(시안과 같은지)
+- [ ] 실기: ① Primitives 컬렉션을 가리키는 Semantic → [Create Dark] → Dark 채움 · Primitives 그대로 ② `color/Background/default` → background로 읽음 · `color/Primary` → Skipped ③ JSON 날 색 Semantic → 같은 색 Global을 가리킨 뒤 Dark ④ "Dark mode" 하나 → 그 모드 사용 · "Dark mode" + "Night" → 띠에서 고름 ⑤ ⌘Z 한 번에 되돌림
 
 ### B.152 Dark 옮기기 안내 띠 글 (2026-12-23 사용자 「A」 — §2.22 DM-D1–DM-D4. 번호는 B.151 다음 — B.151은 다른 스레드)
 
