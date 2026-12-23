@@ -42,7 +42,9 @@ jobs:
 
       # 연결·변수 탭 상태 흐름 회귀 검사(헤드리스 Chromium). 위 빌드 산출물(dist/ui.html)을 그대로 쓴다.
       # 브라우저는 package-lock의 playwright 버전에 맞춰 설치한다(--with-deps: OS 라이브러리·글꼴 포함).
+      # PR에서는 설치(약 25–40초)를 건너뛰고 러너에 깔린 Google Chrome으로 모음 화면만 검사한다.
       - name: Install Chromium
+        if: github.event_name == 'push'
         run: npx playwright install --with-deps chromium
 
       # 한 번에 약 6분 걸려 main 병합(push) 때만 돈다. PR 작업 중에는 로컬에서 돌린다(CLAUDE.md 검사).
@@ -53,3 +55,6 @@ jobs:
       # 개발용 모음 화면(design-system §6.10) — 30종 · 9종 칸 · 페이지 오류 0 · 560 틀 가로 스크롤 0.
       - name: Verify DS gallery
         run: npm run gallery && node scripts/verify-gallery.mjs
+        env:
+          # 빈 값이면 Playwright가 설치한 Chromium을 쓴다(main 병합 때).
+          CHROMIUM_PATH: ${{ github.event_name == 'push' && '' || '/usr/bin/google-chrome' }}
