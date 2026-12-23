@@ -57,7 +57,7 @@
 <body>
 <header><div class="wrap">
   <div class="logo">Design System Linker</div>
-  <nav><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#refunds">Refunds</a><a href="#contact">Contact</a></nav>
+  <nav><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#refunds">Refunds</a><a href="#security">Security</a><a href="#contact">Contact</a></nav>
 </div></header>
 
 <main>
@@ -146,9 +146,14 @@
 
 <section id="security"><div class="wrap policy">
   <h2>Security</h2>
+  <p class="sec-sub">How we handle security problems in the plugin and in the license server we host.</p>
   <ul>
-    <li>To report a security problem, email <a href="mailto:rushxoxo84@gmail.com?subject=Security">rushxoxo84@gmail.com</a> with the subject “Security”. Please don’t post it publicly first.</li>
-    <li>We reply within 2 business days. Our full process is in our <a href="https://github.com/xnauddl/design/blob/main/SECURITY.md">security policy</a>.</li>
+    <li><strong>Scope:</strong> the Design System Linker plugin and our license server on Cloudflare Workers. Problems in Figma or in Polar, our payment provider, should be reported to them.</li>
+    <li><strong>Data we handle:</strong> the plugin never sends design or file data out of Figma. To check Pro, it sends only the license key, a SHA-256 hash of the Figma user id (combined with the plugin id), and the plugin id. The server keeps one record per key: the hashed user id, the date the key was bound, and past reset dates. Only the developer can access it.</li>
+    <li><strong>How to report:</strong> email <a href="mailto:rushxoxo84@gmail.com?subject=Security">rushxoxo84@gmail.com</a> with the subject “Security”. Include what you found, the steps to reproduce it, and the impact you expect. Please don’t post it publicly before we have had a reasonable time to fix it.</li>
+    <li><strong>Please don’t:</strong> test with other people’s license keys or accounts, or run load or denial-of-service tests against the license server.</li>
+    <li><strong>What happens next:</strong> we reply within 2 business days, check whether we can reproduce the problem, fix confirmed issues as quickly as we can, and tell you when the fix is released. With your permission, we credit you in the release notes.</li>
+    <li>We are an independent developer, so we don’t run a paid bug bounty.</li>
   </ul>
 </div></section>
 
