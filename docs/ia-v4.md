@@ -9378,4 +9378,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify-bind-flow: "9 Global 표 — 종류 순서 간격 → 반경 → 색"(275 · 278)을 색 → 간격 → 반경으로 · 새 변수 팝업 타입 기본(360 "첫 그룹 = 숫자")을 COLOR로 · 컬렉션 순서 검사: 사이드바 269 · 처음 고른 컬렉션 271(→ g) · 검색 341 · 키보드 End · Enter 432–442(마지막이 펼친 Semantic이 되어 다시 짬) · 툴팁 444
 - ia-v3 §4.4 "종류별 구역"(1129 옛 순서)은 ia-v4가 대체한 절이라 고치지 않는다.
 - [x] 4검사(tsc · test · i18n · verify — main 56ed31c 위에서 다시 돌림) · `dist/` · 스크린샷(정밀 시안 = 실제 ui.html 렌더 `/mnt/project-files/b148/b148-precise.png`). verify는 다른 컬렉션 줄을 찾을 때 그 컬렉션을 고르는 `showVarRow`를 더함(`openDetailOf` · `rightClick`)
-- [ ] 실기(사용자)
+- [x] 실기(2026-12-23 사용자 — a81d053 테스트 파일: 1 Global → B.134 QA(G) → Semantic · 3 Type Color · 4 검색 Global 먼저 · 5 Semantic color부터 pass, 2 열린 Global color 맨 위 · 「B.148 병합」)
