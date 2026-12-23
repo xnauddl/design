@@ -2105,9 +2105,9 @@ const COLS = [
   { id: 'c', name: 'Comp', tier: 3, modes: [{ modeId: 'm', name: 'Mode 1' }] },
   { id: 'q', name: 'Other', tier: 0, modes: [{ modeId: 'm', name: 'Mode 1' }] },
 ];
-test('orderCollections · tierBadge — C → S → G → 계층 없음(피그마 순서), 배지 G/S/C/–("?" 없음)', async () => {
+test('orderCollections · tierBadge — G → S → C → 계층 없음(피그마 순서 — B.148 VK-D2), 배지 G/S/C/–("?" 없음)', async () => {
   const { orderCollections, tierBadge } = await import('../dist/pure.mjs');
-  assert.deepEqual(orderCollections(COLS).map((c) => c.id), ['c', 's', 'g', 'x', 'q']);
+  assert.deepEqual(orderCollections(COLS).map((c) => c.id), ['g', 's', 'c', 'x', 'q']);
   assert.deepEqual(COLS.map(tierBadge), ['G', '–', 'S', 'C', '–']);
 });
 test('tierWhyText — 배지 툴팁 다섯 문구(§4.4), 근거 없으면 undefined', async () => {
@@ -2135,8 +2135,9 @@ test('buildList — 사용 판정 있음: 쓰는 행만, 안 쓰는 그룹은 �
   const e = buildList({ collections: COLS, vars, chip: 'all', query: '', direct: new Map([['d', 3]]), indirect: new Set(['a']), userExpanded: new Map(), showUnusedIn: new Set(), showUnusedGroups: new Set() });
   const kinds = e.map((x) => x.kind === 'row' ? `row:${x.v.id}:${x.state}` : x.kind === 'group' ? `group:${x.label}:${x.used}/${x.total}:+${x.unused}` : x.kind === 'section' ? `section:${x.collection.id}:${x.used}/${x.total}` : `unused:${x.collectionId}:${x.count}`);
   assert.deepEqual(kinds, [
-    'section:c:0/0', 'section:s:1/2', 'group:text:1/1:+0', 'row:d:direct', 'unused:s:1',
     'section:g:1/3', 'group:space:1/2:+1', 'row:a:indirect', 'unused:g:1',
+    'section:s:1/2', 'group:text:1/1:+0', 'row:d:direct', 'unused:s:1',
+    'section:c:0/0',
     'section:x:0/0', 'section:q:0/0',
   ]);
 });
@@ -2318,7 +2319,7 @@ test('aliasCandidates — 같은 타입 · 계층 규칙 없음(VF-D29) · 순�
   const s = aliasCandidates(byId('tx'), edCols, edVars);
   assert.deepEqual(ids(s), ['g0', 'g9', 'tm', 'xa', 'xb', 'xl'], 'Semantic → Global(낮은 계층) → 자기 Semantic → 나머지(계층 없음) · 숫자 · 순환(bt → tx) 제외(VF-D29)');
   assert.deepEqual(s.groups.map((g) => g.path), ['gray', 'color/text', '']);
-  assert.deepEqual(ids(aliasCandidates(byId('bt'), edCols, edVars)), ['tx', 'tm', 'g0', 'g9', 'xa', 'xb', 'xl'], 'Component → 낮은 계층(사이드바 순서 Semantic · Global) → 나머지');
+  assert.deepEqual(ids(aliasCandidates(byId('bt'), edCols, edVars)), ['g0', 'g9', 'tx', 'tm', 'xa', 'xb', 'xl'], 'Component → 낮은 계층(사이드바 순서 Global · Semantic — B.148 VK-D2) → 나머지');
   const g = aliasCandidates(byId('g0'), edCols, edVars);
   assert.ok(g.global, 'Global 표시(VF-D15)');
   assert.equal(g.groups[0].label, 'G Global › gray', 'Global 먼저(자기 컬렉션)');
@@ -2326,7 +2327,7 @@ test('aliasCandidates — 같은 타입 · 계층 규칙 없음(VF-D29) · 순�
   assert.deepEqual(ids(g).sort(), ['g9', 'tm', 'xa', 'xb', 'xl'].sort(), 'Global → 모든 컬렉션(VF-D15), 자기(g0) · 순환(tx → g0 · bt → tx) · 다른 타입(sp) 제외');
   const x = aliasCandidates(byId('xb'), edCols, edVars);
   assert.ok(!x.global);
-  assert.deepEqual(ids(x), ['xl', 'bt', 'tx', 'tm', 'g0', 'g9'], '계층 없음 → 자기 컬렉션 먼저 → 나머지 사이드바 순서, 자기(xb) · 순환(xa→xb) 제외');
+  assert.deepEqual(ids(x), ['xl', 'g0', 'g9', 'tx', 'tm', 'bt'], '계층 없음 → 자기 컬렉션 먼저 → 나머지 사이드바 순서, 자기(xb) · 순환(xa→xb) 제외');
   assert.deepEqual(ids(aliasCandidates(byId('g9'), edCols, edVars)).sort(), ['g0', 'xa', 'xb', 'xl'], 'g9 — tx · tm · bt는 g9에 닿아 순환');
   // tx를 고칠 때 bt(→tx)는 순환 — 계층 없는 컬렉션에서 확인
   const cyc = [...edVars, ev('xc', 'c', 'x', 'COLOR', { x1: { kind: 'alias', aliasId: 'bt' } })];
@@ -2560,9 +2561,9 @@ test('paletteGroups — 종류 순서 · 피그마 순서 · "/" 없는 변수 �
   const v = (id, name, type, col = 'g') => ({ id, name, type, collectionId: col, values: {}, scopes: [], description: '' });
   const vars = [v('1', 'color/gray/0', 'COLOR'), v('2', 'radius/4', 'FLOAT'), v('3', 'spacing/8', 'FLOAT'), v('4', 'base', 'FLOAT'), v('5', 'color/gray/9', 'COLOR'), v('6', 'color/text', 'COLOR', 's')];
   const gs = paletteGroups(cols, vars, 'g');
-  assert.deepEqual(gs.map((g) => [g.label, g.head, g.rows.map((r) => r.id)]), [['', false, ['4']], ['spacing', true, ['3']], ['radius', true, ['2']], ['color/gray', true, ['1', '5']]]);
+  assert.deepEqual(gs.map((g) => [g.label, g.head, g.rows.map((r) => r.id)]), [['', false, ['4']], ['color/gray', true, ['1', '5']], ['spacing', true, ['3']], ['radius', true, ['2']]], '종류 순서 색 먼저(B.148 VK-D1)');
   const sr = paletteGroups(cols, vars, 'g', 'color');
-  assert.deepEqual(sr.map((g) => g.label), ['S Semantic › color', 'G Global › color/gray'], '검색 — 사이드바 순서(Component → Semantic → Global)');
+  assert.deepEqual(sr.map((g) => g.label), ['G Global › color/gray', 'S Semantic › color'], '검색 — 사이드바 순서(Global → Semantic → Component — B.148 VK-D2)');
 });
 
 test('paletteTree — 경로 마디마다 단 · 키 · 깊이 · 순서 · 막대(V-D6 — §4.6 "그룹 — 경로 마디마다 머리")', async () => {
@@ -2580,8 +2581,6 @@ test('paletteTree — 경로 마디마다 단 · 키 · 깊이 · 순서 · 막�
   const flat = flattenPaletteTree(paletteTree(cols, vars, 'g'));
   assert.deepEqual(flat.map((n) => [n.key, n.label, n.depth, n.rows.map((r) => r.id), n.bar]), [
     ['g|', '', 0, ['4'], false],
-    ['g|spacing', 'spacing', 1, ['6'], false],
-    ['g|radius', 'radius', 1, ['2'], false],
     ['g|color', 'color', 1, ['5'], true],
     ['g|color/gray', 'gray', 2, ['1', '7'], true],
     ['g|color/blue', 'blue', 2, ['3'], true],
@@ -2591,13 +2590,15 @@ test('paletteTree — 경로 마디마다 단 · 키 · 깊이 · 순서 · 막�
     ['g|a/b', 'b', 2, [], true],
     ['g|a/b/c', 'c', 3, [], true],
     ['g|a/b/c/d', 'd', 4, ['8'], true],
+    ['g|spacing', 'spacing', 1, ['6'], false],
+    ['g|radius', 'radius', 1, ['2'], false],
   ], '맨 위 "/" 없음 → 단 1(종류 순서 · 피그마 순서) · 단 안은 바로 든 변수 → 아래 단 · 하나뿐이어도 합치지 않음 · 깊이 제한 없음 · 안쪽 단 있는 나무만 막대');
   const deep = flat.find((n) => n.key === 'g|color/blue/sub/inner');
   assert.equal(deep.path, 'color/blue/sub/inner', '툴팁용 경로 전체');
   assert.deepEqual(deep.ancestors, ['g|color', 'g|color/blue', 'g|color/blue/sub'], '윗단 키(바깥 → 안)');
-  // 아래 단끼리 종류 순서 — 그 단 아래 피그마 순서 첫 변수의 종류(색보다 간격이 앞)
+  // 아래 단끼리 종류 순서 — 그 단 아래 피그마 순서 첫 변수의 종류(B.148 VK-D1 — 색이 간격보다 앞)
   const kinds = flattenPaletteTree(paletteTree(cols, [v('a', 'x/c/1', 'COLOR'), v('b', 'x/s/gap', 'FLOAT')].map((r) => (r.id === 'b' ? { ...r, scopes: ['GAP'] } : r)), 'g'));
-  assert.deepEqual(kinds.map((n) => n.key), ['g|x', 'g|x/s', 'g|x/c'], '아래 단 종류 순서(간격 → 색)');
+  assert.deepEqual(kinds.map((n) => n.key), ['g|x', 'g|x/c', 'g|x/s'], '아래 단 종류 순서(색 → 간격)');
   assert.deepEqual(paletteTree(cols, vars, null), [], '컬렉션 없음 → 빈 나무');
   assert.deepEqual(varAncestorKeys({ collectionId: 'g', name: 'color/gray/0' }), ['g|color', 'g|color/gray']);
   assert.deepEqual(varAncestorKeys({ collectionId: 'g', name: 'base' }), []);
@@ -2612,7 +2613,7 @@ test('사이드바 — sidebarCollections 계층 순서 · 수(IA v4 §4.6)', as
   const v = (id, collectionId, name) => ({ id, collectionId, name, type: 'COLOR', values: {}, scopes: [], description: '' });
   const vars = [v('g1', 'G', 'gray/0'), v('g2', 'G', 'gray/100'), v('t1', 'S', 'color/text/default'), v('b1', 'S', 'color/bg/surface'), v('x', 'S', 'flat')];
   const side = sidebarCollections(cols, vars, null, new Set());
-  assert.deepEqual(side.map((s) => [s.collection.id, s.total]), [['S', 3], ['G', 2]], '계층 순서(Semantic → Global) · 전체 수');
+  assert.deepEqual(side.map((s) => [s.collection.id, s.total]), [['G', 2], ['S', 3]], '계층 순서(Global → Semantic — B.148 VK-D2) · 전체 수');
 });
 
 test('exportColorHex — 변수 탭 colorText와 같은 기준(1/255), 소문자 #rrggbbaa (ia-v3 §2.11)', async () => {
