@@ -23,13 +23,17 @@ export const LICENSE_PUBLIC_JWK: { kty: string; crv: string; x: string; y: strin
   ? DEV_LICENSE.publicJwk
   : { kty: 'EC', crv: 'P-256', x: 'uyLO0I0djGEz567EZjhgJ44kRD1q6gyJ4t7k-HUEtLM', y: '-VwmLubyWxJz9-CWNcAgq8BZrQ6aSd-kUdv2Ogc-yiE' };
 
-/** 화면 가격 글의 값(`license.priceHint`의 {price} — B.126). 가격을 바꾸면 여기만 고친다. */
+/**
+ * 화면 가격 글의 값(`license.priceHint`의 {price} — B.126). B.141 LK-D7(2026-12-23): 평생권만 판다 · 출시가 $49.90.
+ * 정가($129.90)는 판 적이 없으므로 화면에 줄 그어 보이지 않는다. 출시가를 끝내고 올릴 때 이 값 · 소개 페이지 · Polar 상품 가격을 함께 바꾼다.
+ * 연 구독($49.90/year)은 닫았다 — 다시 열 때 이 줄 · `license.priceHint` · `license.manageTip` · 소개 페이지를 함께 고친다.
+ */
 export const PRICE_LABEL = '$49.90';
 
-/** 구매(체크아웃) 페이지 — Polar 체크아웃 링크 하나에 연 구독 · 평생 두 상품(B.135 PL-D6, 자리표시). 배포 시 교체. */
+/** 구매(체크아웃) 페이지 — Polar 체크아웃 링크(B.135 PL-D6). B.141 LK-D7: 평생 상품만 든다(연 구독은 링크에서 뺌). */
 export const PURCHASE_URL = 'https://buy.polar.sh/polar_cl_9d7iWjsNgNJiino880iJxjZqWbJiq3b3jQn7L49XuXC';
 
-/** 구독·결제 관리(Polar 고객 포털 `https://polar.sh/{조직 slug}/portal`, 자리표시). 배포 시 교체. */
+/** 구매 · 라이선스 키 보기(Polar 고객 포털 `https://polar.sh/{조직 slug}/portal`). */
 export const PORTAL_URL = 'https://polar.sh/rushlex/portal';
 
 /** 환불 · 지원 메일(B.135 PL-D9 — 2026-12-21 사용자 결정). 자리표시(example.)로 되돌리면 환불 링크 줄을 숨긴다. */

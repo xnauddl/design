@@ -7,7 +7,7 @@ compatibility_date = "2024-09-01"
 LICENSE_ISS = "design-system-linker-license"
 LICENSE_AUD = "design-system-linker"
 TOKEN_TTL_DAYS = "30"
-# B.135 Polar(PL-D2). 조직 id · License Keys 혜택 id(연 구독 · 평생 두 상품에 같은 혜택). 이 혜택의 키만 받는다.
+# B.135 Polar(PL-D2). 조직 id · License Keys 혜택 id(평생 상품 — 연 구독은 B.141 LK-D7로 닫음, 다시 열면 같은 혜택). 이 혜택의 키만 받는다.
 # 비워 두면 모든 키 검증을 거부한다 — 배포 전에 꼭 채울 것. 시험은 POLAR_API = "https://sandbox-api.polar.sh".
 POLAR_API = "https://api.polar.sh"
 POLAR_API_VERSION = "2027-01"   # Polar-Version 머리 — 분기마다 바꿈(README "판 갈아 끼우기", PL-D7)
@@ -19,6 +19,12 @@ POLAR_BENEFIT_ID = "bd788b66-7fdc-4b24-8f19-232040ed8c02"
 [[durable_objects.bindings]]
 name = "KEY_BINDING"
 class_name = "KeyBinding"
+
+# B.141 LK-D5 — /verify 요청 한도(IP마다 60초에 30번). namespace_id는 계정 안에서 고른 숫자 문자열.
+[[ratelimits]]
+name = "VERIFY_LIMIT"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
 
 [[migrations]]
 tag = "v1"

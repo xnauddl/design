@@ -14,9 +14,8 @@ import { headState, headToggleTarget, mergeSameNameTokens, buildRenameTree, type
 import { renderTree, focusRow, type TreeItem } from './treeList';
 import { type Tier } from './lib/entitlements';
 import { extractSignedToken, type VerifyResult } from './lib/license';
-import { verifyLicenseToken } from './lib/licenseToken';
-import { sha256B64url, es256Verify } from './lib/licenseCrypto';
-import { VERIFY_URL, PLUGIN_ID, LICENSE_ISS, LICENSE_AUD, LICENSE_ALG, LICENSE_PUBLIC_JWK, PRICE_LABEL, SUPPORT_EMAIL, licenseLinksConfigured, licenseVerifyConfigured, supportConfigured } from './lib/licenseConfig';
+import { sha256B64url } from './lib/licenseCrypto';
+import { VERIFY_URL, PLUGIN_ID, PRICE_LABEL, SUPPORT_EMAIL, licenseLinksConfigured, licenseVerifyConfigured, supportConfigured } from './lib/licenseConfig';
 import { exportHasTokens, cssVarName, type ExportFormat } from './lib/exporters';
 import { parseImport, importValueText, IMPORT_MAX_BYTES, type ParsedImport, type ImportRow, type ImportGroup, type ImportValue, type ImportReason } from './lib/importers';
 import { leafName, lastTwo, varValueText, varTypeMark, orderCollections, tierBadge, tierWhyText, sidebarCollections, paletteGroups, paletteTree, flattenPaletteTree, groupPath, inGroup, tableColWidths, clampNameW, resolveForMode, editToCell, tableValueText, hexToHsv, hsvToHex, parseHexInput, cellKey, normalizeVarName, nameError, groupMove, cssRename, sameCell, colorText, parseColorInput, parseNumberInput, cellInputText, resolveEditValue, aliasCandidates, type SideSel, type VarCell, type VarCollection, type VarRow, type LibraryVar, type EditValue, type PaletteNode } from './lib/varTable';
@@ -1417,26 +1416,22 @@ $('licenseKey').addEventListener('input', () => {
   if (!$('licenseTieBand').hidden) closeTieBand();
 });
 
-/* ---------- 라이선스 검증 (UI에서 수행 — WebCrypto·fetch 가용) ---------- */
+/* ---------- 라이선스 확인 (서버 호출은 UI에서 — 서명 · 클레임 확인은 본체에서, B.141 LK-D1) ---------- */
 /** 검증 서버 답을 기다리는 최대 시간(ms). 넘으면 오프라인과 같이 처리한다. */
 const VERIFY_TIMEOUT_MS = 15000;
-/** ES256(JWT) 서명 검증 — 순수 JS(licenseCrypto · Figma 앱 UI에는 crypto.subtle이 없다). */
-async function sigVerify(signingInput: string, signatureB64: string, alg: string): Promise<boolean> {
-  if (alg !== LICENSE_ALG) return false;
-  return es256Verify(signingInput, signatureB64, LICENSE_PUBLIC_JWK);
-}
 
-/** 검증 서버 호출 + 서명/클레임 검증 → 결과를 code로 보고(code가 캐시·적용).
+/** 검증 서버 호출 → 결과를 code로 보고(B.141 LK-D1: 토큰은 확인하지 않고 그대로 — code가 서명 · 클레임을 보고 캐시·적용).
  *  background: code가 보낸 다시 확인(REQUEST_VERIFY) — confirm을 받아도 띠를 열지 않는다(LA-D6).
  *  confirm: 확인 띠의 [Tie key] — 처음 묶기를 허락한다(LA-D3). */
 async function verifyAndReport(key: string, opts: { background?: boolean; confirm?: boolean } = {}): Promise<void> {
   if (!licUserId) return; // 로그인 없음 — 보내지 않는다(LA-D1)
+  const bg = opts.background ? { background: true } : {}; // B.141 LK-D3 — 모든 결과 갈래에 싣는다
   let user: string;
   try {
     user = userHash(licUserId);
   } catch (e) {
     // 해시 실패(드묾)도 결과를 보낸다 — 보내지 않으면 상태 줄이 "Checking key…"에 머문다.
-    send({ type: 'LICENSE_VERIFIED', key, result: { ok: false, error: e instanceof Error ? e.message : String(e) } });
+    send({ type: 'LICENSE_VERIFIED', key, result: { ok: false, error: e instanceof Error ? e.message : String(e) }, ...bg });
     return;
   }
   let json: unknown;
@@ -1455,7 +1450,7 @@ async function verifyAndReport(key: string, opts: { background?: boolean; confir
   } catch {
     // fetch 자체 실패(DNS·연결·CORS)만 오프라인 → 기존 캐시를 grace로 유지.
     // 문구는 넘기지 않는다 — offline이면 code가 자기 문구(license.noteGrace · noteOffline)를 쓴다.
-    send({ type: 'LICENSE_VERIFIED', key, result: { ok: false, offline: true } });
+    send({ type: 'LICENSE_VERIFIED', key, result: { ok: false, offline: true }, ...bg });
     return;
   } finally {
     clearTimeout(timer);
@@ -1468,20 +1463,20 @@ async function verifyAndReport(key: string, opts: { background?: boolean; confir
     if (!ext.ok) {
       // 서버 거부 사유(code)는 그대로 넘긴다. 머리말("검증 실패:")은 붙이지 않는다 — 화면 줄은 code가 고른다.
       // confirm도 늘 보낸다 — 캐시를 지울지는 code가 가린다(LA-D3 · LA-D6. UI는 캐시 키를 모른다).
-      send({ type: 'LICENSE_VERIFIED', key, result: ext.code ? { ok: false, error: ext.error, code: ext.code } : { ok: false, error: ext.error } });
+      send({ type: 'LICENSE_VERIFIED', key, result: ext.code ? { ok: false, error: ext.error, code: ext.code } : { ok: false, error: ext.error }, ...bg });
       if (ext.code === 'confirm' && !opts.background) {
         setStatus('licenseStatus', '', ''); // 확인 중 글을 지운다(LA-D3 — 띠가 대신 말한다)
         openTieBand(key);
       }
       return;
     }
-    const parsed = await verifyLicenseToken(ext.token, Date.now(), { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: user }, sigVerify);
-    result = parsed.ok ? { ok: true, tier: parsed.tier, expiresAt: parsed.expiresAt, ...(parsed.licenseExpiresAt ? { licenseExpiresAt: parsed.licenseExpiresAt } : {}) } : { ok: false, error: parsed.error };
+    // B.141 LK-D1: 토큰은 확인하지 않고 그대로 넘긴다 — 본체가 서명 · 클레임을 본다(UI 메시지는 꾸밀 수 있으므로).
+    result = { ok: true, token: ext.token };
   } catch (e) {
     // 서명·클레임·응답 형식 오류 → offline 아님(검증 실패로 확정 처리).
     result = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
-  send({ type: 'LICENSE_VERIFIED', key, result });
+  send({ type: 'LICENSE_VERIFIED', key, result, ...bg });
 }
 
 

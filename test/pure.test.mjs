@@ -42,6 +42,10 @@ import {
   normalizeLegacyTier,
   normalizeLicenseCache,
   evaluateLicense,
+  touchSeenAt,
+  checkLicenseTokenWith,
+  normalizeLicenseFloor,
+  belowFloor,
   cacheFromVerify,
   extractSignedToken,
   shouldDropCache,
@@ -360,8 +364,14 @@ test('normalizeLegacyTier — pro/team → paid 승격', () => {
 });
 
 test('normalizeLicenseCache — 구 pro/team 캐시를 paid로 정규화 · userId 필수(B.126)', () => {
-  const base = { key: 'KEY-1', expiresAt: 9_999, lastVerified: 1_000, userId: 'u1' };
+  const base = { key: 'KEY-1', expiresAt: 9_999, lastVerified: 1_000, userId: 'u1', token: 'a.b.c', seenAt: 1_000, iat: 1 };
   assert.deepEqual(normalizeLicenseCache({ ...base, tier: 'pro' }), { ...base, tier: 'paid' });
+  // B.141 LK-D1 · LK-D2: 토큰 · 본 시각이 없는 옛 캐시는 버린다
+  const { token: _t, ...noToken } = base;
+  assert.equal(normalizeLicenseCache({ ...noToken, tier: 'paid' }), null);
+  const { seenAt: _s, ...noSeen } = base;
+  assert.equal(normalizeLicenseCache({ ...noSeen, tier: 'paid' }), null);
+  assert.equal(normalizeLicenseCache({ ...base, tier: 'paid', seenAt: NaN }), null);
   // 옛 instanceId는 버린다(형태에 남기지 않음)
   assert.deepEqual(normalizeLicenseCache({ ...base, tier: 'team', instanceId: 'inst-1' }), { ...base, tier: 'paid' });
   assert.equal(normalizeLicenseCache({ ...base, tier: 'enterprise' }), null);
@@ -378,19 +388,19 @@ test('evaluateLicense — 캐시 없음/만료/활성', () => {
   assert.deepEqual(evaluateLicense(null, now), { tier: 'free', status: 'none', stale: false });
   // 만료(now > expiresAt) → free/expired
   assert.deepEqual(
-    evaluateLicense({ key: 'k', tier: 'paid', expiresAt: now - 1, lastVerified: now }, now),
+    evaluateLicense({ key: 'k', tier: 'paid', expiresAt: now - 1, lastVerified: now, seenAt: now }, now),
     { tier: 'free', status: 'expired', stale: true },
   );
   // 만료 전 + 최근 검증 → active
   assert.deepEqual(
-    evaluateLicense({ key: 'k', tier: 'paid', expiresAt: now + GRACE_MS, lastVerified: now }, now),
+    evaluateLicense({ key: 'k', tier: 'paid', expiresAt: now + GRACE_MS, lastVerified: now, seenAt: now }, now),
     { tier: 'paid', status: 'active', stale: false },
   );
 });
 
 test('evaluateLicense — 오프라인 grace 유지 후 강등', () => {
   const now = 2_000_000_000_000;
-  const base = { key: 'k', tier: 'paid', expiresAt: now + GRACE_MS * 2 };
+  const base = { key: 'k', tier: 'paid', expiresAt: now + GRACE_MS * 2, seenAt: 0 };
   // 검증이 REVERIFY 경과·grace 이내 → 티어 유지(grace, stale)
   assert.deepEqual(
     evaluateLicense({ ...base, lastVerified: now - (REVERIFY_MS + 1000) }, now),
@@ -436,14 +446,17 @@ test('extractSignedToken — 서명 토큰만 수용(평문 응답은 페이월 
   assert.equal(extractSignedToken('nope').ok, false);
 });
 
-test('cacheFromVerify — 응답+키+now+사용자 → 캐시(B.126)', () => {
-  const v = { ok: true, tier: 'paid', expiresAt: 999 };
-  assert.deepEqual(cacheFromVerify('KEY-1', v, 500, 'u1'), {
+test('cacheFromVerify — 토큰 값+키+토큰+now+사용자 → 캐시(B.126 · B.141 — seenAt = now · token · iat)', () => {
+  const v = { tier: 'paid', expiresAt: 999, iat: 7 };
+  assert.deepEqual(cacheFromVerify('KEY-1', v, 'a.b.c', 500, 'u1'), {
     key: 'KEY-1',
     tier: 'paid',
     expiresAt: 999,
     lastVerified: 500,
     userId: 'u1',
+    token: 'a.b.c',
+    seenAt: 500,
+    iat: 7,
   });
 });
 
@@ -481,19 +494,23 @@ test('decodeJwt — 헤더/페이로드/서명 분해', () => {
 test('validateLicenseClaims — 만료·iss·aud·tier', () => {
   const now = 1_000_000;
   const exp = (now + 60_000) / 1000; // 초 단위
-  const base = { tier: 'paid', exp, iss: 'srv', aud: 'plugin' };
+  const base = { tier: 'paid', exp, iss: 'srv', aud: 'plugin', iat: 900 };
   assert.deepEqual(validateLicenseClaims(base, now, { issuer: 'srv', audience: 'plugin' }), {
     ok: true,
     tier: 'paid',
     expiresAt: exp * 1000,
+    iat: 900,
   });
+  // B.141 LK-D1b: iat 없는 토큰은 받지 않는다
+  const { iat: _i, ...noIat } = base;
+  assert.equal(validateLicenseClaims(noIat, now).ok, false);
   assert.equal(validateLicenseClaims({ tier: 'paid', exp: (now - 1) / 1000 }, now).ok, false); // 만료
   assert.equal(validateLicenseClaims(base, now, { issuer: 'other' }).ok, false); // iss 불일치
   // B.126 sub — 지금 사용자 해시와 다르면 거부 · 같으면 통과 · 옵션 없으면 보지 않음
   assert.equal(validateLicenseClaims({ ...base, sub: 'h1' }, now, { subject: 'h1' }).ok, true);
   assert.equal(validateLicenseClaims({ ...base, sub: 'h2' }, now, { subject: 'h1' }).ok, false);
   assert.equal(validateLicenseClaims(base, now, { subject: 'h1' }).ok, false);
-  assert.equal(validateLicenseClaims({ tier: 'gold', exp }, now).ok, false); // 알 수 없는 티어
+  assert.equal(validateLicenseClaims({ tier: 'gold', exp, iat: 1 }, now).ok, false); // 알 수 없는 티어
   assert.equal(validateLicenseClaims({ tier: 'paid' }, now).ok, false); // exp 없음
 });
 
@@ -1023,20 +1040,20 @@ test('B.22 nameKeyFor — dsNameKey가 -{지금 이름}으로 끝날 때만(대�
 test('verifyLicenseToken — 서명 검증 주입 + alg=none 거부', async () => {
   const now = 1_000_000;
   const exp = (now + 60_000) / 1000;
-  const tok = makeToken({ alg: 'ES256' }, { tier: 'paid', exp });
+  const tok = makeToken({ alg: 'ES256' }, { tier: 'paid', exp, iat: 1 });
   const yes = async () => true;
   const no = async () => false;
 
   const ok = await verifyLicenseToken(tok, now, {}, yes);
-  assert.deepEqual(ok, { ok: true, tier: 'paid', expiresAt: exp * 1000 });
+  assert.deepEqual(ok, { ok: true, tier: 'paid', expiresAt: exp * 1000, iat: 1 });
 
   // 서명 실패 → 거부
   assert.equal((await verifyLicenseToken(tok, now, {}, no)).ok, false);
   // alg=none → 서명 검증 호출 없이 거부
-  const none = makeToken({ alg: 'none' }, { tier: 'paid', exp });
+  const none = makeToken({ alg: 'none' }, { tier: 'paid', exp, iat: 1 });
   assert.equal((await verifyLicenseToken(none, now, {}, yes)).ok, false);
   // 서명 OK라도 만료면 거부
-  const expired = makeToken({ alg: 'ES256' }, { tier: 'paid', exp: (now - 1) / 1000 });
+  const expired = makeToken({ alg: 'ES256' }, { tier: 'paid', exp: (now - 1) / 1000, iat: 1 });
   assert.equal((await verifyLicenseToken(expired, now, {}, yes)).ok, false);
 });
 
@@ -3822,12 +3839,12 @@ test('B.118 W3C — 모드 키 high-contrast · 한글 · 키 순서 · italic �
 test('B.126 LA-D8 Q2 — lexp(키 만료)는 licenseExpiresAt으로 · 캐시 · 정규화까지 · 없으면 없음', () => {
   const now = 1_000_000;
   const exp = (now + 60_000) / 1000;
-  const r = validateLicenseClaims({ tier: 'paid', exp, lexp: 2_000_000 }, now);
+  const r = validateLicenseClaims({ tier: 'paid', exp, lexp: 2_000_000, iat: 1 }, now);
   assert.equal(r.ok && r.licenseExpiresAt, 2_000_000_000);
-  const none = validateLicenseClaims({ tier: 'paid', exp }, now);
+  const none = validateLicenseClaims({ tier: 'paid', exp, iat: 1 }, now);
   assert.equal(none.ok && 'licenseExpiresAt' in none, false, '평생 · 옛 토큰은 없음');
-  assert.equal(validateLicenseClaims({ tier: 'paid', exp, lexp: 0 }, now).licenseExpiresAt, undefined);
-  const c = cacheFromVerify('K', { ok: true, tier: 'paid', expiresAt: 9, licenseExpiresAt: 77 }, 5, 'u1');
+  assert.equal(validateLicenseClaims({ tier: 'paid', exp, lexp: 0, iat: 1 }, now).licenseExpiresAt, undefined);
+  const c = cacheFromVerify('K', { tier: 'paid', expiresAt: 9, licenseExpiresAt: 77, iat: 1 }, 'a.b.c', 5, 'u1');
   assert.equal(c.licenseExpiresAt, 77);
   assert.equal(normalizeLicenseCache(c).licenseExpiresAt, 77);
   assert.equal('licenseExpiresAt' in normalizeLicenseCache({ ...c, licenseExpiresAt: 'x' }), false);
@@ -3965,8 +3982,54 @@ test('B.132 RA-D8 ④ — 항목 모양이 틀린 생성 기록은 없는 기록
   });
 }
 
-test('B.134 RS-D8 — 마지막 확인 시각이 미래면(시계를 뒤로) 등급은 두고 stale', () => {
+test('B.141 LK-D2(RS-D8을 대신함) — 시계를 뒤로 돌리면 본 시각(seenAt)으로 세고 stale', () => {
   const now = Date.UTC(2027, 0, 1);
-  const cache = { key: 'K', tier: 'paid', expiresAt: now + 30 * 864e5, lastVerified: now + 5 * 864e5, userId: 'u' };
+  const cache = { key: 'K', tier: 'paid', expiresAt: now + 30 * 864e5, lastVerified: now + 5 * 864e5, seenAt: now + 5 * 864e5, userId: 'u' };
   assert.deepEqual(evaluateLicense(cache, now), { tier: 'paid', status: 'active', stale: true });
+});
+
+test('B.141 LK-D2 — seenAt: 나이 · 만료는 max(now, seenAt) · 10분 여유 · touchSeenAt은 앞으로만', () => {
+  const day = 864e5;
+  const lv = Date.UTC(2027, 0, 1);
+  const base = { key: 'K', tier: 'paid', expiresAt: lv + 30 * day, lastVerified: lv, userId: 'u', token: 't', iat: 1 };
+  // 오프라인 20일 쓴 뒤 시계를 확인 시각으로 되돌림 → 본 시각 기준 20일 > 14일 → FREE
+  assert.deepEqual(evaluateLicense({ ...base, seenAt: lv + 20 * day }, lv), { tier: 'free', status: 'expired', stale: true });
+  // 본 시각 기준 3일 → grace · stale
+  assert.deepEqual(evaluateLicense({ ...base, seenAt: lv + 3 * day }, lv + 3 * day), { tier: 'paid', status: 'grace', stale: true });
+  // 만료도 본 시각 기준
+  assert.equal(evaluateLicense({ ...base, seenAt: lv + 31 * day }, lv).tier, 'free');
+  // 10분 안쪽으로 뒤로 간 것은 stale 아님 · 넘으면 stale
+  assert.equal(evaluateLicense({ ...base, seenAt: lv + 60_000 }, lv + 60_000 - 9 * 60_000).stale, false);
+  assert.equal(evaluateLicense({ ...base, seenAt: lv + 60_000 }, lv + 60_000 - 11 * 60_000).stale, true);
+  // touchSeenAt — 앞으로만
+  const c = { ...base, seenAt: 100 };
+  assert.equal(touchSeenAt(c, 50), c);
+  assert.equal(touchSeenAt(c, 150).seenAt, 150);
+});
+
+test('B.141 LK-D1 — checkLicenseTokenWith: bad(형식 · alg · 서명 false · 클레임) / error(확인 함수가 던짐) / 시각 없이 읽기', () => {
+  const now = 1_000_000;
+  const exp = (now + 60_000) / 1000;
+  const good = makeToken({ alg: 'ES256' }, { tier: 'paid', exp, iat: 5, iss: 'i', aud: 'a', sub: 's' });
+  const o = { alg: 'ES256', issuer: 'i', audience: 'a', subject: 's' };
+  const yes = () => true;
+  assert.deepEqual(checkLicenseTokenWith(good, { ...o, now }, yes), { ok: true, claims: { tier: 'paid', expiresAt: exp * 1000, iat: 5 } });
+  assert.equal(checkLicenseTokenWith('x.y', o, yes).kind, 'bad');
+  assert.equal(checkLicenseTokenWith(makeToken({ alg: 'none' }, { tier: 'paid', exp, iat: 5 }), o, yes).kind, 'bad');
+  assert.equal(checkLicenseTokenWith(makeToken({ alg: 'HS256' }, { tier: 'paid', exp, iat: 5 }), o, yes).kind, 'bad');
+  assert.equal(checkLicenseTokenWith(good, o, () => false).kind, 'bad');
+  assert.equal(checkLicenseTokenWith(good, { ...o, subject: 'other' }, yes).kind, 'bad');
+  assert.equal(checkLicenseTokenWith(good, o, () => { throw new Error('BigInt is not defined'); }).kind, 'error');
+  // 시각 없이(열 때 · 타이머) — 만료된 토큰도 값은 읽는다(만료 판정은 evaluateLicense)
+  assert.equal(checkLicenseTokenWith(good, { ...o, now: now + 120_000 }, yes).kind, 'bad');
+  assert.equal(checkLicenseTokenWith(good, o, yes).ok, true);
+});
+
+test('B.141 LK-D1b — floor: 정규화 · 사용자별 iat ≤ floor 거절', () => {
+  assert.deepEqual(normalizeLicenseFloor({ u1: 10, u2: 'x', u3: NaN }), { u1: 10 });
+  assert.deepEqual(normalizeLicenseFloor(null), {});
+  const f = { u1: 10 };
+  assert.equal(belowFloor(f, 'u1', 10), true);
+  assert.equal(belowFloor(f, 'u1', 11), false);
+  assert.equal(belowFloor(f, 'u2', 1), false);
 });

@@ -1173,7 +1173,7 @@ export const STRINGS: Record<string, string> = {
   'license.hint': 'Go Pro to unlock 🔒 features',
   // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
   'license.manage': 'User Info', // B.135 PL-D10 — ↗ 뺌
-  'license.manageTip': 'Opens the page for payment and subscription',
+  'license.manageTip': 'Opens your purchase and license key page', // B.141 LK-D7 — 평생권만
   'license.buy': 'Get Pro', // B.135 PL-D10
   'license.refund': 'Refund within 14 days', // B.135 PL-D9
   'license.refundTip': 'Email us within 14 days of purchase for a full refund — {email}',
@@ -1321,7 +1321,7 @@ export const STRINGS: Record<string, string> = {
   'textStyle.noteLhPct': '{role}: line height {n}% kept — not connected',
   'textStyle.noteLsPct': '{role}: letter spacing {n}% kept — not connected',
   // 설정 › 라이선스
-  'license.priceHint': 'Pro {price}/year · 1 Figma account',
+  'license.priceHint': 'Pro · Launch price {price} once · 1 Figma account', // B.141 LK-D7 — 평생권 출시가
   'license.setupHint': 'Pre-release — key check and links don\'t work yet',
   // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
   'license.current': 'Current: {tier} ({source}){expPart}',
