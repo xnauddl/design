@@ -4424,13 +4424,13 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
   | 띠를 [Cancel] · Esc로 닫음 | 바뀌지 않음(`LICENSE_STATUS` 없음) | 그대로 |
   | 서버 거절(`invalid` · `taken` · `inactive` · `refunded` · `expired`) | 같은 키면 거짓 · 다른 키면 그대로 | 같은 키면 보임 · PRO가 다른 키로 거절되면 숨김 그대로 |
   | 사유 없는 거절(토큰 확인 실패 · `license.verifyFailed`) · 서버 문제(`server`) · 오프라인 | 그대로(저장분을 지우지 않음) | 저장한 PRO가 있으면 숨김 · 없으면 보임 |
-  | PRO · 키 — 마지막 확인 뒤 24시간 안(Active) · 그 뒤 14일 안(Grace period — 오프라인) | 참 | 숨김 |
+  | PRO · 키 — 마지막 확인 뒤 24시간 안(Active) · 14일 안(Grace period — 오프라인 등 다시 확인 전) | 참 | 숨김 |
   | 토큰 만료 · Grace 14일 넘김(`evaluateLicense` `status: 'expired'`) → FREE | 거짓 | 다시 보임 |
   | 켜 둔 채 등급이 바뀜(`licenseTick` · 백그라운드 다시 확인 — LK-D3) | 새 `LICENSE_STATUS`대로 | 바로 맞춰짐 |
-  | 개발용 강제 티어 Paid(`source: 'dev'` — 개발 빌드 · 저장한 키가 없을 때만) | 참 | 숨김 |
+  | 개발용 강제 티어 Paid(`source: 'dev'` — 개발 빌드 · 저장분이 지금 사용자 것이 아닐 때만) | 참 | 숨김 |
   | 플러그인을 막 열어 첫 `LICENSE_STATUS` 전 | 거짓(처음 값) | 보임 — 첫 `LICENSE_STATUS`가 오면 맞춰짐(설정은 열자마자 보이는 화면이 아니라 따로 막지 않는다) |
 
-- **PH-D3 그대로인 것:** 구매 버튼 줄(`#licenseLinkRow` — PRO면 [User Info] · 환불 링크), 키 칸 · [Check key], "Current: …" 줄 · "Tied to …" 줄, 배포 전 안내 `license.setupHint`(티어와 상관없이 검증 서버 설정만 봄), 상태 줄, 하단 칩. 줄을 숨기면 그 자리는 비지 않고 아래 줄이 올라온다(빈 자리 · 자리 표시 없음). PRO 카드는 제목 "License" 바로 아래가 키 칸 줄이 되고, **제목과 키 칸 줄 사이 간격은 FREE 때 제목과 안내 줄 사이 간격과 같다** — 본문 줄 간격 규칙 `.step-body > * + * { margin-top: 8px }`(`ui.html` 69)는 숨긴 형제 뒤에도 걸려 키 칸 줄 위에 8px이 남으므로, 새 CSS 한 줄 `#licenseHint[hidden] + * { margin-top: 0; }`로 없앤다(이 카드만 — 다른 카드의 첫 줄 규칙은 건드리지 않는다). 가격 줄은 본문 끝 쪽이라 숨겨도 남는 틈이 없다(뒤 형제 `#licenseSetupHint`도 숨김이면 아래 둘 다 칸 없음).
+- **PH-D3 그대로인 것:** 구매 버튼 줄(`#licenseLinkRow` — PRO면 [User Info] · 환불 링크), 키 칸 · [Check key], "Current: …" 줄 · "Tied to …" 줄, 배포 전 안내 `license.setupHint`(티어와 상관없이 검증 서버 설정만 봄), 상태 줄, 하단 칩. 줄을 숨기면 그 자리는 비지 않고 아래 줄이 올라온다(빈 자리 · 자리 표시 없음). PRO 카드는 제목 "License" 바로 아래가 키 칸 줄이 되고, **제목과 키 칸 줄 사이 간격은 FREE 때 제목과 안내 줄 사이 간격과 같다** — 본문 줄 간격 규칙 `.step-body > * + * { margin-top: 8px }`(`ui.html` 69)는 숨긴 형제 뒤에도 걸려 키 칸 줄 위에 8px이 남으므로, 새 CSS 한 줄 `#licenseHint[hidden] + * { margin-top: 0; }`로 없앤다(이 카드만 — 다른 카드의 첫 줄 규칙은 건드리지 않는다). 가격 줄은 첫 줄이 아니라 숨겨도 틈이 늘지 않는다(숨긴 줄은 칸이 없고, 다음에 보이는 줄의 8px이 원래 줄 간격과 같다).
 - **PH-D4 그리는 곳 = `renderLicenseLink()`**(B.21 — 정적 i18n 뒤 · `LICENSE_STATUS` 때 부름). 이 함수 끝에서 `$('licenseHint').hidden = isPaid` · `$('licenseLinkHint').hidden = isPaid`. 정적 i18n(`applyStaticI18n`)은 열 때 한 번만 돌고 `data-i18n` 글만 쓰며 `hidden`은 건드리지 않는다 — 그 뒤 `renderLicenseLink`가 숨김을 정한다. `ui.html` `.hint`에 `display` 덮어쓰기는 없고 `[hidden] { display: none !important; }`(18줄)가 이긴다.
 - 와이어(폭 560 — 정밀 시안 `/mnt/project-files/b151/` FREE · PRO 나란히):
 
@@ -9458,7 +9458,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사(tsc · test · i18n · verify — main 56ed31c 위에서 다시 돌림) · `dist/` · 스크린샷(정밀 시안 = 실제 ui.html 렌더 `/mnt/project-files/b148/b148-precise.png`). verify는 다른 컬렉션 줄을 찾을 때 그 컬렉션을 고르는 `showVarRow`를 더함(`openDetailOf` · `rightClick`)
 - [x] 실기(2026-12-23 사용자 — a81d053 테스트 파일: 1 Global → B.134 QA(G) → Semantic · 3 Type Color · 4 검색 Global 먼저 · 5 Semantic color부터 pass, 2 열린 Global color 맨 위 · 「B.148 병합」)
 ### B.151 PRO면 구매 안내 두 줄 숨기기 (2026-12-23 사용자 「A」 · §4.10 "PRO면 구매 안내 두 줄을 숨긴다" PH-D1–PH-D4. 번호는 B.150 다음)
-- [ ] 명세(이 PR) · 검토 중대 0
+- [x] 명세(이 PR) · 검토 중대 0(1회차 중대 3 → 2회차 0 · 사소 3 고침)
 - [ ] 정밀 시안 `/mnt/project-files/b151/`(폭 560, FREE · PRO 나란히) · 사용자 확인
 - [ ] `src/ui.html` 안내 줄 `id="licenseHint"` · CSS `#licenseHint[hidden] + * { margin-top: 0; }`(PH-D3) · `src/ui.ts` `renderLicenseLink`에서 두 줄 `hidden = isPaid`(PH-D4)
 - [ ] verify-bind-flow ①–③(§4.10 "테스트(B.151)")
