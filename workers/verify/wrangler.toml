@@ -26,6 +26,12 @@ name = "VERIFY_LIMIT"
 namespace_id = "1001"
 simple = { limit = 30, period = 60 }
 
+# B.142 SE-D2 — /admin/unbind 요청 한도(IP마다 60초에 5번 · 비밀을 보기 전에 셈).
+[[ratelimits]]
+name = "UNBIND_LIMIT"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["KeyBinding"]
@@ -34,7 +40,6 @@ new_sqlite_classes = ["KeyBinding"]
 #   npx wrangler secret put LICENSE_PRIVATE_JWK   # scripts/gen-license-keys.mjs의 private JWK(JSON)
 #   npx wrangler secret put POLAR_ACCESS_TOKEN    # B.135 — Polar 조직 토큰(license_keys:write)
 #   npx wrangler secret put UNBIND_SECRET         # B.134 — 판매자 계정 옮기기(POST /admin/unbind) 비밀
-#   npx wrangler secret put ADMIN_KEYS            # (선택) 오너 관리자 키, 쉼표 구분
 # 배포:
 #   npx wrangler deploy
 # 배포 후 출력된 *.workers.dev URL을 src/lib/licenseConfig.ts VERIFY_URL 및

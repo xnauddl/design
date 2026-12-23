@@ -3777,6 +3777,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "import.errSize": "Couldn't read \u2014 file is over 2 MB",
     "import.errMany": "Couldn't read \u2014 over 5,000 items",
     "import.errEmpty": "Couldn't find variables in this JSON",
+    "import.errDeep": "This file is nested too deeply to read.",
+    // B.142 SE-D4
     "import.confirmTitle": "Update {d} {d#value|values}?",
     "import.confirmBody": "Layers using them will change",
     "import.confirmOk": "Update",
@@ -6094,6 +6096,17 @@ button.ds-tag { border: 0; cursor: pointer; }
   // src/lib/importers.ts
   var IMPORT_MAX_BYTES = 2 * 1024 * 1024;
   var IMPORT_MAX_ITEMS = 5e3;
+  var IMPORT_MAX_DEPTH = 64;
+  function tooDeep(v, max = IMPORT_MAX_DEPTH) {
+    const stack = [[v, 1]];
+    while (stack.length) {
+      const [x, d] = stack.pop();
+      if (!x || typeof x !== "object") continue;
+      if (d > max) return true;
+      for (const c of Array.isArray(x) ? x : Object.values(x)) if (c && typeof c === "object") stack.push([c, d + 1]);
+    }
+    return false;
+  }
   var GLOBAL_WORDS = /* @__PURE__ */ new Set(["global", "primitive", "primitives", "core", "base", "foundation", "foundations", "ref", "reference", "palette"]);
   var SEMANTIC_WORDS = /* @__PURE__ */ new Set(["semantic", "alias", "aliases", "sys", "system", "theme", "themes", "brand", "component", "components"]);
   function setRole(name) {
@@ -6354,6 +6367,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     } catch (e) {
       return empty({ key: "import.errJson", detail: e instanceof Error ? e.message : String(e) });
     }
+    if (tooDeep(doc)) return empty({ key: "import.errDeep" });
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) return empty({ key: "import.errEmpty" });
     const root = doc;
     const dtcg = hasKey(root, "$value");
@@ -15586,7 +15600,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     else el2.removeAttribute("title");
   }
   function escapeHtml(s) {
-    return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   }
   function syncStickyOffsets() {
     const tabs = document.querySelector(".tabs");

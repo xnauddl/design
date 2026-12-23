@@ -370,15 +370,16 @@ test('잘못된 JSON 본문 → 400', async () => {
   assert.equal(res.status, 400);
 });
 
-test('ADMIN_KEYS는 Polar · 묶음 없이 장기 토큰 발급(sub 포함 · 묶지 않음 · lexp 없음) · Polar 설정 없어도', async () => {
-  const json = await verify({ key: 'OWNER-1', user: U1 }, { ...env, ADMIN_KEYS: 'OWNER-1, OWNER-2', POLAR_BENEFIT_ID: '' });
-  assert.ok(json.token);
-  assert.deepEqual(calls, [], 'Polar를 호출하지 않아야');
-  const pl = decodePayload(json.token);
-  assert.equal(pl.tier, 'paid');
-  assert.equal(pl.sub, U1);
-  assert.equal('lexp' in pl, false);
-  assert.equal(kv.size, 0);
+test('B.142 SE-D1 ADMIN_KEYS가 있어도 읽지 않는다 → Polar로 가서 invalid · 설정이 비면 500', async () => {
+  const json = await verify({ key: 'OWNER-1', user: U1 }, { ...env, ADMIN_KEYS: 'OWNER-1, OWNER-2' });
+  assert.ok(!json.token);
+  assert.equal(json.code, 'invalid');
+  assert.equal(calls.length, 1, 'Polar에 물어봄');
+  calls = [];
+  const res = await worker.fetch(req({ key: 'OWNER-1', user: U1 }), { ...env, ADMIN_KEYS: 'OWNER-1', POLAR_BENEFIT_ID: '' });
+  assert.equal(res.status, 500);
+  assert.ok(!(await res.json()).token);
+  assert.deepEqual(calls, []);
 });
 
 test('B.132 RA-D8 ③ — 본문이 객체가 아니면(null · 문자열 · 배열) 400 Bad request body + CORS', async () => {
@@ -506,4 +507,65 @@ test('B.141 LK-D6 분쟁 패배 · 사전 환불(키 revoked) → inactive', asy
   keys.get('K').status = 'revoked';
   keys.get('K').order = { status: 'paid', paid: true }; // 분쟁은 주문 상태가 그대로일 수 있다
   assert.equal((await verify({ key: 'K', user: U1 })).code, 'inactive');
+});
+
+/* ---------------- B.142 보안 고침 ---------------- */
+test('B.142 SE-D2 /admin/unbind 요청 한도 — 여섯 번째 429 · 틀린 비밀도 셈 · IP 머리 · 바인딩 없으면 건너뜀', async () => {
+  const seen = [];
+  let n = 0;
+  const e = { ...env, UNBIND_SECRET: 'S3CRET', UNBIND_LIMIT: { limit: async ({ key }) => { seen.push(key); n += 1; return { success: n <= 5 }; } } };
+  for (let i = 0; i < 5; i++) assert.equal((await worker.fetch(unbindReq({ key: 'K' }, 'nope'), e)).status, 401, String(i));
+  const r = await worker.fetch(new Request('https://worker.example/admin/unbind', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer S3CRET', 'CF-Connecting-IP': '9.9.9.9' }, body: JSON.stringify({ key: 'K' }) }), e);
+  assert.equal(r.status, 429, '맞는 비밀이어도 한도 넘으면 429');
+  assert.equal((await r.json()).error, 'Too many requests — try again in a minute');
+  assert.deepEqual(seen.slice(0, 5), ['unknown', 'unknown', 'unknown', 'unknown', 'unknown']);
+  assert.equal(seen[5], '9.9.9.9');
+  assert.deepEqual(calls, [], 'Polar 안 부름');
+  // /verify 한도와 따로 — VERIFY_LIMIT만 있으면 unbind는 세지 않음
+  const onlyVerify = { ...env, UNBIND_SECRET: 'S3CRET', VERIFY_LIMIT: { limit: async () => ({ success: false }) } };
+  assert.equal((await worker.fetch(unbindReq({ key: 'K' }, 'nope'), onlyVerify)).status, 401);
+  // 바인딩 없음 → 보통(401)
+  assert.equal((await worker.fetch(unbindReq({ key: 'K' }, 'nope'), { ...env, UNBIND_SECRET: 'S3CRET' })).status, 401);
+});
+
+test('B.142 SE-D5 /verify 500 · 502는 고정 글(원문 없음) · 원문은 console.error · 판 거절 글은 그대로', async () => {
+  const logs = [];
+  const realErr = console.error;
+  console.error = (...a) => logs.push(a.join(' '));
+  try {
+    let res = await worker.fetch(req({ key: 'K', user: U1 }), { ...env, POLAR_ACCESS_TOKEN: '' });
+    let json = await res.json();
+    assert.equal(res.status, 500);
+    assert.equal(json.error, 'Server setup missing');
+    assert.ok(!json.error.includes('POLAR'));
+    res = await worker.fetch(req({ key: 'K', user: U1 }), { ...env, KEY_BINDING: undefined });
+    assert.equal((await res.json()).error, 'Server setup missing');
+    override = () => ({ status: 500, body: {} });
+    res = await worker.fetch(req({ key: 'K', user: U1 }), env);
+    json = await res.json();
+    assert.equal(res.status, 502);
+    assert.equal(json.error, 'Server error');
+    assert.equal(json.code, 'server');
+    assert.ok(logs.some((l) => l.includes('Polar 500')), '원인은 로그에');
+    override = () => ({ status: 404, body: { detail: 'Not Found' }, headers: { 'Polar-Version': '' } });
+    json = await (await worker.fetch(req({ key: 'K', user: U1 }), env)).json();
+    assert.equal(json.error, 'Server error: Polar API version not accepted');
+    // /admin/unbind는 판매자만 보므로 원문 그대로
+    const r = await worker.fetch(unbindReq({ key: 'K' }), { ...env, UNBIND_SECRET: 'S3CRET', POLAR_ACCESS_TOKEN: '' });
+    assert.ok((await r.json()).error.includes('POLAR_ACCESS_TOKEN'));
+  } finally {
+    console.error = realErr;
+  }
+});
+
+test('B.142 SE-D8 200인데 status가 granted 아님 → inactive(묶지 않음) · status 없음 → 지금처럼 통과', async () => {
+  for (const st of ['revoked', 'disabled']) {
+    override = (b) => ({ status: 200, body: { id: 'id-K', key: b.key, status: st, subscription: null, order: null } });
+    const json = await verify({ key: 'K', user: U1, confirm: true });
+    assert.equal(json.code, 'inactive', st);
+    assert.ok(!json.token);
+  }
+  assert.equal(kv.size, 0, '묶음에 적지 않음');
+  override = (b) => ({ status: 200, body: { id: 'id-K', key: b.key } });
+  assert.ok((await verify({ key: 'K', user: U1, confirm: true })).token, 'status 없음 → 통과');
 });
