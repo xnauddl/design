@@ -1026,6 +1026,20 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
   - **문서:** ROADMAP 배포 6(`kv namespace create BINDINGS` · "나온 id를 Claude에게" 빼고 `npx wrangler secret put UNBIND_SECRET` 더함) · 배포 8(확인: unbind 200 → 새 계정에서 확인 띠 · 기록 없는 키 404 · 거의 동시에 두 계정 확인 → 한쪽 `taken`) · ROADMAP 278 · 279 · 328의 KV 말 · `workers/verify/README.md` 전체(머리 · 배포 · API · B.126 · "계정 옮기기"는 `curl` 한 줄) · `index.js` 머리 주석 env 목록(`KEY_BINDING` · `UNBIND_SECRET`) · §4.10 서버 줄 ①⑤.
   - 요금(2026-12-21 확인): 무료 플랜 하루 요청 10만 · SQLite 쓰기 10만 줄 — 키 확인은 하루 수십 건이라 $0 예상(추정, verify 한 번 = Worker 요청 + DO 요청). 실기는 병합 뒤 서버 배포 때(ROADMAP 배포 8).
 
+### 2.21 큰 선택 버튼 [Scan] · Text styles [Read] 키 나눔 (B.150, 2026-12-23 사용자 결정)
+
+계기: 큰 선택(300개 넘음) 카드의 [Read]만 보고는 무엇을 하는지 알기 어렵다(2026-12-23 사용자 질문 "'Read' 버튼은 뭐야?"). 사용자가 짧은 말로 바꾸기로 했고, 대략 시안(`/mnt/project-files/b150/rough/b150-rough.png` — Read · Refresh · Scan 비교)을 본 뒤 **Scan**으로 정했다(Refresh는 처음 누를 때도 "새로 고침"이라 뜻이 어긋나고, 폭 560에서 제목 "Selection is large…"를 두 줄로 밀어낸다 — Scan은 한 줄). 규칙 SN-D1–SN-D4.
+
+- **SN-D1 `list.read` 영어 글 = "Scan".** 이 키를 쓰는 큰 선택 자리 넷이 모두 바뀐다(같은 동작 — 사용자 찾기 · 이름 정리 · 만들기 읽기를 이 기준으로 끝까지 돌린다, 동작 · 조건 · 포커스는 그대로):
+  - 선택 탭 첫 화면 상태 3 카드의 상태 버튼(`renderSelHome` — `selBtn(t('list.read'))`, `data-k="read"`)
+  - 연결 화면 목록 자리 큰 선택(`renderBindEmpty` `st === 'big'` — `#bindEmpty button`)
+  - 이름 정리 화면 트리 자리 큰 선택(`renderRenameScreen` — §4.4 빈 상태)
+  - 만들기 화면 빈 자리 큰 선택(`renderMakeScreen` `emptyAction`)
+  한국어 원문 칸(부록 B.125 키 표 · 명세 인용)은 "읽기" 그대로 둔다(EN-Q3 — 명세 인용은 한국어). 명세 본문에서 이 자리를 "[읽기]"로 적은 곳(§4.1 상태 3 · §4.2 상태표 · §4.4 빈 상태 · 부록 B.16 · B.20 등)은 화면 글 "Scan"으로 읽는다.
+- **SN-D2 도구 › Text styles 읽기 줄 버튼은 "Read" 그대로 — 새 키 `tools.tsRead`.** 이 버튼(`btnTsRead` — §4.11a T-D28)은 "고른 글자를 읽어 와 스타일 후보를 만든다"는 다른 뜻이라 SN-D1을 따르지 않는다. 지금 같은 키 `list.read`를 쓰므로 새 키 `tools.tsRead`(한국어 "읽기" · 영어 "Read")로 나눈다: `ui.html` `#btnTsRead`의 `data-i18n`과 폴백 글 "Read". 잠금 · 동작 · 다시 읽기 규칙(T-D28)은 그대로.
+- **SN-D3 그대로 두는 비슷한 글:** `v4.reread` · `list.rebase` "Read again"(취소 · 실패 뒤 · 선택 머리 줄 — 이미 읽은 뒤의 "다시"), `import.read` "Read"(JSON 가져오기 팝업 — 파일 글을 읽는 다른 일), 제목 `list.big` "Selection is large, so it isn't read automatically"와 `v4.reading` "Reading selection…"(이번 범위 밖 — 바꾸려면 따로 정함).
+- **SN-D4 버튼 글 잘림 — 고치지 않는다.** B.146 시안의 "Create vari…" · "Rename la…" · "Connect 3 …"는 시안을 폭 400으로 찍어서 생긴 것이다. 플러그인 창 폭은 기본 560 · 큰 창 880(`src/lib/uiSize.ts` — 드래그로 줄이지 못함, 최소화 140은 내용을 숨김). 폭 560에서 할 일 줄 가장 긴 경우를 재면(2026-12-23, main c22e0ee 빌드) 잘림이 없다: 버튼 셋 [Create variables] 124 · [Rename layers] 115 · [Connect 1,234 spots] 149px(줄 폭 502) · 둘 [Rename layers] · [Create 120, connect 1,234 →] 194px. 화면 시안은 실제 창 폭(560 · 880)으로 찍는다.
+
 ## 3. 구조
 
 ```
@@ -4858,7 +4872,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - **T-D25 선택 변경만으로는 목록이 바뀌지 않는다** — 선택 직후 자동으로 읽지 않는다(300개 규칙 · `AUTO_SCAN_DELAY` 자동 읽기 없음). 읽은 목록은 캔버스 선택이 바뀌거나 풀려도 그대로이고, 다시 읽으려면 [읽기]를 다시 누른다. 읽은 목록은 조용한 다시 읽기(창에 다시 들어옴 · 작업 직후 · 펼칠 때 · 탭 · 설정에서 돌아옴 · 유료가 됨)로도 다시 읽지 않는다.
 - **T-D26 [읽기] 뒤에는 「만들고 바로 연결」** — 선택 탭 › 만들기 › Text Style 탭과 결과가 같다: 같은 후보 읽기(`SCAN_TEXT_STYLES{make: true}` — 원격 스타일과 같은 묶음은 뺌 · 소수 크기는 흐린 줄) · 같은 겹침 판정 · 스타일을 만들고 **읽은 레이어**의 글자에 바로 붙인다(`CREATE_TEXT_STYLES{applyTo: 읽을 때의 기준 nodeIds}` — 같은 ⌘Z 한 번). 만들기 화면의 "바로 레이어에 연결" 끄기에 해당하는 것은 없다(늘 연결). **글자 변수:** 체크 "글자 변수도 만들어 연결하기"를 끄면(기본) 만들기 화면에서 Global Typography 줄을 끈 채 Text Style만 켠 실행(결정 B — B.61 · `noVars`)과 같은 결과다(스타일 값만 · 변수 없음). 체크를 켜면 스타일 함수가 글자 크기(px 정수면 줄 높이 · 자간도) 변수를 만들어 연결한다(`createSemanticTextStyles` · `pushAlias`) — 만들기 화면에서 Typography를 켠 실행(앞 `create` 단계가 Global 글자 토큰을 만듦)과 만드는 길이 달라, 생기는 변수가 같다고 보장하지 않는다. 켠 줄의 처음 값도 다르다(도구는 모두 켬 · 만들기 화면은 Global 동기화 — 아래 ②).
 - **T-D27 입구는 둘 다 둔다** — 선택 탭 › 만들기 › Text Style 탭은 그대로(옮기거나 없애지 않는다). 입구만 다르고 [읽기] 뒤 결과는 같다(글자 변수 · 켠 줄의 처음 값은 T-D26 "글자 변수"대로 다르다). B안(안내만) · C안(6줄 없앰) · 선택 시 자동 읽기는 하지 않는다.
-- **T-D28 버튼은 [읽기] 하나 · 「기본 단계로」 기능은 없다**(2026-12-03 사용자 결정 — 대략 시안을 보고). 읽기 전 · 읽은 뒤 모두 같은 버튼 [읽기](`btnTsRead` · `list.read`)이고, 읽은 뒤 누르면 지금 기준으로 다시 읽는다. 기본 6줄로 돌아가는 길은 **새로 들어옴**(아래 ①)뿐이다.
+- **T-D28 버튼은 [읽기] 하나 · 「기본 단계로」 기능은 없다**(2026-12-03 사용자 결정 — 대략 시안을 보고). 읽기 전 · 읽은 뒤 모두 같은 버튼 [읽기](`btnTsRead` · `list.read` — B.150 SN-D2 뒤 `tools.tsRead`)이고, 읽은 뒤 누르면 지금 기준으로 다시 읽는다. 기본 6줄로 돌아가는 길은 **새로 들어옴**(아래 ①)뿐이다.
 - 아래 기본값(◇)은 2026-12-03 정밀 시안 확인으로 확정했다(사용자 "확인"): ◇1 버튼 글 "텍스트 스타일 {k}개 만들고 연결하기" · ◇2 읽기 줄의 자리 · 글 · ◇3 읽은 뒤 글꼴 칸 숨김 · ◇4 목록 줄 설명 `tools.textStylesSub` 새 글.
 
 **① 두 모습**
@@ -4868,7 +4882,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 | 줄 | 기본 단계 6줄(③-b 그대로 — 줄 열쇠 순번 · "있음" = 같은 스타일 · 처음 끔) | 읽은 기준의 글자 후보(만들기 화면 Text Style 탭과 같은 줄 — 줄 열쇠 `tsSig` · "{n}곳" · 흐린 줄 · "있음" = `boundStyleId`) |
 | 읽기 | `READ_TEXT_STYLES{reqId}` → `TEXT_STYLES_EXISTING`(③-b 그대로 — 조용한 다시 읽기 포함) | [읽기]를 누를 때만 `SCAN_TEXT_STYLES{nodeIds: 기준, reqId, make: true}` → `TEXT_STYLE_CANDIDATES{reqId}` |
 | 안내(`.pal-hint`) | `tools.tsHint` "기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요"(지금 글 그대로) | 새 키 `tools.tsHintSel` "읽은 글자로 스타일을 만들고 그 글자에 바로 연결해요 · 이름을 더블클릭하면 고칠 수 있어요" |
-| 읽기 줄 ◇2 | 회색 새 키 `tools.tsReadNote` "선택한 글자로 만들려면" + [읽기](`btnTsRead` · `list.read`). 목록 기준이 없으면 잠금(사유 `status.noSelection`) | 회색 "{이름}에서 읽은 글자"(`baseLabel()` — 읽을 때의 이름 · 넘치면 이름만 줄임 · 새 키 `tools.tsReadFrom` "에서 읽은 글자") + [읽기](같은 버튼 — 지금 기준으로 다시 읽음 · 목록 기준이 없으면 잠금 `status.noSelection`) |
+| 읽기 줄 ◇2 | 회색 새 키 `tools.tsReadNote` "선택한 글자로 만들려면" + [읽기](`btnTsRead` · `list.read` — B.150 SN-D2 뒤 `tools.tsRead`). 목록 기준이 없으면 잠금(사유 `status.noSelection`) | 회색 "{이름}에서 읽은 글자"(`baseLabel()` — 읽을 때의 이름 · 넘치면 이름만 줄임 · 새 키 `tools.tsReadFrom` "에서 읽은 글자") + [읽기](같은 버튼 — 지금 기준으로 다시 읽음 · 목록 기준이 없으면 잠금 `status.noSelection`) |
 | 글꼴 칸 | 보임 | ◇3 숨김(읽은 글자의 글꼴 그대로 — 값은 기억해 기본으로 돌아오면 다시 보임) — 읽는 중에는 체크 줄과 함께 숨김(값은 그대로, ③ "읽는 중") |
 | 체크 "글자 변수도 만들어 연결하기" | 보임 · 기본 끔 | 같은 체크(값 공유) — 읽는 중에는 글꼴 줄과 함께 숨김(값은 그대로, ③ "읽는 중") |
 | 실행 | [텍스트 스타일 {k}개 만들기] → `CREATE_TEXT_STYLES{styles, noVars?}` | ◇1 [텍스트 스타일 {k}개 만들고 연결하기](새 키 `tools.tsMakeLink`) → `CREATE_TEXT_STYLES{styles, applyTo: 읽은 nodeIds, noVars?}` |
@@ -8433,7 +8447,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `list.big` | 선택이 커서 자동으로 읽지 않아요 | Selection is large, so it isn't read automatically |
 | `list.bigCount` | 레이어 {n}개 | {n} {n#layer\|layers} |
 | `list.bigCountCapped` | 레이어 {n}개 이상 | {n}+ layers |
-| `list.read` | 읽기 | Read |
+| `list.read` | 읽기 | Scan (B.150 SN-D1 — 처음엔 Read) |
 | `list.sideColAria` | {name}, 계층 {badge}, {num} | {name}, level {badge}, {num} |
 | `list.noGroup` | (그룹 없음) | (no group) |
 | `list.rebase` | 다시 읽기 | Read again |
@@ -8862,6 +8876,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `tools.tsDoneBound` |  · 변수 연결 {b}개 |  · {b} {b#variable\|variables} connected |
 | `tools.tsHintSel` | 읽은 글자로 스타일을 만들고 그 글자에 바로 연결해요 · 이름을 더블클릭하면 고칠 수 있어요 | Styles from read text, connected · double-click to rename |
 | `tools.tsReadNote` | 선택한 글자로 만들려면 | To create from selected text |
+| `tools.tsRead` | 읽기 | Read (B.150 SN-D2 — `list.read`에서 나눔) |
 | `tools.tsReadFrom` | 에서 읽은 글자 |  · text source |
 | `tools.tsMakeLink` | 텍스트 스타일 {k}개 만들고 연결하기 | Create & connect {k} |
 | `tools.tsSelZero` | 읽은 선택에 만들 글자가 없어요 | No text to use in the selection |
@@ -9230,3 +9245,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 테스트: §4.10 "라이선스 강화" 테스트 ①–⑦(② 확인 예외는 BigInt를 없애 흉내 — 같은 세션 다음 칸 회복 대신 다시 열어 회복을 본다: 늦게 불러오기가 한 번 실패하면 그 창에서는 다시 불러오지 않음)
 - [x] 4검사 · `dist/`(test 1221 · 흐름 통과)
 - [x] 실기 pass(2026-12-23 사용자 「B.141 pass」 — d6ab1fc · $0 시험 주문 키: ① [Tie key] → PRO ② 다시 열어도 PRO ④ 와이파이 끄고 PRO · ③ 가격 글 · Polar 결제 화면 평생 $49.90 하나. 시험 키 Revoke는 B.143 실기 뒤): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro · Launch price $49.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인 — `BigInt` 포함 — 가 앱에서 돎. FREE면 콘솔 `[license]` 오류를 알려 주세요) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
+
+### B.150 큰 선택 버튼 [Scan] · Text styles [Read] 키 나눔 (2026-12-23 사용자 결정 — Refresh → 대략 시안 뒤 Scan · Text styles는 Read 그대로 · 잘림은 고치지 않음 · §2.21 SN-D1–SN-D4. 번호는 B.149 다음)
+
+- **대략 시안:** `/mnt/project-files/b150/rough/b150-rough.png`.
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [ ] 정밀 시안(폭 560: 선택 탭 상태 3 카드 · 연결 · 이름 정리 · 만들기 빈 자리 · Text styles 읽기 줄) 확인
+- [ ] i18n: `list.read` "Scan" · 새 키 `tools.tsRead` "Read" · `ui.html` `#btnTsRead` `data-i18n="tools.tsRead"`
+- [ ] verify-bind-flow: 큰 선택 버튼 기대 글 'Read' → 'Scan'(지금 2025 · 2049). Text styles 'Read'(7680 · 7703)는 그대로 통과해야 한다
+- [ ] 4검사 · `dist/` · 스크린샷(시안과 같은지)
+- [ ] 실기: 300개 넘는 프레임 선택 → 카드 [Scan] → 누르면 Connect 결과 · 도구 › Text styles [Read] 그대로
