@@ -5909,7 +5909,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
 
   // src/lib/varKind.ts
-  var VAR_KIND_ORDER = ["gap", "radius", "size", "stroke", "opacity", "color", "text", "other"];
+  var VAR_KIND_ORDER = ["color", "gap", "radius", "size", "stroke", "opacity", "text", "other"];
   var FIRST_FLOAT = {
     spacing: "gap",
     radius: "radius",
@@ -6532,7 +6532,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return t("vm.tierWhyAlias", { a: w.alias, n: w.counted, tier: c.tier === 2 ? "Semantic" : t("vm.noTier") });
   }
   function orderCollections(cols) {
-    const rank = (t2) => t2 === 3 ? 0 : t2 === 2 ? 1 : t2 === 1 ? 2 : 3;
+    const rank = (t2) => t2 === 1 ? 0 : t2 === 2 ? 1 : t2 === 3 ? 2 : 3;
     return cols.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.tier) - rank(b.c.tier) || a.i - b.i).map((x) => x.c);
   }
   var NO_GROUP = t("list.noGroup");
