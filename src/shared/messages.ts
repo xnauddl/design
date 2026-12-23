@@ -12,6 +12,7 @@ import type { CgAnalysis, CgPeekFrame, CgPeekReason, FrameSnapshot } from '../co
 import type { CgPlan, CgGenerationPlan } from '../component/plan';
 import type { GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
 import type { StvGroup, StvWhy } from '../lib/styleVars';
+import type { MgGroup, MgSkipWhy } from '../lib/mergeDupes';
 import type { ImportItem, FieldItem, ImportRow, ImportReason } from '../lib/importers';
 import type { AvBlock, AvSetInfo } from '../component/arrange';
 import type { ApplyOutcome, RevertLine } from '../component/apply';
@@ -276,7 +277,7 @@ export type UiToCode = (
   // 사용 레이어 선택 / 별칭으로 쓰는 레이어 선택 — 그때 새로 찾아 최대 200개 선택(응답은 SELECT_RESULT).
   | { type: 'SELECT_VAR_USERS'; varIds: string[]; nodeIds: string[] }
   | { type: 'FONT_WAIT_RESET'; reqId?: number } // 사용자 찾기 — 글꼴 시간 초과 기억 지우기(ia-v4 §4.1 "오프라인 읽기" ④)
-  | { type: 'CANCEL'; op?: 'unused' | 'import' } // UX6: 진행 중 작업 취소 요청. op 'unused' = 안 쓰는 변수 읽기 · 확인만(docs/unused-vars.md §5) · 'import' = JSON 가져오기 쓰기(docs/json-import.md §2)
+  | { type: 'CANCEL'; op?: 'unused' | 'import' | 'merge-read' } // UX6: 진행 중 작업 취소 요청. op 'unused' = 안 쓰는 변수 읽기 · 확인만(docs/unused-vars.md §5) · 'import' = JSON 가져오기 쓰기(docs/json-import.md §2)
   // JSON 가져오기(docs/json-import.md §7 — B.128): 견주기(쓰지 않음) · 가져오기(켠 줄 id + 미리보기 때 묶음 — 다시 견줘 막기)
   | { type: 'IMPORT_PREVIEW'; reqId: number; items: ImportItem[]; fields: FieldItem[] }
   | { type: 'IMPORT_APPLY'; reqId: number; items: ImportItem[]; fields: FieldItem[]; on: { id: string; group: string }[] }
@@ -300,6 +301,8 @@ export type UiToCode = (
   // 도구 탭 스타일 → 변수(ia-v4 §4.11b — B.127): 읽기(쓰지 않음) · 실행(켠 스타일 + 읽을 때 모습 — 쓰기 직전 다시 확인). 유료 검사 없음(ST-D6).
   | { type: 'STV_READ'; reqId?: number }
   | { type: 'STV_RUN'; reqId?: number; styles: { id: string; sig: string }[] }
+  | { type: 'MERGE_READ'; reqId?: number } // Merge duplicates 읽기(ia-v4 §4.13 — 무료)
+  | { type: 'MERGE_RUN'; reqId?: number; tab: 'vars' | 'styles'; groups: { key: string; keepId: string; removeIds: string[] }[] } // 합치기(Pro — requirePaid('merge'))
   | { type: 'AV_PEEK'; reqId?: number } // Arrange variants 읽기(ia-v4 §4.12 ② — B.130)
   | { type: 'AV_ARRANGE'; reqId?: number; setId: string; cols: string; rows: string | null; labels: boolean; sig: string[] } // §4.12 ⑦ — sig = 화면이 본 variant id
   | { type: 'AV_UNDO'; reqId?: number; setId: string } // §4.12 ⑥
@@ -369,7 +372,7 @@ export type CodeToUi = (
   // roles: 새로 만든(미리보기는 만들) 쓰임 역할 수(§2.12 12.10). tokenStates · roleRows: 미리보기만(IA v4 §4.3 — roleRows.length = roles).
   | { type: 'CREATE_RESULT'; created: number; updated: number; /** 실행만 — 값이 실제로 바뀐 기존 변수 수(updated는 값이 같아도 셈) */ changedCount?: number; summary: string; preview?: boolean; roles?: number; skippedManual?: number; reqId?: number; tokenStates?: Record<string, TokenState>; roleRows?: RoleRow[] }
   | { type: 'APPLY_RESULT'; bound: number; skipped: number; reasons: Record<string, number>; newRoles?: number; preview?: boolean; cancelled?: boolean; candidates?: BindCandidate[]; nodes?: BindNode[]; skips?: BindSkip[]; skipLayers?: Record<string, number>; reqId?: number; counts?: Record<string, Record<string, number>>; textStylesApplied?: number; textStylesSkipped?: number; mains?: MainUnitInfo[]; mainsBound?: string[]; created?: number; make?: { kind: string; value: string | number; alpha?: number; by: Record<string, number> }[]; swapped?: number } // created: 만든 변수 수(APPLY_SELECTED만 — ia-v4 §2.9c B.69, 재사용은 세지 않음) · swapped: Global에서 바꾼 자리 수(실제 연결만 — ia-v4 §2.9a) · mains: 함께 걸은 선택 밖 메인 단위 · mainsBound: 실제로 붙인 메인 단위 id(ia-v3 §2.11 11번). candidates/nodes: 미리보기 트리(#6·#13), skips: 사유별 레이어(상한까지). APPLY_SELECTED 결과면 skipped/reasons/skips = 연결 직전 다시 확인에서 건너뛴 자리('already-bound'·'deleted-var'·'styled'·'changed'·'error', 속성 단위)
-  | { type: 'PROGRESS'; op: 'bind' | 'link' | 'unused' | 'unused-delete' | 'import'; done: number; total: number } // UX6: 진행률. 'bind' = 찾기(APPLY), 'link' = 연결(APPLY_SELECTED, 300곳씩), 'unused' · 'unused-delete' = 안 쓰는 변수 읽기 · 다시 확인(페이지 단위, total 0 = 불러오는 중)
+  | { type: 'PROGRESS'; op: 'bind' | 'link' | 'unused' | 'unused-delete' | 'import' | 'merge-read' | 'merge-check' | 'merge'; done: number; total: number } // UX6: 진행률. 'bind' = 찾기(APPLY), 'link' = 연결(APPLY_SELECTED, 300곳씩), 'unused' · 'unused-delete' = 안 쓰는 변수 읽기 · 다시 확인(페이지 단위, total 0 = 불러오는 중)
   | { type: 'UNUSED_VARS'; reqId: number; items: { id: string; kind: 'none' | 'chain' }[]; pages: number; layers: number; cancelled?: true }
   | { type: 'IMPORT_PREVIEW_RESULT'; reqId: number; rows: ImportRow[] }
   | { type: 'IMPORT_RESULT'; reqId: number; created: number; updated: number; skipped: number; failed: { name: string; reason: ImportReason }[]; canceled: number }
@@ -386,6 +389,8 @@ export type CodeToUi = (
   | { type: 'AV_STATE'; reqId?: number; set?: AvSetInfo; reason?: AvBlock }
   | { type: 'AV_ARRANGE_RESULT'; reqId?: number; n: number; e: number; labels: 'made' | 'redrawn' | 'removed' | 'off' | 'skipFont' | 'skipParent' }
   | { type: 'AV_UNDONE'; reqId?: number; n: number }
+  | { type: 'MERGE_PLAN'; reqId?: number; vars: MgGroup[]; styles: MgGroup[]; cancelled?: true }
+  | { type: 'MERGE_RESULT'; reqId?: number; tab: 'vars' | 'styles'; merged: number; removed: number; moved: number; skipped: { name: string; why: MgSkipWhy }[]; failed: { name: string; message: string; unrestored?: number }[]; rows: { keep: string; removed: string[]; moved: number }[] }
   | { type: 'STV_RESULT'; reqId?: number; connected: number; created: number; reused: number; skipped: { name: string; why: StvWhy }[]; failed: { name: string; message: string }[] }
   | { type: 'CG_PEEK_RESULT'; reqId?: number; frame?: CgPeekFrame; reason?: CgPeekReason }
   | { type: 'CG_ANALYSIS'; reqId?: number; snapshot: FrameSnapshot; analysis: CgAnalysis; /** 저장한 분석 버전(B.107b). */ analysisVersion: string }
