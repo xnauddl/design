@@ -9391,8 +9391,8 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **대략 시안:** `/mnt/project-files/b150/rough/b150-rough.png`.
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 2 → 0, 사소 6 반영 · 2회차 사소 2도 반영 — 규칙 이름 SN-D가 ia-v3 12.13과 겹쳐 BS-D로)
 - [x] 정밀 시안(폭 560: 선택 탭 상태 3 카드 · 연결 · 이름 정리 · 만들기 빈 자리 · Text styles 읽기 줄 · 후보 0 안내) 확인 — 2026-12-23 사용자 「B.150도 시안대로 구현해도 됩니다」(`/mnt/project-files/b150/v1/`)
-- [ ] i18n: `list.read` "Scan" · `tools.tsSelZeroHint` "Select other layers and “Scan” again" · `ui.html` `#btnTsRead` 폴백 "Scan"
-- [ ] `test/terms.test.mjs` `EN_EXEMPT`에 `list.read` · `tools.tsSelZeroHint`(BS-D3)
-- [ ] verify-bind-flow 기대 글 'Read' → 'Scan': 지금 2025 · 2049(카드 · 연결 빈 자리) · 7680 · 7703(`#btnTsRead`) · 10045 `bindEmpty:Read` · 10187 `renameEmpty:Read`(포커스 문자열). 가져오기 'Read'(10574–10587)는 그대로
-- [ ] 4검사 · `dist/` · 스크린샷(시안과 같은지)
+- [x] i18n: `list.read` "Scan" · `tools.tsSelZeroHint` "Select other layers and “Scan” again" · `ui.html` `#btnTsRead` 폴백 "Scan"
+- [x] `test/terms.test.mjs` `EN_EXEMPT`에 `list.read` · `tools.tsSelZeroHint`(BS-D3)
+- [x] verify-bind-flow 기대 글 'Read' → 'Scan': 지금 2025 · 2049(카드 · 연결 빈 자리) · 7680 · 7703(`#btnTsRead`) · 10045 `bindEmpty:Read` · 10187 `renameEmpty:Read`(포커스 문자열). 가져오기 'Read'(10574–10587)는 그대로
+- [x] 4검사 · `dist/` · 스크린샷(시안과 같은지 — test 1232 · i18n 0 · 흐름 통과 · 실화면 `/mnt/project-files/b150/impl/` = 정밀 시안 v1 b와 픽셀 같음)
 - [ ] 실기: 300개 넘는 프레임 선택 → 카드 [Scan] → 누르면 Connect 결과 · 도구 › Text styles [Scan] → 고른 글자 읽음 · JSON 가져오기 [Read] 그대로

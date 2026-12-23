@@ -25,7 +25,7 @@ const HANGUL = /[가-힣]/;
 /** 영어 금지어(ia-v4 §2.4 EN-P2 — B.125). 자리표시자 · 복수 조각을 지운 뒤 본다. */
 const EN_BANNED = /\b(bind|binding|tokens?|paid|premium|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b/i;
 const EN_ALONE = /^(invalid|error)$/i;
-const EN_EXEMPT = new Set(['export.fmtW3c', 'license.devTier', 'palette.use.error', 'import.formats']);
+const EN_EXEMPT = new Set(['export.fmtW3c', 'license.devTier', 'palette.use.error', 'import.formats', 'list.read', 'tools.tsSelZeroHint']); // list.read · tools.tsSelZeroHint = 버튼 [Scan](B.150 BS-D3)
 const stripVars = (v) => v.replace(/\{\w+#[^{}]*\}/g, ' ').replace(/\{\w+\}/g, ' ');
 const enBad = (v) => EN_BANNED.test(stripVars(v)) || EN_ALONE.test(v.trim());
 
