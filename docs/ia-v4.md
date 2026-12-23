@@ -4227,7 +4227,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 - **툴팁에 잠금 사유를 붙인다 — 이 버튼만의 예외.** 툴팁(`title`) = 티어 툴팁 + (잠겼으면 " — " + `license.linkPending`). 꼬리 구분은 " — "다 — 유료 툴팁 `license.manageTip`에 나열의 " · "(결제 수단 · 기기 활성화)가 있어 절 구분까지 " · "면 섞인다(UW-P8). 이 버튼만의 예외라 `setWait`의 " · " 꼬리 모양을 따르지 않는다. 다른 전제 잠금(Semantic 매핑 · 빈 상태 잠금 등)은 툴팁에 사유를 붙이지 않고 누를 때 상태 줄로만 알린다. 이 버튼은 배포 전 내내(누르기 전에도) 왜 흐린지 보여야 하고 사유가 사용자 상태(선택 · 변수)가 아니라 배포 상태라 고칠 방법이 화면에 없으므로 툴팁에도 적는다. `setWait`(대기 잠금 — `data-wait`가 붙어 뜻이 섞임)과 `setLockTitle`(유료 꼬리 전용 `baseTip` 백업)은 쓰지 않는다.
 - **그리는 곳은 한 함수**(예: `renderLicenseLink()`): 버튼 글(`license.buy` / `license.manage`) · 툴팁(위 규칙으로 매번 처음부터 만든다 — 꼬리를 떼고 붙이지 않는다) · 잠금(`setLock`)을 정한다. 부르는 때: 처음 그릴 때 — **정적 i18n(`applyStaticI18n`, `ui.ts` 4891) 뒤**(앞에서 정하면 정적 i18n이 `data-i18n` 글로 덮는다), 그리고 `LICENSE_STATUS`로 `isPaid`가 바뀔 때(`ui.ts` 2313–2328 — 키 확인 · 해제 · 만료 모두 이 메시지로 온다).
 - **`ui.html`의 짝은 무료 글로 바꾼다**: `data-i18n="license.buy"` · `data-i18n-title="license.buyTip"`, 인라인 기본 글도 "유료 구매하기 ↗" · "결제 페이지를 열어요"(드리프트 검사 — `verify-i18n`은 인라인 글 = STRINGS를 본다). `license.manage` · `license.manageTip`은 ts에서 `t('license.manage')`처럼 리터럴 키로 써서 미참조 검사에 걸리지 않게 한다.
-- **안내 줄은 그대로**: 요금 `license.priceHint`(버튼 아래, 늘 보임), 설정 안내 `license.setupHint`(검증 서버 · 공개키가 자리표시자면 보임 — `licenseVerifyConfigured`). 두 조건(결제 링크 · 검증 서버)은 따로지만 배포 PR에서 함께 바꾸므로(ROADMAP 7) 실제로는 함께 움직인다. `setupHint`의 "구독 링크"는 그대로 둔다(B.20 PR 1의 새 글도 "구독 링크") — 결제 링크와 고객 포털을 함께 가리키는 티어와 상관없는 말이라, 티어마다 다른 버튼 글과 맞출 필요가 없다.
+- **안내 줄은 그대로**: 요금 `license.priceHint`(버튼 아래, 늘 보임 — **→ B.151 PH-D1: PRO면 숨김**, 카드 안내 `license.hint`도), 설정 안내 `license.setupHint`(검증 서버 · 공개키가 자리표시자면 보임 — `licenseVerifyConfigured`). 두 조건(결제 링크 · 검증 서버)은 따로지만 배포 PR에서 함께 바꾸므로(ROADMAP 7) 실제로는 함께 움직인다. `setupHint`의 "구독 링크"는 그대로 둔다(B.20 PR 1의 새 글도 "구독 링크") — 결제 링크와 고객 포털을 함께 가리키는 티어와 상관없는 말이라, 티어마다 다른 버튼 글과 맞출 필요가 없다.
 - 버튼 모양은 지금처럼 주 버튼(`.primary`)이다 — 라이선스 카드의 다른 버튼([검증] · [해제])은 키 칸 줄의 보조 버튼이고, 카드에서 무료 사용자가 할 첫 일이 구매이기 때문. 잠기면 다른 잠긴 주 버튼과 같은 흐린 모양이다(`button.primary[aria-disabled="true"]` — `ui.html` 141. 2026-11-18부터 글자 `--muted` — B.23).
 - 와이어(무료 · 배포 빌드 · 링크 자리표시자 — 지금 배포 전. **B.20 전 글 기준** — 버튼 줄 밖의 글은 지금 화면 글이다):
 
@@ -4310,7 +4310,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 새 `license.refundTip`(B.135 PL-D9) | — | Email us within 14 days of purchase for a full refund — {email} |
 | `license.noteGrace` | You're offline — using this device's saved license | 그대로(저장은 여전히 기기마다) |
 
-- 와이어(대략 시안 `/mnt/project-files/b126/rough/b126-rough.png` ①–④ — 아래는 띠 자리를 보이려고 모든 줄을 그림) — 가격 줄 "Pro $49.90/year"는 B.141 LK-D7 뒤 "Pro · Launch price $49.90 once · 1 Figma account"):
+- 와이어(대략 시안 `/mnt/project-files/b126/rough/b126-rough.png` ①–④ — 아래는 띠 자리를 보이려고 모든 줄을 그림) — 가격 줄 "Pro $49.90/year"는 B.141 LK-D7 뒤 "Pro · Launch price $49.90 once · 1 Figma account" · ③ 유료의 "Go Pro to unlock 🔒 features" · 가격 줄은 B.151 PH-D1 뒤 숨김):
 
   ```
   ② 처음 묶기(무료)                         ③ 유료 · 묶임
@@ -4458,6 +4458,50 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - **테스트(B.142):** ① `verify.test.mjs`: "ADMIN_KEYS는 … 장기 토큰" 시험을 "ADMIN_KEYS가 있어도 읽지 않는다 → Polar로 가서 `invalid`"로 바꿈 ② 같은 파일: `/admin/unbind` 가짜 `UNBIND_LIMIT`(`limit()`가 여섯 번째에 `success:false`) → 429 · 틀린 비밀도 셈 · 바인딩 없으면 건너뜀 ③ 502 · 500 답 글이 `'Server error'` · `'Server setup missing'`이고 원문이 없음(LK-D4 글은 그대로 — 기존 476줄 시험 유지) ④ 200 + `status:'revoked'` → `inactive` · `status` 없음 → 지금처럼 통과 ⑤ `importers.test.mjs`: 64겹 통과 · 65겹 `import.errDeep` · 20만 겹도 예외 없이 `errDeep` · 배열 겹도 셈 ⑥ `verify-bind-flow`: 깊은 파일 읽기 → 오류 상자 글 "This file is nested too deeply to read." ⑦ `escapeHtml`은 `ui.ts` 안 함수라 단위 시험 없이 흐름에서 이름에 `"` · `'`가 든 변수의 상세 팝업 제목(`.vm-val`)과 별칭 고르개 줄(`.ed-onm`)이 같은 글로 보이는지 본다(변수 탭 목록 줄은 `textContent`라 해당 없음).
 
 **바뀌는 파일(B.142)**: `workers/verify/src/index.js`(SE-D1 · SE-D2 · SE-D5 · SE-D8) · `workers/verify/wrangler.toml`(`UNBIND_LIMIT`) · `workers/verify/README.md`(SE-D1 · SE-D2) · `scripts/dev-license.mjs`(SE-D1) · `src/lib/importers.ts`(SE-D4) · `src/lib/i18n.ts`(`import.errDeep`) · `src/ui.ts`(`escapeHtml` — SE-D3) · `site/index.html`(SE-D6) · `README.md`(SE-D10) · `ROADMAP.md`(SE-D1 관리자 키 칸) · `docs/json-import.md`(SE-D4) · 테스트 `test/verify.test.mjs` · `test/importers.test.mjs` · `scripts/verify-bind-flow.mjs` · `dist/`.
+
+**PRO면 구매 안내 두 줄을 숨긴다 (B.151 — 2026-12-23 사용자 「A」 · PH-D1–PH-D4)**
+
+계기: B.142 배포 뒤 시험 키로 PRO를 확인하다 발견 — 이미 PRO인데도 라이선스 카드 맨 위 "Go Pro to unlock 🔒 features"와 버튼 아래 가격 줄 "Pro · Launch price $49.90 once · 1 Figma account"가 보인다. 산 사람에게 또 사라는 말로 읽힌다. 이 블록이 위 B.21 "안내 줄은 그대로 — 요금 `license.priceHint`(버튼 아래, 늘 보임)"와 B.126 와이어 ③의 두 줄보다 앞선다.
+
+- **PH-D1 숨기는 조건 = `isPaid`(PRO).** 두 줄 — 카드 안내 `license.hint`(새 id `#licenseHint`) · 가격 줄 `#licenseLinkHint`(`license.priceHint`) — 은 `isPaid`가 참이면 `hidden`, 거짓이면 지금 그대로 보인다. `isPaid`는 구매 버튼 글([Get Pro] ↔ [User Info])과 하단 칩([Get Pro] ↔ [PRO])을 가르는 값과 같다(`LICENSE_STATUS.unlimited`) — 세 곳이 늘 함께 바뀐다. 글 · 키 · 버튼은 바꾸지 않는다(새 화면 글 없음).
+- **PH-D2 상태별 모습** — 조건은 `isPaid` 하나라 아래는 그 결과를 적은 것이다:
+
+  저장한 PRO는 **같은 키 · 같은 사용자**가 거절될 때만 지워진다(`code.ts` `shouldDropCache` — 사유가 `DROP_CACHE_CODES`: `expired` · `invalid` · `inactive` · `taken` · `refunded` · `confirm`). 그래서 이미 PRO인 사람이 **다른 키**를 넣어 거절되거나 확인 띠가 열려도 PRO 그대로다.
+
+  | 상태 | `isPaid` | 안내 · 가격 두 줄 |
+  |---|---|---|
+  | 키 없음(FREE) | 거짓 | 보임(지금 그대로) |
+  | 로그인 없음 · 저장한 키가 다른 Figma 계정 것 | 거짓(`effective()`가 FREE) | 보임 |
+  | 키를 넣고 [Check key] — 확인 중("Checking key…") | 바뀌지 않음 | 확인 전 그대로(FREE면 보임 · PRO면 숨김) — 결과 `LICENSE_STATUS`가 올 때 바뀐다 |
+  | 처음 묶기 확인 띠가 열림(LA-D3) | 확인 전 그대로 | FREE면 보임 — [Tie key]로 PRO가 된 뒤 숨김. PRO가 다른 키를 확인해 띠가 열리면 띠와 숨김이 함께 보인다. 저장한 키와 같은 키에 `confirm`이 오면 저장분이 지워져 FREE → 보임 |
+  | 띠를 [Cancel] · Esc로 닫음 | 바뀌지 않음(`LICENSE_STATUS` 없음) | 그대로 |
+  | 서버 거절(`invalid` · `taken` · `inactive` · `refunded` · `expired`) | 같은 키면 거짓 · 다른 키면 그대로 | 같은 키면 보임 · PRO가 다른 키로 거절되면 숨김 그대로 |
+  | 사유 없는 거절(토큰 확인 실패 · `license.verifyFailed`) · 서버 문제(`server`) · 오프라인 | 그대로(저장분을 지우지 않음) | 저장한 PRO가 있으면 숨김 · 없으면 보임 |
+  | PRO · 키 — 마지막 확인 뒤 24시간 안(Active) · 14일 안(Grace period — 오프라인 등 다시 확인 전) | 참 | 숨김 |
+  | 토큰 만료 · Grace 14일 넘김(`evaluateLicense` `status: 'expired'`) → FREE | 거짓 | 다시 보임 |
+  | 켜 둔 채 등급이 바뀜(`licenseTick` · 백그라운드 다시 확인 — LK-D3) | 새 `LICENSE_STATUS`대로 | 바로 맞춰짐 |
+  | 개발용 강제 티어 Paid(`source: 'dev'` — 개발 빌드 · 저장분이 지금 사용자 것이 아닐 때만) | 참 | 숨김 |
+  | 플러그인을 막 열어 첫 `LICENSE_STATUS` 전 | 거짓(처음 값) | 보임 — 첫 `LICENSE_STATUS`가 오면 맞춰짐(설정은 열자마자 보이는 화면이 아니라 따로 막지 않는다) |
+
+- **PH-D3 그대로인 것:** 구매 버튼 줄(`#licenseLinkRow` — PRO면 [User Info] · 환불 링크), 키 칸 · [Check key], "Current: …" 줄 · "Tied to …" 줄, 배포 전 안내 `license.setupHint`(티어와 상관없이 검증 서버 설정만 봄), 상태 줄, 하단 칩. 줄을 숨기면 그 자리는 비지 않고 아래 줄이 올라온다(빈 자리 · 자리 표시 없음). PRO 카드는 제목 "License" 바로 아래가 키 칸 줄이 되고, **제목과 키 칸 줄 사이 간격은 FREE 때 제목과 안내 줄 사이 간격과 같다** — 본문 줄 간격 규칙 `.step-body > * + * { margin-top: 8px }`(`ui.html` 69)는 숨긴 형제 뒤에도 걸려 키 칸 줄 위에 8px이 남으므로, 새 CSS 한 줄 `#licenseHint[hidden] + * { margin-top: 0; }`로 없앤다(이 카드만 — 다른 카드의 첫 줄 규칙은 건드리지 않는다). 가격 줄은 첫 줄이 아니라 숨겨도 틈이 늘지 않는다(숨긴 줄은 칸이 없고, 다음에 보이는 줄의 8px이 원래 줄 간격과 같다).
+- **PH-D4 그리는 곳 = `renderLicenseLink()`**(B.21 — 정적 i18n 뒤 · `LICENSE_STATUS` 때 부름). 이 함수 끝에서 `$('licenseHint').hidden = isPaid` · `$('licenseLinkHint').hidden = isPaid`. 정적 i18n(`applyStaticI18n`)은 열 때 한 번만 돌고 `data-i18n` 글만 쓰며 `hidden`은 건드리지 않는다 — 그 뒤 `renderLicenseLink`가 숨김을 정한다. `ui.html` `.hint`에 `display` 덮어쓰기는 없고 `[hidden] { display: none !important; }`(18줄)가 이긴다.
+- 와이어(폭 560 — 정밀 시안 `/mnt/project-files/b151/` FREE · PRO 나란히):
+
+  ```
+  FREE(지금 그대로)                          PRO · 묶임 · 다시 연 뒤(키 칸은 빈 칸 — B.151 뒤)
+  ┌ License ───────────────────────────┐   ┌ License ───────────────────────────────┐
+  │ Go Pro to unlock 🔒 features       │   │ [ Enter license key     ] [Check key]  │
+  │ [ Enter license key  ] [Check key] │   │ Current: PRO (License key · Active)    │
+  │ Current: FREE (No key)             │   │ Tied to 투명군's Figma account          │
+  │ [Get Pro]                          │   │ [User Info]  Refund within 14 days     │
+  │ Pro · Launch price $49.90 once ·   │   │ (상태 줄)                               │
+  │ 1 Figma account                    │   └────────────────────────────────────────┘
+  │ (상태 줄)                           │
+  └────────────────────────────────────┘
+  ```
+- **테스트(B.151):** `verify-bind-flow` B.126 블록 안 `PAID`를 쓰는 안쪽 블록(연 구독 · 평생 날짜 검사)에 — ① FREE(`ME`) → `#licenseHint` · `#licenseLinkHint` 둘 다 보임 ② PRO(`PAID`) → 둘 다 `hidden` · 화면에서 차지하는 칸 없음(`getClientRects().length === 0`) · 키 칸 줄(`#licenseKey`의 `.row`) 위 여백 0px(PH-D3) ③ 다시 FREE(`ME`) → 둘 다 보임 · 가격 글은 그대로 "Pro · Launch price $49.90 once · 1 Figma account".
+
+**바뀌는 파일(B.151)**: `src/ui.html`(안내 줄에 `id="licenseHint"` · CSS `#licenseHint[hidden] + *` 한 줄) · `src/ui.ts`(`renderLicenseLink` 두 줄 · 주석) · `scripts/verify-bind-flow.mjs`(①–③) · 이 문서(위 B.21 "안내 줄은 그대로" · B.126 와이어 ③에 "→ B.151" 표시 · 부록 B.151) · `dist/`.
 
 **잠금 글 「유료 기능이에요」 (2026-12-16 사용자 결정 S5-D7 — B.116 · ROADMAP 7-9. 같은 날 처음 안 "출시 전이면 '출시 뒤 열려요' · [라이선스 →] 숨김"을 바꿈)**
 - **전제:** 출시 때는 검증 키 · 유료 구매가 열려 있다(배포 PR에서 `licenseConfig.ts`의 자리표시자를 채운 뒤 출시 — ROADMAP "요금 · 출시"). 그래서 잠금 글은 출시 전 · 뒤로 나누지 않는다(`licenseVerifyConfigured()`로 가르지 않는다).
@@ -9518,3 +9562,11 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 테스트: SP-D1(메인 모으기 · 변수 확인 뒤 취소 → "취소됨" · 마법사 연결은 새 지점 없음) · SP-D2(원격 · 잔상은 기억 · null/오류는 기억 안 함 · 되살린 로컬 · 사용자 찾기에서 지움) · SP-D3(걷기만 기억 · 실패는 기억 안 함 · `resetFontWait` 뒤에도 기억 · 쓰기 길은 매번 부름) · SP-D4(같은 reqId + nodeIds만 · 순서 무관 · 마법사 순서는 따로 · 함께 쓰는 중 찾기 취소해도 미리보기는 다 모은 메인) · SP-D5(옛 `modeComboOf`와 같은 값 — 기본 모드 explicit · 없는 모드 · 메인 단위 루트 · 부모를 안 지난 루트)
 - [x] 4검사 · `dist/`(test 1242 · 흐름 통과 · 측정 코드 지움)
 - [x] 측정판으로 전후 비교(SP-D6) · 실기(2026-12-23 사용자 「통과」 · 「149 병합」 — 시험 파일 units 1 · lookups 1에서 main과 같음: spots 0 · deleted 2) — 측정판 1f39877: 변수 218개 파일 134레이어 찾기 1867ms → 1173ms · 후보 185 같음, 792레이어 복사본 839 같음. 다만 두 파일 모두 원격 확인 0 · 로컬 메인 단위 0이라 SP-D2 · SP-D4가 실제로 도는 파일로 한 번 더
+
+### B.151 PRO면 구매 안내 두 줄 숨기기 (2026-12-23 사용자 「A」 · §4.10 "PRO면 구매 안내 두 줄을 숨긴다" PH-D1–PH-D4. 번호는 B.150 다음)
+- [x] 명세(이 PR) · 검토 중대 0(1회차 중대 3 → 2회차 0 · 사소 3 고침)
+- [x] 정밀 시안 `/mnt/project-files/b151/b151-free-pro.png`(폭 560, FREE · PRO 나란히) · 사용자 확인(2026-12-23 「이대로 구현해도 됩니다」)
+- [x] `src/ui.html` 안내 줄 `id="licenseHint"` · CSS `#licenseHint[hidden] + * { margin-top: 0; }`(PH-D3) · `src/ui.ts` `renderLicenseLink`에서 두 줄 `hidden = isPaid`(PH-D4)
+- [x] verify-bind-flow ①–③(§4.10 "테스트(B.151)")
+- [x] 4검사(tsc · test 1236 · i18n · verify) · `dist/` · 스크린샷(실제 빌드 `/mnt/project-files/b151/b151-impl.png` — 시안과 픽셀 같음)
+- [x] 실기 pass(2026-12-23 사용자 — 46509c5: 1 PRO 두 줄 없음 · 2 [User Info] · 환불 링크 · 하단 PRO 그대로 · 3 FREE 두 줄 다시 보임)

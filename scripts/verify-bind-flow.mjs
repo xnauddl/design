@@ -3962,6 +3962,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const ME = { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' };
   await recv(p, ME);
   await p.waitForTimeout(30);
+  check('B.151 PH-D1 FREE — 안내 · 가격 줄 보임', await p.evaluate(() => ['licenseHint', 'licenseLinkHint'].every((id) => { const e = document.getElementById(id); return !e.hidden && e.getClientRects().length > 0; })));
   check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro · Launch price $49.90 once · 1 Figma account', await p.textContent('#licenseLinkHint')); // B.141 LK-D7
   check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
   {
@@ -3972,7 +3973,13 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     await recv(p, PAID); await p.waitForTimeout(20);
     const life = await p.textContent('#licenseInfo');
     check('B.126 LA-D8 Q2 평생 · 모름 — 날짜 글 없음 · lifetime 글 없음', !/expires|lifetime/i.test(life), life);
+    // B.151 PH-D1 · PH-D3 — PRO면 구매 안내 두 줄 숨김 · 키 칸 줄 위 여백 0 · FREE로 돌아오면 다시 보임
+    const ph = () => p.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return !e.hidden && e.getClientRects().length > 0; }; return { hint: v('licenseHint'), price: v('licenseLinkHint'), mt: getComputedStyle(document.getElementById('licenseKey').closest('.row')).marginTop, text: document.getElementById('licenseLinkHint').textContent }; });
+    const phPro = await ph();
+    check('B.151 PH-D1 · PH-D3 PRO — 안내 · 가격 줄 숨김(칸 없음) · 키 칸 줄 위 여백 0px', !phPro.hint && !phPro.price && phPro.mt === '0px', JSON.stringify(phPro));
     await recv(p, ME); await p.waitForTimeout(20);
+    const phFree = await ph();
+    check('B.151 PH-D1 FREE로 돌아옴 — 두 줄 다시 보임 · 가격 글 그대로', phFree.hint && phFree.price && phFree.text === 'Pro · Launch price $49.90 once · 1 Figma account', JSON.stringify(phFree));
   }
   check('B.126 띠는 처음에 숨김', await p.$eval('#licenseTieBand', (e) => e.hidden && e.getClientRects().length === 0));
   await p.fill('#licenseKey', 'KEY-ABC');
