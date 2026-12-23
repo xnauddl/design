@@ -9260,14 +9260,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기 pass(2026-12-23 사용자 「B.141 pass」 — d6ab1fc · $0 시험 주문 키: ① [Tie key] → PRO ② 다시 열어도 PRO ④ 와이파이 끄고 PRO · ③ 가격 글 · Polar 결제 화면 평생 $49.90 하나. 시험 키 Revoke는 B.143 실기 뒤): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro · Launch price $49.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인 — `BigInt` 포함 — 가 앱에서 돎. FREE면 콘솔 `[license]` 오류를 알려 주세요) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
 
 ### B.146 빈 파일 · 선택 없음 안내 (2026-12-23 사용자 결정 — §2.20 NS-D1–NS-D10. 번호는 B.145 다음 — B.141 · B.143 · B.145는 다른 스레드)
-- [ ] `ui.ts` `renderSelHome` 상태 2(`noSel`): 제목 `v4.noSelConnect` · 둘째 줄 그대로 · `.ns-links` 링크 줄(NS-D2 — `v4.noSelStart` + 링크 셋 · `data-k` nsCreate / nsImport / nsPalette · 줄바꿈) · 변수 탭 빈 상태 같은 줄(NS-D2b — 기준 없을 때만 · 가운데) · `#selTools` 숨김(`mkRunning`이면 NS-D2 줄 숨기고 할 일 줄 보임 — NS-D3) · 실행 끝 다시 그리기.
-- [ ] 버튼 동작(NS-D4): 쓰기 잠금 가드(Import) · 변수 탭 + 화면 정해진 뒤 `openNewVar(null)` / `openImport(보이는 쪽 단추)`(목록 받기 미룸 · 다른 탭이면 지움) · 도구 탭 › palette(`goTool`에 'palette').
-- [ ] 포커스(NS-D5): `finishSelFocus` 대체 — 상태 2는 카드 첫 버튼 · 숨은 할 일 칸 번호 건너뜀 · 다 됨 갈래 `btnGoMake` 포커스(3421) 상태 2 갈래.
-- [ ] 다크(NS-D6): `dark.prereqNoVars` 글 · `#darkPrereqGotoCreate` 글 `dark.gotoImport` · 클릭 = NS-D4 [Import JSON]과 같은 길. `dark.gotoSelect` 지움.
-- [ ] `themeApply.ts`(NS-D7): `collectTargets` `isManual(r) && !imported(r)`만 건너뜀 · `matchCandidates` · `migrateTarget` `plain`에 가져온 Global 포함 · DK-D20 갱신은 그대로 + test(가져온 Semantic → Dark 채움 · 가져온 Global 재사용 · 새 변수로 만든 Semantic → 건너뜀).
-- [ ] `importIo.ts`: Global에도 `dsl.imported`(NS-D7) · 플러그인 Semantic 색 변수의 Dark 모드 칸을 쓸 때 `dsl.darkPick` `by: 'user'`(cellKey — NS-D8) + test(JSON dark 세트 → [Create Dark] 뒤에도 그 값 · kept 수 · high-contrast 세트는 기록 없음).
-- [ ] Create components(NS-D9): `none`일 때만 `#cgFrameRow` 아래 `cg.pickFrameHint` 줄. Arrange variants: `none`일 때만 `#avEmpty` 둘째 줄 `av.noneHint`.
-- [ ] i18n(NS-D10): 새 키 5 · 바꿈 1 · 지움 1 — `npm run verify:i18n`.
-- [ ] verify-bind-flow(깨질 기존 검사 — 지금 475 · 1449 'Select layers on the canvas' · 6672 상태 2 제목 · 할 일 줄 · 10426 VM-D1 · 5824 · 7508–7509 다크 글 · 선택 탭 도착): 상태 2 카드(제목 · 링크 셋 · 할 일 줄 숨김 · 변수 탭 빈 상태 링크 줄(기준 있음/없음) · 만들기 실행 중 보임 · 각 버튼 도착) · 다크 링크 도착 · 도구 두 화면 한 줄(none만).
-- [ ] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조).
+- [x] `ui.ts` `renderSelHome` 상태 2(`noSel`): 제목 `v4.noSelConnect` · 둘째 줄 그대로 · `.ns-links` 링크 줄(NS-D2 — `v4.noSelStart` + 링크 셋 · `data-k` nsCreate / nsImport / nsPalette · 줄바꿈) · 변수 탭 빈 상태 같은 줄(NS-D2b — 기준 없을 때만 · 가운데) · `#selTools` 숨김(`mkRunning`이면 NS-D2 줄 숨기고 할 일 줄 보임 — NS-D3) · 실행 끝 다시 그리기.
+- [x] 버튼 동작(NS-D4): 쓰기 잠금 가드(Import) · 변수 탭 + 화면 정해진 뒤 `openNewVar(null)` / `openImport(보이는 쪽 단추)`(목록 받기 미룸 · 다른 탭이면 지움) · 도구 탭 › palette(`goTool`에 'palette').
+- [x] 포커스(NS-D5): `finishSelFocus` 대체 — 상태 2는 카드 첫 버튼 · 숨은 할 일 칸 번호 건너뜀 · 다 됨 갈래 `btnGoMake` 포커스(3421) 상태 2 갈래.
+- [x] 다크(NS-D6): `dark.prereqNoVars` 글 · `#darkPrereqGotoCreate` 글 `dark.gotoImport` · 클릭 = NS-D4 [Import JSON]과 같은 길. `dark.gotoSelect` 지움.
+- [x] `themeApply.ts`(NS-D7): `collectTargets` `isManual(r) && !imported(r)`만 건너뜀 · `matchCandidates` · `migrateTarget` `plain`에 가져온 Global 포함 · DK-D20 갱신은 그대로 + test(가져온 Semantic → Dark 채움 · 가져온 Global 재사용 · 새 변수로 만든 Semantic → 건너뜀).
+- [x] `importIo.ts`: Global에도 `dsl.imported`(NS-D7) · 플러그인 Semantic 색 변수의 Dark 모드 칸을 쓸 때 `dsl.darkPick` `by: 'user'`(cellKey — NS-D8) + test(JSON dark 세트 → [Create Dark] 뒤에도 그 값 · kept 수 · high-contrast 세트는 기록 없음).
+- [x] Create components(NS-D9): `none`일 때만 `#cgFrameRow` 아래 `cg.pickFrameHint` 줄. Arrange variants: `none`일 때만 `#avEmpty` 둘째 줄 `av.noneHint`.
+- [x] i18n(NS-D10): 새 키 5 · 바꿈 1 · 지움 1 — `npm run verify:i18n`.
+- [x] verify-bind-flow(깨질 기존 검사 — 지금 475 · 1449 'Select layers on the canvas' · 6672 상태 2 제목 · 할 일 줄 · 10426 VM-D1 · 5824 · 7508–7509 다크 글 · 선택 탭 도착): 상태 2 카드(제목 · 링크 셋 · 할 일 줄 숨김 · 변수 탭 빈 상태 링크 줄(기준 있음/없음) · 만들기 실행 중 보임 · 각 버튼 도착) · 다크 링크 도착 · 도구 두 화면 한 줄(none만).
+- [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조).
 - [ ] 실기: 빈 파일 열기 → 상태 2 링크 셋 각 도착 · 변수 탭 빈 상태 링크 줄 · JSON(semantic이 global을 가리킴, dark 세트 있음/없음) 가져와 [Create Dark] · 도구 두 화면 선택 없음 줄.

@@ -1617,12 +1617,8 @@ $('btnGenDark').addEventListener('click', (e) => {
   darkSend(darkSourceShown() ? { type: 'GENERATE_LIGHT_MODE' } : { type: 'GENERATE_DARK_MODE' }); // B.103 어두운 기준이면 [Light 만들기]
 });
 $('darkPrereqGotoCreate').addEventListener('click', () => {
-  // 선택 탭 첫 화면으로 — 만들기 화면은 선택이 있어야 들어간다(§4.11a S-6c1 ③-a).
-  showTab('select');
-  if (selSub !== 'home') showSelSub('home');
-  const make = $('btnGoMake');
-  if (make.offsetParent) make.focus();
-  else $('tabbtn-select').focus();
+  // B.146 NS-D6 — 변수 탭 가져오기 팝업으로(선택 탭으로 보내지 않음). 쓰기 중이면 탭을 바꾸지 않고 사유 Toast.
+  nsGoVars('import');
 });
 $('btnDarkRetry').addEventListener('click', () => {
   darkReadFailed = false;
@@ -3382,6 +3378,7 @@ async function runMake(): Promise<void> {
   rememberMainsBound(mkMainsDone, mkBase); // 만들기 실행이 끝남 — 다 됨 줄 글은 그대로(결정 B)
   mkRunning = false;
   updateTodoLock();
+  if (!baseline) renderSelHome(); // B.146 NS-D3 — 상태 2면 링크 줄 모습으로(첫 화면이 보일 때만 그린다)
   mkProg = null;
   wizardRunning = false;
   opWizardEnd(stay ? 'fail' : stopped ? 'cancel' : 'ok');
@@ -3413,7 +3410,7 @@ async function runMake(): Promise<void> {
   // 다 됨 — 하위 화면을 첫 화면으로(탭은 바꾸지 않음) + 결과 Toast.
   const linkOff = !link;
   // 포커스는 todo-make 키의 버튼(§4.1b · B.117 VM-D6 — 다시 읽어 ✓가 되면 같은 버튼이 [변수 보기], 키 todo-make로 남음)
-  if (selSub === 'make') { showSelSub('home'); if (activeTab === 'select') $('btnGoMake').focus(); }
+  if (selSub === 'make') { showSelSub('home'); if (activeTab === 'select') (baseline ? $('btnGoMake') : selFallbackFocus()).focus(); } // 상태 2는 할 일 줄이 숨음 — 카드 링크(NS-D5)
   const doneTip = makeDoneTip(totals); // missing → notes(§4.3 "알림 글" · B.16 B4)
   notify(makeDoneText(totals, { isPaid, linkOff }), 'success', { ...(doneTip ? { tip: doneTip } : {}), ...(linkOff ? { action: { label: t('wizard.toBind'), run: () => { showTab('select'); showSelSub('bind'); } } } : {}) });
 }
@@ -4603,6 +4600,7 @@ function renderWaitLocks(): void {
   const anyWrite = otherWriteOp();
   const writeLock = link ?? (anyWrite ? t('bind.waitOp', { op: anyWrite }) : null);
   for (const id of WAIT_LINK_IDS) setWait($(id), id === 'btnMakeRun' && mkFootClose ? null : writeLock);
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-k="nsImport"]'))) setWait(el, writeLock); // B.146 NS-D2 — 링크 줄 Import JSON(선택 탭 · 변수 탭 빈 상태)
   if (ed) edChrome(); // 상세 [저장] 잠금도 맞춘다(다른 쓰기가 오류로 끝나도 잠긴 채 남지 않게)
   const other = link ? null : otherWriteOp();
   const wiz = opWizard || wizardRunning ? t('bind.waitOp', { op: t('op.wizard') }) : null;
@@ -5177,7 +5175,7 @@ $('toolList').addEventListener('click', (e) => {
   toolEnterFocus();
 });
 /** OPS [보기] — 도구 탭 그 화면으로(T-D5 — ←는 도구 목록). */
-function goTool(id: 'dark' | 'ts' | 'stv' | 'component' | 'arrange'): void {
+function goTool(id: 'palette' | 'dark' | 'ts' | 'stv' | 'component' | 'arrange'): void {
   showTab('tools');
   showToolScreen(id);
   toolEnterFocus();
@@ -5443,6 +5441,7 @@ function renderAvScreen(): void {
   const blockText = reading ? t('av.reading') : avReason ? t(`av.block.${avReason}`) : '';
   $('avEmpty').hidden = !!s;
   $('avEmptyText').textContent = blockText;
+  $('avNoneHint').hidden = !!s || reading || avReason !== 'none'; // B.146 NS-D9 — 선택 없음일 때만
   $('avBody').hidden = !s;
   $('avFootCount').textContent = s ? t('av.footCount', { n: s.variants.length }) : '';
   if (s && avAxes) {
@@ -6470,6 +6469,11 @@ function updateVarEmptyLock(): void {
   setLock($('btnVarEmptyMake'), baseline ? null : 'prereq', t('status.noSelection'));
   // B.120 VE-D2 — 잠겼을 때만 버튼 아래 안내 글 · aria-describedby
   $('varEmptyHint').hidden = !!baseline;
+  // B.146 NS-D2b — 기준 없음일 때 링크 줄(한 번 만들고 이어지는 동안 둔다). 기준이 생기면 숨기고, 포커스가 안에 있었으면 주 버튼으로.
+  const old = $('varEmpty').querySelector<HTMLElement>('.ns-links');
+  if (baseline) {
+    if (old) { const had = old.contains(document.activeElement); old.remove(); if (had) $('btnVarEmptyMake').focus(); }
+  } else if (!old) $('varEmptyHint').after(nsLinks(true));
   if (baseline) $('btnVarEmptyMake').removeAttribute('aria-describedby');
   else $('btnVarEmptyMake').setAttribute('aria-describedby', 'varEmptyHint');
 }
@@ -6671,6 +6675,7 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   if (sig === vmTableSig && !first) {
     renderAliasFix();
     if (edRebase) edOnVarTable(msg); // 고치기 저장 뒤 첫 표는 직전과 같아도 팝업 base를 새로 잡는다(§4.4 고치기)
+    nsFlush(); // B.146 NS-D4
     return;
   }
   vmTableSig = sig;
@@ -6684,6 +6689,7 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   if (unusedState === 'result') unusedRender(); // 안 쓰는 변수 팝업 — 새 표로 다시(낡은 줄 빼기, docs/unused-vars.md §3)
   if (edRebase) edOnVarTable(msg); // 목록을 새 표로 그린 뒤(이름 검사 · 후보도 새 표로)
   runAfterTable(); // 새 변수 · 복제 · 삭제 뒤 포커스 · 상세(§4.9)
+  nsFlush(); // B.146 NS-D4 — 선택 탭 · 다크 링크에서 미룬 팝업
 }
 
 /* ---------- 목록 기준 다름(§4.1 · §4.4) — 상황 안내 줄 맨 앞 ---------- */
@@ -10249,6 +10255,49 @@ function selLink(label: string, onClick: (b: HTMLButtonElement) => void): HTMLBu
 }
 const kindLabel = (k: SelKind): string => KIND_HEAD[k];
 
+/* ---------- 선택 없이 되는 길(ia-v4 §2.20 NS-D2 · NS-D2b · NS-D4 — B.146) ---------- */
+/** 변수 탭 화면이 정해지면(목록을 받은 뒤) 열 팝업 — 다른 탭으로 가면 지운다(NS-D4). */
+let nsPending: 'create' | 'import' | null = null;
+/** 링크 줄 "No selection? Create variable · Import JSON · Brand palette". inVars = 변수 탭 빈 상태(그 자리에서 바로 엶 · 가운데). */
+function nsLinks(inVars: boolean): HTMLElement {
+  const line = document.createElement('div');
+  line.className = inVars ? 'ns-links is-center' : 'ns-links';
+  const lab = document.createElement('span');
+  lab.textContent = t('v4.noSelStart');
+  line.appendChild(lab);
+  const items: [string, string, (b: HTMLButtonElement) => void][] = [
+    ['nsCreate', 'list.createVar', (b) => (inVars ? openNewVar(b) : nsGoVars('create'))],
+    ['nsImport', 'import.emptyBtn', (b) => (inVars ? openImport(b) : nsGoVars('import'))],
+    ['nsPalette', 'tools.palette', () => goTool('palette')],
+  ];
+  items.forEach(([k, key, run], i) => {
+    if (i) { const dot = document.createElement('span'); dot.textContent = '·'; dot.setAttribute('aria-hidden', 'true'); line.appendChild(dot); }
+    const b = selLink(t(key), run);
+    b.dataset.k = k;
+    if (k === 'nsImport') setWait(b, writeLockReason()); // 만든 자리에서 지금 쓰기 잠금(NS-D2)
+    line.appendChild(b);
+  });
+  return line;
+}
+/** 선택 탭 · 다크 화면에서 — 변수 탭으로 가서 화면이 정해지면 팝업(NS-D4). Import는 쓰기 중이면 탭을 바꾸지 않는다. */
+function nsGoVars(kind: 'create' | 'import'): void {
+  if (kind === 'import') { const lock = writeLockReason(); if (lock) { notify(lock, 'warning'); return; } }
+  nsPending = kind;
+  showTab('variables');
+  nsFlush();
+}
+/** 미룬 팝업 — 변수 탭이고 화면이 정해졌을 때만(목록 받기 뒤). */
+function nsFlush(): void {
+  if (!nsPending) return;
+  if (activeTab !== 'variables') { nsPending = null; return; }
+  const scr = varScreen();
+  if (scr === 'loading') return;
+  const kind = nsPending;
+  nsPending = null;
+  if (kind === 'create') openNewVar(null);
+  else openImport(scr === 'empty' ? $('btnVarEmptyImport') : $('btnHeadImport'));
+}
+
 /* ---------- 만들기 카드(IA v4 §4.1 "만들기 카드" — 상태 6 · 무료 규칙 F3) ----------
    추출 · 미리보기는 만들기 화면 상태(mkTokens · mkFor)와 따로 둔다 — 카드는 기본으로 켜지는 토큰만 쓰고,
    만들기 화면의 스위치 · 탭 · 실행 상태와 섞이지 않게(두 화면이 서로의 reqId 응답을 받지 않는다). */
@@ -10548,6 +10597,7 @@ function renderSelHome(): void {
   Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 });
   const noSel = !baseline;
   updateTodoLock();
+  SEL_TOOLS.hidden = false; // 상태 2(만들기 실행 중 빼고)만 숨김 — 아래(B.146 NS-D3)
   // 머리(S3-D3) — 선택 이름 · 기준이 지금 선택과 다르면 [다시 읽기](S3-D4)
   selHeadEl = null;
   if (baseline) {
@@ -10573,7 +10623,10 @@ function renderSelHome(): void {
   if (!vmTableKnown && !prereqKnown) { put(selCard({ title: t('v4.loading') })); return done(); }
   // 2 선택 없음 — 그 글을 제목으로 하는 카드 하나 + 할 일 줄(§4.1b)
   if (noSel) {
-    put(selCard({ title: t('v4.noSel'), subs: localZero ? [t('v4.noVarsFile')] : [] }));
+    const card = selCard({ title: t('v4.noSelConnect'), subs: localZero ? [t('v4.noVarsFile')] : [] });
+    // B.146 NS-D2 · NS-D3 — 링크 줄(.s가 아님 — .grow에 바로) · 할 일 줄 숨김. 만들기 실행 중이면 그 전 모습(링크 숨김 · 할 일 줄).
+    if (!mkRunning) { card.querySelector('.grow')!.appendChild(nsLinks(false)); SEL_TOOLS.hidden = true; }
+    put(card);
     return done();
   }
   const findReady = selFindFor === baseKey() && !findPending();
@@ -10736,9 +10789,10 @@ function finishSelFocus(key: string | null, slot = -1, wasPrimary = false): void
   const same = key ? cards.querySelector<HTMLElement>(`[data-k="${CSS.escape(key)}"]`) : null;
   let target = same;
   // B.117 VM-D6 — 사라진 것이 주 칸이었으면 새 주 칸(마지막 칸 주 버튼이 사라져 보조 칸으로 떨어지지 않게), 그 밖에는 같은 칸 번호 → 마지막 칸
-  if (!target && slot >= 0 && wasPrimary) target = selPrimarySlot();
-  if (!target && slot >= 0) { const bs = Array.from(SEL_TOOLS.querySelectorAll<HTMLElement>('button')); target = bs[Math.min(slot, bs.length - 1)] ?? null; }
-  (target ?? selFallbackFocus(key === 'unbind')).focus({ preventScroll: true });
+  const toolsShown = !SEL_TOOLS.hidden; // B.146 NS-D5 — 숨은 할 일 줄 칸에 포커스를 주지 않는다
+  if (!target && slot >= 0 && wasPrimary && toolsShown) target = selPrimarySlot();
+  if (!target && slot >= 0 && toolsShown) { const bs = Array.from(SEL_TOOLS.querySelectorAll<HTMLElement>('button')); target = bs[Math.min(slot, bs.length - 1)] ?? null; }
+  (target ?? selFallbackFocus(key === 'unbind' && toolsShown)).focus({ preventScroll: true });
 }
 /** 로컬 변수 0개인데 이 기준의 카드 읽기가 없으면 시작한다(쓰는 변수 결과를 기다리지 않는다 — §4.1 "읽기"). */
 function mcKick(): void {
