@@ -2027,7 +2027,7 @@ const reenter = (p) => p.evaluate(() => {
   await reenter(p);
   await p.waitForTimeout(500);
   c1 = await card1();
-  check('B.16 창에 다시 들어옴 → 4′ 끝 · 상태 3 "선택이 커서 자동으로 읽지 않아요 · [읽기]"(R11-D2)', c1.t === 'Selection is large, so it isn\'t read automatically' && c1.b === 'Read', JSON.stringify(c1));
+  check('B.16 창에 다시 들어옴 → 4′ 끝 · 상태 3 "선택이 커서 자동으로 읽지 않아요 · [읽기]"(R11-D2)', c1.t === 'Selection is large, so it isn\'t read automatically' && c1.b === 'Scan', JSON.stringify(c1));
   // 만들기 · 이름 정리 화면 잠금 사유 — 큰 선택
   await goSub(p, 'make');
   await p.waitForTimeout(40);
@@ -2051,7 +2051,7 @@ const reenter = (p) => p.evaluate(() => {
   const nAp2 = await count(p, 'APPLY');
   await goSub(p, 'bind');
   await p.waitForTimeout(40);
-  check('B.16 [기준 바꾸기] 뒤 연결 화면 — 이전 기준의 줄 없음 · "선택이 커서 자동으로 읽지 않아요 · [읽기]" · 찾기 안 보냄', (await bindList(p)).length === 0 && (await emptyText(p)) === 'Selection is large, so it isn\'t read automatically' && (await p.textContent('#bindEmpty button')) === 'Read' && (await count(p, 'APPLY')) === nAp2, `${JSON.stringify(await bindList(p))} / ${await emptyText(p)}`);
+  check('B.16 [기준 바꾸기] 뒤 연결 화면 — 이전 기준의 줄 없음 · "선택이 커서 자동으로 읽지 않아요 · [읽기]" · 찾기 안 보냄', (await bindList(p)).length === 0 && (await emptyText(p)) === 'Selection is large, so it isn\'t read automatically' && (await p.textContent('#bindEmpty button')) === 'Scan' && (await count(p, 'APPLY')) === nAp2, `${JSON.stringify(await bindList(p))} / ${await emptyText(p)}`);
   check('B.16 연결 화면 큰 선택 — 포커스 [읽기] · [연결] 잠금 사유 = 큰 선택 글', (await p.evaluate(() => document.activeElement?.closest('#bindEmpty') != null)) && (await locked(p, '#btnApplyConfirm')) && (await lockMsg(p, '#btnApplyConfirm')) === 'Selection is large, so it isn\'t read automatically', await toastText(p));
   // 연결 화면 [읽기] → [취소] → 목록 자리 "읽기를 취소했어요 · [다시 읽기]"
   await p.click('#bindEmpty button');
@@ -7729,7 +7729,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, { type: 'TEXT_STYLES_EXISTING', reqId: r0.reqId, existing: [] });
   await p.waitForTimeout(40);
   const rowsN = () => p.$$eval('#tsTree .tr-row', (e) => e.length);
-  check('TS-S 선택 없음 — 6줄 · 읽기 줄 "선택한 글자로 만들려면" + [읽기] 잠금(사유 status.noSelection) · 다른 버튼 없음', (await rowsN()) === 6 && (await p.textContent('#tsReadNote')) === 'To create from selected text' && (await p.textContent('#btnTsRead')) === 'Read' && (await locked(p, '#btnTsRead')) && (await p.$$eval('#tsReadRow button', (e) => e.length)) === 1);
+  check('TS-S 선택 없음 — 6줄 · 읽기 줄 "선택한 글자로 만들려면" + [읽기] 잠금(사유 status.noSelection) · 다른 버튼 없음', (await rowsN()) === 6 && (await p.textContent('#tsReadNote')) === 'To create from selected text' && (await p.textContent('#btnTsRead')) === 'Scan' && (await locked(p, '#btnTsRead')) && (await p.$$eval('#tsReadRow button', (e) => e.length)) === 1);
   check('TS-S 선택 없음 [읽기] → 사유 Toast "선택이 없어요…" · SCAN 0', (await lockMsg(p, '#btnTsRead')) === 'Nothing selected — select layers on the canvas' && (await sent(p, 'SCAN_TEXT_STYLES')).length === 0);
   // 선택이 생김 — [읽기] 잠금만 풀림 · 6줄 그대로 · SCAN 0(자동 읽기 없음 — T-D25)
   await recv(p, sel(2, 0));
@@ -7752,7 +7752,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   const selRows = () => p.$$eval('#tsTree .tr-row', (e) => e.map((r) => ({ k: r.dataset.tkey, name: r.querySelector('.vchip .al')?.textContent.replace(/^→ /, '') ?? '', places: r.querySelector('.tr-lt')?.textContent ?? '', has: r.querySelector('.tr-tag')?.textContent ?? '', on: r.querySelector('.bv-switch')?.getAttribute('aria-checked') === 'true', dec: r.classList.contains('ts-decimal') })));
   let sr = await selRows();
   check('TS-S 후보 → 줄 4(흐린 줄 1 포함) · "{n}곳" · "있음"(boundStyleId) · 모두 켬 · 흐린 줄 스위치 없음', sr.length === 4 && sr[0].places === '4 spots' && sr[1].has === 'Exists' && sr.filter((r) => !r.dec).every((r) => r.on) && sr[3].dec && !(await p.$('#tsTree .ts-decimal .bv-switch')), JSON.stringify(sr));
-  check('TS-S 읽은 뒤 — 안내 tsHintSel · "Card 외 1개에서 읽은 글자" · [읽기] 그대로 · 글꼴 줄 숨김 · 체크 줄 보임 · [텍스트 스타일 3개 만들고 연결하기]', (await p.textContent('#tsHint')) === 'Styles from read text, connected · double-click to rename' && (await p.textContent('#tsReadFrom')) === 'Card + 1 more · text source' && (await p.textContent('#btnTsRead')) === 'Read' && !(await visible(p, '#tsFamilyRow')) && (await visible(p, '#tsVarsRow')) && (await p.textContent('#btnTsMake')) === 'Create & connect 3' && !(await locked(p, '#btnTsMake')), await p.textContent('#tsReadFrom'));
+  check('TS-S 읽은 뒤 — 안내 tsHintSel · "Card 외 1개에서 읽은 글자" · [읽기] 그대로 · 글꼴 줄 숨김 · 체크 줄 보임 · [텍스트 스타일 3개 만들고 연결하기]', (await p.textContent('#tsHint')) === 'Styles from read text, connected · double-click to rename' && (await p.textContent('#tsReadFrom')) === 'Card + 1 more · text source' && (await p.textContent('#btnTsRead')) === 'Scan' && !(await visible(p, '#tsFamilyRow')) && (await visible(p, '#tsVarsRow')) && (await p.textContent('#btnTsMake')) === 'Create & connect 3' && !(await locked(p, '#btnTsMake')), await p.textContent('#tsReadFrom'));
   check('TS-S 응답 → 포커스 트리 첫 줄', (await p.evaluate(() => document.activeElement?.dataset?.tkey ?? '')).startsWith('t'));
   // 선택 변경 · 풀림 → 줄 그대로 · SCAN 그대로 · [읽기] 잠금만
   const nScan = (await sent(p, 'SCAN_TEXT_STYLES')).length;
@@ -10096,7 +10096,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(450);
     await goSub(p, 'bind');
     await p.waitForTimeout(60);
-    check('B.16 D3 (준비) 큰 선택 — 포커스 목록 자리 [읽기]', (await foc(p)) === 'bindEmpty:Read', await foc(p));
+    check('B.16 D3 (준비) 큰 선택 — 포커스 목록 자리 [읽기]', (await foc(p)) === 'bindEmpty:Scan', await foc(p));
     await p.keyboard.press('Enter');
     await p.waitForTimeout(40);
     check('B.16 D3 큰 선택 [읽기] → 포커스 [취소]', (await foc(p)) === 'btnApplyCancel', await foc(p));
@@ -10238,7 +10238,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   };
   {
     const p = await rnOpen(400);
-    check('B.16 D5 큰 선택으로 들어옴 → [읽기]', (await foc(p)) === 'renameEmpty:Read', await foc(p));
+    check('B.16 D5 큰 선택으로 들어옴 → [읽기]', (await foc(p)) === 'renameEmpty:Scan', await foc(p));
     await p.close();
   }
   {
