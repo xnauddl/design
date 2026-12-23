@@ -52,7 +52,7 @@ export interface FieldItem {
   weight?: { w: number; italic: boolean };
 }
 export interface ImportReadError {
-  key: 'import.errJson' | 'import.errMany' | 'import.errEmpty' | 'import.errSize';
+  key: 'import.errJson' | 'import.errMany' | 'import.errEmpty' | 'import.errSize' | 'import.errDeep';
   detail?: string;
 }
 export interface ParsedImport {
@@ -65,6 +65,20 @@ export interface ParsedImport {
 
 export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 export const IMPORT_MAX_ITEMS = 5000;
+/** B.142 SE-D4 — 객체 · 배열 겹 한도(맨 위 값이 1겹). 실제 토큰 파일은 4–8겹. */
+export const IMPORT_MAX_DEPTH = 64;
+
+/** 객체 · 배열이 max겹을 넘는가 — 되부름 없이(스택) 센다. 아주 깊은 파일에서도 스택을 넘기지 않는다. */
+export function tooDeep(v: unknown, max = IMPORT_MAX_DEPTH): boolean {
+  const stack: [unknown, number][] = [[v, 1]];
+  while (stack.length) {
+    const [x, d] = stack.pop() as [unknown, number];
+    if (!x || typeof x !== 'object') continue;
+    if (d > max) return true;
+    for (const c of Array.isArray(x) ? x : Object.values(x as Record<string, unknown>)) if (c && typeof c === 'object') stack.push([c, d + 1]);
+  }
+  return false;
+}
 
 /* ---------- 세트 역할(§3.4) ---------- */
 const GLOBAL_WORDS = new Set(['global', 'primitive', 'primitives', 'core', 'base', 'foundation', 'foundations', 'ref', 'reference', 'palette']);
@@ -336,6 +350,8 @@ export function parseImport(text: string, opts: { base?: number } = {}): ParsedI
   } catch (e) {
     return empty({ key: 'import.errJson', detail: e instanceof Error ? e.message : String(e) });
   }
+  // B.142 SE-D4: 맨 위 객체 확인 · 형식 판별(hasKey)보다 먼저 — 둘 다 되부름으로 걷는다.
+  if (tooDeep(doc)) return empty({ key: 'import.errDeep' });
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return empty({ key: 'import.errEmpty' });
   const root = doc as Record<string, unknown>;
   const dtcg = hasKey(root, '$value');

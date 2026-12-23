@@ -14,7 +14,6 @@
      LICENSE_PRIVATE_JWK  (secret) P-256 개인키 JWK(JSON 문자열). scripts/gen-license-keys.mjs로 생성.
      LICENSE_ISS          (var)    licenseConfig.LICENSE_ISS 와 동일.
      LICENSE_AUD          (var)    licenseConfig.LICENSE_AUD 와 동일(= pluginId).
-     ADMIN_KEYS           (secret, 선택) 쉼표 구분 오너 관리자 키 — Polar 없이 장기 paid 토큰 발급(테스트용).
      TOKEN_TTL_DAYS       (var, 선택) 토큰 수명(기본 30). 플러그인이 주기적으로 재검증.
      POLAR_API            (var)    https://api.polar.sh(시험은 https://sandbox-api.polar.sh).
      POLAR_API_VERSION    (var)    Polar-Version 머리(예: 2027-01). 분기마다 갈아 끼운다(README — B.135 PL-D7).
@@ -29,6 +28,7 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // 플러그인 UI는 별도 출처(브라우저 iframe)에서 호출하므로 CORS가 필요하다.
+// B.142 SE-D7: `*` 그대로 — 플러그인 창은 고정 출처가 없고(null), 서버는 쿠키 · 로그인을 쓰지 않는다. 남용은 요청 한도가 막는다.
 // application/x-www-form-urlencoded가 아닌 JSON 본문은 프리플라이트(OPTIONS)를 유발 → 응답마다 CORS 헤더 부여.
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -60,7 +60,7 @@ async function signJwt(payload, privateJwk) {
 
 /** 토큰 발급: tier=paid, exp=min(capMs, now+TTL).
  *  capMs: 0/유한하지 않음 = 줄이지 않음 → TTL만. B.135 PL-D4: 끝나는 날이 정해진 구독(ends_at)만 넣는다(지난 시각은 부르는 쪽이 inactive로 막음).
- *  keyExpiryMs > 0이면 토큰에 lexp(초) — 플러그인 키 줄 날짜(B.126 LA-D8 Q2 · B.135 PL-D4). 평생 · 관리자 키는 넣지 않음. */
+ *  keyExpiryMs > 0이면 토큰에 lexp(초) — 플러그인 키 줄 날짜(B.126 LA-D8 Q2 · B.135 PL-D4). 평생 키는 넣지 않음. */
 async function issueToken(env, capMs, user, keyExpiryMs = 0) {
   const ttlDays = Number(env.TOKEN_TTL_DAYS || 30);
   const now = Date.now();
@@ -94,6 +94,9 @@ class KeyRejected extends Error {
   }
 }
 
+/** Polar 판 거절(B.141 LK-D4) — /verify가 이 글만 원문 그대로 싣는다(B.142 SE-D5 예외). */
+class PolarVersionRejected extends Error {}
+
 /**
  * Polar validate(B.135 PL-D5). 성공이면 답(JSON). 키 판정 실패면 KeyRejected(inactive · expired · invalid).
  * 그 밖(판 404 · 401 · 403 · 422 · 429 · 5xx · 네트워크 · JSON 아님)은 일반 Error → 부르는 쪽이 server.
@@ -120,7 +123,7 @@ async function polarValidate(cfg, key) {
   // 분기마다 판을 바꾸지 않으면 모든 확인이 이렇게 된다 → 로그에 따로 남긴다(Cloudflare Logs · wrangler tail).
   if (r.status === 404 && body && typeof body === 'object' && body.detail === 'Not Found' && !('error' in body)) {
     console.error(`[polar] API version rejected: Polar-Version ${cfg.version} — see README "판 갈아 끼우기"`);
-    throw new Error('Polar API version not accepted');
+    throw new PolarVersionRejected('Polar API version not accepted');
   }
   throw new Error(`Polar ${r.status}`);
 }
@@ -204,6 +207,12 @@ async function sameSecret(a, b) {
 /** POST /admin/unbind { key, check? } — 판매자 계정 옮기기(LA-D4 · RS-D9). 1년 1번은 답의 resets로 판매자가 본다(코드는 막지 않음).
  *  B.135 PL-D1: 묶음 이름이 Polar 키 id라 먼저 Polar validate로 id를 얻는다. 키 판정 실패 404 · Polar 문제 502. */
 async function adminUnbind(request, env) {
+  // B.142 SE-D2: 요청 한도 — IP마다 60초에 5번. 비밀을 보기 전에 센다(틀린 비밀도 한 번). 바인딩이 없으면(로컬 · 테스트) 건너뛴다.
+  if (env.UNBIND_LIMIT && typeof env.UNBIND_LIMIT.limit === 'function') {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const { success } = await env.UNBIND_LIMIT.limit({ key: ip });
+    if (!success) return json({ error: 'Too many requests — try again in a minute' }, 429);
+  }
   const auth = request.headers.get('Authorization') || '';
   const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!env.UNBIND_SECRET || !given || !(await sameSecret(given, env.UNBIND_SECRET))) return json({ error: 'Unauthorized' }, 401);
@@ -265,17 +274,19 @@ export default {
     if (!user) return json({ valid: false, error: 'No user info — update the plugin' }, 400);
     const confirm = req.confirm === true;
 
-    // 오너 관리자 키(선택) — Polar 없이 장기 paid 토큰(스모크 테스트용). 묶지 않지만 sub는 넣는다(플러그인이 sub를 본다).
-    const adminKeys = (env.ADMIN_KEYS || '').split(',').map((s) => s.trim()).filter(Boolean);
-    if (adminKeys.includes(key)) {
-      const token = await issueToken(env, Date.now() + 365 * DAY_MS, user);
-      return json({ token });
-    }
+    // B.142 SE-D1: 관리자 키(ADMIN_KEYS)는 없앴다 — 값이 남아 있어도 읽지 않는다(그 키도 Polar로 간다).
 
     // Polar 설정이 없으면 어떤 키도 받지 않는다(설정 누락으로 아무 키나 통과하는 일을 막음 — PL-D2).
     const cfg = polarConfig(env);
-    if (!cfg) return json({ valid: false, error: SETUP_MISSING, code: 'server' }, 500);
-    if (!env.KEY_BINDING) return json({ valid: false, error: 'Server setup missing (KEY_BINDING)', code: 'server' }, 500);
+    // B.142 SE-D5: 답에는 고정 글만 — 무엇이 빠졌는지는 로그로(Cloudflare Logs · wrangler tail).
+    if (!cfg) {
+      console.error(`[verify] ${SETUP_MISSING}`);
+      return json({ valid: false, error: 'Server setup missing', code: 'server' }, 500);
+    }
+    if (!env.KEY_BINDING) {
+      console.error('[verify] Server setup missing (KEY_BINDING)');
+      return json({ valid: false, error: 'Server setup missing', code: 'server' }, 500);
+    }
 
     try {
       // 1) 키 확인 — 조직 + 혜택(우리 상품의 키만). activate는 쓰지 않는다(Limit Activations 끔 — PL-D1).
@@ -287,6 +298,10 @@ export default {
         throw e;
       }
       const keyId = polarKeyId(data);
+      // B.142 SE-D8: 성공 답의 키 상태 — 문자열인데 granted가 아니면(revoked · disabled) 끊긴 키. 없으면(옛 판) 지나간다.
+      if (typeof data.status === 'string' && data.status !== 'granted') {
+        return json({ valid: false, error: 'Key is no longer active', code: 'inactive' }, 200);
+      }
 
       // 2) 구독 끝(PL-D4) · 환불(PL-D3). 판이 낮아 subscription · order가 없으면 그냥 지나간다(키 상태는 Polar가 이미 봄).
       const sub = data.subscription && typeof data.subscription === 'object' ? data.subscription : null;
@@ -310,7 +325,10 @@ export default {
       const token = await issueToken(env, endsMs, user, lexpMs);
       return json({ token });
     } catch (e) {
-      return json({ valid: false, error: `Server error: ${e && e.message ? e.message : e}`, code: 'server' }, 502);
+      // B.142 SE-D5: 원문은 로그로만. 예외 — Polar 판 거절(LK-D4)은 판매자가 툴팁으로도 알아보게 그 글을 싣는다.
+      if (e instanceof PolarVersionRejected) return json({ valid: false, error: `Server error: ${e.message}`, code: 'server' }, 502);
+      console.error('[verify] server error:', e && e.message ? e.message : e);
+      return json({ valid: false, error: 'Server error', code: 'server' }, 502);
     }
   },
 };

@@ -213,3 +213,18 @@ test('굵기 italic 짝 잎 — 합치고 짝 잎은 rsType fontStyle', () => {
   assert.deepEqual(byName(rows, 'font-weight/700').weight, { w: 700, italic: true });
   assert.equal(byName(rows, 'font-weight/700-style').reason.key, 'import.rsType');
 });
+
+test('B.142 SE-D4 64겹 통과 · 65겹 errDeep · 20만 겹도 예외 없이 · 배열 겹도 셈 · 확인 순서', () => {
+  // 맨 위 객체가 1겹 — n겹 객체 사슬 끝에 DTCG 잎 하나(잎 객체도 한 겹)
+  const nest = (n) => { let s = '{"$value":"#ffffff","$type":"color"}'; for (let i = 1; i < n; i++) s = `{"a${i}":${s}}`; return s; };
+  const ok = parseImport(nest(64));
+  assert.equal(ok.error, undefined, JSON.stringify(ok.error));
+  assert.equal(ok.items.length, 1);
+  assert.equal(parseImport(nest(65)).error.key, 'import.errDeep');
+  const huge = '{"a":'.repeat(200000) + '1' + '}'.repeat(200000);
+  assert.equal(parseImport(huge).error.key, 'import.errDeep');
+  assert.equal(parseImport('{"a":' + '['.repeat(70) + ']'.repeat(70) + '}').error.key, 'import.errDeep');
+  // 순서: 문법 오류가 먼저 · 깊이가 잎 0개보다 먼저
+  assert.equal(parseImport('{"a":' + '{"b":'.repeat(80)).error.key, 'import.errJson');
+  assert.equal(parseImport('[' + '['.repeat(80) + ']'.repeat(80) + ']').error.key, 'import.errDeep');
+});
