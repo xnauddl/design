@@ -3,6 +3,11 @@
    배포 시 실제 검증 서버 URL·공개키로 교체하고 manifest.allowedDomains와 일치시킨다.
    ============================================================ */
 
+/**
+ * 라이선스용 고정 이름 — manifest.json `id`(Figma가 게시 때 준 숫자 id)와 **따로** 둔다(1.0.0 게시 준비, 2026-12-23).
+ * 사용자 해시 SHA-256("{PLUGIN_ID}:{user id}") · 토큰 aud(= workers/verify/wrangler.toml `LICENSE_AUD`)에 쓰이므로,
+ * 바꾸면 이미 묶인 키가 다른 계정으로 보이고 서버가 낸 토큰이 모두 거절된다. manifest id를 바꿔도 이 값은 그대로 둔다.
+ */
 export const PLUGIN_ID = 'design-system-linker';
 
 /** B.135 PL-D8 — `npm run dev:local-license` 빌드에서만 채워지는 로컬 서버 설정(그 밖 빌드는 null · 개발 빌드가 아니면 쓰지 않음). */
