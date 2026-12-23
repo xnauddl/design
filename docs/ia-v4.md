@@ -5442,7 +5442,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 
 **도구 목록 줄**
 - 자리: [Styles to variables] 줄 아래, [Create components] 줄 위(`ui.html` `#toolList` — `data-tool="merge"`). 아이콘 Lucide `merge`. 이름 `tools.merge` "Merge duplicates" · 설명 `tools.mergeSub` "One variable or style for each repeated value".
-- **🔒(무료일 때):** 다크 · 텍스트 스타일 줄과 같은 `.tool-lock`(`renderToolRows`의 유료 줄 — 접근성 이름 꼬리 " · {common.paidTag}"). **MG-P1:** 잠금 표시는 줄에만 두고 화면은 무료도 연다(찾기는 무료 — MG-D5). 그래서 `renderToolLock`의 잠금 안내(`#toolLock` — 화면 몸통을 가림)는 이 화면에 쓰지 않고, 화면 안 주 버튼만 잠근다(아래 "아래 고정 줄").
+- **🔒 없음(무료 · Pro 같음 — 2026-12-23 사용자 시안 확인 "찾기는 무료이므로 이 줄은 열 수 있어야 한다"):** 줄에 `.tool-lock`도 꼬리 배지도 두지 않고, 접근성 이름은 "{이름} · {설명}"(유료 꼬리 없음 — `stv` 줄과 같음). **MG-P1:** 화면은 무료도 연다(찾기는 무료 — MG-D5). `renderToolLock`의 잠금 안내(`#toolLock` — 화면 몸통을 가림)는 이 화면에 쓰지 않고, 화면 안 주 버튼 [Merge]만 잠근다(아래 "아래 고정 줄").
 - `ToolId` · `ToolScreen`에 `'merge'`, `TOOL_TITLE.merge = 'tools.merge'`. 세션 기억 · 스크롤 열쇠 `tools:merge`(T-P3 그대로).
 
 **화면 — 읽기(찾기, 쓰기 없음)**
@@ -5573,7 +5573,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 | 도구 탭 (구현됨 — S-6a–S-6e, §4.11) | 브랜드 팔레트 전부(미리보기 · 변수로 만들기, 개수 제한 없음 · 무료 누적 한도 없음(F1 — #148) — 2026-11-12 사용자 결정 · D3, "새로 만드는 일은 유료"의 예외) | 다크 모드 · 텍스트 스타일(선택 없이 기본 단계만 — Q2-1(이름 채우기는 D1로 없앰). 미리보기까지 🔒 — 지금 규칙 그대로. 도구 목록에서 두 줄에 🔒, 들어가면 잠금 안내 — 2026-11-16 사용자 결정 T-D2) |
 | 도구 탭 › 스타일 → 변수 (B.127 — §4.11b, 아직 구현 전) | 전부 — 읽기 · Global · Semantic 만들기 · 스타일에 붙이기(ST-D6 — F1 · F2 예외, "새로 만드는 일은 유료"의 예외. B.128과 같음) | — |
 | 도구 탭 Arrange variants (B.130 — §4.12) | 전부(정리 · 라벨 · 되돌리기). B.129 유료 전환 뒤에도 무료 — AV-D1 | — |
-| 도구 탭 Merge duplicates (B.143 — §4.13, 아직 구현 전) | 읽기(찾기) · 목록 · 남길 것 고르기 · [⌖] Select layers(MG-D5). 변수 탭 [안 쓰는 변수 찾기] · 지우기는 그대로 무료 | [Merge](합치기 실행 — 도구 줄 🔒 · 버튼 🔒 · `requirePaid('merge')`) |
+| 도구 탭 Merge duplicates (B.143 — §4.13, 아직 구현 전) | 읽기(찾기) · 목록 · 남길 것 고르기 · [⌖] Select layers(MG-D5). 변수 탭 [안 쓰는 변수 찾기] · 지우기는 그대로 무료 | [Merge](합치기 실행 — 버튼 🔒 · `requirePaid('merge')`. 도구 줄에는 🔒 없음) |
 | 이름 정리 | 전부 | — |
 | 변수 탭 | 보기 · 검색 · 클릭 연결 · 다른 곳에 연결 · 상세 · 고치기 · 삭제 · 내보내기(Semantic 변수도 — F7) · JSON 가져오기 들여오기(Semantic · 모드도 — B.128 JI-D1 예외, `docs/json-import.md` §5) · 머리 줄 [안 쓰는 변수 찾기] · 지우기(docs/unused-vars.md — S-4 전에는 ⋯ 메뉴 항목), 새 변수 · 복제(제한 없음, 플러그인 Semantic 컬렉션은 빼고 — F2. 기본 컬렉션은 등급과 상관없이 고른 컬렉션 — VF-D23, §4.9) | 플러그인 Semantic 컬렉션의 새 변수 · 복제 · JSON 가져오기의 있는 값 바꾸기(Different 줄 — B.128 JI-D10) |
 | 무료 규칙 (결정 · 무료 규칙 PR(#148)에서 구현 — 2026-11-13 사용자 결정 F1–F4 · F6–F10, 위 줄들은 이미 이 규칙대로 — B.18 "명세 정리(병합 뒤)") | Global 변수 만들기 전부, 개수 제한 없음 — 만들기 화면 Global 탭(Semantic 탭은 보기만) · 선택 탭 만들기 카드(미리보기 → 만들기 화면, §4.1b) · 새 변수 · 복제(플러그인 Semantic 컬렉션 제외 — 기본 컬렉션은 등급과 상관없이 고른 컬렉션, VF-D23 — F9 규칙 없앰, §4.9) · 값을 직접 고르기 › 색 · 토큰(F8) · 브랜드 팔레트(QA 5 버그 고침 PR(ia-v3 A.18)부터 — 지금 화면은 값을 직접 고르기 › 색, 도구 탭 PR 뒤에는 도구 탭. Q4 · 2026-11-18 사용자 지시 — §4.3a "브랜드 팔레트 무료"). 연결(맞는 Semantic(보는 순서 1 → 3 → 2)이 없으면 Global에 — 그런 Global도 없으면 건너뜀, 새 Semantic은 만들지 않음, F6) · 이름 정리. 이미 있는 변수(Semantic 포함) 고치기 · 지우기(F7) | Semantic 변수 만들기(만들기 화면 Semantic 탭의 Semantic · 플러그인 Semantic 컬렉션의 새 변수 · 복제 · 연결이 새 Semantic을 만드는 것 · 값을 직접 고르기 Semantic 매핑) · 텍스트 스타일 · 다크 모드(예외: 도구 탭 스타일 → 변수는 Semantic도 무료 — ST-D6 · §4.11b · JSON 가져오기 B.128로 만드는 Semantic · 모드도 무료) · 가져온 Semantic(`dsl.imported`)을 자동 연결 후보로 쓰기(B.128 JI-D10 — 무료 연결은 후보에서 뺌) |
@@ -9304,7 +9304,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] `src/lib/mergeDupes.ts`(순수): `mergeKeyOf` · `styleKeyOf` · 묶기 · 기본 남길 것(MG-P5) · 옮길 수 · 건너뜀 이유(MG-P6) + test(별칭 같은 대상/다른 대상 · 한 모드만 다름 · 별칭 vs 직접 값 · 소수 둘째 자리 · 효과 순서 · 보임만 다름 · 원격 제외 · 컬렉션 다름)
 - [ ] `unusedVars.ts` 걷기를 함께 쓰도록 나눔(안 쓰는 변수 찾기 동작 · 수 변화 없음 — 기존 test 그대로 통과)
 - [ ] `code.ts` `MERGE_READ` · `PROGRESS{op: merge-read · merge-check · merge}` · `CANCEL{op: merge-read}` · `MERGE_PLAN` · `MERGE_RUN`(`requirePaid('merge')` · 새 `Feature` `'merge'`) · `MERGE_RESULT` — 다시 읽기 · 본체 먼저 · 인스턴스 안쪽 다시 읽기 · 묶음별 되돌림 · 확인 뒤 지우기 · 끝에 `commitUndo` 한 번
-- [ ] UI: 도구 줄(🔒) · 탭 · 주의 띠 · 묶음 줄 · 라디오 · [⌖] · 아래 줄 · 결과 · 화면 글 `tools.merge*` · `mg.*` · `op.merge`
+- [ ] UI: 도구 줄(🔒 없음) · 탭 · 주의 띠 · 묶음 줄 · 라디오 · [⌖] · 아래 줄 · 결과 · 화면 글 `tools.merge*` · `mg.*` · `op.merge`
 - [ ] `mg.undoHint`는 실기 ② 통과 뒤에만 넣는다(MG-P9 — 안 되면 빼고 사용자에게 다시 묻기)
 - [ ] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
 - [ ] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
