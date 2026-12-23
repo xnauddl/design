@@ -134,7 +134,7 @@
 - **대상 찾기(가져올 때 — 플러그인 쪽):** ① 이 파일 안의 같은 이름 항목(켜져서 함께 만들어질 때) ② 지금 로컬 변수 — 플러그인 Global → 플러그인 Semantic → 그 밖 로컬 컬렉션 순으로 같은 이름 첫 것. 없으면 Can't import `import.rsAlias` "Points to “{target}” — not found". 대상 종류가 다르면 `import.rsAliasType` "Points to “{target}” — different type".
 - 별칭이 별칭을 가리켜도 된다(Semantic → Semantic). 고리(돌아오는 별칭)는 고리 안 모두 rsAlias.
 - ①의 대상 줄이 꺼졌거나 잠겼으면 그 대상을 가리키는 줄은 지금 변수에 같은 이름이 없을 때 끔 · 잠금, 꼬리 `import.needs` "Needs “{target}”"(대상을 켜면 다시 풀림 — 처음 켬 상태로 돌아감). 지금 변수에 있으면 그 변수를 가리키고 잠그지 않는다.
-- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "Couldn't read — file is over 2 MB" · 항목(잎 — 모드 세트 잎 포함) 5,000개 넘음 `import.errMany` "Couldn't read — over 5,000 items" · 잎 0개 `import.errEmpty` "Couldn't find variables in this JSON". 5,000은 잎 수 + 칸 항목 수(§3.8)로 센다. 잎은 있는데 줄이 하나도 없으면(묶음 칸이 모두 별칭 · 건너뜀) — Same 줄이 있으면 ③′, 없으면 errEmpty.
+- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "Couldn't read — file is over 2 MB" · 항목(잎 — 모드 세트 잎 포함) 5,000개 넘음 `import.errMany` "Couldn't read — over 5,000 items" · 잎 0개 `import.errEmpty` "Couldn't find variables in this JSON" · **객체 · 배열이 64겹을 넘음 `import.errDeep` "This file is nested too deeply to read."(B.142 SE-D4 — 맨 위 값이 1겹, 확인 순서 errSize → errJson → errDeep → errEmpty → errMany)**. 5,000은 잎 수 + 칸 항목 수(§3.8)로 센다. 잎은 있는데 줄이 하나도 없으면(묶음 칸이 모두 별칭 · 건너뜀) — Same 줄이 있으면 ③′, 없으면 errEmpty.
 
 ### 3.7 모드 세트(JI-D5)
 - 모드 세트(§3.4 1 · 3 — {키} = `global-`/`semantic-` 뒤 전부, light/dark 꼴은 `dark`)의 잎은 그 계층 **기본 세트들**(§3.4로 그 계층 기본이 된 세트 — `global` · `semantic` · `core` · `theme/light` 등, 같은 이름은 §3.2대로 뒤 세트가 이긴 것)에 **같은 이름이 있을 때만** 그 변수의 {키} 모드 값이 된다. 없으면 Can't import `import.rsNoBase` "Not in the base set".
@@ -246,6 +246,7 @@
 | `import.errSize` | Couldn't read — file is over 2 MB |
 | `import.errMany` | Couldn't read — over 5,000 items |
 | `import.errEmpty` | Couldn't find variables in this JSON |
+| `import.errDeep` | This file is nested too deeply to read. |
 | `import.confirmTitle` | Update {d} {d#value\|values}? |
 | `import.confirmBody` | Layers using them will change |
 | `import.confirmOk` | Update |

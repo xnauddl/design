@@ -4101,7 +4101,8 @@ function setStatus(id: string, text: string, cls: 'ok' | 'warn' | 'info' | '', t
 }
 
 function escapeHtml(s: string): string {
-  return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
+  // B.142 SE-D3 — 따옴표도 바꾼다(속성 안에 들어가도 안전하게).
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 }
 
 /* ---------- 캐논 패턴: 카드 접기(아코디언) + 주 버튼 타이틀 줄 이동 ---------- */

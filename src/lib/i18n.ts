@@ -1417,6 +1417,7 @@ export const STRINGS: Record<string, string> = {
   'import.errSize': 'Couldn\'t read — file is over 2 MB',
   'import.errMany': 'Couldn\'t read — over 5,000 items',
   'import.errEmpty': 'Couldn\'t find variables in this JSON',
+  'import.errDeep': 'This file is nested too deeply to read.', // B.142 SE-D4
   'import.confirmTitle': 'Update {d} {d#value|values}?',
   'import.confirmBody': 'Layers using them will change',
   'import.confirmOk': 'Update',
