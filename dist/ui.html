@@ -866,6 +866,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vt-empty.var-empty { display: flex; padding: var(--space-10) var(--space-2) 0; text-align: center; flex-direction: column; align-items: center; } /* 숨김은 인라인 display:none이 앞섬 */
     .ve-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     .ve-desc { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: var(--space-1) 0 var(--space-4); }
+    .ns-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); font-size: var(--font-size-md); color: var(--color-text-secondary); } /* B.146 NS-D2 */
+    .ns-links.is-center { justify-content: center; margin-top: var(--space-4); }
+    .sel-card .ns-links { margin-top: var(--space-2); }
+    .av-none-hint { color: var(--color-text-secondary); }
     .ve-hint { font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin-top: var(--space-2); }
     /* B.120 VE-D3 — 빈 상태 아래 고정 줄: 창 전체 폭(사이드바 없음) · 아이콘 x 12 · 큰 창은 최대 560 가운데 */
     #varEmptyFoot { left: 0; padding-left: var(--space-2); }
@@ -1020,6 +1024,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-frame { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-sm); }
     .cg-frame--empty { color: var(--color-text-secondary); }
     .cg-frame-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-1); } /* B.146 NS-D9 */
     .cg-note { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-2); line-height: var(--line-height-normal); }
     .cg-cols { display: flex; gap: var(--space-4); }
     .cg-col { min-width: 0; display: flex; flex-direction: column; }
@@ -2060,7 +2065,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.">Connects Semantic to Global steps for Dark</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
-      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoSelect">Selection tab →</button><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
+      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
       <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
@@ -2076,7 +2081,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="pal-in ts-read-row" id="tsReadRow">
         <span class="ts-read-note" id="tsReadNote" data-i18n="tools.tsReadNote">To create from selected text</span>
         <span class="ts-read-from" id="tsReadFrom" hidden><span class="ts-read-name" id="tsReadName"></span><span data-i18n="tools.tsReadFrom"> · text source</span></span>
-        <button class="ds-btn--secondary" id="btnTsRead" type="button" data-i18n="list.read">Read</button>
+        <button class="ds-btn--secondary" id="btnTsRead" type="button" data-i18n="list.read">Scan</button>
       </div>
       <div class="pal-in" id="tsFamilyRow">
         <label class="inline" for="tsFamily"><span data-i18n="tools.tsFamily">Font</span></label>
@@ -2088,7 +2093,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
       <div class="tl-reading" id="tsReading" hidden data-i18n="tools.tsReading">Reading styles…</div>
       <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">Couldn't read existing styles</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">Try again</button></div>
-      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">No text to use in the selection</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">Select other layers and “Read” again</div></div>
+      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">No text to use in the selection</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">Select other layers and “Scan” again</div></div>
       <div id="tsTree" class="tree" role="treegrid" data-i18n-aria-label="tools.textStyles" aria-label="Text styles"></div>
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
@@ -2137,7 +2142,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div id="toolArrange" class="tool-panel" hidden>
       <div class="pal-hint" data-i18n="av.hint">Lines up variants in a grid — names unchanged</div>
       <div class="av-sub" data-i18n="av.setHead">Component set</div>
-      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span></div>
+      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span><span class="be-text av-none-hint" id="avNoneHint" data-i18n="av.noneHint" hidden>Its variants then line up in a labeled grid</span></div>
       <div id="avBody" hidden>
         <div class="av-set"><b id="avSetName"></b><span class="av-meta" id="avSetMeta"></span></div>
         <div class="av-sub" data-i18n="av.layout">Layout</div>
@@ -2161,6 +2166,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div id="cgStep1">
         <div class="cg-label" data-i18n="cg.frameLabel">Frame to analyze</div>
         <div class="cg-frame" id="cgFrameRow"></div>
+        <div class="cg-hint" id="cgPickHint" data-i18n="cg.pickFrameHint" hidden>Inner frames become components and sets</div>
         <div class="cg-note" data-i18n="cg.readOnlyNote">Analyzing doesn't change the file. Creating works on copies and keeps the originals.</div>
         <div class="status" id="cgStatus"></div>
         <div class="sub-foot" id="cgFoot1">
@@ -2619,7 +2625,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.big": "Selection is large, so it isn't read automatically",
     "list.bigCount": "{n} {n#layer|layers}",
     "list.bigCountCapped": "{n}+ layers",
-    "list.read": "Read",
+    "list.read": "Scan",
     "list.sideColAria": "{name}, level {badge}, {num}",
     "list.noGroup": "(no group)",
     "list.rebase": "Read again",
@@ -2744,6 +2750,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "av.run": "Arrange",
     "av.reading": "Reading selection\u2026",
     "av.block.none": "Select a component set or variant",
+    "av.noneHint": "Its variants then line up in a labeled grid",
+    // B.146 NS-D9 — 선택 없음일 때만
     "av.block.multi": "Select one component set",
     "av.block.notSet": "This isn't part of a component set",
     "av.block.remote": "Library set \u2014 open its file to arrange",
@@ -2819,6 +2827,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.readOnlyNote": "Analyzing doesn't change the file. Creating works on copies and keeps the originals.",
     "cg.reading": "Reading selection\u2026",
     "cg.pickFrame": "Select a frame on the canvas",
+    "cg.pickFrameHint": "Inner frames become components and sets",
+    // B.146 NS-D9 — 선택 없음일 때만
     "cg.oneFrame": "Only one frame can be analyzed",
     "cg.tooMany": "Too many layers \u2014 the limit is 2,000",
     "cg.peekError": "Couldn't read the selection \u2014 select again",
@@ -3221,7 +3231,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.tsReadFrom": " \xB7 text source",
     "tools.tsMakeLink": "Create & connect {k}",
     "tools.tsSelZero": "No text to use in the selection",
-    "tools.tsSelZeroHint": "Select other layers and \u201CRead\u201D again",
+    "tools.tsSelZeroHint": "Select other layers and \u201CScan\u201D again",
     "tools.tsSelReadFail": "Couldn't read selected text",
     "palette.seedLabel": "Base color",
     "palette.seedHex": "Base color hex",
@@ -3253,6 +3263,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.rebaseTipEmpty": "Nothing selected on the canvas \u2014 click for selection help",
     "v4.noSel": "Select layers on the canvas",
     "v4.noVarsFile": "No variables in this file yet",
+    "v4.noSelConnect": "Select layers to connect them to variables",
+    // B.146 NS-D1 — 상태 2 카드 제목
+    "v4.noSelStart": "No selection?",
+    // B.146 NS-D2 — 링크 줄 앞 글
     "v4.reading": "Reading selection\u2026",
     "v4.libOnly": "Library variables only \xB7 connect in Figma's right panel",
     "v4.libSame": "{k} {k#spot|spots} match the library \u2014 connect in Figma",
@@ -3600,8 +3614,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "extract.skipFraction": "Left out fractions like 26.67px \u2014 not step values",
     // 만들기 › 테마(역할 매핑 · 다크)
     "dark.prereqLoading": "Loading variables\u2026",
-    "dark.prereqNoVars": "No plugin Semantic \u2014 create some in \u201CSelection\u201D first",
-    "dark.gotoSelect": "Selection tab \u2192",
+    "dark.prereqNoVars": "No plugin Semantic \u2014 import JSON or select layers",
+    // B.146 NS-D6
+    "dark.gotoImport": "Import JSON \u2192",
+    // B.146 NS-D6
     "dark.modeAddedShort": "Dark mode added \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
     "dark.doneFill": "{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}",
@@ -8907,6 +8923,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         row.textContent = text;
         lock = text;
       }
+      $("cgPickHint").hidden = !!f || peek === null || peek.reason !== "none";
       const btn = $("btnCgAnalyze");
       if (analyzeReq && analyzeSlot === "cgStatus") {
         btn.textContent = t2("cg.analyzing");
@@ -13148,11 +13165,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     darkSend(darkSourceShown() ? { type: "GENERATE_LIGHT_MODE" } : { type: "GENERATE_DARK_MODE" });
   });
   $2("darkPrereqGotoCreate").addEventListener("click", () => {
-    showTab("select");
-    if (selSub !== "home") showSelSub("home");
-    const make = $2("btnGoMake");
-    if (make.offsetParent) make.focus();
-    else $2("tabbtn-select").focus();
+    nsGoVars("import");
   });
   $2("btnDarkRetry").addEventListener("click", () => {
     darkReadFailed = false;
@@ -14956,6 +14969,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     rememberMainsBound(mkMainsDone, mkBase);
     mkRunning = false;
     updateTodoLock();
+    if (!baseline) renderSelHome();
     mkProg = null;
     wizardRunning = false;
     opWizardEnd(stay ? "fail" : stopped ? "cancel" : "ok");
@@ -14985,7 +14999,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const linkOff = !link;
     if (selSub === "make") {
       showSelSub("home");
-      if (activeTab === "select") $2("btnGoMake").focus();
+      if (activeTab === "select") (baseline ? $2("btnGoMake") : selFallbackFocus()).focus();
     }
     const doneTip = makeDoneTip(totals);
     notify(makeDoneText(totals, { isPaid, linkOff }), "success", __spreadValues(__spreadValues({}, doneTip ? { tip: doneTip } : {}), linkOff ? { action: { label: t("wizard.toBind"), run: () => {
@@ -16083,6 +16097,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const anyWrite = otherWriteOp();
     const writeLock = link != null ? link : anyWrite ? t("bind.waitOp", { op: anyWrite }) : null;
     for (const id of WAIT_LINK_IDS) setWait($2(id), id === "btnMakeRun" && mkFootClose ? null : writeLock);
+    for (const el2 of Array.from(document.querySelectorAll('[data-k="nsImport"]'))) setWait(el2, writeLock);
     if (ed) edChrome();
     const other = link ? null : otherWriteOp();
     const wiz = opWizard || wizardRunning ? t("bind.waitOp", { op: t("op.wizard") }) : null;
@@ -17436,6 +17451,7 @@ ${g.key}`;
     const blockText = reading ? t("av.reading") : avReason ? t(`av.block.${avReason}`) : "";
     $2("avEmpty").hidden = !!s;
     $2("avEmptyText").textContent = blockText;
+    $2("avNoneHint").hidden = !!s || reading || avReason !== "none";
     $2("avBody").hidden = !s;
     $2("avFootCount").textContent = s ? t("av.footCount", { n: s.variants.length }) : "";
     if (s && avAxes) {
@@ -18512,6 +18528,14 @@ ${g.key}`;
   function updateVarEmptyLock() {
     setLock($2("btnVarEmptyMake"), baseline ? null : "prereq", t("status.noSelection"));
     $2("varEmptyHint").hidden = !!baseline;
+    const old = $2("varEmpty").querySelector(".ns-links");
+    if (baseline) {
+      if (old) {
+        const had = old.contains(document.activeElement);
+        old.remove();
+        if (had) $2("btnVarEmptyMake").focus();
+      }
+    } else if (!old) $2("varEmptyHint").after(nsLinks(true));
     if (baseline) $2("btnVarEmptyMake").removeAttribute("aria-describedby");
     else $2("btnVarEmptyMake").setAttribute("aria-describedby", "varEmptyHint");
   }
@@ -18729,6 +18753,7 @@ ${g.key}`;
     if (sig === vmTableSig && !first) {
       renderAliasFix();
       if (edRebase) edOnVarTable(msg);
+      nsFlush();
       return;
     }
     vmTableSig = sig;
@@ -18745,6 +18770,7 @@ ${g.key}`;
     if (unusedState === "result") unusedRender();
     if (edRebase) edOnVarTable(msg);
     runAfterTable();
+    nsFlush();
   }
   function baseDiffers() {
     return !!baseline && !!curSel && !sameIds(baseline.ids, curSel.ids);
@@ -22400,6 +22426,57 @@ ${g.key}`;
     return b;
   }
   var kindLabel = (k) => KIND_HEAD[k];
+  var nsPending = null;
+  function nsLinks(inVars) {
+    const line = document.createElement("div");
+    line.className = inVars ? "ns-links is-center" : "ns-links";
+    const lab = document.createElement("span");
+    lab.textContent = t("v4.noSelStart");
+    line.appendChild(lab);
+    const items = [
+      ["nsCreate", "list.createVar", (b) => inVars ? openNewVar(b) : nsGoVars("create")],
+      ["nsImport", "import.emptyBtn", (b) => inVars ? openImport(b) : nsGoVars("import")],
+      ["nsPalette", "tools.palette", () => goTool("palette")]
+    ];
+    items.forEach(([k, key, run], i) => {
+      if (i) {
+        const dot = document.createElement("span");
+        dot.textContent = "\xB7";
+        dot.setAttribute("aria-hidden", "true");
+        line.appendChild(dot);
+      }
+      const b = selLink(t(key), run);
+      b.dataset.k = k;
+      if (k === "nsImport") setWait(b, writeLockReason());
+      line.appendChild(b);
+    });
+    return line;
+  }
+  function nsGoVars(kind) {
+    if (kind === "import") {
+      const lock = writeLockReason();
+      if (lock) {
+        notify(lock, "warning");
+        return;
+      }
+    }
+    nsPending = kind;
+    showTab("variables");
+    nsFlush();
+  }
+  function nsFlush() {
+    if (!nsPending) return;
+    if (activeTab !== "variables") {
+      nsPending = null;
+      return;
+    }
+    const scr = varScreen();
+    if (scr === "loading") return;
+    const kind = nsPending;
+    nsPending = null;
+    if (kind === "create") openNewVar(null);
+    else openImport(scr === "empty" ? $2("btnVarEmptyImport") : $2("btnHeadImport"));
+  }
   var mcTokens = [];
   var mcFor = null;
   var mcPrevFor = null;
@@ -22718,6 +22795,7 @@ ${g.key}`;
     Object.assign(selTodo, { link: 0, makeGo: null, view: false, wait: false, mcDone: false, newTs: 0 });
     const noSel = !baseline;
     updateTodoLock();
+    SEL_TOOLS.hidden = false;
     selHeadEl = null;
     if (baseline) {
       const h = document.createElement("div");
@@ -22745,7 +22823,12 @@ ${g.key}`;
       return done();
     }
     if (noSel) {
-      put(selCard({ title: t("v4.noSel"), subs: localZero ? [t("v4.noVarsFile")] : [] }));
+      const card = selCard({ title: t("v4.noSelConnect"), subs: localZero ? [t("v4.noVarsFile")] : [] });
+      if (!mkRunning) {
+        card.querySelector(".grow").appendChild(nsLinks(false));
+        SEL_TOOLS.hidden = true;
+      }
+      put(card);
       return done();
     }
     const findReady = selFindFor === baseKey() && !findPending();
@@ -22908,12 +22991,13 @@ ${g.key}`;
     const cards = $2("selCards");
     const same = key ? cards.querySelector(`[data-k="${CSS.escape(key)}"]`) : null;
     let target = same;
-    if (!target && slot >= 0 && wasPrimary) target = selPrimarySlot();
-    if (!target && slot >= 0) {
+    const toolsShown = !SEL_TOOLS.hidden;
+    if (!target && slot >= 0 && wasPrimary && toolsShown) target = selPrimarySlot();
+    if (!target && slot >= 0 && toolsShown) {
       const bs = Array.from(SEL_TOOLS.querySelectorAll("button"));
       target = (_a3 = bs[Math.min(slot, bs.length - 1)]) != null ? _a3 : null;
     }
-    (target != null ? target : selFallbackFocus(key === "unbind")).focus({ preventScroll: true });
+    (target != null ? target : selFallbackFocus(key === "unbind" && toolsShown)).focus({ preventScroll: true });
   }
   function mcKick() {
     if (!baseline || mcInFlight || mcFor === baseKey() && !mcStale || mcFailedFor === baseKey() || bigUnread() && mcDeferUserFor !== baseKey()) return;

@@ -14903,7 +14903,7 @@ test('B.128 가져오기 — Global · Semantic · Dark 모드 · 별칭 · 표�
   assert.ok(dark, 'Dark 모드를 만듦');
   assert.equal(bg.valuesByMode[dark.modeId].id, g.id);
   assert.equal(g.getPluginData('dsl.manual'), '1');
-  assert.equal(g.getPluginData('dsl.imported'), '');
+  assert.equal(g.getPluginData('dsl.imported'), '1'); // Global도 표시(다크 후보 — B.146 NS-D7)
   assert.equal(bg.getPluginData('dsl.imported'), '1');
   assert.deepEqual(findVar(figma, 'Global', 'space/4').valuesByMode[figma._state.collections.find((c) => c.name === 'Global').defaultModeId], 16);
 });
@@ -14924,7 +14924,7 @@ test('B.128 다시 가져오기 — Same 건너뜀 · Different는 무료 failPr
   const pro = await importAll(true, changed);
   assert.deepEqual([pro.res.created, pro.res.updated, pro.res.failed.length], [0, 1, 0]);
   assert.equal(g.valuesByMode[gMode].r, 0);
-  assert.equal(g.getPluginData('dsl.imported'), ''); // 바꾼 변수 표시는 그대로
+  assert.equal(g.getPluginData('dsl.imported'), '1'); // 바꾼 변수 표시는 그대로(만들 때 단 표시 — B.146 NS-D7)
 });
 
 test('B.128 미리보기 뒤 같은 이름이 생기면 failChanged(§7)', async () => {
@@ -15415,4 +15415,49 @@ test('B.141 LK-D3 타이머 — stale이면 6칸에 한 번 REQUEST_VERIFY · ba
   assert.equal(store[B141.CACHE], undefined);
   p.close();
   assert.equal(p.timers.filter((t) => t.on).length, 0, 'close → clearInterval');
+});
+
+/* ---------- B.146 가져온 Semantic도 Dark 대상 · JSON Dark 값은 user 기록(ia-v4 §2.20 NS-D7 · NS-D8) ---------- */
+test('B.146 NS-D7 · NS-D8 — 가져온 Semantic이 darkList에 나오고, JSON Dark 값은 [Create Dark]가 덮지 않음', async () => {
+  const { darkList } = await import('../dist/figma-lib.mjs');
+  const figma = installFigma();
+  const json = JSON.stringify({
+    $metadata: { tokenSetOrder: ['global', 'semantic', 'semantic-dark'] },
+    global: { color: { gray: { 0: { $value: '#FFFFFF', $type: 'color' }, 50: { $value: '#F9FAFB', $type: 'color' }, 800: { $value: '#1F2937', $type: 'color' }, 900: { $value: '#111827', $type: 'color' } } } },
+    semantic: { color: { background: { default: { $value: '{color.gray.0}', $type: 'color' } }, text: { default: { $value: '{color.gray.900}', $type: 'color' } } } },
+    'semantic-dark': { color: { background: { default: { $value: '{color.gray.800}', $type: 'color' } } } },
+  });
+  const { res } = await importAll(false, json);
+  assert.equal(res.failed.length, 0);
+  const sem = figma._state.collections.find((c) => c.name === 'Semantic');
+  const dark = sem.modes.find((m) => m.name === 'Dark');
+  const bg = findVar(figma, 'Semantic', 'color/background/default');
+  const tx = findVar(figma, 'Semantic', 'color/text/default');
+  const g800 = findVar(figma, 'Global', 'color/gray/800');
+  assert.equal(bg.getPluginData('dsl.manual'), '1'); // 가져온 변수는 여전히 직접 만든 변수
+  assert.equal(readDarkPick(bg)[dark.modeId].by, 'user'); // NS-D8
+  assert.equal(readDarkPick(tx)[dark.modeId], undefined); // JSON에 Dark 값이 없는 변수는 기록 없음
+  const list = async () => darkList(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync());
+  const r = await list();
+  assert.equal(r.hasSemantic, true); // NS-D7 — manual이어도 가져온 Semantic은 대상
+  assert.deepEqual(r.rows.map((x) => x.name).sort(), ['color/background/default', 'color/text/default']);
+  await generateDarkMode();
+  assert.equal(bg.valuesByMode[dark.modeId].id, g800.id); // JSON Dark 값 그대로
+  assert.equal(readDarkPick(bg)[dark.modeId].by, 'user');
+  const txDark = tx.valuesByMode[dark.modeId];
+  assert.equal(txDark?.type, 'VARIABLE_ALIAS'); // 가져온 Global 후보로 채움
+  assert.equal(figma._state.variables.find((v) => v.id === txDark.id)?.variableCollectionId, findVar(figma, 'Global', 'color/gray/0').variableCollectionId);
+});
+
+test('B.146 NS-D8 — Dark가 아닌 모드 칸 · 색이 아닌 값은 기록하지 않음', async () => {
+  const figma = installFigma();
+  const json = JSON.stringify({
+    $metadata: { tokenSetOrder: ['global', 'semantic', 'semantic-hc'] },
+    global: { color: { gray: { 0: { $value: '#FFFFFF', $type: 'color' }, 900: { $value: '#111827', $type: 'color' } } } },
+    semantic: { color: { background: { default: { $value: '{color.gray.0}', $type: 'color' } } } },
+    'semantic-hc': { color: { background: { default: { $value: '{color.gray.900}', $type: 'color' } } } },
+  });
+  await importAll(false, json);
+  const bg = findVar(figma, 'Semantic', 'color/background/default');
+  assert.deepEqual(readDarkPick(bg), {});
 });

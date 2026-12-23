@@ -12,6 +12,7 @@ import { t } from './i18n';
 import { rgbToHex, hexToRgb } from './tokens';
 import { ensureOwnedCollection, ownedCollection, ownedIds, collectionTiers } from './collectionRoles';
 import { isManualVar as isManual } from './variables'; // 직접 만든 변수(IA v4 §4.9)
+import { IMPORTED_KEY } from './varKind';
 import { lightStepOf, darkRuleOf, darkTargetFor, lightRuleOf, lightTargetFor, isDarkSourceBg, isDarkSourceL, isInverseRoleName, isBrandRoleName, isDisabledRoleName, contrastFloorOf, contrastOfHex, DARK_SURFACES, LIGHT_SURFACES, oklabDelta, useOfRoleName, scaleStepColor, DARK_STEPS, softenToFloor, isSubtleRoleName, type DarkTargetInput, type DarkRule, type LightRule, type LightStep, type ScaleAnchor } from './darkRules';
 import { hexToOklch } from './color';
 import { scopesOf } from './hiddenScopes'; // 숨긴 Global은 원래 용도(S-3b)
@@ -170,6 +171,26 @@ export function readDarkPick(v: Variable): DarkPickRecord {
 function writeDarkPick(v: Variable, rec: DarkPickRecord): void {
   setData(v, DARK_PICK_KEY, JSON.stringify(rec));
 }
+/** JSON 가져오기로 만든 변수(`dsl.imported`) — 직접 만든 변수(manual)여도 다크 대상 · 후보로 쓴다(ia-v4 §2.20 NS-D7 — B.146). */
+function isImported(v: Variable): boolean {
+  try {
+    const fn = (v as unknown as { getPluginData?: (k: string) => string }).getPluginData;
+    return typeof fn === 'function' && fn.call(v, IMPORTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+/** 다크가 건너뛰는 직접 만든 변수 — 가져온 변수는 빼지 않는다(NS-D7). 값을 덮어쓰는 곳(DK-D20 등)은 그대로 `isManual`. */
+const skipManual = (v: Variable): boolean => isManual(v) && !isImported(v);
+/** 가져오기가 플러그인 Semantic 색 변수의 Dark 모드 칸에 값을 쓴 뒤 — `user` 기록(ia-v4 §2.20 NS-D8). Dark가 아닌 모드 · 색이 아니면 아무것도 안 함. */
+export function recordImportedDark(v: Variable, semantic: VariableCollection, modeId: string): void {
+  if (v.resolvedType !== 'COLOR' || modeId === semantic.defaultModeId) return;
+  const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+  if (!dm || dm.modeId !== modeId) return;
+  const rec = pruneRecord(readDarkPick(v), new Set(semantic.modes.map((m) => m.modeId)));
+  rec[modeId] = { l: cellKey(v.valuesByMode[semantic.defaultModeId]) ?? '', d: cellKey(v.valuesByMode[modeId]) ?? '', by: 'user' };
+  writeDarkPick(v, rec);
+}
 /** 열쇠(to) 모드가 없어진 기록은 버린다. */
 function pruneRecord<T>(rec: Record<string, T>, modeIds: Set<string>): Record<string, T> {
   const out: Record<string, T> = {};
@@ -225,7 +246,7 @@ function collectTargets(semantic: VariableCollection, global: VariableCollection
   const byId = new Map(vars.map((v) => [v.id, v]));
   const pre: { r: Variable; g: Variable; ls: LightStep; rule: DarkRule | LightRule; hex: string; alpha: number }[] = [];
   for (const r of vars) {
-    if (r.variableCollectionId !== semantic.id || r.resolvedType !== 'COLOR' || isManual(r)) continue;
+    if (r.variableCollectionId !== semantic.id || r.resolvedType !== 'COLOR' || skipManual(r)) continue;
     const L = r.valuesByMode[semantic.defaultModeId];
     if (!isVariableAlias(L)) continue;
     const g = byId.get(L.id);
@@ -329,7 +350,7 @@ async function resolveTargets(global: VariableCollection, writes: readonly Targe
 function matchCandidates(global: VariableCollection, vars: readonly Variable[]): { v: Variable; hex: string }[] {
   const out: { v: Variable; hex: string }[] = [];
   for (const v of vars) {
-    if (v.variableCollectionId !== global.id || v.resolvedType !== 'COLOR' || isManual(v) || v.name.startsWith('dark/')) continue;
+    if (v.variableCollectionId !== global.id || v.resolvedType !== 'COLOR' || skipManual(v) || v.name.startsWith('dark/')) continue;
     const val = v.valuesByMode[global.defaultModeId];
     if (opaqueColor(val)) out.push({ v, hex: rgbToHex(val) });
   }
@@ -527,7 +548,7 @@ function migrateTarget(
   const h = hex8(col);
   const same = vars.filter((v) => v.variableCollectionId === global.id && v.resolvedType === 'COLOR' && hex8(v.valuesByMode[global.defaultModeId]) === h);
   if (same.some((v) => v.id === x.id)) return { use: x };
-  const plain = same.filter((v) => !isManual(v) && !v.name.startsWith('dark/')).sort((a, b) => cmpStr(a.name, b.name));
+  const plain = same.filter((v) => !skipManual(v) && !v.name.startsWith('dark/')).sort((a, b) => cmpStr(a.name, b.name));
   const rest = same.filter((v) => !plain.includes(v)).sort((a, b) => cmpStr(a.name, b.name));
   const first = plain[0] ?? rest[0];
   return first ? { use: first } : { make: col };
