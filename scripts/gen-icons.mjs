@@ -29,6 +29,8 @@ export const ICON_NAMES = [
   'upload',
   // B.130(ia-v4 §4.12 AV-D1): 도구 목록 "Arrange variants" 줄
   'layout-grid',
+  // B.143(ia-v4 §4.13): 도구 목록 "Merge duplicates" 줄 · 묶음 머리 [⌖] Select layers
+  'merge', 'crosshair',
 ];
 
 // 이름을 바꿔 넣는 Lucide 아이콘(세트 이름 → lucide 파일 이름) — 같은 이름의 직접 그린 아이콘과 겹치지 않게.

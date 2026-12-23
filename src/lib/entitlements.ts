@@ -11,7 +11,8 @@ export type Tier = 'free' | 'paid';
 /** Paid에서 해금되는 유료 기능. (게이팅 메시지 라우팅 키로도 사용) */
 export type Feature =
   | 'tokens' // 토큰(3계층 변수) 생성
-  | 'textStyles'; // 텍스트 스타일 등록·적용
+  | 'textStyles' // 텍스트 스타일 등록·적용
+  | 'merge'; // 도구 탭 Merge duplicates 합치기(ia-v4 §4.13 MG-D5 — 찾기는 무료)
 
 export const TIERS: Tier[] = ['free', 'paid'];
 
