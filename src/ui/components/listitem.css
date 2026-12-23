@@ -6,3 +6,4 @@
 .ds-li__main { flex: 1 1 auto; min-width: 0; }
 .ds-li__title { font: var(--text-body); color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-li__sub { font: var(--text-body-sm); color: var(--color-text-secondary); }
+.ds-li[aria-selected="true"] .ds-li__sub { color: var(--color-text-primary); } /* B.145 DK-D14 ③ */

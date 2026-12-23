@@ -1869,7 +1869,7 @@ const reenter = (p) => p.evaluate(() => {
   const trHover = await p.$eval('#bindTree .tr-row', (e) => getComputedStyle(e).backgroundColor);
   await p.hover('#bindTree .tr-head >> nth=0');
   const headHover = await p.$eval('#bindTree .tr-head', (e) => getComputedStyle(e).backgroundColor);
-  check('B.12 마우스 올림 띠 — 트리 줄은 --surface-hover · 머리 줄은 그대로(투명 — TR-D1)', trHover === 'rgb(56, 56, 56)' && headHover === 'rgba(0, 0, 0, 0)', `${trHover} / ${headHover}`);
+  check('B.12 마우스 올림 띠 — 트리 줄은 interactive-hover #444(B.145) · 머리 줄은 그대로(투명 — TR-D1)', trHover === 'rgb(68, 68, 68)' && headHover === 'rgba(0, 0, 0, 0)', `${trHover} / ${headHover}`);
   await p.mouse.move(0, 0);
   await p.click('#bindTree .tr-row >> nth=1 >> .bv-switch'); // 반경 줄
   check('B2 반경 줄만 끔 → 간격 줄은 켠 채 · [6곳 연결]', JSON.stringify((await bindList(p)).filter(Array.isArray).map((x) => x[2])) === JSON.stringify([true, false, true, true, true]) && (await named(p, '#btnApplyConfirm', 'Connect 6 spots')));
@@ -5193,7 +5193,7 @@ async function backHome30(p, libs) {
   const side = await p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => { const s = getComputedStyle(x); const b = getComputedStyle(x.querySelector('.vs-badge')); return { cur: x.classList.contains('cur'), h: Math.round(x.getBoundingClientRect().height), fs: s.fontSize, fw: s.fontWeight, badgeFs: b.fontSize, badgeBg: b.backgroundColor }; }));
   check('9v 사이드바 컬렉션 줄 — 28 · 12px · 고른 컬렉션 굵게 · 배지 nav-selected-badge-bg #0C8CE9(10px)', side.every((x) => x.h === 28 && x.fs === '12px' && x.badgeFs === '10px') && side.filter((x) => x.cur).every((x) => Number(x.fw) >= 600 && x.badgeBg === 'rgb(12, 140, 233)'), JSON.stringify(side));
   const selRow = await p.$eval('#varSide [aria-selected="true"]', (x) => ({ bg: getComputedStyle(x).backgroundColor, key: x.dataset.key }));
-  check('9v 사이드바 고른 줄("모든 변수") 배경 surface-selected #404040', selRow.key === 'side:all:g' && selRow.bg === 'rgb(64, 64, 64)', JSON.stringify(selRow));
+  check('9v 사이드바 고른 줄("모든 변수") 배경 surface-selected #4A4A4A(B.145)', selRow.key === 'side:all:g' && selRow.bg === 'rgb(74, 74, 74)', JSON.stringify(selRow));
   // 11px 아래 글자 0(배지 10px만) · 560 가로 스크롤 0
   const small = await p.evaluate(() => {
     const bad = [];

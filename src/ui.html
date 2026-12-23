@@ -105,7 +105,7 @@
       padding: 0 calc(var(--space-2) + var(--space-0-5)) 0 var(--space-2); min-height: var(--size-tabs-bar); border-radius: 0; /* DK-D12 — Figma Plugin/Tabs */
       margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-3);
     }
-    .tab-list { display: flex; gap: var(--space-0-5); flex: 1 1 auto; min-width: 0; }
+    .tab-list { display: flex; gap: var(--space-1); flex: 1 1 auto; min-width: 0; }
     /* [—] 최소화 — 24×24 이상(§2.10). */
     .tab-min { flex: 0 0 auto; color: var(--color-text-primary); } /* 모양은 ds-btn ds-icbtn ds-btn--sm ds-btn--ghost(24 · 아이콘 16 · 사이 0 — DK-D12) */
     /* ── V-F2 큰 창(ia-v4 §4.6 "변수 탭 — V-F2" VF-D16 · VF-D20) — 변수 탭 목록만 폭 전체, 그 밖의 탭 내용 · 아래 고정 줄은 가운데 560 칸.
@@ -125,13 +125,13 @@
     #tab-variables > #varList { margin-bottom: 0; } /* 페이지가 스크롤하지 않음(B.98 VB-D5) — .tab-section > * 아래 12 빼기 */
     .vf-create .ds-btn { gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--font-weight-regular); }
     #btnCgReanalyze { display: inline-flex; align-items: center; gap: var(--space-2); }
-    /* 탭 = 글자만(Figma Plugin/Tabs): 고른 탭은 흰 굵은 글자, 나머지는 흐린 글자 · 바탕 · 그림자 없음 */
+    /* 탭(B.145 DK-D15): 고른 탭 = 흰 알약 · 어두운 굵은 글자, 나머지 = 흐린 글자 · hover 때 회색 알약 */
     .tab-btn {
-      flex: 0 0 auto; padding: 0 var(--space-8) 0 var(--space-2); height: 30px; border: none; background: transparent; text-align: left;
-      font-size: var(--font-size-lg); line-height: var(--line-height-snug); color: var(--color-text-secondary); font-weight: var(--font-weight-regular); border-radius: var(--radius-small);
+      flex: 0 0 auto; padding: 0 var(--space-3); height: 30px; border: none; background: transparent; text-align: left;
+      font-size: var(--font-size-lg); line-height: var(--line-height-snug); color: var(--color-text-secondary); font-weight: var(--font-weight-regular); border-radius: var(--radius-full);
     }
-    .tab-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; color: var(--color-text-primary); } /* 공통 button:hover 바탕을 덮는다 */
-    .tab-btn.active { background: transparent; color: var(--color-text-primary); font-weight: var(--font-weight-bold); box-shadow: none; }
+    .tab-btn:not(.active):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-interactive-hover); color: var(--color-text-primary); }
+    .tab-btn.active, .tab-btn.active:hover:not(:disabled):not([aria-disabled="true"]), .tab-btn.active:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-tab-active-bg); color: var(--color-tab-active-text); font-weight: var(--font-weight-bold); box-shadow: none; }
     .tab-section { display: none; }
     .tab-section.active { display: block; }
     .tab-section > * { margin-bottom: var(--space-3); }
@@ -345,7 +345,7 @@
     .tools-intro { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
     button.tool-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 52px; min-height: 52px; margin: 0; padding: var(--space-2) var(--space-0-5); border: 0; border-bottom: 1px solid var(--color-border-default); border-radius: 0; background: none; text-align: left; font-weight: var(--font-weight-regular); color: var(--color-text-primary); }
     button.tool-row:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-interactive-hover); }
-    .tool-ic { flex: 0 0 24px; display: flex; justify-content: center; }
+    .tool-ic { flex: 0 0 28px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-small); background: var(--color-surface-secondary); } /* B.145 DK-D16 — 아이콘 받침(카드 아님) */
     .tool-ic .ds-ic { width: 16px; height: 16px; }
     .tool-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-0-5); }
     .tool-tx b { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
@@ -404,7 +404,7 @@
     .cg-itemrow { display: flex; align-items: center; gap: var(--space-1); border-top: 1px solid var(--color-border-default); }
     .cg-itemrow > button.cg-item { border-top: 0; flex: 1 1 auto; min-width: 0; }
     button.cg-quick { flex: 0 0 auto; height: var(--size-control-sm); padding: 0 var(--space-2); font-size: var(--font-size-xs); }
-    button.cg-quick[aria-pressed="true"] { background: var(--color-surface-selected); border-color: var(--color-border-strong); }
+    button.cg-quick[aria-pressed="true"], button.cg-quick[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]), button.cg-quick[aria-pressed="true"]:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-selected); border-color: var(--color-border-strong); }
     .cg-item-main { flex: 1 1 auto; min-width: 0; }
     .cg-item-l1 { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cg-item--dim .cg-item-l1 { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
@@ -712,7 +712,7 @@
     .ed-sbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--space-1) 0; }
     .ed-scopes .ed-srow { display: flex; align-items: center; gap: var(--space-2); height: 28px; margin: 0; padding: 0 calc(var(--space-2) + var(--space-0-5)); font-size: var(--font-size-md); color: var(--color-text-primary); cursor: pointer; }
     .ed-scopes .ed-srow.sub { padding-left: calc(var(--space-5) + var(--space-0-5)); }
-    .ed-scopes .ed-srow:hover { background: var(--color-surface-secondary); }
+    .ed-scopes .ed-srow:hover { background: var(--color-interactive-hover); }
     .ed-scopes .ed-srow:has(input:disabled) { color: var(--color-text-secondary); cursor: default; }
     .ed-scopes .ed-srow:has(input:disabled):hover { background: none; }
     .ed-ssep { border-top: 1px solid var(--color-border-default); margin: var(--space-1) 0; }
@@ -749,8 +749,9 @@
     .ed-phcol { flex: none; font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
     /* 후보 줄(V-F3) — 32 · [종류 상자 / 색 네모 16] + 이름 + 값(오른쪽, 최대 45%) */
     .ed-opt { display: flex; align-items: center; gap: calc(var(--space-2) + var(--space-0-5)); height: 32px; padding: 0 var(--space-3) 0 var(--space-5); font: var(--font-size-md) var(--font-family-sans); cursor: pointer; outline: none; }
-    .ed-opt:hover { background: var(--color-surface-secondary); }
+    .ed-opt:hover { background: var(--color-interactive-hover); }
     .ed-opt[aria-selected="true"] { background: var(--color-surface-selected); }
+    .ed-opt[aria-selected="true"] .ed-oval { color: var(--color-text-primary); } /* B.145 DK-D14 ③ — #4A4A4A 위 secondary 4.23:1 */
     .ed-opt:focus-visible, .ed-opt:focus { box-shadow: inset 0 0 0 var(--border-width-medium) var(--color-interactive-focus); }
     .ed-onm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ed-oval { flex: 0 1 auto; max-width: 45%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-secondary); }
@@ -932,7 +933,7 @@
     /* 탭 — 알약(VF-D36 · §4.3 "탭 줄") · 만들기 화면 · 상세 팝업 함께. 고른 탭은 검은 채움 + 흰 글, 마우스 올림 · 누름에도 그대로 */
     .mk-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: 0; margin: 0 0 var(--space-0-5); }
     .mk-tabs button { height: var(--size-control-md); min-height: var(--size-control-md); padding: 0 var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: none; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin: 0; display: inline-flex; align-items: center; gap: var(--space-1); }
-    .mk-tabs button:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-secondary); color: var(--color-text-primary); border-color: var(--color-border-default); }
+    .mk-tabs button:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-interactive-hover); color: var(--color-text-primary); border-color: var(--color-border-default); }
     .mk-tabs button[aria-selected="true"], .mk-tabs button[aria-selected="true"]:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button[aria-selected="true"]:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-text-on-primary); }
     .mk-tabs .n { font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
     .mk-tabs .n:empty { display: none; } /* DK-S10 — 개수를 모르면 이름만 */
