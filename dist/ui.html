@@ -762,6 +762,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* B.126 처음 묶기 확인 띠 — 카드 안 카드 금지(CLAUDE.md): 위 · 아래 선 + 옅은 배경 띠만 */
     .lic-band { border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); background: var(--color-surface-secondary); padding: var(--space-2) var(--space-2); margin: var(--space-2) 0; border-radius: 0; }
     .lic-band[hidden] { display: none; }
+    #licenseHint[hidden] + * { margin-top: 0; } /* B.151 PH-D3 — PRO면 안내 줄을 숨겨도 제목 아래 간격은 FREE와 같게(.step-body > * + * 8px이 숨긴 형제 뒤에도 걸림) */
     .lic-band .row { margin: var(--space-2) 0 0; }
 
     /* ── 탭바 — 창 위 · 좌우에 붙은 띠(ia-v4 §4.1b S3-D20 — Figma Tabs bar): 본문 좌우 · 위 여백 12를 음수 바깥 여백으로 덮는다 ── */
@@ -2248,7 +2249,7 @@ button.ds-tag { border: 0; cursor: pointer; }
 
     <div class="step">
       <h2 data-i18n="license.title">License</h2>
-      <div class="hint" data-i18n="license.hint">Go Pro to unlock 🔒 features</div>
+      <div class="hint" id="licenseHint" data-i18n="license.hint">Go Pro to unlock 🔒 features</div>
       <div class="row">
         <input id="licenseKey" type="text" data-i18n-placeholder="license.keyPlaceholder" placeholder="Enter license key" spellcheck="false" style="flex:1; min-width:140px;" />
         <button id="btnVerify" data-i18n="license.verify">Check key</button>
@@ -3631,7 +3632,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "dark.upToDate": "Dark is all connected{scalePart}{keptPart}",
     "dark.nothing": "No Semantic to connect \u2014 none point to Global",
     "dark.unfilled": "{n} Semantic without Dark \u2014 press \u201CCreate Dark\u201D",
-    "dark.needMigrate": "Dark sits in Global \u2014 \u201CCreate Dark\u201D moves it",
+    "dark.needMigrate": "Dark is in Global \u2014 \u201CCreate Dark\u201D moves it to Semantic",
     "dark.migrateTitle": "Move the dark setup?",
     "dark.migrateBody": "Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed.",
     "dark.migrateLayers": " Layers connected straight to Global won't change in Dark. \u201CConnect\u201D (Pro) can switch them.",
@@ -13245,6 +13246,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     refund.hidden = !(licPaidKey && supportConfigured());
     refund.title = t("license.refundTip", { email: SUPPORT_EMAIL });
     $2("licenseLinkHint").textContent = t("license.priceHint", { price: PRICE_LABEL });
+    $2("licenseHint").hidden = isPaid;
+    $2("licenseLinkHint").hidden = isPaid;
   }
   if (!licenseVerifyConfigured()) $2("licenseSetupHint").style.display = "";
   window.onmessage = (event) => {

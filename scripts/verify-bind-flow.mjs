@@ -3962,6 +3962,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const ME = { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' };
   await recv(p, ME);
   await p.waitForTimeout(30);
+  check('B.151 PH-D1 FREE — 안내 · 가격 줄 보임', await p.evaluate(() => ['licenseHint', 'licenseLinkHint'].every((id) => { const e = document.getElementById(id); return !e.hidden && e.getClientRects().length > 0; })));
   check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro · Launch price $49.90 once · 1 Figma account', await p.textContent('#licenseLinkHint')); // B.141 LK-D7
   check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
   {
@@ -3972,7 +3973,13 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
     await recv(p, PAID); await p.waitForTimeout(20);
     const life = await p.textContent('#licenseInfo');
     check('B.126 LA-D8 Q2 평생 · 모름 — 날짜 글 없음 · lifetime 글 없음', !/expires|lifetime/i.test(life), life);
+    // B.151 PH-D1 · PH-D3 — PRO면 구매 안내 두 줄 숨김 · 키 칸 줄 위 여백 0 · FREE로 돌아오면 다시 보임
+    const ph = () => p.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return !e.hidden && e.getClientRects().length > 0; }; return { hint: v('licenseHint'), price: v('licenseLinkHint'), mt: getComputedStyle(document.getElementById('licenseKey').closest('.row')).marginTop, text: document.getElementById('licenseLinkHint').textContent }; });
+    const phPro = await ph();
+    check('B.151 PH-D1 · PH-D3 PRO — 안내 · 가격 줄 숨김(칸 없음) · 키 칸 줄 위 여백 0px', !phPro.hint && !phPro.price && phPro.mt === '0px', JSON.stringify(phPro));
     await recv(p, ME); await p.waitForTimeout(20);
+    const phFree = await ph();
+    check('B.151 PH-D1 FREE로 돌아옴 — 두 줄 다시 보임 · 가격 글 그대로', phFree.hint && phFree.price && phFree.text === 'Pro · Launch price $49.90 once · 1 Figma account', JSON.stringify(phFree));
   }
   check('B.126 띠는 처음에 숨김', await p.$eval('#licenseTieBand', (e) => e.hidden && e.getClientRects().length === 0));
   await p.fill('#licenseKey', 'KEY-ABC');
@@ -5884,7 +5891,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   check('40 카드 안 카드 0 — 다크 화면', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
   await reread();
   await darkReply({ old: true, rows: NONE3 });
-  check('40 DARK_LIST{old}(D-T1 구조) → dark.needMigrate · 잠금 없음 · 비교 목록 숨김', (await p.textContent('#darkNotice')) === 'Dark sits in Global — “Create Dark” moves it' && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkList')));
+  check('40 DARK_LIST{old}(D-T1 구조) → dark.needMigrate · 잠금 없음 · 비교 목록 숨김', (await p.textContent('#darkNotice')) === 'Dark is in Global — “Create Dark” moves it to Semantic' && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkList')));
   await reread();
   await darkReply({ rows: NONE3.map((r) => ({ ...r, state: 'calc', dark: L('color/gray/950', '#0A0A0A') })) });
   check('40 모두 연결됨 → 띠 없음', await p.$eval('#darkNotice', (e) => e.hidden));
@@ -6030,7 +6037,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   // old면 옮기기 띠가 먼저
   await reread();
   await reply({ darkSource: true, old: true });
-  check('40b old + darkSource → 옮기기 띠 · [다크 만들기]', (await p.textContent('#darkNotice')).startsWith('Dark sits in Global') && (await p.textContent('#btnGenDark')) === 'Create Dark');
+  check('40b old + darkSource → 옮기기 띠 · [다크 만들기]', (await p.textContent('#darkNotice')).startsWith('Dark is in Global') && (await p.textContent('#btnGenDark')) === 'Create Dark');
   await p.close();
 }
 
@@ -7596,13 +7603,13 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   rq = await reread();
   await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: true, rows: DROWS });
   await p.waitForTimeout(30);
-  check('S-6c1 old: true → 비교 목록 숨김 · 알림 띠 dark.needMigrate', !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await p.textContent('#darkNotice')) === 'Dark sits in Global — “Create Dark” moves it');
+  check('S-6c1 old: true → 비교 목록 숨김 · 알림 띠 dark.needMigrate', !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await p.textContent('#darkNotice')) === 'Dark is in Global — “Create Dark” moves it to Semantic');
   // 앞 번호의 늦은 DARK_LIST — 삼킴
   const rqOld = await reread();
   rq = await reread();
   await recv(p, { type: 'DARK_LIST', reqId: rqOld.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
   await p.waitForTimeout(30);
-  check('S-6c1 앞 번호의 늦은 DARK_LIST — 삼킴(화면 그대로)', !(await visible(p, '#darkPrereq')) && (await p.textContent('#darkNotice')) === 'Dark sits in Global — “Create Dark” moves it');
+  check('S-6c1 앞 번호의 늦은 DARK_LIST — 삼킴(화면 그대로)', !(await visible(p, '#darkPrereq')) && (await p.textContent('#darkNotice')) === 'Dark is in Global — “Create Dark” moves it to Semantic');
   await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: false, rows: DROWS });
   await p.waitForTimeout(30);
   // [다크 만들기] → GENERATE_DARK_MODE{reqId} → 그 번호의 결과 → 성공 Toast
