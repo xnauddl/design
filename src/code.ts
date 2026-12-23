@@ -1,6 +1,8 @@
 /* ============================================================
    code.ts — 샌드박스 엔트리 & 메시지 라우터 (모든 figma.* 호출 지점)
    ============================================================ */
+import { perfLog, perfTime } from './lib/perf'; // B.149 측정판
+perfLog('code.js start');
 import type { UiToCode, CodeToUi, RenameChange, VarInfo, VarMode, VarUpdateError, RoleRow, TokenState } from './shared/messages';
 import { post } from './shared/messages';
 import { t } from './lib/i18n'; // 화면에 보이는 문구는 i18n 한 곳에서(PR 4) — 플러그인 쪽도 같은 표를 쓴다
@@ -43,6 +45,7 @@ import { sameScopes } from './lib/scopes';
 /* IA v3: 창은 560 × 510 고정(2026-12-01 W-D1 → 560 × 570, 2026-11-06 가로 400 → 480, 2026-11-12 V2 480 → 560), [—]로 최소화(140 × 104, 펼치기 버튼만). 높이 전환(660 ↔ 860)과 넓은 창(760)은 없앴다.
    최소화는 기억하지 않는다 — 다시 열면 늘 펼친 크기다. 긴 목록은 패널 body가 스크롤한다(#18). */
 figma.showUI(__html__, { width: UI_WIDTH, height: uiHeight('default'), themeColors: true });
+perfLog('showUI called');
 // 예전 높이 전환이 남긴 저장값('large')은 더 이상 쓰지 않는다 — 지워 둔다.
 figma.clientStorage.deleteAsync(UI_SIZE_KEY).catch(() => {});
 
@@ -557,7 +560,7 @@ function kindOf(v: Variable): TokenKind {
   return 'other';
 }
 
-loadLicense().then(() => {
+perfTime('loadLicense', loadLicense).then(() => {
   postLicense();
   // 캐시가 오래됐으면 UI에 백그라운드 재검증 요청(WebCrypto는 UI에서). 로그인돼 있고 캐시 주인이 지금 사용자일 때만(B.126 LA-D6).
   if (cache && cache.userId === currentUserId() && evaluateLicense(cache, Date.now()).stale) {
@@ -591,6 +594,7 @@ function isBindableCandidate(n: SceneNode): boolean {
 let selfSelect = false;
 
 function postSelection(): void {
+  const __ps = Date.now();
   const sel = selection();
   let scanned = 0;
   let bindable = 0;
@@ -613,6 +617,7 @@ function postSelection(): void {
   const firstName = sel[0]?.name ?? '';
   const ids = sel.map((n) => n.id);
   post({ type: 'SELECTION_STATE', count: sel.length, scanned, bindable, capped, selfSelect, firstName, ids });
+  perfLog(`postSelection count=${sel.length} scanned=${scanned}`, Date.now() - __ps);
   selfSelect = false;
 }
 figma.on('selectionchange', postSelection);
@@ -648,7 +653,7 @@ function cgApplyIo(msg: { reqId?: number }): ApplyIo {
   };
 }
 
-figma.ui.onmessage = async (msg: UiToCode) => {
+const __onMessage = async (msg: UiToCode) => {
   try {
     switch (msg.type) {
       case 'EXTRACT': {
@@ -1637,5 +1642,14 @@ figma.ui.onmessage = async (msg: UiToCode) => {
   } catch (err) {
     // UX7: 실패한 작업 종류(op)도 함께 보내 UI가 해당 영역에 친절한 메시지를 띄운다.
     post({ type: 'ERROR', message: err instanceof Error ? err.message : String(err), op: msg?.type, reqId: (msg as { reqId?: number } | undefined)?.reqId });
+  }
+};
+figma.ui.onmessage = async (msg: UiToCode) => {
+  const s = Date.now();
+  perfLog(`msg ${msg.type} start`);
+  try {
+    await __onMessage(msg);
+  } finally {
+    perfLog(`msg ${msg.type} end`, Date.now() - s);
   }
 };

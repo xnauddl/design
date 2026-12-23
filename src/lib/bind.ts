@@ -5,6 +5,7 @@
    - 프레임 크기(Fixed)·여백(오토레이아웃)·반경·효과·텍스트 지원.
    ============================================================ */
 import { rgbToHex, colorKey, roundAlpha, opacityPct, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
+import { perfLog } from './perf'; // B.149 측정판
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
 import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, fieldScopes, mergeScopes } from './scopes'; // 용도 규칙
@@ -636,7 +637,11 @@ export async function bindSelection(
   hooks: BindHooks = {}, // UX6: 진행률·취소.
   opts: BindOptions = {},
 ): Promise<BindResult> {
+  let __t = Date.now();
+  const __lap = (name: string): void => { const n = Date.now(); perfLog(`bindSelection ${apply ? 'apply' : 'preview'} · ${name}`, n - __t); __t = n; };
+  fontStats.count = 0; fontStats.ms = 0; fontStats.slow = [];
   const baseRead = await readVarInfos();
+  __lap(`readVarInfos vars=${baseRead.vars.length}`);
   const excl = { excludeImported: !!opts.noNewRoles }; // 무료 — 가져온 Semantic은 자동 연결 후보가 아니다(B.128 JI-D10)
   const index = indexFrom(baseRead, excl);
   // 레이어 모드 조합마다 색인 하나(RA-D12) — 처음 볼 때 만든다(읽어 둔 변수로 동기). 레이어마다 조합은 한 번 읽는다.
@@ -659,9 +664,12 @@ export async function bindSelection(
   };
   // 인스턴스의 메인 컴포넌트(§2.11 11번) — 목록 기준을 다 걸은 뒤 메인 단위마다 걷는다.
   const mains = await collectLocalMains(selection);
+  __lap(`collectLocalMains units=${mains.units.length}`);
   const mainRoots = mains.units.flatMap((u) => u.roots);
   const localVars = await figma.variables.getLocalVariablesAsync();
+  __lap('getLocalVariablesAsync');
   liveVarIds = await collectLiveVarIds([...selection, ...mainRoots], new Set(localVars.map((v) => v.id)));
+  __lap('collectLiveVarIds');
   const res: BindResult = { bound: 0, skipped: 0, reasons: {} };
   const prog: Progress = { done: 0, total: hooks.onProgress ? countNodes(selection, mains.units) : 0, every: 50 };
   // 적용 모드에서도 "어느 레이어에 어느 변수가 붙었나" 목록을 모은다(결과 트리). dry-run과 같은 수집기 —
@@ -692,6 +700,7 @@ export async function bindSelection(
     await walk(node, ctx, hooks, prog, 0, null);
     if (res.cancelled) break;
   }
+  __lap(`walk selection nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms} slow=${fontStats.slow.join(',')}`);
   for (const u of mains.hiddenMains) note(res, 'hidden', u, preview);
   dropFixReasons = true; // B.70 — 메인 단위 걷기 동안만
   try {
@@ -752,6 +761,7 @@ export async function bindSelection(
     for (const s of preview.skips) layers[s.reason] = (layers[s.reason] ?? 0) + 1; // skipSeen이 레이어 × 사유를 한 번만 남긴다
     res.skipLayers = layers;
   }
+  __lap(`mains + finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
   hooks.onProgress?.(prog.done, prog.total); // 최종 진행률(100%)
   return res;
 }
@@ -1532,7 +1542,20 @@ export function resetFontWait(): void {
   fontsSlowUntil = 0;
 }
 /** 읽기용 글꼴 불러오기 — FONT_LOAD_MS 안에 끝나지 않으면 throw(부르는 쪽이 '글꼴' 건너뜀으로 센다). */
+/** B.149 측정판 — 이번 찾기의 글꼴 불러오기 횟수 · 합 · 느린 것(100ms 이상). */
+export const fontStats: { count: number; ms: number; slow: string[] } = { count: 0, ms: 0, slow: [] };
 export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<void> {
+  const __fs = Date.now();
+  try {
+    await loadFontWithinInner(f, ms);
+  } finally {
+    const d = Date.now() - __fs;
+    fontStats.count++;
+    fontStats.ms += d;
+    if (d >= 100) fontStats.slow.push(`${f.family} ${f.style} ${d}ms`);
+  }
+}
+async function loadFontWithinInner(f: FontName, ms: number): Promise<void> {
   const key = `${f.family}\u0000${f.style}`;
   const at = slowFonts.get(key);
   if (at !== undefined && Date.now() - at < FONT_RETRY_MS) throw new Error('font load timed out');

@@ -32,6 +32,22 @@
     return target;
   };
 
+  // src/lib/perf.ts
+  var t0 = Date.now();
+  var side = "code";
+  function perfLog(label, ms) {
+    const now = Date.now();
+    console.log(`[DSL perf] ${side} t=${now % 1e6} +${now - t0}ms ${label}${ms != null ? ` (${ms}ms)` : ""}`);
+  }
+  async function perfTime(label, fn) {
+    const s = Date.now();
+    try {
+      return await fn();
+    } finally {
+      perfLog(label, Date.now() - s);
+    }
+  }
+
   // src/shared/messages.ts
   function post(msg) {
     figma.ui.postMessage(msg);
@@ -1846,15 +1862,15 @@
       const fallbackers = [];
       const byKeySide = /* @__PURE__ */ new Map();
       for (const x of losers) {
-        const side = info.get(x.hex).l > x.ownerL ? "lighter" : "darker";
-        const key = `${x.stepName}|${side}`;
+        const side2 = info.get(x.hex).l > x.ownerL ? "lighter" : "darker";
+        const key = `${x.stepName}|${side2}`;
         byKeySide.set(key, [...(_c = byKeySide.get(key)) != null ? _c : [], x]);
       }
       for (const [key, xs] of byKeySide) {
-        const side = key.endsWith("|lighter") ? "lighter" : "darker";
+        const side2 = key.endsWith("|lighter") ? "lighter" : "darker";
         const sorted = [...xs].sort((a, b) => Math.abs(info.get(a.hex).l - a.ownerL) - Math.abs(info.get(b.hex).l - b.ownerL) || cmpHex(a.hex, b.hex));
         const first = sorted[0];
-        const mid = midSteps(first.step)[side];
+        const mid = midSteps(first.step)[side2];
         if (mid != null) {
           const m = nameOf(first.fam, mid);
           wants.set(m, [...(_d = wants.get(m)) != null ? _d : [], { hex: first.hex, refL: stepRefL(mid) }]);
@@ -1966,8 +1982,8 @@
     const plain = m[3] === "";
     if (plain && STEP_LIST.includes(step)) {
       const ownerL = (f == null ? void 0 : f.hex) ? hexToOklch(f.hex).l : stepRefL(step);
-      const side = hexToOklch(hex).l > ownerL ? "lighter" : "darker";
-      const mid = midSteps(step)[side];
+      const side2 = hexToOklch(hex).l > ownerL ? "lighter" : "darker";
+      const mid = midSteps(step)[side2];
       if (mid != null && !file.has(`color/${fam}/${mid}`) && free(`color/${fam}/${mid}`, key)) return `color/${fam}/${mid}`;
     }
     if (plain && STEP_SET.has(step)) return nextN(stepName, key);
@@ -2326,7 +2342,7 @@
       ref = Number(first);
       assign(first, taken.has(base) ? fallback(base) : base);
     }
-    const side = (vals, words) => {
+    const side2 = (vals, words) => {
       const sorted = [...vals].sort((a, b) => Math.abs(Number(a) - ref) - Math.abs(Number(b) - ref) || Number(a) - Number(b));
       for (const v of sorted) {
         const free = words.map((w) => tailName(base, w)).find((n) => !taken.has(n));
@@ -2336,8 +2352,8 @@
     const same = rest.filter((v) => Math.abs(Number(v) - ref) < 5e-3);
     for (const v of same) assign(v, fallback(base));
     const lead = kind === "leading";
-    side(rest.filter((v) => Number(v) < ref - 49e-4), lead ? TIGHT : SIZE_SMALL);
-    side(rest.filter((v) => Number(v) > ref + 49e-4), lead ? LOOSE : SIZE_LARGE);
+    side2(rest.filter((v) => Number(v) < ref - 49e-4), lead ? TIGHT : SIZE_SMALL);
+    side2(rest.filter((v) => Number(v) > ref + 49e-4), lead ? LOOSE : SIZE_LARGE);
   }
   function assignColors(base, kind, refHex, counts, left, taken, assign, fallback) {
     var _a, _b, _c, _d, _e;
@@ -2443,7 +2459,7 @@
         assign(first, fb || taken.has(slot) ? fallback(slot) : slot);
         slotAssigned.add(slot);
       }
-      const side = (list, words) => {
+      const side2 = (list, words) => {
         const sorted = [...list].sort((a, b) => Math.abs(alphaOf(a) - refA) - Math.abs(alphaOf(b) - refA) || alphaOf(a) - alphaOf(b));
         sorted.forEach((v, i) => {
           const cands = words.map((w) => `${slot}-${w}`);
@@ -2456,8 +2472,8 @@
         });
       };
       for (const v of rest.filter((x) => Math.abs(alphaOf(x) - refA) < 5e-3)) assign(v, fallback(slot));
-      side(rest.filter((x) => alphaOf(x) < refA - 49e-4), LIGHTER);
-      side(rest.filter((x) => alphaOf(x) > refA + 49e-4), DARKER);
+      side2(rest.filter((x) => alphaOf(x) < refA - 49e-4), LIGHTER);
+      side2(rest.filter((x) => alphaOf(x) > refA + 49e-4), DARKER);
     }
   }
   function cmpValue(a, b) {
@@ -3641,7 +3657,17 @@
   }
   async function bindSelection(selection2, apply = true, hooks = {}, opts = {}) {
     var _a, _b, _c, _d, _e, _f;
+    let __t = Date.now();
+    const __lap = (name) => {
+      const n = Date.now();
+      perfLog(`bindSelection ${apply ? "apply" : "preview"} \xB7 ${name}`, n - __t);
+      __t = n;
+    };
+    fontStats.count = 0;
+    fontStats.ms = 0;
+    fontStats.slow = [];
     const baseRead = await readVarInfos();
+    __lap(`readVarInfos vars=${baseRead.vars.length}`);
     const excl = { excludeImported: !!opts.noNewRoles };
     const index = indexFrom(baseRead, excl);
     const ixBySig = /* @__PURE__ */ new Map([["", index]]);
@@ -3662,9 +3688,12 @@
       return ix;
     };
     const mains = await collectLocalMains(selection2);
+    __lap(`collectLocalMains units=${mains.units.length}`);
     const mainRoots = mains.units.flatMap((u) => u.roots);
     const localVars = await figma.variables.getLocalVariablesAsync();
+    __lap("getLocalVariablesAsync");
     liveVarIds = await collectLiveVarIds([...selection2, ...mainRoots], new Set(localVars.map((v) => v.id)));
+    __lap("collectLiveVarIds");
     const res = { bound: 0, skipped: 0, reasons: {} };
     const prog = { done: 0, total: hooks.onProgress ? countNodes(selection2, mains.units) : 0, every: 50 };
     const preview = { candidates: [], nodeIndex: [], skips: [], skipSeen: /* @__PURE__ */ new Set() };
@@ -3692,6 +3721,7 @@
       await walk(node, ctx, hooks, prog, 0, null);
       if (res.cancelled) break;
     }
+    __lap(`walk selection nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms} slow=${fontStats.slow.join(",")}`);
     for (const u of mains.hiddenMains) note(res, "hidden", u, preview);
     dropFixReasons = true;
     try {
@@ -3749,6 +3779,7 @@
       for (const s of preview.skips) layers[s.reason] = ((_e = layers[s.reason]) != null ? _e : 0) + 1;
       res.skipLayers = layers;
     }
+    __lap(`mains + finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
     (_f = hooks.onProgress) == null ? void 0 : _f.call(hooks, prog.done, prog.total);
     return res;
   }
@@ -4302,7 +4333,19 @@
     slowFonts.clear();
     fontsSlowUntil = 0;
   }
+  var fontStats = { count: 0, ms: 0, slow: [] };
   async function loadFontWithin(f, ms = FONT_LOAD_MS) {
+    const __fs = Date.now();
+    try {
+      await loadFontWithinInner(f, ms);
+    } finally {
+      const d = Date.now() - __fs;
+      fontStats.count++;
+      fontStats.ms += d;
+      if (d >= 100) fontStats.slow.push(`${f.family} ${f.style} ${d}ms`);
+    }
+  }
+  async function loadFontWithinInner(f, ms) {
     const key = `${f.family}\0${f.style}`;
     const at = slowFonts.get(key);
     if (at !== void 0 && Date.now() - at < FONT_RETRY_MS) throw new Error("font load timed out");
@@ -9497,8 +9540,8 @@
       return role;
     }
     if (NAV_ROLES.has(role)) return role;
-    const side = markSidebar(node, role, ctxScope, pos);
-    if (side) return side;
+    const side2 = markSidebar(node, role, ctxScope, pos);
+    if (side2) return side2;
     if (markHeaderNav(node, role, ctxScope, hinted, pos)) return "nav";
     if (inSide && isMenuLike(node, role, hinted)) return "menu";
     const data = markData(node, role, hinted, parentNode, parentRole);
@@ -12325,16 +12368,16 @@
     const yTop = (k) => numOr0(k.y);
     const ordered = [...rest].sort((a, b) => yTop(a) - yTop(b));
     if (ordered.length === 1) {
-      const side2 = accHeadSide(ordered[0]);
-      return side2 ? { kind: "c", side: side2, head: ordered[0], panel: null } : null;
+      const side3 = accHeadSide(ordered[0]);
+      return side3 ? { kind: "c", side: side3, head: ordered[0], panel: null } : null;
     }
     if (ordered.length !== 2) return null;
     const [head, panel] = ordered;
-    const side = accHeadSide(head);
+    const side2 = accHeadSide(head);
     const hd = dims2(head);
-    if (!side || !hd) return null;
+    if (!side2 || !hd) return null;
     if (yTop(panel) < yTop(head) + hd.h - 1 || !isAccPanel(panel)) return null;
-    return { kind: "b", side, head, panel };
+    return { kind: "b", side: side2, head, panel };
   }
   function markAccordion(node, role, hinted, parentNode, parentRole) {
     if (DATA_SELF_EXCLUDE.has(role) || !isFG(node)) return false;
@@ -12343,15 +12386,15 @@
     if (kids.length < 2 || kids.length > 20 || !inColumn(node, kids)) return false;
     let items = 0;
     let open = false;
-    let side = null;
+    let side2 = null;
     for (const k of kids) {
       const it = accItem(k);
       if (!it) {
         if (isHorizontalStrip(k)) continue;
         return false;
       }
-      if (side && side !== it.side) return false;
-      side = it.side;
+      if (side2 && side2 !== it.side) return false;
+      side2 = it.side;
       items++;
       if (it.kind === "b") open = true;
     }
@@ -18140,7 +18183,9 @@
   var sameCell = (a, b) => cellKey2(a) === cellKey2(b);
 
   // src/code.ts
+  perfLog("code.js start");
   figma.showUI(__html__, { width: UI_WIDTH, height: uiHeight("default"), themeColors: true });
+  perfLog("showUI called");
   figma.clientStorage.deleteAsync(UI_SIZE_KEY).catch(() => {
   });
   var selection = () => figma.currentPage.selection;
@@ -18572,7 +18617,7 @@
     if (n.includes("opacity")) return "opacity";
     return "other";
   }
-  loadLicense().then(() => {
+  perfTime("loadLicense", loadLicense).then(() => {
     postLicense();
     if (cache && cache.userId === currentUserId() && evaluateLicense(cache, Date.now()).stale) {
       post({ type: "REQUEST_VERIFY", key: cache.key });
@@ -18595,6 +18640,7 @@
   var selfSelect = false;
   function postSelection() {
     var _a, _b;
+    const __ps = Date.now();
     const sel = selection();
     let scanned = 0;
     let bindable = 0;
@@ -18615,6 +18661,7 @@
     const firstName = (_b = (_a = sel[0]) == null ? void 0 : _a.name) != null ? _b : "";
     const ids = sel.map((n) => n.id);
     post({ type: "SELECTION_STATE", count: sel.length, scanned, bindable, capped, selfSelect, firstName, ids });
+    perfLog(`postSelection count=${sel.length} scanned=${scanned}`, Date.now() - __ps);
     selfSelect = false;
   }
   figma.on("selectionchange", postSelection);
@@ -18646,7 +18693,7 @@
       progress: (p) => post(__spreadValues(__spreadValues({ type: "CG_APPLY_PROGRESS" }, rid(msg)), p))
     };
   }
-  figma.ui.onmessage = async (msg) => {
+  var __onMessage = async (msg) => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     try {
       switch (msg.type) {
@@ -19531,6 +19578,15 @@
       }
     } catch (err) {
       post({ type: "ERROR", message: err instanceof Error ? err.message : String(err), op: msg == null ? void 0 : msg.type, reqId: msg == null ? void 0 : msg.reqId });
+    }
+  };
+  figma.ui.onmessage = async (msg) => {
+    const s = Date.now();
+    perfLog(`msg ${msg.type} start`);
+    try {
+      await __onMessage(msg);
+    } finally {
+      perfLog(`msg ${msg.type} end`, Date.now() - s);
     }
   };
 })();
