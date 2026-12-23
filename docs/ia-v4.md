@@ -9390,7 +9390,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 테스트: §4.10 "보안 고침" 테스트 ①–⑦(⑦은 별칭 고르개 `.ed-onm`으로 봄)
 - [x] 4검사 · `dist/`(test 1236 · 흐름 통과)
 - [ ] 판매자: 서버 다시 배포(`cd workers/verify && npx wrangler deploy`) 뒤 `npx wrangler secret delete ADMIN_KEYS`
-- [ ] 실기: ① 가진 키로 [Check key] → PRO 그대로(서버 바뀐 뒤) ② 깊은 JSON 파일 가져오기 → 오류 글 ③ 소개 페이지 Privacy 절
+- [x] 실기 pass(2026-12-23 사용자 「1, 2, 3 모두 pass」 — 985fd7e: 100겹 JSON 오류 상자 · 일반 JSON "Found 3 items · 2 sets" · Privacy 절. 서버 키 확인은 병합 · 배포 뒤): ① 가진 키로 [Check key] → PRO 그대로(서버 바뀐 뒤) ② 깊은 JSON 파일 가져오기 → 오류 글 ③ 소개 페이지 Privacy 절
 
 ### B.143 Merge duplicates — 값이 같은 변수 · 스타일 합치기 (2026-12-23 사용자 결정 Q1–Q6 모두 A + 보완 9개 · §4.13 MG-D1–MG-D15. 번호는 B.142 다음 — B.141 유료 결함 · B.142 보안 결함은 다른 스레드)
 - [x] 명세(이 절 · §4.13 · §6 줄 · `docs/invariants.md` §1-3 · `README.md` 원칙 3 예외 한 줄) 검토 중대 0
