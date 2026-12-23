@@ -5,7 +5,6 @@
    - 프레임 크기(Fixed)·여백(오토레이아웃)·반경·효과·텍스트 지원.
    ============================================================ */
 import { rgbToHex, colorKey, roundAlpha, opacityPct, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
-import { perfLog, perfSync, perfAsync, perfDump } from './perf'; // B.149 측정판
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
 import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, fieldScopes, mergeScopes } from './scopes'; // 용도 규칙
@@ -236,7 +235,6 @@ export async function remoteFlags(ids: readonly string[]): Promise<Map<string, b
 
 /** 선택 안의 모든 바인딩 id를 모아 살아 있는지 확인(로컬은 인덱스, 그 외는 라이브러리 조회). */
 export async function collectLiveVarIds(selection: readonly SceneNode[], local: ReadonlySet<string>, deep = true): Promise<Set<string>> {
-  const __cl = Date.now();
   const seen = new Set<string>();
   const stack: SceneNode[] = selection.slice();
   const take = (raw: unknown): void => {
@@ -255,15 +253,10 @@ export async function collectLiveVarIds(selection: readonly SceneNode[], local: 
     if (Array.isArray(ef)) for (const e of ef) take((e as { boundVariables?: { color?: unknown } }).boundVariables?.color);
     if (deep && 'children' in n) for (const c of n.children) stack.push(c);
   }
-  perfLog(`collectLiveVarIds traverse seen=${seen.size}`, Date.now() - __cl);
-  const __lk = Date.now();
-  let __n = 0;
   const live = new Set<string>(local);
   const ask = [...seen].filter((id) => !live.has(id));
-  __n = ask.length;
   // 라이브러리(원격) 변수만 — 지운 로컬 변수도 id로 읽힌다. 한꺼번에 묻고 확실한 답은 기억한다(ia-v4 §7 "읽기 속도" SP-D2).
   for (const [id, remote] of await remoteFlags(ask)) if (remote === true) live.add(id);
-  perfLog(`collectLiveVarIds lookups=${__n} remote=${live.size - local.size}`, Date.now() - __lk);
   return live;
 }
 
@@ -515,7 +508,7 @@ export async function collectLocalMains(roots: readonly SceneNode[]): Promise<Lo
     if (n.visible === false) continue;
     if (n.type === 'INSTANCE') {
       let main: ComponentNode | null = null;
-      try { main = await perfAsync('getMainComponentAsync', () => n.getMainComponentAsync()); } catch { main = null; }
+      try { main = await n.getMainComponentAsync(); } catch { main = null; }
       if (!main) continue;
       if (main.remote) { out.remote.add(n.id); continue; }
       const parent = main.parent;
@@ -528,7 +521,7 @@ export async function collectLocalMains(roots: readonly SceneNode[]): Promise<Lo
       if (!unitVisible) { out.hiddenMains.push(unit); continue; }
       const page = pageOf(unit);
       if (page && page !== figma.currentPage) {
-        try { await perfAsync('page.loadAsync', () => page.loadAsync()); } catch { /* 이미 불렸거나 동적 페이지가 아님 */ }
+        try { await page.loadAsync(); } catch { /* 이미 불렸거나 동적 페이지가 아님 */ }
       }
       const unitRoots = unit.type === 'COMPONENT_SET' ? ((unit as ComponentSetNode).children as readonly SceneNode[]).filter((c) => c.type === 'COMPONENT') : [unit];
       out.units.push({ id: unit.id, name: unit.name, page: page?.name ?? '', roots: [...unitRoots] });
@@ -672,11 +665,7 @@ export async function bindSelection(
   hooks: BindHooks = {}, // UX6: 진행률·취소.
   opts: BindOptions = {},
 ): Promise<BindResult> {
-  let __t = Date.now();
-  const __lap = (name: string): void => { const n = Date.now(); perfLog(`bindSelection ${apply ? 'apply' : 'preview'} · ${name}`, n - __t); __t = n; };
-  fontStats.count = 0; fontStats.ms = 0; fontStats.slow = [];
   const baseRead = await readVarInfos();
-  __lap(`readVarInfos vars=${baseRead.vars.length}`);
   const excl = { excludeImported: !!opts.noNewRoles }; // 무료 — 가져온 Semantic은 자동 연결 후보가 아니다(B.128 JI-D10)
   const index = indexFrom(baseRead, excl);
   // 레이어 모드 조합마다 색인 하나(RA-D12) — 처음 볼 때 만든다(읽어 둔 변수로 동기). 레이어마다 조합은 한 번 읽는다.
@@ -700,7 +689,6 @@ export async function bindSelection(
   };
   // 인스턴스의 메인 컴포넌트(§2.11 11번) — 목록 기준을 다 걸은 뒤 메인 단위마다 걷는다.
   const mains = opts.mains ?? (await collectLocalMains(selection));
-  __lap(`collectLocalMains units=${mains.units.length}`);
   // 찾기만 — 걷기 전 단계에서도 양보한 뒤 취소를 본다(ia-v4 §7 "읽기 속도" SP-D1). 실제 연결은 새 지점을 두지 않는다.
   const cancelledEarly = async (): Promise<boolean> => {
     if (apply || !hooks.shouldCancel) return false;
@@ -710,9 +698,7 @@ export async function bindSelection(
   if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
   const mainRoots = mains.units.flatMap((u) => u.roots);
   const localVars = await figma.variables.getLocalVariablesAsync();
-  __lap('getLocalVariablesAsync');
   liveVarIds = await collectLiveVarIds([...selection, ...mainRoots], new Set(localVars.map((v) => v.id)));
-  __lap('collectLiveVarIds');
   if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
   const res: BindResult = { bound: 0, skipped: 0, reasons: {} };
   const prog: Progress = { done: 0, total: hooks.onProgress ? countNodes(selection, mains.units) : 0, every: 50 };
@@ -744,7 +730,6 @@ export async function bindSelection(
     await walk(node, ctx, hooks, prog, 0, null);
     if (res.cancelled) break;
   }
-  __lap(`walk selection nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms} slow=${fontStats.slow.join(',')}`);
   for (const u of mains.hiddenMains) note(res, 'hidden', u, preview);
   dropFixReasons = true; // B.70 — 메인 단위 걷기 동안만
   try {
@@ -760,7 +745,6 @@ export async function bindSelection(
     dropFixReasons = false;
   }
   ctx.mainId = undefined;
-  __lap(`walk mains nodes=${prog.done}`);
   if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));
   if (opts.only) {
     // 만들기 연결 단계 — 켠 줄만(§4.3 B.35 ①). 버린 자리 중 꺼진 줄의 값만 make-off로 센다(B.36 — 0곳 사유 "남은 곳은 끈 값")
@@ -774,8 +758,7 @@ export async function bindSelection(
     });
     if (offN) res.reasons['make-off'] = (res.reasons['make-off'] ?? 0) + offN;
   }
-  __lap('only filter');
-  perfSync('resolveSlots', () => resolveSlots(ctx)); // 자리마다 붙일 변수(또는 새 역할)를 고른다 — 색 밝기 · 번호는 찾기 전체를 보고 정한다(§2.12)
+  resolveSlots(ctx); // 자리마다 붙일 변수(또는 새 역할)를 고른다 — 색 밝기 · 번호는 찾기 전체를 보고 정한다(§2.12)
   if (apply && preview.candidates.length) {
     // 적용 모드도 같은 규칙 — 찾은 후보를 연결 경로(bindSelectedItems)로 붙인다(§2.12 12.9).
     const known = new Map<string, SceneNode>();
@@ -807,8 +790,6 @@ export async function bindSelection(
     for (const s of preview.skips) layers[s.reason] = (layers[s.reason] ?? 0) + 1; // skipSeen이 레이어 × 사유를 한 번만 남긴다
     res.skipLayers = layers;
   }
-  perfDump('bindSelection breakdown');
-  __lap(`finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
   hooks.onProgress?.(prog.done, prog.total); // 최종 진행률(100%)
   return res;
 }
@@ -885,8 +866,11 @@ export function nearestExplicitModes(node: BaseNode, memo: NearestModesMemo): Re
     const ex = readModes(chain[i], 'explicitVariableModes');
     let merged = base;
     if (ex) {
-      const own = Object.entries(ex).filter(([, m]) => !!m);
-      if (own.length) merged = { ...base, ...Object.fromEntries(own) };
+      for (const k of Object.keys(ex)) {
+        if (!ex[k]) continue;
+        if (merged === base) merged = { ...base };
+        (merged as Record<string, string>)[k] = ex[k];
+      }
     }
     memo.set(chain[i].id, merged);
     base = merged;
@@ -1514,13 +1498,13 @@ async function walk(
     }
   }
   try {
-    perfSync('bindPaints', () => bindPaints(node, ctx, rangeFontsOk));
-    perfSync('bindFrame', () => bindFrame(node, ctx));
-    perfSync('bindRadius', () => bindRadius(node, ctx));
-    perfSync('bindStroke', () => bindStroke(node, ctx));
-    perfSync('bindOpacity', () => bindOpacity(node, ctx));
-    perfSync('bindEffects', () => bindEffects(node, ctx));
-    await perfAsync('bindText', () => bindText(node, ctx));
+    bindPaints(node, ctx, rangeFontsOk);
+    bindFrame(node, ctx);
+    bindRadius(node, ctx);
+    bindStroke(node, ctx);
+    bindOpacity(node, ctx);
+    bindEffects(node, ctx);
+    await bindText(node, ctx);
   } finally {
     placeFilter = prevFilter;
   }
@@ -1534,7 +1518,7 @@ async function walk(
   prog.done++;
   if (hooks.onProgress && prog.done % prog.every === 0) {
     hooks.onProgress(prog.done, prog.total);
-    if (hooks.yieldToEvents) await perfAsync('yield', hooks.yieldToEvents);
+    if (hooks.yieldToEvents) await hooks.yieldToEvents();
     if (hooks.shouldCancel?.()) {
       res.cancelled = true;
       return;
@@ -1633,27 +1617,12 @@ export function resetFontWait(): void {
   fontsSlowUntil = 0;
 }
 /** 읽기용 글꼴 불러오기 — FONT_LOAD_MS 안에 끝나지 않으면 throw(부르는 쪽이 '글꼴' 건너뜀으로 센다). */
-/** B.149 측정판 — 이번 찾기의 글꼴 불러오기 횟수 · 합 · 느린 것(100ms 이상). */
-export const fontStats: { count: number; ms: number; slow: string[] } = { count: 0, ms: 0, slow: [] };
 /** 걷기에서 불러온 글꼴(이름 + 굵기) 기억 — 플러그인이 켜져 있는 동안(ia-v4 §7 "읽기 속도" SP-D3). 실패한 글꼴은 넣지 않는다. */
 const loadedFonts = new Set<string>();
 /** `memo` = 걷기(찾기)만 켠다 — 불러온 글꼴은 다시 부르지 않는다. 쓰기 길은 끄고 매번 부른다. */
 export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS, memo = false): Promise<void> {
-  const fontKey = `${f.family}\u0000${f.style}`;
-  if (memo && loadedFonts.has(fontKey)) return; // 시간 초과 기억(slowFonts)보다 먼저
-  const __fs = Date.now();
-  try {
-    await loadFontWithinInner(f, ms);
-    if (memo) loadedFonts.add(fontKey);
-  } finally {
-    const d = Date.now() - __fs;
-    fontStats.count++;
-    fontStats.ms += d;
-    if (d >= 100) fontStats.slow.push(`${f.family} ${f.style} ${d}ms`);
-  }
-}
-async function loadFontWithinInner(f: FontName, ms: number): Promise<void> {
   const key = `${f.family}\u0000${f.style}`;
+  if (memo && loadedFonts.has(key)) return; // 시간 초과 기억(slowFonts)보다 먼저
   const at = slowFonts.get(key);
   if (at !== undefined && Date.now() - at < FONT_RETRY_MS) throw new Error('font load timed out');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1664,6 +1633,7 @@ async function loadFontWithinInner(f: FontName, ms: number): Promise<void> {
       new Promise<never>((_, rej) => { timer = setTimeout(() => { slowFonts.set(key, Date.now()); fontsSlowUntil = Date.now() + FONT_RETRY_MS; rej(new Error('font load timed out')); }, wait); }),
     ]);
     slowFonts.delete(key);
+    if (memo) loadedFonts.add(key);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

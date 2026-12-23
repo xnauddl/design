@@ -1015,18 +1015,18 @@
     abool2(passZero, "passZero");
     const F = Fp;
     const inverted = new Array(nums.length).fill(passZero ? F.ZERO : void 0);
-    const multipliedAcc = nums.reduce((acc2, num, i) => {
+    const multipliedAcc = nums.reduce((acc, num, i) => {
       if (F.is0(num))
-        return acc2;
-      inverted[i] = acc2;
-      return F.mul(acc2, num);
+        return acc;
+      inverted[i] = acc;
+      return F.mul(acc, num);
     }, F.ONE);
     const invertedAcc = F.inv(multipliedAcc);
-    nums.reduceRight((acc2, num, i) => {
+    nums.reduceRight((acc, num, i) => {
       if (F.is0(num))
-        return acc2;
-      inverted[i] = F.mul(acc2, inverted[i]);
-      return F.mul(acc2, num);
+        return acc;
+      inverted[i] = F.mul(acc, inverted[i]);
+      return F.mul(acc, num);
     }, invertedAcc);
     return inverted;
   }
@@ -1378,19 +1378,19 @@
     let max = 0;
     for (const d of digits)
       max = Math.max(max, d.length);
-    let acc2 = zero;
+    let acc = zero;
     for (let bit = max - 1; bit >= 0; bit--) {
       if (bit !== max - 1)
-        acc2 = acc2.double();
+        acc = acc.double();
       for (let i = 0; i < digits.length; i++) {
         const w = digits[i][bit];
         if (w) {
           const item = tables[i][Math.abs(w) - 1 >> 1];
-          acc2 = acc2.add(w < 0 ? item.negate() : item);
+          acc = acc.add(w < 0 ? item.negate() : item);
         }
       }
     }
-    return acc2;
+    return acc;
   }
   function mulAddUnsafe(c, points, scalars, allowOversized = false) {
     validatePointCons(c);
@@ -1494,10 +1494,10 @@
           const comp = [];
           let base = point;
           for (let w = 0; w < windows; w++) {
-            let acc2 = base;
+            let acc = base;
             for (let i = 0; i < half; i++) {
-              comp.push(acc2);
-              acc2 = acc2.add(base);
+              comp.push(acc);
+              acc = acc.add(base);
             }
             base = comp[comp.length - 1].double();
           }
@@ -1612,18 +1612,18 @@
           for (let i = 1; i < size; i++)
             table[i] = table[i - 1].add(point);
           const windows = Math.ceil(bits / W);
-          let acc2 = this.ZERO;
+          let acc = this.ZERO;
           for (let window = windows - 1; window >= 0; window--) {
             if (window !== windows - 1)
               for (let d = 0; d < W; d++)
-                acc2 = acc2.double();
+                acc = acc.double();
             const digit = Number(n >> BigInt(window * W) & mask);
             let sel = table[0];
             for (let i = 1; i < size; i++)
               sel = i === digit ? table[i] : sel;
-            acc2 = acc2.add(sel);
+            acc = acc.add(sel);
           }
-          return { p: acc2, f: acc2 };
+          return { p: acc, f: acc };
         }
         shouldBlind(point, cofactor) {
           if (this.randomBytes === void 0)
@@ -2187,7 +2187,7 @@
       double() {
         const { X: X1, Y: Y1, Z: Z1 } = this;
         if (isAm3) {
-          let t03 = Fp.sqr(X1), t12 = Fp.sqr(Y1), t22 = Fp.sqr(Z1);
+          let t02 = Fp.sqr(X1), t12 = Fp.sqr(Y1), t22 = Fp.sqr(Z1);
           let t32 = Fp.mul(X1, Y1);
           t32 = Fp.addN(t32, t32);
           let Z32 = Fp.mul(X1, Z1);
@@ -2204,25 +2204,25 @@
           t22 = Fp.addN(t22, t32);
           Z32 = Fp.mul(B, Z32);
           Z32 = Fp.subN(Z32, t22);
-          Z32 = Fp.subN(Z32, t03);
+          Z32 = Fp.subN(Z32, t02);
           t32 = Fp.addN(Z32, Z32);
           Z32 = Fp.addN(Z32, t32);
-          t32 = Fp.addN(t03, t03);
-          t03 = Fp.addN(t32, t03);
-          t03 = Fp.subN(t03, t22);
-          t03 = Fp.mul(t03, Z32);
-          Y32 = Fp.add(Y32, t03);
-          t03 = Fp.mul(Y1, Z1);
-          t03 = Fp.addN(t03, t03);
-          Z32 = Fp.mul(t03, Z32);
+          t32 = Fp.addN(t02, t02);
+          t02 = Fp.addN(t32, t02);
+          t02 = Fp.subN(t02, t22);
+          t02 = Fp.mul(t02, Z32);
+          Y32 = Fp.add(Y32, t02);
+          t02 = Fp.mul(Y1, Z1);
+          t02 = Fp.addN(t02, t02);
+          Z32 = Fp.mul(t02, Z32);
           X32 = Fp.sub(X32, Z32);
-          Z32 = Fp.mul(t03, t12);
+          Z32 = Fp.mul(t02, t12);
           Z32 = Fp.add(Z32, Z32);
           Z32 = Fp.add(Z32, Z32);
           return new _Point(X32, Y32, Z32);
         }
         let X3 = Fp.ZERO, Y3 = Fp.ZERO, Z3 = Fp.ZERO;
-        let t02 = Fp.mul(X1, X1);
+        let t0 = Fp.mul(X1, X1);
         let t1 = Fp.mul(Y1, Y1);
         let t2 = Fp.mul(Z1, Z1);
         let t3 = Fp.mul(X1, Y1);
@@ -2238,18 +2238,18 @@
         X3 = Fp.mul(t3, X3);
         Z3 = Fp.mul(b3, Z3);
         t2 = mulA(t2);
-        t3 = Fp.sub(t02, t2);
+        t3 = Fp.sub(t0, t2);
         t3 = mulA(t3);
         t3 = Fp.add(t3, Z3);
-        Z3 = Fp.add(t02, t02);
-        t02 = Fp.add(Z3, t02);
-        t02 = Fp.add(t02, t2);
-        t02 = Fp.mul(t02, t3);
-        Y3 = Fp.add(Y3, t02);
+        Z3 = Fp.add(t0, t0);
+        t0 = Fp.add(Z3, t0);
+        t0 = Fp.add(t0, t2);
+        t0 = Fp.mul(t0, t3);
+        Y3 = Fp.add(Y3, t0);
         t2 = Fp.mul(Y1, Z1);
         t2 = Fp.add(t2, t2);
-        t02 = Fp.mul(t2, t3);
-        X3 = Fp.sub(X3, t02);
+        t0 = Fp.mul(t2, t3);
+        X3 = Fp.sub(X3, t0);
         Z3 = Fp.mul(t2, t1);
         Z3 = Fp.add(Z3, Z3);
         Z3 = Fp.add(Z3, Z3);
@@ -2264,11 +2264,11 @@
         const { X: X1, Y: Y1, Z: Z1 } = this;
         const { X: X2, Y: Y2, Z: Z2 } = other;
         if (isAm3) {
-          let t03 = Fp.mul(X1, X2), t12 = Fp.mul(Y1, Y2), t22 = Fp.mul(Z1, Z2);
+          let t02 = Fp.mul(X1, X2), t12 = Fp.mul(Y1, Y2), t22 = Fp.mul(Z1, Z2);
           let t32 = Fp.addN(X1, Y1);
           let t42 = Fp.addN(X2, Y2);
           t32 = Fp.mul(t32, t42);
-          t42 = Fp.addN(t03, t12);
+          t42 = Fp.addN(t02, t12);
           t32 = Fp.subN(t32, t42);
           t42 = Fp.addN(Y1, Z1);
           let X32 = Fp.addN(Y2, Z2);
@@ -2278,7 +2278,7 @@
           X32 = Fp.addN(X1, Z1);
           let Y32 = Fp.addN(X2, Z2);
           X32 = Fp.mul(X32, Y32);
-          Y32 = Fp.addN(t03, t22);
+          Y32 = Fp.addN(t02, t22);
           Y32 = Fp.subN(X32, Y32);
           let Z32 = Fp.mul(B, t22);
           X32 = Fp.subN(Y32, Z32);
@@ -2290,36 +2290,36 @@
           t12 = Fp.addN(t22, t22);
           t22 = Fp.addN(t12, t22);
           Y32 = Fp.subN(Y32, t22);
-          Y32 = Fp.subN(Y32, t03);
+          Y32 = Fp.subN(Y32, t02);
           t12 = Fp.addN(Y32, Y32);
           Y32 = Fp.addN(t12, Y32);
-          t12 = Fp.addN(t03, t03);
-          t03 = Fp.addN(t12, t03);
-          t03 = Fp.subN(t03, t22);
+          t12 = Fp.addN(t02, t02);
+          t02 = Fp.addN(t12, t02);
+          t02 = Fp.subN(t02, t22);
           t12 = Fp.mul(t42, Y32);
-          t22 = Fp.mul(t03, Y32);
+          t22 = Fp.mul(t02, Y32);
           Y32 = Fp.mul(X32, Z32);
           Y32 = Fp.add(Y32, t22);
           X32 = Fp.mul(t32, X32);
           X32 = Fp.sub(X32, t12);
           Z32 = Fp.mul(t42, Z32);
-          t12 = Fp.mul(t32, t03);
+          t12 = Fp.mul(t32, t02);
           Z32 = Fp.add(Z32, t12);
           return new _Point(X32, Y32, Z32);
         }
         let X3 = Fp.ZERO, Y3 = Fp.ZERO, Z3 = Fp.ZERO;
-        let t02 = Fp.mul(X1, X2);
+        let t0 = Fp.mul(X1, X2);
         let t1 = Fp.mul(Y1, Y2);
         let t2 = Fp.mul(Z1, Z2);
         let t3 = Fp.add(X1, Y1);
         let t4 = Fp.add(X2, Y2);
         t3 = Fp.mul(t3, t4);
-        t4 = Fp.add(t02, t1);
+        t4 = Fp.add(t0, t1);
         t3 = Fp.sub(t3, t4);
         t4 = Fp.add(X1, Z1);
         let t5 = Fp.add(X2, Z2);
         t4 = Fp.mul(t4, t5);
-        t5 = Fp.add(t02, t2);
+        t5 = Fp.add(t0, t2);
         t4 = Fp.sub(t4, t5);
         t5 = Fp.add(Y1, Z1);
         X3 = Fp.add(Y2, Z2);
@@ -2332,22 +2332,22 @@
         X3 = Fp.sub(t1, Z3);
         Z3 = Fp.add(t1, Z3);
         Y3 = Fp.mul(X3, Z3);
-        t1 = Fp.add(t02, t02);
-        t1 = Fp.add(t1, t02);
+        t1 = Fp.add(t0, t0);
+        t1 = Fp.add(t1, t0);
         t2 = mulA(t2);
         t4 = Fp.mul(b3, t4);
         t1 = Fp.add(t1, t2);
-        t2 = Fp.sub(t02, t2);
+        t2 = Fp.sub(t0, t2);
         t2 = mulA(t2);
         t4 = Fp.add(t4, t2);
-        t02 = Fp.mul(t1, t4);
-        Y3 = Fp.add(Y3, t02);
-        t02 = Fp.mul(t5, t4);
+        t0 = Fp.mul(t1, t4);
+        Y3 = Fp.add(Y3, t0);
+        t0 = Fp.mul(t5, t4);
         X3 = Fp.mul(t3, X3);
-        X3 = Fp.sub(X3, t02);
-        t02 = Fp.mul(t3, t1);
+        X3 = Fp.sub(X3, t0);
+        t0 = Fp.mul(t3, t1);
         Z3 = Fp.mul(t5, Z3);
-        Z3 = Fp.add(Z3, t02);
+        Z3 = Fp.add(Z3, t0);
         return new _Point(X3, Y3, Z3);
       }
       subtract(other) {
@@ -2981,51 +2981,6 @@
       B64_INDEX["/"] = 63;
     }
   });
-
-  // src/lib/perf.ts
-  var t0 = Date.now();
-  var side = "code";
-  function perfLog(label, ms) {
-    const now = Date.now();
-    console.log(`[DSL perf] ${side} t=${now % 1e6} +${now - t0}ms ${label}${ms != null ? ` (${ms}ms)` : ""}`);
-  }
-  async function perfTime(label, fn) {
-    const s = Date.now();
-    try {
-      return await fn();
-    } finally {
-      perfLog(label, Date.now() - s);
-    }
-  }
-  var acc = /* @__PURE__ */ new Map();
-  function perfAdd(name, ms) {
-    var _a;
-    const a = (_a = acc.get(name)) != null ? _a : { ms: 0, n: 0 };
-    a.ms += ms;
-    a.n++;
-    acc.set(name, a);
-  }
-  function perfSync(name, fn) {
-    const s = Date.now();
-    try {
-      return fn();
-    } finally {
-      perfAdd(name, Date.now() - s);
-    }
-  }
-  async function perfAsync(name, fn) {
-    const s = Date.now();
-    try {
-      return await fn();
-    } finally {
-      perfAdd(name, Date.now() - s);
-    }
-  }
-  function perfDump(label) {
-    const parts = [...acc.entries()].sort((a, b) => b[1].ms - a[1].ms).map(([k, v]) => `${k}=${v.ms}ms/${v.n}`);
-    acc.clear();
-    perfLog(`${label} \xB7 ${parts.join(" ")}`);
-  }
 
   // src/lib/sharedMains.ts
   function createSharedRead(collect) {
@@ -4899,15 +4854,15 @@
       const fallbackers = [];
       const byKeySide = /* @__PURE__ */ new Map();
       for (const x of losers) {
-        const side2 = info.get(x.hex).l > x.ownerL ? "lighter" : "darker";
-        const key = `${x.stepName}|${side2}`;
+        const side = info.get(x.hex).l > x.ownerL ? "lighter" : "darker";
+        const key = `${x.stepName}|${side}`;
         byKeySide.set(key, [...(_c = byKeySide.get(key)) != null ? _c : [], x]);
       }
       for (const [key, xs] of byKeySide) {
-        const side2 = key.endsWith("|lighter") ? "lighter" : "darker";
+        const side = key.endsWith("|lighter") ? "lighter" : "darker";
         const sorted = [...xs].sort((a, b) => Math.abs(info.get(a.hex).l - a.ownerL) - Math.abs(info.get(b.hex).l - b.ownerL) || cmpHex(a.hex, b.hex));
         const first = sorted[0];
-        const mid = midSteps(first.step)[side2];
+        const mid = midSteps(first.step)[side];
         if (mid != null) {
           const m = nameOf(first.fam, mid);
           wants.set(m, [...(_d = wants.get(m)) != null ? _d : [], { hex: first.hex, refL: stepRefL(mid) }]);
@@ -5019,8 +4974,8 @@
     const plain = m[3] === "";
     if (plain && STEP_LIST.includes(step)) {
       const ownerL = (f == null ? void 0 : f.hex) ? hexToOklch(f.hex).l : stepRefL(step);
-      const side2 = hexToOklch(hex).l > ownerL ? "lighter" : "darker";
-      const mid = midSteps(step)[side2];
+      const side = hexToOklch(hex).l > ownerL ? "lighter" : "darker";
+      const mid = midSteps(step)[side];
       if (mid != null && !file.has(`color/${fam}/${mid}`) && free(`color/${fam}/${mid}`, key)) return `color/${fam}/${mid}`;
     }
     if (plain && STEP_SET.has(step)) return nextN(stepName, key);
@@ -5379,7 +5334,7 @@
       ref = Number(first);
       assign(first, taken.has(base) ? fallback(base) : base);
     }
-    const side2 = (vals, words) => {
+    const side = (vals, words) => {
       const sorted = [...vals].sort((a, b) => Math.abs(Number(a) - ref) - Math.abs(Number(b) - ref) || Number(a) - Number(b));
       for (const v of sorted) {
         const free = words.map((w) => tailName(base, w)).find((n) => !taken.has(n));
@@ -5389,8 +5344,8 @@
     const same = rest.filter((v) => Math.abs(Number(v) - ref) < 5e-3);
     for (const v of same) assign(v, fallback(base));
     const lead = kind === "leading";
-    side2(rest.filter((v) => Number(v) < ref - 49e-4), lead ? TIGHT : SIZE_SMALL);
-    side2(rest.filter((v) => Number(v) > ref + 49e-4), lead ? LOOSE : SIZE_LARGE);
+    side(rest.filter((v) => Number(v) < ref - 49e-4), lead ? TIGHT : SIZE_SMALL);
+    side(rest.filter((v) => Number(v) > ref + 49e-4), lead ? LOOSE : SIZE_LARGE);
   }
   function assignColors(base, kind, refHex, counts, left, taken, assign, fallback) {
     var _a, _b, _c, _d, _e;
@@ -5496,7 +5451,7 @@
         assign(first, fb || taken.has(slot) ? fallback(slot) : slot);
         slotAssigned.add(slot);
       }
-      const side2 = (list, words) => {
+      const side = (list, words) => {
         const sorted = [...list].sort((a, b) => Math.abs(alphaOf(a) - refA) - Math.abs(alphaOf(b) - refA) || alphaOf(a) - alphaOf(b));
         sorted.forEach((v, i) => {
           const cands = words.map((w) => `${slot}-${w}`);
@@ -5509,8 +5464,8 @@
         });
       };
       for (const v of rest.filter((x) => Math.abs(alphaOf(x) - refA) < 5e-3)) assign(v, fallback(slot));
-      side2(rest.filter((x) => alphaOf(x) < refA - 49e-4), LIGHTER);
-      side2(rest.filter((x) => alphaOf(x) > refA + 49e-4), DARKER);
+      side(rest.filter((x) => alphaOf(x) < refA - 49e-4), LIGHTER);
+      side(rest.filter((x) => alphaOf(x) > refA + 49e-4), DARKER);
     }
   }
   function cmpValue(a, b) {
@@ -6422,7 +6377,6 @@
   }
   async function collectLiveVarIds(selection2, local, deep = true) {
     var _a, _b;
-    const __cl = Date.now();
     const seen = /* @__PURE__ */ new Set();
     const stack = selection2.slice();
     const take = (raw) => {
@@ -6441,14 +6395,9 @@
       if (Array.isArray(ef)) for (const e of ef) take((_b = e.boundVariables) == null ? void 0 : _b.color);
       if (deep && "children" in n) for (const c of n.children) stack.push(c);
     }
-    perfLog(`collectLiveVarIds traverse seen=${seen.size}`, Date.now() - __cl);
-    const __lk = Date.now();
-    let __n = 0;
     const live = new Set(local);
     const ask = [...seen].filter((id) => !live.has(id));
-    __n = ask.length;
     for (const [id, remote] of await remoteFlags(ask)) if (remote === true) live.add(id);
-    perfLog(`collectLiveVarIds lookups=${__n} remote=${live.size - local.size}`, Date.now() - __lk);
     return live;
   }
   function aliasesState(list, live) {
@@ -6613,7 +6562,7 @@
       if (n.type === "INSTANCE") {
         let main = null;
         try {
-          main = await perfAsync("getMainComponentAsync", () => n.getMainComponentAsync());
+          main = await n.getMainComponentAsync();
         } catch (e) {
           main = null;
         }
@@ -6636,7 +6585,7 @@
         const page = pageOf(unit);
         if (page && page !== figma.currentPage) {
           try {
-            await perfAsync("page.loadAsync", () => page.loadAsync());
+            await page.loadAsync();
           } catch (e) {
           }
         }
@@ -6721,17 +6670,7 @@
   }
   async function bindSelection(selection2, apply = true, hooks = {}, opts = {}) {
     var _a, _b, _c, _d, _e, _f, _g;
-    let __t = Date.now();
-    const __lap = (name) => {
-      const n = Date.now();
-      perfLog(`bindSelection ${apply ? "apply" : "preview"} \xB7 ${name}`, n - __t);
-      __t = n;
-    };
-    fontStats.count = 0;
-    fontStats.ms = 0;
-    fontStats.slow = [];
     const baseRead = await readVarInfos();
-    __lap(`readVarInfos vars=${baseRead.vars.length}`);
     const excl = { excludeImported: !!opts.noNewRoles };
     const index = indexFrom(baseRead, excl);
     const ixBySig = /* @__PURE__ */ new Map([["", index]]);
@@ -6753,7 +6692,6 @@
       return ix;
     };
     const mains = (_a = opts.mains) != null ? _a : await collectLocalMains(selection2);
-    __lap(`collectLocalMains units=${mains.units.length}`);
     const cancelledEarly = async () => {
       if (apply || !hooks.shouldCancel) return false;
       if (hooks.yieldToEvents) await hooks.yieldToEvents();
@@ -6762,9 +6700,7 @@
     if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
     const mainRoots = mains.units.flatMap((u) => u.roots);
     const localVars = await figma.variables.getLocalVariablesAsync();
-    __lap("getLocalVariablesAsync");
     liveVarIds = await collectLiveVarIds([...selection2, ...mainRoots], new Set(localVars.map((v) => v.id)));
-    __lap("collectLiveVarIds");
     if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
     const res = { bound: 0, skipped: 0, reasons: {} };
     const prog = { done: 0, total: hooks.onProgress ? countNodes(selection2, mains.units) : 0, every: 50 };
@@ -6793,7 +6729,6 @@
       await walk(node, ctx, hooks, prog, 0, null);
       if (res.cancelled) break;
     }
-    __lap(`walk selection nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms} slow=${fontStats.slow.join(",")}`);
     for (const u of mains.hiddenMains) note(res, "hidden", u, preview);
     dropFixReasons = true;
     try {
@@ -6809,7 +6744,6 @@
       dropFixReasons = false;
     }
     ctx.mainId = void 0;
-    __lap(`walk mains nodes=${prog.done}`);
     if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));
     if (opts.only) {
       const only = opts.only;
@@ -6822,8 +6756,7 @@
       });
       if (offN) res.reasons["make-off"] = ((_c = res.reasons["make-off"]) != null ? _c : 0) + offN;
     }
-    __lap("only filter");
-    perfSync("resolveSlots", () => resolveSlots(ctx));
+    resolveSlots(ctx);
     if (apply && preview.candidates.length) {
       const known = /* @__PURE__ */ new Map();
       for (const s of ctx.slots) known.set(s.node.id, s.node);
@@ -6853,8 +6786,6 @@
       for (const s of preview.skips) layers[s.reason] = ((_f = layers[s.reason]) != null ? _f : 0) + 1;
       res.skipLayers = layers;
     }
-    perfDump("bindSelection breakdown");
-    __lap(`finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
     (_g = hooks.onProgress) == null ? void 0 : _g.call(hooks, prog.done, prog.total);
     return res;
   }
@@ -6900,8 +6831,11 @@
       const ex = readModes(chain[i], "explicitVariableModes");
       let merged = base;
       if (ex) {
-        const own = Object.entries(ex).filter(([, m]) => !!m);
-        if (own.length) merged = __spreadValues(__spreadValues({}, base), Object.fromEntries(own));
+        for (const k of Object.keys(ex)) {
+          if (!ex[k]) continue;
+          if (merged === base) merged = __spreadValues({}, base);
+          merged[k] = ex[k];
+        }
       }
       memo.set(chain[i].id, merged);
       base = merged;
@@ -7347,13 +7281,13 @@
       }
     }
     try {
-      perfSync("bindPaints", () => bindPaints(node, ctx, rangeFontsOk));
-      perfSync("bindFrame", () => bindFrame(node, ctx));
-      perfSync("bindRadius", () => bindRadius(node, ctx));
-      perfSync("bindStroke", () => bindStroke(node, ctx));
-      perfSync("bindOpacity", () => bindOpacity(node, ctx));
-      perfSync("bindEffects", () => bindEffects(node, ctx));
-      await perfAsync("bindText", () => bindText(node, ctx));
+      bindPaints(node, ctx, rangeFontsOk);
+      bindFrame(node, ctx);
+      bindRadius(node, ctx);
+      bindStroke(node, ctx);
+      bindOpacity(node, ctx);
+      bindEffects(node, ctx);
+      await bindText(node, ctx);
     } finally {
       placeFilter = prevFilter;
     }
@@ -7366,7 +7300,7 @@
     prog.done++;
     if (hooks.onProgress && prog.done % prog.every === 0) {
       hooks.onProgress(prog.done, prog.total);
-      if (hooks.yieldToEvents) await perfAsync("yield", hooks.yieldToEvents);
+      if (hooks.yieldToEvents) await hooks.yieldToEvents();
       if ((_c = hooks.shouldCancel) == null ? void 0 : _c.call(hooks)) {
         res.cancelled = true;
         return;
@@ -7449,24 +7383,10 @@
     slowFonts.clear();
     fontsSlowUntil = 0;
   }
-  var fontStats = { count: 0, ms: 0, slow: [] };
   var loadedFonts = /* @__PURE__ */ new Set();
   async function loadFontWithin(f, ms = FONT_LOAD_MS, memo = false) {
-    const fontKey = `${f.family}\0${f.style}`;
-    if (memo && loadedFonts.has(fontKey)) return;
-    const __fs = Date.now();
-    try {
-      await loadFontWithinInner(f, ms);
-      if (memo) loadedFonts.add(fontKey);
-    } finally {
-      const d = Date.now() - __fs;
-      fontStats.count++;
-      fontStats.ms += d;
-      if (d >= 100) fontStats.slow.push(`${f.family} ${f.style} ${d}ms`);
-    }
-  }
-  async function loadFontWithinInner(f, ms) {
     const key = `${f.family}\0${f.style}`;
+    if (memo && loadedFonts.has(key)) return;
     const at = slowFonts.get(key);
     if (at !== void 0 && Date.now() - at < FONT_RETRY_MS) throw new Error("font load timed out");
     let timer;
@@ -7483,6 +7403,7 @@
         })
       ]);
       slowFonts.delete(key);
+      if (memo) loadedFonts.add(key);
     } finally {
       if (timer !== void 0) clearTimeout(timer);
     }
@@ -8332,14 +8253,14 @@
   var SKIP_GRADIENT = t("extract.skipGradient");
   var round = (n, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
   var SKIP_FRACTION = t("extract.skipFraction");
-  function onScale(acc2, v, step = 1) {
+  function onScale(acc, v, step = 1) {
     const ok = Math.abs(v / step - Math.round(v / step)) < 1e-6;
-    if (!ok) acc2.skipped.add(SKIP_FRACTION);
+    if (!ok) acc.skipped.add(SKIP_FRACTION);
     return ok;
   }
-  function tokenOk(acc2, kind, raw) {
+  function tokenOk(acc, kind, raw) {
     if (tokenable(kind, raw)) return true;
-    if (round(raw) > 0) acc2.skipped.add(SKIP_FRACTION);
+    if (round(raw) > 0) acc.skipped.add(SKIP_FRACTION);
     return false;
   }
   function keyOf(category, value, unit, alpha) {
@@ -8350,20 +8271,20 @@
   }
   var scopeKey = (allowed) => allowed.join("|");
   var isFree = (st) => st === "none";
-  var fieldPlace = (acc2, node, field, places = 1) => ({ key: scopeKey(numAllowed(field)), free: isFree(nodeFieldState(node, field)) && !followsMain(acc2, node, field) ? places : 0 });
-  var followsMain = (acc2, node, field, index) => !!acc2.curMain && sameAsMain(node, acc2.curMain, field, index);
-  function add(acc2, token, source, nodeId, use, bg, place) {
+  var fieldPlace = (acc, node, field, places = 1) => ({ key: scopeKey(numAllowed(field)), free: isFree(nodeFieldState(node, field)) && !followsMain(acc, node, field) ? places : 0 });
+  var followsMain = (acc, node, field, index) => !!acc.curMain && sameAsMain(node, acc.curMain, field, index);
+  function add(acc, token, source, nodeId, use, bg, place) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const k = keyOf(token.category, token.value, token.unit, token.alpha);
-    let existing = acc2.map.get(k);
+    let existing = acc.map.get(k);
     if (existing) {
       if (!existing.sources.includes(source)) existing.sources.push(source);
-      if (acc2.lastNode.get(k) !== nodeId) existing.count = ((_a = existing.count) != null ? _a : 1) + 1;
+      if (acc.lastNode.get(k) !== nodeId) existing.count = ((_a = existing.count) != null ? _a : 1) + 1;
     } else {
       existing = __spreadProps(__spreadValues({}, token), { sources: [source], count: 1 });
-      acc2.map.set(k, existing);
+      acc.map.set(k, existing);
     }
-    acc2.lastNode.set(k, nodeId);
+    acc.lastNode.set(k, nodeId);
     if (place) {
       const fb = (_b = existing.freeBy) != null ? _b : existing.freeBy = {};
       if (place.free > 0) fb[place.key] = ((_c = fb[place.key]) != null ? _c : 0) + place.free;
@@ -8398,11 +8319,11 @@
     }
     return void 0;
   }
-  function collectPaints(acc2, node, paints3, source) {
+  function collectPaints(acc, node, paints3, source) {
     var _a, _b, _c, _d, _e;
     const nodeId = node.id;
     if (paints3 === figma.mixed && source === "fill" && node.type === "TEXT") {
-      collectRangePaints(acc2, node);
+      collectRangePaints(acc, node);
       return;
     }
     if (paints3 === figma.mixed || !Array.isArray(paints3)) return;
@@ -8413,7 +8334,7 @@
       const p = paints3[i];
       if (p.visible === false) continue;
       if (p.type !== "SOLID") {
-        acc2.skipped.add(SKIP_GRADIENT);
+        acc.skipped.add(SKIP_GRADIENT);
         continue;
       }
       const alpha = roundAlpha(p.opacity);
@@ -8421,21 +8342,21 @@
       const hex = rgbToHex(p.color);
       const cu = colorUse(node.type, source === "fill" ? "fills" : "strokes", isInsideIconFrame(node));
       const bgHex = cu === "text" || cu === "icon" || cu === "border" ? backgroundOf(node) : void 0;
-      const st = colorState(p, node, field, i, acc2.live);
-      const fm = followsMain(acc2, node, field, i);
+      const st = colorState(p, node, field, i, acc.live);
+      const fm = followsMain(acc, node, field, i);
       const free = !styled && isFree(st) && !fm ? 1 : 0;
-      if (!styled && !fm && st !== "deleted") acc2.brandCounts.set(hex, ((_a = acc2.brandCounts.get(hex)) != null ? _a : 0) + 1);
+      if (!styled && !fm && st !== "deleted") acc.brandCounts.set(hex, ((_a = acc.brandCounts.get(hex)) != null ? _a : 0) + 1);
       if (!styled && !fm && st === "bound") {
-        const id = soleAliasId(colorAliases(p, node, field, i), acc2.live);
+        const id = soleAliasId(colorAliases(p, node, field, i), acc.live);
         if (id) {
-          const m = (_d = (_b = acc2.boundUses)[_c = `color/${cu}`]) != null ? _d : _b[_c] = {};
+          const m = (_d = (_b = acc.boundUses)[_c = `color/${cu}`]) != null ? _d : _b[_c] = {};
           m[id] = ((_e = m[id]) != null ? _e : 0) + 1;
         }
       }
-      add(acc2, colorToken("color", hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
+      add(acc, colorToken("color", hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
     }
   }
-  function collectRangePaints(acc2, node) {
+  function collectRangePaints(acc, node) {
     var _a, _b, _c, _d, _e, _f;
     const key = scopeKey(fillScopesFor(node.type));
     let cu;
@@ -8446,7 +8367,7 @@
       for (const p of sg.fills) {
         if (p.visible === false) continue;
         if (p.type !== "SOLID") {
-          acc2.skipped.add(SKIP_GRADIENT);
+          acc.skipped.add(SKIP_GRADIENT);
           continue;
         }
         const alpha = roundAlpha(p.opacity);
@@ -8454,49 +8375,49 @@
         const hex = rgbToHex(p.color);
         cu != null ? cu : cu = colorUse(node.type, "fills", isInsideIconFrame(node));
         if (bgHex === null) bgHex = cu === "text" || cu === "icon" || cu === "border" ? backgroundOf(node) : void 0;
-        const st = paintState(p, acc2.live);
+        const st = paintState(p, acc.live);
         const free = !styled && isFree(st) ? 1 : 0;
-        if (!styled && st !== "deleted") acc2.brandCounts.set(hex, ((_a = acc2.brandCounts.get(hex)) != null ? _a : 0) + 1);
+        if (!styled && st !== "deleted") acc.brandCounts.set(hex, ((_a = acc.brandCounts.get(hex)) != null ? _a : 0) + 1);
         if (!styled && st === "bound") {
-          const id = soleAliasId([(_b = p.boundVariables) == null ? void 0 : _b.color], acc2.live);
+          const id = soleAliasId([(_b = p.boundVariables) == null ? void 0 : _b.color], acc.live);
           if (id) {
-            const m = (_e = (_c = acc2.boundUses)[_d = `color/${cu}`]) != null ? _e : _c[_d] = {};
+            const m = (_e = (_c = acc.boundUses)[_d = `color/${cu}`]) != null ? _e : _c[_d] = {};
             m[id] = ((_f = m[id]) != null ? _f : 0) + 1;
           }
         }
-        add(acc2, colorToken("color", hex, alpha), "fill", node.id, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
+        add(acc, colorToken("color", hex, alpha), "fill", node.id, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
       }
     }
   }
-  function collectText(acc2, node) {
+  function collectText(acc, node) {
     var _a;
-    const open = node.fontName !== figma.mixed && node.characters.length > 0 && !hasStyleId(node, "textStyleId") && !((_a = acc2.textStyleNode) == null ? void 0 : _a.call(acc2, node));
+    const open = node.fontName !== figma.mixed && node.characters.length > 0 && !hasStyleId(node, "textStyleId") && !((_a = acc.textStyleNode) == null ? void 0 : _a.call(acc, node));
     const place = (field) => ({
       key: field === "fontFamily" ? "FONT_FAMILY" : FIELD_SCOPE[field],
       free: open && isFree(textFieldState(node, field)) ? 1 : 0
     });
     if (node.fontSize !== figma.mixed) {
       const v = round(node.fontSize);
-      if (onScale(acc2, v)) add(acc2, { name: numberTokenName("font-size", v), category: "fontSize", value: v }, "fontSize", node.id, void 0, void 0, place("fontSize"));
+      if (onScale(acc, v)) add(acc, { name: numberTokenName("font-size", v), category: "fontSize", value: v }, "fontSize", node.id, void 0, void 0, place("fontSize"));
     }
     if (node.fontName !== figma.mixed) {
       const fam = node.fontName.family;
-      add(acc2, { name: `font-family/${fam}`, category: "fontFamily", value: fam }, "fontFamily", node.id, void 0, void 0, place("fontFamily"));
+      add(acc, { name: `font-family/${fam}`, category: "fontFamily", value: fam }, "fontFamily", node.id, void 0, void 0, place("fontFamily"));
     }
     const fw = node.fontWeight;
     if (typeof fw === "number" && fw > 0) {
       const v = round(fw);
-      if (onScale(acc2, v)) add(acc2, { name: numberTokenName("font-weight", v), category: "fontWeight", value: v }, "fontWeight", node.id);
+      if (onScale(acc, v)) add(acc, { name: numberTokenName("font-weight", v), category: "fontWeight", value: v }, "fontWeight", node.id);
     }
     if (node.lineHeight !== figma.mixed && node.lineHeight.unit === "PIXELS") {
       const v = round(node.lineHeight.value);
       const unit = "px";
-      if (v > 0 && onScale(acc2, v)) add(acc2, { name: numberTokenName("line-height", v), category: "lineHeight", value: v, unit }, "lineHeight", node.id, void 0, void 0, place("lineHeight"));
+      if (v > 0 && onScale(acc, v)) add(acc, { name: numberTokenName("line-height", v), category: "lineHeight", value: v, unit }, "lineHeight", node.id, void 0, void 0, place("lineHeight"));
     }
     if (node.letterSpacing !== figma.mixed && node.letterSpacing.unit === "PIXELS") {
       const v = round(node.letterSpacing.value);
       const unit = "px";
-      if (v !== 0 && onScale(acc2, v)) add(acc2, { name: numberTokenName("letter-spacing", v), category: "letterSpacing", value: v, unit }, "letterSpacing", node.id, void 0, void 0, place("letterSpacing"));
+      if (v !== 0 && onScale(acc, v)) add(acc, { name: numberTokenName("letter-spacing", v), category: "letterSpacing", value: v, unit }, "letterSpacing", node.id, void 0, void 0, place("letterSpacing"));
     }
   }
   function gapSkip(node, field) {
@@ -8508,7 +8429,7 @@
     }
     return null;
   }
-  function collectSpacing(acc2, node) {
+  function collectSpacing(acc, node) {
     if (node.layoutMode === "NONE") return;
     const pad = { left: node.paddingLeft, right: node.paddingRight, top: node.paddingTop, bottom: node.paddingBottom };
     const gaps = ["paddingLeft", "paddingRight", "paddingTop", "paddingBottom"].map((f) => [
@@ -8523,9 +8444,9 @@
       if (typeof node.counterAxisSpacing === "number" && !gapSkip(node, "counterAxisSpacing")) gaps.push([node.counterAxisSpacing, simpleNumericName("counterAxisSpacing"), "counterAxisSpacing"]);
     }
     for (const [g, use, field] of gaps) {
-      if (typeof g === "number" && tokenOk(acc2, "gap", g)) {
+      if (typeof g === "number" && tokenOk(acc, "gap", g)) {
         const v = round(g);
-        add(acc2, { name: numberTokenName("spacing", v), category: "gap", value: v }, "gap", node.id, use, void 0, fieldPlace(acc2, node, field));
+        add(acc, { name: numberTokenName("spacing", v), category: "gap", value: v }, "gap", node.id, use, void 0, fieldPlace(acc, node, field));
       }
     }
   }
@@ -8606,7 +8527,7 @@
     }
     return false;
   }
-  function collectSize(acc2, node) {
+  function collectSize(acc, node) {
     if (!isIconOrAvatar(node)) return;
     if (!inAutoLayoutFlow(node)) return;
     const locked = aspectLocked(node);
@@ -8615,34 +8536,34 @@
       const rv = round(v);
       if (!tokenable("size", v)) return;
       let place;
-      if (!locked) place = fieldPlace(acc2, node, field);
+      if (!locked) place = fieldPlace(acc, node, field);
       else {
-        place = { key: scopeKey(numAllowed(field)), free: !lockedTaken && isFree(lockedSizeState(node).state) && !followsMain(acc2, node, field) ? 1 : 0 };
+        place = { key: scopeKey(numAllowed(field)), free: !lockedTaken && isFree(lockedSizeState(node).state) && !followsMain(acc, node, field) ? 1 : 0 };
         lockedTaken = true;
       }
-      add(acc2, { name: numberTokenName("size", rv), category: "size", value: rv }, "size", node.id, `size/${isIconSelf(node) ? "icon" : "avatar"}`, void 0, place);
+      add(acc, { name: numberTokenName("size", rv), category: "size", value: rv }, "size", node.id, `size/${isIconSelf(node) ? "icon" : "avatar"}`, void 0, place);
     };
     if (node.layoutSizingHorizontal === "FIXED") addSize(node.width, "width");
     if (node.layoutSizingVertical === "FIXED") addSize(node.height, "height");
   }
-  function collectRadius(acc2, node) {
+  function collectRadius(acc, node) {
     if (!("topLeftRadius" in node)) return;
     const r = node.cornerRadius;
     const corners = ["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"];
     if (r !== figma.mixed && typeof r !== "number") return;
     const values = corners.map((c) => r !== figma.mixed ? r : Number(node[c]) || 0);
     const { width, height } = node;
-    const named = pillCorners(values, width, height, acc2.radiusKeys);
+    const named = pillCorners(values, width, height, acc.radiusKeys);
     const list = r === figma.mixed ? corners.map((c, i) => [c, named[i]]) : [[corners[0], named[0]]];
     for (const [c, rv] of list) {
-      if (tokenOk(acc2, "radius", rv)) {
+      if (tokenOk(acc, "radius", rv)) {
         const v = round(rv);
-        const place = r === figma.mixed ? fieldPlace(acc2, node, c) : { key: scopeKey(numAllowed(c)), free: corners.filter((cc) => isFree(nodeFieldState(node, cc)) && !followsMain(acc2, node, cc)).length };
-        add(acc2, { name: numberTokenName("radius", v), category: "radius", value: v }, "radius", node.id, radiusName(c, named), void 0, place);
+        const place = r === figma.mixed ? fieldPlace(acc, node, c) : { key: scopeKey(numAllowed(c)), free: corners.filter((cc) => isFree(nodeFieldState(node, cc)) && !followsMain(acc, node, cc)).length };
+        add(acc, { name: numberTokenName("radius", v), category: "radius", value: v }, "radius", node.id, radiusName(c, named), void 0, place);
       }
     }
   }
-  function collectStroke(acc2, node) {
+  function collectStroke(acc, node) {
     if (!("strokes" in node) || !("strokeWeight" in node)) return;
     const strokes = node.strokes;
     if (strokes === figma.mixed || !Array.isArray(strokes) || !strokes.some((p) => p.visible !== false)) return;
@@ -8653,20 +8574,20 @@
     if (w === figma.mixed) sides.forEach((sd, i) => widths.push([sd, sideValues[i]]));
     else if (typeof w === "number") widths.push(["strokeWeight", w]);
     for (const [field, wv] of widths) {
-      if (tokenOk(acc2, "stroke", wv)) {
+      if (tokenOk(acc, "stroke", wv)) {
         const v = round(wv);
-        add(acc2, { name: numberTokenName("stroke-width", v), category: "strokeWidth", value: v }, "strokeWidth", node.id, strokeName(field, sideValues), void 0, fieldPlace(acc2, node, field));
+        add(acc, { name: numberTokenName("stroke-width", v), category: "strokeWidth", value: v }, "strokeWidth", node.id, strokeName(field, sideValues), void 0, fieldPlace(acc, node, field));
       }
     }
   }
-  function collectOpacity(acc2, node) {
+  function collectOpacity(acc, node) {
     if (!("opacity" in node)) return;
     const o = node.opacity;
     if (typeof o !== "number" || o >= 1 || o <= 0) return;
     const v = opacityPct(o);
-    add(acc2, { name: numberTokenName("opacity", v), category: "opacity", value: v }, "opacity", node.id, simpleNumericName("opacity"), void 0, fieldPlace(acc2, node, "opacity"));
+    add(acc, { name: numberTokenName("opacity", v), category: "opacity", value: v }, "opacity", node.id, simpleNumericName("opacity"), void 0, fieldPlace(acc, node, "opacity"));
   }
-  function collectEffects(acc2, node) {
+  function collectEffects(acc, node) {
     var _a;
     if (!("effects" in node)) return;
     const effects = node.effects;
@@ -8678,8 +8599,8 @@
         const alpha = roundAlpha(e.color.a);
         if (alpha === 0) continue;
         const hex = rgbToHex(e.color);
-        const free = !styled && isFree(colorState(e, node, "effects", i)) && !followsMain(acc2, node, "effects", i) ? 1 : 0;
-        add(acc2, colorToken("effectColor", hex, alpha), "effectColor", node.id, "color/shadow", void 0, { key: scopeKey(EFFECT_SCOPES), free });
+        const free = !styled && isFree(colorState(e, node, "effects", i)) && !followsMain(acc, node, "effects", i) ? 1 : 0;
+        add(acc, colorToken("effectColor", hex, alpha), "effectColor", node.id, "color/shadow", void 0, { key: scopeKey(EFFECT_SCOPES), free });
         for (const [g, val] of [
           ["shadow-blur", e.radius],
           ["shadow-spread", (_a = e.spread) != null ? _a : 0],
@@ -8687,37 +8608,37 @@
           ["shadow-y", e.offset.y]
         ]) {
           const v = round(val);
-          if (onScale(acc2, v)) add(acc2, { name: numberTokenName(g, v), category: "effectFloat", value: v }, "effectFloat", node.id);
+          if (onScale(acc, v)) add(acc, { name: numberTokenName(g, v), category: "effectFloat", value: v }, "effectFloat", node.id);
         }
       } else if (e.type === "LAYER_BLUR" || e.type === "BACKGROUND_BLUR") {
         const v = round(e.radius);
-        if (onScale(acc2, v)) add(acc2, { name: numberTokenName("blur", v), category: "effectFloat", value: v }, "effectFloat", node.id);
+        if (onScale(acc, v)) add(acc, { name: numberTokenName("blur", v), category: "effectFloat", value: v }, "effectFloat", node.id);
       }
     }
   }
-  function walk2(acc2, node) {
+  function walk2(acc, node) {
     var _a, _b;
     if (node.visible === false) {
-      acc2.skipped.add(SKIP_HIDDEN);
+      acc.skipped.add(SKIP_HIDDEN);
       return;
     }
-    acc2.curMain = node.type === "INSTANCE" ? (_a = acc2.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
-    if ("fills" in node) collectPaints(acc2, node, node.fills, "fill");
-    if ("strokes" in node) collectPaints(acc2, node, node.strokes, "stroke");
-    if (node.type === "TEXT") collectText(acc2, node);
+    acc.curMain = node.type === "INSTANCE" ? (_a = acc.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
+    if ("fills" in node) collectPaints(acc, node, node.fills, "fill");
+    if ("strokes" in node) collectPaints(acc, node, node.strokes, "stroke");
+    if (node.type === "TEXT") collectText(acc, node);
     if (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "INSTANCE") {
-      collectSpacing(acc2, node);
+      collectSpacing(acc, node);
     }
-    collectSize(acc2, node);
-    collectRadius(acc2, node);
-    collectStroke(acc2, node);
-    collectOpacity(acc2, node);
-    collectEffects(acc2, node);
+    collectSize(acc, node);
+    collectRadius(acc, node);
+    collectStroke(acc, node);
+    collectOpacity(acc, node);
+    collectEffects(acc, node);
     if (node.type === "INSTANCE") {
-      if ("children" in node && node.children.length && !((_b = acc2.covered) == null ? void 0 : _b.has(node.id))) acc2.skipped.add(SKIP_INSTANCE);
+      if ("children" in node && node.children.length && !((_b = acc.covered) == null ? void 0 : _b.has(node.id))) acc.skipped.add(SKIP_INSTANCE);
       return;
     }
-    if ("children" in node) for (const child of node.children) walk2(acc2, child);
+    if ("children" in node) for (const child of node.children) walk2(acc, child);
   }
   function isEffectivelyVisible2(node) {
     let p = node;
@@ -8728,18 +8649,18 @@
     return true;
   }
   function extractFromSelection(selection2, coveredInstances, opts = {}) {
-    const acc2 = { map: /* @__PURE__ */ new Map(), warnings: /* @__PURE__ */ new Set(), lastNode: /* @__PURE__ */ new Map(), skipped: /* @__PURE__ */ new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode, live: opts.liveVarIds, brandCounts: /* @__PURE__ */ new Map(), boundUses: {} };
+    const acc = { map: /* @__PURE__ */ new Map(), warnings: /* @__PURE__ */ new Set(), lastNode: /* @__PURE__ */ new Map(), skipped: /* @__PURE__ */ new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode, live: opts.liveVarIds, brandCounts: /* @__PURE__ */ new Map(), boundUses: {} };
     for (const node of selection2) {
       if (!isEffectivelyVisible2(node)) {
-        acc2.skipped.add(SKIP_HIDDEN);
+        acc.skipped.add(SKIP_HIDDEN);
         continue;
       }
-      walk2(acc2, node);
+      walk2(acc, node);
     }
-    const tokens = [...acc2.map.values()].sort((a, b) => a.name.localeCompare(b.name));
-    const warnings = tokens.length ? [...acc2.warnings] : [...acc2.warnings, ...acc2.skipped];
-    const brandPick = brandPickOf(acc2.brandCounts);
-    return __spreadValues({ tokens, warnings, boundUses: acc2.boundUses }, brandPick ? { brandPick } : {});
+    const tokens = [...acc.map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const warnings = tokens.length ? [...acc.warnings] : [...acc.warnings, ...acc.skipped];
+    const brandPick = brandPickOf(acc.brandCounts);
+    return __spreadValues({ tokens, warnings, boundUses: acc.boundUses }, brandPick ? { brandPick } : {});
   }
 
   // src/lib/selectNodes.ts
@@ -11324,18 +11245,8 @@
   async function planExistingTextStyles(nodes) {
     var _a;
     const skipReasons = { hasStyle: 0, noStyle: 0, ambiguous: 0, mixed: 0, instance: 0 };
-    let __t = Date.now();
-    const __lap = (n) => {
-      const x = Date.now();
-      perfLog(`planExistingTextStyles \xB7 ${n}`, x - __t);
-      __t = x;
-    };
-    const __remote = await remoteTextStyles(nodes);
-    __lap(`remoteTextStyles n=${__remote.length}`);
-    const styleByKey = await textStyleIndex(__remote);
-    __lap("textStyleIndex");
+    const styleByKey = await textStyleIndex(await remoteTextStyles(nodes));
     const { texts, inInstance } = planTexts(nodes);
-    __lap(`planTexts texts=${texts.length}`);
     skipReasons.instance += inInstance.length;
     const rows = /* @__PURE__ */ new Map();
     const noStyle = [];
@@ -11350,10 +11261,7 @@
       row.nodeIds.push(t2.id);
       rows.set(r.id, row);
     }
-    __lap("textStyleFor loop");
-    const __nk = await newTextStyleKeys(noStyle);
-    __lap(`newTextStyleKeys noStyle=${noStyle.length}`);
-    return { rows: [...rows.values()], skipReasons, newKeys: __nk };
+    return { rows: [...rows.values()], skipReasons, newKeys: await newTextStyleKeys(noStyle) };
   }
   async function newTextStyleKeys(texts) {
     if (!texts.length) return 0;
@@ -13236,8 +13144,8 @@
       return role;
     }
     if (NAV_ROLES.has(role)) return role;
-    const side2 = markSidebar(node, role, ctxScope, pos);
-    if (side2) return side2;
+    const side = markSidebar(node, role, ctxScope, pos);
+    if (side) return side;
     if (markHeaderNav(node, role, ctxScope, hinted, pos)) return "nav";
     if (inSide && isMenuLike(node, role, hinted)) return "menu";
     const data = markData(node, role, hinted, parentNode, parentRole);
@@ -16064,16 +15972,16 @@
     const yTop = (k) => numOr0(k.y);
     const ordered = [...rest].sort((a, b) => yTop(a) - yTop(b));
     if (ordered.length === 1) {
-      const side3 = accHeadSide(ordered[0]);
-      return side3 ? { kind: "c", side: side3, head: ordered[0], panel: null } : null;
+      const side2 = accHeadSide(ordered[0]);
+      return side2 ? { kind: "c", side: side2, head: ordered[0], panel: null } : null;
     }
     if (ordered.length !== 2) return null;
     const [head, panel] = ordered;
-    const side2 = accHeadSide(head);
+    const side = accHeadSide(head);
     const hd = dims2(head);
-    if (!side2 || !hd) return null;
+    if (!side || !hd) return null;
     if (yTop(panel) < yTop(head) + hd.h - 1 || !isAccPanel(panel)) return null;
-    return { kind: "b", side: side2, head, panel };
+    return { kind: "b", side, head, panel };
   }
   function markAccordion(node, role, hinted, parentNode, parentRole) {
     if (DATA_SELF_EXCLUDE.has(role) || !isFG(node)) return false;
@@ -16082,15 +15990,15 @@
     if (kids.length < 2 || kids.length > 20 || !inColumn(node, kids)) return false;
     let items = 0;
     let open = false;
-    let side2 = null;
+    let side = null;
     for (const k of kids) {
       const it = accItem(k);
       if (!it) {
         if (isHorizontalStrip(k)) continue;
         return false;
       }
-      if (side2 && side2 !== it.side) return false;
-      side2 = it.side;
+      if (side && side !== it.side) return false;
+      side = it.side;
       items++;
       if (it.kind === "b") open = true;
     }
@@ -19568,12 +19476,12 @@
       const seen = /* @__PURE__ */ new Map();
       for (const c of combos) seen.set(c.join("\0"), ((_d = seen.get(c.join("\0"))) != null ? _d : 0) + 1);
       const missing = [];
-      const walk3 = (i, acc2) => {
+      const walk3 = (i, acc) => {
         if (i === axes.length) {
-          if (!seen.has(acc2.join("\0"))) missing.push(acc2);
+          if (!seen.has(acc.join("\0"))) missing.push(acc);
           return;
         }
-        for (const v of axes[i].values) walk3(i + 1, [...acc2, v]);
+        for (const v of axes[i].values) walk3(i + 1, [...acc, v]);
       };
       if (axes.length) walk3(0, []);
       const dupes = [...seen.values()].filter((n) => n > 1).reduce((s, n) => s + n, 0);
@@ -19809,12 +19717,12 @@
     const found = [...seen.entries()].map(([combo, member]) => ({ combo, member, label: labelOf(tk.byMember[member]), isDefault: combo === defCombo }));
     const total = tk.axes.reduce((s, a) => s * a.values.length, 1);
     const missing = [];
-    const walk3 = (k, acc2) => {
+    const walk3 = (k, acc) => {
       if (k === tk.axes.length) {
-        if (!seen.has(acc2.join("."))) missing.push(labelOf(acc2));
+        if (!seen.has(acc.join("."))) missing.push(labelOf(acc));
         return;
       }
-      for (let v = 0; v < tk.axes[k].values.length; v++) walk3(k + 1, [...acc2, v]);
+      for (let v = 0; v < tk.axes[k].values.length; v++) walk3(k + 1, [...acc, v]);
     };
     if (tk.axes.length) walk3(0, []);
     return { found, missing, total };
@@ -22027,9 +21935,7 @@
   var sameCell = (a, b) => cellKey2(a) === cellKey2(b);
 
   // src/code.ts
-  perfLog("code.js start");
   figma.showUI(__html__, { width: UI_WIDTH, height: uiHeight("default"), themeColors: true });
-  perfLog("showUI called");
   figma.clientStorage.deleteAsync(UI_SIZE_KEY).catch(() => {
   });
   var selection = () => figma.currentPage.selection;
@@ -22455,10 +22361,8 @@
   }
   async function collectUsage(nodeIds) {
     var _a;
-    const __cu = Date.now();
     const roots = await resolveRoots(nodeIds);
     const { usage, scanned } = countUsage(roots);
-    perfLog(`collectUsage countUsage scanned=${scanned} ids=${usage.size}`, Date.now() - __cu);
     const local = new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id));
     const out = {};
     const libraryVars = [];
@@ -22490,7 +22394,6 @@
       })());
     }
     libraryVars.push(...await Promise.all(libJobs));
-    perfLog(`collectUsage lookups lib=${libraryVars.length} deleted=${deletedIds.size}`, Date.now() - __cu);
     return { usage: out, libraryVars, deleted: countDeleted(roots, deletedIds), scanned };
   }
   async function collectVars() {
@@ -22554,7 +22457,7 @@
     if (n.includes("opacity")) return "opacity";
     return "other";
   }
-  perfTime("loadLicense", loadLicense).then(() => {
+  loadLicense().then(() => {
     postLicense();
     ticksSinceVerify = 0;
     if (cache && cache.userId === currentUserId() && evaluateLicense(cache, Date.now()).stale) {
@@ -22580,7 +22483,6 @@
   var selfSelect = false;
   function postSelection() {
     var _a, _b;
-    const __ps = Date.now();
     const sel = selection();
     let scanned = 0;
     let bindable = 0;
@@ -22601,7 +22503,6 @@
     const firstName = (_b = (_a = sel[0]) == null ? void 0 : _a.name) != null ? _b : "";
     const ids = sel.map((n) => n.id);
     post({ type: "SELECTION_STATE", count: sel.length, scanned, bindable, capped, selfSelect, firstName, ids });
-    perfLog(`postSelection count=${sel.length} scanned=${scanned}`, Date.now() - __ps);
     selfSelect = false;
   }
   figma.on("selectionchange", postSelection);
@@ -22633,7 +22534,7 @@
       progress: (p) => post(__spreadValues(__spreadValues({ type: "CG_APPLY_PROGRESS" }, rid(msg)), p))
     };
   }
-  var __onMessage = async (msg) => {
+  figma.ui.onmessage = async (msg) => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     try {
       switch (msg.type) {
@@ -23266,13 +23167,9 @@
           break;
         }
         case "PREVIEW_TEXT_STYLES": {
-          const __t0 = Date.now();
           const ptsRoots = await resolveRoots(msg.nodeIds);
           const wm = await withLocalMains(ptsRoots, sharedLocalMains(msg.reqId, msg.nodeIds, "pts", ptsRoots));
-          perfLog(`PREVIEW_TEXT_STYLES withLocalMains roots=${wm.roots.length}`, Date.now() - __t0);
-          const __t1 = Date.now();
           const r = await planExistingTextStyles(wm.roots);
-          perfLog(`PREVIEW_TEXT_STYLES planExistingTextStyles rows=${r.rows.length}`, Date.now() - __t1);
           const rows = wm.unitOf.size ? r.rows.map((row) => __spreadProps(__spreadValues({}, row), { mainIds: row.nodeIds.map((id) => {
             var _a2;
             return (_a2 = wm.unitOf.get(id)) != null ? _a2 : null;
@@ -23576,15 +23473,6 @@
       }
     } catch (err) {
       post({ type: "ERROR", message: err instanceof Error ? err.message : String(err), op: msg == null ? void 0 : msg.type, reqId: msg == null ? void 0 : msg.reqId });
-    }
-  };
-  figma.ui.onmessage = async (msg) => {
-    const s = Date.now();
-    perfLog(`msg ${msg.type} start`);
-    try {
-      await __onMessage(msg);
-    } finally {
-      perfLog(`msg ${msg.type} end`, Date.now() - s);
     }
   };
 })();

@@ -1,9 +1,6 @@
 /* ============================================================
    ui.ts — iframe UI 로직 (postMessage 송수신, 폼 상태)
    ============================================================ */
-import { perfLog, perfSide } from './lib/perf'; // B.149 측정판
-perfSide('ui');
-perfLog(`ui script start (iframe navigation +${Math.round(performance.now())}ms)`);
 import type { UiToCode, CodeToUi, RenameNode, BindCandidate, BindSkip, VarUpdateError, TokenState, RoleRow, ExistingStyleSig, MainUnitInfo, DarkListRow } from './shared/messages';
 import { type DraftToken, alphaPct } from './lib/tokens';
 import { t, setUndoKey, hasString } from './lib/i18n';
@@ -42,7 +39,6 @@ function send(msg: UiToCode): void {
   // 고치기 저장은 '다시 시도'로 다시 보내지 않는다(옛 base로 다시 보내면 안 된다 — 팝업 안에서 다룬다).
   // 컴포넌트 만들기의 조용한 선택 읽기(CG_PEEK)도 대상이 아니다(generator.md §3.1 ③). 그림 찍기(CG_THUMBS · §3.8 ④)도. Arrange variants 읽기(AV_PEEK)도(ia-v4 §4.12 ②).
   if (msg.type !== 'CANCEL' && msg.type !== 'UPDATE_VARIABLE' && msg.type !== 'CG_PEEK' && msg.type !== 'CG_THUMBS' && msg.type !== 'AV_PEEK' && msg.type !== 'FONT_WAIT_RESET') lastSentMsg = msg;
-  perfLog(`send ${msg.type}`);
   opSent(msg); // 최소화 진행 테두리(§4.9) — 사용자가 일으킨 작업만 센다
   parent.postMessage({ pluginMessage: msg }, '*');
 }
@@ -1308,7 +1304,6 @@ let wizBindPending = false;
 window.addEventListener('message', (event: MessageEvent) => {
   const m = (event.data as { pluginMessage?: CodeToUi }).pluginMessage;
   if (!m) return;
-  if (!/PROGRESS/.test(m.type)) perfLog(`recv ${m.type}`); // B.149 측정판
   // 바인딩 진행률(UX6)은 마법사 자체 진행바로 표시(‘적용’ 탭 진행바는 안 보임).
   if (!wizardWaiter) return;
   // 오류/유료요구는 그 단계의 reqId일 때만 단계 실패(ia-v4 §4.11a ① — 다른 요청의 오류는 메인 처리기로).
@@ -4840,8 +4835,6 @@ requestPrereq(); // #11: 단계 전제 상태
 send({ type: 'GET_LICENSE' });
 send({ type: 'GET_SETTINGS' }); // #19: 기준 크기·맥락 깊이는 파일에 기억된 값으로 시작
 refreshDarkPrereq(); // 응답 전 ‘불러오는 중…’ 안내(오안내 ‘토큰 생성으로’ 방지)
-perfLog('ui init done');
-requestAnimationFrame(() => perfLog('ui first frame'));
 
 // #11: 전제 안내의 ‘토큰 생성으로’ 바로가기.
 

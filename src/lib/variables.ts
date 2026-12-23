@@ -4,7 +4,6 @@
    성능: 로컬 변수를 1회만 페치해 인덱스(Map)로 O(1) upsert.
    ============================================================ */
 import { t } from './i18n';
-import { perfLog } from './perf'; // B.149 측정판
 import { scopesOf, setScopes } from './hiddenScopes'; // S-3b Global 패널 숨김(ia-v4 §2.9b)
 import { explainError } from './errors';
 import {
@@ -2132,14 +2131,8 @@ function textStyleFor(t: TextNode, styleByKey: Map<string, TextStyle | null>): T
  */
 export async function planExistingTextStyles(nodes: readonly SceneNode[]): Promise<{ rows: TextStylePlanRow[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys: number }> {
   const skipReasons: Record<TextStyleSkipReason, number> = { hasStyle: 0, noStyle: 0, ambiguous: 0, mixed: 0, instance: 0 };
-  let __t = Date.now();
-  const __lap = (n: string): void => { const x = Date.now(); perfLog(`planExistingTextStyles · ${n}`, x - __t); __t = x; };
-  const __remote = await remoteTextStyles(nodes);
-  __lap(`remoteTextStyles n=${__remote.length}`);
-  const styleByKey = await textStyleIndex(__remote);
-  __lap('textStyleIndex');
+  const styleByKey = await textStyleIndex(await remoteTextStyles(nodes));
   const { texts, inInstance } = planTexts(nodes);
-  __lap(`planTexts texts=${texts.length}`);
   skipReasons.instance += inInstance.length;
   const rows = new Map<string, TextStylePlanRow>();
   const noStyle: TextNode[] = [];
@@ -2150,10 +2143,7 @@ export async function planExistingTextStyles(nodes: readonly SceneNode[]): Promi
     row.nodeIds.push(t.id);
     rows.set(r.id, row);
   }
-  __lap('textStyleFor loop');
-  const __nk = await newTextStyleKeys(noStyle);
-  __lap(`newTextStyleKeys noStyle=${noStyle.length}`);
-  return { rows: [...rows.values()], skipReasons, newKeys: __nk };
+  return { rows: [...rows.values()], skipReasons, newKeys: await newTextStyleKeys(noStyle) };
 }
 /**
  * 새 Text Style 줄의 u(IA v4 §4.1b B.101 HS-D4) — 같은 값 스타일이 없는 글자의 서로 다른 `tsSig` 수.

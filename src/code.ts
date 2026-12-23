@@ -1,9 +1,7 @@
 /* ============================================================
    code.ts — 샌드박스 엔트리 & 메시지 라우터 (모든 figma.* 호출 지점)
    ============================================================ */
-import { perfLog, perfTime } from './lib/perf'; // B.149 측정판
 import { createSharedRead } from './lib/sharedMains';
-perfLog('code.js start');
 import type { UiToCode, CodeToUi, RenameChange, VarInfo, VarMode, VarUpdateError, RoleRow, TokenState } from './shared/messages';
 import { post } from './shared/messages';
 import { t } from './lib/i18n'; // 화면에 보이는 문구는 i18n 한 곳에서(PR 4) — 플러그인 쪽도 같은 표를 쓴다
@@ -48,7 +46,6 @@ import { sameScopes } from './lib/scopes';
 /* IA v3: 창은 560 × 510 고정(2026-12-01 W-D1 → 560 × 570, 2026-11-06 가로 400 → 480, 2026-11-12 V2 480 → 560), [—]로 최소화(140 × 104, 펼치기 버튼만). 높이 전환(660 ↔ 860)과 넓은 창(760)은 없앴다.
    최소화는 기억하지 않는다 — 다시 열면 늘 펼친 크기다. 긴 목록은 패널 body가 스크롤한다(#18). */
 figma.showUI(__html__, { width: UI_WIDTH, height: uiHeight('default'), themeColors: true });
-perfLog('showUI called');
 // 예전 높이 전환이 남긴 저장값('large')은 더 이상 쓰지 않는다 — 지워 둔다.
 figma.clientStorage.deleteAsync(UI_SIZE_KEY).catch(() => {});
 
@@ -582,10 +579,8 @@ async function deletedVarIds(roots: readonly SceneNode[]): Promise<Set<string>> 
  * 삭제된 변수 자리 수는 연결 풀기와 같은 자리(deletedBindings)로 센다.
  */
 async function collectUsage(nodeIds: readonly string[] | undefined): Promise<Omit<Extract<CodeToUi, { type: 'USAGE_RESULT' }>, 'type' | 'reqId'>> {
-  const __cu = Date.now();
   const roots = await resolveRoots(nodeIds);
   const { usage, scanned } = countUsage(roots);
-  perfLog(`collectUsage countUsage scanned=${scanned} ids=${usage.size}`, Date.now() - __cu);
   const local = new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id));
   const out: Record<string, { places: number; layers: number }> = {};
   const libraryVars: LibraryVar[] = [];
@@ -611,7 +606,6 @@ async function collectUsage(nodeIds: readonly string[] | undefined): Promise<Omi
     })());
   }
   libraryVars.push(...(await Promise.all(libJobs))); // 순서는 지금 그대로(usage 순)
-  perfLog(`collectUsage lookups lib=${libraryVars.length} deleted=${deletedIds.size}`, Date.now() - __cu);
   return { usage: out, libraryVars, deleted: countDeleted(roots, deletedIds), scanned };
 }
 
@@ -680,7 +674,7 @@ function kindOf(v: Variable): TokenKind {
   return 'other';
 }
 
-perfTime('loadLicense', loadLicense).then(() => {
+loadLicense().then(() => {
   postLicense();
   // 캐시가 오래됐으면 UI에 백그라운드 재검증 요청(서버 호출은 UI에서). 로그인돼 있고 캐시 주인이 지금 사용자일 때만(B.126 LA-D6).
   ticksSinceVerify = 0; // 열 때 칸 수 = 0(보냈든 안 보냈든 — LK-D3)
@@ -718,7 +712,6 @@ function isBindableCandidate(n: SceneNode): boolean {
 let selfSelect = false;
 
 function postSelection(): void {
-  const __ps = Date.now();
   const sel = selection();
   let scanned = 0;
   let bindable = 0;
@@ -741,7 +734,6 @@ function postSelection(): void {
   const firstName = sel[0]?.name ?? '';
   const ids = sel.map((n) => n.id);
   post({ type: 'SELECTION_STATE', count: sel.length, scanned, bindable, capped, selfSelect, firstName, ids });
-  perfLog(`postSelection count=${sel.length} scanned=${scanned}`, Date.now() - __ps);
   selfSelect = false;
 }
 figma.on('selectionchange', postSelection);
@@ -777,7 +769,7 @@ function cgApplyIo(msg: { reqId?: number }): ApplyIo {
   };
 }
 
-const __onMessage = async (msg: UiToCode) => {
+figma.ui.onmessage = async (msg: UiToCode) => {
   try {
     switch (msg.type) {
       case 'EXTRACT': {
@@ -1488,13 +1480,9 @@ const __onMessage = async (msg: UiToCode) => {
       case 'PREVIEW_TEXT_STYLES': {
         // 기존 스타일 연결 미리보기(IA v4 §4.2) — 쓰지 않는다.
         // ③ 연결 화면 — 메인 안 글자도 줄에, 글자마다 메인 단위 id(c를 셀 때 — ia-v3 §2.11 11번)
-        const __t0 = Date.now();
         const ptsRoots = await resolveRoots(msg.nodeIds);
         const wm = await withLocalMains(ptsRoots, sharedLocalMains(msg.reqId, msg.nodeIds, 'pts', ptsRoots)); // SP-D4
-        perfLog(`PREVIEW_TEXT_STYLES withLocalMains roots=${wm.roots.length}`, Date.now() - __t0);
-        const __t1 = Date.now();
         const r = await planExistingTextStyles(wm.roots);
-        perfLog(`PREVIEW_TEXT_STYLES planExistingTextStyles rows=${r.rows.length}`, Date.now() - __t1);
         const rows = wm.unitOf.size ? r.rows.map((row) => ({ ...row, mainIds: row.nodeIds.map((id) => wm.unitOf.get(id) ?? null) })) : r.rows;
         post({ type: 'TEXT_STYLES_PREVIEW', reqId: msg.reqId, rows, skipReasons: r.skipReasons, newKeys: r.newKeys }); // newKeys — 첫 화면 새 Text Style 줄(B.101 HS-D4)
         break;
@@ -1832,12 +1820,4 @@ const __onMessage = async (msg: UiToCode) => {
     post({ type: 'ERROR', message: err instanceof Error ? err.message : String(err), op: msg?.type, reqId: (msg as { reqId?: number } | undefined)?.reqId });
   }
 };
-figma.ui.onmessage = async (msg: UiToCode) => {
-  const s = Date.now();
-  perfLog(`msg ${msg.type} start`);
-  try {
-    await __onMessage(msg);
-  } finally {
-    perfLog(`msg ${msg.type} end`, Date.now() - s);
-  }
-};
+

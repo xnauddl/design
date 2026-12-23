@@ -2358,17 +2358,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   };
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // src/lib/perf.ts
-  var t0 = Date.now();
-  var side = "code";
-  function perfSide(s) {
-    side = s;
-  }
-  function perfLog(label, ms) {
-    const now = Date.now();
-    console.log(`[DSL perf] ${side} t=${now % 1e6} +${now - t0}ms ${label}${ms != null ? ` (${ms}ms)` : ""}`);
-  }
-
   // src/lib/i18n.ts
   var STRINGS = {
     // 공통 진행/상태
@@ -4097,15 +4086,15 @@ button.ds-tag { border: 0; cursor: pointer; }
       const fallbackers = [];
       const byKeySide = /* @__PURE__ */ new Map();
       for (const x of losers) {
-        const side2 = info.get(x.hex).l > x.ownerL ? "lighter" : "darker";
-        const key = `${x.stepName}|${side2}`;
+        const side = info.get(x.hex).l > x.ownerL ? "lighter" : "darker";
+        const key = `${x.stepName}|${side}`;
         byKeySide.set(key, [...(_c = byKeySide.get(key)) != null ? _c : [], x]);
       }
       for (const [key, xs] of byKeySide) {
-        const side2 = key.endsWith("|lighter") ? "lighter" : "darker";
+        const side = key.endsWith("|lighter") ? "lighter" : "darker";
         const sorted = [...xs].sort((a, b) => Math.abs(info.get(a.hex).l - a.ownerL) - Math.abs(info.get(b.hex).l - b.ownerL) || cmpHex(a.hex, b.hex));
         const first = sorted[0];
-        const mid = midSteps(first.step)[side2];
+        const mid = midSteps(first.step)[side];
         if (mid != null) {
           const m = nameOf(first.fam, mid);
           wants.set(m, [...(_d = wants.get(m)) != null ? _d : [], { hex: first.hex, refL: stepRefL(mid) }]);
@@ -6683,11 +6672,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     const own = cols.find((c) => c.id === self.collectionId);
     const tier = (_a3 = own == null ? void 0 : own.tier) != null ? _a3 : 0;
     const groups = [];
-    for (const side2 of sidebarCollections(cols, vars, null, /* @__PURE__ */ new Set())) {
-      const badge = tierBadge(side2.collection);
-      for (const g of side2.groups) {
-        const rows = vars.filter((v) => v.collectionId === side2.collection.id && groupKey(v.collectionId, v.name) === g.key && v.id !== self.id && v.type === self.type && matchesQuery(v.name, query2) && !reaches(v.id, self.id, vars));
-        if (rows.length) groups.push({ collection: side2.collection, label: `${badge} ${side2.collection.name} \u203A ${g.label}`, path: g.path, rows });
+    for (const side of sidebarCollections(cols, vars, null, /* @__PURE__ */ new Set())) {
+      const badge = tierBadge(side.collection);
+      for (const g of side.groups) {
+        const rows = vars.filter((v) => v.collectionId === side.collection.id && groupKey(v.collectionId, v.name) === g.key && v.id !== self.id && v.type === self.type && matchesQuery(v.name, query2) && !reaches(v.id, self.id, vars));
+        if (rows.length) groups.push({ collection: side.collection, label: `${badge} ${side.collection.name} \u203A ${g.label}`, path: g.path, rows });
       }
     }
     const rank = (g) => {
@@ -11646,12 +11635,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
 
   // src/ui.ts
-  perfSide("ui");
-  perfLog(`ui script start (iframe navigation +${Math.round(performance.now())}ms)`);
   var lastSentMsg = null;
   function send(msg) {
     if (msg.type !== "CANCEL" && msg.type !== "UPDATE_VARIABLE" && msg.type !== "CG_PEEK" && msg.type !== "CG_THUMBS" && msg.type !== "AV_PEEK" && msg.type !== "FONT_WAIT_RESET") lastSentMsg = msg;
-    perfLog(`send ${msg.type}`);
     opSent(msg);
     parent.postMessage({ pluginMessage: msg }, "*");
   }
@@ -12902,7 +12888,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   window.addEventListener("message", (event) => {
     const m = event.data.pluginMessage;
     if (!m) return;
-    if (!/PROGRESS/.test(m.type)) perfLog(`recv ${m.type}`);
     if (!wizardWaiter) return;
     if (m.type === "ERROR" || m.type === "PREMIUM_REQUIRED") {
       if (m.reqId !== wizardWaiter.reqId) return;
@@ -16301,8 +16286,6 @@ button.ds-tag { border: 0; cursor: pointer; }
   send({ type: "GET_LICENSE" });
   send({ type: "GET_SETTINGS" });
   refreshDarkPrereq();
-  perfLog("ui init done");
-  requestAnimationFrame(() => perfLog("ui first frame"));
   var TABS = ["select", "variables", "tools"];
   var activeTab = "select";
   var selSub = "home";
@@ -18839,13 +18822,13 @@ ${g.key}`;
       d.title = label;
       return d;
     };
-    for (const side2 of sides) {
-      const c = side2.collection;
+    for (const side of sides) {
+      const c = side.collection;
       const open = sideOpen.has(c.id);
       const d = mkRow(`side:col:${c.id}`, 1, c.name, { expanded: open, cur: c.id === selCol });
       const badge = tierBadge(c);
       const why = tierWhyText(c);
-      d.setAttribute("aria-label", t("list.sideColAria", { name: c.name, badge, num: String(side2.total) }) + (why ? `, ${why}` : ""));
+      d.setAttribute("aria-label", t("list.sideColAria", { name: c.name, badge, num: String(side.total) }) + (why ? `, ${why}` : ""));
       const b = document.createElement("span");
       b.className = "vs-badge ds-badge";
       b.setAttribute("aria-hidden", "true");
@@ -18856,7 +18839,7 @@ ${g.key}`;
       nm.textContent = c.name;
       const n = document.createElement("span");
       n.className = "vs-num";
-      n.textContent = String(side2.total);
+      n.textContent = String(side.total);
       d.append(b, nm, n);
       wireSideRow(d, () => pickSide(c.id, null, `side:col:${c.id}`), c.id);
       nav.appendChild(d);
