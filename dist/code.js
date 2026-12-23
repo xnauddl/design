@@ -3261,7 +3261,7 @@
     "list.big": "Selection is large, so it isn't read automatically",
     "list.bigCount": "{n} {n#layer|layers}",
     "list.bigCountCapped": "{n}+ layers",
-    "list.read": "Read",
+    "list.read": "Scan",
     "list.sideColAria": "{name}, level {badge}, {num}",
     "list.noGroup": "(no group)",
     "list.rebase": "Read again",
@@ -3386,6 +3386,8 @@
     "av.run": "Arrange",
     "av.reading": "Reading selection\u2026",
     "av.block.none": "Select a component set or variant",
+    "av.noneHint": "Its variants then line up in a labeled grid",
+    // B.146 NS-D9 — 선택 없음일 때만
     "av.block.multi": "Select one component set",
     "av.block.notSet": "This isn't part of a component set",
     "av.block.remote": "Library set \u2014 open its file to arrange",
@@ -3461,6 +3463,8 @@
     "cg.readOnlyNote": "Analyzing doesn't change the file. Creating works on copies and keeps the originals.",
     "cg.reading": "Reading selection\u2026",
     "cg.pickFrame": "Select a frame on the canvas",
+    "cg.pickFrameHint": "Inner frames become components and sets",
+    // B.146 NS-D9 — 선택 없음일 때만
     "cg.oneFrame": "Only one frame can be analyzed",
     "cg.tooMany": "Too many layers \u2014 the limit is 2,000",
     "cg.peekError": "Couldn't read the selection \u2014 select again",
@@ -3863,7 +3867,7 @@
     "tools.tsReadFrom": " \xB7 text source",
     "tools.tsMakeLink": "Create & connect {k}",
     "tools.tsSelZero": "No text to use in the selection",
-    "tools.tsSelZeroHint": "Select other layers and \u201CRead\u201D again",
+    "tools.tsSelZeroHint": "Select other layers and \u201CScan\u201D again",
     "tools.tsSelReadFail": "Couldn't read selected text",
     "palette.seedLabel": "Base color",
     "palette.seedHex": "Base color hex",
@@ -3895,6 +3899,10 @@
     "v4.rebaseTipEmpty": "Nothing selected on the canvas \u2014 click for selection help",
     "v4.noSel": "Select layers on the canvas",
     "v4.noVarsFile": "No variables in this file yet",
+    "v4.noSelConnect": "Select layers to connect them to variables",
+    // B.146 NS-D1 — 상태 2 카드 제목
+    "v4.noSelStart": "No selection?",
+    // B.146 NS-D2 — 링크 줄 앞 글
     "v4.reading": "Reading selection\u2026",
     "v4.libOnly": "Library variables only \xB7 connect in Figma's right panel",
     "v4.libSame": "{k} {k#spot|spots} match the library \u2014 connect in Figma",
@@ -4242,8 +4250,10 @@
     "extract.skipFraction": "Left out fractions like 26.67px \u2014 not step values",
     // 만들기 › 테마(역할 매핑 · 다크)
     "dark.prereqLoading": "Loading variables\u2026",
-    "dark.prereqNoVars": "No plugin Semantic \u2014 create some in \u201CSelection\u201D first",
-    "dark.gotoSelect": "Selection tab \u2192",
+    "dark.prereqNoVars": "No plugin Semantic \u2014 import JSON or select layers",
+    // B.146 NS-D6
+    "dark.gotoImport": "Import JSON \u2192",
+    // B.146 NS-D6
     "dark.modeAddedShort": "Dark mode added \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
     "dark.doneFill": "{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}",
@@ -16614,6 +16624,24 @@
   function writeDarkPick(v, rec) {
     setData(v, DARK_PICK_KEY, JSON.stringify(rec));
   }
+  function isImported(v) {
+    try {
+      const fn = v.getPluginData;
+      return typeof fn === "function" && fn.call(v, IMPORTED_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  var skipManual = (v) => isManualVar(v) && !isImported(v);
+  function recordImportedDark(v, semantic, modeId) {
+    var _a, _b;
+    if (v.resolvedType !== "COLOR" || modeId === semantic.defaultModeId) return;
+    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    if (!dm || dm.modeId !== modeId) return;
+    const rec = pruneRecord(readDarkPick(v), new Set(semantic.modes.map((m) => m.modeId)));
+    rec[modeId] = { l: (_a = cellKey(v.valuesByMode[semantic.defaultModeId])) != null ? _a : "", d: (_b = cellKey(v.valuesByMode[modeId])) != null ? _b : "", by: "user" };
+    writeDarkPick(v, rec);
+  }
   function pruneRecord(rec, modeIds) {
     const out = {};
     for (const [k, e] of Object.entries(rec)) if (modeIds.has(k) && e && typeof e === "object") out[k] = e;
@@ -16648,7 +16676,7 @@
     const byId = new Map(vars.map((v) => [v.id, v]));
     const pre = [];
     for (const r of vars) {
-      if (r.variableCollectionId !== semantic.id || r.resolvedType !== "COLOR" || isManualVar(r)) continue;
+      if (r.variableCollectionId !== semantic.id || r.resolvedType !== "COLOR" || skipManual(r)) continue;
       const L = r.valuesByMode[semantic.defaultModeId];
       if (!isVariableAlias(L)) continue;
       const g = byId.get(L.id);
@@ -16727,7 +16755,7 @@
   function matchCandidates(global, vars) {
     const out = [];
     for (const v of vars) {
-      if (v.variableCollectionId !== global.id || v.resolvedType !== "COLOR" || isManualVar(v) || v.name.startsWith("dark/")) continue;
+      if (v.variableCollectionId !== global.id || v.resolvedType !== "COLOR" || skipManual(v) || v.name.startsWith("dark/")) continue;
       const val = v.valuesByMode[global.defaultModeId];
       if (opaqueColor(val)) out.push({ v, hex: rgbToHex(val) });
     }
@@ -16876,7 +16904,7 @@
     const h = hex8(col);
     const same = vars.filter((v) => v.variableCollectionId === global.id && v.resolvedType === "COLOR" && hex8(v.valuesByMode[global.defaultModeId]) === h);
     if (same.some((v) => v.id === x.id)) return { use: x };
-    const plain = same.filter((v) => !isManualVar(v) && !v.name.startsWith("dark/")).sort((a, b) => cmpStr3(a.name, b.name));
+    const plain = same.filter((v) => !skipManual(v) && !v.name.startsWith("dark/")).sort((a, b) => cmpStr3(a.name, b.name));
     const rest = same.filter((v) => !plain.includes(v)).sort((a, b) => cmpStr3(a.name, b.name));
     const first = (_a = plain[0]) != null ? _a : rest[0];
     return first ? { use: first } : { make: col };
@@ -18488,6 +18516,7 @@
             continue;
           }
           target.setValueForMode(mid, value);
+          if (r.tier === "semantic") recordImportedDark(target, col, mid);
           if (r.group === "diff") res.updated++;
           else res.created++;
         } else if (r.group === "diff" && exVar) {
@@ -18503,7 +18532,7 @@
           if (r.description) v.description = r.description;
           const pd2 = v;
           (_f = pd2.setPluginData) == null ? void 0 : _f.call(pd2, MANUAL_KEY, "1");
-          if (r.tier === "semantic") (_g = pd2.setPluginData) == null ? void 0 : _g.call(pd2, IMPORTED_KEY, "1");
+          (_g = pd2.setPluginData) == null ? void 0 : _g.call(pd2, IMPORTED_KEY, "1");
           made.set(r.name, v);
           res.created++;
         }

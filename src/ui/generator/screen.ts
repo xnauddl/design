@@ -518,6 +518,7 @@ export function createGenerator(ctx: CgCtx) {
       row.textContent = text;
       lock = text;
     }
+    $('cgPickHint').hidden = !!f || peek === null || peek.reason !== 'none'; // B.146 NS-D9 — 아무것도 고르지 않았을 때만
     const btn = $('btnCgAnalyze');
     if (analyzeReq && analyzeSlot === 'cgStatus') { btn.textContent = t('cg.analyzing'); lockBtn(btn, t('cg.analyzing')); return; }
     btn.textContent = t('cg.analyze');
