@@ -5427,7 +5427,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - **MG-D3(Q3 A) 중복 = 같은 컬렉션 · 같은 타입 · 모든 모드의 값이 같음.** 아래 "같은 값의 기준"(MG-D10 · MG-D11)이 정본이다. 컬렉션이 다르면 값이 같아도 묶지 않는다(Global과 Semantic을 섞지 않는다).
 - **MG-D4(Q4 A) 남길 것 = 가장 많이 쓰인 것(바꿀 수 있음) · 나머지는 연결을 옮긴 뒤 지운다.**
 - **MG-D5(Q5 A) 찾기는 무료, 합치기는 Pro.** 찾기 · 목록 · [Select layers]는 무료, [Merge]만 Pro. 변수 탭 [안 쓰는 변수 찾기] · 지우기는 지금처럼 무료(`docs/unused-vars.md` — 바뀌지 않음).
-- **MG-D6(Q6 A) 라이브러리(원격) 변수 · 스타일은 합치지 않는다 + 경고 한 줄을 늘 보인다.** 원격 변수 · 스타일은 목록에 넣지 않는다(남길 것으로도 지울 것으로도). 경고(주황 띠 — §2.8 주의 띠, 탭 아래 · 목록 위): "Other files using this library lose connections to removed items"(`mg.libWarn` — EN-P4 마침표 없음). **늘** = 읽는 중 · 오류 · 빈 상태 · 목록 · 실행 중 · 결과 모두에서 보인다.
+- **MG-D6(Q6 A) 라이브러리(원격) 변수 · 스타일은 합치지 않는다 + 경고 한 줄을 늘 보인다.** 원격 변수 · 스타일은 목록에 넣지 않는다(남길 것으로도 지울 것으로도). 경고(주황 띠 — §2.8 주의 띠, 탭 아래 · 목록 위): "Files using this library lose removed items"(`mg.libWarn` — 7단어 · EN-P4 마침표 없음 · EN-P5 8단어 이하). **늘** = 읽는 중 · 오류 · 빈 상태 · 목록 · 실행 중 · 결과 모두에서 보인다.
 - **MG-D7(보완) 미리 보기 뒤에만 실행:** 목록에 묶음마다 **남길 이름 · 지울 이름 · 옮길 연결 수(쓰임 수 — 아래)**를 보인 뒤에만 [Merge]를 누를 수 있다(읽기가 끝나기 전 · 켠 묶음 0이면 잠김).
 - **MG-D8(보완) ⌘Z 한 번으로 합치기 전체가 돌아간다:** 한 번의 [Merge] 실행에서 연결 옮기기 · 별칭 옮기기 · 지우기 사이에 `commitUndo`를 부르지 않고, 실행 끝에 **한 번만** 부른다(실패한 묶음을 되돌린 쓰기도 같은 한 묶음에 든다).
 - **MG-D9(보완) 별칭 먼저 옮기고 지운다:** 다른 변수(어느 컬렉션이든 · 어느 모드든)의 값이 지울 변수를 가리키면, 그 모드 값을 남길 변수를 가리키는 별칭으로 바꾼 **뒤에** 지운다.
@@ -5451,9 +5451,8 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 ┌──────────────────────────────────────────────────────────┐
 │ ‹  Merge duplicates                         Read again   │ 도구 공통 머리(S-6c1 ①) · 링크는 읽은 뒤
 │ [ Variables 7 ] [ Styles 3 ]                             │ 탭 알약(VF-D36 모양) — 숫자 = 묶음 수
-│ ⚠ Other files using this library lose connections to     │ 주의 띠(주황 · 늘 — MG-D6)
-│   removed items                                          │
-│ Same value in every mode · pick one to keep              │ 안내 한 줄(회색 11px — mg.sumVars)
+│ ⚠ Files using this library lose removed items            │ 주의 띠(주황 · 늘 — MG-D6)
+│ Same value in every mode — pick one                      │ 안내 한 줄(회색 11px — mg.sumVars)
 │ ──────────────────────────────────────────────────────── │ 머리 줄: 배경 없음 · 위 1px 선(§2.8 트리 3화면 줄)
 │ ● #3B82F6 · Brand · 3 variables      [⌖]           (on)  │ 묶음 머리 줄 — 견본 · 값 · 컬렉션 · 수 · 고르기 · 스위치
 │    ◉ color/blue/500          128 uses   Keep              │ 남길 것(라디오 켬) — 초록 "Keep"
@@ -5469,13 +5468,13 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **안내 한 줄:** Variables 탭 "Same value in every mode · pick one to keep"(`mg.sumVars`) · Styles 탭 "Same properties · pick one to keep"(`mg.sumStyles`) — 마침표 없음(EN-P4). 묶음이 0이면 숨긴다.
-- **탭:** Variables · Styles 두 알약(`mg.tabVars` "Variables {n}" · `mg.tabStyles` "Styles {n}", n = 그 탭 묶음 수). 처음엔 Variables. 탭을 바꿔도 다시 읽지 않는다(한 번 읽어 둘 다 채운다). 켬 · 남길 것 고르기는 탭마다 따로 기억한다. 다시 읽으면 켬은 기본(켬)으로 돌아가고, 남길 것은 MG-P5 끝 규칙(묶음 열쇠 + id로 남은 것만 기억)을 따른다.
-- **읽기 때:** 화면에 들어올 때마다 · [Read again] · 실행 결과의 [Done]. **무료도 읽는다**(MG-D5 — `toolRead()`의 다크 · 텍스트 스타일 `!isPaid` 막음에 이 화면을 넣지 않는다, `stv`와 같음). 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로 — `toolDeferred`). 읽기는 쓰지 않는다. **MG-P7 다른 때에는 읽지 않는다:** 플러그인 작업 직후 · 창에 다시 들어옴 · 펼침(`readScreen` — `ui.ts` 4752의 `toolRead()` 줄)에는 이 화면을 넣지 않는다(파일 전체를 훑는 무거운 읽기라 창 포커스마다 돌지 않게, 실행 직후 다시 읽기가 결과를 덮지 않게 — 들어올 때 미룬 읽기는 예외로 한다). 읽는 중 · 실행 중 · 결과 화면이면 어떤 길로도 다시 읽지 않는다(`stvReading` 꼴 가드). 그 사이 파일이 바뀌어도 [Merge] ① 다시 읽기가 지킨다.
+- **안내 한 줄:** Variables 탭 "Same value in every mode — pick one"(`mg.sumVars`) · Styles 탭 "Same properties — pick one"(`mg.sumStyles`) — "사실 — 할 일" 꼴 · 마침표 없음(EN-P4). **켤 수 있는 묶음**이 0이면 숨긴다(건너뜀만 있을 때도 숨김).
+- **탭:** Variables · Styles 두 알약(`mg.tabVars` "Variables {n}" · `mg.tabStyles` "Styles {n}", n = 그 탭 묶음 수). 처음엔 Variables. 탭을 바꿔도 다시 읽지 않는다(한 번 읽어 둘 다 채운다). 켬 · 남길 것 고르기는 탭마다 따로 기억한다. 다시 읽으면 켬은 기본(켤 수 있는 묶음은 켬 — 건너뜀에서 올라왔던 묶음도 다시 읽으면 켬)으로 돌아가고, 남길 것은 MG-P5 끝 규칙(묶음 열쇠 + id로 남은 것만 기억)을 따른다.
+- **읽기 때:** 화면에 들어올 때마다 · [Read again] · 실행 결과의 [Done]. **무료도 읽는다**(MG-D5 — `toolRead()`의 다크 · 텍스트 스타일 `!isPaid` 막음에 이 화면을 넣지 않는다, `stv`와 같음). 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로 — `toolDeferred`). 읽기는 쓰지 않는다. **MG-P7 다른 때에는 읽지 않는다:** 플러그인 작업 직후 · 창에 다시 들어옴 · 펼침(`readScreen` — `ui.ts` 4752의 `toolRead()` 줄)에는 이 화면을 넣지 않는다(파일 전체를 훑는 무거운 읽기라 창 포커스마다 돌지 않게, 실행 직후 다시 읽기가 결과를 덮지 않게 — 들어올 때 미룬 읽기는 예외로 한다). 결과 화면 · 실행 중이면 다시 읽지 않고(`stvRead`의 가드 꼴), 읽는 중이면 새 읽기를 시작하지 않는다(새 가드). 미룬 읽기 풀기(`ui.ts` 4622 조건)에 `'merge'`를 더한다. 그 사이 파일이 바뀌어도 [Merge] ① 다시 읽기가 지킨다.
 - **읽는 동안:** 목록 자리에 진행 띠(§2.8 파랑 띠 + 도는 고리) "Reading file… page {done} / {total}"(`unused.reading` — 같은 걷기라 같은 키, 페이지를 불러오는 동안은 "Loading pages…" `unused.loading`) · [Cancel](`common.cancel`, 띠 안 오른쪽 — `CANCEL{op: 'merge-read'}` → 플러그인 `mergeCancel` 깃발(안 쓰는 변수 `unusedCancel`과 따로), 멈추면 목록 없이 "Reading stopped"(`mg.readStopped`) + [Read again]). 파일 전체를 읽는다 — 안 쓰는 변수 찾기와 같은 길(`loadAllPagesAsync` 뒤 모든 페이지 · 숨김 · 인스턴스 안쪽까지, 2000개마다 양보 — `unusedVars.ts` `scanUnusedVariables`의 걷기를 함께 쓰도록 나눈다).
 - **묶음 머리 줄(높이 32):** 견본(색 = 동그라미 16 · 숫자 = 없음 · 글자 스타일 = "Aa" · 효과 = 그림자 아이콘) · **값 글**(아래) · 컬렉션 이름(변수만) · "{n} variables"/"{n} styles"(`mg.nVars` · `mg.nStyles`) · [⌖] 고르기(아이콘 Lucide `crosshair` · 툴팁 · 접근성 이름 "Select layers"(`mg.select`)) · 스위치(`bv-switch`, 기본 켬). 묶음 사이는 위 1px 선만(§2.8 — 카드 안 카드 없음, 배경 · 테두리 없음).
   - 값 글: 색은 기본 모드 hex(투명도 < 1이면 " {a}%"), 숫자는 기본 모드 값, 글은 기본 모드 글(말줄임), 참거짓은 "true"/"false", **별칭이면 "→ {가리키는 변수 이름}"**, 모드가 둘 이상이면 끝에 " · {m} modes"(`mg.modes`). 스타일은 색 = 첫 칠 hex(칠이 여럿이면 " +{k}") · 글자 = "{글꼴} {크기}/{줄 높이}" · 효과 = 첫 효과 종류 이름 + " +{k}".
-- **줄(묶음 안 — 높이 28 · 들여쓰기 16):** 라디오 · 이름(말줄임 · 툴팁 전체 이름) · "{u} {u#use|uses}"(`mg.uses` — u = 아래 "쓰임 수") · 오른쪽 끝 상태: 남길 것은 초록 "Keep"(`mg.keep`), 지울 것은 회색 "Remove"(`mg.remove` — 옮길 수는 왼쪽 "{u} uses"가 그대로 보인다). 라디오를 누르면 남길 것이 바뀌고 같은 묶음의 상태 글 · 아래 고정 줄 수가 바로 다시 계산된다(다시 읽지 않음). 줄 접근성 이름 = "{이름}, {u} uses, {상태 글}".
+- **줄(묶음 안 — 높이 28 · 들여쓰기 16):** 라디오 · 이름(말줄임 · 툴팁 전체 이름) · "{u} {u#use|uses}"(`mg.uses` — u = 아래 "쓰임 수") · 오른쪽 끝 상태: 남길 것은 초록 "Keep"(`mg.keep`), 지울 것은 회색 "Remove"(`mg.remove` — 옮길 수는 왼쪽 "{u} uses"가 그대로 보인다). 라디오를 누르면 남길 것이 바뀌고 같은 묶음의 상태 글 · 아래 고정 줄 수가 바로 다시 계산된다(다시 읽지 않음). 줄 접근성 이름 = "{이름}, {u} {u#use|uses}, {상태 글}".
 - **[⌖] Select layers:** 그 묶음에서 **지울 것**(지금 남길 것 빼고)을 쓰는 레이어를 고른다 — 읽기 때 모은 레이어 id를 `SELECT_NODES`로 보낸다(지금 페이지만 · 200개 상한 · 조상 빼기 — RS-D1 · SD-D7 그대로, 결과 알림도 `select.*` 그대로). 지울 것을 쓰는 레이어가 0이면 잠김(`aria-disabled`). 무료도 된다.
 - **아래 고정 줄:** 왼쪽 요약 "Remove {r} · reconnect {l} {l#use|uses}"(`mg.sum` — r = 켠 묶음의 지울 것 수 합, l = 옮길 쓰임 수 합). 오른쪽 주 버튼 **[Merge {g} {g#group|groups}]**(`mg.run` — g = 켠 묶음 수). g = 0이면 잠김. **무료면** 버튼 글 앞에 🔒(`PAID_LOCK`) · 잠긴 주 버튼 모양(B.23 — 글자 옅게) · 누르면 실행하지 않고 `showPaidReason()`(상태 줄 `status.paid` · [라이선스 →]). 유료 상태는 화면에 있는 동안 바뀌면 바로 다시 그린다.
 - **묶음 순서:** 변수는 컬렉션 순(변수 탭 사이드바 순서) → 그 안에서 켤 수 있는 묶음의 지울 것 쓰임 합 큰 순 → 남길 것 이름 순. 스타일은 종류 Color → Text → Effect → 같은 규칙. 건너뜀 묶음은 그 뒤 "Skipped {k}"(`mg.skippedHead`) 머리 줄 아래 같은 순서로.
@@ -5504,6 +5503,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 **쓰임 수 · 옮길 연결 수**
 - 읽기 때 파일 전체(모든 페이지 · 숨김 · 인스턴스 안쪽)와 로컬 스타일 · 로컬 변수를 한 번 훑어 **연결 자리**를 모은다. 한 자리 = 레이어(또는 스타일 · 변수) 하나의 칸 하나.
   - **변수:** 한 자리 = 칸(필드) 하나. 레이어 `boundVariables`의 한 값 필드마다 1 · 배열 필드 `fills` · `strokes` · `effects` · `layoutGrids`는 원소의 필드마다 1(효과 하나에 color · radius · spread가 붙었으면 3. 원소 자신의 `boundVariables.color`와 노드 배열 쪽은 같은 칸이라 하나로) · **글자 레이어의 글자 필드(`fontSize` 등)와 `fills`는 구간으로만 센다**(노드 `boundVariables`의 글자 필드 · `textRangeFills`는 세지 않음 — 같은 연결을 두 번 세지 않게) · 글자 구간 연결(`getStyledTextSegments(['boundVariables', 'fills'])`의 구간마다 필드 1) · 컴포넌트 속성 연결(`boundVariables.componentProperties` · 속성 정의의 기본값 연결) · 프로토타입(`reactions` 안 변수) · 스타일 안 연결(칠 · 효과 · 격자 · 글자 필드마다 1) · **다른 변수의 별칭**(그 변수의 모드마다 1).
+  - 확장 컬렉션의 덮어쓴 값(`variableOverrides`)은 쓰임 수 u에 넣지 않고 MG-P6 이유(`mg.whyExt`) 판정에만 쓴다.
   - **스타일:** 레이어의 `fillStyleId` · `strokeStyleId` · `effectStyleId` · `textStyleId`마다 1. 글자 레이어의 `textStyleId` · `fillStyleId`는 **구간으로만**(`getStyledTextSegments(['textStyleId', 'fillStyleId'])`의 구간마다 1 — 노드 값은 세지 않음).
 - **쓰임 수 u** = 그 변수 · 스타일을 가리키는 자리 수(위 전부). **옮길 연결 수 l** = 지울 것 하나의 u(지울 것을 가리키는 자리는 모두 옮긴다). 아래 고정 줄 l = 켠 묶음 지울 것들의 u 합.
 - **MG-P5 남길 것 기본(MG-D4):** u가 가장 큰 것. 같으면 이름 코드 단위 순 첫째(같은 컬렉션 안이라 플러그인 · 사용자 순서는 없다). 사용자가 라디오로 바꾼 것은 다시 읽을 때까지 기억한다(묶음 열쇠 + 변수 id로 — 다시 읽어 그 id가 그 묶음에 없으면 기본으로).
@@ -5525,11 +5525,11 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
   1. **다시 읽기:** 파일 전체를 다시 훑어(읽기와 같은 걷기) 켠 묶음마다 지금 열쇠 · 구성원 · 자리를 다시 만든다. 묶음의 남길 것 · 지울 것 중 하나라도 없어졌거나 열쇠가 달라졌거나 MG-P6 이유가 새로 생겼으면 그 묶음은 쓰지 않고 결과 "Changed since read"(`mg.whyChanged`)로 센다. 자리 목록은 이 다시 읽기 것을 쓴다(읽기 때 수와 달라도 된다).
   2. **묶음마다** 아래 ③–⑥을 차례로(묶음 사이 양보 — 연결 묶음 크기와 같은 값).
   3. **변수 탭 — 자리 옮기기:** 지울 변수를 가리키는 자리를 남길 변수로 바꾼다. 순서는 **본체 먼저:** ⓐ 다른 변수의 별칭(MG-D9 — `setValueForMode(mode, createVariableAlias(keep))`) ⓑ 로컬 스타일 안 연결 ⓒ 인스턴스 밖 레이어 ⓓ 인스턴스 안쪽 레이어(id에 `;`) — ⓓ는 ⓒ 뒤에 **다시 읽어** 아직 지울 변수를 가리키는 자리만 바꾼다(본체를 바꾸면 덮어쓰지 않은 인스턴스는 따라오므로, 덮어쓰기를 새로 만들지 않으려고). 칸마다 쓰는 법은 연결과 같다: 한 값 필드 `setBoundVariable(field, keep)` · 칠 `setBoundVariableForPaint` · 효과 `setBoundVariableForEffect` · 격자 `setBoundVariableForLayoutGrid`(새 배열을 다시 넣음 — 칠 · 효과와 같은 꼴, 격자는 지금 `bind.ts`에 없는 새 코드) · 글자 구간 `setRangeBoundVariable(start, end, field, keep)` · 구간 칠 `setRangeFills`(구간 칠 배열의 연결을 바꿔). 스타일 필드는 `TextStyle.setBoundVariable` · `paints` · `effects` · `layoutGrids`를 고쳐 다시 넣는다.
-  - **글꼴(③ · ④ 공통):** 글자 레이어에 쓰기 전에 그 레이어의 모든 글꼴(`getStyledTextSegments(['fontName'])`)을 불러오고(`loadFontAsync` — `bind.ts` 글자 연결과 같음), 스타일 탭이면 남길 글자 스타일의 글꼴도 불러온다. 하나라도 못 불러오면 그 묶음은 ⑤처럼 실패.
+  - **글꼴(③ · ④ 공통):** 글자 레이어에 쓰기 전에 그 레이어의 모든 글꼴(`getStyledTextSegments(['fontName'])`)을 불러오고(`loadFontAsync` — `bind.ts` 글자 연결과 같은 시간 제한 포함, 넘으면 못 불러옴), 스타일 탭이면 남길 글자 스타일의 글꼴도 불러온다. 하나라도 못 불러오면 그 묶음은 ⑤처럼 실패.
   4. **스타일 탭 — 자리 옮기기(MG-D13):** 지울 스타일을 쓰는 레이어 칸을 남길 스타일 id로 바꾼다 — `setFillStyleIdAsync` · `setStrokeStyleIdAsync` · `setEffectStyleIdAsync` · `setTextStyleIdAsync` · 글자 구간 `setRangeTextStyleIdAsync` · `setRangeFillStyleIdAsync`. 같은 "본체 먼저 · 인스턴스 안쪽은 다시 읽어 남은 것만" 순서. 변수 연결은 손대지 않는다.
   5. **실패하면 되돌림(MG-D14):** ③ · ④ 중 하나라도 예외가 나면 그 묶음에서 **이미 바꾼 자리를 바꾸기 전 값으로 되돌리고**(바꿀 때마다 자리 · 전 값을 기록 — 되돌림은 거꾸로) 지우지 않는다. 결과 "Failed"로 세고 다음 묶음으로 간다. 되돌림까지 실패한 자리는 결과 "{f} failed" 툴팁에 수만 적는다("Couldn't restore {n} {n#use|uses}" `mg.restoreFail`).
-  6. **확인 뒤 지우기:** ①에서 모은 그 묶음 자리 목록 가운데 지울 것을 가리키던 자리가 ③ · ④에서 모두 바뀌었으면(이 실행의 기록으로 판단 — 다시 훑지 않는다) 지울 것을 `remove()`한다. 지우기가 예외면 ⑤처럼 그 묶음을 되돌리고 Failed.
-- 끝(`finally` — 쓰기가 한 번이라도 있었으면, 되돌린 쓰기 포함 · 묶음 밖 예외로 끝나도. B.134 RS-D2와 같은 꼴): `syncHiding`(S-3b — 변수 탭일 때) → **`commitUndo` 한 번**(MG-D8) → `postPrereq()`(두 탭 모두 — 이웃 `STV_RUN`과 같음) → `MERGE_RESULT`. 변수 표는 UI의 OPS 작업 직후 다시 읽기가 읽는다(이 화면 목록은 MG-P7로 다시 읽지 않음).
+  6. **확인 뒤 지우기:** ①에서 모은 그 묶음 자리 목록 가운데 지울 것을 가리키던 자리가 모두 "이번에 바꾼 자리" 또는 "ⓓ 다시 읽기에서 이미 남길 것을 가리킨 인스턴스 안쪽 자리(본체를 따라 바뀜)"이면(이 실행의 기록으로 판단 — 따로 다시 훑지 않는다) 지울 것을 `remove()`한다. 지우기가 예외면 ⑤처럼 그 묶음을 되돌리고 Failed.
+- 끝: `finally`(쓰기가 한 번이라도 있었으면, 되돌린 쓰기 포함 · 묶음 밖 예외로 끝나도 — B.134 RS-D2와 같은 꼴)에는 `syncHiding`(S-3b — 변수 탭일 때) → **`commitUndo` 한 번**(MG-D8)만 둔다. 정상으로 끝나면 그 뒤 `MERGE_RESULT` → `postPrereq()`(두 탭 모두 — `STV_RUN`과 같은 순서). 묶음 밖 예외면 결과 화면 없이 지금 오류 길(`ERROR` → 실패 Toast "{op} failed")로 끝나고 목록은 그대로 둔다. 변수 표는 UI의 OPS 작업 직후 다시 읽기가 읽는다(이 화면 목록은 MG-P7로 다시 읽지 않음).
 - **추정(실기에서 확인 — 부록 B.143 실기 칸):** ⌘Z 한 번이 지운 변수 · 스타일과 옮긴 연결을 모두 되살린다 · 인스턴스 안쪽을 본체 뒤에 다시 읽으면 덮어쓰지 않은 자리가 이미 남길 것을 가리킨다.
 
 **결과 — 같은 화면, 목록 자리에**
@@ -5537,7 +5537,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - 묶음마다 결과 줄(접힌 목록 — 처음 20묶음, 넘으면 "+{k} more" `mg.more`): 남길 이름(굵게) + 지운 이름들(줄 그음 · 회색) "→ {l} {l#use|uses}"(`mg.resMoved`).
 - 아래 줄 단추: [View variables](`mg.view` — 변수 탭일 때만, 변수 탭으로) · [Done](주 — 목록을 다시 읽는다).
 
-**말(EN-P1):** 화면에서 "merge"(합치기) · "keep"(남길 것) · "remove"(지울 것) · "use(s)"(쓰임 — 레이어 칸 · 스타일 칸 · 다른 변수의 별칭이 그 변수나 스타일을 가리키는 것 하나) · "reconnect"(쓰임을 남길 것으로 옮김 — 용어표 connect의 다시 하기, EN-D2 안). 금지 말 "link"는 쓰지 않는다. 레이어 곳 "spot"은 쓰지 않는다(레이어 곳이 아니라 스타일 · 별칭도 세는 쓰임 수라서). 주의 띠의 "connections"는 connect의 명사.
+**말(EN-P1):** 화면에서 "merge"(합치기) · "keep"(남길 것) · "remove"(지울 것) · "use(s)"(쓰임 — 레이어 칸 · 스타일 칸 · 다른 변수의 별칭이 그 변수나 스타일을 가리키는 것 하나) · "reconnect"(쓰임을 남길 것으로 옮김 — 용어표 connect의 다시 하기, EN-D2 안). 금지 말 "link"는 쓰지 않는다. 레이어 곳 "spot"은 쓰지 않는다(레이어 곳이 아니라 스타일 · 별칭도 세는 쓰임 수라서). 
 
 **원칙 문서(MG-D2):** `docs/invariants.md` §1-3과 `README.md` 원칙 3 끝에 한 문장을 더한다 — "예외: 도구 탭 Merge duplicates는 사용자가 [Merge]를 누를 때만 사용자 컬렉션 · 스타일을 고치고 지운다(ia-v4 §4.13 MG-D2)."
 
@@ -9303,8 +9303,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 정밀 시안(읽는 중 · 변수 목록 · 스타일 목록 · 건너뜀 묶음 · 무료 잠금 · 빈 상태 · 결과 · 실패 있는 결과) 사용자 확인
 - [ ] `src/lib/mergeDupes.ts`(순수): `mergeKeyOf` · `styleKeyOf` · 묶기 · 기본 남길 것(MG-P5) · 옮길 수 · 건너뜀 이유(MG-P6) + test(별칭 같은 대상/다른 대상 · 한 모드만 다름 · 별칭 vs 직접 값 · 소수 둘째 자리 · 효과 순서 · 보임만 다름 · 원격 제외 · 컬렉션 다름)
 - [ ] `unusedVars.ts` 걷기를 함께 쓰도록 나눔(안 쓰는 변수 찾기 동작 · 수 변화 없음 — 기존 test 그대로 통과)
-- [ ] `code.ts` `MERGE_READ` · `MERGE_PROGRESS` · `MERGE_PLAN` · `MERGE_RUN`(`requirePaid('merge')` · 새 `Feature` `'merge'`) · `MERGE_RESULT` — 다시 읽기 · 본체 먼저 · 인스턴스 안쪽 다시 읽기 · 묶음별 되돌림 · 확인 뒤 지우기 · 끝에 `commitUndo` 한 번
+- [ ] `code.ts` `MERGE_READ` · `PROGRESS{op: merge-read · merge-check · merge}` · `CANCEL{op: merge-read}` · `MERGE_PLAN` · `MERGE_RUN`(`requirePaid('merge')` · 새 `Feature` `'merge'`) · `MERGE_RESULT` — 다시 읽기 · 본체 먼저 · 인스턴스 안쪽 다시 읽기 · 묶음별 되돌림 · 확인 뒤 지우기 · 끝에 `commitUndo` 한 번
 - [ ] UI: 도구 줄(🔒) · 탭 · 주의 띠 · 묶음 줄 · 라디오 · [⌖] · 아래 줄 · 결과 · 화면 글 `tools.merge*` · `mg.*` · `op.merge`
+- [ ] `mg.undoHint`는 실기 ② 통과 뒤에만 넣는다(MG-P9 — 안 되면 빼고 사용자에게 다시 묻기)
 - [ ] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
 - [ ] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [ ] 실기(사용자, Figma): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)
