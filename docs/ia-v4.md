@@ -4340,6 +4340,39 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 
 **바뀌는 파일(구현 PR)**: `workers/verify/src/index.js`(머리 주석 · `LS_*` 상수 · `productConfig` · `isOwnProduct` · `lsCall` · `orderRefunded` → Polar 호출(JSON 본문) · 404 좁히기 · 묶음 이름 = `id` · `/admin/unbind`의 Polar 조회 · `ends_at` 지남 → `inactive` · `issueToken` 인자) · `wrangler.toml`(`[vars]` LS 셋 → `POLAR_ORGANIZATION_ID` · `POLAR_BENEFIT_ID` · `POLAR_API` · `POLAR_API_VERSION`, secret 안내 `LS_API_KEY` → `POLAR_ACCESS_TOKEN`) · `workers/verify/README.md`(2절 Polar · API 절 · "환불" 판매자 규칙 · PL-D7 판 갈기) · `test/verify.test.mjs`(가짜 Polar: 200 평생 · 200 구독 `current_period_end` · `ends_at` 앞 · 지남 → `inactive` · `order.status refunded` · `ResourceNotFound` 404 셋 · 판 404(`{detail}` 본문 · 다른 `Polar-Version` 머리) → `server` · 401/403/422/429/5xx → `server` · 설정 빠짐 · `Polar-Version` · `Authorization` 머리 · JSON 본문 `organization_id` · `benefit_id` · 회전 뒤 새 문자열 = 같은 묶음 · `/admin/unbind` Polar 404 → 404 · Polar 장애 → 502) · 기존 `/admin/unbind` 테스트(401 · 400 · 404 · 200 · `check`)에 Polar 200 흉내를 더함(이제 Polar를 부름) · 200에 `id` 없음 → 502 · `scripts/mock-polar.mjs` · `scripts/dev-license.mjs` · `build.mjs`(`--local-license` · `__DEV_LICENSE__` 기본 `null`) · `src/globals.d.ts` · `test/figma.test.mjs`(`code.ts`를 묶는 esbuild `define`에 `__DEV_LICENSE__: 'null'`) · `src/lib/licenseConfig.ts`(dev 값 분기) · `package.json`(스크립트 2) · `.gitignore` · `manifest.json`(`devAllowedDomains`) · `src/lib/license.ts`(`inactive`) · `src/lib/i18n.ts`(새 키 1) · `src/lib/licenseConfig.ts`(링크 자리표시 · 주석) · `src/ui.ts` · `src/ui.html`(주석의 "LemonSqueezy") · 루트 `README.md` 107줄 · `test/pure.test.mjs`(`inactive`가 캐시를 지움). manifest `allowedDomains`는 그대로(플러그인은 Polar에 직접 닿지 않음 — 링크는 `openExternal`), `devAllowedDomains`만 더함(PL-D8).
 
+**라이선스 강화 (B.141 — 2026-12-22 유료 기능 정밀 검사 · 2026-12-23 사용자 결정 Q1–Q5 A · Q6 「일부 환불 자체가 없어야지」 · 「평생권만 먼저 오픈」 · LH-D1–LH-D8)**
+
+계기: 2026-12-22 유료 기능 정밀 검사(main 1b7a59c, 보고서 `/mnt/project-files/paid-audit/paid-audit-2026-12-22.md`). 본체(`code.ts`)가 UI의 `LICENSE_VERIFIED {ok:true, tier, expiresAt}`를 서명 확인 없이 캐시에 저장해, 가짜 메시지 하나로 PRO가 열리고 다시 열어도 남았다(배포 빌드 목 시험으로 재현). 이 블록이 위 B.126 · B.135 블록의 "본체는 결과만 받는다"(M2.2) · LA-D6의 "다시 확인은 열 때만" · RS-D8 · 가격 글(LA-D8 `PRICE_LABEL`)보다 앞선다. 화면에서 바뀌는 것은 가격 글 한 줄(LH-D7)뿐이다.
+
+- **LH-D1 본체가 토큰을 직접 확인한다(Q1 A).**
+  - UI(`verifyAndReport`)는 서버 호출 · 시간 제한 · `extractSignedToken`까지만 한다. 토큰을 받으면 **서명 · 클레임을 확인하지 않고** `LICENSE_VERIFIED { key, result: { ok: true, token } }`로 본체에 넘긴다. 거절(`code`) · 오프라인 · 형식 오류 길은 지금 그대로(`{ ok:false, … }`). UI의 `sigVerify` · `verifyLicenseToken` 호출은 지운다(사용자 해시 `userHash`는 요청 본문에 그대로 쓴다).
+  - 본체(`LICENSE_VERIFIED` ok 갈래): `sub` = `sha256B64url("{PLUGIN_ID}:{currentUserId()}")`로 `verifyLicenseToken(token, now, { issuer: LICENSE_ISS, audience: LICENSE_AUD, subject: sub }, es256)`을 부른다. 통과하면 캐시 = 토큰에서 읽은 `tier` · `expiresAt` · `licenseExpiresAt` + **`token`**(새 필드) · `lastVerified = now` · `userId`. 실패하면 저장하지 않고 캐시도 지우지 않는다(`code` 없는 거절과 같음 — 상태 줄 `license.verifyFailed` + 원문 툴팁). 메시지 안의 `tier` · `expiresAt`은 받지 않는다(타입에서 뺌).
+  - **열 때 다시 확인:** `loadLicense`는 저장된 캐시의 `token`을 서명 + `iss` · `aud` · `sub`(= 캐시 `userId`의 해시) · `tier` · `exp` 있음까지 확인하고(시각 검사는 하지 않음 — 만료 판정은 `evaluateLicense`가 그대로), `tier` · `expiresAt` · `licenseExpiresAt`은 **토큰에서 다시 읽는다**(저장된 필드는 믿지 않음). 확인이 안 되면 캐시를 버린다(FREE · 저장소에서 지움).
+  - **옛 캐시:** `token`이 없는 캐시는 `normalizeLicenseCache`가 버린다(FREE — 출시 전이라 실제 사용자는 판매자 시험 계정뿐. [Check key]를 다시 누르면 된다. 같은 Figma 계정이라 확인 띠 없이 묶인다).
+  - **`licenseCrypto.ts`는 본체에서도 돈다:** Figma 본체 쪽에는 `TextEncoder` · `atob` · `btoa`가 없을 수 있다(추정 — 실기로 확인). 그래서 이 파일은 셋을 쓰지 않는다 — UTF-8 바이트 · base64url은 파일 안 순수 함수로(값은 지금과 같아야 함 — 이미 묶인 키의 사용자 해시 그대로, 테스트로 고정). 본체 묶음(`dist/code.js`)이 @noble/curves만큼 커진다(구현 때 크기를 적는다).
+  - 남는 한계(알려진 것): 본체에 가짜 `{ok:false, offline:true}`를 보내 "오프라인"을 꾸밀 수는 있다 — 서버 주소를 막는 것과 같은 효과라 LH-D2의 14일 안에서 끝난다.
+
+- **LH-D2 마지막으로 본 시각(Q2 A).** 캐시에 새 필드 `seenAt`(ms) — 본체가 본 가장 늦은 기기 시각. 플러그인을 열 때와 켜 둔 동안 10분마다(LH-D3 타이머) `seenAt = max(seenAt, now)`로 저장한다.
+  - `evaluateLicense(cache, now)`의 나이는 **`max(now, seenAt) − lastVerified`**로 센다. 그리고 `now < seenAt − 10분`(시계가 뒤로 감)이면 `stale: true`(바로 다시 확인 — RS-D8과 같은 꼴, 등급은 나이로 정함).
+  - 효과: 시계를 확인 시각 근처로 되돌려 가며 오프라인으로 쓰면, 켜 둔 시간이 `seenAt`에 쌓여 결국 14일 grace가 끝난다. 시계를 아예 멈춘 기기는 막지 못한다(알려진 한계 — 완전히 막지는 못함, 사용자에게 알린 그대로).
+  - `seenAt`이 없는 캐시는 `lastVerified`로 시작한다. 성공한 확인은 `seenAt = max(seenAt, now)`.
+
+- **LH-D3 켜 둔 동안 다시 확인(Q3 A).** 본체에 10분 타이머 하나(`setInterval`, 플러그인이 닫히면 같이 멈춤): ① LH-D2 `seenAt` 저장 ② 캐시 주인이 지금 사용자이고 `evaluateLicense(…).stale`이며 마지막 `REQUEST_VERIFY`가 60분보다 오래됐으면 `REQUEST_VERIFY { key }`(오프라인이 이어져도 한 시간에 한 번) ③ 지금 등급이 마지막으로 보낸 `LICENSE_STATUS`의 등급과 다르면 `LICENSE_STATUS`를 보낸다(`reqId` 없음 — grace가 끝나 켜 둔 채 FREE가 되면 화면 잠금도 바로 맞춤). 열 때의 확인(`loadLicense` 뒤)도 "마지막 `REQUEST_VERIFY`" 시각에 넣는다.
+
+- **LH-D4 Polar 판 거절을 따로 알아본다(Q4 A).** Polar는 형식이 틀리거나 없앤 판이면 `404 {"detail":"Not Found"}`로 답하고 `Polar-Version` 머리를 싣지 않는다(polarsource/polar `server/polar/kit/versioning.py` · `docs/snippets/api-reference/versioning.mdx`, 2026-12-23 확인). 지금 코드는 이것을 이미 `server`로 본다(본문에 `error`가 없음). 바꾼 뒤: 그 꼴(404 · 본문 `detail === 'Not Found'` · `error` 없음)이면 `console.error('[polar] API version rejected: …')`(Cloudflare Logs · `wrangler tail`에 남음)를 찍고 답 `{ valid:false, code:'server', error: 'Server error: Polar API version not accepted' }`(502 — 플러그인 동작 · 글은 그대로 `license.err.server.server`). `workers/verify/README.md` "판 갈아 끼우기"에 분기 체크리스트(1 · 4 · 7 · 10월 첫 주 — ① Polar 변경 기록에서 우리 판의 단계(Next · Current · Deprecated) 보기 ② Deprecated면 다음 판으로 `POLAR_API_VERSION` 바꿈 ③ 로컬 가짜 Polar 테스트 ④ `npx wrangler deploy` ⑤ 시험 키로 curl 확인 — 명령 그대로)와 "지금 `2027-01`은 2026-12에 Next(바뀔 수 있음) → 2027-01 첫 주 Current → 2027-07 첫 주 없어짐"을 적는다.
+
+- **LH-D5 /verify 요청 한도(Q5 A).** Cloudflare Workers Rate Limiting 바인딩 `VERIFY_LIMIT`(`wrangler.toml` `[[ratelimits]] name = "VERIFY_LIMIT" namespace_id = "1001" simple = { limit = 30, period = 60 }`). `/verify`에서 본문을 읽기 전에 `env.VERIFY_LIMIT.limit({ key: CF-Connecting-IP 머리 })` → `success: false`면 **429** `{ valid:false, error:'Too many requests — try again in a minute', code:'server' }`(플러그인은 캐시 유지 · `server` 글). 머리가 없으면 `'unknown'`을 키로. 바인딩이 없으면(로컬 · 테스트) 건너뛴다. `/admin/unbind` · `OPTIONS`는 세지 않는다. Cloudflare 문서에 플랜 제한 글은 없다(무료 플랜에서 되는지는 배포 때 확인 — 안 되면 사용자에게 다시 묻는다). 한도는 위치(데이터센터)마다 대략 센다(문서 그대로 — 정확한 한도 아님).
+
+- **LH-D6 환불 · 분쟁(Q6).** **일부 환불은 하지 않는다**(2026-12-23 사용자). 환불은 구매 후 14일 안 전액만, 그 뒤는 없음(PL-D9 그대로). 소개 페이지 · README 판매자 절차 · ROADMAP 정책 줄에 "No partial refunds"를 적는다. 서버 코드는 바꾸지 않는다: `order.status === 'refunded'` → `refunded`, 키 `revoked`(전액 환불 + Revoke Benefits · 카드사 분쟁 패배 · 사전 환불 — Polar `dispute/service.py`가 혜택을 끊음) → `inactive` → 다음 확인 때 FREE. 분쟁 진행 중 · 판매자 승리는 키 그대로라 PRO. 실수로 한 일부 환불(`partially_refunded`)은 서버가 특별히 다루지 않는다(PRO 그대로 — 규정상 생기지 않음).
+
+- **LH-D7 평생권만 먼저 판다(2026-12-23 사용자).** 화면 가격 글 `license.priceHint` **"Pro {price} once · 1 Figma account"** · `PRICE_LABEL` **"$129.90"**(연 $49.90은 `licenseConfig.ts` 주석에만 남김 — 다시 열 때 이 줄과 소개 페이지를 함께 고친다). 소개 페이지(`site/index.html`): 가격 카드 Free · **Pro**($129.90 one time · "Pay once, keep Pro." · [Buy lifetime]) 두 장(Annual 카드 뺌), 환불 글 = "14-day full refund, no questions asked — within 14 days of your purchase." · "After 14 days, payments are not refundable. No partial refunds." · (연 해지 줄 뺌) · 키를 끄는 줄 · 메일 줄 그대로. `license.manageTip` "Opens the page for payment and subscription" → **"Opens your purchase and license key page"** · `license.err.server.expired` "Subscription ended — renew it to continue" → 그대로(연 구독을 다시 열 때 쓰고, 평생 키에는 나오지 않음). Polar 결제 링크에서 연 상품을 빼는 일은 사용자(판매자 화면). README · ROADMAP 가격 줄도 "평생만 판매(연은 닫음)"로.
+
+- **LH-D8 쓰지 않는 코드 지움.** `variables.ts` `createSemanticAliases`(부르는 곳 없음 — 테스트만)와 그 테스트를 지운다(그 테스트가 함께 보던 다른 동작은 남은 테스트가 덮는지 구현 때 확인).
+
+- **테스트(검사 보고 T1–T3):** ① `figma.test.mjs`에 **배포 빌드**(`__DEV__: 'false'`) 본체 로더 — 무료 잠금 7개(`CREATE_TOKENS` 실제 · `GENERATE_DARK_MODE` · `GENERATE_LIGHT_MODE` · `FIX_USER_ALIASES` · `SCAN_TEXT_STYLES` · `READ_TEXT_STYLES` · `CREATE_TEXT_STYLES`) 모두 `PREMIUM_REQUIRED` · `SET_LICENSE` 무시 · 가짜 `{ok:true, tier, expiresAt}` · 서명 틀린 토큰 · 다른 `sub` 토큰 → FREE 그대로 · 저장 없음. ② 개발 빌드(`__DEV_LICENSE__` = 시험 키쌍)로 `LICENSE_VERIFIED` 처리 표: 맞는 토큰 → PRO · 저장(`token` 포함) · 다시 열어도 PRO / 저장된 토큰을 바꿔치기 → 다시 열면 FREE · 지움 / 거절 code 6개 → 캐시 지움, `server` · 오프라인 → 유지 / 다른 계정 캐시는 안 지움 / `token` 없는 옛 캐시 → FREE. ③ `license.ts`: `seenAt` 나이 · 시계 뒤로 → stale · 10분 여유. ④ 타이머(가짜 시계): stale이면 `REQUEST_VERIFY` 한 시간에 한 번 · 등급이 바뀌면 `LICENSE_STATUS`. ⑤ `licenseCrypto`: `TextEncoder` · `atob` · `btoa`를 지운 전역에서도 해시 · 서명 확인 값이 같음. ⑥ `verify.test.mjs`: 판 404(`{"detail":"Not Found"}`) → 502 `server` + `console.error` · 한도 바인딩 `success:false` → 429 `server` · 바인딩 없음 → 그대로 통과 · 분쟁 패배(키 revoked) → `inactive`.
+
+**바뀌는 파일(B.141)**: `src/lib/license.ts`(`LicenseCache.token` · `seenAt` · `normalizeLicenseCache` · `evaluateLicense` · `cacheFromVerify`) · `src/lib/licenseToken.ts`(시각 빼고 읽는 함수 `readLicenseToken`) · `src/lib/licenseCrypto.ts`(전역 없이) · `src/code.ts`(`LICENSE_VERIFIED` · `loadLicense` · 타이머) · `src/ui.ts`(`verifyAndReport`) · `src/shared/messages.ts`(`LICENSE_VERIFIED` ok 모양) · `src/lib/licenseConfig.ts`(`PRICE_LABEL`) · `src/lib/i18n.ts`(2키 값) · `src/lib/variables.ts`(LH-D8) · `workers/verify/src/index.js` · `wrangler.toml` · `README.md` · `site/index.html` · 저장소 `README.md` · `ROADMAP.md` · 테스트 · `dist/`.
+
 **잠금 글 「유료 기능이에요」 (2026-12-16 사용자 결정 S5-D7 — B.116 · ROADMAP 7-9. 같은 날 처음 안 "출시 전이면 '출시 뒤 열려요' · [라이선스 →] 숨김"을 바꿈)**
 - **전제:** 출시 때는 검증 키 · 유료 구매가 열려 있다(배포 PR에서 `licenseConfig.ts`의 자리표시자를 채운 뒤 출시 — ROADMAP "요금 · 출시"). 그래서 잠금 글은 출시 전 · 뒤로 나누지 않는다(`licenseVerifyConfigured()`로 가르지 않는다).
 - **글:** 문장 잠금 `status.paid`를 **"유료 기능이에요"**(한 줄 — 뒤에 " · " 꼬리 없음)로, 툴팁 꼬리 `lock.tipSuffix`를 **"유료 기능이에요"**로 바꾼다(키는 그대로, 값만 — 새 키 없음). "설정 › 라이선스에서 풀 수 있어요" · "설정 › 라이선스"는 [라이선스 →]가 같은 말을 하므로 뺀다.
@@ -9170,3 +9203,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사(tsc · test 1190 · i18n · verify 1656) · `dist/` · 스크린샷(SD-D6 넷: 소수만 · 오프라인 줄과 함께 · 카드 3과 함께 · 삭제 몫만)
 - [x] SD-D7 `code.ts` SELECT_NODES · SELECT_VAR_USERS에 `dropAncestors`(`src/lib/selectNodes.ts`) + test
 - [x] 실기(2026-12-22 사용자 — 45db63c F1 · F3 · F4 pass, F2 fail → SD-D7 5ef6e38 재실기: 안쪽 5개 선택, 규칙대로 · 「352 병합」): 소수 값만 남은 프레임 → 카드 1 소수 줄 · [Select layers] → 캔버스 선택 / 화면 이동 없음
+
+### B.141 유료 기능 · 라이선스 강화 (2026-12-23 사용자 결정 Q1–Q5 A · Q6 일부 환불 없음 · 평생권만 — §4.10 "라이선스 강화" LH-D1–LH-D8. 번호는 B.140 다음)
+
+- **까닭:** 2026-12-22 유료 기능 정밀 검사 — 중대 1(가짜 `LICENSE_VERIFIED`로 PRO) · 사소 7 · 테스트 빈칸 3. 사용자 「전부(사소 7 포함)」.
+- **범위:** LH-D1 본체 토큰 확인 · LH-D2 `seenAt` · LH-D3 켜 둔 동안 재확인 · LH-D4 Polar 판 거절 알림 · LH-D5 요청 한도 · LH-D6 일부 환불 없음(규정 글) · LH-D7 평생권만(가격 글 · 소개 페이지) · LH-D8 죽은 코드 · 테스트 ①–⑥.
+- **밖:** 컴포넌트 만들기 유료 전환(B.129) · 잠금 경계(§6 그대로) · 시계를 멈춘 기기(알려진 한계).
+- **대략 시안:** `/mnt/project-files/b141/rough/b141-rough.png`.
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [ ] 정밀 시안(라이선스 칸 가격 글 · 소개 페이지 가격 · 환불) 확인
+- [ ] 구현: §4.10 "바뀌는 파일(B.141)"
+- [ ] 테스트: §4.10 "라이선스 강화" 테스트 ①–⑥
+- [ ] 4검사 · `dist/`
+- [ ] 실기(사용자 — Figma 데스크톱 앱, 배포 빌드): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro $129.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인이 앱에서 돎) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
