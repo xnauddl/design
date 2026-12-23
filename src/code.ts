@@ -1,6 +1,7 @@
 /* ============================================================
    code.ts — 샌드박스 엔트리 & 메시지 라우터 (모든 figma.* 호출 지점)
    ============================================================ */
+import { createSharedRead } from './lib/sharedMains';
 import type { UiToCode, CodeToUi, RenameChange, VarInfo, VarMode, VarUpdateError, RoleRow, TokenState } from './shared/messages';
 import { post } from './shared/messages';
 import { t } from './lib/i18n'; // 화면에 보이는 문구는 i18n 한 곳에서(PR 4) — 플러그인 쪽도 같은 표를 쓴다
@@ -10,7 +11,7 @@ import { createDraftTokens, nameCreateCandidates, type CreateItem } from './lib/
 import { createTokens, previewCreateTokens, plannedGlobalNames, createUsageRoles, scanTextStyles, scanExistingTextStyles, createSemanticTextStyles, applyTextStyleRows, planExistingTextStyles, applyRegisteredTextStyles, textStyleCandidateTest, dropRemoteClusters, prunePaletteColors, editValueToFigma, createManualVariable, duplicateVariable, deleteVariable, VarNameError, VarGoneError } from './lib/variables';
 import { applyVariableToNodes } from './lib/applyVar';
 import { clusterTextStyles, nameTextStyles, splitDecimalClusters, tsSig, anchorOfFor } from './lib/textStyles';
-import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, resetFontWait, unbindDeleted, type LocalMains } from './lib/bind';
+import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains, countDeleted, countUsage, findUsers, readVarInfos, resetFontWait, resetRemoteMemo, rememberedRemote, noteRemote, unbindDeleted, type LocalMains } from './lib/bind';
 import { userRadiusKeys } from './lib/sameValue';
 import { deleteUnusedVariables, scanUnusedVariables } from './lib/unusedVars'; // 안 쓰는 변수 찾기(docs/unused-vars.md)
 import { readMergePlan, runMerge } from './lib/mergeIo'; // 도구 탭 Merge duplicates(ia-v4 §4.13 — B.143)
@@ -109,11 +110,17 @@ function effective(): {
 const currentTier = (): Tier => effective().tier;
 /** Free/Paid 2티어 — 유료면 모든 유료 기능 해금. */
 /**
+ * 한 읽기(같은 reqId · 같은 nodeIds)의 텍스트 스타일 미리보기와 찾기(APPLY preview)가 메인 모으기를 함께 쓴다(ia-v4 §7 "읽기 속도" SP-D4).
+ * 진행 중 작업을 그대로 나눠 받고(순서 무관), 둘 다 받았거나 다른 reqId가 오면 버린다. 취소하지 않는다.
+ */
+const sharedLocalMains = createSharedRead((sel: readonly SceneNode[]) => collectLocalMains(sel));
+
+/**
  * 목록 기준 + 인스턴스의 메인 컴포넌트(ia-v3 §2.11 11번) — 추출 · 텍스트 스타일 세 길이 함께 쓴다.
  * roots: 목록 기준(메인 루트 안에 든 것은 메인 쪽이 덮으므로 뺀다) + 메인 단위 루트. unitOf: 메인 안 레이어 id → 메인 단위 id.
  */
-async function withLocalMains(sel: readonly SceneNode[]): Promise<{ mains: LocalMains; roots: SceneNode[]; unitOf: Map<string, string> }> {
-  const mains = await collectLocalMains(sel);
+async function withLocalMains(sel: readonly SceneNode[], given?: Promise<LocalMains>): Promise<{ mains: LocalMains; roots: SceneNode[]; unitOf: Map<string, string> }> {
+  const mains = await (given ?? collectLocalMains(sel));
   const unitRoots = mains.units.flatMap((u) => u.roots);
   if (!unitRoots.length) return { mains, roots: [...sel], unitOf: new Map() };
   const rootIds = new Set(unitRoots.map((r) => r.id));
@@ -578,15 +585,27 @@ async function collectUsage(nodeIds: readonly string[] | undefined): Promise<Omi
   const out: Record<string, { places: number; layers: number }> = {};
   const libraryVars: LibraryVar[] = [];
   const deletedIds = new Set<string>();
-  for (const [id, u] of usage) {
+  // 로컬 밖 id — 기억된 잔상은 묻지 않고, 나머지는 한꺼번에 읽는다(ia-v4 §7 "읽기 속도" SP-D2). 라이브러리 이름 · 값은 매번 새로.
+  const entries = [...usage];
+  const ask = entries.filter(([id]) => !local.has(id) && rememberedRemote(id) !== false).map(([id]) => id);
+  const got = new Map<string, Variable | null>();
+  (await Promise.all(ask.map((id) => figma.variables.getVariableByIdAsync(id).catch(() => null)))).forEach((v, i) => {
+    got.set(ask[i], v);
+    noteRemote(ask[i], v);
+  });
+  const libJobs: Promise<LibraryVar>[] = [];
+  for (const [id, u] of entries) {
     if (local.has(id)) { out[id] = u; continue; }
-    const v = await figma.variables.getVariableByIdAsync(id).catch(() => null);
+    const v = got.get(id) ?? null;
     if (!v?.remote) { deletedIds.add(id); continue; } // 지운 로컬 변수도 id로 읽힌다 — 원격만 라이브러리
     out[id] = u;
-    const col = await figma.variables.getVariableCollectionByIdAsync(v.variableCollectionId).catch(() => null);
-    const modeId = col?.defaultModeId ?? Object.keys(v.valuesByMode)[0];
-    libraryVars.push({ id: v.id, name: v.name, collection: col?.name ?? '', type: v.resolvedType as VarType, value: await libCell(modeId ? v.valuesByMode[modeId] : undefined), aliasTargets: [], scopes: [...(v.scopes ?? [])] });
+    libJobs.push((async () => {
+      const col = await figma.variables.getVariableCollectionByIdAsync(v.variableCollectionId).catch(() => null);
+      const modeId = col?.defaultModeId ?? Object.keys(v.valuesByMode)[0];
+      return { id: v.id, name: v.name, collection: col?.name ?? '', type: v.resolvedType as VarType, value: await libCell(modeId ? v.valuesByMode[modeId] : undefined), aliasTargets: [], scopes: [...(v.scopes ?? [])] };
+    })());
   }
+  libraryVars.push(...(await Promise.all(libJobs))); // 순서는 지금 그대로(usage 순)
   return { usage: out, libraryVars, deleted: countDeleted(roots, deletedIds), scanned };
 }
 
@@ -848,6 +867,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         try {
         // UX1: preview면 dry-run(바인딩 없이 집계). UX3: 사유별 스킵(reasons). UX6: 진행률·취소.
         const sel = await resolveRoots(msg.nodeIds);
+        // 찾기는 같은 읽기의 텍스트 스타일 미리보기와 메인 모으기를 함께 쓴다(SP-D4). 실제 연결은 따로 모은다.
+        const sharedM = msg.preview ? await sharedLocalMains(msg.reqId, msg.nodeIds, 'find', sel) : undefined;
         const r = await bindSelection(
           sel,
           !msg.preview,
@@ -865,6 +886,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             ...(msg.only && !msg.preview ? { only: msg.only } : {}),
             // 꺼진 줄의 값 — 거름에서 버린 자리 가운데 이것과 맞는 자리만 make-off로 센다(IA v4 §4.3 B.36)
             ...(msg.only && msg.off?.length && !msg.preview ? { off: msg.off } : {}),
+            ...(sharedM ? { mains: sharedM } : {}),
           },
         );
         // 만들 값 후보의 이름(ia-v4 §2.9c "이름" — B.69): 만들기와 같은 규칙으로 지은 뒤 파일과 견줘 최종 이름(읽기만)
@@ -949,6 +971,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'FONT_WAIT_RESET': {
         resetFontWait(); // 사용자 찾기 — 글꼴을 처음부터 다시 기다린다(ia-v4 §4.1 "오프라인 읽기" ④)
+        resetRemoteMemo(); // 사용자 찾기 — 원격 여부 기억도 지운다(ia-v4 §7 "읽기 속도" SP-D2)
         break;
       }
       case 'CANCEL': {
@@ -1457,7 +1480,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       case 'PREVIEW_TEXT_STYLES': {
         // 기존 스타일 연결 미리보기(IA v4 §4.2) — 쓰지 않는다.
         // ③ 연결 화면 — 메인 안 글자도 줄에, 글자마다 메인 단위 id(c를 셀 때 — ia-v3 §2.11 11번)
-        const wm = await withLocalMains(await resolveRoots(msg.nodeIds));
+        const ptsRoots = await resolveRoots(msg.nodeIds);
+        const wm = await withLocalMains(ptsRoots, sharedLocalMains(msg.reqId, msg.nodeIds, 'pts', ptsRoots)); // SP-D4
         const r = await planExistingTextStyles(wm.roots);
         const rows = wm.unitOf.size ? r.rows.map((row) => ({ ...row, mainIds: row.nodeIds.map((id) => wm.unitOf.get(id) ?? null) })) : r.rows;
         post({ type: 'TEXT_STYLES_PREVIEW', reqId: msg.reqId, rows, skipReasons: r.skipReasons, newKeys: r.newKeys }); // newKeys — 첫 화면 새 Text Style 줄(B.101 HS-D4)
@@ -1796,3 +1820,4 @@ figma.ui.onmessage = async (msg: UiToCode) => {
     post({ type: 'ERROR', message: err instanceof Error ? err.message : String(err), op: msg?.type, reqId: (msg as { reqId?: number } | undefined)?.reqId });
   }
 };
+

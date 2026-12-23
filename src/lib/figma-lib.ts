@@ -34,7 +34,7 @@ export {
 export type { CreateSummary, SemanticSummary, TextScanResult, TextStyleResult, ApplyTextStylesResult, ApplyRegisteredResult, RoleVarRenameResult } from './variables';
 export { judgeUnused, collectAliasIds, scanUnusedVariables, deleteUnusedVariables } from './unusedVars';
 export { readMergePlan, runMerge } from './mergeIo'; // Merge duplicates(ia-v4 §4.13 — B.143) — 목 테스트용
-export { bindSelection, collectLiveVarIds, collectLocalMains, createRole, bindSelectedItems, countUsage, findUsers, boundVariableIds, deletedBindings, unbindDeleted, countDeleted, mergeScopes, readVarInfos, loadFontWithin, resetFontWait } from './bind';
+export { bindSelection, collectLiveVarIds, collectLocalMains, createRole, bindSelectedItems, countUsage, findUsers, boundVariableIds, deletedBindings, unbindDeleted, countDeleted, mergeScopes, readVarInfos, loadFontWithin, resetFontWait, remoteFlags, resetRemoteMemo, rememberedRemote, modeComboOf, nearestExplicitModes } from './bind';
 export { assignNames, bgKindOf, byFamilyOrder, colorRoleBases, colorRoleRef, colorSlotKey, colorUse, familyRe, nameKindOf, paddingProp, radiusName, strokeName, isOldPluginName, pickOwner } from './usageRoles';
 export type { BindResult } from './bind';
 export { renameSelection, writeRole, writeRoleFromName, stripRootPrefix, nameHintRole, clearRole, mainNameRole } from './rename';
