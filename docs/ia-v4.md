@@ -1068,6 +1068,15 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **BS-D4 그대로 두는 비슷한 글:** `v4.reread` · `list.rebase` "Read again"(취소 · 실패 뒤 · 선택 머리 줄 — [Scan]을 누른 뒤 취소하면 [Read again]이 나오는 짝을 받아들인다: 이미 한 번 읽기를 시작한 뒤의 "다시"), `import.read` "Read"(JSON 가져오기 팝업 — 파일 글을 읽는 다른 일, 사용자 말에 없음), 제목 `list.big` "Selection is large, so it isn't read automatically" · `v4.reading` "Reading selection…" · `tools.tsSelReadFail`(이번 범위 밖 — 바꾸려면 따로 정함).
 - **BS-D5 버튼 글 잘림 — 고치지 않는다.** B.146 시안의 "Create vari…" · "Rename la…" · "Connect 3 …"는 시안을 폭 400으로 찍어서 생긴 것이다. 플러그인 창 폭은 기본 560 · 큰 창 880(`src/lib/uiSize.ts` — 드래그로 줄이지 못함, 최소화 140은 내용을 숨김). 폭 560에서 할 일 줄 가장 긴 경우를 재면(2026-12-23, main c22e0ee 빌드) 잘림이 없다: 버튼 셋 [Create variables] 124 · [Rename layers] 115 · [Connect 1,234 spots] 149px(줄 폭 502) · 둘 [Rename layers] · [Create 120, connect 1,234 →] 194px. 화면 시안은 실제 창 폭(560 · 880)으로 찍는다.
 
+### 2.22 Dark 옮기기 안내 띠 글 (B.152, 2026-12-23 사용자 결정)
+
+계기: D-T1 구조 파일(플러그인 Global에 기본이 아닌 `Dark` 모드 — `darkOld`)의 다크 화면에서 띠 "Dark sits in Global — “Create Dark” moves it"만 보고는 [Create Dark]가 왜 켜져 있는지, 어디로 옮기는지 알기 어렵다(2026-12-23 사용자 질문 "Create Dark 버튼이 활성화 되어 있어"). 사용자가 Q1 A("어디서 어디로 옮기는지 보이게")를 골랐다.
+
+- **DM-D1 `dark.needMigrate` 영어 글 = "Dark is in Global — “Create Dark” moves it to Semantic".** 사용자가 고른 A 글("Dark is in Global. Create Dark moves it to Semantic.")과 뜻은 같고, 문장 부호만 다른 띠 글과 맞췄다 — 한 줄 띠는 마침표 없이 " — "로 잇고(EN-P4), 문장 속 버튼 이름은 “ ”(EN-P10, 옆 띠 `dark.unfilled` "… — press “Create Dark”"와 같은 모양). 끝 마침표 없음.
+- **DM-D2 길이 예외(EN-P5):** 10단어로 한 줄 자리 8단어를 넘는다. 옮길 곳(Semantic)을 보이는 것이 이 글의 목적이라 **이 키만 예외**로 둔다(자동 검사는 없음 — 명세 기록만). 폭 560에서 띠가 두 줄로 접히면 그대로 받아들인다(띠는 줄바꿈 됨 — 정밀 시안에서 확인).
+- **DM-D3 그대로 두는 것:** 띠가 보이는 조건(`renderDarkNotice` — 전제 띠가 없고 `darkOld`) · [Create Dark] 잠금 없음 · 비교 목록 숨김 · 옮기기 확인 팝업(`dark.migrateTitle` "Move the dark setup?" · `dark.migrateBody` · `dark.migrateLayers` · `dark.migrateLost` · `dark.migrateUndo` · `dark.migrateGo`) · 플러그인 판정(ia-v3 13.7 D-T1) · 만들기 화면 다크 단계 `wizard.seq.darkMigrate`. 한국어 원문 칸(부록 B.125 키 표)은 그대로 둔다(EN-Q3).
+- **DM-D4 바뀌는 곳(구현 PR):** `src/lib/i18n.ts` `dark.needMigrate` 한 줄 · `scripts/verify-bind-flow.mjs` 기대 글(띠 글을 통째로 견주는 5887 · 7599 · 7605, 앞부분만 보는 6033 `startsWith('Dark sits in Global')` → `startsWith('Dark is in Global')`) · `dist/`. 단위 테스트(`test/*.mjs`)에는 이 글을 기대하는 곳이 없다(2026-12-23 확인).
+
 ## 3. 구조
 
 ```
@@ -9142,7 +9151,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `dark.upToDate` | Dark 연결이 모두 되어 있어요{scalePart}{keptPart} | Dark is all connected{scalePart}{keptPart} |
 | `dark.nothing` | 연결할 Semantic이 없어요 — 플러그인 Global을 가리키는 Semantic 색 변수가 필요해요 | No Semantic to connect — none point to Global |
 | `dark.unfilled` | Dark 연결이 없는 Semantic {n}개 — [다크 만들기]로 연결해요 | {n} Semantic without Dark — press “Create Dark” |
-| `dark.needMigrate` | Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요 | Dark sits in Global — “Create Dark” moves it |
+| `dark.needMigrate` | Dark가 Global 모드에 있어요 — [다크 만들기]를 누르면 Semantic으로 옮겨요 | Dark is in Global — “Create Dark” moves it to Semantic(B.152 DM-D1 — 옛 글 "Dark sits in Global — “Create Dark” moves it") |
 | `dark.migrateTitle` | 다크 구조를 옮길까요? | Move the dark setup? |
 | `dark.migrateBody` | Global은 모드 없는 팔레트로 두고, Dark는 Semantic 모드에서 Global 스텝을 가리키게 옮겨요. 직접 고친 Dark 색은 같은 값의 스텝을 가리키고(없으면 스텝을 만들어요), Global의 Dark 모드는 지워요. | Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed. |
 | `dark.migrateLayers` |  Global에 바로 연결된 레이어는 Dark에서 바뀌지 않게 돼요(유료 [연결]로 Semantic으로 바꿀 수 있어요). |  Layers connected straight to Global won't change in Dark. “Connect” (Pro) can switch them. |
@@ -9455,6 +9464,15 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
 - [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [x] 실기(사용자, Figma — 2026-12-23 048f222: ① ② ③–⑨ 통과 · 「b.143 병합」, ⑩은 없는 글꼴 레이어를 만들 수 없어 Figma 목 테스트 `test/mergeIo-figma.test.mjs`로 대신 확인): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)
+
+### B.152 Dark 옮기기 안내 띠 글 (2026-12-23 사용자 「A」 — §2.22 DM-D1–DM-D4. 번호는 B.151 다음)
+
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [ ] 정밀 시안(폭 560 · 다크 화면 D-T1 구조, 전 · 후 나란히) 확인
+- [ ] i18n: `dark.needMigrate` "Dark is in Global — “Create Dark” moves it to Semantic"
+- [ ] verify-bind-flow 기대 글: 5887 · 7599 · 7605(통째) · 6033(`startsWith`)
+- [ ] 4검사 · `dist/` · 스크린샷(시안과 같은지)
+- [ ] 실기: Global에 Dark 모드가 있는 파일 → 도구 › Dark mode 띠 새 글 · [Create Dark] → "Move the dark setup?" 그대로
 
 ### B.148 변수 탭 그룹 순서 — 색을 맨 위로 (2026-12-23 사용자 「B」 · §4.6 VK-D1. 번호는 B.147 다음)
 - [x] 정할 것 · 대략 시안 `/mnt/project-files/b148/rough/b148-rough.png`(지금 ↔ 뒤, Global 예)
