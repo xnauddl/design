@@ -18255,8 +18255,14 @@ ${g.key}`;
     btn.classList.toggle("primary", primary);
     btn.classList.toggle("ds-btn--primary", primary);
   }
-  for (const id of ["brand", "brandHex", "brand2", "brand2Hex"]) $2(id).addEventListener("input", palRedraw);
-  for (const id of ["incNeutral", "incStatus", "useBrand2", "harmony"]) $2(id).addEventListener("change", palRedraw);
+  var palToast = null;
+  function palUserInput() {
+    if (palToast && currentToast() === palToast) palToast.close();
+    palToast = null;
+    palRedraw();
+  }
+  for (const id of ["brand", "brandHex", "brand2", "brand2Hex"]) $2(id).addEventListener("input", palUserInput);
+  for (const id of ["incNeutral", "incStatus", "useBrand2", "harmony"]) $2(id).addEventListener("change", palUserInput);
   $2("palSem").addEventListener("click", (e) => {
     if (!isPaid) e.preventDefault();
   });
@@ -18266,7 +18272,7 @@ ${g.key}`;
       return;
     }
     palSemPick = e.currentTarget.checked;
-    palRedraw();
+    palUserInput();
   });
   function onPaletteTierChange() {
     palSemPick = isPaid;
@@ -18333,6 +18339,7 @@ ${g.key}`;
           if (stale) text += t("palette.darkStale");
         }
         notify(text, manual || stale ? "warning" : "success", ps ? __spreadValues({ action: { label: t("palette.gotoDark"), run: () => goTool("dark") } }, ps.kept.length ? { tip: palNameTip(ps.kept) } : {}) : {});
+        palToast = currentToast();
       } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
         palMakeReq = 0;
         const raw = msg.type === "ERROR" ? msg.message : t("status.paid");

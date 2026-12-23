@@ -5215,7 +5215,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 | Pro · 체크 끔 | 체크 줄(☐) · 버튼 `palette.make`(지금 그대로) · 미리보기에 `paletteSemantics` 없음 |
 | 무료 | 체크 줄(☐ 잠금 · 🔒) · 버튼 `palette.make` |
 | 세는 중 · hex 틀림 | 지금 그대로(버튼 전제 잠금) — 체크는 바꿀 수 있다(세는 중이면 다시 셈, hex가 틀린 동안은 맞아진 뒤 셈) |
-| 다 됨 | Toast(PS-D7 · PS-D8) |
+| 다 됨 | Toast(PS-D7 · PS-D8). 이 Toast는 동작 링크가 있어 남아 있는데(sticky), **팔레트 입력(기준 색 · hex · 중립 · 상태 · 보조색 · 하모니 · 체크)을 바꾸면 닫는다** — 창 높이 570에서 체크 아래 둘째 줄을 가리던 것(B.153 실기 4번, 2026-12-23). 다른 Toast가 그 위에 떴으면 그것은 닫지 않는다 |
 | 실행에 `PREMIUM_REQUIRED`(UI는 Pro로 봤는데 플러그인이 무료로 봄) | 아무것도 쓰지 않음(Global도 — 막기가 쓰기 전). 지금 팔레트 실행의 `PREMIUM_REQUIRED` 처리(`toolTakes` — `status.paid` 글로 오류 Toast) 그대로. 라이선스 상태가 무료로 바뀌어 오면 PS-D2대로 다시 그림 |
 
 - **그대로 두는 글:** 화면 안내 `tools.paletteHint` "Creates Global color variables from a base color"는 무료 · 체크 끔에서도 맞는 글이라 그대로 둔다 — Semantic은 바로 아래 체크 줄이 알린다. 하단 띠의 무료 칩 [Get Pro]가 옅은 것은 B.135 PL-D10 그대로(일부러 옅음).

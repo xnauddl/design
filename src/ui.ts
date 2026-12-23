@@ -6519,14 +6519,21 @@ function palRender(): void {
   btn.classList.toggle('primary', primary);
   btn.classList.toggle('ds-btn--primary', primary);
 }
-for (const id of ['brand', 'brandHex', 'brand2', 'brand2Hex']) $(id).addEventListener('input', palRedraw);
-for (const id of ['incNeutral', 'incStatus', 'useBrand2', 'harmony']) $(id).addEventListener('change', palRedraw);
+/** 앞 만들기의 결과 Toast(B.153 PS-D9) — 입력을 바꾸면 닫는다(체크 아래 줄 · 바뀌는 값 글을 가리지 않게). */
+let palToast: ReturnType<typeof currentToast> = null;
+function palUserInput(): void {
+  if (palToast && currentToast() === palToast) palToast.close();
+  palToast = null;
+  palRedraw();
+}
+for (const id of ['brand', 'brandHex', 'brand2', 'brand2Hex']) $(id).addEventListener('input', palUserInput);
+for (const id of ['incNeutral', 'incStatus', 'useBrand2', 'harmony']) $(id).addEventListener('change', palUserInput);
 // B.153 PS-D2 — 무료면 잠금(누르면 바뀌지 않음, 사유는 툴팁). Pro면 고른 값을 기억하고 다시 센다.
 $('palSem').addEventListener('click', (e) => { if (!isPaid) e.preventDefault(); });
 $('palSem').addEventListener('change', (e) => {
   if (!isPaid) { (e.currentTarget as HTMLInputElement).checked = false; return; }
   palSemPick = (e.currentTarget as HTMLInputElement).checked;
-  palRedraw();
+  palUserInput();
 });
 /** 요금제가 바뀜(B.153 PS-D2) — Pro = 켬 · 무료 = 끔, 다시 셈(세는 키에 요금제가 있음). */
 function onPaletteTierChange(): void {
@@ -6590,6 +6597,7 @@ function toolTakes(msg: CodeToUi): boolean {
         if (stale) text += t('palette.darkStale');
       }
       notify(text, manual || stale ? 'warning' : 'success', ps ? { action: { label: t('palette.gotoDark'), run: () => goTool('dark') }, ...(ps.kept.length ? { tip: palNameTip(ps.kept) } : {}) } : {});
+      palToast = currentToast();
     } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') {
       palMakeReq = 0;
       const raw = msg.type === 'ERROR' ? msg.message : t('status.paid');
