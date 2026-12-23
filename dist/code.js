@@ -1015,18 +1015,18 @@
     abool2(passZero, "passZero");
     const F = Fp;
     const inverted = new Array(nums.length).fill(passZero ? F.ZERO : void 0);
-    const multipliedAcc = nums.reduce((acc, num, i) => {
+    const multipliedAcc = nums.reduce((acc2, num, i) => {
       if (F.is0(num))
-        return acc;
-      inverted[i] = acc;
-      return F.mul(acc, num);
+        return acc2;
+      inverted[i] = acc2;
+      return F.mul(acc2, num);
     }, F.ONE);
     const invertedAcc = F.inv(multipliedAcc);
-    nums.reduceRight((acc, num, i) => {
+    nums.reduceRight((acc2, num, i) => {
       if (F.is0(num))
-        return acc;
-      inverted[i] = F.mul(acc, inverted[i]);
-      return F.mul(acc, num);
+        return acc2;
+      inverted[i] = F.mul(acc2, inverted[i]);
+      return F.mul(acc2, num);
     }, invertedAcc);
     return inverted;
   }
@@ -1378,19 +1378,19 @@
     let max = 0;
     for (const d of digits)
       max = Math.max(max, d.length);
-    let acc = zero;
+    let acc2 = zero;
     for (let bit = max - 1; bit >= 0; bit--) {
       if (bit !== max - 1)
-        acc = acc.double();
+        acc2 = acc2.double();
       for (let i = 0; i < digits.length; i++) {
         const w = digits[i][bit];
         if (w) {
           const item = tables[i][Math.abs(w) - 1 >> 1];
-          acc = acc.add(w < 0 ? item.negate() : item);
+          acc2 = acc2.add(w < 0 ? item.negate() : item);
         }
       }
     }
-    return acc;
+    return acc2;
   }
   function mulAddUnsafe(c, points, scalars, allowOversized = false) {
     validatePointCons(c);
@@ -1494,10 +1494,10 @@
           const comp = [];
           let base = point;
           for (let w = 0; w < windows; w++) {
-            let acc = base;
+            let acc2 = base;
             for (let i = 0; i < half; i++) {
-              comp.push(acc);
-              acc = acc.add(base);
+              comp.push(acc2);
+              acc2 = acc2.add(base);
             }
             base = comp[comp.length - 1].double();
           }
@@ -1612,18 +1612,18 @@
           for (let i = 1; i < size; i++)
             table[i] = table[i - 1].add(point);
           const windows = Math.ceil(bits / W);
-          let acc = this.ZERO;
+          let acc2 = this.ZERO;
           for (let window = windows - 1; window >= 0; window--) {
             if (window !== windows - 1)
               for (let d = 0; d < W; d++)
-                acc = acc.double();
+                acc2 = acc2.double();
             const digit = Number(n >> BigInt(window * W) & mask);
             let sel = table[0];
             for (let i = 1; i < size; i++)
               sel = i === digit ? table[i] : sel;
-            acc = acc.add(sel);
+            acc2 = acc2.add(sel);
           }
-          return { p: acc, f: acc };
+          return { p: acc2, f: acc2 };
         }
         shouldBlind(point, cofactor) {
           if (this.randomBytes === void 0)
@@ -2996,6 +2996,35 @@
     } finally {
       perfLog(label, Date.now() - s);
     }
+  }
+  var acc = /* @__PURE__ */ new Map();
+  function perfAdd(name, ms) {
+    var _a;
+    const a = (_a = acc.get(name)) != null ? _a : { ms: 0, n: 0 };
+    a.ms += ms;
+    a.n++;
+    acc.set(name, a);
+  }
+  function perfSync(name, fn) {
+    const s = Date.now();
+    try {
+      return fn();
+    } finally {
+      perfAdd(name, Date.now() - s);
+    }
+  }
+  async function perfAsync(name, fn) {
+    const s = Date.now();
+    try {
+      return await fn();
+    } finally {
+      perfAdd(name, Date.now() - s);
+    }
+  }
+  function perfDump(label) {
+    const parts = [...acc.entries()].sort((a, b) => b[1].ms - a[1].ms).map(([k, v]) => `${k}=${v.ms}ms/${v.n}`);
+    acc.clear();
+    perfLog(`${label} \xB7 ${parts.join(" ")}`);
   }
 
   // src/shared/messages.ts
@@ -6311,6 +6340,7 @@
   }
   async function collectLiveVarIds(selection2, local, deep = true) {
     var _a, _b, _c;
+    const __cl = Date.now();
     const seen = /* @__PURE__ */ new Set();
     const stack = selection2.slice();
     const take = (raw) => {
@@ -6329,14 +6359,19 @@
       if (Array.isArray(ef)) for (const e of ef) take((_b = e.boundVariables) == null ? void 0 : _b.color);
       if (deep && "children" in n) for (const c of n.children) stack.push(c);
     }
+    perfLog(`collectLiveVarIds traverse seen=${seen.size}`, Date.now() - __cl);
+    const __lk = Date.now();
+    let __n = 0;
     const live = new Set(local);
     for (const id of seen) {
       if (live.has(id)) continue;
+      __n++;
       try {
         if ((_c = await figma.variables.getVariableByIdAsync(id)) == null ? void 0 : _c.remote) live.add(id);
       } catch (e) {
       }
     }
+    perfLog(`collectLiveVarIds lookups=${__n} remote=${live.size - local.size}`, Date.now() - __lk);
     return live;
   }
   function aliasesState(list, live) {
@@ -6501,7 +6536,7 @@
       if (n.type === "INSTANCE") {
         let main = null;
         try {
-          main = await n.getMainComponentAsync();
+          main = await perfAsync("getMainComponentAsync", () => n.getMainComponentAsync());
         } catch (e) {
           main = null;
         }
@@ -6524,7 +6559,7 @@
         const page = pageOf(unit);
         if (page && page !== figma.currentPage) {
           try {
-            await page.loadAsync();
+            await perfAsync("page.loadAsync", () => page.loadAsync());
           } catch (e) {
           }
         }
@@ -6689,6 +6724,7 @@
       dropFixReasons = false;
     }
     ctx.mainId = void 0;
+    __lap(`walk mains nodes=${prog.done}`);
     if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));
     if (opts.only) {
       const only = opts.only;
@@ -6701,7 +6737,8 @@
       });
       if (offN) res.reasons["make-off"] = ((_b = res.reasons["make-off"]) != null ? _b : 0) + offN;
     }
-    resolveSlots(ctx);
+    __lap("only filter");
+    perfSync("resolveSlots", () => resolveSlots(ctx));
     if (apply && preview.candidates.length) {
       const known = /* @__PURE__ */ new Map();
       for (const s of ctx.slots) known.set(s.node.id, s.node);
@@ -6731,7 +6768,8 @@
       for (const s of preview.skips) layers[s.reason] = ((_e = layers[s.reason]) != null ? _e : 0) + 1;
       res.skipLayers = layers;
     }
-    __lap(`mains + finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
+    perfDump("bindSelection breakdown");
+    __lap(`finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
     (_f = hooks.onProgress) == null ? void 0 : _f.call(hooks, prog.done, prog.total);
     return res;
   }
@@ -7183,13 +7221,13 @@
       }
     }
     try {
-      bindPaints(node, ctx, rangeFontsOk);
-      bindFrame(node, ctx);
-      bindRadius(node, ctx);
-      bindStroke(node, ctx);
-      bindOpacity(node, ctx);
-      bindEffects(node, ctx);
-      await bindText(node, ctx);
+      perfSync("bindPaints", () => bindPaints(node, ctx, rangeFontsOk));
+      perfSync("bindFrame", () => bindFrame(node, ctx));
+      perfSync("bindRadius", () => bindRadius(node, ctx));
+      perfSync("bindStroke", () => bindStroke(node, ctx));
+      perfSync("bindOpacity", () => bindOpacity(node, ctx));
+      perfSync("bindEffects", () => bindEffects(node, ctx));
+      await perfAsync("bindText", () => bindText(node, ctx));
     } finally {
       placeFilter = prevFilter;
     }
@@ -7202,7 +7240,7 @@
     prog.done++;
     if (hooks.onProgress && prog.done % prog.every === 0) {
       hooks.onProgress(prog.done, prog.total);
-      if (hooks.yieldToEvents) await hooks.yieldToEvents();
+      if (hooks.yieldToEvents) await perfAsync("yield", hooks.yieldToEvents);
       if ((_c = hooks.shouldCancel) == null ? void 0 : _c.call(hooks)) {
         res.cancelled = true;
         return;
@@ -8164,14 +8202,14 @@
   var SKIP_GRADIENT = t("extract.skipGradient");
   var round = (n, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
   var SKIP_FRACTION = t("extract.skipFraction");
-  function onScale(acc, v, step = 1) {
+  function onScale(acc2, v, step = 1) {
     const ok = Math.abs(v / step - Math.round(v / step)) < 1e-6;
-    if (!ok) acc.skipped.add(SKIP_FRACTION);
+    if (!ok) acc2.skipped.add(SKIP_FRACTION);
     return ok;
   }
-  function tokenOk(acc, kind, raw) {
+  function tokenOk(acc2, kind, raw) {
     if (tokenable(kind, raw)) return true;
-    if (round(raw) > 0) acc.skipped.add(SKIP_FRACTION);
+    if (round(raw) > 0) acc2.skipped.add(SKIP_FRACTION);
     return false;
   }
   function keyOf(category, value, unit, alpha) {
@@ -8182,20 +8220,20 @@
   }
   var scopeKey = (allowed) => allowed.join("|");
   var isFree = (st) => st === "none";
-  var fieldPlace = (acc, node, field, places = 1) => ({ key: scopeKey(numAllowed(field)), free: isFree(nodeFieldState(node, field)) && !followsMain(acc, node, field) ? places : 0 });
-  var followsMain = (acc, node, field, index) => !!acc.curMain && sameAsMain(node, acc.curMain, field, index);
-  function add(acc, token, source, nodeId, use, bg, place) {
+  var fieldPlace = (acc2, node, field, places = 1) => ({ key: scopeKey(numAllowed(field)), free: isFree(nodeFieldState(node, field)) && !followsMain(acc2, node, field) ? places : 0 });
+  var followsMain = (acc2, node, field, index) => !!acc2.curMain && sameAsMain(node, acc2.curMain, field, index);
+  function add(acc2, token, source, nodeId, use, bg, place) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const k = keyOf(token.category, token.value, token.unit, token.alpha);
-    let existing = acc.map.get(k);
+    let existing = acc2.map.get(k);
     if (existing) {
       if (!existing.sources.includes(source)) existing.sources.push(source);
-      if (acc.lastNode.get(k) !== nodeId) existing.count = ((_a = existing.count) != null ? _a : 1) + 1;
+      if (acc2.lastNode.get(k) !== nodeId) existing.count = ((_a = existing.count) != null ? _a : 1) + 1;
     } else {
       existing = __spreadProps(__spreadValues({}, token), { sources: [source], count: 1 });
-      acc.map.set(k, existing);
+      acc2.map.set(k, existing);
     }
-    acc.lastNode.set(k, nodeId);
+    acc2.lastNode.set(k, nodeId);
     if (place) {
       const fb = (_b = existing.freeBy) != null ? _b : existing.freeBy = {};
       if (place.free > 0) fb[place.key] = ((_c = fb[place.key]) != null ? _c : 0) + place.free;
@@ -8230,11 +8268,11 @@
     }
     return void 0;
   }
-  function collectPaints(acc, node, paints3, source) {
+  function collectPaints(acc2, node, paints3, source) {
     var _a, _b, _c, _d, _e;
     const nodeId = node.id;
     if (paints3 === figma.mixed && source === "fill" && node.type === "TEXT") {
-      collectRangePaints(acc, node);
+      collectRangePaints(acc2, node);
       return;
     }
     if (paints3 === figma.mixed || !Array.isArray(paints3)) return;
@@ -8245,7 +8283,7 @@
       const p = paints3[i];
       if (p.visible === false) continue;
       if (p.type !== "SOLID") {
-        acc.skipped.add(SKIP_GRADIENT);
+        acc2.skipped.add(SKIP_GRADIENT);
         continue;
       }
       const alpha = roundAlpha(p.opacity);
@@ -8253,21 +8291,21 @@
       const hex = rgbToHex(p.color);
       const cu = colorUse(node.type, source === "fill" ? "fills" : "strokes", isInsideIconFrame(node));
       const bgHex = cu === "text" || cu === "icon" || cu === "border" ? backgroundOf(node) : void 0;
-      const st = colorState(p, node, field, i, acc.live);
-      const fm = followsMain(acc, node, field, i);
+      const st = colorState(p, node, field, i, acc2.live);
+      const fm = followsMain(acc2, node, field, i);
       const free = !styled && isFree(st) && !fm ? 1 : 0;
-      if (!styled && !fm && st !== "deleted") acc.brandCounts.set(hex, ((_a = acc.brandCounts.get(hex)) != null ? _a : 0) + 1);
+      if (!styled && !fm && st !== "deleted") acc2.brandCounts.set(hex, ((_a = acc2.brandCounts.get(hex)) != null ? _a : 0) + 1);
       if (!styled && !fm && st === "bound") {
-        const id = soleAliasId(colorAliases(p, node, field, i), acc.live);
+        const id = soleAliasId(colorAliases(p, node, field, i), acc2.live);
         if (id) {
-          const m = (_d = (_b = acc.boundUses)[_c = `color/${cu}`]) != null ? _d : _b[_c] = {};
+          const m = (_d = (_b = acc2.boundUses)[_c = `color/${cu}`]) != null ? _d : _b[_c] = {};
           m[id] = ((_e = m[id]) != null ? _e : 0) + 1;
         }
       }
-      add(acc, colorToken("color", hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
+      add(acc2, colorToken("color", hex, alpha), source, nodeId, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
     }
   }
-  function collectRangePaints(acc, node) {
+  function collectRangePaints(acc2, node) {
     var _a, _b, _c, _d, _e, _f;
     const key = scopeKey(fillScopesFor(node.type));
     let cu;
@@ -8278,7 +8316,7 @@
       for (const p of sg.fills) {
         if (p.visible === false) continue;
         if (p.type !== "SOLID") {
-          acc.skipped.add(SKIP_GRADIENT);
+          acc2.skipped.add(SKIP_GRADIENT);
           continue;
         }
         const alpha = roundAlpha(p.opacity);
@@ -8286,49 +8324,49 @@
         const hex = rgbToHex(p.color);
         cu != null ? cu : cu = colorUse(node.type, "fills", isInsideIconFrame(node));
         if (bgHex === null) bgHex = cu === "text" || cu === "icon" || cu === "border" ? backgroundOf(node) : void 0;
-        const st = paintState(p, acc.live);
+        const st = paintState(p, acc2.live);
         const free = !styled && isFree(st) ? 1 : 0;
-        if (!styled && st !== "deleted") acc.brandCounts.set(hex, ((_a = acc.brandCounts.get(hex)) != null ? _a : 0) + 1);
+        if (!styled && st !== "deleted") acc2.brandCounts.set(hex, ((_a = acc2.brandCounts.get(hex)) != null ? _a : 0) + 1);
         if (!styled && st === "bound") {
-          const id = soleAliasId([(_b = p.boundVariables) == null ? void 0 : _b.color], acc.live);
+          const id = soleAliasId([(_b = p.boundVariables) == null ? void 0 : _b.color], acc2.live);
           if (id) {
-            const m = (_e = (_c = acc.boundUses)[_d = `color/${cu}`]) != null ? _e : _c[_d] = {};
+            const m = (_e = (_c = acc2.boundUses)[_d = `color/${cu}`]) != null ? _e : _c[_d] = {};
             m[id] = ((_f = m[id]) != null ? _f : 0) + 1;
           }
         }
-        add(acc, colorToken("color", hex, alpha), "fill", node.id, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
+        add(acc2, colorToken("color", hex, alpha), "fill", node.id, `color/${cu}`, bgHex ? bgKindOf(bgHex) : void 0, { key, free });
       }
     }
   }
-  function collectText(acc, node) {
+  function collectText(acc2, node) {
     var _a;
-    const open = node.fontName !== figma.mixed && node.characters.length > 0 && !hasStyleId(node, "textStyleId") && !((_a = acc.textStyleNode) == null ? void 0 : _a.call(acc, node));
+    const open = node.fontName !== figma.mixed && node.characters.length > 0 && !hasStyleId(node, "textStyleId") && !((_a = acc2.textStyleNode) == null ? void 0 : _a.call(acc2, node));
     const place = (field) => ({
       key: field === "fontFamily" ? "FONT_FAMILY" : FIELD_SCOPE[field],
       free: open && isFree(textFieldState(node, field)) ? 1 : 0
     });
     if (node.fontSize !== figma.mixed) {
       const v = round(node.fontSize);
-      if (onScale(acc, v)) add(acc, { name: numberTokenName("font-size", v), category: "fontSize", value: v }, "fontSize", node.id, void 0, void 0, place("fontSize"));
+      if (onScale(acc2, v)) add(acc2, { name: numberTokenName("font-size", v), category: "fontSize", value: v }, "fontSize", node.id, void 0, void 0, place("fontSize"));
     }
     if (node.fontName !== figma.mixed) {
       const fam = node.fontName.family;
-      add(acc, { name: `font-family/${fam}`, category: "fontFamily", value: fam }, "fontFamily", node.id, void 0, void 0, place("fontFamily"));
+      add(acc2, { name: `font-family/${fam}`, category: "fontFamily", value: fam }, "fontFamily", node.id, void 0, void 0, place("fontFamily"));
     }
     const fw = node.fontWeight;
     if (typeof fw === "number" && fw > 0) {
       const v = round(fw);
-      if (onScale(acc, v)) add(acc, { name: numberTokenName("font-weight", v), category: "fontWeight", value: v }, "fontWeight", node.id);
+      if (onScale(acc2, v)) add(acc2, { name: numberTokenName("font-weight", v), category: "fontWeight", value: v }, "fontWeight", node.id);
     }
     if (node.lineHeight !== figma.mixed && node.lineHeight.unit === "PIXELS") {
       const v = round(node.lineHeight.value);
       const unit = "px";
-      if (v > 0 && onScale(acc, v)) add(acc, { name: numberTokenName("line-height", v), category: "lineHeight", value: v, unit }, "lineHeight", node.id, void 0, void 0, place("lineHeight"));
+      if (v > 0 && onScale(acc2, v)) add(acc2, { name: numberTokenName("line-height", v), category: "lineHeight", value: v, unit }, "lineHeight", node.id, void 0, void 0, place("lineHeight"));
     }
     if (node.letterSpacing !== figma.mixed && node.letterSpacing.unit === "PIXELS") {
       const v = round(node.letterSpacing.value);
       const unit = "px";
-      if (v !== 0 && onScale(acc, v)) add(acc, { name: numberTokenName("letter-spacing", v), category: "letterSpacing", value: v, unit }, "letterSpacing", node.id, void 0, void 0, place("letterSpacing"));
+      if (v !== 0 && onScale(acc2, v)) add(acc2, { name: numberTokenName("letter-spacing", v), category: "letterSpacing", value: v, unit }, "letterSpacing", node.id, void 0, void 0, place("letterSpacing"));
     }
   }
   function gapSkip(node, field) {
@@ -8340,7 +8378,7 @@
     }
     return null;
   }
-  function collectSpacing(acc, node) {
+  function collectSpacing(acc2, node) {
     if (node.layoutMode === "NONE") return;
     const pad = { left: node.paddingLeft, right: node.paddingRight, top: node.paddingTop, bottom: node.paddingBottom };
     const gaps = ["paddingLeft", "paddingRight", "paddingTop", "paddingBottom"].map((f) => [
@@ -8355,9 +8393,9 @@
       if (typeof node.counterAxisSpacing === "number" && !gapSkip(node, "counterAxisSpacing")) gaps.push([node.counterAxisSpacing, simpleNumericName("counterAxisSpacing"), "counterAxisSpacing"]);
     }
     for (const [g, use, field] of gaps) {
-      if (typeof g === "number" && tokenOk(acc, "gap", g)) {
+      if (typeof g === "number" && tokenOk(acc2, "gap", g)) {
         const v = round(g);
-        add(acc, { name: numberTokenName("spacing", v), category: "gap", value: v }, "gap", node.id, use, void 0, fieldPlace(acc, node, field));
+        add(acc2, { name: numberTokenName("spacing", v), category: "gap", value: v }, "gap", node.id, use, void 0, fieldPlace(acc2, node, field));
       }
     }
   }
@@ -8438,7 +8476,7 @@
     }
     return false;
   }
-  function collectSize(acc, node) {
+  function collectSize(acc2, node) {
     if (!isIconOrAvatar(node)) return;
     if (!inAutoLayoutFlow(node)) return;
     const locked = aspectLocked(node);
@@ -8447,34 +8485,34 @@
       const rv = round(v);
       if (!tokenable("size", v)) return;
       let place;
-      if (!locked) place = fieldPlace(acc, node, field);
+      if (!locked) place = fieldPlace(acc2, node, field);
       else {
-        place = { key: scopeKey(numAllowed(field)), free: !lockedTaken && isFree(lockedSizeState(node).state) && !followsMain(acc, node, field) ? 1 : 0 };
+        place = { key: scopeKey(numAllowed(field)), free: !lockedTaken && isFree(lockedSizeState(node).state) && !followsMain(acc2, node, field) ? 1 : 0 };
         lockedTaken = true;
       }
-      add(acc, { name: numberTokenName("size", rv), category: "size", value: rv }, "size", node.id, `size/${isIconSelf(node) ? "icon" : "avatar"}`, void 0, place);
+      add(acc2, { name: numberTokenName("size", rv), category: "size", value: rv }, "size", node.id, `size/${isIconSelf(node) ? "icon" : "avatar"}`, void 0, place);
     };
     if (node.layoutSizingHorizontal === "FIXED") addSize(node.width, "width");
     if (node.layoutSizingVertical === "FIXED") addSize(node.height, "height");
   }
-  function collectRadius(acc, node) {
+  function collectRadius(acc2, node) {
     if (!("topLeftRadius" in node)) return;
     const r = node.cornerRadius;
     const corners = ["topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"];
     if (r !== figma.mixed && typeof r !== "number") return;
     const values = corners.map((c) => r !== figma.mixed ? r : Number(node[c]) || 0);
     const { width, height } = node;
-    const named = pillCorners(values, width, height, acc.radiusKeys);
+    const named = pillCorners(values, width, height, acc2.radiusKeys);
     const list = r === figma.mixed ? corners.map((c, i) => [c, named[i]]) : [[corners[0], named[0]]];
     for (const [c, rv] of list) {
-      if (tokenOk(acc, "radius", rv)) {
+      if (tokenOk(acc2, "radius", rv)) {
         const v = round(rv);
-        const place = r === figma.mixed ? fieldPlace(acc, node, c) : { key: scopeKey(numAllowed(c)), free: corners.filter((cc) => isFree(nodeFieldState(node, cc)) && !followsMain(acc, node, cc)).length };
-        add(acc, { name: numberTokenName("radius", v), category: "radius", value: v }, "radius", node.id, radiusName(c, named), void 0, place);
+        const place = r === figma.mixed ? fieldPlace(acc2, node, c) : { key: scopeKey(numAllowed(c)), free: corners.filter((cc) => isFree(nodeFieldState(node, cc)) && !followsMain(acc2, node, cc)).length };
+        add(acc2, { name: numberTokenName("radius", v), category: "radius", value: v }, "radius", node.id, radiusName(c, named), void 0, place);
       }
     }
   }
-  function collectStroke(acc, node) {
+  function collectStroke(acc2, node) {
     if (!("strokes" in node) || !("strokeWeight" in node)) return;
     const strokes = node.strokes;
     if (strokes === figma.mixed || !Array.isArray(strokes) || !strokes.some((p) => p.visible !== false)) return;
@@ -8485,20 +8523,20 @@
     if (w === figma.mixed) sides.forEach((sd, i) => widths.push([sd, sideValues[i]]));
     else if (typeof w === "number") widths.push(["strokeWeight", w]);
     for (const [field, wv] of widths) {
-      if (tokenOk(acc, "stroke", wv)) {
+      if (tokenOk(acc2, "stroke", wv)) {
         const v = round(wv);
-        add(acc, { name: numberTokenName("stroke-width", v), category: "strokeWidth", value: v }, "strokeWidth", node.id, strokeName(field, sideValues), void 0, fieldPlace(acc, node, field));
+        add(acc2, { name: numberTokenName("stroke-width", v), category: "strokeWidth", value: v }, "strokeWidth", node.id, strokeName(field, sideValues), void 0, fieldPlace(acc2, node, field));
       }
     }
   }
-  function collectOpacity(acc, node) {
+  function collectOpacity(acc2, node) {
     if (!("opacity" in node)) return;
     const o = node.opacity;
     if (typeof o !== "number" || o >= 1 || o <= 0) return;
     const v = opacityPct(o);
-    add(acc, { name: numberTokenName("opacity", v), category: "opacity", value: v }, "opacity", node.id, simpleNumericName("opacity"), void 0, fieldPlace(acc, node, "opacity"));
+    add(acc2, { name: numberTokenName("opacity", v), category: "opacity", value: v }, "opacity", node.id, simpleNumericName("opacity"), void 0, fieldPlace(acc2, node, "opacity"));
   }
-  function collectEffects(acc, node) {
+  function collectEffects(acc2, node) {
     var _a;
     if (!("effects" in node)) return;
     const effects = node.effects;
@@ -8510,8 +8548,8 @@
         const alpha = roundAlpha(e.color.a);
         if (alpha === 0) continue;
         const hex = rgbToHex(e.color);
-        const free = !styled && isFree(colorState(e, node, "effects", i)) && !followsMain(acc, node, "effects", i) ? 1 : 0;
-        add(acc, colorToken("effectColor", hex, alpha), "effectColor", node.id, "color/shadow", void 0, { key: scopeKey(EFFECT_SCOPES), free });
+        const free = !styled && isFree(colorState(e, node, "effects", i)) && !followsMain(acc2, node, "effects", i) ? 1 : 0;
+        add(acc2, colorToken("effectColor", hex, alpha), "effectColor", node.id, "color/shadow", void 0, { key: scopeKey(EFFECT_SCOPES), free });
         for (const [g, val] of [
           ["shadow-blur", e.radius],
           ["shadow-spread", (_a = e.spread) != null ? _a : 0],
@@ -8519,37 +8557,37 @@
           ["shadow-y", e.offset.y]
         ]) {
           const v = round(val);
-          if (onScale(acc, v)) add(acc, { name: numberTokenName(g, v), category: "effectFloat", value: v }, "effectFloat", node.id);
+          if (onScale(acc2, v)) add(acc2, { name: numberTokenName(g, v), category: "effectFloat", value: v }, "effectFloat", node.id);
         }
       } else if (e.type === "LAYER_BLUR" || e.type === "BACKGROUND_BLUR") {
         const v = round(e.radius);
-        if (onScale(acc, v)) add(acc, { name: numberTokenName("blur", v), category: "effectFloat", value: v }, "effectFloat", node.id);
+        if (onScale(acc2, v)) add(acc2, { name: numberTokenName("blur", v), category: "effectFloat", value: v }, "effectFloat", node.id);
       }
     }
   }
-  function walk2(acc, node) {
+  function walk2(acc2, node) {
     var _a, _b;
     if (node.visible === false) {
-      acc.skipped.add(SKIP_HIDDEN);
+      acc2.skipped.add(SKIP_HIDDEN);
       return;
     }
-    acc.curMain = node.type === "INSTANCE" ? (_a = acc.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
-    if ("fills" in node) collectPaints(acc, node, node.fills, "fill");
-    if ("strokes" in node) collectPaints(acc, node, node.strokes, "stroke");
-    if (node.type === "TEXT") collectText(acc, node);
+    acc2.curMain = node.type === "INSTANCE" ? (_a = acc2.mainOf) == null ? void 0 : _a.get(node.id) : void 0;
+    if ("fills" in node) collectPaints(acc2, node, node.fills, "fill");
+    if ("strokes" in node) collectPaints(acc2, node, node.strokes, "stroke");
+    if (node.type === "TEXT") collectText(acc2, node);
     if (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "INSTANCE") {
-      collectSpacing(acc, node);
+      collectSpacing(acc2, node);
     }
-    collectSize(acc, node);
-    collectRadius(acc, node);
-    collectStroke(acc, node);
-    collectOpacity(acc, node);
-    collectEffects(acc, node);
+    collectSize(acc2, node);
+    collectRadius(acc2, node);
+    collectStroke(acc2, node);
+    collectOpacity(acc2, node);
+    collectEffects(acc2, node);
     if (node.type === "INSTANCE") {
-      if ("children" in node && node.children.length && !((_b = acc.covered) == null ? void 0 : _b.has(node.id))) acc.skipped.add(SKIP_INSTANCE);
+      if ("children" in node && node.children.length && !((_b = acc2.covered) == null ? void 0 : _b.has(node.id))) acc2.skipped.add(SKIP_INSTANCE);
       return;
     }
-    if ("children" in node) for (const child of node.children) walk2(acc, child);
+    if ("children" in node) for (const child of node.children) walk2(acc2, child);
   }
   function isEffectivelyVisible2(node) {
     let p = node;
@@ -8560,18 +8598,18 @@
     return true;
   }
   function extractFromSelection(selection2, coveredInstances, opts = {}) {
-    const acc = { map: /* @__PURE__ */ new Map(), warnings: /* @__PURE__ */ new Set(), lastNode: /* @__PURE__ */ new Map(), skipped: /* @__PURE__ */ new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode, live: opts.liveVarIds, brandCounts: /* @__PURE__ */ new Map(), boundUses: {} };
+    const acc2 = { map: /* @__PURE__ */ new Map(), warnings: /* @__PURE__ */ new Set(), lastNode: /* @__PURE__ */ new Map(), skipped: /* @__PURE__ */ new Set(), covered: coveredInstances, radiusKeys: opts.userRadiusKeys, mainOf: opts.mainOf, textStyleNode: opts.textStyleNode, live: opts.liveVarIds, brandCounts: /* @__PURE__ */ new Map(), boundUses: {} };
     for (const node of selection2) {
       if (!isEffectivelyVisible2(node)) {
-        acc.skipped.add(SKIP_HIDDEN);
+        acc2.skipped.add(SKIP_HIDDEN);
         continue;
       }
-      walk2(acc, node);
+      walk2(acc2, node);
     }
-    const tokens = [...acc.map.values()].sort((a, b) => a.name.localeCompare(b.name));
-    const warnings = tokens.length ? [...acc.warnings] : [...acc.warnings, ...acc.skipped];
-    const brandPick = brandPickOf(acc.brandCounts);
-    return __spreadValues({ tokens, warnings, boundUses: acc.boundUses }, brandPick ? { brandPick } : {});
+    const tokens = [...acc2.map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const warnings = tokens.length ? [...acc2.warnings] : [...acc2.warnings, ...acc2.skipped];
+    const brandPick = brandPickOf(acc2.brandCounts);
+    return __spreadValues({ tokens, warnings, boundUses: acc2.boundUses }, brandPick ? { brandPick } : {});
   }
 
   // src/lib/selectNodes.ts
@@ -11156,8 +11194,18 @@
   async function planExistingTextStyles(nodes) {
     var _a;
     const skipReasons = { hasStyle: 0, noStyle: 0, ambiguous: 0, mixed: 0, instance: 0 };
-    const styleByKey = await textStyleIndex(await remoteTextStyles(nodes));
+    let __t = Date.now();
+    const __lap = (n) => {
+      const x = Date.now();
+      perfLog(`planExistingTextStyles \xB7 ${n}`, x - __t);
+      __t = x;
+    };
+    const __remote = await remoteTextStyles(nodes);
+    __lap(`remoteTextStyles n=${__remote.length}`);
+    const styleByKey = await textStyleIndex(__remote);
+    __lap("textStyleIndex");
     const { texts, inInstance } = planTexts(nodes);
+    __lap(`planTexts texts=${texts.length}`);
     skipReasons.instance += inInstance.length;
     const rows = /* @__PURE__ */ new Map();
     const noStyle = [];
@@ -11172,7 +11220,10 @@
       row.nodeIds.push(t2.id);
       rows.set(r.id, row);
     }
-    return { rows: [...rows.values()], skipReasons, newKeys: await newTextStyleKeys(noStyle) };
+    __lap("textStyleFor loop");
+    const __nk = await newTextStyleKeys(noStyle);
+    __lap(`newTextStyleKeys noStyle=${noStyle.length}`);
+    return { rows: [...rows.values()], skipReasons, newKeys: __nk };
   }
   async function newTextStyleKeys(texts) {
     if (!texts.length) return 0;
@@ -18824,12 +18875,12 @@
       const seen = /* @__PURE__ */ new Map();
       for (const c of combos) seen.set(c.join("\0"), ((_d = seen.get(c.join("\0"))) != null ? _d : 0) + 1);
       const missing = [];
-      const walk3 = (i, acc) => {
+      const walk3 = (i, acc2) => {
         if (i === axes.length) {
-          if (!seen.has(acc.join("\0"))) missing.push(acc);
+          if (!seen.has(acc2.join("\0"))) missing.push(acc2);
           return;
         }
-        for (const v of axes[i].values) walk3(i + 1, [...acc, v]);
+        for (const v of axes[i].values) walk3(i + 1, [...acc2, v]);
       };
       if (axes.length) walk3(0, []);
       const dupes = [...seen.values()].filter((n) => n > 1).reduce((s, n) => s + n, 0);
@@ -19065,12 +19116,12 @@
     const found = [...seen.entries()].map(([combo, member]) => ({ combo, member, label: labelOf(tk.byMember[member]), isDefault: combo === defCombo }));
     const total = tk.axes.reduce((s, a) => s * a.values.length, 1);
     const missing = [];
-    const walk3 = (k, acc) => {
+    const walk3 = (k, acc2) => {
       if (k === tk.axes.length) {
-        if (!seen.has(acc.join("."))) missing.push(labelOf(acc));
+        if (!seen.has(acc2.join("."))) missing.push(labelOf(acc2));
         return;
       }
-      for (let v = 0; v < tk.axes[k].values.length; v++) walk3(k + 1, [...acc, v]);
+      for (let v = 0; v < tk.axes[k].values.length; v++) walk3(k + 1, [...acc2, v]);
     };
     if (tk.axes.length) walk3(0, []);
     return { found, missing, total };
@@ -21701,8 +21752,10 @@
   }
   async function collectUsage(nodeIds) {
     var _a, _b, _c;
+    const __cu = Date.now();
     const roots = await resolveRoots(nodeIds);
     const { usage, scanned } = countUsage(roots);
+    perfLog(`collectUsage countUsage scanned=${scanned} ids=${usage.size}`, Date.now() - __cu);
     const local = new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id));
     const out = {};
     const libraryVars = [];
@@ -21722,6 +21775,7 @@
       const modeId = (_a = col == null ? void 0 : col.defaultModeId) != null ? _a : Object.keys(v.valuesByMode)[0];
       libraryVars.push({ id: v.id, name: v.name, collection: (_b = col == null ? void 0 : col.name) != null ? _b : "", type: v.resolvedType, value: await libCell(modeId ? v.valuesByMode[modeId] : void 0), aliasTargets: [], scopes: [...(_c = v.scopes) != null ? _c : []] });
     }
+    perfLog(`collectUsage lookups lib=${libraryVars.length} deleted=${deletedIds.size}`, Date.now() - __cu);
     return { usage: out, libraryVars, deleted: countDeleted(roots, deletedIds), scanned };
   }
   async function collectVars() {
@@ -22464,8 +22518,12 @@
           break;
         }
         case "PREVIEW_TEXT_STYLES": {
+          const __t0 = Date.now();
           const wm = await withLocalMains(await resolveRoots(msg.nodeIds));
+          perfLog(`PREVIEW_TEXT_STYLES withLocalMains roots=${wm.roots.length}`, Date.now() - __t0);
+          const __t1 = Date.now();
           const r = await planExistingTextStyles(wm.roots);
+          perfLog(`PREVIEW_TEXT_STYLES planExistingTextStyles rows=${r.rows.length}`, Date.now() - __t1);
           const rows = wm.unitOf.size ? r.rows.map((row) => __spreadProps(__spreadValues({}, row), { mainIds: row.nodeIds.map((id) => {
             var _a2;
             return (_a2 = wm.unitOf.get(id)) != null ? _a2 : null;

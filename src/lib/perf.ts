@@ -18,3 +18,32 @@ export async function perfTime<T>(label: string, fn: () => Promise<T>): Promise<
     perfLog(label, Date.now() - s);
   }
 }
+/** 누적 시간(같은 이름을 여러 번) — perfDump로 한 줄에 찍고 비운다. */
+const acc = new Map<string, { ms: number; n: number }>();
+export function perfAdd(name: string, ms: number): void {
+  const a = acc.get(name) ?? { ms: 0, n: 0 };
+  a.ms += ms;
+  a.n++;
+  acc.set(name, a);
+}
+export function perfSync<T>(name: string, fn: () => T): T {
+  const s = Date.now();
+  try {
+    return fn();
+  } finally {
+    perfAdd(name, Date.now() - s);
+  }
+}
+export async function perfAsync<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  const s = Date.now();
+  try {
+    return await fn();
+  } finally {
+    perfAdd(name, Date.now() - s);
+  }
+}
+export function perfDump(label: string): void {
+  const parts = [...acc.entries()].sort((a, b) => b[1].ms - a[1].ms).map(([k, v]) => `${k}=${v.ms}ms/${v.n}`);
+  acc.clear();
+  perfLog(`${label} · ${parts.join(' ')}`);
+}

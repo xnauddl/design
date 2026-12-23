@@ -563,8 +563,10 @@ async function deletedVarIds(roots: readonly SceneNode[]): Promise<Set<string>> 
  * 삭제된 변수 자리 수는 연결 풀기와 같은 자리(deletedBindings)로 센다.
  */
 async function collectUsage(nodeIds: readonly string[] | undefined): Promise<Omit<Extract<CodeToUi, { type: 'USAGE_RESULT' }>, 'type' | 'reqId'>> {
+  const __cu = Date.now();
   const roots = await resolveRoots(nodeIds);
   const { usage, scanned } = countUsage(roots);
+  perfLog(`collectUsage countUsage scanned=${scanned} ids=${usage.size}`, Date.now() - __cu);
   const local = new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id));
   const out: Record<string, { places: number; layers: number }> = {};
   const libraryVars: LibraryVar[] = [];
@@ -578,6 +580,7 @@ async function collectUsage(nodeIds: readonly string[] | undefined): Promise<Omi
     const modeId = col?.defaultModeId ?? Object.keys(v.valuesByMode)[0];
     libraryVars.push({ id: v.id, name: v.name, collection: col?.name ?? '', type: v.resolvedType as VarType, value: await libCell(modeId ? v.valuesByMode[modeId] : undefined), aliasTargets: [], scopes: [...(v.scopes ?? [])] });
   }
+  perfLog(`collectUsage lookups lib=${libraryVars.length} deleted=${deletedIds.size}`, Date.now() - __cu);
   return { usage: out, libraryVars, deleted: countDeleted(roots, deletedIds), scanned };
 }
 
@@ -1418,8 +1421,12 @@ const __onMessage = async (msg: UiToCode) => {
       case 'PREVIEW_TEXT_STYLES': {
         // 기존 스타일 연결 미리보기(IA v4 §4.2) — 쓰지 않는다.
         // ③ 연결 화면 — 메인 안 글자도 줄에, 글자마다 메인 단위 id(c를 셀 때 — ia-v3 §2.11 11번)
+        const __t0 = Date.now();
         const wm = await withLocalMains(await resolveRoots(msg.nodeIds));
+        perfLog(`PREVIEW_TEXT_STYLES withLocalMains roots=${wm.roots.length}`, Date.now() - __t0);
+        const __t1 = Date.now();
         const r = await planExistingTextStyles(wm.roots);
+        perfLog(`PREVIEW_TEXT_STYLES planExistingTextStyles rows=${r.rows.length}`, Date.now() - __t1);
         const rows = wm.unitOf.size ? r.rows.map((row) => ({ ...row, mainIds: row.nodeIds.map((id) => wm.unitOf.get(id) ?? null) })) : r.rows;
         post({ type: 'TEXT_STYLES_PREVIEW', reqId: msg.reqId, rows, skipReasons: r.skipReasons, newKeys: r.newKeys }); // newKeys — 첫 화면 새 Text Style 줄(B.101 HS-D4)
         break;

@@ -5,7 +5,7 @@
    - 프레임 크기(Fixed)·여백(오토레이아웃)·반경·효과·텍스트 지원.
    ============================================================ */
 import { rgbToHex, colorKey, roundAlpha, opacityPct, numberTokenName, scopeForSemanticRole, scopesForType, type ScopeName, type ResolvedType } from './tokens';
-import { perfLog } from './perf'; // B.149 측정판
+import { perfLog, perfSync, perfAsync, perfDump } from './perf'; // B.149 측정판
 import { collectionTiers, ensureOwnedCollection, ownedCollection, ownedCollections, pluginGlobalNames } from './collectionRoles'; // 플러그인 컬렉션 · 내용으로 판단한 계층(§2.13 — 이름 차지 · 배지에만, 후보 고르기에는 쓰지 않는다 ia-v4 §2.9 S2-P4)
 import { round2, sameNumber, splitPlaces, userRadiusKeys, valueKeyOf, type CandidatePick, type MakeValue, type SplitPlace, type VarInfo } from './sameValue'; // 같은 값 · 후보 고르기 · 자리 가르기(ia-v4 §2.9 S2-P1)
 import { FIELD_SCOPE, STROKE_SCOPES, EFFECT_SCOPES, fillScopesFor, fieldScopes, mergeScopes } from './scopes'; // 용도 규칙
@@ -204,6 +204,7 @@ function isLiveAlias(x: unknown, live: ReadonlySet<string> = liveVarIds): boolea
 
 /** 선택 안의 모든 바인딩 id를 모아 살아 있는지 확인(로컬은 인덱스, 그 외는 라이브러리 조회). */
 export async function collectLiveVarIds(selection: readonly SceneNode[], local: ReadonlySet<string>, deep = true): Promise<Set<string>> {
+  const __cl = Date.now();
   const seen = new Set<string>();
   const stack: SceneNode[] = selection.slice();
   const take = (raw: unknown): void => {
@@ -222,15 +223,20 @@ export async function collectLiveVarIds(selection: readonly SceneNode[], local: 
     if (Array.isArray(ef)) for (const e of ef) take((e as { boundVariables?: { color?: unknown } }).boundVariables?.color);
     if (deep && 'children' in n) for (const c of n.children) stack.push(c);
   }
+  perfLog(`collectLiveVarIds traverse seen=${seen.size}`, Date.now() - __cl);
+  const __lk = Date.now();
+  let __n = 0;
   const live = new Set<string>(local);
   for (const id of seen) {
     if (live.has(id)) continue;
+    __n++;
     try {
       if ((await figma.variables.getVariableByIdAsync(id))?.remote) live.add(id); // 라이브러리(원격) 변수만 — 지운 로컬 변수도 id로 읽힌다
     } catch {
       /* 없음 — 잔상 */
     }
   }
+  perfLog(`collectLiveVarIds lookups=${__n} remote=${live.size - local.size}`, Date.now() - __lk);
   return live;
 }
 
@@ -482,7 +488,7 @@ export async function collectLocalMains(roots: readonly SceneNode[]): Promise<Lo
     if (n.visible === false) continue;
     if (n.type === 'INSTANCE') {
       let main: ComponentNode | null = null;
-      try { main = await n.getMainComponentAsync(); } catch { main = null; }
+      try { main = await perfAsync('getMainComponentAsync', () => n.getMainComponentAsync()); } catch { main = null; }
       if (!main) continue;
       if (main.remote) { out.remote.add(n.id); continue; }
       const parent = main.parent;
@@ -495,7 +501,7 @@ export async function collectLocalMains(roots: readonly SceneNode[]): Promise<Lo
       if (!unitVisible) { out.hiddenMains.push(unit); continue; }
       const page = pageOf(unit);
       if (page && page !== figma.currentPage) {
-        try { await page.loadAsync(); } catch { /* 이미 불렸거나 동적 페이지가 아님 */ }
+        try { await perfAsync('page.loadAsync', () => page.loadAsync()); } catch { /* 이미 불렸거나 동적 페이지가 아님 */ }
       }
       const unitRoots = unit.type === 'COMPONENT_SET' ? ((unit as ComponentSetNode).children as readonly SceneNode[]).filter((c) => c.type === 'COMPONENT') : [unit];
       out.units.push({ id: unit.id, name: unit.name, page: page?.name ?? '', roots: [...unitRoots] });
@@ -716,6 +722,7 @@ export async function bindSelection(
     dropFixReasons = false;
   }
   ctx.mainId = undefined;
+  __lap(`walk mains nodes=${prog.done}`);
   if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));
   if (opts.only) {
     // 만들기 연결 단계 — 켠 줄만(§4.3 B.35 ①). 버린 자리 중 꺼진 줄의 값만 make-off로 센다(B.36 — 0곳 사유 "남은 곳은 끈 값")
@@ -729,7 +736,8 @@ export async function bindSelection(
     });
     if (offN) res.reasons['make-off'] = (res.reasons['make-off'] ?? 0) + offN;
   }
-  resolveSlots(ctx); // 자리마다 붙일 변수(또는 새 역할)를 고른다 — 색 밝기 · 번호는 찾기 전체를 보고 정한다(§2.12)
+  __lap('only filter');
+  perfSync('resolveSlots', () => resolveSlots(ctx)); // 자리마다 붙일 변수(또는 새 역할)를 고른다 — 색 밝기 · 번호는 찾기 전체를 보고 정한다(§2.12)
   if (apply && preview.candidates.length) {
     // 적용 모드도 같은 규칙 — 찾은 후보를 연결 경로(bindSelectedItems)로 붙인다(§2.12 12.9).
     const known = new Map<string, SceneNode>();
@@ -761,7 +769,8 @@ export async function bindSelection(
     for (const s of preview.skips) layers[s.reason] = (layers[s.reason] ?? 0) + 1; // skipSeen이 레이어 × 사유를 한 번만 남긴다
     res.skipLayers = layers;
   }
-  __lap(`mains + finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
+  perfDump('bindSelection breakdown');
+  __lap(`finish total nodes=${prog.done} fonts=${fontStats.count} fontMs=${fontStats.ms}`);
   hooks.onProgress?.(prog.done, prog.total); // 최종 진행률(100%)
   return res;
 }
@@ -1423,13 +1432,13 @@ async function walk(
     }
   }
   try {
-    bindPaints(node, ctx, rangeFontsOk);
-    bindFrame(node, ctx);
-    bindRadius(node, ctx);
-    bindStroke(node, ctx);
-    bindOpacity(node, ctx);
-    bindEffects(node, ctx);
-    await bindText(node, ctx);
+    perfSync('bindPaints', () => bindPaints(node, ctx, rangeFontsOk));
+    perfSync('bindFrame', () => bindFrame(node, ctx));
+    perfSync('bindRadius', () => bindRadius(node, ctx));
+    perfSync('bindStroke', () => bindStroke(node, ctx));
+    perfSync('bindOpacity', () => bindOpacity(node, ctx));
+    perfSync('bindEffects', () => bindEffects(node, ctx));
+    await perfAsync('bindText', () => bindText(node, ctx));
   } finally {
     placeFilter = prevFilter;
   }
@@ -1443,7 +1452,7 @@ async function walk(
   prog.done++;
   if (hooks.onProgress && prog.done % prog.every === 0) {
     hooks.onProgress(prog.done, prog.total);
-    if (hooks.yieldToEvents) await hooks.yieldToEvents();
+    if (hooks.yieldToEvents) await perfAsync('yield', hooks.yieldToEvents);
     if (hooks.shouldCancel?.()) {
       res.cancelled = true;
       return;
