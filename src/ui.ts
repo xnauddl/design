@@ -1740,6 +1740,9 @@ function renderLicenseLink(): void {
   refund.hidden = !(licPaidKey && supportConfigured());
   refund.title = t('license.refundTip', { email: SUPPORT_EMAIL });
   $('licenseLinkHint').textContent = t('license.priceHint', { price: PRICE_LABEL }); // 가격은 설정값(B.126)
+  // B.151 PH-D1 — PRO면 구매 안내 두 줄(카드 안내 · 가격 줄)을 숨긴다. 조건은 버튼 글 · 칩과 같은 isPaid.
+  $('licenseHint').hidden = isPaid;
+  $('licenseLinkHint').hidden = isPaid;
 }
 // 검증 서버·공개키가 미설정이면 키를 넣어도 반드시 '서명 검증 실패'가 난다. 그 이유를 미리 밝힌다.
 if (!licenseVerifyConfigured()) $('licenseSetupHint').style.display = '';
