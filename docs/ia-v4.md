@@ -5427,7 +5427,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - **MG-D3(Q3 A) 중복 = 같은 컬렉션 · 같은 타입 · 모든 모드의 값이 같음.** 아래 "같은 값의 기준"(MG-D10 · MG-D11)이 정본이다. 컬렉션이 다르면 값이 같아도 묶지 않는다(Global과 Semantic을 섞지 않는다).
 - **MG-D4(Q4 A) 남길 것 = 가장 많이 쓰인 것(바꿀 수 있음) · 나머지는 연결을 옮긴 뒤 지운다.**
 - **MG-D5(Q5 A) 찾기는 무료, 합치기는 Pro.** 찾기 · 목록 · [Select layers]는 무료, [Merge]만 Pro. 변수 탭 [안 쓰는 변수 찾기] · 지우기는 지금처럼 무료(`docs/unused-vars.md` — 바뀌지 않음).
-- **MG-D6(Q6 A) 라이브러리(원격) 변수 · 스타일은 합치지 않는다 + 경고 한 줄을 늘 보인다.** 원격 변수 · 스타일은 목록에 넣지 않는다(남길 것으로도 지울 것으로도). 경고(주황 띠 — §2.8 주의 띠, 탭 아래 · 목록 위): "Files using this library lose removed items"(`mg.libWarn` — 7단어 · EN-P4 마침표 없음 · EN-P5 8단어 이하). **늘** = 읽는 중 · 오류 · 빈 상태 · 목록 · 실행 중 · 결과 모두에서 보인다.
+- **MG-D6(Q6 A) 라이브러리(원격) 변수 · 스타일은 합치지 않는다 + 경고 한 줄을 늘 보인다.** 원격 변수 · 스타일은 목록에 넣지 않는다(남길 것으로도 지울 것으로도). 경고(주황 띠 — §2.8 주의 띠, 탭 아래 · 목록 위): "Other files using this library lose removed items"(`mg.libWarn` — 8단어 · EN-P4 마침표 없음 · EN-P5 8단어 이하). **늘** = 읽는 중 · 오류 · 빈 상태 · 목록 · 실행 중 · 결과 모두에서 보인다.
 - **MG-D7(보완) 미리 보기 뒤에만 실행:** 목록에 묶음마다 **남길 이름 · 지울 이름 · 옮길 연결 수(쓰임 수 — 아래)**를 보인 뒤에만 [Merge]를 누를 수 있다(읽기가 끝나기 전 · 켠 묶음 0이면 잠김).
 - **MG-D8(보완) ⌘Z 한 번으로 합치기 전체가 돌아간다:** 한 번의 [Merge] 실행에서 연결 옮기기 · 별칭 옮기기 · 지우기 사이에 `commitUndo`를 부르지 않고, 실행 끝에 **한 번만** 부른다(실패한 묶음을 되돌린 쓰기도 같은 한 묶음에 든다).
 - **MG-D9(보완) 별칭 먼저 옮기고 지운다:** 다른 변수(어느 컬렉션이든 · 어느 모드든)의 값이 지울 변수를 가리키면, 그 모드 값을 남길 변수를 가리키는 별칭으로 바꾼 **뒤에** 지운다.
@@ -5451,7 +5451,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 ┌──────────────────────────────────────────────────────────┐
 │ ‹  Merge duplicates                         Read again   │ 도구 공통 머리(S-6c1 ①) · 링크는 읽은 뒤
 │ [ Variables 7 ] [ Styles 3 ]                             │ 탭 알약(VF-D36 모양) — 숫자 = 묶음 수
-│ ⚠ Files using this library lose removed items            │ 주의 띠(주황 · 늘 — MG-D6)
+│ ⚠ Other files using this library lose removed items      │ 주의 띠(주황 · 늘 — MG-D6)
 │ Same value in every mode — pick one                      │ 안내 한 줄(회색 11px — mg.sumVars)
 │ ──────────────────────────────────────────────────────── │ 머리 줄: 배경 없음 · 위 1px 선(§2.8 트리 3화면 줄)
 │ ● #3B82F6 · Brand · 3 variables      [⌖]           (on)  │ 묶음 머리 줄 — 견본 · 값 · 컬렉션 · 수 · 고르기 · 스위치
@@ -5525,11 +5525,11 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
   1. **다시 읽기:** 파일 전체를 다시 훑어(읽기와 같은 걷기) 켠 묶음마다 지금 열쇠 · 구성원 · 자리를 다시 만든다. 묶음의 남길 것 · 지울 것 중 하나라도 없어졌거나 열쇠가 달라졌거나 MG-P6 이유가 새로 생겼으면 그 묶음은 쓰지 않고 결과 "Changed since read"(`mg.whyChanged`)로 센다. 자리 목록은 이 다시 읽기 것을 쓴다(읽기 때 수와 달라도 된다).
   2. **묶음마다** 아래 ③–⑥을 차례로(묶음 사이 양보 — 연결 묶음 크기와 같은 값).
   3. **변수 탭 — 자리 옮기기:** 지울 변수를 가리키는 자리를 남길 변수로 바꾼다. 순서는 **본체 먼저:** ⓐ 다른 변수의 별칭(MG-D9 — `setValueForMode(mode, createVariableAlias(keep))`) ⓑ 로컬 스타일 안 연결 ⓒ 인스턴스 밖 레이어 ⓓ 인스턴스 안쪽 레이어(id에 `;`) — ⓓ는 ⓒ 뒤에 **다시 읽어** 아직 지울 변수를 가리키는 자리만 바꾼다(본체를 바꾸면 덮어쓰지 않은 인스턴스는 따라오므로, 덮어쓰기를 새로 만들지 않으려고). 칸마다 쓰는 법은 연결과 같다: 한 값 필드 `setBoundVariable(field, keep)` · 칠 `setBoundVariableForPaint` · 효과 `setBoundVariableForEffect` · 격자 `setBoundVariableForLayoutGrid`(새 배열을 다시 넣음 — 칠 · 효과와 같은 꼴, 격자는 지금 `bind.ts`에 없는 새 코드) · 글자 구간 `setRangeBoundVariable(start, end, field, keep)` · 구간 칠 `setRangeFills`(구간 칠 배열의 연결을 바꿔). 스타일 필드는 `TextStyle.setBoundVariable` · `paints` · `effects` · `layoutGrids`를 고쳐 다시 넣는다.
-  - **글꼴(③ · ④ 공통):** 글자 레이어에 쓰기 전에 그 레이어의 모든 글꼴(`getStyledTextSegments(['fontName'])`)을 불러오고(`loadFontAsync` — `bind.ts` 글자 연결과 같은 시간 제한 포함, 넘으면 못 불러옴), 스타일 탭이면 남길 글자 스타일의 글꼴도 불러온다. 하나라도 못 불러오면 그 묶음은 ⑤처럼 실패.
+  - **글꼴(③ · ④ 공통):** 글자 레이어에 쓰기 전에 그 레이어의 모든 글꼴(`getStyledTextSegments(['fontName'])`)을 불러오고(`bind.ts` `loadFontWithin` — 글자 연결과 같은 시간 제한, 넘으면 못 불러옴. [Merge]를 누를 때 `resetFontWait()`로 느린 글꼴 기억을 비운다), 스타일 탭이면 남길 글자 스타일의 글꼴도 불러온다. 하나라도 못 불러오면 그 묶음은 ⑤처럼 실패.
   4. **스타일 탭 — 자리 옮기기(MG-D13):** 지울 스타일을 쓰는 레이어 칸을 남길 스타일 id로 바꾼다 — `setFillStyleIdAsync` · `setStrokeStyleIdAsync` · `setEffectStyleIdAsync` · `setTextStyleIdAsync` · 글자 구간 `setRangeTextStyleIdAsync` · `setRangeFillStyleIdAsync`. 같은 "본체 먼저 · 인스턴스 안쪽은 다시 읽어 남은 것만" 순서. 변수 연결은 손대지 않는다.
   5. **실패하면 되돌림(MG-D14):** ③ · ④ 중 하나라도 예외가 나면 그 묶음에서 **이미 바꾼 자리를 바꾸기 전 값으로 되돌리고**(바꿀 때마다 자리 · 전 값을 기록 — 되돌림은 거꾸로) 지우지 않는다. 결과 "Failed"로 세고 다음 묶음으로 간다. 되돌림까지 실패한 자리는 결과 "{f} failed" 툴팁에 수만 적는다("Couldn't restore {n} {n#use|uses}" `mg.restoreFail`).
   6. **확인 뒤 지우기:** ①에서 모은 그 묶음 자리 목록 가운데 지울 것을 가리키던 자리가 모두 "이번에 바꾼 자리" 또는 "ⓓ 다시 읽기에서 이미 남길 것을 가리킨 인스턴스 안쪽 자리(본체를 따라 바뀜)"이면(이 실행의 기록으로 판단 — 따로 다시 훑지 않는다) 지울 것을 `remove()`한다. 지우기가 예외면 ⑤처럼 그 묶음을 되돌리고 Failed.
-- 끝: `finally`(쓰기가 한 번이라도 있었으면, 되돌린 쓰기 포함 · 묶음 밖 예외로 끝나도 — B.134 RS-D2와 같은 꼴)에는 `syncHiding`(S-3b — 변수 탭일 때) → **`commitUndo` 한 번**(MG-D8)만 둔다. 정상으로 끝나면 그 뒤 `MERGE_RESULT` → `postPrereq()`(두 탭 모두 — `STV_RUN`과 같은 순서). 묶음 밖 예외면 결과 화면 없이 지금 오류 길(`ERROR` → 실패 Toast "{op} failed")로 끝나고 목록은 그대로 둔다. 변수 표는 UI의 OPS 작업 직후 다시 읽기가 읽는다(이 화면 목록은 MG-P7로 다시 읽지 않음).
+- 끝: `finally`(쓰기가 한 번이라도 있었으면, 되돌린 쓰기 포함 · 묶음 밖 예외로 끝나도 — B.134 RS-D2와 같은 꼴)에는 `syncHiding`(S-3b — 변수 탭일 때) → **`commitUndo` 한 번**(MG-D8)만 둔다. 정상으로 끝나면 그 뒤 `MERGE_RESULT` → `postPrereq()`(두 탭 모두 — `STV_RUN`과 같은 순서). 묶음 밖 예외면 결과 화면 없이 지금 오류 길(`ERROR` → 실패 Toast "{op} failed")로 끝난다. UI는 그 `ERROR`를 받으면 실행 중을 풀고 진행 띠를 지운 뒤 **목록을 다시 읽는다**(MG-P7의 예외 — 예외 전에 끝난 묶음은 이미 합쳐져 낡은 목록이 남지 않게). 변수 표는 UI의 OPS 작업 직후 다시 읽기가 읽는다(이 화면 목록은 MG-P7로 다시 읽지 않음).
 - **추정(실기에서 확인 — 부록 B.143 실기 칸):** ⌘Z 한 번이 지운 변수 · 스타일과 옮긴 연결을 모두 되살린다 · 인스턴스 안쪽을 본체 뒤에 다시 읽으면 덮어쓰지 않은 자리가 이미 남길 것을 가리킨다.
 
 **결과 — 같은 화면, 목록 자리에**
