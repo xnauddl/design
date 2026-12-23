@@ -9459,9 +9459,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 실기(2026-12-23 사용자 — a81d053 테스트 파일: 1 Global → B.134 QA(G) → Semantic · 3 Type Color · 4 검색 Global 먼저 · 5 Semantic color부터 pass, 2 열린 Global color 맨 위 · 「B.148 병합」)
 ### B.151 PRO면 구매 안내 두 줄 숨기기 (2026-12-23 사용자 「A」 · §4.10 "PRO면 구매 안내 두 줄을 숨긴다" PH-D1–PH-D4. 번호는 B.150 다음)
 - [x] 명세(이 PR) · 검토 중대 0(1회차 중대 3 → 2회차 0 · 사소 3 고침)
-- [ ] 정밀 시안 `/mnt/project-files/b151/`(폭 560, FREE · PRO 나란히) · 사용자 확인
-- [ ] `src/ui.html` 안내 줄 `id="licenseHint"` · CSS `#licenseHint[hidden] + * { margin-top: 0; }`(PH-D3) · `src/ui.ts` `renderLicenseLink`에서 두 줄 `hidden = isPaid`(PH-D4)
-- [ ] verify-bind-flow ①–③(§4.10 "테스트(B.151)")
-- [ ] 4검사 · `dist/` · 스크린샷
+- [x] 정밀 시안 `/mnt/project-files/b151/b151-free-pro.png`(폭 560, FREE · PRO 나란히) · 사용자 확인(2026-12-23 「이대로 구현해도 됩니다」)
+- [x] `src/ui.html` 안내 줄 `id="licenseHint"` · CSS `#licenseHint[hidden] + * { margin-top: 0; }`(PH-D3) · `src/ui.ts` `renderLicenseLink`에서 두 줄 `hidden = isPaid`(PH-D4)
+- [x] verify-bind-flow ①–③(§4.10 "테스트(B.151)")
+- [x] 4검사(tsc · test 1236 · i18n · verify) · `dist/` · 스크린샷(실제 빌드 `/mnt/project-files/b151/b151-impl.png` — 시안과 픽셀 같음)
 - [ ] 실기: 시험 키로 PRO → ⚙ 라이선스 카드에 두 줄 없음 · [User Info] · 환불 링크 그대로
 
