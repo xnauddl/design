@@ -7743,7 +7743,7 @@ async function buildPlugin(define) {
 }
 /**
  * opts.dev(기본 true) · opts.devLicense(시험 키쌍 { verifyUrl, publicJwk }) · opts.store(저장소 — 다시 열기 시험) ·
- * opts.user(figma.currentUser) · opts.setLicense(기본 dev면 'paid' — 배포 빌드는 보내지 않음).
+ * opts.user(figma.currentUser) · opts.setLicense(기본 dev면 'paid' — 배포 빌드는 보내지 않음 · false면 보내지 않음) · opts.beforeGet(clientStorage 읽기 직전 — 키).
  */
 async function loadPlugin(figma, opts = {}) {
   const dev = opts.dev ?? true;
@@ -7756,7 +7756,7 @@ async function loadPlugin(figma, opts = {}) {
     showUI() {},
     on(ev, fn) { (handlers[ev] ??= []).push(fn); },
     commitUndo() { figma._undo = (figma._undo ?? 0) + 1; },
-    clientStorage: { getAsync: async (k) => store[k], setAsync: async (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, deleteAsync: async (k) => { delete store[k]; } },
+    clientStorage: { getAsync: async (k) => { opts.beforeGet?.(k); return store[k]; }, setAsync: async (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, deleteAsync: async (k) => { delete store[k]; } },
     ui: { postMessage: (m) => posted.push(m), onmessage: null },
     currentPage: { id: 'page', selection: [] },
     root: { children: [], getPluginData: () => '', setPluginData() {}, findAllWithCriteria: () => [] },
@@ -15195,4 +15195,224 @@ test('B.134 RS-D3 — 실제 연결이 잠금을 쥔 동안 기다리던 찾기�
   assert.equal(f.cancelled, true, '기다리던 찾기는 취소');
   assert.equal(f.candidates, undefined, '걷지 않음');
   assert.ok(!res.find((m) => m.reqId === 1).cancelled, '실제 연결은 취소하지 않음');
+});
+
+/* ---------- B.141 라이선스 강화 — 배포 빌드 잠금 · 본체 토큰 확인 · floor · seenAt · 타이머(ia-v4 §4.10 LK-D1–LK-D3) ---------- */
+import { webcrypto as b141crypto } from 'node:crypto';
+const B141 = {
+  CACHE: 'dsl.licenseCache',
+  FLOOR: 'dsl.licenseFloor',
+  enc: new TextEncoder(),
+  b64: (u8) => Buffer.from(u8).toString('base64url'),
+};
+async function b141Keys() {
+  const kp = await b141crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const jwk = await b141crypto.subtle.exportKey('jwk', kp.publicKey);
+  return { priv: kp.privateKey, devLicense: { verifyUrl: 'http://127.0.0.1:1/verify', publicJwk: { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y } } };
+}
+async function b141Sub(uid) {
+  return B141.b64(new Uint8Array(await b141crypto.subtle.digest('SHA-256', B141.enc.encode(`design-system-linker:${uid}`))));
+}
+/** 시험 키쌍으로 서명한 토큰(Worker와 같은 모양). over로 클레임을 바꾼다. */
+async function b141Token(priv, uid, over = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { tier: 'paid', iss: 'design-system-linker-license', aud: 'design-system-linker', sub: await b141Sub(uid), iat: now, exp: now + 30 * 86400, ...over };
+  const input = `${B141.b64(B141.enc.encode('{"alg":"ES256","typ":"JWT"}'))}.${B141.b64(B141.enc.encode(JSON.stringify(payload)))}`;
+  const sig = B141.b64(new Uint8Array(await b141crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, B141.enc.encode(input))));
+  return `${input}.${sig}`;
+}
+const U1 = { id: 'u1', name: 'Kim' };
+const lic = (msgs) => ofType(msgs, 'LICENSE_STATUS').at(-1);
+
+test('B.141 ① 배포 빌드 — 무료 잠금 7개 PREMIUM_REQUIRED · SET_LICENSE 무시 · 옛 모양 가짜 결과 · 가짜 서명 · 다른 sub → FREE · 저장 없음', async () => {
+  const figma = installFigma();
+  const p = await loadPlugin(figma, { dev: false, user: U1 });
+  const locked = [
+    { type: 'CREATE_TOKENS', tokens: [], base: 16 },
+    { type: 'GENERATE_DARK_MODE' },
+    { type: 'GENERATE_LIGHT_MODE' },
+    { type: 'FIX_USER_ALIASES' },
+    { type: 'SCAN_TEXT_STYLES' },
+    { type: 'READ_TEXT_STYLES' },
+    { type: 'CREATE_TEXT_STYLES', rows: [] },
+  ];
+  for (const m of locked) {
+    const out = await p.send({ ...m, reqId: 1 });
+    assert.equal(ofType(out, 'PREMIUM_REQUIRED').length, 1, m.type);
+  }
+  await p.send({ type: 'SET_LICENSE', tier: 'paid' });
+  assert.equal(ofType(await p.send({ type: 'GENERATE_DARK_MODE' }), 'PREMIUM_REQUIRED').length, 1, 'SET_LICENSE는 배포 빌드에서 무시');
+  // 검사 보고 M1 — 옛 모양 가짜 결과 {ok:true, tier, expiresAt}
+  let out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, tier: 'paid', expiresAt: Date.now() + 1e12 } });
+  assert.equal(lic(out).tier, 'free');
+  // 서명 틀린 토큰(다른 키쌍으로 서명 — 배포 공개키와 맞지 않음)
+  const { priv } = await b141Keys();
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: await b141Token(priv, 'u1') } });
+  assert.equal(lic(out).tier, 'free');
+  assert.equal(lic(out).note, t('license.verifyFailed'));
+  assert.equal(lic(out).noteTip, t('license.err.sig'));
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: 'not.a.jwt' } });
+  assert.equal(lic(out).tier, 'free');
+  assert.equal(p.store[B141.CACHE], undefined, '저장 없음');
+  assert.equal(ofType(await p.send({ type: 'GENERATE_DARK_MODE' }), 'PREMIUM_REQUIRED').length, 1);
+});
+
+test('B.141 ② 맞는 토큰 → PRO · 저장(token · seenAt) · 다시 열어도 PRO / 다른 sub → FREE / 저장된 토큰 바꿔치기 → 다시 열면 FREE · 지움', async () => {
+  const { priv, devLicense } = await b141Keys();
+  const store = {};
+  let figma = installFigma();
+  let p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  let out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, offline: false, error: 'x' } });
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: await b141Token(priv, 'u2') } });
+  assert.equal(lic(out).tier, 'free', '다른 계정의 토큰');
+  const tok = await b141Token(priv, 'u1');
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: tok } });
+  assert.equal(lic(out).tier, 'paid');
+  assert.equal(lic(out).note, t('license.noteApplied'), '사용자가 누른 확인은 글을 남긴다');
+  assert.equal(store[B141.CACHE].token, tok);
+  assert.equal(typeof store[B141.CACHE].seenAt, 'number');
+  // 다시 열기
+  figma = installFigma();
+  p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  assert.equal(lic(await p.send({ type: 'GET_LICENSE' })).tier, 'paid');
+  // 저장된 값을 바꿔치기(토큰 그대로 tier만) — 토큰에서 다시 읽으므로 상관없음
+  store[B141.CACHE] = { ...store[B141.CACHE], expiresAt: Date.now() + 1e13 };
+  figma = installFigma();
+  p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  assert.ok(lic(await p.send({ type: 'GET_LICENSE' })).expiresAt < Date.now() + 31 * 864e5, '날짜는 토큰에서');
+  // 토큰을 꾸밈(서명 그대로 다른 페이로드)
+  const [h, , sig] = tok.split('.');
+  const forged = `${h}.${B141.b64(B141.enc.encode(JSON.stringify({ tier: 'paid', exp: 9e9, iat: 9e9 })))}.${sig}`;
+  store[B141.CACHE] = { ...store[B141.CACHE], token: forged };
+  figma = installFigma();
+  p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  assert.equal(lic(await p.send({ type: 'GET_LICENSE' })).tier, 'free');
+  assert.equal(store[B141.CACHE], undefined, 'bad → 지움');
+  // token 없는 옛 캐시 → FREE · 지움
+  store[B141.CACHE] = { key: 'K', tier: 'paid', expiresAt: Date.now() + 864e5, lastVerified: Date.now(), userId: 'u1' };
+  figma = installFigma();
+  p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  assert.equal(lic(await p.send({ type: 'GET_LICENSE' })).tier, 'free');
+  assert.equal(store[B141.CACHE], undefined);
+});
+
+test('B.141 ② 확인 예외(BigInt 없음 흉내) → 플러그인은 뜸 · 그 세션 FREE · 저장소는 둠 · 다시 열어 풀리면 PRO / 그 세션의 서버 거절 → floor 적고 지움', async () => {
+  const { priv, devLicense } = await b141Keys();
+  const store = {};
+  let figma = installFigma();
+  let p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  const tok = await b141Token(priv, 'u1');
+  await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: tok } });
+  const iat = store[B141.CACHE].iat;
+  const realBigInt = globalThis.BigInt;
+  const errs = [];
+  const origErr = console.error;
+  // 캐시를 처음 읽을 때 BigInt를 없앤다 — 늦게 불러오는 @noble이 던짐(Figma 본체에 BigInt가 없는 경우 흉내)
+  let first = true;
+  const breakOnCache = (k) => { if (first && k === B141.CACHE) { first = false; globalThis.BigInt = undefined; } };
+  console.error = (...a) => errs.push(a.join(' '));
+  figma = installFigma();
+  try {
+    p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free', beforeGet: breakOnCache });
+  } finally {
+    globalThis.BigInt = realBigInt;
+    console.error = origErr;
+  }
+  assert.equal(lic(await p.send({ type: 'GET_LICENSE' })).tier, 'free');
+  assert.ok(store[B141.CACHE], 'error는 저장소를 지우지 않는다');
+  assert.ok(errs.some((e) => e.includes('[license]')), JSON.stringify(errs));
+  assert.equal(ofType(await p.send({ type: 'GET_SETTINGS', reqId: 3 }), 'SETTINGS').length, 1, '플러그인의 나머지는 돈다');
+  // 다시 열어 풀리면 PRO(저장소를 지우지 않았으므로)
+  figma = installFigma();
+  p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  assert.equal(lic(await p.send({ type: 'GET_LICENSE' })).tier, 'paid');
+  let out;
+  // 다시 error 세션을 만들고 서버 거절(refunded) → floor 적고 저장소 지움
+  figma = installFigma();
+  let once = true;
+  try {
+    console.error = () => {};
+    p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free', beforeGet: (k) => { if (once && k === B141.CACHE) { once = false; globalThis.BigInt = undefined; } } });
+  } finally {
+    globalThis.BigInt = realBigInt;
+    console.error = origErr;
+  }
+  assert.equal(lic(await p.send({ type: 'GET_LICENSE' })).tier, 'free');
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, code: 'refunded', error: 'Key was refunded' } });
+  assert.equal(store[B141.CACHE], undefined);
+  assert.equal(store[B141.FLOOR].u1, iat);
+});
+
+test('B.141 LK-D1b floor — 거절 뒤 옛 토큰은 키 글자를 바꿔도 받지 않음 · 새 iat 토큰은 PRO · 다른 계정 캐시는 안 지움 · server · 오프라인은 유지', async () => {
+  const { priv, devLicense } = await b141Keys();
+  const store = {};
+  const figma = installFigma();
+  const p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  const now = Math.floor(Date.now() / 1000);
+  const old = await b141Token(priv, 'u1', { iat: now - 100 });
+  await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: old } });
+  for (const code of ['server']) {
+    const out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, code, error: 'x' } });
+    assert.equal(lic(out).tier, 'paid', code);
+  }
+  assert.equal(lic(await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, offline: true } })).tier, 'paid');
+  // 다른 계정이 같은 키로 거절을 받음 → 주인의 캐시는 그대로
+  figma.currentUser = { id: 'u2', name: 'Lee' };
+  await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, code: 'taken', error: 'x' } });
+  assert.ok(store[B141.CACHE]);
+  figma.currentUser = U1;
+  // 환불 → 지움 + floor
+  let out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, code: 'refunded', error: 'x' } });
+  assert.equal(lic(out).tier, 'free');
+  assert.equal(store[B141.FLOOR].u1, now - 100);
+  // 옛 토큰을 다른 키 글자로 다시 보냄 → 받지 않음
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'OTHER', result: { ok: true, token: old } });
+  assert.equal(lic(out).tier, 'free');
+  assert.equal(lic(out).noteTip, t('license.err.sig'));
+  // 새로 서명된 토큰(iat 더 큼) → PRO
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K2', result: { ok: true, token: await b141Token(priv, 'u1', { iat: now }) } });
+  assert.equal(lic(out).tier, 'paid');
+});
+
+test('B.141 LK-D3 타이머 — stale이면 6칸에 한 번 REQUEST_VERIFY · background 결과는 등급이 같으면 글 없음 · 저장소 받아들임 · floor면 버림 · close로 멈춤', async () => {
+  const { priv, devLicense } = await b141Keys();
+  const store = {};
+  let figma = installFigma();
+  let p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: 'free' });
+  const tok = await b141Token(priv, 'u1');
+  await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: tok } });
+  // 마지막 확인을 25시간 전으로 → stale
+  store[B141.CACHE] = { ...store[B141.CACHE], lastVerified: Date.now() - 25 * 3600e3, seenAt: Date.now() - 25 * 3600e3 };
+  figma = installFigma();
+  p = await loadPlugin(figma, { devLicense, user: U1, store, setLicense: false });
+  assert.equal(ofType(p.posted, 'REQUEST_VERIFY').length, 1, '열 때 한 번');
+  assert.equal(p.timers.filter((t) => t.on).length, 1);
+  assert.equal(p.timers[0].ms, 10 * 60 * 1000);
+  for (let i = 1; i <= 5; i++) assert.equal(ofType(await p.tick(), 'REQUEST_VERIFY').length, 0, `칸 ${i}`);
+  assert.equal(ofType(await p.tick(), 'REQUEST_VERIFY').length, 1, '칸 6');
+  assert.equal(ofType(await p.tick(), 'REQUEST_VERIFY').length, 0, '칸 7');
+  // 본 시각 저장
+  assert.ok(store[B141.CACHE].seenAt >= Date.now() - 5000);
+  // background 결과 — 등급이 같으면 글 없음
+  let out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, offline: true }, background: true });
+  assert.equal(lic(out).note, undefined);
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: true, token: await b141Token(priv, 'u1') }, background: true });
+  assert.equal(lic(out).note, undefined);
+  const saved = { ...store[B141.CACHE] };
+  // background인데 등급이 바뀜(환불) → 사유 글
+  out = await p.send({ type: 'LICENSE_VERIFIED', key: 'K', result: { ok: false, code: 'refunded', error: 'x' }, background: true });
+  assert.equal(lic(out).tier, 'free');
+  assert.equal(lic(out).note, t('license.err.server.refunded'));
+  // 다른 창이 새 캐시를 저장 → 다음 칸에 받아들이고 알림(note 없음)
+  store[B141.CACHE] = { ...saved, token: await b141Token(priv, 'u1', { iat: Math.floor(Date.now() / 1000) + 5 }), iat: 0 };
+  out = await p.tick();
+  assert.equal(lic(out)?.tier, 'paid');
+  assert.equal(lic(out).note, undefined);
+  // floor가 그 iat 이상이 되면 다음 칸에 버림
+  store[B141.FLOOR] = { u1: store[B141.CACHE].iat };
+  out = await p.tick();
+  assert.equal(lic(out)?.tier, 'free');
+  assert.equal(store[B141.CACHE], undefined);
+  p.close();
+  assert.equal(p.timers.filter((t) => t.on).length, 0, 'close → clearInterval');
 });

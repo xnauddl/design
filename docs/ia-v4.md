@@ -4384,7 +4384,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
   - ⑥ `verify.test.mjs`: 판 404(`{"detail":"Not Found"}`) → 502 `server` + `console.error` · 한도 바인딩 `success:false` → 429 `server` · 바인딩 없음 → 그대로 통과 · 분쟁 패배(키 revoked) → `inactive`.
   - ⑦ `verify-bind-flow`: 「배포 — 가짜 서명 토큰 → LICENSE_VERIFIED{ok:false}」를 "UI는 토큰을 그대로 `{ok:true, token}`으로 넘긴다(`tier` · `expiresAt` 없음)"로 바꾼다(가짜 서명 거절은 ①로 옮김). 가격 글 기대값 → "Pro · Launch price $49.90 once · 1 Figma account". [User Info] · 칩 툴팁 기대값이 있으면 새 글로.
 
-**바뀌는 파일(B.141)**: `src/lib/license.ts`(`LicenseCache.token` · `seenAt` · `iat` · `normalizeLicenseCache` · `evaluateLicense` · `cacheFromVerify` · 타입 `VerifyMsgOk`) · `src/lib/licenseToken.ts`(`TokenClaims` · `readLicenseToken` · `checkLicenseToken`) · `src/lib/licenseCrypto.ts`(전역 없이 · `es256Verify` 예외 던짐) · `src/code.ts`(머리 주석 M2.2 · `LICENSE_VERIFIED` · `loadLicense` · floor · 타이머 · `close`) · `src/ui.ts`(`verifyAndReport` · import) · `src/shared/messages.ts`(`LICENSE_VERIFIED` ok 모양 · `background?` · `REQUEST_VERIFY` 주석) · `src/lib/licenseConfig.ts`(`PRICE_LABEL` · 주석) · `src/lib/i18n.ts`(2키 값) · `workers/verify/src/index.js` · `wrangler.toml` · `README.md` · `site/index.html` · 저장소 `README.md` · `ROADMAP.md` · 이 문서의 옛 가격 글(i18n 표 `license.priceHint` 줄 · 와이어 "$49.90/year"에 "→ B.141 LK-D7" 표시) · RS-D8(§2.19)에 "B.141 LK-D2가 대신함" 표시 · 테스트 ①–⑦ · `dist/`.
+**바뀌는 파일(B.141)**: `src/lib/license.ts`(`LicenseCache.token` · `seenAt` · `iat` · `normalizeLicenseCache` · `evaluateLicense` · `cacheFromVerify` · 타입 `VerifyMsgOk`) · `src/lib/licenseToken.ts`(`TokenClaims` · 순수 코어 `checkLicenseTokenWith`) · 새 `src/lib/licenseCheck.ts`(`checkLicenseToken` · `readLicenseToken` — @noble을 처음 쓸 때 불러옴) · `src/lib/licenseCrypto.ts`(전역 없이 · `es256Verify` 예외 던짐) · `src/code.ts`(머리 주석 M2.2 · `LICENSE_VERIFIED` · `loadLicense` · floor · 타이머 · `close`) · `src/ui.ts`(`verifyAndReport` · import) · `src/shared/messages.ts`(`LICENSE_VERIFIED` ok 모양 · `background?` · `REQUEST_VERIFY` 주석) · `src/lib/licenseConfig.ts`(`PRICE_LABEL` · 주석) · `src/lib/i18n.ts`(2키 값) · `workers/verify/src/index.js` · `wrangler.toml` · `README.md` · `site/index.html` · 저장소 `README.md` · `ROADMAP.md` · 이 문서의 옛 가격 글(i18n 표 `license.priceHint` 줄 · 와이어 "$49.90/year"에 "→ B.141 LK-D7" 표시) · RS-D8(§2.19)에 "B.141 LK-D2가 대신함" 표시 · 테스트 ①–⑦ · `dist/`.
 
 **잠금 글 「유료 기능이에요」 (2026-12-16 사용자 결정 S5-D7 — B.116 · ROADMAP 7-9. 같은 날 처음 안 "출시 전이면 '출시 뒤 열려요' · [라이선스 →] 숨김"을 바꿈)**
 - **전제:** 출시 때는 검증 키 · 유료 구매가 열려 있다(배포 PR에서 `licenseConfig.ts`의 자리표시자를 채운 뒤 출시 — ROADMAP "요금 · 출시"). 그래서 잠금 글은 출시 전 · 뒤로 나누지 않는다(`licenseVerifyConfigured()`로 가르지 않는다).
@@ -9224,9 +9224,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - **밖:** 컴포넌트 만들기 유료 전환(B.129) · 잠금 경계(§6 그대로) · 시계를 멈춘 기기(알려진 한계).
 - **대략 시안:** `/mnt/project-files/b141/rough/b141-rough.png`.
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(3회: 중대 9 → 4 → 0, 3회차 사소 7은 반영)
-- [ ] 정밀 시안(라이선스 칸 가격 글 · [User Info] · 칩 툴팁 · 열 때 상태 줄 글 없음 · 소개 페이지 가격 · 환불) 확인
-- [ ] 구현 첫 단계: 개발 빌드를 Figma 데스크톱 앱에서 열어 본체 해시 · 서명 확인이 도는지(`BigInt` — LK-D1). 안 되면 멈추고 다시 묻기
-- [ ] 구현: §4.10 "바뀌는 파일(B.141)"
-- [ ] 테스트: §4.10 "라이선스 강화" 테스트 ①–⑦
+- [x] 정밀 시안(라이선스 칸 가격 글 · [User Info] · 칩 툴팁 · 열 때 상태 줄 글 없음 · 소개 페이지 가격 · 환불) 확인 — 2026-12-23 사용자 「이대로 구현하세요」(`/mnt/project-files/b141/v1/`)
+- [ ] 구현 첫 단계: 개발 빌드를 Figma 데스크톱 앱에서 열어 본체 해시 · 서명 확인이 도는지(`BigInt` — LK-D1). 안 되면 멈추고 다시 묻기 — **실기 ④로 합침**(한 번에 한 버전 규칙). 대신 구현에서 @noble을 처음 쓸 때 불러오게 했다(`licenseCheck.ts` — `BigInt`가 없어도 플러그인은 뜨고 그 세션은 FREE · 콘솔 `[license]` 오류, 시험 figma.test B.141 ②)
+- [x] 구현: §4.10 "바뀌는 파일(B.141)" + 새 `src/lib/licenseCheck.ts`(본체 확인 · @noble 늦게 불러오기)
+- [x] 테스트: §4.10 "라이선스 강화" 테스트 ①–⑦(② 확인 예외는 BigInt를 없애 흉내 — 같은 세션 다음 칸 회복 대신 다시 열어 회복을 본다: 늦게 불러오기가 한 번 실패하면 그 창에서는 다시 불러오지 않음)
 - [ ] 4검사 · `dist/`
 - [ ] 실기(사용자 — Figma 데스크톱 앱, 배포 빌드): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro · Launch price $49.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인 — `BigInt` 포함 — 가 앱에서 돎. FREE면 콘솔 `[license]` 오류를 알려 주세요) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
