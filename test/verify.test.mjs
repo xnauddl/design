@@ -461,3 +461,49 @@ test('RS-D9 /admin/unbind check:true — 바꾸지 않고 bound · resets만', a
   assert.deepEqual(await r.json(), { bound: true, resets: [] });
   assert.equal(JSON.parse([...kv.values()][0]).user, U1, '그대로');
 });
+
+/* ---------------- B.141 ---------------- */
+test('B.141 LK-D4 판이 없어진 404 {"detail":"Not Found"}(머리 없음) → 502 server · 판 글 · console.error', async () => {
+  override = () => ({ status: 404, body: { detail: 'Not Found' } });
+  const logs = [];
+  const orig = console.error;
+  console.error = (...a) => logs.push(a.join(' '));
+  try {
+    const res = await worker.fetch(req({ key: 'K', user: U1 }), env);
+    assert.equal(res.status, 502);
+    const json = await res.json();
+    assert.equal(json.code, 'server');
+    assert.equal(json.error, 'Server error: Polar API version not accepted');
+  } finally {
+    console.error = orig;
+  }
+  assert.ok(logs.some((l) => l.includes('[polar] API version rejected') && l.includes(VER)), JSON.stringify(logs));
+});
+
+test('B.141 LK-D5 요청 한도 — success:false → 429 server(Polar 안 부름) · IP 머리로 셈 · 바인딩 없으면 그대로', async () => {
+  const seen = [];
+  const limited = { ...env, VERIFY_LIMIT: { limit: async ({ key }) => { seen.push(key); return { success: false }; } } };
+  const r = new Request('https://worker.example/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '1.2.3.4' }, body: JSON.stringify({ key: 'K', user: U1 }) });
+  const res = await worker.fetch(r, limited);
+  assert.equal(res.status, 429);
+  const json = await res.json();
+  assert.equal(json.code, 'server');
+  assert.equal(json.valid, false);
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.deepEqual(seen, ['1.2.3.4']);
+  assert.equal(calls.length, 0);
+  // 머리 없음 → 'unknown'
+  await worker.fetch(req({ key: 'K', user: U1 }), limited);
+  assert.equal(seen[1], 'unknown');
+  // 한도 안 · 바인딩 없음 → 보통 확인(confirm)
+  const ok = { ...env, VERIFY_LIMIT: { limit: async () => ({ success: true }) } };
+  assert.equal((await verify({ key: 'K', user: U1 }, ok)).code, 'confirm');
+  assert.equal((await verify({ key: 'K', user: U1 })).code, 'confirm');
+});
+
+test('B.141 LK-D6 분쟁 패배 · 사전 환불(키 revoked) → inactive', async () => {
+  await verify({ key: 'K', user: U1, confirm: true });
+  keys.get('K').status = 'revoked';
+  keys.get('K').order = { status: 'paid', paid: true }; // 분쟁은 주문 상태가 그대로일 수 있다
+  assert.equal((await verify({ key: 'K', user: U1 })).code, 'inactive');
+});

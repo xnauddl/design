@@ -35,11 +35,13 @@
   td.c{text-align:center;width:120px}
   .yes{color:var(--blue);font-weight:700}
   .no{color:#9ca3af}
-  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;max-width:720px}
   .plan{border:1px solid var(--line);border-radius:12px;padding:24px}
   .plan.best{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
   .plan h3{margin:0;font-size:16px}
   .price{font-size:36px;font-weight:700;letter-spacing:-.02em;margin:10px 0 2px}
+  .launch{font-size:12px;font-weight:600;color:var(--blue);margin-top:10px;text-transform:uppercase;letter-spacing:.04em}
+  .launch + .price{margin-top:2px}
   .price small{font-size:15px;font-weight:500;color:var(--sub)}
   .plan p{margin:0 0 16px;color:var(--sub);font-size:14px}
   .plan .btn{width:100%;text-align:center}
@@ -114,15 +116,10 @@
       <p>All core tools, forever.</p>
       <a class="btn ghost" href="#features">Included</a>
     </div>
-    <div class="plan">
-      <h3>Pro · Annual</h3>
-      <div class="price">$49.90 <small>/ year</small></div>
-      <p>Renews every year. Cancel any time.</p>
-      <a class="btn ghost" href="https://buy.polar.sh/polar_cl_9d7iWjsNgNJiino880iJxjZqWbJiq3b3jQn7L49XuXC">Buy annual</a>
-    </div>
     <div class="plan best">
       <h3>Pro · Lifetime</h3>
-      <div class="price">$129.90 <small>one time</small></div>
+      <div class="launch">Launch price</div>
+      <div class="price">$49.90 <small>one time</small></div>
       <p>Pay once, keep Pro.</p>
       <a class="btn primary" href="https://buy.polar.sh/polar_cl_9d7iWjsNgNJiino880iJxjZqWbJiq3b3jQn7L49XuXC">Buy lifetime</a>
     </div>
@@ -133,9 +130,8 @@
 <section id="refunds"><div class="wrap policy">
   <h2>Refund policy</h2>
   <ul>
-    <li><strong>14-day full refund, no questions asked</strong> — for both the annual and lifetime plans, within 14 days of your first purchase.</li>
-    <li>After 14 days, payments are not refundable. Annual renewals are not refundable.</li>
-    <li>Canceling the annual plan stops the next renewal. You keep Pro until the end of the paid year. No partial refunds.</li>
+    <li><strong>14-day full refund, no questions asked</strong> — within 14 days of your purchase.</li>
+    <li>After 14 days, payments are not refundable. No partial refunds.</li>
     <li>When a refund is issued, the license key is turned off.</li>
     <li>To request a refund, email <a href="mailto:rushxoxo84@gmail.com?subject=Refund%20request">rushxoxo84@gmail.com</a> with your order email.</li>
   </ul>

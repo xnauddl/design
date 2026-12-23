@@ -3915,7 +3915,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
   const pd = await lk();
-  check('26 유료 → [User Info] · 툴팁 바뀜 · 잠금 없음', pd.text === 'User Info' && pd.dis === null && pd.title === 'Opens the page for payment and subscription', JSON.stringify(pd));
+  check('26 유료 → [User Info] · 툴팁 바뀜 · 잠금 없음', pd.text === 'User Info' && pd.dis === null && pd.title === 'Opens your purchase and license key page', JSON.stringify(pd));
   await p.evaluate(() => { window.__sent.length = 0; });
   await p.click('#btnLicenseLink');
   await p.waitForTimeout(30);
@@ -3961,7 +3961,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const ME = { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'none', userId: 'u-123', userName: '투명군' };
   await recv(p, ME);
   await p.waitForTimeout(30);
-  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro $49.90/year · 1 Figma account', await p.textContent('#licenseLinkHint'));
+  check('B.126 가격 글 = PRICE_LABEL', (await p.textContent('#licenseLinkHint')) === 'Pro · Launch price $49.90 once · 1 Figma account', await p.textContent('#licenseLinkHint')); // B.141 LK-D7
   check('B.126 LA-D5 [Remove key] 없음(계정 단위라 이 기기 지우기는 필요 없음)', (await p.$('#btnClearLicense')) === null);
   {
     const PAID = { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active', expiresAt: Date.UTC(2027, 0, 17) };
@@ -4008,7 +4008,8 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   // 백그라운드 확인은 confirm을 받아도 띠를 열지 않는다(LA-D6)
   await recv(p, { type: 'REQUEST_VERIFY', key: 'KEY-ABC' });
   await p.waitForTimeout(120);
-  check('B.126 백그라운드 confirm → 띠 안 엶 · LICENSE_VERIFIED{confirm}', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await sent(p, 'LICENSE_VERIFIED')).at(-1)?.result?.code === 'confirm');
+  check('B.126 백그라운드 confirm → 띠 안 엶 · LICENSE_VERIFIED{confirm, background}(B.141 LK-D3)', (await p.$eval('#licenseTieBand', (e) => e.hidden)) && (await sent(p, 'LICENSE_VERIFIED')).at(-1)?.result?.code === 'confirm' && (await sent(p, 'LICENSE_VERIFIED')).at(-1)?.background === true);
+  check('B.141 사용자가 누른 확인에는 background 없음', !('background' in ((await sent(p, 'LICENSE_VERIFIED')).at(-2) ?? {})), JSON.stringify((await sent(p, 'LICENSE_VERIFIED')).at(-2)));
   // 유료 · 키 → "Tied to" 줄
   await recv(p, { ...ME, tier: 'paid', unlimited: true, source: 'key', status: 'active' });
   await p.waitForTimeout(30);
@@ -4065,7 +4066,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   const want = createHash('sha256').update('design-system-linker:u-123').digest('base64url');
   check('배포 — crypto.subtle 없이 [Check key] → 요청 user = 전과 같은 SHA-256 해시 · 확인 띠', bodies[0]?.user === want && !(await p.$eval('#licenseTieBand', (e) => e.hidden)), JSON.stringify(bodies[0]));
   check('배포 — crypto.subtle 없어도 페이지 오류 없음', errs.length === 0, errs.join(' | '));
-  // 서명 토큰이 오면 crypto.subtle 없이 서명을 확인한다 — 공개키와 맞지 않는 가짜 서명은 "서명" 실패 결과로(멈추지 않음).
+  // B.141 LK-D1: 서명 토큰이 오면 UI는 확인하지 않고 그대로 {ok:true, token}으로 넘긴다(tier · expiresAt 없음) — 서명 · 클레임은 본체가 본다(가짜 서명 거절은 test/figma.test.mjs B.141 ①).
   await p.unroute('**/verify');
   await p.route('**/verify', async (r) => {
     if (hang) return;
@@ -4077,7 +4078,7 @@ const activeId = (p) => p.evaluate(() => (document.activeElement?.classList.cont
   await p.click('#btnVerify');
   await p.waitForTimeout(300);
   const fake = (await sent(p, 'LICENSE_VERIFIED')).at(-1);
-  check('배포 — 가짜 서명 토큰 → LICENSE_VERIFIED{ok:false}(통과시키지 않음 · 결과는 보냄)', fake && fake.result.ok === false && !fake.result.offline, JSON.stringify(fake));
+  check('배포 — 서명 토큰 → LICENSE_VERIFIED{ok:true, token}만(UI는 tier · expiresAt을 싣지 않음 — B.141 LK-D1)', fake && fake.result.ok === true && typeof fake.result.token === 'string' && !('tier' in fake.result) && !('expiresAt' in fake.result), JSON.stringify(fake));
   // 답이 오지 않으면 15초 뒤 offline으로 보낸다
   hang = true;
   const before = (await sent(p, 'LICENSE_VERIFIED')).length;
