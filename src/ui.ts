@@ -5693,7 +5693,7 @@ function renderMgScreen(): void {
   }
   syncFootShadow();
 }
-/** 결과(§4.13 "결과") — 첫 줄 초록(g = 0이면 주황 Nothing merged) · skipped · failed · 묶음마다 줄(처음 20). ⌘Z 안내 줄은 실기 ② 뒤(MG-P9). */
+/** 결과(§4.13 "결과") — 첫 줄 초록(g = 0이면 주황 Nothing merged) · skipped · failed · ⌘Z 안내(합친 것이 있을 때) · 묶음마다 줄(처음 20). */
 function renderMgResult(): void {
   const box = $('mgResult');
   const r = mgResult;
@@ -5720,6 +5720,7 @@ function renderMgResult(): void {
     const tip = r.failed.map((x) => `${x.name} — ${x.message}${x.unrestored ? ` · ${t('mg.restoreFail', { n: x.unrestored })}` : ''}`).join('\n');
     line(t('mg.failed', { f: r.failed.length }), 'warn', tip);
   }
+  if (r.merged > 0) line(t('mg.undoHint'), null); // MG-P9 — 실기 ②(⌘Z 한 번에 전부 돌아옴) 통과 뒤 넣음(2026-12-23)
   const CAP = 20;
   for (const row of r.rows.slice(0, CAP)) {
     const el = document.createElement('div');

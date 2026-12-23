@@ -10654,7 +10654,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'MERGE_RESULT', reqId: run.reqId, tab: 'vars', merged: 2, removed: 3, moved: 25, skipped: [{ name: 'color/danger', why: 'changed' }], failed: [], rows: [{ keep: 'color/blue/500', removed: ['primary', 'blue-copy'], moved: 16 }, { keep: 'gray/900', removed: ['text-dark'], moved: 9 }] });
   await p.waitForTimeout(40);
   const res = await p.$$eval('#mgResult .mg-res', (e) => e.map((r) => r.textContent));
-  check('B.143 결과 — ✓ 줄 · skipped 이유 · 묶음 줄 · ⌘Z 안내 없음(MG-P9) · [View variables] [Done] · 다시 읽지 않음', res[0] === '✓ Merged 2 groups · removed 3 · reconnected 25 uses' && res[1] === '1 skipped · Changed since read' && res[2] === 'color/blue/500primary · blue-copy→ 16 uses' && !res.join('').includes('undo') && (await visible(p, '#btnMgView')) && (await runText()) === 'Done' && (await sent(p, 'MERGE_READ')).length === nRead, JSON.stringify(res));
+  check('B.143 결과 — ✓ 줄 · skipped 이유 · ⌘Z 안내(MG-P9 실기 ② 통과) · 묶음 줄 · [View variables] [Done] · 다시 읽지 않음', res[0] === '✓ Merged 2 groups · removed 3 · reconnected 25 uses' && res[1] === '1 skipped · Changed since read' && res[2] === 'Press ⌘Z to undo the whole merge' && res[3] === 'color/blue/500primary · blue-copy→ 16 uses' && (await visible(p, '#btnMgView')) && (await runText()) === 'Done' && (await sent(p, 'MERGE_READ')).length === nRead, JSON.stringify(res));
   await shot(p, 'b143-7-result.png');
   await p.click('#btnMgRun');
   await p.waitForTimeout(30);
@@ -10683,7 +10683,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'MERGE_RESULT', reqId: run3.reqId, tab: 'styles', merged: 0, removed: 0, moved: 0, skipped: [], failed: [{ name: 'Paragraph', message: 'x', unrestored: 1 }, { name: 'Card shadow', message: 'y' }], rows: [] });
   await p.waitForTimeout(30);
   const res2 = await p.$$eval('#mgResult .mg-res', (e) => e.map((r) => r.textContent));
-  check('B.143 g = 0 — "Nothing merged" · "2 failed" · Styles는 [View variables] 없음', res2[0] === 'Nothing merged' && res2[1] === '2 failed' && !(await visible(p, '#btnMgView')), JSON.stringify(res2));
+  check('B.143 g = 0 — "Nothing merged" · "2 failed" · ⌘Z 안내 없음 · Styles는 [View variables] 없음', res2[0] === 'Nothing merged' && res2[1] === '2 failed' && res2.length === 2 && !(await visible(p, '#btnMgView')), JSON.stringify(res2));
   await shot(p, 'b143-9-result-none.png');
   await p.close();
 }

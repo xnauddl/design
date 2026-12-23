@@ -343,7 +343,7 @@ export const STRINGS: Record<string, string> = {
   'stv.doneHint': 'Layers using these styles now use the variables',
   'stv.view': 'View variables',
   'stv.doneBtn': 'Done',
-  // Merge duplicates(ia-v4 §4.13 — B.143). mg.undoHint은 실기 ② 통과 뒤에만 넣는다(MG-P9).
+  // Merge duplicates(ia-v4 §4.13 — B.143). mg.undoHint은 실기 ② 통과 뒤 넣음(MG-P9 — 2026-12-23).
   'tools.merge': 'Merge duplicates',
   'tools.mergeSub': 'One variable or style for each repeated value',
   'mg.tabVars': 'Variables {n}',
@@ -380,6 +380,7 @@ export const STRINGS: Record<string, string> = {
   'mg.resMoved': '→ {l} {l#use|uses}',
   'mg.more': '+{k} more',
   'mg.view': 'View variables',
+  'mg.undoHint': 'Press {undo} to undo the whole merge', // MG-P9 — 실기 ② 통과(2026-12-23 사용자)
   // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
   'tools.component': 'Create components',
   'tools.componentSub': 'Components and sets from frames inside a frame',
