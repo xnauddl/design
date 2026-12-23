@@ -5699,7 +5699,7 @@ function renderMgResult(): void {
     const row = document.createElement('div');
     row.className = 'mg-res';
     const sp = document.createElement('span');
-    if (tone) sp.className = tone === 'ok' ? 'mg-ok' : 'mg-warn2';
+    sp.className = tone === 'ok' ? 'mg-ok' : tone === 'warn' ? 'mg-warn2' : 'mg-dim'; // 안내 줄은 회색(§4.13 "결과")
     sp.textContent = text;
     if (tip) sp.title = tip;
     row.appendChild(sp);
