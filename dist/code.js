@@ -2982,6 +2982,20 @@
     }
   });
 
+  // src/lib/sharedMains.ts
+  function createSharedRead(collect) {
+    let cur = null;
+    return (reqId, nodeIds, who, arg) => {
+      if (reqId == null) return collect(arg);
+      const key = (nodeIds != null ? nodeIds : []).join(",");
+      if (!cur || cur.reqId !== reqId || cur.key !== key) cur = { reqId, key, p: collect(arg), pts: false, find: false };
+      const s = cur;
+      s[who] = true;
+      if (s.pts && s.find) cur = null;
+      return s.p;
+    };
+  }
+
   // src/shared/messages.ts
   function post(msg) {
     figma.ui.postMessage(msg);
@@ -6345,8 +6359,34 @@
   function isLiveAlias(x, live = liveVarIds) {
     return isAlias2(x) && live.has(x.id);
   }
+  var remoteMemo = /* @__PURE__ */ new Map();
+  function resetRemoteMemo() {
+    remoteMemo.clear();
+  }
+  function rememberedRemote(id) {
+    return remoteMemo.get(id);
+  }
+  function noteRemote(id, v) {
+    if (v) remoteMemo.set(id, v.remote === true);
+  }
+  async function remoteFlags(ids) {
+    const out = /* @__PURE__ */ new Map();
+    const ask = [];
+    for (const id of ids) {
+      const m = remoteMemo.get(id);
+      if (m !== void 0) out.set(id, m);
+      else ask.push(id);
+    }
+    const got = await Promise.all(ask.map((id) => figma.variables.getVariableByIdAsync(id).catch(() => null)));
+    ask.forEach((id, i) => {
+      const v = got[i];
+      noteRemote(id, v);
+      out.set(id, v ? v.remote === true : null);
+    });
+    return out;
+  }
   async function collectLiveVarIds(selection2, local, deep = true) {
-    var _a, _b, _c;
+    var _a, _b;
     const seen = /* @__PURE__ */ new Set();
     const stack = selection2.slice();
     const take = (raw) => {
@@ -6366,13 +6406,8 @@
       if (deep && "children" in n) for (const c of n.children) stack.push(c);
     }
     const live = new Set(local);
-    for (const id of seen) {
-      if (live.has(id)) continue;
-      try {
-        if ((_c = await figma.variables.getVariableByIdAsync(id)) == null ? void 0 : _c.remote) live.add(id);
-      } catch (e) {
-      }
-    }
+    const ask = [...seen].filter((id) => !live.has(id));
+    for (const [id, remote] of await remoteFlags(ask)) if (remote === true) live.add(id);
     return live;
   }
   function aliasesState(list, live) {
@@ -6644,16 +6679,17 @@
     return pickOwner(role, void 0, isKnownRole);
   }
   async function bindSelection(selection2, apply = true, hooks = {}, opts = {}) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const baseRead = await readVarInfos();
     const excl = { excludeImported: !!opts.noNewRoles };
     const index = indexFrom(baseRead, excl);
     const ixBySig = /* @__PURE__ */ new Map([["", index]]);
     const comboByNode = /* @__PURE__ */ new Map();
+    const nearestMemo = /* @__PURE__ */ new Map();
     const comboOfNode = (node) => {
       let c = comboByNode.get(node.id);
       if (!c) {
-        const combo = modeComboOf(node, baseRead.cols);
+        const combo = modeComboOf(node, baseRead.cols, nearestMemo);
         comboByNode.set(node.id, c = { sig: comboSig(combo), combo });
       }
       return c;
@@ -6665,10 +6701,17 @@
       if (!ix) ixBySig.set(sig, ix = indexFrom(infosFrom(baseRead.cols, baseRead.vars, combo), excl));
       return ix;
     };
-    const mains = await collectLocalMains(selection2);
+    const mains = (_a = opts.mains) != null ? _a : await collectLocalMains(selection2);
+    const cancelledEarly = async () => {
+      if (apply || !hooks.shouldCancel) return false;
+      if (hooks.yieldToEvents) await hooks.yieldToEvents();
+      return hooks.shouldCancel();
+    };
+    if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
     const mainRoots = mains.units.flatMap((u) => u.roots);
     const localVars = await figma.variables.getLocalVariablesAsync();
     liveVarIds = await collectLiveVarIds([...selection2, ...mainRoots], new Set(localVars.map((v) => v.id)));
+    if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
     const res = { bound: 0, skipped: 0, reasons: {} };
     const prog = { done: 0, total: hooks.onProgress ? countNodes(selection2, mains.units) : 0, every: 50 };
     const preview = { candidates: [], nodeIndex: [], skips: [], skipSeen: /* @__PURE__ */ new Set() };
@@ -6714,14 +6757,14 @@
     if (mains.units.length) res.mains = mains.units.map((u) => ({ id: u.id, name: u.name, page: u.page }));
     if (opts.only) {
       const only = opts.only;
-      const off = (_a = opts.off) != null ? _a : [];
+      const off = (_b = opts.off) != null ? _b : [];
       let offN = 0;
       ctx.slots = ctx.slots.filter((s) => {
         if (s.fromId || onlyMatch(only, s)) return true;
         if (off.length && onlyMatch(off, s)) offN++;
         return false;
       });
-      if (offN) res.reasons["make-off"] = ((_b = res.reasons["make-off"]) != null ? _b : 0) + offN;
+      if (offN) res.reasons["make-off"] = ((_c = res.reasons["make-off"]) != null ? _c : 0) + offN;
     }
     resolveSlots(ctx);
     if (apply && preview.candidates.length) {
@@ -6735,12 +6778,12 @@
       );
       res.bound = r.bound;
       res.skipped += r.skipped;
-      for (const [k, v] of Object.entries(r.reasons)) res.reasons[k] = ((_c = res.reasons[k]) != null ? _c : 0) + v;
+      for (const [k, v] of Object.entries(r.reasons)) res.reasons[k] = ((_d = res.reasons[k]) != null ? _d : 0) + v;
       res.newRoles = r.newRoles;
       if (r.swapped) res.swapped = r.swapped;
       if (r.mainsBound.length) res.mainsBound = r.mainsBound;
       for (const c of preview.candidates) {
-        const id = c.newRole ? r.createdIds[roleKey(c.newRole.name, (_d = c.modeSig) != null ? _d : "")] : void 0;
+        const id = c.newRole ? r.createdIds[roleKey(c.newRole.name, (_e = c.modeSig) != null ? _e : "")] : void 0;
         if (id) c.variableId = id;
       }
     }
@@ -6750,10 +6793,10 @@
       res.nodes = pruneToAffected(preview.nodeIndex, res.candidates, skips);
       res.skips = skips;
       const layers = {};
-      for (const s of preview.skips) layers[s.reason] = ((_e = layers[s.reason]) != null ? _e : 0) + 1;
+      for (const s of preview.skips) layers[s.reason] = ((_f = layers[s.reason]) != null ? _f : 0) + 1;
       res.skipLayers = layers;
     }
-    (_f = hooks.onProgress) == null ? void 0 : _f.call(hooks, prog.done, prog.total);
+    (_g = hooks.onProgress) == null ? void 0 : _g.call(hooks, prog.done, prog.total);
     return res;
   }
   function keyOfValue(type, val) {
@@ -6768,7 +6811,48 @@
     const vars = await figma.variables.getLocalVariablesAsync();
     return infosFrom(cols, vars, combo);
   }
-  function modeComboOf(node, cols) {
+  var readModes = (n, key) => {
+    try {
+      const v = n[key];
+      return v && typeof v === "object" ? v : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  function nearestExplicitModes(node, memo) {
+    const chain = [];
+    let base = {};
+    let cur = node;
+    while (cur) {
+      const hit = memo.get(cur.id);
+      if (hit) {
+        base = hit;
+        break;
+      }
+      chain.push(cur);
+      if (cur.type === "PAGE" || cur.type === "DOCUMENT") break;
+      try {
+        cur = cur.parent;
+      } catch (e) {
+        break;
+      }
+    }
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const ex = readModes(chain[i], "explicitVariableModes");
+      let merged = base;
+      if (ex) {
+        for (const k of Object.keys(ex)) {
+          if (!ex[k]) continue;
+          if (merged === base) merged = __spreadValues({}, base);
+          merged[k] = ex[k];
+        }
+      }
+      memo.set(chain[i].id, merged);
+      base = merged;
+    }
+    return base;
+  }
+  function modeComboOf(node, cols, memo) {
     var _a;
     if (!node) return null;
     const read = (n, key) => {
@@ -6782,7 +6866,10 @@
     const resolved = (_a = read(node, "resolvedVariableModes")) != null ? _a : {};
     const pick = /* @__PURE__ */ new Map();
     for (const c of cols) if (resolved[c.id]) pick.set(c.id, resolved[c.id]);
-    if (pick.size < cols.length) {
+    if (pick.size < cols.length && memo) {
+      const ex = nearestExplicitModes(node, memo);
+      for (const c of cols) if (!pick.has(c.id) && ex[c.id]) pick.set(c.id, ex[c.id]);
+    } else if (pick.size < cols.length) {
       let cur = node;
       for (let i = 0; cur && i < 200; i++) {
         const ex = read(cur, "explicitVariableModes");
@@ -7196,7 +7283,7 @@
     if (main) placeFilter = (n, field) => n === node && !!field && sameAsMain(node, main, field);
     let rangeFontsOk = true;
     if (node.type === "TEXT" && node.fills === figma.mixed) {
-      const why = await rangeFontsFail(node, 0, node.characters.length);
+      const why = await rangeFontsFail(node, 0, node.characters.length, true);
       rangeFontsOk = !why;
       if (why) {
         note(res, why, node, preview);
@@ -7306,8 +7393,10 @@
     slowFonts.clear();
     fontsSlowUntil = 0;
   }
-  async function loadFontWithin(f, ms = FONT_LOAD_MS) {
+  var loadedFonts = /* @__PURE__ */ new Set();
+  async function loadFontWithin(f, ms = FONT_LOAD_MS, memo = false) {
     const key = `${f.family}\0${f.style}`;
+    if (memo && loadedFonts.has(key)) return;
     const at = slowFonts.get(key);
     if (at !== void 0 && Date.now() - at < FONT_RETRY_MS) throw new Error("font load timed out");
     let timer;
@@ -7324,15 +7413,16 @@
         })
       ]);
       slowFonts.delete(key);
+      if (memo) loadedFonts.add(key);
     } finally {
       if (timer !== void 0) clearTimeout(timer);
     }
   }
   var fontTimedOut = (e) => e instanceof Error && e.message === "font load timed out";
-  async function rangeFontsFail(node, start, end) {
+  async function rangeFontsFail(node, start, end, memo = false) {
     try {
       if (end <= start) return null;
-      for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
+      for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f, FONT_LOAD_MS, memo);
       return null;
     } catch (e) {
       return fontTimedOut(e) ? "font-offline" : "font";
@@ -7539,7 +7629,7 @@
       return;
     }
     try {
-      await loadFontWithin(node.fontName);
+      await loadFontWithin(node.fontName, FONT_LOAD_MS, true);
     } catch (e) {
       if (!((_b = ctx.fontNoted) == null ? void 0 : _b.has(node.id))) note(res, fontTimedOut(e) ? "font-offline" : "font", node, preview);
       return;
@@ -21912,8 +22002,9 @@
     return { tier: "free", source: "none" };
   }
   var currentTier = () => effective().tier;
-  async function withLocalMains(sel) {
-    const mains = await collectLocalMains(sel);
+  var sharedLocalMains = createSharedRead((sel) => collectLocalMains(sel));
+  async function withLocalMains(sel, given) {
+    const mains = await (given != null ? given : collectLocalMains(sel));
     const unitRoots = mains.units.flatMap((u) => u.roots);
     if (!unitRoots.length) return { mains, roots: [...sel], unitOf: /* @__PURE__ */ new Map() };
     const rootIds = new Set(unitRoots.map((r) => r.id));
@@ -22298,28 +22389,40 @@
     return out;
   }
   async function collectUsage(nodeIds) {
-    var _a, _b, _c;
+    var _a;
     const roots = await resolveRoots(nodeIds);
     const { usage, scanned } = countUsage(roots);
     const local = new Set((await figma.variables.getLocalVariablesAsync()).map((v) => v.id));
     const out = {};
     const libraryVars = [];
     const deletedIds = /* @__PURE__ */ new Set();
-    for (const [id, u] of usage) {
+    const entries = [...usage];
+    const ask = entries.filter(([id]) => !local.has(id) && rememberedRemote(id) !== false).map(([id]) => id);
+    const got = /* @__PURE__ */ new Map();
+    (await Promise.all(ask.map((id) => figma.variables.getVariableByIdAsync(id).catch(() => null)))).forEach((v, i) => {
+      got.set(ask[i], v);
+      noteRemote(ask[i], v);
+    });
+    const libJobs = [];
+    for (const [id, u] of entries) {
       if (local.has(id)) {
         out[id] = u;
         continue;
       }
-      const v = await figma.variables.getVariableByIdAsync(id).catch(() => null);
+      const v = (_a = got.get(id)) != null ? _a : null;
       if (!(v == null ? void 0 : v.remote)) {
         deletedIds.add(id);
         continue;
       }
       out[id] = u;
-      const col = await figma.variables.getVariableCollectionByIdAsync(v.variableCollectionId).catch(() => null);
-      const modeId = (_a = col == null ? void 0 : col.defaultModeId) != null ? _a : Object.keys(v.valuesByMode)[0];
-      libraryVars.push({ id: v.id, name: v.name, collection: (_b = col == null ? void 0 : col.name) != null ? _b : "", type: v.resolvedType, value: await libCell(modeId ? v.valuesByMode[modeId] : void 0), aliasTargets: [], scopes: [...(_c = v.scopes) != null ? _c : []] });
+      libJobs.push((async () => {
+        var _a2, _b, _c;
+        const col = await figma.variables.getVariableCollectionByIdAsync(v.variableCollectionId).catch(() => null);
+        const modeId = (_a2 = col == null ? void 0 : col.defaultModeId) != null ? _a2 : Object.keys(v.valuesByMode)[0];
+        return { id: v.id, name: v.name, collection: (_b = col == null ? void 0 : col.name) != null ? _b : "", type: v.resolvedType, value: await libCell(modeId ? v.valuesByMode[modeId] : void 0), aliasTargets: [], scopes: [...(_c = v.scopes) != null ? _c : []] };
+      })());
     }
+    libraryVars.push(...await Promise.all(libJobs));
     return { usage: out, libraryVars, deleted: countDeleted(roots, deletedIds), scanned };
   }
   async function collectVars() {
@@ -22534,6 +22637,7 @@
           bindLinkRunning = !msg.preview;
           try {
             const sel = await resolveRoots(msg.nodeIds);
+            const sharedM = msg.preview ? await sharedLocalMains(msg.reqId, msg.nodeIds, "find", sel) : void 0;
             const r = await bindSelection(
               sel,
               !msg.preview,
@@ -22542,7 +22646,7 @@
                 shouldCancel: () => bindCancel,
                 yieldToEvents: () => new Promise((resolve) => setTimeout(resolve, 0))
               },
-              __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, msg.skipTextStyleNodes && !msg.preview ? { skipTextStyleNode: await textStyleCandidateTest((await withLocalMains(sel)).roots) } : {}), isPaid() ? {} : { noNewRoles: true }), msg.only && !msg.preview ? { only: msg.only } : {}), msg.only && ((_a = msg.off) == null ? void 0 : _a.length) && !msg.preview ? { off: msg.off } : {})
+              __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, msg.skipTextStyleNodes && !msg.preview ? { skipTextStyleNode: await textStyleCandidateTest((await withLocalMains(sel)).roots) } : {}), isPaid() ? {} : { noNewRoles: true }), msg.only && !msg.preview ? { only: msg.only } : {}), msg.only && ((_a = msg.off) == null ? void 0 : _a.length) && !msg.preview ? { off: msg.off } : {}), sharedM ? { mains: sharedM } : {})
             );
             const creates = ((_b = r.candidates) != null ? _b : []).filter((c) => c.create);
             if (creates.length) {
@@ -22623,6 +22727,7 @@
         }
         case "FONT_WAIT_RESET": {
           resetFontWait();
+          resetRemoteMemo();
           break;
         }
         case "CANCEL": {
@@ -23091,7 +23196,8 @@
           break;
         }
         case "PREVIEW_TEXT_STYLES": {
-          const wm = await withLocalMains(await resolveRoots(msg.nodeIds));
+          const ptsRoots = await resolveRoots(msg.nodeIds);
+          const wm = await withLocalMains(ptsRoots, sharedLocalMains(msg.reqId, msg.nodeIds, "pts", ptsRoots));
           const r = await planExistingTextStyles(wm.roots);
           const rows = wm.unitOf.size ? r.rows.map((row) => __spreadProps(__spreadValues({}, row), { mainIds: row.nodeIds.map((id) => {
             var _a2;

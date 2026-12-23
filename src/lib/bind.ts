@@ -201,6 +201,38 @@ function isLiveAlias(x: unknown, live: ReadonlySet<string> = liveVarIds): boolea
   return isAlias(x) && live.has((x as VariableAlias).id);
 }
 
+/** 로컬 밖 변수 id의 원격 여부 기억(ia-v4 §7 "읽기 속도" SP-D2) — 변수가 왔을 때의 답(원격 true · 지운 로컬 잔상 false)만. null · 오류는 넣지 않는다. */
+const remoteMemo = new Map<string, boolean>();
+/** 사용자 찾기(`FONT_WAIT_RESET`)에서 기억을 지운다(SP-D2). */
+export function resetRemoteMemo(): void {
+  remoteMemo.clear();
+}
+/** 기억된 답(없으면 undefined). */
+export function rememberedRemote(id: string): boolean | undefined {
+  return remoteMemo.get(id);
+}
+/** 받은 변수로 기억을 적는다 — 변수가 없으면(null) 적지 않는다. */
+export function noteRemote(id: string, v: Variable | null | undefined): void {
+  if (v) remoteMemo.set(id, v.remote === true);
+}
+/** id마다 원격인가 — 기억이 있으면 그 답, 없으면 한꺼번에 묻는다. null = 못 읽음(오류 · 없음 — 이번 읽기만 잔상). */
+export async function remoteFlags(ids: readonly string[]): Promise<Map<string, boolean | null>> {
+  const out = new Map<string, boolean | null>();
+  const ask: string[] = [];
+  for (const id of ids) {
+    const m = remoteMemo.get(id);
+    if (m !== undefined) out.set(id, m);
+    else ask.push(id);
+  }
+  const got = await Promise.all(ask.map((id) => figma.variables.getVariableByIdAsync(id).catch(() => null)));
+  ask.forEach((id, i) => {
+    const v = got[i];
+    noteRemote(id, v);
+    out.set(id, v ? v.remote === true : null);
+  });
+  return out;
+}
+
 /** 선택 안의 모든 바인딩 id를 모아 살아 있는지 확인(로컬은 인덱스, 그 외는 라이브러리 조회). */
 export async function collectLiveVarIds(selection: readonly SceneNode[], local: ReadonlySet<string>, deep = true): Promise<Set<string>> {
   const seen = new Set<string>();
@@ -222,14 +254,9 @@ export async function collectLiveVarIds(selection: readonly SceneNode[], local: 
     if (deep && 'children' in n) for (const c of n.children) stack.push(c);
   }
   const live = new Set<string>(local);
-  for (const id of seen) {
-    if (live.has(id)) continue;
-    try {
-      if ((await figma.variables.getVariableByIdAsync(id))?.remote) live.add(id); // 라이브러리(원격) 변수만 — 지운 로컬 변수도 id로 읽힌다
-    } catch {
-      /* 없음 — 잔상 */
-    }
-  }
+  const ask = [...seen].filter((id) => !live.has(id));
+  // 라이브러리(원격) 변수만 — 지운 로컬 변수도 id로 읽힌다. 한꺼번에 묻고 확실한 답은 기억한다(ia-v4 §7 "읽기 속도" SP-D2).
+  for (const [id, remote] of await remoteFlags(ask)) if (remote === true) live.add(id);
   return live;
 }
 
@@ -597,6 +624,8 @@ export interface BindOptions {
    * (`skipped` · `skips` · `skipLayers` · `counts`에는 넣지 않는다). 켠 줄의 ②로 빠진 묶음 · 줄 없는 값의 자리는 세지 않는다.
    */
   off?: readonly OnlyItem[];
+  /** 이미 모은 메인(ia-v4 §7 "읽기 속도" SP-D4 — 같은 읽기의 텍스트 스타일 미리보기와 함께 쓴 것). 없으면 여기서 모은다. */
+  mains?: LocalMains;
 }
 
 /** 연결 거름 항목 — 값(색 hex · 숫자 · 글꼴 이름) · 색 투명도 · 허용 용도 묶음 키(스코프를 `|`로 이은 것). */
@@ -642,10 +671,11 @@ export async function bindSelection(
   // 레이어 모드 조합마다 색인 하나(RA-D12) — 처음 볼 때 만든다(읽어 둔 변수로 동기). 레이어마다 조합은 한 번 읽는다.
   const ixBySig = new Map<string, VarIndexAll>([['', index]]);
   const comboByNode = new Map<string, { sig: string; combo: ModeCombo | null }>();
+  const nearestMemo: NearestModesMemo = new Map(); // SP-D5 — 이 찾기 안에서 부모의 가장 가까운 지정 모드를 이어받는다
   const comboOfNode = (node: SceneNode): { sig: string; combo: ModeCombo | null } => {
     let c = comboByNode.get(node.id);
     if (!c) {
-      const combo = modeComboOf(node, baseRead.cols);
+      const combo = modeComboOf(node, baseRead.cols, nearestMemo);
       comboByNode.set(node.id, (c = { sig: comboSig(combo), combo }));
     }
     return c;
@@ -658,10 +688,18 @@ export async function bindSelection(
     return ix;
   };
   // 인스턴스의 메인 컴포넌트(§2.11 11번) — 목록 기준을 다 걸은 뒤 메인 단위마다 걷는다.
-  const mains = await collectLocalMains(selection);
+  const mains = opts.mains ?? (await collectLocalMains(selection));
+  // 찾기만 — 걷기 전 단계에서도 양보한 뒤 취소를 본다(ia-v4 §7 "읽기 속도" SP-D1). 실제 연결은 새 지점을 두지 않는다.
+  const cancelledEarly = async (): Promise<boolean> => {
+    if (apply || !hooks.shouldCancel) return false;
+    if (hooks.yieldToEvents) await hooks.yieldToEvents();
+    return hooks.shouldCancel();
+  };
+  if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
   const mainRoots = mains.units.flatMap((u) => u.roots);
   const localVars = await figma.variables.getLocalVariablesAsync();
   liveVarIds = await collectLiveVarIds([...selection, ...mainRoots], new Set(localVars.map((v) => v.id)));
+  if (await cancelledEarly()) return { bound: 0, skipped: 0, reasons: {}, cancelled: true };
   const res: BindResult = { bound: 0, skipped: 0, reasons: {} };
   const prog: Progress = { done: 0, total: hooks.onProgress ? countNodes(selection, mains.units) : 0, every: 50 };
   // 적용 모드에서도 "어느 레이어에 어느 변수가 붙었나" 목록을 모은다(결과 트리). dry-run과 같은 수집기 —
@@ -795,7 +833,51 @@ export async function readVarInfos(combo?: ModeCombo | null): Promise<VarRead> {
  * 레이어의 `resolvedVariableModes`와 조상의 `explicitVariableModes`에서 만든다(`modeComboOf` — 연결 전에는 resolved가 비어 있음).
  */
 export type ModeCombo = Readonly<Record<string, string>>;
-export function modeComboOf(node: SceneNode | null | undefined, cols: readonly VariableCollection[]): ModeCombo | null {
+/** 레이어 id → 컬렉션별 가장 가까운 지정 모드 원값(거르기 전 — ia-v4 §7 "읽기 속도" SP-D5). 한 찾기 안에서만 쓴다. */
+export type NearestModesMemo = Map<string, Readonly<Record<string, string>>>;
+const readModes = (n: BaseNode, key: 'resolvedVariableModes' | 'explicitVariableModes'): Record<string, string> | null => {
+  try {
+    const v = (n as unknown as Record<string, unknown>)[key];
+    return v && typeof v === 'object' ? (v as Record<string, string>) : null;
+  } catch {
+    return null;
+  }
+};
+/** 그 레이어부터 페이지까지 컬렉션마다 가장 가까운 `explicitVariableModes` 값 — 부모의 기억 위에 자기 값을 얹는다(없으면 부모 쪽으로 계산해 기억). */
+export function nearestExplicitModes(node: BaseNode, memo: NearestModesMemo): Readonly<Record<string, string>> {
+  const chain: BaseNode[] = [];
+  let base: Readonly<Record<string, string>> = {};
+  let cur: BaseNode | null = node;
+  while (cur) {
+    const hit = memo.get(cur.id);
+    if (hit) {
+      base = hit;
+      break;
+    }
+    chain.push(cur);
+    if (cur.type === 'PAGE' || cur.type === 'DOCUMENT') break;
+    try {
+      cur = (cur as SceneNode).parent;
+    } catch {
+      break;
+    }
+  }
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const ex = readModes(chain[i], 'explicitVariableModes');
+    let merged = base;
+    if (ex) {
+      for (const k of Object.keys(ex)) {
+        if (!ex[k]) continue;
+        if (merged === base) merged = { ...base };
+        (merged as Record<string, string>)[k] = ex[k];
+      }
+    }
+    memo.set(chain[i].id, merged);
+    base = merged;
+  }
+  return base;
+}
+export function modeComboOf(node: SceneNode | null | undefined, cols: readonly VariableCollection[], memo?: NearestModesMemo): ModeCombo | null {
   if (!node) return null;
   // 연결 전에는 Figma가 resolvedVariableModes를 {}로 준다(2026-12-21 실기 3) — 컬렉션마다
   // ① resolvedVariableModes ② 그 레이어부터 페이지까지 가장 가까운 explicitVariableModes ③ 기본 모드(RA-D12 "모드 읽기").
@@ -810,7 +892,10 @@ export function modeComboOf(node: SceneNode | null | undefined, cols: readonly V
   const resolved = read(node, 'resolvedVariableModes') ?? {};
   const pick = new Map<string, string>();
   for (const c of cols) if (resolved[c.id]) pick.set(c.id, resolved[c.id]);
-  if (pick.size < cols.length) {
+  if (pick.size < cols.length && memo) {
+    const ex = nearestExplicitModes(node, memo);
+    for (const c of cols) if (!pick.has(c.id) && ex[c.id]) pick.set(c.id, ex[c.id]);
+  } else if (pick.size < cols.length) {
     let cur: BaseNode | null = node;
     for (let i = 0; cur && i < 200; i++) {
       const ex = read(cur, 'explicitVariableModes');
@@ -1405,7 +1490,7 @@ async function walk(
   // 칠이 섞인 글자(ia-v4 §4.1 MX-D2 "글꼴") — 구간 자리를 만들기 전에 그 글자의 글꼴을 모두 불러 본다(bindPaints는 동기).
   let rangeFontsOk = true;
   if (node.type === 'TEXT' && node.fills === figma.mixed) {
-    const why = await rangeFontsFail(node, 0, node.characters.length);
+    const why = await rangeFontsFail(node, 0, node.characters.length, true); // 걷기 — 불러온 글꼴 기억(SP-D3)
     rangeFontsOk = !why;
     if (why) {
       note(res, why, node, preview);
@@ -1532,8 +1617,12 @@ export function resetFontWait(): void {
   fontsSlowUntil = 0;
 }
 /** 읽기용 글꼴 불러오기 — FONT_LOAD_MS 안에 끝나지 않으면 throw(부르는 쪽이 '글꼴' 건너뜀으로 센다). */
-export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<void> {
+/** 걷기에서 불러온 글꼴(이름 + 굵기) 기억 — 플러그인이 켜져 있는 동안(ia-v4 §7 "읽기 속도" SP-D3). 실패한 글꼴은 넣지 않는다. */
+const loadedFonts = new Set<string>();
+/** `memo` = 걷기(찾기)만 켠다 — 불러온 글꼴은 다시 부르지 않는다. 쓰기 길은 끄고 매번 부른다. */
+export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS, memo = false): Promise<void> {
   const key = `${f.family}\u0000${f.style}`;
+  if (memo && loadedFonts.has(key)) return; // 시간 초과 기억(slowFonts)보다 먼저
   const at = slowFonts.get(key);
   if (at !== undefined && Date.now() - at < FONT_RETRY_MS) throw new Error('font load timed out');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1544,6 +1633,7 @@ export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<vo
       new Promise<never>((_, rej) => { timer = setTimeout(() => { slowFonts.set(key, Date.now()); fontsSlowUntil = Date.now() + FONT_RETRY_MS; rej(new Error('font load timed out')); }, wait); }),
     ]);
     slowFonts.delete(key);
+    if (memo) loadedFonts.add(key);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
@@ -1552,10 +1642,10 @@ export async function loadFontWithin(f: FontName, ms = FONT_LOAD_MS): Promise<vo
 /** 시간 제한으로 끊긴 글꼴 오류인가 — 사유 'font-offline'(오프라인 읽기 — 카드 1 회색 줄, ia-v4 §4.1). */
 const fontTimedOut = (e: unknown): boolean => e instanceof Error && e.message === 'font load timed out';
 /** 구간의 글꼴을 모두 불러온다 — 되면 null, 하나라도 실패하면 사유('font' · 시간 초과면 'font-offline')(ia-v4 §4.1 MX-D2 · MX-D5). */
-async function rangeFontsFail(node: TextNode, start: number, end: number): Promise<'font' | 'font-offline' | null> {
+async function rangeFontsFail(node: TextNode, start: number, end: number, memo = false): Promise<'font' | 'font-offline' | null> {
   try {
     if (end <= start) return null;
-    for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f);
+    for (const f of node.getRangeAllFontNames(start, end)) await loadFontWithin(f, FONT_LOAD_MS, memo);
     return null;
   } catch (e) {
     return fontTimedOut(e) ? 'font-offline' : 'font';
@@ -1795,7 +1885,7 @@ async function bindText(node: SceneNode, ctx: Ctx): Promise<void> {
     return;
   }
   try {
-    await loadFontWithin(node.fontName); // 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인 · 5초 넘으면 '글꼴' — 오프라인)
+    await loadFontWithin(node.fontName, FONT_LOAD_MS, true); // 걷기 — 불러온 글꼴 기억(SP-D3). 텍스트 속성 변경 전 폰트 로드 필수(미리보기에서도 가용성 확인 · 5초 넘으면 '글꼴' — 오프라인)
   } catch (e) {
     if (!ctx.fontNoted?.has(node.id)) note(res, fontTimedOut(e) ? 'font-offline' : 'font', node, preview); // 걷기에서 이미 센 글자는 다시 세지 않는다(§4.1 MX-D2 "글꼴") · 시간 초과는 오프라인 줄
     return;
