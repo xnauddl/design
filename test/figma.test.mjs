@@ -7727,32 +7727,59 @@ test('bindSelection skipTextStyleNode — 텍스트 스타일 후보 글자의 �
 });
 
 /* ---------- code.ts 메시지 처리(플러그인을 개발 빌드로 묶어 목 figma 위에서 돌린다) ---------- */
-let pluginSrc;
-async function loadPlugin(figma) {
-  if (!pluginSrc) {
+// B.141: 빌드 define별로 묶음을 나눠 둔다(개발 · 배포 · 시험 키쌍 개발 빌드). 타이머는 본체에만 가짜로 넣는다
+// (new Function('setInterval', 'clearInterval', src) — 전역은 건드리지 않고, 남는 진짜 타이머가 없다).
+const pluginSrcs = new Map();
+async function buildPlugin(define) {
+  const k = JSON.stringify(define);
+  if (!pluginSrcs.has(k)) {
     const esbuild = await import('esbuild');
     const { fileURLToPath } = await import('node:url');
     const entry = fileURLToPath(new URL('../src/code.ts', import.meta.url));
-    const out = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', target: 'es2017', logLevel: 'silent', define: { __DEV__: 'true', __DEV_LICENSE__: 'null', __APP_VERSION__: '"0.0.0"', __html__: '""' } });
-    pluginSrc = out.outputFiles[0].text;
+    const out = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', target: 'es2017', logLevel: 'silent', define: { __APP_VERSION__: '"0.0.0"', __html__: '""', ...define } });
+    pluginSrcs.set(k, out.outputFiles[0].text);
   }
+  return pluginSrcs.get(k);
+}
+/**
+ * opts.dev(기본 true) · opts.devLicense(시험 키쌍 { verifyUrl, publicJwk }) · opts.store(저장소 — 다시 열기 시험) ·
+ * opts.user(figma.currentUser) · opts.setLicense(기본 dev면 'paid' — 배포 빌드는 보내지 않음).
+ */
+async function loadPlugin(figma, opts = {}) {
+  const dev = opts.dev ?? true;
+  const pluginSrc = await buildPlugin({ __DEV__: String(dev), __DEV_LICENSE__: JSON.stringify(opts.devLicense ?? null) });
   const posted = [];
-  const store = {};
+  const store = opts.store ?? {};
+  const handlers = {};
+  const timers = [];
   Object.assign(figma, {
     showUI() {},
-    on() {},
+    on(ev, fn) { (handlers[ev] ??= []).push(fn); },
     commitUndo() { figma._undo = (figma._undo ?? 0) + 1; },
-    clientStorage: { getAsync: async (k) => store[k], setAsync: async (k, v) => { store[k] = v; }, deleteAsync: async (k) => { delete store[k]; } },
+    clientStorage: { getAsync: async (k) => store[k], setAsync: async (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, deleteAsync: async (k) => { delete store[k]; } },
     ui: { postMessage: (m) => posted.push(m), onmessage: null },
     currentPage: { id: 'page', selection: [] },
     root: { children: [], getPluginData: () => '', setPluginData() {}, findAllWithCriteria: () => [] },
   });
+  if (opts.user !== undefined) figma.currentUser = opts.user;
   if (!figma.getNodeByIdAsync) figma.getNodeByIdAsync = async () => null;
-  new Function(pluginSrc)();
+  const fakeSetInterval = (fn, ms) => { timers.push({ fn, ms, on: true }); return timers.length; };
+  const fakeClearInterval = (id) => { if (timers[id - 1]) timers[id - 1].on = false; };
+  new Function('setInterval', 'clearInterval', pluginSrc)(fakeSetInterval, fakeClearInterval);
+  await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
   const send = async (m) => { posted.length = 0; await figma.ui.onmessage(m); return posted.slice(); };
-  await send({ type: 'SET_LICENSE', tier: 'paid' });
-  return { send, posted };
+  /** 켜진 타이머를 한 칸 돌린다(B.141 LK-D3) — 그동안 보낸 메시지를 돌려준다. */
+  const tick = async () => {
+    posted.length = 0;
+    for (const t of timers) if (t.on) t.fn();
+    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+    return posted.slice();
+  };
+  const close = () => { for (const fn of handlers.close ?? []) fn(); };
+  const setLicense = opts.setLicense ?? (dev ? 'paid' : null);
+  if (setLicense) await send({ type: 'SET_LICENSE', tier: setLicense });
+  return { send, posted, store, tick, timers, close };
 }
 const ofType = (msgs, type) => msgs.filter((m) => m.type === type);
 
