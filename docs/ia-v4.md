@@ -141,7 +141,7 @@
 | 레이어에 변수를 붙이는 일 — 연결 · 연결 풀기 | **connect** · **disconnect** | bind · binding · link · attach · apply(이 뜻) | **EN-D2**(Q2 A). Figma 화면은 "Apply variable"이지만 컴포넌트 만들기 "4 Apply"와 겹치지 않게. 개수 버튼 글은 `bind.linkN` "Connect {n} {n#spot|spots}" · `mkc.link` "Connect {o} {o#spot|spots} →"(EN-P9 — 화면 예 "Connect 12 spots") |
 | 새로 만드는 일 — 만들기 | **create** | make · generate · add(새 것) · register | **EN-D3**(Q3 A — Figma "Create variable"과 같은 말). 결과 "{c} new · {u} updated" |
 | 레이어 속성 자리 하나 — 곳 | **spot**(1 spot · 2 spots) | target · binding · place · property(이 뜻) | **EN-D4**(Q4 A). "property"는 컴포넌트 속성 · 레이어 속성 이름에만 |
-| 선택을 읽는 일 — 찾기 · 읽기 | **find**(연결할 곳 — 작업 이름 "Find") · **read**("Reading selection…" · [Read again]) · 버튼 **[Scan]**(B.150 SN-D1 — 큰 선택 · Text styles) | scan(버튼 [Scan] 빼고 — SN-D3) · extract · preview(연결 쪽) | |
+| 선택을 읽는 일 — 찾기 · 읽기 | **find**(연결할 곳 — 작업 이름 "Find") · **read**("Reading selection…" · [Read again]) · 버튼 **[Scan]**(B.150 BS-D1 — 큰 선택 · Text styles) | scan(버튼 [Scan] 빼고 — BS-D3) · extract · preview(연결 쪽) | |
 | 이름 정리 | **Rename layers**(화면 · 작업 이름) · 실행 버튼 "Rename {n}" | tidy · normalize · clean up | |
 | 되돌리기 | **undo** — 키 `{undo}`(UW-D2 그대로 — ⌘Z / Ctrl+Z) | revert · rollback | 컴포넌트 "원본 되돌리기"는 "Restore originals" |
 | 내보내기 | **export** | | 형식 이름 "W3C Design Tokens JSON"은 이름이라 예외(아래 금지어) |
@@ -163,8 +163,8 @@
 **Figma 용어(EN-Q2 A · EN-D5) — Figma 영어판 말 그대로, 문장 안은 소문자:** variable · collection · mode · component · main component · variant · variant property · instance · property · text style · alias · scope(Figma "Scope a variable" — 한국어 "용도") · library · publish · auto layout · Hug · Fill · font · line height · letter spacing · font weight · page · frame · layer. 문장 첫머리 · 버튼 첫 글자 · 탭 이름만 대문자("Variables" 탭 · "3 variables" · "Create variable"). 변수 타입 COLOR · FLOAT · STRING · BOOLEAN과 종류 이름(§2.7 Color · Spacing · Radius · Size · Stroke · Opacity · Typography · Other · Text Style)은 지금 영어 그대로다(종류 이름은 이름이라 대문자 — UW-P2의 영어 부분은 그대로 산다).
 
 ##### 영어 금지어 (EN-P2)
-- 화면 글에 쓰지 않는다: bind · binding · token · tokens(형식 이름 `export.fmtW3c` "W3C Design Tokens JSON" · `import.formats`(B.128 — 같은 형식 이름을 담은 받는 형식 안내) 빼고 — 지금 "W3C 토큰 JSON"을 PR 4에서 이 이름으로. 라이선스 진단 글은 "license" · "key"로 쓴다) · instantiate · leverage · utilize · successfully · primitive · tier · scan(B.150 버튼 [Scan] 빼고 — `list.read` · `tools.tsSelZeroHint`, SN-D3) · please · sorry · oops · invalid(→ "isn't a valid …"는 됨, 단독 라벨 "Invalid" 안 됨) · error(단독 제목 — 무슨 일이 났는지를 쓴다).
-- 검사(PR 2): `test/terms.test.mjs`에 영어 금지어 정규식 `\b(bind|binding|tokens?|paid|premium|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b`(대소문자 무시)를 더한다. **대상은 STRINGS 값과 `ui.html`의 보이는 폴백(글자 · title · placeholder · aria-label · data-tip)뿐**이고, 보기 전에 자리표시자 `{…}`와 복수 조각 `{x#…|…}`를 지운다(`{tier}` · `{error}` 같은 이름이 걸리지 않게). TS 리터럴 · 키 이름은 보지 않는다(코드 말 `'error'` 등). 예외 키: `export.fmtW3c`(형식 이름) · `import.formats`(B.128 — 같은 형식 이름) · `license.devTier`(개발용 줄 — 화면에 안 나옴, `ui.html` 쪽은 `#devTierRow`를 이미 뺌). `ui.html` 폴백은 그 요소의 `data-i18n*` 키로 예외를 고른다. "Invalid" · "Error"는 값 전체가 그 한 단어일 때만 잡는다(`/^(invalid|error)$/i`).
+- 화면 글에 쓰지 않는다: bind · binding · token · tokens(형식 이름 `export.fmtW3c` "W3C Design Tokens JSON" · `import.formats`(B.128 — 같은 형식 이름을 담은 받는 형식 안내) 빼고 — 지금 "W3C 토큰 JSON"을 PR 4에서 이 이름으로. 라이선스 진단 글은 "license" · "key"로 쓴다) · instantiate · leverage · utilize · successfully · primitive · tier · scan(B.150 버튼 [Scan] 빼고 — `list.read` · `tools.tsSelZeroHint`, BS-D3) · please · sorry · oops · invalid(→ "isn't a valid …"는 됨, 단독 라벨 "Invalid" 안 됨) · error(단독 제목 — 무슨 일이 났는지를 쓴다).
+- 검사(PR 2): `test/terms.test.mjs`에 영어 금지어 정규식 `\b(bind|binding|tokens?|paid|premium|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b`(대소문자 무시)를 더한다. **대상은 STRINGS 값과 `ui.html`의 보이는 폴백(글자 · title · placeholder · aria-label · data-tip)뿐**이고, 보기 전에 자리표시자 `{…}`와 복수 조각 `{x#…|…}`를 지운다(`{tier}` · `{error}` 같은 이름이 걸리지 않게). TS 리터럴 · 키 이름은 보지 않는다(코드 말 `'error'` 등). 예외 키: `export.fmtW3c`(형식 이름) · `import.formats`(B.128 — 같은 형식 이름) · `license.devTier`(개발용 줄 — 화면에 안 나옴, `ui.html` 쪽은 `#devTierRow`를 이미 뺌) · `palette.use.error`(지금 코드) · `list.read` · `tools.tsSelZeroHint`(B.150 BS-D3 — 버튼 [Scan]). `ui.html` 폴백은 그 요소의 `data-i18n*` 키로 예외를 고른다. "Invalid" · "Error"는 값 전체가 그 한 단어일 때만 잡는다(`/^(invalid|error)$/i`).
 - 한국어 `BANNED`(지금 `test/terms.test.mjs`): PR 2에서 `\bPaid\b` · `\bFree\b`를 뺀다(영어 요금제 이름 "Free" — PR 2 license · lock, PR 3 `make.freeBox`, PR 5 `tools.beta`). 나머지 한글 금지어는 영어 글에 걸리지 않으므로 PR 6까지 두고, PR 6이 병합되면 지운다. PR 6은 "STRINGS 값 · `ui.html` 폴백에 한글 없음" 검사를 더한다(`src/gallery/` 개발용 모음 화면은 지금 terms 5b처럼 뺀다). terms 2(`bind.*` · `apply.*`에 "미리보기" 없음 — 함께 적힌 `list.findUnboundTip`은 지금 없는 키라 뺀다)는 PR 3에서 "미리보기 또는 `\bpreview\b`"를 보게 바꾼다.
 
 ##### 영어 문장 규칙 (EN-P3–EN-P12 — 한국어 UW-P4–UW-P20을 바꿈)
@@ -1028,19 +1028,19 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 ### 2.21 선택 읽기 버튼 [Scan] (B.150, 2026-12-23 사용자 결정)
 
-계기: 큰 선택(300개 넘음) 카드의 [Read]만 보고는 무엇을 하는지 알기 어렵다(2026-12-23 사용자 질문 "'Read' 버튼은 뭐야?"). 사용자가 짧은 말로 바꾸기로 했고, 대략 시안(`/mnt/project-files/b150/rough/b150-rough.png` — Read · Refresh · Scan 비교)을 본 뒤 **Scan**으로 정했다(Refresh는 처음 누를 때도 "새로 고침"이라 뜻이 어긋나고, 폭 560에서 제목 "Selection is large…"를 두 줄로 밀어낸다 — Scan은 한 줄). 이어 도구 › Text styles의 같은 버튼도 **함께 Scan**으로 바꾸기로 했다(2026-12-23 사용자 「Text styles로 같이 바꾸자」 — 앞서 "Read 그대로"라 한 답을 바꿈). 규칙 SN-D1–SN-D5.
+계기: 큰 선택(300개 넘음) 카드의 [Read]만 보고는 무엇을 하는지 알기 어렵다(2026-12-23 사용자 질문 "'Read' 버튼은 뭐야?"). 사용자가 짧은 말로 바꾸기로 했고, 대략 시안(`/mnt/project-files/b150/rough/b150-rough.png` — Read · Refresh · Scan 비교)을 본 뒤 **Scan**으로 정했다(Refresh는 처음 누를 때도 "새로 고침"이라 뜻이 어긋나고, 폭 560에서 제목 "Selection is large…"를 두 줄로 밀어낸다 — Scan은 한 줄). 이어 도구 › Text styles의 같은 버튼도 **함께 Scan**으로 바꾸기로 했다(2026-12-23 사용자 「Text styles로 같이 바꾸자」 — 앞서 "Read 그대로"라 한 답을 바꿈). 규칙 BS-D1–BS-D5.
 
-- **SN-D1 `list.read` 영어 글 = "Scan".** 키는 나누지 않는다 — 이 키를 쓰는 다섯 자리가 모두 "Scan"이 된다(동작 · 조건 · 잠금 · 포커스는 그대로):
+- **BS-D1 `list.read` 영어 글 = "Scan".** 키는 나누지 않는다 — 이 키를 쓰는 다섯 자리가 모두 "Scan"이 된다(동작 · 조건 · 잠금 · 포커스는 그대로):
   - 선택 탭 첫 화면 상태 3 카드의 상태 버튼(`renderSelHome` — `selBtn(t('list.read'))`, `data-k="read"` — 카드 버튼 모양)
   - 연결 화면 목록 자리 큰 선택(`renderBindEmpty` `st === 'big'` — `#bindEmpty button`, 링크 버튼)
   - 이름 정리 화면 트리 자리 큰 선택(`renderRenameScreen` — §4.4 빈 상태, `#renameEmpty button`, 링크 버튼)
   - 만들기 화면 빈 자리 큰 선택(`renderMakeScreen` `emptyAction` — §4.3, `#makeEmpty button`, 링크 버튼)
   - 도구 › Text styles 읽기 줄(`#btnTsRead` — §4.11a T-D28, `ui.html` `data-i18n="list.read"` · 폴백 글도 "Scan"). 읽기 전 · 읽은 뒤 같은 버튼이라는 T-D28 규칙은 그대로.
   한국어 원문 칸(부록 B.125 키 표 · 명세 인용)은 "읽기" 그대로 둔다(EN-Q3 — 명세 인용은 한국어). 명세 본문에서 이 자리를 "[읽기]"로 적은 곳(§4.1 상태 3 · §4.2 상태표 · §4.3 만들기 빈 자리 · §4.4 빈 상태 · §4.11a T-D28 · 부록 B.16 · B.20 등)은 화면 글 "Scan"으로 읽는다.
-- **SN-D2 Text styles 안내 글도 맞춘다:** `tools.tsSelZeroHint` "Select other layers and “Read” again" → **"Select other layers and “Scan” again"**(버튼 이름을 따옴표로 부르는 글).
-- **SN-D3 영어 금지어 예외(EN-P2):** §2.4 EN-P2는 "scan"을 금지어로 두었다(용어표 "선택을 읽는 일" — read). 사용자 결정이므로 **버튼 글 "Scan"(`list.read` · `tools.tsSelZeroHint`의 버튼 이름)만 예외**로 둔다. `test/terms.test.mjs` `EN_EXEMPT`에 `list.read` · `tools.tsSelZeroHint`를 더한다(정규식은 그대로 — 다른 글에 scan이 새로 들어오면 여전히 걸린다). 동사로서의 읽기 글("Reading selection…" · "Couldn't read …")은 read 그대로.
-- **SN-D4 그대로 두는 비슷한 글:** `v4.reread` · `list.rebase` "Read again"(취소 · 실패 뒤 · 선택 머리 줄 — [Scan]을 누른 뒤 취소하면 [Read again]이 나오는 짝을 받아들인다: 이미 한 번 읽기를 시작한 뒤의 "다시"), `import.read` "Read"(JSON 가져오기 팝업 — 파일 글을 읽는 다른 일, 사용자 말에 없음), 제목 `list.big` "Selection is large, so it isn't read automatically" · `v4.reading` "Reading selection…" · `tools.tsSelReadFail`(이번 범위 밖 — 바꾸려면 따로 정함).
-- **SN-D5 버튼 글 잘림 — 고치지 않는다.** B.146 시안의 "Create vari…" · "Rename la…" · "Connect 3 …"는 시안을 폭 400으로 찍어서 생긴 것이다. 플러그인 창 폭은 기본 560 · 큰 창 880(`src/lib/uiSize.ts` — 드래그로 줄이지 못함, 최소화 140은 내용을 숨김). 폭 560에서 할 일 줄 가장 긴 경우를 재면(2026-12-23, main c22e0ee 빌드) 잘림이 없다: 버튼 셋 [Create variables] 124 · [Rename layers] 115 · [Connect 1,234 spots] 149px(줄 폭 502) · 둘 [Rename layers] · [Create 120, connect 1,234 →] 194px. 화면 시안은 실제 창 폭(560 · 880)으로 찍는다.
+- **BS-D2 Text styles 안내 글도 맞춘다:** `tools.tsSelZeroHint` "Select other layers and “Read” again" → **"Select other layers and “Scan” again"**(버튼 이름을 따옴표로 부르는 글).
+- **BS-D3 영어 금지어 예외(EN-P2):** §2.4 EN-P2는 "scan"을 금지어로 두었다(용어표 "선택을 읽는 일" — read). 사용자 결정이므로 **버튼 글 "Scan"(`list.read` · `tools.tsSelZeroHint`의 버튼 이름)만 예외**로 둔다. `test/terms.test.mjs` `EN_EXEMPT`에 `list.read` · `tools.tsSelZeroHint`를 더한다(정규식은 그대로 — 다른 글에 scan이 새로 들어오면 여전히 걸린다). 동사로서의 읽기 글("Reading selection…" · "Couldn't read …")은 read 그대로.
+- **BS-D4 그대로 두는 비슷한 글:** `v4.reread` · `list.rebase` "Read again"(취소 · 실패 뒤 · 선택 머리 줄 — [Scan]을 누른 뒤 취소하면 [Read again]이 나오는 짝을 받아들인다: 이미 한 번 읽기를 시작한 뒤의 "다시"), `import.read` "Read"(JSON 가져오기 팝업 — 파일 글을 읽는 다른 일, 사용자 말에 없음), 제목 `list.big` "Selection is large, so it isn't read automatically" · `v4.reading` "Reading selection…" · `tools.tsSelReadFail`(이번 범위 밖 — 바꾸려면 따로 정함).
+- **BS-D5 버튼 글 잘림 — 고치지 않는다.** B.146 시안의 "Create vari…" · "Rename la…" · "Connect 3 …"는 시안을 폭 400으로 찍어서 생긴 것이다. 플러그인 창 폭은 기본 560 · 큰 창 880(`src/lib/uiSize.ts` — 드래그로 줄이지 못함, 최소화 140은 내용을 숨김). 폭 560에서 할 일 줄 가장 긴 경우를 재면(2026-12-23, main c22e0ee 빌드) 잘림이 없다: 버튼 셋 [Create variables] 124 · [Rename layers] 115 · [Connect 1,234 spots] 149px(줄 폭 502) · 둘 [Rename layers] · [Create 120, connect 1,234 →] 194px. 화면 시안은 실제 창 폭(560 · 880)으로 찍는다.
 
 ## 3. 구조
 
@@ -4874,7 +4874,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - **T-D25 선택 변경만으로는 목록이 바뀌지 않는다** — 선택 직후 자동으로 읽지 않는다(300개 규칙 · `AUTO_SCAN_DELAY` 자동 읽기 없음). 읽은 목록은 캔버스 선택이 바뀌거나 풀려도 그대로이고, 다시 읽으려면 [읽기]를 다시 누른다. 읽은 목록은 조용한 다시 읽기(창에 다시 들어옴 · 작업 직후 · 펼칠 때 · 탭 · 설정에서 돌아옴 · 유료가 됨)로도 다시 읽지 않는다.
 - **T-D26 [읽기] 뒤에는 「만들고 바로 연결」** — 선택 탭 › 만들기 › Text Style 탭과 결과가 같다: 같은 후보 읽기(`SCAN_TEXT_STYLES{make: true}` — 원격 스타일과 같은 묶음은 뺌 · 소수 크기는 흐린 줄) · 같은 겹침 판정 · 스타일을 만들고 **읽은 레이어**의 글자에 바로 붙인다(`CREATE_TEXT_STYLES{applyTo: 읽을 때의 기준 nodeIds}` — 같은 ⌘Z 한 번). 만들기 화면의 "바로 레이어에 연결" 끄기에 해당하는 것은 없다(늘 연결). **글자 변수:** 체크 "글자 변수도 만들어 연결하기"를 끄면(기본) 만들기 화면에서 Global Typography 줄을 끈 채 Text Style만 켠 실행(결정 B — B.61 · `noVars`)과 같은 결과다(스타일 값만 · 변수 없음). 체크를 켜면 스타일 함수가 글자 크기(px 정수면 줄 높이 · 자간도) 변수를 만들어 연결한다(`createSemanticTextStyles` · `pushAlias`) — 만들기 화면에서 Typography를 켠 실행(앞 `create` 단계가 Global 글자 토큰을 만듦)과 만드는 길이 달라, 생기는 변수가 같다고 보장하지 않는다. 켠 줄의 처음 값도 다르다(도구는 모두 켬 · 만들기 화면은 Global 동기화 — 아래 ②).
 - **T-D27 입구는 둘 다 둔다** — 선택 탭 › 만들기 › Text Style 탭은 그대로(옮기거나 없애지 않는다). 입구만 다르고 [읽기] 뒤 결과는 같다(글자 변수 · 켠 줄의 처음 값은 T-D26 "글자 변수"대로 다르다). B안(안내만) · C안(6줄 없앰) · 선택 시 자동 읽기는 하지 않는다.
-- **T-D28 버튼은 [읽기] 하나 · 「기본 단계로」 기능은 없다**(2026-12-03 사용자 결정 — 대략 시안을 보고). 읽기 전 · 읽은 뒤 모두 같은 버튼 [읽기](`btnTsRead` · `list.read` — 영어 글은 B.150 SN-D1 뒤 "Scan")이고, 읽은 뒤 누르면 지금 기준으로 다시 읽는다. 기본 6줄로 돌아가는 길은 **새로 들어옴**(아래 ①)뿐이다.
+- **T-D28 버튼은 [읽기] 하나 · 「기본 단계로」 기능은 없다**(2026-12-03 사용자 결정 — 대략 시안을 보고). 읽기 전 · 읽은 뒤 모두 같은 버튼 [읽기](`btnTsRead` · `list.read` — 영어 글은 B.150 BS-D1 뒤 "Scan")이고, 읽은 뒤 누르면 지금 기준으로 다시 읽는다. 기본 6줄로 돌아가는 길은 **새로 들어옴**(아래 ①)뿐이다.
 - 아래 기본값(◇)은 2026-12-03 정밀 시안 확인으로 확정했다(사용자 "확인"): ◇1 버튼 글 "텍스트 스타일 {k}개 만들고 연결하기" · ◇2 읽기 줄의 자리 · 글 · ◇3 읽은 뒤 글꼴 칸 숨김 · ◇4 목록 줄 설명 `tools.textStylesSub` 새 글.
 
 **① 두 모습**
@@ -4884,7 +4884,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 | 줄 | 기본 단계 6줄(③-b 그대로 — 줄 열쇠 순번 · "있음" = 같은 스타일 · 처음 끔) | 읽은 기준의 글자 후보(만들기 화면 Text Style 탭과 같은 줄 — 줄 열쇠 `tsSig` · "{n}곳" · 흐린 줄 · "있음" = `boundStyleId`) |
 | 읽기 | `READ_TEXT_STYLES{reqId}` → `TEXT_STYLES_EXISTING`(③-b 그대로 — 조용한 다시 읽기 포함) | [읽기]를 누를 때만 `SCAN_TEXT_STYLES{nodeIds: 기준, reqId, make: true}` → `TEXT_STYLE_CANDIDATES{reqId}` |
 | 안내(`.pal-hint`) | `tools.tsHint` "기본 글자 단계를 만들어요 · 이름을 더블클릭하면 고칠 수 있어요"(지금 글 그대로) | 새 키 `tools.tsHintSel` "읽은 글자로 스타일을 만들고 그 글자에 바로 연결해요 · 이름을 더블클릭하면 고칠 수 있어요" |
-| 읽기 줄 ◇2 | 회색 새 키 `tools.tsReadNote` "선택한 글자로 만들려면" + [읽기](`btnTsRead` · `list.read` — 영어 글은 B.150 SN-D1 뒤 "Scan"). 목록 기준이 없으면 잠금(사유 `status.noSelection`) | 회색 "{이름}에서 읽은 글자"(`baseLabel()` — 읽을 때의 이름 · 넘치면 이름만 줄임 · 새 키 `tools.tsReadFrom` "에서 읽은 글자") + [읽기](같은 버튼 — 지금 기준으로 다시 읽음 · 목록 기준이 없으면 잠금 `status.noSelection`) |
+| 읽기 줄 ◇2 | 회색 새 키 `tools.tsReadNote` "선택한 글자로 만들려면" + [읽기](`btnTsRead` · `list.read` — 영어 글은 B.150 BS-D1 뒤 "Scan"). 목록 기준이 없으면 잠금(사유 `status.noSelection`) | 회색 "{이름}에서 읽은 글자"(`baseLabel()` — 읽을 때의 이름 · 넘치면 이름만 줄임 · 새 키 `tools.tsReadFrom` "에서 읽은 글자") + [읽기](같은 버튼 — 지금 기준으로 다시 읽음 · 목록 기준이 없으면 잠금 `status.noSelection`) |
 | 글꼴 칸 | 보임 | ◇3 숨김(읽은 글자의 글꼴 그대로 — 값은 기억해 기본으로 돌아오면 다시 보임) — 읽는 중에는 체크 줄과 함께 숨김(값은 그대로, ③ "읽는 중") |
 | 체크 "글자 변수도 만들어 연결하기" | 보임 · 기본 끔 | 같은 체크(값 공유) — 읽는 중에는 글꼴 줄과 함께 숨김(값은 그대로, ③ "읽는 중") |
 | 실행 | [텍스트 스타일 {k}개 만들기] → `CREATE_TEXT_STYLES{styles, noVars?}` | ◇1 [텍스트 스타일 {k}개 만들고 연결하기](새 키 `tools.tsMakeLink`) → `CREATE_TEXT_STYLES{styles, applyTo: 읽은 nodeIds, noVars?}` |
@@ -8039,7 +8039,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 #### PR 3 키 → 영어 표 — 선택 탭(연결 · 만들기 · 이름 정리) (254키, 2026-12-18)
 
 - 메모(키 사이 맞춘 말 · 이어 붙는 자리):
-  ① 같은 말: Connect · Connected · Connecting…(연결) · Scan → 취소 · 실패 뒤 Read again(B.150 SN-D4 — 받아들임) · Disconnect(`v4.unbind` = PR 2 `reasonHelp.deleted-var`) · Create variables(`make.title` · `make.run` · `v4.makeArrow` = `op.wizard`) · Rename layers(`v4.rename` · `wizard.step.rename`, 실행 버튼은 "Rename" · "Rename {k}") · spot(s)(모든 "곳", 개수 자리마다 복수 조각) · text style spot(s)(한국어 "Text Style {t}곳" — 문장 안이라 소문자, 트리 머리 종류 이름 "Text Style"은 그대로) · Reading… · Read again · "Couldn't read the selection" · "To fix {s}" · "Skipped spots" · "{k} to check" · "{c} new · {u} updated" · 꼬리 " · {undo} to undo"(PR 4 `newVar.created` · `del.done` · `unused.deleted`도 이 꼬리) · "Only turned-on … get …"(켠 줄 머리) · "Turn on …"(켜 달라는 잠금 글) · Canceled · Canceling…(미국 철자) · "Your own"(직접 만든 변수 — PR 4 `create.sumManual`도 "of your own") · "{g} Global · {r} Semantic" · "Font not loaded".
+  ① 같은 말: Connect · Connected · Connecting…(연결) · Scan → 취소 · 실패 뒤 Read again(B.150 BS-D4 — 받아들임) · Disconnect(`v4.unbind` = PR 2 `reasonHelp.deleted-var`) · Create variables(`make.title` · `make.run` · `v4.makeArrow` = `op.wizard`) · Rename layers(`v4.rename` · `wizard.step.rename`, 실행 버튼은 "Rename" · "Rename {k}") · spot(s)(모든 "곳", 개수 자리마다 복수 조각) · text style spot(s)(한국어 "Text Style {t}곳" — 문장 안이라 소문자, 트리 머리 종류 이름 "Text Style"은 그대로) · Reading… · Read again · "Couldn't read the selection" · "To fix {s}" · "Skipped spots" · "{k} to check" · "{c} new · {u} updated" · 꼬리 " · {undo} to undo"(PR 4 `newVar.created` · `del.done` · `unused.deleted`도 이 꼬리) · "Only turned-on … get …"(켠 줄 머리) · "Turn on …"(켜 달라는 잠금 글) · Canceled · Canceling…(미국 철자) · "Your own"(직접 만든 변수 — PR 4 `create.sumManual`도 "of your own") · "{g} Global · {r} Semantic" · "Font not loaded".
   ② 다크 결과는 레이어 연결과 헷갈리지 않게 **fill**("Filled {filled} Dark values" — 한국어 용어표 "다크 값 채우기"와 같은 뜻).
   ③ `bind.waitOp` "Wait for “{op}” to finish" · `bind.waitLink` "Wait for “Connect” to finish" — 작업 이름은 따옴표(EN-P10).
   ④ `make.subRight`는 `setSubRight(name, …, '')`가 구분자 없이 이어 붙이므로 값 안에 앞 구분자 " · values found"(EN-P12 — 코드 고침 없음, `.sub-right-tail`이 `white-space: pre`).
@@ -8449,7 +8449,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `list.big` | 선택이 커서 자동으로 읽지 않아요 | Selection is large, so it isn't read automatically |
 | `list.bigCount` | 레이어 {n}개 | {n} {n#layer\|layers} |
 | `list.bigCountCapped` | 레이어 {n}개 이상 | {n}+ layers |
-| `list.read` | 읽기 | Scan (B.150 SN-D1 — 처음엔 Read · 금지어 예외 SN-D3) |
+| `list.read` | 읽기 | Scan (B.150 BS-D1 — 처음엔 Read · 금지어 예외 BS-D3) |
 | `list.sideColAria` | {name}, 계층 {badge}, {num} | {name}, level {badge}, {num} |
 | `list.noGroup` | (그룹 없음) | (no group) |
 | `list.rebase` | 다시 읽기 | Read again |
@@ -8881,7 +8881,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `tools.tsReadFrom` | 에서 읽은 글자 |  · text source |
 | `tools.tsMakeLink` | 텍스트 스타일 {k}개 만들고 연결하기 | Create & connect {k} |
 | `tools.tsSelZero` | 읽은 선택에 만들 글자가 없어요 | No text to use in the selection |
-| `tools.tsSelZeroHint` | 다른 레이어를 고르고 [읽기]를 다시 누르거나, 도구 목록에서 다시 들어오면 기본 단계를 만들 수 있어요 | Select other layers and “Scan” again (B.150 SN-D2) |
+| `tools.tsSelZeroHint` | 다른 레이어를 고르고 [읽기]를 다시 누르거나, 도구 목록에서 다시 들어오면 기본 단계를 만들 수 있어요 | Select other layers and “Scan” again (B.150 BS-D2) |
 | `tools.tsSelReadFail` | 선택한 글자를 읽지 못했어요 | Couldn't read selected text |
 | `palette.seedLabel` | 기준 색 | Base color |
 | `palette.seedHex` | 기준 색 hex | Base color hex |
@@ -9247,13 +9247,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/`(test 1221 · 흐름 통과)
 - [x] 실기 pass(2026-12-23 사용자 「B.141 pass」 — d6ab1fc · $0 시험 주문 키: ① [Tie key] → PRO ② 다시 열어도 PRO ④ 와이파이 끄고 PRO · ③ 가격 글 · Polar 결제 화면 평생 $49.90 하나. 시험 키 Revoke는 B.143 실기 뒤): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro · Launch price $49.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인 — `BigInt` 포함 — 가 앱에서 돎. FREE면 콘솔 `[license]` 오류를 알려 주세요) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
 
-### B.150 선택 읽기 버튼 [Scan] (2026-12-23 사용자 결정 — Refresh → 대략 시안 뒤 Scan · Text styles도 함께 · 잘림은 고치지 않음 · §2.21 SN-D1–SN-D5. 번호는 B.149 다음)
+### B.150 선택 읽기 버튼 [Scan] (2026-12-23 사용자 결정 — Refresh → 대략 시안 뒤 Scan · Text styles도 함께 · 잘림은 고치지 않음 · §2.21 BS-D1–BS-D5. 번호는 B.149 다음)
 
 - **대략 시안:** `/mnt/project-files/b150/rough/b150-rough.png`.
-- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(2회: 중대 2 → 0, 사소 6 반영 · 2회차 사소 2도 반영 — 규칙 이름 SN-D가 ia-v3 12.13과 겹쳐 BS-D로)
 - [ ] 정밀 시안(폭 560: 선택 탭 상태 3 카드 · 연결 · 이름 정리 · 만들기 빈 자리 · Text styles 읽기 줄 · 후보 0 안내) 확인
 - [ ] i18n: `list.read` "Scan" · `tools.tsSelZeroHint` "Select other layers and “Scan” again" · `ui.html` `#btnTsRead` 폴백 "Scan"
-- [ ] `test/terms.test.mjs` `EN_EXEMPT`에 `list.read` · `tools.tsSelZeroHint`(SN-D3)
+- [ ] `test/terms.test.mjs` `EN_EXEMPT`에 `list.read` · `tools.tsSelZeroHint`(BS-D3)
 - [ ] verify-bind-flow 기대 글 'Read' → 'Scan': 지금 2025 · 2049(카드 · 연결 빈 자리) · 7680 · 7703(`#btnTsRead`) · 10045 `bindEmpty:Read` · 10187 `renameEmpty:Read`(포커스 문자열). 가져오기 'Read'(10574–10587)는 그대로
 - [ ] 4검사 · `dist/` · 스크린샷(시안과 같은지)
 - [ ] 실기: 300개 넘는 프레임 선택 → 카드 [Scan] → 누르면 Connect 결과 · 도구 › Text styles [Scan] → 고른 글자 읽음 · JSON 가져오기 [Read] 그대로
