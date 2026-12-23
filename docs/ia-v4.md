@@ -78,7 +78,7 @@
 | 스타일 → 변수 ST-D1–ST-D9 (결정 2026-12-18 — 명세 §4.11b · 체크 B.127. 아직 구현 전) | 2026-12-18 사용자 「모두 추천」(Q1–Q5 A). 도구 탭 새 줄 "Styles to variables" — 이 파일의 로컬 색 · 글자 · 효과(그림자 색) 스타일 값으로 Global을 만들거나 다시 쓰고, 스타일 이름으로 Semantic을 만들어 **스타일 안에 붙인다**(스타일 · 레이어는 그대로). 전부 무료(ST-D6 — F1 · F2 예외, B.128 JSON 가져오기와 같은 선. 처음 ST-D1 "F1 그대로"를 바꿈). 그러데이션 · 이미지 칠은 건너뜀(skipped), 이미 붙은 칸은 그대로 · 줄에 상태 꼬리 · + 표시 없음(ST-D7 · ST-D9) · 글자는 속성마다 아래 줄(ST-D8) |
 | JSON 가져오기 JI-D1–JI-D10 (결정 2026-12-18 — 명세 `docs/json-import.md` · 체크 B.128. 구현됨 — PR #339, 실기 pass 2026-12-21) | 2026-12-18 사용자 「모두 추천」(Q1–Q7 A — 대략 시안 `/mnt/project-files/b128/rough/`). 변수 탭 머리 줄 [⤓] 뒤 새 단추 `#btnHeadImport`(Lucide `download` — 2026-12-22 내보내기와 서로 바꿈) · 빈 상태 아래 줄 `#btnVarEmptyImport` → 팝업(넣기 · 미리보기 New/Different/Same/Can't import · 가져오기). **JI-D1** 들여오기 무료(Semantic · 모드 포함 — F1 · §6의 예외, 2026-12-18 사용자 결정 카드 「무료도 전부 가져오기」로 Q1 A를 바꿈) · **JI-D10** 가져온 다음 단계 Pro(다시 가져와 값 바꾸기 Different 🔒 · 가져온 Semantic(`dsl.imported`)은 무료 자동 연결 후보에서 뺌 — 원칙 "옮기기 무료 · 반복 맞추기 · 대신 해 주기 Pro") · **JI-D8** 변수만(텍스트 스타일은 만들지 않음 — 글자 값은 글꼴 · 크기 · 굵기 · 줄 높이 · 자간 변수로) · **JI-D9** 묶음 `typography` 토큰은 칸을 나눠 값이면 같은 값 Global 글자 변수(있으면 재사용, 없으면 `font-size/32` 꼴로 새로) · **JI-D2** DTCG + 옛 `value` 형식 · 한 파일 여러 세트 · **JI-D3** 세트 이름 먼저(`global` · `semantic` + 다른 이름 표 `core` · `theme` 등), 없으면 값 → Global · 별칭 → Semantic, 넣는 곳은 플러그인 컬렉션 · **JI-D4** 값 다른 같은 이름은 꺼진 채 + 확인 · **JI-D5** `{계층}-{키}` 세트 · 조각 `dark` 세트(Tokens Studio `light` · `dark`) → 모드 · **JI-D6** 입구 둘 · **JI-D7** 파일 + 붙여넣기 · 2 MB · 5,000개 |
 | 텍스트 스타일 내보내기 변수 참조 TV-D1–TV-D3 (결정 2026-12-18 — 명세 §2.17 · 체크 B.131. 구현됨 — PR #334, 실기 pass 2026-12-18) | 2026-12-18 사용자 결정 Q1 A · Q2 A · Q3 A. **TV-D1** 연결된 칸은 W3C `{…}` · CSS `var(…)` · **TV-D2** 가리킬 변수 = 변수 별칭의 ① 걸음(남는 변수까지, ②′ 없음, 못 닿으면 값) · 종류 · 풀린 값이 같을 때만 참조(TV-P2) · **TV-D3** Figma 연결만(값 같은 변수 추측 안 함) |
-| 출시 전 검수 고침 RA-D1–RA-D12 (결정 2026-12-21 Q1–Q7 모두 A — 명세 §2.18 · 체크 B.132 · B.133. 구현 · 실기 pass 2026-12-21) | 2026-12-21 출시 전 전체 코드 검수(main a5b7b42)의 중대 S2–S12 · 사소 m1 · m2 · m11 · m13 · m14. B.132 코드 재현 버그(W3C `$root` · 힌트 표 · 반경 · 이름 정리 조상 · 무료 [연결] · 이름 정리 오류 풀림 · 생성 기록 · 사소) · B.133 실기 버그(투명도 0–100 · 내보내기 숫자 반올림 · 모드 고정 Frame). 라이선스 UI 결과 신뢰는 알려진 한계(RA-D9). |
+| 출시 전 검수 고침 RA-D1–RA-D12 (결정 2026-12-21 Q1–Q7 모두 A — 명세 §2.18 · 체크 B.132 · B.133. 구현 · 실기 pass 2026-12-21) | 2026-12-21 출시 전 전체 코드 검수(main a5b7b42)의 중대 S2–S12 · 사소 m1 · m2 · m11 · m13 · m14. B.132 코드 재현 버그(W3C `$root` · 힌트 표 · 반경 · 이름 정리 조상 · 무료 [연결] · 이름 정리 오류 풀림 · 생성 기록 · 사소) · B.133 실기 버그(투명도 0–100 · 내보내기 숫자 반올림 · 모드 고정 Frame). 라이선스 UI 결과 신뢰는 알려진 한계(RA-D9 → B.141 LK-D1이 고침). |
 | 출시 전 검수 사소 고침 RS-D1–RS-D9 (2026-12-21 사용자 「사소한것 수정해야지」 — 명세 §2.19 · 체크 B.134. RS-D9 Durable Object는 사용자 결정 B) | 같은 검수의 사소 m3–m10 · m12. 새 화면 · 새 문구 없음. |
 | 결제를 Polar로 PL-D1–PL-D7 (2026-12-21 사용자 결정 Q1–Q5 모두 A — 명세 §4.10 "결제를 Polar로" · 체크 B.135. 아직 구현 전) | Lemon Squeezy 신규 가입 중단(2026-11-16) · 결제 종료(2027-03-31), Figma 자체 결제는 한국 판매자 인증 불가 → Polar. 서버가 키를 묻는 곳 · 링크 2개 · 새 상태 줄 글 1개(`license.err.server.inactive` "This key is no longer active"). 가격 · 계정 묶기 · 확인 띠는 그대로. |
 | 건너뛴 곳 화면 없애고 카드에 소수 줄 SD-D1–SD-D6 (2026-12-22 사용자 「B」 · Q1 A · Q2 A — 명세 §4.1 "소수 줄(B.140)" · §4.2 "모두 연결된 모습" · 체크 B.140. 아직 구현 전) | 실기에서 "Skipped spots" 화면이 무엇인지 알 수 없었다. 카드 1 m = n = 0의 "{s} spots to fix · [View]"와 그 화면을 없애고, 회색 한 줄 "{d} decimal values skipped · [Select layers]"(d = 소수 값 + 소수 크기, 삭제된 변수는 카드 3이 맡아 세지 않음). 연결할 곳이 남은 연결 화면의 칩 · 목록은 그대로. |
@@ -982,7 +982,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
   - ③ m11 검증 서버: 요청 본문이 객체가 아니면(`null` · 문자열 · 배열) 400 `Bad request body`(CORS 헤더 있음). 지금은 `null`이면 500(CORS 없음), 문자열 · 배열이면 400 `No license key`.
   - ④ m13 깨진 기록: `isGenRecord`는 `units` 항목(`CgGenUnitRec`)마다 객체 · `unitId` 문자열 · `nodeIds` 배열을, `plan.units` 항목(`CgGenUnit`)마다 객체 · `id` 문자열 · `variants` 객체(그 안 `selected` 배열)를, `isApplyRecord`는 `targets` 항목마다 객체를 본다 — 깨진 기록은 없는 기록과 같다(그 Section은 고아 줄 — §3.3 ⑥).
   - ⑤ m14는 RA-D2.
-- **RA-D9 라이선스 — UI가 보낸 결과를 믿는 것은 알려진 한계(Q4 A · S12).** 서명 검사는 UI(WebCrypto)에서만 하고 `code.ts`는 `LICENSE_VERIFIED` 결과를 믿는다 — 플러그인 UI 콘솔에서 메시지를 꾸며 보내면 유료가 열린다. 샌드박스에는 WebCrypto가 없어 메인에서 다시 확인하려면 서명 검사 라이브러리가 필요하고, 플러그인 코드를 고쳐 쓰면 어차피 뚫리므로 **고치지 않는다**(§4.10에 적음).
+- **RA-D9 라이선스 — UI가 보낸 결과를 믿는 것은 알려진 한계(Q4 A · S12).** **(→ B.141 LK-D1이 대신함 — 2026-12-23 사용자 「전부」: 본체가 서버 토큰의 서명 · 클레임을 직접 확인하고 열 때 · 켜 둔 동안 다시 확인한다. 아래 "고치지 않는다"는 옛 결정 기록)** 서명 검사는 UI(WebCrypto)에서만 하고 `code.ts`는 `LICENSE_VERIFIED` 결과를 믿는다 — 플러그인 UI 콘솔에서 메시지를 꾸며 보내면 유료가 열린다. 샌드박스에는 WebCrypto가 없어 메인에서 다시 확인하려면 서명 검사 라이브러리가 필요하고, 플러그인 코드를 고쳐 쓰면 어차피 뚫리므로 **고치지 않는다**(§4.10에 적음).
 
 **B.133 — 실기로 확인한 버그(2026-12-21 d5c0813)**
 
@@ -1014,7 +1014,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **RS-D5 마법사 이름 정리 적용 — 역할 기록만 바뀌어도 ⌘Z 묶음을 닫는다(m7).** 마법사의 `RENAME`(apply)은 지금 이름이 바뀐 줄이 있을 때만 `commitUndo`한다 — 이름은 그대로고 기록만 바뀌면 그 쓰기가 다음 작업의 ⌘Z에 섞인다. 바꾼 뒤: `renameSelection`이 바뀐 기록 수 — 역할 쓰기 · 지우기(LR-D68 인스턴스 · 컴포넌트 · 세트 포함) + 떼기 전 이름(`writeNameKey`) + 지킨 이름(`writeKept`) — 를 돌려주고(패널 `RENAME_APPLY`의 `roleWrites`와 같은 뜻 — 패널은 이미 그렇게 커밋함), 이름이 바뀌었거나 기록을 바꿨으면 커밋한다. 답 `RENAME_RESULT`는 그대로(`changes`는 이름이 바뀐 줄만).
 - **RS-D6 새 역할 — 변수 목록은 묶음 한 번에 한 번 읽는다(m8).** `createRole`이 새 역할마다 로컬 컬렉션 · 변수 전체를 다시 읽는다(비싼 것은 이 비동기 읽기). 바꾼 뒤: `bindSelectedItems`가 묶음(300곳)마다 이미 컬렉션을 새로 읽는 자리에서 변수 목록도 함께 읽어, 그 묶음의 `createRole`들이 재사용한다(묶음 사이에 바뀐 것은 지금처럼 다음 묶음에서 다시 읽음). 방금 만든 Semantic 변수와 (새로 만들었다면) 플러그인 Semantic 컬렉션은 그 목록에 더한다 — 다음 역할의 이름 차지 · 다시 쓰기 판정 · 컬렉션 찾기가 지금과 같게(컬렉션이 둘 생기지 않게). 값 색인(`infosFrom` — 동기)은 지금처럼 `createRole`을 부를 때마다 그 자리의 모드 조합으로 새로 만든다. `createRole`의 목록 인자는 선택(없으면 지금처럼 읽음). 결과는 같음 — 속도만.
 - **RS-D7 숫자 · 글자 자리 — 연결 직전에 용도도 다시 본다(m9).** 칠 · 선 · 효과는 연결 직전에 변수 용도(scopes)를 다시 보지만, 숫자 자리(치수 · 간격 · 반경 · 선 두께 · 투명도)와 글자 자리(`fontSize` · `lineHeight` · `letterSpacing` · `fontFamily`)는 보지 않는다 — 찾은 뒤 용도를 줄인 변수가 붙는다. 바꾼 뒤: 변수 쪽 용도는 칠과 같이 읽고(숨긴 Global은 원래 용도 — S-3b `hiddenScopesOf` · 새 역할은 만들 역할의 용도), 찾기에서 쓴 같은 허용 용도(숫자 = 자리별 허용 집합 `numAllowed` · 글자 = 그 글자 속성의 용도)에 안 맞으면 `changed`("그 사이 바뀜")로 건너뛴다. 용도 넓히기(`scopeAdd` — 숫자 · 글자 가운데 숫자에만 옴)가 실린 줄은 칠과 같이 검사하지 않고 넓힌다. 글자 자리에는 `scopeAdd`가 없다.
-- **RS-D8 라이선스 — 마지막 확인 시각이 미래면 바로 다시 확인(m10).** `evaluateLicense`에서 `now < lastVerified`(기기 시계를 뒤로 돌림)이면 지금은 `age`가 음수라 계속 `active`(재확인 없음)다. 바꾼 뒤: 그때는 `{ tier: 캐시 등급, status: 'active', stale: true }` — 등급은 그대로 두고, 플러그인을 열 때(이번 열기 포함 — `loadLicense` 뒤 `REQUEST_VERIFY`) 서버 재확인을 한다(화면 글 변화 없음). 성공하면 `lastVerified`가 지금 시각으로 바뀐다. 오프라인이면 재확인이 실패해 캐시를 지키므로 `active`가 이어진다(지금과 같음 — 알려진 한계).
+- **(→ B.141 LK-D2가 대신함 — `seenAt`)** **RS-D8 라이선스 — 마지막 확인 시각이 미래면 바로 다시 확인(m10).** `evaluateLicense`에서 `now < lastVerified`(기기 시계를 뒤로 돌림)이면 지금은 `age`가 음수라 계속 `active`(재확인 없음)다. 바꾼 뒤: 그때는 `{ tier: 캐시 등급, status: 'active', stale: true }` — 등급은 그대로 두고, 플러그인을 열 때(이번 열기 포함 — `loadLicense` 뒤 `REQUEST_VERIFY`) 서버 재확인을 한다(화면 글 변화 없음). 성공하면 `lastVerified`가 지금 시각으로 바뀐다. 오프라인이면 재확인이 실패해 캐시를 지키므로 `active`가 이어진다(지금과 같음 — 알려진 한계).
 - **RS-D9 서버 — 키 묶기를 Durable Object로(m12 · 2026-12-21 사용자 결정 B).** Workers KV는 "비었으면 쓰기"를 한 번에 하지 못하고 다른 지역 반영이 최대 약 60초라, 묶이지 않은 키를 두 계정이 그 사이에 함께 확인하면 둘 다 30일 토큰을 받았다(예: A가 산 키를 친구 B에게 보내 서울 · 도쿄에서 30초 간격으로 넣음). 바꾼 뒤:
   - **저장:** 묶음 기록을 KV `BINDINGS` 대신 **SQLite Durable Object** 클래스 `KeyBinding`(바인딩 이름 `KEY_BINDING`)에 둔다. 키 하나 = 객체 하나(`idFromName(SHA-256(key) base64url)` — 키 원문은 지금처럼 저장하지 않음). 객체 안 값은 `ctx.storage`의 열쇠 `rec` 하나 = 지금 KV 값과 같은 `{ user, boundAt, resets }`(`resets` = ISO 날짜 문자열 목록).
   - **부르는 법:** 클래스는 `cloudflare:workers`를 extends하지 않고 `index.js`에서 `export class KeyBinding { constructor(ctx, env) … async fetch(request) }`로 둔다(DO `fetch` 인터페이스 — node 테스트가 그대로 import됨). Worker는 `env.KEY_BINDING.get(env.KEY_BINDING.idFromName(slot)).fetch('https://do/…', { method: 'POST', body: JSON })`로 부른다. 내부 경로: `/bind { user, confirm }` → `{ result: 'ok' | 'confirm' | 'taken' }` · `/unbind {}` → `{ result: 'ok' | 'none', resets }` · `/peek {}` → `{ bound, resets }`.
@@ -4222,9 +4222,9 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   - **토큰:** 클레임에 `sub` = 사용자 해시(관리자 키 토큰도 — 묶지는 않음). UI 토큰 검사(`licenseToken.ts`)가 `sub` = 지금 사용자 해시인지 본다(다르면 새 사유 글 없이 `license.err.sub` "License is for another account" — 개발 말 진단 줄 `license.err.*`와 같은 묶음).
   - 백그라운드 다시 확인은 `cache.instanceId` 조건을 빼고, 로그인돼 있고 캐시가 오래됐으면 보낸다(`code.ts` `loadLicense` 뒤).
 - **LA-D7 환불**(Q5 A · Q6 A — B.135 뒤 서버 쪽은 PL-D3: 주문을 따로 묻지 않고 키 상태 · 답 안의 `order.status`로 본다. 아래 Lemon Squeezy 문장은 옛 설계 기록): 환불 기간은 구매 뒤 14일, 이유 묻지 않음(상품 페이지 · 스토어 소개에 적음 — ROADMAP 배포 2c · 11). 서버는 확인할 때마다 그 키의 **첫 주문**(`meta.order_id`)이 환불됐는지 Lemon Squeezy API로 본다 → 환불(`attributes.status === 'refunded'` — `refunded` 불린은 부분 환불에서도 참일 수 있어 보지 않는다, 추정)이면 `code: 'refunded'` → 상태 줄 `license.err.server.refunded` "This key was refunded". 부분 환불(`partial_refund`)은 통과. 주문 API 실패(401 · 5xx · 네트워크)는 `code: 'server'`(캐시 유지). 갱신 결제의 환불은 첫 주문으로는 잡히지 않는다 — 구독이 끝나면 `expired`로 잡힌다(추정). Lemon Squeezy가 환불하면 키를 저절로 끄는지는 문서로 확인하지 못했다 — 그래서 서버가 직접 본다. 다시 사면 새 키가 같은 계정에 새로 묶인다.
-- **알려진 한계(2026-12-21 출시 전 검수 Q4 A — §2.18 RA-D9):** 서명 검사는 UI에서만 하고 `code.ts`는 `LICENSE_VERIFIED` 결과를 믿는다. UI 콘솔로 메시지를 꾸며 보내면 유료가 열리지만 고치지 않는다(샌드박스에 WebCrypto 없음 · 플러그인 코드를 고쳐 쓰면 어차피 뚫림). 서버는 본문이 객체가 아니면 400 `Bad request body`(RA-D8 ③).
+- **알려진 한계(2026-12-21 출시 전 검수 Q4 A — §2.18 RA-D9) — (→ B.141 LK-D1이 대신함: 본체가 토큰을 직접 확인. 아래는 옛 기록):** 서명 검사는 UI에서만 하고 `code.ts`는 `LICENSE_VERIFIED` 결과를 믿는다. UI 콘솔로 메시지를 꾸며 보내면 유료가 열리지만 고치지 않는다(샌드박스에 WebCrypto 없음 · 플러그인 코드를 고쳐 쓰면 어차피 뚫림). 서버는 본문이 객체가 아니면 400 `Bad request body`(RA-D8 ③).
 - **LA-D8 가격 · 평생 키**(2026-12-22 사용자: 연 $49.90 · 평생 $129.90으로 올림 — 아래 값은 새 가격. 2026-12-18 사용자 결정 — Pro 연 $49.90 + 평생 $129.90, 옛 연 $39 단일을 바꿈. B.135 뒤: 상품 2개는 Polar · 서버 설정은 PL-D2 · `lexp`는 PL-D4 · 링크는 PL-D6 — 화면 글은 그대로): 설정값 `PRICE_LABEL` "$49.90"(`licenseConfig.ts`). Lemon Squeezy 상품 2개(① 연 구독 ② 한 번 결제 — 평생). 서버 설정: `LS_PRODUCT_ID` = ①, 새 `LS_LIFETIME_PRODUCT_ID` = ②(비어도 됨 — 그때는 ①만 받음). 응답 `meta.product_id`가 둘 중 하나면 우리 키. 평생 키도 토큰은 30일마다 다시 받는다(환불 LA-D7 · 묶음 LA-D2 · 옮기기 LA-D4 그대로). [Buy Pro ↗](`PURCHASE_URL`)는 두 상품이 함께 보이는 스토어 페이지를 가리킨다(배포 7). 화면 글(2026-12-18 사용자 Q1 B · Q2 A · Q3 A):
-  - **Q1 B 가격 글은 그대로** `Pro {price}/year · 1 Figma account` → "Pro $49.90/year · 1 Figma account". 평생 가격은 구매 페이지에만 적는다(플러그인 설정값 없음).
+  - **Q1 B 가격 글은 그대로**(→ B.141 LK-D7: 평생권만 — "Pro · Launch price $49.90 once · 1 Figma account") `Pro {price}/year · 1 Figma account` → "Pro $49.90/year · 1 Figma account". 평생 가격은 구매 페이지에만 적는다(플러그인 설정값 없음).
   - **Q2 A 키 줄 날짜 = 키의 진짜 만료일.** 지금 ` · expires {date}`(`license.expires`)는 토큰(≤30일) 만료일이라 틀린 날짜였다. 서버가 LS `license_key.expires_at`이 있을 때만 토큰에 새 클레임 `lexp`(초)를 담는다 — 평생 키 · 관리자 키 · 만료일을 비워 둔 키는 넣지 않는다. 플러그인: `validateLicenseClaims`가 `lexp`(양수)를 `licenseExpiresAt`(ms)으로 돌려주고 → `VerifyOk` · 캐시 `LicenseCache.licenseExpiresAt?`(선택 — 없는 옛 캐시도 유효) · `LICENSE_STATUS.licenseExpiresAt?`. 키 줄: 있으면 ` · expires {그 날짜}` · 없으면 날짜 글 없음(평생 키도 같음 — **"lifetime" 글은 넣지 않는다**, 2026-12-18 사용자 시안 ② 코멘트. 새 i18n 키 없음). 토큰 날짜는 더 보이지 않는다. 유료 판정(만료 · 오프라인 14일)은 그대로 토큰 `exp` 기준.
   - **Q3 A [Manage subscription ↗] 그대로**(2026-12-18 사용자) — 평생 구매자에게는 고객 포털에 영수증만 보인다.
 
@@ -4239,7 +4239,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 
 | 키 | 지금 | B.126 뒤 |
 |---|---|---|
-| `license.priceHint` | Pro $39/year · 1 device | Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$49.90" — LA-D8). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
+| `license.priceHint` | Pro $39/year · 1 device | (→ B.141 LK-D7 "Pro · Launch price {price} once · 1 Figma account", `PRICE_LABEL` "$49.90") Pro {price}/year · 1 Figma account ({price} = `licenseConfig.ts` 새 값 `PRICE_LABEL` "$49.90" — LA-D8). `#licenseLinkHint`에서 `data-i18n`을 빼고 `renderLicenseLink`(정적 i18n 뒤)가 `t('license.priceHint', { price: PRICE_LABEL })`로 그린다 — ui.html 기본 글은 비운다 |
 | `license.clear` | Remove from this device | 없앰(버튼째 — LA-D5) |
 | `license.clearTip` | Frees this device's activation. Check the same key on your new device. | 없앰 |
 | `license.noteCleared` | License key removed | 없앰 |
@@ -4257,7 +4257,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 새 `license.refundTip`(B.135 PL-D9) | — | Email us within 14 days of purchase for a full refund — {email} |
 | `license.noteGrace` | You're offline — using this device's saved license | 그대로(저장은 여전히 기기마다) |
 
-- 와이어(대략 시안 `/mnt/project-files/b126/rough/b126-rough.png` ①–④ — 아래는 띠 자리를 보이려고 모든 줄을 그림):
+- 와이어(대략 시안 `/mnt/project-files/b126/rough/b126-rough.png` ①–④ — 아래는 띠 자리를 보이려고 모든 줄을 그림) — 가격 줄 "Pro $49.90/year"는 B.141 LK-D7 뒤 "Pro · Launch price $49.90 once · 1 Figma account"):
 
   ```
   ② 처음 묶기(무료)                         ③ 유료 · 묶임
@@ -4339,6 +4339,52 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 **서버(`workers/verify`) — B.135 뒤 순서**: ① 관리자 키 → 토큰(그대로) ② Polar 설정 다섯 검사(PL-D2) → `KEY_BINDING` 검사(그대로) ③ Polar `validate` → PL-D5 ④ 성공이면 `id` 없음 → `server` · `ends_at` 지남 → `inactive`(PL-D4) · `order.status` 환불(PL-D3) ⑤ 묶음(이름 = `id` — PL-D1) ⑥ 토큰(`sub` · `exp` · `lexp` — PL-D4). `/admin/unbind`는 `id`를 얻으려고 Polar `validate`를 한 번 부른다(PL-D1).
 
 **바뀌는 파일(구현 PR)**: `workers/verify/src/index.js`(머리 주석 · `LS_*` 상수 · `productConfig` · `isOwnProduct` · `lsCall` · `orderRefunded` → Polar 호출(JSON 본문) · 404 좁히기 · 묶음 이름 = `id` · `/admin/unbind`의 Polar 조회 · `ends_at` 지남 → `inactive` · `issueToken` 인자) · `wrangler.toml`(`[vars]` LS 셋 → `POLAR_ORGANIZATION_ID` · `POLAR_BENEFIT_ID` · `POLAR_API` · `POLAR_API_VERSION`, secret 안내 `LS_API_KEY` → `POLAR_ACCESS_TOKEN`) · `workers/verify/README.md`(2절 Polar · API 절 · "환불" 판매자 규칙 · PL-D7 판 갈기) · `test/verify.test.mjs`(가짜 Polar: 200 평생 · 200 구독 `current_period_end` · `ends_at` 앞 · 지남 → `inactive` · `order.status refunded` · `ResourceNotFound` 404 셋 · 판 404(`{detail}` 본문 · 다른 `Polar-Version` 머리) → `server` · 401/403/422/429/5xx → `server` · 설정 빠짐 · `Polar-Version` · `Authorization` 머리 · JSON 본문 `organization_id` · `benefit_id` · 회전 뒤 새 문자열 = 같은 묶음 · `/admin/unbind` Polar 404 → 404 · Polar 장애 → 502) · 기존 `/admin/unbind` 테스트(401 · 400 · 404 · 200 · `check`)에 Polar 200 흉내를 더함(이제 Polar를 부름) · 200에 `id` 없음 → 502 · `scripts/mock-polar.mjs` · `scripts/dev-license.mjs` · `build.mjs`(`--local-license` · `__DEV_LICENSE__` 기본 `null`) · `src/globals.d.ts` · `test/figma.test.mjs`(`code.ts`를 묶는 esbuild `define`에 `__DEV_LICENSE__: 'null'`) · `src/lib/licenseConfig.ts`(dev 값 분기) · `package.json`(스크립트 2) · `.gitignore` · `manifest.json`(`devAllowedDomains`) · `src/lib/license.ts`(`inactive`) · `src/lib/i18n.ts`(새 키 1) · `src/lib/licenseConfig.ts`(링크 자리표시 · 주석) · `src/ui.ts` · `src/ui.html`(주석의 "LemonSqueezy") · 루트 `README.md` 107줄 · `test/pure.test.mjs`(`inactive`가 캐시를 지움). manifest `allowedDomains`는 그대로(플러그인은 Polar에 직접 닿지 않음 — 링크는 `openExternal`), `devAllowedDomains`만 더함(PL-D8).
+
+**라이선스 강화 (B.141 — 2026-12-22 유료 기능 정밀 검사 · 2026-12-23 사용자 결정 Q1–Q5 A · Q6 「일부 환불 자체가 없어야지」 · 「평생권만 먼저 오픈」 · LK-D1–LK-D8)**
+
+계기: 2026-12-22 유료 기능 정밀 검사(main 1b7a59c, 보고서 `/mnt/project-files/paid-audit/paid-audit-2026-12-22.md`). 본체(`code.ts`)가 UI의 `LICENSE_VERIFIED {ok:true, tier, expiresAt}`를 서명 확인 없이 캐시에 저장해, 가짜 메시지 하나로 PRO가 열리고 다시 열어도 남았다(배포 빌드 목 시험으로 재현). 이 블록이 위 B.126 · B.135 블록의 "본체는 결과만 받는다"(`code.ts` 머리 주석 M2.2) · LA-D6의 "다시 확인은 열 때만" · RS-D8(§2.19) · 가격 글(LA-D8 `PRICE_LABEL` · 아래 i18n 표 · 와이어의 "$49.90/year")보다 앞선다. 화면에서 바뀌는 것은 **가격 글 한 줄과 툴팁 하나**(LK-D7 — `license.manageTip`은 라이선스 칸 [User Info]와 하단 띠 [PRO] 칩에 함께 뜬다), **플러그인을 열 때 · 켜 둔 동안의 백그라운드 확인은 등급이 바뀔 때만 상태 줄 글을 띄우는 것**(LK-D3 — 지금은 열 때 확인이 "License key checked" · 오프라인 · 거절 글을 늘 띄움), **켜 둔 채 등급이 바뀌면 잠금 표시가 바로 맞춰지는 것**(LK-D3 ③), 소개 페이지뿐이다.
+
+- **LK-D1 본체가 토큰을 직접 확인한다(Q1 A).**
+  - UI(`verifyAndReport`)는 서버 호출 · 시간 제한 · `extractSignedToken`까지만 한다. 토큰을 받으면 **서명 · 클레임을 확인하지 않고** `LICENSE_VERIFIED { key, result: { ok: true, token }, background? }`로 본체에 넘긴다(`background: true` = `REQUEST_VERIFY`에서 온 확인 — `verifyAndReport`의 `opts.background`. 모든 결과 갈래에 싣는다, LK-D3). 거절(`code`) · 오프라인 · 형식 오류 길은 지금 그대로(`{ ok:false, … }`). UI의 `sigVerify`와 쓰지 않게 되는 import(`verifyLicenseToken` · `es256Verify` · `LICENSE_ISS` · `LICENSE_AUD` · `LICENSE_ALG` · `LICENSE_PUBLIC_JWK` — `noUnusedLocals`)를 지운다. 사용자 해시(`userHash`)는 요청 본문에 그대로 쓴다.
+  - 타입: 메시지의 ok 갈래는 새 `VerifyMsgOk = { ok: true; token: string }`(`VerifyResult = VerifyMsgOk | (VerifyErr & { offline?: boolean })`). 토큰을 읽은 값은 새 `TokenClaims = { tier; expiresAt; licenseExpiresAt?; iat }`(`expiresAt` · `licenseExpiresAt`은 ms, **`iat`은 초 그대로** — floor와 같은 단위)(지금 `VerifyOk`를 이 이름으로 — `validateLicenseClaims` · `verifyLicenseToken`의 반환).
+  - 본체 확인 함수 `checkLicenseToken(token, { now?, userId })`(새 — `code.ts`가 부름, 순수 부분은 `licenseToken.ts`): `alg === LICENSE_ALG`(그 밖 · `none` 거절) → `es256Verify`(`LICENSE_PUBLIC_JWK`) → `iss` · `aud` · `sub`(= `sha256B64url("{PLUGIN_ID}:{userId}")`) · `tier` · `exp` · `iat` 있음. `now`를 주면 `exp` · `nbf`도 본다(지금 `validateLicenseClaims`와 같음), 안 주면 시각은 보지 않는다 — `readLicenseToken(token, userId)`는 `checkLicenseToken(token, { userId })`(시각 없이)의 이름일 뿐이다(열 때 · 타이머가 쓰고 만료 판정은 `evaluateLicense`가). 결과는 `{ ok: true, claims: TokenClaims } | { ok: false, kind: 'bad' | 'error', error }` — **`bad` = 형식 · 길이 · base64 · JSON이 틀림, 서명이 `false`, 클레임이 틀림 · `error` = 그 밖에 던진 예외**(환경 문제). 그래서 `es256Verify`는 base64 · 길이 오류면 `false`를 돌려주고(던지지 않음), `p256.verify`가 던진 것만 위로 보낸다(지금은 `catch → false`. `p256.verify`는 서명 풀기 오류를 안에서 `false`로 바꾸므로 던지는 것은 환경 · 잘못 쓴 경우뿐). UI 쪽 호출은 없어지므로 영향은 본체뿐이다.
+  - 본체 `LICENSE_VERIFIED` ok 갈래: `checkLicenseToken(token, { now, userId: currentUserId() })`. 통과하고 LK-D1b(아래)를 지나면 캐시 = 토큰에서 읽은 `tier` · `expiresAt` · `licenseExpiresAt` · `iat` + **`token`** · `lastVerified = now` · `seenAt = now` · `userId`. floor(LK-D1b)에 걸리거나 `bad` · `error`이면 저장하지 않고 캐시도 지우지 않는다(`code` 없는 거절과 같음 — 상태 줄 `license.verifyFailed` + 원문 툴팁(floor는 있는 `license.err.sig` 글을 툴팁으로 — 새 키 없음). `error`는 `console.error`도).
+  - **열 때 다시 확인:** `loadLicense`는 저장된 캐시의 `token`을 `readLicenseToken`으로 확인하고 `tier` · `expiresAt` · `licenseExpiresAt` · `iat`은 **토큰에서 다시 읽는다**(저장된 필드는 믿지 않음). `bad`이면 캐시를 버린다(FREE · 저장소에서 지움). 열 때 · 타이머가 받아들일 때 모두 **같은 사용자 floor 이하 `iat`이면 `bad`와 같다**(LK-D1b). `error`이면 **저장소는 지우지 않고** 메모리 캐시만 `null`(그 세션 FREE · `console.error`) — LK-D3 ①이 다음 칸에서 저장소 값을 다시 확인하므로, 일시 오류가 풀리면 그 세션 안에서도 PRO로 돌아온다(오류가 이어지면 10분마다 `console.error` 한 줄).
+  - **옛 캐시:** `token`이 없는 캐시는 `normalizeLicenseCache`가 버린다(FREE — 출시 전이라 실제 사용자는 판매자 시험 계정뿐. 같은 키로 [Check key]를 다시 누르면 같은 Figma 계정이라 확인 띠 없이 묶인다).
+  - **LK-D1b 옛 토큰 다시 보내기 막기:** 저장소에 새 키 `dsl.licenseFloor` = **Figma 사용자 id → `iat`(초)** 표(캐시를 지워도 남는다). 토큰에는 키 클레임이 없고 메시지의 `key`는 꾸밀 수 있으므로 **키가 아니라 사용자(토큰 `sub`의 주인)로** 센다. 서버 거절(LA-D6 지우는 사유)로 캐시를 지울 때 `floor[userId] = max(지금 값, 그 캐시 토큰의 iat)`를 **먼저 저장한 뒤** 캐시를 지운다. 메모리 캐시가 `null`이어도(열 때 `error` 세션) 저장소 캐시를 읽어 같은 키 · 같은 사용자이면 같게 한다(`shouldDropCache`를 저장소 값으로도 부름). 받아들이는 세 곳(`LICENSE_VERIFIED` ok · 열 때 · LK-D3 ① 저장소 값 받아들이기)은 그때 `clientStorage`에서 floor를 다시 읽어 **`iat ≤ floor[userId]`인 토큰은 키와 상관없이 받지 않는다**(`bad`와 같게). 그래서 환불 · 해지 뒤 예전에 받아 둔 토큰을 어떤 키 글자로 다시 보내도 열리지 않는다(시계와 상관없음). 새로 사거나 다시 확인한 키는 서버가 새로 서명해 `iat`이 더 크므로 통과한다(같은 초에 거절 · 재발급이 겹치는 경우는 무시).
+  - **`licenseCrypto.ts`는 본체에서도 돈다:** Figma 본체 쪽에는 `TextEncoder` · `atob` · `btoa`가 없을 수 있고, @noble/curves가 쓰는 `BigInt`도 확인되지 않았다(추정). 그래서 이 파일은 `TextEncoder` · `atob` · `btoa`를 쓰지 않는다 — UTF-8 바이트 · base64url은 파일 안 순수 함수로(값은 지금과 같아야 함 — 이미 묶인 키의 사용자 해시 그대로, 테스트로 고정). **`BigInt`가 없으면 @noble/curves가 모듈을 불러오는 순간 던져 `dist/code.js` 전체가 뜨지 않는다** — 그래서 구현 PR의 첫 단계로 개발 빌드를 Figma 데스크톱 앱에서 열어(실기 ④를 앞당김) 본체에서 해시 · 서명 확인이 도는지 먼저 본다. 안 되면 구현을 멈추고 방식을 다시 묻는다(node 테스트는 `BigInt`가 있어 이것을 잡지 못한다). 본체 묶음(`dist/code.js`) 크기 · 본체 확인 한 번 걸리는 시간을 구현 PR에 적는다.
+  - 남는 한계(알려진 것): ① 본체에 가짜 `{ok:false, offline:true}`를 보내 "오프라인"을 꾸밀 수 있다 — 서버 주소를 막는 것과 같은 효과라 LK-D2의 14일 안에서 끝난다. ② 환불 전에 받은 토큰은, 그 사이 플러그인이 한 번도 서버 거절을 받지 못했다면(늘 오프라인) floor가 없어 토큰 `exp`(발급 뒤 최대 30일)까지 다시 보낼 수 있다. ③ 본체 코드 자체를 고친 플러그인은 막지 못한다(클라이언트 잠금의 일반 한계).
+
+- **LK-D2 마지막으로 본 시각(Q2 A).** 캐시에 새 필드 `seenAt`(ms) — 본체가 본 가장 늦은 기기 시각. 플러그인을 열 때와 켜 둔 동안 10분마다(LK-D3 타이머) `seenAt = max(seenAt, now)`로 저장한다. **확인에 성공하면 `seenAt = now`로 다시 맞춘다**(서버가 지금 유효하다고 답했으므로 — 시계를 한때 앞으로 돌렸던 기기가 계속 FREE로 묶이지 않게).
+  - `evaluateLicense(cache, now)`는 `t = max(now, seenAt)`로 센다: 만료 `t > expiresAt` · 나이 `t − lastVerified`(24시간 · 14일 기준 그대로). 그리고 `now < seenAt − 10분`(시계가 뒤로 감)이면 `stale: true`(바로 다시 확인 — RS-D8을 대신한다. 옛 `age < 0` 갈래는 `t ≥ lastVerified`라 생기지 않으므로 지운다).
+  - 효과: 시계를 확인 시각 근처로 되돌려 가며 오프라인으로 쓰면, 켜 둔 시간이 `seenAt`에 쌓여 결국 14일 grace가 끝난다. 시계를 아예 멈춘 기기는 막지 못한다(알려진 한계 — 완전히 막지는 못함, 사용자에게 알린 그대로).
+  - `normalizeLicenseCache`: `seenAt`이 없거나 유한한 숫자가 아니면 캐시를 버린다(`token`과 같이 새 필수 필드 — 옛 캐시는 어차피 버림).
+  - `seenAt`은 캐시 안에 있다. 캐시를 지우면 함께 사라지지만, 옛 토큰을 다시 넣는 길은 LK-D1b가 막는다.
+
+- **LK-D3 켜 둔 동안 다시 확인(Q3 A).** 본체에 10분 타이머 하나(`setInterval`, `figma.on('close')`에서 `clearInterval`): 칸마다 ① **읽고-고치고-쓰기**: `clientStorage`의 캐시를 다시 읽어 메모리와 같은 `key` · `token`이면 `seenAt`만 바꿔 저장하고, 다르면(다른 파일의 플러그인 창이 바꿈 · 지움) 저장소 값을 메모리에 받아들인다(그 값으로 LK-D1 열 때 확인과 같은 검사 — floor 포함). 같은 값이어도 칸마다 메모리 캐시의 `iat ≤ floor[userId]`를 보고 걸리면 버린다(다른 창이 지운 사이 이 창이 옛 캐시를 되살려 써도 이 창 · 다른 창 · 다음 열기 모두 다음 칸에 버린다) ② 캐시 주인이 지금 사용자이고 `evaluateLicense(…).stale`이며 마지막 `REQUEST_VERIFY` 뒤 **6칸(60분)**이 지났으면 `REQUEST_VERIFY { key }`(칸 수로 센다 — 시계가 뒤로 가도 멈추지 않음. 오프라인이 이어져도 한 시간에 한 번) ③ 지금 등급이 마지막으로 보낸 `LICENSE_STATUS`의 등급과 다르면 `LICENSE_STATUS`(`reqId` · note 없음 — grace가 끝나 켜 둔 채 FREE가 되면 화면 잠금도 바로 맞춤). 열 때의 확인(`loadLicense` 뒤)은 칸 수를 0으로 둔다.
+  - `LICENSE_VERIFIED.background === true`(타이머 · 열 때)의 결과 `LICENSE_STATUS`에는 note를 붙이지 않는다 — 단, 등급이 바뀌었으면 지금처럼 그 사유 글을 붙인다(사용자가 보던 상태 줄을 한 시간마다 덮지 않게). `background`가 없는 결과(사용자가 누른 [Check key] · [Tie key])는 지금 그대로 note를 붙인다 — 둘이 겹쳐 돌아도 각자의 갈래를 따른다.
+  - 칸 세기: 열 때 칸 수 = 0(보냈든 안 보냈든), 그 뒤 본체가 `REQUEST_VERIFY`를 보낼 때마다 0으로. 시계가 뒤로 간 경우(LK-D2)도 켜 둔 동안에는 이 6칸 규칙을 따른다("바로" = 열 때, 켜 둔 동안은 다음 허용 칸). 사용자가 누른 확인은 칸 수를 바꾸지 않는다(그 결과로 stale이 풀리면 어차피 보내지 않음).
+
+- **LK-D4 Polar 판 거절을 따로 알아본다(Q4 A).** Polar는 형식이 틀리거나 없앤 판이면 `404 {"detail":"Not Found"}`로 답하고 `Polar-Version` 머리를 싣지 않는다(polarsource/polar `server/polar/kit/versioning.py` · `docs/snippets/api-reference/versioning.mdx`, 2026-12-23 확인). 지금 코드는 이것을 이미 `server`로 본다(본문에 `error`가 없음). 바꾼 뒤: 그 꼴(404 · 본문 `detail === 'Not Found'` · `error` 없음)이면 `console.error('[polar] API version rejected: …')`(Cloudflare Logs · `wrangler tail`에 남음)를 찍고 답 `{ valid:false, code:'server', error: 'Server error: Polar API version not accepted' }`(502 — 플러그인 동작 · 글은 그대로 `license.err.server.server`). `/admin/unbind`도 같은 `polarValidate`라 같은 로그 · 502 `error`가 나온다. `workers/verify/README.md` "판 갈아 끼우기"에 분기 체크리스트(1 · 4 · 7 · 10월 첫 주 — ① Polar 변경 기록에서 우리 판의 단계(Next · Current · Deprecated) 보기 ② Deprecated면 다음 판으로 `POLAR_API_VERSION` 바꿈 ③ 로컬 가짜 Polar 테스트 ④ `npx wrangler deploy` ⑤ 시험 키로 curl 확인 — 명령 그대로)와 "지금 `2027-01`은 2026-12에 Next(바뀔 수 있음) → 2027-01 첫 주 Current → 2027-07 첫 주 없어짐"을 적는다.
+
+- **LK-D5 /verify 요청 한도(Q5 A).** Cloudflare Workers Rate Limiting 바인딩 `VERIFY_LIMIT`(`wrangler.toml` `[[ratelimits]] name = "VERIFY_LIMIT" namespace_id = "1001" simple = { limit = 30, period = 60 }`). `/verify`에서 본문을 읽기 전에 `env.VERIFY_LIMIT.limit({ key: CF-Connecting-IP 머리 })` → `success: false`면 **429** `{ valid:false, error:'Too many requests — try again in a minute', code:'server' }`(플러그인은 캐시 유지 · `server` 글). 머리가 없으면 `'unknown'`을 키로. 바인딩이 없으면(로컬 · 테스트) 건너뛴다. `/admin/unbind` · `OPTIONS`는 세지 않는다. Cloudflare 문서에 플랜 제한 글은 없다(무료 플랜에서 되는지는 배포 때 확인 — 안 되면 사용자에게 다시 묻는다). 한도는 위치(데이터센터)마다 대략 센다(문서 그대로 — 정확한 한도 아님).
+
+- **LK-D6 환불 · 분쟁(Q6).** **일부 환불은 하지 않는다**(2026-12-23 사용자). 환불은 구매 후 14일 안 전액만, 그 뒤는 없음(PL-D9 그대로). 소개 페이지 · `workers/verify/README.md` §2 「환불」(판매자 절차) · ROADMAP 정책 줄에 "No partial refunds"를 적는다. 서버 코드는 바꾸지 않는다: `order.status === 'refunded'` → `refunded`, 키 `revoked`(전액 환불 + Revoke Benefits · 카드사 분쟁 패배 · 사전 환불 — Polar `dispute/service.py`가 혜택을 끊음) → `inactive` → 다음 확인 때 FREE. 분쟁 진행 중 · 판매자 승리는 키 그대로라 PRO. 실수로 한 일부 환불(`partially_refunded`)은 서버가 특별히 다루지 않는다(PRO 그대로 — 규정상 생기지 않음).
+
+- **LK-D7 평생권만 먼저 판다 · 출시가 $49.90(2026-12-23 사용자 「평생권만 먼저 오픈」 · 「금액은 낮추는 것이 좋겠다」 · 「할인해서 49.9로」 — Figma 커뮤니티 유료 플러그인 구매 수 조사 뒤).** 화면 가격 글 `license.priceHint` **"Pro · Launch price {price} once · 1 Figma account"** · `PRICE_LABEL` **"$49.90"**(할인 표시 = 사용자 A(2026-12-23): "Launch price"라는 말만 쓰고 정가 $129.90은 화면에 보이지 않는다 — 판 적이 없으므로 줄 그은 정가 · 끝나는 날짜 표시를 하지 않는다. 출시가를 끝내고 올릴 때 이 값 · 소개 페이지 · Polar 상품 가격을 함께 바꾼다. 연 $49.90은 `licenseConfig.ts` 주석에만 남김 — 다시 열 때 이 줄 · 소개 페이지 · 툴팁을 함께 고친다. `PURCHASE_URL` · `PRICE_LABEL` 주석의 "두 상품"도 고침). `license.manageTip` "Opens the page for payment and subscription" → **"Opens your purchase and license key page"**(버튼 · 하단 띠 칩 둘 다). `license.err.server.expired` "Subscription ended — renew it to continue"는 그대로(연 구독을 다시 열 때 쓰고, 평생 키에는 나오지 않음). 소개 페이지(`site/index.html`): `.plans` `grid-template-columns: repeat(2, 1fr)` · 최대 너비 720px(왼쪽 맞춤 — 쪽의 다른 글과 같게), 카드 Free · **"Pro · Lifetime"**(`.best` 강조 그대로 · 가격 위 작은 글 "Launch price" · $49.90 one time · "Pay once, keep Pro." · [Buy lifetime]) 두 장(Annual 카드 뺌). 환불 글 = "14-day full refund, no questions asked — within 14 days of your purchase." · "After 14 days, payments are not refundable. No partial refunds." · (연 해지 줄 뺌) · 키를 끄는 줄 · 메일 줄 그대로. Polar 결제 링크에서 연 상품을 빼고 평생 상품 가격을 $49.90으로 바꾸는 일은 사용자(판매자 화면). 저장소 `README.md` · ROADMAP 가격 줄도 "평생만 판매(연은 닫음)"로.
+
+- **LK-D8 `createSemanticAliases`는 남긴다(검사 보고 m7 철회).** 부르는 곳은 없지만 T-D22(S-6c2)가 "라이브러리 함수와 그 단위 검사는 남긴다"고 정했고, `figma.test.mjs` 다섯 곳 넘게 다른 시험의 준비 단계로 쓴다. 지우는 값보다 고칠 시험이 커서 이번에는 그대로 둔다(유료 잠금과 상관없는 코드 — 메시지 경로가 없어 무료 우회 길도 아님).
+
+- **테스트(검사 보고 T1–T3):**
+  - ① `figma.test.mjs`에 **배포 빌드**(`__DEV__: 'false'`) 본체 로더 — 빌드 define별로 묶음 캐시를 나누고, 목 `figma.currentUser = { id, name }`, 로더 끝에 `SET_LICENSE`를 보내지 않는다. 무료 잠금 7개(`CREATE_TOKENS` 실제 · `GENERATE_DARK_MODE` · `GENERATE_LIGHT_MODE` · `FIX_USER_ALIASES` · `SCAN_TEXT_STYLES` · `READ_TEXT_STYLES` · `CREATE_TEXT_STYLES`) 모두 `PREMIUM_REQUIRED` · 플러그인 Semantic 컬렉션 새 변수 · 복제 `ERROR{code:'paid'}` · `SET_LICENSE` 무시 · 옛 모양 가짜 `{ok:true, tier, expiresAt}` · 서명 틀린 토큰 · 다른 `sub` 토큰 → FREE 그대로 · 저장 없음.
+  - ② 개발 빌드(`__DEV_LICENSE__` = 시험 키쌍 — 개인키로 테스트가 토큰을 서명)로 `LICENSE_VERIFIED` 처리 표(+ floor: 키 글자를 바꿔 옛 토큰 → 받지 않음 · `background` 결과에 note 없음 · 사용자 확인에 note 있음 · 열 때 `error` 세션에서 [Check key] 거절 → floor 적고 저장소 지움): 맞는 토큰 → PRO · 저장(`token` · `seenAt` 포함) · 다시 열어도 PRO / 저장된 토큰을 바꿔치기 → 다시 열면 FREE · 지움 / 확인 예외(가짜 `es256` 던짐) → FREE · **안 지움** / 거절 code 6개 → 캐시 지움 + floor 기록, `server` · 오프라인 → 유지 / floor 뒤 같은 옛 토큰 → 받지 않음, 새 `iat` 토큰 → PRO / 다른 계정 캐시는 안 지움 / `token` 없는 옛 캐시 → FREE.
+  - ③ `pure.test.mjs`(`license.ts` · `licenseToken.ts`): `seenAt` 나이 · 만료(`t`) · 시계 뒤로 → stale · 10분 여유 · 성공 때 `seenAt = now` · `checkLicenseToken` `bad` / `error` 가르기. 지금 시험 가운데 `token` · `seenAt` 없는 캐시를 유효로 보는 것(`normalizeLicenseCache` · `cacheFromVerify` · RS-D8 줄)과 `iat` 없는 토큰을 통과로 보는 것(`validateLicenseClaims` · `test/licenseCrypto.test.mjs` `verifyLicenseToken`)을 새 모양으로 고친다(`iat` 필수).
+  - ④ 타이머: 로더가 `new Function('setInterval', 'clearInterval', pluginSrc)(가짜, 가짜)`로 본체에만 가짜 타이머를 넣어 칸을 손으로 돌린다(전역은 건드리지 않음 · 모든 로더가 같은 방식이라 남는 타이머가 없다. `setTimeout`은 진짜 그대로). 목 `figma.on`은 `'close'` 처리기를 받아 둔다. stale이면 `REQUEST_VERIFY` 6칸에 한 번 · 등급이 바뀌면 `LICENSE_STATUS`(note 없음) · 저장소를 바꿔 두면 메모리가 그것을 받아들임 · 받아들일 값이 floor에 걸리면 버림 · 열 때 `error`(가짜 `es256` 던짐) 뒤 다음 칸에 풀리면 PRO로 돌아옴.
+  - ⑤ `licenseCrypto`: `TextEncoder` · `atob` · `btoa`를 지운 뒤 **그 시험만을 위해 따로 묶은 파일**(또는 쿼리를 붙인 import — 이미 불러온 `dist/pure.mjs`는 다시 평가되지 않음)을 불러 해시 · 서명 확인 값이 같음.
+  - ⑥ `verify.test.mjs`: 판 404(`{"detail":"Not Found"}`) → 502 `server` + `console.error` · 한도 바인딩 `success:false` → 429 `server` · 바인딩 없음 → 그대로 통과 · 분쟁 패배(키 revoked) → `inactive`.
+  - ⑦ `verify-bind-flow`: 「배포 — 가짜 서명 토큰 → LICENSE_VERIFIED{ok:false}」를 "UI는 토큰을 그대로 `{ok:true, token}`으로 넘긴다(`tier` · `expiresAt` 없음)"로 바꾼다(가짜 서명 거절은 ①로 옮김). 가격 글 기대값 → "Pro · Launch price $49.90 once · 1 Figma account". [User Info] · 칩 툴팁 기대값이 있으면 새 글로.
+
+**바뀌는 파일(B.141)**: `src/lib/license.ts`(`LicenseCache.token` · `seenAt` · `iat` · `normalizeLicenseCache` · `evaluateLicense` · `cacheFromVerify` · 타입 `VerifyMsgOk`) · `src/lib/licenseToken.ts`(`TokenClaims` · 순수 코어 `checkLicenseTokenWith`) · 새 `src/lib/licenseCheck.ts`(`checkLicenseToken` · `readLicenseToken` — @noble을 처음 쓸 때 불러옴) · `src/lib/licenseCrypto.ts`(전역 없이 · `es256Verify` 예외 던짐) · `src/code.ts`(머리 주석 M2.2 · `LICENSE_VERIFIED` · `loadLicense` · floor · 타이머 · `close`) · `src/ui.ts`(`verifyAndReport` · import) · `src/shared/messages.ts`(`LICENSE_VERIFIED` ok 모양 · `background?` · `REQUEST_VERIFY` 주석) · `src/lib/licenseConfig.ts`(`PRICE_LABEL` · 주석) · `src/lib/i18n.ts`(2키 값) · `workers/verify/src/index.js` · `wrangler.toml` · `README.md` · `site/index.html` · 저장소 `README.md` · `ROADMAP.md` · 이 문서의 옛 가격 글(i18n 표 `license.priceHint` 줄 · 와이어 "$49.90/year"에 "→ B.141 LK-D7" 표시) · RS-D8(§2.19)에 "B.141 LK-D2가 대신함" 표시 · 테스트 ①–⑦ · `dist/`.
 
 **잠금 글 「유료 기능이에요」 (2026-12-16 사용자 결정 S5-D7 — B.116 · ROADMAP 7-9. 같은 날 처음 안 "출시 전이면 '출시 뒤 열려요' · [라이선스 →] 숨김"을 바꿈)**
 - **전제:** 출시 때는 검증 키 · 유료 구매가 열려 있다(배포 PR에서 `licenseConfig.ts`의 자리표시자를 채운 뒤 출시 — ROADMAP "요금 · 출시"). 그래서 잠금 글은 출시 전 · 뒤로 나누지 않는다(`licenseVerifyConfigured()`로 가르지 않는다).
@@ -5417,6 +5463,132 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 - 빈칸은 Set 안에서 빈 자리일 뿐 표시가 없다 — 라벨 Frame의 열 · 줄 라벨로 읽는다.
 - 이름이 겹치거나 틀린 Set은 정리하지 않고 막는다(`setErrors` — 고치는 일은 Figma에서).
 
+### 4.13 도구 탭 — Merge duplicates: 값이 같은 변수 · 스타일 합치기 (B.143, 2026-12-23 사용자 결정 MG-D1–MG-D15)
+
+이 파일의 **로컬 변수**와 **로컬 스타일**(색 · 글자 · 효과) 가운데 값이 같은 것을 묶어 보여 주고, 사용자가 고른 묶음마다 **하나를 남기고 나머지의 연결을 남길 것으로 옮긴 뒤 지운다.** 경쟁 플러그인(Styles & Variables Organizer — 소개 글만 비교, 직접 써 보지 않음)에 있고 우리에게 없던 기능을 출시 전에 보완한다(2026-12-23 사용자 "출시가 늦어져도 보완"). 대략 시안 `/mnt/project-files/b143/rough/b143-rough.png`(명세 PR에 넣지 않음 — 이 절과 다르면 이 절이 맞다: 시안의 "Skipped — From a library"는 MG-D6으로 목록에 아예 나오지 않는다, [Undo] 단추는 없다 — 되돌리기는 ⌘Z).
+
+**결정(2026-12-23 사용자 — Q1–Q6 모두 A + 보완 9개)**
+- **MG-D1(Q1 A) 범위 = 변수 합치기 + 스타일 합치기(색 · 글자 · 효과).** 그림자 수치(흐림 · 퍼짐 · x · y) 변수 연결은 **B.144**로 따로 한다. 격자 스타일(GridStyle)은 하지 않는다.
+- **MG-D2(Q2 A) 사용자 컬렉션은 [Merge]를 누를 때만 고친다.** 자동 기능(맞추기 · 만들기 · 연결)은 지금처럼 사용자 컬렉션을 고치지 않는다(`docs/invariants.md` §1-3에 이 도구만 예외로 한 줄 — 아래 "원칙 문서"). 플러그인 컬렉션 · 사용자 컬렉션을 가리지 않고 같은 규칙으로 찾는다.
+- **MG-D3(Q3 A) 중복 = 같은 컬렉션 · 같은 타입 · 모든 모드의 값이 같음.** 아래 "같은 값의 기준"(MG-D10 · MG-D11)이 정본이다. 컬렉션이 다르면 값이 같아도 묶지 않는다(Global과 Semantic을 섞지 않는다).
+- **MG-D4(Q4 A) 남길 것 = 가장 많이 쓰인 것(바꿀 수 있음) · 나머지는 연결을 옮긴 뒤 지운다.**
+- **MG-D5(Q5 A) 찾기는 무료, 합치기는 Pro.** 찾기 · 목록 · [Select layers]는 무료, [Merge]만 Pro. 변수 탭 [안 쓰는 변수 찾기] · 지우기는 지금처럼 무료(`docs/unused-vars.md` — 바뀌지 않음).
+- **MG-D6(Q6 A) 라이브러리(원격) 변수 · 스타일은 합치지 않는다 + 경고 한 줄을 늘 보인다.** 원격 변수 · 스타일은 목록에 넣지 않는다(남길 것으로도 지울 것으로도). 경고(주황 띠 — §2.8 주의 띠, 탭 아래 · 목록 위): "Other files using this library lose removed items"(`mg.libWarn` — 8단어 · EN-P4 마침표 없음 · EN-P5 8단어 이하). **늘** = 읽는 중 · 오류 · 빈 상태 · 목록 · 실행 중 · 결과 모두에서 보인다.
+- **MG-D7(보완) 미리 보기 뒤에만 실행:** 목록에 묶음마다 **남길 이름 · 지울 이름 · 옮길 연결 수(쓰임 수 — 아래)**를 보인 뒤에만 [Merge]를 누를 수 있다(읽기가 끝나기 전 · 켠 묶음 0이면 잠김).
+- **MG-D8(보완) ⌘Z 한 번으로 합치기 전체가 돌아간다:** 한 번의 [Merge] 실행에서 연결 옮기기 · 별칭 옮기기 · 지우기 사이에 `commitUndo`를 부르지 않고, 실행 끝에 **한 번만** 부른다(실패한 묶음을 되돌린 쓰기도 같은 한 묶음에 든다).
+- **MG-D9(보완) 별칭 먼저 옮기고 지운다:** 다른 변수(어느 컬렉션이든 · 어느 모드든)의 값이 지울 변수를 가리키면, 그 모드 값을 남길 변수를 가리키는 별칭으로 바꾼 **뒤에** 지운다.
+- **MG-D10(보완) 모드마다 값이 하나라도 다르면 중복이 아니다.**
+- **MG-D11(보완) 별칭은 같은 대상을 가리킬 때만 같은 값:** 별칭은 끝까지 따라간 최종 값으로 견주지 않는다. 그 모드 값이 **같은 변수 id를 가리키는 별칭**일 때만 같다. 한 모드에서 하나는 별칭 · 하나는 직접 값이면 다르다.
+- **MG-D12(보완) 효과 스타일은 효과 목록 전체가 같을 때만 중복:** 그림자 색만이 아니라 효과 개수 · 순서 · 종류 · 보임 · 모든 수치 · 색 · 블렌드 · 변수 연결이 모두 같아야 한다(아래 "스타일의 같은 값").
+- **MG-D13(보완) 스타일 합치기는 레이어의 스타일 연결만 옮긴다:** 레이어의 `fillStyleId` · `strokeStyleId` · `effectStyleId` · `textStyleId`(글자 구간 포함)만 바꾼다. 변수 연결(`boundVariables`)은 건드리지 않는다 — 변수 합치기와 스타일 합치기는 다른 탭 · 다른 실행이다(한 번의 [Merge]는 지금 보이는 탭의 켠 묶음만).
+- **MG-D14(보완) 실패한 묶음은 건너뛰고 그 묶음에서 이미 옮긴 연결을 되돌린다:** 아래 "실행" ⑤. 다른 묶음은 계속한다.
+- **MG-D15(보완) 같은 값 레이어를 모두 골라 다른 값으로 바꾸는 기능은 넣지 않는다**(이번 명세 범위 밖).
+
+이 절에서 **MG-P{n}(원칙)** 표시는 사용자 결정이 아니라 명세를 쓰며 정한 것이다(바꾸려면 사용자에게 묻는다).
+
+**도구 목록 줄**
+- 자리: [Styles to variables] 줄 아래, [Create components] 줄 위(`ui.html` `#toolList` — `data-tool="merge"`). 아이콘 Lucide `merge`. 이름 `tools.merge` "Merge duplicates" · 설명 `tools.mergeSub` "One variable or style for each repeated value".
+- **🔒 없음(무료 · Pro 같음 — 2026-12-23 사용자 시안 확인 "찾기는 무료이므로 이 줄은 열 수 있어야 한다"):** 줄에 `.tool-lock`도 꼬리 배지도 두지 않고, 접근성 이름은 "{이름} · {설명}"(유료 꼬리 없음 — `stv` 줄과 같음). **MG-P1:** 화면은 무료도 연다(찾기는 무료 — MG-D5). `renderToolLock`의 잠금 안내(`#toolLock` — 화면 몸통을 가림)는 이 화면에 쓰지 않고, 화면 안 주 버튼 [Merge]만 잠근다(아래 "아래 고정 줄").
+- `ToolId` · `ToolScreen`에 `'merge'`, `TOOL_TITLE.merge = 'tools.merge'`. 세션 기억 · 스크롤 열쇠 `tools:merge`(T-P3 그대로).
+
+**화면 — 읽기(찾기, 쓰기 없음)**
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ ‹  Merge duplicates                         Read again   │ 도구 공통 머리(S-6c1 ①) · 링크는 읽은 뒤
+│ [ Variables 7 ] [ Styles 3 ]                             │ 탭 알약(VF-D36 모양) — 숫자 = 묶음 수
+│ ⚠ Other files using this library lose removed items      │ 주의 띠(주황 · 늘 — MG-D6)
+│ Same value in every mode — pick one                      │ 안내 한 줄(회색 11px — mg.sumVars)
+│ ──────────────────────────────────────────────────────── │ 머리 줄: 배경 없음 · 위 1px 선(§2.8 트리 3화면 줄)
+│ ● #3B82F6 · Brand · 3 variables      [⌖]           (on)  │ 묶음 머리 줄 — 견본 · 값 · 컬렉션 · 수 · 고르기 · 스위치
+│    ◉ color/blue/500          128 uses   Keep              │ 남길 것(라디오 켬) — 초록 "Keep"
+│    ○ primary                  14 uses   Remove            │ 지울 것 — 쓰임 14개를 남길 것으로 다시 연결
+│    ○ blue-copy                 2 uses   Remove            │
+│ ──────────────────────────────────────────────────────── │
+│ ● #111827 · Brand · 2 variables      [⌖]           (on)  │
+│    ◉ gray/900                 60 uses   Keep              │
+│    ○ text-dark                 9 uses   Remove            │
+│ …                                                         │
+├──────────────────────────────────────────────────────────┤
+│ Remove 9 · reconnect 25 uses        [ 🔒 Merge 7 groups ] │ 아래 고정 줄(S3-D10 모양) — 무료면 🔒
+└──────────────────────────────────────────────────────────┘
+```
+
+- **안내 한 줄:** Variables 탭 "Same value in every mode — pick one"(`mg.sumVars`) · Styles 탭 "Same properties — pick one"(`mg.sumStyles`) — "사실 — 할 일" 꼴 · 마침표 없음(EN-P4). **켤 수 있는 묶음**이 0이면 숨긴다(건너뜀만 있을 때도 숨김).
+- **탭:** Variables · Styles 두 알약(`mg.tabVars` "Variables {n}" · `mg.tabStyles` "Styles {n}", n = 그 탭 묶음 수). 처음엔 Variables. 탭을 바꿔도 다시 읽지 않는다(한 번 읽어 둘 다 채운다). 켬 · 남길 것 고르기는 탭마다 따로 기억한다. 다시 읽으면 켬은 기본(켤 수 있는 묶음은 켬 — 건너뜀에서 올라왔던 묶음도 다시 읽으면 켬)으로 돌아가고, 남길 것은 MG-P5 끝 규칙(묶음 열쇠 + id로 남은 것만 기억)을 따른다.
+- **읽기 때:** 화면에 들어올 때마다 · [Read again] · 실행 결과의 [Done] · [Merge] 실행이 묶음 밖 예외(`ERROR`)로 끝났을 때(아래 "실행 — 끝"). **무료도 읽는다**(MG-D5 — `toolRead()`의 다크 · 텍스트 스타일 `!isPaid` 막음에 이 화면을 넣지 않는다, `stv`와 같음). 작은 창(`isMini`)이면 읽지 않고 펼칠 때 읽으며, 다른 쓰기 작업 중이면 미뤘다가 끝나면 읽는다(T-P24 ① 그대로 — `toolDeferred`). 읽기는 쓰지 않는다. **MG-P7 다른 때에는 읽지 않는다:** 플러그인 작업 직후 · 창에 다시 들어옴 · 펼침(`readScreen` — `ui.ts` 4752의 `toolRead()` 줄)에는 이 화면을 넣지 않는다(파일 전체를 훑는 무거운 읽기라 창 포커스마다 돌지 않게, 실행 직후 다시 읽기가 결과를 덮지 않게 — 들어올 때 미룬 읽기와 [Merge]가 `ERROR`로 끝났을 때는 예외로 한다). 결과 화면 · 실행 중이면 다시 읽지 않고(`stvRead`의 가드 꼴), 읽는 중이면 새 읽기를 시작하지 않는다(새 가드). 미룬 읽기 풀기(`ui.ts` 4622 조건)에 `'merge'`를 더한다. 그 사이 파일이 바뀌어도 [Merge] ① 다시 읽기가 지킨다.
+- **읽는 동안:** 목록 자리에 진행 띠(§2.8 파랑 띠 + 도는 고리) "Reading file… page {done} / {total}"(`unused.reading` — 같은 걷기라 같은 키, 페이지를 불러오는 동안은 "Loading pages…" `unused.loading`) · [Cancel](`common.cancel`, 띠 안 오른쪽 — `CANCEL{op: 'merge-read'}` → 플러그인 `mergeCancel` 깃발(안 쓰는 변수 `unusedCancel`과 따로), 멈추면 목록 없이 "Reading stopped"(`mg.readStopped`) + [Read again]). 파일 전체를 읽는다 — 안 쓰는 변수 찾기와 같은 길(`loadAllPagesAsync` 뒤 모든 페이지 · 숨김 · 인스턴스 안쪽까지, 2000개마다 양보 — `unusedVars.ts` `scanUnusedVariables`의 걷기를 함께 쓰도록 나눈다).
+- **묶음 머리 줄(높이 32):** 견본(색 = 동그라미 16 · 숫자 = 없음 · 글자 스타일 = "Aa" · 효과 = 그림자 아이콘) · **값 글**(아래) · 컬렉션 이름(변수만) · "{n} variables"/"{n} styles"(`mg.nVars` · `mg.nStyles`) · [⌖] 고르기(아이콘 Lucide `crosshair` · 툴팁 · 접근성 이름 "Select layers"(`mg.select`)) · 스위치(`bv-switch`, 기본 켬). 묶음 사이는 위 1px 선만(§2.8 — 카드 안 카드 없음, 배경 · 테두리 없음).
+  - 값 글: 색은 기본 모드 hex(투명도 < 1이면 " {a}%"), 숫자는 기본 모드 값, 글은 기본 모드 글(말줄임), 참거짓은 "true"/"false", **별칭이면 "→ {가리키는 변수 이름}"**, 모드가 둘 이상이면 끝에 " · {m} modes"(`mg.modes`). 스타일은 색 = 첫 칠 hex(칠이 여럿이면 " +{k}") · 글자 = "{글꼴} {크기}/{줄 높이}" · 효과 = 첫 효과 종류 이름 + " +{k}".
+- **줄(묶음 안 — 높이 28 · 들여쓰기 16):** 라디오 · 이름(말줄임 · 툴팁 전체 이름) · "{u} {u#use|uses}"(`mg.uses` — u = 아래 "쓰임 수") · 오른쪽 끝 상태: 남길 것은 초록 "Keep"(`mg.keep`), 지울 것은 회색 "Remove"(`mg.remove` — 옮길 수는 왼쪽 "{u} uses"가 그대로 보인다). 라디오를 누르면 남길 것이 바뀌고 같은 묶음의 상태 글 · 아래 고정 줄 수가 바로 다시 계산된다(다시 읽지 않음). 줄 접근성 이름 = "{이름}, {u} {u#use|uses}, {상태 글}".
+- **[⌖] Select layers:** 그 묶음에서 **지울 것**(지금 남길 것 빼고)을 쓰는 레이어를 고른다 — 읽기 때 모은 레이어 id를 `SELECT_NODES`로 보낸다(지금 페이지만 · 200개 상한 · 조상 빼기 — RS-D1 · SD-D7 그대로, 결과 알림도 `select.*` 그대로). 지울 것을 쓰는 레이어가 0이면 잠김(`aria-disabled`). 무료도 된다.
+- **아래 고정 줄:** 왼쪽 요약 "Remove {r} · reconnect {l} {l#use|uses}"(`mg.sum` — r = 켠 묶음의 지울 것 수 합, l = 옮길 쓰임 수 합). 오른쪽 주 버튼 **[Merge {g} {g#group|groups}]**(`mg.run` — g = 켠 묶음 수). g = 0이면 잠김. **무료면** 버튼 글 앞에 🔒(`PAID_LOCK`) · 잠긴 주 버튼 모양(B.23 — 글자 옅게) · 누르면 실행하지 않고 `showPaidReason()`(상태 줄 `status.paid` · [라이선스 →]). 유료 상태는 화면에 있는 동안 바뀌면 바로 다시 그린다.
+- **묶음 순서:** 변수는 컬렉션 순(변수 탭 사이드바 순서) → 그 안에서 켤 수 있는 묶음의 지울 것 쓰임 합 큰 순 → 남길 것 이름 순. 스타일은 종류 Color → Text → Effect → 같은 규칙. 건너뜀 묶음은 그 뒤 "Skipped {k}"(`mg.skippedHead`) 머리 줄 아래 같은 순서로.
+- **빈 상태:** 그 탭에 켤 수 있는 묶음도 건너뜀 묶음도 0이면 목록 대신 점선 빈 자리 "No variables with the same value"(`mg.emptyVars`) · "No styles with the same value"(`mg.emptyStyles`) · 아래 줄 없음. 주의 띠는 남긴다.
+- **오류:** 읽기가 실패하면 오류 띠(§2.8 빨강) "Couldn't read the file"(`mg.readErr` — 버튼이 옆에 있어 할 일 생략, EN-P7) + `explainError` 한 줄 + [Read again].
+
+**같은 값의 기준 — 변수(MG-D3 · MG-D10 · MG-D11)**
+- 대상: `figma.variables.getLocalVariablesAsync()`의 변수 중 **원격이 아닌 것**(`remote === false` — MG-D6). 컬렉션도 원격이 아니어야 한다. **MG-P8 확장 컬렉션:** 확장 컬렉션(`isExtension`)의 변수와, 로컬 확장 컬렉션이 하나라도 딸린 바탕 컬렉션(어떤 로컬 확장의 `rootVariableCollectionId`가 그 컬렉션)의 변수는 묶지 않는다 — 확장 모드에서 덮어쓴 값이 달라 합치면 화면 값이 바뀔 수 있어서(확장 값까지 견주는 일은 나중).
+- 묶는 열쇠 = (컬렉션 id, `resolvedType`, 그 컬렉션의 **모든 모드**마다의 값 열쇠). 열쇠가 같은 변수가 2개 이상이면 한 묶음.
+- 모드 값 열쇠(`mergeKeyOf` — 새 순수 함수, `src/lib/mergeDupes.ts`):
+  - **별칭**(`{type: 'VARIABLE_ALIAS', id}`): `alias:{id}` — 가리키는 변수 id만(MG-D11). 가리키는 대상이 원격이어도 같다.
+  - **색:** `valueKeyOf('color', …)`(`sameValue.ts` — hex + 투명도 소수 둘째 자리, 불변식 §2 "같은 값" 함수 하나). **MG-P2:** 합치기도 이 함수 하나를 쓴다 — 그래서 8비트 hex로 같아지는 아주 작은 차이(0.5/255 아래)는 같은 값이다.
+  - **숫자:** `valueKeyOf('num', …)`(소수 둘째 자리 — 16과 16.004는 같다, MG-P2).
+  - **글(STRING) · 참거짓(BOOLEAN):** 값 그대로(대소문자 · 공백까지).
+  - 모드 값이 없거나 읽지 못하면 그 변수는 어느 묶음에도 넣지 않는다.
+- **MG-P3 용도 · 이름 · 설명 · 코드 이름은 견주지 않는다:** 값만 본다. 남길 변수의 용도(`scopes`) · 설명 · 코드 이름(`codeSyntax`) · 숨김(`hiddenFromPublishing`) · 플러그인 표시(`dsl.*`)는 **그대로 두고**, 지울 변수의 것은 함께 없어진다(합치지 않는다). 지운 변수가 용도로 보이던 칸의 고르개에 남길 변수가 안 보일 수 있다 — 연결은 용도와 상관없이 그대로 동작한다(Figma 규칙).
+
+**같은 값의 기준 — 스타일(MG-D12)**
+- 대상: `getLocalPaintStylesAsync` · `getLocalTextStylesAsync` · `getLocalEffectStylesAsync`의 스타일 중 `remote === false`. 종류가 같은 것끼리만 견준다(색 · 글자 · 효과).
+- 묶는 열쇠(`styleKeyOf` — 같은 파일의 순수 함수): 아래 속성을 정해진 순서로 적은 문자열. 숫자는 `round2`, 색은 `valueKeyOf('color')`.
+  - **칠 스타일:** `paints` 배열 전체 — 순서 · 개수 · 각 칠의 `type` · `visible` · `opacity` · `blendMode` · 색(단색) · 그러데이션 정지점(위치 · 색 · 정지점의 변수 연결) · 그러데이션 변환 · 이미지 해시 · `scaleMode` · `imageTransform` · `scalingFactor` · `rotation` · `filters` · 칠의 변수 연결(`boundVariables.color` id). 스타일 쪽 `boundVariables.paints`도 견준다.
+  - **글자 스타일:** `fontName`(family · style) · `fontSize` · `lineHeight`(단위 · 값) · `letterSpacing`(단위 · 값) · `paragraphSpacing` · `paragraphIndent` · `listSpacing` · `hangingPunctuation` · `hangingList` · `textCase` · `textDecoration`(+ 있으면 `textDecorationStyle` · `textDecorationOffset` · `textDecorationThickness` · `textDecorationColor` · `textDecorationSkipInk`) · `leadingTrim` · `fontVariations`(있으면) · `boundVariables`(필드마다 변수 id).
+  - **효과 스타일:** `effects` 배열 전체 — 순서 · 개수 · 각 효과의 `type` · `visible` · `radius` · 그림자면 `color` · `offset` · `spread` · `blendMode` · `showShadowBehindNode`, 흐림이면 `blurType`(+ 점진 흐림 값) · 효과의 변수 연결(`boundVariables` 필드마다 id). 스타일 쪽 `boundVariables.effects`도 견준다. 위에 없는 효과 종류(앞으로 Figma가 더하는 것)는 그 객체를 열쇠 정렬 JSON으로 적는다(모르면 다르게 본다 — 잘못 합치지 않는 쪽).
+- **MG-P4 이름 · 설명 · 폴더는 견주지 않는다.** 남길 스타일의 이름 · 설명 · 문서 링크는 그대로, 지울 스타일의 것은 없어진다.
+
+**쓰임 수 · 옮길 연결 수**
+- 읽기 때 파일 전체(모든 페이지 · 숨김 · 인스턴스 안쪽)와 로컬 스타일 · 로컬 변수를 한 번 훑어 **연결 자리**를 모은다. 한 자리 = 레이어(또는 스타일 · 변수) 하나의 칸 하나.
+  - **변수:** 한 자리 = 칸(필드) 하나. 레이어 `boundVariables`의 한 값 필드마다 1 · 배열 필드 `fills` · `strokes` · `effects` · `layoutGrids`는 원소의 필드마다 1(효과 하나에 color · radius · spread가 붙었으면 3. 원소 자신의 `boundVariables.color`와 노드 배열 쪽은 같은 칸이라 하나로) · **글자 레이어의 글자 필드(`fontSize` 등)와 `fills`는 구간으로만 센다**(노드 `boundVariables`의 글자 필드 · `textRangeFills`는 세지 않음 — 같은 연결을 두 번 세지 않게) · 글자 구간 연결(`getStyledTextSegments(['boundVariables', 'fills'])`의 구간마다 필드 1) · 컴포넌트 속성 연결(`boundVariables.componentProperties` · 속성 정의의 기본값 연결) · 프로토타입(`reactions` 안 변수) · 스타일 안 연결(칠 · 효과 · 격자 · 글자 필드마다 1) · **다른 변수의 별칭**(그 변수의 모드마다 1).
+  - 확장 컬렉션의 덮어쓴 값(`variableOverrides`)은 쓰임 수 u에 넣지 않고 MG-P6 이유(`mg.whyExt`) 판정에만 쓴다.
+  - **스타일:** 레이어의 `fillStyleId` · `strokeStyleId` · `effectStyleId` · `textStyleId`마다 1. 글자 레이어의 `textStyleId` · `fillStyleId`는 **구간으로만**(`getStyledTextSegments(['textStyleId', 'fillStyleId'])`의 구간마다 1 — 노드 값은 세지 않음).
+- **쓰임 수 u** = 그 변수 · 스타일을 가리키는 자리 수(위 전부). **옮길 연결 수 l** = 지울 것 하나의 u(지울 것을 가리키는 자리는 모두 옮긴다). 아래 고정 줄 l = 켠 묶음 지울 것들의 u 합.
+- **MG-P5 남길 것 기본(MG-D4):** u가 가장 큰 것. 같으면 이름 코드 단위 순 첫째(같은 컬렉션 안이라 플러그인 · 사용자 순서는 없다). 사용자가 라디오로 바꾼 것은 다시 읽을 때까지 기억한다(묶음 열쇠 + 변수 id로 — 다시 읽어 그 id가 그 묶음에 없으면 기본으로).
+
+**옮길 수 없는 자리 — 묶음 건너뜀(MG-P6)**
+
+지울 것을 가리키는 자리 중 플러그인이 안전하게 바꿀 수 없는 것이 하나라도 있으면 **그 묶음은 읽기 때 건너뜀으로 보이고 켤 수 없다**(스위치 끔 · 잠김 · 흐림, 묶음 머리에 이유 글 회색):
+- 프로토타입 동작(`reactions` 안 변수 — "Used in a prototype" `mg.whyProto`)
+- 컴포넌트 속성 정의 · 인스턴스 속성 연결(`componentPropertyDefinitions` · `boundVariables.componentProperties` — "Used in a component property" `mg.whyProp`)
+- 그러데이션 정지점의 색 연결(`gradientStops[i].boundVariables.color` — 레이어 칠 · 칠 스타일. `setBoundVariableForPaint`는 단색만 받는다 — "Used in a gradient" `mg.whyGradient`)
+- 확장 컬렉션의 덮어쓴 값(`ExtendedVariableCollection.variableOverrides`)이 지울 변수를 가리킴("Used in an extended collection" `mg.whyExt`)
+
+인스턴스 안쪽 레이어는 이유가 아니다 — 본체가 이 파일에 있으면 ③ⓓ 순서로 옮기고, 원격 컴포넌트의 인스턴스 안쪽은 덮어쓴 자리만 로컬 변수 · 스타일을 가리킬 수 있어 그 덮어쓰기를 바꾼다. 건너뜀 묶음도 라디오는 누를 수 있다. 다만 합치지 않으므로 줄 오른쪽 상태 글(Keep · Remove)은 보이지 않는다(라디오 · 이름 · 쓰임 수만 — 줄 접근성 이름도 "{이름}, {u} {u#use|uses}"). 위 목록으로 올라가면 상태 글이 생긴다. 남길 것을 바꿔 이유가 있는 자리가 모두 남길 것 쪽이 되면(지울 것에 그런 자리가 없으면) 그 묶음은 바로 위 목록의 제자리(묶음 순서)로 올라가 **꺼진 채** 켤 수 있게 되고, 탭 숫자 · 안내 · 아래 줄 수를 다시 센다(다시 읽지 않음). 거꾸로 이유가 지울 것 쪽으로 가면 꺼지고 "Skipped" 아래로 내려간다. 건너뜀 묶음은 탭 숫자 · 아래 줄 요약에 들지 않는다. 켤 수 있는 묶음이 0이고 건너뜀만 있으면 빈 자리 글 없이 "Skipped {k}" 부분만 보이고 [Merge]는 잠긴다.
+
+**실행 — [Merge] (Pro)**
+- 작업 이름 `op.merge` "Merge duplicates"(쓰기 잠금 "Wait for {op} to finish" · 실패 Toast "{op} failed" · OPS 목록 — `MERGE_RUN: { results: ['MERGE_RESULT'], label: 'op.merge', go: () => goTool('merge'), write: true, rereadOnError: true }`(B.104 — 일부를 쓴 뒤 실패할 수 있어 `ERROR`에도 작업 직후 다시 읽기), `goTool` 타입에 `'merge'`도). 쓰기 중에는 다른 쓰기가 잠긴다. 중간 취소 없음. 진행: ① 다시 읽기 동안 "Checking file… page {done} / {total}"(`mg.checking` — `PROGRESS{op: 'merge-check'}`), ② 뒤 "Merging… {done} / {total} groups"(`mg.running` — `PROGRESS{op: 'merge'}`, 묶음마다), 목록 자리 진행 띠(§2.8).
+- 메시지: UI → `MERGE_READ` → 플러그인 `MERGE_PLAN{vars, styles}`(읽기 — 진행은 `PROGRESS{op: 'merge-read', done, total}`, 안 쓰는 변수와 같은 꼴) · UI → `MERGE_RUN{tab, groups: [{key, keepId, removeIds}]}` → `MERGE_RESULT`. **`MERGE_RUN`은 `requirePaid('merge')`**(새 `Feature` `'merge'` — `entitlements.ts`). 묶기 · 열쇠 · 기본 남길 것 · 수 계산은 순수 함수(`mergeDupes.ts` — 테스트 대상), 읽기 · 쓰기는 `code.ts`.
+- 순서:
+  1. **다시 읽기:** 파일 전체를 다시 훑어(읽기와 같은 걷기) 켠 묶음마다 지금 열쇠 · 구성원 · 자리를 다시 만든다. 묶음의 남길 것 · 지울 것 중 하나라도 없어졌거나 열쇠가 달라졌거나 MG-P6 이유가 새로 생겼으면 그 묶음은 쓰지 않고 결과 "Changed since read"(`mg.whyChanged`)로 센다. 자리 목록은 이 다시 읽기 것을 쓴다(읽기 때 수와 달라도 된다).
+  2. **묶음마다** 아래 ③–⑥을 차례로(묶음 사이 양보 — 연결 묶음 크기와 같은 값).
+  3. **변수 탭 — 자리 옮기기:** 지울 변수를 가리키는 자리를 남길 변수로 바꾼다. 순서는 **본체 먼저:** ⓐ 다른 변수의 별칭(MG-D9 — `setValueForMode(mode, createVariableAlias(keep))`) ⓑ 로컬 스타일 안 연결 ⓒ 인스턴스 밖 레이어 ⓓ 인스턴스 안쪽 레이어(id에 `;`) — ⓓ는 ⓒ 뒤에 **다시 읽어** 아직 지울 변수를 가리키는 자리만 바꾼다(본체를 바꾸면 덮어쓰지 않은 인스턴스는 따라오므로, 덮어쓰기를 새로 만들지 않으려고). 칸마다 쓰는 법은 연결과 같다: 한 값 필드 `setBoundVariable(field, keep)` · 칠 `setBoundVariableForPaint` · 효과 `setBoundVariableForEffect` · 격자 `setBoundVariableForLayoutGrid`(새 배열을 다시 넣음 — 칠 · 효과와 같은 꼴, 격자는 지금 `bind.ts`에 없는 새 코드) · 글자 구간 `setRangeBoundVariable(start, end, field, keep)` · 구간 칠 `setRangeFills`(구간 칠 배열의 연결을 바꿔). 스타일 필드는 `TextStyle.setBoundVariable` · `paints` · `effects` · `layoutGrids`를 고쳐 다시 넣는다.
+  - **글꼴(③ · ④ 공통):** 글자 레이어에 쓰기 전에 그 레이어의 모든 글꼴(`getStyledTextSegments(['fontName'])`)을 불러오고(`bind.ts` `loadFontWithin` — 글자 연결과 같은 시간 제한, 넘으면 못 불러옴. [Merge]를 누를 때 `resetFontWait()`로 느린 글꼴 기억을 비운다), 스타일 탭이면 남길 글자 스타일의 글꼴도 불러온다. 하나라도 못 불러오면 그 묶음은 ⑤처럼 실패.
+  4. **스타일 탭 — 자리 옮기기(MG-D13):** 지울 스타일을 쓰는 레이어 칸을 남길 스타일 id로 바꾼다 — `setFillStyleIdAsync` · `setStrokeStyleIdAsync` · `setEffectStyleIdAsync` · `setTextStyleIdAsync` · 글자 구간 `setRangeTextStyleIdAsync` · `setRangeFillStyleIdAsync`. 같은 "본체 먼저 · 인스턴스 안쪽은 다시 읽어 남은 것만" 순서. 변수 연결은 손대지 않는다.
+  5. **실패하면 되돌림(MG-D14):** ③ · ④ 중 하나라도 예외가 나면 그 묶음에서 **이미 바꾼 자리를 바꾸기 전 값으로 되돌리고**(바꿀 때마다 자리 · 전 값을 기록 — 되돌림은 거꾸로) 지우지 않는다. 결과 "Failed"로 세고 다음 묶음으로 간다. 되돌림까지 실패한 자리는 결과 "{f} failed" 툴팁에 수만 적는다("Couldn't restore {n} {n#use|uses}" `mg.restoreFail`).
+  6. **확인 뒤 지우기:** ①에서 모은 그 묶음 자리 목록 가운데 지울 것을 가리키던 자리가 모두 "이번에 바꾼 자리" 또는 "ⓓ 다시 읽기에서 이미 남길 것을 가리킨 인스턴스 안쪽 자리(본체를 따라 바뀜)"이면(이 실행의 기록으로 판단 — 따로 다시 훑지 않는다) 지울 것을 `remove()`한다. 지우기가 예외면 ⑤처럼 그 묶음을 되돌리고 Failed.
+- 끝: `finally`(쓰기가 한 번이라도 있었으면, 되돌린 쓰기 포함 · 묶음 밖 예외로 끝나도 — B.134 RS-D2와 같은 꼴)에는 `syncHiding`(S-3b — 변수 탭일 때) → **`commitUndo` 한 번**(MG-D8)만 둔다. 정상으로 끝나면 그 뒤 `MERGE_RESULT` → `postPrereq()`(두 탭 모두 — `STV_RUN`과 같은 순서). 묶음 밖 예외면 결과 화면 없이 지금 오류 길(`ERROR` → 실패 Toast "{op} failed")로 끝난다. UI의 merge 실행 응답 처리기(`stvRunReq` 꼴)는 그 `ERROR`를 받으면 실행 중을 풀고 진행 띠를 지운 뒤 **이 화면 목록을 직접 다시 읽는다** — Merge duplicates 화면에 있을 때만(아니면 다음 들어옴이 읽고, 작은 창이면 펼칠 때 — "읽기 때" 규칙)(MG-P7의 예외 — 예외 전에 끝난 묶음은 이미 합쳐져 낡은 목록이 남지 않게. MG-P5 남길 것 기억은 그대로). 변수 표 · 준비 상태는 정상 끝 · `ERROR` 모두 UI의 OPS 작업 직후 다시 읽기가 읽는다(`rereadOnError`). 정상 끝에는 이 화면 목록을 다시 읽지 않는다(결과 화면 — MG-P7).
+- **추정(실기에서 확인 — 부록 B.143 실기 칸):** ⌘Z 한 번이 지운 변수 · 스타일과 옮긴 연결을 모두 되살린다 · 인스턴스 안쪽을 본체 뒤에 다시 읽으면 덮어쓰지 않은 자리가 이미 남길 것을 가리킨다.
+
+**결과 — 같은 화면, 목록 자리에**
+- 첫 줄(초록 `.ok`) "✓ Merged {g} {g#group|groups} · removed {r} · reconnected {l} {l#use|uses}"(`mg.done`). **g = 0**(모두 건너뜀 · 실패)이면 이 줄 대신 주황(`.warn`) "Nothing merged"(`mg.doneNone`). 다음 줄 주황(`.warn`) "{h} skipped"(`mg.skipped`, h > 0 — 뒤에 이유별 " · {이유}") · "{f} failed"(f > 0 — 툴팁 Figma 원문 오류 + `mg.restoreFail`이 있으면 함께). 안내 한 줄(회색) "Press {undo} to undo the whole merge"(`mg.undoHint` — UW-D2 `{undo}` 기기별). **MG-P9 이 줄은 부록 B.143 실기 ②(⌘Z 한 번에 전부 돌아옴)가 통과한 뒤에만 넣는다**(그 전에는 추정이라 화면에 약속하지 않는다 — invariants §7 · CG8-D5와 같은 원칙). 실기에서 안 되면 이 줄은 없고 사용자에게 다시 묻는다.
+- 묶음마다 결과 줄(접힌 목록 — 처음 20묶음, 넘으면 "+{k} more" `mg.more`): 남길 이름(굵게) + 지운 이름들(줄 그음 · 회색) "→ {l} {l#use|uses}"(`mg.resMoved`).
+- 아래 줄 단추: [View variables](`mg.view` — 변수 탭일 때만, 변수 탭으로) · [Done](주 — 목록을 다시 읽는다).
+
+**말(EN-P1):** 화면에서 "merge"(합치기) · "keep"(남길 것) · "remove"(지울 것) · "use(s)"(쓰임 — 레이어 칸 · 스타일 칸 · 다른 변수의 별칭이 그 변수나 스타일을 가리키는 것 하나) · "reconnect"(쓰임을 남길 것으로 옮김 — 용어표 connect의 다시 하기, EN-D2 안). 금지 말 "link"는 쓰지 않는다. 레이어 곳 "spot"은 쓰지 않는다(레이어 곳이 아니라 스타일 · 별칭도 세는 쓰임 수라서). 
+
+**원칙 문서(MG-D2):** `docs/invariants.md` §1-3과 `README.md` 원칙 3 끝에 한 문장을 더한다 — "예외: 도구 탭 Merge duplicates는 사용자가 [Merge]를 누를 때만 사용자 컬렉션 · 스타일을 고치고 지운다(ia-v4 §4.13 MG-D2)."
+
+**하지 않는 것:** 컬렉션을 넘는 합치기 · 값이 비슷한(같지 않은) 것 합치기 · 남길 것의 이름 · 용도 바꾸기 · 지울 것의 설명 · 코드 이름 옮기기 · 격자 스타일 · 원격 변수 · 스타일 · 다른 파일의 연결 고치기(경고만 — MG-D6) · 같은 값 레이어 골라 바꾸기(MG-D15) · 합친 뒤 새로 생긴 중복을 한 번에 다시 합치기(별칭이 지운 변수를 가리키던 두 변수가 옮긴 뒤 같은 대상을 가리키게 되면 [Done] 뒤 다시 읽을 때 새 묶음으로 보인다).
+
 ## 5. 기능 이동표 (v3 → v4)
 
 | v3 | v4 |
@@ -5447,6 +5619,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 | 도구 탭 (구현됨 — S-6a–S-6e, §4.11) | 브랜드 팔레트 전부(미리보기 · 변수로 만들기, 개수 제한 없음 · 무료 누적 한도 없음(F1 — #148) — 2026-11-12 사용자 결정 · D3, "새로 만드는 일은 유료"의 예외) | 다크 모드 · 텍스트 스타일(선택 없이 기본 단계만 — Q2-1(이름 채우기는 D1로 없앰). 미리보기까지 🔒 — 지금 규칙 그대로. 도구 목록에서 두 줄에 🔒, 들어가면 잠금 안내 — 2026-11-16 사용자 결정 T-D2) |
 | 도구 탭 › 스타일 → 변수 (B.127 — §4.11b, 아직 구현 전) | 전부 — 읽기 · Global · Semantic 만들기 · 스타일에 붙이기(ST-D6 — F1 · F2 예외, "새로 만드는 일은 유료"의 예외. B.128과 같음) | — |
 | 도구 탭 Arrange variants (B.130 — §4.12) | 전부(정리 · 라벨 · 되돌리기). B.129 유료 전환 뒤에도 무료 — AV-D1 | — |
+| 도구 탭 Merge duplicates (B.143 — §4.13, 아직 구현 전) | 읽기(찾기) · 목록 · 남길 것 고르기 · [⌖] Select layers(MG-D5). 변수 탭 [안 쓰는 변수 찾기] · 지우기는 그대로 무료 | [Merge](합치기 실행 — 버튼 🔒 · `requirePaid('merge')`. 도구 줄에는 🔒 없음) |
 | 이름 정리 | 전부 | — |
 | 변수 탭 | 보기 · 검색 · 클릭 연결 · 다른 곳에 연결 · 상세 · 고치기 · 삭제 · 내보내기(Semantic 변수도 — F7) · JSON 가져오기 들여오기(Semantic · 모드도 — B.128 JI-D1 예외, `docs/json-import.md` §5) · 머리 줄 [안 쓰는 변수 찾기] · 지우기(docs/unused-vars.md — S-4 전에는 ⋯ 메뉴 항목), 새 변수 · 복제(제한 없음, 플러그인 Semantic 컬렉션은 빼고 — F2. 기본 컬렉션은 등급과 상관없이 고른 컬렉션 — VF-D23, §4.9) | 플러그인 Semantic 컬렉션의 새 변수 · 복제 · JSON 가져오기의 있는 값 바꾸기(Different 줄 — B.128 JI-D10) |
 | 무료 규칙 (결정 · 무료 규칙 PR(#148)에서 구현 — 2026-11-13 사용자 결정 F1–F4 · F6–F10, 위 줄들은 이미 이 규칙대로 — B.18 "명세 정리(병합 뒤)") | Global 변수 만들기 전부, 개수 제한 없음 — 만들기 화면 Global 탭(Semantic 탭은 보기만) · 선택 탭 만들기 카드(미리보기 → 만들기 화면, §4.1b) · 새 변수 · 복제(플러그인 Semantic 컬렉션 제외 — 기본 컬렉션은 등급과 상관없이 고른 컬렉션, VF-D23 — F9 규칙 없앰, §4.9) · 값을 직접 고르기 › 색 · 토큰(F8) · 브랜드 팔레트(QA 5 버그 고침 PR(ia-v3 A.18)부터 — 지금 화면은 값을 직접 고르기 › 색, 도구 탭 PR 뒤에는 도구 탭. Q4 · 2026-11-18 사용자 지시 — §4.3a "브랜드 팔레트 무료"). 연결(맞는 Semantic(보는 순서 1 → 3 → 2)이 없으면 Global에 — 그런 Global도 없으면 건너뜀, 새 Semantic은 만들지 않음, F6) · 이름 정리. 이미 있는 변수(Semantic 포함) 고치기 · 지우기(F7) | Semantic 변수 만들기(만들기 화면 Semantic 탭의 Semantic · 플러그인 Semantic 컬렉션의 새 변수 · 복제 · 연결이 새 Semantic을 만드는 것 · 값을 직접 고르기 Semantic 매핑) · 텍스트 스타일 · 다크 모드(예외: 도구 탭 스타일 → 변수는 Semantic도 무료 — ST-D6 · §4.11b · JSON 가져오기 B.128로 만드는 Semantic · 모드도 무료) · 가져온 Semantic(`dsl.imported`)을 자동 연결 후보로 쓰기(B.128 JI-D10 — 무료 연결은 후보에서 뺌) |
@@ -5465,7 +5638,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
 
 - [↻] 버튼은 없다. 큰 선택의 [읽기]만 사용자가 누른다.
 - **텍스트 스타일 미리보기 실패(B.73 — §4.1 "텍스트 스타일 미리보기 실패"):** 로컬 변수 0개 모습에서 이 기준의 텍스트 스타일 미리보기가 실패해 있으면, 선택 탭에 들어옴 · 창에 다시 들어옴 · 펼칠 때 · 연결 화면 복귀에서 찾기 결과가 지금 기준의 것이어도 찾기 + 텍스트 스타일 미리보기를 다시 보낸다(만들기 카드 F-D4와 같은 결 — 보낼 때 실패 기억을 지운다).
-- **도구 탭에 있을 때**(도구 탭 PR 뒤 — §4.11 "다시 읽기", T-P16 원칙): 도구 탭은 선택을 읽지 않는다. 들어옴 · 창에 다시 들어옴 · 플러그인 작업 직후 · 펼칠 때 준비 상태(작업 직후는 변수 표도)를 읽고, 다크 모드 화면이면 Dark 연결 목록(`READ_DARK_LIST` — 2026-12-01 S-6c1 T-D19, §4.11a), 텍스트 스타일 화면이면 기존 스타일 목록, 브랜드 팔레트면 바뀌는 값 세기 미리보기(T-D6)를 조용히 다시 받는다(어느 쓰기든 진행 중이면 미뤘다가 끝난 뒤 1번 — T-P24)(텍스트 스타일 줄은 "새로 들어옴"일 때만 다시 짓는다 — T-P11). 무료 잠금 안내인 화면은 준비 상태만 읽는다. 선택 탭 데이터는 선택 탭에 들어올 때 위 표대로 읽는다.
+- **도구 탭에 있을 때**(도구 탭 PR 뒤 — §4.11 "다시 읽기", T-P16 원칙): 도구 탭은 선택을 읽지 않는다. 들어옴 · 창에 다시 들어옴 · 플러그인 작업 직후 · 펼칠 때 준비 상태(작업 직후는 변수 표도)를 읽고, 다크 모드 화면이면 Dark 연결 목록(`READ_DARK_LIST` — 2026-12-01 S-6c1 T-D19, §4.11a), 텍스트 스타일 화면이면 기존 스타일 목록, 브랜드 팔레트면 바뀌는 값 세기 미리보기(T-D6)를 조용히 다시 받는다(어느 쓰기든 진행 중이면 미뤘다가 끝난 뒤 1번 — T-P24)(텍스트 스타일 줄은 "새로 들어옴"일 때만 다시 짓는다 — T-P11). 무료 잠금 안내인 화면은 준비 상태만 읽는다. Merge duplicates 화면(§4.13)은 이 다시 읽기에서 목록을 읽지 않는다(MG-P7 — 들어옴 · [Read again] · [Done] · 미룬 읽기 · [Merge]가 `ERROR`로 끝남만). 선택 탭 데이터는 선택 탭에 들어올 때 위 표대로 읽는다.
 - **찾기는 한 번에 하나:** 앞 찾기가 진행 중일 때 새 요청이 오면 앞 것을 취소하고, 그것이 끝난 뒤 마지막 요청 하나만 돌린다(사이 요청은 버림). 버리는 판단은 찾기 요청끼리만 한다 — 연결이 끼어들어도 UI가 보낸 마지막 찾기는 버리지 않아 응답이 늘 온다. 코드 쪽도 겹쳐 돌지 않게 막는다 — `bind.ts liveVarIds` · `code.ts bindCancel`이 모듈 전역이라서다(B.1).
 - 쓰기 작업(연결 · 만들기 실행 · 클릭 연결 등)이 진행 중이면 자동 찾기 · 자동 추출 · 자동 미리보기를 미루고, 끝난 뒤 1번 한다(v3 "진행 테두리 대상 작업 중에는 미룬다", 만들기 실행 중 자동 요청 안 함). **예외(2026-12-02 B.16 ①):** 선택 탭의 자동 찾기 · 만들기 카드 추출은 작업이 끝날 때(`flushDeferredUserRead`) §4.1 B.64 "미룸"의 "작업 끝 미룸 풀기 규칙"을 따른다 — 기준이 같고 만들기 카드 몫 기억(B.16 ②)이 없고 추출 · 미리보기 실패(`mcFailedFor === baseKey()`)가 아닌 만들기 카드 미룸은 작업이 끝나도 바로 나가지 않고 작업 직후 다시 읽기 · 다음 들어옴 · 펼칠 때 · 창에 다시 들어옴 · 목록 기준이 바뀜까지 남는다. 찾기 결과 또는 나가 있는 찾기가 지금 기준이고 기억이 없는 카드 1 미룸은 보내지 않고 지운다(지금 기준의 결과가 이미 왔거나 곧 옴 — 단 로컬 변수 0개 텍스트 스타일 미리보기 실패 기억(B.73)이 있으면 보낸다). 그 기준이 취소 · 실패 모습이면(`findCancelledHere` · `findFailedHere` — 사용자 찾기 [취소] · 실패, 조용한 찾기의 `ERROR`도) 카드 1 미룸은 보내지 않고 지운다(R11-D2).
 - 찾기(`APPLY_RESULT`)와 쓰는 변수(`USAGE_RESULT`)는 따로 오고, 온 카드부터 그린다(§4.1 상태 4).
@@ -9170,3 +9343,29 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사(tsc · test 1190 · i18n · verify 1656) · `dist/` · 스크린샷(SD-D6 넷: 소수만 · 오프라인 줄과 함께 · 카드 3과 함께 · 삭제 몫만)
 - [x] SD-D7 `code.ts` SELECT_NODES · SELECT_VAR_USERS에 `dropAncestors`(`src/lib/selectNodes.ts`) + test
 - [x] 실기(2026-12-22 사용자 — 45db63c F1 · F3 · F4 pass, F2 fail → SD-D7 5ef6e38 재실기: 안쪽 5개 선택, 규칙대로 · 「352 병합」): 소수 값만 남은 프레임 → 카드 1 소수 줄 · [Select layers] → 캔버스 선택 / 화면 이동 없음
+
+### B.141 유료 기능 · 라이선스 강화 (2026-12-23 사용자 결정 Q1–Q5 A · Q6 일부 환불 없음 · 평생권만 — §4.10 "라이선스 강화" LK-D1–LK-D8. 번호는 B.140 다음)
+
+- **까닭:** 2026-12-22 유료 기능 정밀 검사 — 중대 1(가짜 `LICENSE_VERIFIED`로 PRO) · 사소 7 · 테스트 빈칸 3. 사용자 「전부(사소 7 포함)」.
+- **범위:** LK-D1 본체 토큰 확인(+ LK-D1b 옛 토큰 막기) · LK-D2 `seenAt` · LK-D3 켜 둔 동안 재확인 · LK-D4 Polar 판 거절 알림 · LK-D5 요청 한도 · LK-D6 일부 환불 없음(규정 글) · LK-D7 평생권만(가격 글 · 툴팁 · 소개 페이지) · LK-D8 `createSemanticAliases` 남김(m7 철회) · 테스트 ①–⑦.
+- **밖:** 컴포넌트 만들기 유료 전환(B.129) · 잠금 경계(§6 그대로) · 시계를 멈춘 기기(알려진 한계).
+- **대략 시안:** `/mnt/project-files/b141/rough/b141-rough.png`.
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(3회: 중대 9 → 4 → 0, 3회차 사소 7은 반영)
+- [x] 정밀 시안(라이선스 칸 가격 글 · [User Info] · 칩 툴팁 · 열 때 상태 줄 글 없음 · 소개 페이지 가격 · 환불) 확인 — 2026-12-23 사용자 「이대로 구현하세요」(`/mnt/project-files/b141/v1/`)
+- [ ] 구현 첫 단계: 개발 빌드를 Figma 데스크톱 앱에서 열어 본체 해시 · 서명 확인이 도는지(`BigInt` — LK-D1). 안 되면 멈추고 다시 묻기 — **실기 ④로 합침**(한 번에 한 버전 규칙). 대신 구현에서 @noble을 처음 쓸 때 불러오게 했다(`licenseCheck.ts` — `BigInt`가 없어도 플러그인은 뜨고 그 세션은 FREE · 콘솔 `[license]` 오류, 시험 figma.test B.141 ②)
+- [x] 구현: §4.10 "바뀌는 파일(B.141)" + 새 `src/lib/licenseCheck.ts`(본체 확인 · @noble 늦게 불러오기)
+- [x] 테스트: §4.10 "라이선스 강화" 테스트 ①–⑦(② 확인 예외는 BigInt를 없애 흉내 — 같은 세션 다음 칸 회복 대신 다시 열어 회복을 본다: 늦게 불러오기가 한 번 실패하면 그 창에서는 다시 불러오지 않음)
+- [x] 4검사 · `dist/`(test 1221 · 흐름 통과)
+- [x] 실기 pass(2026-12-23 사용자 「B.141 pass」 — d6ab1fc · $0 시험 주문 키: ① [Tie key] → PRO ② 다시 열어도 PRO ④ 와이파이 끄고 PRO · ③ 가격 글 · Polar 결제 화면 평생 $49.90 하나. 시험 키 Revoke는 B.143 실기 뒤): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro · Launch price $49.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인 — `BigInt` 포함 — 가 앱에서 돎. FREE면 콘솔 `[license]` 오류를 알려 주세요) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
+
+### B.143 Merge duplicates — 값이 같은 변수 · 스타일 합치기 (2026-12-23 사용자 결정 Q1–Q6 모두 A + 보완 9개 · §4.13 MG-D1–MG-D15. 번호는 B.142 다음 — B.141 유료 결함 · B.142 보안 결함은 다른 스레드)
+- [x] 명세(이 절 · §4.13 · §6 줄 · `docs/invariants.md` §1-3 · `README.md` 원칙 3 예외 한 줄) 검토 중대 0
+- [x] 정밀 시안(읽는 중 · 변수 목록 · 스타일 목록 · 건너뜀 묶음 · 무료 잠금 · 빈 상태 · 결과 · 실패 있는 결과) 사용자 확인
+- [x] `src/lib/mergeDupes.ts`(순수): `mergeKeyOf` · `styleKeyOf` · 묶기 · 기본 남길 것(MG-P5) · 옮길 수 · 건너뜀 이유(MG-P6) + test(별칭 같은 대상/다른 대상 · 한 모드만 다름 · 별칭 vs 직접 값 · 소수 둘째 자리 · 효과 순서 · 보임만 다름 · 원격 제외 · 컬렉션 다름)
+- [x] `unusedVars.ts` 걷기를 함께 쓰도록 나눔(안 쓰는 변수 찾기 동작 · 수 변화 없음 — 기존 test 그대로 통과)
+- [x] `code.ts` `MERGE_READ` · `PROGRESS{op: merge-read · merge-check · merge}` · `CANCEL{op: merge-read}` · `MERGE_PLAN` · `MERGE_RUN`(`requirePaid('merge')` · 새 `Feature` `'merge'`) · `MERGE_RESULT` — 다시 읽기 · 본체 먼저 · 인스턴스 안쪽 다시 읽기 · 묶음별 되돌림 · 확인 뒤 지우기 · 끝에 `commitUndo` 한 번
+- [x] UI: 도구 줄(🔒 없음) · 탭 · 주의 띠 · 묶음 줄 · 라디오 · [⌖] · 아래 줄 · 결과 · 화면 글 `tools.merge*` · `mg.*` · `op.merge`
+- [x] `mg.undoHint`는 실기 ② 통과 뒤에만 넣는다(MG-P9 — 2026-12-23 사용자 실기 ② 통과 → 넣음, 합친 묶음이 있을 때만)
+- [x] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
+- [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
+- [x] 실기(사용자, Figma — 2026-12-23 048f222: ① ② ③–⑨ 통과 · 「b.143 병합」, ⑩은 없는 글꼴 레이어를 만들 수 없어 Figma 목 테스트 `test/mergeIo-figma.test.mjs`로 대신 확인): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)

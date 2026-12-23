@@ -343,6 +343,44 @@ export const STRINGS: Record<string, string> = {
   'stv.doneHint': 'Layers using these styles now use the variables',
   'stv.view': 'View variables',
   'stv.doneBtn': 'Done',
+  // Merge duplicates(ia-v4 §4.13 — B.143). mg.undoHint은 실기 ② 통과 뒤 넣음(MG-P9 — 2026-12-23).
+  'tools.merge': 'Merge duplicates',
+  'tools.mergeSub': 'One variable or style for each repeated value',
+  'mg.tabVars': 'Variables {n}',
+  'mg.tabStyles': 'Styles {n}',
+  'mg.libWarn': 'Other files using this library lose removed items',
+  'mg.sumVars': 'Same value in every mode — pick one',
+  'mg.sumStyles': 'Same properties — pick one',
+  'mg.readStopped': 'Reading stopped',
+  'mg.readErr': "Couldn't read the file",
+  'mg.nVars': '{n} {n#variable|variables}',
+  'mg.nStyles': '{n} {n#style|styles}',
+  'mg.modes': '{m} modes',
+  'mg.select': 'Select layers',
+  'mg.uses': '{u} {u#use|uses}',
+  'mg.keep': 'Keep',
+  'mg.remove': 'Remove',
+  'mg.sum': 'Remove {r} · reconnect {l} {l#use|uses}',
+  'mg.run': 'Merge {g} {g#group|groups}',
+  'mg.emptyVars': 'No variables with the same value',
+  'mg.emptyStyles': 'No styles with the same value',
+  'mg.skippedHead': 'Skipped {k}',
+  'mg.whyProto': 'Used in a prototype',
+  'mg.whyProp': 'Used in a component property',
+  'mg.whyGradient': 'Used in a gradient',
+  'mg.whyExt': 'Used in an extended collection',
+  'mg.whyChanged': 'Changed since read',
+  'mg.checking': 'Checking file… page {done} / {total}',
+  'mg.running': 'Merging… {done} / {total} groups',
+  'mg.restoreFail': "Couldn't restore {n} {n#use|uses}",
+  'mg.done': '✓ Merged {g} {g#group|groups} · removed {r} · reconnected {l} {l#use|uses}',
+  'mg.doneNone': 'Nothing merged',
+  'mg.skipped': '{h} skipped',
+  'mg.failed': '{f} failed',
+  'mg.resMoved': '→ {l} {l#use|uses}',
+  'mg.more': '+{k} more',
+  'mg.view': 'View variables',
+  'mg.undoHint': 'Press {undo} to undo the whole merge', // MG-P9 — 실기 ② 통과(2026-12-23 사용자)
   // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
   'tools.component': 'Create components',
   'tools.componentSub': 'Components and sets from frames inside a frame',
@@ -1052,6 +1090,7 @@ export const STRINGS: Record<string, string> = {
   'op.aliasFix': 'Match aliases',
   'op.textStyles': 'Create text styles',
   'op.stv': 'Styles to variables',
+  'op.merge': 'Merge duplicates',
   'op.bind': 'Connect',
   'op.find': 'Find',
   'op.rename': 'Rename layers',
@@ -1134,7 +1173,7 @@ export const STRINGS: Record<string, string> = {
   'license.hint': 'Go Pro to unlock 🔒 features',
   // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
   'license.manage': 'User Info', // B.135 PL-D10 — ↗ 뺌
-  'license.manageTip': 'Opens the page for payment and subscription',
+  'license.manageTip': 'Opens your purchase and license key page', // B.141 LK-D7 — 평생권만
   'license.buy': 'Get Pro', // B.135 PL-D10
   'license.refund': 'Refund within 14 days', // B.135 PL-D9
   'license.refundTip': 'Email us within 14 days of purchase for a full refund — {email}',
@@ -1282,7 +1321,7 @@ export const STRINGS: Record<string, string> = {
   'textStyle.noteLhPct': '{role}: line height {n}% kept — not connected',
   'textStyle.noteLsPct': '{role}: letter spacing {n}% kept — not connected',
   // 설정 › 라이선스
-  'license.priceHint': 'Pro {price}/year · 1 Figma account',
+  'license.priceHint': 'Pro · Launch price {price} once · 1 Figma account', // B.141 LK-D7 — 평생권 출시가
   'license.setupHint': 'Pre-release — key check and links don\'t work yet',
   // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
   'license.current': 'Current: {tier} ({source}){expPart}',
