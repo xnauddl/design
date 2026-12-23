@@ -9463,5 +9463,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] `src/ui.html` 안내 줄 `id="licenseHint"` · CSS `#licenseHint[hidden] + * { margin-top: 0; }`(PH-D3) · `src/ui.ts` `renderLicenseLink`에서 두 줄 `hidden = isPaid`(PH-D4)
 - [x] verify-bind-flow ①–③(§4.10 "테스트(B.151)")
 - [x] 4검사(tsc · test 1236 · i18n · verify) · `dist/` · 스크린샷(실제 빌드 `/mnt/project-files/b151/b151-impl.png` — 시안과 픽셀 같음)
-- [ ] 실기: 시험 키로 PRO → ⚙ 라이선스 카드에 두 줄 없음 · [User Info] · 환불 링크 그대로
+- [x] 실기 pass(2026-12-23 사용자 — 46509c5: 1 PRO 두 줄 없음 · 2 [User Info] · 환불 링크 · 하단 PRO 그대로 · 3 FREE 두 줄 다시 보임)
 
