@@ -229,7 +229,7 @@ let palMakeReq = 0;
 let palMakeMsg: Extract<UiToCode, { type: 'CREATE_TOKENS' }> | null = null;
 /** B.153 PS-D1 — Pro일 때 사용자가 고른 체크 값(이번 창 동안 기억 — 저장하지 않음). 요금제가 바뀌면 Pro = 켬 · 무료 = 끔. */
 let palSemPick = true;
-/** B.153 PS-D4 — 마지막으로 센 기본 Semantic(s = 만듦 + 바뀜 · kept 이름). 체크가 꺼졌거나 세기 전이면 null. */
+/** B.153 PS-D4 — 마지막으로 센 기본 Semantic(s = 이번에 다루는 전체 = 만듦 + 바뀜 + 그대로, kept 뺌 · kept 이름). 체크가 꺼졌거나 세기 전이면 null. */
 let palSemCount: { s: number; kept: string[] } | null = null;
 
 /**
@@ -6500,7 +6500,6 @@ function palRender(): void {
   const semNote = $('palSemNote');
   semNote.removeAttribute('title');
   if (sc && sc.kept.length) { semNote.textContent = t('palette.semKeptN', { n: sc.kept.length }); semNote.title = palNameTip(sc.kept); semNote.hidden = false; }
-  else if (sc && sc.s === 0) { semNote.textContent = t('palette.semUpToDate'); semNote.hidden = false; }
   else { semNote.textContent = ''; semNote.hidden = true; }
   btn.textContent = sc && sc.s > 0 ? t('palette.makeSem', { k, s: sc.s }) : t('palette.make', { k });
   const over = $('paletteOverwrite');
@@ -6573,7 +6572,7 @@ function toolTakes(msg: CodeToUi): boolean {
     if (msg.type === 'CREATE_RESULT') {
       const names = Object.entries(msg.tokenStates ?? {}).filter(([, st]) => st.state === 'update' && st.valueDiffers).map(([nm]) => nm);
       palCount = { n: names.length, names };
-      palSemCount = msg.paletteSem ? { s: msg.paletteSem.made + msg.paletteSem.changed, kept: msg.paletteSem.kept } : null;
+      palSemCount = msg.paletteSem ? { s: msg.paletteSem.made + msg.paletteSem.changed + (msg.paletteSem.same ?? 0), kept: msg.paletteSem.kept } : null;
     } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') { palCount = 'fail'; palSemCount = null; }
     else return true;
     palCountedKey = key ?? null;

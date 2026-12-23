@@ -3899,7 +3899,6 @@
     "palette.makeSem": "Create {k} {k#variable|variables} + {s} Semantic",
     // B.153 PS-D4
     "palette.semKeptN": "{n} Semantic made elsewhere {n#stays as it is|stay as they are}",
-    "palette.semUpToDate": "Semantic are up to date",
     "palette.doneSem": " \xB7 {s} Semantic",
     // B.153 PS-D7 꼬리
     "palette.doneKept": " \xB7 {n} Semantic kept",
@@ -17554,7 +17553,7 @@
     if (sem) {
       for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === sem.id && !byName3.has(v.name)) byName3.set(v.name, v);
     }
-    const out = { made: 0, changed: 0, kept: [], darkMode };
+    const out = { made: 0, changed: 0, same: 0, kept: [], darkMode };
     for (const [role, gName] of Object.entries(map)) {
       const tg = await targetOf(gName);
       if (!tg) continue;
@@ -17565,7 +17564,10 @@
         out.kept.push(role);
         continue;
       }
-      if (kind === "same") continue;
+      if (kind === "same") {
+        out.same++;
+        continue;
+      }
       if (kind === "make") {
         out.made++;
         if (preview || !g) continue;

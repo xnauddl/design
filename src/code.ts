@@ -808,7 +808,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           // 팔레트 재적용(replacePalette): 이번 팔레트에 없는 이전 팔레트 색 변수 정리(사용자 변수 보존).
           // 무료는 Global 안에서만 지운다(Semantic을 건드리지 않음 — ia-v4 §4.3a "브랜드 팔레트 무료").
           // B.153 PS-D5 — 팔레트 기본 Semantic. 가리킬 Global = 이번 실행의 globalOf(미리보기에서 같은 이름의 플러그인 Global이 있으면 그 변수).
-          let paletteSem: { made: number; changed: number; kept: string[]; darkMode: boolean } | undefined;
+          let paletteSem: { made: number; changed: number; same: number; kept: string[]; darkMode: boolean } | undefined;
           if (msg.paletteSemantics) {
             const gCol = ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), 'global');
             const gByName = new Map<string, Variable>();

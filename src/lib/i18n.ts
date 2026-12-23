@@ -915,7 +915,6 @@ export const STRINGS: Record<string, string> = {
   'palette.semanticSub': '{r} Semantic for background, text, border and icon — Create Dark needs them',
   'palette.makeSem': 'Create {k} {k#variable|variables} + {s} Semantic', // B.153 PS-D4
   'palette.semKeptN': '{n} Semantic made elsewhere {n#stays as it is|stay as they are}',
-  'palette.semUpToDate': 'Semantic are up to date',
   'palette.doneSem': ' · {s} Semantic', // B.153 PS-D7 꼬리
   'palette.doneKept': ' · {n} Semantic kept',
   'palette.darkStale': ' · Dark may be out of date', // B.153 PS-D8

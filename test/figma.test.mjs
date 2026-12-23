@@ -15509,17 +15509,17 @@ test('B.153 applyPaletteSemantics — 미리보기는 쓰지 않음 · 만듦(�
 
   const before = figma._state.variables.length;
   const pv = await applyPaletteSemantics(map, tgt, true);
-  assert.deepEqual(pv, { made: 3, changed: 0, kept: [], darkMode: false });
+  assert.deepEqual(pv, { made: 3, changed: 0, same: 0, kept: [], darkMode: false });
   assert.equal(figma._state.variables.length, before); // 미리보기는 쓰지 않음
 
   const r1 = await applyPaletteSemantics(map, tgt, false);
-  assert.deepEqual(r1, { made: 3, changed: 0, kept: [], darkMode: false });
+  assert.deepEqual(r1, { made: 3, changed: 0, same: 0, kept: [], darkMode: false });
   const brand = findVar(figma, 'Semantic', 'color/background/brand');
   assert.equal(brand.getPluginData(PALETTE_ROLE_KEY), g('color/blue/500').id);
   assert.deepEqual(brand.scopes, ['FRAME_FILL', 'SHAPE_FILL']);
 
   // 다시 = 그대로(세지 않음)
-  assert.deepEqual(await applyPaletteSemantics(map, tgt, false), { made: 0, changed: 0, kept: [], darkMode: false });
+  assert.deepEqual(await applyPaletteSemantics(map, tgt, false), { made: 0, changed: 0, same: 3, kept: [], darkMode: false });
 
   // 레이어에서 만든 역할(표시 없음) — kept, 값 그대로
   const sem = figma._state.collections.find((c) => c.name === 'Semantic');
@@ -15534,7 +15534,7 @@ test('B.153 applyPaletteSemantics — 미리보기는 쓰지 않음 · 만듦(�
 
   const map2 = { ...map, 'color/background/brand': 'color/violet/500', 'color/text/brand': 'color/violet/500', 'color/text/default': 'color/gray/900' };
   const r2 = await applyPaletteSemantics(map2, tgt, false);
-  assert.deepEqual(r2, { made: 0, changed: 2, kept: ['color/text/default'], darkMode: true });
+  assert.deepEqual(r2, { made: 0, changed: 2, same: 1, kept: ['color/text/default'], darkMode: true });
   assert.equal(brand.valuesByMode[sem.defaultModeId].id, g('color/violet/500').id);
   assert.equal(brand.valuesByMode[dk].id, g('color/violet/500').id); // 기록 없는 Dark 칸도 함께
   assert.equal(textBrand.valuesByMode[sem.defaultModeId].id, g('color/violet/500').id);

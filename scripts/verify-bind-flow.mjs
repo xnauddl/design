@@ -7557,14 +7557,14 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
     await p.click('#palSem');
     await p.waitForTimeout(450);
     const pvK = (await sent(p, 'CREATE_TOKENS')).at(-1);
-    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvK.reqId, tokenStates: {}, paletteSem: { made: 0, changed: 20, kept: ['color/text/default', 'color/border/default'], darkMode: true } });
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvK.reqId, tokenStates: {}, paletteSem: { made: 0, changed: 7, same: 13, kept: ['color/text/default', 'color/border/default'], darkMode: true } });
     await p.waitForTimeout(20);
     check('B.153 ③ kept 2 — 둘째 줄 "2 Semantic made elsewhere stay as they are"(툴팁 이름) · 버튼 + 20 Semantic', (await semUi()).note === '2 Semantic made elsewhere stay as they are' && (await semUi()).tip === 'color/text/default\ncolor/border/default' && (await semUi()).btn === 'Create 66 variables + 20 Semantic', JSON.stringify(await semUi()));
     // 만들기(다시 · Dark 있음) → Toast
     await p.click('#btnPaletteMake');
     const mkS = (await sent(p, 'CREATE_TOKENS')).at(-1);
     check('B.153 만들기 — CREATE_TOKENS{globalOnly · paletteSemantics 22}', !mkS.preview && mkS.globalOnly === true && Object.keys(mkS.paletteSemantics ?? {}).length === 22);
-    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, changedCount: 9, summary: '', roles: 0, reqId: mkS.reqId, paletteSem: { made: 0, changed: 0, kept: ['color/text/default', 'color/border/default'], darkMode: true } });
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, changedCount: 9, summary: '', roles: 0, reqId: mkS.reqId, paletteSem: { made: 0, changed: 0, same: 20, kept: ['color/text/default', 'color/border/default'], darkMode: true } });
     await p.waitForTimeout(40);
     check('B.153 ⑤ 다시 · Dark 있음 — warning "Palette updated · 9 Global variables changed · 2 Semantic kept · Dark may be out of date" · [Create Dark →]',
       (await toastText(p)) === 'Palette updated · 9 Global variables changed · 2 Semantic kept · Dark may be out of date' && (await p.$eval('#toastHost .ds-toast', (e) => e.classList.contains('ds-toast--warning'))) && (await p.textContent('#toastHost .ds-toast__action')) === 'Create Dark →', await toastText(p));
@@ -7584,9 +7584,20 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
     await p.waitForTimeout(40);
     check('B.153 ④ 빈 파일 — success "Palette created · 66 new · 0 updated · 22 Semantic" · [Create Dark →]', (await toastText(p)) === 'Palette created · 66 new · 0 updated · 22 Semantic' && (await p.$eval('#toastHost .ds-toast', (e) => e.classList.contains('ds-toast--success'))) && (await p.textContent('#toastHost .ds-toast__action')) === 'Create Dark →', await toastText(p));
     const pvU = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
-    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvU.reqId, tokenStates: {}, paletteSem: { made: 0, changed: 0, kept: [], darkMode: false } });
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvU.reqId, tokenStates: {}, paletteSem: { made: 0, changed: 0, same: 22, kept: [], darkMode: false } });
     await p.waitForTimeout(20);
-    check('B.153 ④ 만든 뒤 다시 셈 s = 0 — 버튼 Create 66 variables · 둘째 줄 "Semantic are up to date"', pvU.reqId !== pvE.reqId && (await semUi()).btn === 'Create 66 variables' && (await semUi()).note === 'Semantic are up to date', JSON.stringify(await semUi()));
+    check('B.153 ④ 만든 뒤 다시 셈 — 버튼은 다루는 전체 "+ 22 Semantic"(바뀔 것이 없어도) · 둘째 줄 없음', pvU.reqId !== pvE.reqId && (await semUi()).btn === 'Create 66 variables + 22 Semantic' && (await semUi()).note === '', JSON.stringify(await semUi()));
+    // PS-D9 — 입력을 바꾸면 팔레트 끝난 Toast를 닫음(실기 4번: 체크 아래 둘째 줄을 가림)
+    const tBefore = !!(await p.$('#toastHost .ds-toast'));
+    await p.click('#incNeutral');
+    await p.waitForTimeout(40);
+    const tAfter = !!(await p.$('#toastHost .ds-toast'));
+    await p.click('#incNeutral');
+    await p.waitForTimeout(450);
+    const pvT = (await sent(p, 'CREATE_TOKENS')).filter((m) => m.preview).at(-1);
+    await recv(p, { type: 'CREATE_RESULT', created: 0, updated: 66, summary: '', preview: true, reqId: pvT.reqId, tokenStates: {}, paletteSem: { made: 0, changed: 0, same: 22, kept: [], darkMode: false } });
+    await p.waitForTimeout(20);
+    check('B.153 PS-D9 팔레트 입력을 바꾸면 끝난 Toast 닫힘', tBefore && !tAfter, `${tBefore} → ${tAfter}`);
     // ② 무료 — 체크 끔 · 잠금 · 다시 셈(역할 없음) · 눌러도 그대로
     await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
     await p.waitForTimeout(450);

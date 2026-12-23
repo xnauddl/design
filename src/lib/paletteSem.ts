@@ -13,7 +13,8 @@ import { DARK_MODE_NAME, DARK_PICK_KEY, findModeByName } from './themeApply';
 
 export const PALETTE_ROLE_KEY = 'dsl.paletteRole';
 
-export interface PaletteSemResult { made: number; changed: number; kept: string[]; darkMode: boolean }
+/** same = 이미 같은 Global을 가리키는 팔레트 역할(쓰지 않음). 버튼 수 = made + changed + same(PS-D4), Toast 수 = made + changed(PS-D7). */
+export interface PaletteSemResult { made: number; changed: number; same: number; kept: string[]; darkMode: boolean }
 
 export type PaletteRoleKind = 'make' | 'kept' | 'same' | 'change';
 
@@ -57,7 +58,7 @@ export async function applyPaletteSemantics(map: Record<string, string>, targetO
   const darkMode = !!sem && !!findModeByName(sem.modes, DARK_MODE_NAME, sem.defaultModeId);
   const byName = new Map<string, Variable>();
   if (sem) for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === sem.id && !byName.has(v.name)) byName.set(v.name, v);
-  const out: PaletteSemResult = { made: 0, changed: 0, kept: [], darkMode };
+  const out: PaletteSemResult = { made: 0, changed: 0, same: 0, kept: [], darkMode };
   for (const [role, gName] of Object.entries(map)) {
     const tg = await targetOf(gName);
     if (!tg) continue;
@@ -65,7 +66,7 @@ export async function applyPaletteSemantics(map: Record<string, string>, targetO
     const v = byName.get(role);
     const kind = paletteRoleKind({ exists: !!v, mark: v ? pd(v, PALETTE_ROLE_KEY) : '', manual: v ? isManualVar(v) : false, defAlias: v && sem ? aliasId(v.valuesByMode[sem.defaultModeId]) : null, target: tg.id });
     if (kind === 'kept') { out.kept.push(role); continue; }
-    if (kind === 'same') continue;
+    if (kind === 'same') { out.same++; continue; }
     if (kind === 'make') {
       out.made++;
       if (preview || !g) continue;

@@ -3282,7 +3282,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     "palette.makeSem": "Create {k} {k#variable|variables} + {s} Semantic",
     // B.153 PS-D4
     "palette.semKeptN": "{n} Semantic made elsewhere {n#stays as it is|stay as they are}",
-    "palette.semUpToDate": "Semantic are up to date",
     "palette.doneSem": " \xB7 {s} Semantic",
     // B.153 PS-D7 꼬리
     "palette.doneKept": " \xB7 {n} Semantic kept",
@@ -18230,9 +18229,6 @@ ${g.key}`;
       semNote.textContent = t("palette.semKeptN", { n: sc.kept.length });
       semNote.title = palNameTip(sc.kept);
       semNote.hidden = false;
-    } else if (sc && sc.s === 0) {
-      semNote.textContent = t("palette.semUpToDate");
-      semNote.hidden = false;
     } else {
       semNote.textContent = "";
       semNote.hidden = true;
@@ -18298,7 +18294,7 @@ ${g.key}`;
     palSendMake(palMakeMsg);
   }
   function toolTakes(msg) {
-    var _a3, _b, _c;
+    var _a3, _b, _c, _d;
     const rid = msg.reqId;
     if (rid == null) return false;
     if (cg.takes(msg)) return true;
@@ -18314,7 +18310,7 @@ ${g.key}`;
       if (msg.type === "CREATE_RESULT") {
         const names = Object.entries((_a3 = msg.tokenStates) != null ? _a3 : {}).filter(([, st]) => st.state === "update" && st.valueDiffers).map(([nm]) => nm);
         palCount = { n: names.length, names };
-        palSemCount = msg.paletteSem ? { s: msg.paletteSem.made + msg.paletteSem.changed, kept: msg.paletteSem.kept } : null;
+        palSemCount = msg.paletteSem ? { s: msg.paletteSem.made + msg.paletteSem.changed + ((_b = msg.paletteSem.same) != null ? _b : 0), kept: msg.paletteSem.kept } : null;
       } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
         palCount = "fail";
         palSemCount = null;
@@ -18326,8 +18322,8 @@ ${g.key}`;
     if (palMakeReq && rid === palMakeReq) {
       if (msg.type === "CREATE_RESULT" && !msg.preview) {
         palMakeReq = 0;
-        const manual = (_b = msg.skippedManual) != null ? _b : 0;
-        const u = (_c = msg.changedCount) != null ? _c : 0;
+        const manual = (_c = msg.skippedManual) != null ? _c : 0;
+        const u = (_d = msg.changedCount) != null ? _d : 0;
         let text = (msg.created > 0 ? t("palette.done", { c: msg.created, u }) : t("palette.doneUpdate", { u })) + (manual ? t("create.sumManual", { n: manual }) : "");
         const ps = msg.paletteSem;
         let stale = false;
