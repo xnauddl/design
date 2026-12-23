@@ -9228,5 +9228,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 구현 첫 단계: 개발 빌드를 Figma 데스크톱 앱에서 열어 본체 해시 · 서명 확인이 도는지(`BigInt` — LK-D1). 안 되면 멈추고 다시 묻기 — **실기 ④로 합침**(한 번에 한 버전 규칙). 대신 구현에서 @noble을 처음 쓸 때 불러오게 했다(`licenseCheck.ts` — `BigInt`가 없어도 플러그인은 뜨고 그 세션은 FREE · 콘솔 `[license]` 오류, 시험 figma.test B.141 ②)
 - [x] 구현: §4.10 "바뀌는 파일(B.141)" + 새 `src/lib/licenseCheck.ts`(본체 확인 · @noble 늦게 불러오기)
 - [x] 테스트: §4.10 "라이선스 강화" 테스트 ①–⑦(② 확인 예외는 BigInt를 없애 흉내 — 같은 세션 다음 칸 회복 대신 다시 열어 회복을 본다: 늦게 불러오기가 한 번 실패하면 그 창에서는 다시 불러오지 않음)
-- [ ] 4검사 · `dist/`
-- [ ] 실기(사용자 — Figma 데스크톱 앱, 배포 빌드): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro · Launch price $49.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인 — `BigInt` 포함 — 가 앱에서 돎. FREE면 콘솔 `[license]` 오류를 알려 주세요) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
+- [x] 4검사 · `dist/`(test 1221 · 흐름 통과)
+- [x] 실기 pass(2026-12-23 사용자 「B.141 pass」 — d6ab1fc · $0 시험 주문 키: ① [Tie key] → PRO ② 다시 열어도 PRO ④ 와이파이 끄고 PRO · ③ 가격 글 · Polar 결제 화면 평생 $49.90 하나. 시험 키 Revoke는 B.143 실기 뒤): ① 저장된 PRO가 업데이트 뒤 FREE → 같은 키 [Check key] → 확인 띠 없이 PRO(옛 캐시 버림) ② 다시 열어도 PRO ③ ⚙ 가격 글 "Pro · Launch price $49.90 once · 1 Figma account" ④ 오프라인 상태에서 열기 → PRO 유지(본체 해시 · 서명 확인 — `BigInt` 포함 — 가 앱에서 돎. FREE면 콘솔 `[license]` 오류를 알려 주세요) ⑤ 개발자 도구 콘솔이 열리면 가짜 메시지 → FREE 그대로(선택)
