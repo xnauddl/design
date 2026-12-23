@@ -134,12 +134,13 @@
 - **대상 찾기(가져올 때 — 플러그인 쪽):** ① 이 파일 안의 같은 이름 항목(켜져서 함께 만들어질 때) ② 지금 로컬 변수 — 플러그인 Global → 플러그인 Semantic → 그 밖 로컬 컬렉션 순으로 같은 이름 첫 것. 없으면 Can't import `import.rsAlias` "Points to “{target}” — not found". 대상 종류가 다르면 `import.rsAliasType` "Points to “{target}” — different type".
 - 별칭이 별칭을 가리켜도 된다(Semantic → Semantic). 고리(돌아오는 별칭)는 고리 안 모두 rsAlias.
 - ①의 대상 줄이 꺼졌거나 잠겼으면 그 대상을 가리키는 줄은 지금 변수에 같은 이름이 없을 때 끔 · 잠금, 꼬리 `import.needs` "Needs “{target}”"(대상을 켜면 다시 풀림 — 처음 켬 상태로 돌아감). 지금 변수에 있으면 그 변수를 가리키고 잠그지 않는다.
-- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "Couldn't read — file is over 2 MB" · 항목(잎 — 모드 세트 잎 포함) 5,000개 넘음 `import.errMany` "Couldn't read — over 5,000 items" · 잎 0개 `import.errEmpty` "Couldn't find variables in this JSON". 5,000은 잎 수 + 칸 항목 수(§3.8)로 센다. 잎은 있는데 줄이 하나도 없으면(묶음 칸이 모두 별칭 · 건너뜀) — Same 줄이 있으면 ③′, 없으면 errEmpty.
+- **읽기 오류(⑤):** 글 2 MB 넘음 `import.errSize` "Couldn't read — file is over 2 MB" · 항목(잎 — 모드 세트 잎 포함) 5,000개 넘음 `import.errMany` "Couldn't read — over 5,000 items" · 잎 0개 `import.errEmpty` "Couldn't find variables in this JSON" · **객체 · 배열이 64겹을 넘음 `import.errDeep` "This file is nested too deeply to read."(B.142 SE-D4 — 맨 위 값이 1겹, 확인 순서 errSize → errJson → errDeep → errEmpty → errMany)**. 5,000은 잎 수 + 칸 항목 수(§3.8)로 센다. 잎은 있는데 줄이 하나도 없으면(묶음 칸이 모두 별칭 · 건너뜀) — Same 줄이 있으면 ③′, 없으면 errEmpty.
 
 ### 3.7 모드 세트(JI-D5)
 - 모드 세트(§3.4 1 · 3 — {키} = `global-`/`semantic-` 뒤 전부, light/dark 꼴은 `dark`)의 잎은 그 계층 **기본 세트들**(§3.4로 그 계층 기본이 된 세트 — `global` · `semantic` · `core` · `theme/light` 등, 같은 이름은 §3.2대로 뒤 세트가 이긴 것)에 **같은 이름이 있을 때만** 그 변수의 {키} 모드 값이 된다. 없으면 Can't import `import.rsNoBase` "Not in the base set".
 - 넣을 모드 = 그 컬렉션에서 `exportModeKey(모드 이름) === 키`인 첫 모드. 없으면 새 모드를 만든다 — 이름은 키의 첫 글자만 대문자(`dark` → `Dark`, `high-contrast` → `High-contrast`). 기본 세트에 있고 모드 세트에 없는 변수는 새 모드에서 Figma가 넣는 기본 모드 값 그대로(WJ-D3 "다른 값만"의 되돌리기). 기본 모드 이름은 지금 규칙 그대로(새 컬렉션이면 B.113 Light).
 - 모드 세트 줄은 목록에서 `{이름} · {모드 이름}` 한 줄이다(시안 "bg/default · Dark").
+- **다크 기록(B.146 — ia-v4 §2.20 NS-D8):** 모드 세트 줄이 플러그인 Semantic **색** 변수의 **이름이 `Dark`인 모드** 칸에 값을 쓰면 그 칸의 `dsl.darkPick` 기록을 `{ l: cellKey(기본 칸), d: cellKey(쓴 값), by: 'user' }`로 적는다(다른 모드에는 적지 않음) — [Create Dark]가 덮어쓰지 않는다. 가져온 Semantic(`dsl.imported`)은 manual이어도 다크 · 라이트 대상이고, 가져오기는 새로 만든 플러그인 Global에도 `dsl.imported`를 달아 다크 목표 맞추기 후보로 쓰게 한다(값은 바꾸지 않음 — NS-D7).
 - 그 계층 기본 세트 없이 모드 세트만 있으면 그 줄들은 모두 rsNoBase(`dark`만 있는 파일 포함).
 - 같은 모드로 가는 모드 세트가 둘 이상이면(`theme/dark` + `brand/dark`, `semantic-dark` + `dark`) 같은 이름은 §3.2대로 뒤 세트가 이긴다.
 
@@ -245,6 +246,7 @@
 | `import.errSize` | Couldn't read — file is over 2 MB |
 | `import.errMany` | Couldn't read — over 5,000 items |
 | `import.errEmpty` | Couldn't find variables in this JSON |
+| `import.errDeep` | This file is nested too deeply to read. |
 | `import.confirmTitle` | Update {d} {d#value\|values}? |
 | `import.confirmBody` | Layers using them will change |
 | `import.confirmOk` | Update |

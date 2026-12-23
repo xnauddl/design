@@ -407,6 +407,7 @@ export const STRINGS: Record<string, string> = {
   'av.run': 'Arrange',
   'av.reading': 'Reading selection…',
   'av.block.none': 'Select a component set or variant',
+  'av.noneHint': 'Its variants then line up in a labeled grid', // B.146 NS-D9 — 선택 없음일 때만
   'av.block.multi': 'Select one component set',
   'av.block.notSet': "This isn't part of a component set",
   'av.block.remote': 'Library set — open its file to arrange',
@@ -482,6 +483,7 @@ export const STRINGS: Record<string, string> = {
   'cg.readOnlyNote': 'Analyzing doesn\'t change the file. Creating works on copies and keeps the originals.',
   'cg.reading': 'Reading selection…',
   'cg.pickFrame': 'Select a frame on the canvas',
+  'cg.pickFrameHint': 'Inner frames become components and sets', // B.146 NS-D9 — 선택 없음일 때만
   'cg.oneFrame': 'Only one frame can be analyzed',
   'cg.tooMany': 'Too many layers — the limit is 2,000',
   'cg.peekError': 'Couldn\'t read the selection — select again',
@@ -916,6 +918,8 @@ export const STRINGS: Record<string, string> = {
   'v4.rebaseTipEmpty': 'Nothing selected on the canvas — click for selection help',
   'v4.noSel': 'Select layers on the canvas',
   'v4.noVarsFile': 'No variables in this file yet',
+  'v4.noSelConnect': 'Select layers to connect them to variables', // B.146 NS-D1 — 상태 2 카드 제목
+  'v4.noSelStart': 'No selection?', // B.146 NS-D2 — 링크 줄 앞 글
   'v4.reading': 'Reading selection…',
   'v4.libOnly': 'Library variables only · connect in Figma\'s right panel',
   'v4.libSame': '{k} {k#spot|spots} match the library — connect in Figma', // 문구 임시 — UX 라이팅 단계에서 확정(2026-11-19 사용자, IA v4 §4.1 상태 5)
@@ -1237,8 +1241,8 @@ export const STRINGS: Record<string, string> = {
   'extract.skipFraction': 'Left out fractions like 26.67px — not step values',
   // 만들기 › 테마(역할 매핑 · 다크)
   'dark.prereqLoading': 'Loading variables…',
-  'dark.prereqNoVars': 'No plugin Semantic — create some in “Selection” first',
-  'dark.gotoSelect': 'Selection tab →',
+  'dark.prereqNoVars': 'No plugin Semantic — import JSON or select layers', // B.146 NS-D6
+  'dark.gotoImport': 'Import JSON →', // B.146 NS-D6
   'dark.modeAddedShort': 'Dark mode added · ',
   // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
   'dark.doneFill': '{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}',
@@ -1413,6 +1417,7 @@ export const STRINGS: Record<string, string> = {
   'import.errSize': 'Couldn\'t read — file is over 2 MB',
   'import.errMany': 'Couldn\'t read — over 5,000 items',
   'import.errEmpty': 'Couldn\'t find variables in this JSON',
+  'import.errDeep': 'This file is nested too deeply to read.', // B.142 SE-D4
   'import.confirmTitle': 'Update {d} {d#value|values}?',
   'import.confirmBody': 'Layers using them will change',
   'import.confirmOk': 'Update',

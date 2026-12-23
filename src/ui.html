@@ -203,6 +203,10 @@
     .vt-empty.var-empty { display: flex; padding: var(--space-10) var(--space-2) 0; text-align: center; flex-direction: column; align-items: center; } /* 숨김은 인라인 display:none이 앞섬 */
     .ve-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
     .ve-desc { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: var(--space-1) 0 var(--space-4); }
+    .ns-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); font-size: var(--font-size-md); color: var(--color-text-secondary); } /* B.146 NS-D2 */
+    .ns-links.is-center { justify-content: center; margin-top: var(--space-4); }
+    .sel-card .ns-links { margin-top: var(--space-2); }
+    .av-none-hint { color: var(--color-text-secondary); }
     .ve-hint { font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin-top: var(--space-2); }
     /* B.120 VE-D3 — 빈 상태 아래 고정 줄: 창 전체 폭(사이드바 없음) · 아이콘 x 12 · 큰 창은 최대 560 가운데 */
     #varEmptyFoot { left: 0; padding-left: var(--space-2); }
@@ -357,6 +361,7 @@
     .cg-frame { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-top: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); font-size: var(--font-size-sm); }
     .cg-frame--empty { color: var(--color-text-secondary); }
     .cg-frame-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: var(--space-1); } /* B.146 NS-D9 */
     .cg-note { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-2); line-height: var(--line-height-normal); }
     .cg-cols { display: flex; gap: var(--space-4); }
     .cg-col { min-width: 0; display: flex; flex-direction: column; }
@@ -1398,7 +1403,7 @@
       <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.">Connects Semantic to Global steps for Dark</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
-      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoSelect">Selection tab →</button><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
+      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
       <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
@@ -1475,7 +1480,7 @@
     <div id="toolArrange" class="tool-panel" hidden>
       <div class="pal-hint" data-i18n="av.hint">Lines up variants in a grid — names unchanged</div>
       <div class="av-sub" data-i18n="av.setHead">Component set</div>
-      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span></div>
+      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span><span class="be-text av-none-hint" id="avNoneHint" data-i18n="av.noneHint" hidden>Its variants then line up in a labeled grid</span></div>
       <div id="avBody" hidden>
         <div class="av-set"><b id="avSetName"></b><span class="av-meta" id="avSetMeta"></span></div>
         <div class="av-sub" data-i18n="av.layout">Layout</div>
@@ -1499,6 +1504,7 @@
       <div id="cgStep1">
         <div class="cg-label" data-i18n="cg.frameLabel">Frame to analyze</div>
         <div class="cg-frame" id="cgFrameRow"></div>
+        <div class="cg-hint" id="cgPickHint" data-i18n="cg.pickFrameHint" hidden>Inner frames become components and sets</div>
         <div class="cg-note" data-i18n="cg.readOnlyNote">Analyzing doesn't change the file. Creating works on copies and keeps the originals.</div>
         <div class="status" id="cgStatus"></div>
         <div class="sub-foot" id="cgFoot1">

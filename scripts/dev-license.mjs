@@ -21,7 +21,6 @@ const vars = {
   POLAR_ACCESS_TOKEN: MOCK_TOKEN,
   LICENSE_PRIVATE_JWK: JSON.stringify(priv),
   UNBIND_SECRET: 'dev-unbind',
-  ADMIN_KEYS: 'T-ADMIN',
 };
 const dotVars = Object.entries(vars).map(([k, v]) => `${k}='${v}'`).join('\n') + '\n'; // 작은따옴표 = 그대로(JSON 개인키의 큰따옴표가 풀리지 않게)
 await writeFile('workers/verify/.dev.vars', dotVars);
@@ -31,5 +30,5 @@ await writeFile(
 );
 console.log('[dev-license] workers/verify/.dev.vars · dev-license.local.json 썼어요(커밋 안 됨).');
 await startMockPolar();
-console.log(`[dev-license] 가짜 Polar http://127.0.0.1:${MOCK_PORT} — 키 T-LIFE · T-SUB · T-CANCEL · T-NEW1 · 관리자 T-ADMIN`);
+console.log(`[dev-license] 가짜 Polar http://127.0.0.1:${MOCK_PORT} — 키 T-LIFE · T-SUB · T-CANCEL · T-NEW1`);
 console.log('[dev-license] 다음: (터미널 2) cd workers/verify && npx wrangler dev   (터미널 3) npm run dev:local-license');

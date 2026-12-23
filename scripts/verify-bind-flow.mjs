@@ -94,6 +94,8 @@ async function wizTs(p, reqId, rows = [], applied = 0) {
 const lastReq = async (p, type) => (await sent(p, type)).at(-1)?.reqId;
 /** 우클릭 메뉴 열기 — 510 높이에서는 행이 아래에 있어, 클릭 전 스크롤이 메뉴를 닫지 않게 먼저 화면 안으로. */
 async function rightClick(p, selector) {
+  const vid = /data-id="([^"]+)"/.exec(selector)?.[1];
+  if (vid && !(await p.$(selector))) await showVarRow(p, vid); // B.148 — 다른 컬렉션 줄이면 그 컬렉션을 고름
   await p.$eval(selector, (e) => e.scrollIntoView({ block: 'center' }));
   await p.waitForTimeout(100);
   await p.click(selector, { button: 'right' });
@@ -266,16 +268,17 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   check('9 로컬 변수 있음 → 목록', await visible(p, '#varList'));
   check('9 머리 줄 — 검색 칸 · ＋ · ⋯ (검색 단추 · 목록 제목 없음)', (await visible(p, '#varSearch')) && (await p.$('#btnSearch')) === null && (await p.$('#varMainTitle')) === null);
-  check('9 사이드바 = 컬렉션만 · 계층 순서 · 전체 수', JSON.stringify(await sideItems(p)) === JSON.stringify([['Semantic', '1'], ['Global', '4']]), JSON.stringify(await sideItems(p)));
+  check('9 사이드바 = 컬렉션만 · 계층 순서(Global → Semantic — B.148 VK-D2) · 전체 수', JSON.stringify(await sideItems(p)) === JSON.stringify([['Global', '4'], ['Semantic', '1']]), JSON.stringify(await sideItems(p)));
   check('9 사이드바 tree · treeitem(V-F1 VF-D3)', (await p.getAttribute('#varSide', 'role')) === 'tree' && (await p.$$eval('#varSide .vs-item', (e) => e.every((x) => x.getAttribute('role') === 'treeitem'))));
-  check('9 처음에는 첫 컬렉션 · "모든 변수" 고름(aria-selected) · 그 컬렉션만 펼침(VF-P1)', (await sideSelected(p)) === 'side:col:s' && (await sideAria(p)) === 'side:all:s' && (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'true' && (await p.getAttribute('#varSide [data-key="side:col:g"]', 'aria-expanded')) === 'false');
+  check('9 처음에는 첫 컬렉션(Global — B.148 VK-D2) · "모든 변수" 고름(aria-selected) · 그 컬렉션만 펼침(VF-P1)', (await sideSelected(p)) === 'side:col:g' && (await sideAria(p)) === 'side:all:g' && (await p.getAttribute('#varSide [data-key="side:col:g"]', 'aria-expanded')) === 'true' && (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'false');
+  await p.click('#varSide [data-key="side:col:s"]');
   check('9 모드 고르개 없음 — 모드는 표의 열(VF-D1) · 열 머리 "이름 · Light 기본 · Dark"', (await p.$('#modeSelect')) === null && JSON.stringify(await p.$$eval('#varTree .vf-head [role="columnheader"]', (e) => e.map((x) => x.textContent))) === JSON.stringify(['Name', 'LightDefault', 'Dark']), JSON.stringify(await p.$$eval('#varTree .vf-head [role="columnheader"]', (e) => e.map((x) => x.textContent))));
   // Semantic = 줄(끝 이름 · 값 알약), 그룹 머리, 사용 칸 없음
   check('9 Semantic 표 — 경로 한 줄 머리(color/text — VF-D6) · 이름 칸 끝 이름 · 모드마다 별칭 알약(값 없음 — VF-D2d)', JSON.stringify(await treeShape(p)) === JSON.stringify(['[color/text]', 'default|@gray/900|@gray/0']), JSON.stringify(await treeShape(p)));
-  // Global = 팔레트 — 종류 순서(간격 → 반경 → 색), 알약 · 동그라미
+  // Global = 팔레트 — 종류 순서(색 → 간격 → 반경 — B.148 VK-D1), 알약 · 동그라미
   await p.click('#varSide [data-key="side:col:g"]');
   const pal = await treeShape(p);
-  check('9 Global 표 — 모든 변수가 줄(알약 · 격자 없음 — VF-D5) · 종류 순서 간격 → 반경 → 색 · 직접 값 글자만(색은 "#" 없이)', JSON.stringify(pal) === JSON.stringify(['[spacing]', '8|8', '[radius]', '4|4', '[color/gray]', '0|FFFFFF', '900|111111']), JSON.stringify(pal));
+  check('9 Global 표 — 모든 변수가 줄(알약 · 격자 없음 — VF-D5) · 종류 순서 색 → 간격 → 반경(B.148) · 직접 값 글자만(색은 "#" 없이)', JSON.stringify(pal) === JSON.stringify(['[color/gray]', '0|FFFFFF', '900|111111', '[spacing]', '8|8', '[radius]', '4|4']), JSON.stringify(pal));
   check('9 이름 칸 툴팁 · 접근성 이름 "{전체 이름}" · 값 칸 툴팁 "{모드}: {값}" · 접근성 이름 "{끝 이름} · {모드}, {값}"', (await p.getAttribute('.vf-n[data-id="sp8"]', 'title')) === 'spacing/8' && (await p.getAttribute('.vf-n[data-id="sp8"]', 'aria-label')) === 'spacing/8' && (await p.getAttribute('[data-key="m:m|sp8"]', 'title')) === 'Mode 1: 8' && (await p.getAttribute('[data-key="m:m|sp8"]', 'aria-label')) === '8 · Mode 1, 8');
   const widths = await p.evaluate(() => {
     const w = (sel) => Math.round(document.querySelector(sel)?.getBoundingClientRect().width ?? -1);
@@ -314,9 +317,10 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   check('9 값 칸 ↓ = 아래 줄 같은 열', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'm:m|g9');
   await p.keyboard.press('ArrowLeft');
   check('9 ← = 같은 줄 이름 칸', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'v:g9');
+  await p.focus('.vf-n[data-id="r4"]');
   await p.keyboard.press('ArrowUp');
   await p.keyboard.press('ArrowUp');
-  check('9 ↑ ↑ — 경로 머리를 건너뛰어 위 그룹 줄(radius/4)', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'v:r4', await p.evaluate(() => document.activeElement?.dataset?.key));
+  check('9 ↑ ↑ — 경로 머리를 건너뛰어 위 그룹 줄(radius/4 → spacing/8 → color/gray/900 — B.148 색 먼저)', (await p.evaluate(() => document.activeElement?.dataset?.key)) === 'v:g9', await p.evaluate(() => document.activeElement?.dataset?.key));
   // 우클릭 메뉴 — 다른 곳에 연결 ▸ · 상세… · 복제 · 삭제
   await rightClick(p, '.vf-n[data-id="sp8"]');
   check('9 우클릭 메뉴 항목', JSON.stringify(await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.childNodes[0].textContent))) === JSON.stringify(['Connect elsewhere ▸', 'Details', 'Duplicate', 'Delete']), JSON.stringify(await p.$$eval('.ctx-menu button', (e) => e.map((x) => x.textContent))));
@@ -338,7 +342,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.keyboard.press('Escape');
   // 검색 — 모든 컬렉션 · 경로 머리 · 사이드바 흐림 · 결과 없음
   await p.fill('#varSearch', 'color');
-  check('9 검색 — 컬렉션마다 표(VF-P6) · 경로 머리는 경로만 · 사이드바 흐림', JSON.stringify(await treeShape(p)) === JSON.stringify(['{Semantic}', '[color/text]', 'default|@gray/900|@gray/0', '{Global}', '[color/gray]', '0|FFFFFF', '900|111111']) && (await p.$eval('#varSide', (e) => e.classList.contains('dim'))) && (await p.$$('#varTree .vf-tbl[role="grid"]')).length === 2, JSON.stringify(await treeShape(p)));
+  check('9 검색 — 컬렉션마다 표(VF-P6) · 경로 머리는 경로만 · 사이드바 흐림', JSON.stringify(await treeShape(p)) === JSON.stringify(['{Global}', '[color/gray]', '0|FFFFFF', '900|111111', '{Semantic}', '[color/text]', 'default|@gray/900|@gray/0']) && (await p.$eval('#varSide', (e) => e.classList.contains('dim'))) && (await p.$$('#varTree .vf-tbl[role="grid"]')).length === 2, JSON.stringify(await treeShape(p)));
   await p.fill('#varSearch', 'zzz');
   check('9 검색 결과 없음 문구', (await p.textContent('#varTree')).includes('No variables match “zzz”'));
   await p.focus('#varSearch');
@@ -357,7 +361,8 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   });
   check('9 V-F2 하단 [＋ 변수 만들기] — 오른쪽 표 영역 아래(사이드바 오른쪽 ~ 창 오른쪽 끝 — B.98 VB-D8) · 창 바닥 · 높이 40 · 위 1px 선 · 아이콘 + "변수 만들기"', cf.h === 40 && cf.bottom === cf.win - AB && cf.left === cf.sideR && cf.right === cf.winW && cf.text === 'Create variable' && cf.icon && cf.line === '1px', JSON.stringify(cf));
   await p.click('#btnCreateVar');
-  check('9 새 변수 팝업 — 컬렉션 · 이름 · 타입 기본(지금 보이는 첫 그룹 = 숫자) · [취소] [만들기]', (await p.textContent('.modal')).includes('G Global') && (await p.inputValue('.modal select.ed-type')) === 'FLOAT' && (await p.textContent('.modal')).includes('Create'));
+  check('9 새 변수 팝업 — 컬렉션 · 이름 · 타입 기본(지금 보이는 첫 그룹 = 색 — B.148 VK-D3) · [취소] [만들기]', (await p.textContent('.modal')).includes('G Global') && (await p.inputValue('.modal select.ed-type')) === 'COLOR' && (await p.textContent('.modal')).includes('Create'));
+  await p.selectOption('.modal select.ed-type', 'FLOAT');
   await p.fill('.modal .ed-field input >> nth=0', 'spacing/12');
   await p.fill('.modal .ed-field input >> nth=1', '12');
   await p.click('.modal button >> text=Create');
@@ -437,11 +442,11 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   check('9 사이드바 ← 펴진 컬렉션 접기', (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'false');
   await p.keyboard.press('ArrowRight');
   check('9 사이드바 → 펴기', (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'true');
-  await p.keyboard.press('End');
+  await p.keyboard.press('Home');
   await p.keyboard.press('Enter');
-  check('9 사이드바 End · Enter → 마지막 줄의 컬렉션(Global) 고르기 · Semantic 접힘(VF-P1)', (await sideSelected(p)) === 'side:col:g' && (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'false', `${await sideSelected(p)}`);
+  check('9 사이드바 Home · Enter → 첫 줄의 컬렉션(Global — B.148 VK-D2) 고르기 · Semantic 접힘(VF-P1)', (await sideSelected(p)) === 'side:col:g' && (await p.getAttribute('#varSide [data-key="side:col:s"]', 'aria-expanded')) === 'false', `${await sideSelected(p)}`);
   const tips = await p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => [x.querySelector('.vs-badge')?.title, x.getAttribute('aria-label')]));
-  check('9 계층 배지 툴팁 · 접근성 이름', tips.length === 2 && tips[0][0] === 'Plugin collection' && tips[0][1].endsWith(', Plugin collection') && tips[1][0] === '4 of 4 have direct values, so Global', JSON.stringify(tips));
+  check('9 계층 배지 툴팁 · 접근성 이름', tips.length === 2 && tips[1][0] === 'Plugin collection' && tips[1][1].endsWith(', Plugin collection') && tips[0][0] === '4 of 4 have direct values, so Global', JSON.stringify(tips));
   await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b3-vars.png` : '/dev/null' }).catch(() => {});
   await p.close();
 }
@@ -472,11 +477,11 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   const p = await open(560, 'select');
   await recv(p, { ...PREREQ, tierVars: 5, otherVars: 0 });
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  check('9 선택 없음 → "캔버스에서 레이어를 선택하세요" · 할 일 두 버튼 잠금', (await p.textContent('#selCards')).includes('Select layers on the canvas') && (await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
-  check('B.76 선택 없음 [변수 만들기] 사유 "새 변수는 변수 탭에서 만들어요" · [이름 정리] 사유 그대로', (await lockMsg(p, '#btnGoMake')) === 'Nothing selected — create variables in the Variables tab' && (await lockMsg(p, '#btnGoRename')) === 'Nothing selected — select layers on the canvas', await lockMsg(p, '#btnGoMake'));
-  await p.click('#btnGoMake', { force: true });
-  await p.waitForTimeout(30);
-  check('B.76 잠긴 [변수 만들기] 누름 → 만들기 화면 안 열림 · 사유 Toast', (await visible(p, '#selHome')) && !(await visible(p, '#makeScreen')) && (await toastText(p)).includes('create variables in the Variables tab'), await toastText(p));
+  const nsCard = () => p.$eval('#selCards .sel-card', (c) => ({ t: c.querySelector('.t')?.textContent, links: Array.from(c.querySelectorAll('.ns-links button')).map((b) => [b.dataset.k, b.textContent]), label: c.querySelector('.ns-links')?.firstChild?.textContent, inGrow: !!c.querySelector('.grow > .ns-links') }));
+  const nc = await nsCard();
+  check('B.146 NS-D1 · NS-D2 선택 없음 → 제목 "Select layers to connect them to variables" · "No selection?" + 글자 링크 셋(카드 .grow 안)', nc.t === 'Select layers to connect them to variables' && nc.label === 'No selection?' && JSON.stringify(nc.links) === JSON.stringify([['nsCreate', 'Create variable'], ['nsImport', 'Import JSON'], ['nsPalette', 'Brand palette']]) && nc.inGrow, JSON.stringify(nc));
+  check('B.146 NS-D3 선택 없음 → 할 일 줄(Create variables · Rename layers) 숨김 · 잠금은 그대로', !(await visible(p, '#btnGoMake')) && !(await visible(p, '#btnGoRename')) && (await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
+  check('B.146 NS-D2 링크는 글자 링크 모양(link-btn) · 점은 aria-hidden', await p.$$eval('#selCards .ns-links button', (bs) => bs.every((b) => b.classList.contains('link-btn'))) && await p.$$eval('#selCards .ns-links [aria-hidden="true"]', (d) => d.length === 2));
   await recv(p, { ...sel(1, 0), selfSelect: true, ids: ['plug'] }); // 플러그인이 만든 선택만 — 기준 없음
   await p.waitForTimeout(30);
   check('B.76 플러그인이 만든 선택만(기준 없음) → 할 일 두 버튼 잠금', (await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
@@ -534,7 +539,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   // 선택 탭에서 변수 탭으로 — 모든 로컬 컬렉션 · 전체 수(필터 없음)
   await p.click('#tabbtn-variables');
   await p.waitForTimeout(60);
-  check('9 선택 탭에서 변수 탭으로 — 모든 로컬 컬렉션 · 전체 수 · 라이브러리 항목 없음 · "{n}곳" 없음', JSON.stringify(await sideItems(p)) === JSON.stringify([['Semantic', '1'], ['Global', '4']]) && (await p.$('[data-key="side:lib"]')) === null && (await p.$$('#varTree .vr-n')).length === 0, JSON.stringify(await sideItems(p)));
+  check('9 선택 탭에서 변수 탭으로 — 모든 로컬 컬렉션 · 전체 수 · 라이브러리 항목 없음 · "{n}곳" 없음', JSON.stringify(await sideItems(p)) === JSON.stringify([['Global', '4'], ['Semantic', '1']]) && (await p.$('[data-key="side:lib"]')) === null && (await p.$$('#varTree .vr-n')).length === 0, JSON.stringify(await sideItems(p)));
   check('9 필터 줄 없음', (await p.$('#usesFilterBar')) === null && (await p.$('#usesFilterX')) === null);
   // 변수 탭에서 쓰는 변수 결과(내용이 바뀐 응답)가 와도 포커스 · 스크롤 그대로(B.98 VB-D5 — 변수 탭 목록은 표 상자가 스크롤한다)
   await p.click('#varSide [data-key="side:col:g"]');
@@ -1446,7 +1451,7 @@ const reenter = (p) => p.evaluate(() => {
   await recv(p, sel(0, 0));
   // 선택이 없을 때 화면별 안내(§4.1)
   await goTab(p, 'layer');
-  check('10 선택 없음 — 연결 화면 대신 첫 화면(선택 없음 안내)', (await visible(p, '#selHome')) && (await p.textContent('#selCards')).includes('Select layers on the canvas'));
+  check('10 선택 없음 — 연결 화면 대신 첫 화면(선택 없음 안내 — B.146 NS-D1)', (await visible(p, '#selHome')) && (await p.textContent('#selCards')).includes('Select layers to connect them to variables'));
   await goSub(p, 'rename');
   check('10 선택 없음 — 이름 정리 "캔버스에서 레이어를 선택하세요" + [← 돌아가기]', (await p.textContent('#renameEmpty')).includes('Select layers on the canvas') && (await p.textContent('#renameEmpty')).includes('← Back'));
   await recv(p, { ...sel(1, 0), scanned: 43, firstName: 'Card', ids: ['1:2'] });
@@ -1497,7 +1502,7 @@ const reenter = (p) => p.evaluate(() => {
   check('10 창 안 이동은 0회', (await count(p, 'GET_VAR_TABLE')) === base + 2);
   // 메뉴 열림 중 보류 → 닫으면 1번
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
-  await rightClick(p, '.vf-n[data-id="tx"]');
+  await rightClick(p, '.vf-n[data-id="g0"]');
   check('10 (메뉴 열림)', (await p.$('.ctx-menu')) !== null);
   await reenter(p);
   await p.waitForTimeout(500);
@@ -1541,7 +1546,7 @@ const reenter = (p) => p.evaluate(() => {
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   await p.waitForTimeout(450);
   await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { tx: { places: 1, layers: 1 } })); // 선택이 있으면 사용 수가 와야 목록이 나온다(§4.2)
-  await p.focus('.vf-n[data-id="tx"]');
+  await p.focus('.vf-n[data-id="g0"]');
   await p.keyboard.press('Enter'); // v4: 상세는 Enter(클릭은 연결)
   const hadModal = (await p.$('.modal')) !== null;
   await p.evaluate(() => document.getElementById('btnMinimize').click()); // 팝업 배경이 덮고 있어 직접 누른다
@@ -2337,8 +2342,17 @@ async function openEditList(opts = {}) {
   await recv(p, usageResult((await sent(p, 'SCAN_USAGE')).at(-1).reqId, { tx: { places: 8, layers: 5 } }));
   return p;
 }
+/** B.148 VK-D2 — 첫 컬렉션이 Global이 되어, 다른 컬렉션의 줄은 그 컬렉션을 사이드바에서 골라야 보인다. 줄이 없으면 컬렉션을 차례로 고른다. */
+async function showVarRow(p, id) {
+  if (await p.$(`#varTree [data-id="${id}"]`)) return;
+  for (const k of await p.$$eval('#varSide .vs-item[data-key^="side:col:"]', (e) => e.map((x) => x.dataset.key)).catch(() => [])) {
+    await p.click(`#varSide [data-key="${k}"]`);
+    if (await p.$(`#varTree [data-id="${id}"]`)) return;
+  }
+}
 /** v4 §4.6 — 상세는 Enter(클릭은 연결). 옛 "고치기…"는 없앴다 — 상세를 열고 이름 칸으로. */
 async function openDetailOf(p, id) {
+  await showVarRow(p, id);
   await p.focus(`#varTree [data-id="${id}"]`);
   await p.keyboard.press('Enter');
 }
@@ -2558,6 +2572,7 @@ async function saveAndGet(p) {
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: PCOLS, vars: PVARS });
+  await showVarRow(p, 'rc');
   await p.focus('#varTree [data-id="rc"]');
   await p.keyboard.press('Enter');
   await p.click('.modal button[aria-label="Choose a target for Light"]');
@@ -2595,6 +2610,7 @@ async function saveAndGet(p) {
   const p = await open(560, 'variables');
   await recv(p, PREREQ);
   await recv(p, { type: 'VAR_TABLE', collections: PCOLS, vars: PVARS });
+  await showVarRow(p, 'rc');
   await p.focus('#varTree [data-id="rc"]');
   await p.keyboard.press('Enter');
   await p.click('.modal button[aria-label="Choose a target for Light"]');
@@ -2839,6 +2855,7 @@ async function saveAndGet(p) {
   await p.click('#btnSubBack');
   await p.waitForTimeout(30);
   check('B.76 실행 중 기준 없음 → 할 일 [변수 만들기] 열림 · [이름 정리] 잠금', !(await locked(p, '#btnGoMake')) && (await locked(p, '#btnGoRename')));
+  check('B.146 NS-D3 만들기 실행 중 기준 없음 → 링크 줄 숨김 · 할 일 줄 보임 · 제목 그대로', (await p.$$('#selCards .ns-links')).length === 0 && (await visible(p, '#selTools')) && (await p.textContent('#selCards .sel-card .t')) === 'Select layers to connect them to variables');
   await p.click('#btnGoMake');
   await p.waitForTimeout(30);
   check('B.76 실행 중 기준 없음 → [변수 만들기]로 진행 화면에 다시 들어옴', (await visible(p, '#makeScreen')) && (await visible(p, '#btnMakeCancel')));
@@ -3557,7 +3574,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   const openNew = async (p) => { await p.click('#btnCreateVar'); await p.waitForTimeout(30); }; // V-F2 하단 [＋ 변수 만들기]
   const p = await varsPage(COLS, VARS);
   await openNew(p);
-  check('24 V-F2 새 변수 — 보고 있는 컬렉션(자동으로 고른 첫 컬렉션 S Semantic — VF-D23) · 무료 플러그인 Semantic이라 알림 줄', (await p.textContent('.modal dd.ed-plain')) === 'S Semantic' && (await visible(p, '.modal .ed-alert.paid')), await p.textContent('.modal dd.ed-plain'));
+  check('24 V-F2 새 변수 — 보고 있는 컬렉션(자동으로 고른 첫 컬렉션 G Global — VF-D23 · B.148 VK-D2) · 알림 줄 없음', (await p.textContent('.modal dd.ed-plain')) === 'G Global' && !(await visible(p, '.modal .ed-alert.paid')), await p.textContent('.modal dd.ed-plain'));
   // VF-D24 — 고친 것이 있어도 [취소]는 묻지 않고 닫음, Esc는 확인 줄
   await p.fill('.modal .ed-field input >> nth=0', 'color/y');
   await p.keyboard.press('Escape');
@@ -3590,6 +3607,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   // 플러그인이 거절(ERROR code 'paid') — 새 변수는 팝업 안 사유 줄
   await p.click('#varSide [data-key="side:col:g"]');
   await openNew(p);
+  await p.selectOption('.modal select.ed-type', 'FLOAT'); // B.148 VK-D3 — Global 타입 기본이 색
   await p.fill('.modal .ed-field input >> nth=0', 'spacing/20');
   await p.fill('.modal .ed-field input >> nth=1', '20');
   await p.click(saveSel);
@@ -3608,6 +3626,7 @@ const clearToast = (p) => p.evaluate(() => { const t = document.querySelector('#
   const pBusy = await varsPage(COLS, VARS);
   await pBusy.click('#varSide [data-key="side:col:g"]');
   await openNew(pBusy);
+  await pBusy.selectOption('.modal select.ed-type', 'FLOAT'); // B.148 VK-D3
   await pBusy.fill('.modal .ed-field input >> nth=0', 'spacing/4');
   await pBusy.fill('.modal .ed-field input >> nth=1', '4');
   await pBusy.click(saveSel);
@@ -4186,6 +4205,8 @@ for (const tier of ['paid', 'free']) {
     const hint = () => p.evaluate(() => ({ shown: !document.getElementById('varEmptyHint').hidden && document.getElementById('varEmptyHint').getClientRects().length > 0, text: document.getElementById('varEmptyHint').textContent, desc: document.getElementById('btnVarEmptyMake').getAttribute('aria-describedby') }));
     const h0 = await hint();
     check('B.120 VE-D2 기준 없음 — 주 버튼 잠김 · 안내 글 「선택이 없어요 — …」 · aria-describedby', (await locked(p, '#btnVarEmptyMake')) && h0.shown && h0.text === 'Nothing selected — select layers on the canvas' && h0.desc === 'varEmptyHint', JSON.stringify(h0));
+    const ns0 = await p.evaluate(() => { const l = document.querySelector('#varEmpty .ns-links'); return l && { prev: l.previousElementSibling?.id, center: l.classList.contains('is-center') && getComputedStyle(l).justifyContent === 'center', mt: getComputedStyle(l).marginTop, ks: Array.from(l.querySelectorAll('button')).map((b) => b.dataset.k).join(',') }; });
+    check('B.146 NS-D2b 기준 없음 — 빈 상태 안내 글 아래 같은 링크 줄(가운데 · 위 16)', !!ns0 && ns0.prev === 'varEmptyHint' && ns0.center && ns0.mt === '16px' && ns0.ks === 'nsCreate,nsImport,nsPalette', JSON.stringify(ns0));
     // VE-D4 — Toast는 아래 줄 위 + 12(52)
     await p.evaluate(() => document.getElementById('btnVarEmptyMake').click()); // aria-disabled는 Playwright가 누르지 않음
     await p.waitForTimeout(80);
@@ -4195,6 +4216,7 @@ for (const tier of ['paid', 'free']) {
     await p.waitForTimeout(40);
     const h1 = await hint();
     check('B.120 VE-D2 기준 생김 — 풀림 · 안내 글 숨김 · aria-describedby 없음', !(await locked(p, '#btnVarEmptyMake')) && !h1.shown && h1.desc === null, JSON.stringify(h1));
+    check('B.146 NS-D2b 기준 생김 — 링크 줄 없어짐', (await p.$$('#varEmpty .ns-links')).length === 0);
     // VE-D4 — 포커스 순서: 탭 패널 → 주 버튼 → [＋ 변수 만들기]
     await p.focus('#tab-variables');
     await p.keyboard.press('Tab');
@@ -4218,6 +4240,36 @@ for (const tier of ['paid', 'free']) {
   await p.waitForTimeout(60);
   const r = await p.evaluate(() => { const b = document.getElementById('varEmptyFoot').getBoundingClientRect(); return { l: Math.round(b.left), w: Math.round(b.width), win: innerWidth }; });
   check('B.120 VE-D3 큰 창 — 빈 상태 아래 줄 최대 560 · 가운데', r.w === 560 && Math.abs(r.l - (r.win - 560) / 2) <= 1, JSON.stringify(r));
+  await p.close();
+}
+
+/* ---------- B.146 선택 없음 글자 링크 — 누른 뒤 가는 곳(ia-v4 §2.20 NS-D4 · NS-D5) ---------- */
+{
+  const p = await open(560, 'select');
+  await recv(p, { ...PREREQ, tierVars: 0, otherVars: 0 });
+  const h3 = () => p.evaluate(() => document.querySelector('.modal h3')?.textContent ?? null);
+  // 목록을 받기 전에 누르면 변수 탭으로 가고, 팝업은 목록을 받은 뒤 연다
+  await p.click('#selCards [data-k="nsImport"]');
+  await p.waitForTimeout(30);
+  const before = await h3();
+  check('B.146 NS-D4 [Import JSON] → 변수 탭 · 목록 받기 전엔 팝업 미룸', (await p.getAttribute('#tabbtn-variables', 'aria-selected')) === 'true' && before === null, String(before));
+  await recv(p, { type: 'VAR_TABLE', collections: [], vars: [] });
+  await p.waitForTimeout(40);
+  check('B.146 NS-D4 목록을 받으면 가져오기 팝업 열림', (await h3()) === 'Import from JSON', String(await h3()));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(40);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(30);
+  await p.click('#selCards [data-k="nsCreate"]');
+  await p.waitForTimeout(40);
+  check('B.146 NS-D4 [Create variable] → 변수 탭 · 새 변수 팝업', (await p.getAttribute('#tabbtn-variables', 'aria-selected')) === 'true' && (await p.$$('.modal')).length === 1 && (await p.$$('.modal .ed-plain')).length >= 1);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(40);
+  await p.click('#tabbtn-select');
+  await p.waitForTimeout(30);
+  await p.click('#selCards [data-k="nsPalette"]');
+  await p.waitForTimeout(40);
+  check('B.146 NS-D4 [Brand palette] → 도구 탭 › 브랜드 팔레트', (await p.getAttribute('#tabbtn-tools', 'aria-selected')) === 'true' && (await visible(p, '#toolPalette')));
   await p.close();
 }
 
@@ -5822,7 +5874,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   const NONE3 = ['bg', 'text', 'border'].map((k) => ({ name: `color/${k}/default`, light: L('color/gray/0', '#FFFFFF'), dark: null, state: 'none' }));
   // 플러그인 Semantic 없음 → 전제 띠 · 잠금 · 알림 띠 숨김
   await darkReply({ hasSemantic: false, rows: NONE3 });
-  check('40 DARK_LIST{hasSemantic: false} → 띠 dark.prereqNoVars · [다크 만들기] 잠금 · 알림 띠 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — create some in “Selection” first' && (await locked(p, '#btnGenDark')) && (await p.$eval('#darkNotice', (e) => e.hidden)), await p.textContent('#darkPrereq .prereq-text'));
+  check('40 DARK_LIST{hasSemantic: false} → 띠 dark.prereqNoVars · [다크 만들기] 잠금 · 알림 띠 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — import JSON or select layers' && (await locked(p, '#btnGenDark')) && (await p.$eval('#darkNotice', (e) => e.hidden)), await p.textContent('#darkPrereq .prereq-text'));
   await reread();
   await darkReply({ rows: NONE3 });
   check('40 DARK_LIST{none 3개 · hasDarkMode} → #darkNotice dark.unfilled · 잠금 없음 · 전제 띠 숨김', (await p.textContent('#darkNotice')) === '3 Semantic without Dark — press “Create Dark”' && (await visible(p, '#darkNotice')) && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereq')));
@@ -6670,7 +6722,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
   // 상태 2 — 그 글을 제목으로 하는 카드 하나 + 할 일 줄 · 머리 없음
   const s2 = await p.$eval('#selCards', (c) => ({ n: c.querySelectorAll(':scope > .sel-card').length, top: !!c.querySelector(':scope > .sel-card.top #selTools'), head: !!c.querySelector('.sel-card-head'), t: c.querySelector('.sel-card .t')?.textContent }));
-  check('33 상태 2 — 카드 하나("캔버스에서 레이어를 선택하세요") + 할 일 줄 · 머리 없음', s2.n === 1 && s2.top && !s2.head && s2.t === 'Select layers on the canvas', JSON.stringify(s2));
+  check('33 상태 2 — 카드 하나("Select layers to connect them to variables") · 할 일 줄 숨김(B.146 NS-D3) · 머리 없음', s2.n === 1 && s2.top && !(await visible(p, '#selTools')) && !s2.head && s2.t === 'Select layers to connect them to variables', JSON.stringify(s2));
   await recv(p, { ...sel(1, 0), scanned: 40, ids: ['1:2'] });
   await p.waitForTimeout(450);
   const ap = (await sent(p, 'APPLY')).at(-1);
@@ -7506,10 +7558,10 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, { type: 'DARK_LIST', reqId: rd2.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
   await p.waitForTimeout(30);
   const pos = await p.evaluate(() => ({ t: document.querySelector('#darkPrereq .prereq-text').getBoundingClientRect().bottom, l: document.getElementById('darkPrereqGotoCreate').getBoundingClientRect().top }));
-  check('S-6c1 DARK_LIST{hasSemantic: false} → dark.prereqNoVars · [선택 탭으로 →] 글 아래 줄 · 목록 숨김 · 잠금', (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — create some in “Selection” first' && (await visible(p, '#darkPrereqGotoCreate')) && (await p.textContent('#darkPrereqGotoCreate')) === 'Selection tab →' && pos.l >= pos.t && !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await locked(p, '#btnGenDark')), JSON.stringify(pos));
+  check('S-6c1 DARK_LIST{hasSemantic: false} → dark.prereqNoVars · [Import JSON →] 글 아래 줄(B.146 NS-D6) · 목록 숨김 · 잠금', (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — import JSON or select layers' && (await visible(p, '#darkPrereqGotoCreate')) && (await p.textContent('#darkPrereqGotoCreate')) === 'Import JSON →' && pos.l >= pos.t && !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await locked(p, '#btnGenDark')), JSON.stringify(pos));
   await p.click('#darkPrereqGotoCreate');
   await p.waitForTimeout(30);
-  check('S-6c1 [선택 탭으로 →] → 선택 탭', (await p.getAttribute('#tabbtn-select', 'aria-selected')) === 'true' && (await visible(p, '#tab-select')));
+  check('B.146 NS-D6 [Import JSON →] → 변수 탭(목록을 받으면 가져오기 팝업)', (await p.getAttribute('#tabbtn-variables', 'aria-selected')) === 'true' && (await visible(p, '#tab-variables')));
   // 도구 탭으로 돌아옴 — 다크 화면 그대로 · 다시 읽기
   await p.click('#tabbtn-tools');
   await p.waitForTimeout(30);
@@ -8118,6 +8170,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk0.reqId, reason: 'none' });
   await p.waitForTimeout(30);
   check('B.106 막힘 none → "캔버스에서 Frame 하나를 선택하세요" · [분석] 잠금(툴팁 같은 글)', (await p.textContent('#cgFrameRow')) === 'Select a frame on the canvas' && (await p.getAttribute('#btnCgAnalyze', 'title')) === 'Select a frame on the canvas');
+  check('B.146 NS-D9 막힘 none → 줄 아래 다음 할 일 한 줄', (await visible(p, '#cgPickHint')) && (await p.textContent('#cgPickHint')) === 'Inner frames become components and sets');
   await recv(p, { type: 'SELECTION_STATE', count: 2, scanned: 2, bindable: 0, capped: false });
   const pk1 = await lastOf('CG_PEEK');
   await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
@@ -8125,6 +8178,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk2.reqId, frame });
   await recv(p, { type: 'CG_PEEK_RESULT', reqId: pk1.reqId, reason: 'multi' }); // 늦은 지난 답
   await p.waitForTimeout(30);
+  check('B.146 NS-D9 Frame을 고르면 안내 줄 숨김', !(await visible(p, '#cgPickHint')));
   check('B.106 선택이 바뀌면 다시 읽음 · 지난 번호의 늦은 답은 버림 · 줄 "이름 · FRAME · 레이어 n개 · w × h"',
     pk2.reqId > pk1.reqId && (await p.textContent('#cgFrameRow')) === 'Card / Product / LargeFRAME · 11 layers · 320 × 400' && (await p.getAttribute('#btnCgAnalyze', 'aria-disabled')) === null);
   for (const [reason, text] of [['multi', 'Only one frame can be analyzed'], ['tooMany', 'Too many layers — the limit is 2,000'], ['error', 'Couldn\'t read the selection — select again']]) {
@@ -10002,7 +10056,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.focus('#bindTree [data-tkey][tabindex="0"]');
     await recv(p, { ...sel(0, 0), count: 0, ids: [] });
     await p.waitForTimeout(60);
-    check('B.16 D2 (나) 연결 화면에서 선택 풀림 → [변수 만들기]', (await visible(p, '#selHome')) && (await foc(p)) === 'btnGoMake', await foc(p));
+    check('B.16 D2 (나) 연결 화면에서 선택 풀림 → 카드의 [Create variable] 링크(B.146 NS-D5)', (await visible(p, '#selHome')) && (await foc(p)) === 'nsCreate', await foc(p));
     await p.close();
   }
   {
@@ -10432,7 +10486,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await recv(p, { ...sel(0, 0), ids: [] });
     await p.waitForTimeout(60);
     const a = await tools(p);
-    check('B.117 VM-D1 기준 없음 — 오른쪽 정렬 · 글자만큼 폭 · lg 32 · [변수 만들기][이름 정리] · 둘 다 잠김 · 「할 일」 글 · 줄 목록 없음', JSON.stringify(a.k) === '["todo-make","todo-rename"]' && a.lock.every(Boolean) && a.h.every((h) => h === 32) && a.w.every((w) => w < 160) && Math.abs(a.right - a.boxRight) <= 1 && !a.txt.includes('할 일') && (await p.$('#selToolsHead, .sel-tools.rows')) === null, JSON.stringify(a));
+    check('B.117 VM-D1 기준 없음(B.146 NS-D3로 바뀜) — 할 일 줄 숨김 · 잠금 유지 · 대신 카드 안 글자 링크 셋', JSON.stringify(a.k) === '["todo-make","todo-rename"]' && a.lock.every(Boolean) && a.h.every((h) => h === 0) && !(await visible(p, '#selTools')) && (await p.$$('#selCards .sel-card .ns-links button')).length === 3 && (await p.$('#selToolsHead, .sel-tools.rows')) === null, JSON.stringify(a));
     await p.close();
   }
   // VM-D2 · VM-D3 · VM-D5 · VM-D6 — 상태 6 만들기 카드
@@ -10714,6 +10768,14 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.click('.modal .m-foot button');
   await p.waitForTimeout(30);
   check('B.128 [Back] → ① · 칸의 글 그대로', (await p.inputValue('.modal textarea')) === '{ "a": ');
+  // B.142 SE-D4 — 64겹 넘는 JSON → 같은 빨강 띠 "This file is nested too deeply to read." · [Back]만(멈추지 않음)
+  await p.fill('.modal textarea', '{"a":'.repeat(20000) + '1' + '}'.repeat(20000));
+  await p.click('[data-import="read"]');
+  await p.waitForTimeout(60);
+  const deep = await p.textContent('.modal .ux.danger').catch(() => '');
+  check('B.142 SE-D4 깊은 JSON — 빨강 띠 "This file is nested too deeply to read." · [Back]만', deep.trim() === 'This file is nested too deeply to read.' && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Back' && (await sent(p, 'IMPORT_PREVIEW')).length === 0, deep);
+  await p.click('.modal .m-foot button');
+  await p.waitForTimeout(30);
   const json = JSON.stringify({ $metadata: { tokenSetOrder: ['global', 'semantic'] }, global: { color: { primary: { 500: { $value: '#3B82F6', $type: 'color' } } } }, semantic: { bg: { default: { $value: '{color.primary.500}', $type: 'color' } } } });
   await p.fill('.modal textarea', json);
   check('B.128 글을 넣으면 [Read] 풀림', (await p.getAttribute('[data-import="read"]', 'aria-disabled')) !== 'true');
@@ -10859,6 +10921,14 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await recv(p, { type: 'AV_STATE', reqId: pk.reqId, reason: 'setErrors' });
   await p.waitForTimeout(30);
   check('B.130 막힘 — 점선 글 · Set 줄 숨김 · 왼쪽 수 없음', (await visible(p, '#avEmpty')) && !(await visible(p, '#avBody')) && (await p.$eval('#avEmptyText', (e) => e.textContent)) === "Fix the set's variant names in Figma first" && (await p.$eval('#avFootCount', (e) => e.textContent)) === '');
+  check('B.146 NS-D9 막힘이 none이 아니면 안내 줄 없음', !(await visible(p, '#avNoneHint')));
+  {
+    await recv(p, { type: 'SELECTION_STATE', count: 0, nodes: [] });
+    await p.waitForTimeout(30);
+    await recv(p, { type: 'AV_STATE', reqId: (await sent(p, 'AV_PEEK')).at(-1).reqId, reason: 'none' });
+    await p.waitForTimeout(30);
+    check('B.146 NS-D9 아무것도 안 고름(none) → 둘째 줄 "Its variants then line up in a labeled grid"', (await visible(p, '#avNoneHint')) && (await p.textContent('#avNoneHint')) === 'Its variants then line up in a labeled grid');
+  }
   const props = [{ name: 'Size', values: ['S', 'M'] }, { name: 'Type', values: ['Primary', 'Ghost', 'Link'] }, { name: 'State', values: ['Default', 'Hover', 'Pressed'] }];
   const variants = [];
   let i = 0;
@@ -10935,6 +11005,29 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(30);
     await p.screenshot({ path: `${process.env.SHOT_DIR}/b130-arrange.png` });
   }
+  await p.close();
+}
+
+/* ---------- B.142 SE-D3 escapeHtml 따옴표 — 이름에 " · ' 가 든 변수가 별칭 고르개(.ed-onm)에 같은 글로 ---------- */
+{
+  const DC = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm', tierWhy: { kind: 'owned' } },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l', tierWhy: { kind: 'owned' } },
+  ];
+  const DV = [
+    { id: 'q1', name: 'spacing/a"b', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '4' } }, scopes: [], description: '' },
+    { id: 'q2', name: "spacing/it's", collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '8' } }, scopes: [], description: '' },
+    { id: 'gp', name: 'spacing/gap', collectionId: 's', type: 'FLOAT', values: { l: { kind: 'alias', aliasId: 'q1', aliasName: 'spacing/a"b' } }, scopes: [], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(40);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  const names = await p.$$eval('.vf-ced .ed-picker [role="option"] .ed-onm', (e) => e.map((x) => x.textContent));
+  check('B.142 SE-D3 이름의 따옴표 — 별칭 고르개 줄이 같은 글(a"b · it\'s) · &quot; 같은 글자 안 보임', names.includes('a"b') && names.includes("it's") && !names.some((n) => n.includes('&')), JSON.stringify(names));
   await p.close();
 }
 
