@@ -10714,6 +10714,14 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.click('.modal .m-foot button');
   await p.waitForTimeout(30);
   check('B.128 [Back] → ① · 칸의 글 그대로', (await p.inputValue('.modal textarea')) === '{ "a": ');
+  // B.142 SE-D4 — 64겹 넘는 JSON → 같은 빨강 띠 "This file is nested too deeply to read." · [Back]만(멈추지 않음)
+  await p.fill('.modal textarea', '{"a":'.repeat(20000) + '1' + '}'.repeat(20000));
+  await p.click('[data-import="read"]');
+  await p.waitForTimeout(60);
+  const deep = await p.textContent('.modal .ux.danger').catch(() => '');
+  check('B.142 SE-D4 깊은 JSON — 빨강 띠 "This file is nested too deeply to read." · [Back]만', deep.trim() === 'This file is nested too deeply to read.' && (await p.$$eval('.modal .m-foot button', (e) => e.map((b) => b.textContent))).join('|') === 'Back' && (await sent(p, 'IMPORT_PREVIEW')).length === 0, deep);
+  await p.click('.modal .m-foot button');
+  await p.waitForTimeout(30);
   const json = JSON.stringify({ $metadata: { tokenSetOrder: ['global', 'semantic'] }, global: { color: { primary: { 500: { $value: '#3B82F6', $type: 'color' } } } }, semantic: { bg: { default: { $value: '{color.primary.500}', $type: 'color' } } } });
   await p.fill('.modal textarea', json);
   check('B.128 글을 넣으면 [Read] 풀림', (await p.getAttribute('[data-import="read"]', 'aria-disabled')) !== 'true');
@@ -10935,6 +10943,29 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.waitForTimeout(30);
     await p.screenshot({ path: `${process.env.SHOT_DIR}/b130-arrange.png` });
   }
+  await p.close();
+}
+
+/* ---------- B.142 SE-D3 escapeHtml 따옴표 — 이름에 " · ' 가 든 변수가 별칭 고르개(.ed-onm)에 같은 글로 ---------- */
+{
+  const DC = [
+    { id: 'g', name: 'Global', tier: 1, modes: [{ modeId: 'm', name: 'Mode 1' }], defaultModeId: 'm', tierWhy: { kind: 'owned' } },
+    { id: 's', name: 'Semantic', tier: 2, modes: [{ modeId: 'l', name: 'Light' }], defaultModeId: 'l', tierWhy: { kind: 'owned' } },
+  ];
+  const DV = [
+    { id: 'q1', name: 'spacing/a"b', collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '4' } }, scopes: [], description: '' },
+    { id: 'q2', name: "spacing/it's", collectionId: 'g', type: 'FLOAT', values: { m: { kind: 'number', text: '8' } }, scopes: [], description: '' },
+    { id: 'gp', name: 'spacing/gap', collectionId: 's', type: 'FLOAT', values: { l: { kind: 'alias', aliasId: 'q1', aliasName: 'spacing/a"b' } }, scopes: [], description: '' },
+  ];
+  const p = await open(560, 'variables');
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: DC, vars: DV });
+  await p.click('#varSide [data-key="side:col:s"]');
+  await p.waitForTimeout(40);
+  await p.click('[data-key="m:l|gp"]');
+  await p.waitForTimeout(60);
+  const names = await p.$$eval('.vf-ced .ed-picker [role="option"] .ed-onm', (e) => e.map((x) => x.textContent));
+  check('B.142 SE-D3 이름의 따옴표 — 별칭 고르개 줄이 같은 글(a"b · it\'s) · &quot; 같은 글자 안 보임', names.includes('a"b') && names.includes("it's") && !names.some((n) => n.includes('&')), JSON.stringify(names));
   await p.close();
 }
 
