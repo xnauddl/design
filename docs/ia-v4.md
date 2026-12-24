@@ -1108,6 +1108,25 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **AD-D8 바꾸지 않는 것.** 사용자 컬렉션의 계층 판단(13.3) · 연결 후보 순서(§2.9 S2-P4–S2-P6) · 같은 역할 표시가 둘 이상일 때 첫 것(13.2) · 라이브러리 컬렉션 · 사용자가 변수 탭에서 직접 하는 고치기 · 무료 규칙(F1–F10 — 단 F10의 "플러그인 Semantic"이 표시 있는 것만이 되어, 무료 사용자가 물어볼 `Semantic`에 새 변수를 만드는 것은 잠기지 않는다: 사용자 컬렉션이므로 F9 기본 컬렉션 규칙도 건너뛰지 않음).
 - **AD-D9 키 · 메시지 · 파일.** 새 키 `list.adoptTwo` · `list.adoptOne` · `list.adoptUse` · `list.adoptUseOne` · `list.adoptKeep` · `list.adoptUsed` · `list.adoptKept` · `op.adopt` · `dark.prereqAdopt` · `dark.gotoAdopt`. 새 메시지 `ADOPT_COLLECTIONS` → `ADOPT_RESULT`, 필드 `VAR_TABLE.adopt` · `DARK_LIST.adoptSemantic`. 새 표시 figma.root `dsl.adoptKeep`. 파일: `tiers.ts`(`pickOwned` — 이름 갈래 지움) · `collectionRoles.ts`(`ensureOwnedCollection` 이름 · 새 `adoptCandidates(cols)` · `adoptCollections(use)`) · `hiddenScopes.ts`(되돌리기 함수 내보내기) · `code.ts`(`collectVarTable` · `ADOPT_COLLECTIONS` · `DARK_LIST`) · `themeApply.ts`(`darkList`의 `adoptSemantic`) · `messages.ts` · `ui.ts`(띠 · OPS · Toast · Dark 전제 한 모습) · `ui.html`(`#adoptNotice`) · `i18n.ts`. 테스트: 목 fixture 중 이름 `Global` · `Semantic`에 기대던 것(`darkFixture` 등 — 표시 없이 만듦)은 표시를 달도록 고친다(동작 테스트는 그대로 통과해야 함). 새 테스트: 표시 없는 `Global` → 플러그인 Global 아님 · 만들기가 `DSL Global`을 만들고 사용자 `Global` 값 · 용도 그대로 · Use → 표시 · 그 뒤 거기에 씀 · Keep → `dsl.adoptKeep` · 띠 없음 · 숨긴 용도 되돌림 · ⌘Z 묶음 · 이름 `Global`이 없으면 `Global`로 만듦 · 플러그인 Global이 이미 있으면 같은 이름 사용자 `Global`은 물어보지 않음 · F2 잠금이 사용자 `Semantic`에 걸리지 않음. `verify-bind-flow`: 변수 탭 띠 글 둘 · 링크 · `ADOPT_COLLECTIONS{use}` · 결과 Toast · 다시 읽기 · Dark 전제 `dark.prereqAdopt`.
 
+### 2.25 모드가 되는 요금제 안내 · JSON light 기본 세트 (B.156, 2026-12-23 사용자 결정)
+
+계기: 게시 전 사용 흐름 점검(`/mnt/project-files/flow-audit/flow-audit-2026-12-23.md` #2 · #5). ② Figma Starter(무료) 요금제는 변수 모드를 더할 수 없다(Figma 공식 도움말 — 모드는 Professional · Education · Organization · Government · Enterprise, 2026-12-23 사용자 확인). 그래서 [Create Dark] · [Create Light] · B.153 마지막 단계 · JSON 모드 세트가 누른 **뒤에야** "Couldn't add Dark mode — Your Figma plan may not allow more modes"로 실패하고, 소개 페이지에도 이 조건이 없다. ⑤ JSON에 기본 세트 없이 `semantic-light` + `semantic-dark`만 있으면 `semantic-light`가 `light` **모드 세트**로 읽혀(`setRole` `importers.ts` 91 — `{계층}-{키}`) 두 세트의 줄이 모두 "Not in the base set"(`import.rsNoBase`)으로 거절된다. 결정: 2026-12-23 사용자 — Q2 A′(회색 한 줄 · 버튼을 잠그지 않음 · 모드가 2개 이상인 컬렉션이 이미 있는 파일에서는 숨김 · 요금제 이름 다섯 모두) · Q5(기본 세트가 없을 때 `{계층}-light`를 기본으로 — 세트 이름 `light`는 지금도 기본) · 대략 시안 `/mnt/project-files/b154/rough/v2/b154-rough-v2.png` 그림 1의 회색 줄 · 4a · 4b(「시안대로」). 2026-12-24 사용자: 등록 글(`store/figma-listing.md`) 안내는 게시 때 다른 문구와 함께 정리하므로 **이번 범위에서 뺀다** — 플러그인 화면과 소개 페이지만. 규칙 PL-D1–PL-D4 · JS-D1–JS-D3.
+
+**앞서는 규칙:** `docs/json-import.md` §3.4 3(`light` 포함은 기본 세트 — 조각 꼴) · §3.7(모드 세트 잎은 기본 세트에 같은 이름이 있을 때만 — 사유 `rsNoBase`) · §9 받아들임의 "모드 세트로 읽는 이름은 `{global|semantic}-{키}`"보다 앞선다(구현 PR에서 그 줄에 "B.156 ia-v4 §2.25로 바뀜"을 단다 — 부록 B.156).
+
+**요금제 안내(Q2 A′):**
+- **PL-D1 판정 — "모드 있는 파일".** 로컬 변수 컬렉션 중 모드가 **2개 이상**인 것이 하나라도 있으면 그 파일은 모드를 쓸 수 있는 요금제로 보고 안내를 숨긴다(플러그인은 요금제를 직접 알 수 없다 — 추정 판정. Starter에서 예전 요금제 때 만든 모드가 남은 파일은 숨김 — 받아들임). 라이브러리 컬렉션은 보지 않는다. 플러그인이 보내는 값 새 필드 `multiMode: boolean` — `DARK_LIST` · `IMPORT_PREVIEW_RESULT`에 싣는다(읽을 때마다 새로 판정, 저장하지 않음).
+- **PL-D2 다크 화면 회색 한 줄.** 다크 화면(유료 — 잠금 화면 `#toolLock`에는 없음) 안내 글 `.pal-hint` 바로 아래에 새 줄 `#darkPlanNote`: 새 키 `dark.planNote` **"Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise"**(`font-size-sm` · `--color-text-secondary` — 경고 색 아님 · 카드 아님, 시안 그림 1). 보이는 조건: `DARK_LIST`를 받았고 `multiMode`가 거짓일 때(전제 띠 · 알림 띠와 함께 보일 수 있음 — 이 줄은 `#darkNotice` · `#darkPrereq`와 다른 요소라 B.154 · B.157의 띠와 겹치지 않는다). 읽기 전 · 읽기 실패 · `multiMode` 참이면 숨김. [Create Dark] · [Create Light]는 잠그지 않는다 — Starter에서 누르면 지금처럼 실패 Toast(`dark.errAddMode` + `dark.errAddModePlan`). 글은 13단어로 EN-P5(10단어)를 넘는다 — 요금제 이름 다섯을 빼면 Education 등이 빠진다는 사용자 지적(2026-12-23)에 따른 예외(B.152 DM-D2와 같은 꼴).
+- **PL-D3 JSON 미리보기 회색 한 줄.** 가져오기 팝업 ③ 미리보기에서 **모드 줄**(`row.mode`가 있는 New · Different 줄 — Can't import · Same은 세지 않음)이 1개 이상이고 `multiMode`가 거짓이면, 요약 줄 · `import.proNote`(있으면) 아래 회색 한 줄 새 키 `import.planNote` **"Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise"**(`import.proNote`와 같은 회색 정보 줄 모양 — 잠금 아님, 시안 4a). 모드 줄을 잠그거나 끄지 않는다 — 가져오기에서 모드를 못 더하면 지금처럼 그 줄이 `import.failMode`로 실패 결과에 든다. EN-P5 예외는 PL-D2와 같다. ③c · ④에서도 그대로 보인다(③ 본문 위쪽 줄과 같음).
+- **PL-D4 소개 페이지.** `site/index.html` Free and Pro 절의 라이선스 안내 줄(`p.note` "One license key works…") 위에 한 줄 `p.note`: **"Dark mode and JSON mode sets need a Figma plan with variable modes — Professional, Education, Organization, Government or Enterprise. Figma's free Starter plan can't add modes."** 등록 글은 고치지 않는다(2026-12-24 사용자). B.153 팔레트 화면 · 만들기 마법사 다크 단계에는 안내를 더하지 않는다(실패 글은 지금처럼).
+
+**JSON light 기본 세트(Q5):**
+- **JS-D1 `{계층}-light`는 기본 세트가 없을 때 기본.** `parseImport`가 세트 역할(§3.4)을 모두 정한 뒤, 계층마다 그 계층의 **기본 세트**(역할의 mode가 없음)가 파일에 하나도 없고 이름이 정확히 `{계층}-light`(소문자로 — `semantic-light` · `global-light`)인 모드 세트가 있으면 그 세트를 그 계층의 기본 세트로 바꿔 읽는다(그 잎의 mode = 없음). 기본 세트가 하나라도 있으면 지금처럼 `light` 모드 세트다(기존 파일 결과가 바뀌지 않게 — 예 `semantic` + `semantic-light` + `semantic-dark`는 그대로). `theme/light` 같은 조각 꼴은 지금도 기본(§3.4 3)이라 바뀌지 않는다. 세트 순서 · 덮기(§3.2)는 바꾼 역할로 센다(`keyOf`가 바뀐 mode로 — 같은 이름이 다른 기본 세트에 있으면 뒤 세트가 이긴다).
+- **JS-D2 기본 세트가 없는 계층의 모드 줄 — 사유 글만 바꿈(시안 4b).** JS-D1 뒤에도 그 계층에 기본 세트가 하나도 없으면(예 `semantic-dark`만) 그 계층의 모드 세트 잎은 지금처럼 Can't import이고, 사유만 새 키 `import.rsNoBaseSet` **"Add a light or base set"**(지금 `import.rsNoBase` "Not in the base set" 자리). 기본 세트가 있는데 그 이름만 없으면 지금처럼 `import.rsNoBase`. 가져오기 쓰기의 `rsNoBase`(기본 변수가 그사이 사라짐 — `applyImport`)는 그대로.
+- **JS-D3 바꾸지 않는 것.** 모드 이름 · 모드 칸 맞추기(JI-D5 — B.154 DU-D6의 `darkModeOf` 포함) · 계층 판정 · 무료 규칙 · 미리보기 묶음 · 결과 글.
+
+**키 · 메시지 · 파일:** 새 키 `dark.planNote` · `import.planNote` · `import.rsNoBaseSet`. 필드 `DARK_LIST.multiMode` · `IMPORT_PREVIEW_RESULT.multiMode`. 파일: `importers.ts`(`parseImport` JS-D1 · JS-D2) · `importIo.ts`(`previewImport`가 `multiMode`) · `themeApply.ts`(`darkList` `multiMode`) · `code.ts` · `messages.ts` · `ui.ts`(`#darkPlanNote` · 미리보기 줄) · `ui.html` · `i18n.ts` · `site/index.html` · `docs/json-import.md`(§3.4 · §3.7 · §8 키 표 · §9). 테스트: `test/importers.test.mjs` — `semantic-light` + `semantic-dark`(기본 없음) → light가 기본 · dark 줄이 그 모드 · `semantic` + `semantic-light` → 지금처럼 light 모드 세트 · `global` + `semantic-light` + `semantic-dark` · `semantic-dark`만 → `rsNoBaseSet` · 기본 있고 이름만 없음 → `rsNoBase`. 목: `multiMode`(모드 1개 컬렉션만 → 거짓 · 2개 컬렉션 하나 → 참). `verify-bind-flow`: 다크 화면 `#darkPlanNote` 보임/숨김 · 미리보기 `import.planNote`(모드 줄 있음/없음 · `multiMode`).
+
 ## 3. 구조
 
 ```
@@ -9601,6 +9620,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
 - [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [x] 실기(사용자, Figma — 2026-12-23 048f222: ① ② ③–⑨ 통과 · 「b.143 병합」, ⑩은 없는 글꼴 레이어를 만들 수 없어 Figma 목 테스트 `test/mergeIo-figma.test.mjs`로 대신 확인): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)
+
+### B.156 모드 요금제 안내 · JSON light 기본 세트 (2026-12-23 사용자 결정 — Q2 A′ · Q5 · §2.25 PL-D1–PL-D4 · JS-D1–JS-D3. 등록 글은 뺌(2026-12-24). 번호는 B.155 다음 · 구현은 B.154 병합 · 정밀 시안 확인 뒤)
+
+- [ ] 명세: §2.25 · 이 부록 · `docs/json-import.md` 줄 표시 — 코드 대조 검토 중대 0
+- [ ] `docs/json-import.md` §3.4 3 · §3.7 · §9 줄에 "B.156 ia-v4 §2.25로 바뀜" 달기 · §8 키 표에 새 키
+- [ ] 정밀 시안: 다크 화면 회색 줄(보임 · 숨김) · 미리보기 회색 줄 · `semantic-light` + `semantic-dark` 미리보기 · `semantic-dark`만 Can't 사유
+- [ ] 구현 · `dist/` · 소개 페이지 한 줄
+- [ ] 테스트 · verify-bind-flow
+- [ ] 4검사 · 스크린샷
+- [ ] 실기: ① 모드 1개 파일 다크 화면 회색 줄 · 모드 2개 컬렉션이 있으면 없음 ② JSON `semantic-light` + `semantic-dark` → New 줄 · Dark 줄 ③ `semantic-dark`만 → "Add a light or base set"
 
 ### B.155 사용자 "Global" · "Semantic" 이어받기 막기 (2026-12-23 사용자 결정 — Q7 A · Q8 A · §2.24 AD-D1–AD-D9. 번호는 B.154 다음 · 구현은 B.154 병합 · 정밀 시안 확인 뒤)
 
