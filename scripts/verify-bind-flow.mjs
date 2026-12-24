@@ -11231,6 +11231,106 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   await p.close();
 }
 
+/* ---------- B.155 이어받기 묻기 띠 · B.156 요금제 회색 줄(ia-v4 §2.25 · §2.26) ---------- */
+{
+  const p = await open(560, 'variables');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await recv(p, PREREQ);
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS, adopt: { names: ['Global', 'Semantic'] } });
+  await p.waitForTimeout(40);
+  const band = await p.evaluate(() => { const b = document.getElementById('adoptNotice'); const m = document.querySelector('.vl-main'); const first = [...m.children].find((e) => e.offsetParent !== null); return { first: first?.id, text: document.getElementById('adoptText').textContent, use: document.getElementById('btnAdoptUse').textContent, keep: document.getElementById('btnAdoptKeep').textContent, role: b.getAttribute('role') }; });
+  check('B.155 AD-D3 띠 — .vl-main 맨 위 · 두 이름 글 · [Use them with the plugin] [Keep as mine] · role=status', (await visible(p, '#adoptNotice')) && band.first === 'adoptNotice' && band.text === '“Global” and “Semantic” weren\'t made by this plugin, so it won\'t change them.' && band.use === 'Use them with the plugin' && band.keep === 'Keep as mine' && band.role === 'status', JSON.stringify(band));
+  const nc = await nestedCards(p);
+  check('B.155 카드 안 카드 0 — 띠', nc.length === 0, nc.join(' · '));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'b155-band.png') });
+  await p.click('#btnAdoptUse');
+  await p.waitForTimeout(20);
+  const ad = (await sent(p, 'ADOPT_COLLECTIONS')).at(-1);
+  check('B.155 AD-D4 [Use them] → ADOPT_COLLECTIONS{use: true}', ad?.use === true, JSON.stringify(ad));
+  await recv(p, { type: 'ADOPT_RESULT', reqId: ad?.reqId, use: true, names: ['Global', 'Semantic'] });
+  await p.waitForTimeout(30);
+  check('B.155 AD-D4 Toast "“Global” and “Semantic” now work with the plugin"', (await toastText(p)) === '“Global” and “Semantic” now work with the plugin', await toastText(p));
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(30);
+  check('B.155 다시 읽은 표에 adopt 없음 → 띠 숨김', !(await visible(p, '#adoptNotice')));
+  // 한 이름 — 글 · 단추 글이 단수
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS, adopt: { names: ['Semantic'] } });
+  await p.waitForTimeout(30);
+  check('B.155 AD-D3 한 이름 — "“Semantic” wasn\'t made…" · [Use it with the plugin]', (await p.textContent('#adoptText')) === '“Semantic” wasn\'t made by this plugin, so it won\'t change it.' && (await p.textContent('#btnAdoptUse')) === 'Use it with the plugin', await p.textContent('#adoptText'));
+  await p.click('#btnAdoptKeep');
+  await p.waitForTimeout(20);
+  const ak = (await sent(p, 'ADOPT_COLLECTIONS')).at(-1);
+  check('B.155 AD-D4 [Keep as mine] → ADOPT_COLLECTIONS{use: false}', ak?.use === false, JSON.stringify(ak));
+  await recv(p, { type: 'ADOPT_RESULT', reqId: ak?.reqId, use: false, names: ['Semantic'] });
+  await p.waitForTimeout(30);
+  check('B.155 AD-D4 Toast "Kept as yours — the plugin uses its own collections"', (await toastText(p)) === 'Kept as yours — the plugin uses its own collections', await toastText(p));
+  // 다크 화면 — 아직 고르지 않은 Semantic → 전제 띠 글 + 링크 하나 · 요금제 회색 줄
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS, adopt: { names: ['Semantic'] } });
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(20);
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  check('B.156 PL-D2 목록 받기 전 — 요금제 줄 숨김', !(await visible(p, '#darkPlanNote')));
+  let rd = (await sent(p, 'READ_DARK_LIST')).at(-1);
+  await recv(p, { type: 'DARK_LIST', reqId: rd.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [], adoptSemantic: true, multiMode: false });
+  await p.waitForTimeout(30);
+  check('B.155 AD-D6 전제 띠 "“Semantic” isn\'t linked…" · 링크 [Variables →] 하나', (await p.textContent('#darkPrereq .prereq-text')) === '“Semantic” isn\'t linked to the plugin — choose in Variables' && (await visible(p, '#darkPrereqGotoAdopt')) && (await p.textContent('#darkPrereqGotoAdopt')) === 'Variables →' && !(await visible(p, '#darkPrereqGotoPalette')) && !(await visible(p, '#darkPrereqGotoCreate')), await p.textContent('#darkPrereq .prereq-text'));
+  const pn = await p.evaluate(() => { const n = document.getElementById('darkPlanNote'); const h = document.querySelector('#toolDark .pal-hint:not(.dk-plan)'); const pr = document.getElementById('darkPrereq'); return { t: n.textContent, belowHint: !h || n.getBoundingClientRect().top >= h.getBoundingClientRect().bottom, abovePrereq: n.getBoundingClientRect().bottom <= pr.getBoundingClientRect().top + 1 }; });
+  check('B.156 PL-D2 요금제 회색 줄 — 글 · 안내 아래 · 전제 띠 위', (await visible(p, '#darkPlanNote')) && pn.t === 'Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise' && pn.belowHint && pn.abovePrereq, JSON.stringify(pn));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'b155-dark.png') });
+  await p.click('#darkPrereqGotoAdopt');
+  await p.waitForTimeout(30);
+  check('B.155 AD-D6 [Variables →] → 변수 탭', (await p.getAttribute('#tabbtn-variables', 'aria-selected')) === 'true');
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS, adopt: { names: ['Semantic'] } });
+  await p.waitForTimeout(40);
+  check('B.155 AD-D6 표를 받으면 포커스 = [Use it with the plugin]', (await p.evaluate(() => document.activeElement?.id)) === 'btnAdoptUse', await p.evaluate(() => document.activeElement?.id));
+  // 모드 2개 컬렉션이 있으면 요금제 줄 숨김
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(30);
+  rd = (await sent(p, 'READ_DARK_LIST')).at(-1);
+  await recv(p, { type: 'DARK_LIST', reqId: rd.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [], multiMode: true });
+  await p.waitForTimeout(30);
+  check('B.156 PL-D1 multiMode → 요금제 줄 숨김 · 전제 띠는 B.157 링크 둘', !(await visible(p, '#darkPlanNote')) && (await visible(p, '#darkPrereqGotoPalette')) && !(await visible(p, '#darkPrereqGotoAdopt')));
+  // PL-D2b 만들기 화면 [Dark mode] 툴팁
+  const tip = await p.evaluate(() => document.getElementById('makeOptDark').closest('[title]')?.getAttribute('title') ?? '');
+  check('B.156 PL-D2b 만들기 [Dark mode] 줄 툴팁 = dark.planNote', tip === 'Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise', tip);
+  // PL-D3 · JS-D2 가져오기 미리보기
+  await p.click('#tabbtn-variables');
+  await recv(p, { type: 'VAR_TABLE', collections: COLS, vars: VARS });
+  await p.waitForTimeout(30);
+  const importWith = async (multiMode, rows) => {
+    await p.click('#btnHeadImport');
+    await p.waitForTimeout(30);
+    await p.fill('.modal textarea', JSON.stringify({ global: { color: { a: { $value: '#ffffff', $type: 'color' } } } }));
+    await p.click('[data-import="read"]');
+    await p.waitForTimeout(30);
+    const pv = (await sent(p, 'IMPORT_PREVIEW')).at(-1);
+    await recv(p, { type: 'IMPORT_PREVIEW_RESULT', reqId: pv.reqId, rows, multiMode });
+    await p.waitForTimeout(40);
+  };
+  const W = { t: 'color', r: 1, g: 1, b: 1, a: 1 };
+  const MR = [
+    { id: 'n1', group: 'new', name: 'bg/default', tier: 'semantic', mode: null, modeName: null, kind: 'COLOR', value: W },
+    { id: 'n2', group: 'new', name: 'bg/default', tier: 'semantic', mode: 'dark', modeName: 'Dark', kind: 'COLOR', value: W, addsMode: true },
+    { id: 'b1', group: 'bad', name: 'fg/default', tier: 'semantic', mode: 'dark', modeName: 'Dark', kind: 'COLOR', reason: { key: 'import.rsNoBaseSet' } },
+  ];
+  await importWith(false, MR);
+  const plan = await p.$eval('[data-import="planNote"]', (e) => e.textContent).catch(() => null);
+  check('B.156 PL-D3 모드를 더할 줄 + 모드 없는 파일 → 회색 줄 "Mode rows need a Figma plan…"', plan === 'Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise', String(plan));
+  const bad = await p.evaluate(() => [...document.querySelectorAll('.modal .import-bad')].map((e) => e.textContent));
+  check('B.156 JS-D2 Can\'t 사유 "Add a light or base set"', bad.includes('Add a light or base set'), JSON.stringify(bad));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, 'b156-import.png') });
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  await importWith(true, MR);
+  check('B.156 PL-D3 multiMode → 회색 줄 없음', (await p.$$('[data-import="planNote"]')).length === 0);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(30);
+  await importWith(false, MR.map((r) => ({ ...r, addsMode: undefined })));
+  check('B.156 PL-D3 모드를 더할 줄이 없으면 회색 줄 없음', (await p.$$('[data-import="planNote"]')).length === 0);
+  await p.close();
+}
+
 await browser.close();
 if (fails.length) {
   console.error(`\n✗ ${fails.length}건 실패`);

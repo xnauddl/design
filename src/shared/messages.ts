@@ -357,6 +357,7 @@ export type UiToCode = (
   | { type: 'GENERATE_LIGHT_MODE' }
   /** B.104 [별칭 맞추기](ia-v3 13.7 UA-D6). */
   | { type: 'FIX_USER_ALIASES' }
+  | { type: 'ADOPT_COLLECTIONS'; reqId?: number; use: boolean } // B.155 AD-D4
   /** B.154 DU-D7 — Dark로 쓸 모드 고르기(모드 id) · null = 새 Dark 모드 더하기. */
   | { type: 'PICK_DARK_MODE'; modeId: string | null }
 ) & { reqId?: number };
@@ -368,7 +369,7 @@ export type CodeToUi = (
   | { type: 'EXTRACT_RESULT'; tokens: DraftToken[]; warnings: string[]; selection: number; reqId?: number; boundUses?: Record<string, Record<string, number>>; brandPick?: string } // 상태 이름(ia-v3 12.13)
   // UX5: 실시간 선택 동기화 — 선택 수·하위 요소 수·바인딩 후보 수(capped: 스캔 상한 도달).
   | { type: 'SELECTION_STATE'; count: number; scanned: number; bindable: number; capped: boolean; selfSelect?: boolean; firstName?: string; ids?: string[] } // selfSelect: 플러그인이 만든 선택 변경(미리보기 유지)
-  | { type: 'VAR_TABLE'; collections: VarCollection[]; vars: VarRow[]; /** B.104 별칭 맞추기 띠의 수(UA-D7 — 없으면 0). */ aliasFix?: number }
+  | { type: 'VAR_TABLE'; collections: VarCollection[]; vars: VarRow[]; /** B.104 별칭 맞추기 띠의 수(UA-D7 — 없으면 0). */ aliasFix?: number; /** B.155 AD-D3 물어볼 컬렉션 이름(없으면 필드 없음). */ adopt?: { names: string[] } }
   // 변수 고치기 응답 — applied: 바꾼 것('name' 또는 modeId), 순서대로. 변수 표는 따로 보내지 않는다(UI가 다시 읽는다).
   | { type: 'VARIABLE_APPLIED'; reqId: number; applied: number; skipped: number; skipReasons: Record<string, number>; name: string; changed?: number } // applied · skipped = 레이어 수 · changed = 값이 바뀐 레이어 수(없으면 0 — ia-v4 §4.7 S-4)
   | { type: 'VARIABLE_CREATED'; reqId: number; id: string }
@@ -383,7 +384,7 @@ export type CodeToUi = (
   | { type: 'APPLY_RESULT'; bound: number; skipped: number; reasons: Record<string, number>; newRoles?: number; preview?: boolean; cancelled?: boolean; candidates?: BindCandidate[]; nodes?: BindNode[]; skips?: BindSkip[]; skipLayers?: Record<string, number>; reqId?: number; counts?: Record<string, Record<string, number>>; textStylesApplied?: number; textStylesSkipped?: number; mains?: MainUnitInfo[]; mainsBound?: string[]; created?: number; make?: { kind: string; value: string | number; alpha?: number; by: Record<string, number> }[]; swapped?: number } // created: 만든 변수 수(APPLY_SELECTED만 — ia-v4 §2.9c B.69, 재사용은 세지 않음) · swapped: Global에서 바꾼 자리 수(실제 연결만 — ia-v4 §2.9a) · mains: 함께 걸은 선택 밖 메인 단위 · mainsBound: 실제로 붙인 메인 단위 id(ia-v3 §2.11 11번). candidates/nodes: 미리보기 트리(#6·#13), skips: 사유별 레이어(상한까지). APPLY_SELECTED 결과면 skipped/reasons/skips = 연결 직전 다시 확인에서 건너뛴 자리('already-bound'·'deleted-var'·'styled'·'changed'·'error', 속성 단위)
   | { type: 'PROGRESS'; op: 'bind' | 'link' | 'unused' | 'unused-delete' | 'import' | 'merge-read' | 'merge-check' | 'merge'; done: number; total: number } // UX6: 진행률. 'bind' = 찾기(APPLY), 'link' = 연결(APPLY_SELECTED, 300곳씩), 'unused' · 'unused-delete' = 안 쓰는 변수 읽기 · 다시 확인(페이지 단위, total 0 = 불러오는 중)
   | { type: 'UNUSED_VARS'; reqId: number; items: { id: string; kind: 'none' | 'chain' }[]; pages: number; layers: number; cancelled?: true }
-  | { type: 'IMPORT_PREVIEW_RESULT'; reqId: number; rows: ImportRow[] }
+  | { type: 'IMPORT_PREVIEW_RESULT'; reqId: number; rows: ImportRow[]; /** 모드 2개 이상 컬렉션이 있음(B.156 PL-D1). */ multiMode?: boolean }
   | { type: 'IMPORT_RESULT'; reqId: number; created: number; updated: number; skipped: number; failed: { name: string; reason: ImportReason }[]; canceled: number }
   | { type: 'VARIABLES_DELETED'; reqId: number; deleted: number; skipped: number; failed: number; cancelled?: true }
   | { type: 'RENAME_RESULT'; changes: RenameChange[]; nodes: RenameNode[]; applied: boolean; reqId?: number } // nodes: 선택형 트리(#13)용 전체 서브트리
@@ -419,7 +420,7 @@ export type CodeToUi = (
   | { type: 'CG_APPLY_FIXED'; reqId?: number; originalId: string; result: 'done' | 'restore' | 'gone' | 'deleteFail' }
   | { type: 'CG_MAP_VARS'; reqId?: number; vars: CgVarInfo[] }
   | { type: 'CG_THUMBS_RESULT'; reqId?: number; items: { id: string; png?: Uint8Array }[] } // png 없음 = 찍지 못함
-  | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[]; /** 후보가 여럿이고 고르기 전(B.154 DU-D7). */ pick?: { modes: { modeId: string; name: string }[] } }
+  | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[]; /** 후보가 여럿이고 고르기 전(B.154 DU-D7). */ pick?: { modes: { modeId: string; name: string }[] }; /** 모드 2개 이상 컬렉션이 있음(B.156 PL-D1). */ multiMode?: boolean; /** 물어볼 Semantic이 있음(B.155 AD-D6). */ adoptSemantic?: true }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }
   | { type: 'COLLECTIONS'; collections: CollectionInfo[] }
@@ -511,6 +512,7 @@ export type CodeToUi = (
   | { type: 'PICK_DARK_MODE_RESULT'; error?: string }
   /** B.104 [별칭 맞추기] 결과(UA-D6) — written = 쓴 역할 수 · added = 새 Global 스텝 수. */
   | { type: 'USER_ALIAS_RESULT'; written: number; added: number; error?: string }
+  | { type: 'ADOPT_RESULT'; reqId?: number; use: boolean; names: string[] } // B.155 AD-D4
   | { type: 'DELETED_UNBOUND'; reqId: number; unbound: number; failed: number; failReasons: Record<string, number> }
   | { type: 'ERROR'; message: string; op?: string; reqId?: number; code?: 'name' | 'paid' | 'deleted' | 'changed' }
 ) & { reqId?: number }; // op: 실패한 UiToCode 종류(상태 라우팅용), code: 새 변수 · 복제의 이름 거절 · 유료(무료의 플러그인 Semantic 컬렉션 — §4.9 F2) · 지워짐 // op: 실패한 UiToCode 종류(상태 라우팅용)

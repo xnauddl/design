@@ -266,6 +266,9 @@
     /* B.104 별칭 맞추기 띠(ia-v4 §4.6) — 변수 탭 오른쪽 목록 맨 위 · 테두리 없음(§2.8) */
     .alias-fix { margin: 0; padding: var(--space-1) var(--space-2); display: flex; align-items: center; gap: var(--space-2); }
     .alias-fix[hidden] { display: none; }
+    .adopt-notice { margin: 0; padding: var(--space-2) var(--space-3); } /* B.155 AD-D3 — 변수 탭 오른쪽 칸 맨 위 */
+    .adopt-notice .dn-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-1); }
+    .adopt-notice .dn-links button { padding: 0; font-size: var(--font-size-md); }
     .alias-fix .af-ico { flex: none; display: inline-flex; }
     .alias-fix .af-text { flex: 1 1 auto; min-width: 0; }
     .alias-fix .ds-btn { flex: none; }
@@ -573,6 +576,7 @@
     #tsTree .vchip .vl, #makeTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
     #tsFamily { width: 180px; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    .pal-hint.dk-plan[hidden] { display: none; } /* B.156 PL-D2 */
     /* 스타일 → 변수(ia-v4 §4.11b — B.127) — 안내 줄 오른쪽 [Read again] · 글자 속성 줄(들여쓰기 12 · 이름 회색 · 스위치 없음) · 요약 */
     .stv-hint { display: flex; align-items: center; gap: var(--space-2); }
     .stv-hint .grow { flex: 1; }
@@ -1260,6 +1264,7 @@
     <div class="vl-split">
       <div class="vl-side" id="varSide" role="tree" data-i18n-aria-label="list.sideAria" aria-label="Collections and groups"></div>
       <div class="vl-main">
+        <div id="adoptNotice" class="dark-notice adopt-notice" role="status" hidden><div id="adoptText"></div><div class="dn-links"><button class="link ds-btn--link" id="btnAdoptUse" type="button"></button><button class="link ds-btn--link" id="btnAdoptKeep" type="button" data-i18n="list.adoptKeep">Keep as mine</button></div></div>
         <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><i data-ds-icon="triangle-alert"></i></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Connects the mismatched side to the variable that fits the color. Names and palette values don't change.">Match aliases</button></div>
         <div class="var-tree" id="varTree"></div>
         <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 edit · Enter details · Space connect</span>
@@ -1351,7 +1356,7 @@
           <span class="lab" data-i18n="make.after">After creating</span>
           <label class="inline"><input type="checkbox" id="makeOptLink" checked /> <span data-i18n="make.optLink">Connect now</span></label>
           <label class="inline"><input type="checkbox" id="makeOptRename" /> <span data-i18n="make.optRename">Rename layers</span></label>
-          <label class="inline"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
+          <label class="inline" data-i18n-title="dark.planNote" title="Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
         </div>
         <div class="make-act">
           <span class="muted make-count" id="makeCount"></span>
@@ -1429,9 +1434,10 @@
     <!-- 다크 모드(§4.11a S-6c1 ③-a · T-D19 비교 목록) -->
     <div id="toolDark" hidden>
       <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.">Connects Semantic to Global steps for Dark</div>
+      <div class="pal-hint dk-plan" id="darkPlanNote" hidden data-i18n="dark.planNote">Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
-      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><div class="dk-prereq-links" id="darkPrereqLinks"><button class="link ds-btn--link" id="darkPrereqGotoPalette" type="button" data-i18n="dark.gotoPalette">Brand palette →</button><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button></div><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
+      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><div class="dk-prereq-links" id="darkPrereqLinks"><button class="link ds-btn--link" id="darkPrereqGotoPalette" type="button" data-i18n="dark.gotoPalette">Brand palette →</button><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button><button class="link ds-btn--link" id="darkPrereqGotoAdopt" type="button" hidden data-i18n="dark.gotoAdopt">Variables →</button></div><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
       <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
