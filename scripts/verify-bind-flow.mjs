@@ -308,7 +308,7 @@ const sideAria = (p) => p.$eval('#varSide [aria-selected="true"]', (e) => e.data
   await p.click('.vf-n[data-id="sp8"]');
   check('9 클릭 연결 진행 중 → 쓰기 잠금 사유 · 요청 없음', (await sent(p, 'APPLY_VARIABLE')).length === 2 && (await toastText(p)).includes('Wait for “Connect variable” to finish'), await toastText(p));
   await recv(p, { type: 'VARIABLE_APPLIED', reqId: av2.reqId, applied: 0, skipped: 2, skipReasons: { 'no-prop': 2 }, name: 'radius/4' });
-  check('9 하나도 못 붙임 → "선택한 레이어에 radius/4을 붙일 곳이 없어요"', (await toastText(p)) === 'No spots to connect in the selection: radius/4');
+  check('9 하나도 못 붙임 → "선택한 레이어에 radius/4을 붙일 곳이 없어요"', (await toastText(p)) === "Can't connect here");
   // 키보드(V-F1 — grid): ← → 같은 줄 옆 칸 · ↑ ↓ 같은 열 위 · 아래 줄(경로 머리 건너뜀)
   await p.focus('.vf-n[data-id="g0"]');
   await p.keyboard.press('ArrowRight');
@@ -4356,7 +4356,7 @@ for (const tier of ['paid', 'free']) {
   // 0개 연결 문장은 바뀌지 않음
   await p.click('.vf-n[data-id="g0"]');
   await recv(p, { type: 'VARIABLE_APPLIED', reqId: (await sent(p, 'APPLY_VARIABLE')).at(-1).reqId, applied: 0, skipped: 1, skipReasons: { 'no-prop': 1 }, name: 'color/gray/0', changed: 0 });
-  check('S-4 0개 연결 문장 그대로', (await toastText(p)) === 'No spots to connect in the selection: color/gray/0', await toastText(p));
+  check('S-4 0개 연결 문장 그대로', (await toastText(p)) === "Can't connect here", await toastText(p));
   // "다른 곳에 연결"(target) 길도 같은 문장
   await rightClick(p, '.vf-n[data-id="sp8"]');
   await p.keyboard.press('ArrowRight');
@@ -10644,27 +10644,9 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     const p = await openMake();
     const footH = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--foot-h'));
     const realH = () => p.evaluate(() => `${Math.round(document.querySelector('#makeFoot').getBoundingClientRect().height)}px`);
-    check('B.116 A 글자 줄 모두 꺼짐 → 만들 수 아래 "글자 줄은 꺼져 있어 이번에 만들지 않아요"', (await visible(p, '#makeTextOff')) && (await p.textContent('#makeTextOff')) === 'Text rows are off — not created this time');
-    check('B.116 A 안내 줄은 .make-act 아래 형제 줄', await p.evaluate(() => document.querySelector('#makeTextOff').previousElementSibling?.classList.contains('make-act')));
-    check('B.116 A --foot-h = 아래 고정 줄 실제 높이(안내 줄 포함)', (await footH()) === (await realH()), `${await footH()} vs ${await realH()}`);
-    const h1 = await footH();
-    await p.click('#makeTree [data-tkey="gk:text"] .bv-switch');
-    await p.waitForTimeout(60);
-    check('B.116 A 글자 줄을 켜면 안내 없음 · --foot-h 다시 잼', !(await visible(p, '#makeTextOff')) && (await footH()) === (await realH()) && (await footH()) !== h1, `${h1} → ${await footH()} (${await realH()})`);
-    await p.click('#makeTab-semantic');
-    await p.waitForTimeout(40);
-    await p.click('#makeTab-global');
-    await p.click('#makeTree [data-tkey="gk:text"] .bv-switch');
-    await p.waitForTimeout(60);
-    await p.click('#makeTab-semantic');
-    await p.waitForTimeout(40);
-    check('B.116 A 다른 탭(Semantic)에서도 보임(아래 줄은 탭 공통)', await visible(p, '#makeTextOff'));
+    check('B.161 DK-S15 글자 줄 모두 꺼짐 → 글자 꺼짐 안내 줄 없음(#makeTextOff 요소도 없음)', (await p.$('#makeTextOff')) === null && !(await p.evaluate(() => document.body.innerText.includes('Text rows are off'))));
+    check('B.161 DK-S15 --foot-h = 아래 고정 줄 실제 높이', (await footH()) === (await realH()), `${await footH()} vs ${await realH()}`);
     check('B.116 A 카드 안 카드 없음', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
-    await p.close();
-  }
-  {
-    const p = await openMake({ 'font-size/16': { state: 'manual' } });
-    check('B.116 A 글자 줄이 모두 잠김(직접 만든 변수) → 안내 없음', !(await visible(p, '#makeTextOff')));
     await p.close();
   }
   // B — 잠금 글

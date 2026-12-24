@@ -1658,7 +1658,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     .make-act { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); min-height: 36px; }
     .make-act .grow { flex: 1 1 auto; }
     .make-act > button { flex: 0 0 auto; }
-    .make-textoff { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .make-count { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: normal; word-break: keep-all; min-width: 0; flex: 0 1 auto; }
     .make-prog { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 auto; min-width: 0; font-size: var(--font-size-sm); }
     .make-prog .bar { height: 4px; display: block; }
@@ -2045,7 +2044,6 @@ button.ds-tag { border: 0; cursor: pointer; }
           <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">Create variables</button>
         </div>
         <!-- 글자 꺼짐 안내(ia-v4 §4.3 B.116 S5-D6) — .make-act 아래 새 줄(카드 아님) -->
-        <div class="muted make-textoff" id="makeTextOff" hidden data-i18n="make.textOffNote">Text rows are off — not created this time</div>
       </div>
    </div>
   </section>
@@ -2494,7 +2492,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "apply.changedValue": " \xB7 value changed",
     "apply.skipped": " \xB7 {m} skipped",
     "apply.undo": " \xB7 {undo} to undo",
-    "apply.none": "No spots to connect in the selection: {name}",
+    "apply.none": "Can't connect here",
+    // B.161 DK-S16 — 짧게(이름 · 이유는 토스트 tip)
     "apply.otherKind": "Couldn't pick a property for this variable",
     "apply.failed": "Couldn't connect \u2014 try again",
     "apply.elsewhere": "Connect elsewhere",
@@ -3458,8 +3457,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
     "make.countGR": "{g} Global \xB7 {r} Semantic",
     "make.countStyles": " \xB7 {t} text {t#style|styles}",
-    "make.textOffNote": "Text rows are off \u2014 not created this time",
-    // B.116 S5-D6 — 만들기 아래 줄
     "make.tagHas": "Exists",
     "make.tagHasTip": "A variable with this name exists \u2014 only its value changes",
     "make.tagReuse": "Reused",
@@ -14337,16 +14334,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     return (_a3 = mkTsNames.get(tsSig(s))) != null ? _a3 : s.name;
   };
   var mkTypoOn = () => mkGlobalsOn().some((tk) => mkKind(tk) === "text");
-  function syncTextOffNote(showResults) {
-    var _a3;
-    const el2 = $2("makeTextOff");
-    const show = !showResults && !mkRunning && mkReady() && mkTokens.some((tk) => mkKind(tk) === "text" && !mkLocked(tk)) && !mkTypoOn();
-    if (el2.hidden === !show) return;
-    el2.hidden = !show;
-    if (show) el2.title = (_a3 = el2.textContent) != null ? _a3 : "";
-    syncFootShadow();
-    placeToast();
-  }
   var mkTsIsOn = (sig) => {
     var _a3;
     return (_a3 = mkTsUser.get(sig)) != null ? _a3 : mkTypoOn();
@@ -15046,7 +15033,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     $2("makeProg").hidden = !mkRunning;
     $2("makeCount").hidden = mkRunning;
     run.hidden = mkRunning;
-    syncTextOffNote(showResults);
     if (showResults) {
       run.textContent = t("common.close");
       setLock(run, null);

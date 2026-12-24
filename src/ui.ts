@@ -2693,19 +2693,6 @@ const mkStatusOpt = (): { brandPick?: string; boundUses: Record<string, Record<s
 const mkTsName = (s: TextStyleSpec): string => mkTsNames.get(tsSig(s)) ?? s.name;
 /** ① Global 동기화 — 켠 Global 글자(Typography) 줄이 하나라도 있나. 저장하지 않고 늘 지금 Global 탭 상태로 계산한다. */
 const mkTypoOn = (): boolean => mkGlobalsOn().some((tk) => mkKind(tk) === 'text');
-/**
- * 글자 꺼짐 안내(ia-v4 §4.3 "글자 꺼짐 안내" · B.116 S5-D6) — 결과 · 실행 중이 아니고 읽을 준비가 됐고, 잠기지 않은 글자 줄이 있고 모두 꺼졌을 때만.
- * 보임이 바뀌면 아래 고정 줄 높이가 바뀌므로 --foot-h · Toast 자리를 다시 잰다(고정 줄은 body 크기를 바꾸지 않는다).
- */
-function syncTextOffNote(showResults: boolean): void {
-  const el = $('makeTextOff');
-  const show = !showResults && !mkRunning && mkReady() && mkTokens.some((tk) => mkKind(tk) === 'text' && !mkLocked(tk)) && !mkTypoOn();
-  if (el.hidden === !show) return;
-  el.hidden = !show;
-  if (show) el.title = el.textContent ?? '';
-  syncFootShadow();
-  placeToast();
-}
 /** 텍스트 스타일 줄이 켜졌나 — ② 개별 선택이 있으면 그 값, 없으면 ①. ③ 무료 제한은 `mkTsOnList` · 줄 그리기가 지킨다. */
 const mkTsIsOn = (sig: string): boolean => mkTsUser.get(sig) ?? mkTypoOn();
 const mkTsOnList = (): TextStyleSpec[] => (isPaid ? mkTs.filter((s) => mkTsIsOn(tsSig(s))) : []);
@@ -3323,7 +3310,6 @@ function renderMakeFoot(showResults: boolean): void {
   $('makeProg').hidden = !mkRunning;
   $('makeCount').hidden = mkRunning;
   run.hidden = mkRunning;
-  syncTextOffNote(showResults);
   if (showResults) {
     run.textContent = t('common.close');
     setLock(run, null);

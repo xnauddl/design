@@ -3080,7 +3080,8 @@
     "apply.changedValue": " \xB7 value changed",
     "apply.skipped": " \xB7 {m} skipped",
     "apply.undo": " \xB7 {undo} to undo",
-    "apply.none": "No spots to connect in the selection: {name}",
+    "apply.none": "Can't connect here",
+    // B.161 DK-S16 — 짧게(이름 · 이유는 토스트 tip)
     "apply.otherKind": "Couldn't pick a property for this variable",
     "apply.failed": "Couldn't connect \u2014 try again",
     "apply.elsewhere": "Connect elsewhere",
@@ -4044,8 +4045,6 @@
     // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
     "make.countGR": "{g} Global \xB7 {r} Semantic",
     "make.countStyles": " \xB7 {t} text {t#style|styles}",
-    "make.textOffNote": "Text rows are off \u2014 not created this time",
-    // B.116 S5-D6 — 만들기 아래 줄
     "make.tagHas": "Exists",
     "make.tagHasTip": "A variable with this name exists \u2014 only its value changes",
     "make.tagReuse": "Reused",
