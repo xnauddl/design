@@ -1026,10 +1026,12 @@ Instance Swap
 | Frame 13–16 | 131:2551 · 2562 · 2570 · 2580 | Hug · 폭 166 · 166 · 166 · **136** | 글 묶음 "Frame 12" = 가로 **FIXED** · 세로 HUG · 폭 118 · 118 · 118 · **88** · 글은 모두 FILL | Frame 12 폭이 Fixed로 다름 → 내용 크기 칸 아님 → ⑥ 아님 |
 | container 1–4 | 131:2670 · 2678 · 2686 · 2694 | 280×360 Fixed · 모두 같음 | 사진(IMAGE 채움) 2곳(배경 사각형 · Ellipse 10)이 카드마다 다름 · "Frame 41" 모두 FIXED 86 · 제목 글 FILL 86, container 3만 **FIXED 102**(131:2692 "Levino gene") | 제목 크기가 Fixed로 다름(부모 같음) → ⑥ 아님 |
 - 그래서 네 장을 모두 하나로 묶을지는 ⑪(Q4)에서 정한다.
+- 더 읽은 값(2026-12-24 스레드 · 읽기만): 사진 사각형 위치가 카드마다 다르다 — container 1 `y −30` · container 3 `y −60`(크기 280×420 같음). "Levino gene"은 `x −8` · 폭 102로 Frame 41(86)보다 넓다. Frame 16 "Check out" 높이 22는 다른 제목과 같다.
 
 **결정(2026-12-24 사용자 「B.159 모두 A」):**
 - **CG59-D1(Q1 A)** **사진 차이**(같은 경로 레이어의 보이는 IMAGE 채움이 멤버마다 다름)는 아이콘 차이처럼 **속성 차이 근거**로 센다. **글만** 다른 묶음은 지금 그대로다(VAR-005 · GROUP-006 — 근거가 모자라면 각자 단일, 근거 2+면 축 없는 보류).
 - **CG59-D2(Q2 A · 코디네이터가 고쳐 쓴 안)** **내용이 만든 크기 차이**(Hug와, Hug 때문에 달라진 부모를 따라간 Fill)는 "같은 틀"로 본다 — ⑥ 조건 · 충돌 판정에서 막지 않는다. **직접 정한 크기(Fixed)가 다르면** 지금처럼 크기 차이(Variant 쪽)다.
+- **CG59-D4(Q4 B — 2026-12-24 사용자, 모양 바뀜 설명을 보고 고름)** **글 크기 차이**(⑪)는 Fixed여도 같은 틀로 보고 네 장을 모두 Component 하나로 묶는다. 4 적용 때 그 카드의 안쪽 크기는 **기본 카드에 맞춰진다**(Frame 16 136 → 166 · "Levino gene" 102 → 86 — 두 줄이 될 수 있음). 모양이 바뀌는 카드는 만들기 · 적용 전에 화면에 보인다(⑤ · 문구와 자리는 정밀 시안에서 확인).
 - **CG59-D3(Q3 A)** Figma에는 사진용 Component 속성이 없다. 사진은 속성으로 만들지 않고, 화면에는 줄 꼬리 "Photos per instance"와 속성 표의 회색 안내 줄(속성 아님)로만 알린다. 4 적용 때 Instance마다 원본 사진(채움 전체 — crop 포함)을 덮어쓴다.
 
 **① 사진 차이 — 새 필드 `image`(ⓒ 셋째 줄 · VAR-008 개정)**
@@ -1056,16 +1058,17 @@ Instance Swap
   |---|---|---|
   | Hug 부모 + Fill 글 | 카드(Hug) › 글 묶음(Hug) › "Location"(Fill) · 설명(Hug) | 글 묶음 · "Location" · 카드 폭 차이 모두 내용 차이 → 같은 틀 |
   | 카드 루트가 Hug | 카드(Hug) › 글(Hug) | 같은 틀 |
-  | 카드 루트가 서로 다른 Fixed | 카드 320 · 280(Fixed) | 루트 `size`는 내용 크기 칸 아님 → 지금처럼(⑥ 아님 · 이름 축 없으면 축 없는 보류) |
-- 쓰는 곳: 내용 크기 칸은 ⓐ **흩어짐 판정에서 뺀다**(충돌을 만들지 않음) ⓑ **⑥ 조건에서 뺀다**(③). ⓒ 근거(지지)는 **지금처럼 센다** — 그래서 글만 다르고 Hug 폭만 다른 묶음은 지금처럼 근거 2(부모 + 크기)로 축 없는 보류에 남는다(CG59-D1 "글만은 그대로"). ⓓ "차이" 줄도 지금처럼 `size`로 보인다.
+  | 카드 루트가 서로 다른 Fixed | 카드 320 · 280(Fixed) | 루트 `size`는 내용 · 글 크기 칸 아님 → 지금처럼(⑥ 아님 · 이름 축 없으면 축 없는 보류) |
+  | 글만 감싼 Frame이 Fixed로 다름(실제 Frame 13–16) | Frame 12 118 · 88(FIXED) · 루트 Hug 166 · 136 | ⑪ 글 크기 칸 → 같은 틀(Q4 B) |
+- 쓰는 곳: 내용 크기 칸은 ⑪ 글 크기 칸에 들고 **⑥ 조건에서만 뺀다**(③). 흩어짐 판정 · 근거(지지)는 **지금처럼 센다** — 그래서 글만 다르고 Hug 폭만 다른 묶음은 지금처럼 근거 2(부모 + 크기)로 축 없는 보류에 남는다(CG59-D1 "글만은 그대로"). ⓓ "차이" 줄도 지금처럼 `size`로 보인다.
 
 **③ Component 하나 조건(§3.9 ⑥ 개정)**
-- 조건: 근거 2개 이상 · 충돌 0 · 이름 축 0 · ③ 색 축 조건 안 맞음 · 속성 차이(글 · 내용 크기 칸 빼고)가 **1칸 이상이고 모두 `icon` 또는 `image`**.
+- 조건: 근거 2개 이상 · 충돌 0 · 이름 축 0 · ③ 색 축 조건 안 맞음 · 속성 차이(글 · ⑪ 글 크기 칸 빼고)가 **1칸 이상이고 모두 `icon` 또는 `image`**.
 - 그러면 지금 swap 묶음(`status 'swap'` · `draftKind 'swap'` · 단위 kind `single` · `swapMembers`)과 **같은 길**로 간다. Icon 자리(§3.9 ④)는 `icon` 칸이 있을 때만 생긴다 — `image`만 다르면 Icon Component · Swap 속성 없이 Component 하나다(`iconSlots` 빈 목록 · `swapMembers[].iconKeys` = `{}`).
 - 데이터: `CgGroup.photoRels?: string[]`(`image` 칸의 상대 경로 · 나무 순서) → 단위 `photoPaths?: LayerPath[]`(`makeSwapUnit`). 둘 다 ⑥(swap) 묶음에만 둔다.
 - 사용자 두 화면의 기대: ⓐ Frame 13–16 → "Frame 13 × 4" · Swap Icon(아이콘 3종 — 15 · 16은 같은 달력) · Text Title · Text Body(§3.9 ④-N · ④-T). ⓑ container 1–4 → "container 1 × 4" · Text 줄(④-T — 이름은 ④-N) · 사진 줄(⑤). 둘 다 근거 = 부모 경로 + 속성 차이(아이콘 · 사진, 그리고 크기) · 처음부터 켬(§3.9 ⑥ 추천).
-- 바뀌지 않는 것: 이름 축 Set · ③ 색 축 Set(사진이 달라도 Set — 사진은 Variant마다 자기 멤버 사진 그대로) · 지금 ⑥으로 나오던 묶음 · 글만 다른 묶음 · Fixed 크기가 다른 묶음.
-- 바뀌는 것(의도): 지금 축 없는 보류였던 묶음 가운데 남는 차이가 아이콘 · 사진 · 내용 크기뿐인 것 → Component 하나. 내용 크기 칸 때문에 충돌(흩어짐)로 보류였던 묶음 → 충돌 아님(그다음 판정은 지금 규칙). 근거가 1이라 각자 단일이던 묶음 가운데 사진이 다른 것 → 근거 2가 되어 묶음 판정으로 간다.
+- 바뀌지 않는 것: 이름 축 Set · ③ 색 축 Set(사진이 달라도 Set — 사진은 Variant마다 자기 멤버 사진 그대로) · 지금 ⑥으로 나오던 묶음(기본 카드만 ⑪ 규칙 — 글 크기가 모두 같으면 지금처럼 첫 멤버) · 글만 다른 묶음 · 카드 루트 Fixed 크기 · 사진 · 배경 크기가 다른 묶음.
+- 바뀌는 것(의도): 지금 축 없는 보류였던 묶음 가운데 남는 차이가 아이콘 · 사진 · 글 크기뿐인 것 → Component 하나. 근거가 1이라 각자 단일이던 묶음 가운데 사진이 다른 것 → 근거 2가 되어 묶음 판정으로 간다.
 
 **④ 적용(§8.3 · §3.9 ⑧ 보충)**
 - 사진 · 글: 지금 값 옮기기(`copyValues`)가 채움 배열 전체(`imageHash` · `scaleMode` · `imageTransform` — crop 포함)와 글을 Instance에 넣고, 숨기기 전 비교(`verifyBeforeHide`)가 채움 전체를 비교한다 — **코드 변경 없음**(Figma 도움말 "Apply overrides to instances": Instance에서 채움 종류 · 값 덮어쓰기 됨 · 2026-12-24 확인).
@@ -1081,6 +1084,10 @@ Instance Swap
 | `cg.pvKind.PHOTO` | Photo | 속성 표 회색 안내 줄 첫 칸 |
 | `cg.pvPhotoLayers` | {n} {n#layer\|layers} | 안내 줄 둘째 칸(`photoPaths` 수) |
 | `cg.pvPhotoNote` | Each instance keeps its own photo | 안내 줄 셋째 칸 |
+| `cg.reshapeCount` | {n} {n#card\|cards} change shape when applied | ⑥ 줄(2 미리보기 펼친 표 위 · 하위 화면 · 3 만들기 승인 목록 · 4 적용 대상 목록) — 자리 · 문구는 정밀 시안에서 확정 |
+| `cg.reshapeSize` | {card}: {layer} {axis} {from} → {to} | 바뀜 줄({axis} = width · height) |
+| `cg.reshapeWrap` | ␣· may wrap | TEXT 폭이 줄 때 끝에 |
+| `cg.reshapeMove` | {card}: {layer} moves {d} px | 자리 차이 |
 - 꼬리 고르기: Icon 자리만 → `cg.anSwapTail`(지금) · `image`만 → `cg.anPhotoTail` · 둘 다 → `cg.anSwapPhotoTail`. 지금 `cg.anSwapTail`을 쓰는 두 곳(분석 자세히 `screen.ts` swap 꼬리 · 3 만들기 승인 목록 꼬리)에 같은 규칙.
 - 회색 안내 줄: ⑥ 단위에 `photoPaths`가 있으면, 2 미리보기 펼친 속성 표(§3.10)와 하위 화면 「Properties」 탭 표의 **맨 끝**에 한 줄. 글은 회색(첫 칸도 파랑 아님) · 체크 · 이름 입력 · [Edit] 없음 · 줄 요약(§3.8 ② "앞 셋")과 "+n more" 셈에 넣지 않는다. 구분선 · 여백은 다른 표 줄과 같다(카드 안 카드 없음).
 - 3 만들기 요약 수 · 만들 개수는 지금 ⑥과 같다(Component 1 + Icon n — `image`는 만들 것이 없음).
@@ -1089,15 +1096,22 @@ Instance Swap
 
 **⑦ 그대로인 것** — 지문(①) · 이름 패턴 · 부모 경로 근거 · 근거 2개 규칙 · ③ 색 축 · Icon 자리 · Swap · Text 속성(④-T) · 강제 의존 · ⑥ 안쪽 줄 잠금 · 부모 walk 멈춤 · 생성 순서 · [이번 생성 지우기] · 적용 순서(Instance → swap · Text → 값 옮기기 → 비교 → 숨김).
 
-**⑧ 데이터 · 코드 자리(구현 때)** — `model.ts`(`PaintSummary.imageHash` · `DiffKind 'image'` · `CgGroup.photoRels` · `CgGenUnit.photoPaths`) · `read.ts paintSummary` · `group.ts`(`FIELD.image` · `DIFF_ORDER` · 내용 크기 판정 · `scatteredKinds`에서 `image` · 내용 크기 칸 뺌 · ⑥ 조건) · `plan.ts makeSwapUnit`(`photoPaths`) · `apply.ts`(루트 sizing 맞추기) · `store.ts`(`CG_RULES` 3) · `screen.ts`(꼬리 · 회색 줄) · `i18n.ts`(⑤ 키 6개).
+**⑧ 데이터 · 코드 자리(구현 때)** — `model.ts`(`PaintSummary.imageHash` · `DiffKind 'image'` · `CgGroup.photoRels` · `CgGenUnit.photoPaths`) · `read.ts paintSummary` · `group.ts`(`FIELD.image` · `DIFF_ORDER` · 내용 크기 판정 · `scatteredKinds`에서 `image` · 내용 크기 칸 뺌 · ⑥ 조건) · `plan.ts makeSwapUnit`(`photoPaths`) · `apply.ts`(루트 sizing 맞추기) · `store.ts`(`CG_RULES` 3) · `screen.ts`(꼬리 · 회색 줄) · `i18n.ts`(⑤ 키 10개) · ⑪: `SnapNode.pos` · `CgGroup.defaultIndex · reshape` · `CgGenUnit.reshape · sizeFree` · `plan.ts`(처음 기본 멤버 = `defaultIndex`) · `apply.ts verifyBeforeHide`(`sizeFree`).
 
-**⑨ 테스트(구현 때)** — 순수(`group`): ⓐ 아이콘 다름 + Hug 부모 · Fill 글 폭 다름 → `swap` ⓑ 카드 루트 Hug · 글 폭 다름 + 아이콘 다름 → `swap` ⓒ 카드 루트 Fixed 폭 다름 + 아이콘 다름 → `swap` 아님(축 없는 보류) ⓓ 사진만 다름(+ Hug 폭) → `swap` · `photoRels` · `iconSlots` 없음 ⓔ 사진 + 아이콘 → `swap` · 둘 다 ⓕ 글만 다름 + Hug 폭 → 지금처럼 축 없는 보류 ⓖ 글만 다름 · 크기 같음 → 지금처럼 각자 단일 ⓗ Fill인데 부모 크기 같음 → 내용 크기 아님 ⓘ 사진 + 부모 하나(이름 1단계) → 근거 2 ⓙ 색 축 + 사진 다름 → 지금처럼 Set(Color) ⓚ 사진 칸이 흩어져도 충돌 아님 ⓛ 옛 스냅샷(sizing · imageHash 없음) → 지금 결과와 같음. 기존 기대값(§3.9 ⑫ · B.137–B.139 테스트)은 바뀌지 않아야 한다. 목(`apply`): Hug 루트 = resize 안 하고 sizing 맞춤 · Fixed 루트 = resize · 사진 채움이 Instance에 옮겨짐. 흐름 검사(`verify-bind-flow`): 사용자 두 화면 모양 스냅샷 → 2 미리보기 "Frame 13 × 4" · "container 1 × 4" 켬 · 꼬리 · 회색 Photo 줄.
+**⑨ 테스트(구현 때)** — 순수(`group`): ⓐ 아이콘 다름 + Hug 부모 · Fill 글 폭 다름 → `swap` ⓑ 카드 루트 Hug · 글 폭 다름 + 아이콘 다름 → `swap` ⓒ 카드 루트 Fixed 폭 다름 + 아이콘 다름 → `swap` 아님(축 없는 보류) ⓓ 사진만 다름(+ Hug 폭) → `swap` · `photoRels` · `iconSlots` 없음 ⓔ 사진 + 아이콘 → `swap` · 둘 다 ⓕ 글만 다름 + Hug 폭 → 지금처럼 축 없는 보류 ⓖ 글만 다름 · 크기 같음 → 지금처럼 각자 단일 ⓗ Fill인데 부모 크기 같음 → 내용 크기 아님 ⓘ 사진 + 부모 하나(이름 1단계) → 근거 2 ⓙ 색 축 + 사진 다름 → 지금처럼 Set(Color) ⓚ 사진 칸이 흩어져도 충돌 아님 ⓛ 옛 스냅샷(sizing · imageHash 없음) → 지금 결과와 같음 ⓜ 실제 Frame 13–16 값(Frame 12 FIXED 118 · 118 · 118 · 88 · 루트 Hug 166 · 166 · 166 · 136 · 아이콘 3종) → `swap` 4장 · 기본 Frame 13 · reshape = Frame 16(Frame 12 width 88 → 118 · 루트 136 → 166) ⓝ 실제 container 1–4 값(루트 280×360 Fixed 같음 · 사진 2곳 다름 · 제목 FILL 86 / container 3 FIXED 102 · 사진 y −30 / −60) → `swap` 4장 · 기본 container 1 · reshape = container 3(제목 width 102 → 86 · may wrap · 사진 moves 30 px) ⓞ Fixed 루트 크기 다름 · 사진 사각형 크기 다름 · 글 아닌 자식이 있는 Frame 크기 다름 → 각각 ⑥ 아님 ⓟ 글 크기가 다른 이름 축 Set → 지금과 같음(근거 · 흩어짐 그대로). 기존 기대값(§3.9 ⑫ · B.137–B.139 테스트)은 바뀌지 않아야 한다. 목(`apply`): Hug 루트 = resize 안 하고 sizing 맞춤 · Fixed 루트 = resize · 사진 채움이 Instance에 옮겨짐 · `sizeFree` 경로 크기 차이는 통과 · 그 밖 크기 · 채움 차이는 막음. 흐름 검사(`verify-bind-flow`): 사용자 두 화면 모양 스냅샷 → 2 미리보기 "Frame 13 × 4" · "container 1 × 4" 켬 · 꼬리 · 회색 Photo 줄.
 
-**⑪ 직접 정한 크기가 다른 카드(Q4 — 사용자 답 대기)**
-- A(추천 · 코디네이터 제안): ⑥ 길(이름 축 0 · 색 축 아님 · 충돌 0)에서만, Fixed 크기 차이 칸으로 멤버를 나눠 **같은 크기끼리 2장 이상**이면 그 부분만 Component 하나(예 Frame 13 · 14 · 15 → "Frame 13 × 3", container 1 · 2 · 4 → "container 1 × 3"). 빠진 카드는 각자 단일 후보(`singleCandidates`가 묶음 멤버가 아닌 후보를 그대로 단일로 둠)이고, 줄에 어느 레이어 크기가 왜 다른지 보인다(예 "Frame 16: Frame 12 width 88 ≠ 118"). 이름 축 Set · 색 축 Set은 나누지 않는다(크기 축 Set이 깨지지 않게).
-- B: 네 장 모두 하나. Figma는 Instance 안쪽 레이어 크기를 덮어쓸 수 없다(§3.9 ⑰ 실제 재현 · 도움말 "text bounds" 덮어쓰기 불가). 그래서 Frame 16 · container 3의 Instance는 기본 카드 크기(166 · 제목 86)가 되고, 숨기기 전 비교(루트 크기 · 안쪽 비교)에서 달라 원본을 숨기지 않는다 — 비교를 풀면 겉모습이 바뀐다.
+**⑪ 글 크기 차이 — Fixed여도 같은 틀(CG59-D4 · Q4 B)**
+- **글 크기 칸** = 아래 노드의 `size` 칸(Fixed 포함 · sizing이 멤버마다 달라도 — container 3 제목 FIXED ↔ 다른 카드 FILL):
+  - ⓐ TEXT 노드
+  - ⓑ **글만 감싼 Frame** — 후보 안 자손이 모두 TEXT인 FRAME(예 "Frame 12" · "Frame 41"). 자손이 없으면 아님
+  - ⓒ ② 내용 크기 칸(Hug · 따라간 Fill · Hug 루트 — 예 Frame 13–16 루트 166 · 136)
+- **아닌 것(지금처럼 크기 차이 = Variant 쪽):** Fixed 카드 루트 · 사진 · 배경 · 도형 · 글 아닌 자손이 있는 Frame · 아이콘(크기는 `icon` 값 안).
+- 쓰는 곳: ③ 조건에서만 뺀다. 근거(지지) · 흩어짐 판정 · "차이" 줄은 **지금 그대로**(크기 칸으로 셈) — 그래서 이름 축 Set · 색 축 Set · 충돌 판정은 바뀌지 않는다.
+- **기본 카드(⑥ 묶음만):** 글 크기 칸 값(멤버마다의 값 번호 묶음)이 **가장 많은 멤버와 같은** 멤버, 같으면 나무 순서 앞. 그래서 바뀌는 카드가 가장 적다(Frame 13–16 → 기본 Frame 13 · 바뀜 Frame 16, container 1–4 → 기본 container 1 · 바뀜 container 3). `CgGroup.defaultIndex`로 두고 초안의 처음 기본 멤버로 쓴다(사용자가 바꿀 수 있음 — 그러면 모양 바뀜 목록도 다시 셈).
+- **모양 바뀜 목록**(`CgGroup.reshape` → 단위 `reshape`): 기본 멤버가 아닌 멤버마다, 기본 멤버와 값이 다른 ⓐ–ⓒ 칸(레이어 이름 · 축 · 지금 값 → 바뀔 값). TEXT의 폭이 줄면 "두 줄이 될 수 있음" 표시(추정 — 글 줄 수는 스냅샷으로 알 수 없음). 그리고 **자리(x · y) 차이**: Instance 안 레이어 자리는 덮어쓸 수 없으므로(Figma 도움말 "Position of any layers") 오토 레이아웃이 아닌 부모 안 레이어의 x · y가 기본 멤버와 다르면 "n px 옮겨짐"으로 넣는다(예 container 3 사진 y −60 → −30). 자리 차이는 지금도 비교하지 않으므로 **막지 않고 알리기만** 한다(지금 결과가 바뀌지 않음). 스냅샷에 `pos?: { x; y }`(오토 레이아웃이 아닌 부모 안 · 또는 ABSOLUTE 노드만)를 더한다.
+- **적용(④ 보충):** ⑥ 단위는 `sizeFree`(글 크기 칸 상대 경로 · 루트가 Hug면 `''`)를 가진다. 숨기기 전 비교(`verifyBeforeHide`)는 `sizeFree` 경로의 **크기만** 보지 않는다 — 채움 · 보이기 · 글 · 안쪽 메인 · 구조 · Fixed 루트 크기 · 그 밖 레이어 크기는 지금처럼 다르면 막는다. 원본은 지금처럼 지우지 않고 숨긴다([원본 되돌리기] 그대로). 바뀐 카드가 오토 레이아웃 부모 안이면 옆 카드가 밀린다(Frame 16 +30px).
 
-**⑩ 실기 확인(Figma 데스크톱 · 사용자 파일 Frame 13–16 · container 1–4)** — ① 분석 → 두 줄 모두 Components 부분 · 켬 · 꼬리 ② Frame 13 × 4 표: Swap Icon · Text Title · Text Body / container 1 × 4 표: Text 줄 + 회색 Photo 줄 ③ 3 만들기 → Component 하나씩(+ Icon) ④ 4 적용 → 여덟 카드 모두 Instance · 원래 아이콘 · 사진(crop 그대로) · 글 · 폭 ⑤ 적용한 Instance에서 글을 길게 고치면 카드가 Hug로 늘어나는지(굳지 않음) ⑥ 실제 부모 W(Hug · Fixed)를 보고 ② 표 어느 경우인지 기록.
+**⑩ 실기 확인(Figma 데스크톱 · 사용자 파일 Frame 13–16 · container 1–4)** — ① 분석 → 두 줄 모두 Components 부분 · 켬 · 꼬리 ② Frame 13 × 4 표: Swap Icon · Text Title · Text Body / container 1 × 4 표: Text 줄 + 회색 Photo 줄 ③ 3 만들기 → Component 하나씩(+ Icon) ④ 4 적용 → 여덟 카드 모두 Instance · 원래 아이콘 · 사진(crop 그대로) · 글 · Frame 16은 166 폭 · container 3 제목 86 폭(두 줄인지) · 사진 위치 −30 · 알림 줄과 실제가 같은지 · [원본 되돌리기]로 돌아오는지 ⑤ 적용한 Instance에서 글을 길게 고치면 카드가 Hug로 늘어나는지(굳지 않음)
 
 
 ## 4. 데이터 모델
