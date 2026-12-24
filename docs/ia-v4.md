@@ -9719,6 +9719,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] 테스트(AD-D9 목록 — fixture 표시 달기 포함) · verify-bind-flow 변수 탭 띠 블록
 - [ ] 4검사 · 스크린샷(시안과 같은지)
 - [ ] 실기: ① 새 파일에 직접 `Global`(색 2) · `Semantic`(별칭 1) → 변수 탭 띠 ② 고르기 전 Brand palette → `DSL Global` 생김 · 내 `Global` 값 · 용도 그대로 · Global 띠 줄만 사라짐 ③ 새 파일에서 직접 `Semantic`만 → [Use it with the plugin] → Create Dark가 그 `Semantic`에 Dark 모드를 더함 ④ 다른 파일에서 [Keep as mine] → 띠 다시 안 나옴(창 닫았다 열어도) ⑤ ⌘Z 한 번에 되돌림
+
 ### B.154 Dark 대상 넓히기 — 막히는 흐름 고침 (2026-12-23 사용자 결정 — 범위 ①③④⑥⑦ · Q1 A · Q3 A · Q4 A · Q6 A · §2.23 DU-D1–DU-D12. 번호는 B.153 다음 · ②⑤ = B.156 · 이어받기 = B.155)
 
 - [x] 점검 · 정할 것 · 대략 시안 `/mnt/project-files/b154/rough/v2/b154-rough-v2.png`(그림 1 · 2) — 2026-12-23 사용자 「시안대로」
