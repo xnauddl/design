@@ -15,8 +15,8 @@ export interface CgKv {
   keysAsync(): Promise<string[]>;
 }
 
-/** B.138 §3.9 ⑯ — 분석 규칙 버전(묶음 · 지문 규칙이 바뀌면 올림). 없으면 1(B.138 전). */
-export const CG_RULES = 2;
+/** B.138 §3.9 ⑯ — 분석 규칙 버전(묶음 · 지문 규칙이 바뀌면 올림). 없으면 1(B.138 전). 3 = B.158 아이콘 열쇠가 그라데이션 · 이미지를 구분(ia-v4 §2.27 FX-D3). */
+export const CG_RULES = 3;
 export interface CgSavedAnalysis {
   v: 1;
   rules?: number;

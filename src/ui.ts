@@ -80,6 +80,8 @@ let toolDeferred = false;
 let toolLockShown = false;
 /* 다크 비교 목록(③-a · T-D19) — DARK_LIST가 전제 · 알림 띠 · 목록의 출처다. */
 let darkListLoaded = false;
+/** B.158 — 첫 읽기 전에 다크 화면에 들어옴(받은 뒤 포커스를 첫 링크로 옮길지). */
+let darkFocusPending = false;
 let darkHasSemantic = false;
 let darkHasMode = false;
 let darkOld = false;
@@ -5269,6 +5271,7 @@ function toolEnterFocus(): void {
   if (toolScreen === 'component') { cg.enterFocus(); return; }
   if (toolLockShown) { $('btnToolLicense').focus(); return; }
   if (toolScreen === 'dark') {
+    darkFocusPending = !darkListLoaded && !darkReadFailed; // B.158 — 첫 읽기 전이면 받은 뒤 첫 링크 · [다시 시도]로(OC-D1 · AD-D6)
     const links = $('darkPrereqLinks');
     const retry = $('btnDarkRetry');
     if (!retry.hidden) retry.focus();
@@ -6428,6 +6431,11 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
       else notify(t('tools.darkRefreshFail'), 'warning', { tip: msg.type === 'ERROR' ? msg.message : t('status.paid') });
     } else return true;
     refreshDarkPrereq();
+    // B.158 — 창을 연 뒤 처음 들어왔을 때는 링크가 응답 뒤에 보인다. 들어온 뒤 사용자가 포커스를 옮기지 않았으면 그때 첫 링크로(stvFocusPending과 같은 꼴).
+    if (darkFocusPending) {
+      darkFocusPending = false;
+      if (activeTab === 'tools' && toolScreen === 'dark' && document.activeElement === $('btnGenDark')) toolEnterFocus();
+    }
     return true;
   }
   if (darkRunOwned.has(rid)) {

@@ -183,3 +183,19 @@ test('B.139 §3.10 ⑦ Icon 자리를 보이고 숨기는 Boolean은 "Show Icon"
   const slot = b.find((r) => r.layerPath.join('.') === '0.0');
   assert.equal(slot?.name, 'Show Icon');
 });
+
+// B.158 FX-D3 — 아이콘 열쇠가 그라데이션 · 이미지 채움을 구분(단색 글은 그대로)
+test('B.158 FX-D3 — 그라데이션 색 · 방향 · 이미지 hash가 다르면 다른 열쇠, 단색 열쇠 글은 고치기 전과 같다', () => {
+  const tf = [[1, 0, 0], [0, 1, 0]];
+  const grad = (c, t = tf) => ({ type: 'GRADIENT_LINEAR', visible: true, opacity: 1, gradientTransform: t, gradientStops: [{ position: 0, color: { r: c, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 0, g: 0, b: 1, a: 1 } }] });
+  const img = (h) => ({ type: 'IMAGE', visible: true, opacity: 1, imageHash: h, scaleMode: 'FILL' });
+  const ic = (fill) => ({ type: 'FRAME', width: 24, height: 24, children: [{ type: 'VECTOR', x: 2, y: 2, width: 20, height: 20, fills: [fill], strokes: [], strokeWeight: 1, vectorPaths: [{ windingRule: 'NONZERO', data: 'M0 0L1 1' }] }] });
+  assert.notEqual(iconKeyOf(ic(grad(1))), iconKeyOf(ic(grad(0.5))));
+  assert.notEqual(iconKeyOf(ic(grad(1))), iconKeyOf(ic(grad(1, [[0, 1, 0], [-1, 0, 1]]))));
+  assert.equal(iconKeyOf(ic(grad(1))), iconKeyOf(ic(grad(1))));
+  assert.notEqual(iconKeyOf(ic(img('aaa'))), iconKeyOf(ic(img('bbb'))));
+  assert.notEqual(iconKeyOf(ic(img(null))), iconKeyOf(ic(img('bbb'))));
+  // 단색 — 고치기 전 글(B.138)과 한 글자도 같음
+  const solidIc = ic({ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0.5, b: 0 } });
+  assert.equal(iconKeyOf(solidIc), '24x24#0/VECTOR/2/2/20/20//SOLID:1,0.5,0:1//1/191d2b9//'); // main 13054f4 dist로 계산한 글
+});

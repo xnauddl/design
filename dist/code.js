@@ -12306,6 +12306,31 @@
     for (const m of g.members) if (m.id !== keepId) for (const w of m.why) has2.add(w);
     return (_a = order.find((w) => has2.has(w))) != null ? _a : null;
   }
+  var ID_RECORD_KEYS = ["dsl.darkPick", "dsl.paletteRole", "dsl.uaDark"];
+  function rewriteIdRecord(key, raw, removeIds, keepId) {
+    if (!raw) return null;
+    if (key !== "dsl.darkPick") return removeIds.has(raw) ? keepId : null;
+    let o;
+    try {
+      o = JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+    const fix = (s) => typeof s === "string" && s.startsWith("alias:") && removeIds.has(s.slice(6)) ? `alias:${keepId}` : s;
+    let changed = false;
+    const out = {};
+    for (const [m, e] of Object.entries(o)) {
+      if (e && typeof e === "object" && !Array.isArray(e)) {
+        const r = e;
+        const l = fix(r.l);
+        const d = fix(r.d);
+        if (l !== r.l || d !== r.d) changed = true;
+        out[m] = __spreadProps(__spreadValues({}, r), { l, d });
+      } else out[m] = e;
+    }
+    return changed ? JSON.stringify(out) : null;
+  }
 
   // src/lib/mergeIo.ts
   var isAlias3 = (x) => !!x && typeof x === "object" && x.type === "VARIABLE_ALIAS" && typeof x.id === "string";
@@ -12573,6 +12598,14 @@
     const r = await readAll(hooks);
     return { vars: r.groups.filter((g) => g.tab === "vars"), styles: r.groups.filter((g) => g.tab === "styles"), cancelled: r.cancelled };
   }
+  function readPd(v, key) {
+    try {
+      const fn = v.getPluginData;
+      return typeof fn === "function" ? fn.call(v, key) : "";
+    } catch (e) {
+      return "";
+    }
+  }
   var isInner = (n) => n.id.includes(";");
   async function loadNodeFonts(n) {
     const len = n.characters.length;
@@ -12697,6 +12730,7 @@
       out.wrote = true;
       (_a2 = hooks.wrote) == null ? void 0 : _a2.call(hooks);
     };
+    const goneIds = /* @__PURE__ */ new Set();
     for (let gi = 0; gi < reqs.length; gi++) {
       const q = reqs[gi];
       (_a = hooks.onGroup) == null ? void 0 : _a.call(hooks, gi, reqs.length);
@@ -12752,9 +12786,23 @@
             }
           }
           moved = spots.length;
+          for (const v of fresh.vars.values()) {
+            if (removeSet.has(v.id) || goneIds.has(v.id)) continue;
+            for (const key of ID_RECORD_KEYS) {
+              const before = readPd(v, key);
+              const next = rewriteIdRecord(key, before, removeSet, keep.id);
+              if (next === null) continue;
+              mark();
+              v.setPluginData(key, next);
+              undos.push(() => {
+                v.setPluginData(key, before);
+              });
+            }
+          }
           for (const id of q.removeIds) {
             mark();
             fresh.vars.get(id).remove();
+            goneIds.add(id);
           }
         } else {
           const spots = fresh.refs.styles.filter((s) => removeSet.has(s.id));
@@ -19374,13 +19422,27 @@
     }
     return h.toString(36);
   }
+  var paintTail = (q) => {
+    if (typeof q.type === "string" && q.type.startsWith("GRADIENT_")) {
+      const stops = Array.isArray(q.gradientStops) ? q.gradientStops.map((st) => {
+        var _a;
+        const x = st;
+        const c = x.color;
+        return `${c ? `${r23(c.r)},${r23(c.g)},${r23(c.b)},${r23((_a = c.a) != null ? _a : 1)}` : ""}@${r23(x.position)}`;
+      }).join(";") : "";
+      const tf = Array.isArray(q.gradientTransform) ? q.gradientTransform.flat().map(r23).join(",") : "";
+      return `:g[${stops}][${tf}]`;
+    }
+    if (q.type === "IMAGE") return `:i[${typeof q.imageHash === "string" ? q.imageHash : ""}][${typeof q.scaleMode === "string" ? q.scaleMode : ""}]`;
+    return "";
+  };
   var paintsKey = (v) => {
     if (!Array.isArray(v)) return "";
     return v.filter((p) => p && p.visible !== false).map((p) => {
       var _a, _b;
       const q = p;
       const c = q.color ? `${r23(q.color.r)},${r23(q.color.g)},${r23(q.color.b)}` : "";
-      return `${(_a = q.type) != null ? _a : ""}:${c}:${r23((_b = q.opacity) != null ? _b : 1)}`;
+      return `${(_a = q.type) != null ? _a : ""}:${c}:${r23((_b = q.opacity) != null ? _b : 1)}${paintTail(q)}`;
     }).join("|");
   };
   var pathsKey = (v) => {
@@ -20311,7 +20373,7 @@
   }
 
   // src/component/store.ts
-  var CG_RULES = 2;
+  var CG_RULES = 3;
   var CG_SAVED_PREFIX = "cg.saved/";
   var cgFilePrefix = (fileName) => `${CG_SAVED_PREFIX}${encodeURIComponent(fileName)}/`;
   var cgAnalysisKey = (fileName, rootId) => `${cgFilePrefix(fileName)}${rootId}/analysis`;
