@@ -9652,7 +9652,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: DU-D12 파일 목록 · `dist/`
 - [x] 테스트(DU-D12 목록) · verify-bind-flow 다크 화면 블록(띠 · 줄 안내 · 아래 줄 · 결과 글 — 40c)
 - [x] 4검사 · 스크린샷(시안과 같은지 — `/mnt/project-files/b154/impl/b154-impl-vs-mockup.png`)
-- [ ] 실기: ① Primitives 컬렉션을 가리키는 Semantic → [Create Dark] → Dark 채움 · Primitives 그대로 ② `color/Background/default` → background로 읽음 · `color/Primary` → Skipped ③ JSON 날 색 Semantic → 같은 색 Global을 가리킨 뒤 Dark ④ "Dark mode" 하나 → 그 모드 사용 · "Dark mode" + "Night" → 띠에서 고름 ⑤ ⌘Z 한 번에 되돌림
+- [x] 실기(2026-12-24 사용자, 0f23c6b — 8줄 표 전부 맞음 · ⌘Z 확인): ① Primitives 컬렉션을 가리키는 Semantic → [Create Dark] → Dark 채움 · Primitives 그대로 ② `color/Background/default` → background로 읽음 · `color/Primary` → Skipped ③ JSON 날 색 Semantic → 같은 색 Global을 가리킨 뒤 Dark ④ "Dark mode" 하나 → 그 모드 사용 · "Dark mode" + "Night" → 띠에서 고름 ⑤ ⌘Z 한 번에 되돌림
 
 ### B.152 Dark 옮기기 안내 띠 글 (2026-12-23 사용자 「A」 — §2.22 DM-D1–DM-D4. 번호는 B.151 다음 — B.151은 다른 스레드)
 
