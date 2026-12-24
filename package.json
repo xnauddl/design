@@ -1,6 +1,6 @@
 {
   "name": "design-system-linker",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Figma 플러그인 — 디자인 시스템(토큰) 생성 · 레이어 리네임 · 변수 연결",
   "license": "MIT",

@@ -13293,7 +13293,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   $2("btnAppChip").addEventListener("click", openLicenseLink);
   $2("licenseRefund").addEventListener("click", () => send({ type: "OPEN_LICENSE_LINK", target: "refund" }));
   var licPaidKey = false;
-  $2("appVersion").textContent = `v${true ? "0.1.0" : ""}`;
+  $2("appVersion").textContent = `v${true ? "1.0.0" : ""}`;
   function renderLicenseLink() {
     const btn = $2("btnLicenseLink");
     btn.textContent = isPaid ? t("license.manage") : t("license.buy");
