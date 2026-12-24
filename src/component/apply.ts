@@ -232,6 +232,7 @@ async function iconSpot(t: AnyNode, i: AnyNode): Promise<ComponentNode | null> {
   const m = await mainOf(i);
   return m && m.getPluginData(GEN_ICON_KEY) ? m : null;
 }
+const TEXT_ALIGN = ['textAlignHorizontal', 'textAlignVertical'] as const;
 export async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<void> {
   if (!root && (await iconSpot(t, i))) { if (i.visible !== t.visible) i.visible = t.visible; return; } // 안쪽은 건너뜀(swap이 먼저 맞춤) · 크기 · 자리는 Variant가 정함(B.138 ⑰ — Instance 안쪽 Instance의 resize는 Figma가 무시)
   if (!root && t.type === 'INSTANCE' && i.type === 'INSTANCE') {
@@ -244,10 +245,12 @@ export async function copyValues(t: AnyNode, i: AnyNode, root = true): Promise<v
   if (i.visible !== t.visible) i.visible = t.visible;
   if (t.type === 'TEXT' && i.type === 'TEXT') {
     const tt = t as TextNode; const it = i as TextNode;
-    if (tt.characters !== it.characters) {
+    const align = TEXT_ALIGN.filter((k) => tt[k] !== it[k]); // B.159 §3.11 ⑥ — 글 정렬도 원본대로(실기 H4: 가운데 정렬 Component → 왼쪽 정렬 원본)
+    if (tt.characters !== it.characters || align.length) {
       const fonts = it.characters.length ? it.getRangeAllFontNames(0, it.characters.length) : (it.fontName === figma.mixed ? [] : [it.fontName as FontName]);
       for (const f of fonts) await figma.loadFontAsync(f);
-      it.characters = tt.characters;
+      if (tt.characters !== it.characters) it.characters = tt.characters;
+      for (const k of align) { try { (it as unknown as Record<string, unknown>)[k] = tt[k]; } catch { /* 검증이 다르다고 보아 kept */ } }
     }
   }
   for (const k of ['fills', 'strokes'] as const) {
@@ -295,6 +298,7 @@ export async function verifyBeforeHide(t: AnyNode, i: AnyNode, root = true, free
   }
   if (t.visible !== i.visible) return false;
   if (t.type === 'TEXT' && i.type === 'TEXT' && (t as TextNode).characters !== (i as TextNode).characters) return false;
+  if (t.type === 'TEXT' && i.type === 'TEXT' && TEXT_ALIGN.some((k) => (t as TextNode)[k] !== (i as TextNode)[k])) return false; // B.159 §3.11 ⑥
   for (const k of ['fills', 'strokes'] as const) if (k in t && k in i && paintsKey(t, k) !== paintsKey(i, k)) return false;
   const a = t.children ?? [];
   const b = i.children ?? [];

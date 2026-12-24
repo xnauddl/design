@@ -22305,6 +22305,7 @@
     const m = await mainOf(i);
     return m && m.getPluginData(GEN_ICON_KEY) ? m : null;
   }
+  var TEXT_ALIGN = ["textAlignHorizontal", "textAlignVertical"];
   async function copyValues(t2, i, root = true) {
     var _a, _b;
     if (!root && await iconSpot(t2, i)) {
@@ -22325,10 +22326,17 @@
     if (t2.type === "TEXT" && i.type === "TEXT") {
       const tt = t2;
       const it = i;
-      if (tt.characters !== it.characters) {
+      const align = TEXT_ALIGN.filter((k) => tt[k] !== it[k]);
+      if (tt.characters !== it.characters || align.length) {
         const fonts = it.characters.length ? it.getRangeAllFontNames(0, it.characters.length) : it.fontName === figma.mixed ? [] : [it.fontName];
         for (const f of fonts) await figma.loadFontAsync(f);
-        it.characters = tt.characters;
+        if (tt.characters !== it.characters) it.characters = tt.characters;
+        for (const k of align) {
+          try {
+            it[k] = tt[k];
+          } catch (e) {
+          }
+        }
       }
     }
     for (const k of ["fills", "strokes"]) {
@@ -22385,6 +22393,7 @@
     }
     if (t2.visible !== i.visible) return false;
     if (t2.type === "TEXT" && i.type === "TEXT" && t2.characters !== i.characters) return false;
+    if (t2.type === "TEXT" && i.type === "TEXT" && TEXT_ALIGN.some((k) => t2[k] !== i[k])) return false;
     for (const k of ["fills", "strokes"]) if (k in t2 && k in i && paintsKey2(t2, k) !== paintsKey2(i, k)) return false;
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];

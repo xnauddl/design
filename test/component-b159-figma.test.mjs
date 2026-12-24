@@ -1,7 +1,7 @@
 // B.159 §3.11 ⑥ — 적용: 루트 크기 맞추기(FIXED 축만 resize · HUG · FILL은 sizing) · sizeFree 축은 루트 크기를 비교하지 않음.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyBeforeHide, fitRoot, sameVarLinks } from '../dist/figma-lib.mjs';
+import { verifyBeforeHide, fitRoot, sameVarLinks, copyValues } from '../dist/figma-lib.mjs';
 
 let seq = 0;
 class N {
@@ -54,4 +54,17 @@ test('H4 실기 — 변수 비교(sameVarLinks): 글 크기 칸(Frame 12 Fixed 8
   assert.equal(await sameVarLinks(o, i, true, new Set(['0'])), false, '글 크기 칸이 아닌 칸이면 막음');
   i.children[1].boundVariables = { width: { type: 'VARIABLE_ALIAS', id: 'v1' } };
   assert.equal(await sameVarLinks(o, i, true, new Set(['', '1'])), false, '연결 차이는 막음');
+});
+
+test('H4 실기 — 값 옮기기: 글 정렬(가운데 Component → 왼쪽 원본)을 원본대로 · 검증은 정렬이 다르면 막음', async () => {
+  globalThis.figma = { mixed: Symbol('mixed'), loadFontAsync: async () => {} };
+  const txt = (chars, align) => { const t = new N('TEXT', chars, 118, 14, ['FILL', 'HUG']); Object.assign(t, { characters: chars, fontName: { family: 'Inter', style: 'Regular' }, textAlignHorizontal: align, textAlignVertical: 'CENTER', getRangeAllFontNames: () => [{ family: 'Inter', style: 'Regular' }] }); delete t.children; return t; };
+  const o = new N('FRAME', 'Frame 14', 166, 42, ['HUG', 'HUG']); o.appendChild(txt('Add guest', 'LEFT'));
+  const i = new N('INSTANCE', 'Frame 13', 166, 42, ['HUG', 'HUG']); i.appendChild(txt('Where are you going', 'CENTER'));
+  assert.equal(await verifyBeforeHide(o, i), false);
+  await copyValues(o, i);
+  assert.deepEqual([i.children[0].characters, i.children[0].textAlignHorizontal], ['Add guest', 'LEFT']);
+  assert.equal(await verifyBeforeHide(o, i), true);
+  i.children[0].textAlignHorizontal = 'CENTER';
+  assert.equal(await verifyBeforeHide(o, i), false, '정렬만 달라도 막음');
 });
