@@ -9968,7 +9968,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `cg.applyEmpty` | No targets — select on the canvas, then add | No targets — select some, then add |
 | `cg.applyEx.layout` | Can't move the position to an instance | Position can't go to an instance |
 | `cg.applyHint` | Choose targets. Originals are hidden and instances placed. | Choose targets — originals hide, instances appear |
-| `cg.applyLeaveAsk` | After leaving, you can't restore this here | Leave, and you lose “Restore originals” |
+| `cg.applyLeaveAsk` | After leaving, you can't restore this here | “Restore originals” won't work after this |
 | `cg.applyNote` | After applying, “Restore originals” in the result undoes it | “Restore originals” undoes this later |
 | `cg.applyReason.restore` | Couldn't show the original again · check it | Couldn't bring the original back |
 | `cg.applyRecCheckAsk` | Checks {name} again. If it doesn't match, the original is shown again. | Checks {name} again. If different, shows the original. |
