@@ -173,7 +173,7 @@
 ##### 영어 문장 규칙 (EN-P3–EN-P12 — 한국어 UW-P4–UW-P20을 바꿈)
 - **EN-P3 대소문자(EN-D5):** sentence case — 첫 글자만 대문자. 고유 이름(Figma · Global · Semantic · 종류 이름 · 모드 이름 Light · Dark)만 문장 안에서도 대문자. Title Case 버튼("Create Variable") 안 됨.
 - **EN-P4 끝 마침표(UW-P4를 그대로 옮김):** 한 줄 자리(상태 줄 · 잠금 사유 · 안내 줄 · 카드 둘째 줄 · 빈 자리 글 · 버튼 · 라벨 · 사유 이름)에는 마침표를 찍지 않는다. 한 줄에 두 절이 필요하면 "원인 — 할 일"은 " — "로, 나란한 두 사실은 " · "로 잇는다(예 "No variables to export — create some first"). 여러 문장 툴팁은 문장마다 마침표, 한 문장 툴팁은 없음. `{message} — {action}`처럼 이어 붙는 조각도 마침표 없음.
-- **EN-P5 길이:** 버튼은 동사 + 대상 **3단어 이하**(숫자 · 화살표 · 🔒 빼고 — "Connect 12 spots" · "Create 8 variables" · "License →"). 뜻이 분명한 한 단어 버튼(Delete · Save · Duplicate · Select · View · Find · Read · Scan · Close · Cancel)은 된다. 한 줄 자리 글은 **8단어 이하**(숫자 · 자리표시자도 한 단어로 센다), 툴팁 · 도움말은 **문장 2개 이하 · 문장마다 12단어 이하**(넘으면 둘로 나누거나 뺀다 — 지금 긴 툴팁 48개는 영역 PR에서 줄인다).
+- **EN-P5 길이(B.164 표 안 키는 §2.28 ES-Q4 — 버튼 2 · 한 줄 6 · 툴팁 문장 6):** 버튼은 동사 + 대상 **3단어 이하**(숫자 · 화살표 · 🔒 빼고 — "Connect 12 spots" · "Create 8 variables" · "License →"). 뜻이 분명한 한 단어 버튼(Delete · Save · Duplicate · Select · View · Find · Read · Scan · Close · Cancel)은 된다. 한 줄 자리 글은 **8단어 이하**(숫자 · 자리표시자도 한 단어로 센다), 툴팁 · 도움말은 **문장 2개 이하 · 문장마다 12단어 이하**(넘으면 둘로 나누거나 뺀다 — 지금 긴 툴팁 48개는 영역 PR에서 줄인다).
 - **EN-P6 폭(UW-P11을 바꿈 — 창 560 · 글자 12px):** 한 줄 자리 글은 공백 포함 **60자 이하**, 버튼 글은 **24자 이하**(어림 — 라틴 글자 평균 폭 약 6.5px, 카드 안쪽 약 510px). 정밀 시안(실제 빌드 캡처)에서 넘침을 보고 이 숫자를 고친다. 넘치면 말을 줄이고, 줄일 수 없으면 앞 절만 남기고 나머지는 툴팁으로.
 - **EN-P7 오류 글(UW-P15):** "Couldn't {동사} {대상}" + 할 일 — 한 줄이면 "Couldn't read the selection — try again", 버튼 · 링크가 바로 옆에 있으면 할 일 생략. Figma 원문 오류는 툴팁. "Failed to …" · "Error:" 머리 안 됨.
 - **EN-P8 말투(UW-P17 · UW-D1 · UW-P19를 바꿈):** "you"에게 쉬운 평서문 · 명령문. 줄임말(can't · couldn't · don't · isn't · you're) 쓴다. 요청은 명령형 하나("Select a frame" · "Turn on a variable") — 한국어 "~하세요 / ~해 주세요" 구분은 영어에서 없어진다(두 곳에 쓰이는 글도 같은 글). 라벨 · 사유 이름 · 결과 꼬리는 명사구("Empty text" · " · {m} skipped").
@@ -1259,6 +1259,56 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 **FX-D6 창을 연 뒤 다크 화면에 처음 들어올 때 포커스(2026-12-24 실기 ⑧-6 — main 13054f4에서 [Create Dark]에 있었음).** 들어올 때 포커스(OC-D1 첫 링크 [Brand palette →] · AD-D6 [Variables →] · 첫 읽기 실패 [Try again])는 `toolEnterFocus`가 정하는데, 첫 진입에는 `DARK_LIST` 응답 전이라 링크가 숨어 있어 [Create Dark]로 갔고 응답 뒤 다시 옮기지 않았다. 고침: 첫 읽기 전(`darkListLoaded` · `darkReadFailed` 둘 다 거짓)에 들어오면 표시를 두고, 응답(`DARK_LIST` · 첫 읽기 `ERROR`)을 받아 띠를 그린 뒤 **포커스가 아직 [Create Dark]에 있을 때만** `toolEnterFocus`를 다시 부른다(B.127 `stvFocusPending`과 같은 꼴 — 사용자가 응답 전에 옮겼으면 두지 않는다). 전제 띠가 없으면 [Create Dark] 그대로. 흐름 검사 5개(첫 진입 → [Brand palette →] · [Variables →] · [Try again] · 옮겼으면 그대로 · 띠 없으면 그대로).
 
 **파일:** `src/ui.ts`(FX-D6) · `src/lib/mergeIo.ts`(FX-D1) · `src/component/iconkey.ts` · `src/component/store.ts`(`CG_RULES` — FX-D3) · `site/index.html`(FX-D4) · `docs/component-system/generator.md` §3.9 ②(FX-D3 한 줄) · 이 문서 §4.13(MG-D16 가리킴) · 부록. 테스트: `test/mergeIo-figma.test.mjs` — Create Dark 뒤 Global 합치기 → `countDarkUnfilled` 그대로 · 목록 줄 `calc` 그대로 · 다시 Create Dark → 바뀐 것 없음(점검 재현 m1과 반대), 팔레트 역할 합친 뒤 미리보기 `kept` 없음(m2와 반대), `dsl.uaDark` 옮김, 지우기 실패 → 기록도 되돌림. `test/component-b138.test.mjs` — 그라데이션 색만 다른 두 아이콘 · 이미지 hash만 다른 두 아이콘 → 열쇠 다름, 방향만 다른 그라데이션 → 다름, 단색 아이콘 열쇠 = 고치기 전 글(고정 문자열) · `CG_RULES` 3 · 옛 rules 2 저장 분석 → `stale`.
+
+### 2.28 더 쉬운 화면 글 (B.164, 2026-12-24 사용자 결정 ES-Q1–ES-Q5)
+
+> 사용자 요청(2026-12-24): "문구를 지금보다 쉽게, 영어 모르는 초등학생도 눈치챌 정도로". 영어만 쓰는 화면이므로 "영어를 모르는 사람도 읽는다"는 목표는 글만으로는 닿을 수 없다 — 이 절은 **흔한 낱말 · 아주 짧은 글**로 그 목표에 가깝게 가는 규칙이다.
+
+- **ES-Q1 A — 영어만, 더 쉽게.** 한국어 화면은 더하지 않는다(EN-Q1 A 그대로).
+- **ES-Q2 — Figma 이름은 그대로, 나머지 어려운 말만 바꾼다.** 그대로 두는 말(Figma 패널 · 메뉴에 나오는 이름): Variable · Collection · Mode · Frame · Component · Main component · Instance · Variant · Property(컴포넌트 속성) · Text style · Style · Library · Auto layout · 컬렉션 이름 Global · Semantic · 모드 이름 Light · Dark · 도구 · 버튼 이름(“Create Dark” · “Brand palette” 등) · 형식 이름(W3C Design Tokens JSON · Tokens Studio). 바꾸는 말(ES-D3 표).
+- **ES-Q3 B — 자주 보이는 글부터.** 범위 = 아래 ES-D2 규칙을 넘거나 어려운 말이 든 글 중 이번에 바꾸는 **231키**(부록 B.164 표). 표 밖 키는 다음 글 고침 때까지 EN-P5 그대로다(출시 전이라 섞임을 받아들인다 — EN-P11과 같은 이유).
+- **ES-Q4 — 길이(EN-P5를 바꿈, 표 안 키에만 적용).** 버튼 **2단어 이하**(숫자 · 개수 자리표시자 · 화살표 · ‹ · 🔒 빼고 — "Make set" · "Fix matches" · "Merge {g} {g#group|groups}"). 한 줄 자리 글(상태 줄 · 안내 줄 · Toast · 잠금 사유 · 라벨 · 결과 꼬리) **6단어 이하**. 툴팁 · 확인 창 본문 · 여러 문장 안내는 **2문장 이하 · 문장마다 6단어 이하**.
+- **ES-Q5 — 1.0.0 게시 전**에 넣는다. 순서 B.163(PR 373) → B.164 → 1.0.0(PR 364). B.161(PR 372, 1.0.0 뒤)이 바꾸는 키(`apply.none` · `make.textOffNote` · `make.freeSemTop` · `palette.brand2Hex` · `palette.brand2Pick` · `palette.harmonyTip` · `palette.rowAria` · `palette.seedHex` · `palette.seedLabel`)와 B.163이 더하는 키(`cg.refreshTarget` · `cg.refreshTooLarge`)는 이 표에서 뺀다.
+
+#### ES-D1 단어 세기
+- 낱말 = 빈칸으로 나뉜 덩어리. 기호(— · › ‹ → … ( ) / : “ ”)는 세지 않는다. 숫자(“2,000” · “26.67px”)는 세지 않는다.
+- 한 줄 · 툴팁: `{name}` 같은 자리표시자는 한 낱말, 복수 조각 `{n#a|b}`도 한 낱말(EN-P5와 같다). 버튼: 개수 자리표시자(`{n}` · `{k}` · `{c}` · `{g}` · `{s}` …)는 숫자처럼 세지 않는다.
+- 문장 나눔 = ". " · "? " · "! ". 한 문장짜리는 한 줄 규칙, 두 문장 이상은 툴팁 규칙.
+
+#### ES-D2 쓰는 말 — 흔한 동사 · 짧은 명사
+- 동사는 make · use · pick · turn on/off · fix · press · move · keep · change · show 같은 흔한 말. "create"는 버튼 · 도구 이름(“Create Dark” · “Create variables”)과 붙은 자리만 남긴다.
+- "Processing" → "Working", "automatically" → "automatic" 또는 뺌, "existing" → 뺌 또는 "already", "fraction(al)" → "decimal", "Tie" → "Link"(라이선스 묶기 — EN-P2 금지어 link는 "변수 연결" 뜻만이라 해당 없음).
+- 원인을 다 말하지 못하면 **할 일만** 남긴다(EN-P7 "원인 — 할 일"에서 원인을 짧게: "Colors are dark — “Create Light” first").
+
+#### ES-D3 바꾸는 어려운 말
+| 지금 | 바꾼 말 | 예(키) |
+|---|---|---|
+| alias · aliases (Semantic이 Global을 가리킴) | uses · "use others" · 고치는 버튼은 **match** | `bind.newRoleTip` "Uses {global}" · `list.aliasFix` / `op.aliasFix` **"Fix matches"** |
+| scope (변수가 보이는 칸) | "allowed here" · "shows in" · "won't show anywhere" · 설정 | `err.scope` "This variable isn't allowed here" · `vm.dScopes` "Shows in" |
+| property (레이어 칸 — 채우기 · 간격 등, 컴포넌트 속성 아님) | 뺌 · "it" · "setting" | `apply.reason.no-prop` "This layer can't use it" · `mg.sumStyles` "Same settings — pick one" |
+| harmony · neutrals (도구 소개 글) | "a set" · "grays" | `tools.paletteSub` "Pick one color, get a set" · `palette.lowChroma` |
+| default mode is dark | "Colors are dark" | `dark.errDarkSource` · `dark.darkSource` · `list.aliasFixDarkSource` |
+| deleted-variable spots | "broken spots" | `v4.unbound` |
+- 팔레트 줄 라벨(`palette.harmony` · `palette.neutral` · `palette.use.*`)은 B.161(PR 372)이 다루는 팔레트 화면이라 이번에 바꾸지 않는다.
+
+#### ES-D4 그대로 두는 글(규칙을 넘지만 이번에 바꾸지 않음)
+- **사용자 결정 글:** `dark.needMigrate`(DM-D2 길이 예외) · `license.priceHint`(가격 글 "Launch price").
+- **숫자를 늘어놓는 결과 줄:** `cg.pvHead` · `cg.summary` · `mg.done` · `make.done.placesTs` · `create.sumBase` — 줄이면 숫자가 빠진다.
+- **Figma 이름 라벨:** `cg.propKind.INSTANCE_SWAP` · `cg.stepProps` · `cg.secProps` · `cg.tabPropsN` · `edit.tabProps` · `export.fmtW3c` · `import.formats` · `scope.ALL_SCOPES` · `vm.dCollection` · `op.adopt` · `mg.whyExt` · `mg.whyProp` · `v4.colEmpty` · `edit.nameDup` · `v4.usesTip` · `v4.instSkipped` 등 어려운 말 검사에만 걸린 키(규칙 안 길이).
+- **줄이면 뜻이 빠지는 글(ES-D5 — 사용자에게 따로 묻는다):** `dark.migrateBody` · `dark.migrateLost` · `dark.planNote` · `import.planNote`. 답을 받기 전까지 지금 글 그대로.
+
+#### ES-D5 줄이면 뜻이 빠지는 글 — 묻는 안
+| 키 | 지금 | 안 | 걸리는 것 |
+|---|---|---|---|
+| `dark.migrateBody`(옮기기 확인 창, 되돌릴 수 없음) | Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed. | Global keeps one set of colors. Dark moves to Semantic. Your Dark edits come along. Global's Dark mode is deleted. | 4문장(규칙 2문장) — 문장마다 6단어 이하 |
+| `dark.migrateLost`(위 창 꼬리) | {x} Dark edits in Global with nowhere to move will be removed. | {x} Dark {x#edit\|edits} can't move and will be deleted. | 8단어 |
+| `dark.planNote` · `import.planNote` | Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise | Needs a Figma plan with modes | 요금제 이름 목록이 빠짐 |
+
+#### ES-D6 검사
+- `test/terms.test.mjs`에 **B.164 길이 검사**를 더한다: 부록 B.164 표의 키 목록(테스트 파일 안 배열 `B164_KEYS`)을 ES-D1로 세어 ES-Q4를 넘으면 실패. 버튼 키는 배열 `B164_BUTTONS`(`cg.backList` · `cg.setOn` · `cg.setOff` · `cg.pvMoreBtn` · `license.refund` · `list.adoptKeep` · `list.aliasFix` · `op.aliasFix` · `v4.makeFromSel`). 표 밖 키 · ES-D4 키는 검사하지 않는다.
+- 자리표시자 이름 집합은 키마다 지금과 같다(새 글이 자리표시자를 빼거나 더하지 않음 — `bind.progressOf`의 `{pct}`도 남김). 코드(`t()` 부르는 곳)는 바꾸지 않는다.
+- 글을 기대하는 곳은 같은 PR에서 바꾼다(EN-P11): `src/ui.html` 폴백 33키 · `scripts/verify-bind-flow.mjs` · `test/figma.test.mjs` · `test/wizard.test.mjs` · `test/pure.test.mjs` · README의 `license.refund` 글. 가능하면 기대값을 `t(key)`로 만든다.
+- **옛 글 인용(B20-D6과 같은 방식):** 이 문서 본문 · ia-v3 본문 · `docs/component-system/generator.md` 본문이 따옴표로 인용한 표 안 키의 옛 영어 글은 **부록 B.164 표의 새 글이 정본**이다. 본문 인용은 고치지 않는다(키가 닻).
 
 ## 3. 구조
 
@@ -9876,3 +9926,249 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현(OC-D1 · OC-D2 · OC-D5) · verify-bind-flow(전제 글 · 빈 상태 글 기대값 + B.157 새 확인 4: 링크 둘 · 들어올 때 포커스 · Tab · [Brand palette →] 화면만)
 - [x] 4검사(tsc · test 1247 · i18n 0 · 흐름 통과) · `dist/` · 스크린샷(`/mnt/project-files/b157/impl/` — 시안과 픽셀 같음, 포커스 테두리 안티에일리어싱만 다름)
 - [x] 실기 확인 — 1–4 pass(c81a260, 2026-12-24 사용자 「병합」)
+
+### B.164 더 쉬운 화면 글 (2026-12-24 사용자 결정 ES-Q1 A · ES-Q2 · ES-Q3 B · ES-Q4 · ES-Q5 게시 전 — §2.28 ES-D1–ES-D6. 번호는 B.163 다음)
+
+- [x] 정할 것 Q1–Q5 · 대략 시안(`/mnt/project-files/b164/rough/b164-copy-rough.md`)
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [ ] ES-D5 네 키 사용자 답
+- [ ] 정밀 시안(폭 560 — 바뀐 글이 많은 화면) 확인
+- [ ] 구현: `src/lib/i18n.ts` 231키 · `src/ui.html` 폴백 · 테스트 기대값 · `B164_KEYS` 길이 검사(ES-D6)
+- [ ] 4검사 · `dist/` · 스크린샷
+- [ ] 실기 확인
+
+#### 부록 B.164 키 → 새 영어 글 (231키)
+
+| 키 | 지금 | 새 글 |
+|---|---|---|
+| `apply.notInScope` | Not in this variable's scope | This variable can't go here |
+| `apply.otherKind` | Couldn't pick a property for this variable | Couldn't find where this variable goes |
+| `apply.reason.no-prop` | Layer has no such property | This layer can't use it |
+| `apply.reason.no-scope` | No property in its scope | Not allowed for this variable |
+| `apply.reason.other-kind` | No property to connect | Nothing to connect here |
+| `av.block.autoLayout` | Uses auto layout — turn it off first | Turn off auto layout first |
+| `av.block.otherPage` | Set is on another page — open it first | Open the set's page first |
+| `av.block.remote` | Library set — open its file to arrange | Library set — open its file |
+| `av.emptyNote` | Empty cells have no variant — nothing is created | Empty cells — nothing is made |
+| `av.err.changed` | The set changed — check it and arrange again | The set changed — try again |
+| `av.hint` | Lines up variants in a grid — names unchanged | Lines variants up in a grid |
+| `av.noneHint` | Its variants then line up in a labeled grid | Then its variants line up |
+| `bind.findFailedLock` | Couldn't read the selection — press “Try again” | Couldn't read — press “Try again” |
+| `bind.layerSelectTip` | Click to select this layer on the canvas | Click to select this layer |
+| `bind.newNote` | Connects a new Semantic that aliases a Global | Makes a new Semantic from Global |
+| `bind.newRoleTip` | Alias of {global} | Uses {global} |
+| `bind.progressCount` | Processing {done}… | Working… {done} |
+| `bind.progressOf` | Processing {done} / {total}… ({pct}%) | Working… {done} / {total} ({pct}%) |
+| `cg.anPhotoTail` | One component · Photos per instance | One component · own photo each |
+| `cg.anSwapPhotoTail` | One component · Swap Icon · Photos per instance | One component · Swap Icon · own photos |
+| `cg.applyEmpty` | No targets — select on the canvas, then add | No targets — select some, then add |
+| `cg.applyEx.layout` | Can't move the position to an instance | Position can't go to an instance |
+| `cg.applyHint` | Choose targets. Originals are hidden and instances placed. | Pick targets — originals hide, instances appear |
+| `cg.applyLeaveAsk` | After leaving, you can't restore this here | Leave, and you can't undo here |
+| `cg.applyNote` | After applying, “Restore originals” in the result undoes it | “Restore originals” undoes this later |
+| `cg.applyReason.restore` | Couldn't show the original again · check it | Couldn't bring the original back |
+| `cg.applyRecCheckAsk` | Checks {name} again. If it doesn't match, the original is shown again. | Checks {name} again. If different, shows the original. |
+| `cg.applyToListAsk` | Once in the list, you can't restore here | After this, you can't undo here |
+| `cg.backList` | ‹ Back to list | ‹ Back |
+| `cg.blocked.conflict` | Shapes differ — make them one by one | Shapes differ — make each alone |
+| `cg.blockedHint.conflict` | These frames differ too much to combine. Turn them on under Components | Too different to combine. Turn on under Components |
+| `cg.defaultLocked` | Default variant can't be off — change it above | Default can't be off — pick another |
+| `cg.dupes` | {k} identical variants — only one can be used | {k} same variants — only one counts |
+| `cg.err.tooMany` | Too many layers — the limit is 2,000 | Too many layers — max 2,000 |
+| `cg.tooMany` | Too many layers — the limit is 2,000 | Too many layers — max 2,000 |
+| `cg.errAction.planSave` | May be lost when the plugin closes — press “Try again” | Not saved yet — press “Try again” |
+| `cg.evConflictDiff` | Shapes differ — differences don’t line up: {d} | Shapes differ: {d} |
+| `cg.genReason.mapChanged` | Variable connections don't match · check in 2 Preview | Connections changed — see 2 Preview |
+| `cg.heldMembersNote` | These frames can still be made one by one | These can still be made alone |
+| `cg.imageNote` | Image fills can't be properties — override on instances | Change photos on each instance |
+| `cg.issue.dupPick` | Some frames look the same — pick one for each | Look-alike frames — pick one each |
+| `cg.loadedStale` | Loaded the earlier analysis · The frame has changed. Refresh to update. | Old analysis · frame changed — press “Refresh” |
+| `cg.makeHint` | Check what to create. Ones turned off won’t be created. | Off items aren't created |
+| `cg.makeSetTail` | {m} of {p} found · {s} to create | {m}/{p} found · {s} to make |
+| `cg.mapLockErr` | Turn off mismatched connections or choose other variables | Turn off or change wrong matches |
+| `cg.mapNoOther` | No other variables with the same value | No other same-value variables |
+| `cg.mapOld` | Older analysis lacks size and color — analyze again | Old analysis — analyze again |
+| `cg.mapSt.scope` | Scope doesn't fit | Not allowed here |
+| `cg.mapSubHint` | Only variables with the same value. Chosen automatically | Same-value variables only, picked for you |
+| `cg.needChild` | It’s inside another — it has to be created too | Used inside — make it too |
+| `cg.noAxisNote` | Name the options to turn it on | Name the options first |
+| `cg.planIssue.defaultOutside` | Default variant is not among those to create | Default variant is turned off |
+| `cg.previewHint` | Sets that are ready are on. Turn off what you don’t need. | Ready sets are on. Turn off extras. |
+| `cg.propDiffersTip` | Values differ by variant, so it stays a variant difference | It changes per variant. |
+| `cg.propSubHint` | Only properties turned on are created · auto-named | Turned-on properties only · names are automatic |
+| `cg.pvAfterConfig` | Properties and variables show once the variants are done | Finish variants to see the rest |
+| `cg.pvCombosOff` | Turn on to create all found variants | Turn on to make all variants |
+| `cg.pvDetail` | Analysis details · {i} existing {i#instance\|instances} · {j} {j#icon\|icons} | Details · {i} {i#instance\|instances} · {j} {j#icon\|icons} |
+| `cg.pvMoreBtn` | More · {c} can’t combine · analysis details | More · {c} skipped |
+| `cg.readOnlyNote` | Analyzing doesn't change the file. Creating works on copies and keeps the originals. | Analyzing doesn't change your file. Originals always stay. |
+| `cg.reanalyzeConfirm` | Refreshing clears what you set in Preview | Refresh clears your Preview choices |
+| `cg.revertAsk` | Restores the {n} applied {n#target\|targets} to originals | Brings back {n} {n#original\|originals} |
+| `cg.secInstances` | Existing instances | Instances found |
+| `cg.setOff` | Don't create as set | Keep separate |
+| `cg.setOn` | Create as set | Make set |
+| `cg.subHintNoAxis` | Name the variant and its values to combine these. Values come from the {from}. | Name the variant and its values. Values come from the {from}. |
+| `cg.subHintNoAxisPlain` | Name the variant and its values to combine these. | Name the variant and its values. |
+| `cg.subHintSet` | Rename variants and values if you like. Pick the default. “Auto” means we filled it in | Rename freely and pick a default. “Auto” means we filled it. |
+| `dark.darkSource` | Default mode is dark — “Create Light” adds Light | Colors are dark — use “Create Light” |
+| `dark.errAddModePlan` | Your Figma plan may not allow more modes | Your Figma plan may block modes |
+| `dark.errDarkSource` | Default mode is dark — run “Create Light” first | Colors are dark — “Create Light” first |
+| `dark.errLightOld` | Move the old setup with “Create Dark” first | Old setup — press “Create Dark” first |
+| `dark.errNotDarkSource` | Default mode isn't dark — use “Create Dark” | Colors aren't dark — use “Create Dark” |
+| `dark.errSameMode` | Semantic default mode is named Dark — rename it | Rename Semantic's first mode — it's “Dark” |
+| `dark.hint` | Connects Semantic to Global steps for Dark | Makes dark colors for you |
+| `dark.hintPalette` | Your palette — Dark points to a Global step | Your palette — Dark uses Global |
+| `dark.hintRawTip` | Raw color — first points to a same-color Global step | Plain color — matched to Global first |
+| `dark.hintTip` | Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay. | Makes dark versions of your colors. Your edits stay. |
+| `dark.hintUnknownTip` | Use unknown — rename to color/background/… or color/text/… | Unknown use — rename like color/text/… |
+| `dark.lightDoneTip` | Current colors moved to the Dark mode. Layers outside this page weren't set. | Colors moved to Dark. Other pages weren't changed. |
+| `dark.lightMovedOnly` | Current colors of {m} Semantic moved to Dark | Moved {m} Semantic colors to Dark |
+| `dark.migrateLayers` |  Layers connected straight to Global won't change in Dark. “Connect” (Pro) can switch them. |  Layers on Global won't turn dark. “Connect” (Pro) fixes this. |
+| `dark.nothing` | No Semantic to connect — none point to Global | No Semantic uses Global yet |
+| `dark.onlyUnknown` | Use unknown for all {s} Semantic — rename them | Rename {s} colors — use unknown |
+| `dark.pickMode` | Semantic has {n} dark modes — which one is Dark? | {n} dark modes — which is Dark? |
+| `dark.prereqAdopt` | “Semantic” isn't linked to the plugin — choose in Variables | “Semantic” isn't ours — pick in Variables |
+| `dark.prereqNoVars` | No plugin Semantic — use Brand palette, JSON, or layers | No Semantic yet — start below |
+| `dark.unfilled` | {n} Semantic without Dark — press “Create Dark” | {n} need Dark — press “Create Dark” |
+| `del.aliases` | {m} {m#variable\|variables} pointing here will lose their target | {m} {m#variable\|variables} using this will break |
+| `del.layers` | Connected layers and styles will lose this variable | Layers and styles lose this variable |
+| `edit.closedPartialMissing` | Partly saved · not in the list: {name} | Partly saved · missing: {name} |
+| `edit.groupEmptied` | · group “{group}” becomes empty and is removed |  · empty group “{group}” is removed |
+| `edit.maybeSaved` | May have saved — close and open again | Maybe saved — reopen to check |
+| `edit.nameEmptySeg` | Name has an empty part between “/” | Name has an empty “/” part |
+| `edit.pickOutOfRules` | Target is outside the rules — can't re-pick | Can't re-pick — outside the rules |
+| `edit.scopeRejected` | Figma doesn't accept this scope | Figma won't allow this setting |
+| `err.fontAction` | Turn on or install the font first | Install the font first |
+| `err.networkAction` | Check your internet connection and try again | Check internet and try again |
+| `err.prop` | Couldn't set the property (e.g., unpublished component) | Couldn't set — maybe unpublished component |
+| `err.propAction` | Publish the component or check the target layer | Publish the component first |
+| `err.readonly` | No edit access, or the file is read-only | You can't edit this file |
+| `err.readonlyAction` | Try again in a file you can edit | Use a file you can edit |
+| `err.scope` | The variable's scope doesn't allow this property | This variable isn't allowed here |
+| `err.scopeAction` | Run “Create variables” again to fix the scope | Run “Create variables” again to fix |
+| `export.empty` | No variables to export — create some first | No variables yet — create some first |
+| `export.fontUnitTip` | Font size unit — rem divides by the base size | Font size unit. Rem uses base size. |
+| `extract.skipFraction` | Left out fractions like 26.67px — not step values | Skipped decimals like 26.67px |
+| `extract.skipGradient` | Skipped gradient and image fills — can't be variables | Skipped gradients and images |
+| `extract.skipHidden` | Skipped hidden layers — show them, then read again | Skipped hidden layers — show them first |
+| `extract.skipInstance` | Skipped inside instances — select the main component | Skipped instances — select the main component |
+| `import.errDeep` | This file is nested too deeply to read. | File is too deep to read |
+| `import.failMode` | Couldn't add mode “{mode}” — Figma plan limit | Couldn't add “{mode}” — plan limit |
+| `import.proTip` | On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect. | Free keeps old values. Imported Semantic won't auto-connect. |
+| `import.rsKind` | Type differs — {file} in file, {now} now | Type changed: {file} → {now} |
+| `import.rsPickDarkTip` | Pick which mode is Dark first — Tools › Dark mode | First pick Dark — Tools › Dark mode |
+| `license.err.server.server` | The key server isn't working — try again later | Server is down — try again later |
+| `license.err.server.taken` | This key is tied to another Figma account — contact us to move it | Key is used elsewhere — contact us |
+| `license.manageTip` | Opens your purchase and license key page | Opens your purchase page |
+| `license.noteGrace` | You're offline — using this device's saved license | Offline — using your saved license |
+| `license.refund` | Refund within 14 days | 14-day refund |
+| `license.refundTip` | Email us within 14 days of purchase for a full refund — {email} | Full refund within 14 days. Email {email}. |
+| `license.setupHint` | Pre-release — key check and links don't work yet | Test build — keys don't work yet |
+| `license.signIn` | Sign in to Figma to check the key | Sign in to Figma first |
+| `license.tieAsk` | Tie this key to {name}'s Figma account? To move it later, contact us. | Link this key to {name}'s account? To move it, contact us. |
+| `license.tieAskNoName` | Tie this key to your Figma account? To move it later, contact us. | Link this key to your account? To move it, contact us. |
+| `license.verifyFailed` | Couldn't check the key — make sure it's correct | Couldn't check — is the key right? |
+| `list.adoptKeep` | Keep as mine | Keep mine |
+| `list.adoptKept` | Kept as yours — the plugin uses its own collections | Kept yours — plugin makes new ones |
+| `list.adoptOne` | “{name}” wasn't made by this plugin, so it won't change it. | “{name}” isn't ours, so it stays |
+| `list.adoptTwo` | “Global” and “Semantic” weren't made by this plugin, so it won't change them. | We won't change “Global” or “Semantic” |
+| `list.adoptUsedTwo` | “Global” and “Semantic” now work with the plugin | “Global” and “Semantic” now work here |
+| `list.aliasFix` | Match aliases | Fix matches |
+| `list.aliasFixDarkSource` | Default mode is dark — “Create Light” first | Colors are dark — “Create Light” first |
+| `list.aliasFixNoDark` | No Dark mode — create it in Tools | No Dark yet — see Tools |
+| `list.aliasFixNone` | No aliases to match | No matches to fix |
+| `list.aliasFixNotice` | {n} {n#color\|colors} on your palette have mismatched aliases | {n} palette {n#color\|colors} don't match |
+| `list.aliasFixOld` | Old Dark setup — move it in Tools first | Old Dark setup — update in Tools |
+| `list.aliasFixPickMode` | Pick which mode is Dark first — Tools › Dark mode | First pick Dark — Tools › Dark mode |
+| `list.aliasFixTip` | Connects the mismatched side to the variable that fits the color. Names and palette values don't change. | Points colors to the right variable. Names and values stay. |
+| `list.aliasFixed` | Aliases matched for {n} Semantic | Fixed matches for {n} Semantic |
+| `list.big` | Selection is large, so it isn't read automatically | Big selection — press “Scan” |
+| `list.cellMaybe` | {name} · {mode} — may not have saved, check it | {name} · {mode} — maybe not saved |
+| `list.detailBig` | Selection is large, so it isn't searched automatically | Big selection — search isn't automatic |
+| `list.libVar` | Library variable · managed in its source file | Library variable · edit in its file |
+| `make.needLink` | Nothing to create — turn on “Connect now” | Turn on “Connect now” first |
+| `make.noSelTip` | Nothing selected — create variables in the Variables tab | Nothing selected. Use the Variables tab. |
+| `make.partialKept` | Created variables stay · see the Variables tab | Made variables stay · see Variables tab |
+| `make.semNone` | No Global on — no Semantic to create | Turn on a Global row first |
+| `make.semNote` | Layers get connected to Semantic. Turning off a Global drops its Semantic. | Layers connect to Semantic. Global off means no Semantic. |
+| `make.tagHasTip` | A variable with this name exists — only its value changes | Name exists — only the value changes |
+| `make.tagManualTip` | You created this variable — it won't be overwritten | Yours — it won't be changed |
+| `make.tagReuseTip` | A variable with the same value exists — it's used instead | Same value exists — we'll use it |
+| `make.top` | Only turned-on values get created or connected | Only turned-on rows are used |
+| `make.tsExists` | A text style with this name exists | Text style name already exists |
+| `make.tsHasTip` | A text style with the same values exists — only its name changes | Same style exists — name changes only |
+| `make.tsNote` | Double-click a name to edit it. Only properties turned on in Global › Typography get variables. | Double-click a name to edit. Typography rows in Global get variables. |
+| `make.tsVarHint` | Turn on Typography in Global to connect variables | Turn on Typography in Global first |
+| `mg.libWarn` | Other files using this library lose removed items | Other files lose removed items too |
+| `mg.sumStyles` | Same properties — pick one | Same settings — pick one |
+| `mg.sumVars` | Same value in every mode — pick one | Same in every mode — pick one |
+| `mg.undoHint` | Press {undo} to undo the whole merge | {undo} undoes the whole merge |
+| `mkc.moreNote` | + {k} more — see all in “Create variables” | + {k} more in “Create variables” |
+| `mkc.noDefault` | No default values — choose in “Create variables” | Pick defaults in “Create variables” |
+| `mkc.subFree` | Creates Global variables from found values · no limit | Makes Global variables · no limit |
+| `mkc.subPaid` | Creates Global and Semantic variables and connects them | Makes Global and Semantic, then connects |
+| `op.aliasFix` | Match aliases | Fix matches |
+| `palette.lowChroma` | Base color is nearly gray — use as neutral | Almost gray — use it for grays |
+| `palette.overwriteN` | {n} existing {n#variable\|variables} will change value | {n} {n#variable\|variables} will change |
+| `palette.semanticSub` | {r} Semantic for background, text, border and icon — Create Dark needs them | Also makes {r} Semantic for Dark |
+| `reasonHelp.fraction` | Round to a whole number to connect | Use a whole number to connect |
+| `rename.footNote` | Only layer names change · {undo} to undo | Only names change · {undo} undoes |
+| `scope.boolNone` | Boolean variables can't have a scope | Booleans can't be limited |
+| `scope.emptyNote` | This variable won't show in any property | This variable won't show anywhere |
+| `scope.none` | None — won't show in any property | None — won't show anywhere |
+| `select.none` | Layers not found — deleted or on another page | Layers not found — deleted or moved |
+| `settings.hint` | Used when creating, connecting, and renaming layers | Used for create, connect, rename |
+| `status.noSelection` | Nothing selected — select layers on the canvas | Nothing selected — select layers |
+| `stv.doneHint` | Layers using these styles now use the variables | Styled layers now use variables |
+| `stv.empty` | No local color, text or effect styles | No color, text or effect styles |
+| `stv.hint` | Local styles only · layers stay the same | Local styles only · layers unchanged |
+| `textStyle.decimalRow` | Font size is a fraction — won't create | Decimal font size — skipped |
+| `textStyle.missDecimal` | {name}: fractional font size, not created ({size}px) | {name}: decimal size {size}px — skipped |
+| `textStyle.missError` | {name}: couldn't finish, may be partial — {error} | {name}: partly done — {error} |
+| `textStyle.missFontKeep` | {name}: couldn't load font, skipped values — “{font}” | {name}: font “{font}” missing — skipped |
+| `textStyle.missRename` | Name clash “{from}” → “{to}” — kept the old name | “{to}” is taken — kept “{from}” |
+| `textStyle.missRoleStuck` | {name}: couldn't restore Semantic variable names — {vars} | {name}: couldn't fix names — {vars} |
+| `textStyle.noteKeepLh` | {name}: kept the line height variable, not {n}% | {name}: kept line height, not {n}% |
+| `textStyle.noteKeepLs` | {name}: kept the letter spacing variable, not {n}% | {name}: kept letter spacing, not {n}% |
+| `textStyle.noteLhPct` | {role}: line height {n}% kept — not connected | {role}: line height {n}% not connected |
+| `textStyle.noteLsPct` | {role}: letter spacing {n}% kept — not connected | {role}: letter spacing {n}% not connected |
+| `textStyle.noteLhPx` | {name}: line heights differ by role, used px | {name}: line heights differ — used px |
+| `textStyle.noteLsPx` | {name}: letter spacings differ by role, used px | {name}: letter spacing differs — used px |
+| `tools.componentSub` | Components and sets from frames inside a frame | Turns frames into components |
+| `tools.darkSub` | Fills Dark values by flipping Light colors | Makes Dark from Light colors |
+| `tools.darkUserTip` | “Create Dark” keeps Dark connections you edited | Your Dark edits stay |
+| `tools.intro` | Creates in the file — no selection needed | No selection needed |
+| `tools.mergeSub` | One variable or style for each repeated value | Merges repeated variables and styles |
+| `tools.paletteHint` | Creates Global color variables from a base color | One color makes a Global palette |
+| `tools.paletteSub` | Steps, harmony and neutrals from a base color | Pick one color, get a set |
+| `tools.textStylesSub` | Default steps or selected text as text styles | Makes text styles |
+| `tools.tsDone` | Text styles created · {c} new · {u} updated | Done · {c} new · {u} updated |
+| `tools.tsHasTip` | A style with this name and value exists — creating updates it | This style exists — it'll be updated |
+| `tools.tsHint` | Default text steps · double-click a name to edit | Double-click a name to edit |
+| `tools.tsHintSel` | Styles from read text, connected · double-click to rename | From your text · double-click to rename |
+| `tools.tsReadFail` | Couldn't read existing styles | Couldn't read styles |
+| `tools.tsRefreshFail` | Couldn't refresh styles — using the old list | Couldn't refresh — showing old list |
+| `tools.tsSelZero` | No text to use in the selection | No text in the selection |
+| `tools.tsVarsTip` | Creates font size variables and connects them. Line height and letter spacing get variables only for whole px. | Makes and connects font size variables. Line height, spacing: whole px only. |
+| `unused.chainTip` | {m} unused {m#variable\|variables} point to this. Deleting only this leaves them pointing to a deleted variable. | {m} unused {m#variable\|variables} use this. Delete them too, or they break. |
+| `unused.keepWarn` | {m} kept {m#variable\|variables} will point to a deleted variable | {m} kept {m#variable\|variables} will break |
+| `unused.skippedTip` | Started being used after reading, or already deleted | Now in use, or already deleted |
+| `v4.findTip` | Skips layers inside instances and hidden layers. Includes the instances' main components. | Skips hidden layers and inside instances. Includes main components. |
+| `v4.libOnly` | Library variables only · connect in Figma's right panel | Library variables only — use Figma's panel |
+| `v4.libSame` | {k} {k#spot\|spots} match the library — connect in Figma | {k} library {k#match\|matches} — use Figma |
+| `v4.mainsLine` | Also connects {c} main {c#component\|components} outside the selection | Also connects {c} main {c#component\|components} elsewhere |
+| `v4.makeFromSel` | Create from selection | Use selection |
+| `v4.noSelConnect` | Select layers to connect them to variables | Select layers to connect variables |
+| `v4.rebaseTip` | Read again from the current canvas selection | Read the selection again |
+| `v4.rebaseTipEmpty` | Nothing selected on the canvas — click for selection help | Nothing selected — click for help |
+| `v4.unbound` | Disconnected {k} deleted-variable {k#spot\|spots} · {undo} to undo | Cleared {k} broken {k#spot\|spots} · {undo} undoes |
+| `v4.varEmptyDescFree` | Create variables from layers, JSON or Brand palette | Use layers, JSON or Brand palette |
+| `v4.varEmptyDescPaid` | Create Global and Semantic from layers, JSON or Brand palette | Use layers, JSON or Brand palette |
+| `vm.dScopes` | Scope | Shows in |
+| `vm.tierWhyAlias` | {a} of {n} point to others, so {tier} | {a}/{n} use others, so {tier} |
+| `vm.tierWhyDirect` | {d} of {n} have direct values, so Global | {d}/{n} hold values, so Global |
+| `wizard.seq.bindAllOff` | Connected 0 spots — the rest are turned off | Nothing connected — all turned off |
+| `wizard.seq.bindNone` | Connected 0 spots — no values match a variable | Nothing connected — no matching values |
+| `wizard.seq.darkMigrate` | Dark needs updating — press “Create Dark” in Tools | Update Dark — “Create Dark” in Tools |
+| `wizard.seq.darkNothing` | No Semantic color points to a Global | No Semantic uses Global yet |
+| `wizard.seq.darkPickFirst` | Pick which mode is Dark first — Tools › Dark mode | First pick Dark — Tools › Dark mode |
+| `wizard.seq.textStylesNoRow` | {n} text {n#style uses\|styles use} plain values — no Global row | {n} text {n#style\|styles} — no Global row |
