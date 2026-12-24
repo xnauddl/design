@@ -70,6 +70,7 @@ test('ⓜ 실제 Frame 13–16 → swap 4장 · 기본 Frame 13 · Frame 16만 �
     { kind: 'size', layer: 'Frame 12', axis: 'w', from: 88, to: 118 },
   ] }]);
   assert.deepEqual(g.sizeFree, { w: true, h: false });
+  assert.ok(g.sizeRels.includes('1') && !g.sizeRels.includes('0'), JSON.stringify(g.sizeRels)); // Frame 12 · 아이콘 칸은 아님
 });
 
 test('ⓝ 실제 container 1–4 → swap 4장 · 사진 2곳 · Icon 없음 · 기본 container 2(CG59-D5) · 1: 사진 move 30 · 3: 제목 102 → 86 wrap · sizeFree 없음', () => {
@@ -121,7 +122,7 @@ test('CG59-D5 기본 카드 — 글 크기 다수 쪽 가운데 바뀌는 카드
   // container 3(제목 102)은 다수 쪽 밖 — 사진 자리 셋이 3과 같아도 기본은 다수 쪽에서
   s.nodes.filter((n) => n.name.startsWith('unsplash:')).forEach((n, i) => { n.pos = { x: 0, y: i === 0 ? -30 : -60 }; });
   const [g2] = top(analyzeSnapshot(s));
-  assert.notEqual(g2.defaultIndex ?? 0, 2);
+  assert.deepEqual([g2.defaultIndex, g2.reshape.map((r) => r.member)], [1, [0, 2]]);
 });
 
 test('계획 — 초안 기본 멤버 = defaultIndex · swap 단위에 photoPaths · reshape · sizeFree', () => {
@@ -133,6 +134,7 @@ test('계획 — 초안 기본 멤버 = defaultIndex · swap 단위에 photoPath
   assert.deepEqual(u.photoPaths, [[0], [1, 0]]);
   assert.deepEqual(u.reshape.map((r) => r.member), [0, 2]);
   assert.equal(u.sizeFree, undefined);
+  assert.ok(u.sizeRels.includes('1.2.0'), JSON.stringify(u.sizeRels)); // container 3 제목
   const s2 = frames({ f12: [88, 118, 118, 118] });
   const a2 = analyzeSnapshot(s2);
   const gi2 = a2.groups.findIndex((g) => g.status === 'swap');

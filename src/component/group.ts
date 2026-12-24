@@ -233,12 +233,13 @@ function buckets(snap: FrameSnapshot, cands: CgCandidate[]): CgCandidate[][] {
 }
 
 /** B.159 §3.11 ④ ⑤ ⑥ ⑦ — swap 묶음에 붙는 값(사진 경로 · 기본 멤버 · 모양 바뀜 · 루트 크기 비교 뺄 축). */
-function swapExtras(snap: FrameSnapshot, members: LayerPath[], ntCells: DiffCell[], tsz: Set<string>): Pick<CgGroup, 'photoRels' | 'defaultIndex' | 'reshape' | 'sizeFree'> {
-  const out: Pick<CgGroup, 'photoRels' | 'defaultIndex' | 'reshape' | 'sizeFree'> = {};
+function swapExtras(snap: FrameSnapshot, members: LayerPath[], ntCells: DiffCell[], tsz: Set<string>): Pick<CgGroup, 'photoRels' | 'defaultIndex' | 'reshape' | 'sizeFree' | 'sizeRels'> {
+  const out: Pick<CgGroup, 'photoRels' | 'defaultIndex' | 'reshape' | 'sizeFree' | 'sizeRels'> = {};
   const photo = [...new Set(ntCells.filter((c) => c.kind === 'image').map((c) => c.rel))];
   if (photo.length) out.photoRels = photo;
   const tcells = ntCells.filter((c) => c.kind === 'size' && tsz.has(c.rel));
   if (!tcells.length) return out;
+  out.sizeRels = [...new Set(tcells.map((c) => c.rel))];
   const sig = members.map((_, i) => tcells.map((c) => c.part[i]).join(','));
   const count = new Map<string, number>();
   for (const x of sig) count.set(x, (count.get(x) ?? 0) + 1);
@@ -281,7 +282,7 @@ function swapExtras(snap: FrameSnapshot, members: LayerPath[], ntCells: DiffCell
   // 기본 카드(§3.11 ④ · CG59-D5) = 글 크기 다수 쪽 멤버 가운데 바뀌는 카드가 가장 적은 것, 같으면 나무 순서 앞
   let def = -1; let reshape: CgReshape = [];
   sig.forEach((x, i) => {
-    if (count.get(x) !== top) return;
+    if (count.get(x) !== top || (def >= 0 && !reshape.length)) return; // 바뀌는 카드 0이면 더 볼 것 없음
     const r = reshapeFor(i);
     if (def < 0 || r.length < reshape.length) { def = i; reshape = r; }
   });

@@ -142,6 +142,8 @@ export interface CgGroup {
   reshape?: CgReshape;
   /** B.159 §3.11 ⑥ — swap 묶음 루트 크기를 비교하지 않을 축. */
   sizeFree?: { w: boolean; h: boolean };
+  /** B.159 §3.11 ⑥ — 글 크기 칸(멤버 루트 기준 상대 경로 '0.1', 루트 = ''). 적용 비교에서 이 칸의 폭 · 높이 값은 보지 않는다. */
+  sizeRels?: string[];
   heldWhy?: 'changed' | 'conflict' | 'noAxis';
   /** 이름 패턴 표시(예 "Button / {Size} / {Type}") — 이름 단계가 2 이상이고 첫 단계가 같을 때. */
   pattern?: string;

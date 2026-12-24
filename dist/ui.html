@@ -7726,7 +7726,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }, g.colorAxis ? { groupKind: "color" } : {}), g.colorAxis && ((_a3 = g.iconSlots) == null ? void 0 : _a3.length) ? { iconSlots: g.iconSlots.map((sl) => ({ path: sl.rel.split(".").map(Number), byCombo: Object.fromEntries(found.map((f) => [f.combo, sl.keys[f.member]])) })) } : {});
   }
   function makeSwapUnit(a, g, d) {
-    var _a3, _b, _c, _d, _e;
+    var _a3, _b, _c, _d, _e, _f;
     const tk = d.taken;
     if (!tk) return null;
     const nodeId = (path) => {
@@ -7735,7 +7735,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     };
     const def = (_a3 = g.members[tk.defaultMember]) != null ? _a3 : g.members[0];
     const slots = (_b = g.iconSlots) != null ? _b : [];
-    return __spreadValues(__spreadValues(__spreadValues({
+    return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       id: `swap:${d.key}`,
       kind: "single",
       properties: [],
@@ -7746,7 +7746,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         return { path: sl.rel.split(".").map(Number), byCombo: { "": (_a4 = sl.keys[tk.defaultMember]) != null ? _a4 : sl.keys[0] } };
       }),
       swapMembers: g.members.map((m, i) => ({ candidate: m, nodeId: nodeId(m), iconKeys: Object.fromEntries(slots.map((sl) => [sl.rel, sl.keys[i]])) }))
-    }, ((_c = g.photoRels) == null ? void 0 : _c.length) ? { photoPaths: g.photoRels.map((r) => r === "" ? [] : r.split(".").map(Number)) } : {}), ((_d = g.reshape) == null ? void 0 : _d.length) && tk.defaultMember === ((_e = g.defaultIndex) != null ? _e : 0) ? { reshape: g.reshape } : {}), g.sizeFree && (g.sizeFree.w || g.sizeFree.h) ? { sizeFree: g.sizeFree } : {});
+    }, ((_c = g.photoRels) == null ? void 0 : _c.length) ? { photoPaths: g.photoRels.map((r) => r === "" ? [] : r.split(".").map(Number)) } : {}), ((_d = g.reshape) == null ? void 0 : _d.length) && tk.defaultMember === ((_e = g.defaultIndex) != null ? _e : 0) ? { reshape: g.reshape } : {}), g.sizeFree && (g.sizeFree.w || g.sizeFree.h) ? { sizeFree: g.sizeFree } : {}), ((_f = g.sizeRels) == null ? void 0 : _f.length) ? { sizeRels: g.sizeRels } : {});
   }
   function makeSingleUnit(c) {
     var _a3;

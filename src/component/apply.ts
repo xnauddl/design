@@ -48,6 +48,8 @@ export interface RunVariant {
   slots?: number[][];
   /** B.159 §3.11 ⑥ — swap 단위 멤버(sourceIds)의 루트 크기를 비교하지 않을 축. */
   sizeFree?: { w: boolean; h: boolean };
+  /** B.159 §3.11 ⑥ — 글 크기 칸(받아들인 크기 차이) — 변수 비교에서 폭 · 높이 값을 보지 않음(swapMembers만). */
+  sizeRels?: string[];
 }
 export async function runVariants(rec: CgGenRecord): Promise<RunVariant[]> {
   const out: RunVariant[] = [];
@@ -72,7 +74,7 @@ export async function runVariants(rec: CgGenRecord): Promise<RunVariant[]> {
     } else {
       const c = nodes.find((n) => n.type === 'COMPONENT' && !n.getPluginData(GEN_ICON_KEY)) as ComponentNode | undefined;
       const m = u.variants.members[0];
-      if (c && m) out.push({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId, ...(u.swapMembers?.length ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), ...(u.sizeFree ? { sizeFree: u.sizeFree } : {}), ...extra });
+      if (c && m) out.push({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId, ...(u.swapMembers?.length ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), ...(u.sizeFree ? { sizeFree: u.sizeFree } : {}), ...(u.sizeRels?.length ? { sizeRels: u.sizeRels } : {}), ...extra });
     }
   }
   return out;
@@ -362,7 +364,8 @@ export async function runApply(c: ApplyCtx & { targets: { nodeId: string; unitId
       await syncVarLinks(orig, inst); // B.136 §8.3-3 — 변수 연결 옮기기(값 옮기기가 모두 끝난 뒤)
       // 4 검증(숨기기 전)
       if (!(await verifyBeforeHide(orig, inst, true, free))) throw new Error('verify');
-      if (!(await sameVarLinks(orig, inst))) throw new Error('verify'); // B.136 §8.3-4 — 연결 · 값
+      const sizeOk = v.sizeRels && v.sourceIds?.includes(orig.id) ? new Set(v.sizeRels) : undefined; // B.159 §3.11 ⑥ — 글 크기 칸 폭 · 높이 값은 받아들인 차이
+      if (!(await sameVarLinks(orig, inst, true, sizeOk))) throw new Error('verify'); // B.136 §8.3-4 — 연결 · 값
       // 5 상호 기록
       orig.setPluginData(REPLACED_KEY, made.id);
       journalSet({ ...entry, instanceId: made.id, state: 'linked' });

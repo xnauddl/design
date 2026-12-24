@@ -20047,6 +20047,7 @@
     if (photo.length) out.photoRels = photo;
     const tcells = ntCells.filter((c) => c.kind === "size" && tsz.has(c.rel));
     if (!tcells.length) return out;
+    out.sizeRels = [...new Set(tcells.map((c) => c.rel))];
     const sig = members.map((_, i) => tcells.map((c) => c.part[i]).join(","));
     const count = /* @__PURE__ */ new Map();
     for (const x of sig) count.set(x, ((_a = count.get(x)) != null ? _a : 0) + 1);
@@ -20091,7 +20092,7 @@
     let def = -1;
     let reshape = [];
     sig.forEach((x, i) => {
-      if (count.get(x) !== top) return;
+      if (count.get(x) !== top || def >= 0 && !reshape.length) return;
       const r = reshapeFor(i);
       if (def < 0 || r.length < reshape.length) {
         def = i;
@@ -22096,16 +22097,18 @@
     const b = (_d = i.children) != null ? _d : [];
     for (let x = 0; x < Math.min(a.length, b.length); x++) await syncVarLinks(a[x], b[x], false);
   }
-  async function sameVarLinks(t2, i, root = true) {
+  async function sameVarLinks(t2, i, root = true, sizeOk, rel = "") {
     var _a, _b;
     if (!root && await isIconSpot(t2, i)) return true;
+    const free = !!(sizeOk == null ? void 0 : sizeOk.has(rel));
     for (const k of keysFor(t2, i)) {
       if (linkOf(t2, k) !== linkOf(i, k)) return false;
+      if (free && (k === "width" || k === "height")) continue;
       if (valueOf2(t2, k) !== valueOf2(i, k)) return false;
     }
     const a = (_a = t2.children) != null ? _a : [];
     const b = (_b = i.children) != null ? _b : [];
-    for (let x = 0; x < Math.min(a.length, b.length); x++) if (!await sameVarLinks(a[x], b[x], false)) return false;
+    for (let x = 0; x < Math.min(a.length, b.length); x++) if (!await sameVarLinks(a[x], b[x], false, sizeOk, rel ? `${rel}.${x}` : String(x))) return false;
     return true;
   }
 
@@ -22129,7 +22132,7 @@
     writeJournal(dropJournal(readJournal(), originalId));
   }
   async function runVariants(rec) {
-    var _a, _b;
+    var _a, _b, _c;
     const out = [];
     const byId = new Map(rec.plan.units.map((u) => [u.id, u]));
     for (const ur of rec.units) {
@@ -22152,7 +22155,7 @@
       } else {
         const c = nodes.find((n) => n.type === "COMPONENT" && !n.getPluginData(GEN_ICON_KEY));
         const m = u.variants.members[0];
-        if (c && m) out.push(__spreadValues(__spreadValues(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId }, ((_b = u.swapMembers) == null ? void 0 : _b.length) ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), u.sizeFree ? { sizeFree: u.sizeFree } : {}), extra));
+        if (c && m) out.push(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId }, ((_b = u.swapMembers) == null ? void 0 : _b.length) ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), u.sizeFree ? { sizeFree: u.sizeFree } : {}), ((_c = u.sizeRels) == null ? void 0 : _c.length) ? { sizeRels: u.sizeRels } : {}), extra));
       }
     }
     return out;
@@ -22409,7 +22412,7 @@
     return true;
   }
   async function runApply(c, io) {
-    var _a, _b;
+    var _a, _b, _c;
     const store = createApplyStore(io.kv, io.now);
     const applyRunId = `a${io.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const rec = {
@@ -22480,7 +22483,8 @@
         await copyValues(orig, inst);
         await syncVarLinks(orig, inst);
         if (!await verifyBeforeHide(orig, inst, true, free)) throw new Error("verify");
-        if (!await sameVarLinks(orig, inst)) throw new Error("verify");
+        const sizeOk = v.sizeRels && ((_c = v.sourceIds) == null ? void 0 : _c.includes(orig.id)) ? new Set(v.sizeRels) : void 0;
+        if (!await sameVarLinks(orig, inst, true, sizeOk)) throw new Error("verify");
         orig.setPluginData(REPLACED_KEY, made.id);
         journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "linked" }));
         orig.visible = false;

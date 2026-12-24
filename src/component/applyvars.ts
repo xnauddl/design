@@ -126,14 +126,16 @@ export async function syncVarLinks(t: AnyNode, i: AnyNode, root = true): Promise
 }
 
 /** §8.3-4 — 비교 키마다 연결 · 값이 원본과 같은가. */
-export async function sameVarLinks(t: AnyNode, i: AnyNode, root = true): Promise<boolean> {
+export async function sameVarLinks(t: AnyNode, i: AnyNode, root = true, sizeOk?: ReadonlySet<string>, rel = ''): Promise<boolean> {
   if (!root && (await isIconSpot(t, i))) return true;
+  const free = !!sizeOk?.has(rel); // B.159 §3.11 ⑥ — 글 크기 칸: 폭 · 높이 값 차이는 받아들임(연결은 그대로 비교)
   for (const k of keysFor(t, i)) {
     if (linkOf(t, k) !== linkOf(i, k)) return false;
+    if (free && (k === 'width' || k === 'height')) continue;
     if (valueOf(t, k) !== valueOf(i, k)) return false;
   }
   const a = t.children ?? [];
   const b = i.children ?? [];
-  for (let x = 0; x < Math.min(a.length, b.length); x++) if (!(await sameVarLinks(a[x] as AnyNode, b[x] as AnyNode, false))) return false;
+  for (let x = 0; x < Math.min(a.length, b.length); x++) if (!(await sameVarLinks(a[x] as AnyNode, b[x] as AnyNode, false, sizeOk, rel ? `${rel}.${x}` : String(x)))) return false;
   return true;
 }

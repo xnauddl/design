@@ -1068,9 +1068,9 @@ Instance Swap
 - **옛 스냅샷**(`mapFields` 없음 — sizing을 읽지 않은 기록)에서는 ② · ③을 쓰지 않는다(지금 결과 그대로).
 
 **④ 기본 카드(⑤ 묶음만)**
-- `CgGroup.defaultIndex` = 글 크기 칸 값(멤버마다의 값 번호를 이은 것)이 **가장 많은 쪽**의 멤버 가운데 **⑦ 모양이 바뀌는 카드 수가 가장 적은** 멤버, 같으면 나무 순서 앞(CG59-D5 — 실제 값: Frame 13 · **container 2**). 글 크기 칸이 없으면 0(지금처럼 첫 멤버).
+- `CgGroup.defaultIndex` = 글 크기 칸 값(멤버마다의 값 번호를 이은 것)이 **가장 많은 쪽**(같은 수로 가장 많은 쪽이 여럿이면 그 쪽들 모두)의 멤버 가운데 **⑦ 모양이 바뀌는 카드 수가 가장 적은** 멤버, 같으면 나무 순서 앞(CG59-D5 — 실제 값: Frame 13 · **container 2**). 글 크기 칸이 없으면 0(지금처럼 첫 멤버).
   - 예(실제 값 — 배경 사진 y가 container 1만 −30, 2–4는 −60): 다수 쪽 = container 1 · 2 · 4. 기본이 container 1이면 2 · 3 · 4 세 장이 바뀜, container 2면 1(사진 move 30) · 3(제목 102 → 86 wrap · 사진 move 0) 두 장 → container 2. 묶음 이름도 "container 2 × 4".
-- `plan.ts initDraft`의 swap 분기는 `defaultMember` · `use['']`를 `defaultIndex`로 둔다(§3.9 ⑥ "기본 멤버(나무 순서 첫 것)"을 이렇게 바꿈). `g.label`(묶음 이름 — `screen.ts unitName` · 2 미리보기 줄 이름)은 지금 `levels[0][0]`(첫 멤버 이름의 첫 단계)이다 → `levels[defaultIndex][0]`(기본 멤버 이름의 첫 단계)로 둔다(실제 값에서는 첫 멤버와 같음).
+- `plan.ts initDraft`의 swap 분기는 `defaultMember` · `use['']`를 `defaultIndex`로 둔다(§3.9 ⑥ "기본 멤버(나무 순서 첫 것)"을 이렇게 바꿈). `g.label`(묶음 이름 — `screen.ts unitName` · 2 미리보기 줄 이름)은 지금 `levels[0][0]`(첫 멤버 이름의 첫 단계)이다 → `levels[defaultIndex][0]`(기본 멤버 이름의 첫 단계)로 둔다(실제 값: Frame 13 × 4 · container 2 × 4).
 - ⑤ 묶음의 기본 멤버는 **바꿀 수 없다**(지금도 swap 하위 화면에는 「Config」 탭이 없음 — 그대로). 그래서 ⑦ 목록은 분석 때 한 번 정해진다.
 
 **⑤ Component 하나 판정(§3.9 ⑥ 개정)**
@@ -1091,6 +1091,8 @@ Instance Swap
   - 숨기기 전 비교(`verifyBeforeHide`): 참인 축의 **루트 크기만** 보지 않는다. 안쪽 크기는 지금도 보지 않는다(그대로). 채움 · 보이기 · 글 · 안쪽 메인 · 구조 · Icon 자리 · 다른 축 루트 크기는 지금처럼 다르면 막는다.
   - 숨긴 뒤 자리 확인(`runApply` `sameBox`): 참인 축은 그 축의 **크기와 자리(x 또는 y)를 함께 뺀다** — 폭이 바뀌면 부모 정렬(가운데 · 끝 · space-between)에 따라 x도 움직일 수 있으므로. 다른 축은 지금처럼 본다(Frame 16은 136 → 166이라 지금 코드로는 여기서 되돌려짐).
   - 끝나지 않은 적용 다시 확인(`fixApplyRow` hiddenUnchecked — 지금은 숨김 · 서로 기록 · 크기를 비교): 참인 축의 크기 비교를 뺀다. 그러려고 `runApply`가 그 대상의 적용 기록(`JournalEntry` — `applyplan.ts`)에 `sizeFree?: { w; h }`를 함께 저장하고, `fixApplyRow`가 그 값을 읽는다(값이 없으면 지금처럼).
+  - **변수 연결 · 값 비교(`sameVarLinks` — §8.3-4, 2026-12-24 실기 H4 뒤 더함):** 지금은 Fixed 크기 칸의 폭 · 높이 **값**도 비교한다 → Frame 16의 Frame 12(Fixed 88 ↔ Instance 118)가 달라 "Couldn't apply, left as is"(`kept`)였다. **글 크기 칸(③)의 폭 · 높이 값 차이는 보지 않는다**(받아들인 차이 — CG59-D4). 연결(변수 id)은 그대로 비교하고, 글 크기 칸이 아닌 칸 · 다른 키는 지금처럼 다르면 막는다. `swapMembers`의 nodeId에만 쓴다(위와 같음).
+    - 데이터: `CgGroup.sizeRels?: string[]`(글 크기 칸의 멤버 루트 기준 상대 경로 — 루트 = `''`, 아이콘 칸 · 사진 칸은 들지 않음) → 단위 `sizeRels?`(`makeSwapUnit`) → 적용 변형 `sizeRels`(`runVariants`) → `sameVarLinks(orig, inst, true, sizeOk)`가 짝지은 자식 경로로 내려가며 본다. 실제 값: Frame 13–16에 `'1'`(Frame 12) · container 1–4에 `'1.2.0'`(제목 — TEXT라 폭 · 높이 키를 원래 보지 않으므로 지금도 통과, H7 결과와 같음).
   - 원본은 지금처럼 지우지 않고 숨긴다([원본 되돌리기] 그대로). 바뀐 카드가 오토 레이아웃 부모 안이면 옆 카드가 밀린다(Frame 16 +30px).
 - Hug 루트는 Text 속성 · 값 옮기기로 글이 들어가면 그 Component 안 크기로 저절로 맞는다 — 글 크기 칸이 기본 카드와 같은 카드는 원본 크기 그대로다.
 
@@ -1133,13 +1135,13 @@ Instance Swap
 
 **⑩ 그대로인 것** — 지문(§3.9 ①) · 이름 패턴 · 부모 경로 근거 · 근거 2개 규칙 · 색 축 · Icon 자리 · Swap · Text 속성(④-T) · 강제 의존 · ⑥ 안쪽 줄 잠금 · 부모 walk 멈춤 · 생성 순서 · [이번 생성 지우기] · 적용 순서(Instance → swap · Text → 값 옮기기 → 비교 → 숨김) · 선택에서 넣은 대상의 비교.
 
-**⑪ 데이터 · 코드 자리(구현 때)** — `model.ts`(`PaintSummary.imageHash` · `SnapNode.pos` · `DiffKind 'image'` · `CgGroup.photoRels · defaultIndex · reshape` · `CgGenUnit.photoPaths · reshape · sizeFree`) · `read.ts`(`paintSummary` · `pos`) · `group.ts`(`FIELD.image` · `DIFF_ORDER` · 내용 · 글 크기 판정 · ⑤ 판정 · 기본 카드 · reshape) · `plan.ts`(`initDraft` swap 기본 · `makeSwapUnit`) · `apply.ts`(루트 sizing · `verifyBeforeHide` · `sameBox` · `fixApplyRow`) · `applyplan.ts`(`JournalEntry.sizeFree`) · `store.ts`(`CG_RULES` 3) · `screen.ts`(꼬리 · 사진 부분 · 모양 바뀜) · `i18n.ts`(⑧ 키).
+**⑪ 데이터 · 코드 자리(구현 때)** — `model.ts`(`PaintSummary.imageHash` · `SnapNode.pos` · `DiffKind 'image'` · `CgGroup.photoRels · defaultIndex · reshape · sizeFree · sizeRels` · `CgGenUnit.photoPaths · reshape · sizeFree · sizeRels`) · `read.ts`(`paintSummary` · `pos`) · `group.ts`(`FIELD.image` · `DIFF_ORDER` · 내용 · 글 크기 판정 · ⑤ 판정 · 기본 카드 · reshape) · `plan.ts`(`initDraft` swap 기본 · `makeSwapUnit`) · `apply.ts`(루트 sizing · `verifyBeforeHide` · `sameBox` · `fixApplyRow` · `runVariants` sizeRels) · `applyvars.ts`(`sameVarLinks` sizeOk) · `applyplan.ts`(`JournalEntry.sizeFree`) · `store.ts`(`CG_RULES` 3) · `screen.ts`(꼬리 · 사진 부분 · 모양 바뀜) · `i18n.ts`(⑧ 키).
 
 **⑫ 테스트(구현 때)** — 순수(`group`):
 - ⓐ 아이콘 다름 + Hug 부모 · Fill 글 폭 다름 → `swap` ⓑ 루트 Hug · 제목 · 설명 폭이 따로 다름(흩어짐) + 아이콘 다름 → `swap`(충돌 아님) ⓒ 루트 Fixed 폭 다름 + 아이콘 → `swap` 아님 ⓓ 사진만 다름 → `swap` · `photoRels` · `iconSlots` 없음 ⓔ 사진 + 아이콘 → `swap` ⓕ 글만 다름 + Hug 폭 → 지금처럼 축 없는 보류 ⓖ 글만 다름 · 크기 같음 → 각자 단일 ⓗ Fill인데 부모 크기 같음 → 내용 크기 아님 ⓘ 사진 + 부모 하나(이름 1단계) → 근거 2 ⓙ 색 축 + 사진 다름 → Color Set 그대로 ⓚ 사진 칸이 흩어져도 충돌 아님 ⓛ 옛 스냅샷(sizing · imageHash 없음) → 지금 결과와 같음
 - ⓜ 실제 Frame 13–16 값 → `swap` 4장 · `defaultIndex` 0 · reshape = Frame 16 [루트 w 136 → 166 · Frame 12 w 88 → 118](아이콘 안쪽 move 없음) · `sizeFree { w: true, h: false }` ⓝ 실제 container 1–4 값(사진 y 1만 −30) → `swap` 4장 · `defaultIndex` 1(container 2) · reshape = container 1 [배경 사각형 move 30] · container 3 [Levino gene w 102 → 86 wrap] · `sizeFree` 모두 거짓 ⓞ 사진 사각형 크기 다름 · 글 아닌 자식이 있는 Fixed Frame 크기 다름 · 도형 크기 다름 → 각각 `swap` 아님 ⓟ 이름 축 Set에서 사진 다름 · 부모 다름(이름 근거 1) → 지금처럼 각자 단일(사진은 근거 아님) ⓠ 기본 카드: 다수 쪽이 둘째 멤버부터면 `defaultIndex`가 그 멤버 · `g.label`도
 - 기존 기대값(§3.9 ⑫ · B.137–B.139)은 바뀌지 않아야 한다(차이 줄 사진 수는 사진이 있는 fixture만).
-- 목(`apply`): HUG 루트 = resize 안 하고 sizing 맞춤 · FIXED 루트 = resize · 사진 채움 옮겨짐 · `sizeFree` 축 루트 크기 차이 = 통과(swapMembers만) · 같은 단위의 선택 대상 = 막음 · FIXED 루트 크기 차이 = 막음 · 숨긴 뒤 `sameBox`는 참인 축 크기 · 자리 뺌 · `fixApplyRow`는 기록의 `sizeFree`로 참인 축 크기 뺌(기록 없으면 지금처럼) · FIXED 축만 resize · HUG 가로 + FIXED 세로 → 가로가 HUG로 남음.
+- 목(`apply`): HUG 루트 = resize 안 하고 sizing 맞춤 · FIXED 루트 = resize · 사진 채움 옮겨짐 · `sizeFree` 축 루트 크기 차이 = 통과(swapMembers만) · `sameVarLinks`: 글 크기 칸 Fixed 폭 값 차이 = 통과(`sizeRels`) · 그 칸 연결 차이 · 다른 칸 크기 차이 = 막음 · 같은 단위의 선택 대상 = 막음 · FIXED 루트 크기 차이 = 막음 · 숨긴 뒤 `sameBox`는 참인 축 크기 · 자리 뺌 · `fixApplyRow`는 기록의 `sizeFree`로 참인 축 크기 뺌(기록 없으면 지금처럼) · FIXED 축만 resize · HUG 가로 + FIXED 세로 → 가로가 HUG로 남음.
 - 흐름 검사(`verify-bind-flow`): 두 실제 값 스냅샷 → 분석 자세히 꼬리 · 3 만들기 꼬리 · 하위 화면 사진 부분 · 모양 바뀜 줄.
 
 **⑬ 실기 확인(Figma 데스크톱 · test 파일 Frame 13–16 · container 1–4)** — ① 분석 → 두 묶음 모두 swap · 꼬리("Swap Icon" · "Photos per instance") ② 하위 화면: Frame 13 × 4 = Swap Icon · Text Title · Text Body / container 2 × 4 = Text 줄 + 사진 부분 · 두 묶음 모양 바뀜 줄 ③ 3 만들기 → Component 하나씩(+ Icon 3) ④ 4 적용 → 여덟 카드 모두 Instance · 원래 아이콘 · 사진(crop) · 글 · Frame 16은 166 폭 · container 3 제목 86 폭(두 줄인지) · container 1 사진 자리 −60 · 모양 바뀜 줄과 실제가 같은지 · 부모 정렬 때문에 옆 카드 · Frame 16 자리가 어떻게 움직이는지 ⑤ Instance 안 보통 Frame · TEXT 크기를 Figma가 정말 덮어쓰지 못하는지(⑥ 전제) ⑥ [원본 되돌리기]로 여덟 장 모두 돌아오는지.

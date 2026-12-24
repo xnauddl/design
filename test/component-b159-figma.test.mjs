@@ -1,7 +1,7 @@
 // B.159 §3.11 ⑥ — 적용: 루트 크기 맞추기(FIXED 축만 resize · HUG · FILL은 sizing) · sizeFree 축은 루트 크기를 비교하지 않음.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyBeforeHide, fitRoot } from '../dist/figma-lib.mjs';
+import { verifyBeforeHide, fitRoot, sameVarLinks } from '../dist/figma-lib.mjs';
 
 let seq = 0;
 class N {
@@ -39,4 +39,19 @@ test('verifyBeforeHide — sizeFree w면 루트 폭 차이 통과 · 높이 차�
   assert.equal(await verifyBeforeHide(o, i, true, { w: true, h: false }), false);
   i.height = 42; o.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }]; i.fills = [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }];
   assert.equal(await verifyBeforeHide(o, i, true, { w: true, h: false }), false);
+});
+
+test('H4 실기 — 변수 비교(sameVarLinks): 글 크기 칸(Frame 12 Fixed 88 ↔ 118)은 sizeOk면 폭 값 차이 통과 · 연결 차이는 막음 · 다른 칸은 막음', async () => {
+  const mk = (type, name, w, h, sz) => { const n = new N(type, name, w, h, sz); n.boundVariables = {}; return n; };
+  const o = mk('FRAME', 'Frame 16', 136, 42, ['HUG', 'HUG']);
+  o.appendChild(mk('FRAME', 'Frame 11', 36, 42));
+  o.appendChild(mk('FRAME', 'Frame 12', 88, 42, ['FIXED', 'HUG']));
+  const i = mk('INSTANCE', 'Frame 13', 166, 42, ['HUG', 'HUG']);
+  i.appendChild(mk('FRAME', 'Frame 11', 36, 42));
+  i.appendChild(mk('FRAME', 'Frame 12', 118, 42, ['FIXED', 'HUG']));
+  assert.equal(await sameVarLinks(o, i), false, '고치기 전 — kept(Couldn\'t apply)');
+  assert.equal(await sameVarLinks(o, i, true, new Set(['', '1'])), true);
+  assert.equal(await sameVarLinks(o, i, true, new Set(['0'])), false, '글 크기 칸이 아닌 칸이면 막음');
+  i.children[1].boundVariables = { width: { type: 'VARIABLE_ALIAS', id: 'v1' } };
+  assert.equal(await sameVarLinks(o, i, true, new Set(['', '1'])), false, '연결 차이는 막음');
 });

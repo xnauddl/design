@@ -348,6 +348,7 @@ export interface CgGenUnit {
   photoPaths?: LayerPath[];
   reshape?: CgReshape;
   sizeFree?: { w: boolean; h: boolean };
+  sizeRels?: string[];
   properties: CgVariantProp[];
   variants: { members: { candidate: LayerPath; nodeId: string; combo: string }[]; selected: string[]; defaultCombo: string; total: number };
   /** 바로 의존하는 단위 id(B.108 — genplan.ts가 채움 · GEN-011 · 012). */
@@ -402,6 +403,7 @@ export function makeSwapUnit(a: CgAnalysis, g: CgGroup, d: GroupDraft): CgGenUni
     ...(g.photoRels?.length ? { photoPaths: g.photoRels.map((r) => (r === '' ? [] : r.split('.').map(Number))) } : {}),
     ...(g.reshape?.length && tk.defaultMember === (g.defaultIndex ?? 0) ? { reshape: g.reshape } : {}),
     ...(g.sizeFree && (g.sizeFree.w || g.sizeFree.h) ? { sizeFree: g.sizeFree } : {}),
+    ...(g.sizeRels?.length ? { sizeRels: g.sizeRels } : {}),
   };
 }
 export function makeSingleUnit(c: CgCandidate): CgGenUnit {
