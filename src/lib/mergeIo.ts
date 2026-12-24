@@ -4,7 +4,7 @@
    쓰기: 다시 읽기 → 묶음마다 자리 옮기기(본체 먼저 · 인스턴스 안쪽은 다시 읽어 남은 것만) → 실패면 그 묶음 되돌림 → 확인 뒤 지우기.
    commitUndo는 부르는 쪽(code.ts)이 finally에서 한 번(MG-D8).
    ============================================================ */
-import { groupByKey, normColors, skipWhy, styleGroupKey, varGroupKey, type MgGroup, type MgKind, type MgMember, type MgSkipWhy, type MgWhy, type ModeValue, type VarIn } from './mergeDupes';
+import { ID_RECORD_KEYS, rewriteIdRecord, groupByKey, normColors, skipWhy, styleGroupKey, varGroupKey, type MgGroup, type MgKind, type MgMember, type MgSkipWhy, type MgWhy, type ModeValue, type VarIn } from './mergeDupes';
 import { collectAliasIds, readProp, walkFile, type ScanHooks } from './unusedVars';
 import { loadFontWithin } from './bind';
 import { rgbToHex } from './tokens';
@@ -316,6 +316,15 @@ export async function readMergePlan(hooks: ScanHooks): Promise<{ vars: MgGroup[]
 /* ---------- 쓰기 ---------- */
 
 type Undo = () => Promise<void> | void;
+/** pluginData 읽기(목 변수는 API가 없을 수 있음). */
+function readPd(v: Variable, key: string): string {
+  try {
+    const fn = (v as unknown as { getPluginData?: (k: string) => string }).getPluginData;
+    return typeof fn === 'function' ? fn.call(v, key) : '';
+  } catch {
+    return '';
+  }
+}
 const isInner = (n: SceneNode): boolean => n.id.includes(';');
 
 async function loadNodeFonts(n: TextNode): Promise<void> {
@@ -443,6 +452,7 @@ export async function runMerge(tab: 'vars' | 'styles', reqs: readonly MergeReq[]
   const fresh = await readAll(hooks);
   const byKey = new Map(fresh.groups.filter((g) => g.tab === tab).map((g) => [g.key, g]));
   const mark = (): void => { out.wrote = true; hooks.wrote?.(); };
+  const goneIds = new Set<string>(); // 이 실행에서 지운 변수(B.158 — 기록 옮기기에서 건너뜀)
   for (let gi = 0; gi < reqs.length; gi++) {
     const q = reqs[gi];
     hooks.onGroup?.(gi, reqs.length);
@@ -491,10 +501,23 @@ export async function runMerge(tab: 'vars' | 'styles', reqs: readonly MergeReq[]
           }
         }
         moved = spots.length; // 쓰임 = 지울 것을 가리키던 자리(본체를 따라 바뀐 인스턴스 안쪽 포함 — ⑥)
+        // B.158 FX-D1 · MG-D16 — 지우기 바로 전에 변수 id를 적은 기록(Dark 칸 · 팔레트 표시 · 별칭 맞추기 표시)을 남길 것으로(되돌림 목록에)
+        for (const v of fresh.vars.values()) {
+          if (removeSet.has(v.id) || goneIds.has(v.id)) continue; // 지울 변수 자신의 기록은 함께 사라진다 · 앞 묶음에서 지운 것은 건너뜀
+          for (const key of ID_RECORD_KEYS) {
+            const before = readPd(v, key);
+            const next = rewriteIdRecord(key, before, removeSet, keep.id);
+            if (next === null) continue;
+            mark();
+            v.setPluginData(key, next);
+            undos.push(() => { v.setPluginData(key, before); });
+          }
+        }
         // ⑥ 확인 뒤 지우기
         for (const id of q.removeIds) {
           mark();
           (fresh.vars.get(id) as Variable).remove();
+          goneIds.add(id);
         }
       } else {
         const spots = fresh.refs.styles.filter((s) => removeSet.has(s.id));

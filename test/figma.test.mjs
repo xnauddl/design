@@ -15881,3 +15881,45 @@ test('B.155 AD-D6 · B.156 PL-D1 — DARK_LIST adoptSemantic · multiMode, IMPOR
   out = await p.send({ type: 'IMPORT_PREVIEW', reqId: 4, items: [], fields: [] });
   assert.equal(ofType(out, 'IMPORT_PREVIEW_RESULT')[0].multiMode, true);
 });
+
+// B.158 FX-D1 — 점검 재현(m1 · m2)과 반대: 합친 뒤에도 Dark 줄 · 팔레트 역할이 그대로
+import { readMergePlan, runMerge, darkList as darkListB158 } from '../dist/figma-lib.mjs';
+const mergeStubs = (figma) => Object.assign(figma, { async loadAllPagesAsync() {}, async getLocalPaintStylesAsync() { return []; }, async getLocalTextStylesAsync() { return []; }, async getLocalEffectStylesAsync() { return []; }, async getLocalGridStylesAsync() { return []; } });
+test('B.158 FX-D1 — Create Dark 뒤 Light가 가리키는 Global을 합쳐도 "Light changed" 없음 · 다시 Create Dark는 바뀐 것 없음', async () => {
+  const f = darkFixture();
+  const g0 = f.mkGlobal('color/gray/0', '#ffffff');
+  const g0b = f.mkGlobal('color/white', '#ffffff');
+  const g9 = f.mkGlobal('color/gray/900', '#111111');
+  f.role('color/background/default', g0b);
+  f.role('color/text/default', g9);
+  mergeStubs(f.figma);
+  f.figma.root.children = [{ children: [] }];
+  await generateDarkMode();
+  assert.equal(await f.unfilled(), 0);
+  const grp = (await readMergePlan({})).vars.find((g) => g.members.some((m) => m.name === 'color/white'));
+  const res = await runMerge('vars', [{ key: grp.key, keepId: g0.id, removeIds: [g0b.id] }], {});
+  assert.equal(res.merged, 1);
+  assert.equal(await f.unfilled(), 0);
+  const cols = await f.figma.variables.getLocalVariableCollectionsAsync();
+  const list = darkListB158(cols, await f.figma.variables.getLocalVariablesAsync());
+  assert.equal(list.rows.find((r) => r.name === 'color/background/default').state, 'calc');
+  assert.equal(list.rows.some((r) => r.stale), false);
+  const again = await generateDarkMode();
+  assert.equal(again.filled ?? 0, 0);
+});
+test('B.158 FX-D1 — 팔레트가 가리키는 Global을 합쳐도 그 역할은 kept가 아니다', async () => {
+  const f = darkFixture();
+  const keep = f.mkGlobal('color/white-layers', '#ffffff');
+  const palStep = f.mkGlobal('color/gray/0', '#ffffff');
+  const newStep = f.mkGlobal('color/gray/50', '#fafafa');
+  const bg = f.role('color/background/default', palStep);
+  bg.setPluginData('dsl.paletteRole', palStep.id);
+  mergeStubs(f.figma);
+  f.figma.root.children = [{ children: [] }];
+  const grp = (await readMergePlan({})).vars.find((g) => g.members.some((m) => m.id === palStep.id));
+  await runMerge('vars', [{ key: grp.key, keepId: keep.id, removeIds: [palStep.id] }], {});
+  assert.equal(bg.getPluginData('dsl.paletteRole'), keep.id);
+  const pv = await applyPaletteSemantics({ 'color/background/default': 'x' }, async () => ({ id: newStep.id, v: newStep }), true);
+  assert.deepEqual(pv.kept, []);
+  assert.equal(pv.changed, 1);
+});

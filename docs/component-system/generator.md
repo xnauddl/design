@@ -831,7 +831,7 @@ Instance Swap
 
 **② 속성 차이 — 아이콘은 "어떤 아이콘" 한 칸(ⓒ 셋째 줄 · VAR-008 개정)**
 - 멤버를 비교할 때 **아이콘 자리**(① 아이콘의 경로)는 안쪽 경로도, 자기 크기 칸도 비교하지 않는다(`subtree` · `diffCells`에서 뺌). 대신 그 경로에 새 필드 **`icon`** 하나를 비교한다. 채움 · 선 · 보이기는 지금처럼 비교한다.
-- `icon` 값(아이콘 열쇠 — iconKey) = 아이콘의 **자기 크기(w×h, 소수 둘째 자리) + 안쪽 지문 + 안쪽 노드마다 (상대 위치 x · y · 크기 · 채움 · 선 · 벡터 모양 해시)**를 이은 글. 이름은 넣지 않는다(이름만 다른 같은 그림은 같은 아이콘). 벡터 모양 해시 = VECTOR의 `vectorPaths`(`data` · `windingRule`)를 이은 글의 해시 — 그래서 같은 세트 · 같은 크기 · 같은 색의 다른 그림도 다른 값이다. 계산 자리: `read.ts`가 스냅샷을 다 읽은 뒤 `iconPaths`로 아이콘을 찾고, 그 살아 있는 노드를 다시 읽어 `iconKey`를 구해 스냅샷(`SnapNode`)의 아이콘 노드에만 넣는다(`vectorPaths`는 살아 있는 노드에서만 읽힘). BOOLEAN_OPERATION의 연산 종류 · STAR · POLYGON의 꼭짓점 수도 열쇠에 넣는다.
+- `icon` 값(아이콘 열쇠 — iconKey) = 아이콘의 **자기 크기(w×h, 소수 둘째 자리) + 안쪽 지문 + 안쪽 노드마다 (상대 위치 x · y · 크기 · 채움 · 선 · 벡터 모양 해시)**를 이은 글. 이름은 넣지 않는다(이름만 다른 같은 그림은 같은 아이콘). 벡터 모양 해시 = VECTOR의 `vectorPaths`(`data` · `windingRule`)를 이은 글의 해시 — 그래서 같은 세트 · 같은 크기 · 같은 색의 다른 그림도 다른 값이다. 계산 자리: `read.ts`가 스냅샷을 다 읽은 뒤 `iconPaths`로 아이콘을 찾고, 그 살아 있는 노드를 다시 읽어 `iconKey`를 구해 스냅샷(`SnapNode`)의 아이콘 노드에만 넣는다(`vectorPaths`는 살아 있는 노드에서만 읽힘). BOOLEAN_OPERATION의 연산 종류 · STAR · POLYGON의 꼭짓점 수도 열쇠에 넣는다. **채움 · 선(B.158 ia-v4 §2.27 FX-D3):** 종류 · 단색 색 · 투명도에 더해 그라데이션은 정지점(색 · 위치)과 방향(`gradientTransform`), 이미지는 `imageHash` · `scaleMode`를 넣는다 — 채움만 다른 그라데이션 · 이미지 아이콘도 다른 값. 단색만 쓴 아이콘의 열쇠 글은 고치기 전과 같다.
 - 같은 함수(`iconKeyOf`)를 분석(스냅샷) · 만들기 · 적용(살아 있는 노드)에서 함께 쓴다.
 - `icon` 차이는 다른 필드처럼 "일관"이면 속성 차이 지지 근거로 센다(ⓒ). 크기는 `icon` 값 안에 있으므로 다른 크기 칸과 포개기 판정(`scatteredKinds`)에 들지 않는다. 분석 자세히 "차이" 줄 이름은 `cg.diff.icon`.
 - 축(③ Color)이 멤버를 모두 나누면(`coveredByAxis`) 지금처럼 `icon` · 다른 칸은 "차이" 줄에서 빠지고 근거 자세히에만 남는다.
@@ -945,7 +945,7 @@ Instance Swap
 - 그러면 불러온 띠(§3.2 ⑧ `cg.loaded`) 대신 `cg.loadedStale` "Loaded the earlier analysis · The frame has changed. Refresh to update."를 보인다. 자동으로 다시 분석하지 않는다(계획을 지우는 확인이 따로 있으므로 — §3.8 ①).
 
 **⑯ 저절로 다시 분석(2026-12-22 실기 — 옛 분석이 세 번 "고쳐지지 않은" 것으로 보임 · 코디네이터 제안)**
-- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 2 — B.138)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
+- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 3 — B.138은 2, B.158 아이콘 열쇠 그라데이션 · 이미지 구분으로 3 · ia-v4 §2.27 FX-D3)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
 - 불러온 답이 `stale`이고 **다시 분석 확인이 필요 없으면**(B.137 `needsReanalyzeConfirm` = 거짓 — 켜고 끈 것이 없거나 추천과 같음, §3.8 ①) UI는 옛 결과를 보이지 않고 그 Frame을 바로 다시 분석한다(1단계 분석 중 → 2 미리보기). 계획을 비우는 확인 규칙(CG7b-D1)과 같은 선이다 — 잃을 결정이 없을 때만 묻지 않는다.
 - 결정이 있으면(추천과 다름) 지금처럼 옛 결과 + `cg.loadedStale` 띠만(확인 창 · 띠 안 단추 없음 — 2026-12-22 사용자 카드 「지금처럼 띠만」). 쓰기 잠금 중이면 저절로 하지 않고 띠만.
 - 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".

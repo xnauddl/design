@@ -7705,6 +7705,41 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.close();
 }
 {
+  // B.158 — 창을 연 뒤 다크 화면에 처음 들어옴: 링크는 응답 뒤에 보이므로 받은 뒤 포커스를 첫 링크로(OC-D1 · AD-D6 · 첫 읽기 실패는 [Try again]). 사용자가 옮겼으면 두지 않는다.
+  const firstEntry = async (reply) => {
+    const p = await open(560, 'select');
+    await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+    await recv(p, PREREQ);
+    await p.click('#tabbtn-tools');
+    await p.waitForTimeout(20);
+    await p.click('#toolList [data-tool="dark"]');
+    await p.waitForTimeout(30);
+    const before = await p.evaluate(() => document.activeElement?.id);
+    const rd = (await sent(p, 'READ_DARK_LIST')).at(-1);
+    return { p, before, send: async (moveFirst) => { if (moveFirst) await p.focus('#btnToolBack'); await recv(p, reply(rd.reqId)); await p.waitForTimeout(30); return p.evaluate(() => document.activeElement?.id); } };
+  };
+  let e = await firstEntry((reqId) => ({ type: 'DARK_LIST', reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] }));
+  const f1 = await e.send(false);
+  check('B.158 첫 진입 — 응답 전 포커스 [Create Dark] → 받은 뒤 [Brand palette →](OC-D1)', e.before === 'btnGenDark' && f1 === 'darkPrereqGotoPalette', `${e.before} → ${f1}`);
+  await e.p.close();
+  e = await firstEntry((reqId) => ({ type: 'DARK_LIST', reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [], adoptSemantic: true }));
+  const f2 = await e.send(false);
+  check('B.158 첫 진입 — 물어볼 Semantic이면 받은 뒤 [Variables →](AD-D6)', f2 === 'darkPrereqGotoAdopt', f2);
+  await e.p.close();
+  e = await firstEntry((reqId) => ({ type: 'ERROR', op: 'READ_DARK_LIST', message: 'boom', reqId }));
+  const f3 = await e.send(false);
+  check('B.158 첫 진입 — 첫 읽기 실패면 받은 뒤 [Try again]', f3 === 'btnDarkRetry', f3);
+  await e.p.close();
+  e = await firstEntry((reqId) => ({ type: 'DARK_LIST', reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] }));
+  const f4 = await e.send(true);
+  check('B.158 첫 진입 — 응답 전에 사용자가 포커스를 옮겼으면 그대로(←)', f4 === 'btnToolBack', f4);
+  await e.p.close();
+  e = await firstEntry((reqId) => ({ type: 'DARK_LIST', reqId, hasSemantic: true, hasDarkMode: false, old: false, rows: [] }));
+  const f5 = await e.send(false);
+  check('B.158 첫 진입 — 전제 띠가 없으면 [Create Dark] 그대로', f5 === 'btnGenDark', f5);
+  await e.p.close();
+}
+{
   // S-6c1 도구 탭 다크 모드 화면(ia-v4 §4.11a S-6c1 ①③-a · T-D19 비교 목록) — DARK_LIST · 전제 띠 · 알림 띠 · 실행 · ← / Esc
   const p = await open(560, 'select');
   await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });

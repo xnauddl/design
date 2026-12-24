@@ -181,3 +181,30 @@ export function splitGroups(groups: readonly MgGroup[], keep: (g: MgGroup) => st
   const sorted = sortGroups(groups, keep);
   return { open: sorted.filter((g) => !skipWhy(g, keep(g))), skipped: sorted.filter((g) => !!skipWhy(g, keep(g))) };
 }
+
+/* ---------- B.158 FX-D1 — 합칠 때 변수 id를 적은 기록도 옮긴다(ia-v4 §2.27 · §4.13 MG-D16) ---------- */
+/** 변수 id를 담는 pluginData 키(값 꼴). `dsl.darkPick` = 모드마다 `{l, d, by}`의 `alias:{id}` · 나머지 = id 그대로. */
+export const ID_RECORD_KEYS = ['dsl.darkPick', 'dsl.paletteRole', 'dsl.uaDark'] as const;
+export type IdRecordKey = (typeof ID_RECORD_KEYS)[number];
+
+/** 기록 값에서 지울 id를 남길 id로 바꾼 새 값 — 바뀐 것이 없으면(또는 깨진 JSON이면) null. 순수. */
+export function rewriteIdRecord(key: IdRecordKey, raw: string, removeIds: ReadonlySet<string>, keepId: string): string | null {
+  if (!raw) return null;
+  if (key !== 'dsl.darkPick') return removeIds.has(raw) ? keepId : null;
+  let o: unknown;
+  try { o = JSON.parse(raw); } catch { return null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const fix = (s: unknown): unknown => (typeof s === 'string' && s.startsWith('alias:') && removeIds.has(s.slice(6)) ? `alias:${keepId}` : s);
+  let changed = false;
+  const out: Record<string, unknown> = {};
+  for (const [m, e] of Object.entries(o as Record<string, unknown>)) {
+    if (e && typeof e === 'object' && !Array.isArray(e)) {
+      const r = e as Record<string, unknown>;
+      const l = fix(r.l);
+      const d = fix(r.d);
+      if (l !== r.l || d !== r.d) changed = true;
+      out[m] = { ...r, l, d };
+    } else out[m] = e;
+  }
+  return changed ? JSON.stringify(out) : null;
+}

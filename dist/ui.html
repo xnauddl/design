@@ -11838,6 +11838,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var toolDeferred = false;
   var toolLockShown = false;
   var darkListLoaded = false;
+  var darkFocusPending = false;
   var darkHasSemantic = false;
   var darkHasMode = false;
   var darkOld = false;
@@ -16912,6 +16913,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     if (toolScreen === "dark") {
+      darkFocusPending = !darkListLoaded && !darkReadFailed;
       const links = $2("darkPrereqLinks");
       const retry = $2("btnDarkRetry");
       if (!retry.hidden) retry.focus();
@@ -18229,6 +18231,10 @@ ${g.key}`;
         else notify(t("tools.darkRefreshFail"), "warning", { tip: msg.type === "ERROR" ? msg.message : t("status.paid") });
       } else return true;
       refreshDarkPrereq();
+      if (darkFocusPending) {
+        darkFocusPending = false;
+        if (activeTab === "tools" && toolScreen === "dark" && document.activeElement === $2("btnGenDark")) toolEnterFocus();
+      }
       return true;
     }
     if (darkRunOwned.has(rid)) {

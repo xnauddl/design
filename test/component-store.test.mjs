@@ -185,3 +185,12 @@ test('공간 부족 — 다른 파일 기록을 오래된 것부터 지우고 �
   const tight = kv({ cap: 1 });
   await assert.rejects(createCgStore(tight).saveAnalysis('C', snap(), analysis, plan()), /cg\.err\.save/, '지울 것이 없으면 실패');
 });
+
+test('B.158 FX-D3 — 규칙 버전 3: rules 2로 저장된 분석은 stale(저절로 다시 분석) · 새 저장은 rules 3', async () => {
+  const s = kv();
+  await createCgStore(s, () => 5).saveAnalysis('F', snap(), analysis, plan());
+  assert.equal(s.m.get(cgAnalysisKey('F', '1:2')).rules, 3);
+  assert.equal((await createCgStore(s).load('F', live())).stale, undefined);
+  s.m.get(cgAnalysisKey('F', '1:2')).rules = 2;
+  assert.equal((await createCgStore(s).load('F', live())).stale, true);
+});
