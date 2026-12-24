@@ -87,7 +87,7 @@
      - 보류 묶음: 머리 줄 = 멤버 이름을 " · "로 이은 것(이름이 모두 같으면 Set 머리와 같은 "{이름} × {k}" · 한 줄 말줄임, 전체는 툴팁), 꼬리 = 사유 "보류 · 충돌" · "보류 · 축 없음" · "보류 · 분석 중 바뀜". 그 아래 들여 쓴 근거 줄 셋을 **모두**(지지 아닌 것도) 판정 머리말과 함께 — "이름 패턴: 지지 — Button / {Size}" · "충돌 — 기본 이름 Tag ≠ Chip" · "해당 없음 — 이름 단계 1"(멤버 이름이 모두 단계 1일 때 — 단계 수가 다른 멤버는 처음부터 한 묶음에 넣지 않으므로 이 문구는 늘 "모두 단계 1 이하"라는 뜻) / "해당 없음 — 축 낱말 없음", "부모 경로: 지지 — 같은 부모 {이름}" · "해당 없음 — 부모가 다름", "속성 차이: 지지 — 채움 2종" · "충돌 — 멤버마다 다른 곳에 흩어진 차이: 채움 2종" · "해당 없음 — 차이 없음" · "해당 없음 — 글자만 다름". 끝에 회색 줄 하나 — 축 없음이면 "축을 정하면 3단계에서 Set으로 받을 수 있어요"(B.107a부터 — §3.2 ②. B.106 때는 "축을 제안할 수 없어 Set으로 만들지 않아요 — 멤버는 단일 후보에도 있어요"), 그 밖(충돌 · 분석 중 바뀜)은 "멤버는 단일 후보에도 있어요".
      - 보류 후보: 두 줄 — 이름 / 꼬리 "보류 · 기존 Component 안" · "보류 · 분석 중 바뀜". 제외는 지금 규칙에서 생기지 않는다(자리만 둠).
   부분 제목은 굵은 작은 글 한 줄(배경 · 테두리 없음), 그 아래 묶음 머리는 위 1px 선 하나 — 카드로 감싸지 않는다(들여 쓴 줄도 카드가 아님). 줄은 선택 칸 없이 목록만 보인다 — 묶음 받기 · 축 · 고르기는 3 · 4단계(B.107a — §3.2) · 속성은 B.110에서 하고 거기서도 기본은 미선택이다(CG6-D5).
-- 아래 고정 줄: [다시 분석](보조 — 새 `reqId`로 같은 `rootId`(선택한 Frame)에 `CG_ANALYZE`, 그동안 버튼 "분석 중…") 하나(B.106). B.107a부터 [다음 — 검토 →](주)를 더한다(§3.2 ②). 실패하면 2단계에 남고 오류 상자는 2단계의 `#cgStatus2`(고정 줄 위)에 보인다. 그 상자의 [다시 시도]는 [다시 분석]과 같다 — 새 `reqId`로 `snapshot.rootId`에 `CG_ANALYZE`(1단계 줄의 Frame이 아님). (**B.163 §3.11로 바뀜** — 이 줄의 [다시 분석] · [다시 시도]는 옛 동작. 2 미리보기 [Refresh]는 Frame 하나를 골랐고 분석한 Frame과 다르면 고른 Frame을 분석 · 확인 창 없음 · [다시 시도]는 마지막으로 보낸 대상) 어느 자리에 보일지는 보낸 쪽이 정한다(`OP_STATUS` 고정 표가 아니라 `selectStatusTarget`처럼 — `CG_ANALYZE`를 보낼 때 그 단계의 자리를 기억해 두고 `ERROR`가 오면 그 자리로).
+- 아래 고정 줄: [다시 분석](보조 — 새 `reqId`로 같은 `rootId`(선택한 Frame)에 `CG_ANALYZE`, 그동안 버튼 "분석 중…") 하나(B.106). B.107a부터 [다음 — 검토 →](주)를 더한다(§3.2 ②). 실패하면 2단계에 남고 오류 상자는 2단계의 `#cgStatus2`(고정 줄 위)에 보인다. 그 상자의 [다시 시도]는 [다시 분석]과 같다 — 새 `reqId`로 `snapshot.rootId`에 `CG_ANALYZE`(1단계 줄의 Frame이 아님). (**B.163 §3.12로 바뀜** — 이 줄의 [다시 분석] · [다시 시도]는 옛 동작. 2 미리보기 [Refresh]는 Frame 하나를 골랐고 분석한 Frame과 다르면 고른 Frame을 분석 · 확인 창 없음 · [다시 시도]는 마지막으로 보낸 대상) 어느 자리에 보일지는 보낸 쪽이 정한다(`OP_STATUS` 고정 표가 아니라 `selectStatusTarget`처럼 — `CG_ANALYZE`를 보낼 때 그 단계의 자리를 기억해 두고 `ERROR`가 오면 그 자리로).
 - 선택이 바뀌어도 2단계 결과는 그대로 둔다(결과는 `snapshot` 기준). B.106에는 사용자가 고친 계획이 없으므로 1단계에서 다른 Frame을 분석하면 확인 없이 새 결과로 바꾼다(B.107a부터는 3 · 4단계에서 정한 것이 있으면 확인 — §3.2 ⑥).
 
 **⑤ 키보드 · 돌아가기** — 머리 ‹ 와 Esc는 다른 도구 화면과 같다: 늘 도구 목록으로 가고 포커스는 "컴포넌트 만들기" 줄(ia-v4 §2.1 T-D5 — 예외 없음). 단계를 오가는 길은 ② 단계 줄 버튼뿐이다 — "1 분석"을 누르면 1단계로 가고 포커스는 [분석], "2 결과"를 누르면 2단계로 가고 포커스는 "레이어 구조" 칸. 들어올 때 포커스: 1단계면 [분석](잠겨 있어도 `aria-disabled`라 받음), 2단계면 "레이어 구조" 칸. 분석 답으로 1→2로 넘어갈 때도 "레이어 구조" 칸. 다시 들어오면 마지막 단계 · 결과가 그대로다(화면 상태 기억 — 창 스크롤 위치 열쇠는 `tools:component:1` · `tools:component:2`로 단계마다. 2단계 두 칸 상자의 안쪽 스크롤도 결과가 같은 동안 기억해 되살리고, 새 결과가 오면 맨 위로).
@@ -116,7 +116,7 @@
 |---|---|---|
 | 이름 패턴 | (단계 수가 서로 다른 멤버는 처음부터 한 묶음에 넣지 않음 — 묶음 열쇠가 단계 2 이상은 단계 수, 단계 1은 부모 이름 경로를 포함. 예 "Panel" · "Panel / Small"은 근거가 있어도 각자 단일 후보) 이름을 `/`로 나눈 단계 수(2 이상)가 같고, **첫 단계(기본 이름)는 같으며** 다른 단계는 멤버마다 다를 수 있음. 다른 단계 값이 같은 자리끼리 축 낱말(아래 표)로 일관됨(예 "Card / Small" · "Card / Large", 축이 둘이면 "Button / Small / Primary" · "Button / Large / Secondary"도 지지) | 단계 수가 2 이상으로 같은데 첫 단계(기본 이름)가 서로 다름(예 "Card / Small" · "Chip / Small"). 단계가 1인 이름(`/` 없음 — 예 Body · Header)끼리는 충돌도 지지도 아님 |
 | 부모 경로 | 같은 부모 아래이거나, 부모들의 이름 경로가 같음 | — (다른 부모는 충돌이 아님 — GROUP-005) |
-| 속성 차이 | 멤버 사이 차이가 같은 경로 · 같은 필드 묶음(크기 · 채움 · 선 · 보이기 · 인스턴스 메인)에서 일관되게 남. 차이가 없거나 **글자 내용만** 다르면 지지하지 않음(VAR-005 — 글자는 Text 속성 후보) | 차이가 멤버마다 다른 경로 · 필드에 흩어짐 — 판정: 필드마다, 차이 난 경로들이 멤버를 나누는 방식이 서로 포개져야(어느 두 경로든 한쪽이 다른 쪽을 더 잘게 나눔 — 예 바깥 크기 3종 · 안쪽 아이콘 크기 2종은 일관) 일관이다. 포개지지 않는 경로가 하나라도 있는 필드(예 멤버 1은 A 경로 채움만, 멤버 2는 B 경로 채움만 다름)는 흩어짐 = 충돌. 서로 다른 필드끼리는 비교하지 않는다(크기 × 종류처럼 축이 둘일 수 있으므로) |
+| 속성 차이 | 멤버 사이 차이가 같은 경로 · 같은 필드 묶음(크기 · 채움 · 선 · 보이기 · 인스턴스 메인)에서 일관되게 남. 차이가 없거나 **글자 내용만** 다르면 지지하지 않음(VAR-005 — 글자는 Text 속성 후보) · B.159 — 이름 축이 없으면 사진(IMAGE 채움) 차이도 지지 · 사진은 흩어짐 판정에서 뺌 · Component 하나 판정만 글 크기 차이를 같은 틀로 봄(§3.11 ① · ⑤) | 차이가 멤버마다 다른 경로 · 필드에 흩어짐 — 판정: 필드마다, 차이 난 경로들이 멤버를 나누는 방식이 서로 포개져야(어느 두 경로든 한쪽이 다른 쪽을 더 잘게 나눔 — 예 바깥 크기 3종 · 안쪽 아이콘 크기 2종은 일관) 일관이다. 포개지지 않는 경로가 하나라도 있는 필드(예 멤버 1은 A 경로 채움만, 멤버 2는 B 경로 채움만 다름)는 흩어짐 = 충돌. 서로 다른 필드끼리는 비교하지 않는다(크기 × 종류처럼 축이 둘일 수 있으므로) |
 
 - 근거가 하나 이하면 각자 단일 후보로 둔다(GROUP-006).
 - **B.138 바뀜(§3.9 ② · ③ · ⑥):** 속성 차이는 아이콘 자리 안쪽 · 크기를 보지 않고 새 필드 `icon`(어떤 아이콘)을 본다. 근거 2개 이상 · 충돌 0 · 이름 축 0일 때, 한 자리 단색이 멤버마다 모두 다르면 축 `Color`(색 이름 값)를 미리 채워 Set 후보로, 아이콘만 다르면 Component 하나 + Icon swap으로 둔다.
@@ -236,7 +236,7 @@
 **⑥ 계획 · 메모리 · 되돌아가기(§4.5 · §4.6 — B.107a)**
 - 3 · 4단계의 결정은 화면 메모리의 계획 하나에 모인다: 묶음마다 `{ 상태: 정하지 않음 | 받음 | 받지 않음, 축 · 값 이름(Origin), 기본 Variant, 쓸 멤버 }`, 4단계 고름(Set별 `selected` · 단일 목록). `plan.ts`(순수)가 이것과 `CgAnalysis`로 `GenerationPlan`(§4.5 — `units`, `approval`은 빈 채)을 만들고 `validate.ts`(순수)가 §7.1 중 "속성" · "조합" 줄을 검사한다(B.107a 범위 — 값 · 매핑 · 속성 레이어 · 승인은 뒤 B). `analysisVersion` · `planVersion`은 B.107a에서는 화면 메모리의 번호다 — B.107b부터 기록과 함께 저장한다(⑧ · §4.6).
 - 단계를 앞뒤로 오가도(단계 줄 · ‹ 버튼) 받은 것과 고른 것은 그대로다(§4.6). 도구 목록 · 다른 탭으로 나갔다 들어와도 화면 메모리에 있는 동안 그대로다. 플러그인을 닫았다 다시 열면 저장 기록에서 불러온다(B.107b — ⑧).
-- **다시 분석 · 다른 Frame:** (**B.137 §3.8 ①로 바뀜** — 추천 계획과 같으면 묻지 않음 · 확인 뒤 계획 = 추천 · **B.163 §3.11 CG63-D5:** 2 미리보기 [Refresh]는 확인 없이 분석 — 이 확인은 1 분석 [Analyze]에만 남음) 계획에 받음 · 받지 않음 · 고름이 하나라도 있으면, 1단계 [분석](다른 Frame이든 같은 Frame이든) · 2단계 [다시 분석] 전에 확인을 받는다 — "다시 분석하면 3 · 4단계에서 정한 것이 지워져요" [취소] [다시 분석](문구는 정밀 시안에서 확인). 확인하면 화면 메모리의 계획을 비우고 분석한다 — 분석 요청에 `clearPlan`을 실어 `code.ts`가 분석 **전에** 이 파일 이름의 계획 기록을 지운다(⑧ 2. 따로 계획 저장 요청을 보내지 않는다). 같은 Frame을 다시 분석해도 정한 것을 이어 쓰지 않는다 — 확인 뒤 계획을 **전부 비우고** 새 분석으로 시작한다(2026-12-14 사용자 결정 CG7b-D1 — "맞지 않음" 표시 · 이어 쓰기 없음. §4.6 · ANALYSIS-016–021). 정한 것이 하나도 없으면(받음 · 받지 않음 · 고름 0) 확인 없이 분석한다(지금 코드 `planTouched`).
+- **다시 분석 · 다른 Frame:** (**B.137 §3.8 ①로 바뀜** — 추천 계획과 같으면 묻지 않음 · 확인 뒤 계획 = 추천 · **B.163 §3.12 CG63-D5:** 2 미리보기 [Refresh]는 확인 없이 분석 — 이 확인은 1 분석 [Analyze]에만 남음) 계획에 받음 · 받지 않음 · 고름이 하나라도 있으면, 1단계 [분석](다른 Frame이든 같은 Frame이든) · 2단계 [다시 분석] 전에 확인을 받는다 — "다시 분석하면 3 · 4단계에서 정한 것이 지워져요" [취소] [다시 분석](문구는 정밀 시안에서 확인). 확인하면 화면 메모리의 계획을 비우고 분석한다 — 분석 요청에 `clearPlan`을 실어 `code.ts`가 분석 **전에** 이 파일 이름의 계획 기록을 지운다(⑧ 2. 따로 계획 저장 요청을 보내지 않는다). 같은 Frame을 다시 분석해도 정한 것을 이어 쓰지 않는다 — 확인 뒤 계획을 **전부 비우고** 새 분석으로 시작한다(2026-12-14 사용자 결정 CG7b-D1 — "맞지 않음" 표시 · 이어 쓰기 없음. §4.6 · ANALYSIS-016–021). 정한 것이 하나도 없으면(받음 · 받지 않음 · 고름 0) 확인 없이 분석한다(지금 코드 `planTouched`).
 - 3 · 4단계는 파일을 바꾸지 않는다(읽기도 하지 않음 — 이미 받은 `snapshot` · `analysis`만 씀). 쓰기 잠금 목록에 넣지 않는다.
 
 **⑧ 저장 · 복구(B.107b — 2026-12-14 사용자 결정 CG7b-D1–CG7b-D8 · 대략 시안 승인)**
@@ -644,7 +644,7 @@ Instance Swap
   - **강제 의존 단위**(지금 계획의 `buildApprovePlan`이 켠 단위의 `dependsOn`(전이)으로 더하는 단위 — §3.3 ② (ㄴ) · 옛 5 · 6단계 목록에도 있던 단위)는 2에서 체크 칸이 꺼진 채 보이고 1줄째 끝에 회색 "필요 · 하위"(§3.3 확정 문구). 그래도 「속성」 · 「매핑」 탭은 켠 단위처럼 고칠 수 있고(④), 그 오류는 [3 만들기 →] 잠금 셈에 든다(옛 5 · 6단계 [다음 →] 규칙 그대로). 자동 포함 · 끔 불가 Toast는 3 만들기에서만(그대로).
   - **받음 · 만들 조합 0 정리:** 「구성」의 만들 조합에서 마지막 조합을 끄면 `rejectDraft`와 같다(끔 = 받지 않음 — 줄 끄기와 같은 결과). 옛 계획을 받아들일 때(불러오기) `state === 'yes'`인데 만들 조합이 0인 묶음은 **화면 메모리에서만** 받지 않음(`state 'no'` · `taken` 지움 — `rejectDraft`와 같은 모양)으로 정리한다. 계획 버전은 올리지 않고 따로 저장하지도 않는다(다음 계획 변경 때 함께 저장됨). `planTouched`는 정리 전에도 켜져 있던 상태라 다시 분석 확인 조건이 바뀌지 않는다. 실제 강제 의존 단위는 그래서 단일뿐이다(받지 않은 Set 후보의 멤버는 의존이 아님 — `unitOfCandidates`) — 그래서 2에서 "끔"은 늘 받지 않음이고, 축 없음 묶음을 끄면 멤버는 단일 부분으로 돌아온다(`singleList`는 받음 기준 — 코드 그대로).
 - 아래 요약(회색 — 고정 줄 가운데): "만들 단위 {k} · 조합 {n}"(k = 켠 Set + 켠 단일 · n = 켠 Set의 만들 조합 합 + 켠 단일 수 — 강제 의존은 넣지 않음. 3 만들기 요약은 강제 의존을 넣으므로 다를 수 있다).
-- 아래 고정 줄: [다시 분석](보조 — 옛 2단계 그대로, ⑥ 확인 규칙 · **B.163 §3.11로 바뀜**: 분석 대상 = 고른 Frame 또는 분석한 Frame · 확인 없음 · 고정 줄 위 안내 한 줄 `#cgRefreshNote`) · **[3 만들기 →]**(주 — `cg.toMake` 새로). 잠금(`aria-disabled` + 툴팁, 앞의 것 하나만): 켠 것 0 → "만들 것을 하나 이상 켜세요"(`cg.nextNone` 문구 바꿈) · 켠 Set의 구성이 맞지 않음(④) → "Set 구성을 고치세요" · 켠 속성 이름 오류 → "속성 이름을 고치세요"(옛 6단계 — 켠 단위 + 강제 의존 단위) · 켠 매핑 오류 → "맞지 않는 연결을 끄거나 다른 변수를 고르세요"(옛 5단계). 변수 읽는 중 · 읽기 실패로는 잠그지 않는다 — 3 만들기가 들어올 때 다시 읽고 [만들기]를 잠근다(§3.4 ⑤ 그대로). 분석 중에는 둘 다 잠금.
+- 아래 고정 줄: [다시 분석](보조 — 옛 2단계 그대로, ⑥ 확인 규칙 · **B.163 §3.12로 바뀜**: 분석 대상 = 고른 Frame 또는 분석한 Frame · 확인 없음 · 고정 줄 위 안내 한 줄 `#cgRefreshNote`) · **[3 만들기 →]**(주 — `cg.toMake` 새로). 잠금(`aria-disabled` + 툴팁, 앞의 것 하나만): 켠 것 0 → "만들 것을 하나 이상 켜세요"(`cg.nextNone` 문구 바꿈) · 켠 Set의 구성이 맞지 않음(④) → "Set 구성을 고치세요" · 켠 속성 이름 오류 → "속성 이름을 고치세요"(옛 6단계 — 켠 단위 + 강제 의존 단위) · 켠 매핑 오류 → "맞지 않는 연결을 끄거나 다른 변수를 고르세요"(옛 5단계). 변수 읽는 중 · 읽기 실패로는 잠그지 않는다 — 3 만들기가 들어올 때 다시 읽고 [만들기]를 잠근다(§3.4 ⑤ 그대로). 분석 중에는 둘 다 잠금.
 - **변수 읽기:** 2 미리보기 목록에 들어올 때마다(분석 끝 · 불러오기 · 단계 줄 · [‹ 2 미리보기] · 도구 목록이나 다른 탭에서 2로 다시 들어올 때 — 하위 화면에서 돌아올 때는 빼고) `CG_MAP_READ`를 한 번 보낸다(옛 5단계 진입과 같음 · 읽기만). 실패하면 `#cgStatus2`에 오류 상자 `cg.err.mapRead` · [다시 시도](§3.4 ② 그대로).
 - **`#cgStatus2` 한 자리의 우선순위:** 분석 오류(다시 분석 실패 · 저장 실패) > 계획 저장 실패(§3.2 ⑧ 3 — 옛 `#cgStatus3` · `#cgStatus4`를 여기로) > 변수 읽기 실패 > 불러옴 띠. 앞의 것이 있으면 뒤의 것은 그리지 않고, 앞 상자가 사라지면 다시 그린다. 상자가 있는 동안 [다시 시도]가 유일한 주 버튼(C-D14 — [3 만들기 →]은 보조 모양). 하위 화면(탭 · 분석 자세히 · 받을 수 없는 묶음)도 같은 자리 `#cgStatus2`를 쓴다. 불러옴 띠는 하위 화면에 들어가거나 다른 단계로 가거나 [다시 분석]을 누르면 지운다.
 
@@ -699,7 +699,7 @@ Instance Swap
 - **추천 Set** = `kind === 'set'`(이름 · 근거로 축이 정해진 묶음 — 축 없음 · 충돌 · 분석 중 바뀜 묶음은 아님)이고 지금 입력 그대로 받기 검사(`validateDraft`)를 통과하고 찾은 조합이 2개 이상인 묶음(검사를 통과한 `set` 묶음은 조합 수 = 멤버 수 ≥ 2라 사실상 늘 참 — 방어용 조건). 같은 조합 멤버가 여럿이라 "쓸 멤버"를 골라야 하는 묶음은 검사를 통과하지 못하므로 추천이 아니다.
 - **추천 계획** = 바탕 계획(기본 `initPlan`) 위에 추천 Set마다 목록 켜기와 같은 동작(`takeDraft` + 찾은 조합 전체 — §3.7 ③ "켜기", 지금 `preview.ts`의 `turnOnSet`)을 한 계획. 새 순수 함수 `recommendPlan(snapshot, analysis, base = initPlan(snapshot, analysis))` — `preview.ts`에 둔다(`validate.ts`가 `plan.ts`를 읽으므로 `plan.ts`에 두면 서로 읽게 됨). 추천 여부는 바탕 계획의 입력값 그대로 받기 검사를 돌려 정한다. 단일 Component · 축 없음 묶음은 켜지 않는다. 강제 의존 단위는 지금처럼 켠 단위를 따라 3 만들기에서 더해진다(§3.3 ②).
 - **언제:** (ㄱ) 새 분석 끝(`CG_ANALYSIS`) — code가 분석과 함께 저장하는 계획(지금 `initPlan`)을 `recommendPlan`으로 바꾸고, 화면도 같은 함수로 계획을 만든다(저장 = 화면, 저장 실패 규칙 §3.2 ⑧ 그대로). (ㄴ) 불러오기(`CG_LOADED`)에서 쓸 계획(계획 기록 — `analysisVersion`이 다르거나 없으면 `initPlan`, §3.2 ⑧ 4)이 **켜고 끈 것이 없는 계획**(`planTouched === false` — B.137 전 분석의 빈 계획 포함)이면 그 계획을 바탕으로 `recommendPlan(snapshot, analysis, 그 계획)`을 쓴다(켜기만 더함 — 켜지 않고 고친 축 · 값 이름 · 기본 · 쓸 멤버는 그대로). 이때 `savedPlan` = 불러온 계획 · `plan` = 추천 계획 · `analysisVersion`을 넣은 **뒤에** `persist()`(바뀐 것이 없으면 — 추천 0 — 보내지 않음). 켜고 끈 것이 있는 계획은 그대로(지금 `normalizeLoaded`). (ㄷ) 다시 분석 — (ㄱ)과 같다.
-- **다시 분석 확인(§3.2 ⑥ 바꿈 · B.163 §3.11 CG63-D5부터 1 분석 [Analyze]와 ⑯ 저절로 다시 분석 판단에만 씀 — 2 미리보기 [Refresh]는 묻지 않음):** `planTouched === false`이거나 지금 계획이 **그 분석의 추천 계획(`recommendPlan(snapshot, analysis)`)과 같으면** 묻지 않는다(추천만 켜진 상태는 "정한 것이 없음"). 같음 = 결정 칸(`drafts`의 state · 축 · 값 이름(Origin 포함) · 기본 · 쓸 멤버 · `taken`(그 안 `version` 제외) · `pickSets` · `pickSingles` · `props` · `maps` — `undefined` ≡ `{}`)이 같음. 계획의 `version`은 보지 않는다. 그래서 꺼진 줄의 이름만 고쳐도 추천이 있는 분석이면 "추천과 다름"이라 묻고, 추천이 0이고 켜고 끈 것도 없으면 묻지 않는다(지금 `planTouched`와 같음) — 의도한 차이(추천이 있으면 고친 이름도 잃지 않게 묻는다). 확인한 뒤(⑥) 화면 메모리의 계획은 `initPlan`이 아니라 `recommendPlan(지금 결과)`로 둔다(새 분석이 실패해도 다음 [다시 분석]에서 다시 묻지 않도록 — 지금 screen.ts의 확인 뒤 `initPlan` 자리).
+- **다시 분석 확인(§3.2 ⑥ 바꿈 · B.163 §3.12 CG63-D5부터 1 분석 [Analyze]와 ⑯ 저절로 다시 분석 판단에만 씀 — 2 미리보기 [Refresh]는 묻지 않음):** `planTouched === false`이거나 지금 계획이 **그 분석의 추천 계획(`recommendPlan(snapshot, analysis)`)과 같으면** 묻지 않는다(추천만 켜진 상태는 "정한 것이 없음"). 같음 = 결정 칸(`drafts`의 state · 축 · 값 이름(Origin 포함) · 기본 · 쓸 멤버 · `taken`(그 안 `version` 제외) · `pickSets` · `pickSingles` · `props` · `maps` — `undefined` ≡ `{}`)이 같음. 계획의 `version`은 보지 않는다. 그래서 꺼진 줄의 이름만 고쳐도 추천이 있는 분석이면 "추천과 다름"이라 묻고, 추천이 0이고 켜고 끈 것도 없으면 묻지 않는다(지금 `planTouched`와 같음) — 의도한 차이(추천이 있으면 고친 이름도 잃지 않게 묻는다). 확인한 뒤(⑥) 화면 메모리의 계획은 `initPlan`이 아니라 `recommendPlan(지금 결과)`로 둔다(새 분석이 실패해도 다음 [다시 분석]에서 다시 묻지 않도록 — 지금 screen.ts의 확인 뒤 `initPlan` 자리).
 - **안내(목록 머리 아래 회색):** 켠 **Set**이 1개 이상 → `cg.previewHint` "Sets that are ready are on. Turn off what you don’t need." · 켠 Set이 0개 → `cg.previewHintNone` "Turn on what to create."(단일만 켜져 있어도 이 문구 — 지금처럼 앞 문장에 붙이지 않고 둘 중 하나만).
 - 추천인지 표시하는 꼬리 · 태그는 두지 않는다(켜져 있음 = 추천).
 
@@ -945,10 +945,10 @@ Instance Swap
 - 그러면 불러온 띠(§3.2 ⑧ `cg.loaded`) 대신 `cg.loadedStale` "Loaded the earlier analysis · The frame has changed. Refresh to update."를 보인다. 자동으로 다시 분석하지 않는다(계획을 지우는 확인이 따로 있으므로 — §3.8 ①).
 
 **⑯ 저절로 다시 분석(2026-12-22 실기 — 옛 분석이 세 번 "고쳐지지 않은" 것으로 보임 · 코디네이터 제안)**
-- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 3 — B.138은 2, B.158 아이콘 열쇠 그라데이션 · 이미지 구분으로 3 · ia-v4 §2.27 FX-D3)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
+- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 4 — B.138은 2, B.158 아이콘 열쇠 그라데이션 · 이미지 구분으로 3 · ia-v4 §2.27 FX-D3, B.159 사진 · 글 크기 칸 · 기본 카드로 4 — §3.11 ⑨)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
 - 불러온 답이 `stale`이고 **다시 분석 확인이 필요 없으면**(B.137 `needsReanalyzeConfirm` = 거짓 — 켜고 끈 것이 없거나 추천과 같음, §3.8 ①) UI는 옛 결과를 보이지 않고 그 Frame을 바로 다시 분석한다(1단계 분석 중 → 2 미리보기). 계획을 비우는 확인 규칙(CG7b-D1)과 같은 선이다 — 잃을 결정이 없을 때만 묻지 않는다.
 - 결정이 있으면(추천과 다름) 지금처럼 옛 결과 + `cg.loadedStale` 띠만(확인 창 · 띠 안 단추 없음 — 2026-12-22 사용자 카드 「지금처럼 띠만」). 쓰기 잠금 중이면 저절로 하지 않고 띠만.
-- 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」 · 누르면 무엇을 분석하는지는 B.163 §3.11): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".
+- 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」 · 누르면 무엇을 분석하는지는 B.163 §3.12): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".
 
 **⑰ 아이콘 크기 그대로(2026-12-22 실기 D6 fail 두 번 — 37f22a1: 방패 · 돼지 66.67 → 55.56 · ea9bb30: 달력 55.56 → 66.67)**
 - **실제 Figma 재현(빈 파일, 세 카드 같은 모양 · 2026-12-22):** ① Icon 자리에 Swap 속성 참조를 붙이면 모든 Variant의 Icon이 기본 Icon(달력)과 **그 크기(55.56)**로 바뀐다. ② Set 안에서 한 Variant의 Icon을 `swapComponent`하면 **모든 Variant가 함께 바뀐다**(메인은 Variant끼리 하나 — ea9bb30이 마지막 돼지로 모두 바꿔 달력까지 66.67이 된 원인). ③ Variant마다 `resize`는 따로 된다. ④ 적용 Instance 안쪽 Icon Instance의 `resize`는 오류 없이 **무시**된다. ⑤ Instance에서 Icon 값을 바꿔도(`setProperties`) 크기 · 자리는 그대로.
@@ -1016,7 +1016,139 @@ Instance Swap
 
 **⑥ 테스트(구현 때)** — 흐름 검사(`verify-bind-flow`): 켠 Set 1–3개 = 모두 펼침 · 4개 = 첫 켠 Set만 · 펼친 줄 표(Variant 축 · Icon · Text “…” · Boolean Shown/Hidden · Swap 메인 이름 · 8줄 넘으면 "+n more") · [Edit](`edit:{id}`) = 하위 화면 · 켠 줄 본문(`open:{id}`) 누르면 접힘/펼침 · 꺼진 줄 본문은 하위 화면 · 끄면 접힘 · 다시 켜면 사용자가 정한 상태 · 「Components」 꺼진 줄 접힘 단추 "{n} more components (off)" · 펼침 · 켜면 보이는 줄로 · 강제 의존 줄은 보임 · 새 분석에서 펼침 상태 초기화 · 카드 안 카드 없음(B.106 검사). 기존 B.115 · B.137 · B.138 목록 기대값 중 꺼진 Components 줄 · 펼친 켠 Set의 요약 1줄(`.cg-pv-ln` 대신 표) · › 기대 · 켠 Set을 `open:{id}` 클릭으로 하위 화면에 들어가던 곳(→ `edit:{id}`)을 이 절대로 바꾼다.
 
-### 3.11 B.163 2 미리보기 [Refresh]가 고른 Frame을 분석 (2026-12-24 사용자 결정 CG63-D1–CG63-D5)
+### 3.11 B.159 틀이 같은 카드는 Component 하나 — 사진 차이는 근거 · 글 크기 차이는 같은 틀 (2026-12-24 사용자 결정 CG59-D1–CG59-D4)
+
+**왜:** 2026-12-24 사용자 화면 2장 — ⓐ "Frame 13–16"(아이콘 + 제목 "Location" · 설명 "Where are you going" 등) ⓑ "container 1–4"(사진 + 아바타 사진 + 이름 · 아이디 글)이 모두 축 없는 보류(「Finish the variants first」)로 나왔다. 사용자: "컴포넌트 한 개로 진행 가능하지 않아?" 원인(main 13054f4 코드): ⓐ 글 칸 크기가 멤버마다 달라 `size` 칸이 생겼고, §3.9 ⑥ 조건("글 빼고 차이가 `icon`뿐")에서 빠졌다. ⓑ 사진(IMAGE 채움)끼리 다른지 보지 않는다(`paintKey`에 이미지 구별 값이 없음). 남은 차이가 크기뿐이라 ⓐ와 같이 보류.
+
+**실제 값(test 파일 `Ry4eGF270OfQ6i2ETlm2du`, 2026-12-24 읽기만 — 테스트 예시로 씀):**
+| 묶음 | 노드 | 루트 | 안쪽 |
+|---|---|---|---|
+| Frame 13–16 | 131:2551 · 2562 · 2570 · 2580 | Hug · 폭 166 · 166 · 166 · **136** · 높이 42 | 아이콘 묶음 "Frame 11" 36×42 같음 · 아이콘 3종(15 · 16은 같은 달력) · 글 묶음 "Frame 12" = 가로 **FIXED** · 세로 HUG · 폭 118 · 118 · 118 · **88** · 그 안 글 둘은 FILL(폭 = Frame 12 폭) |
+| container 1–4 | 131:2670 · 2678 · 2686 · 2694 | 280×360 Fixed · 모두 같음 | 사진(IMAGE 채움) 2곳(배경 사각형 280×420 · "Ellipse 10" 60×60)이 카드마다 다름 · 배경 사각형 자리 container 1 `y −30` · container 2 · 3 · 4 `y −60`(2026-12-24 다시 읽음 — 처음 표의 "container 3만 −60"은 틀림) · "Frame 41" 모두 FIXED 86 · 제목 글 FILL 86, container 3만 **FIXED 102**(131:2692 "Levino gene" · `x −8`) · 다른 카드 제목이 FILL이므로 Frame 41은 오토 레이아웃(그래서 `x −8`은 자리 차이 `move`가 아님 — 가운데 정렬로 넘친 것으로 추정) |
+- 사용자는 "Location" W = Fill을 확인했다. 처음 추정(Hug 부모)은 틀렸고, 실제 원인은 카드 한 장씩의 Fixed 글 크기다(Frame 16 · container 3).
+
+**결정(2026-12-24 사용자 「B.159 모두 A」 · 「Q4 B」):**
+- **CG59-D1(Q1 A)** **사진 차이**(같은 경로 레이어의 보이는 IMAGE 채움이 멤버마다 다름)는 아이콘 차이처럼 **속성 차이 근거**로 센다 — 단 이름 패턴에 축이 없을 때만(①). **글만** 다른 묶음은 지금 그대로다(VAR-005 · GROUP-006).
+- **CG59-D2(Q2 A · 코디네이터가 고쳐 쓴 안)** **내용이 만든 크기 차이**(Hug와, 그 때문에 달라진 부모를 따라간 Fill)는 "같은 틀"로 본다(②).
+- **CG59-D3(Q3 A)** Figma에는 사진용 Component 속성이 없다. 사진은 속성으로 만들지 않고, 꼬리 "Photos per instance"와 회색 안내 줄(속성 아님)로만 알린다. 4 적용 때 Instance마다 원본 사진(채움 전체 — crop 포함)을 덮어쓴다.
+- **CG59-D4(Q4 B — 사용자가 "Frame 16 +30px · 'Levino gene' 두 줄 가능" 설명을 보고 고름)** **글 크기 차이**(③ — TEXT · 글만 감싼 Frame은 Fixed여도)도 같은 틀로 보고 네 장을 모두 Component 하나로 묶는다. 4 적용 때 바뀐 카드의 안쪽 크기는 **기본 카드에 맞춰진다**. 모양이 바뀌는 카드는 만들기 · 적용 전에 화면에 보인다(⑦).
+- **CG59-D5(2026-12-24 실기 H6 뒤 카드 A)** 기본 카드는 글 크기 다수 쪽 가운데 **바뀌는 카드가 가장 적은 카드**(④). 실제 파일에서 사진 자리가 혼자 다른 container 1이 기본으로 뽑혀 세 장이 바뀌던 것을 고침.
+- 판정 범위: ② · ③은 **⑤ Component 하나 판정에서만** 쓴다. 이름 축 Set · 색 축 Set · 그 밖 묶음의 근거 · 충돌 · 축은 지금 그대로다.
+
+**① 사진 차이 — 새 필드 `image`(ⓒ 셋째 줄 · VAR-008 개정)**
+- 스냅샷: `PaintSummary`에 `imageHash?: string`(IMAGE 칠의 `imageHash` — `read.ts paintSummary`)을 더한다. `paintKey`(채움 · 선 비교)는 **바꾸지 않는다** — 지금 `fill` 칸 · §3.9 ③ 색 축 · 매핑은 그대로다.
+- 비교: `DiffKind`에 `'image'`를 더한다. 값 = 그 노드의 **보이는 IMAGE 채움 `imageHash`를 순서대로 이은 글**(없으면 `''`). 아이콘 안쪽은 비교하지 않는다(§3.9 ②). `DIFF_ORDER`에서 `icon` 다음 · `text` 앞.
+- 근거: 이름 패턴 근거가 `support`가 **아닐 때만** `image` 칸을 속성 차이 지지로 센다(근거 자세히 detail "image:{k}"). 이름 축이 있는 묶음에서는 `image` 칸을 근거 계산에서 빼므로(지금처럼 `textOnly` · `same` 판정) 이름 축 Set이 새로 생기거나 사라지지 않는다.
+- 충돌: `image` 칸은 흩어짐 판정(`scatteredKinds`)에 넣지 않는다(글과 같이 멤버마다 자유롭게 달라도 됨).
+- 축: `image`로 축을 만들지 않는다(§3.9 ③ 색 축 · CG7-D1 미리 채우기 모두 쓰지 않음).
+- "차이" 줄(VAR-008): `cg.diff.image` "{k} {k#photo|photos}". 축이 멤버를 모두 나누면(`coveredByAxis`) 빠진다. 그래서 축이 사진을 나누지 못하는 Set에는 "차이" 줄에 사진 수가 **새로 보일 수 있다**(문구만 · 만들 결과는 그대로).
+- 바뀌는 묶음(의도): 이름 축 없이 근거가 1(부모)뿐이라 각자 단일이던 카드 가운데 사진이 다른 것 → 근거 2. 그다음은 지금 판정 순서(§3.9 ③ 색 축이 맞으면 Color Set, 아니면 ⑤).
+- `imageHash`가 없는 옛 스냅샷은 `image` 칸이 생기지 않는다(⑨ 규칙 버전으로 다시 분석).
+
+**② 내용 크기 칸(VAR-004 보충)**
+- `size` 칸을 **가로 · 세로 따로** 본다. 멤버 사이 값이 다른 축마다, **모든 멤버**에서 그 노드가 그 축에서 "내용 크기"면 그 축은 내용 차이다. 다른 축이 모두 내용 차이(또는 같음)면 그 칸은 **내용 크기 칸**이다.
+- 대상 노드는 **TEXT · FRAME만**(사각형 · 타원 · 벡터 · 사진 레이어 등 도형은 늘 아님 — 지금처럼 크기 차이).
+- "내용 크기"(노드 n · 축 x — 스냅샷 `sizing`, 가로 = `h` · 세로 = `v`):
+  | n의 그 축 sizing | 판정 |
+  |---|---|
+  | `HUG` | 내용 크기 |
+  | `FILL` · n이 후보 루트가 아님 | 부모(후보 안)가 그 축에서 멤버 사이 크기가 다르고 그 차이가 내용 차이(또는 ③ 글 크기 차이)일 때만. 부모 크기가 같은데 n만 다르면 아님 |
+  | `FILL` · n이 후보 루트 | 내용 크기(바깥 자리가 정한 크기 — 4 적용 때 Instance도 같은 자리에서 Fill) |
+  | `FIXED` · 값 없음 | 아님 |
+  - 판정은 후보 루트부터 아래로 차례로 한다(FILL은 이미 판정한 부모 결과를 씀).
+  - TEXT sizing은 Figma `layoutSizingHorizontal · Vertical` 그대로("Auto width" = 가로 `HUG` · "Auto height" = 세로 `HUG`).
+
+**③ 글 크기 칸(CG59-D4 · Q4 B)**
+- **글 크기 칸** = 아래 노드의 `size` 칸(Fixed 포함 · sizing이 멤버마다 달라도 — container 3 제목 FIXED ↔ 다른 카드 FILL):
+  - ⓐ TEXT 노드
+  - ⓑ **글만 감싼 Frame** — 후보 안 자손이 모두 TEXT인 FRAME(예 "Frame 12" · "Frame 41"). 자손이 없으면 아님
+  - ⓒ ② 내용 크기 칸
+- **아닌 것(지금처럼 크기 차이):** 카드 루트의 Fixed 크기 · 도형 · 사진 · 배경 레이어 크기 · 글 아닌 자손이 있는 Frame의 Fixed 크기 · 아이콘(크기는 `icon` 값 안).
+- 예(실제 값): Frame 13–16 — Frame 12(ⓑ) · 글 둘(ⓐ) · 루트 Hug(ⓒ) 모두 글 크기 칸 → 같은 틀. container 1–4 — 제목(ⓐ) 글 크기 칸 · 루트 · 배경 사각형 크기는 모두 같음 → 같은 틀.
+- **옛 스냅샷**(`mapFields` 없음 — sizing을 읽지 않은 기록)에서는 ② · ③을 쓰지 않는다(지금 결과 그대로).
+
+**④ 기본 카드(⑤ 묶음만)**
+- `CgGroup.defaultIndex` = 글 크기 칸 값(멤버마다의 값 번호를 이은 것)이 **가장 많은 쪽**(같은 수로 가장 많은 쪽이 여럿이면 그 쪽들 모두)의 멤버 가운데 **⑦ 모양이 바뀌는 카드 수가 가장 적은** 멤버, 같으면 나무 순서 앞(CG59-D5 — 실제 값: Frame 13 · **container 2**). 글 크기 칸이 없으면 0(지금처럼 첫 멤버).
+  - 예(실제 값 — 배경 사진 y가 container 1만 −30, 2–4는 −60): 다수 쪽 = container 1 · 2 · 4. 기본이 container 1이면 2 · 3 · 4 세 장이 바뀜, container 2면 1(사진 move 30) · 3(제목 102 → 86 wrap · 사진 move 0) 두 장 → container 2. 묶음 이름도 "container 2 × 4".
+- `plan.ts initDraft`의 swap 분기는 `defaultMember` · `use['']`를 `defaultIndex`로 둔다(§3.9 ⑥ "기본 멤버(나무 순서 첫 것)"을 이렇게 바꿈). `g.label`(묶음 이름 — `screen.ts unitName` · 2 미리보기 줄 이름)은 지금 `levels[0][0]`(첫 멤버 이름의 첫 단계)이다 → `levels[defaultIndex][0]`(기본 멤버 이름의 첫 단계)로 둔다(실제 값: Frame 13 × 4 · container 2 × 4).
+- ⑤ 묶음의 기본 멤버는 **바꿀 수 없다**(지금도 swap 하위 화면에는 「Config」 탭이 없음 — 그대로). 그래서 ⑦ 목록은 분석 때 한 번 정해진다.
+
+**⑤ Component 하나 판정(§3.9 ⑥ 개정)**
+- 조건(모두): 근거 2개 이상 · 이름 축 0 · §3.9 ③ 색 축 조건 안 맞음 · 속성 차이(글 · ③ 글 크기 칸 빼고)가 **1칸 이상이고 모두 `icon` 또는 `image`** · 흩어짐: ③ 글 크기 칸과 `image`를 빼고 본 흩어짐이 없음(그래서 제목 · 설명 길이가 따로 달라 `size`가 흩어진 카드도 막히지 않음).
+  - 충돌 근거(`propDiff` conflict)가 **글 크기 칸 때문에만** 생긴 묶음은 이 조건이 맞으면 충돌이 아니다 — 근거 자세히는 지지로 쓴다(detail은 원래 지지일 때와 같은 방식 — 크기 칸 포함, 예 Frame 13–16 "size:2,icon:3"). 조건이 안 맞으면 지금처럼 충돌 보류. ⑤ 묶음의 "차이" 줄에도 지금처럼 크기가 보인다.
+- 맞으면 지금 swap 묶음과 **같은 길**이다(`status 'swap'` · `draftKind 'swap'` · 단위 kind `single` · `swapMembers` · 추천 켬). Icon 자리(§3.9 ④)는 `icon` 칸이 있을 때만 — `image`만 다르면 Icon Component · Swap 속성 없이 Component 하나(`iconSlots` 빈 목록 · `iconKeys` `{}` — 지금 코드 모든 자리에서 빈 목록이 됨을 확인함).
+- 데이터: `CgGroup.photoRels?: string[]`(`image` 칸 상대 경로 · 나무 순서) · `defaultIndex?` · `reshape?`(⑦) → 단위 `photoPaths?: LayerPath[]` · `reshape?` · `sizeFree?`(⑥)(`makeSwapUnit`). ⑤ 묶음에만 둔다.
+- 기대(실제 값): Frame 13–16 → "Frame 13 × 4" · Swap Icon(3종) · Text Title · Text Body(§3.9 ④-N · ④-T). container 1–4 → "container 2 × 4"(④ CG59-D5) · Text 줄(④-T) · 사진 안내 줄(⑧). 근거 = 부모 경로 + 속성 차이 · 처음부터 켬.
+- **바뀌지 않는 것:** 이름 축 Set · 색 축 Set(묶음 · 축 그대로 — 문구만: "차이" 줄 사진 수 ① · 색 축 묶음의 근거 자세히 "image:k") · 지금 ⑥으로 나오던 묶음(글 크기 칸이 없으면 기본 카드도 첫 멤버) · 글만 다른 묶음 · 카드 루트 Fixed 크기 · 도형 · 사진 · 배경 크기가 다른 묶음.
+- **바뀌는 것(의도):** 축 없는 보류 · 충돌 보류였던 묶음 가운데 남는 차이가 아이콘 · 사진 · 글 크기뿐인 것 → Component 하나. ①의 근거 1 → 2 묶음.
+
+**⑥ 적용(§8.3 · §3.9 ⑧ 보충)**
+- 사진 · 글: 지금 값 옮기기(`copyValues`)가 채움 배열 전체(`imageHash` · `scaleMode` · `imageTransform` — crop 포함)와 글을 Instance에 넣고, 숨기기 전 비교가 채움 전체를 비교한다 — **코드 변경 없음**(Figma 도움말 "Apply overrides to instances": Instance에서 채움 종류 · 값 덮어쓰기 됨 · 2026-12-24 확인).
+- **안쪽 크기 · 자리는 덮어쓸 수 없다**(같은 도움말 — 레이어 자리 · 글 칸 크기 덮어쓰기 불가 · §3.9 ⑰ 실제 재현). 그래서 바뀐 카드는 기본 카드의 안쪽 크기 · 자리가 된다(CG59-D4 · ⑦에 미리 보임).
+- **루트 크기:** 지금은 Instance 루트 크기가 원본과 다르면 `resize`한다(Figma `resize`는 그 축을 Fixed로 바꿈). 바꿈 — 원본 루트(살아 있는 노드)의 축마다 sizing이 `HUG` · `FILL`이면 `resize` 대신 `layoutSizingHorizontal · Vertical`을 원본 값으로 맞춘다(실패하면 지금처럼 `resize`). 순서: FIXED 축 `resize`를 먼저 하고, 그다음 HUG · FILL 축의 sizing을 맞춘다. `FIXED`(또는 값 없음)면 지금처럼 `resize`하되 **그 축만** 바꾼다(다른 축은 지금 Instance 크기를 넘김 — 예 `resize(o.width, made.height)`). 두 축 모두 FIXED면 지금과 같다.
+- **`sizeFree`**(단위 · 축마다 `{ w: boolean; h: boolean }`): ⑤ 단위에서, 그 축의 루트가 내용 크기(②)이고 그 축에 글 크기 차이(③)가 있으면 참. 실제 값: Frame 13–16 `{ w: true, h: false }` · container 1–4 `{ w: false, h: false }`(루트 Fixed 같음).
+  - **`swapMembers`의 nodeId에만** 쓴다. 선택에서 넣은 대상(§3.6 B · `pickTargets`)은 지금처럼 엄격하다(알리지 못한 카드의 모양을 바꾸지 않음).
+  - 숨기기 전 비교(`verifyBeforeHide`): 참인 축의 **루트 크기만** 보지 않는다. 안쪽 크기는 지금도 보지 않는다(그대로). 채움 · 보이기 · 글 · 안쪽 메인 · 구조 · Icon 자리 · 다른 축 루트 크기는 지금처럼 다르면 막는다.
+  - 숨긴 뒤 자리 확인(`runApply` `sameBox`): 참인 축은 그 축의 **크기와 자리(x 또는 y)를 함께 뺀다** — 폭이 바뀌면 부모 정렬(가운데 · 끝 · space-between)에 따라 x도 움직일 수 있으므로. 다른 축은 지금처럼 본다(Frame 16은 136 → 166이라 지금 코드로는 여기서 되돌려짐).
+  - 끝나지 않은 적용 다시 확인(`fixApplyRow` hiddenUnchecked — 지금은 숨김 · 서로 기록 · 크기를 비교): 참인 축의 크기 비교를 뺀다. 그러려고 `runApply`가 그 대상의 적용 기록(`JournalEntry` — `applyplan.ts`)에 `sizeFree?: { w; h }`를 함께 저장하고, `fixApplyRow`가 그 값을 읽는다(값이 없으면 지금처럼).
+  - **변수 연결 · 값 비교(`sameVarLinks` — §8.3-4, 2026-12-24 실기 H4 뒤 더함):** 지금은 Fixed 크기 칸의 폭 · 높이 **값**도 비교한다 → Frame 16의 Frame 12(Fixed 88 ↔ Instance 118)가 달라 "Couldn't apply, left as is"(`kept`)였다. **글 크기 칸(③)의 폭 · 높이 값 차이는 보지 않는다**(받아들인 차이 — CG59-D4). 연결(변수 id)은 그대로 비교하고, 글 크기 칸이 아닌 칸 · 다른 키는 지금처럼 다르면 막는다. `swapMembers`의 nodeId에만 쓴다(위와 같음).
+    - 데이터: `CgGroup.sizeRels?: string[]`(글 크기 칸의 멤버 루트 기준 상대 경로 — 루트 = `''`, 아이콘 칸 · 사진 칸은 들지 않음) → 단위 `sizeRels?`(`makeSwapUnit`) → 적용 변형 `sizeRels`(`runVariants`) → `sameVarLinks(orig, inst, true, sizeOk)`가 짝지은 자식 경로로 내려가며 본다. 실제 값: Frame 13–16에 `'' · '1' · '1.0' · '1.1'`(루트 · Frame 12 · 글 둘 — 루트(HUG)와 TEXT는 폭 · 높이 키를 원래 보지 않으므로 실제로 쓰이는 것은 `'1'`) · container 1–4에 `'1.2.0'`(제목 — TEXT라 폭 · 높이 키를 원래 보지 않으므로 지금도 통과, H7 결과와 같음).
+  - **글 정렬(2026-12-24 실기 H4 뒤 더함):** 값 옮기기(`copyValues`)는 글자 · 채움 · 선 · 보이기만 옮겼다 → 기본 카드 Frame 13의 작은 글("Where are you going")이 **가운데 정렬**이고 Frame 14–16은 **왼쪽 정렬**이라, Instance에서 "Add guest" · "Add date"가 118 칸 가운데로 밀렸다(약 30 · 34px). 숨기기 전 비교도 정렬을 보지 않아 통과했다. → TEXT의 `textAlignHorizontal` · `textAlignVertical`도 원본 값으로 옮기고(글꼴을 먼저 불러옴), `verifyBeforeHide`는 두 값이 다르면 막는다. 모든 단위에 쓴다(Instance에서 덮어쓰기 되는 글 속성). container 1–4는 글 정렬이 모두 가운데라 해당 없음. 이것은 모양 바뀜(⑦)이 아니다(원본대로 옮겨짐).
+  - 카드 사이 간격: 부모 Frame 17이 양 끝 맞춤이라 Frame 16이 +30px 넓어지면 카드 사이가 10px씩 준다(CG59-D4로 받아들인 결과).
+  - 원본은 지금처럼 지우지 않고 숨긴다([원본 되돌리기] 그대로). 바뀐 카드가 오토 레이아웃 부모 안이면 옆 카드가 밀린다(Frame 16 +30px).
+- Hug 루트는 Text 속성 · 값 옮기기로 글이 들어가면 그 Component 안 크기로 저절로 맞는다 — 글 크기 칸이 기본 카드와 같은 카드는 원본 크기 그대로다.
+
+**⑦ 모양 바뀜 목록(CG59-D4)**
+- `CgGroup.reshape: { member: number; items: ReshapeItem[] }[]` — 기본 멤버가 아닌 멤버 가운데 바뀌는 것만. `ReshapeItem = { kind: 'size'; layer: string; axis: 'w' | 'h'; from: number; to: number; wrap?: true } | { kind: 'move'; layer: string; d: number }`(`layer` = 레이어 이름 · 루트면 카드 이름, 숫자는 반올림 정수).
+- 넣는 것(기본 멤버와 값이 다른 것만):
+  - 루트 크기(축마다).
+  - 글 크기 칸 가운데 그 축이 **바뀌는 멤버 쪽에서 FIXED**인 것(직접 정한 원인 — 예 Frame 12 88 → 118). FILL · HUG 안쪽 칸은 넣지 않는다(원인을 따라 바뀐 것).
+  - TEXT 폭이 **줄면** FIXED가 아니어도 넣고 `wrap`(두 줄이 될 수 있음 — 추정, 줄 수는 스냅샷으로 알 수 없음). 같은 칸이 두 이유로 걸리면 한 번만.
+  - 자리: 오토 레이아웃이 아닌 부모 안(또는 ABSOLUTE) 레이어의 x · y가 다르면 `move` — `d` = |dx|와 |dy| 중 큰 값. 자리 차이는 지금도 비교하지 않으므로 **막지 않고 알리기만** 한다. 아이콘 자리 안쪽은 넣지 않는다(§3.9 ② — swap이 정함). 스냅샷에 `pos?: { x; y }`(그런 노드만)를 더한다.
+- 실제 값: Frame 16 = [루트 w 136 → 166 · Frame 12 w 88 → 118]. 기본 container 2(④) → container 1 = [배경 사각형 move 30] · container 3 = [Levino gene w 102 → 86 · wrap].
+
+**⑧ 화면 · 문구(영어 — B.125)**
+| 키 | 문구 | 어디 |
+|---|---|---|
+| `cg.diff.image` | {k} {k#photo\|photos} | 분석 자세히 "차이" 줄(①) |
+| `cg.anPhotoTail` | One component · Photos per instance | ⑤ 꼬리 — `image`만 · Icon 자리 없음 |
+| `cg.anSwapPhotoTail` | One component · Swap Icon · Photos per instance | ⑤ 꼬리 — Icon 자리 + `image` |
+| `cg.pvPhotoSec` | Photos | 하위 화면 「Properties」 탭 끝 부분 머리 |
+| `cg.pvPhotoLayers` | {n} {n#layer\|layers} | 사진 줄 |
+| `cg.pvPhotoNote` | Each instance keeps its own photo | 사진 줄 |
+| `cg.reshapeCount` | {n} {n#card changes\|cards change} shape when applied | 모양 바뀜 머리 |
+| `cg.reshapeSize` | {card}: {layer} {axis} {from} → {to} | 바뀜 줄 |
+| `cg.reshapeSizeRoot` | {card}: {axis} {from} → {to} | 루트 크기가 바뀔 때(이름 두 번 안 씀) |
+| `cg.reshapeAxis.w` · `.h` | width · height | {axis} |
+| `cg.reshapeWrap` | ␣· may wrap | `wrap` 끝 |
+| `cg.reshapeMove` | {card}: {layer} moves {d} px | `move` |
+| `cg.reshapeTag` | ␣· Changes | 바뀌는 카드 이름표 · 4 적용 줄 끝 |
+| `cg.reshapeHover` | ␣· hover the card to see why | 하위 화면 한 줄 끝(회색) |
+- 꼬리 고르기: Icon 자리만 → `cg.anSwapTail`(지금) · `image`만 → `cg.anPhotoTail` · 둘 다 → `cg.anSwapPhotoTail`. 지금 `cg.anSwapTail`을 쓰는 두 곳(분석 자세히 `screen.ts` swap 꼬리 · 3 만들기 승인 목록 꼬리)에 같은 규칙. 2 미리보기 목록의 swap 줄(Components 부분)은 지금처럼 요약 줄만(§3.10 ② — 펼침 · 꼬리 없음).
+- **사진 부분:** ⑤ 단위에 `photoPaths`가 있으면 하위 화면 「Properties」 탭의 **마지막 부분 아래**에 부분 머리 `cg.pvPhotoSec` + 회색 줄 하나. 5칸 표의 이름 칸 = `cg.pvPhotoLayers` · 기본값 칸 = `cg.pvPhotoNote` · 체크 · 레이어 · 상태 칸은 비움(입력 없음). 속성이 0이라 `cg.propNone`이 나와도 사진 부분은 그 아래에 그린다.
+- **모양 바뀜(2026-12-24 사용자 카드 A — 정밀 시안 "문구가 길어 정보 과다"):** 글 줄을 길게 늘어놓지 않는다.
+  - 하위 화면: 띠의 그림 줄에서 바뀌는 카드 그림에 노란 테두리(`--color-state-warning` · `--border-width-thick`) · 이름표 끝에 `cg.reshapeTag` " · Changes"(노란 글). 띠 아래 **한 줄** `cg.reshapeCount` + 회색 `cg.reshapeHover` "· hover the card to see why". 자세한 줄(`cg.reshapeSize` · `cg.reshapeSizeRoot` · `cg.reshapeMove` — 항목마다 한 줄)은 그 카드 그림의 툴팁(`title`)으로만 보인다.
+  - 3 만들기 승인 목록: 그 줄 꼬리 아래 한 줄 `cg.reshapeCount`(노란 글) — 툴팁에 자세한 줄 전체.
+  - 4 적용 대상 목록: 바뀌는 카드 줄의 둘째 줄 끝에 `cg.reshapeTag`(노란 글) — 툴팁에 그 카드의 자세한 줄.
+  - 모두 상자 · 배경 · 테두리 없는 글(그림 테두리만 예외 — 카드 안 카드 없음).
+- 3 만들기 요약 수 · 만들 개수는 지금 ⑥과 같다(Component 1 + Icon n — `image`는 만들 것이 없음).
+
+**⑨ 저장된 분석 · 규칙 버전(§3.9 ⑯)** — `CG_RULES` 3 → **4**(B.158이 2 → 3을 먼저 병합해 B.159는 4 — 3이면 B.158 빌드로 저장한 분석이 stale이 되지 않아 옛 묶음이 안내 없이 보임). B.159 전 저장 분석은 불러올 때 stale → 결정이 추천과 같으면 저절로 다시 분석 · 결정이 있으면 띠(`cg.loadedStale`)만(⑯ 그대로).
+
+**⑩ 그대로인 것** — 지문(§3.9 ①) · 이름 패턴 · 부모 경로 근거 · 근거 2개 규칙 · 색 축 · Icon 자리 · Swap · Text 속성(④-T) · 강제 의존 · ⑥ 안쪽 줄 잠금 · 부모 walk 멈춤 · 생성 순서 · [이번 생성 지우기] · 적용 순서(Instance → swap · Text → 값 옮기기 → 비교 → 숨김) · 선택에서 넣은 대상의 비교.
+
+**⑪ 데이터 · 코드 자리(구현 때)** — `model.ts`(`PaintSummary.imageHash` · `SnapNode.pos` · `DiffKind 'image'` · `CgGroup.photoRels · defaultIndex · reshape · sizeFree · sizeRels` · `CgGenUnit.photoPaths · reshape · sizeFree · sizeRels`) · `read.ts`(`paintSummary` · `pos`) · `group.ts`(`FIELD.image` · `DIFF_ORDER` · 내용 · 글 크기 판정 · ⑤ 판정 · 기본 카드 · reshape) · `plan.ts`(`initDraft` swap 기본 · `makeSwapUnit`) · `apply.ts`(루트 sizing · `verifyBeforeHide` · `sameBox` · `fixApplyRow` · `runVariants` sizeRels) · `applyvars.ts`(`sameVarLinks` sizeOk) · `applyplan.ts`(`JournalEntry.sizeFree`) · `store.ts`(`CG_RULES` 4) · `screen.ts`(꼬리 · 사진 부분 · 모양 바뀜) · `i18n.ts`(⑧ 키).
+
+**⑫ 테스트(구현 때)** — 순수(`group`):
+- ⓐ 아이콘 다름 + Hug 부모 · Fill 글 폭 다름 → `swap` ⓑ 루트 Hug · 제목 · 설명 폭이 따로 다름(흩어짐) + 아이콘 다름 → `swap`(충돌 아님) ⓒ 루트 Fixed 폭 다름 + 아이콘 → `swap` 아님 ⓓ 사진만 다름 → `swap` · `photoRels` · `iconSlots` 없음 ⓔ 사진 + 아이콘 → `swap` ⓕ 글만 다름 + Hug 폭 → 지금처럼 축 없는 보류 ⓖ 글만 다름 · 크기 같음 → 각자 단일 ⓗ Fill인데 부모 크기 같음 → 내용 크기 아님 ⓘ 사진 + 부모 하나(이름 1단계) → 근거 2 ⓙ 색 축 + 사진 다름 → Color Set 그대로 ⓚ 사진 칸이 흩어져도 충돌 아님 ⓛ 옛 스냅샷(sizing · imageHash 없음) → 지금 결과와 같음
+- ⓜ 실제 Frame 13–16 값 → `swap` 4장 · `defaultIndex` 0 · reshape = Frame 16 [루트 w 136 → 166 · Frame 12 w 88 → 118](아이콘 안쪽 move 없음) · `sizeFree { w: true, h: false }` ⓝ 실제 container 1–4 값(사진 y 1만 −30) → `swap` 4장 · `defaultIndex` 1(container 2) · reshape = container 1 [배경 사각형 move 30] · container 3 [Levino gene w 102 → 86 wrap] · `sizeFree` 모두 거짓 ⓞ 사진 사각형 크기 다름 · 글 아닌 자식이 있는 Fixed Frame 크기 다름 · 도형 크기 다름 → 각각 `swap` 아님 ⓟ 이름 축 Set에서 사진 다름 · 부모 다름(이름 근거 1) → 지금처럼 각자 단일(사진은 근거 아님) ⓠ 기본 카드: 다수 쪽이 둘째 멤버부터면 `defaultIndex`가 그 멤버 · `g.label`도
+- 기존 기대값(§3.9 ⑫ · B.137–B.139)은 바뀌지 않아야 한다(차이 줄 사진 수는 사진이 있는 fixture만).
+- 목(`apply`): HUG 루트 = resize 안 하고 sizing 맞춤 · FIXED 루트 = resize · 사진 채움 옮겨짐 · `sizeFree` 축 루트 크기 차이 = 통과(swapMembers만) · `copyValues`: 글 정렬(가운데 → 왼쪽) 원본대로 · `verifyBeforeHide`: 정렬이 다르면 막음 · `sameVarLinks`: 글 크기 칸 Fixed 폭 값 차이 = 통과(`sizeRels`) · 그 칸 연결 차이 · 다른 칸 크기 차이 = 막음 · 같은 단위의 선택 대상 = 막음 · FIXED 루트 크기 차이 = 막음 · 숨긴 뒤 `sameBox`는 참인 축 크기 · 자리 뺌 · `fixApplyRow`는 기록의 `sizeFree`로 참인 축 크기 뺌(기록 없으면 지금처럼) · FIXED 축만 resize · HUG 가로 + FIXED 세로 → 가로가 HUG로 남음.
+- 흐름 검사(`verify-bind-flow`): 두 실제 값 스냅샷 → 분석 자세히 꼬리 · 3 만들기 꼬리 · 하위 화면 사진 부분 · 모양 바뀜 줄.
+
+**⑬ 실기 확인(Figma 데스크톱 · test 파일 Frame 13–16 · container 1–4)** — ① 분석 → 두 묶음 모두 swap · 꼬리("Swap Icon" · "Photos per instance") ② 하위 화면: Frame 13 × 4 = Swap Icon · Text Title · Text Body / container 2 × 4 = Text 줄 + 사진 부분 · 두 묶음 모양 바뀜 줄 ③ 3 만들기 → Component 하나씩(+ Icon 3) ④ 4 적용 → 여덟 카드 모두 Instance · 원래 아이콘 · 사진(crop) · 글 · Frame 14–16 작은 글이 원본처럼 왼쪽 정렬 · Frame 16은 166 폭 · container 3 제목 86 폭(두 줄인지) · container 1 사진 자리 −60 · 모양 바뀜 줄과 실제가 같은지 · 부모 정렬 때문에 옆 카드 · Frame 16 자리가 어떻게 움직이는지 ⑤ Instance 안 보통 Frame · TEXT 크기를 Figma가 정말 덮어쓰지 못하는지(⑥ 전제) ⑥ [원본 되돌리기]로 여덟 장 모두 돌아오는지.
+
+### 3.12 B.163 2 미리보기 [Refresh]가 고른 Frame을 분석 (2026-12-24 사용자 결정 CG63-D1–CG63-D5)
 
 **왜:** 2026-12-24 실기 — 캔버스에서 Frame 19 · 33을 골랐는데 2 미리보기 목록은 예전에 분석한 "Flightin website(원본)"의 결과였고, [Refresh]도 그 Frame을 다시 읽었다(지금 `screen.ts`의 `btnCgReanalyze` = `result.snapshot.rootId`). 사용자 「내가 선택한 프레임에서 나온 컴포넌트 목록이 아니다」. 대략 시안 `/mnt/project-files/b163/rough/b163-rough.png`.
 **범위:** 「2 미리보기」 **목록**의 [Refresh]가 분석할 Frame · 아래 고정 줄의 안내 한 줄 · [Refresh] 앞 확인 창. 1 분석 화면 · 분석 규칙 · 계획 모양 · 저장 열쇠(§3.2 ⑧) · 3 만들기 · 4 적용은 바꾸지 않는다. 새 메시지 없음(`CG_PEEK` · `CG_ANALYZE`를 그대로 씀). 시기: 1.0.0 게시 전, B.159 병합 다음(2026-12-24 사용자 A).
@@ -1504,14 +1636,14 @@ type CheckResult = { code: ApplyExclude; ok: boolean; parentName?: string };
 
 1. **적용 기록 시작** — 파일 루트 `dsl.cg.journal`(플러그인 데이터 — 이하 "적용 기록")에 `{ runId /* = applyRunId(§8.4) — 아래 `dsl.cg.run`도 같음 */, originalId, instanceId: null, state: 'started', originalVisible }`를 적는다.
 2. **Instance 생성** — 대상의 `unitId` · `combo` Variant(단일은 그 Component)로 `createInstance()`를 만들어 원본과 같은 부모에서 `parent.insertChild(원본 인덱스 + 1, instance)`로 넣고, 원본의 위치 · 크기 · 오토 레이아웃 자식 설정을 복사한다. 만든 바로 그 자리에서(사이에 `await` 없이) Instance에 `dsl.cg.original = originalId` · `dsl.cg.run = runId`를 적고 적용 기록에 `instanceId` · `state: 'placed'`를 적는다 — 고아 Instance를 다음 실행에서 찾을 수 있게.
-3. **값 옮기기** — 덮어쓰기 · 속성 값 · 변수 연결을 넣는다. B.112부터 안쪽 Instance의 메인이 원본과 다르면 원본 메인으로 바꾼다(`swapComponent` — §12.2 ⑦ G5 · CG12-D4).
+3. **값 옮기기** — 덮어쓰기 · 속성 값 · 변수 연결을 넣는다. B.112부터 안쪽 Instance의 메인이 원본과 다르면 원본 메인으로 바꾼다(`swapComponent` — §12.2 ⑦ G5 · CG12-D4). B.159부터 TEXT의 글 정렬(`textAlignHorizontal` · `textAlignVertical`)도 원본대로 옮긴다(§3.11 ⑥).
    - **변수 연결 옮기기(B.136 — 2026-12-22 사용자 결정 CG36-D1 · CG36-D2):** 값 옮기기(덮어쓰기 · 안쪽 메인 바꾸기 · 글자 · 칠 · 선)가 **모두 끝난 뒤** 따로 한 번 걸으며 — 메인을 바꾸면 그 아래 덮어쓰기가 처음으로 돌아가므로 — 같은 구조 순서로 짝지은 노드마다(루트 포함 · 자식 수가 다르면 짧은 쪽까지 · 값 옮기기와 같은 짝) 아래 **비교 키**의 연결을 원본에 맞춘다. 키는 아래 나열 순서대로 다루고 `strokeWeight`를 방향 넷보다 먼저 한다(`strokeWeight`를 붙이거나 풀면 방향 넷도 함께 바뀜 — §6.2). 비교 키 = B.109 매핑 필드(§6.2)의 Figma 키 — `width` · `height` · `paddingTop` · `paddingRight` · `paddingBottom` · `paddingLeft` · `itemSpacing` · `topLeftRadius` · `topRightRadius` · `bottomLeftRadius` · `bottomRightRadius` · `strokeWeight` · `strokeTopWeight` · `strokeRightWeight` · `strokeBottomWeight` · `strokeLeftWeight` · `fontSize`(TEXT). 칠 · 선의 색 변수는 칠 · 선 값(`fills` · `strokes` — 칠 안 `boundVariables` 포함)을 옮길 때 함께 맞춰지므로 따로 다루지 않는다. 줄높이 · 자간 · 효과 · `counterAxisSpacing` · `cornerRadius`(모서리 넷이 따로 없는 노드 — B.109 매핑 범위와 같음) 등 그 밖의 키는 보지 않는다. **키를 보는 조건**(연결 · 값 둘 다 — 원본 노드 기준, B.109 `fieldsOf` 기준이고 아래 "예외"만 다름): 두 노드 모두에 그 키가 있을 때만 · 여백은 원본이 오토 레이아웃일 때만 · `itemSpacing`은 원본이 HORIZONTAL · VERTICAL이고 SPACE_BETWEEN이 아닐 때만 · 선 두께는 원본에 보이는 선(`strokes` 중 `visible`인 것 하나 이상)이 있을 때만 · `width` · `height`는 원본 크기 방식이 FIXED일 때만(TEXT 제외) — 조건에 맞지 않는 키는 화면에 드러나지 않는 저장값이라 보지 않는다. **보지 않는 자리:** B.138 Icon 자리(§3.9 — Instance 메인이 Icon Component인 자리. 원본 아이콘 크기가 대상마다 달라도(예: 55.6 / 66.7) 그 자리와 안쪽은 B.138의 iconKey 비교만 따름)와 그 안쪽은 연결 · 값 모두 보지 않는다. TEXT의 `width` · `height`는 위 조건대로 보지 않으므로 글 길이에 따른 높이 차이로 실패하지 않는다(Text 속성 값을 넣은 TEXT도 같음). **예외**(`fieldsOf`는 매핑 줄 기준이라 건너뛰지만 여기서는 봄 — 화면에 드러나는 값): TEXT `fontSize`는 크기가 섞여도(`figma.mixed`) 위 구간 목록으로 본다 · `strokeWeight`가 숫자면 그것과 방향 넷을 함께, 섞였으면 방향 넷만 본다 · 모서리는 0도 본다(`fieldsOf`의 "0이 아닐 때만"이 없음 — "두 노드 모두에 키가 있을 때"는 그대로).
      - 키마다 두 노드의 연결을 읽는다. 보통 키는 `boundVariables[키]`의 변수 id(없으면 "연결 없음"). TEXT의 `fontSize`는 `boundVariables.fontSize`가 연결된 구간만 담으므로 `getStyledTextSegments(['fontSize', 'boundVariables'])`로 구간마다 읽어 "구간 시작 · 끝 · 변수 id 또는 연결 없음" 목록으로 본다(순서 그대로 비교). 같으면 그대로 둔다.
      - 다르고 원본이 연결 없음(TEXT는 모든 구간이 연결 없음)이면 Instance 쪽 연결을 푼다(`setBoundVariable(키, null)`). 풀면 Instance는 지금 보이는 값(Variant 변수의 값)을 그대로 가진다 — 원본 값을 써 넣지는 않는다. 값이 원본과 다르면 4번 값 비교가 잡는다.
      - 다르고 원본이 변수 하나(TEXT는 모든 구간이 같은 변수)면 `figma.variables.getVariableByIdAsync(id)`로 읽어 Instance에 붙인다(`setBoundVariable(키, 변수)` — TEXT는 글자 전체). `fontSize`는 붙이거나 풀기 전에 그 TEXT의 글꼴을 읽는다(§6 `bindOne`과 같음). 같은 변수라도 Instance가 Variant에서 받은 모드에 따라 값이 원본과 다를 수 있다 — 4번 값 비교가 잡는다.
      - 원본 TEXT의 구간에 서로 다른 변수가 있거나 연결된 구간과 연결 없는 구간이 섞였거나(예: 글자마다 다른 글자 크기 변수), 변수를 읽지 못하거나(지워짐 · 읽기 실패), 붙이기 · 풀기가 오류를 내면 그 키는 옮기지 않고 넘어간다 — 4번 비교가 다르다고 보아 그 대상은 숨기기 전 실패(7번 정리 · 결과 `kept`)가 된다.
      - 원본 노드 · Variant · 변수는 건드리지 않는다(바뀌는 것은 이번 실행이 만든 Instance뿐 — Variable 스냅샷 불변).
-4. **검증(숨기기 전)** — 크기 · 오토 레이아웃 자식 설정 · 보이는 값 · 변수 연결 · 안쪽 Instance 메인(B.112 G5)을 원본과 비교한다. 변수 연결(B.136 CG36-D1) = 3번을 모두 마친 뒤 다시 읽어, 짝지은 노드마다 3번의 비교 키(3번 "키를 보는 조건" · "예외"로 정한 키만)별 연결(TEXT `fontSize`는 구간 목록)이 원본과 같고 **그 키의 값**(소수 둘째 자리 반올림 · TEXT `fontSize`는 구간마다)도 원본과 같음(칠 · 선 색은 칠 · 선 값 비교에 들어 있음 — 이 값 비교가 "보이는 값"의 여백 · 간격 · 모서리 · 선 두께 · 글자 크기 · 안쪽 크기 몫). 다르면 실패 — 사유는 다른 검증 실패와 같은 `kept`(「적용하지 못해 원래대로 두었어요」 — 영어 화면 `cg.applyReason.kept` "Couldn't apply, left as is", 새 문구 없음 — CG36-D3). 위치(경계 상자)는 비교하지 않는다 — 원본이 보이는 동안 오토 레이아웃 부모에서는 형제가 밀려 맞을 수 없다. 실패하면 7번(정리)으로 — 원본은 아직 손대지 않았으므로 Instance만 지운다.
+4. **검증(숨기기 전)** — 크기 · 오토 레이아웃 자식 설정 · 보이는 값(B.159부터 글 정렬 포함) · 변수 연결 · 안쪽 Instance 메인(B.112 G5)을 원본과 비교한다. 변수 연결(B.136 CG36-D1) = 3번을 모두 마친 뒤 다시 읽어, 짝지은 노드마다 3번의 비교 키(3번 "키를 보는 조건" · "예외"로 정한 키만)별 연결(TEXT `fontSize`는 구간 목록)이 원본과 같고 **그 키의 값**(소수 둘째 자리 반올림 · TEXT `fontSize`는 구간마다)도 원본과 같음(칠 · 선 색은 칠 · 선 값 비교에 들어 있음 — 이 값 비교가 "보이는 값"의 여백 · 간격 · 모서리 · 선 두께 · 글자 크기 · 안쪽 크기 몫). 다르면 실패 — 사유는 다른 검증 실패와 같은 `kept`(「적용하지 못해 원래대로 두었어요」 — 영어 화면 `cg.applyReason.kept` "Couldn't apply, left as is", 새 문구 없음 — CG36-D3). 위치(경계 상자)는 비교하지 않는다 — 원본이 보이는 동안 오토 레이아웃 부모에서는 형제가 밀려 맞을 수 없다. 실패하면 7번(정리)으로 — 원본은 아직 손대지 않았으므로 Instance만 지운다.
 5. **상호 기록** — 원본에 `dsl.cg.replacedBy = instanceId`를 적고(Instance 쪽은 2번에서 적음), 적용 기록에 `state: 'linked'`. 이 기록이 끝나야 다음으로 간다(CG-R3 — 숨기기 전에 복구 가능한 상태 확보).
 6. **원본 숨김 · 위치 확인** — `original.visible = false`, 적용 기록에 `state: 'hidden'`. 숨긴 뒤 다시 읽어 원본이 숨겨졌는지, Instance의 경계 상자가 실행 전 원본의 경계 상자와 같은지 확인한다. 다르면 7번의 숨긴 뒤 순서로 복구한다. 맞으면 clientStorage 기록(`CgApplyRecord` — §8.4)에 이 대상 `done`을 저장한 **뒤에** 적용 기록에서 이 대상을 지운다(저장 실패면 지우지 않음).
 7. **실패 시 정리 순서(CG-R2)**

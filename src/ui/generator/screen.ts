@@ -684,7 +684,7 @@ export function createGenerator(ctx: CgCtx) {
     for (const g of sets) {
       box.appendChild(grp(t('cg.setHead', { label: g.label, k: g.members.length }), t('cg.evCount', { e: g.evidence.filter((e) => e.verdict === 'support').length })));
       evLines(g, false);
-      if (g.status === 'swap') box.appendChild(ind('', t('cg.anSwapTail')));
+      if (g.status === 'swap') box.appendChild(ind('', t(swapTailKey(!!g.iconSlots?.length, !!g.photoRels?.length))));
       g.axes.forEach((ax, i) => box.appendChild(ind(i ? '' : t('cg.axisLabel'), t('cg.axisLine', { axis: ax.axis, values: ax.values.join(' · ') }))));
       // 축으로 만들지 못한 차이(VAR-008) — 없으면 줄을 두지 않는다.
       if (g.diffs.length) box.appendChild(ind(t('cg.diffLabel'), g.diffs.map((d) => t(`cg.diff.${d.kind}`, { k: d.kinds })).join(' · ')));
@@ -805,6 +805,34 @@ export function createGenerator(ctx: CgCtx) {
       if (x.k === 'conflict') return t('cg.tailConflictMember');
       return t('cg.tailChangedMember');
     }).join(' · ');
+  }
+  /* ---------- B.159 §3.11 ⑦ ⑧ — 꼬리 · 모양 바뀜 ---------- */
+  function swapTailKey(icon: boolean, photo: boolean): string {
+    return photo ? (icon ? 'cg.anSwapPhotoTail' : 'cg.anPhotoTail') : 'cg.anSwapTail';
+  }
+  /** 모양 바뀜 — swap 단위의 멤버 nodeId → 자세한 줄(툴팁용). */
+  function reshapeByNode(u: GenUnitT | null | undefined): Map<string, string[]> {
+    const out = new Map<string, string[]>();
+    if (!u?.reshape || !u.swapMembers) return out;
+    for (const r of u.reshape) {
+      const m = u.swapMembers[r.member];
+      if (!m) continue;
+      const card = nodeName(m.candidate);
+      out.set(m.nodeId, r.items.map((it) => it.kind === 'move'
+        ? t('cg.reshapeMove', { card, layer: it.layer, d: it.d })
+        : (it.root ? t('cg.reshapeSizeRoot', { card, axis: t(`cg.reshapeAxis.${it.axis}`), from: it.from, to: it.to }) : t('cg.reshapeSize', { card, layer: it.layer, axis: t(`cg.reshapeAxis.${it.axis}`), from: it.from, to: it.to })) + (it.kind === 'size' && it.wrap ? t('cg.reshapeWrap') : '')));
+    }
+    return out;
+  }
+  /** 한 줄 "n cards change shape when applied"(노란 글 · 툴팁에 자세히). 바뀌는 카드가 없으면 null. */
+  function reshapeLine(u: GenUnitT | null | undefined, hover: boolean): HTMLElement | null {
+    const by = reshapeByNode(u);
+    if (!by.size) return null;
+    const l = el('div', 'cg-reshape');
+    l.appendChild(el('span', 'cg-reshape-h', t('cg.reshapeCount', { n: by.size })));
+    if (hover) l.appendChild(el('span', 'cg-g', t('cg.reshapeHover')));
+    l.title = [...by.values()].flat().join('\n');
+    return l;
   }
   function checkRow(name: string, tail: string, state: 'on' | 'off' | 'mixed', onToggle: () => void, opts: { disabled?: string; key?: string } = {}): { row: HTMLElement; box: HTMLInputElement } {
     const row = el('div', 'cg-row4');
@@ -931,6 +959,7 @@ export function createGenerator(ctx: CgCtx) {
     if (!thumbIo && 'IntersectionObserver' in window) {
       thumbIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const b = e.target as HTMLElement; thumbIo?.unobserve(b); if (b.dataset.thumb) wantThumb(b.dataset.thumb); } pumpThumbs(); }, { rootMargin: '200px 0px' });
     }
+    const chg = wrap ? reshapeByNode(pv.u) : new Map<string, string[]>(); // B.159 §3.11 ⑧
     for (const it of items.slice(0, max)) {
       const n = result.snapshot.nodes.find((x) => x.id === it.id);
       const w = n && n.size.h > 0 ? Math.min(96, Math.round((40 * n.size.w) / n.size.h)) : 56;
@@ -941,6 +970,14 @@ export function createGenerator(ctx: CgCtx) {
       box.style.width = `${Math.max(1, w)}px`;
       cell.appendChild(box);
       if (it.label !== null) cell.appendChild(el('span', 'cg-th-lb', it.label));
+      const why = chg.get(it.id);
+      if (why) { // 바뀌는 카드 — 노란 테두리 · 이름표 끝 " · Changes" · 툴팁에 자세히
+        cell.classList.add('cg-th-chg');
+        cell.style.width = 'auto'; // 이름표 + " · Changes"가 잘리지 않게
+        const lb = cell.querySelector('.cg-th-lb');
+        if (lb) lb.appendChild(el('span', 'cg-reshape-h', t('cg.reshapeTag')));
+        cell.title = why.join('\n');
+      }
       strip.appendChild(cell);
       if (thumbs.has(it.id)) queueMicrotask(() => fillThumb(it.id));
       else if (thumbIo) thumbIo.observe(box);
@@ -1293,6 +1330,7 @@ export function createGenerator(ctx: CgCtx) {
     box.append(band, tabs, panel);
     if (!isSet && tab2 === 'config') tab2 = 'props';
     paintHead(band, tabs, id);
+    { const rl = reshapeLine(prevOf(id)?.u, true); if (rl) band.after(rl); } // B.159 §3.11 ⑧ — 띠 아래 한 줄
     if (tab2 === 'config' && x) { renderConfig(panel, x.d.key, () => paintHead(band, tabs, id)); return; }
     const pv = prevOf(id);
     if (!pv) return;
@@ -1715,7 +1753,7 @@ export function createGenerator(ctx: CgCtx) {
     hint.appendChild(el('span', 'cg-auto', t('cg.auto')));
     box.appendChild(hint);
     const tb = pv.pt;
-    if (!tb || !tb.rows.length) { box.appendChild(el('div', 'cg-line', t('cg.propNone'))); return; }
+    if (!tb || !tb.rows.length) { box.appendChild(el('div', 'cg-line', t('cg.propNone'))); photoSec(box, pv); return; }
     const lock = !pv.editable;
     for (const kind of PROP_ORDER) {
       const rows = tb.rows.filter((r) => r.kind === kind);
@@ -1768,6 +1806,23 @@ export function createGenerator(ctx: CgCtx) {
       tbl.appendChild(tbody);
       box.appendChild(tbl);
     }
+    photoSec(box, pv);
+  }
+  /** B.159 §3.11 ⑧ — 「Photos」 부분: 회색 한 줄(속성 아님 · 입력 없음). 5칸 표 — 이름 칸 = 레이어 수 · 기본값 칸 = 안내. */
+  function photoSec(box: HTMLElement, pv: Prev): void {
+    const n = pv.u?.photoPaths?.length ?? 0;
+    if (!n) return;
+    box.appendChild(el('div', 'cg-sec2', t('cg.pvPhotoSec')));
+    const tbl = el('table', 'cg-tbl cg-proptbl cg-phototbl');
+    const tbody = el('tbody');
+    const tr = el('tr', 'cg-g');
+    tr.append(el('td', 'cg-col-c'), el('td', '', t('cg.pvPhotoLayers', { n })), el('td'));
+    const note = el('td', '', t('cg.pvPhotoNote'));
+    note.colSpan = 2;
+    tr.appendChild(note);
+    tbody.appendChild(tr);
+    tbl.appendChild(tbody);
+    box.appendChild(tbl);
   }
 
   /* ---------- 7단계 만들기(§3.3 ②–⑤) ---------- */
@@ -1864,7 +1919,7 @@ export function createGenerator(ctx: CgCtx) {
       if (held.has(u.id)) parts.push(t('cg.makeCycle'));
       else if (forced.has(u.id)) parts.push(t('cg.makeForced'));
       if (u.kind === 'set') parts.push(t('cg.makeSetTail', { m: u.variants.members.length, p: u.variants.total, s: u.variants.selected.length }));
-      else if (u.groupKind === 'swap') parts.push(t('cg.anSwapTail'));
+      else if (u.groupKind === 'swap') parts.push(t(swapTailKey(!!u.iconSlots?.length, !!u.photoPaths?.length)));
       else {
         const sg = result && plan ? singleList(result.analysis, plan).find((x) => `single:${x.key}` === u.id) : null;
         if (sg) { const tl = singleTail(forced.has(u.id) ? sg.tags.filter((x) => x.k !== 'parent') : sg.tags); if (tl) parts.push(tl); } // 강제 의존은 "필요 · 하위"가 부모를 대신 말함(시안 1)
@@ -1886,6 +1941,7 @@ export function createGenerator(ctx: CgCtx) {
         render();
         $('cgBody7').querySelector<HTMLElement>(`input[data-key="${CSS.escape(u.id)}"]`)?.focus({ preventScroll: true });
       }, { key: u.id });
+      { const rl = reshapeLine(u, false); if (rl) row.querySelector('.cg-item-main')?.appendChild(rl); } // B.159 §3.11 ⑧
       box.appendChild(row);
     }
     const sm = approveSummary(ap, checks);
@@ -2229,6 +2285,11 @@ export function createGenerator(ctx: CgCtx) {
           render();
           $('cgBody8').querySelector<HTMLElement>(`input[data-key="${CSS.escape(r.nodeId)}"]`)?.focus({ preventScroll: true });
         }, { key: r.nodeId });
+        { // B.159 §3.11 ⑧ — 바뀌는 카드 줄 끝 " · Changes"(툴팁에 자세히)
+          const why = reshapeByNode(ap?.plan.units.find((u) => u.id === r.unitId)).get(r.nodeId);
+          const l2 = row.querySelector('.cg-item-l2');
+          if (why && l2) { const tg = el('span', 'cg-reshape-h', t('cg.reshapeTag')); tg.title = why.join('\n'); l2.appendChild(tg); l2.setAttribute('title', why.join('\n')); }
+        }
         const chev = el('button', 'cg-chev', '›');
         chev.type = 'button';
         chev.setAttribute('aria-label', t('cg.applySubAria', { name: r.name }));

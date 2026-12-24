@@ -9519,6 +9519,83 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     await p.close();
   }
   {
+    // B.159 §3.11 — 사진 · 글만 다른 카드(container 1–4)와 Frame 13–16: swap 묶음 · 꼬리 "Photos per instance" · Photos 칸 · 모양 바뀜 한 줄 · 그림 노란 테두리
+    const b = (spec) => {
+      const nodes = []; const stack = []; const cc = new Map();
+      for (const [d, name, type, o = {}] of spec) {
+        let path;
+        if (d === 0) path = []; else { const pa = stack[d - 1]; const k = pa.join('.'); const i = cc.get(k) ?? 0; cc.set(k, i + 1); path = [...pa, i]; }
+        stack[d] = path; stack.length = d + 1;
+        nodes.push({ path, id: 'z' + nodes.length, name, type, visible: true, size: { w: o.w ?? 100, h: o.h ?? 40 }, ...(o.sz ? { sizing: { h: o.sz[0], v: o.sz[1] } } : {}), ...(o.pos ? { pos: { x: o.pos[0], y: o.pos[1] } } : {}), ...(o.fills ? { fills: o.fills } : {}), ...(type === 'TEXT' ? { text: { characters: name, mixed: false, fontSize: o.fs ?? 14 } } : {}), bound: {}, insideInstance: false });
+      }
+      return { rootId: 'z0', takenAt: 9, nodes, varNames: {}, mapFields: 1 };
+    };
+    const img = (h) => [{ kind: 'image', visible: true, imageHash: h }];
+    const solid = (hex) => [{ kind: 'solid', visible: true, hex }];
+    const cs = [[0, 'Cards', 'FRAME', { w: 1200, h: 360, sz: ['FIXED', 'FIXED'] }]];
+    [['John Noah', '@johnnoah'], ['Daniel Kim', '@danielkim'], ['Levino gene', '@johnnoah'], ['Cate chen', '@catechen']].forEach(([t, h], i) => {
+      cs.push([1, `container ${i + 1}`, 'FRAME', { w: 280, h: 360, sz: ['FIXED', 'FIXED'] }]);
+      cs.push([2, `unsplash:${i}`, 'RECTANGLE', { w: 280, h: 420, pos: [0, i === 0 ? -30 : -60], fills: img(`photo${i}`), sz: ['FIXED', 'FIXED'] }]);
+      cs.push([2, 'Frame 40', 'FRAME', { w: 280, h: 150, pos: [0, 210], sz: ['FIXED', 'FIXED'] }]);
+      cs.push([3, 'Ellipse 10', 'ELLIPSE', { w: 60, h: 60, pos: [110, 0], fills: img(`avatar${i}`), sz: ['FIXED', 'FIXED'] }]);
+      cs.push([3, 'Exclude', 'VECTOR', { w: 280, h: 120, pos: [0, 30], fills: solid('#FFFFFF'), sz: ['FIXED', 'FIXED'] }]);
+      cs.push([3, 'Frame 41', 'FRAME', { w: 86, h: 38, pos: [97, 84], sz: ['FIXED', 'FIXED'] }]);
+      cs.push([4, t, 'TEXT', { w: i === 2 ? 102 : 86, h: 19, sz: [i === 2 ? 'FIXED' : 'FILL', 'HUG'], fs: 16 }]);
+      cs.push([4, h, 'TEXT', { w: 86, h: 14, sz: ['FILL', 'HUG'], fs: 12 }]);
+    });
+    {
+      const { p, analysis } = await load(b(cs));
+      const g = analysis.groups.find((x) => x.members.every((m) => m.length === 1));
+      const key = g.members.map((m) => m.join('.')).join('|');
+      const sel = `#cgBody2 [data-key="open:swap:${key}"]`;
+      check('B.159 container 1–4 — 2 미리보기 swap 줄 "container 2 × 4"(기본 = 바뀌는 카드 최소, CG59-D5)', g?.status === 'swap' && (await p.textContent(`${sel} .cg-pv-name`)) === 'container 2 × 4', await p.textContent(sel));
+      await shot(p, 'b159-1-list.png');
+      await openRow(p, sel);
+      await p.waitForTimeout(40);
+      if (await p.$('#cgTab-props')) { await p.click('#cgTab-props'); await p.waitForTimeout(30); }
+      const panel = await p.textContent('#cgTabPanel');
+      const body = await p.textContent('body');
+      check('B.159 하위 화면 — 노란 그림 2(container 1 · 3) · " · Changes" · 한 줄 "2 cards change shape when applied · hover the card to see why"', (await p.$$('.cg-th-chg')).length === 2 && body.includes(' · Changes') && body.includes('2 cards change shape when applied · hover the card to see why'), body.slice(0, 400));
+      check('B.159 「Properties」 탭 — Photos 칸 "2 layers" · "Each instance keeps its own photo"', panel.includes('Photos') && panel.includes('2 layers') && panel.includes('Each instance keeps its own photo'), panel);
+      check('B.159 탭 카드 안 카드 없음', (await nestedCards(p)).length === 0);
+      await shot(p, 'b159-2-props.png');
+      await p.close();
+    }
+    const fs = [[0, 'Search', 'FRAME', { w: 1000, h: 42, sz: ['FIXED', 'FIXED'] }]];
+    const f12 = [118, 118, 118, 88];
+    [['Location', 'Where are you going'], ['Travelers', 'Add guest'], ['Check in', 'Add date'], ['Check out', 'Add date']].forEach(([t, s2], i) => {
+      fs.push([1, `Frame ${13 + i}`, 'FRAME', { w: 48 + f12[i], h: 42, sz: ['HUG', 'HUG'] }]);
+      fs.push([2, 'Frame 11', 'FRAME', { w: 36, h: 42, sz: ['FIXED', 'FIXED'] }]);
+      fs.push([3, 'Rectangle 1', 'RECTANGLE', { w: 36, h: 42, pos: [0, 0], fills: solid('#FFFFFF') }]);
+      fs.push([3, ['tdesign:location', 'lucide:users', 'solar:calendar-broken', 'solar:calendar-broken'][i], 'FRAME', { w: 24, h: 24, pos: [6, 9], fills: [] }]);
+      for (let v = 0; v < [2, 1, 3, 3][i]; v++) fs.push([4, 'Vector', 'VECTOR', { w: 10 + [2, 1, 3, 3][i], h: 10 }]);
+      fs.push([2, 'Frame 12', 'FRAME', { w: f12[i], h: 42, sz: ['FIXED', 'HUG'] }]);
+      fs.push([3, t, 'TEXT', { w: f12[i], h: 22, sz: ['FILL', 'HUG'], fs: 16 }]);
+      fs.push([3, s2, 'TEXT', { w: f12[i], h: 14, sz: ['FILL', 'HUG'], fs: 12 }]);
+    });
+    {
+      const { p, analysis, lastOf } = await load(b(fs));
+      const g = analysis.groups.find((x) => x.members.every((m) => m.length === 1));
+      const key = g.members.map((m) => m.join('.')).join('|');
+      const sel = `#cgBody2 [data-key="open:swap:${key}"]`;
+      check('B.159 Frame 13–16 — swap 4장 "Frame 13 × 4"', g?.status === 'swap' && (await p.textContent(`${sel} .cg-pv-name`)) === 'Frame 13 × 4', await p.textContent(sel));
+      await shot(p, 'b159-3-frames-list.png');
+      await p.click('#btnCgNext2');
+      await p.waitForTimeout(30);
+      const r7 = await lastOf('CG_MAP_READ');
+      if (r7) await recv(p, { type: 'CG_MAP_VARS', reqId: r7.reqId, vars: [] });
+      await p.waitForTimeout(30);
+      const b7 = await p.textContent('#cgBody7');
+      check('B.159 3 만들기 — 꼬리 "One component · Swap Icon" · 모양 바뀜 한 줄 "1 card changes shape when applied"', b7.includes('One component · Swap Icon') && b7.includes('1 card changes shape when applied'), b7);
+      await shot(p, 'b159-4-create.png');
+      await p.click('#btnCgNext7');
+      await p.waitForTimeout(30);
+      const u = (await lastOf('CG_GENERATE'))?.plan.units ?? [];
+      check('B.159 [만들기] → swap 단위 · sizeFree w · reshape Frame 16', u.some((x) => x.sizeFree?.w === true && x.sizeFree?.h === false && x.reshape?.[0]?.items?.[0]?.layer === 'Frame 16'), JSON.stringify(u.map((x) => [x.id, x.sizeFree, x.reshape])));
+      await p.close();
+    }
+  }
+  {
     // ⑯ 옛 규칙 · 바뀐 Frame(stale) + 결정 없음 → 옛 결과 대신 저절로 다시 분석
     const snap = cards(['#5B7CF0', '#E8906C', '#2FDFF2']);
     const p = await open(560, 'select');

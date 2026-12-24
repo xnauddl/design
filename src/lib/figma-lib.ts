@@ -48,7 +48,7 @@ export { syncGlobalHiding, scopesOf, setScopes, isAutoHidden, keepScopes, ORIG_S
 export { peekSelection, readFrameSnapshot, countLayers, CgReadError } from '../component/read'; // B.106 분석(읽기만)
 export { runGeneration, removeRun, clearRun, scanRecovery, sectionNameFor, GEN_RUN_KEY, GEN_DONE_KEY, COMPONENTS_PAGE } from '../component/generate'; // B.108 생성
 export type { GenIo, GenOutcome, GenLine, GenRecoveryRow } from '../component/generate';
-export { checkTargets, pickTargets, runApply, revertApply, scanApplyRecovery, fixApplyRow, runVariants, sameStructure, copyValues, verifyBeforeHide, lastApplyRecord, JOURNAL_KEY, ORIGINAL_KEY, REPLACED_KEY, APPLY_RUN_KEY } from '../component/apply'; // B.111 적용
+export { checkTargets, pickTargets, runApply, revertApply, scanApplyRecovery, fixApplyRow, runVariants, sameStructure, copyValues, verifyBeforeHide, fitRoot, lastApplyRecord, JOURNAL_KEY, ORIGINAL_KEY, REPLACED_KEY, APPLY_RUN_KEY } from '../component/apply'; // B.111 적용
 export { syncVarLinks, sameVarLinks, keysFor, VAR_KEYS } from '../component/applyvars'; // B.136
 export type { ApplyCtx, ApplyIo, ApplyOutcome, RevertLine, RevertReason, RunVariant } from '../component/apply';
 export { applyMappings, mappingsStillFit } from '../component/mapping'; // B.109 매핑 직전 검사 · 연결
