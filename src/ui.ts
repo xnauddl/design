@@ -2471,7 +2471,7 @@ function renderRenameScreen(): void {
     const old = trLeft(it.name);
     old.title = it.name;
     old.dataset.tipFixed = '1';
-    const cells: HTMLElement[] = [old, trChip(it.after ?? '', null)];
+    const cells: HTMLElement[] = [old, trChip(it.after ?? '', null, true)];
     return {
       key: it.id, indent: it.level * 9, off: !on, cells, children,
       sw: { state: on, label: t('rename.switchAria', { name: it.after ?? '' }), onToggle: () => { on ? renameOff.add(it.id) : renameOff.delete(it.id); renderRenameScreen(); } },
@@ -3831,17 +3831,23 @@ function trLeft(text: string, fill = false): HTMLElement {
   s.textContent = text;
   return s;
 }
-/** 붙은 칩(TR-D3 · TR-D4) — 옅은 칸 "→ {전체 이름}"("→"는 aria-hidden) · 짙은 칸 값 글. 어느 쪽이든 null이면 그 칸 없음. */
-function trChip(name: string | null, value: string | null): HTMLElement {
+/**
+ * 붙은 칩(TR-D3 · TR-D4) — 옅은 칸 이름 · 짙은 칸 값 글. 어느 쪽이든 null이면 그 칸 없음.
+ * arrow — 이름 앞 "→ "(aria-hidden). B.161 DK-S12 뒤에는 "이것으로 바뀐다"는 뜻인 이름 정리 · 스타일 → 변수만 켠다.
+ */
+function trChip(name: string | null, value: string | null, arrow = false): HTMLElement {
   const chip = document.createElement('span');
   chip.className = 'vchip';
   if (name != null) {
     const al = document.createElement('span');
     al.className = 'al';
-    const ar = document.createElement('span');
-    ar.setAttribute('aria-hidden', 'true');
-    ar.textContent = '→ ';
-    al.append(ar, name);
+    if (arrow) {
+      const ar = document.createElement('span');
+      ar.setAttribute('aria-hidden', 'true');
+      ar.textContent = '→ ';
+      al.append(ar);
+    }
+    al.append(name);
     chip.appendChild(al);
   }
   if (value != null) {
@@ -5401,7 +5407,7 @@ function renderStvScreen(): void {
           const w = t(STV_WHY_KEY[r.why]);
           cells.push(stvWhyEl(w));
           parts.push(w);
-        } else for (const c of r.chips) { cells.push(trChip(c.sem ?? c.glob, c.sem ? c.glob : null)); parts.push(stvChipText(c)); }
+        } else for (const c of r.chips) { cells.push(trChip(c.sem ?? c.glob, c.sem ? c.glob : null, true)); parts.push(stvChipText(c)); }
         const props = r.why ? [] : r.props;
         for (const p of props) parts.push(`${t(STV_PROP_KEY[p.prop])} ${p.pct != null ? t('stv.pctKept', { n: p.pct }) : p.chip ? stvChipText(p.chip) : ''}`.trim());
         const on = stvOn(r);
@@ -5416,7 +5422,7 @@ function renderStvScreen(): void {
           lead.setAttribute('aria-hidden', 'true');
           pc.push(lead, stvName(t(STV_PROP_KEY[p.prop])));
           if (p.pct != null) pc.push(stvWhyEl(t('stv.pctKept', { n: p.pct })));
-          else if (p.chip) pc.push(trChip(p.chip.sem ?? p.chip.glob, p.chip.sem ? p.chip.glob : null));
+          else if (p.chip) pc.push(trChip(p.chip.sem ?? p.chip.glob, p.chip.sem ? p.chip.glob : null, true));
           kids.push({ key: `stvp:${r.id}:${p.prop}`, indent: 8, off: !on, cls: 'stv-prop', cells: pc });
         }
       }
@@ -6590,8 +6596,11 @@ function palRender(): void {
       row.className = 'pal-row';
       row.setAttribute('role', 'img');
       row.setAttribute('aria-label', t('palette.rowAria', { family: sc.family, use: useTxt }));
-      const nm = document.createElement('span'); nm.className = 'pn'; nm.textContent = sc.family; nm.title = sc.family;
-      const us = document.createElement('span'); us.className = 'pu'; us.textContent = useTxt;
+      // B.161 DK-S13 — 이름 칸 두 줄(계열 이름 · 쓰임). 쓰임이 없으면 이름 한 줄
+      const nm = document.createElement('span'); nm.className = 'pn';
+      const fam = document.createElement('span'); fam.textContent = sc.family; fam.title = sc.family;
+      nm.appendChild(fam);
+      if (useTxt) { const us = document.createElement('span'); us.className = 'pn-use'; us.textContent = useTxt; nm.appendChild(us); }
       const strip = document.createElement('span'); strip.className = 'ps';
       for (const sw of sc.swatches) {
         const cell = document.createElement('i');
@@ -6599,7 +6608,7 @@ function palRender(): void {
         cell.title = `color/${sc.family}/${sw.step} · ${sw.hex}`;
         strip.appendChild(cell);
       }
-      row.append(nm, us, strip);
+      row.append(nm, strip);
       list.appendChild(row);
     }
   }

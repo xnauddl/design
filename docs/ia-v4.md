@@ -9844,9 +9844,9 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(1회: 중대 7 · 사소 10 · 2회: 중대 0 · 사소 5 — 모두 반영)
 - [x] ROADMAP 나중 후보 "DK-UI 3" 줄 → 이 부록 포인터(이 명세 PR)
 - [x] 옛 글 자리 안내(§2.7 붙은 칩 · §4.3 탭 줄 · §4.8 VF-D35 · §4.11 ① · §8) · design-system §6.4 Tab 알약형 행(24 · 8 · 11 · 4 · hover `color-interactive-hover`)(이 명세 PR)
-- [ ] 정밀 시안(폭 560 — 만들기 Global · Semantic · Text Style(이름 고치기 칸) · 연결 · 도구 › Text styles · Styles to variables(→ 남음) · 상세 팝업 탭 · 합치기 탭 · 이름 정리(→ 남음) · 팔레트 둘째 색 켬/끔 · hex 포커스) 확인
-- [ ] 구현(DK-S11–DK-S14 — `src/ui.html` CSS · `trChip` 화살표 인자 · `palRender` 두 줄 · `.hex-pill` 묶음) · verify-bind-flow — 고칠 기존 검사: `pillOk` 높이 28 → 24 · 이름에 "높이 28"이 든 검사(만들기 탭 · 상세 팝업 탭) · "→"가 든 칩 글을 비교하는 검사(`alArrowHidden` 등 — 이름 정리 · 스타일 → 변수는 그대로) · S-6b 팔레트 `.pu` · `h === 32` 검사. 새 확인: `#mgTabs` 알약 · 칩 sans · "→" 없음 · `.tr-edit` sans 12 · 팔레트 줄 40 · 두 줄 · hex 알약 `:focus-within` · 견본 24×24
-- [ ] 4검사 · `dist/` · 스크린샷(시안과 대조)
+- [x] 정밀 시안(폭 560 — 만들기 Global · Semantic · Text Style(이름 고치기 칸) · 연결 · 도구 › Text styles · Styles to variables(→ 남음) · 상세 팝업 탭 · 합치기 탭 · 이름 정리(→ 남음) · 팔레트 둘째 색 켬/끔 · hex 포커스 · 도구 › Text styles(11–12)) 확인 — 2026-12-24 사용자 「161 시안대로」(`/mnt/project-files/b161/v1/`)
+- [x] 구현(DK-S11–DK-S14 — `src/ui.html` CSS · `trChip` 화살표 인자 · `palRender` 두 줄 · `.hex-pill` 묶음) · verify-bind-flow — 고칠 기존 검사: `pillOk` 높이 28 → 24 · 이름에 "높이 28"이 든 검사(만들기 탭 · 상세 팝업 탭) · "→"가 든 칩 글을 비교하는 검사(`alArrowHidden` 등 — 이름 정리 · 스타일 → 변수는 그대로) · S-6b 팔레트 `.pu` · `h === 32` 검사. 새 확인: `#mgTabs` 알약 · 칩 sans · "→" 없음 · `.tr-edit` sans 12 · 팔레트 줄 40 · 두 줄 · hex 알약 `:focus-within` · 견본 24×24(새 확인 B.161 6개)
+- [x] 4검사(tsc · test 1264 · i18n 0 · 흐름 통과) · `dist/` · 스크린샷(`/mnt/project-files/b161/impl/` — 12화면 시안과 픽셀 같음)
 - [ ] 실기 확인
 
 ### B.157 옛 안내 글 바로잡기 (2026-12-24 사용자 결정 — 대략 시안 확인 · Q1 A · 스토어 글은 커뮤니티 등록 때로 · §2.24 OC-D1–OC-D5. 번호는 B.156 다음 — B.154–B.156은 다른 스레드)
