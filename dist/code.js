@@ -3984,10 +3984,10 @@
     "v4.backHome": "\u2190 Back",
     "v4.subBind": "Connect",
     "v4.varEmpty": "No variables yet",
-    "v4.varEmptyDescPaid": "Create Global and Semantic variables from selected layers",
-    // B.120 VE-D1 — 빈 상태 설명(유료)
-    "v4.varEmptyDescFree": "Create Global variables from selected layers",
-    // B.120 VE-D1 — 빈 상태 설명(무료 — 만들기는 Global만)
+    "v4.varEmptyDescPaid": "Create Global and Semantic from layers, JSON or Brand palette",
+    // B.157 OC-D2 — 빈 상태 설명(유료)
+    "v4.varEmptyDescFree": "Create variables from layers, JSON or Brand palette",
+    // B.157 OC-D2 — 빈 상태 설명(무료 — JSON은 Semantic도 들여와 "Global"을 쓰지 않음)
     "v4.makeFromSel": "Create from selection",
     "tab.settings": "Settings",
     // 최소화(IA v3 §4.9)
@@ -4270,10 +4270,12 @@
     "extract.skipFraction": "Left out fractions like 26.67px \u2014 not step values",
     // 만들기 › 테마(역할 매핑 · 다크)
     "dark.prereqLoading": "Loading variables\u2026",
-    "dark.prereqNoVars": "No plugin Semantic \u2014 import JSON or select layers",
-    // B.146 NS-D6
+    "dark.prereqNoVars": "No plugin Semantic \u2014 use Brand palette, JSON, or layers",
+    // B.157 OC-D1
     "dark.gotoImport": "Import JSON \u2192",
     // B.146 NS-D6
+    "dark.gotoPalette": "Brand palette \u2192",
+    // B.157 OC-D1
     "dark.modeAddedShort": "Dark mode added \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
     "dark.doneFill": "{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}",
