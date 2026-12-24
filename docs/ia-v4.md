@@ -1233,30 +1233,30 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 **FX-D1 합칠 때 변수 id를 적은 기록도 남길 것으로 옮긴다(Q1의 고침).** Merge duplicates 변수 탭 실행(§4.13 "실행" ⑥ 지우기)에서, 묶음의 지울 변수를 `remove()`하기 **바로 전에** 로컬 변수 전부(어느 컬렉션이든)의 아래 기록에서 지울 변수 id를 남길 변수 id로 바꾼다. 화면 · 화면 글은 바뀌지 않는다.
 - 옮기는 기록(근거 — 안 옮기면 생기는 일):
-  - ① `dsl.darkPick`(D-T2 — `themeApply.ts` `DarkPickEntry`)의 모드마다 `l`(Light 칸) · `d`(Dark 칸) 값 `alias:{id}`. 안 옮기면: 합치기가 Light 칸 별칭을 남길 것으로 옮겨 `rec.l`과 지금 Light가 달라져 Dark 목록이 "Light changed"(`darkList` `stale` — `themeApply.ts` `rec.l === L` 갈래)가 되고, Dark 칸 별칭을 옮기면 [Create Dark]가 `cellKey(D) !== entry.d`로 그 줄을 `user`(Custom)로 바꿔 다시 계산하지 않는다(`generateDarkMode` toUser).
+  - ① `dsl.darkPick`(D-T2 — `themeApply.ts` `DarkPickEntry`)의 모드마다 `l`(Light 칸) · `d`(Dark 칸) 값 `alias:{id}`. 안 옮기면: 합치기가 Light 칸 별칭을 남길 것으로 옮겨 `rec.l`과 지금 Light가 달라져 Dark 목록이 "Light changed"(`darkList` `stale` — `themeApply.ts` `rec.l === L` 갈래)가 되고, Dark 칸 별칭을 옮기면 [Create Dark]가 `cellKey(D) !== entry.d`로 그 줄을 `user`(Custom)로 바꿔 다시 계산하지 않는다(`generateDarkMode` toUser). Light 칸이 어긋나면 `countDarkUnfilled`도 그 줄을 기록 없음처럼 보아 "비어 있음" 수가 는다(점검 재현 0 → 1).
   - ② `dsl.paletteRole`(B.153 PS-D3 — `paletteSem.ts`) 값(Global id). 안 옮기면: 역할의 기본 칸 별칭(남길 것)과 표시(지운 것)가 달라 `paletteRoleKind`가 `kept`로 보고 팔레트를 다시 만들어도 그 역할을 바꾸지 않는다.
   - ③ `dsl.uaDark`(B.103 — `themeApply.ts` `UA_DARK_KEY`) 값(사용자 팔레트 변수 id). 필요함: 합치기는 사용자 컬렉션도 고치므로(MG-D2) U가 지워질 수 있고, 안 옮기면 `isDarkDirection` ①(`Lraw.id === mark`) · ②(`rec.d === alias:{mark}`)가 거짓이 되어 어두운 기준 방향 역할이 팔레트 대상으로 바뀐다(§2.23 "어두운 기준 방향 역할" — [Create Dark] 대상 · 목록 · 수가 달라짐).
-- 옮기지 않는 기록(근거): 문서 `dsl.reuseMap`(값 = Global id)은 `createSemanticAliases`만 읽고, 그 함수는 `code.ts`가 부르지 않는다(T-D22 — 시험 때문에 남긴 길). `createTokens`는 쓰기만 하고 다음 만들기에서 덮어쓴다. 옛 기록 `dsl.darkFill`(D-T1)은 옛 구조 옮기기에서 읽기만 하고, 옮기기 전 파일은 [Create Dark]가 먼저 옮기기를 요구한다(§4.11 ②) — 그 드문 순서는 받아들인다. `dsl.darkScale` · `dsl.darkMode` · `dsl.owned` · `dsl.adoptKeep`은 변수 id를 담지 않는다.
-- 바꾸는 법: 값이 정확히 그 id(② · ③) 또는 `alias:{id}`(①의 `l` · `d`)일 때만 바꾼다. 같은 묶음에 지울 것이 여럿이면 모두 남길 것으로. 바꾼 기록마다 전 값을 되돌림 목록(§4.13 ⑤)에 넣는다 — 이 뒤 `remove()`가 예외면 연결과 함께 기록도 되돌린다. ⌘Z 한 번 묶음(MG-D8) 안이다.
+- 옮기지 않는 기록(근거): 문서 `dsl.reuseMap`(값 = Global id)은 `createSemanticAliases`만 읽고, 그 함수는 `code.ts`가 부르지 않는다(T-D22 — 시험 때문에 남긴 길). `createTokens`는 읽어서 고쳐 쓰지만 그 값으로 무엇을 정하지 않는다. 옛 기록 `dsl.darkFill`(D-T1)은 옛 구조 옮기기에서 읽기만 하고, 옮기기 전 파일은 [Create Dark]가 먼저 옮기기를 요구한다(§4.11 ②) — 그 드문 순서는 받아들인다. 컴포넌트 만들기의 저장 계획(clientStorage `maps[…].variableId`)은 지운 id를 이미 `missing`으로 보인다(옮기지 않음). `dsl.darkScale` · `dsl.darkMode`(모드 id) · `dsl.owned` · `dsl.adoptKeep` · `dsl.autoRole` · `dsl.autoName` · `dsl.textStep` · `dsl.manual` · `dsl.imported` · `dsl.origScopes` · `dsl.scopeKept` · `dsl.cg.*`은 변수 id를 담지 않는다.
+- 바꾸는 법: 값이 정확히 그 id(② · ③) 또는 `alias:{id}`(①의 `l` · `d`)일 때만 바꾼다. 같은 묶음에 지울 것이 여럿이면 모두 남길 것으로. 바꾼 기록마다 전 값을 되돌림 목록(§4.13 ⑤)에 넣는다 — 이 뒤 `remove()`가 예외면 연결과 함께 기록도 되돌린다(지울 것이 둘 이상이고 앞의 것을 이미 지운 뒤라면 기록도 지운 id로 돌아간다 — 연결 되돌림과 같은 한계). 지울 변수 자신이 가진 기록(Semantic끼리 합칠 때 지운 쪽의 `dsl.darkPick` 등)은 변수와 함께 사라지고 남길 것의 기록만 남는다. ⌘Z 한 번 묶음(MG-D8) 안이다.
 - 스타일 탭 합치기는 이 기록과 상관없다(스타일 id를 적은 기록이 없음).
 
 **FX-D2 이미 어긋난 파일은 고치지 않는다(Q1 A).** 합치기(B.143)는 2026-12-23 병합 · 게시 전이라 어긋난 파일은 사용자의 시험 파일뿐이다. 그 파일에서 남는 한계(코드로 확인):
 - Light 칸만 옮겨진 줄 — 목록 "Light changed", [Create Dark]를 다시 누르면 계산으로 돌아온다(calc · `L !== entry.l` → 다시 씀).
-- Dark 칸 연결까지 옮겨진 줄 — [Create Dark]를 다시 누르면 `user`(Custom)로 바뀌고 다시 계산하지 않는다(위 ①).
+- Dark 칸이 옮겨진 줄(Light 칸도 옮겨졌든 아니든) — [Create Dark]를 다시 누르면 `user`(Custom)로 바뀌고 다시 계산하지 않는다(위 ①).
 - 팔레트가 만든 Semantic 중 Global이 합쳐진 역할 — 팔레트를 다시 만들어도 "kept"로 남아 새 색으로 바뀌지 않는다.
-- 어두운 기준 방향 역할 중 U가 합쳐진 역할 — 팔레트 대상으로 보인다.
+- 어두운 기준 방향 역할 중 U가 합쳐진 역할 — Light 칸이 U를 바로 가리키던 역할(`isDarkDirection` ① — [Create Light] 직후)은 팔레트 대상으로 바뀐다. [Match aliases]로 이미 맞춘 역할(② — `d`도 표시도 옮겨지지 않아 서로 같음)은 어두운 기준 방향 그대로지만 [Match aliases] 대상 모음(`collectUserAliasTargets`)에서 U를 찾지 못해 빠진다.
 새 파일 · 고친 뒤 합친 파일에서는 생기지 않는다. 읽을 때 바로잡기(B안)는 하지 않는다 — 사용자가 Light를 직접 바꾸고 옛 변수를 지운 경우와 기록이 같아 떠야 할 "Light changed"가 사라질 수 있어서.
 
-**FX-D3 아이콘 열쇠가 그라데이션 · 이미지 채움을 구분한다(generator.md §3.9 ②).** `component/iconkey.ts` `paintsKey`가 채움 · 선마다 지금(종류 · 단색 색 · 투명도)에 더해, 그라데이션이면 정지점마다(색 r · g · b · a · 위치, 소수 둘째) · 방향(`gradientTransform` 여섯 수, 소수 둘째), 이미지면 `imageHash` · `scaleMode`를 넣는다. **단색(SOLID)만 쓴 노드의 열쇠 글은 지금과 한 글자도 같다** — 이미 만든 Icon Component의 표시(`dsl.cg.genIcon`)와 적용 직전 확인(`apply.ts` 아이콘 비교)이 그대로 맞는다. 그라데이션 · 이미지 아이콘으로 이미 만든 시험 파일은 열쇠가 달라져 확인에서 "바뀜"으로 걸릴 수 있다(게시 전이라 받아들임). 화면이 바뀌는 곳: 컴포넌트 만들기 분석에서 채움만 다른 그라데이션 · 이미지 아이콘이 한 아이콘이 아니라 **Icon swap**(§3.9 ⑥)으로 나뉜다. Merge duplicates의 견본 칸과는 상관없다 — Merge 견본은 `mergeIo.ts`(변수 · 단색 스타일 · 그림자)가 정하고 아이콘 열쇠를 쓰지 않는다(그라데이션 색 스타일은 지금처럼 견본 없음 · 건너뜀 `gradient`).
+**FX-D3 아이콘 열쇠가 그라데이션 · 이미지 채움을 구분한다(generator.md §3.9 ②).** `component/iconkey.ts` `paintsKey`가 채움 · 선마다 지금(종류 · 단색 색 · 투명도)에 더해, 그라데이션이면 정지점마다(색 r · g · b · a · 위치, 소수 둘째) · 방향(`gradientTransform` 여섯 수, 소수 둘째), 이미지면 `imageHash` · `scaleMode`를 넣는다. **단색(SOLID)만 쓴 노드의 열쇠 글은 지금과 한 글자도 같다** — 이미 만든 Icon Component의 표시(`dsl.cg.genIcon`)와 적용 직전 확인(`apply.ts` 아이콘 비교)이 그대로 맞는다. 그 밖의 칠(VIDEO · PATTERN 등)은 지금처럼 종류만 넣고, `imageHash`가 null이면 빈 글. **분석 규칙 버전 `CG_RULES`를 2 → 3으로 올린다**(`component/store.ts` — 묶음 결과가 바뀌므로 저장된 옛 분석은 generator.md §3.9 ⑯대로 `stale` → 저절로 다시 분석. 올리지 않으면 옛 `iconKey`로 옛 묶음이 보이고 만들기 직전 확인 `props.ts`가 그 단위를 보류한다). 그라데이션 · 이미지 아이콘으로 **이미 만든** 시험 파일은 열쇠가 달라져 적용 계획에서 "No matching icon"(`iconMissing`)으로 제외되고 숨기기 전 확인이 거짓, 만들기 되찾기는 `changed`로 본다(게시 전이라 받아들임). 화면이 바뀌는 곳: 컴포넌트 만들기 분석에서 채움만 다른 그라데이션 · 이미지 아이콘이 한 아이콘이 아니라 **Icon swap**(§3.9 ⑥)으로 나뉜다. Merge duplicates의 견본 칸과는 상관없다 — Merge 견본은 `mergeIo.ts`(변수 · 단색 스타일 · 그림자)가 정하고 아이콘 열쇠를 쓰지 않는다(그라데이션 칠 스타일은 지금처럼 묶이고 합쳐지며 견본 칸만 비어 있다 — `mergeIo.ts` 칠 스타일 묶음 · 건너뜀 이유 `gradient`는 그라데이션 정지점에 붙은 변수를 막는 것으로 따로다).
 
 **FX-D4 소개 페이지 Free and Pro 표(Q2 A).** `site/index.html` `#pricing` 표:
-- 무료 줄 "Variables tab: edit, export, import JSON, find unused" → **"Variables tab: edit, export, import JSON (new values), find unused, find duplicates"**.
+- 무료 줄 "Variables tab: edit, export, import JSON, find unused" → **"Variables tab: edit, export, import JSON (new values), find unused"**. 그 아래(Component builder 줄 다음)에 무료 줄 하나 **"Find duplicate variables and styles"**(Free ✓, Pro ✓ — 찾기는 도구 탭 Merge duplicates에 있고 변수 · 스타일 모두를 찾으므로 변수 탭 줄에 넣지 않는다, MG-D5).
 - 맨 아래(텍스트 스타일 줄 다음)에 Pro 줄 셋(Free —, Pro ✓): **"Merge duplicate variables and styles"** · **"Brand palette: also create Semantic variables"** · **"Import JSON: update existing values, auto-connect imported Semantic"**(JI-D10 ① · ② 둘 다). 글은 정밀 시안에서 폭(760 · 390)을 보고 확정한다 — 두 줄로 접히면 더 짧은 글을 함께 보인다.
 - 다른 줄 · 가격 카드 · 안내 줄은 그대로. 저장소 `README.md` 표(이미 Merge · 팔레트 Semantic이 있음)는 고치지 않는다.
 
 **FX-D5 부록 열린 칸 닫기.** 부록 B.141 "구현 첫 단계: … `BigInt`" 칸(2026-12-23 B.141 실기 pass — Figma 본체에서 확인) · B.142 "판매자: 서버 다시 배포 … `ADMIN_KEYS`" 칸(2026-12-23 사용자 — 다시 배포 · 비밀은 원래 없었음 not found)을 닫는다.
 
-**파일:** `src/lib/mergeIo.ts`(FX-D1) · `src/component/iconkey.ts`(FX-D3) · `site/index.html`(FX-D4) · `docs/component-system/generator.md` §3.9 ②(FX-D3 한 줄) · 이 문서 §4.13(MG-D16 가리킴) · 부록. 테스트: `test/mergeIo-figma.test.mjs` — Create Dark 뒤 Global 합치기 → `countDarkUnfilled` 그대로 · 목록 줄 `calc` 그대로 · 다시 Create Dark → 바뀐 것 없음(점검 재현 m1과 반대), 팔레트 역할 합친 뒤 미리보기 `kept` 없음(m2와 반대), `dsl.uaDark` 옮김, 지우기 실패 → 기록도 되돌림. `test/pure.test.mjs`(또는 component 테스트) — 그라데이션 색만 다른 두 아이콘 · 이미지 hash만 다른 두 아이콘 → 열쇠 다름, 방향만 다른 그라데이션 → 다름, 단색 아이콘 열쇠 = 고치기 전 글(고정 문자열).
+**파일:** `src/lib/mergeIo.ts`(FX-D1) · `src/component/iconkey.ts` · `src/component/store.ts`(`CG_RULES` — FX-D3) · `site/index.html`(FX-D4) · `docs/component-system/generator.md` §3.9 ②(FX-D3 한 줄) · 이 문서 §4.13(MG-D16 가리킴) · 부록. 테스트: `test/mergeIo-figma.test.mjs` — Create Dark 뒤 Global 합치기 → `countDarkUnfilled` 그대로 · 목록 줄 `calc` 그대로 · 다시 Create Dark → 바뀐 것 없음(점검 재현 m1과 반대), 팔레트 역할 합친 뒤 미리보기 `kept` 없음(m2와 반대), `dsl.uaDark` 옮김, 지우기 실패 → 기록도 되돌림. `test/component-b138.test.mjs` — 그라데이션 색만 다른 두 아이콘 · 이미지 hash만 다른 두 아이콘 → 열쇠 다름, 방향만 다른 그라데이션 → 다름, 단색 아이콘 열쇠 = 고치기 전 글(고정 문자열) · `CG_RULES` 3 · 옛 rules 2 저장 분석 → `stale`.
 
 ## 3. 구조
 
@@ -5926,7 +5926,7 @@ Polar 사실(2026-12-21 — Polar 공식 저장소 `polarsource/polar` `docs/` �
   - **글꼴(③ · ④ 공통):** 글자 레이어에 쓰기 전에 그 레이어의 모든 글꼴(`getStyledTextSegments(['fontName'])`)을 불러오고(`bind.ts` `loadFontWithin` — 글자 연결과 같은 시간 제한, 넘으면 못 불러옴. [Merge]를 누를 때 `resetFontWait()`로 느린 글꼴 기억을 비운다), 스타일 탭이면 남길 글자 스타일의 글꼴도 불러온다. 하나라도 못 불러오면 그 묶음은 ⑤처럼 실패.
   4. **스타일 탭 — 자리 옮기기(MG-D13):** 지울 스타일을 쓰는 레이어 칸을 남길 스타일 id로 바꾼다 — `setFillStyleIdAsync` · `setStrokeStyleIdAsync` · `setEffectStyleIdAsync` · `setTextStyleIdAsync` · 글자 구간 `setRangeTextStyleIdAsync` · `setRangeFillStyleIdAsync`. 같은 "본체 먼저 · 인스턴스 안쪽은 다시 읽어 남은 것만" 순서. 변수 연결은 손대지 않는다.
   5. **실패하면 되돌림(MG-D14):** ③ · ④ 중 하나라도 예외가 나면 그 묶음에서 **이미 바꾼 자리를 바꾸기 전 값으로 되돌리고**(바꿀 때마다 자리 · 전 값을 기록 — 되돌림은 거꾸로) 지우지 않는다. 결과 "Failed"로 세고 다음 묶음으로 간다. 되돌림까지 실패한 자리는 결과 "{f} failed" 툴팁에 수만 적는다("Couldn't restore {n} {n#use|uses}" `mg.restoreFail`).
-  6. **확인 뒤 지우기:** ①에서 모은 그 묶음 자리 목록 가운데 지울 것을 가리키던 자리가 모두 "이번에 바꾼 자리" 또는 "ⓓ 다시 읽기에서 이미 남길 것을 가리킨 인스턴스 안쪽 자리(본체를 따라 바뀜)"이면(이 실행의 기록으로 판단 — 따로 다시 훑지 않는다) 지울 것을 `remove()`한다. 지우기가 예외면 ⑤처럼 그 묶음을 되돌리고 Failed.
+  6. **확인 뒤 지우기(지우기 바로 전에 변수 id 기록을 옮김 — MG-D16 · §2.27 FX-D1):** ①에서 모은 그 묶음 자리 목록 가운데 지울 것을 가리키던 자리가 모두 "이번에 바꾼 자리" 또는 "ⓓ 다시 읽기에서 이미 남길 것을 가리킨 인스턴스 안쪽 자리(본체를 따라 바뀜)"이면(이 실행의 기록으로 판단 — 따로 다시 훑지 않는다) 지울 것을 `remove()`한다. 지우기가 예외면 ⑤처럼 그 묶음을 되돌리고 Failed.
 - 끝: `finally`(쓰기가 한 번이라도 있었으면, 되돌린 쓰기 포함 · 묶음 밖 예외로 끝나도 — B.134 RS-D2와 같은 꼴)에는 `syncHiding`(S-3b — 변수 탭일 때) → **`commitUndo` 한 번**(MG-D8)만 둔다. 정상으로 끝나면 그 뒤 `MERGE_RESULT` → `postPrereq()`(두 탭 모두 — `STV_RUN`과 같은 순서). 묶음 밖 예외면 결과 화면 없이 지금 오류 길(`ERROR` → 실패 Toast "{op} failed")로 끝난다. UI의 merge 실행 응답 처리기(`stvRunReq` 꼴)는 그 `ERROR`를 받으면 실행 중을 풀고 진행 띠를 지운 뒤 **이 화면 목록을 직접 다시 읽는다** — Merge duplicates 화면에 있을 때만(아니면 다음 들어옴이 읽고, 작은 창이면 펼칠 때 — "읽기 때" 규칙)(MG-P7의 예외 — 예외 전에 끝난 묶음은 이미 합쳐져 낡은 목록이 남지 않게. MG-P5 남길 것 기억은 그대로). 변수 표 · 준비 상태는 정상 끝 · `ERROR` 모두 UI의 OPS 작업 직후 다시 읽기가 읽는다(`rereadOnError`). 정상 끝에는 이 화면 목록을 다시 읽지 않는다(결과 화면 — MG-P7).
 - **추정(실기에서 확인 — 부록 B.143 실기 칸):** ⌘Z 한 번이 지운 변수 · 스타일과 옮긴 연결을 모두 되살린다 · 인스턴스 안쪽을 본체 뒤에 다시 읽으면 덮어쓰지 않은 자리가 이미 남길 것을 가리킨다.
 
@@ -9738,7 +9738,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: §4.10 "바뀌는 파일(B.142)"(README ⑤ · ① 3회차 사소 반영)
 - [x] 테스트: §4.10 "보안 고침" 테스트 ①–⑦(⑦은 별칭 고르개 `.ed-onm`으로 봄)
 - [x] 4검사 · `dist/`(test 1236 · 흐름 통과)
-- [x] 판매자: 서버 다시 배포(`cd workers/verify && npx wrangler deploy`) 뒤 `npx wrangler secret delete ADMIN_KEYS`
+- [x] 판매자: 서버 다시 배포(`cd workers/verify && npx wrangler deploy`) 뒤 `npx wrangler secret delete ADMIN_KEYS` — 2026-12-23 사용자: 다시 배포함 · 비밀은 원래 없었음(not found)(B.158 FX-D5로 닫음)
 - [x] 실기 pass(2026-12-23 사용자 「1, 2, 3 모두 pass」 — 985fd7e: 100겹 JSON 오류 상자 · 일반 JSON "Found 3 items · 2 sets" · Privacy 절. 서버 키 확인은 병합 · 배포 뒤): ① 가진 키로 [Check key] → PRO 그대로(서버 바뀐 뒤) ② 깊은 JSON 파일 가져오기 → 오류 글 ③ 소개 페이지 Privacy 절
 
 ### B.143 Merge duplicates — 값이 같은 변수 · 스타일 합치기 (2026-12-23 사용자 결정 Q1–Q6 모두 A + 보완 9개 · §4.13 MG-D1–MG-D15. 번호는 B.142 다음 — B.141 유료 결함 · B.142 보안 결함은 다른 스레드)
@@ -9756,7 +9756,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.158 게시 전 고침 — 합친 뒤 기록 · 그라데이션 아이콘 · 소개 페이지 표 (2026-12-24 사용자 「158 진행」 · Q1 A · Q2 A — §2.27 FX-D1–FX-D5 · §4.13 MG-D16. 번호는 B.157 다음 · PR #364보다 먼저)
 
 - [ ] 명세: §2.27 · MG-D16 · generator.md §3.9 ② — 코드 대조 검토 중대 0
-- [ ] 정밀 시안: 소개 페이지 표(폭 760 · 390) · 컴포넌트 만들기 분석(그라데이션 아이콘 두 장 → Icon swap)
+- [ ] 정밀 시안: 소개 페이지 표(폭 760 · 390 — 무료 줄 1 · Pro 줄 3) · 컴포넌트 만들기 분석(그라데이션 아이콘 두 장 → Icon swap)
 - [ ] 구현(FX-D1 · FX-D3 · FX-D4) · 테스트 · `dist/`
 - [ ] 4검사 · 스크린샷
 - [ ] 실기(B.155 · B.156 번호별 확인과 한 체크리스트)

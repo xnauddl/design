@@ -945,7 +945,7 @@ Instance Swap
 - 그러면 불러온 띠(§3.2 ⑧ `cg.loaded`) 대신 `cg.loadedStale` "Loaded the earlier analysis · The frame has changed. Refresh to update."를 보인다. 자동으로 다시 분석하지 않는다(계획을 지우는 확인이 따로 있으므로 — §3.8 ①).
 
 **⑯ 저절로 다시 분석(2026-12-22 실기 — 옛 분석이 세 번 "고쳐지지 않은" 것으로 보임 · 코디네이터 제안)**
-- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 2 — B.138)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
+- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 3 — B.138은 2, B.158 아이콘 열쇠 그라데이션 · 이미지 구분으로 3 · ia-v4 §2.27 FX-D3)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
 - 불러온 답이 `stale`이고 **다시 분석 확인이 필요 없으면**(B.137 `needsReanalyzeConfirm` = 거짓 — 켜고 끈 것이 없거나 추천과 같음, §3.8 ①) UI는 옛 결과를 보이지 않고 그 Frame을 바로 다시 분석한다(1단계 분석 중 → 2 미리보기). 계획을 비우는 확인 규칙(CG7b-D1)과 같은 선이다 — 잃을 결정이 없을 때만 묻지 않는다.
 - 결정이 있으면(추천과 다름) 지금처럼 옛 결과 + `cg.loadedStale` 띠만(확인 창 · 띠 안 단추 없음 — 2026-12-22 사용자 카드 「지금처럼 띠만」). 쓰기 잠금 중이면 저절로 하지 않고 띠만.
 - 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".
