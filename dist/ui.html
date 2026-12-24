@@ -1198,6 +1198,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tool-lock-note .tl-desc { font-size: var(--font-size-md); color: var(--color-text-primary); }
     .tool-lock-note .tl-note { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
     .dk-prereq { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+    .dk-prereq-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); } /* B.157 OC-D1 — [Brand palette →] [Import JSON →] */
     .dk-prereq.dk-fail { padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); color: var(--color-state-error); background: var(--color-state-error-subtle); }
     .dk-cols { display: flex; align-items: flex-end; height: 28px; margin-top: var(--space-3); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
     .dk-cols[hidden], .dk-list[hidden], .dk-empty[hidden] { display: none; }
@@ -2097,7 +2098,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.">Connects Semantic to Global steps for Dark</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
-      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
+      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><div class="dk-prereq-links" id="darkPrereqLinks"><button class="link ds-btn--link" id="darkPrereqGotoPalette" type="button" data-i18n="dark.gotoPalette">Brand palette →</button><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button></div><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
       <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
@@ -3381,10 +3382,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.backHome": "\u2190 Back",
     "v4.subBind": "Connect",
     "v4.varEmpty": "No variables yet",
-    "v4.varEmptyDescPaid": "Create Global and Semantic variables from selected layers",
-    // B.120 VE-D1 — 빈 상태 설명(유료)
-    "v4.varEmptyDescFree": "Create Global variables from selected layers",
-    // B.120 VE-D1 — 빈 상태 설명(무료 — 만들기는 Global만)
+    "v4.varEmptyDescPaid": "Create Global and Semantic from layers, JSON or Brand palette",
+    // B.157 OC-D2 — 빈 상태 설명(유료)
+    "v4.varEmptyDescFree": "Create variables from layers, JSON or Brand palette",
+    // B.157 OC-D2 — 빈 상태 설명(무료 — JSON은 Semantic도 들여와 "Global"을 쓰지 않음)
     "v4.makeFromSel": "Create from selection",
     "tab.settings": "Settings",
     // 최소화(IA v3 §4.9)
@@ -3667,10 +3668,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     "extract.skipFraction": "Left out fractions like 26.67px \u2014 not step values",
     // 만들기 › 테마(역할 매핑 · 다크)
     "dark.prereqLoading": "Loading variables\u2026",
-    "dark.prereqNoVars": "No plugin Semantic \u2014 import JSON or select layers",
-    // B.146 NS-D6
+    "dark.prereqNoVars": "No plugin Semantic \u2014 use Brand palette, JSON, or layers",
+    // B.157 OC-D1
     "dark.gotoImport": "Import JSON \u2192",
     // B.146 NS-D6
+    "dark.gotoPalette": "Brand palette \u2192",
+    // B.157 OC-D1
     "dark.modeAddedShort": "Dark mode added \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
     "dark.doneFill": "{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}",
@@ -13202,7 +13205,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     notice.classList.toggle("dk-fail", failed);
     const text = notice.querySelector(".prereq-text");
     text.textContent = ok ? "" : failed ? t("tools.darkReadFail") : !darkListLoaded ? t("dark.prereqLoading") : t("dark.prereqNoVars");
-    $2("darkPrereqGotoCreate").style.display = !ok && darkListLoaded ? "" : "none";
+    $2("darkPrereqLinks").style.display = !ok && darkListLoaded ? "" : "none";
     $2("btnDarkRetry").hidden = !failed;
     setLock($2("btnGenDark"), !isPaid ? "paid" : ok ? null : "prereq", text.textContent || t("status.noSelection"));
     renderDarkNotice();
@@ -13348,6 +13351,9 @@ button.ds-tag { border: 0; cursor: pointer; }
   $2("btnGenDark").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") return;
     darkSend(darkSourceShown() ? { type: "GENERATE_LIGHT_MODE" } : { type: "GENERATE_DARK_MODE" });
+  });
+  $2("darkPrereqGotoPalette").addEventListener("click", () => {
+    goTool("palette");
   });
   $2("darkPrereqGotoCreate").addEventListener("click", () => {
     nsGoVars("import");
@@ -16837,10 +16843,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       return;
     }
     if (toolScreen === "dark") {
-      const link = $2("darkPrereqGotoCreate");
+      const links = $2("darkPrereqLinks");
       const retry = $2("btnDarkRetry");
       if (!retry.hidden) retry.focus();
-      else if (link.style.display !== "none" && $2("darkPrereq").style.display !== "none") link.focus();
+      else if (links.style.display !== "none" && $2("darkPrereq").style.display !== "none") $2("darkPrereqGotoPalette").focus();
       else $2("btnGenDark").focus();
       return;
     }

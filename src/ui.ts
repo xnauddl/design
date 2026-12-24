@@ -1560,7 +1560,7 @@ function refreshDarkPrereq(): void {
   notice.classList.toggle('dk-fail', failed);
   const text = notice.querySelector('.prereq-text')!;
   text.textContent = ok ? '' : failed ? t('tools.darkReadFail') : !darkListLoaded ? t('dark.prereqLoading') : t('dark.prereqNoVars');
-  ($('darkPrereqGotoCreate') as HTMLElement).style.display = !ok && darkListLoaded ? '' : 'none';
+  $('darkPrereqLinks').style.display = !ok && darkListLoaded ? '' : 'none'; // B.157 OC-D1 — 링크 둘을 함께
   $('btnDarkRetry').hidden = !failed;
   setLock($('btnGenDark'), !isPaid ? 'paid' : ok ? null : 'prereq', text.textContent || t('status.noSelection'));
   renderDarkNotice();
@@ -1717,6 +1717,10 @@ function darkSend(m: DarkRunMsg): void {
 $('btnGenDark').addEventListener('click', (e) => {
   if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true') return; // 사유는 잠금 처리기가(§2.3)
   darkSend(darkSourceShown() ? { type: 'GENERATE_LIGHT_MODE' } : { type: 'GENERATE_DARK_MODE' }); // B.103 어두운 기준이면 [Light 만들기]
+});
+$('darkPrereqGotoPalette').addEventListener('click', () => {
+  // B.157 OC-D1 — 도구 › Brand palette 화면만 연다(실행하지 않음 · 쓰기 잠금으로 막지 않음 — NS-D4).
+  goTool('palette');
 });
 $('darkPrereqGotoCreate').addEventListener('click', () => {
   // B.146 NS-D6 — 변수 탭 가져오기 팝업으로(선택 탭으로 보내지 않음). 쓰기 중이면 탭을 바꾸지 않고 사유 Toast.
@@ -5234,10 +5238,10 @@ function toolEnterFocus(): void {
   if (toolScreen === 'component') { cg.enterFocus(); return; }
   if (toolLockShown) { $('btnToolLicense').focus(); return; }
   if (toolScreen === 'dark') {
-    const link = $('darkPrereqGotoCreate');
+    const links = $('darkPrereqLinks');
     const retry = $('btnDarkRetry');
     if (!retry.hidden) retry.focus();
-    else if (link.style.display !== 'none' && $('darkPrereq').style.display !== 'none') link.focus();
+    else if (links.style.display !== 'none' && $('darkPrereq').style.display !== 'none') $('darkPrereqGotoPalette').focus(); // B.157 OC-D1 첫 링크
     else $('btnGenDark').focus();
     return;
   }
