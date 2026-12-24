@@ -31,7 +31,7 @@ import { generatePalette, paletteSemanticMap, paletteToDraftTokens, type Harmony
 import { nameColorsByHue } from './lib/colorName';
 import { explainError, type FriendlyError } from './lib/errors';
 import { nextTabIndex } from './lib/a11y';
-import { planMake, makeDoneText, makeDoneTip, joinTip, userOffSteps, makeCreatedText, hasDarkTarget, darkResultText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
+import { planMake, makeDoneText, makeDoneTip, joinTip, userOffSteps, makeCreatedText, hasDarkTarget, darkResultText, darkTailText, MAKE_STEP_ORDER, type MakeStepId, type MakeTotals } from './lib/wizard';
 import { cardCounts, decimalSkipLine, fieldKind, libSameGroups, libSameSplit, linkPlacesForMake, onlyItems, skipRowCounts, withoutLibGroups, withoutLibSameCreates, SEL_KINDS, FIX_SKIP_REASONS, instanceSkipCount, type LibSameSplit, type CardCounts, type MakeItem, type SkipItem, type ReasonCounts, type SelKind } from './lib/selCards';
 
 let lastSentMsg: UiToCode | null = null; // UX7: '다시 시도' 대상(취소는 제외)
@@ -86,6 +86,8 @@ let darkOld = false;
 /** 어두운 기준(B.103 LS-D1) — 보이는 조건은 darkSourceShown(). */
 let darkSource = false;
 let darkRows: DarkListRow[] = [];
+/** Dark로 쓸 모드 후보 — 여럿이고 고르기 전일 때만(B.154 DU-D7). */
+let darkPick: { modeId: string; name: string }[] | null = null;
 let darkReadReq = 0;
 const darkReadOwned = new Set<number>();
 let darkReadFailed = false;
@@ -937,7 +939,11 @@ function importRender(): void {
       children: rows.map((r) => {
         const cells: HTMLElement[] = [varChip(r.name, markOf(r))];
         if (g === 'diff') cells.push(valCell(r.old), sub('→'), valCell(r.value));
-        else if (g === 'bad') cells.push(sub(importReasonText(r.reason), 'import-bad'));
+        else if (g === 'bad') {
+          const why = sub(importReasonText(r.reason), 'import-bad');
+          why.title = r.reason?.key === 'import.rsPickDark' ? t('import.rsPickDarkTip') : why.textContent ?? ''; // B.154 DU-D6 — 짧은 사유 + 갈 곳 툴팁
+          cells.push(why);
+        }
         else cells.push(valCell(r.value));
         if (r.from && g !== 'bad') cells.push(sub(t('import.fromStyle', { style: r.from })));
         const needs = importNeedsLocked(r);
@@ -1568,12 +1574,31 @@ function renderDarkNotice(): void {
   const unfilled = darkHasMode ? darkRows.filter((r) => r.state === 'none').length : 0;
   const ds = darkSourceShown();
   let text = '';
+  const pick = !prereqShown && !darkOld && darkListLoaded && darkHasSemantic && darkPick ? darkPick : null;
   if (!prereqShown) {
     if (darkOld) text = t('dark.needMigrate');
+    else if (pick) text = t('dark.pickMode', { n: pick.length }); // B.154 DU-D7 — 옮기기 다음 · 어두운 기준 앞
     else if (ds) text = t('dark.darkSource'); // 한 띠에 한 글 — 어두운 기준이 먼저(B.103)
     else if (unfilled > 0) text = t('dark.unfilled', { n: unfilled });
   }
-  el.textContent = text;
+  if (pick) {
+    // 글 + 링크 줄(후보마다 "Use “{mode}”" · "Add a new Dark mode") — 누르면 PICK_DARK_MODE
+    const tx = document.createElement('div');
+    tx.textContent = text;
+    const links = document.createElement('div');
+    links.className = 'dn-links';
+    const mk = (label: string, modeId: string | null): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'link ds-btn--link';
+      b.textContent = label;
+      b.addEventListener('click', () => send({ type: 'PICK_DARK_MODE', modeId }));
+      return b;
+    };
+    for (const m of pick) links.appendChild(mk(t('dark.useMode', { mode: m.name }), m.modeId));
+    links.appendChild(mk(t('dark.addMode'), null));
+    el.replaceChildren(tx, links);
+  } else el.textContent = text;
   el.hidden = !text;
   // 주 버튼 글 — data-i18n 재적용에 되돌아가지 않게 그릴 때마다 정한다(ia-v4 §4.11a ③-a 어두운 기준 모습).
   $('btnGenDark').textContent = t(ds ? 'dark.genLight' : 'dark.genBtn');
@@ -1592,6 +1617,7 @@ function renderDarkList(): void {
   const list = $('darkList');
   list.hidden = !has;
   list.replaceChildren();
+  renderDarkSkipped();
   if (!has) return;
   $('darkListHead').textContent = t('tools.darkListHead', { n: darkRows.length });
   for (const r of darkRows) {
@@ -1599,14 +1625,26 @@ function renderDarkList(): void {
     row.className = 'dk-row';
     row.setAttribute('role', 'img');
     const darkTxt = r.dark ? r.dark.name || r.dark.hex : '';
-    const stateTxt = t(r.state === 'calc' ? 'tools.darkCalc' : r.state === 'user' ? 'tools.darkUser' : 'tools.darkNone');
-    row.setAttribute('aria-label', t('tools.darkRowAria', { name: r.name, light: r.light.name, dark: darkTxt || t('tools.darkNone'), state: stateTxt }));
+    const blank = r.state === 'skipped' || r.state === 'pending'; // B.154 DU-D7 · DU-D8 — Dark 칸 비움
+    const stateTxt = r.state === 'pending' ? '' : t(r.state === 'calc' ? 'tools.darkCalc' : r.state === 'user' ? 'tools.darkUser' : r.state === 'skipped' ? 'tools.darkSkipped' : 'tools.darkNone');
+    const hint = darkRowHint(r);
+    const lightAria = r.col ? `${r.light.name} · ${r.col}` : r.light.name;
+    row.setAttribute('aria-label', t('tools.darkRowAria', { name: r.name, light: lightAria, dark: blank ? '' : darkTxt || t('tools.darkNone'), state: stateTxt }) + (hint ? ` · ${hint.text}` : ''));
     const nm = document.createElement('span');
     nm.className = 'dk-nm';
     const nmIn = document.createElement('span');
     nmIn.textContent = r.name;
     nmIn.title = r.name;
     nm.appendChild(nmIn);
+    if (hint) {
+      // 안내 한 줄 — 이름 아래 둘째 줄(그 경우에만 · 한 줄에 하나 · 전체 글은 툴팁)
+      const h = document.createElement('span');
+      h.className = hint.warn ? 'dk-hint' : 'dk-hint muted';
+      h.textContent = hint.text;
+      h.title = hint.tip;
+      nm.appendChild(h);
+      row.classList.add('has-hint');
+    }
     const cell = (cls: string, sw: string | null, txt: string, tip: string): HTMLElement => {
       const c = document.createElement('span');
       c.className = cls;
@@ -1620,15 +1658,53 @@ function renderDarkList(): void {
       c.append(i, tx);
       return c;
     };
-    const l = cell('dk-l', r.light.hex || null, r.light.name, `Light ${r.light.name} · ${r.light.hex}`);
-    const d = r.dark ? cell('dk-d', r.dark.hex || null, darkTxt, `Dark ${darkTxt} · ${r.dark.hex}`) : cell('dk-d', null, t('tools.darkNone'), t('tools.darkNoLink'));
+    const l = cell('dk-l', r.light.hex || null, r.light.name, `Light ${r.light.name}${r.col ? ` · ${r.col}` : ''} · ${r.light.hex}`);
+    if (r.col) {
+      // 팔레트 대상 — Light 칸 두 줄(U 이름 · 회색 컬렉션 이름), 자르지 않고 줄바꿈(B.154 DU-D8 · 시안 v3)
+      const tx = l.lastElementChild as HTMLElement;
+      const two = document.createElement('span');
+      two.className = 'dk-two';
+      const a = document.createElement('span');
+      a.textContent = r.light.name;
+      const b = document.createElement('span');
+      b.className = 'dk-col2';
+      b.textContent = r.col;
+      two.append(a, b);
+      tx.replaceWith(two);
+      row.classList.add('has-two');
+    }
+    const d = blank ? document.createElement('span') : r.dark ? cell('dk-d', r.dark.hex || null, darkTxt, `Dark ${darkTxt} · ${r.dark.hex}`) : cell('dk-d', null, t('tools.darkNone'), t('tools.darkNoLink'));
+    if (blank) d.className = 'dk-d';
     const tag = document.createElement('span');
     tag.className = 'dk-tag';
     if (r.state === 'user') tag.appendChild(mkTag(t('tools.darkUser'), t('tools.darkUserTip')));
     else if (r.state === 'none') tag.appendChild(mkTag(t('tools.darkNone'), t(r.stale ? 'tools.darkStaleTip' : 'tools.darkNoneTip'), true));
+    else if (r.state === 'skipped') {
+      const sk = document.createElement('span');
+      sk.className = 'dk-skip';
+      sk.textContent = t('tools.darkSkipped');
+      tag.appendChild(sk);
+    }
     row.append(nm, l, d, tag);
     list.appendChild(row);
   }
+}
+
+/** 줄 안내 한 줄(B.154 DU-D8) — 쓰임 모름 › 날 색 › 팔레트(None) › 읽은 쓰임. 해당 없으면 null. */
+function darkRowHint(r: DarkListRow): { text: string; tip: string; warn: boolean } | null {
+  if (r.kind === 'unknown') return { text: t('dark.hintUnknown'), tip: t('dark.hintUnknownTip'), warn: true };
+  if (r.kind === 'raw') return { text: t('dark.hintRaw'), tip: t('dark.hintRawTip'), warn: true };
+  if (r.kind === 'palette' && r.state === 'none') return { text: t('dark.hintPalette'), tip: t('dark.hintPalette'), warn: true };
+  if (r.readAs) { const s = t('dark.hintReadAs', { use: r.readAs }); return { text: s, tip: s, warn: false }; }
+  return null;
+}
+/** 아래 줄 "{s} skipped"(B.154 DU-D8) — 쓰임 모름 줄이 있을 때만. */
+function renderDarkSkipped(): void {
+  const el = $('darkSkippedN');
+  const show = darkListLoaded && darkHasSemantic && !darkOld;
+  const s = show ? darkRows.filter((r) => r.state === 'skipped').length : 0;
+  el.textContent = s ? t('tools.darkSkippedN', { s }) : '';
+  el.hidden = !s;
 }
 
 /** [다크 만들기] · 옮기기 확인 · [다시 시도] — 실행 번호를 적어 응답을 toolTakes가 받는다. */
@@ -1902,6 +1978,9 @@ window.onmessage = (event: MessageEvent) => {
       break;
     case 'USER_ALIAS_RESULT':
       onUserAliasResult(msg);
+      break;
+    case 'PICK_DARK_MODE_RESULT':
+      if (msg.error) notify(msg.error, 'warning'); // B.154 DU-D7 — 모드를 더하지 못함(다시 읽기는 작업 직후 읽기가)
       break;
     case 'USAGE_RESULT':
       onUsageResult(msg);
@@ -3317,13 +3396,15 @@ async function runMake(): Promise<void> {
           const r = await wizardRequest({ type: 'GENERATE_DARK_MODE' }, ['DARK_MODE_RESULT']);
           const keptPart = r.kept ? t('wizard.seq.darkKept', { n: r.kept }) : '';
           const scalePart = r.scaleAdded ? t('wizard.seq.darkScale', { g: r.scaleAdded }) : '';
+          const tail = darkTailText(r); // B.154 DU-D9 — 날 색 · 건너뜀 꼬리
           if (r.error) { results.push({ id, mark: 'warn', text: r.error }); stay = true; }
           else if (r.needMigrate) { results.push({ id, mark: 'warn', text: t('wizard.seq.darkMigrate') }); stay = true; }
-          else if (!r.targets) { results.push({ id, mark: 'warn', text: t('wizard.seq.darkNothing') }); stay = true; }
-          else if (!r.filled) results.push({ id, mark: 'ok', text: t('wizard.seq.darkUpToDate') + scalePart + keptPart }); // 다 됨 줄의 다크 부분은 뺀다
+          else if (r.pickFirst) { results.push({ id, mark: 'warn', text: t('wizard.seq.darkPickFirst') }); stay = true; } // B.154 DU-D7
+          else if (!r.targets) { results.push({ id, mark: 'warn', text: r.skipped ? t('dark.onlyUnknown', { s: r.skipped }) : t('wizard.seq.darkNothing') }); stay = true; }
+          else if (!r.filled) results.push({ id, mark: 'ok', text: t('wizard.seq.darkUpToDate') + scalePart + keptPart + tail }); // 다 됨 줄의 다크 부분은 뺀다
           else {
             totals.darkFilled = r.filled;
-            results.push({ id, mark: 'ok', text: t('wizard.seq.dark', { filled: r.filled }) + scalePart + (r.modeCreated ? t('wizard.seq.darkModeCreated') : '') + keptPart });
+            results.push({ id, mark: 'ok', text: t('wizard.seq.dark', { filled: r.filled }) + scalePart + (r.modeCreated ? t('wizard.seq.darkModeCreated') : '') + keptPart + tail });
           }
         }
       } else if (id === 'textStyles') {
@@ -4551,6 +4632,7 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
   GENERATE_DARK_MODE: { results: ['DARK_MODE_RESULT'], label: 'op.dark', go: () => goTool('dark'), write: true },
   GENERATE_LIGHT_MODE: { results: ['LIGHT_MODE_RESULT'], label: 'op.light', go: () => goTool('dark'), write: true },
+  PICK_DARK_MODE: { results: ['PICK_DARK_MODE_RESULT'], label: 'op.pickDarkMode', go: () => goTool('dark'), write: true, rereadOnError: true }, // B.154 DU-D7
   // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
   FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
@@ -4719,7 +4801,7 @@ function opReceived(m: CodeToUi): void {
     setTimeout(flushDeferredUserRead, 0); // 미룬 사용자 읽기 — 이 메시지를 화면이 받은 뒤
     let failed = false;
     let cancelled = false;
-    if ((m.type === 'DARK_MODE_RESULT' || m.type === 'LIGHT_MODE_RESULT' || m.type === 'USER_ALIAS_RESULT') && m.error) failed = true;
+    if ((m.type === 'DARK_MODE_RESULT' || m.type === 'LIGHT_MODE_RESULT' || m.type === 'USER_ALIAS_RESULT' || m.type === 'PICK_DARK_MODE_RESULT') && m.error) failed = true;
     if (m.type === 'APPLY_RESULT' && m.cancelled) cancelled = true;
     // 옮기기 확인 전 응답 — 작업은 끝내되 결과로 치지 않는다(✓ · ⚠ 없음 · 다시 읽기 없음 — 바뀐 것이 없다, ia-v4 §4.11 ②).
     if (m.type === 'DARK_MODE_RESULT' && m.needMigrate) { if (isMini) renderMiniMark(); return; }
@@ -6307,6 +6389,7 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
       darkOld = msg.old;
       darkSource = msg.darkSource === true;
       darkRows = msg.rows;
+      darkPick = msg.pick?.modes.length ? msg.pick.modes : null;
     } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') {
       if (!darkListLoaded) darkReadFailed = true;
       else notify(t('tools.darkRefreshFail'), 'warning', { tip: msg.type === 'ERROR' ? msg.message : t('status.paid') });
@@ -6322,6 +6405,7 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
         notify(msg.error, 'warning');
         if (msg.darkSource && activeTab === 'tools' && toolScreen === 'dark') toolRead(); // 어두운 기준 거절(B.103 LS-D2) — [Light 만들기] 모습으로
       }
+      else if (msg.pickFirst) notify(t('dark.pickFirst'), 'warning'); // B.154 DU-D7 — 바꾼 것 없음
       else if (msg.needMigrate) {
         if (isMini || modalEl || cellEd) darkMigrateLater = msg.needMigrate; // 작은 창은 펼칠 때 · 다른 팝업 · 칸 편집기가 열려 있으면 닫힌 뒤(RA-D8 ②)
         else openDarkMigrate(msg.needMigrate);
@@ -6336,10 +6420,12 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
       if (msg.error) {
         notify(msg.error, 'warning');
         if (activeTab === 'tools' && toolScreen === 'dark') toolRead(); // 작업 직후 다시 읽기가 없으니 목록만(errNotDarkSource면 보통 모습으로)
-      } else {
+      } else if (msg.pickFirst) notify(t('dark.pickFirst'), 'warning'); // B.154 DU-D7
+      else {
         const text =
           (msg.filled > 0 ? t('dark.lightDone', { n: msg.filled }) : t('dark.lightMovedOnly', { m: msg.moved })) +
           (msg.scaleAdded ? t('dark.scalePart', { g: msg.scaleAdded }) : '') +
+          darkTailText({ raw: msg.raw }) +
           (msg.frames > 0 ? t('dark.lightFrames', { f: msg.frames }) : '') +
           (msg.framesFailed > 0 ? t('dark.lightFramesFail', { u: msg.framesFailed }) : '');
         notify(text, msg.framesFailed > 0 ? 'warning' : 'success', { tip: t('dark.lightDoneTip') });

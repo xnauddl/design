@@ -8,7 +8,7 @@ import { exportModeKey } from './exporters';
 import { fontStyleForWeight } from './textStyles';
 import { scopesOf, setScopes } from './hiddenScopes';
 import { IMPORTED_KEY, MANUAL_KEY, scopesForNew } from './varKind';
-import { recordImportedDark } from './themeApply';
+import { recordImportedDark, darkModeOf } from './themeApply';
 
 type Alias = { type?: string; id?: string };
 const isAlias = (x: unknown): x is VariableAlias => !!x && typeof x === 'object' && (x as Alias).type === 'VARIABLE_ALIAS';
@@ -60,7 +60,15 @@ async function readExisting(): Promise<Read> {
     };
   });
   const colInfo = (c: VariableCollection | undefined): ExistingCollections['global'] => (c ? { modes: c.modes.map((m) => ({ key: m.modeId, name: m.name })), defaultKey: c.defaultModeId } : null);
-  return { existing, cols: { global: colInfo(owned.global), semantic: colInfo(owned.semantic) }, all, byId };
+  // B.154 DU-D6 — Semantic은 Dark로 쓸 모드 · 고르기 전도 싣는다(미리보기 · 쓰기가 같은 판정).
+  const sem = colInfo(owned.semantic);
+  const semCols: ExistingCollections['semantic'] = sem && owned.semantic ? { ...sem } : null;
+  if (semCols && owned.semantic) {
+    const pick = darkModeOf(owned.semantic);
+    if (pick === 'pending') semCols.darkPending = true;
+    else if (pick) semCols.darkKey = pick.modeId;
+  }
+  return { existing, cols: { global: colInfo(owned.global), semantic: semCols }, all, byId };
 }
 
 /** 견주기(IMPORT_PREVIEW) — 쓰지 않는다. */
@@ -150,7 +158,9 @@ export async function applyImport(
     if (v.t === 'str') return v.s;
     return v.b;
   };
-  const modeIdFor = (col: VariableCollection, key: string): string | null => {
+  const modeIdFor = (col: VariableCollection, key: string, tier: 'global' | 'semantic'): string | null => {
+    if (tier === 'semantic' && key === 'dark' && read.cols.semantic?.darkKey) return read.cols.semantic.darkKey; // B.154 DU-D6 — Dark로 쓸 모드
+    if (tier === 'semantic' && read.cols.semantic?.darkPending && (key === 'dark' || /dark|night|dim/i.test(key)) && !col.modes.some((m) => exportModeKey(m.name) === key)) return null; // 고르기 전 — 모드를 더하지 않는다
     const found = col.modes.find((m) => exportModeKey(m.name) === key);
     if (found) return found.modeId;
     if (badModes.has(`${col.id}|${key}`)) return null;
@@ -173,7 +183,7 @@ export async function applyImport(
       if (r.mode) {
         const target = exVar ?? made.get(r.name);
         if (!target) { res.failed.push({ name: `${r.name} · ${r.modeName ?? r.mode}`, reason: { key: 'import.rsNoBase' } }); continue; }
-        const mid = modeIdFor(col, r.mode);
+        const mid = modeIdFor(col, r.mode, r.tier === 'semantic' ? 'semantic' : 'global');
         if (!mid) { res.failed.push({ name: `${r.name} · ${r.modeName ?? r.mode}`, reason: { key: 'import.failMode', vars: { mode: capMode(r.mode) } } }); continue; }
         target.setValueForMode(mid, value);
         if (r.tier === 'semantic') recordImportedDark(target, col, mid); // JSON의 Dark 값은 [Create Dark]가 덮어쓰지 않게(B.146 NS-D8)
