@@ -1266,7 +1266,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 - **ES-Q1 A — 영어만, 더 쉽게.** 한국어 화면은 더하지 않는다(EN-Q1 A 그대로).
 - **ES-Q2 — Figma 이름은 그대로, 나머지 어려운 말만 바꾼다(EN-D5 일부를 바꿈).** 사용자가 고른 대략 시안 질문에서 바꿀 말로 든 alias · scope · property(레이어 칸 뜻)는 EN-D5 "Figma 용어" 목록에서 빠지고 ES-D3 말로 바뀐다. instance · property(컴포넌트 속성) · collection은 Figma 패널 이름이라 둔다. 그대로 두는 말(Figma 패널 · 메뉴에 나오는 이름): Variable · Collection · Mode · Frame · Component · Main component · Instance · Variant · Property(컴포넌트 속성) · Text style · Style · Library · Auto layout · 컬렉션 이름 Global · Semantic · 모드 이름 Light · Dark · 도구 · 버튼 이름(“Create Dark” · “Brand palette” 등) · 형식 이름(W3C Design Tokens JSON · Tokens Studio). 바꾸는 말(ES-D3 표).
-- **ES-Q3 B — 자주 보이는 글부터.** 범위 = 아래 ES-D2 규칙을 넘거나 어려운 말이 든 글 중 이번에 바꾸는 **227키**(부록 B.164 표). 표 밖 키는 다음 글 고침 때까지 EN-P5 그대로다(출시 전이라 섞임을 받아들인다 — EN-P11과 같은 이유).
+- **ES-Q3 B — 자주 보이는 글부터.** 범위 = 아래 ES-D2 규칙을 넘거나 어려운 말이 든 글 중 이번에 바꾸는 **229키**(부록 B.164 표). 표 밖 키는 다음 글 고침 때까지 EN-P5 그대로다(출시 전이라 섞임을 받아들인다 — EN-P11과 같은 이유).
 - **ES-Q4 — 길이(EN-P5를 바꿈, 표 안 키에만 적용).** 버튼 **2단어 이하**(숫자 · 개수 자리표시자 · 화살표 · ‹ · 🔒 빼고 — "Create set" · "Fix matches" · "Merge {g} {g#group|groups}"). 한 줄 자리 글(상태 줄 · 안내 줄 · Toast · 잠금 사유 · 라벨 · 결과 꼬리) **6단어 이하**. 툴팁 · 확인 창 본문 · 여러 문장 안내는 **2문장 이하 · 문장마다 6단어 이하**.
 - **ES-Q5 — 1.0.0 게시 전**에 넣는다. 순서 B.163(PR 373) → B.164 → 1.0.0(PR 364). B.161(PR 372, 1.0.0 뒤)이 바꾸는 키(`apply.none` · `make.textOffNote` · `make.freeSemTop` · `palette.brand2Hex` · `palette.brand2Pick` · `palette.harmonyTip` · `palette.rowAria` · `palette.seedHex` · `palette.seedLabel`)와 B.163이 더하는 키(`cg.refreshTarget` · `cg.refreshTooLarge`)는 이 표에서 뺀다.
 
@@ -1296,7 +1296,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **B.150 범위 밖으로 정한 글:** `list.big`(BS-D4 — "Scan"은 EN-P2 금지어, 예외는 버튼 글만).
 - **숫자를 늘어놓는 결과 줄:** `cg.pvHead` · `cg.summary` · `mg.done` · `make.done.placesTs` · `create.sumBase` — 줄이면 숫자가 빠진다.
 - **Figma 이름 라벨:** `cg.propKind.INSTANCE_SWAP` · `cg.stepProps` · `cg.secProps` · `cg.tabPropsN` · `edit.tabProps` · `export.fmtW3c` · `import.formats` · `scope.ALL_SCOPES` · `vm.dCollection` · `op.adopt` · `mg.whyExt` · `mg.whyProp` · `v4.colEmpty` · `edit.nameDup` · `v4.usesTip` · `v4.instSkipped` 등 어려운 말 검사에만 걸린 키(규칙 안 길이).
-- **줄이면 뜻이 빠지는 글(ES-D5 — 사용자에게 따로 묻는다):** `dark.migrateBody` · `dark.migrateLost` · `dark.planNote` · `import.planNote`. 답을 받기 전까지 지금 글 그대로.
+- **줄이면 뜻이 빠지는 글(ES-D5 — 사용자에게 따로 묻는다):** `dark.migrateBody` · `dark.migrateLost`. 답을 받기 전까지 지금 글 그대로. (`dark.planNote` · `import.planNote`는 2026-12-24 사용자 「A」 — **"Needs a paid Figma plan"**으로 정해 표에 넣음. Figma 요금제 안내이고 요금제 이름 목록은 뺀다.)
 
 #### ES-D5 줄이면 뜻이 빠지는 글 — 묻는 안
 | 키 | 지금 | 안 | 걸리는 것 |
@@ -9935,13 +9935,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] 정할 것 Q1–Q5 · 대략 시안(`/mnt/project-files/b164/rough/b164-copy-rough.md`)
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(1회: 중대 10 · 사소 7 · 2회: 중대 1 · 사소 3 — 모두 반영)
-- [ ] ES-D5 네 키 사용자 답
+- [ ] ES-D5 키 사용자 답(planNote 둘 = A "Needs a paid Figma plan" 2026-12-24 · migrateBody · migrateLost 대기)
 - [ ] 정밀 시안(폭 560 — 바뀐 글이 많은 화면) 확인
-- [ ] 구현: `src/lib/i18n.ts` 227키 · `src/ui.html` 폴백 · 테스트 기대값 · `B164_KEYS` 길이 검사(ES-D6) · 확인 창 이어 붙이기(ES-D7)
+- [ ] 구현: `src/lib/i18n.ts` 229키 · `src/ui.html` 폴백 · 테스트 기대값 · `B164_KEYS` 길이 검사(ES-D6) · 확인 창 이어 붙이기(ES-D7)
 - [ ] 4검사 · `dist/` · 스크린샷
 - [ ] 실기 확인
 
-#### 부록 B.164 키 → 새 영어 글 (227키)
+#### 부록 B.164 키 → 새 영어 글 (229키)
 
 | 키 | 지금 | 새 글 |
 |---|---|---|
@@ -10172,3 +10172,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `wizard.seq.darkNothing` | No Semantic color points to a Global | No Semantic uses Global yet |
 | `wizard.seq.darkPickFirst` | Pick which mode is Dark first — Tools › Dark mode | First choose Dark — Tools › Dark mode |
 | `wizard.seq.textStylesNoRow` | {n} text {n#style uses\|styles use} plain values — no Global row | {n} text {n#style\|styles} — no Global row |
+| `dark.planNote` | Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise | Needs a paid Figma plan |
+| `import.planNote` | Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise | Needs a paid Figma plan |
