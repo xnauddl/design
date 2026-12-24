@@ -85,7 +85,7 @@
 | 빈 파일 · 선택 없음 안내 NS-D1–NS-D10 (2026-12-23 사용자 결정 — B.147 가운데 안 B 안 씀 · Q3 A · Q4 선택 없음일 때만 — 명세 §2.20 · 체크 B.146. 구현 · 실기 pass 2026-12-23) | 상태 2 카드 제목 `v4.noSelConnect` · 선택 없이 되는 링크 줄 "No selection? Create variable · Import JSON · Brand palette"(변수 탭 빈 상태에도) · 상태 2 할 일 줄 숨김(만들기 실행 중 예외) · 다크 전제 띠 [Import JSON →] · 가져온 Semantic도 Dark 대상(직접 만든 변수 규칙의 예외) · JSON 모드 값은 `user` 기록 · Create components · Arrange variants 선택 없음 한 줄. |
 | 옛 안내 글 바로잡기 OC-D1–OC-D5 (2026-12-24 사용자 결정 — Q1 A · 스토어 글은 커뮤니티 등록 때로 미룸 — 명세 §2.24 · 체크 B.157) | 다크 전제 띠 `dark.prereqNoVars` "No plugin Semantic — use Brand palette, JSON, or layers" + 링크 둘 [Brand palette →] [Import JSON →] · 변수 탭 빈 상태 설명 등급별 새 글(Pro "Create Global and Semantic from layers, JSON or Brand palette" · Free "Create variables from layers, JSON or Brand palette") · README 다크 · 팔레트 절을 지금 동작에 맞춤 |
 | 게시 전 고침 FX-D1–FX-D6 (2026-12-24 사용자 「158 진행」 · Q1 A · Q2 A — 명세 §2.27 · §4.13 MG-D16 · 체크 B.158) | 점검에서 나온 셋: 합칠 때 Dark · 팔레트 · 별칭 맞추기 기록의 변수 id를 옮김(이미 어긋난 시험 파일은 고치지 않음) · 아이콘 열쇠가 그라데이션 · 이미지를 구분 · 소개 페이지 표에 Pro 줄 3개. |
-| 여러 변수 · 그룹 · 컬렉션 한 번에 지우기 MD-D1–MD-D9 (2026-12-24 사용자 결정 — Shift 클릭 · 쓰이는 변수도 · 그룹 · 컬렉션째 · 우클릭으로만 · 확인 없음 · Q1 · Q4 · Q6 추천안 — 명세 §2.29 · 체크 B.160) | 표 줄 Shift+클릭(범위) · ⌘/Ctrl+클릭(하나씩)으로 고르고 우클릭 › Delete. 사이드바 그룹 · 컬렉션 우클릭 › Delete group · Delete collection(모드까지). 한 개 지우기 확인 팝업도 없앰 · ⌘Z 한 번. 무료. |
+| 여러 변수 · 그룹 · 컬렉션 한 번에 지우기 MD-D1–MD-D10 (2026-12-24 사용자 결정 — Shift 클릭 · 쓰이는 변수도 · 그룹 · 컬렉션째 · 우클릭으로만 · 확인 없음 · Q1 · Q4 · Q6 추천안 — 명세 §2.29 · 체크 B.160) | 표 줄 Shift+클릭(범위) · ⌘/Ctrl+클릭(하나씩)으로 고르고 우클릭 › Delete. 사이드바 그룹 · 컬렉션 우클릭 › Delete group · Delete collection(모드까지). 한 개 지우기 확인 팝업도 없앰 · ⌘Z 한 번. 무료. |
 
 ## 1. 왜 바꾸나
 
@@ -1318,7 +1318,9 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 **MD-D8 무료.** 지우기는 무료다(F7 — 이미 있는 변수를 다루는 일). 플러그인 Semantic 컬렉션 · 그 안 변수도 무료로 지운다. §6 변수 탭 무료 칸에 "여러 개 · 그룹 · 컬렉션 지우기"를 더한다.
 
-**MD-D9 바뀌지 않는 것.** 그냥 클릭 · Enter · Space · F2 · 더블클릭의 뜻(§4.6 "조작") · 한 줄 메뉴 항목 · 하단 [＋ Create variable] · 머리 줄 · [안 쓰는 변수 찾기] 팝업 · 상세 팝업 · 칸 편집 창 · 사이드바 누름 · 펼침.
+**MD-D9 바뀌지 않는 것.** 그냥 클릭 · Enter · Space · F2 · 더블클릭의 뜻(§4.6 "조작") · 한 줄 메뉴 항목(선택이 없을 때 Connect elsewhere 숨김 — MD-D10 — 만 빼고) · 하단 [＋ Create variable] · 머리 줄 · [안 쓰는 변수 찾기] 팝업 · 상세 팝업 · 칸 편집 창 · 사이드바 누름 · 펼침.
+
+**MD-D10 선택이 없으면 "Connect elsewhere" 줄을 숨김(2026-12-24 사용자 — 정밀 시안 ③ 코멘트 "이 안내가 왜 필요하지?" → 카드 「안 골랐을 때 줄을 숨김」).** 한 줄 메뉴(`openVarMenuFor`)에서 캔버스 선택이 없으면(`!curSel.count`) "Connect elsewhere ▸" 항목을 **넣지 않는다** — 지금은 `aria-disabled` + 메모 `status.noSelection`을 단다. 선택이 있으면 지금 그대로(하위 메뉴 · 용도 잠금 `apply.notInScope`). 메뉴는 열 때 한 번 만들므로 메뉴가 열린 채 선택이 바뀌어도 다시 만들지 않는다(지금과 같음 — 그사이 선택이 생겨도 다음에 열 때 보임). 메뉴 첫 항목이 Details가 되고 첫 포커스도 Details다(`buildMenu`의 첫 항목 규칙 그대로). 클릭 · Space 연결의 막힘 Toast(`applyVar` `status.noSelection`)는 그대로. `status.noSelection`은 다른 곳에서 계속 쓰므로 키는 남는다(메뉴 메모로만 쓰던 자리 하나가 빠짐). verify-bind-flow "9 우클릭 메뉴 항목"(선택 상태에 따라 기대 항목이 달라짐)은 구현 때 선택 있음 · 없음 둘로 맞춘다.
 
 **새 i18n 키:** `vm.deleteGroup` "Delete group" · `vm.deleteCollection` "Delete collection" · `del.doneMany` · `del.doneGroup` · `del.doneCollection` · `del.failedTail` · `op.delVars`. **없애는 키:** `del.title` · `del.aliases` · `del.layers` · `del.confirm`(다른 곳에서 쓰지 않는지 구현 때 확인).
 
@@ -4170,7 +4172,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
 | 더블클릭 | 클릭과 같다. 두 번째 click(`event.detail > 1`)은 버린다 — 연결은 한 번 |
 | Enter | 상세(§4.8) |
 | Space | 연결(클릭과 같음) |
-| 우클릭 · Shift+F10 · 컨텍스트 메뉴 키 | 메뉴: 다른 곳에 연결 ▸(색 · 간격 · 반경만) · 상세(메뉴 글 `vm.detail`) · 복제 · (구분선) 삭제 |
+| 우클릭 · Shift+F10 · 컨텍스트 메뉴 키 | 메뉴: 다른 곳에 연결 ▸(색 · 간격 · 반경만 — **B.160 MD-D10 뒤: 캔버스 선택이 없으면 이 줄을 숨김**) · 상세(메뉴 글 `vm.detail`) · 복제 · (구분선) 삭제 |
 
 - **쓰기 잠금**(2026-11-12 사용자 결정 E3 — 모든 쓰기 작업이 서로를 잠근다): 쓰기 작업(v3 OPS 표의 write — 이번에 더하는 `APPLY_VARIABLE` · `CREATE_VARIABLE` · `DUPLICATE_VARIABLE` · `DELETE_VARIABLE`과 상세 [저장] `UPDATE_VARIABLE` 포함. 연결 · 만들기 실행 · 선택 탭 만들기 카드의 만들기(무료 규칙 PR 뒤) · 클릭 연결 · 새 변수 · 복제 · 삭제 · 고치기 저장 · 삭제된 변수 연결 풀기 · 이름 정리 · 텍스트 스타일 · 텍스트 스타일 이름 다시 짓기 등)이 하나라도 진행 중이면 다른 쓰기는 하지 않는다(대기 잠금 — 사유는 v3 공통 잠금 사유: 연결 중 `bind.waitLink`, 그 밖 `bind.waitOp`). 잠기는 자리와 사유 위치:
   - 다른 화면의 쓰기 버튼(`WAIT_LINK_IDS` — [미리보기] `btnCreate` · [적용] `btnCreateApply` · [색 변수 만들기] `btnColorVars` · `btnSemantics` · [다크 만들기] `btnGenDark` · [등록] `btnTextStyles` · [이름 다시 짓기] `btnTsRename` · [이름 바꾸기] `btnRename` · 만들기 화면 실행 `btnMakeRun`): `aria-disabled`, 누르면 공통 상태 줄에 사유.
@@ -4286,7 +4288,7 @@ Layer Renamer에서 데이터를 보여 주는 묶음 셋을 이름 힌트 + 보
   | `error` | 피그마가 거절함 | 붙이는 중 오류 |
 
 - 연결 뒤 다시 읽는다(§7).
-- **다른 곳에 연결 ▸**(하위 메뉴, `aria-haspopup`, → 로 열고 ← · Esc로 닫고 포커스는 그 항목으로): 색 — 채움 · 선 색 · 글자 색 · 그림자 색 / 간격 — 간격 · 안쪽 여백(4방향) · 위 · 아래 · 왼쪽 · 오른쪽 / 반경 — 모서리 4곳 · 왼쪽 위 · 오른쪽 위 · 왼쪽 아래 · 오른쪽 아래. 그 밖의 종류는 "다른 곳에 연결" 줄을 두지 않는다. 변수 용도가 막은 항목은 `aria-disabled`(사유 "이 변수의 용도에 없어요"). 선택이 없으면 "다른 곳에 연결" 자체가 `aria-disabled`. 고른 속성을 그 레이어에 붙일 수 없으면 그 레이어는 건너뜀(다른 속성으로 가지 않는다 — 사유는 위 건너뜀 사유 표대로: 필드가 없으면 `no-prop`(그림자 색은 효과 필드가 없어도 `no-shadow`), 그림자가 없으면 `no-shadow`, 오토 레이아웃이 아니면 `not-autolayout`). "채움"은 글자가 아닌 레이어에만, "글자 색"은 글자 레이어에만 붙는다 — 맞지 않는 레이어는 `no-prop`(글자에 "채움"을 골라도 글자 색으로 바꾸지 않는다, `applyVar.ts fillProp`).
+- **다른 곳에 연결 ▸**(하위 메뉴, `aria-haspopup`, → 로 열고 ← · Esc로 닫고 포커스는 그 항목으로): 색 — 채움 · 선 색 · 글자 색 · 그림자 색 / 간격 — 간격 · 안쪽 여백(4방향) · 위 · 아래 · 왼쪽 · 오른쪽 / 반경 — 모서리 4곳 · 왼쪽 위 · 오른쪽 위 · 왼쪽 아래 · 오른쪽 아래. 그 밖의 종류는 "다른 곳에 연결" 줄을 두지 않는다. 변수 용도가 막은 항목은 `aria-disabled`(사유 "이 변수의 용도에 없어요"). 선택이 없으면 "다른 곳에 연결" 자체가 `aria-disabled`(→ B.160 MD-D10(2026-12-24): 선택이 없으면 줄을 숨김 — §2.29). 고른 속성을 그 레이어에 붙일 수 없으면 그 레이어는 건너뜀(다른 속성으로 가지 않는다 — 사유는 위 건너뜀 사유 표대로: 필드가 없으면 `no-prop`(그림자 색은 효과 필드가 없어도 `no-shadow`), 그림자가 없으면 `no-shadow`, 오토 레이아웃이 아니면 `not-autolayout`). "채움"은 글자가 아닌 레이어에만, "글자 색"은 글자 레이어에만 붙는다 — 맞지 않는 레이어는 `no-prop`(글자에 "채움"을 골라도 글자 색으로 바꾸지 않는다, `applyVar.ts fillProp`).
 - 메시지: `APPLY_VARIABLE{reqId, id, target?}` → `VARIABLE_APPLIED{reqId, applied, skipped, skipReasons, name}` / `ERROR{op:'APPLY_VARIABLE', reqId, code?}`(상태 줄 — `'deleted'`면 `edit.deleted`, 그 밖 `apply.failed` "연결하지 못했어요"). target 값: `fill · stroke · text · shadow · gap · padding · padding-top · padding-right · padding-bottom · padding-left · radius · radius-tl · radius-tr · radius-bl · radius-br`(없으면 위 속성 고르기).
 
 #### 지정 결과 문장 — S-4 (2026-12-01 사용자 결정 SC-D62 — B.58. `docs/invariants.md` §5)
@@ -9833,13 +9835,14 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [x] 실기(사용자, Figma — 2026-12-23 048f222: ① ② ③–⑨ 통과 · 「b.143 병합」, ⑩은 없는 글꼴 레이어를 만들 수 없어 Figma 목 테스트 `test/mergeIo-figma.test.mjs`로 대신 확인): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)
 
-### B.160 변수 여러 개 · 그룹 · 컬렉션 한 번에 지우기 (2026-12-24 사용자 결정 — Shift 클릭 · 쓰이는 변수도 · 그룹 · 컬렉션째 · 우클릭으로만 · 확인 없음 · Q1 · Q4 · Q6 추천안 — §2.29 MD-D1–MD-D9. 번호는 B.159 다음 — B.159는 다른 스레드 · generator.md §3.11 · 1.0.0 게시 뒤 업데이트)
+### B.160 변수 여러 개 · 그룹 · 컬렉션 한 번에 지우기 (2026-12-24 사용자 결정 — Shift 클릭 · 쓰이는 변수도 · 그룹 · 컬렉션째 · 우클릭으로만 · 확인 없음 · Q1 · Q4 · Q6 추천안 — §2.29 MD-D1–MD-D10. 번호는 B.159 다음 — B.159는 다른 스레드 · generator.md §3.11 · 1.0.0 게시 뒤 업데이트)
 
 - [ ] 명세(§2.29 · §4.6 "조작" · §4.9 "삭제" · §6) 코드 대조 검토 중대 0
 - [ ] 정밀 시안(고른 줄 · 표 우클릭 Delete · 사이드바 Delete group · Delete collection · 결과 Toast · 잠금 메뉴) 사용자 확인
 - [ ] `shared/messages.ts`: `DELETE_VARIABLES_BULK` · `DELETE_COLLECTION` · `BULK_DELETED`
 - [ ] code: 여러 개 지우기(gone · failed 셈) · 컬렉션 지우기(안 변수 수) · `syncHiding` · 지운 것이 있을 때만 `commitUndo` 한 번 + 목 테스트
 - [ ] UI 고르기(MD-D1): Shift 범위 · ⌘/Ctrl 하나씩 · 기준 줄 · 수식키 클릭은 연결 · 칸 편집 안 함 · 글자 끌기 막기 · Shift+↑↓ · Esc 두 단계 · 고른 모양 · `aria-selected` · `aria-multiselectable` · 풀리는 때 · 남는 때
+- [ ] UI 메뉴(MD-D10): 캔버스 선택이 없으면 한 줄 메뉴에 Connect elsewhere 줄 없음 · 첫 포커스 Details · verify-bind-flow 블록
 - [ ] UI 메뉴(MD-D2 · MD-D3): 여러 줄 = Delete 하나 · 고르지 않은 줄 우클릭 = 고름 풀고 지금 메뉴 · 사이드바 그룹 · 컬렉션 메뉴 · All variables 메뉴 없음 · 잠금 사유
 - [ ] UI 확인 팝업 없앰(MD-D5) · 결과 Toast 네 가지 + 실패 꼬리 · ERROR Toast · `OPS`(`write` · `rereadOnError`) · 메뉴 잠금 · `opReceived` · 포커스(MD-D7)
 - [ ] i18n 새 키 · 없앤 키(`npm run verify:i18n`)
