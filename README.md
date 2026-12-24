@@ -61,8 +61,9 @@
 - 그대로 두는 것: 컴포넌트 · 컴포넌트 세트 · 인스턴스(안쪽 포함) · 글자 레이어 · 잠긴 레이어. 적용 결과의 `dsRole` 정보는 변수 연결의 역할 판정에도 사용한다.
 
 ### 다크 모드 (유료)
-- 플러그인 Global 컬렉션에 `Dark` 모드를 더하고, 색의 밝기만 뒤집어 Dark 칸을 채운다(색상 · 채도는 그대로). Semantic은 모드 하나다.
-- 직접 만든 변수 · 다른 변수를 가리키는 변수 · 직접 고친 Dark 칸은 그대로 둔다. 다크가 Semantic 모드에 있던 옛 구조는 확인을 받은 뒤 옮긴다(`src/lib/themeApply.ts`).
+- 플러그인 **Semantic** 컬렉션에 `Dark` 모드를 더하고, 역할마다 Dark에 맞는 Global 단계를 가리킨다 — 밝기를 뒤집은 목표색(색상 · 채도는 그대로)에 가까운 Global이 있으면 그것, 없으면 만든다. 플러그인 Global은 모드 하나다.
+- 먼저 플러그인 Semantic이 있어야 한다 — 레이어로 만들기(유료) · Brand palette의 Also create Semantic(유료) · JSON 가져오기. 없으면 Dark 화면 띠가 [Brand palette →] · [Import JSON →]을 보인다.
+- 직접 만든 변수 · 직접 고친 Dark 칸은 그대로 둔다. Dark가 플러그인 Global에 있던 옛 구조는 확인을 받은 뒤 Semantic으로 옮긴다(`src/lib/themeApply.ts`).
 - 입구: Tools 탭 Dark mode 줄 · 만들기 화면 "After creating" 줄의 Dark mode 체크.
 
 ### 텍스트 스타일 (등록은 유료 · 기존 스타일 연결은 무료)
@@ -78,7 +79,7 @@
 
 ### Tools 탭
 선택 없이 파일에 만드는 도구 모음이다(ia-v4 §4.11 · §4.11b · §4.12 · §4.13).
-- **Brand palette**(브랜드 팔레트 — 무료): 기준 색에서 단계 · 하모니 · 중립색을 만들어 Global 색 변수로.
+- **Brand palette**(브랜드 팔레트 — 무료): 기준 색에서 단계 · 하모니 · 중립색을 만들어 Global 색 변수로. 유료는 Also create Semantic이 켜져 있으면 배경 · 글자 · 테두리 · 아이콘 Semantic도 함께 만들어 Dark mode로 이어진다(ia-v4 §4.11 ① PS-D1–PS-D10).
 - **Dark mode**(다크 모드 — 유료): 아래 "다크 모드".
 - **Text styles**(텍스트 스타일 — 등록 유료): 아래 "텍스트 스타일".
 - **Styles to variables**(스타일 → 변수 — 무료): 로컬 스타일 값으로 변수를 만들고 스타일에 붙인다.
@@ -103,7 +104,7 @@ Tools 탭 Create components(베타 · 무료)가 맡는다 — 위 "Tools 탭". 
 
 | | 무료 | 유료 |
 |---|---|---|
-| 변수 만들기 | Global 변수(만들기 화면 Global 탭 · 브랜드 팔레트 · 새 변수 · 복제) | + Semantic 변수(플러그인 Semantic 컬렉션의 새 변수 · 복제 포함) |
+| 변수 만들기 | Global 변수(만들기 화면 Global 탭 · 브랜드 팔레트 · 새 변수 · 복제) | + Semantic 변수(플러그인 Semantic 컬렉션의 새 변수 · 복제 · 브랜드 팔레트 Also create Semantic 포함) |
 | 연결 | 있는 변수에 연결(새 Semantic은 만들지 않음) · 기존 텍스트 스타일 연결 | + 맞는 Semantic이 없으면 만들어 연결 |
 | 변수 탭 | 눌러서 붙이기 · 고치기 · 삭제 · 내보내기 · 안 쓰는 변수 찾기 | 같음 |
 | 이름 정리 | ○ | ○ |
