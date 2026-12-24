@@ -21,6 +21,7 @@ import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept,
 // 건드리지 않았으므로 import만 이쪽(삭제본)을 따른다.
 import { rgbToHex, exportColorHex } from './lib/tokens';
 import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TextStyleRefs, TokenKind, compareNameNum, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens, resolveTextStyleRefs } from './lib/exporters';
+import { applyPaletteSemantics } from './lib/paletteSem'; // B.153 팔레트 기본 Semantic(ia-v4 §4.11 ①)
 import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode, shouldDropCache, withTokenClaims, touchSeenAt, normalizeLicenseFloor, belowFloor, type LicenseFloor } from './lib/license';
@@ -793,6 +794,8 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // 실제 변수 생성 중 Semantic까지 만드는 것만 Paid(미리보기는 비파괴 읽기라 허용). globalOnly(무료 규칙 — Global만,
         // `createUsageRoles`를 돌리지 않음)는 무료도 통과한다(IA v4 §4.3 "무료 — 무료 규칙 PR 뒤" · F1 · F4 · F8).
         if (!msg.preview && !msg.globalOnly && !requirePaid('tokens', msg.reqId)) break;
+        // B.153 PS-D6 — 팔레트 기본 Semantic은 Pro(실행만 — 미리보기는 비파괴 읽기). 막기는 아무것도 쓰기 전.
+        if (!msg.preview && msg.paletteSemantics && !requirePaid('tokens', msg.reqId)) break;
         // UX1: preview면 변수를 만들지 않고 예정 수만 집계. base는 값 환산에 쓰이므로 양쪽 다 전달.
         // 무료면 가져온 Semantic(dsl.imported)은 재사용 후보가 아니다(docs/json-import.md §5 ② — B.128 JI-D10)
         try {
@@ -804,6 +807,20 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           const roles = msg.globalOnly ? 0 : await createUsageRoles(roleTokens, !!msg.preview, s.globalOf, msg.preview ? roleRows : undefined, s.finalName, { brandPick: msg.brandPick, boundUses: msg.boundUses });
           // 팔레트 재적용(replacePalette): 이번 팔레트에 없는 이전 팔레트 색 변수 정리(사용자 변수 보존).
           // 무료는 Global 안에서만 지운다(Semantic을 건드리지 않음 — ia-v4 §4.3a "브랜드 팔레트 무료").
+          // B.153 PS-D5 — 팔레트 기본 Semantic. 가리킬 Global = 이번 실행의 globalOf(미리보기에서 같은 이름의 플러그인 Global이 있으면 그 변수).
+          let paletteSem: { made: number; changed: number; same: number; kept: string[]; darkMode: boolean } | undefined;
+          if (msg.paletteSemantics) {
+            const gCol = ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), 'global');
+            const gByName = new Map<string, Variable>();
+            if (gCol) for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === gCol.id && !gByName.has(v.name)) gByName.set(v.name, v);
+            paletteSem = await applyPaletteSemantics(msg.paletteSemantics, async (name) => {
+              if (s.skippedManualNames.has(name)) return null;
+              const id = s.globalOf.get(name);
+              const v = (id ? await figma.variables.getVariableByIdAsync(id) : null) ?? gByName.get(name) ?? null;
+              if (v) return { id: v.id, v };
+              return msg.preview ? { id: `new:${name}`, v: null } : null; // 미리보기 — 아직 없는 Global(새로 만들 것)
+            }, !!msg.preview);
+          }
           const pruned = !msg.preview && msg.replacePalette ? await prunePaletteColors(msg.tokens.map((t) => t.name), { globalOnly: !isPaid() }) : 0;
           let summary = t('create.sumGlobals', { n: s.globals, c: s.created, u: s.updated });
           if (roles) summary += t('create.sumRoles', { n: roles });
@@ -829,6 +846,7 @@ figma.ui.onmessage = async (msg: UiToCode) => {
             ...(s.skippedManual ? { skippedManual: s.skippedManual } : {}),
             ...(msg.reqId != null ? { reqId: msg.reqId } : {}),
             ...(msg.preview ? { tokenStates: tokenStates ?? {}, roleRows } : {}),
+            ...(paletteSem ? { paletteSem } : {}),
           });
           if (!msg.preview) {
             await syncHiding(); // S-3b

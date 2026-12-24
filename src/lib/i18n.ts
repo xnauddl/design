@@ -910,6 +910,15 @@ export const STRINGS: Record<string, string> = {
   'palette.overwriteMore': ' +{m} more',
   'palette.countFail': 'Couldn\'t count changed variables',
   'palette.done': 'Palette created · {c} new · {u} updated',
+  'palette.doneUpdate': 'Palette updated · {u} Global {u#variable|variables} changed', // B.153 PS-D7 — 새로 만든 것이 0
+  'palette.semantic': 'Also create Semantic', // B.153 PS-D1
+  'palette.semanticSub': '{r} Semantic for background, text, border and icon — Create Dark needs them',
+  'palette.makeSem': 'Create {k} {k#variable|variables} + {s} Semantic', // B.153 PS-D4
+  'palette.semKeptN': '{n} Semantic made elsewhere {n#stays as it is|stay as they are}',
+  'palette.doneSem': ' · {s} Semantic', // B.153 PS-D7 꼬리
+  'palette.doneKept': ' · {n} Semantic kept',
+  'palette.darkStale': ' · Dark may be out of date', // B.153 PS-D8
+  'palette.gotoDark': 'Create Dark →',
   'op.palette': 'Brand palette',
   // IA v4 선택 탭(§4.1)
   'v4.selMany': '{name} + {k} more',
