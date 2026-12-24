@@ -1300,9 +1300,9 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
   - 그룹: "Deleted group “{name}” ({n} {n#variable|variables}) · {undo} to undo"(새 `del.doneGroup` — name = 그룹 **전체 경로** `node.path`(예 `color/gray`). 사이드바 줄 글은 끝 마디 `node.label`(gray)이지만 같은 끝 마디가 다른 경로에도 있을 수 있어 전체 경로로 알린다 — 사이드바 줄 툴팁 `title`과 같은 글).
   - 컬렉션: "Deleted collection “{name}” · {undo} to undo"(새 `del.doneCollection`).
   - 한 줄: "Variable deleted · {undo} to undo"(`del.done` 그대로).
-  - 꼬리: failed > 0이면 " · Couldn't delete {f}"(새 `del.failedTail`, ⚠ 모양). gone은 따로 알리지 않는다(이미 없는 것 — 결과 수에서 빠질 뿐). deleted = 0이고 컬렉션도 안 지웠고 failed > 0이면 `del.failed` "Couldn't delete — try again"(지금 키). 바뀐 것도 실패도 없으면(모두 이미 없음) Toast 없이 다시 읽기만. 빈 컬렉션을 지우면(deleted = 0 · collection 있음) `del.doneCollection`을 띄운다.
-- 쓰기 작업 등록: `OPS`에 `DELETE_VARIABLES_BULK` · `DELETE_COLLECTION`(`write: true` · `rereadOnError: true`(일부 지운 뒤 예외일 수 있어서) · 라벨 새 `op.delVars` "Delete variables" · 도착 변수 탭) — 다른 쓰기와의 서로 잠금은 지금처럼 `OPS[…].write` · `otherWriteOp` · `writeLockReason`이 맡는다. 메뉴를 열 때 `writeLockReason()`이 있으면 세 메뉴 항목과 한 줄 메뉴의 Delete를 `disabled` + `note`(사유 — `buildMenu`가 `aria-disabled` + 사유 글로 그림, 지금 복제 항목의 잠금과 같은 모양). 메뉴를 연 뒤 잠김이 생기면 누를 때 `writeLockReason`을 다시 보고 warning Toast(지금 `confirmDeleteVar` 첫 줄과 같음).
-- **결과 판정(`opReceived`):** `BULK_DELETED` — failed > 0 → 일부 실패(⚠), 그 밖 → 성공(✓)(`VARIABLES_DELETED` 갈래와 같은 꼴 — 최소화 중 작은 창 표시도 이것). §7 "플러그인 작업 직후" 다시 읽기는 **바뀐 것이 있을 때**(deleted > 0 또는 collection) 또는 바뀐 것 · 실패가 모두 없을 때(이미 없는 것을 지움 — 표를 맞추려고). 지금 한 줄 Delete 항목은 잠그지 않고 확인 팝업을 열 때 Toast로 막았으나, 확인 팝업이 없어지므로 메뉴에서 잠근다.
+  - 꼬리: failed > 0이면 " · Couldn't delete {f}"(새 `del.failedTail`, ⚠ 모양). gone은 따로 알리지 않는다(이미 없는 것 — 결과 수에서 빠질 뿐). deleted = 0이고 컬렉션도 안 지웠고 failed > 0이면 `del.failed` "Couldn't delete — try again"(지금 키). 바뀐 것도 실패도 없으면(모두 이미 없음) Toast 없이 다시 읽기만. **`ERROR{op: 'DELETE_VARIABLES_BULK' | 'DELETE_COLLECTION'}`**이면 `del.failed`(error 모양, 툴팁 = `explainError` 사유) — `onVarOpError`(지금 `DELETE_VARIABLE`만 받음)에 두 op를 더한다. `code: 'deleted'`는 쓰지 않는다(이미 없는 것은 gone으로 셈). 빈 컬렉션을 지우면(deleted = 0 · collection 있음) `del.doneCollection`을 띄운다.
+- 쓰기 작업 등록: `OPS`에 `DELETE_VARIABLES_BULK` · `DELETE_COLLECTION`(`write: true` · `rereadOnError: true`(일부 지운 뒤 예외일 수 있어서) · 라벨 새 `op.delVars` "Delete variables" · 도착 변수 탭) — 다른 쓰기와의 서로 잠금은 지금처럼 `OPS[…].write` · `otherWriteOp` · `writeLockReason`이 맡는다. 메뉴를 열 때 `writeLockReason()`이 있으면 세 메뉴 항목과 한 줄 메뉴의 Delete를 `disabled` + `note`(사유 — `buildMenu`가 `aria-disabled` + 사유 글로 그림, 지금 복제 항목의 잠금과 같은 모양). 메뉴를 연 뒤 잠김이 생기면 누를 때 `writeLockReason`을 다시 보고 warning Toast(지금 `confirmDeleteVar` 첫 줄과 같음). 지금 한 줄 Delete 항목은 잠그지 않고 확인 팝업을 열 때 Toast로 막았으나, 확인 팝업이 없어지므로 메뉴에서 잠근다.
+- **결과 판정(`opReceived`):** `BULK_DELETED` — failed > 0 → 일부 실패(⚠), 그 밖 → 성공(✓)(`VARIABLES_DELETED` 갈래와 같은 꼴 — 최소화 중 작은 창 표시도 이것). §7 "플러그인 작업 직후" 다시 읽기는 **바뀐 것이 있을 때**(deleted > 0 또는 collection) 또는 바뀐 것 · 실패가 모두 없을 때(이미 없는 것을 지움 — 표를 맞추려고).
 - 다 끝나면(성공 · 실패 · `ERROR` 모두) 고름을 푼다.
 
 **MD-D6 지운 뒤 남는 것 — 지금 한 개 지우기와 같다(새 처리 없음).**
@@ -1313,8 +1313,8 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 **MD-D7 지운 뒤 포커스.**
 - 여러 줄 · 한 줄: 지금 `focusAfterDelete`(§4.9 "삭제" — 같은 그룹의 다음 → 이전 → 오른쪽 첫 항목 → 빈 상태 · 검색 · 고른 컬렉션 순)를 쓰되, "다음"은 **지운 줄 가운데 화면 순서로 마지막 줄 L 바로 다음의 지우지 않은 줄이 L과 같은 그룹일 때 그 줄**, "이전"은 **첫 줄 F 바로 앞의 지우지 않은 줄이 F와 같은 그룹일 때 그 줄**이다(같은 그룹 조건은 지금처럼 남긴다 — 한 줄이면 L = F라 지금과 똑같다). 둘 다 아니면 오른쪽 첫 항목부터 지금 순서. 메뉴는 `focusElsewhere`로 닫는다(지금 Delete 항목과 같음).
 - 그룹: 지운 그룹이 사이드바에서 고른 그룹(`grpFilter`)이거나 그 아래였으면 `grpFilter = null`(그 컬렉션 "All variables"). 포커스는 지운 그룹이 들어 있던 컬렉션의 줄 — 그 컬렉션이 펴 있으면 `side:all:{id}`, 접혀 있으면 `side:col:{id}`(§4.9 "삭제"의 "사이드바의 고른 컬렉션 줄"과 같은 꼴 — 고르지 않고 ▸로 펴 둔 컬렉션이어도 그 컬렉션 줄. 사이드바 고름은 위 `grpFilter` 경우 말고는 바꾸지 않는다). 컬렉션에 변수가 하나도 남지 않으면 "이 컬렉션엔 변수가 없어요"(지금 빈 컬렉션 모습).
-- 컬렉션: 사이드바에서 그 컬렉션의 다음 컬렉션 줄 → 없으면 이전 컬렉션 줄 → 컬렉션이 하나도 남지 않으면 빈 상태의 [＋ Create variable](`#btnVarEmptyCreate` — §4.6 "빈 상태"). 지운 컬렉션이 고른 컬렉션이었으면, 보내기 **전에** 고른 컬렉션(`sideSel`)을 그 포커스 줄의 컬렉션(다음 → 이전)으로 바꾸고 `grpFilter = null`로 둔다 — 지금 `currentSel`은 고른 컬렉션이 사라지면 사이드바 **첫** 컬렉션을 고르므로 이 새 규칙이 먼저다(새 코드). 이 바꿈은 사용자 고름이 아니다 — §4.9 "기본 컬렉션"의 직접 고름 기억은 바꾸지 않는다(삭제 뒤 `revealVar`와 같은 취급). 지운 것이 실패하면(컬렉션이 남음) 바꾼 고름은 그대로 둔다(받아들임).
-- **판정 시점:** `BULK_DELETED`의 `deletedIds`(실제로 지운 변수 id — 컬렉션째면 그 안 변수 전부)가 모두 빠지고, 컬렉션째면 그 컬렉션도 빠진 `VAR_TABLE`이 온 뒤에 한다(지금 `afterTable.del`이 id 하나를 기다리는 것을 id 목록 · 컬렉션 id로 넓힌다 — 작업 종류 `rows` · `group` · `collection`을 함께 기억). 바뀐 것이 없으면(`deletedIds` 비고 `collection` 없음) 기다림을 바로 지운다 — 나중 표에서 포커스를 빼앗지 않게. `ERROR`가 와도 지운다.
+- 컬렉션: 사이드바에서 그 컬렉션의 다음 컬렉션 줄 → 없으면 이전 컬렉션 줄(지운 컬렉션이 고른 컬렉션이었으면 그 컬렉션을 고르며 `openOnlyCol`(VF-P1)로 펴고 `side:all:{id}`, 아니면 사이드바 고름 · 펼침을 바꾸지 않고 그 컬렉션이 펴 있으면 `side:all:{id}` · 접혀 있으면 `side:col:{id}`) → 컬렉션이 하나도 남지 않으면 빈 상태의 [＋ Create variable](`#btnVarEmptyCreate` — §4.6 "빈 상태"). 지운 컬렉션이 고른 컬렉션이었으면, 보내기 **전에** 고른 컬렉션(`sideSel`)을 그 포커스 줄의 컬렉션(다음 → 이전)으로 바꾸고 `grpFilter = null`로 둔다 — 지금 `currentSel`은 고른 컬렉션이 사라지면 사이드바 **첫** 컬렉션을 고르므로 이 새 규칙이 먼저다(새 코드). 이 바꿈은 사용자 고름이 아니다 — §4.9 "기본 컬렉션"의 직접 고름 기억은 바꾸지 않는다(삭제 뒤 `revealVar`와 같은 취급). 지운 것이 실패하면(컬렉션이 남음) 바꾼 고름은 그대로 둔다(받아들임).
+- **판정 시점:** `BULK_DELETED`의 `deletedIds`(실제로 지운 변수 id — 컬렉션째면 그 안 변수 전부)가 모두 빠지고, 컬렉션째면 그 컬렉션도 빠진 `VAR_TABLE`이 온 뒤에 한다(지금 `afterTable.del`이 id 하나를 기다리는 것을 id 목록 · 컬렉션 id로 넓힌다 — 작업 종류 `rows` · `group` · `collection`을 함께 기억). 바뀐 것이 없으면(`deletedIds` 비고 `collection` 없음) 기다림을 바로 지운다 — 나중 표에서 포커스를 빼앗지 않게. `ERROR`가 와도 지운다 — 그때 포커스는 메뉴를 닫은 `focusElsewhere` 자리 그대로(받아들임).
 
 **MD-D8 무료.** 지우기는 무료다(F7 — 이미 있는 변수를 다루는 일). 플러그인 Semantic 컬렉션 · 그 안 변수도 무료로 지운다. §6 변수 탭 무료 칸에 "여러 개 · 그룹 · 컬렉션 지우기"를 더한다.
 
@@ -9841,7 +9841,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] code: 여러 개 지우기(gone · failed 셈) · 컬렉션 지우기(안 변수 수) · `syncHiding` · 지운 것이 있을 때만 `commitUndo` 한 번 + 목 테스트
 - [ ] UI 고르기(MD-D1): Shift 범위 · ⌘/Ctrl 하나씩 · 기준 줄 · 수식키 클릭은 연결 · 칸 편집 안 함 · 글자 끌기 막기 · Shift+↑↓ · Esc 두 단계 · 고른 모양 · `aria-selected` · `aria-multiselectable` · 풀리는 때 · 남는 때
 - [ ] UI 메뉴(MD-D2 · MD-D3): 여러 줄 = Delete 하나 · 고르지 않은 줄 우클릭 = 고름 풀고 지금 메뉴 · 사이드바 그룹 · 컬렉션 메뉴 · All variables 메뉴 없음 · 잠금 사유
-- [ ] UI 확인 팝업 없앰(MD-D5) · 결과 Toast 네 가지 + 실패 꼬리 · `OPS` · `VAR_WRITE_OPS` · 포커스(MD-D7)
+- [ ] UI 확인 팝업 없앰(MD-D5) · 결과 Toast 네 가지 + 실패 꼬리 · ERROR Toast · `OPS`(`write` · `rereadOnError`) · 메뉴 잠금 · `opReceived` · 포커스(MD-D7)
 - [ ] i18n 새 키 · 없앤 키(`npm run verify:i18n`)
 - [ ] verify-bind-flow 블록: Shift · ⌘ 클릭 고름 → 우클릭 메뉴 항목 1개 → `DELETE_VARIABLES_BULK` 보냄 · 사이드바 메뉴 → `DELETE_COLLECTION` · 한 줄 Delete가 팝업 없이 `DELETE_VARIABLE` · 결과 Toast · 카드 안 카드 0
 - [ ] 4검사 · 스크린샷
