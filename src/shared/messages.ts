@@ -234,8 +234,15 @@ export interface DarkListRow {
   name: string;
   light: { name: string; hex: string };
   dark: { name: string; hex: string } | null;
-  state: 'calc' | 'user' | 'none';
+  /** skipped = 쓰임 모름 · pending = Dark로 쓸 모드 고르기 전(B.154 DU-D7 · DU-D8). */
+  state: 'calc' | 'user' | 'none' | 'skipped' | 'pending';
   stale?: boolean;
+  /** 역할 모양(B.154 DU-D8) — 플러그인 대상 · 팔레트 대상 · 날 색 · 쓰임 모름. */
+  kind: 'plugin' | 'palette' | 'raw' | 'unknown';
+  /** 팔레트 대상의 컬렉션 이름(Light 칸 둘째 줄). */
+  col?: string;
+  /** 표 낱말 · 대문자로 읽은 쓰임("Read as {use}"). */
+  readAs?: string;
 }
 
 /**
@@ -350,6 +357,8 @@ export type UiToCode = (
   | { type: 'GENERATE_LIGHT_MODE' }
   /** B.104 [별칭 맞추기](ia-v3 13.7 UA-D6). */
   | { type: 'FIX_USER_ALIASES' }
+  /** B.154 DU-D7 — Dark로 쓸 모드 고르기(모드 id) · null = 새 Dark 모드 더하기. */
+  | { type: 'PICK_DARK_MODE'; modeId: string | null }
 ) & { reqId?: number };
 
 /** code → UI 응답. */
@@ -410,7 +419,7 @@ export type CodeToUi = (
   | { type: 'CG_APPLY_FIXED'; reqId?: number; originalId: string; result: 'done' | 'restore' | 'gone' | 'deleteFail' }
   | { type: 'CG_MAP_VARS'; reqId?: number; vars: CgVarInfo[] }
   | { type: 'CG_THUMBS_RESULT'; reqId?: number; items: { id: string; png?: Uint8Array }[] } // png 없음 = 찍지 못함
-  | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[] }
+  | { type: 'DARK_LIST'; reqId?: number; hasSemantic: boolean; hasDarkMode: boolean; old: boolean; /** 어두운 기준(B.103 LS-D1). */ darkSource?: boolean; rows: DarkListRow[]; /** 후보가 여럿이고 고르기 전(B.154 DU-D7). */ pick?: { modes: { modeId: string; name: string }[] } }
   | { type: 'TEXT_STYLES_RESULT'; created: number; updated: number; bound: number; missing: string[]; notes: string[]; reqId?: number; applied?: number; applySkipped?: number; applyReasons?: Record<TextStyleApplySkipReason, number>; mainsApplied?: string[]; noRow?: number } // Phase C (notes=경고 아닌 알림)
   | { type: 'TEXT_STYLES_PREVIEW'; reqId: number; rows: { styleId: string; name: string; nodeIds: string[]; mainIds?: (string | null)[] }[]; skipReasons: Record<TextStyleSkipReason, number>; newKeys?: number }
   | { type: 'COLLECTIONS'; collections: CollectionInfo[] }
@@ -476,6 +485,10 @@ export type CodeToUi = (
       darkSource?: boolean;
       /** 실행 끝에 Semantic 기본 모드 이름을 Light로 바꿈(B.113 ML-D3 — UI는 읽지 않음). */
       renamed?: boolean;
+      /** B.154 — 고르기 전이라 아무것도 안 바꿈(DU-D7) · 날 색 바꾼 수(DU-D4) · 쓰임 모름 수(DU-D3). */
+      pickFirst?: true;
+      raw?: number;
+      skipped?: number;
       error?: string;
     }
   | {
@@ -490,8 +503,12 @@ export type CodeToUi = (
       scaleAdded?: number;
       modeCreated?: boolean;
       renamed?: boolean;
+      pickFirst?: true;
+      raw?: number;
       error?: string;
     }
+  /** B.154 DU-D7 — 모드 고르기 결과(error = dark.errAddMode 글). */
+  | { type: 'PICK_DARK_MODE_RESULT'; error?: string }
   /** B.104 [별칭 맞추기] 결과(UA-D6) — written = 쓴 역할 수 · added = 새 Global 스텝 수. */
   | { type: 'USER_ALIAS_RESULT'; written: number; added: number; error?: string }
   | { type: 'DELETED_UNBOUND'; reqId: number; unbound: number; failed: number; failReasons: Record<string, number> }

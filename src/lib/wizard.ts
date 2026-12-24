@@ -125,6 +125,11 @@ export function makeCreatedText(c: { g: number; r: number }, isPaid: boolean): s
   return c.r > 0 ? t('make.done.semOnly', { r: c.r }) : '';
 }
 
+/** B.154 DU-D9 꼬리 — " · {p} raw colors pointed to Global" · " · {s} skipped — use unknown"(있을 때만, 차례로). */
+export function darkTailText(r: { raw?: number; skipped?: number }): string {
+  return (r.raw ? t('dark.rawPart', { p: r.raw }) : '') + (r.skipped ? t('dark.skippedPart', { s: r.skipped }) : '');
+}
+
 /** 다크 결과(`DARK_MODE_RESULT`에서 거절 · needMigrate를 뺀 것) — 결과 글을 만드는 데 쓰는 필드만. */
 export interface DarkResultLike {
   filled: number;
@@ -133,6 +138,9 @@ export interface DarkResultLike {
   modeCreated?: boolean;
   scaleAdded?: number;
   migrated?: { moved: number; added: number };
+  /** B.154 DU-D9 — 날 색을 Global로 바꾼 수 · 쓰임 모름으로 건너뛴 수. */
+  raw?: number;
+  skipped?: number;
 }
 
 /**
@@ -142,13 +150,14 @@ export interface DarkResultLike {
 export function darkResultText(r: DarkResultLike): { text: string; cls: 'ok' | 'warn'; tip?: string } {
   const keptPart = r.kept > 0 ? t('dark.keptPart', { k: r.kept }) : '';
   const scalePart = r.scaleAdded ? t('dark.scalePart', { g: r.scaleAdded }) : '';
+  const tail = darkTailText(r);
   let cls: 'ok' | 'warn' = 'ok';
   let body: string;
   if (r.targets === 0) {
-    body = t('dark.nothing');
+    body = r.skipped ? t('dark.onlyUnknown', { s: r.skipped }) : t('dark.nothing'); // B.154 DU-D9
     cls = 'warn';
-  } else if (r.filled === 0) body = t('dark.upToDate', { scalePart, keptPart });
-  else body = t('dark.doneFill', { modePart: r.modeCreated ? t('dark.modeAddedShort') : '', n: r.filled, scalePart, keptPart });
+  } else if (r.filled === 0) body = t('dark.upToDate', { scalePart, keptPart }) + tail;
+  else body = t('dark.doneFill', { modePart: r.modeCreated ? t('dark.modeAddedShort') : '', n: r.filled, scalePart, keptPart }) + tail;
   const m = r.migrated;
   if (!m) return { text: body, cls };
   const head = t('dark.migrated', { a: m.moved, addedPart: m.added > 0 ? t('dark.migratedAdded', { g: m.added }) : '' });

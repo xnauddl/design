@@ -6041,6 +6041,89 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   await p.close();
 }
 
+/* ---------- 40c B.154 Dark 대상 넓히기(ia-v4 §2.23 DU-D7 · DU-D8 · DU-D9) — 고르기 띠 · 줄 안내 · 팔레트 두 줄 · Skipped · 결과 꼬리 ---------- */
+{
+  const p = await open(560, null);
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'paid', unlimited: true, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  const L = (name, hex) => ({ name, hex });
+  const ROWS = [
+    { name: 'color/background/default', kind: 'plugin', light: L('color/gray/0', '#FFFFFF'), dark: L('color/gray/950', '#0A0A0A'), state: 'calc' },
+    { name: 'color/background/raw', kind: 'raw', light: L('#F4F6FA', '#F4F6FA'), dark: null, state: 'none' },
+    { name: 'color/Background/subtle', kind: 'plugin', readAs: 'background', light: L('color/gray/50', '#F7F7F8'), dark: L('color/gray/900', '#18181B'), state: 'calc' },
+    { name: 'color/icon/subtle', kind: 'palette', col: 'Brand Primitives 2024 (legacy)', light: L('blue/400', '#60A5FA'), dark: null, state: 'none' },
+    { name: 'color/Primary', kind: 'unknown', light: L('color/blue/500', '#3B82F6'), dark: L('color/blue/500', '#3B82F6'), state: 'skipped' },
+  ];
+  const reply = async (extra) => {
+    const rq = (await sent(p, 'READ_DARK_LIST')).at(-1);
+    await recv(p, { type: 'DARK_LIST', reqId: rq.reqId, hasSemantic: true, hasDarkMode: true, old: false, rows: ROWS, ...extra });
+    await p.waitForTimeout(30);
+  };
+  const reread = async () => { await p.evaluate(() => { document.getElementById('tabbtn-select').click(); document.getElementById('tabbtn-tools').click(); }); await p.waitForTimeout(30); };
+  await reply({});
+  const rowInfo = await p.$$eval('#darkList .dk-row', (rs) => rs.map((r) => ({ hint: r.querySelector('.dk-hint')?.textContent ?? '', tip: r.querySelector('.dk-hint')?.title ?? '', muted: !!r.querySelector('.dk-hint.muted'), two: [...r.querySelectorAll('.dk-l .dk-two > span')].map((x) => x.textContent), tag: r.querySelector('.dk-tag')?.textContent ?? '', dark: r.querySelector('.dk-d')?.textContent ?? '', h: Math.round(r.getBoundingClientRect().height), aria: r.getAttribute('aria-label') })));
+  check('40c 띠 수 — none 줄만(플러그인 · 팔레트 · 날 색), skipped 빼고 2', (await p.textContent('#darkNotice')) === '2 Semantic without Dark — press “Create Dark”', await p.textContent('#darkNotice'));
+  check('40c 안내 — 날 색 · 읽은 쓰임(회색) · 팔레트 None · 쓰임 모름, 해당 없는 줄은 없음', JSON.stringify(rowInfo.map((r) => r.hint)) === JSON.stringify(['', 'Raw color — uses same-color Global step', 'Read as background', 'Your palette — Dark points to a Global step', 'Use unknown — add /background/ or /text/']) && rowInfo[2].muted && !rowInfo[1].muted, JSON.stringify(rowInfo.map((r) => r.hint)));
+  check('40c 안내 툴팁 — 전체 글', rowInfo[1].tip === 'Raw color — first points to a same-color Global step' && rowInfo[4].tip === 'Use unknown — rename to color/background/… or color/text/…');
+  check('40c 팔레트 줄 — Light 칸 두 줄(U 이름 · 컬렉션)', JSON.stringify(rowInfo[3].two) === JSON.stringify(['blue/400', 'Brand Primitives 2024 (legacy)']), JSON.stringify(rowInfo[3].two));
+  check('40c 쓰임 모름 줄 — Skipped · Dark 칸 비움 · aria에 안내', rowInfo[4].tag === 'Skipped' && rowInfo[4].dark === '' && rowInfo[4].aria.includes('Use unknown'), JSON.stringify(rowInfo[4]));
+  check('40c 안내 없는 줄 높이 32 · 안내 줄은 늘어남', rowInfo[0].h === 32 && rowInfo[1].h > 32, rowInfo.map((r) => r.h).join(','));
+  check('40c 아래 줄 "{s} skipped"', (await visible(p, '#darkSkippedN')) && (await p.textContent('#darkSkippedN')) === '1 skipped');
+  const cut = await p.evaluate(() => [...document.querySelectorAll('#toolDark .dk-hint, #toolDark .dk-l .dk-two > span, #darkSkippedN')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+  check('40c 폭 560 — 안내 · 팔레트 두 줄 · skipped 잘리지 않음', cut.length === 0, JSON.stringify(cut));
+  check('40c 카드 안 카드 0 — 안내 줄', (await nestedCards(p)).length === 0, JSON.stringify(await nestedCards(p)));
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b154-rows.png` : '/dev/null' }).catch(() => {});
+  // 결과 꼬리
+  await p.click('#btnGenDark');
+  const g1 = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: g1.reqId, filled: 2, kept: 0, targets: 4, raw: 1, skipped: 1 });
+  await p.waitForTimeout(30);
+  check('40c 결과 꼬리 — raw · skipped', (await toastText(p)) === 'Dark connected for 2 Semantic · 1 raw color pointed to Global · 1 skipped — use unknown', await toastText(p));
+  await reread();
+  await reply({});
+  await p.click('#btnGenDark');
+  const g2 = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: g2.reqId, filled: 0, kept: 0, targets: 0, skipped: 3 });
+  await p.waitForTimeout(30);
+  check('40c 쓰임 모름뿐 → dark.onlyUnknown 경고', (await toastText(p)) === 'Use unknown for all 3 Semantic — rename them' && (await toastTone(p)) === 'warning', await toastText(p));
+  // 고르기 띠
+  await reread();
+  const PEND = ROWS.map((r) => ({ ...r, dark: null, state: r.kind === 'unknown' ? 'skipped' : 'pending' }));
+  await reply({ rows: PEND, pick: { modes: [{ modeId: 'm:2', name: 'Dark mode' }, { modeId: 'm:3', name: 'Night' }] } });
+  const links = await p.$$eval('#darkNotice .dn-links button', (bs) => bs.map((b) => b.textContent));
+  check('40c 고르기 띠 — dark.pickMode · 후보마다 Use · Add a new Dark mode', (await p.textContent('#darkNotice > div')) === 'Semantic has 2 dark modes — which one is Dark?' && JSON.stringify(links) === JSON.stringify(['Use “Dark mode”', 'Use “Night”', 'Add a new Dark mode']), JSON.stringify(links));
+  const pend = await p.$$eval('#darkList .dk-row', (rs) => rs.map((r) => (r.querySelector('.dk-d')?.textContent ?? '') + '|' + (r.querySelector('.dk-tag')?.textContent ?? '')));
+  check('40c 고르기 전 줄 — Dark 칸 · 상태 칸 비움(쓰임 모름만 Skipped)', JSON.stringify(pend) === JSON.stringify(['|', '|', '|', '|', '|Skipped']), JSON.stringify(pend));
+  check('40c 고르기 전 — [Create Dark] 잠그지 않음', !(await locked(p, '#btnGenDark')));
+  await p.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/b154-pick.png` : '/dev/null' }).catch(() => {});
+  await p.click('#btnGenDark');
+  const g3 = (await sent(p, 'GENERATE_DARK_MODE')).at(-1);
+  await recv(p, { type: 'DARK_MODE_RESULT', reqId: g3.reqId, filled: 0, kept: 0, targets: 0, pickFirst: true });
+  await p.waitForTimeout(30);
+  check('40c 고르기 전 실행 → 경고 Toast dark.pickFirst', (await toastText(p)) === 'Pick which mode is Dark first' && (await toastTone(p)) === 'warning', await toastText(p));
+  const rd = await count(p, 'READ_DARK_LIST');
+  await p.click('#darkNotice .dn-links button:nth-child(2)');
+  const pk = (await sent(p, 'PICK_DARK_MODE')).at(-1);
+  check('40c Use “Night” → PICK_DARK_MODE{modeId}', pk && pk.modeId === 'm:3' && pk.reqId != null, JSON.stringify(pk));
+  await recv(p, { type: 'PICK_DARK_MODE_RESULT', reqId: pk.reqId });
+  await p.waitForTimeout(40);
+  check('40c 고른 뒤 — Dark 목록 다시 읽기', (await count(p, 'READ_DARK_LIST')) > rd);
+  await reply({ rows: PEND });
+  await p.click('#darkNotice .dn-links button:last-child').catch(() => {});
+  await reread();
+  await reply({ rows: PEND, pick: { modes: [{ modeId: 'm:2', name: 'Dark mode' }, { modeId: 'm:3', name: 'Night' }] } });
+  await p.click('#darkNotice .dn-links button:last-child');
+  const pk2 = (await sent(p, 'PICK_DARK_MODE')).at(-1);
+  check('40c Add a new Dark mode → PICK_DARK_MODE{modeId: null}', pk2.modeId === null);
+  await recv(p, { type: 'PICK_DARK_MODE_RESULT', reqId: pk2.reqId, error: "Couldn't add Dark mode — Your Figma plan may not allow more modes" });
+  await p.waitForTimeout(30);
+  check('40c 모드 더하기 실패 → 경고 Toast', (await toastText(p)).startsWith("Couldn't add Dark mode") && (await toastTone(p)) === 'warning', await toastText(p));
+  await p.close();
+}
+
 /* ---------- B.32 만들기 화면 글자 기본 꺼짐(ia-v4 §4.3 "글자 기본 꺼짐" · 텍스트 스타일 탭 "기본 끔" · §2.7 키보드 "Space는 마지막 포커스가 키보드로 왔을 때만") ---------- */
 {
   const T32 = [

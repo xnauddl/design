@@ -9,7 +9,7 @@ import { ensureOwnedCollection, ownedCollection } from './collectionRoles';
 import { isManualVar } from './variables';
 import { scopesOf } from './hiddenScopes';
 import { scopeForSemanticRole, scopesForType, type ScopeName } from './tokens';
-import { DARK_MODE_NAME, DARK_PICK_KEY, findModeByName } from './themeApply';
+import { DARK_PICK_KEY, darkModeIn } from './themeApply';
 
 export const PALETTE_ROLE_KEY = 'dsl.paletteRole';
 
@@ -55,7 +55,7 @@ function pickedModes(v: Variable): Set<string> {
 export async function applyPaletteSemantics(map: Record<string, string>, targetOf: (globalName: string) => Promise<{ id: string; v: Variable | null } | null>, preview: boolean): Promise<PaletteSemResult> {
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   let sem = ownedCollection(cols, 'semantic');
-  const darkMode = !!sem && !!findModeByName(sem.modes, DARK_MODE_NAME, sem.defaultModeId);
+  const darkMode = !!sem && !!darkModeIn(sem); // B.154 DU-D6 — Dark로 쓸 모드(후보 포함)
   const byName = new Map<string, Variable>();
   if (sem) for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === sem.id && !byName.has(v.name)) byName.set(v.name, v);
   const out: PaletteSemResult = { made: 0, changed: 0, same: 0, kept: [], darkMode };

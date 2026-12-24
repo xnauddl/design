@@ -473,10 +473,17 @@ export interface ExistingVar {
   modes: Record<string, ImportValue>;
 }
 /** 플러그인 컬렉션의 모드(이름 · 키). 컬렉션이 없으면 null. */
-export interface ExistingCollections {
-  global: { modes: { key: string; name: string }[]; defaultKey: string } | null;
-  semantic: { modes: { key: string; name: string }[]; defaultKey: string } | null;
+export interface ExistingColInfo {
+  modes: { key: string; name: string }[];
+  defaultKey: string;
 }
+export interface ExistingCollections {
+  global: ExistingColInfo | null;
+  /** darkKey = Dark로 쓸 모드(`darkModeOf` — B.154 DU-D6) · darkPending = 후보 여럿, 고르기 전. */
+  semantic: (ExistingColInfo & { darkKey?: string; darkPending?: true }) | null;
+}
+/** Dark 후보 낱말(B.154 DU-D6 — themeApply `darkModeCandidates`와 같음). */
+const DARK_WORD_RE = /dark|night|dim/i;
 export type ImportGroup = 'new' | 'diff' | 'same' | 'bad';
 export interface ImportRow {
   id: string;
@@ -546,8 +553,31 @@ export function classifyImport(parsed: Pick<ParsedImport, 'items' | 'fields'>, e
     if (it.declared && it.declared !== k) return { reason: { key: 'import.rsAliasType', vars: { target } } };
     return { kind: k };
   };
-  const modeName = (tier: ImportTier, key: string): string => cols[tier]?.modes.find((m) => exportModeKey(m.name) === key)?.name ?? capMode(key);
-  const modeKeyOf = (tier: ImportTier, key: string): string | undefined => cols[tier]?.modes.find((m) => exportModeKey(m.name) === key)?.key;
+  /** 세트 모드 키 → 지금 모드. Semantic `dark` 세트는 Dark로 쓸 모드(B.154 DU-D6). */
+  const modeOf = (tier: ImportTier, key: string): { key: string; name: string } | undefined => {
+    const c = cols[tier];
+    if (!c) return undefined;
+    const dk = tier === 'semantic' ? cols.semantic?.darkKey : undefined;
+    if (dk && key === 'dark') return c.modes.find((m) => m.key === dk);
+    return c.modes.find((m) => exportModeKey(m.name) === key);
+  };
+  const modeName = (tier: ImportTier, key: string): string => modeOf(tier, key)?.name ?? capMode(key);
+  const modeKeyOf = (tier: ImportTier, key: string): string | undefined => modeOf(tier, key)?.key;
+  // B.154 DU-D6 — 고르기 전이면 Semantic `dark` 세트 · 새 모드를 만들 dark/night/dim 세트 줄은 Can't(모드를 더하지 않음).
+  const pendingDark = (it: ImportItem): boolean =>
+    !!cols.semantic?.darkPending && it.tier === 'semantic' && !!it.mode && (it.mode === 'dark' || (!modeOf('semantic', it.mode) && DARK_WORD_RE.test(it.mode)));
+  // 한 모드에 두 세트 — 정해진 모드 이름과 맞는 세트가 있으면 그 세트가 맡고, `dark` 세트의 같은 이름 줄은 Can't(rsSameMode).
+  const sameModeNames = new Set<string>();
+  let sameModeName = '';
+  {
+    const dk = cols.semantic?.darkKey;
+    const dmode = dk ? cols.semantic?.modes.find((m) => m.key === dk) : undefined;
+    const mk = dmode ? exportModeKey(dmode.name) : '';
+    if (dmode && mk !== 'dark') {
+      sameModeName = dmode.name;
+      for (const it of parsed.items) if (it.tier === 'semantic' && it.mode === mk && !it.bad) sameModeNames.add(it.name);
+    }
+  }
   const idByName = new Map<string, string>();
   for (const it of parsed.items) if (!it.mode && !it.bad && !it.fieldAlias && !idByName.has(it.name)) idByName.set(it.name, it.id);
 
@@ -562,6 +592,8 @@ export function classifyImport(parsed: Pick<ParsedImport, 'items' | 'fields'>, e
     if (it.bad) { rows.push({ ...base, reason: it.bad }); continue; }
     const ac = aliasCheck(it);
     if (ac.reason) { rows.push({ ...base, reason: ac.reason }); continue; }
+    if (pendingDark(it)) { rows.push({ ...base, modeName: null, reason: { key: 'import.rsPickDark' } }); continue; }
+    if (it.tier === 'semantic' && it.mode === 'dark' && sameModeNames.has(it.name)) { rows.push({ ...base, reason: { key: 'import.rsSameMode', vars: { mode: sameModeName } } }); continue; }
     const kind = ac.kind ?? null;
     if (it.value?.t === 'alias') {
       const tgt = findExisting(it.value.target);

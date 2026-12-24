@@ -3054,6 +3054,8 @@
     "wizard.seq.darkMigrate": "Dark needs updating \u2014 press \u201CCreate Dark\u201D in Tools",
     "wizard.seq.darkNoTarget": "Skipped \u2014 create Semantic variables first",
     "wizard.seq.darkNothing": "No Semantic color points to a Global",
+    "wizard.seq.darkPickFirst": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
+    // B.154 DU-D7
     "wizard.seq.textStyles": "{created} new \xB7 {updated} updated",
     "wizard.seq.textStylesLinked": " \xB7 connected to {a} text {a#layer|layers}",
     "wizard.seq.textStylesMissing": " \xB7 {k} to check",
@@ -3844,6 +3846,9 @@
     "tools.darkNoneTip": "\u201CCreate Dark\u201D connects it",
     "tools.darkStaleTip": "Light changed, so it connects again",
     "tools.darkNoLink": "No Dark connection",
+    "tools.darkSkipped": "Skipped",
+    // B.154 DU-D8
+    "tools.darkSkippedN": "{s} skipped",
     "tools.darkRowAria": "{name} \xB7 Light {light} \xB7 Dark {dark} \xB7 {state}",
     "tools.darkReadFail": "Couldn't read Dark connections",
     "tools.darkRefreshFail": "Couldn't refresh Dark connections",
@@ -4107,6 +4112,7 @@
     "op.extract": "Read values",
     "op.dark": "Create Dark",
     "op.light": "Create Light",
+    "op.pickDarkMode": "Pick Dark mode",
     "op.aliasFix": "Match aliases",
     "op.textStyles": "Create text styles",
     "op.stv": "Styles to variables",
@@ -4308,6 +4314,21 @@
     "dark.errLightOld": "Move the old setup with \u201CCreate Dark\u201D first",
     "dark.errNotDarkSource": "Default mode isn't dark \u2014 use \u201CCreate Dark\u201D",
     "dark.errDarkSource": "Default mode is dark \u2014 run \u201CCreate Light\u201D first",
+    // B.154 Dark 대상 넓히기(ia-v4 §2.23 DU-D7 · DU-D8 · DU-D9)
+    "dark.pickMode": "Semantic has {n} dark modes \u2014 which one is Dark?",
+    "dark.useMode": "Use \u201C{mode}\u201D",
+    "dark.addMode": "Add a new Dark mode",
+    "dark.pickFirst": "Pick which mode is Dark first",
+    "dark.hintUnknown": "Use unknown \u2014 add /background/ or /text/",
+    "dark.hintUnknownTip": "Use unknown \u2014 rename to color/background/\u2026 or color/text/\u2026",
+    "dark.hintRaw": "Raw color \u2014 uses same-color Global step",
+    "dark.hintRawTip": "Raw color \u2014 first points to a same-color Global step",
+    "dark.hintPalette": "Your palette \u2014 Dark points to a Global step",
+    "dark.hintReadAs": "Read as {use}",
+    "dark.rawPart": " \xB7 {p} raw {p#color|colors} pointed to Global",
+    "dark.skippedPart": " \xB7 {s} skipped \u2014 use unknown",
+    "dark.onlyUnknown": "Use unknown for all {s} Semantic \u2014 rename them",
+    "list.aliasFixPickMode": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
     // 만들기 › 타이포(텍스트 스타일)
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
     "unused.title": "Find unused variables",
@@ -4438,6 +4459,10 @@
     "import.rsAlias": "Points to \u201C{target}\u201D \u2014 not found",
     "import.rsAliasType": "Points to \u201C{target}\u201D \u2014 different type",
     "import.rsNoBase": "Not in the base set",
+    "import.rsPickDark": "Pick Dark mode first",
+    // B.154 DU-D6
+    "import.rsPickDarkTip": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
+    "import.rsSameMode": "Another set already fills \u201C{mode}\u201D",
     "import.rsKind": "Type differs \u2014 {file} in file, {now} now",
     "import.rsTaken": "\u201C{name}\u201D already holds another value",
     "import.errJson": "Couldn't read JSON \u2014 {detail}",
@@ -16442,7 +16467,7 @@
   }
   function isInverseRoleName(name) {
     var _a;
-    const last = (_a = name.split("/").pop()) != null ? _a : "";
+    const last = ((_a = name.split("/").pop()) != null ? _a : "").toLowerCase();
     return last === "inverse" || last.startsWith("inverse-");
   }
   function isDisabledRoleName(name) {
@@ -16494,9 +16519,30 @@
     const db = p.c * Math.sin(ar) - q.c * Math.sin(br);
     return Math.sqrt((p.l - q.l) ** 2 + da * da + db * db);
   }
+  var USE_WORDS = {
+    background: "background",
+    bg: "background",
+    surface: "background",
+    text: "text",
+    fg: "text",
+    foreground: "text",
+    icon: "icon",
+    border: "border",
+    stroke: "border",
+    outline: "border",
+    shadow: "shadow"
+  };
   function useOfRoleName(name) {
+    const parts = name.split("/").map((p) => p.trim().toLowerCase());
+    if (parts[0] === "color") parts.shift();
+    for (const p of parts) if (Object.prototype.hasOwnProperty.call(USE_WORDS, p)) return USE_WORDS[p];
+    return void 0;
+  }
+  function readAsOfRoleName(name) {
+    const use = useOfRoleName(name);
+    if (!use) return void 0;
     const parts = name.split("/");
-    return parts.length >= 3 && parts[0] === "color" ? parts[1] : void 0;
+    return parts.length >= 3 && parts[0] === "color" && parts[1] === use ? void 0 : use;
   }
   function circularMean(items) {
     let x = 0;
@@ -16605,11 +16651,62 @@
     const key = name.trim().toLowerCase();
     return modes.find((m) => m.modeId !== exceptModeId && m.name.trim().toLowerCase() === key);
   }
+  var DARK_MODE_KEY = "dsl.darkMode";
+  var DARK_WORD_RE = /dark|night|dim/i;
+  function colData(c, key) {
+    try {
+      const fn = c.getPluginData;
+      return typeof fn === "function" ? fn.call(c, key) || "" : "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function darkModeCandidates(semantic) {
+    return semantic.modes.filter((m) => m.modeId !== semantic.defaultModeId && DARK_WORD_RE.test(m.name)).map((m) => ({ modeId: m.modeId, name: m.name }));
+  }
+  function darkModeOf(semantic) {
+    const exact = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    if (exact) return exact;
+    const picked = colData(semantic, DARK_MODE_KEY);
+    if (picked) {
+      const m = semantic.modes.find((x) => x.modeId === picked && x.modeId !== semantic.defaultModeId);
+      if (m) return { modeId: m.modeId, name: m.name };
+    }
+    const c = darkModeCandidates(semantic);
+    if (c.length === 1) return c[0];
+    return c.length > 1 ? "pending" : void 0;
+  }
+  function darkModeIn(semantic) {
+    const p = semantic ? darkModeOf(semantic) : void 0;
+    return p && p !== "pending" ? p : void 0;
+  }
   function ensureDarkMode(collection) {
-    const existing = findModeByName(collection.modes, DARK_MODE_NAME, collection.defaultModeId);
-    if (existing) return { modeId: existing.modeId, created: false };
+    const p = darkModeOf(collection);
+    if (p === "pending") throw new Error(t("dark.pickFirst"));
+    if (p) return { modeId: p.modeId, created: false };
     const modeId = collection.addMode(DARK_MODE_NAME);
     return { modeId, created: true };
+  }
+  async function pickDarkMode(modeId) {
+    var _a;
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const semantic = ownedCollection(cols, "semantic");
+    if (!semantic) return { changed: false, error: t("dark.errNoCol") };
+    if (modeId === null) {
+      if (findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId)) return { changed: false };
+      try {
+        ensureOwnedCollection(cols, "semantic");
+        semantic.addMode(DARK_MODE_NAME);
+        return { changed: true };
+      } catch (e) {
+        const why = e instanceof Error ? e.message : String(e);
+        return { changed: false, error: t("dark.errAddMode", { why: why || t("dark.errAddModePlan") }) };
+      }
+    }
+    if (!darkModeCandidates(semantic).some((m) => m.modeId === modeId)) return { changed: false };
+    ensureOwnedCollection(cols, "semantic");
+    (_a = semantic.setPluginData) == null ? void 0 : _a.call(semantic, DARK_MODE_KEY, modeId);
+    return { changed: true };
   }
   function globalDarkMode(global) {
     return global ? findModeByName(global.modes, DARK_MODE_NAME, global.defaultModeId) : void 0;
@@ -16650,7 +16747,7 @@
   function recordImportedDark(v, semantic, modeId) {
     var _a, _b;
     if (v.resolvedType !== "COLOR" || modeId === semantic.defaultModeId) return;
-    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    const dm = darkModeIn(semantic);
     if (!dm || dm.modeId !== modeId) return;
     const rec = pruneRecord(readDarkPick(v), new Set(semantic.modes.map((m) => m.modeId)));
     rec[modeId] = { l: (_a = cellKey(v.valuesByMode[semantic.defaultModeId])) != null ? _a : "", d: (_b = cellKey(v.valuesByMode[modeId])) != null ? _b : "", by: "user" };
@@ -16685,23 +16782,54 @@
   function opaqueColor(raw) {
     return isColor(raw) && (typeof raw.a !== "number" || raw.a >= 1);
   }
-  function collectTargets(semantic, global, vars, kind = "dark") {
-    if (!global) return [];
+  function isDarkDirection(r, Lraw, dm) {
+    const mark = getData(r, UA_DARK_KEY);
+    if (!mark) return false;
+    if (isVariableAlias(Lraw) && Lraw.id === mark) return true;
+    const rec = dm ? readDarkPick(r)[dm.modeId] : void 0;
+    return !!rec && rec.by === "user" && rec.d === `alias:${mark}`;
+  }
+  function classifyRoles(cols, semantic, global, vars) {
+    const owned = ownedIds(cols);
+    let tiers = null;
+    const colById = new Map(cols.map((c) => [c.id, c]));
     const byId = new Map(vars.map((v) => [v.id, v]));
-    const pre = [];
+    const dm = darkModeIn(semantic);
+    const out = [];
     for (const r of vars) {
       if (r.variableCollectionId !== semantic.id || r.resolvedType !== "COLOR" || skipManual(r)) continue;
       const L = r.valuesByMode[semantic.defaultModeId];
+      const use = useOfRoleName(r.name);
+      if (isColor(L)) {
+        out.push({ r, kind: "raw", g: null, hex: rgbToHex(L), alpha: typeof L.a === "number" ? L.a : 1, use });
+        continue;
+      }
       if (!isVariableAlias(L)) continue;
       const g = byId.get(L.id);
-      if (!g || g.variableCollectionId !== global.id || g.resolvedType !== "COLOR") continue;
-      const gv = g.valuesByMode[global.defaultModeId];
-      if (!isColor(gv)) continue;
-      const alpha = typeof gv.a === "number" ? gv.a : 1;
-      const hex = rgbToHex(gv);
-      const inp = { use: useOfRoleName(r.name), inverse: isInverseRoleName(r.name), brand: isBrandRoleName(r.name), alpha, hex, disabled: isDisabledRoleName(r.name) };
+      if (!g || g.resolvedType !== "COLOR") continue;
+      if (global && g.variableCollectionId === global.id) {
+        const gv = g.valuesByMode[global.defaultModeId];
+        if (!isColor(gv)) continue;
+        out.push({ r, kind: "plugin", g, hex: rgbToHex(gv), alpha: typeof gv.a === "number" ? gv.a : 1, use });
+        continue;
+      }
+      if (owned.has(g.variableCollectionId)) continue;
+      if (!tiers) tiers = collectionTiers(cols, vars);
+      if (tiers.get(g.variableCollectionId) !== 1) continue;
+      const uCol = colById.get(g.variableCollectionId);
+      if (!uCol || !singleColor(g, uCol) || isDarkDirection(r, L, dm)) continue;
+      const uv = g.valuesByMode[uCol.defaultModeId];
+      out.push({ r, kind: "palette", g, uCol, hex: rgbToHex(uv), alpha: typeof uv.a === "number" ? uv.a : 1, use });
+    }
+    return out.sort((a, b) => cmpStr3(a.r.name, b.r.name));
+  }
+  function collectTargets(cols, semantic, global, vars, kind = "dark") {
+    const pre = [];
+    for (const x of classifyRoles(cols, semantic, global, vars)) {
+      if (!x.use || !x.g || x.kind === "raw" || kind === "light" && x.kind !== "plugin") continue;
+      const inp = { use: x.use, inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex, disabled: isDisabledRoleName(x.r.name) };
       const rule = kind === "light" ? lightRuleOf(inp) : darkRuleOf(inp);
-      pre.push({ r, g, ls: lightStepOf(g.name, hex), rule, hex, alpha });
+      pre.push({ r: x.r, g: x.g, kind: x.kind, ls: lightStepOf(x.g.name, x.hex), rule, hex: x.hex, alpha: x.alpha, inp });
     }
     const surfRule = kind === "light" ? "L3" : "3";
     const dir = kind === "light" ? 1 : -1;
@@ -16709,20 +16837,18 @@
       (p, q) => dir * (hexToOklch(p).l - hexToOklch(q).l) || cmpStr3(p, q)
     );
     return pre.map((x) => {
-      const inp = { use: useOfRoleName(x.r.name), inverse: isInverseRoleName(x.r.name), brand: isBrandRoleName(x.r.name), alpha: x.alpha, hex: x.hex, disabled: isDisabledRoleName(x.r.name) };
       const k = x.rule === surfRule ? surf.indexOf(x.hex) : 0;
-      const target = kind === "light" ? lightTargetFor(inp, k) : darkTargetFor(inp, k);
-      return { r: x.r, g: x.g, ls: x.ls, rule: x.rule, target, floor: target === null ? 0 : contrastFloorOf(inp, kind) };
+      const target = kind === "light" ? lightTargetFor(x.inp, k) : darkTargetFor(x.inp, k);
+      return { r: x.r, g: x.g, kind: x.kind, ls: x.ls, rule: x.rule, target, floor: target === null ? 0 : contrastFloorOf(x.inp, kind), hex: x.hex, alpha: x.alpha };
     }).sort((a, b) => cmpStr3(a.r.name, b.r.name));
   }
-  function darkSourceOf(semantic, global, vars) {
-    if (!semantic || !global || globalDarkMode(global)) return false;
+  var pluginOnly = (tgs) => tgs.filter((tg) => tg.kind === "plugin");
+  function darkSourceOf(cols, semantic, global, vars) {
+    if (!semantic || globalDarkMode(global)) return false;
     const ls = /* @__PURE__ */ new Map();
-    for (const tg of collectTargets(semantic, global, vars)) {
-      const gv = tg.g.valuesByMode[global.defaultModeId];
-      const alpha = typeof gv.a === "number" ? gv.a : 1;
-      const hex = rgbToHex(gv);
-      if (isDarkSourceBg({ use: useOfRoleName(tg.r.name), alpha, hex })) ls.set(tg.g.id, hexToOklch(hex).l);
+    for (const x of classifyRoles(cols, semantic, global, vars)) {
+      if (!x.use) continue;
+      if (isDarkSourceBg({ use: x.use, alpha: x.alpha, hex: x.hex })) ls.set(x.g ? x.g.id : `raw:${x.hex}`, hexToOklch(x.hex).l);
     }
     return isDarkSourceL([...ls.values()]);
   }
@@ -16826,17 +16952,18 @@
   }
   function countDarkUnfilled(cols, vars) {
     const semantic = ownedCollection(cols, "semantic");
-    if (!semantic || semantic.modes.length < 2) return 0;
+    if (!semantic || semantic.modes.length < 2 || !darkModeIn(semantic)) return 0;
     const global = ownedCollection(cols, "global");
     const modeIds = new Set(semantic.modes.map((m) => m.modeId));
     const others = semantic.modes.map((m) => m.modeId).filter((m) => m !== semantic.defaultModeId);
     let n = 0;
-    for (const tg of collectTargets(semantic, global, vars)) {
-      const L = cellKey(tg.r.valuesByMode[semantic.defaultModeId]);
-      const rec = readDarkPick(tg.r);
+    for (const x of classifyRoles(cols, semantic, global, vars)) {
+      if (!x.use) continue;
+      const L = cellKey(x.r.valuesByMode[semantic.defaultModeId]);
+      const rec = readDarkPick(x.r);
       const recorded = Object.entries(rec).some(([to, e]) => modeIds.has(to) && !!e && (e.by === "user" || e.by === "calc" && e.l === L));
       if (recorded) continue;
-      const anyNoRecordDiff = others.some((m) => !rec[m] && tg.r.valuesByMode[m] != null && cellKey(tg.r.valuesByMode[m]) !== L);
+      const anyNoRecordDiff = others.some((m) => !rec[m] && x.r.valuesByMode[m] != null && cellKey(x.r.valuesByMode[m]) !== L);
       if (!anyNoRecordDiff) n++;
     }
     return n;
@@ -16859,7 +16986,9 @@
     const old = !!globalDarkMode(global);
     const hasSemantic = !!semantic && vars.some((v) => v.variableCollectionId === semantic.id);
     if (!semantic) return { hasSemantic, hasDarkMode: false, old, darkSource: false, rows: [] };
-    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    const pickState = darkModeOf(semantic);
+    const pending = pickState === "pending";
+    const dm = pending ? void 0 : pickState;
     const byId = new Map(vars.map((v) => [v.id, v]));
     const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
     const short = (n) => n.startsWith("color/") ? n.slice(6) : n;
@@ -16868,17 +16997,26 @@
       return c ? rgbToHex(c) : "";
     };
     const rows = [];
-    for (const tg of collectTargets(semantic, global, vars)) {
-      const Lraw = tg.r.valuesByMode[semantic.defaultModeId];
+    for (const x of classifyRoles(cols, semantic, global, vars)) {
+      const Lraw = x.r.valuesByMode[semantic.defaultModeId];
       const L = cellKey(Lraw);
-      const light = { name: short(tg.g.name), hex: hexOf(Lraw) };
+      const light = { name: x.g ? short(x.g.name) : x.hex.toUpperCase(), hex: hexOf(Lraw) };
+      const kind = x.use ? x.kind : "unknown";
+      const extra = {};
+      if (x.kind === "palette" && x.uCol) extra.col = x.uCol.name;
+      const readAs = x.use ? readAsOfRoleName(x.r.name) : void 0;
+      if (readAs) extra.readAs = readAs;
+      if (!x.use || pending) {
+        rows.push(__spreadValues({ name: x.r.name, light, dark: null, state: x.use ? "pending" : "skipped", kind }, extra));
+        continue;
+      }
       let dark = null;
       let state = "none";
       let stale = false;
       if (dm) {
-        const Draw = tg.r.valuesByMode[dm.modeId];
+        const Draw = x.r.valuesByMode[dm.modeId];
         const D = Draw == null ? null : cellKey(Draw);
-        const rec = readDarkPick(tg.r)[dm.modeId];
+        const rec = readDarkPick(x.r)[dm.modeId];
         if (rec && rec.by === "user") state = "user";
         else if (rec && rec.by === "calc") {
           if (rec.l === L) state = "calc";
@@ -16889,10 +17027,12 @@
           dark = { name: dv ? short(dv.name) : "", hex: hexOf(Draw) };
         }
       }
-      rows.push(__spreadValues({ name: tg.r.name, light, dark, state }, stale ? { stale: true } : {}));
+      rows.push(__spreadValues(__spreadValues({ name: x.r.name, light, dark, state, kind }, extra), stale ? { stale: true } : {}));
     }
-    rows.sort((a, b) => cmpStr3(a.name, b.name));
-    return { hasSemantic, hasDarkMode: !!dm, old, darkSource: darkSourceOf(semantic, global, vars), rows };
+    rows.sort((a, b) => cmpStr3(a.name.toLowerCase(), b.name.toLowerCase()) || cmpStr3(a.name, b.name));
+    const out = { hasSemantic, hasDarkMode: !!dm || pending, old, darkSource: darkSourceOf(cols, semantic, global, vars), rows };
+    if (pending) out.pick = { modes: darkModeCandidates(semantic) };
+    return out;
   }
   var CHANGED_FLAG = "__darkChanged";
   function darkChangedBeforeError(e) {
@@ -16934,6 +17074,53 @@
     }
     return v;
   }
+  function paletteCands(cols, vars, pal, global) {
+    const colIds = new Set(pal.map((tg) => tg.g.variableCollectionId));
+    const out = [];
+    for (const col of cols) {
+      if (!colIds.has(col.id)) continue;
+      const mine = vars.filter((v) => v.variableCollectionId === col.id && v.resolvedType === "COLOR" && singleColor(v, col) && opaqueColor(v.valuesByMode[col.defaultModeId])).sort((a, b) => cmpStr3(a.name, b.name));
+      for (const v of mine) out.push({ v, hex: rgbToHex(v.valuesByMode[col.defaultModeId]) });
+    }
+    if (global) out.push(...matchCandidates(global, vars));
+    return out;
+  }
+  function pointRawToGlobal(cols, semantic, global, vars, needGlobal) {
+    const roles = classifyRoles(cols, semantic, global, vars).filter((x) => x.kind === "raw" && !!x.use);
+    if (!roles.length) return 0;
+    const gl = needGlobal();
+    const byKey = /* @__PURE__ */ new Map();
+    const gvars = vars.filter((v) => v.variableCollectionId === gl.id && v.resolvedType === "COLOR" && !skipManual(v) && !v.name.startsWith("dark/")).sort((a, b) => cmpStr3(a.name, b.name));
+    for (const v of gvars) {
+      const k = hex8(v.valuesByMode[gl.defaultModeId]);
+      if (k && !byKey.has(k)) byKey.set(k, v);
+    }
+    const taken = new Set(vars.filter((v) => v.variableCollectionId === gl.id).map((v) => v.name));
+    const def = semantic.defaultModeId;
+    let n = 0;
+    for (const x of roles) {
+      const Lraw = x.r.valuesByMode[def];
+      const k = hex8(Lraw);
+      if (!k) continue;
+      let g = byKey.get(k);
+      if (!g) {
+        const name = nameColorsByHue([x.hex], 1, taken)[0];
+        taken.add(name);
+        g = createGlobalColor(gl, name, { r: Lraw.r, g: Lraw.g, b: Lraw.b, a: x.alpha }, scopesOf(x.r));
+        setData(g, DARK_SCALE_KEY, "target");
+        byKey.set(k, g);
+      }
+      const al = figma.variables.createVariableAlias(g);
+      const rec = readDarkPick(x.r);
+      for (const m of semantic.modes) {
+        if (m.modeId === def) continue;
+        if (!rec[m.modeId] && hex8(x.r.valuesByMode[m.modeId]) === k) x.r.setValueForMode(m.modeId, al);
+      }
+      x.r.setValueForMode(def, al);
+      n++;
+    }
+    return n;
+  }
   async function generateDarkMode(migrate) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
@@ -16944,11 +17131,11 @@
     if (defMode && findModeByName([defMode], DARK_MODE_NAME) && !findModeByName(semantic.modes, DARK_MODE_NAME, from)) {
       return { filled: 0, kept: 0, targets: 0, error: t("dark.errSameMode") };
     }
-    const global = ownedCollection(cols, "global");
+    let global = ownedCollection(cols, "global");
     const gd = globalDarkMode(global);
     let vars = await figma.variables.getLocalVariablesAsync();
     const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
-    const semDarkBefore = findModeByName(semantic.modes, DARK_MODE_NAME, from);
+    const semDarkBefore = darkModeIn(semantic);
     const keepFirst = (r, modeCreated2, to2) => {
       if (modeCreated2 || !to2) return false;
       const D = r.valuesByMode[to2];
@@ -16956,7 +17143,7 @@
     };
     if (gd && global && !migrate) {
       const byId = new Map(vars.map((v) => [v.id, v]));
-      const tgs = collectTargets(semantic, global, vars);
+      const tgs = pluginOnly(collectTargets(cols, semantic, global, vars));
       let lost = 0;
       for (const x of vars) {
         if (x.variableCollectionId !== global.id || x.resolvedType !== "COLOR" || !hasUserDark(x, global, gd.modeId)) continue;
@@ -16965,7 +17152,8 @@
       }
       return { filled: 0, kept: 0, targets: 0, needMigrate: { lost } };
     }
-    if (!gd && darkSourceOf(semantic, global, vars)) return { filled: 0, kept: 0, targets: 0, darkSource: true, error: t("dark.errDarkSource") };
+    if (darkModeOf(semantic) === "pending") return { filled: 0, kept: 0, targets: 0, pickFirst: true };
+    if (!gd && darkSourceOf(cols, semantic, global, vars)) return { filled: 0, kept: 0, targets: 0, darkSource: true, error: t("dark.errDarkSource") };
     let to;
     let modeCreated = false;
     try {
@@ -16986,14 +17174,18 @@
       let migrated;
       let globalMarked = false;
       const markGlobal = () => {
-        if (!globalMarked) ensureOwnedCollection(cols, "global");
+        if (!globalMarked) global = ensureOwnedCollection(cols, "global");
         globalMarked = true;
+      };
+      const needGlobal = () => {
+        markGlobal();
+        return global;
       };
       if (gd && global) {
         markGlobal();
         const byId = new Map(vars.map((v) => [v.id, v]));
         const taken = new Set(vars.filter((v) => v.variableCollectionId === global.id).map((v) => v.name));
-        const tgs = collectTargets(semantic, global, vars);
+        const tgs = pluginOnly(collectTargets(cols, semantic, global, vars));
         const chosen = /* @__PURE__ */ new Map();
         let moved = 0;
         let added = 0;
@@ -17038,8 +17230,13 @@
         migrated = { moved, added };
         vars = await figma.variables.getLocalVariablesAsync();
       }
+      const raw = pointRawToGlobal(cols, semantic, global, vars, needGlobal);
+      if (raw) {
+        changed = true;
+        vars = await figma.variables.getLocalVariablesAsync();
+      }
       if (global) {
-        const pre = collectTargets(semantic, global, vars);
+        const pre = pluginOnly(collectTargets(cols, semantic, global, vars));
         const byFam = /* @__PURE__ */ new Map();
         for (const v of vars) {
           if (v.variableCollectionId !== global.id || v.resolvedType !== "COLOR" || isManualVar(v)) continue;
@@ -17068,14 +17265,21 @@
         }
         vars = await figma.variables.getLocalVariablesAsync();
       }
-      const targets = collectTargets(semantic, global, vars);
-      const gByName = new Map(global ? vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]) : []);
-      const goalHexes = targets.filter((tg) => tg.target !== null).map((tg) => tg.target);
-      const floors = floorsOf(targets);
-      const before = global ? matchTargets(goalHexes, matchCandidates(global, vars), floors, DARK_SURFACES[0]) : /* @__PURE__ */ new Map();
+      const targets = collectTargets(cols, semantic, global, vars);
+      const skipped = classifyRoles(cols, semantic, global, vars).filter((x) => !x.use).length;
+      const plug = pluginOnly(targets);
+      const pal = targets.filter((tg) => tg.kind === "palette");
+      const g0 = global;
+      const gByName = new Map(g0 ? vars.filter((v) => v.variableCollectionId === g0.id).map((v) => [v.name, v]) : []);
+      const goals = (tgs) => tgs.filter((tg) => tg.target !== null).map((tg) => tg.target);
+      const floors = floorsOf(plug);
+      const floorsU = floorsOf(pal);
+      const beforeP = g0 ? matchTargets(goals(plug), matchCandidates(g0, vars), floors, DARK_SURFACES[0]) : /* @__PURE__ */ new Map();
+      const beforeU = pal.length ? matchTargets(goals(pal), paletteCands(cols, vars, pal, g0), floorsU, DARK_SURFACES[0]) : /* @__PURE__ */ new Map();
+      const beforeOf = (tg) => tg.kind === "plugin" ? beforeP : beforeU;
       const ruleValue = (tg) => {
         if (tg.target === null) return `alias:${tg.g.id}`;
-        const v = before.get(tg.target);
+        const v = beforeOf(tg).get(tg.target);
         return v ? `alias:${v.id}` : null;
       };
       const writes = [];
@@ -17098,25 +17302,49 @@
       }
       let scaleAdded = 0;
       if (global) {
-        const n = ensureScales(global, vars, targets, writes, gByName, markGlobal);
+        const n = ensureScales(global, vars, plug, pluginOnly(writes), gByName, markGlobal);
         scaleAdded += n;
         if (n) changed = true;
       }
       let filled = 0;
-      if (writes.length && global) {
+      if (writes.length) {
         const writing = new Set(writes.map((tg) => tg.r.id));
-        const after = /* @__PURE__ */ new Map();
+        const afterP = /* @__PURE__ */ new Map();
+        const afterU = /* @__PURE__ */ new Map();
         for (const tg of targets) {
           if (writing.has(tg.r.id) || tg.target === null) continue;
-          const v = before.get(tg.target);
-          if (v) after.set(tg.target, v);
+          const v = beforeOf(tg).get(tg.target);
+          if (v) (tg.kind === "plugin" ? afterP : afterU).set(tg.target, v);
         }
-        const made = await resolveTargets(global, writes, after, gByName, markGlobal, floors, DARK_SURFACES[0]);
-        scaleAdded += made;
-        if (made) changed = true;
+        const wP = pluginOnly(writes);
+        const wU = writes.filter((tg) => tg.kind === "palette");
+        if (wP.length && global) {
+          const made = await resolveTargets(global, wP, afterP, gByName, markGlobal, floors, DARK_SURFACES[0]);
+          scaleAdded += made;
+          if (made) changed = true;
+        }
+        if (wU.length) {
+          const reserved = new Set([...afterU.values()].map((v) => v.id));
+          const rest = wU.filter((tg) => tg.target !== null && !afterU.has(tg.target)).map((tg) => tg.target);
+          const cands = paletteCands(cols, await figma.variables.getLocalVariablesAsync(), pal, global).filter((c) => !reserved.has(c.v.id));
+          for (const [h, v] of matchTargets(rest, cands, floorsU, DARK_SURFACES[0])) afterU.set(h, v);
+          const taken = new Set(gByName.keys());
+          for (const tg of wU) {
+            if (tg.target === null || afterU.has(tg.target)) continue;
+            const gl = needGlobal();
+            const name = nameColorsByHue([tg.target], 1, taken)[0];
+            taken.add(name);
+            const nv = createGlobalColor(gl, name, __spreadProps(__spreadValues({}, hexToRgb(tg.target)), { a: 1 }), scopesOf(tg.g));
+            setData(nv, DARK_SCALE_KEY, "target");
+            gByName.set(name, nv);
+            afterU.set(tg.target, nv);
+            scaleAdded++;
+            changed = true;
+          }
+        }
         for (const tg of writes) {
           const r = tg.r;
-          const target = tg.target === null ? tg.g : after.get(tg.target);
+          const target = tg.target === null ? tg.g : (tg.kind === "plugin" ? afterP : afterU).get(tg.target);
           if (!target) continue;
           r.setValueForMode(to, alias(target));
           const rec = pruneRecord(readDarkPick(r), modeIds);
@@ -17144,7 +17372,7 @@
       }
       let renamed = false;
       const defName = (_j = (_i = semantic.modes.find((m) => m.modeId === from)) == null ? void 0 : _i.name) != null ? _j : "";
-      if (findModeByName(semantic.modes, DARK_MODE_NAME, from) && targets.length > 0 && !findModeByName([{ modeId: from, name: defName }], LIGHT_MODE_NAME) && !findModeByName(semantic.modes, LIGHT_MODE_NAME, from)) {
+      if (darkModeIn(semantic) && targets.length > 0 && !findModeByName([{ modeId: from, name: defName }], LIGHT_MODE_NAME) && !findModeByName(semantic.modes, LIGHT_MODE_NAME, from)) {
         try {
           semantic.renameMode(from, LIGHT_MODE_NAME);
           renamed = true;
@@ -17153,6 +17381,8 @@
         }
       }
       const out = { filled, kept, targets: targets.length, changed };
+      if (raw) out.raw = raw;
+      if (skipped) out.skipped = skipped;
       if (renamed) out.renamed = true;
       if (modeCreated) out.modeCreated = true;
       if (scaleAdded) out.scaleAdded = scaleAdded;
@@ -17231,10 +17461,11 @@
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const semantic = ownedCollection(cols, "semantic");
     if (!semantic) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errNoCol") });
-    const global = ownedCollection(cols, "global");
+    let global = ownedCollection(cols, "global");
     if (globalDarkMode(global)) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errLightOld") });
+    if (darkModeOf(semantic) === "pending") return __spreadProps(__spreadValues({}, zero), { pickFirst: true });
     let vars = await figma.variables.getLocalVariablesAsync();
-    if (!global || !darkSourceOf(semantic, global, vars)) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errNotDarkSource") });
+    if (!darkSourceOf(cols, semantic, global, vars)) return __spreadProps(__spreadValues({}, zero), { error: t("dark.errNotDarkSource") });
     const from = semantic.defaultModeId;
     const defName = () => {
       var _a2, _b2;
@@ -17271,18 +17502,28 @@
         renamed = true;
         changed = true;
       }
-      vars = await figma.variables.getLocalVariablesAsync();
-      const targets = collectTargets(semantic, global, vars, "light");
-      const modeIds = new Set(semantic.modes.map((m) => m.modeId));
       let globalMarked = false;
       const markGlobal = () => {
-        if (!globalMarked) ensureOwnedCollection(cols, "global");
+        if (!globalMarked) global = ensureOwnedCollection(cols, "global");
         globalMarked = true;
       };
-      const gByName = new Map(vars.filter((v) => v.variableCollectionId === global.id).map((v) => [v.name, v]));
-      let scaleAdded = ensureScales(global, vars, targets, targets, gByName, markGlobal);
+      vars = await figma.variables.getLocalVariablesAsync();
+      const raw = pointRawToGlobal(cols, semantic, global, vars, () => {
+        markGlobal();
+        return global;
+      });
+      if (raw) changed = true;
+      vars = await figma.variables.getLocalVariablesAsync();
+      const targets = collectTargets(cols, semantic, global, vars, "light");
+      const modeIds = new Set(semantic.modes.map((m) => m.modeId));
+      let scaleAdded = 0;
       const after = /* @__PURE__ */ new Map();
-      scaleAdded += await resolveTargets(global, targets, after, gByName, markGlobal, floorsOf(targets), LIGHT_SURFACES[0]);
+      const gl = global;
+      if (gl && targets.length) {
+        const gByName = new Map(vars.filter((v) => v.variableCollectionId === gl.id).map((v) => [v.name, v]));
+        scaleAdded += ensureScales(gl, vars, targets, targets, gByName, markGlobal);
+        scaleAdded += await resolveTargets(gl, targets, after, gByName, markGlobal, floorsOf(targets), LIGHT_SURFACES[0]);
+      }
       if (scaleAdded) changed = true;
       const alias = (v) => figma.variables.createVariableAlias(v);
       let filled = 0;
@@ -17301,17 +17542,16 @@
         moved++;
         changed = true;
       }
-      if (targets.length) {
-        for (const ua of collectUserAliasTargets(cols, await figma.variables.getLocalVariablesAsync())) {
-          if (getData(ua.r, UA_DARK_KEY) !== ua.u.id) {
-            setData(ua.r, UA_DARK_KEY, ua.u.id);
-            changed = true;
-          }
+      for (const ua of collectUserAliasTargets(cols, await figma.variables.getLocalVariablesAsync(), { all: true })) {
+        if (getData(ua.r, UA_DARK_KEY) !== ua.u.id) {
+          setData(ua.r, UA_DARK_KEY, ua.u.id);
+          changed = true;
         }
       }
       const pin = pinDarkOnPage(semantic, to, new Set(targets.map((tg) => tg.r.id)));
       if (pin.frames) changed = true;
       const out = { filled, moved, targets: targets.length, frames: pin.frames, framesFailed: pin.failed, changed };
+      if (raw) out.raw = raw;
       if (scaleAdded) out.scaleAdded = scaleAdded;
       if (modeCreated) out.modeCreated = true;
       if (renamed) out.renamed = true;
@@ -17336,7 +17576,7 @@
     const k = cellKey(def);
     return col.modes.every((m) => cellKey(v.valuesByMode[m.modeId]) === k);
   }
-  function collectUserAliasTargets(cols, vars) {
+  function collectUserAliasTargets(cols, vars, opts = {}) {
     const semantic = ownedCollection(cols, "semantic");
     if (!semantic) return [];
     const owned = ownedIds(cols);
@@ -17344,7 +17584,7 @@
     const colById = new Map(cols.map((c) => [c.id, c]));
     const byId = new Map(vars.map((v) => [v.id, v]));
     const defOf = new Map(cols.map((c) => [c.id, c.defaultModeId]));
-    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    const dm = darkModeIn(semantic);
     const pre = [];
     for (const r of vars) {
       if (r.variableCollectionId !== semantic.id || r.resolvedType !== "COLOR" || isManualVar(r)) continue;
@@ -17360,6 +17600,8 @@
         uId = Lraw.id;
         dir = mark === uId ? "dark" : "light";
       } else continue;
+      if (dir === "light" && !opts.all) continue;
+      if (!useOfRoleName(r.name)) continue;
       const u = byId.get(uId);
       if (!u || u.resolvedType !== "COLOR" || owned.has(u.variableCollectionId) || tiers.get(u.variableCollectionId) !== 1) continue;
       const uCol = colById.get(u.variableCollectionId);
@@ -17445,9 +17687,11 @@
     if (!semantic) return { reason: "dark.errNoCol" };
     const global = ownedCollection(cols, "global");
     if (globalDarkMode(global)) return { reason: "list.aliasFixOld" };
-    const dm = findModeByName(semantic.modes, DARK_MODE_NAME, semantic.defaultModeId);
+    const pick = darkModeOf(semantic);
+    if (pick === "pending") return { reason: "list.aliasFixPickMode" };
+    const dm = pick;
     if (!dm) return { reason: "list.aliasFixNoDark" };
-    if (darkSourceOf(semantic, global, vars)) return { reason: "list.aliasFixDarkSource" };
+    if (darkSourceOf(cols, semantic, global, vars)) return { reason: "list.aliasFixDarkSource" };
     const targets = collectUserAliasTargets(cols, vars);
     const cands = uaCandidates(cols, vars, targets, global);
     const matchBy = { light: uaMatch(targets, "light", cands), dark: uaMatch(targets, "dark", cands) };
@@ -17548,7 +17792,7 @@
     var _a;
     const cols = await figma.variables.getLocalVariableCollectionsAsync();
     let sem = ownedCollection(cols, "semantic");
-    const darkMode = !!sem && !!findModeByName(sem.modes, DARK_MODE_NAME, sem.defaultModeId);
+    const darkMode = !!sem && !!darkModeIn(sem);
     const byName3 = /* @__PURE__ */ new Map();
     if (sem) {
       for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === sem.id && !byName3.has(v.name)) byName3.set(v.name, v);
@@ -18309,6 +18553,7 @@
         return `a:${v.target}`;
     }
   }
+  var DARK_WORD_RE2 = /dark|night|dim/i;
   var capMode = (key) => key ? key[0].toUpperCase() + key.slice(1) : key;
   var tierCol = (t2) => t2 === "global" ? "pluginGlobal" : "pluginSemantic";
   function sameValue(row, now, nowType) {
@@ -18321,7 +18566,7 @@
   }
   var KIND_WORD = { COLOR: "color", FLOAT: "number", STRING: "string", BOOLEAN: "boolean" };
   function classifyImport(parsed, existing, cols) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const rows = [];
     const byColName = /* @__PURE__ */ new Map();
     for (const v of existing) if (v.collection !== "other" && !byColName.has(`${v.collection}|${v.name}`)) byColName.set(`${v.collection}|${v.name}`, v);
@@ -18354,14 +18599,37 @@
       if (it.declared && it.declared !== k) return { reason: { key: "import.rsAliasType", vars: { target } } };
       return { kind: k };
     };
+    const modeOf = (tier, key) => {
+      var _a2;
+      const c = cols[tier];
+      if (!c) return void 0;
+      const dk = tier === "semantic" ? (_a2 = cols.semantic) == null ? void 0 : _a2.darkKey : void 0;
+      if (dk && key === "dark") return c.modes.find((m) => m.key === dk);
+      return c.modes.find((m) => exportModeKey(m.name) === key);
+    };
     const modeName = (tier, key) => {
-      var _a2, _b2, _c2;
-      return (_c2 = (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.name) != null ? _c2 : capMode(key);
+      var _a2, _b2;
+      return (_b2 = (_a2 = modeOf(tier, key)) == null ? void 0 : _a2.name) != null ? _b2 : capMode(key);
     };
     const modeKeyOf2 = (tier, key) => {
-      var _a2, _b2;
-      return (_b2 = (_a2 = cols[tier]) == null ? void 0 : _a2.modes.find((m) => exportModeKey(m.name) === key)) == null ? void 0 : _b2.key;
+      var _a2;
+      return (_a2 = modeOf(tier, key)) == null ? void 0 : _a2.key;
     };
+    const pendingDark = (it) => {
+      var _a2;
+      return !!((_a2 = cols.semantic) == null ? void 0 : _a2.darkPending) && it.tier === "semantic" && !!it.mode && (it.mode === "dark" || !modeOf("semantic", it.mode) && DARK_WORD_RE2.test(it.mode));
+    };
+    const sameModeNames = /* @__PURE__ */ new Set();
+    let sameModeName = "";
+    {
+      const dk = (_a = cols.semantic) == null ? void 0 : _a.darkKey;
+      const dmode = dk ? (_b = cols.semantic) == null ? void 0 : _b.modes.find((m) => m.key === dk) : void 0;
+      const mk = dmode ? exportModeKey(dmode.name) : "";
+      if (dmode && mk !== "dark") {
+        sameModeName = dmode.name;
+        for (const it of parsed.items) if (it.tier === "semantic" && it.mode === mk && !it.bad) sameModeNames.add(it.name);
+      }
+    }
     const idByName = /* @__PURE__ */ new Map();
     for (const it of parsed.items) if (!it.mode && !it.bad && !it.fieldAlias && !idByName.has(it.name)) idByName.set(it.name, it.id);
     for (const it of parsed.items) {
@@ -18380,8 +18648,16 @@
         rows.push(__spreadProps(__spreadValues({}, base), { reason: ac.reason }));
         continue;
       }
-      const kind = (_a = ac.kind) != null ? _a : null;
-      if (((_b = it.value) == null ? void 0 : _b.t) === "alias") {
+      if (pendingDark(it)) {
+        rows.push(__spreadProps(__spreadValues({}, base), { modeName: null, reason: { key: "import.rsPickDark" } }));
+        continue;
+      }
+      if (it.tier === "semantic" && it.mode === "dark" && sameModeNames.has(it.name)) {
+        rows.push(__spreadProps(__spreadValues({}, base), { reason: { key: "import.rsSameMode", vars: { mode: sameModeName } } }));
+        continue;
+      }
+      const kind = (_c = ac.kind) != null ? _c : null;
+      if (((_d = it.value) == null ? void 0 : _d.t) === "alias") {
         const tgt = findExisting(it.value.target);
         const t2 = fileBase.get(it.value.target);
         if (!tgt && t2) {
@@ -18400,7 +18676,7 @@
         rows.push(__spreadProps(__spreadValues({}, base), { reason: { key: "import.rsKind", vars: { file: kind ? KIND_WORD[kind] : "?", now: KIND_WORD[now.type] } } }));
         continue;
       }
-      const mk = it.mode ? modeKeyOf2(it.tier, it.mode) : (_c = cols[it.tier]) == null ? void 0 : _c.defaultKey;
+      const mk = it.mode ? modeKeyOf2(it.tier, it.mode) : (_e = cols[it.tier]) == null ? void 0 : _e.defaultKey;
       const nowVal = mk ? now.modes[mk] : void 0;
       if (it.mode && !nowVal) {
         rows.push(__spreadProps(__spreadValues({}, base), { group: "new", varId: now.id }));
@@ -18489,7 +18765,14 @@
       });
     });
     const colInfo = (c) => c ? { modes: c.modes.map((m) => ({ key: m.modeId, name: m.name })), defaultKey: c.defaultModeId } : null;
-    return { existing, cols: { global: colInfo(owned.global), semantic: colInfo(owned.semantic) }, all, byId };
+    const sem = colInfo(owned.semantic);
+    const semCols = sem && owned.semantic ? __spreadValues({}, sem) : null;
+    if (semCols && owned.semantic) {
+      const pick = darkModeOf(owned.semantic);
+      if (pick === "pending") semCols.darkPending = true;
+      else if (pick) semCols.darkKey = pick.modeId;
+    }
+    return { existing, cols: { global: colInfo(owned.global), semantic: semCols }, all, byId };
   }
   async function previewImport(parsed) {
     const r = await readExisting();
@@ -18572,7 +18855,10 @@
       if (v.t === "str") return v.s;
       return v.b;
     };
-    const modeIdFor = (col, key) => {
+    const modeIdFor = (col, key, tier) => {
+      var _a2, _b2;
+      if (tier === "semantic" && key === "dark" && ((_a2 = read.cols.semantic) == null ? void 0 : _a2.darkKey)) return read.cols.semantic.darkKey;
+      if (tier === "semantic" && ((_b2 = read.cols.semantic) == null ? void 0 : _b2.darkPending) && (key === "dark" || /dark|night|dim/i.test(key)) && !col.modes.some((m) => exportModeKey(m.name) === key)) return null;
       const found = col.modes.find((m) => exportModeKey(m.name) === key);
       if (found) return found.modeId;
       if (badModes.has(`${col.id}|${key}`)) return null;
@@ -18604,7 +18890,7 @@
             res.failed.push({ name: `${r.name} \xB7 ${(_c = r.modeName) != null ? _c : r.mode}`, reason: { key: "import.rsNoBase" } });
             continue;
           }
-          const mid = modeIdFor(col, r.mode);
+          const mid = modeIdFor(col, r.mode, r.tier === "semantic" ? "semantic" : "global");
           if (!mid) {
             res.failed.push({ name: `${r.name} \xB7 ${(_d = r.modeName) != null ? _d : r.mode}`, reason: { key: "import.failMode", vars: { mode: capMode2(r.mode) } } });
             continue;
@@ -23587,6 +23873,16 @@
             await postPrereq();
           }
           post(__spreadProps(__spreadValues({ type: "VARIABLES" }, rid(msg)), { vars: await collectVars() }));
+          break;
+        }
+        case "PICK_DARK_MODE": {
+          const pr = await pickDarkMode(msg.modeId);
+          post(__spreadValues(__spreadValues({ type: "PICK_DARK_MODE_RESULT" }, rid(msg)), pr.error ? { error: pr.error } : {}));
+          if (pr.changed) {
+            commitUndo(figma);
+            await postPrereq();
+            post(__spreadProps(__spreadValues({ type: "VARIABLES" }, rid(msg)), { vars: await collectVars() }));
+          }
           break;
         }
         case "FIX_USER_ALIASES": {
