@@ -76,6 +76,7 @@ export const STRINGS: Record<string, string> = {
   'wizard.seq.darkMigrate': 'Dark needs updating — press “Create Dark” in Tools',
   'wizard.seq.darkNoTarget': 'Skipped — create Semantic variables first',
   'wizard.seq.darkNothing': 'No Semantic color points to a Global',
+  'wizard.seq.darkPickFirst': 'Pick which mode is Dark first — Tools › Dark mode', // B.154 DU-D7
   'wizard.seq.textStyles': '{created} new · {updated} updated',
   'wizard.seq.textStylesLinked': ' · connected to {a} text {a#layer|layers}',
   'wizard.seq.textStylesMissing': ' · {k} to check',
@@ -863,6 +864,8 @@ export const STRINGS: Record<string, string> = {
   'tools.darkNoneTip': '“Create Dark” connects it',
   'tools.darkStaleTip': 'Light changed, so it connects again',
   'tools.darkNoLink': 'No Dark connection',
+  'tools.darkSkipped': 'Skipped', // B.154 DU-D8
+  'tools.darkSkippedN': '{s} skipped',
   'tools.darkRowAria': '{name} · Light {light} · Dark {dark} · {state}',
   'tools.darkReadFail': 'Couldn\'t read Dark connections',
   'tools.darkRefreshFail': 'Couldn\'t refresh Dark connections',
@@ -1100,6 +1103,7 @@ export const STRINGS: Record<string, string> = {
   'op.extract': 'Read values',
   'op.dark': 'Create Dark',
   'op.light': 'Create Light',
+  'op.pickDarkMode': 'Pick Dark mode',
   'op.aliasFix': 'Match aliases',
   'op.textStyles': 'Create text styles',
   'op.stv': 'Styles to variables',
@@ -1292,6 +1296,21 @@ export const STRINGS: Record<string, string> = {
   'dark.errLightOld': 'Move the old setup with “Create Dark” first',
   'dark.errNotDarkSource': 'Default mode isn\'t dark — use “Create Dark”',
   'dark.errDarkSource': 'Default mode is dark — run “Create Light” first',
+  // B.154 Dark 대상 넓히기(ia-v4 §2.23 DU-D7 · DU-D8 · DU-D9)
+  'dark.pickMode': 'Semantic has {n} dark modes — which one is Dark?',
+  'dark.useMode': 'Use “{mode}”',
+  'dark.addMode': 'Add a new Dark mode',
+  'dark.pickFirst': 'Pick which mode is Dark first',
+  'dark.hintUnknown': 'Use unknown — add /background/ or /text/',
+  'dark.hintUnknownTip': 'Use unknown — rename to color/background/… or color/text/…',
+  'dark.hintRaw': 'Raw color — uses same-color Global step',
+  'dark.hintRawTip': 'Raw color — first points to a same-color Global step',
+  'dark.hintPalette': 'Your palette — Dark points to a Global step',
+  'dark.hintReadAs': 'Read as {use}',
+  'dark.rawPart': ' · {p} raw {p#color|colors} pointed to Global',
+  'dark.skippedPart': ' · {s} skipped — use unknown',
+  'dark.onlyUnknown': 'Use unknown for all {s} Semantic — rename them',
+  'list.aliasFixPickMode': 'Pick which mode is Dark first — Tools › Dark mode',
   // 만들기 › 타이포(텍스트 스타일)
   // 안 쓰는 변수 찾기(docs/unused-vars.md)
   'unused.title': 'Find unused variables',
@@ -1420,6 +1439,9 @@ export const STRINGS: Record<string, string> = {
   'import.rsAlias': 'Points to “{target}” — not found',
   'import.rsAliasType': 'Points to “{target}” — different type',
   'import.rsNoBase': 'Not in the base set',
+  'import.rsPickDark': 'Pick Dark mode first', // B.154 DU-D6
+  'import.rsPickDarkTip': 'Pick which mode is Dark first — Tools › Dark mode',
+  'import.rsSameMode': 'Another set already fills “{mode}”',
   'import.rsKind': 'Type differs — {file} in file, {now} now',
   'import.rsTaken': '“{name}” already holds another value',
   'import.errJson': 'Couldn\'t read JSON — {detail}',
