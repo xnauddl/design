@@ -20,6 +20,8 @@ export interface PaintSummary {
   alpha?: number;
   /** 칠에 붙은 색 변수 id. */
   boundVar?: string;
+  /** B.159 §3.11 ① — IMAGE 칠의 imageHash(사진끼리 구별). B.159 전 스냅샷에는 없음. */
+  imageHash?: string;
 }
 
 export interface SnapInstance {
@@ -43,6 +45,8 @@ export interface SnapNode {
   visible: boolean;
   /** 자기 잠금(조상 상태는 scan이 따라가 구함 — SCAN-013). */
   locked?: boolean;
+  /** B.159 §3.11 ⑦ — 오토 레이아웃이 아닌 부모 안(또는 ABSOLUTE) 노드의 x · y(반올림). */
+  pos?: { x: number; y: number };
   size: { w: number; h: number };
   /** layoutSizingHorizontal · Vertical(B.109 — 크기 매핑 줄은 그 축이 'FIXED'일 때만). */
   sizing?: { h: string; v: string };
@@ -114,7 +118,10 @@ export interface CgEvidence {
   verdict: 'support' | 'conflict' | 'none';
   detail: string;
 }
-export type DiffKind = 'size' | 'fill' | 'stroke' | 'visible' | 'text' | 'instanceMain' | 'icon'; // icon = B.138 §3.9 ②
+export type DiffKind = 'size' | 'fill' | 'stroke' | 'visible' | 'text' | 'instanceMain' | 'icon' | 'image'; // icon = B.138 §3.9 ② · image = B.159 §3.11 ①
+/** B.159 §3.11 ⑦ — 4 적용 때 바뀌는 모양 한 항목(숫자는 반올림 정수 · layer = 레이어 이름, 루트면 root). */
+export type ReshapeItem = { kind: 'size'; layer: string; root?: true; axis: 'w' | 'h'; from: number; to: number; wrap?: true } | { kind: 'move'; layer: string; d: number };
+export type CgReshape = { member: number; items: ReshapeItem[] }[];
 export interface CgGroup {
   /** Set이면 공통 이름(첫 단계), 보류면 멤버 이름을 " · "로 이은 것. */
   label: string;
@@ -127,6 +134,16 @@ export interface CgGroup {
   colorAxis?: true;
   /** B.138 §3.9 ④ — Icon 자리(후보 기준 상대 경로 열쇠 · 멤버마다 아이콘 열쇠, 멤버 사이 2종 이상). ③ · ⑥ 묶음에만. */
   iconSlots?: { rel: string; keys: string[] }[];
+  /** B.159 §3.11 ⑤ — swap 묶음의 사진(IMAGE 채움) 차이 경로(상대 열쇠 · 나무 순서). */
+  photoRels?: string[];
+  /** B.159 §3.11 ④ — swap 묶음의 기본 멤버(글 크기가 가장 많은 멤버와 같은 것). 없으면 0. */
+  defaultIndex?: number;
+  /** B.159 §3.11 ⑦ — swap 묶음에서 4 적용 때 모양이 바뀌는 멤버. */
+  reshape?: CgReshape;
+  /** B.159 §3.11 ⑥ — swap 묶음 루트 크기를 비교하지 않을 축. */
+  sizeFree?: { w: boolean; h: boolean };
+  /** B.159 §3.11 ⑥ — 글 크기 칸(멤버 루트 기준 상대 경로 '0.1', 루트 = ''). 적용 비교에서 이 칸의 폭 · 높이 값은 보지 않는다. */
+  sizeRels?: string[];
   heldWhy?: 'changed' | 'conflict' | 'noAxis';
   /** 이름 패턴 표시(예 "Button / {Size} / {Type}") — 이름 단계가 2 이상이고 첫 단계가 같을 때. */
   pattern?: string;

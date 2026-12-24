@@ -63,6 +63,7 @@ function paintSummary(p: Paint): PaintSummary {
   }
   const bv = (p as { boundVariables?: { color?: VariableAlias } }).boundVariables?.color;
   if (bv?.id) out.boundVar = bv.id;
+  if (p.type === 'IMAGE' && p.imageHash) out.imageHash = p.imageHash; // B.159 §3.11 ①
   return out;
 }
 function paints(v: unknown): PaintSummary[] | undefined {
@@ -99,6 +100,11 @@ export async function snapNode(node: SceneNode, path: LayerPath, insideComponent
   if ('layoutSizingHorizontal' in node) {
     const l = node as SceneNode & { layoutSizingHorizontal: string; layoutSizingVertical: string };
     s.sizing = { h: String(l.layoutSizingHorizontal), v: String(l.layoutSizingVertical) };
+  }
+  { // B.159 §3.11 ⑦ — 오토 레이아웃이 아닌 부모 안(또는 ABSOLUTE)만 자리를 적는다
+    const par = node.parent as (BaseNode & { layoutMode?: string }) | null;
+    const abs = (node as { layoutPositioning?: string }).layoutPositioning === 'ABSOLUTE';
+    if (path.length && 'x' in node && (abs || !par || !par.layoutMode || par.layoutMode === 'NONE')) s.pos = { x: Math.round(node.x), y: Math.round(node.y) };
   }
   if ('locked' in node && node.locked) s.locked = true;
   if (insideComponent) s.insideComponent = true;

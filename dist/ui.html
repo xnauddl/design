@@ -1133,6 +1133,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     .cg-th-box.cg-th-img { background: none; justify-content: flex-start; }
     .cg-th-box > img { display: block; max-width: 96px; max-height: 40px; object-fit: contain; }
     .cg-th-lb { display: block; max-width: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* B.159 §3.11 ⑧ — 바뀌는 카드(그림 테두리만 · 상자 없음) · 한 줄 */
+    .cg-th-chg .cg-th-box { outline: var(--border-width-thick) solid var(--color-state-warning); outline-offset: 0; }
+    .cg-th.cg-th-chg { max-width: none; }
+    .cg-proptbl.cg-phototbl td { white-space: normal; overflow: visible; text-overflow: clip; }
+    .cg-reshape-h { color: var(--color-state-warning); }
+    .cg-reshape { font-size: var(--font-size-sm); margin: 0 0 var(--space-2); }
+    .cg-item-main .cg-reshape { font-size: var(--font-size-xs); margin: var(--space-0-5) 0 0; }
     .cg-th-more { display: flex; align-items: center; height: 40px; font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
     .cg-pv-caret { display: inline-block; width: 1em; }
     /* B.139 §3.10 — 펼친 켠 Set: ▸/▾ · [Edit] · 읽기만 표(구분선만 — 카드 안 카드 없음) */
@@ -3172,6 +3179,22 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.iconSlotTail": "Used as Icon in {name}",
     "cg.makeIcons": " \xB7 {n} {n#icon|icons}",
     "cg.anSwapTail": "One component \xB7 Swap Icon",
+    "cg.anPhotoTail": "One component \xB7 Photos per instance",
+    // B.159 §3.11 ⑧
+    "cg.anSwapPhotoTail": "One component \xB7 Swap Icon \xB7 Photos per instance",
+    "cg.diff.image": "{k} {k#photo|photos}",
+    "cg.pvPhotoSec": "Photos",
+    "cg.pvPhotoLayers": "{n} {n#layer|layers}",
+    "cg.pvPhotoNote": "Each instance keeps its own photo",
+    "cg.reshapeCount": "{n} {n#card changes|cards change} shape when applied",
+    "cg.reshapeSize": "{card}: {layer} {axis} {from} \u2192 {to}",
+    "cg.reshapeSizeRoot": "{card}: {axis} {from} \u2192 {to}",
+    "cg.reshapeAxis.w": "width",
+    "cg.reshapeAxis.h": "height",
+    "cg.reshapeWrap": " \xB7 may wrap",
+    "cg.reshapeMove": "{card}: {layer} moves {d} px",
+    "cg.reshapeTag": " \xB7 Changes",
+    "cg.reshapeHover": " \xB7 hover the card to see why",
     "cg.swapInnerTail": "Part of {name}",
     "cg.applyChecking": "Checking targets\u2026",
     "cg.applyEmpty": "No targets \u2014 select on the canvas, then add",
@@ -7279,9 +7302,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     icon: (n) => {
       var _a3;
       return (_a3 = n.iconKey) != null ? _a3 : "";
+    },
+    image: (n) => {
+      var _a3;
+      return ((_a3 = n.fills) != null ? _a3 : []).filter((p) => p.visible && p.kind === "image").map((p) => {
+        var _a4;
+        return (_a4 = p.imageHash) != null ? _a4 : "";
+      }).join("|");
     }
+    // B.159 §3.11 ①
   };
-  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "icon", "text"];
+  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "icon", "image", "text"];
   function iconRels(snap, member) {
     const out = /* @__PURE__ */ new Set();
     for (const ip of iconPaths(snap)) if (ip.length > member.length && member.every((v, i) => ip[i] === v)) out.add(pathKey(ip.slice(member.length)));
@@ -7462,7 +7493,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     return null;
   }
   function initDraft(snap, g) {
-    var _a3, _b;
+    var _a3, _b, _c, _d;
     const kind = draftKind(g);
     const key = cgGroupKey(g);
     const n = g.members.length;
@@ -7483,7 +7514,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       };
     }
     if (kind === "swap") {
-      return { key, kind, state: "none", axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: 0, use: { "": 0 }, hints: g.members.map(() => ""), prefill: null };
+      return { key, kind, state: "none", axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: (_b = g.defaultIndex) != null ? _b : 0, use: { "": (_c = g.defaultIndex) != null ? _c : 0 }, hints: g.members.map(() => ""), prefill: null };
     }
     const axes = g.axes.map((a) => ({ name: { name: a.axis, origin: "suggested" }, values: a.values.map((v) => ({ name: v, origin: "suggested" })) }));
     const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => {
@@ -7494,7 +7525,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       for (let k = 0; k < g.axes.length; k++) if (byMember[x][k] !== byMember[y][k]) return byMember[x][k] - byMember[y][k];
       return x - y;
     });
-    return { key, kind, state: "none", axes, byMember, order, defaultMember: (_b = order[0]) != null ? _b : 0, use: {}, hints: g.members.map(() => ""), prefill: null };
+    return { key, kind, state: "none", axes, byMember, order, defaultMember: (_d = order[0]) != null ? _d : 0, use: {}, hints: g.members.map(() => ""), prefill: null };
   }
   function initPlan(snap, a) {
     return { drafts: a.groups.map((g) => initDraft(snap, g)), pickSets: {}, pickSingles: [], version: 0 };
@@ -7695,7 +7726,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }, g.colorAxis ? { groupKind: "color" } : {}), g.colorAxis && ((_a3 = g.iconSlots) == null ? void 0 : _a3.length) ? { iconSlots: g.iconSlots.map((sl) => ({ path: sl.rel.split(".").map(Number), byCombo: Object.fromEntries(found.map((f) => [f.combo, sl.keys[f.member]])) })) } : {});
   }
   function makeSwapUnit(a, g, d) {
-    var _a3, _b;
+    var _a3, _b, _c, _d, _e, _f;
     const tk = d.taken;
     if (!tk) return null;
     const nodeId = (path) => {
@@ -7704,7 +7735,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     };
     const def = (_a3 = g.members[tk.defaultMember]) != null ? _a3 : g.members[0];
     const slots = (_b = g.iconSlots) != null ? _b : [];
-    return {
+    return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
       id: `swap:${d.key}`,
       kind: "single",
       properties: [],
@@ -7715,7 +7746,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         return { path: sl.rel.split(".").map(Number), byCombo: { "": (_a4 = sl.keys[tk.defaultMember]) != null ? _a4 : sl.keys[0] } };
       }),
       swapMembers: g.members.map((m, i) => ({ candidate: m, nodeId: nodeId(m), iconKeys: Object.fromEntries(slots.map((sl) => [sl.rel, sl.keys[i]])) }))
-    };
+    }, ((_c = g.photoRels) == null ? void 0 : _c.length) ? { photoPaths: g.photoRels.map((r) => r === "" ? [] : r.split(".").map(Number)) } : {}), ((_d = g.reshape) == null ? void 0 : _d.length) && tk.defaultMember === ((_e = g.defaultIndex) != null ? _e : 0) ? { reshape: g.reshape } : {}), g.sizeFree && (g.sizeFree.w || g.sizeFree.h) ? { sizeFree: g.sizeFree } : {}), ((_f = g.sizeRels) == null ? void 0 : _f.length) ? { sizeRels: g.sizeRels } : {});
   }
   function makeSingleUnit(c) {
     var _a3;
@@ -9211,12 +9242,13 @@ button.ds-tag { border: 0; cursor: pointer; }
       return held ? t2("cg.evSupport", { d: v }) : v;
     }
     function buildCands(snap, a) {
+      var _a3, _b;
       const box = $("cgCands");
       box.replaceChildren();
       const byPath = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
       const nameOf = (p) => {
-        var _a3, _b;
-        return (_b = (_a3 = byPath.get(pathKey(p))) == null ? void 0 : _a3.name) != null ? _b : "";
+        var _a4, _b2;
+        return (_b2 = (_a4 = byPath.get(pathKey(p))) == null ? void 0 : _a4.name) != null ? _b2 : "";
       };
       const candOf = new Map(a.candidates.map((c) => [pathKey(c.path), c]));
       const sc = summaryCounts(a);
@@ -9250,7 +9282,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       for (const g of sets) {
         box.appendChild(grp(t2("cg.setHead", { label: g.label, k: g.members.length }), t2("cg.evCount", { e: g.evidence.filter((e) => e.verdict === "support").length })));
         evLines(g, false);
-        if (g.status === "swap") box.appendChild(ind("", t2("cg.anSwapTail")));
+        if (g.status === "swap") box.appendChild(ind("", t2(swapTailKey(!!((_a3 = g.iconSlots) == null ? void 0 : _a3.length), !!((_b = g.photoRels) == null ? void 0 : _b.length)))));
         g.axes.forEach((ax, i) => box.appendChild(ind(i ? "" : t2("cg.axisLabel"), t2("cg.axisLine", { axis: ax.axis, values: ax.values.join(" \xB7 ") }))));
         if (g.diffs.length) box.appendChild(ind(t2("cg.diffLabel"), g.diffs.map((d) => t2(`cg.diff.${d.kind}`, { k: d.kinds })).join(" \xB7 ")));
         box.appendChild(ind("", t2("cg.combos", { m: g.combos.found, p: g.combos.total })));
@@ -9368,6 +9400,29 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (x.k === "conflict") return t2("cg.tailConflictMember");
         return t2("cg.tailChangedMember");
       }).join(" \xB7 ");
+    }
+    function swapTailKey(icon2, photo) {
+      return photo ? icon2 ? "cg.anSwapPhotoTail" : "cg.anPhotoTail" : "cg.anSwapTail";
+    }
+    function reshapeByNode(u) {
+      const out = /* @__PURE__ */ new Map();
+      if (!(u == null ? void 0 : u.reshape) || !u.swapMembers) return out;
+      for (const r of u.reshape) {
+        const m = u.swapMembers[r.member];
+        if (!m) continue;
+        const card = nodeName(m.candidate);
+        out.set(m.nodeId, r.items.map((it) => it.kind === "move" ? t2("cg.reshapeMove", { card, layer: it.layer, d: it.d }) : (it.root ? t2("cg.reshapeSizeRoot", { card, axis: t2(`cg.reshapeAxis.${it.axis}`), from: it.from, to: it.to }) : t2("cg.reshapeSize", { card, layer: it.layer, axis: t2(`cg.reshapeAxis.${it.axis}`), from: it.from, to: it.to })) + (it.kind === "size" && it.wrap ? t2("cg.reshapeWrap") : "")));
+      }
+      return out;
+    }
+    function reshapeLine(u, hover) {
+      const by = reshapeByNode(u);
+      if (!by.size) return null;
+      const l = el2("div", "cg-reshape");
+      l.appendChild(el2("span", "cg-reshape-h", t2("cg.reshapeCount", { n: by.size })));
+      if (hover) l.appendChild(el2("span", "cg-g", t2("cg.reshapeHover")));
+      l.title = [...by.values()].flat().join("\n");
+      return l;
     }
     function checkRow(name, tail, state2, onToggle, opts = {}) {
       const row = el2("div", "cg-row4");
@@ -9505,6 +9560,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           pumpThumbs();
         }, { rootMargin: "200px 0px" });
       }
+      const chg = wrap ? reshapeByNode(pv.u) : /* @__PURE__ */ new Map();
       for (const it of items.slice(0, max)) {
         const n = result.snapshot.nodes.find((x) => x.id === it.id);
         const w = n && n.size.h > 0 ? Math.min(96, Math.round(40 * n.size.w / n.size.h)) : 56;
@@ -9515,6 +9571,14 @@ button.ds-tag { border: 0; cursor: pointer; }
         box.style.width = `${Math.max(1, w)}px`;
         cell.appendChild(box);
         if (it.label !== null) cell.appendChild(el2("span", "cg-th-lb", it.label));
+        const why = chg.get(it.id);
+        if (why) {
+          cell.classList.add("cg-th-chg");
+          cell.style.width = "auto";
+          const lb = cell.querySelector(".cg-th-lb");
+          if (lb) lb.appendChild(el2("span", "cg-reshape-h", t2("cg.reshapeTag")));
+          cell.title = why.join("\n");
+        }
         strip.appendChild(cell);
         if (thumbs.has(it.id)) queueMicrotask(() => fillThumb(it.id));
         else if (thumbIo) thumbIo.observe(box);
@@ -9875,6 +9939,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       (_a3 = document.getElementById(`cgTab-${k}`)) == null ? void 0 : _a3.focus({ preventScroll: true });
     }
     function renderUnit(box) {
+      var _a3;
       if (!plan || !result || !unit2) return;
       const id = unit2;
       const isSet = id.startsWith("set:");
@@ -9902,6 +9967,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       box.append(band, tabs, panel);
       if (!isSet && tab2 === "config") tab2 = "props";
       paintHead(band, tabs, id);
+      {
+        const rl = reshapeLine((_a3 = prevOf(id)) == null ? void 0 : _a3.u, true);
+        if (rl) band.after(rl);
+      }
       if (tab2 === "config" && x) {
         renderConfig(panel, x.d.key, () => paintHead(band, tabs, id));
         return;
@@ -10394,6 +10463,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const tb = pv.pt;
       if (!tb || !tb.rows.length) {
         box.appendChild(el2("div", "cg-line", t2("cg.propNone")));
+        photoSec(box, pv);
         return;
       }
       const lock = !pv.editable;
@@ -10464,6 +10534,23 @@ button.ds-tag { border: 0; cursor: pointer; }
         tbl.appendChild(tbody);
         box.appendChild(tbl);
       }
+      photoSec(box, pv);
+    }
+    function photoSec(box, pv) {
+      var _a3, _b, _c;
+      const n = (_c = (_b = (_a3 = pv.u) == null ? void 0 : _a3.photoPaths) == null ? void 0 : _b.length) != null ? _c : 0;
+      if (!n) return;
+      box.appendChild(el2("div", "cg-sec2", t2("cg.pvPhotoSec")));
+      const tbl = el2("table", "cg-tbl cg-proptbl cg-phototbl");
+      const tbody = el2("tbody");
+      const tr = el2("tr", "cg-g");
+      tr.append(el2("td", "cg-col-c"), el2("td", "", t2("cg.pvPhotoLayers", { n })), el2("td"));
+      const note2 = el2("td", "", t2("cg.pvPhotoNote"));
+      note2.colSpan = 2;
+      tr.appendChild(note2);
+      tbody.appendChild(tr);
+      tbl.appendChild(tbody);
+      box.appendChild(tbl);
     }
     function canStep7() {
       return !!result && !!plan && scopeSummary(result.analysis, plan).n > 0 && !fixKeys(plan).length;
@@ -10503,7 +10590,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       for (const x of band7) b.appendChild(el2("div", "cg-band-ln", t2("cg.resLine", { name: x.name, reason: t2(`cg.genReason.${x.reason}`) })));
     }
     function renderStep7() {
-      var _a3;
+      var _a3, _b, _c, _d;
       const box = $("cgBody7");
       box.replaceChildren();
       renderBand7();
@@ -10567,7 +10654,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         if (held.has(u.id)) parts.push(t2("cg.makeCycle"));
         else if (forced.has(u.id)) parts.push(t2("cg.makeForced"));
         if (u.kind === "set") parts.push(t2("cg.makeSetTail", { m: u.variants.members.length, p: u.variants.total, s: u.variants.selected.length }));
-        else if (u.groupKind === "swap") parts.push(t2("cg.anSwapTail"));
+        else if (u.groupKind === "swap") parts.push(t2(swapTailKey(!!((_a3 = u.iconSlots) == null ? void 0 : _a3.length), !!((_b = u.photoPaths) == null ? void 0 : _b.length))));
         else {
           const sg = result && plan ? singleList(result.analysis, plan).find((x) => `single:${x.key}` === u.id) : null;
           if (sg) {
@@ -10595,6 +10682,10 @@ button.ds-tag { border: 0; cursor: pointer; }
           render();
           (_a4 = $("cgBody7").querySelector(`input[data-key="${CSS.escape(u.id)}"]`)) == null ? void 0 : _a4.focus({ preventScroll: true });
         }, { key: u.id });
+        {
+          const rl = reshapeLine(u, false);
+          if (rl) (_c = row.querySelector(".cg-item-main")) == null ? void 0 : _c.appendChild(rl);
+        }
         box.appendChild(row);
       }
       const sm = approveSummary(ap, checks);
@@ -10608,7 +10699,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         return s2 + new Set(((_a4 = u.iconSlots) != null ? _a4 : []).flatMap((sl) => Object.values(sl.byCombo).length && u.swapMembers ? u.swapMembers.map((m) => m.iconKeys[sl.path.join(".")]) : u.variants.selected.map((c) => sl.byCombo[c]))).size;
       }, 0);
       box.appendChild(el2("div", "cg-cmb", t2("cg.makeSummary", sm) + mapTail + (pp ? t2("cg.makePropTail", { p: pp }) : "") + (ni ? t2("cg.makeIcons", { n: ni }) : "")));
-      lockBtn(next, sm.k ? (_a3 = ctx.writeLockReason()) != null ? _a3 : tbs ? null : t2("cg.mapLockMake") : t2("cg.makeNone"));
+      lockBtn(next, sm.k ? (_d = ctx.writeLockReason()) != null ? _d : tbs ? null : t2("cg.mapLockMake") : t2("cg.makeNone"));
     }
     function paint7() {
       const approve = mode7 === "approve";
@@ -11031,6 +11122,16 @@ button.ds-tag { border: 0; cursor: pointer; }
             render();
             (_a4 = $("cgBody8").querySelector(`input[data-key="${CSS.escape(r.nodeId)}"]`)) == null ? void 0 : _a4.focus({ preventScroll: true });
           }, { key: r.nodeId });
+          {
+            const why = reshapeByNode(ap == null ? void 0 : ap.plan.units.find((u) => u.id === r.unitId)).get(r.nodeId);
+            const l2 = row.querySelector(".cg-item-l2");
+            if (why && l2) {
+              const tg = el2("span", "cg-reshape-h", t2("cg.reshapeTag"));
+              tg.title = why.join("\n");
+              l2.appendChild(tg);
+              l2.setAttribute("title", why.join("\n"));
+            }
+          }
           const chev = el2("button", "cg-chev", "\u203A");
           chev.type = "button";
           chev.setAttribute("aria-label", t2("cg.applySubAria", { name: r.name }));

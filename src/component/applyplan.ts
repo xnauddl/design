@@ -182,7 +182,7 @@ export function createApplyStore(kv: CgKv, now: () => number = () => Date.now())
 
 /* ---------- 파일 루트 적용 기록 `dsl.cg.journal`(§8.3 — 진행 중인 대상만) ---------- */
 export type JournalState = 'started' | 'placed' | 'linked' | 'hidden';
-export interface JournalEntry { runId: string; originalId: string; instanceId: string | null; state: JournalState; originalVisible: boolean; name: string }
+export interface JournalEntry { runId: string; originalId: string; instanceId: string | null; state: JournalState; originalVisible: boolean; name: string; /** B.159 §3.11 ⑥ — 루트 크기를 비교하지 않을 축(swap 멤버만). */ sizeFree?: { w: boolean; h: boolean } }
 export function parseJournal(raw: string): JournalEntry[] {
   if (!raw) return [];
   try {

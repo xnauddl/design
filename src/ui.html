@@ -466,6 +466,13 @@
     .cg-th-box.cg-th-img { background: none; justify-content: flex-start; }
     .cg-th-box > img { display: block; max-width: 96px; max-height: 40px; object-fit: contain; }
     .cg-th-lb { display: block; max-width: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* B.159 §3.11 ⑧ — 바뀌는 카드(그림 테두리만 · 상자 없음) · 한 줄 */
+    .cg-th-chg .cg-th-box { outline: var(--border-width-thick) solid var(--color-state-warning); outline-offset: 0; }
+    .cg-th.cg-th-chg { max-width: none; }
+    .cg-proptbl.cg-phototbl td { white-space: normal; overflow: visible; text-overflow: clip; }
+    .cg-reshape-h { color: var(--color-state-warning); }
+    .cg-reshape { font-size: var(--font-size-sm); margin: 0 0 var(--space-2); }
+    .cg-item-main .cg-reshape { font-size: var(--font-size-xs); margin: var(--space-0-5) 0 0; }
     .cg-th-more { display: flex; align-items: center; height: 40px; font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
     .cg-pv-caret { display: inline-block; width: 1em; }
     /* B.139 §3.10 — 펼친 켠 Set: ▸/▾ · [Edit] · 읽기만 표(구분선만 — 카드 안 카드 없음) */

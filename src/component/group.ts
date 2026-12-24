@@ -6,7 +6,7 @@
    빠진 조합은 목록에만 둔다 — 만들지 않는다(G-1).
    ============================================================ */
 
-import type { CgAxis, CgCandidate, CgEvidence, CgGroup, DiffKind, FrameSnapshot, LayerPath, SnapNode } from './model';
+import type { CgAxis, CgCandidate, CgEvidence, CgGroup, CgReshape, DiffKind, FrameSnapshot, LayerPath, ReshapeItem, SnapNode } from './model';
 import { iconPaths, pathKey } from './scan';
 
 /** 낱말 → [축, 값] 표(§3.1 ⓓ — 대소문자 무시). */
@@ -55,8 +55,9 @@ const FIELD: Record<DiffKind, (n: SnapNode) => string> = {
   text: (n) => n.text?.characters ?? '',
   instanceMain: (n) => n.instance?.mainKey ?? '',
   icon: (n) => n.iconKey ?? '',
+  image: (n) => (n.fills ?? []).filter((p) => p.visible && p.kind === 'image').map((p) => p.imageHash ?? '').join('|'), // B.159 §3.11 ①
 };
-const DIFF_ORDER: DiffKind[] = ['size', 'fill', 'stroke', 'visible', 'instanceMain', 'icon', 'text'];
+const DIFF_ORDER: DiffKind[] = ['size', 'fill', 'stroke', 'visible', 'instanceMain', 'icon', 'image', 'text'];
 
 /** B.138 §3.9 ① · ② — 후보 아래 아이콘의 상대 경로 열쇠(후보 자신은 아님). */
 export function iconRels(snap: FrameSnapshot, member: LayerPath): Set<string> {
@@ -125,6 +126,60 @@ function scatteredKinds(cells: DiffCell[]): DiffKind[] {
 const coveredByAxis = (c: DiffCell, axes: CgGroup['axes']): boolean =>
   axes.some((ax) => { const ids = new Map<string, number>(); return refines(ax.byMember.map((v) => (ids.has(v!) ? ids.get(v!)! : (ids.set(v!, ids.size), ids.size - 1))), c.part); });
 
+/* ---------- B.159 §3.11 ② · ③ 내용 크기 · 글 크기 칸 ---------- */
+type Ax = 'w' | 'h';
+const AXES: Ax[] = ['w', 'h'];
+const parentRel = (rel: string): string | null => (rel === '' ? null : rel.includes('.') ? rel.slice(0, rel.lastIndexOf('.')) : '');
+const sizingOf = (n: SnapNode | undefined, ax: Ax): string | undefined => n?.sizing?.[ax === 'w' ? 'h' : 'v'];
+/**
+ * 글 크기 칸 판정기(§3.11 ③) — 멤버 나무들을 받아 "그 경로 · 그 축의 크기 차이가 글 크기 차이인가"를 답한다.
+ * ⓐ TEXT ⓑ 글만 감싼 FRAME(루트 아님) ⓒ 내용 크기(② — TEXT · FRAME만, HUG · 루트 FILL · 내용 차이 부모를 따라간 FILL).
+ */
+export function textSizeJudge(trees: Map<string, SnapNode>[]): { differs: (rel: string, ax: Ax) => boolean; textCell: (rel: string, ax: Ax) => boolean; content: (rel: string, ax: Ax) => boolean } {
+  const val = (n: SnapNode | undefined, ax: Ax): number | null => (n ? n.size[ax] : null);
+  const differs = (rel: string, ax: Ax): boolean => new Set(trees.map((t) => val(t.get(rel), ax))).size > 1;
+  const textOnlyFrame = (rel: string): boolean => rel !== '' && trees.every((t) => {
+    const n = t.get(rel);
+    if (!n || n.type !== 'FRAME') return false;
+    const pre = rel + '.';
+    let any = false;
+    for (const [k, d] of t) if (k.startsWith(pre)) { if (d.type !== 'TEXT') return false; any = true; }
+    return any;
+  });
+  const memo = new Map<string, boolean>();
+  const content = (rel: string, ax: Ax): boolean => {
+    const key = `c${ax}:${rel}`;
+    if (memo.has(key)) return memo.get(key)!;
+    memo.set(key, false); // 순환 막기
+    let ok = trees.every((t) => { const n = t.get(rel); return !!n && (n.type === 'TEXT' || n.type === 'FRAME'); });
+    if (ok) {
+      const sz = trees.map((t) => sizingOf(t.get(rel), ax));
+      if (sz.every((x) => x === 'HUG')) ok = true;
+      else if (sz.every((x) => x === 'HUG' || x === 'FILL')) {
+        if (rel === '') ok = true;
+        else { const p = parentRel(rel)!; ok = differs(p, ax) && (content(p, ax) || textCell(p, ax)); }
+      } else ok = false;
+    }
+    memo.set(key, ok);
+    return ok;
+  };
+  const textCell = (rel: string, ax: Ax): boolean => {
+    if (rel !== '' && trees.every((t) => t.get(rel)?.type === 'TEXT')) return true;
+    if (textOnlyFrame(rel)) return true;
+    return content(rel, ax);
+  };
+  return { differs, textCell, content };
+}
+/** 글 크기 칸인 size 칸의 경로(§3.11 ③) — 다른 축이 모두 글 크기 차이. 옛 스냅샷(mapFields 없음)은 빈 집합. */
+export function textSizeRels(snap: FrameSnapshot, members: LayerPath[], cells: DiffCell[]): Set<string> {
+  const out = new Set<string>();
+  if (!snap.mapFields) return out;
+  const trees = members.map((m) => subtree(snap, m));
+  const j = textSizeJudge(trees);
+  for (const c of cells) if (c.kind === 'size' && AXES.every((ax) => !j.differs(c.rel, ax) || j.textCell(c.rel, ax))) out.add(c.rel);
+  return out;
+}
+
 /* ---------- 색 이름(B.138 §3.9 ③) ---------- */
 /** hex(#RRGGBB) → 기본 색 이름. HSL(CSS 표준) · 색상은 반올림한 정수 °, 투명도는 보지 않음. */
 export function colorName(hex: string): string {
@@ -175,6 +230,68 @@ function buckets(snap: FrameSnapshot, cands: CgCandidate[]): CgCandidate[][] {
     (map.get(k) ?? map.set(k, []).get(k)!).push(c);
   }
   return [...map.values()].filter((b) => b.length >= 2);
+}
+
+/** B.159 §3.11 ④ ⑤ ⑥ ⑦ — swap 묶음에 붙는 값(사진 경로 · 기본 멤버 · 모양 바뀜 · 루트 크기 비교 뺄 축). */
+function swapExtras(snap: FrameSnapshot, members: LayerPath[], ntCells: DiffCell[], tsz: Set<string>): Pick<CgGroup, 'photoRels' | 'defaultIndex' | 'reshape' | 'sizeFree' | 'sizeRels'> {
+  const out: Pick<CgGroup, 'photoRels' | 'defaultIndex' | 'reshape' | 'sizeFree' | 'sizeRels'> = {};
+  const photo = [...new Set(ntCells.filter((c) => c.kind === 'image').map((c) => c.rel))];
+  if (photo.length) out.photoRels = photo;
+  const tcells = ntCells.filter((c) => c.kind === 'size' && tsz.has(c.rel));
+  if (!tcells.length) return out;
+  out.sizeRels = [...new Set(tcells.map((c) => c.rel))];
+  const sig = members.map((_, i) => tcells.map((c) => c.part[i]).join(','));
+  const count = new Map<string, number>();
+  for (const x of sig) count.set(x, (count.get(x) ?? 0) + 1);
+  const top = Math.max(...count.values());
+  const trees = members.map((m) => subtree(snap, m));
+  const icons = iconRels(snap, members[0]);
+  const j = textSizeJudge(trees);
+  const reshapeFor = (def: number): CgReshape => {
+  const D = trees[def];
+  const reshape: CgReshape = [];
+  trees.forEach((t, i) => {
+    if (i === def) return;
+    const items: ReshapeItem[] = [];
+    for (const ax of AXES) { // 루트 크기
+      const a = t.get('')!.size[ax]; const b = D.get('')!.size[ax];
+      if (a !== b) items.push({ kind: 'size', layer: t.get('')!.name, root: true, axis: ax, from: a, to: b });
+    }
+    for (const c of tcells) {
+      if (c.rel === '' || c.part[i] === c.part[def]) continue;
+      const n = t.get(c.rel); const dn = D.get(c.rel);
+      if (!n || !dn) continue;
+      for (const ax of AXES) {
+        if (n.size[ax] === dn.size[ax]) continue;
+        const sz = sizingOf(n, ax);
+        const wrap = n.type === 'TEXT' && ax === 'w' && n.size.w > dn.size.w;
+        if ((sz === undefined || sz === 'FIXED') || wrap) items.push({ kind: 'size', layer: n.name, axis: ax, from: n.size[ax], to: dn.size[ax], ...(wrap ? { wrap: true as const } : {}) });
+      }
+    }
+    for (const [rel, dn] of D) { // 자리(아이콘 안쪽 · 루트 뺌)
+      if (rel === '' || underRel(rel, icons)) continue;
+      const n = t.get(rel);
+      if (!n?.pos || !dn.pos) continue;
+      const d = Math.max(Math.abs(n.pos.x - dn.pos.x), Math.abs(n.pos.y - dn.pos.y));
+      if (d) items.push({ kind: 'move', layer: n.name, d });
+    }
+    if (items.length) reshape.push({ member: i, items });
+  });
+  return reshape;
+  };
+  // 기본 카드(§3.11 ④ · CG59-D5) = 글 크기 다수 쪽 멤버 가운데 바뀌는 카드가 가장 적은 것, 같으면 나무 순서 앞
+  let def = -1; let reshape: CgReshape = [];
+  sig.forEach((x, i) => {
+    if (count.get(x) !== top || (def >= 0 && !reshape.length)) return; // 바뀌는 카드 0이면 더 볼 것 없음
+    const r = reshapeFor(i);
+    if (def < 0 || r.length < reshape.length) { def = i; reshape = r; }
+  });
+  if (def) out.defaultIndex = def;
+  if (reshape.length) out.reshape = reshape;
+  const free = (ax: Ax): boolean => trees.every((t) => { const x = sizingOf(t.get(''), ax); return x === 'HUG' || x === 'FILL'; }) && tcells.some((c) => j.differs(c.rel, ax));
+  const sf = { w: free('w'), h: free('h') };
+  if (sf.w || sf.h) out.sizeFree = sf;
+  return out;
 }
 
 export function groupCandidates(snap: FrameSnapshot, cands: CgCandidate[]): CgGroup[] {
@@ -229,11 +346,24 @@ export function groupCandidates(snap: FrameSnapshot, cands: CgCandidate[]): CgGr
     //    글자만 다르거나 차이가 없으면 지지하지 않음(VAR-005).
     const cells = diffCells(snap, members);
     const ntCells = cells.filter((c) => c.kind !== 'text');
-    const scattered = scatteredKinds(ntCells);
+    // B.159 §3.11 ① — 사진은 흩어짐 판정에 넣지 않고, 이름 근거가 지지가 아닐 때만 근거로 센다
+    const nameSupport = evidence.some((e) => e.kind === 'namePattern' && e.verdict === 'support');
+    const evCells = nameSupport ? ntCells.filter((c) => c.kind !== 'image') : ntCells;
+    const scatterCells = ntCells.filter((c) => c.kind !== 'image');
+    const scattered = scatteredKinds(scatterCells);
     const detailOf = (ds: { kind: DiffKind; kinds: number }[]): string => ds.map((d) => `${d.kind}:${d.kinds}`).join(',');
-    if (!ntCells.length) evidence.push({ kind: 'propDiff', verdict: 'none', detail: cells.length ? 'textOnly' : 'same' });
-    else if (scattered.length) evidence.push({ kind: 'propDiff', verdict: 'conflict', detail: detailOf(cellsToDiffs(ntCells.filter((c) => scattered.includes(c.kind)))) });
-    else evidence.push({ kind: 'propDiff', verdict: 'support', detail: detailOf(cellsToDiffs(ntCells)) });
+    if (!evCells.length) evidence.push({ kind: 'propDiff', verdict: 'none', detail: cells.length ? 'textOnly' : 'same' });
+    else if (scattered.length) evidence.push({ kind: 'propDiff', verdict: 'conflict', detail: detailOf(cellsToDiffs(scatterCells.filter((c) => scattered.includes(c.kind)))) });
+    else evidence.push({ kind: 'propDiff', verdict: 'support', detail: detailOf(cellsToDiffs(evCells)) });
+
+    // B.159 §3.11 ⑤ — Component 하나 후보: 글 · 글 크기 칸을 빼면 아이콘 · 사진뿐(흩어짐도 그 둘 · 글 크기 칸을 빼고 봄)
+    const tsz = textSizeRels(snap, members, ntCells);
+    const isTsz = (c: DiffCell): boolean => c.kind === 'size' && tsz.has(c.rel);
+    const oneCells = ntCells.filter((c) => !isTsz(c));
+    const swapCand = !axes.length && oneCells.length > 0 && oneCells.every((c) => c.kind === 'icon' || c.kind === 'image')
+      && !scatteredKinds(scatterCells.filter((c) => !isTsz(c))).length && !evidence.some((e) => e.kind === 'namePattern' && e.verdict === 'conflict');
+    const pd = evidence.findIndex((e) => e.kind === 'propDiff');
+    if (swapCand && evidence[pd].verdict === 'conflict') evidence[pd] = { kind: 'propDiff', verdict: 'support', detail: detailOf(cellsToDiffs(evCells)) }; // 글 크기 때문에만 생긴 충돌
 
     const support = evidence.filter((e) => e.verdict === 'support').length;
     const conflict = evidence.some((e) => e.verdict === 'conflict');
@@ -245,7 +375,7 @@ export function groupCandidates(snap: FrameSnapshot, cands: CgCandidate[]): CgGr
     if (!axes.length && !conflict && !changed && support >= 2) {
       const ax = colorAxis(snap, members, ntCells);
       if (ax) { axes.push(ax); colorSet = true; }
-      else if (ntCells.length && ntCells.every((c) => c.kind === 'icon')) swapOnly = true;
+      else if (swapCand) swapOnly = true;
     }
     const iconSlots = colorSet || swapOnly ? [...new Set(ntCells.filter((c) => c.kind === 'icon').map((c) => c.rel))].map((rel) => ({ rel, keys: members.map((m) => snapIconKey(subtree(snap, m), rel)) })) : [];
     // 조합(늘 계산 — 축이 없으면 1/1)
@@ -275,10 +405,10 @@ export function groupCandidates(snap: FrameSnapshot, cands: CgCandidate[]): CgGr
     };
     if (changed) g.heldWhy = 'changed';
     else if (conflict) g.heldWhy = 'conflict';
-    else if (swapOnly) g.status = 'swap'; // §3.9 ⑥ — Component 하나 + Icon swap
+    else if (swapOnly) { g.status = 'swap'; Object.assign(g, swapExtras(snap, members, ntCells, tsz)); } // §3.9 ⑥ · §3.11 ⑤
     else if (!axes.length) g.heldWhy = 'noAxis';
     if (g.heldWhy) { g.status = 'held'; g.label = names.join(' · '); }
-    else g.label = levels[0][0]; // 이름 1단계 묶음은 첫 멤버 이름(§3.9 ⑦)
+    else g.label = levels[g.defaultIndex ?? 0][0]; // 이름 1단계 묶음은 기본 멤버 이름(§3.9 ⑦ · §3.11 ④)
     groups.push(g);
   }
   return groups;
