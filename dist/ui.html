@@ -1311,7 +1311,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     .pal-row .ps { flex: 1 1 auto; display: flex; height: 16px; border-radius: var(--radius-xs); overflow: hidden; }
     .pal-row .ps i { flex: 1 1 0; }
     .pal-count { flex: 0 0 auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
-    .pal-over { flex: 1 1 auto; min-width: 0; text-align: right; font-size: var(--font-size-sm); color: var(--color-state-warning); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* 바뀌는 값 글 — 버튼 글이 길어지면(B.153 "+ {s} Semantic") 두 줄까지 접힘(PS-D4) */
+    .pal-over { flex: 1 1 auto; min-width: 0; text-align: right; font-size: var(--font-size-sm); line-height: var(--line-height-snug); color: var(--color-state-warning); white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    /* 팔레트 기본 Semantic 체크 줄(B.153 PS-D1) — 목록 아래 구분선이 위 선, 배경 · 테두리 없음(카드 아님 — §2.8) */
+    .pal-sem { padding: var(--space-2) 0 var(--space-1); }
+    .pal-sem .pal-sem-lock { margin-left: var(--space-0-5); }
+    .pal-sem-sub { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: var(--space-0-5) 0 0 calc(var(--space-5) + var(--space-0-5)); }
+    .pal-sem-sub[hidden] { display: none; }
+    #palSem[aria-disabled="true"] { opacity: .4; }
     .pal-over.fail { color: var(--color-text-secondary); }
     #btnPaletteMake { flex: 0 0 auto; }
     .tidy { background: var(--color-state-info-subtle); border-radius: var(--radius-small); padding: var(--space-2); margin: var(--space-2) 0; }
@@ -2060,6 +2067,12 @@ button.ds-tag { border: 0; cursor: pointer; }
       </div>
       <div class="pal-note" id="paletteNote" hidden></div>
       <div class="pal-list" id="paletteList"></div>
+      <!-- B.153 PS-D1 · PS-D2 — 기본 Semantic 체크 줄. 무료면 꺼진 채 잠금(🔒, 툴팁 status.paid). -->
+      <div class="pal-sem" id="palSemRow">
+        <label class="inline"><input id="palSem" type="checkbox" checked /> <span data-i18n="palette.semantic">Also create Semantic</span><span class="pal-sem-lock" id="palSemLock" hidden data-i18n-title="status.paid" title="Pro feature">🔒</span></label>
+        <div class="pal-sem-sub" id="palSemSub"></div>
+        <div class="pal-sem-sub" id="palSemNote" hidden></div>
+      </div>
       <div class="sub-foot" id="paletteFoot">
         <span class="pal-count" id="paletteCount"></span>
         <span class="pal-over" id="paletteOverwrite"></span>
@@ -3261,6 +3274,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     "palette.overwriteMore": " +{m} more",
     "palette.countFail": "Couldn't count changed variables",
     "palette.done": "Palette created \xB7 {c} new \xB7 {u} updated",
+    "palette.doneUpdate": "Palette updated \xB7 {u} Global {u#variable|variables} changed",
+    // B.153 PS-D7 — 새로 만든 것이 0
+    "palette.semantic": "Also create Semantic",
+    // B.153 PS-D1
+    "palette.semanticSub": "{r} Semantic for background, text, border and icon \u2014 Create Dark needs them",
+    "palette.makeSem": "Create {k} {k#variable|variables} + {s} Semantic",
+    // B.153 PS-D4
+    "palette.semKeptN": "{n} Semantic made elsewhere {n#stays as it is|stay as they are}",
+    "palette.doneSem": " \xB7 {s} Semantic",
+    // B.153 PS-D7 꼬리
+    "palette.doneKept": " \xB7 {n} Semantic kept",
+    "palette.darkStale": " \xB7 Dark may be out of date",
+    // B.153 PS-D8
+    "palette.gotoDark": "Create Dark \u2192",
     "op.palette": "Brand palette",
     // IA v4 선택 탭(§4.1)
     "v4.selMany": "{name} + {k} more",
@@ -4253,6 +4280,42 @@ button.ds-tag { border: 0; cursor: pointer; }
   }
   function roleForStatusHue(scale) {
     return scale.family;
+  }
+  function paletteSemanticMap(p) {
+    const byRole = new Map(p.roles.map((r) => [r.role, r.family]));
+    const map = {};
+    const primary = byRole.get("primary");
+    if (primary) {
+      map["color/background/brand"] = `color/${primary}/500`;
+      map["color/background/brand-bold"] = `color/${primary}/700`;
+      map["color/background/brand-subtle"] = `color/${primary}/100`;
+      map["color/text/brand"] = `color/${primary}/600`;
+      map["color/border/brand"] = `color/${primary}/500`;
+    }
+    const secondary = byRole.get("secondary");
+    if (secondary) map["color/background/accent"] = `color/${secondary}/500`;
+    for (const r of p.roles) if (r.role.startsWith("accent-")) map[`color/background/${r.role}`] = `color/${r.family}/500`;
+    const neutral = byRole.get("neutral");
+    if (neutral) {
+      map["color/background/default"] = `color/${neutral}/50`;
+      map["color/background/subtle"] = `color/${neutral}/100`;
+      map["color/background/inverse"] = `color/${neutral}/900`;
+      map["color/text/default"] = `color/${neutral}/900`;
+      map["color/text/subtle"] = `color/${neutral}/600`;
+      map["color/text/inverse"] = `color/${neutral}/50`;
+      map["color/border/default"] = `color/${neutral}/200`;
+      map["color/border/bold"] = `color/${neutral}/400`;
+      map["color/icon/default"] = `color/${neutral}/700`;
+    }
+    for (const role of ["success", "warning", "error", "info"]) {
+      const f = byRole.get(role);
+      const name = role === "error" ? "danger" : role;
+      if (f) {
+        map[`color/background/${name}`] = `color/${f}/500`;
+        map[`color/text/${name}`] = `color/${f}/700`;
+      }
+    }
+    return map;
   }
   function paletteToDraftTokens(p) {
     const tokens = [];
@@ -11832,6 +11895,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var palTimer = 0;
   var palMakeReq = 0;
   var palMakeMsg = null;
+  var palSemPick = true;
+  var palSemCount = null;
   var bindLinking = 0;
   var bindSelChangedDuringLink = false;
   var selectStatusTarget = "applyStatus";
@@ -13481,6 +13546,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         isPaid = msg.unlimited;
         updateGates();
         if (tierChanged) onMakeTierChange();
+        if (tierChanged) onPaletteTierChange();
         if (tierChanged) onImportTierChange();
         renderLicenseLink();
         renderVarEmptyDesc();
@@ -18068,6 +18134,8 @@ ${g.key}`;
     showToolScreen("palette");
   };
   var palBase = () => Number($2("base").value) || 16;
+  var palSemActive = () => isPaid && palSemPick;
+  var palNameTip = (names) => names.slice(0, 10).join("\n") + (names.length > 10 ? t("palette.overwriteMore", { m: names.length - 10 }) : "");
   function palRedraw() {
     const primary = brandHex.value.trim();
     const use2 = $2("useBrand2").checked;
@@ -18078,7 +18146,7 @@ ${g.key}`;
       const neutral = $2("incNeutral").checked;
       const status = $2("incStatus").checked;
       palP = generatePalette({ brand: { primary, secondary: use2 ? secondary : void 0 }, harmony: use2 ? harmony : void 0, includeNeutral: neutral, includeStatus: status });
-      const key = [primary.toLowerCase(), neutral, status, use2 ? `${secondary.toLowerCase()}|${harmony}` : "-"].join("|");
+      const key = [primary.toLowerCase(), neutral, status, use2 ? `${secondary.toLowerCase()}|${harmony}` : "-", palSemActive() ? "S" : "-"].join("|");
       if (key !== palKey) {
         palKey = key;
         clearTimeout(palTimer);
@@ -18101,7 +18169,7 @@ ${g.key}`;
     palOwned.add(reqId);
     palReqKey.set(reqId, palKey);
     opSilent = true;
-    send({ type: "CREATE_TOKENS", tokens: paletteToDraftTokens(palP), base: palBase(), globalOnly: true, preview: true, reqId });
+    send(__spreadValues({ type: "CREATE_TOKENS", tokens: paletteToDraftTokens(palP), base: palBase(), globalOnly: true, preview: true, reqId }, palSemActive() ? { paletteSemantics: paletteSemanticMap(palP) } : {}));
     opSilent = false;
     palRender();
   }
@@ -18112,26 +18180,26 @@ ${g.key}`;
     list.replaceChildren();
     if (p) {
       const roleOf = new Map(p.roles.map((r) => [r.family, r.role]));
-      for (const sc of p.scales) {
-        const use = roleOf.get(sc.family);
+      for (const sc2 of p.scales) {
+        const use = roleOf.get(sc2.family);
         const useTxt = use ? t(`palette.use.${use}`) : "";
         const row = document.createElement("div");
         row.className = "pal-row";
         row.setAttribute("role", "img");
-        row.setAttribute("aria-label", t("palette.rowAria", { family: sc.family, use: useTxt }));
+        row.setAttribute("aria-label", t("palette.rowAria", { family: sc2.family, use: useTxt }));
         const nm = document.createElement("span");
         nm.className = "pn";
-        nm.textContent = sc.family;
-        nm.title = sc.family;
+        nm.textContent = sc2.family;
+        nm.title = sc2.family;
         const us = document.createElement("span");
         us.className = "pu";
         us.textContent = useTxt;
         const strip = document.createElement("span");
         strip.className = "ps";
-        for (const sw of sc.swatches) {
+        for (const sw of sc2.swatches) {
           const cell = document.createElement("i");
           cell.style.background = sw.hex;
-          cell.title = `color/${sc.family}/${sw.step} \xB7 ${sw.hex}`;
+          cell.title = `color/${sc2.family}/${sw.step} \xB7 ${sw.hex}`;
           strip.appendChild(cell);
         }
         row.append(nm, us, strip);
@@ -18145,8 +18213,27 @@ ${g.key}`;
     const k = f * 11;
     $2("paletteCount").textContent = t("palette.count", { f, k });
     const btn = $2("btnPaletteMake");
-    btn.textContent = t("palette.make", { k });
     const counting = palKey !== palCountedKey;
+    const semOn = palSemActive();
+    const semBox = $2("palSem");
+    semBox.checked = semOn;
+    if (isPaid) semBox.removeAttribute("aria-disabled");
+    else semBox.setAttribute("aria-disabled", "true");
+    semBox.title = isPaid ? "" : t("status.paid");
+    $2("palSemLock").hidden = isPaid;
+    $2("palSemSub").textContent = t("palette.semanticSub", { r: p ? Object.keys(paletteSemanticMap(p)).length : 0 });
+    const sc = semOn && !counting ? palSemCount : null;
+    const semNote = $2("palSemNote");
+    semNote.removeAttribute("title");
+    if (sc && sc.kept.length) {
+      semNote.textContent = t("palette.semKeptN", { n: sc.kept.length });
+      semNote.title = palNameTip(sc.kept);
+      semNote.hidden = false;
+    } else {
+      semNote.textContent = "";
+      semNote.hidden = true;
+    }
+    btn.textContent = sc && sc.s > 0 ? t("palette.makeSem", { k, s: sc.s }) : t("palette.make", { k });
     const over = $2("paletteOverwrite");
     over.classList.remove("fail");
     over.removeAttribute("title");
@@ -18164,8 +18251,29 @@ ${g.key}`;
     btn.classList.toggle("primary", primary);
     btn.classList.toggle("ds-btn--primary", primary);
   }
-  for (const id of ["brand", "brandHex", "brand2", "brand2Hex"]) $2(id).addEventListener("input", palRedraw);
-  for (const id of ["incNeutral", "incStatus", "useBrand2", "harmony"]) $2(id).addEventListener("change", palRedraw);
+  var palToast = null;
+  function palUserInput() {
+    if (palToast && currentToast() === palToast) palToast.close();
+    palToast = null;
+    palRedraw();
+  }
+  for (const id of ["brand", "brandHex", "brand2", "brand2Hex"]) $2(id).addEventListener("input", palUserInput);
+  for (const id of ["incNeutral", "incStatus", "useBrand2", "harmony"]) $2(id).addEventListener("change", palUserInput);
+  $2("palSem").addEventListener("click", (e) => {
+    if (!isPaid) e.preventDefault();
+  });
+  $2("palSem").addEventListener("change", (e) => {
+    if (!isPaid) {
+      e.currentTarget.checked = false;
+      return;
+    }
+    palSemPick = e.currentTarget.checked;
+    palUserInput();
+  });
+  function onPaletteTierChange() {
+    palSemPick = isPaid;
+    palRedraw();
+  }
   function palSendMake(m) {
     const reqId = ++bindReqSeq;
     palMakeReq = reqId;
@@ -18174,7 +18282,7 @@ ${g.key}`;
   }
   $2("btnPaletteMake").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true" || !palP) return;
-    palSendMake({ type: "CREATE_TOKENS", tokens: paletteToDraftTokens(palP), base: palBase(), replacePalette: true, globalOnly: true });
+    palSendMake(__spreadValues({ type: "CREATE_TOKENS", tokens: paletteToDraftTokens(palP), base: palBase(), replacePalette: true, globalOnly: true }, palSemActive() ? { paletteSemantics: paletteSemanticMap(palP) } : {}));
   });
   function palRetry() {
     if (!palMakeMsg) return;
@@ -18186,7 +18294,7 @@ ${g.key}`;
     palSendMake(palMakeMsg);
   }
   function toolTakes(msg) {
-    var _a3, _b, _c;
+    var _a3, _b, _c, _d;
     const rid = msg.reqId;
     if (rid == null) return false;
     if (cg.takes(msg)) return true;
@@ -18202,8 +18310,11 @@ ${g.key}`;
       if (msg.type === "CREATE_RESULT") {
         const names = Object.entries((_a3 = msg.tokenStates) != null ? _a3 : {}).filter(([, st]) => st.state === "update" && st.valueDiffers).map(([nm]) => nm);
         palCount = { n: names.length, names };
-      } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") palCount = "fail";
-      else return true;
+        palSemCount = msg.paletteSem ? { s: msg.paletteSem.made + msg.paletteSem.changed + ((_b = msg.paletteSem.same) != null ? _b : 0), kept: msg.paletteSem.kept } : null;
+      } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
+        palCount = "fail";
+        palSemCount = null;
+      } else return true;
       palCountedKey = key != null ? key : null;
       palRender();
       return true;
@@ -18211,8 +18322,20 @@ ${g.key}`;
     if (palMakeReq && rid === palMakeReq) {
       if (msg.type === "CREATE_RESULT" && !msg.preview) {
         palMakeReq = 0;
-        const manual = (_b = msg.skippedManual) != null ? _b : 0;
-        notify(t("palette.done", { c: msg.created, u: (_c = msg.changedCount) != null ? _c : 0 }) + (manual ? t("create.sumManual", { n: manual }) : ""), manual ? "warning" : "success");
+        const manual = (_c = msg.skippedManual) != null ? _c : 0;
+        const u = (_d = msg.changedCount) != null ? _d : 0;
+        let text = (msg.created > 0 ? t("palette.done", { c: msg.created, u }) : t("palette.doneUpdate", { u })) + (manual ? t("create.sumManual", { n: manual }) : "");
+        const ps = msg.paletteSem;
+        let stale = false;
+        if (ps) {
+          const sN = ps.made + ps.changed;
+          if (sN > 0) text += t("palette.doneSem", { s: sN });
+          if (ps.kept.length) text += t("palette.doneKept", { n: ps.kept.length });
+          stale = ps.darkMode && (sN > 0 || u > 0);
+          if (stale) text += t("palette.darkStale");
+        }
+        notify(text, manual || stale ? "warning" : "success", ps ? __spreadValues({ action: { label: t("palette.gotoDark"), run: () => goTool("dark") } }, ps.kept.length ? { tip: palNameTip(ps.kept) } : {}) : {});
+        palToast = currentToast();
       } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
         palMakeReq = 0;
         const raw = msg.type === "ERROR" ? msg.message : t("status.paid");

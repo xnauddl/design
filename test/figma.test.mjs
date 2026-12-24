@@ -15478,3 +15478,66 @@ test('B.146 NS-D8 — Dark가 아닌 모드 칸 · 색이 아닌 값은 기록�
   const bg = findVar(figma, 'Semantic', 'color/background/default');
   assert.deepEqual(readDarkPick(bg), {});
 });
+
+/* ================= B.153 팔레트 기본 Semantic(ia-v4 §4.11 ① PS-D5) ================= */
+import { applyPaletteSemantics, paletteRoleKind, PALETTE_ROLE_KEY } from '../dist/figma-lib.mjs';
+import { DARK_PICK_KEY as B153_PICK } from '../dist/figma-lib.mjs';
+
+test('B.153 paletteRoleKind — 없음 · 표시 없음 · manual · 값이 표시와 다름 · 같은 id · 다른 id', () => {
+  assert.equal(paletteRoleKind({ exists: false, mark: '', manual: false, defAlias: null, target: 'g' }), 'make');
+  assert.equal(paletteRoleKind({ exists: true, mark: '', manual: false, defAlias: 'g', target: 'g' }), 'kept');
+  assert.equal(paletteRoleKind({ exists: true, mark: 'g', manual: true, defAlias: 'g', target: 'g' }), 'kept');
+  assert.equal(paletteRoleKind({ exists: true, mark: 'g', manual: false, defAlias: 'x', target: 'h' }), 'kept');
+  assert.equal(paletteRoleKind({ exists: true, mark: 'g', manual: false, defAlias: 'g', target: 'g' }), 'same');
+  assert.equal(paletteRoleKind({ exists: true, mark: 'g', manual: false, defAlias: 'g', target: 'h' }), 'change');
+});
+
+test('B.153 applyPaletteSemantics — 미리보기는 쓰지 않음 · 만듦(표시) · 다시 = 그대로 · 레이어 역할은 kept · Dark 칸 옮김 규칙', async () => {
+  const figma = installFigma();
+  await createTokens(
+    [
+      { name: 'color/blue/500', category: 'color', sources: ['fill'], value: '#3366ff' },
+      { name: 'color/violet/500', category: 'color', sources: ['fill'], value: '#7c3aed' },
+      { name: 'color/gray/900', category: 'color', sources: ['fill'], value: '#1c1e22' },
+      { name: 'color/gray/50', category: 'color', sources: ['fill'], value: '#f8faff' },
+    ],
+    16,
+  );
+  const g = (n) => findVar(figma, 'Global', n);
+  const tgt = async (n) => (g(n) ? { id: g(n).id, v: g(n) } : null);
+  const map = { 'color/background/brand': 'color/blue/500', 'color/text/brand': 'color/blue/500', 'color/background/default': 'color/gray/50' };
+
+  const before = figma._state.variables.length;
+  const pv = await applyPaletteSemantics(map, tgt, true);
+  assert.deepEqual(pv, { made: 3, changed: 0, same: 0, kept: [], darkMode: false });
+  assert.equal(figma._state.variables.length, before); // 미리보기는 쓰지 않음
+
+  const r1 = await applyPaletteSemantics(map, tgt, false);
+  assert.deepEqual(r1, { made: 3, changed: 0, same: 0, kept: [], darkMode: false });
+  const brand = findVar(figma, 'Semantic', 'color/background/brand');
+  assert.equal(brand.getPluginData(PALETTE_ROLE_KEY), g('color/blue/500').id);
+  assert.deepEqual(brand.scopes, ['FRAME_FILL', 'SHAPE_FILL']);
+
+  // 다시 = 그대로(세지 않음)
+  assert.deepEqual(await applyPaletteSemantics(map, tgt, false), { made: 0, changed: 0, same: 3, kept: [], darkMode: false });
+
+  // 레이어에서 만든 역할(표시 없음) — kept, 값 그대로
+  const sem = figma._state.collections.find((c) => c.name === 'Semantic');
+  const layerRole = figma.variables.createVariable('color/text/default', sem, 'COLOR');
+  layerRole.setValueForMode(sem.defaultModeId, { type: 'VARIABLE_ALIAS', id: g('color/gray/50').id });
+  // Dark 모드 — 기록 없는 칸(옛 별칭) · 기록 있는 칸
+  const dk = sem.addMode('Dark');
+  const textBrand = findVar(figma, 'Semantic', 'color/text/brand');
+  textBrand.setPluginData(B153_PICK, JSON.stringify({ [dk]: { by: 'user', l: 'x', d: 'y' } }));
+  textBrand.setValueForMode(dk, { type: 'VARIABLE_ALIAS', id: g('color/gray/900').id });
+  brand.setValueForMode(dk, { type: 'VARIABLE_ALIAS', id: g('color/blue/500').id }); // 아직 계산하지 않은 칸
+
+  const map2 = { ...map, 'color/background/brand': 'color/violet/500', 'color/text/brand': 'color/violet/500', 'color/text/default': 'color/gray/900' };
+  const r2 = await applyPaletteSemantics(map2, tgt, false);
+  assert.deepEqual(r2, { made: 0, changed: 2, same: 1, kept: ['color/text/default'], darkMode: true });
+  assert.equal(brand.valuesByMode[sem.defaultModeId].id, g('color/violet/500').id);
+  assert.equal(brand.valuesByMode[dk].id, g('color/violet/500').id); // 기록 없는 Dark 칸도 함께
+  assert.equal(textBrand.valuesByMode[sem.defaultModeId].id, g('color/violet/500').id);
+  assert.equal(textBrand.valuesByMode[dk].id, g('color/gray/900').id); // 직접 고른 Dark는 그대로
+  assert.equal(layerRole.valuesByMode[sem.defaultModeId].id, g('color/gray/50').id); // kept — 그대로
+});
