@@ -1267,7 +1267,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **ES-Q1 A — 영어만, 더 쉽게.** 한국어 화면은 더하지 않는다(EN-Q1 A 그대로).
 - **ES-Q2 — Figma 이름은 그대로, 나머지 어려운 말만 바꾼다(EN-D5 일부를 바꿈).** 사용자가 고른 대략 시안 질문에서 바꿀 말로 든 alias · scope · property(레이어 칸 뜻)는 EN-D5 "Figma 용어" 목록에서 빠지고 ES-D3 말로 바뀐다. instance · property(컴포넌트 속성) · collection은 Figma 패널 이름이라 둔다. 그대로 두는 말(Figma 패널 · 메뉴에 나오는 이름): Variable · Collection · Mode · Frame · Component · Main component · Instance · Variant · Property(컴포넌트 속성) · Text style · Style · Library · Auto layout · 컬렉션 이름 Global · Semantic · 모드 이름 Light · Dark · 도구 · 버튼 이름(“Create Dark” · “Brand palette” 등) · 형식 이름(W3C Design Tokens JSON · Tokens Studio). 바꾸는 말(ES-D3 표).
 - **ES-Q3 B — 자주 보이는 글부터.** 범위 = 아래 ES-D2 규칙을 넘거나 어려운 말이 든 글 중 이번에 바꾸는 **227키**(부록 B.164 표). 표 밖 키는 다음 글 고침 때까지 EN-P5 그대로다(출시 전이라 섞임을 받아들인다 — EN-P11과 같은 이유).
-- **ES-Q4 — 길이(EN-P5를 바꿈, 표 안 키에만 적용).** 버튼 **2단어 이하**(숫자 · 개수 자리표시자 · 화살표 · ‹ · 🔒 빼고 — "Make set" · "Fix matches" · "Merge {g} {g#group|groups}"). 한 줄 자리 글(상태 줄 · 안내 줄 · Toast · 잠금 사유 · 라벨 · 결과 꼬리) **6단어 이하**. 툴팁 · 확인 창 본문 · 여러 문장 안내는 **2문장 이하 · 문장마다 6단어 이하**.
+- **ES-Q4 — 길이(EN-P5를 바꿈, 표 안 키에만 적용).** 버튼 **2단어 이하**(숫자 · 개수 자리표시자 · 화살표 · ‹ · 🔒 빼고 — "Create set" · "Fix matches" · "Merge {g} {g#group|groups}"). 한 줄 자리 글(상태 줄 · 안내 줄 · Toast · 잠금 사유 · 라벨 · 결과 꼬리) **6단어 이하**. 툴팁 · 확인 창 본문 · 여러 문장 안내는 **2문장 이하 · 문장마다 6단어 이하**.
 - **ES-Q5 — 1.0.0 게시 전**에 넣는다. 순서 B.163(PR 373) → B.164 → 1.0.0(PR 364). B.161(PR 372, 1.0.0 뒤)이 바꾸는 키(`apply.none` · `make.textOffNote` · `make.freeSemTop` · `palette.brand2Hex` · `palette.brand2Pick` · `palette.harmonyTip` · `palette.rowAria` · `palette.seedHex` · `palette.seedLabel`)와 B.163이 더하는 키(`cg.refreshTarget` · `cg.refreshTooLarge`)는 이 표에서 뺀다.
 
 #### ES-D1 단어 세기
@@ -1277,7 +1277,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 #### ES-D2 쓰는 말 — 흔한 동사 · 짧은 명사
 - 동사는 create(만들기 — EN-D3 그대로, make 안 씀) · use · choose(고르개 · 하나 고르기 — EN-P1, 레이어는 select) · turn on/off · fix · press · move · keep · change · show 같은 흔한 말.
-- "Processing" → "Working", "automatically" → "automatic" 또는 뺌, "existing" → 뺌 또는 "already", "fraction(al)" → "decimal", "Tie" → "Link"(라이선스 묶기 — EN-P2 금지어 link는 "변수 연결" 뜻만이라 해당 없음).
+- "Processing" → "Working", "automatically" → "automatic" 또는 뺌, "existing" → 뺌 또는 "already", "fraction(al)" → "decimal", 라이선스 "Tie"는 버튼 `license.tie` "Tie key"와 맞춰 둔다.
 - 원인을 다 말하지 못하면 **할 일만** 남긴다(EN-P7 "원인 — 할 일"에서 원인을 짧게: "Colors are dark — “Create Light” first").
 
 #### ES-D3 바꾸는 어려운 말
@@ -1285,8 +1285,8 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 |---|---|---|
 | alias · aliases (Semantic이 Global을 가리킴) | uses · "use others" · 고치는 버튼은 **match** | `bind.newRoleTip` "Uses {global}" · `list.aliasFix` / `op.aliasFix` **"Fix matches"** |
 | scope (변수가 보이는 칸) | "allowed here" · "shows in" · "won't show anywhere" · 설정 | `err.scope` "This variable isn't allowed here" · `vm.dScopes` "Shows in" |
-| property (레이어 칸 — 채우기 · 간격 등, 컴포넌트 속성 아님) | 뺌 · "it" · "setting" | `apply.reason.no-prop` "This layer can't use it" · `mg.sumStyles` "Same settings — pick one" |
-| harmony · neutrals (도구 소개 글) | "a set" · "grays" | `tools.paletteSub` "Pick one color, get a set" · `palette.lowChroma` |
+| property (레이어 칸 — 채우기 · 간격 등, 컴포넌트 속성 아님) | 뺌 · "it" · "setting" | `apply.reason.no-prop` "This layer can't use it" · `mg.sumStyles` "Same settings — choose one" |
+| harmony · neutrals (도구 소개 글) | "a set" · "grays" | `tools.paletteSub` "Choose one color, get a set" · `palette.lowChroma` |
 | default mode is dark | "Colors are dark" | `dark.errDarkSource` · `dark.darkSource` · `list.aliasFixDarkSource` |
 | deleted-variable spots | "broken spots" | `v4.unbound` |
 - 팔레트 줄 라벨(`palette.harmony` · `palette.neutral` · `palette.use.*`)은 B.161(PR 372)이 다루는 팔레트 화면이라 이번에 바꾸지 않는다.
