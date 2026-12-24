@@ -84,7 +84,7 @@
 | 건너뛴 곳 화면 없애고 카드에 소수 줄 SD-D1–SD-D6 (2026-12-22 사용자 「B」 · Q1 A · Q2 A — 명세 §4.1 "소수 줄(B.140)" · §4.2 "모두 연결된 모습" · 체크 B.140. 구현 · 병합 PR #352 7aeb8c2) | 실기에서 "Skipped spots" 화면이 무엇인지 알 수 없었다. 카드 1 m = n = 0의 "{s} spots to fix · [View]"와 그 화면을 없애고, 회색 한 줄 "{d} decimal values skipped · [Select layers]"(d = 소수 값 + 소수 크기, 삭제된 변수는 카드 3이 맡아 세지 않음). 연결할 곳이 남은 연결 화면의 칩 · 목록은 그대로. |
 | 빈 파일 · 선택 없음 안내 NS-D1–NS-D10 (2026-12-23 사용자 결정 — B.147 가운데 안 B 안 씀 · Q3 A · Q4 선택 없음일 때만 — 명세 §2.20 · 체크 B.146. 구현 · 실기 pass 2026-12-23) | 상태 2 카드 제목 `v4.noSelConnect` · 선택 없이 되는 링크 줄 "No selection? Create variable · Import JSON · Brand palette"(변수 탭 빈 상태에도) · 상태 2 할 일 줄 숨김(만들기 실행 중 예외) · 다크 전제 띠 [Import JSON →] · 가져온 Semantic도 Dark 대상(직접 만든 변수 규칙의 예외) · JSON 모드 값은 `user` 기록 · Create components · Arrange variants 선택 없음 한 줄. |
 | 옛 안내 글 바로잡기 OC-D1–OC-D5 (2026-12-24 사용자 결정 — Q1 A · 스토어 글은 커뮤니티 등록 때로 미룸 — 명세 §2.24 · 체크 B.157) | 다크 전제 띠 `dark.prereqNoVars` "No plugin Semantic — use Brand palette, JSON, or layers" + 링크 둘 [Brand palette →] [Import JSON →] · 변수 탭 빈 상태 설명 등급별 새 글(Pro "Create Global and Semantic from layers, JSON or Brand palette" · Free "Create variables from layers, JSON or Brand palette") · README 다크 · 팔레트 절을 지금 동작에 맞춤 |
-| 게시 전 고침 FX-D1–FX-D5 (2026-12-24 사용자 「158 진행」 · Q1 A · Q2 A — 명세 §2.27 · §4.13 MG-D16 · 체크 B.158) | 점검에서 나온 셋: 합칠 때 Dark · 팔레트 · 별칭 맞추기 기록의 변수 id를 옮김(이미 어긋난 시험 파일은 고치지 않음) · 아이콘 열쇠가 그라데이션 · 이미지를 구분 · 소개 페이지 표에 Pro 줄 3개. |
+| 게시 전 고침 FX-D1–FX-D6 (2026-12-24 사용자 「158 진행」 · Q1 A · Q2 A — 명세 §2.27 · §4.13 MG-D16 · 체크 B.158) | 점검에서 나온 셋: 합칠 때 Dark · 팔레트 · 별칭 맞추기 기록의 변수 id를 옮김(이미 어긋난 시험 파일은 고치지 않음) · 아이콘 열쇠가 그라데이션 · 이미지를 구분 · 소개 페이지 표에 Pro 줄 3개. |
 
 ## 1. 왜 바꾸나
 
@@ -1227,7 +1227,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 **키 · 메시지 · 파일:** 새 키 `dark.planNote` · `import.planNote` · `import.rsNoBaseSet`. 필드 `DARK_LIST.multiMode`(`darkList`가 Semantic이 없어 일찍 돌려주는 길에도) · `IMPORT_PREVIEW_RESULT.multiMode`(`previewImport`는 줄 배열만 돌려주므로 `code.ts` IMPORT_PREVIEW 처리에서 `readExisting().all`로 정하거나 반환 꼴을 `{rows, multiMode}`로 바꾼다 — 구현 때 하나) · `ImportRow.addsMode`. 파일: `importers.ts`(`parseImport` JS-D1 · JS-D2) · `importIo.ts`(`previewImport`가 `multiMode`) · `themeApply.ts`(`darkList` `multiMode`) · `code.ts` · `messages.ts` · `ui.ts`(`#darkPlanNote` · 미리보기 줄) · `ui.html` · `i18n.ts` · `site/index.html` · `docs/json-import.md`(§3.4 1 · §3.7 끝에서 둘째 줄(모드 세트만 → rsNoBase) · §8 키 표 · §9 받아들임 · §9 시험 줄 "`dark`만 → rsNoBase" → `rsNoBaseSet`). 테스트: `test/importers.test.mjs` — `semantic-light` + `semantic-dark`(기본 없음) → light가 기본 · dark 줄이 그 모드 · `semantic` + `semantic-light` → 지금처럼 light 모드 세트 · `global` + `semantic-light` + `semantic-dark` · `semantic-dark`만 → `rsNoBaseSet` · 기본 있고 이름만 없음 → `rsNoBase` · `colors` + `semantic-light` + `semantic-dark` → 그대로(모드 세트) · `typography` + `semantic-light` + `semantic-dark` → 그대로(rsNoBase) · `addsMode`(컬렉션 없음 · 모드 있음 · 없음). 목: `multiMode`(모드 1개 컬렉션만 → 거짓 · 2개 컬렉션 하나 → 참). `verify-bind-flow`: 다크 화면 `#darkPlanNote` 보임/숨김 · 만들기 [Dark mode] 줄 툴팁 · 미리보기 `import.planNote`(모드 줄 있음/없음 · `multiMode`).
 
-### 2.27 게시 전 고침 — 합친 뒤 기록 · 그라데이션 아이콘 · 소개 페이지 표 (B.158, 2026-12-24 사용자 결정)
+### 2.27 게시 전 고침 — 합친 뒤 기록 · 그라데이션 아이콘 · 소개 페이지 표 · 다크 첫 진입 포커스 (B.158, 2026-12-24 사용자 결정)
 
 2026-12-24 모순 · 오류 점검(main 3dc570d · 13054f4, 목 재현)에서 나온 셋을 게시 전에 고친다 — 사용자 「158 진행」 · Q1 A · Q2 A(2026-12-24). 게시 준비 PR #364보다 먼저 나간다(게시한 뒤에는 합치기를 쓴 파일이 같은 상태로 남을 수 있어서).
 
@@ -1256,7 +1256,9 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 **FX-D5 부록 열린 칸 닫기.** 부록 B.141 "구현 첫 단계: … `BigInt`" 칸(2026-12-23 B.141 실기 pass — Figma 본체에서 확인) · B.142 "판매자: 서버 다시 배포 … `ADMIN_KEYS`" 칸(2026-12-23 사용자 — 다시 배포 · 비밀은 원래 없었음 not found)을 닫는다.
 
-**파일:** `src/lib/mergeIo.ts`(FX-D1) · `src/component/iconkey.ts` · `src/component/store.ts`(`CG_RULES` — FX-D3) · `site/index.html`(FX-D4) · `docs/component-system/generator.md` §3.9 ②(FX-D3 한 줄) · 이 문서 §4.13(MG-D16 가리킴) · 부록. 테스트: `test/mergeIo-figma.test.mjs` — Create Dark 뒤 Global 합치기 → `countDarkUnfilled` 그대로 · 목록 줄 `calc` 그대로 · 다시 Create Dark → 바뀐 것 없음(점검 재현 m1과 반대), 팔레트 역할 합친 뒤 미리보기 `kept` 없음(m2와 반대), `dsl.uaDark` 옮김, 지우기 실패 → 기록도 되돌림. `test/component-b138.test.mjs` — 그라데이션 색만 다른 두 아이콘 · 이미지 hash만 다른 두 아이콘 → 열쇠 다름, 방향만 다른 그라데이션 → 다름, 단색 아이콘 열쇠 = 고치기 전 글(고정 문자열) · `CG_RULES` 3 · 옛 rules 2 저장 분석 → `stale`.
+**FX-D6 창을 연 뒤 다크 화면에 처음 들어올 때 포커스(2026-12-24 실기 ⑧-6 — main 13054f4에서 [Create Dark]에 있었음).** 들어올 때 포커스(OC-D1 첫 링크 [Brand palette →] · AD-D6 [Variables →] · 첫 읽기 실패 [Try again])는 `toolEnterFocus`가 정하는데, 첫 진입에는 `DARK_LIST` 응답 전이라 링크가 숨어 있어 [Create Dark]로 갔고 응답 뒤 다시 옮기지 않았다. 고침: 첫 읽기 전(`darkListLoaded` · `darkReadFailed` 둘 다 거짓)에 들어오면 표시를 두고, 응답(`DARK_LIST` · 첫 읽기 `ERROR`)을 받아 띠를 그린 뒤 **포커스가 아직 [Create Dark]에 있을 때만** `toolEnterFocus`를 다시 부른다(B.127 `stvFocusPending`과 같은 꼴 — 사용자가 응답 전에 옮겼으면 두지 않는다). 전제 띠가 없으면 [Create Dark] 그대로. 흐름 검사 5개(첫 진입 → [Brand palette →] · [Variables →] · [Try again] · 옮겼으면 그대로 · 띠 없으면 그대로).
+
+**파일:** `src/ui.ts`(FX-D6) · `src/lib/mergeIo.ts`(FX-D1) · `src/component/iconkey.ts` · `src/component/store.ts`(`CG_RULES` — FX-D3) · `site/index.html`(FX-D4) · `docs/component-system/generator.md` §3.9 ②(FX-D3 한 줄) · 이 문서 §4.13(MG-D16 가리킴) · 부록. 테스트: `test/mergeIo-figma.test.mjs` — Create Dark 뒤 Global 합치기 → `countDarkUnfilled` 그대로 · 목록 줄 `calc` 그대로 · 다시 Create Dark → 바뀐 것 없음(점검 재현 m1과 반대), 팔레트 역할 합친 뒤 미리보기 `kept` 없음(m2와 반대), `dsl.uaDark` 옮김, 지우기 실패 → 기록도 되돌림. `test/component-b138.test.mjs` — 그라데이션 색만 다른 두 아이콘 · 이미지 hash만 다른 두 아이콘 → 열쇠 다름, 방향만 다른 그라데이션 → 다름, 단색 아이콘 열쇠 = 고치기 전 글(고정 문자열) · `CG_RULES` 3 · 옛 rules 2 저장 분석 → `stale`.
 
 ## 3. 구조
 
@@ -9759,6 +9761,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 정밀 시안: 소개 페이지 표(폭 760 · 390 — 무료 줄 1 · Pro 줄 3) — 2026-12-24 사용자 「158 시안대로」(`/mnt/project-files/b158/v1/`). 컴포넌트 화면은 모양이 그대로(기존 Icon swap)라 그리지 않음
 - [x] 구현(FX-D1 · FX-D3 · FX-D4) · 테스트 6개(mergeIo-figma 2 · figma 2 · component-b138 1 · component-store 1) · `dist/`
 - [x] 4검사(tsc · test 1270 · i18n 0 · 흐름 ✓ 1760) · 스크린샷(소개 페이지 표 = 정밀 시안과 같은 마크업)
+- [x] FX-D6(실기 ⑧-6 첫 진입 포커스) — 고치기 전 흐름 검사 3개 실패 재현 → 고친 뒤 통과
 - [ ] 실기(B.155 · B.156 번호별 확인과 한 체크리스트)
 
 ### B.156 모드 요금제 안내 · JSON light 기본 세트 (2026-12-23 사용자 결정 — Q2 A′ · Q5 · §2.26 PL-D1–PL-D4 · JS-D1–JS-D3. 등록 글은 뺌(2026-12-24). 번호는 B.155 다음 · 구현은 B.154 병합 · 정밀 시안 확인 뒤)
