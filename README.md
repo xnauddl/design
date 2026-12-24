@@ -61,9 +61,9 @@
 - 그대로 두는 것: 컴포넌트 · 컴포넌트 세트 · 인스턴스(안쪽 포함) · 글자 레이어 · 잠긴 레이어. 적용 결과의 `dsRole` 정보는 변수 연결의 역할 판정에도 사용한다.
 
 ### 다크 모드 (유료)
-- 플러그인 **Semantic** 컬렉션에 `Dark` 모드를 더하고, 역할마다 Dark에 맞는 Global 단계를 가리킨다 — 역할(배경 · 글자 · 테두리 등)마다 규칙으로 계산한 Dark 목표색에 가까운(ΔE ≤ 0.02) Global이 있으면 그것, 없으면 만든다(`src/lib/darkRules.ts`). 플러그인 Global은 모드 하나다.
+- 플러그인 **Semantic** 컬렉션에 `Dark` 모드를 더하고, 역할마다 Dark에 맞는 Global 단계를 가리킨다 — 역할(배경 · 글자 · 테두리 등)마다 규칙으로 계산한 Dark 목표색에 가까운(ΔE ≤ 0.02) Global이 있으면 그것, 없으면 만든다(그림자 · 반투명 · inverse 등 일부는 Light와 같은 Global — `src/lib/darkRules.ts`). 플러그인 Global은 모드 하나다.
 - 먼저 플러그인 Semantic이 있어야 한다 — 레이어로 만들기(유료) · Brand palette의 Also create Semantic(유료) · JSON 가져오기. 없으면 Dark 화면 띠가 [Brand palette →] · [Import JSON →]을 보인다.
-- 직접 만든 변수(JSON으로 가져온 Semantic은 예외) · 플러그인 Global을 가리키지 않는 Semantic · 직접 고친 Dark 칸은 그대로 둔다. Dark가 플러그인 Global에 있던 옛 구조는 확인을 받은 뒤 Semantic으로 옮긴다(`src/lib/themeApply.ts`).
+- 직접 만든 변수(JSON으로 가져온 변수는 예외) · 플러그인 Global을 가리키지 않는 Semantic · 직접 고친 Dark 칸은 그대로 둔다. Dark가 플러그인 Global에 있던 옛 구조는 확인을 받은 뒤 Semantic으로 옮긴다(`src/lib/themeApply.ts`).
 - 입구: Tools 탭 Dark mode 줄 · 만들기 화면 "After creating" 줄의 Dark mode 체크.
 
 ### 텍스트 스타일 (등록은 유료 · 기존 스타일 연결은 무료)
