@@ -17029,7 +17029,7 @@
       }
       rows.push(__spreadValues(__spreadValues({ name: x.r.name, light, dark, state, kind }, extra), stale ? { stale: true } : {}));
     }
-    rows.sort((a, b) => cmpStr3(a.name, b.name));
+    rows.sort((a, b) => cmpStr3(a.name.toLowerCase(), b.name.toLowerCase()) || cmpStr3(a.name, b.name));
     const out = { hasSemantic, hasDarkMode: !!dm || pending, old, darkSource: darkSourceOf(cols, semantic, global, vars), rows };
     if (pending) out.pick = { modes: darkModeCandidates(semantic) };
     return out;

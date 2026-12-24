@@ -658,7 +658,7 @@ export function darkList(cols: readonly VariableCollection[], vars: readonly Var
     }
     rows.push({ name: x.r.name, light, dark, state, kind, ...extra, ...(stale ? { stale: true } : {}) });
   }
-  rows.sort((a, b) => cmpStr(a.name, b.name));
+  rows.sort((a, b) => cmpStr(a.name.toLowerCase(), b.name.toLowerCase()) || cmpStr(a.name, b.name)); // 보이는 순서는 대소문자 무시(B.154 시안 v3)
   const out: ReturnType<typeof darkList> = { hasSemantic, hasDarkMode: !!dm || pending, old, darkSource: darkSourceOf(cols, semantic, global, vars), rows };
   if (pending) out.pick = { modes: darkModeCandidates(semantic) };
   return out;
