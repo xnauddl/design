@@ -9845,6 +9845,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [ ] i18n 새 키 · 없앤 키(`npm run verify:i18n`)
 - [ ] verify-bind-flow 블록: Shift · ⌘ 클릭 고름 → 우클릭 메뉴 항목 1개 → `DELETE_VARIABLES_BULK` 보냄 · 사이드바 메뉴 → `DELETE_COLLECTION` · 한 줄 Delete가 팝업 없이 `DELETE_VARIABLE` · 결과 Toast · 카드 안 카드 0
 - [ ] 4검사 · 스크린샷
+- 구현 때 고침(3회차 사소 3): ERROR Toast 툴팁을 `explainError`로 맞출지(지금 `DELETE_VARIABLE` 갈래는 날것 `msg.message`) · ERROR를 거를 reqId(새 `bulkDelReq` — `afterTable` 비우기도 같은 자리) · 고른 컬렉션을 지울 때 `openOnlyCol`도 보내기 전에(`sideSel` 바꿈과 함께)
 - [ ] 실기(사용자, Figma): 여러 개 · 그룹 · 컬렉션 지우기 · ⌘Z 한 번에 모두 돌아옴(컬렉션 포함) · 플러그인 Semantic 컬렉션 지운 뒤 [Create Dark] · 팔레트
 
 ### B.158 게시 전 고침 — 합친 뒤 기록 · 그라데이션 아이콘 · 소개 페이지 표 (2026-12-24 사용자 「158 진행」 · Q1 A · Q2 A — §2.27 FX-D1–FX-D5 · §4.13 MG-D16. 번호는 B.157 다음 · PR #364보다 먼저)
