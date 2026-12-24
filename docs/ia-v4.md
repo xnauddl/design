@@ -9641,4 +9641,4 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현(PS-D1–PS-D10) · i18n 새 키 9 · 단위 · verify-bind-flow ①–⑤
 - [x] 4검사 · `dist/` · 스크린샷(시안과 같은지 — `/mnt/project-files/b153/impl/`)
 - [x] 실기 4번 뒤 고침(2026-12-23): 팔레트 입력을 바꾸면 끝난 Toast 닫기(PS-D9) · 버튼 {s} = 다루는 전체(만듦 + 바뀜 + 같음, kept 뺌 — 사용자 결정 A) · "Semantic are up to date" 줄 없앰
-- [ ] 실기 확인
+- [x] 실기 확인 — 1–5 pass(4번 10 new · 23 updated는 Create Dark가 더한 `color/indigo/800` 때문, 코드대로). 2026-12-24 사용자 「153 병합」
