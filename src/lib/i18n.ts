@@ -858,6 +858,8 @@ export const STRINGS: Record<string, string> = {
   'cg.err.applyBusy': 'Another task is in progress',
   'cg.err.applyGone': 'Couldn\'t find this apply record',
   'cg.reanalyzeConfirm': 'Refreshing clears what you set in Preview',
+  'cg.refreshTarget': 'Refresh will analyze the selected frame “{name}”',
+  'cg.refreshTooLarge': 'The selected frame is too large to analyze · Refresh updates the current analysis',
   // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
   'cg.loaded': 'Loaded the earlier analysis',
   'cg.loadedStale': 'Loaded the earlier analysis · The frame has changed. Refresh to update.',

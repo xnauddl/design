@@ -15,7 +15,7 @@ import {
   type CgPlan, type GroupDraft, type SingleTag,
 } from '../../component/plan';
 import { validateDraft, validatePlan, type PlanIssue } from '../../component/validate';
-import { setOn, fixKeys, togglePreviewSet, togglePreviewCombo, syncOnSet, normalizeLoaded, planWithOn, previewSummary, recommendPlan, needsReanalyzeConfirm, thumbItems } from '../../component/preview';
+import { setOn, fixKeys, togglePreviewSet, togglePreviewCombo, syncOnSet, normalizeLoaded, planWithOn, previewSummary, recommendPlan, needsReanalyzeConfirm, thumbItems, refreshTarget } from '../../component/preview';
 import { buildApprovePlan, initChecks, toggleCheck, approveSummary, finalizeApproval, type ApprovePlan, type Checks } from '../../component/genplan';
 import type { GenLine, GenOutcome, GenRecoveryRow } from '../../component/generate';
 import { mapTables, mapSummary, mapIssues, mappingsOf, unitCounts, pickVar, toggleRow, showKey, isMapError, type MapUnitTable, type MappingRow } from '../../component/mapplan';
@@ -99,6 +99,8 @@ export function createGenerator(ctx: CgCtx) {
   let savedPlan: CgPlan | null = null;
   /** ⑥ 확인 뒤 — CG_ANALYSIS를 받아들일 때까지 모든 CG_ANALYZE에 clearPlan. */
   let pendingClear = false;
+  /** B.163 §3.12 ⑥ — 2 미리보기에서 마지막으로 분석을 보낸 Frame([Try again] 대상). */
+  let retry2Id: string | null = null;
   /** 불러오기 — 0 = 아직 안 물음, -1 = 물었고 끝남, 그 밖 = 기다리는 번호. */
   let loadReq = 0;
   /** 불러옴 띠를 보일 차례(화면이 안 보일 때 답이 오면 다시 들어올 때 보임). */
@@ -198,7 +200,7 @@ export function createGenerator(ctx: CgCtx) {
 
   /* ---------- 보내기 ---------- */
   function peekNow(): void {
-    if (!ctx.visible() || step !== 1 || analyzeReq) return;
+    if (!ctx.visible() || analyzeReq || !(step === 1 || (step === 2 && view2 === 'list' && result))) return; // B.163 — 2 미리보기 목록에서도(§3.12 ③)
     if (ctx.writeLockReason()) { peekDeferred = true; return; }
     peekDeferred = false;
     peekReq = ctx.send({ type: 'CG_PEEK' }, true);
@@ -207,6 +209,7 @@ export function createGenerator(ctx: CgCtx) {
     if (slot === 'cgStatus2') { anaErr2 = null; loadedBand = false; paint2(); }
     else ctx.dropError(slot);
     analyzeSlot = slot;
+    if (slot === 'cgStatus2') retry2Id = nodeId;
     frozen = frame;
     analyzeReq = ctx.send({ type: 'CG_ANALYZE', nodeId, ...(pendingClear ? { clearPlan: true } : {}) }, false);
     render();
@@ -253,6 +256,7 @@ export function createGenerator(ctx: CgCtx) {
       }
       readMap(); // 2 미리보기 목록에 들어옴 — 변수 읽기(§3.7 ③)
       if (shown && step === 2) focusList();
+      peekNow(); // B.163 §3.12 ③ — 분석이 끝났으니 선택을 다시 읽음(안내 줄)
       return true;
     }
     if (msg.type === 'CG_LOADED') {
@@ -287,6 +291,7 @@ export function createGenerator(ctx: CgCtx) {
       else toList();
       readMap();
       if (shown) focusList();
+      peekNow(); // B.163 §3.12 ③
       return true;
     }
     if (msg.type === 'CG_GEN_PROGRESS') {
@@ -419,7 +424,7 @@ export function createGenerator(ctx: CgCtx) {
       const target = slot === 'cgStatus' ? (frozen ?? peek?.frame ?? null) : null;
       frozen = null;
       if (slot === 'cgStatus') { errFrameId = target?.id ?? null; ctx.showError(slot, msg.message, () => retry(slot)); }
-      else anaErr2 = { raw: msg.message };
+      else { anaErr2 = { raw: msg.message }; savedPlan = null; persist(); } // B.163 §3.12 ⑤ — 저장 순서(계획 먼저) 때문에 덮였을 수 있는 계획을 다시 저장
       render();
       peekNow(); // 분석이 끝났으니 다시 읽는다(1단계면)
       return true;
@@ -436,7 +441,7 @@ export function createGenerator(ctx: CgCtx) {
     if (slot === 'cgStatus') {
       const f = peek?.frame;
       if (f) analyze(f.id, 'cgStatus', f);
-    } else if (result) analyze(result.snapshot.rootId, 'cgStatus2', null);
+    } else if (result) analyze(retry2Id ?? result.snapshot.rootId, 'cgStatus2', null); // B.163 §3.12 ⑥ — 실패한 대상 그대로
   }
 
   /* ---------- 그리기 ---------- */
@@ -1513,6 +1518,14 @@ export function createGenerator(ctx: CgCtx) {
     if (analyzeReq && analyzeSlot === 'cgStatus2') { $('cgReLabel').textContent = t('cg.analyzing'); lockBtn(re, t('cg.analyzing')); }
     else { $('cgReLabel').textContent = t('cg.reanalyze'); lockBtn(re, ctx.writeLockReason()); }
     lockBtn(next, analyzeReq ? t('cg.analyzing') : nextLock2()); // 분석 중에는 둘 다 잠금
+    // B.163 §3.12 ② — 고정 줄 위 안내 한 줄(목록 · 분석 중 아님)
+    const tg = list && result && !(analyzeReq && analyzeSlot === 'cgStatus2') ? refreshTarget(peek, result.snapshot.rootId) : null;
+    const noteText = tg?.note === 'other' ? t('cg.refreshTarget', { name: tg.frame!.name }) : tg?.note === 'tooLarge' ? t('cg.refreshTooLarge') : '';
+    const noteEl = $('cgRefreshNote');
+    noteEl.hidden = !noteText;
+    $('cgRefreshNoteText').textContent = noteText;
+    if (noteText) { noteEl.title = noteText; re.setAttribute('aria-describedby', 'cgRefreshNote'); }
+    else { noteEl.removeAttribute('title'); re.removeAttribute('aria-describedby'); }
     const x = view2 === 'unit' && tab2 === 'config' && unit2?.startsWith('set:') ? draftOf(unit2.slice(4)) : null;
     const cfg = !!x && x.d.kind !== 'blocked' && !!plan;
     const on = cfg && setOn(plan!, x!.d);
@@ -1585,6 +1598,7 @@ export function createGenerator(ctx: CgCtx) {
     const q = (k: string): HTMLElement | null => body.querySelector<HTMLElement>(`[data-key="${CSS.escape(k)}"]`);
     const target = id ? q(`cb:${id}`) ?? q(`open:${id}`) : null;
     if (target) target.focus(); else focusList();
+    peekNow(); // B.163 §3.12 ③ — 목록으로 돌아옴
   }
   function render(): void {
     persist();
@@ -2500,7 +2514,7 @@ export function createGenerator(ctx: CgCtx) {
     else render();
     if (n === 7) focus7();
     else if (n === 1) { peekNow(); $('btnCgAnalyze').focus(); }
-    else focusList();
+    else { focusList(); if (n === 2) peekNow(); } // B.163 §3.12 ③
   }
   /** 분석 — 2 미리보기에서 정한 것이 있으면 먼저 확인(§3.2 ⑥). 확인하면 계획을 비운다. */
   function guardAnalyze(run: () => void): void {
@@ -2521,8 +2535,9 @@ export function createGenerator(ctx: CgCtx) {
   });
   $('btnCgReanalyze').addEventListener('click', (e) => {
     if ((e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true' || !result) return;
-    const id = result.snapshot.rootId;
-    guardAnalyze(() => analyze(id, 'cgStatus2', null));
+    const id = refreshTarget(peek, result.snapshot.rootId).id; // B.163 §3.12 ① — 고른 Frame 하나가 다르면 그 Frame
+    const run = (): void => analyze(id, 'cgStatus2', null);
+    leave8(run); // B.163 CG63-D5 — 계획 확인 창 없음(4 적용 되돌림이 있을 때 그 확인만)
   });
   const locked = (e: Event): boolean => (e.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true';
   $('btnCgNext2').addEventListener('click', (e) => { if (!locked(e)) goStep(7); }); // [3 만들기 →]

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   analyzeSnapshot, initPlan, setAxisName, setUse, setDefault, takeDraft, effectiveCombos, setCheck, singleList, toggleSingle, planTouched,
   setOn, fixKeys, togglePreviewSet, togglePreviewCombo, syncOnSet, normalizeLoaded, planWithOn, previewSummary, buildApprovePlan,
-  recommendPlan, needsReanalyzeConfirm, samePlanDecisions, thumbItems,
+  recommendPlan, needsReanalyzeConfirm, samePlanDecisions, thumbItems, refreshTarget,
 } from '../dist/pure.mjs';
 
 /** 스냅샷 — spec: [깊이, 이름, 종류, 옵션](component.test.mjs와 같은 꼴). */
@@ -220,4 +220,13 @@ test('B.137 그림 줄 — 축 없는 묶음은 멤버마다(레이어 이름) �
   const one = thumbItems(S, A, p, null, `single:${sg.key}`);
   assert.equal(one.length, 1);
   assert.equal(one[0].label, null);
+});
+
+test('B.163 refreshTarget — 고른 Frame 하나가 다르면 그 Frame · 너무 크면 안내 · 그 밖은 분석한 Frame(generator.md §3.12 ①)', () => {
+  const f19 = { id: 'f19', name: 'Frame 19', w: 1000, h: 165, layers: 30 };
+  assert.deepEqual(refreshTarget({ frame: f19 }, 'r1'), { id: 'f19', frame: f19, note: 'other' });
+  assert.deepEqual(refreshTarget({ frame: { ...f19, id: 'r1' } }, 'r1'), { id: 'r1', frame: null, note: null });
+  assert.deepEqual(refreshTarget({ reason: 'tooMany' }, 'r1'), { id: 'r1', frame: null, note: 'tooLarge' });
+  for (const reason of ['none', 'multi', 'notFrame', 'error']) assert.deepEqual(refreshTarget({ reason }, 'r1'), { id: 'r1', frame: null, note: null }, reason);
+  assert.deepEqual(refreshTarget(null, 'r1'), { id: 'r1', frame: null, note: null });
 });
