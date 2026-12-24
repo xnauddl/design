@@ -9934,7 +9934,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 ### B.164 더 쉬운 화면 글 (2026-12-24 사용자 결정 ES-Q1 A · ES-Q2 · ES-Q3 B · ES-Q4 · ES-Q5 게시 전 — §2.28 ES-D1–ES-D6. 번호는 B.163 다음)
 
 - [x] 정할 것 Q1–Q5 · 대략 시안(`/mnt/project-files/b164/rough/b164-copy-rough.md`)
-- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(1회: 중대 10 · 사소 7 · 2회: 중대 1 · 사소 3 — 모두 반영)
 - [ ] ES-D5 네 키 사용자 답
 - [ ] 정밀 시안(폭 560 — 바뀐 글이 많은 화면) 확인
 - [ ] 구현: `src/lib/i18n.ts` 227키 · `src/ui.html` 폴백 · 테스트 기대값 · `B164_KEYS` 길이 검사(ES-D6) · 확인 창 이어 붙이기(ES-D7)
@@ -10100,7 +10100,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `make.tsHasTip` | A text style with the same values exists — only its name changes | Same style exists — name changes only |
 | `make.tsNote` | Double-click a name to edit it. Only properties turned on in Global › Typography get variables. | Double-click a name to edit. Typography rows in Global get variables. |
 | `make.tsVarHint` | Turn on Typography in Global to connect variables | Turn on Typography in Global first |
-| `mg.libWarn` | Other files using this library lose removed items | Other files lose removed items too |
+| `mg.libWarn` | Other files using this library lose removed items | Linked files lose removed items |
 | `mg.sumStyles` | Same properties — pick one | Same settings — choose one |
 | `mg.sumVars` | Same value in every mode — pick one | Same in every mode — choose one |
 | `mg.undoHint` | Press {undo} to undo the whole merge | {undo} undoes the whole merge |
@@ -10142,7 +10142,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `tools.mergeSub` | One variable or style for each repeated value | Merges repeated variables and styles |
 | `tools.paletteHint` | Creates Global color variables from a base color | One color creates a Global palette |
 | `tools.paletteSub` | Steps, harmony and neutrals from a base color | Choose one color, get a set |
-| `tools.textStylesSub` | Default steps or selected text as text styles | Creates text styles |
+| `tools.textStylesSub` | Default steps or selected text as text styles | From presets or your text |
 | `tools.tsDone` | Text styles created · {c} new · {u} updated | Done · {c} new · {u} updated |
 | `tools.tsHasTip` | A style with this name and value exists — creating updates it | This style exists — it'll be updated |
 | `tools.tsHint` | Default text steps · double-click a name to edit | Double-click a name to edit |
