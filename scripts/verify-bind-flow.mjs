@@ -4204,7 +4204,7 @@ for (const tier of ['paid', 'free']) {
       iconX: Math.round(px(cr.querySelector('svg')).left), crCls: cr.classList.contains('ds-btn--ghost') && !cr.classList.contains('link'), crText: cr.textContent.trim(),
     };
   });
-  const wantDesc = tier === 'paid' ? 'Create Global and Semantic variables from selected layers' : 'Create Global variables from selected layers';
+  const wantDesc = tier === 'paid' ? 'Create Global and Semantic from layers, JSON or Brand palette' : 'Create variables from layers, JSON or Brand palette';
   check(`B.120 VE-D1 ${tier} — 제목 13 · 등급별 설명 · 위 여백 40 · 주 버튼 28 · 구분점 없음 · 카드 아님`, g.title === 'No variables yet' && g.titleFs === '13px' && g.desc === wantDesc && g.padTop === '40px' && g.primary && g.makeH === 28 && !g.dot && !g.card, JSON.stringify(g));
   check(`B.120 VE-D3 ${tier} — 아래 고정 줄(.vf-create) 안 [＋ 변수 만들기] · 창 전체 폭 · 바닥 · 높이 40 · 아이콘 x 12(단추 테두리 1 — ±1) · ghost 단추`, g.footIn && g.footCls && g.footL === 0 && g.footR === g.winW && g.footB === g.winH - AB && g.footH === 40 && Math.abs(g.iconX - 12) <= 1 && g.crCls && g.crText === 'Create variable', JSON.stringify(g));
   if (tier === 'paid') {
@@ -4234,7 +4234,7 @@ for (const tier of ['paid', 'free']) {
     // 등급이 바뀌면 설명도
     await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
     await p.waitForTimeout(30);
-    check('B.120 VE-D1 LICENSE_STATUS로 무료가 되면 설명도 무료 글', (await p.textContent('#varEmptyDesc')) === 'Create Global variables from selected layers', await p.textContent('#varEmptyDesc'));
+    check('B.120 VE-D1 LICENSE_STATUS로 무료가 되면 설명도 무료 글', (await p.textContent('#varEmptyDesc')) === 'Create variables from layers, JSON or Brand palette', await p.textContent('#varEmptyDesc'));
   }
   await p.close();
 }
@@ -5881,7 +5881,7 @@ const tipWait = (p) => p.evaluate(() => new Promise((res) => requestAnimationFra
   const NONE3 = ['bg', 'text', 'border'].map((k) => ({ name: `color/${k}/default`, light: L('color/gray/0', '#FFFFFF'), dark: null, state: 'none' }));
   // 플러그인 Semantic 없음 → 전제 띠 · 잠금 · 알림 띠 숨김
   await darkReply({ hasSemantic: false, rows: NONE3 });
-  check('40 DARK_LIST{hasSemantic: false} → 띠 dark.prereqNoVars · [다크 만들기] 잠금 · 알림 띠 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — import JSON or select layers' && (await locked(p, '#btnGenDark')) && (await p.$eval('#darkNotice', (e) => e.hidden)), await p.textContent('#darkPrereq .prereq-text'));
+  check('40 DARK_LIST{hasSemantic: false} → 띠 dark.prereqNoVars · [다크 만들기] 잠금 · 알림 띠 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — use Brand palette, JSON, or layers' && (await locked(p, '#btnGenDark')) && (await p.$eval('#darkNotice', (e) => e.hidden)), await p.textContent('#darkPrereq .prereq-text'));
   await reread();
   await darkReply({ rows: NONE3 });
   check('40 DARK_LIST{none 3개 · hasDarkMode} → #darkNotice dark.unfilled · 잠금 없음 · 전제 띠 숨김', (await p.textContent('#darkNotice')) === '3 Semantic without Dark — press “Create Dark”' && (await visible(p, '#darkNotice')) && !(await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereq')));
@@ -7634,7 +7634,7 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await p.waitForTimeout(30);
   const rd = await sent(p, 'READ_DARK_LIST');
   check('S-6c1 다크 줄(유료) → #toolDark · 머리 "← 다크 모드" · READ_DARK_LIST{reqId} 1번 · 조용히(Toast · 진행 없음)', (await visible(p, '#toolDark')) && (await visible(p, '#toolHead')) && (await p.textContent('#toolTitle')) === 'Dark mode' && rd.length === 1 && typeof rd[0].reqId === 'number' && (await p.evaluate(() => document.querySelectorAll('#toastHost .ds-toast').length)) === opsBefore && !(await p.$eval('#btnExpand', (e) => e.classList.contains('busy'))));
-  check('S-6c1 응답 전 — 전제 띠 "변수 목록을 불러오는 중…" · [다크 만들기] 잠금 · 링크 · 목록 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === 'Loading variables…' && (await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereqGotoCreate')) && !(await visible(p, '#darkList')));
+  check('S-6c1 응답 전 — 전제 띠 "변수 목록을 불러오는 중…" · [다크 만들기] 잠금 · 링크 · 목록 숨김', (await visible(p, '#darkPrereq')) && (await p.textContent('#darkPrereq .prereq-text')) === 'Loading variables…' && (await locked(p, '#btnGenDark')) && !(await visible(p, '#darkPrereqGotoCreate')) && !(await visible(p, '#darkPrereqGotoPalette')) && !(await visible(p, '#darkList')));
   // 첫 읽기 실패 → 빨강 띠 + [다시 시도]
   await recv(p, { type: 'ERROR', op: 'READ_DARK_LIST', message: 'boom', reqId: rd[0].reqId });
   await p.waitForTimeout(30);
@@ -7649,7 +7649,33 @@ const s2Shot = async (p, name) => { if (process.env.SHOT_DIR) await p.screenshot
   await recv(p, { type: 'DARK_LIST', reqId: rd2.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
   await p.waitForTimeout(30);
   const pos = await p.evaluate(() => ({ t: document.querySelector('#darkPrereq .prereq-text').getBoundingClientRect().bottom, l: document.getElementById('darkPrereqGotoCreate').getBoundingClientRect().top }));
-  check('S-6c1 DARK_LIST{hasSemantic: false} → dark.prereqNoVars · [Import JSON →] 글 아래 줄(B.146 NS-D6) · 목록 숨김 · 잠금', (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — import JSON or select layers' && (await visible(p, '#darkPrereqGotoCreate')) && (await p.textContent('#darkPrereqGotoCreate')) === 'Import JSON →' && pos.l >= pos.t && !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await locked(p, '#btnGenDark')), JSON.stringify(pos));
+  check('S-6c1 DARK_LIST{hasSemantic: false} → dark.prereqNoVars · [Import JSON →] 글 아래 줄(B.146 NS-D6) · 목록 숨김 · 잠금', (await p.textContent('#darkPrereq .prereq-text')) === 'No plugin Semantic — use Brand palette, JSON, or layers' && (await visible(p, '#darkPrereqGotoCreate')) && (await p.textContent('#darkPrereqGotoCreate')) === 'Import JSON →' && pos.l >= pos.t && !(await visible(p, '#darkList')) && !(await visible(p, '#darkCols')) && (await locked(p, '#btnGenDark')), JSON.stringify(pos));
+  // B.157 OC-D1 — 링크 둘 [Brand palette →] [Import JSON →] 한 줄 · 순서 · 글 아래 · 들어올 때 포커스 첫 링크
+  const lk = await p.evaluate(() => { const a = document.getElementById('darkPrereqGotoPalette').getBoundingClientRect(); const b = document.getElementById('darkPrereqGotoCreate').getBoundingClientRect(); return { pal: document.getElementById('darkPrereqGotoPalette').textContent, sameRow: Math.abs(a.top - b.top) < 1, order: a.left < b.left, gap: Math.round(b.left - a.right), below: a.top >= document.querySelector('#darkPrereq .prereq-text').getBoundingClientRect().bottom }; });
+  check('B.157 OC-D1 링크 둘 — [Brand palette →] 먼저 · 같은 줄 · 사이 12 · 글 아래', (await visible(p, '#darkPrereqGotoPalette')) && lk.pal === 'Brand palette →' && lk.sameRow && lk.order && lk.gap === 12 && lk.below, JSON.stringify(lk));
+  // 다시 들어오면(목록은 이미 받음 — 링크 보임) 포커스는 첫 링크 [Brand palette →]
+  await p.click('#btnToolBack');
+  await p.waitForTimeout(20);
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  const focusIn = await p.evaluate(() => document.activeElement?.id);
+  const rdF = (await sent(p, 'READ_DARK_LIST')).at(-1);
+  await recv(p, { type: 'DARK_LIST', reqId: rdF.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
+  await p.waitForTimeout(30);
+  check('B.157 OC-D1 다크 화면에 들어올 때 링크가 보이면 포커스 = [Brand palette →]', focusIn === 'darkPrereqGotoPalette', String(focusIn));
+  await p.keyboard.press('Tab');
+  check('B.157 OC-D1 Tab → [Import JSON →]', (await p.evaluate(() => document.activeElement?.id)) === 'darkPrereqGotoCreate', await p.evaluate(() => document.activeElement?.id));
+  const mkBefore = (await sent(p, 'CREATE_TOKENS')).filter((m) => !m.preview).length;
+  await p.click('#darkPrereqGotoPalette');
+  await p.waitForTimeout(40);
+  check('B.157 OC-D1 [Brand palette →] → 도구 › 팔레트 화면 · 기준 색 칸 포커스 · 팔레트 실행 안 보냄', (await visible(p, '#toolPalette')) && (await p.evaluate(() => document.activeElement?.id)) === 'brand' && (await sent(p, 'CREATE_TOKENS')).filter((m) => !m.preview).length === mkBefore, await p.evaluate(() => document.activeElement?.id));
+  await p.click('#btnToolBack');
+  await p.waitForTimeout(20);
+  await p.click('#toolList [data-tool="dark"]');
+  await p.waitForTimeout(30);
+  const rdH = (await sent(p, 'READ_DARK_LIST')).at(-1);
+  await recv(p, { type: 'DARK_LIST', reqId: rdH.reqId, hasSemantic: false, hasDarkMode: false, old: false, rows: [] });
+  await p.waitForTimeout(30);
   await p.click('#darkPrereqGotoCreate');
   await p.waitForTimeout(30);
   check('B.146 NS-D6 [Import JSON →] → 변수 탭(목록을 받으면 가져오기 팝업)', (await p.getAttribute('#tabbtn-variables', 'aria-selected')) === 'true' && (await visible(p, '#tab-variables')));
