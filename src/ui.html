@@ -1251,8 +1251,8 @@
    <div class="vt-empty var-empty" id="varEmpty" style="display:none">
     <div class="ve-title" data-i18n="v4.varEmpty">No variables yet</div>
     <div class="ve-desc" id="varEmptyDesc"></div>
-    <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Create from selection</button>
-    <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers on the canvas</div>
+    <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Use selection</button>
+    <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers</div>
     <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><i data-ds-icon="plus"></i><span data-i18n="list.createVar">Create variable</span></button><button class="ds-btn ds-btn--ghost" id="btnVarEmptyImport" type="button"><i data-ds-icon="download"></i><span data-i18n="import.emptyBtn">Import JSON</span></button></div>
    </div>
 
@@ -1271,8 +1271,8 @@
     <div class="vl-split">
       <div class="vl-side" id="varSide" role="tree" data-i18n-aria-label="list.sideAria" aria-label="Collections and groups"></div>
       <div class="vl-main">
-        <div id="adoptNotice" class="dark-notice adopt-notice" role="status" hidden><div id="adoptText"></div><div class="dn-links"><button class="link ds-btn--link" id="btnAdoptUse" type="button"></button><button class="link ds-btn--link" id="btnAdoptKeep" type="button" data-i18n="list.adoptKeep">Keep as mine</button></div></div>
-        <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><i data-ds-icon="triangle-alert"></i></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Connects the mismatched side to the variable that fits the color. Names and palette values don't change.">Match aliases</button></div>
+        <div id="adoptNotice" class="dark-notice adopt-notice" role="status" hidden><div id="adoptText"></div><div class="dn-links"><button class="link ds-btn--link" id="btnAdoptUse" type="button"></button><button class="link ds-btn--link" id="btnAdoptKeep" type="button" data-i18n="list.adoptKeep">Keep mine</button></div></div>
+        <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><i data-ds-icon="triangle-alert"></i></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Points colors to the right variable. Names and values stay.">Fix matches</button></div>
         <div class="var-tree" id="varTree"></div>
         <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 edit · Enter details · Space connect</span>
         <!-- 하단 [＋ 변수 만들기](V-F2 VF-D9 · VF-D17) — 창 바닥 고정, 표 다음 Tab 차례 -->
@@ -1313,7 +1313,7 @@
       <div class="bind-empty" id="bindEmpty" hidden></div>
       <div class="tree-top" id="bindAllRow" hidden><span data-i18n="v4.bindTop">Only turned-on spots get connected</span><span class="grow"></span><span><button class="link link-btn ds-btn--link" id="bindAllOn" type="button" data-i18n="bind.allOn">All on</button> · <button class="link link-btn ds-btn--link" id="bindAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
       <!-- N 안내 줄(ia-v4 §4.2 "N 안내 줄" · B.79) — N 배지 줄이 있을 때만, 카드 아님 -->
-      <div class="new-note" id="bindNewNote" hidden><span class="ds-badge ds-badge--solid" aria-hidden="true" data-i18n="bind.newRole">N</span><span data-i18n="bind.newNote">Connects a new Semantic that aliases a Global</span></div>
+      <div class="new-note" id="bindNewNote" hidden><span class="ds-badge ds-badge--solid" aria-hidden="true" data-i18n="bind.newRole">N</span><span data-i18n="bind.newNote">Creates a new Semantic from Global</span></div>
       <div id="bindTree" class="tree" role="treegrid" data-i18n-aria-label="v4.bindListAria" aria-label="Variables to connect"></div>
       <div class="bind-badges" id="bindBadges" hidden>
         <button class="bd bd-skip" id="bindSkipToggle" type="button" aria-expanded="false" aria-controls="bindSkips"></button>
@@ -1335,7 +1335,7 @@
       <div id="renameTree" class="tree" role="treegrid" data-i18n-aria-label="rename.treeAria" aria-label="New names"></div>
       <div class="status" id="renameStatus"></div>
       <div class="sub-foot" id="renameFoot">
-        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">Only layer names change · {undo} to undo</span>
+        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">Only names change · {undo} undoes</span>
         <span class="grow"></span>
         <button id="btnRename" class="primary ds-btn--primary" type="button" data-i18n="rename.applyBtn">Rename</button>
       </div>
@@ -1351,9 +1351,9 @@
         <button type="button" role="tab" id="makeTab-ts" data-mtab="ts" aria-controls="makePanel" aria-selected="false" tabindex="-1">Text Style<span class="n"></span><span class="mk-dot" role="img" hidden></span></button>
       </div>
       <div id="makePanel">
-        <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">Only turned-on values get created or connected</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>License →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">All on</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
+        <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">Only turned-on rows are used</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>License →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">All on</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
         <div class="bind-empty" id="makeEmpty" hidden></div>
-        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Turn on Typography in Global to connect variables</div>
+        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Turn on Typography in Global first</div>
         <div class="make-tabnote" id="makeTabNote" hidden></div>
         <div id="makeTree" class="tree" role="treegrid" aria-label="Global"></div>
       </div>
@@ -1363,7 +1363,7 @@
           <span class="lab" data-i18n="make.after">After creating</span>
           <label class="inline"><input type="checkbox" id="makeOptLink" checked /> <span data-i18n="make.optLink">Connect now</span></label>
           <label class="inline"><input type="checkbox" id="makeOptRename" /> <span data-i18n="make.optRename">Rename layers</span></label>
-          <label class="inline" data-i18n-title="dark.planNote" title="Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
+          <label class="inline" data-i18n-title="dark.planNote" title="Needs a paid Figma plan"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
         </div>
         <div class="make-act">
           <span class="muted make-count" id="makeCount"></span>
@@ -1381,13 +1381,13 @@
   <!-- 도구 탭(ia-v4 §4.11a "S-6b" — B.56): 도구 목록 · 브랜드 팔레트 화면. 카드 없음(§2.8) — 탭 패널 위에 바로 구분선 줄. -->
   <section class="tab-section" id="tab-tools" role="tabpanel" aria-labelledby="tabbtn-tools" tabindex="0">
     <div id="toolList">
-      <div class="tools-intro" data-i18n="tools.intro">Creates in the file — no selection needed</div>
-      <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="palette"></i></span><span class="tool-tx"><b data-i18n="tools.palette">Brand palette</b><small data-i18n="tools.paletteSub">Steps, harmony and neutrals from a base color</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
-      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">Dark mode</b><small data-i18n="tools.darkSub">Fills Dark values by flipping Light colors</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><i data-ds-icon="chevron-right"></i></span></button>
-      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">Default steps or selected text as text styles</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <div class="tools-intro" data-i18n="tools.intro">No selection needed</div>
+      <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="palette"></i></span><span class="tool-tx"><b data-i18n="tools.palette">Brand palette</b><small data-i18n="tools.paletteSub">Choose one color, get a set</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="moon"></i></span><span class="tool-tx"><b data-i18n="tools.dark">Dark mode</b><small data-i18n="tools.darkSub">Creates Dark from Light colors</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="type"></i></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">From presets or your text</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="stv"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="arrow-left-right"></i></span><span class="tool-tx"><b data-i18n="tools.stv">Styles to variables</b><small data-i18n="tools.stvSub">Connect variables to local styles</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
-      <button class="tool-row" type="button" data-tool="merge"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="merge"></i></span><span class="tool-tx"><b data-i18n="tools.merge">Merge duplicates</b><small data-i18n="tools.mergeSub">One variable or style for each repeated value</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
-      <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="component"></i></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Components and sets from frames inside a frame</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="merge"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="merge"></i></span><span class="tool-tx"><b data-i18n="tools.merge">Merge duplicates</b><small data-i18n="tools.mergeSub">Merges repeated variables and styles</small></span><span class="tool-end" aria-hidden="true"><i data-ds-icon="chevron-right"></i></span></button>
+      <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="component"></i></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Turns frames into components</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><i data-ds-icon="chevron-right"></i></span></button>
       <button class="tool-row" type="button" data-tool="arrange"><span class="tool-ic" aria-hidden="true"><i data-ds-icon="layout-grid"></i></span><span class="tool-tx"><b data-i18n="tools.arrange">Arrange variants</b><small data-i18n="tools.arrangeSub">Line up a set's variants in a labeled grid</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.free">Free</span><i data-ds-icon="chevron-right"></i></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
@@ -1402,7 +1402,7 @@
       <button class="link ds-btn--link" id="btnToolLicense" type="button" data-i18n="status.paidAction">License →</button>
     </div>
     <div id="toolPalette" hidden>
-      <div class="pal-hint" data-i18n="tools.paletteHint">Creates Global color variables from a base color</div>
+      <div class="pal-hint" data-i18n="tools.paletteHint">One color creates a Global palette</div>
       <div class="pal-in">
         <span id="paletteSeedLabel" data-i18n="palette.seedLabel">Base color</span>
         <input id="brand" type="color" value="#3366ff" aria-labelledby="paletteSeedLabel" />
@@ -1440,14 +1440,14 @@
     </div>
     <!-- 다크 모드(§4.11a S-6c1 ③-a · T-D19 비교 목록) -->
     <div id="toolDark" hidden>
-      <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.">Connects Semantic to Global steps for Dark</div>
-      <div class="pal-hint dk-plan" id="darkPlanNote" hidden data-i18n="dark.planNote">Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise</div>
+      <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Creates dark versions of your colors. Your edits stay.">Creates dark colors for you</div>
+      <div class="pal-hint dk-plan" id="darkPlanNote" hidden data-i18n="dark.planNote">Needs a paid Figma plan</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
       <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><div class="dk-prereq-links" id="darkPrereqLinks"><button class="link ds-btn--link" id="darkPrereqGotoPalette" type="button" data-i18n="dark.gotoPalette">Brand palette →</button><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button><button class="link ds-btn--link" id="darkPrereqGotoAdopt" type="button" hidden data-i18n="dark.gotoAdopt">Variables →</button></div><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
-      <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
+      <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic uses Global yet</div>
       <div class="sub-foot" id="darkFoot">
         <span class="grow"></span>
         <span id="darkSkippedN" hidden></span>
@@ -1456,7 +1456,7 @@
     </div>
     <!-- 텍스트 스타일(§4.11a S-6c1 ③-b) -->
     <div id="toolTs" hidden>
-      <div class="pal-hint" id="tsHint" data-i18n="tools.tsHint">Default text steps · double-click a name to edit</div>
+      <div class="pal-hint" id="tsHint" data-i18n="tools.tsHint">Double-click a name to edit</div>
       <!-- 읽기 줄(TS-S ◇2 — 카드 아님 · .pal-in 줄 모양): 기본 "선택한 글자로 만들려면" / 읽은 뒤 "{이름}에서 읽은 글자" + [읽기] 하나(T-D28) -->
       <div class="pal-in ts-read-row" id="tsReadRow">
         <span class="ts-read-note" id="tsReadNote" data-i18n="tools.tsReadNote">To create from selected text</span>
@@ -1468,12 +1468,12 @@
         <input id="tsFamily" type="text" value="Inter" spellcheck="false" />
       </div>
       <div class="pal-in" id="tsVarsRow">
-        <label class="inline" data-i18n-title="tools.tsVarsTip" title="Creates font size variables and connects them. Line height and letter spacing get variables only for whole px."><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">Also create and connect text variables</span></label>
+        <label class="inline" data-i18n-title="tools.tsVarsTip" title="Creates and connects font size variables. Line height, spacing: whole px only."><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">Also create and connect text variables</span></label>
         <small class="ts-vars-hint" data-i18n="tools.tsVarsHint">Off: styles get plain values</small>
       </div>
       <div class="tl-reading" id="tsReading" hidden data-i18n="tools.tsReading">Reading styles…</div>
-      <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">Couldn't read existing styles</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">Try again</button></div>
-      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">No text to use in the selection</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">Select other layers and “Scan” again</div></div>
+      <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">Couldn't read styles</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">Try again</button></div>
+      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">No text in the selection</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">Select other layers and “Scan” again</div></div>
       <div id="tsTree" class="tree" role="treegrid" data-i18n-aria-label="tools.textStyles" aria-label="Text styles"></div>
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
@@ -1482,10 +1482,10 @@
     </div>
     <!-- 스타일 → 변수(ia-v4 §4.11b — B.127): 안내 줄 + [Read again] · 트리(종류 머리 줄 · 스타일 줄 · 글자 속성 줄) · 결과 · 아래 고정 줄. 카드 없음(§2.8). -->
     <div id="toolStv" hidden>
-      <div class="pal-hint stv-hint"><span data-i18n="stv.hint">Local styles only · layers stay the same</span><span class="grow"></span><button class="link ds-btn--link" id="btnStvReread" type="button" hidden data-i18n="stv.readAgain">Read again</button></div>
+      <div class="pal-hint stv-hint"><span data-i18n="stv.hint">Local styles only · layers unchanged</span><span class="grow"></span><button class="link ds-btn--link" id="btnStvReread" type="button" hidden data-i18n="stv.readAgain">Read again</button></div>
       <div class="tl-reading" id="stvReading" hidden data-i18n="stv.reading">Reading styles…</div>
       <div class="tl-fail" id="stvFail" hidden><span class="grow" id="stvFailText"></span><button class="ds-btn--secondary" id="btnStvRetry" type="button" data-i18n="common.retry">Try again</button></div>
-      <div class="bind-empty" id="stvEmpty" hidden><span class="be-text" data-i18n="stv.empty">No local color, text or effect styles</span></div>
+      <div class="bind-empty" id="stvEmpty" hidden><span class="be-text" data-i18n="stv.empty">No color, text or effect styles</span></div>
       <div id="stvTree" class="tree" role="treegrid" data-i18n-aria-label="tools.stv" aria-label="Styles to variables"></div>
       <div id="stvResult" class="tree vlike" hidden></div>
       <div class="sub-foot" id="stvFoot">
@@ -1502,7 +1502,7 @@
         <button type="button" role="tab" id="mgTabVars" data-mg-tab="vars" aria-selected="true"><span class="mg-tl"></span><span class="n"></span></button>
         <button type="button" role="tab" id="mgTabStyles" data-mg-tab="styles" aria-selected="false"><span class="mg-tl"></span><span class="n"></span></button>
       </div>
-      <div class="banner caution mg-warn" role="note" data-i18n="mg.libWarn">Other files using this library lose removed items</div>
+      <div class="banner caution mg-warn" role="note" data-i18n="mg.libWarn">Linked files lose removed items</div>
       <div class="pal-hint mg-hint" id="mgHint" hidden></div>
       <div id="mgProg" hidden></div>
       <div class="tl-reading" id="mgStopped" hidden data-i18n="mg.readStopped">Reading stopped</div>
@@ -1520,9 +1520,9 @@
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
     <!-- Arrange variants(ia-v4 §4.12 — B.130) — 카드 없음(§2.8): 구분선 줄 · 여백 · 소제목. 결과는 Toast(T-D10). -->
     <div id="toolArrange" class="tool-panel" hidden>
-      <div class="pal-hint" data-i18n="av.hint">Lines up variants in a grid — names unchanged</div>
+      <div class="pal-hint" data-i18n="av.hint">Lines variants up in a grid</div>
       <div class="av-sub" data-i18n="av.setHead">Component set</div>
-      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span><span class="be-text av-none-hint" id="avNoneHint" data-i18n="av.noneHint" hidden>Its variants then line up in a labeled grid</span></div>
+      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span><span class="be-text av-none-hint" id="avNoneHint" data-i18n="av.noneHint" hidden>Then its variants line up</span></div>
       <div id="avBody" hidden>
         <div class="av-set"><b id="avSetName"></b><span class="av-meta" id="avSetMeta"></span></div>
         <div class="av-sub" data-i18n="av.layout">Layout</div>
@@ -1531,7 +1531,7 @@
         <div class="av-line av-groups"><span class="av-lab" data-i18n="av.groups">Groups</span><span class="av-muted" id="avGroups"></span></div>
         <label class="inline av-check"><input id="avLabels" type="checkbox" checked /> <span data-i18n="av.labels">Show labels</span></label>
         <div class="av-muted" id="avCells"></div>
-        <div class="av-muted" id="avEmptyNote" hidden data-i18n="av.emptyNote">Empty cells have no variant — nothing is created</div>
+        <div class="av-muted" id="avEmptyNote" hidden data-i18n="av.emptyNote">Empty cells — nothing is created</div>
         <div class="av-muted av-undo" id="avUndoLine" hidden><span data-i18n="av.undoNote">Arranged before</span><span aria-hidden="true">·</span><button class="link ds-btn--link" id="btnAvUndo" type="button" data-i18n="av.undo">Undo arrange</button></div>
       </div>
       <div class="sub-foot" id="avFoot">
@@ -1547,7 +1547,7 @@
         <div class="cg-label" data-i18n="cg.frameLabel">Frame to analyze</div>
         <div class="cg-frame" id="cgFrameRow"></div>
         <div class="cg-hint" id="cgPickHint" data-i18n="cg.pickFrameHint" hidden>Inner frames become components and sets</div>
-        <div class="cg-note" data-i18n="cg.readOnlyNote">Analyzing doesn't change the file. Creating works on copies and keeps the originals.</div>
+        <div class="cg-note" data-i18n="cg.readOnlyNote">Analyzing doesn't change your file. Originals always stay.</div>
         <div class="status" id="cgStatus"></div>
         <div class="sub-foot" id="cgFoot1">
           <span class="grow"></span>
@@ -1573,10 +1573,10 @@
         <div class="status" id="cgStatus2"></div>
         <div class="sub-foot" id="cgFoot2">
           <span class="grow cg-sum2" id="cgSum2"></span>
-          <button id="btnCgBack2" class="ds-btn--secondary" type="button" data-i18n="cg.backList" hidden>‹ Back to list</button>
+          <button id="btnCgBack2" class="ds-btn--secondary" type="button" data-i18n="cg.backList" hidden>‹ Back</button>
           <button id="btnCgReanalyze" class="ds-btn--secondary" type="button"><i data-ds-icon="refresh-cw"></i><span id="cgReLabel" data-i18n="cg.reanalyze">Refresh</span></button>
-          <button id="btnCgSetOff" class="ds-btn--secondary" type="button" data-i18n="cg.setOff" hidden>Don't create as set</button>
-          <button id="btnCgSetOn" class="primary ds-btn--primary" type="button" data-i18n="cg.setOn" hidden>Create as set</button>
+          <button id="btnCgSetOff" class="ds-btn--secondary" type="button" data-i18n="cg.setOff" hidden>Keep separate</button>
+          <button id="btnCgSetOn" class="primary ds-btn--primary" type="button" data-i18n="cg.setOn" hidden>Create set</button>
           <button id="btnCgNext2" class="primary ds-btn--primary" type="button" data-i18n="cg.toMake">3 Create →</button>
         </div>
       </div>
@@ -1613,7 +1613,7 @@
     <!-- #19: 기준 크기·이름 정리 깊이는 여기서만. 만들기 · 연결 화면에는 노출하지 않는다. -->
     <div class="step" id="pluginSettingsCard">
       <h2 data-i18n="settings.title">Defaults</h2>
-      <div class="hint" data-i18n="settings.hint">Used when creating, connecting, and renaming layers</div>
+      <div class="hint" data-i18n="settings.hint">Used for create, connect, rename</div>
       <!-- B.117 VM-D7 — 한 줄에 칸 하나: [이름 110 · 입력 64 · 단위 24]. 깊이는 단위 칸이 빈 칸(V3) -->
       <div class="set-grid">
         <label for="base" data-i18n="settings.base">Base size</label><input id="base" type="number" value="16" min="1" /><span class="u">px</span>
@@ -1645,10 +1645,10 @@
       <div class="row" id="licenseLinkRow">
         <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Get Pro</button>
         <!-- 환불 메일 링크(B.135 PL-D9) — 유료이고 키로 연 때 · 지원 메일이 채워졌을 때만 보임(renderLicenseLink). -->
-        <button id="licenseRefund" class="link link-btn ds-btn--link" type="button" hidden data-i18n="license.refund">Refund within 14 days</button>
+        <button id="licenseRefund" class="link link-btn ds-btn--link" type="button" hidden data-i18n="license.refund">14-day refund</button>
       </div>
       <div class="hint" id="licenseLinkHint"></div><!-- 가격 글은 renderLicenseLink가 PRICE_LABEL로 그린다(B.126) -->
-      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Pre-release — key check and links don't work yet</div>
+      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Test build — not working yet</div>
       <!-- 개발용 강제 티어: 사용자 화면 비노출(개발 시 display 해제). #tier id는 ui.ts가 참조하므로 DOM 유지. -->
       <div class="row" id="devTierRow" style="display:none;">
         <label class="inline"><span data-i18n="license.devTier">Dev: force tier</span>
@@ -1685,7 +1685,7 @@
           <option value="css" data-i18n="export.fmtCss">CSS variables</option>
         </select>
         <!-- px·rem은 단위 기호 그대로라 번역 대상이 아니다(Free·Paid 티어 이름도 같다). -->
-        <select id="exportFontUnit" data-i18n-title="export.fontUnitTip" title="Font size unit — rem divides by the base size">
+        <select id="exportFontUnit" data-i18n-title="export.fontUnitTip" title="Font size unit. Rem uses base size.">
           <option value="px">px</option>
           <option value="rem">rem</option>
         </select>

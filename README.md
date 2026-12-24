@@ -94,7 +94,7 @@
 
 ### 설정 (⚙)
 - 기본값: 기준 크기(16px) · 이름 정리 깊이(8) · 여백 격자(8px). 기기에 저장한다(`clientStorage` `dsl.settings`).
-- 라이선스(License): 키 칸 · [Check key](키 확인) · 처음 묶을 때 확인 띠의 [Tie key](이 Figma 계정에 묶기) · [Get Pro](구매) · [User Info](구매 · 키 페이지) · "Refund within 14 days"(환불 메일). 키 1개 = Figma 계정 1개(ia-v4 §4.10 B.126 · B.135 · B.141).
+- 라이선스(License): 키 칸 · [Check key](키 확인) · 처음 묶을 때 확인 띠의 [Tie key](이 Figma 계정에 묶기) · [Get Pro](구매) · [User Info](구매 · 키 페이지) · "14-day refund"(환불 메일). 키 1개 = Figma 계정 1개(ia-v4 §4.10 B.126 · B.135 · B.141).
 
 ### 컴포넌트
 Tools 탭 Create components(베타 · 무료)가 맡는다 — 위 "Tools 탭". 옛 기능(후보 찾기 · 등록 · 변형 세트 정리)은 S-1b에서 지웠고(2026-11-24 SC-D13, 옛 명세 [`docs/archive/components-v1.md`](docs/archive/components-v1.md)), 그때 만든 "Components" 페이지 · 컴포넌트는 파일에 그대로 둔다. 연결이 인스턴스의 메인 컴포넌트를 함께 다루는 규칙과, 이름 정리가 컴포넌트 · 인스턴스 이름을 그대로 두는 규칙은 바뀌지 않았다.

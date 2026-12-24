@@ -2115,9 +2115,9 @@ test('tierWhyText — 배지 툴팁 다섯 문구(§4.4), 근거 없으면 undef
   assert.equal(tierWhyText({ tier: 1, tierWhy: { kind: 'owned' } }), 'Plugin collection');
   assert.equal(tierWhyText({ tier: 0, tierWhy: { kind: 'empty', alias: 0, counted: 0 } }), 'No variables to judge, so None');
   assert.equal(tierWhyText({ tier: 3, tierWhy: { kind: 'name', alias: 0, counted: 4 } }), 'Name has Component, so Component');
-  assert.equal(tierWhyText({ tier: 2, tierWhy: { kind: 'ratio', alias: 45, counted: 48 } }), '45 of 48 point to others, so Semantic');
-  assert.equal(tierWhyText({ tier: 0, tierWhy: { kind: 'ratio', alias: 5, counted: 10 } }), '5 of 10 point to others, so None');
-  assert.equal(tierWhyText({ tier: 1, tierWhy: { kind: 'ratio', alias: 0, counted: 40 } }), '40 of 40 have direct values, so Global');
+  assert.equal(tierWhyText({ tier: 2, tierWhy: { kind: 'ratio', alias: 45, counted: 48 } }), '45/48 use others, so Semantic');
+  assert.equal(tierWhyText({ tier: 0, tierWhy: { kind: 'ratio', alias: 5, counted: 10 } }), '5/10 use others, so None');
+  assert.equal(tierWhyText({ tier: 1, tierWhy: { kind: 'ratio', alias: 0, counted: 40 } }), '40/40 hold values, so Global');
   assert.equal(tierWhyText({ tier: 1 }), undefined);
 });
 test('groupKey · matchesQuery — 키는 컬렉션+경로, 검색은 전체 경로 부분 일치·대소문자 무시', async () => {

@@ -734,7 +734,7 @@ test('extractFromSelection — 인스턴스 내부만 있으면 그 이유를 �
   };
   const { tokens, warnings } = extractFromSelection([node]);
   assert.equal(tokens.length, 0);
-  assert.match(warnings.join(' '), /inside instances/);
+  assert.match(warnings.join(' '), /Skipped instances/);
 });
 
 /* ================= variables.ts ================= */
@@ -4597,7 +4597,7 @@ test('createSemanticTextStyles — 기존 역할로 rename은 충돌 보류(동�
   );
   assert.equal(r.created, 0);
   assert.equal(r.updated, 0); // 충돌 스킵
-  assert.ok(r.missing.some((m) => m.includes('Name clash')));
+  assert.ok(r.missing.some((m) => m.includes('is taken — kept')));
   assert.equal(caption.name, 'caption'); // 이름 유지
   assert.equal(caption.fontSize, 13);
   assert.equal(figma._state.textStyles.filter((s) => s.name === 'body').length, 1); // 동명 없음
@@ -5002,7 +5002,7 @@ test('createSemanticTextStyles — 이미 변수가 묶인 스타일은 스캔 %
   );
   assert.deepEqual(style.letterSpacing, { value: 1, unit: 'PIXELS' }); // 그대로
   assert.ok(style.boundVariables.letterSpacing, '연결 유지');
-  assert.ok(r.notes.some((n) => n.includes('kept the letter spacing variable')));
+  assert.ok(r.notes.some((n) => n.includes('kept letter spacing, not')));
 });
 
 test('createSemanticTextStyles — 묶인 변수가 없으면 스캔 %로 단위를 교정한다', async () => {
@@ -8156,8 +8156,8 @@ test('createSemanticTextStyles — 다시 실행(앵커)은 지금 글꼴을 불
   assert.equal(r.updated, 1, '앵커 body는 글꼴을 불러와 갱신 — 전에는 여기서 던져 단계가 멈췄다');
   assert.ok(loaded.has('Inter/Regular'));
   assert.ok(r.styleIds.includes(st.id) && !r.styleIds.includes(gone.id) && !r.styleIds.includes(gone2.id), '글꼴을 못 불러온 앵커는 styleIds에 없음');
-  assert.ok(r.missing.includes("title: couldn't load font, skipped values — “Gone Bold”"), r.missing.join(' | '));
-  assert.ok(r.missing.includes("caption: couldn't load font, skipped values — “Gone Light”"), r.missing.join(' | '));
+  assert.ok(r.missing.includes('title: font “Gone Bold” missing — skipped'), r.missing.join(' | '));
+  assert.ok(r.missing.includes('caption: font “Gone Light” missing — skipped'), r.missing.join(' | '));
   assert.equal(gone2.name, 'caption', '이름이 다르면 이름만 바꿈');
   assert.deepEqual(gone.boundVariables, {}, '값 · 연결은 건너뜀');
   assert.ok(r.missing.includes('display: font not found — “Nope”'));
@@ -8174,7 +8174,7 @@ test('createSemanticTextStyles — 스타일 하나의 도중 오류는 그 행�
   const r = await createSemanticTextStyles([a, b]);
   assert.equal(r.updated, 1, 'b는 갱신');
   assert.ok(!r.styleIds.includes(sa.id));
-  assert.ok(r.missing.some((m) => m.startsWith("a: couldn't finish, may be partial — ")), r.missing.join(' | '));
+  assert.ok(r.missing.some((m) => m.startsWith('a: partly done — ')), r.missing.join(' | '));
   assert.equal(figma._state.textStyles.filter((s) => s.name === 'a').length, 1, '같은 이름을 또 만들지 않음');
   // 변수 없음 — 날것 경로 대신 missVar 글
   const v = findVar(figma, 'Semantic', 'line-height/b');
@@ -8320,17 +8320,17 @@ test('createSemanticTextStyles — 등록 경로 되돌림: 0단계에서 바꾼
   watchNames(figma, (_s, n) => { if (n === 'heading/large') throw new Error('boom'); });
   const r = await createSemanticTextStyles([{ ...spec, name: 'heading/large', boundStyleId: st.id }]);
   assert.equal(st.name, 'a');
-  assert.ok(r.missing.some((m) => m.startsWith("heading/large: couldn't finish")), r.missing.join(' | '));
+  assert.ok(r.missing.some((m) => m.startsWith('heading/large: partly done')), r.missing.join(' | '));
   assert.ok(findVar(figma, 'Semantic', 'font-size/a') && findVar(figma, 'Semantic', 'line-height/a'), '변수 이름 되돌림');
   assert.equal(findVar(figma, 'Semantic', 'line-height/heading/large'), undefined);
-  assert.equal(r.missing.some((m) => m.includes("couldn't restore Semantic variable names")), false);
+  assert.equal(r.missing.some((m) => m.includes("couldn't fix names")), false);
   // 되돌림도 실패 — 변수 이름이 남으면 알린다
   const lh = findVar(figma, 'Semantic', 'line-height/a');
   let name = lh.name;
   Object.defineProperty(lh, 'name', { configurable: true, get: () => name, set: (n) => { if (n === 'line-height/a' && name !== n) throw new Error('boom'); name = n; } });
   const r2 = await createSemanticTextStyles([{ ...spec, name: 'heading/large', boundStyleId: st.id }]);
   // 되돌림 자체가 실패하면 그 되돌림의 2단계 되돌림이 변수를 0단계 뒤 이름(새 이름)으로 돌려 둔다 — 그 지금 이름을 알린다.
-  assert.ok(r2.missing.includes("a: couldn't restore Semantic variable names — line-height/heading/large"), r2.missing.join(' | '));
+  assert.ok(r2.missing.includes("a: couldn't fix names — line-height/heading/large"), r2.missing.join(' | '));
   assert.ok(findVar(figma, 'Semantic', 'font-size/a'), '되돌린 변수는 돌아옴');
 });
 
@@ -8588,7 +8588,7 @@ test('A.18 ①② 앵커 없는 26.67 스펙 → 스타일 · 글자 크기 · �
   const names = allVarNames(figma);
   assert.ok(!names.includes('font-size/26_67') && !names.includes('font-size/heading/large'), JSON.stringify(names));
   assert.ok(!names.includes('line-height/heading/large') && !names.includes('letter-spacing/heading/large') && !names.includes('line-height/40') && !names.includes('letter-spacing/1'));
-  assert.deepEqual(r.missing.filter((m) => m.includes('fraction')), ['heading/large: fractional font size, not created (26.67px)']);
+  assert.deepEqual(r.missing.filter((m) => m.includes('decimal size')), ['heading/large: decimal size 26.67px — skipped']);
   assert.equal(r.missing.length, 1);
   const st24 = figma._state.textStyles.find((s) => s.name === 'heading/medium');
   assert.ok(st24?.boundVariables.fontSize, '정수 스펙은 만들고 연결');
@@ -8603,7 +8603,7 @@ test('A.18 ③ 이름이 같은 스타일이 이미 있고 앵커 없는 스펙�
   const r = await createSemanticTextStyles([DEC]);
   assert.equal(st.fontSize, 28);
   assert.equal(r.updated, 0);
-  assert.equal(r.missing.filter((m) => m.includes('fraction')).length, 1);
+  assert.equal(r.missing.filter((m) => m.includes('decimal size')).length, 1);
 });
 
 test('A.18 ④⑤ 앵커된 26.67 스타일 → 이름 · 값 그대로(updated) · 글자 크기 변수 새로 만들지 않음 · missing 0, 앵커 없는 26.67 글자는 바로 연결로 아무 스타일도 받지 않음', async () => {

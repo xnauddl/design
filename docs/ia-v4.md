@@ -1266,7 +1266,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 - **ES-Q1 A — 영어만, 더 쉽게.** 한국어 화면은 더하지 않는다(EN-Q1 A 그대로).
 - **ES-Q2 — Figma 이름은 그대로, 나머지 어려운 말만 바꾼다(EN-D5 일부를 바꿈).** 사용자가 고른 대략 시안 질문에서 바꿀 말로 든 alias · scope · property(레이어 칸 뜻)는 EN-D5 "Figma 용어" 목록에서 빠지고 ES-D3 말로 바뀐다. instance · property(컴포넌트 속성) · collection은 Figma 패널 이름이라 둔다. 그대로 두는 말(Figma 패널 · 메뉴에 나오는 이름): Variable · Collection · Mode · Frame · Component · Main component · Instance · Variant · Property(컴포넌트 속성) · Text style · Style · Library · Auto layout · 컬렉션 이름 Global · Semantic · 모드 이름 Light · Dark · 도구 · 버튼 이름(“Create Dark” · “Brand palette” 등) · 형식 이름(W3C Design Tokens JSON · Tokens Studio). 바꾸는 말(ES-D3 표).
-- **ES-Q3 B — 자주 보이는 글부터.** 범위 = 아래 ES-D2 규칙을 넘거나 어려운 말이 든 글 중 이번에 바꾸는 **229키**(부록 B.164 표). 표 밖 키는 다음 글 고침 때까지 EN-P5 그대로다(출시 전이라 섞임을 받아들인다 — EN-P11과 같은 이유).
+- **ES-Q3 B — 자주 보이는 글부터.** 범위 = 아래 ES-D2 규칙을 넘거나 어려운 말이 든 글 중 이번에 바꾸는 **231키**(부록 B.164 표). 표 밖 키는 다음 글 고침 때까지 EN-P5 그대로다(출시 전이라 섞임을 받아들인다 — EN-P11과 같은 이유).
 - **ES-Q4 — 길이(EN-P5를 바꿈, 표 안 키에만 적용).** 버튼 **2단어 이하**(숫자 · 개수 자리표시자 · 화살표 · ‹ · 🔒 빼고 — "Create set" · "Fix matches" · "Merge {g} {g#group|groups}"). 한 줄 자리 글(상태 줄 · 안내 줄 · Toast · 잠금 사유 · 라벨 · 결과 꼬리) **6단어 이하**. 툴팁 · 확인 창 본문 · 여러 문장 안내는 **2문장 이하 · 문장마다 6단어 이하**.
 - **ES-Q5 — 1.0.0 게시 전**에 넣는다. 순서 B.163(PR 373) → B.164 → 1.0.0(PR 364). B.161(PR 372, 1.0.0 뒤)이 바꾸는 키(`apply.none` · `make.textOffNote` · `make.freeSemTop` · `palette.brand2Hex` · `palette.brand2Pick` · `palette.harmonyTip` · `palette.rowAria` · `palette.seedHex` · `palette.seedLabel`)와 B.163이 더하는 키(`cg.refreshTarget` · `cg.refreshTooLarge`)는 이 표에서 뺀다.
 
@@ -1296,18 +1296,19 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **B.150 범위 밖으로 정한 글:** `list.big`(BS-D4 — "Scan"은 EN-P2 금지어, 예외는 버튼 글만).
 - **숫자를 늘어놓는 결과 줄:** `cg.pvHead` · `cg.summary` · `mg.done` · `make.done.placesTs` · `create.sumBase` — 줄이면 숫자가 빠진다.
 - **Figma 이름 라벨:** `cg.propKind.INSTANCE_SWAP` · `cg.stepProps` · `cg.secProps` · `cg.tabPropsN` · `edit.tabProps` · `export.fmtW3c` · `import.formats` · `scope.ALL_SCOPES` · `vm.dCollection` · `op.adopt` · `mg.whyExt` · `mg.whyProp` · `v4.colEmpty` · `edit.nameDup` · `v4.usesTip` · `v4.instSkipped` 등 어려운 말 검사에만 걸린 키(규칙 안 길이).
-- **줄이면 뜻이 빠지는 글(ES-D5 — 사용자에게 따로 묻는다):** `dark.migrateBody` · `dark.migrateLost`. 답을 받기 전까지 지금 글 그대로. (`dark.planNote` · `import.planNote`는 2026-12-24 사용자 「A」 — **"Needs a paid Figma plan"**으로 정해 표에 넣음. Figma 요금제 안내이고 요금제 이름 목록은 뺀다.)
+- **줄이면 뜻이 빠지는 글(ES-D5 — 사용자에게 따로 묻는다):** `dark.migrateBody` · `dark.migrateLost` — 2026-12-24 사용자 결정(「구현」 뒤 「개수 빼줘」 · 「a」)으로 표에 넣음: 본문 "Global keeps one set of colors. Dark moves to Semantic. Global's Dark mode is deleted. Your Dark edits move too." · 꼬리 " Some can't move and will be deleted."(개수 없음). 길이 예외(본문 4문장, ES-D6 검사에서 뺌). **잇는 순서(코드 `ui.ts` 확인 창 본문):** 본문 → 꼬리(지울 것이 있을 때) → `dark.migrateLayers` → `dark.migrateUndo` — "Some"이 바로 앞 문장 "Your Dark edits move too."를 가리키게 꼬리를 `migrateLayers` 앞으로 옮긴다(지금은 Layers 뒤). (`dark.planNote` · `import.planNote`는 2026-12-24 사용자 「A」 — **"Needs a paid Figma plan"**으로 정해 표에 넣음. Figma 요금제 안내이고 요금제 이름 목록은 뺀다.)
 
 #### ES-D5 줄이면 뜻이 빠지는 글 — 묻는 안
 | 키 | 지금 | 안 | 걸리는 것 |
 |---|---|---|---|
 | `dark.migrateBody`(옮기기 확인 창, 되돌릴 수 없음) | Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed. | Global keeps one set of colors. Dark moves to Semantic. Your Dark edits come along. Global's Dark mode is deleted. | 4문장(규칙 2문장) — 문장마다 6단어 이하 |
-| `dark.migrateLost`(위 창 꼬리) | {x} Dark edits in Global with nowhere to move will be removed. | {x} Dark {x#edit\|edits} can't move and will be deleted. | 8단어 |
+| `dark.migrateLost`(위 창 꼬리) | {x} Dark edits in Global with nowhere to move will be removed. | Dark edits can't move and will be deleted. | 8단어 |
 | `dark.planNote` · `import.planNote` | Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise | Needs a Figma plan with modes | 요금제 이름 목록이 빠짐 |
 
 #### ES-D6 검사
 - `test/terms.test.mjs`에 **B.164 길이 검사**를 더한다: 부록 B.164 표의 키 목록(테스트 파일 안 배열 `B164_KEYS`)을 ES-D1로 세어 ES-Q4를 넘으면 실패. 버튼 키는 배열 `B164_BUTTONS`(`cg.backList` · `cg.setOn` · `cg.setOff` · `cg.pvMoreBtn` · `license.refund` · `list.adoptKeep` · `list.aliasFix` · `op.aliasFix` · `v4.makeFromSel`). 표 밖 키 · ES-D4 키는 검사하지 않는다.
-- 자리표시자 이름 집합은 키마다 지금과 같다(새 글이 자리표시자를 빼거나 더하지 않음 — `bind.progressOf`의 `{pct}`도 남김). 코드(`t()` 부르는 곳)는 바꾸지 않는다 — **하나만 예외(ES-D7).**
+- EN-P2 금지어 "paid"는 우리 요금제를 부르는 말을 막는 규칙이다. `dark.planNote` · `import.planNote` "Needs a paid Figma plan"은 **Figma 요금제**를 말하므로 `test/terms.test.mjs` `EN_EXEMPT`에 두 키를 더한다(정규식은 그대로).
+- 자리표시자 이름 집합은 키마다 지금과 같다(새 글이 자리표시자를 빼거나 더하지 않음 — `bind.progressOf`의 `{pct}`도 남김. 예외: `dark.migrateLost`는 2026-12-24 사용자 「개수 빼줘」로 `{x}`를 뺀다(ES-D4) — 코드는 그대로 `x`를 넘기고 글이 쓰지 않을 뿐). 코드(`t()` 부르는 곳)는 바꾸지 않는다 — **예외 둘: ES-D7 · Dark 옮기기 창 잇는 순서(ES-D4).**
 - 글을 기대하는 곳은 같은 PR에서 바꾼다(EN-P11): `src/ui.html`의 표 안 키 폴백(`data-i18n*` 전부) · `scripts/verify-bind-flow.mjs` · `test/figma.test.mjs` · `test/wizard.test.mjs` · `test/pure.test.mjs` · README의 `license.refund` 글. 가능하면 기대값을 `t(key)`로 만든다.
 - **옛 글 인용(B20-D6과 같은 방식):** 이 문서 본문 · ia-v3 본문 · `docs/component-system/generator.md` 본문이 따옴표로 인용한 표 안 키의 옛 영어 글은 **부록 B.164 표의 새 글이 정본**이다. 본문 인용은 고치지 않는다(키가 닻).
 
@@ -9935,13 +9936,13 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 - [x] 정할 것 Q1–Q5 · 대략 시안(`/mnt/project-files/b164/rough/b164-copy-rough.md`)
 - [x] 명세 코드 대조 검토 — 본문 §0–§9 중대 0(1회: 중대 10 · 사소 7 · 2회: 중대 1 · 사소 3 — 모두 반영)
-- [ ] ES-D5 키 사용자 답(planNote 둘 = A "Needs a paid Figma plan" 2026-12-24 · migrateBody · migrateLost 대기)
-- [ ] 정밀 시안(폭 560 — 바뀐 글이 많은 화면) 확인
-- [ ] 구현: `src/lib/i18n.ts` 229키 · `src/ui.html` 폴백 · 테스트 기대값 · `B164_KEYS` 길이 검사(ES-D6) · 확인 창 이어 붙이기(ES-D7)
-- [ ] 4검사 · `dist/` · 스크린샷
+- [x] ES-D5 키 사용자 답(planNote 둘 = A "Needs a paid Figma plan" · migrateBody · migrateLost = 안대로, 2026-12-24)
+- [x] 정밀 시안(폭 560 — 6화면 전후 `/mnt/project-files/b164/v1/`) 확인 — 2026-12-24 사용자 「구현」
+- [x] 구현: `src/lib/i18n.ts` 231키 · `src/ui.html` 폴백 · 테스트 기대값 · `B164_KEYS` 길이 검사(ES-D6) · 확인 창 이어 붙이기(ES-D7)
+- [x] 4검사(tsc · test 1285 · i18n 0 · 흐름 통과) · `dist/` · 스크린샷
 - [ ] 실기 확인
 
-#### 부록 B.164 키 → 새 영어 글 (229키)
+#### 부록 B.164 키 → 새 영어 글 (231키)
 
 | 키 | 지금 | 새 글 |
 |---|---|---|
@@ -10174,3 +10175,5 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `wizard.seq.textStylesNoRow` | {n} text {n#style uses\|styles use} plain values — no Global row | {n} text {n#style\|styles} — no Global row |
 | `dark.planNote` | Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise | Needs a paid Figma plan |
 | `import.planNote` | Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise | Needs a paid Figma plan |
+| `dark.migrateBody` | Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed. | Global keeps one set of colors. Dark moves to Semantic. Global's Dark mode is deleted. Your Dark edits move too. |
+| `dark.migrateLost` |  {x} Dark {x#edit\|edits} in Global with nowhere to move will be removed. |  Some can't move and will be deleted. |
