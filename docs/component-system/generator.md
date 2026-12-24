@@ -1092,7 +1092,7 @@ Instance Swap
   - 숨긴 뒤 자리 확인(`runApply` `sameBox`): 참인 축은 그 축의 **크기와 자리(x 또는 y)를 함께 뺀다** — 폭이 바뀌면 부모 정렬(가운데 · 끝 · space-between)에 따라 x도 움직일 수 있으므로. 다른 축은 지금처럼 본다(Frame 16은 136 → 166이라 지금 코드로는 여기서 되돌려짐).
   - 끝나지 않은 적용 다시 확인(`fixApplyRow` hiddenUnchecked — 지금은 숨김 · 서로 기록 · 크기를 비교): 참인 축의 크기 비교를 뺀다. 그러려고 `runApply`가 그 대상의 적용 기록(`JournalEntry` — `applyplan.ts`)에 `sizeFree?: { w; h }`를 함께 저장하고, `fixApplyRow`가 그 값을 읽는다(값이 없으면 지금처럼).
   - **변수 연결 · 값 비교(`sameVarLinks` — §8.3-4, 2026-12-24 실기 H4 뒤 더함):** 지금은 Fixed 크기 칸의 폭 · 높이 **값**도 비교한다 → Frame 16의 Frame 12(Fixed 88 ↔ Instance 118)가 달라 "Couldn't apply, left as is"(`kept`)였다. **글 크기 칸(③)의 폭 · 높이 값 차이는 보지 않는다**(받아들인 차이 — CG59-D4). 연결(변수 id)은 그대로 비교하고, 글 크기 칸이 아닌 칸 · 다른 키는 지금처럼 다르면 막는다. `swapMembers`의 nodeId에만 쓴다(위와 같음).
-    - 데이터: `CgGroup.sizeRels?: string[]`(글 크기 칸의 멤버 루트 기준 상대 경로 — 루트 = `''`, 아이콘 칸 · 사진 칸은 들지 않음) → 단위 `sizeRels?`(`makeSwapUnit`) → 적용 변형 `sizeRels`(`runVariants`) → `sameVarLinks(orig, inst, true, sizeOk)`가 짝지은 자식 경로로 내려가며 본다. 실제 값: Frame 13–16에 `'1'`(Frame 12) · container 1–4에 `'1.2.0'`(제목 — TEXT라 폭 · 높이 키를 원래 보지 않으므로 지금도 통과, H7 결과와 같음).
+    - 데이터: `CgGroup.sizeRels?: string[]`(글 크기 칸의 멤버 루트 기준 상대 경로 — 루트 = `''`, 아이콘 칸 · 사진 칸은 들지 않음) → 단위 `sizeRels?`(`makeSwapUnit`) → 적용 변형 `sizeRels`(`runVariants`) → `sameVarLinks(orig, inst, true, sizeOk)`가 짝지은 자식 경로로 내려가며 본다. 실제 값: Frame 13–16에 `'' · '1' · '1.0' · '1.1'`(루트 · Frame 12 · 글 둘 — 루트(HUG)와 TEXT는 폭 · 높이 키를 원래 보지 않으므로 실제로 쓰이는 것은 `'1'`) · container 1–4에 `'1.2.0'`(제목 — TEXT라 폭 · 높이 키를 원래 보지 않으므로 지금도 통과, H7 결과와 같음).
   - 원본은 지금처럼 지우지 않고 숨긴다([원본 되돌리기] 그대로). 바뀐 카드가 오토 레이아웃 부모 안이면 옆 카드가 밀린다(Frame 16 +30px).
 - Hug 루트는 Text 속성 · 값 옮기기로 글이 들어가면 그 Component 안 크기로 저절로 맞는다 — 글 크기 칸이 기본 카드와 같은 카드는 원본 크기 그대로다.
 
