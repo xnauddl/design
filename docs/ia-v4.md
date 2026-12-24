@@ -1077,6 +1077,37 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 - **DM-D3 그대로 두는 것:** 띠가 보이는 조건(`renderDarkNotice` — 전제 띠가 없고 `darkOld`) · [Create Dark] 잠금 없음 · 비교 목록 숨김 · 옮기기 확인 팝업(`dark.migrateTitle` "Move the dark setup?" · `dark.migrateBody` · `dark.migrateLayers` · `dark.migrateLost` · `dark.migrateUndo` · `dark.migrateGo`) · 플러그인 판정(ia-v3 13.7 D-T1) · 만들기 화면 다크 단계 `wizard.seq.darkMigrate`. 한국어 원문 칸(부록 B.125 키 표)은 그대로 둔다(EN-Q3).
 - **DM-D4 바뀌는 곳(구현 PR):** `src/lib/i18n.ts` `dark.needMigrate` 한 줄 · `scripts/verify-bind-flow.mjs` 기대 글(띠 글을 통째로 견주는 5887 · 7599 · 7605, 앞부분만 보는 6033 `startsWith('Dark sits in Global')` → `startsWith('Dark is in Global')`) · `dist/`. 단위 테스트(`test/*.mjs`)에는 이 글을 기대하는 곳이 없다(2026-12-23 확인).
 
+### 2.24 사용자 "Global" · "Semantic" 이어받기 막기 (B.155, 2026-12-23 사용자 결정)
+
+계기: 게시 전 사용 흐름 점검(`/mnt/project-files/flow-audit/flow-audit-2026-12-23.md` §2 — 목 재현). 지금은 플러그인 표시(`dsl.owned`)가 없는 컬렉션이라도 이름이 정확히 `Global` · `Semantic`이면 플러그인 것으로 **이어받는다**(ia-v3 13.2-2 · `pickOwned` `tiers.ts` 59). 그래서 사용자가 직접 만든 `Global` · `Semantic`에 플러그인이 변수 · 모드(Dark)를 쓰고, Pro에서 플러그인 Semantic이 그 Global 변수를 가리키면 용도를 비워 변수 고르는 창에서 숨긴다(`syncGlobalHiding` `hiddenScopes.ts` — S-3b). 사용자 체계를 묻지 않고 바꾸는 셈이다. 결정: 2026-12-23 사용자 — Q7 A(표시가 있는 컬렉션만 플러그인 것 · 표시 없는 `Global` · `Semantic`은 띠로 한 번 물음 · **[Use them with the plugin]을 누르기 전에는 그 컬렉션에 쓰지 않는다**) · Q8 A(새 컬렉션 이름 — 같은 이름이 비어 있으면 `Global` · `Semantic`, 이미 있으면 `DSL Global` · `DSL Semantic`) · 대략 시안 `/mnt/project-files/b154/rough/v2/b154-rough-v2.png` 그림 3a · 3b(「시안대로」). 규칙 AD-D1–AD-D9.
+
+**앞서는 규칙:** 이 절은 ia-v3 13.2-2(이름으로 이어받기) · 13.2-3(새 컬렉션 이름은 늘 `Global` · `Semantic`, `DSL Global` 규칙 없앰) · ia-v4 §0 F10(무료 Semantic 잠금의 "표시가 없고 이름이 정확히 'Semantic'인 첫 컬렉션") · §2.9a SC-D53의 "이어받은 것"보다 앞선다(구현 PR에서 그 줄에 "B.155 §2.24로 바뀜"을 단다 — 부록 B.155).
+
+**용어(이 절):**
+- **플러그인 컬렉션** = 그 역할 표시(`dsl.owned` = `global` · `semantic`)가 있는 첫 컬렉션(목록 순). 이름은 상관없다(지금 13.2-1과 같음).
+- **물어볼 컬렉션** = 로컬 컬렉션 중 ① 어떤 `dsl.owned` 표시도 없고 ② 이름이 정확히 `Global` 또는 `Semantic`이고 ③ 그 이름의 역할에 플러그인 컬렉션이 아직 없고 ④ "내 것으로 둠" 기록(AD-D4)에 없는 것. 같은 이름이 여럿이면 목록 순 첫 것만(지금 이어받기와 같은 자리).
+
+- **AD-D1 이름으로 이어받지 않는다(Q7 A).** `pickOwned`가 표시만 본다 — 표시 없는 `Global` · `Semantic`은 **사용자 컬렉션**이다(계층은 13.3 내용 판단 — 보통 `Global`은 Global 계층, `Semantic`은 별칭 80% 이상이면 Semantic 계층). 그래서 읽기 · 쓰기 모두 플러그인 컬렉션이 아니다: 플러그인은 그 안에 변수 · 모드를 만들거나 · 값을 바꾸거나 · 지우지 않고(13.1 사용자 컬렉션과 같음 — 사용자가 변수 탭에서 직접 고치는 일은 그대로), 용도 숨김(`syncGlobalHiding`)도 그 컬렉션 변수에 걸지 않는다(가리킴 조건의 "플러그인 Global"이 아니므로 — AD-D5의 되돌리기 예외만). 연결 · 만들기는 13.3 계층대로 그 변수를 **찾아 쓴다**(지금 사용자 컬렉션과 같음 — 쓰지 않고 가리키기만). 이 판정은 `ownedCollections` · `ownedCollection` · `ownedIds` · `collectionTierInfo`(배지 "플러그인 컬렉션" `vm.tierWhyOwned`) · F2 무료 Semantic 잠금 · Dark 전제 · 내보내기 계층 모두에 한꺼번에 걸린다(한 함수 `pickOwned`).
+- **AD-D2 새 컬렉션 이름(Q8 A).** `ensureOwnedCollection(cols, role)`이 그 역할의 플러그인 컬렉션이 없어 새로 만들 때, 로컬 컬렉션 중 이름이 정확히 `Global`(Semantic 역할이면 `Semantic`)인 것이 **하나라도 있으면**(표시 · 역할 상관없이) 이름을 `DSL Global` · `DSL Semantic`으로, 없으면 지금처럼 `Global` · `Semantic`으로 만든다. `DSL …`도 이미 있으면 그 이름 그대로 만든다(Figma는 같은 이름 허용 — 표시로 가르므로). 만드는 때는 지금과 같다 — 그 역할에 변수를 실제로 처음 쓸 때 필요한 것만(빈 컬렉션을 미리 만들지 않음 — 13.2-3, 시안 3b "팔레트가 Global만 썼으니 DSL Semantic은 아직 없음"). 만든 뒤 사용자가 이름을 바꿔도 표시로 찾는다.
+- **AD-D3 변수 탭 띠 — 물어볼 컬렉션이 있으면(시안 3a).** 변수 탭 `.vl-split` 위에 새 띠 `#adoptNotice`(`.dark-notice` 모양 — 테두리 · 둥근 모서리 없는 옅은 주황 띠, 카드 아님 §2.8). 글:
+  - 둘 다 → 새 키 `list.adoptTwo` **"“Global” and “Semantic” weren't made by this plugin, so it won't change them."**
+  - 하나 → 새 키 `list.adoptOne` **"“{name}” wasn't made by this plugin, so it won't change it."**({name} = 그 컬렉션 이름 `Global` 또는 `Semantic`)
+  - 그 아래 줄 링크 단추 둘(B.146 NS-D6 링크 모양 · 사이 `--space-3` — B.154 다크 고르기 띠 링크 줄과 같은 모양): 새 키 `list.adoptUse` **"Use them with the plugin"**(하나면 `list.adoptUseOne` **"Use it with the plugin"**) · `list.adoptKeep` **"Keep as mine"**.
+  - 띠는 무료 · 유료 모두, 물어볼 컬렉션이 있는 동안만 보인다(띠를 보여 주는 것만으로는 아무것도 만들거나 쓰지 않는다). 변수 탭 빈 상태(로컬 컬렉션 0개)에는 물어볼 컬렉션이 없으므로 나오지 않는다 — B.157이 고치는 빈 상태 글과 겹치지 않는다. [Match aliases] 띠(`#aliasFixNotice`)와 함께 보이면 이 띠가 위.
+  - **데이터:** `VAR_TABLE`에 새 필드 `adopt?: { names: string[] }`(물어볼 컬렉션 이름 — 목록 순, 없으면 필드 없음). `collectVarTable`(`code.ts` 395)이 AD-D1의 용어대로 채운다.
+- **AD-D4 누르면 — 새 메시지 `ADOPT_COLLECTIONS{reqId, use: boolean}`(쓰기 · 유료 잠금 없음).** 플러그인이 보낼 때의 물어볼 컬렉션을 다시 판정해 그것만 다룬다(그사이 바뀌었으면 바뀐 대로 — 0이면 아무것도 안 함).
+  - **`use: true` [Use them with the plugin]:** 각 컬렉션에 그 이름의 역할 표시(`dsl.owned` = `global` · `semantic`)를 단다 — 지금 이어받기가 처음 쓸 때 달던 표시와 같다. 그 뒤로는 플러그인 컬렉션(지금 동작 그대로 — 변수 · Dark 모드를 쓰고, Pro 용도 숨김도 걸림). 변수 · 값 · 이름은 바꾸지 않는다.
+  - **`use: false` [Keep as mine]:** figma.root 플러그인 데이터 새 키 `dsl.adoptKeep`(컬렉션 id의 JSON 배열)에 그 컬렉션 id를 더한다 — 파일에 남아 띠가 다시 나오지 않는다(시안 3b "remembered in the file"). 그리고 AD-D5의 되돌리기를 한다. 플러그인은 그 뒤 자기 컬렉션(AD-D2)에만 쓴다.
+  - 둘 다 끝에 `commitUndo`(⌘Z 한 번 — 표시 · 기록 · 되돌린 용도가 함께 돌아감). 응답 새 `ADOPT_RESULT{reqId, use, names: string[], restored: number}` 뒤 `postPrereq`. UI는 `OPS` 표에 `ADOPT_COLLECTIONS`(라벨 새 키 `op.adopt` **"Choose collection owner"** · write: true · `go: () => showTab('variables')` · `rereadOnError: true`)를 더하고, 끝나면 작업 직후 다시 읽기(`readScreen('work')`)로 변수 표 · 띠를 다시 그린다. 결과 Toast(성공): `use`면 새 키 `list.adoptUsed` **"{names} now work with the plugin"**({names} = 이름을 " and "로 이음 — 예 "Global and Semantic"), 아니면 새 키 `list.adoptKept` **"Kept as yours — the plugin uses its own collections"**. names가 0이면 Toast 없음.
+  - **고르기 전에 쓰는 작업이 돌면**(팔레트 · 만들기 · 가져오기 · Create Dark · 연결이 새 Semantic을 만듦 등): [Keep as mine]과 같은 결과 — 물어볼 컬렉션에는 쓰지 않고 AD-D2로 자기 컬렉션을 만든다(시안 3b 캡션 "Making a variable without choosing = same as Keep as mine"). 다만 기록(`dsl.adoptKeep`)은 남기지 않는다 — 그 역할에 플러그인 컬렉션이 생겨 물어볼 조건 ③이 깨지므로 그 역할의 띠는 저절로 사라진다(다른 역할은 남음). 이때 그 컬렉션은 13.3의 "같은 이름 둘째 이후"와 같은 사용자 컬렉션이다.
+- **AD-D5 숨겨 둔 용도 되돌리기(Keep 때만).** B.155 전에 이어받기로 플러그인이 용도를 비운 변수(물어볼 컬렉션 안 · `dsl.origScopes`가 있고 지금 용도가 빈 변수 — `isAutoHidden`)는 [Keep as mine]을 누를 때 원래 용도로 되돌리고 `dsl.origScopes`를 지운다(`ADOPT_RESULT.restored` = 되돌린 변수 수 — Toast에는 쓰지 않음). 사용자가 "내 것"이라고 고른 그 작업 안에서 플러그인이 한 변경만 거둬 들이는 것이라 Q7의 "누르기 전에는 쓰지 않음"과 어긋나지 않는다. 누르기 전에는 숨긴 채 둔다(쓰지 않음 — 띠가 남아 있음). [Use them]이면 플러그인 컬렉션이 되므로 지금 규칙대로 둔다.
+- **AD-D6 Dark 화면 — 플러그인 Semantic이 없고 물어볼 `Semantic`이 있으면.** Dark 전제 띠 `#darkPrereq`의 "플러그인 Semantic 없음" 모습(지금 `dark.prereqNoVars` — B.157이 글 · 링크를 바꾸는 중) 대신 새 키 `dark.prereqAdopt` **"“Semantic” isn't linked to the plugin — choose in Variables"** + 링크 새 키 `dark.gotoAdopt` **"Variables →"**(누르면 변수 탭 — 쓰기 중이면 B.146 `nsGoVars`와 같이 탭을 바꾸지 않고 사유 Toast). [Create Dark] 잠금은 지금 전제 잠금과 같다. 데이터는 `DARK_LIST`에 새 필드 `adoptSemantic?: true`(물어볼 컬렉션에 `Semantic`이 있음). **B.157이 먼저 병합되면 그 띠 모양 위에 이 한 모습만 더한다**(B.157의 "플러그인 Semantic 없음" 글 · 링크는 그대로 — 물어볼 `Semantic`이 없을 때).
+- **AD-D7 기존 파일.**
+  - 플러그인이 만든 컬렉션은 처음 쓸 때 표시를 달았으므로(13.2-3) 그대로 플러그인 컬렉션이다.
+  - 예전에 이어받았지만 읽기만 하고 쓴 적이 없어 표시가 없는 `Global` · `Semantic` — 그리고 1.0.0에서 manifest id가 바뀌어 예전 표시가 보이지 않게 된 시험 파일(추정 — pluginData는 플러그인 id별, 실기 전) — 은 띠가 뜬다. [Use them with the plugin] 한 번으로 예전처럼 이어진다(변수 · Dark 기록 `dsl.darkPick` 등 변수 쪽 표시도 같은 id 문제를 겪지만 이 절 범위 밖 — 출시 체크리스트의 id 항목).
+- **AD-D8 바꾸지 않는 것.** 사용자 컬렉션의 계층 판단(13.3) · 연결 후보 순서(§2.9 S2-P4–S2-P6) · 같은 역할 표시가 둘 이상일 때 첫 것(13.2) · 라이브러리 컬렉션 · 사용자가 변수 탭에서 직접 하는 고치기 · 무료 규칙(F1–F10 — 단 F10의 "플러그인 Semantic"이 표시 있는 것만이 되어, 무료 사용자가 물어볼 `Semantic`에 새 변수를 만드는 것은 잠기지 않는다: 사용자 컬렉션이므로 F9 기본 컬렉션 규칙도 건너뛰지 않음).
+- **AD-D9 키 · 메시지 · 파일.** 새 키 `list.adoptTwo` · `list.adoptOne` · `list.adoptUse` · `list.adoptUseOne` · `list.adoptKeep` · `list.adoptUsed` · `list.adoptKept` · `op.adopt` · `dark.prereqAdopt` · `dark.gotoAdopt`. 새 메시지 `ADOPT_COLLECTIONS` → `ADOPT_RESULT`, 필드 `VAR_TABLE.adopt` · `DARK_LIST.adoptSemantic`. 새 표시 figma.root `dsl.adoptKeep`. 파일: `tiers.ts`(`pickOwned` — 이름 갈래 지움) · `collectionRoles.ts`(`ensureOwnedCollection` 이름 · 새 `adoptCandidates(cols)` · `adoptCollections(use)`) · `hiddenScopes.ts`(되돌리기 함수 내보내기) · `code.ts`(`collectVarTable` · `ADOPT_COLLECTIONS` · `DARK_LIST`) · `themeApply.ts`(`darkList`의 `adoptSemantic`) · `messages.ts` · `ui.ts`(띠 · OPS · Toast · Dark 전제 한 모습) · `ui.html`(`#adoptNotice`) · `i18n.ts`. 테스트: 목 fixture 중 이름 `Global` · `Semantic`에 기대던 것(`darkFixture` 등 — 표시 없이 만듦)은 표시를 달도록 고친다(동작 테스트는 그대로 통과해야 함). 새 테스트: 표시 없는 `Global` → 플러그인 Global 아님 · 만들기가 `DSL Global`을 만들고 사용자 `Global` 값 · 용도 그대로 · Use → 표시 · 그 뒤 거기에 씀 · Keep → `dsl.adoptKeep` · 띠 없음 · 숨긴 용도 되돌림 · ⌘Z 묶음 · 이름 `Global`이 없으면 `Global`로 만듦 · 플러그인 Global이 이미 있으면 같은 이름 사용자 `Global`은 물어보지 않음 · F2 잠금이 사용자 `Semantic`에 걸리지 않음. `verify-bind-flow`: 변수 탭 띠 글 둘 · 링크 · `ADOPT_COLLECTIONS{use}` · 결과 Toast · 다시 읽기 · Dark 전제 `dark.prereqAdopt`.
+
 ## 3. 구조
 
 ```
@@ -9570,6 +9601,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] verify-bind-flow: 도구 줄 · 무료 [Merge] 잠금 · 탭 바꾸기 · 라디오로 수 다시 계산 · 결과 화면
 - [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [x] 실기(사용자, Figma — 2026-12-23 048f222: ① ② ③–⑨ 통과 · 「b.143 병합」, ⑩은 없는 글꼴 레이어를 만들 수 없어 Figma 목 테스트 `test/mergeIo-figma.test.mjs`로 대신 확인): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)
+
+### B.155 사용자 "Global" · "Semantic" 이어받기 막기 (2026-12-23 사용자 결정 — Q7 A · Q8 A · §2.24 AD-D1–AD-D9. 번호는 B.154 다음 · 구현은 B.154 병합 · 정밀 시안 확인 뒤)
+
+- [ ] 명세: §2.24 · 이 부록 — 코드 대조 검토 중대 0
+- [ ] ia-v3 13.2-2 · 13.2-3 · ia-v4 §0 F10 · §2.9a SC-D53 줄에 "B.155 §2.24로 바뀜" 달기
+- [ ] 정밀 시안: 변수 탭 띠(둘 · 하나) · Keep 뒤 · `DSL Global`이 생긴 사이드바 · Dark 전제 `dark.prereqAdopt`
+- [ ] 구현: AD-D9 파일 목록 · `dist/`
+- [ ] 테스트(AD-D9 목록 — fixture 표시 달기 포함) · verify-bind-flow 변수 탭 띠 블록
+- [ ] 4검사 · 스크린샷(시안과 같은지)
+- [ ] 실기: ① 새 파일에 직접 `Global`(색 2) · `Semantic`(별칭 1) → 변수 탭 띠 ② 고르기 전 Brand palette → `DSL Global` 생김 · 내 `Global` 값 · 용도 그대로 · Global 띠 줄만 사라짐 ③ [Use it with the plugin] → `Semantic`에 Create Dark가 씀 ④ 다른 파일에서 [Keep as mine] → 띠 다시 안 나옴(창 닫았다 열어도) ⑤ ⌘Z 한 번에 되돌림
 
 ### B.152 Dark 옮기기 안내 띠 글 (2026-12-23 사용자 「A」 — §2.22 DM-D1–DM-D4. 번호는 B.151 다음 — B.151은 다른 스레드)
 
