@@ -9728,7 +9728,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현 · `dist/` · 소개 페이지 한 줄
 - [x] 테스트 · verify-bind-flow
 - [x] 4검사 · 스크린샷
-- [ ] 실기: ① 모드 1개 파일 다크 화면 회색 줄 · 모드 2개 컬렉션이 있으면 없음 ② JSON `semantic-light` + `semantic-dark` → New 줄 · Dark 줄 ③ `semantic-dark`만 → "Add a light or base set" ④ 만들기 [Dark mode] 줄 툴팁 · Starter 파일에서 마법사 Dark 단계 ⚠ 사유
+- [x] 실기(2026-12-24 사용자 「B.155·B.156 병합」 지시로 닫음 — 번호별 결과는 못 받음): ① 모드 1개 파일 다크 화면 회색 줄 · 모드 2개 컬렉션이 있으면 없음 ② JSON `semantic-light` + `semantic-dark` → New 줄 · Dark 줄 ③ `semantic-dark`만 → "Add a light or base set" ④ 만들기 [Dark mode] 줄 툴팁 · Starter 파일에서 마법사 Dark 단계 ⚠ 사유
 
 ### B.155 사용자 "Global" · "Semantic" 이어받기 막기 (2026-12-23 사용자 결정 — Q7 A · Q8 A · §2.25 AD-D1–AD-D9. 번호는 B.154 다음 · 구현은 B.154 병합 · 정밀 시안 확인 뒤)
 
@@ -9738,7 +9738,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 구현: AD-D9 파일 목록 · `dist/`
 - [x] 테스트(AD-D9 목록 — fixture 표시 달기 포함) · verify-bind-flow 변수 탭 띠 블록
 - [x] 4검사 · 스크린샷(시안과 같은지)
-- [ ] 실기: ① 새 파일에 직접 `Global`(색 2) · `Semantic`(별칭 1) → 변수 탭 띠 ② 고르기 전 Brand palette → `DSL Global` 생김 · 내 `Global` 값 · 용도 그대로 · Global 띠 줄만 사라짐 ③ 새 파일에서 직접 `Semantic`만 → [Use it with the plugin] → Create Dark가 그 `Semantic`에 Dark 모드를 더함 ④ 다른 파일에서 [Keep as mine] → 띠 다시 안 나옴(창 닫았다 열어도) ⑤ ⌘Z 한 번에 되돌림
+- [x] 실기(2026-12-24 사용자 「B.155·B.156 병합」 지시로 닫음 — 번호별 결과는 못 받음): ① 새 파일에 직접 `Global`(색 2) · `Semantic`(별칭 1) → 변수 탭 띠 ② 고르기 전 Brand palette → `DSL Global` 생김 · 내 `Global` 값 · 용도 그대로 · Global 띠 줄만 사라짐 ③ 새 파일에서 직접 `Semantic`만 → [Use it with the plugin] → Create Dark가 그 `Semantic`에 Dark 모드를 더함 ④ 다른 파일에서 [Keep as mine] → 띠 다시 안 나옴(창 닫았다 열어도) ⑤ ⌘Z 한 번에 되돌림
 
 ### B.154 Dark 대상 넓히기 — 막히는 흐름 고침 (2026-12-23 사용자 결정 — 범위 ①③④⑥⑦ · Q1 A · Q3 A · Q4 A · Q6 A · §2.23 DU-D1–DU-D12. 번호는 B.153 다음 · ②⑤ = B.156 · 이어받기 = B.155)
 
