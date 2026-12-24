@@ -1146,7 +1146,7 @@ Instance Swap
 - 목(`apply`): HUG 루트 = resize 안 하고 sizing 맞춤 · FIXED 루트 = resize · 사진 채움 옮겨짐 · `sizeFree` 축 루트 크기 차이 = 통과(swapMembers만) · `copyValues`: 글 정렬(가운데 → 왼쪽) 원본대로 · `verifyBeforeHide`: 정렬이 다르면 막음 · `sameVarLinks`: 글 크기 칸 Fixed 폭 값 차이 = 통과(`sizeRels`) · 그 칸 연결 차이 · 다른 칸 크기 차이 = 막음 · 같은 단위의 선택 대상 = 막음 · FIXED 루트 크기 차이 = 막음 · 숨긴 뒤 `sameBox`는 참인 축 크기 · 자리 뺌 · `fixApplyRow`는 기록의 `sizeFree`로 참인 축 크기 뺌(기록 없으면 지금처럼) · FIXED 축만 resize · HUG 가로 + FIXED 세로 → 가로가 HUG로 남음.
 - 흐름 검사(`verify-bind-flow`): 두 실제 값 스냅샷 → 분석 자세히 꼬리 · 3 만들기 꼬리 · 하위 화면 사진 부분 · 모양 바뀜 줄.
 
-**⑬ 실기 확인(Figma 데스크톱 · test 파일 Frame 13–16 · container 1–4)** — ① 분석 → 두 묶음 모두 swap · 꼬리("Swap Icon" · "Photos per instance") ② 하위 화면: Frame 13 × 4 = Swap Icon · Text Title · Text Body / container 2 × 4 = Text 줄 + 사진 부분 · 두 묶음 모양 바뀜 줄 ③ 3 만들기 → Component 하나씩(+ Icon 3) ④ 4 적용 → 여덟 카드 모두 Instance · 원래 아이콘 · 사진(crop) · 글 · Frame 16은 166 폭 · container 3 제목 86 폭(두 줄인지) · container 1 사진 자리 −60 · 모양 바뀜 줄과 실제가 같은지 · 부모 정렬 때문에 옆 카드 · Frame 16 자리가 어떻게 움직이는지 ⑤ Instance 안 보통 Frame · TEXT 크기를 Figma가 정말 덮어쓰지 못하는지(⑥ 전제) ⑥ [원본 되돌리기]로 여덟 장 모두 돌아오는지.
+**⑬ 실기 확인(Figma 데스크톱 · test 파일 Frame 13–16 · container 1–4)** — ① 분석 → 두 묶음 모두 swap · 꼬리("Swap Icon" · "Photos per instance") ② 하위 화면: Frame 13 × 4 = Swap Icon · Text Title · Text Body / container 2 × 4 = Text 줄 + 사진 부분 · 두 묶음 모양 바뀜 줄 ③ 3 만들기 → Component 하나씩(+ Icon 3) ④ 4 적용 → 여덟 카드 모두 Instance · 원래 아이콘 · 사진(crop) · 글 · Frame 14–16 작은 글이 원본처럼 왼쪽 정렬 · Frame 16은 166 폭 · container 3 제목 86 폭(두 줄인지) · container 1 사진 자리 −60 · 모양 바뀜 줄과 실제가 같은지 · 부모 정렬 때문에 옆 카드 · Frame 16 자리가 어떻게 움직이는지 ⑤ Instance 안 보통 Frame · TEXT 크기를 Figma가 정말 덮어쓰지 못하는지(⑥ 전제) ⑥ [원본 되돌리기]로 여덟 장 모두 돌아오는지.
 
 
 ## 4. 데이터 모델

@@ -67,4 +67,7 @@ test('H4 실기 — 값 옮기기: 글 정렬(가운데 Component → 왼쪽 원
   assert.equal(await verifyBeforeHide(o, i), true);
   i.children[0].textAlignHorizontal = 'CENTER';
   assert.equal(await verifyBeforeHide(o, i), false, '정렬만 달라도 막음');
+  let loaded = 0; globalThis.figma.loadFontAsync = async () => { loaded++; };
+  await copyValues(o, i);
+  assert.deepEqual([i.children[0].textAlignHorizontal, loaded], ['LEFT', 1], '글자는 같고 정렬만 다름 — 글꼴 불러온 뒤 정렬만');
 });
