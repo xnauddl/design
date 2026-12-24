@@ -88,6 +88,10 @@ let darkSource = false;
 let darkRows: DarkListRow[] = [];
 /** Dark로 쓸 모드 후보 — 여럿이고 고르기 전일 때만(B.154 DU-D7). */
 let darkPick: { modeId: string; name: string }[] | null = null;
+/** B.156 PL-D1 — 모드 2개 이상 컬렉션이 있음(DARK_LIST). 받기 전에는 참(회색 줄 숨김). */
+let darkMultiMode = true;
+/** B.155 AD-D6 — 물어볼 Semantic이 있음(DARK_LIST). */
+let darkAdopt = false;
 let darkReadReq = 0;
 const darkReadOwned = new Set<number>();
 let darkReadFailed = false;
@@ -749,9 +753,12 @@ function importRead(): void {
   send({ type: 'IMPORT_PREVIEW', reqId: importReq, items: parsed.items, fields: parsed.fields });
   importRender();
 }
+/** B.156 PL-D1 — 미리보기 때 모드 2개 이상 컬렉션이 있었는가(없으면 참 — 줄 숨김). */
+let importMultiMode = true;
 function onImportPreview(msg: Extract<CodeToUi, { type: 'IMPORT_PREVIEW_RESULT' }>): void {
   if (msg.reqId !== importReq || importState !== 'reading') return;
   importRows = msg.rows;
+  importMultiMode = msg.multiMode !== false;
   importOn.clear();
   for (const r of importRows) if (r.group === 'new') importOn.add(r.id); // New 켬 · Different 끔(JI-D4)
   importCollapsed.clear();
@@ -895,6 +902,14 @@ function importRender(): void {
     pn.textContent = t('import.proNote');
     pn.title = t('import.proTip');
     body.appendChild(pn);
+  }
+  if (!importMultiMode && importRows.some((r) => r.addsMode)) {
+    // B.156 PL-D3 — 모드를 더할 줄이 있고 모드 있는 파일이 아님(회색 정보 줄 · 잠금 아님)
+    const pl = document.createElement('div');
+    pl.className = 'muted unused-sum';
+    pl.dataset.import = 'planNote';
+    pl.textContent = t('import.planNote');
+    body.appendChild(pl);
   }
   // 맨 위 한 줄(§4) — 링크 둘은 New · Different의 잠기지 않은 줄에만
   const top = document.createElement('div');
@@ -1559,8 +1574,13 @@ function refreshDarkPrereq(): void {
   notice.style.display = ok ? 'none' : '';
   notice.classList.toggle('dk-fail', failed);
   const text = notice.querySelector('.prereq-text')!;
-  text.textContent = ok ? '' : failed ? t('tools.darkReadFail') : !darkListLoaded ? t('dark.prereqLoading') : t('dark.prereqNoVars');
+  const adopt = !ok && darkListLoaded && darkAdopt; // B.155 AD-D6 — 물어볼 Semantic이 있으면 그 모습(링크 하나)
+  text.textContent = ok ? '' : failed ? t('tools.darkReadFail') : !darkListLoaded ? t('dark.prereqLoading') : adopt ? t('dark.prereqAdopt') : t('dark.prereqNoVars');
   $('darkPrereqLinks').style.display = !ok && darkListLoaded ? '' : 'none'; // B.157 OC-D1 — 링크 둘을 함께
+  $('darkPrereqGotoPalette').hidden = adopt;
+  $('darkPrereqGotoCreate').hidden = adopt;
+  $('darkPrereqGotoAdopt').hidden = !adopt;
+  $('darkPlanNote').hidden = !darkListLoaded || darkMultiMode; // B.156 PL-D2 — 읽기 전 · 실패 · 모드 있는 파일이면 숨김
   $('btnDarkRetry').hidden = !failed;
   setLock($('btnGenDark'), !isPaid ? 'paid' : ok ? null : 'prereq', text.textContent || t('status.noSelection'));
   renderDarkNotice();
@@ -1721,6 +1741,13 @@ $('btnGenDark').addEventListener('click', (e) => {
 $('darkPrereqGotoPalette').addEventListener('click', () => {
   // B.157 OC-D1 — 도구 › Brand palette 화면만 연다(실행하지 않음 · 쓰기 잠금으로 막지 않음 — NS-D4).
   goTool('palette');
+});
+$('darkPrereqGotoAdopt').addEventListener('click', () => {
+  // B.155 AD-D6 — 늘 변수 탭으로(탭만 바꾸는 링크 — 쓰기 중에도 막지 않음). 포커스는 표를 받아 띠를 그린 뒤 첫 링크.
+  adoptFocusPending = true;
+  adoptTableSeen = false;
+  showTab('variables');
+  renderAdopt();
 });
 $('darkPrereqGotoCreate').addEventListener('click', () => {
   // B.146 NS-D6 — 변수 탭 가져오기 팝업으로(선택 탭으로 보내지 않음). 쓰기 중이면 탭을 바꾸지 않고 사유 Toast.
@@ -1978,6 +2005,9 @@ window.onmessage = (event: MessageEvent) => {
       break;
     case 'USER_ALIAS_RESULT':
       onUserAliasResult(msg);
+      break;
+    case 'ADOPT_RESULT':
+      onAdoptResult(msg);
       break;
     case 'PICK_DARK_MODE_RESULT':
       if (msg.error) notify(msg.error, 'warning'); // B.154 DU-D7 — 모드를 더하지 못함(다시 읽기는 작업 직후 읽기가)
@@ -4635,6 +4665,7 @@ const OPS: Partial<Record<UiToCode['type'], OpDef>> = {
   PICK_DARK_MODE: { results: ['PICK_DARK_MODE_RESULT'], label: 'op.pickDarkMode', go: () => goTool('dark'), write: true, rereadOnError: true }, // B.154 DU-D7
   // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
   FIX_USER_ALIASES: { results: ['USER_ALIAS_RESULT'], label: 'op.aliasFix', go: () => showTab('variables'), write: true, rereadOnError: true },
+  ADOPT_COLLECTIONS: { results: ['ADOPT_RESULT'], label: 'op.adopt', go: () => showTab('variables'), write: true, rereadOnError: true }, // B.155 AD-D4
   CREATE_TEXT_STYLES: { results: ['TEXT_STYLES_RESULT'], label: 'op.textStyles', go: () => goTool('ts'), write: true },
   STV_RUN: { results: ['STV_RESULT'], label: 'op.stv', go: () => goTool('stv'), write: true }, // 스타일 → 변수(§4.11b — B.127)
   MERGE_RUN: { results: ['MERGE_RESULT'], label: 'op.merge', go: () => goTool('merge'), write: true, rereadOnError: true }, // Merge duplicates(§4.13 — B.143)
@@ -5241,7 +5272,7 @@ function toolEnterFocus(): void {
     const links = $('darkPrereqLinks');
     const retry = $('btnDarkRetry');
     if (!retry.hidden) retry.focus();
-    else if (links.style.display !== 'none' && $('darkPrereq').style.display !== 'none') $('darkPrereqGotoPalette').focus(); // B.157 OC-D1 첫 링크
+    else if (links.style.display !== 'none' && $('darkPrereq').style.display !== 'none') (links.querySelector<HTMLElement>('button:not([hidden])') ?? $('btnGenDark')).focus(); // B.157 OC-D1 · B.155 AD-D6 첫 링크
     else $('btnGenDark').focus();
     return;
   }
@@ -6390,6 +6421,8 @@ function toolTakesDarkTs(msg: CodeToUi, rid: number): boolean {
       darkSource = msg.darkSource === true;
       darkRows = msg.rows;
       darkPick = msg.pick?.modes.length ? msg.pick.modes : null;
+      darkMultiMode = msg.multiMode !== false;
+      darkAdopt = msg.adoptSemantic === true;
     } else if (msg.type === 'ERROR' || msg.type === 'PREMIUM_REQUIRED') {
       if (!darkListLoaded) darkReadFailed = true;
       else notify(t('tools.darkRefreshFail'), 'warning', { tip: msg.type === 'ERROR' ? msg.message : t('status.paid') });
@@ -7236,7 +7269,9 @@ function onVarTable(msg: Extract<CodeToUi, { type: 'VAR_TABLE' }>): void {
   const openId = ed && !ed.create && !ed.saving?.awaitingTable ? ed.v.id : null;
   if (openId && !msg.vars.some((v) => v.id === openId)) { varTableDropped = true; return; }
   aliasFixN = msg.aliasFix ?? 0; // B.104 띠의 수 — 표가 같아도 수만 바뀔 수 있다
-  const sig = JSON.stringify([msg.collections, msg.vars, aliasFixN]);
+  adoptNames = msg.adopt?.names ?? []; // B.155 AD-D3
+  adoptTableSeen = true;
+  const sig = JSON.stringify([msg.collections, msg.vars, aliasFixN, adoptNames]);
   const edRebase = !!ed?.saving?.awaitingTable;
   const first = !vmTableKnown;
   const zeroBefore = localVarsZero(); // 표를 받기 전의 로컬 변수 0개 여부(B.16 ② — 아래 첫 화면 다시 그리기)
@@ -7487,7 +7522,46 @@ function liveCell(v: VarRow, modeId: string): VarCell | undefined {
 /* ---------- B.104 별칭 맞추기 띠(ia-v4 §4.6 "변수 탭 — 별칭 맞추기 띠") ---------- */
 let aliasFixN = 0;
 /** 띠 — 플러그인 Semantic을 골랐고 n > 0일 때만. 숨을 때 포커스가 단추에 있었으면 검색 칸으로. */
+/* ---------- B.155 이어받기 묻기 띠(ia-v4 §2.25 AD-D3 · AD-D4) ---------- */
+let adoptNames: string[] = [];
+/** 이번 탭 들어옴 뒤 VAR_TABLE을 받았는가 — Dark 링크 포커스를 표를 받은 뒤로 미룬다. */
+let adoptTableSeen = false;
+let adoptFocusPending = false;
+function renderAdopt(): void {
+  const box = $('adoptNotice');
+  const show = !!vmCols && vmOpen && varScreen() === 'list' && adoptNames.length > 0;
+  if (!show) {
+    if (!box.hidden && box.contains(document.activeElement)) $('varSearch').focus();
+    box.hidden = true;
+  } else {
+    const two = adoptNames.length >= 2;
+    const text = two ? t('list.adoptTwo') : t('list.adoptOne', { name: adoptNames[0] });
+    if ($('adoptText').textContent !== text) $('adoptText').textContent = text;
+    $('btnAdoptUse').textContent = t(two ? 'list.adoptUse' : 'list.adoptUseOne');
+    box.hidden = false;
+  }
+  if (adoptFocusPending && adoptTableSeen && activeTab === 'variables') {
+    adoptFocusPending = false;
+    (show ? $('btnAdoptUse') : $('tabbtn-variables')).focus();
+  }
+}
+function adoptSend(use: boolean): void {
+  const lock = writeLockReason();
+  if (lock) { notify(lock, 'warning'); return; }
+  send({ type: 'ADOPT_COLLECTIONS', use });
+}
+$('btnAdoptUse').addEventListener('click', () => adoptSend(true));
+$('btnAdoptKeep').addEventListener('click', () => adoptSend(false));
+/** [Use them] · [Keep as mine] 결과(AD-D4) — Toast. 표 · 띠는 작업 직후 다시 읽기가 고친다. */
+function onAdoptResult(msg: Extract<CodeToUi, { type: 'ADOPT_RESULT' }>): void {
+  if (!msg.names.length) return;
+  if ($('adoptNotice').contains(document.activeElement)) $('varSearch').focus(); // 띠가 사라지기 전에 포커스를 옮긴다
+  if (!msg.use) notify(t('list.adoptKept'), 'success');
+  else notify(msg.names.length >= 2 ? t('list.adoptUsedTwo') : t('list.adoptUsedOne', { name: msg.names[0] }), 'success');
+}
+
 function renderAliasFix(): void {
+  renderAdopt();
   const box = $('aliasFixNotice');
   const btn = $('btnAliasFix');
   const sel = vmCols && vmOpen && varScreen() === 'list' ? currentSel() : null;

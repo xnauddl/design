@@ -2034,13 +2034,13 @@ test('tiers — 사용자 컬렉션은 내용으로 판단(§2.13 13.3): 판단�
   assert.equal(hasComponentWord('Componentry'), false);
 });
 
-test('pickOwned — 표시 먼저, 없으면 표시 없는 정확한 이름(첫 번째), 한 컬렉션은 두 역할을 맡지 않음(§2.13 13.2)', async () => {
+test('pickOwned — 표시만 본다(B.155 AD-D1 — 이름으로 이어받지 않음), 한 컬렉션은 두 역할을 맡지 않음(§2.13 13.2)', async () => {
   const { pickOwned } = await import('../dist/pure.mjs');
   const m = (pairs) => (c) => pairs[c.id] ?? '';
   const cols = [{ id: 'g1', name: 'Global' }, { id: 'g2', name: 'Global' }, { id: 's', name: 'Semantic' }];
   let r = pickOwned(cols, m({}));
-  assert.equal(r.global.id, 'g1'); // 같은 이름이면 첫 번째
-  assert.equal(r.semantic.id, 's');
+  assert.equal(r.global, undefined); // 표시 없는 Global · Semantic은 사용자 컬렉션
+  assert.equal(r.semantic, undefined);
   // 표시가 있으면 이름과 관계없이 그것
   r = pickOwned([...cols, { id: 'x', name: 'Foundation' }], m({ x: 'global' }));
   assert.equal(r.global.id, 'x');
@@ -4033,4 +4033,36 @@ test('B.141 LK-D1b — floor: 정규화 · 사용자별 iat ≤ floor 거절', (
   assert.equal(belowFloor(f, 'u1', 10), true);
   assert.equal(belowFloor(f, 'u1', 11), false);
   assert.equal(belowFloor(f, 'u2', 1), false);
+});
+
+test('B.155 AD-D1 · AD-D2 — adoptPick(아직 고르지 않은 · 물어볼 컬렉션) · newOwnedName', async () => {
+  const { adoptPick, newOwnedName } = await import('../dist/pure.mjs');
+  const m = (pairs) => (c) => pairs[c.id] ?? '';
+  const n = (counts) => (c) => counts[c.id] ?? 0;
+  const g1 = { id: 'g1', name: 'Global' }, g2 = { id: 'g2', name: 'Global' }, s = { id: 's', name: 'Semantic' }, x = { id: 'x', name: 'Primitives' };
+  // 둘 다 묻는다(목록 순)
+  let r = adoptPick([s, g1, x], m({}), new Set(), n({ g1: 3, s: 2 }));
+  assert.deepEqual(r.ask.map((c) => c.id), ['s', 'g1']);
+  assert.deepEqual(r.unchosen.map((c) => c.id), ['s', 'g1']);
+  // 빈 컬렉션은 묻지 않음(⑤) — 같은 이름 둘째로 넘어가지 않음
+  r = adoptPick([g1, g2], m({}), new Set(), n({ g2: 4 }));
+  assert.deepEqual(r.ask, []);
+  assert.deepEqual(r.unchosen.map((c) => c.id), ['g1', 'g2']);
+  // 그 역할에 플러그인 컬렉션이 있으면 묻지 않음(③) — 아직 고르지 않은 컬렉션으로는 남음
+  const dg = { id: 'dg', name: 'DSL Global' };
+  r = adoptPick([g1, dg], m({ dg: 'global' }), new Set(), n({ g1: 1 }));
+  assert.deepEqual(r.ask, []);
+  assert.deepEqual(r.unchosen.map((c) => c.id), ['g1']);
+  // 내 것 기록(④)
+  r = adoptPick([g1, s], m({}), new Set(['g1']), n({ g1: 1, s: 1 }));
+  assert.deepEqual(r.ask.map((c) => c.id), ['s']);
+  assert.deepEqual(r.unchosen.map((c) => c.id), ['s']);
+  // 표시 있는 컬렉션 · 다른 이름은 대상 아님
+  r = adoptPick([g1, s], m({ g1: 'global', s: 'semantic' }), new Set(), n({ g1: 1, s: 1 }));
+  assert.deepEqual(r.unchosen, []);
+  // 이름 짓기 — 그 이름이 하나라도 있으면 DSL (빈 컬렉션 · 표시 있는 것도 셈)
+  assert.equal(newOwnedName('global', ['Primitives']), 'Global');
+  assert.equal(newOwnedName('global', ['Global']), 'DSL Global');
+  assert.equal(newOwnedName('semantic', ['Global']), 'Semantic');
+  assert.equal(newOwnedName('semantic', ['Semantic', 'Global']), 'DSL Semantic');
 });

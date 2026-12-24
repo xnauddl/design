@@ -364,12 +364,24 @@ export function parseImport(text: string, opts: { base?: number } = {}): ParsedI
     sets = keys.length && keys.every((k) => SET_NAME_RE.test(k)) ? keys.map((k) => ({ name: k, node: root[k] })) : [{ name: null, node: root }];
   }
   type Leaf = RawLeaf & { set: string; role: SetRole };
+  // 세트 역할(§3.4) — B.156 JS-D1: 계층이 정해지지 않은 기본 세트가 없고 그 계층에 기본 세트가 없으면 `{계층}-light`를 기본으로 읽는다.
+  const roles = sets.map((s) => setRole(s.name));
+  const nullBase = roles.some((r) => !r.tier && !r.mode);
+  const tierHasBase = (t: ImportTier): boolean => roles.some((r) => r.tier === t && !r.mode);
+  if (!nullBase) {
+    for (const t of ['global', 'semantic'] as const) {
+      if (tierHasBase(t)) continue;
+      sets.forEach((s, i) => { if (s.name != null && s.name.trim().toLowerCase() === `${t}-light`) roles[i] = { tier: t, mode: null }; });
+    }
+  }
+  /** B.156 JS-D2 — 그 계층에 기본 세트가 하나도 없음(계층 없는 기본 세트도 없음). */
+  const noBaseSet = (t: ImportTier): boolean => !nullBase && !tierHasBase(t);
   const leaves: Leaf[] = [];
-  for (const s of sets) {
+  sets.forEach((s, i) => {
     const out: RawLeaf[] = [];
     collectLeaves(s.node, dtcg, [], undefined, out);
-    for (const l of out) leaves.push({ ...l, set: s.name ?? '', role: setRole(s.name) });
-  }
+    for (const l of out) leaves.push({ ...l, set: s.name ?? '', role: roles[i] });
+  });
   if (!leaves.length) return empty({ key: 'import.errEmpty' });
   // 뒤 세트가 이긴다(§3.2) — 기본 세트는 이름, 모드 세트는 (계층 · 키 · 이름)
   const lastIdx = new Map<string, number>();
@@ -438,7 +450,7 @@ export function parseImport(text: string, opts: { base?: number } = {}): ParsedI
   // 모드 세트 잎 — 그 계층 기본 세트에 같은 이름이 있을 때만(§3.7)
   const baseNames = new Map<ImportTier, Set<string>>([['global', new Set()], ['semantic', new Set()]]);
   for (const it of items) if (!it.mode && !it.bad && !it.fieldAlias) baseNames.get(it.tier)!.add(it.name);
-  for (const it of items) if (it.mode && !it.bad && !baseNames.get(it.tier)!.has(it.name)) it.bad = { key: 'import.rsNoBase' };
+  for (const it of items) if (it.mode && !it.bad && !baseNames.get(it.tier)!.has(it.name)) it.bad = { key: noBaseSet(it.tier) ? 'import.rsNoBaseSet' : 'import.rsNoBase' };
   return { items, fields: [...fieldMap.values()], sets: sets.filter((s) => s.name != null).length, overridden };
 }
 
@@ -507,6 +519,8 @@ export interface ImportRow {
   description?: string;
   /** 바꿀 지금 변수(Different · Same). */
   varId?: string;
+  /** 가져올 때 모드를 새로 더하는 줄(B.156 PL-D3). */
+  addsMode?: true;
 }
 
 const capMode = (key: string): string => (key ? key[0].toUpperCase() + key.slice(1) : key);
@@ -649,6 +663,8 @@ export function classifyImport(parsed: Pick<ParsedImport, 'items' | 'fields'>, e
     rows.push({ id: `f:${f.name}`, group: 'new', name: f.name, tier: 'global', mode: null, modeName: null, kind, value: f.value, from: f.style, field: f.field, ...(f.weight ? { weight: f.weight } : {}) });
   }
   const order: Record<ImportGroup, number> = { new: 0, diff: 1, same: 2, bad: 3 };
+  // B.156 PL-D3 — 모드를 더할 줄: 그 계층 플러그인 컬렉션에 그 키의 모드가 없음(컬렉션이 없으면 늘) — applyImport modeIdFor가 addMode를 부르는 경우
+  for (const r of rows) if (r.mode && (r.group === 'new' || r.group === 'diff') && (!cols[r.tier] || !modeKeyOf(r.tier, r.mode))) r.addsMode = true;
   return rows.map((r, i) => ({ r, i })).sort((a, b) => order[a.r.group] - order[b.r.group] || a.i - b.i).map((x) => x.r);
 }
 

@@ -4,7 +4,7 @@
    사용자 컬렉션은 고치지 않되, 내용으로 판단한 계층에서 찾아 쓴다.
    예전 계층 지정(figma.root `dsl.collectionRoles`)은 읽지도 쓰지도 지우지도 않는다(13.3).
    ============================================================ */
-import { CANONICAL_NAME, TIER_NUM, judgeUserTier, pickOwned, type OwnedRole, type TierInfo, type TierSample } from './tiers';
+import { CANONICAL_NAME, TIER_NUM, adoptPick, judgeUserTier, newOwnedName, pickOwned, type OwnedRole, type TierInfo, type TierSample } from './tiers';
 
 export const OWNED_KEY = 'dsl.owned';
 
@@ -28,10 +28,10 @@ export function ownedCollection(cols: readonly VariableCollection[], role: Owned
   return ownedCollections(cols)[role];
 }
 
-/** 쓰기 직전에 부른다 — 이어받은 컬렉션에 표시를 달고, 없으면 `Global` · `Semantic`으로 만들어 표시를 단다(13.2-3). */
+/** 쓰기 직전에 부른다 — 그 역할의 플러그인 컬렉션, 없으면 새로 만들어 표시를 단다. 이름은 `Global` · `Semantic`, 이미 있으면 `DSL Global` · `DSL Semantic`(B.155 AD-D2). */
 export function ensureOwnedCollection(cols: readonly VariableCollection[], role: OwnedRole): VariableCollection {
   const found = ownedCollection(cols, role);
-  const col = found ?? figma.variables.createVariableCollection(CANONICAL_NAME[role]);
+  const col = found ?? figma.variables.createVariableCollection(newOwnedName(role, cols.map((c) => c.name)));
   if (ownedMarker(col) !== role) {
     try {
       (col as unknown as { setPluginData?: (k: string, v: string) => void }).setPluginData?.(OWNED_KEY, role);
@@ -40,6 +40,41 @@ export function ensureOwnedCollection(cols: readonly VariableCollection[], role:
     }
   }
   return col;
+}
+
+/** "내 것으로 둠" 기록(figma.root `dsl.adoptKeep` — 컬렉션 id 배열, B.155 AD-D4). */
+export const ADOPT_KEEP_KEY = 'dsl.adoptKeep';
+export function adoptKept(): Set<string> {
+  try {
+    const raw = typeof figma.root.getPluginData === 'function' ? figma.root.getPluginData(ADOPT_KEEP_KEY) : '';
+    const a: unknown = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+/** 아직 고르지 않은 컬렉션 · 물어볼 컬렉션(B.155 AD-D1). */
+export function adoptState(cols: readonly VariableCollection[], vars: readonly Variable[]): { unchosen: VariableCollection[]; ask: VariableCollection[] } {
+  const n = new Map<string, number>();
+  for (const v of vars) n.set(v.variableCollectionId, (n.get(v.variableCollectionId) ?? 0) + 1);
+  return adoptPick(cols, ownedMarker, adoptKept(), (c) => n.get(c.id) ?? 0);
+}
+/**
+ * [Use them] · [Keep as mine](B.155 AD-D4) — 받을 때의 물어볼 컬렉션을 다시 판정해 쓴다. 돌려준 이름(목록 순)이 0이면 아무것도 하지 않음.
+ * use: 각 컬렉션에 그 이름의 역할 표시. keep: 물어본 각 이름의 아직 고르지 않은 컬렉션 모두를 기록.
+ */
+export function adoptCollections(cols: readonly VariableCollection[], vars: readonly Variable[], use: boolean): string[] {
+  const { unchosen, ask } = adoptState(cols, vars);
+  if (!ask.length) return [];
+  const names = ask.map((c) => c.name);
+  if (use) {
+    for (const c of ask) (c as unknown as { setPluginData?: (k: string, v: string) => void }).setPluginData?.(OWNED_KEY, c.name === CANONICAL_NAME.global ? 'global' : 'semantic');
+  } else {
+    const kept = adoptKept();
+    for (const c of unchosen) if (names.includes(c.name)) kept.add(c.id);
+    figma.root.setPluginData(ADOPT_KEEP_KEY, JSON.stringify([...kept]));
+  }
+  return names;
 }
 
 /** 변수 → 판단용 요약(기본 모드 값이 별칭인가, 대상 컬렉션). */

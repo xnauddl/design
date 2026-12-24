@@ -228,3 +228,61 @@ test('B.142 SE-D4 64겹 통과 · 65겹 errDeep · 20만 겹도 예외 없이 ·
   assert.equal(parseImport('{"a":' + '{"b":'.repeat(80)).error.key, 'import.errJson');
   assert.equal(parseImport('[' + '['.repeat(80) + ']'.repeat(80) + ']').error.key, 'import.errDeep');
 });
+
+/* ---------- B.156 JS-D1 · JS-D2 · PL-D3(ia-v4 §2.26) ---------- */
+const ctok = (v) => ({ $value: v, $type: 'color' });
+const G2 = { color: { gray: { 50: ctok('#F7F7F8'), 900: ctok('#18181B') } } };
+const SL = { bg: { default: ctok('{color.gray.50}') } };
+const SD = { bg: { default: ctok('{color.gray.900}') } };
+
+test('B.156 JS-D1 — 기본 세트가 없으면 semantic-light가 기본 · dark는 그 모드 줄(모드를 더함)', () => {
+  const { p, rows } = run({ $metadata: { tokenSetOrder: ['global', 'semantic-light', 'semantic-dark'] }, global: G2, 'semantic-light': SL, 'semantic-dark': SD });
+  assert.equal(p.items.find((i) => i.name === 'bg/default' && !i.mode)?.tier, 'semantic');
+  const base = rows.find((r) => r.name === 'bg/default' && !r.mode);
+  const dark = rows.find((r) => r.name === 'bg/default' && r.mode === 'dark');
+  assert.equal(base.group, 'new');
+  assert.equal(dark.group, 'new');
+  assert.equal(dark.addsMode, true, '컬렉션이 없으면 모드를 더함');
+  assert.equal(base.addsMode, undefined);
+  // 대소문자 · tokenSetOrder 없이도(세트 이름 꼴)
+  const r2 = run({ Global: G2, 'Semantic-Light': SL, 'semantic-dark': SD }).rows;
+  assert.equal(r2.find((r) => r.name === 'bg/default' && r.mode === 'dark').group, 'new');
+});
+
+test('B.156 JS-D1 — 바꾸지 않는 경우: 기본 세트가 있음(semantic-light는 light 모드) · 계층 없는 기본 세트(colors · typography)가 있음', () => {
+  let rows = run({ $metadata: { tokenSetOrder: ['global', 'semantic', 'semantic-light'] }, global: G2, semantic: SL, 'semantic-light': SD }).rows;
+  assert.equal(rows.find((r) => r.name === 'bg/default' && r.mode === 'light')?.group, 'new');
+  rows = run({ $metadata: { tokenSetOrder: ['colors', 'semantic-light', 'semantic-dark'] }, colors: G2, 'semantic-light': SL, 'semantic-dark': SD }).rows;
+  assert.ok(rows.some((r) => r.mode === 'light'), 'colors가 있으면 light 모드 세트 그대로');
+  rows = run({ $metadata: { tokenSetOrder: ['global', 'typography', 'semantic-light', 'semantic-dark'] }, global: G2, typography: {}, 'semantic-light': SL, 'semantic-dark': SD }).rows;
+  const bad = rows.filter((r) => r.group === 'bad');
+  assert.ok(bad.length >= 2);
+  assert.ok(bad.every((r) => r.reason.key === 'import.rsNoBase'), 'typography(계층 없음)가 있으면 지금처럼 rsNoBase');
+});
+
+test('B.156 JS-D2 — 기본 세트 없는 계층의 모드 줄은 rsNoBaseSet · 기본은 있는데 이름만 없으면 rsNoBase', () => {
+  let rows = run({ $metadata: { tokenSetOrder: ['global', 'semantic-dark'] }, global: G2, 'semantic-dark': SD }).rows;
+  assert.equal(rows.find((r) => r.name === 'bg/default').reason.key, 'import.rsNoBaseSet');
+  rows = run({ global: G2, 'semantic-dark': SD }).rows; // tokenSetOrder 없이도 세트 이름 꼴
+  assert.equal(rows.find((r) => r.name === 'bg/default').reason.key, 'import.rsNoBaseSet');
+  rows = run({ $metadata: { tokenSetOrder: ['global', 'semantic', 'semantic-dark'] }, global: G2, semantic: { other: ctok('{color.gray.50}') }, 'semantic-dark': SD }).rows;
+  assert.equal(rows.find((r) => r.name === 'bg/default').reason.key, 'import.rsNoBase');
+});
+
+test('B.156 PL-D3 addsMode — 있는 모드에 쓰는 줄은 세지 않음 · B.154 darkKey로 찾은 Dark도 있음', () => {
+  const doc = { $metadata: { tokenSetOrder: ['global', 'semantic', 'semantic-dark'] }, global: G2, semantic: SL, 'semantic-dark': SD };
+  // Light · Dark가 있는 Semantic → 모드를 더하지 않음
+  let rows = run(doc, [], COLS).rows;
+  assert.equal(rows.find((r) => r.mode === 'dark').addsMode, undefined);
+  // 모드 하나뿐인 Semantic → Dark를 더함
+  const one = { global: COLS.global, semantic: { modes: [{ key: 'l', name: 'Light' }], defaultKey: 'l' } };
+  rows = run(doc, [], one).rows;
+  assert.equal(rows.find((r) => r.mode === 'dark').addsMode, true);
+  // 기본 모드 이름이 Light인 Semantic에 semantic + semantic-light → 있는 모드라 세지 않음
+  rows = run({ $metadata: { tokenSetOrder: ['global', 'semantic', 'semantic-light'] }, global: G2, semantic: SD, 'semantic-light': SL }, [], one).rows;
+  assert.equal(rows.find((r) => r.mode === 'light').addsMode, undefined);
+  // B.154 — 이름이 Dark가 아니어도 고른 Dark 모드(darkKey)
+  const picked = { global: COLS.global, semantic: { modes: [{ key: 'l', name: 'Light' }, { key: 'n', name: 'Night' }], defaultKey: 'l', darkKey: 'n' } };
+  rows = run(doc, [], picked).rows;
+  assert.equal(rows.find((r) => r.mode === 'dark').addsMode, undefined);
+});

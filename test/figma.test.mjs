@@ -96,13 +96,15 @@ function installFigma() {
   let seq = 0;
   const mixed = Symbol('figma.mixed');
 
+  // B.155 AD-D9 — 목 fixture의 `Global` · `Semantic`은 플러그인이 만든 것으로 본다(표시를 단 채 만든다).
+  // 사용자가 직접 만든 컬렉션을 흉내 내려면 `figma._userCols = true`로 두거나 만든 뒤 `_pd`를 비운다.
   const createVariableCollection = (name) => {
     const col = {
       id: `col:${name}:${seq++}`,
       name,
       defaultModeId: `mode:${name}`,
       modes: [{ modeId: `mode:${name}`, name: 'Mode 1' }],
-      _pd: {},
+      _pd: !figma._userCols && (name === 'Global' || name === 'Semantic') ? { 'dsl.owned': name.toLowerCase() } : {},
       getPluginData(k) {
         return this._pd[k] ?? '';
       },
@@ -5048,23 +5050,28 @@ const withRoot = (figma) => {
 const rgbOf = (hex) => ({ r: parseInt(hex.slice(1, 3), 16) / 255, g: parseInt(hex.slice(3, 5), 16) / 255, b: parseInt(hex.slice(5, 7), 16) / 255 });
 const colorTok = (hex, use = 'color/background') => ({ name: `color/${hex.slice(1)}`, category: 'color', sources: ['fill'], value: hex, uses: [{ name: use, count: 1 }] });
 
-test('플러그인 컬렉션 — 이름 Global(표시 없음)은 이어받아 표시를 달고 그 안에 만든다, 같은 이름 둘이면 첫 번째', async () => {
+test('B.155 AD-D1 · AD-D2 — 표시 없는 Global은 이어받지 않고 DSL Global을 만든다 · 사용자 Global에는 쓰지 않음', async () => {
   const figma = installFigma();
   withRoot(figma);
+  figma._userCols = true;
   const g1 = figma.variables.createVariableCollection('Global');
-  const g2 = figma.variables.createVariableCollection('Global');
+  figma._userCols = false;
   await createTokens([{ name: 'spacing/8', category: 'gap', sources: ['gap'], value: 8 }], 16);
   const v = figma._state.variables.find((x) => x.name === 'spacing/8');
-  assert.equal(v.variableCollectionId, g1.id);
-  assert.equal(g1._pd['dsl.owned'], 'global');
-  assert.equal(g2._pd['dsl.owned'], undefined);
-  assert.equal(figma._state.collections.length, 2); // 새로 만들지 않음
+  const col = figma._state.collections.find((c) => c.id === v.variableCollectionId);
+  assert.notEqual(col.id, g1.id);
+  assert.equal(col.name, 'DSL Global');
+  assert.equal(col._pd['dsl.owned'], 'global');
+  assert.equal(g1._pd['dsl.owned'], undefined); // 표시를 달지 않음
+  assert.equal(figma._state.variables.filter((x) => x.variableCollectionId === g1.id).length, 0);
 });
 
-test('플러그인 컬렉션 — 이름을 Global로 바꾼 플러그인 Semantic은 이어받지 않고 새 Global을 만든다 · 예전 계층 지정은 무시', async () => {
+test('플러그인 컬렉션 — 이름을 Global로 바꾼 플러그인 Semantic은 이어받지 않고 새 Global을 만든다(이름 겹침 → DSL Global, B.155) · 예전 계층 지정은 무시', async () => {
   const figma = installFigma();
   const data = withRoot(figma);
+  figma._userCols = true;
   const ps = figma.variables.createVariableCollection('Global');
+  figma._userCols = false;
   ps.setPluginData('dsl.owned', 'semantic');
   const prim = figma.variables.createVariableCollection('Primitives');
   data['dsl.collectionRoles'] = JSON.stringify({ [prim.id]: 'global' }); // 예전 지정 — 읽지 않는다
@@ -5073,7 +5080,7 @@ test('플러그인 컬렉션 — 이름을 Global로 바꾼 플러그인 Semanti
   const col = figma._state.collections.find((c) => c.id === v.variableCollectionId);
   assert.notEqual(col.id, ps.id);
   assert.notEqual(col.id, prim.id);
-  assert.equal(col.name, 'Global');
+  assert.equal(col.name, 'DSL Global');
   assert.equal(col._pd['dsl.owned'], 'global');
 });
 
@@ -15769,4 +15776,108 @@ test('B.154 DU-D6 가져오기 — 고르기 전이면 dark · 새 dark/night/di
   assert.equal(s2.modes.length, 2);
   const n2 = s2.modes.find((m) => m.name === 'Night').modeId;
   assert.equal(findVar(f2, 'Semantic', 'fg').valuesByMode[n2].id, findVar(f2, 'Global', 'color/gray/50').id, '겹치지 않는 dark 줄은 Night에');
+});
+
+/* ---------- B.155 이어받기 막기(ia-v4 §2.25 AD-D1–AD-D9) ---------- */
+/** 예전 이어받기 파일 — 표시 없는 Global · Semantic, Semantic이 Global을 가리키고 Global 변수는 예전에 숨겨 둠. */
+function legacyAdoptFixture() {
+  const f = darkFixture();
+  f.global._pd = {};
+  f.semantic._pd = {};
+  const a = f.mkGlobal('color/gray/0', '#ffffff');
+  const b = f.mkGlobal('color/gray/900', '#111111');
+  f.role('color/background/default', a);
+  f.role('color/text/default', b);
+  a._pd['dsl.origScopes'] = JSON.stringify(['FRAME_FILL']);
+  a.scopes = [];
+  return { ...f, a, b };
+}
+
+test('B.155 AD-D3 · AD-D5 — VAR_TABLE adopt(목록 순) · 고르기 전 쓰기(syncHiding)는 숨긴 용도 · 표시를 건드리지 않음 · 고르기 전 쓰기로 DSL Global이 생겨도 그대로', async () => {
+  const f = legacyAdoptFixture();
+  const p = await loadPlugin(f.figma);
+  withRoot(f.figma);
+  await p.send({ type: 'SET_LICENSE', tier: 'paid' });
+  let out = await p.send({ type: 'GET_VAR_TABLE', reqId: 1 });
+  assert.deepEqual(ofType(out, 'VAR_TABLE')[0].adopt, { names: ['Global', 'Semantic'] });
+  // 고르기 전 쓰기 — 새 Global 토큰 → DSL Global(이름 겹침) · 사용자 Global의 숨김은 그대로
+  await p.send({ type: 'CREATE_TOKENS', reqId: 2, tokens: [{ name: 'spacing/8', category: 'gap', sources: ['gap'], value: 8 }], base: 16 });
+  const dsl = f.figma._state.collections.find((c) => c.name === 'DSL Global');
+  assert.ok(dsl, 'DSL Global을 처음 쓸 때 만든다');
+  assert.equal(dsl._pd['dsl.owned'], 'global');
+  assert.equal(f.figma._state.collections.some((c) => c.name === 'DSL Semantic'), false, 'Semantic 쓰기가 없으면 DSL Semantic은 없음');
+  assert.deepEqual(f.a.scopes, [], '숨김 그대로(쓰지 않음)');
+  assert.deepEqual(origOf(f.a), ['FRAME_FILL']);
+  assert.equal(f.global._pd['dsl.owned'], undefined);
+  out = await p.send({ type: 'GET_VAR_TABLE', reqId: 3 });
+  assert.deepEqual(ofType(out, 'VAR_TABLE')[0].adopt, { names: ['Semantic'] }, 'Global 역할은 플러그인 컬렉션이 생겨 묻지 않음');
+});
+
+test('B.155 AD-D4 · AD-D5 — Keep as mine: 기록(같은 이름 모두) · 숨긴 용도 되돌림 · ⌘Z 한 번 · 띠 없음 / 고르기 전 변수 탭 용도 고침은 Keep 뒤에도 유지', async () => {
+  const f = legacyAdoptFixture();
+  const p = await loadPlugin(f.figma);
+  const data = withRoot(f.figma);
+  // 고르기 전 변수 탭에서 b(숨김 아님)는 그대로, a의 용도를 모두 끔 → origScopes 지움(keepScopes)
+  const c = f.mkGlobal('color/gray/500', '#777777');
+  c._pd['dsl.origScopes'] = JSON.stringify(['FRAME_FILL']);
+  c.scopes = [];
+  let out = await p.send({ type: 'UPDATE_VARIABLE', reqId: 1, id: c.id, scopes: [], base: { name: c.name, values: {}, scopes: [] } });
+  out = await p.send({ type: 'UPDATE_VARIABLE', reqId: 2, id: c.id, scopes: ['TEXT_FILL'], base: { name: c.name, values: {}, scopes: [] } });
+  assert.equal(c._pd['dsl.scopeKept'], '1', '아직 고르지 않은 컬렉션이어도 숨긴 표시가 있으면 keepScopes');
+  assert.equal(origOf(c), undefined);
+  f.figma._undo = 0;
+  out = await p.send({ type: 'ADOPT_COLLECTIONS', reqId: 3, use: false });
+  assert.deepEqual(ofType(out, 'ADOPT_RESULT')[0], { type: 'ADOPT_RESULT', reqId: 3, use: false, names: ['Global', 'Semantic'] });
+  assert.deepEqual(JSON.parse(data['dsl.adoptKeep']).sort(), [f.global.id, f.semantic.id].sort());
+  assert.deepEqual(f.a.scopes, ['FRAME_FILL'], 'Keep 뒤 숨긴 용도 되돌림');
+  assert.equal(origOf(f.a), undefined);
+  assert.deepEqual(c.scopes, ['TEXT_FILL'], '사람이 고친 용도는 덮지 않음');
+  assert.equal(f.figma._undo, 1, '⌘Z 한 번');
+  assert.equal(ofType(out, 'PREREQ_STATE').length, 1);
+  out = await p.send({ type: 'GET_VAR_TABLE', reqId: 4 });
+  assert.equal(ofType(out, 'VAR_TABLE')[0].adopt, undefined, '띠 없음');
+  // 다시 눌러도(물어볼 컬렉션 0) 아무것도 안 함
+  f.figma._undo = 0;
+  out = await p.send({ type: 'ADOPT_COLLECTIONS', reqId: 5, use: false });
+  assert.deepEqual(ofType(out, 'ADOPT_RESULT')[0].names, []);
+  assert.equal(f.figma._undo, 0);
+});
+
+test('B.155 AD-D4 — Use them: 표시를 단다(값 · 이름 그대로) · 유료는 가리킴 조건대로 숨김 유지 · 그 뒤 쓰기는 그 컬렉션에', async () => {
+  const f = legacyAdoptFixture();
+  const p = await loadPlugin(f.figma);
+  const data = withRoot(f.figma);
+  await p.send({ type: 'SET_LICENSE', tier: 'paid' });
+  const out = await p.send({ type: 'ADOPT_COLLECTIONS', reqId: 1, use: true });
+  assert.deepEqual(ofType(out, 'ADOPT_RESULT')[0].names, ['Global', 'Semantic']);
+  assert.equal(f.global._pd['dsl.owned'], 'global');
+  assert.equal(f.semantic._pd['dsl.owned'], 'semantic');
+  assert.equal(data['dsl.adoptKeep'], undefined);
+  assert.deepEqual(f.a.scopes, [], '가리킴 조건을 만족해 숨김 유지');
+  assert.deepEqual(f.b.scopes, [], '유료 — 가리키는 Global은 새로 숨김(③)');
+  await p.send({ type: 'CREATE_TOKENS', reqId: 2, tokens: [{ name: 'spacing/8', category: 'gap', sources: ['gap'], value: 8 }], base: 16 });
+  assert.equal(f.figma._state.variables.find((v) => v.name === 'spacing/8').variableCollectionId, f.global.id);
+  assert.equal(f.figma._state.collections.some((c) => c.name.startsWith('DSL ')), false);
+});
+
+test('B.155 AD-D6 · B.156 PL-D1 — DARK_LIST adoptSemantic · multiMode, IMPORT_PREVIEW_RESULT multiMode', async () => {
+  const figma = installFigma();
+  figma._userCols = true;
+  const s = figma.variables.createVariableCollection('Semantic');
+  figma._userCols = false;
+  figma.variables.createVariable('color/background/default', s, 'COLOR').setValueForMode(s.defaultModeId, hexToRgb('#ffffff'));
+  const p = await loadPlugin(figma);
+  let out = await p.send({ type: 'READ_DARK_LIST', reqId: 1 });
+  let dl = ofType(out, 'DARK_LIST')[0];
+  assert.equal(dl.hasSemantic, false);
+  assert.equal(dl.adoptSemantic, true);
+  assert.equal(dl.multiMode, false);
+  out = await p.send({ type: 'IMPORT_PREVIEW', reqId: 2, items: [], fields: [] });
+  assert.equal(ofType(out, 'IMPORT_PREVIEW_RESULT')[0].multiMode, false);
+  s.addMode('Dark');
+  out = await p.send({ type: 'READ_DARK_LIST', reqId: 3 });
+  dl = ofType(out, 'DARK_LIST')[0];
+  assert.equal(dl.multiMode, true, '모드 2개 컬렉션(사용자 것이어도)');
+  out = await p.send({ type: 'IMPORT_PREVIEW', reqId: 4, items: [], fields: [] });
+  assert.equal(ofType(out, 'IMPORT_PREVIEW_RESULT')[0].multiMode, true);
 });

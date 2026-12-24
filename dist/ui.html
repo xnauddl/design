@@ -933,6 +933,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* B.104 별칭 맞추기 띠(ia-v4 §4.6) — 변수 탭 오른쪽 목록 맨 위 · 테두리 없음(§2.8) */
     .alias-fix { margin: 0; padding: var(--space-1) var(--space-2); display: flex; align-items: center; gap: var(--space-2); }
     .alias-fix[hidden] { display: none; }
+    .adopt-notice { margin: 0; padding: var(--space-2) var(--space-3); } /* B.155 AD-D3 — 변수 탭 오른쪽 칸 맨 위 */
+    .adopt-notice .dn-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-1); }
+    .adopt-notice .dn-links button { padding: 0; font-size: var(--font-size-md); }
     .alias-fix .af-ico { flex: none; display: inline-flex; }
     .alias-fix .af-text { flex: 1 1 auto; min-width: 0; }
     .alias-fix .ds-btn { flex: none; }
@@ -1240,6 +1243,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     #tsTree .vchip .vl, #makeTree .vchip .vl { max-width: none; } /* 텍스트 스타일 값은 글꼴 · 크기 / 줄 높이 / 자간 · 굵기를 다 보인다(시안) */
     #tsFamily { width: 180px; }
     .pal-hint { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-2); }
+    .pal-hint.dk-plan[hidden] { display: none; } /* B.156 PL-D2 */
     /* 스타일 → 변수(ia-v4 §4.11b — B.127) — 안내 줄 오른쪽 [Read again] · 글자 속성 줄(들여쓰기 12 · 이름 회색 · 스위치 없음) · 요약 */
     .stv-hint { display: flex; align-items: center; gap: var(--space-2); }
     .stv-hint .grow { flex: 1; }
@@ -1927,6 +1931,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="vl-split">
       <div class="vl-side" id="varSide" role="tree" data-i18n-aria-label="list.sideAria" aria-label="Collections and groups"></div>
       <div class="vl-main">
+        <div id="adoptNotice" class="dark-notice adopt-notice" role="status" hidden><div id="adoptText"></div><div class="dn-links"><button class="link ds-btn--link" id="btnAdoptUse" type="button"></button><button class="link ds-btn--link" id="btnAdoptKeep" type="button" data-i18n="list.adoptKeep">Keep as mine</button></div></div>
         <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Connects the mismatched side to the variable that fits the color. Names and palette values don't change.">Match aliases</button></div>
         <div class="var-tree" id="varTree"></div>
         <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 edit · Enter details · Space connect</span>
@@ -2018,7 +2023,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           <span class="lab" data-i18n="make.after">After creating</span>
           <label class="inline"><input type="checkbox" id="makeOptLink" checked /> <span data-i18n="make.optLink">Connect now</span></label>
           <label class="inline"><input type="checkbox" id="makeOptRename" /> <span data-i18n="make.optRename">Rename layers</span></label>
-          <label class="inline"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
+          <label class="inline" data-i18n-title="dark.planNote" title="Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
         </div>
         <div class="make-act">
           <span class="muted make-count" id="makeCount"></span>
@@ -2096,9 +2101,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     <!-- 다크 모드(§4.11a S-6c1 ③-a · T-D19 비교 목록) -->
     <div id="toolDark" hidden>
       <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.">Connects Semantic to Global steps for Dark</div>
+      <div class="pal-hint dk-plan" id="darkPlanNote" hidden data-i18n="dark.planNote">Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
-      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><div class="dk-prereq-links" id="darkPrereqLinks"><button class="link ds-btn--link" id="darkPrereqGotoPalette" type="button" data-i18n="dark.gotoPalette">Brand palette →</button><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button></div><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
+      <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><div class="dk-prereq-links" id="darkPrereqLinks"><button class="link ds-btn--link" id="darkPrereqGotoPalette" type="button" data-i18n="dark.gotoPalette">Brand palette →</button><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button><button class="link ds-btn--link" id="darkPrereqGotoAdopt" type="button" hidden data-i18n="dark.gotoAdopt">Variables →</button></div><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
       <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
@@ -3512,6 +3518,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "op.light": "Create Light",
     "op.pickDarkMode": "Pick Dark mode",
     "op.aliasFix": "Match aliases",
+    "op.adopt": "Choose collection owner",
+    // B.155 AD-D4
     "op.textStyles": "Create text styles",
     "op.stv": "Styles to variables",
     "op.merge": "Merge duplicates",
@@ -3674,6 +3682,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     // B.146 NS-D6
     "dark.gotoPalette": "Brand palette \u2192",
     // B.157 OC-D1
+    "dark.prereqAdopt": "\u201CSemantic\u201D isn't linked to the plugin \u2014 choose in Variables",
+    // B.155 AD-D6
+    "dark.gotoAdopt": "Variables \u2192",
+    // B.155 AD-D6
+    "dark.planNote": "Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise",
+    // B.156 PL-D2 — EN-P5 · EN-P6 예외(요금제 이름 다섯)
     "dark.modeAddedShort": "Dark mode added \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
     "dark.doneFill": "{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}",
@@ -3700,6 +3714,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     "dark.genLight": "Create Light",
     "dark.lightDone": "Light created for {n} Semantic",
     "list.aliasFixNotice": "{n} {n#color|colors} on your palette have mismatched aliases",
+    "list.adoptTwo": "\u201CGlobal\u201D and \u201CSemantic\u201D weren't made by this plugin, so it won't change them.",
+    // B.155 AD-D3
+    "list.adoptOne": "\u201C{name}\u201D wasn't made by this plugin, so it won't change it.",
+    "list.adoptUse": "Use them with the plugin",
+    "list.adoptUseOne": "Use it with the plugin",
+    "list.adoptKeep": "Keep as mine",
+    "list.adoptUsedTwo": "\u201CGlobal\u201D and \u201CSemantic\u201D now work with the plugin",
+    // B.155 AD-D4 Toast
+    "list.adoptUsedOne": "\u201C{name}\u201D now works with the plugin",
+    "list.adoptKept": "Kept as yours \u2014 the plugin uses its own collections",
     "list.aliasFix": "Match aliases",
     "list.aliasFixTip": "Connects the mismatched side to the variable that fits the color. Names and palette values don't change.",
     "list.aliasFixed": "Aliases matched for {n} Semantic",
@@ -3889,6 +3913,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "import.failError": "{message}",
     "import.fromStyle": "from \u201C{style}\u201D",
     "import.proNote": "Updates and Semantic auto-connect need Pro",
+    "import.planNote": "Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise",
+    // B.156 PL-D3 — EN-P5 · EN-P6 예외
+    "import.rsNoBaseSet": "Add a light or base set",
+    // B.156 JS-D2
     "import.proTip": "On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect."
     // 접근성 · 국제화
   };
@@ -6485,7 +6513,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   };
   var validName = (path) => path.length > 0 && path.every((s) => s.trim() !== "" && !/[.{}]/.test(s));
   function parseImport(text, opts = {}) {
-    var _a3, _b, _c, _d, _e, _f;
+    var _a3, _b, _c, _d, _e;
     const base = opts.base && opts.base > 0 ? opts.base : 16;
     const empty = (error) => ({ items: [], fields: [], sets: 0, overridden: 0, error });
     if (new TextEncoder().encode(text).length > IMPORT_MAX_BYTES) return empty({ key: "import.errSize" });
@@ -6506,12 +6534,25 @@ button.ds-tag { border: 0; cursor: pointer; }
       const keys = Object.keys(root).filter((k) => !k.startsWith("$"));
       sets = keys.length && keys.every((k) => SET_NAME_RE.test(k)) ? keys.map((k) => ({ name: k, node: root[k] })) : [{ name: null, node: root }];
     }
+    const roles = sets.map((s) => setRole(s.name));
+    const nullBase = roles.some((r) => !r.tier && !r.mode);
+    const tierHasBase = (t2) => roles.some((r) => r.tier === t2 && !r.mode);
+    if (!nullBase) {
+      for (const t2 of ["global", "semantic"]) {
+        if (tierHasBase(t2)) continue;
+        sets.forEach((s, i) => {
+          if (s.name != null && s.name.trim().toLowerCase() === `${t2}-light`) roles[i] = { tier: t2, mode: null };
+        });
+      }
+    }
+    const noBaseSet = (t2) => !nullBase && !tierHasBase(t2);
     const leaves = [];
-    for (const s of sets) {
+    sets.forEach((s, i) => {
+      var _a4;
       const out = [];
       collectLeaves(s.node, dtcg, [], void 0, out);
-      for (const l of out) leaves.push(__spreadProps(__spreadValues({}, l), { set: (_b = s.name) != null ? _b : "", role: setRole(s.name) }));
-    }
+      for (const l of out) leaves.push(__spreadProps(__spreadValues({}, l), { set: (_a4 = s.name) != null ? _a4 : "", role: roles[i] }));
+    });
     if (!leaves.length) return empty({ key: "import.errEmpty" });
     const lastIdx = /* @__PURE__ */ new Map();
     const keyOf = (l) => l.role.mode ? `m|${l.role.tier}|${l.role.mode}|${l.path.join("/")}` : `b|${l.path.join("/")}`;
@@ -6533,7 +6574,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const name = l.path.join("/");
       const id = `i${seq++}`;
       const set = l.set;
-      const isTypo = ((_c = l.type) != null ? _c : "") === "typography";
+      const isTypo = ((_b = l.type) != null ? _b : "") === "typography";
       if (isTypo) {
         const target = aliasTarget(l.value);
         if (target) {
@@ -6566,12 +6607,12 @@ button.ds-tag { border: 0; cursor: pointer; }
         continue;
       }
       if (!validName(l.path)) {
-        items.push({ id, name, set, tier: (_d = l.role.tier) != null ? _d : "global", mode: l.role.mode, kind: null, bad: { key: "import.rsName" } });
+        items.push({ id, name, set, tier: (_c = l.role.tier) != null ? _c : "global", mode: l.role.mode, kind: null, bad: { key: "import.rsName" } });
         continue;
       }
       const raw = l.figmaAlias ? `{${l.figmaAlias.split("/").join(".")}}` : l.value;
       const r = readLeaf(l.type, raw, base, name);
-      const tier = (_f = l.role.tier) != null ? _f : ((_e = r.value) == null ? void 0 : _e.t) === "alias" ? "semantic" : "global";
+      const tier = (_e = l.role.tier) != null ? _e : ((_d = r.value) == null ? void 0 : _d.t) === "alias" ? "semantic" : "global";
       const it = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ id, name, set, tier, mode: l.role.mode, kind: r.kind }, r.value ? { value: r.value } : {}), r.field ? { field: r.field } : {}), r.weight ? { weight: r.weight } : {}), r.bad ? { bad: r.bad } : {}), r.declared ? { declared: r.declared } : {}), l.description ? { description: l.description } : {});
       if (it.weight && italicOf.has(`${keyOf(l).split("|").slice(0, -1).join("|")}|${name}`)) it.weight = __spreadProps(__spreadValues({}, it.weight), { italic: true });
       items.push(it);
@@ -6579,7 +6620,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (leaves.length + fieldCount > IMPORT_MAX_ITEMS) return empty({ key: "import.errMany" });
     const baseNames = /* @__PURE__ */ new Map([["global", /* @__PURE__ */ new Set()], ["semantic", /* @__PURE__ */ new Set()]]);
     for (const it of items) if (!it.mode && !it.bad && !it.fieldAlias) baseNames.get(it.tier).add(it.name);
-    for (const it of items) if (it.mode && !it.bad && !baseNames.get(it.tier).has(it.name)) it.bad = { key: "import.rsNoBase" };
+    for (const it of items) if (it.mode && !it.bad && !baseNames.get(it.tier).has(it.name)) it.bad = { key: noBaseSet(it.tier) ? "import.rsNoBaseSet" : "import.rsNoBase" };
     return { items, fields: [...fieldMap.values()], sets: sets.filter((s) => s.name != null).length, overridden };
   }
   function importValueKey(v) {
@@ -11803,6 +11844,8 @@ button.ds-tag { border: 0; cursor: pointer; }
   var darkSource = false;
   var darkRows = [];
   var darkPick = null;
+  var darkMultiMode = true;
+  var darkAdopt = false;
   var darkReadReq = 0;
   var darkReadOwned = /* @__PURE__ */ new Set();
   var darkReadFailed = false;
@@ -12438,9 +12481,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     send({ type: "IMPORT_PREVIEW", reqId: importReq, items: parsed.items, fields: parsed.fields });
     importRender();
   }
+  var importMultiMode = true;
   function onImportPreview(msg) {
     if (msg.reqId !== importReq || importState !== "reading") return;
     importRows = msg.rows;
+    importMultiMode = msg.multiMode !== false;
     importOn.clear();
     for (const r of importRows) if (r.group === "new") importOn.add(r.id);
     importCollapsed.clear();
@@ -12608,6 +12653,13 @@ button.ds-tag { border: 0; cursor: pointer; }
       pn.textContent = t("import.proNote");
       pn.title = t("import.proTip");
       body.appendChild(pn);
+    }
+    if (!importMultiMode && importRows.some((r) => r.addsMode)) {
+      const pl = document.createElement("div");
+      pl.className = "muted unused-sum";
+      pl.dataset.import = "planNote";
+      pl.textContent = t("import.planNote");
+      body.appendChild(pl);
     }
     const top = document.createElement("div");
     top.className = "tree-top";
@@ -13204,8 +13256,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     notice.style.display = ok ? "none" : "";
     notice.classList.toggle("dk-fail", failed);
     const text = notice.querySelector(".prereq-text");
-    text.textContent = ok ? "" : failed ? t("tools.darkReadFail") : !darkListLoaded ? t("dark.prereqLoading") : t("dark.prereqNoVars");
+    const adopt = !ok && darkListLoaded && darkAdopt;
+    text.textContent = ok ? "" : failed ? t("tools.darkReadFail") : !darkListLoaded ? t("dark.prereqLoading") : adopt ? t("dark.prereqAdopt") : t("dark.prereqNoVars");
     $2("darkPrereqLinks").style.display = !ok && darkListLoaded ? "" : "none";
+    $2("darkPrereqGotoPalette").hidden = adopt;
+    $2("darkPrereqGotoCreate").hidden = adopt;
+    $2("darkPrereqGotoAdopt").hidden = !adopt;
+    $2("darkPlanNote").hidden = !darkListLoaded || darkMultiMode;
     $2("btnDarkRetry").hidden = !failed;
     setLock($2("btnGenDark"), !isPaid ? "paid" : ok ? null : "prereq", text.textContent || t("status.noSelection"));
     renderDarkNotice();
@@ -13354,6 +13411,12 @@ button.ds-tag { border: 0; cursor: pointer; }
   });
   $2("darkPrereqGotoPalette").addEventListener("click", () => {
     goTool("palette");
+  });
+  $2("darkPrereqGotoAdopt").addEventListener("click", () => {
+    adoptFocusPending = true;
+    adoptTableSeen = false;
+    showTab("variables");
+    renderAdopt();
   });
   $2("darkPrereqGotoCreate").addEventListener("click", () => {
     nsGoVars("import");
@@ -13581,6 +13644,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         break;
       case "USER_ALIAS_RESULT":
         onUserAliasResult(msg);
+        break;
+      case "ADOPT_RESULT":
+        onAdoptResult(msg);
         break;
       case "PICK_DARK_MODE_RESULT":
         if (msg.error) notify(msg.error, "warning");
@@ -16205,6 +16271,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // B.154 DU-D7
     // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
     FIX_USER_ALIASES: { results: ["USER_ALIAS_RESULT"], label: "op.aliasFix", go: () => showTab("variables"), write: true, rereadOnError: true },
+    ADOPT_COLLECTIONS: { results: ["ADOPT_RESULT"], label: "op.adopt", go: () => showTab("variables"), write: true, rereadOnError: true },
+    // B.155 AD-D4
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
     STV_RUN: { results: ["STV_RESULT"], label: "op.stv", go: () => goTool("stv"), write: true },
     // 스타일 → 변수(§4.11b — B.127)
@@ -16830,6 +16898,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     }
   }
   function toolEnterFocus() {
+    var _a3;
     if (toolScreen === "palette") {
       brandColor.focus();
       return;
@@ -16846,7 +16915,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const links = $2("darkPrereqLinks");
       const retry = $2("btnDarkRetry");
       if (!retry.hidden) retry.focus();
-      else if (links.style.display !== "none" && $2("darkPrereq").style.display !== "none") $2("darkPrereqGotoPalette").focus();
+      else if (links.style.display !== "none" && $2("darkPrereq").style.display !== "none") ((_a3 = links.querySelector("button:not([hidden])")) != null ? _a3 : $2("btnGenDark")).focus();
       else $2("btnGenDark").focus();
       return;
     }
@@ -18153,6 +18222,8 @@ ${g.key}`;
         darkSource = msg.darkSource === true;
         darkRows = msg.rows;
         darkPick = ((_a3 = msg.pick) == null ? void 0 : _a3.modes.length) ? msg.pick.modes : null;
+        darkMultiMode = msg.multiMode !== false;
+        darkAdopt = msg.adoptSemantic === true;
       } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
         if (!darkListLoaded) darkReadFailed = true;
         else notify(t("tools.darkRefreshFail"), "warning", { tip: msg.type === "ERROR" ? msg.message : t("status.paid") });
@@ -18997,7 +19068,7 @@ ${g.key}`;
   }
   var varTableDropped = false;
   function onVarTable(msg) {
-    var _a3, _b, _c;
+    var _a3, _b, _c, _d, _e;
     const impArm = importFocusPending;
     importFocusPending = false;
     const openId = ed && !ed.create && !((_a3 = ed.saving) == null ? void 0 : _a3.awaitingTable) ? ed.v.id : null;
@@ -19006,8 +19077,10 @@ ${g.key}`;
       return;
     }
     aliasFixN = (_b = msg.aliasFix) != null ? _b : 0;
-    const sig = JSON.stringify([msg.collections, msg.vars, aliasFixN]);
-    const edRebase = !!((_c = ed == null ? void 0 : ed.saving) == null ? void 0 : _c.awaitingTable);
+    adoptNames = (_d = (_c = msg.adopt) == null ? void 0 : _c.names) != null ? _d : [];
+    adoptTableSeen = true;
+    const sig = JSON.stringify([msg.collections, msg.vars, aliasFixN, adoptNames]);
+    const edRebase = !!((_e = ed == null ? void 0 : ed.saving) == null ? void 0 : _e.awaitingTable);
     const first = !vmTableKnown;
     const zeroBefore = localVarsZero();
     vmTableKnown = true;
@@ -19253,8 +19326,46 @@ ${g.key}`;
     return (cellEd == null ? void 0 : cellEd.cp) && cellEd.v.id === v.id && cellEd.modeId === modeId ? (_a3 = cellEd.cp.live) != null ? _a3 : void 0 : void 0;
   }
   var aliasFixN = 0;
+  var adoptNames = [];
+  var adoptTableSeen = false;
+  var adoptFocusPending = false;
+  function renderAdopt() {
+    const box = $2("adoptNotice");
+    const show = !!vmCols && vmOpen && varScreen() === "list" && adoptNames.length > 0;
+    if (!show) {
+      if (!box.hidden && box.contains(document.activeElement)) $2("varSearch").focus();
+      box.hidden = true;
+    } else {
+      const two = adoptNames.length >= 2;
+      const text = two ? t("list.adoptTwo") : t("list.adoptOne", { name: adoptNames[0] });
+      if ($2("adoptText").textContent !== text) $2("adoptText").textContent = text;
+      $2("btnAdoptUse").textContent = t(two ? "list.adoptUse" : "list.adoptUseOne");
+      box.hidden = false;
+    }
+    if (adoptFocusPending && adoptTableSeen && activeTab === "variables") {
+      adoptFocusPending = false;
+      (show ? $2("btnAdoptUse") : $2("tabbtn-variables")).focus();
+    }
+  }
+  function adoptSend(use) {
+    const lock = writeLockReason();
+    if (lock) {
+      notify(lock, "warning");
+      return;
+    }
+    send({ type: "ADOPT_COLLECTIONS", use });
+  }
+  $2("btnAdoptUse").addEventListener("click", () => adoptSend(true));
+  $2("btnAdoptKeep").addEventListener("click", () => adoptSend(false));
+  function onAdoptResult(msg) {
+    if (!msg.names.length) return;
+    if ($2("adoptNotice").contains(document.activeElement)) $2("varSearch").focus();
+    if (!msg.use) notify(t("list.adoptKept"), "success");
+    else notify(msg.names.length >= 2 ? t("list.adoptUsedTwo") : t("list.adoptUsedOne", { name: msg.names[0] }), "success");
+  }
   function renderAliasFix() {
     var _a3;
+    renderAdopt();
     const box = $2("aliasFixNotice");
     const btn = $2("btnAliasFix");
     const sel = vmCols && vmOpen && varScreen() === "list" ? currentSel() : null;

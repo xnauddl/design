@@ -1105,6 +1105,7 @@ export const STRINGS: Record<string, string> = {
   'op.light': 'Create Light',
   'op.pickDarkMode': 'Pick Dark mode',
   'op.aliasFix': 'Match aliases',
+  'op.adopt': 'Choose collection owner', // B.155 AD-D4
   'op.textStyles': 'Create text styles',
   'op.stv': 'Styles to variables',
   'op.merge': 'Merge duplicates',
@@ -1257,6 +1258,9 @@ export const STRINGS: Record<string, string> = {
   'dark.prereqNoVars': 'No plugin Semantic — use Brand palette, JSON, or layers', // B.157 OC-D1
   'dark.gotoImport': 'Import JSON →', // B.146 NS-D6
   'dark.gotoPalette': 'Brand palette →', // B.157 OC-D1
+  'dark.prereqAdopt': '“Semantic” isn\'t linked to the plugin — choose in Variables', // B.155 AD-D6
+  'dark.gotoAdopt': 'Variables →', // B.155 AD-D6
+  'dark.planNote': 'Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise', // B.156 PL-D2 — EN-P5 · EN-P6 예외(요금제 이름 다섯)
   'dark.modeAddedShort': 'Dark mode added · ',
   // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
   'dark.doneFill': '{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}',
@@ -1283,6 +1287,14 @@ export const STRINGS: Record<string, string> = {
   'dark.genLight': 'Create Light',
   'dark.lightDone': 'Light created for {n} Semantic',
   'list.aliasFixNotice': '{n} {n#color|colors} on your palette have mismatched aliases',
+  'list.adoptTwo': '“Global” and “Semantic” weren\'t made by this plugin, so it won\'t change them.', // B.155 AD-D3
+  'list.adoptOne': '“{name}” wasn\'t made by this plugin, so it won\'t change it.',
+  'list.adoptUse': 'Use them with the plugin',
+  'list.adoptUseOne': 'Use it with the plugin',
+  'list.adoptKeep': 'Keep as mine',
+  'list.adoptUsedTwo': '“Global” and “Semantic” now work with the plugin', // B.155 AD-D4 Toast
+  'list.adoptUsedOne': '“{name}” now works with the plugin',
+  'list.adoptKept': 'Kept as yours — the plugin uses its own collections',
   'list.aliasFix': 'Match aliases',
   'list.aliasFixTip': 'Connects the mismatched side to the variable that fits the color. Names and palette values don\'t change.',
   'list.aliasFixed': 'Aliases matched for {n} Semantic',
@@ -1468,6 +1480,8 @@ export const STRINGS: Record<string, string> = {
   'import.failError': '{message}',
   'import.fromStyle': 'from “{style}”',
   'import.proNote': 'Updates and Semantic auto-connect need Pro',
+  'import.planNote': 'Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise', // B.156 PL-D3 — EN-P5 · EN-P6 예외
+  'import.rsNoBaseSet': 'Add a light or base set', // B.156 JS-D2
   'import.proTip': 'On Free, existing values stay as they are. Imported Semantic variables aren\'t used for auto-connect.',
   // 접근성 · 국제화
 };

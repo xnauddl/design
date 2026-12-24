@@ -91,9 +91,9 @@
 0. 종류가 `typography`인 잎(`$type` · 옛 `type` · 그룹 `$type` 상속 모두 — 묶음 글자 토큰)은 어느 세트든 그 자체로는 줄이 되지 않고 §3.8로 칸을 나눈다(JI-D9). 아래 1 · 2는 그 밖 잎만 본다.
 **세트 역할**(계층 · 기본/모드)은 세트 이름을 소문자로 바꾸고 `/`로 나눈 조각으로 정한다. 아래 순서로 먼저 맞는 것을 쓴다.
 
-1. 이름 전체가 `global-{키}` · `semantic-{키}`(우리 내보내기 WJ-D1) → 그 계층의 {키} **모드 세트**(§3.7).
+1. 이름 전체가 `global-{키}` · `semantic-{키}`(우리 내보내기 WJ-D1) → 그 계층의 {키} **모드 세트**(§3.7). **(B.156 ia-v4 §2.26로 바뀜 — JS-D1 · JS-D2.)**
 2. **계층:** 첫 조각이 `global` 또는 아래 표의 Global 낱말 → Global. 첫 조각이 `semantic` 또는 표의 Semantic 낱말 → Semantic. 그 밖이면서 어느 조각이 `light` 또는 `dark`이면 → Semantic(Tokens Studio 테마 꼴). 이렇게 정한 계층은 별칭 잎 · 값 잎 모두에 쓴다(Global 변수가 다른 변수를 가리키는 꼴도 됨 · light/dark 세트의 날 값(#hex)도 Semantic).
-3. **기본/모드:** 2로 계층이 정해진 세트에서 어느 조각이 `dark`이면 그 계층의 `dark` 모드 세트(`global-dark` · `semantic-dark`와 같음 — `core/dark` → Global Dark), 그 밖(`light` 포함)은 그 계층의 기본 세트(§3.7).
+3. **기본/모드:** 2로 계층이 정해진 세트에서 어느 조각이 `dark`이면 그 계층의 `dark` 모드 세트(`global-dark` · `semantic-dark`와 같음 — `core/dark` → Global Dark), 그 밖(`light` 포함)은 그 계층의 기본 세트(§3.7). **(B.156 ia-v4 §2.26로 바뀜 — JS-D1 · JS-D2.)**
 4. 그 밖(이름 없는 세트 · `typography` 세트 안 다른 잎(Tokens Studio `fontSizes` 등) · 표에 없는 이름): 기본 세트이고, 계층은 잎마다 — 값이 별칭이면 Semantic, 값이면 Global.
 
 **다른 이름 표(JI-D3)** — 첫 조각이 이 낱말과 똑같을 때:
@@ -141,7 +141,7 @@
 - 넣을 모드 = 그 컬렉션에서 `exportModeKey(모드 이름) === 키`인 첫 모드. 없으면 새 모드를 만든다 — 이름은 키의 첫 글자만 대문자(`dark` → `Dark`, `high-contrast` → `High-contrast`). 기본 세트에 있고 모드 세트에 없는 변수는 새 모드에서 Figma가 넣는 기본 모드 값 그대로(WJ-D3 "다른 값만"의 되돌리기). 기본 모드 이름은 지금 규칙 그대로(새 컬렉션이면 B.113 Light).
 - 모드 세트 줄은 목록에서 `{이름} · {모드 이름}` 한 줄이다(시안 "bg/default · Dark").
 - **다크 기록(B.146 — ia-v4 §2.20 NS-D8):** 모드 세트 줄이 플러그인 Semantic **색** 변수의 **이름이 `Dark`인 모드** 칸에 값을 쓰면 그 칸의 `dsl.darkPick` 기록을 `{ l: cellKey(기본 칸), d: cellKey(쓴 값), by: 'user' }`로 적는다(다른 모드에는 적지 않음) — [Create Dark]가 덮어쓰지 않는다. 가져온 Semantic(`dsl.imported`)은 manual이어도 다크 · 라이트 대상이고, 가져오기는 새로 만든 플러그인 Global에도 `dsl.imported`를 달아 다크 목표 맞추기 후보로 쓰게 한다(값은 바꾸지 않음 — NS-D7).
-- 그 계층 기본 세트 없이 모드 세트만 있으면 그 줄들은 모두 rsNoBase(`dark`만 있는 파일 포함).
+- 그 계층 기본 세트 없이 모드 세트만 있으면 그 줄들은 모두 rsNoBase(`dark`만 있는 파일 포함). **(B.156 ia-v4 §2.26로 바뀜 — JS-D1 · JS-D2.)**
 - 같은 모드로 가는 모드 세트가 둘 이상이면(`theme/dark` + `brand/dark`, `semantic-dark` + `dark`) 같은 이름은 §3.2대로 뒤 세트가 이긴다.
 
 ### 3.8 묶음 글자 토큰 나누기(JI-D9)
@@ -241,6 +241,7 @@
 | `import.rsAlias` | Points to “{target}” — not found |
 | `import.rsAliasType` | Points to “{target}” — different type |
 | `import.rsNoBase` | Not in the base set |
+| `import.rsNoBaseSet` | Add a light or base set(B.156 JS-D2 — 그 계층 기본 세트가 없을 때) |
 | `import.rsKind` | Type differs — {file} in file, {now} now |
 | `import.errJson` | Couldn't read JSON — {detail} |
 | `import.errSize` | Couldn't read — file is over 2 MB |
@@ -263,6 +264,7 @@
 | `import.errAll` | Couldn't import anything |
 | `import.proNote` | Updates and Semantic auto-connect need Pro |
 | `import.proTip` | On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect. |
+| `import.planNote` | Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise(B.156 PL-D3) |
 | `import.failPro` | Updating values needs Pro |
 
 - [Cancel] `common.cancel` · [Close] `common.close` · 켜기 링크 `bind.allOn` · `bind.allOff`는 있는 키를 쓴다. [Back]은 있는 키가 없으면 `import.back` "Back"을 새로 둔다(구현 때 `common.*`에 같은 글이 있으면 그것).
@@ -272,6 +274,6 @@
 ## 9. 범위 밖 · 받아들임 · 시험
 
 - **하지 않는 것:** 텍스트 스타일 만들기 · 바꾸기(JI-D8) · CSS · SCSS · JS 가져오기 · URL · GitHub에서 받기(네트워크 — 뒤의 Git 동기화 몫) · 파일 여러 개 한 번에(JI-D5) · 그림자 · 그라디언트 같은 복합 토큰 · 파일에 없는 변수 지우기 · 사용자 컬렉션에 넣기 · `$themes` · 다른 파일 변수 id(Figma `aliasData`의 id) · 용도(scopes)를 파일에서 읽기(`$extensions.com.figma.scopes`가 있어도 §6.2 규칙 — 글자 종류는 종류로, 그 밖은 `scopesForNew`).
-- **받아들임:** 새로 만드는 굵기 변수는 숫자라 이름의 기울임(italic)이 빠짐(§3.5) · 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · 모드 세트로 읽는 이름은 `{global|semantic}-{키}`와 조각 `dark`뿐(`light`는 기본 세트 · `high-contrast` 같은 다른 테마 이름은 표 · 값 모양으로 계층만) · 여러 테마(`brand-a/light` · `brand-b/light`)는 한 컬렉션으로 합쳐지고 같은 이름은 뒤 세트가 이긴다(요약 꼬리에 셈 — 여러 브랜드는 범위 밖) · `tokenSetOrder` 없는 `{"light":…,"dark":…}` 파일은 세트로 읽지 않아(§3.2) 이름 없는 세트 하나(`light/…` 이름 · 모드 없음) · 계층이 어긋나면 지우고 다시 가져와야 한다(Figma는 컬렉션 옮기기 없음) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만.
+- **받아들임:** 새로 만드는 굵기 변수는 숫자라 이름의 기울임(italic)이 빠짐(§3.5) · 사용자 컬렉션에 같은 이름이 있어도 플러그인 컬렉션에 또 생긴다 · 우리 내보내기의 `%` 줄 높이 · 자간 변수(설명 값)는 다시 받지 못한다(rsPercent) · 모드 세트로 읽는 이름은 `{global|semantic}-{키}`와 조각 `dark`뿐(`light`는 기본 세트 · `high-contrast` 같은 다른 테마 이름은 표 · 값 모양으로 계층만) · 여러 테마(`brand-a/light` · `brand-b/light`)는 한 컬렉션으로 합쳐지고 같은 이름은 뒤 세트가 이긴다(요약 꼬리에 셈 — 여러 브랜드는 범위 밖) · `tokenSetOrder` 없는 `{"light":…,"dark":…}` 파일은 세트로 읽지 않아(§3.2) 이름 없는 세트 하나(`light/…` 이름 · 모드 없음) · 계층이 어긋나면 지우고 다시 가져와야 한다(Figma는 컬렉션 옮기기 없음) · Figma 자체 내보내기는 모드마다 파일이 따로라 기본 모드 파일만 받으면 모드 하나만. **(B.156 ia-v4 §2.26로 바뀜 — 모드 요금제 회색 줄 PL-D3.)**
 - **시험(구현 PR):** `test/importers.test.mjs` — 우리 내보내기 왕복(세트 · 모드 · rem, `typography` 세트 칸 나누기 — 같은 값 재사용 · 새 이름 · 이름 겹침 rsTaken · % 건너뜀) · Tokens Studio 옛 형식(`fontSizes` · `fontWeights` · `fontFamilies` 변수) · Figma 내보내기(`aliasData`) · 세트 덮기 · 세트 역할(§3.4 예 줄 모두 · `dark`만 → rsNoBase · `{"palette":{…}}`는 세트 아님 · 같은 모드 세트 둘 덮기) · 종류 표 각 줄 · 별칭 못 찾음/고리 · 한도 2. `verify-bind-flow`에 팝업 ①→③→④ 흐름 · 무료 등급에서도 Semantic · 모드 New 줄이 켜짐(잠금 없음) · 무료 Different 🔒 · [Turn all on]이 건너뜀 · 안내 줄 · 등급 바뀌면 다시 그림 · 무료 자동 연결이 `dsl.imported` Semantic을 후보에서 뺌(Pro는 씀) · ③c 확인 · 빈 상태 입구.
 - **PR 나누기(추정 — B 3개):** PR 1 이 명세 · PR 2 `importers.ts`(읽기 · 견주기 순수 + 시험) + 팝업 ①–③ · PR 3 가져오기(§6 — 변수 · 모드) + 입구 단추.

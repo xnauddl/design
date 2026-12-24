@@ -4114,6 +4114,8 @@
     "op.light": "Create Light",
     "op.pickDarkMode": "Pick Dark mode",
     "op.aliasFix": "Match aliases",
+    "op.adopt": "Choose collection owner",
+    // B.155 AD-D4
     "op.textStyles": "Create text styles",
     "op.stv": "Styles to variables",
     "op.merge": "Merge duplicates",
@@ -4276,6 +4278,12 @@
     // B.146 NS-D6
     "dark.gotoPalette": "Brand palette \u2192",
     // B.157 OC-D1
+    "dark.prereqAdopt": "\u201CSemantic\u201D isn't linked to the plugin \u2014 choose in Variables",
+    // B.155 AD-D6
+    "dark.gotoAdopt": "Variables \u2192",
+    // B.155 AD-D6
+    "dark.planNote": "Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise",
+    // B.156 PL-D2 — EN-P5 · EN-P6 예외(요금제 이름 다섯)
     "dark.modeAddedShort": "Dark mode added \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
     "dark.doneFill": "{modePart}Dark connected for {n} Semantic{scalePart}{keptPart}",
@@ -4302,6 +4310,16 @@
     "dark.genLight": "Create Light",
     "dark.lightDone": "Light created for {n} Semantic",
     "list.aliasFixNotice": "{n} {n#color|colors} on your palette have mismatched aliases",
+    "list.adoptTwo": "\u201CGlobal\u201D and \u201CSemantic\u201D weren't made by this plugin, so it won't change them.",
+    // B.155 AD-D3
+    "list.adoptOne": "\u201C{name}\u201D wasn't made by this plugin, so it won't change it.",
+    "list.adoptUse": "Use them with the plugin",
+    "list.adoptUseOne": "Use it with the plugin",
+    "list.adoptKeep": "Keep as mine",
+    "list.adoptUsedTwo": "\u201CGlobal\u201D and \u201CSemantic\u201D now work with the plugin",
+    // B.155 AD-D4 Toast
+    "list.adoptUsedOne": "\u201C{name}\u201D now works with the plugin",
+    "list.adoptKept": "Kept as yours \u2014 the plugin uses its own collections",
     "list.aliasFix": "Match aliases",
     "list.aliasFixTip": "Connects the mismatched side to the variable that fits the color. Names and palette values don't change.",
     "list.aliasFixed": "Aliases matched for {n} Semantic",
@@ -4491,6 +4509,10 @@
     "import.failError": "{message}",
     "import.fromStyle": "from \u201C{style}\u201D",
     "import.proNote": "Updates and Semantic auto-connect need Pro",
+    "import.planNote": "Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise",
+    // B.156 PL-D3 — EN-P5 · EN-P6 예외
+    "import.rsNoBaseSet": "Add a light or base set",
+    // B.156 JS-D2
     "import.proTip": "On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect."
     // 접근성 · 국제화
   };
@@ -5563,12 +5585,27 @@
     return { tier, why: { kind: "ratio", alias, counted } };
   }
   function pickOwned(cols, marker) {
-    var _a;
     const out = { global: void 0, semantic: void 0 };
     for (const role of ["global", "semantic"]) {
-      out[role] = (_a = cols.find((c) => marker(c) === role)) != null ? _a : cols.find((c) => !marker(c) && c.name === CANONICAL_NAME[role]);
+      out[role] = cols.find((c) => marker(c) === role);
     }
     return out;
+  }
+  function newOwnedName(role, names) {
+    const base = CANONICAL_NAME[role];
+    return names.includes(base) ? `DSL ${base}` : base;
+  }
+  function adoptPick(cols, marker, kept, varCount) {
+    const owned = pickOwned(cols, marker);
+    const unchosen = cols.filter((c) => !marker(c) && (c.name === CANONICAL_NAME.global || c.name === CANONICAL_NAME.semantic) && !kept.has(c.id));
+    const ask = [];
+    for (const c of cols) {
+      if (!unchosen.includes(c)) continue;
+      const role = c.name === CANONICAL_NAME.global ? "global" : "semantic";
+      if (unchosen.find((u) => u.name === c.name) !== c) continue;
+      if (!owned[role] && varCount(c) > 0) ask.push(c);
+    }
+    return { unchosen, ask };
   }
 
   // src/lib/collectionRoles.ts
@@ -5590,7 +5627,7 @@
   function ensureOwnedCollection(cols, role) {
     var _a;
     const found = ownedCollection(cols, role);
-    const col = found != null ? found : figma.variables.createVariableCollection(CANONICAL_NAME[role]);
+    const col = found != null ? found : figma.variables.createVariableCollection(newOwnedName(role, cols.map((c) => c.name)));
     if (ownedMarker(col) !== role) {
       try {
         (_a = col.setPluginData) == null ? void 0 : _a.call(col, OWNED_KEY, role);
@@ -5598,6 +5635,39 @@
       }
     }
     return col;
+  }
+  var ADOPT_KEEP_KEY = "dsl.adoptKeep";
+  function adoptKept() {
+    try {
+      const raw = typeof figma.root.getPluginData === "function" ? figma.root.getPluginData(ADOPT_KEEP_KEY) : "";
+      const a = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(a) ? a.filter((x) => typeof x === "string") : []);
+    } catch (e) {
+      return /* @__PURE__ */ new Set();
+    }
+  }
+  function adoptState(cols, vars) {
+    var _a;
+    const n = /* @__PURE__ */ new Map();
+    for (const v of vars) n.set(v.variableCollectionId, ((_a = n.get(v.variableCollectionId)) != null ? _a : 0) + 1);
+    return adoptPick(cols, ownedMarker, adoptKept(), (c) => {
+      var _a2;
+      return (_a2 = n.get(c.id)) != null ? _a2 : 0;
+    });
+  }
+  function adoptCollections(cols, vars, use) {
+    var _a;
+    const { unchosen, ask } = adoptState(cols, vars);
+    if (!ask.length) return [];
+    const names = ask.map((c) => c.name);
+    if (use) {
+      for (const c of ask) (_a = c.setPluginData) == null ? void 0 : _a.call(c, OWNED_KEY, c.name === CANONICAL_NAME.global ? "global" : "semantic");
+    } else {
+      const kept = adoptKept();
+      for (const c of unchosen) if (names.includes(c.name)) kept.add(c.id);
+      figma.root.setPluginData(ADOPT_KEEP_KEY, JSON.stringify([...kept]));
+    }
+    return names;
   }
   function samplesByCollection(cols, vars) {
     var _a, _b, _c;
@@ -6103,8 +6173,10 @@
       }
     }
     const meets = (v) => !!glob && v.variableCollectionId === glob.id && HIDE_TYPES.has(v.resolvedType) && pointed.has(v.id) && !pd(v, SCOPE_KEPT_KEY);
+    const skip2 = new Set(adoptState(cols, vars).unchosen.map((c) => c.id));
     let n = 0;
     for (const v of vars) {
+      if (skip2.has(v.variableCollectionId)) continue;
       const orig = readOrig(v);
       if (orig !== void 0) {
         const empty = emptyScopes(v);
@@ -18722,6 +18794,7 @@
       rows.push(__spreadValues({ id: `f:${f.name}`, group: "new", name: f.name, tier: "global", mode: null, modeName: null, kind, value: f.value, from: f.style, field: f.field }, f.weight ? { weight: f.weight } : {}));
     }
     const order = { new: 0, diff: 1, same: 2, bad: 3 };
+    for (const r of rows) if (r.mode && (r.group === "new" || r.group === "diff") && (!cols[r.tier] || !modeKeyOf2(r.tier, r.mode))) r.addsMode = true;
     return rows.map((r, i) => ({ r, i })).sort((a, b) => order[a.r.group] - order[b.r.group] || a.i - b.i).map((x) => x.r);
   }
 
@@ -22659,7 +22732,8 @@
     } catch (e) {
       aliasFix = 0;
     }
-    return { collections, vars, aliasFix };
+    const ask = adoptState(cols, all).ask;
+    return __spreadValues({ collections, vars, aliasFix }, ask.length ? { adopt: { names: ask.map((c) => c.name) } } : {});
   }
   async function resolveRoots(nodeIds) {
     if (!nodeIds || !nodeIds.length) return selection().slice();
@@ -22711,9 +22785,10 @@
     }
     if (msg.scopes && !sameScopes([...(_b = v.scopes) != null ? _b : []], msg.scopes)) {
       try {
+        const hadOrig = !!v.getPluginData("dsl.origScopes");
         v.scopes = msg.scopes;
         applied.push("scopes");
-        if (((_c = ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), "global")) == null ? void 0 : _c.id) === v.variableCollectionId) keepScopes(v);
+        if (((_c = ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), "global")) == null ? void 0 : _c.id) === v.variableCollectionId || hadOrig) keepScopes(v);
       } catch (e) {
         return done(applied, { code: "scopes", message: errText(e) });
       }
@@ -23504,7 +23579,8 @@
         case "READ_DARK_LIST": {
           const cols = await figma.variables.getLocalVariableCollectionsAsync();
           const vars = await figma.variables.getLocalVariablesAsync();
-          post(__spreadValues(__spreadValues({ type: "DARK_LIST" }, rid(msg)), darkList(cols, vars)));
+          const adoptSemantic = adoptState(cols, vars).ask.some((c) => c.name === "Semantic");
+          post(__spreadValues(__spreadProps(__spreadValues(__spreadValues({ type: "DARK_LIST" }, rid(msg)), darkList(cols, vars)), { multiMode: cols.some((c) => c.modes.length >= 2) }), adoptSemantic ? { adoptSemantic: true } : {}));
           break;
         }
         case "STV_READ": {
@@ -23768,7 +23844,9 @@
           break;
         }
         case "IMPORT_PREVIEW": {
-          post({ type: "IMPORT_PREVIEW_RESULT", reqId: msg.reqId, rows: await previewImport({ items: msg.items, fields: msg.fields }) });
+          const rows = await previewImport({ items: msg.items, fields: msg.fields });
+          const multiMode = (await figma.variables.getLocalVariableCollectionsAsync()).some((c) => c.modes.length >= 2);
+          post({ type: "IMPORT_PREVIEW_RESULT", reqId: msg.reqId, rows, multiMode });
           break;
         }
         case "IMPORT_APPLY": {
@@ -23903,6 +23981,18 @@
           post(__spreadValues(__spreadValues({ type: "USER_ALIAS_RESULT" }, rid(msg)), ur));
           const hidU = ur.error ? 0 : await syncHiding();
           if (uChanged || hidU) {
+            commitUndo(figma);
+            await postPrereq();
+          }
+          break;
+        }
+        case "ADOPT_COLLECTIONS": {
+          const cols = await figma.variables.getLocalVariableCollectionsAsync();
+          const vars = await figma.variables.getLocalVariablesAsync();
+          const names = adoptCollections(cols, vars, msg.use);
+          post(__spreadProps(__spreadValues({ type: "ADOPT_RESULT" }, rid(msg)), { use: msg.use, names }));
+          if (names.length) {
+            await syncHiding();
             commitUndo(figma);
             await postPrereq();
           }

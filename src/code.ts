@@ -15,7 +15,7 @@ import { bindSelection, bindSelectedItems, collectLiveVarIds, collectLocalMains,
 import { userRadiusKeys } from './lib/sameValue';
 import { deleteUnusedVariables, scanUnusedVariables } from './lib/unusedVars'; // 안 쓰는 변수 찾기(docs/unused-vars.md)
 import { readMergePlan, runMerge } from './lib/mergeIo'; // 도구 탭 Merge duplicates(ia-v4 §4.13 — B.143)
-import { collectionTiers, collectionTierInfo, ownedCollection, ownedCollections, ownedIds } from './lib/collectionRoles';
+import { adoptCollections, adoptState, collectionTiers, collectionTierInfo, ownedCollection, ownedCollections, ownedIds } from './lib/collectionRoles';
 import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept, clearRole } from './lib/rename';
 // ResolvedType·ScopeName은 변수 편집기(toValueCell)와 함께 걷혔다 — origin/main은 그 자리를
 // 건드리지 않았으므로 import만 이쪽(삭제본)을 따른다.
@@ -392,7 +392,7 @@ function tableCell(raw: VariableValue | undefined, aliasInfo: (id: string) => { 
 }
 
 /** 변수 관리 표 — 로컬 컬렉션·변수 전부(계층 아닌 것도 — 관리 대상은 파일의 변수 전체다). */
-async function collectVarTable(): Promise<{ collections: VarCollection[]; vars: VarRow[]; aliasFix: number }> {
+async function collectVarTable(): Promise<{ collections: VarCollection[]; vars: VarRow[]; aliasFix: number; adopt?: { names: string[] } }> {
   const cols = await figma.variables.getLocalVariableCollectionsAsync();
   const all = await figma.variables.getLocalVariablesAsync();
   const tierInfo = collectionTierInfo(cols, all);
@@ -443,7 +443,9 @@ async function collectVarTable(): Promise<{ collections: VarCollection[]; vars: 
   } catch {
     aliasFix = 0;
   }
-  return { collections, vars, aliasFix };
+  // B.155 AD-D3 — 물어볼 컬렉션(표시 없는 Global · Semantic) 이름
+  const ask = adoptState(cols, all).ask;
+  return { collections, vars, aliasFix, ...(ask.length ? { adopt: { names: ask.map((c) => c.name) } } : {}) };
 }
 
 /** 목록 기준 노드 id → 지금 있는 노드(지워진 것은 뺀다). 비었으면 지금 선택. */
@@ -505,10 +507,11 @@ async function updateVariable(msg: Extract<UiToCode, { type: 'UPDATE_VARIABLE' }
   // 이름 → 용도 → 값(§4.8 V-F4).
   if (msg.scopes && !sameScopes([...(v.scopes ?? [])], msg.scopes)) {
     try {
+      const hadOrig = !!v.getPluginData('dsl.origScopes'); // B.155 AD-D5 — 바꾸기 전 dsl.origScopes가 있었나
       v.scopes = msg.scopes as VariableScope[];
       applied.push('scopes');
-      // 사람이 고른 용도(SB-D3) — 플러그인 Global이면 숨김 표시를 지우고 다시 숨기지 않게
-      if (ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), 'global')?.id === v.variableCollectionId) keepScopes(v);
+      // 사람이 고른 용도(SB-D3) — 플러그인 Global이거나 숨긴 표시가 있으면(B.155 AD-D5 — 아직 고르지 않은 컬렉션도) 표시를 지우고 다시 숨기지 않게
+      if (ownedCollection(await figma.variables.getLocalVariableCollectionsAsync(), 'global')?.id === v.variableCollectionId || hadOrig) keepScopes(v);
     } catch (e) {
       return done(applied, { code: 'scopes', message: errText(e) });
     }
@@ -1394,7 +1397,9 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         // 도구 탭 다크 — Semantic 역할의 Light / Dark 비교 목록(읽기만 — 유료를 보지 않는다, ia-v4 §4.11a S-6c1 T-D19).
         const cols = await figma.variables.getLocalVariableCollectionsAsync();
         const vars = await figma.variables.getLocalVariablesAsync();
-        post({ type: 'DARK_LIST', ...rid(msg), ...darkList(cols, vars) });
+        // B.156 PL-D1 multiMode(모드 2개 이상 컬렉션이 있음) · B.155 AD-D6 adoptSemantic(물어볼 Semantic이 있음)
+        const adoptSemantic = adoptState(cols, vars).ask.some((c) => c.name === 'Semantic');
+        post({ type: 'DARK_LIST', ...rid(msg), ...darkList(cols, vars), multiMode: cols.some((c) => c.modes.length >= 2), ...(adoptSemantic ? { adoptSemantic: true } : {}) });
         break;
       }
       case 'STV_READ': {
@@ -1693,7 +1698,9 @@ figma.ui.onmessage = async (msg: UiToCode) => {
       }
       case 'IMPORT_PREVIEW': {
         // JSON 가져오기 견주기(docs/json-import.md §4) — 쓰지 않는다.
-        post({ type: 'IMPORT_PREVIEW_RESULT', reqId: msg.reqId, rows: await previewImport({ items: msg.items, fields: msg.fields }) });
+        const rows = await previewImport({ items: msg.items, fields: msg.fields });
+        const multiMode = (await figma.variables.getLocalVariableCollectionsAsync()).some((c) => c.modes.length >= 2); // B.156 PL-D1
+        post({ type: 'IMPORT_PREVIEW_RESULT', reqId: msg.reqId, rows, multiMode });
         break;
       }
       case 'IMPORT_APPLY': {
@@ -1838,6 +1845,19 @@ figma.ui.onmessage = async (msg: UiToCode) => {
         post({ type: 'USER_ALIAS_RESULT', ...rid(msg), ...ur });
         const hidU = ur.error ? 0 : await syncHiding();
         if (uChanged || hidU) {
+          commitUndo(figma);
+          await postPrereq();
+        }
+        break;
+      }
+      case 'ADOPT_COLLECTIONS': {
+        // B.155 AD-D4 [Use them] · [Keep as mine] — 무료 · 유료 모두. 표시 · 기록 → 결과 → syncHiding → ⌘Z 한 번 → postPrereq.
+        const cols = await figma.variables.getLocalVariableCollectionsAsync();
+        const vars = await figma.variables.getLocalVariablesAsync();
+        const names = adoptCollections(cols, vars, msg.use);
+        post({ type: 'ADOPT_RESULT', ...rid(msg), use: msg.use, names });
+        if (names.length) {
+          await syncHiding();
           commitUndo(figma);
           await postPrereq();
         }

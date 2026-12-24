@@ -53,13 +53,42 @@ export function judgeUserTier(name: string, collectionId: string, samples: reado
 
 /**
  * 플러그인 컬렉션 고르기(13.2) — 순수 판정. marker = 컬렉션의 `dsl.owned` 값('' = 없음).
- * 1. 그 역할 표시가 있는 첫 컬렉션. 2. 없으면 어떤 표시도 없고 이름이 정확히 Global · Semantic인 첫 컬렉션(이어받기).
+ * 그 역할 표시가 있는 첫 컬렉션만(B.155 ia-v4 §2.24 AD-D1 — 이름으로 이어받지 않는다. 표시 없는 `Global` · `Semantic`은 사용자 컬렉션).
  * 한 컬렉션이 두 역할을 맡지 않는다(표시가 있으면 그 표시의 역할만).
  */
 export function pickOwned<T extends { id: string; name: string }>(cols: readonly T[], marker: (c: T) => string): Record<OwnedRole, T | undefined> {
   const out: Record<OwnedRole, T | undefined> = { global: undefined, semantic: undefined };
   for (const role of ['global', 'semantic'] as const) {
-    out[role] = cols.find((c) => marker(c) === role) ?? cols.find((c) => !marker(c) && c.name === CANONICAL_NAME[role]);
+    out[role] = cols.find((c) => marker(c) === role);
   }
   return out;
+}
+
+/** 새 플러그인 컬렉션 이름(B.155 AD-D2) — 그 이름의 컬렉션이 하나라도 있으면(표시 · 변수 수와 상관없이) `DSL {이름}`. */
+export function newOwnedName(role: OwnedRole, names: readonly string[]): string {
+  const base = CANONICAL_NAME[role];
+  return names.includes(base) ? `DSL ${base}` : base;
+}
+
+/**
+ * 이어받기 묻기(B.155 AD-D1) — 순수 판정.
+ * unchosen = 아직 고르지 않은 컬렉션(표시 없음 · 이름이 정확히 Global/Semantic · 내 것 기록 없음 — 같은 이름이 여럿이면 모두).
+ * ask = 물어볼 컬렉션(이름별로 unchosen의 첫 것이 그 역할에 플러그인 컬렉션이 없고 변수가 1개 이상일 때 — 첫 것이 못 맞추면 그 이름은 묻지 않음). 목록 순.
+ */
+export function adoptPick<T extends { id: string; name: string }>(
+  cols: readonly T[],
+  marker: (c: T) => string,
+  kept: ReadonlySet<string>,
+  varCount: (c: T) => number,
+): { unchosen: T[]; ask: T[] } {
+  const owned = pickOwned(cols, marker);
+  const unchosen = cols.filter((c) => !marker(c) && (c.name === CANONICAL_NAME.global || c.name === CANONICAL_NAME.semantic) && !kept.has(c.id));
+  const ask: T[] = [];
+  for (const c of cols) {
+    if (!unchosen.includes(c)) continue;
+    const role: OwnedRole = c.name === CANONICAL_NAME.global ? 'global' : 'semantic';
+    if (unchosen.find((u) => u.name === c.name) !== c) continue;
+    if (!owned[role] && varCount(c) > 0) ask.push(c);
+  }
+  return { unchosen, ask };
 }

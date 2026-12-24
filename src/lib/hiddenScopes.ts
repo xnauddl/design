@@ -4,7 +4,7 @@
    플러그인 Global은 (유료) 용도를 비워 숨기고 원래 용도는 pluginData `dsl.origScopes`에 둔다.
    숨김 상태 = `dsl.origScopes`가 있고 지금 용도가 빈 용도. 플러그인의 용도 판단 · 합치기는 원래 용도로 한다(`scopesOf` · `setScopes`).
    ============================================================ */
-import { ownedCollection } from './collectionRoles';
+import { adoptState, ownedCollection } from './collectionRoles';
 
 export const ORIG_SCOPES_KEY = 'dsl.origScopes';
 export const SCOPE_KEPT_KEY = 'dsl.scopeKept';
@@ -82,8 +82,11 @@ export async function syncGlobalHiding(paid: boolean): Promise<number> {
   }
   const meets = (v: Variable): boolean =>
     !!glob && v.variableCollectionId === glob.id && HIDE_TYPES.has(v.resolvedType) && pointed.has(v.id) && !pd(v, SCOPE_KEPT_KEY);
+  // 아직 고르지 않은 컬렉션(B.155 AD-D5)은 ① ② 모두 건너뛴다 — [Use them]을 누르기 전에는 쓰지 않는다
+  const skip = new Set(adoptState(cols, vars).unchosen.map((c) => c.id));
   let n = 0;
   for (const v of vars) {
+    if (skip.has(v.variableCollectionId)) continue;
     const orig = readOrig(v);
     if (orig !== undefined) {
       const empty = emptyScopes(v);
