@@ -720,8 +720,22 @@
 | ~~DK-S9~~ | ~~브랜드 팔레트 견본 떨어진 네모~~ | — | **하지 않음**(2026-12-03 정밀 시안 뒤 사용자 결정 "11칸 띠는 B로 되돌리자" — 지금 띠 그대로) |
 | DK-S10 | 만들기 화면 탭(`#makeTabs .n`)의 개수를 모를 때(Semantic 세는 중 · 실패, Text Style 아직 안 읽음) | "…" | **숫자 칸을 비운다** — 탭에는 이름만("Semantic" · "Text Style"). "…"가 말줄임처럼 보여 이름이 잘린 듯했다(2026-12-03 사용자 "말줄임으로 잘리지 않고 모두 노출"). 무료 Semantic의 🔒 · 개수를 알면 숫자는 그대로 |
 
-- 이번에 하지 않는 것(사용자 결정 — 대략 시안에서 뺌): 만들기 화면 작은 알약 탭 · 줄 칩 모양(이름 보통 글자 + 값 회색 알약) · 팔레트 두 줄 라벨 · hex 알약 입력. ROADMAP 나중 후보로 남긴다.
+- 이번에 하지 않는 것(사용자 결정 — 대략 시안에서 뺌): 만들기 화면 작은 알약 탭 · 줄 칩 모양(이름 보통 글자 + 값 회색 알약) · 팔레트 두 줄 라벨 · hex 알약 입력. ROADMAP 나중 후보로 남긴다. **→ B.161(아래 DK-UI 3)에서 함 — 줄 칩은 V1(알약 그대로 · 글꼴만).**
 - 도구 › 다크 모드 비교 표의 Light / Dark 기둥 색 · 연결 트리 "N" 배지 · 최소화 숫자 원은 design-system §4 DK-D10 · DK-D11이 토큰으로 정한다(화면 배치는 그대로).
+
+- **DK-UI 3(B.161 — 2026-12-24 사용자 결정, 1.0.0 뒤 업데이트):** 위 "이번에 하지 않는 것" 넷을 한 번에 바꾼다. 결정: **줄 칩 V1**(한 알약에 [이름 | 값] 그대로 — 로드맵 글 "이름 보통 글자 + 값 회색 알약"은 버림, 대략 시안 코멘트 "변수명과 값은 디자인으로 표시") · **Q1 B**(만들기 + 연결 화면 — 같은 부품 `.vchip`) · **Q3 A**(팔레트 둘째 줄 = 쓰임만) · **Q4 A**(색 견본을 hex 알약 안에) · **Q5 B**(`.mk-tabs`를 쓰는 곳 모두). 대략 시안 `/mnt/project-files/b161/rough/b161-rough.png` · `b161-chip-v1-v2.png`(전 = main `13054f4` 실제 캡처). **기능 · 글 · i18n 키 · 접근성 이름은 바꾸지 않는다** — 모양만. 치수는 토큰(§2.11 VM-P1과 같음 — 예외는 아래 표에 적은 숫자).
+
+| # | 바꾸는 것 | 지금 | 바꾼 뒤 |
+|---|---|---|---|
+| DK-S11 | 작은 알약 탭(`.mk-tabs button` — 만들기 화면 `#makeTabs` · 상세 팝업 `.ed-tabs`(§4.8 VF-D35) · 합치기 `#mgTabs`(§4.13) 셋 모두) | 높이 `size-control-md` 28 · 좌우 `space-3` 12 · 글 `font-size-md` 12 semibold · 탭 사이 `space-2` 8 | 높이 **`size-control-sm` 24** · 좌우 **`space-2` 8** · 글 **`font-size-sm` 11** semibold · 탭 사이 **`space-1` 4**. 수 `.n`(11 · 보통) · 고른 탭 파랑 채움(VF-D36 · DK-UI) · 테두리 · 둥근 모서리 · hover(B.145 DK-D14 `#444`) · 겹침 점 `.mk-dot` · DK-S10(개수 모르면 이름만)은 그대로. §4.3 "탭 줄" VF-D36 · §4.8 VF-D35 "높이 28 · 사이 8"은 이 칸으로 읽는다 |
+| DK-S12 | 줄 칩(`.vchip` — `trChip` `ui.ts` 3835. 연결 트리 텍스트 스타일 줄 · 만들기 트리 Global · Semantic · Text Style · 도구 › Text styles · 도구 › Styles to variables · 이름 정리 트리 — 그리는 함수가 하나라 모양은 모두 같이 바뀐다) | 이름 칸 `.al` · 값 칸 `.vl` 모두 `font-family-mono` 11. 이름 칸 앞 "→ "(`aria-hidden`) | 한 알약 · 높이 20 · `radius-full` · 두 칸 바탕 · 글 색(`.al` `color-surface-secondary` 바탕 · `chip-alias-text` / `.vl` `chip-value-bg` · `chip-value-text`)은 **그대로**. 글꼴만 **`font-family-sans`** — 이름 칸 **`font-size-md` 12**, 값 칸 **`font-size-sm` 11** + `font-variant-numeric: tabular-nums`. **"→ "는 뺀다 — 단, 이름 정리 트리(§4.4 — `[→ 새 이름]`)는 "→"가 "이 이름으로 바꾼다"는 뜻이라 남긴다**(`trChip`에 화살표를 켜는 인자를 둔다). 칸 최대 폭(`.al` 180 · 트리 230 · `.vl` 120 · 텍스트 스타일 값 `max-width: none`) · 말줄임 · 툴팁(`tipTruncatedNames` — 이름 칸은 마지막 글 마디를 쓰므로 화살표가 없어도 같음) · 꺼진 줄 · 겹침(`.dup`) · 소수 줄(`.ts-decimal`) 모양은 그대로 |
+| DK-S13 | 팔레트 줄 라벨(`.pal-row` — §4.11 ①, `palRender` `ui.ts` 6580) | 한 줄 높이 32: 이름 `.pn`(96 · 12) · 쓰임 `.pu`(56 · 11 · `color-text-secondary`) · 견본 띠 `.ps` | 줄 높이 **40**. 이름 칸 `.pn`(폭 96 그대로) 안에 **두 줄** — 위 계열 이름(`font-size-md` 12 · `color-text-primary`) · 아래 쓰임(`font-size-sm` 11 · `color-text-secondary` — 지금 `.pu` 글 그대로, `palette.use.*`). 줄 높이(line-height)는 `line-height-md` 16(두 줄 32 + 위아래 여백 4). `.pu` 칸은 없애고 그 폭 56 + 사이 8은 견본 띠에 준다. 쓰임이 없는 계열(`roleOf`에 없음)은 이름 한 줄만 · 세로 가운데. 넘치는 이름은 지금처럼 말줄임 + `title`. 아래 구분선 · 띠(11칸 — DK-S9 되돌림 그대로) · 칸 툴팁 · `role="img"` · `aria-label`(`palette.rowAria`)은 그대로. 6줄이면 목록이 48 높아져 "Also create Semantic" 설명 줄(§4.11 PS-D1)이 560 창에서 스크롤 아래로 갈 수 있다 — 2026-12-24 사용자 Q3 A로 받아들임 |
+| DK-S14 | hex 알약 입력(도구 › Brand palette 첫 두 줄 — `#brand` + `#brandHex`, `#brand2` + `#brand2Hex`) | 색 견본 `input[type=color]`(30 × `size-compact` · 네모 · 테두리 `color-border-strong`)과 hex 글 칸(폭 90 · 보통 입력 칸 모양)이 따로 | 둘을 새 묶음 **`.hex-pill`**(span — 두 입력의 부모, 카드 아님 · 입력 칸 모양) 안에 넣는다: 높이 `size-control-md` 28 · `radius-full` · 테두리 1px `color-border-default` · 바탕 `color-surface-secondary` · 왼쪽 안쪽 `space-1` · 오른쪽 `space-3` · 사이 `space-1`. 안의 색 견본은 **20 × 20 원**(`radius-full` · 테두리 `swatch-outline`) · 누르면 지금처럼 색 고르개가 열린다. 안의 hex 칸은 테두리 · 바탕 없음 · 폭 64 · 글 `font-size-md` + `tabular-nums`. 포커스: 안의 어느 입력이든 포커스면 알약 테두리 `color-interactive-focus`(`:focus-within`), 안 입력의 자체 포커스 테두리는 끈다. 둘째 색이 꺼져 있으면(`disabled`) hex 글 `color-text-tertiary` · 견본은 그대로 보이고 누를 수 없음 · 알약 바탕 · 테두리는 같음(opacity 쓰지 않음 — ia-v3 §2 잠금 규칙). id · `aria-label` · `aria-labelledby` · 값 검사 · 이벤트는 그대로 |
+
+- **카드 안 카드 아님(§2.8):** DK-S11 탭 · DK-S12 칩 · DK-S14 알약은 작은 조작 단추 · 입력 모양이고 묶음 상자가 아니다. DK-S13은 줄 높이만 바뀐다.
+- **대비(다크 바탕):** 탭 글 `color-text-secondary` #B3B3B3 / #2C2C2C 6.66:1(그대로) · 칩 이름 #5CB2F2 / #383838 5.1:1 · 칩 값 #B3B3B3 / #394360 4.7:1 · 알약 hex #FFFFFF / #383838 11.7:1 — 지금 색 그대로라 새 예외 없음(design-system DS-O1 그대로).
+- **560 폭:** 만들기 Semantic 탭 긴 이름(`color/border/error-strong-emphasis`)과 칩이 한 줄에 잘리지 않는다(대략 시안 확인). 더 긴 이름은 지금처럼 왼쪽 이름이 먼저 준다(TR-D10).
+- **변수 탭:** 표라 줄 칩이 없다 — 바뀌지 않는다(Q1).
 
 ### 2.11 보이는 모양 (9-1 — B.117, 2026-12-17 사용자 결정)
 
@@ -9822,6 +9836,16 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/` · 스크린샷(시안과 같은지 — `/mnt/project-files/b153/impl/`)
 - [x] 실기 4번 뒤 고침(2026-12-23): 팔레트 입력을 바꾸면 끝난 Toast 닫기(PS-D9) · 버튼 {s} = 다루는 전체(만듦 + 바뀜 + 같음, kept 뺌 — 사용자 결정 A) · "Semantic are up to date" 줄 없앰
 - [x] 실기 확인 — 1–5 pass(4번 10 new · 23 updated는 Create Dark가 더한 `color/indigo/800` 때문, 코드대로). 2026-12-24 사용자 「153 병합」
+
+### B.161 DK-UI 3 — 작은 알약 탭 · 줄 칩 글꼴 · 팔레트 두 줄 라벨 · hex 알약 (2026-12-24 사용자 결정 — 줄 칩 V1 · Q1 B · Q3 A · Q4 A · Q5 B · §2.10 DK-S11–DK-S14. 1.0.0 뒤 업데이트. 번호는 B.160 다음)
+
+- [x] 정할 것 · 대략 시안(`/mnt/project-files/b161/rough/`) — 2026-12-24 사용자 「V1」 · 「추천대로」
+- [ ] 명세 코드 대조 검토 — 본문 §0–§9 중대 0
+- [ ] ROADMAP 나중 후보 "DK-UI 3" 줄 → 이 부록 포인터(이 명세 PR)
+- [ ] 정밀 시안(폭 560 — 만들기 Global · Semantic · Text Style · 연결 · 상세 팝업 탭 · 합치기 탭 · 이름 정리(→ 남음) · 팔레트 둘째 색 켬/끔 · hex 포커스) 확인
+- [ ] 구현(DK-S11–DK-S14 — `src/ui.html` CSS · `trChip` 화살표 인자 · `palRender` 두 줄 · `.hex-pill` 묶음) · verify-bind-flow(`pillOk` 높이 28 → 24 · 새 확인: 칩 sans · "→" 없음(이름 정리만 있음) · 팔레트 줄 40 · `.pu` 없음 · hex 알약 `:focus-within`)
+- [ ] 4검사 · `dist/` · 스크린샷(시안과 대조)
+- [ ] 실기 확인
 
 ### B.157 옛 안내 글 바로잡기 (2026-12-24 사용자 결정 — 대략 시안 확인 · Q1 A · 스토어 글은 커뮤니티 등록 때로 · §2.24 OC-D1–OC-D5. 번호는 B.156 다음 — B.154–B.156은 다른 스레드)
 
