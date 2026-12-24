@@ -1319,6 +1319,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tr.stv-res .stv-err { color: var(--color-state-error); }
     .pal-in { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
     .pal-in input[type="text"] { width: 90px; }
+    /* B.161 DK-S14 — 색 견본 + hex 칸을 한 알약으로(입력 칸 모양 · 카드 아님) */
+    .hex-pill { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--size-control-md); padding: 0 var(--space-3) 0 var(--space-1); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: var(--color-surface-secondary); box-sizing: border-box; transition: border-color var(--motion-duration-fast) ease, box-shadow var(--motion-duration-fast) ease; }
+    .hex-pill:hover { border-color: var(--color-border-strong); }
+    .hex-pill:focus-within { border-color: var(--color-interactive-focus); box-shadow: var(--focus-ring-field); }
+    .hex-pill input { outline: none; }
+    .hex-pill input[type="color"] { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; border-radius: var(--radius-full); }
+    .hex-pill input[type="color"]::-webkit-color-swatch-wrapper { padding: var(--space-0-5); }
+    .hex-pill input[type="color"]::-webkit-color-swatch { border: 1px solid var(--swatch-outline); border-radius: var(--radius-full); }
+    .pal-in .hex-pill input[type="text"], .pal-in .hex-pill input[type="text"]:hover, .pal-in .hex-pill input[type="text"]:focus { width: 64px; height: 100%; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: var(--font-size-md); font-variant-numeric: tabular-nums; }
     /* TS-S 읽기 줄 — 회색 글 + [읽기](이름만 줄임 · 꼬리는 그대로) */
     .pal-in[hidden], .ts-read-row [hidden], #tsEmpty[hidden] { display: none; }
     .ts-read-row { flex-wrap: nowrap; }
@@ -1330,9 +1339,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     .pal-note { font-size: var(--font-size-sm); color: var(--color-state-warning); margin: 0 0 var(--space-2); }
     .pal-note[hidden] { display: none; }
     .pal-list { border-top: 1px solid var(--color-border-default); }
-    .pal-row { display: flex; align-items: center; gap: var(--space-2); height: 32px; border-bottom: 1px solid var(--color-border-default); }
-    .pal-row .pn { flex: 0 0 96px; font-size: var(--font-size-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .pal-row .pu { flex: 0 0 56px; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    /* B.161 DK-S13 — 줄 40 · 이름 칸 두 줄(계열 이름 · 쓰임), 쓰임 칸 .pu 없앰 */
+    .pal-row { display: flex; align-items: center; gap: var(--space-2); height: 40px; border-bottom: 1px solid var(--color-border-default); }
+    .pal-row .pn { flex: 0 0 96px; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-size: var(--font-size-md); line-height: var(--line-height-md); }
+    .pal-row .pn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pal-row .pn > .pn-use { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
     .pal-row .ps { flex: 1 1 auto; display: flex; height: 16px; border-radius: var(--radius-xs); overflow: hidden; }
     .pal-row .ps i { flex: 1 1 0; }
     .pal-count { flex: 0 0 auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
@@ -1587,7 +1598,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     .tr.off .bv-val, .tr.off .bv-var { background: var(--color-surface-secondary); border-color: var(--color-border-default); color: var(--color-text-secondary); }
     .tr.off .bv-arrow { color: var(--color-text-secondary); }
     .tr.off .bv-sw { filter: grayscale(1); }
-    .tr input.tr-edit { width: 130px; height: 22px; min-height: 22px; font: var(--font-weight-medium) var(--font-size-sm) var(--font-family-mono); padding: 0 var(--space-1); border: var(--border-width-medium) solid var(--color-interactive-focus); border-radius: var(--radius-xs); }
+    .tr input.tr-edit { width: 130px; height: 22px; min-height: 22px; font: var(--font-weight-regular) var(--font-size-md) var(--font-family-sans); /* B.161 DK-S12 — 칩 이름 칸과 같은 글꼴 */ padding: 0 var(--space-1); border: var(--border-width-medium) solid var(--color-interactive-focus); border-radius: var(--radius-xs); }
     .tr .bv-var.dup { box-shadow: 0 0 0 var(--border-width-medium) var(--color-state-warning); }
     /* 트리 3화면 변수 목록 모양(ia-v4 §2.7 "변수 목록 모양 — TR 뒤" · TR-D1–TR-D17) — 연결 · 만들기 · 이름 정리 트리(.tree.vlike)만.
        안 쓰는 변수 팝업 트리 · 읽는 중 자리 줄 · 만들기 결과 줄은 지금 모양 그대로(TR-D12 · TR-P15 — 줄 · 머리 규칙은 [data-tkey]에만). */
@@ -1630,8 +1641,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     .make-free .mfb2 button.link-btn, .mk-bar #makeSemLic { min-height: 18px; font-size: var(--font-size-sm); }
     .make-more { padding: var(--space-2) var(--space-0-5) var(--space-0-5); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
     /* 탭 — 알약(VF-D36 · §4.3 "탭 줄") · 만들기 화면 · 상세 팝업 함께. 고른 탭은 검은 채움 + 흰 글, 마우스 올림 · 누름에도 그대로 */
-    .mk-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: 0; margin: 0 0 var(--space-0-5); }
-    .mk-tabs button { height: var(--size-control-md); min-height: var(--size-control-md); padding: 0 var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: none; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin: 0; display: inline-flex; align-items: center; gap: var(--space-1); }
+    .mk-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 0; padding: 0; margin: 0 0 var(--space-0-5); }
+    .mk-tabs button { height: var(--size-control-sm); min-height: var(--size-control-sm); padding: 0 var(--space-2); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: none; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin: 0; display: inline-flex; align-items: center; gap: var(--space-1); }
     .mk-tabs button:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-interactive-hover); color: var(--color-text-primary); border-color: var(--color-border-default); }
     .mk-tabs button[aria-selected="true"], .mk-tabs button[aria-selected="true"]:hover:not(:disabled):not([aria-disabled="true"]), .mk-tabs button[aria-selected="true"]:active:not(:disabled):not([aria-disabled="true"]) { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-text-on-primary); }
     .mk-tabs .n { font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
@@ -1654,7 +1665,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     .make-act { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); min-height: 36px; }
     .make-act .grow { flex: 1 1 auto; }
     .make-act > button { flex: 0 0 auto; }
-    .make-textoff { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .make-count { font-size: var(--font-size-sm); line-height: var(--line-height-snug); white-space: normal; word-break: keep-all; min-width: 0; flex: 0 1 auto; }
     .make-prog { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 auto; min-width: 0; font-size: var(--font-size-sm); }
     .make-prog .bar { height: 4px; display: block; }
@@ -1827,9 +1837,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     .vf-cp-pc { color: var(--color-text-secondary); }
     .vf-cp .ed-fwarn { margin-bottom: var(--space-1); }
     .vchip { flex: none; display: flex; margin-left: var(--space-1); height: 20px; border-radius: var(--radius-full); overflow: hidden; }
-    .vchip .al, .vchip .vl { padding: var(--space-0-5) var(--space-2); font: var(--font-size-sm)/var(--line-height-md) var(--font-family-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vchip .al, .vchip .vl { padding: var(--space-0-5) var(--space-2); font: var(--font-size-sm)/var(--line-height-md) var(--font-family-sans); /* B.161 DK-S12 — sans(전에는 mono) */ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .vchip .al { background: var(--color-surface-secondary); color: var(--chip-alias-text); max-width: 180px; }
-    .vchip .vl { background: var(--chip-value-bg); color: var(--chip-value-text); max-width: 120px; }
+    .vchip .vl { background: var(--chip-value-bg); color: var(--chip-value-text); max-width: 120px; font-variant-numeric: tabular-nums; }
+    .vchip .al { font-size: var(--font-size-md); } /* B.161 DK-S12 — 이름 12 · 값 11 */
     .vt-tip { position: fixed; z-index: var(--z-tooltip); max-width: 300px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: var(--color-surface-inverse); color: var(--color-text-inverse); font-size: var(--font-size-sm); pointer-events: none; white-space: pre-wrap; }
     .ed-titlewrap { display: flex; align-items: center; gap: var(--space-2); min-width: 0; flex: 1; }
     .ed-titlewrap > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2040,7 +2051,6 @@ button.ds-tag { border: 0; cursor: pointer; }
           <button id="btnMakeRun" class="primary ds-btn--primary" type="button" data-i18n="make.run">Create variables</button>
         </div>
         <!-- 글자 꺼짐 안내(ia-v4 §4.3 B.116 S5-D6) — .make-act 아래 새 줄(카드 아님) -->
-        <div class="muted make-textoff" id="makeTextOff" hidden data-i18n="make.textOffNote">Text rows are off — not created this time</div>
       </div>
    </div>
   </section>
@@ -2072,15 +2082,13 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="pal-hint" data-i18n="tools.paletteHint">Creates Global color variables from a base color</div>
       <div class="pal-in">
         <span id="paletteSeedLabel" data-i18n="palette.seedLabel">Base color</span>
-        <input id="brand" type="color" value="#3366ff" aria-labelledby="paletteSeedLabel" />
-        <input id="brandHex" type="text" value="#3366ff" spellcheck="false" data-i18n-aria-label="palette.seedHex" aria-label="Base color hex" />
+        <span class="hex-pill"><input id="brand" type="color" value="#3366ff" aria-labelledby="paletteSeedLabel" /><input id="brandHex" type="text" value="#3366ff" spellcheck="false" data-i18n-aria-label="palette.seedHex" aria-label="Base color hex" /></span>
         <label class="inline"><input id="incNeutral" type="checkbox" checked /> <span data-i18n="palette.neutral">Neutral</span></label>
         <label class="inline"><input id="incStatus" type="checkbox" checked /> <span data-i18n="palette.status">Status</span></label>
       </div>
       <div class="pal-in">
         <label class="inline"><input id="useBrand2" type="checkbox" /> <span data-i18n="palette.brand2">Second color</span></label>
-        <input id="brand2" type="color" value="#ff5722" disabled data-i18n-aria-label="palette.brand2Pick" aria-label="Choose second color" />
-        <input id="brand2Hex" type="text" value="#ff5722" spellcheck="false" disabled data-i18n-aria-label="palette.brand2Hex" aria-label="Second color hex" />
+        <span class="hex-pill"><input id="brand2" type="color" value="#ff5722" disabled data-i18n-aria-label="palette.brand2Pick" aria-label="Choose second color" /><input id="brand2Hex" type="text" value="#ff5722" spellcheck="false" disabled data-i18n-aria-label="palette.brand2Hex" aria-label="Second color hex" /></span>
         <label class="inline" id="harmonyLabel" data-i18n-title="palette.harmonyTip" title="Turn on the second color to choose"><span data-i18n="palette.harmony">Harmony</span>
           <select id="harmony" disabled>
             <option value="complementary" data-i18n="harmony.complementary">Complementary</option>
@@ -2491,7 +2499,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "apply.changedValue": " \xB7 value changed",
     "apply.skipped": " \xB7 {m} skipped",
     "apply.undo": " \xB7 {undo} to undo",
-    "apply.none": "No spots to connect in the selection: {name}",
+    "apply.none": "Can't connect here",
+    // B.161 DK-S16 — 짧게(이름 · 이유는 토스트 tip)
     "apply.otherKind": "Couldn't pick a property for this variable",
     "apply.failed": "Couldn't connect \u2014 try again",
     "apply.elsewhere": "Connect elsewhere",
@@ -3471,8 +3480,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 만들 수 미리보기 실패(ia-v4 §4.3 "만들 수" · B.46)
     "make.countGR": "{g} Global \xB7 {r} Semantic",
     "make.countStyles": " \xB7 {t} text {t#style|styles}",
-    "make.textOffNote": "Text rows are off \u2014 not created this time",
-    // B.116 S5-D6 — 만들기 아래 줄
     "make.tagHas": "Exists",
     "make.tagHasTip": "A variable with this name exists \u2014 only its value changes",
     "make.tagReuse": "Reused",
@@ -14205,7 +14212,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       const old = trLeft(it.name);
       old.title = it.name;
       old.dataset.tipFixed = "1";
-      const cells = [old, trChip((_a3 = it.after) != null ? _a3 : "", null)];
+      const cells = [old, trChip((_a3 = it.after) != null ? _a3 : "", null, true)];
       return {
         key: it.id,
         indent: it.level * 9,
@@ -14429,16 +14436,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     return (_a3 = mkTsNames.get(tsSig(s))) != null ? _a3 : s.name;
   };
   var mkTypoOn = () => mkGlobalsOn().some((tk) => mkKind(tk) === "text");
-  function syncTextOffNote(showResults) {
-    var _a3;
-    const el2 = $2("makeTextOff");
-    const show = !showResults && !mkRunning && mkReady() && mkTokens.some((tk) => mkKind(tk) === "text" && !mkLocked(tk)) && !mkTypoOn();
-    if (el2.hidden === !show) return;
-    el2.hidden = !show;
-    if (show) el2.title = (_a3 = el2.textContent) != null ? _a3 : "";
-    syncFootShadow();
-    placeToast();
-  }
   var mkTsIsOn = (sig) => {
     var _a3;
     return (_a3 = mkTsUser.get(sig)) != null ? _a3 : mkTypoOn();
@@ -15138,7 +15135,6 @@ button.ds-tag { border: 0; cursor: pointer; }
     $2("makeProg").hidden = !mkRunning;
     $2("makeCount").hidden = mkRunning;
     run.hidden = mkRunning;
-    syncTextOffNote(showResults);
     if (showResults) {
       run.textContent = t("common.close");
       setLock(run, null);
@@ -15601,16 +15597,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     s.textContent = text;
     return s;
   }
-  function trChip(name, value) {
+  function trChip(name, value, arrow = false) {
     const chip = document.createElement("span");
     chip.className = "vchip";
     if (name != null) {
       const al = document.createElement("span");
       al.className = "al";
-      const ar = document.createElement("span");
-      ar.setAttribute("aria-hidden", "true");
-      ar.textContent = "\u2192 ";
-      al.append(ar, name);
+      if (arrow) {
+        const ar = document.createElement("span");
+        ar.setAttribute("aria-hidden", "true");
+        ar.textContent = "\u2192 ";
+        al.append(ar);
+      }
+      al.append(name);
       chip.appendChild(al);
     }
     if (value != null) {
@@ -17179,7 +17178,7 @@ button.ds-tag { border: 0; cursor: pointer; }
             cells.push(stvWhyEl(w));
             parts.push(w);
           } else for (const c of r.chips) {
-            cells.push(trChip((_a3 = c.sem) != null ? _a3 : c.glob, c.sem ? c.glob : null));
+            cells.push(trChip((_a3 = c.sem) != null ? _a3 : c.glob, c.sem ? c.glob : null, true));
             parts.push(stvChipText(c));
           }
           const props = r.why ? [] : r.props;
@@ -17206,7 +17205,7 @@ button.ds-tag { border: 0; cursor: pointer; }
             lead.setAttribute("aria-hidden", "true");
             pc.push(lead, stvName(t(STV_PROP_KEY[p.prop])));
             if (p.pct != null) pc.push(stvWhyEl(t("stv.pctKept", { n: p.pct })));
-            else if (p.chip) pc.push(trChip((_b = p.chip.sem) != null ? _b : p.chip.glob, p.chip.sem ? p.chip.glob : null));
+            else if (p.chip) pc.push(trChip((_b = p.chip.sem) != null ? _b : p.chip.glob, p.chip.sem ? p.chip.glob : null, true));
             kids.push({ key: `stvp:${r.id}:${p.prop}`, indent: 8, off: !on, cls: "stv-prop", cells: pc });
           }
         }
@@ -18499,11 +18498,16 @@ ${g.key}`;
         row.setAttribute("aria-label", t("palette.rowAria", { family: sc2.family, use: useTxt }));
         const nm = document.createElement("span");
         nm.className = "pn";
-        nm.textContent = sc2.family;
-        nm.title = sc2.family;
-        const us = document.createElement("span");
-        us.className = "pu";
-        us.textContent = useTxt;
+        const fam = document.createElement("span");
+        fam.textContent = sc2.family;
+        fam.title = sc2.family;
+        nm.appendChild(fam);
+        if (useTxt) {
+          const us = document.createElement("span");
+          us.className = "pn-use";
+          us.textContent = useTxt;
+          nm.appendChild(us);
+        }
         const strip = document.createElement("span");
         strip.className = "ps";
         for (const sw of sc2.swatches) {
@@ -18512,7 +18516,7 @@ ${g.key}`;
           cell.title = `color/${sc2.family}/${sw.step} \xB7 ${sw.hex}`;
           strip.appendChild(cell);
         }
-        row.append(nm, us, strip);
+        row.append(nm, strip);
         list.appendChild(row);
       }
     }
