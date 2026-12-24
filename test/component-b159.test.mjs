@@ -42,13 +42,13 @@ function frames({ rootSz = ['HUG', 'HUG'], f12 = [118, 118, 118, 88], icons = [2
   });
   return snap(spec, mapFields);
 }
-/** container 1–4 — 280×360 Fixed · 사진 2곳 · Frame 41(오토 레이아웃) · container 3 제목 FIXED 102. */
+/** container 1–4 — 280×360 Fixed · 사진 2곳(배경 y: 1만 −30, 2–4는 −60) · Frame 41(오토 레이아웃) · container 3 제목 FIXED 102. */
 function containers({ rootFill = null } = {}) {
   const spec = [[0, 'Cards', 'FRAME', { w: 1200, h: 360, sz: ['FIXED', 'FIXED'] }]];
   const names = [['John Noah', '@johnnoah'], ['Daniel Kim', '@danielkim'], ['Levino gene', '@johnnoah'], ['Cate chen', '@catechen']];
   [0, 1, 2, 3].forEach((i) => {
     spec.push([1, `container ${i + 1}`, 'FRAME', { w: 280, h: 360, sz: ['FIXED', 'FIXED'], ...(rootFill ? { fills: solid(rootFill[i]) } : {}) }]);
-    spec.push([2, `unsplash:${i}`, 'RECTANGLE', { w: 280, h: 420, pos: [0, i === 2 ? -60 : -30], fills: img(`photo${i}`), sz: ['FIXED', 'FIXED'] }]);
+    spec.push([2, `unsplash:${i}`, 'RECTANGLE', { w: 280, h: 420, pos: [0, i === 0 ? -30 : -60], fills: img(`photo${i}`), sz: ['FIXED', 'FIXED'] }]);
     spec.push([2, 'Frame 40', 'FRAME', { w: 280, h: 150, pos: [0, 210], sz: ['FIXED', 'FIXED'] }]);
     spec.push([3, 'Ellipse 10', 'ELLIPSE', { w: 60, h: 60, pos: [110, 0], fills: img(`avatar${i}`), sz: ['FIXED', 'FIXED'] }]);
     spec.push([3, 'Exclude', 'VECTOR', { w: 280, h: 120, pos: [0, 30], fills: solid('#FFFFFF'), sz: ['FIXED', 'FIXED'] }]);
@@ -72,15 +72,15 @@ test('ⓜ 실제 Frame 13–16 → swap 4장 · 기본 Frame 13 · Frame 16만 �
   assert.deepEqual(g.sizeFree, { w: true, h: false });
 });
 
-test('ⓝ 실제 container 1–4 → swap 4장 · 사진 2곳 · Icon 없음 · container 3: 제목 102 → 86 wrap · 사진 move 30 · sizeFree 없음', () => {
+test('ⓝ 실제 container 1–4 → swap 4장 · 사진 2곳 · Icon 없음 · 기본 container 2(CG59-D5) · 1: 사진 move 30 · 3: 제목 102 → 86 wrap · sizeFree 없음', () => {
   const [g] = top(analyzeSnapshot(containers()));
-  assert.deepEqual([g.status, g.members.length, g.label, g.defaultIndex ?? 0], ['swap', 4, 'container 1', 0]);
+  assert.deepEqual([g.status, g.members.length, g.label, g.defaultIndex ?? 0], ['swap', 4, 'container 2', 1]);
   assert.deepEqual(g.photoRels, ['0', '1.0']);
   assert.equal(g.iconSlots, undefined);
-  assert.deepEqual(g.reshape, [{ member: 2, items: [
-    { kind: 'size', layer: 'Levino gene', axis: 'w', from: 102, to: 86, wrap: true },
-    { kind: 'move', layer: 'unsplash:2', d: 30 },
-  ] }]);
+  assert.deepEqual(g.reshape, [
+    { member: 0, items: [{ kind: 'move', layer: 'unsplash:0', d: 30 }] },
+    { member: 2, items: [{ kind: 'size', layer: 'Levino gene', axis: 'w', from: 102, to: 86, wrap: true }] },
+  ]);
   assert.equal(g.sizeFree, undefined);
   assert.ok(g.evidence.some((e) => e.kind === 'propDiff' && e.verdict === 'support' && /image:4/.test(e.detail)));
 });
@@ -112,14 +112,26 @@ test('ⓠ 기본 카드 = 글 크기 다수 쪽 — 첫 멤버가 혼자 다르�
   assert.deepEqual(g.reshape.map((r) => r.member), [0]);
 });
 
+test('CG59-D5 기본 카드 — 글 크기 다수 쪽 가운데 바뀌는 카드가 가장 적은 것 · 같으면 앞 · 다수 쪽 밖은 고르지 않음', () => {
+  // 사진 자리가 container 3만 다르면(처음 추정 값) 다수 쪽 1 · 2 · 4 모두 바뀜 1장 → 앞(container 1)
+  const s = containers();
+  s.nodes.filter((n) => n.name.startsWith('unsplash:')).forEach((n, i) => { n.pos = { x: 0, y: i === 2 ? -60 : -30 }; });
+  const [g] = top(analyzeSnapshot(s));
+  assert.deepEqual([g.defaultIndex ?? 0, g.reshape.map((r) => r.member)], [0, [2]]);
+  // container 3(제목 102)은 다수 쪽 밖 — 사진 자리 셋이 3과 같아도 기본은 다수 쪽에서
+  s.nodes.filter((n) => n.name.startsWith('unsplash:')).forEach((n, i) => { n.pos = { x: 0, y: i === 0 ? -30 : -60 }; });
+  const [g2] = top(analyzeSnapshot(s));
+  assert.notEqual(g2.defaultIndex ?? 0, 2);
+});
+
 test('계획 — 초안 기본 멤버 = defaultIndex · swap 단위에 photoPaths · reshape · sizeFree', () => {
   const s = containers();
   const a = analyzeSnapshot(s);
   const gi = a.groups.findIndex((g) => g.status === 'swap');
-  assert.equal(initPlan(s, a).drafts[gi].defaultMember, 0);
+  assert.equal(initPlan(s, a).drafts[gi].defaultMember, 1);
   const u = buildApprovePlan(a, recommendPlan(s, a), 'v').plan.units.find((x) => x.groupKind === 'swap');
   assert.deepEqual(u.photoPaths, [[0], [1, 0]]);
-  assert.equal(u.reshape[0].member, 2);
+  assert.deepEqual(u.reshape.map((r) => r.member), [0, 2]);
   assert.equal(u.sizeFree, undefined);
   const s2 = frames({ f12: [88, 118, 118, 118] });
   const a2 = analyzeSnapshot(s2);

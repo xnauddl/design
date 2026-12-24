@@ -9535,7 +9535,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     const cs = [[0, 'Cards', 'FRAME', { w: 1200, h: 360, sz: ['FIXED', 'FIXED'] }]];
     [['John Noah', '@johnnoah'], ['Daniel Kim', '@danielkim'], ['Levino gene', '@johnnoah'], ['Cate chen', '@catechen']].forEach(([t, h], i) => {
       cs.push([1, `container ${i + 1}`, 'FRAME', { w: 280, h: 360, sz: ['FIXED', 'FIXED'] }]);
-      cs.push([2, `unsplash:${i}`, 'RECTANGLE', { w: 280, h: 420, pos: [0, i === 2 ? -60 : -30], fills: img(`photo${i}`), sz: ['FIXED', 'FIXED'] }]);
+      cs.push([2, `unsplash:${i}`, 'RECTANGLE', { w: 280, h: 420, pos: [0, i === 0 ? -30 : -60], fills: img(`photo${i}`), sz: ['FIXED', 'FIXED'] }]);
       cs.push([2, 'Frame 40', 'FRAME', { w: 280, h: 150, pos: [0, 210], sz: ['FIXED', 'FIXED'] }]);
       cs.push([3, 'Ellipse 10', 'ELLIPSE', { w: 60, h: 60, pos: [110, 0], fills: img(`avatar${i}`), sz: ['FIXED', 'FIXED'] }]);
       cs.push([3, 'Exclude', 'VECTOR', { w: 280, h: 120, pos: [0, 30], fills: solid('#FFFFFF'), sz: ['FIXED', 'FIXED'] }]);
@@ -9548,14 +9548,14 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
       const g = analysis.groups.find((x) => x.members.every((m) => m.length === 1));
       const key = g.members.map((m) => m.join('.')).join('|');
       const sel = `#cgBody2 [data-key="open:swap:${key}"]`;
-      check('B.159 container 1–4 — 2 미리보기 swap 줄 "container 1 × 4"', g?.status === 'swap' && (await p.textContent(`${sel} .cg-pv-name`)) === 'container 1 × 4', await p.textContent(sel));
+      check('B.159 container 1–4 — 2 미리보기 swap 줄 "container 2 × 4"(기본 = 바뀌는 카드 최소, CG59-D5)', g?.status === 'swap' && (await p.textContent(`${sel} .cg-pv-name`)) === 'container 2 × 4', await p.textContent(sel));
       await shot(p, 'b159-1-list.png');
       await openRow(p, sel);
       await p.waitForTimeout(40);
       if (await p.$('#cgTab-props')) { await p.click('#cgTab-props'); await p.waitForTimeout(30); }
       const panel = await p.textContent('#cgTabPanel');
       const body = await p.textContent('body');
-      check('B.159 하위 화면 — 노란 그림 1(container 3) · " · Changes" · 한 줄 "1 card changes shape when applied · hover the card to see why"', (await p.$$('.cg-th-chg')).length === 1 && body.includes(' · Changes') && body.includes('1 card changes shape when applied · hover the card to see why'), body.slice(0, 400));
+      check('B.159 하위 화면 — 노란 그림 2(container 1 · 3) · " · Changes" · 한 줄 "2 cards change shape when applied · hover the card to see why"', (await p.$$('.cg-th-chg')).length === 2 && body.includes(' · Changes') && body.includes('2 cards change shape when applied · hover the card to see why'), body.slice(0, 400));
       check('B.159 「Properties」 탭 — Photos 칸 "2 layers" · "Each instance keeps its own photo"', panel.includes('Photos') && panel.includes('2 layers') && panel.includes('Each instance keeps its own photo'), panel);
       check('B.159 탭 카드 안 카드 없음', (await nestedCards(p)).length === 0);
       await shot(p, 'b159-2-props.png');

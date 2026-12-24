@@ -242,12 +242,11 @@ function swapExtras(snap: FrameSnapshot, members: LayerPath[], ntCells: DiffCell
   const sig = members.map((_, i) => tcells.map((c) => c.part[i]).join(','));
   const count = new Map<string, number>();
   for (const x of sig) count.set(x, (count.get(x) ?? 0) + 1);
-  let def = 0;
-  sig.forEach((x, i) => { if ((count.get(x) ?? 0) > (count.get(sig[def]) ?? 0)) def = i; });
-  if (def) out.defaultIndex = def;
+  const top = Math.max(...count.values());
   const trees = members.map((m) => subtree(snap, m));
   const icons = iconRels(snap, members[0]);
   const j = textSizeJudge(trees);
+  const reshapeFor = (def: number): CgReshape => {
   const D = trees[def];
   const reshape: CgReshape = [];
   trees.forEach((t, i) => {
@@ -277,6 +276,16 @@ function swapExtras(snap: FrameSnapshot, members: LayerPath[], ntCells: DiffCell
     }
     if (items.length) reshape.push({ member: i, items });
   });
+  return reshape;
+  };
+  // 기본 카드(§3.11 ④ · CG59-D5) = 글 크기 다수 쪽 멤버 가운데 바뀌는 카드가 가장 적은 것, 같으면 나무 순서 앞
+  let def = -1; let reshape: CgReshape = [];
+  sig.forEach((x, i) => {
+    if (count.get(x) !== top) return;
+    const r = reshapeFor(i);
+    if (def < 0 || r.length < reshape.length) { def = i; reshape = r; }
+  });
+  if (def) out.defaultIndex = def;
   if (reshape.length) out.reshape = reshape;
   const free = (ax: Ax): boolean => trees.every((t) => { const x = sizingOf(t.get(''), ax); return x === 'HUG' || x === 'FILL'; }) && tcells.some((c) => j.differs(c.rel, ax));
   const sf = { w: free('w'), h: free('h') };

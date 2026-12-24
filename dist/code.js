@@ -20050,46 +20050,55 @@
     const sig = members.map((_, i) => tcells.map((c) => c.part[i]).join(","));
     const count = /* @__PURE__ */ new Map();
     for (const x of sig) count.set(x, ((_a = count.get(x)) != null ? _a : 0) + 1);
-    let def = 0;
-    sig.forEach((x, i) => {
-      var _a2, _b;
-      if (((_a2 = count.get(x)) != null ? _a2 : 0) > ((_b = count.get(sig[def])) != null ? _b : 0)) def = i;
-    });
-    if (def) out.defaultIndex = def;
+    const top = Math.max(...count.values());
     const trees = members.map((m) => subtree(snap, m));
     const icons = iconRels(snap, members[0]);
     const j = textSizeJudge(trees);
-    const D = trees[def];
-    const reshape = [];
-    trees.forEach((t2, i) => {
-      if (i === def) return;
-      const items = [];
-      for (const ax of AXES) {
-        const a = t2.get("").size[ax];
-        const b = D.get("").size[ax];
-        if (a !== b) items.push({ kind: "size", layer: t2.get("").name, root: true, axis: ax, from: a, to: b });
-      }
-      for (const c of tcells) {
-        if (c.rel === "" || c.part[i] === c.part[def]) continue;
-        const n = t2.get(c.rel);
-        const dn = D.get(c.rel);
-        if (!n || !dn) continue;
+    const reshapeFor = (def2) => {
+      const D = trees[def2];
+      const reshape2 = [];
+      trees.forEach((t2, i) => {
+        if (i === def2) return;
+        const items = [];
         for (const ax of AXES) {
-          if (n.size[ax] === dn.size[ax]) continue;
-          const sz = sizingOf(n, ax);
-          const wrap = n.type === "TEXT" && ax === "w" && n.size.w > dn.size.w;
-          if (sz === void 0 || sz === "FIXED" || wrap) items.push(__spreadValues({ kind: "size", layer: n.name, axis: ax, from: n.size[ax], to: dn.size[ax] }, wrap ? { wrap: true } : {}));
+          const a = t2.get("").size[ax];
+          const b = D.get("").size[ax];
+          if (a !== b) items.push({ kind: "size", layer: t2.get("").name, root: true, axis: ax, from: a, to: b });
         }
+        for (const c of tcells) {
+          if (c.rel === "" || c.part[i] === c.part[def2]) continue;
+          const n = t2.get(c.rel);
+          const dn = D.get(c.rel);
+          if (!n || !dn) continue;
+          for (const ax of AXES) {
+            if (n.size[ax] === dn.size[ax]) continue;
+            const sz = sizingOf(n, ax);
+            const wrap = n.type === "TEXT" && ax === "w" && n.size.w > dn.size.w;
+            if (sz === void 0 || sz === "FIXED" || wrap) items.push(__spreadValues({ kind: "size", layer: n.name, axis: ax, from: n.size[ax], to: dn.size[ax] }, wrap ? { wrap: true } : {}));
+          }
+        }
+        for (const [rel, dn] of D) {
+          if (rel === "" || underRel(rel, icons)) continue;
+          const n = t2.get(rel);
+          if (!(n == null ? void 0 : n.pos) || !dn.pos) continue;
+          const d = Math.max(Math.abs(n.pos.x - dn.pos.x), Math.abs(n.pos.y - dn.pos.y));
+          if (d) items.push({ kind: "move", layer: n.name, d });
+        }
+        if (items.length) reshape2.push({ member: i, items });
+      });
+      return reshape2;
+    };
+    let def = -1;
+    let reshape = [];
+    sig.forEach((x, i) => {
+      if (count.get(x) !== top) return;
+      const r = reshapeFor(i);
+      if (def < 0 || r.length < reshape.length) {
+        def = i;
+        reshape = r;
       }
-      for (const [rel, dn] of D) {
-        if (rel === "" || underRel(rel, icons)) continue;
-        const n = t2.get(rel);
-        if (!(n == null ? void 0 : n.pos) || !dn.pos) continue;
-        const d = Math.max(Math.abs(n.pos.x - dn.pos.x), Math.abs(n.pos.y - dn.pos.y));
-        if (d) items.push({ kind: "move", layer: n.name, d });
-      }
-      if (items.length) reshape.push({ member: i, items });
     });
+    if (def) out.defaultIndex = def;
     if (reshape.length) out.reshape = reshape;
     const free = (ax) => trees.every((t2) => {
       const x = sizingOf(t2.get(""), ax);
