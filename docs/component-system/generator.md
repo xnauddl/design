@@ -1116,9 +1116,15 @@ Instance Swap
 | `cg.reshapeAxis.w` · `.h` | width · height | {axis} |
 | `cg.reshapeWrap` | ␣· may wrap | `wrap` 끝 |
 | `cg.reshapeMove` | {card}: {layer} moves {d} px | `move` |
+| `cg.reshapeTag` | ␣· Changes | 바뀌는 카드 이름표 · 4 적용 줄 끝 |
+| `cg.reshapeHover` | ␣· hover the card to see why | 하위 화면 한 줄 끝(회색) |
 - 꼬리 고르기: Icon 자리만 → `cg.anSwapTail`(지금) · `image`만 → `cg.anPhotoTail` · 둘 다 → `cg.anSwapPhotoTail`. 지금 `cg.anSwapTail`을 쓰는 두 곳(분석 자세히 `screen.ts` swap 꼬리 · 3 만들기 승인 목록 꼬리)에 같은 규칙. 2 미리보기 목록의 swap 줄(Components 부분)은 지금처럼 요약 줄만(§3.10 ② — 펼침 · 꼬리 없음).
 - **사진 부분:** ⑤ 단위에 `photoPaths`가 있으면 하위 화면 「Properties」 탭의 **마지막 부분 아래**에 부분 머리 `cg.pvPhotoSec` + 회색 줄 하나. 5칸 표의 이름 칸 = `cg.pvPhotoLayers` · 기본값 칸 = `cg.pvPhotoNote` · 체크 · 레이어 · 상태 칸은 비움(입력 없음). 속성이 0이라 `cg.propNone`이 나와도 사진 부분은 그 아래에 그린다.
-- **모양 바뀜:** ⑤ 단위에 `reshape`가 있으면 ⓐ 하위 화면 띠 아래 ⓑ 3 만들기 승인 목록 그 줄 아래 ⓒ 4 적용 대상 목록 그 카드 줄 아래에 머리 `cg.reshapeCount` + 바뀜 줄(카드마다 · 항목마다 한 줄). 모두 **상자 · 배경 · 테두리 없는 회색 글 줄**이다(카드 안 카드 없음). 정확한 자리 · 줄 수 제한은 정밀 시안에서 사용자가 확정한다.
+- **모양 바뀜(2026-12-24 사용자 카드 A — 정밀 시안 "문구가 길어 정보 과다"):** 글 줄을 길게 늘어놓지 않는다.
+  - 하위 화면: 띠의 그림 줄에서 바뀌는 카드 그림에 노란 테두리(#E3C26B 2px) · 이름표 끝에 `cg.reshapeTag` " · Changes"(노란 글). 띠 아래 **한 줄** `cg.reshapeCount` + 회색 `cg.reshapeHover` "· hover the card to see why". 자세한 줄(`cg.reshapeSize` · `cg.reshapeSizeRoot` · `cg.reshapeMove` — 항목마다 한 줄)은 그 카드 그림의 툴팁(`title`)으로만 보인다.
+  - 3 만들기 승인 목록: 그 줄 꼬리 아래 한 줄 `cg.reshapeCount`(노란 글) — 툴팁에 자세한 줄 전체.
+  - 4 적용 대상 목록: 바뀌는 카드 줄의 둘째 줄 끝에 `cg.reshapeTag`(노란 글) — 툴팁에 그 카드의 자세한 줄.
+  - 모두 상자 · 배경 · 테두리 없는 글(그림 테두리만 예외 — 카드 안 카드 없음).
 - 3 만들기 요약 수 · 만들 개수는 지금 ⑥과 같다(Component 1 + Icon n — `image`는 만들 것이 없음).
 
 **⑨ 저장된 분석 · 규칙 버전(§3.9 ⑯)** — `CG_RULES` 2 → **3**. B.159 전 저장 분석은 불러올 때 stale → 결정이 추천과 같으면 저절로 다시 분석 · 결정이 있으면 띠(`cg.loadedStale`)만(⑯ 그대로).
