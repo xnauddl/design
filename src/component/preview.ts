@@ -3,7 +3,7 @@
    순수: 계획(CgPlan)만 받아 새 계획을 돌려준다. 계획 모양은 바꾸지 않는다(§3.7 범위).
    ============================================================ */
 
-import type { CgAnalysis, FrameSnapshot } from './model';
+import type { CgAnalysis, CgPeekFrame, CgPeekReason, FrameSnapshot } from './model';
 import {
   initPlan, effectiveCombos, takenCombos, takeDraft, rejectDraft, setCheck, singleList, toggleSingle, toggleCombo, planTouched, rowLocks,
   type CgPlan, type GroupDraft,
@@ -173,4 +173,15 @@ export function thumbItems(snap: FrameSnapshot, a: CgAnalysis, now: CgPlan, pv: 
   const path = c?.path ?? null;
   const id = path ? idOf(path) : null;
   return id ? [{ id, label: null, dim: false }] : [];
+}
+
+/** B.163 — 2 미리보기 [Refresh]가 분석할 Frame과 고정 줄 위 안내(generator.md §3.12 ①). 단추와 줄이 같은 함수를 쓴다. */
+export function refreshTarget(
+  peek: { frame?: CgPeekFrame; reason?: CgPeekReason } | null,
+  rootId: string,
+): { id: string; frame: CgPeekFrame | null; note: 'other' | 'tooLarge' | null } {
+  const f = peek?.frame;
+  if (f && f.id !== rootId) return { id: f.id, frame: f, note: 'other' };
+  if (!f && peek?.reason === 'tooMany') return { id: rootId, frame: null, note: 'tooLarge' };
+  return { id: rootId, frame: null, note: null };
 }

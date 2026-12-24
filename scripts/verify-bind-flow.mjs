@@ -8785,21 +8785,39 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.115 쓸 멤버를 고르면 [Set으로 만들기] 풀림', (await p.getAttribute('#btnCgSetOn', 'aria-disabled')) === null);
     await p.click('#btnCgSetOn');
     await p.waitForTimeout(30);
-    // 다시 분석 확인
+    // B.163 CG63-D5 — 2 미리보기 [Refresh]는 정한 것이 있어도 확인 없이 분석 · 실패하면 지금 계획을 다시 저장
     const before = (await sent(p, 'CG_ANALYZE')).length;
+    const svBefore = (await sent(p, 'CG_SAVE_PLAN')).length;
+    const planNow = (await lastOf('CG_SAVE_PLAN')).plan;
     await p.click('#btnCgReanalyze');
     await p.waitForTimeout(30);
-    check('B.115 정한 것이 있으면 [다시 분석] 전에 확인 "다시 분석하면 미리보기에서 정한 것이 지워져요" [취소] [다시 분석] · 아직 안 보냄',
-      (await p.textContent('.modal h3')) === 'Refreshing clears what you set in Preview' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,Refresh' && (await sent(p, 'CG_ANALYZE')).length === before);
+    const anR = await lastOf('CG_ANALYZE');
+    check('B.163 [Refresh]는 계획이 추천과 달라도 확인 창 없이 분석(분석한 Frame) · clearPlan 없음',
+      !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before + 1 && anR.nodeId === 'r1' && anR.clearPlan === undefined);
+    await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: anR.reqId, message: 'cg.err.save' });
+    await p.waitForTimeout(30);
+    const svR = await lastOf('CG_SAVE_PLAN');
+    check('B.163 [Refresh] 실패 → 지금 계획을 한 번 다시 저장(같은 analysisVersion · 같은 계획) · 목록 그대로',
+      (await sent(p, 'CG_SAVE_PLAN')).length === svBefore + 1 && JSON.stringify(svR.plan) === JSON.stringify(planNow) && !!(await p.$('#cgStatus2 .ux.danger')),
+      JSON.stringify({ n: (await sent(p, 'CG_SAVE_PLAN')).length - svBefore, same: JSON.stringify(svR.plan) === JSON.stringify(planNow), err: !!(await p.$('#cgStatus2 .ux.danger')) }));
+    // 1 분석 [Analyze] 앞 확인은 그대로(B.163 — 2의 [Refresh]와 다름)
+    await p.click('#cgSteps button >> text=1 Analyze');
+    await p.waitForTimeout(20);
+    await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame });
+    await p.waitForTimeout(20);
+    await p.click('#btnCgAnalyze');
+    await p.waitForTimeout(30);
+    check('B.115 · B.163 정한 것이 있으면 1 분석 [Analyze] 전에 확인 "Refreshing clears what you set in Preview" [Cancel] [Refresh] · 아직 안 보냄',
+      (await p.textContent('.modal h3')) === 'Refreshing clears what you set in Preview' && (await p.$$eval('.modal .m-foot button', (e) => e.map((x) => x.textContent))).join() === 'Cancel,Refresh' && (await sent(p, 'CG_ANALYZE')).length === before + 1);
     await p.click('.modal .m-foot button >> text=Cancel');
     await p.waitForTimeout(20);
-    check('B.107a [취소] → 보내지 않음', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before);
-    await p.click('#btnCgReanalyze');
+    check('B.107a [취소] → 보내지 않음', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before + 1);
+    await p.click('#btnCgAnalyze');
     await p.waitForTimeout(20);
     await p.click('.modal .m-foot button.primary');
     await p.waitForTimeout(20);
     const an5 = await lastOf('CG_ANALYZE');
-    check('B.107a 확인 → CG_ANALYZE · 분석 중 [3 만들기 →] 잠금', (await sent(p, 'CG_ANALYZE')).length === before + 1 && (await p.getAttribute('#btnCgNext2', 'aria-disabled')) === 'true');
+    check('B.107a 확인 → CG_ANALYZE · 분석 중 [Analyze] 잠금', (await sent(p, 'CG_ANALYZE')).length === before + 2 && (await p.getAttribute('#btnCgAnalyze', 'aria-disabled')) === 'true');
     check('B.107b 확인 뒤 분석 → clearPlan: true(분석 전에 계획 기록 지움 — §3.2 ⑧ 2)', an5.clearPlan === true);
     await recv(p, { type: 'CG_ANALYSIS', reqId: an5.reqId, snapshot: snap2, analysis: analyzeSnapshot(snap2), analysisVersion: 'r1@0' });
     await p.waitForTimeout(30);
@@ -8807,7 +8825,7 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
     check('B.115 · B.137 다시 분석하면 계획을 비우고 추천 켬(Button만 · 단일 0 / 11) · 「더 보기」 닫힘', (await list())[1] === 'Sets that are ready are on. Turn off what you don’t need.' && (await list()).includes('Component sets · 1 / 3 on') && (await list()).includes('Components · 0 / 11 on') && (await list()).at(-1) === '▸More · 1 can’t combine · analysis details', JSON.stringify(await list()));
     await p.click('#btnCgReanalyze');
     await p.waitForTimeout(20);
-    check('B.107a · B.137 추천 그대로면 확인 없이 바로 분석', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before + 2);
+    check('B.107a · B.137 추천 그대로면 확인 없이 바로 분석', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === before + 3);
     check('B.107b CG_ANALYSIS를 받아들인 뒤에는 clearPlan 없음', (await lastOf('CG_ANALYZE')).clearPlan === undefined);
     await recv(p, { type: 'CG_ANALYSIS', reqId: (await lastOf('CG_ANALYZE')).reqId, snapshot: snap2, analysis: analyzeSnapshot(snap2), analysisVersion: 'r1@0' });
     await p.waitForTimeout(30);
@@ -8846,11 +8864,98 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
       && (await p.getAttribute('#cgBody2 [data-key="more"]', 'aria-expanded')) === 'false', JSON.stringify(sv?.plan?.drafts?.[0]?.state));
   await p.click('#btnCgReanalyze');
   await p.waitForTimeout(20);
-  check('B.137 고친 이름이 있으면(새 추천과 다름) [다시 분석] 전에 확인 · 아직 안 보냄', !!(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === 0);
-  await p.click('.modal .m-foot button >> text=Cancel');
-  await p.waitForTimeout(20);
+  check('B.137 · B.163 고친 이름이 있어도(새 추천과 다름) 2 미리보기 [Refresh]는 확인 없이 분석', !(await p.$('.modal')) && (await sent(p, 'CG_ANALYZE')).length === 1);
   await p.click('#btnToolBack');
   await p.waitForTimeout(20);
+  await p.close();
+}
+{
+  // B.163 2 미리보기 [Refresh]가 고른 Frame을 분석(generator.md §3.12)
+  const { analyzeSnapshot } = await import('../dist/pure.mjs');
+  const p = await open(560, 'select');
+  await recv(p, { type: 'LICENSE_STATUS', tier: 'free', unlimited: false, source: 'dev' });
+  await recv(p, PREREQ);
+  await p.click('#tabbtn-tools');
+  await p.waitForTimeout(40);
+  const lastOf = async (type) => (await sent(p, type)).at(-1);
+  const mk = (rootId, rootName) => {
+    const n = [];
+    const a = (path, name, type, w = 100) => n.push({ path, id: rootId + '-' + n.length, name, type, visible: true, size: { w, h: 40 }, ...(type === 'TEXT' ? { text: { characters: name, mixed: false } } : {}), bound: {}, insideInstance: false });
+    a([], rootName, 'FRAME');
+    [['Button / Small / Primary', 80], ['Button / Small / Secondary', 81], ['Button / Large / Primary', 120]].forEach(([nm, w], i) => { a([i], nm, 'FRAME', w); a([i, 0], 'Label', 'TEXT'); });
+    return { rootId, takenAt: 1, nodes: n, varNames: {} };
+  };
+  const sA = mk('rA', 'Flightin website');
+  const sB = mk('f19', 'Frame 19');
+  await p.click('[data-tool="component"]');
+  await p.waitForTimeout(40);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame: { id: 'rA', name: 'Flightin website', w: 100, h: 40, layers: 7 } });
+  await p.waitForTimeout(20);
+  await p.click('#btnCgAnalyze');
+  const a1 = await lastOf('CG_ANALYZE');
+  const peeks0 = (await sent(p, 'CG_PEEK')).length;
+  await recv(p, { type: 'CG_ANALYSIS', reqId: a1.reqId, snapshot: sA, analysis: analyzeSnapshot(sA), analysisVersion: 'rA@1' });
+  await p.waitForTimeout(40);
+  const note = async () => ((await visible(p, '#cgRefreshNote')) ? await p.textContent('#cgRefreshNote') : null);
+  check('B.163 분석 끝 → 2 미리보기에서도 CG_PEEK · 같은 Frame이면 줄 없음', (await sent(p, 'CG_PEEK')).length === peeks0 + 1 && (await note()) === null);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame: { id: 'rA', name: 'Flightin website', w: 100, h: 40, layers: 7 } });
+  await p.waitForTimeout(20);
+  check('B.163 같은 Frame을 고름 → 줄 없음 · aria-describedby 없음', (await note()) === null && (await p.getAttribute('#btnCgReanalyze', 'aria-describedby')) === null);
+  await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame: { id: 'f19', name: 'Frame 19', w: 100, h: 40, layers: 7 } });
+  await p.waitForTimeout(20);
+  const dock = await p.evaluate(() => { const d = document.getElementById('cgDock2'); const cs = getComputedStyle(d); return { pos: cs.position, border: cs.borderTopWidth, radius: cs.borderTopLeftRadius, parentOk: d.contains(document.getElementById('cgStatus2')) }; });
+  check('B.163 다른 Frame을 고르면 줄 "Refresh will analyze the selected frame “Frame 19”" · aria-describedby · 목록은 그대로(분석 안 보냄) · 감싸개 sticky · 카드 아님',
+    (await note()) === 'Refresh will analyze the selected frame “Frame 19”' && (await p.getAttribute('#btnCgReanalyze', 'aria-describedby')) === 'cgRefreshNote'
+      && (await sent(p, 'CG_ANALYZE')).length === 1 && (await p.textContent('#cgBody2')).includes('Flightin website') && dock.pos === 'sticky' && dock.border === '0px' && dock.radius === '0px' && dock.parentOk, JSON.stringify(dock));
+  for (const reason of ['none', 'multi', 'notFrame']) {
+    await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
+    await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, reason });
+    await p.waitForTimeout(20);
+    check(`B.163 선택 ${reason} → 줄 없음`, (await note()) === null);
+  }
+  await recv(p, { type: 'SELECTION_STATE', count: 1, scanned: 1, bindable: 0, capped: false });
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, reason: 'tooMany' });
+  await p.waitForTimeout(20);
+  check('B.163 너무 큰 Frame → 줄 "The selected frame is too large to analyze · Refresh updates the current analysis"', (await note()) === 'The selected frame is too large to analyze · Refresh updates the current analysis');
+  await p.click('#btnCgReanalyze');
+  await p.waitForTimeout(20);
+  const a2 = await lastOf('CG_ANALYZE');
+  check('B.163 너무 큼 → [Refresh]는 지금 분석(rootId) · 분석 중 줄 숨김', a2.nodeId === 'rA' && (await note()) === null);
+  await recv(p, { type: 'CG_ANALYSIS', reqId: a2.reqId, snapshot: sA, analysis: analyzeSnapshot(sA), analysisVersion: 'rA@1' });
+  await p.waitForTimeout(30);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame: { id: 'f19', name: 'Frame 19', w: 100, h: 40, layers: 7 } });
+  await p.waitForTimeout(20);
+  // 하위 화면에서는 줄 숨김
+  await p.click('#cgBody2 [data-key="more"]');
+  await p.waitForTimeout(20);
+  await p.click('#cgBody2 [data-key="open:detail"]');
+  await p.waitForTimeout(30);
+  check('B.163 하위 화면 → 줄 숨김', (await note()) === null);
+  await p.click('#btnCgBack2');
+  await p.waitForTimeout(20);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame: { id: 'f19', name: 'Frame 19', w: 100, h: 40, layers: 7 } });
+  await p.waitForTimeout(20);
+  check('B.163 목록으로 돌아오면 CG_PEEK · 줄 다시 보임', (await note()) === 'Refresh will analyze the selected frame “Frame 19”');
+  await p.click('#btnCgReanalyze');
+  await p.waitForTimeout(20);
+  const a3 = await lastOf('CG_ANALYZE');
+  check('B.163 [Refresh] → 고른 Frame(f19)에 CG_ANALYZE · 확인 창 없음 · "Analyzing…" · 줄 숨김', a3.nodeId === 'f19' && !(await p.$('.modal')) && (await p.textContent('#btnCgReanalyze')) === 'Analyzing…' && (await note()) === null);
+  await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: a3.reqId, message: 'cg.err.gone' });
+  await p.waitForTimeout(30);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, reason: 'none' });
+  await p.waitForTimeout(20);
+  await p.click('#cgStatus2 .retry-btn');
+  await p.waitForTimeout(20);
+  const a4 = await lastOf('CG_ANALYZE');
+  check('B.163 다른 Frame 분석 실패 → 목록 그대로 · [Try again]은 실패한 Frame(f19) 그대로(선택이 바뀌어도)', a4.nodeId === 'f19' && a4.reqId !== a3.reqId && (await p.textContent('#cgBody2')).includes('Flightin website'));
+  await recv(p, { type: 'CG_ANALYSIS', reqId: a4.reqId, snapshot: sB, analysis: analyzeSnapshot(sB), analysisVersion: 'f19@1' });
+  await p.waitForTimeout(40);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame: { id: 'f19', name: 'Frame 19', w: 100, h: 40, layers: 7 } });
+  await p.waitForTimeout(20);
+  check('B.163 성공 → 머리 Frame “Frame 19” · 줄 사라짐', (await p.textContent('#cgBody2')).includes('Frame “Frame 19”') && (await note()) === null);
+  const bad = await nestedCards(p);
+  check('B.163 카드 안 카드 없음', bad.length === 0, JSON.stringify(bad));
   await p.close();
 }
 {
@@ -8911,12 +9016,25 @@ const b77Skel = (p) => p.$$eval('#makeTree .tr-skel', (e) => e.length > 0);
   if (await p.$('#cgBody2 [data-key="offMore"][aria-expanded="false"]')) { await p.click('#cgBody2 [data-key="offMore"]'); await p.waitForTimeout(30); } // B.139 꺼진 Components 펼침
   await p.click('#cgBody2 input[data-key^="cb:single:"] >> nth=0');
   await p.waitForTimeout(30);
-  await p.click('#btnCgReanalyze');
+  // 1 분석 [Analyze] 확인(B.163 — 확인은 1에만) → 실패 → 2로 돌아와 [Refresh]: 지우기 남음이 켜져 있으면 clearPlan
+  await p.click('#cgSteps button >> text=1 Analyze');
+  await p.waitForTimeout(20);
+  await recv(p, { type: 'CG_PEEK_RESULT', reqId: (await lastOf('CG_PEEK')).reqId, frame: { id: 'r9', name: 'Components', w: 100, h: 40, layers: 8 } });
+  await p.waitForTimeout(20);
+  await p.click('#btnCgAnalyze');
   await p.waitForTimeout(20);
   await p.click('.modal .m-foot button.primary');
   await p.waitForTimeout(20);
+  const an0 = await lastOf('CG_ANALYZE');
+  check('B.107b 다시 분석 확인 → clearPlan · 계획 비움은 따로 저장 요청 없음', an0.clearPlan === true && (await sent(p, 'CG_SAVE_PLAN')).length === 3);
+  await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: an0.reqId, message: 'boom' });
+  await p.waitForTimeout(20);
+  await p.click('#cgSteps button >> text=2 Preview');
+  await p.waitForTimeout(30);
+  await p.click('#btnCgReanalyze');
+  await p.waitForTimeout(20);
   const an = await lastOf('CG_ANALYZE');
-  check('B.107b 다시 분석 확인 → clearPlan · 계획 비움은 따로 저장 요청 없음', an.clearPlan === true && (await sent(p, 'CG_SAVE_PLAN')).length === 3);
+  check('B.163 지우기 남음 동안 2 [Refresh]에도 clearPlan(확인 창 없음)', an.clearPlan === true && an.nodeId === 'r9' && !(await p.$('.modal')));
   await recv(p, { type: 'ERROR', op: 'CG_ANALYZE', reqId: an.reqId, message: 'cg.err.save' });
   await p.waitForTimeout(30);
   const st2 = await p.textContent('#cgStatus2');

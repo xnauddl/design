@@ -87,7 +87,7 @@
      - 보류 묶음: 머리 줄 = 멤버 이름을 " · "로 이은 것(이름이 모두 같으면 Set 머리와 같은 "{이름} × {k}" · 한 줄 말줄임, 전체는 툴팁), 꼬리 = 사유 "보류 · 충돌" · "보류 · 축 없음" · "보류 · 분석 중 바뀜". 그 아래 들여 쓴 근거 줄 셋을 **모두**(지지 아닌 것도) 판정 머리말과 함께 — "이름 패턴: 지지 — Button / {Size}" · "충돌 — 기본 이름 Tag ≠ Chip" · "해당 없음 — 이름 단계 1"(멤버 이름이 모두 단계 1일 때 — 단계 수가 다른 멤버는 처음부터 한 묶음에 넣지 않으므로 이 문구는 늘 "모두 단계 1 이하"라는 뜻) / "해당 없음 — 축 낱말 없음", "부모 경로: 지지 — 같은 부모 {이름}" · "해당 없음 — 부모가 다름", "속성 차이: 지지 — 채움 2종" · "충돌 — 멤버마다 다른 곳에 흩어진 차이: 채움 2종" · "해당 없음 — 차이 없음" · "해당 없음 — 글자만 다름". 끝에 회색 줄 하나 — 축 없음이면 "축을 정하면 3단계에서 Set으로 받을 수 있어요"(B.107a부터 — §3.2 ②. B.106 때는 "축을 제안할 수 없어 Set으로 만들지 않아요 — 멤버는 단일 후보에도 있어요"), 그 밖(충돌 · 분석 중 바뀜)은 "멤버는 단일 후보에도 있어요".
      - 보류 후보: 두 줄 — 이름 / 꼬리 "보류 · 기존 Component 안" · "보류 · 분석 중 바뀜". 제외는 지금 규칙에서 생기지 않는다(자리만 둠).
   부분 제목은 굵은 작은 글 한 줄(배경 · 테두리 없음), 그 아래 묶음 머리는 위 1px 선 하나 — 카드로 감싸지 않는다(들여 쓴 줄도 카드가 아님). 줄은 선택 칸 없이 목록만 보인다 — 묶음 받기 · 축 · 고르기는 3 · 4단계(B.107a — §3.2) · 속성은 B.110에서 하고 거기서도 기본은 미선택이다(CG6-D5).
-- 아래 고정 줄: [다시 분석](보조 — 새 `reqId`로 같은 `rootId`(선택한 Frame)에 `CG_ANALYZE`, 그동안 버튼 "분석 중…") 하나(B.106). B.107a부터 [다음 — 검토 →](주)를 더한다(§3.2 ②). 실패하면 2단계에 남고 오류 상자는 2단계의 `#cgStatus2`(고정 줄 위)에 보인다. 그 상자의 [다시 시도]는 [다시 분석]과 같다 — 새 `reqId`로 `snapshot.rootId`에 `CG_ANALYZE`(1단계 줄의 Frame이 아님). 어느 자리에 보일지는 보낸 쪽이 정한다(`OP_STATUS` 고정 표가 아니라 `selectStatusTarget`처럼 — `CG_ANALYZE`를 보낼 때 그 단계의 자리를 기억해 두고 `ERROR`가 오면 그 자리로).
+- 아래 고정 줄: [다시 분석](보조 — 새 `reqId`로 같은 `rootId`(선택한 Frame)에 `CG_ANALYZE`, 그동안 버튼 "분석 중…") 하나(B.106). B.107a부터 [다음 — 검토 →](주)를 더한다(§3.2 ②). 실패하면 2단계에 남고 오류 상자는 2단계의 `#cgStatus2`(고정 줄 위)에 보인다. 그 상자의 [다시 시도]는 [다시 분석]과 같다 — 새 `reqId`로 `snapshot.rootId`에 `CG_ANALYZE`(1단계 줄의 Frame이 아님). (**B.163 §3.12로 바뀜** — 이 줄의 [다시 분석] · [다시 시도]는 옛 동작. 2 미리보기 [Refresh]는 Frame 하나를 골랐고 분석한 Frame과 다르면 고른 Frame을 분석 · 확인 창 없음 · [다시 시도]는 마지막으로 보낸 대상) 어느 자리에 보일지는 보낸 쪽이 정한다(`OP_STATUS` 고정 표가 아니라 `selectStatusTarget`처럼 — `CG_ANALYZE`를 보낼 때 그 단계의 자리를 기억해 두고 `ERROR`가 오면 그 자리로).
 - 선택이 바뀌어도 2단계 결과는 그대로 둔다(결과는 `snapshot` 기준). B.106에는 사용자가 고친 계획이 없으므로 1단계에서 다른 Frame을 분석하면 확인 없이 새 결과로 바꾼다(B.107a부터는 3 · 4단계에서 정한 것이 있으면 확인 — §3.2 ⑥).
 
 **⑤ 키보드 · 돌아가기** — 머리 ‹ 와 Esc는 다른 도구 화면과 같다: 늘 도구 목록으로 가고 포커스는 "컴포넌트 만들기" 줄(ia-v4 §2.1 T-D5 — 예외 없음). 단계를 오가는 길은 ② 단계 줄 버튼뿐이다 — "1 분석"을 누르면 1단계로 가고 포커스는 [분석], "2 결과"를 누르면 2단계로 가고 포커스는 "레이어 구조" 칸. 들어올 때 포커스: 1단계면 [분석](잠겨 있어도 `aria-disabled`라 받음), 2단계면 "레이어 구조" 칸. 분석 답으로 1→2로 넘어갈 때도 "레이어 구조" 칸. 다시 들어오면 마지막 단계 · 결과가 그대로다(화면 상태 기억 — 창 스크롤 위치 열쇠는 `tools:component:1` · `tools:component:2`로 단계마다. 2단계 두 칸 상자의 안쪽 스크롤도 결과가 같은 동안 기억해 되살리고, 새 결과가 오면 맨 위로).
@@ -236,7 +236,7 @@
 **⑥ 계획 · 메모리 · 되돌아가기(§4.5 · §4.6 — B.107a)**
 - 3 · 4단계의 결정은 화면 메모리의 계획 하나에 모인다: 묶음마다 `{ 상태: 정하지 않음 | 받음 | 받지 않음, 축 · 값 이름(Origin), 기본 Variant, 쓸 멤버 }`, 4단계 고름(Set별 `selected` · 단일 목록). `plan.ts`(순수)가 이것과 `CgAnalysis`로 `GenerationPlan`(§4.5 — `units`, `approval`은 빈 채)을 만들고 `validate.ts`(순수)가 §7.1 중 "속성" · "조합" 줄을 검사한다(B.107a 범위 — 값 · 매핑 · 속성 레이어 · 승인은 뒤 B). `analysisVersion` · `planVersion`은 B.107a에서는 화면 메모리의 번호다 — B.107b부터 기록과 함께 저장한다(⑧ · §4.6).
 - 단계를 앞뒤로 오가도(단계 줄 · ‹ 버튼) 받은 것과 고른 것은 그대로다(§4.6). 도구 목록 · 다른 탭으로 나갔다 들어와도 화면 메모리에 있는 동안 그대로다. 플러그인을 닫았다 다시 열면 저장 기록에서 불러온다(B.107b — ⑧).
-- **다시 분석 · 다른 Frame:** (**B.137 §3.8 ①로 바뀜** — 추천 계획과 같으면 묻지 않음 · 확인 뒤 계획 = 추천) 계획에 받음 · 받지 않음 · 고름이 하나라도 있으면, 1단계 [분석](다른 Frame이든 같은 Frame이든) · 2단계 [다시 분석] 전에 확인을 받는다 — "다시 분석하면 3 · 4단계에서 정한 것이 지워져요" [취소] [다시 분석](문구는 정밀 시안에서 확인). 확인하면 화면 메모리의 계획을 비우고 분석한다 — 분석 요청에 `clearPlan`을 실어 `code.ts`가 분석 **전에** 이 파일 이름의 계획 기록을 지운다(⑧ 2. 따로 계획 저장 요청을 보내지 않는다). 같은 Frame을 다시 분석해도 정한 것을 이어 쓰지 않는다 — 확인 뒤 계획을 **전부 비우고** 새 분석으로 시작한다(2026-12-14 사용자 결정 CG7b-D1 — "맞지 않음" 표시 · 이어 쓰기 없음. §4.6 · ANALYSIS-016–021). 정한 것이 하나도 없으면(받음 · 받지 않음 · 고름 0) 확인 없이 분석한다(지금 코드 `planTouched`).
+- **다시 분석 · 다른 Frame:** (**B.137 §3.8 ①로 바뀜** — 추천 계획과 같으면 묻지 않음 · 확인 뒤 계획 = 추천 · **B.163 §3.12 CG63-D5:** 2 미리보기 [Refresh]는 확인 없이 분석 — 이 확인은 1 분석 [Analyze]에만 남음) 계획에 받음 · 받지 않음 · 고름이 하나라도 있으면, 1단계 [분석](다른 Frame이든 같은 Frame이든) · 2단계 [다시 분석] 전에 확인을 받는다 — "다시 분석하면 3 · 4단계에서 정한 것이 지워져요" [취소] [다시 분석](문구는 정밀 시안에서 확인). 확인하면 화면 메모리의 계획을 비우고 분석한다 — 분석 요청에 `clearPlan`을 실어 `code.ts`가 분석 **전에** 이 파일 이름의 계획 기록을 지운다(⑧ 2. 따로 계획 저장 요청을 보내지 않는다). 같은 Frame을 다시 분석해도 정한 것을 이어 쓰지 않는다 — 확인 뒤 계획을 **전부 비우고** 새 분석으로 시작한다(2026-12-14 사용자 결정 CG7b-D1 — "맞지 않음" 표시 · 이어 쓰기 없음. §4.6 · ANALYSIS-016–021). 정한 것이 하나도 없으면(받음 · 받지 않음 · 고름 0) 확인 없이 분석한다(지금 코드 `planTouched`).
 - 3 · 4단계는 파일을 바꾸지 않는다(읽기도 하지 않음 — 이미 받은 `snapshot` · `analysis`만 씀). 쓰기 잠금 목록에 넣지 않는다.
 
 **⑧ 저장 · 복구(B.107b — 2026-12-14 사용자 결정 CG7b-D1–CG7b-D8 · 대략 시안 승인)**
@@ -644,7 +644,7 @@ Instance Swap
   - **강제 의존 단위**(지금 계획의 `buildApprovePlan`이 켠 단위의 `dependsOn`(전이)으로 더하는 단위 — §3.3 ② (ㄴ) · 옛 5 · 6단계 목록에도 있던 단위)는 2에서 체크 칸이 꺼진 채 보이고 1줄째 끝에 회색 "필요 · 하위"(§3.3 확정 문구). 그래도 「속성」 · 「매핑」 탭은 켠 단위처럼 고칠 수 있고(④), 그 오류는 [3 만들기 →] 잠금 셈에 든다(옛 5 · 6단계 [다음 →] 규칙 그대로). 자동 포함 · 끔 불가 Toast는 3 만들기에서만(그대로).
   - **받음 · 만들 조합 0 정리:** 「구성」의 만들 조합에서 마지막 조합을 끄면 `rejectDraft`와 같다(끔 = 받지 않음 — 줄 끄기와 같은 결과). 옛 계획을 받아들일 때(불러오기) `state === 'yes'`인데 만들 조합이 0인 묶음은 **화면 메모리에서만** 받지 않음(`state 'no'` · `taken` 지움 — `rejectDraft`와 같은 모양)으로 정리한다. 계획 버전은 올리지 않고 따로 저장하지도 않는다(다음 계획 변경 때 함께 저장됨). `planTouched`는 정리 전에도 켜져 있던 상태라 다시 분석 확인 조건이 바뀌지 않는다. 실제 강제 의존 단위는 그래서 단일뿐이다(받지 않은 Set 후보의 멤버는 의존이 아님 — `unitOfCandidates`) — 그래서 2에서 "끔"은 늘 받지 않음이고, 축 없음 묶음을 끄면 멤버는 단일 부분으로 돌아온다(`singleList`는 받음 기준 — 코드 그대로).
 - 아래 요약(회색 — 고정 줄 가운데): "만들 단위 {k} · 조합 {n}"(k = 켠 Set + 켠 단일 · n = 켠 Set의 만들 조합 합 + 켠 단일 수 — 강제 의존은 넣지 않음. 3 만들기 요약은 강제 의존을 넣으므로 다를 수 있다).
-- 아래 고정 줄: [다시 분석](보조 — 옛 2단계 그대로, ⑥ 확인 규칙) · **[3 만들기 →]**(주 — `cg.toMake` 새로). 잠금(`aria-disabled` + 툴팁, 앞의 것 하나만): 켠 것 0 → "만들 것을 하나 이상 켜세요"(`cg.nextNone` 문구 바꿈) · 켠 Set의 구성이 맞지 않음(④) → "Set 구성을 고치세요" · 켠 속성 이름 오류 → "속성 이름을 고치세요"(옛 6단계 — 켠 단위 + 강제 의존 단위) · 켠 매핑 오류 → "맞지 않는 연결을 끄거나 다른 변수를 고르세요"(옛 5단계). 변수 읽는 중 · 읽기 실패로는 잠그지 않는다 — 3 만들기가 들어올 때 다시 읽고 [만들기]를 잠근다(§3.4 ⑤ 그대로). 분석 중에는 둘 다 잠금.
+- 아래 고정 줄: [다시 분석](보조 — 옛 2단계 그대로, ⑥ 확인 규칙 · **B.163 §3.12로 바뀜**: 분석 대상 = 고른 Frame 또는 분석한 Frame · 확인 없음 · 고정 줄 위 안내 한 줄 `#cgRefreshNote`) · **[3 만들기 →]**(주 — `cg.toMake` 새로). 잠금(`aria-disabled` + 툴팁, 앞의 것 하나만): 켠 것 0 → "만들 것을 하나 이상 켜세요"(`cg.nextNone` 문구 바꿈) · 켠 Set의 구성이 맞지 않음(④) → "Set 구성을 고치세요" · 켠 속성 이름 오류 → "속성 이름을 고치세요"(옛 6단계 — 켠 단위 + 강제 의존 단위) · 켠 매핑 오류 → "맞지 않는 연결을 끄거나 다른 변수를 고르세요"(옛 5단계). 변수 읽는 중 · 읽기 실패로는 잠그지 않는다 — 3 만들기가 들어올 때 다시 읽고 [만들기]를 잠근다(§3.4 ⑤ 그대로). 분석 중에는 둘 다 잠금.
 - **변수 읽기:** 2 미리보기 목록에 들어올 때마다(분석 끝 · 불러오기 · 단계 줄 · [‹ 2 미리보기] · 도구 목록이나 다른 탭에서 2로 다시 들어올 때 — 하위 화면에서 돌아올 때는 빼고) `CG_MAP_READ`를 한 번 보낸다(옛 5단계 진입과 같음 · 읽기만). 실패하면 `#cgStatus2`에 오류 상자 `cg.err.mapRead` · [다시 시도](§3.4 ② 그대로).
 - **`#cgStatus2` 한 자리의 우선순위:** 분석 오류(다시 분석 실패 · 저장 실패) > 계획 저장 실패(§3.2 ⑧ 3 — 옛 `#cgStatus3` · `#cgStatus4`를 여기로) > 변수 읽기 실패 > 불러옴 띠. 앞의 것이 있으면 뒤의 것은 그리지 않고, 앞 상자가 사라지면 다시 그린다. 상자가 있는 동안 [다시 시도]가 유일한 주 버튼(C-D14 — [3 만들기 →]은 보조 모양). 하위 화면(탭 · 분석 자세히 · 받을 수 없는 묶음)도 같은 자리 `#cgStatus2`를 쓴다. 불러옴 띠는 하위 화면에 들어가거나 다른 단계로 가거나 [다시 분석]을 누르면 지운다.
 
@@ -699,7 +699,7 @@ Instance Swap
 - **추천 Set** = `kind === 'set'`(이름 · 근거로 축이 정해진 묶음 — 축 없음 · 충돌 · 분석 중 바뀜 묶음은 아님)이고 지금 입력 그대로 받기 검사(`validateDraft`)를 통과하고 찾은 조합이 2개 이상인 묶음(검사를 통과한 `set` 묶음은 조합 수 = 멤버 수 ≥ 2라 사실상 늘 참 — 방어용 조건). 같은 조합 멤버가 여럿이라 "쓸 멤버"를 골라야 하는 묶음은 검사를 통과하지 못하므로 추천이 아니다.
 - **추천 계획** = 바탕 계획(기본 `initPlan`) 위에 추천 Set마다 목록 켜기와 같은 동작(`takeDraft` + 찾은 조합 전체 — §3.7 ③ "켜기", 지금 `preview.ts`의 `turnOnSet`)을 한 계획. 새 순수 함수 `recommendPlan(snapshot, analysis, base = initPlan(snapshot, analysis))` — `preview.ts`에 둔다(`validate.ts`가 `plan.ts`를 읽으므로 `plan.ts`에 두면 서로 읽게 됨). 추천 여부는 바탕 계획의 입력값 그대로 받기 검사를 돌려 정한다. 단일 Component · 축 없음 묶음은 켜지 않는다. 강제 의존 단위는 지금처럼 켠 단위를 따라 3 만들기에서 더해진다(§3.3 ②).
 - **언제:** (ㄱ) 새 분석 끝(`CG_ANALYSIS`) — code가 분석과 함께 저장하는 계획(지금 `initPlan`)을 `recommendPlan`으로 바꾸고, 화면도 같은 함수로 계획을 만든다(저장 = 화면, 저장 실패 규칙 §3.2 ⑧ 그대로). (ㄴ) 불러오기(`CG_LOADED`)에서 쓸 계획(계획 기록 — `analysisVersion`이 다르거나 없으면 `initPlan`, §3.2 ⑧ 4)이 **켜고 끈 것이 없는 계획**(`planTouched === false` — B.137 전 분석의 빈 계획 포함)이면 그 계획을 바탕으로 `recommendPlan(snapshot, analysis, 그 계획)`을 쓴다(켜기만 더함 — 켜지 않고 고친 축 · 값 이름 · 기본 · 쓸 멤버는 그대로). 이때 `savedPlan` = 불러온 계획 · `plan` = 추천 계획 · `analysisVersion`을 넣은 **뒤에** `persist()`(바뀐 것이 없으면 — 추천 0 — 보내지 않음). 켜고 끈 것이 있는 계획은 그대로(지금 `normalizeLoaded`). (ㄷ) 다시 분석 — (ㄱ)과 같다.
-- **다시 분석 확인(§3.2 ⑥ 바꿈):** `planTouched === false`이거나 지금 계획이 **그 분석의 추천 계획(`recommendPlan(snapshot, analysis)`)과 같으면** 묻지 않는다(추천만 켜진 상태는 "정한 것이 없음"). 같음 = 결정 칸(`drafts`의 state · 축 · 값 이름(Origin 포함) · 기본 · 쓸 멤버 · `taken`(그 안 `version` 제외) · `pickSets` · `pickSingles` · `props` · `maps` — `undefined` ≡ `{}`)이 같음. 계획의 `version`은 보지 않는다. 그래서 꺼진 줄의 이름만 고쳐도 추천이 있는 분석이면 "추천과 다름"이라 묻고, 추천이 0이고 켜고 끈 것도 없으면 묻지 않는다(지금 `planTouched`와 같음) — 의도한 차이(추천이 있으면 고친 이름도 잃지 않게 묻는다). 확인한 뒤(⑥) 화면 메모리의 계획은 `initPlan`이 아니라 `recommendPlan(지금 결과)`로 둔다(새 분석이 실패해도 다음 [다시 분석]에서 다시 묻지 않도록 — 지금 screen.ts의 확인 뒤 `initPlan` 자리).
+- **다시 분석 확인(§3.2 ⑥ 바꿈 · B.163 §3.12 CG63-D5부터 1 분석 [Analyze]와 ⑯ 저절로 다시 분석 판단에만 씀 — 2 미리보기 [Refresh]는 묻지 않음):** `planTouched === false`이거나 지금 계획이 **그 분석의 추천 계획(`recommendPlan(snapshot, analysis)`)과 같으면** 묻지 않는다(추천만 켜진 상태는 "정한 것이 없음"). 같음 = 결정 칸(`drafts`의 state · 축 · 값 이름(Origin 포함) · 기본 · 쓸 멤버 · `taken`(그 안 `version` 제외) · `pickSets` · `pickSingles` · `props` · `maps` — `undefined` ≡ `{}`)이 같음. 계획의 `version`은 보지 않는다. 그래서 꺼진 줄의 이름만 고쳐도 추천이 있는 분석이면 "추천과 다름"이라 묻고, 추천이 0이고 켜고 끈 것도 없으면 묻지 않는다(지금 `planTouched`와 같음) — 의도한 차이(추천이 있으면 고친 이름도 잃지 않게 묻는다). 확인한 뒤(⑥) 화면 메모리의 계획은 `initPlan`이 아니라 `recommendPlan(지금 결과)`로 둔다(새 분석이 실패해도 다음 [다시 분석]에서 다시 묻지 않도록 — 지금 screen.ts의 확인 뒤 `initPlan` 자리).
 - **안내(목록 머리 아래 회색):** 켠 **Set**이 1개 이상 → `cg.previewHint` "Sets that are ready are on. Turn off what you don’t need." · 켠 Set이 0개 → `cg.previewHintNone` "Turn on what to create."(단일만 켜져 있어도 이 문구 — 지금처럼 앞 문장에 붙이지 않고 둘 중 하나만).
 - 추천인지 표시하는 꼬리 · 태그는 두지 않는다(켜져 있음 = 추천).
 
@@ -948,7 +948,7 @@ Instance Swap
 - 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 4 — B.138은 2, B.158 아이콘 열쇠 그라데이션 · 이미지 구분으로 3 · ia-v4 §2.27 FX-D3, B.159 사진 · 글 크기 칸 · 기본 카드로 4 — §3.11 ⑨)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
 - 불러온 답이 `stale`이고 **다시 분석 확인이 필요 없으면**(B.137 `needsReanalyzeConfirm` = 거짓 — 켜고 끈 것이 없거나 추천과 같음, §3.8 ①) UI는 옛 결과를 보이지 않고 그 Frame을 바로 다시 분석한다(1단계 분석 중 → 2 미리보기). 계획을 비우는 확인 규칙(CG7b-D1)과 같은 선이다 — 잃을 결정이 없을 때만 묻지 않는다.
 - 결정이 있으면(추천과 다름) 지금처럼 옛 결과 + `cg.loadedStale` 띠만(확인 창 · 띠 안 단추 없음 — 2026-12-22 사용자 카드 「지금처럼 띠만」). 쓰기 잠금 중이면 저절로 하지 않고 띠만.
-- 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".
+- 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」 · 누르면 무엇을 분석하는지는 B.163 §3.12): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".
 
 **⑰ 아이콘 크기 그대로(2026-12-22 실기 D6 fail 두 번 — 37f22a1: 방패 · 돼지 66.67 → 55.56 · ea9bb30: 달력 55.56 → 66.67)**
 - **실제 Figma 재현(빈 파일, 세 카드 같은 모양 · 2026-12-22):** ① Icon 자리에 Swap 속성 참조를 붙이면 모든 Variant의 Icon이 기본 Icon(달력)과 **그 크기(55.56)**로 바뀐다. ② Set 안에서 한 Variant의 Icon을 `swapComponent`하면 **모든 Variant가 함께 바뀐다**(메인은 Variant끼리 하나 — ea9bb30이 마지막 돼지로 모두 바꿔 달력까지 66.67이 된 원인). ③ Variant마다 `resize`는 따로 된다. ④ 적용 Instance 안쪽 Icon Instance의 `resize`는 오류 없이 **무시**된다. ⑤ Instance에서 Icon 값을 바꿔도(`setProperties`) 크기 · 자리는 그대로.
@@ -1148,6 +1148,77 @@ Instance Swap
 
 **⑬ 실기 확인(Figma 데스크톱 · test 파일 Frame 13–16 · container 1–4)** — ① 분석 → 두 묶음 모두 swap · 꼬리("Swap Icon" · "Photos per instance") ② 하위 화면: Frame 13 × 4 = Swap Icon · Text Title · Text Body / container 2 × 4 = Text 줄 + 사진 부분 · 두 묶음 모양 바뀜 줄 ③ 3 만들기 → Component 하나씩(+ Icon 3) ④ 4 적용 → 여덟 카드 모두 Instance · 원래 아이콘 · 사진(crop) · 글 · Frame 14–16 작은 글이 원본처럼 왼쪽 정렬 · Frame 16은 166 폭 · container 3 제목 86 폭(두 줄인지) · container 1 사진 자리 −60 · 모양 바뀜 줄과 실제가 같은지 · 부모 정렬 때문에 옆 카드 · Frame 16 자리가 어떻게 움직이는지 ⑤ Instance 안 보통 Frame · TEXT 크기를 Figma가 정말 덮어쓰지 못하는지(⑥ 전제) ⑥ [원본 되돌리기]로 여덟 장 모두 돌아오는지.
 
+### 3.12 B.163 2 미리보기 [Refresh]가 고른 Frame을 분석 (2026-12-24 사용자 결정 CG63-D1–CG63-D5)
+
+**왜:** 2026-12-24 실기 — 캔버스에서 Frame 19 · 33을 골랐는데 2 미리보기 목록은 예전에 분석한 "Flightin website(원본)"의 결과였고, [Refresh]도 그 Frame을 다시 읽었다(지금 `screen.ts`의 `btnCgReanalyze` = `result.snapshot.rootId`). 사용자 「내가 선택한 프레임에서 나온 컴포넌트 목록이 아니다」. 대략 시안 `/mnt/project-files/b163/rough/b163-rough.png`.
+**범위:** 「2 미리보기」 **목록**의 [Refresh]가 분석할 Frame · 아래 고정 줄의 안내 한 줄 · [Refresh] 앞 확인 창. 1 분석 화면 · 분석 규칙 · 계획 모양 · 저장 열쇠(§3.2 ⑧) · 3 만들기 · 4 적용은 바꾸지 않는다. 새 메시지 없음(`CG_PEEK` · `CG_ANALYZE`를 그대로 씀). 시기: 1.0.0 게시 전, B.159 병합 다음(2026-12-24 사용자 A).
+
+**결정(2026-12-24 사용자):**
+- **CG63-D1(A)** 캔버스에서 **Frame 하나**를 골랐고 그 Frame이 지금 분석한 Frame(`result.snapshot.rootId`)과 **다르면**, 2 미리보기의 [Refresh]는 **고른 Frame**을 분석한다. 선택 없음 · 여럿 · Frame 아님 · 분석한 Frame 그 자체를 고름이면 지금처럼 분석해 둔 Frame을 다시 읽는다.
+- **CG63-D2** 고를 때마다 저절로 분석하지 않는다(CG6-D3 그대로). 누르기 전까지 2 미리보기 목록 · 계획은 그대로다. 다시 열면 마지막 분석을 불러온다(§3.2 ⑧ 4 그대로).
+- **CG63-D3(Q1 A)** 분석한 Frame **안쪽**의 Frame(예: 카드 하나)을 골라도 CG63-D1과 같다 — 그 안쪽 Frame을 분석한다(따로 막거나 묻지 않음).
+- **CG63-D4(Q2 A)** 고른 Frame이 레이어 2,000개를 넘으면(`CG_PEEK` 이유 `tooMany`) 안내 줄로 너무 커서 분석할 수 없다고 알리고, [Refresh]는 지금 분석을 다시 읽는다.
+- **CG63-D5(확인 창 없음)** 2 미리보기의 [Refresh]는 계획이 추천과 달라도 **확인 창 없이 바로 분석**한다(같은 Frame이든 다른 Frame이든). §3.2 ⑥ · §3.8 ① "다시 분석 확인"을 [Refresh]에서만 없앤다. **1 분석의 [Analyze] 앞 확인 창은 그대로다**(사용자가 바꾸지 않음 — 두 단추가 다르게 동작하는 것은 의도). 대략 시안의 새 확인 문구(`cg.reanalyzeConfirmOther`)는 쓰지 않는다.
+
+**① [Refresh]가 분석할 Frame(순수 판정)**
+- 대상 = `refreshTarget(peek, rootId)` — 새 순수 함수(`src/component/preview.ts`). `peek`은 마지막 `CG_PEEK_RESULT`(`{ frame? ; reason? }`), `rootId` = `result.snapshot.rootId`.
+  | 지금 선택(`CG_PEEK`) | 대상 | 안내 줄(②) |
+  |---|---|---|
+  | `frame`이 있고 `frame.id !== rootId` | `frame.id`(고른 Frame) | `cg.refreshTarget` |
+  | `frame`이 있고 `frame.id === rootId` | `rootId` | 없음 |
+  | 이유 `tooMany` | `rootId` | `cg.refreshTooLarge` |
+  | 이유 `none` · `multi` · `notFrame` · `error` · 아직 읽지 않음(`peek === null`) | `rootId` | 없음 |
+- 돌려주는 값 `{ id: string; frame: CgPeekFrame | null; note: 'other' | 'tooLarge' | null }`. 단추를 누를 때와 고정 줄을 그릴 때 **같은 함수**를 쓴다(보이는 줄과 누른 결과가 늘 같음).
+- `tooMany`는 `peekSelection`이 Frame 정보를 주지 않으므로(`read.ts` — id 없음) 그 Frame이 분석한 Frame 자신인지 알 수 없다. 분석한 Frame이 그 뒤 2,000개를 넘게 커진 경우에도 줄은 `cg.refreshTooLarge`이고 [Refresh]는 그 Frame을 다시 읽어 지금처럼 `cg.err.tooMany` 오류 상자가 뜬다(한계 — 결정대로 둠).
+- 고른 Frame이 다른 페이지에 있을 수는 없다(`figma.currentPage.selection`만 읽음). 분석한 Frame이 다른 페이지에 있으면 지금처럼 id로 다시 읽는다.
+
+**② 아래 고정 줄의 안내 한 줄(대략 시안 ①)**
+- 자리: 2 미리보기 **목록**의 아래 고정 줄(`#cgFoot2` — 요약 · [Refresh] · [3 Create →]이 있는 `.sub-foot` 줄) **바로 위**. 고정 줄은 창에 `position: fixed`인 가로 flex 줄이라 그 안에 넣지 않는다. 대신 `ui.html`에서 `#cgStatus2`와 새 `<div id="cgRefreshNote">`를 **sticky 감싸개 하나** `#cgDock2`에 넣는다(순서: `#cgStatus2` 위 · `#cgRefreshNote` 아래). 감싸개 = 지금 `#cgStatus2:not(:empty)`의 sticky 규칙을 옮긴 것으로, **자식이 보일 때만** 붙인다 — `#cgDock2:has(> #cgStatus2:not(:empty), > #cgRefreshNote:not([hidden])) { position: sticky; bottom: calc(53px + var(--app-bar-h)); z-index: var(--z-sticky); background: var(--color-background-primary); padding-bottom: var(--space-2); }`(`:has`는 `ui.html`에서 이미 씀)(페이지와 같은 색 — 아래 목록 글자가 비치지 않게. 테두리 · 둥근 모서리 · 다른 배경색 없음 → 카드 아님). 둘 다 보이지 않으면 sticky가 아니고, 지금처럼 흐름 안에 빈 `.status`의 높이만 남는다(지금 화면과 같음). `#cgStatus2`의 sticky 규칙은 감싸개로 옮기므로 `#cgStatus2` 자신에서는 뺀다(`#cgStatus7` · `#cgStatus8`은 그대로). 줄 `#cgRefreshNote` = 회색 작은 글 한 줄, 앞에 ↻ 아이콘([Refresh]와 같은 Lucide `refresh-cw`), 위아래 `--space-2`, 한 줄 말줄임 · 전체 글은 `title`. 감싸개는 sticky라 문서 흐름 안에 자리를 차지하므로 목록 끝 줄이 가리지 않는다.
+- 글: `note === 'other'` → `cg.refreshTarget` "Refresh will analyze the selected frame “{name}”"(name = `frame.name`) · `note === 'tooLarge'` → `cg.refreshTooLarge` "The selected frame is too large to analyze · Refresh updates the current analysis" · `null` → 줄을 숨김(`hidden` — 자리도 없앰. 지금 화면과 같음).
+- 하위 화면(단위 · 분석 자세히 · 받을 수 없는 묶음)에서는 [Refresh]가 없으므로 줄도 숨긴다. 분석 중(`analyzeReq && analyzeSlot === 'cgStatus2'` — 단추 글 "Analyzing…")에는 숨긴다. 쓰기 잠금으로 [Refresh]가 잠겨도 줄은 보인다(알림일 뿐).
+- `#cgStatus2`(오류 · 불러옴 띠)와는 따로다 — 우선순위 표(§3.7 ③)에 넣지 않고 둘이 함께 보일 수 있다. 불러옴 띠 `cg.loadedStale` "… Refresh to update."와 줄이 함께 보이면 [Refresh]의 대상은 **줄을 따른다**(고른 Frame — 불러온 Frame 기록은 성공 뒤 지워짐, §3.2 ⑧ 1). 띠 문구는 그대로 둔다.
+- 접근성: 줄이 보일 때 `btnCgReanalyze`에 `aria-describedby="cgRefreshNote"`, 숨기면 뺀다(스크린 리더가 무엇을 분석하는지 읽음).
+- 쓰기 잠금 중에는 선택 읽기가 미뤄져(`peekDeferred`) 줄이 잠금 전 선택 기준일 수 있다(그동안 [Refresh]도 잠김 — 동작은 틀리지 않음). 잠금이 풀리면 다시 읽어 고친다(한계).
+- 분석이 끝나면 머리가 새 Frame 이름(`cg.pvHead`)으로 바뀌고, 고른 Frame = 분석한 Frame이 되어 줄은 사라진다.
+
+**③ 선택 읽기를 2 미리보기에서도(코드 빈틈)**
+- 지금 `peekNow()`는 `step === 1`일 때만 `CG_PEEK`를 보낸다. 2 미리보기 **목록**(`step === 2 && view2 === 'list'`)에서도 보낸다 — 들어올 때(`enter` · 단계 줄 · 분석 끝 — 성공 `CG_ANALYSIS` · 실패 `ERROR` 모두(분석 중에 바뀐 선택은 보내지 않았으므로 끝나면 다시 읽음) · 불러오기 · 하위 화면에서 목록으로 돌아올 때) · 선택이 바뀔 때(`SELECTION_STATE` → `reread`) · 쓰기 잠금이 풀릴 때(`peekDeferred`, 지금 규칙 그대로). 조용한 읽기(진행 테두리 밖 — §3.1 그대로)이고 파일을 바꾸지 않는다.
+- 답이 오면 `renderFoot2`가 줄 · 대상을 고쳐 그린다. 1단계 화면 줄(§3.1 ③)과 같은 `peek`을 쓴다. 1단계에만 쓰던 처리(오류 상자 Frame 비교 `errFrameId`)는 그대로 1단계 오류 상자에만 쓴다.
+- 분석 중에는 보내지 않는다(지금 `analyzeReq` 조건 그대로).
+
+**④ [Refresh]를 누르면(§3.7 ③ 고정 줄 · §3.9 ⑯ 단추 바꿈)**
+1. 잠김(`aria-disabled` — 쓰기 잠금 · 분석 중)이면 아무 일 없음(그대로).
+2. `t = refreshTarget(peek, rootId)`. 계획 확인 창은 띄우지 않는다(CG63-D5).
+3. 4 적용 되돌림 대상이 있으면(`revertable8() > 0`) 지금처럼 `cg.applyLeaveAsk` 확인 창 "After leaving, you can't restore this here" [취소] [계속]을 거친다(이 창은 계획이 아니라 적용 되돌리기를 잃는 것을 묻는 것이라 남긴다 — 본문에 `cg.reanalyzeConfirm`을 붙이지 않음).
+4. `analyze(t.id, 'cgStatus2', null)` — 새 `reqId`로 `CG_ANALYZE`. `clearPlan`은 지금 규칙대로 "지우기 남음" 표시가 켜져 있을 때만 싣는다(§3.2 ⑧ 2 — [Refresh]는 표시를 켜지 않는다. 아래 ⑤).
+5. 분석이 끝나면(`CG_ANALYSIS`) 지금처럼 결과 · 계획(`recommendPlan`) · 머리를 바꾸고 2 미리보기 목록에 남는다. 다른 Frame이면 `code.ts`가 저장에 성공한 뒤 같은 파일 이름의 다른 Frame 기록(앞 Frame의 분석 · 계획)을 지운다(§3.2 ⑧ 1 · 2 그대로).
+
+**⑤ 계획 · 저장(확인 창이 없으므로)**
+- [Refresh]는 화면 메모리 계획을 미리 비우지 않고 "지우기 남음"(`pendingClear`)도 켜지 않는다. 분석이 **성공**하면 새 계획(추천)이 메모리 · 저장소의 앞 계획을 바꾼다(같은 Frame = 새 `analysisVersion`의 계획 기록, 다른 Frame = 앞 Frame 기록 지움). 분석이 **실패**하면(오류 · 저장 실패 · 거절) 화면의 결과 · 계획은 그대로다. 저장소는 `store.saveAnalysis`가 **계획 열쇠를 먼저**, 분석 열쇠를 나중에 쓰므로(§3.2 ⑧ 2), 분석 쓰기만 실패하면(`cg.err.save`) 같은 Frame의 저장된 계획이 새 버전 추천 계획으로 덮였을 수 있다(다른 Frame이면 짝 없는 새 계획 열쇠만 남음 — 쓰이지 않고 다음 분석 저장 성공 · 계획 비우기(`clearPlans`) 때 지워짐). 그래서 2 미리보기에서 보낸 분석(`analyzeSlot === 'cgStatus2'` — [Refresh] · 오류 상자 [Try again])에 `ERROR`가 오면 UI는 `savedPlan = null`로 두고 `persist()`를 한 번 불러 **지금 계획을 다시 저장**한다(`code.ts`의 마지막 분석 버전은 실패 때 바뀌지 않으므로 앞 `analysisVersion`의 계획 쓰기가 받아들여짐 — §3.2 ⑧ 2 "계획 변경"). 이 다시 저장이 실패하면 지금 규칙대로 `cg.err.planSave` 상자(우선순위는 분석 오류가 앞 — §3.7 ③). 이렇게 하면 실패로 잃는 것이 없다. 저장 전에 난 오류(분석 오류 · 너무 큼 · 분석 중 바뀜)에도 이 쓰기 한 번이 나가지만 해는 없다.
+- "지우기 남음"(`pendingClear`)이 이미 켜져 있으면(1 분석 [Analyze] 확인 뒤 분석이 실패하고 2로 온 경우) [Refresh]도 지금 규칙대로 `clearPlan: true`를 싣는다(§3.2 ⑧ 2). 메모리 계획은 그 확인 때 이미 추천이므로, 실패 뒤 다시 저장도 추천 계획을 쓴다.
+- **한계(사용자 결정대로 둠):** [Refresh]를 누르면 2 미리보기에서 고친 것(켜고 끈 것 · 축 · 값 이름 · 기본 · 쓸 멤버 · 조합 · 속성 · 매핑)이 묻지 않고 지워진다(분석 성공 때). 실수로 눌러도 되돌릴 수 없다. 다른 Frame으로 바뀌면 앞 Frame의 분석 기록도 지워져, 앞 Frame으로 돌아가려면 그 Frame을 골라 다시 분석해야 한다(큰 Frame은 몇 초 걸림 — perf 측정 3–10초). 1 분석의 [Analyze]는 지금처럼 묻는다.
+
+**⑥ 오류 상자 [Try again](§3.1 ④ · §3.7 ③ 바꿈)**
+- 2 미리보기 `#cgStatus2`의 분석 오류 상자 [Try again]은 지금 `result.snapshot.rootId`로 간다. **마지막으로 [Refresh]가 보낸 대상 id**(`retry2Id` — `analyze(…, 'cgStatus2', …)`가 보낼 때 기억)로 바꾼다. 그래서 다른 Frame 분석이 실패하면 [Try again]도 그 Frame을 다시 분석한다. 기억한 값이 없으면(옛 경로) `rootId`.
+- [Try again]은 지금처럼 확인 없이 분석한다(새 `reqId` · `pendingClear` 규칙 그대로). 실패하면 위 ⑤의 계획 다시 저장도 [Refresh]와 같다. [Try again]은 **실패한 대상 그대로**다 — 실패 뒤 다른 Frame을 고르면 줄은 새 Frame을 가리키지만 [Try again]은 실패한 Frame으로 간다(의도: 오류 상자는 그 실패에 대한 것). 새 Frame을 분석하려면 [Refresh]. 실패한 Frame이 지워졌으면 [Try again]은 계속 실패한다(지금 [다시 분석] 실패와 같음).
+- 다른 Frame 분석이 실패한 동안 머리 · 목록은 앞 Frame 그대로이고 안내 줄(②)도 선택 그대로 보인다.
+
+**⑦ 그대로인 것**
+- 1 분석 화면 · [Analyze] · 그 앞 확인 창(§3.2 ⑥ · §3.8 ① — `guardAnalyze`).
+- 다시 열 때 불러오기(§3.2 ⑧ 4) · 불러온 분석이 다를 때 띠(§3.9 ⑮) · 저절로 다시 분석(§3.9 ⑯ — 불러온 Frame(`l.snapshot.rootId`)을 다시 읽음, 지금 선택은 보지 않음 · 확인 조건 `needsReanalyzeConfirm` 그대로).
+- 분석 규칙 · 레이어 상한 2,000 · 저장 열쇠 · 다른 Frame 기록 지우기 · 3 만들기 · 4 적용의 규칙. 새 분석이 성공하면 3 · 4 결과는 지금처럼 비워진다(`CG_ANALYSIS` — 생성 중이 아니면 `mode7 = 'approve'` · `outcome = null` · `drop8()`).
+- 새 결과가 오면 스크롤 · 포커스 · 접기 상태는 지금 같은 Frame [Refresh]와 같다(목록 첫 줄 포커스 `focusList` · 두 칸 상자 안쪽 스크롤 맨 위 · 펼침 기억 비움 — 다른 Frame이어도 따로 다루지 않음).
+
+**⑧ 새 · 바뀌는 문구(i18n)**
+| 키 | 영어 | 비고 |
+|---|---|---|
+| `cg.refreshTarget` | Refresh will analyze the selected frame “{name}” | 새로 |
+| `cg.refreshTooLarge` | The selected frame is too large to analyze · Refresh updates the current analysis | 새로 |
+| `cg.reanalyzeConfirm` | Refreshing clears what you set in Preview | 그대로 — 이제 1 분석 [Analyze] 확인 창에서만 쓴다(글 고치지 않음 · [Refresh]에서는 안 씀). 확인 단추 글 `cg.reanalyze` "Refresh"도 그대로 |
+
+**⑨ 테스트(구현 때)**
+- 단위(`refreshTarget`): 다른 Frame → 그 id · 'other' / 같은 Frame → rootId · null / `tooMany` → rootId · 'tooLarge' / none · multi · notFrame · error · null → rootId · null.
+- 흐름 검사(`verify-bind-flow`): ① 분석 뒤 다른 Frame을 고르면 줄이 보이고 [Refresh] → 그 Frame의 `CG_ANALYZE`, 확인 창 없음 · 머리 바뀜 · 줄 사라짐 ② 같은 Frame · 선택 없음 · 여럿 → 줄 없음 · rootId로 분석 ③ `tooMany` → 줄 `cg.refreshTooLarge` · rootId ④ 계획이 추천과 달라도 [Refresh]는 확인 창 없이 분석 · 1 분석 [Analyze]는 확인 창 ⑤ 다른 Frame 분석 실패 → 목록 그대로 · [Try again]이 그 Frame으로 ⑥ 4 적용 되돌림이 있으면 `cg.applyLeaveAsk`만 뜸 ⑦ 하위 화면 · 분석 중에는 줄 숨김.
 
 ## 4. 데이터 모델
 
