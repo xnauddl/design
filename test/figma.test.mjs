@@ -10003,7 +10003,7 @@ test('다크 재정의 2 — DK-D20 갱신: scale 표시는 값이 표시와 같
   assert.equal(r.changed, true);
 });
 
-test('다크 D-T2 — 다시 누름 표: Dark 직접 바꿈(k · user) · Light 바뀜(n) · 나중에 만든 역할(Dark = Light → n) · 기록 없이 Dark ≠ Light(k) · 사용자 Global을 가리키는 역할은 대상 아님', async () => {
+test('다크 D-T2 — 다시 누름 표: Dark 직접 바꿈(k · user) · Light 바뀜(n) · 나중에 만든 역할(Dark = Light → n) · 기록 없이 Dark ≠ Light(k) · 사용자 팔레트를 가리키는 역할도 대상(B.154 DU-D1)', async () => {
   const f = darkFixture();
   const g0 = f.mkGlobal('color/gray/0', '#ffffff');
   const g900 = f.mkGlobal('color/gray/900', '#101828');
@@ -10014,7 +10014,7 @@ test('다크 D-T2 — 다시 누름 표: Dark 직접 바꿈(k · user) · Light 
   uv.setValueForMode(userCol.defaultModeId, hexToRgb('#0000ff'));
   f.role('color/text/link', uv);
   let r = await generateDarkMode();
-  assert.equal(r.targets, 2, '사용자 Global을 가리키는 역할은 대상 아님');
+  assert.equal(r.targets, 3, '사용자 팔레트(값 하나짜리 계층 1)를 가리키는 역할도 대상(B.154 DU-D1)');
   const d = f.sd();
   // Dark 직접 바꿈
   a.setValueForMode(d, f.al(g900));
@@ -14803,28 +14803,29 @@ test('B.104 UA-D1 대상 — 사용자 Global 계층만 · 플러그인 Global �
   f.roleBoth('color/text/theme', tv); // ⑤ 모드마다 값이 다름
   const direct = f.figma.variables.createVariable('color/text/raw', f.semantic, 'COLOR');
   direct.setValueForMode(f.SL, hexToRgb('#333333'));
-  const ts = collectUserAliasTargets(...(await uaCols(f.figma)));
+  // B.154 DU-D11 — Light 방향은 [Create Dark]가 맡아 기본 모음에서 빠지고, { all: true }에서만 보인다.
+  assert.deepEqual(collectUserAliasTargets(...(await uaCols(f.figma))), []);
+  const ts = collectUserAliasTargets(...(await uaCols(f.figma)), { all: true });
   assert.deepEqual(ts.map((x) => x.r.name), ['color/icon/subtle']);
   assert.equal(ts[0].dir, 'light');
 });
 
-test('B.104 밝은 기준 — Dark만 다크 규칙 · 하한 · 기록 user · n · 다시 누르면 0 · 칸이 같아져도 n에 안 듦(UA-D9)', async () => {
+test('B.154 DU-D11 밝은 기준 — [Match aliases]는 0 · [Create Dark]가 사용자 팔레트 역할의 Dark를 사용자 팔레트 후보로 채움(기록 calc · 팔레트 그대로)', async () => {
   const f = uaFixture();
   const g4 = f.mkBase('base/gray-400', '#9ca3af');
   f.mkBase('base/dark', '#61666d'); // 규칙 7 목표 #61666D(3.01)와 ΔE 0 → 사용자 팔레트
   const g = f.mkGlobal('color/gray/0', '#ffffff');
   f.role('color/background/default', g, { mode: f.SD, value: f.al(g) });
   const r = f.roleBoth('color/icon/subtle', g4);
-  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 1);
-  const res = await fixUserAliases();
-  assert.deepEqual([res.written, res.added, res.error], [1, 0, undefined]);
+  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 0, 'Light 방향은 [Match aliases]가 맡지 않음');
+  const res = await generateDarkMode();
+  assert.equal(res.error, undefined);
   assert.equal(f.nameOf(r.valuesByMode[f.SL]), 'base/gray-400', 'Light 그대로');
-  assert.equal(f.nameOf(r.valuesByMode[f.SD]), 'base/dark');
-  assert.equal(readDarkPick(r)[f.SD].by, 'user');
-  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 0);
-  // 칸을 다시 같게 만들어도 기록 user면 n에 안 듦
-  r.setValueForMode(f.SD, f.al(g4));
-  assert.equal(countUserAliasFix(...(await uaCols(f.figma))), 0);
+  assert.equal(f.nameOf(r.valuesByMode[f.SD]), 'base/dark', '사용자 팔레트 후보가 먼저(UA-D5 순서)');
+  assert.equal(readDarkPick(r)[f.SD].by, 'calc');
+  assert.equal(rgbToHex(g4.valuesByMode[f.B]), '#9ca3af', '사용자 팔레트 값 그대로');
+  const again = await generateDarkMode();
+  assert.equal(again.filled, 0, '다시 누르면 0');
 });
 
 test('B.104 어두운 기준([Light 만들기] 표시) — Light ← Light 규칙 · Dark ← U · subtle은 default보다 옅게(UA-D10) · 새 스텝 표시', async () => {
@@ -15540,4 +15541,232 @@ test('B.153 applyPaletteSemantics — 미리보기는 쓰지 않음 · 만듦(�
   assert.equal(textBrand.valuesByMode[sem.defaultModeId].id, g('color/violet/500').id);
   assert.equal(textBrand.valuesByMode[dk].id, g('color/gray/900').id); // 직접 고른 Dark는 그대로
   assert.equal(layerRole.valuesByMode[sem.defaultModeId].id, g('color/gray/50').id); // kept — 그대로
+});
+
+/* ---------- B.154 Dark 대상 넓히기(ia-v4 §2.23 DU-D1–DU-D12) ---------- */
+const B154 = await import('../dist/figma-lib.mjs');
+const { useOfRoleName: useOf154, readAsOfRoleName, isInverseRoleName: inv154 } = await import('../dist/pure.mjs');
+const listOf = async (figma) => B154.darkList(await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync());
+/** 사용자 팔레트(표시 없는 계층 1 컬렉션)만 있는 파일 — 플러그인 Global 없음. */
+function paletteOnlyFixture() {
+  const figma = installFigma();
+  withRoot(figma);
+  const semantic = figma.variables.createVariableCollection('Semantic');
+  semantic.setPluginData('dsl.owned', 'semantic');
+  const SL = semantic.defaultModeId;
+  const pal = figma.variables.createVariableCollection('Primitives');
+  const P = pal.defaultModeId;
+  const mkPal = (name, hex) => {
+    const v = figma.variables.createVariable(name, pal, 'COLOR');
+    v.scopes = ['ALL_FILLS'];
+    v.setValueForMode(P, hexToRgb(hex));
+    return v;
+  };
+  const al = (v) => figma.variables.createVariableAlias(v);
+  const role = (name, val) => {
+    const v = figma.variables.createVariable(name, semantic, 'COLOR');
+    v.setValueForMode(SL, val && val.id ? al(val) : val);
+    return v;
+  };
+  const byId = (id) => figma._state.variables.find((v) => v.id === id);
+  const darkOf = (r) => {
+    const m = B154.darkModeOf(semantic);
+    return m && m !== 'pending' ? r.valuesByMode[m.modeId] : undefined;
+  };
+  return { figma, semantic, SL, pal, P, mkPal, al, role, byId, darkOf };
+}
+
+test('B.154 DU-D2 쓰임 읽기 — 대소문자 · 흔한 낱말 · 모름 · readAs · Inverse 대문자', () => {
+  const ex = {
+    'color/background/default': 'background',
+    'color/Background/default': 'background',
+    'bg/default': 'background',
+    'brand/bg/primary': 'background',
+    'color/Text/Primary': 'text',
+    'color/text': 'text',
+    'color/surface/raised': 'background',
+    'color/fg/muted': 'text',
+    'color/stroke/default': 'border',
+    'color/Primary': undefined,
+    'brand/primary': undefined,
+    'color/Blue/500': undefined,
+  };
+  for (const [n, u] of Object.entries(ex)) assert.equal(useOf154(n), u, n);
+  assert.equal(readAsOfRoleName('color/background/default'), undefined, '플러그인 모양은 안내 없음');
+  assert.equal(readAsOfRoleName('color/Background/default'), 'background');
+  assert.equal(readAsOfRoleName('bg/default'), 'background');
+  assert.equal(readAsOfRoleName('color/text'), 'text', '두 마디는 안내');
+  assert.equal(inv154('color/Background/Inverse'), true);
+  assert.equal(inv154('color/background/inverse'), true);
+});
+
+test('B.154 DU-D1 사용자 팔레트만 · 플러그인 Global 없음 — Dark 모드 남고 채움 · 팔레트 값 · 이름 그대로 · 다시 누르면 0', async () => {
+  const f = paletteOnlyFixture();
+  const w = f.mkPal('white', '#ffffff');
+  const ink = f.mkPal('ink', '#111827');
+  const bg = f.role('color/background/default', w);
+  const fg = f.role('color/text/default', ink);
+  const r = await B154.generateDarkMode();
+  assert.equal(r.error, undefined);
+  assert.equal(r.targets, 2);
+  assert.equal(r.filled, 2);
+  assert.ok(B154.darkModeOf(f.semantic) && B154.darkModeOf(f.semantic) !== 'pending', 'Dark 모드를 지우지 않음');
+  assert.ok(f.darkOf(bg)?.id && f.darkOf(bg).id !== w.id, 'background Dark는 다른 변수');
+  assert.ok(f.darkOf(fg)?.id && f.darkOf(fg).id !== ink.id);
+  assert.equal(rgbToHex(w.valuesByMode[f.P]), '#ffffff');
+  assert.deepEqual(f.pal.modes.length, 1, '팔레트 모드 그대로');
+  assert.equal(readDarkPick(bg)[B154.darkModeOf(f.semantic).modeId].by, 'calc');
+  const again = await B154.generateDarkMode();
+  assert.equal(again.filled, 0);
+  assert.equal(await f.figma.variables.getLocalVariablesAsync().then((vs) => vs.filter((v) => v.variableCollectionId === f.pal.id).length), 2, '팔레트에 변수를 더하지 않음');
+});
+
+test('B.154 DU-D4 날 색 — 같은 색 Global 재사용 · 반투명 재사용 · 없으면 새로 · 같은 값이던 Dark 칸도 채움 · raw 수', async () => {
+  const f = darkFixture();
+  f.global.setPluginData('dsl.owned', 'global');
+  f.semantic.setPluginData('dsl.owned', 'semantic');
+  const g0 = f.mkGlobal('color/gray/0', '#ffffff');
+  const veil = f.mkGlobal('color/gray/1000-a8', '#000000', 0.08);
+  f.role('color/text/default', f.mkGlobal('color/gray/900', '#101828'));
+  const D = f.semantic.addMode('Dark');
+  const raw = (name, rgba) => {
+    const v = f.figma.variables.createVariable(name, f.semantic, 'COLOR');
+    v.setValueForMode(f.SL, rgba);
+    v.setValueForMode(D, rgba); // 가져오기처럼 모든 모드에 같은 값
+    return v;
+  };
+  const a = raw('color/background/default', hexToRgb('#ffffff'));
+  const b = raw('color/shadow/default', { ...hexToRgb('#000000'), a: 0.08 });
+  const c = raw('color/border/default', hexToRgb('#4a7b9d'));
+  const r = await generateDarkMode();
+  assert.equal(r.error, undefined);
+  assert.equal(r.raw, 3);
+  assert.equal(a.valuesByMode[f.SL].id, g0.id, '같은 색 Global 재사용');
+  assert.equal(b.valuesByMode[f.SL].id, veil.id, '반투명도 colorKey로 재사용');
+  const made = f.byId(c.valuesByMode[f.SL].id);
+  assert.equal(made.variableCollectionId, f.global.id, '없으면 Global에 새로');
+  assert.equal(rgbToHex(made.valuesByMode[f.L]), '#4a7b9d');
+  assert.notEqual(a.valuesByMode[D].id, g0.id, '같은 값이던 Dark 칸도 채움(서피스)');
+  assert.equal(readDarkPick(a)[D].by, 'calc');
+});
+
+test('B.154 DU-D3 쓰임 모름 — 건너뜀 · skipped 수 · 쓰임 모름뿐이면 targets 0 · Dark 모드 남김 없음', async () => {
+  const f = paletteOnlyFixture();
+  const p = f.mkPal('blue', '#2563eb');
+  const x = f.role('color/Primary', p);
+  const r = await B154.generateDarkMode();
+  assert.deepEqual([r.targets, r.skipped], [0, 1]);
+  assert.equal(x.valuesByMode[f.SL].id, p.id);
+  assert.equal(readDarkPick(x)[Object.keys(x.valuesByMode).find((k) => k !== f.SL)], undefined, '기록 없음');
+  const rows = await listOf(f.figma);
+  assert.deepEqual(rows.rows.map((r) => [r.name, r.kind, r.state]), [['color/Primary', 'unknown', 'skipped']]);
+});
+
+test('B.154 DU-D6 후보 — 하나면 그 모드 · 둘이면 고르기 전(아무것도 안 바뀜) · 고르면 그 모드 · null이면 Dark 더함', async () => {
+  const f = paletteOnlyFixture();
+  const w = f.mkPal('white', '#ffffff');
+  const bg = f.role('color/background/default', w);
+  const dm = f.semantic.addMode('Dark mode');
+  assert.equal(B154.darkModeOf(f.semantic).modeId, dm, '후보 하나');
+  let r = await B154.generateDarkMode();
+  assert.equal(r.error, undefined);
+  assert.equal(f.semantic.modes.length, 2, 'Dark를 새로 만들지 않음');
+  assert.ok(bg.valuesByMode[dm].id !== w.id);
+  const night = f.semantic.addMode('Night');
+  assert.equal(B154.darkModeOf(f.semantic), 'pending');
+  const before = JSON.stringify(bg.valuesByMode);
+  r = await B154.generateDarkMode();
+  assert.equal(r.pickFirst, true);
+  assert.equal(r.targets, 0);
+  assert.equal(JSON.stringify(bg.valuesByMode), before);
+  assert.equal(f.semantic.modes.length, 3);
+  const lr = await B154.generateLightFromDark();
+  assert.equal(lr.pickFirst, true);
+  const list = await listOf(f.figma);
+  assert.equal(list.hasDarkMode, true);
+  assert.deepEqual(list.pick.modes.map((m) => m.name), ['Dark mode', 'Night']);
+  assert.deepEqual(list.rows.map((x) => x.state), ['pending']);
+  assert.equal(countDarkUnfilled(await f.figma.variables.getLocalVariableCollectionsAsync(), await f.figma.variables.getLocalVariablesAsync()), 0, '고르기 전은 띠 수 0');
+  const pr = await B154.pickDarkMode(night);
+  assert.equal(pr.changed, true);
+  assert.equal(f.semantic.getPluginData(B154.DARK_MODE_KEY), night);
+  assert.equal(B154.darkModeOf(f.semantic).modeId, night);
+  const pn = await B154.pickDarkMode(null);
+  assert.equal(pn.changed, true);
+  assert.equal(f.semantic.modes.length, 4);
+  assert.equal(B154.darkModeOf(f.semantic).name, 'Dark', '이름이 Dark인 모드가 먼저');
+});
+
+test('B.154 DU-D8 비교 목록 — 줄 종류 · 컬렉션 · readAs · 날 색 hex · 띠 수(countDarkUnfilled)', async () => {
+  const f = paletteOnlyFixture();
+  const w = f.mkPal('white', '#ffffff');
+  f.role('color/background/default', w);
+  f.role('color/background/raw', hexToRgb('#f4f6fa'));
+  f.role('bg/subtle', w);
+  f.role('color/Primary', w);
+  f.semantic.addMode('Dark');
+  const { rows } = await listOf(f.figma);
+  const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  assert.equal(rows.length, 4, '플러그인 · 팔레트 · 날 색 · 쓰임 모름 모두 줄');
+  assert.deepEqual([by['color/background/default'].kind, by['color/background/default'].col, by['color/background/default'].state], ['palette', 'Primitives', 'none']);
+  assert.deepEqual([by['color/background/raw'].kind, by['color/background/raw'].light.name], ['raw', '#F4F6FA']);
+  assert.equal(by['bg/subtle'].readAs, 'background');
+  assert.deepEqual([by['color/Primary'].kind, by['color/Primary'].state], ['unknown', 'skipped']);
+  const cols = await f.figma.variables.getLocalVariableCollectionsAsync();
+  const vars = await f.figma.variables.getLocalVariablesAsync();
+  assert.equal(countDarkUnfilled(cols, vars), 3, '플러그인 · 팔레트 · 날 색만 셈');
+});
+
+test('B.154 DU-D5 어두운 기준 — 팔레트만이어도 판정 · [Create Light]가 Global 없이 돌고 uaDark 표시 · [Match aliases] 어두운 기준 방향', async () => {
+  const f = paletteOnlyFixture();
+  const d = f.mkPal('night', '#0b0f19');
+  const t1 = f.mkPal('snow', '#f5f5f5');
+  const bg = f.role('color/background/default', d);
+  f.role('color/text/default', t1);
+  const cols = async () => [await f.figma.variables.getLocalVariableCollectionsAsync(), await f.figma.variables.getLocalVariablesAsync()];
+  assert.equal(darkSource(...(await cols())), true);
+  const lr = await B154.generateLightFromDark();
+  assert.equal(lr.error, undefined);
+  assert.equal(bg.getPluginData(UA_DARK_KEY), d.id);
+  assert.equal(darkSource(...(await cols())), false, '표시 뒤 어두운 기준 방향 역할은 판정에서 빠짐');
+  assert.equal(collectUserAliasTargets(...(await cols())).find((x) => x.r.id === bg.id)?.dir, 'dark');
+});
+
+test('B.154 DU-D6 가져오기 — 고르기 전이면 dark · 새 dark/night/dim 세트 줄 Can\'t · 모드 수 그대로 · 다른 세트는 가져옴 · 후보 Night 하나면 겹치는 이름만 rsSameMode', async () => {
+  const figma = installFigma();
+  const sem = figma.variables.createVariableCollection('Semantic');
+  sem.setPluginData('dsl.owned', 'semantic');
+  sem.addMode('Dark mode');
+  sem.addMode('Night');
+  const json = JSON.stringify({
+    global: { color: { gray: { 50: { $value: '#F9FAFB', $type: 'color' }, 900: { $value: '#111827', $type: 'color' } } } },
+    semantic: { bg: { $value: '{color.gray.50}', $type: 'color' }, fg: { $value: '{color.gray.900}', $type: 'color' } },
+    'semantic-dark': { bg: { $value: '{color.gray.900}', $type: 'color' } },
+    'semantic-midnight': { bg: { $value: '{color.gray.900}', $type: 'color' } },
+    'semantic-night': { fg: { $value: '{color.gray.50}', $type: 'color' } },
+  });
+  const { rows, res } = await importAll(true, json);
+  const bad = rows.filter((r) => r.group === 'bad');
+  assert.deepEqual(bad.map((r) => [r.name, r.mode, r.reason.key]).sort(), [['bg', 'dark', 'import.rsPickDark'], ['bg', 'midnight', 'import.rsPickDark']]);
+  assert.equal(sem.modes.length, 3, '모드를 더하지 않음');
+  assert.equal(res.failed.length, 0);
+  const fg = findVar(figma, 'Semantic', 'fg');
+  const nightId = sem.modes.find((m) => m.name === 'Night').modeId;
+  assert.equal(fg.valuesByMode[nightId].id, findVar(figma, 'Global', 'color/gray/50').id, '맞는 후보 세트는 그 모드에');
+  // 후보 Night 하나 + dark · night 세트
+  const f2 = installFigma();
+  const s2 = f2.variables.createVariableCollection('Semantic');
+  s2.setPluginData('dsl.owned', 'semantic');
+  s2.addMode('Night');
+  const json2 = JSON.stringify({
+    global: { color: { gray: { 50: { $value: '#F9FAFB', $type: 'color' }, 900: { $value: '#111827', $type: 'color' } } } },
+    semantic: { bg: { $value: '{color.gray.50}', $type: 'color' }, fg: { $value: '{color.gray.900}', $type: 'color' } },
+    'semantic-dark': { bg: { $value: '{color.gray.900}', $type: 'color' }, fg: { $value: '{color.gray.50}', $type: 'color' } },
+    'semantic-night': { bg: { $value: '{color.gray.900}', $type: 'color' } },
+  });
+  const r2 = await importAll(true, json2);
+  assert.deepEqual(r2.rows.filter((r) => r.group === 'bad').map((r) => [r.name, r.mode, r.reason.key]), [['bg', 'dark', 'import.rsSameMode']]);
+  assert.equal(s2.modes.length, 2);
+  const n2 = s2.modes.find((m) => m.name === 'Night').modeId;
+  assert.equal(findVar(f2, 'Semantic', 'fg').valuesByMode[n2].id, findVar(f2, 'Global', 'color/gray/50').id, '겹치지 않는 dark 줄은 Night에');
 });

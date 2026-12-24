@@ -128,9 +128,9 @@ function darkTargetRaw(x: DarkTargetInput, surfaceRank: number): string | null {
   }
 }
 
-/** R 이름이 inverse인가 — 끝 마디가 `inverse`이거나 `inverse-`로 시작. */
+/** R 이름이 inverse인가 — 끝 마디(소문자로 봄 — B.154 DU-D2)가 `inverse`이거나 `inverse-`로 시작. */
 export function isInverseRoleName(name: string): boolean {
-  const last = name.split('/').pop() ?? '';
+  const last = (name.split('/').pop() ?? '').toLowerCase();
   return last === 'inverse' || last.startsWith('inverse-');
 }
 
@@ -208,10 +208,32 @@ export function oklabDelta(hexA: string, hexB: string): number {
   return Math.sqrt((p.l - q.l) ** 2 + da * da + db * db);
 }
 
-/** Semantic 이름의 쓰임(`color/{쓰임}/…`의 둘째 마디). 그 꼴이 아니면 undefined. */
+/** 쓰임 낱말 표(B.154 ia-v4 §2.23 DU-D2) — 마디 전체가 낱말과 같을 때만(소문자). */
+const USE_WORDS: Readonly<Record<string, string>> = {
+  background: 'background', bg: 'background', surface: 'background',
+  text: 'text', fg: 'text', foreground: 'text',
+  icon: 'icon',
+  border: 'border', stroke: 'border', outline: 'border',
+  shadow: 'shadow',
+};
+
+/**
+ * Semantic 이름의 쓰임(DU-D2) — `/`로 나눈 마디를 소문자로 보고, 첫 마디가 `color`면 뺀 뒤 앞에서부터 처음으로 표에 맞는 마디의 쓰임.
+ * 맞는 마디가 없으면 undefined(쓰임 모름 — DU-D3 건너뜀).
+ */
 export function useOfRoleName(name: string): string | undefined {
+  const parts = name.split('/').map((p) => p.trim().toLowerCase());
+  if (parts[0] === 'color') parts.shift();
+  for (const p of parts) if (Object.prototype.hasOwnProperty.call(USE_WORDS, p)) return USE_WORDS[p];
+  return undefined;
+}
+
+/** 쓰임을 표 낱말 · 대문자로 읽었으면 그 쓰임(비교 목록 "Read as {use}" — DU-D8 ④). 이름이 `color/{쓰임}/…` 소문자 꼴이면 undefined. */
+export function readAsOfRoleName(name: string): string | undefined {
+  const use = useOfRoleName(name);
+  if (!use) return undefined;
   const parts = name.split('/');
-  return parts.length >= 3 && parts[0] === 'color' ? parts[1] : undefined;
+  return parts.length >= 3 && parts[0] === 'color' && parts[1] === use ? undefined : use;
 }
 
 /** 원형 평균(가중) — 도. */

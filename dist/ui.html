@@ -1219,6 +1219,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     .dk-row .dk-d .dk-sw.none { background: none; border: 1px dashed currentColor; opacity: 0.6; }
     .dk-row .dk-d .dk-muted { opacity: 0.6; }
     .dk-row .dk-tag { width: 44px; display: flex; align-items: center; justify-content: flex-end; }
+    /* B.154 DU-D7 · DU-D8 — 띠 링크 줄 · 줄 안내 · 팔레트 두 줄 · Skipped */
+    .dark-notice .dn-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-1); }
+    .dark-notice .dn-links button { padding: 0; font-size: var(--font-size-md); }
+    .dk-row.has-hint, .dk-row.has-two { height: auto; min-height: 32px; }
+    .dk-row.has-hint .dk-nm { flex-direction: column; align-items: flex-start; justify-content: center; padding-top: calc(var(--space-1) + var(--space-0-5)); padding-bottom: calc(var(--space-1) + var(--space-0-5)); }
+    .dk-row.has-hint .dk-nm > span:first-child { white-space: nowrap; max-width: 100%; }
+    .dk-row .dk-hint { font-size: var(--font-size-sm); color: var(--color-state-warning); line-height: var(--line-height-tight); margin-top: var(--space-0-5); padding-right: var(--space-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; box-sizing: border-box; }
+    .dk-row .dk-hint.muted { color: var(--color-text-secondary); }
+    .dk-row .dk-l .dk-two { display: flex; flex-direction: column; white-space: normal; overflow: visible; overflow-wrap: anywhere; padding: calc(var(--space-1) + var(--space-0-5)) 0; line-height: var(--line-height-tight); }
+    .dk-row .dk-l .dk-col2 { font-size: var(--font-size-sm); opacity: 0.72; }
+    .dk-row .dk-skip { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+    #darkSkippedN { color: var(--color-text-secondary); font-size: var(--font-size-sm); margin-right: var(--space-2); }
+    #darkSkippedN[hidden] { display: none; }
     .dk-empty, .tl-reading { font-size: var(--font-size-sm); color: var(--color-text-secondary); padding: var(--space-3) 0; }
     .tl-reading[hidden], .tl-fail[hidden] { display: none; }
     .tl-fail { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); color: var(--color-state-error); background: var(--color-state-error-subtle); }
@@ -2090,6 +2103,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
       <div class="sub-foot" id="darkFoot">
         <span class="grow"></span>
+        <span id="darkSkippedN" hidden></span>
         <button id="btnGenDark" class="primary ds-btn--primary" type="button" data-i18n="dark.genBtn">Create Dark</button>
       </div>
     </div>
@@ -2437,6 +2451,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "wizard.seq.darkMigrate": "Dark needs updating \u2014 press \u201CCreate Dark\u201D in Tools",
     "wizard.seq.darkNoTarget": "Skipped \u2014 create Semantic variables first",
     "wizard.seq.darkNothing": "No Semantic color points to a Global",
+    "wizard.seq.darkPickFirst": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
+    // B.154 DU-D7
     "wizard.seq.textStyles": "{created} new \xB7 {updated} updated",
     "wizard.seq.textStylesLinked": " \xB7 connected to {a} text {a#layer|layers}",
     "wizard.seq.textStylesMissing": " \xB7 {k} to check",
@@ -3227,6 +3243,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.darkNoneTip": "\u201CCreate Dark\u201D connects it",
     "tools.darkStaleTip": "Light changed, so it connects again",
     "tools.darkNoLink": "No Dark connection",
+    "tools.darkSkipped": "Skipped",
+    // B.154 DU-D8
+    "tools.darkSkippedN": "{s} skipped",
     "tools.darkRowAria": "{name} \xB7 Light {light} \xB7 Dark {dark} \xB7 {state}",
     "tools.darkReadFail": "Couldn't read Dark connections",
     "tools.darkRefreshFail": "Couldn't refresh Dark connections",
@@ -3490,6 +3509,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "op.extract": "Read values",
     "op.dark": "Create Dark",
     "op.light": "Create Light",
+    "op.pickDarkMode": "Pick Dark mode",
     "op.aliasFix": "Match aliases",
     "op.textStyles": "Create text styles",
     "op.stv": "Styles to variables",
@@ -3691,6 +3711,21 @@ button.ds-tag { border: 0; cursor: pointer; }
     "dark.errLightOld": "Move the old setup with \u201CCreate Dark\u201D first",
     "dark.errNotDarkSource": "Default mode isn't dark \u2014 use \u201CCreate Dark\u201D",
     "dark.errDarkSource": "Default mode is dark \u2014 run \u201CCreate Light\u201D first",
+    // B.154 Dark 대상 넓히기(ia-v4 §2.23 DU-D7 · DU-D8 · DU-D9)
+    "dark.pickMode": "Semantic has {n} dark modes \u2014 which one is Dark?",
+    "dark.useMode": "Use \u201C{mode}\u201D",
+    "dark.addMode": "Add a new Dark mode",
+    "dark.pickFirst": "Pick which mode is Dark first",
+    "dark.hintUnknown": "Use unknown \u2014 add /background/ or /text/",
+    "dark.hintUnknownTip": "Use unknown \u2014 rename to color/background/\u2026 or color/text/\u2026",
+    "dark.hintRaw": "Raw color \u2014 uses same-color Global step",
+    "dark.hintRawTip": "Raw color \u2014 first points to a same-color Global step",
+    "dark.hintPalette": "Your palette \u2014 Dark points to a Global step",
+    "dark.hintReadAs": "Read as {use}",
+    "dark.rawPart": " \xB7 {p} raw {p#color|colors} pointed to Global",
+    "dark.skippedPart": " \xB7 {s} skipped \u2014 use unknown",
+    "dark.onlyUnknown": "Use unknown for all {s} Semantic \u2014 rename them",
+    "list.aliasFixPickMode": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
     // 만들기 › 타이포(텍스트 스타일)
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
     "unused.title": "Find unused variables",
@@ -3821,6 +3856,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "import.rsAlias": "Points to \u201C{target}\u201D \u2014 not found",
     "import.rsAliasType": "Points to \u201C{target}\u201D \u2014 different type",
     "import.rsNoBase": "Not in the base set",
+    "import.rsPickDark": "Pick Dark mode first",
+    // B.154 DU-D6
+    "import.rsPickDarkTip": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
+    "import.rsSameMode": "Another set already fills \u201C{mode}\u201D",
     "import.rsKind": "Type differs \u2014 {file} in file, {now} now",
     "import.rsTaken": "\u201C{name}\u201D already holds another value",
     "import.errJson": "Couldn't read JSON \u2014 {detail}",
@@ -11705,16 +11744,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     if (c.g > 0) return t("make.done.create", { g: c.g, r: c.r });
     return c.r > 0 ? t("make.done.semOnly", { r: c.r }) : "";
   }
+  function darkTailText(r) {
+    return (r.raw ? t("dark.rawPart", { p: r.raw }) : "") + (r.skipped ? t("dark.skippedPart", { s: r.skipped }) : "");
+  }
   function darkResultText(r) {
     const keptPart = r.kept > 0 ? t("dark.keptPart", { k: r.kept }) : "";
     const scalePart = r.scaleAdded ? t("dark.scalePart", { g: r.scaleAdded }) : "";
+    const tail = darkTailText(r);
     let cls = "ok";
     let body;
     if (r.targets === 0) {
-      body = t("dark.nothing");
+      body = r.skipped ? t("dark.onlyUnknown", { s: r.skipped }) : t("dark.nothing");
       cls = "warn";
-    } else if (r.filled === 0) body = t("dark.upToDate", { scalePart, keptPart });
-    else body = t("dark.doneFill", { modePart: r.modeCreated ? t("dark.modeAddedShort") : "", n: r.filled, scalePart, keptPart });
+    } else if (r.filled === 0) body = t("dark.upToDate", { scalePart, keptPart }) + tail;
+    else body = t("dark.doneFill", { modePart: r.modeCreated ? t("dark.modeAddedShort") : "", n: r.filled, scalePart, keptPart }) + tail;
     const m = r.migrated;
     if (!m) return { text: body, cls };
     const head = t("dark.migrated", { a: m.moved, addedPart: m.added > 0 ? t("dark.migratedAdded", { g: m.added }) : "" });
@@ -11756,6 +11799,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   var darkOld = false;
   var darkSource = false;
   var darkRows = [];
+  var darkPick = null;
   var darkReadReq = 0;
   var darkReadOwned = /* @__PURE__ */ new Set();
   var darkReadFailed = false;
@@ -12612,16 +12656,19 @@ button.ds-tag { border: 0; cursor: pointer; }
         indent: 0,
         sw: null,
         children: rows.map((r) => {
-          var _a4, _b2, _c;
+          var _a4, _b2, _c, _d, _e;
           const cells = [varChip(r.name, markOf(r))];
           if (g === "diff") cells.push(valCell(r.old), sub("\u2192"), valCell(r.value));
-          else if (g === "bad") cells.push(sub(importReasonText(r.reason), "import-bad"));
-          else cells.push(valCell(r.value));
+          else if (g === "bad") {
+            const why = sub(importReasonText(r.reason), "import-bad");
+            why.title = ((_a4 = r.reason) == null ? void 0 : _a4.key) === "import.rsPickDark" ? t("import.rsPickDarkTip") : (_b2 = why.textContent) != null ? _b2 : "";
+            cells.push(why);
+          } else cells.push(valCell(r.value));
           if (r.from && g !== "bad") cells.push(sub(t("import.fromStyle", { style: r.from })));
           const needs = importNeedsLocked(r);
-          if (needs) cells.push(sub(t("import.needs", { target: (_a4 = r.depName) != null ? _a4 : "" })));
+          if (needs) cells.push(sub(t("import.needs", { target: (_c = r.depName) != null ? _c : "" })));
           const right = [];
-          if (g !== "bad") right.push(sub(r.mode ? (_b2 = r.modeName) != null ? _b2 : r.mode : r.tier === "global" ? "Global" : "Semantic", "import-where"));
+          if (g !== "bad") right.push(sub(r.mode ? (_d = r.modeName) != null ? _d : r.mode : r.tier === "global" ? "Global" : "Semantic", "import-where"));
           const paidLock = importIsDiffLocked(r);
           if (paidLock) {
             const l = Object.assign(document.createElement("span"), { className: "import-lock", textContent: PAID_LOCK });
@@ -12632,7 +12679,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           const toggle = g === "new" || g === "diff";
           const on = importRowOn(r);
           if (paidLock) lockedKeys.push({ key: `ir:${r.id}`, paid: true, msg: "" });
-          else if (needs) lockedKeys.push({ key: `ir:${r.id}`, paid: false, msg: t("import.needs", { target: (_c = r.depName) != null ? _c : "" }) });
+          else if (needs) lockedKeys.push({ key: `ir:${r.id}`, paid: false, msg: t("import.needs", { target: (_e = r.depName) != null ? _e : "" }) });
           return {
             key: `ir:${r.id}`,
             indent: 24,
@@ -13167,12 +13214,30 @@ button.ds-tag { border: 0; cursor: pointer; }
     const unfilled = darkHasMode ? darkRows.filter((r) => r.state === "none").length : 0;
     const ds = darkSourceShown();
     let text = "";
+    const pick = !prereqShown && !darkOld && darkListLoaded && darkHasSemantic && darkPick ? darkPick : null;
     if (!prereqShown) {
       if (darkOld) text = t("dark.needMigrate");
+      else if (pick) text = t("dark.pickMode", { n: pick.length });
       else if (ds) text = t("dark.darkSource");
       else if (unfilled > 0) text = t("dark.unfilled", { n: unfilled });
     }
-    el2.textContent = text;
+    if (pick) {
+      const tx = document.createElement("div");
+      tx.textContent = text;
+      const links = document.createElement("div");
+      links.className = "dn-links";
+      const mk = (label, modeId) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "link ds-btn--link";
+        b.textContent = label;
+        b.addEventListener("click", () => send({ type: "PICK_DARK_MODE", modeId }));
+        return b;
+      };
+      for (const m of pick) links.appendChild(mk(t("dark.useMode", { mode: m.name }), m.modeId));
+      links.appendChild(mk(t("dark.addMode"), null));
+      el2.replaceChildren(tx, links);
+    } else el2.textContent = text;
     el2.hidden = !text;
     $2("btnGenDark").textContent = t(ds ? "dark.genLight" : "dark.genBtn");
   }
@@ -13187,6 +13252,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     const list = $2("darkList");
     list.hidden = !has;
     list.replaceChildren();
+    renderDarkSkipped();
     if (!has) return;
     $2("darkListHead").textContent = t("tools.darkListHead", { n: darkRows.length });
     for (const r of darkRows) {
@@ -13194,14 +13260,25 @@ button.ds-tag { border: 0; cursor: pointer; }
       row.className = "dk-row";
       row.setAttribute("role", "img");
       const darkTxt = r.dark ? r.dark.name || r.dark.hex : "";
-      const stateTxt = t(r.state === "calc" ? "tools.darkCalc" : r.state === "user" ? "tools.darkUser" : "tools.darkNone");
-      row.setAttribute("aria-label", t("tools.darkRowAria", { name: r.name, light: r.light.name, dark: darkTxt || t("tools.darkNone"), state: stateTxt }));
+      const blank = r.state === "skipped" || r.state === "pending";
+      const stateTxt = r.state === "pending" ? "" : t(r.state === "calc" ? "tools.darkCalc" : r.state === "user" ? "tools.darkUser" : r.state === "skipped" ? "tools.darkSkipped" : "tools.darkNone");
+      const hint = darkRowHint(r);
+      const lightAria = r.col ? `${r.light.name} \xB7 ${r.col}` : r.light.name;
+      row.setAttribute("aria-label", t("tools.darkRowAria", { name: r.name, light: lightAria, dark: blank ? "" : darkTxt || t("tools.darkNone"), state: stateTxt }) + (hint ? ` \xB7 ${hint.text}` : ""));
       const nm = document.createElement("span");
       nm.className = "dk-nm";
       const nmIn = document.createElement("span");
       nmIn.textContent = r.name;
       nmIn.title = r.name;
       nm.appendChild(nmIn);
+      if (hint) {
+        const h = document.createElement("span");
+        h.className = hint.warn ? "dk-hint" : "dk-hint muted";
+        h.textContent = hint.text;
+        h.title = hint.tip;
+        nm.appendChild(h);
+        row.classList.add("has-hint");
+      }
       const cell = (cls, sw, txt, tip) => {
         const c = document.createElement("span");
         c.className = cls;
@@ -13215,15 +13292,52 @@ button.ds-tag { border: 0; cursor: pointer; }
         c.append(i, tx);
         return c;
       };
-      const l = cell("dk-l", r.light.hex || null, r.light.name, `Light ${r.light.name} \xB7 ${r.light.hex}`);
-      const d = r.dark ? cell("dk-d", r.dark.hex || null, darkTxt, `Dark ${darkTxt} \xB7 ${r.dark.hex}`) : cell("dk-d", null, t("tools.darkNone"), t("tools.darkNoLink"));
+      const l = cell("dk-l", r.light.hex || null, r.light.name, `Light ${r.light.name}${r.col ? ` \xB7 ${r.col}` : ""} \xB7 ${r.light.hex}`);
+      if (r.col) {
+        const tx = l.lastElementChild;
+        const two = document.createElement("span");
+        two.className = "dk-two";
+        const a = document.createElement("span");
+        a.textContent = r.light.name;
+        const b = document.createElement("span");
+        b.className = "dk-col2";
+        b.textContent = r.col;
+        two.append(a, b);
+        tx.replaceWith(two);
+        row.classList.add("has-two");
+      }
+      const d = blank ? document.createElement("span") : r.dark ? cell("dk-d", r.dark.hex || null, darkTxt, `Dark ${darkTxt} \xB7 ${r.dark.hex}`) : cell("dk-d", null, t("tools.darkNone"), t("tools.darkNoLink"));
+      if (blank) d.className = "dk-d";
       const tag = document.createElement("span");
       tag.className = "dk-tag";
       if (r.state === "user") tag.appendChild(mkTag(t("tools.darkUser"), t("tools.darkUserTip")));
       else if (r.state === "none") tag.appendChild(mkTag(t("tools.darkNone"), t(r.stale ? "tools.darkStaleTip" : "tools.darkNoneTip"), true));
+      else if (r.state === "skipped") {
+        const sk = document.createElement("span");
+        sk.className = "dk-skip";
+        sk.textContent = t("tools.darkSkipped");
+        tag.appendChild(sk);
+      }
       row.append(nm, l, d, tag);
       list.appendChild(row);
     }
+  }
+  function darkRowHint(r) {
+    if (r.kind === "unknown") return { text: t("dark.hintUnknown"), tip: t("dark.hintUnknownTip"), warn: true };
+    if (r.kind === "raw") return { text: t("dark.hintRaw"), tip: t("dark.hintRawTip"), warn: true };
+    if (r.kind === "palette" && r.state === "none") return { text: t("dark.hintPalette"), tip: t("dark.hintPalette"), warn: true };
+    if (r.readAs) {
+      const s = t("dark.hintReadAs", { use: r.readAs });
+      return { text: s, tip: s, warn: false };
+    }
+    return null;
+  }
+  function renderDarkSkipped() {
+    const el2 = $2("darkSkippedN");
+    const show = darkListLoaded && darkHasSemantic && !darkOld;
+    const s = show ? darkRows.filter((r) => r.state === "skipped").length : 0;
+    el2.textContent = s ? t("tools.darkSkippedN", { s }) : "";
+    el2.hidden = !s;
   }
   function darkSend(m) {
     const reqId = ++bindReqSeq;
@@ -13461,6 +13575,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         break;
       case "USER_ALIAS_RESULT":
         onUserAliasResult(msg);
+        break;
+      case "PICK_DARK_MODE_RESULT":
+        if (msg.error) notify(msg.error, "warning");
         break;
       case "USAGE_RESULT":
         onUsageResult(msg);
@@ -14949,19 +15066,23 @@ button.ds-tag { border: 0; cursor: pointer; }
             const r = await wizardRequest({ type: "GENERATE_DARK_MODE" }, ["DARK_MODE_RESULT"]);
             const keptPart = r.kept ? t("wizard.seq.darkKept", { n: r.kept }) : "";
             const scalePart = r.scaleAdded ? t("wizard.seq.darkScale", { g: r.scaleAdded }) : "";
+            const tail = darkTailText(r);
             if (r.error) {
               results.push({ id, mark: "warn", text: r.error });
               stay = true;
             } else if (r.needMigrate) {
               results.push({ id, mark: "warn", text: t("wizard.seq.darkMigrate") });
               stay = true;
-            } else if (!r.targets) {
-              results.push({ id, mark: "warn", text: t("wizard.seq.darkNothing") });
+            } else if (r.pickFirst) {
+              results.push({ id, mark: "warn", text: t("wizard.seq.darkPickFirst") });
               stay = true;
-            } else if (!r.filled) results.push({ id, mark: "ok", text: t("wizard.seq.darkUpToDate") + scalePart + keptPart });
+            } else if (!r.targets) {
+              results.push({ id, mark: "warn", text: r.skipped ? t("dark.onlyUnknown", { s: r.skipped }) : t("wizard.seq.darkNothing") });
+              stay = true;
+            } else if (!r.filled) results.push({ id, mark: "ok", text: t("wizard.seq.darkUpToDate") + scalePart + keptPart + tail });
             else {
               totals.darkFilled = r.filled;
-              results.push({ id, mark: "ok", text: t("wizard.seq.dark", { filled: r.filled }) + scalePart + (r.modeCreated ? t("wizard.seq.darkModeCreated") : "") + keptPart });
+              results.push({ id, mark: "ok", text: t("wizard.seq.dark", { filled: r.filled }) + scalePart + (r.modeCreated ? t("wizard.seq.darkModeCreated") : "") + keptPart + tail });
             }
           }
         } else if (id === "textStyles") {
@@ -16074,6 +16195,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 도구 탭 다크 · 텍스트 스타일(ia-v4 §4.11a S-6c1) — [보기]는 그 도구 화면
     GENERATE_DARK_MODE: { results: ["DARK_MODE_RESULT"], label: "op.dark", go: () => goTool("dark"), write: true },
     GENERATE_LIGHT_MODE: { results: ["LIGHT_MODE_RESULT"], label: "op.light", go: () => goTool("dark"), write: true },
+    PICK_DARK_MODE: { results: ["PICK_DARK_MODE_RESULT"], label: "op.pickDarkMode", go: () => goTool("dark"), write: true, rereadOnError: true },
+    // B.154 DU-D7
     // 변수 탭 [별칭 맞추기](B.104 ia-v4 §4.6) — 표는 작업 직후 다시 읽기로. 쓰는 중 오류에도 다시 읽는다.
     FIX_USER_ALIASES: { results: ["USER_ALIAS_RESULT"], label: "op.aliasFix", go: () => showTab("variables"), write: true, rereadOnError: true },
     CREATE_TEXT_STYLES: { results: ["TEXT_STYLES_RESULT"], label: "op.textStyles", go: () => goTool("ts"), write: true },
@@ -16243,7 +16366,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       setTimeout(flushDeferredUserRead, 0);
       let failed = false;
       let cancelled = false;
-      if ((m.type === "DARK_MODE_RESULT" || m.type === "LIGHT_MODE_RESULT" || m.type === "USER_ALIAS_RESULT") && m.error) failed = true;
+      if ((m.type === "DARK_MODE_RESULT" || m.type === "LIGHT_MODE_RESULT" || m.type === "USER_ALIAS_RESULT" || m.type === "PICK_DARK_MODE_RESULT") && m.error) failed = true;
       if (m.type === "APPLY_RESULT" && m.cancelled) cancelled = true;
       if (m.type === "DARK_MODE_RESULT" && m.needMigrate) {
         if (isMini) renderMiniMark();
@@ -18011,7 +18134,7 @@ ${g.key}`;
     darkSend(darkRunMsg);
   }
   function toolTakesDarkTs(msg, rid) {
-    var _a3, _b, _c;
+    var _a3, _b, _c, _d;
     if (darkReadOwned.has(rid)) {
       darkReadOwned.delete(rid);
       if (rid !== darkReadReq) return true;
@@ -18023,6 +18146,7 @@ ${g.key}`;
         darkOld = msg.old;
         darkSource = msg.darkSource === true;
         darkRows = msg.rows;
+        darkPick = ((_a3 = msg.pick) == null ? void 0 : _a3.modes.length) ? msg.pick.modes : null;
       } else if (msg.type === "ERROR" || msg.type === "PREMIUM_REQUIRED") {
         if (!darkListLoaded) darkReadFailed = true;
         else notify(t("tools.darkRefreshFail"), "warning", { tip: msg.type === "ERROR" ? msg.message : t("status.paid") });
@@ -18037,7 +18161,8 @@ ${g.key}`;
         if (msg.error) {
           notify(msg.error, "warning");
           if (msg.darkSource && activeTab === "tools" && toolScreen === "dark") toolRead();
-        } else if (msg.needMigrate) {
+        } else if (msg.pickFirst) notify(t("dark.pickFirst"), "warning");
+        else if (msg.needMigrate) {
           if (isMini || modalEl || cellEd) darkMigrateLater = msg.needMigrate;
           else openDarkMigrate(msg.needMigrate);
         } else {
@@ -18051,8 +18176,9 @@ ${g.key}`;
         if (msg.error) {
           notify(msg.error, "warning");
           if (activeTab === "tools" && toolScreen === "dark") toolRead();
-        } else {
-          const text = (msg.filled > 0 ? t("dark.lightDone", { n: msg.filled }) : t("dark.lightMovedOnly", { m: msg.moved })) + (msg.scaleAdded ? t("dark.scalePart", { g: msg.scaleAdded }) : "") + (msg.frames > 0 ? t("dark.lightFrames", { f: msg.frames }) : "") + (msg.framesFailed > 0 ? t("dark.lightFramesFail", { u: msg.framesFailed }) : "");
+        } else if (msg.pickFirst) notify(t("dark.pickFirst"), "warning");
+        else {
+          const text = (msg.filled > 0 ? t("dark.lightDone", { n: msg.filled }) : t("dark.lightMovedOnly", { m: msg.moved })) + (msg.scaleAdded ? t("dark.scalePart", { g: msg.scaleAdded }) : "") + darkTailText({ raw: msg.raw }) + (msg.frames > 0 ? t("dark.lightFrames", { f: msg.frames }) : "") + (msg.framesFailed > 0 ? t("dark.lightFramesFail", { u: msg.framesFailed }) : "");
           notify(text, msg.framesFailed > 0 ? "warning" : "success", { tip: t("dark.lightDoneTip") });
         }
         return true;
@@ -18078,7 +18204,7 @@ ${g.key}`;
       if (msg.type === "TEXT_STYLE_CANDIDATES") {
         const sigs = new Set(msg.styles.map(tsSig));
         for (const k of Array.from(tsSelUser.keys())) if (!sigs.has(k)) tsSelUser.delete(k);
-        tsSel = __spreadProps(__spreadValues({}, sent), { styles: msg.styles, decimal: (_a3 = msg.decimalRows) != null ? _a3 : [], existing: (_b = msg.existing) != null ? _b : [] });
+        tsSel = __spreadProps(__spreadValues({}, sent), { styles: msg.styles, decimal: (_b = msg.decimalRows) != null ? _b : [], existing: (_c = msg.existing) != null ? _c : [] });
         tsSelEditSig = null;
       } else if (msg.type === "ERROR") {
         notify(t("tools.tsSelReadFail"), "error", { tip: msg.message, action: { label: t("common.retry"), run: () => tsSelRetry(sent) } });
@@ -18116,7 +18242,7 @@ ${g.key}`;
         const tip = [msg.missing.join("\n"), msg.notes.join("\n")].filter(Boolean).join("\n\n");
         const text = t("tools.tsDone", { c: msg.created, u: msg.updated }) + (msg.bound > 0 ? t("tools.tsDoneBound", { b: msg.bound }) : "") + (msg.applied ? t("wizard.seq.textStylesLinked", { a: msg.applied }) : "") + (msg.missing.length ? t("textStyle.missingN", { k: msg.missing.length }) : "");
         notify(text, msg.missing.length ? "warning" : "success", tip ? { tip } : void 0);
-        if (tsMakeBase != null) rememberMainsBound((_c = msg.mainsApplied) != null ? _c : [], tsMakeBase);
+        if (tsMakeBase != null) rememberMainsBound((_d = msg.mainsApplied) != null ? _d : [], tsMakeBase);
       } else if (msg.type === "ERROR") {
         const fe = explainError(msg.message);
         notify(fe.message, "error", __spreadValues({ tip: msg.message }, fe.retryable ? { action: { label: t("common.retry"), run: tsRetry } } : {}));

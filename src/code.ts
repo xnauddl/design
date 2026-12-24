@@ -22,7 +22,7 @@ import { renameSelection, writeRole, writeRoleFromName, writeNameKey, writeKept,
 import { rgbToHex, exportColorHex } from './lib/tokens';
 import { ExportCollectionInput, ExportModeValue, ExportTextStyle, ExportVarInput, TextStyleRefs, TokenKind, compareNameNum, exportClashes, exportGlobalDupes, exportTokens, resolveExportModes, resolveExportTokens, resolveTextStyleRefs } from './lib/exporters';
 import { applyPaletteSemantics } from './lib/paletteSem'; // B.153 팔레트 기본 Semantic(ia-v4 §4.11 ①)
-import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases } from './lib/themeApply';
+import { generateDarkMode, generateLightFromDark, darkPrereq, darkChangedBeforeError, darkList, countUserAliasFix, fixUserAliases, pickDarkMode } from './lib/themeApply';
 import { Tier, Feature, isTier } from './lib/entitlements';
 import { LicenseCache, LicenseStatus, evaluateLicense, cacheFromVerify, normalizeLicenseCache, isVerifyErrCode, shouldDropCache, withTokenClaims, touchSeenAt, normalizeLicenseFloor, belowFloor, type LicenseFloor } from './lib/license';
 import { checkLicenseToken, readLicenseToken } from './lib/licenseCheck'; // B.141 LK-D1 — 본체가 서버 토큰을 직접 확인
@@ -1808,6 +1808,17 @@ figma.ui.onmessage = async (msg: UiToCode) => {
           await postPrereq();
         }
         post({ type: 'VARIABLES', ...rid(msg), vars: await collectVars() });
+        break;
+      }
+      case 'PICK_DARK_MODE': {
+        // B.154 DU-D7 — Dark로 쓸 모드 고르기(표시만) · null = Dark 모드 더하기. 유료 잠금 없음 · ⌘Z 한 번.
+        const pr = await pickDarkMode(msg.modeId);
+        post({ type: 'PICK_DARK_MODE_RESULT', ...rid(msg), ...(pr.error ? { error: pr.error } : {}) });
+        if (pr.changed) {
+          commitUndo(figma);
+          await postPrereq();
+          post({ type: 'VARIABLES', ...rid(msg), vars: await collectVars() }); // 모드가 바뀌었을 수 있으니 목록 갱신
+        }
         break;
       }
       case 'FIX_USER_ALIASES': {
