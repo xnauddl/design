@@ -43,7 +43,7 @@ test('darkResultText — 연결 · 스텝 · 그대로 둠 · 이미 연결 · �
   assert.deepEqual(darkResultText({ filled: 5, kept: 0, targets: 5, modeCreated: true }), { text: 'Dark mode added · Dark connected for 5 Semantic', cls: 'ok' });
   assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 5 }), { text: 'Dark is all connected', cls: 'ok' });
   assert.deepEqual(darkResultText({ filled: 0, kept: 2, targets: 5 }), { text: 'Dark is all connected · 2 edited Semantic kept', cls: 'ok' });
-  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 0 }), { text: 'No Semantic to connect — none point to Global', cls: 'warn' });
+  assert.deepEqual(darkResultText({ filled: 0, kept: 0, targets: 0 }), { text: 'No Semantic uses Global yet', cls: 'warn' });
 });
 
 test('darkResultText — 옮기기 줄(만든 스텝 0이면 생략) · 툴팁 없음 · 늘 앞에', () => {

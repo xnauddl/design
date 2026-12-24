@@ -2005,7 +2005,7 @@ export function createGenerator(ctx: CgCtx) {
   function clearAsk(): void {
     if (!outcome) return;
     const runId = outcome.runId;
-    const text = revertable8() ? `${t('cg.clearConfirm')} ${t('cg.applyLeaveAsk')}` : t('cg.clearConfirm');
+    const text = revertable8() ? `${t('cg.clearConfirm')}. ${t('cg.applyLeaveAsk')}.` : t('cg.clearConfirm');
     ctx.confirm(text, t('cg.clearOk'), () => { clearRunId = runId; clearRun(); });
   }
   let clearRunId = '';
@@ -2506,7 +2506,7 @@ export function createGenerator(ctx: CgCtx) {
   function guardAnalyze(run: () => void): void {
     const leave = revertable8() > 0;
     if (!plan || !result || !needsReanalyzeConfirm(result.snapshot, result.analysis, plan)) { if (leave) leave8(run); else run(); return; }
-    ctx.confirm(leave ? `${t('cg.reanalyzeConfirm')} ${t('cg.applyLeaveAsk')}` : t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => {
+    ctx.confirm(leave ? `${t('cg.reanalyzeConfirm')}. ${t('cg.applyLeaveAsk')}.` : t('cg.reanalyzeConfirm'), t('cg.reanalyze'), () => {
       if (result) { plan = recommendPlan(result.snapshot, result.analysis); savedPlan = plan; } // 저장소의 계획은 clearPlan이 지운다(§3.2 ⑧ 2) · 메모리는 추천(B.137 §3.8 ①)
       pendingClear = true;
       run();

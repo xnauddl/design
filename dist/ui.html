@@ -1918,8 +1918,8 @@ button.ds-tag { border: 0; cursor: pointer; }
    <div class="vt-empty var-empty" id="varEmpty" style="display:none">
     <div class="ve-title" data-i18n="v4.varEmpty">No variables yet</div>
     <div class="ve-desc" id="varEmptyDesc"></div>
-    <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Create from selection</button>
-    <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers on the canvas</div>
+    <button class="primary ds-btn--primary" id="btnVarEmptyMake" type="button" data-i18n="v4.makeFromSel">Use selection</button>
+    <div class="ve-hint" id="varEmptyHint" data-i18n="status.noSelection" hidden>Nothing selected — select layers</div>
     <div class="vf-create" id="varEmptyFoot"><button class="ds-btn ds-btn--ghost" id="btnVarEmptyCreate" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span data-i18n="list.createVar">Create variable</span></button><button class="ds-btn ds-btn--ghost" id="btnVarEmptyImport" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg><span data-i18n="import.emptyBtn">Import JSON</span></button></div>
    </div>
 
@@ -1938,8 +1938,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     <div class="vl-split">
       <div class="vl-side" id="varSide" role="tree" data-i18n-aria-label="list.sideAria" aria-label="Collections and groups"></div>
       <div class="vl-main">
-        <div id="adoptNotice" class="dark-notice adopt-notice" role="status" hidden><div id="adoptText"></div><div class="dn-links"><button class="link ds-btn--link" id="btnAdoptUse" type="button"></button><button class="link ds-btn--link" id="btnAdoptKeep" type="button" data-i18n="list.adoptKeep">Keep as mine</button></div></div>
-        <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Connects the mismatched side to the variable that fits the color. Names and palette values don't change.">Match aliases</button></div>
+        <div id="adoptNotice" class="dark-notice adopt-notice" role="status" hidden><div id="adoptText"></div><div class="dn-links"><button class="link ds-btn--link" id="btnAdoptUse" type="button"></button><button class="link ds-btn--link" id="btnAdoptKeep" type="button" data-i18n="list.adoptKeep">Keep mine</button></div></div>
+        <div id="aliasFixNotice" class="dark-notice alias-fix" hidden><span class="af-ico" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span class="af-text" id="aliasFixText" role="status"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" id="btnAliasFix" type="button" data-i18n="list.aliasFix" data-i18n-title="list.aliasFixTip" title="Points colors to the right variable. Names and values stay.">Fix matches</button></div>
         <div class="var-tree" id="varTree"></div>
         <span id="vfCellHint" hidden data-i18n="list.cellHint">F2 edit · Enter details · Space connect</span>
         <!-- 하단 [＋ 변수 만들기](V-F2 VF-D9 · VF-D17) — 창 바닥 고정, 표 다음 Tab 차례 -->
@@ -1980,7 +1980,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="bind-empty" id="bindEmpty" hidden></div>
       <div class="tree-top" id="bindAllRow" hidden><span data-i18n="v4.bindTop">Only turned-on spots get connected</span><span class="grow"></span><span><button class="link link-btn ds-btn--link" id="bindAllOn" type="button" data-i18n="bind.allOn">All on</button> · <button class="link link-btn ds-btn--link" id="bindAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
       <!-- N 안내 줄(ia-v4 §4.2 "N 안내 줄" · B.79) — N 배지 줄이 있을 때만, 카드 아님 -->
-      <div class="new-note" id="bindNewNote" hidden><span class="ds-badge ds-badge--solid" aria-hidden="true" data-i18n="bind.newRole">N</span><span data-i18n="bind.newNote">Connects a new Semantic that aliases a Global</span></div>
+      <div class="new-note" id="bindNewNote" hidden><span class="ds-badge ds-badge--solid" aria-hidden="true" data-i18n="bind.newRole">N</span><span data-i18n="bind.newNote">Creates a new Semantic from Global</span></div>
       <div id="bindTree" class="tree" role="treegrid" data-i18n-aria-label="v4.bindListAria" aria-label="Variables to connect"></div>
       <div class="bind-badges" id="bindBadges" hidden>
         <button class="bd bd-skip" id="bindSkipToggle" type="button" aria-expanded="false" aria-controls="bindSkips"></button>
@@ -2002,7 +2002,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div id="renameTree" class="tree" role="treegrid" data-i18n-aria-label="rename.treeAria" aria-label="New names"></div>
       <div class="status" id="renameStatus"></div>
       <div class="sub-foot" id="renameFoot">
-        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">Only layer names change · {undo} to undo</span>
+        <span class="muted" style="font-size:var(--font-size-sm)" data-i18n="rename.footNote">Only names change · {undo} undoes</span>
         <span class="grow"></span>
         <button id="btnRename" class="primary ds-btn--primary" type="button" data-i18n="rename.applyBtn">Rename</button>
       </div>
@@ -2018,9 +2018,9 @@ button.ds-tag { border: 0; cursor: pointer; }
         <button type="button" role="tab" id="makeTab-ts" data-mtab="ts" aria-controls="makePanel" aria-selected="false" tabindex="-1">Text Style<span class="n"></span><span class="mk-dot" role="img" hidden></span></button>
       </div>
       <div id="makePanel">
-        <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">Only turned-on values get created or connected</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>License →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">All on</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
+        <div class="tree-top mk-bar" id="makeTop" hidden><span id="makeTopText" data-i18n="make.top">Only turned-on rows are used</span><button class="link link-btn ds-btn--link" id="makeSemLic" type="button" data-i18n="make.license" hidden>License →</button><button class="mk-info" id="makeInfo" type="button" data-tip="" aria-label="" hidden>i</button><span class="grow"></span><span id="makeTopRight"><button class="link link-btn ds-btn--link" id="makeAllOn" type="button" data-i18n="bind.allOn">All on</button><span id="makeAllSep"> · </span><button class="link link-btn ds-btn--link" id="makeAllOff" type="button" data-i18n="bind.allOff">All off</button></span></div>
         <div class="bind-empty" id="makeEmpty" hidden></div>
-        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Turn on Typography in Global to connect variables</div>
+        <div class="make-tabnote" id="makeTsHint" data-i18n="make.tsVarHint" hidden>Turn on Typography in Global first</div>
         <div class="make-tabnote" id="makeTabNote" hidden></div>
         <div id="makeTree" class="tree" role="treegrid" aria-label="Global"></div>
       </div>
@@ -2030,7 +2030,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           <span class="lab" data-i18n="make.after">After creating</span>
           <label class="inline"><input type="checkbox" id="makeOptLink" checked /> <span data-i18n="make.optLink">Connect now</span></label>
           <label class="inline"><input type="checkbox" id="makeOptRename" /> <span data-i18n="make.optRename">Rename layers</span></label>
-          <label class="inline" data-i18n-title="dark.planNote" title="Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
+          <label class="inline" data-i18n-title="dark.planNote" title="Needs a paid Figma plan"><input type="checkbox" id="makeOptDark" /> <span data-i18n="make.optDark">Dark mode</span> <span class="tr-tag" id="makeDarkPaid" hidden data-i18n="common.paidTag">Pro</span></label>
         </div>
         <div class="make-act">
           <span class="muted make-count" id="makeCount"></span>
@@ -2048,13 +2048,13 @@ button.ds-tag { border: 0; cursor: pointer; }
   <!-- 도구 탭(ia-v4 §4.11a "S-6b" — B.56): 도구 목록 · 브랜드 팔레트 화면. 카드 없음(§2.8) — 탭 패널 위에 바로 구분선 줄. -->
   <section class="tab-section" id="tab-tools" role="tabpanel" aria-labelledby="tabbtn-tools" tabindex="0">
     <div id="toolList">
-      <div class="tools-intro" data-i18n="tools.intro">Creates in the file — no selection needed</div>
-      <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">Brand palette</b><small data-i18n="tools.paletteSub">Steps, harmony and neutrals from a base color</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">Dark mode</b><small data-i18n="tools.darkSub">Fills Dark values by flipping Light colors</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">Default steps or selected text as text styles</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <div class="tools-intro" data-i18n="tools.intro">No selection needed</div>
+      <button class="tool-row" type="button" data-tool="palette"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><span class="tool-tx"><b data-i18n="tools.palette">Brand palette</b><small data-i18n="tools.paletteSub">Choose one color, get a set</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="dark"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span><span class="tool-tx"><b data-i18n="tools.dark">Dark mode</b><small data-i18n="tools.darkSub">Creates Dark from Light colors</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="ts"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><span class="tool-tx"><b data-i18n="tools.textStyles">Text styles</b><small data-i18n="tools.textStylesSub">From presets or your text</small></span><span class="tool-end" aria-hidden="true"><span class="tool-lock" data-i18n-title="lock.tipSuffix" title="Pro feature"></span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="stv"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></span><span class="tool-tx"><b data-i18n="tools.stv">Styles to variables</b><small data-i18n="tools.stvSub">Connect variables to local styles</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="merge"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/></svg></span><span class="tool-tx"><b data-i18n="tools.merge">Merge duplicates</b><small data-i18n="tools.mergeSub">One variable or style for each repeated value</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
-      <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Components and sets from frames inside a frame</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="merge"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/></svg></span><span class="tool-tx"><b data-i18n="tools.merge">Merge duplicates</b><small data-i18n="tools.mergeSub">Merges repeated variables and styles</small></span><span class="tool-end" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+      <button class="tool-row" type="button" data-tool="component"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/><path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/><path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/><path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/></svg></span><span class="tool-tx"><b data-i18n="tools.component">Create components</b><small data-i18n="tools.componentSub">Turns frames into components</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.beta">Beta · Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
       <button class="tool-row" type="button" data-tool="arrange"><span class="tool-ic" aria-hidden="true"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="tool-tx"><b data-i18n="tools.arrange">Arrange variants</b><small data-i18n="tools.arrangeSub">Line up a set's variants in a labeled grid</small></span><span class="tool-end" aria-hidden="true"><span class="tool-beta" data-i18n="tools.free">Free</span><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
     </div>
     <!-- 도구 화면 공통 머리(ia-v4 §4.11a S-6c1 ①) — 목록에서는 숨김. 제목은 화면을 바꿀 때 넣는다. -->
@@ -2069,7 +2069,7 @@ button.ds-tag { border: 0; cursor: pointer; }
       <button class="link ds-btn--link" id="btnToolLicense" type="button" data-i18n="status.paidAction">License →</button>
     </div>
     <div id="toolPalette" hidden>
-      <div class="pal-hint" data-i18n="tools.paletteHint">Creates Global color variables from a base color</div>
+      <div class="pal-hint" data-i18n="tools.paletteHint">One color creates a Global palette</div>
       <div class="pal-in">
         <span id="paletteSeedLabel" data-i18n="palette.seedLabel">Base color</span>
         <input id="brand" type="color" value="#3366ff" aria-labelledby="paletteSeedLabel" />
@@ -2107,14 +2107,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     </div>
     <!-- 다크 모드(§4.11a S-6c1 ③-a · T-D19 비교 목록) -->
     <div id="toolDark" hidden>
-      <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.">Connects Semantic to Global steps for Dark</div>
-      <div class="pal-hint dk-plan" id="darkPlanNote" hidden data-i18n="dark.planNote">Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise</div>
+      <div class="pal-hint" data-i18n="dark.hint" data-i18n-title="dark.hintTip" title="Creates dark versions of your colors. Your edits stay.">Creates dark colors for you</div>
+      <div class="pal-hint dk-plan" id="darkPlanNote" hidden data-i18n="dark.planNote">Needs a paid Figma plan</div>
       <!-- 알림 띠 — 옛 구조 · Dark 연결이 없는 역할. 테두리 없는 옅은 주황 띠(카드 아님 — §2.8). -->
       <div id="darkNotice" class="dark-notice" hidden></div>
       <div class="prereq dk-prereq" id="darkPrereq" style="display:none"><span class="prereq-text"></span><div class="dk-prereq-links" id="darkPrereqLinks"><button class="link ds-btn--link" id="darkPrereqGotoPalette" type="button" data-i18n="dark.gotoPalette">Brand palette →</button><button class="link ds-btn--link" id="darkPrereqGotoCreate" type="button" data-i18n="dark.gotoImport">Import JSON →</button><button class="link ds-btn--link" id="darkPrereqGotoAdopt" type="button" hidden data-i18n="dark.gotoAdopt">Variables →</button></div><button class="ds-btn--secondary" id="btnDarkRetry" type="button" hidden data-i18n="common.retry">Try again</button></div>
       <div class="dk-cols" id="darkCols" hidden><span class="c0" id="darkListHead"></span><span class="cl" data-i18n="tools.darkColLight">Light</span><span class="cd" data-i18n="tools.darkColDark">Dark</span><span class="ct"></span></div>
       <div class="dk-list" id="darkList" hidden></div>
-      <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic to connect — none point to Global</div>
+      <div class="dk-empty" id="darkEmpty" hidden data-i18n="dark.nothing">No Semantic uses Global yet</div>
       <div class="sub-foot" id="darkFoot">
         <span class="grow"></span>
         <span id="darkSkippedN" hidden></span>
@@ -2123,7 +2123,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     </div>
     <!-- 텍스트 스타일(§4.11a S-6c1 ③-b) -->
     <div id="toolTs" hidden>
-      <div class="pal-hint" id="tsHint" data-i18n="tools.tsHint">Default text steps · double-click a name to edit</div>
+      <div class="pal-hint" id="tsHint" data-i18n="tools.tsHint">Double-click a name to edit</div>
       <!-- 읽기 줄(TS-S ◇2 — 카드 아님 · .pal-in 줄 모양): 기본 "선택한 글자로 만들려면" / 읽은 뒤 "{이름}에서 읽은 글자" + [읽기] 하나(T-D28) -->
       <div class="pal-in ts-read-row" id="tsReadRow">
         <span class="ts-read-note" id="tsReadNote" data-i18n="tools.tsReadNote">To create from selected text</span>
@@ -2135,12 +2135,12 @@ button.ds-tag { border: 0; cursor: pointer; }
         <input id="tsFamily" type="text" value="Inter" spellcheck="false" />
       </div>
       <div class="pal-in" id="tsVarsRow">
-        <label class="inline" data-i18n-title="tools.tsVarsTip" title="Creates font size variables and connects them. Line height and letter spacing get variables only for whole px."><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">Also create and connect text variables</span></label>
+        <label class="inline" data-i18n-title="tools.tsVarsTip" title="Creates and connects font size variables. Line height, spacing: whole px only."><input id="tsMakeVars" type="checkbox" /> <span data-i18n="tools.tsVars">Also create and connect text variables</span></label>
         <small class="ts-vars-hint" data-i18n="tools.tsVarsHint">Off: styles get plain values</small>
       </div>
       <div class="tl-reading" id="tsReading" hidden data-i18n="tools.tsReading">Reading styles…</div>
-      <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">Couldn't read existing styles</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">Try again</button></div>
-      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">No text to use in the selection</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">Select other layers and “Scan” again</div></div>
+      <div class="tl-fail" id="tsFail" hidden><span class="grow" data-i18n="tools.tsReadFail">Couldn't read styles</span><button class="ds-btn--secondary" id="btnTsRetry" type="button" data-i18n="common.retry">Try again</button></div>
+      <div class="bind-empty" id="tsEmpty" hidden><div class="be-text" data-i18n="tools.tsSelZero">No text in the selection</div><div class="ts-empty-hint" data-i18n="tools.tsSelZeroHint">Select other layers and “Scan” again</div></div>
       <div id="tsTree" class="tree" role="treegrid" data-i18n-aria-label="tools.textStyles" aria-label="Text styles"></div>
       <div class="sub-foot" id="tsFoot">
         <span class="grow"></span>
@@ -2149,10 +2149,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     </div>
     <!-- 스타일 → 변수(ia-v4 §4.11b — B.127): 안내 줄 + [Read again] · 트리(종류 머리 줄 · 스타일 줄 · 글자 속성 줄) · 결과 · 아래 고정 줄. 카드 없음(§2.8). -->
     <div id="toolStv" hidden>
-      <div class="pal-hint stv-hint"><span data-i18n="stv.hint">Local styles only · layers stay the same</span><span class="grow"></span><button class="link ds-btn--link" id="btnStvReread" type="button" hidden data-i18n="stv.readAgain">Read again</button></div>
+      <div class="pal-hint stv-hint"><span data-i18n="stv.hint">Local styles only · layers unchanged</span><span class="grow"></span><button class="link ds-btn--link" id="btnStvReread" type="button" hidden data-i18n="stv.readAgain">Read again</button></div>
       <div class="tl-reading" id="stvReading" hidden data-i18n="stv.reading">Reading styles…</div>
       <div class="tl-fail" id="stvFail" hidden><span class="grow" id="stvFailText"></span><button class="ds-btn--secondary" id="btnStvRetry" type="button" data-i18n="common.retry">Try again</button></div>
-      <div class="bind-empty" id="stvEmpty" hidden><span class="be-text" data-i18n="stv.empty">No local color, text or effect styles</span></div>
+      <div class="bind-empty" id="stvEmpty" hidden><span class="be-text" data-i18n="stv.empty">No color, text or effect styles</span></div>
       <div id="stvTree" class="tree" role="treegrid" data-i18n-aria-label="tools.stv" aria-label="Styles to variables"></div>
       <div id="stvResult" class="tree vlike" hidden></div>
       <div class="sub-foot" id="stvFoot">
@@ -2169,7 +2169,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         <button type="button" role="tab" id="mgTabVars" data-mg-tab="vars" aria-selected="true"><span class="mg-tl"></span><span class="n"></span></button>
         <button type="button" role="tab" id="mgTabStyles" data-mg-tab="styles" aria-selected="false"><span class="mg-tl"></span><span class="n"></span></button>
       </div>
-      <div class="banner caution mg-warn" role="note" data-i18n="mg.libWarn">Other files using this library lose removed items</div>
+      <div class="banner caution mg-warn" role="note" data-i18n="mg.libWarn">Linked files lose removed items</div>
       <div class="pal-hint mg-hint" id="mgHint" hidden></div>
       <div id="mgProg" hidden></div>
       <div class="tl-reading" id="mgStopped" hidden data-i18n="mg.readStopped">Reading stopped</div>
@@ -2187,9 +2187,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     <!-- 컴포넌트 만들기(generator.md §3.1 — B.106): 1 분석 › 2 결과. 카드 없음(§2.8) — 줄은 높이로만, 묶음 머리는 위 1px 선. -->
     <!-- Arrange variants(ia-v4 §4.12 — B.130) — 카드 없음(§2.8): 구분선 줄 · 여백 · 소제목. 결과는 Toast(T-D10). -->
     <div id="toolArrange" class="tool-panel" hidden>
-      <div class="pal-hint" data-i18n="av.hint">Lines up variants in a grid — names unchanged</div>
+      <div class="pal-hint" data-i18n="av.hint">Lines variants up in a grid</div>
       <div class="av-sub" data-i18n="av.setHead">Component set</div>
-      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span><span class="be-text av-none-hint" id="avNoneHint" data-i18n="av.noneHint" hidden>Its variants then line up in a labeled grid</span></div>
+      <div class="bind-empty" id="avEmpty" hidden><span class="be-text" id="avEmptyText"></span><span class="be-text av-none-hint" id="avNoneHint" data-i18n="av.noneHint" hidden>Then its variants line up</span></div>
       <div id="avBody" hidden>
         <div class="av-set"><b id="avSetName"></b><span class="av-meta" id="avSetMeta"></span></div>
         <div class="av-sub" data-i18n="av.layout">Layout</div>
@@ -2198,7 +2198,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div class="av-line av-groups"><span class="av-lab" data-i18n="av.groups">Groups</span><span class="av-muted" id="avGroups"></span></div>
         <label class="inline av-check"><input id="avLabels" type="checkbox" checked /> <span data-i18n="av.labels">Show labels</span></label>
         <div class="av-muted" id="avCells"></div>
-        <div class="av-muted" id="avEmptyNote" hidden data-i18n="av.emptyNote">Empty cells have no variant — nothing is created</div>
+        <div class="av-muted" id="avEmptyNote" hidden data-i18n="av.emptyNote">Empty cells — nothing is created</div>
         <div class="av-muted av-undo" id="avUndoLine" hidden><span data-i18n="av.undoNote">Arranged before</span><span aria-hidden="true">·</span><button class="link ds-btn--link" id="btnAvUndo" type="button" data-i18n="av.undo">Undo arrange</button></div>
       </div>
       <div class="sub-foot" id="avFoot">
@@ -2214,7 +2214,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div class="cg-label" data-i18n="cg.frameLabel">Frame to analyze</div>
         <div class="cg-frame" id="cgFrameRow"></div>
         <div class="cg-hint" id="cgPickHint" data-i18n="cg.pickFrameHint" hidden>Inner frames become components and sets</div>
-        <div class="cg-note" data-i18n="cg.readOnlyNote">Analyzing doesn't change the file. Creating works on copies and keeps the originals.</div>
+        <div class="cg-note" data-i18n="cg.readOnlyNote">Analyzing doesn't change your file. Originals always stay.</div>
         <div class="status" id="cgStatus"></div>
         <div class="sub-foot" id="cgFoot1">
           <span class="grow"></span>
@@ -2240,10 +2240,10 @@ button.ds-tag { border: 0; cursor: pointer; }
         <div class="status" id="cgStatus2"></div>
         <div class="sub-foot" id="cgFoot2">
           <span class="grow cg-sum2" id="cgSum2"></span>
-          <button id="btnCgBack2" class="ds-btn--secondary" type="button" data-i18n="cg.backList" hidden>‹ Back to list</button>
+          <button id="btnCgBack2" class="ds-btn--secondary" type="button" data-i18n="cg.backList" hidden>‹ Back</button>
           <button id="btnCgReanalyze" class="ds-btn--secondary" type="button"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span id="cgReLabel" data-i18n="cg.reanalyze">Refresh</span></button>
-          <button id="btnCgSetOff" class="ds-btn--secondary" type="button" data-i18n="cg.setOff" hidden>Don't create as set</button>
-          <button id="btnCgSetOn" class="primary ds-btn--primary" type="button" data-i18n="cg.setOn" hidden>Create as set</button>
+          <button id="btnCgSetOff" class="ds-btn--secondary" type="button" data-i18n="cg.setOff" hidden>Keep separate</button>
+          <button id="btnCgSetOn" class="primary ds-btn--primary" type="button" data-i18n="cg.setOn" hidden>Create set</button>
           <button id="btnCgNext2" class="primary ds-btn--primary" type="button" data-i18n="cg.toMake">3 Create →</button>
         </div>
       </div>
@@ -2280,7 +2280,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     <!-- #19: 기준 크기·이름 정리 깊이는 여기서만. 만들기 · 연결 화면에는 노출하지 않는다. -->
     <div class="step" id="pluginSettingsCard">
       <h2 data-i18n="settings.title">Defaults</h2>
-      <div class="hint" data-i18n="settings.hint">Used when creating, connecting, and renaming layers</div>
+      <div class="hint" data-i18n="settings.hint">Used for create, connect, rename</div>
       <!-- B.117 VM-D7 — 한 줄에 칸 하나: [이름 110 · 입력 64 · 단위 24]. 깊이는 단위 칸이 빈 칸(V3) -->
       <div class="set-grid">
         <label for="base" data-i18n="settings.base">Base size</label><input id="base" type="number" value="16" min="1" /><span class="u">px</span>
@@ -2312,10 +2312,10 @@ button.ds-tag { border: 0; cursor: pointer; }
       <div class="row" id="licenseLinkRow">
         <button id="btnLicenseLink" class="primary ds-btn--primary" data-i18n-title="license.buyTip" title="Opens the checkout page" data-i18n="license.buy">Get Pro</button>
         <!-- 환불 메일 링크(B.135 PL-D9) — 유료이고 키로 연 때 · 지원 메일이 채워졌을 때만 보임(renderLicenseLink). -->
-        <button id="licenseRefund" class="link link-btn ds-btn--link" type="button" hidden data-i18n="license.refund">Refund within 14 days</button>
+        <button id="licenseRefund" class="link link-btn ds-btn--link" type="button" hidden data-i18n="license.refund">14-day refund</button>
       </div>
       <div class="hint" id="licenseLinkHint"></div><!-- 가격 글은 renderLicenseLink가 PRICE_LABEL로 그린다(B.126) -->
-      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Pre-release — key check and links don't work yet</div>
+      <div class="hint" id="licenseSetupHint" style="display:none" data-i18n="license.setupHint">Test build — not working yet</div>
       <!-- 개발용 강제 티어: 사용자 화면 비노출(개발 시 display 해제). #tier id는 ui.ts가 참조하므로 DOM 유지. -->
       <div class="row" id="devTierRow" style="display:none;">
         <label class="inline"><span data-i18n="license.devTier">Dev: force tier</span>
@@ -2352,7 +2352,7 @@ button.ds-tag { border: 0; cursor: pointer; }
           <option value="css" data-i18n="export.fmtCss">CSS variables</option>
         </select>
         <!-- px·rem은 단위 기호 그대로라 번역 대상이 아니다(Free·Paid 티어 이름도 같다). -->
-        <select id="exportFontUnit" data-i18n-title="export.fontUnitTip" title="Font size unit — rem divides by the base size">
+        <select id="exportFontUnit" data-i18n-title="export.fontUnitTip" title="Font size unit. Rem uses base size.">
           <option value="px">px</option>
           <option value="rem">rem</option>
         </select>
@@ -2425,17 +2425,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 바인딩(적용)
     "apply.cancelRequested": "Canceling\u2026",
     // 연결 목록의 속성 이름 — API 필드명 대신 디자인 말(원래 이름은 툴팁으로).
-    "bind.layerSelectTip": "Click to select this layer on the canvas",
+    "bind.layerSelectTip": "Click to select this layer",
     // 리네임
     "rename.none": "No names to change",
     // 마법사
     // 다크 테마 생성
-    "dark.hint": "Connects Semantic to Global steps for Dark",
-    "dark.hintTip": "Backgrounds get dark surfaces, text and borders get flipped lightness. Text keeps 4.5:1 contrast, icons 3:1, and your own Dark edits stay.",
+    "dark.hint": "Creates dark colors for you",
+    "dark.hintTip": "Creates dark versions of your colors. Your edits stay.",
     "dark.genBtn": "Create Dark",
     // 내보내기
     "export.saved": "File saved",
-    "export.empty": "No variables to export \u2014 create some first",
+    "export.empty": "No variables yet \u2014 create some first",
     // 라이선스
     "license.needKey": "Enter a license key",
     // 유료 게이팅
@@ -2462,15 +2462,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     "wizard.seq.darkModeCreated": " \xB7 Dark mode created",
     "wizard.seq.darkKept": " \xB7 kept {n} Semantic {n#variable|variables} you edited",
     "wizard.seq.darkUpToDate": "All Dark values already filled",
-    "wizard.seq.darkMigrate": "Dark needs updating \u2014 press \u201CCreate Dark\u201D in Tools",
+    "wizard.seq.darkMigrate": "Update Dark \u2014 \u201CCreate Dark\u201D in Tools",
     "wizard.seq.darkNoTarget": "Skipped \u2014 create Semantic variables first",
-    "wizard.seq.darkNothing": "No Semantic color points to a Global",
-    "wizard.seq.darkPickFirst": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
+    "wizard.seq.darkNothing": "No Semantic uses Global yet",
+    "wizard.seq.darkPickFirst": "First choose Dark \u2014 Tools \u203A Dark mode",
     // B.154 DU-D7
     "wizard.seq.textStyles": "{created} new \xB7 {updated} updated",
     "wizard.seq.textStylesLinked": " \xB7 connected to {a} text {a#layer|layers}",
     "wizard.seq.textStylesMissing": " \xB7 {k} to check",
-    "wizard.seq.textStylesNoRow": "{n} text {n#style uses|styles use} plain values \u2014 no Global row",
+    "wizard.seq.textStylesNoRow": "{n} text {n#style|styles} \u2014 no Global row",
     // 결과 줄 tip 첫 줄(B.100)
     "wizard.seq.renameDone": "Renamed {count} {count#layer|layers}",
     "wizard.seq.bindDone": "Connected {n} {n#spot|spots}",
@@ -2479,9 +2479,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     "wizard.seq.bindTsOnly": "Connected {t} text style {t#spot|spots}",
     "wizard.seq.bindNoneOn": "Nothing turned on to connect",
     "wizard.seq.bindTsFail": " \xB7 couldn't connect text styles",
-    "wizard.seq.bindNone": "Connected 0 spots \u2014 no values match a variable",
+    "wizard.seq.bindNone": "Nothing connected \u2014 no matching values",
     "wizard.seq.bindAllBound": "Connected 0 spots \u2014 all already connected",
-    "wizard.seq.bindAllOff": "Connected 0 spots \u2014 the rest are turned off",
+    "wizard.seq.bindAllOff": "Nothing connected \u2014 all turned off",
     // 마법사 완료 요약(summarize, wizard.ts)
     /* ---------- 정적 HTML 라벨(ui.html, data-i18n[-html]) ---------- */
     "common.cancel": "Cancel",
@@ -2492,10 +2492,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "apply.skipped": " \xB7 {m} skipped",
     "apply.undo": " \xB7 {undo} to undo",
     "apply.none": "No spots to connect in the selection: {name}",
-    "apply.otherKind": "Couldn't pick a property for this variable",
+    "apply.otherKind": "Couldn't find where this variable goes",
     "apply.failed": "Couldn't connect \u2014 try again",
     "apply.elsewhere": "Connect elsewhere",
-    "apply.notInScope": "Not in this variable's scope",
+    "apply.notInScope": "This variable can't go here",
     "apply.t.fill": "Fill",
     "apply.t.stroke": "Stroke color",
     "apply.t.text": "Text color",
@@ -2511,14 +2511,14 @@ button.ds-tag { border: 0; cursor: pointer; }
     "apply.t.radius-tr": "Top right",
     "apply.t.radius-bl": "Bottom left",
     "apply.t.radius-br": "Bottom right",
-    "apply.reason.no-scope": "No property in its scope",
-    "apply.reason.no-prop": "Layer has no such property",
+    "apply.reason.no-scope": "Not allowed for this variable",
+    "apply.reason.no-prop": "This layer can't use it",
     "apply.reason.not-autolayout": "Not auto layout",
     "apply.reason.no-stroke": "No visible stroke",
     "apply.reason.no-shadow": "No shadow",
     "apply.reason.font": "Font not loaded",
     "apply.reason.empty-text": "Empty text",
-    "apply.reason.other-kind": "No property to connect",
+    "apply.reason.other-kind": "Nothing to connect here",
     "apply.reason.error": "Rejected by Figma",
     "vm.duplicate": "Duplicate",
     "vm.delete": "Delete",
@@ -2538,8 +2538,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "newVar.dupFailed": "Couldn't duplicate \u2014 try again",
     "newVar.newCollection": "Variables (new)",
     "del.title": "Delete variable \u201C{name}\u201D?",
-    "del.aliases": "{m} {m#variable|variables} pointing here will lose their target",
-    "del.layers": "Connected layers and styles will lose this variable",
+    "del.aliases": "{m} {m#variable|variables} using this will break",
+    "del.layers": "Layers and styles lose this variable",
     "del.confirm": "Delete",
     "del.done": "Variable deleted \xB7 {undo} to undo",
     "del.failed": "Couldn't delete \u2014 try again",
@@ -2571,15 +2571,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.checkInput": "Check your input",
     "edit.deleted": "This variable was deleted",
     "edit.conflict": "Changed elsewhere \u2014 close and open again",
-    "edit.maybeSaved": "May have saved \u2014 close and open again",
+    "edit.maybeSaved": "Maybe saved \u2014 reopen to check",
     "edit.partial": "Only part was saved",
     "edit.closedMissing": "Not in the list now: {name}",
-    "edit.closedPartialMissing": "Partly saved \xB7 not in the list: {name}",
-    "edit.nameEmptySeg": "Name has an empty part between \u201C/\u201D",
+    "edit.closedPartialMissing": "Partly saved \xB7 missing: {name}",
+    "edit.nameEmptySeg": "Name has an empty \u201C/\u201D part",
     "edit.nameDup": "This collection already has that name",
     "edit.nameRejected": "Figma doesn't accept this name",
     "edit.valueRejected": "Figma doesn't accept this value",
-    "edit.scopeRejected": "Figma doesn't accept this scope",
+    "edit.scopeRejected": "Figma won't allow this setting",
     "edit.tabProps": "Properties",
     // 상세 팝업 탭(§4.8 VF-D35)
     "edit.tabsAria": "Variable info",
@@ -2592,13 +2592,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     "edit.changesHead": "What changes on save",
     "edit.groupMove": "Group move: {from} \u2192 {to}",
     "edit.newGroup": "(new group)",
-    "edit.groupEmptied": "\xB7 group \u201C{group}\u201D becomes empty and is removed",
+    "edit.groupEmptied": " \xB7 empty group \u201C{group}\u201D is removed",
     "edit.cssLabel": "CSS:",
     "edit.cssClash": "\xB7 same CSS name as \u201C{name}\u201D",
     "edit.pickAria": "Choose a target for {mode}",
     "edit.pickSearch": "Search by variable name",
     "edit.writeValue": "Use value",
-    "edit.pickOutOfRules": "Target is outside the rules \u2014 can't re-pick",
+    "edit.pickOutOfRules": "Can't change \u2014 outside the rules",
     "edit.pickNoMatch": "No matching variables",
     "edit.confirm": "Discard your changes?",
     "edit.discard": "Discard",
@@ -2607,10 +2607,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "vm.tierWhyOwned": "Plugin collection",
     "vm.tierWhyEmpty": "No variables to judge, so None",
     "vm.tierWhyName": "Name has Component, so Component",
-    "vm.tierWhyAlias": "{a} of {n} point to others, so {tier}",
-    "vm.tierWhyDirect": "{d} of {n} have direct values, so Global",
+    "vm.tierWhyAlias": "{a}/{n} use others, so {tier}",
+    "vm.tierWhyDirect": "{d}/{n} hold values, so Global",
     "vm.dCollection": "Collection",
-    "vm.dScopes": "Scope",
+    "vm.dScopes": "Shows in",
     // 상세 팝업 용도 고르기(ia-v4 §4.8 V-F4) — 피그마 용도 23개의 한글 이름(층 목록). 채움 하위는 요약에서 scope.sum.*.
     "scope.ALL_SCOPES": "All properties",
     "scope.ALL_FILLS": "Fill",
@@ -2639,9 +2639,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     "scope.sum.SHAPE_FILL": "Shape fill",
     "scope.sum.TEXT_FILL": "Text fill",
     "scope.textHead": "Text",
-    "scope.none": "None \u2014 won't show in any property",
-    "scope.boolNone": "Boolean variables can't have a scope",
-    "scope.emptyNote": "This variable won't show in any property",
+    "scope.none": "None \u2014 won't show anywhere",
+    "scope.boolNone": "Booleans can't be limited",
+    "scope.emptyNote": "This variable won't show anywhere",
     "vm.dDesc": "Description",
     "vm.dNoUses": "Not used in the selection",
     // 탭
@@ -2650,7 +2650,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "bind.link": "Connect",
     "bind.linkN": "Connect {n} {n#spot|spots}",
     "bind.finding": "Finding\u2026",
-    "bind.findFailedLock": "Couldn't read the selection \u2014 press \u201CTry again\u201D",
+    "bind.findFailedLock": "Couldn't read \u2014 press \u201CTry again\u201D",
     "bind.needOn": "Turn on a variable to connect",
     // 빈 상태(목록 자리)
     // 배지 줄
@@ -2680,29 +2680,29 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.rebase": "Read again",
     "list.noMatch": "No variables match \u201C{q}\u201D",
     "list.searchClear": "Clear search",
-    "list.libVar": "Library variable \xB7 managed in its source file",
+    "list.libVar": "Library variable \xB7 edit in its file",
     "select.capped": "Selected only {found} of {requested} {requested#layer|layers}",
-    "select.none": "Layers not found \u2014 deleted or on another page",
+    "select.none": "Layers not found \u2014 deleted or moved",
     "select.partial": "Selected {found} {found#layer|layers} \u2014 {missing} not found",
     "list.dUses": "Used in",
-    "list.detailBig": "Selection is large, so it isn't searched automatically",
+    "list.detailBig": "Big selection \u2014 search isn't automatic",
     "list.find": "Find",
     "list.usesMore": "+{n} more",
     "tab.variables": "Variables",
     "tab.select": "Selection",
     "tab.tools": "Tools",
     // 도구 탭(ia-v4 §4.11a "S-6b" — B.56)
-    "tools.intro": "Creates in the file \u2014 no selection needed",
+    "tools.intro": "No selection needed",
     "tools.palette": "Brand palette",
-    "tools.paletteSub": "Steps, harmony and neutrals from a base color",
+    "tools.paletteSub": "Choose one color, get a set",
     "tools.dark": "Dark mode",
-    "tools.darkSub": "Fills Dark values by flipping Light colors",
+    "tools.darkSub": "Creates Dark from Light colors",
     "tools.textStyles": "Text styles",
-    "tools.textStylesSub": "Default steps or selected text as text styles",
+    "tools.textStylesSub": "From presets or your text",
     // 스타일 → 변수(ia-v4 §4.11b — B.127 · 부록 B.127 키 표)
     "tools.stv": "Styles to variables",
     "tools.stvSub": "Connect variables to local styles",
-    "stv.hint": "Local styles only \xB7 layers stay the same",
+    "stv.hint": "Local styles only \xB7 layers unchanged",
     "stv.reading": "Reading styles\u2026",
     "stv.readFail": "Couldn't read styles",
     "stv.needOn": "Turn on styles to connect",
@@ -2725,23 +2725,23 @@ button.ds-tag { border: 0; cursor: pointer; }
     "stv.sumSkip": " \xB7 {h} skipped",
     "stv.sumNone": "No new variables",
     "stv.run": "Connect {s} {s#style|styles}",
-    "stv.empty": "No local color, text or effect styles",
+    "stv.empty": "No color, text or effect styles",
     "stv.running": "Connecting styles\u2026",
     "stv.done": "\u2713 {s} {s#style|styles} connected \xB7 {c} new {c#variable|variables}",
     "stv.reused": "{r} reused",
     "stv.skipped": "{h} skipped",
     "stv.failed": "{f} failed",
-    "stv.doneHint": "Layers using these styles now use the variables",
+    "stv.doneHint": "Styled layers now use variables",
     "stv.view": "View variables",
     "stv.doneBtn": "Done",
     // Merge duplicates(ia-v4 §4.13 — B.143). mg.undoHint은 실기 ② 통과 뒤 넣음(MG-P9 — 2026-12-23).
     "tools.merge": "Merge duplicates",
-    "tools.mergeSub": "One variable or style for each repeated value",
+    "tools.mergeSub": "Merges repeated variables and styles",
     "mg.tabVars": "Variables {n}",
     "mg.tabStyles": "Styles {n}",
-    "mg.libWarn": "Other files using this library lose removed items",
-    "mg.sumVars": "Same value in every mode \u2014 pick one",
-    "mg.sumStyles": "Same properties \u2014 pick one",
+    "mg.libWarn": "Linked files lose removed items",
+    "mg.sumVars": "Same in every mode \u2014 choose one",
+    "mg.sumStyles": "Same settings \u2014 choose one",
     "mg.readStopped": "Reading stopped",
     "mg.readErr": "Couldn't read the file",
     "mg.nVars": "{n} {n#variable|variables}",
@@ -2771,17 +2771,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     "mg.resMoved": "\u2192 {l} {l#use|uses}",
     "mg.more": "+{k} more",
     "mg.view": "View variables",
-    "mg.undoHint": "Press {undo} to undo the whole merge",
+    "mg.undoHint": "{undo} undoes the whole merge",
     // MG-P9 — 실기 ② 통과(2026-12-23 사용자)
     // 컴포넌트 만들기(docs/component-system/generator.md §3.1 — B.106 분석 · 결과)
     "tools.component": "Create components",
-    "tools.componentSub": "Components and sets from frames inside a frame",
+    "tools.componentSub": "Turns frames into components",
     "tools.beta": "Beta \xB7 Free",
     // Arrange variants(ia-v4 §4.12 — B.130)
     "tools.arrange": "Arrange variants",
     "tools.arrangeSub": "Line up a set's variants in a labeled grid",
     "tools.free": "Free",
-    "av.hint": "Lines up variants in a grid \u2014 names unchanged",
+    "av.hint": "Lines variants up in a grid",
     "av.setHead": "Component set",
     "av.setMeta": "{props} \xB7 {n} {n#variant|variants}",
     "av.layout": "Layout",
@@ -2792,20 +2792,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     "av.labels": "Show labels",
     "av.cells": "{c} {c#cell|cells}",
     "av.emptyPart": " \xB7 {e} empty",
-    "av.emptyNote": "Empty cells have no variant \u2014 nothing is created",
+    "av.emptyNote": "Empty cells \u2014 nothing is created",
     "av.undoNote": "Arranged before",
     "av.undo": "Undo arrange",
     "av.footCount": "{n} {n#variant|variants}",
     "av.run": "Arrange",
     "av.reading": "Reading selection\u2026",
     "av.block.none": "Select a component set or variant",
-    "av.noneHint": "Its variants then line up in a labeled grid",
+    "av.noneHint": "Then its variants line up",
     // B.146 NS-D9 — 선택 없음일 때만
     "av.block.multi": "Select one component set",
     "av.block.notSet": "This isn't part of a component set",
-    "av.block.remote": "Library set \u2014 open its file to arrange",
-    "av.block.otherPage": "Set is on another page \u2014 open it first",
-    "av.block.autoLayout": "Uses auto layout \u2014 turn it off first",
+    "av.block.remote": "Library set \u2014 open its file",
+    "av.block.otherPage": "Open the set's page first",
+    "av.block.autoLayout": "Turn off auto layout first",
     "av.block.tooMany": "This set has more than 400 variants",
     "av.block.setErrors": "Fix the set's variant names in Figma first",
     "av.block.error": "Couldn't read the selection \u2014 try again",
@@ -2815,7 +2815,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "av.warn.font": "Couldn't load Inter or Roboto",
     "av.warn.parentLayout": "Parent uses auto layout",
     "av.undone": "Put {n} {n#variant|variants} back",
-    "av.err.changed": "The set changed \u2014 check it and arrange again",
+    "av.err.changed": "The set changed \u2014 try again",
     "av.err.undoChanged": "The set changed \u2014 can't undo",
     "op.avArrange": "Arrange variants",
     "op.avUndo": "Undo arrange",
@@ -2825,20 +2825,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     /* 2 미리보기(generator.md §3.7 — B.115) */
     "cg.toMake": "3 Create \u2192",
     "cg.backPreview": "\u2039 2 Preview",
-    "cg.backList": "\u2039 Back to list",
+    "cg.backList": "\u2039 Back",
     "cg.pvHead": "Frame \u201C{name}\u201D \xB7 {a} component {a#set|sets} \xB7 {b} {b#component|components}",
     "cg.pvApplied": " \xB7 {a} already applied",
-    "cg.previewHint": "Sets that are ready are on. Turn off what you don\u2019t need.",
+    "cg.previewHint": "Ready sets are on. Turn off extras.",
     "cg.previewHintNone": "Turn on what to create.",
     "cg.pvSecSet": "Component sets \xB7 {s} / {a} on",
     "cg.pvSecSingle": "Components \xB7 {s} / {b} on",
     "cg.pvSecBlocked": "Can\u2019t combine \xB7 {c}",
-    "cg.pvDetail": "Analysis details \xB7 {i} existing {i#instance|instances} \xB7 {j} {j#icon|icons}",
+    "cg.pvDetail": "Details \xB7 {i} {i#instance|instances} \xB7 {j} {j#icon|icons}",
     "cg.detailName": "Analysis details",
     "cg.pvVariant": "{v} {v#variant|variants}",
     "cg.pvVariantOf": "{s} of {m} {m#variant|variants}",
     "cg.offFixNote": "Finish the variants first",
-    "cg.pvAfterConfig": "Properties and variables show once the variants are done",
+    "cg.pvAfterConfig": "Finish variants to see the rest",
     "cg.pvFix": " \xB7 fix the variants",
     "cg.pvKind.TEXT": "Text",
     "cg.pvKind.BOOLEAN": "Boolean",
@@ -2853,7 +2853,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.pvFoldAria": "Show properties of {name}",
     "cg.pvMore": " +{n} more",
     "cg.thumbMore": "+{n}",
-    "cg.pvMoreBtn": "More \xB7 {c} can\u2019t combine \xB7 analysis details",
+    "cg.pvMoreBtn": "More \xB7 {c} blocked",
     "cg.pvMoreBtn0": "More \xB7 analysis details",
     "cg.pvNameErr": " \xB7 {x} name {x#error|errors}",
     "cg.pvPropNone": "No properties",
@@ -2867,19 +2867,19 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.tabPropsN": "Properties {p}",
     "cg.tabMapN": "Variables {r}",
     "cg.pvCombosHead": "Variants to create \xB7 {s} / {m}",
-    "cg.pvCombosOff": "Turn on to create all found variants",
-    "cg.setOn": "Create as set",
-    "cg.setOff": "Don't create as set",
+    "cg.pvCombosOff": "Turn on to create all variants",
+    "cg.setOn": "Create set",
+    "cg.setOff": "Keep separate",
     "cg.previewOffHint": "Turn on to edit",
     "cg.frameLabel": "Frame to analyze",
     "cg.frameMeta": "FRAME \xB7 {n} {n#layer|layers} \xB7 {w} \xD7 {h}",
-    "cg.readOnlyNote": "Analyzing doesn't change the file. Creating works on copies and keeps the originals.",
+    "cg.readOnlyNote": "Analyzing doesn't change your file. Originals always stay.",
     "cg.reading": "Reading selection\u2026",
     "cg.pickFrame": "Select a frame on the canvas",
     "cg.pickFrameHint": "Inner frames become components and sets",
     // B.146 NS-D9 — 선택 없음일 때만
     "cg.oneFrame": "Only one frame can be analyzed",
-    "cg.tooMany": "Too many layers \u2014 the limit is 2,000",
+    "cg.tooMany": "Too many layers \u2014 max 2,000",
     "cg.peekError": "Couldn't read the selection \u2014 select again",
     "cg.analyze": "Analyze",
     "cg.analyzing": "Analyzing\u2026",
@@ -2899,7 +2899,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.ev.propDiff": "Property differences:",
     "cg.evParent": "Same parent {name}",
     "cg.evConflictName": "Shapes differ \u2014 base names {names}",
-    "cg.evConflictDiff": "Shapes differ \u2014 differences don\u2019t line up: {d}",
+    "cg.evConflictDiff": "Shapes differ: {d}",
     "cg.evSupport": "Supports \u2014 {d}",
     "cg.evNone.singleLevel": "Doesn't apply \u2014 one name level",
     "cg.evNone.noAxisWords": "Doesn't apply \u2014 no Variant words",
@@ -2918,12 +2918,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.combos": "{m} of {p} {p#variant|variants} found",
     "cg.missingLabel": "Missing variants:",
     "cg.missingTail": "{list} \u2014 won't create",
-    "cg.dupes": "{k} identical variants \u2014 only one can be used",
+    "cg.dupes": "{k} same variants \u2014 only one counts",
     "cg.membersLabel": "Frames:",
     "cg.secSingles": "Components found",
     "cg.grpPlain": "Frames",
     "cg.grpIcon": "Icon frames",
-    "cg.secInstances": "Existing instances",
+    "cg.secInstances": "Instances found",
     "cg.secProps": "Properties found",
     "cg.grpText": "Text",
     "cg.grpBoolean": "Boolean",
@@ -2932,8 +2932,8 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.held.noAxis": "Not included \xB7 no variant names",
     "cg.held.changed": "Not included \xB7 changed while analyzing",
     "cg.held.insideComponent": "Not included \xB7 inside a component",
-    "cg.heldMembersNote": "These frames can still be made one by one",
-    "cg.noAxisNote": "Name the options to turn it on",
+    "cg.heldMembersNote": "These can still be created alone",
+    "cg.noAxisNote": "Name the options first",
     "cg.none": "None",
     "cg.tailCand": "Found",
     "cg.tailLocked": "Locked",
@@ -2968,17 +2968,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.bound.size": "Size {n}",
     "cg.bound.text": "Text {n}",
     "cg.bound.other": "Other {n}",
-    "cg.imageNote": "Image fills can't be properties \u2014 override on instances",
+    "cg.imageNote": "Change photos on each instance",
     "cg.err.gone": "Couldn't find the frame to analyze",
     "cg.err.notFrame": "Only frames can be analyzed",
-    "cg.err.tooMany": "Too many layers \u2014 the limit is 2,000",
+    "cg.err.tooMany": "Too many layers \u2014 max 2,000",
     "cg.errAction": "Select the frame again, then analyze",
     // 3단계 검토 · 4단계 범위(generator.md §3.2 — B.107a · CG7-D1–CG7-D9)
-    "cg.blocked.conflict": "Shapes differ \u2014 make them one by one",
+    "cg.blocked.conflict": "Shapes differ \u2014 create each alone",
     "cg.blocked.changed": "Changed while analyzing \u2014 analyze again",
-    "cg.subHintSet": "Rename variants and values if you like. Pick the default. \u201CAuto\u201D means we filled it in",
-    "cg.subHintNoAxis": "Name the variant and its values to combine these. Values come from the {from}.",
-    "cg.subHintNoAxisPlain": "Name the variant and its values to combine these.",
+    "cg.subHintSet": "Rename freely and choose a default. \u201CAuto\u201D means we filled it.",
+    "cg.subHintNoAxis": "Name the variant and its values. Values come from the {from}.",
+    "cg.subHintNoAxisPlain": "Name the variant and its values",
     "cg.prefill.instanceMain": "main component name",
     "cg.prefill.fill": "fill color",
     "cg.auto": "Auto",
@@ -2996,36 +2996,36 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.axisAria": "Variant {n} name",
     "cg.valueOfAria": "Variant {n} value {v}",
     "cg.missingLine": "Missing variants: {list} \u2014 won't create",
-    "cg.issue.dupPick": "Some frames look the same \u2014 pick one for each",
+    "cg.issue.dupPick": "Look-alike frames \u2014 choose one each",
     "cg.issue.axisEmpty": "Enter a Variant name",
     "cg.issue.badChar": "Names can't use = or ,",
     "cg.issue.axisDup": "Variant names can't repeat",
     "cg.issue.values": "Values can't repeat or be empty",
     "cg.issue.noDefault": "Pick a default variant",
-    "cg.blockedHint.conflict": "These frames differ too much to combine. Turn them on under Components",
+    "cg.blockedHint.conflict": "Too different to combine. Turn on under Components.",
     "cg.blockedHint.changed": "Frames changed while analyzing \u2014 analyze again",
     "cg.setScopeMissing": " \xB7 {x} missing {x#variant|variants} won't be created",
     "cg.defaultTail": "{name} \xB7 default",
-    "cg.defaultLocked": "Default variant can't be off \u2014 change it above",
+    "cg.defaultLocked": "Default can't be off \u2014 choose another",
     "cg.notMade": "{combo} \u2014 won't create",
     "cg.tailConflictMember": "Shapes differ from similar frames",
     "cg.tailChangedMember": "Changed while analyzing",
     "cg.stepMake": "Create",
-    "cg.makeHint": "Check what to create. Ones turned off won\u2019t be created.",
-    "cg.makeSetTail": "{m} of {p} found \xB7 {s} to create",
+    "cg.makeHint": "Off items aren't created",
+    "cg.makeSetTail": "{m}/{p} found \xB7 {s} to create",
     "cg.makeForced": "Inside another \u2014 created with it",
     "cg.makeCycle": "Contains itself \u2014 skipped",
     "cg.makeSummary": "{k} {k#item|items} \xB7 {n} {n#variant|variants} to create",
     // B.109 5단계 매핑(generator.md §3.4 — 2026-12-14 정밀 시안 확정 문구)
     "cg.stepMap": "Variables",
-    "cg.mapOld": "Older analysis lacks size and color \u2014 analyze again",
+    "cg.mapOld": "Old analysis \u2014 analyze again",
     "cg.mapReading": "Reading variables\u2026",
     "cg.mapTailErr": " \xB7 {x} {x#error|errors}",
     "cg.mapNone": "No variables to connect",
     "cg.mapSummary": "{r} variable {r#link|links}",
-    "cg.mapLockErr": "Turn off mismatched connections or choose other variables",
+    "cg.mapLockErr": "Turn off or change wrong matches",
     "cg.mapLockMake": "Can create after variables are read",
-    "cg.mapSubHint": "Only variables with the same value. Chosen automatically",
+    "cg.mapSubHint": "Same-value variables only, chosen for you",
     "cg.mapDefault": " \xB7 default",
     "cg.mapColTarget": "Where",
     "cg.mapColCur": "Current value",
@@ -3034,12 +3034,12 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.mapColState": "Status",
     "cg.mapRoot": "Root",
     "cg.mapPickNone": "None",
-    "cg.mapNoOther": "No other variables with the same value",
+    "cg.mapNoOther": "No other same-value variables",
     "cg.mapPickFirst": "Choose a variable first",
     "cg.mapSt.ok": "To connect",
     "cg.mapSt.existing": "Already connected \xB7 {name}",
     "cg.mapSt.mismatch": "Value differs",
-    "cg.mapSt.scope": "Scope doesn't fit",
+    "cg.mapSt.scope": "Not allowed here",
     "cg.mapSt.missing": "Variable missing",
     "cg.mapField.width": "Width",
     "cg.mapField.height": "Height",
@@ -3059,7 +3059,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.mapField.fontSize": "Font size",
     // B.110 6단계 속성(generator.md §3.5 — 2026-12-14 정밀 시안 b110/v1 확정 문구)
     "cg.stepProps": "Properties",
-    "cg.propSubHint": "Only properties turned on are created \xB7 auto-named",
+    "cg.propSubHint": "Turned-on properties only \xB7 names are automatic",
     "cg.propNone": "No properties to create",
     "cg.propNoneOn": "No properties on",
     "cg.propLockName": "Fix the property names",
@@ -3076,13 +3076,13 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.propLibrary": " \xB7 library",
     "cg.propSt.differs": "Differs by variant",
     "cg.propSt.mixed": "Mixed styles",
-    "cg.propDiffersTip": "Values differ by variant, so it stays a variant difference",
+    "cg.propDiffersTip": "It changes per variant",
     "cg.makePropTail": " \xB7 {p} {p#property|properties}",
     "cg.makeMapTail": " \xB7 {r} variable {r#link|links}",
     "cg.makeMapReading": " \xB7 reading variables\u2026",
     "cg.make": "Create",
     "cg.makeNone": "Turn on at least one item",
-    "cg.needChild": "It\u2019s inside another \u2014 it has to be created too",
+    "cg.needChild": "Used inside \u2014 create it too",
     "cg.nextNone": "Turn on at least one item",
     "cg.planErr": "The plan has things to fix",
     "cg.planIssue.propName": "Property name is empty",
@@ -3094,7 +3094,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.planIssue.noDefault": "No default value",
     "cg.planIssue.notFound": "Couldn't find variants to create",
     "cg.planIssue.dupCombo": "A variant appears more than once",
-    "cg.planIssue.defaultOutside": "Default variant is not among those to create",
+    "cg.planIssue.defaultOutside": "Default variant is turned off",
     "cg.planIssue.mapping": "Some variable connections don't match",
     "cg.making": "Creating {name}",
     "cg.stopping": "Stopping\u2026",
@@ -3120,7 +3120,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.genReason.error": "Couldn't create",
     "cg.genReason.deleteFail": "Couldn't delete",
     "cg.genReason.unclear": "Doesn\u2019t match the record \xB7 skipped",
-    "cg.genReason.mapChanged": "Variable connections don't match \xB7 check in 2 Preview",
+    "cg.genReason.mapChanged": "Connections changed \u2014 see 2 Preview",
     "cg.genReason.mapFail": "Couldn't connect variables",
     "cg.genReason.propChanged": "Properties changed \xB7 check in 2 Preview",
     "cg.genReason.propFail": "Couldn't create properties",
@@ -3151,7 +3151,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.toApply": "4 Apply \u2192",
     "cg.backMake": "\u2039 3 Create",
     "cg.backApply": "\u2039 4 Apply",
-    "cg.applyHint": "Choose targets. Originals are hidden and instances placed.",
+    "cg.applyHint": "Choose targets \u2014 originals hide, instances appear",
     "cg.applyMode": "Method",
     "cg.applyModeSel": "Selection",
     "cg.applyModeMan": "Manual",
@@ -3171,7 +3171,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.applyEx.nested": "Inside {name}, changes with it",
     "cg.applyEx.noMatch": "No matching component",
     "cg.applyEx.structure": "Structure differs",
-    "cg.applyEx.layout": "Can't move the position to an instance",
+    "cg.applyEx.layout": "Position can't go to an instance",
     "cg.applyEx.values": "Can't move values to an instance",
     "cg.applyEx.vars": "Can't move variable connections",
     "cg.applyEx.iconMissing": "No matching icon",
@@ -3179,9 +3179,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.iconSlotTail": "Used as Icon in {name}",
     "cg.makeIcons": " \xB7 {n} {n#icon|icons}",
     "cg.anSwapTail": "One component \xB7 Swap Icon",
-    "cg.anPhotoTail": "One component \xB7 Photos per instance",
+    "cg.anPhotoTail": "One component \xB7 own photos",
     // B.159 §3.11 ⑧
-    "cg.anSwapPhotoTail": "One component \xB7 Swap Icon \xB7 Photos per instance",
+    "cg.anSwapPhotoTail": "One component \xB7 Swap Icon \xB7 own photos",
     "cg.diff.image": "{k} {k#photo|photos}",
     "cg.pvPhotoSec": "Photos",
     "cg.pvPhotoLayers": "{n} {n#layer|layers}",
@@ -3197,10 +3197,10 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.reshapeHover": " \xB7 hover the card to see why",
     "cg.swapInnerTail": "Part of {name}",
     "cg.applyChecking": "Checking targets\u2026",
-    "cg.applyEmpty": "No targets \u2014 select on the canvas, then add",
+    "cg.applyEmpty": "No targets \u2014 select some, then add",
     "cg.applyAddSel": "Add selection",
     "cg.applyAddOne": "Add target",
-    "cg.applyNote": "After applying, \u201CRestore originals\u201D in the result undoes it",
+    "cg.applyNote": "\u201CRestore originals\u201D undoes this later",
     "cg.apply": "Apply",
     "cg.applyNone": "Turn on at least one target",
     "cg.applySubAria": "{name} \u2014 choose a component",
@@ -3220,16 +3220,16 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.applyReason.changed": "Changed after checking",
     "cg.applyReason.kept": "Couldn't apply, left as is",
     "cg.applyReason.restored": "Couldn't apply, original shown again",
-    "cg.applyReason.restore": "Couldn't show the original again \xB7 check it",
+    "cg.applyReason.restore": "Couldn't bring the original back",
     "cg.applyReason.save": "Couldn't save the record",
     "cg.applyReason.cancel": "Canceled, not applied",
     "cg.applyReason.error": "Couldn't apply",
     "cg.revert": "Restore originals",
-    "cg.revertAsk": "Restores the {n} applied {n#target|targets} to originals",
+    "cg.revertAsk": "Brings back {n} {n#original|originals}",
     "cg.revertOk": "Restore",
     "cg.applyToList": "Back to list",
-    "cg.applyToListAsk": "Once in the list, you can't restore here",
-    "cg.applyLeaveAsk": "After leaving, you can't restore this here",
+    "cg.applyToListAsk": "After this, \u201CRestore originals\u201D is gone",
+    "cg.applyLeaveAsk": "\u201CRestore originals\u201D won't work after this",
     "cg.applyLeaveGo": "Continue",
     "cg.revertLeft": "{n} couldn't be restored",
     "cg.revertReason.restore": "Couldn't show the original again",
@@ -3245,30 +3245,30 @@ button.ds-tag { border: 0; cursor: pointer; }
     "cg.applyRecDel": "Delete instance",
     "cg.applyRecCheck": "Check again",
     "cg.applyRecDelAsk": "Deletes the instance of {name}. The original stays.",
-    "cg.applyRecCheckAsk": "Checks {name} again. If it doesn't match, the original is shown again.",
+    "cg.applyRecCheckAsk": "Checks {name} again. If different, shows the original.",
     "cg.err.applyCheck": "Couldn't check targets",
     "cg.err.applySave": "Couldn't save the apply record",
     "cg.errAction.applySave": "Press \u201CTry again\u201D",
     "cg.err.applyBusy": "Another task is in progress",
     "cg.err.applyGone": "Couldn't find this apply record",
-    "cg.reanalyzeConfirm": "Refreshing clears what you set in Preview",
+    "cg.reanalyzeConfirm": "Refresh clears your Preview choices",
     // B.107b 저장 · 복구(generator.md §3.2 ⑧ — 2026-12-14 정밀 시안 승인 문구)
     "cg.loaded": "Loaded the earlier analysis",
-    "cg.loadedStale": "Loaded the earlier analysis \xB7 The frame has changed. Refresh to update.",
+    "cg.loadedStale": "Old analysis \xB7 frame changed \u2014 press \u201CRefresh\u201D",
     "cg.err.save": "Couldn't save the analysis",
     "cg.errAction.save": "Press \u201CTry again\u201D",
     "cg.err.planSave": "Couldn't save your choices",
     "cg.err.mapRead": "Couldn't read variables",
     "cg.errAction.mapRead": "Press \u201CTry again\u201D",
-    "cg.errAction.planSave": "May be lost when the plugin closes \u2014 press \u201CTry again\u201D",
-    "tools.paletteHint": "Creates Global color variables from a base color",
+    "cg.errAction.planSave": "Not saved yet \u2014 press \u201CTry again\u201D",
+    "tools.paletteHint": "One color creates a Global palette",
     // 다크 비교 목록(ia-v4 §4.11a S-6c1 T-D19)
     "tools.darkListHead": "{n} Semantic",
     "tools.darkColLight": "Light",
     "tools.darkColDark": "Dark",
     "tools.darkCalc": "Connected",
     "tools.darkUser": "Custom",
-    "tools.darkUserTip": "\u201CCreate Dark\u201D keeps Dark connections you edited",
+    "tools.darkUserTip": "Your Dark edits stay",
     "tools.darkNone": "None",
     "tools.darkNoneTip": "\u201CCreate Dark\u201D connects it",
     "tools.darkStaleTip": "Light changed, so it connects again",
@@ -3280,25 +3280,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     "tools.darkReadFail": "Couldn't read Dark connections",
     "tools.darkRefreshFail": "Couldn't refresh Dark connections",
     // 텍스트 스타일 도구(§4.11a S-6c1 ③-b)
-    "tools.tsHint": "Default text steps \xB7 double-click a name to edit",
+    "tools.tsHint": "Double-click a name to edit",
     "tools.tsFamily": "Font",
     "tools.tsVars": "Also create and connect text variables",
     "tools.tsVarsHint": "Off: styles get plain values",
-    "tools.tsVarsTip": "Creates font size variables and connects them. Line height and letter spacing get variables only for whole px.",
-    "tools.tsHasTip": "A style with this name and value exists \u2014 creating updates it",
+    "tools.tsVarsTip": "Creates and connects font size variables. Line height, spacing: whole px only.",
+    "tools.tsHasTip": "This style exists \u2014 it'll be updated",
     "tools.tsMake": "Create {k} {k#text style|text styles}",
     "tools.tsNeedOn": "Turn on styles to create",
     "tools.tsReading": "Reading styles\u2026",
-    "tools.tsReadFail": "Couldn't read existing styles",
-    "tools.tsRefreshFail": "Couldn't refresh styles \u2014 using the old list",
-    "tools.tsDone": "Text styles created \xB7 {c} new \xB7 {u} updated",
+    "tools.tsReadFail": "Couldn't read styles",
+    "tools.tsRefreshFail": "Couldn't refresh \u2014 showing old list",
+    "tools.tsDone": "Done \xB7 {c} new \xB7 {u} updated",
     "tools.tsDoneBound": " \xB7 {b} {b#variable|variables} connected",
     // TS-S(ia-v4 §4.11a "TS-S" · B.72) — [읽기]로 선택 글자 후보 · 만들고 바로 연결
-    "tools.tsHintSel": "Styles from read text, connected \xB7 double-click to rename",
+    "tools.tsHintSel": "From your text \xB7 double-click to rename",
     "tools.tsReadNote": "To create from selected text",
     "tools.tsReadFrom": " \xB7 text source",
     "tools.tsMakeLink": "Create & connect {k}",
-    "tools.tsSelZero": "No text to use in the selection",
+    "tools.tsSelZero": "No text in the selection",
     "tools.tsSelZeroHint": "Select other layers and \u201CScan\u201D again",
     "tools.tsSelReadFail": "Couldn't read selected text",
     "palette.seedLabel": "Base color",
@@ -3319,7 +3319,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "palette.count": "{f} {f#family|families} \xB7 {k} {k#color|colors}",
     "palette.make": "Create {k} {k#variable|variables}",
     "palette.counting": "Counting changed variables\u2026",
-    "palette.overwriteN": "{n} existing {n#variable|variables} will change value",
+    "palette.overwriteN": "{n} {n#variable|variables} will change",
     "palette.overwriteMore": " +{m} more",
     "palette.countFail": "Couldn't count changed variables",
     "palette.done": "Palette created \xB7 {c} new \xB7 {u} updated",
@@ -3327,7 +3327,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     // B.153 PS-D7 — 새로 만든 것이 0
     "palette.semantic": "Also create Semantic",
     // B.153 PS-D1
-    "palette.semanticSub": "{r} Semantic for background, text, border and icon \u2014 Create Dark needs them",
+    "palette.semanticSub": "Also creates {r} Semantic for Dark",
     "palette.makeSem": "Create {k} {k#variable|variables} + {s} Semantic",
     // B.153 PS-D4
     "palette.semKeptN": "{n} Semantic made elsewhere {n#stays as it is|stay as they are}",
@@ -3341,25 +3341,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     // IA v4 선택 탭(§4.1)
     "v4.selMany": "{name} + {k} more",
     "v4.loading": "Loading\u2026",
-    "v4.rebaseTip": "Read again from the current canvas selection",
-    "v4.rebaseTipEmpty": "Nothing selected on the canvas \u2014 click for selection help",
+    "v4.rebaseTip": "Read the selection again",
+    "v4.rebaseTipEmpty": "Nothing selected \u2014 click for help",
     "v4.noSel": "Select layers on the canvas",
     "v4.noVarsFile": "No variables in this file yet",
-    "v4.noSelConnect": "Select layers to connect them to variables",
+    "v4.noSelConnect": "Select layers to connect variables",
     // B.146 NS-D1 — 상태 2 카드 제목
     "v4.noSelStart": "No selection?",
     // B.146 NS-D2 — 링크 줄 앞 글
     "v4.reading": "Reading selection\u2026",
-    "v4.libOnly": "Library variables only \xB7 connect in Figma's right panel",
-    "v4.libSame": "{k} {k#spot|spots} match the library \u2014 connect in Figma",
+    "v4.libOnly": "Library variables only \u2014 use Figma's panel",
+    "v4.libSame": "{k} library {k#match|matches} \u2014 use Figma",
     // 문구 임시 — UX 라이팅 단계에서 확정(2026-11-19 사용자, IA v4 §4.1 상태 5)
     "v4.makeArrow": "Create variables \u2192",
     "v4.find0": "Spots to connect",
     "v4.linkPlaces": "{m} {m#spot|spots} to connect",
     "v4.makeValues": "{n} {n#value|values} to create",
     "v4.makeLinkN": "Create {n}, connect {p} \u2192",
-    "v4.findTip": "Skips layers inside instances and hidden layers. Includes the instances' main components.",
-    "v4.mainsLine": "Also connects {c} main {c#component|components} outside the selection",
+    "v4.findTip": "Skips hidden layers and inside instances. Includes main components.",
+    "v4.mainsLine": "Also connects {c} main {c#component|components} elsewhere",
     "v4.mainsMore": "+ {n} more",
     "v4.allBoundMains": "Also connected {c} main {c#component|components}",
     "v4.offlineText": "Some text wasn't read while offline",
@@ -3381,7 +3381,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.nothingToLink": "No values to connect",
     "v4.fixPlacesChip": "To fix {s}",
     "v4.skipFixHead": "To fix",
-    "reasonHelp.fraction": "Round to a whole number to connect",
+    "reasonHelp.fraction": "Use a whole number to connect",
     "reasonHelp.size-fraction": "Use a whole-number size to connect",
     "reasonHelp.deleted-var": "Use \u201CDisconnect\u201D on the Selection tab",
     "bind.skipSelectBtn": "Select layers",
@@ -3402,7 +3402,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "v4.deletedN": "{n} {n#spot|spots} connected to deleted variables",
     "v4.select": "Select",
     "v4.unbind": "Disconnect",
-    "v4.unbound": "Disconnected {k} deleted-variable {k#spot|spots} \xB7 {undo} to undo",
+    "v4.unbound": "Disconnected {k} broken {k#spot|spots} \xB7 {undo} undoes",
     "v4.unboundFailed": " \xB7 couldn't disconnect {m}",
     "v4.unbindFail.font": "Font not loaded",
     "v4.unbindFail.error": "Figma error",
@@ -3415,7 +3415,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     // B.157 OC-D2 — 빈 상태 설명(유료)
     "v4.varEmptyDescFree": "Create variables from layers, JSON or Brand palette",
     // B.157 OC-D2 — 빈 상태 설명(무료 — JSON은 Semantic도 들여와 "Global"을 쓰지 않음)
-    "v4.makeFromSel": "Create from selection",
+    "v4.makeFromSel": "Use selection",
     "tab.settings": "Settings",
     // 최소화(IA v3 §4.9)
     "ui.minimize": "Minimize",
@@ -3429,9 +3429,9 @@ button.ds-tag { border: 0; cursor: pointer; }
     "sel.unnamed": "(Unnamed)",
     // 변수 만들기 화면(IA v4 §4.3)
     "make.title": "Create variables",
-    "make.noSelTip": "Nothing selected \u2014 create variables in the Variables tab",
+    "make.noSelTip": "Nothing selected \u2014 use the Variables tab",
     "make.subRight": " \xB7 values found",
-    "make.top": "Only turned-on values get created or connected",
+    "make.top": "Only turned-on rows are used",
     "make.freeBox": "Free: Global variables only",
     "make.freeBoxPaid": "Semantic \xB7 text styles \xB7 Dark mode",
     "make.freeSemTop": "\u{1F512} Semantic variables are Pro",
@@ -3439,20 +3439,20 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 무료 규칙(IA v4 §4.9 F2 · §4.3a F8)
     "paid.semantic": "Semantic variables are Pro",
     // 선택 탭 만들기 카드(IA v4 §4.1 "만들기 카드" — 상태 6)
-    "mkc.subFree": "Creates Global variables from found values \xB7 no limit",
-    "mkc.subPaid": "Creates Global and Semantic variables and connects them",
+    "mkc.subFree": "Creates Global variables \xB7 no limit",
+    "mkc.subPaid": "Creates Global and Semantic, then connects",
     "mkc.link": "Connect {o} {o#spot|spots} \u2192",
     "mkc.label": "Most-used values \xB7 {name}",
     "mkc.titleLib": "{n} {n#spot|spots} without variables",
     // 문구 임시 — UX 라이팅 단계에서 확정(2026-11-19 사용자, IA v4 §4.1 상태 5)
-    "mkc.noDefault": "No default values \u2014 choose in \u201CCreate variables\u201D",
-    "mkc.moreNote": "+ {k} more \u2014 see all in \u201CCreate variables\u201D",
+    "mkc.noDefault": "Choose defaults in \u201CCreate variables\u201D",
+    "mkc.moreNote": "+ {k} more in \u201CCreate variables\u201D",
     "mkc.readFailed": "Couldn't read the selection",
     "make.license": "License \u2192",
     "make.tabsAria": "What to create",
     "make.semTop": "Created along with turned-on Globals",
     "make.tsTop": "Only turned-on text styles get created",
-    "make.semNone": "No Global on \u2014 no Semantic to create",
+    "make.semNone": "Turn on a Global row first",
     "make.semZero": "No Semantic to create",
     "make.after": "After creating",
     "make.optLink": "Connect now",
@@ -3462,7 +3462,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.run": "Create variables",
     "make.runN": "Create {g} {g#variable|variables}",
     "make.runLinkN": "Create {g}, connect {p}",
-    "make.needLink": "Nothing to create \u2014 turn on \u201CConnect now\u201D",
+    "make.needLink": "Turn on \u201CConnect now\u201D first",
     "make.nothing": "Nothing to create or connect",
     "make.runStyles": "Create {t} text {t#style|styles}",
     "make.needOn": "Turn on values to create",
@@ -3474,25 +3474,25 @@ button.ds-tag { border: 0; cursor: pointer; }
     "make.textOffNote": "Text rows are off \u2014 not created this time",
     // B.116 S5-D6 — 만들기 아래 줄
     "make.tagHas": "Exists",
-    "make.tagHasTip": "A variable with this name exists \u2014 only its value changes",
+    "make.tagHasTip": "Name exists \u2014 only the value changes",
     "make.tagReuse": "Reused",
-    "make.tagReuseTip": "A variable with the same value exists \u2014 it's used instead",
+    "make.tagReuseTip": "Same value exists \u2014 we'll use it",
     "make.tagManual": "Your own",
     "make.styleOnly": "Styles",
     // 굵기 줄 곳 수 자리 — 레이어에 붙이지 않음(ia-v4 §4.3 "굵기 줄" B.100)
-    "make.tagManualTip": "You created this variable \u2014 it won't be overwritten",
+    "make.tagManualTip": "Yours \u2014 it won't be changed",
     "make.rowAria": "Create {name}",
-    "make.semNote": "Layers get connected to Semantic. Turning off a Global drops its Semantic.",
-    "make.tsNote": "Double-click a name to edit it. Only properties turned on in Global \u203A Typography get variables.",
-    "make.tsVarHint": "Turn on Typography in Global to connect variables",
+    "make.semNote": "Layers connect to Semantic. Global off means no Semantic.",
+    "make.tsNote": "Double-click a name to edit. Typography rows in Global get variables.",
+    "make.tsVarHint": "Turn on Typography in Global first",
     "make.tsDup": "Duplicate text style name",
-    "make.tsExists": "A text style with this name exists",
-    "make.tsHasTip": "A text style with the same values exists \u2014 only its name changes",
+    "make.tsExists": "Text style name already exists",
+    "make.tsHasTip": "Same style exists \u2014 name changes only",
     "make.tsEditAria": "Text style name",
     "make.zero": "No values found in this selection",
     "make.runLocked": "Can't change while creating",
     "make.partialTitle": "Some steps didn't finish",
-    "make.partialKept": "Created variables stay \xB7 see the Variables tab",
+    "make.partialKept": "Created variables stay \xB7 see Variables tab",
     "make.partialStatus": "Some \u201CCreate variables\u201D steps didn't finish",
     "make.stepOf": "Step {i}/{n}",
     "make.stepOff": "Turned off",
@@ -3532,7 +3532,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "status.paidAction": "License \u2192",
     "lock.tipSuffix": "Pro feature",
     // B.116 S5-D7
-    "status.noSelection": "Nothing selected \u2014 select layers on the canvas",
+    "status.noSelection": "Nothing selected \u2014 select layers",
     "status.failed": "{op} failed",
     "status.view": "View",
     // 작업 이름 — 최소화 중 실패 안내("{op} 실패 · [보기]")
@@ -3540,7 +3540,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     "op.dark": "Create Dark",
     "op.light": "Create Light",
     "op.pickDarkMode": "Pick Dark mode",
-    "op.aliasFix": "Match aliases",
+    "op.aliasFix": "Fix matches",
     "op.adopt": "Choose collection owner",
     // B.155 AD-D4
     "op.textStyles": "Create text styles",
@@ -3558,7 +3558,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 단계 레일(#5) — 만들기 4단계 · 적용 3단계
     // 플러그인 설정(#19) — 설정 탭에만
     "settings.title": "Defaults",
-    "settings.hint": "Used when creating, connecting, and renaming layers",
+    "settings.hint": "Used for create, connect, rename",
     "settings.base": "Base size",
     "settings.depth": "Rename depth",
     // 수동·폴백 행의 값 입력 칸 툴팁(칸이 좁아 라벨 대신 툴팁으로 설명한다).
@@ -3599,7 +3599,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 이름 정리 화면(IA v4 §4.4)
     "rename.top": "Only turned-on layers get renamed",
     "rename.treeAria": "New names",
-    "rename.footNote": "Only layer names change \xB7 {undo} to undo",
+    "rename.footNote": "Only names change \xB7 {undo} undoes",
     "rename.applyBtn": "Rename",
     "rename.applyN": "Rename {k}",
     "rename.switchAria": "Rename to \u201C{name}\u201D",
@@ -3615,28 +3615,28 @@ button.ds-tag { border: 0; cursor: pointer; }
     "export.formatTip": "Code format",
     "export.fmtW3c": "W3C Design Tokens JSON",
     "export.fmtCss": "CSS variables",
-    "export.fontUnitTip": "Font size unit \u2014 rem divides by the base size",
+    "export.fontUnitTip": "Font size unit. Rem uses base size.",
     // 요금제 / 라이선스
     "license.title": "License",
     "license.keyPlaceholder": "Enter license key",
     "license.verify": "Check key",
     // B.126 키 = Figma 계정 1개(ia-v4 §4.10 LA-D1–LA-D7)
-    "license.tieAsk": "Tie this key to {name}'s Figma account? To move it later, contact us.",
-    "license.tieAskNoName": "Tie this key to your Figma account? To move it later, contact us.",
+    "license.tieAsk": "Tie this key to {name}'s account? To move it, contact us.",
+    "license.tieAskNoName": "Tie this key to your account? To move it, contact us.",
     "license.tie": "Tie key",
     "license.tiedTo": "Tied to {name}'s Figma account",
-    "license.signIn": "Sign in to Figma to check the key",
+    "license.signIn": "Sign in to Figma first",
     "license.hint": "Go Pro to unlock \u{1F512} features",
     // 한 버튼이 티어에 따라 갈린다(결정 2026-08-06) — 라벨은 두 목적지를 함께 적는다.
     "license.manage": "User Info",
     // B.135 PL-D10 — ↗ 뺌
-    "license.manageTip": "Opens your purchase and license key page",
+    "license.manageTip": "Opens your purchase page",
     // B.141 LK-D7 — 평생권만
     "license.buy": "Get Pro",
     // B.135 PL-D10
-    "license.refund": "Refund within 14 days",
+    "license.refund": "14-day refund",
     // B.135 PL-D9
-    "license.refundTip": "Email us within 14 days of purchase for a full refund \u2014 {email}",
+    "license.refundTip": "Full refund within 14 days. Email {email}.",
     "footer.getPro": "Get Pro",
     // B.135 PL-D10 하단 띠 칩
     "footer.pro": "PRO",
@@ -3667,18 +3667,18 @@ button.ds-tag { border: 0; cursor: pointer; }
     "list.cpSvText": "Saturation {s}% \xB7 brightness {v}%",
     "list.cpHue": "Hue",
     "list.cpAlpha": "Opacity",
-    "list.cellMaybe": "{name} \xB7 {mode} \u2014 may not have saved, check it",
+    "list.cellMaybe": "{name} \xB7 {mode} \u2014 maybe not saved",
     "common.retry": "Try again",
     // 레이어 › 연결
     "bind.linking": "Connecting\u2026",
-    "bind.progressOf": "Processing {done} / {total}\u2026 ({pct}%)",
-    "bind.progressCount": "Processing {done}\u2026",
+    "bind.progressOf": "Working\u2026 {done} / {total} ({pct}%)",
+    "bind.progressCount": "Working\u2026 {done}",
     // 레이어 › 연결 — 찾기 · 연결의 수(2026-11-05, pr4-copy-table.md 11)
     // 새 역할(§2.12, §4.6)
     "bind.newRole": "N",
     "bind.newRoleAria": "New Semantic",
-    "bind.newRoleTip": "Alias of {global}",
-    "bind.newNote": "Connects a new Semantic that aliases a Global",
+    "bind.newRoleTip": "Uses {global}",
+    "bind.newNote": "Creates a new Semantic from Global",
     // N 안내 줄(ia-v4 §4.2 B.79)
     "bind.linkingOf": "Connecting\u2026 {done} / {total}",
     "bind.waitLink": "Wait for \u201CConnect\u201D to finish",
@@ -3688,15 +3688,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     // 만들기 › 색 · 토큰
     // 만들기 결과 · 미리보기 꼬리 — 새로 만든(만들) 쓰임 역할 수(§2.12 12.10).
     "create.sumRoles": " \xB7 {n} Semantic",
-    "palette.lowChroma": "Base color is nearly gray \u2014 use as neutral",
+    "palette.lowChroma": "Almost gray \u2014 use it for grays",
     "create.sumGlobals": "{n} Global ({c} new \xB7 {u} updated)",
     "create.sumPruned": " \xB7 {n} old {n#color|colors} removed",
     "create.sumBase": " \xB7 {n} {n#value|values} converted to base {base}px ({examples}{morePart})",
     "create.sumBaseMore": " and more",
-    "extract.skipHidden": "Skipped hidden layers \u2014 show them, then read again",
-    "extract.skipInstance": "Skipped inside instances \u2014 select the main component",
-    "extract.skipGradient": "Skipped gradient and image fills \u2014 can't be variables",
-    "extract.skipFraction": "Left out fractions like 26.67px \u2014 not step values",
+    "extract.skipHidden": "Skipped hidden layers \u2014 show them first",
+    "extract.skipInstance": "Skipped instances \u2014 select the main component",
+    "extract.skipGradient": "Skipped gradients and images",
+    "extract.skipFraction": "Skipped decimals like 26.67px",
     // 만들기 › 테마(역할 매핑 · 다크)
     "dark.prereqLoading": "Loading variables\u2026",
     "dark.prereqNoVars": "No plugin Semantic \u2014 use Brand palette, JSON, or layers",
@@ -3705,11 +3705,11 @@ button.ds-tag { border: 0; cursor: pointer; }
     // B.146 NS-D6
     "dark.gotoPalette": "Brand palette \u2192",
     // B.157 OC-D1
-    "dark.prereqAdopt": "\u201CSemantic\u201D isn't linked to the plugin \u2014 choose in Variables",
+    "dark.prereqAdopt": "\u201CSemantic\u201D isn't ours \u2014 choose in Variables",
     // B.155 AD-D6
     "dark.gotoAdopt": "Variables \u2192",
     // B.155 AD-D6
-    "dark.planNote": "Needs a Figma plan with modes: Professional, Education, Organization, Government or Enterprise",
+    "dark.planNote": "Needs a paid Figma plan",
     // B.156 PL-D2 — EN-P5 · EN-P6 예외(요금제 이름 다섯)
     "dark.modeAddedShort": "Dark mode added \xB7 ",
     // 다크 결과 · 띠 · 옮기기(ia-v3 13.7 D-T1 · A.25 — 임시 문구, UX 라이팅 단계에서 확정)
@@ -3717,65 +3717,65 @@ button.ds-tag { border: 0; cursor: pointer; }
     "dark.scalePart": " \xB7 {g} Global {g#step|steps} created",
     "dark.keptPart": " \xB7 {k} edited Semantic kept",
     "dark.upToDate": "Dark is all connected{scalePart}{keptPart}",
-    "dark.nothing": "No Semantic to connect \u2014 none point to Global",
-    "dark.unfilled": "{n} Semantic without Dark \u2014 press \u201CCreate Dark\u201D",
+    "dark.nothing": "No Semantic uses Global yet",
+    "dark.unfilled": "{n} {n#needs|need} Dark \u2014 press \u201CCreate Dark\u201D",
     "dark.needMigrate": "Dark is in Global \u2014 \u201CCreate Dark\u201D moves it to Semantic",
     "dark.migrateTitle": "Move the dark setup?",
-    "dark.migrateBody": "Global stays one palette without modes. Dark moves to Semantic and points to Global steps. Your Dark edits point to matching steps. The Global Dark mode is removed.",
-    "dark.migrateLayers": " Layers connected straight to Global won't change in Dark. \u201CConnect\u201D (Pro) can switch them.",
-    "dark.migrateLost": " {x} Dark {x#edit|edits} in Global with nowhere to move will be removed.",
+    "dark.migrateBody": "Global keeps one set of colors. Dark moves to Semantic. Global's Dark mode is deleted. Your Dark edits move too.",
+    "dark.migrateLayers": " Layers on Global won't turn dark. \u201CConnect\u201D (Pro) fixes this.",
+    "dark.migrateLost": " Some can't move and will be deleted.",
     "dark.migrateUndo": " One {undo} undoes it.",
     "dark.migrateGo": "Move and create",
     "dark.migrated": "Dark setup moved ({a} Semantic moved{addedPart}) \xB7 ",
     "dark.migratedAdded": " \xB7 {g} {g#step|steps} created",
     "dark.errNoCol": "Couldn't find the collection",
     "dark.errAddMode": "Couldn't add Dark mode \u2014 {why}",
-    "dark.errAddModePlan": "Your Figma plan may not allow more modes",
-    "dark.errSameMode": "Semantic default mode is named Dark \u2014 rename it",
+    "dark.errAddModePlan": "Your Figma plan may block modes",
+    "dark.errSameMode": "Rename Semantic's first mode \u2014 it's \u201CDark\u201D",
     // B.103 어두운 기준 → Light 만들기(ia-v4 §4.11a ③-a 어두운 기준 모습)
-    "dark.darkSource": "Default mode is dark \u2014 \u201CCreate Light\u201D adds Light",
+    "dark.darkSource": "Colors are dark \u2014 use \u201CCreate Light\u201D",
     "dark.genLight": "Create Light",
     "dark.lightDone": "Light created for {n} Semantic",
-    "list.aliasFixNotice": "{n} {n#color|colors} on your palette have mismatched aliases",
-    "list.adoptTwo": "\u201CGlobal\u201D and \u201CSemantic\u201D weren't made by this plugin, so it won't change them.",
+    "list.aliasFixNotice": "{n} palette {n#color doesn't|colors don't} match",
+    "list.adoptTwo": "We won't change \u201CGlobal\u201D or \u201CSemantic\u201D",
     // B.155 AD-D3
-    "list.adoptOne": "\u201C{name}\u201D wasn't made by this plugin, so it won't change it.",
+    "list.adoptOne": "\u201C{name}\u201D isn't ours, so it stays",
     "list.adoptUse": "Use them with the plugin",
     "list.adoptUseOne": "Use it with the plugin",
-    "list.adoptKeep": "Keep as mine",
-    "list.adoptUsedTwo": "\u201CGlobal\u201D and \u201CSemantic\u201D now work with the plugin",
+    "list.adoptKeep": "Keep mine",
+    "list.adoptUsedTwo": "\u201CGlobal\u201D and \u201CSemantic\u201D now work here",
     // B.155 AD-D4 Toast
     "list.adoptUsedOne": "\u201C{name}\u201D now works with the plugin",
-    "list.adoptKept": "Kept as yours \u2014 the plugin uses its own collections",
-    "list.aliasFix": "Match aliases",
-    "list.aliasFixTip": "Connects the mismatched side to the variable that fits the color. Names and palette values don't change.",
-    "list.aliasFixed": "Aliases matched for {n} Semantic",
-    "list.aliasFixNone": "No aliases to match",
-    "list.aliasFixOld": "Old Dark setup \u2014 move it in Tools first",
-    "list.aliasFixNoDark": "No Dark mode \u2014 create it in Tools",
-    "list.aliasFixDarkSource": "Default mode is dark \u2014 \u201CCreate Light\u201D first",
-    "dark.lightMovedOnly": "Current colors of {m} Semantic moved to Dark",
+    "list.adoptKept": "Kept yours \u2014 plugin creates new ones",
+    "list.aliasFix": "Fix matches",
+    "list.aliasFixTip": "Points colors to the right variable. Names and values stay.",
+    "list.aliasFixed": "Fixed matches for {n} Semantic",
+    "list.aliasFixNone": "No matches to fix",
+    "list.aliasFixOld": "Old Dark setup \u2014 update in Tools",
+    "list.aliasFixNoDark": "No Dark yet \u2014 see Tools",
+    "list.aliasFixDarkSource": "Colors are dark \u2014 \u201CCreate Light\u201D first",
+    "dark.lightMovedOnly": "Moved {m} Semantic {m#color|colors} to Dark",
     "dark.lightFrames": " \xB7 {f} {f#layer|layers} set to Dark",
     "dark.lightFramesFail": " \xB7 {u} {u#layer|layers} couldn't be set",
-    "dark.lightDoneTip": "Current colors moved to the Dark mode. Layers outside this page weren't set.",
-    "dark.errLightOld": "Move the old setup with \u201CCreate Dark\u201D first",
-    "dark.errNotDarkSource": "Default mode isn't dark \u2014 use \u201CCreate Dark\u201D",
-    "dark.errDarkSource": "Default mode is dark \u2014 run \u201CCreate Light\u201D first",
+    "dark.lightDoneTip": "Colors moved to Dark. Other pages weren't changed.",
+    "dark.errLightOld": "Old setup \u2014 press \u201CCreate Dark\u201D first",
+    "dark.errNotDarkSource": "Colors aren't dark \u2014 use \u201CCreate Dark\u201D",
+    "dark.errDarkSource": "Colors are dark \u2014 \u201CCreate Light\u201D first",
     // B.154 Dark 대상 넓히기(ia-v4 §2.23 DU-D7 · DU-D8 · DU-D9)
-    "dark.pickMode": "Semantic has {n} dark modes \u2014 which one is Dark?",
+    "dark.pickMode": "{n} dark modes \u2014 which is Dark?",
     "dark.useMode": "Use \u201C{mode}\u201D",
     "dark.addMode": "Add a new Dark mode",
     "dark.pickFirst": "Pick which mode is Dark first",
     "dark.hintUnknown": "Use unknown \u2014 add /background/ or /text/",
-    "dark.hintUnknownTip": "Use unknown \u2014 rename to color/background/\u2026 or color/text/\u2026",
+    "dark.hintUnknownTip": "Unknown use \u2014 rename like color/text/\u2026",
     "dark.hintRaw": "Raw color \u2014 uses same-color Global step",
-    "dark.hintRawTip": "Raw color \u2014 first points to a same-color Global step",
-    "dark.hintPalette": "Your palette \u2014 Dark points to a Global step",
+    "dark.hintRawTip": "Plain color \u2014 matched to Global first",
+    "dark.hintPalette": "Your palette \u2014 Dark uses Global",
     "dark.hintReadAs": "Read as {use}",
     "dark.rawPart": " \xB7 {p} raw {p#color|colors} pointed to Global",
     "dark.skippedPart": " \xB7 {s} skipped \u2014 use unknown",
-    "dark.onlyUnknown": "Use unknown for all {s} Semantic \u2014 rename them",
-    "list.aliasFixPickMode": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
+    "dark.onlyUnknown": "Rename {s} {s#color|colors} \u2014 use unknown",
+    "list.aliasFixPickMode": "First choose Dark \u2014 Tools \u203A Dark mode",
     // 만들기 › 타이포(텍스트 스타일)
     // 안 쓰는 변수 찾기(docs/unused-vars.md)
     "unused.title": "Find unused variables",
@@ -3788,39 +3788,39 @@ button.ds-tag { border: 0; cursor: pointer; }
     "unused.none": "No unused variables",
     "unused.top": "Only variables turned on are deleted",
     "unused.chainTag": "Points only to unused",
-    "unused.chainTip": "{m} unused {m#variable|variables} point to this. Deleting only this leaves them pointing to a deleted variable.",
-    "unused.keepWarn": "{m} kept {m#variable|variables} will point to a deleted variable",
+    "unused.chainTip": "{m} unused {m#variable uses|variables use} this. Delete {m#it|them} too, or {m#it breaks|they break}.",
+    "unused.keepWarn": "{m} kept {m#variable|variables} will break",
     "unused.deleteBtn": "Delete {k} selected",
     "unused.deleteNeed": "Turn on variables to delete",
     "unused.readFail": "Couldn't read the file",
     "unused.deleted": "{d} {d#variable|variables} deleted \xB7 {undo} to undo",
     "unused.deletedNone": "No variables deleted",
     "unused.skippedTail": " \xB7 {s} skipped",
-    "unused.skippedTip": "Started being used after reading, or already deleted",
+    "unused.skippedTip": "Now in use, or already deleted",
     "unused.failedTail": " \xB7 {f} couldn't delete",
     "unused.deleteFail": "Couldn't delete unused variables",
     "op.deleteUnused": "Delete unused variables",
-    "textStyle.missRoleStuck": "{name}: couldn't restore Semantic variable names \u2014 {vars}",
+    "textStyle.missRoleStuck": "{name}: couldn't fix names \u2014 {vars}",
     "textStyle.missingN": " \xB7 {k} to check",
     "textStyle.warnMixed": "Skipped text with mixed styles",
-    "textStyle.missRename": "Name clash \u201C{from}\u201D \u2192 \u201C{to}\u201D \u2014 kept the old name",
-    "textStyle.noteLhPx": "{name}: line heights differ by role, used px",
-    "textStyle.noteLsPx": "{name}: letter spacings differ by role, used px",
+    "textStyle.missRename": "\u201C{to}\u201D is taken \u2014 kept \u201C{from}\u201D",
+    "textStyle.noteLhPx": "{name}: line heights differ \u2014 used px",
+    "textStyle.noteLsPx": "{name}: letter spacing differs \u2014 used px",
     "textStyle.missStyle": "{name}: font style {style} \u2192 Regular",
     "textStyle.missFamily": "{name}: font not found \u2014 \u201C{family}\u201D",
-    "textStyle.missFontKeep": "{name}: couldn't load font, skipped values \u2014 \u201C{font}\u201D",
-    "textStyle.missError": "{name}: couldn't finish, may be partial \u2014 {error}",
+    "textStyle.missFontKeep": "{name}: font \u201C{font}\u201D missing \u2014 skipped",
+    "textStyle.missError": "{name}: partly done \u2014 {error}",
     "textStyle.missVar": "{name}: variable missing, not connected \u2014 \u201C{var}\u201D",
-    "textStyle.missDecimal": "{name}: fractional font size, not created ({size}px)",
-    "textStyle.decimalRow": "Font size is a fraction \u2014 won't create",
-    "textStyle.noteKeepLh": "{name}: kept the line height variable, not {n}%",
-    "textStyle.noteKeepLs": "{name}: kept the letter spacing variable, not {n}%",
-    "textStyle.noteLhPct": "{role}: line height {n}% kept \u2014 not connected",
-    "textStyle.noteLsPct": "{role}: letter spacing {n}% kept \u2014 not connected",
+    "textStyle.missDecimal": "{name}: decimal size {size}px \u2014 skipped",
+    "textStyle.decimalRow": "Decimal font size \u2014 skipped",
+    "textStyle.noteKeepLh": "{name}: kept line height, not {n}%",
+    "textStyle.noteKeepLs": "{name}: kept letter spacing, not {n}%",
+    "textStyle.noteLhPct": "{role}: line height {n}% not connected",
+    "textStyle.noteLsPct": "{role}: letter spacing {n}% not connected",
     // 설정 › 라이선스
     "license.priceHint": "Pro \xB7 Launch price {price} once \xB7 1 Figma account",
     // B.141 LK-D7 — 평생권 출시가
-    "license.setupHint": "Pre-release \u2014 key check and links don't work yet",
+    "license.setupHint": "Test build \u2014 not working yet",
     // “현재” 줄 — FREE / PAID는 그대로(§2.9 예외)
     "license.current": "Current: {tier} ({source}){expPart}",
     "license.srcKey": "License key{statusPart}",
@@ -3833,17 +3833,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.expires": " \xB7 expires {date}",
     // 알림(code.ts postLicense) — 상태 줄
     "license.noteApplied": "License key checked",
-    "license.noteGrace": "You're offline \u2014 using this device's saved license",
+    "license.noteGrace": "Offline \u2014 using your saved license",
     "license.noteOffline": "You're offline \u2014 can't check the key",
-    "license.verifyFailed": "Couldn't check the key \u2014 make sure it's correct",
+    "license.verifyFailed": "Couldn't check \u2014 is the key right?",
     // 서버가 code로 알려 준 사유 — 상태 줄(결정 5-(b))
     "license.err.server.expired": "Subscription ended \u2014 renew it to continue",
     "license.err.server.invalid": "That key isn't valid \u2014 check it",
     "license.err.server.inactive": "This key is no longer active",
     // B.135 PL-D5
-    "license.err.server.taken": "This key is tied to another Figma account \u2014 contact us to move it",
+    "license.err.server.taken": "Key is used elsewhere \u2014 contact us",
     "license.err.server.refunded": "This key was refunded",
-    "license.err.server.server": "The key server isn't working \u2014 try again later",
+    "license.err.server.server": "Server is down \u2014 try again later",
     // 플러그인 쪽 기술 사유 — 툴팁(noteTip)에만
     "license.err.badBody": "Couldn't read the server response",
     "license.err.noToken": "Response has no signed license",
@@ -3862,15 +3862,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     "license.err.sig": "Signature check failed",
     // 오류 설명(errors.ts explainError) — 설명 · 할 일
     "err.font": "Couldn't load the font",
-    "err.fontAction": "Turn on or install the font first",
-    "err.scope": "The variable's scope doesn't allow this property",
-    "err.scopeAction": "Run \u201CCreate variables\u201D again to fix the scope",
-    "err.prop": "Couldn't set the property (e.g., unpublished component)",
-    "err.propAction": "Publish the component or check the target layer",
-    "err.readonly": "No edit access, or the file is read-only",
-    "err.readonlyAction": "Try again in a file you can edit",
+    "err.fontAction": "Install the font first",
+    "err.scope": "This variable isn't allowed here",
+    "err.scopeAction": "Run \u201CCreate variables\u201D again to fix",
+    "err.prop": "Couldn't set \u2014 maybe unpublished component",
+    "err.propAction": "Publish the component first",
+    "err.readonly": "You can't edit this file",
+    "err.readonlyAction": "Use a file you can edit",
     "err.network": "Couldn't reach the network",
-    "err.networkAction": "Check your internet connection and try again",
+    "err.networkAction": "Check internet and try again",
     "err.storage": "Couldn't save settings on this device",
     "err.storageAction": "Try again in a moment",
     "err.unknown": "Something went wrong",
@@ -3908,15 +3908,15 @@ button.ds-tag { border: 0; cursor: pointer; }
     "import.rsNoBase": "Not in the base set",
     "import.rsPickDark": "Pick Dark mode first",
     // B.154 DU-D6
-    "import.rsPickDarkTip": "Pick which mode is Dark first \u2014 Tools \u203A Dark mode",
+    "import.rsPickDarkTip": "First choose Dark \u2014 Tools \u203A Dark mode",
     "import.rsSameMode": "Another set already fills \u201C{mode}\u201D",
-    "import.rsKind": "Type differs \u2014 {file} in file, {now} now",
+    "import.rsKind": "Type changed: {file} \u2192 {now}",
     "import.rsTaken": "\u201C{name}\u201D already holds another value",
     "import.errJson": "Couldn't read JSON \u2014 {detail}",
     "import.errSize": "Couldn't read \u2014 file is over 2 MB",
     "import.errMany": "Couldn't read \u2014 over 5,000 items",
     "import.errEmpty": "Couldn't find variables in this JSON",
-    "import.errDeep": "This file is nested too deeply to read.",
+    "import.errDeep": "File is too deep to read",
     // B.142 SE-D4
     "import.confirmTitle": "Update {d} {d#value|values}?",
     "import.confirmBody": "Layers using them will change",
@@ -3930,17 +3930,17 @@ button.ds-tag { border: 0; cursor: pointer; }
     "import.canceledPart": " \xB7 {x} canceled",
     "import.errApply": "Couldn't import",
     "import.errAll": "Couldn't import anything",
-    "import.failMode": "Couldn't add mode \u201C{mode}\u201D \u2014 Figma plan limit",
+    "import.failMode": "Couldn't add \u201C{mode}\u201D \u2014 plan limit",
     "import.failChanged": "Changed since preview \u2014 read again",
     "import.failPro": "Updating values needs Pro",
     "import.failError": "{message}",
     "import.fromStyle": "from \u201C{style}\u201D",
     "import.proNote": "Updates and Semantic auto-connect need Pro",
-    "import.planNote": "Mode rows need a Figma plan with modes: Professional, Education, Organization, Government or Enterprise",
+    "import.planNote": "Needs a paid Figma plan",
     // B.156 PL-D3 — EN-P5 · EN-P6 예외
     "import.rsNoBaseSet": "Add a light or base set",
     // B.156 JS-D2
-    "import.proTip": "On Free, existing values stay as they are. Imported Semantic variables aren't used for auto-connect."
+    "import.proTip": "Free keeps old values. Imported Semantic won't auto-connect."
     // 접근성 · 국제화
   };
   function hasString(key) {
@@ -10767,7 +10767,7 @@ button.ds-tag { border: 0; cursor: pointer; }
     function clearAsk() {
       if (!outcome) return;
       const runId = outcome.runId;
-      const text = revertable8() ? `${t2("cg.clearConfirm")} ${t2("cg.applyLeaveAsk")}` : t2("cg.clearConfirm");
+      const text = revertable8() ? `${t2("cg.clearConfirm")}. ${t2("cg.applyLeaveAsk")}.` : t2("cg.clearConfirm");
       ctx.confirm(text, t2("cg.clearOk"), () => {
         clearRunId = runId;
         clearRun();
@@ -11419,7 +11419,7 @@ button.ds-tag { border: 0; cursor: pointer; }
         else run();
         return;
       }
-      ctx.confirm(leave ? `${t2("cg.reanalyzeConfirm")} ${t2("cg.applyLeaveAsk")}` : t2("cg.reanalyzeConfirm"), t2("cg.reanalyze"), () => {
+      ctx.confirm(leave ? `${t2("cg.reanalyzeConfirm")}. ${t2("cg.applyLeaveAsk")}.` : t2("cg.reanalyzeConfirm"), t2("cg.reanalyze"), () => {
         if (result) {
           plan = recommendPlan(result.snapshot, result.analysis);
           savedPlan = plan;
@@ -13538,7 +13538,7 @@ button.ds-tag { border: 0; cursor: pointer; }
   function openDarkMigrate(need) {
     const body = document.createElement("div");
     const para = document.createElement("p");
-    para.textContent = t("dark.migrateBody") + t("dark.migrateLayers") + (need.lost > 0 ? t("dark.migrateLost", { x: need.lost }) : "") + t("dark.migrateUndo");
+    para.textContent = t("dark.migrateBody") + (need.lost > 0 ? t("dark.migrateLost", { x: need.lost }) : "") + t("dark.migrateLayers") + t("dark.migrateUndo");
     body.appendChild(para);
     const btn = $2("btnGenDark");
     let going = false;

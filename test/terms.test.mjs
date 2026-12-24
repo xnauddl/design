@@ -25,7 +25,7 @@ const HANGUL = /[가-힣]/;
 /** 영어 금지어(ia-v4 §2.4 EN-P2 — B.125). 자리표시자 · 복수 조각을 지운 뒤 본다. */
 const EN_BANNED = /\b(bind|binding|tokens?|paid|premium|instantiate|leverage|utilize|successfully|primitive|tier|scan|please|sorry|oops)\b/i;
 const EN_ALONE = /^(invalid|error)$/i;
-const EN_EXEMPT = new Set(['export.fmtW3c', 'license.devTier', 'palette.use.error', 'import.formats', 'list.read', 'tools.tsSelZeroHint']); // list.read · tools.tsSelZeroHint = 버튼 [Scan](B.150 BS-D3)
+const EN_EXEMPT = new Set(['export.fmtW3c', 'license.devTier', 'palette.use.error', 'import.formats', 'list.read', 'tools.tsSelZeroHint', 'dark.planNote', 'import.planNote']); // list.read · tools.tsSelZeroHint = 버튼 [Scan](B.150 BS-D3) · planNote 둘 = Figma 요금제 "paid"(B.164 ES-D6)
 const stripVars = (v) => v.replace(/\{\w+#[^{}]*\}/g, ' ').replace(/\{\w+\}/g, ' ');
 const enBad = (v) => EN_BANNED.test(stripVars(v)) || EN_ALONE.test(v.trim());
 
@@ -173,6 +173,72 @@ test('terms 3en — ui.html 보이는 폴백에 영어 금지어가 없다(EN-P2
     .filter((p) => (p.kind === 'text' || p.shown) && !EN_EXEMPT.has(p.key) && enBad(p.text))
     .map((p) => `src/ui.html:${p.line} ${p.where}: ${p.text}`);
   assert.deepEqual(bad, [], `영어 금지어 ${bad.length}건:${show(bad)}`);
+});
+
+/* ---------- B.164 쉬운 글 길이(ia-v4 §2.28 ES-D1 · ES-Q4 · ES-D6) ---------- */
+/** 부록 B.164 표의 키(ES-D5 길이 예외 `dark.migrateBody` · `dark.migrateLost`는 뺌). 표 밖 키는 보지 않는다. */
+const B164_KEYS = [
+  'apply.notInScope', 'apply.otherKind', 'apply.reason.no-prop', 'apply.reason.no-scope', 'apply.reason.other-kind',
+  'av.block.autoLayout', 'av.block.otherPage', 'av.block.remote', 'av.emptyNote', 'av.err.changed', 'av.hint',
+  'av.noneHint', 'bind.findFailedLock', 'bind.layerSelectTip', 'bind.newNote', 'bind.newRoleTip',
+  'bind.progressCount', 'bind.progressOf', 'cg.anPhotoTail', 'cg.anSwapPhotoTail', 'cg.applyEmpty',
+  'cg.applyEx.layout', 'cg.applyHint', 'cg.applyLeaveAsk', 'cg.applyNote', 'cg.applyReason.restore',
+  'cg.applyRecCheckAsk', 'cg.applyToListAsk', 'cg.backList', 'cg.blocked.conflict', 'cg.blockedHint.conflict',
+  'cg.defaultLocked', 'cg.dupes', 'cg.err.tooMany', 'cg.tooMany', 'cg.errAction.planSave', 'cg.evConflictDiff',
+  'cg.genReason.mapChanged', 'cg.heldMembersNote', 'cg.imageNote', 'cg.issue.dupPick', 'cg.loadedStale',
+  'cg.makeHint', 'cg.makeSetTail', 'cg.mapLockErr', 'cg.mapNoOther', 'cg.mapOld', 'cg.mapSt.scope', 'cg.mapSubHint',
+  'cg.needChild', 'cg.noAxisNote', 'cg.planIssue.defaultOutside', 'cg.previewHint', 'cg.propDiffersTip',
+  'cg.propSubHint', 'cg.pvAfterConfig', 'cg.pvCombosOff', 'cg.pvDetail', 'cg.pvMoreBtn', 'cg.readOnlyNote',
+  'cg.reanalyzeConfirm', 'cg.revertAsk', 'cg.secInstances', 'cg.setOff', 'cg.setOn', 'cg.subHintNoAxis',
+  'cg.subHintNoAxisPlain', 'cg.subHintSet', 'dark.darkSource', 'dark.errAddModePlan', 'dark.errDarkSource',
+  'dark.errLightOld', 'dark.errNotDarkSource', 'dark.errSameMode', 'dark.hint', 'dark.hintPalette',
+  'dark.hintRawTip', 'dark.hintTip', 'dark.hintUnknownTip', 'dark.lightDoneTip', 'dark.lightMovedOnly',
+  'dark.migrateLayers', 'dark.nothing', 'dark.onlyUnknown', 'dark.pickMode', 'dark.prereqAdopt', 'dark.unfilled',
+  'del.aliases', 'del.layers', 'edit.closedPartialMissing', 'edit.groupEmptied', 'edit.maybeSaved',
+  'edit.nameEmptySeg', 'edit.pickOutOfRules', 'edit.scopeRejected', 'err.fontAction', 'err.networkAction',
+  'err.prop', 'err.propAction', 'err.readonly', 'err.readonlyAction', 'err.scope', 'err.scopeAction', 'export.empty',
+  'export.fontUnitTip', 'extract.skipFraction', 'extract.skipGradient', 'extract.skipHidden', 'extract.skipInstance',
+  'import.errDeep', 'import.failMode', 'import.proTip', 'import.rsKind', 'import.rsPickDarkTip',
+  'license.err.server.server', 'license.err.server.taken', 'license.manageTip', 'license.noteGrace',
+  'license.refund', 'license.refundTip', 'license.setupHint', 'license.signIn', 'license.tieAsk',
+  'license.tieAskNoName', 'license.verifyFailed', 'list.adoptKeep', 'list.adoptKept', 'list.adoptOne',
+  'list.adoptTwo', 'list.adoptUsedTwo', 'list.aliasFix', 'list.aliasFixDarkSource', 'list.aliasFixNoDark',
+  'list.aliasFixNone', 'list.aliasFixNotice', 'list.aliasFixOld', 'list.aliasFixPickMode', 'list.aliasFixTip',
+  'list.aliasFixed', 'list.cellMaybe', 'list.detailBig', 'list.libVar', 'make.needLink', 'make.noSelTip',
+  'make.partialKept', 'make.semNone', 'make.semNote', 'make.tagHasTip', 'make.tagManualTip', 'make.tagReuseTip',
+  'make.top', 'make.tsExists', 'make.tsHasTip', 'make.tsNote', 'make.tsVarHint', 'mg.libWarn', 'mg.sumStyles',
+  'mg.sumVars', 'mg.undoHint', 'mkc.moreNote', 'mkc.noDefault', 'mkc.subFree', 'mkc.subPaid', 'op.aliasFix',
+  'palette.lowChroma', 'palette.overwriteN', 'palette.semanticSub', 'reasonHelp.fraction', 'rename.footNote',
+  'scope.boolNone', 'scope.emptyNote', 'scope.none', 'select.none', 'settings.hint', 'status.noSelection',
+  'stv.doneHint', 'stv.empty', 'stv.hint', 'textStyle.decimalRow', 'textStyle.missDecimal', 'textStyle.missError',
+  'textStyle.missFontKeep', 'textStyle.missRename', 'textStyle.missRoleStuck', 'textStyle.noteKeepLh',
+  'textStyle.noteKeepLs', 'textStyle.noteLhPct', 'textStyle.noteLsPct', 'textStyle.noteLhPx', 'textStyle.noteLsPx',
+  'tools.componentSub', 'tools.darkSub', 'tools.darkUserTip', 'tools.intro', 'tools.mergeSub', 'tools.paletteHint',
+  'tools.paletteSub', 'tools.textStylesSub', 'tools.tsDone', 'tools.tsHasTip', 'tools.tsHint', 'tools.tsHintSel',
+  'tools.tsReadFail', 'tools.tsRefreshFail', 'tools.tsSelZero', 'tools.tsVarsTip', 'unused.chainTip',
+  'unused.keepWarn', 'unused.skippedTip', 'v4.findTip', 'v4.libOnly', 'v4.libSame', 'v4.mainsLine', 'v4.makeFromSel',
+  'v4.noSelConnect', 'v4.rebaseTip', 'v4.rebaseTipEmpty', 'v4.unbound', 'vm.dScopes', 'vm.tierWhyAlias',
+  'vm.tierWhyDirect', 'wizard.seq.bindAllOff', 'wizard.seq.bindNone', 'wizard.seq.darkMigrate',
+  'wizard.seq.darkNothing', 'wizard.seq.darkPickFirst', 'wizard.seq.textStylesNoRow', 'dark.planNote',
+  'import.planNote',
+];
+const B164_BUTTONS = new Set(['cg.backList', 'cg.setOn', 'cg.setOff', 'cg.pvMoreBtn', 'license.refund', 'list.adoptKeep', 'list.aliasFix', 'op.aliasFix', 'v4.makeFromSel']);
+/** ES-D1: 기호 · 숫자는 세지 않고, 복수 조각은 한 낱말, 버튼에서는 개수 자리표시자도 세지 않는다. */
+const COUNT_VAR = /^\{(n|k|m|c|s|g|p|a|b|d|i|j|o|r|x|u|t|done|total|pct|found|requested|missing|size)\}%?$/;
+const b164Words = (s, button) =>
+  s.replace(/\{\w+#[^{}]*\}/g, ' X ').replace(/[‹→↗▸▾🔒✓⚠…·—()/:›“”]/g, ' ').split(/\s+/)
+    .filter((w) => w && !/^[\d.,%]+(px)?$/.test(w) && !(button && COUNT_VAR.test(w))).length;
+test('terms B.164 — 쉬운 글 길이(버튼 2 · 한 줄 6 · 여러 문장은 2문장 · 문장마다 6단어)', () => {
+  const bad = [];
+  for (const k of B164_KEYS) {
+    const v = STRINGS[k];
+    if (v === undefined) { bad.push(`${k}: 키 없음`); continue; }
+    const button = B164_BUTTONS.has(k);
+    const sents = /[.?!]\s/.test(v) ? v.trim().split(/(?<=[.?!])\s+/) : [v];
+    const max = Math.max(...sents.map((s) => b164Words(s, button)));
+    if (max > (button ? 2 : 6) || sents.length > 2) bad.push(`${k}: ${v}`);
+  }
+  assert.deepEqual(bad, [], `길이 넘침 ${bad.length}건:${show(bad)}`);
 });
 
 test('terms 3 — ui.html 글자 · title · placeholder · aria-label · data-tip 폴백에 한글이 없다(B.125 PR 4)', () => {

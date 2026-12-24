@@ -1775,7 +1775,7 @@ function openDarkMigrate(need: { lost: number }): void {
   const body = document.createElement('div');
   const para = document.createElement('p');
   // 본문 + 레이어 알림(늘) + 잃는 값(있을 때) + ⌘Z(맨 끝) — ia-v4 §4.11 ② D-T2 블록
-  para.textContent = t('dark.migrateBody') + t('dark.migrateLayers') + (need.lost > 0 ? t('dark.migrateLost', { x: need.lost }) : '') + t('dark.migrateUndo');
+  para.textContent = t('dark.migrateBody') + (need.lost > 0 ? t('dark.migrateLost', { x: need.lost }) : '') + t('dark.migrateLayers') + t('dark.migrateUndo');
   body.appendChild(para);
   const btn = $('btnGenDark');
   let going = false;
