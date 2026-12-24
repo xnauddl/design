@@ -1100,7 +1100,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
   - **데이터:** `VAR_TABLE`에 새 필드 `adopt?: { names: string[] }`(물어볼 컬렉션 이름 — 목록 순, 없으면 필드 없음). `collectVarTable`(`code.ts` 395)이 용어대로 채운다. UI의 `VAR_TABLE` 같은 표 판정(sig — 지금 `[collections, vars, aliasFixN]`, `ui.ts` 7149 근처)에 `adopt`를 넣어 띠만 바뀐 응답도 다시 그린다(같으면 지나는 길에서도 띠를 그림).
 - **AD-D4 누르면 — 새 메시지 `ADOPT_COLLECTIONS{reqId, use: boolean}`(쓰기 · 유료 잠금 없음).** 플러그인이 받을 때의 물어볼 컬렉션을 다시 판정해 그것만 다룬다(그사이 바뀌었으면 바뀐 대로 — 0이면 아무것도 안 함).
   - **`use: true` [Use them with the plugin]:** 각 컬렉션에 그 이름의 역할 표시(`dsl.owned` = `global` · `semantic`)를 단다 — 지금 이어받기가 처음 쓸 때 달던 표시와 같다. 그 뒤로는 플러그인 컬렉션(지금 동작 그대로 — 변수 · Dark 모드를 쓰고, Pro 용도 숨김도 걸림). 변수 · 값 · 이름은 바꾸지 않는다. 무료 사용자가 누르면 그 `Semantic`이 플러그인 Semantic이 되어 F2 잠금(새 변수 · 복제 불가 — 지금 이어받은 컬렉션과 같음)이 걸린다.
-  - **`use: false` [Keep as mine]:** figma.root 플러그인 데이터 새 키 `dsl.adoptKeep`(컬렉션 id의 JSON 배열)에 그 이름의 **아직 고르지 않은 컬렉션 모두**의 id를 더한다(같은 이름 둘째 이후가 곧바로 다시 물어지지 않게) — 파일에 남아 띠가 다시 나오지 않는다(시안 3b "remembered in the file"). 플러그인은 그 뒤 자기 컬렉션(AD-D2)에만 쓴다.
+  - **`use: false` [Keep as mine]:** figma.root 플러그인 데이터 새 키 `dsl.adoptKeep`(컬렉션 id의 JSON 배열)에 물어본 각 이름의 **아직 고르지 않은 컬렉션 모두**의 id를 더한다(같은 이름 둘째 이후가 곧바로 다시 물어지지 않게) — 파일에 남아 띠가 다시 나오지 않는다(시안 3b "remembered in the file"). 플러그인은 그 뒤 자기 컬렉션(AD-D2)에만 쓴다.
   - 순서(`FIX_USER_ALIASES`와 같음): 표시 · 기록 쓰기 → 결과 응답 새 `ADOPT_RESULT{reqId, use, names: string[]}` → `syncHiding`(AD-D5 — Keep이면 숨겨 둔 용도를 되돌리고, Use면 조건대로 — 새로 숨기는 ③만 유료) → `commitUndo`(⌘Z 한 번 — 표시 · 기록 · 용도가 한 묶음으로 돌아가는지는 figma.root · 컬렉션 pluginData라 실기로 확인) → `postPrereq`. UI는 `OPS` 표에 `ADOPT_COLLECTIONS`(라벨 새 키 `op.adopt` **"Choose collection owner"** · write: true · `go: () => showTab('variables')` · `rereadOnError: true`)를 더하고, 끝나면 작업 직후 다시 읽기(`readScreen('work')`)로 변수 표 · 띠를 다시 그린다. 결과 Toast(성공): `use`면 둘일 때 새 키 `list.adoptUsedTwo` **"“Global” and “Semantic” now work with the plugin"**, 하나일 때 새 키 `list.adoptUsedOne` **"“{name}” now works with the plugin"**, 아니면 새 키 `list.adoptKept` **"Kept as yours — the plugin uses its own collections"**. names가 0이면 Toast 없음.
   - **고르기 전에 쓰는 작업이 돌면**(팔레트 · 만들기 · 가져오기 · Create Dark · 연결이 새 Semantic을 만듦 등): [Keep as mine]과 같은 결과 — 물어볼 컬렉션에는 쓰지 않고 AD-D2로 자기 컬렉션을 만든다(시안 3b 캡션 "Making a variable without choosing = same as Keep as mine"). 다만 기록(`dsl.adoptKeep`)은 남기지 않는다 — 그 역할에 플러그인 컬렉션이 생겨 물어볼 조건 ③이 깨지므로 그 역할의 띠는 저절로 사라진다(다른 역할은 남음). 이때 그 컬렉션은 13.3의 "같은 이름 둘째 이후"와 같은 사용자 컬렉션이다.
 - **AD-D5 숨겨 둔 용도 — 고르기 전에는 손대지 않음, Keep 때 되돌림.** B.155 전에 이어받기로 플러그인이 용도를 비운 변수(`dsl.origScopes`가 있고 지금 용도가 빈 변수 — `isAutoHidden`)가 물어볼 컬렉션 안에 있을 수 있다. `syncGlobalHiding`의 ① 표시 정리 · ② 되돌리기는 **아직 고르지 않은 컬렉션**(용어 — figma.root `dsl.adoptKeep`을 읽음)의 변수를 건너뛴다(그러지 않으면 거의 모든 쓰기 끝의 `syncHiding`이 누르기 전에 그 컬렉션에 쓴다. 고르기 전 쓰기로 그 역할의 플러그인 컬렉션이 생겨 띠가 사라져도 — AD-D4 끝 항목 — 건너뛴다: 기록이 없으므로). [Keep as mine] 뒤에는 기록이 있으므로 `ADOPT_COLLECTIONS` 끝의 `syncHiding`이 ②로 원래 용도를 되돌린다 — 사용자가 "내 것"이라고 고른 그 작업 안에서 플러그인이 했던 변경만 거둬 들이는 것이라 Q7과 어긋나지 않는다(띠 글 "won't change them"의 유일한 예외 — 띠에는 적지 않음). [Use them]이면 플러그인 컬렉션이 되어 지금 규칙대로(무료 · 유료 모두 가리킴 조건을 만족하는 변수는 숨김 유지 · 만족하지 않으면 ②로 되돌림 — 새로 숨기는 ③만 유료). 따로 되돌리기 함수는 만들지 않는다. 고르기 전 쓰기로 띠가 사라진 컬렉션의 숨긴 용도는 그대로 남는다(사용자가 고르지 않았으므로 쓰지 않음 — 받아들임. 변수 탭에서 용도를 직접 고치면 `dsl.origScopes`를 지운다 — 지금 `UPDATE_VARIABLE{scopes}`는 플러그인 Global 변수에만 `keepScopes`를 부르므로(`code.ts` 511), 조건을 "플러그인 Global **또는** `dsl.origScopes`가 있는 변수"로 넓힌다(플러그인 Global은 지금처럼 숨긴 변수든 아니든 — SB-D3. 사용자가 변수 탭에서 직접 고친 것이라 "누르기 전 쓰지 않음"과 어긋나지 않는다). 실제로 필요한 경우는 고르기 전에 용도를 모두 끈 때뿐이다 — 하나라도 켜면 Keep · Use 뒤 ①이 "사람이 켬"으로 보고 표시를 지운다. 그래서 고르기 전 고친 용도는 Keep 뒤 ②가 덮어쓰지 않는다. Figma 자체 패널에서 고친 용도는 플러그인이 알 수 없어 낡은 `origScopes`가 남는다 — 받아들임).
@@ -9630,7 +9630,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.156 모드 요금제 안내 · JSON light 기본 세트 (2026-12-23 사용자 결정 — Q2 A′ · Q5 · §2.25 PL-D1–PL-D4 · JS-D1–JS-D3. 등록 글은 뺌(2026-12-24). 번호는 B.155 다음 · 구현은 B.154 병합 · 정밀 시안 확인 뒤)
 
-- [ ] 명세: §2.25 · 이 부록 · `docs/json-import.md` 줄 표시 — 코드 대조 검토 중대 0
+- [x] 명세: §2.25 · 이 부록 — 코드 대조 검토 중대 0(중대 5 → 2 → 0)
 - [ ] `docs/json-import.md` §3.4 1 · §3.7 · §9 줄에 "B.156 ia-v4 §2.25로 바뀜" 달기 · §8 키 표에 새 키
 - [ ] 정밀 시안: 다크 화면 회색 줄(보임 · 숨김 · 폭 560 두 줄 접힘) · 만들기 [Dark mode] 툴팁 · 미리보기 회색 줄 · `semantic-light` + `semantic-dark` 미리보기 · `semantic-dark`만 Can't 사유
 - [ ] 구현 · `dist/` · 소개 페이지 한 줄
@@ -9640,7 +9640,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 
 ### B.155 사용자 "Global" · "Semantic" 이어받기 막기 (2026-12-23 사용자 결정 — Q7 A · Q8 A · §2.24 AD-D1–AD-D9. 번호는 B.154 다음 · 구현은 B.154 병합 · 정밀 시안 확인 뒤)
 
-- [ ] 명세: §2.24 · 이 부록 — 코드 대조 검토 중대 0
+- [x] 명세: §2.24 · 이 부록 — 코드 대조 검토 중대 0(중대 8 → 3 → 1 → 3 → 1 → 0)
 - [ ] ia-v3 13.2-2 · 13.2-3 · ia-v4 §0 F10 · §2.9a SC-D53 · §2.9b SB-D3 · ① 줄에 "B.155 §2.24로 바뀜" 달기
 - [ ] 정밀 시안: 변수 탭 띠(둘 · 하나) · Keep 뒤 · `DSL Global`이 생긴 사이드바 · Dark 전제 `dark.prereqAdopt`
 - [ ] 구현: AD-D9 파일 목록 · `dist/`
