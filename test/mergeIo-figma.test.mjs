@@ -72,3 +72,41 @@ test('B.143 ⑤ — 글꼴을 못 불러온 묶음은 Failed · 옮긴 별칭 ·
   assert.equal(rect.fills[0].boundVariables.color.id, 'b');
   assert.deepEqual(removed, []);
 });
+
+// B.158 FX-D1 · MG-D16 — 지우기 전에 변수 id 기록(dsl.darkPick Light · Dark 칸 · dsl.paletteRole · dsl.uaDark)을 남길 것으로
+function withPd(v, init = {}) {
+  const store = new Map(Object.entries(init));
+  v.getPluginData = (k) => store.get(k) ?? '';
+  v.setPluginData = (k, val) => { store.set(k, val); };
+  return v;
+}
+const recs = (v) => ({ pick: JSON.parse(v.getPluginData('dsl.darkPick') || '{}'), role: v.getPluginData('dsl.paletteRole'), ua: v.getPluginData('dsl.uaDark') });
+const REC0 = { 'dsl.darkPick': JSON.stringify({ D: { l: 'alias:b', d: 'alias:b', by: 'calc' }, E: { l: 'alias:x', d: 'alias:b', by: 'user' } }), 'dsl.paletteRole': 'b', 'dsl.uaDark': 'b' };
+
+test('B.158 FX-D1 — 합치면 다른 변수의 Dark · 팔레트 · 별칭 맞추기 기록이 남길 것 id로', async () => {
+  const { a, b, c } = setup({ withText: false });
+  withPd(c, REC0);
+  withPd(a, { 'dsl.paletteRole': 'zz' }); // 상관없는 값은 그대로
+  withPd(b, REC0); // 지울 변수 자신의 기록은 건드리지 않음
+  const out = await runMerge('vars', [{ key: (await readMergePlan({})).vars[0].key, keepId: 'a', removeIds: ['b'] }], {});
+  assert.equal(out.merged, 1);
+  assert.deepEqual(removed, ['b']);
+  const r = recs(c);
+  assert.deepEqual(r.pick, { D: { l: 'alias:a', d: 'alias:a', by: 'calc' }, E: { l: 'alias:x', d: 'alias:a', by: 'user' } });
+  assert.equal(r.role, 'a');
+  assert.equal(r.ua, 'a');
+  assert.equal(a.getPluginData('dsl.paletteRole'), 'zz');
+  assert.equal(b.getPluginData('dsl.paletteRole'), 'b');
+});
+
+test('B.158 FX-D1 — 묶음이 실패하면 기록도 되돌린다(MG-D14)', async () => {
+  const { a, b, c } = setup({ withText: true });
+  withPd(c, REC0);
+  withPd(a); withPd(b);
+  const out = await runMerge('vars', [{ key: (await readMergePlan({})).vars[0].key, keepId: 'a', removeIds: ['b'] }], {});
+  assert.equal(out.failed.length, 1);
+  assert.deepEqual(removed, []);
+  assert.equal(c.getPluginData('dsl.darkPick'), REC0['dsl.darkPick']);
+  assert.equal(c.getPluginData('dsl.paletteRole'), 'b');
+  assert.equal(c.getPluginData('dsl.uaDark'), 'b');
+});

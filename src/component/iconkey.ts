@@ -2,6 +2,7 @@
    component/iconkey.ts — 아이콘 열쇠(B.138 §3.9 ② — 순수, figma 전역 없음)
    같은 함수를 분석(read.ts — 살아 있는 노드) · 만들기 · 적용에서 함께 쓴다.
    열쇠 = 자기 크기(w×h, 소수 둘째) + 안쪽 노드마다(상대 위치 · 크기 · type · 채움 · 선 · 벡터 모양 해시 · 불리언 연산 · 꼭짓점 수).
+   채움 · 선은 그라데이션 정지점 · 방향 · 이미지 hash도 넣는다(B.158 ia-v4 §2.27 FX-D3 — 단색 글은 그대로).
    이름은 넣지 않는다 — 이름만 다른 같은 그림은 같은 아이콘.
    ============================================================ */
 
@@ -32,12 +33,24 @@ export function hash32(s: string): string {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(36);
 }
+/** B.158 FX-D3 — 그라데이션(정지점 색 · 위치 · 방향) · 이미지(hash · scaleMode) 꼬리. 단색 · 그 밖의 칠은 ''(열쇠 글이 고치기 전과 같게). */
+const paintTail = (q: { type?: string; gradientStops?: unknown; gradientTransform?: unknown; imageHash?: unknown; scaleMode?: unknown }): string => {
+  if (typeof q.type === 'string' && q.type.startsWith('GRADIENT_')) {
+    const stops = Array.isArray(q.gradientStops)
+      ? q.gradientStops.map((st) => { const x = st as { position?: number; color?: { r: number; g: number; b: number; a?: number } }; const c = x.color; return `${c ? `${r2(c.r)},${r2(c.g)},${r2(c.b)},${r2(c.a ?? 1)}` : ''}@${r2(x.position)}`; }).join(';')
+      : '';
+    const tf = Array.isArray(q.gradientTransform) ? (q.gradientTransform as unknown[]).flat().map(r2).join(',') : '';
+    return `:g[${stops}][${tf}]`;
+  }
+  if (q.type === 'IMAGE') return `:i[${typeof q.imageHash === 'string' ? q.imageHash : ''}][${typeof q.scaleMode === 'string' ? q.scaleMode : ''}]`;
+  return '';
+};
 const paintsKey = (v: unknown): string => {
   if (!Array.isArray(v)) return '';
   return v.filter((p) => p && (p as { visible?: boolean }).visible !== false).map((p) => {
     const q = p as { type?: string; color?: { r: number; g: number; b: number }; opacity?: number };
     const c = q.color ? `${r2(q.color.r)},${r2(q.color.g)},${r2(q.color.b)}` : '';
-    return `${q.type ?? ''}:${c}:${r2(q.opacity ?? 1)}`;
+    return `${q.type ?? ''}:${c}:${r2(q.opacity ?? 1)}${paintTail(q)}`;
   }).join('|');
 };
 const pathsKey = (v: unknown): string => {
