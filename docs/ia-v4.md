@@ -1267,22 +1267,22 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 **MD-D1 여러 줄 고르기(Q1 — Figma 변수 창과 같은 키).** 변수 탭 오른쪽 표(§4.6 "변수 탭 표 — V-F1")의 줄에서:
 - **Shift+클릭** = 기준 줄부터 누른 줄까지 화면 순서로 고른다(그 사이 줄 모두 — 경로 머리 · 컬렉션 머리 · 열 머리는 건너뜀. 검색 중이면 여러 컬렉션 표를 넘어 이어진다 — §4.6 "↑ ↓는 표 경계를 넘어 이어진다"와 같은 순서). 이미 고른 것은 그 범위로 **바꾼다**(Figma와 같음 — 더하지 않음). 기준 줄은 그대로.
-- **⌘+클릭(Windows Ctrl+클릭)** = 그 줄 하나를 고름에 더하거나(안 골랐으면) 뺀다(골랐으면). 기준 줄은 그 줄로 바뀐다.
+- **⌘+클릭(Mac) · Ctrl+클릭(Windows)** = 그 줄 하나를 고름에 더하거나(안 골랐으면) 뺀다(골랐으면). 기준 줄은 그 줄로 바뀐다. Mac의 Ctrl+클릭은 브라우저가 우클릭(`contextmenu`)으로 보내므로 고르기가 아니라 우클릭(MD-D2)과 같다.
 - **기준 줄** = 마지막으로 그냥 클릭(아래) · ⌘/Ctrl+클릭한 줄. 키보드로 포커스만 옮긴 줄은 기준이 되지 않는다 — 단 기준이 없을 때(창을 연 뒤 처음 · 고름이 풀린 뒤 기준 줄이 표에서 사라짐) Shift+클릭은 포커스가 있는 줄(roving `tabIndex` 0인 칸의 줄)을, 그것도 표에 없으면 누른 줄 하나만 고른다.
 - 이름 칸 · 값 칸 · 칩 · 색 점 어디를 눌러도 그 **줄**을 고른다. 수식키(Shift · ⌘ · Ctrl)를 누른 클릭은 연결(이름 칸)도 칸 편집 창(값 칸)도 열지 않는다. 더블클릭 규칙(`e.detail > 1`)은 그대로.
 - **그냥 클릭**(수식키 없음)은 지금 그대로(이름 칸 = 연결 · 값 칸 = 칸 편집 — §4.6 "조작")에 더해 **고름을 모두 푼다**. 그 줄이 새 기준 줄이 된다(고른 모양은 아님).
 - Shift+클릭이 글자를 끌어 고르지 않게 한다(수식키가 있는 `mousedown`에서 기본 동작을 막는다 — 포커스는 누른 칸으로 옮긴다).
 - **키보드(제안):** **Shift+↑ / Shift+↓** = 기준 줄부터 옮겨 간 줄까지 고름(기준이 없으면 옮기기 전 줄이 기준). 화살표만(수식키 없음)은 지금처럼 포커스만 옮기고 고름은 그대로 둔다. **Esc** = 고름 풀기 — 고른 줄이 있으면 첫 Esc는 고름만 풀고, 다음 Esc가 지금 뜻(검색 중이면 검색 지우기 — `gridKey`)을 한다. ⌘/Ctrl+Space 같은 키보드 하나씩 더하기는 두지 않는다(Space는 연결 — 지금 뜻을 지킨다).
-- **고른 모양:** 고른 줄의 이름 칸 · 값 칸 바탕 `color-surface-selected`(#4A4A4A — 목록의 고른 줄과 같은 토큰, design-system DK-D14). 마우스를 올려도 고른 바탕 그대로(hover #444가 이기지 않게 — DK-D14 ②와 같은 꼴). 고른 줄 위 보조 글자(값 글 · 경로)는 `color-text-primary`(DK-D14 ③). 고른 줄은 `role="row"`에 `aria-selected="true"`, 표(`role="grid"`)마다 `aria-multiselectable="true"`, 고르지 않은 줄은 `aria-selected="false"`. 카드 모양을 더하지 않는다(테두리 · 둥근 모서리 없음 — §2.8).
-- **고름이 풀리는 때:** 그냥 클릭 · Esc · 사이드바에서 다른 컬렉션 · 그룹을 고름 · 검색어가 바뀜 · 다른 탭으로 감 · 지우기가 끝남(MD-D5). **고름이 남는 때:** 표를 다시 읽음(⌘Z · 다른 곳에서 바뀜 · 칸 편집 저장 — 지금 표에 남은 id만 남기고 사라진 id는 뺀다) · 상세 팝업 · 칸 편집 창을 열고 닫음 · 창 크기 바꿈. 저장하지 않는다(창을 닫으면 없어짐).
+- **고른 모양:** 고른 줄의 이름 칸 · 값 칸 바탕 `color-surface-selected`(#4A4A4A — 목록의 고른 줄과 같은 토큰, design-system DK-D14). 마우스를 올려도 고른 바탕 그대로(hover #444가 이기지 않게 — DK-D14 ②와 같은 꼴). 고른 줄 안의 보조 색 요소(종류 상자 `.vf-tb` · 연결 아이콘 `.vf-lk` — 지금 `color-text-secondary`)는 고른 동안 `color-text-primary`(DK-D14 ③ — #4A4A4A 위 대비). 값 글 `.vf-pv`는 이미 primary라 그대로. 고른 줄은 `role="row"`에 `aria-selected="true"`, 표(`role="grid"`)마다 `aria-multiselectable="true"`, 고르지 않은 줄은 `aria-selected="false"`. 카드 모양을 더하지 않는다(테두리 · 둥근 모서리 없음 — §2.8).
+- **고름이 풀리는 때:** 그냥 클릭 · Esc · 사이드바에서 다른 컬렉션 · 그룹을 고름 · 검색어가 바뀜 · 다른 탭으로 감 · 지우기가 끝남(MD-D5). **고름이 남는 때:** 표를 다시 읽음(⌘Z · 다른 곳에서 바뀜 · 칸 편집 저장 — 지금 표에 남은 id만 남기고 사라진 id는 뺀다) · 키보드(Enter · F2)로 연 상세 팝업 · 칸 편집 창을 열고 닫음(마우스 그냥 클릭으로 열면 그 클릭이 고름을 푼다) · 창 크기 바꿈. 저장하지 않는다(창을 닫으면 없어짐).
 
 **MD-D2 표 우클릭 메뉴(Q3 — 우클릭으로만 지운다).**
-- **고른 줄이 2개 이상이고 그 가운데 한 줄을 우클릭**(Shift+F10 · 메뉴 키는 포커스 칸의 줄)하면 메뉴 항목은 **"Delete" 하나**(`vm.delete` 그대로 — 위험 글자색 · 앞 구분선 없음). 한 변수용 항목(Connect elsewhere ▸ · Details · Duplicate)은 넣지 않는다.
+- **고른 줄이 2개 이상이고 그 가운데 한 줄을 우클릭**(Shift+F10 · 메뉴 키는 포커스 칸의 줄)하면 메뉴 항목은 **"Delete" 하나**(`vm.delete` 그대로 — 글자색은 지금 메뉴 항목과 같음 · 앞 구분선 없음). 한 변수용 항목(Connect elsewhere ▸ · Details · Duplicate)은 넣지 않는다.
 - **고르지 않은 줄을 우클릭**하면 고름을 풀고 그 줄 하나의 지금 메뉴(Connect elsewhere ▸ · Details · Duplicate · Delete)를 연다. 고른 줄이 1개이고 그 줄을 우클릭해도 지금 메뉴다(고름은 그대로).
 - 하단 [＋ Create variable] 줄 · 머리 줄은 바뀌지 않는다 — 고른 수 · [Delete] 단추를 어디에도 두지 않는다. Delete · Backspace 키로 지우지 않는다.
 
 **MD-D3 사이드바 우클릭 메뉴(새).** 사이드바(§4.6 "사이드바 — 컬렉션 + 그룹 트리") 줄에 우클릭 · Shift+F10 · 메뉴 키 메뉴를 새로 단다:
-- **그룹 줄**(`side:grp:…`) → 항목 하나 **"Delete group"**(새 키 `vm.deleteGroup` — 위험 글자색). 지울 것 = 그 컬렉션에서 이름이 `{그룹 경로}/`로 시작하는 로컬 변수 전부(아래 단 그룹 포함). 그룹은 변수 이름에서 생기므로 변수가 모두 지워지면 그룹도 사라진다.
+- **그룹 줄**(`side:grp:…`) → 항목 하나 **"Delete group"**(새 키 `vm.deleteGroup` — 지금 메뉴 항목 모양 그대로, 위험 색을 새로 넣지 않음). 지울 것 = 그 컬렉션에서 이름이 `{그룹 경로}/`로 시작하는 로컬 변수 전부(아래 단 그룹 포함). 그룹은 변수 이름에서 생기므로 변수가 모두 지워지면 그룹도 사라진다.
 - **컬렉션 줄**(`side:col:…`) → 항목 하나 **"Delete collection"**(새 키 `vm.deleteCollection`). 지울 것 = 그 컬렉션 자체(MD-D4).
 - **"All variables" 줄**(`side:all:…`)에는 메뉴가 없다(우클릭은 브라우저 메뉴도 열지 않게 막기만 한다).
 - 메뉴를 여는 우클릭은 사이드바 고름 · 펼침을 바꾸지 않는다(그 줄을 누른 것이 아님). 메뉴는 표 메뉴와 같은 `.ctx-menu` · 같은 키보드(↑↓ · Enter · Esc — 닫으면 포커스는 그 사이드바 줄).
@@ -1292,28 +1292,29 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 **MD-D5 확인 없이 바로 지우고 ⌘Z 한 번(Q6 A — 한 개 지우기도 같게).**
 - "Delete"(여러 줄 · 한 줄) · "Delete group" · "Delete collection"을 누르면 **확인 팝업 없이 바로** 지운다. 지금의 한 개 지우기 확인 팝업(§4.9 "삭제" — 제목 `del.title` · 별칭 수 `del.aliases` · 레이어 경고 `del.layers` · [Delete] `del.confirm`)도 **없앤다** — 규칙 하나(2026-12-24 Q6 A). [안 쓰는 변수 찾기] 팝업의 지우기는 그 팝업이 고르는 단계라 그대로다(docs/unused-vars.md — 바뀌지 않음).
-- 지운 수가 1 이상이면 한 번의 `commitUndo` — ⌘Z 한 번에 모두 돌아온다(컬렉션째도 — Figma가 플러그인의 `remove()`를 되돌리는지는 실기에서 확인한다, 추정).
-- **메시지(새):** `DELETE_VARIABLES_BULK{reqId, ids}`(여러 줄 · 그룹 — UI가 지금 변수 표 `vmVars`에서 id를 모은다) · `DELETE_COLLECTION{reqId, collectionId}` → `BULK_DELETED{reqId, deleted, gone, failed, collection?: string}`(gone = 그 사이 이미 없어졌거나 원격이라 건너뜀, failed = `remove()` 예외 · collection = 지운 컬렉션 이름) / `ERROR{op, reqId}`. 한 줄 지우기는 지금 `DELETE_VARIABLE`(§4.9) 그대로 — 확인만 없어진다. 안 쓰는 변수용 `DELETE_VARIABLES`(전체를 다시 읽어 쓰이는 것을 건너뜀)는 쓰지 않는다 — 쓰이는 변수도 지우는 것이 이 기능이라서.
-- code: 변수는 하나씩 `getVariableByIdAsync` → 없거나 원격이면 gone, 있으면 `remove()`(예외면 failed, 다음으로). 컬렉션은 `getVariableCollectionByIdAsync` → 없거나 원격이면 gone 1, 있으면 그 안 로컬 변수 수를 deleted로 세고 `remove()`. 그 뒤 `syncHiding()`(S-3b — 가리키던 Semantic이 사라진 Global의 용도를 되돌림, §2.9b) → 지운 것이 있으면 `commitUndo` 한 번 → `postPrereq()`.
+- 바뀐 것이 있으면(지운 변수 1개 이상 또는 컬렉션) 한 번의 `commitUndo` — ⌘Z 한 번에 모두 돌아온다(컬렉션째도 — Figma가 플러그인의 `remove()`를 되돌리는지는 실기에서 확인한다, 추정).
+- **메시지(새):** `DELETE_VARIABLES_BULK{reqId, ids}`(여러 줄 · 그룹 — UI가 지금 변수 표 `vmVars`에서 id를 모은다) · `DELETE_COLLECTION{reqId, collectionId}` → `BULK_DELETED{reqId, deleted, deletedIds, gone, failed, collection?: string}`(deleted = 지운 변수 수 · deletedIds = 그 id 목록 · gone = 그 사이 이미 없어졌거나 원격이라 건너뜀 · failed = `remove()` 예외 · collection = 실제로 지운 컬렉션 이름 — **있으면 바뀐 것**, 빈 컬렉션이라 deleted = 0이어도) / `ERROR{op, reqId}`. 진행(`PROGRESS`)은 보내지 않는다(`remove()`만 도는 짧은 일 — 큰 그룹 · 컬렉션도 파일을 읽지 않음). 한 줄 지우기는 지금 `DELETE_VARIABLE`(§4.9) 그대로 — 확인만 없어진다. 안 쓰는 변수용 `DELETE_VARIABLES`(전체를 다시 읽어 쓰이는 것을 건너뜀)는 쓰지 않는다 — 쓰이는 변수도 지우는 것이 이 기능이라서.
+- code: 변수는 하나씩 `getVariableByIdAsync` → 없거나 원격이면 gone, 있으면 `remove()`(예외면 failed, 다음으로). 컬렉션은 `getVariableCollectionByIdAsync` → 없거나 원격이면 gone 1, 있으면 그 안 로컬 변수 수를 deleted로 세고 `remove()`. 그 뒤 `syncHiding()`(S-3b — 가리키던 Semantic이 사라진 Global의 용도를 되돌림, §2.9b) → **바뀐 것이 있으면**(deleted > 0 또는 컬렉션을 지움) `commitUndo` 한 번 → `postPrereq()`. 도중 예외로 `ERROR`를 보낼 때도 이미 지운 것이 있으면 `commitUndo`를 먼저 한다(구현 때 — `DELETE_VARIABLES`와 같은 꼴).
 - **상태 줄(공통 Toast, 성공 ✓ · 일부 실패 ⚠):**
-  - 여러 줄: "Deleted {n} variables · {undo} to undo"(새 `del.doneMany` — n = deleted).
-  - 그룹: "Deleted group “{name}” ({n} variables) · {undo} to undo"(새 `del.doneGroup` — name = 그룹 경로 끝 마디가 아니라 사이드바에 보이는 글 그대로).
+  - 여러 줄: "Deleted {n} {n#variable|variables} · {undo} to undo"(새 `del.doneMany` — n = deleted).
+  - 그룹: "Deleted group “{name}” ({n} {n#variable|variables}) · {undo} to undo"(새 `del.doneGroup` — name = 그룹 **전체 경로** `node.path`(예 `color/gray`). 사이드바 줄 글은 끝 마디 `node.label`(gray)이지만 같은 끝 마디가 다른 경로에도 있을 수 있어 전체 경로로 알린다 — 사이드바 줄 툴팁 `title`과 같은 글).
   - 컬렉션: "Deleted collection “{name}” · {undo} to undo"(새 `del.doneCollection`).
   - 한 줄: "Variable deleted · {undo} to undo"(`del.done` 그대로).
-  - 꼬리: failed > 0이면 " · Couldn't delete {f}"(새 `del.failedTail`, ⚠ 모양). gone은 따로 알리지 않는다(이미 없는 것 — 결과 수에서 빠질 뿐). deleted = 0이고 failed > 0이면 `del.failed` "Couldn't delete — try again"(지금 키). deleted = 0 · failed = 0(모두 이미 없음)이면 Toast 없이 다시 읽기만.
-- 쓰기 작업 등록: `OPS`에 `DELETE_VARIABLES_BULK` · `DELETE_COLLECTION`(`write: true` · 라벨 새 `op.delVars` "Delete variables" · 도착 변수 탭) · `VAR_WRITE_OPS`. 다른 쓰기 작업 중(`writeLockReason`)이면 세 메뉴 항목과 한 줄 메뉴의 Delete를 `aria-disabled` + 사유 글(지금 복제 항목의 잠금과 같은 모양 — `note`). 지금 한 줄 Delete 항목은 잠그지 않고 확인 팝업을 열 때 Toast로 막았으나, 확인 팝업이 없어지므로 메뉴에서 잠근다.
-- 다 끝나면(성공 · 실패 모두) 고름을 푼다. §7 "플러그인 작업 직후" 다시 읽기는 deleted > 0일 때.
+  - 꼬리: failed > 0이면 " · Couldn't delete {f}"(새 `del.failedTail`, ⚠ 모양). gone은 따로 알리지 않는다(이미 없는 것 — 결과 수에서 빠질 뿐). deleted = 0이고 컬렉션도 안 지웠고 failed > 0이면 `del.failed` "Couldn't delete — try again"(지금 키). 바뀐 것도 실패도 없으면(모두 이미 없음) Toast 없이 다시 읽기만. 빈 컬렉션을 지우면(deleted = 0 · collection 있음) `del.doneCollection`을 띄운다.
+- 쓰기 작업 등록: `OPS`에 `DELETE_VARIABLES_BULK` · `DELETE_COLLECTION`(`write: true` · `rereadOnError: true`(일부 지운 뒤 예외일 수 있어서) · 라벨 새 `op.delVars` "Delete variables" · 도착 변수 탭) — 다른 쓰기와의 서로 잠금은 지금처럼 `OPS[…].write` · `otherWriteOp` · `writeLockReason`이 맡는다. 메뉴를 열 때 `writeLockReason()`이 있으면 세 메뉴 항목과 한 줄 메뉴의 Delete를 `disabled` + `note`(사유 — `buildMenu`가 `aria-disabled` + 사유 글로 그림, 지금 복제 항목의 잠금과 같은 모양). 메뉴를 연 뒤 잠김이 생기면 누를 때 `writeLockReason`을 다시 보고 warning Toast(지금 `confirmDeleteVar` 첫 줄과 같음).
+- **결과 판정(`opReceived`):** `BULK_DELETED` — failed > 0 → 일부 실패(⚠), 그 밖 → 성공(✓)(`VARIABLES_DELETED` 갈래와 같은 꼴 — 최소화 중 작은 창 표시도 이것). §7 "플러그인 작업 직후" 다시 읽기는 **바뀐 것이 있을 때**(deleted > 0 또는 collection) 또는 바뀐 것 · 실패가 모두 없을 때(이미 없는 것을 지움 — 표를 맞추려고). 지금 한 줄 Delete 항목은 잠그지 않고 확인 팝업을 열 때 Toast로 막았으나, 확인 팝업이 없어지므로 메뉴에서 잠근다.
+- 다 끝나면(성공 · 실패 · `ERROR` 모두) 고름을 푼다.
 
 **MD-D6 지운 뒤 남는 것 — 지금 한 개 지우기와 같다(새 처리 없음).**
 - 지운 변수를 가리키던 로컬 변수 · 레이어 · 스타일은 Figma의 '삭제된 변수'가 된다(지금 `del.aliases` · `del.layers`가 알리던 것 — 확인 팝업이 없어져 알리지 않는다. 선택 탭의 "삭제된 변수" 연결 풀기(§6 무료)로 정리한다).
-- **플러그인 컬렉션을 지우면:** 컬렉션 표시 `dsl.owned` · Dark 모드 고름 `dsl.darkMode`(§2.23 DU-D7)가 함께 사라지므로, 다음 [변수 만들기] · 팔레트 · Dark는 새 플러그인 컬렉션을 만든다(사용자 컬렉션 이어받기는 B.155 규칙 그대로 — 이름이 같은 사용자 컬렉션을 잇지 않음). 남은 다른 컬렉션 변수의 기록(`dsl.darkPick`의 `alias:{지운 Global id}` · `dsl.paletteRole`)은 고치지 않는다 — 한 개 지우기와 같고, 다음 [Create Dark] · 팔레트가 지금 규칙대로 다시 맞춘다. 문서 `dsl.adoptKeep`(B.155)의 지운 컬렉션 id는 남아도 해가 없다(없는 id).
+- **플러그인 컬렉션을 지우면:** 컬렉션 표시 `dsl.owned` · Dark 모드 고름 `dsl.darkMode`(§2.23 DU-D7)가 함께 사라지므로, 다음 [변수 만들기] · 팔레트 · Dark는 새 플러그인 컬렉션을 만든다(사용자 컬렉션 이어받기는 B.155 규칙 그대로 — 이름이 같은 사용자 컬렉션을 잇지 않음). 남은 다른 컬렉션 변수의 기록(`dsl.darkPick`의 `alias:{지운 Global id}` · `dsl.paletteRole`)은 고치지 않는다 — 한 개 지우기와 같고, 다음 [Create Dark] · 팔레트가 지금 규칙대로 다시 맞춘다. 문서 `dsl.adoptKeep`(B.155)의 지운 컬렉션 id는 남아도 해가 없다(없는 id). `dsl.uaDark`(B.103 — 사용자 팔레트 변수 id)도 고치지 않는다(같은 이유). **바뀌지 않는 영향(지금 규칙 그대로 — 적어 둠):** 플러그인 Global · Semantic을 지운 뒤 이름이 "Global" · "Semantic"인 사용자 컬렉션이 있으면 B.155의 이어받기 묻기 띠(§2.25 — 조건 ③ 플러그인 컬렉션 없음)가 다시 뜰 수 있고, 새로 만드는 플러그인 컬렉션 이름은 AD-D2대로(같은 이름이 있으면 `DSL Global` 등) 정해진다.
 - 원격(라이브러리) 변수 · 컬렉션은 표 · 사이드바에 없으므로 대상이 아니다.
 
 **MD-D7 지운 뒤 포커스.**
-- 여러 줄 · 한 줄: 지금 `focusAfterDelete`(§4.9 "삭제" — 같은 그룹의 다음 → 이전 → 오른쪽 첫 항목 → 빈 상태 · 검색 · 고른 컬렉션 순)를 쓰되, "다음"은 **지운 줄 가운데 화면 순서로 마지막 줄의 다음 줄**(지우지 않은 것), "이전"은 **첫 줄의 이전 줄**이다. 메뉴는 `focusElsewhere`로 닫는다(지금 Delete 항목과 같음).
-- 그룹: 지운 그룹이 사이드바에서 고른 그룹(`grpFilter`)이거나 그 아래였으면 `grpFilter = null`(그 컬렉션 "All variables"). 포커스는 그 컬렉션의 "사이드바의 고른 컬렉션 줄"(§4.9 "삭제" — 펴 있으면 `side:all:{id}`, 접혀 있으면 `side:col:{id}`). 컬렉션에 변수가 하나도 남지 않으면 "이 컬렉션엔 변수가 없어요"(지금 빈 컬렉션 모습).
-- 컬렉션: 사이드바에서 그 컬렉션의 다음 컬렉션 줄 → 없으면 이전 컬렉션 줄 → 컬렉션이 하나도 남지 않으면 빈 상태의 [＋ Create variable](`#btnVarEmptyCreate` — §4.6 "빈 상태"). 지운 컬렉션이 고른 컬렉션이었으면 고른 컬렉션은 그 포커스 줄의 컬렉션으로 바뀐다(`currentSel` 규칙 — 직접 고름 기억은 바꾸지 않음, F-D10).
-- 판정은 지운 것이 빠진 `VAR_TABLE`이 온 뒤에 한다(지금 `runAfterTable`과 같음).
+- 여러 줄 · 한 줄: 지금 `focusAfterDelete`(§4.9 "삭제" — 같은 그룹의 다음 → 이전 → 오른쪽 첫 항목 → 빈 상태 · 검색 · 고른 컬렉션 순)를 쓰되, "다음"은 **지운 줄 가운데 화면 순서로 마지막 줄 L 바로 다음의 지우지 않은 줄이 L과 같은 그룹일 때 그 줄**, "이전"은 **첫 줄 F 바로 앞의 지우지 않은 줄이 F와 같은 그룹일 때 그 줄**이다(같은 그룹 조건은 지금처럼 남긴다 — 한 줄이면 L = F라 지금과 똑같다). 둘 다 아니면 오른쪽 첫 항목부터 지금 순서. 메뉴는 `focusElsewhere`로 닫는다(지금 Delete 항목과 같음).
+- 그룹: 지운 그룹이 사이드바에서 고른 그룹(`grpFilter`)이거나 그 아래였으면 `grpFilter = null`(그 컬렉션 "All variables"). 포커스는 지운 그룹이 들어 있던 컬렉션의 줄 — 그 컬렉션이 펴 있으면 `side:all:{id}`, 접혀 있으면 `side:col:{id}`(§4.9 "삭제"의 "사이드바의 고른 컬렉션 줄"과 같은 꼴 — 고르지 않고 ▸로 펴 둔 컬렉션이어도 그 컬렉션 줄. 사이드바 고름은 위 `grpFilter` 경우 말고는 바꾸지 않는다). 컬렉션에 변수가 하나도 남지 않으면 "이 컬렉션엔 변수가 없어요"(지금 빈 컬렉션 모습).
+- 컬렉션: 사이드바에서 그 컬렉션의 다음 컬렉션 줄 → 없으면 이전 컬렉션 줄 → 컬렉션이 하나도 남지 않으면 빈 상태의 [＋ Create variable](`#btnVarEmptyCreate` — §4.6 "빈 상태"). 지운 컬렉션이 고른 컬렉션이었으면, 보내기 **전에** 고른 컬렉션(`sideSel`)을 그 포커스 줄의 컬렉션(다음 → 이전)으로 바꾸고 `grpFilter = null`로 둔다 — 지금 `currentSel`은 고른 컬렉션이 사라지면 사이드바 **첫** 컬렉션을 고르므로 이 새 규칙이 먼저다(새 코드). 이 바꿈은 사용자 고름이 아니다 — §4.9 "기본 컬렉션"의 직접 고름 기억은 바꾸지 않는다(삭제 뒤 `revealVar`와 같은 취급). 지운 것이 실패하면(컬렉션이 남음) 바꾼 고름은 그대로 둔다(받아들임).
+- **판정 시점:** `BULK_DELETED`의 `deletedIds`(실제로 지운 변수 id — 컬렉션째면 그 안 변수 전부)가 모두 빠지고, 컬렉션째면 그 컬렉션도 빠진 `VAR_TABLE`이 온 뒤에 한다(지금 `afterTable.del`이 id 하나를 기다리는 것을 id 목록 · 컬렉션 id로 넓힌다 — 작업 종류 `rows` · `group` · `collection`을 함께 기억). 바뀐 것이 없으면(`deletedIds` 비고 `collection` 없음) 기다림을 바로 지운다 — 나중 표에서 포커스를 빼앗지 않게. `ERROR`가 와도 지운다.
 
 **MD-D8 무료.** 지우기는 무료다(F7 — 이미 있는 변수를 다루는 일). 플러그인 Semantic 컬렉션 · 그 안 변수도 무료로 지운다. §6 변수 탭 무료 칸에 "여러 개 · 그룹 · 컬렉션 지우기"를 더한다.
 
@@ -1321,7 +1322,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 
 **새 i18n 키:** `vm.deleteGroup` "Delete group" · `vm.deleteCollection` "Delete collection" · `del.doneMany` · `del.doneGroup` · `del.doneCollection` · `del.failedTail` · `op.delVars`. **없애는 키:** `del.title` · `del.aliases` · `del.layers` · `del.confirm`(다른 곳에서 쓰지 않는지 구현 때 확인).
 
-**파일:** `src/ui.ts`(고르기 · 표 · 사이드바 메뉴 · 확인 팝업 없앰 · 결과 · 포커스) · `src/ui.html`(고른 줄 모양) · `src/code.ts`(새 메시지 두 개) · `src/lib/variables.ts`(여러 개 · 컬렉션 지우기 함수) · `src/shared/messages.ts` · `src/lib/i18n.ts` · 테스트(`test/` — 지우기 함수 목 테스트: 일부 gone · 일부 failed · 컬렉션 수 · commitUndo 한 번) · `scripts/verify-bind-flow.mjs`(Shift · ⌘ 클릭 고름 · 우클릭 메뉴 항목 · 사이드바 메뉴 · 확인 팝업 없음 · 결과 Toast · 카드 안 카드 0) · 이 문서 §4.6 "조작" · §4.9 "삭제" · §6.
+**파일:** `src/ui.ts`(고르기 · 표 · 사이드바 메뉴 · 확인 팝업 없앰 · 결과 · 포커스) · `src/ui.html`(고른 줄 모양) · `src/code.ts`(새 메시지 두 개) · `src/lib/variables.ts`(여러 개 · 컬렉션 지우기 함수) · `src/shared/messages.ts` · `src/lib/i18n.ts` · 테스트(`test/` — 지우기 함수 목 테스트: 일부 gone · 일부 failed · 컬렉션 수 · commitUndo 한 번) · `scripts/verify-bind-flow.mjs`(Shift · ⌘ 클릭 고름 · 우클릭 메뉴 항목 · 사이드바 메뉴 · 확인 팝업 없음 · 결과 Toast · 카드 안 카드 0 — 그리고 지금 확인 팝업을 전제한 검사 모두: 블록 9 삭제 확인 · 블록 24 · 행 메뉴 › 삭제 › [삭제] 도우미 등, 구현 때 `del.confirm` · `del.title`로 찾아 고침) · 이 문서 §4.6 "조작" · §4.9 "삭제" · §6.
 
 ## 3. 구조
 
@@ -1337,7 +1338,7 @@ ROADMAP 7-4를 다시 연다 — 남은 일은 **내보내기 단추 자리 하�
 ├─ 변수 탭
 │   ├─ 머리 줄: 🔍 검색 · 모드 ▾ · ＋ · ⋯ (V-F1 뒤 모드 ▾ 없음 · V-F2 뒤 ＋ 없음 — 오른쪽 표 영역 맨 아래 [＋ 변수 만들기], B.98 뒤 사이드바는 그 줄 옆으로 창 바닥까지 · 표는 그 줄 위에서 끝나는 자기 상자 안에서 스크롤 · 페이지 스크롤 없음)
 │   ├─ 사이드바(컬렉션) │ 오른쪽(표 — V-F1, §4.6)
-│   └─ 팝업: 상세 · 새 변수 · 삭제 확인 · 내보내기 · 텍스트 스타일 이름 다시 짓기(유료 — S-1a에서 없앰, SC-D15) · 준비 현황(팝오버 — S-1a에서 없앰, SC-D1)
+│   └─ 팝업: 상세 · 새 변수 · 삭제 확인(B.160 MD-D5로 없앰) · 내보내기 · 텍스트 스타일 이름 다시 짓기(유료 — S-1a에서 없앰, SC-D15) · 준비 현황(팝오버 — S-1a에서 없앰, SC-D1)
 ├─ ⚙ 설정 화면 (탭 밖): 기본값 · 라이선스
 └─ 공통 상태 줄 (v3 그대로)
 ```
@@ -8891,12 +8892,19 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 | `newVar.failed` | 만들지 못했어요 — 다시 시도해 주세요 | Couldn't create — try again |
 | `newVar.dupFailed` | 복제하지 못했어요 — 다시 시도해 주세요 | Couldn't duplicate — try again |
 | `newVar.newCollection` | Variables (새로 만듦) | Variables (new) |
-| `del.title` | {name} 변수를 지울까요? | Delete variable “{name}”? |
+| `del.title` | {name} 변수를 지울까요? | Delete variable “{name}”? (B.160 MD-D5로 없앰 — 아래 `del.aliases` · `del.layers` · `del.confirm`도) |
 | `del.aliases` | 이 변수를 가리키는 변수 {m}개는 ‘삭제된 변수’를 가리키게 돼요 | {m} {m#variable\|variables} pointing here will lose their target |
 | `del.layers` | 연결된 레이어 · 스타일은 ‘삭제된 변수’가 돼요 | Connected layers and styles will lose this variable |
 | `del.confirm` | 삭제 | Delete |
 | `del.done` | 변수를 지웠어요 · {undo}로 되돌리기 | Variable deleted · {undo} to undo |
 | `del.failed` | 지우지 못했어요 — 다시 시도해 주세요 | Couldn't delete — try again |
+| `del.doneMany` (B.160) | — | Deleted {n} {n#variable\|variables} · {undo} to undo |
+| `del.doneGroup` (B.160) | — | Deleted group “{name}” ({n} {n#variable\|variables}) · {undo} to undo |
+| `del.doneCollection` (B.160) | — | Deleted collection “{name}” · {undo} to undo |
+| `del.failedTail` (B.160) | — | (앞 공백) · Couldn't delete {f} |
+| `vm.deleteGroup` (B.160) | — | Delete group |
+| `vm.deleteCollection` (B.160) | — | Delete collection |
+| `op.delVars` (B.160) | — | Delete variables |
 | `detail.selectAll` | 모두 선택 | Select all |
 | `detail.usesNoSel` | 레이어를 선택하면 그 안에서 찾아요 | Select layers to search inside them |
 | `edit.goTarget` | 가리키는 변수로 | Go to target |
@@ -9825,7 +9833,7 @@ B.20 PR 1과의 순서는 정하지 않는다 — 둘이 같은 키(`license.man
 - [x] 4검사 · `dist/` · 스크린샷(정밀 시안과 대조)
 - [x] 실기(사용자, Figma — 2026-12-23 048f222: ① ② ③–⑨ 통과 · 「b.143 병합」, ⑩은 없는 글꼴 레이어를 만들 수 없어 Figma 목 테스트 `test/mergeIo-figma.test.mjs`로 대신 확인): ① 같은 값 변수 3개(사용자 컬렉션) 합치기 → 레이어 · 별칭 · 스타일 연결이 남길 것으로 ② ⌘Z 한 번에 전부 돌아옴(MG-D8 추정 확인) ③ 인스턴스 안쪽 — 덮어쓰지 않은 자리는 덮어쓰기가 생기지 않음 ④ 한 모드만 다른 두 변수는 묶이지 않음 ⑤ 효과 스타일 — 흐림 값만 다른 둘은 묶이지 않음 ⑥ 글자 스타일 합치기 뒤 글자 구간 스타일도 옮겨짐 ⑦ 무료 상태 [Merge] 잠금 · 찾기 · [⌖]는 됨 ⑧ 라이브러리 경고 줄이 늘 보임 ⑨ 다른 컬렉션(Semantic)의 별칭이 지운 Global 대신 남길 것을 가리킴(MG-D9) ⑩ 글꼴이 없는 글자 레이어가 쓰는 묶음은 Failed · 그 묶음 연결이 전과 같음(MG-D14)
 
-### B.160 변수 여러 개 · 그룹 · 컬렉션 한 번에 지우기 (2026-12-24 사용자 결정 — Shift 클릭 · 쓰이는 변수도 · 그룹 · 컬렉션째 · 우클릭으로만 · 확인 없음 · Q1 · Q4 · Q6 추천안 — §2.28 MD-D1–MD-D9. 번호는 B.159 다음 · 1.0.0 게시 뒤 업데이트)
+### B.160 변수 여러 개 · 그룹 · 컬렉션 한 번에 지우기 (2026-12-24 사용자 결정 — Shift 클릭 · 쓰이는 변수도 · 그룹 · 컬렉션째 · 우클릭으로만 · 확인 없음 · Q1 · Q4 · Q6 추천안 — §2.28 MD-D1–MD-D9. 번호는 B.159 다음 — B.159는 다른 스레드 · generator.md §3.11 · 1.0.0 게시 뒤 업데이트)
 
 - [ ] 명세(§2.28 · §4.6 "조작" · §4.9 "삭제" · §6) 코드 대조 검토 중대 0
 - [ ] 정밀 시안(고른 줄 · 표 우클릭 Delete · 사이드바 Delete group · Delete collection · 결과 Toast · 잠금 메뉴) 사용자 확인
