@@ -1110,7 +1110,7 @@ Instance Swap
 | `cg.pvPhotoSec` | Photos | 하위 화면 「Properties」 탭 끝 부분 머리 |
 | `cg.pvPhotoLayers` | {n} {n#layer\|layers} | 사진 줄 |
 | `cg.pvPhotoNote` | Each instance keeps its own photo | 사진 줄 |
-| `cg.reshapeCount` | {n} {n#card\|cards} change shape when applied | 모양 바뀜 머리 |
+| `cg.reshapeCount` | {n} {n#card changes\|cards change} shape when applied | 모양 바뀜 머리 |
 | `cg.reshapeSize` | {card}: {layer} {axis} {from} → {to} | 바뀜 줄 |
 | `cg.reshapeSizeRoot` | {card}: {axis} {from} → {to} | 루트 크기가 바뀔 때(이름 두 번 안 씀) |
 | `cg.reshapeAxis.w` · `.h` | width · height | {axis} |
@@ -1121,7 +1121,7 @@ Instance Swap
 - 꼬리 고르기: Icon 자리만 → `cg.anSwapTail`(지금) · `image`만 → `cg.anPhotoTail` · 둘 다 → `cg.anSwapPhotoTail`. 지금 `cg.anSwapTail`을 쓰는 두 곳(분석 자세히 `screen.ts` swap 꼬리 · 3 만들기 승인 목록 꼬리)에 같은 규칙. 2 미리보기 목록의 swap 줄(Components 부분)은 지금처럼 요약 줄만(§3.10 ② — 펼침 · 꼬리 없음).
 - **사진 부분:** ⑤ 단위에 `photoPaths`가 있으면 하위 화면 「Properties」 탭의 **마지막 부분 아래**에 부분 머리 `cg.pvPhotoSec` + 회색 줄 하나. 5칸 표의 이름 칸 = `cg.pvPhotoLayers` · 기본값 칸 = `cg.pvPhotoNote` · 체크 · 레이어 · 상태 칸은 비움(입력 없음). 속성이 0이라 `cg.propNone`이 나와도 사진 부분은 그 아래에 그린다.
 - **모양 바뀜(2026-12-24 사용자 카드 A — 정밀 시안 "문구가 길어 정보 과다"):** 글 줄을 길게 늘어놓지 않는다.
-  - 하위 화면: 띠의 그림 줄에서 바뀌는 카드 그림에 노란 테두리(#E3C26B 2px) · 이름표 끝에 `cg.reshapeTag` " · Changes"(노란 글). 띠 아래 **한 줄** `cg.reshapeCount` + 회색 `cg.reshapeHover` "· hover the card to see why". 자세한 줄(`cg.reshapeSize` · `cg.reshapeSizeRoot` · `cg.reshapeMove` — 항목마다 한 줄)은 그 카드 그림의 툴팁(`title`)으로만 보인다.
+  - 하위 화면: 띠의 그림 줄에서 바뀌는 카드 그림에 노란 테두리(`--color-state-warning` · `--border-width-thick`) · 이름표 끝에 `cg.reshapeTag` " · Changes"(노란 글). 띠 아래 **한 줄** `cg.reshapeCount` + 회색 `cg.reshapeHover` "· hover the card to see why". 자세한 줄(`cg.reshapeSize` · `cg.reshapeSizeRoot` · `cg.reshapeMove` — 항목마다 한 줄)은 그 카드 그림의 툴팁(`title`)으로만 보인다.
   - 3 만들기 승인 목록: 그 줄 꼬리 아래 한 줄 `cg.reshapeCount`(노란 글) — 툴팁에 자세한 줄 전체.
   - 4 적용 대상 목록: 바뀌는 카드 줄의 둘째 줄 끝에 `cg.reshapeTag`(노란 글) — 툴팁에 그 카드의 자세한 줄.
   - 모두 상자 · 배경 · 테두리 없는 글(그림 테두리만 예외 — 카드 안 카드 없음).

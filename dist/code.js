@@ -3768,6 +3768,22 @@
     "cg.iconSlotTail": "Used as Icon in {name}",
     "cg.makeIcons": " \xB7 {n} {n#icon|icons}",
     "cg.anSwapTail": "One component \xB7 Swap Icon",
+    "cg.anPhotoTail": "One component \xB7 Photos per instance",
+    // B.159 §3.11 ⑧
+    "cg.anSwapPhotoTail": "One component \xB7 Swap Icon \xB7 Photos per instance",
+    "cg.diff.image": "{k} {k#photo|photos}",
+    "cg.pvPhotoSec": "Photos",
+    "cg.pvPhotoLayers": "{n} {n#layer|layers}",
+    "cg.pvPhotoNote": "Each instance keeps its own photo",
+    "cg.reshapeCount": "{n} {n#card changes|cards change} shape when applied",
+    "cg.reshapeSize": "{card}: {layer} {axis} {from} \u2192 {to}",
+    "cg.reshapeSizeRoot": "{card}: {axis} {from} \u2192 {to}",
+    "cg.reshapeAxis.w": "width",
+    "cg.reshapeAxis.h": "height",
+    "cg.reshapeWrap": " \xB7 may wrap",
+    "cg.reshapeMove": "{card}: {layer} moves {d} px",
+    "cg.reshapeTag": " \xB7 Changes",
+    "cg.reshapeHover": " \xB7 hover the card to see why",
     "cg.swapInnerTail": "Part of {name}",
     "cg.applyChecking": "Checking targets\u2026",
     "cg.applyEmpty": "No targets \u2014 select on the canvas, then add",
@@ -19624,6 +19640,7 @@
     }
     const bv = (_a = p.boundVariables) == null ? void 0 : _a.color;
     if (bv == null ? void 0 : bv.id) out.boundVar = bv.id;
+    if (p.type === "IMAGE" && p.imageHash) out.imageHash = p.imageHash;
     return out;
   }
   function paints2(v) {
@@ -19658,6 +19675,11 @@
     if ("layoutSizingHorizontal" in node) {
       const l = node;
       s.sizing = { h: String(l.layoutSizingHorizontal), v: String(l.layoutSizingVertical) };
+    }
+    {
+      const par = node.parent;
+      const abs = node.layoutPositioning === "ABSOLUTE";
+      if (path.length && "x" in node && (abs || !par || !par.layoutMode || par.layoutMode === "NONE")) s.pos = { x: Math.round(node.x), y: Math.round(node.y) };
     }
     if ("locked" in node && node.locked) s.locked = true;
     if (insideComponent) s.insideComponent = true;
@@ -19827,9 +19849,17 @@
     icon: (n) => {
       var _a;
       return (_a = n.iconKey) != null ? _a : "";
+    },
+    image: (n) => {
+      var _a;
+      return ((_a = n.fills) != null ? _a : []).filter((p) => p.visible && p.kind === "image").map((p) => {
+        var _a2;
+        return (_a2 = p.imageHash) != null ? _a2 : "";
+      }).join("|");
     }
+    // B.159 §3.11 ①
   };
-  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "icon", "text"];
+  var DIFF_ORDER = ["size", "fill", "stroke", "visible", "instanceMain", "icon", "image", "text"];
   function iconRels(snap, member) {
     const out = /* @__PURE__ */ new Set();
     for (const ip of iconPaths(snap)) if (ip.length > member.length && member.every((v, i) => ip[i] === v)) out.add(pathKey(ip.slice(member.length)));
@@ -19894,6 +19924,67 @@
     const ids = /* @__PURE__ */ new Map();
     return refines(ax.byMember.map((v) => ids.has(v) ? ids.get(v) : (ids.set(v, ids.size), ids.size - 1)), c.part);
   });
+  var AXES = ["w", "h"];
+  var parentRel = (rel) => rel === "" ? null : rel.includes(".") ? rel.slice(0, rel.lastIndexOf(".")) : "";
+  var sizingOf = (n, ax) => {
+    var _a;
+    return (_a = n == null ? void 0 : n.sizing) == null ? void 0 : _a[ax === "w" ? "h" : "v"];
+  };
+  function textSizeJudge(trees) {
+    const val = (n, ax) => n ? n.size[ax] : null;
+    const differs = (rel, ax) => new Set(trees.map((t2) => val(t2.get(rel), ax))).size > 1;
+    const textOnlyFrame = (rel) => rel !== "" && trees.every((t2) => {
+      const n = t2.get(rel);
+      if (!n || n.type !== "FRAME") return false;
+      const pre = rel + ".";
+      let any = false;
+      for (const [k, d] of t2) if (k.startsWith(pre)) {
+        if (d.type !== "TEXT") return false;
+        any = true;
+      }
+      return any;
+    });
+    const memo = /* @__PURE__ */ new Map();
+    const content = (rel, ax) => {
+      const key = `c${ax}:${rel}`;
+      if (memo.has(key)) return memo.get(key);
+      memo.set(key, false);
+      let ok = trees.every((t2) => {
+        const n = t2.get(rel);
+        return !!n && (n.type === "TEXT" || n.type === "FRAME");
+      });
+      if (ok) {
+        const sz = trees.map((t2) => sizingOf(t2.get(rel), ax));
+        if (sz.every((x) => x === "HUG")) ok = true;
+        else if (sz.every((x) => x === "HUG" || x === "FILL")) {
+          if (rel === "") ok = true;
+          else {
+            const p = parentRel(rel);
+            ok = differs(p, ax) && (content(p, ax) || textCell(p, ax));
+          }
+        } else ok = false;
+      }
+      memo.set(key, ok);
+      return ok;
+    };
+    const textCell = (rel, ax) => {
+      if (rel !== "" && trees.every((t2) => {
+        var _a;
+        return ((_a = t2.get(rel)) == null ? void 0 : _a.type) === "TEXT";
+      })) return true;
+      if (textOnlyFrame(rel)) return true;
+      return content(rel, ax);
+    };
+    return { differs, textCell, content };
+  }
+  function textSizeRels(snap, members, cells) {
+    const out = /* @__PURE__ */ new Set();
+    if (!snap.mapFields) return out;
+    const trees = members.map((m) => subtree(snap, m));
+    const j = textSizeJudge(trees);
+    for (const c of cells) if (c.kind === "size" && AXES.every((ax) => !j.differs(c.rel, ax) || j.textCell(c.rel, ax))) out.add(c.rel);
+    return out;
+  }
   function colorName(hex) {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
     if (!m) return "Color";
@@ -19949,8 +20040,67 @@
     }
     return [...map.values()].filter((b) => b.length >= 2);
   }
+  function swapExtras(snap, members, ntCells, tsz) {
+    var _a;
+    const out = {};
+    const photo = [...new Set(ntCells.filter((c) => c.kind === "image").map((c) => c.rel))];
+    if (photo.length) out.photoRels = photo;
+    const tcells = ntCells.filter((c) => c.kind === "size" && tsz.has(c.rel));
+    if (!tcells.length) return out;
+    const sig = members.map((_, i) => tcells.map((c) => c.part[i]).join(","));
+    const count = /* @__PURE__ */ new Map();
+    for (const x of sig) count.set(x, ((_a = count.get(x)) != null ? _a : 0) + 1);
+    let def = 0;
+    sig.forEach((x, i) => {
+      var _a2, _b;
+      if (((_a2 = count.get(x)) != null ? _a2 : 0) > ((_b = count.get(sig[def])) != null ? _b : 0)) def = i;
+    });
+    if (def) out.defaultIndex = def;
+    const trees = members.map((m) => subtree(snap, m));
+    const icons = iconRels(snap, members[0]);
+    const j = textSizeJudge(trees);
+    const D = trees[def];
+    const reshape = [];
+    trees.forEach((t2, i) => {
+      if (i === def) return;
+      const items = [];
+      for (const ax of AXES) {
+        const a = t2.get("").size[ax];
+        const b = D.get("").size[ax];
+        if (a !== b) items.push({ kind: "size", layer: t2.get("").name, root: true, axis: ax, from: a, to: b });
+      }
+      for (const c of tcells) {
+        if (c.rel === "" || c.part[i] === c.part[def]) continue;
+        const n = t2.get(c.rel);
+        const dn = D.get(c.rel);
+        if (!n || !dn) continue;
+        for (const ax of AXES) {
+          if (n.size[ax] === dn.size[ax]) continue;
+          const sz = sizingOf(n, ax);
+          const wrap = n.type === "TEXT" && ax === "w" && n.size.w > dn.size.w;
+          if (sz === void 0 || sz === "FIXED" || wrap) items.push(__spreadValues({ kind: "size", layer: n.name, axis: ax, from: n.size[ax], to: dn.size[ax] }, wrap ? { wrap: true } : {}));
+        }
+      }
+      for (const [rel, dn] of D) {
+        if (rel === "" || underRel(rel, icons)) continue;
+        const n = t2.get(rel);
+        if (!(n == null ? void 0 : n.pos) || !dn.pos) continue;
+        const d = Math.max(Math.abs(n.pos.x - dn.pos.x), Math.abs(n.pos.y - dn.pos.y));
+        if (d) items.push({ kind: "move", layer: n.name, d });
+      }
+      if (items.length) reshape.push({ member: i, items });
+    });
+    if (reshape.length) out.reshape = reshape;
+    const free = (ax) => trees.every((t2) => {
+      const x = sizingOf(t2.get(""), ax);
+      return x === "HUG" || x === "FILL";
+    }) && tcells.some((c) => j.differs(c.rel, ax));
+    const sf = { w: free("w"), h: free("h") };
+    if (sf.w || sf.h) out.sizeFree = sf;
+    return out;
+  }
   function groupCandidates(snap, cands) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const byKey = new Map(snap.nodes.map((n) => [pathKey(n.path), n]));
     const groups = [];
     for (const b of buckets(snap, cands)) {
@@ -19998,11 +20148,20 @@
       } else evidence.push({ kind: "parentPath", verdict: "none", detail: "" });
       const cells = diffCells(snap, members);
       const ntCells = cells.filter((c) => c.kind !== "text");
-      const scattered = scatteredKinds(ntCells);
+      const nameSupport = evidence.some((e) => e.kind === "namePattern" && e.verdict === "support");
+      const evCells = nameSupport ? ntCells.filter((c) => c.kind !== "image") : ntCells;
+      const scatterCells = ntCells.filter((c) => c.kind !== "image");
+      const scattered = scatteredKinds(scatterCells);
       const detailOf = (ds) => ds.map((d) => `${d.kind}:${d.kinds}`).join(",");
-      if (!ntCells.length) evidence.push({ kind: "propDiff", verdict: "none", detail: cells.length ? "textOnly" : "same" });
-      else if (scattered.length) evidence.push({ kind: "propDiff", verdict: "conflict", detail: detailOf(cellsToDiffs(ntCells.filter((c) => scattered.includes(c.kind)))) });
-      else evidence.push({ kind: "propDiff", verdict: "support", detail: detailOf(cellsToDiffs(ntCells)) });
+      if (!evCells.length) evidence.push({ kind: "propDiff", verdict: "none", detail: cells.length ? "textOnly" : "same" });
+      else if (scattered.length) evidence.push({ kind: "propDiff", verdict: "conflict", detail: detailOf(cellsToDiffs(scatterCells.filter((c) => scattered.includes(c.kind)))) });
+      else evidence.push({ kind: "propDiff", verdict: "support", detail: detailOf(cellsToDiffs(evCells)) });
+      const tsz = textSizeRels(snap, members, ntCells);
+      const isTsz = (c) => c.kind === "size" && tsz.has(c.rel);
+      const oneCells = ntCells.filter((c) => !isTsz(c));
+      const swapCand = !axes.length && oneCells.length > 0 && oneCells.every((c) => c.kind === "icon" || c.kind === "image") && !scatteredKinds(scatterCells.filter((c) => !isTsz(c))).length && !evidence.some((e) => e.kind === "namePattern" && e.verdict === "conflict");
+      const pd3 = evidence.findIndex((e) => e.kind === "propDiff");
+      if (swapCand && evidence[pd3].verdict === "conflict") evidence[pd3] = { kind: "propDiff", verdict: "support", detail: detailOf(cellsToDiffs(evCells)) };
       const support = evidence.filter((e) => e.verdict === "support").length;
       const conflict = evidence.some((e) => e.verdict === "conflict");
       const changed = b.some((c) => c.reasons.includes("changed"));
@@ -20014,7 +20173,7 @@
         if (ax) {
           axes.push(ax);
           colorSet = true;
-        } else if (ntCells.length && ntCells.every((c) => c.kind === "icon")) swapOnly = true;
+        } else if (swapCand) swapOnly = true;
       }
       const iconSlots = colorSet || swapOnly ? [...new Set(ntCells.filter((c) => c.kind === "icon").map((c) => c.rel))].map((rel) => ({ rel, keys: members.map((m) => snapIconKey(subtree(snap, m), rel)) })) : [];
       const total = axes.reduce((p, a) => p * a.values.length, 1);
@@ -20045,12 +20204,14 @@
       }), colorSet ? { colorAxis: true } : {}), iconSlots.length ? { iconSlots } : {});
       if (changed) g.heldWhy = "changed";
       else if (conflict) g.heldWhy = "conflict";
-      else if (swapOnly) g.status = "swap";
-      else if (!axes.length) g.heldWhy = "noAxis";
+      else if (swapOnly) {
+        g.status = "swap";
+        Object.assign(g, swapExtras(snap, members, ntCells, tsz));
+      } else if (!axes.length) g.heldWhy = "noAxis";
       if (g.heldWhy) {
         g.status = "held";
         g.label = names.join(" \xB7 ");
-      } else g.label = levels[0][0];
+      } else g.label = levels[(_e = g.defaultIndex) != null ? _e : 0][0];
       groups.push(g);
     }
     return groups;
@@ -20195,7 +20356,7 @@
     return null;
   }
   function initDraft(snap, g) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const kind = draftKind(g);
     const key = cgGroupKey(g);
     const n = g.members.length;
@@ -20216,7 +20377,7 @@
       };
     }
     if (kind === "swap") {
-      return { key, kind, state: "none", axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: 0, use: { "": 0 }, hints: g.members.map(() => ""), prefill: null };
+      return { key, kind, state: "none", axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: (_b = g.defaultIndex) != null ? _b : 0, use: { "": (_c = g.defaultIndex) != null ? _c : 0 }, hints: g.members.map(() => ""), prefill: null };
     }
     const axes = g.axes.map((a) => ({ name: { name: a.axis, origin: "suggested" }, values: a.values.map((v) => ({ name: v, origin: "suggested" })) }));
     const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => {
@@ -20227,7 +20388,7 @@
       for (let k = 0; k < g.axes.length; k++) if (byMember[x][k] !== byMember[y][k]) return byMember[x][k] - byMember[y][k];
       return x - y;
     });
-    return { key, kind, state: "none", axes, byMember, order, defaultMember: (_b = order[0]) != null ? _b : 0, use: {}, hints: g.members.map(() => ""), prefill: null };
+    return { key, kind, state: "none", axes, byMember, order, defaultMember: (_d = order[0]) != null ? _d : 0, use: {}, hints: g.members.map(() => ""), prefill: null };
   }
   function initPlan(snap, a) {
     return { drafts: a.groups.map((g) => initDraft(snap, g)), pickSets: {}, pickSingles: [], version: 0 };
@@ -21982,7 +22143,7 @@
       } else {
         const c = nodes.find((n) => n.type === "COMPONENT" && !n.getPluginData(GEN_ICON_KEY));
         const m = u.variants.members[0];
-        if (c && m) out.push(__spreadValues(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId }, ((_b = u.swapMembers) == null ? void 0 : _b.length) ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), extra));
+        if (c && m) out.push(__spreadValues(__spreadValues(__spreadValues({ unitId: u.id, combo: m.combo, node: c, label: c.name, isDefault: true, sourceId: m.nodeId }, ((_b = u.swapMembers) == null ? void 0 : _b.length) ? { sourceIds: u.swapMembers.map((s) => s.nodeId) } : {}), u.sizeFree ? { sizeFree: u.sizeFree } : {}), extra));
       }
     }
     return out;
@@ -22109,7 +22270,7 @@
   }
   var lastApply = null;
   var round3 = (x) => Math.round(x);
-  var sameBox = (a, b) => !!a && !!b && round3(a.x) === round3(b.x) && round3(a.y) === round3(b.y) && round3(a.width) === round3(b.width) && round3(a.height) === round3(b.height);
+  var sameBox = (a, b, free) => !!a && !!b && (!!(free == null ? void 0 : free.w) || round3(a.x) === round3(b.x) && round3(a.width) === round3(b.width)) && (!!(free == null ? void 0 : free.h) || round3(a.y) === round3(b.y) && round3(a.height) === round3(b.height));
   var paintsKey2 = (n, k) => {
     try {
       const v = n[k];
@@ -22168,10 +22329,36 @@
     const b = (_b = i.children) != null ? _b : [];
     for (let x = 0; x < Math.min(a.length, b.length); x++) await copyValues(a[x], b[x], false);
   }
-  async function verifyBeforeHide(t2, i, root = true) {
+  function fitRoot(made, o) {
+    const key = { w: "layoutSizingHorizontal", h: "layoutSizingVertical" };
+    const sz = (ax) => o[key[ax]];
+    const diff = (ax) => ax === "w" ? round3(made.width) !== round3(o.width) : round3(made.height) !== round3(o.height);
+    const soft = (ax) => sz(ax) === "HUG" || sz(ax) === "FILL";
+    const fix = { w: diff("w") && !soft("w"), h: diff("h") && !soft("h") };
+    const resize = (w, h) => {
+      if (w || h) {
+        try {
+          made.resize(w ? o.width : made.width, h ? o.height : made.height);
+        } catch (e) {
+        }
+      }
+    };
+    resize(fix.w, fix.h);
+    const again = { w: false, h: false };
+    for (const ax of ["w", "h"]) {
+      if (!soft(ax)) continue;
+      try {
+        if (made[key[ax]] !== sz(ax)) made[key[ax]] = sz(ax);
+      } catch (e) {
+        again[ax] = diff(ax);
+      }
+    }
+    resize(again.w, again.h);
+  }
+  async function verifyBeforeHide(t2, i, root = true, free) {
     var _a, _b;
     if (root) {
-      if (round3(t2.width) !== round3(i.width) || round3(t2.height) !== round3(i.height)) return false;
+      if (!(free == null ? void 0 : free.w) && round3(t2.width) !== round3(i.width) || !(free == null ? void 0 : free.h) && round3(t2.height) !== round3(i.height)) return false;
       for (const k of ["layoutAlign", "layoutGrow", "layoutPositioning"]) {
         if (k in t2 && t2[k] !== i[k]) return false;
       }
@@ -22213,7 +22400,7 @@
     return true;
   }
   async function runApply(c, io) {
-    var _a;
+    var _a, _b;
     const store = createApplyStore(io.kv, io.now);
     const applyRunId = `a${io.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const rec = {
@@ -22252,7 +22439,8 @@
       }
       tr.originalVisible = orig.visible;
       const before = orig.absoluteBoundingBox ? __spreadValues({}, orig.absoluteBoundingBox) : null;
-      const entry = { runId: applyRunId, originalId: orig.id, instanceId: null, state: "started", originalVisible: orig.visible, name: t2.name };
+      const free = v.sizeFree && ((_b = v.sourceIds) == null ? void 0 : _b.includes(orig.id)) ? v.sizeFree : null;
+      const entry = __spreadValues({ runId: applyRunId, originalId: orig.id, instanceId: null, state: "started", originalVisible: orig.visible, name: t2.name }, free ? { sizeFree: free } : {});
       let inst = null;
       let hidden = false;
       try {
@@ -22275,14 +22463,14 @@
         }
         made.x = o.x;
         made.y = o.y;
-        if (round3(made.width) !== round3(o.width) || round3(made.height) !== round3(o.height)) made.resize(o.width, o.height);
+        fitRoot(made, o);
         if (await setInstanceValues(made, orig, (k2) => {
           var _a2;
           return (_a2 = v.icons) == null ? void 0 : _a2.get(k2);
         }) !== "ok") throw new Error("verify");
         await copyValues(orig, inst);
         await syncVarLinks(orig, inst);
-        if (!await verifyBeforeHide(orig, inst)) throw new Error("verify");
+        if (!await verifyBeforeHide(orig, inst, true, free)) throw new Error("verify");
         if (!await sameVarLinks(orig, inst)) throw new Error("verify");
         orig.setPluginData(REPLACED_KEY, made.id);
         journalSet(__spreadProps(__spreadValues({}, entry), { instanceId: made.id, state: "linked" }));
@@ -22292,7 +22480,7 @@
         await io.yieldNow();
         const o2 = await get2(orig.id);
         const i2 = await get2(made.id);
-        if (!o2 || o2.visible !== false || !i2 || !sameBox(before, i2.absoluteBoundingBox)) throw new Error("verify");
+        if (!o2 || o2.visible !== false || !i2 || !sameBox(before, i2.absoluteBoundingBox, free)) throw new Error("verify");
         tr.state = "done";
         try {
           await store.save(rec);
@@ -22413,7 +22601,7 @@
     return rows;
   }
   async function fixApplyRow(row) {
-    var _a;
+    var _a, _b, _c;
     const orig = await get2(row.originalId);
     const inst = await get2(row.instanceId);
     const entry = readJournal().find((e) => e.originalId === row.originalId);
@@ -22433,12 +22621,12 @@
       journalDrop(row.originalId);
       return "done";
     }
-    const ok = !!inst && orig.visible === false && orig.getPluginData(REPLACED_KEY) === inst.id && inst.getPluginData(ORIGINAL_KEY) === orig.id && round3(inst.width) === round3(orig.width) && round3(inst.height) === round3(orig.height);
+    const ok = !!inst && orig.visible === false && orig.getPluginData(REPLACED_KEY) === inst.id && inst.getPluginData(ORIGINAL_KEY) === orig.id && (!!((_a = entry == null ? void 0 : entry.sizeFree) == null ? void 0 : _a.w) || round3(inst.width) === round3(orig.width)) && (!!((_b = entry == null ? void 0 : entry.sizeFree) == null ? void 0 : _b.h) || round3(inst.height) === round3(orig.height));
     if (ok) {
       journalDrop(row.originalId);
       return "done";
     }
-    if (await restoreAfterHide(orig, inst, (_a = entry == null ? void 0 : entry.originalVisible) != null ? _a : true)) {
+    if (await restoreAfterHide(orig, inst, (_c = entry == null ? void 0 : entry.originalVisible) != null ? _c : true)) {
       journalDrop(row.originalId);
       return "done";
     }

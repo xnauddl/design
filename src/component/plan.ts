@@ -6,7 +6,7 @@
 
 import type { CgMaps, MappingRule } from './mapplan';
 import type { CgCompProp, CgProps } from './propplan';
-import type { CgAnalysis, CgCandidate, CgGroup, DiffKind, FrameSnapshot, LayerPath } from './model';
+import type { CgAnalysis, CgCandidate, CgGroup, CgReshape, DiffKind, FrameSnapshot, LayerPath } from './model';
 import { pathKey } from './scan';
 import { diffCells, subtree } from './group';
 
@@ -121,7 +121,7 @@ export function initDraft(snap: FrameSnapshot, g: CgGroup): GroupDraft {
     };
   }
   if (kind === 'swap') { // 축 없음 — 모든 멤버 조합 '' · 쓸 멤버 = 기본(§3.9 ⑥)
-    return { key, kind, state: 'none', axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: 0, use: { '': 0 }, hints: g.members.map(() => ''), prefill: null };
+    return { key, kind, state: 'none', axes: [], byMember: g.members.map(() => []), order: g.members.map((_, i) => i), defaultMember: g.defaultIndex ?? 0, use: { '': g.defaultIndex ?? 0 }, hints: g.members.map(() => ''), prefill: null }; // B.159 §3.11 ④
   }
   const axes = g.axes.map((a) => ({ name: { name: a.axis as string, origin: 'suggested' as NameOrigin }, values: a.values.map((v): DraftName => ({ name: v, origin: 'suggested' })) }));
   const byMember = Array.from({ length: n }, (_, i) => g.axes.map((a) => Math.max(0, a.values.indexOf(a.byMember[i] ?? ''))));
@@ -344,6 +344,10 @@ export interface CgGenUnit {
   groupKind?: 'color' | 'swap';
   iconSlots?: CgIconSlot[];
   swapMembers?: CgSwapMember[];
+  /** B.159 §3.11 ⑤ · ⑥ · ⑦ — swap 단위만: 사진 차이 경로 · 모양 바뀜(swapMembers 순서의 멤버 번호) · 루트 크기를 비교하지 않을 축. */
+  photoPaths?: LayerPath[];
+  reshape?: CgReshape;
+  sizeFree?: { w: boolean; h: boolean };
   properties: CgVariantProp[];
   variants: { members: { candidate: LayerPath; nodeId: string; combo: string }[]; selected: string[]; defaultCombo: string; total: number };
   /** 바로 의존하는 단위 id(B.108 — genplan.ts가 채움 · GEN-011 · 012). */
@@ -395,6 +399,9 @@ export function makeSwapUnit(a: CgAnalysis, g: CgGroup, d: GroupDraft): CgGenUni
     groupKind: 'swap',
     iconSlots: slots.map((sl) => ({ path: sl.rel.split('.').map(Number), byCombo: { '': sl.keys[tk.defaultMember] ?? sl.keys[0] } })),
     swapMembers: g.members.map((m, i) => ({ candidate: m, nodeId: nodeId(m), iconKeys: Object.fromEntries(slots.map((sl) => [sl.rel, sl.keys[i]])) })),
+    ...(g.photoRels?.length ? { photoPaths: g.photoRels.map((r) => (r === '' ? [] : r.split('.').map(Number))) } : {}),
+    ...(g.reshape?.length && tk.defaultMember === (g.defaultIndex ?? 0) ? { reshape: g.reshape } : {}),
+    ...(g.sizeFree && (g.sizeFree.w || g.sizeFree.h) ? { sizeFree: g.sizeFree } : {}),
   };
 }
 export function makeSingleUnit(c: CgCandidate): CgGenUnit {
