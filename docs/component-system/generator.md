@@ -945,7 +945,7 @@ Instance Swap
 - 그러면 불러온 띠(§3.2 ⑧ `cg.loaded`) 대신 `cg.loadedStale` "Loaded the earlier analysis · The frame has changed. Refresh to update."를 보인다. 자동으로 다시 분석하지 않는다(계획을 지우는 확인이 따로 있으므로 — §3.8 ①).
 
 **⑯ 저절로 다시 분석(2026-12-22 실기 — 옛 분석이 세 번 "고쳐지지 않은" 것으로 보임 · 코디네이터 제안)**
-- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 3 — B.138은 2, B.158 아이콘 열쇠 그라데이션 · 이미지 구분으로 3 · ia-v4 §2.27 FX-D3)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
+- 저장된 분석에 규칙 버전 `CgSavedAnalysis.rules`(`CG_RULES` = 4 — B.138은 2, B.158 아이콘 열쇠 그라데이션 · 이미지 구분으로 3 · ia-v4 §2.27 FX-D3, B.159 사진 · 글 크기 칸 · 기본 카드로 4 — §3.11 ⑨)를 둔다. 없으면 1(B.138 전 기록). 불러올 때 `rules < CG_RULES`면 ⑮와 같이 `stale`.
 - 불러온 답이 `stale`이고 **다시 분석 확인이 필요 없으면**(B.137 `needsReanalyzeConfirm` = 거짓 — 켜고 끈 것이 없거나 추천과 같음, §3.8 ①) UI는 옛 결과를 보이지 않고 그 Frame을 바로 다시 분석한다(1단계 분석 중 → 2 미리보기). 계획을 비우는 확인 규칙(CG7b-D1)과 같은 선이다 — 잃을 결정이 없을 때만 묻지 않는다.
 - 결정이 있으면(추천과 다름) 지금처럼 옛 결과 + `cg.loadedStale` 띠만(확인 창 · 띠 안 단추 없음 — 2026-12-22 사용자 카드 「지금처럼 띠만」). 쓰기 잠금 중이면 저절로 하지 않고 띠만.
 - 단추 이름(2026-12-22 사용자 「버튼도 리프레시로」): 2 미리보기 아래 [다시 분석] 단추 = 앞에 ↻(Lucide `refresh-cw`) + "Refresh"(`cg.reanalyze`). 같은 말을 쓰는 곳도 맞춤 — `cg.errAction.planStale` "Refresh" · `cg.reanalyzeConfirm` "Refreshing clears what you set in Preview" · `cg.loadedStale` "… Refresh to update." 분석 중에는 아이콘을 두고 글만 "Analyzing…".
@@ -1131,11 +1131,11 @@ Instance Swap
   - 모두 상자 · 배경 · 테두리 없는 글(그림 테두리만 예외 — 카드 안 카드 없음).
 - 3 만들기 요약 수 · 만들 개수는 지금 ⑥과 같다(Component 1 + Icon n — `image`는 만들 것이 없음).
 
-**⑨ 저장된 분석 · 규칙 버전(§3.9 ⑯)** — `CG_RULES` 2 → **3**. B.159 전 저장 분석은 불러올 때 stale → 결정이 추천과 같으면 저절로 다시 분석 · 결정이 있으면 띠(`cg.loadedStale`)만(⑯ 그대로).
+**⑨ 저장된 분석 · 규칙 버전(§3.9 ⑯)** — `CG_RULES` 3 → **4**(B.158이 2 → 3을 먼저 병합해 B.159는 4 — 3이면 B.158 빌드로 저장한 분석이 stale이 되지 않아 옛 묶음이 안내 없이 보임). B.159 전 저장 분석은 불러올 때 stale → 결정이 추천과 같으면 저절로 다시 분석 · 결정이 있으면 띠(`cg.loadedStale`)만(⑯ 그대로).
 
 **⑩ 그대로인 것** — 지문(§3.9 ①) · 이름 패턴 · 부모 경로 근거 · 근거 2개 규칙 · 색 축 · Icon 자리 · Swap · Text 속성(④-T) · 강제 의존 · ⑥ 안쪽 줄 잠금 · 부모 walk 멈춤 · 생성 순서 · [이번 생성 지우기] · 적용 순서(Instance → swap · Text → 값 옮기기 → 비교 → 숨김) · 선택에서 넣은 대상의 비교.
 
-**⑪ 데이터 · 코드 자리(구현 때)** — `model.ts`(`PaintSummary.imageHash` · `SnapNode.pos` · `DiffKind 'image'` · `CgGroup.photoRels · defaultIndex · reshape · sizeFree · sizeRels` · `CgGenUnit.photoPaths · reshape · sizeFree · sizeRels`) · `read.ts`(`paintSummary` · `pos`) · `group.ts`(`FIELD.image` · `DIFF_ORDER` · 내용 · 글 크기 판정 · ⑤ 판정 · 기본 카드 · reshape) · `plan.ts`(`initDraft` swap 기본 · `makeSwapUnit`) · `apply.ts`(루트 sizing · `verifyBeforeHide` · `sameBox` · `fixApplyRow` · `runVariants` sizeRels) · `applyvars.ts`(`sameVarLinks` sizeOk) · `applyplan.ts`(`JournalEntry.sizeFree`) · `store.ts`(`CG_RULES` 3) · `screen.ts`(꼬리 · 사진 부분 · 모양 바뀜) · `i18n.ts`(⑧ 키).
+**⑪ 데이터 · 코드 자리(구현 때)** — `model.ts`(`PaintSummary.imageHash` · `SnapNode.pos` · `DiffKind 'image'` · `CgGroup.photoRels · defaultIndex · reshape · sizeFree · sizeRels` · `CgGenUnit.photoPaths · reshape · sizeFree · sizeRels`) · `read.ts`(`paintSummary` · `pos`) · `group.ts`(`FIELD.image` · `DIFF_ORDER` · 내용 · 글 크기 판정 · ⑤ 판정 · 기본 카드 · reshape) · `plan.ts`(`initDraft` swap 기본 · `makeSwapUnit`) · `apply.ts`(루트 sizing · `verifyBeforeHide` · `sameBox` · `fixApplyRow` · `runVariants` sizeRels) · `applyvars.ts`(`sameVarLinks` sizeOk) · `applyplan.ts`(`JournalEntry.sizeFree`) · `store.ts`(`CG_RULES` 4) · `screen.ts`(꼬리 · 사진 부분 · 모양 바뀜) · `i18n.ts`(⑧ 키).
 
 **⑫ 테스트(구현 때)** — 순수(`group`):
 - ⓐ 아이콘 다름 + Hug 부모 · Fill 글 폭 다름 → `swap` ⓑ 루트 Hug · 제목 · 설명 폭이 따로 다름(흩어짐) + 아이콘 다름 → `swap`(충돌 아님) ⓒ 루트 Fixed 폭 다름 + 아이콘 → `swap` 아님 ⓓ 사진만 다름 → `swap` · `photoRels` · `iconSlots` 없음 ⓔ 사진 + 아이콘 → `swap` ⓕ 글만 다름 + Hug 폭 → 지금처럼 축 없는 보류 ⓖ 글만 다름 · 크기 같음 → 각자 단일 ⓗ Fill인데 부모 크기 같음 → 내용 크기 아님 ⓘ 사진 + 부모 하나(이름 1단계) → 근거 2 ⓙ 색 축 + 사진 다름 → Color Set 그대로 ⓚ 사진 칸이 흩어져도 충돌 아님 ⓛ 옛 스냅샷(sizing · imageHash 없음) → 지금 결과와 같음

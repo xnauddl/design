@@ -20544,7 +20544,7 @@
   }
 
   // src/component/store.ts
-  var CG_RULES = 3;
+  var CG_RULES = 4;
   var CG_SAVED_PREFIX = "cg.saved/";
   var cgFilePrefix = (fileName) => `${CG_SAVED_PREFIX}${encodeURIComponent(fileName)}/`;
   var cgAnalysisKey = (fileName, rootId) => `${cgFilePrefix(fileName)}${rootId}/analysis`;
